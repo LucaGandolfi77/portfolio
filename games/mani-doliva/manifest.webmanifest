@@ -1,0 +1,20 @@
+{
+  "name": "Mani d'Oliva — parare i rigori",
+  "short_name": "Mani d'Oliva",
+  "description": "Sei un portiere dai 15 ai 40 anni: leggi lo sguardo, tuffati, batti la tua Nemesi e gira la slot dell'oliva.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1d12",
+  "theme_color": "#0b1d12",
+  "lang": "it",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
