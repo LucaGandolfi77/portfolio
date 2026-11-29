@@ -1091,7 +1091,10 @@ body {
     .lang-top-left { top: 78px; left: 12px; z-index: 1003; }
     .lang-top-left select { min-height: 44px; min-width: 100px; padding: 8px 12px; font-size: 0.9rem; }
     
-    .burger-menu { top: 78px; right: 12px; }
+    /* One bar on phones: the menu button sits inside the top bar. */
+    .burger-menu { top: 8px; right: 8px; z-index: 2001; }
+    .top-bar { padding-right: 56px; }
+    .top-bar-btn, .show-more-btn { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 480px) {

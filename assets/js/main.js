@@ -278,6 +278,11 @@ async function applyTranslations(lang) {
     // hanno ruoli, punti e titoli che non starebbero in un data-i18n.
     renderExperience(t);
     renderAchievements(t);
+    // On phones the long lists open on request, like skills and languages.
+    if (window.matchMedia && matchMedia('(max-width: 640px)').matches) {
+        autoCollapse('#experienceRoles', 640);
+        autoCollapse('#achievementsGrid', 520);
+    }
 }
 
 // --- #experience e #achievements -------------------------------------

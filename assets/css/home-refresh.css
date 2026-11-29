@@ -297,12 +297,27 @@
 }
 
 @media (max-width: 640px) {
-    .header { min-height: 520px; padding-top: 84px; }
+    .header { min-height: 0; padding-top: 72px; }
     .orientation { padding: 24px 20px; }
+    /* two small tiles per line instead of a tall column */
     .orientation-map,
     .proof-strip,
-    .showcase-grid,
-    .lab-grid { grid-template-columns: 1fr; }
+    .lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .orientation-map a, .lab-grid a { min-height: 0; padding: 14px; }
+    .orientation-map small, .lab-grid small { font-size: .78rem; }
+    .proof-strip div { padding: 12px; }
+    /* selected work: a row to swipe, like projects and games */
+    .showcase-grid {
+        display: flex;
+        gap: 14px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 12px;
+        scrollbar-width: none;
+    }
+    .showcase-grid::-webkit-scrollbar { display: none; }
+    .showcase-grid > .showcase-card { flex: 0 0 min(82%, 320px); scroll-snap-align: start; }
     .proof-strip div { min-height: auto; }
     .section-heading-row { align-items: start; flex-direction: column; }
     #interestsContainer .showcase-card { flex: 1 1 100%; }

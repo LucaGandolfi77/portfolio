@@ -6,6 +6,27 @@
   const state = { query: '', category: 'all', sort: 'featured', favoritesOnly: false };
   const labels = { all: 'All', ai: 'AI', audio: 'Audio', 'computer-vision': 'Vision', creative: 'Creative', data: 'Data', engineering: 'Engineering', tools: 'Tools', games: 'Games', quiz: 'Quiz', arcade: 'Arcade', action: 'Action', multiplayer: 'Multiplayer', cards: 'Cards', party: 'Party', strategy: 'Strategy', puzzle: 'Puzzle', story: 'Story', simulation: 'Simulation', accessibility: 'Accessibility' };
 
+  /* The arcade has many small categories: on its filter bar they are
+     gathered into a few families (the cards keep their own category). */
+  const FAMILIES = {
+    games: [
+      ['story', 'Story', ['story']],
+      ['action', 'Action & Arcade', ['action', 'arcade']],
+      ['simulation', 'Simulation', ['simulation']],
+      ['strategy', 'Cards & Strategy', ['cards', 'strategy']],
+      ['puzzle', 'Puzzle & Quiz', ['puzzle', 'quiz', 'educational']],
+      ['party', 'Party & Multiplayer', ['party', 'multiplayer']],
+      ['more', 'More', null],
+    ],
+  };
+  function families() { return FAMILIES[getRoot()?.dataset.catalog] || null; }
+  function familyOf(item) {
+    const list = families();
+    if (!list) return item.category;
+    const hit = list.find(([, , cats]) => cats && cats.includes(item.category));
+    return hit ? hit[0] : 'more';
+  }
+
   function getRoot() { return document.querySelector('[data-catalog]'); }
   function getItems() { return catalog[getRoot()?.dataset.catalog] || []; }
   function resolveHref(item) {
@@ -19,7 +40,7 @@
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }
   function matches(item) {
     const haystack = [item.title, item.description, item.category, ...(item.badges || []), ...(item.technologies || [])].join(' ').toLowerCase();
-    return (!state.query || haystack.includes(state.query)) && (state.category === 'all' || item.category === state.category) && (!state.favoritesOnly || isFavorite(item));
+    return (!state.query || haystack.includes(state.query)) && (state.category === 'all' || familyOf(item) === state.category) && (!state.favoritesOnly || isFavorite(item));
   }
   function sorted(items) {
     return items.slice().sort((a, b) => state.sort === 'alpha' ? a.title.localeCompare(b.title) : Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title));
@@ -139,9 +160,12 @@
   }
   function renderFilters() {
     const rootEl = getRoot(); if (!rootEl) return;
-    const used = [...new Set(getItems().map((item) => item.category))];
+    const fam = families();
+    const present = new Set(getItems().map(familyOf));
+    const used = fam ? fam.filter(([id]) => present.has(id)).map(([id]) => id) : [...present];
+    const name = (id) => (fam && fam.find(([f]) => f === id)?.[1]) || labels[id] || id;
     const filters = rootEl.querySelector('[data-catalog-filters]');
-    filters.innerHTML = ['all', ...used].map((category) => `<button class="catalog-filter" type="button" data-category="${category}" aria-pressed="${state.category === category}">${labels[category] || category}</button>`).join('');
+    filters.innerHTML = ['all', ...used].map((category) => `<button class="catalog-filter" type="button" data-category="${category}" aria-pressed="${state.category === category}">${name(category)}</button>`).join('');
     filters.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => { state.category = button.dataset.category; renderFilters(); render(); }));
   }
   function init() {

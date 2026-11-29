@@ -240,13 +240,33 @@
 /* ── Responsive ───────────────────────────────────────── */
 
 @media (max-width: 600px) {
+    /* A strip at the bottom, not a curtain: in a column the text's
+       400px flex-basis used to become its height and cover the page. */
     .cookie-banner {
-        padding: 1rem;
+        padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px));
     }
 
     .cookie-banner__inner {
         flex-direction: column;
         align-items: stretch;
+        gap: .6rem;
+    }
+
+    .cookie-banner__text {
+        flex: 0 1 auto;
+        font-size: .82rem;
+        line-height: 1.45;
+    }
+
+    .cookie-banner__buttons {
+        flex-wrap: nowrap;
+    }
+
+    .cookie-btn {
+        min-height: 44px;
+        padding: .5rem .6rem;
+        white-space: normal;
+        font-size: .8rem;
     }
 
     .cookie-banner__buttons {
