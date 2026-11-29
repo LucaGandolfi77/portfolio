@@ -1,0 +1,20 @@
+{
+  "name": "Dietro il Banco — il bar di Nino",
+  "short_name": "Il Banco",
+  "description": "Sei Nino, barman dietro al bancone: versa, mescola, shakera e servi 26 cocktail classici in cinque serate, a partire dall'Aperitivo italiano.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1c120c",
+  "theme_color": "#1c120c",
+  "lang": "it",
+  "categories": ["games", "simulation"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

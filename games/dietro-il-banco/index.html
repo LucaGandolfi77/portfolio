@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dietro il Banco</title>
+<meta name="description" content="Dietro il Banco: sei Nino, barman fermo dietro al bancone con la bottigliera alle spalle. Versa a occhio, mescola, shakera e servi 26 cocktail classici in cinque serate, a partire dall'Aperitivo italiano. PWA offline, italiano e inglese.">
+<meta name="theme-color" content="#1c120c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Il Banco">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="../_kit/a11y.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app">
+  <section id="screen"></section>
+  <section id="play" hidden>
+    <header class="hud">
+      <button type="button" class="btn icon" data-act="menu">☰</button>
+      <div class="hud-mid"><strong class="lv"></strong><small class="count"></small></div>
+      <div class="patience" aria-hidden="true"><i></i></div>
+      <button type="button" class="btn icon" data-act="bin">🗑</button>
+    </header>
+    <p class="bubble" aria-live="polite"></p>
+    <aside class="ticket" aria-live="polite"></aside>
+    <div class="stage">
+      <canvas id="scene"></canvas>
+      <div class="hits"></div>
+    </div>
+    <div class="desk">
+      <p class="hint" role="status" aria-live="polite"></p>
+      <div class="row glasses" role="group"></div>
+      <div class="row garnishes" role="group" hidden></div>
+      <div class="row tools" role="group"></div>
+      <div class="actrow">
+        <button type="button" class="act" data-act="hold"><span class="label"></span><span class="meter"><i class="fill"></i><i class="band"></i><i class="mark"></i></span><b class="read"></b></button>
+        <button type="button" class="btn primary side" data-act="serve"></button>
+      </div>
+    </div>
+  </section>
+  <section id="sheet" role="dialog" aria-modal="true" hidden></section>
+</main>
+<noscript><p style="color:#fff;padding:24px">Dietro il Banco richiede JavaScript. / Behind the Bar needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
