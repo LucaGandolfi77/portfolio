@@ -7,6 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Simulatore Pokémon</title>
     <link rel="stylesheet" href="../../assets/css/pokemon.css">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
     <a href="../../index.html" class="back-btn">← Back</a>
@@ -77,5 +78,6 @@
     <script src="../../assets/js/pokemon/render.js"></script>
     <script src="../../assets/js/pokemon/gameplay.js"></script>
     <script src="../../assets/js/pokemon/main.js"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:pokemon)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:pokemon)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

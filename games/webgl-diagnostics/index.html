@@ -22,6 +22,7 @@
     a.link{color:#2563eb}
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
   <div class="card">
@@ -157,5 +158,6 @@
     // Auto-run check on load
     window.addEventListener('load', () => document.getElementById('btn-check').click());
   </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:webgl_diagnostics)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:webgl_diagnostics)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

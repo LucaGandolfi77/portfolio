@@ -223,6 +223,7 @@
             margin-left: 10px;
         }
     </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 
@@ -568,5 +569,6 @@
         initBoard(); // Show board initially just for visuals (disabled)
 
     </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:guess_who)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:guess_who)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

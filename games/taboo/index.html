@@ -209,6 +209,7 @@
         .toast.show { opacity: 1; }
         .footnote { text-align: center; font-size: 0.7rem; color: #6b7390; margin-top: 8px; }
     </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
     <div id="app">
@@ -610,5 +611,6 @@
         }
     })();
     </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:taboo)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:taboo)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

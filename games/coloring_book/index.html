@@ -7,6 +7,7 @@
 <meta name="description" content="Cozy Coloring Book — oltre 80 disegni in bianco e nero da colorare in relax, con strumenti semplici e galleria.">
 <title>Cozy Coloring Book</title>
 <link rel="stylesheet" href="./styles.css">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 
@@ -108,5 +109,6 @@
 
 <script type="module" src="./js/main.js"></script>
 <script src="../../top_buttons.js"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:coloring_book)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:coloring_book)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

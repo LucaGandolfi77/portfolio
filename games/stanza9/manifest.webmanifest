@@ -1,0 +1,33 @@
+{
+  "name": "STANZA 9 — L'albergo dei ricordi",
+  "short_name": "STANZA 9",
+  "description": "RPG narrativo moderno (Baldur's Gate × Habbo Hotel): 7 giorni, luglio 2025.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101527",
+  "theme_color": "#101527",
+  "lang": "it",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

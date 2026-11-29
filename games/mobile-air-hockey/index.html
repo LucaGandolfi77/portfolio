@@ -137,6 +137,7 @@
             letter-spacing: 1px;
         }
     </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
     <div id="gameContainer">
@@ -594,5 +595,6 @@
             e.preventDefault();
         }, { passive: false });
     </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:mobile_air_hockey)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:mobile_air_hockey)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

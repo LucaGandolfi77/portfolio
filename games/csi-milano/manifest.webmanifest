@@ -1,0 +1,33 @@
+{
+  "name": "CSI: Milano",
+  "short_name": "CSI: Milano",
+  "description": "Orazio Caino, il detective dai capelli rossi, risolve i casi più assurdi di Milano. Dal gatto di Brera all'arancia-killer. Touch-only.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b3d4d",
+  "theme_color": "#0b3d4d",
+  "lang": "it",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

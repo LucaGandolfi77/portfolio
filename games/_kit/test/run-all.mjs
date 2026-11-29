@@ -45,9 +45,24 @@ for (const test of tests) {
 }
 
 // catalog + service worker audit
+// Apps with a build step (package.json "portfolio.build", see scripts/build-site.mjs)
+// publish files that exist only after the build: their pages and the shell their
+// public/sw.js precaches are checked against the build's inputs instead.
+const builtApps = ['games', 'projects'].flatMap((section) => readdirSync(join(REPO, section), { withFileTypes: true })
+  .filter((e) => e.isDirectory() && existsSync(join(REPO, section, e.name, 'package.json')))
+  .map((e) => ({ dir: join(REPO, section, e.name), cfg: JSON.parse(readFileSync(join(REPO, section, e.name, 'package.json'), 'utf8')).portfolio }))
+  .filter((a) => a.cfg && a.cfg.build && a.cfg.publishAt));
+const builtOutput = (rel) => builtApps.some((a) => rel === a.cfg.publishAt || rel.startsWith(a.cfg.publishAt + '/'));
 const catalog = readFileSync(join(REPO, 'assets/js/catalog-data.js'), 'utf8');
 const gamePaths = [...catalog.matchAll(/'games\/([^']+)'/g)].map(m => m[1]);
-const missingPaths = gamePaths.filter(p => !existsSync(join(REPO, 'games', p)));
+const missingPaths = gamePaths.filter(p => !existsSync(join(REPO, 'games', p)) && !builtOutput(`games/${p}`.replace(/\/index\.html$/, '')));
+// every card needs its own id: favourites and links are keyed by it
+const ids = [...catalog.matchAll(/^\s*\['([a-z0-9-]+)',/gm)].map(m => m[1]);
+const dupes = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+if (dupes.length) {
+  failed++;
+  console.error('Duplicate catalog ids:', dupes);
+}
 if (missingPaths.length) {
   failed++;
   console.error('Missing catalog paths:', missingPaths);
@@ -105,7 +120,10 @@ for (const sw of swFiles) {
   const base = join(sw, '..');
   const text = readFileSync(sw, 'utf8');
   const assets = [...text.matchAll(/'(\.\.?\/[^']+)'/g)].map(m => m[1]);
-  const missing = assets.filter(a => !existsSync(join(base, a)));
+  // a built app's public/ lands next to the index.html the build makes from the app root
+  const app = builtApps.find((a) => base === join(a.dir, 'public'));
+  const bases = app ? [base, app.dir] : [base];
+  const missing = assets.filter(a => !bases.some((b) => existsSync(join(b, a))));
   if (missing.length) {
     failed++;
     console.error(`SW precache gaps in ${relative(REPO, sw)}:`, missing);

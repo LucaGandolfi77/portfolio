@@ -472,6 +472,7 @@
             .score-row { font-size: .88rem; }
         }
     </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 
@@ -1466,5 +1467,6 @@
         init();
     })();
     </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:yatzee)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:yatzee)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

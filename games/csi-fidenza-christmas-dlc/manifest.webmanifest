@@ -1,0 +1,33 @@
+{
+  "name": "CSI:Fidenza · Summer Christmas DLC",
+  "short_name": "CSI",
+  "description": "Whodunit cooperativo a 9 giocatori per la Cena del Natale Estivo: dossier segreti, indizi nascosti in casa reale e accusa finale in 4 indovinate.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e2a2f",
+  "theme_color": "#0e2a2f",
+  "lang": "it",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Arrowmatic">
 <title>ARROWMATIC — l'eroe pigro che spara solo da fermo</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 
@@ -115,5 +117,6 @@
 
 <script src="../_kit/monetization.js"></script>
 <script type="module" src="js/main.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
 </body>
 </html>

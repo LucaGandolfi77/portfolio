@@ -122,6 +122,8 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
   .storybox{padding:16px}.storybox .txt{font-size:14px}
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 <div id="wrap">
@@ -504,5 +506,6 @@ updateProgress();
 startStory();
 </script>
 <script src="../../top_buttons.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
 </body>
 </html>

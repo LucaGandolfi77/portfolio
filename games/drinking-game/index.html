@@ -138,6 +138,7 @@ select:focus,.inp:focus{border-color:var(--cyan)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:520px){.catgrid{grid-template-columns:1fr 1fr}.logo span{display:none}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <div class="orb a"></div><div class="orb b"></div>
@@ -572,5 +573,6 @@ renderSetup();renderCats();show(S.players.length?'catView':'setupView');
 window.__dg={S:DATA,state:S,openCat,randomChallenge,shuffle,toggleFav,undo,back,visible};
 })();
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:drinking_game)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:drinking_game)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

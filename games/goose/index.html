@@ -580,6 +580,7 @@
         .event-log div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}
         .theme-toggle{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:20}
     </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
     <script src="../../top_buttons.js"></script>
@@ -1979,5 +1980,6 @@
                 maybeEvent: maybeEvent, unlockAch: unlockAch, runMinigame: runMinigame };
         })();
     </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:goose)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:goose)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>

@@ -353,6 +353,7 @@
             background: #0c0;
         }
     </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
     <canvas id="gameCanvas"></canvas>
@@ -1732,5 +1733,6 @@
         // ==================== START ====================
         animate();
     </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:warship)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:warship)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
+</body>
 </html>
