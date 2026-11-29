@@ -3,8 +3,8 @@
   const catalog = root.PORTFOLIO_CATALOG;
   if (!catalog) return;
 
-  const state = { query: '', category: 'all', sort: 'featured', favoritesOnly: false };
-  const labels = { all: 'All', ai: 'AI', audio: 'Audio', 'computer-vision': 'Vision', creative: 'Creative', data: 'Data', engineering: 'Engineering', tools: 'Tools', games: 'Games', quiz: 'Quiz', arcade: 'Arcade', action: 'Action', multiplayer: 'Multiplayer', cards: 'Cards', party: 'Party', strategy: 'Strategy', puzzle: 'Puzzle', story: 'Story', simulation: 'Simulation', accessibility: 'Accessibility' };
+  const state = { query: '', category: 'all', sort: 'featured', favoritesOnly: false, archiveOpen: false };
+  const labels = { all: 'All', ai: 'AI', audio: 'Audio', 'computer-vision': 'Vision', creative: 'Creative', data: 'Data', engineering: 'Engineering', tools: 'Tools', games: 'Games', quiz: 'Quiz', arcade: 'Arcade', action: 'Action', multiplayer: 'Multiplayer', cards: 'Cards', party: 'Party', strategy: 'Strategy', puzzle: 'Puzzle', story: 'Story', simulation: 'Simulation', accessibility: 'Accessibility', educational: 'Educational' };
 
   /* The arcade has many small categories: on its filter bar they are
      gathered into a few families (the cards keep their own category). */
@@ -42,8 +42,10 @@
     const haystack = [item.title, item.description, item.category, ...(item.badges || []), ...(item.technologies || [])].join(' ').toLowerCase();
     return (!state.query || haystack.includes(state.query)) && (state.category === 'all' || familyOf(item) === state.category) && (!state.favoritesOnly || isFavorite(item));
   }
+  /* "Featured first": the showcase in its own order, then the featured, then the rest. */
+  function rank(item) { return item.showcase || (item.featured ? 100 : 200); }
   function sorted(items) {
-    return items.slice().sort((a, b) => state.sort === 'alpha' ? a.title.localeCompare(b.title) : Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title));
+    return items.slice().sort((a, b) => state.sort === 'alpha' ? a.title.localeCompare(b.title) : rank(a) - rank(b) || a.title.localeCompare(b.title));
   }
   /* ---- raccolta "Quiz": tutti i quiz in un'unica card ---- */
   const QUIZ_GROUP = { category: 'quiz', hubId: 'quiz-lab', title: 'Quiz & Personality', icon: '🎯' };
@@ -96,6 +98,56 @@
       <div class="catalog-card__footer"><span class="catalog-card__meta">${escapeHtml(labels[item.category] || item.category)} · Open →</span><button class="catalog-card__favorite" type="button" aria-label="${favorite ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${favorite}" data-favorite-id="${escapeHtml(item.id)}">${favorite ? '★' : '☆'}</button></div>
     </a>`;
   }
+  /* ---- shelves: showcase, main list, closed archive ---- */
+  function stack(item, index) {
+    if (!item.addOns) return card(item, index);
+    const siteRoot = getRoot()?.dataset.siteRoot || '';
+    const links = item.addOns.map((extra) => `<a href="${escapeHtml(siteRoot + extra.href)}">${escapeHtml(extra.label)}</a>`).join('');
+    return `<div class="catalog-stack">${card(item, index)}<p class="catalog-addons"><span>Add-ons</span>${links}</p></div>`;
+  }
+  function heading(text, count) {
+    return `<h3 class="catalog-heading">${text} <span class="catalog-group__count">${count}</span></h3>`;
+  }
+  function shelves() {
+    const all = getItems();
+    const found = sorted(all.filter(matches));
+    const main = found.filter((item) => !item.archived);
+    const old = found.filter((item) => item.archived);
+    const untouched = !state.query && state.category === 'all' && !state.favoritesOnly && state.sort === 'featured';
+    /* A search has to show what it found, even inside the archive. */
+    const forced = old.length > 0 && Boolean(state.query || state.favoritesOnly || !main.length);
+
+    let html = '';
+    if (untouched) {
+      const show = main.filter((item) => item.showcase);
+      const rest = main.filter((item) => !item.showcase);
+      if (show.length) html += `${heading('Showcase', show.length)}<div class="catalog-showcase">${show.map(stack).join('')}</div>${heading('All games', rest.length)}`;
+      html += rest.map((item, i) => stack(item, i + show.length)).join('');
+    } else {
+      html += main.map(stack).join('');
+    }
+    if (old.length) {
+      html += `<details class="catalog-archive"${forced || state.archiveOpen ? ' open' : ''}${forced ? ' data-forced' : ''}>
+        <summary><span>Archive <span class="catalog-group__count">${old.length}</span></span><small>Other versions, classics and small experiments, all still playable.</small></summary>
+        <div class="catalog-group__grid">${old.map((item) => groupItem(item, isFavorite(item))).join('')}</div>
+      </details>`;
+    }
+    const total = all.length;
+    const archived = all.filter((item) => item.archived).length;
+    const name = getRoot().dataset.catalog;
+    const status = untouched
+      ? `${total - archived} ${name}${archived ? ` · ${archived} more in the archive` : ''}`
+      : `Showing ${found.length} of ${total} ${name}${old.length ? ` · ${old.length} in the archive` : ''}`;
+    return { html, status };
+  }
+  function bindFavorites(rootEl) {
+    rootEl.querySelectorAll('[data-favorite-id]').forEach((button) => button.addEventListener('click', (event) => {
+      event.preventDefault(); event.stopPropagation();
+      const item = getItems().find((entry) => entry.id === button.dataset.favoriteId);
+      if (item) { setFavorite(item, !isFavorite(item)); render(); }
+    }));
+  }
+
   function render() {
     const rootEl = getRoot(); if (!rootEl) return;
     const grid = rootEl.querySelector('[data-catalog-grid]');
@@ -104,15 +156,13 @@
     // La raccolta quiz vive solo nell'archivio dei progetti;
     // negli altri cataloghi (es. games) i quiz sono giochi veri e restano card singole.
     if ((rootEl.dataset.catalog || '') !== 'projects') {
-      const result = sorted(getItems().filter(matches));
-      grid.innerHTML = result.length ? result.map(card).join('') : '<div class="catalog-empty">No matching items. Clear a filter or try another search.</div>';
+      const view = shelves();
+      grid.innerHTML = view.html || '<div class="catalog-empty">No matching items. Clear a filter or try another search.</div>';
       const status = rootEl.querySelector('[data-catalog-status]');
-      if (status) status.textContent = `Showing ${result.length} of ${getItems().length} ${rootEl.dataset.catalog}`;
-      rootEl.querySelectorAll('[data-favorite-id]').forEach((button) => button.addEventListener('click', (event) => {
-        event.preventDefault(); event.stopPropagation();
-        const item = getItems().find((entry) => entry.id === button.dataset.favoriteId);
-        if (item) { setFavorite(item, !isFavorite(item)); render(); }
-      }));
+      if (status) status.textContent = view.status;
+      const archive = grid.querySelector('.catalog-archive:not([data-forced])');
+      archive?.addEventListener('toggle', () => { if (archive.isConnected) state.archiveOpen = archive.open; });
+      bindFavorites(rootEl);
       return;
     }
 
@@ -151,12 +201,7 @@
     const totalCount = rest.length + children.length + (hub ? 1 : 0);
     const status = rootEl.querySelector('[data-catalog-status]');
     if (status) status.textContent = `Showing ${visibleCount} of ${totalCount} ${rootEl.dataset.catalog}`;
-
-    rootEl.querySelectorAll('[data-favorite-id]').forEach((button) => button.addEventListener('click', (event) => {
-      event.preventDefault(); event.stopPropagation();
-      const item = getItems().find((entry) => entry.id === button.dataset.favoriteId);
-      if (item) { setFavorite(item, !isFavorite(item)); render(); }
-    }));
+    bindFavorites(rootEl);
   }
   function renderFilters() {
     const rootEl = getRoot(); if (!rootEl) return;
@@ -177,7 +222,7 @@
     search?.addEventListener('input', () => { state.query = search.value.trim().toLowerCase(); render(); });
     sort?.addEventListener('change', () => { state.sort = sort.value; render(); });
     favorites?.addEventListener('click', () => { state.favoritesOnly = !state.favoritesOnly; favorites.setAttribute('aria-pressed', String(state.favoritesOnly)); favorites.textContent = state.favoritesOnly ? 'Showing favorites' : 'Favorites only'; render(); });
-    clear?.addEventListener('click', () => { state.query = ''; state.category = 'all'; state.sort = 'featured'; state.favoritesOnly = false; if (search) search.value = ''; if (sort) sort.value = 'featured'; if (favorites) { favorites.setAttribute('aria-pressed', 'false'); favorites.textContent = 'Favorites only'; } renderFilters(); render(); });
+    clear?.addEventListener('click', () => { state.query = ''; state.category = 'all'; state.sort = 'featured'; state.favoritesOnly = false; if (search) search.value = ''; if (sort) sort.value = 'featured'; if (favorites) { favorites.setAttribute('aria-pressed', 'false'); favorites.textContent = 'Favorites only'; } state.archiveOpen = false; renderFilters(); render(); });
     renderFilters(); render();
   }
   root.Catalog = { init, render };

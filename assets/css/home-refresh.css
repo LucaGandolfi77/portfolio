@@ -345,6 +345,28 @@
     }
 }
 
+.home-more-games { margin-top: 18px; }
+.home-more-games > summary {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px dashed color-mix(in srgb, var(--c-accent) 40%, transparent);
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+}
+.home-more-games > summary::before { content: '▸'; color: var(--c-accent); }
+.home-more-games[open] > summary::before { content: '▾'; }
+.home-more-games > .catalog-grid { margin-top: 16px; }
+#gamesFeaturedGrid .catalog-card__description {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .orientation-map a,
     .lab-grid a,

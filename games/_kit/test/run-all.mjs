@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { loadCatalog } from '../../../scripts/lib/catalog.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const REPO = new URL('../../../', import.meta.url).pathname;
@@ -62,6 +63,16 @@ const dupes = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 if (dupes.length) {
   failed++;
   console.error('Duplicate catalog ids:', dupes);
+}
+// the showcase and the archive name games by id: a typo would silently drop one
+const { games: listedGames } = loadCatalog(REPO);
+const shelved = [...catalog.matchAll(/const (?:showcase|archive) = \[([^\]]*)\]/g)]
+  .flatMap((m) => [...m[1].replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/'([^']+)'/g)].map((x) => x[1]));
+const unknown = shelved.filter((id) => !listedGames.some((g) => g.id === id));
+const twice = shelved.filter((id, i) => shelved.indexOf(id) !== i);
+if (!shelved.length || unknown.length || twice.length) {
+  failed++;
+  console.error('Catalog shelves:', { found: shelved.length, unknown, twice });
 }
 if (missingPaths.length) {
   failed++;

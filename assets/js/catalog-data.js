@@ -67,6 +67,7 @@
     ['web-linux', 'WebLinux', 'Linux terminal emulator in the browser using v86 x86 WASM and xterm.js.', 'projects/web-linux/index.html', '🐧', 'tools', ['Linux', 'Terminal']],
     ['panettone-quiz', 'Quiz Panettone', 'Che panettone sei? Quiz condivisibile per scoprire il tuo panettone ideale.', 'projects/quizzes/panettone_quiz.html', '🧁', 'quiz', ['Quiz', 'Share', 'iPhone']]
 ,    ['audio-editor-pwa', 'Audio Editor PWA', 'Browser audio editor with offline support and local processing.', 'projects/audio-editor-pwa/index.html', '🎧', 'audio', ['Audio', 'PWA', 'Offline']],
+    ['webgl-diagnostics', 'WebGL Diagnostics', 'Inspect browser graphics capabilities.', 'games/webgl-diagnostics/index.html', '▣', 'tools', ['WebGL', 'Diagnostics']],
     ['smile-detection', 'Smile Detection', 'On-device smile analysis with webcam, emotion metrics and a liquid-glass interface.', 'projects/smile_detection/index.html', '😊', 'computer-vision', ['Camera', 'AI', 'PWA', 'iPhone']]
   ].map(([id, title, description, href, icon, category, badges]) => ({
     id, title, description, href, icon, category, badges, technologies: badges,
@@ -186,7 +187,6 @@
     ['rivincita', 'RIVINCITA 2D', 'GTA 2D top-down (stile gameboy moderno): una storia su ansia, lavoro e rivincita. Mappa 3600x3600, lavori veri, furto d\'auto e polizia, armi satiriche, misuratore d\'ansia, side quest e minigiochi, satira sociale. Include un motore di test automatico (menu 🧪 o ?test=1). iPhone + desktop.', 'games/rivincita/index.html', '🏙️', 'story', ['2D', 'Story', 'Open World'], true],
     ['miraggio-hotel', 'Miraggio Hotel', 'Un mini-hotel sociale in stile Habbo, colorato e simpatico: crea il tuo look, esplora 9 stanze (incluse la tua camera con negozio mobili e produzione di monete, la Terrazza delle stelle e la Cucina), parla con 12 ospiti con carattere che amano certe emote e custodiscono storie segrete (sblocca i loro segreti e i trofei), completa 3 missioni giornaliere, gioca a 4 minigiochi (Memoria, Whack-a-Tino, Jackpot, Caccia al tesoro), eventi a orari (Spritz alle 12, Festa alle 21) con monete doppie, ospite del giorno, livelli giocatore con sconti, diario di viaggio, album di figurine, tocca gli oggetti luccicanti per easter egg e 🪙 monete, rifatti il look nel guardaroba e colleziona distintivi (fino a Leggenda vivente). Auto-save, nessuna libreria, ottimizzato per iPhone.', 'games/miraggio-hotel/index.html', '🏨', 'games', ['Social', 'Canvas', 'iPhone'], true],
     ['stanza9', 'STANZA 9 — L\'albergo dei ricordi', 'RPG narrativo moderno (Baldur\'s Gate × Habbo Hotel): 7 giorni, luglio 2025. Un\'amica morta dieci anni fa riscrive dal server che sta per essere spento; una città che ha scelto di dimenticare; cinque ex-amici con cinque versioni della stessa notte. Cammina per le stanze (tap-to-move), parla, ricostruisci 12 ricordi, scegli tra 4 finali. Fiducia, frammenti, chat di gruppo, lettere e la Stanza 9 che si riempie mentre ricordi. Auto-save, ottimizzato per iPhone.', 'games/stanza9/index.html', '🛎️', 'story', ['Story', 'RPG', 'Choice', 'iPhone'], true],
-    ['webgl-diagnostics', 'WebGL Diagnostics', 'Inspect browser graphics capabilities.', 'games/webgl-diagnostics/index.html', '▣', 'tools', ['WebGL', 'Diagnostics'], false],
     ['arcade-lab', 'Arcade Lab', 'The experimental arcade playground: prototypes and mini-games in one hub.', 'games/arcade-lab/index.html', '🕹️', 'arcade', ['Arcade', 'Hub'], false],
     ['farkle', 'Farkle', 'Classic dice risk game: roll for points, avoid farkling. Play vs smart bot or friends locally.', 'games/farkle/index.html', '🎲', 'party', ['Dice', 'AI', 'iPhone'], false],
     ['regno-di-moneta', 'Il Regno di Moneta', 'Impara educazione finanziaria salvando il Regno di Soldania dal drago Inflazion! 13 capitoli con storia, dialoghi e minigiochi (Budget, Mercato, Interesse Composto, Simulatore Compound Interest, Debito, Diversificazione, Inflazione, Azioni, ETF, Obbligazioni, Tasse, Assicurazioni, Pensioni) + Impero di Soldania: idle game incrementale infinito con upgrade, eventi casuali, prestige e guadagni offline.', 'games/regno-di-moneta/index.html', '💰', 'educational', ['Finance', 'Story', 'Idle', 'iPhone'], true],
@@ -204,5 +204,39 @@
     ['borgo-notte-stagioni', 'BORGO NOTTE: Quattro Stagioni', "La versione con la storia: Dario torna a Fidenza e ha un anno per salvare il garage di famiglia. Dodici missioni in quattro capitoli, fasi del giorno, stagioni, meteo, eventi della città (Notte Bianca, San Donnino, Natale, Capodanno) e un filmato iniziale.", 'games/borgo-notte-stagioni/index.html', '🍂', 'story', ['3D', 'Open World', 'Story', 'PWA'], true],
     ['morfalia', 'MORFALIA — Cronache della Valle Silente', "Avventura cozy 3D mobile PWA ispirata ai simulatori di ricostruzione e habitat: risvegliati come Mimo, impara 8 poteri mimetici da 56 Biomini originali scolpiti in 3D, costruisci 50 habitat in 5 immense regioni 3D, ripara i Santuari, scopri 10 Diari dei Custodi e vivi una storia completa in 6 capitoli + Epilogo. 100% offline.", 'games/morfalia/index.html', '🌱', 'story', ['3D', 'PWA', 'Story', 'Simulation', 'Mobile', 'Offline'], true]].map(([id,title,description,href,icon,category,badges,featured]) => ({ id, title, description, href, icon, category, badges, technologies: badges, featured, status: 'live', type: 'game', requirements: badges.includes('Camera') ? ['camera'] : [] }));
 
-  root.PORTFOLIO_CATALOG = { projects, games, categories: ['ai', 'audio', 'accessibility', 'computer-vision', 'creative', 'data', 'engineering', 'games', 'simulation', 'tools', 'quiz', 'arcade', 'action', 'multiplayer', 'cards', 'party', 'strategy', 'puzzle', 'story'] };
+  /* The shelves of the arcade. Showcase: shown first, in this order. */
+  const showcase = [
+    'ultimo-colore', 'bar-blu', 'shake-me', 'agente-zero',
+    'italy-3d-flight-sim', 'piano-fall', 'esposta', 'mani-doliva'
+  ];
+  /* Archive: nothing is deleted. These stay playable at the same address and
+     are listed in a closed section at the end of the arcade. */
+  const archive = [
+    /* other versions of a game that is still listed */
+    'italy-flight-sim', 'italy-2d-flight-sim', 'italy-glight-sim', 'rpg', 'pinball', 'air-hockey',
+    'watermelon-classic', 'watermelon-fall', 'watermelon', 'scalpel', 'slot-machine', 'yatzee-solo',
+    'csi-fidenza-dlc01', 'csi-fidenza-dlc02',
+    /* names that belong to commercial games or brands */
+    'animal-crossing', 'brawl-stars', 'clash-royale', 'geometry-dash', 'flappy-bird',
+    'space-invaders', 'tetris', 'pokemon', 'pokemon-game', 'pokedex', 'pokedex-game',
+    'pokopia-clone', 'taboo', 'guess-who', 'uno-online', 'battleship',
+    /* classics and small experiments */
+    '3d-game', 'cdd', 'mystic-quest', 'aviator', 'battlelands', 'card-collector', 'drinking-game',
+    'pixel-runner', 'shotmind', 'sky-ace', 'warship', 'snake', 'memory', 'math-duel', 'tokyo',
+    'farkle', 'goose', 'visual-novels', 'wikipedia', 'card-games', 'coloring-book',
+    'friends-tycoon', 'blackhole-orbit', 'space-universe', 'voidbound', 'arcade-lab', 'neon-kart',
+    'city-sim', 'tamagotchi', 'precision-skating'
+  ];
+  /* Extra episodes, linked under the card of their game. */
+  const addOns = {
+    'csi-fidenza': [['csi-fidenza-dlc01', 'Summer Christmas'], ['csi-fidenza-dlc02', 'DLC 02']]
+  };
+  games.forEach((game) => {
+    const place = showcase.indexOf(game.id);
+    if (place >= 0) Object.assign(game, { showcase: place + 1, featured: true });
+    if (archive.includes(game.id)) Object.assign(game, { archived: true, featured: false });
+    if (addOns[game.id]) game.addOns = addOns[game.id].map(([id, label]) => ({ label, href: games.find((g) => g.id === id).href }));
+  });
+
+  root.PORTFOLIO_CATALOG = { projects, games, shelves: { showcase, archive }, categories: ['ai', 'audio', 'accessibility', 'computer-vision', 'creative', 'data', 'engineering', 'games', 'simulation', 'tools', 'quiz', 'arcade', 'action', 'multiplayer', 'cards', 'party', 'strategy', 'puzzle', 'story'] };
 }(window));
