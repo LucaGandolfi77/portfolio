@@ -1,0 +1,10 @@
+{
+  "name": "split-the-g",
+  "private": true,
+  "type": "module",
+  "description": "SPLIT THE G — 3D First-Person Guinness Pint Challenge PWA",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test tests/logic.test.mjs"
+  }
+}

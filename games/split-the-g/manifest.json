@@ -1,0 +1,28 @@
+{
+  "name": "SPLIT THE G — 3D Guinness Challenge",
+  "short_name": "Split the G",
+  "description": "Sfida 3D in prima persona: inclina la pinta di Guinness, bevi un sorso deciso e raddrizzala per spaccare esattamente la G!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait-primary",
+  "background_color": "#0c0705",
+  "theme_color": "#0c0705",
+  "lang": "it",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
