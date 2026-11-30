@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SPLIT THE G — 3D First-Person Guinness PWA</title>
+  <meta name="description" content="Sfida 3D in prima persona: inclina la pinta di Guinness, bevi un sorso deciso e raddrizzala per spaccare esattamente a metà la G del logo! Ottimizzata per iPhone verticale, offline PWA.">
+  <meta name="theme-color" content="#0c0705">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Split the G">
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/split-the-g/">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <canvas id="pint-canvas" aria-label="Pinta di Guinness 3D in prima persona"></canvas>
+
+    <!-- Top Minimal Pub HUD -->
+    <header class="hud-top">
+      <div class="hud-pill">
+        <span class="hud-brand">🍀 SPLIT THE G</span>
+        <span class="hud-sep">·</span>
+        <span class="hud-round" id="hud-round">1 SORSO SECCO</span>
+      </div>
+      <div class="hud-actions">
+        <span class="streak-pill" id="hud-streak" title="Serie di Split">🔥 0</span>
+        <button type="button" class="icon-btn" id="btn-gyro" aria-label="Attiva giroscopio iPhone" title="Inclina iPhone">📱</button>
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="Attiva o disattiva audio">🔊</button>
+        <button type="button" class="icon-btn" id="btn-menu" aria-label="Menu">☰</button>
+      </div>
+    </header>
+
+    <!-- Bottom First-Person Drink Controls -->
+    <section class="bottom-dock" id="drink-dock" aria-label="Controlli pinta">
+      <div class="tilt-meter">
+        <span>INCLINAZIONE</span>
+        <div class="tilt-track"><div class="tilt-fill" id="tilt-bar-fill"></div></div>
+        <strong id="tilt-deg">0°</strong>
+      </div>
+      <p class="drink-hint" id="drink-hint">
+        Tieni premuto per <strong>INCLINARE E BERE</strong> · Rilascia per raddrizzare sulla <strong>G</strong>!
+      </p>
+      <button type="button" class="drink-cta" id="btn-drink">
+        <span class="cta-icon">🍺</span>
+        <span id="btn-drink-label">TIENI PREMUTO PER BERE</span>
+      </button>
+    </section>
+
+    <!-- Result Inspection Card (sits cleanly at bottom so the zoomed 3D "G" stays visible!) -->
+    <section class="result-card hidden" id="result-card" role="status" aria-live="polite">
+      <div class="res-top">
+        <span class="res-badge" id="res-badge">PROPER SPLIT!</span>
+        <strong class="res-score" id="res-score">96%</strong>
+      </div>
+      <div class="res-mm" id="res-mm">+0.8 mm · SOPRA LA G</div>
+      <p class="res-sub" id="res-sub">Perfetto! La linea della Guinness taglia la G in pieno!</p>
+      <button type="button" class="next-cta" id="btn-next-pint">🍺 UN'ALTRA PINTA!</button>
+    </section>
+
+    <!-- Start / Pub Menu Overlay -->
+    <div class="modal-overlay" id="menu-modal" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="modal-card">
+        <div class="modal-top">
+          <a href="../../games.html" class="back-link">← Giochi</a>
+          <span class="pub-tag">ST. JAMES'S GATE · 3D</span>
+        </div>
+
+        <div class="harp-mark" aria-hidden="true">🍀🍺</div>
+        <h1 id="menu-title">SPLIT THE <span>G</span></h1>
+        <p class="tagline">
+          Vista in prima persona: inclina la pinta, fai un sorso deciso e raddrizzala per far combaciare la linea della schiuma esattamente sulla <strong>G</strong> di Guinness.
+        </p>
+
+        <div class="mode-row" role="group" aria-label="Modalità">
+          <button type="button" class="mode-card active" data-mode="classic">
+            <span class="mc-ico">🍺</span>
+            <strong>1 Sorso Secco</strong>
+            <small>Regola classica da pub: un solo sorso!</small>
+          </button>
+          <button type="button" class="mode-card" data-mode="crawl">
+            <span class="mc-ico">🍻</span>
+            <strong>Pub Crawl ×3</strong>
+            <small>3 pinte di fila con mano sempre più allegra</small>
+          </button>
+        </div>
+
+        <div class="stats-strip">
+          <div><b id="stat-best">—</b><span>Record mm</span></div>
+          <div><b id="stat-score">0%</b><span>Miglior %</span></div>
+          <div><b id="stat-streak">0</b><span>Serie</span></div>
+          <div><b id="stat-pints">0</b><span>Pinte</span></div>
+        </div>
+
+        <button type="button" class="play-cta" id="btn-start">▶ VERSA LA PINTA</button>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    }
+  </script>
+</body>
+</html>
