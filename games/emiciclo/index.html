@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>EMICICLO — Simulatore Parlamentare 400 Seggi (dati.camera.it)</title>
+  <meta name="description" content="Crea partiti, forma alleanze e simula voti e decreti su un emiciclo da 400 seggi basato sugli Open Data ufficiali di dati.camera.it. PWA offline mobile-first.">
+  <meta name="theme-color" content="#140d0a">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Emiciclo">
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/emiciclo/">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Institutional Bar -->
+    <header class="hud-top">
+      <div class="hud-title">
+        <span class="hud-crest">🏛️</span>
+        <div>
+          <strong>EMICICLO</strong>
+          <small id="hud-turn">ATTO 1/10</small>
+        </div>
+      </div>
+      <div class="hud-metrics">
+        <div class="hud-chip"><span>Magg.</span><strong id="hud-maj" class="hud-val ok">238/201</strong></div>
+        <div class="hud-chip"><span>Stab.</span><strong id="hud-stab" class="hud-val ok">78%</strong></div>
+      </div>
+      <div class="hud-btns">
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="Audio">🔊</button>
+        <button type="button" class="icon-btn" id="btn-menu" aria-label="Menu">☰</button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport: Hemicycle + Active Tab Panel -->
+    <main class="main-scroll">
+      <section class="hemicycle-wrap" aria-label="Emiciclo da 400 seggi">
+        <canvas id="hemicycle-canvas"></canvas>
+      </section>
+      <section class="tab-content" id="tab-content" aria-live="polite"></section>
+    </main>
+
+    <!-- Bottom Thumb Tab Bar -->
+    <nav class="tab-bar" aria-label="Sezioni">
+      <button type="button" class="tab-btn active" data-tab="aula"><span>🏛️</span><small>Aula</small></button>
+      <button type="button" class="tab-btn" data-tab="alleanze"><span>🤝</span><small>Alleanze</small></button>
+      <button type="button" class="tab-btn" data-tab="decreti"><span>📜</span><small>Decreti</small></button>
+      <button type="button" class="tab-btn" data-tab="dati"><span>📊</span><small>Dati</small></button>
+    </nav>
+
+    <!-- Start Menu Modal -->
+    <div class="modal-overlay" id="menu-modal" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="modal-card">
+        <div class="modal-top">
+          <a href="../../games.html" class="back-link">← Giochi</a>
+          <span class="data-badge">dati.camera.it · XIX Leg.</span>
+        </div>
+        <h1 id="menu-title">EMICICLO <span>400</span></h1>
+        <p class="tagline">
+          Fonda nuovi partiti, costruisci maggioranze e simula voti e decreti in Aula sugli Open Data della Camera dei Deputati.
+        </p>
+        <div class="mode-grid">
+          <button type="button" class="mode-card active" data-mode="legislatura">
+            <strong>🏛️ Sfida Legislatura</strong>
+            <small>10 atti: approvane almeno 7 senza perdere la fiducia</small>
+          </button>
+          <button type="button" class="mode-card" data-mode="sandbox">
+            <strong>🧪 Sandbox Montecitorio</strong>
+            <small>Crea partiti, ribalta alleanze e testa qualsiasi decreto</small>
+          </button>
+        </div>
+        <button type="button" class="play-cta" id="btn-start" data-mode="legislatura">▶ ENTRA IN AULA</button>
+      </div>
+    </div>
+
+    <!-- New Party Modal -->
+    <div class="modal-overlay hidden" id="party-modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2>Fonda Nuovo Partito</h2>
+        <p class="muted small-p">Preleva seggi tramite scissione parlamentare mantenendo il totale a 400.</p>
+        <div class="two-cols">
+          <div>
+            <label class="field-lbl" for="party-name">Nome Partito</label>
+            <input id="party-name" class="text-input" type="text" maxlength="40" value="Fronte Civico">
+          </div>
+          <div>
+            <label class="field-lbl" for="party-abbr">Sigla</label>
+            <input id="party-abbr" class="text-input" type="text" maxlength="6" value="FCV">
+          </div>
+        </div>
+        <div class="two-cols">
+          <div>
+            <label class="field-lbl" for="party-source">Scissione da</label>
+            <select id="party-source" class="select-input"></select>
+          </div>
+          <div>
+            <label class="field-lbl" for="party-seats">Seggi (2–60)</label>
+            <input id="party-seats" class="text-input" type="number" min="2" max="60" value="16">
+          </div>
+        </div>
+        <div class="two-cols">
+          <div>
+            <label class="field-lbl" for="party-color">Colore</label>
+            <input id="party-color" class="color-input" type="color" value="#f97316">
+          </div>
+          <div>
+            <label class="field-lbl" for="party-role">Collocazione</label>
+            <select id="party-role" class="select-input">
+              <option value="gov">Maggioranza</option>
+              <option value="ext">Appoggio Esterno</option>
+              <option value="opp">Opposizione</option>
+            </select>
+          </div>
+        </div>
+        <div class="axes-box">
+          <label class="field-lbl">Economia (-100 Stato / +100 Mercato) <input id="ax-economia" class="range-input" type="range" min="-100" max="100" value="20"></label>
+          <label class="field-lbl">Lavoro &amp; Welfare <input id="ax-lavoro" class="range-input" type="range" min="-100" max="100" value="30"></label>
+          <label class="field-lbl">Ambiente &amp; Energia <input id="ax-ambiente" class="range-input" type="range" min="-100" max="100" value="40"></label>
+          <label class="field-lbl">Istituzioni &amp; Riforme <input id="ax-istituzioni" class="range-input" type="range" min="-100" max="100" value="10"></label>
+          <label class="field-lbl">Diritti &amp; Sicurezza <input id="ax-diritti" class="range-input" type="range" min="-100" max="100" value="25"></label>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" class="ghost-btn" id="btn-cancel-party">Annulla</button>
+          <button type="button" class="play-cta" id="btn-create-party">Fonda Gruppo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coalition Deal Modal -->
+    <div class="modal-overlay hidden" id="deal-modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2>Trattativa: <span id="deal-group-name"></span></h2>
+        <p class="muted small-p" id="deal-text"></p>
+        <label class="field-lbl" for="deal-topic">Prometti priorità entro 3 turni su:</label>
+        <select id="deal-topic" class="select-input">
+          <option value="economia">Economia &amp; Fisco</option>
+          <option value="lavoro">Lavoro &amp; Welfare</option>
+          <option value="ambiente">Ambiente &amp; Energia</option>
+          <option value="istituzioni">Istituzioni &amp; Riforme</option>
+          <option value="diritti">Diritti &amp; Sicurezza</option>
+        </select>
+        <div class="modal-actions-row">
+          <button type="button" class="ghost-btn" id="btn-cancel-deal">Rinuncia</button>
+          <button type="button" class="play-cta" id="btn-accept-deal">Sigla Accordo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Legislature Modal -->
+    <div class="modal-overlay hidden" id="end-modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2 id="end-title">FINE LEGISLATURA</h2>
+        <p class="tagline" id="end-sub"></p>
+        <button type="button" class="play-cta" id="btn-restart">Nuova Legislatura</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    }
+  </script>
+</body>
+</html>

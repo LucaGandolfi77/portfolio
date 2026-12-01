@@ -1,0 +1,11 @@
+{
+  "name": "emiciclo",
+  "private": true,
+  "type": "module",
+  "description": "EMICICLO — Simulatore Parlamentare 400 Seggi (dati.camera.it)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "fetch-data": "node scripts/fetch-camera-data.mjs",
+    "test": "node --test tests/logic.test.mjs"
+  }
+}
