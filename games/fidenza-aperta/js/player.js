@@ -2,6 +2,7 @@
  * Nico on foot, the vehicle he is riding, and the third-person camera.
  */
 import { Vector3, MathUtils } from '../vendor/three.js';
+import { GAIT } from './assets.js';
 
 export class Player {
   constructor(game) {
@@ -19,7 +20,7 @@ export class Player {
   get focus() { return this.vehicle ? this.vehicle.pos : this.pos; }
 
   place(x, z, yaw = 0) {
-    this.pos.set(x, 0, z);
+    this.pos.set(x, this.colliders ? 0 : this.game.world.groundAt(x, z), z);
     this.yaw = yaw;
     this.root.rotation.y = yaw;
   }
@@ -93,12 +94,16 @@ export class Player {
       this.yaw += dy * Math.min(1, dt * 12);
       this.pos.x += Math.sin(ang) * speed * dt;
       this.pos.z += Math.cos(ang) * speed * dt;
-      this.person.play(run ? 'run' : 'walk', 0.15, run ? 1 : Math.max(0.6, speed / 1.9));
+      this.person.play(run ? 'run' : 'walk', 0.15, Math.max(0.6, speed / (run ? GAIT.run : GAIT.walk)));
       if (run && !tired) s.energy = Math.max(0, s.energy - dt * 1.6);
     } else this.person.play(this.idleAnim || 'idle', 0.25);
     this.speedNow = speed;
-    if (this.colliders) pushBoxes(this.pos, 0.32, this.colliders);
-    else g.world.push(this.pos, 0.33);
+    if (this.colliders) { pushBoxes(this.pos, 0.32, this.colliders); this.pos.y = 0; }
+    else {
+      g.world.push(this.pos, 0.33);
+      // feet on the asphalt: kerbs and steps are climbed in a few frames
+      this.pos.y = MathUtils.damp(this.pos.y, g.world.groundAt(this.pos.x, this.pos.z), 18, dt);
+    }
     this.root.rotation.y = this.yaw;
     this.person.update(dt);
   }

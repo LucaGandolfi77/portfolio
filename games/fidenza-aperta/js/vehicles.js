@@ -12,7 +12,8 @@ import { Group, Vector3, MathUtils } from '../vendor/three.js';
 export const PAINTS = ['#d9442f', '#2f5f9e', '#f2f1ec', '#3a8f5c', '#e7cf5b', '#1d1f24', '#8a8f96', '#7a2b3a', '#4fa3c7', '#f08a24'];
 const KIND = { bici: 'bike', bici_corsa: 'bike', ultraleggero: 'plane', mongolfiera: 'balloon' };
 const RIDE = { bike: 'pedal', scooter: 'drive' };
-const HIPS = { drive: 0.52, sit: 0.52, pedal: 0.76 };
+// height of the pelvis above the feet in the seated clips (blender/build_people.py)
+const HIPS = { drive: 0.54, sit: 0.54, pedal: 0.54 };
 export const NAMES = {
   utilitaria: 'Utilitaria', berlina: 'Berlina', furgone: 'Furgone', vigili: 'Auto dei vigili', epoca: 'Auto d\'epoca',
   motocarro: 'Motocarro', scooter: 'Scooter', bici: 'Bicicletta', bici_corsa: 'Bici da corsa', trattore: 'Trattore',
@@ -53,8 +54,8 @@ export class Vehicle {
   }
   get two() { return !!this.meta.two_wheels; }
   forward(out = new Vector3()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
-  place(x, z, yaw, y = 0) {
-    this.pos.set(x, y, z);
+  place(x, z, yaw, y = null, world = null) {
+    this.pos.set(x, y ?? (world ? world.groundAt(x, z) : 0), z);
     this.yaw = yaw;
     this.vel.set(0, 0, 0);
     this.speed = 0;
@@ -129,9 +130,17 @@ export class Vehicle {
     this.vel.copy(f).multiplyScalar(fs).add(lat);
     this.pos.addScaledVector(this.vel, dt);
     this.speed = fs;
+    this.settle(world, dt);
     const hit = this.collide(world);
     this.animate(dt, ctrl);
     return hit;
+  }
+
+  /** Keeps the wheels on the street, the square or the field under them. */
+  settle(world, dt, rate = 14) {
+    const g = world.groundAt(this.pos.x, this.pos.z);
+    this.pos.y = dt ? MathUtils.damp(this.pos.y, g, rate, dt) : g;
+    if (this.pos.y < g - 0.25) this.pos.y = g - 0.25;
   }
 
   /** Two circles along the body against buildings and trees. */
@@ -208,11 +217,12 @@ export class Vehicle {
     this.sync();
     // touching down: gentle and level lands, anything else is a crash
     const roof = world.roofAt(this.pos.x, this.pos.z);
-    if (this.pos.y <= roof + 0.05) {
+    const ground = world.groundAt(this.pos.x, this.pos.z);
+    if (this.pos.y <= Math.max(roof, ground) + 0.05) {
       const sink = -this.vel.y;
       if (roof === 0 && sink < 5 && Math.abs(this.roll) < 0.35 && this.pitch > -0.25) {
         this.airborne = false;
-        this.pos.y = 0;
+        this.pos.y = ground;
         this.vel.y = 0;
         this.pitch = 0;
         this.roll = 0;
@@ -236,7 +246,7 @@ export class Vehicle {
     const push = new Vector3(ctrl.x, 0, 0);
     this.vel.set(wind.x + push.x * 0.8, this.vy, wind.z);
     this.pos.addScaledVector(this.vel, dt);
-    const roof = world.roofAt(this.pos.x, this.pos.z);
+    const roof = Math.max(world.roofAt(this.pos.x, this.pos.z), world.groundAt(this.pos.x, this.pos.z));
     if (this.pos.y < roof) { this.pos.y = roof; this.vy = Math.max(0, this.vy); }
     if (this.pos.y > 420) this.pos.y = 420;
     this.airborne = this.pos.y > roof + 0.2;

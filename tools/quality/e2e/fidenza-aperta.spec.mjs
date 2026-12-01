@@ -50,21 +50,30 @@ async function firstMission(page) {
   await expect.poll(() => page.evaluate(() => window.__aperta.save.story)).toBe(1);
 }
 
-test('the game loads the town and the Blender characters, and the story begins', async ({ page }) => {
+test('the game loads the town and the characters, and the story begins', async ({ page }) => {
   await start(page);
   const info = await page.evaluate(() => {
     const g = window.__aperta;
-    let meshes = 0;
-    g.player.root.traverse((o) => { if (o.isSkinnedMesh) meshes++; });
+    let meshes = 0, bones = 0, tris = 0;
+    g.player.root.traverse((o) => {
+      if (o.isSkinnedMesh) { meshes++; tris += o.geometry.index.count / 3; }
+      if (o.isBone) bones++;
+    });
     return {
-      clips: Object.keys(g.assets.clips), vehicles: Object.keys(g.assets.vehicles), rooms: Object.keys(g.assets.interiors),
+      clips: Object.keys(g.assets.clipsOf.get('nico')), women: Object.keys(g.assets.clipsOf.get('rina')), bones, tris, vehicles: Object.keys(g.assets.vehicles), rooms: Object.keys(g.assets.interiors),
       meshes, places: g.world.places.length, day: document.querySelector('#day').textContent,
     };
   });
-  for (const c of ['idle', 'walk', 'run', 'sit', 'drive', 'pedal', 'dance']) expect(info.clips).toContain(c);
+  for (const c of ['idle', 'walk', 'run', 'sit', 'drive', 'pedal', 'dance', 'wave', 'cheer', 'drink', 'sweep']) {
+    expect(info.clips).toContain(c);
+    expect(info.women).toContain(c);
+  }
   for (const v of ['utilitaria', 'bici', 'trattore', 'ultraleggero', 'mongolfiera']) expect(info.vehicles).toContain(v);
   expect(info.rooms.sort()).toEqual(['bar', 'casa', 'duomo', 'officina', 'osteria']);
-  expect(info.meshes).toBeGreaterThan(5);
+  // one mesh, one material, 23 bones and under 3,500 triangles per person
+  expect(info.meshes).toBe(1);
+  expect(info.bones).toBe(23);
+  expect(info.tris).toBeLessThan(3500);
   expect(info.places).toBeGreaterThan(300);
   expect(info.day).toBe('Mercoledì');
 });
@@ -188,7 +197,7 @@ test('the service worker keeps the game and the town for offline play', async ({
       for (const k of await caches.keys()) {
         if (!k.startsWith('fidenza-aperta-')) continue;
         const c = await caches.open(k);
-        if (await c.match('models/personaggi.glb') && await c.match('../../projects/fidenza-3d/models/fidenza.glb') && await c.match('data/world.json')) return true;
+        if (await c.match('models/personaggi-uomini.glb') && await c.match('../../projects/fidenza-3d/models/fidenza.glb') && await c.match('data/world.json')) return true;
       }
       await new Promise((r) => setTimeout(r, 200));
     }

@@ -123,5 +123,18 @@ t('25 golden anolini, 7 on rooftops, none inside a wall', () => {
   ok(anolini.filter((a) => a.roof).every((a) => a.y > 16));
 });
 
+t('people and wheels stand on the asphalt, not under it', () => {
+  // every road is drawn 0.28-0.70 m above the countryside: its centre must report that height
+  let checked = 0;
+  for (let ri = 0; ri < world.roads.length; ri += 37) {
+    const [a, b] = world.roads[ri].slice(4, 6);
+    const x = (world.nodes[a][0] + world.nodes[b][0]) / 2, z = (world.nodes[a][1] + world.nodes[b][1]) / 2;
+    ok(W.groundAt(x, z) >= world.surface[ri][0] - 1e-6, `road ${ri} under its surface`);
+    checked++;
+  }
+  ok(checked > 50);
+  ok(W.groundAt(3000, 2500) === 0, 'open country is at 0');
+});
+
 console.log(`${pass}/${total} tests passed`);
 process.exit(pass === total ? 0 : 1);

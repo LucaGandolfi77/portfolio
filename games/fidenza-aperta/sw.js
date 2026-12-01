@@ -10,7 +10,7 @@ const ASSETS = [
   './js/main.js', './js/logic.js', './js/engine.js', './js/world.js', './js/assets.js', './js/input.js', './js/player.js',
   './js/vehicles.js', './js/parked.js', './js/traffic.js', './js/interiors.js', './js/missions.js', './js/events.js',
   './js/hud.js', './js/phone.js', './js/audio.js', './js/minigames.js',
-  './models/personaggi.glb', './models/veicoli.glb', './models/interni.glb',
+  './models/personaggi-uomini.glb', './models/personaggi-donne.glb', './models/animazioni.glb', './models/veicoli.glb', './models/interni.glb',
   CITY + 'fidenza.glb', CITY + 'fidenza-periferia.glb',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];

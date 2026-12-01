@@ -6,7 +6,7 @@
  */
 import { Vector3, MathUtils } from '../vendor/three.js';
 import { Vehicle, PAINTS } from './vehicles.js';
-import { NPC_KINDS } from './assets.js';
+import { NPC_KINDS, GAIT } from './assets.js';
 import { findPath, loseAfter } from './logic.js';
 
 const CIVIL = ['utilitaria', 'utilitaria', 'berlina', 'berlina', 'utilitaria', 'furgone', 'motocarro', 'scooter'];
@@ -22,7 +22,7 @@ class Driver {
     this.a = node;
     this.b = this.next(node, -1);
     const [x, z] = game.world.nodes[node];
-    this.v.place(x, z, 0);
+    this.v.place(x, z, 0, null, game.world);
     this.v.speed = 0;
     this.want = 8;
     this.knock = 0;
@@ -68,6 +68,7 @@ class Driver {
       v.pos.addScaledVector(v.vel, dt);
       v.vel.multiplyScalar(Math.exp(-2 * dt));
       W.push(v.pos, v.r);
+      v.settle(W, dt);
       v.sync();
       return;
     }
@@ -120,6 +121,7 @@ class Driver {
     v.forward(f);
     v.vel.copy(f).multiplyScalar(v.speed);
     v.pos.addScaledVector(v.vel, dt);
+    v.settle(W, dt);
     v.animate(dt);
   }
   dispose() {
@@ -182,10 +184,10 @@ class Walker {
     this.speed = 1.15 + (seed % 5) * 0.1;
     this.pos = this.p.root.position;
     const [x, z] = game.world.nodes[node];
-    this.pos.set(x, 0, z);
+    this.pos.set(x, game.world.groundAt(x, z), z);
     this.flee = 0;
     this.chat = 0;
-    this.p.play('walk', 0, this.speed / 1.3);
+    this.p.play('walk', 0, this.speed / GAIT.walk);
     game.engine.scene.add(this.p.root);
   }
   next(at, from) {
@@ -206,7 +208,8 @@ class Walker {
       this.flee -= dt;
       this.pos.addScaledVector(this.fleeDir, 4.5 * dt);
       W.push(this.pos, 0.35);
-      if (this.flee <= 0) this.p.play('walk', 0.3, this.speed / 1.3);
+      this.pos.y = MathUtils.damp(this.pos.y, W.groundAt(this.pos.x, this.pos.z), 14, dt);
+      if (this.flee <= 0) this.p.play('walk', 0.3, this.speed / GAIT.walk);
       if (near) this.p.update(dt);
       return;
     }
@@ -227,6 +230,7 @@ class Walker {
     this.pos.x += (ddx / dist) * this.speed * dt;
     this.pos.z += (ddz / dist) * this.speed * dt;
     W.push(this.pos, 0.3);
+    this.pos.y = MathUtils.damp(this.pos.y, W.groundAt(this.pos.x, this.pos.z), 14, dt);
     const want = Math.atan2(ddx, ddz);
     let dy = want - this.p.root.rotation.y;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -242,7 +246,7 @@ class Walker {
         this.fleeDir = new Vector3(-f.z * side, 0, f.x * side);
         this.flee = 1.1;
         this.p.root.rotation.y = Math.atan2(this.fleeDir.x, this.fleeDir.z);
-        this.p.play('run', 0.1);
+        this.p.play('run', 0.1, 0.8);
         if (d < pv.r + 0.6 && Math.abs(pv.speed) > 7) g.offence('pedone', this.pos);
         else if (Math.random() < 0.3) g.hud.bubble(this.pos, ['Attento!', 'Piano!', 'Ehi!', 'Ma va\' là!', 'Oh, la Madonna!'][Math.floor(Math.random() * 5)]);
       }

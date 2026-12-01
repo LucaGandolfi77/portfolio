@@ -23,6 +23,7 @@ export class World {
     }
     this.indexBuildings();
     this.indexNodes();
+    this.indexSurface();
   }
 
   /* ----------------------------------------------------------- the model */
@@ -169,6 +170,87 @@ export class World {
       if (this.blocked(ax + (bx - ax) * t, az + (bz - az) * t, y)) return false;
     }
     return true;
+  }
+
+  /* ----------------------------------------------------------- the ground */
+  /**
+   * Streets, squares, parks and platforms of the Blender model sit between
+   * 4 cm and 95 cm above the countryside (each kind 4 cm apart, see
+   * build-world.mjs). Here every drawn strip and area is indexed, so people
+   * and wheels can stand on the surface you actually see.
+   */
+  indexSurface() {
+    this.scell = 16;
+    this.sgrid = new Map();
+    // a segment goes only into the cells along it (a long diagonal would
+    // otherwise fill its whole bounding box)
+    const strip = (pts, hw, y) => {
+      for (let k = 0; k + 3 < pts.length; k += 2) {
+        const [ax, az, bx, bz] = [pts[k], pts[k + 1], pts[k + 2], pts[k + 3]];
+        const it = { ax, az, bx, bz, hw, y };
+        const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / (this.scell / 2)));
+        const seen = new Set();
+        for (let i = 0; i <= n; i++) {
+          const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+          for (let cx = Math.floor((x - hw) / this.scell); cx <= Math.floor((x + hw) / this.scell); cx++)
+            for (let cz = Math.floor((z - hw) / this.scell); cz <= Math.floor((z + hw) / this.scell); cz++) {
+              const key = this.key(cx, cz);
+              if (seen.has(key)) continue;
+              seen.add(key);
+              if (!this.sgrid.has(key)) this.sgrid.set(key, []);
+              this.sgrid.get(key).push(it);
+            }
+        }
+      }
+    };
+    const D = this.data;
+    (D.surface || []).forEach(([y, w], ri) => {
+      const pts = [];
+      for (const id of this.roads[ri].slice(4)) pts.push(...this.nodes[id]);
+      strip(pts, w / 2, y);
+    });
+    for (const [y, w, ...pts] of D.waterways || []) strip(pts, w / 2, y);
+    for (const [y, w, ...pts] of D.railways || []) strip(pts, w / 2, y);
+    // areas (parks, squares, fields, platforms) become a 4 m raster of heights
+    // in centimetres: a lookup instead of a point-in-polygon test per call
+    const B = D.meta.bounds, R = (this.rcell = 4);
+    this.rx0 = B.minX - 50; this.rz0 = B.minZ - 50;
+    this.rw = Math.ceil((B.maxX - B.minX + 100) / R); this.rh = Math.ceil((B.maxZ - B.minZ + 100) / R);
+    this.raster = new Uint8Array(this.rw * this.rh);
+    for (const [y, ...pts] of D.areas || []) {
+      const v = Math.round(y * 100), n = pts.length / 2;
+      if (n < 3) continue;
+      let z0 = Infinity, z1 = -Infinity;
+      for (let k = 1; k < pts.length; k += 2) { z0 = Math.min(z0, pts[k]); z1 = Math.max(z1, pts[k]); }
+      for (let row = Math.max(0, Math.floor((z0 - this.rz0) / R)); row <= Math.min(this.rh - 1, Math.ceil((z1 - this.rz0) / R)); row++) {
+        const z = this.rz0 + (row + 0.5) * R;
+        const xs = [];
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const zi = pts[i * 2 + 1], zj = pts[j * 2 + 1];
+          if ((zi > z) !== (zj > z)) xs.push(pts[i * 2] + ((z - zi) / (zj - zi)) * (pts[j * 2] - pts[i * 2]));
+        }
+        xs.sort((a, b) => a - b);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          const c0 = Math.max(0, Math.ceil((xs[k] - this.rx0) / R - 0.5)), c1 = Math.min(this.rw - 1, Math.floor((xs[k + 1] - this.rx0) / R - 0.5));
+          for (let c = c0; c <= c1; c++) { const i = row * this.rw + c; if (this.raster[i] < v) this.raster[i] = v; }
+        }
+      }
+    }
+  }
+  /** Height of the walkable surface at (x, z): the highest strip or area there. */
+  groundAt(x, z) {
+    let y = 0;
+    const c = Math.floor((x - this.rx0) / this.rcell), r = Math.floor((z - this.rz0) / this.rcell);
+    if (c >= 0 && r >= 0 && c < this.rw && r < this.rh) y = this.raster[r * this.rw + c] / 100;
+    const l = this.sgrid.get(this.key(Math.floor(x / this.scell), Math.floor(z / this.scell)));
+    if (!l) return y;
+    for (const it of l) {
+      if (it.y <= y) continue;
+      const dx = it.bx - it.ax, dz = it.bz - it.az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - it.ax) * dx + (z - it.az) * dz) / L2));
+      if ((it.ax + dx * t - x) ** 2 + (it.az + dz * t - z) ** 2 <= it.hw * it.hw) y = it.y;
+    }
+    return y;
   }
 
   /* ----------------------------------------------------------- road graph */

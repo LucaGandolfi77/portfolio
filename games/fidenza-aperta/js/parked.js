@@ -26,7 +26,7 @@ export class Parked {
   }
   add(id, x, z, yaw, opts = {}) {
     const v = new Vehicle(this.game.assets, id, opts.paint);
-    v.place(x, z, yaw, opts.y || 0);
+    v.place(x, z, yaw, opts.y ?? null, this.game.world);
     v.fixed = opts.fixed !== false;
     v.tag = opts.tag;
     this.list.push(v);

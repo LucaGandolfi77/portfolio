@@ -115,7 +115,7 @@ export class Events {
   }
   set(id) { return this.sets[id] || (this.sets[id] = { objects: [], people: [], vehicles: [] }); }
   add(id, obj, x, z, yaw = 0, y = 0) {
-    obj.position.set(x, y, z);
+    obj.position.set(x, y || this.game.world.groundAt(x, z), z);
     obj.rotation.y = yaw;
     this.game.engine.scene.add(obj);
     this.set(id).objects.push(obj);
@@ -123,7 +123,7 @@ export class Events {
   }
   person(id, who, x, z, yaw, anim, seed) {
     const p = this.game.assets.person(who, seed);
-    p.root.position.set(x, 0, z);
+    p.root.position.set(x, this.game.world.groundAt(x, z), z);
     p.root.rotation.y = yaw;
     p.play(anim, 0);
     p.mixer.update(Math.random() * 3);

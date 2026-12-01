@@ -47,6 +47,15 @@ const node = (x, z) => {
   return i;
 };
 const roads = [];   // [rank, width, carFlag, nameIndex, n0, n1, n2...]
+const surface = []; // per road: [height of the asphalt, drawn width]
+// Heights of the surfaces in projects/fidenza-3d/blender/build_city.py (ROAD and
+// AREA): streets, squares and parks sit a few centimetres to 0.95 m above the
+// ground, 4 cm apart, so the game must walk and drive on them, not at y = 0.
+const ROAD_Y = { service: 0.30, residential: 0.34, unclassified: 0.38, tertiary: 0.42, secondary: 0.46, primary_link: 0.50,
+  primary: 0.50, living_street: 0.54, pedestrian: 0.58, footway: 0.62, cycleway: 0.66, path: 0.62, track: 0.28, trunk: 0.50,
+  motorway: 0.70, motorway_link: 0.68, trunk_link: 0.50, secondary_link: 0.46, tertiary_link: 0.42 };
+const AREA_Y = { urban: 0.04, industrial: 0.07, farmland: 0.10, forest: 0.12, park: 0.15, grass: 0.18, cemetery: 0.21, school: 0.21,
+  sport: 0.24, parking: 0.27, platform: 0.95, scrub: 0.12, water: 0.26, farmyard: 0.09, commercial: 0.07 };
 const names = [''];
 const nameIdx = (n) => { if (!n) return 0; let i = names.indexOf(n); if (i < 0) { i = names.length; names.push(n); } return i; };
 for (const r of D.roads) {
@@ -59,6 +68,8 @@ for (const r of D.roads) {
   if (ids.length < 2) continue;
   const w = Math.max(CAR.has(r.kind) ? 4 : 2, Number(r.w) || 0);
   roads.push([RANK[r.kind] ?? 1, r1(w), CAR.has(r.kind) ? (r.kind.startsWith('motorway') ? 2 : 1) : 0, nameIdx(r.name), ...ids]);
+  // the surface as the Blender model draws it: its height and its real width
+  surface.push([ROAD_Y[r.kind] ?? 0.3, r1(Math.max(1.4, Number(r.w) || 4))]);
 }
 
 /* ---------------------------------------------------------------- geometry helpers */
@@ -226,7 +237,10 @@ const airfield = strip();
 
 const world = {
   meta: { ...D.meta, counts: undefined, source: 'projects/fidenza-3d/data/fidenza-city.json' },
-  names, nodes, roads, buildings,
+  names, nodes, roads, buildings, surface,
+  areas: D.areas.map((a) => [AREA_Y[a.kind] ?? 0.05, ...a.poly.map(r1)]),
+  waterways: D.waterways.map((w) => [0.29, r1(Number(w.w) || 3), ...w.pts.map(r1)]),
+  railways: D.railways.map((r) => [0.72, 3.4, ...r.pts.map(r1)]),
   trees: D.trees.map((t) => [r1(t.x), r1(t.z)]),
   places, parking, airfield,
 };

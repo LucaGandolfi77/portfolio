@@ -2,8 +2,9 @@
 
 Gioco originale a mondo aperto sulle strade vere di Fidenza. La città è quella
 di [Fidenza 3D](../../projects/fidenza-3d/), ricostruita in Blender dai dati di
-OpenStreetMap: centro e periferia, circa 4.900 edifici. In Blender sono fatti
-anche i personaggi, i veicoli e gli interni. È una PWA che funziona anche
+OpenStreetMap: centro e periferia, circa 4.900 edifici. I veicoli e gli interni sono modellati in
+Blender. I personaggi partono dai modelli e dalle animazioni gratuiti (CC0) di
+Quaternius, vestiti e alleggeriti in Blender. È una PWA che funziona anche
 offline.
 
 È un gioco del genere "mondo aperto" con nome, personaggi, storia, interfaccia e
@@ -79,7 +80,8 @@ riaprirlo. Le missioni sono dieci:
   pettegolezzo: a volte il barista sa dov'è un anolino d'oro.
 - **Interni modellati in Blender**: bar (biliardino, jukebox, tavolini dove
   far passare il tempo), osteria (culatelli appesi, camino, botti), officina
-  di Bruno (riparazioni, vernice, motore truccato, clacson musicale), casa di
+  di Bruno, che lavora in ginocchio sotto una macchina (riparazioni, vernice,
+  motore truccato, clacson musicale), casa di
   Nico (letto per dormire e salvare, moka, computer, Brodo il gatto) e la
   navata del Duomo (candele, teca di San Donnino, Don Ermes).
 - **Veicoli**: utilitaria, berlina, furgone, motocarro, scooter, bicicletta,
@@ -117,12 +119,33 @@ prima.
   si vede attraverso i due modelli di Fidenza 3D
   (`../../projects/fidenza-3d/models/`), caricati prima il centro e poi la
   periferia.
-- **Blender**: `blender/build_assets.py` costruisce tutto da codice ed esporta
-  tre file glTF, compressi da `scripts/pack.mjs` (gltfpack, meshopt):
-  - `personaggi.glb`: uno scheletro di 12 ossa, 16 personaggi (9 della storia,
-    7 corpi per i passanti con i colori cambiati nel gioco) e 12 animazioni:
-    fermo, cammina, corre, seduto, guida, pedala, saluta, parla, esulta, balla,
-    beve, pulisce il banco;
+- **Personaggi**: `blender/build_people.py` parte dai corpi base (uomo e
+  donna), dalle acconciature e dalla libreria di animazioni di Quaternius
+  (CC0, vedi `blender/quaternius/README.md` per scaricarli) e ne fa 16
+  personaggi: i 9 della storia e 7 corpi per i passanti, con i colori cambiati
+  nel gioco.
+  - **Vestiti**: maglie, pantaloni e scarpe sono il corpo stesso, levigato e
+    gonfiato di qualche millimetro. Gonne, tonaca, grembiuli, cappelli,
+    occhiali, cravatta, sciarpa e zaino sono modellati nello script.
+  - **Leggerezza**: i corpi originali hanno 12.500 triangoli e 65 ossa. Qui
+    restano 23 ossa (niente dita) e circa 2.900 triangoli per i personaggi
+    della storia, 1.700–2.100 per i passanti, capelli compresi. Il viso
+    conserva più dettaglio del resto.
+  - **Una chiamata di disegno per persona**: ogni faccia punta a un colore di
+    una tavolozza 16×1 (pelle, maglia, pantaloni, scarpe, capelli…). I
+    passanti condividono 40 tavolozze. Chi è fuori dall'inquadratura non viene
+    disegnato.
+  - **Animazioni**: 14, tra cui camminare, correre, sedersi, guidare,
+    pedalare, salutare, parlare, esultare, ballare, bere, pulire il banco e
+    riparare in ginocchio. Guida, pedala, saluta, esulta, beve e pulisce sono
+    costruite nello script sopra quelle di Quaternius. Il gioco le adatta alla
+    posa a T di ciascuno dei due scheletri. La velocità delle gambe segue
+    quella del passo, così i piedi non scivolano.
+- **Blender**: `blender/build_assets.py` costruisce da codice veicoli, oggetti
+  e interni. Tutti i file glTF sono compressi da `scripts/pack.mjs` (gltfpack,
+  meshopt):
+  - `personaggi-uomini.glb`, `personaggi-donne.glb`, `animazioni.glb`: i
+    personaggi;
   - `veicoli.glb`: 12 veicoli con ruote ed elica separate, più gli oggetti
     della città (bancarella, tavolino con ombrellone, palco, anello, anolino,
     hangar, manica a vento, luminarie);
@@ -137,6 +160,7 @@ prima.
 
 ```bash
 node games/fidenza-aperta/scripts/build-world.mjs     # data/world.json
+blender -b --factory-startup --python games/fidenza-aperta/blender/build_people.py
 blender -b --factory-startup --python games/fidenza-aperta/blender/build_assets.py
 node games/fidenza-aperta/scripts/pack.mjs            # models/*.glb
 node games/fidenza-aperta/scripts/vendor.mjs          # vendor/three.js
@@ -147,5 +171,8 @@ cd tools/quality && npx playwright test e2e/fidenza-aperta.spec.mjs --config=pla
 ## Crediti
 
 Mappa © OpenStreetMap contributors (ODbL 1.0) · Altezze nel centro: DBTR ©
-Regione Emilia-Romagna (CC BY 4.0) · three.js © three.js authors (MIT).
-Personaggi, storia, modelli 3D, interni, testi, musica e suoni sono originali.
+Regione Emilia-Romagna (CC BY 4.0) · Corpi base, acconciature e animazioni
+dei personaggi: [Quaternius](https://quaternius.com), Universal Base
+Characters e Universal Animation Library (CC0 1.0) · three.js © three.js
+authors (MIT). Personaggi, storia, veicoli, interni, vestiti, testi, musica e
+suoni sono originali.

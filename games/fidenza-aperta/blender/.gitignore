@@ -1,4 +1,7 @@
-# Rebuilt by build_assets.py
+# Rebuilt by build_assets.py and build_people.py
 *.blend
 *.blend1
 *.raw.glb
+# The Quaternius packs (CC0, about 10 MB): downloaded, not versioned
+quaternius/*
+!quaternius/README.md

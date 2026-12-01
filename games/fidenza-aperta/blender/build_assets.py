@@ -1,24 +1,22 @@
 """
-FIDENZA APERTA — every character, vehicle, prop and interior of the game,
-modelled from code in Blender. Nothing is downloaded: shapes, colours and
-animations are all written here.
+FIDENZA APERTA — every vehicle, prop and interior of the game, modelled from
+code in Blender. The people are made by build_people.py from the CC0 packs
+of Quaternius.
 
 Interactive (Blender open, e.g. through the MCP add-on):
     exec(open(path).read(), {'__file__': path, '__name__': '__main__'})
-    # or one group only: {..., 'ONLY': 'personaggi'}
+    # or one group only: {..., 'ONLY': 'veicoli'}
 Headless:
     blender -b --factory-startup --python games/fidenza-aperta/blender/build_assets.py
 
 Writes (then packed by scripts/pack.mjs into ../models/):
-    personaggi.raw.glb   one skeleton, every character mesh skinned to it,
-                         and the animations they share
     veicoli.raw.glb      cars, bikes, the tractor, the ultralight, the balloon
                          and the props of the town (stalls, stage, rings…)
     interni.raw.glb      the rooms you can walk into: bar, osteria, officina,
                          casa and the nave of the Duomo
 
-Blender axes: X east, Y north, Z up; characters and vehicles face -Y, which
-glTF (Y up) turns into +Z, the way the game expects them.
+Blender axes: X east, Y north, Z up; vehicles face -Y, which glTF (Y up)
+turns into +Z, the way the game expects them.
 """
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
@@ -199,401 +197,6 @@ def export(path, objects, animations=False):
         opts.pop('export_anim_single_armature', None)
         bpy.ops.export_scene.gltf(**opts)
     return round(os.path.getsize(path) / 1024)
-
-
-# ================================================================== PERSONAGGI
-# One skeleton for everybody: (name, head, tail, parent). Heights in metres.
-BONES = [
-    ('hips', (0, 0, 0.92), (0, 0, 1.08), None),
-    ('spine', (0, 0, 1.08), (0, 0, 1.30), 'hips'),
-    ('chest', (0, 0, 1.30), (0, 0, 1.46), 'spine'),
-    ('head', (0, 0, 1.47), (0, 0, 1.80), 'chest'),
-    ('arm.L', (0.21, 0, 1.40), (0.24, 0, 1.13), 'chest'),
-    ('fore.L', (0.24, 0, 1.13), (0.26, 0, 0.88), 'arm.L'),
-    ('arm.R', (-0.21, 0, 1.40), (-0.24, 0, 1.13), 'chest'),
-    ('fore.R', (-0.24, 0, 1.13), (-0.26, 0, 0.88), 'arm.R'),
-    ('thigh.L', (0.10, 0, 0.92), (0.11, 0, 0.50), 'hips'),
-    ('shin.L', (0.11, 0, 0.50), (0.11, 0, 0.09), 'thigh.L'),
-    ('thigh.R', (-0.10, 0, 0.92), (-0.11, 0, 0.50), 'hips'),
-    ('shin.R', (-0.11, 0, 0.50), (-0.11, 0, 0.09), 'thigh.R'),
-]
-BI = {b[0]: i for i, b in enumerate(BONES)}
-
-SKIN = ['#f1c7a5', '#e0ac85', '#c98e66', '#9c6644', '#6f4630']
-
-
-def body(P, s):
-    """Builds a whole person into Part P from a spec dict s. Every shape is
-    tied to one bone, so the meshes move rigidly with the skeleton."""
-    skin, top, bot = s['skin'], s['top'], s['bottom']
-    shoes, hair = s['shoes'], s.get('hair')
-    w = s.get('build', 1.0)                       # shoulders and belly
-    fem = s.get('fem', False)
-    sh = 0.19 * w * (0.92 if fem else 1)
-    # torso and hips
-    P.tube((0, 0, 0.90), (0, 0, 1.10), 0.15 * w, 0.14 * w, bot, BI['hips'], squash=0.75)
-    P.tube((0, 0, 1.06), (0, 0, 1.30), 0.15 * w, sh, top, BI['spine'], squash=0.72)
-    P.tube((0, 0, 1.28), (0, 0, 1.46), sh, 0.12, top, BI['chest'], squash=0.7)
-    if s.get('belly'):
-        P.ball((0, -0.06, 1.12), (0.16 * w, 0.14, 0.15), top, BI['spine'])
-    # neck and head
-    P.tube((0, 0, 1.44), (0, 0, 1.53), 0.055, 0.05, skin, BI['head'])
-    hz = 1.64
-    P.ball((0, 0, hz), (0.125, 0.135, 0.15), skin, BI['head'], seg=(12, 9))
-    P.ball((0.122, 0.0, hz), (0.02, 0.03, 0.04), skin, BI['head'], seg=(6, 4))
-    P.ball((-0.122, 0.0, hz), (0.02, 0.03, 0.04), skin, BI['head'], seg=(6, 4))
-    eye = mat('occhi', '#1d1b1e', 0.4)
-    white = mat('bianco_occhi', '#f6f4ef', 0.5)
-    for x in (0.045, -0.045):
-        P.ball((x, -0.118, hz + 0.018), (0.026, 0.012, 0.022), white, BI['head'], seg=(8, 5))
-        P.ball((x, -0.128, hz + 0.016), (0.014, 0.008, 0.016), eye, BI['head'], seg=(6, 4))
-        P.box((x, -0.123, hz + 0.058), (0.05, 0.012, 0.012), mat('sopracciglia', '#3b2a20'), BI['head'])
-    P.box((0, -0.138, hz - 0.012), (0.03, 0.04, 0.05), skin, BI['head'], bevel=0.008)
-    P.box((0, -0.122, hz - 0.068), (0.06, 0.01, 0.012), mat('bocca', '#8a3b36'), BI['head'])
-    # arms and hands
-    for side, x in (('L', 1), ('R', -1)):
-        sleeve = s.get('sleeve', top)
-        P.tube((x * 0.21, 0, 1.41), (x * 0.24, 0, 1.12), 0.064 * w, 0.056, sleeve, BI['arm.' + side])
-        fore = s.get('forearm', sleeve if s.get('long', True) else skin)
-        P.tube((x * 0.24, 0, 1.13), (x * 0.26, 0, 0.92), 0.054, 0.046, fore, BI['fore.' + side])
-        P.ball((x * 0.262, -0.01, 0.875), (0.045, 0.035, 0.055), skin, BI['fore.' + side], seg=(8, 6))
-        P.ball((x * 0.2, 0, 1.39), 0.062 * w, sleeve, BI['arm.' + side], seg=(8, 6))
-        # legs
-        leg = bot if not s.get('shorts') else skin
-        P.tube((x * 0.10, 0, 0.93), (x * 0.11, 0, 0.50), 0.092, 0.07, bot, BI['thigh.' + side])
-        P.tube((x * 0.11, 0, 0.51), (x * 0.11, 0, 0.12), 0.066, 0.052, leg, BI['shin.' + side])
-        P.box((x * 0.11, -0.04, 0.055), (0.11, 0.26, 0.1), shoes, BI['shin.' + side], bevel=0.02)
-        if s.get('shorts'):
-            P.tube((x * 0.105, 0, 0.62), (x * 0.11, 0, 0.47), 0.072, 0.062, bot, BI['thigh.' + side])
-    # skirt or long coat hang from the hips and do not follow the legs
-    if s.get('skirt'):
-        P.tube((0, 0, 0.98), (0, 0, s.get('skirt_to', 0.52)), 0.155, 0.22, s['skirt'], BI['hips'], seg=12, squash=0.8)
-    if s.get('coat'):
-        P.tube((0, 0, 1.44), (0, 0, 1.0), 0.16 * w, 0.18 * w, s['coat'], BI['chest'], seg=12, squash=0.75)
-        P.tube((0, 0, 1.02), (0, 0, s.get('coat_to', 0.16)), 0.18 * w, 0.27, s['coat'], BI['hips'], seg=12, squash=0.8)
-    if s.get('apron'):
-        P.box((0, -0.125 * w, 0.86), (0.28, 0.02, 0.5), s['apron'], BI['hips'])
-        P.box((0, -0.105 * w, 1.24), (0.22, 0.02, 0.22), s['apron'], BI['spine'])
-    # hair styles
-    hs = s.get('hairstyle', 'short')
-    if hs != 'bald' and hair:
-        P.ball((0, 0.012, hz + 0.045), (0.135, 0.145, 0.125), hair, BI['head'], seg=(12, 7))
-        if hs in ('long', 'bob', 'bun', 'ponytail'):
-            P.ball((0, 0.05, hz - 0.03), (0.14, 0.11, 0.13 if hs == 'bob' else 0.11), hair, BI['head'])
-        if hs == 'long':
-            P.box((0, 0.075, hz - 0.13), (0.25, 0.08, 0.28), hair, BI['head'], bevel=0.03)
-        if hs == 'bun':
-            P.ball((0, 0.11, hz + 0.08), 0.065, hair, BI['head'])
-        if hs == 'ponytail':
-            P.tube((0, 0.13, hz + 0.03), (0, 0.19, hz - 0.2), 0.04, 0.02, hair, BI['head'])
-        if hs == 'quiff':
-            P.ball((0, -0.06, hz + 0.13), (0.09, 0.07, 0.05), hair, BI['head'])
-        if hs == 'messy':
-            for k in range(5):
-                a = k * 1.25
-                P.ball((math.cos(a) * 0.08, math.sin(a) * 0.08, hz + 0.15), 0.045, hair, BI['head'], seg=(6, 4))
-    if hs == 'bald' and hair:
-        P.ball((0, 0.03, hz - 0.01), (0.13, 0.12, 0.08), hair, BI['head'])
-    if s.get('beard'):
-        P.ball((0, -0.07, hz - 0.07), (0.11, 0.08, 0.08), s['beard'], BI['head'])
-    if s.get('mustache'):
-        P.box((0, -0.135, hz - 0.045), (0.09, 0.02, 0.022), s['mustache'], BI['head'], bevel=0.008)
-    if s.get('glasses'):
-        g = s['glasses']
-        for x in (0.045, -0.045):
-            P.box((x, -0.135, hz + 0.018), (0.055, 0.008, 0.04), g, BI['head'])
-        P.box((0, -0.136, hz + 0.022), (0.04, 0.006, 0.008), g, BI['head'])
-    # hats and gear
-    hat = s.get('hat')
-    if hat == 'cap':
-        P.ball((0, 0.01, hz + 0.08), (0.14, 0.15, 0.1), s['hatcol'], BI['head'], seg=(12, 6))
-        P.box((0, -0.15, hz + 0.065), (0.2, 0.12, 0.015), s['hatcol'], BI['head'])
-    if hat == 'helmet':
-        P.ball((0, 0.01, hz + 0.07), (0.15, 0.17, 0.13), s['hatcol'], BI['head'], seg=(12, 7))
-        for k in (-1, 0, 1):
-            P.box((k * 0.05, 0.0, hz + 0.19), (0.025, 0.2, 0.02), mat('casco_vent', '#222428'), BI['head'])
-    if hat == 'vigile':
-        P.cyl((0, 0, hz + 0.12), 0.15, 0.08, s['hatcol'], seg=14, bone=BI['head'])
-        P.box((0, -0.12, hz + 0.075), (0.2, 0.1, 0.015), mat('visiera', '#15171c'), BI['head'])
-        P.cyl((0, -0.135, hz + 0.12), 0.025, 0.01, mat('stemma', '#d9b545', 0.4, 0.6), axis='Y', bone=BI['head'])
-    if hat == 'aviator':
-        P.ball((0, 0.01, hz + 0.04), (0.145, 0.155, 0.14), s['hatcol'], BI['head'], seg=(12, 7))
-        for x in (0.05, -0.05):
-            P.cyl((x, -0.115, hz + 0.115), 0.035, 0.03, mat('occhialoni', '#9fd4e6', 0.2, 0.3), axis='Y', bone=BI['head'])
-    if hat == 'beret':
-        P.ball((0.02, 0.0, hz + 0.12), (0.15, 0.15, 0.05), s['hatcol'], BI['head'])
-    if s.get('scarf'):
-        P.tube((0, 0, 1.47), (0, 0, 1.40), 0.1, 0.12, s['scarf'], BI['chest'])
-        P.box((0.06, -0.1, 1.28), (0.06, 0.02, 0.2), s['scarf'], BI['chest'])
-    if s.get('tie'):
-        P.box((0, -0.108, 1.28), (0.04, 0.012, 0.25), s['tie'], BI['chest'])
-    if s.get('collar'):
-        P.box((0, -0.108, 1.43), (0.05, 0.015, 0.03), s['collar'], BI['chest'])
-    if s.get('backpack'):
-        P.box((0, 0.17, 1.2), (0.34, 0.2, 0.36), s['backpack'], BI['chest'], bevel=0.03)
-        P.box((0, 0.275, 1.22), (0.2, 0.012, 0.1), mat('zaino_logo', '#fff6e0', emit=0.4), BI['chest'])
-    if s.get('belt'):
-        P.tube((0, 0, 1.0), (0, 0, 1.05), 0.158 * w, 0.158 * w, s['belt'], BI['hips'], squash=0.76)
-    if s.get('bag'):
-        P.box((0.19, 0.02, 0.98), (0.07, 0.22, 0.2), s['bag'], BI['hips'], bevel=0.02)
-    if s.get('vest'):
-        P.tube((0, 0, 1.08), (0, 0, 1.38), 0.16 * w, sh + 0.01, s['vest'], BI['spine'], squash=0.74)
-    # a slightly big head reads better from the street camera
-    k = s.get('headscale', 1.14)
-    pivot = Vector((0, 0, 1.47))
-    for v in P.bm.verts:
-        if BI['head'] in v[P.dl]:
-            v.co = pivot + (v.co - pivot) * k
-
-
-def npc_mats():
-    return dict(skin=mat('npc_skin', '#e0ac85', 0.7), top=mat('npc_top', '#5577aa'), bottom=mat('npc_bottom', '#39404d'),
-                shoes=mat('npc_shoes', '#2b2b2e'), hair=mat('npc_hair', '#3b2a20', 0.7), accent=mat('npc_accent', '#c04a3a'))
-
-
-def characters():
-    c = lambda n, h, r=0.8: mat(n, h, r)
-    N = npc_mats()
-    return {
-        # the player: a delivery rider with the cube backpack of the bar
-        'nico': dict(skin=c('nico_pelle', SKIN[1], .7), top=c('nico_felpa', '#e8732c'), bottom=c('nico_jeans', '#2f4466'),
-                     shoes=c('nico_scarpe', '#f2f0ea'), hair=c('nico_capelli', '#4a3020', .7), hairstyle='messy',
-                     backpack=c('nico_zaino', '#1f9e8f')),
-        'rina': dict(skin=c('rina_pelle', SKIN[0], .7), top=c('rina_golf', '#8c2f39'), bottom=c('rina_gonna', '#3e3a46'),
-                     skirt=c('rina_gonna', '#3e3a46'), shoes=c('rina_scarpe', '#3a2a24'), hair=c('rina_capelli', '#c9c6c2', .7),
-                     hairstyle='bun', glasses=c('rina_occhiali', '#7a1f2a', .4), apron=c('rina_grembiule', '#f3efe6'), fem=True, build=1.05),
-        'bruno': dict(skin=c('bruno_pelle', SKIN[2], .7), top=c('bruno_tuta', '#2f5d8a'), bottom=c('bruno_tuta', '#2f5d8a'),
-                      shoes=c('bruno_scarpe', '#232323'), hair=c('bruno_capelli', '#2a2420', .7), beard=c('bruno_barba', '#2a2420', .9),
-                      hat='cap', hatcol=c('bruno_cappello', '#c33a2c'), build=1.18, belly=True, long=False),
-        'giada': dict(skin=c('giada_pelle', SKIN[3], .7), top=c('giada_maglia', '#16a39a'), bottom=c('giada_pantaloncini', '#1b1d22'),
-                      shorts=True, shoes=c('giada_scarpe', '#f5d33b'), hair=c('giada_capelli', '#141214', .7), hairstyle='ponytail',
-                      hat='helmet', hatcol=c('giada_casco', '#f5d33b', .4), fem=True, long=False, build=0.92),
-        'ermes': dict(skin=c('ermes_pelle', SKIN[0], .7), top=c('ermes_tonaca', '#17171b'), bottom=c('ermes_tonaca', '#17171b'),
-                      coat=c('ermes_tonaca', '#17171b'), collar=c('ermes_collare', '#f8f8f4'), shoes=c('ermes_scarpe', '#111'),
-                      hair=c('ermes_capelli', '#b9b6b1', .7), hairstyle='bald', glasses=c('ermes_occhiali', '#a3a3a3', .3, ), build=1.08, belly=True),
-        'valcavi': dict(skin=c('valcavi_pelle', SKIN[1], .7), top=c('valcavi_giacca', '#55585f', .6), bottom=c('valcavi_pantaloni', '#4a4d54', .6),
-                        shoes=c('valcavi_scarpe', '#150f0c', .3), hair=c('valcavi_capelli', '#111012', .3), hairstyle='quiff',
-                        tie=c('valcavi_cravatta', '#b0182b', .5), glasses=c('valcavi_occhiali', '#0d0d10', .2), collar=c('valcavi_camicia', '#f2f4f7')),
-        'tullio': dict(skin=c('tullio_pelle', SKIN[1], .7), top=c('tullio_giubbotto', '#6b4026', .55), bottom=c('tullio_pantaloni', '#6d6a55'),
-                       shoes=c('tullio_stivali', '#2d1d14', .4), hair=c('tullio_capelli', '#e3e0da', .7), mustache=c('tullio_baffi', '#e3e0da', .9),
-                       hat='aviator', hatcol=c('tullio_berretto', '#4a2c1a', .6), scarf=c('tullio_sciarpa', '#f4f1ea'), build=1.02),
-        'vigile': dict(skin=c('vigile_pelle', SKIN[2], .7), top=c('vigile_divisa', '#1f2b45'), bottom=c('vigile_divisa', '#1f2b45'),
-                       shoes=c('vigile_scarpe', '#0e0e10', .3), hair=c('vigile_capelli', '#2a2420', .7), hat='vigile',
-                       hatcol=c('vigile_berretto', '#f5f6f8', .5), belt=c('vigile_cintura', '#f5f6f8', .4), build=1.06),
-        'lalla': dict(skin=c('lalla_pelle', SKIN[0], .7), top=c('lalla_camicia', '#1c1c20'), bottom=c('lalla_pantaloni', '#26262b'),
-                      shoes=c('lalla_scarpe', '#a8322f'), hair=c('lalla_capelli', '#b8412a', .7), hairstyle='bob',
-                      apron=c('lalla_grembiule', '#285c3e'), fem=True, long=False),
-        # people of the town: their colours are changed per person in the game
-        'npc_uomo': dict(**N, hairstyle='short'),
-        'npc_uomo_barba': dict(**N, hairstyle='bald', beard=N['hair'], build=1.12, belly=True),
-        'npc_uomo_cappello': dict(**N, hairstyle='short', hat='beret', hatcol=N['accent'], vest=N['accent'], build=1.04),
-        'npc_donna': dict(**N, hairstyle='long', fem=True, bag=N['accent']),
-        'npc_donna_gonna': dict(**N, hairstyle='bun', fem=True, skirt=N['bottom'], skirt_to=0.45),
-        'npc_donna_caschetto': dict(**N, hairstyle='bob', fem=True, glasses=N['shoes'], long=False),
-        'npc_ragazzo': dict(**N, hairstyle='quiff', shorts=True, long=False, build=0.92),
-    }
-
-
-def armature(coll):
-    arm = bpy.data.armatures.new('Rig')
-    rig = bpy.data.objects.new('Rig', arm)
-    coll.objects.link(rig)
-    bpy.context.view_layer.objects.active = rig
-    rig.select_set(True)
-    bpy.ops.object.mode_set(mode='EDIT')
-    eb = {}
-    for name, h, t, parent in BONES:
-        b = arm.edit_bones.new(name)
-        b.head, b.tail = h, t
-        b.roll = 0
-        if parent:
-            b.parent = eb[parent]
-            b.use_connect = False
-        eb[name] = b
-    bpy.ops.object.mode_set(mode='OBJECT')
-    for pb in rig.pose.bones:
-        pb.rotation_mode = 'XYZ'
-    return rig
-
-
-def calibrate(rig):
-    """For every bone: which euler axis and sign swings its tail forward
-    (-Y) and which swings it outward, so the poses below read naturally."""
-    cal = {}
-    dg = bpy.context.evaluated_depsgraph_get
-    for pb in rig.pose.bones:
-        side = 1 if pb.name.endswith('.L') else -1 if pb.name.endswith('.R') else 0
-        best = {}
-        for ax in range(3):
-            pb.rotation_euler = (0, 0, 0)
-            bpy.context.view_layer.update()
-            t0 = (rig.matrix_world @ pb.tail).copy()
-            e = [0, 0, 0]
-            e[ax] = 0.3
-            pb.rotation_euler = e
-            bpy.context.view_layer.update()
-            d = (rig.matrix_world @ pb.tail) - t0
-            best[ax] = d
-        pb.rotation_euler = (0, 0, 0)
-        fwd_ax = max(range(3), key=lambda a: abs(best[a].y))
-        out_ax = max((a for a in range(3) if a != fwd_ax), key=lambda a: abs(best[a].x))
-        cal[pb.name] = dict(fwd=(fwd_ax, -1 if best[fwd_ax].y > 0 else 1),
-                            out=(out_ax, (1 if best[out_ax].x * (side or 1) > 0 else -1)))
-    bpy.context.view_layer.update()
-    return cal
-
-
-def pose(rig, cal, spec, hips_z=0.0, hips_y=0.0):
-    """spec: {bone: (forward_deg, outward_deg)}; everything else at rest."""
-    for pb in rig.pose.bones:
-        e = [0.0, 0.0, 0.0]
-        f, o = spec.get(pb.name, (0, 0))
-        ax, sg = cal[pb.name]['fwd']
-        e[ax] += math.radians(f) * sg
-        ax, sg = cal[pb.name]['out']
-        e[ax] += math.radians(o) * sg
-        pb.rotation_euler = e
-    # bone space of the upright hips: y is up, z is forward (-Y in Blender)
-    rig.pose.bones['hips'].location = (0, hips_z, hips_y)
-
-
-def key(rig, frame):
-    for pb in rig.pose.bones:
-        pb.keyframe_insert('rotation_euler', frame=frame)
-    rig.pose.bones['hips'].keyframe_insert('location', frame=frame)
-
-
-def clip(rig, cal, name, frames):
-    """frames: list of (frame, spec, hips_up, hips_fwd)."""
-    act = bpy.data.actions.new(name)
-    act.use_fake_user = True
-    rig.animation_data_create()
-    rig.animation_data.action = act
-    for fr, spec, up, fw in frames:
-        pose(rig, cal, spec, up, fw)
-        key(rig, fr)
-    for fc in getattr(act, 'fcurves', []) or []:
-        for k in fc.keyframe_points:
-            k.interpolation = 'BEZIER'
-    return act
-
-
-def cycle(n, f):
-    """n evenly spaced keys over a loop; f(t in 0..1) -> (spec, up, fwd).
-    The last key repeats the first so the loop closes cleanly."""
-    out = []
-    for i in range(n + 1):
-        t = (i % n) / n
-        spec, up, fw = f(t)
-        out.append((1 + i * 4, spec, up, fw))
-    return out
-
-
-def animations(rig, cal):
-    S = math.sin
-    T = 2 * math.pi
-
-    def walk(t, amp=28, arm=22, lean=3, bob=0.03, knee=30, fore=12):
-        a = S(T * t)
-        return ({'thigh.L': (a * amp, 0), 'thigh.R': (-a * amp, 0),
-                 'shin.L': (-max(0, -S(T * t + 1.2)) * knee - 4, 0), 'shin.R': (-max(0, S(T * t + 1.2)) * knee - 4, 0),
-                 'arm.L': (-a * arm, 6), 'arm.R': (a * arm, 6), 'fore.L': (fore + max(0, -a) * fore, 0), 'fore.R': (fore + max(0, a) * fore, 0),
-                 'spine': (lean, 0), 'head': (-lean / 2, 0)}, -bob + abs(S(T * t * 2 / 2)) * 0 + abs(math.cos(T * t)) * bob, 0)
-
-    def idle(t):
-        b = S(T * t)
-        return ({'arm.L': (2 + b, 5), 'arm.R': (2 + b, 5), 'fore.L': (8, 0), 'fore.R': (8, 0), 'chest': (b * 1.2, 0),
-                 'head': (b * 2, 0)}, b * 0.006, 0)
-
-    SIT = {'thigh.L': (88, 4), 'thigh.R': (88, 4), 'shin.L': (-88, 0), 'shin.R': (-88, 0)}
-
-    def sit(t):
-        b = S(T * t)
-        return ({**SIT, 'arm.L': (14, 6), 'arm.R': (14, 6), 'fore.L': (40, 0), 'fore.R': (40, 0), 'chest': (b, 0), 'head': (b * 2, 0)}, -0.40, 0.0)
-
-    def drive(t):
-        b = S(T * t)
-        return ({**SIT, 'thigh.L': (75, 4), 'thigh.R': (75, 4), 'shin.L': (-60, 0), 'shin.R': (-60, 0),
-                 'arm.L': (58, 8), 'arm.R': (58 + b * 3, 8), 'fore.L': (28, 0), 'fore.R': (28, 0), 'spine': (-8, 0), 'head': (8 + b, 0)}, -0.40, 0.0)
-
-    def pedal(t):
-        a = T * t
-        return ({'thigh.L': (62 + S(a) * 26, 3), 'thigh.R': (62 - S(a) * 26, 3),
-                 'shin.L': (-70 - S(a + 1.4) * 24, 0), 'shin.R': (-70 + S(a + 1.4) * 24, 0),
-                 'arm.L': (62, 6), 'arm.R': (62, 6), 'fore.L': (10, 0), 'fore.R': (10, 0), 'spine': (24, 0), 'chest': (6, 0), 'head': (-22, 0)},
-                -0.16, 0.0)
-
-    def wave(t):
-        b = S(T * t * 2)
-        sp, up, fw = idle(t)
-        sp.update({'arm.R': (10, 150), 'fore.R': (0, 0), 'fore.R': (20 + b * 25, 0), 'head': (-4, 0)})
-        return sp, up, fw
-
-    def talk(t):
-        a, b = S(T * t), S(T * t * 2 + 1)
-        return ({'arm.L': (22 + a * 12, 12 + b * 6), 'arm.R': (22 - a * 10, 14 - b * 5), 'fore.L': (60 + b * 20, 0), 'fore.R': (55 - a * 18, 0),
-                 'chest': (a * 2, 0), 'head': (b * 5, 0)}, 0.0, 0)
-
-    def cheer(t):
-        a = S(T * t)
-        return ({'arm.L': (8, 165 + a * 10), 'arm.R': (8, 165 - a * 10), 'fore.L': (8, 0), 'fore.R': (8, 0),
-                 'thigh.L': (12 + max(0, a) * 18, 0), 'thigh.R': (12 + max(0, a) * 18, 0), 'shin.L': (-20 - max(0, a) * 30, 0), 'shin.R': (-20 - max(0, a) * 30, 0),
-                 'head': (-10, 0)}, max(0.0, a) * 0.12, 0)
-
-    def dance(t):
-        a, b = S(T * t), S(T * t * 2)
-        return ({'arm.L': (30 + a * 40, 30 + b * 20), 'arm.R': (30 - a * 40, 30 - b * 20), 'fore.L': (70, 0), 'fore.R': (70, 0),
-                 'thigh.L': (max(0, a) * 30, 6), 'thigh.R': (max(0, -a) * 30, 6), 'shin.L': (-max(0, a) * 40, 0), 'shin.R': (-max(0, -a) * 40, 0),
-                 'spine': (0, 0), 'chest': (b * 4, 0), 'head': (a * 8, 0)}, abs(b) * 0.05, 0)
-
-    def drink(t):
-        up = max(0.0, S(T * t)) ** 2
-        sp, hz, fw = sit(t)
-        sp.update({'arm.R': (30 + up * 30, 14), 'fore.R': (70 + up * 70, 0), 'head': (-up * 14, 0)})
-        return sp, hz, fw
-
-    def run(t):
-        return walk(t, amp=48, arm=48, lean=12, bob=0.06, knee=80, fore=60)
-
-    def sweep(t):  # the barista behind the counter, wiping
-        a = S(T * t)
-        sp, up, fw = idle(t)
-        sp.update({'arm.R': (45 + a * 8, 18 + a * 18), 'fore.R': (40, 0), 'arm.L': (30, 6), 'fore.L': (60, 0), 'spine': (10, 0), 'head': (-6, 0)})
-        return sp, up, fw
-
-    clips = [('idle', 12, idle), ('walk', 8, walk), ('run', 8, run), ('sit', 6, sit), ('drive', 6, drive),
-             ('pedal', 8, pedal), ('wave', 8, wave), ('talk', 8, talk), ('cheer', 8, cheer), ('dance', 8, dance),
-             ('drink', 12, drink), ('sweep', 8, sweep)]
-    for name, n, f in clips:
-        clip(rig, cal, name, cycle(n, f))
-    rig.animation_data.action = None
-    for pb in rig.pose.bones:
-        pb.rotation_euler = (0, 0, 0)
-        pb.location = (0, 0, 0)
-    return [c[0] for c in clips]
-
-
-def build_personaggi():
-    reset()
-    MATS.clear()
-    coll = new_coll('Personaggi')
-    rig = armature(coll)
-    meshes = []
-    for name, spec in characters().items():
-        P = Part()
-        body(P, spec)
-        ob = P.to_object('char_' + name, coll)
-        for b in BONES:
-            ob.vertex_groups.new(name=b[0])
-        mod = ob.modifiers.new('Rig', 'ARMATURE')
-        mod.object = rig
-        ob.parent = rig
-        ob['character'] = name
-        meshes.append(ob)
-    cal = calibrate(rig)
-    clips = animations(rig, cal)
-    kb = export(os.path.join(HERE, 'personaggi.raw.glb'), [rig] + meshes, animations=True)
-    return {'characters': len(meshes), 'clips': clips, 'kB': kb, 'tris': {m.name: sum(len(p.vertices) - 2 for p in m.data.polygons) for m in meshes[:3]}}
 
 
 # ================================================================== VEICOLI E OGGETTI
@@ -1340,7 +943,7 @@ def officina(coll):
         R.col((7.0 - (k % 2) * 0.9, -4.5 + (k // 2) * 1.0), 0.45, 0.45)
     for k, c in enumerate(('#2f5d8a', '#c3262b', '#3a8f5c')):
         R.solid((-7.2, -3.5 + k * 0.85, 0.45), (0.6, 0.6, 0.9), mat('bidone_%d' % k, c, 0.5, 0.3), pad=0.05)
-    R.npc('bruno', (2.5, 5.6), 180, 'sweep', who='bruno', role='meccanico')
+    R.npc('bruno', (2.5, 5.6), 180, 'fix', who='bruno', role='meccanico')
     R.npc(1, (6.0, 1.5), 90, 'talk')
     P.box((0, 6.95, 4.4), (3.6, 0.04, 0.6), mat('insegna_officina', '#e8b21e', 0.5, emit=0.6))
     for k, x in enumerate((-4.0, 4.0)):
@@ -1499,7 +1102,7 @@ def build_interni():
     return {'rooms': [r.name for r in roots], 'kB': kb, 'tris': tris, 'empties': sum(o.type == 'EMPTY' for o in objs)}
 
 
-GROUPS = {'personaggi': build_personaggi, 'veicoli': build_veicoli, 'interni': build_interni}
+GROUPS = {'veicoli': build_veicoli, 'interni': build_interni}
 
 if __name__ == '__main__':
     RESULT = {}

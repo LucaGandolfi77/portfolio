@@ -418,7 +418,7 @@ export class Missions {
     const p = typeof at === 'string' ? this.door(at) : at;
     const n = g.assets.person(who);
     const pos = this.offset(p, 1.2, 0);
-    n.root.position.copy(pos);
+    n.root.position.copy(pos).setY(g.world.groundAt(pos.x, pos.z));
     n.root.rotation.y = Math.atan2(g.player.pos.x - pos.x, g.player.pos.z - pos.z);
     n.play('wave');
     g.engine.scene.add(n.root);
@@ -485,7 +485,7 @@ export class Missions {
     v.seat(rider);
     const W = g.world;
     let a = W.nearestNode(at.x + 20, at.z, W.isCarRoad), prev = -1;
-    v.place(W.nodes[a][0], W.nodes[a][1], 0);
+    v.place(W.nodes[a][0], W.nodes[a][1], 0, null, W);
     g.engine.scene.add(v.root);
     g.extras.push(rider);
     const T = {
@@ -536,7 +536,7 @@ export class Missions {
     g.extras.push(driver);
     const from = W.nearestNode(site.x, site.z, W.isCarRoad), to = W.nearestNode(-1049.8, 274.7, W.isCarRoad);
     const path = W.route(W.nodes[from][0], W.nodes[from][1], W.nodes[to][0], W.nodes[to][1]) || [from];
-    v.place(W.nodes[from][0], W.nodes[from][1], 0);
+    v.place(W.nodes[from][0], W.nodes[from][1], 0, null, W);
     g.engine.scene.add(v.root);
     let i = 1, done = false;
     const T = {
@@ -602,7 +602,7 @@ export class Missions {
     const g = this.game, W = g.world;
     const rings = points.map((p, i) => {
       const r = g.assets.prop('anello');
-      r.position.set(p.x, air ? p.y : 0.2, p.z);
+      r.position.set(p.x, air ? p.y : W.groundAt(p.x, p.z) + 0.2, p.z);
       if (!air) r.scale.setScalar(0.55);
       const nxt = points[i + 1] || points[i - 1];
       r.rotation.y = Math.atan2(nxt.x - p.x, nxt.z - p.z);
@@ -627,7 +627,7 @@ export class Missions {
       const rider = g.assets.person(rival);
       v.seat(rider);
       g.extras.push(rider);
-      v.place(g.focus.x + 2, g.focus.z + 2, g.player.vehicle?.yaw || 0);
+      v.place(g.focus.x + 2, g.focus.z + 2, g.player.vehicle?.yaw || 0, null, W);
       g.engine.scene.add(v.root);
       let j = 0;
       R = {
@@ -696,7 +696,7 @@ export class Missions {
     const dist = Math.hypot(at.x - here.x, at.z - here.z);
     const total = Math.round(dist / 5.5 + 35);
     const box = g.assets.prop('pacco');
-    box.position.set(at.x, 0, at.z);
+    box.position.set(at.x, W.groundAt(at.x, at.z), at.z);
     box.scale.setScalar(1.4);
     g.engine.scene.add(box);
     this.spawned.push(box);
@@ -812,15 +812,16 @@ export class Missions {
       let m = this.anolinoMeshes.get(a.id);
       if (d < 180 && !m) {
         m = g.assets.prop('anolino');
-        m.position.set(a.x, a.y, a.z);
+        if (a.base == null) a.base = a.roof ? 0 : g.world.groundAt(a.x, a.z);
+        m.position.set(a.x, a.y + a.base, a.z);
         m.scale.setScalar(a.roof ? 3 : 1.6);
         g.engine.scene.add(m);
         this.anolinoMeshes.set(a.id, m);
       } else if (d > 220 && m) { g.engine.scene.remove(m); this.anolinoMeshes.delete(a.id); m = null; }
       if (m) {
         m.rotation.y += dt * 2;
-        m.position.y = a.y + Math.sin(g.time * 2 + a.x) * 0.15;
-        const dy = (g.player.vehicle ? g.player.vehicle.pos.y : 0) + 1 - a.y;
+        m.position.y = a.y + a.base + Math.sin(g.time * 2 + a.x) * 0.15;
+        const dy = (g.player.vehicle ? g.player.vehicle.pos.y : g.player.pos.y) + 1 - a.y - a.base;
         if (d < (a.roof ? 7 : 1.6) && Math.abs(dy) < (a.roof ? 8 : 2)) {
           this.save.anolini.push(a.id);
           g.engine.scene.remove(m);

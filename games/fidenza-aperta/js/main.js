@@ -132,7 +132,7 @@ class Game {
     status('Carico la mappa di Fidenza…', 5);
     const data = await fetch('data/world.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     this.world = new World(data);
-    status('Carico personaggi, veicoli e interni (Blender)…', 20);
+    status('Carico personaggi, veicoli e interni…', 20);
     this.assets = new Assets();
     await this.assets.load();
     status('Costruisco la città…', 45);
@@ -189,24 +189,25 @@ class Game {
     this.parked.add('ultraleggero', af.start.x, af.start.z, af.yaw, { fixed: true, tag: 'ultraleggero' });
     this.parked.add('trattore', af.hangar.x + 18, af.hangar.z - 8, af.yaw + 1.2, { fixed: true, tag: 'trattore_campo' });
     const hangar = this.assets.prop('hangar');
-    hangar.position.copy(af.hangar);
+    hangar.position.copy(af.hangar).setY(this.world.groundAt(af.hangar.x, af.hangar.z));
     hangar.rotation.y = af.yaw + Math.PI / 2;
     this.engine.scene.add(hangar);
     const sock = this.assets.prop('manica');
     sock.position.set(af.mid.x + Math.cos(af.yaw) * 30, 0, af.mid.z - Math.sin(af.yaw) * 30);
+    sock.position.y = this.world.groundAt(sock.position.x, sock.position.z);
     this.engine.scene.add(sock);
     this.windsock = sock;
     // a grass strip
     const strip = new Mesh(new CylinderGeometry(1, 1, 0.05, 4), new MeshBasicMaterial({ color: '#7f9a55' }));
     strip.scale.set(14, 1, 170);
     strip.rotation.y = af.yaw + Math.PI / 4;
-    strip.position.set(af.mid.x, 0.05, af.mid.z);
+    strip.position.set(af.mid.x, this.world.groundAt(af.mid.x, af.mid.z) + 0.05, af.mid.z);
     this.engine.scene.add(strip);
     if (this.save.owned) this.missions.spawnNear('motocarro', 'aurora', 'motocarro', { fixed: true, paint: '#3a8f5c' });
     // the vigile on foot in Piazza Garibaldi
     const pg = this.world.byId['piazza-garibaldi'];
     const v = this.assets.person('vigile');
-    v.root.position.set(pg.x + 6, 0, pg.z + 3);
+    v.root.position.set(pg.x + 6, this.world.groundAt(pg.x + 6, pg.z + 3), pg.z + 3);
     v.root.rotation.y = -0.6;
     this.engine.scene.add(v.root);
     this.extras.push(v);
@@ -656,7 +657,7 @@ class Game {
         const l = label(p.name, p.cat === 'story' ? '#b4471f' : '#1d1f24');
         l.position.set(0, 3.3, 0.3);
         g.add(l);
-        g.position.set(x, 0, z);
+        g.position.set(x, this.world.groundAt(x + Math.sin(yaw) * 0.8, z + Math.cos(yaw) * 0.8), z);
         g.rotation.y = yaw;
         this.engine.scene.add(g);
         d = { g, frame, open: null };
@@ -685,7 +686,7 @@ class Game {
     for (const [k, w] of want) {
       if (this.beacons.has(k)) continue;
       const g = beacon(w.color, w.glyph);
-      g.position.set(w.p.x, 0, w.p.z);
+      g.position.set(w.p.x, this.world.groundAt(w.p.x, w.p.z), w.p.z);
       this.engine.scene.add(g);
       this.beacons.set(k, { g, key: `${w.p.x},${w.p.z}` });
     }
@@ -701,7 +702,7 @@ class Game {
       if (!this.giver || this.giver.key !== st.m.id) {
         if (this.giver) { this.engine.scene.remove(this.giver.p.root); this.extras.splice(this.extras.indexOf(this.giver.p), 1); }
         const p = this.assets.person(st.m.who === 'ivo' ? 'npc_uomo_cappello' : st.m.who, 11);
-        p.root.position.set(sp.x + 1.4, 0, sp.z + 0.6);
+        p.root.position.set(sp.x + 1.4, this.world.groundAt(sp.x + 1.4, sp.z + 0.6), sp.z + 0.6);
         p.play('idle');
         this.engine.scene.add(p.root);
         this.extras.push(p);
@@ -822,7 +823,7 @@ class Game {
       v.unseat();
       v.airborne = false;
       v.pitch = 0; v.roll = 0; v.speed = 0; v.vel.set(0, 0, 0); v.health = 100;
-      v.place(af.start.x, af.start.z, af.yaw);
+      v.place(af.start.x, af.start.z, af.yaw, null, this.world);
       this.player.place(af.hangar.x + 3, af.hangar.z + 3);
       this.engine.scene.add(this.player.root);
       this.player.person.play('idle');
