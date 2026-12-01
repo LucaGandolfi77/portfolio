@@ -291,19 +291,20 @@ let tapped=false,ptr=null;
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();
   const x=(e.clientX-OX)/SC,y=(e.clientY-OY)/SC;
-  ptr={x,y,fired:false};
+  // un gesto vale solo per il rigore su cui è iniziato: il tocco che apre un rigore non è un tuffo
+  ptr={x,y,fired:false,pen:scene==='pen'?P:null};
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(_){}
   if(scene==='pen'){return}
   uiTap(x,y);
 },{passive:false});
 cv.addEventListener('pointermove',e=>{
-  if(!ptr||ptr.fired||scene!=='pen')return;
+  if(!ptr||ptr.fired||scene!=='pen'||ptr.pen!==P)return;
   const x=(e.clientX-OX)/SC,y=(e.clientY-OY)/SC;
   const dx=x-ptr.x,dy=y-ptr.y;
   if(Math.hypot(dx,dy)>32){ptr.fired=true;fireSwipe(dx,dy)}
 },{passive:false});
 cv.addEventListener('pointerup',e=>{
-  if(ptr&&scene==='pen'&&!ptr.fired){ptr.fired=true;doDive(1,1)} // tap = resta in porta
+  if(ptr&&scene==='pen'&&ptr.pen===P&&!ptr.fired){ptr.fired=true;doDive(1,1)} // tap = resta in porta
   ptr=null;
 },{passive:false});
 function fireSwipe(dx,dy){
