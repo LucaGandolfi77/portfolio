@@ -5,6 +5,8 @@ const SAVE_KEY = 'morfalia_save_v1';
 
 function migrateState(data) {
   if (!data || !data.regions) return data;
+  data.visitors = data.visitors || {};
+  data.library = data.library || [];
   const baseByReg = { landa: 'withered', costa: 'ash', creste: 'rock', foresta: 'withered', isole: 'crystal_floor' };
   for (const [rid, reg] of Object.entries(data.regions)) {
     if (!reg || !Array.isArray(reg.tiles)) continue;

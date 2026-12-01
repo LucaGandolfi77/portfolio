@@ -6,6 +6,7 @@ import { ITEMS, CROPS, RECIPES } from '../data/items.js';
 import { BIOMINI_BY_ID } from '../data/biomini.js';
 import { HABITATS } from '../data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../data/story.js';
+import { VISITORS, VISITORS_BY_ID, VISITOR_CHATTER, visitorLines } from '../data/visitors.js';
 import { generateRegionWorld, replenishRegionNodes } from './worldgen.js';
 import { sound } from './audio.js';
 import { saveGame } from './storage.js';
@@ -64,6 +65,8 @@ export function createInitialState() {
     completedQuests: [],
     readLogs: [],
     seenChapters: [],
+    visitors: {},   // id -> { step, seen, done }: the Custodi come back home
+    library: [],    // Pages of the Biblioteca delle Vele
     stats: {
       gathered: {},
       crafted: 0,
@@ -88,10 +91,15 @@ export class GameSimulation {
     this.profPos = this.computeProfPos();
     // gestures for the 3D characters: the renderer plays each new one once
     this.gestures = { mimo: { seq: 0, name: '' }, prof: { seq: 0, name: '' } };
+    this.state.visitors = this.state.visitors || {};
+    this.state.library = this.state.library || [];
+    this.visitorsHere = [];
+    this.arrivalTimer = 0;
+    this.syncVisitors();
   }
 
   gesture(who, name) {
-    const g = this.gestures[who];
+    const g = this.gestures[who] || (this.gestures[who] = { seq: 0, name: '' });
     g.seq++;
     g.name = name;
   }
@@ -275,6 +283,14 @@ export class GameSimulation {
       return;
     }
 
+    // Check if tapped a returning Custode
+    for (const v of this.visitorsHere) {
+      if (Math.hypot(worldX - v.x, worldY - v.y) < 0.85) {
+        this.walkTarget = { x: v.x, y: v.y + 0.8, interactType: 'visitor', visitorId: v.id };
+        return;
+      }
+    }
+
     // Check if tapped a Biomino resident
     for (const res of this.region.residents) {
       if (Math.hypot(worldX - res.x, worldY - res.y) < 0.85) {
@@ -301,6 +317,12 @@ export class GameSimulation {
       if (Math.hypot(p.x - this.profPos.x, p.y - this.profPos.y) < 1.7) {
         this.talkToProfessor();
         return;
+      }
+      for (const v of this.visitorsHere) {
+        if (Math.hypot(p.x - v.x, p.y - v.y) < 1.6) {
+          this.talkToVisitor(v.id);
+          return;
+        }
       }
       for (const res of this.region.residents) {
         if (Math.hypot(p.x - res.x, p.y - res.y) < 1.6) {
@@ -1011,6 +1033,147 @@ export class GameSimulation {
     this.notifyDirty();
   }
 
+  /* ===== The Custodi come back: one per repaired Sanctuary ===== */
+  checkArrivals() {
+    const s = this.state;
+    const lines = [];
+    for (const v of VISITORS) {
+      if (s.visitors[v.id] || !s.regions[v.region]?.sanctuaryRepaired) continue;
+      s.visitors[v.id] = { step: 0, seen: 0, done: false, day: s.day };
+      const reg = REGIONS.find((r) => r.id === v.region);
+      this.toast(`⛵ Una chiatta solare è tornata: ${v.name} è arrivato/a in ${reg.icon} ${reg.name}!`, true);
+      if (v.region === s.currentRegion) {
+        this.syncVisitors();
+        lines.push({ speaker: 'Chiatta Solare', role: `Ritorno a Morfalia · ${v.name}`, portrait: '⛵', text: v.arrival });
+      }
+      this.notifyDirty();
+      saveGame(s);
+    }
+    if (lines.length) this.openDialog(lines);
+  }
+
+  /** The Custodi of the current region, standing near the Professor. */
+  syncVisitors() {
+    const s = this.state;
+    const here = VISITORS.filter((v) => v.region === s.currentRegion && s.visitors?.[v.id]);
+    const keep = new Map(this.visitorsHere.map((v) => [v.id, v]));
+    this.visitorsHere = here.map((v, i) => {
+      if (keep.has(v.id)) return keep.get(v.id);
+      const home = this.walkableNear(this.profPos.x + (i ? -2.2 : 2.4), this.profPos.y + 1.6, 3, i + 1) || { x: this.profPos.x + 1.5, y: this.profPos.y + 1.5 };
+      return { id: v.id, x: home.x, y: home.y, homeX: home.x, homeY: home.y, target: null, wait: 1 + i * 2, seed: i + 7 };
+    });
+  }
+
+  walkableNear(cx, cy, r, seed = 1) {
+    let k = seed * 9973;
+    const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
+    for (let t = 0; t < 40; t++) {
+      const tx = Math.floor(cx + (rnd() * 2 - 1) * r);
+      const ty = Math.floor(cy + (rnd() * 2 - 1) * r);
+      if (this.isWalkable(tx, ty)) return { x: tx + 0.5, y: ty + 0.5 };
+    }
+    return null;
+  }
+
+  updateVisitors(dt) {
+    const p = this.state.player;
+    for (const v of this.visitorsHere) {
+      // they stop to greet Mimo when close
+      if (Math.hypot(p.x - v.x, p.y - v.y) < 1.4) { v.target = null; v.wait = Math.max(v.wait, 1.5); continue; }
+      if (v.target) {
+        const dx = v.target.x - v.x, dy = v.target.y - v.y, d = Math.hypot(dx, dy);
+        if (d < 0.08) { v.target = null; v.wait = 2 + ((v.seed = (v.seed * 7 + 3) % 11) / 11) * 4; continue; }
+        const step = Math.min(d, 1.15 * dt);
+        const nx = v.x + (dx / d) * step, ny = v.y + (dy / d) * step;
+        if (this.isWalkable(Math.floor(nx), Math.floor(ny))) { v.x = nx; v.y = ny; } else v.target = null;
+      } else {
+        v.wait -= dt;
+        if (v.wait <= 0) {
+          v.seed = (v.seed * 31 + 17) % 9973;
+          v.target = this.walkableNear(v.homeX, v.homeY, 3.5, v.seed);
+          if (!v.target) v.wait = 3;
+        }
+      }
+    }
+  }
+
+  /** Where a Custode's story stands: for the dialogs, the labels and the Diary. */
+  visitorStatus(id) {
+    const s = this.state, v = VISITORS_BY_ID[id], st = s.visitors?.[id];
+    if (!v || !st) return { arrived: false };
+    if (st.done) return { arrived: true, done: true, step: v.steps.length };
+    const step = v.steps[st.step];
+    const hasItems = !step.need || this.hasItems(step.need);
+    const condOk = !step.cond || step.cond(s);
+    const needText = step.need ? Object.entries(step.need).map(([k, n]) => `${ITEMS[k]?.icon || ''} ${Math.min(n, s.inventory[k] || 0)}/${n}`).join(' · ') : '';
+    return {
+      arrived: true, done: false, step: st.step, goal: step.goal,
+      fresh: st.seen <= st.step,                  // a new chapter to tell
+      ready: st.seen > st.step && hasItems && condOk,
+      progress: [needText, step.progress ? step.progress(s) : ''].filter(Boolean).join(' · ')
+    };
+  }
+
+  talkToVisitor(id) {
+    const s = this.state, v = VISITORS_BY_ID[id], st = s.visitors?.[id];
+    if (!v || !st) return;
+    this.gesture('mimo', 'emote-yes');
+    this.gesture(id, 'emote-yes');
+    if (st.done) {
+      this.openDialog(visitorLines(v, [VISITOR_CHATTER[id]]));
+      return;
+    }
+    const lines = [];
+    const status = this.visitorStatus(id);
+    const step = v.steps[st.step];
+    if (status.fresh) {
+      // first time on this step: the story, then what is needed
+      lines.push(...visitorLines(v, step.intro));
+      st.seen = st.step + 1;
+      lines.push({ speaker: '📖 ' + v.book.title, role: v.book.author, portrait: '🎯', text: `Nuovo obiettivo: ${step.goal}` });
+    } else if (status.ready) {
+      if (step.need) this.consumeItems(step.need);
+      lines.push(...visitorLines(v, step.thanks));
+      const got = [];
+      for (const [k, n] of Object.entries(step.reward || {})) {
+        this.addItem(k, n);
+        got.push(`${ITEMS[k]?.icon || ''} ${ITEMS[k]?.name || k} x${n}`);
+      }
+      this.addHarmony(12, v.region);
+      sound.playQuest();
+      st.step += 1;
+      if (st.step >= v.steps.length) {
+        st.done = true;
+        if (!s.library.includes(id)) s.library.push(id);
+        got.push(`📜 Pagina: ${v.book.title}`);
+        this.addHarmony(20, v.region);
+      }
+      if (got.length) lines.push({ speaker: 'Ricompensa', role: v.name, portrait: '🎁', text: got.join('\n') });
+      if (st.done) {
+        lines.push({ speaker: `Biblioteca delle Vele · ${s.library.length}/${VISITORS.length}`, role: `${v.book.author} — ${v.book.title}`, portrait: '📜', text: v.page });
+        if (step.finale) lines.push(...this.libraryFinale());
+      } else {
+        // the next step follows straight away
+        const next = v.steps[st.step];
+        lines.push(...visitorLines(v, next.intro));
+        st.seen = st.step + 1;
+        lines.push({ speaker: '📖 ' + v.book.title, role: v.book.author, portrait: '🎯', text: `Nuovo obiettivo: ${next.goal}` });
+      }
+    } else {
+      lines.push(...visitorLines(v, [`Ti aspetto, Mimo. ${step.goal}` + (status.progress ? `\n(${status.progress})` : '')]));
+    }
+    this.openDialog(lines);
+    this.notifyDirty();
+    saveGame(s);
+  }
+
+  libraryFinale() {
+    return [
+      { speaker: 'Prof. Intreccio', role: 'Custode Botanico', portrait: '🌿', text: 'Una biblioteca... Mimo, i Custodi non hanno solo riportato le vele: hanno riportato le storie. Un mondo senza racconti è un giardino senza semi.' },
+      { speaker: 'Biblioteca delle Vele', role: 'Sottotrame completate', portrait: '📚', text: 'Hai aiutato tutti e 7 i Custodi a tornare a casa e raccolto le loro Pagine. Le trovi nel Diario della Storia, scheda Custodi.' }
+    ];
+  }
+
   talkToProfessor() {
     this.gesture('prof', 'emote-yes');
     const activeQuest = this.getCurrentQuest();
@@ -1116,6 +1279,7 @@ export class GameSimulation {
     this.state.player.y = meta.spawnPos.y;
     this.walkTarget = null;
     this.profPos = this.computeProfPos();
+    this.syncVisitors();
     this.particles = [];
     this.floatingTexts = [];
     sound.setHarmonyLevel(getHarmonyLevel(this.region.harmony).level);
@@ -1185,6 +1349,14 @@ export class GameSimulation {
       this.onNewDay();
     }
 
+    // Returning Custodi: arrivals and their strolls
+    this.arrivalTimer -= dt;
+    if (this.arrivalTimer <= 0) {
+      this.arrivalTimer = 1;
+      this.checkArrivals();
+    }
+    this.updateVisitors(dt);
+
     // Gentle passive energy regeneration
     this.energyRegenTimer += dt;
     if (this.energyRegenTimer >= 3.5) {
@@ -1211,6 +1383,7 @@ export class GameSimulation {
         const wt = this.walkTarget;
         this.walkTarget = null;
         if (wt.interactType === 'prof') this.talkToProfessor();
+        else if (wt.interactType === 'visitor') this.talkToVisitor(wt.visitorId);
         else if (wt.interactType === 'resident') {
           const r = this.region.residents.find((x) => x.id === wt.residentId);
           if (r) this.interactWithResident(r);

@@ -1,6 +1,6 @@
 /* ===== MORFALIA · Offline Service Worker ===== */
 const CACHE_PREFIX = 'morfalia-pwa-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.4.0-kenney`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.5.0-custodi`;
 
 const ASSETS = [
   './',
@@ -18,6 +18,7 @@ const ASSETS = [
   './src/data/biomini.js',
   './src/data/habitats.js',
   './src/data/story.js',
+  './src/data/visitors.js',
   './src/engine/audio.js',
   './src/engine/storage.js',
   './src/engine/worldgen.js',

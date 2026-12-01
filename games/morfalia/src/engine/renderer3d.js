@@ -4,6 +4,7 @@ import { MAP_W, MAP_H, TILES, POWERS, getTimePeriod, getHarmonyLevel } from '../
 import { BIOMINI_BY_ID } from '../data/biomini.js';
 import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMesh, getMat } from './models3d.js';
 import { loadCharacters } from './characters.js';
+import { VISITORS_BY_ID } from '../data/visitors.js';
 
 function makeGrainTexture(hexA, hexB, pattern = 'speckle') {
   const cv = document.createElement('canvas');
@@ -144,8 +145,7 @@ export class WorldRenderer3D {
     this.cast = null;
     this.mimo = null;
     this.prof = null;
-    this.visitors = [];
-    this.visitorRegion = null;
+    this.visitors = new Map();   // id -> { actor, ... } for the Custodi here
     this.lastPlayer = null;
     this.seenGesture = { mimo: 0, prof: 0 };
     this.charactersReady = loadCharacters()
@@ -593,6 +593,11 @@ export class WorldRenderer3D {
     };
 
     drawTag(sim.profPos.x, 1.05, sim.profPos.y, 'Prof. Intreccio', '#ffe89c');
+    for (const v of sim.visitorsHere || []) {
+      const meta = VISITORS_BY_ID[v.id];
+      const st = sim.visitorStatus(v.id);
+      if (meta) drawTag(v.x, 1.05, v.y, `${st.fresh ? '❗ ' : st.ready ? '✅ ' : ''}${meta.name}`, '#cfe8ff');
+    }
     for (const res of sim.region.residents) {
       const bio = BIOMINI_BY_ID[res.id];
       if (bio) drawTag(res.x, 0.85, res.y, res.hasGift ? `🎁 ${bio.name}` : bio.name, '#eef7e6');
@@ -685,35 +690,6 @@ export class WorldRenderer3D {
     this.prof = prof;
   }
 
-  /** A few visitors walk around each region, near the Professor. */
-  spawnVisitors(sim) {
-    for (const v of this.visitors) this.scene.remove(v.actor.root);
-    this.visitors = [];
-    this.visitorRegion = sim.state.currentRegion;
-    const ids = this.cast.ids.filter((id) => id.startsWith('v'));
-    let seed = [...sim.state.currentRegion].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
-    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const home = sim.profPos;
-    for (let i = 0; i < 3; i++) {
-      const spot = this.walkableNear(sim, home.x, home.y, 7, rnd);
-      if (!spot) continue;
-      const actor = this.cast.make(ids[Math.floor(rnd() * ids.length)]);
-      actor.root.position.set(spot.x, 0, spot.y);
-      actor.play('idle');
-      this.scene.add(actor.root);
-      this.visitors.push({ actor, home, target: null, wait: rnd() * 3, rnd, waved: 0 });
-    }
-  }
-
-  walkableNear(sim, cx, cy, r, rnd) {
-    for (let k = 0; k < 30; k++) {
-      const tx = Math.floor(cx + (rnd() * 2 - 1) * r);
-      const ty = Math.floor(cy + (rnd() * 2 - 1) * r);
-      if (sim.isWalkable(tx, ty)) return { x: tx + 0.5, y: ty + 0.5 };
-    }
-    return null;
-  }
-
   animateCast(sim, dt, joystick) {
     const player = sim.state.player;
     const m = this.mimo;
@@ -754,35 +730,41 @@ export class WorldRenderer3D {
     beacon.rotation.y = this.time * 2;
     p.update(dt);
 
-    if (this.visitorRegion !== sim.state.currentRegion) this.spawnVisitors(sim);
-    for (const v of this.visitors) {
-      const a = v.actor, pos = a.root.position;
-      const near = Math.hypot(player.x - pos.x, player.y - pos.z) < 1.6;
-      if (near && this.time - v.waved > 8) {
-        v.waved = this.time;
-        v.target = null;
-        v.wait = 2.5;
-        a.root.rotation.y = Math.atan2(player.x - pos.x, player.y - pos.z);
-        a.gesture('emote-yes', 1.1);
+    // the Custodi come back: their place comes from the simulation, here only body and gestures
+    const here = new Set();
+    for (const v of sim.visitorsHere || []) {
+      here.add(v.id);
+      let e = this.visitors.get(v.id);
+      if (!e) {
+        if (!this.cast.ids.includes(v.id)) continue;
+        e = { actor: this.cast.make(v.id), last: { x: v.x, y: v.y }, seen: 0, waved: -99 };
+        e.actor.root.position.set(v.x, 0, v.y);
+        e.actor.play('idle');
+        this.scene.add(e.actor.root);
+        this.visitors.set(v.id, e);
       }
-      if (v.target) {
-        const dx = v.target.x - pos.x, dz = v.target.y - pos.z, d = Math.hypot(dx, dz);
-        if (d < 0.1) { v.target = null; v.wait = 2 + v.rnd() * 4; }
-        else {
-          const step = Math.min(d, 1.2 * dt);
-          const nx = pos.x + (dx / d) * step, nz = pos.z + (dz / d) * step;
-          if (sim.isWalkable(Math.floor(nx), Math.floor(nz))) {
-            pos.x = nx; pos.z = nz;
-            a.root.rotation.y = Math.atan2(dx, dz);
-            a.play('walk', 0.2, 0.8);
-          } else v.target = null;
-        }
-      } else {
-        a.play('idle', 0.3);
-        v.wait -= dt;
-        if (v.wait <= 0) v.target = this.walkableNear(sim, v.home.x, v.home.y, 6, v.rnd);
+      const a = e.actor;
+      const sp = dt > 0 ? Math.hypot(v.x - e.last.x, v.y - e.last.y) / dt : 0;
+      if (sp > 0.05) a.root.rotation.y = Math.atan2(v.x - e.last.x, v.y - e.last.y);
+      e.last = { x: v.x, y: v.y };
+      a.root.position.set(v.x, 0, v.y);
+      const near = Math.hypot(player.x - v.x, player.y - v.y) < 1.6;
+      if (near) {
+        // turn to Mimo, and wave the first time
+        const want = Math.atan2(player.x - v.x, player.y - v.y);
+        let d = want - a.root.rotation.y;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        a.root.rotation.y += d * Math.min(1, dt * 8);
+        if (this.time - e.waved > 12) { e.waved = this.time; a.gesture('emote-yes', 1.1); }
       }
+      if (sp > 0.3) a.play('walk', 0.2, Math.max(0.6, sp / 1.6));
+      else a.play('idle', 0.3);
+      const gs = g && g[v.id];
+      if (gs && gs.seq !== e.seen) { e.seen = gs.seq; a.gesture(gs.name, 1.2); }
       a.update(dt);
+    }
+    for (const [id, e] of this.visitors) {
+      if (!here.has(id)) { this.scene.remove(e.actor.root); this.visitors.delete(id); }
     }
   }
 

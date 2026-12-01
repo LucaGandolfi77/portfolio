@@ -18,6 +18,7 @@ import { ITEMS, CROPS, RECIPES } from '../src/data/items.js';
 import { BIOMINI, BIOMINI_BY_ID, RARITIES } from '../src/data/biomini.js';
 import { HABITATS } from '../src/data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../src/data/story.js';
+import { VISITORS } from '../src/data/visitors.js';
 import { createInitialState, GameSimulation } from '../src/engine/simulation.js';
 import { saveGame, loadGame } from '../src/engine/storage.js';
 import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMesh } from '../src/engine/models3d.js';
@@ -178,6 +179,47 @@ for (let i = 0; i < 4; i++) {
 });
 assert.ok(sim.state.discoveredHabitats.includes('hab_serra_professore'), 'Finale habitat must register');
 assert.ok(sim.state.befriended.includes('astralio'), 'Astralio must arrive for the finale');
+
+// 4b. The returning Custodi: 7 subplots of 3 steps, all reachable to the Biblioteca delle Vele
+assert.equal(VISITORS.length, 7, 'Should have 7 returning Custodi');
+for (const v of VISITORS) {
+  assert.ok(REGIONS.some((r) => r.id === v.region), `Custode ${v.id} in unknown region`);
+  assert.ok(v.book?.title && v.book?.author && v.page, `Custode ${v.id} without book or page`);
+  assert.equal(v.steps.length, 3, `Custode ${v.id} should have 3 steps`);
+  for (const st of v.steps) {
+    assert.ok(st.intro?.length && st.thanks?.length && st.goal, `Custode ${v.id}: incomplete step`);
+    assert.ok(st.need || st.cond, `Custode ${v.id}: a step needs items or a condition`);
+    for (const k of Object.keys({ ...(st.need || {}), ...(st.reward || {}) })) assert.ok(ITEMS[k], `Custode ${v.id}: unknown item ${k}`);
+  }
+}
+{
+  const st = createInitialState();
+  const sim = new GameSimulation(st);
+  for (const r of REGIONS) st.regions[r.id].sanctuaryRepaired = true;
+  sim.checkArrivals();
+  assert.equal(Object.keys(st.visitors).length, 7, 'Every repaired Sanctuary calls its Custode back');
+  // everything the stories ask for
+  for (const k of Object.keys(ITEMS)) st.inventory[k] = 50;
+  st.befriended = BIOMINI.slice(0, 5).map((b) => b.id);
+  st.unlockedPowers = ['hand', 'sprout'];
+  st.discoveredHabitats = HABITATS.slice(0, 5).map((h) => h.id);
+  st.readLogs = LORE_LOGS.map((l) => l.id);
+  st.visitedRegions = REGIONS.map((r) => r.id);
+  for (const rid of ['costa', 'creste']) st.regions[rid].residents.push({ id: 'x1', x: 1, y: 1 }, { id: 'x2', x: 1, y: 1 });
+  st.regions.foresta.habitatsFound = ['a', 'b'];
+  for (let round = 0; round < 12 && st.library.length < 7; round++) {
+    for (const v of VISITORS) sim.talkToVisitor(v.id);
+  }
+  assert.equal(st.library.length, 7, 'All 7 Pages reach the Biblioteca delle Vele');
+  assert.ok(VISITORS.every((v) => st.visitors[v.id].done));
+  // Nives waits for Marco's letter: her last step depends on his story
+  const st2 = createInitialState();
+  const sim2 = new GameSimulation(st2);
+  st2.regions.costa.sanctuaryRepaired = true;
+  sim2.checkArrivals();
+  st2.visitors.nives = { step: 2, seen: 3, done: false };
+  assert.equal(sim2.visitorStatus('nives').ready, false, 'Nives must wait for Marco');
+}
 
 // 5. Verify 3D procedural sculpture builders (Mimo, Prof, all 24 Biomini, all object types)
 assert.ok(createMimoMesh().children.length > 0);

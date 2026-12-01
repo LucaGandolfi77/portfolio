@@ -31,13 +31,14 @@ OUT = HERE
 CHARACTERS = {
     'mimo': 'character-alien',      # the protagonist: purple, born from a glass case
     'prof': 'character-male-e',     # Prof. Intreccio: glasses and a lab coat
-    'v1': 'character-male-a',       # wandering visitors
-    'v2': 'character-male-b',
-    'v3': 'character-male-f',
-    'v4': 'character-female-b',
-    'v5': 'character-female-e',
-    'v6': 'character-female-f',
-    'v7': 'character-worker',
+    # the Custodi who come back on the solar barges (src/data/visitors.js)
+    'marco': 'character-worker',    # Mastro Marco, engineer
+    'chiara': 'character-female-b', # Botanica Chiara
+    'nives': 'character-female-e',  # Nives, keeper of the lighthouse
+    'leo': 'character-male-b',      # Capo Tecnico Leo
+    'silvia': 'character-female-f', # Guardaboschi Silvia
+    'elena': 'character-female-a',  # Dott.ssa Elena, archivist
+    'tobia': 'character-male-f',    # Tobia, the cabin boy
 }
 CLIPS = ['idle', 'walk', 'sprint', 'jump', 'pick-up', 'interact-right', 'emote-yes', 'emote-no', 'sit', 'crouch']
 

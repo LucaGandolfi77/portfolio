@@ -4,6 +4,7 @@ import { ITEMS, RECIPES } from '../data/items.js';
 import { BIOMINI, BIOMINI_BY_ID, RARITIES } from '../data/biomini.js';
 import { HABITATS } from '../data/habitats.js';
 import { CHAPTERS, QUESTS, LORE_LOGS } from '../data/story.js';
+import { VISITORS } from '../data/visitors.js';
 import { sound } from '../engine/audio.js';
 import { saveGame, clearSave, exportSaveString, importSaveString } from '../engine/storage.js';
 
@@ -297,8 +298,43 @@ export class HudController {
     this.els.sheetSubtitle.textContent = `Capitolo ${s.chapter}/6 · Diari Custodi ${s.readLogs.length}/${LORE_LOGS.length}`;
     this.renderTabs([
       { id: 'quests', label: '⭐ Richieste Importanti' },
-      { id: 'logs', label: `📜 Diari (${s.readLogs.length}/${LORE_LOGS.length})` }
+      { id: 'logs', label: `📜 Diari (${s.readLogs.length}/${LORE_LOGS.length})` },
+      { id: 'custodi', label: `⛵ Custodi (${(s.library || []).length}/${VISITORS.length})` }
     ]);
+
+    if (this.activeTab === 'custodi') {
+      c.insertAdjacentHTML('beforeend', `
+        <div class="card highlight">
+          <p class="card-title">📚 Biblioteca delle Vele · Pagine ${(s.library || []).length}/${VISITORS.length}</p>
+          <p class="card-desc">Ogni Santuario riparato richiama una chiatta solare: i Custodi che scrissero i Diari tornano a casa, ognuno con un libro e una storia da finire.</p>
+        </div>
+      `);
+      for (const v of VISITORS) {
+        const st = this.sim.visitorStatus(v.id);
+        const reg = REGIONS.find((r) => r.id === v.region);
+        let body;
+        if (!st.arrived) {
+          body = `<p class="card-desc">🔒 Arriverà quando ripari ${reg.sanctuaryName} (${reg.icon} ${reg.name}).</p>`;
+        } else if (st.done) {
+          body = `<p class="card-desc">✅ Storia completata · 📖 <em>${v.book.title}</em>, ${v.book.author}</p><p class="lore-quote">${v.page}</p>`;
+        } else {
+          body = `<p class="card-desc">📖 <em>${v.book.title}</em>, ${v.book.author} · Tappa ${st.step + 1}/${v.steps.length}</p>
+            <p class="card-desc">${st.fresh ? '❗ Ha qualcosa da raccontarti: vai a parlarci.' : `🎯 ${st.goal}`}</p>
+            ${!st.fresh && st.progress ? `<span class="mini-pill${st.ready ? ' gold' : ''}">${st.ready ? 'Pronto! ' : ''}${st.progress}</span>` : ''}`;
+        }
+        c.insertAdjacentHTML('beforeend', `
+          <div class="card${st.done ? ' completed' : ''}">
+            <div class="card-row">
+              <p class="card-title">${st.arrived ? v.portrait + ' ' + v.name : '⛵ Custode in viaggio'}</p>
+              <span class="mini-pill">${reg.icon} ${reg.name}</span>
+            </div>
+            ${st.arrived ? `<p class="card-desc">${v.role}</p>` : ''}
+            ${body}
+          </div>
+        `);
+      }
+      return;
+    }
 
     if (this.activeTab === 'quests') {
       const cur = this.sim.getCurrentQuest();
@@ -806,7 +842,7 @@ export class HudController {
       <div class="card">
         <p class="card-title">🏛️ Storia, Santuari e Diari</p>
         <p class="card-desc">
-          Segui il banner <strong>Cap. 1–6</strong> in alto, ripara il <strong>Santuario</strong> di ogni regione e aumenta l'Armonia per sbloccare tutte e 5 le regioni, scoprire i 10 Diari dei Custodi e costruire la <strong>Serra del Prof. Intreccio</strong>!
+          Segui il banner <strong>Cap. 1–6</strong> in alto, ripara il <strong>Santuario</strong> di ogni regione e aumenta l'Armonia per sbloccare tutte e 5 le regioni, scoprire i 10 Diari dei Custodi e costruire la <strong>Serra del Prof. Intreccio</strong>! Ogni Santuario riparato richiama uno dei <strong>Custodi</strong> sulle chiatte solari: aiutali nelle loro storie per raccogliere le Pagine della <strong>Biblioteca delle Vele</strong>.
         </p>
       </div>
     `;
