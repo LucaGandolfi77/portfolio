@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fidenza 3D</title>
+<meta name="description" content="Fidenza 3D: la città ricostruita in Blender dai dati di OpenStreetMap, da esplorare in volo libero. Duomo, Porta di San Donnino, Teatro Magnani e 2.800 edifici. Funziona offline.">
+<meta name="theme-color" content="#1d2a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fidenza 3D">
+<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/fidenza-3d/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="view" aria-label="Fidenza in 3D: trascina per spostarti, due dita per ruotare e ingrandire"></canvas>
+<div id="pins"></div>
+
+<header class="bar">
+  <a class="back" href="../../projects.html" aria-label="Torna ai progetti">←</a>
+  <h1>Fidenza <span>3D</span></h1>
+  <button id="compass" class="round" type="button" aria-label="Orienta a nord" title="Orienta a nord"><span>N</span></button>
+</header>
+
+<nav class="dock">
+  <button id="btn-places" type="button">📍 Luoghi</button>
+  <button id="btn-home" type="button">🏠 Centro</button>
+  <button id="btn-top" type="button">🛰️ Dall’alto</button>
+</nav>
+
+<section id="card" class="sheet" hidden aria-live="polite">
+  <button class="close" type="button" data-close aria-label="Chiudi">×</button>
+  <p class="cat"></p>
+  <h2></h2>
+  <p class="text"></p>
+  <button class="go" type="button">Avvicinati</button>
+</section>
+
+<section id="list" class="sheet list" hidden>
+  <button class="close" type="button" data-close aria-label="Chiudi">×</button>
+  <h2>Luoghi</h2>
+  <ul></ul>
+</section>
+
+<p id="hint" class="hint" hidden>Un dito per spostarti · due dita per ruotare e ingrandire</p>
+<p class="credits">© OpenStreetMap contributors · Altezze: DBTR © Regione Emilia-Romagna</p>
+
+<div id="loader" class="loader">
+  <div>
+    <p class="title">Fidenza <span>3D</span></p>
+    <div class="track"><i></i></div>
+    <p class="status">Carico la città…</p>
+  </div>
+</div>
+
+<noscript><p class="loader">Fidenza 3D richiede JavaScript.</p></noscript>
+<script type="module" src="js/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+</script>
+</body>
+</html>

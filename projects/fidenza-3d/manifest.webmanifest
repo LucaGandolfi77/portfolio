@@ -1,0 +1,20 @@
+{
+  "name": "Fidenza 3D — la città in volo",
+  "short_name": "Fidenza 3D",
+  "description": "Fidenza ricostruita in Blender dai dati di OpenStreetMap, da esplorare in volo libero: Duomo, Porta di San Donnino, Teatro Magnani e 2.800 edifici.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#cfe0ea",
+  "theme_color": "#1d2a33",
+  "lang": "it",
+  "categories": ["travel", "navigation"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc4dc"/><stop offset="1" stop-color="#e9e1cf"/></linearGradient></defs>
+<rect width="512" height="512" rx="108" fill="url(#bg)"/>
+<path d="M40 420L150 360H362L472 420Z" fill="#c7714f"/>
+<rect x="40" y="420" width="432" height="44" fill="#e6cf9f"/>
+<rect x="118" y="120" width="70" height="260" fill="#b8694a"/><path d="M110 120L153 78L196 120Z" fill="#94503a"/>
+<rect x="324" y="150" width="70" height="230" fill="#b8694a"/><path d="M316 150L359 108L402 150Z" fill="#94503a"/>
+<rect x="118" y="290" width="70" height="90" fill="#ebe0cf"/><rect x="324" y="290" width="70" height="90" fill="#ebe0cf"/>
+<rect x="140" y="150" width="26" height="40" rx="13" fill="#2b2420"/><rect x="346" y="180" width="26" height="40" rx="13" fill="#2b2420"/>
+<path d="M188 230L256 176L324 230V380H188Z" fill="#b8694a"/>
+<rect x="188" y="300" width="136" height="80" fill="#ebe0cf"/>
+<circle cx="256" cy="250" r="22" fill="#2b2420"/>
+<path d="M236 380V338A20 20 0 0 1 276 338V380Z" fill="#2b2420"/>
+<path d="M206 380V350A12 12 0 0 1 230 350V380ZM282 380V350A12 12 0 0 1 306 350V380Z" fill="#2b2420"/>
+</svg>

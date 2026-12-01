@@ -1,0 +1,4 @@
+# The Blender scene and the uncompressed export are rebuilt by build_city.py.
+*.blend
+*.blend1
+*.raw.glb
