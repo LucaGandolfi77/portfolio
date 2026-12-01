@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>FIDENZA APERTA</title>
+  <meta name="description" content="Gioco originale a mondo aperto sulle strade vere di Fidenza ricostruita in Blender: missioni, consegne, bici, auto, trattore, ultraleggero e mongolfiera, bar aperti con gli orari veri, interni ed eventi della città.">
+  <meta name="theme-color" content="#1d1f24">
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/fidenza-aperta/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="view" aria-label="Fidenza: il mondo di gioco"></canvas>
+
+  <div id="loader">
+    <h1>FIDENZA <span>APERTA</span></h1>
+    <div class="track"><i></i></div>
+    <p class="status">Preparo il caffè…</p>
+  </div>
+
+  <section id="title" hidden>
+    <div class="card">
+      <h1>FIDENZA <span>APERTA</span></h1>
+      <p>Il Bar Aurora del nonno è chiuso da due anni. Riaprilo entro la Festa di San Donnino: consegne, corse in bici, voli in ultraleggero, la nebbia della Bassa e mezzo paese da conquistare, un caffè alla volta.</p>
+      <div class="buttons">
+        <button data-continue>Continua</button>
+        <button data-new class="primary">Nuova partita</button>
+      </div>
+      <p class="small">Strade, piazze e monumenti sono quelli veri di Fidenza (OpenStreetMap); i bar hanno gli orari veri quando OpenStreetMap li conosce. Personaggi e storia sono inventati. Gioco originale, non collegato ad altri giochi o marchi.</p>
+      <a class="back" href="../../index.html">← Portfolio</a>
+    </div>
+  </section>
+
+  <!-- status -->
+  <header id="hud">
+    <div class="row"><b id="money">€ 0</b><span id="heat" hidden></span></div>
+    <div class="row small"><span id="day"></span> <b id="clock">--:--</b></div>
+    <div class="row small"><span id="fame"></span></div>
+    <div class="row small"><span id="energy" title="Energia"><i></i></span><span id="coffee" title="Caffè ristretti in tasca"></span></div>
+  </header>
+  <aside id="minimap">
+    <canvas id="mini" width="168" height="168" aria-label="Minimappa"></canvas>
+    <div id="street"></div>
+  </aside>
+  <div id="place" hidden></div>
+  <div id="objective" hidden></div>
+  <div id="timer" hidden></div>
+  <div id="care" hidden><span>Delicatezza</span><i></i></div>
+  <div id="speed" hidden></div>
+  <div id="prompt" hidden></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="ticker"></div>
+  <div id="bubbles"></div>
+
+  <!-- touch -->
+  <div id="stick"><i></i></div>
+  <nav id="topbtns">
+    <button data-tap="map" aria-label="Mappa">🗺️</button>
+    <button data-tap="phone" aria-label="Telefono">📱</button>
+    <button data-tap="radio" aria-label="Radio">📻</button>
+    <button data-tap="camera" aria-label="Telecamera">🎥</button>
+    <button data-tap="pause" aria-label="Pausa">⏸</button>
+  </nav>
+  <nav id="actbtns">
+    <button data-tap="action" class="big">AZIONE</button>
+    <button data-key="run">CORRI<br><small>GAS</small></button>
+    <button data-key="brake">FRENO<br><small>SU</small></button>
+    <button data-key="down">GIÙ</button>
+    <button data-tap="horn">📯</button>
+    <button data-tap="coffee">☕</button>
+  </nav>
+
+  <!-- overlays -->
+  <section id="dialog" hidden></section>
+  <section id="menu" hidden></section>
+  <section id="map" hidden>
+    <canvas id="bigmap" aria-label="Mappa di Fidenza: tocca per impostare il navigatore"></canvas>
+    <div class="mapbar"><b>Mappa · tocca per il navigatore</b>
+      <button data-zoom="in">＋</button><button data-zoom="out">－</button><button data-zoom="me">◎</button><button data-close>Chiudi</button></div>
+  </section>
+  <section id="phone" hidden></section>
+  <section id="mini-game" hidden></section>
+  <section id="pause" hidden>
+    <div class="card"><h2>Pausa</h2>
+      <button data-resume class="primary">Riprendi</button>
+      <button data-save>Salva</button>
+      <button data-phone>Opzioni e comandi</button>
+      <a class="back" href="../../index.html">← Esci al portfolio</a>
+    </div>
+  </section>
+  <section id="ending" hidden>
+    <div class="card"><h2>L'Aurora è aperta</h2>
+      <p>Hai riaperto il bar del nonno. Fidenza resta aperta: consegne, corse, voli, anolini d'oro da trovare e ogni sera l'aperitivo. Il caffè, per te, è sempre offerto.</p>
+      <p class="small">FIDENZA APERTA · personaggi, veicoli e interni modellati in Blender · mappa © OpenStreetMap contributors</p>
+      <button class="primary">Continua a giocare</button>
+    </div>
+  </section>
+  <div id="fade"></div>
+
+  <script type="module" src="js/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  </script>
+</body>
+</html>
