@@ -11,12 +11,23 @@ html,body{font-family:var(--sw-font)!important;
              linear-gradient(160deg,var(--sw-bg),#0a1a2e)!important;
 }
 .hidden{display:none!important}
+[hidden]{display:none!important}
 #scr-menu{max-width:900px}
 .logo{font-size:clamp(1.8rem,8vw,3rem)!important}
 .glass{border-radius:20px!important}
 .hud-pill,.sc{border-radius:12px!important}
 .btn{border-radius:14px!important;box-shadow:0 8px 20px rgba(0,0,0,.2)}
 .btn:active{transform:scale(.96)}
+
+/* Battle layering: the ally count is already in #squad-line, and the
+   install/offline chips must not sit on top of HUD or joystick. */
+#ally-pill{display:none!important}
+body.battle .sw-install{display:none}
+body.battle .sw-offline{
+  top:calc(env(safe-area-inset-top) + 58px);
+  right:calc(env(safe-area-inset-right) + 12px);
+  left:auto;bottom:auto;
+}
 
 /* Menu meta */
 .sw-meta-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}

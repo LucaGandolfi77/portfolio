@@ -3,7 +3,7 @@
 // (lucagandolfi77.github.io) and their caches must not be touched.
 /* Steel Waves — service worker PWA */
 "use strict";
-var CACHE = 'steel-waves-v1';
+var CACHE = 'steel-waves-v2';
 var ASSETS = [
   './', './index.html', './css/modern.css', './manifest.webmanifest',
   './icon.svg', './icon-192.png', './icon-512.png', './icon-512-maskable.png',
