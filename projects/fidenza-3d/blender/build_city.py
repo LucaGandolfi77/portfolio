@@ -6,11 +6,13 @@ Interactive (Blender open, e.g. through the MCP add-on):
 Headless:
     blender -b --factory-startup --python projects/fidenza-3d/blender/build_city.py
 
-Reads games/borgo-pwa/src/data/fidenza.json (OpenStreetMap © OpenStreetMap
-contributors, ODbL; building heights and street widths: DBTR © Regione
-Emilia-Romagna, CC BY 4.0) and writes:
-    blender/fidenza.blend     the scene (not tracked)
-    blender/fidenza.raw.glb   the export, packed by scripts/pack.mjs
+Reads data/fidenza-city.json (scripts/build-data.mjs: OpenStreetMap ©
+OpenStreetMap contributors, ODbL; in the centre building heights and street
+widths from the DBTR © Regione Emilia-Romagna, CC BY 4.0) and writes:
+    blender/fidenza.blend              the scene (not tracked)
+    blender/fidenza.raw.glb            the centre, with every place of interest
+    blender/fidenza-periferia.raw.glb  the outskirts, loaded after the centre
+Both are packed by scripts/pack.mjs.
 
 Data units are metres; x grows east, z grows south. Blender: X east, Y north,
 Z up. Every surface carries its colour in a colour attribute, so the whole
@@ -22,12 +24,23 @@ from mathutils.geometry import tessellate_polygon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-DATA = os.path.join(REPO, 'games', 'borgo-pwa', 'src', 'data', 'fidenza.json')
+DATA = os.path.join(HERE, '..', 'data', 'fidenza-city.json')
 with open(DATA, encoding='utf-8') as f:
     D = json.load(f)
 
 TILE = 500.0          # buildings are grouped in tiles so the viewer can cull them
 HAND_MADE = {'duomo', 'porta', 'teatro'}   # modelled by hand below
+CORE = D['meta']['core']                   # Borgo's area: the first file the viewer loads
+
+
+def zone(x, z):
+    """'' for the centre, '_periferia' for the outskirts (a separate file)."""
+    inside = CORE['minX'] <= x <= CORE['maxX'] and CORE['minZ'] <= z <= CORE['maxZ']
+    return '' if inside else '_periferia'
+
+
+def first(flat):
+    return flat[0], flat[1]
 
 
 # ------------------------------------------------------------------ colours
@@ -57,14 +70,18 @@ ROAD = {  # heights 4 cm apart so overlapping kinds never fight for the same dep
     'service': ('#a3a49f', .30), 'residential': ('#94969a', .34), 'unclassified': ('#909296', .38),
     'tertiary': ('#888a8f', .42), 'secondary': ('#7f8288', .46), 'primary_link': ('#787b82', .50),
     'primary': ('#787b82', .50), 'living_street': ('#d3c4a9', .54), 'pedestrian': ('#dccdb0', .58),
-    'footway': ('#cbbda3', .62), 'cycleway': ('#b98370', .66),
+    'footway': ('#cbbda3', .62), 'cycleway': ('#b98370', .66), 'path': ('#c9b892', .62), 'track': ('#bda77f', .28),
+    'trunk': ('#72757c', .50), 'motorway': ('#6a6d75', .70), 'motorway_link': ('#6f727a', .68),
+    'trunk_link': ('#787b82', .50), 'secondary_link': ('#7f8288', .46), 'tertiary_link': ('#888a8f', .42),
 }
 AREA = {
     'urban': ('#cfc8b6', .04), 'industrial': ('#c4bfb2', .07), 'farmland': ('#cdc583', .10),
     'forest': ('#6f9852', .12), 'park': ('#93c06d', .15), 'grass': ('#a2c97b', .18),
     'cemetery': ('#a5b48c', .21), 'school': ('#d9cfb6', .21), 'sport': ('#7fb466', .24),
-    'parking': ('#a9a9a4', .27), 'platform': ('#b8b0a2', .95),
+    'parking': ('#a9a9a4', .27), 'platform': ('#b8b0a2', .95), 'scrub': ('#8fae66', .12),
+    'water': ('#6aa7c7', .26), 'farmyard': ('#cdbf98', .09), 'commercial': ('#d4cbbb', .07),
 }
+AWNINGS = [lin(c) for c in ('#2f6f5e', '#a63d40', '#2c5d8a', '#d08c2d', '#6b4b8a', '#3e7d3a', '#b8573a')]
 LEAVES = [lin(c) for c in ('#5f9446', '#6fa34f', '#4f8540', '#7aa957', '#5a8c3c')]
 TRUNK = lin('#6b4f3a')
 WATER = lin('#5c9cc0')
@@ -162,8 +179,10 @@ def building(b):
     pts, area = ring(b['poly'])
     if len(pts) < 3 or area < 6:
         return
-    tx, tz = math.floor(b['x'] / TILE), math.floor(b['z'] / TILE)
-    B = batch('edifici_%d_%d' % (tx, tz))
+    where = zone(b['x'], b['z'])
+    size = TILE if not where else TILE * 2      # fewer, larger tiles in the outskirts: fewer draw calls
+    tx, tz = math.floor(b['x'] / size), math.floor(b['z'] / size)
+    B = batch('edifici_%d_%d%s' % (tx, tz, where))
     h = max(3.0, float(b['h']))
     kind = b['kind']
     industrial = kind in ('industrial', 'retail', 'roof', 'grandstand', 'garages', 'garage', 'shed', 'construction') \
@@ -459,7 +478,9 @@ def porta(B):
 
 def teatro(B):
     """Teatro Magnani: a cream neoclassical block, the front with pilasters and a pediment."""
-    t = next(b for b in D['buildings'] if b.get('landmark') == 'teatro')
+    t = next((b for b in D['buildings'] if b.get('landmark') == 'teatro'), None)
+    if t is None:
+        return
     pts, _ = ring(t['poly'])
     walls(B, pts, 0, 1.4, lin('#cdb68e'))
     walls(B, pts, 1.4, 16.0, CREAM)
@@ -492,6 +513,58 @@ def teatro(B):
     mid = (p0 + p1) / 2
     B.face([(p0.x, p0.y, 16.8), (p1.x, p1.y, 16.8), (mid.x, mid.y, 20.5)], CREAM_DEEP, (out.x, out.y, 0))
     B.face([(p0.x, p0.y, 16.0), (p1.x, p1.y, 16.0), (p1.x, p1.y, 16.8), (p0.x, p0.y, 16.8)], CREAM_DEEP, (out.x, out.y, 0))
+
+
+# ------------------------------------------------------------------ shop awnings
+def awnings():
+    """A coloured awning on the wall nearest to each shop, bar and restaurant,
+    so the commercial streets read from above."""
+    cell = 40.0
+    grid = {}
+    for b in D['buildings']:
+        if b.get('landmark') in HAND_MADE or b['h'] < 4.5:
+            continue
+        pts, _ = ring(b['poly'])
+        for i in range(len(pts)):
+            a, c = pts[i], pts[(i + 1) % len(pts)]
+            if math.dist(a, c) < 3.0:
+                continue
+            m = ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)
+            grid.setdefault((int(m[0] // cell), int(m[1] // cell)), []).append((a, c))
+    done = 0
+    for p in D['places']:
+        if p['category'] not in ('shop', 'food'):
+            continue
+        q = Vector((p['x'], -p['z']))
+        best, bd = None, 14.0
+        gx, gy = int(q.x // cell), int(q.y // cell)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for a, c in grid.get((gx + dx, gy + dy), ()):
+                    A, C = Vector(a), Vector(c)
+                    u = C - A
+                    t = max(0.15, min(0.85, (q - A).dot(u) / u.length_squared))
+                    d = (A + u * t - q).length
+                    if d < bd:
+                        best, bd = (A, C, t), d
+        if not best:
+            continue
+        A, C, t = best
+        u = (C - A)
+        L = u.length
+        u.normalize()
+        out = Vector((u.y, -u.x))          # rings are counter-clockwise: this points out
+        w = min(4.0, L * 0.7) / 2
+        m = A + (C - A) * t
+        p0, p1 = m - u * w, m + u * w
+        q0, q1 = p0 + out * 1.3, p1 + out * 1.3
+        col = AWNINGS[h32(p['id']) % len(AWNINGS)]
+        B = batch('insegne' + zone(p['x'], p['z']))
+        B.face([(p0.x, p0.y, 3.4), (p1.x, p1.y, 3.4), (q1.x, q1.y, 2.9), (q0.x, q0.y, 2.9)], col, (out.x, out.y, 2))
+        B.face([(q0.x, q0.y, 2.9), (q1.x, q1.y, 2.9), (q1.x, q1.y, 2.55), (q0.x, q0.y, 2.55)], mix(col, lin('#ffffff'), .25), (out.x, out.y, 0))
+        B.face([(p0.x, p0.y, 2.9), (p1.x, p1.y, 2.9), (q1.x, q1.y, 2.9), (q0.x, q0.y, 2.9)], mix(col, BASE, .5), (0, 0, -1))
+        done += 1
+    return done
 
 
 # ------------------------------------------------------------------ build
@@ -542,31 +615,30 @@ def build():
     city = bpy.data.collections.new('Fidenza')
     scene.collection.children.link(city)
     mat = material()
-    v = D['meta']['view']
+    v = D['meta']['bounds']
     G = batch('terreno')
-    G.face([P(v['minX'] - 60, v['maxZ'] + 60), P(v['maxX'] + 60, v['maxZ'] + 60),
-            P(v['maxX'] + 60, v['minZ'] - 60), P(v['minX'] - 60, v['minZ'] - 60)], GROUND, (0, 0, 1))
-    A = batch('aree')
+    G.face([P(v['minX'] - 300, v['maxZ'] + 300), P(v['maxX'] + 300, v['maxZ'] + 300),
+            P(v['maxX'] + 300, v['minZ'] - 300), P(v['minX'] - 300, v['minZ'] - 300)], GROUND, (0, 0, 1))
     for a in sorted(D['areas'], key=lambda a: AREA.get(a['kind'], ('', .05))[1]):
+        A = batch('aree' + zone(*first(a['poly'])))
         c, yv = AREA.get(a['kind'], ('#c8c3b4', .05))
         if a['kind'] == 'platform':
             pts, _ = ring(a['poly'])
             if len(pts) > 2:
                 walls(A, pts, 0, yv, lin('#9f978a'))
         polygon(A, a['poly'], yv, lin(c))
-    S = batch('strade')
     for r in D['roads']:
+        S = batch('strade' + zone(*first(r['pts'])))
         c, yv = ROAD.get(r['kind'], ('#76787c', .32))
         ribbon(S, r['pts'], max(1.4, float(r.get('w') or 4)), yv, lin(c))
-    W = batch('acqua')
     for w in D['waterways']:
+        W = batch('acqua' + zone(*first(w['pts'])))
         ribbon(W, w['pts'], float(w.get('w') or 3), 0.29, WATER)
-    R = batch('ferrovia')
     for r in D['railways']:
+        R = batch('ferrovia' + zone(*first(r['pts'])))
         ribbon(R, r['pts'], 3.4, 0.72, BALLAST)
-    T = batch('alberi')
     for t in D['trees']:
-        tree(T, t)
+        tree(batch('alberi' + zone(t['x'], t['z'])), t)
     for b in D['buildings']:
         if b.get('landmark') not in HAND_MADE:
             building(b)
@@ -574,6 +646,7 @@ def build():
     duomo(L)
     porta(L)
     teatro(L)
+    awnings()
     for B in list(BATCHES.values()):
         finish(B, mat, city)
     # places of interest: empties carried to the viewer with their names
@@ -582,9 +655,12 @@ def build():
     for p in D['places']:
         e = bpy.data.objects.new('poi_' + p['id'], None)
         e.location = P(p['x'], p['z'], 0)
-        e['name'] = p['name']
-        e['category'] = p['category']
-        e.empty_display_size = 6
+        for k in ('name', 'category', 'kind', 'address', 'hours', 'phone', 'website'):
+            if p.get(k):
+                e[k] = p[k]
+        if p.get('curated'):
+            e['curated'] = 1
+        e.empty_display_size = 4 if p.get('curated') else 2
         pois.objects.link(e)
     # light and camera so the .blend opens on a useful view
     sun = bpy.data.lights.new('sole', 'SUN')
@@ -594,7 +670,7 @@ def build():
     scene.collection.objects.link(so)
     cam = bpy.data.cameras.new('vista')
     cam.lens = 35
-    cam.clip_end = 6000
+    cam.clip_end = 12000
     co = bpy.data.objects.new('vista', cam)
     co.location = (-540, -420, 330)
     scene.collection.objects.link(co)
@@ -607,21 +683,32 @@ def build():
     return {o.name: len(o.data.polygons) for o in city.objects}
 
 
-def export():
-    path = os.path.join(HERE, 'fidenza.raw.glb')
+def export_part(path, objects):
+    for o in bpy.context.scene.objects:
+        o.select_set(o in objects)
     opts = dict(filepath=path, export_format='GLB', export_extras=True, export_yup=True, export_apply=True,
-                export_cameras=False, export_lights=False, export_materials='EXPORT')
+                export_cameras=False, export_lights=False, export_materials='EXPORT', use_selection=True)
     for extra in ({'export_vertex_color': 'MATERIAL', 'export_all_vertex_colors': False}, {'export_colors': True}, {}):
         try:
             bpy.ops.export_scene.gltf(**opts, **extra)
             break
         except TypeError:
             continue
+    return os.path.getsize(path)
+
+
+def export():
+    objs = [o for o in bpy.context.scene.objects if o.type in ('MESH', 'EMPTY')]
+    outer = [o for o in objs if o.name.endswith('_periferia')]
+    sizes = {
+        'fidenza.raw.glb': export_part(os.path.join(HERE, 'fidenza.raw.glb'), [o for o in objs if o not in outer]),
+        'fidenza-periferia.raw.glb': export_part(os.path.join(HERE, 'fidenza-periferia.raw.glb'), outer),
+    }
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'fidenza.blend'))
-    return path
+    return sizes
 
 
 STATS = build()
 OUT = export()
-result = {'faces': sum(STATS.values()), 'objects': len(STATS), 'glb': os.path.getsize(OUT)}
+result = {'faces': sum(STATS.values()), 'objects': len(STATS), 'glb': OUT, 'places': len(D['places'])}
 print(result)

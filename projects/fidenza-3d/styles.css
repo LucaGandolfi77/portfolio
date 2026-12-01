@@ -57,7 +57,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet .text { margin: 0 0 12px; }
 .sheet .close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 26px; line-height: 1; }
 .sheet .go { border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.list { max-height: min(60vh, 520px); display: flex; flex-direction: column; }
+.list { max-height: min(68vh, 560px); display: flex; flex-direction: column; }
+.search { width: 100%; margin: 4px 0 8px; padding: 10px 12px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line);
+  background: transparent; color: var(--ink); font: inherit; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips button { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px; min-height: 36px; font-size: 13.5px; font-weight: 600; }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.list .count { margin: 4px 0 2px; color: var(--muted); font-size: 12.5px; }
+.sheet .meta { margin: 0 0 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 14px; }
+.sheet .meta:empty { display: none; }
+.sheet .meta dt { color: var(--muted); }
+.sheet .meta dd { margin: 0; overflow-wrap: anywhere; }
+.sheet .meta a { color: var(--accent); }
+.status-chip { position: fixed; top: calc(64px + var(--safe-t)); right: 12px; margin: 0; padding: 6px 12px; border-radius: 999px; background: var(--paper);
+  box-shadow: var(--shadow); font-size: 12.5px; pointer-events: none; }
+.status-chip[hidden] { display: none; }
 .list ul { list-style: none; margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; }
 .list li button { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; border: 0; border-top: 1px solid var(--line);
   background: none; padding: 10px 2px; min-height: 48px; }

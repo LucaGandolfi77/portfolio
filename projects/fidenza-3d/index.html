@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fidenza 3D</title>
-<meta name="description" content="Fidenza 3D: la città ricostruita in Blender dai dati di OpenStreetMap, da esplorare in volo libero. Duomo, Porta di San Donnino, Teatro Magnani e 2.800 edifici. Funziona offline.">
+<meta name="description" content="Fidenza 3D: la città ricostruita in Blender dai dati di OpenStreetMap, da esplorare in volo libero. Il centro con Duomo, Porta di San Donnino e Teatro Magnani, la periferia, i negozi e i locali. Funziona offline.">
 <meta name="theme-color" content="#1d2a33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,15 +37,20 @@
   <p class="cat"></p>
   <h2></h2>
   <p class="text"></p>
+  <dl class="meta"></dl>
   <button class="go" type="button">Avvicinati</button>
 </section>
 
 <section id="list" class="sheet list" hidden>
   <button class="close" type="button" data-close aria-label="Chiudi">×</button>
   <h2>Luoghi</h2>
+  <input class="search" type="search" placeholder="Cerca un luogo, un negozio, una via…" aria-label="Cerca" autocomplete="off">
+  <div class="chips" role="group" aria-label="Filtra i luoghi"></div>
+  <p class="count"></p>
   <ul></ul>
 </section>
 
+<p id="status" class="status-chip" hidden></p>
 <p id="hint" class="hint" hidden>Un dito per spostarti · due dita per ruotare e ingrandire</p>
 <p class="credits">© OpenStreetMap contributors · Altezze: DBTR © Regione Emilia-Romagna</p>
 

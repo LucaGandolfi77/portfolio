@@ -23,13 +23,15 @@ const view = (page) => page.evaluate(() => {
     tilt: Math.acos(off.y / off.length()),
     triangles: renderer.info.render.triangles,
     places: places.length,
+    curated: places.filter((p) => p.curated).length,
   };
 });
 const near = ([x, z], [px, pz], r = 3) => Math.hypot(x - px, z - pz) < r;
 
 test('the city loads from the Blender model with its places', async ({ page }) => {
   const v = await view(page);
-  expect(v.places).toBe(22);
+  expect(v.curated).toBe(22);
+  expect(v.places).toBeGreaterThan(200);
   expect(v.triangles).toBeGreaterThan(20_000);
   await expect(page.locator('.pin', { hasText: 'Duomo di San Donnino' })).toBeVisible();
   await expect(page.locator('.credits')).toContainText('OpenStreetMap');
@@ -38,13 +40,39 @@ test('the city loads from the Blender model with its places', async ({ page }) =
     window.__fidenza.scene.traverse((o) => o.isMesh && names.push(o.name));
     return names;
   });
-  for (const n of ['monumenti', 'strade', 'alberi', 'aree', 'acqua', 'ferrovia', 'terreno']) expect(meshes).toContain(n);
+  for (const n of ['monumenti', 'strade', 'alberi', 'aree', 'acqua', 'ferrovia', 'terreno', 'insegne']) expect(meshes).toContain(n);
   expect(meshes.filter((n) => n.startsWith('edifici_')).length).toBeGreaterThan(20);
+});
+
+test('the outskirts arrive after the centre', async ({ page }) => {
+  await expect(page.locator('html')).toHaveAttribute('data-outskirts', '1', { timeout: 60_000 });
+  const meshes = await page.evaluate(() => {
+    const names = [];
+    window.__fidenza.scene.traverse((o) => o.isMesh && names.push(o.name));
+    return names;
+  });
+  for (const n of ['strade_periferia', 'aree_periferia', 'alberi_periferia']) expect(meshes).toContain(n);
+  expect(meshes.filter((n) => /^edifici_.*_periferia$/.test(n)).length).toBeGreaterThan(5);
+  await expect(page.locator('#status')).toBeHidden();
+});
+
+test('shops and bars: a filter, a search and a card with address and hours', async ({ page }) => {
+  await page.getByRole('button', { name: /Luoghi/ }).click();
+  await page.locator('.chips button', { hasText: 'Negozi' }).click();
+  expect(Number((await page.locator('#list .count').textContent()).match(/\d+/)[0])).toBeGreaterThan(80);
+  await page.locator('.chips button', { hasText: 'Mangiare' }).click();
+  expect(Number((await page.locator('#list .count').textContent()).match(/\d+/)[0])).toBeGreaterThan(40);
+  const name = await page.evaluate(() => window.__fidenza.places.find((p) => p.category === 'food' && p.hours && p.address).name);
+  await page.locator('.search').fill(name);
+  await page.locator('#list li', { hasText: name }).first().click();
+  await expect(page.locator('#card h2')).toHaveText(name);
+  await expect(page.locator('#card .meta')).toContainText('Indirizzo');
+  await expect(page.locator('#card .meta')).toContainText('Orari');
 });
 
 test('a place picked from the list opens its card and the camera flies there', async ({ page }) => {
   await page.getByRole('button', { name: /Luoghi/ }).click();
-  await expect(page.locator('#list li')).toHaveCount(22);
+  await expect(page.locator('#list li', { hasText: 'Porta di San Donnino' })).toBeVisible();
   await page.locator('#list li', { hasText: 'Duomo di San Donnino' }).click();
   await expect(page.locator('#card h2')).toHaveText('Duomo di San Donnino');
   await expect(page.locator('#card .text')).toContainText('Via Francigena');
@@ -74,7 +102,8 @@ test('the service worker keeps the model for offline use', async ({ page }) => {
     await navigator.serviceWorker.ready;
     for (let i = 0; i < 100; i++) {
       for (const k of await caches.keys()) {
-        if (k.startsWith('fidenza-3d-') && await (await caches.open(k)).match('models/fidenza.glb')) return true;
+        const c = await caches.open(k);
+        if (k.startsWith('fidenza-3d-') && await c.match('models/fidenza.glb') && await c.match('models/fidenza-periferia.glb')) return true;
       }
       await new Promise((r) => setTimeout(r, 200));
     }

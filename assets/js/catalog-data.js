@@ -68,7 +68,7 @@
     ['panettone-quiz', 'Quiz Panettone', 'Che panettone sei? Quiz condivisibile per scoprire il tuo panettone ideale.', 'projects/quizzes/panettone_quiz.html', '🧁', 'quiz', ['Quiz', 'Share', 'iPhone']]
 ,    ['audio-editor-pwa', 'Audio Editor PWA', 'Browser audio editor with offline support and local processing.', 'projects/audio-editor-pwa/index.html', '🎧', 'audio', ['Audio', 'PWA', 'Offline']],
     ['webgl-diagnostics', 'WebGL Diagnostics', 'Inspect browser graphics capabilities.', 'games/webgl-diagnostics/index.html', '▣', 'tools', ['WebGL', 'Diagnostics']],
-    ['fidenza-3d', 'Fidenza 3D', 'Fidenza rebuilt in Blender from OpenStreetMap: fly over 2,800 buildings, the Duomo, Porta San Donnino and Teatro Magnani. Offline PWA.', 'projects/fidenza-3d/index.html', '🏛️', 'simulation', ['3D', 'Blender', 'Three.js', 'PWA', 'Offline', 'iPhone']],
+    ['fidenza-3d', 'Fidenza 3D', 'Fidenza rebuilt in Blender from OpenStreetMap: fly over the whole town and its outskirts, the Duomo, Porta San Donnino and Teatro Magnani, with 300+ places, shops and bars. Offline PWA.', 'projects/fidenza-3d/index.html', '🏛️', 'simulation', ['3D', 'Blender', 'Three.js', 'PWA', 'Offline', 'iPhone']],
     ['smile-detection', 'Smile Detection', 'On-device smile analysis with webcam, emotion metrics and a liquid-glass interface.', 'projects/smile_detection/index.html', '😊', 'computer-vision', ['Camera', 'AI', 'PWA', 'iPhone']]
   ].map(([id, title, description, href, icon, category, badges]) => ({
     id, title, description, href, icon, category, badges, technologies: badges,

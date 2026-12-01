@@ -1,0 +1,4 @@
+# partial downloads of scripts/fetch-osm.mjs
+.parts/
+# the raw Overpass answer (4.7 MB): scripts/fetch-osm.mjs downloads it again
+osm-raw.json

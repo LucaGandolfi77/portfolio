@@ -5,7 +5,7 @@ const PREFIX = 'fidenza-3d-';
 const CACHE = PREFIX + '__BUILD_ID__';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './js/app.js', './js/places.js', './vendor/three.js', './models/fidenza.glb',
+  './js/app.js', './js/places.js', './vendor/three.js', './models/fidenza.glb', './models/fidenza-periferia.glb',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
 self.addEventListener('install', (e) => {
