@@ -143,6 +143,8 @@ function init() {
   const overlay = document.getElementById('overlay-canvas');
   renderer = new WorldRenderer3D(canvas, overlay);
   previewSim = new GameSimulation(createInitialState());
+  // read-only handle for the automated tests
+  window.__morfalia = { get sim() { return sim || previewSim; }, get renderer() { return renderer; }, get hud() { return hud; } };
 
   window.addEventListener('resize', () => {
     if (renderer) renderer.resize();

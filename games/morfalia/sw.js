@@ -1,6 +1,6 @@
 /* ===== MORFALIA · Offline Service Worker ===== */
 const CACHE_PREFIX = 'morfalia-pwa-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.3.0-biopedex`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.4.0-kenney`;
 
 const ASSETS = [
   './',
@@ -9,7 +9,9 @@ const ASSETS = [
   './manifest.webmanifest',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
-  './vendor/three.module.js',
+  './vendor/three.js',
+  './models/personaggi.glb',
+  './models/animazioni.glb',
   './src/main.js',
   './src/data/config.js',
   './src/data/items.js',
@@ -21,6 +23,7 @@ const ASSETS = [
   './src/engine/worldgen.js',
   './src/engine/simulation.js',
   './src/engine/models3d.js',
+  './src/engine/characters.js',
   './src/engine/renderer3d.js',
   './src/ui/input.js',
   './src/ui/hud.js'

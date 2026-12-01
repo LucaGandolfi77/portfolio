@@ -1,8 +1,9 @@
 /* ===== MORFALIA 3D · Cozy Three.js Diorama Renderer ===== */
-import * as THREE from '../../vendor/three.module.js';
+import * as THREE from '../../vendor/three.js';
 import { MAP_W, MAP_H, TILES, POWERS, getTimePeriod, getHarmonyLevel } from '../data/config.js';
 import { BIOMINI_BY_ID } from '../data/biomini.js';
 import { createMimoMesh, createProfessorMesh, createBiominoMesh, createObjectMesh, getMat } from './models3d.js';
+import { loadCharacters } from './characters.js';
 
 function makeGrainTexture(hexA, hexB, pattern = 'speckle') {
   const cv = document.createElement('canvas');
@@ -64,7 +65,7 @@ export class WorldRenderer3D {
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
 
@@ -139,6 +140,17 @@ export class WorldRenderer3D {
     this.scene.add(this.mimoMesh);
     this.profMesh = createProfessorMesh();
     this.scene.add(this.profMesh);
+    // Kenney Mini Characters replace the sculpted Mimo and Professor once loaded
+    this.cast = null;
+    this.mimo = null;
+    this.prof = null;
+    this.visitors = [];
+    this.visitorRegion = null;
+    this.lastPlayer = null;
+    this.seenGesture = { mimo: 0, prof: 0 };
+    this.charactersReady = loadCharacters()
+      .then((cast) => this.useCharacters(cast))
+      .catch((err) => console.warn('Morfalia: characters not loaded, sculpted ones kept', err));
 
     // Target tile glowing reticle & walk target marker
     this.reticle = new THREE.Mesh(
@@ -619,6 +631,161 @@ export class WorldRenderer3D {
     }
   }
 
+  useCharacters(cast) {
+    this.cast = cast;
+    // Mimo: the purple one, a sprout on the head and the aura of the active power
+    const mimo = cast.make('mimo');
+    mimo.mesh.material = mimo.mesh.material.clone();   // tinted by the powers, alone
+    mimo.baseColor = mimo.mesh.material.color.clone();
+    const sprout = new THREE.Group();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.12, 6), getMat(0x459c52, { roughness: 0.5 }));
+    stem.position.y = 0.06;
+    sprout.add(stem);
+    const leafGeo = new THREE.SphereGeometry(0.075, 8, 6);
+    for (const sx of [-1, 1]) {
+      const leaf = new THREE.Mesh(leafGeo, getMat(0x7be87f, { roughness: 0.45 }));
+      leaf.position.set(sx * 0.07, 0.13, 0);
+      leaf.rotation.z = -sx * 0.45;
+      leaf.scale.set(1.25, 0.42, 0.7);
+      sprout.add(leaf);
+    }
+    mimo.attach('head', sprout, 0, 0.96, 0);
+    const auraMat = new THREE.MeshBasicMaterial({ color: 0x79e087, transparent: true, opacity: 0.3, depthWrite: false });
+    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), auraMat);
+    aura.position.y = 0.48;
+    aura.visible = false;
+    mimo.root.add(aura);
+    mimo.aura = aura;
+    mimo.auraMat = auraMat;
+    mimo.play('idle');
+    // Prof. Intreccio: glasses and lab coat, a crown of leaves, the quest beacon
+    const prof = cast.make('prof', 1.12);
+    const crown = new THREE.Group();
+    const tuft = new THREE.SphereGeometry(0.09, 8, 6);
+    const greens = [0x2f6b43, 0x4a945f, 0x74c27c];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const t = new THREE.Mesh(tuft, getMat(greens[i % 3], { roughness: 0.6 }));
+      t.position.set(Math.sin(a) * 0.17, 0, Math.cos(a) * 0.15);
+      t.scale.set(1, 0.7, 1);
+      crown.add(t);
+    }
+    prof.attach('head', crown, 0, 1.12, 0);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 6, 14), getMat(0xe0a54a, { roughness: 0.6 }));
+    scarf.rotation.x = Math.PI / 2;
+    prof.attach('torso', scarf, 0, 0.62, 0);
+    const beacon = this.profMesh.userData.beacon;
+    beacon.position.y = 0.05;
+    prof.root.add(beacon);
+    prof.play('idle');
+    this.scene.remove(this.mimoMesh);
+    this.scene.remove(this.profMesh);
+    this.scene.add(mimo.root, prof.root);
+    this.mimo = mimo;
+    this.prof = prof;
+  }
+
+  /** A few visitors walk around each region, near the Professor. */
+  spawnVisitors(sim) {
+    for (const v of this.visitors) this.scene.remove(v.actor.root);
+    this.visitors = [];
+    this.visitorRegion = sim.state.currentRegion;
+    const ids = this.cast.ids.filter((id) => id.startsWith('v'));
+    let seed = [...sim.state.currentRegion].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const home = sim.profPos;
+    for (let i = 0; i < 3; i++) {
+      const spot = this.walkableNear(sim, home.x, home.y, 7, rnd);
+      if (!spot) continue;
+      const actor = this.cast.make(ids[Math.floor(rnd() * ids.length)]);
+      actor.root.position.set(spot.x, 0, spot.y);
+      actor.play('idle');
+      this.scene.add(actor.root);
+      this.visitors.push({ actor, home, target: null, wait: rnd() * 3, rnd, waved: 0 });
+    }
+  }
+
+  walkableNear(sim, cx, cy, r, rnd) {
+    for (let k = 0; k < 30; k++) {
+      const tx = Math.floor(cx + (rnd() * 2 - 1) * r);
+      const ty = Math.floor(cy + (rnd() * 2 - 1) * r);
+      if (sim.isWalkable(tx, ty)) return { x: tx + 0.5, y: ty + 0.5 };
+    }
+    return null;
+  }
+
+  animateCast(sim, dt, joystick) {
+    const player = sim.state.player;
+    const m = this.mimo;
+    // speed from the real movement: the clip follows the feet
+    const last = this.lastPlayer || { x: player.x, y: player.y };
+    const speed = dt > 0 ? Math.hypot(player.x - last.x, player.y - last.y) / dt : 0;
+    this.lastPlayer = { x: player.x, y: player.y };
+    m.root.position.set(player.x, 0, player.y);
+    if (Math.hypot(player.facingX, player.facingY) > 0.01) {
+      const target = Math.atan2(player.facingX, player.facingY);
+      let d = target - m.root.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      m.root.rotation.y += d * Math.min(1, dt * 14);
+    }
+    if (speed > 3) m.play('sprint', 0.15, speed / 4.6);
+    else if (speed > 0.3) m.play('walk', 0.15, Math.max(0.7, speed / 1.6));
+    else m.play('idle', 0.25);
+    const g = sim.gestures;
+    if (g && g.mimo.seq !== this.seenGesture.mimo) { this.seenGesture.mimo = g.mimo.seq; m.gesture(g.mimo.name); }
+    if (g && g.prof.seq !== this.seenGesture.prof) { this.seenGesture.prof = g.prof.seq; this.prof.gesture(g.prof.name); }
+    const pMeta = player.morphPower ? POWERS.find((p) => p.id === player.morphPower) : null;
+    if (pMeta) {
+      m.mesh.material.color.copy(m.baseColor).lerp(new THREE.Color(pMeta.color), 0.45);
+      m.aura.visible = true;
+      m.auraMat.color.set(pMeta.color);
+      m.aura.scale.setScalar(1 + Math.sin(this.time * 16) * 0.12);
+    } else {
+      m.mesh.material.color.copy(m.baseColor);
+      m.aura.visible = false;
+    }
+    m.update(dt);
+
+    const p = this.prof;
+    p.root.position.set(sim.profPos.x, 0, sim.profPos.y);
+    p.root.rotation.y = Math.atan2(player.x - sim.profPos.x, player.y - sim.profPos.y);
+    const beacon = this.profMesh.userData.beacon;
+    beacon.visible = !!sim.getCurrentQuest();
+    beacon.rotation.y = this.time * 2;
+    p.update(dt);
+
+    if (this.visitorRegion !== sim.state.currentRegion) this.spawnVisitors(sim);
+    for (const v of this.visitors) {
+      const a = v.actor, pos = a.root.position;
+      const near = Math.hypot(player.x - pos.x, player.y - pos.z) < 1.6;
+      if (near && this.time - v.waved > 8) {
+        v.waved = this.time;
+        v.target = null;
+        v.wait = 2.5;
+        a.root.rotation.y = Math.atan2(player.x - pos.x, player.y - pos.z);
+        a.gesture('emote-yes', 1.1);
+      }
+      if (v.target) {
+        const dx = v.target.x - pos.x, dz = v.target.y - pos.z, d = Math.hypot(dx, dz);
+        if (d < 0.1) { v.target = null; v.wait = 2 + v.rnd() * 4; }
+        else {
+          const step = Math.min(d, 1.2 * dt);
+          const nx = pos.x + (dx / d) * step, nz = pos.z + (dz / d) * step;
+          if (sim.isWalkable(Math.floor(nx), Math.floor(nz))) {
+            pos.x = nx; pos.z = nz;
+            a.root.rotation.y = Math.atan2(dx, dz);
+            a.play('walk', 0.2, 0.8);
+          } else v.target = null;
+        }
+      } else {
+        a.play('idle', 0.3);
+        v.wait -= dt;
+        if (v.wait <= 0) v.target = this.walkableNear(sim, v.home.x, v.home.y, 6, v.rnd);
+      }
+      a.update(dt);
+    }
+  }
+
   render(sim, dt, joystick = null) {
     this.time += dt;
     const state = sim.state;
@@ -642,31 +809,36 @@ export class WorldRenderer3D {
     this.syncResidents(region);
     this.syncFx3D(sim);
 
-    // 3. Animate Mimo (squash-stretch hop, facing yaw, morph aura)
-    const moving = Math.hypot(player.facingX, player.facingY) > 0.01 && (sim.walkTarget || (joystick && joystick.active));
-    const hop = Math.abs(Math.sin(this.time * 9)) * (moving ? 0.14 : 0.025);
-    this.mimoMesh.position.set(player.x, hop, player.y);
-    const targetYaw = Math.atan2(player.facingX, player.facingY);
-    this.mimoMesh.rotation.y = targetYaw;
+    // 3-4. Mimo and Prof. Intreccio: Kenney characters, or the sculpted ones while loading
+    if (this.mimo) this.animateCast(sim, dt, joystick);
+    else {
+      // 3. Animate Mimo (squash-stretch hop, facing yaw, morph aura)
+      const moving = Math.hypot(player.facingX, player.facingY) > 0.01 && (sim.walkTarget || (joystick && joystick.active));
+      const hop = Math.abs(Math.sin(this.time * 9)) * (moving ? 0.14 : 0.025);
+      this.mimoMesh.position.set(player.x, hop, player.y);
+      const targetYaw = Math.atan2(player.facingX, player.facingY);
+      this.mimoMesh.rotation.y = targetYaw;
 
-    const ud = this.mimoMesh.userData;
-    const pMeta = player.morphPower ? POWERS.find((p) => p.id === player.morphPower) : null;
-    if (pMeta) {
-      ud.bodyMat.color.set(pMeta.color);
-      ud.aura.visible = true;
-      ud.auraMat.color.set(pMeta.color);
-      ud.aura.scale.setScalar(1 + Math.sin(this.time * 16) * 0.12);
-    } else {
-      ud.bodyMat.color.setHex(0xd0a8f7);
-      ud.aura.visible = false;
-    }
+      const ud = this.mimoMesh.userData;
+      const pMeta = player.morphPower ? POWERS.find((p) => p.id === player.morphPower) : null;
+      if (pMeta) {
+        ud.bodyMat.color.set(pMeta.color);
+        ud.aura.visible = true;
+        ud.auraMat.color.set(pMeta.color);
+        ud.aura.scale.setScalar(1 + Math.sin(this.time * 16) * 0.12);
+      } else {
+        ud.bodyMat.color.setHex(0xd0a8f7);
+        ud.aura.visible = false;
+      }
 
-    // 4. Animate Prof. Intreccio
-    this.profMesh.position.set(sim.profPos.x, Math.sin(this.time * 2.5) * 0.04, sim.profPos.y);
-    this.profMesh.rotation.y = Math.atan2(player.x - sim.profPos.x, player.y - sim.profPos.y);
-    if (this.profMesh.userData.beacon) {
-      this.profMesh.userData.beacon.visible = !!sim.getCurrentQuest();
-      this.profMesh.userData.beacon.rotation.y = this.time * 2;
+      // 4. Animate Prof. Intreccio
+      this.profMesh.position.set(sim.profPos.x, Math.sin(this.time * 2.5) * 0.04, sim.profPos.y);
+      this.profMesh.rotation.y = Math.atan2(player.x - sim.profPos.x, player.y - sim.profPos.y);
+      if (this.profMesh.userData.beacon) {
+        this.profMesh.userData.beacon.visible = !!sim.getCurrentQuest();
+        this.profMesh.userData.beacon.rotation.y = this.time * 2;
+      }
+
     }
 
     // 5. Animate dynamic objects (windmills, campfires, floating crystals, water)

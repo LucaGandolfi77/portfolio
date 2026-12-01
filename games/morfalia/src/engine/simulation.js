@@ -86,6 +86,14 @@ export class GameSimulation {
     this.stepSoundTimer = 0;
     this.energyRegenTimer = 0;
     this.profPos = this.computeProfPos();
+    // gestures for the 3D characters: the renderer plays each new one once
+    this.gestures = { mimo: { seq: 0, name: '' }, prof: { seq: 0, name: '' } };
+  }
+
+  gesture(who, name) {
+    const g = this.gestures[who];
+    g.seq++;
+    g.name = name;
   }
 
   get region() {
@@ -314,6 +322,7 @@ export class GameSimulation {
     const k = `${tx},${ty}`;
     const obj = this.region.objects[k];
     const tile = this.region.tiles[ty][tx];
+    this.gesture('mimo', this.state.buildItemId ? 'pick-up' : 'interact-right');
 
     // 1. Build / Seed Placement mode
     if (this.state.buildItemId) {
@@ -921,6 +930,7 @@ export class GameSimulation {
   interactWithResident(res) {
     const bio = BIOMINI_BY_ID[res.id];
     if (!bio) return;
+    this.gesture('mimo', 'emote-yes');
     const firstMeet = !this.state.befriended.includes(bio.id);
     if (firstMeet) {
       this.state.befriended.push(bio.id);
@@ -1002,6 +1012,7 @@ export class GameSimulation {
   }
 
   talkToProfessor() {
+    this.gesture('prof', 'emote-yes');
     const activeQuest = this.getCurrentQuest();
     const lines = [];
     if (activeQuest) {

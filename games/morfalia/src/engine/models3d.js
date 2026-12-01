@@ -1,5 +1,5 @@
 /* ===== MORFALIA 3D · Detailed Procedural Cozy Sculptures ===== */
-import * as THREE from '../../vendor/three.module.js';
+import * as THREE from '../../vendor/three.js';
 import { CROPS } from '../data/items.js';
 
 const matCache = new Map();
