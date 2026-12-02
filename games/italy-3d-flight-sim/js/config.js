@@ -1,10 +1,10 @@
 /* Italy 3D Flight Sim — aircraft, real airports, missions and bilingual strings */
 
 export const WORLD = {
-  width: 17600, depth: 14300,
+  width: 52800, depth: 42900,
   minLon: 4.5, maxLon: 20.5, minLat: 35.0, maxLat: 48.0,
   /* World units of height per metre of real elevation. */
-  elevScale: 0.05 / 3, maxAlt: 3000, grid: 512
+  elevScale: 0.05 / 3, maxAlt: 3000, grid: 1024
 };
 
 export const loc = (value, lang = 'en') =>
@@ -133,6 +133,24 @@ export const TOURS = [
   { id: 'vulcani', diff: 5, stops: ['vesuvio', 'etna'],
     name: { en: 'Volcano Flyby', it: 'Sorvolo dei Vulcani' },
     desc: { en: 'Circle Vesuvius and Etna, Italy’s giants.', it: 'Gira intorno a Vesuvio ed Etna, i giganti d’Italia.' } },
+  { id: 'alpi', diff: 4, stops: ['montebianco', 'cervino', 'trecime'],
+    name: { en: 'Alpine Giants', it: 'Giganti delle Alpi' },
+    desc: { en: 'Mont Blanc, the Matterhorn and the Three Peaks.', it: 'Monte Bianco, Cervino e Tre Cime di Lavaredo.' } },
+  { id: 'riviera', diff: 3, stops: ['superga', 'mole', 'lanterna', 'cinqueterre'],
+    name: { en: 'Turin and the Riviera', it: 'Torino e la Riviera' },
+    desc: { en: 'Superga, the Mole, Genoa’s lighthouse and the Cinque Terre.', it: 'Superga, la Mole, la Lanterna e le Cinque Terre.' } },
+  { id: 'cuore', diff: 2, stops: ['sanvitale', 'urbino', 'assisi', 'orvieto'],
+    name: { en: 'Heart of Italy', it: 'Cuore d’Italia' },
+    desc: { en: 'Ravenna, Urbino, Assisi and Orvieto.', it: 'Ravenna, Urbino, Assisi e Orvieto.' } },
+  { id: 'golfo', diff: 3, stops: ['caserta', 'pompei', 'capri', 'paestum'],
+    name: { en: 'Bay of Naples', it: 'Golfo di Napoli' },
+    desc: { en: 'Caserta, Pompeii, Capri and the temples of Paestum.', it: 'Caserta, Pompei, Capri e i templi di Paestum.' } },
+  { id: 'puglia', diff: 3, stops: ['casteldelmonte', 'sannicola', 'trulli', 'matera', 'lecce'],
+    name: { en: 'Apulia and Matera', it: 'Puglia e Matera' },
+    desc: { en: 'Castel del Monte, Bari, the trulli, Matera and Lecce.', it: 'Castel del Monte, Bari, i trulli, Matera e Lecce.' } },
+  { id: 'sicilia', diff: 4, stops: ['agrigento', 'monreale', 'cefalu', 'stromboli', 'taormina'],
+    name: { en: 'Around Sicily', it: 'Giro di Sicilia' },
+    desc: { en: 'Temples, mosaics, a volcano island and the Greek theatre.', it: 'Templi, mosaici, l’isola vulcano e il teatro greco.' } },
   { id: 'grandtour', diff: 5, stops: ['colosseo', 'duomomi', 'sanmarco', 'pisa', 'etna'],
     name: { en: 'Grand Landmark Tour', it: 'Gran Tour dei Monumenti' },
     desc: { en: 'Five real Italian icons in one flight.', it: 'Cinque veri simboli d’Italia in un solo volo.' } }
@@ -172,6 +190,8 @@ export const STR = {
     howto6: 'Realistic model: bank to turn and pull gently to hold height; throttle controls climb. Z/X rudder, R/F trim, Space airbrake and wheel brakes.',
     howto7: 'Take-off: open the throttle, pull back at speed. C flaps, G landing gear. Land on a runway with the gear down and brake to a stop; L lines up again.',
     howto8: 'H autopilot, N follow the next target, I/K raise or lower the held altitude. Moving the stick switches it off.',
+    howto9: 'Italy is big: T speeds up time ×2, ×4 or ×8 on long legs. It drops back to normal near the ground.',
+    simRate: 'TIME ×{n}',
     start: 'START', startRunway: 'ON THE RUNWAY', startAir: 'IN THE AIR', flaps: 'FLAPS', gear: 'GEAR', gearUp: 'UP', gearDown: 'DOWN',
     autopilot: 'AUTOPILOT', apHdg: 'HDG', apNav: 'NAV', apOff: 'AUTOPILOT OFF', apOn: 'AUTOPILOT ON', lineUp: 'LINE UP',
     gearWarn: 'GEAR — lower the landing gear', landed: 'Landed at {code}: {score}/100 · {fpm} ft/min · {centre} from centreline',
@@ -211,6 +231,8 @@ export const STR = {
     howto6: 'Modello realistico: inclina per virare e tira leggermente per tenere la quota; la manetta regola la salita. Z/X timone, R/F trim, Spazio aerofreni e freni.',
     howto7: 'Decollo: dai manetta e tira in velocità. C flap, G carrello. Atterra in pista col carrello giù e frena fino a fermarti; L ti riallinea.',
     howto8: 'H autopilota, N segue la prossima meta, I/K alza o abbassa la quota tenuta. Muovendo la cloche si disinserisce.',
+    howto9: 'L’Italia è grande: T accelera il tempo ×2, ×4 o ×8 nelle tratte lunghe. Torna normale vicino al suolo.',
+    simRate: 'TEMPO ×{n}',
     start: 'PARTENZA', startRunway: 'IN PISTA', startAir: 'IN VOLO', flaps: 'FLAP', gear: 'CARRELLO', gearUp: 'SU', gearDown: 'GIÙ',
     autopilot: 'AUTOPILOTA', apHdg: 'HDG', apNav: 'NAV', apOff: 'AUTOPILOTA DISINSERITO', apOn: 'AUTOPILOTA INSERITO', lineUp: 'ALLINEA',
     gearWarn: 'CARRELLO — abbassalo', landed: 'Atterrato a {code}: {score}/100 · {fpm} ft/min · {centre} dall’asse',

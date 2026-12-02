@@ -14,7 +14,7 @@ await rm(DIST, { recursive: true, force: true });
 await mkdir(DIST, { recursive: true });
 
 for (const file of ['index.html', 'styles.css', 'manifest.webmanifest', 'sw.js']) await cp(join(SRC, file), join(DIST, file));
-for (const dir of ['js', 'icons', 'data']) await cp(join(SRC, dir), join(DIST, dir), { recursive: true });
+for (const dir of ['js', 'icons', 'data', 'models']) await cp(join(SRC, dir), join(DIST, dir), { recursive: true });
 await mkdir(join(DIST, '_vendor'), { recursive: true });
 await mkdir(join(DIST, '_kit'), { recursive: true });
 await cp(join(REPO, 'games', '_vendor', 'three.module.js'), join(DIST, '_vendor', 'three.module.js'));

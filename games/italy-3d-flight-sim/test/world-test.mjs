@@ -96,7 +96,8 @@ run('chunk vertices follow the ground and neighbours share their edge', () => {
 
 run('detail falls with distance, with a margin against flicker', () => {
   eq(chunkLevel(0), 0); eq(chunkLevel(1500), 1); eq(chunkLevel(5000), 2);
-  eq(chunkLevel(950, 'high', 0), 0); eq(chunkLevel(950, 'high', 1), 1);
+  eq(chunkLevel(1150, 'high', 0), 0); eq(chunkLevel(1150, 'high', 1), 1);
+  eq(chunkLevel(20000), 3, 'far chunks are not drawn'); eq(chunkLevel(11050, 'high', 2), 2);
   eq(chunkLevel(1500, 'high', null, true), 0, 'runways need detail further out');
   eq(chunkDistance(0, 0, -WORLD.width / 2 + 1, -WORLD.depth / 2 + 1), 0);
 });
@@ -116,14 +117,14 @@ run('every plane with aerodynamics can fly the longest mission leg on one tank',
     return Math.hypot(a.x - b.x, a.z - b.z);
   }));
   const longest = Math.max(...legs);
-  ok(longest > 5000, `legs are long: ${longest.toFixed(0)}`);
+  ok(longest > 15000, `legs are long: ${longest.toFixed(0)}`);
   for (const plane of PLANES.filter(p => p.aero)) {
     const state = createFlight(plane, AIRPORTS.find(a => a.code === 'FCO'), 300, 'real');
     const ap = createAutopilot(state, plane);
     ap.speed = plane.aero.cruise;
     let flown = 0;
     const dt = 1 / 30;
-    for (let i = 0; i < 1200 / dt && flown < longest * 1.15 && state.fuel > 0 && state.status === 'flying'; i++) {
+    for (let i = 0; i < 3600 / dt && flown < longest * 1.15 && state.fuel > 0 && state.status === 'flying'; i++) {
       const x = state.x, z = state.z;
       /* Fly back and forth so the test stays over the map. */
       ap.heading = Math.floor(i * dt / 60) % 2 ? 0.2 : Math.PI + 0.2;

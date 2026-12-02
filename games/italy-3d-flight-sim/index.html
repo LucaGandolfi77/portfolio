@@ -52,13 +52,14 @@
         <button id="btnGear" type="button"><span data-i18n="gear">GEAR</span> <b id="gearVal">DOWN</b></button>
         <button id="btnAp" type="button">AP</button>
         <button id="btnNav" type="button" data-i18n="apNav">NAV</button>
+        <button id="btnSimRate" type="button" aria-label="Time acceleration">⏩ <b id="simRateVal">×1</b></button>
         <button id="apDown" type="button" class="ap-only" aria-label="Lower held altitude">ALT−</button>
         <button id="apUp" type="button" class="ap-only" aria-label="Raise held altitude">ALT+</button>
         <button id="btnLineUp" type="button" class="wide hidden" data-i18n="lineUp">LINE UP</button>
       </div>
       <small id="apStatus" class="ap-status"></small>
     </div>
-    <div class="credit">Imagery: EOX Sentinel‑2 cloudless 2016 (CC BY 4.0) · Buildings: © OpenStreetMap contributors</div>
+    <div class="credit">Imagery: EOX Sentinel‑2 cloudless 2016 (CC BY 4.0) · Buildings: © OpenStreetMap contributors · Towns: GeoNames (CC BY 4.0)</div>
     <div class="hud-bottom">
       <div class="left-spacer"></div>
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -123,6 +124,7 @@
           <li data-i18n="howto6">Realistic model: bank to turn and pull gently to hold height. Z/X rudder, R/F trim.</li>
           <li data-i18n="howto7">Take-off: open the throttle, pull back at speed. C flaps, G gear.</li>
           <li data-i18n="howto8">H autopilot, N follow the next target, I/K held altitude.</li>
+          <li data-i18n="howto9">T speeds up time ×2, ×4, ×8 on long flights.</li>
         </ol>
         <div class="tip" data-i18n="landHere">Line up with the runway, slow down and touch down</div>
       </div>

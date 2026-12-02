@@ -1,6 +1,6 @@
 /* Italy 3D Flight Sim — coastline field: where the water is and how far the shore is (pure logic)
  *
- * A grid over the whole map, twice as fine as the elevation data, holding the
+ * A grid over the whole map, as fine as the elevation data, holding the
  * signed distance to the nearest shore (positive on land) and the level of the
  * nearest water. The terrain uses it to shape beaches, the renderer to paint them.
  */
@@ -10,8 +10,8 @@ import { WORLD } from './config.js';
 /* World units. `beach` is the width of the shore ramp, `rise` how far inland the
  * relief takes to reach its full height. */
 export const COAST = { beach: 40, rise: 180, beachHeight: 1.1 };
-const SUBDIVIDE = 2;
-const FAR = 1000;
+const SUBDIVIDE = 1;
+const FAR = 3000;
 
 let grid = null;
 

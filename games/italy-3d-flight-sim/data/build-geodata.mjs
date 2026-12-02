@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 
 const OUT = dirname(fileURLToPath(import.meta.url));
 const BBOX = { minLon: 4.5, maxLon: 20.5, minLat: 35.0, maxLat: 48.0 };
-const GRID = 512;
+const GRID = 1024;
 const ZOOM = 9;
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/';
 

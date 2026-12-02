@@ -9,12 +9,17 @@ import { airfields } from './airfields.js';
 import { coastDistance, waterLevel } from './coast.js';
 import { terrainHeight } from './geo.js';
 
-export const COLS = 32;
-export const ROWS = 26;
+export const COLS = 64;
+export const ROWS = 52;
 export const CHUNK = { width: WORLD.width / COLS, depth: WORLD.depth / ROWS };
 /* Quads per side: near, middle, far. */
-export const SEGMENTS = { high: [48, 22, 10], low: [34, 16, 8] };
-export const RANGE = { high: { near: 900, middle: 2400, detail: 1500 }, low: { near: 550, middle: 1400, detail: 900 } };
+export const SEGMENTS = { high: [64, 28, 12], low: [44, 20, 10] };
+/* `view`: past it a chunk is not drawn at all; the fog hides the ground well before. */
+export const RANGE = {
+  high: { near: 1100, middle: 2800, detail: 1500, view: 11000 },
+  low: { near: 700, middle: 1600, detail: 900, view: 7500 }
+};
+export const HIDDEN = 3;
 const HYSTERESIS = 120;
 const SKIRT = 6;
 
@@ -48,14 +53,34 @@ export function hasAirfield(col, row) {
   return airfields().some(f => chunkDistance(col, row, f.x, f.z) < 180);
 }
 
-/* 0 near, 1 middle, 2 far. A chunk keeps its level until it is clearly past a limit. */
+/* 0 near, 1 middle, 2 far, 3 not drawn. A chunk keeps its level until it is clearly past a limit. */
 export function chunkLevel(distance, quality = 'high', current = null, airfield = false) {
   const range = RANGE[quality] || RANGE.high;
   const limit = (value, level) => value + (current !== null && current <= level ? HYSTERESIS : 0);
   /* Runways need the fine grid as soon as they can be made out. */
   if (distance <= limit(airfield ? range.middle : range.near, 0)) return 0;
   if (distance <= limit(range.middle, 1)) return 1;
-  return 2;
+  if (distance <= limit(range.view, 2)) return 2;
+  return HIDDEN;
+}
+
+/* The whole map as one coarse grid, for the overview from high above. */
+export function overviewData(cols, rows, height = terrainHeight) {
+  const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
+  for (let j = 0, k = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++, k += 3) {
+      const x = -WORLD.width / 2 + i / cols * WORLD.width, z = -WORLD.depth / 2 + j / rows * WORLD.depth;
+      positions[k] = x; positions[k + 1] = height(x, z); positions[k + 2] = z;
+    }
+  }
+  const index = new Uint32Array(cols * rows * 6);
+  for (let j = 0, n = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++, n += 6) {
+      const a = j * (cols + 1) + i, b = a + cols + 1;
+      index.set([a, b, a + 1, b, b + 1, a + 1], n);
+    }
+  }
+  return { positions, index };
 }
 
 /* Vertex data for one chunk, with a skirt hanging from its edges to hide cracks

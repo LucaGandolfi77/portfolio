@@ -1,6 +1,8 @@
-/* Italy 3D Flight Sim — procedural 3D aircraft models */
+/* Italy 3D Flight Sim — 3D aircraft: the Blender models (models/*.glb), or a
+ * simple procedural shape when a model could not be loaded. */
 
 import * as THREE from '../../_vendor/three.module.js';
+import { modelFor } from './models.js';
 
 function mat(color, opts = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.25, ...opts });
@@ -18,6 +20,15 @@ function wing(points, material) {
 }
 
 export function createPlaneMesh(plane) {
+  const model = modelFor(plane.id);
+  if (model) {
+    model.userData.plane = plane;
+    return model;
+  }
+  return proceduralPlane(plane);
+}
+
+function proceduralPlane(plane) {
   const g = new THREE.Group();
   const body = mat(plane.color);
   const dark = mat('#263445');
@@ -83,10 +94,12 @@ export function createPlaneMesh(plane) {
   return g;
 }
 
-export function animatePlane(mesh, time, boosting) {
+export function animatePlane(mesh, time, boosting, gear = true) {
   mesh.traverse(o => {
-    if (o.name === 'propeller') o.rotation.z = time * 22;
-    if (o.name === 'rotor') o.rotation.y = time * 12;
-    if (o.name === 'engineGlow') o.scale.setScalar(boosting ? 1.7 + Math.sin(time * 20) * 0.3 : 1);
+    if (o.name.startsWith('propeller')) o.rotation.z = time * 22;
+    else if (o.name === 'rotor') o.rotation.y = time * 12;
+    else if (o.name === 'tailRotor') o.rotation.x = time * 40;
+    else if (o.name === 'gear') o.visible = gear;
+    else if (o.name.startsWith('engineGlow')) o.scale.setScalar(boosting ? 1.7 + Math.sin(time * 20) * 0.3 : 1);
   });
 }

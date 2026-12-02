@@ -88,7 +88,7 @@ export function terrainHeight(x, z) {
 }
 
 /* Relief settles to the plain over this distance at the borders of the map. */
-const EDGE_FADE = 500;
+const EDGE_FADE = 1500;
 
 /* Elevation from the data and the shore profile, before the airfields are levelled. */
 export function naturalHeight(x, z) {

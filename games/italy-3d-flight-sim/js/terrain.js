@@ -5,7 +5,7 @@ import { WORLD } from './config.js';
 import { RUNWAY, airfields, onAirfield } from './airfields.js';
 import { COAST, coastDistance, waterLevel } from './coast.js';
 import { geoToWorld, isWater, pointInRing, terrainHeight, vectorData, worldPolygon } from './geo.js';
-import { COLS, ROWS, RANGE, SEGMENTS, chunkData, chunkDistance, chunkLevel, chunkOrigin, CHUNK, hasAirfield, isOpenWater } from './terrain-grid.js';
+import { COLS, ROWS, RANGE, SEGMENTS, HIDDEN, overviewData, chunkData, chunkDistance, chunkLevel, chunkOrigin, CHUNK, hasAirfield, isOpenWater } from './terrain-grid.js';
 import { createTerrainMaterial, PALETTES } from './terrain-material.js';
 import { seededRandom } from '../../_kit/core.js';
 import { buildRealBuildings, buildCityLights, realCityCenters } from './buildings.js';
@@ -74,9 +74,9 @@ function createDecorator(group, quality) {
   return {
     grow(chunk) {
       const dense = quality !== 'low';
-      const trees = scatter(treeGeo, treeMat, chunk.col, chunk.row, 9911, dense ? 220 : 80, 14, 90,
+      const trees = scatter(treeGeo, treeMat, chunk.col, chunk.row, 9911, dense ? 480 : 180, 14, 90,
         palettes[happy ? 'happy' : 'natural'], h => h < 34);
-      const flowers = scatter(flowerGeo, flowerMat, chunk.col, chunk.row, 7788, dense ? 140 : 40, 9, 55, blossom, h => h < 18);
+      const flowers = scatter(flowerGeo, flowerMat, chunk.col, chunk.row, 7788, dense ? 300 : 90, 9, 55, blossom, h => h < 18);
       flowers.visible = happy;
       chunk.decor = { trees, flowers };
     },
@@ -99,7 +99,9 @@ function createDecorator(group, quality) {
 
 /* Chunks are rebuilt a few per frame as the aircraft moves; a long jump, such as
  * a respawn, rebuilds everything near the new position at once. */
-function createTerrain(group, material, quality) {
+function createTerrain(parent, material, quality) {
+  const group = new THREE.Group();
+  parent.add(group);
   const segments = SEGMENTS[quality] || SEGMENTS.high;
   const detail = (RANGE[quality] || RANGE.high).detail;
   const decorator = createDecorator(group, quality);
@@ -128,7 +130,24 @@ function createTerrain(group, material, quality) {
     chunk.level = level;
   }
 
-  for (const chunk of chunks) build(chunk, 2);
+  function hide(chunk) {
+    if (chunk.mesh) { group.remove(chunk.mesh); chunk.mesh.geometry.dispose(); chunk.mesh = null; }
+    chunk.level = HIDDEN;
+  }
+
+  /* From high above, one coarse mesh of the whole map stands in for the chunks. */
+  let overview = null;
+  function overviewMesh() {
+    const data = overviewData(352, 286);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+    geo.setIndex(new THREE.BufferAttribute(data.index, 1));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.visible = false;
+    parent.add(mesh);
+    return mesh;
+  }
 
   let queue = [];
   let last = null;
@@ -136,7 +155,8 @@ function createTerrain(group, material, quality) {
     queue = [];
     for (const chunk of chunks) {
       const distance = chunkDistance(chunk.col, chunk.row, x, z);
-      const level = chunk.sea ? 2 : chunkLevel(distance, quality, chunk.level, chunk.airfield);
+      const far = chunkLevel(distance, quality, chunk.level, chunk.airfield);
+      const level = chunk.sea && far < HIDDEN ? 2 : far;
       const wantDecor = !chunk.sea && distance < detail + (chunk.decor ? 150 : 0);
       if (level !== chunk.level || wantDecor !== !!chunk.decor) queue.push({ chunk, level, wantDecor, distance });
     }
@@ -144,7 +164,8 @@ function createTerrain(group, material, quality) {
   }
 
   function apply({ chunk, level, wantDecor }) {
-    if (level !== chunk.level) build(chunk, level);
+    if (level === HIDDEN) { if (chunk.level !== HIDDEN) hide(chunk); }
+    else if (level !== chunk.level) build(chunk, level);
     if (wantDecor && !chunk.decor) decorator.grow(chunk);
     else if (!wantDecor && chunk.decor) decorator.clear(chunk);
   }
@@ -162,6 +183,11 @@ function createTerrain(group, material, quality) {
       }
     },
     setHappy(value) { decorator.setHappy(value, chunks); },
+    setOverview(value) {
+      if (value && !overview) overview = overviewMesh();
+      if (overview) overview.visible = value;
+      group.visible = !value;
+    },
     chunks
   };
 }
@@ -169,7 +195,7 @@ function createTerrain(group, material, quality) {
 /* Land and sea carried on past the edges of the mapped area, up to the horizon:
  * the ground material repeats whatever it finds along each border. */
 function buildSurround(group, material) {
-  const reach = 40000;
+  const reach = 120000;
   const plane = (w, d, x, z) => {
     const geo = new THREE.PlaneGeometry(w, d);
     geo.rotateX(-Math.PI / 2);
@@ -252,7 +278,7 @@ function buildCities(group, vectors, quality, labels) {
   const rng = seededRandom(4242);
   const realCenters = realCityCenters();
   const urban = vectors.urban.filter(u => {
-    if (u.pop <= 30000) return false;
+    if (u.pop < 8000) return false;
     const clon = u.ring.reduce((s, p) => s + p[0], 0) / u.ring.length;
     const clat = u.ring.reduce((s, p) => s + p[1], 0) / u.ring.length;
     return !realCenters.some(([lon, lat]) => Math.abs(lon - clon) < 0.055 && Math.abs(lat - clat) < 0.055);
@@ -264,11 +290,13 @@ function buildCities(group, vectors, quality, labels) {
   const walls = ['#f4e3c8', '#e8c4a8', '#d9dfe4', '#f2d0b0', '#cfd8c4'].map(c => new THREE.Color(c));
   const dummy = new THREE.Object3D();
   const cities = [];
+  const areas = [];
   for (const area of urban) {
     const pts = worldPolygon(area.ring);
     const xs = pts.map(p => p.x), zs = pts.map(p => p.z);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
     const flat = pts.map(p => [p.x, p.z]);
+    areas.push({ minX, maxX, minZ, maxZ, flat });
     const total = Math.max(24, Math.min(most, Math.round((maxX - minX) * (maxZ - minZ) / 220)));
     const mesh = new THREE.InstancedMesh(geo, mat, total);
     const scale = Math.min(1.6, 0.6 + Math.log10(area.pop + 10) / 6);
@@ -295,12 +323,48 @@ function buildCities(group, vectors, quality, labels) {
     cities.push(mesh);
   }
 
-  for (const city of vectors.cities.slice(0, quality === 'low' ? 10 : 22)) {
-    const p = geoToWorld(city.lon, city.lat);
-    const label = labelSprite(city.name.toUpperCase());
-    label.position.set(p.x, terrainHeight(p.x, p.z) + 70, p.z);
+  /* Towns outside the mapped urban areas get a cluster of houses of their own. */
+  const covered = (x, z) => areas.some(a => x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ && pointInRing(x, z, a.flat));
+  const towns = vectors.cities.slice(0, quality === 'low' ? 220 : 600);
+  for (const town of towns) {
+    const p = geoToWorld(town.lon, town.lat);
+    if (realCenters.some(([lon, lat]) => Math.abs(lon - town.lon) < 0.06 && Math.abs(lat - town.lat) < 0.06)) continue;
+    if (covered(p.x, p.z) || coastDistance(p.x, p.z) < 0) continue;
+    const total = Math.max(18, Math.min(quality === 'low' ? 60 : 160, Math.round(town.pop / 900)));
+    const radius = 30 + Math.sqrt(town.pop) * 0.35;
+    const mesh = new THREE.InstancedMesh(geo, mat, total);
+    let n = 0;
+    for (let tries = 0; tries < total * 3 && n < total; tries++) {
+      /* Denser in the middle, like a real old town. */
+      const a = rng() * Math.PI * 2, r = radius * Math.sqrt(rng()) * (0.4 + 0.6 * rng());
+      const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+      if (coastDistance(x, z) < 12 || onAirfield(x, z)) continue;
+      const h = (1.4 + rng() * rng() * 5) * (1 - r / radius * 0.5);
+      dummy.position.set(x, terrainHeight(x, z) - 0.2, z);
+      dummy.scale.set(0.6 + rng() * 0.7, h, 0.6 + rng() * 0.7);
+      dummy.rotation.y = rng() * Math.PI;
+      dummy.updateMatrix();
+      mesh.setMatrixAt(n, dummy.matrix);
+      mesh.setColorAt(n, walls[(n + 2) % walls.length]);
+      n++;
+    }
+    if (!n) continue;
+    mesh.count = n;
+    mesh.computeBoundingSphere();
+    mesh.userData.center = { x: p.x, z: p.z };
+    group.add(mesh);
+    cities.push(mesh);
+  }
+
+  /* Big cities are named from far away, small towns only when close. */
+  for (const town of vectors.cities.slice(0, quality === 'low' ? 90 : 260)) {
+    const p = geoToWorld(town.lon, town.lat);
+    const big = town.pop >= 150000;
+    const label = labelSprite(town.name.toUpperCase(), big ? '#eaf6ff' : '#d6e6f2');
+    if (!big) label.scale.multiplyScalar(0.75);
+    label.position.set(p.x, terrainHeight(p.x, p.z) + (big ? 70 : 40), p.z);
     group.add(label);
-    labels.push({ sprite: label, range: 3200 });
+    labels.push({ sprite: label, range: town.pop >= 500000 ? 9000 : big ? 6000 : town.pop >= 50000 ? 2800 : 1300 });
   }
   return cities;
 }

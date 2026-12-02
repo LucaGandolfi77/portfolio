@@ -9,7 +9,8 @@ const ASSETS = [
   './data/imagery-manifest.json', './data/imagery-list.json', './data/buildings.json', './data/landmarks.json',
   './js/config.js', './js/geo.js', './js/flight.js', './js/flight-model.js', './js/airfields.js', './js/coast.js', './js/terrain-grid.js', './js/terrain-material.js', './js/autopilot.js', './js/instruments.js', './js/cockpit-audio.js', './js/terrain.js', './js/planes.js',
   './js/render.js', './js/traffic.js', './js/game.js', './js/main.js',
-  './js/imagery.js', './js/buildings.js', './js/landmarks.js',
+  './js/imagery.js', './js/buildings.js', './js/landmarks.js', './js/models.js',
+  ...['cessna', 'stol', 'jet', 'airliner', 'heli', 'cub', 'concorde', 'f35', 'interceptor', 'starfighter', 'cruiser'].map(id => `./models/${id}.glb`),
   '../_vendor/three.module.js', '../../top_buttons.js',
   '../_kit/core.js', '../_kit/storage.js', '../_kit/i18n.js', '../_kit/audio.js', '../_kit/pwa.js'
 ];

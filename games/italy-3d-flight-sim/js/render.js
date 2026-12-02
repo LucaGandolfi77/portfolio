@@ -4,6 +4,7 @@ import * as THREE from '../../_vendor/three.module.js';
 import { GLIDE_SLOPE, RUNWAY, airfields, runwayCoords } from './airfields.js';
 import { createWorld } from './terrain.js';
 import { createPlaneMesh, animatePlane } from './planes.js';
+import { modelFor } from './models.js';
 import { createLandmarks } from './landmarks.js';
 
 function cloudTexture() {
@@ -52,7 +53,7 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
   scene.background = new THREE.Color(happyMode ? '#8fdcf5' : '#8cc3e8');
   scene.fog = new THREE.FogExp2(happyMode ? '#c4ecf7' : '#a9c9dc', FOG.clear);
 
-  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / Math.max(1, window.innerHeight), 1, 60000);
+  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / Math.max(1, window.innerHeight), 1, 150000);
   const hemi = new THREE.HemisphereLight('#e6f8ff', happyMode ? '#7fc46a' : '#4c6b50', happyMode ? 1.5 : 1.1);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff6d8', happyMode ? 2.1 : 1.8);
@@ -65,7 +66,7 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
   camera.position.set(home.x + 520, 240, home.z + 420);
   camera.lookAt(home.x - 200, 0, home.z - 80);
   /* Seen from the overview, the aircraft itself is far too small to find. */
-  const marker = new THREE.Mesh(new THREE.ConeGeometry(110, 330, 4), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }));
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(330, 990, 4), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }));
   marker.geometry.rotateX(-Math.PI / 2);
   marker.visible = false;
   scene.add(marker);
@@ -108,7 +109,13 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
 
   function setTraffic(traffic) {
     for (const mesh of trafficMeshes) scene.remove(mesh);
-    trafficMeshes = traffic.map(t => {
+    trafficMeshes = traffic.map((t, i) => {
+      const model = modelFor(i % 3 ? 'airliner' : 'cessna');
+      if (model) {
+        model.rotation.order = 'YXZ';
+        scene.add(model);
+        return model;
+      }
       const g = new THREE.Group();
       const m = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 5), new THREE.MeshStandardMaterial({ color: t.color }));
       m.rotation.x = -Math.PI / 2;
@@ -143,8 +150,9 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
       cloud.position.z = wrapAround(cloud.position.z, focus.z, CLOUD_SPAN);
     }
     world.ground.uniforms.seaTime.value = time % 1000;
-    world.terrain.update(focus.x, focus.z, quality === 'low' ? 1 : 2);
     const overview = !!s && game.view === 'overview';
+    world.terrain.setOverview(overview);
+    if (!overview) world.terrain.update(focus.x, focus.z, quality === 'low' ? 1 : 2);
     scene.fog.density = overview ? 0 : FOG[weather];
     clouds.visible = !overview;
     marker.visible = overview;
@@ -153,19 +161,19 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
     }
     for (const mesh of world.cities) {
       const c = mesh.userData.center;
-      mesh.visible = !overview && Math.hypot(focus.x - c.x, focus.z - c.z) < (quality === 'low' ? 2000 : 3600);
+      mesh.visible = !overview && Math.hypot(focus.x - c.x, focus.z - c.z) < (quality === 'low' ? 3500 : 6000);
     }
     for (const node of landmarks) {
-      const near = !overview && Math.hypot(focus.x - node.position.x, focus.z - node.position.z) < 3000;
+      const near = !overview && Math.hypot(focus.x - node.position.x, focus.z - node.position.z) < 6000;
       node.visible = near;
-      node.userData.tag.visible = near && Math.hypot(focus.x - node.position.x, focus.z - node.position.z) < 1500;
+      node.userData.tag.visible = near && Math.hypot(focus.x - node.position.x, focus.z - node.position.z) < 3000;
     }
 
     if (!s) { renderer.render(scene, camera); return; }
     if (!planeMesh) setPlane(game.plane);
     planeMesh.position.set(s.x, s.y, s.z);
     planeMesh.rotation.set(s.pitch, -s.heading, -s.roll);
-    animatePlane(planeMesh, time, s.boosting);
+    animatePlane(planeMesh, time, s.boosting, s.gear !== false);
 
     if (happyMode) {
       for (const bird of world.happy.userData.birds.children) {
@@ -213,9 +221,9 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
     if (game.view === 'overview') {
       camera.fov = 55;
       tempLook.set(0, 0, 400);
-      camera.position.lerp(new THREE.Vector3(0, 11800, 8600), Math.min(1, dt * 3));
+      camera.position.lerp(new THREE.Vector3(0, 35400, 25800), Math.min(1, dt * 3));
       camera.lookAt(tempLook);
-      marker.position.set(s.x, 400, s.z);
+      marker.position.set(s.x, 1200, s.z);
       marker.rotation.y = -s.heading;
     } else if (game.view === 'cockpit') {
       camera.fov = 78;
@@ -227,7 +235,9 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
       camera.lookAt(tempLook);
     } else {
       camera.fov = 70;
-      const behind = planeMesh.position.clone().add(forward.clone().multiplyScalar(-52)).add(new THREE.Vector3(0, 20, 0));
+      /* Far enough back to see the whole aircraft, close enough to see its details. */
+      const back = Math.max(30, Math.min(150, game.plane.length * 2.6 + 14));
+      const behind = planeMesh.position.clone().add(forward.clone().multiplyScalar(-back)).add(new THREE.Vector3(0, back * 0.34, 0));
       /* Cut straight there after a jump, such as a new flight or a respawn. */
       if (camera.position.distanceTo(behind) > 200) camera.position.copy(behind);
       else camera.position.lerp(behind, Math.min(1, dt * 4));

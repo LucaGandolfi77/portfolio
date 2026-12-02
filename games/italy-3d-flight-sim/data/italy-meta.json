@@ -5,11 +5,11 @@
     "minLat": 35,
     "maxLat": 48
   },
-  "width": 512,
-  "height": 512,
+  "width": 1024,
+  "height": 1024,
   "zoom": 9,
   "minElevation": -200,
-  "maxElevation": 4184,
+  "maxElevation": 4393,
   "sources": [
     "Natural Earth 50m (public domain)",
     "Mapzen Terrarium / SRTM (public domain)"

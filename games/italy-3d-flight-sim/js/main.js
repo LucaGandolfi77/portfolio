@@ -16,6 +16,7 @@ import { drawAttitude } from './instruments.js';
 import * as COCKPIT from './cockpit-audio.js';
 import { loadImagery } from './imagery.js';
 import { initBuildingsData } from './buildings.js';
+import { loadModels } from './models.js';
 
 const SAVE_KEY = 'italy3dFlightSim.save.v1';
 const DEFAULTS = {
@@ -198,7 +199,18 @@ const KEY_ELEVATOR_REAL = 0.6;
 const axis = (plus, minus) => (anyKey(plus) ? 1 : 0) - (anyKey(minus) ? 1 : 0);
 
 /* ---------- cockpit switches ---------- */
+/* Time acceleration for the long legs: the simulation runs several steps per frame. */
+const SIM_RATES = [1, 2, 4, 8];
+let simRate = 1;
+function setSimRate(rate) {
+  if (rate === simRate) return;
+  simRate = rate;
+  $('simRateVal').textContent = `×${rate}`;
+  game.say(t('simRate').replace('{n}', rate), '', 1400);
+}
+const lowAndSlow = () => !game.state || game.state.onGround || game.state.y - game.state.ground < 120;
 const SWITCHES = {
+  t: () => setSimRate(lowAndSlow() ? 1 : SIM_RATES[(SIM_RATES.indexOf(simRate) + 1) % SIM_RATES.length]),
   c: () => game.cycleFlaps(),
   g: () => game.toggleGear(),
   h: () => game.toggleAutopilot(),
@@ -208,7 +220,7 @@ const SWITCHES = {
   l: () => { if (game.lineUp()) setThrottle(0); }
 };
 function cockpitKey(key) { if (game.mode === 'play') SWITCHES[key]?.(); }
-for (const [id, key] of [['btnFlaps', 'c'], ['btnGear', 'g'], ['btnAp', 'h'], ['btnNav', 'n'], ['apUp', 'i'], ['apDown', 'k'], ['btnLineUp', 'l']]) {
+for (const [id, key] of [['btnFlaps', 'c'], ['btnGear', 'g'], ['btnAp', 'h'], ['btnNav', 'n'], ['apUp', 'i'], ['apDown', 'k'], ['btnLineUp', 'l'], ['btnSimRate', 't']]) {
   $(id).addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation(); AUDIO.resume(); AUDIO.sfx.tap();
     cockpitKey(key);
@@ -381,12 +393,18 @@ function update(dt) {
   if (anyKey(KEY_THR_DOWN)) setThrottle(throttle - dt * 0.4);
   const crashes = game.stats.crashes;
   const engaged = !!game.autopilot;
-  game.update(dt, {
+  const input = {
     turn: clamp(turn, -1, 1), pitch: clamp(pitch, -1, 1),
     yaw: axis(KEY_YAW_RIGHT, KEY_YAW_LEFT),
     trim: clamp(axis(KEY_TRIM_UP, KEY_TRIM_DOWN) + trimHold, -1, 1),
     throttle, brake: keys.has(' '), boost: boostHeld || anyKey(['b', 'B'])
-  });
+  };
+  const mode = game.mode;
+  for (let step = 0; step < (mode === 'play' ? simRate : 1); step++) {
+    game.update(dt, input);
+    if (game.mode !== mode || game.stats.crashes !== crashes) break;
+  }
+  if (simRate > 1 && (game.mode !== 'play' || game.stats.crashes !== crashes || lowAndSlow())) setSimRate(1);
   // The autopilot owns the throttle while engaged; a respawn on the runway idles it.
   if (engaged && game.autopilot) setThrottle(game.state.throttle);
   if (game.stats.crashes !== crashes && game.state?.onGround) setThrottle(0);
@@ -468,7 +486,8 @@ async function boot() {
     const [heightBuf, meta, vectors] = await Promise.all([
       fetch('./data/italy-height.bin').then(r => r.arrayBuffer()),
       fetch('./data/italy-meta.json').then(r => r.json()),
-      fetch('./data/italy-vector.json').then(r => r.json())
+      fetch('./data/italy-vector.json').then(r => r.json()),
+      loadModels(PLANES.map(p => p.id))
     ]);
     initGeo(new DataView(heightBuf), meta, vectors);
     $('loadStatus').textContent = 'landmarks';

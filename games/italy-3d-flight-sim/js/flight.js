@@ -82,7 +82,7 @@ export function createFlight(plane, airport, altitude = 220, wanted = 'arcade', 
 }
 
 /* Consumption is scaled so that a tank covers the long legs of the large map. */
-export const FUEL_RATE = 0.1;
+export const FUEL_RATE = 0.035;
 
 function burnFuel(state, plane, dt) {
   state.fuel = Math.max(0, state.fuel - plane.burn * FUEL_RATE * (0.3 + 0.7 * state.throttle) * (state.boosting ? 2.2 : 1) * dt);

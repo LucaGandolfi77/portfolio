@@ -24,8 +24,8 @@ const rome = AIRPORTS.find(a => a.code === 'FCO');
 const plane = PLANES[0];
 
 run('geodata files have the expected shape', () => {
-  eq(meta.width, 512); eq(meta.height, 512);
-  eq(heightBuf.length, 512 * 512 * 2);
+  eq(meta.width, 1024); eq(meta.height, 1024);
+  eq(heightBuf.length, 1024 * 1024 * 2);
   ok(meta.maxElevation > 4000 && meta.maxElevation < 6000);
   ok(meta.minElevation < 0);
   ok(vectors.coastline.length >= 3);
@@ -64,11 +64,17 @@ run('map is ten times wider and longer, with relief a third as tall', () => {
 });
 
 run('real landmarks cover Italy and tours reference them', () => {
-  eq(landmarks.landmarks.length, 12);
+  ok(landmarks.landmarks.length >= 40, `${landmarks.landmarks.length} landmarks`);
   const ids = new Set(landmarks.landmarks.map(l => l.id));
-  eq(ids.size, 12);
+  eq(ids.size, landmarks.landmarks.length);
+  eq(new Set(landmarks.landmarks.map(l => l.code)).size, landmarks.landmarks.length);
+  /* Each one stands on land (or on its island), not in the open sea. */
+  for (const l of landmarks.landmarks) {
+    const p = geoToWorld(l.lon, l.lat);
+    ok(terrainHeight(p.x, p.z) > 0.5 || ['stacks', 'square'].includes(l.kind) || l.id === 'stromboli', `${l.id} is in the sea`);
+  }
   ok(landmarks.landmarks.every(l => l.lon > WORLD.minLon && l.lon < WORLD.maxLon && l.lat > WORLD.minLat && l.lat < WORLD.maxLat));
-  ok(TOURS.length >= 4);
+  ok(TOURS.length >= 10);
   for (const tour of TOURS) ok(tour.stops.every(id => ids.has(id)), `bad stop in ${tour.id}`);
   eq(landmarksData().landmarks[0].code, 'COL');
 });
