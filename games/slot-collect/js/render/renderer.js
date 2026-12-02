@@ -38,13 +38,15 @@ export class Renderer {
   layout(state) {
     const reels = state.run?.reelCount || 5;
     const cw = Math.min(this.w * 0.94, 760);
-    const ch = Math.min(this.h * 0.62, 460);
-    const x = (this.w - cw) / 2, y = Math.max(this.h * 0.16, 96);
+    const availH = Math.min(this.h * 0.62, 460);
     const pad = Math.min(28, cw * 0.04);
-    const cell = Math.min((cw - pad * 2) / reels, (ch - pad * 2) / 3);
+    const cell = Math.min((cw - pad * 2) / reels, (availH - pad * 2 - 40) / 3);
+    const ch = cell * 3 + 34 + pad + 14;
+    const x = (this.w - cw) / 2;
+    const y = Math.max(this.h * 0.16, 96);
     return { x, y, w: cw, h: ch, pad, cell,
       gridW: cell * reels, gridH: cell * 3,
-      gx: x + (cw - cell * reels) / 2, gy: y + (ch - cell * 3) / 2 + 12 };
+      gx: x + (cw - cell * reels) / 2, gy: y + 34 };
   }
   cellCenter(L, reel, row) { return { x: L.gx + reel * L.cell + L.cell / 2, y: L.gy + row * L.cell + L.cell / 2 }; }
 

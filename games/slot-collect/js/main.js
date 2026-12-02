@@ -58,5 +58,9 @@ const loop = makeLoop(dt => {
 loop.start();
 ui.render(store.get());
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+}
+
 // expose a tiny debug surface for smoke tests
 window.__slot = { store, renderer, ui };
