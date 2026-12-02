@@ -20,6 +20,7 @@ S2.App = (function() {
     S2.HUD.init();
     S2.Dialogue.init();
     S2.Toast.init();
+    S2.Scene.init();
 
     /* Load save data */
     S2.Progression.load();
@@ -33,7 +34,12 @@ S2.App = (function() {
     /* Start render loop */
     S2.Renderer.start();
 
-    /* Setup dialogue click handler */
+    setupGlobalHandlers();
+    preloadAndShowTitle();
+  }
+
+  function setupGlobalHandlers() {
+    /* Dialogue click / tap */
     var dialogueEl = document.getElementById('dialogue');
     if (dialogueEl) {
       dialogueEl.addEventListener('click', function() {
@@ -43,7 +49,7 @@ S2.App = (function() {
       });
     }
 
-    /* Setup overlay click outside to close */
+    /* Overlay click outside to go back */
     var overlayEl = document.getElementById('overlay');
     if (overlayEl) {
       overlayEl.addEventListener('click', function(e) {
@@ -54,7 +60,7 @@ S2.App = (function() {
       });
     }
 
-    /* Setup pause on escape key */
+    /* Escape pauses / goes back */
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
         var state = S2.StateMachine.getState();
@@ -68,13 +74,37 @@ S2.App = (function() {
       }
     });
 
-    /* Hide loading screen and show title */
-    setTimeout(function() {
-      hideLoading();
-      S2.Menu.showTitle();
-      loaded = true;
-      console.log('[Scalpel-2] Ready!');
-    }, 500);
+    /* Pause automatically when the tab is hidden */
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden && S2.StateMachine.getState() === S2.StateMachine.STATES.SURGERY) {
+        S2.Story.pauseSurgery();
+      }
+    });
+  }
+
+  function preloadAndShowTitle() {
+    var fill = document.getElementById('loading-fill');
+    var status = document.getElementById('loading-status');
+
+    S2.Assets.onProgress(function(pct) {
+      if (fill) fill.style.width = Math.round(pct * 100) + '%';
+      if (status) {
+        if (pct < 0.34) status.textContent = 'PREPARING THEATRE';
+        else if (pct < 0.68) status.textContent = 'STERILIZING INSTRUMENTS';
+        else if (pct < 1) status.textContent = 'CALIBRATING MONITORS';
+        else status.textContent = 'READY';
+      }
+    });
+
+    S2.Assets.load().then(function() {
+      /* Keep the brand moment readable even on a warm cache. */
+      setTimeout(function() {
+        hideLoading();
+        S2.Menu.showTitle();
+        loaded = true;
+        console.log('[Scalpel-2] Ready!');
+      }, 420);
+    });
   }
 
   function hideLoading() {
@@ -83,7 +113,7 @@ S2.App = (function() {
       loadingScreen.classList.add('fade-out');
       setTimeout(function() {
         loadingScreen.style.display = 'none';
-      }, 500);
+      }, 550);
     }
   }
 

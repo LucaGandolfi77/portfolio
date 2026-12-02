@@ -177,11 +177,14 @@ S2.Anatomy = (function() {
       var organ = organs[i];
 
       html += '<div class="chapter-card" data-organ="' + organ.id + '">';
+      html += '<div class="ch-index">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</div>';
       html += '<div class="ch-icon">' + organ.emoji + '</div>';
       html += '<div class="ch-info">';
       html += '<div class="ch-title">' + organ.name + '</div>';
       html += '<div class="ch-sub">' + organ.description.substring(0, 40) + '...</div>';
-      html += '</div></div>';
+      html += '</div>';
+      html += '<div class="ch-status">▶</div>';
+      html += '</div>';
     }
 
     html += '</div>';

@@ -16,6 +16,7 @@ S2.Renderer = (function() {
   var running = false;
   var animId = null;
   var renderCallbacks = [];
+  var heartRate = 74;
 
   /* ─── Colors ─── */
   var COLORS = {
@@ -84,6 +85,19 @@ S2.Renderer = (function() {
     renderCallbacks.forEach(function(cb) {
       try { cb(ctx, width, height, frame); } catch(e) { console.error(e); }
     });
+
+    if (S2.Particles) {
+      try {
+        S2.Particles.update();
+        S2.Particles.draw(ctx);
+      } catch(e) { console.error(e); }
+    }
+
+    var state = S2.StateMachine ? S2.StateMachine.getState() : null;
+    if (ecgCanvas && (state === 'surgery' || state === 'paused' || state === 'step_complete' || state === 'sandbox')) {
+      drawECG(heartRate);
+    }
+
     animId = requestAnimationFrame(tick);
   }
 
@@ -227,7 +241,7 @@ S2.Renderer = (function() {
   function drawECG(hr) {
     if (!ecgCtx) return;
     ecgCtx.clearRect(0, 0, 100, 40);
-    ecgCtx.strokeStyle = '#27ae60';
+    ecgCtx.strokeStyle = '#4affa8';
     ecgCtx.lineWidth = 1.5;
     ecgCtx.beginPath();
 
@@ -263,6 +277,8 @@ S2.Renderer = (function() {
   function getCanvas() { return canvas; }
   function getDPR() { return dpr; }
   function getColors() { return COLORS; }
+  function setHeartRate(hr) { heartRate = hr || 74; }
+  function getHeartRate() { return heartRate; }
 
   return {
     init: init,
@@ -277,6 +293,8 @@ S2.Renderer = (function() {
     getCanvas: getCanvas,
     getDPR: getDPR,
     getColors: getColors,
+    setHeartRate: setHeartRate,
+    getHeartRate: getHeartRate,
     drawCircle: drawCircle,
     drawCircleStroke: drawCircleStroke,
     drawRect: drawRect,

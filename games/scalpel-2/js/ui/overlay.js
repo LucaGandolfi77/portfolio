@@ -21,12 +21,16 @@ S2.Overlay = (function() {
     options = options || {};
     if (!overlay || !content) return;
 
-    if (stack.length > 0 || !overlay.classList.contains('hidden')) {
+    if (options.reset) {
+      stack = [];
+    } else if (stack.length > 0 || !overlay.classList.contains('hidden')) {
       stack.push(content.innerHTML);
     }
 
     content.innerHTML = html;
+    content.classList.toggle('title-wide', !!options.wide);
     overlay.classList.remove('hidden');
+    overlay.scrollTop = 0;
 
     if (options.onClose) {
       onCloseCallback = options.onClose;
@@ -39,6 +43,7 @@ S2.Overlay = (function() {
     if (!overlay) return;
     overlay.classList.add('hidden');
     content.innerHTML = '';
+    stack = [];
     onCloseCallback = null;
   }
 
@@ -46,9 +51,20 @@ S2.Overlay = (function() {
     if (stack.length > 0) {
       content.innerHTML = stack.pop();
       bindButtons();
-    } else {
-      hide();
     }
+    /* Root screens (title, pause, results) have no previous screen:
+       leave them visible rather than dropping the player into a bare canvas. */
+  }
+
+  function resolvePath(path) {
+    if (!path) return null;
+    var parts = path.split('.');
+    var node = window;
+    for (var i = 0; i < parts.length; i++) {
+      if (node === null || node === undefined) return null;
+      node = node[parts[i]];
+    }
+    return node;
   }
 
   function bindButtons() {
@@ -62,8 +78,10 @@ S2.Overlay = (function() {
     var action = e.currentTarget.getAttribute('data-action');
     var target = e.currentTarget.getAttribute('data-target');
 
-    S2.Audio.play('click');
-    S2.Audio.hapticTap();
+    if (S2.Audio) {
+      S2.Audio.play('click');
+      S2.Audio.hapticTap();
+    }
 
     if (action === 'back') {
       back();
@@ -71,8 +89,12 @@ S2.Overlay = (function() {
       hide();
       if (onCloseCallback) onCloseCallback();
     } else if (action === 'navigate' && target) {
-      if (typeof window[target] === 'function') {
-        window[target]();
+      var fn = resolvePath(target);
+      if (typeof fn === 'function') {
+        fn.call(window);
+      } else {
+        console.warn('[Overlay] Navigation target not found:', target);
+        if (S2.Toast) S2.Toast.error('Mode unavailable');
       }
     }
   }

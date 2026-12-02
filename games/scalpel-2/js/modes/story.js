@@ -33,9 +33,8 @@ S2.Story = (function() {
   function startSurgery() {
     if (!currentChapter || !currentProcedure) return;
 
-    S2.StateMachine.transition(S2.StateMachine.STATES.BRIEFING, {
-      chapter: currentChapter
-    });
+    /* Hide the briefing overlay before the dialogue takes over. */
+    S2.Overlay.hide();
 
     var dialogue = currentChapter.briefing;
     if (dialogue && dialogue.length > 0) {
@@ -48,27 +47,33 @@ S2.Story = (function() {
   }
 
   function beginProcedure() {
-    S2.StateMachine.transition(S2.StateMachine.STATES.SURGERY, {
+    var moved = S2.StateMachine.transition(S2.StateMachine.STATES.SURGERY, {
       chapter: currentChapter
     });
+    if (!moved) {
+      S2.StateMachine.forceTransition(S2.StateMachine.STATES.SURGERY, {
+        chapter: currentChapter
+      });
+    }
 
+    S2.Overlay.hide();
     S2.Scoring.reset();
     S2.Complications.reset();
     S2.Powerups.reset();
 
     S2.HUD.show();
+    S2.HUD.setPausable(true);
     S2.HUD.updateScore(0);
     S2.HUD.updateCombo(0);
     S2.HUD.updateAccuracy(100);
     S2.HUD.buildInstrumentBar(currentChapter.instruments, currentChapter.instruments[0]);
 
-    var organ = S2.Organs[currentChapter.organ];
-    if (organ) {
-      S2.Renderer.onRender(function(ctx, w, h, frame) {
-        S2.Renderer.drawSurgicalField(w / 2, h / 2, Math.min(w, h) * 0.4);
-        organ.render(ctx, w / 2, h / 2, Math.min(w, h) * 0.3, frame);
-      });
-    }
+    var patient = S2.Patients[currentChapter.patient];
+    var hr = patient && patient.vitals ? patient.vitals.hr : 74;
+    S2.Renderer.setHeartRate(hr);
+    S2.HUD.setVitals(hr);
+
+    S2.Scene.enter(currentChapter);
 
     surgeryStartTime = performance.now();
     paused = false;
@@ -91,6 +96,7 @@ S2.Story = (function() {
     }
 
     S2.Scoring.addStepScore(accuracy, timeBonus);
+    S2.HUD.updateAccuracy(S2.Scoring.getAccuracy());
     S2.Powerups.tickStep();
 
     setTimeout(function() {
@@ -108,7 +114,6 @@ S2.Story = (function() {
     S2.Progression.completeChapter(currentChapter.id, finalResults);
 
     S2.HUD.hide();
-    S2.Renderer.clear();
     S2.Particles.clear();
 
     setTimeout(function() {
@@ -124,6 +129,7 @@ S2.Story = (function() {
   }
 
   function showResults(results) {
+    S2.Scene.exit();
     S2.Menu.showResults(results);
 
     if (results.accuracy >= 90) {
@@ -141,6 +147,8 @@ S2.Story = (function() {
   function resumeSurgery() {
     if (paused) {
       paused = false;
+      S2.Timer.resumeAll();
+      S2.Input.setActive(true);
       S2.StateMachine.forceTransition(S2.StateMachine.STATES.SURGERY);
       S2.Overlay.hide();
     }
@@ -149,19 +157,15 @@ S2.Story = (function() {
   function pauseSurgery() {
     if (!paused) {
       paused = true;
+      S2.Timer.pauseAll();
+      S2.Input.setActive(false);
       S2.StateMachine.transition(S2.StateMachine.STATES.PAUSED);
       S2.Menu.showPause();
     }
   }
 
   function startSandbox() {
-    S2.StateMachine.transition(S2.StateMachine.STATES.SANDBOX);
-
-    var chapter = S2.Chapters[0];
-    currentChapter = chapter;
-    currentProcedure = S2.Procedures['chapter1'];
-
-    S2.Menu.showBriefing(chapter);
+    S2.Sandbox.showSelect();
   }
 
   function getCurrentChapter() {
