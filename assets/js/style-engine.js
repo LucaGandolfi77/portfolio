@@ -26,9 +26,10 @@
     terminal:  { label: 'Terminal',    desc: 'The home page as a shell session',           swatch: 'linear-gradient(135deg,#050805 55%,#b3e836 56%)' },
     arcade:    { label: 'Arcade',      desc: 'Pixel type, scores and stages',              swatch: 'linear-gradient(135deg,#1b1036 55%,#ffd23f 56%)' },
     newspaper: { label: 'Newspaper',   desc: 'A front page with columns and rules',        swatch: 'linear-gradient(135deg,#f3efe6 55%,#8a1c1c 56%)' },
-    fashion:   { label: 'Fashion',     desc: 'A magazine cover with a numbered contents',  swatch: 'linear-gradient(135deg,#fbf8f6 55%,#be185d 56%)' }
+    fashion:   { label: 'Fashion',     desc: 'A magazine cover with a numbered contents',  swatch: 'linear-gradient(135deg,#fbf8f6 55%,#be185d 56%)' },
+    desktop:   { label: 'Desktop',     desc: 'LucaOS: the portfolio as an operating system', swatch: 'radial-gradient(circle at 25% 30%,#7d5cff,transparent 55%),radial-gradient(circle at 80% 75%,#0a84ff,transparent 55%),#12173d' }
   };
-  var ORDER = ['classic', 'business', 'glass', 'terminal', 'arcade', 'newspaper', 'fashion'];
+  var ORDER = ['classic', 'business', 'glass', 'terminal', 'arcade', 'newspaper', 'fashion', 'desktop'];
 
   var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   function motionOK() { return !reduce.matches; }
@@ -81,7 +82,31 @@
   }
   /* Business: pulsante "Print / PDF" accanto al CV e i link al catalogo
      (nascosto in questo stile) portati alla pagina dei progetti. */
+  /* Desktop: LucaOS vive in un file a parte (desktop-os.js), caricato
+     solo la prima volta che lo stile viene scelto. */
+  var desktopLoading = null, desktopWanted = false;
+  function loadDesktop() {
+    if (window.LucaOS) return Promise.resolve();
+    if (!desktopLoading) desktopLoading = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = './assets/js/desktop-os.js';
+      s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+    return desktopLoading;
+  }
   var MODULES = {
+    desktop: {
+      start: function () {
+        desktopWanted = true;
+        loadDesktop().then(function () { if (desktopWanted && current === 'desktop') window.LucaOS.mount(); })
+          .catch(function () { if (current === 'desktop') choose('classic'); });
+      },
+      stop: function () {
+        desktopWanted = false;
+        if (window.LucaOS) window.LucaOS.unmount();
+      }
+    },
     business: {
       start: function () {
         var group = document.querySelector('.header .cta-group');

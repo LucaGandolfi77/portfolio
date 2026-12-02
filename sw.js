@@ -24,6 +24,7 @@ const scopedStaticPaths = [
     'assets/css/light-theme.css',
     'assets/css/home-components.css',
     'assets/css/style-engine.css',
+    'assets/css/styles/desktop.css',
     // Core JS della home
     'assets/js/main.js',
     'assets/js/projects-data.js',
@@ -31,6 +32,7 @@ const scopedStaticPaths = [
     'assets/js/catalog-home.js',
     'assets/js/cookies.js',
     'assets/js/style-engine.js',
+    'assets/js/desktop-os.js',
     'assets/js/reference-scene.js',
     // LCP: senza l'avatar il primo paint offline mostra un'immagine rotta.
     'assets/cv_gandolfi.jpeg',

@@ -104,7 +104,8 @@
                 terminal:  { theme: 'dark',  fonts: 'family=JetBrains+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600' },
                 arcade:    { theme: 'dark',  fonts: 'family=Press+Start+2P&family=VT323' },
                 newspaper: { theme: 'light', fonts: 'family=UnifrakturMaguntia&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400' },
-                fashion:   { theme: 'light', fonts: 'family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,700;1,6..96,400&family=Jost:wght@300;400;500' }
+                fashion:   { theme: 'light', fonts: 'family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,700;1,6..96,400&family=Jost:wght@300;400;500' },
+                desktop:   { theme: null,    fonts: 'family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700' }
             };
             var d = document.documentElement, style = null, theme = null;
             try {
@@ -116,6 +117,16 @@
             } catch (e) { /* storage bloccato: stile e tema predefiniti */ }
             if (!style || !S.hasOwnProperty(style)) style = 'classic';
             if (S[style].theme) theme = S[style].theme;
+            /* Desktop (LucaOS): il tema chiaro/scuro lo decide il tema del
+               sistema operativo scelto nelle sue Impostazioni. */
+            if (style === 'desktop') {
+                var lt = 'auto', lw = 'theme';
+                try { lt = localStorage.getItem('lucaos-theme') || 'auto'; lw = localStorage.getItem('lucaos-wall') || 'theme'; } catch (e) { }
+                if (lt === 'auto') lt = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'lumen' : 'notte';
+                d.setAttribute('data-los-theme', lt);
+                d.setAttribute('data-los-wall', lw);
+                theme = (lt === 'lumen' || lt === 'aqua') ? 'light' : null;
+            }
             if (theme === 'light') d.setAttribute('data-theme', 'light');
             if (style !== 'classic') {
                 d.setAttribute('data-style', style);
