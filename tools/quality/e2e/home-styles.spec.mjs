@@ -19,7 +19,8 @@ const STYLES = {
   terminal:  { bg: '#050805', theme: null },
   arcade:    { bg: '#1b1036', theme: null },
   newspaper: { bg: '#f3efe6', theme: 'light' },
-  fashion:   { bg: '#fbf8f6', theme: 'light' }
+  fashion:   { bg: '#fbf8f6', theme: 'light' },
+  desktop:   { bg: '#f6f7f3', theme: 'light' }
 };
 
 async function open(page, query = '') {
@@ -27,7 +28,11 @@ async function open(page, query = '') {
   page.on('pageerror', (err) => errors.push(err.message));
   await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)\//, (route) => route.abort());
   await page.goto('/' + query);
-  await expect(page.locator('#styleToggle')).toBeVisible();
+  /* The Desktop (LucaOS) style hides the classic style toggle: its own
+     Settings app owns theme/style changes. */
+  if (!query.includes('style=desktop')) {
+    await expect(page.locator('#styleToggle')).toBeVisible();
+  }
   return errors;
 }
 
