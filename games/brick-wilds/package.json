@@ -26,7 +26,7 @@
   "portfolio": {
     "build": "build",
     "test": "test",
-    "out": "dist",
-    "publishAt": "games/brick-wilds"
+    "out": "site",
+    "publishAt": "games/brick-wilds/site"
   }
 }

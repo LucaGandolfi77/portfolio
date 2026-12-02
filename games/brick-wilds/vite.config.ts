@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   base: './',
   build: {
+    outDir: 'site',
+    emptyOutDir: true,
     target: 'es2022',
     assetsInlineLimit: 4096,
     chunkSizeWarningLimit: 900,
