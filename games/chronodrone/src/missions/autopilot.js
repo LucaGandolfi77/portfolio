@@ -29,9 +29,12 @@ export function createPilot(level) {
     const dx = target.x - quad.pos.x, dy = target.y - quad.pos.y, dz = target.z - quad.pos.z;
     const flat = Math.hypot(dx, dz);
     const speed = Math.min(top, flat * 1.1);
-    const ax = clamp(((flat > 0.01 ? dx / flat * speed : 0) - quad.vel.x) * 2.2, -4.5, 4.5);
-    const az = clamp(((flat > 0.01 ? dz / flat * speed : 0) - quad.vel.z) * 2.2, -4.5, 4.5);
-    const climb = clamp(dy * 1.6, landing ? -0.45 : -2.5, 3);
+    // in weak gravity it can only lean a little before the thrust throws it upwards
+    const g = quad.gravity ?? SPEC.gravity;
+    const tiltRoom = Math.min(4.5, g * 0.7);
+    const ax = clamp(((flat > 0.01 ? dx / flat * speed : 0) - quad.vel.x) * 2.2, -tiltRoom, tiltRoom);
+    const az = clamp(((flat > 0.01 ? dz / flat * speed : 0) - quad.vel.z) * 2.2, -tiltRoom, tiltRoom);
+    const climb = clamp(dy * 1.6, landing ? -0.45 : -Math.min(2.5, g * 0.4), Math.min(3, g * 0.6));
     rotate(quad.q, NOSE, nose);
     const yaw = Math.atan2(-nose.x, -nose.z);
 
@@ -56,7 +59,7 @@ export function createPilot(level) {
       };
     }
 
-    const ay = clamp((climb - quad.vel.y) * 3.5, -6, 8) + SPEC.gravity;
+    const ay = clamp((climb - quad.vel.y) * 3.5, -0.8 * g, 8) + g;
     const thrust = Math.hypot(ax, ay, az);
     const cmd = Math.sqrt(clamp(thrust / (SPEC.gravity * SPEC.twr * sag(quad)), 0, 1));
     const throttle = clamp((cmd - 0.04) / 0.96, 0, 1);

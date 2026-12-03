@@ -85,7 +85,7 @@ export function step(quad, input, { mode, rates }, dt = STEP) {
       if (Math.abs(lift) > 0.08) quad.holdY = quad.pos.y;
       const climb = Math.abs(lift) > 0.08 ? lift * 10 : clamp((quad.holdY - quad.pos.y) * 2, -3, 3);
       rotate(quad.q, UP, up);
-      const accel = SPEC.gravity + clamp((climb - quad.vel.y) * 5, -7, 12);
+      const accel = (quad.gravity ?? SPEC.gravity) + clamp((climb - quad.vel.y) * 5, -7, 12);
       cmd = Math.sqrt(clamp(accel / Math.max(0.4, up.y) / (SPEC.gravity * SPEC.twr * sag(quad)), 0, 1));
     } else {
       cmd = clamp(throttle, 0, 1);
@@ -114,12 +114,13 @@ export function step(quad, input, { mode, rates }, dt = STEP) {
   let thrust = quad.motor * quad.motor * SPEC.mass * SPEC.gravity * SPEC.twr * sag(quad) * (1 - quad.wash * 0.18);
   const height = quad.pos.y - SPEC.radius;
   if (height < 0.25) thrust *= 1 + 0.12 * (1 - Math.max(0, height) / 0.25);    // ground effect
-  force.x = -local.x * (SPEC.linear + SPEC.drag.x * Math.abs(local.x));
-  force.y = thrust - local.y * (SPEC.linear + SPEC.drag.y * Math.abs(local.y));
-  force.z = -local.z * (SPEC.linear + SPEC.drag.z * Math.abs(local.z));
+  const thick = quad.drag ?? 1;      // 0 on the Moon, high in the breathable sea
+  force.x = -local.x * (SPEC.linear + SPEC.drag.x * Math.abs(local.x)) * thick;
+  force.y = thrust - local.y * (SPEC.linear + SPEC.drag.y * Math.abs(local.y)) * thick;
+  force.z = -local.z * (SPEC.linear + SPEC.drag.z * Math.abs(local.z)) * thick;
   rotate(quad.q, force, force);
   quad.vel.x += force.x / SPEC.mass * dt;
-  quad.vel.y += (force.y / SPEC.mass - SPEC.gravity) * dt;
+  quad.vel.y += (force.y / SPEC.mass - (quad.gravity ?? SPEC.gravity)) * dt;
   quad.vel.z += force.z / SPEC.mass * dt;
   quad.pos.x += quad.vel.x * dt;
   quad.pos.y += quad.vel.y * dt;

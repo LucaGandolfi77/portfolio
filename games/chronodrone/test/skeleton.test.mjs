@@ -28,6 +28,10 @@ test('every source module is precached, so the game boots offline', () => {
   }
 });
 
+test('world kits are left to be cached on demand', () => {
+  assert.doesNotMatch(/const ASSETS = \[([\s\S]*?)\];/.exec(read('sw.js'))[1], /world_/);
+});
+
 test('manifest icons exist and the page allows zoom', () => {
   for (const icon of JSON.parse(read('manifest.webmanifest')).icons) assert.ok(fs.existsSync(new URL(icon.src, root)), icon.src);
   assert.doesNotMatch(read('index.html'), /user-scalable=no|maximum-scale/);

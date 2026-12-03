@@ -9,6 +9,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Fase P0: scheletro installabile e offline, menu EN/IT e anteprima procedurale dell’Hangar 2089.
 - Fase P1: volo libero con quattro modalità, rates, comandi touch, tastiera e gamepad, camera FPV con fisheye e OSD.
 - Fase P2: sei droni, props e Hangar 2089 modellati con script Blender, con controllo dei budget e grafica di riserva.
+- Fase P6: nove mondi (bottega rinascimentale, vapore, giada, neon, frammenti, abissi, base lunare, carta, dinosauri) con regole proprie, 36 missioni e kit scaricati alla prima visita.
 - Fase P5: otto modalità (gara con fantasma, freestyle, cineoperatore, corriere, inseguimento parà, drone ball, eco, anelli del paradosso) con due sfide ciascuna.
 - Fase P4: quattro mondi all’aperto (Giza, Colosseo, fiordo, Kyoto) con kit Blender, vento, attori in movimento, 24 missioni, volo libero e musica generata.
 - Fase P3: motore delle missioni, stelle, Flight Points, gradi e brevetti, mappa del tempo, 20 lezioni di volo con demo e 4 incarichi nell’hangar.

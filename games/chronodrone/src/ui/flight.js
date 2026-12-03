@@ -1,7 +1,7 @@
 /* Flying, free or on a mission: runs the fixed-step sim, draws the OSD and owns the pause menu. */
-import { actorAt, environment } from '../sim/env.js';
+import { actorAt, environment, spawnQuad } from '../sim/env.js';
 import { createMusic } from '../audio/music.js';
-import { arm, createQuad, MODES, SPEC, step, STEP } from '../sim/quad.js';
+import { arm, MODES, SPEC, step, STEP } from '../sim/quad.js';
 import { buildColliders, collide } from '../sim/collide.js';
 import { PRESETS } from '../sim/rates.js';
 import { vec } from '../sim/math.js';
@@ -25,7 +25,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   let level = levelFor(null, 'hangar');
   let colliders = buildColliders(level);
   const music = createMusic();
-  const spawn = () => createQuad(vec(level.spawn.x, SPEC.radius, level.spawn.z));
+  const spawn = () => spawnQuad(level);
 
   let quad = spawn();
   let active = false, paused = false, accumulator = 0, flown = 0, message = '', messageFor = 0;

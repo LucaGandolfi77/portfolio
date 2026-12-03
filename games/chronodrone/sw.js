@@ -7,6 +7,7 @@ const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["chronodrone-"];
 // versioning:end
 
+// World kits (models/world_*.glb) are not listed: the fetch handler keeps each one after its first visit.
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
@@ -18,8 +19,7 @@ const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './src/missions/data/school.js', './src/missions/data/hangar.js', './src/input/controls.js', './src/input/sticks.js',
   './src/sim/math.js', './src/sim/rates.js', './src/sim/quad.js', './src/sim/collide.js',
   './src/worlds/index.js', './src/worlds/kit.js', './src/worlds/giza.js', './src/worlds/colosseum.js',
-  './src/worlds/fjord.js', './src/worlds/kyoto.js', './src/sim/env.js', './src/audio/music.js', './src/missions/data/eras.js', './src/missions/data/arcade.js', './src/missions/modes.js', './src/missions/tricks.js',
-  './models/world_giza.glb', './models/world_colosseum.glb', './models/world_fjord.glb', './models/world_kyoto.glb',
+  './src/worlds/fjord.js', './src/worlds/kyoto.js', './src/sim/env.js', './src/audio/music.js', './src/missions/data/eras.js', './src/missions/data/eras2.js', './src/worlds/eras2.js', './src/missions/data/arcade.js', './src/missions/modes.js', './src/missions/tricks.js',
   './vendor/three.js', '../_kit/i18n.js', '../_kit/pwa.js', '../_kit/storage.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

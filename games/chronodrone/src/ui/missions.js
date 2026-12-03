@@ -2,6 +2,7 @@
 import school from '../missions/data/school.js';
 import jobs from '../missions/data/hangar.js';
 import eras from '../missions/data/eras.js';
+import eras2 from '../missions/data/eras2.js';
 import arcade, { KINDS } from '../missions/data/arcade.js';
 import { WORLDS } from '../worlds/map.js';
 import { emptySave, licences, rank, record, shards, starCount, unlocked } from '../missions/progress.js';
@@ -26,7 +27,7 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
   let chosen = null;
 
   let world = 'hangar';
-  const all = [...jobs, ...eras];
+  const all = [...jobs, ...eras, ...eras2];
   const inWorld = id => all.filter(m => m.world === id);
   const list = () => screen === 'school' ? school : screen === 'arcade' ? arcade : inWorld(world);
   const owned = () => shards(save, all);
@@ -92,6 +93,8 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
       }
     } else body.push(grid(list()));
     $('list-body').replaceChildren(...body);
+    // fifteen worlds do not fit: keep the chosen one in view
+    $('list-body').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   function brief(mission) {

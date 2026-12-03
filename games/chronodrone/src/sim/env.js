@@ -1,5 +1,5 @@
 /* What a world does to the craft: wind, thermals and moving things. A pure function of time. */
-import { SPEC } from './quad.js';
+import { createQuad, SPEC } from './quad.js';
 import { vec } from './math.js';
 
 /* where an actor is at `t` seconds; `yaw` points its nose along the path (nose = -Z) */
@@ -26,9 +26,34 @@ export function actorAt(a, t, out = vec()) {
 
 const at = vec();
 
+/* a craft on the pad, with this world's gravity and air */
+export function spawnQuad(level) {
+  const quad = createQuad(vec(level.spawn.x, SPEC.radius, level.spawn.z));
+  quad.gravity = level.gravity;
+  quad.drag = level.drag;
+  return quad;
+}
+
+function wreck(quad) {
+  quad.crashed = true;
+  quad.armed = false;
+}
+
 /* call after collide(); adds hazard bumps to its `hit` */
 export function environment(quad, level, t, dt, hit) {
-  if (quad.pos.y <= SPEC.radius + 0.05) return hit;
+  // a paper world breaks the craft on much softer knocks
+  if (level.fragile && quad.armed && hit.speed > level.fragile) wreck(quad);
+  if (quad.pos.y <= SPEC.radius + 0.05) {
+    // over the void only the pad holds
+    if (level.void && quad.armed && Math.hypot(quad.pos.x - level.spawn.x, quad.pos.z - level.spawn.z) > 4) wreck(quad);
+    return hit;
+  }
+  for (const z of level.jam ?? []) {
+    if (Math.hypot(quad.pos.x - z.x, quad.pos.z - z.z) > z.r) continue;
+    // signal interference: the craft twitches, the same way every time
+    quad.omega.x += Math.sin(t * 37) * z.shake * dt;
+    quad.omega.z += Math.sin(t * 29 + 1) * z.shake * dt;
+  }
   for (const w of level.wind ?? []) {
     if (Math.hypot(quad.pos.x - w.x, quad.pos.z - w.z) > w.r) continue;
     const k = (w.gust ? 0.5 + 0.5 * Math.sin(t * 2 * Math.PI / w.gust) : 1) * dt;

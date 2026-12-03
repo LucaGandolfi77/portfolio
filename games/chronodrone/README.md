@@ -61,3 +61,9 @@ Echo and Paradox Rings, two challenges each (`src/missions/data/arcade.js`).
 Simplifications: ghosts are kept in localStorage; the trick detector knows roll, flip,
 power loop, dive, proximity, gap and orbit (no split-S or matty flip yet); framing is judged
 on bearing, distance and steadiness; no saved replays; Drone Ball has no bot opponent.
+
+**P6** (eras II and multiverses): nine more worlds with four missions each. Their rules:
+steam vents, interference zones and police drones, a void with no ground, thick air and
+currents, lunar gravity without drag, fragile paper, thermals. World kits are cached on
+the first visit, not at install (a new build downloads them again). Not done from the plan:
+the Maya collapse boss, cenote dives (the water is flat), race layouts per world.

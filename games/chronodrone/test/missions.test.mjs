@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS } from '../src/worlds/index.js';
 import eras from '../src/missions/data/eras.js';
-import { environment } from '../src/sim/env.js';
+import eras2 from '../src/missions/data/eras2.js';
+import { environment, spawnQuad } from '../src/sim/env.js';
 import school from '../src/missions/data/school.js';
 import jobs from '../src/missions/data/hangar.js';
 import { validate } from '../src/missions/schema.js';
@@ -15,13 +16,13 @@ import { buildColliders, collide } from '../src/sim/collide.js';
 import { PRESETS } from '../src/sim/rates.js';
 import { vec } from '../src/sim/math.js';
 
-const all = [...school, ...jobs, ...eras, ...arcade];
+const all = [...school, ...jobs, ...eras, ...eras2, ...arcade];
 const rates = PRESETS.freestyle;
 
 function fly(mission) {
   const level = levelFor(mission);
   const colliders = buildColliders(level);
-  const quad = createQuad(vec(level.spawn.x, SPEC.radius, level.spawn.z));
+  const quad = spawnQuad(level);
   const run = createRun(mission);
   const pilot = createPilot(level);
   assert.ok(arm(quad, mission.mode === 'assist' ? 0.5 : 0, mission.mode));
@@ -107,6 +108,34 @@ test('a paradox hoop only counts in its own era', () => {
   run.era = 'past';
   tick(run, quad, { speed: 0, gate: -1 }, STEP);
   assert.equal(run.passed, 1);
+});
+
+test('each later world has four jobs, openable with the shards earned before it', () => {
+  let earnable = [...jobs, ...eras].length;
+  for (const [world, need] of [['workshop', 15], ['steam', 18], ['jade', 21], ['neon', 24], ['shard', 27], ['abyss', 30], ['selene', 33], ['paper', 36], ['dino', 39]]) {
+    const set = eras2.filter(m => m.world === world);
+    assert.equal(set.length, 4);
+    assert.equal(set[0].shardsNeeded, need);
+    assert.ok(earnable >= need, world);
+    earnable += set.length;
+  }
+});
+
+test('world rules: the Moon falls slowly, the void and paper break the craft', () => {
+  const fall = level => {
+    const quad = spawnQuad(level);
+    quad.pos.y = 20;
+    for (let i = 0; i < 240; i++) step(quad, { throttle: 0 }, { mode: 'acro', rates });
+    return 20 - quad.pos.y;
+  };
+  assert.ok(fall(LEVELS.selene) < fall(LEVELS.hangar) / 3);
+  for (const [level, pos, speed] of [[LEVELS.shard, vec(10, 0.18, 0), 0], [LEVELS.paper, vec(0, 5, 0), 4]]) {
+    const quad = spawnQuad(level);
+    quad.pos = pos;
+    quad.armed = true;
+    environment(quad, level, 0, STEP, { speed, gate: -1 });
+    assert.ok(quad.crashed, level.id);
+  }
 });
 
 test('the same mission flies the same way twice', () => {

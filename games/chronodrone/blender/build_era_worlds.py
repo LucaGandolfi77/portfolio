@@ -20,7 +20,7 @@ def tube(p, a, b, r, color, **kw):
 
 
 def ground(p, level, rng):
-    shades = {"giza": ("d2a867", "cda162", "d8b06f"), "colosseum": ("c8a97e", "c2a276", "cdb086"),
+    shades = level["look"].get("shades") or {"giza": ("d2a867", "cda162", "d8b06f"), "colosseum": ("c8a97e", "c2a276", "cdb086"),
               "fjord": ("15384a", "17405a", "123246"), "kyoto": ("2a2438", "302a40", "262034")}[level["id"]]
     n, W = 16, level["size"]["width"] + 60
     for i in range(n):
@@ -34,8 +34,8 @@ def pyramid(p, o, rng):
     steps = 6
     for i in range(steps):
         side, h = o["w"] * (1 - i / steps), o["h"] / steps
-        box(p, o["x"], i * h, o["z"], side, h, side, rng.choice(("c9a46a", "bf985c", "d3b078")), bevel=0.15)
-        box(p, o["x"], (i + 1) * h - 0.12, o["z"] + side / 2 + 0.01, side * 0.96, 0.1, 0.05, "9c7a46")
+        box(p, o["x"], i * h, o["z"], side, h, side, o.get("color") or rng.choice(("c9a46a", "bf985c", "d3b078")), bevel=0.15)
+        box(p, o["x"], (i + 1) * h - 0.12, o["z"] + side / 2 + 0.01, side * 0.96, 0.1, 0.05, "5a6050" if o.get("color") else "9c7a46")
     box(p, o["x"], o["h"], o["z"], 0.8, 0.5, 0.8, "ffd166", glow=True)
     if o["h"] < 8:        # the one still going up: a ramp and a crane
         tube(p, (o["x"] - o["w"], 0.2, o["z"]), (o["x"] - o["w"] / 2, o["h"] * 0.5, o["z"]), 0.8, "a98750", sides=4)
@@ -51,7 +51,7 @@ def obelisk(p, o, rng):
 
 
 def block(p, o, rng):
-    box(p, o["x"], o.get("y", 0), o["z"], o["w"], o["h"], o["d"], "b9a07c", bevel=0.12)
+    box(p, o["x"], o.get("y", 0), o["z"], o["w"], o["h"], o["d"], o.get("color") or "b9a07c", bevel=0.12)
 
 
 def column(p, o, rng):
@@ -141,12 +141,13 @@ def torii(p, o, rng):
 
 def tree(p, o, rng):
     x, z = o["x"], o["z"]
+    leaves = o.get("leaves") or ("ff9ec4", "ffc2da", "f283b0")
     tube(p, (x, 0, z), (x, 2.6, z), 0.3, "4a321c", sides=7, r2=0.18)
     for _ in range(9):
         p.ball(at(x + rng.uniform(-1, 1), rng.uniform(2.8, 4), z + rng.uniform(-1, 1)), (0.75, 0.75, 0.6),
-               rng.choice(("ff9ec4", "ffc2da", "f283b0")), subdivisions=1)
+               rng.choice(leaves), subdivisions=1)
     for _ in range(10):
-        box(p, x + rng.uniform(-3, 3), 0.01, z + rng.uniform(-3, 3), 0.14, 0.01, 0.14, "ffc2da")
+        box(p, x + rng.uniform(-3, 3), 0.01, z + rng.uniform(-3, 3), 0.14, 0.01, 0.14, leaves[1])
 
 
 def water(p, o, rng):
@@ -189,9 +190,154 @@ def lantern(p, rng):
         box(p, 0, y, 0, 0.55, 0.12, 0.55, "4a1c22")
 
 
-PROPS = dict(pyramid=pyramid, obelisk=obelisk, block=block, column=column, rope=rope, cliff=cliff, rock=rock,
+def tower(p, o, rng):
+    x, z, w, h = o["x"], o["z"], o["w"], o["h"]
+    box(p, x, 0, z, w, h, w, o.get("color") or "7a5a46", bevel=0.15)
+    box(p, x, h, z, w * 1.1, 0.4, w * 1.1, "55506a")
+    lights = ("ff4fd8", "4de8ff", "ffd166")
+    for k in range(int(h // 2.2)):
+        for s in (-1, 1):
+            if rng.random() < 0.7:
+                box(p, x + rng.uniform(-.3, .3) * w, 1 + k * 2.2, z + s * (w / 2 + 0.02), w * 0.35, 0.5, 0.04, rng.choice(lights), glow=True)
+
+
+def chimney(p, o, rng):
+    x, z, w, h = o["x"], o["z"], o["w"], o["h"]
+    tube(p, (x, 0, z), (x, h, z), w * 0.5, "8a4a36", sides=12, r2=w * 0.36)
+    for y in (h * 0.35, h * 0.7, h - 0.3):
+        p.ring(at(x, y, z), w * 0.46, 0.14, "b89a50", segments=14, sides=4)
+    for i in range(5):
+        p.ball(at(x + i * 0.9, h + 1 + i * 1.1, z), (0.8 + i * 0.25,) * 3, "c8c4c0", subdivisions=1)
+
+
+def dome(p, o, rng):
+    x, z, w = o["x"], o["z"], o["w"]
+    box(p, x, 0, z, w, 0.8, w, "9a9ab0", bevel=0.3)
+    p.ball(at(x, 0.6, z), (w / 2, w / 2, w / 2), "d8dce8", subdivisions=3)
+    p.ring(at(x, 1.4, z), w / 2, 0.12, "4de8ff", glow=True, segments=24, sides=4)
+
+
+def island(p, o, rng):
+    x, y, z, w, d = o["x"], o["y"], o["z"], o["w"], o["d"]
+    box(p, x, y + 1.4, z, w, 0.6, d, "6fae62", bevel=0.2)
+    box(p, x, y, z, w * 0.96, 1.4, d * 0.96, "7a6aa0", bevel=0.3)
+    tube(p, (x, y, z), (x, y - min(w, d) * 0.7, z), min(w, d) * 0.4, "5a4a80", sides=7, r2=0.1)
+    for _ in range(4):
+        a, b = x + rng.uniform(-.4, .4) * w, z + rng.uniform(-.4, .4) * d
+        tube(p, (a, y + 2, b), (a, y + 2 + rng.uniform(1, 2.5), b), 0.3, "9ae8ff", glow=True, sides=5, r2=0.02)
+
+
+def coral(p, o, rng):
+    x, z, w, h = o["x"], o["z"], o["w"], o["h"]
+    tones = ("ff6b8a", "ff9a5a", "b06bff", "4de8c0")
+    tone = rng.choice(tones)
+    tube(p, (x, 0, z), (x, h, z), w * 0.2, tone, sides=7, r2=w * 0.08)
+    for _ in range(7):
+        y, a = rng.uniform(h * 0.2, h * 0.85), rng.uniform(0, TAU)
+        end = (x + math.cos(a) * w * 0.45, y + rng.uniform(1, 3), z + math.sin(a) * w * 0.45)
+        tube(p, (x, y, z), end, w * 0.09, tone, sides=6, r2=w * 0.03)
+        p.ball(at(*end), (0.3, 0.3, 0.3), "dffcff", glow=True, subdivisions=1)
+
+
+def mountain(p, o, rng):
+    x, z, w, h = o["x"], o["z"], o["w"], o["h"]
+    tone = o.get("color") or "e8e0cc"
+    for i in range(4):
+        side = w * (1 - i * 0.24)
+        tube(p, (x, i * h / 4, z), (x, (i + 1) * h / 4, z), side * 0.62, tone, sides=4 if not o.get("lava") else 9, r2=side * 0.45)
+    if o.get("lava"):
+        p.ball(at(x, h, z), (w * 0.12, w * 0.12, 0.8), "ff6a20", glow=True, subdivisions=1)
+        for k in range(4):
+            p.ball(at(x + k, h + 3 + k * 2.4, z), (1.4 + k * 0.5,) * 3, "6a5a58", subdivisions=1)
+    else:
+        tube(p, (x, h, z), (x, h + 1.5, z), w * 0.08, "d86a5a", sides=4, r2=0.05)
+
+
+def fern(p, o, rng):
+    x, z = o["x"], o["z"]
+    tube(p, (x, 0, z), (x, 1.6, z), 0.2, "6a4a2c", sides=6)
+    for k in range(8):
+        a = k / 8 * TAU
+        tube(p, (x, 1.5, z), (x + math.cos(a) * 2.2, rng.uniform(1.4, 2.6), z + math.sin(a) * 2.2), 0.28, "3f8a3a", sides=3, r2=0.02)
+
+
+def glider(p, rng):
+    box(p, 0, -0.1, 0, 0.25, 0.2, 2.2, "8a5f3c")
+    for s in (-1, 1):
+        tube(p, (0, 0, -0.3), (s * 2.6, 0.35, 0.3), 0.45, "f0e6d0", sides=3, r2=0.04)
+        tube(p, (0, 0, 1), (s * 0.9, 0.05, 1.5), 0.2, "d0453a", sides=3, r2=0.02)
+
+
+def train(p, rng):
+    for k in range(3):
+        z = k * 3.2 - 3
+        box(p, 0, -1.2, z, 1.5, 1.4, 2.9, "2f4a6a" if k else "a8323a", bevel=0.2)
+        for s in (-1, 1):
+            box(p, s * 0.77, -0.5, z, 0.03, 0.4, 2.2, "ffd166", glow=True)
+    tube(p, (0, 0.2, -4), (0, 1.1, -4), 0.28, "2a2a30", sides=8)
+
+
+def police(p, rng):
+    box(p, 0, -0.15, 0, 0.7, 0.3, 0.8, "1c2240", bevel=0.1)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.ring(at(sx * 0.55, 0.05, sz * 0.55), 0.26, 0.03, "9aa0c0", segments=10, sides=3)
+    box(p, -0.2, 0.15, 0, 0.18, 0.1, 0.18, "ff3050", glow=True)
+    box(p, 0.2, 0.15, 0, 0.18, 0.1, 0.18, "3070ff", glow=True)
+
+
+def whale(p, rng):
+    p.ball(at(0, 0, 0), (1.4, 3.2, 1.1), "4a6a9a")
+    p.ball(at(0, -0.35, -0.6), (1.1, 2.2, 0.8), "c8e0f0")
+    tube(p, (0, 0, 2.6), (0, 0.4, 4.4), 0.5, "4a6a9a", sides=7, r2=0.12)
+    for s in (-1, 1):
+        tube(p, (s * 0.8, -0.3, -0.4), (s * 3, -0.6, 0.8), 0.45, "3a5a8a", sides=4, r2=0.05)
+        tube(p, (0, 0.4, 4.4), (s * 1.4, 0.4, 5), 0.3, "3a5a8a", sides=4, r2=0.03)
+        p.ball(at(s * 0.9, 0.3, -2.2), (0.1, 0.1, 0.1), "dffcff", glow=True, subdivisions=1)
+
+
+def rover(p, rng):
+    box(p, 0, -1.4, 0, 1.6, 0.6, 2.4, "d8dce8", bevel=0.2)
+    box(p, 0, -0.8, -0.5, 1.1, 0.7, 0.9, "ffd166", bevel=0.15)
+    for s in (-1, 1):
+        for z in (-0.9, 0, 0.9):
+            p.ring(at(s * 0.95, -1.5, z), 0.34, 0.12, "2a2a30", segments=10, sides=4, axis="X")
+    tube(p, (0.5, -0.8, 0.8), (0.5, 0.9, 0.8), 0.05, "9a9aa8", sides=5)
+    p.ball(at(0.5, 1, 0.8), (0.14,) * 3, "ff4060", glow=True, subdivisions=1)
+
+
+def crane(p, rng):
+    tube(p, (0, 0, -1), (0, 0, 1), 0.35, "ffffff", sides=4, r2=0.1)
+    tube(p, (0, 0, -1), (0, 0.9, -1.7), 0.14, "f0ece0", sides=3, r2=0.03)
+    tube(p, (0, 0, 1), (0, 0.8, 1.8), 0.18, "f0ece0", sides=3, r2=0.02)
+    for s in (-1, 1):
+        tube(p, (0, 0, 0), (s * 2.4, 0.8, 0.3), 0.6, "d86a5a" if s < 0 else "e8847a", sides=3, r2=0.02)
+
+
+def pterosaur(p, rng):
+    p.ball(at(0, 0, 0), (0.35, 0.9, 0.3), "8a5a40")
+    tube(p, (0, 0.1, -0.7), (0, 0.5, -1.4), 0.16, "8a5a40", sides=5)
+    tube(p, (0, 0.5, -1.4), (0, 0.35, -2.3), 0.13, "e8b050", sides=4, r2=0.02)
+    tube(p, (0, 0.55, -1.4), (0, 1.0, -0.9), 0.1, "c04a30", sides=3, r2=0.02)
+    for s in (-1, 1):
+        tube(p, (0, 0, -0.1), (s * 3, 0.25, 0.5), 0.55, "a86a48", sides=3, r2=0.03)
+
+
+def herd(p, rng):
+    for x, z, k in ((0, 0, 1.0), (2.2, 1.6, 0.75), (-2, 2.2, 0.85)):
+        p.ball(at(x, -1.1 * k, z), (0.8 * k, 1.4 * k, 0.8 * k), "6a7a4a", subdivisions=1)
+        tube(p, (x, -0.8 * k, z - 1.1 * k), (x, 0.7 * k, z - 2 * k), 0.28 * k, "6a7a4a", sides=6, r2=0.12 * k)
+        tube(p, (x, -1.1 * k, z + 1.1 * k), (x, -1.3 * k, z + 2.8 * k), 0.3 * k, "5a6a3e", sides=5, r2=0.02)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                tube(p, (x + sx * 0.45 * k, -1.3 * k, z + sz * 0.7 * k), (x + sx * 0.45 * k, -2.2, z + sz * 0.7 * k), 0.18 * k, "5a6a3e", sides=6)
+
+
+PROPS = dict(tower=tower, chimney=chimney, dome=dome, island=island, coral=coral, mountain=mountain, fern=fern,
+             pyramid=pyramid, obelisk=obelisk, block=block, column=column, rope=rope, cliff=cliff, rock=rock,
              longship=longship, falls=falls, pagoda=pagoda, torii=torii, tree=tree, water=water)
-ACTORS = dict(felucca=felucca, chariot=chariot, raven=raven, lantern=lantern)
+ACTORS = dict(glider=glider, train=train, police=police, whale=whale, rover=rover, crane=crane,
+              pterosaur=pterosaur, herd=herd, felucca=felucca, chariot=chariot, raven=raven, lantern=lantern)
 
 for level in data["worlds"]:
     reset()
