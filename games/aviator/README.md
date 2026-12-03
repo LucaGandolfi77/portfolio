@@ -15,3 +15,14 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
+
+## Il gioco
+
+Un biplano decolla, sale e il moltiplicatore cresce: lanciati col paracadute
+prima che esploda. Solo punti, nessun denaro.
+
+I modelli sono originali, fatti in Blender, e disegnati con three.js:
+
+```bash
+blender -b --factory-startup -P blender/build_models.py
+```

@@ -20,37 +20,63 @@ run('higher difficulty crashes earlier on average', () => {
   for (let i = 0; i < 500; i++) { easy += crashMultiplier(CRASH_RATE.easy); hard += crashMultiplier(CRASH_RATE.hard); }
   ok(easy / 500 > hard / 500);
 });
-run('setup creates a fresh round', () => {
+const fly = g => { setup(g); g.data.crashAt = 99; tick(3, g); };
+
+run('setup waits on the runway', () => {
   const g = fake(); setup(g);
-  eq(g.data.multiplier, 1); ok(g.data.flying);
+  eq(g.data.multiplier, 1); eq(g.data.phase, 'ready');
   eq(g.data.round, 1);
 });
-run('tick grows multiplier', () => {
-  const g = fake(); setup(g);
-  g.data.crashAt = 99;
-  const m = g.data.multiplier;
-  tick(0.5, g);
-  ok(g.data.multiplier > m);
+run('the countdown ends in a take-off', () => {
+  const g = fake(); fly(g);
+  eq(g.data.phase, 'flying'); ok(g.data.flying);
 });
-run('cashout scores and advances round', () => {
+run('tick grows multiplier', () => {
+  const g = fake(); fly(g);
+  tick(0.5, g);
+  ok(g.data.multiplier > 1);
+});
+run('you cannot cash out on the runway', () => {
   const g = fake(); setup(g);
+  cashout(g);
+  eq(g.score, 0); eq(g.data.phase, 'ready');
+});
+run('cashout scores, the plane flies on, then the next round starts', () => {
+  const g = fake(); fly(g);
   g.data.multiplier = 3;
   cashout(g);
   ok(g.score > 0);
+  eq(g.data.phase, 'jumped');
+  g.data.crashAt = 4;
+  for (let i = 0; i < 200 && g.data.round === 1; i++) tick(0.1, g);
   eq(g.data.round, 2);
-  ok(g.data.flying);
+  eq(g.data.phase, 'ready');
 });
 run('crash resets combo and advances in classic', () => {
-  const g = fake(); setup(g); g.combo = 4;
-  g.data.multiplier = g.data.crashAt;
+  const g = fake(); fly(g); g.combo = 4;
   crash(g);
   eq(g.combo, 0);
+  tick(5, g);
   eq(g.data.round, 2);
 });
-run('survival mode ends on crash', () => {
-  const g = fake('survival'); setup(g);
+run('survival mode ends on a crash with you aboard', () => {
+  const g = fake('survival'); fly(g);
   crash(g);
+  tick(5, g);
   eq(g.status, 'gameover');
+});
+run('survival goes on if you jumped in time', () => {
+  const g = fake('survival'); fly(g);
+  cashout(g);
+  crash(g);
+  tick(5, g);
+  eq(g.status, 'playing');
+});
+run('the x5 mission can be reached', () => {
+  ok(crashMultiplier(CRASH_RATE.normal, () => 0.9) > 5);
+  const g = fake('mission'); fly(g);
+  for (let i = 0; i < 200 && !g.data.missions[1]; i++) tick(0.1, g);
+  ok(g.data.missions[1]);
 });
 run('mission mode ends when all missions complete', () => {
   const g = fake('mission'); setup(g);
