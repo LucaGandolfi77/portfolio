@@ -661,10 +661,10 @@
     {
       "id": "cdd",
       "type": "game",
-      "title": "CDD",
-      "version": "0.1.0",
-      "status": "archived",
-      "statusLabel": "Archived",
+      "title": "Cena della Ditta 2026",
+      "version": "1.0.0",
+      "status": "active",
+      "statusLabel": "active",
       "updated": "2026-12-03",
       "url": "games/cdd/index.html",
       "dir": "games/cdd",
@@ -672,7 +672,7 @@
       "readme": "games/cdd/README.md",
       "changelog": "games/cdd/CHANGELOG.md",
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/cdd/CHANGELOG.md",
-      "preRelease": true,
+      "preRelease": false,
       "pwa": {
         "manifest": "games/cdd/manifest.webmanifest",
         "serviceWorker": "games/cdd/sw.js"
@@ -4643,6 +4643,26 @@
       "pwa": {
         "manifest": "projects/vola-pwa/manifest.json",
         "serviceWorker": "projects/vola-pwa/sw.js"
+      }
+    },
+    {
+      "id": "voxforge-studio",
+      "type": "project",
+      "title": "VoxForge Studio — Neural TTS to MP3",
+      "version": "1.0.0",
+      "status": "live",
+      "statusLabel": "live",
+      "updated": "2026-12-03",
+      "url": "projects/voxforge-studio/site/index.html",
+      "dir": "projects/voxforge-studio",
+      "source": "projects/voxforge-studio/package.json",
+      "readme": "projects/voxforge-studio/README.md",
+      "changelog": "projects/voxforge-studio/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/voxforge-studio/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "projects/voxforge-studio/site/manifest.webmanifest",
+        "serviceWorker": "projects/voxforge-studio/site/sw.js"
       }
     },
     {
