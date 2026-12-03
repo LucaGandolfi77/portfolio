@@ -248,16 +248,34 @@
 
   function startMinigame(f) {
     show('screen-game');
-    $('mg-title').textContent = MINIGAME_INFO[f.minigame].title;
-    $('mg-sub').textContent = MINIGAME_INFO[f.minigame].sub;
+    const info = MINIGAME_INFO[f.minigame];
+    $('mg-title').textContent = info.title;
+    $('mg-sub').textContent = info.sub;
     const host = $('mg-host');
     host.innerHTML = '';
     $('btn-garden').style.display = 'block';
-    Minigames.run(f.minigame, host,
-      () => onMinigameWin(f),
-      () => onMinigameLose(f)
-    );
-    AudioSys.purrStart();
+    // A one-card briefing before the interaction: what to do, which idea is
+    // behind it, and how to win. It is skippable by starting immediately.
+    const intro = el('div', 'mg-intro', host);
+    intro.innerHTML = '<div class="mg-intro-emoji">' + (f.catEmoji || '🌼') + '</div>' +
+      '<div class="mg-intro-title">' + info.title + '</div>' +
+      '<p class="mg-intro-text">' + info.sub + '</p>' +
+      '<p class="mg-intro-topic"><b>Idea:</b> ' + f.concept + '</p>' +
+      '<div class="mg-intro-actions"></div>';
+    const actions = intro.querySelector('.mg-intro-actions');
+    const begin = el('button', 'btn primary', actions);
+    begin.textContent = 'Ho capito, giochiamo →';
+    begin.addEventListener('click', () => {
+      host.innerHTML = '';
+      Minigames.run(f.minigame, host,
+        () => onMinigameWin(f),
+        () => onMinigameLose(f)
+      );
+      AudioSys.purrStart();
+    });
+    const faq = el('button', 'btn', actions);
+    faq.textContent = '❓ Rivedi la regola';
+    faq.addEventListener('click', () => showFaq());
   }
 
   function onMinigameWin(f) {
