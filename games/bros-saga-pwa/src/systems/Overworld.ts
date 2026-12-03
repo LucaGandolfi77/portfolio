@@ -32,6 +32,7 @@ export class Overworld {
   npc: { x: number; y: number; questId: string } | null = null;
   time = 0;
   actionFlash = 0;
+  moving = false;
   powers: string[] = [];
   facing = 1;
   airTimer = 0;
@@ -67,6 +68,7 @@ export class Overworld {
     const quest = QUESTS.find((q) => q.areaId === def.id);
     this.npc = quest ? { x: (this.data.spawn.x + 3) * TILE + 8, y: this.data.spawn.y * TILE + 8, questId: quest.id } : null;
     this.actionFlash = 0;
+    this.moving = false;
     this.airTimer = 0;
     this.dashTimer = 0;
     this.shieldTimer = 0;
@@ -147,10 +149,12 @@ export class Overworld {
     let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
     if (dx !== 0) this.facing = dx > 0 ? 1 : -1;
     if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+    const prevX = this.x, prevY = this.y;
     const nx = this.x + dx * WALK_SPEED * dt + (this.dashTimer > 0 ? this.facing * 150 * dt : 0);
     const ny = this.y + dy * WALK_SPEED * dt;
     if (!this.blocked(nx, this.y)) this.x = nx;
     if (!this.blocked(this.x, ny)) this.y = ny;
+    this.moving = Math.abs(this.x - prevX) + Math.abs(this.y - prevY) > 0.01;
 
     this.trail.unshift({ x: this.x, y: this.y });
     if (this.trail.length > 24) this.trail.pop();

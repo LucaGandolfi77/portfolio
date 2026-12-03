@@ -102,6 +102,14 @@ is `src/render/Tiles.ts`; while it is loading, `Renderer` keeps drawing the
 original procedural tiles, walls and yellow quest marker. Preview sheets land
 in `bros-tiles-preview/` in the system temp directory.
 
+### Ambient life
+
+The renderer adds a parallax particle layer per area: pollen, fireflies, dust,
+embers, mist, snow, sparkles, bubbles, steam, rain, sand or gold motes. Exit
+arches pulse their accent gem, quest NPCs idle-bob and the brothers only play
+the walk cycle while they are actually moving. The particle layer is disabled
+when the user prefers reduced motion.
+
 ## Install and run
 
 ```bash

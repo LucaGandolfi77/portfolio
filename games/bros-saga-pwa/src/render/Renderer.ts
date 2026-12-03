@@ -12,6 +12,30 @@ import { doorTile, groundTile, npcSprite, wallTile } from './Tiles';
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 interface Popup { x: number; y: number; text: string; life: number; color: string }
 
+type AmbientKind = 'pollen' | 'fireflies' | 'dust' | 'embers' | 'mist' | 'snow' | 'sparkle' | 'bubbles' | 'steam' | 'rain' | 'sand' | 'gold';
+interface AmbientStyle { kind: AmbientKind; color: string; count: number; size: number; speed: number; depth: number }
+
+const AMBIENT: Record<string, AmbientStyle> = {
+  plains: { kind: 'pollen', color: '#f4e08a', count: 18, size: 1, speed: 6, depth: 0.5 },
+  forest: { kind: 'fireflies', color: '#c8f0a0', count: 14, size: 1, speed: 4, depth: 0.45 },
+  town: { kind: 'dust', color: '#ffe0b0', count: 10, size: 1, speed: 3, depth: 0.4 },
+  cavern: { kind: 'embers', color: '#ff9a5a', count: 16, size: 1, speed: 10, depth: 0.55 },
+  harbour: { kind: 'mist', color: '#c8e8ff', count: 8, size: 2, speed: 2, depth: 0.35 },
+  keep: { kind: 'sparkle', color: '#ffe9a0', count: 12, size: 1, speed: 3, depth: 0.5 },
+  dune: { kind: 'sand', color: '#f6e0a8', count: 20, size: 1, speed: 16, depth: 0.5 },
+  frost: { kind: 'snow', color: '#ffffff', count: 26, size: 1, speed: 12, depth: 0.45 },
+  citadel: { kind: 'sparkle', color: '#f0e8ff', count: 14, size: 1, speed: 4, depth: 0.5 },
+  sunken: { kind: 'bubbles', color: '#c8e8f0', count: 14, size: 1, speed: 8, depth: 0.4 },
+  clockworks: { kind: 'steam', color: '#f6e0a8', count: 12, size: 1, speed: 7, depth: 0.4 },
+  stormpeak: { kind: 'rain', color: '#c8d8ff', count: 28, size: 1, speed: 40, depth: 0.6 },
+  nightgate: { kind: 'gold', color: '#f4c542', count: 14, size: 1, speed: 6, depth: 0.5 }
+};
+
+const hash01 = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
 export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
@@ -19,6 +43,8 @@ export class Renderer {
   private shake = 0;
   private shakeX = 0;
   private shakeY = 0;
+  private reducedMotion = typeof window !== 'undefined'
+    && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -132,6 +158,10 @@ export class Renderer {
             const dt = doorTile(world.areaId);
             if (dt) {
               g.drawImage(dt, px, py - 6, 16, 22);
+              g.globalAlpha = 0.3 + 0.25 * Math.sin(time * 3 + tx);
+              g.fillStyle = def.accent;
+              g.fillRect(px + 7, py - 3, 2, 2);
+              g.globalAlpha = 1;
             } else {
               g.fillStyle = def.accent;
               g.fillRect(px + 3, py + 1, 10, 15);
@@ -144,6 +174,8 @@ export class Renderer {
         }
       }
     }
+
+    this.drawAmbient(g, world.areaId, cam, time);
 
     for (const c of world.data.chests) {
       g.drawImage(chestSprite(c.opened), Math.round(c.x * TILE - cam.x) - 8, Math.round(c.y * TILE - cam.y - 2), 32, 16);
@@ -162,10 +194,11 @@ export class Renderer {
       g.fillStyle = 'rgba(10,12,22,.3)';
       g.beginPath(); g.ellipse(nx, ny + 8, 8, 3, 0, 0, Math.PI * 2); g.fill();
       if (npc) {
-        g.drawImage(npc, nx - 8, ny - 9, 16, 24);
+        const bob = Math.round(Math.sin(time * 2 + 1.3));
+        g.drawImage(npc, nx - 8, ny - 9 + bob, 16, 24);
         g.fillStyle = '#f4c542';
-        g.fillRect(nx - 1, ny - 19, 2, 6);
-        g.fillRect(nx - 1, ny - 11, 2, 2);
+        g.fillRect(nx - 1, ny - 19 + bob, 2, 6);
+        g.fillRect(nx - 1, ny - 11 + bob, 2, 2);
       } else {
         g.fillStyle = '#f4c542';
         g.fillRect(nx - 6, ny - 14, 12, 16);
@@ -177,18 +210,72 @@ export class Renderer {
 
     const f = world.follower;
     const fDef = BRO_BY_ID[world.leader === 'pip' ? 'pop' : 'pip'];
-    this.drawBro(g, fDef, f.x - cam.x, f.y - cam.y, time, false);
+    this.drawBro(g, fDef, f.x - cam.x, f.y - cam.y, time, false, world.moving);
     const lDef = BRO_BY_ID[world.leader];
-    this.drawBro(g, lDef, world.x - cam.x, world.y - cam.y, time, world.actionFlash > 0);
+    this.drawBro(g, lDef, world.x - cam.x, world.y - cam.y, time, world.actionFlash > 0, world.moving);
 
     this.drawEffects(g);
     g.restore();
   }
 
-  private drawBro(g: CanvasRenderingContext2D, def: (typeof BRO_BY_ID)[string], x: number, y: number, time: number, action: boolean) {
+  private drawBro(g: CanvasRenderingContext2D, def: (typeof BRO_BY_ID)[string], x: number, y: number, time: number, action: boolean, moving = false) {
     g.fillStyle = 'rgba(10,12,22,.32)';
     g.beginPath(); g.ellipse(Math.round(x), Math.round(y + 10), 9, 3, 0, 0, Math.PI * 2); g.fill();
-    g.drawImage(broSprite(def, Math.floor(time * 6), action), Math.round(x - 10), Math.round(y - 13), 20, 28);
+    const frame = moving ? Math.floor(time * 6) : 0;
+    g.drawImage(broSprite(def, frame, action), Math.round(x - 10), Math.round(y - 13), 20, 28);
+  }
+
+  private drawAmbient(g: CanvasRenderingContext2D, areaId: string, cam: { x: number; y: number }, time: number) {
+    if (this.reducedMotion) return;
+    const style = AMBIENT[areaId];
+    if (!style) return;
+    const W = VIEW_W + 24, H = VIEW_H + 24;
+    for (let i = 0; i < style.count; i++) {
+      const seed = i + 1;
+      const bx = hash01(seed * 12.9898) * W;
+      const by = hash01(seed * 78.233) * H;
+      const phase = hash01(seed * 3.17) * Math.PI * 2;
+      let x: number, y: number;
+      if (style.kind === 'rain') {
+        x = (bx - cam.x * style.depth + time * style.speed * 0.35) % W;
+        y = (by - cam.y * style.depth + time * style.speed) % H;
+      } else if (style.kind === 'snow') {
+        x = (bx - cam.x * style.depth + Math.sin(time * 0.5 + phase) * 10) % W;
+        y = (by - cam.y * style.depth + time * style.speed) % H;
+      } else if (style.kind === 'sand') {
+        x = (bx - cam.x * style.depth + time * style.speed) % W;
+        y = (by - cam.y * style.depth + Math.sin(time * 1.2 + phase) * 4) % H;
+      } else if (style.kind === 'embers' || style.kind === 'gold' || style.kind === 'bubbles' || style.kind === 'steam') {
+        x = (bx - cam.x * style.depth + Math.sin(time * 0.7 + phase) * 8) % W;
+        y = (by - cam.y * style.depth - time * style.speed) % H;
+      } else if (style.kind === 'fireflies') {
+        x = (bx - cam.x * style.depth + Math.sin(time * 0.4 + phase) * 18) % W;
+        y = (by - cam.y * style.depth + Math.cos(time * 0.35 + phase) * 12) % H;
+      } else {
+        x = (bx - cam.x * style.depth + Math.sin(time * 0.3 + phase) * 10) % W;
+        y = (by - cam.y * style.depth + Math.cos(time * 0.25 + phase) * 6) % H;
+      }
+      x = ((x % W) + W) % W - 12;
+      y = ((y % H) + H) % H - 12;
+      let alpha = 0.5;
+      if (style.kind === 'fireflies' || style.kind === 'sparkle') {
+        alpha = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2 + phase));
+      } else if (style.kind === 'mist') {
+        alpha = 0.16;
+      } else if (style.kind === 'dust') {
+        alpha = 0.3;
+      } else if (style.kind === 'rain') {
+        alpha = 0.35;
+      } else if (style.kind === 'bubbles') {
+        alpha = 0.35;
+      }
+      g.globalAlpha = alpha;
+      g.fillStyle = style.color;
+      if (style.kind === 'rain') g.fillRect(Math.round(x), Math.round(y), 1, 3);
+      else if (style.kind === 'mist') g.fillRect(Math.round(x), Math.round(y), 2, 1);
+      else g.fillRect(Math.round(x), Math.round(y), style.size, style.size);
+    }
+    g.globalAlpha = 1;
   }
 
   private parallax(g: CanvasRenderingContext2D, cam: { x: number; y: number }, sky: string, wall: string, accent: string, factor: number, height: number, alpha: number) {
