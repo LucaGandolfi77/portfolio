@@ -34,10 +34,19 @@ export function typewrite(el, text, speed = 16) {
   return { done, finish, isDone: () => settled };
 }
 
+let skipAll = false;
+let advanceCurrent = null;
+export function skipNarration() {
+  skipAll = true;
+  if (advanceCurrent) advanceCurrent();
+}
+
 export async function narrate(beats) {
   const sp = $("narr-speaker"), tx = $("narr-text"), btn = $("narr-next");
   showScreen("narrative-screen");
+  skipAll = false;
   for (const b of beats) {
+    if (skipAll) break;
     sp.textContent = b.speaker || "";
     btn.style.visibility = "hidden";
     const typing = typewrite(tx, b.text);
@@ -47,10 +56,12 @@ export async function narrate(beats) {
       const advance = () => {
         if (settled) return;
         settled = true;
+        advanceCurrent = null;
         window.removeEventListener("keydown", onKey);
         btn.removeEventListener("click", onClick);
         res();
       };
+      advanceCurrent = advance;
       const onClick = () => {
         // First tap completes the line; the next one moves on. This also
         // cancels the old interval, so a previous line can never keep typing
@@ -64,6 +75,7 @@ export async function narrate(beats) {
       btn.addEventListener("click", onClick);
       window.addEventListener("keydown", onKey);
     });
+    if (skipAll) break;
   }
   showScreen("game-screen");
 }

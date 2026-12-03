@@ -2,7 +2,7 @@ import { createScene } from "./scene.js";
 import SaveSys from "./save.js";
 import AudioSys from "./audio.js";
 import { createCombat } from "./combat.js";
-import { $, showScreen, narrate, showChoice, showEnding } from "./ui.js";
+import { $, showScreen, narrate, showChoice, showEnding, skipNarration } from "./ui.js";
 import {
   INTRO_BEATS, INTERLUDE_BEATS, CUSTODE_INTRO,
   TOWER_BEATS_1, TOWER_BEATS_2, TOWER_BEATS_3, TOWER_BEATS_4,
@@ -335,6 +335,7 @@ function boot() {
 
   $("play-btn").addEventListener("click", startGame);
   $("continue-btn").addEventListener("click", continueGame);
+  $("narr-skip").addEventListener("click", skipNarration);
   $("restart-btn").addEventListener("click", () => location.reload());
   $("parry-btn").addEventListener("click", () => { if (combat) combat.onPrimary(); });
   $("mute-btn").addEventListener("click", () => {

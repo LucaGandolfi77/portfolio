@@ -11,7 +11,7 @@
    ============================================================ */
 import { parseScript } from './engine/script.js';
 import { Runner, newStoryState } from './engine/runner.js';
-import { SOURCES, START } from './story/index.js';
+import { SOURCES, START, NIGHTS } from './story/index.js';
 import { CAST } from './cast.js';
 import { createStage } from './ui/stage.js';
 import { rush, saletta } from './ui/minigames.js';
@@ -357,6 +357,20 @@ async function freeShift() {
   goHome();
 }
 
+function skipNight() {
+  if (!runner) return;
+  const knot = window.__barblu?.knot || '';
+  const match = /^n(\d+)_/.exec(knot);
+  const idx = match ? Number(match[1]) - 1 : 0;
+  const next = NIGHTS[idx + 1];
+  if (!next) return goHome();
+  if (!confirm('Saltare il resto di questa notte? Il diario e le cartoline restano.')) return;
+  stopFast();
+  ui.menu.classList.add('hidden');
+  audio.sfx('pagina');
+  runner.goto(next);
+}
+
 let fastTimer = null;
 function stopFast() {
   if (fastTimer) { clearInterval(fastTimer); fastTimer = null; }
@@ -451,6 +465,7 @@ function bind() {
   ui.btnJournal.addEventListener('click', () => openJournal());
   ui.btnMenu.addEventListener('click', () => ui.menu.classList.remove('hidden'));
   ui.menu.querySelector('.mn-resume').addEventListener('click', () => ui.menu.classList.add('hidden'));
+  ui.menu.querySelector('.mn-skip').addEventListener('click', skipNight);
   ui.menu.querySelector('.mn-journal').addEventListener('click', () => { ui.menu.classList.add('hidden'); openJournal(); });
   ui.menu.querySelector('.mn-settings').addEventListener('click', () => { ui.menu.classList.add('hidden'); openSettings(); });
   ui.menu.querySelector('.mn-home').addEventListener('click', () => { playing = false; advance = null; location.reload(); });
