@@ -1,0 +1,38 @@
+:root{--bg:#07140d;--fg:#f1f5e9;--acc:#7cff3a;--yel:#ffd23f;--panel:rgba(7,20,13,.88)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#07140d;--fg:#f1f5e9}}
+:root[data-theme="dark"]{--bg:#07140d;--fg:#f1f5e9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+#cam{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#12351f,var(--bg) 70%);overflow:auto}
+.card{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.ball{font-size:64px;animation:bounce 1.2s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-14px)}}
+h1{margin:0;font:900 40px/1 system-ui,sans-serif;letter-spacing:-.02em}
+.sub{margin:0;color:var(--acc);font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.tag{margin:0 0 8px;opacity:.85}
+.note{margin:6px 0 0;font-size:12px;opacity:.6;line-height:1.4}
+.btn{font:700 16px system-ui,sans-serif;color:var(--fg);background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.28);padding:15px 18px;border-radius:14px;cursor:pointer;width:100%;touch-action:manipulation}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--acc);color:#06210d;border-color:var(--acc)}
+.spin{width:44px;height:44px;margin:0 auto;border-radius:50%;border:5px solid rgba(255,255,255,.15);border-top-color:var(--acc);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hint{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 14px);text-align:center;font:800 22px/1.25 system-ui,sans-serif;text-shadow:0 2px 8px #000,0 0 3px #000}
+#prog{position:absolute;left:18%;right:18%;top:calc(env(safe-area-inset-top) + 86px);height:8px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+#last{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 30px system-ui,sans-serif;color:var(--yel);text-shadow:0 3px 10px #000,0 0 3px #000;opacity:0;transform:scale(.8)}
+#last.pop{animation:pop 1.4s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.1)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#meter{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 74px);height:14px;border-radius:8px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3cdc8c,#ffd23f 70%,#ff5d5d);transition:width .05s linear}
+#meter b{position:absolute;top:0;bottom:0;left:71.4%;width:2px;background:#fff;opacity:.8}
+#bar{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;justify-content:center;pointer-events:auto}
+.chip{font:700 13px system-ui,sans-serif;color:var(--fg);background:var(--panel);border:1.5px solid rgba(255,255,255,.3);padding:11px 14px;border-radius:999px;cursor:pointer;touch-action:manipulation;pointer-events:auto}
+.chip[aria-pressed="true"]{background:var(--acc);color:#06210d;border-color:var(--acc)}
+#dev{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 120px);display:flex;flex-direction:column;gap:6px;pointer-events:auto;max-width:60vw}
+#dev select{font:600 13px system-ui;padding:8px;border-radius:8px}
+#dev-out{margin:0;font:11px ui-monospace,monospace;color:#cfe;background:rgba(0,0,0,.6);padding:6px;border-radius:6px;white-space:pre-wrap;max-height:30vh;overflow:auto}
+@media (prefers-reduced-motion: reduce){.ball,.spin,#last.pop{animation:none}#last.pop{opacity:1;transform:none}}

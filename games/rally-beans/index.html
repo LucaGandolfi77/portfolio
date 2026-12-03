@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Rally Beans: Air Tennis</title>
+<meta name="description" content="Rally Beans: play tennis with your own hand as the racket. The camera tracks your body on your device, nothing is uploaded. PWA, works offline.">
+<meta name="theme-color" content="#07140d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rally Beans">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<canvas id="stage" role="img" aria-label="Camera view with your tracked body and tennis racket"></canvas>
+
+<section id="title" class="screen">
+  <div class="card">
+    <div class="ball" aria-hidden="true">🎾</div>
+    <h1>Rally Beans</h1>
+    <p class="sub">Air Tennis</p>
+    <p class="tag">Your hand is the racket.</p>
+    <button id="btn-camera" class="btn primary">Play with the camera</button>
+    <button id="btn-pointer" class="btn">Play without a camera (swipe)</button>
+    <p class="note" id="privacy"></p>
+  </div>
+</section>
+
+<section id="loading" class="screen hidden" aria-live="polite">
+  <div class="card"><div class="spin" aria-hidden="true"></div><p id="loading-text"></p></div>
+</section>
+
+<section id="error" class="screen hidden" role="alert">
+  <div class="card">
+    <p id="error-text"></p>
+    <button id="btn-retry" class="btn primary">Try again</button>
+    <button id="btn-error-pointer" class="btn">Play with swipes</button>
+  </div>
+</section>
+
+<div id="hud" class="hidden">
+  <div id="hint" aria-live="polite"></div>
+  <div id="prog"><i></i></div>
+  <div id="last"></div>
+  <div id="meter" aria-label="Swing speed"><i></i><b></b></div>
+  <div id="bar">
+    <button id="btn-back" class="chip" aria-label="Back">←</button>
+    <button id="btn-swap" class="chip" aria-label="Swap racket hand">⇄ Hand</button>
+    <button id="btn-seated" class="chip" aria-pressed="false">Seated</button>
+    <button id="btn-recal" class="chip">Recalibrate</button>
+  </div>
+  <div id="dev" class="hidden">
+    <select id="dev-label"><option>forehand-topspin</option><option>backhand-slice</option><option>forehand-flat</option><option>smash</option><option>lob</option><option>drop-shot</option><option>no-swing</option></select>
+    <button id="dev-rec" class="chip">● Rec 3 s</button>
+    <pre id="dev-out"></pre>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+<script type="module">
+import { registerSW } from '../_kit/pwa.js';
+registerSW();
+</script>
+</body>
+</html>
