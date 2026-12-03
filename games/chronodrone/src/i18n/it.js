@@ -1,7 +1,17 @@
 export default {
   tagline: 'Un drone corriere del 2089 ha trovato una crepa nel tempo. Pilotalo tra epoche e universi.',
   home: '← Portfolio', back: '← Menu', lang: 'EN', lookHint: 'Trascina per guardarti intorno nell’hangar',
-  soon: 'In arrivo', preview: 'Anteprima dell’Hangar 2089. Il volo arriva nella prossima fase.',
+  soon: 'In arrivo', preview: 'L’Hangar 2089 è aperto: prova il Volo libero.',
+  fly: {
+    arm: 'ARMA', disarm: 'DISARMA', reset: 'RIPARTI', camera: 'CAMERA', pause: 'Pausa', resume: 'RIPRENDI', menu: 'MENU PRINCIPALE',
+    paused: 'Pausa', mode: 'Modalità di volo', rates: 'Rates', tilt: 'Inclinazione camera', fov: 'Campo visivo', lens: 'Lente fisheye',
+    armed: 'ARMATO', disarmed: 'DISARMATO', gates: 'CANCELLI', alt: 'ALT', speed: 'VEL', thr: 'GAS',
+    crash: 'SCHIANTO. Premi RIPARTI.', empty: 'BATTERIA SCARICA. Premi RIPARTI.', lowThr: 'Porta il gas tutto in basso per armare.',
+    pressArm: 'Premi ARMA per decollare', rotate: 'Gira il telefono in orizzontale per volare',
+    keys: 'Tasti: W/S gas · A/D imbardata · frecce beccheggio/rollio · Spazio arma · R riparti · M modalità · C camera · Esc pausa',
+    modes: { assist: 'ASSISTITO', angle: 'ANGLE', horizon: 'HORIZON', acro: 'ACRO' },
+    presets: { beginner: 'Principiante', freestyle: 'Freestyle', race: 'Gara', cinematic: 'Cinema' }
+  },
   noWebgl: 'Questo dispositivo non può mostrare la grafica 3D (WebGL non disponibile).',
   modes: {
     hangar: { name: 'Hangar 2089', desc: 'Esplora la base e la crepa nel tempo' },

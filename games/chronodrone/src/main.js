@@ -1,8 +1,9 @@
-/* CHRONODRONE: menu, language, service worker and the hangar backdrop. */
+/* CHRONODRONE: menu, language, service worker, hangar backdrop and free flight. */
 import en from './i18n/en.js';
 import it from './i18n/it.js';
 import { MODES } from './ui/modes.js';
 import { createWorld } from './render/world.js';
+import { createFlight } from './ui/flight.js';
 import { createI18n } from '../../_kit/i18n.js';
 import { registerSW } from '../../_kit/pwa.js';
 
@@ -10,6 +11,7 @@ const $ = id => document.getElementById(id);
 const i18n = createI18n({ en, it });
 let statusKey = '';
 let world = null;
+let flight = null;
 
 function render() {
   document.documentElement.lang = i18n.getLang();
@@ -26,6 +28,7 @@ function render() {
     small.textContent = mode.ready ? i18n.t(`modes.${mode.id}.desc`) : `${i18n.t(`modes.${mode.id}.desc`)} · ${i18n.t('soon')}`;
     button.append(small);
     if (mode.id === 'hangar') button.addEventListener('click', () => showHangar(true));
+    if (mode.id === 'free') button.addEventListener('click', () => flight.start());
     return button;
   }));
 }
@@ -61,7 +64,15 @@ try {
   world = await createWorld($('view'));
   statusKey = 'preview';
   bindLook($('view'));
-  const loop = ms => { world.frame(ms / 1000); requestAnimationFrame(loop); };
+  flight = createFlight({ world, i18n, onExit: () => { $('menu').hidden = false; $('modes').querySelector('[data-mode=free]').focus(); } });
+  let last = 0;
+  const loop = ms => {
+    const dt = Math.min(0.1, last ? (ms - last) / 1000 : 0);
+    last = ms;
+    if (flight.active) flight.frame(ms / 1000, dt);
+    else world.frame(ms / 1000);
+    requestAnimationFrame(loop);
+  };
   requestAnimationFrame(loop);
 } catch (error) {
   console.warn('[CHRONODRONE] 3D unavailable', error);

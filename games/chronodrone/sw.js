@@ -12,7 +12,9 @@ const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
   './src/main.js', './src/i18n/en.js', './src/i18n/it.js', './src/ui/modes.js', './src/worlds/hangar.js',
   './src/render/world.js', './src/render/fallback.js', './src/render/quality.js',
-  './vendor/three.js', '../_kit/i18n.js', '../_kit/pwa.js'];
+  './src/render/fpvfx.js', './src/ui/flight.js', './src/input/controls.js', './src/input/sticks.js',
+  './src/sim/math.js', './src/sim/rates.js', './src/sim/quad.js', './src/sim/collide.js',
+  './vendor/three.js', '../_kit/i18n.js', '../_kit/pwa.js', '../_kit/storage.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

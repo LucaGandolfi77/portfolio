@@ -1,7 +1,8 @@
-/* The three.js hangar: the menu backdrop and the look-around preview. */
+/* The three.js hangar: menu backdrop, look-around preview and the flight cameras. */
 import level from '../worlds/hangar.js';
 import { makeCrack, makeDrone, makeGate, makeHangar } from './fallback.js';
 import { pickQuality } from './quality.js';
+import { createFisheye } from './fpvfx.js';
 
 export async function createWorld(canvas) {
   const T = await import('../../vendor/three.js');
@@ -25,8 +26,15 @@ export async function createWorld(canvas) {
   scene.add(portalLight);
 
   scene.add(makeHangar(T, level));
+  const front = new T.Mesh(new T.PlaneGeometry(level.size.width, level.size.height),
+    new T.MeshStandardMaterial({ color: 0x141b33, roughness: 0.95 }));
+  front.position.set(0, level.size.height / 2, level.size.depth / 2);
+  front.rotation.y = Math.PI;
+  scene.add(front);
+  const gates = [];
   for (const g of level.gates) {
     const gate = makeGate(T);
+    gates.push(gate);
     gate.position.set(g.x, g.y, g.z);
     gate.rotation.y = g.yaw;
     scene.add(gate);
@@ -39,6 +47,14 @@ export async function createWorld(canvas) {
   scene.add(drone);
 
   const look = { yaw: 0, pitch: 0.12, free: false };
+  const fisheye = createFisheye(T, renderer, quality.antialias ? 4 : 0);
+  const tilt = new T.Quaternion(), RIGHT = new T.Vector3(1, 0, 0), offset = new T.Vector3(), heading = new T.Vector3();
+
+  function setFov(vertical) {
+    if (Math.abs(camera.fov - vertical) < 0.01) return;
+    camera.fov = vertical;
+    camera.updateProjectionMatrix();
+  }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   function resize() {
@@ -47,16 +63,57 @@ export async function createWorld(canvas) {
     camera.updateProjectionMatrix();
   }
 
+  function spinRings(t) {
+    for (const [i, r] of rings.entries()) r.rotation.z = t * (i % 2 ? -0.5 : 0.35) * (1 + i * 0.3);
+    core.scale.y = 1 + Math.sin(t * 3) * 0.12;
+  }
+
+  /* view: 'fpv' | 'chase' | 'los'. `blend` interpolates between the last two sim steps. */
+  function flight(seconds, quad, blend, { view, uptilt, fov, lens }) {
+    spinRings(calm.matches ? 0 : seconds);
+    const x = quad.prev.x + (quad.pos.x - quad.prev.x) * blend;
+    const y = quad.prev.y + (quad.pos.y - quad.prev.y) * blend;
+    const z = quad.prev.z + (quad.pos.z - quad.prev.z) * blend;
+    drone.scale.setScalar(1);
+    drone.position.set(x, y - 0.11, z);
+    drone.quaternion.set(quad.q.x, quad.q.y, quad.q.z, quad.q.w);
+    drone.visible = view !== 'fpv';
+    for (const [i, p] of props.entries()) p.rotation.y += quad.armed ? (0.5 + quad.motor) * (i % 3 ? 1 : -1) : 0;
+
+    if (view === 'fpv') {
+      // `fov` is horizontal, as FPV cameras are sold; keep it sensible on very wide screens
+      const vertical = 2 * Math.atan(Math.tan(fov * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
+      setFov(Math.max(55, Math.min(115, vertical)));
+      camera.position.set(x, y, z);
+      camera.quaternion.copy(drone.quaternion).multiply(tilt.setFromAxisAngle(RIGHT, uptilt * Math.PI / 180));
+    } else if (view === 'chase') {
+      setFov(70);
+      heading.set(0, 0, -1).applyQuaternion(drone.quaternion).setY(0);
+      if (heading.lengthSq() > 0.05) offset.copy(heading.normalize()).multiplyScalar(-1.6);
+      else if (offset.lengthSq() === 0) offset.set(0, 0, 1.6);
+      camera.position.set(x + offset.x, Math.max(0.4, y + 0.55), z + offset.z);
+      camera.lookAt(x, y, z);
+    } else {
+      setFov(45);
+      camera.position.set(0, 1.7, level.size.depth / 2 - 1.5);
+      camera.lookAt(x, y, z);
+    }
+    if (view === 'fpv' && lens) fisheye.render(scene, camera);
+    else renderer.render(scene, camera);
+  }
+
   function frame(seconds) {
     const t = calm.matches ? 0 : seconds;
     const hover = level.spawn.y + 1.35 + Math.sin(t * 2.1) * 0.12;
+    setFov(65);
+    drone.visible = true;
+    drone.scale.setScalar(5);
     drone.position.set(level.spawn.x, hover, level.spawn.z - 3);
     drone.rotation.set(Math.sin(t * 1.3) * 0.08, t * 0.4 + 0.6, Math.sin(t * 1.7) * 0.07);
     for (const [i, p] of props.entries()) p.rotation.y = t * (i % 3 ? 41 : -37);
-    for (const [i, r] of rings.entries()) r.rotation.z = t * (i % 2 ? -0.5 : 0.35) * (1 + i * 0.3);
-    core.scale.y = 1 + Math.sin(t * 3) * 0.12;
+    spinRings(t);
     // a tall screen needs to stand further back to keep the room in view
-    const back = camera.aspect < 1 ? 5 : 0;
+    const back = camera.aspect < 1 ? 4 : 0;
     const yaw = look.free ? look.yaw : Math.sin(t * 0.12) * 0.35;
     camera.position.set(Math.sin(yaw) * (8 + back), 3.2 + (look.free ? look.pitch * 6 : 0), level.spawn.z - 3 + Math.cos(yaw) * (8 + back));
     camera.lookAt(0, 2.6, 0);
@@ -65,5 +122,7 @@ export async function createWorld(canvas) {
 
   addEventListener('resize', resize);
   resize();
-  return { frame, look, quality };
+  const passed = i => { gates[i].userData.flash = 1; gates[i].children[0].material.color.setHex(0xffd166); };
+  const clearGates = () => { for (const g of gates) g.children[0].material.color.setHex(0x4de8ff); };
+  return { frame, flight, passed, clearGates, look, quality };
 }

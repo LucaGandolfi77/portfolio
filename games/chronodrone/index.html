@@ -32,6 +32,39 @@
   <p data-i18n="lookHint"></p>
 </div>
 
+<div id="flight" hidden>
+  <div class="zone" id="zone-left"><div class="base"><div class="knob"></div></div></div>
+  <div class="zone" id="zone-right"><div class="base"><div class="knob"></div></div></div>
+  <div id="osd" aria-live="off">
+    <span id="osd-volt"></span><span id="osd-time"></span><span id="osd-mode"></span><span id="osd-gates"></span>
+  </div>
+  <div id="osd-low"><span id="osd-alt"></span><span id="osd-thr"></span><span id="osd-speed"></span></div>
+  <div id="osd-cross" aria-hidden="true">+</div>
+  <p id="osd-msg" role="status"></p>
+  <div id="flybar">
+    <button type="button" id="b-arm"></button>
+    <button type="button" id="b-reset"></button>
+    <button type="button" id="b-camera"></button>
+    <button type="button" id="b-pause">❚❚</button>
+  </div>
+  <div id="pause" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="panel">
+      <h2 id="pause-title" data-i18n="fly.paused"></h2>
+      <label><span data-i18n="fly.mode"></span><select id="s-mode"></select></label>
+      <label><span data-i18n="fly.rates"></span><select id="s-rates"></select></label>
+      <label><span data-i18n="fly.tilt"></span><input id="s-tilt" type="range" min="0" max="50" step="1"><output></output></label>
+      <label><span data-i18n="fly.fov"></span><input id="s-fov" type="range" min="90" max="150" step="5"><output></output></label>
+      <label><span data-i18n="fly.lens"></span><input id="s-lens" type="checkbox"></label>
+      <p data-i18n="fly.keys"></p>
+      <div class="row">
+        <button type="button" id="b-menu" data-i18n="fly.menu"></button>
+        <button type="button" id="b-resume" data-i18n="fly.resume"></button>
+      </div>
+    </div>
+  </div>
+  <div id="rotate" data-i18n="fly.rotate"></div>
+</div>
+
 <noscript><p>CHRONODRONE needs JavaScript.</p></noscript>
 <script type="module" src="src/main.js"></script>
 </body>

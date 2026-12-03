@@ -21,8 +21,13 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 An FPV drone adventure across eras and multiverses. The full design is in
 [docs/PLAN-CHRONODRONE.md](../../docs/PLAN-CHRONODRONE.md).
 
-Done: **P0** (installable offline shell, EN/IT menu, procedural Hangar 2089).
-Next: **P1** (flight core).
+Done: **P0** (installable offline shell, EN/IT menu, procedural Hangar 2089) and
+**P1** (free flight: assist/angle/horizon/acro, rate presets, touch, keyboard and
+gamepad, FPV/chase/line-of-sight cameras, OSD, crash and reset).
+Next: **P2** (Blender drones, props and hangar kit).
+
+P1 simplifications: thrust is collective (per-motor mixing arrives with damage),
+no motor audio yet, gamepad uses the standard mapping (radio calibration is P8).
 
 ```bash
 node scripts/run-tests.mjs games/chronodrone

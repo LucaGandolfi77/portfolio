@@ -1,7 +1,7 @@
 /* The menu entries. `ready` ones can be opened; the rest are announced. */
 export const MODES = [
   { id: 'hangar', ready: true },
-  { id: 'free', ready: false },
+  { id: 'free', ready: true },
   { id: 'missions', ready: false },
   { id: 'school', ready: false },
   { id: 'race', ready: false },
