@@ -4,6 +4,7 @@ import it from './i18n/it.js';
 import { MODES } from './ui/modes.js';
 import { createWorld } from './render/world.js';
 import { createFlight } from './ui/flight.js';
+import { createMissions } from './ui/missions.js';
 import { createI18n } from '../../_kit/i18n.js';
 import { registerSW } from '../../_kit/pwa.js';
 
@@ -12,6 +13,7 @@ const i18n = createI18n({ en, it });
 let statusKey = '';
 let world = null;
 let flight = null;
+let missions = null;
 
 function render() {
   document.documentElement.lang = i18n.getLang();
@@ -29,6 +31,9 @@ function render() {
     button.append(small);
     if (mode.id === 'hangar') button.addEventListener('click', () => showHangar(true));
     if (mode.id === 'free') button.addEventListener('click', () => flight.start());
+    if (mode.id === 'missions' || mode.id === 'school') {
+      button.addEventListener('click', () => { $('menu').hidden = true; missions.open(mode.id === 'school' ? 'school' : 'map'); });
+    }
     return button;
   }));
 }
@@ -64,7 +69,18 @@ try {
   world = await createWorld($('view'));
   statusKey = 'preview';
   bindLook($('view'));
-  flight = createFlight({ world, i18n, onExit: () => { $('menu').hidden = false; $('modes').querySelector('[data-mode=free]').focus(); } });
+  const home = id => { $('menu').hidden = false; $('modes').querySelector(`[data-mode=${id}]`).focus(); };
+  let from = 'school';
+  missions = createMissions({
+    i18n,
+    onFly: (mission, demo) => { from = mission.id.startsWith('school') ? 'school' : 'missions'; flight.start(mission, demo); },
+    onClose: () => home(from)
+  });
+  flight = createFlight({
+    world, i18n,
+    onFinish: run => missions.finish(run),
+    onExit: mission => { if (mission) missions.back(); else home('free'); }
+  });
   let last = 0;
   const loop = ms => {
     const dt = Math.min(0.1, last ? (ms - last) / 1000 : 0);

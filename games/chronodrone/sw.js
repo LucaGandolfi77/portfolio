@@ -13,7 +13,9 @@ const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './src/main.js', './src/i18n/en.js', './src/i18n/it.js', './src/ui/modes.js', './src/worlds/hangar.js',
   './src/render/world.js', './src/render/fallback.js', './src/render/quality.js',
   './src/render/fpvfx.js', './src/render/models.js', './src/worlds/drones.js',
-  './models/drones.glb', './models/props.glb', './models/hangar.glb', './src/ui/flight.js', './src/input/controls.js', './src/input/sticks.js',
+  './models/drones.glb', './models/props.glb', './models/hangar.glb', './src/ui/flight.js', './src/ui/missions.js', './src/worlds/map.js',
+  './src/missions/schema.js', './src/missions/engine.js', './src/missions/progress.js', './src/missions/autopilot.js',
+  './src/missions/data/school.js', './src/missions/data/hangar.js', './src/input/controls.js', './src/input/sticks.js',
   './src/sim/math.js', './src/sim/rates.js', './src/sim/quad.js', './src/sim/collide.js',
   './vendor/three.js', '../_kit/i18n.js', '../_kit/pwa.js', '../_kit/storage.js'];
 self.addEventListener('install', e => {

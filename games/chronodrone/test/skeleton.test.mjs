@@ -45,3 +45,11 @@ test('quality tiers follow the device', () => {
   assert.equal(pickQuality({ width: 1440, height: 900, dpr: 2, coarse: false }).tier, 'high');
   assert.equal(pickQuality({ width: 360, height: 640, dpr: 2, coarse: true, cores: 2 }).tier, 'low');
 });
+
+test('every goal and licence the engine can name has a label', async () => {
+  const { LICENCES } = await import('../src/missions/progress.js');
+  for (const dict of [en, it]) {
+    for (const { id } of LICENCES) assert.ok(dict.quest.licence[id], id);
+    for (const id of ['reach', 'hold', 'land', 'gates', 'collect', 'roll', 'flip']) assert.ok(dict.quest.goal[id], id);
+  }
+});

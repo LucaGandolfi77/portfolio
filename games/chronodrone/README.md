@@ -25,7 +25,13 @@ Done: **P0** (installable offline shell, EN/IT menu, procedural Hangar 2089) and
 **P1** (free flight: assist/angle/horizon/acro, rate presets, touch, keyboard and
 gamepad, FPV/chase/line-of-sight cameras, OSD, crash and reset) and **P2** (six
 drones, props and the Hangar 2089 kit built by Blender scripts).
-Next: **P3** (mission system and Flight School).
+**P3** (mission engine, stars, Flight Points, ranks, licences, Chrono Map, twenty
+Flight School lessons with a demo flight, four hangar jobs).
+Next: **P4** (Giza, Colosseum, fjord and Kyoto).
+
+A scripted pilot (`src/missions/autopilot.js`) flies the demos, and the tests use
+it to prove that every mission can be finished. Missions are JS modules; the
+objective types so far are reach/hold, land, gates, collect and trick.
 
 Models (`BLENDER=/path/to/blender` if it is not on the PATH):
 

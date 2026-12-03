@@ -1,17 +1,20 @@
-/* Free flight: runs the fixed-step sim, draws the OSD and owns the pause menu. */
+/* Flying, free or on a mission: runs the fixed-step sim, draws the OSD and owns the pause menu. */
 import level from '../worlds/hangar.js';
 import { arm, createQuad, MODES, SPEC, step, STEP } from '../sim/quad.js';
 import { buildColliders, collide } from '../sim/collide.js';
 import { PRESETS } from '../sim/rates.js';
 import { vec } from '../sim/math.js';
 import { createControls } from '../input/controls.js';
+import { createRun, progress, tick } from '../missions/engine.js';
+import { createPilot } from '../missions/autopilot.js';
+import { stars } from './missions.js';
 import { load, store } from '../../../_kit/storage.js';
 
 const KEY = 'chronodrone.settings.v1';
 const VIEWS = ['fpv', 'chase', 'los'];
 const $ = id => document.getElementById(id);
 
-export function createFlight({ world, i18n, onExit }) {
+export function createFlight({ world, i18n, onExit, onFinish }) {
   const t = key => i18n.t(`fly.${key}`);
   const touch = matchMedia('(pointer: coarse)').matches;
   const settings = load(KEY, { mode: touch ? 'assist' : 'angle', rates: 'freestyle', tilt: 20, fov: 120, lens: true, view: 'fpv' });
@@ -24,10 +27,11 @@ export function createFlight({ world, i18n, onExit }) {
   let active = false, paused = false, accumulator = 0, flown = 0, message = '', messageFor = 0;
   const gates = new Set();
   let wake = null;
+  let mission = null, run = null, demo = false, pilot = null, mode = settings.mode, endIn = 0, result = null;
 
   const controls = createControls({
     zones: { left: $('zone-left'), right: $('zone-right') },
-    getMode: () => settings.mode,
+    getMode: () => mode,
     onAction: name => { if (active) actions[name](); }
   });
 
@@ -37,9 +41,9 @@ export function createFlight({ world, i18n, onExit }) {
 
   const actions = {
     arm() {
-      if (paused) return;
+      if (paused || result || demo) return;
       if (quad.armed) { quad.armed = false; return; }
-      if (!arm(quad, controls.read(0).throttle, settings.mode) && !quad.crashed) say('lowThr');
+      if (!arm(quad, controls.read(0).throttle, mode) && !quad.crashed) say('lowThr');
     },
     reset() {
       quad = spawn();
@@ -48,20 +52,64 @@ export function createFlight({ world, i18n, onExit }) {
       world.clearGates();
       controls.reset();
       message = '';
+      result = null;
+      endIn = 0;
+      $('results').hidden = true;
+      controls.setEnabled(!paused);
+      run = mission ? createRun(mission) : null;
+      if (demo) {
+        pilot = createPilot(level);
+        arm(quad, mode === 'assist' ? 0.5 : 0, mode);
+      }
+      mark();
     },
-    mode() { setMode(MODES[(MODES.indexOf(settings.mode) + 1) % MODES.length]); },
+    mode() { if (!locked()) setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); },
     camera() { settings.view = VIEWS[(VIEWS.indexOf(settings.view) + 1) % VIEWS.length]; save(); },
-    pause() { setPaused(!paused); }
+    pause() { if (!result) setPaused(!paused); }
   };
 
+  const locked = () => Boolean(mission && (demo || !mission.free));
+
   /* Switching in the air keeps the throttle meaningful: assist reads the middle as "hold". */
-  function setMode(mode) {
-    settings.mode = mode;
-    $('s-mode').value = mode;
+  function setMode(next) {
+    mode = next;
+    if (!mission) { settings.mode = next; save(); }
+    $('s-mode').value = next;
     controls.reset();
-    if (mode === 'assist') quad.holdY = quad.pos.y;
+    if (next === 'assist') quad.holdY = quad.pos.y;
     else if (quad.armed) controls.read(0).throttle = Math.sqrt(1 / SPEC.twr);
-    save();
+  }
+
+  /* show where the current objective is */
+  let marked = '';
+  function mark() {
+    const o = run && run.status === 'running' ? run.mission.objectives[run.index] : null;
+    const key = o ? `${run.index}:${run.passed}:${run.taken.size}` : '';
+    if (key === marked && o) return;
+    marked = key;
+    let markers = [];
+    let nextGate = -1;
+    if (o?.type === 'reach') markers = [{ ...o.at, r: o.radius, kind: 'ring' }];
+    else if (o?.type === 'land') markers = [{ x: o.at.x, y: 0.06, z: o.at.z, r: o.radius, kind: 'floor' }];
+    else if (o?.type === 'collect') markers = o.items.filter((_, i) => !run.taken.has(i)).map(p => ({ ...p, r: 0.35, kind: 'spark' }));
+    else if (o?.type === 'trick') markers = [];
+    else if (o?.type === 'gates') nextGate = o.list[run.passed];
+    world.setMarkers(markers, nextGate);
+  }
+
+  function showResult() {
+    const done = run.status === 'done';
+    result = done && !demo ? onFinish(run) : { earned: 0, next: null };
+    const q = key => i18n.t(`quest.${key}`);
+    $('results-title').textContent = demo ? q('demoOver') : done ? q('done') : q(`fail.${run.reason}`);
+    $('results-stars').textContent = done && !demo ? stars(run.stars) : '';
+    $('results-text').textContent = done ? `${run.time.toFixed(1)} s${demo ? '' : ` · +${result.earned} FP · ${q('rank')} ${result.rank}`}` : '';
+    $('results-next').hidden = !result.next;
+    $('results-retry').textContent = demo ? q('tryIt') : q('retry');
+    $('results').hidden = false;
+    controls.setEnabled(false);
+    quad.armed = false;
+    $('results-retry').focus();
   }
 
   function setPaused(on) {
@@ -86,7 +134,7 @@ export function createFlight({ world, i18n, onExit }) {
   function labels() {
     fill($('s-mode'), MODES, 'modes');
     fill($('s-rates'), Object.keys(PRESETS), 'presets');
-    $('s-mode').value = settings.mode;
+    $('s-mode').value = mode;
     $('s-rates').value = settings.rates;
     $('b-reset').textContent = t('reset');
     $('b-camera').textContent = t('camera');
@@ -117,10 +165,25 @@ export function createFlight({ world, i18n, onExit }) {
     else awake(true);
   });
 
-  function start() {
+  $('results-retry').addEventListener('click', () => {
+    if (demo) { demo = false; pilot = null; }
+    actions.reset();
+    document.activeElement?.blur();
+  });
+  $('results-next').addEventListener('click', () => { const next = result.next; start(next); });
+  $('results-menu').addEventListener('click', stop);
+
+  function start(chosen = null, watch = false) {
+    mission = chosen;
+    demo = Boolean(chosen && watch);
+    pilot = null;
+    mode = mission ? mission.mode : settings.mode;
     active = true;
+    paused = false;
     $('menu').hidden = true;
     $('flight').hidden = false;
+    $('s-mode').value = mode;
+    $('s-mode').disabled = locked();
     actions.reset();
     setPaused(false);
     awake(true);
@@ -136,7 +199,9 @@ export function createFlight({ world, i18n, onExit }) {
     awake(false);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     world.clearGates();
-    onExit();
+    world.setMarkers([], -1);
+    $('results').hidden = true;
+    onExit(mission);
   }
 
   let shown = '';
@@ -147,36 +212,46 @@ export function createFlight({ world, i18n, onExit }) {
     put('osd-volt', `${quad.voltage.toFixed(1)} V · ${Math.round(quad.charge * 100)}%`);
     $('osd-volt').classList.toggle('low', quad.charge < 0.25);
     put('osd-time', `${String(Math.floor(flown / 60)).padStart(2, '0')}:${String(Math.floor(flown % 60)).padStart(2, '0')}`);
-    put('osd-mode', `${t(`modes.${settings.mode}`)} · ${quad.armed ? t('armed') : t('disarmed')}`);
-    put('osd-gates', `${t('gates')} ${gates.size}/${level.gates.length}`);
+    put('osd-mode', `${demo ? 'DEMO · ' : ''}${t(`modes.${mode}`)} · ${quad.armed ? t('armed') : t('disarmed')}`);
+    const goal = run && run.status === 'running' ? progress(run) : null;
+    put('osd-goal', goal ? `${i18n.t(`quest.goal.${goal.type}`)}${goal.of ? ` ${goal.now}/${goal.of}` : ''} · ${Math.max(0, Math.ceil(mission.timeLimit - run.time))} s` : '');
+    $('b-arm').hidden = demo;
+    put('osd-gates', mission ? '' : `${t('gates')} ${gates.size}/${level.gates.length}`);
     put('osd-alt', `${t('alt')} ${Math.max(0, quad.pos.y - SPEC.radius).toFixed(1)} m`);
     put('osd-thr', `${t('thr')} ${Math.round(input.throttle * 100)}%`);
     put('osd-speed', `${t('speed')} ${Math.round(speed)} km/h`);
     put('b-arm', quad.armed ? t('disarm') : t('arm'));
     messageFor -= dt;
-    const key = quad.crashed ? 'crash' : quad.charge <= 0 ? 'empty' : messageFor > 0 ? message : !quad.armed && flown === 0 ? 'pressArm' : '';
+    const key = run && run.status !== 'running' ? '' : quad.crashed ? 'crash' : quad.charge <= 0 ? 'empty' : messageFor > 0 ? message : !quad.armed && flown === 0 ? 'pressArm' : '';
     shown = key ? t(key) : '';
     put('osd-msg', shown);
     $('osd-cross').hidden = settings.view !== 'fpv';
   }
 
   function frame(seconds, dt) {
-    const input = controls.read(dt);
+    let input = controls.read(dt);
     const waiting = portrait();
     $('rotate').hidden = !waiting;
     if (!paused && !waiting) {
       accumulator += dt;
       while (accumulator >= STEP) {
-        step(quad, input, { mode: settings.mode, rates: PRESETS[settings.rates] });
+        if (pilot && run.status === 'running') input = pilot(quad, run, mode, PRESETS.freestyle, STEP);
+        step(quad, input, { mode, rates: demo ? PRESETS.freestyle : PRESETS[settings.rates] });
         const hit = collide(quad, colliders);
         if (hit.speed > 2 && navigator.vibrate && touch) navigator.vibrate(Math.min(80, hit.speed * 8));
-        if (hit.gate >= 0 && !gates.has(hit.gate)) {
+        if (!mission && hit.gate >= 0 && !gates.has(hit.gate)) {
           gates.add(hit.gate);
           world.passed(hit.gate);
           navigator.vibrate?.(25);
           if (gates.size === level.gates.length) setTimeout(() => { gates.clear(); world.clearGates(); }, 1500);
         }
         if (quad.armed) flown += STEP;
+        if (run && !result) {
+          if (run.status === 'running') {
+            tick(run, quad, hit, STEP);
+            mark();
+          } else if ((endIn += STEP) > 0.9) showResult();
+        }
         accumulator -= STEP;
       }
     }

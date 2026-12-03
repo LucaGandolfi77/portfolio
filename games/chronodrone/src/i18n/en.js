@@ -13,6 +13,15 @@ export default {
     presets: { beginner: 'Beginner', freestyle: 'Freestyle', race: 'Race', cinematic: 'Cinematic' }
   },
   noWebgl: 'This device cannot show 3D graphics (WebGL is unavailable).',
+  quest: {
+    school: 'Flight School', map: 'Chrono Map', rank: 'Rank', shards: 'Shards', licences: 'Licences', none: 'none yet',
+    locked: 'Finish the one before', needLicence: 'Ada’s jobs open with the Hover licence: finish the first five lessons.',
+    finish: 'finish', under: 'under {s} s', clean: 'no bumps', go: 'FLY', demo: 'WATCH DEMO', close: 'BACK',
+    next: 'NEXT', retry: 'RETRY', tryIt: 'MY TURN', done: 'Mission complete', demoOver: 'End of the demo',
+    fail: { crash: 'Crashed', battery: 'Battery empty', time: 'Out of time' },
+    goal: { reach: 'Reach the ring', hold: 'Hold in the ring (s)', land: 'Land in the circle', gates: 'Gates', collect: 'Sparks', roll: 'Rolls', flip: 'Flips' },
+    licence: { hover: 'Hover', angle: 'Angle', acro1: 'Acro I', acro2: 'Acro II', acro3: 'Acro III' }
+  },
   modes: {
     hangar: { name: 'Hangar 2089', desc: 'Look around the hub and the time crack' },
     free: { name: 'Free Flight', desc: 'Acro, horizon, angle and assist' },

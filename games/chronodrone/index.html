@@ -32,11 +32,32 @@
   <p data-i18n="lookHint"></p>
 </div>
 
+<section id="list" hidden aria-labelledby="list-title">
+  <header>
+    <button type="button" id="list-back" data-i18n="back"></button>
+    <div><h2 id="list-title"></h2><p id="list-sub"></p></div>
+  </header>
+  <div id="list-body"></div>
+</section>
+
+<div id="brief" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="brief-title">
+  <div class="panel">
+    <h2 id="brief-title"></h2>
+    <p id="brief-text" class="lead"></p>
+    <p id="brief-meta" class="lead small"></p>
+    <div class="row">
+      <button type="button" id="brief-back" data-i18n="quest.close"></button>
+      <button type="button" id="brief-demo" data-i18n="quest.demo"></button>
+      <button type="button" id="brief-go" data-i18n="quest.go"></button>
+    </div>
+  </div>
+</div>
+
 <div id="flight" hidden>
   <div class="zone" id="zone-left"><div class="base"><div class="knob"></div></div></div>
   <div class="zone" id="zone-right"><div class="base"><div class="knob"></div></div></div>
   <div id="osd" aria-live="off">
-    <span id="osd-volt"></span><span id="osd-time"></span><span id="osd-mode"></span><span id="osd-gates"></span>
+    <span id="osd-volt"></span><span id="osd-time"></span><span id="osd-mode"></span><span id="osd-gates"></span><span id="osd-goal"></span>
   </div>
   <div id="osd-low"><span id="osd-alt"></span><span id="osd-thr"></span><span id="osd-speed"></span></div>
   <div id="osd-cross" aria-hidden="true">+</div>
@@ -59,6 +80,18 @@
       <div class="row">
         <button type="button" id="b-menu" data-i18n="fly.menu"></button>
         <button type="button" id="b-resume" data-i18n="fly.resume"></button>
+      </div>
+    </div>
+  </div>
+  <div id="results" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="results-title">
+    <div class="panel">
+      <h2 id="results-title"></h2>
+      <p id="results-stars"></p>
+      <p id="results-text" class="lead"></p>
+      <div class="row">
+        <button type="button" id="results-menu" data-i18n="quest.close"></button>
+        <button type="button" id="results-retry"></button>
+        <button type="button" id="results-next" data-i18n="quest.next"></button>
       </div>
     </div>
   </div>

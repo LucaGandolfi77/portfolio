@@ -99,6 +99,7 @@ export async function createWorld(canvas) {
   /* view: 'fpv' | 'chase' | 'los'. `blend` interpolates between the last two sim steps. */
   function flight(seconds, quad, blend, { view, uptilt, fov, lens }) {
     spinRings(calm.matches ? 0 : seconds);
+    for (const m of markers.children) if (m.userData.kind !== 'floor') m.rotation.y = seconds * 1.2;
     const x = quad.prev.x + (quad.pos.x - quad.prev.x) * blend;
     const y = quad.prev.y + (quad.pos.y - quad.prev.y) * blend;
     const z = quad.prev.z + (quad.pos.z - quad.prev.z) * blend;
@@ -151,6 +152,27 @@ export async function createWorld(canvas) {
   addEventListener('resize', resize);
   resize();
   const passed = i => gates[i].userData.light.color.setHex(0xffd166);
+  const markers = new T.Group();
+  scene.add(markers);
+  const shapes = {
+    ring: new T.TorusGeometry(1, 0.045, 6, 36),
+    floor: new T.TorusGeometry(1, 0.06, 4, 40),
+    spark: new T.OctahedronGeometry(1)
+  };
+  const markerMaterial = new T.MeshBasicMaterial({ color: 0xff6bb0, transparent: true, opacity: 0.85 });
+  /* where the mission wants you; `nextGate` is lit pink */
+  function setMarkers(list, nextGate) {
+    markers.clear();
+    for (const m of list) {
+      const mesh = new T.Mesh(shapes[m.kind], markerMaterial);
+      mesh.position.set(m.x, m.y, m.z);
+      mesh.scale.setScalar(m.r);
+      if (m.kind === 'floor') mesh.rotation.x = -Math.PI / 2;
+      mesh.userData.kind = m.kind;
+      markers.add(mesh);
+    }
+    gates.forEach((g, i) => g.userData.light.color.setHex(i === nextGate ? 0xff6bb0 : 0x4de8ff));
+  }
   const clearGates = () => { for (const g of gates) g.userData.light.color.setHex(0x4de8ff); };
-  return { frame, flight, passed, clearGates, look, quality, get source() { return source; } };
+  return { frame, flight, passed, clearGates, setMarkers, look, quality, get source() { return source; } };
 }

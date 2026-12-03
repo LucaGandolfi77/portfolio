@@ -13,6 +13,15 @@ export default {
     presets: { beginner: 'Principiante', freestyle: 'Freestyle', race: 'Gara', cinematic: 'Cinema' }
   },
   noWebgl: 'Questo dispositivo non può mostrare la grafica 3D (WebGL non disponibile).',
+  quest: {
+    school: 'Scuola di volo', map: 'Mappa del tempo', rank: 'Grado', shards: 'Frammenti', licences: 'Brevetti', none: 'ancora nessuno',
+    locked: 'Finisci quella prima', needLicence: 'Gli incarichi di Ada si aprono col brevetto Hovering: finisci le prime cinque lezioni.',
+    finish: 'finita', under: 'sotto {s} s', clean: 'senza urti', go: 'VOLA', demo: 'GUARDA LA DEMO', close: 'INDIETRO',
+    next: 'AVANTI', retry: 'RIPROVA', tryIt: 'TOCCA A ME', done: 'Missione compiuta', demoOver: 'Fine della demo',
+    fail: { crash: 'Schianto', battery: 'Batteria scarica', time: 'Tempo scaduto' },
+    goal: { reach: 'Raggiungi l’anello', hold: 'Resta nell’anello (s)', land: 'Atterra nel cerchio', gates: 'Cancelli', collect: 'Scintille', roll: 'Rollii', flip: 'Flip' },
+    licence: { hover: 'Hovering', angle: 'Angle', acro1: 'Acro I', acro2: 'Acro II', acro3: 'Acro III' }
+  },
   modes: {
     hangar: { name: 'Hangar 2089', desc: 'Esplora la base e la crepa nel tempo' },
     free: { name: 'Volo libero', desc: 'Acro, horizon, angle e assistito' },
