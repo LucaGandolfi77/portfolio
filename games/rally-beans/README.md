@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -20,8 +20,8 @@ Play tennis with your hand as the racket. The camera reads your body **on your d
 recorded or uploaded) and a toy-like Bean copies your swing. Inspired by the pick-up-and-play feel of
 motion-controlled sports games, with original characters and courts.
 
-**Status: tracking prototype (milestones M1 + M2 of the plan).** There is no court yet: you can calibrate,
-choose your racket hand and watch every swing being classified. The match, the Blender courts and the
+**Status: prototype (milestones M1, M2 and M3 of the plan).** You can calibrate, choose your racket hand and play
+**Wall Marathon** on a procedural 3D court. Rules and opponents (M4), the Blender courts (M5) and the other
 modes come in the next milestones.
 
 Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
@@ -45,6 +45,24 @@ Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
 | Lob | slow swing (under 55% of your reference) going up |
 | Drop shot | very slow swing (under 40% of your reference) |
 | Power | peak speed / your reference, 30% to 140%; above 120% is a power shot |
+
+## Wall Marathon (M3)
+
+After the calibration a **Wall Marathon** button appears. A wall returns every ball after one bounce; the ball
+reaches your Bean at a known instant and a ring on the floor shrinks to your feet at that moment. **Swing so that the
+peak of your swing lands on it**: ±60 ms is *Perfect*, ±120 ms *Good*, ±200 ms *OK*. Too early is forgiven
+(swing again); too late, or no swing, ends the rally. The Bean runs to the ball by itself.
+
+- **Timing aims the ball** (like real tennis): early contact sends a forehand to the right, late to the left, and the
+  direction of your swing nudges it. Backhand and left hand mirror it.
+- **Your swing decides the shot**: power sets the speed, topspin / slice / flat sets height and spin (orange / blue trail),
+  smash is fast and steep, lob high, drop short.
+- The tempo rises 2% per shot (up to ×1.35). **Seated** widens the timing windows by 50%.
+- Camera latency (70 ms) is compensated; the camera view shrinks to a corner "shadow" during the match.
+
+Physics (`js/physics.js`, pure): 120 Hz, gravity, drag, Magnus lift, a hollow-sphere bounce with friction on hard, clay and
+grass, net and wall events, and a solver that finds the launch angle to hit a given wall point or landing spot.
+The rally logic (`js/marathon.js`) is pure too; `js/world.js` only draws (Three.js from `games/_vendor`, loaded when a match starts).
 
 ## How it works
 

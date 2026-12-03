@@ -16,6 +16,7 @@
 </head>
 <body>
 <video id="cam" playsinline muted></video>
+<canvas id="court" aria-label="Tennis court"></canvas>
 <canvas id="stage" role="img" aria-label="Camera view with your tracked body and tennis racket"></canvas>
 
 <section id="title" class="screen">
@@ -46,6 +47,10 @@
   <div id="hint" aria-live="polite"></div>
   <div id="prog"><i></i></div>
   <div id="last"></div>
+  <div id="score" class="hidden"><b id="score-n">0</b><span id="score-best"></span></div>
+  <div id="judge"></div>
+  <div id="over" class="hidden"><p id="over-text"></p></div>
+  <button id="btn-play" class="btn primary hidden"></button>
   <div id="meter" aria-label="Swing speed"><i></i><b></b></div>
   <div id="bar">
     <button id="btn-back" class="chip" aria-label="Back">←</button>

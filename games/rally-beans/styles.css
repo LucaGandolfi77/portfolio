@@ -36,3 +36,22 @@ h1{margin:0;font:900 40px/1 system-ui,sans-serif;letter-spacing:-.02em}
 #dev select{font:600 13px system-ui;padding:8px;border-radius:8px}
 #dev-out{margin:0;font:11px ui-monospace,monospace;color:#cfe;background:rgba(0,0,0,.6);padding:6px;border-radius:6px;white-space:pre-wrap;max-height:30vh;overflow:auto}
 @media (prefers-reduced-motion: reduce){.ball,.spin,#last.pop{animation:none}#last.pop{opacity:1;transform:none}}
+
+/* ---- M3: the match view ---- */
+#court{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:none}
+body.playing #court{display:block}
+body.playing.cam #stage{inset:auto 10px 74px auto;width:100vw;height:100vh;height:100dvh;transform:scale(.26);transform-origin:bottom right;border-radius:40px;border:6px solid rgba(255,255,255,.55);box-shadow:0 8px 30px rgba(0,0,0,.5);pointer-events:none;opacity:.92}
+body.playing.ptr #stage{background:transparent}
+body.playing #hint,body.playing #meter,body.playing #prog,body.playing #btn-recal,body.playing #btn-seated{display:none}
+#score{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 12px);text-align:center;text-shadow:0 2px 8px #000}
+#score b{display:block;font:900 56px/1 system-ui,sans-serif;color:var(--yel)}
+#score span{font:700 14px system-ui,sans-serif;opacity:.9}
+#judge{position:absolute;left:0;right:0;top:30%;text-align:center;font:900 34px system-ui,sans-serif;text-shadow:0 3px 10px #000,0 0 3px #000;opacity:0}
+#judge.pop{animation:pop 1s ease-out forwards}
+#judge.perfect{color:#6dff8a}#judge.bad{color:#ff7b7b}
+#over{position:absolute;left:14px;right:14px;top:34%;text-align:center;background:var(--panel);border:1.5px solid rgba(255,255,255,.3);border-radius:18px;padding:18px;font:800 20px/1.4 system-ui,sans-serif}
+#btn-play{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 72px);width:min(320px,80vw);pointer-events:auto}
+body.playing #btn-play{bottom:auto;top:62%}
+#over p{margin:0;white-space:pre-line}
+body.playing #last{top:46%;font-size:20px}
+body.playing #judge{font-size:30px}

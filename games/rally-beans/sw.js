@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "rally-beans";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -16,8 +16,8 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/main.js', './js/camera.js', './js/tracker.js', './js/overlay.js', './js/strings.js',
-  './js/session.js', './js/swing.js', './js/calibration.js', './js/body.js', './js/filters.js', './js/fallback-input.js',
-  '../_kit/pwa.js',
+  './js/session.js', './js/swing.js', './js/calibration.js', './js/body.js', './js/filters.js', './js/fallback-input.js', './js/marathon.js', './js/physics.js', './js/world.js',
+  '../_kit/pwa.js', '../_vendor/three.module.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
 const HEAVY = /\.(wasm|task|glb|tflite)(\?|$)/;

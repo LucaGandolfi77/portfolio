@@ -31,6 +31,14 @@ export const S = {
     model: 'The body tracker could not be loaded. Check your connection and try again, or play with swipes.',
     generic: 'The camera could not be started. You can play with swipes instead.'
   },
+  play: 'Wall Marathon',
+  playAgain: 'Again',
+  best: 'Best',
+  tempo: 'Tempo',
+  grades: { perfect: 'Perfect!', good: 'Good', ok: 'OK', early: 'Too early', late: 'Too late' },
+  over: { late: 'You missed it', low: 'Too low: under the line', out: 'Out!' },
+  rally: (n) => `${n} in a row`,
+  loadingCourt: 'Setting up the court…',
   shot: {
     forehand: 'Forehand', backhand: 'Backhand',
     topspin: 'Topspin', slice: 'Slice', flat: 'Flat',

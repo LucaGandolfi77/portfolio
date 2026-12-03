@@ -1,12 +1,12 @@
-/* Rally Beans: tracking sandbox (M1 + M2). Camera or swipe -> body space -> swing events.
-   The game itself (court, ball, rules) comes in the next milestones; for now you can calibrate,
-   pick your racket hand and watch every swing being classified. */
+/* Rally Beans: M1 + M2 (tracking, calibration, swing events) + M3 (court, ball physics, Wall Marathon).
+   Camera or swipe -> body space -> swing events -> the rally controller (marathon.js) -> the 3D court (world.js). */
 import { startCamera, stopCamera, BrightnessMeter } from './camera.js';
 import { PoseTracker } from './tracker.js';
 import { Session } from './session.js';
 import { bindPointer } from './fallback-input.js';
 import { drawBackdrop, drawSkeleton, drawRacket, drawFraming, drawTrail, makeMapper } from './overlay.js';
 import { S } from './strings.js';
+import { MarathonGame } from './marathon.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -18,6 +18,8 @@ let latest = { img: null, frame: null, infer: 0, fps: 0 };
 let state = { phase: 'frame', hint: 'step_in', progress: 0, hand: null, sRef: null };
 let seated = false, speed = 0, flashAt = 0, trail = [], dark = false, lastRaiseT = 0;
 let rec = null;
+let game = null, world = null, worldLoading = null;
+const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
 
 $('privacy').textContent = S.privacy;
 if (DEV) $('dev').classList.remove('hidden');
@@ -32,6 +34,7 @@ function enterStage() {
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => { wake = w; }).catch(() => {}); } catch (e) { /* optional */ }
 }
 function leave() {
+  stopMatch();
   if (tracker) { tracker.close(); tracker = null; }
   if (unbind) { unbind(); unbind = null; }
   stopCamera(video);
@@ -53,7 +56,46 @@ function onSwing(ev) {
   flashAt = performance.now();
   if (DEV) $('dev-out').textContent = JSON.stringify({ ...ev, dir: { x: +ev.dir.x.toFixed(2), y: +ev.dir.y.toFixed(2) }, power: +ev.power.toFixed(2), ratio: +ev.ratio.toFixed(2), peakSpeed: +ev.peakSpeed.toFixed(1) }, null, 1);
   try { navigator.vibrate && navigator.vibrate(ev.powerShot ? [30, 30, 60] : 25); } catch (e) { /* optional */ }
+  if (game && world) { world.swing(ev); onGameResult(game.swing(ev, performance.now()), ev); }
 }
+
+/* ---------- the match (Wall Marathon) ---------- */
+const judge = (text, cls) => { const j = $('judge'); j.textContent = text; j.className = cls || ''; void j.offsetWidth; j.classList.add('pop'); };
+function updateScore() { $('score-n').textContent = game.shots; $('score-best').textContent = `${S.best} ${game.best} · ${S.tempo} ×${game.tempo.toFixed(2)}`; }
+function onGameResult(r, ev) {
+  if (!r) return;
+  if (r.type === 'hit') {
+    judge(`${S.grades[r.grade]}${r.grade === 'perfect' ? ` · ${r.kmh} km/h` : ''}`, r.grade === 'perfect' ? 'perfect' : '');
+    world.burst(ev.spin === 'slice' ? 0x9bd4ff : 0xffd27a, ev.powerShot || ev.kind === 'smash');
+  } else if (r.type === 'early') judge(S.grades.early, 'bad');
+  else if (r.type === 'late') judge(S.grades.late, 'bad');
+}
+function onGameEvents(evs) {
+  for (const e of evs) {
+    if (e.type === 'wall') { updateScore(); if (e.shots % 10 === 0) judge(S.rally(e.shots), 'perfect'); }
+    if (e.type === 'miss') { updateScore(); $('over-text').textContent = `${S.over[e.why] || ''}\n${S.rally(e.shots)} · ${S.best} ${game.best}`; $('over').classList.remove('hidden'); $('btn-play').textContent = S.playAgain; $('btn-play').classList.remove('hidden'); }
+  }
+}
+async function startMatch() {
+  if (!session || !session.ready) return;
+  $('btn-play').classList.add('hidden'); $('over').classList.add('hidden');
+  if (!world) {
+    $('btn-play').classList.add('hidden'); $('hint').textContent = S.loadingCourt;
+    try { worldLoading = worldLoading || import('./world.js').then((m) => m.createWorld($('court'))); world = await worldLoading; }
+    catch (e) { worldLoading = null; console.error(e); $('btn-play').classList.remove('hidden'); return; }
+  }
+  const best = game ? game.best : 0;
+  game = new MarathonGame({ hand: session.hand, wide: seated ? 1.5 : 1, latency: mode === 'camera' ? CAMERA_LATENCY_MS : 0 });
+  game.best = best; world.setHand(session.hand); world.resize();
+  document.body.classList.add('playing', mode === 'camera' ? 'cam' : 'ptr');
+  $('score').classList.remove('hidden'); updateScore();
+  game.start(performance.now() + 600);
+}
+function stopMatch() {
+  game = null; document.body.classList.remove('playing', 'cam', 'ptr');
+  $('score').classList.add('hidden'); $('over').classList.add('hidden'); $('btn-play').classList.add('hidden');
+}
+$('btn-play').addEventListener('click', startMatch);
 
 async function startWithCamera() {
   mode = 'camera'; show('loading');
@@ -93,7 +135,7 @@ $('btn-pointer').addEventListener('click', startWithPointer);
 $('btn-retry').addEventListener('click', startWithCamera);
 $('btn-error-pointer').addEventListener('click', startWithPointer);
 $('btn-back').addEventListener('click', leave);
-$('btn-swap').addEventListener('click', () => session && session.swapHand());
+$('btn-swap').addEventListener('click', () => { if (!session) return; session.swapHand(); if (game && world) { game.hand = session.hand; world.setHand(session.hand); } });
 $('btn-recal').addEventListener('click', () => session && session.restart());
 $('btn-seated').addEventListener('click', (e) => {
   seated = !seated; e.currentTarget.setAttribute('aria-pressed', String(seated));
@@ -126,6 +168,10 @@ addEventListener('resize', resize); resize();
 let lastBright = 0;
 function frame(now) {
   const W = innerWidth, H = innerHeight;
+  if (game && world) {
+    const t = performance.now();
+    onGameEvents(game.update(t)); world.render(game, t);
+  }
   if (mode) {
     if (mode === 'camera') {
       const m = drawBackdrop(ctx, W, H, video);
@@ -133,10 +179,17 @@ function frame(now) {
       if (state.phase === 'frame') drawFraming(ctx, W, H, state.progress, state.hint);
       if (now - lastBright > 1000 && bright) { lastBright = now; dark = bright.sample() < 45; }
     } else {
-      ctx.fillStyle = '#0f3a20'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 8; i += 2) ctx.fillRect(0, (H / 8) * i, W, H / 8);
+      if (game) ctx.clearRect(0, 0, W, H);          // swipes are drawn over the 3D court
+      else {
+        ctx.fillStyle = '#0f3a20'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 8; i += 2) ctx.fillRect(0, (H / 8) * i, W, H / 8);
+      }
       drawTrail(ctx, trail, now);
     }
+    // the play button appears as soon as the player is calibrated
+    const showPlay = !game && !worldLoading && state.phase === 'ready';
+    if (showPlay && $('btn-play').classList.contains('hidden')) { $('btn-play').textContent = S.play; $('btn-play').classList.remove('hidden'); }
+    else if (!showPlay && !game && !$('btn-play').classList.contains('hidden') && !worldLoading) $('btn-play').classList.add('hidden');
     // hud
     let hint = S.hints[state.hint] || '';
     if (mode === 'pointer') hint = S.hints.pointer;
@@ -159,6 +212,9 @@ requestAnimationFrame(frame);
 window.__dbg = {
   get mode() { return mode; },
   get session() { return session; },
+  get game() { return game; },
+  get world() { return world; },
+  startMatch,
   get state() { return state; },
   feedPose(frames) { for (const f of frames) handle(session.pushFrame(f)); return state; },
   feedPointer(samples) { for (const s of samples) handle(session.pushPointer(s)); return state; },

@@ -57,9 +57,9 @@ test('without a camera: a swipe is classified by the same detector', async ({ pa
 
 test('without a camera: a real mouse flick over the stage produces a swing event', async ({ page }) => {
   await page.click('#btn-pointer');
-  await page.mouse.move(300, 560);
+  await page.mouse.move(375, 560);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) { await page.mouse.move(300 - i * 14, 560 - i * 30); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 10; i++) { await page.mouse.move(375 - i * 10, 560 - i * 30); await page.waitForTimeout(16); }
   await page.mouse.up();
   const ev = await page.evaluate(() => window.__dbg.session.lastEvent);
   expect(ev).not.toBeNull();
@@ -102,4 +102,48 @@ test('camera: the tracker loads offline-capable assets, and raising a hand then 
   expect(out.hand).toBe('left');
   expect(out.ev).toMatchObject({ side: 'forehand', spin: 'topspin' });
   expect(out.ev2).not.toBeNull();
+});
+
+/** A forehand swipe (same samples the detector sees from a finger) whose speed peak lands at `tPeak` (ms, performance.now clock). */
+const swipeAt = (page, tPeak) => page.evaluate((tc) => {
+  const s = [];
+  for (let k = 0; k <= 24; k++) { const u = Math.min(1, k / 12), q = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5; s.push({ t: tc - 200 + k * 33.3, x: 0.9 - 0.4 * q, y: -1.1 + 1.3 * q, vis: 1, noseY: 0.85 }); }
+  window.__dbg.feedPointer(s); window.__dbg.feedPointer([{ flush: true, t: tc + 700 }]);
+}, tPeak);
+const nextBall = async (page) => {
+  await page.waitForFunction(() => window.__dbg.game.phase === 'incoming', null, { timeout: 20000 });
+  await page.waitForFunction(() => performance.now() >= window.__dbg.game.tc + 40, null, { timeout: 20000 });
+  return page.evaluate(() => window.__dbg.game.tc);
+};
+const openMarathon = async (page) => {
+  await page.click('#btn-pointer');
+  await page.click('#btn-play');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.world, null, { timeout: 30000 });
+};
+
+test('Wall Marathon (swipes): the Play button leads to a court, and well-timed swipes return the ball', async ({ page }) => {
+  await openMarathon(page);
+  await expect(page.locator('#btn-play')).toBeHidden();
+  for (let i = 0; i < 3; i++) await swipeAt(page, await nextBall(page));
+  await page.waitForFunction(() => window.__dbg.game.shots >= 2, null, { timeout: 20000 });
+  expect(await page.evaluate(() => window.__dbg.game.phase)).not.toBe('over');
+  await expect(page.locator('#score-n')).not.toHaveText('0');
+});
+
+test('Wall Marathon: not swinging ends the rally, shows the result and offers "Again"', async ({ page }) => {
+  await openMarathon(page);
+  await page.waitForFunction(() => window.__dbg.game.phase === 'over', null, { timeout: 20000 });
+  await expect(page.locator('#over')).toBeVisible();
+  await expect(page.locator('#over-text')).toContainText('You missed it');
+  await expect(page.locator('#btn-play')).toHaveText('Again');
+  await page.click('#btn-play');
+  await page.waitForFunction(() => window.__dbg.game.phase === 'incoming');
+  await expect(page.locator('#over')).toBeHidden();
+});
+
+test('Wall Marathon: leaving the match returns to the title and a new match starts clean', async ({ page }) => {
+  await openMarathon(page);
+  await page.click('#btn-back');
+  await expect(page.locator('#title')).toBeVisible();
+  expect(await page.evaluate(() => document.body.classList.contains('playing'))).toBe(false);
 });
