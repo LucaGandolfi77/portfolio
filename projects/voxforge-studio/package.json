@@ -1,0 +1,41 @@
+{
+  "name": "voxforge-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "VoxForge Studio — 100% free, local SOTA neural TTS PWA (Kokoro-82M WebGPU/WASM & Piper VITS) converting PDF, EPUB, Markdown, and Text into multi-bitrate mastered MP3 audiobooks.",
+  "scripts": {
+    "icons": "node scripts/gen-icons.mjs",
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host --port 4173",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "@mintplex-labs/piper-tts-web": "^1.0.4",
+    "jszip": "^3.10.1",
+    "kokoro-js": "^1.2.1",
+    "pdfjs-dist": "^4.10.38"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.2",
+    "vite": "^8.3.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "site",
+    "publishAt": "projects/voxforge-studio/site"
+  },
+  "versioning": {
+    "id": "voxforge-studio",
+    "type": "project",
+    "status": "live",
+    "releaseDate": "2026-12-03"
+  }
+}

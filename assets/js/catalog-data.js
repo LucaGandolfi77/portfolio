@@ -21,6 +21,7 @@
   }));
 
   const projectExtras = [
+    ['voxforge-studio', 'VoxForge Studio — Neural TTS to MP3', 'Convert PDF, EPUB, Markdown, or text into mastered MP3 audiobooks at 6 bitrates & sizes (32–320 kbps + batch ZIP) using 100% free local SOTA neural TTS (Kokoro-82M WebGPU/WASM & multilingual Piper VITS). Offline PWA.', 'projects/voxforge-studio/site/index.html', '🎙️', 'audio', ['AI', 'Audio', 'TTS', 'MP3', 'PWA', 'Offline', 'iPhone']],
     ['beer', 'Beer Explorer', 'A playful browser experiment about beers and tasting notes.', 'projects/beer/index.html', '🍺', 'creative', ['Creative']],
     ['due-lumi', 'I Due Lumi App', 'A compact pixel adventure with story, combat, and exploration.', 'projects/due-lumi/index.html', '☼', 'games', ['RPG', 'Canvas']],
     ['engineer-quiz', 'Engineer Quiz', 'A technical quiz for curious builders.', 'projects/quizzes/engineer_quiz.html', '?', 'quiz', ['Quiz']],
