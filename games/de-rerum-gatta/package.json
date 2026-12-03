@@ -1,6 +1,6 @@
 {
   "name": "de-rerum-gatta",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "De Rerum Gatta — Il Giardino dell'Universo. Educational puzzle/narrative game.",
   "author": "Luca Gandolfi",
   "license": "MIT",
@@ -25,5 +25,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^6.0.0"
+  },
+  "versioning": {
+    "id": "de-rerum-gatta",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

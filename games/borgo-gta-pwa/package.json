@@ -1,7 +1,7 @@
 {
   "name": "borgo-gta-pwa",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "BORGO NOTTE — an original open-world driving game on the real streets of Fidenza: steal a ride, run deliveries and taxi fares, shake off the police and tune the procedural radio. Mobile-first PWA.",
   "scripts": {
@@ -26,5 +26,11 @@
     "test": "test",
     "out": "dist",
     "publishAt": "games/borgo-gta-pwa"
+  },
+  "versioning": {
+    "id": "borgo-gta-pwa",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

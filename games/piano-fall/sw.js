@@ -1,9 +1,18 @@
+// versioning:start
+const __VERSIONED_APP_ID = "piano-fall";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = [];
+const __VERSIONED_LEGACY_PREFIXES = ["piano-fall-"];
+// versioning:end
+
 // Piano Fall service worker.
 // __BUILD_ID__ becomes the commit SHA in scripts/build-site.mjs, so every
 // deploy gets a fresh cache. Only caches with our own prefix are removed:
 // every PWA of the portfolio shares the lucagandolfi77.github.io origin.
 const PREFIX = 'piano-fall-';
-const CACHE = PREFIX + '__BUILD_ID__';
+const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/main.js', './js/music.js', './js/backing.js', './js/songs.js', './js/synth.js', './js/midi.js', './js/strings.js',
@@ -38,4 +47,22 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => hit);
     return hit || fresh;
   })));
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
 });

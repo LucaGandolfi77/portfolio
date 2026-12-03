@@ -1,5 +1,21 @@
 # Seba 🍹 — il barista da taschino
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Un animaletto virtuale per adulti: Seba fa i turni al bancone, gira il mondo tra rave e after, beve, fuma, combina figuracce e il giorno dopo paga il conto. Satira affettuosa, gioco originale, nessun acquisto né pubblicità. Alcolici, sigarette e locali sono inventati.
 
 PWA offline in JavaScript vanilla (ES module), senza build.

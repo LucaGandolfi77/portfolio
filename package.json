@@ -2,7 +2,9 @@
   "name": "portfolio",
   "private": true,
   "description": "Luca Gandolfi — portfolio, projects and games, published on GitHub Pages as many independent PWAs.",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "build": "node scripts/build-site.mjs",
     "build:fast": "node scripts/build-site.mjs --skip-builds",
@@ -10,6 +12,19 @@
     "test": "node scripts/run-tests.mjs",
     "check": "node scripts/check-syntax.mjs && node scripts/run-tests.mjs && node scripts/audit-projects.mjs --baseline=tools/quality/audit-baseline.json && node scripts/audit-pages.mjs",
     "audit": "node scripts/audit-pages.mjs && node scripts/audit-projects.mjs --baseline=tools/quality/audit-baseline.json",
-    "e2e": "npm --prefix tools/quality test"
-  }
+    "e2e": "npm --prefix tools/quality test",
+    "versions:discover": "node scripts/versioning/discover-items.js",
+    "versions:generate": "node scripts/versioning/generate-catalog.js",
+    "versions:validate": "node scripts/versioning/validate-versions.js",
+    "versions:set": "node scripts/versioning/set-version.js",
+    "versions:check-caches": "node scripts/versioning/check-pwa-caches.js",
+    "versions:release-notes": "node scripts/versioning/release-notes.js",
+    "versions:migrate": "node scripts/versioning/migrate.js",
+    "versions:test": "node --test scripts/versioning/test/*.test.mjs",
+    "versions:check": "node scripts/versioning/generate-catalog.js --check && node scripts/versioning/validate-versions.js && node scripts/versioning/check-pwa-caches.js && node --test scripts/versioning/test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  },
+  "version": "0.1.0"
 }

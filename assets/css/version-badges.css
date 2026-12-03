@@ -1,0 +1,149 @@
+/* Version and lifecycle badges, shared by cards and detail pages. */
+
+:root {
+  --version-ink: #e8eef5;
+  --version-muted: #a8b6c6;
+  --version-line: rgba(232, 238, 245, .22);
+  --version-panel: rgba(12, 18, 28, .88);
+  --version-alpha: #e9c46a;
+  --version-beta: #6ab8e9;
+  --version-rc: #b69aef;
+  --version-stable: #7ed6a5;
+  --version-maintenance: #b6c2cf;
+  --version-archived: #9aa7b4;
+  --version-rough: #f0a35e;
+  --version-final: #6ed6c9;
+  --version-prototype: #c3cbd5;
+}
+
+.version-badge,
+.status-badge,
+.pre1-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--version-line);
+  border-radius: 999px;
+  font-size: .68rem;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.version-badge {
+  color: var(--version-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.status-badge {
+  color: var(--version-ink);
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.pre1-badge {
+  color: var(--version-muted);
+  border-style: dashed;
+}
+
+.status-prototype { color: var(--version-prototype); }
+.status-alpha { color: var(--version-alpha); }
+.status-beta { color: var(--version-beta); }
+.status-release-candidate { color: var(--version-rc); }
+.status-stable { color: var(--version-stable); }
+.status-maintenance { color: var(--version-maintenance); }
+.status-archived { color: var(--version-archived); }
+.status-rough-cut { color: var(--version-rough); }
+.status-final-cut { color: var(--version-final); }
+
+.catalog-card__version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.catalog-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.catalog-item > .catalog-card {
+  flex: 1;
+}
+
+.catalog-item__changelog,
+.catalog-changelog,
+.item-version-changelog {
+  align-self: flex-end;
+  color: var(--version-muted);
+  font-size: .7rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.catalog-item__changelog:hover,
+.catalog-item__changelog:focus-visible,
+.catalog-changelog:hover,
+.catalog-changelog:focus-visible,
+.item-version-changelog:hover,
+.item-version-changelog:focus-visible {
+  color: var(--version-ink);
+}
+
+.catalog-version-date {
+  color: var(--version-muted);
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-group__version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  color: var(--version-muted);
+  font-size: .68rem;
+}
+
+.item-version-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 28px auto 0;
+  padding: 10px 12px;
+  width: min(1120px, calc(100% - 32px));
+  border: 1px solid var(--version-line);
+  border-radius: 10px;
+  background: var(--version-panel);
+  color: var(--version-ink);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: .78rem;
+}
+
+.item-version-banner .item-version-changelog {
+  margin-left: auto;
+}
+
+.footer-version {
+  color: var(--version-muted);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .item-version-banner {
+    width: calc(100% - 24px);
+    margin-top: 18px;
+  }
+  .item-version-banner .item-version-changelog {
+    margin-left: 0;
+  }
+}

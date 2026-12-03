@@ -1,5 +1,21 @@
 # STANZA 9 — L'albergo dei ricordi
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 RPG narrativo ambientato ai giorni nostri (luglio 2025): un incrocio tra i dialoghi profondi
 di *Baldur's Gate* e la semplicità sociale di *Habbo Hotel* — una storia su memoria, gruppi
 chat e ciò che facciamo quando le piattaforme muoiono.

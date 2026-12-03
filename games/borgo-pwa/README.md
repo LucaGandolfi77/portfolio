@@ -1,5 +1,21 @@
 # BORGO SAN DONNINO — La Passeggiata
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 An open-world walk through **Fidenza** at golden hour, built with the same low-poly visual language as the original BORGO. You arrive in Piazza Duomo, meet seven townsfolk, run six errands, collect twelve mosaic tiles and help the town prepare its evening walk — on foot, by bicycle, by car, over the rooftops in free flight, or beside the scheduled train at the station. Ring the bell, then light the **Festa di San Donnino**: lanterns, market stalls, a band, a procession and four postcards to keep.
 
 The walk now reaches the northern agricultural and railway district, **Le Azalee**, the southern sports district, the recovered churches and parks, the western district of **Luce** and the **Parco dello Stirone**, and it also follows the **Via Francigena**, the pilgrim road that crosses Fidenza, before going indoors: **Monica, San Lazzaro, Gran Madre, Museo Musini, Parco Vittorio Veneto, Parco della Pace, Corea, Luce, San Paolo, Sant’Antonio, Parco dello Stirone, Bosco dei Pioppi, Le Azalee, Centro Commerciale Fidenza, Parco delle Azalee, Skatepark Fidenza, Aermacchi MB-326, Centro Sportivo Cigala, Stadio Ballotta, Centro Sportivo Ballotta, PalaPratizzoli, Piscina coperta, Piazza La Pira, Giardino di Charlie, Istituto Agrario “S.Solari”, Scalo di Fidenza, Parco Nord, Sacro Cuore, Parco gli Olmi, Santa Maria Annunziata, San Michele, Parco De Gasperi, Parcobaleno, Sale del Museo Musini, Galleria del Centro and Atrio della Stazione, Campo del PalaPratizzoli, Corsie della Piscina, Sala del Teatro Magnani, Sala del Consiglio, Tavola del Pellegrino, Bancone del Bar Diana, Pietra del Ponte, Pietra della Porta, Pietra del Duomo, Pietra di Matteotti, Belvedere del Centro, Belvedere dello Stirone, Belvedere della Stazione, Belvedere del Parco and Belvedere dello Stadio**. Thirty-three **Timbri del Pellegrino** reward the new districts, while the historic centre, the twelve mosaic memories and the seven main characters stay intact.

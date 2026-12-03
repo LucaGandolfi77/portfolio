@@ -6,5 +6,12 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "test": "node --test tests/logic.test.mjs"
+  },
+  "version": "0.1.0",
+  "versioning": {
+    "id": "split-the-g",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

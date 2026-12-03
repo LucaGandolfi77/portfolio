@@ -1,5 +1,21 @@
 # CSI: Milano — Orazio Caino, il detective dai capelli rossi
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Parodia di **CSI: Miami** ambientata a Milano. Orazio Caino (sì, proprio quel
 nome) ha i capelli rossi, gli occhiali da sole e un one-liner per ogni
 occasione. Tu sei il suo assistente: tocchi, indaghi, interroghi e accusi. Lui

@@ -1,6 +1,6 @@
 {
   "name": "regno-di-moneta",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Educazione finanziaria gamificata — Il Regno di Moneta",
   "author": "Luca Gandolfi",
   "license": "MIT",
@@ -40,5 +40,11 @@
     "pwa",
     "idle game",
     "capacitor"
-  ]
+  ],
+  "versioning": {
+    "id": "regno-di-moneta",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
+  }
 }

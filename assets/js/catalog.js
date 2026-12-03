@@ -4,6 +4,11 @@
   if (!catalog) return;
 
   const state = { query: '', category: 'all', sort: 'featured', favoritesOnly: false, archiveOpen: false };
+  let versionMeta = null;
+  const STATUS_SYMBOLS = {
+    prototype: '◇', alpha: '◐', beta: '◆', 'release-candidate': '◈', stable: '●',
+    maintenance: '▣', archived: '▤', 'rough-cut': '✂', 'final-cut': '★',
+  };
   const labels = { all: 'All', ai: 'AI', audio: 'Audio', 'computer-vision': 'Vision', creative: 'Creative', data: 'Data', engineering: 'Engineering', tools: 'Tools', games: 'Games', quiz: 'Quiz', arcade: 'Arcade', action: 'Action', multiplayer: 'Multiplayer', cards: 'Cards', party: 'Party', strategy: 'Strategy', puzzle: 'Puzzle', story: 'Story', simulation: 'Simulation', accessibility: 'Accessibility', educational: 'Educational' };
 
   /* The arcade has many small categories: on its filter bar they are
@@ -38,6 +43,24 @@
   function isFavorite(item) { try { return localStorage.getItem(favoriteKey(item)) === '1'; } catch (e) { return false; } }
   function setFavorite(item, value) { try { localStorage.setItem(favoriteKey(item), value ? '1' : '0'); } catch (e) {} }
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }
+  function metaFor(item) { return versionMeta && versionMeta.resolve ? versionMeta.resolve(item.id) : null; }
+  function versionBadges(item) {
+    const meta = metaFor(item);
+    if (!meta) return '';
+    const symbol = STATUS_SYMBOLS[meta.status] || '◈';
+    return `<span class="version-badge">v${escapeHtml(meta.version)}</span>
+      <span class="status-badge status-${escapeHtml(meta.status)}"><span aria-hidden="true">${symbol}</span> ${escapeHtml(meta.statusLabel || meta.status)}</span>
+      ${meta.preRelease ? '<span class="pre1-badge">Pre-1.0</span>' : ''}
+      <span class="catalog-version-date">${escapeHtml(meta.updated)}</span>`;
+  }
+  function changelogLink(item) {
+    const meta = metaFor(item);
+    if (!meta || !meta.changelogUrl) return '';
+    return `<a class="catalog-item__changelog" href="${escapeHtml(meta.changelogUrl)}" target="_blank" rel="noopener noreferrer">Changelog ↗</a>`;
+  }
+  function withMeta(item, content) {
+    return `<div class="catalog-item" data-item-id="${escapeHtml(item.id)}">${content}${changelogLink(item)}</div>`;
+  }
   function matches(item) {
     const haystack = [item.title, item.description, item.category, ...(item.badges || []), ...(item.technologies || [])].join(' ').toLowerCase();
     return (!state.query || haystack.includes(state.query)) && (state.category === 'all' || familyOf(item) === state.category) && (!state.favoritesOnly || isFavorite(item));
@@ -64,6 +87,7 @@
         <span class="catalog-group__text">
           <span class="catalog-group__title">${escapeHtml(item.title)}</span>
           <span class="catalog-group__desc">${escapeHtml(short)}</span>
+          <span class="catalog-group__version">${versionBadges(item)}</span>
         </span>
       </a>
       <button class="catalog-group__fav" type="button" aria-label="${favorite ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${favorite}" data-favorite-id="${escapeHtml(item.id)}">${favorite ? '★' : '☆'}</button>
@@ -72,6 +96,7 @@
   function groupCard({ hub, children }, index) {
     const badges = groupBadges(children).map((b) => `<span class="catalog-badge">${escapeHtml(b)}</span>`).join('');
     const hubLink = hub ? `<a class="catalog-group__hub" href="${escapeHtml(resolveHref(hub))}">🧪 ${escapeHtml(hub.title)} — apri la collezione →</a>` : '';
+    const hubMeta = hub || getItems().find((item) => item.id === QUIZ_GROUP.hubId) || null;
     return `<div class="catalog-card catalog-card--group" data-card-id="quiz-collection">
       <div class="catalog-card__header">
         <span class="catalog-card__icon" aria-hidden="true">${escapeHtml(QUIZ_GROUP.icon)}</span>
@@ -80,10 +105,11 @@
       <h3 class="catalog-card__title">${escapeHtml(QUIZ_GROUP.title)} <span class="catalog-group__count">${children.length}</span></h3>
       <p class="catalog-card__description">Tutti i quiz in un’unica card: personalità, cultura, demenziali e test seri. Scegli un quiz qui sotto o apri il lab completo.</p>
       <div class="catalog-badges">${badges}</div>
+      ${hubMeta ? `<div class="catalog-card__version">${versionBadges(hubMeta)}</div>` : ''}
       <div class="catalog-group__grid">${children.map((c) => groupItem(c, isFavorite(c))).join('')}</div>
       <div class="catalog-card__footer">
         <span class="catalog-card__meta">Quiz · ${children.length} test</span>
-        ${hubLink}
+        <span>${hubLink}${hubMeta ? changelogLink(hubMeta) : ''}</span>
       </div>
     </div>`;
   }
@@ -95,15 +121,21 @@
       <h3 class="catalog-card__title">${escapeHtml(item.title)}</h3>
       <p class="catalog-card__description">${escapeHtml(item.description)}</p>
       <div class="catalog-badges">${badges}</div>
+      <div class="catalog-card__version">${versionBadges(item)}</div>
       <div class="catalog-card__footer"><span class="catalog-card__meta">${escapeHtml(labels[item.category] || item.category)} · Open →</span><button class="catalog-card__favorite" type="button" aria-label="${favorite ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${favorite}" data-favorite-id="${escapeHtml(item.id)}">${favorite ? '★' : '☆'}</button></div>
     </a>`;
   }
   /* ---- shelves: showcase, main list, closed archive ---- */
   function stack(item, index) {
-    if (!item.addOns) return card(item, index);
-    const siteRoot = getRoot()?.dataset.siteRoot || '';
-    const links = item.addOns.map((extra) => `<a href="${escapeHtml(siteRoot + extra.href)}">${escapeHtml(extra.label)}</a>`).join('');
-    return `<div class="catalog-stack">${card(item, index)}<p class="catalog-addons"><span>Add-ons</span>${links}</p></div>`;
+    let content;
+    if (!item.addOns) {
+      content = card(item, index);
+    } else {
+      const siteRoot = getRoot()?.dataset.siteRoot || '';
+      const links = item.addOns.map((extra) => `<a href="${escapeHtml(siteRoot + extra.href)}">${escapeHtml(extra.label)}</a>`).join('');
+      content = `<div class="catalog-stack">${card(item, index)}<p class="catalog-addons"><span>Add-ons</span>${links}</p></div>`;
+    }
+    return withMeta(item, content);
   }
   function heading(text, count) {
     return `<h3 class="catalog-heading">${text} <span class="catalog-group__count">${count}</span></h3>`;
@@ -194,7 +226,7 @@
 
     grid.innerHTML = ordered.length ? ordered.map((entry, i) => entry.kind === 'group'
       ? groupCard({ hub: hubMatched ? hub : null, children: childrenMatched }, i)
-      : card(entry.item, i)).join('')
+      : withMeta(entry.item, card(entry.item, i))).join('')
       : '<div class="catalog-empty">No matching items. Clear a filter or try another search.</div>';
 
     const visibleCount = restMatched.length + childrenMatched.length + (hubMatched ? 1 : 0);
@@ -226,5 +258,14 @@
     renderFilters(); render();
   }
   root.Catalog = { init, render };
-  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
+  function start() {
+    init();
+    if (root.PORTFOLIO_VERSION_META) {
+      root.PORTFOLIO_VERSION_META.load().then((meta) => {
+        versionMeta = meta;
+        render();
+      });
+    }
+  }
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 }(window));

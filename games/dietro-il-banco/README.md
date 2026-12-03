@@ -1,5 +1,21 @@
 # Dietro il Banco
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Sei **Nino**, barman fermo dietro al bancone del suo bar. Alle sue spalle la bottigliera con tredici
 bottiglie: vermouth rosso e bianco, bourbon, bitter rosso, gin, vodka, triple sec, spumante,
 champagne, soda, succo di limone, zucchero liquido e succo di lime.

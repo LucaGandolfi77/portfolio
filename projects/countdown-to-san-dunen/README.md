@@ -1,5 +1,21 @@
 # Countdown to San Dunén 🚲
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Il countdown **goliardico** al **9 ottobre**, giorno di **San Donnino**, patrono di **Fidenza**.
 
 Trenta giorni di attesa, una casella al giorno numerata da **-30** a **0**, e il racconto di cosa

@@ -417,15 +417,6 @@ const PROJECTS_DATA = [
     "badgeColor": "#00d4ff"
   },
   {
-    "id": "slot-builder-game",
-    "title": "Slot Builder Game",
-    "description": "Build your deck and spin to win.",
-    "href": "games/slot-collect/index.html",
-    "emoji": "🎰",
-    "badge": "Game",
-    "badgeColor": "#00d4ff"
-  },
-  {
     "id": "text-lab",
     "title": "Text Lab — OCR & Scan",
     "description": "Extract editable text from pages and photos with local OCR. Camera, drag & drop, EN/IT.",
@@ -444,7 +435,7 @@ const PROJECTS_DATA = [
     "badgeColor": "#00d4ff"
   },
     {
-    "id": "coloring-book",
+    "id": "coloring-studio",
     "title": "Coloring Studio",
     "description": "Interactive coloring studio with 70+ original drawings across animals, nature, food, vehicles, ocean, fantasy, space and celebrations. Includes category filters, search, flood fill, brushes, photo outlining, undo/redo and PNG export.",
     "href": "projects/coloring/index.html",
@@ -468,15 +459,6 @@ const PROJECTS_DATA = [
     "href": "projects/gba-emulator/index.html",
     "emoji": "🎮",
     "badge": "Emu",
-    "badgeColor": "#00d4ff"
-  },
-  {
-    "id": "quizzes",
-    "title": "Quizzes",
-    "description": "Short interactive quizzes — test your knowledge.",
-    "href": "projects/quiz-lab/index.html",
-    "emoji": "❓",
-    "badge": "Quiz",
     "badgeColor": "#00d4ff"
   },
   {

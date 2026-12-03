@@ -1,6 +1,15 @@
+// versioning:start
+const __VERSIONED_APP_ID = "alcohol-tracker";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["alcotracker-v4"];
+const __VERSIONED_LEGACY_PREFIXES = ["alcotracker-"];
+// versioning:end
+
 /* Service Worker — AlcoTracker */
-const VERSION = 'alcotracker-v4';
-const CACHE = VERSION;
+const VERSION = __VERSIONED_CACHE_NAME + "-1";
+const CACHE = __VERSIONED_CACHE_NAME + "-2";
 const ASSETS = [
   './index.html',
   './manifest.webmanifest',
@@ -59,5 +68,23 @@ self.addEventListener('fetch', function (e) {
       }).catch(function () { return hit; });
       return hit || network;
     })
+  );
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
   );
 });

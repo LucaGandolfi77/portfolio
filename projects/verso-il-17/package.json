@@ -1,7 +1,7 @@
 {
   "name": "verso-il-17",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Il diario segreto del Monza Precision Team verso i Campionati del Mondo di pattinaggio artistico a rotelle sincronizzato in Paraguay.",
   "scripts": {
@@ -39,5 +39,11 @@
     "out": "dist",
     "publishAt": "verso-il-17",
     "basePath": true
+  },
+  "versioning": {
+    "id": "verso-il-17",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

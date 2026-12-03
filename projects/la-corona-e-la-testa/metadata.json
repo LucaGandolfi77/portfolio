@@ -1,0 +1,17 @@
+{
+  "id": "la-corona-e-la-testa",
+  "title": "La Corona e la Testa",
+  "type": "film",
+  "version": "0.1.0",
+  "status": "rough-cut",
+  "releaseDate": "2026-12-03",
+  "durationSeconds": null,
+  "language": "it",
+  "subtitles": [],
+  "aiDisclosure": {
+    "generatedVisuals": null,
+    "generatedVoice": null,
+    "generatedMusic": null,
+    "notes": "TODO: verificare e documentare l’uso di strumenti AI."
+  }
+}

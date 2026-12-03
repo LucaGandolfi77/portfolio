@@ -1,5 +1,21 @@
 # VOTOPOLI 🗳️
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 **La Democrazia è un Gioco — Multiplayer Voting Simulator PWA**
 
 Inizia con una tenda a Bastardo, Umbria ⛺. Scala a un castello a Dubai 🏰. Gestisci business assurdi, vota sindaci corrotti, corrompi politici e naviga la burocrazia nei minigiochi. Ogni giorno ci sono elezioni locali, ogni settimana le nazionali.

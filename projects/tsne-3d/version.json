@@ -1,0 +1,8 @@
+{
+  "id": "tsne-3d",
+  "name": "T-SNE 3D — Dispiegamento dei Dati",
+  "type": "project",
+  "version": "0.1.0",
+  "status": "alpha",
+  "releaseDate": "2026-12-03"
+}

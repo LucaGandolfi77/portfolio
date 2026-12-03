@@ -1,10 +1,19 @@
+// versioning:start
+const __VERSIONED_APP_ID = "vola";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["vola-v1"];
+const __VERSIONED_LEGACY_PREFIXES = ["vola-"];
+// versioning:end
+
 // Cache cleanup: delete only older versions of THIS app's cache (same name
 // stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
 // (lucagandolfi77.github.io) and their caches must not be touched.
 /* Vola! — service worker: app shell offline + cache del modello AI */
 "use strict";
 
-const CACHE = "vola-v1";
+const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   "./",
   "./index.html",
@@ -59,5 +68,23 @@ self.addEventListener("fetch", (e) => {
   /* App shell: cache-first */
   e.respondWith(
     caches.match(e.request).then((hit) => hit || fetch(e.request))
+  );
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
   );
 });

@@ -167,9 +167,10 @@ test('asset locali, manifest e icone PWA', () => {
 
 test('service worker: cache versionata e asset principali in cache', () => {
   const sw = read('sw.js');
-  const cache = sw.match(/var CACHE = '([^']+)'/);
-  assert.ok(cache, 'CACHE non dichiarata');
-  assert.match(cache[1], /^pf-qr-studio-v\d+$/);
+  assert.match(sw, /const __VERSIONED_APP_ID = "qr-studio"/);
+  assert.match(sw, /const __VERSIONED_CACHE_NAME = `\$\{__VERSIONED_APP_ID\}--/);
+  assert.match(sw, /var CACHE = __VERSIONED_CACHE_NAME/);
+  assert.match(sw, /pf-qr-studio-v\d+/);
 
   for (const event of ['install', 'activate', 'fetch']) {
     assert.match(sw, new RegExp(`addEventListener\\('${event}'`), `manca l'evento ${event}`);

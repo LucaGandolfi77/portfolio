@@ -1,5 +1,14 @@
+// versioning:start
+const __VERSIONED_APP_ID = "orlog";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["pf-orlog-shell-v1"];
+const __VERSIONED_LEGACY_PREFIXES = ["pf-orlog-shell-"];
+// versioning:end
+
 /* Orlog — service worker (GitHub Pages offline) */
-var CACHE = 'pf-orlog-shell-v1';
+var CACHE = __VERSIONED_CACHE_NAME;
 var ASSETS = [
   './',
   './index.html',
@@ -43,4 +52,22 @@ self.addEventListener('fetch', function (event) {
 });
 self.addEventListener('message', function (event) {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
 });

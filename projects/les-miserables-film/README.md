@@ -1,5 +1,21 @@
 # LES MISÉRABLES — LE FIL D'OR
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Rough cut<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Il contenuto è ancora in fase di montaggio o revisione. Scene, audio, sottotitoli, durata e montaggio possono cambiare prima della versione 1.0.0.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 An animated film of about 28 minutes, drawn live in the browser after Victor
 Hugo's novel (1862). Illustrated paper characters, painted skies, candlelight,
 and one golden thread from the first night to the last dawn.

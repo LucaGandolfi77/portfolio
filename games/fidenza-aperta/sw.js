@@ -1,9 +1,18 @@
+// versioning:start
+const __VERSIONED_APP_ID = "fidenza-aperta";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = [];
+const __VERSIONED_LEGACY_PREFIXES = ["fidenza-aperta-"];
+// versioning:end
+
 // FIDENZA APERTA service worker. __BUILD_ID__ becomes the commit SHA at deploy
 // (scripts/build-site.mjs); only caches with our own prefix are removed,
 // because every PWA of the portfolio shares one origin. The town's model
 // comes from Fidenza 3D (../../projects/fidenza-3d/models/).
 const PREFIX = 'fidenza-aperta-';
-const CACHE = PREFIX + '__BUILD_ID__';
+const CACHE = __VERSIONED_CACHE_NAME;
 const CITY = '../../projects/fidenza-3d/models/';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest', './vendor/three.js', './data/world.json',
@@ -50,4 +59,22 @@ self.addEventListener('fetch', (e) => {
     if (r.ok && url.origin === location.origin) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request)));
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
 });

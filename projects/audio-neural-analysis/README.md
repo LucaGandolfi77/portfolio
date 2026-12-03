@@ -1,5 +1,21 @@
 # 🎧 AUDIO NEURAL — Genre Analyzer
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 > Capture your microphone (or play an audio file) and a **tiny neural network** classifies the genre in real time — **rock / classical / jazz / electronic** — while a neon "neural corona" visualizes the spectrum and the four genre confidences. Everything runs on-device.
 
 **Portfolio project** — the full audio-AI pipeline (spectrum → features → network → live visualization) in a single file, zero dependencies.

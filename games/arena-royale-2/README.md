@@ -1,5 +1,21 @@
 # 🔥 Arena Royale 2+ — Twin Stick Royale
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Twin-stick 3D battle royale: mappa enorme (260×260), **12 armi** e munizioni
 da raccogliere, **9 bot** con munizioni limitate e la **tempesta** che si
 restringe. PWA per **iPhone/Android**, funziona su **PC**.

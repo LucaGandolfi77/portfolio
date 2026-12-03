@@ -1,7 +1,7 @@
 {
   "name": "les-miserables-le-fil-dor",
   "private": true,
-  "version": "2.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,5 +20,11 @@
     "test": "test",
     "out": "dist",
     "publishAt": "projects/les-miserables-film"
+  },
+  "versioning": {
+    "id": "les-miserables-film",
+    "type": "film",
+    "status": "rough-cut",
+    "releaseDate": "2026-12-03"
   }
 }

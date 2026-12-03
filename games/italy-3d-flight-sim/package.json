@@ -1,6 +1,6 @@
 {
   "name": "italy-3d-flight-sim",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Large offline 3D flight simulator over real Italy: SRTM terrain, lakes, rivers, cities, airports and 11 Blender-modelled aircraft.",
@@ -14,5 +14,11 @@
     "models": "blender -b --factory-startup --python blender/build_planes.py",
     "test": "node test/logic-test.mjs && node test/flight-model-test.mjs && node test/airfield-test.mjs && node test/world-test.mjs && node test/model-test.mjs",
     "check": "for f in js/*.js build.mjs preview.mjs sw.js data/*.mjs; do node --check \"$f\" || exit 1; done"
+  },
+  "versioning": {
+    "id": "italy-3d-flight-sim",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

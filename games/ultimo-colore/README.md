@@ -1,5 +1,21 @@
 # Ultimo Colore — Atto I: la laguna
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Ogni tramonto il mondo perde un colore. Chi perde l'ultimo dei suoi diventa una statua di sale. Da Velaria, città di canali e lanterne, una piccola spedizione parte verso la Fonte.
 
 Gioco di ruolo a turni con difesa a tempo. Storia, mondo, personaggi, musica e disegni originali. PWA offline in JavaScript vanilla (ES module), senza build; italiano e inglese.

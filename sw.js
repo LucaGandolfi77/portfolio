@@ -1,3 +1,12 @@
+// versioning:start
+const __VERSIONED_APP_ID = "website";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = [];
+const __VERSIONED_LEGACY_PREFIXES = ["portfolio-"];
+// versioning:end
+
 // Service Worker per supporto offline
 //
 // CACHE_NAME e' volatile di proposito: con un numero fisso ('portfolio-v9') il
@@ -7,7 +16,7 @@
 // worker"), quindi ogni deploy produce una cache nuova e activate elimina le
 // vecchie. In locale resta il placeholder e il nome e' comunque valido.
 const BUILD_ID = '__BUILD_ID__';
-const CACHE_NAME = `portfolio-${BUILD_ID}`;
+const CACHE_NAME = __VERSIONED_CACHE_NAME;
 const scopedStaticPaths = [
     './',
     'index.html',
@@ -20,6 +29,7 @@ const scopedStaticPaths = [
     'assets/css/cookies.css',
     'assets/css/home-refresh.css',
     'assets/css/catalog.css',
+    'assets/css/version-badges.css',
     'assets/css/sections-modern.css',
     'assets/css/light-theme.css',
     'assets/css/home-components.css',
@@ -29,6 +39,7 @@ const scopedStaticPaths = [
     'assets/js/main.js',
     'assets/js/projects-data.js',
     'assets/js/catalog-data.js',
+    'assets/js/catalog-meta.js',
     'assets/js/catalog-home.js',
     'assets/js/cookies.js',
     'assets/js/style-engine.js',
@@ -44,6 +55,7 @@ const scopedStaticPaths = [
     'assets/icon-512-maskable.png',
     'assets/favicon.ico',
     'manifest.json',
+    'data/catalog.json',
     'robots.txt',
     'sitemap.xml',
 ];
@@ -280,3 +292,21 @@ function createOfflineResponse() {
       { headers: { 'Content-Type': 'text/html' } }
   );
 }
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
+});

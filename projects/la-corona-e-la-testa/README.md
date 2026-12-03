@@ -1,5 +1,21 @@
 # LA CORONA E LA TESTA
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Rough cut<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Il contenuto è ancora in fase di montaggio o revisione. Scene, audio, sottotitoli, durata e montaggio possono cambiare prima della versione 1.0.0.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 La leggenda di San Donnino, patrono di Fidenza, in un film animato di circa
 15 minuti disegnato dal vivo nel browser.
 

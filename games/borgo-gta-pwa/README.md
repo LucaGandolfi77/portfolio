@@ -1,5 +1,21 @@
 # BORGO NOTTE
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 An original open-world driving game on the real streets of Fidenza, built on
 the map of [BORGO SAN DONNINO](../borgo-pwa/). Take a car, run deliveries,
 taxi fares and street races, shake off the police and switch between four

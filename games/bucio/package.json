@@ -1,7 +1,7 @@
 {
   "name": "bucio",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "BUCIO — un buco nero low-poly che divora una cittadina italiana",
   "scripts": {
@@ -27,5 +27,11 @@
     "test": "test",
     "out": "dist",
     "publishAt": "games/bucio"
+  },
+  "versioning": {
+    "id": "bucio",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

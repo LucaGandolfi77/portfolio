@@ -1,6 +1,6 @@
 {
   "name": "quotesmith",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "QuoteSmith - Offline quote-guessing quiz PWA, 1284 quotes, 32 categories",
   "author": "Luca Gandolfi",
   "license": "MIT",
@@ -25,5 +25,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^6.0.0"
+  },
+  "versioning": {
+    "id": "quotesmith",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

@@ -1,5 +1,21 @@
 # Court Clash — NBA Chest Collector
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 A **single-player, offline-first** collectible card game inspired by Clash Royale's chest loop. Bet virtual coins on simulated NBA matchups, earn XP and levels, build a 5-card lineup, win chests, collect 300 cards and climb the arenas.
 
 - **Live:** https://lucagandolfi77.github.io/portfolio/games/court-clash/

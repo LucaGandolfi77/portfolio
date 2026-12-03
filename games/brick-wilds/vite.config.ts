@@ -1,5 +1,8 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json' with { type: 'json' };
+
+const APP_VERSION = pkg.version;
 
 export default defineConfig({
   base: './',
@@ -30,7 +33,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: null,
       workbox: {
-        cacheId: 'brick-wilds',
+        cacheId: `brick-wilds-${APP_VERSION}`,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

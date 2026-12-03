@@ -1,6 +1,6 @@
 {
   "name": "countdown-to-san-dunen",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Countdown to San Dunén — il countdown goliardico al 9 ottobre, giorno di San Donnino patrono di Fidenza. HTML, CSS e JavaScript puri: nessuna build, nessuna dipendenza.",
@@ -12,5 +12,11 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "versioning": {
+    "id": "countdown-to-san-dunen",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

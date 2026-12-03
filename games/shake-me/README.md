@@ -1,5 +1,21 @@
 # Shake Me 🍸 — il bar di Tobia
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Dietro il bancone di un piccolo bar sotto i portici prepari i **102 cocktail ufficiali IBA** e 10 analcolici della casa. Tobia, barman in pensione, assaggia e giudica. Gioco originale per adulti (avviso 18+): nessun acquisto, nessuna pubblicità, nessun drink vero.
 
 PWA offline in JavaScript vanilla (ES module), disegni SVG, audio sintetizzato, senza build.

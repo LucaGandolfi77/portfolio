@@ -1,6 +1,15 @@
+// versioning:start
+const __VERSIONED_APP_ID = "face-compare-ai";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["pf-face-compare-shell-v2"];
+const __VERSIONED_LEGACY_PREFIXES = ["pf-face-compare-shell-"];
+// versioning:end
+
 /* Face Compare — service worker.
    La shell è versionata; modello e WASM di MediaPipe vengono cachati al primo uso. */
-var CACHE = 'pf-face-compare-shell-v2';
+var CACHE = __VERSIONED_CACHE_NAME;
 
 var CORE = [
   './',
@@ -54,5 +63,23 @@ self.addEventListener('fetch', function (event) {
         return response;
       });
     })
+  );
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
   );
 });

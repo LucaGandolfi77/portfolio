@@ -1,5 +1,21 @@
 # Luca Gandolfi — Portfolio
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Personal portfolio, projects and games by Luca Gandolfi: a static homepage plus
 about 220 independent browser apps, most of them installable PWAs, all served
 from GitHub Pages.
@@ -43,6 +59,8 @@ npm run build        # build _site/ (also runs npm ci, tests and builds of the V
 npm run build:fast   # same, without the Vite apps
 npm run serve        # preview _site/ at http://localhost:4180/portfolio/
 npm test             # every app's tests, discovered by convention
+npm run versions:check   # catalog, README/CHANGELOG and PWA cache coherence
+npm run versions:test    # versioning tooling tests
 npm run check        # syntax of all JS + tests + audits (what CI runs)
 npm run e2e          # Playwright suites in tools/quality
 ```
@@ -83,6 +101,22 @@ root-relative paths (`/sw.js`, `/icons/…`) fail locally instead of only online
 
 Build output is never committed (`.gitignore`). Today this applies to
 `projects/verso-il-17` and `games/coverage-galaxy`.
+
+## Versioning
+
+The website and every published item have independent `0.x` versions. The
+authoritative sources are `package.json` (when present) or `version.json`;
+`data/catalog.json` is generated from them. See
+[docs/VERSIONING.md](docs/VERSIONING.md) and
+[docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md).
+
+```bash
+npm run versions:discover
+npm run versions:generate
+npm run versions:validate
+npm run versions:set -- --id <item-id> --version 0.x.y
+npm run versions:check-caches
+```
 
 ## Adding a new app
 

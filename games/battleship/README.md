@@ -1,5 +1,21 @@
 # ⚓ Battleship Commander
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Archived<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Sparatutto navale top-down trasformato in una PWA completa e profonda: 15 missioni, 7 modalità, AI adattiva, salvataggi e controlli mobile. Tutto offline, senza server.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/games/battleship/>

@@ -1,5 +1,21 @@
 # Bar Blu
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 **Sette notti in via Padova.** A novel you play, set in a bar on a street corner in Milan.
 
 It began as the cozy game `bar-blu` in the random repository. That version had customers to serve, fortune machines and memories to collect. This version rewrites the story from scratch and changes the architecture. The graphics are new as well: the places are built and lit in Blender, and the characters are shadow-theatre silhouettes.

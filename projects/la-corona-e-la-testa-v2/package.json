@@ -1,7 +1,7 @@
 {
   "name": "la-corona-e-la-testa-v2",
   "private": true,
-  "version": "3.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,5 +26,11 @@
   },
   "dependencies": {
     "three": "0.186.1"
+  },
+  "versioning": {
+    "id": "la-corona-e-la-testa-v2",
+    "type": "film",
+    "status": "rough-cut",
+    "releaseDate": "2026-12-03"
   }
 }

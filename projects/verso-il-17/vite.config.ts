@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const APP_VERSION = process.env.npm_package_version || '0.1.0';
+
 /**
  * Configurazione Vite + PWA.
  *
@@ -84,6 +86,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        cacheId: `verso-il-17-${APP_VERSION}`,
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         // L'app è minuscola: una precache completa tiene il primo avvio sotto il secondo.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

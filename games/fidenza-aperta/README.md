@@ -1,5 +1,21 @@
 # FIDENZA APERTA
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Gioco originale a mondo aperto sulle strade vere di Fidenza. La città è quella
 di [Fidenza 3D](../../projects/fidenza-3d/), ricostruita in Blender dai dati di
 OpenStreetMap: centro e periferia, circa 4.900 edifici. I veicoli e gli interni sono modellati in

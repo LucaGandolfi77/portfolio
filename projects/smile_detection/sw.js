@@ -1,5 +1,14 @@
+// versioning:start
+const __VERSIONED_APP_ID = "smile-detection";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["pf-smile-detection-shell-v2"];
+const __VERSIONED_LEGACY_PREFIXES = ["pf-smile-detection-shell-"];
+// versioning:end
+
 /* Smile Detection — service worker */
-var CACHE = 'pf-smile-detection-shell-v2';
+var CACHE = __VERSIONED_CACHE_NAME;
 var ASSETS = [
   './',
   './index.html',
@@ -59,4 +68,22 @@ self.addEventListener('fetch', function (event) {
   }
 
   event.respondWith(caches.match(event.request).then(function (hit) { return hit || fetch(event.request); }));
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
 });

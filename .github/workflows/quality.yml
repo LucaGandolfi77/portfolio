@@ -9,6 +9,10 @@ permissions:
   contents: read
 
 jobs:
+  versioning:
+    name: Versioning
+    uses: ./.github/workflows/version-validation.yml
+
   static-and-unit:
     name: Syntax, unit tests, audits
     runs-on: ubuntu-latest

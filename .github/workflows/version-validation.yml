@@ -1,0 +1,38 @@
+name: Version validation
+
+on:
+  pull_request:
+  push:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: SemVer, catalog, README, CHANGELOG, PWA caches
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies (only when a root lockfile exists)
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+
+      - name: Generated catalog must be up to date
+        run: npm run versions:generate -- --check
+
+      - name: Validate versions, README, CHANGELOG and film metadata
+        run: npm run versions:validate
+
+      - name: Validate service worker caches
+        run: npm run versions:check-caches
+
+      - name: Versioning tests
+        run: npm run versions:test

@@ -1,8 +1,17 @@
+// versioning:start
+const __VERSIONED_APP_ID = "miraggio-hotel";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["miraggio-v2"];
+const __VERSIONED_LEGACY_PREFIXES = [];
+// versioning:end
+
 // Cache cleanup: delete only older versions of THIS app's cache (same name
 // stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
 // (lucagandolfi77.github.io) and their caches must not be touched.
 /* Miraggio Hotel — service worker (cache-first per il gioco) */
-var CACHE = 'miraggio-v2';
+var CACHE = __VERSIONED_CACHE_NAME;
 var CORE = [
   './',
   './index.html',
@@ -40,5 +49,23 @@ self.addEventListener('fetch', function (event) {
     }).catch(function () {
       if (req.mode === 'navigate') return caches.match('./index.html');
     })
+  );
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
   );
 });

@@ -1,7 +1,7 @@
 {
   "name": "after-dusk",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "After Dusk — A first-person 3D psychological thriller PWA about overcoming the fear of dark shadows at night.",
   "scripts": {
@@ -30,5 +30,11 @@
     "test": "test",
     "out": "dist",
     "publishAt": "games/after-dusk"
+  },
+  "versioning": {
+    "id": "after-dusk",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

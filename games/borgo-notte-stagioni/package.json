@@ -1,7 +1,7 @@
 {
   "name": "borgo-notte-stagioni",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "BORGO NOTTE: Quattro Stagioni — an original open-world story game on the real streets of Fidenza, with day phases, seasons, weather, seasonal events, twelve story missions and an in-engine opening film. Mobile-first PWA.",
   "scripts": {
@@ -26,5 +26,11 @@
     "test": "test",
     "out": "dist",
     "publishAt": "games/borgo-notte-stagioni"
+  },
+  "versioning": {
+    "id": "borgo-notte-stagioni",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

@@ -1,5 +1,21 @@
 # 🤖 Tiny AI
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Chat con modelli linguistici piccoli che girano **davvero nel browser**: Transformers.js (ONNX, WebGPU → WASM), WebLLM, OpenRouter e backend avanzati. Interfaccia liquid glass, EN/IT, PWA offline, nessun dato inviato a terzi tranne le chiamate esplicite all'API cloud.
 
 ## Verifica modelli (2026-11-24)

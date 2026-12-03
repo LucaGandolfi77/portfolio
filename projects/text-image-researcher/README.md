@@ -1,5 +1,21 @@
 # 🔍 Web Content Researcher
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Cerca parole chiave su un sito web e, opzionalmente, sulle sue sottopagine. Raccoglie link, immagini, testo, titoli, meta e sorgente, li ordina per rilevanza e li esporta in più formati. Tutto in un'app statica con interfaccia liquid glass bilingue.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/text-image-researcher/>

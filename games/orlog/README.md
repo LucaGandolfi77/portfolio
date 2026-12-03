@@ -1,5 +1,21 @@
 # ⚔️ Orlog — Viking Dice Duel
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Un duello di dadi vichingo con 11 favori degli dèi, reliquie, talenti, 10 boss e 6 modalità. Tutto offline, PWA installabile su GitHub Pages, con interfaccia liquid glass nordica.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/games/orlog/>

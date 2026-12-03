@@ -1,5 +1,21 @@
 # FACE//LAB — Ridiculous Selfie Lenses
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Specchio selfie in stile Snapchat: scegli una lente dal carosello, trascina gli sticker sul volto, scatta e salva tutto sul dispositivo. 68 landmark AI tracciano il viso in tempo reale; la modalità Tech mantiene la telemetria e la mesh 3D.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/face-lab/>

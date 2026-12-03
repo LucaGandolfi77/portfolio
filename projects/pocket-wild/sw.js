@@ -1,3 +1,12 @@
+// versioning:start
+const __VERSIONED_APP_ID = "pocket-wild";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = ["pocketwild-v15"];
+const __VERSIONED_LEGACY_PREFIXES = ["pocketwild-"];
+// versioning:end
+
 // Cache cleanup: delete only older versions of THIS app's cache (same name
 // stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
 // (lucagandolfi77.github.io) and their caches must not be touched.
@@ -5,7 +14,7 @@
  * Cache-first per gli asset dell'app; il gioco è un singolo file, quindi
  * la shell intera sta in poche decine di KB. Bump CACHE_VERSION per invalidare. */
 'use strict';
-const CACHE_VERSION = 'pocketwild-v15';
+const CACHE_VERSION = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './',
   './index.html',
@@ -78,5 +87,23 @@ self.addEventListener('fetch', e => {
       }).catch(() => hit);
       return hit || fetched;
     })
+  );
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
   );
 });

@@ -1,5 +1,21 @@
 # CSI: Fidenza — Orazio Caino in provincia di Parma
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Parodia di **CSI: Miami** ambientata a **Fidenza**, provincia di Parma.
 Stessa squadra di [CSI: Milano](../csi-milano/): Orazio Caino è stato
 trasferito a Fidenza per un caso... e non è mai ripartito. Stessa grafica,

@@ -1,6 +1,6 @@
 {
   "name": "card-games",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
     "start": "node server/index.js",
@@ -10,5 +10,11 @@
   "dependencies": {
     "express": "^4.21.0",
     "socket.io": "^4.7.5"
+  },
+  "versioning": {
+    "id": "card-games",
+    "type": "game",
+    "status": "archived",
+    "releaseDate": "2026-12-03"
   }
 }

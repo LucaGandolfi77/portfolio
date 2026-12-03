@@ -1,5 +1,21 @@
 # Mani d'Oliva
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Sei un portiere, dai 15 ai 40 anni, un rigore alla volta. Leggi il rigorista, tuffati con un dito,
 gira la **slot dell'oliva** e diventa il numero 1 di sempre.
 

@@ -1,5 +1,21 @@
 # ✨ Mystic Quest — Sky Herd Rescue
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Archived<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Avventura **mobile-first** e **offline** per GitHub Pages: guida Luma attraverso cinque regni, raccogli 15 stelle reali e libera gli spiriti con la lanterna. Build-free, ES module, Canvas 2D e WebAudio.
 
 ## Quickstart

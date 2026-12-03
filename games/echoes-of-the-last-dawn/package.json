@@ -1,6 +1,6 @@
 {
   "name": "echoes-of-the-last-dawn",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "L'Ultimo Rintocco - JRPG a turni con parry, Three.js low-poly",
   "author": "Luca Gandolfi",
   "license": "MIT",
@@ -25,5 +25,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^6.0.0"
+  },
+  "versioning": {
+    "id": "echoes-last-dawn",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

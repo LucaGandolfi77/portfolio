@@ -1,8 +1,17 @@
+// versioning:start
+const __VERSIONED_APP_ID = "coverage-galaxy";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = [];
+const __VERSIONED_LEGACY_PREFIXES = ["coverage-galaxy-"];
+// versioning:end
+
 // Coverage Galaxy — service worker (copiato da Vite in site/ a ogni build).
 // Precache minimo della shell; i bundle con hash in assets/ vengono messi in
 // cache al primo uso, quindi non serve elencarli qui a ogni build.
 // __BUILD_ID__ viene sostituito con lo SHA del commit dalla build del sito.
-const CACHE_NAME = 'coverage-galaxy-__BUILD_ID__';
+const CACHE_NAME = __VERSIONED_CACHE_NAME;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -32,5 +41,23 @@ self.addEventListener('fetch', (e) => {
         }
         return resp;
       })))
+  );
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
   );
 });

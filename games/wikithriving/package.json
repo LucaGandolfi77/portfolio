@@ -1,6 +1,6 @@
 {
   "name": "wikithriving",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "WikiThriving — Life Skills Gamified",
   "author": "Luca Gandolfi",
   "license": "MIT",
@@ -24,5 +24,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^6.0.0"
+  },
+  "versioning": {
+    "id": "wikithriving",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

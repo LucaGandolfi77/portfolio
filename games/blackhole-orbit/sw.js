@@ -1,7 +1,16 @@
+// versioning:start
+const __VERSIONED_APP_ID = "blackhole-orbit";
+const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_BUILD_ID = "__BUILD_ID__";
+const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const __VERSIONED_LEGACY_NAMES = [];
+const __VERSIONED_LEGACY_PREFIXES = ["blackhole-orbit-"];
+// versioning:end
+
 // BlackHoleOrbit — offline service worker (portfolio PWA kit). __BUILD_ID__ becomes the
 // commit SHA at deploy; only caches with this game's prefix are removed.
 const PREFIX = 'blackhole-orbit-';
-const CACHE = PREFIX + '__BUILD_ID__';
+const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './',
   './index.html',
@@ -39,4 +48,22 @@ self.addEventListener('fetch', (e) => {
     const fresh = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
     return hit || fresh;
   })));
+});
+
+// versioning:cleanup
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) =>
+            !name.startsWith(__VERSIONED_CACHE_NAME) &&
+            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+              __VERSIONED_LEGACY_NAMES.includes(name) ||
+              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
+          )
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
 });

@@ -1,5 +1,21 @@
 # WikiThriving — The Field Guide to Your Life
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 The Duolingo of life · 18 Realms · 326 Lessons · 145 Quiz Questions · 195 Quotes · 32 Books · 25 Poems · 180+ Countries · Offline PWA
 
 ## How to Install

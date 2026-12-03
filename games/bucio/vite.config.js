@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const APP_VERSION = process.env.npm_package_version || '0.1.0';
+
 export default defineConfig({
   base: './',
   build: {
@@ -17,6 +19,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: null,
       workbox: {
+        cacheId: `bucio-${APP_VERSION}`,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,glb}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

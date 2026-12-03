@@ -1,0 +1,23 @@
+{
+  "website": {
+    "name": "Luca Gandolfi — Portfolio",
+    "status": "alpha",
+    "updated": "2026-12-03"
+  },
+  "canonicalIds": {
+    "projects/coloring": "coloring-studio",
+    "games/slot-collect": "slot-collect"
+  },
+  "films": [
+    "projects/les-miserables-film",
+    "projects/la-corona-e-la-testa",
+    "projects/la-corona-e-la-testa-v2"
+  ],
+  "excludeDirs": [
+    "projects/quizzes"
+  ],
+  "quizzesHub": "quiz-lab",
+  "urls": {
+    "projects/verso-il-17": "verso-il-17/"
+  }
+}

@@ -1,5 +1,21 @@
 # SCARLIUS — Free Beer Party 🍺
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Alpha<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 Avventura grafica **punta-e-clicca** (stile Monkey Island / Thimbleweed Park moderno) in una notte
 folle dentro lo **Scarlius**, un bar iconico e vibrante. PWA con **Phaser 3**, ottimizzata per
 **iPhone (verticale 9:16, tap a una mano, inventario a comparsa in basso)**. UI in **italiano**

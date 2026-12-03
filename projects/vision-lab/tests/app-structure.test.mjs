@@ -135,7 +135,10 @@ test('asset locali, MediaPipe vendorizzato e manifest PWA', () => {
 
 test('service worker: shell versionata e cache dei moduli', () => {
   const sw = read('sw.js');
-  assert.match(sw, /var CACHE = 'pf-vision-lab-shell-v1'/);
+  assert.match(sw, /const __VERSIONED_APP_ID = "vision-lab"/);
+  assert.match(sw, /const __VERSIONED_CACHE_NAME = `\$\{__VERSIONED_APP_ID\}--/);
+  assert.match(sw, /var CACHE = __VERSIONED_CACHE_NAME/);
+  assert.match(sw, /pf-vision-lab-shell-v1/);
   for (const event of ['install', 'activate', 'fetch']) {
     assert.match(sw, new RegExp(`addEventListener\\('${event}'`));
   }

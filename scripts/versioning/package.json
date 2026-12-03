@@ -1,0 +1,6 @@
+{
+  "name": "@portfolio/versioning",
+  "private": true,
+  "type": "module",
+  "description": "Versioning tooling for the portfolio monorepo. No dependencies."
+}

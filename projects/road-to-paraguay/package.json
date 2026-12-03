@@ -1,6 +1,6 @@
 {
   "name": "road-to-paraguay",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Road to Paraguay — il diario del Monza Precision Team verso i Campionati del Mondo. HTML, CSS e JavaScript puri: nessuna build, nessuna dipendenza.",
@@ -11,5 +11,11 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "versioning": {
+    "id": "road-to-paraguay",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

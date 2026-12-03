@@ -130,8 +130,12 @@ test('asset locali, manifest, icone e Leaflet vendorizzato', () => {
 
 test('service worker: shell, tile cache e moduli in cache', () => {
   const sw = read('sw.js');
-  assert.match(sw, /var SHELL_CACHE = 'pf-atlas-shell-v1'/);
-  assert.match(sw, /var TILE_CACHE = 'pf-atlas-tiles-v1'/);
+  assert.match(sw, /const __VERSIONED_APP_ID = "atlas"/);
+  assert.match(sw, /const __VERSIONED_CACHE_NAME = `\$\{__VERSIONED_APP_ID\}--/);
+  assert.match(sw, /var SHELL_CACHE = __VERSIONED_CACHE_NAME \+ "-shell"/);
+  assert.match(sw, /var TILE_CACHE = __VERSIONED_CACHE_NAME \+ "-tiles"/);
+  assert.match(sw, /pf-atlas-shell-v1/);
+  assert.match(sw, /pf-atlas-tiles-v1/);
   assert.match(sw, /var TILE_LIMIT = 180/);
   for (const event of ['install', 'activate', 'fetch']) {
     assert.match(sw, new RegExp(`addEventListener\\('${event}'`));

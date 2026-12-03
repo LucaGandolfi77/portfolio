@@ -1,6 +1,6 @@
 {
   "name": "orto-magico",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Orto Magico — Coltiva, annaffia, raccogli. Idle gardening simulation.",
   "author": "Luca Gandolfi",
   "license": "MIT",
@@ -25,5 +25,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^6.0.0"
+  },
+  "versioning": {
+    "id": "orto-magico",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

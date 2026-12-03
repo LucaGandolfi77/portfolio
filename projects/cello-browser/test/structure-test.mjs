@@ -41,7 +41,7 @@ run('entry point wires manifest and service worker', () => {
   ok(html.includes('rel="manifest"') && html.includes('href="./manifest.webmanifest"'));
   ok(html.includes("register('./sw.js'"));
 });
-run('service worker cache is versioned', () => ok(/const CACHE = 'cello-os-v\d+'/.test(sw)));
+run('service worker cache is versioned', () => ok(/const __VERSIONED_CACHE_NAME = `\$\{__VERSIONED_APP_ID\}--/.test(sw) && /const CACHE = __VERSIONED_CACHE_NAME/.test(sw)));
 run('service worker precaches every OS module', () => {
   MODULES.forEach(m => ok(sw.includes("'./" + m + "'"), 'not precached: ' + m));
 });

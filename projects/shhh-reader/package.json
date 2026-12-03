@@ -1,6 +1,6 @@
 {
   "name": "shhh-reader",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "SHHH – Il lettore che ha bisogno di silenzio. Leggi libri e web; il rumore punisce la lettura.",
   "private": true,
   "license": "MIT",
@@ -9,7 +9,23 @@
     "icons": "node tools/generate-icons.mjs",
     "lint": "node --check app.js && node --check js/audio.js && node --check js/reader.js && node --check js/browser.js && node --check sw.js"
   },
-  "keywords": ["reading", "focus", "pwa", "silent", "ebook", "deep-work"],
+  "keywords": [
+    "reading",
+    "focus",
+    "pwa",
+    "silent",
+    "ebook",
+    "deep-work"
+  ],
   "author": "Portfolio",
-  "repository": { "type": "git", "url": "https://github.com/portfolio/shhh-reader" }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/portfolio/shhh-reader"
+  },
+  "versioning": {
+    "id": "shhh-reader",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
+  }
 }

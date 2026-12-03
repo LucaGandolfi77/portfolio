@@ -1,7 +1,7 @@
 {
   "name": "brick-wilds",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Brick-Wilds: Synth-Beast Chronicles — An isometric 3D brick-built diorama action-adventure PWA with elemental weak-point combat, Hearth-Haven village customization, and 2-player local co-op.",
   "scripts": {
@@ -28,5 +28,11 @@
     "test": "test",
     "out": "site",
     "publishAt": "games/brick-wilds/site"
+  },
+  "versioning": {
+    "id": "brick-wilds",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }
