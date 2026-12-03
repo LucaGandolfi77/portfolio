@@ -1479,6 +1479,23 @@
       }
     },
     {
+      "id": "nori-nook-pwa",
+      "type": "game",
+      "title": "Nori Nook — Little Sushi, Big Dreams",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "games/nori-nook-pwa/",
+      "dir": "games/nori-nook-pwa",
+      "source": "games/nori-nook-pwa/package.json",
+      "readme": "games/nori-nook-pwa/README.md",
+      "changelog": "games/nori-nook-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/nori-nook-pwa/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
       "id": "orlog",
       "type": "game",
       "title": "Orlog",
