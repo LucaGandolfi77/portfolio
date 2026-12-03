@@ -1936,6 +1936,26 @@
       }
     },
     {
+      "id": "sand-loop-pwa",
+      "type": "game",
+      "title": "Sand Loop",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "games/sand-loop-pwa/",
+      "dir": "games/sand-loop-pwa",
+      "source": "games/sand-loop-pwa/version.json",
+      "readme": "games/sand-loop-pwa/README.md",
+      "changelog": "games/sand-loop-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/sand-loop-pwa/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/sand-loop-pwa/manifest.json",
+        "serviceWorker": "games/sand-loop-pwa/sw.js"
+      }
+    },
+    {
       "id": "scalpel",
       "type": "game",
       "title": "Scalpel — Surgical Stories",
