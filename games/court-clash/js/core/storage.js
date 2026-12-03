@@ -53,7 +53,9 @@ export function defaults() {
     },
     history: [],
     settings: {
-      lang: 'en',
+      // Italian players get the Italian copy on first run; the selector in
+      // Settings still switches language at any time.
+      lang: (typeof navigator !== 'undefined' && /^it\b/i.test(navigator.language || '')) ? 'it' : 'en',
       sound: true,
       fastReveal: false,
       onboarded: false,

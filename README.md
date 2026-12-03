@@ -86,6 +86,11 @@ root-relative paths (`/sw.js`, `/icons/…`) fail locally instead of only online
    - it generates `sitemap.xml` from `config/seo.json` and the whole catalog.
 3. **Deploy** uploads `_site/` to GitHub Pages.
 
+> **Repository setting:** in Settings → Pages → Build and deployment, the
+> source must be **GitHub Actions**. If it is “Deploy from a branch”, Pages
+> publishes the raw repository and Vite apps load their `src/main.ts` entry
+> instead of the compiled bundle.
+
 ### Apps with a build step
 
 ```jsonc
