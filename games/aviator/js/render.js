@@ -2,6 +2,8 @@
 
 import { STR, TARGET, CLASSIC_BANK, MILESTONES } from './config.js';
 import { world } from './world.js';
+import { drawMinimal } from './minimal.js';
+import { look } from './look.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -260,7 +262,7 @@ function puff(ctx, x, y, r, color, alpha) {
 
 /* behind the plane: the ribbon it has flown, speed lines, exhaust smoke */
 function drawBehind(ctx, d, w, h, dt, tail, speed) {
-  if (d.phase === 'flying' || d.phase === 'jumped') {
+  if (dt > 0 && (d.phase === 'flying' || d.phase === 'jumped')) {
     fxs.trail.push({ x: tail.x, y: tail.y });
     if (fxs.trail.length > 70) fxs.trail.shift();
     if (Math.random() < dt * 30) {
@@ -271,7 +273,7 @@ function drawBehind(ctx, d, w, h, dt, tail, speed) {
     }
   }
   for (const p of fxs.trail) p.x -= speed * 22 * dt;
-  if (d.phase === 'crashed') fxs.trail.splice(0, 2);
+  if (dt > 0 && d.phase === 'crashed') fxs.trail.splice(0, 2);
   if (fxs.trail.length > 2) {
     ctx.save();
     ctx.lineCap = 'round';
@@ -429,8 +431,18 @@ export function draw(ctx, game, view, t) {
   const { w, h } = view;
   if (fxs.data !== d) { reset(d); world()?.clearDebris(); }
   const now = performance.now();
-  const dt = clamp((now - (fxs.last || now)) / 1000, 0, 0.05);
+  const paused = game.status === 'paused';
+  const dt = paused ? 0 : clamp((now - (fxs.last || now)) / 1000, 0, 0.05);
   fxs.last = now;
+
+  if (look.minimal) {
+    d.events.length = 0;
+    fxs.data = null;          // the 3D effects start clean when switched back
+    drawMinimal(ctx, d, w, h);
+    drawHud(ctx, game, d, w, h, t, dt);
+    if (paused) drawPause(ctx, game, w, h);
+    return;
+  }
 
   const W = world();
   if (W) W.resize(w, h, view.dpr);
@@ -447,7 +459,7 @@ export function draw(ctx, game, view, t) {
   takeEvents(d, W, w, h);
 
   ctx.save();
-  if (fxs.shake > 0.2) {
+  if (fxs.shake > 0.2 && !paused) {
     ctx.translate((Math.random() - 0.5) * fxs.shake, (Math.random() - 0.5) * fxs.shake);
     fxs.shake *= Math.pow(0.02, dt);
   }
@@ -490,5 +502,13 @@ export function draw(ctx, game, view, t) {
     ctx.fillRect(0, 0, w, h);
   }
   drawHud(ctx, game, d, w, h, t, dt);
+  if (paused) drawPause(ctx, game, w, h);
+}
+
+function drawPause(ctx, game, w, h) {
+  const L = STR[game.i18n?.getLang?.()] || STR.en;
+  ctx.fillStyle = 'rgba(5,8,24,.55)';
+  ctx.fillRect(0, 0, w, h);
+  label(ctx, L.paused, w / 2, h / 2, 40, '#fff', 900, w - 24);
 }
 

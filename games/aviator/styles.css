@@ -1,1 +1,4 @@
 /* Aviator — local tweaks */
+.av-controls{position:fixed;right:10px;top:68px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.av-controls button{pointer-events:auto;width:48px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(8,12,40,.6);color:#fff;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}

@@ -26,3 +26,5 @@ I modelli sono originali, fatti in Blender, e disegnati con three.js:
 ```bash
 blender -b --factory-startup -P blender/build_models.py
 ```
+
+In volo ci sono due pulsanti: pausa (anche P o Esc) e MINI/3D, che alterna la grafica 3D con quella minimale (griglia e curva).

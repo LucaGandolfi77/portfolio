@@ -5,7 +5,7 @@ export const STR = {
     best: 'BEST', lang: 'IT / EN', win: 'MISSION CLEAR', lose: 'CRASHED',
     easy: 'ROOKIE', normal: 'PILOT', hard: 'ACE',
     modes: { classic: 'CLASSIC', mission: 'MISSIONS', survival: 'SURVIVAL' },
-    cashout: 'JUMP & CASH', takeoff: 'TAKE-OFF IN', jumped: 'YOU JUMPED AT', flew: 'THE PLANE REACHED', boom: 'BOOM AT', waiting: 'HOLD ON…', bank: 'BANK', goal: 'GOAL', tapHint: 'TAP / SPACE to jump', round: 'ROUND', target: 'TARGET', fuel: 'FUEL',
+    paused: 'PAUSED', pause: 'Pause', resume: 'Resume', look3d: '3D graphics', lookMinimal: 'Minimal graphics', cashout: 'JUMP & CASH', takeoff: 'TAKE-OFF IN', jumped: 'YOU JUMPED AT', flew: 'THE PLANE REACHED', boom: 'BOOM AT', waiting: 'HOLD ON…', bank: 'BANK', goal: 'GOAL', tapHint: 'TAP / SPACE to jump', round: 'ROUND', target: 'TARGET', fuel: 'FUEL',
     missions: ['Cash out above ×2', 'Reach ×5', 'Survive 5 rounds']
   },
   it: {
@@ -14,7 +14,7 @@ export const STR = {
     best: 'RECORD', lang: 'IT / EN', win: 'MISSIONE COMPLETATA', lose: 'SCHIANTATO',
     easy: 'ESORDIENTE', normal: 'PILOTA', hard: 'ASSO',
     modes: { classic: 'CLASSICA', mission: 'MISSIONI', survival: 'SOPRAVVIVENZA' },
-    cashout: 'LANCIATI E INCASSA', takeoff: 'DECOLLO TRA', jumped: 'TI SEI LANCIATO A', flew: 'L’AEREO È ARRIVATO A', boom: 'BOTTO A', waiting: 'ALLACCIATI…', bank: 'CASSA', goal: 'OBIETTIVO', tapHint: 'TOCCA / SPAZIO per lanciarti', round: 'ROUND', target: 'OBIETTIVO', fuel: 'CARBURANTE',
+    paused: 'PAUSA', pause: 'Pausa', resume: 'Riprendi', look3d: 'Grafica 3D', lookMinimal: 'Grafica minimale', cashout: 'LANCIATI E INCASSA', takeoff: 'DECOLLO TRA', jumped: 'TI SEI LANCIATO A', flew: 'L’AEREO È ARRIVATO A', boom: 'BOTTO A', waiting: 'ALLACCIATI…', bank: 'CASSA', goal: 'OBIETTIVO', tapHint: 'TOCCA / SPAZIO per lanciarti', round: 'ROUND', target: 'OBIETTIVO', fuel: 'CARBURANTE',
     missions: ['Incassa sopra ×2', 'Raggiungi ×5', 'Sopravvivi 5 round']
   }
 };
