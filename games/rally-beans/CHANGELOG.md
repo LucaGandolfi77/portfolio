@@ -10,6 +10,17 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- Modelli Blender (milestone M5): il Bean (con shape key squash/stretch) e due campi (Rooftop in cemento al tramonto e Piazza in
+  terra battuta), generati da script Python headless in `blender/` ed esportati in GLB (circa 0,2 MB e 3k triangoli per campo).
+- Il campo scelto cambia la fisica (cemento o terra battuta); i dati (superficie, cielo, punti di partenza, ruoli di rete e muro)
+  sono letti dagli extras del GLB e confrontati con le regole del gioco.
+- Caricatore GLTF condiviso in `games/_vendor/three-addons`, fallback procedurale se i modelli non si caricano.
+- 11 nuovi test unitari (budget, struttura dei GLB, coerenza dati/codice, peso del primo caricamento) e 4 e2e.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

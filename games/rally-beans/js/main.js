@@ -21,7 +21,7 @@ let state = { phase: 'frame', hint: 'step_in', progress: 0, hand: null, sRef: nu
 let seated = false, speed = 0, flashAt = 0, trail = [], dark = false, lastRaiseT = 0;
 let rec = null;
 let game = null, world = null, worldLoading = null, loadingWorld = false, kind = null;      // kind: 'marathon' | 'match'
-const cfg = { opp: 'wall', len: 3 };
+const cfg = { opp: 'wall', len: 3, court: 'hard' };
 const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a };
 const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
 
@@ -116,16 +116,18 @@ async function startMatch(k) {
   }
   const best = game && kind === 'marathon' ? game.best : 0;
   const common = { hand: session.hand, wide: seated ? 1.5 : 1, latency: mode === 'camera' ? CAMERA_LATENCY_MS : 0 };
+  const surfaceFor = () => (world.courtMeta && world.courtMeta.surface) || 'hard';
+  await Promise.all([world.useCourt(cfg.court), world.upgradeBeans()]);          // the Blender models; falls back to the procedural ones
   world.setMode(kind); world.setHand(session.hand); world.resize();
   document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   document.body.classList.add('playing', mode === 'camera' ? 'cam' : 'ptr');
   if (kind === 'match') {
-    game = new MatchGame({ ...common, opp: cfg.opp, games: cfg.len });
+    game = new MatchGame({ ...common, surface: surfaceFor(), opp: cfg.opp, games: cfg.len });
     world.setOppColor(OPP_COLORS[cfg.opp]); document.body.classList.add('match');
     $('score').classList.add('hidden'); $('board').classList.remove('hidden'); updateBoard(game.board());
     onGameEvents(game.start(performance.now() + 400));
   } else {
-    game = new MarathonGame(common); game.best = best;
+    game = new MarathonGame({ ...common, surface: surfaceFor() }); game.best = best;
     $('board').classList.add('hidden'); $('score').classList.remove('hidden'); updateScore();
     game.start(performance.now() + 600);
   }
@@ -144,6 +146,7 @@ $('btn-menu').addEventListener('click', backToMenu);
 $('btn-quick').addEventListener('click', () => startMatch('match'));
 $('btn-marathon').addEventListener('click', () => startMatch('marathon'));
 for (const b of document.querySelectorAll('#opp-chips .chip')) b.addEventListener('click', () => { cfg.opp = b.dataset.opp; for (const o of document.querySelectorAll('#opp-chips .chip')) o.classList.toggle('sel', o === b); });
+for (const b of document.querySelectorAll('#court-chips .chip')) b.addEventListener('click', () => { cfg.court = b.dataset.court; for (const o of document.querySelectorAll('#court-chips .chip')) o.classList.toggle('sel', o === b); });
 for (const b of document.querySelectorAll('#len-chips .chip')) b.addEventListener('click', () => { cfg.len = +b.dataset.len; for (const o of document.querySelectorAll('#len-chips .chip')) o.classList.toggle('sel', o === b); });
 
 async function startWithCamera() {

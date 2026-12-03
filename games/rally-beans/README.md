@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -20,9 +20,9 @@ Play tennis with your hand as the racket. The camera reads your body **on your d
 recorded or uploaded) and a toy-like Bean copies your swing. Inspired by the pick-up-and-play feel of
 motion-controlled sports games, with original characters and courts.
 
-**Status: prototype (milestones M1 to M4 of the plan).** You can calibrate, choose your racket hand, play a full
-**Quick Match** against two opponents or the **Wall Marathon** on a procedural 3D court. The Blender courts (M5) and
-the other modes come in the next milestones.
+**Status: prototype (milestones M1 to M5 of the plan).** You can calibrate, choose your racket hand, play a full
+**Quick Match** against two opponents or the **Wall Marathon**, on two courts made in Blender (a dusk **Rooftop** hard court
+and a **Clay Piazza**, which really plays like clay). More courts, opponents and modes come in the next milestones.
 
 Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
 
@@ -45,6 +45,13 @@ Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
 | Lob | slow swing (under 55% of your reference) going up |
 | Drop shot | very slow swing (under 40% of your reference) |
 | Power | peak speed / your reference, 30% to 140%; above 120% is a power shot |
+
+## Courts and characters (M5, Blender)
+
+The Bean and the courts are built by Python scripts for Blender (`blender/`, see its README) and exported as GLB into `models/`
+(courts about 0.2 MB and 3k triangles each, the Bean 0.05 MB). The models carry **data** as glTF extras: the surface (hard or clay
+changes the bounce and the grip of the ball), the sky and fog, spawn points, which parts are the net or the wall. If a model fails to load,
+the game builds the same court and Bean in code and keeps playing. First load is about 9 MB gzipped (the tracker is most of it), checked by a test.
 
 ## Quick Match (M4)
 

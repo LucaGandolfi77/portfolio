@@ -57,9 +57,9 @@ test('without a camera: a swipe is classified by the same detector', async ({ pa
 
 test('without a camera: a real mouse flick over the stage produces a swing event', async ({ page }) => {
   await page.click('#btn-pointer');
-  await page.mouse.move(375, 560);
+  await page.mouse.move(375, 400);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) { await page.mouse.move(375 - i * 10, 560 - i * 30); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 10; i++) { await page.mouse.move(375 - i * 10, 400 - i * 28); await page.waitForTimeout(16); }
   await page.mouse.up();
   const ev = await page.evaluate(() => window.__dbg.session.lastEvent);
   expect(ev).not.toBeNull();
@@ -149,8 +149,9 @@ test('Wall Marathon: leaving the match returns to the title and a new match star
 });
 
 /** Starts a Quick Match against `opp` for `len` games in swipe mode. */
-const openMatch = async (page, opp = 'wall', len = 1) => {
+const openMatch = async (page, opp = 'wall', len = 1, court = 'hard') => {
   await page.click('#btn-pointer');
+  await page.click(`#court-chips [data-court="${court}"]`);
   await page.click(`#opp-chips [data-opp="${opp}"]`);
   await page.click(`#len-chips [data-len="${len}"]`);
   await page.click('#btn-quick');
@@ -196,4 +197,45 @@ test('Quick Match: after a 1-game match the result and the Again / Menu buttons 
   await page.click('#btn-menu');
   await expect(page.locator('#menu')).toBeVisible();
   await expect(page.locator('#board')).toBeHidden();
+});
+
+test('Blender models: the court and the Bean load from GLB, and the clay court gives the game clay physics', async ({ page }) => {
+  await openMatch(page, 'wall', 1, 'clay');
+  await page.waitForFunction(() => window.__dbg.world.courtSource === 'glb' && window.__dbg.world.beanSource === 'glb', null, { timeout: 30000 });
+  expect(await page.evaluate(() => ({ name: window.__dbg.world.courtMeta.name, surface: window.__dbg.game.surface, warnings: window.__dbg.world.courtWarnings }))).toEqual({ name: 'Clay Piazza', surface: 'clay', warnings: [] });
+});
+
+test('Blender models: the Rooftop court is hard, and switching court in the menu loads the other model', async ({ page }) => {
+  await openMatch(page, 'wall', 1, 'hard');
+  await page.waitForFunction(() => window.__dbg.world.courtSource === 'glb');
+  expect(await page.evaluate(() => [window.__dbg.world.courtMeta.name, window.__dbg.game.surface])).toEqual(['Rooftop Hard Court', 'hard']);
+  await page.click('#btn-back');
+  await page.click('#btn-pointer');
+  await page.click('#court-chips [data-court="clay"]'); await page.click('#btn-quick');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.world.courtMeta.id === 'clay', null, { timeout: 30000 });
+  expect(await page.evaluate(() => window.__dbg.game.surface)).toBe('clay');
+});
+
+test.describe('models blocked', () => {
+// Playwright cannot route requests made through a service worker, so the worker is blocked in these tests.
+test.use({ serviceWorkers: 'block' });
+test('Fallback: with every GLB blocked, the procedural court and Bean are used and the match still plays', async ({ page }) => {
+  await page.route('**/*.glb', (route) => route.abort());
+  await openMatch(page, 'wall', 1);
+  await page.waitForFunction(() => window.__dbg.world.courtSource === 'procedural' && window.__dbg.world.beanSource === 'procedural', null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__dbg.game.phase === 'toss', null, { timeout: 15000 });
+  const tc = await page.evaluate(() => window.__dbg.game.plan.tc);
+  await page.waitForFunction((t) => performance.now() >= t + 40, tc, { timeout: 10000 });
+  await swipeAt(page, tc);
+  await page.waitForFunction(() => window.__dbg.game.phase === 'flight' || window.__dbg.game.phase === 'dead', null, { timeout: 5000 });
+  expect(await page.evaluate(() => window.__dbg.world.courtMeta.surface)).toBe('hard');
+});
+
+test('Fallback: Wall Marathon also works with the models blocked', async ({ page }) => {
+  await page.route('**/*.glb', (route) => route.abort());
+  await openMarathon(page);
+  await page.waitForFunction(() => window.__dbg.world.courtSource === 'procedural');
+  for (let i = 0; i < 2; i++) await swipeAt(page, await nextBall(page));
+  await page.waitForFunction(() => window.__dbg.game.shots >= 1, null, { timeout: 20000 });
+});
 });

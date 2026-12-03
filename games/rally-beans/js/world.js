@@ -3,6 +3,9 @@
    API: const w = await createWorld(canvas); w.render(game, now); w.swing(ev, hand); w.burst(color); w.resize(); w.dispose(). */
 import * as THREE from '../../_vendor/three.module.js';
 import { COURT } from './marathon.js';
+import { COURTS, BEAN_URL, loadGLB } from './assets.js';
+import { readCourt, checkCourt } from './court-meta.js';
+import { M } from './match.js';
 
 const BALL_SCALE = 5;                       // the real ball is tiny at 14 m: draw it bigger
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -87,8 +90,13 @@ export async function createWorld(canvas) {
     mesh.position.y = 0.457; netGroup.add(mesh);
     const band = new THREE.Mesh(new THREE.BoxGeometry(12.8, 0.07, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff })); band.position.y = 0.9; netGroup.add(band);
     for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.07, 8), new THREE.MeshStandardMaterial({ color: 0x222222 })); post.position.set(sx * 6.4, 0.535, 0); netGroup.add(post); } }
-  const opp = makeBean(0x6bd0ff); opp.root.rotation.y = Math.PI; opp.root.visible = false; scene.add(opp.root); opp.root.position.set(0, 0, -12.6);
-  const bean = makeBean(0xff8a5b); scene.add(bean.root); bean.root.position.set(0, 0, COURT.playerZ);
+  let opp = makeBean(0x6bd0ff); opp.root.rotation.y = Math.PI; opp.root.visible = false; scene.add(opp.root); opp.root.position.set(0, 0, -12.6);
+  let bean = makeBean(0xff8a5b); scene.add(bean.root); bean.root.position.set(0, 0, COURT.playerZ);
+  const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  const proc = { floor, wallGroup, netGroup };
+  let glb = null, courtSource = 'procedural', beanSource = 'procedural', courtMeta = null, courtWarnings = [], glbCrowd = null;
+  const courtScenes = new Map();
+  const roleVisible = (m) => { if (!glb) return; for (const n of glb.roles.net) n.visible = m === 'match'; for (const n of glb.roles.wall) n.visible = m === 'marathon'; };
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0335 * BALL_SCALE, 16, 12), new THREE.MeshStandardMaterial({ color: 0xd8ff3c, emissive: 0x566b00, roughness: 0.6 }));
   ball.visible = false; scene.add(ball);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35 }));
@@ -118,7 +126,7 @@ export async function createWorld(canvas) {
     const v = game.view, b = v.ball;
     const pT = v.pTarget || { x: (v.phase === 'incoming' && v.contact) ? v.contact.x : bean.root.position.x, z: COURT.playerZ };
     const ringV = v.ring !== undefined ? v.ring : ((v.phase === 'incoming' && v.contact) ? { x: v.contact.x, z: COURT.playerZ, tc: v.tc, lead: 1100 } : null);
-    const mv = (o, t) => { o.position.x += clamp(t.x - o.position.x, -9 * dt, 9 * dt); o.position.z += clamp(t.z - o.position.z, -9 * dt, 9 * dt); };
+    const mv = (o, t) => { const x0 = o.position.x, z0 = o.position.z; o.position.x += clamp(t.x - o.position.x, -9 * dt, 9 * dt); o.position.z += clamp(t.z - o.position.z, -9 * dt, 9 * dt); o.userData.sp = dt > 0 ? Math.hypot(o.position.x - x0, o.position.z - z0) / dt / 9 : 0; };
     mv(bean.root, pT);
     if (v.oTarget) mv(opp.root, v.oTarget);
     // swing animation (0.32 s)
@@ -131,6 +139,13 @@ export async function createWorld(canvas) {
       oSwingT += dt / 0.32; const k = Math.min(1, oSwingT);
       opp.arm.rotation.y = oSide * (-1.1 + 2.2 * k); opp.arm.rotation.z = -0.2 + Math.sin(k * Math.PI) * 0.7;
       if (oSwingT >= 1.15) { oSwingT = -1; opp.arm.rotation.set(0, 0, 0); }
+    }
+    // squash and stretch (shape keys of the Blender Bean): a bob while running, a stretch through the swing
+    for (const [b, sw] of [[bean, swingT], [opp, oSwingT]]) {
+      if (!b.body || !b.body.morphTargetInfluences) continue;
+      const run = (b.root.userData.sp || 0) * (0.5 + 0.5 * Math.sin(now * 0.02));
+      const st = sw >= 0 ? Math.sin(Math.min(1, sw) * Math.PI) : 0;
+      b.body.morphTargetInfluences[b.squashIdx] = clamp(run * 0.5, 0, 0.6); b.body.morphTargetInfluences[b.stretchIdx] = clamp(st * 0.7, 0, 0.8);
     }
     // ball + shadow + trail
     if (b) {
@@ -167,12 +182,63 @@ export async function createWorld(canvas) {
     oppSwing(ev) { oSwingT = 0; oSide = ev && ev.side === 'backhand' ? -1 : 1; },
     /** 'marathon' (a wall at the far end) or 'match' (net, full court, an opponent). */
     setMode(m) {
-      mode = m; wallGroup.visible = m === 'marathon'; netGroup.visible = m === 'match'; opp.root.visible = m === 'match';
+      mode = m; opp.root.visible = m === 'match';
+      if (glb) roleVisible(m); else { wallGroup.visible = m === 'marathon'; netGroup.visible = m === 'match'; }
       setBallScale(m === 'match' ? 8 : BALL_SCALE); bean.root.position.set(0, 0, m === 'match' ? 12.6 : COURT.playerZ);
-      scene.fog.near = m === 'match' ? 45 : 25; scene.fog.far = m === 'match' ? 90 : 60; cam.far = 120; cam.updateProjectionMatrix();
+      if (!glb) { scene.fog.near = m === 'match' ? 45 : 25; scene.fog.far = m === 'match' ? 90 : 60; }
+      cam.far = 260; cam.updateProjectionMatrix();
       cam.fov = innerWidth / innerHeight < 0.8 ? 62 : 50; cam.updateProjectionMatrix();
     },
-    setOppColor(c) { opp.root.children[0].material.color.setHex(c); },
+    setOppColor(c) { if (opp.setColor) opp.setColor(c); },
+    get courtSource() { return courtSource; }, get beanSource() { return beanSource; }, get courtMeta() { return courtMeta; }, get courtWarnings() { return courtWarnings; },
+    /** Switches to court `id`: the Blender GLB when it loads, otherwise the procedural court. Never throws. */
+    async useCourt(id) {
+      let src = 'procedural';
+      try {
+        const g = await loadGLB(COURTS[id].url);
+        let entry = courtScenes.get(id);
+        if (!entry) {
+          const root = g.scene; entry = { root, data: readCourt(root) };
+          for (const n of entry.data.roles.sky) n.traverse((o) => { if (o.isMesh) { o.material = skyMat; o.renderOrder = -1; o.frustumCulled = false; } });
+          const crowdMat = [0xff8a5b, 0x6bd0ff, 0xffd23f, 0xb48cff].map((c) => new THREE.MeshStandardMaterial({ color: c }));
+          entry.data.crowd.forEach((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), crowdMat[i % 4]); m.scale.set(1, 1.3, 0.9); m.position.set(p.x, 0.4, p.z); root.add(m); });
+          courtScenes.set(id, entry);
+        }
+        if (glb && glb.root !== entry.root) scene.remove(glb.root);
+        glb = { root: entry.root, ...entry.data }; if (!entry.root.parent) scene.add(entry.root);
+        courtMeta = glb.info; courtWarnings = checkCourt(glb.info, { base: M.base, half: M.half, service: M.svc, net_height: 0.914, wall_z: COURT.wallZ });
+        for (const w of courtWarnings) console.warn('court model differs from the game rules:', w);
+        proc.floor.visible = false; proc.wallGroup.visible = false; proc.netGroup.visible = false;
+        scene.background = new THREE.Color(glb.info.sky_horizon); scene.fog.color.set(glb.info.fog); scene.fog.near = 90; scene.fog.far = 230;
+        roleVisible(mode); src = 'glb';
+      } catch (e) {
+        console.warn('court model unavailable, using the procedural court:', e && e.message);
+        if (glb) { scene.remove(glb.root); glb = null; }
+        proc.floor.visible = true; proc.wallGroup.visible = mode === 'marathon'; proc.netGroup.visible = mode === 'match';
+        scene.background = new THREE.Color(0x8fd0ff); scene.fog.color.set(0x8fd0ff); scene.fog.near = mode === 'match' ? 45 : 25; scene.fog.far = mode === 'match' ? 90 : 60;
+        courtMeta = { ...readCourt({ userData: {}, children: [] }).info };
+      }
+      courtSource = src; return src;
+    },
+    /** Replaces the procedural Beans with the Blender Bean (shape keys, named parts). Never throws. */
+    async upgradeBeans() {
+      if (beanSource === 'glb') return 'glb';
+      try {
+        const g = await loadGLB(BEAN_URL);
+        const make = (color) => {
+          const root = g.scene.clone(true), find = (n) => { let r = null; root.traverse((o) => { if (o.name === n) r = o; }); return r; };
+          const skins = [];
+          root.traverse((o) => { if (o.isMesh && o.material && o.material.name === 'BeanSkin') { o.material = o.material.clone(); skins.push(o.material); } });
+          const body = find('Bean_Body'), names = (body && body.geometry.morphAttributes.position) ? Object.keys(body.morphTargetDictionary || {}) : [];
+          const b = { root, arm: find('ArmPivot'), racket: find('Racket'), body, squashIdx: body && body.morphTargetDictionary ? body.morphTargetDictionary.squash : 0, stretchIdx: body && body.morphTargetDictionary ? body.morphTargetDictionary.stretch : 1, setColor: (c) => skins.forEach((m) => m.color.setHex(c)) };
+          if (!b.arm) throw new Error('Bean model has no ArmPivot'); b.setColor(color); return b;
+        };
+        const swap = (old, fresh) => { fresh.root.position.copy(old.root.position); fresh.root.rotation.copy(old.root.rotation); fresh.root.visible = old.root.visible; scene.remove(old.root); scene.add(fresh.root); return fresh; };
+        bean = swap(bean, make(0xff8a5b)); opp = swap(opp, make(0x6bd0ff));
+        beanSource = 'glb';
+      } catch (e) { console.warn('Bean model unavailable, using the procedural Bean:', e && e.message); beanSource = 'procedural'; }
+      return beanSource;
+    },
     burst(color = 0xfff2a0, power = false) {
       const b = ball.position; for (let i = 0; i < PN; i++) { pPos.set([b.x, b.y, b.z], i * 3); pVel.set([(Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5], i * 3); }
       parts.material.color.setHex(color); pLife = 0.5; parts.visible = true; if (power) shake = 1;
