@@ -14,6 +14,8 @@ let statusKey = '';
 let world = null;
 let flight = null;
 let missions = null;
+let from = 'school';
+const leaveRoam = () => { from = 'school'; };
 
 function render() {
   document.documentElement.lang = i18n.getLang();
@@ -30,7 +32,7 @@ function render() {
     small.textContent = mode.ready ? i18n.t(`modes.${mode.id}.desc`) : `${i18n.t(`modes.${mode.id}.desc`)} · ${i18n.t('soon')}`;
     button.append(small);
     if (mode.id === 'hangar') button.addEventListener('click', () => showHangar(true));
-    if (mode.id === 'free') button.addEventListener('click', () => flight.start());
+    if (mode.id === 'free') button.addEventListener('click', () => { leaveRoam(); flight.start(); });
     if (mode.id === 'missions' || mode.id === 'school') {
       button.addEventListener('click', () => { $('menu').hidden = true; missions.open(mode.id === 'school' ? 'school' : 'map'); });
     }
@@ -70,16 +72,16 @@ try {
   statusKey = 'preview';
   bindLook($('view'));
   const home = id => { $('menu').hidden = false; $('modes').querySelector(`[data-mode=${id}]`).focus(); };
-  let from = 'school';
   missions = createMissions({
     i18n,
     onFly: (mission, demo) => { from = mission.id.startsWith('school') ? 'school' : 'missions'; flight.start(mission, demo); },
-    onClose: () => home(from)
+    onRoam: id => { from = 'roam'; flight.start(null, false, id); },
+    onClose: () => home(from === 'roam' ? 'missions' : from)
   });
   flight = createFlight({
     world, i18n,
     onFinish: run => missions.finish(run),
-    onExit: mission => { if (mission) missions.back(); else home('free'); }
+    onExit: mission => { if (mission || from === 'roam') missions.back(); else home('free'); }
   });
   let last = 0;
   const loop = ms => {

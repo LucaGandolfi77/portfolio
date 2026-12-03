@@ -3,6 +3,7 @@
 import { SPEC, sag } from '../sim/quad.js';
 import { rate } from '../sim/rates.js';
 import { clamp, rotate, vec } from '../sim/math.js';
+import { actorAt } from '../sim/env.js';
 
 const DEG = Math.PI / 180;
 const NOSE = vec(0, 0, -1), nose = vec(), lean = vec(), local = vec();
@@ -87,6 +88,12 @@ export function createPilot(level) {
     const away = p => Math.hypot(p.x - quad.pos.x, p.y - quad.pos.y, p.z - quad.pos.z);
 
     if (o.type === 'reach') return goTo(quad, o.at, mode, rates);
+    if (o.type === 'follow') {
+      // aim a little ahead of the actor, and above it so hazards pass underneath
+      const a = level.actors.find(x => x.id === o.actor);
+      const there = actorAt(a, run.time + 0.8);
+      return goTo(quad, { x: there.x, y: there.y + 1.5, z: there.z }, mode, rates, 7);
+    }
     if (o.type === 'collect') {
       const left = o.items.find((item, i) => !run.taken.has(i)) ?? o.items[0];
       return goTo(quad, left, mode, rates);
@@ -130,6 +137,6 @@ export function createPilot(level) {
       up.throttle = mode === 'assist' ? 0.95 : 0.8;
       return up;
     }
-    return goTo(quad, { x: 0, y: 7, z: 6 }, mode, rates);
+    return goTo(quad, { x: 0, y: 7, z: level.spawn.z - 6 }, mode, rates);
   };
 }

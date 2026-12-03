@@ -1,6 +1,7 @@
 /* Flight School, the Chrono Map and the briefing card. */
 import school from '../missions/data/school.js';
 import jobs from '../missions/data/hangar.js';
+import eras from '../missions/data/eras.js';
 import { WORLDS } from '../worlds/map.js';
 import { emptySave, licences, rank, record, shards, starCount, unlocked } from '../missions/progress.js';
 import { load, store } from '../../../_kit/storage.js';
@@ -16,44 +17,66 @@ const el = (tag, text, className) => {
 };
 export const stars = flags => [0, 1, 2].map(i => flags?.[i] ? '★' : '☆').join('');
 
-export function createMissions({ i18n, onFly, onClose }) {
+export function createMissions({ i18n, onFly, onRoam, onClose }) {
   const t = (key, vars) => i18n.t(`quest.${key}`, vars);
   const tr = value => value[i18n.getLang()] ?? value.en;
   const save = load(KEY, emptySave());
   let screen = null;       // 'school' | 'map'
   let chosen = null;
 
-  const list = () => screen === 'school' ? school : jobs;
-  const after = mission => [school, jobs].find(set => set.includes(mission))?.[[school, jobs].find(set => set.includes(mission)).indexOf(mission) + 1];
+  let world = 'hangar';
+  const all = [...jobs, ...eras];
+  const inWorld = id => all.filter(m => m.world === id);
+  const list = () => screen === 'school' ? school : inWorld(world);
+  const owned = () => shards(save, all);
+  const isOpen = mission => unlocked(save, mission, owned());
+  const after = mission => {
+    const set = mission.id.startsWith('school') ? school : inWorld(mission.world);
+    return set[set.indexOf(mission) + 1];
+  };
 
   function card(mission, number) {
-    const open = unlocked(save, mission);
+    const open = isOpen(mission);
     const button = el('button', '', 'mission');
     button.type = 'button';
     button.dataset.mission = mission.id;
     button.disabled = !open;
     button.append(el('b', `${number}. ${tr(mission.title)}`),
-      el('small', open ? `${i18n.t(`fly.modes.${mission.mode}`)} · ${stars(save.stars[mission.id])}` : `🔒 ${t('locked')}`));
+      el('small', open ? `${i18n.t(`fly.modes.${mission.mode}`)} · ${stars(save.stars[mission.id])}` : `🔒 ${owned() < (mission.shardsNeeded ?? 0) ? t('needShards', { n: mission.shardsNeeded }) : t('locked')}`));
     button.addEventListener('click', () => brief(mission));
     return button;
   }
 
   function render() {
     if (!screen) return;
-    const owned = shards(save, jobs);
     $('list-title').textContent = t(screen);
     const earned = licences(save).map(id => t(`licence.${id}`)).join(', ') || t('none');
-    $('list-sub').textContent = `${t('rank')} ${rank(save.fp)} · ${save.fp} FP · ${t('shards')} ${owned} · ${t('licences')}: ${earned}`;
+    $('list-sub').textContent = `${t('rank')} ${rank(save.fp)} · ${save.fp} FP · ${t('shards')} ${owned()} · ${t('licences')}: ${earned}`;
     const body = [];
     if (screen === 'map') {
       const worlds = el('ol', '', 'worlds');
       for (const w of WORLDS) {
-        const item = el('li', tr(w.name), w.built ? 'built' : '');
-        if (!w.built) item.append(el('small', `◆ ${w.shards} · ${i18n.t('soon')}`));
+        const item = el('li', '', w.built ? 'built' : '');
+        if (w.built) {
+          const tab = el('button', tr(w.name));
+          tab.type = 'button';
+          tab.dataset.world = w.id;
+          tab.setAttribute('aria-pressed', String(w.id === world));
+          if (w.shards > owned()) tab.append(el('small', `◆ ${w.shards}`));
+          tab.addEventListener('click', () => { world = w.id; render(); });
+          item.append(tab);
+        } else item.append(el('span', tr(w.name)), el('small', `◆ ${w.shards} · ${i18n.t('soon')}`));
         worlds.append(item);
       }
       body.push(worlds);
-      if (!unlocked(save, jobs[0])) body.push(el('p', t('needLicence'), 'note'));
+      if (world === 'hangar' && !isOpen(jobs[0])) body.push(el('p', t('needLicence'), 'note'));
+      if (world !== 'hangar' && owned() >= WORLDS.find(w => w.id === world).shards) {
+        const roam = el('button', t('roam'), 'roam');
+        roam.type = 'button';
+        roam.id = 'roam';
+        roam.addEventListener('click', () => { close(); onRoam(world); });
+        body.push(roam);
+      }
     }
     const grid = el('div', '', 'missions');
     grid.append(...list().map((m, i) => card(m, i + 1)));
@@ -103,7 +126,7 @@ export function createMissions({ i18n, onFly, onClose }) {
       const earned = record(save, run);
       store(KEY, save);
       const next = after(run.mission);
-      return { earned, rank: rank(save.fp), next: next && unlocked(save, next) ? next : null };
+      return { earned, rank: rank(save.fp), next: next && isOpen(next) ? next : null };
     }
   };
 }

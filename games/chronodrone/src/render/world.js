@@ -1,11 +1,14 @@
 /* The three.js hangar: menu backdrop, look-around preview and the flight cameras. */
-import level from '../worlds/hangar.js';
-import { makeCrack, makeDrone, makeGate, makeHangar } from './fallback.js';
+import { LEVELS } from '../worlds/index.js';
+import { actorAt } from '../sim/env.js';
+import { makeActor, makeCrack, makeDrone, makeGate, makeHangar, makeOutdoor } from './fallback.js';
 import { pickQuality } from './quality.js';
 import { createFisheye } from './fpvfx.js';
 import { loadModels } from './models.js';
 
 export async function createWorld(canvas) {
+  const hub = LEVELS.hangar;
+  let level = hub;
   const T = await import('../../vendor/three.js');
   const quality = pickQuality({
     width: innerWidth, height: innerHeight, dpr: devicePixelRatio || 1,
@@ -16,7 +19,7 @@ export async function createWorld(canvas) {
   const scene = new T.Scene();
   scene.background = new T.Color(0x070b18);
   scene.fog = new T.Fog(0x070b18, 30, 90);
-  const camera = new T.PerspectiveCamera(65, 1, 0.05, 200);
+  const camera = new T.PerspectiveCamera(65, 1, 0.05, 260);
 
   const sky = new T.HemisphereLight(0xbfd4ff, 0x1a1430, 1.6);
   scene.add(sky);
@@ -27,19 +30,22 @@ export async function createWorld(canvas) {
   portalLight.position.set(level.crack.x, level.crack.y, level.crack.z + 3);
   scene.add(portalLight);
 
-  const room = makeHangar(T, level);
-  scene.add(room);
-  const place = gate => level.gates.map(g => {
+  const stage = new T.Group();      // everything that belongs to the hangar
+  scene.add(stage);
+  const room = makeHangar(T, hub);
+  stage.add(room);
+  const place = (gate, where, parent) => where.gates.map(g => {
     const one = gate();
     one.position.set(g.x, g.y, g.z);
     one.rotation.y = g.yaw;
-    scene.add(one);
+    parent.add(one);
     return one;
   });
-  let gates = place(() => makeGate(T));
+  let hubGates = place(() => makeGate(T), hub, stage);
+  let gates = hubGates;
   const { crack, rings, core } = makeCrack(T);
   crack.position.set(level.crack.x, level.crack.y, level.crack.z);
-  scene.add(crack);
+  stage.add(crack);
   // `drone` is the craft the cameras follow; its child is the stand-in or the model
   const drone = new T.Group();
   const standIn = makeDrone(T);
@@ -47,32 +53,97 @@ export async function createWorld(canvas) {
   drone.add(standIn.drone);
   scene.add(drone);
   let source = 'procedural';
+  let models = null;
+  const worlds = new Map();     // id -> { group, gates, actors }
 
   /* swap the stand-ins for the Blender models, all or nothing */
-  function dress(models) {
-    const craft = models.drone('freestyle');
-    const set = [models.hangar];
-    for (const c of level.crates) {
-      const crate = models.prop('crate');
+  function dress(loaded) {
+    const craft = loaded.drone('freestyle');
+    const set = [loaded.hangar];
+    for (const c of hub.crates) {
+      const crate = loaded.prop('crate');
       crate.scale.setScalar(c.s);
       crate.position.set(c.x, 0, c.z);
       set.push(crate);
     }
-    const pad = models.prop('pad');
-    pad.position.set(level.spawn.x, 0, level.spawn.z);
-    set.push(pad, ...models.lineup(level.bays));
-    const lit = gates.map(g => g.userData.light.color.getHex());
-    scene.remove(room, ...gates);
-    scene.add(...set);
-    gates = place(models.gate);
-    gates.forEach((g, i) => g.userData.light.color.setHex(lit[i]));
+    const pad = loaded.prop('pad');
+    pad.position.set(hub.spawn.x, 0, hub.spawn.z);
+    set.push(pad, ...loaded.lineup(hub.bays));
+    const lit = hubGates.map(g => g.userData.light.color.getHex());
+    stage.remove(room, ...hubGates);
+    stage.add(...set);
+    const current = gates === hubGates;
+    hubGates = place(loaded.gate, hub, stage);
+    hubGates.forEach((g, i) => g.userData.light.color.setHex(lit[i]));
+    if (current) gates = hubGates;
     drone.clear();
     drone.add(craft.drone);
     props = craft.props;
-    sky.intensity = 2.8;      // the painted pieces are darker than the stand-ins
+    models = loaded;
+    if (level === hub) sky.intensity = 2.8;      // the painted pieces are darker than the stand-ins
     source = 'models';
   }
-  loadModels(T).then(dress).catch(error => console.warn('[CHRONODRONE] using procedural models', error));
+  const ready = loadModels(T).then(dress).catch(error => console.warn('[CHRONODRONE] using procedural models', error));
+
+  /* An open-air world: stand-ins at once, its Blender kit when it arrives. */
+  function build(next) {
+    const group = new T.Group();
+    const scenery = makeOutdoor(T, next);
+    group.add(scenery);
+    const actors = next.actors.map(data => {
+      const node = new T.Group();
+      node.add(makeActor(T));
+      group.add(node);
+      return { data, node };
+    });
+    const entry = { group, actors, gates: place(() => makeGate(T), next, group) };
+    scene.add(group);
+    ready.then(async () => {
+      if (!models) return;
+      const kit = await models.world(next.id);
+      const lit = entry.gates.map(g => g.userData.light.color.getHex());
+      for (const { data, node } of actors) {
+        const model = kit.getObjectByName(`actor_${data.kind}`);
+        if (model) { node.clear(); node.add(model.clone()); }
+      }
+      for (const child of [...kit.children]) if (child.name.startsWith('actor_')) kit.remove(child);
+      group.remove(scenery, ...entry.gates);
+      group.add(kit);
+      const old = entry.gates;
+      entry.gates = place(models.gate, next, group);
+      entry.gates.forEach((g, i) => g.userData.light.color.setHex(lit[i]));
+      if (gates === old) gates = entry.gates;
+    }).catch(error => console.warn(`[CHRONODRONE] ${next.id}: using the stand-in`, error));
+    return entry;
+  }
+
+  function setLevel(id) {
+    level = LEVELS[id];
+    const outdoor = Boolean(level.outdoor);
+    if (outdoor && !worlds.has(id)) worlds.set(id, build(level));
+    for (const [key, entry] of worlds) entry.group.visible = key === id;
+    stage.visible = !outdoor;
+    gates = outdoor ? worlds.get(id).gates : hubGates;
+    const style = level.look ?? { sky: 0x070b18, near: 30, far: 90, sun: 1.4, hemi: models ? 2.8 : 1.6 };
+    scene.background.setHex(style.sky);
+    scene.fog.color.setHex(style.sky);
+    scene.fog.near = style.near;
+    scene.fog.far = style.far;
+    sun.intensity = style.sun;
+    sky.intensity = style.hemi;
+    sky.groundColor.setHex(style.bounce ?? 0x1a1430);     // light coming back off the ground
+    portalLight.visible = !outdoor;
+    markers.clear();
+  }
+
+  const spot = {};
+  function moveActors(t) {
+    for (const { data, node } of worlds.get(level.id)?.actors ?? []) {
+      actorAt(data, t, spot);
+      node.position.set(spot.x, spot.y, spot.z);
+      node.rotation.y = spot.yaw;
+    }
+  }
 
   const look = { yaw: 0, pitch: 0.12, free: false };
   const fisheye = createFisheye(T, renderer, quality.antialias ? 4 : 0);
@@ -97,7 +168,8 @@ export async function createWorld(canvas) {
   }
 
   /* view: 'fpv' | 'chase' | 'los'. `blend` interpolates between the last two sim steps. */
-  function flight(seconds, quad, blend, { view, uptilt, fov, lens }) {
+  function flight(seconds, quad, blend, { view, uptilt, fov, lens, time = 0 }) {
+    moveActors(time);
     spinRings(calm.matches ? 0 : seconds);
     for (const m of markers.children) if (m.userData.kind !== 'floor') m.rotation.y = seconds * 1.2;
     const x = quad.prev.x + (quad.pos.x - quad.prev.x) * blend;
@@ -124,7 +196,7 @@ export async function createWorld(canvas) {
       camera.lookAt(x, y, z);
     } else {
       setFov(45);
-      camera.position.set(0, 1.7, level.size.depth / 2 - 1.5);
+      camera.position.set(0, 1.7, level.outdoor ? level.spawn.z + 5 : level.size.depth / 2 - 1.5);
       camera.lookAt(x, y, z);
     }
     if (view === 'fpv' && lens) fisheye.render(scene, camera);
@@ -174,5 +246,5 @@ export async function createWorld(canvas) {
     gates.forEach((g, i) => g.userData.light.color.setHex(i === nextGate ? 0xff6bb0 : 0x4de8ff));
   }
   const clearGates = () => { for (const g of gates) g.userData.light.color.setHex(0x4de8ff); };
-  return { frame, flight, passed, clearGates, setMarkers, look, quality, get source() { return source; } };
+  return { frame, flight, passed, clearGates, setMarkers, setLevel, look, quality, get source() { return source; } };
 }

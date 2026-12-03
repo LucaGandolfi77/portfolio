@@ -1,10 +1,13 @@
 /* Runs one mission against the sim, one fixed step at a time. Deterministic. */
 import { SPEC } from '../sim/quad.js';
 import { rotate, vec } from '../sim/math.js';
+import { actorAt } from '../sim/env.js';
+import { LEVELS } from '../worlds/index.js';
 
 const UP = vec(0, 1, 0), up = vec();
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const FULL = 2 * Math.PI * 0.93;
+const actor = vec();
 
 export function createRun(mission) {
   return {
@@ -28,6 +31,11 @@ function next(run) {
 }
 
 const done = {
+  follow(o, run, quad, hit, dt) {
+    const a = LEVELS[run.mission.world].actors.find(x => x.id === o.actor);
+    if (distance(quad.pos, actorAt(a, run.time, actor)) <= o.radius) run.held += dt;
+    return run.held >= o.hold;
+  },
   reach(o, run, quad, hit, dt) {
     run.held = distance(quad.pos, o.at) <= o.radius ? run.held + dt : 0;
     return run.held >= (o.hold ?? dt);
@@ -81,6 +89,7 @@ export function progress(run) {
   if (!o) return null;
   if (o.type === 'gates') return { type: o.type, now: run.passed, of: o.list.length };
   if (o.type === 'collect') return { type: o.type, now: run.taken.size, of: o.items.length };
+  if (o.type === 'follow') return { type: o.type, now: Math.floor(run.held), of: o.hold };
   if (o.type === 'trick') return { type: o.kind, now: run.tricks, of: o.count };
   if (o.type === 'reach' && o.hold) return { type: 'hold', now: Math.floor(run.held), of: o.hold };
   return { type: o.type };

@@ -96,3 +96,18 @@ export function makeHangar(T, level) {
   for (const c of level.crates) box(T, room, [c.s, c.s, c.s], [c.x, c.s / 2, c.z], mat(T, 0x7a5236));
   return room;
 }
+
+/* Open-air stand-in: the collision boxes themselves, in the world's colours. */
+export function makeOutdoor(T, level) {
+  const group = new T.Group();
+  const floor = new T.Mesh(new T.PlaneGeometry(level.size.width + 60, level.size.depth + 60), mat(T, level.look.ground, { roughness: 0.95 }));
+  floor.rotation.x = -Math.PI / 2;
+  group.add(floor);
+  const stone = mat(T, level.look.block);
+  for (const b of level.boxes) box(T, group, [b.w, b.h, b.d], [b.x, b.y + b.h / 2, b.z], stone);
+  return group;
+}
+
+export function makeActor(T) {
+  return new T.Mesh(new T.OctahedronGeometry(0.6), glow(T, 0xffd166));
+}

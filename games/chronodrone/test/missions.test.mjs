@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import level from '../src/worlds/hangar.js';
+import { LEVELS } from '../src/worlds/index.js';
+import eras from '../src/missions/data/eras.js';
+import { environment } from '../src/sim/env.js';
 import school from '../src/missions/data/school.js';
 import jobs from '../src/missions/data/hangar.js';
 import { validate } from '../src/missions/schema.js';
@@ -12,18 +14,19 @@ import { buildColliders, collide } from '../src/sim/collide.js';
 import { PRESETS } from '../src/sim/rates.js';
 import { vec } from '../src/sim/math.js';
 
-const all = [...school, ...jobs];
-const colliders = buildColliders(level);
+const all = [...school, ...jobs, ...eras];
 const rates = PRESETS.freestyle;
 
 function fly(mission) {
+  const level = LEVELS[mission.world];
+  const colliders = buildColliders(level);
   const quad = createQuad(vec(level.spawn.x, SPEC.radius, level.spawn.z));
   const run = createRun(mission);
   const pilot = createPilot(level);
   assert.ok(arm(quad, mission.mode === 'assist' ? 0.5 : 0, mission.mode));
   while (run.status === 'running') {
     step(quad, pilot(quad, run, mission.mode, rates, STEP), { mode: mission.mode, rates });
-    tick(run, quad, collide(quad, colliders), STEP);
+    tick(run, quad, environment(quad, level, run.time, STEP, collide(quad, colliders)), STEP);
   }
   return { run, quad };
 }
@@ -35,7 +38,9 @@ test('every mission validates and its links resolve', () => {
   for (const m of all) {
     assert.deepEqual(validate(m), []);
     for (const id of m.requires) assert.ok(ids.has(id), `${m.id} requires ${id}`);
+    const level = LEVELS[m.world];
     for (const o of m.objectives) {
+      if (o.actor) assert.ok(level.actors.some(a => a.id === o.actor), m.id);
       for (const g of o.list ?? []) assert.ok(level.gates[g], m.id);
       for (const p of [o.at, ...(o.items ?? [])].filter(Boolean)) {
         assert.ok(Math.abs(p.x) < level.size.width / 2 && Math.abs(p.z) < level.size.depth / 2 && p.y < level.size.height - 2, m.id);
@@ -50,6 +55,25 @@ for (const mission of all) {
     assert.equal(run.status, 'done', `${run.reason} at objective ${run.index}, ${run.time.toFixed(1)}s, pos ${JSON.stringify(quad.pos)} held ${run.held} passed ${run.passed}`);
   });
 }
+
+test('each era has six jobs behind its Chrono Shards', () => {
+  for (const [world, need] of [['giza', 3], ['colosseum', 6], ['fjord', 9], ['kyoto', 12]]) {
+    const set = eras.filter(m => m.world === world);
+    assert.equal(set.length, 6);
+    assert.ok(!unlocked(emptySave(), set[0], need - 1) && unlocked(emptySave(), set[0], need));
+  }
+});
+
+test('spawns and gate approaches are clear of the scenery', () => {
+  for (const level of Object.values(LEVELS)) {
+    const { boxes } = buildColliders(level);
+    const inside = p => boxes.some(b => ['x', 'y', 'z'].every(k => p[k] > b.min[k] - 0.2 && p[k] < b.max[k] + 0.2));
+    assert.ok(!inside({ ...level.spawn, y: 0.3 }), level.id);
+    for (const g of level.gates) for (const d of [-3, 0, 3]) {
+      assert.ok(!inside({ x: g.x + Math.sin(g.yaw) * d, y: g.y, z: g.z + Math.cos(g.yaw) * d }), `${level.id} gate at ${g.x},${g.z}`);
+    }
+  }
+});
 
 test('the same mission flies the same way twice', () => {
   assert.equal(fly(school[4]).run.time, fly(school[4]).run.time);

@@ -8,4 +8,4 @@ export const WORLDS = [
   ['abyss', 'Abyssal Bloom', 'Fioritura abissale', 30], ['selene', 'Selene Base', 'Base Selene', 33],
   ['paper', 'Paper World', 'Mondo di carta', 36], ['dino', 'Dino Valley', 'Valle dei dinosauri', 39],
   ['fracture', 'The Fracture', 'La frattura', 45]
-].map(([id, en, it, shards]) => ({ id, name: { en, it }, shards, built: id === 'hangar' }));
+].map(([id, en, it, shards]) => ({ id, name: { en, it }, shards, built: ['hangar', 'giza', 'colosseum', 'fjord', 'kyoto'].includes(id) }));

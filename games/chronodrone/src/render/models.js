@@ -51,5 +51,16 @@ export async function loadModels(T) {
     });
   }
 
-  return { hangar: hangar.scene, prop, gate, drone, lineup };
+  /* One open-air world, fetched when first visited. */
+  async function world(id) {
+    const { scene } = await loader.loadAsync(`${BASE}world_${id}.glb`);
+    // the painted shading is made for a lit interior: in the open the same paint needs a lift
+    const open = paint.clone();
+    open.color.setScalar(1.65);
+    open.metalness = 0;
+    scene.traverse(o => { if (o.isMesh) o.material = o.material.name === 'glow' ? glow : open; });
+    return scene;
+  }
+
+  return { hangar: hangar.scene, prop, gate, drone, lineup, world };
 }

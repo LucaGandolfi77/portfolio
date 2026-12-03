@@ -85,3 +85,7 @@ footer a,footer button,#back{min-height:44px;display:inline-flex;align-items:cen
 .panel .row{flex-wrap:wrap;margin-top:4px}
 #results-stars{display:block!important;font-size:2rem!important;color:var(--gold)!important;text-align:center}
 #osd-goal{color:#ff9fcd}
+.worlds li button{display:block;margin:-8px -10px;padding:8px 10px;width:calc(100% + 20px);min-height:44px;background:none;border:0;border-radius:12px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.worlds li button[aria-pressed=true]{background:#17305c}
+.worlds li span{display:block}
+.roam{align-self:flex-start;min-height:44px;margin:0 0 8px;padding:8px 16px;border-radius:12px;border:1px solid var(--cyan);background:#0e1630;color:var(--txt);font:800 .8rem Inter,system-ui,sans-serif;cursor:pointer}

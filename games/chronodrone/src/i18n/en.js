@@ -4,7 +4,7 @@ export default {
   soon: 'Coming soon', preview: 'Hangar 2089 is open: try Free Flight.',
   fly: {
     arm: 'ARM', disarm: 'DISARM', reset: 'RESET', camera: 'CAMERA', pause: 'Pause', resume: 'RESUME', menu: 'MAIN MENU',
-    paused: 'Paused', mode: 'Flight mode', rates: 'Rates', tilt: 'Camera tilt', fov: 'Field of view', lens: 'Fisheye lens',
+    paused: 'Paused', mode: 'Flight mode', rates: 'Rates', tilt: 'Camera tilt', fov: 'Field of view', lens: 'Fisheye lens', music: 'Music',
     armed: 'ARMED', disarmed: 'DISARMED', gates: 'GATES', alt: 'ALT', speed: 'SPD', thr: 'THR',
     crash: 'CRASHED. Press RESET.', empty: 'BATTERY EMPTY. Press RESET.', lowThr: 'Pull the throttle all the way down to arm.',
     pressArm: 'Press ARM to take off', rotate: 'Turn your phone sideways to fly',
@@ -18,8 +18,9 @@ export default {
     locked: 'Finish the one before', needLicence: 'Ada’s jobs open with the Hover licence: finish the first five lessons.',
     finish: 'finish', under: 'under {s} s', clean: 'no bumps', go: 'FLY', demo: 'WATCH DEMO', close: 'BACK',
     next: 'NEXT', retry: 'RETRY', tryIt: 'MY TURN', done: 'Mission complete', demoOver: 'End of the demo',
+    needShards: 'Needs ◆ {n} Chrono Shards', roam: 'FREE FLIGHT HERE',
     fail: { crash: 'Crashed', battery: 'Battery empty', time: 'Out of time' },
-    goal: { reach: 'Reach the ring', hold: 'Hold in the ring (s)', land: 'Land in the circle', gates: 'Gates', collect: 'Sparks', roll: 'Rolls', flip: 'Flips' },
+    goal: { reach: 'Reach the ring', hold: 'Hold in the ring (s)', land: 'Land in the circle', gates: 'Gates', collect: 'Sparks', roll: 'Rolls', follow: 'Stay close (s)', flip: 'Flips' },
     licence: { hover: 'Hover', angle: 'Angle', acro1: 'Acro I', acro2: 'Acro II', acro3: 'Acro III' }
   },
   modes: {

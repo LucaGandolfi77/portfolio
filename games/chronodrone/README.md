@@ -29,6 +29,12 @@ drones, props and the Hangar 2089 kit built by Blender scripts).
 Flight School lessons with a demo flight, four hangar jobs).
 Next: **P4** (Giza, Colosseum, fjord and Kyoto).
 
+**P4** (Eras I): Giza, the Colosseum, the Viking fjord and Kyoto, built from
+`src/worlds/<id>.js` (the same boxes drive the Blender kit, the stand-ins and the
+collisions), six missions each behind Chrono Shards, gusts and thermals, moving actors
+and a generative music loop. Race layouts arrive with P5. Colour is per vertex, without
+palette textures or baked occlusion; the 60 fps target is not yet measured on a phone.
+
 A scripted pilot (`src/missions/autopilot.js`) flies the demos, and the tests use
 it to prove that every mission can be finished. Missions are JS modules; the
 objective types so far are reach/hold, land, gates, collect and trick.

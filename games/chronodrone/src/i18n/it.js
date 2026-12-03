@@ -4,7 +4,7 @@ export default {
   soon: 'In arrivo', preview: 'L’Hangar 2089 è aperto: prova il Volo libero.',
   fly: {
     arm: 'ARMA', disarm: 'DISARMA', reset: 'RIPARTI', camera: 'CAMERA', pause: 'Pausa', resume: 'RIPRENDI', menu: 'MENU PRINCIPALE',
-    paused: 'Pausa', mode: 'Modalità di volo', rates: 'Rates', tilt: 'Inclinazione camera', fov: 'Campo visivo', lens: 'Lente fisheye',
+    paused: 'Pausa', mode: 'Modalità di volo', rates: 'Rates', tilt: 'Inclinazione camera', fov: 'Campo visivo', lens: 'Lente fisheye', music: 'Musica',
     armed: 'ARMATO', disarmed: 'DISARMATO', gates: 'CANCELLI', alt: 'ALT', speed: 'VEL', thr: 'GAS',
     crash: 'SCHIANTO. Premi RIPARTI.', empty: 'BATTERIA SCARICA. Premi RIPARTI.', lowThr: 'Porta il gas tutto in basso per armare.',
     pressArm: 'Premi ARMA per decollare', rotate: 'Gira il telefono in orizzontale per volare',
@@ -18,8 +18,9 @@ export default {
     locked: 'Finisci quella prima', needLicence: 'Gli incarichi di Ada si aprono col brevetto Hovering: finisci le prime cinque lezioni.',
     finish: 'finita', under: 'sotto {s} s', clean: 'senza urti', go: 'VOLA', demo: 'GUARDA LA DEMO', close: 'INDIETRO',
     next: 'AVANTI', retry: 'RIPROVA', tryIt: 'TOCCA A ME', done: 'Missione compiuta', demoOver: 'Fine della demo',
+    needShards: 'Servono ◆ {n} Frammenti', roam: 'VOLO LIBERO QUI',
     fail: { crash: 'Schianto', battery: 'Batteria scarica', time: 'Tempo scaduto' },
-    goal: { reach: 'Raggiungi l’anello', hold: 'Resta nell’anello (s)', land: 'Atterra nel cerchio', gates: 'Cancelli', collect: 'Scintille', roll: 'Rollii', flip: 'Flip' },
+    goal: { reach: 'Raggiungi l’anello', hold: 'Resta nell’anello (s)', land: 'Atterra nel cerchio', gates: 'Cancelli', collect: 'Scintille', roll: 'Rollii', follow: 'Resta vicino (s)', flip: 'Flip' },
     licence: { hover: 'Hovering', angle: 'Angle', acro1: 'Acro I', acro2: 'Acro II', acro3: 'Acro III' }
   },
   modes: {

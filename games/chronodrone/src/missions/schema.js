@@ -4,7 +4,8 @@ export const OBJECTIVES = {
   land: ['at', 'radius'],           // rest on the floor, upright and nearly still
   gates: ['list'],                  // fly through these gates in this order
   collect: ['items'],               // touch every point, any order
-  trick: ['kind', 'count']          // full rotations: 'roll' or 'flip'
+  trick: ['kind', 'count'],         // full rotations: 'roll' or 'flip'
+  follow: ['actor', 'radius', 'hold']  // stay near a moving actor for `hold` seconds in total
 };
 export const MODES_ALLOWED = ['assist', 'angle', 'horizon', 'acro'];
 

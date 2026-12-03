@@ -4,7 +4,7 @@ export const emptySave = () => ({ stars: {}, best: {}, fp: 0 });
 export const rank = fp => Math.min(30, 1 + Math.floor(Math.sqrt(fp / 100)));
 export const starCount = (save, id) => (save.stars[id] ?? []).filter(Boolean).length;
 export const completed = (save, id) => Boolean(save.stars[id]?.[0]);
-export const unlocked = (save, mission) => mission.requires.every(id => completed(save, id));
+export const unlocked = (save, mission, owned = 0) => owned >= (mission.shardsNeeded ?? 0) && mission.requires.every(id => completed(save, id));
 export const shards = (save, missions) => missions.reduce((n, m) => n + (completed(save, m.id) ? m.shards ?? 0 : 0), 0);
 
 /* Merges a finished run; returns the FP earned (full the first time, then only for new stars). */

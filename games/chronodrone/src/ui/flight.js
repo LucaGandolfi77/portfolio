@@ -1,5 +1,7 @@
 /* Flying, free or on a mission: runs the fixed-step sim, draws the OSD and owns the pause menu. */
-import level from '../worlds/hangar.js';
+import { LEVELS } from '../worlds/index.js';
+import { actorAt, environment } from '../sim/env.js';
+import { createMusic } from '../audio/music.js';
 import { arm, createQuad, MODES, SPEC, step, STEP } from '../sim/quad.js';
 import { buildColliders, collide } from '../sim/collide.js';
 import { PRESETS } from '../sim/rates.js';
@@ -20,7 +22,9 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   const settings = load(KEY, { mode: touch ? 'assist' : 'angle', rates: 'freestyle', tilt: 20, fov: 120, lens: true, view: 'fpv' });
   if (!MODES.includes(settings.mode)) settings.mode = 'assist';
   if (!PRESETS[settings.rates]) settings.rates = 'freestyle';
-  const colliders = buildColliders(level);
+  let level = LEVELS.hangar;
+  let colliders = buildColliders(level);
+  const music = createMusic();
   const spawn = () => createQuad(vec(level.spawn.x, SPEC.radius, level.spawn.z));
 
   let quad = spawn();
@@ -85,11 +89,14 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   function mark() {
     const o = run && run.status === 'running' ? run.mission.objectives[run.index] : null;
     const key = o ? `${run.index}:${run.passed}:${run.taken.size}` : '';
-    if (key === marked && o) return;
+    if (key === marked && o && o.type !== 'follow') return;
     marked = key;
     let markers = [];
     let nextGate = -1;
-    if (o?.type === 'reach') markers = [{ ...o.at, r: o.radius, kind: 'ring' }];
+    if (o?.type === 'follow') {
+      const there = actorAt(level.actors.find(a => a.id === o.actor), run.time);
+      markers = [{ x: there.x, y: there.y + 0.9, z: there.z, r: 0.18, kind: 'spark' }];
+    } else if (o?.type === 'reach') markers = [{ ...o.at, r: o.radius, kind: 'ring' }];
     else if (o?.type === 'land') markers = [{ x: o.at.x, y: 0.06, z: o.at.z, r: o.radius, kind: 'floor' }];
     else if (o?.type === 'collect') markers = o.items.filter((_, i) => !run.taken.has(i)).map(p => ({ ...p, r: 0.35, kind: 'spark' }));
     else if (o?.type === 'trick') markers = [];
@@ -152,6 +159,14 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     show();
     input.addEventListener('input', () => { settings[name] = Number(input.value); show(); save(); });
   }
+  settings.music ??= true;
+  $('s-music').checked = settings.music;
+  $('s-music').addEventListener('change', e => {
+    settings.music = e.target.checked;
+    save();
+    if (settings.music) music.play(home);
+    else music.stop();
+  });
   $('s-lens').checked = settings.lens;
   $('s-lens').addEventListener('change', e => { settings.lens = e.target.checked; save(); });
   for (const [id, name] of [['b-arm', 'arm'], ['b-reset', 'reset'], ['b-camera', 'camera'], ['b-pause', 'pause']]) {
@@ -161,8 +176,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   $('b-menu').addEventListener('click', stop);
   document.addEventListener('visibilitychange', () => {
     if (!active) return;
-    if (document.hidden) setPaused(true);
-    else awake(true);
+    if (document.hidden) { setPaused(true); music.stop(); }
+    else { awake(true); if (settings.music) music.play(home); }
   });
 
   $('results-retry').addEventListener('click', () => {
@@ -173,8 +188,16 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   $('results-next').addEventListener('click', () => { const next = result.next; start(next); });
   $('results-menu').addEventListener('click', stop);
 
-  function start(chosen = null, watch = false) {
+  let home = 'hangar';
+  function start(chosen = null, watch = false, where = 'hangar') {
     mission = chosen;
+    home = mission?.world ?? where;
+    level = LEVELS[home];
+    colliders = buildColliders(level);
+    world.setLevel(home);
+    gates.clear();
+    marked = '';
+    if (settings.music) music.play(home);
     demo = Boolean(chosen && watch);
     pilot = null;
     mode = mission ? mission.mode : settings.mode;
@@ -200,6 +223,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     world.clearGates();
     world.setMarkers([], -1);
+    world.setLevel('hangar');
+    music.stop();
     $('results').hidden = true;
     onExit(mission);
   }
@@ -237,7 +262,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
       while (accumulator >= STEP) {
         if (pilot && run.status === 'running') input = pilot(quad, run, mode, PRESETS.freestyle, STEP);
         step(quad, input, { mode, rates: demo ? PRESETS.freestyle : PRESETS[settings.rates] });
-        const hit = collide(quad, colliders);
+        const hit = environment(quad, level, run ? run.time : flown, STEP, collide(quad, colliders));
         if (hit.speed > 2 && navigator.vibrate && touch) navigator.vibrate(Math.min(80, hit.speed * 8));
         if (!mission && hit.gate >= 0 && !gates.has(hit.gate)) {
           gates.add(hit.gate);
@@ -255,7 +280,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
         accumulator -= STEP;
       }
     }
-    world.flight(seconds, quad, accumulator / STEP, { view: settings.view, uptilt: settings.tilt, fov: settings.fov, lens: settings.lens });
+    world.flight(seconds, quad, accumulator / STEP, { view: settings.view, uptilt: settings.tilt, fov: settings.fov, lens: settings.lens, time: run ? run.time : flown });
     osd(dt, input);
   }
 

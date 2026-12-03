@@ -26,7 +26,8 @@ export function inspect(file) {
 export const BUDGETS = {
   'drones.glb': { bytes: 900e3, node: name => name.endsWith('_lod1') ? 600 : 3000 },
   'props.glb': { bytes: 500e3, node: () => 2000 },
-  'hangar.glb': { bytes: 2.5e6, node: () => 60000, total: 80000, draws: 24 }
+  'hangar.glb': { bytes: 2.5e6, node: () => 60000, total: 80000, draws: 24 },
+  ...Object.fromEntries(['giza', 'colosseum', 'fjord', 'kyoto'].map(id => [`world_${id}.glb`, { bytes: 2.5e6, node: () => 40000, total: 80000, draws: 24 }]))
 };
 
 export function check(dir) {
