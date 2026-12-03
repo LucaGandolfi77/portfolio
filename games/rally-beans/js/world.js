@@ -93,6 +93,13 @@ export async function createWorld(canvas) {
   let opp = makeBean(0x6bd0ff); opp.root.rotation.y = Math.PI; opp.root.visible = false; scene.add(opp.root); opp.root.position.set(0, 0, -12.6);
   let bean = makeBean(0xff8a5b); scene.add(bean.root); bean.root.position.set(0, 0, COURT.playerZ);
   const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  const targetMesh = new THREE.Group();                                  // Target Rally: a ring on the wall
+  { const m = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+    targetMesh.add(new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 40), m), new THREE.Mesh(new THREE.RingGeometry(0.18, 0.3, 32), m), new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), m));
+    targetMesh.visible = false; scene.add(targetMesh); }
+  let waveT = -1; const crowdMeshes = [];
+  scene.traverse((o) => { if (o.geometry && o.geometry.type === 'SphereGeometry' && o.position.z >= 14) crowdMeshes.push(o); });
+  crowdMeshes.forEach((o) => { o.userData.y0 = o.position.y; });
   const proc = { floor, wallGroup, netGroup };
   let glb = null, courtSource = 'procedural', beanSource = 'procedural', courtMeta = null, courtWarnings = [], glbCrowd = null;
   const courtScenes = new Map();
@@ -173,9 +180,17 @@ export async function createWorld(canvas) {
     const jx = (Math.random() - 0.5) * shake * 0.2, jy = (Math.random() - 0.5) * shake * 0.2;
     if (mode === 'match') { cam.position.set(bean.root.position.x * 0.5 + jx, 5.6 + jy, COURT.playerZ + 14.6); cam.lookAt(bean.root.position.x * 0.2, 0.6, -2.5); }
     else { cam.position.set(bean.root.position.x * 0.7 + jx, 3.9 + jy, COURT.playerZ + 7.4); cam.lookAt(bean.root.position.x * 0.35, 1.3, COURT.playerZ - 9); }
+    if (game.target && mode === 'marathon') { targetMesh.visible = true; targetMesh.position.set(game.target.x, game.target.y, COURT.wallZ + 0.06); const k = 1 + 0.06 * Math.sin(now * 0.008); targetMesh.scale.set(k, k, 1); } else targetMesh.visible = false;
+    if (waveT >= 0) {
+      waveT += dt;
+      const all = glbCrowd ? glbCrowd.children : crowdMeshes;
+      all.forEach((o, i) => { if (o.userData.y0 === undefined) o.userData.y0 = o.position.y; const ph = waveT * 7 - (o.position.x + 9) * 0.45; o.position.y = o.userData.y0 + (ph > 0 && ph < Math.PI ? Math.sin(ph) * 0.7 : 0); });
+      if (waveT > 4) { waveT = -1; all.forEach((o) => { o.position.y = o.userData.y0; }); }
+    }
     renderer.render(scene, cam);
   }
   return {
+    wave() { if (waveT < 0) waveT = 0; },
     render, resize,
     setHand(h) { hand = h === 'left' ? -1 : 1; },
     swing(ev) { swingT = 0; swingSide = ev.side === 'backhand' ? -1 : 1; },
@@ -200,10 +215,12 @@ export async function createWorld(canvas) {
         if (!entry) {
           const root = g.scene; entry = { root, data: readCourt(root) };
           for (const n of entry.data.roles.sky) n.traverse((o) => { if (o.isMesh) { o.material = skyMat; o.renderOrder = -1; o.frustumCulled = false; } });
-          const crowdMat = [0xff8a5b, 0x6bd0ff, 0xffd23f, 0xb48cff].map((c) => new THREE.MeshStandardMaterial({ color: c }));
-          entry.data.crowd.forEach((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), crowdMat[i % 4]); m.scale.set(1, 1.3, 0.9); m.position.set(p.x, 0.4, p.z); root.add(m); });
+          const crowdMat = [0xff8a5b, 0x6bd0ff, 0xffd23f, 0xb48cff].map((c) => new THREE.MeshStandardMaterial({ color: c })), crowd = new THREE.Group();
+          entry.data.crowd.forEach((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), crowdMat[i % 4]); m.scale.set(1, 1.3, 0.9); m.position.set(p.x, 0.4, p.z); m.userData.y0 = 0.4; crowd.add(m); });
+          root.add(crowd); entry.crowd = crowd;
           courtScenes.set(id, entry);
         }
+        glbCrowd = entry.crowd || null;
         if (glb && glb.root !== entry.root) scene.remove(glb.root);
         glb = { root: entry.root, ...entry.data }; if (!entry.root.parent) scene.add(entry.root);
         courtMeta = glb.info; courtWarnings = checkCourt(glb.info, { base: M.base, half: M.half, service: M.svc, net_height: 0.914, wall_z: COURT.wallZ });
@@ -213,7 +230,7 @@ export async function createWorld(canvas) {
         roleVisible(mode); src = 'glb';
       } catch (e) {
         console.warn('court model unavailable, using the procedural court:', e && e.message);
-        if (glb) { scene.remove(glb.root); glb = null; }
+        if (glb) { scene.remove(glb.root); glb = null; } glbCrowd = null;
         proc.floor.visible = true; proc.wallGroup.visible = mode === 'marathon'; proc.netGroup.visible = mode === 'match';
         scene.background = new THREE.Color(0x8fd0ff); scene.fog.color.set(0x8fd0ff); scene.fog.near = mode === 'match' ? 45 : 25; scene.fog.far = mode === 'match' ? 90 : 60;
         courtMeta = { ...readCourt({ userData: {}, children: [] }).info };

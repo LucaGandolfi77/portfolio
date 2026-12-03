@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -20,9 +20,8 @@ Play tennis with your hand as the racket. The camera reads your body **on your d
 recorded or uploaded) and a toy-like Bean copies your swing. Inspired by the pick-up-and-play feel of
 motion-controlled sports games, with original characters and courts.
 
-**Status: prototype (milestones M1 to M5 of the plan).** You can calibrate, choose your racket hand, play a full
-**Quick Match** against two opponents or the **Wall Marathon**, on two courts made in Blender (a dusk **Rooftop** hard court
-and a **Clay Piazza**, which really plays like clay). More courts, opponents and modes come in the next milestones.
+**Status: prototype (milestones M1 to M6 of the plan).** You can calibrate, choose your racket hand and play the **World Tour**
+(six courts, six Beans to beat, a final boss), **Quick Match**, three **training** modes and a **Daily Challenge**. Progress is saved on your device.
 
 Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
 
@@ -52,6 +51,19 @@ The Bean and the courts are built by Python scripts for Blender (`blender/`, see
 (courts about 0.2 MB and 3k triangles each, the Bean 0.05 MB). The models carry **data** as glTF extras: the surface (hard or clay
 changes the bounce and the grip of the ball), the sky and fog, spawn points, which parts are the net or the wall. If a model fails to load,
 the game builds the same court and Bean in code and keeps playing. First load is about 9 MB gzipped (the tracker is most of it), checked by a test.
+
+## World Tour, training and daily (M6)
+
+- **World Tour**: 13 matches (six courts x two opponents, then **The Final** against The Boss). Winning unlocks the next match and gives up to
+  3 stars (win, concede no game, 5+ perfect hits). Beating a Bean unlocks it for Quick Match; reaching a court unlocks it too.
+- **Six opponents**: The Wall, Turbo Tito (fast), Nonna Pina (lobs and drop shots), Captain Spin (heavy topspin), The Mirror (copies your
+  last shot) and The Boss. Each tires in long rallies at its own rate.
+- **Courts with physics**: Beach (sand, a steady side wind), Neon Night (hard, arcade), Snowy Chalet (slippery snow) and Moon Base (low gravity). Surface, wind and
+  gravity are carried by the Blender models as glTF extras; the ball solver compensates wind and gravity when aiming.
+- **Training**: Wall Marathon, **Target Rally** (hit the glowing ring on the wall: +4 each) and **Serve Lab** (ten serves, your fastest and how many land in).
+- **Daily Challenge**: one match a day, same for everyone (date seed), with a rule (slice only, no power shots, good timing only, or free). Keeps a streak.
+- Rating (ELO with ranks Rookie to Legend), XP and stars are saved with the shared game kit (`localStorage`, key `rally-beans:v1`).
+- A **replay** of the last rally (half speed) after a match, and a crowd wave after long rallies.
 
 ## Quick Match (M4)
 

@@ -4,7 +4,11 @@ import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 
 export const COURTS = {
   hard: { id: 'hard', label: 'Rooftop Hard Court', url: new URL('../models/court-hard.glb', import.meta.url).href },
-  clay: { id: 'clay', label: 'Clay Piazza', url: new URL('../models/court-clay.glb', import.meta.url).href }
+  clay: { id: 'clay', label: 'Clay Piazza', url: new URL('../models/court-clay.glb', import.meta.url).href },
+  beach: { id: 'beach', label: 'Beach Court', url: new URL('../models/court-beach.glb', import.meta.url).href },
+  neon: { id: 'neon', label: 'Neon Night Arcade', url: new URL('../models/court-neon.glb', import.meta.url).href },
+  chalet: { id: 'chalet', label: 'Snowy Chalet', url: new URL('../models/court-chalet.glb', import.meta.url).href },
+  moon: { id: 'moon', label: 'Moon Base', url: new URL('../models/court-moon.glb', import.meta.url).href }
 };
 export const BEAN_URL = new URL('../models/bean.glb', import.meta.url).href;
 

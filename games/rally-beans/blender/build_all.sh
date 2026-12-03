@@ -9,5 +9,9 @@ run() {
 run make_bean.py
 run make_court.py --court hard
 run make_court.py --court clay
+run make_court.py --court beach
+run make_court.py --court neon
+run make_court.py --court chalet
+run make_court.py --court moon
 rm -rf __pycache__
 ls -la ../models

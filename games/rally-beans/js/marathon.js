@@ -5,7 +5,7 @@
    Timing: every incoming ball has a contact time Tc (when it crosses the player's plane after one bounce).
    A swing's peak time (ev.tPeak) is compared with Tc:  |e| <= 60 ms perfect, <= 120 ms good, <= 200 ms ok.
    Early contact pulls the ball one way, late contact the other (like real tennis); the swing direction nudges it too. */
-import { makeBall, copyBall, step, predictPlane, solveShot, R } from './physics.js';
+import { makeBall, copyBall, step, predictPlane, solveShot, envOf, R } from './physics.js';
 
 export const COURT = { playerZ: 7, wallZ: -6, wallH: 4.5, wallHalf: 6.5, tin: 0.92, reach: 4 };
 export const WINDOWS = { perfect: 60, good: 120, ok: 200, earlyIgnore: 420 };
@@ -40,19 +40,19 @@ export function planReturn(wallPt, vin, rng, tempo = 1, surface = 'hard') {
     const from = { x: wallPt.x, y: Math.max(wallPt.y, 0.6), z: COURT.wallZ + 0.1 };
     const f = (COURT.playerZ - d - COURT.wallZ) / (COURT.playerZ - COURT.wallZ);   // sideways travel is ~constant
     const x = from.x + (cx - from.x) * f;
-    const s = solveShot(from, { x, z: COURT.playerZ - d }, { speed, top: 90, goal: 'floor', surface });
+    const s = solveShot(from, { x, z: COURT.playerZ - d }, { speed, top: 90, goal: 'floor', env: envOf(surface) });
     if (!s.ok) continue;
     const ball = makeBall(from, s.v, 90);
-    const c = predictPlane(ball, COURT.playerZ, { surface }, 6);
+    const c = predictPlane(ball, COURT.playerZ, envOf(surface), 6);
     if (!c || c.bounces !== 1 || c.y < 0.45 || c.y > 1.7 || Math.abs(c.x) > COURT.reach) continue;
     const score = Math.abs(c.y - 1.05) + Math.abs(c.x - cx) * 0.15;
     if (!best || score < best.score) best = { score, ball, contact: c };
   }
   if (!best) { // very unlikely: serve a plain lob-ish ball straight at the player
     const from = { x: wallPt.x, y: 1.6, z: COURT.wallZ + 0.1 };
-    const s = solveShot(from, { x: 0, z: COURT.playerZ - 4 }, { speed: 13, top: 60, goal: 'floor', surface });
+    const s = solveShot(from, { x: 0, z: COURT.playerZ - 4 }, { speed: 13, top: 60, goal: 'floor', env: envOf(surface) });
     const ball = makeBall(from, s.v, 60);
-    best = { ball, contact: predictPlane(ball, COURT.playerZ, { surface }, 6) };
+    best = { ball, contact: predictPlane(ball, COURT.playerZ, envOf(surface), 6) };
   }
   return best;
 }
@@ -60,7 +60,7 @@ export function planReturn(wallPt, vin, rng, tempo = 1, surface = 'hard') {
 export class MarathonGame {
   /** @param {{hand?:'left'|'right', rng?:()=>number, wide?:number, latency?:number, surface?:string}} o */
   constructor({ hand = 'right', rng = Math.random, wide = 1, latency = 0, surface = 'hard' } = {}) {
-    this.hand = hand; this.rng = rng; this.wide = wide; this.latency = latency; this.surface = surface;
+    this.hand = hand; this.rng = rng; this.wide = wide; this.latency = latency; this.env = envOf(surface); this.surface = this.env.surface || "hard";
     this.win = Object.fromEntries(Object.entries(WINDOWS).map(([k, v]) => [k, v * (k === 'earlyIgnore' ? 1 : wide)]));
     this.phase = 'idle'; this.shots = 0; this.best = 0; this.tempo = 1; this.perfects = 0;
     this.ball = null; this.contact = null; this.tc = 0; this.last = 0; this.over = null; this.playerX = 0;
@@ -74,7 +74,7 @@ export class MarathonGame {
     return this._flush();
   }
   _serveFrom(pt, vin, now) {
-    const p = planReturn(pt, vin, this.rng, this.tempo, this.surface);
+    const p = planReturn(pt, vin, this.rng, this.tempo, this.env);
     this.ball = p.ball; this.contact = p.contact; this.tc = now + p.contact.t * 1000; this.phase = 'incoming';
     this.events.push({ type: 'incoming', tc: this.tc, x: p.contact.x, y: p.contact.y });
   }
@@ -90,7 +90,7 @@ export class MarathonGame {
     let dt = (now - this.last) / 1000; this.last = now;
     if (dt > 0.25) { const lost = (dt - 0.016) * 1000; this.tc += lost; dt = 0.016; } // tab was hidden: don't punish
     if (this.phase === 'over' && this.over && now - this.over.at > 2500) return this._flush();
-    const env = { surface: this.surface, wallZ: COURT.wallZ };
+    const env = { ...this.env, wallZ: COURT.wallZ };
     this._acc = (this._acc || 0) + dt;
     for (let n = 0; this._acc >= 1 / 120 && n < 40; n++, this._acc -= 1 / 120) {
       if (!this.ball) break;
@@ -126,12 +126,12 @@ export class MarathonGame {
     const sloppy = grade === 'ok' ? 0.9 : 1;
     const from = { x: this.contact.x, y: this.contact.y, z: COURT.playerZ };
     const to = { x: aimX(ev, e, this.hand), y: sp.y, z: COURT.wallZ + R };
-    let s = solveShot(from, to, { speed: sp.speed * sloppy, top: sp.top, goal: 'plane', surface: this.surface });
-    if (!s.ok) s = solveShot(from, { ...to, y: 2.6 }, { speed: Math.max(sp.speed, 16), top: sp.top, goal: 'plane', surface: this.surface });
+    let s = solveShot(from, to, { speed: sp.speed * sloppy, top: sp.top, goal: 'plane', env: this.env });
+    if (!s.ok) s = solveShot(from, { ...to, y: 2.6 }, { speed: Math.max(sp.speed, 16), top: sp.top, goal: 'plane', env: this.env });
     // the ball is where it was at Tc; catch up to "now" so nothing jumps
     const b = makeBall(from, s.v, sp.top); b.t = 0; b.bounces = 0;
     const ahead = Math.max(0, (now - this.tc) / 1000);
-    for (let t = 0; t < ahead; t += 1 / 120) step(b, { surface: this.surface });
+    for (let t = 0; t < ahead; t += 1 / 120) step(b, this.env);
     this.ball = b; this.phase = 'outgoing'; this.playerX = this.contact.x;
     if (grade === 'perfect') this.perfects++;
     const r = { type: 'hit', grade, e, speed: sp.speed, kmh: Math.round(sp.speed * 3.6), top: sp.top, solved: s.ok };

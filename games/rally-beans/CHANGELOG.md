@@ -10,6 +10,22 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- Contenuti (milestone M6): World Tour (6 campi x 2 avversari + finale contro The Boss, stelle e sblocchi), sei avversari con
+  personalità (The Wall, Turbo Tito, Nonna Pina, Captain Spin, The Mirror, The Boss) che si stancano nei scambi lunghi.
+- Quattro nuovi campi Blender con fisica propria: Beach (sabbia e vento), Neon Night, Snowy Chalet (neve) e Moon Base (gravità ridotta);
+  superficie, vento e gravità arrivano dagli extras del GLB.
+- Allenamenti (Wall Marathon, Target Rally, Serve Lab) e Daily Challenge con regola del giorno e serie di giorni.
+- Progressi salvati (rating ELO, XP, stelle, record), replay dell'ultimo scambio e ola del pubblico.
+- Nuovi test unitari (fisica con vento e gravità, personalità, tour, daily, progressi, allenamenti) ed e2e (hub, tour, daily, allenamenti, campi).
+
+### Changed
+
+- Il menu diventa un hub con quattro schede (World Tour, Quick Match, Training, Daily); la cache offline include campi e moduli nuovi.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

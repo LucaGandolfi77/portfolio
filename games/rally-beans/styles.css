@@ -68,3 +68,16 @@ body.playing #judge{font-size:30px}
 #board .dot.on{background:var(--yel)}
 #board .g{text-align:right;opacity:.85}#board .p{text-align:right;color:var(--yel)}
 body.match #score{display:none}
+
+#menu{max-height:46vh;overflow:auto}
+#stat{font:800 13px system-ui,sans-serif;opacity:.9}
+#tabs{display:flex;gap:6px;flex-wrap:wrap}#tabs .chip{padding:8px 11px;font-size:12px}
+#tabs .chip.sel{background:var(--acc);color:#06210d;border-color:var(--acc)}
+#menu .panel{display:flex;flex-direction:column;gap:8px}#menu .panel.hidden{display:none}
+#menu .sub{margin:-4px 0 2px;font:600 12px system-ui,sans-serif;opacity:.7}
+#fx-list{display:flex;flex-direction:column;gap:6px}
+.fx{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font:700 13px system-ui,sans-serif;color:var(--fg);background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 12px;cursor:pointer;touch-action:manipulation}
+.fx[disabled]{opacity:.4;cursor:default}.fx.next{border-color:var(--acc)}
+.fx .st{letter-spacing:2px;color:var(--yel)}
+.chip[disabled]{opacity:.35;cursor:default}
+#btn-replay{position:absolute;left:50%;transform:translateX(-50%);top:calc(62% + 132px);width:min(320px,80vw);pointer-events:auto}

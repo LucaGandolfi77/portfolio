@@ -8,7 +8,13 @@ import { drawBackdrop, drawSkeleton, drawRacket, drawFraming, drawTrail, makeMap
 import { S } from './strings.js';
 import { MarathonGame } from './marathon.js';
 import { MatchGame } from './match.js';
-import { PERSONALITIES } from './ai.js';
+import { PERSONALITIES, OPPONENT_ORDER } from './ai.js';
+import { courtEnv } from './court-meta.js';
+import { createProgress } from './progress.js';
+import { FIXTURES, isUnlocked, nextFixture, openedOpponents, openedCourts, tourStars } from './tour.js';
+import { dailyChallenge, ruleFor } from './daily.js';
+import { TargetRally, ServeLab } from './training.js';
+import { COURTS } from './assets.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -22,7 +28,9 @@ let seated = false, speed = 0, flashAt = 0, trail = [], dark = false, lastRaiseT
 let rec = null;
 let game = null, world = null, worldLoading = null, loadingWorld = false, kind = null;      // kind: 'marathon' | 'match'
 const cfg = { opp: 'wall', len: 3, court: 'hard' };
-const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a };
+const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a, nonna: 0xb48cff, spin: 0xffd23f, mirror: 0xe8e8e8, boss: 0xff7a1a };
+const prog = createProgress();
+let run = { game: 'match', mode: 'quick' }, hubDirty = true, tab = 'tour', rally = 0, frames = [], lastRally = null, replay = null;
 const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
 
 $('privacy').textContent = S.privacy;
@@ -60,12 +68,12 @@ function onSwing(ev) {
   flashAt = performance.now();
   if (DEV) $('dev-out').textContent = JSON.stringify({ ...ev, dir: { x: +ev.dir.x.toFixed(2), y: +ev.dir.y.toFixed(2) }, power: +ev.power.toFixed(2), ratio: +ev.ratio.toFixed(2), peakSpeed: +ev.peakSpeed.toFixed(1) }, null, 1);
   try { navigator.vibrate && navigator.vibrate(ev.powerShot ? [30, 30, 60] : 25); } catch (e) { /* optional */ }
-  if (game && world) { world.swing(ev); onGameResult(game.swing(ev, performance.now()), ev); }
+  if (game && world && !replay) { world.swing(ev); const r = game.swing(ev, performance.now()); if (r && r.type === 'hit') rally++; onGameResult(r, ev); }
 }
 
 /* ---------- the match (Wall Marathon) ---------- */
 const judge = (text, cls) => { const j = $('judge'); j.textContent = text; j.className = cls || ''; void j.offsetWidth; j.classList.add('pop'); };
-function updateScore() { $('score-n').textContent = game.shots; $('score-best').textContent = `${S.best} ${game.best} · ${S.tempo} ×${game.tempo.toFixed(2)}`; }
+function updateScore() { $('score-n').textContent = game.score !== undefined ? game.score : game.shots; $('score-best').textContent = `${S.best} ${game.best} · ${S.tempo} ×${game.tempo.toFixed(2)}`; }
 function onGameResult(r, ev) {
   if (!r) return;
   if (r.type === 'hit') {
@@ -87,26 +95,50 @@ function showOver(text) {
   $('over-text').textContent = text; $('over').classList.remove('hidden');
   $('btn-play').textContent = S.playAgain; $('btn-play').classList.remove('hidden');
   $('btn-menu').textContent = S.menu; $('btn-menu').classList.remove('hidden');
+  $('btn-replay').classList.toggle('hidden', !(kind === 'match' && lastRally && lastRally.length > 20));
+}
+function matchSummary(e) {
+  const g = e.board.games, won = e.winner === 0;
+  const res = prog.recordMatch({ mode: run.mode, fixture: run.fixture, opp: run.opp, won, gamesLost: g[1], perfects: (e.stats && e.stats.perfects) || 0 });
+  let t = won ? S.youWin(g[0], g[1]) : S.youLose(g[0], g[1]);
+  if (res.stars) t += `\n${'★'.repeat(res.stars)}${res.newStars ? '  +' + res.newStars : ''}`;
+  if (res.elo) t += `\n${res.elo.text}`;
+  if (res.unlocked.some((u) => u.startsWith('opp:'))) t += '\nNew Bean unlocked!';
+  if (res.dailyDone) t += '\nDaily challenge done!';
+  return t;
 }
 function onGameEvents(evs) {
   for (const e of evs) {
+    if (run.game === 'serve') {
+      if (e.type === 'announce') judge(e.text, e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
+      if (e.type === 'point') updateLab();
+      if (e.type === 'match') {
+        updateLab(); const L = e.lab; prog.recordTraining('serveKmh', L.best); prog.recordTraining('serveIn', L.inCount);
+        showOver(`${L.inCount}/${L.serves} in\n${S.best} ${L.best} km/h · avg ${L.avg} km/h`);
+      }
+      continue;
+    }
     if (kind === 'marathon') {
-      if (e.type === 'wall') { updateScore(); if (e.shots % 10 === 0) judge(S.rally(e.shots), 'perfect'); }
-      if (e.type === 'miss') { updateScore(); showOver(`${S.over[e.why] || ''}\n${S.rally(e.shots)} · ${S.best} ${game.best}`); }
+      if (e.type === 'wall') { updateScore(); if (e.shots % 10 === 0) { judge(S.rally(e.shots), 'perfect'); world.wave(); } }
+      if (e.type === 'targetHit') { updateScore(); judge('Target! +4', 'perfect'); world.burst(0xffd23f, true); }
+      if (e.type === 'miss') {
+        updateScore(); const sc = game.score !== undefined ? game.score : e.shots;
+        prog.recordTraining(run.game === 'target' ? 'target' : 'marathon', sc);
+        showOver(`${S.over[e.why] || ''}\n${run.game === 'target' ? `Score ${sc} (${game.hits} targets)` : S.rally(e.shots)} · ${S.best} ${run.game === 'target' ? prog.state.training.target : game.best}`);
+      }
     } else {
       if (e.type === 'announce') judge(e.text, e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
-      if (e.type === 'point') updateBoard(e.board);
-      if (e.type === 'swing') world.oppSwing(e);
-      if (e.type === 'match') {
-        updateBoard(e.board); const g = e.board.games;
-        showOver(e.winner === 0 ? S.youWin(g[0], g[1]) : S.youLose(g[0], g[1]));
-      }
+      if (e.type === 'toss') { frames = []; rally = 0; }
+      if (e.type === 'swing') { world.oppSwing(e); rally++; }
+      if (e.type === 'point') { updateBoard(e.board); lastRally = frames.length > 20 ? frames : lastRally; frames = []; if (rally >= 9) world.wave(); rally = 0; }
+      if (e.type === 'match') { updateBoard(e.board); showOver(matchSummary(e)); }
     }
   }
 }
-async function startMatch(k) {
+async function startMatch(spec) {
   if (!session || !session.ready) return;
-  kind = k || kind || 'marathon';
+  if (spec) run = spec;
+  kind = run.game === 'match' || run.game === 'serve' ? 'match' : 'marathon'; rally = 0; frames = []; lastRally = null; replay = null; $('btn-replay').classList.add('hidden');
   for (const id of ['btn-play', 'btn-menu', 'over', 'menu']) $(id).classList.add('hidden');
   if (!world) {
     $('hint').textContent = S.loadingCourt; loadingWorld = true;
@@ -114,40 +146,74 @@ async function startMatch(k) {
     catch (e) { worldLoading = null; console.error(e); return; }
     finally { loadingWorld = false; }
   }
-  const best = game && kind === 'marathon' ? game.best : 0;
+  const best = game && game.best && kind === 'marathon' ? game.best : 0;
   const common = { hand: session.hand, wide: seated ? 1.5 : 1, latency: mode === 'camera' ? CAMERA_LATENCY_MS : 0 };
-  const surfaceFor = () => (world.courtMeta && world.courtMeta.surface) || 'hard';
-  await Promise.all([world.useCourt(cfg.court), world.upgradeBeans()]);          // the Blender models; falls back to the procedural ones
+  const surfaceFor = () => courtEnv(world.courtMeta);
+  await Promise.all([world.useCourt(run.court || cfg.court), world.upgradeBeans()]);          // the Blender models; falls back to the procedural ones
   world.setMode(kind); world.setHand(session.hand); world.resize();
   document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   document.body.classList.add('playing', mode === 'camera' ? 'cam' : 'ptr');
-  if (kind === 'match') {
-    game = new MatchGame({ ...common, surface: surfaceFor(), opp: cfg.opp, games: cfg.len });
-    world.setOppColor(OPP_COLORS[cfg.opp]); document.body.classList.add('match');
+  if (run.game === 'serve') {
+    game = new ServeLab({ ...common, surface: surfaceFor(), total: 10 });
+    document.body.classList.add('match'); $('board').classList.add('hidden'); $('score').classList.remove('hidden'); updateLab();
+    onGameEvents(game.start(performance.now() + 400));
+  } else if (kind === 'match') {
+    game = new MatchGame({ ...common, surface: surfaceFor(), opp: run.opp, games: run.len, rule: run.rule ? ruleFor(run.rule) : null });
+    world.setOppColor(OPP_COLORS[run.opp]); document.body.classList.add('match');
     $('score').classList.add('hidden'); $('board').classList.remove('hidden'); updateBoard(game.board());
     onGameEvents(game.start(performance.now() + 400));
   } else {
-    game = new MarathonGame({ ...common, surface: surfaceFor() }); game.best = best;
+    game = run.game === 'target' ? new TargetRally({ ...common, surface: surfaceFor() }) : new MarathonGame({ ...common, surface: surfaceFor() }); game.best = best;
     $('board').classList.add('hidden'); $('score').classList.remove('hidden'); updateScore();
     game.start(performance.now() + 600);
   }
 }
 function stopMatch() {
-  game = null; kind = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
+  hubDirty = true; replay = null; $('btn-replay').classList.add('hidden'); game = null; kind = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
 }
 function backToMenu() {
-  game = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
+  hubDirty = true; replay = null; $('btn-replay').classList.add('hidden'); game = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
   kind = null;
 }
-$('btn-play').addEventListener('click', () => startMatch(kind));
+$('btn-play').addEventListener('click', () => startMatch(run));
 $('btn-menu').addEventListener('click', backToMenu);
-$('btn-quick').addEventListener('click', () => startMatch('match'));
-$('btn-marathon').addEventListener('click', () => startMatch('marathon'));
-for (const b of document.querySelectorAll('#opp-chips .chip')) b.addEventListener('click', () => { cfg.opp = b.dataset.opp; for (const o of document.querySelectorAll('#opp-chips .chip')) o.classList.toggle('sel', o === b); });
-for (const b of document.querySelectorAll('#court-chips .chip')) b.addEventListener('click', () => { cfg.court = b.dataset.court; for (const o of document.querySelectorAll('#court-chips .chip')) o.classList.toggle('sel', o === b); });
-for (const b of document.querySelectorAll('#len-chips .chip')) b.addEventListener('click', () => { cfg.len = +b.dataset.len; for (const o of document.querySelectorAll('#len-chips .chip')) o.classList.toggle('sel', o === b); });
+$('btn-quick').addEventListener('click', () => startMatch({ game: 'match', mode: 'quick', opp: cfg.opp, court: cfg.court, len: cfg.len }));
+$('btn-marathon').addEventListener('click', () => startMatch({ game: 'marathon', mode: 'training', court: cfg.court }));
+$('btn-target').addEventListener('click', () => startMatch({ game: 'target', mode: 'training', court: cfg.court }));
+$('btn-serve').addEventListener('click', () => startMatch({ game: 'serve', mode: 'training', court: cfg.court }));
+$('btn-daily').addEventListener('click', () => { const c = dailyChallenge(new Date()); prog.touchDaily(new Date()); startMatch({ game: 'match', mode: 'daily', opp: c.opp, court: c.court, len: c.len, rule: c.rule }); });
+$('fx-list').addEventListener('click', (e) => { const b = e.target.closest('.fx'); if (!b || b.disabled) return; const f = FIXTURES.find((x) => x.id === b.dataset.fx); startMatch({ game: 'match', mode: 'tour', fixture: f.id, opp: f.opp, court: f.court, len: f.len }); });
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; hubDirty = true; } });
+const pick = (sel, attr, set) => $(sel).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; set(b.dataset[attr]); for (const o of $(sel).children) o.classList.toggle('sel', o === b); });
+pick('opp-chips', 'opp', (v) => { cfg.opp = v; }); pick('court-chips', 'court', (v) => { cfg.court = v; }); pick('len-chips', 'len', (v) => { cfg.len = +v; });
+$('btn-replay').addEventListener('click', () => { if (lastRally && lastRally.length > 20) { replay = { i: 0, frames: lastRally }; for (const id of ['over', 'btn-play', 'btn-menu', 'btn-replay']) $(id).classList.add('hidden'); } });
+
+/* ---------- the hub (tour map, quick match, training, daily) ---------- */
+function renderHub() {
+  const open = openedOpponents(prog.state), courts = openedCourts(prog.state);
+  if (!open.includes(cfg.opp)) cfg.opp = 'wall'; if (!courts.includes(cfg.court)) cfg.court = 'hard';
+  $('stat').textContent = `${prog.tier.name} ${prog.rating} · Lv ${prog.state.level || 1} · ★ ${tourStars(prog.state)}/${FIXTURES.length * 3}`;
+  for (const b of document.querySelectorAll('#tabs [data-tab]')) b.classList.toggle('sel', b.dataset.tab === tab);
+  for (const k of ['tour', 'quick', 'train', 'daily']) $('p-' + k).classList.toggle('hidden', k !== tab);
+  const nx = nextFixture(prog.state);
+  $('fx-list').replaceChildren(...FIXTURES.map((f, i) => {
+    const b = document.createElement('button'); b.className = 'fx' + (i === nx ? ' next' : ''); b.dataset.fx = f.id; b.disabled = !isUnlocked(prog.state, i);
+    const st = prog.state.cleared[f.id] || 0;
+    const l = document.createElement('span'); l.textContent = `${b.disabled ? '🔒 ' : ''}${f.boss ? 'FINAL' : f.name} · ${PERSONALITIES[f.opp].name}`;
+    const r = document.createElement('span'); r.className = 'st'; r.textContent = st ? '★'.repeat(st) : f.boss ? '👑' : '';
+    b.append(l, r); return b;
+  }));
+  $('opp-chips').replaceChildren(...OPPONENT_ORDER.map((id) => { const b = document.createElement('button'); b.className = 'chip' + (id === cfg.opp ? ' sel' : ''); b.dataset.opp = id; b.textContent = open.includes(id) ? PERSONALITIES[id].name : '🔒 ' + PERSONALITIES[id].name; b.disabled = !open.includes(id); b.title = PERSONALITIES[id].blurb || ''; return b; }));
+  for (const b of $('court-chips').children) { b.disabled = !courts.includes(b.dataset.court); b.classList.toggle('sel', b.dataset.court === cfg.court); }
+  const t = prog.state.training;
+  $('t-marathon').textContent = `Best rally: ${t.marathon}`; $('t-target').textContent = `Best score: ${t.target} (rally + 4 per target)`; $('t-serve').textContent = `Fastest serve: ${t.serveKmh} km/h · most in: ${t.serveIn}/10`;
+  const c = dailyChallenge(new Date());
+  $('d-title').textContent = `${PERSONALITIES[c.opp].name} · ${COURTS[c.court].label} · ${c.label}${prog.dailyDone() ? ' ✔' : ''}`;
+  $('d-hint').textContent = `${c.hint} Streak: ${(prog.state.streak && prog.state.streak.count) || 0} day(s)`;
+}
+function updateLab() { const r = game.result(); $('score-n').textContent = `${r.inCount}/${r.serves}`; $('score-best').textContent = `${S.best} ${r.best} km/h · ${game.total - r.serves} left`; }
 
 async function startWithCamera() {
   mode = 'camera'; show('loading');
@@ -222,7 +288,14 @@ function frame(now) {
   const W = innerWidth, H = innerHeight;
   if (game && world) {
     const t = performance.now();
-    onGameEvents(game.update(t)); world.render(game, t);
+    if (replay) {
+      const f = replay.frames[Math.floor(replay.i)]; replay.i += 0.5;
+      if (!f) { replay = null; $('over').classList.remove('hidden'); for (const id of ['btn-play', 'btn-menu', 'btn-replay']) $(id).classList.remove('hidden'); }
+      else world.render({ win: game.win, view: { phase: 'flight', ball: f.b, pTarget: f.p, oTarget: f.o, ring: null, shots: 0, best: 0, tempo: 1 } }, t);
+    } else {
+      onGameEvents(game.update(t)); world.render(game, t);
+      if (kind === 'match' && (game.phase === 'flight' || game.phase === 'toss') && game.ball && frames.length < 1400) { const b = game.ball, v = game.view; frames.push({ b: { x: b.x, y: b.y, z: b.z, wx: b.wx, vz: b.vz }, p: v.pTarget, o: v.oTarget }); }
+    }
   }
   if (mode) {
     if (mode === 'camera') {
@@ -240,6 +313,7 @@ function frame(now) {
     }
     // the menu appears as soon as the player is calibrated, and when a match was left
     const showMenu = !game && !loadingWorld && state.phase === 'ready';
+    if (showMenu && hubDirty) { hubDirty = false; renderHub(); }
     $('menu').classList.toggle('hidden', !showMenu);
     $('btn-quick').textContent = S.quick; $('btn-marathon').textContent = S.play;
     // hud

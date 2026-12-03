@@ -6,7 +6,7 @@
    The player stands at +z and looks towards -z; the opponent at -z. Both run to the ball by themselves.
    Every shot is a LANDING TARGET (x, z) + a speed + a spin; the physics decides if it clears the net and lands in.
    Error = aiming noise (sigma, metres): small for perfect timing, bigger for sloppy timing, big power and stretching. */
-import { makeBall, copyBall, step, solveLanding, R, DT } from './physics.js';
+import { makeBall, copyBall, step, solveLanding, envOf, R, DT } from './physics.js';
 import { Score } from './rules.js';
 import { PERSONALITIES, planShot, gauss } from './ai.js';
 import { WINDOWS, aimX } from './marathon.js';
@@ -30,11 +30,12 @@ const insideCourt = (x, z, hitterSide, box) => {
 
 /** Simulates a hit ball: does it clear the net, does it land in, and where / when can the receiver hit it?
  *  Returns {outcome:'net'|'out'|'in', t, contact?:{t,x,y,z,state}, bounceAt?:{x,z}} (t in seconds from the launch). */
-export function predictFlight(ball0, hitterSide, surface, box) {
+export function predictFlight(ball0, hitterSide, envIn, box) {
+  const env = { ...envOf(envIn), net: true };
   const b = copyBall(ball0), recv = -hitterSide, t0 = ball0.t || 0;
   let bounced = false, apexSeen = false;
   for (let i = 0, n = Math.ceil(5 / DT); i < n; i++) {
-    const ev = step(b, { surface, net: true });
+    const ev = step(b, env);
     for (const e of ev) {
       if (e.type === 'net') return { outcome: 'net', t: b.t - t0 };
       if (e.type === 'bounce') {
@@ -53,8 +54,8 @@ export function predictFlight(ball0, hitterSide, surface, box) {
 
 export class MatchGame {
   /** @param {{hand?:string, rng?:()=>number, wide?:number, latency?:number, surface?:string, opp?:string, games?:number, firstServer?:number, names?:string[]}} o */
-  constructor({ hand = 'right', rng = Math.random, wide = 1, latency = 0, surface = 'hard', opp = 'wall', games = 3, firstServer = 0 } = {}) {
-    this.hand = hand; this.rng = rng; this.latency = latency; this.surface = surface; this.wide = wide;
+  constructor({ hand = 'right', rng = Math.random, wide = 1, latency = 0, surface = 'hard', opp = 'wall', games = 3, firstServer = 0, rule = null } = {}) {
+    this.hand = hand; this.rng = rng; this.latency = latency; this.env = envOf(surface); this.surface = this.env.surface || 'hard'; this.wide = wide; this.rule = rule;
     this.ai = PERSONALITIES[opp] || PERSONALITIES.wall;
     this.score = new Score({ games, firstServer });
     this.win = Object.fromEntries(Object.entries(WINDOWS).map(([k, v]) => [k, v * (k === 'earlyIgnore' ? 1 : wide)]));
@@ -62,7 +63,7 @@ export class MatchGame {
     this.serveNo = 1; this.serving = false; this.hitter = null; this.bounces = 0; this.box = null;
     this.plan = null;                                   // {who:'p'|'o', tc, x,y,z, state, lead, stretch}
     this.pos = { p: { x: 0, z: M.stand, t: 0 }, o: { x: 0, z: -M.stand, t: 0 } };
-    this.rally = 0; this.next = 0; this.pointInfo = null; this.stats = { aces: 0, faults: 0, winners: 0, errors: 0, perfects: 0, points: 0 };
+    this.rally = 0; this.lastShot = null; this.next = 0; this.pointInfo = null; this.stats = { aces: 0, faults: 0, winners: 0, errors: 0, perfects: 0, points: 0 };
   }
 
   /* ---------------- view for the renderer / HUD ---------------- */
@@ -151,7 +152,7 @@ export class MatchGame {
     return this._flush();
   }
   _tick(now) {
-    const b = this.ball, ev = step(b, { net: true, surface: this.surface });
+    const b = this.ball, ev = step(b, { ...this.env, net: true });
     for (const e of ev) {
       if (this.phase === 'dead' || this.phase === 'over') break;
       if (e.type === 'net') { if (this.phase === 'toss') continue; this.serving && this.bounces === 0 ? this._faultServe('net', now) : this._point(this.hitter === 'p' ? 1 : 0, 'net', now); }
@@ -177,7 +178,7 @@ export class MatchGame {
     let s = null, sp = speed;
     for (const d of [0, -2.5, 2.5, -5, 5, -8]) {          // too fast to land short, too slow to reach: try both ways
       sp = clamp(speed + d, 10, 36);
-      s = solveLanding(from, to, { speed: sp, top, surface: this.surface, prefer });
+      s = solveLanding(from, to, { speed: sp, top, env: this.env, prefer });
       if (s.ok) break;
     }
     const b = makeBall(from, s.v, top); b.t = 0; b.bounces = 0;
@@ -187,7 +188,7 @@ export class MatchGame {
   }
   _afterLaunch(now) {
     const hs = SIDES[this.hitter], recv = this.hitter === 'p' ? 'o' : 'p';
-    const f = predictFlight(this.ball, hs, this.surface, this.serving ? this.box : null);
+    const f = predictFlight(this.ball, hs, this.env, this.serving ? this.box : null);
     this.plan = null;
     if (f.outcome !== 'in' || !f.contact) return;                  // the tick will call it: net / out
     const c = f.contact, tc = now + c.t * 1000;
@@ -210,11 +211,11 @@ export class MatchGame {
     this._afterLaunch(now);
   }
   _aiHit(now) {
-    const p = this.plan, pl = planShot(this.ai, this.rng, { playerX: this.pos.p.x });
+    const p = this.plan, pl = planShot(this.ai, this.rng, { playerX: this.pos.p.x, last: this.lastShot });
     const from = { x: p.x, y: Math.max(0.5, p.y), z: p.z };
-    const tired = Math.max(0, this.rally - 2);              // long rallies wear the opponent down: faster balls, wilder aim
+    const tired = Math.max(0, this.rally - 2) * (this.ai.tire ?? 1);              // long rallies wear the opponent down: faster balls, wilder aim
     const spd = pl.speed * (1 - Math.min(0.25, p.stretch * 0.12)) * (1 + Math.min(0.3, tired * 0.03));
-    this._hit('o', from, pl.target, spd, pl.top, pl.sigma * (1 + p.stretch * 0.9 + tired * 0.2), 'flat', now, false);
+    this._hit('o', from, pl.target, spd, pl.top, pl.sigma * (1 + p.stretch * 0.9 + tired * 0.2), pl.prefer || 'flat', now, false);
     this.events.push({ type: 'swing', who: 'o', side: p.x * SIDES.o > 0 ? 'forehand' : 'backhand' });
     this._afterLaunch(now);
   }
@@ -234,6 +235,9 @@ export class MatchGame {
     if (e < -this.win.ok) { const r = { type: 'early', e }; this.events.push(r); return r; }
     if (e > this.win.ok) { this._playerMissed(now); return { type: 'late', e }; }
     const grade = Math.abs(e) <= this.win.perfect ? 'perfect' : Math.abs(e) <= this.win.good ? 'good' : 'ok';
+    if (this.rule && !this.rule(ev, grade)) {                        // Daily Challenge restriction: a forbidden shot loses the point
+      this.plan = null; this.events.push({ type: 'rule', grade }); this._point(1, 'rule', now); return { type: 'rule', grade, e };
+    }
     if (grade === 'perfect') this.stats.perfects++;
     const q = { perfect: 0.22, good: 0.5, ok: 0.95 }[grade];
     const over = ev.power > 1.2 ? 1.5 : 1;
@@ -258,8 +262,9 @@ export class MatchGame {
       const target = { x: clamp(aim * 3.4, -3.5, 3.5), z };
       r = this._hit('p', from, target, speed, top, q * over * k * (1 + p.stretch * 0.9), prefer, now, false);
     }
+    this.lastShot = { kind: ev.kind, top: ev.spin === 'slice' ? -110 : ev.spin === 'flat' ? 20 : 130, speed: r.sp };
     this.plan = null;
-    for (let t = 0; t < ahead; t += DT) step(this.ball, { net: true, surface: this.surface });
+    for (let t = 0; t < ahead; t += DT) step(this.ball, { ...this.env, net: true });
     this._afterLaunch(now);
     const out = { type: 'hit', grade, e, kmh: Math.round(r.sp * 3.6), serve: p.serve };
     this.events.push(out);

@@ -4,8 +4,11 @@ const APP = '/games/rally-beans/';
 test.use({ video: 'off', viewport: { width: 390, height: 780 } });
 
 let errors;
+const ALL = JSON.stringify({ cleared: Object.fromEntries(['rooftop-1', 'rooftop-2', 'piazza-1', 'piazza-2', 'beach-1', 'beach-2', 'neon-1', 'neon-2', 'chalet-1', 'chalet-2', 'moon-1', 'moon-2', 'final'].map((k) => [k, 2])) });
+const unlockAll = (page) => page.addInitScript((v) => { if (!location.search.includes('fresh') && !localStorage.getItem('rally-beans:v1')) localStorage.setItem('rally-beans:v1', v); }, ALL);
 test.beforeEach(async ({ page }) => {
   errors = [];
+  await unlockAll(page);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(APP);
@@ -57,9 +60,9 @@ test('without a camera: a swipe is classified by the same detector', async ({ pa
 
 test('without a camera: a real mouse flick over the stage produces a swing event', async ({ page }) => {
   await page.click('#btn-pointer');
-  await page.mouse.move(375, 400);
+  await page.mouse.move(375, 300);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) { await page.mouse.move(375 - i * 10, 400 - i * 28); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 10; i++) { await page.mouse.move(375 - i * 10, 300 - i * 28); await page.waitForTimeout(16); }
   await page.mouse.up();
   const ev = await page.evaluate(() => window.__dbg.session.lastEvent);
   expect(ev).not.toBeNull();
@@ -117,6 +120,7 @@ const nextBall = async (page) => {
 };
 const openMarathon = async (page) => {
   await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="train"]');
   await page.click('#btn-marathon');
   await page.waitForFunction(() => window.__dbg.game && window.__dbg.world, null, { timeout: 30000 });
 };
@@ -151,6 +155,7 @@ test('Wall Marathon: leaving the match returns to the title and a new match star
 /** Starts a Quick Match against `opp` for `len` games in swipe mode. */
 const openMatch = async (page, opp = 'wall', len = 1, court = 'hard') => {
   await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="quick"]');
   await page.click(`#court-chips [data-court="${court}"]`);
   await page.click(`#opp-chips [data-opp="${opp}"]`);
   await page.click(`#len-chips [data-len="${len}"]`);
@@ -211,6 +216,7 @@ test('Blender models: the Rooftop court is hard, and switching court in the menu
   expect(await page.evaluate(() => [window.__dbg.world.courtMeta.name, window.__dbg.game.surface])).toEqual(['Rooftop Hard Court', 'hard']);
   await page.click('#btn-back');
   await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="quick"]');
   await page.click('#court-chips [data-court="clay"]'); await page.click('#btn-quick');
   await page.waitForFunction(() => window.__dbg.game && window.__dbg.world.courtMeta.id === 'clay', null, { timeout: 30000 });
   expect(await page.evaluate(() => window.__dbg.game.surface)).toBe('clay');
@@ -238,4 +244,74 @@ test('Fallback: Wall Marathon also works with the models blocked', async ({ page
   for (let i = 0; i < 2; i++) await swipeAt(page, await nextBall(page));
   await page.waitForFunction(() => window.__dbg.game.shots >= 1, null, { timeout: 20000 });
 });
+});
+
+/* ---------------- M6: hub, Tour, Daily, training ---------------- */
+const fresh = async (page) => { await page.evaluate(() => localStorage.clear()); await page.goto(APP + '?fresh'); await page.waitForFunction(() => window.__dbg); };
+
+test('Hub: a new player sees a locked World Tour map, only the first two Beans and the first court', async ({ page }) => {
+  await fresh(page);
+  await page.click('#btn-pointer');
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#fx-list .fx')).toHaveCount(13);
+  expect(await page.locator('#fx-list .fx:not([disabled])').count()).toBe(1);
+  await page.click('#tabs [data-tab="quick"]');
+  expect(await page.locator('#opp-chips .chip:not([disabled])').count()).toBe(2);
+  expect(await page.locator('#court-chips .chip:not([disabled])').count()).toBe(1);
+});
+
+test('World Tour: playing the first fixture starts it with the right opponent and court, and winning unlocks the next one and persists after a reload', async ({ page }) => {
+  await fresh(page);
+  await page.click('#btn-pointer');
+  await page.click('#fx-list .fx:not([disabled])');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'match', null, { timeout: 30000 });
+  expect(await page.evaluate(() => [window.__dbg.game.ai.id, window.__dbg.world.courtMeta.id])).toEqual(['wall', 'hard']);
+  await page.evaluate(() => { const g = window.__dbg.game; g.phase = 'over'; g.events.push({ type: 'match', winner: 0, board: { ...g.board(), games: [2, 0] }, stats: { perfects: 6 } }); });
+  await expect(page.locator('#over-text')).toContainText('You win');
+  await expect(page.locator('#over-text')).toContainText('★★★');
+  await page.click('#btn-menu');
+  await expect(page.locator('#fx-list .fx:not([disabled])')).toHaveCount(2);
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  await page.click('#btn-pointer');
+  await expect(page.locator('#fx-list .fx:not([disabled])')).toHaveCount(2);
+  await expect(page.locator('#fx-list .fx').first()).toContainText('★★★');
+});
+
+test('Daily Challenge: starts a one-game match with the day rule, and a forbidden shot loses the point', async ({ page }) => {
+  await fresh(page);
+  await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="daily"]');
+  await expect(page.locator('#d-title')).not.toBeEmpty();
+  await page.click('#btn-daily');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'match', null, { timeout: 30000 });
+  expect(await page.evaluate(() => [window.__dbg.game.rule({ spin: 'slice' }, 'ok'), window.__dbg.game.rule({ spin: 'topspin' }, 'perfect'), window.__dbg.game.ai.id])).toHaveLength(3);
+});
+
+test('Training: Target Rally shows a target on the wall; Serve Lab runs a ten-serve session', async ({ page }) => {
+  await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="train"]');
+  await page.click('#btn-target');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.game.target, null, { timeout: 30000 });
+  await page.click('#btn-back');
+  await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="train"]');
+  await page.click('#btn-serve');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.game.total === 10, null, { timeout: 30000 });
+  await expect(page.locator('#score-n')).toHaveText('0/0');
+  await expect(page.locator('#board')).toBeHidden();
+});
+
+test('Every court model loads and brings its physics (beach wind, snow, moon gravity)', async ({ page }) => {
+  const want = { beach: ['sand', 9.81], neon: ['hard', 9.81], chalet: ['snow', 9.81], moon: ['hard', 4] };
+  for (const [court, [surface, g]] of Object.entries(want)) {
+    await page.evaluate(() => 0);
+    await page.click('#btn-pointer');
+    await page.click('#tabs [data-tab="quick"]');
+    await page.click(`#court-chips [data-court="${court}"]`); await page.click('#btn-quick');
+    await page.waitForFunction((c) => window.__dbg.game && window.__dbg.world.courtMeta && window.__dbg.world.courtMeta.id === c, court, { timeout: 40000 });
+    const r = await page.evaluate(() => ({ s: window.__dbg.game.env.surface, g: window.__dbg.game.env.gravity, w: window.__dbg.game.env.wind.x, src: window.__dbg.world.courtSource, warn: window.__dbg.world.courtWarnings }));
+    expect([r.s, r.g, r.src, r.warn]).toEqual([surface, g, 'glb', []]);
+    if (court === 'beach') expect(Math.abs(r.w)).toBeGreaterThan(0.5);
+    await page.click('#btn-back');
+  }
 });

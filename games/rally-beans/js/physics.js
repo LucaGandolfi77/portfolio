@@ -10,8 +10,12 @@ export const NET_H = 0.914, NET_HALF = 6.4;
 export const SURFACES = {
   hard:  { e: 0.76, mu: 0.55 },
   clay:  { e: 0.80, mu: 0.85 },   // grabs the ball: slower, higher
-  grass: { e: 0.66, mu: 0.30 }    // skids: faster, lower
+  grass: { e: 0.66, mu: 0.30 },   // skids: faster, lower
+  sand:  { e: 0.58, mu: 0.95 },   // beach: dead and grippy
+  snow:  { e: 0.62, mu: 0.12 }    // chalet: the ball slides on, barely slows
 };
+/** A court's physics: {surface, gravity (m/s^2), wind:{x,z} (m/s^2 sideways push on the ball)}. Strings mean {surface}. */
+export const envOf = (e) => (typeof e === 'string' ? { surface: e } : (e || {}));
 
 /** @param {{x:number,y:number,z:number}} p  @param {{x:number,y:number,z:number}} v
  *  @param {number} top spin in rad/s around the axis perpendicular to the travel direction:
@@ -42,9 +46,10 @@ export function step(b, env = {}, dt = DT) {
   const ev = [];
   const sp = Math.hypot(b.vx, b.vy, b.vz);
   const ax = -KD * sp * b.vx + KM * (b.wy * b.vz - b.wz * b.vy);
-  const ay = -G - KD * sp * b.vy + KM * (b.wz * b.vx - b.wx * b.vz);
+  const ay = -(env.gravity ?? G) - KD * sp * b.vy + KM * (b.wz * b.vx - b.wx * b.vz);
   const az = -KD * sp * b.vz + KM * (b.wx * b.vy - b.wy * b.vx);
-  b.vx += ax * dt; b.vy += ay * dt; b.vz += az * dt;
+  const wnd = env.wind;
+  b.vx += (ax + (wnd ? wnd.x : 0)) * dt; b.vy += ay * dt; b.vz += (az + (wnd ? wnd.z : 0)) * dt;
   const pz = b.z;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.t += dt;
   if (b.y < R && b.vy < 0) {
@@ -100,11 +105,11 @@ function launchError(from, h, speed, top, th, goal, env) {
 /** Finds the launch (flat branch: the lowest angle that works) that reaches the goal with a given speed and spin.
  *  @param from {x,y,z}  @param to {x,z,(y)}  @param o {speed, top, goal:'plane'|'floor', surface}
  *  @returns {ok:boolean, v:{x,y,z}, angle:number, err:number} */
-export function solveShot(from, to, { speed = 16, top = 0, goal = 'plane', surface = 'hard' } = {}) {
+export function solveShot(from, to, { speed = 16, top = 0, goal = 'plane', surface = 'hard', env: envIn } = {}) {
   const dx = to.x - from.x, dz = to.z - from.z, dist = Math.hypot(dx, dz) || 1;
   const h = { x: dx / dist, z: dz / dist };
   const g = goal === 'plane' ? { type: 'plane', z: to.z, y: to.y ?? 1 } : { type: 'floor', d: dist };
-  const env = { surface };
+  const env = envIn ? { ...envOf(envIn) } : { surface };
   let prev = null, best = { th: 0, err: Infinity };
   for (let th = -0.35; th <= 1.0; th += 0.025) {
     const e = launchError(from, h, speed, top, th, g, env);
@@ -133,9 +138,9 @@ function landSim(from, h, speed, top, th, env) {
   let clear = Infinity;
   for (let i = 0; i < 900; i++) {
     const pz = b.z, py = b.y;
-    step(b, { surface: env.surface });
+    step(b, env);
     if (pz * b.z < 0) { const f = (0 - pz) / (b.z - pz); clear = py + (b.y - py) * f - (NET_H + R); }
-    if (b.bounces > 0) return { dist: Math.hypot(b.x - from.x, b.z - from.z), clear };
+    if (b.bounces > 0) return { dist: Math.hypot(b.x - from.x, b.z - from.z), clear, x: b.x, z: b.z };
   }
   return null;
 }
@@ -143,8 +148,26 @@ function landSim(from, h, speed, top, th, env) {
  *  prefer 'flat' = the lowest working angle, 'high' = the lob branch. Returns {ok, v, angle, clear}.
  *  ok=false means no angle both lands there and clears the net: `v` is then the best flat attempt
  *  (the caller can still hit it: the net or the line will decide). */
-export function solveLanding(from, to, { speed = 20, top = 0, surface = 'hard', prefer = 'flat', margin = 0.1 } = {}) {
-  const dx = to.x - from.x, dz = to.z - from.z, D = Math.hypot(dx, dz) || 1, h = { x: dx / D, z: dz / D }, env = { surface };
+export function solveLanding(from, to, { speed = 20, top = 0, surface = 'hard', env: envIn, prefer = 'flat', margin = 0.1 } = {}) {
+  const env = envIn ? { ...envOf(envIn) } : { surface };
+  let aim = { x: to.x, z: to.z }, res = null;
+  const windy = env.wind && (Math.abs(env.wind.x) > 1e-6 || Math.abs(env.wind.z) > 1e-6);
+  for (let iter = 0; iter < (windy ? 3 : 1); iter++) {
+    res = solveLandingOnce(from, aim, speed, top, env, prefer, margin);
+    if (!windy || !res.ok) break;
+    // the wind pushes the ball sideways: measure where it really lands and shift the aim by the miss
+    const dx = aim.x - from.x, dz = aim.z - from.z, D = Math.hypot(dx, dz) || 1, h = { x: dx / D, z: dz / D };
+    const th = res.angle, c = Math.cos(th), sn = Math.sin(th);
+    const b = makeBall(from, { x: speed * c * h.x, y: speed * sn, z: speed * c * h.z }, top);
+    for (let i = 0; i < 900 && b.bounces === 0; i++) step(b, env);
+    const mx = b.x - to.x, mz = b.z - to.z;
+    if (Math.hypot(mx, mz) < 0.12) break;
+    aim = { x: aim.x - mx, z: aim.z - mz };
+  }
+  return res;
+}
+function solveLandingOnce(from, to, speed, top, env, prefer, margin) {
+  const dx = to.x - from.x, dz = to.z - from.z, D = Math.hypot(dx, dz) || 1, h = { x: dx / D, z: dz / D };
   const pts = [];
   for (let th = -0.25; th <= 1.2; th += 0.03) { const r = landSim(from, h, speed, top, th, env); if (r) pts.push({ th, e: r.dist - D, clear: r.clear }); }
   const roots = [];

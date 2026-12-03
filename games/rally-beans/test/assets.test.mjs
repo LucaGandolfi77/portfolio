@@ -4,12 +4,12 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { readGLB, triangles, nodesByName, nodesWith, pngSize } from './glb.mjs';
-import { readCourt, checkCourt, COURT_DEFAULTS } from '../js/court-meta.js';
+import { readCourt, checkCourt, courtEnv, COURT_DEFAULTS } from '../js/court-meta.js';
 import { M } from '../js/match.js';
 import { COURT } from '../js/marathon.js';
 
 const dir = (p) => fileURLToPath(new URL(p, import.meta.url));
-const MODELS = { bean: dir('../models/bean.glb'), hard: dir('../models/court-hard.glb'), clay: dir('../models/court-clay.glb') };
+const MODELS = { bean: dir('../models/bean.glb'), hard: dir('../models/court-hard.glb'), clay: dir('../models/court-clay.glb'), beach: dir('../models/court-beach.glb'), neon: dir('../models/court-neon.glb'), chalet: dir('../models/court-chalet.glb'), moon: dir('../models/court-moon.glb') };
 
 test('the Blender models exist and respect the budgets (courts < 25k triangles, Bean < 3k, every GLB < 2 MB, textures <= 1024 px)', () => {
   for (const [k, p] of Object.entries(MODELS)) {
@@ -30,11 +30,11 @@ test('Bean: named parts, extras and the squash / stretch shape keys the code ani
   assert.ok(json.materials.some((m) => m.name === 'BeanSkin'), 'the game recolours BeanSkin per Bean');
   assert.ok(Math.abs(by.ArmPivot.translation[0] - 0.38) < 1e-3 && Math.abs(by.ArmPivot.translation[1] - 0.95) < 1e-3, 'shoulder where the code expects it');
 });
-for (const id of ['hard', 'clay']) {
+for (const id of ['hard', 'clay', 'beach', 'neon', 'chalet', 'moon']) {
   test(`court ${id}: the data in the model matches the rules and physics in the code`, () => {
     const { json } = readGLB(MODELS[id]);
     const info = nodesWith(json, 'role', 'info')[0].extras;
-    assert.equal(info.id, id); assert.ok(['hard', 'clay', 'grass'].includes(info.surface));
+    assert.equal(info.id, id); assert.ok(['hard', 'clay', 'grass', 'sand', 'snow'].includes(info.surface));
     assert.deepEqual(checkCourt(info, { base: M.base, half: M.half, service: M.svc, net_height: 0.914, wall_z: COURT.wallZ }), []);
     const sp = Object.fromEntries(json.nodes.filter((n) => n.extras && n.extras.spawn).map((n) => [n.extras.spawn, n.translation]));
     assert.ok(Math.abs(sp.player[2] - M.stand) < 1e-3 && Math.abs(sp.opponent[2] + M.stand) < 1e-3, 'spawns at the baselines');
@@ -52,9 +52,13 @@ for (const id of ['hard', 'clay']) {
     }
   });
 }
-test('the two courts differ (surface and look), so the court choice means something', () => {
-  const a = nodesWith(readGLB(MODELS.hard).json, 'role', 'info')[0].extras, b = nodesWith(readGLB(MODELS.clay).json, 'role', 'info')[0].extras;
-  assert.notEqual(a.surface, b.surface); assert.notEqual(a.sky_top, b.sky_top); assert.notEqual(a.name, b.name);
+test('the six courts differ (name, sky), and beach / chalet / moon carry their physics (surface, wind, gravity)', () => {
+  const info = Object.fromEntries(['hard', 'clay', 'beach', 'neon', 'chalet', 'moon'].map((k) => [k, nodesWith(readGLB(MODELS[k]).json, 'role', 'info')[0].extras]));
+  assert.equal(new Set(Object.values(info).map((i) => i.name)).size, 6);
+  assert.equal(new Set(Object.values(info).map((i) => i.sky_top)).size, 6);
+  assert.equal(info.beach.surface, 'sand'); assert.ok(Math.abs(info.beach.wind_x) > 0.5);
+  assert.equal(info.chalet.surface, 'snow'); assert.ok(info.moon.gravity < 6);
+  assert.deepEqual(courtEnv(info.moon).wind, { x: 0, z: 0 }); assert.equal(courtEnv(info.beach).surface, 'sand');
 });
 
 /* ---- court-meta.js on plain objects ---- */

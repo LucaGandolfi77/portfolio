@@ -52,16 +52,26 @@
   <div id="over" class="hidden"><p id="over-text"></p></div>
   <div id="board" class="hidden" aria-live="off"><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div></div>
   <div id="menu" class="hidden">
-    <p class="lbl">Opponent</p>
-    <div class="row" id="opp-chips"><button class="chip sel" data-opp="wall">The Wall</button><button class="chip" data-opp="tito">Turbo Tito</button></div>
-    <p class="lbl">Court</p>
-    <div class="row" id="court-chips"><button class="chip sel" data-court="hard">Rooftop (hard)</button><button class="chip" data-court="clay">Clay Piazza</button></div>
-    <p class="lbl">Match length</p>
-    <div class="row" id="len-chips"><button class="chip" data-len="1">1 game</button><button class="chip sel" data-len="3">3 games</button><button class="chip" data-len="6">Full set</button></div>
-    <button id="btn-quick" class="btn primary"></button>
-    <button id="btn-marathon" class="btn"></button>
+    <div id="stat" aria-live="polite"></div>
+    <div id="tabs" role="tablist"><button class="chip sel" data-tab="tour">World Tour</button><button class="chip" data-tab="quick">Quick Match</button><button class="chip" data-tab="train">Training</button><button class="chip" data-tab="daily">Daily</button></div>
+    <div class="panel" id="p-tour"><div id="fx-list"></div></div>
+    <div class="panel hidden" id="p-quick">
+      <p class="lbl">Opponent</p><div class="row" id="opp-chips"></div>
+      <p class="lbl">Court</p>
+      <div class="row" id="court-chips"><button class="chip sel" data-court="hard">Rooftop (hard)</button><button class="chip" data-court="clay">Clay Piazza</button><button class="chip" data-court="beach">Beach (wind)</button><button class="chip" data-court="neon">Neon Night</button><button class="chip" data-court="chalet">Snowy Chalet</button><button class="chip" data-court="moon">Moon (low g)</button></div>
+      <p class="lbl">Match length</p>
+      <div class="row" id="len-chips"><button class="chip" data-len="1">1 game</button><button class="chip sel" data-len="3">3 games</button><button class="chip" data-len="6">Full set</button></div>
+      <button id="btn-quick" class="btn primary"></button>
+    </div>
+    <div class="panel hidden" id="p-train">
+      <button id="btn-marathon" class="btn"></button><p class="sub" id="t-marathon"></p>
+      <button id="btn-target" class="btn">Target Rally</button><p class="sub" id="t-target"></p>
+      <button id="btn-serve" class="btn">Serve Lab</button><p class="sub" id="t-serve"></p>
+    </div>
+    <div class="panel hidden" id="p-daily"><p id="d-title"></p><p class="sub" id="d-hint"></p><button id="btn-daily" class="btn primary">Play today's challenge</button></div>
   </div>
   <button id="btn-play" class="btn primary hidden"></button>
+  <button id="btn-replay" class="btn hidden">▶ Replay</button>
   <button id="btn-menu" class="btn hidden"></button>
   <div id="meter" aria-label="Swing speed"><i></i><b></b></div>
   <div id="bar">

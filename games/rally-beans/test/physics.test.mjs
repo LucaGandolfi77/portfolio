@@ -67,3 +67,33 @@ test('solveShot reports ok=false when the ball cannot get there', () => {
   assert.equal(solveShot({ x: 0, y: 1, z: 7 }, { x: 0, y: 2, z: -40 }, { speed: 8 }).ok, false);
 });
 test('ball radius sanity', () => { assert.ok(R > 0.03 && R < 0.04); });
+
+/* ---- per-court physics (M6): gravity, wind, more surfaces ---- */
+import { solveLanding, envOf, SURFACES } from '../js/physics.js';
+test('lower gravity keeps the ball in the air longer and carries it further', () => {
+  const air = (gravity) => { const b = makeBall({ x: 0, y: 1, z: 0 }, { x: 0, y: 6, z: -15 }); while (b.bounces === 0) step(b, { gravity }); return { t: b.t, d: -b.z }; };
+  const earth = air(9.81), moon = air(4);
+  assert.ok(moon.t > earth.t * 1.4 && moon.d > earth.d * 1.4, `${earth.t.toFixed(2)}s/${earth.d.toFixed(1)}m vs ${moon.t.toFixed(2)}s/${moon.d.toFixed(1)}m`);
+});
+test('wind pushes the ball sideways', () => {
+  const land = (wind) => { const b = makeBall({ x: 0, y: 1, z: 12 }, { x: 0, y: 4, z: -22 }, 100); while (b.bounces === 0) step(b, { wind }); return b.x; };
+  assert.ok(Math.abs(land(undefined)) < 0.01);
+  assert.ok(land({ x: 2, z: 0 }) > 0.5, 'blown to the right'); assert.ok(land({ x: -2, z: 0 }) < -0.5);
+});
+test('solveLanding compensates the wind and the gravity of the court', () => {
+  for (const env of [{ surface: 'sand', wind: { x: 1.6, z: 0 } }, { surface: 'hard', wind: { x: -1.2, z: 0.5 } }, { surface: 'hard', gravity: 4 }, { surface: 'snow', gravity: 9.81 }]) {
+    const from = { x: 1, y: 1, z: 12.6 }, to = { x: -2, z: -7 };
+    const s = solveLanding(from, to, { speed: 24, top: 120, env });
+    assert.ok(s.ok, JSON.stringify(env));
+    const b = makeBall(from, s.v, 120); while (b.bounces === 0) step(b, { ...env, net: false });
+    assert.ok(Math.hypot(b.x - to.x, b.z - to.z) < 0.45, `${JSON.stringify(env)}: landed ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`);
+  }
+});
+test('surfaces: sand is dead and grippy, snow lets the ball slide on', () => {
+  const after = (surface) => { const b = makeBall({ x: 0, y: 0.7, z: 0 }, { x: 0, y: -1, z: -22 }, 60); while (b.bounces === 0) step(b, { surface }); return { vz: Math.abs(b.vz), vy: b.vy }; };
+  const [sand, hard, snow] = [after('sand'), after('hard'), after('snow')];
+  assert.ok(sand.vz < hard.vz && hard.vz < snow.vz, `${sand.vz.toFixed(1)} < ${hard.vz.toFixed(1)} < ${snow.vz.toFixed(1)}`);
+  assert.ok(sand.vy < hard.vy, 'sand bounces lower');
+  assert.deepEqual(Object.keys(SURFACES).sort(), ['clay', 'grass', 'hard', 'sand', 'snow']);
+  assert.deepEqual(envOf('clay'), { surface: 'clay' }); assert.deepEqual(envOf(undefined), {});
+});
