@@ -13,6 +13,7 @@ import { MinigameSystem } from '../src/systems/MinigameSystem';
 import { MetaSystem } from '../src/systems/MetaSystem';
 import { QUESTS } from '../src/data/quests';
 import { ACHIEVEMENTS } from '../src/data/achievements';
+import { THEMES } from '../src/data/music';
 
 const enemy = ENEMY_BY_ID.grubbo;
 const noop = { onSound: () => {}, onEnd: () => {} };
@@ -34,6 +35,19 @@ describe('bros and progression data', () => {
     expect(unlockedBros(1).map((m) => m.id)).toEqual(['bros_blitz']);
     expect(unlockedBros(3).map((m) => m.id)).toContain('twin_cyclone');
     expect(unlockedBros(5).map((m) => m.id)).toContain('star_combo');
+  });
+
+  it('has a complete 16-step theme for every area and battle', () => {
+    const names = [...AREAS.map((a) => a.id), 'battle', 'boss', 'final', 'minigame'];
+    for (const name of names) {
+      const theme = THEMES[name];
+      if (!theme) { expect(theme).toBeDefined(); continue; }
+      expect(theme.lead).toHaveLength(16);
+      expect(theme.bass).toHaveLength(16);
+      expect(theme.drums).toHaveLength(16);
+      expect(theme.lead.some((n) => n !== null)).toBe(true);
+      expect(theme.bass.some((n) => n !== null)).toBe(true);
+    }
   });
 });
 

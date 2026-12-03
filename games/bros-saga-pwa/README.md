@@ -110,6 +110,16 @@ arches pulse their accent gem, quest NPCs idle-bob and the brothers only play
 the walk cycle while they are actually moving. The particle layer is disabled
 when the user prefers reduced motion.
 
+### Chiptune score
+
+The soundtrack is synthesized at runtime by `src/systems/AudioSystem.ts` from
+the 16-step patterns in `src/data/music.ts`: a distinct theme for every area,
+plus battle, boss, final-boss and minigame tracks. A lookahead scheduler places
+square/triangle/saw leads, triangle basses, noise drums and echoes on the Web
+Audio clock. Theme changes follow area transitions and battle starts; a victory
+fanfare plays over a stopped loop, and the settings slider controls the master
+bus. No external audio files are shipped.
+
 ## Install and run
 
 ```bash

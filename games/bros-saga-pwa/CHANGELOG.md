@@ -16,6 +16,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Tile atlas loader with the original procedural tiles as a fallback; the overworld camera is snapped to whole pixels and chests now use their native 32×16 sprite.
 - Per-area ambient particle layers (pollen, fireflies, embers, snow, rain, sand, bubbles, gold motes and more) with camera parallax and reduced-motion support.
 - Exit arches pulse their accent gem and quest NPCs idle-bob.
+- Runtime chiptune score (`src/data/music.ts` + `src/systems/AudioSystem.ts`): one theme per area plus battle, boss, final-boss and minigame tracks, with square/triangle/saw leads, noise drums and echoes.
+- Theme switching follows area changes and battle starts; a victory fanfare plays over a stopped loop.
 
 ### Changed
 
@@ -23,6 +25,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - The service worker precaches the title art, PWA icons, the sprite atlas and the tile atlas.
 - Battle enemy shadows sit closer to the enemy; the chest uses a native 32×16 sprite.
 - The brothers now idle on frame 0 and only animate the walk cycle while moving (overworld and battle).
+- `AudioSystem` uses a Web Audio lookahead sequencer instead of the old fixed 12-note loop.
 
 ### Fixed
 

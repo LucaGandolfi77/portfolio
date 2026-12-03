@@ -85,7 +85,7 @@ export class Game {
       onCollections: () => this.ui.collections(this.meta),
       onAchievements: () => this.ui.achievements(this.meta),
       onQuestLog: () => this.ui.questLog(this.meta),
-      onIntroDone: () => { this.mode = 'world'; this.touch.show(); this.audio.music(true); },
+      onIntroDone: () => { this.mode = 'world'; this.touch.show(); this.audio.setTheme(this.areaId); this.audio.music(true); },
       onCommand: (id) => this.battle?.select(id),
       onPress: () => this.battle?.press(),
       onLevelStat: (stat) => this.battle?.chooseLevelStat(stat),
@@ -138,6 +138,7 @@ export class Game {
     this.input.clear();
     this.ui.intro();
     this.touch.show();
+    this.audio.setTheme('plains');
     this.audio.music(true);
     this.runTimer = CHALLENGE_BY_ID[challengeId]?.timer ?? 0;
     this.save();
@@ -168,6 +169,7 @@ export class Game {
       this.ui.showWorld();
       this.touch.show();
       this.audio.ensure();
+      this.audio.setTheme(this.areaId);
       this.audio.music(true);
     } catch { /* corrupted save ignored */ }
   }
@@ -199,6 +201,7 @@ export class Game {
       this.ui.showWorld();
       this.ui.dialogue('NEW GAME+ — the kingdom has remembered you. Everything is stronger now.', 6);
       this.touch.show();
+      this.audio.setTheme('plains');
       this.audio.music(true);
       this.checkAchievements();
       this.save();
@@ -241,12 +244,16 @@ export class Game {
     this.ui.showWorld();
     this.ui.dialogue(`${won ? 'RUN CLEAR!' : 'RUN OVER'} · score ${score}`, 5);
     this.touch.show();
+    this.audio.setTheme(this.areaId);
     this.audio.music(true);
     this.save();
   }
 
   private startDaily() {
     const { seed } = this.meta.daily();
+    this.audio.ensure();
+    this.audio.setTheme('minigame');
+    this.audio.music(true);
     this.runKind = 'daily';
     this.runScore = 0;
     this.mode = 'minigame';
@@ -282,6 +289,8 @@ export class Game {
     const def = MINIGAME_BY_ID[id];
     if (!def) return;
     this.audio.ensure();
+    this.audio.setTheme('minigame');
+    this.audio.music(true);
     this.mode = 'minigame';
     this.input.clear();
     this.touch.show();
@@ -342,6 +351,7 @@ export class Game {
     if (!AREA_BY_ID[to]) return;
     this.areaId = to;
     this.world.load(to, dir);
+    this.audio.setTheme(to);
     this.ui.dialogue(`${AREA_BY_ID[to].name} — ${AREA_BY_ID[to].subtitle}`, 4);
     this.audio.play('select');
     this.save();
@@ -366,6 +376,8 @@ export class Game {
     this.input.clear();
     this.touch.hide();
     this.audio.play('warn');
+    this.audio.setTheme(base.boss ? (base.id === 'nightemperor' ? 'final' : 'boss') : 'battle');
+    this.audio.music(true);
     const currentArea = AREA_BY_ID[this.areaId];
     const battleArea = currentArea && (currentArea.boss === enemy.id || currentArea.enemies.includes(enemy.id))
       ? this.areaId
@@ -381,6 +393,7 @@ export class Game {
       },
       onEnd: (res) => {
         this.battleWon = res.won;
+        if (res.won) this.audio.music(false);
         this.bros = this.battle!.bros.map((b) => ({ ...b }));
         this.items = { ...this.battle!.items };
         this.bp = this.battle!.bp;
@@ -428,6 +441,7 @@ export class Game {
       this.mode = 'menu';
       this.ui.showEnding();
       this.touch.hide();
+      this.audio.music(false);
       return;
     }
     if (!this.battleWon) {
@@ -439,6 +453,7 @@ export class Game {
     this.ui.hideBattle();
     this.ui.showWorld();
     this.touch.show();
+    this.audio.setTheme(this.areaId);
     this.audio.music(true);
     this.save();
   }
@@ -510,6 +525,7 @@ export class Game {
           this.mode = 'world';
           this.ui.hideMinigame();
           this.ui.showWorld();
+          this.audio.setTheme(this.areaId);
         }
       }
     }
