@@ -4,6 +4,18 @@ import { vec } from './math.js';
 
 /* where an actor is at `t` seconds; `yaw` points its nose along the path (nose = -Z) */
 export function actorAt(a, t, out = vec()) {
+  if (a.fall) {
+    // a jumper: free fall, then the canopy, then another jump
+    const { top, open, low, speed, slow } = a.fall;
+    const fast = (top - open) / speed, long = fast + (open - low) / slow;
+    const s = t % long;
+    out.x = a.x + Math.sin(s * 0.5) * 1.5;
+    out.y = s < fast ? top - s * speed : open - (s - fast) * slow;
+    out.z = a.z;
+    out.yaw = 0;
+    out.open = s >= fast;
+    return out;
+  }
   const k = a.phase + t * 2 * Math.PI / a.period;
   out.x = a.x + Math.cos(k) * a.rx;
   out.y = a.y + Math.sin(k * 3) * 0.3;

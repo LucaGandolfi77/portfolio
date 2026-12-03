@@ -2,9 +2,9 @@
 import { leftStick, neutral, padSticks, rightStick } from './sticks.js';
 import { clamp } from '../sim/math.js';
 
-const KEYS = { Space: 'arm', KeyR: 'reset', KeyM: 'mode', KeyC: 'camera', Escape: 'pause', KeyP: 'pause' };
+const KEYS = { Space: 'arm', KeyR: 'reset', KeyM: 'mode', KeyC: 'camera', KeyF: 'phase', Escape: 'pause', KeyP: 'pause' };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
-const PAD = { 0: 'arm', 3: 'reset', 5: 'mode', 4: 'camera', 9: 'pause' };
+const PAD = { 0: 'arm', 1: 'phase', 3: 'reset', 5: 'mode', 4: 'camera', 9: 'pause' };
 
 export function createControls({ zones, getMode, onAction }) {
   let state = neutral(getMode());

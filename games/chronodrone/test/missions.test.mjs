@@ -6,7 +6,8 @@ import { environment } from '../src/sim/env.js';
 import school from '../src/missions/data/school.js';
 import jobs from '../src/missions/data/hangar.js';
 import { validate } from '../src/missions/schema.js';
-import { createRun, tick } from '../src/missions/engine.js';
+import arcade, { KINDS } from '../src/missions/data/arcade.js';
+import { createRun, levelFor, tick } from '../src/missions/engine.js';
 import { createPilot } from '../src/missions/autopilot.js';
 import { completed, emptySave, licences, rank, record, shards, unlocked } from '../src/missions/progress.js';
 import { arm, createQuad, SPEC, step, STEP } from '../src/sim/quad.js';
@@ -14,11 +15,11 @@ import { buildColliders, collide } from '../src/sim/collide.js';
 import { PRESETS } from '../src/sim/rates.js';
 import { vec } from '../src/sim/math.js';
 
-const all = [...school, ...jobs, ...eras];
+const all = [...school, ...jobs, ...eras, ...arcade];
 const rates = PRESETS.freestyle;
 
 function fly(mission) {
-  const level = LEVELS[mission.world];
+  const level = levelFor(mission);
   const colliders = buildColliders(level);
   const quad = createQuad(vec(level.spawn.x, SPEC.radius, level.spawn.z));
   const run = createRun(mission);
@@ -38,7 +39,7 @@ test('every mission validates and its links resolve', () => {
   for (const m of all) {
     assert.deepEqual(validate(m), []);
     for (const id of m.requires) assert.ok(ids.has(id), `${m.id} requires ${id}`);
-    const level = LEVELS[m.world];
+    const level = levelFor(m);
     for (const o of m.objectives) {
       if (o.actor) assert.ok(level.actors.some(a => a.id === o.actor), m.id);
       for (const g of o.list ?? []) assert.ok(level.gates[g], m.id);
@@ -73,6 +74,39 @@ test('spawns and gate approaches are clear of the scenery', () => {
       assert.ok(!inside({ x: g.x + Math.sin(g.yaw) * d, y: g.y, z: g.z + Math.cos(g.yaw) * d }), `${level.id} gate at ${g.x},${g.z}`);
     }
   }
+});
+
+test('every P5 mode has at least two missions', () => {
+  for (const kind of KINDS) assert.ok(arcade.filter(m => m.arcade === kind).length >= 2, kind);
+});
+
+test('touching an echo, or knocking fragile cargo, ends the run', () => {
+  const echo = arcade.find(m => m.arcade === 'echo');
+  const quad = createQuad(vec(0, 3, 0));
+  quad.armed = true;
+  const run = createRun(echo);
+  run.started = true;
+  run.state.past.push(Array.from({ length: 200 }, () => [0, 3, 0]));  // a past self parked in the way
+  for (let i = 0; i < 400 && run.status === 'running'; i++) tick(run, quad, { speed: 0, gate: -1 }, STEP);
+  assert.equal(run.reason, 'echo');
+  const porcelain = createRun(arcade.find(m => m.id === 'courier-02'));
+  porcelain.started = true;
+  porcelain.state.carrying = true;
+  tick(porcelain, quad, { speed: 3, gate: -1 }, STEP);
+  assert.equal(porcelain.reason, 'broken');
+});
+
+test('a paradox hoop only counts in its own era', () => {
+  const run = createRun(arcade.find(m => m.id === 'paradox-01'));
+  const quad = createQuad(vec(0, 3, 3.9));
+  quad.armed = run.started = true;
+  quad.prev = vec(0, 3, 4.1);
+  run.era = 'future';
+  tick(run, quad, { speed: 0, gate: -1 }, STEP);
+  assert.equal(run.passed, 0);
+  run.era = 'past';
+  tick(run, quad, { speed: 0, gate: -1 }, STEP);
+  assert.equal(run.passed, 1);
 });
 
 test('the same mission flies the same way twice', () => {

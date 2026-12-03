@@ -3,7 +3,7 @@ export default {
   home: '← Portfolio', back: '← Menu', lang: 'EN', lookHint: 'Trascina per guardarti intorno nell’hangar',
   soon: 'In arrivo', preview: 'L’Hangar 2089 è aperto: prova il Volo libero.',
   fly: {
-    arm: 'ARMA', disarm: 'DISARMA', reset: 'RIPARTI', camera: 'CAMERA', pause: 'Pausa', resume: 'RIPRENDI', menu: 'MENU PRINCIPALE',
+    arm: 'ARMA', disarm: 'DISARMA', reset: 'RIPARTI', phase: 'FASE', camera: 'CAMERA', pause: 'Pausa', resume: 'RIPRENDI', menu: 'MENU PRINCIPALE',
     paused: 'Pausa', mode: 'Modalità di volo', rates: 'Rates', tilt: 'Inclinazione camera', fov: 'Campo visivo', lens: 'Lente fisheye', music: 'Musica',
     armed: 'ARMATO', disarmed: 'DISARMATO', gates: 'CANCELLI', alt: 'ALT', speed: 'VEL', thr: 'GAS',
     crash: 'SCHIANTO. Premi RIPARTI.', empty: 'BATTERIA SCARICA. Premi RIPARTI.', lowThr: 'Porta il gas tutto in basso per armare.',
@@ -18,9 +18,12 @@ export default {
     locked: 'Finisci quella prima', needLicence: 'Gli incarichi di Ada si aprono col brevetto Hovering: finisci le prime cinque lezioni.',
     finish: 'finita', under: 'sotto {s} s', clean: 'senza urti', go: 'VOLA', demo: 'GUARDA LA DEMO', close: 'INDIETRO',
     next: 'AVANTI', retry: 'RIPROVA', tryIt: 'TOCCA A ME', done: 'Missione compiuta', demoOver: 'Fine della demo',
+    arcade: 'Modalità di gioco', needArcade: 'Le modalità si aprono col brevetto Hovering: finisci le prime cinque lezioni.',
+    era: { past: 'PASSATO', future: 'FUTURO' },
+    kind: { race: 'Gara', freestyle: 'Freestyle', cinema: 'Cineoperatore', courier: 'Corriere', skydive: 'Inseguimento parà', ball: 'Drone Ball', echo: 'Eco', paradox: 'Anelli del paradosso' },
     needShards: 'Servono ◆ {n} Frammenti', roam: 'VOLO LIBERO QUI',
-    fail: { crash: 'Schianto', battery: 'Batteria scarica', time: 'Tempo scaduto' },
-    goal: { reach: 'Raggiungi l’anello', hold: 'Resta nell’anello (s)', land: 'Atterra nel cerchio', gates: 'Cancelli', collect: 'Scintille', roll: 'Rollii', follow: 'Resta vicino (s)', flip: 'Flip' },
+    fail: { echo: 'Hai toccato il tuo passato', broken: 'Il carico si è rotto', crash: 'Schianto', battery: 'Batteria scarica', time: 'Tempo scaduto' },
+    goal: { race: 'Cancelli di gara', echo: 'Cancelli eco', score: 'Punti', frame: 'Inquadrato (s)', pickup: 'Prendi il pacco', drop: 'Posalo', canopy: 'Raggiungi la vela', ball: 'Gol', paradox: 'Cerchi', reach: 'Raggiungi l’anello', hold: 'Resta nell’anello (s)', land: 'Atterra nel cerchio', gates: 'Cancelli', collect: 'Scintille', roll: 'Rollii', follow: 'Resta vicino (s)', flip: 'Flip' },
     licence: { hover: 'Hovering', angle: 'Angle', acro1: 'Acro I', acro2: 'Acro II', acro3: 'Acro III' }
   },
   modes: {
@@ -28,7 +31,7 @@ export default {
     free: { name: 'Volo libero', desc: 'Acro, horizon, angle e assistito' },
     missions: { name: 'Mappa del tempo', desc: 'Missioni tra epoche e multiversi' },
     school: { name: 'Scuola di volo', desc: 'Dall’hovering al power loop' },
-    race: { name: 'Gara', desc: 'Cancelli, giri e fantasmi' },
+    arcade: { name: 'Modalità di gioco', desc: 'Gara, freestyle, cinema e altre cinque' },
     builder: { name: 'Editor di piste', desc: 'Crea e condividi le tue piste' }
   }
 };

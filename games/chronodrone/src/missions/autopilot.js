@@ -4,6 +4,7 @@ import { SPEC, sag } from '../sim/quad.js';
 import { rate } from '../sim/rates.js';
 import { clamp, rotate, vec } from '../sim/math.js';
 import { actorAt } from '../sim/env.js';
+import { BALL } from './modes.js';
 
 const DEG = Math.PI / 180;
 const NOSE = vec(0, 0, -1), nose = vec(), lean = vec(), local = vec();
@@ -80,12 +81,33 @@ export function createPilot(level) {
     };
   }
 
+  function setDown(quad, at, radius, mode, rates, top = 5) {
+    if (Math.hypot(at.x - quad.pos.x, at.z - quad.pos.z) < radius * 0.5) phase = 1;
+    if (!phase) return goTo(quad, { x: at.x, y: Math.max(2, quad.pos.y > 4 ? 3 : 2), z: at.z }, mode, rates, top);
+    if (quad.pos.y < SPEC.radius + 0.05) return { throttle: mode === 'assist' ? 0.2 : 0, yaw: 0, pitch: 0, roll: 0 };
+    return goTo(quad, { x: at.x, y: 0, z: at.z }, mode, rates, 1.5, true);
+  }
+
+  /* through a gate or hoop: line up on the near side, then straight across */
+  function thread(quad, gate, key, mode, rates) {
+    const n = { x: Math.sin(gate.yaw), z: Math.cos(gate.yaw) };
+    if (Math.floor(leg / 10) !== key) leg = key * 10;
+    if (leg % 10 === 0) {
+      phase = Math.sign((quad.pos.x - gate.x) * n.x + (quad.pos.z - gate.z) * n.z) || 1;
+      leg++;
+    }
+    const start = { x: gate.x + n.x * 3.5 * phase, y: gate.y, z: gate.z + n.z * 3.5 * phase };
+    const away = Math.hypot(start.x - quad.pos.x, start.y - quad.pos.y, start.z - quad.pos.z);
+    if (leg % 10 === 1 && away < 0.55 && Math.hypot(quad.vel.x, quad.vel.z) < 1.6) leg++;
+    if (leg % 10 === 1) return goTo(quad, start, mode, rates, 4.5);
+    return goTo(quad, { x: gate.x - n.x * 3 * phase, y: gate.y, z: gate.z - n.z * 3 * phase }, mode, rates, 2.5);
+  }
+
   /* run: the mission run; returns the sticks for this step */
   return function pilot(quad, run, mode, rates, dt) {
     const o = run.mission.objectives[run.index];
     if (!o) return { throttle: mode === 'assist' ? 0.5 : 0, yaw: 0, pitch: 0, roll: 0 };
     if (index !== run.index) { index = run.index; leg = 0; phase = 0; trickTurn = 0; }
-    const away = p => Math.hypot(p.x - quad.pos.x, p.y - quad.pos.y, p.z - quad.pos.z);
 
     if (o.type === 'reach') return goTo(quad, o.at, mode, rates);
     if (o.type === 'follow') {
@@ -98,34 +120,56 @@ export function createPilot(level) {
       const left = o.items.find((item, i) => !run.taken.has(i)) ?? o.items[0];
       return goTo(quad, left, mode, rates);
     }
-    if (o.type === 'land') {
-      const flat = Math.hypot(o.at.x - quad.pos.x, o.at.z - quad.pos.z);
-      if (flat < o.radius * 0.5) phase = 1;
-      if (!phase) return goTo(quad, { x: o.at.x, y: Math.max(2, quad.pos.y > 4 ? 3 : 2), z: o.at.z }, mode, rates);
-      if (quad.pos.y < SPEC.radius + 0.05) return { throttle: mode === 'assist' ? 0.2 : 0, yaw: 0, pitch: 0, roll: 0 };
-      return goTo(quad, { x: o.at.x, y: 0, z: o.at.z }, mode, rates, 1.5, true);
+    if (o.type === 'land') return setDown(quad, o.at, o.radius, mode, rates);
+    if (o.type === 'gates') return thread(quad, level.gates[o.list[run.passed]], run.passed, mode, rates);
+    if (o.type === 'race' || o.type === 'echo') {
+      const gate = level.gates[o.course[run.passed % o.course.length]];
+      // each echo lap takes its own height through the gates
+      const lap = Math.floor(run.passed / o.course.length);
+      const lift = o.type === 'echo' ? [-0.75, 0.75, 0][lap % 3] : 0;
+      return thread(quad, { ...gate, y: gate.y + lift }, run.passed, mode, rates);
     }
-    if (o.type === 'gates') {
-      const gate = level.gates[o.list[run.passed]];
-      const n = { x: Math.sin(gate.yaw), z: Math.cos(gate.yaw) };
-      const key = run.passed;
-      if (Math.floor(leg / 10) !== key) leg = key * 10;
-      if (leg % 10 === 0) {
-        // line up on the near side first
-        const side = Math.sign((quad.pos.x - gate.x) * n.x + (quad.pos.z - gate.z) * n.z) || 1;
-        phase = side;
-        leg++;
+    if (o.type === 'paradox') {
+      run.era = o.hoops[run.passed].era;
+      return thread(quad, o.hoops[run.passed], run.passed, mode, rates);
+    }
+    if (o.type === 'frame') {
+      const there = actorAt(level.actors.find(x => x.id === o.actor), run.time + 0.6);
+      const dx = there.x - quad.pos.x, dz = there.z - quad.pos.z, d = Math.hypot(dx, dz) || 1;
+      const sticks = goTo(quad, { x: there.x - dx / d * 7, y: there.y + 1.5, z: there.z - dz / d * 7 }, mode, rates, 7);
+      rotate(quad.q, NOSE, nose);
+      const off = Math.atan2(-dx, -dz) - Math.atan2(-nose.x, -nose.z);
+      sticks.yaw = clamp(-Math.atan2(Math.sin(off), Math.cos(off)) * 1.5, -1, 1);
+      return sticks;
+    }
+    if (o.type === 'canopy') {
+      const there = actorAt(level.actors.find(x => x.id === o.actor), run.time + 0.8);
+      return goTo(quad, { x: there.x, y: there.y + 2, z: there.z + 2 }, mode, rates, 7);
+    }
+    if (o.type === 'deliver') {
+      if (!run.state.carrying) return goTo(quad, o.from, mode, rates, 3.5);
+      return setDown(quad, o.to, 1.5, mode, rates, 3.5);
+    }
+    if (o.type === 'ball') {
+      const ball = run.state.ball.pos;
+      const dx = o.hoop.x - ball.x, dz = o.hoop.z - ball.z, d = Math.hypot(dx, dz) || 1;
+      const behind = { x: ball.x - dx / d * 2.2, y: ball.y, z: ball.z - dz / d * 2.2 };
+      const along = ((quad.pos.x - ball.x) * dx + (quad.pos.z - ball.z) * dz) / d;
+      const aside = Math.abs((quad.pos.x - ball.x) * dz - (quad.pos.z - ball.z) * dx) / d;
+      if (along < -0.4 && aside < 0.5 && Math.abs(quad.pos.y - ball.y) < 0.6) {
+        // push, aiming a touch under the middle so the ball stays up
+        return goTo(quad, { x: ball.x + dx / d * 2, y: ball.y - 0.15, z: ball.z + dz / d * 2 }, mode, rates, 3.5);
       }
-      const start = { x: gate.x + n.x * 3.5 * phase, y: gate.y, z: gate.z + n.z * 3.5 * phase };
-      if (leg % 10 === 1 && away(start) < 0.55 && Math.hypot(quad.vel.x, quad.vel.z) < 1.6) leg++;
-      if (leg % 10 === 1) return goTo(quad, start, mode, rates, 4.5);
-      return goTo(quad, { x: gate.x - n.x * 3 * phase, y: gate.y, z: gate.z - n.z * 3 * phase }, mode, rates, 2.5);
+      // go round rather than through
+      if (along > -0.6) return goTo(quad, { x: behind.x + dz / d * 2, y: ball.y + 1.6, z: behind.z - dx / d * 2 }, mode, rates, 4);
+      return goTo(quad, behind, mode, rates, 3);
     }
     // trick: climb a little, spin on one axis with the stick at the stop, then catch it
-    const spin = o.kind === 'roll' ? 'roll' : 'pitch';
+    const kind = o.type === 'score' ? 'roll' : o.kind;
+    const spin = kind === 'roll' ? 'roll' : 'pitch';
     if (phase === 0 && quad.vel.y > 3.5) phase = 1;
     if (phase === 1) {
-      trickTurn += Math.abs(o.kind === 'roll' ? quad.omega.z : quad.omega.x) * dt;
+      trickTurn += Math.abs(kind === 'roll' ? quad.omega.z : quad.omega.x) * dt;
       if (trickTurn < 5.55) return { throttle: 0.15, yaw: 0, pitch: 0, roll: 0, [spin]: 1 };
       phase = 2;
       trickTurn = 0;

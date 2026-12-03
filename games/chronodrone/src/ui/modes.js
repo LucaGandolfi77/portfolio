@@ -4,6 +4,6 @@ export const MODES = [
   { id: 'free', ready: true },
   { id: 'missions', ready: true },
   { id: 'school', ready: true },
-  { id: 'race', ready: false },
+  { id: 'arcade', ready: true },
   { id: 'builder', ready: false }
 ];

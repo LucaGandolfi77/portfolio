@@ -1,5 +1,4 @@
 /* Flying, free or on a mission: runs the fixed-step sim, draws the OSD and owns the pause menu. */
-import { LEVELS } from '../worlds/index.js';
 import { actorAt, environment } from '../sim/env.js';
 import { createMusic } from '../audio/music.js';
 import { arm, createQuad, MODES, SPEC, step, STEP } from '../sim/quad.js';
@@ -7,7 +6,8 @@ import { buildColliders, collide } from '../sim/collide.js';
 import { PRESETS } from '../sim/rates.js';
 import { vec } from '../sim/math.js';
 import { createControls } from '../input/controls.js';
-import { createRun, progress, tick } from '../missions/engine.js';
+import { createRun, levelFor, progress, tick } from '../missions/engine.js';
+import { traceAt } from '../missions/modes.js';
 import { createPilot } from '../missions/autopilot.js';
 import { stars } from './missions.js';
 import { load, store } from '../../../_kit/storage.js';
@@ -22,7 +22,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   const settings = load(KEY, { mode: touch ? 'assist' : 'angle', rates: 'freestyle', tilt: 20, fov: 120, lens: true, view: 'fpv' });
   if (!MODES.includes(settings.mode)) settings.mode = 'assist';
   if (!PRESETS[settings.rates]) settings.rates = 'freestyle';
-  let level = LEVELS.hangar;
+  let level = levelFor(null, 'hangar');
   let colliders = buildColliders(level);
   const music = createMusic();
   const spawn = () => createQuad(vec(level.spawn.x, SPEC.radius, level.spawn.z));
@@ -61,6 +61,11 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
       $('results').hidden = true;
       controls.setEnabled(!paused);
       run = mission ? createRun(mission) : null;
+      const saved = mission?.arcade === 'race' ? load(ghostKey()) : {};
+      ghost = saved.line ? saved : null;        // load() gives {} when there is nothing yet
+      world.setExtras([]);
+      world.setEra(null);
+      shownEra = null;
       if (demo) {
         pilot = createPilot(level);
         arm(quad, mode === 'assist' ? 0.5 : 0, mode);
@@ -69,8 +74,48 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     },
     mode() { if (!locked()) setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); },
     camera() { settings.view = VIEWS[(VIEWS.indexOf(settings.view) + 1) % VIEWS.length]; save(); },
-    pause() { if (!result) setPaused(!paused); }
+    pause() { if (!result) setPaused(!paused); },
+    phase() { if (run && !paused && !result && !demo) run.era = run.era === 'past' ? 'future' : 'past'; }
   };
+
+  let ghost = null, shownEra = null;
+  const ghostKey = () => `chronodrone.ghost.${mission.id}`;
+  const at = (key, kind, p, more) => ({ key, kind, x: p[0] ?? p.x, y: p[1] ?? p.y, z: p[2] ?? p.z, ...more });
+
+  /* what this objective puts in the world right now */
+  function extras() {
+    const o = run && run.mission.objectives[Math.min(run.index, run.mission.objectives.length - 1)];
+    const list = [];
+    const era = o?.type === 'paradox' ? run.era : null;
+    if (era !== shownEra) { shownEra = era; world.setEra(era); }
+    $('b-phase').hidden = !era || demo;
+    if (!o) return list;
+    const s = run.state;
+    for (const a of mission.actors ?? []) {
+      const there = actorAt(a, run.time);
+      list.push(at(a.id, 'diver', there, { open: there.open }));
+    }
+    if (o.type === 'ball') list.push(at('ball', 'ball', s.ball.pos), at('goal', 'goal', o.hoop, { yaw: o.hoop.yaw }));
+    if (o.type === 'deliver') {
+      const p = s.carrying ? { x: quad.pos.x, y: quad.pos.y - 0.45, z: quad.pos.z } : o.from;
+      list.push(at('parcel', 'parcel', p));
+    }
+    if (o.type === 'paradox') o.hoops.forEach((h, i) => {
+      if (i >= run.passed) list.push(at(`hoop-${i}`, 'hoop', h, { yaw: h.yaw, color: h.era === 'past' ? 0x4da8ff : 0xff6bb0, faint: i > run.passed + 1 || h.era !== run.era }));
+    });
+    if (o.type === 'race' && ghost?.line.length) list.push(at('ghost', 'ghost', traceAt(ghost.line, run.time)));
+    if (o.type === 'echo') s.past.forEach((line, i) => {
+      const p = line[Math.floor((run.time - s.lapStart) * 30)];
+      if (p) list.push(at(`echo-${i}`, 'ghost', p));
+    });
+    return list;
+  }
+
+  /* a finished race keeps its line when it beats the stored one */
+  function keepGhost() {
+    if (demo || mission.arcade !== 'race' || (ghost && ghost.time <= run.time)) return;
+    store(ghostKey(), { time: run.time, line: run.state.line, splits: run.state.splits });
+  }
 
   const locked = () => Boolean(mission && (demo || !mission.free));
 
@@ -88,7 +133,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   let marked = '';
   function mark() {
     const o = run && run.status === 'running' ? run.mission.objectives[run.index] : null;
-    const key = o ? `${run.index}:${run.passed}:${run.taken.size}` : '';
+    // race and echo light the gate of the lap you are on
+    const key = o ? `${run.index}:${run.passed}:${run.taken.size}:${run.state?.carrying}` : '';
     if (key === marked && o && o.type !== 'follow') return;
     marked = key;
     let markers = [];
@@ -101,11 +147,16 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     else if (o?.type === 'collect') markers = o.items.filter((_, i) => !run.taken.has(i)).map(p => ({ ...p, r: 0.35, kind: 'spark' }));
     else if (o?.type === 'trick') markers = [];
     else if (o?.type === 'gates') nextGate = o.list[run.passed];
+    else if (o?.type === 'race' || o?.type === 'echo') nextGate = o.course[run.passed % o.course.length];
+    else if (o?.type === 'deliver') {
+      markers = run.state.carrying ? [{ x: o.to.x, y: 0.06, z: o.to.z, r: 1.5, kind: 'floor' }] : [{ ...o.from, r: 0.9, kind: 'ring' }];
+    }
     world.setMarkers(markers, nextGate);
   }
 
   function showResult() {
     const done = run.status === 'done';
+    if (done) keepGhost();
     result = done && !demo ? onFinish(run) : { earned: 0, next: null };
     const q = key => i18n.t(`quest.${key}`);
     $('results-title').textContent = demo ? q('demoOver') : done ? q('done') : q(`fail.${run.reason}`);
@@ -145,6 +196,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     $('s-rates').value = settings.rates;
     $('b-reset').textContent = t('reset');
     $('b-camera').textContent = t('camera');
+    $('b-phase').textContent = t('phase');
     $('b-pause').setAttribute('aria-label', t('pause'));
   }
   i18n.onChange(labels);
@@ -169,7 +221,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   });
   $('s-lens').checked = settings.lens;
   $('s-lens').addEventListener('change', e => { settings.lens = e.target.checked; save(); });
-  for (const [id, name] of [['b-arm', 'arm'], ['b-reset', 'reset'], ['b-camera', 'camera'], ['b-pause', 'pause']]) {
+  for (const [id, name] of [['b-arm', 'arm'], ['b-reset', 'reset'], ['b-camera', 'camera'], ['b-pause', 'pause'], ['b-phase', 'phase']]) {
     $(id).addEventListener('click', () => { actions[name](); $(id).blur(); });
   }
   $('b-resume').addEventListener('click', () => setPaused(false));
@@ -192,7 +244,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   function start(chosen = null, watch = false, where = 'hangar') {
     mission = chosen;
     home = mission?.world ?? where;
-    level = LEVELS[home];
+    level = levelFor(mission, home);
     colliders = buildColliders(level);
     world.setLevel(home);
     gates.clear();
@@ -223,6 +275,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     world.clearGates();
     world.setMarkers([], -1);
+    world.setExtras([]);
+    world.setEra(null);
     world.setLevel('hangar');
     music.stop();
     $('results').hidden = true;
@@ -239,7 +293,19 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     put('osd-time', `${String(Math.floor(flown / 60)).padStart(2, '0')}:${String(Math.floor(flown % 60)).padStart(2, '0')}`);
     put('osd-mode', `${demo ? 'DEMO · ' : ''}${t(`modes.${mode}`)} · ${quad.armed ? t('armed') : t('disarmed')}`);
     const goal = run && run.status === 'running' ? progress(run) : null;
-    put('osd-goal', goal ? `${i18n.t(`quest.goal.${goal.type}`)}${goal.of ? ` ${goal.now}/${goal.of}` : ''} · ${Math.max(0, Math.ceil(mission.timeLimit - run.time))} s` : '');
+    // arcade extras on the goal line: gap to the ghost, framing quality, combo
+    let note = '';
+    if (run?.state && run.status === 'running') {
+      const s = run.state;
+      if (goal?.type === 'race' && ghost && run.passed && ghost.splits[run.passed - 1] !== undefined) {
+        const gap = s.splits[run.passed - 1] - ghost.splits[run.passed - 1];
+        note = ` · ${gap > 0 ? '+' : ''}${gap.toFixed(2)}`;
+      }
+      if (goal?.type === 'frame') note = ` · ${'▮'.repeat(Math.round(s.quality * 5))}${'▯'.repeat(5 - Math.round(s.quality * 5))}`;
+      if (goal?.type === 'score' && s.combo > 1) note = ` · ×${s.combo}`;
+      if (goal?.type === 'paradox') note = ` · ${i18n.t(`quest.era.${run.era}`)}`;
+    }
+    put('osd-goal', goal ? `${i18n.t(`quest.goal.${goal.type}`)}${goal.of ? ` ${goal.now}/${goal.of}` : ''} · ${Math.max(0, Math.ceil(mission.timeLimit - run.time))} s${note}` : '');
     $('b-arm').hidden = demo;
     put('osd-gates', mission ? '' : `${t('gates')} ${gates.size}/${level.gates.length}`);
     put('osd-alt', `${t('alt')} ${Math.max(0, quad.pos.y - SPEC.radius).toFixed(1)} m`);
@@ -280,7 +346,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
         accumulator -= STEP;
       }
     }
-    world.flight(seconds, quad, accumulator / STEP, { view: settings.view, uptilt: settings.tilt, fov: settings.fov, lens: settings.lens, time: run ? run.time : flown });
+    world.setExtras(extras());
+    world.flight(seconds, quad, accumulator / STEP, { view: settings.view, uptilt: mission?.arcade === 'cinema' ? 0 : settings.tilt, fov: settings.fov, lens: settings.lens, time: run ? run.time : flown });
     osd(dt, input);
   }
 

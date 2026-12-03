@@ -33,8 +33,8 @@ function render() {
     button.append(small);
     if (mode.id === 'hangar') button.addEventListener('click', () => showHangar(true));
     if (mode.id === 'free') button.addEventListener('click', () => { leaveRoam(); flight.start(); });
-    if (mode.id === 'missions' || mode.id === 'school') {
-      button.addEventListener('click', () => { $('menu').hidden = true; missions.open(mode.id === 'school' ? 'school' : 'map'); });
+    if (['missions', 'school', 'arcade'].includes(mode.id)) {
+      button.addEventListener('click', () => { $('menu').hidden = true; missions.open(mode.id === 'missions' ? 'map' : mode.id); });
     }
     return button;
   }));
@@ -74,7 +74,7 @@ try {
   const home = id => { $('menu').hidden = false; $('modes').querySelector(`[data-mode=${id}]`).focus(); };
   missions = createMissions({
     i18n,
-    onFly: (mission, demo) => { from = mission.id.startsWith('school') ? 'school' : 'missions'; flight.start(mission, demo); },
+    onFly: (mission, demo) => { from = mission.arcade ? 'arcade' : mission.id.startsWith('school') ? 'school' : 'missions'; flight.start(mission, demo); },
     onRoam: id => { from = 'roam'; flight.start(null, false, id); },
     onClose: () => home(from === 'roam' ? 'missions' : from)
   });

@@ -31,7 +31,7 @@ function bounce(quad, axis, sign, hit) {
 }
 
 /* position in the gate's own frame: x across, y up, z through */
-function gateLocal(p, gate, out) {
+export function gateLocal(p, gate, out) {
   const dx = p.x - gate.x, dz = p.z - gate.z;
   const c = Math.cos(gate.yaw), s = Math.sin(gate.yaw);
   out.x = dx * c - dz * s;

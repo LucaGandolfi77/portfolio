@@ -55,3 +55,9 @@ no motor audio yet, gamepad uses the standard mapping (radio calibration is P8).
 node scripts/run-tests.mjs games/chronodrone
 blender -b --factory-startup -P games/chronodrone/blender/build_icons.py
 ```
+
+**P5** (modes): Race, Freestyle, Cinematographer, Courier, Skydiver Chase, Drone Ball,
+Echo and Paradox Rings, two challenges each (`src/missions/data/arcade.js`).
+Simplifications: ghosts are kept in localStorage; the trick detector knows roll, flip,
+power loop, dive, proximity, gap and orbit (no split-S or matty flip yet); framing is judged
+on bearing, distance and steadiness; no saved replays; Drone Ball has no bot opponent.

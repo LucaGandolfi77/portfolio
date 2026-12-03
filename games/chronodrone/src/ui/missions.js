@@ -2,6 +2,7 @@
 import school from '../missions/data/school.js';
 import jobs from '../missions/data/hangar.js';
 import eras from '../missions/data/eras.js';
+import arcade, { KINDS } from '../missions/data/arcade.js';
 import { WORLDS } from '../worlds/map.js';
 import { emptySave, licences, rank, record, shards, starCount, unlocked } from '../missions/progress.js';
 import { load, store } from '../../../_kit/storage.js';
@@ -21,17 +22,18 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
   const t = (key, vars) => i18n.t(`quest.${key}`, vars);
   const tr = value => value[i18n.getLang()] ?? value.en;
   const save = load(KEY, emptySave());
-  let screen = null;       // 'school' | 'map'
+  let screen = null;       // 'school' | 'map' | 'arcade'
   let chosen = null;
 
   let world = 'hangar';
   const all = [...jobs, ...eras];
   const inWorld = id => all.filter(m => m.world === id);
-  const list = () => screen === 'school' ? school : inWorld(world);
+  const list = () => screen === 'school' ? school : screen === 'arcade' ? arcade : inWorld(world);
   const owned = () => shards(save, all);
   const isOpen = mission => unlocked(save, mission, owned());
   const after = mission => {
-    const set = mission.id.startsWith('school') ? school : inWorld(mission.world);
+    const set = mission.arcade ? arcade.filter(m => m.arcade === mission.arcade)
+      : mission.id.startsWith('school') ? school : inWorld(mission.world);
     return set[set.indexOf(mission) + 1];
   };
 
@@ -78,9 +80,17 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
         body.push(roam);
       }
     }
-    const grid = el('div', '', 'missions');
-    grid.append(...list().map((m, i) => card(m, i + 1)));
-    body.push(grid);
+    const grid = (set) => {
+      const node = el('div', '', 'missions');
+      node.append(...set.map((m, i) => card(m, i + 1)));
+      return node;
+    };
+    if (screen === 'arcade') {
+      if (!isOpen(arcade[0])) body.push(el('p', t('needArcade'), 'note'));
+      for (const kind of KINDS) {
+        body.push(el('h3', t(`kind.${kind}`), 'kind'), grid(arcade.filter(m => m.arcade === kind)));
+      }
+    } else body.push(grid(list()));
     $('list-body').replaceChildren(...body);
   }
 

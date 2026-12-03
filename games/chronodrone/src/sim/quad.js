@@ -132,7 +132,7 @@ export function step(quad, input, { mode, rates }, dt = STEP) {
   quad.voltage = SPEC.cells * (3.4 + 0.8 * quad.charge - 0.35 * quad.motor * quad.motor);
 }
 
-/* thrust fades as the battery empties */
+/* thrust fades as the battery empties, and a payload takes its share */
 export function sag(quad) {
-  return 0.72 + 0.28 * Math.min(1, quad.charge * 1.6);
+  return (0.72 + 0.28 * Math.min(1, quad.charge * 1.6)) / (1 + (quad.load ?? 0));
 }

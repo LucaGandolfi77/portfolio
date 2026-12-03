@@ -5,7 +5,15 @@ export const OBJECTIVES = {
   gates: ['list'],                  // fly through these gates in this order
   collect: ['items'],               // touch every point, any order
   trick: ['kind', 'count'],         // full rotations: 'roll' or 'flip'
-  follow: ['actor', 'radius', 'hold']  // stay near a moving actor for `hold` seconds in total
+  follow: ['actor', 'radius', 'hold'], // stay near a moving actor for `hold` seconds in total
+  race: ['course', 'laps'],
+  echo: ['course', 'laps'],         // race against your own earlier laps without touching them
+  score: ['target'],                // freestyle points
+  frame: ['actor', 'seconds'],      // keep an actor framed
+  deliver: ['from', 'to', 'mass'],
+  canopy: ['actor', 'radius'],      // be near a jumper when the canopy is open
+  ball: ['ball', 'hoop', 'goals'],
+  paradox: ['hoops']                // hoops that exist in the past or the future
 };
 export const MODES_ALLOWED = ['assist', 'angle', 'horizon', 'acro'];
 

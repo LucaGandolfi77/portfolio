@@ -3,7 +3,7 @@ export default {
   home: '← Portfolio', back: '← Menu', lang: 'IT', lookHint: 'Drag to look around the hangar',
   soon: 'Coming soon', preview: 'Hangar 2089 is open: try Free Flight.',
   fly: {
-    arm: 'ARM', disarm: 'DISARM', reset: 'RESET', camera: 'CAMERA', pause: 'Pause', resume: 'RESUME', menu: 'MAIN MENU',
+    arm: 'ARM', disarm: 'DISARM', reset: 'RESET', phase: 'PHASE', camera: 'CAMERA', pause: 'Pause', resume: 'RESUME', menu: 'MAIN MENU',
     paused: 'Paused', mode: 'Flight mode', rates: 'Rates', tilt: 'Camera tilt', fov: 'Field of view', lens: 'Fisheye lens', music: 'Music',
     armed: 'ARMED', disarmed: 'DISARMED', gates: 'GATES', alt: 'ALT', speed: 'SPD', thr: 'THR',
     crash: 'CRASHED. Press RESET.', empty: 'BATTERY EMPTY. Press RESET.', lowThr: 'Pull the throttle all the way down to arm.',
@@ -18,9 +18,12 @@ export default {
     locked: 'Finish the one before', needLicence: 'Ada’s jobs open with the Hover licence: finish the first five lessons.',
     finish: 'finish', under: 'under {s} s', clean: 'no bumps', go: 'FLY', demo: 'WATCH DEMO', close: 'BACK',
     next: 'NEXT', retry: 'RETRY', tryIt: 'MY TURN', done: 'Mission complete', demoOver: 'End of the demo',
+    arcade: 'Game Modes', needArcade: 'The modes open with the Hover licence: finish the first five lessons.',
+    era: { past: 'PAST', future: 'FUTURE' },
+    kind: { race: 'Race', freestyle: 'Freestyle', cinema: 'Cinematographer', courier: 'Courier', skydive: 'Skydiver Chase', ball: 'Drone Ball', echo: 'Echo', paradox: 'Paradox Rings' },
     needShards: 'Needs ◆ {n} Chrono Shards', roam: 'FREE FLIGHT HERE',
-    fail: { crash: 'Crashed', battery: 'Battery empty', time: 'Out of time' },
-    goal: { reach: 'Reach the ring', hold: 'Hold in the ring (s)', land: 'Land in the circle', gates: 'Gates', collect: 'Sparks', roll: 'Rolls', follow: 'Stay close (s)', flip: 'Flips' },
+    fail: { echo: 'You touched your past self', broken: 'The cargo broke', crash: 'Crashed', battery: 'Battery empty', time: 'Out of time' },
+    goal: { race: 'Race gates', echo: 'Echo gates', score: 'Points', frame: 'Framed (s)', pickup: 'Pick up the parcel', drop: 'Set it down', canopy: 'Meet the canopy', ball: 'Goals', paradox: 'Hoops', reach: 'Reach the ring', hold: 'Hold in the ring (s)', land: 'Land in the circle', gates: 'Gates', collect: 'Sparks', roll: 'Rolls', follow: 'Stay close (s)', flip: 'Flips' },
     licence: { hover: 'Hover', angle: 'Angle', acro1: 'Acro I', acro2: 'Acro II', acro3: 'Acro III' }
   },
   modes: {
@@ -28,7 +31,7 @@ export default {
     free: { name: 'Free Flight', desc: 'Acro, horizon, angle and assist' },
     missions: { name: 'Chrono Map', desc: 'Missions across eras and multiverses' },
     school: { name: 'Flight School', desc: 'From hover to power loop' },
-    race: { name: 'Race', desc: 'Gates, laps and ghosts' },
+    arcade: { name: 'Game Modes', desc: 'Race, freestyle, cinema and five more' },
     builder: { name: 'Track Builder', desc: 'Build and share your tracks' }
   }
 };

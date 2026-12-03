@@ -2,17 +2,31 @@
 import { SPEC } from '../sim/quad.js';
 import { rotate, vec } from '../sim/math.js';
 import { actorAt } from '../sim/env.js';
+import { buildColliders } from '../sim/collide.js';
 import { LEVELS } from '../worlds/index.js';
+import * as arcade from './modes.js';
 
 const UP = vec(0, 1, 0), up = vec();
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const FULL = 2 * Math.PI * 0.93;
 const actor = vec();
 
+const cache = new Map();
+/* the world a mission is flown in, with the mission's own actors added */
+export function levelFor(mission, world = mission?.world ?? 'hangar') {
+  const key = mission?.actors ? mission.id : world;
+  if (!cache.has(key)) {
+    const level = LEVELS[world];
+    cache.set(key, { ...level, actors: [...(level.actors ?? []), ...(mission?.actors ?? [])], colliders: buildColliders(level).boxes });
+  }
+  return cache.get(key);
+}
+
 export function createRun(mission) {
   return {
     mission, status: 'running', reason: '', time: 0, index: 0, started: false, bumps: 0,
-    held: 0, passed: 0, taken: new Set(), turn: 0, still: 0, tricks: 0, stars: null
+    held: 0, passed: 0, taken: new Set(), turn: 0, still: 0, tricks: 0, stars: null,
+    era: 'past', state: arcade.START[mission.objectives[0].type]?.(mission.objectives[0]) ?? null
   };
 }
 
@@ -25,14 +39,19 @@ function next(run) {
   run.index++;
   run.held = run.passed = run.turn = run.still = run.tricks = 0;
   run.taken.clear();
-  if (run.index < run.mission.objectives.length) return;
+  const o = run.mission.objectives[run.index];
+  if (o) {
+    run.state = arcade.START[o.type]?.(o) ?? null;
+    return;
+  }
   run.status = 'done';
   run.stars = [true, run.time <= run.mission.par, run.bumps === 0];
 }
 
 const done = {
+  ...arcade.done,
   follow(o, run, quad, hit, dt) {
-    const a = LEVELS[run.mission.world].actors.find(x => x.id === o.actor);
+    const a = levelFor(run.mission).actors.find(x => x.id === o.actor);
     if (distance(quad.pos, actorAt(a, run.time, actor)) <= o.radius) run.held += dt;
     return run.held >= o.hold;
   },
@@ -78,7 +97,8 @@ export function tick(run, quad, hit, dt) {
   else if (run.time > run.mission.timeLimit) fail(run, 'time');
   else {
     const objective = run.mission.objectives[run.index];
-    if (done[objective.type](objective, run, quad, hit, dt)) next(run);
+    const complete = done[objective.type](objective, run, quad, hit, dt, levelFor(run.mission), reason => fail(run, reason));
+    if (complete) next(run);
   }
   return run.status;
 }
@@ -87,6 +107,7 @@ export function tick(run, quad, hit, dt) {
 export function progress(run) {
   const o = run.mission.objectives[run.index];
   if (!o) return null;
+  if (arcade.START[o.type]) return arcade.progress(o, run);
   if (o.type === 'gates') return { type: o.type, now: run.passed, of: o.list.length };
   if (o.type === 'collect') return { type: o.type, now: run.taken.size, of: o.items.length };
   if (o.type === 'follow') return { type: o.type, now: Math.floor(run.held), of: o.hold };

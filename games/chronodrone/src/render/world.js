@@ -1,6 +1,7 @@
 /* The three.js hangar: menu backdrop, look-around preview and the flight cameras. */
 import { LEVELS } from '../worlds/index.js';
 import { actorAt } from '../sim/env.js';
+import { BALL } from '../missions/modes.js';
 import { makeActor, makeCrack, makeDrone, makeGate, makeHangar, makeOutdoor } from './fallback.js';
 import { pickQuality } from './quality.js';
 import { createFisheye } from './fpvfx.js';
@@ -246,5 +247,51 @@ export async function createWorld(canvas) {
     gates.forEach((g, i) => g.userData.light.color.setHex(i === nextGate ? 0xff6bb0 : 0x4de8ff));
   }
   const clearGates = () => { for (const g of gates) g.userData.light.color.setHex(0x4de8ff); };
-  return { frame, flight, passed, clearGates, setMarkers, setLevel, look, quality, get source() { return source; } };
+  /* Things only some missions have: jumpers, the ball, a parcel, hoops and ghost craft.
+   * Each item is { key, kind, x, y, z, yaw?, open?, color? }; nodes are reused by key. */
+  const extras = new Map();
+  const ghostPaint = new T.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.45, depthWrite: false });
+  const solidPaint = color => new T.MeshBasicMaterial({ color });
+  function makeExtra({ kind, color }) {
+    const node = new T.Group();
+    const mesh = (geometry, material) => node.add(new T.Mesh(geometry, material));
+    const model = (name, scale) => {
+      const m = models?.prop(name);
+      if (!m) return false;
+      m.scale.setScalar(scale);
+      node.add(m);
+      return true;
+    };
+    if (kind === 'ball') { if (!model('ball', BALL.radius / 0.18)) mesh(new T.IcosahedronGeometry(BALL.radius, 1), solidPaint(0xe8edf7)); }
+    else if (kind === 'parcel') { if (!model('package', 2.5)) mesh(new T.BoxGeometry(0.4, 0.28, 0.5), solidPaint(0xc2925a)); }
+    else if (kind === 'diver') {
+      if (!model('skydiver', 1)) mesh(new T.BoxGeometry(0.5, 0.3, 1), solidPaint(0xff7a33));
+      if (!model('canopy', 1)) { const top = new T.Mesh(new T.BoxGeometry(3.5, 0.15, 1.2), solidPaint(0xff6bb0)); top.position.y = 3; node.add(top); }
+    } else if (kind === 'hoop') mesh(new T.TorusGeometry(1.5, 0.08, 6, 32), new T.MeshBasicMaterial({ color, transparent: true }));
+    else if (kind === 'goal') mesh(new T.TorusGeometry(BALL.goal, 0.12, 6, 40), solidPaint(0xffd166));
+    else mesh(new T.OctahedronGeometry(0.2), ghostPaint);
+    scene.add(node);
+    return node;
+  }
+  function setExtras(list) {
+    const seen = new Set();
+    for (const item of list) {
+      let node = extras.get(item.key);
+      if (!node) extras.set(item.key, node = makeExtra(item));
+      seen.add(item.key);
+      node.position.set(item.x, item.y, item.z);
+      node.rotation.y = item.yaw ?? 0;
+      if (item.kind === 'diver' && node.children[1]) node.children[1].visible = Boolean(item.open);
+      if (item.kind === 'hoop') node.children[0].material.opacity = item.faint ? 0.18 : 1;
+    }
+    for (const [key, node] of extras) if (!seen.has(key)) { scene.remove(node); extras.delete(key); }
+  }
+  /* the Paradox eras: the same place, washed warm or cold */
+  function setEra(era) {
+    const base = (level.look ?? { sky: 0x070b18 }).sky;
+    scene.background.setHex(base);
+    if (era) scene.background.lerp(new T.Color(era === 'past' ? 0x1f4a8a : 0x8a1f5c), 0.55);
+    scene.fog.color.copy(scene.background);
+  }
+  return { frame, flight, passed, clearGates, setMarkers, setExtras, setEra, setLevel, look, quality, get source() { return source; } };
 }

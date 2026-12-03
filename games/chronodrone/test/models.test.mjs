@@ -22,7 +22,7 @@ test('every class has a drone, four props, a camera, a led and a LOD', () => {
 
 test('the props and hangar pieces the game asks for are there', () => {
   const props = inspect(new URL('props.glb', dir)).roots;
-  for (const name of ['gate_race', 'gate_light', 'crate', 'pad']) assert.ok(props[name], name);
+  for (const name of ['gate_race', 'gate_light', 'crate', 'pad', 'ball', 'package', 'skydiver', 'canopy']) assert.ok(props[name], name);
   assert.ok(inspect(new URL('hangar.glb', dir)).roots.hero_timegate);
 });
 

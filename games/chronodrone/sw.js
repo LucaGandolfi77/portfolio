@@ -18,7 +18,7 @@ const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './src/missions/data/school.js', './src/missions/data/hangar.js', './src/input/controls.js', './src/input/sticks.js',
   './src/sim/math.js', './src/sim/rates.js', './src/sim/quad.js', './src/sim/collide.js',
   './src/worlds/index.js', './src/worlds/kit.js', './src/worlds/giza.js', './src/worlds/colosseum.js',
-  './src/worlds/fjord.js', './src/worlds/kyoto.js', './src/sim/env.js', './src/audio/music.js', './src/missions/data/eras.js',
+  './src/worlds/fjord.js', './src/worlds/kyoto.js', './src/sim/env.js', './src/audio/music.js', './src/missions/data/eras.js', './src/missions/data/arcade.js', './src/missions/modes.js', './src/missions/tricks.js',
   './models/world_giza.glb', './models/world_colosseum.glb', './models/world_fjord.glb', './models/world_kyoto.glb',
   './vendor/three.js', '../_kit/i18n.js', '../_kit/pwa.js', '../_kit/storage.js'];
 self.addEventListener('install', e => {

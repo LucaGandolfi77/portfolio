@@ -77,8 +77,27 @@ def simple():
     p.build()
 
 
+def jumper():
+    p = Piece("skydiver")            # belly down, arms and legs spread
+    p.box((0, 0, 0), (0.45, 0.8, 0.26), "ff7a33", bevel=0.08)
+    p.ball((0, 0.55, 0.05), (0.18, 0.18, 0.18), "e8edf7", subdivisions=1)
+    p.box((0, -0.05, 0.2), (0.34, 0.5, 0.16), "35406a", bevel=0.05)
+    for s in (-1, 1):
+        p.tube((s * 0.2, 0.3, 0), (s * 0.75, 0.55, 0.12), 0.08, "ff7a33", sides=6)
+        p.tube((s * 0.14, -0.35, 0), (s * 0.45, -0.95, 0.16), 0.1, "35406a", sides=6)
+    p.build()
+    p = Piece("canopy")
+    for k in range(-3, 4):
+        p.box((k * 0.52, 0, 3.1 - 0.07 * k * k), (0.5, 1.2, 0.14), "ff6bb0" if k % 2 else "ffd166", bevel=0.05)
+    for s in (-1, 1):
+        for x in (-1.4, 0.0, 1.4):
+            p.tube((0, 0, 0.1), (x, s * 0.5, 3.0 - 0.1 * x * x), 0.012, "c9d4ee", sides=4)
+    p.build()
+
+
 args_data, out = args()
 reset()
 gate_race()
 simple()
+jumper()
 export(out, "props.glb")
