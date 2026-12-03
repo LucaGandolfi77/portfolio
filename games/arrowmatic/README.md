@@ -42,6 +42,13 @@ Roguelite auto-archer | HTML5 Canvas | Zero dependencies | Modular ES modules
 | Live Ops | Daily reward with 7-day streak, daily missions, achievements |
 | Settings | Audio, haptics, reduced motion, EN/IT language, backup/reset |
 | Platform | HTML5 Canvas 2D, vanilla ES modules, zero dependencies |
+| Art | Original models rendered in Blender to sprites (`art/`); vector drawings remain as the fallback while they load |
+
+Rebuild the art after changing a model:
+
+```bash
+blender -b --factory-startup -P blender/build_sprites.py
+```
 
 ### Tech Stack
 

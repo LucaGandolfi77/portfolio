@@ -15,7 +15,7 @@ export function newRun() {
   G.P = {
     x: G.W / 2, y: G.H * 0.62, vx: 0, vy: 0, angle: -Math.PI / 2,
     hp: ms.maxHp, maxHp: ms.maxHp, speed: ms.speed,
-    weapon: SV.weapons.sel, wd,
+    weapon: SV.weapons.sel, hero: SV.heroes.sel, wd,
     dmgMul: ms.dmg, rateMul: 1, spdMul: 1, rangeMul: 1,
     n: wd.n || 1, pierce: wd.pierce || 0, bounce: 0, rear: 0, side: 0, diag: 0,
     critC: ms.critC, critD: 2, vamp: 0, pickMul: has('magnet') ? 2.5 : 1, moveFire: false,
@@ -85,7 +85,7 @@ function spawnBoss() {
     x: G.W / 2, y: G.H * 0.22, vx: 0, vy: 0,
     r: 34, hp, maxHp: hp, dmg: 22 * Math.sqrt(dm), spd: 60, col: bd.col, face: 4,
     pattern: bd.pattern, pi: 0, pt: 1.6, state: 'idle', xp: 15, coin: 40,
-    boss: true, alive: true, cd: 2, wt: 0, tx: 0, ty: 0, flash: 0, shoot: null, elite: false
+    variant: index, boss: true, alive: true, cd: 2, wt: 0, tx: 0, ty: 0, flash: 0, shoot: null, elite: false
   };
   G.enemies.push(boss);
   G.bossRef = boss;

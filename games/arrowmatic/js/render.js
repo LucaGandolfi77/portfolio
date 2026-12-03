@@ -1,8 +1,9 @@
 /* Arrowmatic — canvas renderer with juicy arcade visuals */
 
 import { G, chapterOf } from './state.js';
-import { CHAPTERS } from './data.js';
+import { CHAPTERS, ENEMIES } from './data.js';
 import { rnd } from './util.js';
+import { frameReady, stamp, drawGround, drawScenery } from './art.js';
 
 export function initCanvas(canvas) {
   G.cv = canvas;
@@ -61,10 +62,41 @@ function drawBlob(x, y, r, col, face, boss) {
   }
 }
 
+/* Sprite hero: eight headings, a two-step walk. False until the atlas is in. */
+function drawHeroSprite(P, now) {
+  const dir = ((Math.round(P.angle / (Math.PI / 4)) % 8) + 8) % 8;
+  const pose = P.moving ? (Math.floor(now / 130) % 2 ? 'walk1' : 'walk2') : 'idle';
+  const key = `hero/${P.hero || 'arcibaldo'}/${dir}/${pose}`;
+  if (!frameReady(key)) return false;
+  const c = G.ctx;
+  c.save();
+  if (P.inv > 0 && Math.floor(now / 70) % 2) c.globalAlpha = 0.45;
+  stamp(c, key, P.x, P.y + 13);
+  c.restore();
+  return true;
+}
+
+function drawHeroMarks(P) {
+  const c = G.ctx;
+  if (P.waveShield && !P._wsUsed) {
+    c.strokeStyle = 'rgba(125,211,252,.75)';
+    c.lineWidth = 2.5;
+    c.setLineDash([6, 6]);
+    circleStroke(P.x, P.y - 4, 26);
+    c.setLineDash([]);
+  }
+  if (P.moveFire) {
+    c.font = '10px sans-serif';
+    c.textAlign = 'center';
+    c.fillText('🦵', P.x, P.y - 34);
+  }
+}
+
 function drawHero() {
   const P = G.P;
   if (!P) return;
   const c = G.ctx;
+  if (drawHeroSprite(P, performance.now())) { drawHeroMarks(P); return; }
   const bob = P.moving ? Math.sin(performance.now() / 70) * 2.4 : 0;
   c.save();
   c.translate(P.x, P.y + bob);
@@ -87,23 +119,33 @@ function drawHero() {
   rr(7, -19, 4, 5, 2);
   c.restore();
   c.globalAlpha = 1;
-  if (P.waveShield && !P._wsUsed) {
-    c.strokeStyle = 'rgba(125,211,252,.75)';
-    c.lineWidth = 2.5;
-    c.setLineDash([6, 6]);
-    circleStroke(P.x, P.y, 24);
-    c.setLineDash([]);
-  }
-  if (P.moveFire) {
-    c.font = '10px sans-serif';
-    c.textAlign = 'center';
-    c.fillText('🦵', P.x, P.y - 24);
-  }
+  drawHeroMarks(P);
+}
+
+/* Monsters and bosses: two animation frames, a squash while they move. */
+function drawFoeSprite(en, now) {
+  const frame = Math.floor(now / (en.type === 'bat' ? 120 : 260) + en.x * 0.02) % 2;
+  const key = en.boss ? `boss/${en.variant || 0}/${frame}` : `foe/${en.type}/${frame}`;
+  if (!frameReady(key)) return false;
+  const model = en.boss ? 34 : (ENEMIES[en.type] || ENEMIES.slime).r;
+  const sq = 1 + Math.sin(now / 130 + en.y * 0.05) * 0.04;
+  stamp(G.ctx, key, en.x, en.y + en.r * 0.85, en.r / model / sq, en.r / model * sq, en.flash > 0);
+  return true;
 }
 
 function drawDrops() {
   const c = G.ctx;
   for (const d of G.drops) {
+    const key = 'drop/' + d.type;
+    if (frameReady(key)) {
+      const bounce = Math.sin(performance.now() / 300 + d.ph) * 3;
+      c.fillStyle = 'rgba(0,0,0,.2)';
+      ellipse(d.x, d.y + 8, 7, 2.6);
+      // coins spin
+      const spin = d.type === 'coin' ? 0.25 + Math.abs(Math.cos(performance.now() / 260 + d.ph)) * 0.75 : 1;
+      stamp(c, key, d.x, d.y + 7 + bounce, spin, 1);
+      continue;
+    }
     const pulse = 1 + 0.18 * Math.sin(performance.now() / 160 + d.ph);
     c.save();
     c.translate(d.x, d.y + Math.sin(performance.now() / 300 + d.ph) * 3);
@@ -129,19 +171,15 @@ export function render() {
   c.save();
   if (G.shake > 0) c.translate(rnd(-G.shake, G.shake) * 0.5, rnd(-G.shake, G.shake) * 0.5);
 
-  const g = c.createLinearGradient(0, 0, 0, G.H);
-  g.addColorStop(0, ch.c1);
-  g.addColorStop(1, ch.c2);
-  c.fillStyle = g;
-  c.fillRect(-20, -20, G.W + 40, G.H + 40);
-
-  c.fillStyle = 'rgba(255,255,255,.14)';
-  const off = (performance.now() / 60) % 48;
-  for (let x = -48; x < G.W + 48; x += 48) {
-    for (let y = ((x / 48) % 2) * 24 - 48; y < G.H + 48; y += 48) {
-      c.beginPath(); c.arc(x + ((y + off) % 96) / 2, y, 2.2, 0, 6.2832); c.fill();
-    }
+  const chapter = Math.max(0, CHAPTERS.indexOf(ch));
+  if (!drawGround(c, chapter, G.W, G.H)) {
+    const g = c.createLinearGradient(0, 0, 0, G.H);
+    g.addColorStop(0, ch.c1);
+    g.addColorStop(1, ch.c2);
+    c.fillStyle = g;
+    c.fillRect(-20, -20, G.W + 40, G.H + 40);
   }
+  drawScenery(c, chapter, G.W, G.H);
   c.fillStyle = 'rgba(0,0,0,.07)';
   c.fillRect(0, 0, G.W, 14);
   c.fillRect(0, G.H - 14, G.W, 14);
@@ -150,15 +188,22 @@ export function render() {
 
   c.fillStyle = 'rgba(0,0,0,.14)';
   for (const en of G.enemies) if (!en.dead) ellipse(en.x, en.y + en.r * 0.85, en.r * 0.8, en.r * 0.3);
-  ellipse(G.P.x, G.P.y + 13, 11, 4);
+  ellipse(G.P.x, G.P.y + 13, 12, 4.5);
 
-  for (const en of G.enemies) {
+  const now = performance.now();
+  // nearer creatures (lower on screen) cover the farther ones
+  for (const en of [...G.enemies].sort((p, q) => p.y - q.y)) {
     if (en.dead) continue;
-    drawBlob(en.x, en.y, en.r, en.flash > 0 ? '#ffffff' : en.col, en.face || 1, en.boss);
-    if (en.elite) { c.strokeStyle = '#fbbf24'; c.lineWidth = 2.5; circleStroke(en.x, en.y, en.r + 5); }
+    if (en.elite) {
+      c.strokeStyle = '#fbbf24'; c.lineWidth = 2.5;
+      c.beginPath(); c.ellipse(en.x, en.y + en.r * 0.85, en.r * 1.3, en.r * 0.55, 0, 0, 6.2832); c.stroke();
+    }
+    if (!drawFoeSprite(en, now)) {
+      drawBlob(en.x, en.y, en.r, en.flash > 0 ? '#ffffff' : en.col, en.face || 1, en.boss);
+    }
     if (!en.boss && en.hp < en.maxHp) {
-      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(en.x - en.r, en.y - en.r - 9, en.r * 2, 4);
-      c.fillStyle = '#84cc16'; c.fillRect(en.x - en.r, en.y - en.r - 9, en.r * 2 * (en.hp / en.maxHp), 4);
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(en.x - en.r, en.y - en.r * 1.45 - 8, en.r * 2, 4);
+      c.fillStyle = '#84cc16'; c.fillRect(en.x - en.r, en.y - en.r * 1.45 - 8, en.r * 2 * (en.hp / en.maxHp), 4);
     }
   }
 
@@ -179,8 +224,14 @@ export function render() {
     c.rotate(Math.atan2(b.vy, b.vx));
     c.shadowColor = b.col;
     c.shadowBlur = 12;
-    c.fillStyle = b.col;
-    rr(-9, -2.6, 18, 5.2, 2.6);
+    const key = 'shot/' + G.P.weapon;
+    if (frameReady(key)) {
+      if (G.P.weapon === 'boomer') c.rotate(performance.now() / 70);
+      stamp(c, key, 0, 0);
+    } else {
+      c.fillStyle = b.col;
+      rr(-9, -2.6, 18, 5.2, 2.6);
+    }
     c.restore();
   }
   for (const b of G.ebullets) {

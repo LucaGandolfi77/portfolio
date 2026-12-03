@@ -20,6 +20,12 @@ const ASSETS = [
   './icons/icon-maskable-512.png',
   '../_kit/monetization.js',
   './js/main.js',
+  './js/art.js',
+  './js/sprites.js',
+  './art/actors.png',
+  './art/props.png',
+  './art/ground0.jpg', './art/ground1.jpg', './art/ground2.jpg',
+  './art/ground3.jpg', './art/ground4.jpg', './art/ground5.jpg',
   './styles.css'
 ];
 self.addEventListener('install', (e) => {
