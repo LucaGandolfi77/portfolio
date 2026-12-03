@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b18">
+<meta name="description" content="CHRONODRONE: an FPV drone adventure across eras and multiverses. Offline-ready PWA.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>CHRONODRONE</title>
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+
+<main id="menu">
+  <header>
+    <h1>CHRONO<span>DRONE</span></h1>
+    <p data-i18n="tagline"></p>
+  </header>
+  <nav id="modes"></nav>
+  <p id="status" role="status"></p>
+  <footer>
+    <a href="../../index.html" data-i18n="home"></a>
+    <button type="button" id="lang"></button>
+  </footer>
+</main>
+
+<div id="hangar-ui" hidden>
+  <button type="button" id="back" data-i18n="back"></button>
+  <p data-i18n="lookHint"></p>
+</div>
+
+<noscript><p>CHRONODRONE needs JavaScript.</p></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
