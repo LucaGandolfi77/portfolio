@@ -124,4 +124,45 @@ export function solveShot(from, to, { speed = 16, top = 0, goal = 'plane', surfa
   }
   return pack(h, speed, best.th, best.err, false);
 }
-const pack = (h, speed, a, err, ok) => ({ ok, angle: a, err, v: { x: speed * Math.cos(a) * h.x, y: speed * Math.sin(a), z: speed * Math.cos(a) * h.z } });
+const pack = (h, speed, a, err, ok, clear) => ({ ok, clear, angle: a, err, v: { x: speed * Math.cos(a) * h.x, y: speed * Math.sin(a), z: speed * Math.cos(a) * h.z } });
+
+/* ---------- landing solver with net clearance (used by the full match) ---------- */
+function landSim(from, h, speed, top, th, env) {
+  const c = Math.cos(th), s = Math.sin(th);
+  const b = makeBall(from, { x: speed * c * h.x, y: speed * s, z: speed * c * h.z }, top);
+  let clear = Infinity;
+  for (let i = 0; i < 900; i++) {
+    const pz = b.z, py = b.y;
+    step(b, { surface: env.surface });
+    if (pz * b.z < 0) { const f = (0 - pz) / (b.z - pz); clear = py + (b.y - py) * f - (NET_H + R); }
+    if (b.bounces > 0) return { dist: Math.hypot(b.x - from.x, b.z - from.z), clear };
+  }
+  return null;
+}
+/** Launch that lands on the floor at `to` {x,z} and clears the net.
+ *  prefer 'flat' = the lowest working angle, 'high' = the lob branch. Returns {ok, v, angle, clear}.
+ *  ok=false means no angle both lands there and clears the net: `v` is then the best flat attempt
+ *  (the caller can still hit it: the net or the line will decide). */
+export function solveLanding(from, to, { speed = 20, top = 0, surface = 'hard', prefer = 'flat', margin = 0.1 } = {}) {
+  const dx = to.x - from.x, dz = to.z - from.z, D = Math.hypot(dx, dz) || 1, h = { x: dx / D, z: dz / D }, env = { surface };
+  const pts = [];
+  for (let th = -0.25; th <= 1.2; th += 0.03) { const r = landSim(from, h, speed, top, th, env); if (r) pts.push({ th, e: r.dist - D, clear: r.clear }); }
+  const roots = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if ((a.e <= 0) === (b.e <= 0)) continue;
+    let lo = a.th, hi = b.th, elo = a.e, clear = a.clear;
+    for (let k = 0; k < 11; k++) {
+      const mid = (lo + hi) / 2, r = landSim(from, h, speed, top, mid, env);
+      if (!r) break;
+      if ((r.dist - D <= 0) === (elo <= 0)) { lo = mid; elo = r.dist - D; } else hi = mid;
+      clear = r.clear;
+    }
+    roots.push({ th: (lo + hi) / 2, clear, flat: a.e <= 0 });
+  }
+  const good = roots.filter((r) => r.clear >= margin);
+  const pick = prefer === 'high' ? (good.filter((r) => !r.flat).pop() || good.pop()) : good.find((r) => r.flat) || good[0];
+  if (pick) return pack(h, speed, pick.th, 0, true, pick.clear);
+  const fb = roots[0] || pts.reduce((m, p) => (Math.abs(p.e) < Math.abs(m.e) ? p : m), pts[0] || { th: 0.2, e: 99, clear: 0 });
+  return pack(h, speed, fb.th, fb.e || 0, false, fb.clear);
+}

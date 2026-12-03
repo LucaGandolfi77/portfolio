@@ -32,6 +32,10 @@ export const S = {
     generic: 'The camera could not be started. You can play with swipes instead.'
   },
   play: 'Wall Marathon',
+  quick: 'Quick Match',
+  menu: 'Menu',
+  youWin: (a, b) => `You win ${a}–${b}!`,
+  youLose: (a, b) => `You lose ${a}–${b}`,
   playAgain: 'Again',
   best: 'Best',
   tempo: 'Tempo',

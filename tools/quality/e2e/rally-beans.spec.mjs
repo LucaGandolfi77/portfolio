@@ -117,13 +117,13 @@ const nextBall = async (page) => {
 };
 const openMarathon = async (page) => {
   await page.click('#btn-pointer');
-  await page.click('#btn-play');
+  await page.click('#btn-marathon');
   await page.waitForFunction(() => window.__dbg.game && window.__dbg.world, null, { timeout: 30000 });
 };
 
-test('Wall Marathon (swipes): the Play button leads to a court, and well-timed swipes return the ball', async ({ page }) => {
+test('Wall Marathon (swipes): the menu leads to a court, and well-timed swipes return the ball', async ({ page }) => {
   await openMarathon(page);
-  await expect(page.locator('#btn-play')).toBeHidden();
+  await expect(page.locator('#menu')).toBeHidden();
   for (let i = 0; i < 3; i++) await swipeAt(page, await nextBall(page));
   await page.waitForFunction(() => window.__dbg.game.shots >= 2, null, { timeout: 20000 });
   expect(await page.evaluate(() => window.__dbg.game.phase)).not.toBe('over');
@@ -146,4 +146,54 @@ test('Wall Marathon: leaving the match returns to the title and a new match star
   await page.click('#btn-back');
   await expect(page.locator('#title')).toBeVisible();
   expect(await page.evaluate(() => document.body.classList.contains('playing'))).toBe(false);
+});
+
+/** Starts a Quick Match against `opp` for `len` games in swipe mode. */
+const openMatch = async (page, opp = 'wall', len = 1) => {
+  await page.click('#btn-pointer');
+  await page.click(`#opp-chips [data-opp="${opp}"]`);
+  await page.click(`#len-chips [data-len="${len}"]`);
+  await page.click('#btn-quick');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'match', null, { timeout: 30000 });
+};
+
+test('Quick Match: menu choices reach the game, the scoreboard shows both players and the server', async ({ page }) => {
+  await openMatch(page, 'tito', 3);
+  await expect(page.locator('#board')).toBeVisible();
+  await expect(page.locator('#board .r').nth(0)).toContainText('You');
+  await expect(page.locator('#board .r').nth(1)).toContainText('Turbo Tito');
+  expect(await page.evaluate(() => ({ N: window.__dbg.game.score.N, opp: window.__dbg.game.ai.id }))).toEqual({ N: 3, opp: 'tito' });
+  await expect(page.locator('#board .r').nth(0).locator('.dot')).toHaveClass(/on/);   // you serve first
+});
+
+test('Quick Match: a timed swipe on the toss serves the ball', async ({ page }) => {
+  await openMatch(page);
+  await page.waitForFunction(() => window.__dbg.game.phase === 'toss', null, { timeout: 15000 });
+  const tc = await page.evaluate(() => window.__dbg.game.plan.tc);
+  await page.waitForFunction((t) => performance.now() >= t + 40, tc, { timeout: 10000 });
+  await swipeAt(page, tc);
+  await page.waitForFunction(() => window.__dbg.game.phase === 'flight' || window.__dbg.game.phase === 'dead', null, { timeout: 5000 });
+  expect(await page.evaluate(() => window.__dbg.game.stats.faults + (window.__dbg.game.ball ? 1 : 0))).toBeGreaterThan(0);
+  await expect(page.locator('#judge')).not.toHaveText('');
+});
+
+test('Quick Match: serving nothing twice is a double fault and the scoreboard shows 15 for the opponent', async ({ page }) => {
+  await openMatch(page);
+  await page.waitForFunction(() => window.__dbg.game.score.pts[1] === 1, null, { timeout: 30000 });
+  await expect(page.locator('#board .r').nth(1).locator('.p')).toHaveText('15');
+  expect(await page.evaluate(() => window.__dbg.game.stats.faults)).toBeGreaterThanOrEqual(2);
+});
+
+test('Quick Match: after a 1-game match the result and the Again / Menu buttons appear', async ({ page }) => {
+  await openMatch(page, 'wall', 1);
+  await page.evaluate(() => { const g = window.__dbg.game; for (let i = 0; i < 4; i++) g.score.pointWon(1); g.phase = 'dead'; g.next = 0; });
+  await page.evaluate(() => { const g = window.__dbg.game; g.phase = 'over'; });
+  // drive the UI the way the game does when the last point is played
+  await page.evaluate(() => window.__dbg.game.events.push({ type: 'match', winner: 1, board: window.__dbg.game.board(), stats: {} }));
+  await expect(page.locator('#over')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('#over-text')).toContainText('You lose');
+  await expect(page.locator('#btn-play')).toHaveText('Again');
+  await page.click('#btn-menu');
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#board')).toBeHidden();
 });

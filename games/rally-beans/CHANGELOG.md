@@ -10,6 +10,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- Partita completa (milestone M4): punteggio reale (15-30-40, parità, vantaggio, set a 1, 3 o 6 game con tiebreak),
+  servizio con lancio e doppio fallo, scambio con rete e linee decise dalla fisica, due avversari (The Wall e Turbo Tito),
+  tabellone, menu con scelta di avversario e durata, rete e avversario nel campo 3D.
+- Risolutore di atterraggio con distanza dalla rete; 22 nuovi test unitari e 4 e2e.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

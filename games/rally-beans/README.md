@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -20,9 +20,9 @@ Play tennis with your hand as the racket. The camera reads your body **on your d
 recorded or uploaded) and a toy-like Bean copies your swing. Inspired by the pick-up-and-play feel of
 motion-controlled sports games, with original characters and courts.
 
-**Status: prototype (milestones M1, M2 and M3 of the plan).** You can calibrate, choose your racket hand and play
-**Wall Marathon** on a procedural 3D court. Rules and opponents (M4), the Blender courts (M5) and the other
-modes come in the next milestones.
+**Status: prototype (milestones M1 to M4 of the plan).** You can calibrate, choose your racket hand, play a full
+**Quick Match** against two opponents or the **Wall Marathon** on a procedural 3D court. The Blender courts (M5) and
+the other modes come in the next milestones.
 
 Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
 
@@ -45,6 +45,21 @@ Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
 | Lob | slow swing (under 55% of your reference) going up |
 | Drop shot | very slow swing (under 40% of your reference) |
 | Power | peak speed / your reference, 30% to 140%; above 120% is a power shot |
+
+## Quick Match (M4)
+
+Pick **The Wall** (steady, returns almost everything, tires in long rallies) or **Turbo Tito** (fast and risky), and
+**1 game**, **3 games** or a **Full set** (first to 6 by two, tiebreak to 7 at 6-6). Real scoring: 15-30-40, deuce, advantage.
+
+- **Serve:** the ball is tossed and the ring closes at the top of the toss: swing then. Timing sets accuracy, swing power sets
+  speed and depth, swing direction and timing aim into the service box. A fault is a second serve; two faults, a double fault.
+- **Return:** a ring on the floor closes at the moment you can hit the ball (waist height after the bounce). Your Bean runs to it by
+  itself, but a ball placed wide or short can be out of reach, and a stretched shot is less accurate.
+- **Risk and reward:** every shot is a target on the court plus an aiming error. Perfect timing is very accurate, "OK" timing is not,
+  and over-swinging (above 120% power) makes it worse. The ball physics decide net, in and out: there are no dice for errors.
+- The opponent tires in long rallies (faster, wilder balls), so nobody can push forever.
+
+Code: `js/rules.js` (scoring), `js/ai.js` (personalities), `js/match.js` (serve, rally, faults, points), all pure and tested.
 
 ## Wall Marathon (M3)
 

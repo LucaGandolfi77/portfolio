@@ -7,6 +7,8 @@ import { bindPointer } from './fallback-input.js';
 import { drawBackdrop, drawSkeleton, drawRacket, drawFraming, drawTrail, makeMapper } from './overlay.js';
 import { S } from './strings.js';
 import { MarathonGame } from './marathon.js';
+import { MatchGame } from './match.js';
+import { PERSONALITIES } from './ai.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -18,7 +20,9 @@ let latest = { img: null, frame: null, infer: 0, fps: 0 };
 let state = { phase: 'frame', hint: 'step_in', progress: 0, hand: null, sRef: null };
 let seated = false, speed = 0, flashAt = 0, trail = [], dark = false, lastRaiseT = 0;
 let rec = null;
-let game = null, world = null, worldLoading = null;
+let game = null, world = null, worldLoading = null, loadingWorld = false, kind = null;      // kind: 'marathon' | 'match'
+const cfg = { opp: 'wall', len: 3 };
+const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a };
 const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
 
 $('privacy').textContent = S.privacy;
@@ -65,37 +69,82 @@ function updateScore() { $('score-n').textContent = game.shots; $('score-best').
 function onGameResult(r, ev) {
   if (!r) return;
   if (r.type === 'hit') {
-    judge(`${S.grades[r.grade]}${r.grade === 'perfect' ? ` · ${r.kmh} km/h` : ''}`, r.grade === 'perfect' ? 'perfect' : '');
+    judge(`${S.grades[r.grade]}${r.grade === 'perfect' || r.serve ? ` · ${r.kmh} km/h` : ''}`, r.grade === 'perfect' ? 'perfect' : '');
     world.burst(ev.spin === 'slice' ? 0x9bd4ff : 0xffd27a, ev.powerShot || ev.kind === 'smash');
   } else if (r.type === 'early') judge(S.grades.early, 'bad');
   else if (r.type === 'late') judge(S.grades.late, 'bad');
 }
+function updateBoard(b) {
+  const rows = $('board').children;
+  for (let i = 0; i < 2; i++) {
+    rows[i].children[0].classList.toggle('on', b.server === i);
+    rows[i].children[1].textContent = b.names[i];
+    rows[i].children[2].textContent = b.games[i];
+    rows[i].children[3].textContent = b.pts[i];
+  }
+}
+function showOver(text) {
+  $('over-text').textContent = text; $('over').classList.remove('hidden');
+  $('btn-play').textContent = S.playAgain; $('btn-play').classList.remove('hidden');
+  $('btn-menu').textContent = S.menu; $('btn-menu').classList.remove('hidden');
+}
 function onGameEvents(evs) {
   for (const e of evs) {
-    if (e.type === 'wall') { updateScore(); if (e.shots % 10 === 0) judge(S.rally(e.shots), 'perfect'); }
-    if (e.type === 'miss') { updateScore(); $('over-text').textContent = `${S.over[e.why] || ''}\n${S.rally(e.shots)} · ${S.best} ${game.best}`; $('over').classList.remove('hidden'); $('btn-play').textContent = S.playAgain; $('btn-play').classList.remove('hidden'); }
+    if (kind === 'marathon') {
+      if (e.type === 'wall') { updateScore(); if (e.shots % 10 === 0) judge(S.rally(e.shots), 'perfect'); }
+      if (e.type === 'miss') { updateScore(); showOver(`${S.over[e.why] || ''}\n${S.rally(e.shots)} · ${S.best} ${game.best}`); }
+    } else {
+      if (e.type === 'announce') judge(e.text, e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
+      if (e.type === 'point') updateBoard(e.board);
+      if (e.type === 'swing') world.oppSwing(e);
+      if (e.type === 'match') {
+        updateBoard(e.board); const g = e.board.games;
+        showOver(e.winner === 0 ? S.youWin(g[0], g[1]) : S.youLose(g[0], g[1]));
+      }
+    }
   }
 }
-async function startMatch() {
+async function startMatch(k) {
   if (!session || !session.ready) return;
-  $('btn-play').classList.add('hidden'); $('over').classList.add('hidden');
+  kind = k || kind || 'marathon';
+  for (const id of ['btn-play', 'btn-menu', 'over', 'menu']) $(id).classList.add('hidden');
   if (!world) {
-    $('btn-play').classList.add('hidden'); $('hint').textContent = S.loadingCourt;
+    $('hint').textContent = S.loadingCourt; loadingWorld = true;
     try { worldLoading = worldLoading || import('./world.js').then((m) => m.createWorld($('court'))); world = await worldLoading; }
-    catch (e) { worldLoading = null; console.error(e); $('btn-play').classList.remove('hidden'); return; }
+    catch (e) { worldLoading = null; console.error(e); return; }
+    finally { loadingWorld = false; }
   }
-  const best = game ? game.best : 0;
-  game = new MarathonGame({ hand: session.hand, wide: seated ? 1.5 : 1, latency: mode === 'camera' ? CAMERA_LATENCY_MS : 0 });
-  game.best = best; world.setHand(session.hand); world.resize();
+  const best = game && kind === 'marathon' ? game.best : 0;
+  const common = { hand: session.hand, wide: seated ? 1.5 : 1, latency: mode === 'camera' ? CAMERA_LATENCY_MS : 0 };
+  world.setMode(kind); world.setHand(session.hand); world.resize();
+  document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   document.body.classList.add('playing', mode === 'camera' ? 'cam' : 'ptr');
-  $('score').classList.remove('hidden'); updateScore();
-  game.start(performance.now() + 600);
+  if (kind === 'match') {
+    game = new MatchGame({ ...common, opp: cfg.opp, games: cfg.len });
+    world.setOppColor(OPP_COLORS[cfg.opp]); document.body.classList.add('match');
+    $('score').classList.add('hidden'); $('board').classList.remove('hidden'); updateBoard(game.board());
+    onGameEvents(game.start(performance.now() + 400));
+  } else {
+    game = new MarathonGame(common); game.best = best;
+    $('board').classList.add('hidden'); $('score').classList.remove('hidden'); updateScore();
+    game.start(performance.now() + 600);
+  }
 }
 function stopMatch() {
-  game = null; document.body.classList.remove('playing', 'cam', 'ptr');
-  $('score').classList.add('hidden'); $('over').classList.add('hidden'); $('btn-play').classList.add('hidden');
+  game = null; kind = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
+  for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
 }
-$('btn-play').addEventListener('click', startMatch);
+function backToMenu() {
+  game = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
+  for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
+  kind = null;
+}
+$('btn-play').addEventListener('click', () => startMatch(kind));
+$('btn-menu').addEventListener('click', backToMenu);
+$('btn-quick').addEventListener('click', () => startMatch('match'));
+$('btn-marathon').addEventListener('click', () => startMatch('marathon'));
+for (const b of document.querySelectorAll('#opp-chips .chip')) b.addEventListener('click', () => { cfg.opp = b.dataset.opp; for (const o of document.querySelectorAll('#opp-chips .chip')) o.classList.toggle('sel', o === b); });
+for (const b of document.querySelectorAll('#len-chips .chip')) b.addEventListener('click', () => { cfg.len = +b.dataset.len; for (const o of document.querySelectorAll('#len-chips .chip')) o.classList.toggle('sel', o === b); });
 
 async function startWithCamera() {
   mode = 'camera'; show('loading');
@@ -186,10 +235,10 @@ function frame(now) {
       }
       drawTrail(ctx, trail, now);
     }
-    // the play button appears as soon as the player is calibrated
-    const showPlay = !game && !worldLoading && state.phase === 'ready';
-    if (showPlay && $('btn-play').classList.contains('hidden')) { $('btn-play').textContent = S.play; $('btn-play').classList.remove('hidden'); }
-    else if (!showPlay && !game && !$('btn-play').classList.contains('hidden') && !worldLoading) $('btn-play').classList.add('hidden');
+    // the menu appears as soon as the player is calibrated, and when a match was left
+    const showMenu = !game && !loadingWorld && state.phase === 'ready';
+    $('menu').classList.toggle('hidden', !showMenu);
+    $('btn-quick').textContent = S.quick; $('btn-marathon').textContent = S.play;
     // hud
     let hint = S.hints[state.hint] || '';
     if (mode === 'pointer') hint = S.hints.pointer;
@@ -214,7 +263,7 @@ window.__dbg = {
   get session() { return session; },
   get game() { return game; },
   get world() { return world; },
-  startMatch,
+  startMatch, get kind() { return kind; }, cfg,
   get state() { return state; },
   feedPose(frames) { for (const f of frames) handle(session.pushFrame(f)); return state; },
   feedPointer(samples) { for (const s of samples) handle(session.pushPointer(s)); return state; },

@@ -8,16 +8,18 @@ const BALL_SCALE = 5;                       // the real ball is tiny at 14 m: dr
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function courtTexture() {
-  const W = 1024, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const W = 1024, H = 2194, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  const X = (x) => ((x + 7) / 14) * W, Z = (z) => ((z + 6.5) / 20) * H;      // world -> texture (x: -7..7, z: -6.5..13.5)
+  const X = (x) => ((x + 7) / 14) * W, Z = (z) => ((z + 15) / 30) * H;      // world -> texture (x: -7..7, z: -15..15)
   g.fillStyle = '#2f7a46'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#2b69a6'; g.fillRect(X(-5), Z(-6.5), X(5) - X(-5), Z(13.5) - Z(-6.5));
-  g.fillStyle = '#2f79bb'; g.fillRect(X(-4.115), Z(-6.5), X(4.115) - X(-4.115), Z(11.885) - Z(-6.5));
+  g.fillStyle = '#2b69a6'; g.fillRect(X(-5.6), Z(-14), X(5.6) - X(-5.6), Z(14) - Z(-14));
+  g.fillStyle = '#2f79bb'; g.fillRect(X(-4.115), Z(-11.885), X(4.115) - X(-4.115), Z(11.885) - Z(-11.885));
   g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineCap = 'square';
   const line = (x1, z1, x2, z2) => { g.beginPath(); g.moveTo(X(x1), Z(z1)); g.lineTo(X(x2), Z(z2)); g.stroke(); };
-  line(-4.115, -6.5, -4.115, 11.885); line(4.115, -6.5, 4.115, 11.885); line(-4.115, 11.885, 4.115, 11.885);
-  line(-4.115, 6.4, 4.115, 6.4); line(0, 0, 0, 6.4); line(-0.2, 11.885, 0.2, 11.885);
+  line(-4.115, -11.885, -4.115, 11.885); line(4.115, -11.885, 4.115, 11.885);
+  line(-4.115, 11.885, 4.115, 11.885); line(-4.115, -11.885, 4.115, -11.885);
+  line(-4.115, 6.4, 4.115, 6.4); line(-4.115, -6.4, 4.115, -6.4); line(0, -6.4, 0, 6.4);
+  line(-0.2, 11.885, 0.2, 11.885); line(-0.2, -11.885, 0.2, -11.885);
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function wallTexture() {
@@ -66,8 +68,8 @@ export async function createWorld(canvas) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x5a7a5a, 1.1));
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-4, 9, 6); scene.add(sun);
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 20), new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.9 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 3.5); scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 30), new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0); scene.add(floor);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(COURT.wallHalf * 2, COURT.wallH), new THREE.MeshStandardMaterial({ map: wallTexture(), roughness: 0.95 }));
   wall.position.set(0, COURT.wallH / 2, COURT.wallZ - 0.02); scene.add(wall);
   for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, COURT.wallH + 0.3, 0.4), new THREE.MeshStandardMaterial({ color: 0x14212c })); post.position.set(sx * (COURT.wallHalf + 0.1), (COURT.wallH + 0.3) / 2, COURT.wallZ); scene.add(post); }
@@ -75,6 +77,17 @@ export async function createWorld(canvas) {
   const crowdMat = [0xff8a5b, 0x6bd0ff, 0xffd23f, 0xb48cff].map((c) => new THREE.MeshStandardMaterial({ color: c }));
   for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), crowdMat[i % 4]); m.scale.set(1, 1.3, 0.9); m.position.set(-7.5 + (i % 14) * 1.15, 0.5 + Math.floor(i / 14) * 0.6, 14 + Math.floor(i / 14) * 0.8); scene.add(m); }
 
+  const wallGroup = new THREE.Group(); scene.add(wallGroup); wallGroup.add(wall);
+  scene.children.filter((o) => o.geometry && (o.geometry.type === 'BoxGeometry' || o.geometry.type === 'SphereGeometry') && o !== wall).forEach((o) => { scene.remove(o); wallGroup.add(o); });
+  // the net (match mode)
+  const netGroup = new THREE.Group(); netGroup.visible = false; scene.add(netGroup);
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d'); g.clearRect(0, 0, 256, 32);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5; for (let x = 0; x <= 256; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 32); g.stroke(); } for (let y = 0; y <= 32; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+    const tex = new THREE.CanvasTexture(c); const mesh = new THREE.Mesh(new THREE.PlaneGeometry(12.8, 0.914), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, opacity: 0.9 }));
+    mesh.position.y = 0.457; netGroup.add(mesh);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(12.8, 0.07, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff })); band.position.y = 0.9; netGroup.add(band);
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.07, 8), new THREE.MeshStandardMaterial({ color: 0x222222 })); post.position.set(sx * 6.4, 0.535, 0); netGroup.add(post); } }
+  const opp = makeBean(0x6bd0ff); opp.root.rotation.y = Math.PI; opp.root.visible = false; scene.add(opp.root); opp.root.position.set(0, 0, -12.6);
   const bean = makeBean(0xff8a5b); scene.add(bean.root); bean.root.position.set(0, 0, COURT.playerZ);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0335 * BALL_SCALE, 16, 12), new THREE.MeshStandardMaterial({ color: 0xd8ff3c, emissive: 0x566b00, roughness: 0.6 }));
   ball.visible = false; scene.add(ball);
@@ -91,27 +104,34 @@ export async function createWorld(canvas) {
   const pPos = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3); parts.geometry.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); parts.visible = false; parts.frustumCulled = false; scene.add(parts);
   let pLife = 0;
 
-  let swingT = -1, swingSide = 1, hand = 1, lastNow = 0, shake = 0, flipX = 1;
+  let swingT = -1, swingSide = 1, hand = 1, lastNow = 0, shake = 0, flipX = 1, oSwingT = -1, oSide = 1, mode = 'marathon', ballScale = BALL_SCALE;
+  const setBallScale = (k) => { ballScale = k; ball.scale.setScalar(k / BALL_SCALE); };
 
   function resize() {
     const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
-    cam.aspect = w / h; cam.fov = w / h < 0.8 ? 78 : w / h < 1.2 ? 66 : 54; cam.updateProjectionMatrix();
+    cam.aspect = w / h; cam.fov = mode === 'match' ? (w / h < 0.8 ? 62 : 50) : (w / h < 0.8 ? 78 : w / h < 1.2 ? 66 : 54); cam.updateProjectionMatrix();
   }
   resize();
 
   function render(game, now) {
     const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
     const v = game.view, b = v.ball;
-    // bean runs to where the ball will be
-    const tx = (v.phase === 'incoming' && v.contact) ? v.contact.x : bean.root.position.x;
-    bean.root.position.x += clamp(tx - bean.root.position.x, -9 * dt, 9 * dt);
-    flipX = hand; bean.arm.position.x = 0.38 * flipX; bean.arm.scale.x = flipX;
+    const pT = v.pTarget || { x: (v.phase === 'incoming' && v.contact) ? v.contact.x : bean.root.position.x, z: COURT.playerZ };
+    const ringV = v.ring !== undefined ? v.ring : ((v.phase === 'incoming' && v.contact) ? { x: v.contact.x, z: COURT.playerZ, tc: v.tc, lead: 1100 } : null);
+    const mv = (o, t) => { o.position.x += clamp(t.x - o.position.x, -9 * dt, 9 * dt); o.position.z += clamp(t.z - o.position.z, -9 * dt, 9 * dt); };
+    mv(bean.root, pT);
+    if (v.oTarget) mv(opp.root, v.oTarget);
     // swing animation (0.32 s)
     if (swingT >= 0) {
       swingT += dt / 0.32; const k = Math.min(1, swingT), ease = Math.sin(k * Math.PI);
       bean.arm.rotation.y = swingSide * hand * (-1.1 + 2.2 * k); bean.arm.rotation.z = -0.2 + ease * 0.7; bean.root.rotation.y = swingSide * hand * (-0.5 + k) * 0.8;
       if (swingT >= 1.15) { swingT = -1; bean.arm.rotation.set(0, 0, 0); bean.root.rotation.y = 0; }
     } else bean.root.rotation.y *= 0.8;
+    if (oSwingT >= 0) {
+      oSwingT += dt / 0.32; const k = Math.min(1, oSwingT);
+      opp.arm.rotation.y = oSide * (-1.1 + 2.2 * k); opp.arm.rotation.z = -0.2 + Math.sin(k * Math.PI) * 0.7;
+      if (oSwingT >= 1.15) { oSwingT = -1; opp.arm.rotation.set(0, 0, 0); }
+    }
     // ball + shadow + trail
     if (b) {
       ball.visible = true; ball.position.set(b.x, b.y, b.z);
@@ -122,9 +142,9 @@ export async function createWorld(canvas) {
       trail.material.color.setHex(b.wx * (b.vz > 0 ? -1 : 1) >= 0 ? 0xff9a3c : 0x5bb8ff);   // topspin orange, slice blue
     } else ball.visible = false;
     // timing ring around the contact point: shrinks to the feet at the moment of contact
-    if (v.phase === 'incoming' && v.contact) {
-      const left = (v.tc - now) / 1000, k = clamp(left / 1.1, 0, 1);
-      ring.visible = true; ring.position.set(bean.root.position.x, 0.02, COURT.playerZ);
+    if (ringV) {
+      const left = (ringV.tc - now) / 1000, k = clamp(left / (Math.max(300, ringV.lead) / 1000), 0, 1);
+      ring.visible = true; ring.position.set(bean.root.position.x, 0.02, bean.root.position.z);
       const r = 0.45 + 1.9 * k; ring.scale.set(r, r, r);
       const near = Math.abs(left * 1000) <= game.win.perfect; ring.material.color.setHex(near ? 0x6dff8a : left < 0 ? 0xff6b6b : 0xffffff);
     } else ring.visible = false;
@@ -135,14 +155,24 @@ export async function createWorld(canvas) {
     }
     // camera: behind the bean, a little above; shakes after power shots
     shake = Math.max(0, shake - dt * 3);
-    cam.position.set(bean.root.position.x * 0.7 + (Math.random() - 0.5) * shake * 0.2, 3.9 + (Math.random() - 0.5) * shake * 0.2, COURT.playerZ + 7.4);
-    cam.lookAt(bean.root.position.x * 0.35, 1.3, COURT.playerZ - 9);
+    const jx = (Math.random() - 0.5) * shake * 0.2, jy = (Math.random() - 0.5) * shake * 0.2;
+    if (mode === 'match') { cam.position.set(bean.root.position.x * 0.5 + jx, 5.6 + jy, COURT.playerZ + 14.6); cam.lookAt(bean.root.position.x * 0.2, 0.6, -2.5); }
+    else { cam.position.set(bean.root.position.x * 0.7 + jx, 3.9 + jy, COURT.playerZ + 7.4); cam.lookAt(bean.root.position.x * 0.35, 1.3, COURT.playerZ - 9); }
     renderer.render(scene, cam);
   }
   return {
     render, resize,
     setHand(h) { hand = h === 'left' ? -1 : 1; },
     swing(ev) { swingT = 0; swingSide = ev.side === 'backhand' ? -1 : 1; },
+    oppSwing(ev) { oSwingT = 0; oSide = ev && ev.side === 'backhand' ? -1 : 1; },
+    /** 'marathon' (a wall at the far end) or 'match' (net, full court, an opponent). */
+    setMode(m) {
+      mode = m; wallGroup.visible = m === 'marathon'; netGroup.visible = m === 'match'; opp.root.visible = m === 'match';
+      setBallScale(m === 'match' ? 8 : BALL_SCALE); bean.root.position.set(0, 0, m === 'match' ? 12.6 : COURT.playerZ);
+      scene.fog.near = m === 'match' ? 45 : 25; scene.fog.far = m === 'match' ? 90 : 60; cam.far = 120; cam.updateProjectionMatrix();
+      cam.fov = innerWidth / innerHeight < 0.8 ? 62 : 50; cam.updateProjectionMatrix();
+    },
+    setOppColor(c) { opp.root.children[0].material.color.setHex(c); },
     burst(color = 0xfff2a0, power = false) {
       const b = ball.position; for (let i = 0; i < PN; i++) { pPos.set([b.x, b.y, b.z], i * 3); pVel.set([(Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5], i * 3); }
       parts.material.color.setHex(color); pLife = 0.5; parts.visible = true; if (power) shake = 1;

@@ -55,3 +55,16 @@ body.playing #btn-play{bottom:auto;top:62%}
 #over p{margin:0;white-space:pre-line}
 body.playing #last{top:46%;font-size:20px}
 body.playing #judge{font-size:30px}
+
+/* ---- M4: menu and scoreboard ---- */
+#menu{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 100px);width:min(340px,92vw);background:var(--panel);border:1.5px solid rgba(255,255,255,.3);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#menu .lbl{margin:0;font:700 12px system-ui,sans-serif;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+#menu .row{display:flex;gap:8px;flex-wrap:wrap}
+#menu .chip.sel{background:var(--acc);color:#06210d;border-color:var(--acc)}
+#btn-menu{position:absolute;left:50%;transform:translateX(-50%);top:calc(62% + 66px);width:min(320px,80vw);pointer-events:auto}
+#board{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 10px);background:var(--panel);border:1.5px solid rgba(255,255,255,.28);border-radius:14px;padding:8px 12px;font:800 15px system-ui,sans-serif;min-width:150px}
+#board .r{display:grid;grid-template-columns:14px 1fr 22px 34px;gap:6px;align-items:center;line-height:1.7}
+#board .dot{width:8px;height:8px;border-radius:50%;background:transparent}
+#board .dot.on{background:var(--yel)}
+#board .g{text-align:right;opacity:.85}#board .p{text-align:right;color:var(--yel)}
+body.match #score{display:none}
