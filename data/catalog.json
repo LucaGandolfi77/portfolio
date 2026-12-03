@@ -2379,6 +2379,26 @@
       }
     },
     {
+      "id": "umbra-sort-pwa",
+      "type": "game",
+      "title": "Umbra Sort",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "games/umbra-sort-pwa/",
+      "dir": "games/umbra-sort-pwa",
+      "source": "games/umbra-sort-pwa/version.json",
+      "readme": "games/umbra-sort-pwa/README.md",
+      "changelog": "games/umbra-sort-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/umbra-sort-pwa/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/umbra-sort-pwa/manifest.json",
+        "serviceWorker": "games/umbra-sort-pwa/sw.js"
+      }
+    },
+    {
       "id": "uno-online",
       "type": "game",
       "title": "UNO Online",
