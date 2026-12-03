@@ -276,8 +276,48 @@ function initModalsAndNav() {
     });
   });
 
-  $("btn-start").addEventListener("click", () => {
-    const mode = $("btn-start").getAttribute("data-mode") || "legislatura";
+  const TUTORIAL_KEY = "emiciclo_tutorial_done_v1";
+  const TUTORIAL = [
+    {
+      title: "Your first legislature",
+      text: "You have ten acts. Approve at least seven and keep the government's confidence. Every vote changes the chamber: watch the majority and stability bars at the top."
+    },
+    {
+      title: "Build a majority",
+      text: "The government needs 201 of 400 seats. Open the Alleanze tab to change a group's role, negotiate deals, or found your own party. The hemicycle is the scoreboard."
+    },
+    {
+      title: "Bring an act to the vote",
+      text: "In Decreti, pick a real act or write your own, add up to three amendments, then call the vote. A confidence vote can save a bill — or bring the government down."
+    }
+  ];
+  let tutorialIndex = 0;
+  let pendingMode = "legislatura";
+
+  function renderTutorial() {
+    const step = TUTORIAL[tutorialIndex];
+    $("tut-title").textContent = step.title;
+    $("tut-text").textContent = step.text;
+    $("tut-step").textContent = `${tutorialIndex + 1} / ${TUTORIAL.length}`;
+    $("tut-dots").innerHTML = TUTORIAL.map((_, i) => `<i class="${i === tutorialIndex ? "f" : ""}"></i>`).join("");
+    $("btn-tut-next").textContent = tutorialIndex === TUTORIAL.length - 1 ? "Start playing →" : "Next →";
+  }
+
+  function openTutorial(mode) {
+    pendingMode = mode;
+    tutorialIndex = 0;
+    renderTutorial();
+    $("menu-modal").classList.add("hidden");
+    $("tutorial-modal").classList.remove("hidden");
+  }
+
+  function finishTutorial() {
+    try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch (e) { /* private mode */ }
+    $("tutorial-modal").classList.add("hidden");
+    startGame(pendingMode);
+  }
+
+  function startGame(mode) {
     gameState = createInitialGameState({ mode });
     lastVote = null;
     selectedGroup = null;
@@ -285,6 +325,21 @@ function initModalsAndNav() {
     $("menu-modal").classList.add("hidden");
     hemicycle.draw(gameState, null, 1);
     renderActiveTab();
+  }
+
+  $("btn-tut-next").addEventListener("click", () => {
+    if (tutorialIndex >= TUTORIAL.length - 1) return finishTutorial();
+    tutorialIndex++;
+    renderTutorial();
+  });
+  $("btn-tut-skip").addEventListener("click", finishTutorial);
+
+  $("btn-start").addEventListener("click", () => {
+    const mode = $("btn-start").getAttribute("data-mode") || "legislatura";
+    let seen = false;
+    try { seen = localStorage.getItem(TUTORIAL_KEY) === "1"; } catch (e) { /* private mode */ }
+    if (seen) startGame(mode);
+    else openTutorial(mode);
   });
 
   $("btn-cancel-party").addEventListener("click", () => $("party-modal").classList.add("hidden"));

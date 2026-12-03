@@ -18,7 +18,7 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 
 **Educazione Finanziaria Gamificata — PWA Store-Ready**
 
-Impara educazione finanziaria salvando il Regno di Soldania dal drago Inflazion! 18 capitoli narrativi, 13 minigiochi unici e un idle game infinito.
+Impara educazione finanziaria salvando il Regno di Soldania dal drago Inflazion! 6 capitoli narrativi, 6 minigiochi unici e un idle game infinito.
 
 ---
 
@@ -226,7 +226,7 @@ Awareness (TikTok/Reddit/SEO)
 
 | Tipo di Moat | Implementazione | Durabilità |
 |---|---|---|
-| **Content moat** | 18 capitoli, 13 minigiochi, 3.500 righe di contenuto educativo | Alta (tempo di replicazione: 3-6 mesi) |
+| **Content moat** | 6 capitoli, 6 minigiochi, contenuto narrativo compatto | Media |
 | **Network effects** | Share card, referral, leaderboard | Media |
 | **Switching costs** | Progress saved, streak, achievements | Media |
 | **Brand** | "Regno di Moneta" = educazione finanziaria in italiano | Alta (first-mover) |
@@ -394,7 +394,7 @@ regno-di-moneta/
 ├── twa-config.json         # Bubblewrap TWA config
 ├── icons/                  # PWA icons (5 PNGs)
 ├── js/
-│   ├── story.js            # 18 chapters (277 lines)
+│   ├── story.js            # 6 chapters
 │   ├── save.js             # Persistence + streaks (107 lines)
 │   ├── sounds.js           # 9 audio effects (130 lines)
 │   ├── achievements.js     # 17 achievements (86 lines)

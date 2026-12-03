@@ -336,7 +336,7 @@ export function createBar(root, deps) {
       // close enough to the dose: the jigger settles on it
       const l = lineFor(sel);
       const snap = tier().snap;
-      if (snap && l && l.unit === 'ml' && Math.abs(jig - l.amount) <= Math.max(3, l.amount * snap)) {
+      if (snap && l && l.unit === 'ml' && Math.abs(jig - l.amount) <= Math.min(2.5, Math.max(1, l.amount * snap))) {
         jig = l.amount;
         refreshPanel();
         root.querySelector('[data-b="addml"]')?.focus({ preventScroll: true });

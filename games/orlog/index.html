@@ -27,6 +27,7 @@
       <div class="mode-grid" id="modeRow"></div>
       <div class="start-actions">
         <button class="btn-primary" id="playBtn">⚔️ Start battle</button>
+        <button class="btn-ghost" id="tutBtn">❓ Tutorial</button>
         <button class="btn-ghost" id="loreBtn">📜 Lore</button>
         <button class="btn-ghost" id="talentBtn">✨ Talents</button>
       </div>
@@ -99,6 +100,18 @@
     </div>
   </section>
 </div>
+
+<div class="overlay hidden" id="tutorialOverlay"><div class="glass-sheet">
+  <div class="sheet-head"><h2>❓ Come si gioca · Quick start</h2><button class="icon-btn" id="tutorialClose">✕</button></div>
+  <div class="tutorial-body">
+    <p><b>1 · Tira i dadi.</b> Hai 6 dadi e fino a 3 tiri. Tocca un dado per bloccarlo e tira di nuovo quelli liberi.</p>
+    <p><b>2 · Scegli un favore.</b> I simboli ⌘ sono gettoni. Con i gettoni puoi invocare un dio (Thor, Idun, Odino…) oppure passare.</p>
+    <p><b>3 · Risolvi.</b> ⚔️ corpo a corpo, 🏹 a distanza, 🛡️/🔰 blocco, 🪙 furto, ✨ gettoni. Porta l'avversario a 0 HP.</p>
+    <p><b>4 · Impara i simboli.</b> Il pannello dei favori mostra costo ed effetto. Le reliquie e i talenti restano tra una partita e l'altra.</p>
+    <p class="tutorial-en"><b>English:</b> roll up to 3 times, lock dice, spend ⌘ tokens on a god favor, then resolve ⚔️/🏹/🛡️/🪙/✨ to reduce the foe to 0 HP.</p>
+  </div>
+  <button class="btn-primary" id="tutorialStart">Ho capito · Let's play</button>
+</div></div>
 
 <div class="overlay hidden" id="loreOverlay"><div class="glass-sheet">
   <div class="sheet-head"><h2>📜 Lore of the North</h2><button class="icon-btn" id="loreClose">✕</button></div>

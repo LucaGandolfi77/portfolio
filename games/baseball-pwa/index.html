@@ -96,6 +96,12 @@
       </div>
     </header>
 
+    <!-- Pitch timing: fills as the ball comes in, green window = swing now -->
+    <div class="timing-hud hidden" id="timing-hud" aria-live="polite">
+      <span class="timing-label" id="timing-label">READ THE PITCH</span>
+      <div class="timing-track"><i id="timing-fill"></i><span class="timing-window"></span></div>
+    </div>
+
     <!-- Center Callout Banner -->
     <div class="callout hidden" id="callout" role="alert">
       <div class="callout-main" id="callout-main">HOME RUN!</div>

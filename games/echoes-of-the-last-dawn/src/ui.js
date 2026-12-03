@@ -6,15 +6,32 @@ export function showScreen(id) {
 }
 
 export function typewrite(el, text, speed = 16) {
-  return new Promise((res) => {
-    el.textContent = "";
-    let i = 0;
-    const iv = setInterval(() => {
+  el.textContent = "";
+  let i = 0;
+  let timer = null;
+  let settled = false;
+  let resolveDone;
+  const done = new Promise((resolve) => { resolveDone = resolve; });
+
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    if (timer) { clearInterval(timer); timer = null; }
+    el.textContent = text;
+    resolveDone();
+  };
+
+  if (!text) {
+    finish();
+  } else {
+    timer = setInterval(() => {
       i++;
       el.textContent = text.slice(0, i);
-      if (i >= text.length) { clearInterval(iv); res(); }
+      if (i >= text.length) finish();
     }, speed);
-  });
+  }
+
+  return { done, finish, isDone: () => settled };
 }
 
 export async function narrate(beats) {
@@ -27,15 +44,23 @@ export async function narrate(beats) {
     btn.style.visibility = "visible";
     await new Promise((res) => {
       let settled = false;
-      const finish = () => {
+      const advance = () => {
         if (settled) return;
         settled = true;
         window.removeEventListener("keydown", onKey);
         btn.removeEventListener("click", onClick);
         res();
       };
-      const onClick = () => finish();
-      const onKey = (e) => { if (e.key === " " || e.key === "Enter") finish(); };
+      const onClick = () => {
+        // First tap completes the line; the next one moves on. This also
+        // cancels the old interval, so a previous line can never keep typing
+        // over the next speaker's text.
+        if (!typing.isDone()) typing.finish();
+        else advance();
+      };
+      const onKey = (e) => {
+        if (e.key === " " || e.key === "Enter") onClick();
+      };
       btn.addEventListener("click", onClick);
       window.addEventListener("keydown", onKey);
     });

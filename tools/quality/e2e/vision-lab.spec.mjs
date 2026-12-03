@@ -143,7 +143,7 @@ test.describe('Vision Lab', () => {
       return { scope: registration.scope, keys: await caches.keys() };
     });
     expect(state.scope).toContain('/projects/vision-lab/');
-    expect(state.keys).toContain('pf-vision-lab-shell-v1');
+    expect(state.keys.some((key) => key.startsWith('vision-lab--'))).toBe(true);
 
     await page.reload();
     await context.setOffline(true);

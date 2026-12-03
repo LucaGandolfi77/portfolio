@@ -261,6 +261,35 @@ export class WorldRenderer3D {
     return { x: 13, y: 11 };
   }
 
+  /**
+   * Pick a placed object under the finger. The ground-plane raycast used by
+   * screenToWorld() lands several tiles in front of a tall mesh (the
+   * sanctuary is a good example), so tapping the visible building used to
+   * select the path in front of it instead. Raycasting the object meshes
+   * first makes touch interaction match what the player sees.
+   */
+  pickObjectAt(sx, sy) {
+    if (!this.objectGroup || !this.objMeshes.size) return null;
+    const ndc = new THREE.Vector2(
+      (sx / this.width) * 2 - 1,
+      -(sy / this.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.objectGroup.children, true);
+    for (const hit of hits) {
+      let node = hit.object;
+      while (node) {
+        for (const entry of this.objMeshes.values()) {
+          if (entry.mesh === node) {
+            return { x: entry.obj.x + 0.5, y: entry.obj.y + 0.5, obj: entry.obj };
+          }
+        }
+        node = node.parent;
+      }
+    }
+    return null;
+  }
+
   projectToScreen(wx, wy, wz) {
     const v = new THREE.Vector3(wx, wy, wz);
     v.project(this.camera);

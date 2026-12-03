@@ -576,6 +576,29 @@ function buildWorld(){
     G.ents.push(makeAsteroid(x,y,rng));
     placed++;
   }
+  // Salvage fields: the centre of every map has the station and the quest
+  // traffic, while the outer ring used to be empty. These seeded clusters
+  // give explorers something to mine, fight and bring home.
+  if (G.mapId !== 'GG Alpha') {
+    const salvageSites = [
+      { x: m.w * 0.14, y: m.h * 0.18 }, { x: m.w * 0.86, y: m.h * 0.18 },
+      { x: m.w * 0.16, y: m.h * 0.82 }, { x: m.w * 0.84, y: m.h * 0.84 },
+      { x: m.w * 0.50, y: m.h * 0.12 }, { x: m.w * 0.50, y: m.h * 0.88 }
+    ];
+    for (const site of salvageSites) {
+      for (let i = 0; i < 6; i++) {
+        const x = site.x + rng.range(-170, 170);
+        const y = site.y + rng.range(-170, 170);
+        if (dist(x, y, playerSpawn.x, playerSpawn.y) < 500) continue;
+        if (m.stations.some((s) => dist(x, y, s.x, s.y) < 260)) continue;
+        const a = makeAsteroid(x, y, rng);
+        a.oreSize = Math.max(a.oreSize, 4);
+        G.ents.push(a);
+      }
+      const pack = m.npcs && m.npcs[0];
+      if (pack) G.ents.push(makeNpc(pack[0], site.x + rng.range(-90, 90), site.y + rng.range(-90, 90)));
+    }
+  }
   for(const s of m.stations) G.ents.push(makeStation(s.x,s.y));
   for(const p of m.portals) G.ents.push(makePortal(p));
   for(const [t,c] of (m.npcs||[])){

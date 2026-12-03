@@ -84,7 +84,20 @@ export function resetRuntime() {
   G.matchHits = 0;
   G.storm = freshStorm();
   G.aimDir.set(0, 0, -1);
-  G.input = freshInput();
+  // Keep the same input objects: initInput() captures keys/joyMove/joyAim
+  // once at boot, so replacing G.input here would leave the handlers writing
+  // into a dead object (keyboard and touch would silently stop working).
+  G.input.mouseX = 0;
+  G.input.mouseY = 0;
+  G.input.mouseDown = false;
+  G.input.mouseUsed = false;
+  for (const key of Object.keys(G.input.keys)) G.input.keys[key] = false;
+  for (const stick of [G.input.joyMove, G.input.joyAim]) {
+    stick.active = false;
+    stick.id = null;
+    stick.dx = 0;
+    stick.dy = 0;
+  }
 }
 
 export const aliveBots = () => G.bots.filter(b => b.alive).length;

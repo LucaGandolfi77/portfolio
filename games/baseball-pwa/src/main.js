@@ -1201,6 +1201,29 @@ function stepInPlay(dt) {
 }
 
 /* ===================== MAIN 60FPS LOOP ===================== */
+function updateTimingMeter() {
+  const hud = $("timing-hud");
+  if (!hud) return;
+  const active = state.sport === "cricket" ? state.currentDelivery : state.currentPitch;
+  if (state.phase === "windup") {
+    hud.classList.remove("hidden", "in-window");
+    $("timing-fill").style.width = "0%";
+    $("timing-label").textContent = "WINDUP · GET READY";
+    return;
+  }
+  if (state.phase !== "pitch" || !active || !active.flightTime) {
+    hud.classList.add("hidden");
+    hud.classList.remove("in-window");
+    return;
+  }
+  const progress = Math.max(0, Math.min(1, (active.elapsed || 0) / active.flightTime));
+  const inWindow = progress >= 0.70;
+  hud.classList.remove("hidden");
+  hud.classList.toggle("in-window", inWindow);
+  $("timing-fill").style.width = `${Math.round(progress * 100)}%`;
+  $("timing-label").textContent = inWindow ? "SWING NOW!" : "READ THE PITCH";
+}
+
 let lastTime = 0;
 function loop(now) {
   const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
@@ -1291,6 +1314,7 @@ function loop(now) {
     else stepBallPhysics(state.ball, dt);
   }
 
+  updateTimingMeter();
   renderFrame(state, dt);
   requestAnimationFrame(loop);
 }

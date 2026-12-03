@@ -17,6 +17,22 @@ export function renderAulaPanel(container, state, lastVote, selectedGroup) {
   const sum = getCoalitionSummary(state);
   let html = "";
 
+  if (state.mode === "legislatura") {
+    const approved = state.history.filter((h) => h.passed).length;
+    html += `
+      <div class="card objective-card">
+        <div class="card-row">
+          <strong>OBJECTIVE · OBIETTIVO</strong>
+          <span class="pill ${approved >= 7 ? "ok" : "warn"}">${approved}/7</span>
+        </div>
+        <p class="muted small-p">
+          Approve at least 7 of the 10 acts and keep the government's confidence.
+          Approva almeno 7 atti su 10 e non perdere la fiducia.
+        </p>
+      </div>
+    `;
+  }
+
   if (selectedGroup) {
     const role = state.coalition[selectedGroup.id] || "opp";
     const roleLabel = role === "gov" ? "Maggioranza" : role === "ext" ? "Appoggio Esterno" : "Opposizione";

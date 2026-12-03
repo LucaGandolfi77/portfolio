@@ -52,6 +52,21 @@ jobs:
           BUILD_ID: ${{ github.sha }}
         run: node scripts/build-site.mjs
 
+      # The repository has historically been on the legacy "main /" source,
+      # which publishes the raw Vite entry pages (src="/src/main.ts") instead
+      # of the built _site/ artifact. Switch it to GitHub Actions before the
+      # upload; this is idempotent and keeps a fork self-healing too.
+      - name: Ensure Pages uses GitHub Actions
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PUT "repos/${GITHUB_REPOSITORY}/pages" \
+            -H "Accept: application/vnd.github+json" \
+            -f build_type=workflow >/dev/null \
+            && echo "Pages source: GitHub Actions" \
+            || echo "::warning::Could not update Pages source automatically; check Settings → Pages → Source."
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

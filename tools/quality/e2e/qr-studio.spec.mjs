@@ -159,7 +159,7 @@ test.describe('QR Studio', () => {
       return { scope: registration.scope, keys: await caches.keys() };
     });
     expect(state.scope).toContain('/projects/qr-studio/');
-    expect(state.keys).toContain('pf-qr-studio-v1');
+    expect(state.keys.some((key) => key.startsWith('qr-studio--'))).toBe(true);
 
     await page.reload();
     await context.setOffline(true);

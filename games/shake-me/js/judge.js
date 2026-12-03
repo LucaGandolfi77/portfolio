@@ -15,9 +15,9 @@ import { mlOf } from './workbench.js';
  * dose settles on it · slack: how much wider the green zone of shaking is.
  */
 export const TIERS = {
-  easy: { tol: 0.35, lines: 'numbers', target: true, guide: true, snap: 0.25, slack: 0.15, pass: 45 },
-  medium: { tol: 0.18, lines: 'plain', target: false, guide: false, snap: 0, slack: 0.05, pass: 55 },
-  hard: { tol: 0.08, lines: 'none', target: false, guide: false, snap: 0, slack: 0, pass: 55 },
+  easy: { tol: 0.18, mlTol: 4, lines: 'numbers', target: true, guide: true, snap: 0.25, slack: 0.15, pass: 45 },
+  medium: { tol: 0.12, mlTol: 2.5, lines: 'plain', target: false, guide: false, snap: 0, slack: 0.05, pass: 55 },
+  hard: { tol: 0.06, mlTol: 1.5, lines: 'none', target: false, guide: false, snap: 0, slack: 0, pass: 55 },
 };
 
 /** The green zone of a hold action at a tier. */
@@ -39,7 +39,8 @@ function amountIn(pours, unit) {
 }
 
 export function judge(recipe, bench, tier = 'easy') {
-  const tol = (TIERS[tier] || TIERS.easy).tol;
+  const tierCfg = TIERS[tier] || TIERS.easy;
+  const tol = tierCfg.tol;
   const defects = [];
   const parts = { ing: 0, dose: 0, tech: 0, glass: 0, garnish: 0 };
   const isBuild = recipe.method === 'build' || recipe.method === 'swizzle';
@@ -68,9 +69,16 @@ export function judge(recipe, bench, tier = 'easy') {
     let sum = 0;
     for (const { line, pours } of measured) {
       const got = amountIn(pours, line.unit);
-      const err = Math.abs(got - line.amount) / line.amount;
-      sum += err <= tol ? 1 : Math.max(0, 1 - (err - tol) / (2 * tol));
-      if (err > tol) defects.push({ key: got > line.amount ? 'doseHigh' : 'doseLow', ing: line.ids[0], got: round(got), want: line.amount, unit: line.unit });
+      const diff = Math.abs(got - line.amount);
+      // Millilitres get an absolute tolerance: a 10 ml overpour must never
+      // disappear inside a percentage of a large dose. Small units (dash,
+      // drop, tsp…) keep a relative tolerance.
+      const tolerance = line.unit === 'ml'
+        ? (tierCfg.mlTol ?? 3)
+        : line.amount * tol;
+      const err = diff <= tolerance ? 1 : Math.max(0, 1 - (diff - tolerance) / (2 * tolerance));
+      sum += err;
+      if (diff > tolerance) defects.push({ key: got > line.amount ? 'doseHigh' : 'doseLow', ing: line.ids[0], got: round(got), want: line.amount, unit: line.unit });
     }
     parts.dose = (25 * sum) / measured.length;
   } else parts.dose = found === required.length ? 25 : 0;

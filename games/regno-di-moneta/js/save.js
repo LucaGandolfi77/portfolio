@@ -72,7 +72,7 @@ window.Save = (() => {
   }
 
   function progress(total) {
-    const t = total || 18;
+    const t = total || 6;
     return Math.round((data.completedChapters.length / t) * 100);
   }
 

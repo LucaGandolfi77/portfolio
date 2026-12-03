@@ -152,7 +152,7 @@ window.MiniGames = (() => {
 
     function finish() {
       clearInterval(timer);
-      const passed = score >= 60;
+      const passed = score >= 35;
       area.innerHTML = `
         <div class="mg-title">${passed ? '✅' : '❌'} Banco di Lia — Risultato</div>
         <div class="mg-card" style="text-align:center">
@@ -236,7 +236,7 @@ window.MiniGames = (() => {
         const item = MARKET_ITEMS.find(i => i.id === k);
         return s + (item ? item.basePrice * v : 0);
       }, 0);
-      const passed = totalVal >= 180;
+      const passed = totalVal >= 150;
       area.innerHTML = `
         <div class="mg-title">${passed ? '✅' : '❌'} Mercato — Risultato</div>
         <div class="mg-card" style="text-align:center">
@@ -425,7 +425,7 @@ window.MiniGames = (() => {
 
     function finish() {
       cancelAnimationFrame(frame);
-      const passed = score >= 40;
+      const passed = score >= 25;
       area.innerHTML = `
         <div class="mg-title">${passed ? '✅' : '❌'} Schiva le Cambiali — Risultato</div>
         <div class="mg-card" style="text-align:center">
@@ -515,7 +515,7 @@ window.MiniGames = (() => {
     }
 
     function finish() {
-      const passed = money >= 130;
+      const passed = money >= 110;
       area.innerHTML = `
         <div class="mg-title">${passed ? '✅' : '❌'} Tre Cesti — Risultato</div>
         <div class="mg-card" style="text-align:center">
@@ -582,7 +582,7 @@ window.MiniGames = (() => {
 
     function finish() {
       const victory = hp <= 0;
-      const passed = score >= 50;
+      const passed = score >= 40;
       area.innerHTML = `
         <div class="mg-title">${victory ? '🎉 HAI VINTO!' : '💔 Sconfitta...'}</div>
         <div class="mg-card" style="text-align:center">

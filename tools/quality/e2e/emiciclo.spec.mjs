@@ -17,8 +17,11 @@ test.describe('EMICICLO — 400-Seat Parliament Simulator', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
     expect(overflow).toBe(false);
 
-    // Start game
+    // Start game (the first run opens the quick-start tutorial)
     await page.locator('#btn-start').click();
+    if (await page.locator('#tutorial-modal').isVisible()) {
+      await page.locator('#btn-tut-skip').click();
+    }
     await expect(page.locator('#menu-modal')).toBeHidden();
 
     // Open Alleanze tab and create a new party

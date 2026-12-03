@@ -240,8 +240,32 @@ function renderTalentSheet() {
   });
 }
 
+const TUTORIAL_KEY = 'orlog_tutorial_done_v1';
+
+function openTutorial() {
+  showOverlay('tutorialOverlay', true);
+}
+
+function closeTutorial() {
+  showOverlay('tutorialOverlay', false);
+}
+
+function beginAfterTutorial() {
+  try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch (e) { /* private mode */ }
+  closeTutorial();
+  startBattle();
+}
+
 function bindUI() {
-  $('playBtn').addEventListener('click', startBattle);
+  $('playBtn').addEventListener('click', () => {
+    let seen = false;
+    try { seen = localStorage.getItem(TUTORIAL_KEY) === '1'; } catch (e) { /* private mode */ }
+    if (seen) startBattle();
+    else openTutorial();
+  });
+  $('tutBtn').addEventListener('click', openTutorial);
+  $('tutorialClose').addEventListener('click', closeTutorial);
+  $('tutorialStart').addEventListener('click', beginAfterTutorial);
   $('menuBtn').addEventListener('click', () => showScreen('start'));
   $('rollBtn').addEventListener('click', handleRoll);
   $('skipBtn').addEventListener('click', skipFavor);

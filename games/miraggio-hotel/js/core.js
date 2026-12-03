@@ -3130,12 +3130,20 @@ fwEl.textContent = canSpinWheel() ? '🎡 Ruota!' : '🎡 ⏳';
 
   /* ---------- ingressi ---------- */
 function enterRoom(id) {
+     if (!D.rooms[id]) return;
+     // Check the lock before changing st.room: otherwise a failed attempt
+     // leaves the player in a room that was never set up.
+     if (id === 'sotterraneo' && !canEnterSotterraneo()) {
+       toast('🔒 Completa tutti gli achievement!');
+       return;
+     }
      roomTransition = { from: st.room, to: id, progress: 0, t: performance.now() };
      setTimeout(() => {
+       if (id === 'sotterraneo' && !canEnterSotterraneo()) return;
        st.room = id;
        st.px = st.py = -1;
        if (id === 'camera') { openBuilder(); return; }
-       if (id === 'sotterraneo') { if (!canEnterSotterraneo()) { toast('🔒 Completa tutti gli achievement!'); return; } visitSotterraneo(); return; }
+       if (id === 'sotterraneo') { visitSotterraneo(); return; }
        // dimension rooms
  if (id.startsWith('atrio_') || id.startsWith('sala_giochi_') || id.startsWith('discoteca_') || id.startsWith('terrazza_')) {
           setupRoom(); computeCam(); $('roomChip').textContent = room().emoji + ' ' + room().name;
@@ -3817,6 +3825,7 @@ function enterRoom(id) {
     });
     // bolle
     const now = performance.now();
+    const placedBubbles = [];
     bubbles.forEach(b => {
       const sp = toS(b.x, b.y - (b.owner === 'player' ? 62 : 50));
       const fade = Math.min(1, (b.t + b.dur - now) / 260, (now - b.t) / 180 + 0.6);
@@ -3827,6 +3836,14 @@ function enterRoom(id) {
       let bx = Math.min(Math.max(sp.x - bw / 2, 4), CW - bw - 4);
       let by = Math.max(sp.y - bh - 4, 8);
       if (by < 40 && b.owner === 'player') by = 46;
+      // Keep simultaneous speech bubbles readable: stack them upwards
+      // instead of drawing them on top of each other.
+      for (const p of placedBubbles) {
+        const overlaps = bx < p.x + p.w + 4 && bx + bw + 4 > p.x &&
+          by < p.y + p.h + 4 && by + bh + 4 > p.y;
+        if (overlaps) by = Math.max(8, p.y - bh - 5);
+      }
+      placedBubbles.push({ x: bx, y: by, w: bw, h: bh });
       ctx.globalAlpha = Math.max(0.05, Math.min(1, fade));
       ctx.fillStyle = b.color || '#fff';
       ctx.strokeStyle = b.border || '#c9b6ff';

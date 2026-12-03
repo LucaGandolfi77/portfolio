@@ -183,7 +183,7 @@ test.describe('Text Lab', () => {
       return { scope: registration.scope, keys: await caches.keys() };
     });
     expect(state.scope).toContain('/projects/text-lab/');
-    expect(state.keys).toContain('pf-text-lab-shell-v1');
+    expect(state.keys.some((key) => key.startsWith('text-lab--'))).toBe(true);
 
     await page.reload();
     await context.setOffline(true);

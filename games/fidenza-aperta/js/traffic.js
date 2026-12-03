@@ -112,6 +112,7 @@ class Driver {
     look(g.player.pos, 0.5);
     for (const o of g.traffic.cars) if (o !== this) look(o.v.pos, o.v.r);
     for (const o of g.traffic.vigili) look(o.v.pos, o.v.r);
+    for (const o of g.traffic.people) look(o.pos, 0.35);
     if (g.player.vehicle) look(g.player.vehicle.pos, g.player.vehicle.r);
     const target = free < 6 ? 0 : free < 14 ? Math.min(this.want, (free - 6) * 0.9) : this.want;
     v.speed = MathUtils.damp(v.speed, target, target < v.speed ? 4 : 1.2, dt);
@@ -250,6 +251,21 @@ class Walker {
         if (d < pv.r + 0.6 && Math.abs(pv.speed) > 7) g.offence('pedone', this.pos);
         else if (Math.random() < 0.3) g.hud.bubble(this.pos, ['Attento!', 'Piano!', 'Ehi!', 'Ma va\' là!', 'Oh, la Madonna!'][Math.floor(Math.random() * 5)]);
       }
+    }
+    // step aside for traffic too: the cars brake for pedestrians, but a
+    // walker crossing the lane should not wait for the bumper.
+    for (const car of g.traffic.cars) {
+      const rx = this.pos.x - car.v.pos.x, rz = this.pos.z - car.v.pos.z;
+      const d = Math.hypot(rx, rz);
+      if (d > 8 || car.v.speed < 3) continue;
+      const f = car.v.forward(new Vector3());
+      if (rx * f.x + rz * f.z < -1) continue;
+      const side = rx * -f.z + rz * f.x >= 0 ? 1 : -1;
+      this.fleeDir = new Vector3(-f.z * side, 0, f.x * side);
+      this.flee = 0.8;
+      this.p.root.rotation.y = Math.atan2(this.fleeDir.x, this.fleeDir.z);
+      this.p.play('run', 0.1, 0.8);
+      break;
     }
   }
   dispose() { this.game.engine.scene.remove(this.p.root); }

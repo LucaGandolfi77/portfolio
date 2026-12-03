@@ -69,11 +69,12 @@ window.Share = (() => {
 
   function shareProgress() {
     const s = window.Save.get();
-    const pct = window.Save.progress(18);
+    const total = window.StoryData?.chapters?.length || 6;
+    const pct = window.Save.progress(total);
     const card = generateShareCard({
       icon: '🐉',
       title: `${pct}% Completato!`,
-      desc: `${s.completedChapters.length}/18 capitoli • €${s.money}`
+      desc: `${s.completedChapters.length}/${total} capitoli • €${s.money}`
     });
     downloadCard(card, 'regno-di-moneta-progress.png');
   }

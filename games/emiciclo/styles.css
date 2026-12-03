@@ -475,6 +475,12 @@ html, body {
 .mode-card.active { border-color: var(--gold); background: rgba(226, 181, 69, 0.15); }
 
 .modal-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.tut-dots { display: flex; justify-content: center; gap: 6px; margin: 14px 0 2px; }
+.tut-dots i { width: 7px; height: 7px; border-radius: 99px; background: var(--border); }
+.tut-dots i.f { width: 22px; background: var(--gold); }
+.objective-card { border-color: rgba(226, 181, 69, 0.45); background: rgba(226, 181, 69, 0.08); }
+.objective-card strong { color: var(--gold); }
+.objective-card p { margin: 6px 0 0; }
 .ghost-btn {
   min-height: 46px;
   border-radius: 12px;

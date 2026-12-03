@@ -69,8 +69,15 @@ export class InputController {
       this.joystick.dx = 0;
       this.joystick.dy = 0;
       if (wasTap && !this.isBlocked()) {
-        const w = this.renderer.screenToWorld(x, y);
-        this.sim.setTapTarget(w.x, w.y);
+        // Prefer a real object mesh under the finger; the ground-plane
+        // projection puts tall objects a few tiles closer to the camera.
+        const picked = this.renderer.pickObjectAt?.(x, y);
+        if (picked) {
+          this.sim.setTapTarget(picked.x, picked.y);
+        } else {
+          const w = this.renderer.screenToWorld(x, y);
+          this.sim.setTapTarget(w.x, w.y);
+        }
       }
     };
     this.canvas.addEventListener('pointerup', endPointer);

@@ -72,12 +72,15 @@ t('the ingredient syntax parses', () => {
 t('by the book scores 100 for all 112 recipes, at every tier', () => {
   for (const r of RECIPES) for (const tier of ['easy', 'medium', 'hard']) eq(judge(r, perfect(r), tier).score, 100, `${r.id} ${tier}`);
 });
-t('a dose off by 20% is fine when easy, costs when hard', () => {
+t('a small easy dose error is fine; a 10 ml overpour is not', () => {
   const r = RECIPE.negroni;
-  const moves = perfectPlay(r).map((m) => (m[0] === 'pour' && m[1] === 'gin' ? ['pour', 'gin', 36, 'ml', m[4]] : m));
-  const easy = run(r, moves, 'easy'), hard = run(r, moves, 'hard');
+  const close = perfectPlay(r).map((m) => (m[0] === 'pour' && m[1] === 'gin' ? ['pour', 'gin', 33, 'ml', m[4]] : m));
+  const easy = run(r, close, 'easy'), hard = run(r, close, 'hard');
   eq(easy.score, 100);
   ok(hard.score < 100 && hard.parts.dose < 25 && hard.defects.some((d) => d.key === 'doseHigh' && d.ing === 'gin'));
+  const over = perfectPlay(r).map((m) => (m[0] === 'pour' && m[1] === 'gin' ? ['pour', 'gin', 40, 'ml', m[4]] : m));
+  const tenMl = run(r, over, 'easy');
+  ok(tenMl.parts.dose < 25 && tenMl.defects.some((d) => d.key === 'doseHigh' && d.ing === 'gin' && d.got === 40));
   const way = perfectPlay(r).map((m) => (m[0] === 'pour' && m[1] === 'gin' ? ['pour', 'gin', 60, 'ml', m[4]] : m));
   ok(run(r, way, 'easy').parts.dose < 20);
 });

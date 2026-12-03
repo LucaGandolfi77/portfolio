@@ -55,6 +55,38 @@ test('walking plays the run, a tap on a tile plays a gesture', async ({ page }) 
   expect(gesture).toBe('interact-right');
 });
 
+test('tapping the tall Sanctuary picks its tile, not the path in front', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const { sim, hud, renderer } = window.__morfalia;
+    for (let i = 0; i < 40 && hud.isModalOpen(); i++) hud.advanceDialog();
+    sim.state.inventory = { wood: 6, stone: 4, clay: 3 };
+    sim.state.player.x = 30;
+    sim.state.player.y = 13.2;
+    renderer.camLookAt.x = 30;
+    renderer.camLookAt.z = 13.2;
+    renderer.render(sim, 0.016, null);
+    const screen = renderer.projectToScreen(30.5, 1, 12.5);
+    const picked = renderer.pickObjectAt(screen.x, screen.y);
+    if (picked) sim.setTapTarget(picked.x, picked.y);
+    return {
+      picked: picked && { type: picked.obj.type, x: picked.obj.x, y: picked.obj.y },
+      dialog: document.getElementById('dialog-box')?.className,
+      text: document.getElementById('dialog-text')?.textContent || '',
+    };
+  });
+  expect(result.picked).toEqual({ type: 'sanctuary', x: 30, y: 12 });
+  expect(result.dialog).not.toContain('hidden');
+  expect(result.text).toContain('Occorrente');
+  await expect(page.locator('#dialog-choices')).toContainText('Ripara');
+  await page.locator('#dialog-choices button').first().click();
+  const repaired = await page.evaluate(() => ({
+    repaired: window.__morfalia.sim.region.sanctuaryRepaired,
+    inventory: window.__morfalia.sim.state.inventory,
+  }));
+  expect(repaired.repaired).toBe(true);
+  expect(repaired.inventory).toEqual({});
+});
+
 test('a repaired Sanctuary calls the Custodi back: Mastro Marco tells his story', async ({ page }) => {
   const r = await page.evaluate(async () => {
     const { sim, hud, renderer } = window.__morfalia;

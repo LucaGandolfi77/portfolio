@@ -179,7 +179,8 @@ test.describe('Atlas', () => {
       return { scope: registration.scope, keys: await caches.keys() };
     });
     expect(state.scope).toContain('/projects/atlas/');
-    expect(state.keys).toContain('pf-atlas-shell-v1');
+    expect(state.keys.some((key) => key.startsWith('atlas--') && key.endsWith('-shell'))).toBe(true);
+    expect(state.keys.some((key) => key.startsWith('atlas--') && key.endsWith('-tiles'))).toBe(true);
 
     await page.reload();
     await context.setOffline(true);

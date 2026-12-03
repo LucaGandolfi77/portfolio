@@ -79,6 +79,23 @@
       </div>
     </div>
 
+    <!-- First-run tutorial -->
+    <div class="modal-overlay hidden" id="tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+      <div class="modal-card">
+        <div class="modal-top">
+          <span class="data-badge">QUICK START</span>
+          <span class="muted small-p" id="tut-step">1 / 3</span>
+        </div>
+        <h2 id="tut-title">Your first legislature</h2>
+        <p class="tagline" id="tut-text"></p>
+        <div class="tut-dots" id="tut-dots" aria-hidden="true"></div>
+        <div class="modal-actions-row">
+          <button type="button" class="ghost-btn" id="btn-tut-skip">Skip</button>
+          <button type="button" class="play-cta" id="btn-tut-next">Next →</button>
+        </div>
+      </div>
+    </div>
+
     <!-- New Party Modal -->
     <div class="modal-overlay hidden" id="party-modal" role="dialog" aria-modal="true">
       <div class="modal-card">

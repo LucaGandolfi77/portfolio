@@ -56,7 +56,7 @@ let currentMusic = null;
 const app = $('#app');
 const stage = createStage($('#stage'));
 const ui = {
-  home: $('#home'), btnNew: $('#btn-new'), btnContinue: $('#btn-continue'), btnJournalHome: $('#btn-journal-home'), btnSettingsHome: $('#btn-settings-home'),
+  home: $('#home'), btnNew: $('#btn-new'), btnContinue: $('#btn-continue'), btnFree: $('#btn-free'), btnJournalHome: $('#btn-journal-home'), btnSettingsHome: $('#btn-settings-home'),
   top: $('#topbar'), night: $('#tb-night'), money: $('#tb-money'), btnJournal: $('#btn-journal'), btnMenu: $('#btn-menu'),
   box: $('#box'), speaker: $('#box .speaker'), text: $('#box .text'), choices: $('#box .choices'), more: $('#box .more'),
   title: $('#title-card'), journal: $('#journal'), menu: $('#menu'), settings: $('#settings'),
@@ -333,7 +333,46 @@ function enterGame() {
   updateTop();
 }
 
+/* A free evening: no script, five regulars, the player chooses every drink.
+   It is the quick "agency" break from the seven-night story. */
+async function freeShift() {
+  stopFast();
+  enterGame();
+  save.night = 'Serata libera';
+  updateTop();
+  stage.setBackground('sera');
+  stage.setFx(null);
+  audio.music('sera');
+  const vars = { mance: 0 };
+  const used = new Set();
+  const earned = await rush({
+    count: 5, stage, box: rushBox, vars, sfx: audio.sfx, used,
+  });
+  await box.say({
+    who: 'Blu', color: '#c9d2e3',
+    text: earned > 0
+      ? `Serata libera: ${earned} € di mance. Nessun copione, solo il bancone.`
+      : 'Serata libera: nessuna mancia, ma almeno hai scelto tu ogni drink.',
+  });
+  goHome();
+}
+
+let fastTimer = null;
+function stopFast() {
+  if (fastTimer) { clearInterval(fastTimer); fastTimer = null; }
+  $('#btn-fast')?.classList.remove('on');
+}
+function toggleFast() {
+  if (fastTimer) return stopFast();
+  $('#btn-fast')?.classList.add('on');
+  fastTimer = setInterval(() => {
+    if (!app.classList.contains('in-game')) return stopFast();
+    if (!ui.choices.children.length) tapAdvance();
+  }, 240);
+}
+
 async function ending(e) {
+  stopFast();
   const fin = runner.state.vars.finale || (e.reason === 'luce' ? 'luce' : 'ronzio');
   if (!save.endings.includes(fin)) save.endings.push(fin);
   save.story = null;
@@ -363,6 +402,7 @@ async function ending(e) {
 }
 
 function goHome() {
+  stopFast();
   app.classList.remove('in-game');
   stage.hide('all');
   stage.setBackground('esterno-notte');
@@ -403,6 +443,8 @@ function bind() {
     if (save.story && !confirm('Ricominciare dalla prima notte? Il salvataggio attuale andrà perso (diario e cartoline restano).')) return;
     startNew();
   });
+  ui.btnFree.addEventListener('click', freeShift);
+  $('#btn-fast').addEventListener('click', toggleFast);
   ui.btnContinue.addEventListener('click', continueGame);
   ui.btnJournalHome.addEventListener('click', () => openJournal());
   ui.btnSettingsHome.addEventListener('click', openSettings);

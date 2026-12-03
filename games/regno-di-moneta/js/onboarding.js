@@ -10,7 +10,7 @@ window.Onboarding = (() => {
     },
     {
       icon: '📖',
-      title: '18 Capitoli di Storia',
+      title: '6 Capitoli di Storia',
       text: 'Ogni capitolo ti insegna un concetto finanziario diverso attraverso una storia interattiva con personaggi memorabili.',
       highlight: '.chbar',
       position: 'bottom'
@@ -32,7 +32,7 @@ window.Onboarding = (() => {
     {
       icon: '🏰',
       title: 'Impero di Soldania',
-      text: 'Dopo il Capitolo 7 sblocchi l\'Impero: un idle game infinito dove costruisci la tua economia!',
+      text: 'Dopo il Capitolo 6 sblocchi l\'Impero: un idle game infinito dove costruisci la tua economia!',
       highlight: null,
       position: 'center'
     }

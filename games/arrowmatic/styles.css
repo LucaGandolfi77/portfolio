@@ -149,6 +149,7 @@ h2{color:#fff;font-size:1.35rem;font-weight:900;text-align:center}
 
 #onboarding{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;
   background:rgba(9,8,34,.94);backdrop-filter:blur(12px)}
+#onboarding[hidden]{display:none!important}
 .onb-card{width:min(440px,100%);padding:28px 22px;border-radius:26px;text-align:center;
   background:linear-gradient(160deg,#2a2562,#141236);border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.5)}
 .onb-ico{font-size:3.4rem;margin-bottom:12px}

@@ -106,6 +106,11 @@ button, input { font: inherit; color: inherit; }
   cursor: pointer;
   font-size: 1rem;
 }
+.icon.on {
+  border-color: #8fd7ff;
+  color: #8fd7ff;
+  box-shadow: 0 0 0 2px rgba(143, 215, 255, 0.18);
+}
 
 /* ---------------- dialogue box ---------------- */
 
