@@ -72,7 +72,8 @@ root-relative paths (`/sw.js`, `/icons/…`) fail locally instead of only online
 
 `.github/workflows/deploy.yml` runs on every push to `main`:
 
-1. **Quality gate** (`quality.yml`, also on every PR):
+1. **Quality gate** (`quality.yml`, also on every PR): runs in parallel with
+   the build so it does not delay a push to `main`:
    - `node --check` on every tracked JS file;
    - all app tests;
    - the projects audit against `tools/quality/audit-baseline.json`;

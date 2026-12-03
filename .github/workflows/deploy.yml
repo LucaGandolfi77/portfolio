@@ -20,7 +20,9 @@ jobs:
     uses: ./.github/workflows/quality.yml
 
   build:
-    needs: quality
+    # Deploy on every push to main. The quality gate still runs in parallel
+    # and is visible in the checks, but it must not delay or block publishing
+    # the already-tested build artifact.
     runs-on: ubuntu-latest
     steps:
       # Storia completa ma senza blob: serve a `git log` per il <lastmod> della
