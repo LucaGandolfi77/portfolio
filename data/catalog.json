@@ -2556,6 +2556,26 @@
       }
     },
     {
+      "id": "wait-for-rider",
+      "type": "game",
+      "title": "Wait for Rider Simulator",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "games/wait-for-rider/",
+      "dir": "games/wait-for-rider",
+      "source": "games/wait-for-rider/version.json",
+      "readme": "games/wait-for-rider/README.md",
+      "changelog": "games/wait-for-rider/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/wait-for-rider/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/wait-for-rider/manifest.webmanifest",
+        "serviceWorker": "games/wait-for-rider/sw.js"
+      }
+    },
+    {
       "id": "warorbit",
       "type": "game",
       "title": "War Orbit",

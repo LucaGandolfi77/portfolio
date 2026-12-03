@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Your order is on its way. Probably. A first-person thriller-comedy about waiting for a delivery rider.">
+<title>Wait for Rider Simulator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script type="module" crossorigin src="./assets/index-B331VtE1.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BPkNn7-n.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+<div id="dark"></div>
+<div id="labels"></div>
+
+<div id="hud" class="hidden">
+  <div id="clock">23:47</div>
+  <div id="loc">HOME</div>
+  <div id="bars">
+    <div class="bar"><span>🍕</span><i><b id="b-hunger"></b></i></div>
+    <div class="bar"><span>😱</span><i><b id="b-fear"></b></i></div>
+    <div class="bar"><span>🫥</span><i><b id="b-dignity"></b></i></div>
+  </div>
+  <button id="phonebtn" aria-label="Open phone">📱<em id="batt">100%</em></button>
+</div>
+<div id="toast"></div>
+
+<div id="peep" class="hidden">
+  <div id="peeplens"><div id="peepscene"></div></div>
+  <p id="peepcap"></p>
+  <button id="peepclose" class="btn">Step back</button>
+</div>
+
+<div id="phone" class="hidden">
+  <div class="phone-head"><strong>FameZero</strong><span id="phone-batt">100%</span><button id="phoneclose" aria-label="Close">✕</button></div>
+  <canvas id="map" width="320" height="190"></canvas>
+  <div id="eta"></div>
+  <div id="status"></div>
+  <div id="chat"></div>
+  <button id="cancelbtn" class="btn danger">Cancel order</button>
+</div>
+
+<div id="event" class="hidden">
+  <div id="ev-timer"><i></i></div>
+  <p id="ev-text"></p>
+  <div id="ev-choices"></div>
+</div>
+
+<div id="title">
+  <div class="inner">
+    <div class="pin">📍</div>
+    <h1>WAIT FOR<br>RIDER<br><span>SIMULATOR</span></h1>
+    <p class="sub">Your order is arriving in <b>2 minutes</b>.<br>It has been 2 minutes for a while.</p>
+    <button id="start" class="btn primary">Place order</button>
+    <button id="endbook" class="btn ghost">Endings log <span id="endcount"></span></button>
+    <p class="hint">Drag to look around · tap the glowing labels · headphones recommended</p>
+  </div>
+</div>
+
+<div id="log" class="hidden"><div class="inner"><h2>Endings log</h2><div id="loglist"></div><button id="logclose" class="btn">Back</button></div></div>
+
+<div id="ending" class="hidden">
+  <div class="receipt">
+    <div class="r-top">FAMEZERO</div>
+    <div class="r-emoji" id="r-emoji"></div>
+    <h2 id="r-title"></h2>
+    <p id="r-text"></p>
+    <hr>
+    <table>
+      <tr><td>Waited</td><td id="r-wait"></td></tr>
+      <tr><td>Peak fear</td><td id="r-fear"></td></tr>
+      <tr><td>Dignity left</td><td id="r-dig"></td></tr>
+      <tr><td>Rating</td><td id="r-stars"></td></tr>
+    </table>
+    <p class="review" id="r-review"></p>
+    <div class="r-btns">
+      <button id="r-share" class="btn">Share receipt</button>
+      <button id="r-again" class="btn primary">Order again</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
