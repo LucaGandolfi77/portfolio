@@ -75,10 +75,9 @@ export class Overworld {
   }
 
   get camera() {
-    return {
-      x: Math.max(0, Math.min(this.data.width * TILE - VIEW_W, this.x - VIEW_W / 2)),
-      y: Math.max(0, Math.min(this.data.height * TILE - VIEW_H, this.y - VIEW_H / 2))
-    };
+    const x = Math.max(0, Math.min(this.data.width * TILE - VIEW_W, this.x - VIEW_W / 2));
+    const y = Math.max(0, Math.min(this.data.height * TILE - VIEW_H, this.y - VIEW_H / 2));
+    return { x: Math.round(x), y: Math.round(y) };
   }
 
   get follower() {

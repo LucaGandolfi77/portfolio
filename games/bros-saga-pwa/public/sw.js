@@ -11,7 +11,8 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
   './art/ui/title.png', './art/ui/icon-192.png', './art/ui/icon-512.png',
-  './art/sprites/atlas.png', './art/sprites/atlas.json'
+  './art/sprites/atlas.png', './art/sprites/atlas.json',
+  './art/tiles/atlas.png', './art/tiles/atlas.json'
 ];
 
 self.addEventListener('install', (e) => {

@@ -32,14 +32,14 @@ bros-saga-pwa/
 ├── index.html, package.json, tsconfig.json, vite.config.ts
 ├── public/
 │   ├── manifest.webmanifest, sw.js, icon.svg
-│   └── art/       Blender-rendered backdrops, key art, sprite atlas and PWA icons
-├── blender/       build_art.py, build_sprites.py and the bros-saga.blend source scene
+│   └── art/       Blender-rendered backdrops, key art, sprite/tile atlases and PWA icons
+├── blender/       build_art.py, build_sprites.py, build_tiles.py and the bros-saga.blend source scene
 ├── src/
 │   ├── main.ts
 │   ├── game/      Types, constants and the game orchestrator
 │   ├── data/      Brothers, enemies, areas, items, moves
 │   ├── systems/   Overworld and battle systems, audio
-│   ├── render/    Sprite atlas loader, procedural fallback and canvas renderer
+│   ├── render/    Sprite/tile atlas loaders, procedural fallback and canvas renderer
 │   ├── input/     Keyboard and touch controls
 │   └── ui/        Menus, HUD, dialogue and battle interface
 ├── tests/         Logic tests, browser smoke test and screenshots
@@ -49,9 +49,10 @@ bros-saga-pwa/
 ## Technology
 
 TypeScript · Vite · Canvas 2D · Web Audio API · localStorage · Service Worker.
-The 13 area backdrops, the title/key art, the PWA icons and the hero/enemy
-sprites are pre-rendered with Blender 5.3; sound effects are generated at
-runtime. Procedural sprites remain as a fallback while the atlas loads.
+The 13 area backdrops, the title/key art, the PWA icons, the hero/enemy sprites
+and the overworld tiles are pre-rendered with Blender 5.3; sound effects are
+generated at runtime. Procedural sprites and tiles remain as a fallback while
+the atlases load.
 
 ## Art pipeline
 
@@ -83,6 +84,23 @@ Outputs: `public/art/sprites/atlas.png` and `atlas.json`. The atlas is loaded
 once at startup by `src/render/Sprites.ts`; if it is missing or still loading,
 the original canvas-drawn sprites are used unchanged. A preview contact sheet
 is written to the system temp directory (`bros-sprites-preview/`) on every run.
+
+### Tiles, exits and quest NPCs
+
+`blender/build_tiles.py` renders 4 ground variants and 2 wall variants for every
+area, a themed exit arch and a hooded quest NPC. Tiles are 16×16, arches 16×22
+and NPCs 16×24, all with anti-aliasing off and a top-down or front orthographic
+camera. The camera is snapped to whole pixels in game so the grid stays crisp.
+
+```bash
+/Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender \
+  --background --factory-startup --python blender/build_tiles.py
+```
+
+Outputs: `public/art/tiles/atlas.png` and `atlas.json` (104 frames). The loader
+is `src/render/Tiles.ts`; while it is loading, `Renderer` keeps drawing the
+original procedural tiles, walls and yellow quest marker. Preview sheets land
+in `bros-tiles-preview/` in the system temp directory.
 
 ## Install and run
 

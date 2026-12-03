@@ -12,11 +12,13 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Key-art hero panel on the main menu.
 - Blender sprite pipeline (`blender/build_sprites.py`): both brothers (walk + action poses), all 25 enemies (idle frames) and the treasure chest, packed into `public/art/sprites/atlas.png` + `atlas.json`.
 - Sprite atlas loader with the original procedural sprites as a fallback.
+- Blender tile pipeline (`blender/build_tiles.py`): 4 ground and 2 wall variants for all 13 areas, a themed exit arch and a hooded quest NPC per area, packed into `public/art/tiles/atlas.png` + `atlas.json`.
+- Tile atlas loader with the original procedural tiles as a fallback; the overworld camera is snapped to whole pixels and chests now use their native 32×16 sprite.
 
 ### Changed
 
 - PWA manifest, apple-touch icon and Open Graph/Twitter metadata now use the new art.
-- The service worker precaches the title art, PWA icons and the sprite atlas.
+- The service worker precaches the title art, PWA icons, the sprite atlas and the tile atlas.
 - Battle enemy shadows sit closer to the enemy; the chest uses a native 32×16 sprite.
 
 ### Fixed

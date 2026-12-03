@@ -7,6 +7,7 @@ import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
 import { areaBackdrop } from './Art';
 import { broSprite, chestSprite, enemySprite } from './Sprites';
+import { doorTile, groundTile, npcSprite, wallTile } from './Tiles';
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 interface Popup { x: number; y: number; text: string; life: number; color: string }
@@ -93,44 +94,59 @@ export class Renderer {
         const tx = startX + x, ty = startY + y;
         if (tx < 0 || ty < 0 || tx >= world.data.width || ty >= world.data.height) continue;
         const t = world.data.tiles[ty][tx];
-        const px = tx * TILE - cam.x, py = ty * TILE - cam.y;
+        const px = Math.round(tx * TILE - cam.x), py = Math.round(ty * TILE - cam.y);
+        const h = (tx * 73856093 ^ ty * 19349663) >>> 0;
         if (t === '#') {
-          g.fillStyle = def.wall;
-          g.fillRect(px, py, TILE, TILE);
-          g.fillStyle = this.shade(def.wall, 26);
-          g.fillRect(px, py, TILE, 3);
-          g.fillStyle = this.shade(def.wall, -26);
-          g.fillRect(px, py + TILE - 3, TILE, 3);
-          // brick joints
-          g.fillStyle = 'rgba(0,0,0,.12)';
-          g.fillRect(px + ((tx % 2) * 7), py + 7, TILE, 1);
+          const wt = wallTile(world.areaId, (h >>> 4) % 2);
+          if (wt) {
+            g.drawImage(wt, px, py, TILE, TILE);
+          } else {
+            g.fillStyle = def.wall;
+            g.fillRect(px, py, TILE, TILE);
+            g.fillStyle = this.shade(def.wall, 26);
+            g.fillRect(px, py, TILE, 3);
+            g.fillStyle = this.shade(def.wall, -26);
+            g.fillRect(px, py + TILE - 3, TILE, 3);
+            // brick joints
+            g.fillStyle = 'rgba(0,0,0,.12)';
+            g.fillRect(px + ((tx % 2) * 7), py + 7, TILE, 1);
+          }
         } else {
-          g.fillStyle = (tx + ty) % 2 ? def.ground : this.shade(def.ground, -8);
-          g.fillRect(px, py, TILE, TILE);
-          // small deterministic decorations
-          const h = (tx * 73856093 ^ ty * 19349663) >>> 0;
-          if (h % 11 === 0) {
-            g.fillStyle = this.shade(def.ground, 24);
-            g.fillRect(px + 4, py + 9, 2, 3);
-            g.fillRect(px + 10, py + 6, 2, 4);
-          } else if (h % 13 === 0) {
-            g.fillStyle = def.accent;
-            g.fillRect(px + 7, py + 7, 2, 2);
+          const gt = groundTile(world.areaId, h % 4);
+          if (gt) {
+            g.drawImage(gt, px, py, TILE, TILE);
+          } else {
+            g.fillStyle = (tx + ty) % 2 ? def.ground : this.shade(def.ground, -8);
+            g.fillRect(px, py, TILE, TILE);
+            // small deterministic decorations
+            if (h % 11 === 0) {
+              g.fillStyle = this.shade(def.ground, 24);
+              g.fillRect(px + 4, py + 9, 2, 3);
+              g.fillRect(px + 10, py + 6, 2, 4);
+            } else if (h % 13 === 0) {
+              g.fillStyle = def.accent;
+              g.fillRect(px + 7, py + 7, 2, 2);
+            }
           }
           if (t === 'D') {
-            g.fillStyle = def.accent;
-            g.fillRect(px + 3, py + 1, 10, 15);
-            g.fillStyle = '#1a1a24';
-            g.fillRect(px + 6, py + 5, 4, 11);
-            g.fillStyle = this.shade(def.accent, 40);
-            g.fillRect(px + 7, py + 7, 2, 2);
+            const dt = doorTile(world.areaId);
+            if (dt) {
+              g.drawImage(dt, px, py - 6, 16, 22);
+            } else {
+              g.fillStyle = def.accent;
+              g.fillRect(px + 3, py + 1, 10, 15);
+              g.fillStyle = '#1a1a24';
+              g.fillRect(px + 6, py + 5, 4, 11);
+              g.fillStyle = this.shade(def.accent, 40);
+              g.fillRect(px + 7, py + 7, 2, 2);
+            }
           }
         }
       }
     }
 
     for (const c of world.data.chests) {
-      g.drawImage(chestSprite(c.opened), Math.round(c.x * TILE - cam.x), Math.round(c.y * TILE - cam.y - 2), TILE, 16);
+      g.drawImage(chestSprite(c.opened), Math.round(c.x * TILE - cam.x) - 8, Math.round(c.y * TILE - cam.y - 2), 32, 16);
     }
     for (const e of world.enemies) {
       const ed = ENEMY_BY_ID[e.kind];
@@ -140,11 +156,23 @@ export class Renderer {
       g.drawImage(s, Math.round(e.x - cam.x - 16), Math.round(e.y - cam.y - 16), 32, 28);
     }
     if (world.npc) {
-      g.fillStyle = '#f4c542';
-      g.fillRect(Math.round(world.npc.x - cam.x - 6), Math.round(world.npc.y - cam.y - 14), 12, 16);
-      g.fillStyle = '#10182b';
-      g.fillRect(Math.round(world.npc.x - cam.x - 1), Math.round(world.npc.y - cam.y - 11), 2, 6);
-      g.fillRect(Math.round(world.npc.x - cam.x - 1), Math.round(world.npc.y - cam.y - 3), 2, 2);
+      const nx = Math.round(world.npc.x - cam.x);
+      const ny = Math.round(world.npc.y - cam.y);
+      const npc = npcSprite(world.areaId);
+      g.fillStyle = 'rgba(10,12,22,.3)';
+      g.beginPath(); g.ellipse(nx, ny + 8, 8, 3, 0, 0, Math.PI * 2); g.fill();
+      if (npc) {
+        g.drawImage(npc, nx - 8, ny - 9, 16, 24);
+        g.fillStyle = '#f4c542';
+        g.fillRect(nx - 1, ny - 19, 2, 6);
+        g.fillRect(nx - 1, ny - 11, 2, 2);
+      } else {
+        g.fillStyle = '#f4c542';
+        g.fillRect(nx - 6, ny - 14, 12, 16);
+        g.fillStyle = '#10182b';
+        g.fillRect(nx - 1, ny - 11, 2, 6);
+        g.fillRect(nx - 1, ny - 3, 2, 2);
+      }
     }
 
     const f = world.follower;
