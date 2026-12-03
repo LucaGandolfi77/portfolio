@@ -4,6 +4,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 
 - Blender art pipeline (`blender/build_art.py`) with one deterministic 480×270 diorama for each of the 13 areas.
@@ -32,7 +34,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ### Changed
 
 - PWA manifest, apple-touch icon and Open Graph/Twitter metadata now use the new art.
-- The service worker precaches the title art, PWA icons, the sprite atlas and the tile atlas.
+- The service worker precaches the title art, PWA icons, the sprite atlas, the tile atlas and the 13 WebP area backdrops.
 - Battle enemy shadows sit closer to the enemy; the chest uses a native 32×16 sprite.
 - The brothers now idle on frame 0 and only animate the walk cycle while moving (overworld and battle).
 - `AudioSystem` uses a Web Audio lookahead sequencer instead of the old fixed 12-note loop.
@@ -40,6 +42,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ### Fixed
 
 - Battle status text is drawn on a translucent plate so it stays readable over bright backdrops.
+- Mobile battle timing is now tappable, the battle can be paused from the HUD, and both brothers stay visible beside the command panel.
+- The HUD, battle panel and battle menu are confined to the 16:9 canvas, and short-screen Settings no longer clip the Stop/Back controls.
 
 ## [0.1.0] - 2026-12-03
 
