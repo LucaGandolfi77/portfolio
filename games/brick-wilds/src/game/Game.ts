@@ -88,6 +88,7 @@ export interface HudSnapshot {
   stealthActive: boolean;
   swimmingActive: boolean;
   photoMode: boolean;
+  autoFire: boolean;
   dayPhase: '☀️' | '🌅' | '🌙';
   musicEnabled: boolean;
   comboCount: number;
@@ -574,6 +575,13 @@ export class Game {
   toggleMusic(): void {
     this.sound.musicEnabled = !this.sound.musicEnabled;
     this.emitHud();
+  }
+
+  toggleAutoFire(): void {
+    const next = !this.state.data.settings.autoFire;
+    this.applySettings({ autoFire: next });
+    this.sound.playWeaponSwitch();
+    this.onBanner?.(next ? t('banner.autoFireOn') : t('banner.autoFireOff'), next ? 'victory' : 'info');
   }
 
   saveBrickLabSculpture(voxels: SculptureVoxel[]): void {
@@ -1292,6 +1300,10 @@ export class Game {
       return;
     }
 
+    if (this.input.wasKeyJustPressed('KeyV')) {
+      this.toggleAutoFire();
+    }
+
     // Hub Fireworks if any house has the Firework Spire addon!
     if (this.mode === 'hub') {
       const hasFirework = Object.values(this.state.data.plots).some((p) => p.built && p.addon === 'firework-tower');
@@ -1333,6 +1345,29 @@ export class Game {
     for (const hero of this.heroes) {
       const inp = this.input.pollPlayer(hero.playerIndex, hero.pos, hasMouseWorld ? this.mouseWorld : null);
       const inGrass = this.stage ? this.stage.isInsideStealthGrass(hero.pos) : false;
+
+      // Auto-Fire Mode: automatically aim & shoot at the nearest living Synth-Beast!
+      if (this.state.data.settings.autoFire && !hero.downed) {
+        let nearest: SynthBeast | null = null;
+        let bestDist = 24;
+        for (const b of this.beasts) {
+          if (b.dead) continue;
+          const d = Math.hypot(b.pos.x - hero.pos.x, b.pos.z - hero.pos.z);
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = b;
+          }
+        }
+        if (nearest) {
+          const dx = nearest.pos.x - hero.pos.x;
+          const dz = nearest.pos.z - hero.pos.z;
+          const len = Math.max(0.01, Math.hypot(dx, dz));
+          inp.aimX = dx / len;
+          inp.aimZ = dz / len;
+          inp.hasExplicitAim = true;
+          inp.attackHeld = true;
+        }
+      }
       hero.isSwimming = Boolean(this.mode === 'openworld' && this.openWorldStage && isOpenWorldWaterAt(hero.pos.x, hero.pos.z));
       hero.groundY =
         this.mode === 'openworld' && this.openWorldStage && !hero.isSwimming
@@ -1834,6 +1869,7 @@ export class Game {
       stealthActive: this.heroes.some((h) => h.inStealthGrass),
       swimmingActive: this.heroes.some((h) => h.isSwimming),
       photoMode: this.photoMode,
+      autoFire: this.state.data.settings.autoFire,
       dayPhase: this.weather.getPhaseLabel(),
       musicEnabled: this.sound.musicEnabled,
       comboCount: this.comboCount,

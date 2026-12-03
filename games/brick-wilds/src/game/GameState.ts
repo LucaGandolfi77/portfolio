@@ -58,6 +58,9 @@ export function createDefaultSave(): SaveDataV1 {
       towers_activated: 0,
       chests_opened: 0,
       regions_discovered: 1,
+      relics_collected: 0,
+      caves_cleared: 0,
+      biomes_completed: 0,
     },
     claimedQuests: [],
     trackedQuestId: 'q-first-hunt',
@@ -90,6 +93,7 @@ export function createDefaultSave(): SaveDataV1 {
       musicEnabled: true,
       screenShake: true,
       damageNumbers: true,
+      autoFire: false,
     },
   };
 }
@@ -232,6 +236,7 @@ export class GameState {
   markCaveCleared(caveId: string, rewardPips: number): boolean {
     if (this.data.clearedCaves.includes(caveId)) return false;
     this.data.clearedCaves.push(caveId);
+    this.data.stats.caves_cleared = this.data.clearedCaves.length;
     this.addPips(rewardPips);
     this.addCoreCubes(1);
     return true;
@@ -250,6 +255,7 @@ export class GameState {
       return { collected: false, bonusCube: false, total: this.data.collectedRelics.length };
     }
     this.data.collectedRelics.push(relicId);
+    this.data.stats.relics_collected = this.data.collectedRelics.length;
     this.addPips(250);
     this.data.materials.chronoDust += 1;
     const total = this.data.collectedRelics.length;
@@ -504,6 +510,7 @@ export class GameState {
     const firstClear = !this.data.completedBiomes.includes(biomeId);
     if (firstClear) {
       this.data.completedBiomes.push(biomeId);
+      this.data.stats.biomes_completed = this.data.completedBiomes.length;
     }
     const cubes = firstClear ? def.rewardCubes : 1;
     this.addCoreCubes(cubes);

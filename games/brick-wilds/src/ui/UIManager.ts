@@ -465,6 +465,7 @@ export class UIManager {
             ${snap.mode !== 'titan-hunt' ? weaponAndBuildBar : ''}
             <div class="bw-hub-bar">
               <button class="bw-btn" data-action="return-hub">🏘️ ${t('hud.returnHub')}</button>
+              <button class="bw-btn ${snap.autoFire ? 'primary' : ''}" data-action="autofire">🎯 ${t('hud.autoFire')}: ${snap.autoFire ? 'ON' : 'OFF'}</button>
               <button class="bw-btn accent" data-action="visor">👁️ ${t('hud.visor')}</button>
               <button class="bw-btn" data-panel="quests">📋 ${t('hud.quests')}</button>
               <button class="bw-btn" data-panel="codex">📖 ${t('hud.codex')}</button>
@@ -541,6 +542,7 @@ export class UIManager {
           <div class="bw-stat">🟨 <strong>${snap.coreCubes}</strong> ${t('hud.cubes')}</div>
           <div class="bw-mini-btns">
             <button class="bw-chip" data-panel="pause" title="${t('hud.pause')}">⚙️ ESC</button>
+            <button class="bw-chip ${snap.autoFire ? 'active' : ''}" data-action="autofire" title="${t('hud.autoFire')}">🎯 AUTO</button>
             <button class="bw-chip" data-action="photo" title="${t('hud.photoMode')}">📸</button>
             <button class="bw-chip" data-action="day">${snap.dayPhase}</button>
             <button class="bw-chip ${snap.musicEnabled ? 'active' : ''}" data-action="music">🎵</button>
@@ -573,6 +575,9 @@ export class UIManager {
     this.hudEl.querySelector('[data-action="go-openworld"]')?.addEventListener('click', () => this.game.startOpenWorld());
     this.hudEl.querySelector('[data-action="visor"]')?.addEventListener('click', () => {
       this.game.input.touchState.visorPulse = true;
+    });
+    this.hudEl.querySelectorAll('[data-action="autofire"]').forEach((el) => {
+      el.addEventListener('click', () => this.game.toggleAutoFire());
     });
     this.hudEl.querySelector('[data-action="photo"]')?.addEventListener('click', () => this.game.togglePhotoMode());
     this.hudEl.querySelector('[data-action="day"]')?.addEventListener('click', () => this.game.cycleDayNight());
@@ -1023,6 +1028,7 @@ export class UIManager {
           <div class="bw-card">
             <h3>Audio & Visual</h3>
             <div class="bw-row">
+              <button class="bw-chip ${s.autoFire ? 'active' : ''}" data-set-toggle="autoFire">🎯 ${t('pause.autoFire')}: ${s.autoFire ? 'ON' : 'OFF'}</button>
               <button class="bw-chip ${s.sfxEnabled ? 'active' : ''}" data-set-toggle="sfxEnabled">${t('pause.sfx')}: ${s.sfxEnabled ? 'ON' : 'OFF'}</button>
               <button class="bw-chip ${s.musicEnabled ? 'active' : ''}" data-set-toggle="musicEnabled">${t('pause.music')}: ${s.musicEnabled ? 'ON' : 'OFF'}</button>
               <button class="bw-chip ${s.screenShake ? 'active' : ''}" data-set-toggle="screenShake">${t('pause.shake')}: ${s.screenShake ? 'ON' : 'OFF'}</button>
@@ -1299,8 +1305,19 @@ export class UIManager {
     });
     this.modalEl.querySelectorAll('[data-set-toggle]').forEach((el) => {
       el.addEventListener('click', () => {
-        const key = (el as HTMLElement).dataset.setToggle as 'sfxEnabled' | 'musicEnabled' | 'screenShake' | 'damageNumbers';
+        const key = (el as HTMLElement).dataset.setToggle as
+          | 'sfxEnabled'
+          | 'musicEnabled'
+          | 'screenShake'
+          | 'damageNumbers'
+          | 'autoFire';
         this.game.applySettings({ [key]: !this.game.state.data.settings[key] });
+        if (key === 'autoFire' && this.game.state.data.settings.autoFire) {
+          // Starts immediately when enabled from Pause menu!
+          this.openPanel(null);
+          this.showBanner(t('banner.autoFireOn'), 'victory');
+          return;
+        }
         this.renderPanel();
       });
     });

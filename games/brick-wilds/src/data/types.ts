@@ -26,7 +26,11 @@ export type BeastId =
   | 'void-kraken'
   | 'apex-rex'
   | 'solar-colossus'
-  | 'chronos-prime';
+  | 'chronos-prime'
+  | 'cyber-wolf'
+  | 'magma-gorilla'
+  | 'astro-manta'
+  | 'omega-hydra';
 
 export type PlotThemeId = 'frontier' | 'prehistoric' | 'cyber' | 'carnival';
 
@@ -50,7 +54,11 @@ export type BiomeId =
   | 'rome-colosseum'
   | 'viking-fjords'
   | 'maya-solaris'
-  | 'medieval-citadel';
+  | 'medieval-citadel'
+  | 'atlantis-depths'
+  | 'jurassic-primeval'
+  | 'cyber-metropolis'
+  | 'olympus-skyforge';
 
 export type GameMode = 'title' | 'hub' | 'expedition' | 'cutscene' | 'roguelite' | 'titan-hunt' | 'openworld';
 
@@ -62,6 +70,7 @@ export interface GameSettings {
   musicEnabled: boolean;
   screenShake: boolean;
   damageNumbers: boolean;
+  autoFire: boolean;
 }
 
 export type Lang = 'en' | 'it';
@@ -188,7 +197,10 @@ export interface CommunityQuestDef {
     | 'pips_collected'
     | 'towers_activated'
     | 'chests_opened'
-    | 'regions_discovered';
+    | 'regions_discovered'
+    | 'relics_collected'
+    | 'caves_cleared'
+    | 'biomes_completed';
 }
 
 export interface HazardPlacement {

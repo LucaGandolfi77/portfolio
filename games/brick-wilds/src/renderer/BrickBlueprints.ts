@@ -559,6 +559,75 @@ export class BrickBlueprints {
         bodyGroup.add(wing);
         legs.push(wing);
       }
+    } else if (def.id === 'cyber-wolf') {
+      const torso = this.engine.createBrick(0.9, 0.65, 1.85, def.armorColor, { studs: true });
+      torso.position.set(0, 0.95, 0);
+      const snout = this.engine.createBrick(0.65, 0.5, 0.85, def.chassisColor, { studs: true });
+      snout.position.set(0, 1.18, 1.18);
+      const eyes = this.engine.createBrick(0.54, 0.14, 0.15, def.glowColor, { studs: false, emissive: true });
+      eyes.position.set(0, 1.25, 1.58);
+      bodyGroup.add(torso, snout, eyes);
+      for (const [lx, lz] of [[-0.4, 0.68], [0.4, 0.68], [-0.4, -0.68], [0.4, -0.68]]) {
+        const leg = new THREE.Group();
+        leg.position.set(lx, 0.78, lz);
+        const m = this.engine.createBrick(0.24, 0.78, 0.28, def.chassisColor, { studs: false });
+        m.position.y = -0.38;
+        leg.add(m);
+        bodyGroup.add(leg);
+        legs.push(leg);
+      }
+    } else if (def.id === 'magma-gorilla') {
+      const chest = this.engine.createBrick(1.9, 1.45, 1.45, def.armorColor, { studs: true });
+      chest.position.set(0, 1.65, 0);
+      const head = this.engine.createBrick(0.95, 0.8, 0.95, def.chassisColor, { studs: true });
+      head.position.set(0, 2.55, 0.35);
+      bodyGroup.add(chest, head);
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Group();
+        arm.position.set(side * 1.25, 1.9, 0.25);
+        const m = this.engine.createBrick(0.62, 1.55, 0.65, def.chassisColor, { studs: true });
+        m.position.y = -0.75;
+        const fist = this.engine.createBrick(0.7, 0.45, 0.7, BRICK_PALETTE.fireGlow, { studs: false, emissive: true });
+        fist.position.y = -1.5;
+        arm.add(m, fist);
+        bodyGroup.add(arm);
+        legs.push(arm);
+      }
+    } else if (def.id === 'astro-manta') {
+      const body = this.engine.createBrick(1.3, 0.42, 2.1, def.armorColor, { studs: true });
+      body.position.set(0, 2.1, 0);
+      const tail = this.engine.createBrick(0.22, 0.2, 1.6, BRICK_PALETTE.brightYellow, { studs: false, emissive: true });
+      tail.position.set(0, 2.05, -1.6);
+      bodyGroup.add(body, tail);
+      for (const side of [-1, 1]) {
+        const wing = new THREE.Group();
+        wing.position.set(side * 0.65, 2.15, 0);
+        const blade = this.engine.createBrick(1.9, 0.16, 1.35, def.chassisColor, { studs: true });
+        blade.position.x = side * 0.95;
+        wing.add(blade);
+        bodyGroup.add(wing);
+        legs.push(wing);
+      }
+    } else if (def.id === 'omega-hydra') {
+      const body = this.engine.createBrick(2.4, 1.5, 2.8, def.armorColor, { studs: true });
+      body.position.set(0, 1.55, 0);
+      for (const hx of [-1.45, 0, 1.45]) {
+        const neck = this.engine.createBrick(0.55, 1.45, 0.65, def.chassisColor, { studs: true });
+        neck.position.set(hx * 0.85, 2.25, 0.85);
+        const head = this.engine.createBrick(0.95, 0.75, 1.15, def.armorColor, { studs: true });
+        head.position.set(hx, 2.95, 1.25);
+        bodyGroup.add(neck, head);
+      }
+      bodyGroup.add(body);
+      for (const [lx, lz] of [[-1.1, 0.85], [1.1, 0.85], [-1.1, -0.85], [1.1, -0.85]]) {
+        const leg = new THREE.Group();
+        leg.position.set(lx, 0.95, lz);
+        const m = this.engine.createBrick(0.6, 0.95, 0.65, def.chassisColor, { studs: true });
+        m.position.y = -0.45;
+        leg.add(m);
+        bodyGroup.add(leg);
+        legs.push(leg);
+      }
     } else {
       // Apex Rex (Boss Titan)
       const torso = this.engine.createBrick(1.9, 1.5, 2.8, def.armorColor, { studs: true });

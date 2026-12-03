@@ -585,6 +585,152 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
       { type: 'campfire', x: 7, z: -4 },
     ],
   },
+  // 4 More Mythic & Future Biomes (20 Biomes Total!)
+  'atlantis-depths': {
+    id: 'atlantis-depths',
+    name: 'Atlantis-Depths',
+    eraTag: 'Sunken Myth · Alt Antiquity',
+    isAlternateWorld: true,
+    unlockCubes: 5,
+    skyTop: 0x0c4a6e,
+    skyBottom: 0x22d3ee,
+    groundColor: BRICK_PALETTE.skyBlue,
+    accentGroundColor: BRICK_PALETTE.iceCyan,
+    waterColor: BRICK_PALETTE.visorCyan,
+    foliageColor: BRICK_PALETTE.coralPink,
+    rockColor: BRICK_PALETTE.pureWhite,
+    rewardCubes: 4,
+    rewardPips: 1650,
+    waves: [
+      [
+        { beastId: 'astro-manta', count: 2 },
+        { beastId: 'volt-crab', count: 2 },
+      ],
+      [
+        { beastId: 'astro-manta', count: 2 },
+        { beastId: 'leviathan-mech', count: 1 },
+      ],
+      [
+        { beastId: 'omega-hydra', count: 1 },
+        { beastId: 'astro-manta', count: 2 },
+      ],
+    ],
+    hazards: [
+      { type: 'campfire', x: -6, z: -5 },
+      { type: 'campfire', x: 6, z: 5 },
+      { type: 'shock-crystal', x: 6, z: -5 },
+      { type: 'shock-crystal', x: -6, z: 5 },
+    ],
+  },
+  'jurassic-primeval': {
+    id: 'jurassic-primeval',
+    name: 'Jurassic-Primeval',
+    eraTag: 'Prehistoric Wilds · Alt Past',
+    isAlternateWorld: true,
+    unlockCubes: 6,
+    skyTop: 0x365314,
+    skyBottom: 0xfde047,
+    groundColor: BRICK_PALETTE.forestGreen,
+    accentGroundColor: BRICK_PALETTE.terracotta,
+    waterColor: BRICK_PALETTE.fireGlow,
+    foliageColor: BRICK_PALETTE.limeGreen,
+    rockColor: BRICK_PALETTE.barkBrown,
+    rewardCubes: 4,
+    rewardPips: 1750,
+    waves: [
+      [
+        { beastId: 'magma-gorilla', count: 2 },
+        { beastId: 'solar-stag', count: 2 },
+      ],
+      [
+        { beastId: 'magma-gorilla', count: 2 },
+        { beastId: 'venom-viper', count: 2 },
+      ],
+      [
+        { beastId: 'apex-rex', count: 1 },
+        { beastId: 'magma-gorilla', count: 1 },
+      ],
+    ],
+    hazards: [
+      { type: 'cryo-vent', x: -6, z: 0 },
+      { type: 'cryo-vent', x: 6, z: 0 },
+      { type: 'campfire', x: 0, z: -6 },
+      { type: 'blast-barrel', x: 0, z: 6 },
+    ],
+  },
+  'cyber-metropolis': {
+    id: 'cyber-metropolis',
+    name: 'Cyber-Metropolis 2400',
+    eraTag: 'Neon Megacity · Alt Future',
+    isAlternateWorld: true,
+    unlockCubes: 8,
+    skyTop: 0x0f0728,
+    skyBottom: 0xc084fc,
+    groundColor: BRICK_PALETTE.obsidian,
+    accentGroundColor: BRICK_PALETTE.charcoal,
+    waterColor: BRICK_PALETTE.visorCyan,
+    foliageColor: BRICK_PALETTE.coralPink,
+    rockColor: BRICK_PALETTE.royalPurple,
+    rewardCubes: 4,
+    rewardPips: 2050,
+    waves: [
+      [
+        { beastId: 'cyber-wolf', count: 3 },
+        { beastId: 'samurai-mantis', count: 1 },
+      ],
+      [
+        { beastId: 'cyber-wolf', count: 2 },
+        { beastId: 'samurai-mantis', count: 2 },
+        { beastId: 'astro-manta', count: 1 },
+      ],
+      [
+        { beastId: 'void-kraken', count: 1 },
+        { beastId: 'cyber-wolf', count: 2 },
+      ],
+    ],
+    hazards: [
+      { type: 'cryo-vent', x: -7, z: -4 },
+      { type: 'campfire', x: 7, z: 4 },
+      { type: 'shock-crystal', x: 0, z: 0 },
+      { type: 'blast-barrel', x: -7, z: 4 },
+    ],
+  },
+  'olympus-skyforge': {
+    id: 'olympus-skyforge',
+    name: 'Olympus-Skyforge',
+    eraTag: 'Celestial Myth · Alt Realm',
+    isAlternateWorld: true,
+    unlockCubes: 9,
+    skyTop: 0x1d4ed8,
+    skyBottom: 0xfef3c7,
+    groundColor: BRICK_PALETTE.pureWhite,
+    accentGroundColor: BRICK_PALETTE.brightYellow,
+    waterColor: BRICK_PALETTE.skyBlue,
+    foliageColor: BRICK_PALETTE.brightYellow,
+    rockColor: BRICK_PALETTE.lightGray,
+    rewardCubes: 5,
+    rewardPips: 2600,
+    waves: [
+      [
+        { beastId: 'astro-manta', count: 3 },
+        { beastId: 'thunder-rhino', count: 2 },
+      ],
+      [
+        { beastId: 'omega-hydra', count: 1 },
+        { beastId: 'cyber-wolf', count: 2 },
+      ],
+      [
+        { beastId: 'omega-hydra', count: 1 },
+        { beastId: 'solar-colossus', count: 1 },
+      ],
+    ],
+    hazards: [
+      { type: 'campfire', x: -7, z: -5 },
+      { type: 'cryo-vent', x: 7, z: -5 },
+      { type: 'shock-crystal', x: -7, z: 5 },
+      { type: 'campfire', x: 7, z: 5 },
+    ],
+  },
 };
 
 export const BIOME_LIST: BiomeDef[] = [
@@ -604,6 +750,10 @@ export const BIOME_LIST: BiomeDef[] = [
   BIOMES['viking-fjords'],
   BIOMES['maya-solaris'],
   BIOMES['medieval-citadel'],
+  BIOMES['atlantis-depths'],
+  BIOMES['jurassic-primeval'],
+  BIOMES['cyber-metropolis'],
+  BIOMES['olympus-skyforge'],
 ];
 
 /**

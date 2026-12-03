@@ -9,15 +9,15 @@ import { GameState } from '../src/game/GameState';
 import { getOpenWorldElevationAt, getOpenWorldRegionAt, isOpenWorldWaterAt, OPEN_WORLD_REGIONS } from '../src/world/OpenWorldStage';
 
 describe('20 Synth-Beasts, 16 Biomes (8 Historical/Alt Worlds), Hills & Mountains, Library & Shops', () => {
-  it('defines 20 Synth-Beasts (7 Bosses), 16 Biomes, 16 Story Chapters, 12 Achievements, and 6 Finale Clues', () => {
-    expect(BEAST_LIST).toHaveLength(20);
-    expect(BEAST_LIST.filter((b) => b.isBoss)).toHaveLength(7);
-    expect(BIOME_LIST).toHaveLength(16);
-    expect(BIOME_LIST.filter((b) => b.isAlternateWorld)).toHaveLength(8);
+  it('defines 24 Synth-Beasts (8 Bosses), 20 Biomes, 16 Story Chapters, 15 Quests, and 8 Open-World NPCs', () => {
+    expect(BEAST_LIST).toHaveLength(24);
+    expect(BEAST_LIST.filter((b) => b.isBoss)).toHaveLength(8);
+    expect(BIOME_LIST).toHaveLength(20);
+    expect(BIOME_LIST.filter((b) => b.isAlternateWorld)).toHaveLength(12);
     expect(STORY_CHAPTERS).toHaveLength(16);
     expect(GRAND_INTRO_SLIDES).toHaveLength(4);
     expect(HUB_PLOTS).toHaveLength(10);
-    expect(COMMUNITY_QUESTS).toHaveLength(10);
+    expect(COMMUNITY_QUESTS).toHaveLength(15);
     expect(ACHIEVEMENTS).toHaveLength(12);
     expect(FINALE_CLUES).toHaveLength(6);
     expect(FORGE_WEAPONS).toHaveLength(4);
@@ -46,7 +46,7 @@ describe('20 Synth-Beasts, 16 Biomes (8 Historical/Alt Worlds), Hills & Mountain
     expect(HERO_LIST).toHaveLength(4);
     expect(OPEN_WORLD_REGIONS).toHaveLength(14);
     expect(OPEN_WORLD_CAVES).toHaveLength(3);
-    expect(OPEN_WORLD_NPCS).toHaveLength(6);
+    expect(OPEN_WORLD_NPCS).toHaveLength(8);
     expect(HIDDEN_COLLECTIBLES).toHaveLength(20);
 
     // Mainland vs. Swimmable Ocean vs. Distant & Outer Islands
@@ -59,6 +59,9 @@ describe('20 Synth-Beasts, 16 Biomes (8 Historical/Alt Worlds), Hills & Mountain
     expect(getOpenWorldRegionAt(-146, 118).id).toBe('clockwork-isle');
 
     const gs = new GameState(null);
+    expect(gs.data.settings.autoFire).toBe(false);
+    gs.updateSettings({ autoFire: true });
+    expect(gs.data.settings.autoFire).toBe(true);
     expect(gs.markCaveCleared('cave-smuggler', 750)).toBe(true);
     expect(gs.claimNpcQuest('npc-brine', 650, 1)).toBe(true);
     expect(gs.data.clearedCaves).toContain('cave-smuggler');
