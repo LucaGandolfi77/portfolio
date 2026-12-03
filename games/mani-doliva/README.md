@@ -1,7 +1,7 @@
 # Mani d'Oliva
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -40,13 +40,29 @@ Hai **un solo tuffo** per rigore.
 
 ### Un rigore
 
-1. Il rigorista prende la rincorsa.
-2. Nel cerchio **SGUARDO** compare un occhio: la pupilla indica il lato, e in alto o in basso.
+1. **Mind games**: hai 3 secondi per un gesto che innervosisce il rigorista (vedi sotto).
+2. Il rigorista prende la rincorsa.
+3. Nel cerchio **SGUARDO** compare un occhio: la pupilla indica il lato, e in alto o in basso.
    Anche il corpo si inclina. Non tutti dicono la verità.
-3. Parte il tiro. Se il tuffo è nella zona giusta e arriva in tempo, è parata.
+4. Parte il tiro. Se il tuffo è nella zona giusta e arriva in tempo, è parata.
 
 Se azzecchi il lato ma sbagli l'altezza, puoi ancora parare: dipende dall'**Allungo**. Al centro
 l'altezza conta poco.
+
+### Mind games
+
+Prima di ogni tiro scegli **un solo gesto** (3 secondi; tocca altrove per iniziare subito). Un
+rigorista nervoso trema e può **sbagliare mira**: il tiro finisce fuori e conta come parata, con il
+suo giro di slot. Più Fama hai, più i gesti funzionano.
+
+| Gesto | Come | Effetto |
+|---|---|---|
+| 💃 Balletto | tocco | innervosisce soprattutto il Classico e il Bombardiere; il 25% delle volte ti ammoniscono (Fama −1) |
+| 👉 Indica | tocco, poi **scorri** verso un angolo | è un bluff: i rigoristi normali evitano l'angolo indicato, **il Bugiardo lo cerca** |
+| 👁️ Sguardo | **tieni premuto** per 1,3 secondi | innervosisce il Cucchiaio e il Bugiardo e allunga il tempo in cui vedi il loro sguardo; **il Freddo è immune** |
+| 🧽 Pallone | tocco | asciughi il pallone con calma: il Freddo odia aspettare |
+
+La faccina accanto al rigorista mostra quanto è nervoso: 😐, 😬, 😰.
 
 ### Stagioni e carriera
 

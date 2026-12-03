@@ -47,6 +47,7 @@ canvas{display:block;width:100vw;height:100vh;touch-action:none}
     <li><b>Top corners:</b> drag sideways and slightly up.</li>
     <li><b>Low corners:</b> drag straight sideways or down.</li>
     <li><b>Centre:</b> a tap or a short upward drag.</li>
+    <li><b>Mind games:</b> before each kick pick one trick: dance, point, stare or dry the ball.</li>
   </ul>
   <p>One dive per penalty. Reflexes fade after 28; reading improves with age.</p>
   <p class="tip">Desktop tip: the bigger window makes the striker's lean and the ball flight easier to read. Full-screen with F11 for the stadium view.</p>
@@ -172,12 +173,85 @@ function newPenalty(){
   const lettura=effLet();
   sh.tellDur=clamp(.45+lettura*.11,.5,1.7);
   sh.runup=arch==='freddo'?2.0:arch==='rivale'?1.9:1.6;
-  P={sh,t:0,phase:'run',kicked:false,dive:null,res:null,resT:0,ball:{x:180,y:250,r:5},kickT:sh.runup,arrive:0,showName:G.age<22};
+  P={sh,t:0,phase:'mind',mind:{left:3,act:null,armed:false,holding:false,hold:0,nerve:0,anim:0,msg:'',finished:false,mul:1+Math.min(G.fame,40)/40*.6},kicked:false,dive:null,res:null,resT:0,ball:{x:180,y:250,r:5},kickT:sh.runup,arrive:0,showName:G.age<22};
   S.i++;
 }
 const ZX=[90,180,270],ZY=[390,500];
+/* ---------- mind games: 3 secondi per innervosire il rigorista ---------- */
+const MIND=[
+  {id:'dance',ic:'💃',n:'Balletto'},
+  {id:'point',ic:'👉',n:'Indica'},
+  {id:'stare',ic:'👁️',n:'Sguardo'},
+  {id:'ball',ic:'🧽',n:'Pallone'}
+];
+// quanto ogni gesto innervosisce, per tipo di rigorista (sasso-carta-forbici)
+const MIND_FX={
+  dance:{classico:.35,bomba:.35,cucchiaio:.15,bugiardo:.2,freddo:0,rivale:.1},
+  stare:{classico:.2,bomba:.15,cucchiaio:.4,bugiardo:.4,freddo:0,rivale:.2},
+  ball:{classico:.1,bomba:.2,cucchiaio:.15,bugiardo:.1,freddo:.45,rivale:.25}
+};
+const MIND_BTN=i=>({x:12+i*86,y:572,w:78,h:56});
+const STARE_TIME=1.3;
+const nerveMsg=n=>n<.1?'Non fa una piega':n<.3?'Si irrigidisce':'È nervosissimo!';
+function mindApply(act,col){
+  const m=P.mind,sh=P.sh,arch=sh.arch;
+  m.act=act;m.armed=false;m.holding=false;m.finished=true;m.anim=.95;
+  if(act==='point'){
+    // un bluff: i rigoristi normali evitano l'angolo indicato, il Bugiardo lo cerca (al contrario!)
+    const lean=()=>{sh.lc=sh.c;sh.lr=sh.r;if(arch==='bugiardo'||(arch==='rivale'&&sh.lc!==1&&Math.random()<.5)){sh.lc=sh.c===1?pick([0,2]):2-sh.c;sh.lr=1-sh.r}};
+    const others=[0,1,2].filter(c=>c!==col);
+    if(arch==='freddo')m.msg='Il Freddo fa finta di niente 🧊';
+    else if(arch==='bugiardo'){if(Math.random()<.6)sh.c=col;lean();m.msg='Indichi un angolo… e lui ti guarda storto';}
+    else{if(sh.c===col&&Math.random()<.6)sh.c=pick(others);lean();m.msg='Indichi un angolo… lui ci pensa su';}
+    return;
+  }
+  const n=(MIND_FX[act][arch]||0)*m.mul;
+  m.nerve=clamp(m.nerve+n,0,1);
+  if(act==='dance'){
+    if(Math.random()<.25){G.fame=Math.max(0,G.fame-1);m.msg='🟨 Ammonito! Fama −1';tone(200,.3,'sawtooth',.06,-80)}
+    else m.msg='Balletto sulla linea! '+nerveMsg(m.nerve);
+  }else if(act==='stare'){
+    if(arch==='freddo')m.msg='Il Freddo non batte ciglio 🧊';
+    else{sh.tellDur+=.5;m.msg='Lo fissi negli occhi. '+nerveMsg(m.nerve)}
+  }else m.msg='Asciughi il pallone, con calma. '+nerveMsg(m.nerve);
+  tone(380,.1,'triangle',.06,200);
+}
+function startRun(){P.phase='run';P.t=0}
+function mindPress(x,y){ // un tasto: true se l'ha preso
+  const m=P.mind;if(P.phase!=='mind'||m.finished)return false;
+  for(let i=0;i<4;i++){
+    const b=MIND_BTN(i);
+    if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){
+      const id=MIND[i].id;tone(520,.05,'square',.05);
+      if(id==='point'){m.act='point';m.armed=true;m.msg='Scorri verso l’angolo da indicare'}
+      else if(id==='stare'){m.act='stare';m.holding=true;m.hold=0;m.msg='Tieni premuto…'}
+      else mindApply(id);
+      return true;
+    }
+  }
+  return false;
+}
+function mindTap(){ // tocco altrove: annulla il gesto armato, altrimenti via col rigore
+  const m=P.mind;if(P.phase!=='mind')return;
+  if(m.armed){m.armed=false;m.act=null;m.msg='';return}
+  if(!m.holding&&!m.finished)startRun();
+}
+function mindSwipe(dx,dy){
+  const m=P.mind;
+  if(m.armed)mindApply('point',dx<-26?0:dx>26?2:1);
+}
+function mindRelease(){
+  const m=P&&P.mind;
+  if(m&&P.phase==='mind'&&m.holding){m.holding=false;m.act=null;m.hold=0;m.msg='Hai distolto lo sguardo…'}
+}
+function updateMind(dt){
+  const m=P.mind;
+  if(m.holding){m.hold+=dt;if(m.hold>=STARE_TIME)mindApply('stare')}
+  if(m.finished){m.anim-=dt;if(m.anim<=0)startRun();return}
+  if(!m.armed&&!m.holding){m.left-=dt;if(m.left<=0)startRun()}
+}
 function doDive(c,r){
-  if(!P||P.phase==='result'||P.dive)return;
+  if(!P||P.phase==='mind'||P.phase==='result'||P.dive)return;
   P.dive={c,r,t0:P.t};
   tone(220,.12,'sawtooth',.04,-90);
 }
@@ -194,11 +268,25 @@ function resolveKick(){
     if(sh.arch==='cucchiaio'&&earlyDive){sh.c=1;sh.r=0;sh.flight=.95;sh.chip=true}
     if(sh.arch==='rivale'&&earlyDive&&Math.random()<.6){sh.c=dc===1?pick([0,2]):2-dc}
   }
+  // un rigorista nervoso può sbagliare mira: fuori, sopra la traversa
+  sh.miss=Math.random()<clamp((P.mind?P.mind.nerve:0)*.5,0,.4);
+  if(sh.miss){
+    if(sh.r===0){sh.mx=ZX[sh.c]+(sh.c-1)*20;sh.my=285}
+    else{sh.mx=sh.c===1?pick([14,346]):(sh.c===0?14:346);sh.my=ZY[1]}
+  }
   P.arrive=P.t+sh.flight;
   tone(140,.1,'triangle',.1,-60);
 }
 function resolveArrive(){
   const sh=P.sh,d=P.dive;
+  if(sh.miss){ // fuori! conta come parata: il rigorista era in tilt
+    if(d)G.hist[d.c]++;else G.hist[1]++;
+    P.res={saved:true,perfect:false,tilt:true,why:''};P.phase='result';P.resT=0;
+    S.saves++;G.saves++;G.tilts=(G.tilts||0)+1;
+    if(sh.arch==='rivale')G.rival.beat++;
+    tone(520,.15,'square',.07,300);setTimeout(()=>tone(780,.25,'square',.07),130);buzz(40);
+    return;
+  }
   let saved=false,perfect=false,why='';
   const dur=clamp(.34-effRif()*.014,.17,.34);
   if(!d){why='immobile'}
@@ -234,11 +322,12 @@ function resolveArrive(){
   }
 }
 function updatePenalty(dt){
+  if(P.phase==='mind'){updateMind(dt);return}
   P.t+=dt;
   if(P.phase==='run'&&P.t>=P.kickT)resolveKick();
   if(P.phase==='flight'){
     const p=clamp((P.t-P.kickT)/P.sh.flight,0,1);
-    const sx=180,sy=250,ex=ZX[P.sh.c],ey=ZY[P.sh.r];
+    const sx=180,sy=250,ex=P.sh.miss?P.sh.mx:ZX[P.sh.c],ey=P.sh.miss?P.sh.my:ZY[P.sh.r];
     const e=p;
     P.ball.x=lerp(sx,ex,e);
     P.ball.y=lerp(sy,ey,e)-(P.sh.chip?Math.sin(p*Math.PI)*90:Math.sin(p*Math.PI)*12);
@@ -248,7 +337,7 @@ function updatePenalty(dt){
   if(P.phase==='result'){
     P.resT+=dt;
     const r=P.res;
-    if(r.saved){ // deflect
+    if(r.saved&&!r.tilt){ // deflect
       const k=clamp(P.resT*2.2,0,1);
       const dx=(P.sh.c-1)*60+(P.sh.c===1?(Math.random()<.5?-1:1)*0:0);
       P.ball.x=ZX[P.sh.c]+dx*k*(P.sh.c===1?0:1.6)+(P.sh.c===1?Math.sin(P.resT*8)*0:0);
@@ -322,7 +411,7 @@ cv.addEventListener('pointerdown',e=>{
   // un gesto vale solo per il rigore su cui è iniziato: il tocco che apre un rigore non è un tuffo
   ptr={x,y,fired:false,pen:scene==='pen'?P:null};
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(_){}
-  if(scene==='pen'){return}
+  if(scene==='pen'){if(P&&P.phase==='mind'&&mindPress(x,y))ptr.fired=true;return}
   uiTap(x,y);
 },{passive:false});
 cv.addEventListener('pointermove',e=>{
@@ -332,10 +421,15 @@ cv.addEventListener('pointermove',e=>{
   if(Math.hypot(dx,dy)>32){ptr.fired=true;fireSwipe(dx,dy)}
 },{passive:false});
 cv.addEventListener('pointerup',e=>{
-  if(ptr&&scene==='pen'&&ptr.pen===P&&!ptr.fired){ptr.fired=true;doDive(1,1)} // tap = resta in porta
+  if(ptr&&scene==='pen'&&ptr.pen===P){
+    mindRelease();
+    if(!ptr.fired){ptr.fired=true;if(P.phase==='mind')mindTap();else doDive(1,1)} // tap = resta in porta
+  }
   ptr=null;
 },{passive:false});
+cv.addEventListener('pointercancel',()=>{mindRelease();ptr=null});
 function fireSwipe(dx,dy){
+  if(P&&P.phase==='mind'){mindSwipe(dx,dy);return}
   const c=dx<-26?0:dx>26?2:1;
   // più permissivo: per i lati basta una leggera inclinazione verso l'alto per puntare l'angolo alto
   const r=(c===1?dy<-26:(-dy)>Math.abs(dx)*.35)?0:1;
@@ -403,7 +497,8 @@ function drawGoal(){
   ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(0,546,W,3);
 }
 function drawShooter(sh,t,runP){
-  const x=180+(sh.arch==='freddo'?0:Math.sin(runP*6)*2),y=236+runP*6;
+  const nv=P&&P.mind?P.mind.nerve:0;
+  const x=180+(sh.arch==='freddo'?0:Math.sin(runP*6)*2)+Math.sin(sceneT*45)*nv*2.4,y=236+runP*6;
   const lean=(sh.lc-1)*.14*clamp((t-(sh.runup-sh.tellDur))/.4,0,1)*(sh.arch==='freddo'?0:1);
   ctx.save();ctx.translate(x,y);ctx.rotate(lean);
   const step=Math.sin(t*(sh.arch==='freddo'?3:10))*3*(1-clamp(t-sh.runup+.4,0,1));
@@ -442,6 +537,7 @@ function drawKeeper(){
     if(P.phase==='result'&&P.res.saved){}
   }else{
     kx=180+Math.sin(sceneT*5)*3;
+    if(P&&P.phase==='mind'&&P.mind.act==='dance'&&P.mind.finished){kx=180+Math.sin(sceneT*16)*46;rot=Math.sin(sceneT*16)*.12}
   }
   ctx.save();ctx.translate(kx,ky);ctx.rotate(rot);
   const bob=d?0:Math.sin(sceneT*8)*1.5;
@@ -485,6 +581,32 @@ function drawHUD(){
   });
   txt(`⭐ ${G.fame}`,W-16,70,13,'#ffd23f','right','700','rgba(0,0,0,.6)');
 }
+function drawMind(){
+  const m=P.mind;
+  // faccina del rigorista: più è nervoso, peggio sta
+  if(m.nerve>.03||m.finished){txt(m.nerve<.12?'😐':m.nerve<.3?'😬':'😰',238,198,26)}
+  if(P.phase!=='mind')return;
+  const learn=G.age===15&&S.i<=2;
+  txt(m.armed?'Scorri verso l’angolo da indicare':'Mind games: scegli un gesto',180,553,12,'#fff','center','700','rgba(0,0,0,.7)');
+  // tempo
+  const left=m.left;
+  rr(12,564,336,5,3,'rgba(255,255,255,.18)');
+  rr(12,564,336*clamp(left/3,0,1),5,3,m.finished?'#7CFF3A':'#ffd23f');
+  MIND.forEach((a,i)=>{
+    const b=MIND_BTN(i),on=m.act===a.id,dis=m.finished&&!on;
+    rr(b.x,b.y,b.w,b.h,14,dis?'rgba(0,0,0,.35)':'rgba(10,30,18,.85)',on?'#ffd23f':'rgba(255,255,255,.3)');
+    ctx.globalAlpha=dis?.45:1;
+    txt(a.ic,b.x+b.w/2,b.y+21,22);txt(a.n,b.x+b.w/2,b.y+44,10,'#fff','center','700');
+    ctx.globalAlpha=1;
+    if(on&&m.holding)rr(b.x+6,b.y+b.h-8,(b.w-12)*clamp(m.hold/STARE_TIME,0,1),4,2,'#7CFF3A');
+  });
+  if(m.msg)txt(m.msg,180,318,14,'#fff','center','800','rgba(0,0,0,.8)');
+  if(m.act){const pop=m.finished?1+Math.sin(sceneT*12)*.08:1;ctx.save();ctx.translate(82,196);ctx.scale(pop,pop);txt(MIND.find(a=>a.id===m.act).ic,0,0,44);ctx.restore()}
+  if(learn&&!m.act){
+    txt('Hai 3 secondi per innervosirlo (un solo gesto).',180,140,12,'#fff','center','700','rgba(0,0,0,.75)');
+    txt('Tocca altrove per iniziare subito.',180,158,11,'#cde','center','600','rgba(0,0,0,.75)');
+  }
+}
 function renderPen(){
   drawPitch();
   const sh=P.sh;
@@ -493,12 +615,13 @@ function renderPen(){
   drawGoal();
   drawKeeper();
   drawEyeTell(sh,P.t);
-  if(P.phase!=='result'||!P.res.saved||true)drawBall(P.phase==='run'?180:P.ball.x,P.phase==='run'?250:P.ball.y,P.phase==='run'?5:P.ball.r);
+  if(P.phase==='mind'||P.phase==='run')drawMind();
+  if(P.phase!=='result'||!P.res.saved||true)drawBall((P.phase==='run'||P.phase==='mind')?180:P.ball.x,(P.phase==='run'||P.phase==='mind')?250:P.ball.y,(P.phase==='run'||P.phase==='mind')?5:P.ball.r);
   drawHUD();
-  if(P.showName&&P.phase==='run'){
+  if(P.showName&&(P.phase==='run'||P.phase==='mind')){
     rr(70,84,220,28,10,'rgba(0,0,0,.55)');
     txt(`${ARCH[sh.arch].ic} ${sh.name} · ${ARCH[sh.arch].n}`,180,98,12,'#fff');
-  }else if(P.phase==='run'&&sh.arch==='rivale'){
+  }else if((P.phase==='run'||P.phase==='mind')&&sh.arch==='rivale'){
     rr(70,84,220,28,10,'rgba(122,15,26,.8)');txt(`🔥 ${sh.name} · la Nemesi`,180,98,12,'#fff');
   }
   if(P.phase==='run'&&P.t<1.2&&G.age===15&&S.i<=2){
@@ -508,11 +631,13 @@ function renderPen(){
   if(P.phase==='result'){
     const r=P.res,k=clamp(P.resT*4,0,1),sc=.6+.4*Math.min(1,k*1.4);
     ctx.save();ctx.translate(180,230);ctx.scale(sc,sc);
-    if(r.saved)txt(r.perfect?'PARATA PERFETTA!':'PARATA!',0,0,r.perfect?34:40,r.perfect?'#ffd23f':'#7CFF3A','center','900','#000');
+    if(r.tilt)txt('FUORI!',0,0,44,'#7CFF3A','center','900','#000');
+    else if(r.saved)txt(r.perfect?'PARATA PERFETTA!':'PARATA!',0,0,r.perfect?34:40,r.perfect?'#ffd23f':'#7CFF3A','center','900','#000');
     else txt('GOL…',0,0,44,'#ff5d5d','center','900','#000');
     ctx.restore();
     const why={immobile:'Sei rimasto fermo',tardi:'Tuffo troppo tardi',angolo:'Angolo fuori portata',lato:'Lato sbagliato'}[r.why];
     if(!r.saved&&why)txt(why,180,268,15,'#fff','center','700','rgba(0,0,0,.7)');
+    if(r.tilt)txt('Il rigorista trema: ti regala un giro 🎰',180,268,14,'#fff','center','700','rgba(0,0,0,.7)');
     if(r.saved&&r.perfect)txt('Slot d’oro in arrivo 🎰',180,268,14,'#ffd23f','center','700','rgba(0,0,0,.7)');
     if(r.saved&&P.sh.arch==='rivale')txt(`Hai battuto ${P.sh.name}!`,180,268,14,'#fff','center','700','rgba(0,0,0,.7)');
     if(!r.saved&&P.sh.arch==='rivale')txt(`${P.sh.name} ti ha beffato…`,180,268,14,'#ff9d9d','center','700','rgba(0,0,0,.7)');
@@ -600,7 +725,7 @@ function renderSeasonEnd(){
   if(Math.floor(sceneT*2)%2===0)txt('tocca per la prossima stagione',180,600,15,'#fff');
 }
 function legendTitle(){
-  const score=G.saves*2+G.fame*3+G.olivate*15+G.rival.beat*5;
+  const score=G.saves*2+G.fame*3+G.olivate*15+G.rival.beat*5+(G.tilts||0)*3;
   if(score<150)return['Onesto mestierante','Hai dato tutto per la maglia.'];
   if(score<300)return['Bandiera del club','La curva canta ancora il tuo nome.'];
   if(score<500)return['Il Muro','Gli attaccanti avversari hanno ancora gli incubi.'];
@@ -616,6 +741,7 @@ function renderEnd(){
   txt(`${G.saves} rigori parati · ${G.goals} subiti`,180,340,16,'#fff');
   txt(`⭐ Fama ${G.fame} · 🫒 Olivate ${G.olivate}`,180,370,16,'#fff');
   txt(`🔥 vs ${G.rival.name}: ${G.rival.beat}–${G.rival.lost}`,180,400,16,'#ff9d9d');
+  if(G.tilts)txt(`😰 Rigori sbagliati per i tuoi mind games: ${G.tilts}`,180,430,13,'#cde','center','600');
   txt('“Caro me stesso a 15 anni: ce l’abbiamo fatta.”',180,470,13,'#cde','center','500');
   if(sceneT>1&&Math.floor(sceneT*2)%2===0)txt('tocca per tornare al menu',180,590,14,'#fff');
 }
