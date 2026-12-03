@@ -42,6 +42,7 @@ export function makeGate(T) {
   const ring = new T.Mesh(new T.TorusGeometry(1.7, 0.14, 8, 4), glow(T, 0x4de8ff));
   ring.rotation.z = Math.PI / 4;
   gate.add(ring);
+  gate.userData.light = ring.material;
   box(T, gate, [0.12, 3, 0.12], [0, -2.7, 0], mat(T, 0x3a4466));
   return gate;
 }
@@ -88,6 +89,10 @@ export function makeHangar(T, level) {
   pad.rotation.x = -Math.PI / 2;
   pad.position.set(level.spawn.x, 0.03, level.spawn.z);
   room.add(pad);
+  for (const s of level.solids) box(T, room, [s.w, s.h, s.d], [s.x, s.h / 2, s.z], mat(T, 0x2b3660));
+  const { x, z, step, h } = level.bays;
+  for (let i = 0; i < 6; i++) box(T, room, [0.6, h, 0.6], [x, h / 2, z + i * step], mat(T, 0x2b3660));
+  box(T, room, [width, height, 0.4], [0, height / 2, depth / 2 + 0.2], wall);
   for (const c of level.crates) box(T, room, [c.s, c.s, c.s], [c.x, c.s / 2, c.z], mat(T, 0x7a5236));
   return room;
 }

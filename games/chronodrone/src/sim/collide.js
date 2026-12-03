@@ -5,12 +5,18 @@ import { clamp, rotate, vec } from './math.js';
 export const GATE = { half: 1.2, tube: 0.14 };      // matches fallback.makeGate
 const UP = vec(0, 1, 0), up = vec();
 
+const solid = (x, z, w, d, h) => ({ min: vec(x - w / 2, 0, z - d / 2), max: vec(x + w / 2, h, z + d / 2) });
+
 export function buildColliders(level) {
   const { width, depth, height } = level.size;
   return {
     min: vec(-width / 2 + 0.3, 0, -depth / 2 + 0.3),
     max: vec(width / 2 - 0.3, height - 0.2, depth / 2 - 0.3),
-    boxes: level.crates.map(c => ({ min: vec(c.x - c.s / 2, 0, c.z - c.s / 2), max: vec(c.x + c.s / 2, c.s, c.z + c.s / 2) })),
+    boxes: [
+      ...level.crates.map(c => solid(c.x, c.z, c.s, c.s, c.s)),
+      ...level.solids.map(s => solid(s.x, s.z, s.w, s.d, s.h)),
+      ...Array.from({ length: 6 }, (_, i) => solid(level.bays.x, level.bays.z + i * level.bays.step, 0.84, 0.84, level.bays.h))
+    ],
     gates: level.gates
   };
 }

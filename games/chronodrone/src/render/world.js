@@ -3,6 +3,7 @@ import level from '../worlds/hangar.js';
 import { makeCrack, makeDrone, makeGate, makeHangar } from './fallback.js';
 import { pickQuality } from './quality.js';
 import { createFisheye } from './fpvfx.js';
+import { loadModels } from './models.js';
 
 export async function createWorld(canvas) {
   const T = await import('../../vendor/three.js');
@@ -17,7 +18,8 @@ export async function createWorld(canvas) {
   scene.fog = new T.Fog(0x070b18, 30, 90);
   const camera = new T.PerspectiveCamera(65, 1, 0.05, 200);
 
-  scene.add(new T.HemisphereLight(0xbfd4ff, 0x1a1430, 1.6));
+  const sky = new T.HemisphereLight(0xbfd4ff, 0x1a1430, 1.6);
+  scene.add(sky);
   const sun = new T.DirectionalLight(0xfff0d6, 1.4);
   sun.position.set(8, 18, 10);
   scene.add(sun);
@@ -25,26 +27,52 @@ export async function createWorld(canvas) {
   portalLight.position.set(level.crack.x, level.crack.y, level.crack.z + 3);
   scene.add(portalLight);
 
-  scene.add(makeHangar(T, level));
-  const front = new T.Mesh(new T.PlaneGeometry(level.size.width, level.size.height),
-    new T.MeshStandardMaterial({ color: 0x141b33, roughness: 0.95 }));
-  front.position.set(0, level.size.height / 2, level.size.depth / 2);
-  front.rotation.y = Math.PI;
-  scene.add(front);
-  const gates = [];
-  for (const g of level.gates) {
-    const gate = makeGate(T);
-    gates.push(gate);
-    gate.position.set(g.x, g.y, g.z);
-    gate.rotation.y = g.yaw;
-    scene.add(gate);
-  }
+  const room = makeHangar(T, level);
+  scene.add(room);
+  const place = gate => level.gates.map(g => {
+    const one = gate();
+    one.position.set(g.x, g.y, g.z);
+    one.rotation.y = g.yaw;
+    scene.add(one);
+    return one;
+  });
+  let gates = place(() => makeGate(T));
   const { crack, rings, core } = makeCrack(T);
   crack.position.set(level.crack.x, level.crack.y, level.crack.z);
   scene.add(crack);
-  const { drone, props } = makeDrone(T);
-  drone.scale.setScalar(5);      // shown large: a hologram of your craft on the pad
+  // `drone` is the craft the cameras follow; its child is the stand-in or the model
+  const drone = new T.Group();
+  const standIn = makeDrone(T);
+  let props = standIn.props;
+  drone.add(standIn.drone);
   scene.add(drone);
+  let source = 'procedural';
+
+  /* swap the stand-ins for the Blender models, all or nothing */
+  function dress(models) {
+    const craft = models.drone('freestyle');
+    const set = [models.hangar];
+    for (const c of level.crates) {
+      const crate = models.prop('crate');
+      crate.scale.setScalar(c.s);
+      crate.position.set(c.x, 0, c.z);
+      set.push(crate);
+    }
+    const pad = models.prop('pad');
+    pad.position.set(level.spawn.x, 0, level.spawn.z);
+    set.push(pad, ...models.lineup(level.bays));
+    const lit = gates.map(g => g.userData.light.color.getHex());
+    scene.remove(room, ...gates);
+    scene.add(...set);
+    gates = place(models.gate);
+    gates.forEach((g, i) => g.userData.light.color.setHex(lit[i]));
+    drone.clear();
+    drone.add(craft.drone);
+    props = craft.props;
+    sky.intensity = 2.8;      // the painted pieces are darker than the stand-ins
+    source = 'models';
+  }
+  loadModels(T).then(dress).catch(error => console.warn('[CHRONODRONE] using procedural models', error));
 
   const look = { yaw: 0, pitch: 0.12, free: false };
   const fisheye = createFisheye(T, renderer, quality.antialias ? 4 : 0);
@@ -75,7 +103,7 @@ export async function createWorld(canvas) {
     const y = quad.prev.y + (quad.pos.y - quad.prev.y) * blend;
     const z = quad.prev.z + (quad.pos.z - quad.prev.z) * blend;
     drone.scale.setScalar(1);
-    drone.position.set(x, y - 0.11, z);
+    drone.position.set(x, y - 0.16, z);
     drone.quaternion.set(quad.q.x, quad.q.y, quad.q.z, quad.q.w);
     drone.visible = view !== 'fpv';
     for (const [i, p] of props.entries()) p.rotation.y += quad.armed ? (0.5 + quad.motor) * (i % 3 ? 1 : -1) : 0;
@@ -122,7 +150,7 @@ export async function createWorld(canvas) {
 
   addEventListener('resize', resize);
   resize();
-  const passed = i => { gates[i].userData.flash = 1; gates[i].children[0].material.color.setHex(0xffd166); };
-  const clearGates = () => { for (const g of gates) g.children[0].material.color.setHex(0x4de8ff); };
-  return { frame, flight, passed, clearGates, look, quality };
+  const passed = i => gates[i].userData.light.color.setHex(0xffd166);
+  const clearGates = () => { for (const g of gates) g.userData.light.color.setHex(0x4de8ff); };
+  return { frame, flight, passed, clearGates, look, quality, get source() { return source; } };
 }
