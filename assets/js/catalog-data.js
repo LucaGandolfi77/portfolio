@@ -78,6 +78,7 @@
   const projects = baseProjects.concat(projectExtras);
 
   const games = [
+    ['aetherstorm-dominion', 'Aetherstorm: Dominion', "Squad-based 3D tactical RTS PWA inspired by classic grim-sci-fi warfare: command 4 asymmetric factions with Blender-rigged units, cover & morale suppression, Air Superiority, Sync-Kills, 3D Army Painter, Daily Tactical Challenges, and Planetary Conquest. Mobile-first touch & PC desktop controls (EN/IT).", 'games/aetherstorm-dominion/site/index.html', '⚔️', 'strategy', ['RTS', '3D', 'Three.js', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
     ['emiciclo', 'Emiciclo 400', "Simulatore parlamentare basato sugli Open Data di dati.camera.it (XIX Legislatura, 400 seggi): fonda nuovi partiti, costruisci alleanze, scrivi decreti ed emendamenti e vota su un emiciclo interattivo. PWA offline.", 'games/emiciclo/index.html', '🏛️', 'strategy', ['Strategy', 'Open Data', 'PWA', 'Offline', 'iPhone'], true],
     ['split-the-g', 'Split the G 3D', "Sfida 3D in prima persona: inclina la pinta di Guinness (tocco o giroscopio iPhone), fai un sorso deciso e raddrizzala per spaccare esattamente la G al millimetro! Modalità 1 Sorso Secco e Pub Crawl ×3, PWA offline.", 'games/split-the-g/index.html', '🍺', 'arcade', ['3D', 'Three.js', 'PWA', 'Offline', 'iPhone'], true],
     ['dietro-il-banco', 'Dietro il Banco', "Sei Nino, barman fermo dietro al bancone con la bottigliera alle spalle: tredici bottiglie, dal vermouth al gin, dallo spumante allo champagne. Versa a occhio tenendo premuto, mescola, shakera, filtra e servi 26 cocktail classici in cinque serate, a partire dall'Aperitivo italiano. PWA offline, italiano e inglese.", 'games/dietro-il-banco/', '🍸', 'simulation', ['Simulation', 'PWA', 'Offline', 'iPhone'], true],
@@ -133,6 +134,7 @@
     ['rpg', 'RPG Adventure', 'A browser role-playing game with exploration and combat.', 'games/rpg/index.html', '⚔', 'story', ['RPG'], false],
     ['rpg-game', 'RPG Adventure: Realm Quest', 'Mobile-first action RPG PWA: three zones, combo combat, four skills, loot and equipment, quests, shops, save system, EN/IT and liquid-glass UI.', 'games/rpg-game/index.html', '🗡️', 'story', ['RPG','PWA','Mobile','Offline'], false],
     ['bros-saga-pwa', 'BROS. SAGA', 'A mobile-first 2D RPG with two brothers, timed action commands and cooperative Bros. Attacks. Thirteen areas, ten bosses, badges, minigames, New Game+ and an offline PWA.', 'games/bros-saga-pwa/index.html', '👬', 'story', ['RPG', 'Story', 'PWA', 'Timed Action'], false],
+    ['la-pittura-mai-finita', 'La Pittura Mai Finita', "Un JRPG a turni dove dipingi il nemico col dito e ogni pennellata cancella un ricordo tuo. Cinque atti, 28 memorie, cinque finali, un epitaffio generato e una PWA iPhone-first completamente offline. Cover e icone pre-renderizzate con Blender, tele disegnate dal motore Canvas.", 'games/la-pittura-mai-finita/', '🎨', 'story', ['RPG', 'Story', 'Canvas', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
     ['umbra-sort-pwa', 'Umbra Sort', "Color-sort puzzle in una fabbrica di luce: trascina i blocchi nei collettori con lo stesso colore e simbolo, sopravvivi a generatori, ascensori e blackout, usa Prisma, Pulse, Spinta e Scansione. 200 livelli campagna, 10 speciali, 10 boss, sfida giornaliera, pedine e potenziamenti. PWA offline.", 'games/umbra-sort-pwa/', '🧩', 'puzzle', ['Puzzle', 'PWA', 'Offline', 'iPhone'], false],
     ['sand-loop-pwa', 'Sand Loop', "Puzzle di ordinamento della sabbia: carica una foto, trasformala in un mosaico di sabbia colorata, versa i colori nei secchielli sul nastro e rivela l'immagine granello dopo granello. Quattro immagini procedurali, modalità Calm/Classic/Dense, import locale di JPG/PNG/WebP/AVIF e PWA offline in portrait.", 'games/sand-loop-pwa/', '🏖️', 'puzzle', ['Puzzle', 'PWA', 'Offline', 'iPhone'], false],
     ['king-shot-pwa', 'KING SHOT — The Last Wall', 'Draw, loose and hold the wall in a fast archery roguelite: three oaths, thirteen royal decrees, warlords, daily siege, achievements and an offline PWA.', 'games/king-shot-pwa/index.html', '🏹', 'arcade', ['Archery', 'Roguelite', 'PWA', 'Daily'], false],
@@ -217,8 +219,9 @@
 
   /* The shelves of the arcade. Showcase: shown first, in this order. */
   const showcase = [
-    'ultimo-colore', 'bar-blu', 'shake-me', 'agente-zero',
-    'italy-3d-flight-sim', 'piano-fall', 'esposta', 'mani-doliva'
+    'la-pittura-mai-finita', 'bros-saga-pwa', 'ultimo-colore', 'bar-blu',
+    'shake-me', 'agente-zero', 'italy-3d-flight-sim', 'piano-fall',
+    'esposta', 'mani-doliva'
   ];
   /* Archive: nothing is deleted. These stay playable at the same address and
      are listed in a closed section at the end of the arcade. */

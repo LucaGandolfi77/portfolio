@@ -125,6 +125,26 @@
       }
     },
     {
+      "id": "aetherstorm-dominion",
+      "type": "game",
+      "title": "Aetherstorm: Dominion",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "games/aetherstorm-dominion/site/index.html",
+      "dir": "games/aetherstorm-dominion",
+      "source": "games/aetherstorm-dominion/package.json",
+      "readme": "games/aetherstorm-dominion/README.md",
+      "changelog": "games/aetherstorm-dominion/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/aetherstorm-dominion/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/aetherstorm-dominion/site/manifest.webmanifest",
+        "serviceWorker": "games/aetherstorm-dominion/site/sw.js"
+      }
+    },
+    {
       "id": "after-dusk",
       "type": "game",
       "title": "After Dusk",
@@ -1296,6 +1316,26 @@
       "pwa": {
         "manifest": "games/king-shot-pwa/manifest.json",
         "serviceWorker": "games/king-shot-pwa/service-worker.js"
+      }
+    },
+    {
+      "id": "la-pittura-mai-finita",
+      "type": "game",
+      "title": "La Pittura Mai Finita",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-03",
+      "url": "games/la-pittura-mai-finita/",
+      "dir": "games/la-pittura-mai-finita",
+      "source": "games/la-pittura-mai-finita/package.json",
+      "readme": "games/la-pittura-mai-finita/README.md",
+      "changelog": "games/la-pittura-mai-finita/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/la-pittura-mai-finita/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/la-pittura-mai-finita/manifest.webmanifest",
+        "serviceWorker": "games/la-pittura-mai-finita/sw.js"
       }
     },
     {

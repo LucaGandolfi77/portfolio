@@ -1,0 +1,39 @@
+{
+  "name": "aetherstorm-dominion",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Aetherstorm: Dominion — Mobile-first, PC-native 3D squad-based tactical RTS PWA with Blender-authored units, Sync-Kills, Planetary Conquest, and Army Painter.",
+  "scripts": {
+    "icons": "node scripts/gen-icons.mjs",
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host --port 4173",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.1.0",
+    "@types/three": "^0.186.0",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.2",
+    "vite": "^8.3.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "site",
+    "publishAt": "games/aetherstorm-dominion/site"
+  },
+  "versioning": {
+    "id": "aetherstorm-dominion",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
+  }
+}
