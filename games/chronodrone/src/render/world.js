@@ -114,6 +114,7 @@ export async function createWorld(canvas) {
       entry.gates = place(models.gate, next, group);
       entry.gates.forEach((g, i) => g.userData.light.color.setHex(lit[i]));
       if (gates === old) gates = entry.gates;
+      else if (level === next && course) for (const g of entry.gates) g.visible = false;
     }).catch(error => console.warn(`[CHRONODRONE] ${next.id}: using the stand-in`, error));
     return entry;
   }
@@ -188,6 +189,11 @@ export async function createWorld(canvas) {
       setFov(Math.max(55, Math.min(115, vertical)));
       camera.position.set(x, y, z);
       camera.quaternion.copy(drone.quaternion).multiply(tilt.setFromAxisAngle(RIGHT, uptilt * Math.PI / 180));
+    } else if (view === 'orbit') {
+      setFov(60);
+      const a = time * 0.7;
+      camera.position.set(x + Math.sin(a) * 2.6, Math.max(0.4, y + 0.9), z + Math.cos(a) * 2.6);
+      camera.lookAt(x, y, z);
     } else if (view === 'chase') {
       setFov(70);
       heading.set(0, 0, -1).applyQuaternion(drone.quaternion).setY(0);
@@ -293,5 +299,21 @@ export async function createWorld(canvas) {
     if (era) scene.background.lerp(new T.Color(era === 'past' ? 0x1f4a8a : 0x8a1f5c), 0.55);
     scene.fog.color.copy(scene.background);
   }
-  return { frame, flight, passed, clearGates, setMarkers, setExtras, setEra, setLevel, look, quality, get source() { return source; } };
+  /* a custom track replaces the world's own gates; call after setLevel */
+  let course = null;
+  function setCourse(list) {
+    if (course) {
+      scene.remove(course.group);
+      course = null;
+    }
+    const own = level.outdoor ? worlds.get(level.id).gates : hubGates;
+    for (const g of own) g.visible = !list;
+    gates = own;
+    if (!list) return;
+    const group = new T.Group();
+    scene.add(group);
+    course = { group, gates: place(models ? models.gate : () => makeGate(T), { gates: list }, group) };
+    gates = course.gates;
+  }
+  return { frame, flight, passed, clearGates, setMarkers, setExtras, setEra, setLevel, setCourse, canvas, look, quality, get source() { return source; } };
 }

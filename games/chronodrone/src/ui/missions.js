@@ -33,6 +33,8 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
   const owned = () => shards(save, all);
   const isOpen = mission => unlocked(save, mission, owned());
   const after = mission => {
+    // shared tracks and the dated challenges are one-offs
+    if (mission.custom || mission.id.startsWith('daily-')) return null;
     const set = mission.arcade ? arcade.filter(m => m.arcade === mission.arcade)
       : mission.id.startsWith('school') ? school : inWorld(mission.world);
     return set[set.indexOf(mission) + 1];

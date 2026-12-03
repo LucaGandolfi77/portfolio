@@ -53,6 +53,45 @@
   </div>
 </div>
 
+<section id="builder" hidden aria-labelledby="build-title">
+  <header>
+    <button type="button" id="build-back" data-i18n="back"></button>
+    <h2 id="build-title" data-i18n="build.title"></h2>
+    <button type="button" data-build="weekly" data-i18n="build.weekly"></button>
+    <button type="button" data-build="daily" data-i18n="build.daily"></button>
+  </header>
+  <div id="build-body">
+    <canvas id="map" width="560" height="560"></canvas>
+    <div id="build-side">
+      <div class="row">
+        <select id="build-world" data-i18n-aria-label="build.world" aria-label="World"></select>
+        <select id="build-laps" aria-label="Laps"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      </div>
+      <p id="build-info" class="small"></p>
+      <div class="grid4">
+        <button type="button" data-build="add" data-i18n="build.add"></button>
+        <button type="button" data-build="remove" data-i18n="build.remove"></button>
+        <button type="button" data-build="next" data-i18n="build.next"></button>
+        <button type="button" data-build="clear" data-i18n="build.clear"></button>
+        <button type="button" data-build="up" data-i18n="build.up"></button>
+        <button type="button" data-build="down" data-i18n="build.down"></button>
+        <button type="button" data-build="left">⟲</button>
+        <button type="button" data-build="right">⟳</button>
+      </div>
+      <input id="build-name" type="text" maxlength="30" autocomplete="off">
+      <div class="row">
+        <button type="button" data-build="fly" data-i18n="build.fly"></button>
+        <button type="button" data-build="save" data-i18n="build.save"></button>
+        <button type="button" data-build="share" data-i18n="build.share"></button>
+        <button type="button" data-build="import" data-i18n="build.import"></button>
+      </div>
+      <textarea id="build-code" rows="3" spellcheck="false"></textarea>
+      <p id="build-msg" role="status"></p>
+      <div id="build-saved" class="row"></div>
+    </div>
+  </div>
+</section>
+
 <div id="flight" hidden>
   <div class="zone" id="zone-left"><div class="base"><div class="knob"></div></div></div>
   <div class="zone" id="zone-right"><div class="base"><div class="knob"></div></div></div>
@@ -92,10 +131,16 @@
       <p id="results-text" class="lead"></p>
       <div class="row">
         <button type="button" id="results-menu" data-i18n="quest.close"></button>
+        <button type="button" id="results-replay" data-i18n="fly.replay"></button>
         <button type="button" id="results-retry"></button>
         <button type="button" id="results-next" data-i18n="quest.next"></button>
       </div>
     </div>
+  </div>
+  <div id="replaybar" hidden>
+    <button type="button" id="r-camera"></button>
+    <button type="button" id="r-clip"></button>
+    <button type="button" id="r-close"></button>
   </div>
   <div id="rotate" data-i18n="fly.rotate"></div>
 </div>

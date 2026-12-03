@@ -67,3 +67,8 @@ steam vents, interference zones and police drones, a void with no ground, thick 
 currents, lunar gravity without drag, fragile paper, thermals. World kits are cached on
 the first visit, not at install (a new build downloads them again). Not done from the plan:
 the Maya collapse boss, cenote dives (the water is flat), race layouts per world.
+
+**P7** (builder and sharing): a top-down Track Builder, `CD1.` share codes (track plus
+optional ghost, validated on import), a weekly track and a Daily Anomaly generated from the
+date (both gate courses), and a replay of any finished flight with clip recording where the browser has
+MediaRecorder. Tracks and ghosts live in localStorage; there is no online leaderboard.

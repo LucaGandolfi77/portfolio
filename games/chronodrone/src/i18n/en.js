@@ -3,7 +3,7 @@ export default {
   home: '← Portfolio', back: '← Menu', lang: 'IT', lookHint: 'Drag to look around the hangar',
   soon: 'Coming soon', preview: 'Hangar 2089 is open: try Free Flight.',
   fly: {
-    arm: 'ARM', disarm: 'DISARM', reset: 'RESET', phase: 'PHASE', camera: 'CAMERA', pause: 'Pause', resume: 'RESUME', menu: 'MAIN MENU',
+    arm: 'ARM', disarm: 'DISARM', reset: 'RESET', phase: 'PHASE', replay: 'REPLAY', clip: 'SAVE CLIP', stopClip: 'STOP', closeReplay: 'CLOSE', camera: 'CAMERA', pause: 'Pause', resume: 'RESUME', menu: 'MAIN MENU',
     paused: 'Paused', mode: 'Flight mode', rates: 'Rates', tilt: 'Camera tilt', fov: 'Field of view', lens: 'Fisheye lens', music: 'Music',
     armed: 'ARMED', disarmed: 'DISARMED', gates: 'GATES', alt: 'ALT', speed: 'SPD', thr: 'THR',
     crash: 'CRASHED. Press RESET.', empty: 'BATTERY EMPTY. Press RESET.', lowThr: 'Pull the throttle all the way down to arm.',
@@ -13,6 +13,12 @@ export default {
     presets: { beginner: 'Beginner', freestyle: 'Freestyle', race: 'Race', cinematic: 'Cinematic' }
   },
   noWebgl: 'This device cannot show 3D graphics (WebGL is unavailable).',
+  build: {
+    title: 'Track Builder', weekly: 'Weekly track', daily: 'Daily Anomaly', world: 'World', add: '+ Gate', remove: 'Delete', next: 'Next', clear: 'New', up: 'Higher', down: 'Lower',
+    fly: 'FLY', save: 'Save', share: 'Share code', import: 'Import code', track: 'Track', info: 'Gate {n}/{of} · height {h} m · {laps} laps',
+    full: 'That is the most gates a track can have.', few: 'A track needs at least two gates.', saved: 'Saved on this device.', copied: 'Code copied.', copiedGhost: 'Code copied, with your ghost.',
+    copyByHand: 'Copy the code from the box.', imported: 'Track imported.', importedGhost: 'Track imported with a ghost to beat.', badCode: 'That code is not valid.'
+  },
   quest: {
     school: 'Flight School', map: 'Chrono Map', rank: 'Rank', shards: 'Shards', licences: 'Licences', none: 'none yet',
     locked: 'Finish the one before', needLicence: 'Ada’s jobs open with the Hover licence: finish the first five lessons.',

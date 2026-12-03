@@ -5,6 +5,7 @@ import { MODES } from './ui/modes.js';
 import { createWorld } from './render/world.js';
 import { createFlight } from './ui/flight.js';
 import { createMissions } from './ui/missions.js';
+import { createBuilder } from './ui/builder.js';
 import { createI18n } from '../../_kit/i18n.js';
 import { registerSW } from '../../_kit/pwa.js';
 
@@ -14,6 +15,7 @@ let statusKey = '';
 let world = null;
 let flight = null;
 let missions = null;
+let builder = null;
 let from = 'school';
 const leaveRoam = () => { from = 'school'; };
 
@@ -33,6 +35,7 @@ function render() {
     button.append(small);
     if (mode.id === 'hangar') button.addEventListener('click', () => showHangar(true));
     if (mode.id === 'free') button.addEventListener('click', () => { leaveRoam(); flight.start(); });
+    if (mode.id === 'builder') button.addEventListener('click', () => { $('menu').hidden = true; builder.open(); });
     if (['missions', 'school', 'arcade'].includes(mode.id)) {
       button.addEventListener('click', () => { $('menu').hidden = true; missions.open(mode.id === 'missions' ? 'map' : mode.id); });
     }
@@ -78,10 +81,18 @@ try {
     onRoam: id => { from = 'roam'; flight.start(null, false, id); },
     onClose: () => home(from === 'roam' ? 'missions' : from)
   });
+  builder = createBuilder({
+    i18n,
+    onFly: (mission, demo) => { builder.close(); flight.start(mission, demo); },
+    onClose: () => home('builder')
+  });
   flight = createFlight({
     world, i18n,
     onFinish: run => missions.finish(run),
-    onExit: mission => { if (mission || from === 'roam') missions.back(); else home('free'); }
+    onExit: mission => {
+      if (builder.active) builder.open();
+      else if (mission || from === 'roam') missions.back(); else home('free');
+    }
   });
   let last = 0;
   const loop = ms => {

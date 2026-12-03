@@ -3,7 +3,7 @@ export default {
   home: '← Portfolio', back: '← Menu', lang: 'EN', lookHint: 'Trascina per guardarti intorno nell’hangar',
   soon: 'In arrivo', preview: 'L’Hangar 2089 è aperto: prova il Volo libero.',
   fly: {
-    arm: 'ARMA', disarm: 'DISARMA', reset: 'RIPARTI', phase: 'FASE', camera: 'CAMERA', pause: 'Pausa', resume: 'RIPRENDI', menu: 'MENU PRINCIPALE',
+    arm: 'ARMA', disarm: 'DISARMA', reset: 'RIPARTI', phase: 'FASE', replay: 'REPLAY', clip: 'SALVA CLIP', stopClip: 'STOP', closeReplay: 'CHIUDI', camera: 'CAMERA', pause: 'Pausa', resume: 'RIPRENDI', menu: 'MENU PRINCIPALE',
     paused: 'Pausa', mode: 'Modalità di volo', rates: 'Rates', tilt: 'Inclinazione camera', fov: 'Campo visivo', lens: 'Lente fisheye', music: 'Musica',
     armed: 'ARMATO', disarmed: 'DISARMATO', gates: 'CANCELLI', alt: 'ALT', speed: 'VEL', thr: 'GAS',
     crash: 'SCHIANTO. Premi RIPARTI.', empty: 'BATTERIA SCARICA. Premi RIPARTI.', lowThr: 'Porta il gas tutto in basso per armare.',
@@ -13,6 +13,12 @@ export default {
     presets: { beginner: 'Principiante', freestyle: 'Freestyle', race: 'Gara', cinematic: 'Cinema' }
   },
   noWebgl: 'Questo dispositivo non può mostrare la grafica 3D (WebGL non disponibile).',
+  build: {
+    title: 'Editor di piste', weekly: 'Pista della settimana', daily: 'Anomalia del giorno', world: 'Mondo', add: '+ Cancello', remove: 'Elimina', next: 'Seguente', clear: 'Nuova', up: 'Più su', down: 'Più giù',
+    fly: 'VOLA', save: 'Salva', share: 'Condividi', import: 'Importa', track: 'Pista', info: 'Cancello {n}/{of} · quota {h} m · {laps} giri',
+    full: 'Una pista non può avere più cancelli di così.', few: 'Servono almeno due cancelli.', saved: 'Salvata su questo dispositivo.', copied: 'Codice copiato.', copiedGhost: 'Codice copiato, con il tuo fantasma.',
+    copyByHand: 'Copia il codice dal riquadro.', imported: 'Pista importata.', importedGhost: 'Pista importata con un fantasma da battere.', badCode: 'Codice non valido.'
+  },
   quest: {
     school: 'Scuola di volo', map: 'Mappa del tempo', rank: 'Grado', shards: 'Frammenti', licences: 'Brevetti', none: 'ancora nessuno',
     locked: 'Finisci quella prima', needLicence: 'Gli incarichi di Ada si aprono col brevetto Hovering: finisci le prime cinque lezioni.',

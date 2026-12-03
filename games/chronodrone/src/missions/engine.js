@@ -14,10 +14,12 @@ const actor = vec();
 const cache = new Map();
 /* the world a mission is flown in, with the mission's own actors added */
 export function levelFor(mission, world = mission?.world ?? 'hangar') {
-  const key = mission?.actors ? mission.id : world;
+  // custom tracks bring their own gates, the Daily Anomaly its own rules
+  const key = mission?.actors || mission?.gates || mission?.rules ? mission.id : world;
   if (!cache.has(key)) {
     const level = LEVELS[world];
-    cache.set(key, { ...level, actors: [...(level.actors ?? []), ...(mission?.actors ?? [])], colliders: buildColliders(level).boxes });
+    cache.set(key, { ...level, ...(mission?.rules ?? {}), wind: [...(level.wind ?? []), ...(mission?.rules?.wind ?? [])],
+      gates: mission?.gates ?? level.gates, actors: [...(level.actors ?? []), ...(mission?.actors ?? [])], colliders: buildColliders(level).boxes });
   }
   return cache.get(key);
 }

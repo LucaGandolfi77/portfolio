@@ -14,6 +14,7 @@ import { load, store } from '../../../_kit/storage.js';
 
 const KEY = 'chronodrone.settings.v1';
 const VIEWS = ['fpv', 'chase', 'los'];
+const REPLAY_VIEWS = ['orbit', 'chase', 'fpv', 'los'];
 const $ = id => document.getElementById(id);
 
 export function createFlight({ world, i18n, onExit, onFinish }) {
@@ -63,6 +64,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
       run = mission ? createRun(mission) : null;
       const saved = mission?.arcade === 'race' ? load(ghostKey()) : {};
       ghost = saved.line ? saved : null;        // load() gives {} when there is nothing yet
+      tape = [];
+      endReplay();
       world.setExtras([]);
       world.setEra(null);
       shownEra = null;
@@ -79,6 +82,60 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   };
 
   let ghost = null, shownEra = null;
+  /* the replay: the whole flight at 30 Hz, played back with other cameras */
+  let tape = [], replay = null, recorder = null;
+  const record = () => {
+    if (flown * 30 < tape.length || tape.length > 30 * 300) return;
+    tape.push([quad.pos.x, quad.pos.y, quad.pos.z, quad.q.x, quad.q.y, quad.q.z, quad.q.w, quad.motor]);
+  };
+  const clipType = () => globalThis.MediaRecorder && world.canvas.captureStream
+    ? ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find(type => MediaRecorder.isTypeSupported(type)) : null;
+
+  function startReplay() {
+    if (!tape.length) return;
+    replay = { t: 0, view: 0 };
+    $('results').hidden = true;
+    $('flight').classList.add('replaying');
+    $('replaybar').hidden = false;
+    $('r-clip').hidden = !clipType();
+    $('r-clip').textContent = t('clip');
+    $('r-close').focus();
+  }
+  function endReplay() {
+    replay = null;
+    stopClip();
+    $('replaybar').hidden = true;
+    $('flight').classList.remove('replaying');
+  }
+  function stopClip() {
+    if (recorder?.state === 'recording') recorder.stop();
+  }
+  function clip() {
+    if (recorder?.state === 'recording') return stopClip();
+    const type = clipType();
+    const parts = [];
+    recorder = new MediaRecorder(world.canvas.captureStream(30), { mimeType: type });
+    recorder.ondataavailable = e => parts.push(e.data);
+    recorder.onstop = () => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob(parts, { type }));
+      link.download = `chronodrone-clip.${type.includes('mp4') ? 'mp4' : 'webm'}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      $('r-clip').textContent = t('clip');
+    };
+    recorder.start();
+    replay.t = 0;
+    $('r-clip').textContent = t('stopClip');
+  }
+  function playReplay(seconds, dt) {
+    replay.t += dt;
+    if (replay.t * 30 >= tape.length) { replay.t = 0; stopClip(); }
+    const f = tape[Math.floor(replay.t * 30)] ?? tape[0];
+    const pos = { x: f[0], y: f[1], z: f[2] };
+    world.flight(seconds, { pos, prev: pos, q: { x: f[3], y: f[4], z: f[5], w: f[6] }, motor: f[7], armed: true }, 1,
+      { view: REPLAY_VIEWS[replay.view], uptilt: settings.tilt, fov: settings.fov, lens: false, time: replay.t });
+  }
   const ghostKey = () => `chronodrone.ghost.${mission.id}`;
   const at = (key, kind, p, more) => ({ key, kind, x: p[0] ?? p.x, y: p[1] ?? p.y, z: p[2] ?? p.z, ...more });
 
@@ -157,6 +214,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   function showResult() {
     const done = run.status === 'done';
     if (done) keepGhost();
+    $('results-replay').hidden = tape.length < 30;
     result = done && !demo ? onFinish(run) : { earned: 0, next: null };
     const q = key => i18n.t(`quest.${key}`);
     $('results-title').textContent = demo ? q('demoOver') : done ? q('done') : q(`fail.${run.reason}`);
@@ -196,6 +254,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     $('s-rates').value = settings.rates;
     $('b-reset').textContent = t('reset');
     $('b-camera').textContent = t('camera');
+    $('r-camera').textContent = t('camera');
+    $('r-close').textContent = t('closeReplay');
     $('b-phase').textContent = t('phase');
     $('b-pause').setAttribute('aria-label', t('pause'));
   }
@@ -239,6 +299,10 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   });
   $('results-next').addEventListener('click', () => { const next = result.next; start(next); });
   $('results-menu').addEventListener('click', stop);
+  $('results-replay').addEventListener('click', startReplay);
+  $('r-camera').addEventListener('click', () => { replay.view = (replay.view + 1) % REPLAY_VIEWS.length; });
+  $('r-clip').addEventListener('click', clip);
+  $('r-close').addEventListener('click', () => { endReplay(); $('results').hidden = false; $('results-retry').focus(); });
 
   let home = 'hangar';
   function start(chosen = null, watch = false, where = 'hangar') {
@@ -247,6 +311,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     level = levelFor(mission, home);
     colliders = buildColliders(level);
     world.setLevel(home);
+    world.setCourse(mission?.gates ?? null);
     gates.clear();
     marked = '';
     if (settings.music) music.play(home);
@@ -277,6 +342,8 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     world.setMarkers([], -1);
     world.setExtras([]);
     world.setEra(null);
+    endReplay();
+    world.setCourse(null);
     world.setLevel('hangar');
     music.stop();
     $('results').hidden = true;
@@ -320,6 +387,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   }
 
   function frame(seconds, dt) {
+    if (replay) { playReplay(seconds, dt); return; }
     let input = controls.read(dt);
     const waiting = portrait();
     $('rotate').hidden = !waiting;
@@ -336,7 +404,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
           navigator.vibrate?.(25);
           if (gates.size === level.gates.length) setTimeout(() => { gates.clear(); world.clearGates(); }, 1500);
         }
-        if (quad.armed) flown += STEP;
+        if (quad.armed) { flown += STEP; record(); }
         if (run && !result) {
           if (run.status === 'running') {
             tick(run, quad, hit, STEP);
