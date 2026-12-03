@@ -1419,6 +1419,26 @@
       }
     },
     {
+      "id": "mustang-pwa",
+      "type": "game",
+      "title": "Mustang PWA",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "games/mustang-pwa/",
+      "dir": "games/mustang-pwa",
+      "source": "games/mustang-pwa/version.json",
+      "readme": "games/mustang-pwa/README.md",
+      "changelog": "games/mustang-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/mustang-pwa/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/mustang-pwa/manifest.json",
+        "serviceWorker": "games/mustang-pwa/sw.js"
+      }
+    },
+    {
       "id": "mystic-quest",
       "type": "game",
       "title": "Mystic Quest — Sky Herd Rescue",

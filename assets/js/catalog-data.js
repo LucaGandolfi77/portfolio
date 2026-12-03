@@ -122,6 +122,7 @@
     ['italy-3d-flight-sim', 'Italy 3D Flight Sim', 'Large 3D simulator with real SRTM terrain, Sentinel-2 satellite imagery, OSM buildings, lakes, rivers, cities and airports over Italy. 11 aircraft, cockpit views, missions and AI traffic.', 'games/italy-3d-flight-sim/index.html', '🛩️', 'simulation', ['Simulation', '3D', 'Real Data', 'Maps', 'PWA', 'iPhone'], true],
     ['sky-ace', 'Sky Ace', 'Side-scrolling aerial combat.', 'games/plane/index.html', '✈️', 'arcade', ['Arcade'], false],
     ['aviator', 'Aviator Pro', 'Cash-out timing with missions, survival mode and escalating rounds. Offline PWA.', 'games/aviator/index.html', '🛩️', 'arcade', ['Arcade'], false],
+    ['mustang-pwa', 'Mustang PWA', "Shooter aereo verticale della Seconda Guerra Mondiale: due fronti, 64 missioni, modalità endless, quattro armi, quattro abilità, boss e nemici low-poly. Campagna, difficoltà ACE+ e PWA offline in portrait.", 'games/mustang-pwa/', '✈️', 'arcade', ['Shooter', 'PWA', 'Offline', 'iPhone'], false],
     ['shotmind', 'Shotmind', 'A drinking-word deduction game: six guesses, one hidden word.', 'games/shotmind/index.html', '+', 'arcade', ['Arcade', 'PWA'], false],
     ['cdd', 'CDD', 'A fast pseudo-3D endless runner with combos, coins and power-ups.', 'games/cdd/index.html', '⛩️', 'arcade', ['Runner', 'Arcade'], false],
     ['brawl-stars', 'Brawl Stars Map', 'Action arena and map experiment.', 'games/brawl-stars/index.html', '★', 'arcade', ['Action'], false],
