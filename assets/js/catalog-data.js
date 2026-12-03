@@ -126,7 +126,7 @@
     ['aviator', 'Aviator Pro', 'Cash-out timing with missions, survival mode and escalating rounds. Offline PWA.', 'games/aviator/index.html', '🛩️', 'arcade', ['Arcade'], false],
     ['mustang-pwa', 'Mustang PWA', "Shooter aereo verticale della Seconda Guerra Mondiale: due fronti, 64 missioni, modalità endless, quattro armi, quattro abilità, boss e nemici low-poly. Campagna, difficoltà ACE+ e PWA offline in portrait.", 'games/mustang-pwa/', '✈️', 'arcade', ['Shooter', 'PWA', 'Offline', 'iPhone'], false],
     ['shotmind', 'Shotmind', 'A drinking-word deduction game: six guesses, one hidden word.', 'games/shotmind/index.html', '+', 'arcade', ['Arcade', 'PWA'], false],
-    ['cdd', 'CDD', 'A fast pseudo-3D endless runner with combos, coins and power-ups.', 'games/cdd/index.html', '⛩️', 'arcade', ['Runner', 'Arcade'], false],
+    ['cdd', 'Cena della Ditta 2026', 'Cinque minigiochi per sopravvivere alla cena aziendale. Regola #1: non saltare sui tavoli.', 'games/cdd/index.html', '🎄', 'party', ['Party', 'Christmas', 'Arcade', 'PWA'], false],
     ['brawl-stars', 'Brawl Stars Map', 'Action arena and map experiment.', 'games/brawl-stars/index.html', '★', 'arcade', ['Action'], false],
     ['tower-defense', 'Tower Defense', 'Five modes, seven towers and endless waves in an offline-ready strategy PWA.', 'games/tower-defense/index.html', '🛡️', 'strategy', ['Strategy', 'PWA', 'Offline'], false],
     ['forza4', 'Forza 4', 'Connect four pieces before your opponent.', 'games/forza4/index.html', '4', 'strategy', ['Board'], false],

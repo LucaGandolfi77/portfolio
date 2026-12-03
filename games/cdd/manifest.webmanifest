@@ -1,13 +1,15 @@
 {
-  "name": "CDD Run",
-  "short_name": "CDD",
-  "description": "A fast pseudo-3D endless runner with combos, coins, power-ups and missions.",
+  "name": "Cena della Ditta 2026 — Minigiochi",
+  "short_name": "CDD 2026",
+  "description": "Cinque minigiochi per sopravvivere alla cena aziendale. Regola #1: non saltare sui tavoli.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "orientation": "portrait",
+  "background_color": "#160d09",
+  "theme_color": "#160d09",
+  "lang": "it",
+  "categories": ["games", "entertainment"],
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -26,13 +28,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
-  ],
-  "id": "./"
+  ]
 }

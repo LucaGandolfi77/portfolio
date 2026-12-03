@@ -1,58 +1,77 @@
 // versioning:start
 const __VERSIONED_APP_ID = "cdd";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "1.0.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
-const __VERSIONED_LEGACY_NAMES = ["cdd-v3"];
+const __VERSIONED_LEGACY_NAMES = ["cdd-v1", "cdd-v2", "cdd-v3"];
 const __VERSIONED_LEGACY_PREFIXES = ["cdd-"];
 // versioning:end
 
-// Cache cleanup: delete only older versions of THIS app's cache (same name
-// stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
-// (lucagandolfi77.github.io) and their caches must not be touched.
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
-  './index.html', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png', './icons/icon.svg', './styles.css',
-  './app.js', './audio.js', './effects.js', './input.js',
-  './render.js', './state.js', './ui.js', './world.js',
-  '../_kit/storage.js', '../_kit/progression.js', '../_kit/meta-layer.js'
+  './index.html', './manifest.webmanifest', './styles.css',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
+  './app.js', './assets.js', './audio.js', './effects.js', './render.js', './state.js', './ui.js',
+  './games/runner.js', './games/throw.js', './games/raffle.js', './games/outfit.js', './games/dj.js',
+  './assets/generated/bg/hub.webp', './assets/generated/bg/table.webp',
+  './assets/generated/bg/throw.webp', './assets/generated/bg/raffle.webp',
+  './assets/generated/bg/runway.webp', './assets/generated/bg/dj.webp',
+  './assets/generated/chars/player_classic_front.webp', './assets/generated/chars/player_classic_back.webp',
+  './assets/generated/chars/player_elegant_front.webp', './assets/generated/chars/player_elegant_back.webp',
+  './assets/generated/chars/player_sweater_front.webp', './assets/generated/chars/player_sweater_back.webp',
+  './assets/generated/chars/boss.webp', './assets/generated/chars/host.webp',
+  './assets/generated/chars/waiter.webp', './assets/generated/chars/dj.webp',
+  './assets/generated/chars/colleague.webp', './assets/generated/chars/photographer.webp',
+  './assets/generated/chars/zia.webp',
+  './assets/generated/props/table.webp', './assets/generated/props/chair.webp',
+  './assets/generated/props/bottle.webp', './assets/generated/props/panettone_box.webp',
+  './assets/generated/props/speaker.webp', './assets/generated/props/tree.webp',
+  './assets/generated/items/panettone.webp', './assets/generated/items/ticket.webp',
+  './assets/generated/items/tortelli.webp', './assets/generated/items/gift.webp',
+  './assets/generated/powerups/plate.webp', './assets/generated/powerups/spumante.webp',
+  './assets/generated/powerups/espresso.webp', './assets/generated/powerups/mistletoe.webp',
+  '../_kit/a11y.css'
 ];
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE).then(cache =>
+      Promise.all(ASSETS.map(url => cache.add(url).catch(() => console.warn('[CDD] optional asset missing', url))))
+    ).then(() => self.skipWaiting())
+  );
 });
+
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k.replace(/-[^-]*$/, '') === CACHE.replace(/-[^-]*$/, '')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(
+    caches.keys().then(names => Promise.all(
+      names.filter(name => name !== CACHE && (
+        name.startsWith(`${__VERSIONED_APP_ID}--`) ||
+        __VERSIONED_LEGACY_NAMES.includes(name) ||
+        __VERSIONED_LEGACY_PREFIXES.some(prefix => name.startsWith(prefix))
+      )).map(name => caches.delete(name))
+    )).then(() => self.clients.claim())
+  );
 });
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).then(r => {
-        const copy = r.clone();
-        caches.open(CACHE).then(c => c.put(event.request, copy));
-        return r;
+      fetch(event.request).then(response => {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        return response;
       }).catch(() => caches.match('./index.html'))
     );
     return;
   }
-  event.respondWith(caches.match(event.request).then(hit => hit || fetch(event.request)));
-});
-
-// versioning:cleanup
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((names) =>
-      Promise.all(
-        names
-          .filter((name) =>
-            !name.startsWith(__VERSIONED_CACHE_NAME) &&
-            (name.startsWith(`${__VERSIONED_APP_ID}--`) ||
-              __VERSIONED_LEGACY_NAMES.includes(name) ||
-              __VERSIONED_LEGACY_PREFIXES.some((prefix) => name.startsWith(prefix)))
-          )
-          .map((name) => caches.delete(name))
-      )
-    ).then(() => self.clients.claim())
+  event.respondWith(
+    caches.match(event.request).then(hit => hit || fetch(event.request).then(response => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(event.request, copy));
+      }
+      return response;
+    }).catch(() => caches.match('./index.html')))
   );
 });

@@ -1,106 +1,186 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#070b1c">
-<meta name="description" content="CDD RUN — an endless pseudo-3D runner with combos, coins and powerups. No dependencies.">
-<title>CDD RUN — Endless Runner</title>
-<link rel="stylesheet" href="./styles.css">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="../_kit/a11y.css"></head>
-<body data-screen="start">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#160d09">
+  <meta name="description" content="Cena della Ditta 2026 — cinque minigiochi natalizi. Regola #1: non saltare sui tavoli.">
+  <title>Cena della Ditta 2026 — Minigiochi</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="../_kit/a11y.css">
+</head>
+<body data-screen="loading">
+  <canvas id="game" aria-label="Cena della Ditta — area di gioco"></canvas>
+  <div id="grain" aria-hidden="true"></div>
 
-<canvas id="game" aria-label="CDD RUN game area"></canvas>
-
-<header class="hud" id="hud">
-  <a class="back" href="../index.html#games">← <span data-i18n="back">Portfolio</span></a>
-  <div class="hud-chips">
-    <div class="chip score"><small data-i18n="score">SCORE</small><b id="score">0</b></div>
-    <div class="chip"><small data-i18n="coins">COINS</small><b id="coins">0</b></div>
-    <div class="chip"><small data-i18n="combo">COMBO</small><b id="combo">×1</b></div>
-    <div class="chip small"><small data-i18n="level">LV</small><b id="level">1</b></div>
-    <div class="chip small"><small data-i18n="speed">SPEED</small><b id="speed">1.0×</b></div>
-    <div class="chip small"><small data-i18n="best">BEST</small><b id="best">0</b></div>
-    <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause">⏸</button>
-    <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute">🔊</button>
-    <button class="icon-btn" id="langBtn" type="button" aria-label="Language">🇮🇹 IT</button>
-  </div>
-</header>
-
-<div id="powerup" class="powerup"></div>
-
-<div id="startScreen" class="overlay">
-  <div class="panel">
-    <div class="eyebrow">✦ ARCADE</div>
-    <h1>🏃 CDD RUN 🏃</h1>
-    <p class="sub">Evita gli ostacoli, raccogli monete e potenziamenti.<br>Quanto lontano arrivi?</p>
-    <div class="keys">
-      <span><kbd>◀</kbd><kbd>▶</kbd> <span data-i18n="tutorial1">switch lane</span></span>
-      <span><kbd>SPACE</kbd> <span data-i18n="tutorial2">jump</span></span>
-      <span>📱 <span data-i18n="tutorial5">swipe to move</span></span>
+  <!-- Loading -->
+  <section id="loading" class="screen loading">
+    <div class="loading-inner">
+      <img class="loading-icon" src="./icons/icon-192.png" alt="">
+      <div class="loading-kicker">19 DICEMBRE 2026 · FIDENZA</div>
+      <h1 class="loading-title">CENA DELLA DITTA</h1>
+      <div class="loading-year">2026</div>
+      <div class="loading-bar"><i id="loadingFill"></i></div>
+      <div class="loading-text" id="loadingText">APPARECCHIAMO LA TAVOLA…</div>
     </div>
-    <div class="btn-row">
-      <button class="btn btn-primary" id="btnStart" type="button">🎮 <span data-i18n="start">PLAY</span></button>
-      <button class="btn btn-ghost" id="btnTutorial" type="button">📘 <span data-i18n="tutorial">TUTORIAL</span></button>
+  </section>
+
+  <!-- Hub -->
+  <section id="hub" class="screen hub hidden">
+    <header class="hub-top">
+      <div class="hub-brand">
+        <div class="hub-kicker" id="hubKicker" data-i18n="hub.kicker">19 DICEMBRE 2026 · FIDENZA</div>
+        <h1 id="hubTitle">CENA DELLA DITTA <em>2026</em></h1>
+        <div class="hub-sub" id="hubSub" data-i18n="hub.sub">Cinque minigiochi ufficiali. Più o meno.</div>
+      </div>
+      <div class="hub-tools">
+        <button id="langBtn" class="tool" type="button" aria-label="Italiano / English"><span id="langLabel">IT</span></button>
+        <button id="muteBtn" class="tool" type="button" aria-label="Mute">🔊</button>
+        <button id="outfitTool" class="tool" type="button" aria-label="Outfit">👔</button>
+        <button id="infoBtn" class="tool" type="button" aria-label="Info">i</button>
+      </div>
+    </header>
+
+    <div class="rule-banner">
+      <span class="rule-star">✦</span>
+      <span class="rule-label" id="ruleLabel" data-i18n="hub.ruleLabel">REGOLA #1</span>
+      <strong class="rule-text" id="ruleText" data-i18n="hub.rule">NON SALTARE SUI TAVOLI</strong>
+      <span class="rule-star">✦</span>
     </div>
-    <div class="best-line" id="startBest"></div>
-    <small class="tap-hint" data-i18n="tapHint">Tap or press SPACE to start</small>
-  </div>
-</div>
 
-<div id="pauseScreen" class="overlay hidden">
-  <div class="panel">
-    <div class="eyebrow">⏸</div>
-    <h2 data-i18n="pausedTitle">PAUSED</h2>
-    <p class="sub" data-i18n="pausedHint">Take a breath, then jump back in.</p>
-    <div class="btn-row">
-      <button class="btn btn-primary" id="btnResume" type="button" data-i18n="resume">RESUME</button>
-      <button class="btn btn-ghost" id="btnRestartPause" type="button" data-i18n="restart">RESTART</button>
-      <button class="btn btn-ghost" id="btnQuitPause" type="button" data-i18n="quit">QUIT</button>
+    <main class="menu-grid">
+      <button class="game-card" data-game="runner" type="button">
+        <span class="card-no">01</span>
+        <span class="card-art"><img src="./assets/generated/props/table.webp" alt="" draggable="false"></span>
+        <span class="card-body">
+          <strong data-game-title="runner">NON SALTARE SUI TAVOLI</strong>
+          <small data-game-desc="runner">Schiva i tavoli. Salta solo gli ostacoli bassi.</small>
+          <span class="card-meta">
+            <span class="card-medal" data-medal="runner">—</span>
+            <span class="card-best"><b data-best="runner">0</b> <small data-i18n="hub.best">RECORD</small></span>
+          </span>
+        </span>
+        <span class="card-arrow">→</span>
+      </button>
+
+      <button class="game-card" data-game="throw" type="button">
+        <span class="card-no">02</span>
+        <span class="card-art"><img src="./assets/generated/powerups/plate.webp" alt="" draggable="false"></span>
+        <span class="card-body">
+          <strong data-game-title="throw">USA &amp; GETTA</strong>
+          <small data-game-desc="throw">Lancia i piatti di carta verso i bersagli.</small>
+          <span class="card-meta">
+            <span class="card-medal" data-medal="throw">—</span>
+            <span class="card-best"><b data-best="throw">0</b> <small data-i18n="hub.best">RECORD</small></span>
+          </span>
+        </span>
+        <span class="card-arrow">→</span>
+      </button>
+
+      <button class="game-card" data-game="raffle" type="button">
+        <span class="card-no">03</span>
+        <span class="card-art"><img src="./assets/generated/items/ticket.webp" alt="" draggable="false"></span>
+        <span class="card-body">
+          <strong data-game-title="raffle">RIFFA</strong>
+          <small data-game-desc="raffle">Ferma i rulli e prova a fare tris.</small>
+          <span class="card-meta">
+            <span class="card-medal" data-medal="raffle">—</span>
+            <span class="card-best"><b data-best="raffle">0</b> <small data-i18n="hub.best">RECORD</small></span>
+          </span>
+        </span>
+        <span class="card-arrow">→</span>
+      </button>
+
+      <button class="game-card" data-game="outfit" type="button">
+        <span class="card-no">04</span>
+        <span class="card-art"><img src="./assets/generated/chars/player_elegant_front.webp" alt="" draggable="false"></span>
+        <span class="card-body">
+          <strong data-game-title="outfit">MIGLIOR OUTFIT</strong>
+          <small data-game-desc="outfit">Otto situazioni, tre look, una giuria spietata.</small>
+          <span class="card-meta">
+            <span class="card-medal" data-medal="outfit">—</span>
+            <span class="card-best"><b data-best="outfit">0</b> <small data-i18n="hub.best">RECORD</small></span>
+          </span>
+        </span>
+        <span class="card-arrow">→</span>
+      </button>
+
+      <button class="game-card card-final" data-game="dj" type="button">
+        <span class="card-no">05</span>
+        <span class="card-art"><img src="./assets/generated/chars/dj.webp" alt="" draggable="false"></span>
+        <span class="card-body">
+          <strong data-game-title="dj">DJ SET</strong>
+          <small data-game-desc="dj">Il finale: segui il beat e riempi la pista.</small>
+          <span class="card-meta">
+            <span class="card-medal" data-medal="dj">—</span>
+            <span class="card-best"><b data-best="dj">0</b> <small data-i18n="hub.best">RECORD</small></span>
+          </span>
+        </span>
+        <span class="card-lock hidden" data-lock data-i18n="hub.locked">BLOCCATO</span>
+        <span class="card-arrow">→</span>
+      </button>
+    </main>
+
+    <footer class="hub-foot">
+      <a class="foot-link" href="../index.html#games">← Portfolio</a>
+      <span id="hubFooter" data-i18n="hub.footer">Un gioco per la cena aziendale · Fidenza</span>
+      <span id="outfitLabel">OUTFIT: CLASSICO</span>
+      <button id="outfitBtn" class="foot-btn" type="button" data-i18n="hub.changeOutfit">CAMBIA OUTFIT</button>
+      <button id="pagellaBtn" class="foot-btn foot-btn-gold hidden" type="button" data-i18n="hub.pagella">PAGELLA DELLA CENA</button>
+    </footer>
+  </section>
+
+  <!-- In-game HUD -->
+  <div id="gameHud" class="game-hud hidden">
+    <div class="gh-stat">
+      <small id="ghLabel">PUNTI</small>
+      <b id="ghScore">0</b>
+    </div>
+    <div class="gh-main">
+      <div id="ghTitle"></div>
+      <div id="ghSub"></div>
+    </div>
+    <div class="gh-side">
+      <span id="ghExtra"></span>
+      <button id="ghPause" class="gh-pause" type="button" aria-label="Pausa">II</button>
     </div>
   </div>
-</div>
 
-<div id="overScreen" class="overlay hidden">
-  <div class="panel">
-    <div class="eyebrow">🏁</div>
-    <h2 data-i18n="gameOver">GAME OVER</h2>
-    <div id="newRecord" class="record hidden" data-i18n="newRecord">NEW RECORD!</div>
-    <div class="final-grid">
-      <div><small data-i18n="finalScore">Score</small><b id="finalScore">0</b></div>
-      <div><small data-i18n="finalCoins">Coins</small><b id="finalCoins">0</b></div>
-      <div><small data-i18n="finalDistance">Distance</small><b id="finalDistance">0 m</b></div>
-      <div><small data-i18n="finalCombo">Best combo</small><b id="finalCombo">×1</b></div>
-    </div>
-    <div class="btn-row">
-      <button class="btn btn-primary" id="btnAgain" type="button" data-i18n="restart">RESTART</button>
-      <button class="btn btn-ghost" id="btnQuitOver" type="button" data-i18n="quit">QUIT</button>
-    </div>
+  <!-- Controls -->
+  <div id="runnerControls" class="controls runner-controls hidden">
+    <button id="ctrlLeft" type="button" aria-label="Corsia sinistra">◀</button>
+    <button id="ctrlJump" class="ctrl-jump" type="button">SALTA</button>
+    <button id="ctrlRight" type="button" aria-label="Corsia destra">▶</button>
   </div>
-</div>
 
-<div id="tutorialScreen" class="overlay hidden">
-  <div class="panel wide">
-    <div class="eyebrow">📘</div>
-    <h2 data-i18n="tutorialTitle">How to play</h2>
-    <ul class="tutorial-list">
-      <li><span>1</span><span data-i18n="tutorial1">◀ ▶ or A / D — switch lane</span></li>
-      <li><span>2</span><span data-i18n="tutorial2">↑ or SPACE — jump over low obstacles</span></li>
-      <li><span>3</span><span data-i18n="tutorial3">✕ tall obstacles cannot be jumped — dodge them</span></li>
-      <li><span>4</span><span data-i18n="tutorial4">Collect coins and powerups</span></li>
-      <li><span>5</span><span data-i18n="tutorial5">Chain coins to build a combo multiplier. Press P to pause.</span></li>
-    </ul>
-    <button class="btn btn-primary" id="btnTutorialClose" type="button" data-i18n="gotIt">GOT IT</button>
+  <div id="djControls" class="controls dj-controls hidden">
+    <button data-lane="0" type="button">1</button>
+    <button data-lane="1" type="button">2</button>
+    <button data-lane="2" type="button">3</button>
+    <button data-lane="3" type="button">4</button>
   </div>
-</div>
 
-<div class="mobile-controls" aria-label="Touch controls">
-  <button class="ctrl" id="ctrlLeft" type="button" aria-label="Move left">◀</button>
-  <button class="ctrl jump" id="ctrlJump" type="button" aria-label="Jump">⬆</button>
-  <button class="ctrl" id="ctrlRight" type="button" aria-label="Move right">▶</button>
-</div>
+  <div id="actionBar" class="action-bar hidden">
+    <button id="actionBtn" class="btn btn-red" type="button">FERMA</button>
+  </div>
 
-<script type="module" src="./app.js"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script><script src="../../top_buttons.js"></script><script src="../miraggio-pass/js/bridge.js"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/(?:cdd)(?:-sw|_sw)\.js$/.test(r.scriptURL))r.unregister()}))</script></body>
+  <!-- Panels -->
+  <div id="overlay" class="overlay hidden">
+    <div id="overlayPanel" class="panel" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
 </html>

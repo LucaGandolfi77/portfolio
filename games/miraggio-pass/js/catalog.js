@@ -171,7 +171,7 @@
     G('mathduel2','Math Duel','⚡','educazione','math-duel/index.html','games',jsonMaxField('mathduel.save.v1','best'),'Record',5),
     G('pixelrunner2','Pixel Runner','▸','arcade','pixel-runner/index.html','games',jsonMaxField('pixelrunner.save.v1','best'),'Record',5),
     G('rpg2','RPG Adventure','⚔','avventura','rpg/index.html','games',jsonMaxField('rpg-adventure.save.v1','xp'),'XP',5),
-    G('cdd2','CDD Run','⛩️','arcade','cdd.html','games',num('cddHighScore'),'Record',5),
+    G('cdd2','Cena della Ditta 2026','🎄','party','cdd/index.html','games',num('cddHighScore'),'Record',5),
     G('shotmind2','Shotmind','🍸','party','shotmind/index.html','games',exists(['shotmind.meta.v1']),'Giocato',4),
     G('quotesmith2','QuoteSmith','❝','quiz','quotesmith/index.html','games',exists(['quotesmith.meta.v1']),'Giocato',4),
     G('skyace','Sky Ace','✈️','arcade','plane.html','games',exists(['skyace.save.v1']),'Giocato',5),
