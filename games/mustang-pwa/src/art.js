@@ -1,7 +1,8 @@
 /*
- * Mustang PWA - procedural artwork
- * Every unit, the terrain and the power-up crates are drawn with vector paths.
- * No binary assets ship with this game.
+ * Mustang PWA - artwork
+ * Units and terrain props are sprites rendered in Blender (blender/build_sprites.py,
+ * art/*.png). The vector drawings below remain as the fallback while the atlases
+ * load, or if they cannot.
  */
 (function (global) {
     "use strict";
@@ -388,7 +389,27 @@
         }
     }
 
+    function groundSprite(ctx, art, x, y, facing, time, alpha) {
+        const key = "ground/" + art;
+        const f = frameOf(key);
+        if (!f) return false;
+        ctx.save();
+        ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+        ctx.translate(x, y + 4);
+        ctx.scale(facing < 0 ? -1.15 : 1.15, 1.15);
+        stamp(ctx, key, f);
+        const dish = art === "radar" && frameOf("ground/radar-dish");
+        if (dish) {
+            ctx.translate(3, -11);
+            ctx.scale(Math.cos(time * 1.8) * 0.65 + 0.35 * Math.sign(Math.cos(time * 1.8) || 1), 1);
+            stamp(ctx, "ground/radar-dish", dish);
+        }
+        ctx.restore();
+        return true;
+    }
+
     function groundUnit(ctx, art, x, y, facing, time, alpha) {
+        if (groundSprite(ctx, art, x, y, facing, time, alpha)) return;
         const c = EARTH[art] || EARTH.tank;
         ctx.save();
         ctx.globalAlpha = alpha === undefined ? 1 : alpha;
@@ -545,6 +566,31 @@
         ctx.strokeStyle = "rgba(0,0,0,0.4)";
         ctx.lineWidth = 0.7;
 
+        const key = "sea/" + art;
+        const f = frameOf(key);
+        if (f) {
+            // wake: churned water astern and two foam arms
+            const long = art === "ship" ? 56 : art === "tender" ? 46 : art === "sub" ? 34 : 24;
+            ctx.fillStyle = "rgba(220,238,250,0.07)";
+            for (let i = 0; i < 6; i++) {
+                const swell = Math.sin(time * 4 + i * 1.7);
+                ctx.beginPath();
+                ctx.ellipse(swell * 1.5, -long * (0.8 + i * 0.18), long * (0.12 + i * 0.025), long * 0.22, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.strokeStyle = "rgba(225,242,252,0.24)";
+            ctx.lineWidth = 1.4;
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(side * long * 0.2, long * 0.55);
+                ctx.quadraticCurveTo(side * long * 0.5, -long * 0.2, side * long * 0.7, -long * 1.5);
+                ctx.stroke();
+            }
+            stamp(ctx, key, f);
+            ctx.restore();
+            return;
+        }
+
         if (art === "ship") {
             ctx.fillStyle = "rgba(230,240,250,0.22)";
             ctx.beginPath();
@@ -672,12 +718,244 @@
         return (x >>> 0) / 4294967296;
     }
 
-    function drawSea(ctx, y0, y1, scroll, t, th) {
-        ctx.drawImage(waterGradient(th), 0, y0, _w, y1 - y0);
-        blitTile(ctx, seaTile(th), SEA_TILE_H, y0, y1, (scroll * 0.35) % SEA_TILE_H);
+    /* ===== Blender sprites ===== */
+    const SPRITES = MUSTANG.sprites;
+    const images = {};
+    const tintCache = {};
+    let spriteEpoch = 0;       // bumps when an atlas arrives: tile caches rebuild
+    let theatreId = "overlord";
+
+    if (SPRITES && global.Image && global.document) {
+        for (const name of Object.keys(SPRITES.atlases)) {
+            const img = new global.Image();
+            img.onload = () => { images[name] = img; spriteEpoch++; };
+            img.src = SPRITES.atlases[name];
+        }
     }
 
-    function drawBeach(ctx, y0, y1, th) {
+    const TINTS = {
+        flash: "rgba(255,255,255,0.78)",
+        elite: "rgba(255,200,40,0.46)",
+        enraged: "rgba(255,50,20,0.5)",
+        shadow: "rgb(0,0,0)",
+    };
+
+    function frameOf(key) {
+        const f = SPRITES && SPRITES.frames[key];
+        return f && images[f[0]] ? f : null;
+    }
+
+    function tinted(key, f, tint) {
+        const id = key + "|" + tint;
+        if (tintCache[id]) return tintCache[id];
+        const tile = makeCanvas(f[3], f[4]);
+        const c = tile.getContext("2d");
+        c.drawImage(images[f[0]], f[1], f[2], f[3], f[4], 0, 0, f[3], f[4]);
+        c.globalCompositeOperation = "source-atop";
+        c.fillStyle = TINTS[tint];
+        c.fillRect(0, 0, f[3], f[4]);
+        tintCache[id] = tile;
+        return tile;
+    }
+
+    /* Draws a frame with its anchor on (0, 0). */
+    function stamp(ctx, key, f, tint) {
+        const k = 1 / SPRITES.ppu;
+        const x = -f[5] * k, y = -f[6] * k, w = f[3] * k, h = f[4] * k;
+        if (tint) ctx.drawImage(tinted(key, f, tint), x, y, w, h);
+        else ctx.drawImage(images[f[0]], f[1], f[2], f[3], f[4], x, y, w, h);
+    }
+
+    function propDiscs(ctx, s, time) {
+        if (!s.prop) return;
+        const spots = [];
+        if (s.eng >= 2) {
+            for (const o of s.eng === 4 ? [0.24, 0.55] : [0.4]) {
+                const y = -(s.sweep * 0.85 * (1 - o) + s.sweep * 0.05 * o + s.len * (s.eng === 4 ? 0.22 : 0.28)) - 1;
+                spots.push([-s.span * o, y, s.span * 0.15], [s.span * o, y, s.span * 0.15]);
+            }
+        } else {
+            spots.push([0, -s.len * 0.98, s.propSp * 0.85]);
+        }
+        ctx.fillStyle = "rgba(235,240,248,0.22)";
+        ctx.strokeStyle = "rgba(250,250,255,0.6)";
+        ctx.lineWidth = 0.7;
+        for (const [x, y, r] of spots) {
+            ctx.beginPath();
+            ctx.ellipse(x, y, r, 1.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            const swing = Math.cos(time * 37 + x) * r;
+            ctx.beginPath();
+            ctx.moveTo(x - swing, y);
+            ctx.lineTo(x + swing, y);
+            ctx.stroke();
+        }
+    }
+
+    /* An aircraft with its ground shadow. Returns false when there is no
+       sprite yet, so the caller can fall back to the vector drawing. */
+    function plane(ctx, key, shape, x, y, angle, scale, time, alpha, tint) {
+        const f = frameOf(key);
+        if (!f) return false;
+        const a = alpha === undefined ? 1 : alpha;
+        ctx.save();
+        ctx.globalAlpha *= a * 0.24;
+        ctx.translate(x + 13 * scale, y + 22 * scale);
+        ctx.rotate(angle);
+        ctx.scale(scale * 0.8, scale * 0.8);
+        stamp(ctx, key, f, "shadow");
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha *= a;
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+        stamp(ctx, key, f, tint);
+        propDiscs(ctx, SHAPES[shape] || SHAPES.radial, time);
+        ctx.restore();
+        return true;
+    }
+
+    function setTheatre(id) { theatreId = id; }
+
+    /* ===== Terrain props ===== */
+    const SCENE_H = 768;
+    const sceneCache = {};
+    const WASH = { olive: 0.2, sepia: 0.48, night: 0.55, retro: 0.55 };
+
+    function themeName(th) { return String(th.label || "olive").toLowerCase(); }
+
+    function prop(c, name, x, y, scale) {
+        const key = "prop/" + name;
+        const f = frameOf(key);
+        if (!f) return;
+        c.save();
+        c.translate(x, y);
+        c.scale(scale || 1, scale || 1);
+        stamp(c, key, f);
+        c.restore();
+    }
+
+    /* A tall, vertically seamless strip of countryside (or jungle). */
+    function landScene(th) {
+        const key = theatreId + ":" + th.bg + ":" + _w;
+        if (sceneCache[key]) return sceneCache[key];
+        const tile = makeCanvas(_w, SCENE_H);
+        const c = tile.getContext("2d");
+        const pacific = theatreId === "rising";
+        let seed = pacific ? 9001 : 117;
+        const rnd = () => hash01(seed++);
+        const wrap = (y, draw) => { for (const d of [-SCENE_H, 0, SCENE_H]) draw(y + d); };
+
+        c.fillStyle = pacific ? "#3f6a34" : "#55702f";
+        c.fillRect(0, 0, _w, SCENE_H);
+        const patches = pacific ? ["#35602d", "#4a7438", "#2f5629"] : ["#4a6429", "#627c36", "#6d7a38"];
+        for (let i = 0; i < 90; i++) {
+            const x = rnd() * _w, y = rnd() * SCENE_H, r = 14 + rnd() * 34, col = patches[i % patches.length];
+            wrap(y, (yy) => {
+                c.fillStyle = col;
+                c.globalAlpha = 0.6;
+                c.beginPath();
+                c.ellipse(x, yy, r, r * 0.65, 0, 0, Math.PI * 2);
+                c.fill();
+            });
+        }
+        c.globalAlpha = 1;
+
+        // a winding dirt road, periodic over the strip
+        const roadX = (y) => _w * (pacific ? 0.68 : 0.34) + Math.sin((y / SCENE_H) * Math.PI * 2) * 46
+            + Math.sin((y / SCENE_H) * Math.PI * 6) * 12;
+        for (const [width, col] of [[17, "#6e5c3a"], [12, "#a58f5e"]]) {
+            c.strokeStyle = col;
+            c.lineWidth = width;
+            c.beginPath();
+            for (let y = -8; y <= SCENE_H + 8; y += 8) c.lineTo(roadX(y), y);
+            c.stroke();
+        }
+
+        const cellW = _w / 6, cellH = 64;
+        const taken = {};
+        const fields = pacific ? ["field2"] : ["field0", "field1", "field2"];
+        for (let row = 1; row < SCENE_H / cellH; row += 2) {
+            const col = Math.floor(rnd() * 5);
+            const x = (col + 1) * cellW, y = (row + 0.5) * cellH;
+            if (Math.abs(x - roadX(y)) < 44 || (pacific && rnd() < 0.5)) continue;
+            prop(c, fields[Math.floor(rnd() * fields.length)], x, y, 1.15);
+            taken[col + ":" + row] = taken[(col + 1) + ":" + row] = true;
+        }
+        const pool = pacific
+            ? ["palm0", "palm1", "palm2", "palm0", "palm1", "palm2", "bush1", "bush2", "oak2", "oak2", "hut0", "rock0", "crater"]
+            : ["oak0", "oak1", "oak0", "pine0", "pine1", "bush0", "bush1", "hedge", "house0", "house1", "barn", "haystack", "crater", "rock1"];
+        for (let row = 0; row < SCENE_H / cellH; row++) {
+            for (let col = 0; col < 6; col++) {
+                const pick = rnd(), jx = rnd(), jy = rnd(), size = 0.85 + rnd() * 0.3;
+                if (taken[col + ":" + row] || pick > 0.72) continue;
+                const x = (col + 0.2 + jx * 0.6) * cellW;
+                const y = (row + 0.2 + jy * 0.6) * cellH;
+                if (Math.abs(x - roadX(y)) < 22) continue;
+                let name = pool[Math.floor((pick / 0.72) * pool.length)];
+                if (!pacific && row === 5 && col === 4) name = "church";
+                wrap(y, (yy) => {
+                    prop(c, name, x, yy, size);
+                    if (/^(oak|pine|palm)/.test(name)) prop(c, name, x + 13, yy + 9, size * 0.72);
+                });
+            }
+        }
+
+        // keep the ground quieter than the things that shoot, and follow the theme
+        c.globalAlpha = WASH[themeName(th)] === undefined ? 0.25 : WASH[themeName(th)];
+        c.fillStyle = th.land;
+        c.fillRect(0, 0, _w, SCENE_H);
+        c.globalAlpha = 1;
+        sceneCache[key] = tile;
+        return tile;
+    }
+
+    const reefCache = {};
+
+    function reefScene(th) {
+        const key = th.bg + ":" + _w;
+        if (reefCache[key]) return reefCache[key];
+        const tile = makeCanvas(_w, SCENE_H);
+        const c = tile.getContext("2d");
+        for (const [x, y, s] of [[40, 90, 1.1], [352, 300, 0.9], [96, 520, 0.7], [310, 660, 1.2]]) {
+            const px = (x / 400) * _w;
+            c.fillStyle = "rgba(150,215,210,0.045)";
+            for (let i = 0; i < 7; i++) {          // an irregular shallow, not a disc
+                c.beginPath();
+                c.ellipse(px + (hash01(x + i) - 0.5) * 34 * s, y + (hash01(y + i * 9) - 0.5) * 22 * s,
+                    (12 + hash01(i + x) * 12) * s, (8 + hash01(i + y) * 8) * s, 0, 0, Math.PI * 2);
+                c.fill();
+            }
+            c.globalAlpha = 0.75;
+            prop(c, "reef", px, y, s);
+            c.globalAlpha = 1;
+        }
+        reefCache[key] = tile;
+        return tile;
+    }
+
+    let sceneEpoch = 0;
+
+    function freshScenes() {
+        if (sceneEpoch === spriteEpoch) return;
+        sceneEpoch = spriteEpoch;
+        for (const k of Object.keys(sceneCache)) delete sceneCache[k];
+        for (const k of Object.keys(reefCache)) delete reefCache[k];
+    }
+
+    const mod = (n, m) => ((n % m) + m) % m;
+
+    function drawSea(ctx, y0, y1, scroll, t, th, anchor) {
+        const at = anchor === undefined ? scroll * 0.35 : anchor;
+        ctx.drawImage(waterGradient(th), 0, y0, _w, y1 - y0);
+        blitTile(ctx, seaTile(th), SEA_TILE_H, y0, y1, mod(at + t * 6, SEA_TILE_H));
+        freshScenes();
+        if (frameOf("prop/reef")) blitTile(ctx, reefScene(th), SCENE_H, y0, y1, mod(at, SCENE_H));
+    }
+
+    /* `bottom` is the unclipped lower edge of the strip: props hang from it. */
+    function drawBeach(ctx, y0, y1, th, bottom) {
         ctx.fillStyle = th.sand;
         ctx.fillRect(0, y0, configW(), y1 - y0);
         ctx.fillStyle = "rgba(255,255,255,0.18)";
@@ -686,21 +964,37 @@
         for (let x = 0; x < configW(); x += 9) {
             ctx.fillRect(x, y1 - 3 - Math.floor(hash01(x * 7919) * 5), 5, 3);
         }
+        if (bottom === undefined || !frameOf("prop/hedgehog")) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, y0, configW(), y1 - y0);
+        ctx.clip();
+        const names = theatreId === "rising"
+            ? ["palm0", "rock0", "sandbags", "palm1", "hedgehog", "palm2"]
+            : ["hedgehog", "rock0", "sandbags", "hedgehog", "rock1", "crater"];
+        for (let row = 0; row < 8; row++) {
+            const y = bottom - 28 - row * 52;
+            if (y < y0 - 30 || y > y1 + 30) continue;
+            for (let i = 0; i < 3; i++) {
+                const n = row * 31 + i * 7;
+                prop(ctx, names[Math.floor(hash01(n) * names.length)],
+                    (i + 0.2 + hash01(n + 1) * 0.6) * (configW() / 3), y, 0.9);
+            }
+        }
+        ctx.restore();
     }
 
-    function drawLand(ctx, y0, y1, scroll, t, th) {
+    function drawLand(ctx, y0, y1, scroll, t, th, anchor) {
+        const at = anchor === undefined ? scroll : anchor;
         ctx.fillStyle = th.land;
         ctx.fillRect(0, y0, _w, y1 - y0);
-        blitTile(ctx, landTile(th), LAND_TILE_H, y0, y1, scroll % LAND_TILE_H);
-        blitTile(ctx, rowsTile(), ROW_TILE_H, y0, y1, (scroll * 0.5) % ROW_TILE_H);
-
-        ctx.globalAlpha = 0.6;
-        ctx.fillStyle = th.accent2;
-        const beacon = ((scroll * 0.4) % 900) - 100;
-        if (beacon + y0 < y1 && beacon > y0 - y1) {
-            ctx.fillRect(196, Math.max(y0, y0 + beacon), 8, 8);
+        freshScenes();
+        if (frameOf("prop/oak0")) {
+            blitTile(ctx, landScene(th), SCENE_H, y0, y1, mod(Math.round(at), SCENE_H));
+            return;
         }
-        ctx.globalAlpha = 1;
+        blitTile(ctx, landTile(th), LAND_TILE_H, y0, y1, mod(at, LAND_TILE_H));
+        blitTile(ctx, rowsTile(), ROW_TILE_H, y0, y1, mod(at, ROW_TILE_H));
     }
 
     let _w = MUSTANG.data.config.canvasWidth;
@@ -908,6 +1202,8 @@
     }
 
     MUSTANG.art = {
+        plane: plane,
+        setTheatre: setTheatre,
         warbird: warbird,
         lowPolyWarbird: lowPolyWarbird,
         shieldRing: shieldRing,

@@ -26,9 +26,16 @@ fighters, Yashichi medals, bomber scoring chains, sector boss planes and the
 shoot-down bonus tally. Two fronts, 32 stages each. Ten things here are not on
 the cabinet, and they are listed under **What this game adds on top of 1942**.
 
-No build step, no dependencies, no binary assets. Every aircraft, tank, warship
-and landscape is drawn procedurally on a 2D canvas; every sound is synthesised
-with WebAudio.
+No build step, no runtime dependencies. Aircraft, ground units, warships and
+terrain props are original models rendered in Blender to two sprite atlases; the
+vector drawings remain as a fallback. Every sound is synthesised with WebAudio.
+
+To rebuild the art after changing a model, a colour or an airframe shape:
+
+```bash
+node blender/export-units.mjs
+blender -b --factory-startup -P blender/build_sprites.py
+```
 
 ## The relentless update
 

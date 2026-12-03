@@ -11,7 +11,8 @@ const __VERSIONED_LEGACY_PREFIXES = ["mustang-pwa-"];
 const CACHE_NAME = __VERSIONED_CACHE_NAME;
 const ASSETS = [
     "./", "./index.html", "./styles.css", "./manifest.json",
-    "./src/data.js", "./src/audio.js", "./src/art.js", "./src/game.js",
+    "./src/data.js", "./src/audio.js", "./src/sprites.js", "./src/art.js",
+    "./art/units.png", "./art/terrain.png", "./src/game.js",
     "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png",
     "./icons/icon-maskable-192.png", "./icons/icon-maskable-512.png",
     "./icons/icon-192.svg", "./icons/icon-512.svg",

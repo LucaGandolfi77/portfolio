@@ -1,0 +1,554 @@
+{
+ "shapes": {
+  "radial": {
+   "span": 13,
+   "sweep": 2.5,
+   "tail": 6.5,
+   "len": 13,
+   "nose": 4.4,
+   "eng": 1,
+   "prop": true,
+   "propSp": 8.5
+  },
+  "heavy": {
+   "span": 15,
+   "sweep": 1.5,
+   "tail": 7,
+   "len": 15,
+   "nose": 3.2,
+   "eng": 1,
+   "prop": true,
+   "propSp": 10
+  },
+  "bomber": {
+   "span": 26,
+   "sweep": 5,
+   "tail": 11,
+   "len": 21,
+   "nose": 4.6,
+   "eng": 2,
+   "prop": true,
+   "propSp": 15
+  },
+  "jet": {
+   "span": 15,
+   "sweep": 9,
+   "tail": 7.5,
+   "len": 15,
+   "nose": 2.8,
+   "eng": 0,
+   "prop": false,
+   "propSp": 12
+  },
+  "light": {
+   "span": 11,
+   "sweep": 3.5,
+   "tail": 5,
+   "len": 12,
+   "nose": 3.4,
+   "eng": 1,
+   "prop": true,
+   "propSp": 7.5
+  },
+  "interceptor": {
+   "span": 14,
+   "sweep": 7,
+   "tail": 6,
+   "len": 16,
+   "nose": 3.4,
+   "eng": 0,
+   "prop": false,
+   "propSp": 11
+  },
+  "gunship": {
+   "span": 18,
+   "sweep": 2,
+   "tail": 7,
+   "len": 15,
+   "nose": 3.6,
+   "eng": 2,
+   "prop": true,
+   "propSp": 11
+  },
+  "aegis": {
+   "span": 16,
+   "sweep": 4,
+   "tail": 7,
+   "len": 15,
+   "nose": 3.8,
+   "eng": 1,
+   "prop": true,
+   "propSp": 9
+  },
+  "phantom": {
+   "span": 17,
+   "sweep": 8,
+   "tail": 6.5,
+   "len": 16,
+   "nose": 3,
+   "eng": 0,
+   "prop": false,
+   "propSp": 12
+  },
+  "raider": {
+   "span": 19,
+   "sweep": 5,
+   "tail": 8,
+   "len": 17,
+   "nose": 4,
+   "eng": 2,
+   "prop": true,
+   "propSp": 13
+  },
+  "dart": {
+   "span": 11,
+   "sweep": 8,
+   "tail": 5,
+   "len": 13,
+   "nose": 3.2,
+   "eng": 0,
+   "prop": false,
+   "propSp": 11.5
+  },
+  "warden": {
+   "span": 22,
+   "sweep": 2,
+   "tail": 9,
+   "len": 16,
+   "nose": 4.2,
+   "eng": 2,
+   "prop": true,
+   "propSp": 10
+  },
+  "boss": {
+   "span": 46,
+   "sweep": 9,
+   "tail": 17,
+   "len": 44,
+   "nose": 6,
+   "eng": 4,
+   "prop": true,
+   "propSp": 30
+  }
+ },
+ "air": [
+  {
+   "key": "air/overlord/zero",
+   "theatre": "overlord",
+   "unit": "zero",
+   "shape": "radial",
+   "body": "#b8bcc4",
+   "wing": "#7d828c",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/fighter",
+   "theatre": "overlord",
+   "unit": "fighter",
+   "shape": "radial",
+   "body": "#9aa3ad",
+   "wing": "#666e78",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/heavy",
+   "theatre": "overlord",
+   "unit": "heavy",
+   "shape": "heavy",
+   "body": "#8d9aa8",
+   "wing": "#5d6874",
+   "trim": "#c8ccd4"
+  },
+  {
+   "key": "air/overlord/jet",
+   "theatre": "overlord",
+   "unit": "jet",
+   "shape": "jet",
+   "body": "#c6ccd4",
+   "wing": "#8a919b",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/diver",
+   "theatre": "overlord",
+   "unit": "diver",
+   "shape": "heavy",
+   "body": "#a8a094",
+   "wing": "#6f6a60",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/bomber",
+   "theatre": "overlord",
+   "unit": "bomber",
+   "shape": "bomber",
+   "body": "#98a0aa",
+   "wing": "#5f6771",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/ace",
+   "theatre": "overlord",
+   "unit": "ace",
+   "shape": "radial",
+   "body": "#d8dce2",
+   "wing": "#8b939d",
+   "trim": "#ff3b2f"
+  },
+  {
+   "key": "air/overlord/kamikaze",
+   "theatre": "overlord",
+   "unit": "kamikaze",
+   "shape": "radial",
+   "body": "#b0b6be",
+   "wing": "#767d87",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/yashichi",
+   "theatre": "overlord",
+   "unit": "yashichi",
+   "shape": "light",
+   "body": "#6fbf4a",
+   "wing": "#3f7a28",
+   "trim": "#e8f5d0"
+  },
+  {
+   "key": "air/overlord/boss",
+   "theatre": "overlord",
+   "unit": "boss",
+   "shape": "boss",
+   "body": "#98a0aa",
+   "wing": "#5f6771",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/charger",
+   "theatre": "overlord",
+   "unit": "charger",
+   "shape": "heavy",
+   "body": "#7f8794",
+   "wing": "#565d68",
+   "trim": "#ff6a2c"
+  },
+  {
+   "key": "air/overlord/gunner",
+   "theatre": "overlord",
+   "unit": "gunner",
+   "shape": "radial",
+   "body": "#c2a05a",
+   "wing": "#7d6634",
+   "trim": "#e04b3a"
+  },
+  {
+   "key": "air/overlord/splitter",
+   "theatre": "overlord",
+   "unit": "splitter",
+   "shape": "bomber",
+   "body": "#6f7a86",
+   "wing": "#454d58",
+   "trim": "#e0a63a"
+  },
+  {
+   "key": "air/overlord/flanker",
+   "theatre": "overlord",
+   "unit": "flanker",
+   "shape": "light",
+   "body": "#9aa6b4",
+   "wing": "#5c6773",
+   "trim": "#4ec9e0"
+  },
+  {
+   "key": "air/overlord/interceptor",
+   "theatre": "overlord",
+   "unit": "interceptor",
+   "shape": "interceptor",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/overlord/gunship",
+   "theatre": "overlord",
+   "unit": "gunship",
+   "shape": "gunship",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/overlord/aegis",
+   "theatre": "overlord",
+   "unit": "aegis",
+   "shape": "aegis",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/overlord/phantom",
+   "theatre": "overlord",
+   "unit": "phantom",
+   "shape": "phantom",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/overlord/minelayer",
+   "theatre": "overlord",
+   "unit": "minelayer",
+   "shape": "bomber",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/overlord/raider",
+   "theatre": "overlord",
+   "unit": "raider",
+   "shape": "raider",
+   "body": "#8f99a4",
+   "wing": "#59636f",
+   "trim": "#ffb347"
+  },
+  {
+   "key": "air/overlord/dart",
+   "theatre": "overlord",
+   "unit": "dart",
+   "shape": "dart",
+   "body": "#c9d0d8",
+   "wing": "#89929c",
+   "trim": "#ff6a4c"
+  },
+  {
+   "key": "air/overlord/warden",
+   "theatre": "overlord",
+   "unit": "warden",
+   "shape": "warden",
+   "body": "#b9aa74",
+   "wing": "#7b7047",
+   "trim": "#9be7ff"
+  },
+  {
+   "key": "air/rising/zero",
+   "theatre": "rising",
+   "unit": "zero",
+   "shape": "radial",
+   "body": "#7f9fc4",
+   "wing": "#4a6b91",
+   "trim": "#e8eef6"
+  },
+  {
+   "key": "air/rising/fighter",
+   "theatre": "rising",
+   "unit": "fighter",
+   "shape": "radial",
+   "body": "#6f93ba",
+   "wing": "#3f6188",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/heavy",
+   "theatre": "rising",
+   "unit": "heavy",
+   "shape": "heavy",
+   "body": "#5f7f9e",
+   "wing": "#37536f",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/jet",
+   "theatre": "rising",
+   "unit": "jet",
+   "shape": "jet",
+   "body": "#8fb0cf",
+   "wing": "#547695",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/diver",
+   "theatre": "rising",
+   "unit": "diver",
+   "shape": "heavy",
+   "body": "#6b8aa8",
+   "wing": "#3d5b78",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/bomber",
+   "theatre": "rising",
+   "unit": "bomber",
+   "shape": "bomber",
+   "body": "#7e97b3",
+   "wing": "#456079",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/ace",
+   "theatre": "rising",
+   "unit": "ace",
+   "shape": "radial",
+   "body": "#a8c4e0",
+   "wing": "#5c7fa6",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/kamikaze",
+   "theatre": "rising",
+   "unit": "kamikaze",
+   "shape": "radial",
+   "body": "#88a8c6",
+   "wing": "#4e6f8f",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/yashichi",
+   "theatre": "rising",
+   "unit": "yashichi",
+   "shape": "light",
+   "body": "#6fbf4a",
+   "wing": "#3f7a28",
+   "trim": "#e8f5d0"
+  },
+  {
+   "key": "air/rising/boss",
+   "theatre": "rising",
+   "unit": "boss",
+   "shape": "boss",
+   "body": "#7e97b3",
+   "wing": "#456079",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/charger",
+   "theatre": "rising",
+   "unit": "charger",
+   "shape": "heavy",
+   "body": "#6f93ba",
+   "wing": "#3f6188",
+   "trim": "#ff9a4c"
+  },
+  {
+   "key": "air/rising/gunner",
+   "theatre": "rising",
+   "unit": "gunner",
+   "shape": "radial",
+   "body": "#c9b47a",
+   "wing": "#8a7444",
+   "trim": "#d94a3a"
+  },
+  {
+   "key": "air/rising/splitter",
+   "theatre": "rising",
+   "unit": "splitter",
+   "shape": "bomber",
+   "body": "#88a8c6",
+   "wing": "#4e6f8f",
+   "trim": "#e0a63a"
+  },
+  {
+   "key": "air/rising/flanker",
+   "theatre": "rising",
+   "unit": "flanker",
+   "shape": "light",
+   "body": "#a8c4e0",
+   "wing": "#5c7fa6",
+   "trim": "#7fe8f5"
+  },
+  {
+   "key": "air/rising/interceptor",
+   "theatre": "rising",
+   "unit": "interceptor",
+   "shape": "interceptor",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/rising/gunship",
+   "theatre": "rising",
+   "unit": "gunship",
+   "shape": "gunship",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/rising/aegis",
+   "theatre": "rising",
+   "unit": "aegis",
+   "shape": "aegis",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/rising/phantom",
+   "theatre": "rising",
+   "unit": "phantom",
+   "shape": "phantom",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/rising/minelayer",
+   "theatre": "rising",
+   "unit": "minelayer",
+   "shape": "bomber",
+   "body": "#9aa0a8",
+   "wing": "#60666e",
+   "trim": "#d0d4da"
+  },
+  {
+   "key": "air/rising/raider",
+   "theatre": "rising",
+   "unit": "raider",
+   "shape": "raider",
+   "body": "#8aa9c5",
+   "wing": "#506f8d",
+   "trim": "#ffd166"
+  },
+  {
+   "key": "air/rising/dart",
+   "theatre": "rising",
+   "unit": "dart",
+   "shape": "dart",
+   "body": "#b7d2e8",
+   "wing": "#728fae",
+   "trim": "#ff8c66"
+  },
+  {
+   "key": "air/rising/warden",
+   "theatre": "rising",
+   "unit": "warden",
+   "shape": "warden",
+   "body": "#c7b67c",
+   "wing": "#87774a",
+   "trim": "#9be7ff"
+  }
+ ],
+ "players": [
+  {
+   "key": "player/overlord",
+   "theatre": "overlord",
+   "shape": "heavy"
+  },
+  {
+   "key": "wingman/overlord",
+   "theatre": "overlord",
+   "shape": "light"
+  },
+  {
+   "key": "player/rising",
+   "theatre": "rising",
+   "shape": "radial"
+  },
+  {
+   "key": "wingman/rising",
+   "theatre": "rising",
+   "shape": "radial"
+  }
+ ]
+}

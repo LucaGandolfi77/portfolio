@@ -367,6 +367,7 @@
         ctx.fillStyle = th.waterDeep;
         ctx.fillRect(0, 0, W, H);
         for (const seg of state.segments) {
+            Art.setTheatre(state.theatre);
             const a = worldToScreenY(seg.start);
             const b = worldToScreenY(seg.start + seg.len);
             const lo = a < b ? a : b;
@@ -375,9 +376,10 @@
             const y0 = Math.max(0, lo);
             const y1 = Math.min(H, hi);
             if (y1 <= y0) continue;
-            if (seg.type === "sea") Art.drawSea(ctx, y0, y1, seg.start, state.stageTime, th);
-            else if (seg.type === "beach") Art.drawBeach(ctx, y0, y1, th);
-            else Art.drawLand(ctx, y0, y1, seg.start, state.stageTime, th);
+            const anchor = worldToScreenY(0);
+            if (seg.type === "sea") Art.drawSea(ctx, y0, y1, seg.start, state.stageTime, th, anchor);
+            else if (seg.type === "beach") Art.drawBeach(ctx, y0, y1, th, hi);
+            else Art.drawLand(ctx, y0, y1, seg.start, state.stageTime, th, anchor);
         }
     }
 
@@ -2929,8 +2931,12 @@
             } else {
                 const base = e.elite ? ELITE_SCHEME : Art.schemeFor(state.theatre, e.unit);
                 const scheme = e.flash > 0 ? FLASH_SCHEME : base;
-                Art.lowPolyWarbird(ctx, e.art, e.x, e.y, e.angle, 1,
-                    scheme, state.stageTime, e.alpha === undefined ? 1 : e.alpha);
+                const tint = e.flash > 0 ? "flash" : e.elite ? "elite" : null;
+                if (!Art.plane(ctx, "air/" + state.theatre + "/" + e.unit, e.art, e.x, e.y, e.angle, 1,
+                    state.stageTime, e.alpha, tint)) {
+                    Art.lowPolyWarbird(ctx, e.art, e.x, e.y, e.angle, 1,
+                        scheme, state.stageTime, e.alpha === undefined ? 1 : e.alpha);
+                }
                 if (e.shield > 0) {
                     Art.shieldRing(ctx, e.x, e.y, e.r + 8, state.stageTime, "#7fe8f5", 0.55 + e.shield / 12);
                 }
@@ -2969,8 +2975,11 @@
         const scheme = e.enraged
             ? { body: "#6b120c", wing: "#ff5533", trim: "#ffd54f" }
             : Art.schemeFor(state.theatre, "bomber");
-        Art.lowPolyWarbird(ctx, "boss", e.x, e.y, e.angle, 1,
-            e.flash > 0 ? BOSS_FLASH : scheme, state.stageTime, 1);
+        const tint = e.flash > 0 ? "flash" : e.enraged ? "enraged" : null;
+        if (!Art.plane(ctx, "air/" + state.theatre + "/boss", "boss", e.x, e.y, e.angle, 1, state.stageTime, 1, tint)) {
+            Art.lowPolyWarbird(ctx, "boss", e.x, e.y, e.angle, 1,
+                e.flash > 0 ? BOSS_FLASH : scheme, state.stageTime, 1);
+        }
         const bw = 88;
         const bx = e.x - bw / 2;
         const by = e.y + 66;
@@ -2988,8 +2997,10 @@
         for (let i = 0; i < state.sideFighters.length; i++) {
             const f = state.sideFighters[i];
             if (!f) continue;
-            Art.warbird(ctx, theatre.sideArt, f.x, f.y, 0, 0.72,
-                { body: th.planeAlt, wing: th.accent2, trim: "#ffffff" }, state.stageTime, 1);
+            if (!Art.plane(ctx, "wingman/" + state.theatre, theatre.sideArt, f.x, f.y, 0, 0.72, state.stageTime, 1)) {
+                Art.warbird(ctx, theatre.sideArt, f.x, f.y, 0, 0.72,
+                    { body: th.planeAlt, wing: th.accent2, trim: "#ffffff" }, state.stageTime, 1);
+            }
         }
 
         if (!p.alive) return;
@@ -3004,8 +3015,11 @@
             }
             ctx.restore();
         }
-        Art.warbird(ctx, theatre.planeArt, p.x, p.y, p.looping ? p.roll : p.tilt, 1,
-            { body: th.plane, wing: th.planeGrad, trim: "#ffffff" }, state.stageTime, 1);
+        if (!Art.plane(ctx, "player/" + state.theatre, theatre.planeArt, p.x, p.y, p.looping ? p.roll : p.tilt, 1,
+            state.stageTime, 1)) {
+            Art.warbird(ctx, theatre.planeArt, p.x, p.y, p.looping ? p.roll : p.tilt, 1,
+                { body: th.plane, wing: th.planeGrad, trim: "#ffffff" }, state.stageTime, 1);
+        }
 
         if (state.shield > 0) {
             Art.shieldRing(ctx, p.x, p.y, 22, state.stageTime, "#ec4899", 0.6 + Math.sin(state.stageTime * 6) * 0.15);
@@ -3116,8 +3130,10 @@
         }
 
         for (let i = 0; i < Math.max(0, state.lives - 1) && i < 6; i++) {
-            Art.warbird(ctx, "light", 11 + i * 16, H - 9, 0, 0.55,
-                { body: th.plane, wing: th.planeGrad, trim: "#ffffff" }, state.stageTime, 1);
+            if (!Art.plane(ctx, "wingman/" + state.theatre, "light", 11 + i * 16, H - 10, 0, 0.5, state.stageTime, 1)) {
+                Art.warbird(ctx, "light", 11 + i * 16, H - 9, 0, 0.55,
+                    { body: th.plane, wing: th.planeGrad, trim: "#ffffff" }, state.stageTime, 1);
+            }
         }
 
         if (state.phase === "briefing") drawBriefing(ctx, th);
@@ -3215,8 +3231,10 @@
         Art.seaUnit(ctx, "ship", shipX, deckY + 30, state.stageTime, 1);
         const px = shipX + (1 - ease) * 90;
         const py = Math.max(deckY - 26, state.player.y * (1 - ease) + (deckY - 26) * ease);
-        Art.warbird(ctx, D.theatres[state.theatre].planeArt, px, py, 0, 0.8,
-            { body: th.plane, wing: th.planeGrad, trim: "#ffffff" }, state.stageTime, 1);
+        if (!Art.plane(ctx, "player/" + state.theatre, D.theatres[state.theatre].planeArt, px, py, 0, 0.8, state.stageTime, 1)) {
+            Art.warbird(ctx, D.theatres[state.theatre].planeArt, px, py, 0, 0.8,
+                { body: th.plane, wing: th.planeGrad, trim: "#ffffff" }, state.stageTime, 1);
+        }
         if (k > 0.96) {
             ctx.globalAlpha = (k - 0.96) / 0.04;
             ctx.strokeStyle = "#ffe9a8";

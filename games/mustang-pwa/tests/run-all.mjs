@@ -11,6 +11,7 @@ const QUICK = process.env.MUSTANG_QUICK === "1";
 const suites = [
     ["syntax", "src/data.js"],
     ["syntax", "src/audio.js"],
+    ["syntax", "src/sprites.js"],
     ["syntax", "src/art.js"],
     ["syntax", "src/game.js"],
     ["syntax", "sw.js"],
