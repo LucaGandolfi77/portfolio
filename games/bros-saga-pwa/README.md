@@ -30,13 +30,16 @@ Characters, names, areas and art are original. No Nintendo assets or characters 
 ```
 bros-saga-pwa/
 ├── index.html, package.json, tsconfig.json, vite.config.ts
-├── public/manifest.webmanifest, public/sw.js, public/icon.svg
+├── public/
+│   ├── manifest.webmanifest, sw.js, icon.svg
+│   └── art/       Blender-rendered backdrops, key art, sprite atlas and PWA icons
+├── blender/       build_art.py, build_sprites.py and the bros-saga.blend source scene
 ├── src/
 │   ├── main.ts
 │   ├── game/      Types, constants and the game orchestrator
 │   ├── data/      Brothers, enemies, areas, items, moves
 │   ├── systems/   Overworld and battle systems, audio
-│   ├── render/    Procedural pixel-art sprites and canvas renderer
+│   ├── render/    Sprite atlas loader, procedural fallback and canvas renderer
 │   ├── input/     Keyboard and touch controls
 │   └── ui/        Menus, HUD, dialogue and battle interface
 ├── tests/         Logic tests, browser smoke test and screenshots
@@ -46,7 +49,40 @@ bros-saga-pwa/
 ## Technology
 
 TypeScript · Vite · Canvas 2D · Web Audio API · localStorage · Service Worker.
-No runtime dependencies, no external assets: every sprite and sound is generated at runtime.
+The 13 area backdrops, the title/key art, the PWA icons and the hero/enemy
+sprites are pre-rendered with Blender 5.3; sound effects are generated at
+runtime. Procedural sprites remain as a fallback while the atlas loads.
+
+## Art pipeline
+
+The dioramas are built procedurally in Blender, rendered with the Workbench
+engine at 480×270 with anti-aliasing off, then committed as PNGs. Re-running the
+script is deterministic: every area has its own seed.
+
+```bash
+/Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender \
+  --background --factory-startup --python blender/build_art.py
+```
+
+Outputs: `public/art/areas/<area>.png`, `public/art/ui/{title,og,icon-*}.png`
+and the source scene `blender/bros-saga.blend`. The game falls back to the
+original procedural battle background while an image is loading or missing.
+
+### Sprites
+
+The same low-poly Workbench setup is used to pre-render both brothers
+(4 walk frames + action pose), all 25 enemies (2 idle frames) and the treasure
+chest (open/closed). Every frame is packed into one transparent atlas:
+
+```bash
+/Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender \
+  --background --factory-startup --python blender/build_sprites.py
+```
+
+Outputs: `public/art/sprites/atlas.png` and `atlas.json`. The atlas is loaded
+once at startup by `src/render/Sprites.ts`; if it is missing or still loading,
+the original canvas-drawn sprites are used unchanged. A preview contact sheet
+is written to the system temp directory (`bros-sprites-preview/`) on every run.
 
 ## Install and run
 

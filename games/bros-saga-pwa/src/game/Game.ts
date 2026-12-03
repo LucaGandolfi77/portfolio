@@ -1,4 +1,4 @@
-import { AREA_BY_ID } from '../data/areas';
+import { AREAS, AREA_BY_ID } from '../data/areas';
 import { initialBro } from '../data/bros';
 import { ENEMY_BY_ID } from '../data/enemies';
 import { InputManager } from '../input/InputManager';
@@ -366,6 +366,10 @@ export class Game {
     this.input.clear();
     this.touch.hide();
     this.audio.play('warn');
+    const currentArea = AREA_BY_ID[this.areaId];
+    const battleArea = currentArea && (currentArea.boss === enemy.id || currentArea.enemies.includes(enemy.id))
+      ? this.areaId
+      : AREAS.find((a) => a.boss === enemy.id || a.enemies.includes(enemy.id))?.id ?? this.areaId;
     this.battle = new BattleSystem(enemy, this.bros, challengeMode.noItems ? {} : this.items, {
       onSound: (n) => {
         this.audio.play(n);
@@ -398,7 +402,7 @@ export class Game {
         }
         this.save();
       }
-    }, { badgeBonus: this.badges.bonus(), powers: this.world.powers });
+    }, { badgeBonus: this.badges.bonus(), powers: this.world.powers, areaId: battleArea });
     if (preemptive) this.battle.enemyHp = Math.round(enemy.hp);
     this.ui.showBattle();
     this.ui.updateBattle(this.battle.view);

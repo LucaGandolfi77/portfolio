@@ -12,6 +12,7 @@ export interface BattleCallbacks {
 export interface BattleView {
   phase: BattlePhase;
   message: string;
+  areaId: string;
   enemyName: string;
   enemyId: string;
   enemyHp: number;
@@ -62,7 +63,8 @@ export class BattleSystem {
   private boost = 0;
   private enemyTurnDone = false;
 
-  constructor(readonly enemy: EnemyDef, bros: BroState[], items: Record<string, number>, private cb: BattleCallbacks, options: { badgeBonus?: BadgeEffects; powers?: string[] } = {}) {
+  constructor(readonly enemy: EnemyDef, bros: BroState[], items: Record<string, number>, private cb: BattleCallbacks, options: { badgeBonus?: BadgeEffects; powers?: string[]; areaId?: string } = {}) {
+    this.areaId = options.areaId ?? 'plains';
     this.enemyHp = enemy.hp;
     this.enemyMaxHp = enemy.hp;
     this.enemyDefense = enemy.defense;
@@ -83,10 +85,13 @@ export class BattleSystem {
 
   private powers: string[];
 
+  readonly areaId: string;
+
   get view(): BattleView {
     return {
       phase: this.phase,
       message: this.message,
+      areaId: this.areaId,
       enemyName: this.enemy.name,
       enemyId: this.enemy.id,
       enemyHp: Math.max(0, this.enemyHp),

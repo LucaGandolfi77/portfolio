@@ -1,9 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="80" fill="#10182b"/>
-  <circle cx="256" cy="256" r="180" fill="#1d2c4a" stroke="#f4c542" stroke-width="12"/>
-  <circle cx="198" cy="214" r="56" fill="#e35b54"/><circle cx="314" cy="214" r="56" fill="#5cc46b"/>
-  <rect x="170" y="270" width="56" height="120" rx="18" fill="#3d63b8"/><rect x="286" y="270" width="56" height="120" rx="18" fill="#2f8b4c"/>
-  <path d="M160 180 q38 -54 76 0" fill="none" stroke="#f6e3c0" stroke-width="16" stroke-linecap="round"/>
-  <path d="M276 180 q38 -54 76 0" fill="none" stroke="#f6e3c0" stroke-width="16" stroke-linecap="round"/>
-  <text x="256" y="438" text-anchor="middle" font-family="Arial" font-size="66" font-weight="bold" fill="#f4c542">BROS</text>
+  <rect width="512" height="512" fill="#10182b"/>
+  <circle cx="256" cy="256" r="194" fill="#1d2c4a" stroke="#f4c542" stroke-width="26"/>
+  <!-- bodies -->
+  <rect x="140" y="300" width="100" height="132" rx="20" fill="#3d63b8"/>
+  <rect x="272" y="300" width="100" height="132" rx="20" fill="#2f8b4c"/>
+  <!-- shirts -->
+  <rect x="158" y="292" width="64" height="36" rx="8" fill="#f2f2f2"/>
+  <rect x="290" y="292" width="64" height="36" rx="8" fill="#f2f2f2"/>
+  <!-- straps -->
+  <rect x="160" y="304" width="14" height="60" fill="#3d63b8"/>
+  <rect x="206" y="304" width="14" height="60" fill="#3d63b8"/>
+  <rect x="292" y="304" width="14" height="60" fill="#2f8b4c"/>
+  <rect x="338" y="304" width="14" height="60" fill="#2f8b4c"/>
+  <!-- heads -->
+  <circle cx="190" cy="238" r="64" fill="#f6d8b8"/>
+  <circle cx="322" cy="238" r="64" fill="#f6d8b8"/>
+  <!-- ears -->
+  <circle cx="128" cy="242" r="15" fill="#e8b898"/>
+  <circle cx="384" cy="242" r="15" fill="#e8b898"/>
+  <!-- caps -->
+  <path d="M126 214 a64 46 0 0 1 128 0 z" fill="#e05a52"/>
+  <path d="M258 214 a64 46 0 0 1 128 0 z" fill="#59c46f"/>
+  <rect x="118" y="208" width="136" height="18" rx="9" fill="#e05a52"/>
+  <rect x="258" y="208" width="136" height="18" rx="9" fill="#59c46f"/>
+  <rect x="120" y="222" width="136" height="14" rx="7" fill="#c94a44"/>
+  <rect x="256" y="222" width="136" height="14" rx="7" fill="#3f9a50"/>
+  <!-- eyes -->
+  <rect x="164" y="238" width="14" height="18" rx="4" fill="#20202a"/>
+  <rect x="202" y="238" width="14" height="18" rx="4" fill="#20202a"/>
+  <rect x="296" y="238" width="14" height="18" rx="4" fill="#20202a"/>
+  <rect x="334" y="238" width="14" height="18" rx="4" fill="#20202a"/>
+  <!-- noses and mouths -->
+  <circle cx="190" cy="266" r="10" fill="#e8b898"/>
+  <circle cx="322" cy="266" r="10" fill="#e8b898"/>
+  <rect x="174" y="284" width="32" height="8" rx="4" fill="#8a4a3a"/>
+  <rect x="306" y="284" width="32" height="8" rx="4" fill="#8a4a3a"/>
 </svg>

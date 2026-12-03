@@ -2,6 +2,45 @@ import type { BroDef, EnemyDef } from '../game/types';
 
 const cache = new Map<string, HTMLCanvasElement>();
 
+type FrameRect = [number, number, number, number];
+
+let atlas: HTMLImageElement | null = null;
+let atlasFrames: Record<string, FrameRect> | null = null;
+const atlasCache = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Load the Blender-rendered sprite atlas. Until both the PNG and the JSON
+ * frame table are ready, the original procedural sprites are used.
+ */
+export function preloadSprites(): void {
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => { atlas = img; };
+  img.src = new URL('./art/sprites/atlas.png', document.baseURI).href;
+
+  fetch(new URL('./art/sprites/atlas.json', document.baseURI).href)
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data: { frames?: Record<string, FrameRect> } | null) => {
+      if (data?.frames) atlasFrames = data.frames;
+    })
+    .catch(() => { /* procedural fallback stays active */ });
+}
+
+function atlasSprite(key: string): HTMLCanvasElement | null {
+  if (!atlas || !atlasFrames) return null;
+  const cached = atlasCache.get(key);
+  if (cached) return cached;
+  const rect = atlasFrames[key];
+  if (!rect) return null;
+  const [x, y, w, h] = rect;
+  const c = canvas(w, h);
+  const g = c.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(atlas, x, y, w, h, 0, 0, w, h);
+  atlasCache.set(key, c);
+  return c;
+}
+
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -17,6 +56,8 @@ function shade(hex: string, amount: number): string {
 /** GBA-like sprite with 4-frame walk, shaded volumes and readable silhouette. */
 export function broSprite(def: BroDef, frame: number, action = false): HTMLCanvasElement {
   const f = frame % 4;
+  const rendered = atlasSprite(`bro/${def.id}/${action ? 'action' : f}`);
+  if (rendered) return rendered;
   const key = `b:${def.id}:${f}:${action}`;
   const found = cache.get(key);
   if (found) return found;
@@ -79,6 +120,8 @@ export function broSprite(def: BroDef, frame: number, action = false): HTMLCanva
 /** Distinct silhouettes per enemy family, including crowned bosses. */
 export function enemySprite(def: EnemyDef, frame = 0): HTMLCanvasElement {
   const f = frame % 2;
+  const rendered = atlasSprite(`enemy/${def.id}/${f}`);
+  if (rendered) return rendered;
   const key = `e:${def.id}:${f}`;
   const found = cache.get(key);
   if (found) return found;
@@ -163,6 +206,8 @@ export function enemySprite(def: EnemyDef, frame = 0): HTMLCanvasElement {
 }
 
 export function chestSprite(open: boolean): HTMLCanvasElement {
+  const rendered = atlasSprite(`chest/${open ? 1 : 0}`);
+  if (rendered) return rendered;
   const key = `c:${open}`;
   const found = cache.get(key);
   if (found) return found;

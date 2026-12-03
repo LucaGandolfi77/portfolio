@@ -1,5 +1,8 @@
 import './styles.css';
 import { Game } from './game/Game';
+import { AREAS } from './data/areas';
+import { preloadArt } from './render/Art';
+import { preloadSprites } from './render/Sprites';
 
 const app = document.getElementById('app') as HTMLElement;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -7,6 +10,8 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 try {
   const game = new Game(app, canvas);
   (window as unknown as { __BROS_GAME__?: Game }).__BROS_GAME__ = game;
+  preloadArt(AREAS.map((a) => a.id));
+  preloadSprites();
 } catch (error) {
   console.error('[BROS SAGA] failed to start', error);
   app.innerHTML = `<div class="screen"><div class="panel"><h1>UNABLE TO START</h1>

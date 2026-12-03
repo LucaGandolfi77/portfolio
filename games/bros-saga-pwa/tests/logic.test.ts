@@ -153,6 +153,13 @@ describe('badges, powers and minigames', () => {
     expect(b.view.menu.some((m) => m.id === 'firestorm')).toBe(true);
   });
 
+  it('carries the battle area into the view', () => {
+    expect(mkBattle().view.areaId).toBe('plains');
+    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('pip'), initialBro('pop')], {}, noop,
+      { areaId: 'cavern' });
+    expect(b.view.areaId).toBe('cavern');
+  });
+
   it('applies status effects from power attacks', () => {
     const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('pip'), initialBro('pop')], {}, noop,
       { powers: powersForLevel(5) });

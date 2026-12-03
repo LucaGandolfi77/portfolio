@@ -12,6 +12,7 @@ import { QUESTS } from '../data/quests';
 import { ACHIEVEMENTS } from '../data/achievements';
 import type { MetaSystem } from '../systems/MetaSystem';
 import { COLLECTIONS } from '../data/collections';
+import { titleArt } from '../render/Art';
 import { broSprite } from '../render/Sprites';
 
 const COLLECTION_LABELS = COLLECTIONS.map((c) => ({ id: c.id, name: c.name, total: c.entries.length }));
@@ -149,23 +150,30 @@ export class UI {
     this.hud.classList.add('hidden');
     this.hideBattle();
     this.show('main', `
-      <div class="subtitle">A TIMED ACTION RPG FOR TWO BROTHERS</div>
-      <h1 class="title">BROS.<br>SAGA</h1>
-      <p class="lead">Pip and Pop travel together, jump in and out of trouble, and win fights with perfectly timed attacks. One brother leads, the other follows — but both get a turn in battle.</p>
-      <div class="menu-actions">
-        <button class="btn primary" data-a="new">New Adventure <span>CHOOSE MODE</span></button>
-        ${hasSave ? '<button class="btn" data-a="continue">Continue <span>LAST SAVE</span></button>' : ''}
-        ${hasSave ? '<button class="btn" data-a="ngplus">New Game+ <span>REPLAY, STRONGER</span></button>' : ''}
-        <button class="btn" data-a="endless">Endless Dungeon <span>SURVIVE</span></button>
-        <button class="btn" data-a="bossrush">Boss Rush <span>10 FIGHTS</span></button>
-        <button class="btn" data-a="daily">Daily Challenge <span>SEEDED RUN</span></button>
-        <button class="btn" data-a="minigames">Minigames <span>5 CHALLENGES</span></button>
-        <button class="btn" data-a="badges">Badges <span>EQUIP 2</span></button>
-        <button class="btn" data-a="collections">Collections <span>COMPLETION</span></button>
-        <button class="btn" data-a="achievements">Achievements <span>TROPHIES</span></button>
-        <button class="btn" data-a="quests">Quest Log <span>SIDE STORIES</span></button>
-        <button class="btn" data-a="howto">How to Play <span>CONTROLS</span></button>
-        <button class="btn" data-a="settings">Settings <span>VOLUME</span></button>
+      <div class="main-grid">
+        <div class="main-hero">
+          <div class="hero-heading">
+            <div class="subtitle">A TIMED ACTION RPG</div>
+            <h1 class="title">BROS. SAGA</h1>
+          </div>
+          <div class="key-art" style="background-image:url('${titleArt()}')"></div>
+          <p class="lead">Pip and Pop travel together, jump in and out of trouble, and win fights with perfectly timed attacks. One brother leads, the other follows — but both get a turn in battle.</p>
+        </div>
+        <div class="menu-actions">
+          <button class="btn primary" data-a="new">New Adventure <span>CHOOSE MODE</span></button>
+          ${hasSave ? '<button class="btn" data-a="continue">Continue <span>LAST SAVE</span></button>' : ''}
+          ${hasSave ? '<button class="btn" data-a="ngplus">New Game+ <span>REPLAY, STRONGER</span></button>' : ''}
+          <button class="btn" data-a="endless">Endless Dungeon <span>SURVIVE</span></button>
+          <button class="btn" data-a="bossrush">Boss Rush <span>10 FIGHTS</span></button>
+          <button class="btn" data-a="daily">Daily Challenge <span>SEEDED RUN</span></button>
+          <button class="btn" data-a="minigames">Minigames <span>5 CHALLENGES</span></button>
+          <button class="btn" data-a="badges">Badges <span>EQUIP 2</span></button>
+          <button class="btn" data-a="collections">Collections <span>COMPLETION</span></button>
+          <button class="btn" data-a="achievements">Achievements <span>TROPHIES</span></button>
+          <button class="btn" data-a="quests">Quest Log <span>SIDE STORIES</span></button>
+          <button class="btn" data-a="howto">How to Play <span>CONTROLS</span></button>
+          <button class="btn" data-a="settings">Settings <span>VOLUME</span></button>
+        </div>
       </div>
       <div class="footer-note">Mobile: D-pad to move, A for leader, B for follower, SWAP to change leader.<br>
       In battle: choose a move, then tap A inside the yellow timing window. Defend the same way.</div>`);

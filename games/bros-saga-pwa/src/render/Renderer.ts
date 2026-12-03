@@ -5,6 +5,7 @@ import { TILE, VIEW_H, VIEW_W } from '../game/constants';
 import type { EnemyDef } from '../game/types';
 import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
+import { areaBackdrop } from './Art';
 import { broSprite, chestSprite, enemySprite } from './Sprites';
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
@@ -184,28 +185,53 @@ export class Renderer {
     const g = this.ctx;
     g.save();
     g.translate(this.shakeX, this.shakeY);
-    const grad = g.createLinearGradient(0, 0, 0, VIEW_H);
-    grad.addColorStop(0, '#33498a');
-    grad.addColorStop(0.6, '#5a6ba8');
-    grad.addColorStop(1, '#1b2748');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, VIEW_W, VIEW_H);
-    // layered hills
-    g.fillStyle = '#3d5a72';
-    for (let i = 0; i < 8; i++) {
-      const x = i * 70 - ((time * 6) % 70);
-      g.beginPath(); g.moveTo(x, 170); g.lineTo(x + 35, 118 - (i % 3) * 10); g.lineTo(x + 70, 170); g.fill();
+    const backdrop = areaBackdrop(view.areaId);
+    if (backdrop) {
+      g.drawImage(backdrop, 0, 0, VIEW_W, VIEW_H);
+      // Keep the pixel art readable under the battle HUD.
+      const vignette = g.createLinearGradient(0, VIEW_H - 78, 0, VIEW_H);
+      vignette.addColorStop(0, 'rgba(10,14,26,0)');
+      vignette.addColorStop(1, 'rgba(10,14,26,.4)');
+      g.fillStyle = vignette;
+      g.fillRect(0, VIEW_H - 78, VIEW_W, 78);
+    } else {
+      const grad = g.createLinearGradient(0, 0, 0, VIEW_H);
+      grad.addColorStop(0, '#33498a');
+      grad.addColorStop(0.6, '#5a6ba8');
+      grad.addColorStop(1, '#1b2748');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, VIEW_W, VIEW_H);
+      // layered hills
+      g.fillStyle = '#3d5a72';
+      for (let i = 0; i < 8; i++) {
+        const x = i * 70 - ((time * 6) % 70);
+        g.beginPath(); g.moveTo(x, 170); g.lineTo(x + 35, 118 - (i % 3) * 10); g.lineTo(x + 70, 170); g.fill();
+      }
+      g.fillStyle = '#405c38';
+      g.fillRect(0, 196, VIEW_W, 74);
+      g.fillStyle = '#6e9a52';
+      g.fillRect(0, 196, VIEW_W, 5);
+      g.fillStyle = 'rgba(255,255,255,.07)';
+      for (let i = 0; i < 40; i++) g.fillRect((i * 53) % VIEW_W, 200 + ((i * 29) % 60), 12, 2);
     }
-    g.fillStyle = '#405c38';
-    g.fillRect(0, 196, VIEW_W, 74);
-    g.fillStyle = '#6e9a52';
-    g.fillRect(0, 196, VIEW_W, 5);
-    g.fillStyle = 'rgba(255,255,255,.07)';
-    for (let i = 0; i < 40; i++) g.fillRect((i * 53) % VIEW_W, 200 + ((i * 29) % 60), 12, 2);
+
+    // Soft elemental aura: keeps dark sprites readable on dark backdrops.
+    const aura = view.enemyColors.accent;
+    if (/^#[0-9a-f]{6}$/i.test(aura)) {
+      const ar = parseInt(aura.slice(1, 3), 16);
+      const ag = parseInt(aura.slice(3, 5), 16);
+      const ab = parseInt(aura.slice(5, 7), 16);
+      const glow = g.createRadialGradient(240, 108, 10, 240, 108, 82);
+      glow.addColorStop(0, `rgba(${ar},${ag},${ab},.22)`);
+      glow.addColorStop(0.55, `rgba(${ar},${ag},${ab},.08)`);
+      glow.addColorStop(1, `rgba(${ar},${ag},${ab},0)`);
+      g.fillStyle = glow;
+      g.fillRect(150, 18, 180, 180);
+    }
 
     const enemy = enemySprite({ id: view.enemyId, colors: view.enemyColors } as EnemyDef, Math.floor(time * 4));
-    g.fillStyle = 'rgba(10,12,22,.35)';
-    g.beginPath(); g.ellipse(240, 162, 44, 7, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(10,12,22,.32)';
+    g.beginPath(); g.ellipse(240, 146, 40, 6, 0, 0, Math.PI * 2); g.fill();
     g.save();
     g.translate(240, 96 + Math.sin(time * 2) * 4);
     g.scale(3.2, 3.2);
@@ -222,10 +248,14 @@ export class Renderer {
     });
 
     if (view.status) {
-      g.fillStyle = view.status.startsWith('BURN') ? '#ff9a4a' : view.status.startsWith('SHOCK') ? '#8fd8ff' : '#c8f0a0';
+      const statusColor = view.status.startsWith('BURN') ? '#ff9a4a' : view.status.startsWith('SHOCK') ? '#8fd8ff' : '#c8f0a0';
       g.font = 'bold 11px monospace';
       g.textAlign = 'left';
-      g.fillText(view.status, 16, 24);
+      const statusW = g.measureText(view.status).width + 12;
+      g.fillStyle = 'rgba(10,14,26,.66)';
+      g.fillRect(54, 10, statusW, 19);
+      g.fillStyle = statusColor;
+      g.fillText(view.status, 60, 24);
     }
 
     if (view.phase === 'timing' || view.phase === 'defend') {

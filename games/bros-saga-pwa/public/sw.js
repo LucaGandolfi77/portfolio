@@ -8,7 +8,11 @@ const __VERSIONED_LEGACY_PREFIXES = ["bros-saga-"];
 // versioning:end
 
 const CACHE = __VERSIONED_CACHE_NAME;
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const SHELL = [
+  './', './index.html', './manifest.webmanifest', './icon.svg',
+  './art/ui/title.png', './art/ui/icon-192.png', './art/ui/icon-512.png',
+  './art/sprites/atlas.png', './art/sprites/atlas.json'
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
