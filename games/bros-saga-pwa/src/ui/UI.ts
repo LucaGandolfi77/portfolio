@@ -1,5 +1,5 @@
 import { BRO_BY_ID } from '../data/bros';
-import { AREA_BY_ID } from '../data/areas';
+import { AREAS, AREA_BY_ID } from '../data/areas';
 import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
 import type { BroState } from '../game/types';
@@ -16,6 +16,15 @@ import { titleArt } from '../render/Art';
 import { broSprite } from '../render/Sprites';
 
 const COLLECTION_LABELS = COLLECTIONS.map((c) => ({ id: c.id, name: c.name, total: c.entries.length }));
+
+const MUSIC_TRACKS = [
+  { id: 'menu', label: 'Bros. Saga Title', group: 'TITLE' },
+  ...AREAS.map((a) => ({ id: a.id, label: a.name, group: 'AREA' })),
+  { id: 'battle', label: 'Battle', group: 'BATTLE' },
+  { id: 'boss', label: 'Boss', group: 'BATTLE' },
+  { id: 'final', label: 'Final Boss', group: 'BATTLE' },
+  { id: 'minigame', label: 'Minigame', group: 'ARCADE' }
+];
 
 export interface UICallbacks {
   onNew: () => void;
@@ -42,6 +51,8 @@ export interface UICallbacks {
   onResume: () => void;
   onMenu: () => void;
   onVolume: (v: number) => void;
+  onSoundPreview: (theme: string) => void;
+  onSettingsBack: (fromPause: boolean) => void;
 }
 
 export class UI {
@@ -57,6 +68,9 @@ export class UI {
   private battleMsg!: HTMLElement;
   private cmdGrid!: HTMLElement;
   private pressHint!: HTMLElement;
+  private timingBar!: HTMLElement;
+  private timingWindow!: HTMLElement;
+  private timingCursor!: HTMLElement;
   private bpLine!: HTMLElement;
   private areaName!: HTMLElement;
   private leaderName!: HTMLElement;
@@ -99,6 +113,7 @@ export class UI {
     this.battle.className = 'battle-hud hidden';
     this.battle.innerHTML = `
       <canvas class="battle-portrait" id="ui-portrait" width="20" height="28"></canvas>
+      <button class="battle-menu" data-battle="menu">MENU</button>
       <div class="enemy-panel"><b id="ui-enemy-name">ENEMY</b>
         <div class="enemy-track"><i id="ui-enemy-fill"></i></div></div>
       <div class="bro-panels" id="ui-bro-panels"></div>
@@ -106,7 +121,11 @@ export class UI {
       <div class="battle-panel">
         <div class="msg" id="ui-battle-line"></div>
         <div class="cmd-grid" id="ui-cmds"></div>
-        <div class="press-hint hidden" id="ui-press">TAP THE BUTTON OR PRESS A!</div>
+        <div class="timing-bar hidden" id="ui-timing-bar">
+          <div class="timing-window" id="ui-timing-window"></div>
+          <div class="timing-cursor" id="ui-timing-cursor"></div>
+        </div>
+        <button class="press-hint hidden" id="ui-press">TAP TO STRIKE!</button>
         <div class="bp-line"><span id="ui-bp">BP 3</span><span id="ui-timing"></span></div>
       </div>`;
     container.appendChild(this.battle);
@@ -116,6 +135,11 @@ export class UI {
     this.battleMsg = this.battle.querySelector('#ui-battle-msg')!;
     this.cmdGrid = this.battle.querySelector('#ui-cmds')!;
     this.pressHint = this.battle.querySelector('#ui-press')!;
+    this.timingBar = this.battle.querySelector('#ui-timing-bar')!;
+    this.timingWindow = this.battle.querySelector('#ui-timing-window')!;
+    this.timingCursor = this.battle.querySelector('#ui-timing-cursor')!;
+    this.pressHint.addEventListener('click', () => this.cb.onPress());
+    this.battle.querySelector<HTMLElement>('[data-battle="menu"]')!.addEventListener('click', () => this.cb.onPause());
     this.bpLine = this.battle.querySelector('#ui-bp')!;
     this.portrait = this.battle.querySelector('#ui-portrait')!;
 
@@ -172,7 +196,7 @@ export class UI {
           <button class="btn" data-a="achievements">Achievements <span>TROPHIES</span></button>
           <button class="btn" data-a="quests">Quest Log <span>SIDE STORIES</span></button>
           <button class="btn" data-a="howto">How to Play <span>CONTROLS</span></button>
-          <button class="btn" data-a="settings">Settings <span>VOLUME</span></button>
+          <button class="btn" data-a="settings">Settings <span>VOLUME · MUSIC</span></button>
         </div>
       </div>
       <div class="footer-note">Mobile: D-pad to move, A for leader, B for follower, SWAP to change leader.<br>
@@ -190,7 +214,7 @@ export class UI {
       minigames: () => this.minigames(),
       badges: () => this.cb.onBadges(),
       howto: () => this.howto(),
-      settings: () => this.settings()
+      settings: () => this.settings(false)
     });
   }
 
@@ -206,14 +230,39 @@ export class UI {
     this.wire({ back: () => this.main(true) });
   }
 
-  settings() {
+  settings(fromPause = false) {
     this.show('settings', `
       <div class="subtitle">SETTINGS</div><h2>Volume</h2>
       <div class="settings-row"><label>Music &amp; effects</label><input type="range" min="0" max="1" step="0.05" value="0.8" data-v></div>
-      <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
+      <div class="subtitle sound-room-title">SOUND ROOM</div>
+      <p class="small muted sound-room-help">Preview the score. The menu theme resumes when you go back.</p>
+      <div class="sound-room">
+        ${MUSIC_TRACKS.map((t) => `<button class="btn sound-track" data-track="${t.id}">${t.label}<span>${t.group}</span></button>`).join('')}
+      </div>
+      <div class="btn-row">
+        <button class="btn" data-a="stop">Stop music</button>
+        <button class="btn primary" data-a="back">Back</button>
+      </div>`);
     const range = this.root.querySelector<HTMLInputElement>('[data-v]')!;
     range.addEventListener('input', () => this.cb.onVolume(Number(range.value)));
-    this.wire({ back: () => this.main(true) });
+    this.root.querySelectorAll<HTMLElement>('[data-track]').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.root.querySelectorAll('.sound-track').forEach((b) => b.classList.remove('active'));
+        el.classList.add('active');
+        this.cb.onSoundPreview(el.dataset.track!);
+      });
+    });
+    this.wire({
+      stop: () => {
+        this.cb.onSoundPreview('');
+        this.root.querySelectorAll('.sound-track').forEach((b) => b.classList.remove('active'));
+      },
+      back: () => {
+        this.cb.onSettingsBack(fromPause);
+        if (fromPause) this.pause();
+        else this.main(true);
+      }
+    });
   }
 
   intro() {
@@ -284,9 +333,17 @@ export class UI {
         : '';
       this.cmdGrid.querySelectorAll<HTMLElement>('[data-cmd]').forEach((el) => el.addEventListener('click', () => this.cb.onCommand(el.dataset.cmd!)));
     }
-    this.pressHint.classList.toggle('hidden', view.phase !== 'timing' && view.phase !== 'defend');
-    if (view.phase === 'timing') this.pressHint.textContent = `TIMING! Press A · hits ${view.hits}/${view.neededHits}`;
-    if (view.phase === 'defend') this.pressHint.textContent = 'DEFEND! Press A in the window!';
+    const timing = view.phase === 'timing' || view.phase === 'defend';
+    this.timingBar.classList.toggle('hidden', !timing);
+    this.timingBar.classList.toggle('defend', view.phase === 'defend');
+    this.pressHint.classList.toggle('hidden', !timing);
+    if (timing) {
+      this.timingWindow.style.left = `${view.windowStart * 100}%`;
+      this.timingWindow.style.width = `${Math.max(0.01, view.windowEnd - view.windowStart) * 100}%`;
+      this.timingCursor.style.left = `${view.cursor * 100}%`;
+    }
+    if (view.phase === 'timing') this.pressHint.textContent = `TAP TO STRIKE · hits ${view.hits}/${view.neededHits}`;
+    if (view.phase === 'defend') this.pressHint.textContent = 'TAP TO DEFEND!';
 
     if (view.pendingLevel) {
       this.battleMsg.textContent = 'LEVEL UP! Choose a stat:';
@@ -422,6 +479,6 @@ export class UI {
         <button class="btn" data-a="settings">Settings</button>
         <button class="btn danger" data-a="menu">Main menu</button>
       </div>`);
-    this.wire({ resume: () => this.cb.onResume(), settings: () => this.settings(), menu: () => this.cb.onMenu() });
+    this.wire({ resume: () => this.cb.onResume(), settings: () => this.settings(true), menu: () => this.cb.onMenu() });
   }
 }

@@ -28,6 +28,13 @@ const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
 const MIXOLYDIAN = [0, 2, 4, 5, 7, 9, 10];
 
 export const THEMES: Record<string, MusicTheme> = {
+  menu: {
+    bpm: 88, root: 60, scale: MAJOR,
+    lead: L('0 . 4 . 7 . 9 . 7 . 4 . 2 . 4 . 5 . 4 . 2 . 0 . 2 . 4 . 7 . . .'),
+    bass: L('0 . . . 3 . . . 4 . . . 4 . . . 0 . . . 5 . . . 4 . . . 3 . . .'),
+    drums: D('k.......h.......'),
+    leadWave: 'triangle', bassWave: 'triangle', leadVol: 0.08, bassVol: 0.075, echo: 0.45
+  },
   plains: {
     bpm: 132, root: 60, scale: MAJOR,
     lead: L('0 . 4 . 7 . 4 . 2 . 4 . 7 . 9 .'),

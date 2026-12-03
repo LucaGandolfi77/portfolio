@@ -83,6 +83,17 @@ if (!await waitFor(`!!document.querySelector('[data-a="new"]')`)) {
 check('title rendered', await waitFor(`document.body.innerText.includes('BROS')`, 5000));
 await shot('01-menu');
 
+console.log('1b. Settings and sound room');
+await evaluate(`document.querySelector('[data-a="settings"]').click()`);
+await waitFor(`document.querySelectorAll('[data-track]').length >= 18`);
+check('sound room lists every track', await evaluate(`document.querySelectorAll('[data-track]').length >= 18`));
+await shot('01b-soundroom');
+await evaluate(`document.querySelector('[data-track="frost"]').click()`);
+await sleep(200);
+check('sound room previews a theme', await evaluate(`window.__BROS_GAME__.audio.themeName === 'frost' && window.__BROS_GAME__.audio.musicOn`));
+await evaluate(`document.querySelector('[data-a="back"]').click()`);
+await waitFor(`!!document.querySelector('[data-a="new"]')`);
+
 console.log('2. New game, challenge mode and overworld');
 check('long-term menu entries', await evaluate(`!!document.querySelector('[data-a="endless"]') && !!document.querySelector('[data-a="daily"]') && !!document.querySelector('[data-a="collections"]')`));
 await evaluate(`document.querySelector('[data-a="new"]').click()`);

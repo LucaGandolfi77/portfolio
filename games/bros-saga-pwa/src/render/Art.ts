@@ -20,14 +20,14 @@ function load(path: string): HTMLImageElement | null {
 }
 
 export function areaBackdrop(areaId: string): HTMLImageElement | null {
-  return load(`areas/${areaId}.png`);
+  return load(`areas/${areaId}.webp`);
 }
 
 export function titleArt(): string {
-  return new URL('./art/ui/title.png', document.baseURI).href;
+  return new URL('./art/ui/title.webp', document.baseURI).href;
 }
 
 export function preloadArt(areaIds: string[]): void {
   for (const id of areaIds) areaBackdrop(id);
-  void load('ui/title.png');
+  void load('ui/title.webp');
 }

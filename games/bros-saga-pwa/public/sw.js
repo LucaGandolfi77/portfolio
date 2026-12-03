@@ -10,9 +10,14 @@ const __VERSIONED_LEGACY_PREFIXES = ["bros-saga-"];
 const CACHE = __VERSIONED_CACHE_NAME;
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './icon.svg',
-  './art/ui/title.png', './art/ui/icon-192.png', './art/ui/icon-512.png',
+  './art/ui/title.webp', './art/ui/icon-192.png', './art/ui/icon-512.png',
   './art/sprites/atlas.png', './art/sprites/atlas.json',
-  './art/tiles/atlas.png', './art/tiles/atlas.json'
+  './art/tiles/atlas.png', './art/tiles/atlas.json',
+  './art/areas/plains.webp', './art/areas/forest.webp', './art/areas/town.webp',
+  './art/areas/cavern.webp', './art/areas/harbour.webp', './art/areas/keep.webp',
+  './art/areas/dune.webp', './art/areas/frost.webp', './art/areas/citadel.webp',
+  './art/areas/sunken.webp', './art/areas/clockworks.webp', './art/areas/stormpeak.webp',
+  './art/areas/nightgate.webp'
 ];
 
 self.addEventListener('install', (e) => {

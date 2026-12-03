@@ -63,11 +63,15 @@ script is deterministic: every area has its own seed.
 ```bash
 /Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender \
   --background --factory-startup --python blender/build_art.py
+./blender/optimize_art.sh   # PNG -> q90 WebP (requires cwebp)
 ```
 
-Outputs: `public/art/areas/<area>.png`, `public/art/ui/{title,og,icon-*}.png`
-and the source scene `blender/bros-saga.blend`. The game falls back to the
-original procedural battle background while an image is loading or missing.
+Outputs: `public/art/areas/<area>.{png,webp}`,
+`public/art/ui/{title.webp,og.png,icon-*}` and the source scene
+`blender/bros-saga.blend`. The app uses the WebP files; only the title and the
+starting area are preloaded, while the other area backdrops load when the player
+enters the area or starts a battle. The game falls back to the original
+procedural battle background while an image is loading or missing.
 
 ### Sprites
 
@@ -113,12 +117,32 @@ when the user prefers reduced motion.
 ### Chiptune score
 
 The soundtrack is synthesized at runtime by `src/systems/AudioSystem.ts` from
-the 16-step patterns in `src/data/music.ts`: a distinct theme for every area,
-plus battle, boss, final-boss and minigame tracks. A lookahead scheduler places
-square/triangle/saw leads, triangle basses, noise drums and echoes on the Web
-Audio clock. Theme changes follow area transitions and battle starts; a victory
-fanfare plays over a stopped loop, and the settings slider controls the master
-bus. No external audio files are shipped.
+the patterns in `src/data/music.ts`: a title theme, a distinct theme for every
+area, plus battle, boss, final-boss and minigame tracks. A lookahead scheduler
+places square/triangle/saw leads, triangle basses, noise drums and echoes on the
+Web Audio clock. Theme changes follow area transitions and battle starts; the
+title theme starts on the first interaction and returns when you go back to the
+menu. A victory fanfare plays over a stopped loop.
+
+Settings includes a **Sound Room** that previews all 18 tracks and a master
+volume slider. Opening Settings from the pause menu returns to the pause menu
+and restores the correct scene theme on resume. No external audio files are
+shipped.
+
+## Mobile and PWA
+
+The game is landscape-first (`orientation: landscape` in the manifest), with
+safe-area insets on the HUD and touch controls. On short screens the menu and
+Settings switch to compact layouts, the battle panel moves to the right so both
+brothers stay visible, and the timing bar plus **TAP TO STRIKE** button live
+inside the panel. A **MENU** button in the battle HUD opens the pause screen on
+touch devices.
+
+The service worker precaches the shell, title, icons, sprite/tile atlases and
+the 13 WebP backdrops. Area backdrops are lazy-loaded on entry or battle start;
+only the title and starting area are fetched at boot, keeping the initial page
+transfer around 144 KB instead of ~1.5 MB. The manifest, icons and service
+worker are validated by the browser tests.
 
 ## Install and run
 
@@ -128,6 +152,9 @@ npm install
 npm run dev        # http://localhost:5175/
 npm run build
 npm run preview
+npm test
+npm run test:browser   # desktop smoke, needs a running preview/dev server
+npm run test:mobile    # 844x390 landscape + 390x844 portrait checks
 ```
 
 ## Controls

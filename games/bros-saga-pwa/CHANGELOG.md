@@ -18,6 +18,16 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Exit arches pulse their accent gem and quest NPCs idle-bob.
 - Runtime chiptune score (`src/data/music.ts` + `src/systems/AudioSystem.ts`): one theme per area plus battle, boss, final-boss and minigame tracks, with square/triangle/saw leads, noise drums and echoes.
 - Theme switching follows area changes and battle starts; a victory fanfare plays over a stopped loop.
+- Title/menu theme that starts on the first interaction and returns when leaving Settings or the ending screen.
+- Sound Room in Settings with previews for all 18 tracks, plus a Stop button.
+- Pause-menu Settings now returns to the pause menu; resuming restores the area, battle or minigame theme.
+- Browser smoke test covers the Sound Room track count and theme preview.
+- q90 WebP variants of the title and all 13 area backdrops (`blender/optimize_art.sh`), cutting the startup image payload from ~1.5 MB to ~33 KB.
+- Area backdrops are lazy-loaded on area entry or battle start instead of all 13 at boot; the service worker precaches the WebP set for offline play.
+- Mobile battle UI: a visible timing bar and TAP TO STRIKE button inside the battle panel, plus a MENU button that opens the pause screen.
+- The battle panel is right-aligned so both brothers stay visible; the HUD is aligned to the 16:9 canvas on wide screens.
+- Compact menu/Settings layouts for short landscape screens, with a 4-column Sound Room.
+- `tests/mobile-smoke.mjs` + `npm run test:mobile` covering manifest validity, eager-payload size, lazy backdrops, touch movement, battle layout, timing tap, pause and portrait Settings.
 
 ### Changed
 

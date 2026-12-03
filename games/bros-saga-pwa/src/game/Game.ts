@@ -4,6 +4,7 @@ import { ENEMY_BY_ID } from '../data/enemies';
 import { InputManager } from '../input/InputManager';
 import { TouchControls } from '../input/TouchControls';
 import { Renderer } from '../render/Renderer';
+import { areaBackdrop } from '../render/Art';
 import { AudioSystem } from '../systems/AudioSystem';
 import { MetaSystem, type MetaData } from '../systems/MetaSystem';
 import { QUESTS, QUEST_BY_ID } from '../data/quests';
@@ -98,7 +99,17 @@ export class Game {
       onPause: () => this.togglePause(),
       onResume: () => this.resume(),
       onMenu: () => this.toMenu(),
-      onVolume: (v) => this.audio.setVolume(v)
+      onVolume: (v) => this.audio.setVolume(v),
+      onSoundPreview: (theme) => {
+        this.audio.ensure();
+        if (!theme) { this.audio.music(false); return; }
+        this.audio.setTheme(theme);
+        this.audio.music(true);
+      },
+      onSettingsBack: (fromPause) => {
+        if (fromPause) this.audio.music(false);
+        else { this.audio.setTheme('menu'); this.audio.music(true); }
+      }
     });
     this.touch = new TouchControls(app, this.input, () => this.togglePause());
     this.world = new Overworld({
@@ -112,6 +123,19 @@ export class Game {
     this.input.onMenu = () => this.togglePause();
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.ui.main(this.hasSave());
+    const startMenuTheme = () => {
+      window.removeEventListener('pointerdown', startMenuTheme);
+      window.removeEventListener('keydown', startMenuTheme);
+      window.removeEventListener('click', startMenuTheme);
+      this.audio.ensure();
+      if (this.mode === 'menu') {
+        this.audio.setTheme('menu');
+        this.audio.music(true);
+      }
+    };
+    window.addEventListener('pointerdown', startMenuTheme);
+    window.addEventListener('keydown', startMenuTheme);
+    window.addEventListener('click', startMenuTheme);
     requestAnimationFrame(() => this.loop());
   }
 
@@ -135,6 +159,7 @@ export class Game {
     this.battle = null;
     this.syncPowers();
     this.world.load('plains');
+    areaBackdrop('plains');
     this.input.clear();
     this.ui.intro();
     this.touch.show();
@@ -163,6 +188,7 @@ export class Game {
       this.runKind = 'none';
       this.battle = null;
       this.world.load(this.areaId);
+      areaBackdrop(this.areaId);
       this.syncPowers();
       this.mode = 'world';
       this.ui.hideScreen();
@@ -195,6 +221,7 @@ export class Game {
       this.runKind = 'none';
       this.battle = null;
       this.world.load('plains');
+      areaBackdrop('plains');
       this.syncPowers();
       this.mode = 'world';
       this.ui.hideScreen();
@@ -351,6 +378,7 @@ export class Game {
     if (!AREA_BY_ID[to]) return;
     this.areaId = to;
     this.world.load(to, dir);
+    areaBackdrop(to);
     this.audio.setTheme(to);
     this.ui.dialogue(`${AREA_BY_ID[to].name} — ${AREA_BY_ID[to].subtitle}`, 4);
     this.audio.play('select');
@@ -382,6 +410,7 @@ export class Game {
     const battleArea = currentArea && (currentArea.boss === enemy.id || currentArea.enemies.includes(enemy.id))
       ? this.areaId
       : AREAS.find((a) => a.boss === enemy.id || a.enemies.includes(enemy.id))?.id ?? this.areaId;
+    areaBackdrop(battleArea);
     this.battle = new BattleSystem(enemy, this.bros, challengeMode.noItems ? {} : this.items, {
       onSound: (n) => {
         this.audio.play(n);
@@ -441,7 +470,8 @@ export class Game {
       this.mode = 'menu';
       this.ui.showEnding();
       this.touch.hide();
-      this.audio.music(false);
+      this.audio.setTheme('menu');
+      this.audio.music(true);
       return;
     }
     if (!this.battleWon) {
@@ -469,12 +499,22 @@ export class Game {
   }
 
   private pausedFrom: Mode = 'world';
+  private sceneTheme(): string {
+    if (this.mode === 'battle' && this.battle) {
+      const enemy = ENEMY_BY_ID[this.battle.view.enemyId];
+      return enemy?.boss ? (enemy.id === 'nightemperor' ? 'final' : 'boss') : 'battle';
+    }
+    if (this.mode === 'minigame') return 'minigame';
+    return this.areaId;
+  }
+
   private resume() {
     this.mode = this.pausedFrom;
     this.ui.hideScreen();
     if (this.mode === 'world') { this.ui.showWorld(); this.touch.show(); }
     else if (this.mode === 'battle' && this.battle) { this.ui.showBattle(); }
     else if (this.mode === 'minigame') { this.ui.showMinigame(MINIGAME_BY_ID[this.minigame.def?.id ?? 'coinrush'].name); }
+    this.audio.setTheme(this.sceneTheme());
     this.audio.music(true);
   }
 
@@ -483,7 +523,8 @@ export class Game {
     this.mode = 'menu';
     this.battle = null;
     this.touch.hide();
-    this.audio.music(false);
+    this.audio.setTheme('menu');
+    this.audio.music(true);
     this.ui.hideBattle();
     this.ui.hideMinigame();
     this.ui.hideWorld();

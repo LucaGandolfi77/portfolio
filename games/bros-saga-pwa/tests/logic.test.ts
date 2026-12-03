@@ -37,14 +37,14 @@ describe('bros and progression data', () => {
     expect(unlockedBros(5).map((m) => m.id)).toContain('star_combo');
   });
 
-  it('has a complete 16-step theme for every area and battle', () => {
-    const names = [...AREAS.map((a) => a.id), 'battle', 'boss', 'final', 'minigame'];
+  it('has a complete theme for every area, menu and battle', () => {
+    const names = ['menu', ...AREAS.map((a) => a.id), 'battle', 'boss', 'final', 'minigame'];
     for (const name of names) {
       const theme = THEMES[name];
       if (!theme) { expect(theme).toBeDefined(); continue; }
-      expect(theme.lead).toHaveLength(16);
-      expect(theme.bass).toHaveLength(16);
-      expect(theme.drums).toHaveLength(16);
+      expect([16, 32]).toContain(theme.lead.length);
+      expect([16, 32]).toContain(theme.bass.length);
+      expect([16, 32]).toContain(theme.drums.length);
       expect(theme.lead.some((n) => n !== null)).toBe(true);
       expect(theme.bass.some((n) => n !== null)).toBe(true);
     }

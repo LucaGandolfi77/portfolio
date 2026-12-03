@@ -1,0 +1,165 @@
+/**
+ * Headless mobile/PWA smoke test.
+ * Covers the landscape game layout, touch movement, the battle timing button,
+ * the battle pause button, the Sound Room and a portrait settings layout.
+ *
+ * Run: node tests/mobile-smoke.mjs [url]
+ */
+import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const TARGET = process.argv[2] || 'http://localhost:5175/';
+const PORT = 9900 + Math.floor(Math.random() * 300);
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const OUT = new URL('./screenshots/', import.meta.url).pathname;
+await mkdir(OUT, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let failures = 0;
+const check = (label, ok) => {
+  console.log(`  ${ok ? 'PASS' : 'FAIL'} ${label}`);
+  if (!ok) failures++;
+};
+
+const profile = await mkdtemp(join(tmpdir(), 'bros-mobile-'));
+const chrome = spawn(CHROME, [
+  '--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader',
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+  '--window-size=900,520', TARGET
+], { stdio: 'ignore' });
+
+let target;
+for (let i = 0; i < 60 && !target; i++) {
+  await sleep(200);
+  try {
+    const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+    target = list.find((t) => t.type === 'page' && t.url.includes('localhost'));
+  } catch { /* starting */ }
+}
+if (!target) { console.error('Chrome did not start'); chrome.kill(); process.exit(1); }
+
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+let seq = 0;
+const pending = new Map();
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.id && pending.has(m.id)) {
+    const p = pending.get(m.id); pending.delete(m.id);
+    m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result);
+  }
+};
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++seq; pending.set(id, { resolve, reject });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (expression) => {
+  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result.value;
+};
+async function waitFor(expr, timeout = 12000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (await evaluate(expr)) return true; await sleep(150); }
+  return false;
+}
+const shot = async (name) => {
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  await writeFile(OUT + name + '.png', Buffer.from(r.data, 'base64'));
+  console.log('  screenshot:', name + '.png');
+};
+const layout = () => evaluate(`(()=>{
+  const r=(s)=>{const e=document.querySelector(s);if(!e)return null;const x=e.getBoundingClientRect();return {x:Math.round(x.x),y:Math.round(x.y),w:Math.round(x.width),h:Math.round(x.height)}};
+  return {vw:innerWidth,vh:innerHeight,scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight,canvas:r('#game'),dpad:r('.dpad'),actions:r('.touch-actions'),battlePanel:r('.battle-panel')};
+})()`);
+
+async function setViewport(width, height) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await send('Page.reload', { ignoreCache: true });
+  await waitFor(`!!document.querySelector('[data-a="new"]')`);
+  await sleep(600);
+}
+
+await send('Runtime.enable');
+await send('Page.enable');
+
+console.log('1. Manifest and initial payload');
+const manifest = await send('Page.getAppManifest');
+check('web manifest is valid', !manifest.errors?.length && !!manifest.data);
+await setViewport(844, 390);
+const perf = await evaluate(`(()=>{const n=performance.getEntriesByType('navigation')[0];const r=performance.getEntriesByType('resource');return {dcl:Math.round(n.domContentLoadedEventEnd),transfer:r.reduce((a,e)=>a+(e.transferSize||0),0),art:r.filter(e=>e.name.includes('/art/')).map(e=>e.name.split('/').pop())};})()`);
+console.log('  performance:', JSON.stringify(perf));
+check('initial payload under 600 KB', perf.transfer < 600000);
+check('area backdrops load lazily', !perf.art.includes('forest.webp'));
+check('landscape has no horizontal overflow', await evaluate(`document.documentElement.scrollWidth <= innerWidth`));
+
+console.log('2. Sound Room on a landscape phone');
+await evaluate(`document.querySelector('[data-a="settings"]').click()`);
+await waitFor(`document.querySelectorAll('[data-track]').length >= 18`);
+check('sound room lists 18 tracks', await evaluate(`document.querySelectorAll('[data-track]').length >= 18`));
+await shot('mobile-01-settings');
+await evaluate(`document.querySelector('[data-track="frost"]').click()`);
+await sleep(250);
+check('sound room preview switches theme', await evaluate(`window.__BROS_GAME__.audio.themeName === 'frost' && window.__BROS_GAME__.audio.musicOn`));
+await evaluate(`document.querySelector('[data-a="back"]').click()`);
+await waitFor(`!!document.querySelector('[data-a="new"]')`);
+
+console.log('3. Touch overworld and battle layout');
+await evaluate(`document.querySelector('[data-a="new"]').click()`);
+await waitFor(`document.querySelectorAll('[data-ch]').length === 4`);
+await evaluate(`document.querySelector('[data-ch="normal"]').click()`);
+await waitFor(`!!document.querySelector('[data-a="go"]')`);
+await evaluate(`document.querySelector('[data-a="go"]').click()`);
+await waitFor(`!document.querySelector('.hud').classList.contains('hidden')`);
+const beforeX = await evaluate(`window.__BROS_GAME__.world.x`);
+await evaluate(`document.querySelector('[data-a="right"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1}))`);
+await sleep(450);
+await evaluate(`document.querySelector('[data-a="right"]').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:1}))`);
+const afterX = await evaluate(`window.__BROS_GAME__.world.x`);
+check('touch d-pad moves the leader', afterX > beforeX);
+await evaluate(`window.__BROS_GAME__.debugStartBattle('grubbo')`);
+await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`);
+const battleLayout = await layout();
+const { canvas, battlePanel } = battleLayout;
+check('battle panel stays inside the canvas', battlePanel.x >= canvas.x && battlePanel.x + battlePanel.w <= canvas.x + canvas.w);
+check('battle panel leaves the brothers visible', battlePanel.w < canvas.w * 0.62 && battlePanel.x > canvas.x + canvas.w * 0.38);
+await shot('mobile-02-battle');
+
+console.log('4. Touch timing and battle menu');
+await evaluate(`document.querySelector('[data-cmd="jump"]').click()`);
+await waitFor(`!document.querySelector('#ui-press').classList.contains('hidden')`);
+check('timing bar is visible', await evaluate(`!document.querySelector('#ui-timing-bar').classList.contains('hidden')`));
+check('tap-to-strike button is visible', await evaluate(`!document.querySelector('#ui-press').classList.contains('hidden')`));
+await shot('mobile-03-timing');
+const hpBefore = await evaluate(`window.__BROS_GAME__.battle.enemyHp`);
+await evaluate(`document.querySelector('#ui-press').click()`);
+await sleep(300);
+const hpAfter = await evaluate(`window.__BROS_GAME__.battle?.enemyHp ?? 0`);
+check('tapping the timing button damages the enemy', hpAfter < hpBefore);
+await evaluate(`document.querySelector('[data-battle="menu"]').click()`);
+await waitFor(`!!document.querySelector('[data-a="resume"]')`);
+check('battle menu button opens pause', await evaluate(`!!document.querySelector('[data-a="resume"]')`));
+await evaluate(`document.querySelector('[data-a="resume"]').click()`);
+await sleep(250);
+check('resume restores the battle', await evaluate(`!document.querySelector('.battle-hud').classList.contains('hidden')`));
+
+console.log('5. Portrait settings');
+await setViewport(390, 844);
+check('portrait has no horizontal overflow', await evaluate(`document.documentElement.scrollWidth <= innerWidth`));
+await evaluate(`document.querySelector('[data-a="settings"]').click()`);
+await waitFor(`document.querySelectorAll('[data-track]').length >= 18`);
+check('portrait sound room lists 18 tracks', await evaluate(`document.querySelectorAll('[data-track]').length >= 18`));
+check('portrait settings has a back button', await evaluate(`!!document.querySelector('[data-a="back"]')`));
+await shot('mobile-04-portrait-settings');
+
+ws.close();
+chrome.kill();
+if (failures) {
+  console.error(`\n${failures} mobile check(s) failed`);
+  process.exitCode = 1;
+} else {
+  console.log('\nAll mobile checks passed');
+}

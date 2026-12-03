@@ -1,6 +1,5 @@
 import './styles.css';
 import { Game } from './game/Game';
-import { AREAS } from './data/areas';
 import { preloadArt } from './render/Art';
 import { preloadSprites } from './render/Sprites';
 import { preloadTiles } from './render/Tiles';
@@ -11,7 +10,7 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 try {
   const game = new Game(app, canvas);
   (window as unknown as { __BROS_GAME__?: Game }).__BROS_GAME__ = game;
-  preloadArt(AREAS.map((a) => a.id));
+  preloadArt(['plains']);
   preloadSprites();
   preloadTiles();
 } catch (error) {

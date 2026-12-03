@@ -373,18 +373,6 @@ export class Renderer {
       g.fillText(view.status, 60, 24);
     }
 
-    if (view.phase === 'timing' || view.phase === 'defend') {
-      const barX = 80, barY = 232, barW = 320, barH = 14;
-      g.fillStyle = '#101827';
-      g.fillRect(barX, barY, barW, barH);
-      g.fillStyle = view.phase === 'defend' ? '#7fd8f0' : '#f4c542';
-      g.fillRect(barX + view.windowStart * barW, barY, (view.windowEnd - view.windowStart) * barW, barH);
-      g.fillStyle = '#ffffff';
-      g.fillRect(barX + view.cursor * barW - 2, barY - 3, 4, barH + 6);
-      g.strokeStyle = '#8fa5c8';
-      g.lineWidth = 1;
-      g.strokeRect(barX, barY, barW, barH);
-    }
     this.drawEffects(g);
     g.restore();
   }
