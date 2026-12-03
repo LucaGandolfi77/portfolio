@@ -55,9 +55,13 @@ test('set-version --dry-run does not write anything', () => {
 test('set-version updates source, README, CHANGELOG, service worker and catalog', () => {
   const root = makeFixture();
   try {
+    const configDir = path.join(root, 'projects/fixture-project/src');
+    fs.mkdirSync(configDir, { recursive: true });
+    fs.writeFileSync(path.join(configDir, 'config.js'), "export const VERSION = '0.1.0';\n");
     const result = runScript(root, 'set-version.js', ['--id', 'fixture-project', '--version', '0.2.0']);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(versionOf(root), '0.2.0');
+    assert.match(fs.readFileSync(path.join(configDir, 'config.js'), 'utf8'), /export const VERSION = '0\.2\.0';/);
     assert.match(fs.readFileSync(path.join(root, 'projects/fixture-project/README.md'), 'utf8'), /`0\.2\.0`/);
     const changelog = fs.readFileSync(path.join(root, 'projects/fixture-project/CHANGELOG.md'), 'utf8');
     assert.match(changelog, /## \[0\.2\.0\] - /);

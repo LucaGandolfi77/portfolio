@@ -20,11 +20,14 @@ import { detectIndent, readJson, stringifyJson, writeText } from './lib/json.mjs
 import { ensureChangelog, ensureReadme } from './lib/readme.mjs';
 import { changelogTemplate, ensureChangelogVersion, upsertReadmeBlock } from './lib/readme.mjs';
 import { serviceWorkerCandidates, transformServiceWorker } from './lib/pwa.mjs';
+import { displayVersionFile, replaceDisplayVersion } from './lib/display-version.mjs';
 
 const ROOT = resolveRoot(import.meta.url);
 const DRY = process.argv.includes('--dry-run');
 const SKIP_PWA = process.argv.includes('--skip-pwa');
 const FORCE = process.argv.includes('--force');
+const idIndex = process.argv.indexOf('--id');
+const ONLY = idIndex >= 0 ? process.argv[idIndex + 1] : null;
 const BASELINE = '0.1.0';
 const RELEASE_DATE = '2026-12-03';
 const changes = [];
@@ -77,8 +80,7 @@ function migrateVersionJson(item) {
   });
 }
 
-function migrateFilmMetadata(item) {
-  if (!item.metadata) return;
+function migrateFilmMetadata(item) {  if (!item.metadata) return;
   const absolute = path.join(ROOT, item.metadata);
   const previous = fs.existsSync(absolute) ? readJson(absolute) : {};
   emitJson(item.metadata, {
@@ -99,6 +101,14 @@ function migrateFilmMetadata(item) {
       notes: 'TODO: verificare e documentare l’uso di strumenti AI.',
     },
   });
+}
+
+function migrateDisplayVersion(item) {
+  const file = displayVersionFile(ROOT, item);
+  if (!file) return;
+  const source = fs.readFileSync(file, 'utf8');
+  const next = replaceDisplayVersion(source, BASELINE);
+  if (next !== null && next !== source) emit(path.relative(ROOT, file), next);
 }
 
 function migrateServiceWorkers(item) {
@@ -181,11 +191,23 @@ if (fs.existsSync(catalogFile) && !FORCE) {
   }
 }
 
-migrateRoot();
-for (const item of discovery.items) {
+if (ONLY) {
+  const target = discovery.items.find((item) => item.id === ONLY);
+  if (!target) {
+    console.error(`Unknown item id: ${ONLY}`);
+    process.exit(1);
+  }
+  migrateItem(target);
+} else {
+  migrateRoot();
+  for (const item of discovery.items) migrateItem(item);
+}
+
+function migrateItem(item) {
   const prepared = { ...item, version: BASELINE, releaseDate: item.releaseDate || RELEASE_DATE };
   if (item.packageJson) migratePackage(prepared);
   else migrateVersionJson(prepared);
+  migrateDisplayVersion(prepared);
   if (item.type === 'film') migrateFilmMetadata(prepared);
   ensureReadmeWithEmitter(prepared);
   ensureChangelogWithEmitter(prepared);

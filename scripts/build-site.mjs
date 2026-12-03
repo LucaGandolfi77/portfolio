@@ -54,6 +54,7 @@ const EXCLUDE = [
   /(^|\/)\.(gitignore|gitattributes|env[\w.-]*|nvmrc|DS_Store)$/,
   /\.(keystore|jks|pem|key|p12|sh|py|pyc|ts|tsx|map)$/i,
   /(^|\/)(build|preview)\.mjs$/,
+  /(^|\/)smoke\.mjs$/,
   /^(projects|games)\/[^/]+\/(tools|scripts|docs)\//,
   /\.md$/i
 ];

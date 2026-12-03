@@ -1279,6 +1279,26 @@
       }
     },
     {
+      "id": "king-shot-pwa",
+      "type": "game",
+      "title": "KING SHOT — The Last Wall",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "games/king-shot-pwa/index.html",
+      "dir": "games/king-shot-pwa",
+      "source": "games/king-shot-pwa/package.json",
+      "readme": "games/king-shot-pwa/README.md",
+      "changelog": "games/king-shot-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/king-shot-pwa/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/king-shot-pwa/manifest.json",
+        "serviceWorker": "games/king-shot-pwa/service-worker.js"
+      }
+    },
+    {
       "id": "mani-doliva",
       "type": "game",
       "title": "Mani d'Oliva",

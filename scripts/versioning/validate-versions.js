@@ -19,6 +19,7 @@ import {
   serviceWorkerCandidates,
   validateServiceWorker,
 } from './lib/pwa.mjs';
+import { displayVersionFile, displayVersionValue } from './lib/display-version.mjs';
 
 const ROOT = resolveRoot(import.meta.url);
 const errors = [];
@@ -135,6 +136,14 @@ if (!fs.existsSync(catalogPath)) {
         if (source.versioning.releaseDate && source.versioning.releaseDate !== item.updated) {
           error(item.id, `source releaseDate ${source.versioning.releaseDate} != catalog updated ${item.updated}`, 'npm run versions:generate');
         }
+      }
+    }
+
+    const configFile = displayVersionFile(ROOT, item);
+    if (configFile) {
+      const configVersion = displayVersionValue(fs.readFileSync(configFile, 'utf8'));
+      if (configVersion && configVersion !== item.version) {
+        error(item.id, `src/config.js VERSION ${configVersion} != catalog ${item.version}`, `npm run versions:set -- --id ${item.id} --version ${item.version} --force`);
       }
     }
 

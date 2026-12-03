@@ -17,6 +17,7 @@ import { detectIndent, readJson, stringifyJson } from './lib/json.mjs';
 import { compare, isValid } from './lib/semver.mjs';
 import { ensureChangelogVersion, statusLabel, upsertReadmeBlock } from './lib/readme.mjs';
 import { serviceWorkerCandidates, isGeneratedServiceWorker, transformServiceWorker } from './lib/pwa.mjs';
+import { displayVersionFile, replaceDisplayVersion } from './lib/display-version.mjs';
 import { buildCatalog, CATALOG_FILE } from './lib/catalog-build.mjs';
 
 const ROOT = resolveRoot(import.meta.url);
@@ -137,6 +138,13 @@ if (item.type === 'film' && item.metadata) {
   metadata.status = status;
   metadata.releaseDate = releaseDate;
   writeJson(item.metadata, metadata);
+}
+
+const configFile = displayVersionFile(ROOT, item);
+if (configFile) {
+  const configSource = fs.readFileSync(configFile, 'utf8');
+  const next = replaceDisplayVersion(configSource, requested);
+  if (next !== null && next !== configSource) write(path.relative(ROOT, configFile), next);
 }
 
 for (const file of serviceWorkerCandidates(ROOT, item)) {
