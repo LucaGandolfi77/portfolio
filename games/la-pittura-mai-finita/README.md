@@ -1,5 +1,3 @@
-# 🎨 La Pittura Mai Finita
-
 <!-- versioning:start -->
 **Versione:** `1.0.0`<br>
 **Stato:** Stable<br>
