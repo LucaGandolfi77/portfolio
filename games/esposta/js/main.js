@@ -71,6 +71,7 @@
         </div>`;
     }
     html += `<button class="btn primary" id="btn-start">${hasProgress ? t('menu_restart') : t('menu_start')}</button>`;
+    html += `<button class="btn ghost" id="btn-practice">${t('menu_practice')}</button>`;
     if(state.completedChapters.length >= STORY.length) {
       html += `<button class="btn green" id="btn-agency">${t('menu_agency')}</button>`;
       html += `<button class="btn ghost" id="btn-reset">${t('menu_reset')}</button>`;
@@ -87,6 +88,7 @@
       startGame(0);
     };
     if($('btn-agency')) $('btn-agency').onclick = startAgency;
+    if($('btn-practice')) $('btn-practice').onclick = startPractice;
     if($('btn-reset')) $('btn-reset').onclick = () => {
       if(confirm(t('menu_reset_confirm'))) {
         state = Save.reset();
@@ -271,6 +273,16 @@
     }
   }
 
+  // === PHOTOGRAPHY PRACTICE ===
+  function startPractice() {
+    const overlay = $('practice-overlay');
+    const area = $('practice-area');
+    if (!overlay || !area) return;
+    overlay.classList.add('on');
+    area.innerHTML = '';
+    Minigames.run('fuoco', area, () => overlay.classList.remove('on'));
+  }
+
   // === AGENCY MODE ===
   function startAgency() {
     stopPlayTimer();
@@ -405,6 +417,7 @@
   }
   initLang();
   renderMenu();
+  $('practice-close') && ($('practice-close').onclick = () => $('practice-overlay').classList.remove('on'));
   window.Analytics && window.Analytics.trackEvent('app_open');
 
   // Register SW

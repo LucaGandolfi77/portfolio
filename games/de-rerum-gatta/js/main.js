@@ -244,6 +244,12 @@
       $('story-overlay').classList.remove('on');
       startMinigame(f);
     });
+    const skip = el('button', 'btn ghost', acts);
+    skip.textContent = '⏩ Salta al gioco';
+    skip.addEventListener('click', () => {
+      $('story-overlay').classList.remove('on');
+      startMinigame(f);
+    });
   }
 
   function startMinigame(f) {

@@ -116,7 +116,7 @@ function ticket() {
   for (const [k, v] of Object.entries(bar.inGlass)) poured[k] = (poured[k] || 0) + v;
   const done = (id, cl) => level.guided && (poured[id] || 0) >= cl - 0.25;
   const line = (id, cl, top) => `<li class="${done(id, cl * (top ? 0.6 : 1)) ? 'done' : ''}">${esc(nm(BOTTLE[id]))} <b>${top ? `${esc(t('ticket.top'))}${show ? ` ~${fmt(cl)}` : ''}` : show ? `${fmt(cl)} cl` : esc(t('ticket.hidden'))}</b></li>`;
-  $('.ticket').innerHTML = `<h3>${esc(nm(r))}</h3><span class="meta">${esc(nm(GLASS[r.glass]))} · ${esc(t(r.ice ? 'ticket.ice' : 'ticket.noIce'))} · ${esc(nm(TOOLS.find((x) => x.id === TOOL_FOR[r.method])))}</span>
+  $('.ticket').innerHTML = `<div class="ticket-kicker">${esc(t('ticket.objective'))}</div><h3>${esc(nm(r))}</h3><span class="meta">${esc(nm(GLASS[r.glass]))} · ${esc(t(r.ice ? 'ticket.ice' : 'ticket.noIce'))} · ${esc(nm(TOOLS.find((x) => x.id === TOOL_FOR[r.method])))}</span>
     <ul>${r.parts.map(([id, cl]) => line(id, cl, false)).join('')}${r.top.map(([id, cl]) => line(id, cl, true)).join('')}${r.garnish ? `<li>${GARNISH[r.garnish].icon} ${esc(nm(GARNISH[r.garnish]))}</li>` : ''}
     ${show ? '' : `<li><button type="button" data-act="peek">${esc(t('ticket.book'))}</button></li>`}</ul>`;
 }

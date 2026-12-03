@@ -108,6 +108,18 @@ body{font-family:Georgia,'Palatino Linotype','Book Antiqua',serif;background:var
 .comp-subject{position:absolute;font-size:28px;cursor:grab;touch-action:none;z-index:2;transition:transform .1s}
 .comp-subject:active{transform:scale(1.15)}
 
+/* FOCUS / DEPTH OF FIELD */
+.focus-scene{position:relative;height:190px;border-radius:10px;border:2px solid var(--line);overflow:hidden;
+  background:linear-gradient(180deg,#27364a 0%,#6b7f86 48%,#b99263 72%,#4d3b2a 100%)}
+.focus-subject{position:absolute;border:0;background:transparent;font-size:34px;line-height:1;cursor:pointer;
+  padding:8px;border-radius:14px;transition:filter .2s,box-shadow .2s,transform .2s;z-index:2}
+.focus-subject.near{left:12%;bottom:16%;font-size:46px}
+.focus-subject.mid{left:44%;top:34%;font-size:36px}
+.focus-subject.far{right:10%;top:14%;font-size:30px}
+.focus-subject.sel{box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(212,168,83,.5);transform:scale(1.08)}
+.focus-apertures{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.focus-apertures .btn.sel{border-color:var(--gold);background:var(--card);color:var(--gold)}
+
 /* LIGHT SCENARIOS */
 .light-card{padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);cursor:pointer;transition:all .15s;text-align:center}
 .light-card:active{transform:scale(.96)}
@@ -157,6 +169,9 @@ body{font-family:Georgia,'Palatino Linotype','Book Antiqua',serif;background:var
 /* MODAL */
 #modal{position:fixed;inset:0;z-index:200;display:none;background:rgba(26,18,8,.88);align-items:center;justify-content:center;padding:12px}
 #modal.on{display:flex}
+#practice-overlay{position:fixed;inset:0;z-index:210;display:none;background:rgba(26,18,8,.9);align-items:center;justify-content:center;padding:12px}
+#practice-overlay.on{display:flex}
+#practice-overlay .modal-box{max-width:420px;max-height:90vh;overflow-y:auto}
 .modal-box{max-width:400px;width:100%;background:var(--card);border-radius:16px;padding:20px;text-align:center;border:2px solid var(--gold);box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .modal-box .modal-icon{font-size:44px;margin-bottom:6px}
 .modal-box .modal-title{font-size:17px;font-weight:700;margin-bottom:6px;color:var(--gold)}
@@ -242,6 +257,15 @@ button, .mg-btn, .chap, .ag-param .ap-btn, .light-card, .comp-subject{touch-acti
     <div class="modal-title" id="modal-title"></div>
     <div class="modal-txt" id="modal-txt"></div>
     <div class="acts" id="modal-acts"></div>
+  </div>
+</div>
+<div id="practice-overlay" role="dialog" aria-modal="true" aria-label="Photography practice">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+      <div class="modal-title" style="margin:0">📷 Palestra fotografica</div>
+      <button class="btn small ghost" id="practice-close" type="button">✕</button>
+    </div>
+    <div id="practice-area"></div>
   </div>
 </div>
 <!-- AdMob SDK (Capacitor/Cordova) — swap src for production build -->

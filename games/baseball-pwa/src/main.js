@@ -636,6 +636,86 @@ function recordCricketBall(logSymbol, runsAdded = 0, isWicket = false, isExtraWi
   setTimeout(prepareNextPitch, 1150);
 }
 
+/* ===================== PLAYER PITCHING TURN ===================== */
+const pitching = { pitch: null, zone: null };
+
+function resetPitchingTurn() {
+  pitching.pitch = null;
+  pitching.zone = null;
+  document.querySelectorAll("#pt-pitches [data-pitch], #pt-zones [data-zone]").forEach((b) => b.classList.remove("sel"));
+  $("pt-result").textContent = "";
+  $("pt-throw").disabled = true;
+  $("pt-throw").textContent = "Throw the pitch";
+  $("pt-throw").onclick = throwPlayerPitch;
+}
+
+function startPitchingTurn() {
+  state.phase = "pitching";
+  $("pt-inning").textContent = String(state.inning);
+  $("pt-score").textContent = `${state.homeRuns}–${state.awayRuns}`;
+  $("pitching-turn").classList.remove("hidden");
+  resetPitchingTurn();
+  document.querySelectorAll("#pt-pitches [data-pitch]").forEach((b) => {
+    b.onclick = () => {
+      pitching.pitch = b.dataset.pitch;
+      document.querySelectorAll("#pt-pitches [data-pitch]").forEach((x) => x.classList.toggle("sel", x === b));
+      $("pt-throw").disabled = !(pitching.pitch && pitching.zone);
+    };
+  });
+  document.querySelectorAll("#pt-zones [data-zone]").forEach((b) => {
+    b.onclick = () => {
+      pitching.zone = b.dataset.zone;
+      document.querySelectorAll("#pt-zones [data-zone]").forEach((x) => x.classList.toggle("sel", x === b));
+      $("pt-throw").disabled = !(pitching.pitch && pitching.zone);
+    };
+  });
+}
+
+function throwPlayerPitch() {
+  if (!pitching.pitch || !pitching.zone) return;
+  const pitchBonus = pitching.pitch === "slider" ? 0.08 : pitching.pitch === "curve" ? 0.04 : 0;
+  const zoneBonus = pitching.zone === "outside" ? 0.06 : pitching.zone === "low" ? 0.02 : -0.02;
+  const outChance = Math.max(0.30, Math.min(0.78, 0.46 + pitchBonus + zoneBonus));
+  let runs = 0;
+  let text = "";
+  if (Math.random() < outChance) {
+    text = "Strikeout / routine out. No runs scored.";
+  } else {
+    const hit = Math.random();
+    if (hit < 0.55) { runs = 1; text = "Single. One run scores."; }
+    else if (hit < 0.85) { runs = 2; text = "Double in the gap. Two runs score."; }
+    else { runs = 3; text = "Home run! Three runs score."; }
+  }
+  $("pt-result").textContent = text;
+  $("pt-throw").textContent = "Continue →";
+  $("pt-throw").onclick = () => finishPitchingTurn(runs);
+  sfxPitchWhoosh();
+}
+
+function finishPitchingTurn(runs) {
+  $("pitching-turn").classList.add("hidden");
+  state.awayRuns += runs;
+  state.outs = 0;
+  state.basesOccupied = [false, false, false];
+  if (state.inning >= state.maxInnings) {
+    if (state.homeRuns > state.awayRuns) {
+      finishGame(true, "BALLGAME · YOU WIN! 🏆");
+      return;
+    }
+    if (state.homeRuns < state.awayRuns) {
+      finishGame(false, "FINAL · TOUGH LOSS");
+      return;
+    }
+    state.inning++;
+    showCallout(`EXTRA INNINGS · INNING ${state.inning}`, `SCORE ${state.homeRuns}–${state.awayRuns}`, 1900);
+    setTimeout(prepareNextPitch, 1400);
+    return;
+  }
+  state.inning++;
+  showCallout(`INNING ${state.inning}`, runs ? `OPPONENT SCORED ${runs} (${state.homeRuns}–${state.awayRuns})` : `SHUTOUT INNING! (${state.homeRuns}–${state.awayRuns})`, 1700);
+  setTimeout(prepareNextPitch, 1400);
+}
+
 function checkGameProgress() {
   if (state.sport === "cricket") return;
   updateHUD();
@@ -657,27 +737,9 @@ function checkGameProgress() {
   if (state.outs >= 3) {
     state.outs = 0;
     state.basesOccupied = [false, false, false];
-    if (state.inning >= state.maxInnings) {
-      if (state.homeRuns === state.awayRuns) {
-        state.inning++;
-        state.awayRuns += Math.random() < 0.45 ? 1 : 0;
-        showCallout(`EXTRA INNINGS · INNING ${state.inning}`, `SCORE ${state.homeRuns}–${state.awayRuns}`, 2000);
-        setTimeout(prepareNextPitch, 1400);
-      } else {
-        const won = state.homeRuns > state.awayRuns;
-        finishGame(won, won ? "BALLGAME · YOU WIN! 🏆" : "FINAL OUT · TOUGH LOSS");
-      }
-      return;
-    }
-    state.inning++;
-    const oppScored = Math.random() < 0.42 ? 1 : 0;
-    state.awayRuns += oppScored;
-    showCallout(
-      `INNING ${state.inning}`,
-      oppScored ? `OPPONENT SCORED 1 RUN (${state.homeRuns}–${state.awayRuns})` : `SHUTOUT INNING! (${state.homeRuns}–${state.awayRuns})`,
-      1900
-    );
-    setTimeout(prepareNextPitch, 1400);
+    // The opponent's half-inning is now played by the player: choose pitch
+    // and location, then live with the result.
+    startPitchingTurn();
     return;
   }
 

@@ -179,4 +179,14 @@ h2{font-size:1.6rem;margin:6px 0 8px;background:linear-gradient(100deg,var(--cya
   .card{padding:20px 18px}
   .brand-row{gap:10px}
 }
+@media (min-width:900px){
+  .card{max-width:640px;padding:30px 34px}
+  .guide{grid-template-columns:1fr 1fr}
+  #minimap{width:150px;height:150px}
+  #weaponBox{min-width:230px;padding:11px 26px 13px}
+  #weaponName{font-size:17px}
+  #switchBtn{padding:12px 18px;font-size:14px}
+  #pauseBtn{width:48px;height:48px}
+  #hud{font-size:14px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}

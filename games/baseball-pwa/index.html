@@ -102,6 +102,29 @@
       <div class="timing-track"><i id="timing-fill"></i><span class="timing-window"></span></div>
     </div>
 
+    <!-- Player pitching turn: choose a pitch and a location, then throw -->
+    <div class="pitch-turn hidden" id="pitching-turn" role="dialog" aria-modal="true" aria-labelledby="pt-title">
+      <div class="pt-card">
+        <div class="pt-kicker">PITCHING TURN · INNING <span id="pt-inning">1</span></div>
+        <h3 id="pt-title">Retire the side</h3>
+        <p class="pt-score" id="pt-score">0–0</p>
+        <div class="pt-label">Pitch</div>
+        <div class="pt-row" id="pt-pitches">
+          <button type="button" class="pt-opt" data-pitch="fastball">⚡ Fastball</button>
+          <button type="button" class="pt-opt" data-pitch="slider">🌀 Slider</button>
+          <button type="button" class="pt-opt" data-pitch="curve">🌈 Curve</button>
+        </div>
+        <div class="pt-label">Location</div>
+        <div class="pt-row" id="pt-zones">
+          <button type="button" class="pt-opt" data-zone="high">High</button>
+          <button type="button" class="pt-opt" data-zone="low">Low</button>
+          <button type="button" class="pt-opt" data-zone="outside">Outside</button>
+        </div>
+        <button type="button" class="pt-throw" id="pt-throw" disabled>Throw the pitch</button>
+        <div class="pt-result" id="pt-result"></div>
+      </div>
+    </div>
+
     <!-- Center Callout Banner -->
     <div class="callout hidden" id="callout" role="alert">
       <div class="callout-main" id="callout-main">HOME RUN!</div>

@@ -16,6 +16,8 @@ window.TRANSLATIONS = {
   it['menu_restart'] = "Ricomincia da Capitolo 1";
   it['menu_start'] = "Inizia l'Archivio 📸";
   it['menu_agency'] = "🏢 L'Agenzia Infinita";
+  it['menu_practice'] = "📷 Palestra fotografica";
+  it['practice_title'] = "Messa a Fuoco";
   it['menu_reset'] = "🗑️ Reset Totale";
   it['menu_reset_confirm'] = "Vuoi davvero resettare?";
 
@@ -334,6 +336,8 @@ window.TRANSLATIONS = {
   en['menu_restart'] = "Restart from Chapter 1";
   en['menu_start'] = "Start the Archive 📸";
   en['menu_agency'] = "🏢 The Infinite Agency";
+  en['menu_practice'] = "📷 Photography practice";
+  en['practice_title'] = "Find the Focus";
   en['menu_reset'] = "🗑️ Full Reset";
   en['menu_reset_confirm'] = "Do you really want to reset?";
 

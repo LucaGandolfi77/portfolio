@@ -4,6 +4,7 @@ window.Minigames = {
     window.Analytics && window.Analytics.trackEvent('minigame_started', { minigameId: id });
     const fn = {
       esposizione: this._esposizione, composizione: this._composizione,
+      fuoco: this._fuoco,
       luce: this._luce, momento: this._momento, algoritmo: this._algoritmo,
       contenuto: this._contenuto, community: this._community, analytics: this._analytics,
       marketing_mix: this._marketingMix, funnel: this._funnel,
@@ -158,6 +159,72 @@ window.Minigames = {
       subj.onmousedown = (e) => start(e.clientX, e.clientY);
       document.onmousemove = (e) => move(e.clientX, e.clientY);
       document.onmouseup = end;
+    };
+    render();
+  },
+
+  // === 2b. FUOCO: choose focus point + aperture ===
+  _fuoco(area, onDone) {
+    const it = this._lang() === 'it';
+    const rounds = it ? [
+      { task: 'Ritratto: isola il soggetto vicino e sfoca lo sfondo.', focus: 'near', ap: '1.4' },
+      { task: 'Paesaggio: tieni a fuoco tutta la scena.', focus: 'mid', ap: '11' },
+      { task: 'Macro: isola il dettaglio in primo piano.', focus: 'near', ap: '2.8' }
+    ] : [
+      { task: 'Portrait: isolate the near subject and blur the background.', focus: 'near', ap: '1.4' },
+      { task: 'Landscape: keep the whole scene sharp.', focus: 'mid', ap: '11' },
+      { task: 'Macro: isolate the foreground detail.', focus: 'near', ap: '2.8' }
+    ];
+    let round = 0, score = 0;
+    const total = rounds.length * 2;
+    const render = () => {
+      if (round >= rounds.length) {
+        this._showResult(area, score, total, onDone, score >= total - 1
+          ? (it ? 'Occhio da direttore della fotografia!' : 'A cinematographer’s eye!')
+          : (it ? 'Riprova: il fuoco è una scelta, non un caso.' : 'Try again: focus is a choice, not luck.'));
+        return;
+      }
+      const r = rounds[round];
+      area.innerHTML = `
+        <div class="mg-title">${it ? 'Messa a Fuoco' : 'Find the Focus'}</div>
+        <div class="mg-sub">${r.task} (${round + 1}/${rounds.length})</div>
+        <div class="focus-scene" id="focus-scene">
+          <button type="button" class="focus-subject near" data-focus="near">🌺</button>
+          <button type="button" class="focus-subject mid" data-focus="mid">🏛️</button>
+          <button type="button" class="focus-subject far" data-focus="far">🌄</button>
+        </div>
+        <div class="focus-apertures" role="group" aria-label="Aperture">
+          ${['1.4','2.8','11'].map((v) => `<button type="button" class="btn small" data-ap="${v}">f/${v}</button>`).join('')}
+        </div>
+        <div style="text-align:center;margin-top:10px"><button class="btn primary" id="focus-shoot" disabled>${it ? '📸 Scatta' : '📸 Shoot'}</button></div>
+      `;
+      let focus = null, ap = null;
+      const scene = document.getElementById('focus-scene');
+      const shoot = document.getElementById('focus-shoot');
+      const update = () => {
+        scene.querySelectorAll('[data-focus]').forEach((el) => {
+          const selected = el.dataset.focus === focus;
+          el.classList.toggle('sel', selected);
+          const blurred = focus && ap && ap !== '11' && !selected;
+          el.style.filter = blurred ? 'blur(3px) brightness(.7)' : 'none';
+        });
+        area.querySelectorAll('[data-ap]').forEach((el) => el.classList.toggle('sel', el.dataset.ap === ap));
+        shoot.disabled = !(focus && ap);
+      };
+      area.querySelectorAll('[data-focus]').forEach((el) => {
+        el.onclick = () => { focus = el.dataset.focus; update(); };
+      });
+      area.querySelectorAll('[data-ap]').forEach((el) => {
+        el.onclick = () => { ap = el.dataset.ap; update(); };
+      });
+      shoot.onclick = () => {
+        if (!focus || !ap) return;
+        if (focus === r.focus) score++;
+        if (ap === r.ap) score++;
+        round++;
+        render();
+      };
+      update();
     };
     render();
   },
