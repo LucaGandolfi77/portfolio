@@ -10,6 +10,7 @@ import { makeBall, copyBall, step, solveLanding, envOf, R, DT } from './physics.
 import { Score } from './rules.js';
 import { PERSONALITIES, planShot, gauss } from './ai.js';
 import { WINDOWS, aimX } from './marathon.js';
+import { scaleAI } from './difficulty.js';
 
 export const M = { base: 11.885, half: 4.115, svc: 6.4, stand: 12.6, zLimit: 13.4, hitY: 1.0, tossV: 5.9 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -54,9 +55,9 @@ export function predictFlight(ball0, hitterSide, envIn, box) {
 
 export class MatchGame {
   /** @param {{hand?:string, rng?:()=>number, wide?:number, latency?:number, surface?:string, opp?:string, games?:number, firstServer?:number, names?:string[]}} o */
-  constructor({ hand = 'right', rng = Math.random, wide = 1, latency = 0, surface = 'hard', opp = 'wall', games = 3, firstServer = 0, rule = null } = {}) {
+  constructor({ hand = 'right', rng = Math.random, wide = 1, latency = 0, surface = 'hard', opp = 'wall', games = 3, firstServer = 0, rule = null, diff = 'normal', aiTweak = 1 } = {}) {
     this.hand = hand; this.rng = rng; this.latency = latency; this.env = envOf(surface); this.surface = this.env.surface || 'hard'; this.wide = wide; this.rule = rule;
-    this.ai = PERSONALITIES[opp] || PERSONALITIES.wall;
+    this.ai = scaleAI(PERSONALITIES[opp] || PERSONALITIES.wall, diff, aiTweak);
     this.score = new Score({ games, firstServer });
     this.win = Object.fromEntries(Object.entries(WINDOWS).map(([k, v]) => [k, v * (k === 'earlyIgnore' ? 1 : wide)]));
     this.phase = 'idle'; this.ball = null; this.events = []; this.last = 0; this._acc = 0;

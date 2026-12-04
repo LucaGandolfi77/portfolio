@@ -82,3 +82,9 @@ body.match #score{display:none}
 .chip[disabled]{opacity:.35;cursor:default}
 #btn-replay{position:absolute;left:50%;transform:translateX(-50%);top:calc(62% + 132px);width:min(320px,80vw);pointer-events:auto}
 #btn-judge.off{opacity:.45}
+
+#tut-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 13px system-ui,sans-serif}
+#diff-chips{display:flex;gap:6px}#diff-chips .chip{padding:7px 11px;font-size:12px}#diff-chips .chip.sel{background:var(--acc);color:#06210d;border-color:var(--acc)}
+#coach{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 74px);background:var(--panel);border:1.5px solid var(--acc);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;pointer-events:auto}
+#coach p{margin:0;font:800 16px/1.35 system-ui,sans-serif}
+#dev label{display:block;font:600 12px system-ui,sans-serif}

@@ -50,11 +50,14 @@
   <div id="prog"><i></i></div>
   <div id="last"></div>
   <div id="score" class="hidden"><b id="score-n">0</b><span id="score-best"></span></div>
+  <div id="coach" class="hidden" role="status" aria-live="polite"><p id="coach-text"></p><button id="coach-ok" class="chip sel hidden" data-i18n="tutorial.ok">OK</button><button id="coach-skip" class="chip" data-i18n="tutorial.skip">Skip tutorial</button></div>
   <div id="judge" role="status" aria-live="assertive"></div>
   <div id="over" class="hidden" role="alert"><p id="over-text"></p></div>
   <div id="board" class="hidden" aria-live="off"><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div></div>
   <div id="menu" class="hidden">
     <div id="stat" aria-live="polite"></div>
+    <div id="tut-banner" class="hidden"><span data-i18n="tutorial.banner">New here?</span><button id="btn-tut-start" class="chip sel" data-i18n="tutorial.start">Start the tutorial</button><button id="btn-tut-skip" class="chip" data-i18n="tutorial.later">Skip</button></div>
+    <div id="diff-chips" class="row" role="group" data-i18n-aria="diff.label" aria-label="Difficulty"><button class="chip" data-diff="easy" data-i18n="diff.easy">Easy</button><button class="chip sel" data-diff="normal" data-i18n="diff.normal">Normal</button><button class="chip" data-diff="hard" data-i18n="diff.hard">Hard</button></div>
     <div id="tabs" role="tablist"><button class="chip sel" data-tab="tour" data-i18n="ui.tour">World Tour</button><button class="chip" data-tab="quick" data-i18n="ui.quickT">Quick Match</button><button class="chip" data-tab="train" data-i18n="ui.train">Training</button><button class="chip" data-tab="daily" data-i18n="ui.daily">Daily</button></div>
     <div class="panel" id="p-tour"><div id="fx-list"></div></div>
     <div class="panel hidden" id="p-quick">
@@ -66,6 +69,7 @@
       <button id="btn-quick" class="btn primary"></button>
     </div>
     <div class="panel hidden" id="p-train">
+      <button id="btn-tutorial" class="btn" data-i18n="tutorial.open">Tutorial</button>
       <button id="btn-marathon" class="btn"></button><p class="sub" id="t-marathon"></p>
       <button id="btn-target" class="btn" data-i18n="ui.target">Target Rally</button><p class="sub" id="t-target"></p>
       <button id="btn-serve" class="btn" data-i18n="ui.serve">Serve Lab</button><p class="sub" id="t-serve"></p>
@@ -86,6 +90,9 @@
   </div>
   <div id="dev" class="hidden">
     <select id="dev-label"><option>forehand-topspin</option><option>backhand-slice</option><option>forehand-flat</option><option>smash</option><option>lob</option><option>drop-shot</option><option>no-swing</option></select>
+    <label>latency <input id="dev-lat" type="range" min="0" max="200" value="70"><b id="dev-lat-v">70</b> ms</label>
+    <label>timing windows <input id="dev-wide" type="range" min="50" max="200" value="100"><b id="dev-wide-v">1.00</b>×</label>
+    <label>opponent error <input id="dev-ai" type="range" min="50" max="200" value="100"><b id="dev-ai-v">1.00</b>×</label>
     <button id="dev-rec" class="chip">● Rec 3 s</button>
     <pre id="dev-out"></pre>
   </div>

@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.7.0`<br>
+**Versione:** `0.8.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.7.0`
+`0.8.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -51,6 +51,14 @@ The Bean and the courts are built by Python scripts for Blender (`blender/`, see
 (courts about 0.2 MB and 3k triangles each, the Bean 0.05 MB). The models carry **data** as glTF extras: the surface (hard or clay
 changes the bounce and the grip of the ball), the sky and fog, spawn points, which parts are the net or the wall. If a model fails to load,
 the game builds the same court and Bean in code and keeps playing. First load is about 9 MB gzipped (the tracker is most of it), checked by a test.
+
+## Tutorial and difficulty (M9)
+
+- **Tutorial**: offered to new players on the hub and always available under Training. Five steps, each advancing from what you do: welcome, one swing,
+  three returns at the wall (a missed ball resets the count), a serve into the box, then a topspin and a slice. It plays on the forgiving level and can be skipped.
+- **Difficulty** (Easy / Normal / Hard chips on the hub, saved): scales the timing windows (x1.35 / x1 / x0.8) and the opponent (speed, aim error, running).
+  Easy caps the Tour at 2 stars per match.
+- **Tuning panel** (`?dev`): sliders for the camera latency, the timing windows and the opponent's error, to calibrate with a real camera.
 
 ## Sound and line judge (M8)
 

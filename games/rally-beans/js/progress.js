@@ -4,11 +4,12 @@ import { load, store } from '../../_kit/storage.js';
 import { createCampaign, tierFor } from '../../_kit/campaign.js';
 import { grantXP, unlock, touchStreak } from '../../_kit/progression.js';
 import { FIXTURES, starsFor, nextFixture } from './tour.js';
+import { capStars } from './difficulty.js';
 import { PERSONALITIES } from './ai.js';
 import { dailyChallenge } from './daily.js';
 
 const KEY = 'rally-beans:v1';
-const DEFAULTS = { cleared: {}, xp: 0, level: 1, unlocks: [], streak: null, log: [], daily: { done: {}, wins: 0 }, training: { target: 0, marathon: 0, serveKmh: 0, serveIn: 0 }, matches: 0, wins: 0, hand: null, sound: { on: true, judge: true } };
+const DEFAULTS = { cleared: {}, xp: 0, level: 1, unlocks: [], streak: null, log: [], daily: { done: {}, wins: 0 }, training: { target: 0, marathon: 0, serveKmh: 0, serveIn: 0 }, matches: 0, wins: 0, hand: null, sound: { on: true, judge: true }, difficulty: 'normal', tutorial: 'new' };
 
 export function createProgress({ key = KEY, persist = true } = {}) {
   const state = persist ? load(key, DEFAULTS) : JSON.parse(JSON.stringify(DEFAULTS));
@@ -27,7 +28,7 @@ export function createProgress({ key = KEY, persist = true } = {}) {
     if (res.mode === 'tour' && res.fixture) {
       const f = FIXTURES.find((x) => x.id === res.fixture);
       if (f && res.won) {
-        out.stars = starsFor(res);
+        out.stars = capStars(starsFor(res), res.diff);
         const before = state.cleared[f.id] || 0;
         if (out.stars > before) { state.cleared[f.id] = out.stars; out.newStars = out.stars - before; }
         if (unlock(state, 'opp:' + f.opp)) out.unlocked.push('opp:' + f.opp);

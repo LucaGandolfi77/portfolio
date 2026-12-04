@@ -15,6 +15,8 @@ import { FIXTURES, isUnlocked, nextFixture, openedOpponents, openedCourts, tourS
 import { dailyChallenge, ruleFor } from './daily.js';
 import { TargetRally, ServeLab } from './training.js';
 import { createSound } from './sound.js';
+import { wideFor } from './difficulty.js';
+import { createTutorial, gameFor } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -31,6 +33,8 @@ const cfg = { opp: 'wall', len: 3, court: 'hard' };
 const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a, nonna: 0xb48cff, spin: 0xffd23f, mirror: 0xe8e8e8, boss: 0xff7a1a };
 const prog = createProgress();
 const sound = createSound({ on: prog.state.sound.on, judge: prog.state.sound.judge });
+let tut = null, tutTimer = 0;
+const devTune = { lat: 70, wide: 1, ai: 1 };
 let run = { game: 'match', mode: 'quick' }, hubDirty = true, tab = 'tour', rally = 0, frames = [], lastRally = null, replay = null;
 const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
 
@@ -71,7 +75,7 @@ function onSwing(ev) {
   flashAt = performance.now();
   if (DEV) $('dev-out').textContent = JSON.stringify({ ...ev, dir: { x: +ev.dir.x.toFixed(2), y: +ev.dir.y.toFixed(2) }, power: +ev.power.toFixed(2), ratio: +ev.ratio.toFixed(2), peakSpeed: +ev.peakSpeed.toFixed(1) }, null, 1);
   try { navigator.vibrate && navigator.vibrate(ev.powerShot ? [30, 30, 60] : 25); } catch (e) { /* optional */ }
-  if (game && world && !replay) { world.swing(ev); const r = game.swing(ev, performance.now()); if (r && r.type === 'hit') rally++; onGameResult(r, ev); }
+  if (game && world && !replay) { world.swing(ev); tutorialFeed({ type: 'swing' }); const r = game.swing(ev, performance.now()); if (r && r.type === 'hit') rally++; onGameResult(r, ev); }
 }
 
 /* ---------- the match (Wall Marathon) ---------- */
@@ -80,11 +84,11 @@ function updateScore() { $('score-n').textContent = game.score !== undefined ? g
 function onGameResult(r, ev) {
   if (!r) return;
   if (r.type === 'hit') {
-    sound.hit(ev, r.grade);
+    sound.hit(ev, r.grade); tutorialFeed({ type: 'hit', spin: ev.spin });
     judge(`${S.grades[r.grade]}${r.grade === 'perfect' || r.serve ? ` · ${r.kmh} km/h` : ''}`, r.grade === 'perfect' ? 'perfect' : '');
     world.burst(ev.spin === 'slice' ? 0x9bd4ff : 0xffd27a, ev.powerShot || ev.kind === 'smash');
   } else if (r.type === 'early') judge(S.grades.early, 'bad');
-  else if (r.type === 'late') judge(S.grades.late, 'bad');
+  else if (r.type === 'late') { judge(S.grades.late, 'bad'); tutorialFeed({ type: 'late' }); }
 }
 function updateBoard(b) {
   const rows = $('board').children;
@@ -103,7 +107,7 @@ function showOver(text) {
 }
 function matchSummary(e) {
   const g = e.board.games, won = e.winner === 0;
-  const res = prog.recordMatch({ mode: run.mode, fixture: run.fixture, opp: run.opp, won, gamesLost: g[1], perfects: (e.stats && e.stats.perfects) || 0 });
+  const res = prog.recordMatch({ mode: run.mode, diff: prog.state.difficulty, fixture: run.fixture, opp: run.opp, won, gamesLost: g[1], perfects: (e.stats && e.stats.perfects) || 0 });
   let t = won ? S.youWin(g[0], g[1]) : S.youLose(g[0], g[1]);
   if (res.stars) t += `\n${'★'.repeat(res.stars)}${res.newStars ? '  +' + res.newStars : ''}`;
   if (res.elo) t += `\n${res.elo.text}`;
@@ -128,7 +132,7 @@ function onGameEvents(evs) {
     soundFor(e);
     if (run.game === 'serve') {
       if (e.type === 'announce') judge(say(e.text), e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
-      if (e.type === 'point') updateLab();
+      if (e.type === 'point') { updateLab(); if (e.winner === 0) tutorialFeed({ type: 'serveIn' }); }
       if (e.type === 'match') {
         updateLab(); const L = e.lab; prog.recordTraining('serveKmh', L.best); prog.recordTraining('serveIn', L.inCount);
         showOver(`${S.msg.serveIn(L.inCount, L.serves)}\n${S.best} ${L.best} km/h · ${S.msg.serveAvg(L.avg)}`);
@@ -164,7 +168,8 @@ async function startMatch(spec) {
     finally { loadingWorld = false; }
   }
   const best = game && game.best && kind === 'marathon' ? game.best : 0;
-  const common = { hand: session.hand, wide: seated ? 1.5 : 1, latency: mode === 'camera' ? CAMERA_LATENCY_MS : 0 };
+  const diff = run.mode === 'tutorial' ? 'easy' : prog.state.difficulty || 'normal';
+  const common = { hand: session.hand, wide: wideFor(diff, seated, devTune.wide), latency: mode === 'camera' ? devTune.lat : 0 };
   const surfaceFor = () => courtEnv(world.courtMeta);
   await Promise.all([world.useCourt(run.court || cfg.court), world.upgradeBeans()]);          // the Blender models; falls back to the procedural ones
   world.setMode(kind); world.setHand(session.hand); world.resize();
@@ -175,7 +180,7 @@ async function startMatch(spec) {
     document.body.classList.add('match'); $('board').classList.add('hidden'); $('score').classList.remove('hidden'); updateLab();
     onGameEvents(game.start(performance.now() + 400));
   } else if (kind === 'match') {
-    game = new MatchGame({ ...common, surface: surfaceFor(), opp: run.opp, games: run.len, rule: run.rule ? ruleFor(run.rule) : null });
+    game = new MatchGame({ ...common, surface: surfaceFor(), opp: run.opp, games: run.len, diff, aiTweak: devTune.ai, rule: run.rule ? ruleFor(run.rule) : null });
     world.setOppColor(OPP_COLORS[run.opp]); document.body.classList.add('match');
     $('score').classList.add('hidden'); $('board').classList.remove('hidden'); updateBoard(game.board());
     onGameEvents(game.start(performance.now() + 400));
@@ -186,10 +191,12 @@ async function startMatch(spec) {
   }
 }
 function stopMatch() {
+  tut = null; clearTimeout(tutTimer); $('coach').classList.add('hidden');
   hubDirty = true; replay = null; $('btn-replay').classList.add('hidden'); game = null; kind = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
 }
 function backToMenu() {
+  tut = null; clearTimeout(tutTimer); $('coach').classList.add('hidden');
   hubDirty = true; replay = null; $('btn-replay').classList.add('hidden'); game = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
   kind = null;
@@ -203,6 +210,7 @@ $('btn-serve').addEventListener('click', () => startMatch({ game: 'serve', mode:
 $('btn-daily').addEventListener('click', () => { const c = dailyChallenge(new Date()); prog.touchDaily(new Date()); startMatch({ game: 'match', mode: 'daily', opp: c.opp, court: c.court, len: c.len, rule: c.rule }); });
 $('fx-list').addEventListener('click', (e) => { const b = e.target.closest('.fx'); if (!b || b.disabled) return; const f = FIXTURES.find((x) => x.id === b.dataset.fx); startMatch({ game: 'match', mode: 'tour', fixture: f.id, opp: f.opp, court: f.court, len: f.len }); });
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; hubDirty = true; } });
+$('diff-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-diff]'); if (!b) return; prog.state.difficulty = b.dataset.diff; prog.save(); hubDirty = true; });
 const pick = (sel, attr, set) => $(sel).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; set(b.dataset[attr]); for (const o of $(sel).children) o.classList.toggle('sel', o === b); });
 pick('opp-chips', 'opp', (v) => { cfg.opp = v; }); pick('court-chips', 'court', (v) => { cfg.court = v; }); pick('len-chips', 'len', (v) => { cfg.len = +v; });
 $('btn-replay').addEventListener('click', () => { if (lastRally && lastRally.length > 20) { replay = { i: 0, frames: lastRally }; for (const id of ['over', 'btn-play', 'btn-menu', 'btn-replay']) $(id).classList.add('hidden'); } });
@@ -212,6 +220,8 @@ function renderHub() {
   const open = openedOpponents(prog.state), courts = openedCourts(prog.state);
   if (!open.includes(cfg.opp)) cfg.opp = 'wall'; if (!courts.includes(cfg.court)) cfg.court = 'hard';
   $('stat').textContent = S.hub.stat(prog.tier.name, prog.rating, prog.state.level || 1, tourStars(prog.state), FIXTURES.length * 3);
+  for (const b of $('diff-chips').children) b.classList.toggle('sel', b.dataset.diff === (prog.state.difficulty || 'normal'));
+  $('tut-banner').classList.toggle('hidden', prog.state.tutorial !== 'new');
   for (const b of document.querySelectorAll('#tabs [data-tab]')) b.classList.toggle('sel', b.dataset.tab === tab);
   for (const k of ['tour', 'quick', 'train', 'daily']) $('p-' + k).classList.toggle('hidden', k !== tab);
   const nx = nextFixture(prog.state);
@@ -278,6 +288,35 @@ $('btn-seated').addEventListener('click', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (!tracker) return; if (document.hidden) tracker.stop(); else tracker.start(); });
 
+/* ---------- tutorial ---------- */
+function paintCoach() {
+  if (!tut) { $('coach').classList.add('hidden'); return; }
+  const id = tut.id, pr = tut.progress(), T = S.tutorial;
+  $('coach-text').textContent = tut.done ? T.done : id === 'rally' ? T.rally(pr.n) : id === 'spin' ? T.spin(pr.n) : T[id];
+  $('coach-ok').classList.toggle('hidden', id !== 'welcome' || tut.done); $('coach').classList.remove('hidden');
+}
+function tutorialStart() {
+  tut = createTutorial(); paintCoach(); $('menu').classList.add('hidden');
+}
+function tutorialFinish(skipped) {
+  prog.state.tutorial = 'done'; prog.save();
+  clearTimeout(tutTimer);
+  if (skipped) { tut = null; paintCoach(); backToMenu(); return; }
+  paintCoach(); tutTimer = setTimeout(() => { tut = null; paintCoach(); backToMenu(); }, 3500);
+}
+function tutorialFeed(ev) {
+  if (!tut || tut.done) return;
+  const before = tut.id, r = tut.feed(ev);
+  paintCoach();
+  if (r.done) return tutorialFinish(false);
+  if (r.advanced && gameFor(tut.id) !== gameFor(before)) startMatch({ game: gameFor(tut.id), mode: 'tutorial', court: 'hard' });
+}
+$('btn-tutorial').addEventListener('click', () => { if (session && session.ready) tutorialStart(); });
+$('btn-tut-start').addEventListener('click', () => { if (session && session.ready) tutorialStart(); });
+$('btn-tut-skip').addEventListener('click', () => { prog.state.tutorial = 'skipped'; prog.save(); hubDirty = true; });
+$('coach-ok').addEventListener('click', () => { tutorialFeed({ type: 'start' }); if (tut && !tut.done) startMatch({ game: 'marathon', mode: 'tutorial', court: 'hard' }); });
+$('coach-skip').addEventListener('click', () => tutorialFinish(true));
+
 /* ---------- sound ---------- */
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => sound.unlock(), { capture: true, passive: true });
 const paintSound = () => { $('btn-sound').textContent = sound.st.on ? '🔊' : '🔇'; $('btn-sound').setAttribute('aria-pressed', String(sound.st.on)); $('btn-judge').classList.toggle('off', !sound.st.judge); $('btn-judge').setAttribute('aria-pressed', String(sound.st.judge)); };
@@ -291,6 +330,8 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
   onSwing({ side: 'forehand', spin: 'topspin', kind: 'drive', ratio: 1, power: 1, powerShot: false, tPeak: performance.now(), dir: { x: 0, y: 0 }, peakSpeed: 0 });
 });
+
+for (const [id, key, f, fmt] of [['dev-lat', 'lat', 1, (v) => v], ['dev-wide', 'wide', 0.01, (v) => v.toFixed(2)], ['dev-ai', 'ai', 0.01, (v) => v.toFixed(2)]]) $(id).addEventListener('input', (e) => { devTune[key] = +e.target.value * f; $(id + '-v').textContent = fmt(devTune[key]); });
 
 /* ---------- dev recorder: records the racket-hand samples as a fixture ---------- */
 if (DEV) $('dev-rec').addEventListener('click', () => {
@@ -343,7 +384,7 @@ function frame(now) {
       drawTrail(ctx, trail, now);
     }
     // the menu appears as soon as the player is calibrated, and when a match was left
-    const showMenu = !game && !loadingWorld && state.phase === 'ready';
+    const showMenu = !game && !loadingWorld && !tut && state.phase === 'ready';
     if (showMenu && hubDirty) { hubDirty = false; renderHub(); }
     $('menu').classList.toggle('hidden', !showMenu);
     $('btn-quick').textContent = S.quick; $('btn-marathon').textContent = S.play;

@@ -49,6 +49,14 @@ const EN = {
     topspin: 'Topspin', slice: 'Slice', flat: 'Flat',
     drive: '', smash: 'Smash', lob: 'Lob', drop: 'Drop shot'
   },
+  tutorial: {
+    banner: 'New here?', start: 'Start the tutorial', later: 'Skip', open: 'Tutorial', skip: 'Skip tutorial',
+    welcome: 'Welcome! Your hand is the racket. Tap OK, then swing once like a forehand.', ok: 'OK',
+    swing: 'Swing once, like a forehand!', rally: (n) => `Hit the ball back to the wall: ${n} of 3. Swing when the ring closes.`,
+    serve: 'Now the serve: swing when the ring closes and land it in the box.',
+    spin: (n) => `Try both: swing upwards for topspin, then chop downwards for a slice (${n} of 2).`, done: 'Tutorial done. You are ready: try the World Tour!'
+  },
+  diff: { label: 'Difficulty', easy: 'Easy', normal: 'Normal', hard: 'Hard' },
   ui: {
     tour: 'World Tour', quickT: 'Quick Match', train: 'Training', daily: 'Daily',
     opp: 'Opponent', court: 'Court', length: 'Match length', len1: '1 game', len3: '3 games', len6: 'Full set',
@@ -119,6 +127,14 @@ const IT = {
   rally: (n) => `${n} di fila`,
   loadingCourt: 'Preparo il campo…',
   shot: { forehand: 'Dritto', backhand: 'Rovescio', topspin: 'Topspin', slice: 'Slice', flat: 'Piatto', drive: '', smash: 'Smash', lob: 'Pallonetto', drop: 'Smorzata' },
+  tutorial: {
+    banner: 'Nuovo qui?', start: 'Avvia il tutorial', later: 'Salta', open: 'Tutorial', skip: 'Salta il tutorial',
+    welcome: 'Benvenuto! La tua mano è la racchetta. Tocca OK, poi fai un colpo come un dritto.', ok: 'OK',
+    swing: 'Fai un colpo, come un dritto!', rally: (n) => `Rimanda la palla al muro: ${n} su 3. Colpisci quando l’anello si chiude.`,
+    serve: 'Ora il servizio: colpisci quando l’anello si chiude e mettila nel box.',
+    spin: (n) => `Prova entrambi: colpo verso l’alto per il topspin, poi taglio verso il basso per lo slice (${n} su 2).`, done: 'Tutorial finito. Sei pronto: prova il World Tour!'
+  },
+  diff: { label: 'Difficoltà', easy: 'Facile', normal: 'Normale', hard: 'Difficile' },
   ui: {
     tour: 'World Tour', quickT: 'Partita veloce', train: 'Allenamento', daily: 'Del giorno',
     opp: 'Avversario', court: 'Campo', length: 'Durata', len1: '1 game', len3: '3 game', len6: 'Set intero',

@@ -10,6 +10,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.8.0] - 2026-12-04
+
+### Added
+
+- Tutorial guidato (milestone M9) in cinque passi, proposto ai nuovi giocatori e sempre riaprendibile da Training, saltabile.
+- Difficoltà Facile / Normale / Difficile: finestre di timing e forza dell'avversario; in Facile il Tour dà al massimo 2 stelle.
+- Pannello `?dev` con slider per latenza, finestre di timing ed errore dell'avversario.
+- Test: scala della difficoltà, limite delle stelle, macchina a stati del tutorial; e2e per difficoltà e tutorial.
+
 ## [0.7.0] - 2026-12-04
 
 ### Added

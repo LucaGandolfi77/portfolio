@@ -366,3 +366,39 @@ test('Sound: the mute and the judge switches work, are saved, and sound events n
   await page.evaluate(() => { const g = window.__dbg.game; g.phase = 'over'; g.events.push({ type: 'announce', text: 'Deuce', kind: 'info' }, { type: 'bounce', x: 0, z: 0 }, { type: 'point', winner: 0, reason: 'net', board: g.board() }, { type: 'match', winner: 0, board: { ...g.board(), games: [1, 0] }, stats: {} }); });
   await expect(page.locator('#over')).toBeVisible({ timeout: 5000 });
 });
+
+/* ---------------- M9: tutorial and difficulty ---------------- */
+test('Difficulty: the chips change the timing windows and are saved', async ({ page }) => {
+  await page.click('#btn-pointer');
+  await page.click('#diff-chips [data-diff="easy"]');
+  await page.click('#tabs [data-tab="train"]'); await page.click('#btn-marathon');
+  await page.waitForFunction(() => window.__dbg.game, null, { timeout: 30000 });
+  const easy = await page.evaluate(() => window.__dbg.game.win.ok);
+  await page.click('#btn-back');
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  await page.click('#btn-pointer');
+  await expect(page.locator('#diff-chips [data-diff="easy"]')).toHaveClass(/sel/);
+  await page.click('#diff-chips [data-diff="hard"]');
+  await page.click('#tabs [data-tab="train"]'); await page.click('#btn-marathon');
+  await page.waitForFunction(() => window.__dbg.game, null, { timeout: 30000 });
+  expect(easy).toBeGreaterThan(await page.evaluate(() => window.__dbg.game.win.ok));
+});
+
+test('Tutorial: a new player is offered it, the steps advance from what they do, and finishing is remembered', async ({ page }) => {
+  await fresh(page);
+  await page.click('#btn-pointer');
+  await expect(page.locator('#tut-banner')).toBeVisible();
+  await page.click('#btn-tut-start');
+  await expect(page.locator('#coach')).toBeVisible(); await expect(page.locator('#menu')).toBeHidden();
+  await page.click('#coach-ok');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'marathon', null, { timeout: 30000 });
+  await expect(page.locator('#coach-text')).toContainText('Swing once');
+  for (let i = 0; i < 2; i++) { await swipeAt(page, await nextBall(page)); await page.waitForTimeout(200); }
+  await expect(page.locator('#coach-text')).toContainText('of 3');
+  await page.click('#coach-skip');
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#tut-banner')).toBeHidden();
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  await page.click('#btn-pointer');
+  await expect(page.locator('#tut-banner')).toBeHidden();
+});
