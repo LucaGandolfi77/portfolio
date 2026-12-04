@@ -1,17 +1,17 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-05
 
 ## Stato del progetto
 
-Fasi P0–P3: otto personaggi, cinque isole con campioni e boss, viaggi da 5 o 10 minuti. Non è ancora stato provato su dispositivi reali.
+Fasi P0–P4: porto con cantiere, bestiario e trofei; otto personaggi, cinque isole con campioni e boss, viaggi da 5 o 10 minuti. Non è ancora stato provato su dispositivi reali.
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -45,6 +45,11 @@ Models (`BLENDER=/path/to/blender` if it is not on the PATH):
 ```bash
 node games/stormtide/scripts/build-models.mjs
 ```
+
+**P4:** the harbour. Doubloons buy nine permanent upgrades (each one shows on your
+Blender-built ship) and five locked crew members; the bestiary records every enemy
+defeated and twelve achievements pay doubloons. The save is versioned and local
+(`stormtide.v1`).
 
 **P3:** five islands (Coral Shoals, Fogbone Isle, Ember Reef, Frostmast Wreck, Iron
 Admiralty Fortress), each with its own enemies, ground, decor, a mid-run champion and

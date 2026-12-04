@@ -25,12 +25,14 @@ export function xpForLevel(level) {
 
 const f32 = n => new Float32Array(n);
 
-export function createRun({ seed = 1, crew = 'marla', island = 'shoals', duration = 300, maxEnemies = 400 } = {}) {
+export function createRun({ seed = 1, crew = 'marla', island = 'shoals', duration = 300, maxEnemies = 400, upgrades = {} } = {}) {
   const c = crewById(crew);
   const E = CAP.enemies, S = CAP.shots, G = CAP.gems, F = CAP.fx;
   const s = {
     rng: createRng(seed), crew: c, island: ISLANDS[island] || ISLANDS.shoals,
     duration, maxEnemies, spawnRadius: 17,
+    /* permanent ship upgrades, as stat bonuses; tally counts defeats per enemy type */
+    bonus: upgrades, tally: new Uint32Array(ENEMY_TYPES.length),
     t: 0, over: false, won: false, offer: null, pendingLevels: 0,
     still: 0, puddleCd: 0, ult: null,
     /* time stretch for longer voyages; boss is {type, hp, maxHp} while one is alive */
@@ -92,6 +94,11 @@ export function recalc(s) {
     if (def.stat === 'armor') armor += def.per * r.level;
     else if (def.stat === 'regen') regen += def.per * r.level;
     else mul[def.stat] += def.per * r.level;
+  }
+  for (const [stat, v] of Object.entries(s.bonus)) {
+    if (stat === 'armor') armor += v;
+    else if (stat === 'regen') regen += v;
+    else mul[stat] += v;
   }
   if (s.crew.passive === 'hpPerLevel') mul.maxHp += 0.03 * (p.level - 1);
   const maxHp = Math.round(b.hp * mul.maxHp);
@@ -214,6 +221,7 @@ function killEnemy(s, i) {
   const e = s.enemies, p = s.player, def = DEFS[e.type[i]];
   e.dead[i] = 1;
   p.kills++;
+  s.tally[e.type[i]]++;
   p.ult = Math.min(p.ultMax, p.ult + (def.elite ? 6 : 1));
   s.minds.delete(e.uid[i]);
   if (def.boss) {
@@ -1008,3 +1016,11 @@ export function step(s, input, dt = STEP) {
 
 /* doubloons earned by a finished run */
 export const runReward = s => s.player.gold + Math.floor(s.player.kills / 40) + (s.won ? 25 : 0);
+
+/* what the harbour needs to know once a voyage ends */
+export const runSummary = s => ({
+  crew: s.crew.id, island: s.island.id, duration: s.duration, t: s.t, won: s.won,
+  kills: s.player.kills, level: s.player.level, reward: runReward(s),
+  evolved: s.weapons.filter(w => WEAPONS[w.id].evolved).length,
+  tally: Object.fromEntries(ENEMY_TYPES.map((t, i) => [t, s.tally[i]])),
+});

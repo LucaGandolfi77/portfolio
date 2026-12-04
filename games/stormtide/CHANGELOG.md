@@ -4,6 +4,21 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+Fase P4: il porto. Non ancora provata su dispositivi reali.
+
+### Added
+
+- Cantiere con nove potenziamenti permanenti, visibili sulla nave modellata in Blender.
+- Bestiario con i ritratti di nemici e boss e il conto delle sconfitte.
+- Dodici trofei che pagano dobloni.
+- Salvataggio con migrazione e cancellazione in due tocchi.
+
+### Changed
+
+- Bruno, Ines, Doc Otto, Rhea e Sable si sbloccano con i dobloni.
+
 ## [0.4.0] - 2026-12-05
 
 Fase P3: isole e boss. Non ancora provata su dispositivi reali.

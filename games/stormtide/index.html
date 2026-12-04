@@ -21,6 +21,14 @@
     <h1>STORMTIDE <span>CREW</span></h1>
     <p data-i18n="tagline"></p>
   </header>
+  <p id="purse"></p>
+  <nav id="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="sail" data-i18n="tabSail"></button>
+    <button type="button" role="tab" data-tab="ship" data-i18n="tabShip"></button>
+    <button type="button" role="tab" data-tab="beasts" data-i18n="tabBeasts"></button>
+    <button type="button" role="tab" data-tab="trophies" data-i18n="tabTrophies"></button>
+  </nav>
+  <div id="tab-sail" class="tab">
   <section aria-labelledby="crew-title">
     <h2 id="crew-title" data-i18n="crewTitle"></h2>
     <div id="crew" class="cards"></div>
@@ -34,6 +42,17 @@
   </section>
   <button type="button" id="play" class="big" data-i18n="play"></button>
   <p id="best" class="muted"></p>
+  </div>
+  <div id="tab-ship" class="tab" hidden>
+    <img id="ship" alt="">
+    <p class="muted" data-i18n="shipHint"></p>
+    <ul class="list"></ul>
+  </div>
+  <div id="tab-beasts" class="tab" hidden><div id="beasts"></div></div>
+  <div id="tab-trophies" class="tab" hidden>
+    <ul id="trophies" class="list"></ul>
+    <button type="button" id="reset"></button>
+  </div>
   <footer>
     <a href="../../index.html" data-i18n="home"></a>
     <button type="button" id="lang"></button>
@@ -81,6 +100,7 @@
   <div class="panel">
     <h2 id="end-title"></h2>
     <dl id="end-stats"></dl>
+    <div id="end-trophies"></div>
     <div id="end-gear" class="gear"></div>
     <div class="row">
       <button type="button" id="again" class="big" data-i18n="again"></button>

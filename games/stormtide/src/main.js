@@ -6,21 +6,26 @@ import { load, store } from '../../_kit/storage.js';
 import { CREW, crewById, ULTS } from './data/crew.js';
 import { ISLANDS } from './data/islands.js';
 import { WEAPONS, RELICS, FILLERS } from './data/gear.js';
-import { createRun, step, chooseCard, runReward, STEP, FX } from './sim/run.js';
+import { createRun, step, chooseCard, runSummary, STEP, FX } from './sim/run.js';
 import { botInput, botPick } from './sim/bot.js';
 import { createInput } from './ui/input.js';
+import { CREW_COST, ACHIEVEMENTS } from './data/meta.js';
+import { DEFAULT_SAVE, migrate, bonuses, unlockCrew, applyRun, checkAchievements } from './meta/save.js';
+import { renderShipyard, renderBestiary, renderTrophies } from './ui/harbor.js';
 
 const i18n = createI18n({ en, it });
 const t = (k, v) => i18n.t(k, v);
 const $ = id => document.getElementById(id);
 const SAVE = 'stormtide.v1';
-const save = load(SAVE, { crew: 'marla', island: 'shoals', voyage: 300, bestTime: 0, bestKills: 0, doubloons: 0, runs: 0 });
+let save = migrate(load(SAVE, {}));
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
 if (DEMO && params.get('crew')) save.crew = params.get('crew');
 if (DEMO && params.get('island')) save.island = params.get('island');
 if (!ISLANDS[save.island]) save.island = 'shoals';
-if (save.voyage !== 600) save.voyage = 300;
+const persist = () => { if (!DEMO) store(SAVE, save); };
+/* the crew card being looked at: it may still be locked, the saved captain never is */
+let peek = save.crew, tab = 'sail', resetArmed = false;
 
 /* ---------- quality ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -52,28 +57,57 @@ function fmt(sec) { const s = Math.floor(sec); return `${Math.floor(s / 60)}:${S
 function renderMenu() {
   i18n.apply();
   $('lang').textContent = i18n.getLang() === 'it' ? 'English' : 'Italiano';
-  const crew = $('crew');
-  crew.replaceChildren(...CREW.map(c => {
+  $('purse').textContent = t('doubloons', { n: save.doubloons });
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  for (const n of ['sail', 'ship', 'beasts', 'trophies']) $(`tab-${n}`).hidden = n !== tab;
+  if (tab === 'ship') renderShipyard($('tab-ship'), save, t, () => { persist(); renderMenu(); });
+  if (tab === 'beasts') renderBestiary($('beasts'), save, t);
+  if (tab === 'trophies') {
+    renderTrophies($('trophies'), save, t);
+    $('reset').textContent = t(resetArmed ? 'resetAsk' : 'reset');
+  }
+  const aboard = id => save.unlocked.includes(id);
+  $('crew').replaceChildren(...CREW.map(c => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = c.ready ? '' : 'locked';
-    b.setAttribute('aria-pressed', String(save.crew === c.id));
-    b.innerHTML = `<span class="ico">${c.icon}</span><b>${c.name}</b><small>${c.ready ? c.title : t('soon')}</small>`;
-    b.onclick = () => { save.crew = c.id; store(SAVE, save); renderMenu(); if (mode === 'attract') attract(); };
+    b.className = aboard(c.id) ? '' : 'locked';
+    b.setAttribute('aria-pressed', String(peek === c.id));
+    b.innerHTML = `<span class="ico">${c.icon}</span><b>${c.name}</b><small>${aboard(c.id) ? c.title : `🔒 ${CREW_COST[c.id]} 🪙`}</small>`;
+    b.onclick = () => {
+      peek = c.id;
+      if (aboard(c.id)) { save.crew = c.id; persist(); if (mode === 'attract') attract(); }
+      renderMenu();
+    };
     return b;
   }));
-  const c = crewById(save.crew);
+  const c = crewById(peek);
   const ult = t(`ults.${c.ult}.name`);
-  $('crew-info').innerHTML = `<p><b>${c.name} “${c.title}”</b>${c.ready ? '' : ` · ${t('soon')}`}</p>
+  $('crew-info').innerHTML = `<p><b>${c.name} “${c.title}”</b>${aboard(c.id) ? '' : ` · ${t('locked')}`}</p>
     <p>${WEAPONS[c.weapon] ? `${WEAPONS[c.weapon].icon} ${t(`weapons.${c.weapon}.name`)} · ` : ''}${t(`passives.${c.passive}`)}</p>
     ${ULTS[c.ult] ? `<p>✨ ${ult}: ${t(`ults.${c.ult}.desc`)}</p>` : ''}`;
+  if (!aboard(c.id)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'unlock';
+    b.textContent = t('unlock', { n: CREW_COST[c.id] });
+    b.disabled = save.doubloons < CREW_COST[c.id];
+    b.onclick = () => {
+      if (!unlockCrew(save, c.id)) return;
+      save.crew = c.id;
+      checkAchievements(save);
+      persist();
+      if (mode === 'attract') attract();
+      renderMenu();
+    };
+    $('crew-info').append(b);
+  }
   $('islands').replaceChildren(...Object.values(ISLANDS).map(isl => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = isl.ready ? '' : 'locked';
     b.setAttribute('aria-pressed', String(save.island === isl.id));
     b.innerHTML = `<span class="ico">${isl.icon}</span><b>${t(`islands.${isl.id}`)}</b><small>${isl.ready ? t(`bosses.${isl.boss}`) : t('soon')}</small>`;
-    b.onclick = () => { if (isl.ready) { save.island = isl.id; store(SAVE, save); renderMenu(); if (mode === 'attract') attract(); } };
+    b.onclick = () => { if (isl.ready) { save.island = isl.id; persist(); renderMenu(); if (mode === 'attract') attract(); } };
     return b;
   }));
   $('voyage').replaceChildren(...[[300, 'quick'], [600, 'full']].map(([sec, key]) => {
@@ -81,19 +115,25 @@ function renderMenu() {
     b.type = 'button';
     b.setAttribute('aria-pressed', String(save.voyage === sec));
     b.textContent = t(key);
-    b.onclick = () => { save.voyage = sec; store(SAVE, save); renderMenu(); };
+    b.onclick = () => { save.voyage = sec; persist(); renderMenu(); };
     return b;
   }));
-  $('play').disabled = !c.ready;
-  $('best').textContent = (save.runs ? t('best', { t: fmt(save.bestTime), k: save.bestKills }) : t('noBest')) + ' · ' + t('doubloons', { n: save.doubloons });
+  $('play').disabled = !(DEMO || aboard(peek));
+  $('best').textContent = save.runs ? t('best', { t: fmt(save.bestTime), k: save.bestKills }) : t('noBest');
 }
 $('lang').onclick = () => { i18n.setLang(i18n.getLang() === 'it' ? 'en' : 'it'); renderMenu(); };
 $('play').onclick = () => start();
+for (const b of $('tabs').children) b.onclick = () => { tab = b.dataset.tab; resetArmed = false; $('menu').scrollTop = 0; renderMenu(); };
+$('reset').onclick = () => {
+  if (resetArmed) { save = migrate(DEFAULT_SAVE); peek = save.crew; persist(); attract(); }
+  resetArmed = !resetArmed;
+  renderMenu();
+};
 
 /* ---------- run ---------- */
 async function start() {
   await ensureView();
-  run = createRun({ seed: (Math.random() * 2 ** 31) | 0, crew: save.crew, island: save.island, duration: DEMO && params.get('dur') ? Number(params.get('dur')) : save.voyage, maxEnemies: quality.maxEnemies });
+  run = createRun({ seed: (Math.random() * 2 ** 31) | 0, crew: save.crew, island: save.island, duration: DEMO && params.get('dur') ? Number(params.get('dur')) : save.voyage, maxEnemies: quality.maxEnemies, upgrades: bonuses(save) });
   view.setIsland(save.island);
   view.setCaptain(run.crew);
   $('banner').hidden = $('bossbar').hidden = true;
@@ -195,14 +235,15 @@ function finish(quit = false) {
   mode = 'end';
   $('hud').hidden = $('zone').hidden = true;
   $('pause').hidden = $('levelup').hidden = true;
-  const reward = runReward(run);
-  if (!DEMO) {
-    save.runs++;
-    save.doubloons += reward;
-    if (run.t > save.bestTime) save.bestTime = Math.floor(run.t);
-    save.bestKills = Math.max(save.bestKills, run.player.kills);
-    store(SAVE, save);
-  }
+  const summary = runSummary(run), reward = summary.reward;
+  const earned = DEMO ? [] : applyRun(save, summary);
+  persist();
+  $('end-trophies').replaceChildren(...earned.map(id => {
+    const a = ACHIEVEMENTS.find(x => x.id === id);
+    const p = document.createElement('p');
+    p.textContent = `${a.icon} ${t('newAchievement', { name: t(`achievements.${id}.name`), n: a.reward })}`;
+    return p;
+  }));
   $('end-title').textContent = run.won ? t('victory') : t('defeat');
   const rows = [[t('sTime'), fmt(run.t)], [t('sKills'), run.player.kills], [t('sLevel'), run.player.level], [t('sReward'), `+${reward}`]];
   $('end-stats').replaceChildren(...rows.flatMap(([k, v]) => {
@@ -297,6 +338,7 @@ function frame(now) {
 }
 
 /* ---------- boot ---------- */
+checkAchievements(save);
 i18n.onChange(renderMenu);
 renderMenu();
 registerSW('./sw.js');

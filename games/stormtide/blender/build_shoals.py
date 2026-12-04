@@ -9,7 +9,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 from common import Piece, export, reset, rot, TAU  # noqa: E402
@@ -558,6 +558,82 @@ def fortress():
     finish(p)
 
 
+# ---------------- the ship in the harbour (bow towards -Y) ----------------
+
+def ship():
+    reset()
+    wood, dark, light, gold, iron = "8a5a32", "5a361e", "c99a63", "f2c14e", "4a5260"
+    p = Piece("base")
+    p.ball((0, 0, 0.55), (0.75, 1.7, 0.55), wood, seg=18, rings=10)
+    p.box((0, 0, 0.92), (1.3, 2.6, 0.14), light, bevel=0.06)
+    p.box((0, 1.15, 1.2), (1.15, 0.8, 0.5), wood, bevel=0.06)
+    p.box((0, 1.15, 1.48), (1.25, 0.9, 0.08), light, bevel=0.02)
+    p.tube((0, -1.4, 0.85), (0, -2.4, 1.45), 0.08, dark, r2=0.04, sides=7)
+    p.tube((0, -0.1, 0.9), (0, -0.1, 3.5), 0.09, dark, r2=0.05, sides=8)
+    p.tube((-0.75, -0.1, 3.0), (0.75, -0.1, 3.0), 0.045, dark, sides=6)
+    p.box((0, -0.18, 2.55), (1.15, 0.03, 0.8), "e8dfc8")
+    p.box((0.3, -0.1, 3.45), (0.55, 0.03, 0.3), "c8402e")
+    finish(p)
+    p = Piece("hull")  # oak bands and a figurehead
+    for z, w in ((0.62, 0.77), (0.38, 0.7)):
+        p.torus((0, 0, z), 1.0, 0.04, dark, seg=28, sides=5, r=Matrix.Diagonal((w, 1.68, 1, 1)))
+    p.ball((0, -1.75, 0.95), (0.17, 0.2, 0.2), gold)
+    p.tube((0, -1.55, 0.7), (0, -1.74, 0.95), 0.1, gold, sides=7)
+    finish(p)
+    p = Piece("sails")
+    p.tube((0, 0.75, 0.9), (0, 0.75, 2.8), 0.07, dark, r2=0.04, sides=8)
+    p.tube((-0.55, 0.75, 2.5), (0.55, 0.75, 2.5), 0.035, dark, sides=6)
+    p.box((0, 0.68, 2.15), (0.85, 0.03, 0.65), "e0a526")
+    p.blade((0, -2.3, 1.45), (0, -0.25, 3.0), 0.13, "f4efe1", thick=0.02)
+    finish(p)
+    p = Piece("cannons")
+    for s in SIDES:
+        for y in (-0.6, 0.0, 0.6):
+            p.tube((s * 0.6, y, 0.7), (s * 1.02, y, 0.7), 0.11, "2e3440", r2=0.09, sides=9)
+            p.torus((s * 1.0, y, 0.7), 0.1, 0.025, gold, seg=9, sides=4, r=rot(0, math.pi / 2, 0))
+    finish(p)
+    p = Piece("plating")
+    for s in SIDES:
+        for y in (-0.9, -0.3, 0.3, 0.9):
+            p.box((s * 0.69, y, 0.94), (0.12, 0.5, 0.26), iron, bevel=0.03)
+            p.ball((s * 0.76, y, 0.94), 0.04, gold, seg=6, rings=4)
+    finish(p)
+    p = Piece("lantern")
+    for x in (-0.5, 0.5):
+        p.tube((x, 1.5, 1.45), (x, 1.5, 1.9), 0.03, dark, sides=6)
+        p.ball((x, 1.5, 2.0), (0.13, 0.13, 0.16), "ffd66b", glow=True)
+        p.tube((x, 1.5, 2.12), (x, 1.5, 2.24), 0.15, iron, r2=0.0, sides=8)
+    finish(p)
+    p = Piece("bell")
+    for x in (-0.2, 0.2):
+        p.tube((x, -1.05, 0.95), (x, -1.05, 1.5), 0.035, dark, sides=6)
+    p.box((0, -1.05, 1.52), (0.5, 0.09, 0.09), dark)
+    p.tube((0, -1.05, 1.46), (0, -1.05, 1.18), 0.07, gold, r2=0.16, sides=10)
+    finish(p)
+    p = Piece("net")
+    for k in range(6):
+        y = -0.7 + k * 0.2
+        p.tube((0.7, y, 1.0), (0.98, y + 0.15, 0.25), 0.018, "d9c9a3", sides=4)
+        p.tube((0.7, y + 0.2, 1.0), (0.98, y + 0.05, 0.25), 0.018, "d9c9a3", sides=4)
+    for z, x in ((0.75, 0.79), (0.5, 0.89)):
+        p.tube((x, -0.72, z), (x, 0.5, z), 0.018, "d9c9a3", sides=4)
+    finish(p)
+    p = Piece("galley")
+    p.box((-0.3, 0.35, 1.12), (0.4, 0.4, 0.28), iron, bevel=0.04)
+    p.tube((-0.3, 0.35, 1.25), (-0.3, 0.35, 1.45), 0.15, "d9762e", r2=0.19, sides=10)
+    p.tube((-0.45, 0.45, 1.2), (-0.45, 0.45, 1.85), 0.06, "2e3440", sides=7)
+    for k in range(3):
+        p.ball((-0.45 + k * 0.07, 0.45 + k * 0.05, 2.0 + k * 0.2), 0.08 + k * 0.025, "f4fbff", seg=7, rings=5)
+    finish(p)
+    p = Piece("hold")
+    p.box((0.28, -0.55, 1.14), (0.45, 0.32, 0.28), wood, bevel=0.03)
+    p.box((0.28, -0.55, 1.14), (0.48, 0.07, 0.3), gold)
+    for k in range(7):
+        p.ball((0.12 + (k % 4) * 0.11, -0.62 + (k % 3) * 0.07, 1.31), (0.07, 0.07, 0.03), gold, seg=8, rings=4)
+    finish(p)
+    export("ship.glb")
+
+
 # ---------------- gear and pickups ----------------
 
 def gear():
@@ -655,6 +731,7 @@ def gear():
 enemies()
 decor()
 bosses()
+ship()
 for _name, _build in (("fogbone", fogbone), ("ember", ember), ("frostmast", frostmast), ("fortress", fortress)):
     isle_decor(_name, _build)
 gear()
