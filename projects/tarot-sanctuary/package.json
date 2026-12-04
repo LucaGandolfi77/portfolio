@@ -33,7 +33,7 @@
   "versioning": {
     "id": "tarot-sanctuary",
     "type": "project",
-    "status": "live",
+    "status": "stable",
     "releaseDate": "2026-12-04"
   }
 }

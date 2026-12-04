@@ -19,9 +19,16 @@
     <link rel="modulepreload" crossorigin href="./assets/jszip-DHpTrJhl.js">
     <link rel="modulepreload" crossorigin href="./assets/lamejs-DclS6pra.js">
     <link rel="stylesheet" crossorigin href="./assets/index-B99LYDw3.css">
-  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <link rel="manifest" href="./manifest.webmanifest">  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/voxforge-studio/site/">
+  </head>
   <body>
+    <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">VoxForge Studio — Neural TTS to MP3</h1>
     <div id="app"></div>
     <noscript>VoxForge Studio requires JavaScript and WebAssembly/WebGPU.</noscript>
+      <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+      }
+    </script>
   </body>
 </html>

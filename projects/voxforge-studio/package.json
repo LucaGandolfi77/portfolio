@@ -35,7 +35,7 @@
   "versioning": {
     "id": "voxforge-studio",
     "type": "project",
-    "status": "live",
+    "status": "stable",
     "releaseDate": "2026-12-03"
   }
 }

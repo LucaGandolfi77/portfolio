@@ -41,6 +41,7 @@ self.addEventListener('install', event => {
   );
 });
 
+// versioning:cleanup
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(names => Promise.all(

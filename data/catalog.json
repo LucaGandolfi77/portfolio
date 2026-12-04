@@ -663,8 +663,8 @@
       "type": "game",
       "title": "Cena della Ditta 2026",
       "version": "1.0.0",
-      "status": "active",
-      "statusLabel": "active",
+      "status": "stable",
+      "statusLabel": "Stable",
       "updated": "2026-12-03",
       "url": "games/cdd/index.html",
       "dir": "games/cdd",
@@ -4453,8 +4453,8 @@
       "type": "project",
       "title": "Arcana Sanctuary 3D — Tarot & Oracle",
       "version": "1.0.0",
-      "status": "live",
-      "statusLabel": "live",
+      "status": "stable",
+      "statusLabel": "Stable",
       "updated": "2026-12-04",
       "url": "projects/tarot-sanctuary/site/index.html",
       "dir": "projects/tarot-sanctuary",
@@ -4464,7 +4464,7 @@
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/tarot-sanctuary/CHANGELOG.md",
       "preRelease": false,
       "pwa": {
-        "manifest": "projects/tarot-sanctuary/site/manifest.webmanifest",
+        "manifest": "projects/tarot-sanctuary/public/manifest.webmanifest",
         "serviceWorker": "projects/tarot-sanctuary/site/sw.js"
       }
     },
@@ -4710,8 +4710,8 @@
       "type": "project",
       "title": "VoxForge Studio — Neural TTS to MP3",
       "version": "1.0.0",
-      "status": "live",
-      "statusLabel": "live",
+      "status": "stable",
+      "statusLabel": "Stable",
       "updated": "2026-12-03",
       "url": "projects/voxforge-studio/site/index.html",
       "dir": "projects/voxforge-studio",
@@ -4721,7 +4721,7 @@
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/voxforge-studio/CHANGELOG.md",
       "preRelease": false,
       "pwa": {
-        "manifest": "projects/voxforge-studio/site/manifest.webmanifest",
+        "manifest": "projects/voxforge-studio/public/manifest.webmanifest",
         "serviceWorker": "projects/voxforge-studio/site/sw.js"
       }
     },

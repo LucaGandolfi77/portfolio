@@ -2,7 +2,7 @@
 
 <!-- versioning:start -->
 **Versione:** `1.0.0`<br>
-**Stato:** Active<br>
+**Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-03
 
 ## Stato del progetto
