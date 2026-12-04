@@ -1,5 +1,5 @@
 import { AuraRenderer } from './renderer.js';
-import { createSegmenter } from './segmenter.js';
+import { createPeopleSegmenter } from './segmenter.js';
 import { maskToAlpha, auraColors, PALETTE_IDS } from './mask.js';
 import { STRINGS, pickLang } from './i18n.js';
 
@@ -81,7 +81,7 @@ async function start() {
     await openCamera();
     step = 'errModel';
     status(text.loading);
-    segmenter ||= await createSegmenter();
+    segmenter ||= await createPeopleSegmenter();
     status('');
     $('welcome').hidden = true;
     $('controls').hidden = false;
@@ -103,17 +103,10 @@ async function start() {
 function segment(now) {
   if (video.readyState < 2 || video.currentTime === lastFrame) return;
   lastFrame = video.currentTime;
-  segmenter.segmentForVideo(video, now, (result) => {
-    const masks = result.confidenceMasks;
-    if (!masks?.length) return;
-    const mask = masks[masks.length - 1];
-    const size = mask.width * mask.height;
-    if (alpha.length !== size) alpha = new Uint8Array(size);
-    const coverage = maskToAlpha(mask.getAsFloat32Array(), alpha);
-    if (coverage > 0.01) lastSeen = now;
-    renderer.upload(video, video.videoWidth, video.videoHeight, alpha, mask.width, mask.height);
-    for (const m of masks) m.close();
-  });
+  const { confidence, width, height } = segmenter(video, now);
+  if (alpha.length !== width * height) alpha = new Uint8Array(width * height);
+  if (maskToAlpha(confidence, alpha) > 0.005) lastSeen = now;
+  renderer.upload(video, video.videoWidth, video.videoHeight, alpha, width, height);
 }
 
 function snapshot() {

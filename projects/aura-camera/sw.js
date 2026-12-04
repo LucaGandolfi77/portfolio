@@ -9,7 +9,10 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 
 /* Aura Camera — service worker */
 const CACHE = __VERSIONED_CACHE_NAME;
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+const MODELS = [
+  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+  'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/latest/efficientdet_lite0.tflite'
+];
 const ASSETS = [
   './',
   './index.html',
@@ -23,13 +26,14 @@ const ASSETS = [
   './js/mask.js',
   './js/renderer.js',
   './js/segmenter.js',
+  './js/people.js',
   './js/i18n.js',
   '../vision-lab/js/vendor/mediapipe/vision_bundle.js',
   '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_internal.js',
   '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_internal.wasm',
   '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js',
   '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm',
-  MODEL
+  ...MODELS
 ];
 
 self.addEventListener('install', (event) => {
@@ -53,7 +57,7 @@ self.addEventListener('fetch', (event) => {
     const hit = await cache.match(request);
     if (hit) return hit;
     const response = await fetch(request);
-    return request.url === MODEL || request.url.startsWith(self.location.origin) ? keep(response) : response;
+    return MODELS.includes(request.url) || request.url.startsWith(self.location.origin) ? keep(response) : response;
   }));
 });
 

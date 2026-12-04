@@ -23,13 +23,13 @@ PWA mobile: rileva le persone dalla fotocamera, disegna un alone luminoso attorn
 ## Come funziona
 
 1. `getUserMedia` (camera posteriore o frontale, quest'ultima specchiata).
-2. MediaPipe `ImageSegmenter` con il modello *selfie segmenter* (GPU, ripiego CPU).
+2. MediaPipe `ObjectDetector` (*EfficientDet-Lite0*) trova fino a 5 persone; `ImageSegmenter` (*selfie segmenter*) ritaglia ciascuna e `js/people.js` unisce le maschere (GPU, ripiego CPU).
 3. `js/mask.js` ammorbidisce la maschera e la media nel tempo.
 4. `js/renderer.js` (WebGL) sfoca la maschera in due livelli e compone aurora, alone, persona e puntini LED. Non usa `ctx.filter`, che su Safari iOS non è disponibile.
 
-Il bundle e il WASM di MediaPipe sono quelli di `projects/vision-lab`; il modello `.tflite` si scarica da Google al primo avvio e resta in cache. Nessun fotogramma lascia il dispositivo.
+Il bundle e il WASM di MediaPipe sono quelli di `projects/vision-lab`; i due modelli `.tflite` si scaricano da Google al primo avvio e restano in cache. Nessun fotogramma lascia il dispositivo.
 
-Il modello è addestrato per soggetti vicini: persone lontane o gruppi numerosi vengono riconosciuti peggio.
+Limiti: al massimo 5 persone (le più grandi); quelle molto piccole o coperte possono sfuggire, e ogni persona in più costa fluidità.
 
 ## Sviluppo
 
