@@ -7,9 +7,11 @@ import { WEAPONS, RELICS, EVOLUTIONS, MAX_WEAPONS, MAX_RELICS, RELIC_MAX, FILLER
 import { crewById, ULTS } from '../data/crew.js';
 
 export const STEP = 1 / 60;
-export const CAP = { enemies: 640, shots: 400, gems: 700, fx: 320 };
-export const FX = { pop: 0, hit: 1, blast: 2, slam: 3, levelup: 4, hurt: 5, quake: 6, evolve: 7, shoot: 8 };
-export const SHOT = { ball: 0, storm: 1, cannon: 2 };
+export const CAP = { enemies: 640, shots: 400, gems: 700, fx: 320, zones: 96, allies: 16 };
+export const FX = { pop: 0, hit: 1, blast: 2, slam: 3, levelup: 4, hurt: 5, quake: 6, evolve: 7, shoot: 8, bolt: 9, ult: 10, heal: 11 };
+export const SHOT = { ball: 0, storm: 1, cannon: 2, crescent: 3, pan: 4, harpoon: 5 };
+export const ZONE = { ink: 0, fire: 1, puddle: 2, mine: 3 };
+export const ALLY = { turret: 0, phantom: 1 };
 export const TYPE_INDEX = Object.fromEntries(ENEMY_TYPES.map((t, i) => [t, i]));
 const DEFS = ENEMY_TYPES.map(t => ENEMIES[t]);
 const PLAYER_R = 0.45;
@@ -30,6 +32,7 @@ export function createRun({ seed = 1, crew = 'marla', island = 'shoals', duratio
     rng: createRng(seed), crew: c, island: ISLANDS[island] || ISLANDS.shoals,
     duration, maxEnemies, spawnRadius: 17,
     t: 0, over: false, won: false, offer: null, pendingLevels: 0,
+    still: 0, puddleCd: 0, ult: null,
     spawnAcc: 0, eventIdx: 0, nextUid: 1,
     stats: { ...c.stats, maxHp: c.stats.hp },
     player: {
@@ -47,10 +50,18 @@ export function createRun({ seed = 1, crew = 'marla', island = 'shoals', duratio
     shots: {
       n: 0, x: f32(S), y: f32(S), vx: f32(S), vy: f32(S), z: f32(S), tx: f32(S), ty: f32(S),
       life: f32(S), age: f32(S), dur: f32(S), damage: f32(S), radius: f32(S),
-      pierce: new Int16Array(S), kind: new Uint8Array(S), last: new Int32Array(S),
+      pierce: new Int16Array(S), kind: new Uint8Array(S), last: new Int32Array(S), slot: new Uint8Array(S),
+    },
+    zones: {
+      n: 0, x: f32(CAP.zones), y: f32(CAP.zones), r: f32(CAP.zones), life: f32(CAP.zones), tick: f32(CAP.zones),
+      damage: f32(CAP.zones), slow: f32(CAP.zones), kind: new Uint8Array(CAP.zones),
+    },
+    allies: {
+      n: 0, x: f32(CAP.allies), y: f32(CAP.allies), life: f32(CAP.allies), cd: f32(CAP.allies), rate: f32(CAP.allies),
+      damage: f32(CAP.allies), face: f32(CAP.allies), kind: new Uint8Array(CAP.allies),
     },
     gems: { n: 0, x: f32(G), y: f32(G), v: new Uint16Array(G), pull: new Uint8Array(G) },
-    fx: { n: 0, type: new Uint8Array(F), x: f32(F), y: f32(F), a: f32(F) },
+    fx: { n: 0, type: new Uint8Array(F), x: f32(F), y: f32(F), a: f32(F), x2: f32(F), y2: f32(F) },
     grid: createGrid(E),
     buf: new Int32Array(768),
   };
@@ -61,20 +72,21 @@ export function createRun({ seed = 1, crew = 'marla', island = 'shoals', duratio
 
 /* ---------- helpers ---------- */
 
-function emit(s, type, x, y, a = 0) {
+function emit(s, type, x, y, a = 0, x2 = 0, y2 = 0) {
   const f = s.fx;
   if (f.n >= CAP.fx) return;
   const i = f.n++;
-  f.type[i] = type; f.x[i] = x; f.y[i] = y; f.a[i] = a;
+  f.type[i] = type; f.x[i] = x; f.y[i] = y; f.a[i] = a; f.x2[i] = x2; f.y2[i] = y2;
 }
 
 export function recalc(s) {
   const b = s.crew.stats, st = s.stats, p = s.player;
-  const mul = { maxHp: 1, speed: 1, magnet: 1, might: 1, area: 1, cooldown: 1 };
-  let armor = b.armor;
+  const mul = { maxHp: 1, speed: 1, magnet: 1, might: 1, area: 1, cooldown: 1, duration: 1, greed: 1 };
+  let armor = b.armor, regen = b.regen;
   for (const r of s.relics) {
     const def = RELICS[r.id];
     if (def.stat === 'armor') armor += def.per * r.level;
+    else if (def.stat === 'regen') regen += def.per * r.level;
     else mul[def.stat] += def.per * r.level;
   }
   if (s.crew.passive === 'hpPerLevel') mul.maxHp += 0.03 * (p.level - 1);
@@ -90,7 +102,9 @@ export function recalc(s) {
   st.cooldown = b.cooldown * Math.max(0.45, mul.cooldown);
   st.armor = armor;
   st.amount = b.amount;
-  st.regen = b.regen;
+  st.regen = regen;
+  st.duration = mul.duration;
+  st.greed = mul.greed;
 }
 
 function addWeapon(s, id) {
@@ -160,7 +174,12 @@ export function hitEnemy(s, i, base, kx = 0, ky = 0) {
   const e = s.enemies;
   if (e.dead[i]) return;
   let dmg = base * s.stats.might;
-  if (s.rng.next() < 0.05) dmg *= 2;
+  const crit = s.rng.next() < 0.05 + (s.crew.passive === 'stillCrit' && s.still > 0.4 ? 0.3 : 0);
+  if (crit) dmg *= 2;
+  if (crit && s.crew.passive === 'critPuddles' && s.puddleCd <= 0) {
+    s.puddleCd = 0.35;
+    addZone(s, ZONE.puddle, e.x[i], e.y[i], 1.2, 2.5, 4, 0.45);
+  }
   e.hp[i] -= dmg;
   e.flash[i] = 0.12;
   const m = DEFS[e.type[i]].mass;
@@ -176,8 +195,10 @@ function killEnemy(s, i) {
   p.kills++;
   p.ult = Math.min(p.ultMax, p.ult + (def.elite ? 6 : 1));
   dropGem(s, e.x[i], e.y[i], def.xp);
-  if (def.elite) p.gold += 10;
-  else if (s.rng.next() < 0.04) p.gold += 1;
+  if (def.elite) p.gold += Math.round(10 * s.stats.greed);
+  else if (s.rng.next() < 0.04 * s.stats.greed) p.gold += 1;
+  if (s.crew.passive === 'lifesteal') p.hp = Math.min(p.maxHp, p.hp + 0.25);
+  if (s.crew.passive === 'stew' && s.rng.next() < 0.015) dropGem(s, e.x[i] + 0.3, e.y[i], 0);
   emit(s, FX.pop, e.x[i], e.y[i], e.type[i]);
   if (def.splits) {
     const t = TYPE_INDEX[def.splits];
@@ -190,7 +211,11 @@ function killEnemy(s, i) {
 
 function dropGem(s, x, y, v) {
   const g = s.gems;
-  if (g.n >= CAP.gems) { g.v[s.rng.int(g.n)] += v; return; }
+  if (g.n >= CAP.gems) {
+    const j = s.rng.int(g.n);
+    if (v && g.v[j]) g.v[j] += v;
+    return;
+  }
   const i = g.n++;
   g.x[i] = x; g.y[i] = y; g.v[i] = v; g.pull[i] = 0;
 }
@@ -201,7 +226,7 @@ function spawnShot(s, kind, x, y, vx, vy, damage, pierce, life) {
   const i = sh.n++;
   sh.kind[i] = kind; sh.x[i] = x; sh.y[i] = y; sh.vx[i] = vx; sh.vy[i] = vy; sh.z[i] = 0;
   sh.damage[i] = damage; sh.pierce[i] = pierce; sh.life[i] = life; sh.age[i] = 0; sh.dur[i] = life;
-  sh.last[i] = 0; sh.radius[i] = 0.22;
+  sh.last[i] = 0; sh.slot[i] = 0; sh.radius[i] = 0.22;
   return i;
 }
 
@@ -232,6 +257,125 @@ function areaHit(s, x, y, r, damage, knock, stun = 0, slow = 0, slowK = 0) {
     hits++;
   }
   return hits;
+}
+
+/* ---------- zones and allies ---------- */
+
+export function addZone(s, kind, x, y, r, life, damage, slow = 0) {
+  const z = s.zones;
+  let i = z.n;
+  if (i >= CAP.zones) return;
+  z.n++;
+  z.kind[i] = kind; z.x[i] = x; z.y[i] = y; z.r[i] = r; z.life[i] = life; z.tick[i] = 0;
+  z.damage[i] = damage; z.slow[i] = slow;
+}
+
+function addAlly(s, kind, x, y, life, damage, rate) {
+  const a = s.allies;
+  if (a.n >= CAP.allies) return;
+  const i = a.n++;
+  a.kind[i] = kind; a.x[i] = x; a.y[i] = y; a.life[i] = life; a.damage[i] = damage; a.rate[i] = rate; a.cd[i] = 0.3; a.face[i] = 0;
+}
+
+function updateZones(s, dt) {
+  const z = s.zones;
+  for (let i = 0; i < z.n; i++) {
+    z.life[i] -= dt;
+    z.tick[i] -= dt;
+    if (z.kind[i] === ZONE.mine) {
+      if (z.tick[i] <= 0 && z.life[i] > 0) {
+        z.tick[i] = 0.12;
+        const n = s.grid.query(z.x[i], z.y[i], 1.2, s.buf);
+        for (let k = 0; k < n; k++) {
+          const e = s.enemies, j = s.buf[k];
+          if (e.dead[j] || Math.hypot(e.x[j] - z.x[i], e.y[j] - z.y[i]) > 0.5 + DEFS[e.type[j]].radius) continue;
+          areaHit(s, z.x[i], z.y[i], z.r[i], z.damage[i], 6);
+          emit(s, FX.blast, z.x[i], z.y[i], z.r[i]);
+          z.life[i] = 0;
+          break;
+        }
+      }
+    } else if (z.tick[i] <= 0) {
+      z.tick[i] = 0.4;
+      areaHit(s, z.x[i], z.y[i], z.r[i], z.damage[i], 0, 0, z.slow[i] ? 0.5 : 0, z.slow[i]);
+    }
+  }
+  for (let i = 0; i < z.n; i++) {
+    if (z.life[i] > 0) continue;
+    const l = --z.n;
+    for (const k of ['kind', 'x', 'y', 'r', 'life', 'tick', 'damage', 'slow']) z[k][i] = z[k][l];
+    i--;
+  }
+}
+
+function updateAllies(s, dt) {
+  const a = s.allies, e = s.enemies, p = s.player;
+  for (let i = 0; i < a.n; i++) {
+    a.life[i] -= dt;
+    a.cd[i] -= dt;
+    let best = -1, bd = a.kind[i] === ALLY.turret ? 81 : 100;
+    for (let j = 0; j < e.n; j++) {
+      if (e.dead[j]) continue;
+      const dx = e.x[j] - a.x[i], dy = e.y[j] - a.y[i], d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = j; }
+    }
+    const tx = best >= 0 ? e.x[best] : p.x, ty = best >= 0 ? e.y[best] : p.y;
+    const dx = tx - a.x[i], dy = ty - a.y[i], d = Math.hypot(dx, dy) || 1;
+    a.face[i] = Math.atan2(dx, dy);
+    if (a.kind[i] === ALLY.turret) {
+      if (best >= 0 && a.cd[i] <= 0) {
+        a.cd[i] = a.rate[i];
+        spawnShot(s, SHOT.ball, a.x[i], a.y[i], (dx / d) * 15, (dy / d) * 15, a.damage[i], 1, 0.8);
+      }
+    } else {
+      const sp = d > 1 ? 7.5 : 0;
+      a.x[i] += (dx / d) * sp * dt; a.y[i] += (dy / d) * sp * dt;
+      if (best >= 0 && d < 1.4 && a.cd[i] <= 0) {
+        a.cd[i] = a.rate[i];
+        areaHit(s, a.x[i], a.y[i], 1.5, a.damage[i], 4);
+      }
+    }
+  }
+  for (let i = 0; i < a.n; i++) {
+    if (a.life[i] > 0) continue;
+    const l = --a.n;
+    for (const k of ['kind', 'x', 'y', 'life', 'cd', 'rate', 'damage', 'face']) a[k][i] = a[k][l];
+    i--;
+  }
+}
+
+/* zaps the nearest enemy and jumps on to neighbours it has not touched */
+const zapped = new Set();
+function chainZap(s, first, damage, jumps) {
+  const e = s.enemies;
+  let x = s.player.x, y = s.player.y, i = first;
+  zapped.clear();
+  for (let hop = 0; hop <= jumps && i >= 0; hop++) {
+    zapped.add(i);
+    const nx = e.x[i], ny = e.y[i];
+    emit(s, FX.bolt, x, y, 0, nx, ny);
+    hitEnemy(s, i, damage);
+    x = nx; y = ny; i = -1;
+    let bd = 20;
+    const n = s.grid.query(x, y, 4.5, s.buf);
+    for (let k = 0; k < n; k++) {
+      const j = s.buf[k];
+      if (e.dead[j] || zapped.has(j)) continue;
+      const d = (e.x[j] - x) ** 2 + (e.y[j] - y) ** 2;
+      if (d < bd) { bd = d; i = j; }
+    }
+  }
+}
+
+function farthestEnemy(s, maxD) {
+  const e = s.enemies, p = s.player;
+  let best = -1, bd = 0;
+  for (let i = 0; i < e.n; i++) {
+    if (e.dead[i]) continue;
+    const d = (e.x[i] - p.x) ** 2 + (e.y[i] - p.y) ** 2;
+    if (d > bd && d < maxD * maxD) { bd = d; best = i; }
+  }
+  return best;
 }
 
 /* ---------- weapons ---------- */
@@ -296,6 +440,72 @@ function updateWeapons(s, dt) {
         const j = spawnShot(s, SHOT.cannon, p.x, p.y, p.x, p.y, L.damage, 0, L.flight);
         if (j >= 0) { s.shots.tx[j] = tx; s.shots.ty[j] = ty; s.shots.radius[j] = L.blast * st.area; }
       }
+    } else if (def.kind === 'slash' || def.kind === 'boomerang') {
+      w.t -= dt;
+      if (w.t > 0) continue;
+      const target = nearestEnemy(s, 11);
+      if (target < 0) { w.t = 0.2; continue; }
+      w.t = L.cooldown * st.cooldown;
+      const base = Math.atan2(e.y[target] - p.y, e.x[target] - p.x);
+      const count = L.count + st.amount;
+      const slash = def.kind === 'slash';
+      for (let k = 0; k < count; k++) {
+        const a = base + (slash && count > 2 ? (k / count) * TAU : slash ? k * Math.PI : (k - (count - 1) / 2) * 0.6);
+        const j = spawnShot(s, slash ? SHOT.crescent : SHOT.pan, p.x, p.y, Math.cos(a) * L.speed, Math.sin(a) * L.speed,
+          L.damage, 999, slash ? L.life * st.duration : 3);
+        if (j >= 0) { s.shots.radius[j] = L.size * st.area; s.shots.slot[j] = w.slot; }
+      }
+      emit(s, FX.shoot, p.x, p.y, base);
+    } else if (def.kind === 'harpoon') {
+      w.t -= dt;
+      if (w.t > 0) continue;
+      const target = farthestEnemy(s, 13);
+      if (target < 0) { w.t = 0.2; continue; }
+      w.t = L.cooldown * st.cooldown;
+      const base = Math.atan2(e.y[target] - p.y, e.x[target] - p.x);
+      const count = L.count + st.amount;
+      for (let k = 0; k < count; k++) {
+        const a = base + (k - (count - 1) / 2) * 0.2;
+        const j = spawnShot(s, SHOT.harpoon, p.x, p.y, Math.cos(a) * L.speed, Math.sin(a) * L.speed, L.damage, L.pierce, 0.7);
+        if (j >= 0) s.shots.radius[j] = 0.35 * st.area;
+      }
+      emit(s, FX.shoot, p.x, p.y, base);
+    } else if (def.kind === 'chain') {
+      w.t -= dt;
+      if (w.t > 0) continue;
+      let target = nearestEnemy(s, 9);
+      if (target < 0) { w.t = 0.2; continue; }
+      w.t = L.cooldown * st.cooldown;
+      for (let k = 0; k < L.count + st.amount && target >= 0; k++) {
+        chainZap(s, target, L.damage, L.jumps);
+        target = nearestEnemy(s, 9);
+      }
+      emit(s, FX.shoot, p.x, p.y);
+    } else if (def.kind === 'cloud') {
+      w.t -= dt;
+      if (w.t > 0) continue;
+      const n = s.grid.query(p.x, p.y, 7, s.buf);
+      if (!n) { w.t = 0.3; continue; }
+      w.t = L.cooldown * st.cooldown;
+      for (let k = 0; k < L.count; k++) {
+        const i = s.buf[s.rng.int(n)];
+        addZone(s, ZONE.ink, e.x[i] + s.rng.range(-0.5, 0.5), e.y[i] + s.rng.range(-0.5, 0.5), L.radius * st.area, L.duration * st.duration, L.damage, L.slow);
+      }
+      emit(s, FX.shoot, p.x, p.y);
+    } else if (def.kind === 'turret') {
+      w.t -= dt;
+      if (w.t > 0) continue;
+      w.t = L.cooldown * st.cooldown;
+      const life = L.duration * st.duration * (s.crew.passive === 'turretTime' ? 1.5 : 1);
+      for (let k = 0; k < L.count; k++) {
+        const a = s.rng.next() * TAU;
+        addAlly(s, ALLY.turret, p.x + Math.cos(a) * 1.4, p.y + Math.sin(a) * 1.4, life, L.damage, L.rate * st.cooldown);
+      }
+    } else if (def.kind === 'mine') {
+      w.t -= dt;
+      if (w.t > 0) continue;
+      w.t = L.cooldown * st.cooldown;
+      addZone(s, ZONE.mine, p.x, p.y, L.blast * st.area, L.duration * st.duration, L.damage);
     } else if (def.kind === 'aura') {
       w.radius = L.radius * st.area;
       w.t -= dt;
@@ -323,18 +533,29 @@ function updateShots(s, dt) {
       }
       continue;
     }
+    if (sh.kind[i] === SHOT.pan && sh.age[i] > 0.35) {
+      const dx = s.player.x - sh.x[i], dy = s.player.y - sh.y[i], d = Math.hypot(dx, dy) || 1;
+      const turn = Math.min(1, dt * 5), back = 14;
+      sh.vx[i] += ((dx / d) * back - sh.vx[i]) * turn;
+      sh.vy[i] += ((dy / d) * back - sh.vy[i]) * turn;
+      if (d < 0.7) { sh.life[i] = 0; continue; }
+    }
     sh.x[i] += sh.vx[i] * dt;
     sh.y[i] += sh.vy[i] * dt;
-    const n = s.grid.query(sh.x[i], sh.y[i], 1.3, s.buf);
+    const wide = sh.pierce[i] >= 900;
+    const n = s.grid.query(sh.x[i], sh.y[i], sh.radius[i] + 1.1, s.buf);
     for (let q = 0; q < n && sh.life[i] > 0; q++) {
       const j = s.buf[q];
-      if (e.dead[j] || e.uid[j] === sh.last[i]) continue;
+      if (e.dead[j] || (!wide && e.uid[j] === sh.last[i])) continue;
+      const slot = j * MAX_WEAPONS + sh.slot[i];
+      if (wide && e.hitT[slot] > s.t) continue;
       const dx = e.x[j] - sh.x[i], dy = e.y[j] - sh.y[i], r = sh.radius[i] + DEFS[e.type[j]].radius;
       if (dx * dx + dy * dy > r * r) continue;
       sh.last[i] = e.uid[j];
+      if (wide) e.hitT[slot] = s.t + 0.45;
       const sp = Math.hypot(sh.vx[i], sh.vy[i]) || 1;
       hitEnemy(s, j, sh.damage[i], (sh.vx[i] / sp) * 3, (sh.vy[i] / sp) * 3);
-      if (--sh.pierce[i] <= 0) sh.life[i] = 0;
+      if (!wide && --sh.pierce[i] <= 0) sh.life[i] = 0;
     }
   }
   /* compact */
@@ -345,7 +566,7 @@ function updateShots(s, dt) {
       sh.x[w] = sh.x[i]; sh.y[w] = sh.y[i]; sh.vx[w] = sh.vx[i]; sh.vy[w] = sh.vy[i]; sh.z[w] = sh.z[i];
       sh.tx[w] = sh.tx[i]; sh.ty[w] = sh.ty[i]; sh.life[w] = sh.life[i]; sh.age[w] = sh.age[i];
       sh.dur[w] = sh.dur[i]; sh.damage[w] = sh.damage[i]; sh.radius[w] = sh.radius[i];
-      sh.pierce[w] = sh.pierce[i]; sh.kind[w] = sh.kind[i]; sh.last[w] = sh.last[i];
+      sh.pierce[w] = sh.pierce[i]; sh.kind[w] = sh.kind[i]; sh.last[w] = sh.last[i]; sh.slot[w] = sh.slot[i];
     }
     w++;
   }
@@ -435,7 +656,8 @@ function updateGems(s, dt) {
   for (let i = 0; i < g.n; i++) {
     const dx = p.x - g.x[i], dy = p.y - g.y[i], d2 = dx * dx + dy * dy;
     if (d2 < 0.36) {
-      p.xp += g.v[i];
+      if (g.v[i]) p.xp += g.v[i];
+      else { p.hp = Math.min(p.maxHp, p.hp + 18); emit(s, FX.heal, p.x, p.y); }
       g.n--;
       g.x[i] = g.x[g.n]; g.y[i] = g.y[g.n]; g.v[i] = g.v[g.n]; g.pull[i] = g.pull[g.n];
       i--;
@@ -450,13 +672,72 @@ function updateGems(s, dt) {
 }
 
 function ultimate(s) {
-  const p = s.player, U = ULTS[s.crew.ult];
+  const p = s.player, id = s.crew.ult, U = ULTS[id];
+  const power = 1 + p.level * 0.05;
   p.ult = 0;
   p.ultFlash = 0.7;
   p.hurt = Math.max(p.hurt, 1);
-  const r = U.radius * s.stats.area;
-  areaHit(s, p.x, p.y, r, U.damage * (1 + p.level * 0.05), U.knock, U.stun);
-  emit(s, FX.slam, p.x, p.y, r);
+  emit(s, FX.ult, p.x, p.y);
+  if (id === 'slam' || id === 'squall') {
+    const r = U.radius * s.stats.area;
+    areaHit(s, p.x, p.y, r, U.damage * power, U.knock, U.stun);
+    emit(s, FX.slam, p.x, p.y, r);
+  } else if (id === 'greaseRing') {
+    const r = U.radius * s.stats.area;
+    for (let k = 0; k < U.count; k++) {
+      const a = (k / U.count) * TAU;
+      addZone(s, ZONE.fire, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 1.15, U.duration * s.stats.duration, U.damage * power);
+    }
+    addZone(s, ZONE.fire, p.x, p.y, r * 0.6, U.duration * s.stats.duration, U.damage * power);
+  } else if (id === 'volley') {
+    for (let k = 0; k < U.count; k++) {
+      const a = (k / U.count) * TAU;
+      const j = spawnShot(s, SHOT.harpoon, p.x, p.y, Math.cos(a) * 20, Math.sin(a) * 20, U.damage * power, 30, 1);
+      if (j >= 0) s.shots.radius[j] = 0.8;
+    }
+  } else if (id === 'phantoms') {
+    for (let k = 0; k < U.count; k++) {
+      const a = (k / U.count) * TAU;
+      addAlly(s, ALLY.phantom, p.x + Math.cos(a) * 1.5, p.y + Math.sin(a) * 1.5, U.duration * s.stats.duration, U.damage * power, 0.45);
+    }
+  } else {
+    s.ult = { id, t: U.duration, tick: 0, count: 0, power };
+  }
+}
+
+/* ultimates that last for a while: whirlpool, eight arms, broadside */
+function updateUlt(s, dt) {
+  const u = s.ult;
+  if (!u) return;
+  const p = s.player, e = s.enemies, U = ULTS[u.id];
+  u.t -= dt;
+  u.tick -= dt;
+  if (u.id === 'whirlpool') {
+    const r = U.radius * s.stats.area;
+    p.hurt = Math.max(p.hurt, 0.2);
+    const n = s.grid.query(p.x, p.y, r, s.buf);
+    for (let k = 0; k < n; k++) {
+      const i = s.buf[k];
+      if (e.dead[i]) continue;
+      const dx = p.x - e.x[i], dy = p.y - e.y[i], d = Math.hypot(dx, dy);
+      if (d > r || d < 1.6) continue;
+      e.x[i] += (dx / d) * U.pull * dt; e.y[i] += (dy / d) * U.pull * dt;
+    }
+    if (u.tick <= 0) { u.tick = U.tick; areaHit(s, p.x, p.y, 3 * s.stats.area, U.damage * u.power, 0); emit(s, FX.quake, p.x, p.y, 3 * s.stats.area); }
+  } else if (u.id === 'eightArm') {
+    p.hurt = Math.max(p.hurt, 0.2);
+    if (u.tick <= 0) { u.tick = U.tick; areaHit(s, p.x, p.y, U.radius * s.stats.area, U.damage * u.power, U.knock, 0.25); emit(s, FX.quake, p.x, p.y, U.radius * s.stats.area); }
+  } else if (u.id === 'broadside' && u.tick <= 0 && u.count < U.count) {
+    u.tick = U.duration / U.count;
+    u.count++;
+    const n = s.grid.query(p.x, p.y, 9, s.buf);
+    const i = n ? s.buf[s.rng.int(n)] : -1;
+    const tx = i >= 0 ? e.x[i] : p.x + s.rng.range(-7, 7), ty = i >= 0 ? e.y[i] : p.y + s.rng.range(-7, 7);
+    /* the ship is off screen, to the south-west */
+    const j = spawnShot(s, SHOT.cannon, p.x - 11, p.y + 9, p.x - 11, p.y + 9, U.damage * u.power, 0, 0.8);
+    if (j >= 0) { s.shots.tx[j] = tx; s.shots.ty[j] = ty; s.shots.radius[j] = U.blast * s.stats.area; }
+  }
+  if (u.t <= 0) s.ult = null;
 }
 
 /* ---------- level-up cards ---------- */
@@ -532,6 +813,8 @@ export function step(s, input, dt = STEP) {
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
   p.moving = len > 0.08;
+  s.still = p.moving ? 0 : s.still + dt;
+  s.puddleCd -= dt;
   if (p.moving) { p.fx = mx / Math.max(len, 1e-4); p.fy = my / Math.max(len, 1e-4); }
   p.x += mx * st.speed * dt;
   p.y += my * st.speed * dt;
@@ -543,10 +826,13 @@ export function step(s, input, dt = STEP) {
   const e = s.enemies;
   s.grid.clear();
   for (let i = 0; i < e.n; i++) s.grid.insert(i, e.x[i], e.y[i]);
-  if (input?.ult && p.ult >= p.ultMax) ultimate(s);
+  if (input?.ult && p.ult >= p.ultMax && !s.ult) ultimate(s);
   updateEnemies(s, dt);
   updateWeapons(s, dt);
   updateShots(s, dt);
+  updateZones(s, dt);
+  updateAllies(s, dt);
+  updateUlt(s, dt);
   compactEnemies(s);
   updateGems(s, dt);
 

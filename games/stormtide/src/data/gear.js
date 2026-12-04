@@ -54,6 +54,71 @@ export const WEAPONS = {
   },
 };
 
+Object.assign(WEAPONS, {
+  crescent: { icon: '🌙', kind: 'slash', levels: [
+    { cooldown: 1.15, count: 1, damage: 22, speed: 11, size: 1.1, life: 0.55 },
+    { cooldown: 1.05, count: 2, damage: 22, speed: 11, size: 1.1, life: 0.55 },
+    { cooldown: 1.0, count: 2, damage: 30, speed: 12, size: 1.35, life: 0.6 },
+    { cooldown: 0.9, count: 3, damage: 32, speed: 12, size: 1.4, life: 0.6 },
+    { cooldown: 0.8, count: 4, damage: 38, speed: 13, size: 1.55, life: 0.65 }] },
+  maelstrom: { icon: '🌀', kind: 'slash', evolved: true, levels: [
+    { cooldown: 0.65, count: 6, damage: 52, speed: 13, size: 1.8, life: 0.75 }] },
+  spark: { icon: '⚡', kind: 'chain', levels: [
+    { cooldown: 1.3, count: 1, damage: 20, jumps: 2 },
+    { cooldown: 1.2, count: 1, damage: 24, jumps: 3 },
+    { cooldown: 1.1, count: 2, damage: 24, jumps: 3 },
+    { cooldown: 1.0, count: 2, damage: 30, jumps: 4 },
+    { cooldown: 0.9, count: 3, damage: 34, jumps: 5 }] },
+  tempest: { icon: '⛈️', kind: 'chain', evolved: true, levels: [
+    { cooldown: 0.55, count: 4, damage: 46, jumps: 8 }] },
+  pan: { icon: '🍳', kind: 'boomerang', levels: [
+    { cooldown: 1.6, count: 1, damage: 22, speed: 11, size: 0.6 },
+    { cooldown: 1.5, count: 2, damage: 22, speed: 11, size: 0.6 },
+    { cooldown: 1.4, count: 2, damage: 30, speed: 12, size: 0.75 },
+    { cooldown: 1.3, count: 3, damage: 32, speed: 12, size: 0.8 },
+    { cooldown: 1.2, count: 4, damage: 40, speed: 13, size: 0.9 }] },
+  banquet: { icon: '🥘', kind: 'boomerang', evolved: true, levels: [
+    { cooldown: 0.8, count: 8, damage: 55, speed: 13, size: 1.1 }] },
+  harpoon: { icon: '🔱', kind: 'harpoon', levels: [
+    { cooldown: 1.2, count: 1, damage: 34, speed: 22, pierce: 4 },
+    { cooldown: 1.1, count: 2, damage: 34, speed: 22, pierce: 5 },
+    { cooldown: 1.0, count: 2, damage: 46, speed: 23, pierce: 6 },
+    { cooldown: 0.95, count: 3, damage: 48, speed: 24, pierce: 8 },
+    { cooldown: 0.85, count: 4, damage: 60, speed: 25, pierce: 10 }] },
+  dragnet: { icon: '🕸️', kind: 'harpoon', evolved: true, levels: [
+    { cooldown: 0.6, count: 7, damage: 85, speed: 27, pierce: 40 }] },
+  ink: { icon: '🦑', kind: 'cloud', levels: [
+    { cooldown: 2.6, count: 1, damage: 8, radius: 1.6, duration: 2.5, slow: 0.35 },
+    { cooldown: 2.4, count: 2, damage: 8, radius: 1.6, duration: 2.8, slow: 0.35 },
+    { cooldown: 2.3, count: 2, damage: 12, radius: 2.0, duration: 3, slow: 0.4 },
+    { cooldown: 2.1, count: 3, damage: 13, radius: 2.1, duration: 3.2, slow: 0.45 },
+    { cooldown: 1.9, count: 4, damage: 16, radius: 2.4, duration: 3.5, slow: 0.5 }] },
+  abyss: { icon: '🌑', kind: 'cloud', evolved: true, levels: [
+    { cooldown: 1.4, count: 5, damage: 26, radius: 3, duration: 4, slow: 0.6 }] },
+  turret: { icon: '🔧', kind: 'turret', levels: [
+    { cooldown: 4.5, count: 1, damage: 14, rate: 0.8, duration: 7 },
+    { cooldown: 4.0, count: 1, damage: 18, rate: 0.7, duration: 8 },
+    { cooldown: 3.8, count: 2, damage: 18, rate: 0.65, duration: 8 },
+    { cooldown: 3.4, count: 2, damage: 24, rate: 0.55, duration: 9 },
+    { cooldown: 3.0, count: 3, damage: 28, rate: 0.5, duration: 10 }] },
+  bastion: { icon: '🏰', kind: 'turret', evolved: true, levels: [
+    { cooldown: 2.2, count: 3, damage: 44, rate: 0.3, duration: 11 }] },
+  wisps: { icon: '🏮', kind: 'orbit', levels: [
+    { count: 2, damage: 11, radius: 1.9, spin: 4.2, size: 0.55, knock: 2 },
+    { count: 3, damage: 12, radius: 2.1, spin: 4.4, size: 0.55, knock: 2 },
+    { count: 4, damage: 15, radius: 2.3, spin: 4.6, size: 0.6, knock: 2 },
+    { count: 5, damage: 17, radius: 2.7, spin: 4.8, size: 0.65, knock: 3 },
+    { count: 6, damage: 21, radius: 3.1, spin: 5.0, size: 0.7, knock: 3 }] },
+  fleet: { icon: '👻', kind: 'orbit', evolved: true, levels: [
+    { count: 8, damage: 34, radius: 3.6, spin: 5.4, size: 0.9, knock: 4 }] },
+  mines: { icon: '🧨', kind: 'mine', levels: [
+    { cooldown: 2.2, damage: 40, blast: 1.8, duration: 12 },
+    { cooldown: 1.9, damage: 48, blast: 2.0, duration: 12 },
+    { cooldown: 1.6, damage: 56, blast: 2.2, duration: 14 },
+    { cooldown: 1.3, damage: 66, blast: 2.4, duration: 14 },
+    { cooldown: 1.0, damage: 80, blast: 2.7, duration: 16 }] },
+});
+
 export const RELICS = {
   heart: { icon: '❤️', stat: 'maxHp', per: 0.15 },
   feather: { icon: '🪶', stat: 'speed', per: 0.08 },
@@ -62,6 +127,9 @@ export const RELICS = {
   barnacle: { icon: '🐚', stat: 'armor', per: 1 },
   hourglass: { icon: '⏳', stat: 'cooldown', per: -0.07 },
   spyglass: { icon: '🔭', stat: 'area', per: 0.1 },
+  tonic: { icon: '🧪', stat: 'regen', per: 0.35 },
+  candle: { icon: '🕯️', stat: 'duration', per: 0.12 },
+  coin: { icon: '🪙', stat: 'greed', per: 0.25 },
 };
 export const RELIC_MAX = 5;
 
@@ -69,6 +137,13 @@ export const RELIC_MAX = 5;
 export const EVOLUTIONS = [
   { weapon: 'anchor', relic: 'barnacle', into: 'leviathan' },
   { weapon: 'flintlock', relic: 'hourglass', into: 'stormpistol' },
+  { weapon: 'crescent', relic: 'keg', into: 'maelstrom' },
+  { weapon: 'spark', relic: 'compass', into: 'tempest' },
+  { weapon: 'pan', relic: 'heart', into: 'banquet' },
+  { weapon: 'harpoon', relic: 'spyglass', into: 'dragnet' },
+  { weapon: 'ink', relic: 'tonic', into: 'abyss' },
+  { weapon: 'turret', relic: 'coin', into: 'bastion' },
+  { weapon: 'wisps', relic: 'candle', into: 'fleet' },
 ];
 
 /* Fillers when nothing else can be offered. */

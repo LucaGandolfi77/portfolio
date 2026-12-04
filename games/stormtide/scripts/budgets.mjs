@@ -16,8 +16,8 @@ const CLIPS = ['attack', 'hit', 'idle', 'run', 'ult'];
 export const BUDGETS = {
   'enemies.glb': { bytes: 200e3, root: name => (name === 'brute' ? 1500 : 800) },
   'shoals.glb': { bytes: 400e3, root: () => 1200 },
-  'gear.glb': { bytes: 100e3, root: () => 600 },
-  ...Object.fromEntries(['marla', 'kenji', 'pip'].map(id => [`crew_${id}.glb`, { bytes: 400e3, root: () => 6500, clips: CLIPS }])),
+  'gear.glb': { bytes: 150e3, root: () => 600 },
+  ...Object.fromEntries(['marla', 'kenji', 'pip', 'bruno', 'ines', 'otto', 'rhea', 'sable'].map(id => [`crew_${id}.glb`, { bytes: 400e3, root: () => 6500, clips: CLIPS }])),
 };
 
 export function check(dir) {

@@ -169,6 +169,137 @@ def pip():
     return p
 
 
+def bruno():
+    p = Piece("bruno")
+    white, brown, red = "f2efe6", "7a4b2a", "b5332a"
+    limbs(p, white, "d9d2c2", "3b4a54", brown, sleeve_r=0.1)
+    p.ball((0, 0, 0.66), (0.33, 0.28, 0.3), white, seg=14, rings=10, bone="spine")
+    p.tube((0, 0, 0.55), (0, 0, 0.36), 0.28, white, r2=0.27, bone="hips")
+    p.box((0, -0.28, 0.55), (0.34, 0.04, 0.38), "d9c9a3", bevel=0.01, bone="spine")
+    p.torus((0, 0, 0.5), 0.3, 0.025, brown, seg=20, bone="hips")
+    p.torus((0, 0, 0.9), 0.17, 0.05, red, seg=16, bone="spine")
+    p.ball((0, 0, 1.14), (0.31, 0.29, 0.28), "e3b08a", seg=18, rings=12, bone="head")
+    face(p, "5a3420", brow="4a2a18")
+    for s, _ in SIDES:
+        p.blade((s * 0.01, -0.29, 1.05), (s * 0.24, -0.27, 1.0), 0.055, "5a2d1c", curve=0.04, bone="head")
+    p.tube((0, 0, 1.34), (0, 0, 1.55), 0.19, white, r2=0.21, bone="head")
+    for k in range(5):
+        a = k / 5 * TAU
+        p.ball((math.cos(a) * 0.13, math.sin(a) * 0.13, 1.6), 0.14, white, bone="head")
+    # a frying pan in the right hand
+    p.tube((-0.34, -0.02, 0.52), (-0.36, -0.2, 0.5), 0.03, brown, bone="arm.R")
+    p.tube((-0.37, -0.37, 0.48), (-0.37, -0.37, 0.53), 0.17, "3d434c", bone="arm.R")
+    p.tube((-0.37, -0.37, 0.531), (-0.37, -0.37, 0.54), 0.13, "6b7380", bone="arm.R")
+    return p
+
+
+def ines():
+    p = Piece("ines")
+    green, dark, wood = "5b8c3a", "2e2a24", "8a5a2b"
+    limbs(p, green, wood, "4a3a2a", dark, boot_h=0.24)
+    p.tube((0, 0, 0.55), (0, 0, 0.88), 0.2, green, r2=0.19, bone="spine")
+    p.tube((0, 0, 0.58), (0, 0, 0.36), 0.21, green, r2=0.25, cap=False, bone="hips")
+    p.torus((0, 0, 0.52), 0.215, 0.028, wood, seg=20, bone="hips")
+    p.tube((0.2, -0.16, 0.86), (-0.2, -0.19, 0.52), 0.022, wood, bone="spine")
+    p.blade((0, 0.2, 0.94), (0, 0.38, 0.28), 0.3, "3f6b2a", thick=0.02, curve=0.05, bone="spine")
+    p.ball((0, 0, 1.15), (0.28, 0.27, 0.28), SKIN, seg=18, rings=12, bone="head")
+    face(p, "8a6b1e", sharp=True)
+    p.ball((0, 0.07, 1.2), (0.31, 0.28, 0.3), green, seg=16, rings=10, bone="head")
+    p.tube((0, 0.15, 1.38), (0, 0.4, 1.5), 0.14, green, r2=0.0, bone="head")
+    for k in range(4):
+        p.ball((0.2 - k * 0.012, -0.17 - k * 0.012, 1.02 - k * 0.1), 0.065 - k * 0.006, "c9772e", bone="head")
+    for k in range(4):
+        p.blade((-0.16 + k * 0.09, -0.22, 1.36), (-0.1 + k * 0.1, -0.27, 1.24), 0.05, "c9772e", curve=0.02, bone="head")
+    # harpoon crossbow
+    p.box((-0.36, -0.2, 0.52), (0.07, 0.42, 0.07), wood, bevel=0.01, bone="arm.R")
+    p.torus((-0.36, -0.25, 0.54), 0.2, 0.022, dark, seg=14, sides=5, arc=math.pi, bone="arm.R", r=rot(0, 0, math.pi))
+    p.tube((-0.36, -0.1, 0.57), (-0.36, -0.62, 0.57), 0.016, "9aa4b2", bone="arm.R")
+    p.tube((-0.36, -0.6, 0.57), (-0.36, -0.74, 0.57), 0.04, "9aa4b2", r2=0.0, sides=4, bone="arm.R")
+    return p
+
+
+def otto():
+    p = Piece("otto")
+    pink, deep, coat = "e57ba0", "c0527c", "f4f2ee"
+    # tentacle legs and arms, a white coat, a huge head with glasses
+    for s, side in SIDES:
+        for k, y in enumerate((-0.1, 0.12)):
+            p.tube((s * 0.13, y, 0.45), (s * 0.18, y * 1.4, 0.16), 0.09, pink, r2=0.065, bone=f"leg.{side}")
+            p.tube((s * 0.18, y * 1.4, 0.16), (s * (0.3 + k * 0.04), y * 2.4, 0.04), 0.065, pink, r2=0.025, bone=f"leg.{side}")
+            p.ball((s * 0.17, y * 1.6, 0.1), 0.025, "ffd1e0", seg=6, rings=4, bone=f"leg.{side}")
+        p.ball((s * 0.27, 0, 0.82), 0.1, coat, bone="spine")
+        p.tube((s * 0.3, 0, 0.82), (s * 0.34, 0, 0.62), 0.07, coat, bone=f"arm.{side}")
+        p.tube((s * 0.34, 0, 0.62), (s * 0.4, -0.08, 0.45), 0.055, pink, r2=0.04, bone=f"arm.{side}")
+        p.torus((s * 0.38, -0.12, 0.47), 0.045, 0.026, pink, seg=10, sides=5, arc=4.5, r=rot(math.pi / 2, 0, math.pi / 2), bone=f"arm.{side}")
+    p.tube((0, 0, 0.9), (0, 0, 0.4), 0.2, coat, r2=0.28, bone="spine")
+    p.box((0, -0.25, 0.62), (0.05, 0.03, 0.4), "2b2d42", bone="spine")
+    p.torus((0.02, -0.22, 0.76), 0.1, 0.015, "3d434c", seg=14, sides=4, r=rot(math.pi / 2, 0, 0), bone="spine")
+    p.ball((0.02, -0.25, 0.65), 0.035, "c9d2dc", bone="spine")
+    p.ball((0, 0.03, 1.22), (0.34, 0.32, 0.36), pink, seg=18, rings=12, bone="head")
+    for k in range(4):
+        p.ball((-0.18 + k * 0.12, 0.12 - (k % 2) * 0.05, 1.5), 0.035, deep, bone="head")
+    for s, _ in SIDES:
+        p.ball((s * 0.12, -0.27, 1.17), (0.075, 0.04, 0.085), "ffffff", bone="head")
+        p.ball((s * 0.12, -0.31, 1.16), (0.035, 0.02, 0.045), "14101a", bone="head")
+        p.torus((s * 0.12, -0.315, 1.17), 0.095, 0.014, "3d434c", seg=16, sides=5, r=rot(math.pi / 2, 0, 0), bone="head")
+    p.box((0, -0.32, 1.19), (0.06, 0.015, 0.015), "3d434c", bone="head")
+    p.torus((0, -0.29, 1.04), 0.05, 0.012, "7a2a4a", seg=10, sides=4, arc=math.pi, r=rot(math.pi / 2, math.pi, 0), bone="head")
+    p.tube((0, -0.16, 1.5), (0, -0.2, 1.52), 0.09, "d9e4ee", bone="head")
+    return p
+
+
+def rhea():
+    p = Piece("rhea")
+    orange, slate, brown, steel = "e07a3a", "3b5a74", "6b4a2b", "aab4c0"
+    limbs(p, SKIN, brown, slate, brown, bare_arms=True, boot_h=0.2)
+    p.tube((0, 0, 0.55), (0, 0, 0.88), 0.21, "f2e3c4", r2=0.2, bone="spine")
+    p.box((0, -0.19, 0.68), (0.26, 0.07, 0.24), slate, bevel=0.01, bone="spine")
+    for s, _ in SIDES:
+        p.tube((s * 0.11, -0.2, 0.78), (s * 0.15, -0.13, 0.9), 0.025, slate, bone="spine")
+        p.ball((s * 0.1, -0.23, 0.77), 0.022, "f2c14e", bone="spine")
+    p.tube((0, 0, 0.58), (0, 0, 0.38), 0.23, slate, r2=0.22, bone="hips")
+    p.torus((0, 0, 0.51), 0.235, 0.035, brown, seg=20, bone="hips")
+    for s in (1, -1):
+        p.box((s * 0.2, -0.13, 0.43), (0.1, 0.08, 0.12), "8a5a2b", bevel=0.015, bone="hips")
+    p.ball((0, 0, 1.15), (0.29, 0.27, 0.28), SKIN, seg=18, rings=12, bone="head")
+    face(p, "2f8f8a", freckles=True)
+    p.ball((0, 0.05, 1.2), (0.31, 0.28, 0.29), orange, seg=16, rings=10, bone="head")
+    p.ball((0, 0.13, 1.5), 0.15, orange, bone="head")
+    for k in range(5):
+        p.blade((-0.18 + k * 0.09, -0.21, 1.36), (-0.22 + k * 0.12, -0.28, 1.22), 0.055, orange, curve=0.03, bone="head")
+    p.torus((0, 0.0, 1.31), 0.29, 0.045, "2f8f8a", seg=20, sides=5, r=_scale(1, 0.96, 1), bone="head")
+    # a big wrench
+    p.tube((-0.35, 0.02, 0.5), (-0.37, -0.3, 0.52), 0.035, steel, bone="arm.R")
+    p.torus((-0.37, -0.39, 0.52), 0.09, 0.038, steel, seg=14, sides=6, arc=4.7, r=rot(0, 0, math.pi / 2 + 0.8), bone="arm.R")
+    return p
+
+
+def sable():
+    p = Piece("sable")
+    robe, shade, mint = "6f5fc4", "4a3d8f", "9ff3e0"
+    # no legs: a ragged robe that floats
+    p.tube((0, 0, 0.9), (0, 0, 0.3), 0.17, robe, r2=0.31, cap=False, bone="spine")
+    for k in range(7):
+        a = k / 7 * TAU
+        p.tube((math.cos(a) * 0.24, math.sin(a) * 0.24, 0.36), (math.cos(a) * 0.3, math.sin(a) * 0.3, 0.1), 0.09, shade, r2=0.0, sides=6, bone="hips")
+    for s, side in SIDES:
+        p.tube((s * 0.22, 0, 0.84), (s * 0.34, -0.02, 0.58), 0.07, robe, r2=0.1, bone=f"arm.{side}")
+        p.ball((s * 0.35, -0.03, 0.53), 0.055, mint, bone=f"arm.{side}", glow=True)
+    p.ball((0, 0.04, 1.18), (0.32, 0.3, 0.32), robe, seg=18, rings=12, bone="head")
+    p.tube((0, 0.12, 1.42), (0.05, 0.42, 1.62), 0.15, robe, r2=0.0, bone="head")
+    p.ball((0, -0.12, 1.14), (0.23, 0.17, 0.23), "17122b", seg=16, rings=10, bone="head")
+    for s, _ in SIDES:
+        p.ball((s * 0.09, -0.29, 1.17), (0.045, 0.02, 0.065), mint, bone="head", glow=True)
+    p.torus((0, 0, 0.9), 0.18, 0.04, mint, seg=16, bone="spine")
+    # the lantern
+    c = (0.36, -0.1, 0.38)
+    p.tube((c[0], c[1], 0.52), (c[0], c[1], 0.46), 0.012, "c9973b", bone="arm.L")
+    p.tube((c[0], c[1], 0.31), (c[0], c[1], 0.44), 0.085, "ffd25a", bone="arm.L", glow=True)
+    for z in (0.3, 0.45):
+        p.ball((c[0], c[1], z), (0.11, 0.11, 0.03), "c9973b", bone="arm.L")
+    return p
+
+
 def _scale(x, y, z):
     from mathutils import Matrix, Vector
     m = Matrix.Identity(4)
@@ -214,7 +345,7 @@ def clips(rig):
 
 
 def main():
-    for build in (marla, kenji, pip):
+    for build in (marla, kenji, pip, bruno, ines, otto, rhea, sable):
         reset()
         piece = build()
         rig = armature(piece.name, BONES)

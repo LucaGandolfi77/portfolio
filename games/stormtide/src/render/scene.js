@@ -2,7 +2,7 @@
    (except `spawnRadius`, which depends on how much of the island the screen shows). */
 import * as T from '../../vendor/three.js';
 import { ENEMY_TYPES } from '../data/islands.js';
-import { FX, SHOT, CAP } from '../sim/run.js';
+import { FX, SHOT, ZONE, ALLY, CAP } from '../sim/run.js';
 import { enemyGeometries, propGeometries, buildCaptain, buildAnchor, toon, vtoon } from './models.js';
 import { crewModel, geometries, outlineMaterial, patchVertex, dress, loadGltf } from './assets.js';
 
@@ -217,11 +217,14 @@ export function createScene(canvas, quality) {
     new T.InstancedMesh(new T.SphereGeometry(0.15, 8, 6), new T.MeshBasicMaterial({ color: 0xffd25a }), CAP.shots),
     new T.InstancedMesh(new T.OctahedronGeometry(0.22, 0).scale(0.6, 0.6, 1.8), new T.MeshBasicMaterial({ color: 0x9ff3ff }), CAP.shots),
     new T.InstancedMesh(new T.SphereGeometry(0.3, 10, 8), toon(0x23272e), CAP.shots),
+    new T.InstancedMesh(new T.TorusGeometry(0.8, 0.1, 4, 14, 2.2).rotateZ(0.47).rotateX(Math.PI / 2).translate(0, 0, -0.45), new T.MeshBasicMaterial({ color: 0x6fe0ff }), CAP.shots),
+    new T.InstancedMesh(new T.CylinderGeometry(0.4, 0.4, 0.1, 12), toon(0x3d434c), CAP.shots),
+    new T.InstancedMesh(new T.BoxGeometry(0.1, 0.1, 1.2), new T.MeshBasicMaterial({ color: 0xd5dde8 }), CAP.shots),
   ];
   for (const m of shotMeshes) { m.frustumCulled = false; scene.add(m); }
   const gemMat = new T.MeshToonMaterial({ vertexColors: true, emissive: 0x0e3a40, gradientMap: propMat.gradientMap });
   const gemStand = [0x4ff0d8, 0x5fa8ff, 0xffc94a].map((c, i) => {
-    const g = new T.OctahedronGeometry(0.2 * [1, 1.25, 1.7][i], 0).scale(1, 1.5, 1).toNonIndexed();
+    const g = new T.OctahedronGeometry(0.2 * [1, 1.25, 1.7][i], 0).scale(1, 1.5, 1);
     const col = new T.Color(c), arr = new Float32Array(g.attributes.position.count * 3);
     for (let k = 0; k < arr.length; k += 3) { arr[k] = col.r; arr[k + 1] = col.g; arr[k + 2] = col.b; }
     g.setAttribute('color', new T.BufferAttribute(arr, 3));
@@ -234,6 +237,47 @@ export function createScene(canvas, quality) {
     return m;
   });
   const gemCounts = [0, 0, 0];
+
+  /* ---------- zones, allies, wisps, stew ---------- */
+  const instanced = (geo, mat, count) => {
+    const m = new T.InstancedMesh(geo, mat, count);
+    m.frustumCulled = false; m.count = 0;
+    scene.add(m);
+    return m;
+  };
+  const zoneMesh = instanced(new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }), CAP.zones);
+  zoneMesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(CAP.zones * 3).fill(1), 3);
+  const ZONE_COL = [new T.Color(0x3b2a6b), new T.Color(0xff7a1f), new T.Color(0x3fbfe0)];
+  const flameMesh = instanced(new T.ConeGeometry(0.28, 0.9, 6).translate(0, 0.45, 0), new T.MeshBasicMaterial({ color: 0xffb02e, transparent: true, opacity: 0.85 }), CAP.zones * 3);
+  const mineMesh = instanced(new T.SphereGeometry(0.22, 8, 6).translate(0, 0.18, 0), toon(0x2b2f38), CAP.zones);
+  const turretMesh = instanced(new T.CylinderGeometry(0.25, 0.36, 0.5, 8).translate(0, 0.25, 0), toon(0x4a5568), CAP.allies);
+  const phantomMesh = instanced(new T.ConeGeometry(0.3, 1.1, 8).translate(0, 0.55, 0), new T.MeshBasicMaterial({ color: 0x8ff0dd, transparent: true, opacity: 0.75 }), CAP.allies);
+  const wispMesh = instanced(new T.SphereGeometry(0.24, 8, 6), new T.MeshBasicMaterial({ color: 0x9ff3e0 }), 8);
+  const stewMesh = instanced(new T.CylinderGeometry(0.28, 0.18, 0.22, 8).translate(0, 0.11, 0), toon(0xd9762e), 40);
+  const bolts = [];
+  const boltGeo = new T.BoxGeometry(1, 0.07, 0.07);
+  for (let k = 0; k < 48; k++) {
+    const m = new T.Mesh(boltGeo, new T.MeshBasicMaterial({ color: 0xe8fbff, transparent: true }));
+    m.visible = false; m.userData.t = 0;
+    scene.add(m);
+    bolts.push(m);
+  }
+  let boltIdx = 0;
+  /* a lightning strike drawn as three jagged segments */
+  function bolt(x0, y0, x1, y1) {
+    let px = x0, py = y0;
+    for (let k = 1; k <= 3; k++) {
+      const j = k < 3 ? 0.35 : 0;
+      const nx = x0 + (x1 - x0) * (k / 3) + (Math.random() - 0.5) * j, ny = y0 + (y1 - y0) * (k / 3) + (Math.random() - 0.5) * j;
+      const m = bolts[boltIdx++ % bolts.length];
+      m.visible = true; m.userData.t = 0.14;
+      m.position.set((px + nx) / 2, 0.65, (py + ny) / 2);
+      m.rotation.set(0, -Math.atan2(ny - py, nx - px), 0);
+      m.scale.set(Math.hypot(nx - px, ny - py), 1, 1);
+      px = nx; py = ny;
+    }
+  }
 
   /* ---------- effects ---------- */
   const PMAX = 500;
@@ -349,7 +393,7 @@ export function createScene(canvas, quality) {
     }
 
     /* weapons */
-    let ai = 0, haloOn = false;
+    let ai = 0, haloOn = false, wi = 0;
     for (const w of s.weapons) {
       if (w.id === 'anchor' || w.id === 'leviathan') {
         const size = w.id === 'leviathan' ? 1.35 : 1;
@@ -365,6 +409,14 @@ export function createScene(canvas, quality) {
           c.rotation.set(0, -Math.atan2(ay - p.y, ax - p.x), 0);
           c.scale.set(len, 1, 1);
         }
+      } else if (w.id === 'wisps' || w.id === 'fleet') {
+        for (let k = 0; k < w.count && wi < 8; k++) {
+          dummy.position.set(w.pts[k * 2], 0.7 + Math.sin(time * 5 + k) * 0.12, w.pts[k * 2 + 1]);
+          dummy.rotation.set(0, Math.atan2(w.pts[k * 2] - p.x, w.pts[k * 2 + 1] - p.y), 0);
+          dummy.scale.setScalar(w.id === 'fleet' ? 1.5 : 1.1);
+          dummy.updateMatrix();
+          wispMesh.setMatrixAt(wi++, dummy.matrix);
+        }
       } else if (w.id === 'halo' && w.radius) {
         haloOn = true;
         halo.position.x = p.x; halo.position.z = p.y;
@@ -373,6 +425,52 @@ export function createScene(canvas, quality) {
     }
     for (; ai < 4; ai++) anchors[ai].visible = chains[ai].visible = false;
     halo.visible = haloOn;
+    wispMesh.count = wi;
+    wispMesh.instanceMatrix.needsUpdate = true;
+
+    /* zones and allies */
+    const z = s.zones;
+    let zn = 0, fn = 0, mn = 0;
+    for (let i = 0; i < z.n; i++) {
+      dummy.rotation.set(0, 0, 0);
+      if (z.kind[i] === ZONE.mine) {
+        dummy.position.set(z.x[i], 0, z.y[i]);
+        dummy.scale.setScalar(1 + Math.max(0, Math.sin(time * 8 + i)) * 0.08);
+        dummy.updateMatrix();
+        mineMesh.setMatrixAt(mn++, dummy.matrix);
+        continue;
+      }
+      dummy.position.set(z.x[i], 0.03 + (i % 8) * 0.002, z.y[i]);
+      const grow = Math.min(1, z.life[i] * 2);
+      dummy.scale.set(z.r[i] * grow, 1, z.r[i] * grow);
+      dummy.updateMatrix();
+      zoneMesh.setMatrixAt(zn, dummy.matrix);
+      const c = ZONE_COL[z.kind[i]];
+      zoneMesh.instanceColor.setXYZ(zn++, c.r, c.g, c.b);
+      if (z.kind[i] === ZONE.fire) {
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2.1 + i, r = z.r[i] * 0.5;
+          dummy.position.set(z.x[i] + Math.cos(a) * r, 0, z.y[i] + Math.sin(a) * r);
+          dummy.scale.set(grow, (0.7 + Math.sin(time * 14 + a * 3) * 0.35) * grow, grow);
+          dummy.updateMatrix();
+          flameMesh.setMatrixAt(fn++, dummy.matrix);
+        }
+      }
+    }
+    const al = s.allies;
+    let tn = 0, pn = 0;
+    for (let i = 0; i < al.n; i++) {
+      const turret = al.kind[i] === ALLY.turret;
+      dummy.position.set(al.x[i], turret ? 0 : 0.15 + Math.sin(time * 4 + i * 2) * 0.1, al.y[i]);
+      dummy.rotation.set(0, al.face[i], 0);
+      dummy.scale.setScalar(Math.min(1, al.life[i] * 3));
+      dummy.updateMatrix();
+      if (turret) turretMesh.setMatrixAt(tn++, dummy.matrix); else phantomMesh.setMatrixAt(pn++, dummy.matrix);
+    }
+    for (const [m, n] of [[zoneMesh, zn], [flameMesh, fn], [mineMesh, mn], [turretMesh, tn], [phantomMesh, pn]]) {
+      m.count = n; m.instanceMatrix.needsUpdate = true;
+    }
+    zoneMesh.instanceColor.needsUpdate = true;
 
     /* enemies */
     const e = s.enemies, counts = enemyCounts.fill(0);
@@ -404,12 +502,13 @@ export function createScene(canvas, quality) {
     shadows.instanceMatrix.needsUpdate = true;
 
     /* shots */
-    const sc = [0, 0, 0], shots = s.shots;
+    const sc = [0, 0, 0, 0, 0, 0], shots = s.shots;
     for (let i = 0; i < shots.n; i++) {
       const kind = shots.kind[i], m = shotMeshes[kind], k = sc[kind]++;
       dummy.position.set(shots.x[i], 0.6 + shots.z[i], shots.y[i]);
-      dummy.rotation.set(0, kind === SHOT.storm ? Math.atan2(shots.vx[i], shots.vy[i]) : 0, 0);
-      dummy.scale.setScalar(kind === SHOT.cannon ? 1 + shots.z[i] * 0.08 : 1);
+      const aimed = kind === SHOT.storm || kind === SHOT.crescent || kind === SHOT.harpoon;
+      dummy.rotation.set(0, aimed ? Math.atan2(shots.vx[i], shots.vy[i]) : kind === SHOT.pan ? time * 18 + i : 0, 0);
+      dummy.scale.setScalar(kind === SHOT.cannon ? 1 + shots.z[i] * 0.08 : kind === SHOT.crescent || kind === SHOT.pan ? shots.radius[i] : 1);
       dummy.updateMatrix();
       m.setMatrixAt(k, dummy.matrix);
     }
@@ -418,8 +517,16 @@ export function createScene(canvas, quality) {
     /* gems */
     const g = s.gems;
     gemCounts.fill(0);
+    let stews = 0;
     for (let i = 0; i < g.n; i++) {
       const v = g.v[i], kind = v >= 10 ? 2 : v >= 2 ? 1 : 0;
+      if (!v) {
+        if (stews < 40) {
+          dummy.position.set(g.x[i], 0.1, g.y[i]); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1.2); dummy.updateMatrix();
+          stewMesh.setMatrixAt(stews++, dummy.matrix);
+        }
+        continue;
+      }
       dummy.position.set(g.x[i], 0.35 + Math.sin(time * 3 + i) * 0.08, g.y[i]);
       dummy.rotation.set(0, time * 2 + i, 0);
       dummy.scale.setScalar(1);
@@ -427,6 +534,8 @@ export function createScene(canvas, quality) {
       gemMeshes[kind].setMatrixAt(gemCounts[kind]++, dummy.matrix);
     }
     gemMeshes.forEach((m, k) => { m.count = gemCounts[k]; m.instanceMatrix.needsUpdate = true; });
+    stewMesh.count = stews;
+    stewMesh.instanceMatrix.needsUpdate = true;
 
     /* effects from the simulation */
     const f = s.fx;
@@ -436,7 +545,10 @@ export function createScene(canvas, quality) {
         case FX.pop: burst(x, y, 0.4, ENEMY_TYPES[a] === 'brute' ? 26 : 6, ENEMY_TINT[ENEMY_TYPES[a]], 3.5, 0.13, 0.5); break;
         case FX.hit: if (Math.random() < 0.5) burst(x, y, 0.5, 1, 0xffffff, 2, 0.08, 0.18, 2); break;
         case FX.blast: burst(x, y, 0.3, 14, 0xffa640, 5, 0.16, 0.45, 4); ring(x, y, a, 0xffc070, 0.35); shake = Math.max(shake, 0.12); break;
-        case FX.slam: rig?.play('ult', true); ring(x, y, a, 0x7fe9ff, 0.55); ring(x, y, a * 0.6, 0xffffff, 0.4); burst(x, y, 0.2, 40, 0xbff6ff, 9, 0.18, 0.7, 5); shake = 0.6; break;
+        case FX.bolt: bolt(x, y, f.x2[i], f.y2[i]); burst(f.x2[i], f.y2[i], 0.6, 3, 0xbff6ff, 2.5, 0.09, 0.2, 2); break;
+        case FX.ult: rig?.play('ult', true); ring(x, y, 3, 0xffe27a, 0.4); break;
+        case FX.heal: burst(x, y, 0.6, 10, 0x7dff8a, 1.5, 0.12, 0.7, 4); break;
+        case FX.slam: ring(x, y, a, 0x7fe9ff, 0.55); ring(x, y, a * 0.6, 0xffffff, 0.4); burst(x, y, 0.2, 40, 0xbff6ff, 9, 0.18, 0.7, 5); shake = 0.6; break;
         case FX.quake: ring(x, y, a, 0x5ad1ff, 0.5); shake = Math.max(shake, 0.2); break;
         case FX.levelup: ring(x, y, 2.2, 0xffd84a, 0.6); burst(x, y, 0.3, 24, 0xffe27a, 2, 0.12, 0.9, 7); break;
         case FX.evolve: ring(x, y, 4, 0xff6bf0, 0.8); burst(x, y, 0.3, 50, 0xff9cf7, 6, 0.16, 1, 6); break;
@@ -468,6 +580,12 @@ export function createScene(canvas, quality) {
     partMesh.count = w;
     partMesh.instanceMatrix.needsUpdate = true;
     partMesh.instanceColor.needsUpdate = true;
+    for (const m of bolts) {
+      if (!m.visible) continue;
+      m.userData.t -= dt;
+      m.material.opacity = Math.max(0, m.userData.t / 0.14);
+      if (m.userData.t <= 0) m.visible = false;
+    }
     for (const m of rings) {
       if (!m.visible) continue;
       const u = m.userData;
@@ -493,6 +611,15 @@ export function createScene(canvas, quality) {
     const [enemyGeo, decorGeo, gearGeo] = await Promise.all([geometries('enemies'), geometries('shoals'), geometries('gear')]);
     setEnemyGeometry(enemyGeo);
     setProps(decorGeo);
+    const flat = new T.MeshBasicMaterial({ vertexColors: true });
+    const swap = (mesh, name) => {
+      const geo = gearGeo[name];
+      if (!geo) return;
+      mesh.geometry = geo;
+      mesh.material = geo.groups.length > 1 ? [vtoon(), flat] : vtoon();
+    };
+    swap(mineMesh, 'mine'); swap(turretMesh, 'turret'); swap(wispMesh, 'wisp'); swap(stewMesh, 'stew'); swap(phantomMesh, 'phantom');
+    swap(shotMeshes[SHOT.crescent], 'crescent'); swap(shotMeshes[SHOT.pan], 'pan'); swap(shotMeshes[SHOT.harpoon], 'harpoon');
     ['shot', 'bolt', 'cannonball'].forEach((name, k) => {
       const geo = gearGeo[name];
       if (!geo) return;

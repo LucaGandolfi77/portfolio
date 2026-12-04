@@ -17,6 +17,7 @@ const SAVE = 'stormtide.v1';
 const save = load(SAVE, { crew: 'marla', island: 'shoals', bestTime: 0, bestKills: 0, doubloons: 0, runs: 0 });
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
+if (DEMO && params.get('crew')) save.crew = params.get('crew');
 
 /* ---------- quality ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -55,7 +56,7 @@ function renderMenu() {
     b.className = c.ready ? '' : 'locked';
     b.setAttribute('aria-pressed', String(save.crew === c.id));
     b.innerHTML = `<span class="ico">${c.icon}</span><b>${c.name}</b><small>${c.ready ? c.title : t('soon')}</small>`;
-    b.onclick = () => { save.crew = c.id; store(SAVE, save); renderMenu(); if (mode === 'attract') view.setCaptain(c); };
+    b.onclick = () => { save.crew = c.id; store(SAVE, save); renderMenu(); if (mode === 'attract') attract(); };
     return b;
   }));
   const c = crewById(save.crew);
@@ -95,11 +96,16 @@ async function start() {
   updateHud(true);
 }
 
-function toMenu() {
-  run = createRun({ seed: (Math.random() * 1e6) | 0, maxEnemies: 140 });
-  view.setCaptain(crewById(save.crew));
+/* the menu's backdrop: the chosen captain, played by the bot */
+function attract(seed = (Math.random() * 1e6) | 0) {
+  run = createRun({ seed, crew: save.crew, maxEnemies: 140 });
+  view.setCaptain(run.crew);
   resize();
   mode = 'attract';
+}
+
+function toMenu() {
+  attract();
   $('hud').hidden = $('zone').hidden = true;
   for (const id of ['end', 'pause', 'levelup']) $(id).hidden = true;
   $('menu').hidden = false;
@@ -230,7 +236,7 @@ function frame(now) {
   if (mode === 'attract') {
     if (run.offer) chooseCard(run, botPick(run.offer));
     step(run, botInput(run));
-    if (run.over) run = createRun({ seed: (Math.random() * 1e6) | 0, maxEnemies: 140 });
+    if (run.over) run = createRun({ seed: (Math.random() * 1e6) | 0, crew: run.crew.id, maxEnemies: 140 });
   } else if (mode === 'play') {
     acc += dt;
     let n = 0;
@@ -263,10 +269,7 @@ if (DEMO) start();
 /* attract mode: the menu sits on top of a live island */
 else ensureView().then(() => {
   if (mode !== 'menu') return;
-  run = createRun({ seed: 7, maxEnemies: 140 });
-  view.setCaptain(crewById(save.crew));
-  resize();
-  mode = 'attract';
+  attract(7);
 });
 
 window.__stormtide = { get run() { return run; }, get mode() { return mode; }, FX };

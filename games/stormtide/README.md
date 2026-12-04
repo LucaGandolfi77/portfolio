@@ -1,17 +1,17 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-04
 
 ## Stato del progetto
 
-Fasi P0 e P1: il ciclo di gioco completo con un personaggio e un'isola, con modelli Blender. Non è ancora stato provato su dispositivi reali.
+Fasi P0–P2: tutti gli otto personaggi su un'isola, con modelli Blender. Non è ancora stato provato su dispositivi reali.
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -29,12 +29,16 @@ powers. The game borrows the *genre*, not any existing game or series.
 **P0:** Marla Vey "Anchorfist" on Coral Shoals, four weapons, seven relics, two
 evolutions, the Seabed Slam ultimate, a 5-minute run.
 
-**P1 (this version):** Blender models. Marla, Kenji and Pip are chibi pirates on a shared
+**P1:** Blender models. Marla, Kenji and Pip are chibi pirates on a shared
 8-bone rig with idle, run, attack, ult and hit clips; crabs, gulls, jellyfish and the
 brute crab; palms, rocks, corals, wrecks, barrels, chests, starfish and shells; the
 anchor, cannonball, shots and XP gems. Toon shading and inverted-hull outlines; enemies
 are instanced and wobble in the vertex shader. The procedural models in
 `src/render/models.js` stay as the fallback if a `.glb` fails to load.
+
+**P2 (this version):** all eight characters are playable, each with their own weapon,
+passive and ultimate. The shared pool has 12 weapons,
+10 relics and 9 evolutions. All are unlocked until the meta progression of P4.
 
 Models (`BLENDER=/path/to/blender` if it is not on the PATH):
 

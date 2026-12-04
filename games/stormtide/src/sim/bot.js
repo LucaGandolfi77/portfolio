@@ -34,7 +34,7 @@ export function botInput(s) {
   fy += Math.sin(s.t * 0.25) * 0.12;
   const len = Math.hypot(fx, fy) || 1;
   out.x = fx / len; out.y = fy / len;
-  out.ult = close >= 10;
+  out.ult = close >= 6;
   return out;
 }
 

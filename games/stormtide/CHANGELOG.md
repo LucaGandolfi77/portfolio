@@ -4,6 +4,17 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+Fase P2: la ciurma al completo. Non ancora provata su dispositivi reali.
+
+### Added
+
+- Tutti gli otto personaggi giocabili, ognuno con arma di partenza, abilità passiva e Ultimate.
+- Dodici armi, dieci reliquie e nove evoluzioni.
+- Nubi, fuochi, pozze, mine, torrette, marinai spettrali, catene di fulmini e stufato che cura.
+- Modelli Blender di Bruno, Ines, Doc Otto, Rhea e Sable e dei nuovi oggetti.
+
 ## [0.2.0] - 2026-12-04
 
 Fase P1: modelli Blender. Non ancora provata su dispositivi reali.
