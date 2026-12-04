@@ -14,6 +14,11 @@ export const STRINGS = {
     'drill.result': '{score} points · longest streak {streak}',
     pause: 'Paused', resume: 'Resume', quit: 'Quit to title',
     'who.title': 'Choose your athlete', 'who.go': 'Start',
+    'match.quick': 'Quick match', 'match.you': 'You', 'match.cpu': 'CPU', 'match.beach': 'Beach', 'match.len': 'Length', 'beach.day': 'Coral Point', 'beach.sunset': 'Amber Bay', 'beach.night': 'Moon Lagoon',
+    'len.11': 'Short set (to 11)', 'len.21': 'One set (to 21)', 'len.3': 'Best of 3',
+    'match.intro': 'Your athletes run by themselves. Tap when the ring closes. On the attack, swipe left, up or right to aim.', 'match.serve': 'Serve: tap on the ball, or swipe to aim', 'match.switch': 'Change ends', 'match.set': 'Set {n}',
+    'match.setwin': 'Set won!', 'match.setlose': 'Set lost', 'match.win': 'You win!', 'match.lose': 'You lose', 'match.score': 'Final score {a}–{b}', 'match.sets': 'Sets {a}–{b}', 'match.record': 'Matches won: {w} of {n}',
+    'point.ace': 'Ace!', 'point.in': 'Point', 'point.out': 'Out', 'point.net': 'Net', 'point.antenna': 'Antenna', 'point.doubleHit': 'Double hit', 'point.fourTouches': 'Four touches',
     'stat.power': 'Power', 'stat.touch': 'Touch', 'stat.jump': 'Jump', 'stat.speed': 'Speed',
   },
   it: {
@@ -30,6 +35,11 @@ export const STRINGS = {
     'drill.result': '{score} punti · serie migliore {streak}',
     pause: 'In pausa', resume: 'Riprendi', quit: 'Torna al titolo',
     'who.title': 'Scegli il tuo atleta', 'who.go': 'Inizia',
+    'match.quick': 'Partita rapida', 'match.you': 'Tu', 'match.cpu': 'CPU', 'match.beach': 'Spiaggia', 'match.len': 'Durata', 'beach.day': 'Punta Corallo', 'beach.sunset': 'Baia Ambra', 'beach.night': 'Laguna Luna',
+    'len.11': 'Set breve (a 11)', 'len.21': 'Un set (a 21)', 'len.3': 'Al meglio dei 3',
+    'match.intro': "Gli atleti corrono da soli. Tocca quando il cerchio si chiude. In attacco scorri a sinistra, in alto o a destra per mirare.", 'match.serve': 'Battuta: tocca sulla palla, o scorri per mirare', 'match.switch': 'Cambio campo', 'match.set': 'Set {n}',
+    'match.setwin': 'Set vinto!', 'match.setlose': 'Set perso', 'match.win': 'Hai vinto!', 'match.lose': 'Hai perso', 'match.score': 'Risultato finale {a}–{b}', 'match.sets': 'Set {a}–{b}', 'match.record': 'Partite vinte: {w} su {n}',
+    'point.ace': 'Ace!', 'point.in': 'Punto', 'point.out': 'Fuori', 'point.net': 'Rete', 'point.antenna': 'Antenna', 'point.doubleHit': 'Doppio tocco', 'point.fourTouches': 'Quattro tocchi',
     'stat.power': 'Potenza', 'stat.touch': 'Tocco', 'stat.jump': 'Salto', 'stat.speed': 'Velocità',
   },
 };

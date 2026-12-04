@@ -83,3 +83,46 @@ test('phone portrait: a rally plays in a tall viewport (screenshot kept)', async
   await page.waitForFunction(() => window.__spikeSands.state.stage === 'flight', null, { timeout: 30000 });
   await page.screenshot({ path: test.info().outputPath('portrait.png') });
 });
+
+test('quick match: options are remembered, a short set with perfect timing is won and the record saved', async ({ page }) => {
+  test.setTimeout(420000);
+  await boot(page, '?bot=perfect');
+  await page.click('#btn-play');
+  await expect(page.locator('#o-beach .chip')).toHaveCount(3); await expect(page.locator('#o-len .chip')).toHaveCount(3);
+  await page.locator('#o-beach .chip').nth(1).click(); await page.locator('#o-len .chip').first().click();
+  await page.click('#btn-go'); await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  await expect(page.locator('#score')).toBeVisible(); await expect(page.locator('#bar')).toBeHidden();
+  const flips = new Set();
+  await page.waitForFunction(() => { const s = window.__spikeSands; (window.__flips ||= new Set()).add(s.match.flip); return !s.state.running; }, null, { timeout: 400000, polling: 500 });
+  expect(await page.evaluate(() => [...window.__flips])).toContain(-1);           // the teams changed ends and the camera followed
+  await expect(page.locator('#result-title')).toHaveText('You win!');
+  await expect(page.locator('#result-text')).toContainText('11–');
+  await expect(page.locator('#result-best')).toHaveText('Matches won: 1 of 1');
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-play');
+  await expect(page.locator('#o-beach .chip').nth(1)).toHaveAttribute('aria-checked', 'true'); await expect(page.locator('#o-len .chip').first()).toHaveAttribute('aria-checked', 'true');
+});
+
+test('quick match: a keyboard tap and a swipe are judged in a real rally; pause and quit work', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page); await page.click('#btn-play'); await page.click('#btn-go');
+  await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep', null, { timeout: 20000 });
+  for (let i = 0; i < 40; i++) {                                                  // press Space (with a swipe key held now and then) whenever a ring is showing
+    await page.waitForTimeout(250);
+    if (await page.locator('#ring:not(.hidden)').count()) { if (i % 2) await page.keyboard.down('ArrowLeft'); await page.keyboard.press('Space'); await page.keyboard.up('ArrowLeft'); }
+  }
+  const m = await page.evaluate(() => window.__spikeSands.match.m);
+  expect(m.score[0] + m.score[1]).toBeGreaterThan(0);
+  await page.keyboard.press('Escape'); await expect(page.locator('#pause')).toBeVisible();
+  await page.click('#btn-quit'); await expect(page.locator('#title')).toBeVisible();
+});
+
+test('every beach loads in a match', async ({ page }) => {
+  test.setTimeout(150000);
+  await boot(page, '?bot=perfect');
+  for (const i of [2, 1, 0]) {
+    await page.click('#btn-play'); await page.locator('#o-beach .chip').nth(i).click(); await page.click('#btn-go');
+    await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 }); await page.waitForTimeout(1500);
+    await page.keyboard.press('Escape'); await page.click('#btn-quit');
+  }
+});

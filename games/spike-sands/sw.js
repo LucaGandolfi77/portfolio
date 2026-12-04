@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "spike-sands";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -13,9 +13,9 @@ const PREFIX = 'spike-sands-';
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', '../_kit/a11y.css', './manifest.webmanifest',
-  './js/main.js', './js/world.js', './js/input.js', './js/ball.js', './js/timing.js', './js/positioning.js', './js/drill.js', './js/roster.js', './js/strings.js', './js/sound.js', './js/perf.js',
+  './js/main.js', './js/world.js', './js/input.js', './js/ball.js', './js/timing.js', './js/positioning.js', './js/drill.js', './js/roster.js', './js/strings.js', './js/sound.js', './js/perf.js', './js/rules.js', './js/shots.js', './js/ai.js', './js/rally.js', './js/match.js',
   '../_kit/pwa.js', '../_kit/storage.js', '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js', '../_vendor/three-addons/SkeletonUtils.js', '../_vendor/three-addons/BufferGeometryUtils.js',
-  './models/players.glb', './models/ball.glb', './models/court-day.glb',
+  './models/players.glb', './models/ball.glb', './models/court-day.glb', './models/court-sunset.glb', './models/court-night.glb',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
 const HEAVY = /\.(wasm|task|glb|tflite)(\?|$)/;

@@ -58,7 +58,7 @@ export function createWorld(canvas, quality = 'medium') {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   scene.background = new THREE.Color(0xbfe6ff); scene.fog = new THREE.Fog(0xcfeaff, 60, 220);
-  const hemi = new THREE.HemisphereLight(0xbcdcff, 0xd8b884, 1.1); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xbcdcff, 0xd8b884, 1.5); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff4dc, 2.6); sun.position.set(-8, 16, 10); scene.add(sun); scene.add(sun.target);
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 50 });
   let lamps = [];
@@ -132,11 +132,11 @@ export function createWorld(canvas, quality = 'medium') {
      higher, steeper view so the court fills the height; the two framings blend between aspect 0.75 and 1.2. */
   const SHOTS = { wide: { pos: [0, 5.0, 13.4], look: [0, 1.0, 0.2], fov: 44 }, tall: { pos: [0, 10.5, 15.5], look: [0, 0.2, 0.6], fov: 64 } };
   const camPos = new THREE.Vector3(0, 5.4, 14.2), camLook = new THREE.Vector3(0, 0.9, -0.2), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
-  function follow(dt, ballP, { reduce = false } = {}) {
+  function follow(dt, ballP, { reduce = false, flip = 1 } = {}) {
     const k = Math.max(0, Math.min(1, (1.2 - camera.aspect) / 0.45)), W = SHOTS.wide, T = SHOTS.tall, m = (a, b) => a + (b - a) * k;
-    const bx = ballP ? ballP[0] : 0;
-    tmp.set(m(W.pos[0], T.pos[0]) + bx * m(0.3, 0.15), m(W.pos[1], T.pos[1]), m(W.pos[2], T.pos[2]));
-    tmp2.set(m(W.look[0], T.look[0]) + bx * m(0.45, 0.25), m(W.look[1], T.look[1]), m(W.look[2], T.look[2]));
+    const bx = ballP ? ballP[0] * flip : 0;      // flip = -1 when the player's team stands on the far half: the camera turns 180 degrees round the net
+    tmp.set(flip * (m(W.pos[0], T.pos[0]) + bx * m(0.3, 0.15)), m(W.pos[1], T.pos[1]), flip * m(W.pos[2], T.pos[2]));
+    tmp2.set(flip * (m(W.look[0], T.look[0]) + bx * m(0.45, 0.25)), m(W.look[1], T.look[1]), flip * m(W.look[2], T.look[2]));
     const f = reduce ? 1 : 1 - Math.exp(-dt * 2.5);
     camPos.lerp(tmp, f); camLook.lerp(tmp2, f); camera.fov = m(W.fov, T.fov);
     camera.position.copy(camPos); camera.lookAt(camLook); camera.updateProjectionMatrix();

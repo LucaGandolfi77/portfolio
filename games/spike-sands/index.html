@@ -20,10 +20,12 @@
 
 <div id="hud" class="hidden">
   <div id="court-touch" aria-hidden="true"></div>
+  <div id="score" class="hidden" aria-live="off"><span class="t"><i id="d0" class="srv"></i><small data-i18n="match.you">You</small><b id="s0">0</b></span><span class="mid"><small id="s-set"></small><span id="s-sets"></span></span><span class="t"><b id="s1">0</b><small data-i18n="match.cpu">CPU</small><i id="d1" class="srv"></i></span></div>
   <div id="bar"><span><small data-i18n="hud.ball">Ball</small><b id="h-ball">1/10</b></span><span><small data-i18n="hud.score">Score</small><b id="h-score">0</b></span><span><small data-i18n="hud.streak">Streak</small><b id="h-streak">0</b></span></div>
   <button id="btn-pause" class="round" data-i18n-aria="hud.pause" aria-label="Pause">⏸</button>
   <div id="ring" class="hidden" aria-hidden="true"><i id="ring-target"></i></div>
   <p id="pop" class="hidden" role="status" aria-live="polite"></p>
+  <p id="swipe" class="hidden" aria-hidden="true">← ↑ →</p>
   <p id="hint"></p>
   <p id="rotate" class="hidden" data-i18n="rotate"></p>
   <p id="dev" class="devbox"></p>
@@ -34,7 +36,8 @@
     <div class="logo" aria-hidden="true">🏐</div>
     <h1 data-i18n="title">Spike Sands</h1>
     <p class="sub" data-i18n="subtitle"></p>
-    <button id="btn-drill" class="btn primary" data-i18n="training">Dig drill</button>
+    <button id="btn-play" class="btn primary" data-i18n="match.quick">Quick match</button>
+    <button id="btn-drill" class="btn" data-i18n="training">Dig drill</button>
     <button id="btn-settings" class="btn" data-i18n="settings">Settings</button>
     <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>
     <p class="note" data-i18n="notice"></p>
@@ -45,6 +48,10 @@
   <div class="card wide">
     <h2 data-i18n="who.title">Choose your athlete</h2>
     <div id="roster" role="radiogroup" data-i18n-aria="who.title"></div>
+    <div id="opts" class="opts">
+      <div class="optrow" role="radiogroup" data-i18n-aria="match.beach"><span data-i18n="match.beach">Beach</span><div id="o-beach"></div></div>
+      <div class="optrow" role="radiogroup" data-i18n-aria="match.len"><span data-i18n="match.len">Length</span><div id="o-len"></div></div>
+    </div>
     <button id="btn-go" class="btn primary" data-i18n="who.go">Start</button>
     <button id="btn-who-back" class="btn" data-i18n="back">Back</button>
   </div>
@@ -70,7 +77,7 @@
 
 <section id="result" class="screen hidden">
   <div class="card">
-    <h2 data-i18n="drill.done">Drill complete</h2>
+    <h2 id="result-title" data-i18n="drill.done">Drill complete</h2>
     <p id="stars" class="stars" aria-live="polite"></p>
     <p id="result-text"></p>
     <p id="result-best" class="sub"></p>
