@@ -88,6 +88,9 @@ const STRINGS = {
     logDisks: 'Log-Disks',
     droneDesign: 'Drone Design',
     autoRepair: 'AUTO-REPAIR',
+    oreSkylab: 'Ore & Skylab',
+    pilotPet: 'Pilot & P.E.T.',
+    shipAbility: 'Ship Ability',
   },
   it: {
     gameTitle: 'DARKORBIT REBORN',
@@ -174,6 +177,9 @@ const STRINGS = {
     logDisks: 'Log-Disk',
     droneDesign: 'Design Droni',
     autoRepair: 'AUTO-RIPARA',
+    oreSkylab: 'Minerali & Skylab',
+    pilotPet: 'Pilota & P.E.T.',
+    shipAbility: 'Abilità Nave',
   },
 };
 

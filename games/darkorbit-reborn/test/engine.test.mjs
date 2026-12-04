@@ -32,9 +32,11 @@ test('movement, boosting, and Black Hole gravity in 4-4', () => {
   assert.equal(e.state.player.alive, false);
 });
 
-test('combat, SAB-50 shield leech, rockets, and extensions', () => {
+test('combat, SAB-50 shield leech, rockets, and direct tactical actions', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('Fighter', 'mmo');
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
   e.state.aliens = [];
   const alien = e.spawnAlien('lordakia', e.state.player.x + 100, e.state.player.y);
   e.state.player.shield = 500;
@@ -50,10 +52,12 @@ test('combat, SAB-50 shield leech, rockets, and extensions', () => {
   for (let i = 0; i < 10; i++) e.step(0.05, {});
   assert.ok(alien.hp + alien.shield < hpBefore, 'Rocket hit alien');
 
-  // Extension: bomb
-  e.state.uridium = 10000;
-  assert.equal(e.buyExtension('bomb'), true);
-  assert.equal(e.activateExtension(), true);
+  // Direct Smartbomb, Cloak & Repair Bot
+  assert.equal(e.useSmartbomb(), true);
+  assert.equal(e.useCloak(), true);
+  assert.ok(e.state.player.cloakTimer > 0);
+  assert.equal(e.useRepairBot(), true);
+  assert.ok(e.state.player.repairTimer > 0);
 });
 
 test('hangar slots, dual configs, mining, refining, and skylab', () => {
@@ -84,22 +88,33 @@ test('hangar slots, dual configs, mining, refining, and skylab', () => {
   assert.ok(e.state.credits > cr0, 'Skylab generates passive credits');
 });
 
-test('events (Galaxy Gate, Battle Royale, Convoy)', () => {
+test('events (Galaxy Gate, Spaceball, Jackpot) & 3s Portal Jump countdown', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('Commander', 'vru');
-  e.state.credits = 50000;
+  e.state.level = 5;
+
+  // 3s portal jump cancels if leaving portal, succeeds if staying
+  e.state.player.x = 3180;
+  e.state.player.y = 420;
+  assert.equal(e.tryJumpPortal(), true);
+  assert.equal(e.state.jumpTimer, 3.0);
+  e.state.player.x = 2600; // leave portal (>190 units)
+  e.step(0.1, {});
+  assert.equal(e.state.jumpTimer, 0, 'Leaving portal cancels jump');
+
+  e.state.player.x = 3180;
+  e.state.player.y = 420;
+  assert.equal(e.tryJumpPortal(), true);
+  for (let i = 0; i < 65; i++) e.step(0.05, {});
+  assert.equal(e.state.mapId, '1-2', 'Staying at portal completes jump after 3s');
 
   e.startGalaxyGate();
   assert.equal(e.state.mapId, 'gg-alpha');
   assert.equal(e.state.gateWave, 1);
 
-  e.startBattleRoyale();
-  assert.equal(e.state.event.type, 'royale');
-  assert.equal(e.state.aliens.length, 15);
-
-  e.startConvoy();
-  assert.equal(e.state.event.type, 'convoy');
-  assert.equal(e.state.event.freighters.length, 4);
+  e.startSpaceball();
+  assert.equal(e.state.event.type, 'spaceball');
+  assert.ok(e.state.spaceball);
 });
 
 test('save/load round-trip and EN/IT localization', () => {
@@ -153,13 +168,13 @@ test('rival AI pilots, drone formations, skins, auction, and INFINITY redeem cod
 test('smartbomb deals 20% remaining HP and Jackpot 30x3 transitions to FFA & victory', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('Bomber', 'mmo');
-  e.state.uridium = 10000;
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
   e.state.aliens = [];
   const a = e.spawnAlien('kristallon', e.state.player.x + 80, e.state.player.y);
   a.shield = 0;
   a.hp = 10000;
-  assert.equal(e.buyExtension('bomb'), true);
-  assert.equal(e.activateExtension(), true);
+  assert.equal(e.useSmartbomb(), true);
   assert.equal(a.hp, 8000, 'Smartbomb deals exactly 20% of remaining HP');
 
   // Jackpot 30x3
@@ -344,4 +359,39 @@ test('Portal No-Combat Zone protects home-company ships but NOT enemies', () => 
   assert.equal(e.isInPeaceZone(3180, 420, 'mmo'), false);
   e.damagePlayer(500);
   assert.ok(e.state.player.hp + e.state.player.shield < hp21, 'Invader is NOT protected on enemy map portal');
+});
+
+test('Ship Active Special Abilities (Vengeance Afterburner, Citadel Fortress, Goliath Singularity)', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('AbilityAce', 'mmo');
+  e.redeemCode('INFINITY');
+  e.state.level = 10;
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
+
+  // Vengeance Lightning Afterburner (+45% speed)
+  assert.equal(e.buyShip('vengeance'), true);
+  const spd0 = e.getComputedStats().speed;
+  assert.equal(e.useShipAbility(), true);
+  assert.ok(e.state.afterburnerTimer > 0 && e.getComputedStats().speed > spd0 * 1.4, 'Vengeance boosts speed by +45%');
+
+  // Citadel Fortress Shield (-50% incoming damage, stacks with Citadel -50% passive -> 250)
+  e.state.abilityCd = 0;
+  assert.equal(e.buyShip('citadel'), true);
+  assert.equal(e.useShipAbility(), true);
+  assert.ok(e.state.fortifyTimer > 0, 'Citadel activates Fortress');
+  e.state.player.shield = 0;
+  const hp0 = e.state.player.hp;
+  e.damagePlayer(1000);
+  assert.equal(hp0 - e.state.player.hp, 250, 'Citadel Fortress halves incoming damage on top of passive');
+
+  // Goliath Venom Singularity burst
+  e.state.abilityCd = 0;
+  assert.equal(e.buyShip('goliath'), true);
+  e.state.aliens = [];
+  const target = e.spawnAlien('kristallon', e.state.player.x + 120, e.state.player.y);
+  const thp0 = target.hp + target.shield;
+  e.state.targetId = target.id;
+  assert.equal(e.useShipAbility(), true);
+  assert.ok(target.hp + target.shield < thp0, 'Goliath Venom Singularity blasts target');
 });

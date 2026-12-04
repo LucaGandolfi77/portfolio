@@ -3,9 +3,9 @@
  */
 import {
   AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS, DRONE_FORMATIONS,
-  ENGINES, EXTENSIONS, FACTIONS, GALAXY_GATES, KITS, LASERS, MAPS, ORES,
+  ENGINES, FACTIONS, GALAXY_GATES, LASERS, MAPS, ORES,
   PET_GEARS, PILOT_SKILLS, QUESTS, RECIPES, ROCKETS, SHIELDS, SHIPS,
-  SHIP_SKINS, SKYLAB, UPGRADE_COSTS, WORLD, rankForHonor,
+  SHIP_SKINS, SKYLAB, STARMAP_LAYOUT, UPGRADE_COSTS, rankForHonor,
 } from './data.js';
 import { GameEngine, SAVE_KEY } from './engine.js';
 import { getLang, setLang, t } from './i18n.js';
@@ -101,6 +101,7 @@ function enterGame() {
   el('startScreen').classList.add('hidden');
   el('hud').classList.remove('hidden');
   buildAmmoBar();
+  audio.startMusic();
   running = true;
 }
 
@@ -200,13 +201,25 @@ function updateHUD() {
   });
 
   el('valRockets').textContent = s.rockets[s.rocketId] || 0;
-  const extDef = EXTENSIONS.find((e) => e.id === s.extensionId);
-  el('btnExt').firstChild.textContent = extDef ? extDef.icon : '🔧';
-  el('valExtCd').textContent = s.extCd > 0 ? `${Math.ceil(s.extCd)}s` : '';
   el('valShieldCd').textContent = s.shieldCd > 0 ? `${Math.ceil(s.shieldCd)}s` : '';
   el('valBombCd').textContent = s.bombCd > 0 ? `${Math.ceil(s.bombCd)}s` : '';
   el('valEmpCd').textContent = s.empCd > 0 ? `${Math.ceil(s.empCd)}s` : '';
   el('valMineCd').textContent = s.mineCd > 0 ? `${Math.ceil(s.mineCd)}s` : '';
+  el('valCloakCd').textContent = s.cloakCd > 0 ? `${Math.ceil(s.cloakCd)}s` : '';
+  el('valRepairCd').textContent = s.repairCd > 0 ? `${Math.ceil(s.repairCd)}s` : '';
+  el('valAbilityCd').textContent = s.abilityCd > 0 ? `${Math.ceil(s.abilityCd)}s` : '';
+  const curShip = engine.getShipDef();
+  el('btnAbility').title = `[T] ${curShip.activeName || 'Ship Ability'}`;
+  el('btnMusic').classList.toggle('active', audio.musicEnabled && !audio.muted);
+
+  const wb = el('warpBanner');
+  if (s.jumpTimer > 0 && s.jumpTarget) {
+    wb.classList.remove('hidden');
+    const destName = MAPS[s.jumpTarget]?.name || s.jumpTarget;
+    wb.textContent = `⬡ WARP JUMP → ${destName} · ${s.jumpTimer.toFixed(1)}s`;
+  } else {
+    wb.classList.add('hidden');
+  }
 
   el('bhWarning').classList.toggle('hidden', !s.blackHoleWarn);
   el('deathModal').classList.toggle('hidden', p.alive);
@@ -327,16 +340,20 @@ function renderModalTab() {
     }).join('');
 
     body.innerHTML = `
-      <div class="item-card">
-        <div class="row-between">
-          <strong>${ship.name} · ${t('config')} ${s.activeConfig}</strong>
-          <button class="mini-btn accent" data-switch-cfg="${s.activeConfig === 1 ? 2 : 1}">Switch → CFG ${s.activeConfig === 1 ? 2 : 1}</button>
+      <div class="item-card hangar-showcase">
+        <div id="turntableHost" class="turntable-host"></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="row-between">
+            <strong>${ship.name} · ${t('config')} ${s.activeConfig}</strong>
+            <button class="mini-btn accent" data-switch-cfg="${s.activeConfig === 1 ? 2 : 1}">Switch → CFG ${s.activeConfig === 1 ? 2 : 1}</button>
+          </div>
+          <p><span class="badge">✨ [T] ${ship.activeName || 'Shield Surge'}</span></p>
+          <p>${t('hull')}: ${st.maxHp} · ${t('maxShield')}: ${st.maxShield} · ${t('speed')}: ${st.speed} · ${t('dps')}: ${st.baseLaserDmg}</p>
+          <p>${t('laserSlots')} (${cfg.lasers.length}/${ship.laserSlots}):</p>
+          <div class="slot-pills">${renderSlotChips('lasers', cfg.lasers)}</div>
+          <p>${t('genSlots')} (${cfg.shields.length + cfg.engines.length}/${ship.genSlots}):</p>
+          <div class="slot-pills">${renderSlotChips('shields', cfg.shields)} ${renderSlotChips('engines', cfg.engines)}</div>
         </div>
-        <p>${t('hull')}: ${st.maxHp} · ${t('maxShield')}: ${st.maxShield} · ${t('speed')}: ${st.speed} · ${t('dps')}: ${st.baseLaserDmg}</p>
-        <p>${t('laserSlots')} (${cfg.lasers.length}/${ship.laserSlots}):</p>
-        <div class="slot-pills">${renderSlotChips('lasers', cfg.lasers)}</div>
-        <p>${t('genSlots')} (${cfg.shields.length + cfg.engines.length}/${ship.genSlots}):</p>
-        <div class="slot-pills">${renderSlotChips('shields', cfg.shields)} ${renderSlotChips('engines', cfg.engines)}</div>
       </div>
       <strong>${t('formations')} · ${t('droneDesign')} · ${t('skins')}</strong>
       <div class="grid-cards">
@@ -393,6 +410,11 @@ function renderModalTab() {
         ${renderInvButtons('engines', ENGINES)}
       </div>
     `;
+    const ttHost = el('turntableHost');
+    if (ttHost) {
+      ttHost.appendChild(renderer.getTurntableCanvas());
+      renderer.renderTurntable(s, performance.now() / 1000);
+    }
   } else if (activeTab === 'shop') {
     body.innerHTML = `
       <div class="item-card">
@@ -415,25 +437,8 @@ function renderModalTab() {
           <button class="mini-btn accent" data-buy-rkt="${r.id}">${t('buy')} (${r.cost} ${r.cur === 'uridium' ? 'URI' : 'CR'})</button>
         </div>`).join('')}
       </div>
-      <strong>Extensions & Kits & Boosters</strong>
+      <strong>Boosters (1h)</strong>
       <div class="grid-cards">
-        ${EXTENSIONS.map((e) => {
-          const owned = s.ownedExtensions.includes(e.id);
-          const act = s.extensionId === e.id;
-          return `<div class="item-card">
-            <strong>${e.icon} ${isIt ? e.labelIt : e.labelEn}</strong>
-            <p>${e.name} · CD ${e.cd}s</p>
-            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-ext="${e.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${e.cost} URI)`}</button>
-          </div>`;
-        }).join('')}
-        ${KITS.map((k) => `<div class="item-card">
-          <strong>${isIt ? k.nameIt : k.nameEn}</strong>
-          <p>Owned: ${s.kits[k.id] || 0}</p>
-          <div class="row-between">
-            <button class="mini-btn accent" data-buy-kit="${k.id}">${t('buy')} (${k.cost} CR)</button>
-            <button class="mini-btn" data-use-kit="${k.id}">${t('activate')}</button>
-          </div>
-        </div>`).join('')}
         ${BOOSTERS.map((b) => `<div class="item-card">
           <strong style="color:${b.color}">${isIt ? b.nameIt : b.nameEn}</strong>
           <p>${engine.hasBooster(b.id) ? t('active') : '1h'}</p>
@@ -459,19 +464,70 @@ function renderModalTab() {
       </div>
     `;
   } else if (activeTab === 'starmap') {
+    const sectorIds = Object.keys(STARMAP_LAYOUT);
+    const seenEdges = new Set();
+    const edgeLines = [];
+    for (const id of sectorIds) {
+      const m = MAPS[id];
+      const a = STARMAP_LAYOUT[id];
+      if (!m || !a) continue;
+      for (const pt of m.portals || []) {
+        const b = STARMAP_LAYOUT[pt.to];
+        if (!b) continue;
+        const key = [id, pt.to].sort().join('--');
+        if (seenEdges.has(key)) continue;
+        seenEdges.add(key);
+        edgeLines.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(125,211,252,0.35)" stroke-width="2" stroke-dasharray="4 3"/>`);
+      }
+    }
+    const nodeColor = (m) => {
+      if (m.faction === 'mmo') return '#ef4444';
+      if (m.faction === 'eic') return '#38bdf8';
+      if (m.faction === 'vru') return '#22c55e';
+      if (m.dreadnought) return '#facc15';
+      if (m.id === '5-1' || m.id === '5-3') return '#f43f5e';
+      if (m.blackHole || m.id === '???' || m.id === 'M-1') return '#c084fc';
+      return '#7dd3fc';
+    };
+    const svgNodes = sectorIds.map((id) => {
+      const m = MAPS[id];
+      const pos = STARMAP_LAYOUT[id];
+      if (!m || !pos) return '';
+      const cur = s.mapId === id;
+      const locked = s.level < m.reqLevel;
+      const col = nodeColor(m);
+      const badge = m.dreadnought ? ' TITAN' : (id === '5-1' || id === '5-3') ? ' ☠' : '';
+      return `<g class="starmap-node" data-jump-map="${id}">
+        ${cur ? `<circle cx="${pos.x}" cy="${pos.y}" r="22" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4 3"/>` : ''}
+        <circle class="node-core" cx="${pos.x}" cy="${pos.y}" r="14" fill="${locked ? '#1e293b' : '#0f172a'}" stroke="${col}" stroke-width="${cur ? 3 : 2}"/>
+        <text x="${pos.x}" y="${pos.y + 4}" text-anchor="middle" fill="${locked ? '#64748b' : '#f8fafc'}" font-size="10" font-weight="700">${id}</text>
+        <text x="${pos.x}" y="${pos.y + 27}" text-anchor="middle" fill="${col}" font-size="9" font-weight="600">${m.faction ? m.faction.toUpperCase() : `L${m.reqLevel}${badge}`}</text>
+      </g>`;
+    }).join('');
+
     body.innerHTML = `
+      <div class="starmap-svg-wrap">
+        <div class="row-between" style="margin-bottom:6px">
+          <strong>🌌 Galactic Star Chart</strong>
+          <span class="muted">Click any sector node to Jump CPU (50 URI)</span>
+        </div>
+        <svg class="starmap-svg" viewBox="0 0 640 310" xmlns="http://www.w3.org/2000/svg">
+          ${edgeLines.join('')}
+          ${svgNodes}
+        </svg>
+      </div>
       <div class="grid-cards">
         ${Object.values(MAPS).filter((m) => !m.isGate && !m.isJackpot).map((m) => {
           const cur = s.mapId === m.id;
           return `<div class="item-card">
             <strong>${m.name} ${cur ? '📍' : ''}</strong>
-            <p>Req Lvl ${m.reqLevel} · ${m.faction ? m.faction.toUpperCase() : 'PVP / CONTESTED'}</p>
+            <p>Req Lvl ${m.reqLevel} · ${m.faction ? `${m.faction.toUpperCase()} Safe Portals` : 'PVP / CONTESTED'}</p>
             <button class="mini-btn ${cur ? 'active' : 'accent'}" data-jump-map="${m.id}">${cur ? 'Current Sector' : t('jumpCpu')}</button>
           </div>`;
         }).join('')}
       </div>
     `;
-  } else if (activeTab === 'refinery') {
+  } else if (activeTab === 'ore') {
     body.innerHTML = `
       <div class="row-between">
         <strong>Cargo (${st.cargoUsed}/${st.cargoCap})</strong>
@@ -502,10 +558,7 @@ function renderModalTab() {
           </div>`;
         }).join('')}
       </div>
-    `;
-  } else if (activeTab === 'skylab') {
-    body.innerHTML = `
-      <p class="muted">Passive orbital credit generation while flying.</p>
+      <strong>🛰️ ${t('skylab')} (Passive Credits)</strong>
       <div class="grid-cards">
         ${SKYLAB.map((sk) => {
           const done = s.skylabLevel >= sk.level;
@@ -518,29 +571,29 @@ function renderModalTab() {
         }).join('')}
       </div>
     `;
-  } else if (activeTab === 'pet') {
+  } else if (activeTab === 'pilot') {
     const pet = s.pet;
-    body.innerHTML = pet.owned ? `
-      <div class="item-card">
-        <strong>🤖 P.E.T. 10 · LVL ${pet.level}/15</strong>
-        <p>HP: ${pet.hp}/${pet.maxHp} · Active Gear: ${pet.gear.toUpperCase()} · ${pet.respawnTimer > 0 ? `Respawning (${Math.ceil(pet.respawnTimer)}s)` : 'Online'}</p>
-      </div>
-      <div class="grid-cards">
-        ${PET_GEARS.map((g) => `<div class="item-card">
-          <strong>${isIt ? g.nameIt : g.nameEn}</strong>
-          <p>${isIt ? g.descIt : g.descEn}</p>
-          <button class="mini-btn ${pet.gear === g.id ? 'active' : 'accent'}" data-pet-gear="${g.id}">${pet.gear === g.id ? t('active') : t('activate')}</button>
-        </div>`).join('')}
-      </div>
-    ` : `
-      <div class="item-card">
-        <strong>🤖 P.E.T. 10 Companion</strong>
-        <p>3D AI companion with Auto-Looter, Guard Mode, and Kamikaze AOE (great for Cubikon Protegits!).</p>
-        <button class="mini-btn accent" data-buy-pet="1">${t('buy')} (5,000 URI)</button>
-      </div>
-    `;
-  } else if (activeTab === 'bio') {
     body.innerHTML = `
+      <strong>🤖 ${t('petTab')}</strong>
+      ${pet.owned ? `
+        <div class="item-card">
+          <strong>🤖 P.E.T. 10 · LVL ${pet.level}/15</strong>
+          <p>HP: ${pet.hp}/${pet.maxHp} · Active Gear: ${pet.gear.toUpperCase()} · ${pet.respawnTimer > 0 ? `Respawning (${Math.ceil(pet.respawnTimer)}s)` : 'Online'}</p>
+        </div>
+        <div class="grid-cards">
+          ${PET_GEARS.map((g) => `<div class="item-card">
+            <strong>${isIt ? g.nameIt : g.nameEn}</strong>
+            <p>${isIt ? g.descIt : g.descEn}</p>
+            <button class="mini-btn ${pet.gear === g.id ? 'active' : 'accent'}" data-pet-gear="${g.id}">${pet.gear === g.id ? t('active') : t('activate')}</button>
+          </div>`).join('')}
+        </div>
+      ` : `
+        <div class="item-card">
+          <strong>🤖 P.E.T. 10 Companion</strong>
+          <p>3D AI companion with Auto-Looter, Guard Mode, and Kamikaze AOE (great for Cubikon Protegits!).</p>
+          <button class="mini-btn accent" data-buy-pet="1">${t('buy')} (5,000 URI)</button>
+        </div>
+      `}
       <div class="row-between">
         <strong>🧬 ${t('bioTab')}</strong>
         <span class="badge">💿 ${t('logDisks')}: ${s.logDisks}</span>
@@ -552,6 +605,18 @@ function renderModalTab() {
             <strong>${isIt ? sk.nameIt : sk.nameEn}</strong>
             <p>Lv. ${lvl} / ${sk.max}</p>
             <button class="mini-btn accent" data-up-skill="${sk.id}">${lvl >= sk.max ? 'MAX' : `${t('upgrade')} (${sk.costDisks} Disks)`}</button>
+          </div>`;
+        }).join('')}
+      </div>
+      <strong>📜 ${t('quests')}</strong>
+      <div class="grid-cards">
+        ${QUESTS.map((q) => {
+          const done = !!s.questsDone[q.id];
+          const cur = q.type === 'kill' ? (s.questProgress.kill[q.target] || 0) : (s.questProgress[q.type] || 0);
+          return `<div class="item-card">
+            <strong>${isIt ? q.titleIt : q.titleEn}</strong>
+            <p>${done ? '✓ Completed' : `${Math.min(cur, q.goal)} / ${q.goal}`}</p>
+            <p>+${q.reward.credits} CR · +${q.reward.uridium} URI · +${q.reward.xp} XP</p>
           </div>`;
         }).join('')}
       </div>
@@ -576,18 +641,6 @@ function renderModalTab() {
         <button class="mini-btn accent" data-build-cbs="1">${t('buy')} (100,000 CR)</button>
       </div>
     `;
-  } else if (activeTab === 'quests') {
-    body.innerHTML = `<div class="grid-cards">
-      ${QUESTS.map((q) => {
-        const done = !!s.questsDone[q.id];
-        const cur = q.type === 'kill' ? (s.questProgress.kill[q.target] || 0) : (s.questProgress[q.type] || 0);
-        return `<div class="item-card">
-          <strong>${isIt ? q.titleIt : q.titleEn}</strong>
-          <p>${done ? '✓ Completed' : `${Math.min(cur, q.goal)} / ${q.goal}`}</p>
-          <p>+${q.reward.credits} CR · +${q.reward.uridium} URI · +${q.reward.xp} XP</p>
-        </div>`;
-      }).join('')}
-    </div>`;
   } else if (activeTab === 'events') {
     body.innerHTML = `
       <div class="grid-cards">
@@ -605,16 +658,6 @@ function renderModalTab() {
           <strong style="color:#facc15">🏆 ${t('jackpotBattle')}</strong>
           <p>${t('jackpotDesc')}</p>
           <button class="mini-btn accent" data-start-ev="jackpot">${t('startEvent')}</button>
-        </div>
-        <div class="item-card">
-          <strong>${t('battleRoyale')}</strong>
-          <p>Shrinking radiation zone vs 15 rival pilots.</p>
-          <button class="mini-btn accent" data-start-ev="royale">${t('startEvent')}</button>
-        </div>
-        <div class="item-card">
-          <strong>${t('convoyEscort')}</strong>
-          <p>Escort 4 freighters across the sector.</p>
-          <button class="mini-btn accent" data-start-ev="convoy">${t('startEvent')}</button>
         </div>
       </div>
     `;
@@ -660,6 +703,10 @@ function wireEvents() {
   el('btnCine').onclick = () => { renderer.cineCam = !renderer.cineCam; };
   el('btnStarMap').onclick = () => openModal('starmap');
   el('btnLang').onclick = toggleLang;
+  el('btnMusic').onclick = () => {
+    audio.setMusicEnabled(!audio.musicEnabled);
+    el('btnMusic').classList.toggle('active', audio.musicEnabled && !audio.muted);
+  };
   el('btnMute').onclick = () => {
     audio.setMuted(!audio.muted);
     el('btnMute').textContent = audio.muted ? '🔇' : '🔊';
@@ -676,6 +723,14 @@ function wireEvents() {
   });
 
   el('modalBody').addEventListener('click', (e) => {
+    const svgJump = e.target.closest('[data-jump-map]');
+    if (svgJump && !svgJump.matches('button')) {
+      if (engine.jumpToMap(svgJump.dataset.jumpMap)) {
+        saveNow();
+        closeModal();
+      }
+      return;
+    }
     const btn = e.target.closest('button');
     if (!btn) return;
     if (btn.dataset.switchCfg) engine.switchConfig(Number(btn.dataset.switchCfg));
@@ -699,9 +754,6 @@ function wireEvents() {
     if (btn.dataset.unequip) { const [k, idx] = btn.dataset.unequip.split(':'); engine.unequipSlot(k, Number(idx)); }
     if (btn.dataset.buyAmmo) engine.buyAmmo(btn.dataset.buyAmmo);
     if (btn.dataset.buyRkt) engine.buyRocketPack(btn.dataset.buyRkt);
-    if (btn.dataset.buyExt) engine.buyExtension(btn.dataset.buyExt);
-    if (btn.dataset.buyKit) engine.buyKit(btn.dataset.buyKit);
-    if (btn.dataset.useKit) engine.useKit(btn.dataset.useKit);
     if (btn.dataset.buyBoost) engine.buyBooster(btn.dataset.buyBoost);
     if (btn.dataset.bid) engine.placeAuctionBid(btn.dataset.bid);
     if (btn.dataset.jumpMap) { if (engine.jumpToMap(btn.dataset.jumpMap)) { closeModal(); return; } }
@@ -718,8 +770,6 @@ function wireEvents() {
     if (btn.dataset.upSkylab) engine.upgradeSkylab();
     if (btn.dataset.startEv) {
       if (btn.dataset.startEv === 'gate') engine.startGalaxyGate();
-      if (btn.dataset.startEv === 'royale') engine.startBattleRoyale();
-      if (btn.dataset.startEv === 'convoy') engine.startConvoy();
       if (btn.dataset.startEv === 'jackpot') engine.startJackpot();
       if (btn.dataset.startEv === 'spaceball') engine.startSpaceball();
       closeModal();
@@ -750,11 +800,12 @@ function wireEvents() {
   el('btnRocket').onclick = () => engine.fireRocket();
   el('btnShield').onclick = () => engine.useInstantShield();
   el('btnBomb').onclick = () => engine.useSmartbomb();
-  el('btnExt').onclick = () => engine.activateExtension();
+  el('btnCloak').onclick = () => engine.useCloak();
+  el('btnAbility').onclick = () => engine.useShipAbility();
   el('btnEmp').onclick = () => engine.fireEmp();
   el('btnMine').onclick = () => engine.dropMine('acm01');
   el('btnJump').onclick = () => engine.tryJumpPortal();
-  el('btnRepair').onclick = () => engine.repairAtStation();
+  el('btnRepair').onclick = () => engine.useRepairBot();
   el('btnRespawn').onclick = () => engine.respawnPlayer();
 
   el('btnBoost').addEventListener('pointerdown', () => { boostHeld = true; });
@@ -823,11 +874,12 @@ function wireEvents() {
     keys.add(e.code);
     if (!running || !engine.state) return;
     if (e.code === 'Space') { e.preventDefault(); engine.fireRocket(); }
-    if (e.code === 'KeyQ') engine.activateExtension();
+    if (e.code === 'KeyQ') engine.useCloak();
     if (e.code === 'KeyX') engine.fireEmp();
     if (e.code === 'KeyG') engine.dropMine('acm01');
     if (e.code === 'KeyE' || e.code === 'KeyJ') engine.tryJumpPortal();
-    if (e.code === 'KeyR') engine.repairAtStation();
+    if (e.code === 'KeyR') engine.useRepairBot();
+    if (e.code === 'KeyT') engine.useShipAbility();
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
     if (e.code === 'KeyK') renderer.cineCam = !renderer.cineCam;
     if (e.code === 'KeyM') paused ? closeModal() : openModal('starmap');
@@ -891,14 +943,24 @@ function loop(now) {
     engine.step(dt, { moveX: mx, moveY: my, boost }, Date.now());
     const events = engine.drainEvents();
     audio.handleEvents(events);
+    const s = engine.state;
+    const inCombat = !!(
+      s.autoFire
+      || s.event?.type === 'jackpot'
+      || (s.dreadnought?.alive && Math.hypot(s.player.x - s.dreadnought.x, s.player.y - s.dreadnought.y) < 820)
+      || s.aliens.some((a) => a.aggro)
+    );
+    audio.updateMusicIntensity(inCombat, dt);
     renderer.handleEvents(events);
-    renderer.render(engine.state, dt, now / 1000);
+    renderer.render(s, dt, now / 1000);
     updateHUD();
 
     if (now - lastSave > 15000) {
       lastSave = now;
       saveNow();
     }
+  } else if (running && paused && engine.state && activeTab === 'hangar') {
+    renderer.renderTurntable(engine.state, now / 1000);
   }
 }
 

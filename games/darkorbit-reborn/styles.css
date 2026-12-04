@@ -171,6 +171,36 @@ html, body, #app {
   z-index: 14; white-space: nowrap;
 }
 
+.warp-banner {
+  position: fixed; top: 148px; left: 50%; transform: translateX(-50%);
+  padding: 8px 18px; font-size: 0.85rem; font-weight: 700; color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.8);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+  z-index: 16; white-space: nowrap;
+}
+
+.hangar-showcase {
+  display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 12px; align-items: center;
+}
+.turntable-host {
+  background: radial-gradient(circle at 50% 60%, rgba(56, 189, 248, 0.18), rgba(2, 6, 23, 0.92) 72%);
+  border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; min-height: 175px;
+}
+.turntable-canvas { width: 100%; height: 175px; display: block; }
+
+.starmap-svg-wrap {
+  background: radial-gradient(circle at 42% 45%, rgba(30, 58, 138, 0.25), rgba(2, 6, 23, 0.95) 75%);
+  border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 8px;
+}
+.starmap-svg { width: 100%; height: auto; display: block; max-height: 310px; }
+.starmap-node { cursor: pointer; transition: transform 0.12s ease; }
+.starmap-node:hover circle.node-core { filter: brightness(1.35); stroke-width: 3; }
+
+@media (max-width: 720px) {
+  .hangar-showcase { grid-template-columns: 1fr; }
+}
+
 .modal-head {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   padding-bottom: 10px; border-bottom: 1px solid rgba(56, 189, 248, 0.2);

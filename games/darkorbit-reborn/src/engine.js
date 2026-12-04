@@ -4,8 +4,8 @@
  */
 import {
   AI_ROLES, ALIENS, AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS,
-  DRONE_FORMATIONS, ENGINES, EXTENSIONS, FACTIONS, GALAXY_GATES, GATE_WAVES,
-  KITS, LASERS, MAPS, ORES, PET_GEARS, PILOT_SKILLS, QUESTS, RECIPES,
+  DRONE_FORMATIONS, ENGINES, FACTIONS, GALAXY_GATES, GATE_WAVES,
+  LASERS, MAPS, ORES, PET_GEARS, PILOT_SKILLS, QUESTS, RECIPES,
   REDEEM_CODES, RIVAL_CALLSIGNS, ROCKETS, SHIELDS, SHIPS, SHIP_SKINS,
   SKYLAB, UPGRADE_COSTS, WORLD, xpForLevel,
 } from './data.js';
@@ -81,13 +81,18 @@ export class GameEngine {
       rocketId: 'plt2026',
       rockets: { plt2026: 15, plt2021: 0 },
       rocketCd: 0,
-      extensionId: 'repair',
-      ownedExtensions: ['repair'],
-      extCd: 0,
+      cloakCd: 0,
+      repairCd: 0,
       shieldCd: 0,
       bombCd: 0,
       empCd: 0,
       mineCd: 0,
+      abilityCd: 0,
+      afterburnerTimer: 0,
+      fortifyTimer: 0,
+      jumpTimer: 0,
+      jumpTarget: null,
+      jumpOrigin: null,
       immortalMode: false,
       empLockTimer: 0,
       slowTimer: 0,
@@ -114,7 +119,6 @@ export class GameEngine {
       skylabLevel: 0,
       skylabTimer: 0,
       boosters: {},
-      kits: { hull: 1, shield: 1 },
       questsDone: {},
       questProgress: { kill: {}, mine: 0, box: 0, gate: 0 },
       redeemedCodes: {},
@@ -200,8 +204,6 @@ export class GameEngine {
       ammo: s.ammo,
       rocketId: s.rocketId,
       rockets: s.rockets,
-      extensionId: s.extensionId,
-      ownedExtensions: s.ownedExtensions,
       drones: s.drones,
       droneFormation: s.droneFormation,
       ownedFormations: s.ownedFormations,
@@ -215,7 +217,6 @@ export class GameEngine {
       upgrades: s.upgrades,
       skylabLevel: s.skylabLevel,
       boosters: s.boosters,
-      kits: s.kits,
       questsDone: s.questsDone,
       questProgress: s.questProgress,
       redeemedCodes: s.redeemedCodes,
@@ -245,8 +246,6 @@ export class GameEngine {
       ammo: { ...s.ammo, ...(data.ammo || {}) },
       rocketId: data.rocketId || 'plt2026',
       rockets: { ...s.rockets, ...(data.rockets || {}) },
-      extensionId: data.extensionId || 'repair',
-      ownedExtensions: data.ownedExtensions || ['repair'],
       drones: clamp(data.drones || 0, 0, DRONE_DEF.max),
       droneFormation: data.droneFormation || 'standard',
       ownedFormations: data.ownedFormations || ['standard'],
@@ -260,7 +259,6 @@ export class GameEngine {
       upgrades: { ...s.upgrades, ...(data.upgrades || {}) },
       skylabLevel: data.skylabLevel || 0,
       boosters: data.boosters || {},
-      kits: { ...s.kits, ...(data.kits || {}) },
       questsDone: data.questsDone || {},
       questProgress: { ...s.questProgress, ...(data.questProgress || {}) },
       redeemedCodes: data.redeemedCodes || {},
@@ -314,6 +312,7 @@ export class GameEngine {
     if (ship.ability === 'speed+10') speed *= 1.1;
     speed *= form.spdMult;
     if (this.hasBooster('spd', now)) speed *= 1.2;
+    if (s.afterburnerTimer > 0) speed *= 1.45;
     if (s.slowTimer > 0) speed *= 0.5;
 
     let baseLaserDmg = 0;
@@ -407,6 +406,9 @@ export class GameEngine {
     s.mines = [];
     s.spaceball = null;
     s.dreadnought = null;
+    s.jumpTimer = 0;
+    s.jumpTarget = null;
+    s.jumpOrigin = null;
     s.targetId = null;
     s.waypoint = null;
     s.player.vx = 0;
@@ -798,27 +800,96 @@ export class GameEngine {
     return true;
   }
 
-  activateExtension() {
+  useCloak() {
     const s = this.state;
     const p = s.player;
-    if (!p.alive || s.extCd > 0) return false;
-    const ext = EXTENSIONS.find((e) => e.id === s.extensionId);
-    if (!ext || !s.ownedExtensions.includes(ext.id)) return false;
-
-    s.extCd = ext.cd;
-    if (ext.id === 'invuln') {
-      this.useInstantShield(true);
-    } else if (ext.id === 'repair') {
-      p.repairTimer = ext.dur;
-    } else if (ext.id === 'invis') {
-      p.cloakTimer = ext.dur;
-    } else if (ext.id === 'emp') {
-      return this.fireEmp(true);
-    } else if (ext.id === 'bomb') {
-      this.useSmartbomb(true);
-    }
-    this.emit('extension', { id: ext.id });
+    if (!p.alive || s.cloakCd > 0) return false;
+    s.cloakCd = 20;
+    p.cloakTimer = 6.0;
+    this.toast('👻 Cloak Field active (6s)');
     return true;
+  }
+
+  useRepairBot() {
+    const s = this.state;
+    const p = s.player;
+    const m = MAPS[s.mapId];
+    if (!p.alive) return false;
+    if (m.station && dist(p.x, p.y, m.station.x, m.station.y) <= 240) {
+      const st = this.getComputedStats();
+      p.hp = st.maxHp;
+      p.shield = st.maxShield;
+      this.emit('pickup', { x: p.x, y: p.y });
+      return true;
+    }
+    if (s.repairCd > 0) return false;
+    s.repairCd = 16;
+    p.repairTimer = 5.0;
+    this.toast('🔧 Repair Bot active (+50% HP over 5s)');
+    return true;
+  }
+
+  useShipAbility() {
+    const s = this.state;
+    const p = s.player;
+    if (!p.alive || s.abilityCd > 0) return false;
+    const ship = this.getShipDef();
+    const st = this.getComputedStats();
+    s.abilityCd = 24;
+
+    if (ship.id === 'vengeance' || ship.id === 'piranha') {
+      s.afterburnerTimer = 5.0;
+      this.toast(`⚡ ${ship.activeName}! (+45% speed, 5s)`);
+    } else if (ship.id === 'citadel' || ship.id === 'bigboy') {
+      s.fortifyTimer = 6.0;
+      p.shield = Math.min(st.maxShield, p.shield + Math.round(st.maxShield * 0.35));
+      this.emit('instantShield', { x: p.x, y: p.y, targetId: 'player', dur: 2.0 });
+      this.toast(`🛡️ ${ship.activeName}! (-50% damage, 6s)`);
+    } else if (ship.id === 'goliath' || ship.id === 'hecate') {
+      const tgt = s.aliens.find((a) => a.id === s.targetId) || s.pilots.find((pl) => pl.id === s.targetId);
+      if (tgt) {
+        const burst = Math.round(st.baseLaserDmg * 5.5);
+        if (tgt.shield > 0) tgt.shield = Math.round(tgt.shield * 0.7);
+        if (tgt.isPilot) this.damageRivalPilot(tgt, burst, 'nuke', 0.3);
+        else this.damageAlien(tgt, burst, 'nuke', 0.3);
+        s.lasers.push({ x0: p.x, y0: p.y, x1: tgt.x, y1: tgt.y, color: '#facc15', life: 0.25, scale: 3.2 });
+        this.emit('laser', { color: '#facc15', ammoId: 'rsb75', beamScale: 3.2 });
+      }
+      this.toast(`☢️ ${ship.activeName} fired!`);
+    } else {
+      p.shield = st.maxShield;
+      this.emit('pickup', { x: p.x, y: p.y });
+      this.toast(`✨ ${ship.activeName}! Shield 100%`);
+    }
+    return true;
+  }
+
+  tryJumpPortal() {
+    const s = this.state;
+    const m = MAPS[s.mapId];
+    const p = s.player;
+    if (s.jumpTimer > 0) return true;
+    for (const portal of m.portals) {
+      if (dist(p.x, p.y, portal.x, portal.y) <= 135) {
+        const dest = MAPS[portal.to];
+        if (!dest) return false;
+        if (s.level < dest.reqLevel) {
+          this.toast(`Requires Level ${dest.reqLevel}`);
+          return false;
+        }
+        s.jumpTimer = 3.0;
+        s.jumpTarget = dest.id;
+        s.jumpOrigin = { x: portal.x, y: portal.y };
+        this.emit('warp', { to: dest.id });
+        this.toast(`⬡ Jump sequence started → ${dest.name} (3s)`);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  repairAtStation() {
+    return this.useRepairBot();
   }
 
   fireEmp(fromExt = false) {
@@ -968,40 +1039,6 @@ export class GameEngine {
     return true;
   }
 
-  tryJumpPortal() {
-    const s = this.state;
-    const m = MAPS[s.mapId];
-    const p = s.player;
-    for (const portal of m.portals) {
-      if (dist(p.x, p.y, portal.x, portal.y) <= 130) {
-        const dest = MAPS[portal.to];
-        if (!dest) return false;
-        if (s.level < dest.reqLevel) {
-          this.toast(`Requires Level ${dest.reqLevel}`);
-          return false;
-        }
-        s.event = null;
-        this.emit('warp', { to: dest.id });
-        this.buildMapEntities(dest.id);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  repairAtStation() {
-    const s = this.state;
-    const m = MAPS[s.mapId];
-    const st = this.getComputedStats();
-    if (!m.station || dist(s.player.x, s.player.y, m.station.x, m.station.y) > 220) {
-      return false;
-    }
-    s.player.hp = st.maxHp;
-    s.player.shield = st.maxShield;
-    this.emit('pickup', { x: s.player.x, y: s.player.y });
-    return true;
-  }
-
   respawnPlayer() {
     const s = this.state;
     const home = FACTIONS[s.faction].home;
@@ -1085,20 +1122,6 @@ export class GameEngine {
     return true;
   }
 
-  buyExtension(extId) {
-    const s = this.state;
-    const def = EXTENSIONS.find((e) => e.id === extId);
-    if (!def) return false;
-    if (s.ownedExtensions.includes(extId)) {
-      s.extensionId = extId;
-      return true;
-    }
-    if (!this.spend(def.cost, def.cur)) return false;
-    s.ownedExtensions.push(extId);
-    s.extensionId = extId;
-    return true;
-  }
-
   buyDrone() {
     const s = this.state;
     if (s.drones >= DRONE_DEF.max) return false;
@@ -1113,24 +1136,6 @@ export class GameEngine {
     if (!def || !this.spend(def.uridium, 'uridium')) return false;
     const cur = Math.max(now, this.state.boosters[boosterId] || 0);
     this.state.boosters[boosterId] = cur + def.durMs;
-    return true;
-  }
-
-  buyKit(kitId) {
-    const def = KITS.find((k) => k.id === kitId);
-    if (!def || !this.spend(def.cost, 'credits')) return false;
-    this.state.kits[kitId] = (this.state.kits[kitId] || 0) + 1;
-    return true;
-  }
-
-  useKit(kitId) {
-    const s = this.state;
-    if ((s.kits[kitId] || 0) <= 0 || !s.player.alive) return false;
-    const st = this.getComputedStats();
-    s.kits[kitId] -= 1;
-    if (kitId === 'hull') s.player.hp = Math.min(st.maxHp, s.player.hp + Math.round(st.maxHp * 0.6));
-    if (kitId === 'shield') s.player.shield = st.maxShield;
-    this.emit('pickup', { x: s.player.x, y: s.player.y });
     return true;
   }
 
@@ -1215,45 +1220,6 @@ export class GameEngine {
     }
   }
 
-  startBattleRoyale() {
-    const s = this.state;
-    s.event = {
-      type: 'royale',
-      radius: 1700,
-      centerX: WORLD.WIDTH / 2,
-      centerY: WORLD.HEIGHT / 2,
-      shrinkRate: 18,
-      remaining: 16,
-    };
-    s.aliens = [];
-    for (let i = 0; i < 15; i++) {
-      const ang = (i / 15) * Math.PI * 2;
-      this.spawnAlien(i % 3 === 0 ? 'saimon' : 'lordakia',
-        WORLD.WIDTH / 2 + Math.cos(ang) * 950,
-        WORLD.HEIGHT / 2 + Math.sin(ang) * 750,
-        { name: `Rival Pilot #${i + 1}`, isRoyaleBot: true });
-    }
-    return true;
-  }
-
-  startConvoy() {
-    const s = this.state;
-    const freighters = [];
-    for (let i = 0; i < 4; i++) {
-      freighters.push({ id: `fr_${i}`, x: 500 + i * 90, y: 2000, hp: 5000, maxHp: 5000, alive: true });
-    }
-    s.event = {
-      type: 'convoy',
-      freighters,
-      destX: 3100,
-      destY: 500,
-    };
-    for (let i = 0; i < 6; i++) {
-      this.spawnAlien('saimon', 1500 + this.rng() * 900, 900 + this.rng() * 700, { isRaider: true });
-    }
-    return true;
-  }
-
   startJackpot() {
     const s = this.state;
     this.buildMapEntities('jackpot');
@@ -1320,15 +1286,40 @@ export class GameEngine {
     this._tickAuction(dt);
 
     s.rocketCd = Math.max(0, s.rocketCd - dt);
-    s.extCd = Math.max(0, s.extCd - dt);
+    s.cloakCd = Math.max(0, s.cloakCd - dt);
+    s.repairCd = Math.max(0, s.repairCd - dt);
     s.shieldCd = Math.max(0, s.shieldCd - dt);
     s.bombCd = Math.max(0, s.bombCd - dt);
     s.rsbCd = Math.max(0, s.rsbCd - dt);
     s.empCd = Math.max(0, s.empCd - dt);
     s.mineCd = Math.max(0, s.mineCd - dt);
+    s.abilityCd = Math.max(0, s.abilityCd - dt);
+    s.afterburnerTimer = Math.max(0, s.afterburnerTimer - dt);
+    s.fortifyTimer = Math.max(0, s.fortifyTimer - dt);
     s.empLockTimer = Math.max(0, s.empLockTimer - dt);
     s.slowTimer = Math.max(0, s.slowTimer - dt);
     p.fireCd = Math.max(0, p.fireCd - dt);
+
+    // 3-second Portal Jump countdown
+    if (s.jumpTimer > 0 && s.jumpTarget && s.jumpOrigin) {
+      if (!p.alive || dist(p.x, p.y, s.jumpOrigin.x, s.jumpOrigin.y) > 190) {
+        s.jumpTimer = 0;
+        s.jumpTarget = null;
+        s.jumpOrigin = null;
+        this.toast('Jump cancelled (left portal zone)');
+      } else {
+        s.jumpTimer -= dt;
+        if (s.jumpTimer <= 0) {
+          const destId = s.jumpTarget;
+          s.jumpTimer = 0;
+          s.jumpTarget = null;
+          s.jumpOrigin = null;
+          s.event = null;
+          this.buildMapEntities(destId);
+          return;
+        }
+      }
+    }
     p.inCombatTimer = Math.max(0, p.inCombatTimer - dt);
     p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     p.cloakTimer = Math.max(0, p.cloakTimer - dt);
@@ -1822,19 +1813,9 @@ export class GameEngine {
       if (alien.typeId === 'cubikon' && !m.isGate && !m.isJackpot && alien.homeX != null) {
         // Respawn Cubikon nest after kill on regular maps
         this.spawnCubikonNest(alien.homeX, alien.homeY);
-      } else if (!m.isGate && !alien.isRoyaleBot && !alien.isRaider && !def.isBoss && alien.typeId !== 'protegit' && m.aliens.length) {
+      } else if (!m.isGate && !def.isBoss && alien.typeId !== 'protegit' && m.aliens.length) {
         const nextType = m.aliens[Math.floor(this.rng() * m.aliens.length)];
         this.spawnAlien(nextType);
-      }
-
-      if (s.event?.type === 'royale' && alien.isRoyaleBot) {
-        s.event.remaining = Math.max(1, s.event.remaining - 1);
-        if (s.event.remaining <= 1) {
-          s.uridium += 2500;
-          s.credits += 150000;
-          this.toast('Battle Royale Victory! +2500 Uridium');
-          s.event = null;
-        }
       }
     }
   }
@@ -1889,6 +1870,7 @@ export class GameEngine {
     const ship = this.getShipDef();
     if (ship.ability === 'alienRes35') rawDmg = Math.round(rawDmg * 0.65);
     if (ship.ability === 'alienRes50') rawDmg = Math.round(rawDmg * 0.50);
+    if (s.fortifyTimer > 0) rawDmg = Math.round(rawDmg * 0.50);
 
     const st = this.getComputedStats();
     p.inCombatTimer = 5.0;
@@ -2306,36 +2288,6 @@ export class GameEngine {
         s.questProgress.gate += 1;
         this.checkQuests();
         this.toast(`${g.name} conquered! +${g.rewardUri} URI & +${g.disks} Log-Disks`);
-      }
-    }
-
-    if (s.event?.type === 'royale') {
-      s.event.radius = Math.max(220, s.event.radius - s.event.shrinkRate * dt);
-      const d = dist(s.player.x, s.player.y, s.event.centerX, s.event.centerY);
-      if (d > s.event.radius) {
-        this.damagePlayer(180 * dt);
-      }
-    }
-
-    if (s.event?.type === 'convoy') {
-      const ev = s.event;
-      let arrived = 0;
-      for (const fr of ev.freighters) {
-        if (!fr.alive) continue;
-        const d = dist(fr.x, fr.y, ev.destX, ev.destY);
-        if (d < 60) {
-          arrived++;
-        } else {
-          const ang = Math.atan2(ev.destY - fr.y, ev.destX - fr.x);
-          fr.x += Math.cos(ang) * 38 * dt;
-          fr.y += Math.sin(ang) * 38 * dt;
-        }
-      }
-      if (arrived === ev.freighters.filter((f) => f.alive).length && arrived > 0) {
-        s.credits += arrived * 25000;
-        s.uridium += arrived * 150;
-        this.toast(`Convoy arrived! +${arrived * 150} Uridium`);
-        s.event = null;
       }
     }
 

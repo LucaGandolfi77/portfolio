@@ -6,6 +6,11 @@ class SoundFX {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.musicEnabled = true;
+    this.musicNodes = null;
+    this.combatIntensity = 0;
+    this.pulseIndex = 0;
+    this.pulseAccum = 0;
   }
 
   ensure() {
@@ -20,8 +25,97 @@ class SoundFX {
     return this.ctx;
   }
 
+  _syncMusicGain() {
+    if (!this.musicNodes || !this.ctx) return;
+    const target = (!this.muted && this.musicEnabled) ? 0.065 : 0.0001;
+    this.musicNodes.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+  }
+
   setMuted(m) {
     this.muted = !!m;
+    this._syncMusicGain();
+  }
+
+  setMusicEnabled(on) {
+    this.musicEnabled = !!on;
+    if (this.musicEnabled && !this.muted) this.startMusic();
+    this._syncMusicGain();
+  }
+
+  startMusic() {
+    if (this.musicNodes || this.muted || !this.musicEnabled) return;
+    const ac = this.ensure();
+    if (!ac) return;
+
+    const master = ac.createGain();
+    master.gain.setValueAtTime(0.0001, ac.currentTime);
+    master.connect(ac.destination);
+
+    const padFilter = ac.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.setValueAtTime(320, ac.currentTime);
+    padFilter.Q.setValueAtTime(1.8, ac.currentTime);
+    padFilter.connect(master);
+
+    // Three detuned space drone oscillators (A1, E2, A2+shimmer)
+    const freqs = [
+      { f: 55.0, type: 'sine', g: 0.45 },
+      { f: 82.41, type: 'triangle', g: 0.26 },
+      { f: 110.4, type: 'sine', g: 0.22 },
+    ];
+    const oscs = freqs.map((cfg) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = cfg.type;
+      o.frequency.setValueAtTime(cfg.f, ac.currentTime);
+      g.gain.setValueAtTime(cfg.g, ac.currentTime);
+      o.connect(g);
+      g.connect(padFilter);
+      o.start();
+      return o;
+    });
+
+    // Subtle slow LFO on filter cutoff for cosmic breathing
+    const lfo = ac.createOscillator();
+    const lfoGain = ac.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(0.11, ac.currentTime);
+    lfoGain.gain.setValueAtTime(95, ac.currentTime);
+    lfo.connect(lfoGain);
+    lfoGain.connect(padFilter.frequency);
+    lfo.start();
+
+    this.musicNodes = { master, padFilter, oscs, lfo };
+    this._syncMusicGain();
+  }
+
+  updateMusicIntensity(inCombat, dt = 0.016) {
+    if (this.muted || !this.musicEnabled) return;
+    if (!this.musicNodes && this.ctx && this.ctx.state === 'running') {
+      this.startMusic();
+    }
+    if (!this.musicNodes || !this.ctx) return;
+
+    const target = inCombat ? 1 : 0;
+    this.combatIntensity += (target - this.combatIntensity) * Math.min(1, dt * 1.8);
+    const cutoff = 280 + this.combatIntensity * 640;
+    this.musicNodes.padFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.2);
+
+    // Rhythmic combat bass pulse when intensity > 0.2
+    if (this.combatIntensity > 0.2) {
+      this.pulseAccum += dt;
+      const stepDur = 0.26;
+      if (this.pulseAccum >= stepDur) {
+        this.pulseAccum -= stepDur;
+        const notes = [55.0, 55.0, 65.41, 73.42, 55.0, 82.41, 73.42, 65.41];
+        const freq = notes[this.pulseIndex % notes.length];
+        this.pulseIndex++;
+        const vol = 0.032 * this.combatIntensity;
+        this.tone(freq * 2, freq, 0.17, 'sawtooth', vol, 0, 520 + this.combatIntensity * 500);
+      }
+    } else {
+      this.pulseAccum = 0;
+    }
   }
 
   tone(freq0, freq1, dur = 0.09, type = 'sawtooth', vol = 0.08, delay = 0, filterFreq = 2600) {

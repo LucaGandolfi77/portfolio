@@ -126,15 +126,16 @@ export class SpaceRenderer {
     this.invulnBubble.visible = false;
     this.scene.add(this.invulnBubble);
 
-    const brGeo = new THREE.RingGeometry(0.98, 1.0, 64);
-    brGeo.rotateX(-Math.PI / 2);
-    this.royaleRing = new THREE.Mesh(
-      brGeo,
-      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+    const warpGeo = new THREE.TorusGeometry(2.1, 0.09, 10, 32);
+    warpGeo.rotateX(Math.PI / 2);
+    this.warpRing = new THREE.Mesh(
+      warpGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
     );
-    this.royaleRing.visible = false;
-    this.scene.add(this.royaleRing);
+    this.warpRing.visible = false;
+    this.scene.add(this.warpRing);
 
+    this.turntable = null;
     this.resize();
   }
 
@@ -417,6 +418,18 @@ export class SpaceRenderer {
       activeIds.add('player');
       const rec = this._syncEntity('player', state.shipId, p.x, p.y, p.angle, p.bank, 1.0, dt, p.boosting ? 2.2 : 1.0, skin.primary, skin.accent);
       rec.group.visible = p.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
+      if (state.jumpTimer > 0) {
+        const prog = 1 - Math.min(1, state.jumpTimer / 3.0);
+        rec.group.scale.set(1 - prog * 0.25, 1, 1 + prog * 1.1);
+        this.warpRing.visible = true;
+        this.warpRing.position.set(p.x * WORLD_SCALE, 0.25, p.y * WORLD_SCALE);
+        this.warpRing.rotation.z = timeNow * 6;
+        const s = 1.6 - prog * 0.9;
+        this.warpRing.scale.setScalar(Math.max(0.35, s));
+      } else {
+        rec.group.scale.setScalar(1.0);
+        this.warpRing.visible = false;
+      }
 
       const droneDesign = DRONE_DESIGNS[state.droneDesign] || DRONE_DESIGNS.none;
       for (let i = 0; i < state.drones; i++) {
@@ -510,14 +523,6 @@ export class SpaceRenderer {
       this._syncEntity(box.id, mKey, box.x, box.y, 0, 0, 0.95, dt, 1.0);
     }
 
-    if (state.event?.type === 'convoy') {
-      for (const fr of state.event.freighters) {
-        if (!fr.alive) continue;
-        activeIds.add(fr.id);
-        this._syncEntity(fr.id, 'bigboy', fr.x, fr.y, -Math.PI / 4, 0, 1.35, dt, 1.0);
-      }
-    }
-
     for (const [id, rec] of this.instances.entries()) {
       if (!activeIds.has(id)) {
         this.worldGroup.remove(rec.group);
@@ -546,14 +551,6 @@ export class SpaceRenderer {
       this.waypointMesh.scale.set(s, s, 1);
     } else {
       this.waypointMesh.visible = false;
-    }
-
-    if (state.event?.type === 'royale') {
-      this.royaleRing.visible = true;
-      this.royaleRing.position.set(state.event.centerX * WORLD_SCALE, 0.06, state.event.centerY * WORLD_SCALE);
-      this.royaleRing.scale.setScalar(state.event.radius * WORLD_SCALE);
-    } else {
-      this.royaleRing.visible = false;
     }
 
     while (this.laserPool.length) {
@@ -1039,6 +1036,18 @@ export class SpaceRenderer {
         ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
         ctx.stroke();
       }
+      if (state.jumpTimer > 0) {
+        const prog = 1 - Math.min(1, state.jumpTimer / 3.0);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 44 - prog * 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(168,85,247,0.75)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 28 + Math.sin(timeNow * 14) * 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const dDesign = DRONE_DESIGNS[state.droneDesign] || DRONE_DESIGNS.none;
       for (let i = 0; i < state.drones; i++) {
         const { dx, dy } = this._droneOffset(state.droneFormation, i, state.drones, state.droneAngle, p.angle);
@@ -1115,5 +1124,77 @@ export class SpaceRenderer {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+  }
+
+  getTurntableCanvas() {
+    if (this.turntable) return this.turntable.canvas;
+    const canvas = document.createElement('canvas');
+    canvas.width = 340;
+    canvas.height = 175;
+    canvas.className = 'turntable-canvas';
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(340, 175, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.3;
+
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.3));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    keyLight.position.set(6, 10, 7);
+    scene.add(keyLight);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    rim.position.set(-7, 5, -6);
+    scene.add(rim);
+
+    const pad = new THREE.Mesh(
+      new THREE.RingGeometry(1.75, 1.9, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+    );
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = -0.55;
+    scene.add(pad);
+
+    const camera = new THREE.PerspectiveCamera(36, 340 / 175, 0.1, 60);
+    camera.position.set(0, 2.8, 5.2);
+    camera.lookAt(0, 0, 0);
+
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+
+    this.turntable = { canvas, renderer, scene, camera, pivot, key: '' };
+    return canvas;
+  }
+
+  renderTurntable(state, timeNow) {
+    if (!this.turntable || !state || !this.turntable.canvas.isConnected) return;
+    const tt = this.turntable;
+    const key = `${state.shipId}|${state.skinId}|${state.drones}|${state.droneDesign}`;
+    if (tt.key !== key) {
+      tt.key = key;
+      while (tt.pivot.children.length) tt.pivot.remove(tt.pivot.children[0]);
+      const skin = SHIP_SKINS[state.skinId] || SHIP_SKINS.default;
+      const tpl = this.templates.get(state.shipId);
+      if (tpl) {
+        const ship = cloneSkinned(tpl.scene);
+        ship.scale.setScalar(1.35);
+        this._applyTint(ship, skin.primary, skin.accent);
+        tt.pivot.add(ship);
+      }
+      const dTpl = this.templates.get('drone_iris');
+      const dDesign = DRONE_DESIGNS[state.droneDesign] || DRONE_DESIGNS.none;
+      if (dTpl && state.drones > 0) {
+        for (let i = 0; i < state.drones; i++) {
+          const ang = (i / state.drones) * Math.PI * 2;
+          const dr = cloneSkinned(dTpl.scene);
+          dr.scale.setScalar(0.85);
+          this._applyTint(dr, dDesign.color, dDesign.color);
+          dr.position.set(Math.cos(ang) * 2.05, 0.15, Math.sin(ang) * 2.05);
+          tt.pivot.add(dr);
+        }
+      }
+    }
+    tt.pivot.rotation.y = timeNow * 0.75;
+    tt.renderer.render(tt.scene, tt.camera);
   }
 }

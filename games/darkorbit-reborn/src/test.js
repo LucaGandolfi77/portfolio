@@ -61,15 +61,18 @@ export function runSelfTests() {
     assert(s2.speed > s1.speed, 'Config 2 has more speed');
   });
 
-  check('5. Extensions (Nuke & Invuln)', () => {
+  check('5. Direct abilities (Smartbomb, Cloak, Repair Bot & Ship Ability)', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Tester', 'mmo');
-    e.state.uridium = 10000;
-    assert(e.buyExtension('bomb'), 'Bought nuke');
+    e.state.player.x = 1200;
+    e.state.player.y = 1200;
     const a = e.spawnAlien('streuner', e.state.player.x + 50, e.state.player.y);
     const hp0 = a.hp;
-    assert(e.activateExtension(), 'Activated nuke');
-    assert(a.hp < hp0, 'Nuke damaged alien');
+    assert(e.useSmartbomb(), 'Activated Smartbomb');
+    assert(a.hp < hp0, 'Smartbomb damaged alien');
+    assert(e.useCloak() && e.state.player.cloakTimer > 0, 'Cloak Field works');
+    assert(e.useRepairBot() && e.state.player.repairTimer > 0, 'Repair Bot works');
+    assert(e.useShipAbility() && e.state.abilityCd > 0, 'Ship Ability works');
   });
 
   check('6. Black Hole gravity in Sector 4-4', () => {
@@ -90,13 +93,16 @@ export function runSelfTests() {
     assert(e.state.mapId === 'gg-alpha' && e.state.gateWave === 1, 'Gate wave 1 started');
   });
 
-  check('8. Battle Royale & Convoy events', () => {
+  check('8. 3-second Portal Jump countdown & cancel', () => {
     const e = new GameEngine(() => 0.5);
-    e.createPilot('Tester', 'mmo');
-    e.startBattleRoyale();
-    assert(e.state.event.type === 'royale' && e.state.aliens.length === 15, 'Royale spawned 15 bots');
-    e.startConvoy();
-    assert(e.state.event.type === 'convoy' && e.state.event.freighters.length === 4, 'Convoy spawned 4 freighters');
+    e.createPilot('Jumper', 'mmo');
+    e.state.level = 5;
+    e.state.player.x = 3180;
+    e.state.player.y = 420;
+    assert(e.tryJumpPortal(), 'Started 3s portal jump');
+    assert(e.state.jumpTimer === 3.0 && e.state.jumpTarget === '1-2', 'Countdown set to 3s');
+    for (let i = 0; i < 65; i++) e.step(0.05, {});
+    assert(e.state.mapId === '1-2', 'Completed jump to 1-2 after 3s');
   });
 
   check('9. Save / Load round-trip & EN/IT i18n', () => {

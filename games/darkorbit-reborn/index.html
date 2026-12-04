@@ -114,7 +114,8 @@
             <button id="btnCine" class="mini-btn" title="Cine-Cam (K)">🎥</button>
             <button id="btnStarMap" class="mini-btn accent" title="Star Map (M)">🗺️</button>
             <button id="btnLang" class="mini-btn">EN</button>
-            <button id="btnMute" class="mini-btn">🔊</button>
+            <button id="btnMusic" class="mini-btn active" title="Space Music">🎵</button>
+            <button id="btnMute" class="mini-btn" title="Mute Audio">🔊</button>
             <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
           </div>
         </div>
@@ -127,6 +128,7 @@
 
       <div id="toastStack" class="toast-stack"></div>
       <div id="jackpotBar" class="jackpot-bar glass-panel holo-chamfer hidden"></div>
+      <div id="warpBanner" class="warp-banner glass-panel holo-chamfer hidden"></div>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
 
       <!-- Comms & Combat Log -->
@@ -145,11 +147,12 @@
           <button id="btnBomb" class="act-btn" title="[8] Smartbomb (20% HP)"><kbd>8</kbd>☢️<small id="valBombCd"></small></button>
           <button id="btnEmp" class="act-btn" title="[9] EMP-01 (or X)"><kbd>9</kbd>⚡<small id="valEmpCd"></small></button>
           <button id="btnMine" class="act-btn" title="[0] Tactical Mine (or G)"><kbd>0</kbd>💣<small id="valMineCd"></small></button>
-          <button id="btnFire" class="act-btn" title="[F] Autofire">🔫</button>
+          <button id="btnCloak" class="act-btn" title="[Q] Cloak Field"><kbd>Q</kbd>👻<small id="valCloakCd"></small></button>
+          <button id="btnRepair" class="act-btn" title="[R] Repair Bot"><kbd>R</kbd>🔧<small id="valRepairCd"></small></button>
+          <button id="btnAbility" class="act-btn" title="[T] Ship Special Ability"><kbd>T</kbd>✨<small id="valAbilityCd"></small></button>
+          <button id="btnFire" class="act-btn" title="[F] Autofire"><kbd>F</kbd>🔫</button>
           <button id="btnRocket" class="act-btn" title="[Space] Rocket">🚀<small id="valRockets">15</small></button>
-          <button id="btnExt" class="act-btn" title="[Q] Active Extension">🔧<small id="valExtCd"></small></button>
-          <button id="btnJump" class="act-btn" title="[E] Jump Portal">⬡</button>
-          <button id="btnRepair" class="act-btn" title="[R] Station Repair">⚕️</button>
+          <button id="btnJump" class="act-btn" title="[E] Jump Portal (3s)"><kbd>E</kbd>⬡</button>
           <button id="btnBoost" class="act-btn" title="[Shift] Boost">💨</button>
         </div>
       </footer>
@@ -171,12 +174,9 @@
             <button class="tab-btn" data-tab="shop">🛒 <span data-i18n="shop">Shop</span></button>
             <button class="tab-btn" data-tab="auction">⚖️ <span data-i18n="auction">Auction</span></button>
             <button class="tab-btn" data-tab="starmap">🗺️ <span data-i18n="starMap">Star Map</span></button>
-            <button class="tab-btn" data-tab="refinery">⚗️ <span data-i18n="refinery">Refinery</span></button>
-            <button class="tab-btn" data-tab="skylab">🛰️ <span data-i18n="skylab">Skylab</span></button>
-            <button class="tab-btn" data-tab="pet">🤖 <span data-i18n="petTab">P.E.T. 10</span></button>
-            <button class="tab-btn" data-tab="bio">🧬 <span data-i18n="bioTab">Pilot Bio</span></button>
+            <button class="tab-btn" data-tab="ore">⚗️ <span data-i18n="oreSkylab">Ore & Skylab</span></button>
+            <button class="tab-btn" data-tab="pilot">🤖 <span data-i18n="pilotPet">Pilot & P.E.T.</span></button>
             <button class="tab-btn" data-tab="cbs">🏰 <span data-i18n="cbsTab">Clan Station</span></button>
-            <button class="tab-btn" data-tab="quests">📜 <span data-i18n="quests">Quests</span></button>
             <button class="tab-btn" data-tab="events">⚔️ <span data-i18n="events">Events</span></button>
             <button class="tab-btn" data-tab="system">⚙️ <span data-i18n="system">System</span></button>
           </nav>

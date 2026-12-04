@@ -16,14 +16,14 @@ export const FACTIONS = {
 };
 
 export const SHIPS = [
-  { id: 'phoenix',   name: 'Phoenix',   hp: 4000,   speed: 110, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
-  { id: 'liberator', name: 'Liberator', hp: 8000,   speed: 108, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
-  { id: 'piranha',   name: 'Piranha',   hp: 10000,  speed: 122, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
-  { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
-  { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
-  { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
-  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
-  { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
+  { id: 'phoenix',   name: 'Phoenix',   hp: 4000,   speed: 110, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, activeName: 'Shield Surge', descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
+  { id: 'liberator', name: 'Liberator', hp: 8000,   speed: 108, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, activeName: 'Shield Surge', descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
+  { id: 'piranha',   name: 'Piranha',   hp: 10000,  speed: 122, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, activeName: 'Afterburner', descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
+  { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', activeName: 'Lightning (+45% SPD)', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
+  { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, activeName: 'Fortify', descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
+  { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', activeName: 'Particle Beam', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
+  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15', activeName: 'Venom Singularity', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
+  { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', activeName: 'Fortress Shield', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
 ];
 
 export const LASERS = [
@@ -60,14 +60,6 @@ export const ROCKETS = {
   plt2026: { id: 'plt2026', name: 'PLT-2026', dmg: 1200, cd: 3.5, pack: 25, cost: 2500, cur: 'credits', color: '#f59e0b' },
   plt2021: { id: 'plt2021', name: 'PLT-2021', dmg: 2600, cd: 3.5, pack: 20, cost: 300,  cur: 'uridium', color: '#f43f5e' },
 };
-
-export const EXTENSIONS = [
-  { id: 'invuln', name: 'E-WS-02', labelEn: 'Invulnerability', labelIt: 'Invulnerabilità', cd: 22, dur: 4,   cost: 3000, cur: 'uridium', icon: '🛡️' },
-  { id: 'repair', name: 'E-FR-05', labelEn: 'Repair Bot',      labelIt: 'Bot Riparazione', cd: 18, dur: 5,   cost: 2200, cur: 'uridium', icon: '🔧' },
-  { id: 'bomb',   name: 'E-NB-01', labelEn: 'Smartbomb (20% HP)', labelIt: 'Bomba Istantanea (20% HP)', cd: 25, dur: 0, cost: 3500, cur: 'uridium', icon: '☢️', radius: 360 },
-  { id: 'invis',  name: 'E-INV-04',labelEn: 'Cloak Field',     labelIt: 'Occultamento',    cd: 20, dur: 6,   cost: 2000, cur: 'uridium', icon: '👻' },
-  { id: 'emp',    name: 'EMP-01',  labelEn: 'EMP Pulse',       labelIt: 'Impulso EMP-01',  cd: 26, dur: 3,   cost: 4000, cur: 'uridium', icon: '⚡', radius: 400 },
-];
 
 export const DRONE_DESIGNS = {
   none:     { id: 'none',     name: 'Standard', dmgMult: 1.0,  shdMult: 1.0,  color: null,      cost: 0 },
@@ -324,10 +316,19 @@ export const BOOSTERS = [
   { id: 'mine',  nameEn: 'Mining Booster (+50%)',   nameIt: 'Booster Mining (+50%)',   uridium: 200, durMs: 3600 * 1000, color: '#facc15' },
 ];
 
-export const KITS = [
-  { id: 'hull',   nameEn: 'Nano Hull Kit (+60% HP)',    nameIt: 'Kit Scafo Nano (+60% HP)',    cost: 2500 },
-  { id: 'shield', nameEn: 'Shield Capacitor (100% SHD)',nameIt: 'Condensatore Scudo (100%)',   cost: 1800 },
-];
+export const STARMAP_LAYOUT = {
+  '1-1': { x: 110, y: 260 },
+  '2-1': { x: 110, y: 80  },
+  '3-1': { x: 320, y: 260 },
+  '1-2': { x: 240, y: 170 },
+  '4-4': { x: 370, y: 90  },
+  '5-1': { x: 240, y: 60  },
+  '5-3': { x: 360, y: 35  },
+  'X-9': { x: 480, y: 95  },
+  'V-0': { x: 560, y: 185 },
+  'M-1': { x: 210, y: 270 },
+  '???': { x: 450, y: 245 },
+};
 
 export const QUESTS = [
   { id: 'q1', type: 'kill', target: 'streuner', goal: 4, reward: { credits: 5000, uridium: 40, xp: 600 }, titleEn: 'First Flight: Hunt 4 Streuners', titleIt: 'Primo Volo: Elimina 4 Streuner' },
