@@ -1,17 +1,17 @@
 # CHRONODRONE
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
-**Stato:** Prototype<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Versione:** `1.0.0`<br>
+**Stato:** Stable<br>
+**Ultimo aggiornamento:** 2026-12-04
 
 ## Stato del progetto
 
-Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+Prima versione completa. Non è ancora stata provata su dispositivi reali.
 
 ## Versione corrente
 
-`0.1.0`
+`1.0.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -21,13 +21,9 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 An FPV drone adventure across eras and multiverses. The full design is in
 [docs/PLAN-CHRONODRONE.md](../../docs/PLAN-CHRONODRONE.md).
 
-Done: **P0** (installable offline shell, EN/IT menu, procedural Hangar 2089) and
-**P1** (free flight: assist/angle/horizon/acro, rate presets, touch, keyboard and
-gamepad, FPV/chase/line-of-sight cameras, OSD, crash and reset) and **P2** (six
-drones, props and the Hangar 2089 kit built by Blender scripts).
-**P3** (mission engine, stars, Flight Points, ranks, licences, Chrono Map, twenty
-Flight School lessons with a demo flight, four hangar jobs).
-Next: **P4** (Giza, Colosseum, fjord and Kyoto).
+Version 1.0.0: fifteen worlds, 107 missions, Flight School, eight game modes, boss flights, a
+track builder with share codes, and a store text in [store/listing.md](./store/listing.md).
+It has not yet been tried on a real phone, a real gamepad or a real radio.
 
 **P4** (Eras I): Giza, the Colosseum, the Viking fjord and Kyoto, built from
 `src/worlds/<id>.js` (the same boxes drive the Blender kit, the stand-ins and the
@@ -49,7 +45,7 @@ The pieces use vertex colours with faked shading instead of palette textures, an
 are not meshopt-compressed yet (about 1.8 MB in all).
 
 P1 simplifications: thrust is collective (per-motor mixing arrives with damage),
-no motor audio yet, gamepad uses the standard mapping (radio calibration is P8).
+no motor audio yet.
 
 ```bash
 node scripts/run-tests.mjs games/chronodrone
@@ -79,3 +75,7 @@ rank; colour-blind gate colours, high-contrast OSD, reduced motion, slow-motion 
 (unrecorded), a graphics tier picker and a radio calibration wizard.
 Not done: the Web Worker sim (the sim stays on the main thread), the device matrix and a
 Lighthouse run.
+
+Not in 1.0.0, though the plan lists it: choosing among the six drone classes (they are only on
+show in the hangar), the hangar builder, twenty game modes (there are eight), gyro controls,
+motor audio, a Web Worker sim and per-era offline download switches.

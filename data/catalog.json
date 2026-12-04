@@ -699,6 +699,26 @@
       }
     },
     {
+      "id": "chronodrone",
+      "type": "game",
+      "title": "CHRONODRONE",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-04",
+      "url": "games/chronodrone/",
+      "dir": "games/chronodrone",
+      "source": "games/chronodrone/version.json",
+      "readme": "games/chronodrone/README.md",
+      "changelog": "games/chronodrone/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/chronodrone/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/chronodrone/manifest.webmanifest",
+        "serviceWorker": "games/chronodrone/sw.js"
+      }
+    },
+    {
       "id": "city-sim",
       "type": "game",
       "title": "City Sim",

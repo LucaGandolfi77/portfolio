@@ -57,3 +57,10 @@ test('every goal and licence the engine can name has a label', async () => {
     for (const id of ['reach', 'hold', 'land', 'gates', 'collect', 'follow', 'roll', 'flip', 'race', 'echo', 'score', 'frame', 'pickup', 'drop', 'canopy', 'ball', 'paradox']) assert.ok(dict.quest.goal[id], id);
   }
 });
+
+test('the release is versioned the same everywhere and its screenshots exist', () => {
+  const { version } = JSON.parse(read('version.json'));
+  assert.ok(read('sw.js').includes(`__VERSIONED_APP_VERSION = "${version}"`));
+  assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
+  for (const shot of JSON.parse(read('manifest.webmanifest')).screenshots) assert.ok(fs.existsSync(new URL(shot.src, root)), shot.src);
+});
