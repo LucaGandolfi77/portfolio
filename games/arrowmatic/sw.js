@@ -20,6 +20,7 @@ const ASSETS = [
   './icons/icon-maskable-512.png',
   '../_kit/monetization.js',
   './js/main.js',
+  './js/auto.js',
   './js/art.js',
   './js/sprites.js',
   './art/actors.png',

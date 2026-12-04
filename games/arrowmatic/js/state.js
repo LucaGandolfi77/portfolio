@@ -120,7 +120,7 @@ export const G = {
   enemies: [], bullets: [], ebullets: [], drops: [], parts: [], floats: [],
   run: { level: 1, wave: 1, waves: 3, coins: 0, kills: 0, pendingNext: false },
   joy: { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 },
-  keys: {}, shake: 0, autoT: 0,
+  keys: {}, shake: 0,
   spawnQueue: [], bossRef: null
 };
 

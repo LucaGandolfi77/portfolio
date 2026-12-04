@@ -4,6 +4,7 @@
   "description": "Arrowmatic — l'eroe pigro che spara solo da fermo. Roguelite auto-archer.",
   "author": "Luca Gandolfi",
   "license": "MIT",
+  "type": "module",
   "scripts": {
     "cap:add:android": "npx cap add android",
     "cap:add:ios": "npx cap add ios",

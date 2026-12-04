@@ -2,6 +2,7 @@
 
 import { G, SV, save, clearEntities, wavesFor, chapterOf, diffMul, metaStats, heroMods } from './state.js';
 import { ENEMIES, BOSSES, WEAPONS, DRAFT, MAXLVL } from './data.js';
+import { computeAutoMove } from './auto.js';
 import { rnd, ri, clamp } from './util.js';
 import { AU } from './audio.js';
 import { missionProgress, countBoss } from './progression.js';
@@ -21,13 +22,13 @@ export function newRun() {
     critC: ms.critC, critD: 2, vamp: 0, pickMul: has('magnet') ? 2.5 : 1, moveFire: false,
     fireCd: 0, moving: false, inv: 0, revived: false,
     waveShield: has('waveshield'), rerolls: (has('dice') ? 1 : 0) + (heroMods().luck ? 1 : 0),
-    greed: ms.greed, luck: ms.luck, runLv: 1, xp: 0, xpNeed: 17, xpBuffer: 0, wavePendingLv: 0
+    greed: ms.greed, luck: ms.luck, runLv: 1, xp: 0, xpNeed: 17, xpBuffer: 0, wavePendingLv: 0,
+    _autoFlee: false
   };
   const level = 1;
   G.run = { level, wave: 1, waves: wavesFor(level), coins: 0, kills: 0, pendingNext: false };
   G.SCR = 'run';
   G.paused = false;
-  G.autoT = 0;
   startWave();
   updHud();
   banner('ONDATA 1/' + G.run.waves, '#fff');
@@ -112,59 +113,19 @@ export function inputVector() {
   return null;
 }
 
-function autoBrain(dt) {
-  G.autoT += dt;
+function autoBrain() {
   const P = G.P;
-  const foes = G.enemies.filter(e => !e.dead);
-  if (!foes.length) {
-    let best = null, bd = 1e9;
-    for (const d of G.drops) {
-      const dd = Math.hypot(d.x - P.x, d.y - P.y);
-      if (dd < bd) { bd = dd; best = d; }
-    }
-    if (best && bd > 20) return { x: (best.x - P.x) / Math.max(1, bd), y: (best.y - P.y) / Math.max(1, bd) };
-    return null;
-  }
-  let target = null, bd = 1e9;
-  for (const e of foes) {
-    const d = Math.hypot(e.x - P.x, e.y - P.y) - e.r;
-    if (d < bd) { bd = d; target = e; }
-  }
-  if (!target) return null;
-
-  let dangerX = 0, dangerY = 0, inDanger = false;
-  for (const b of G.ebullets) {
-    const dx = P.x - b.x, dy = P.y - b.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 120) {
-      const w = (1 - d / 120) * 2.2;
-      dangerX += dx / (d || 1) * w;
-      dangerY += dy / (d || 1) * w;
-      inDanger = true;
-    }
-  }
-  const range = P.wd.range * P.rangeMul * 0.8;
-  const dx = target.x - P.x, dy = target.y - P.y;
-  const d = Math.hypot(dx, dy) || 1;
-  const want = range * 0.7;
-  let mx = 0, my = 0;
-  if (inDanger) { mx = dangerX; my = dangerY; }
-  else if (d > want + 30) { mx = dx / d; my = dy / d; }
-  else if (d < want - 40) { mx = -dx / d; my = -dy / d; }
-  else {
-    const t = (G.autoT * 0.6) % 2;
-    if (t < 1.25) { mx = -dy / d * 0.5; my = dx / d * 0.5; }
-    else return null;
-  }
-  if (P.hp < P.maxHp * 0.5) {
-    for (const dr of G.drops) {
-      if (dr.type !== 'heart') continue;
-      const dd = Math.hypot(dr.x - P.x, dr.y - P.y);
-      if (dd < 230) { mx = (dr.x - P.x) / dd; my = (dr.y - P.y) / dd; }
-    }
-  }
-  const m = Math.hypot(mx, my) || 1;
-  return { x: mx / m, y: my / m };
+  const result = computeAutoMove({
+    player: P,
+    enemies: G.enemies,
+    bullets: G.ebullets,
+    drops: G.drops,
+    width: G.W,
+    height: G.H,
+    fleeing: !!P._autoFlee,
+  });
+  P._autoFlee = result.fleeing;
+  return result.move;
 }
 
 function shootAt(target) {
@@ -201,11 +162,11 @@ function nearestEnemy() {
   let best = null, bd = 1e9;
   for (const e of G.enemies) {
     if (e.dead) continue;
-    const d = Math.hypot(e.x - P.x, e.y - P.y);
+    const d = Math.hypot(e.x - P.x, e.y - P.y) - (e.r || 0);
     if (d < bd) { bd = d; best = e; }
   }
-  const reach = (P.wd.range || 340) * P.rangeMul * 1.25;
-  if (best && bd - (best.r || 0) > reach) return null;
+  const reach = (P.wd.range || 340) * P.rangeMul;
+  if (best && bd > reach) return null;
   return best;
 }
 
@@ -535,7 +496,7 @@ export function update(dt) {
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
 
   let v = inputVector();
-  if (SV.auto.on) v = autoBrain(dt);
+  if (SV.auto.on) v = autoBrain();
   P.moving = !!v;
   if (v) {
     P.vx = v.x * P.speed * P.spdMul;
