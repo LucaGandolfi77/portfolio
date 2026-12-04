@@ -1945,3 +1945,15 @@ img.is-missing { visibility: hidden; }
   .readout output { font-size: 1.45rem; }
   .clue-text { font-size: .78rem; }
 }
+
+@media (max-width: 360px) {
+  .home-title { font-size: clamp(2.4rem, 15.5vw, 3.6rem); }
+  .home-copy .kicker { letter-spacing: .14em; }
+  .home-meta { gap: 6px 8px; font-size: .7rem; }
+  .topbar { gap: 6px; }
+  .top-actions { gap: 5px; }
+  .count-pill { min-width: 38px; padding: 0 6px; }
+  .mode-card h3 { font-size: 1.24rem; }
+  .readout output { font-size: 1.28rem; }
+  .clue-text { font-size: .74rem; }
+}

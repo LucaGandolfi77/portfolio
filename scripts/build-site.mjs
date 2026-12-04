@@ -19,7 +19,7 @@
  * App con build (Vite/TS): dichiarano nel proprio package.json
  *   "portfolio": { "build": "build", "test": "test", "out": "dist",
  *                  "publishAt": "verso-il-17", "basePath": true }
- * Lo script esegue `npm ci`, i test, la build e copia `out/` in
+ * Lo script esegue `npm ci` (o `npm install` se manca il lockfile), i test, la build e copia `out/` in
  * `_site/<publishAt>/`. Il sorgente dell'app non viene pubblicato.
  *
  * Service worker: in ogni sw.js `__BUILD_ID__` diventa lo SHA del commit;
@@ -233,7 +233,11 @@ log(`${copied} file statici copiati`);
 for (const { dir, cfg } of apps) {
   if (SKIP_BUILDS) { log(`skip build: ${dir}`); continue; }
   log(`build app: ${dir}`);
-  npm(dir, ['ci', '--no-audit', '--no-fund']);
+  // Le app nuove possono non avere ancora un lockfile: `npm ci` fallirebbe
+  // prima ancora di provare a costruirle. In quel caso si usa `npm install`.
+  const hasLock = ['package-lock.json', 'npm-shrinkwrap.json']
+    .some((name) => fs.existsSync(path.join(ROOT, dir, name)));
+  npm(dir, [hasLock ? 'ci' : 'install', '--no-audit', '--no-fund']);
   const env = cfg.basePath ? { BASE_PATH: `/${REPO}/${cfg.publishAt}/` } : {};
   if (cfg.test) npm(dir, ['run', cfg.test], env);
   npm(dir, ['run', cfg.build], env);
