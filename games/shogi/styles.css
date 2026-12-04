@@ -24,6 +24,41 @@
   --jp: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
 }
 
+body[data-theme="wood"] {
+  color-scheme: light;
+  --bg: #efe4ce;
+  --bg-2: #e3d1ae;
+  --panel: rgba(255, 249, 236, 0.92);
+  --panel-solid: #fcf4e3;
+  --line: rgba(112, 74, 36, 0.22);
+  --line-strong: rgba(168, 102, 34, 0.48);
+  --ink: #2c1e12;
+  --muted: #6e5339;
+  --accent: #9c5221;
+  --accent-2: #2d6a4f;
+  --gold: #b87a14;
+  --board: #deb46e;
+  --board-2: #c9964a;
+  --grid: rgba(74, 44, 16, 0.62);
+  --piece: linear-gradient(155deg, #fffaf0, #ecd4a6);
+  --piece-ink: #24160a;
+}
+
+body[data-theme="wood"] .topbar {
+  background: rgba(72, 46, 24, 0.92);
+  color: #fdf6e8;
+}
+body[data-theme="wood"] .topbar .brand,
+body[data-theme="wood"] .topbar .tb {
+  color: #fdf6e8;
+  border-color: rgba(255, 235, 195, 0.28);
+}
+body[data-theme="wood"] .board-wrap {
+  box-shadow: 0 18px 42px rgba(72, 44, 16, 0.26);
+  border: 6px solid #754822;
+  border-radius: 14px;
+}
+
 body[data-theme="neon"] {
   --bg: #050818;
   --bg-2: #0b1030;

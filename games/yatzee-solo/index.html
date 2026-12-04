@@ -1055,10 +1055,12 @@
             const blocked = ai || state.phase === 'rolling' || state.phase === 'transition' || state.phase === 'gameover' || state.rollsLeft <= 0;
             const rollBtn = document.getElementById('roll-btn');
             rollBtn.disabled = blocked;
-            rollBtn.textContent = ai ? 'Turno CPU…' : (state.phase === 'gameover' ? 'Partita finita' : 'Lancia i dadi');
+            rollBtn.textContent = ai ? 'Turno CPU…' : (state.phase === 'gameover' ? 'Partita finita' : (state.rollsLeft <= 0 ? 'Scegli punteggio ↓' : 'Lancia i dadi'));
             document.getElementById('rolls-label').textContent = ai
                 ? 'La CPU sta pensando…'
-                : (state.rollsLeft > 0 ? 'Lanci rimasti: ' + state.rollsLeft : 'Nessun lancio rimasto');
+                : (state.phase === 'choose'
+                    ? (state.rollsLeft > 0 ? 'Tocca i dadi per tenerli, rilancia (' + state.rollsLeft + ') o segna in tabella ↓' : 'Scegli una casella evidenziata in tabella ↓')
+                    : 'Lanci rimasti: ' + state.rollsLeft);
             document.querySelectorAll('#roll-dots i').forEach(function (dot, i) {
                 dot.classList.toggle('on', i < state.rollsLeft);
             });

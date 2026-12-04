@@ -129,13 +129,13 @@ function startRun(useSave = false) {
   showOverlay('menuOverlay', false);
   showOverlay('pauseOverlay', false);
   showOverlay('resultOverlay', false);
-  camera.x = state.world.player.x;
-  camera.y = state.world.player.y;
+  camera.x = state.world.player.x - view.w / 2;
+  camera.y = state.world.player.y - view.h / 2;
   accumulator = 0;
   lastFrame = performance.now();
   audioKit.resume();
   if (!running) { running = true; requestAnimationFrame(loop); }
-  toast(useSave ? 'Battle resumed' : 'Set sail!');
+  toast(useSave ? 'Battle resumed' : 'Steer with WASD / Arrows · SPACE / Click to fire!');
 }
 
 function pause() {
@@ -218,8 +218,10 @@ function loop(now) {
   fx.update();
   adaptiveDifficulty(world, world.stats.shots ? clamp(world.stats.hits / world.stats.shots, 0, 1) : 0.5);
 
-  camera.x += (world.player.x - camera.x) * 0.12;
-  camera.y += (world.player.y - camera.y) * 0.12;
+  const targetCamX = world.player.x - view.w / 2;
+  const targetCamY = world.player.y - view.h / 2;
+  camera.x += (targetCamX - camera.x) * 0.14;
+  camera.y += (targetCamY - camera.y) * 0.14;
   const shake = fx.offset();
   view.ctx.save();
   view.ctx.translate(shake.x, shake.y);

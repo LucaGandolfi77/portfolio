@@ -305,7 +305,7 @@ function show(name){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   $(''+name+'Screen').classList.add('on');
   ({hub:renderHub,collection:renderCollection,deck:renderDeck,chests:renderChests,
-    arenas:renderArenas,stats:renderStats,gacha:renderGacha}[name]||function(){})();
+    arenas:renderArenas,stats:renderStats,gacha:renderGacha,battle:()=>startBattle(true)}[name]||function(){})();
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 function res(){ $('rGold').textContent=S.gold;$('rGems').textContent=S.gems;$('rKeys').textContent=S.keys }
@@ -479,8 +479,8 @@ function activeDeckIds(){let d=currentDeck();if(d.length!==8)d=KEYS.filter(k=>ow
 function makeTower(x,y,team,type){const king=type==='KING';
   return{x,y,team,type,hp:king?2400:1400,maxHp:king?2400:1400,
     range:king?S.towerRange.king:S.towerRange.princess,dmg:king?60:55,as:45,cd:0,r:25,building:true}}
-function startBattle(){
-  show('battleScreen');
+function startBattle(skipShow){
+  if(!skipShow)show('battle');
   const a=ARENAS[S.arena];$('battleArenaName').textContent=a.name;wind=a.wind;
   units=[];shots=[];fx=[];towers=[];elixir=5;enElixir=5;sel=-1;battleTime=0;aiT=0;playing=true;
   towers.push(makeTower(GW/2,GH-60,TEAM_P,'KING'),makeTower(60,GH-130,TEAM_P,'PRINCESS'),makeTower(GW-60,GH-130,TEAM_P,'PRINCESS'));

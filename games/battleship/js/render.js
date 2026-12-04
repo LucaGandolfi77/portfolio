@@ -113,9 +113,40 @@ export function createRenderer(ctx) {
         ctx.restore();
       }
       if (fx) fx.draw(ctx);
+      drawEnemyIndicator(ctx, world, camera, width, height);
       if (options.minimap !== false) drawMinimap(ctx, world, width, height);
     }
   };
+}
+
+function drawEnemyIndicator(ctx, world, camera, width, height) {
+  if (!world.enemies.length || !world.player.alive) return;
+  let nearest = null, bestD = Infinity;
+  for (const e of world.enemies) {
+    const d = distance(e, world.player);
+    if (d < bestD) { bestD = d; nearest = e; }
+  }
+  if (!nearest) return;
+  const sx = nearest.x - camera.x;
+  const sy = nearest.y - camera.y;
+  if (sx >= 24 && sx <= width - 24 && sy >= 70 && sy <= height - 24) return;
+  const cx = width / 2, cy = height / 2;
+  const ang = Math.atan2(sy - cy, sx - cx);
+  const pad = 42;
+  const rx = Math.max(pad, Math.min(width - pad, cx + Math.cos(ang) * (width * 0.42)));
+  const ry = Math.max(96, Math.min(height - pad, cy + Math.sin(ang) * (height * 0.40)));
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(ang);
+  ctx.fillStyle = '#ff6b9d';
+  ctx.beginPath();
+  ctx.moveTo(12, 0);
+  ctx.lineTo(-8, -7);
+  ctx.lineTo(-4, 0);
+  ctx.lineTo(-8, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawMinimap(ctx, world, width, height) {

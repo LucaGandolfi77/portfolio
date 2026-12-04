@@ -475,6 +475,7 @@ export function initUI() {
   $('menuBtn').addEventListener('click', () => showOverlay('menuOverlay'));
   $('rulesBtn').addEventListener('click', () => showOverlay('rulesOverlay'));
   $('tutorialBtn').addEventListener('click', () => { tutorialStep = 0; renderTutorial(); showOverlay('tutorialOverlay'); });
+  $('menuTutorialBtn')?.addEventListener('click', () => { tutorialStep = 0; renderTutorial(); showOverlay('tutorialOverlay'); });
   $('settingsBtn').addEventListener('click', () => {
     $('soundToggle').innerHTML = '🔊 ' + t('hud.mute') + ' <b>' + t(isSoundOn() ? 'common.on' : 'common.off') + '</b>';
     $('hapticToggle').innerHTML = '📳 Haptic <b>' + t(isHapticsOn() ? 'common.on' : 'common.off') + '</b>';

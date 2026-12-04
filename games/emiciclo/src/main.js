@@ -167,7 +167,7 @@ function wireDatiEvents() {
       renderActiveTab();
       const res = await tryLiveCameraSync(5000);
       syncStatus = res.ok
-        ? `Sync riuscito: ${res.groupsCount} gruppi letti da dati.camera.it.`
+        ? `Aggiornamento riuscito: ${res.groupsCount} gruppi letti da dati.camera.it.`
         : `Endpoint SPARQL non raggiungibile (${res.reason}): attivo snapshot locale verificato.`;
       renderActiveTab();
     });
@@ -184,7 +184,7 @@ function executeVote() {
     act = {
       id: `custom-${Date.now()}`,
       type: draft.customType,
-      number: "A.C. NEW",
+      number: "A.C. NUOVO",
       title: draft.customTitle.trim() || "Decreto-Legge Straordinario",
       topic: draft.customTopic,
       topicWeights: weights

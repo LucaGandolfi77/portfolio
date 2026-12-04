@@ -273,6 +273,7 @@ export function initUI() {
   $('retryBtn').addEventListener('click', e => startGame(e.currentTarget.getAttribute('data-mode')));
   $('endMenuBtn').addEventListener('click', abandonToMenu);
   $('howtoBtn').addEventListener('click', () => showScreen('howto'));
+  if ($('topHowtoBtn')) $('topHowtoBtn').addEventListener('click', () => showScreen('howto'));
   $('howtoCloseBtn').addEventListener('click', () => showScreen(state.running ? (state.paused ? 'pause' : 'game') : 'menu'));
 
   $('installBtn').addEventListener('click', async () => {

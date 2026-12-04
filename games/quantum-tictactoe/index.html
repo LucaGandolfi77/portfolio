@@ -516,6 +516,7 @@
                 <h1 data-i18n="games.quantum.title">Quantum Tic-Tac-Toe</h1>
             </div>
             <div class="header-right">
+                <button class="faq-btn-header" onclick="openTutorial()">📖 Tutorial</button>
                 <button class="faq-btn-header" onclick="toggleFAQ()" data-i18n="games.faq">FAQ / Rules</button>
             </div>
         </div>
@@ -533,6 +534,7 @@
 
         <div class="controls">
             <button class="btn" onclick="resetGame()" data-i18n="games.restart">Restart</button>
+            <button class="faq-btn" onclick="openTutorial()">📖 Tutorial</button>
             <button class="faq-btn" onclick="toggleFAQ()" data-i18n="games.faq">FAQ / Rules</button>
         </div>
 
@@ -545,6 +547,31 @@
                 <li data-i18n="games.quantum.rule4"><strong>Win:</strong> Get 3 permanent classical marks in a row (rows, columns, or diagonals). Quantum marks do NOT count toward winning.</li>
                 <li data-i18n="games.quantum.rule5"><strong>Entanglement:</strong> Quantum marks are connected - they must collapse together as a unit. Each move affects the entire entangled component.</li>
             </ul>
+        </div>
+
+        <!-- Tutorial Modal -->
+        <div class="faq-modal" id="tutorialModal" onclick="if(event.target === this) closeTutorial();">
+            <div class="faq-content">
+                <button class="close-faq" onclick="closeTutorial()">×</button>
+                <h2>📖 Come si gioca a Quantum Tic-Tac-Toe</h2>
+                <div class="faq-section">
+                    <h4>1️⃣ Mossa Quantistica (Sovrapposizione)</h4>
+                    <p>In modalità <strong>Quantum Move</strong> tocca <strong>2 caselle diverse</strong>. Il tuo simbolo (es. <code>X₁</code>) esiste in entrambe contemporaneamente, finché non collassa!</p>
+                </div>
+                <div class="faq-section">
+                    <h4>2️⃣ Entanglement (Intreccio)</h4>
+                    <p>Puoi mettere nuovi simboli quantistici anche su caselle che ne contengono già altri: in questo modo le mosse si legano tra loro.</p>
+                </div>
+                <div class="faq-section">
+                    <h4>3️⃣ Collasso dell'Onda</h4>
+                    <p>Quando i simboli quantistici formano un <strong>ciclo chiuso</strong>, la scacchiera collassa: ogni mossa diventa un simbolo <strong>classico permanente</strong> in una delle sue due caselle.</p>
+                </div>
+                <div class="faq-section">
+                    <h4>4️⃣ Vittoria (3 in fila)</h4>
+                    <p>Vince chi allinea <strong>3 simboli classici</strong> (grandi) in riga, colonna o diagonale. I piccoli simboli quantistici non contano finché non collassano! (Puoi anche usare <strong>Classic Move</strong> su una casella completamente vuota.)</p>
+                </div>
+                <button class="btn" style="width:100%;margin-top:8px" onclick="closeTutorial()">Ho capito, giochiamo! ⚛️</button>
+            </div>
         </div>
 
         <!-- FAQ Modal -->
@@ -1137,6 +1164,17 @@
         function resetGame() {
             resetState();
         }
+
+        function openTutorial() {
+            document.getElementById('tutorialModal').style.display = 'flex';
+        }
+        function closeTutorial() {
+            document.getElementById('tutorialModal').style.display = 'none';
+            try { localStorage.setItem('qtt_tutorial_seen', '1'); } catch (e) {}
+        }
+        try {
+            if (!localStorage.getItem('qtt_tutorial_seen')) openTutorial();
+        } catch (e) {}
 
         function toggleFAQ() {
             const modal = document.getElementById('faqModal');

@@ -162,7 +162,7 @@ export function simulateChamberVote(state, act, options = {}) {
   return {
     actTitle: act.title,
     actType: act.type,
-    actNumber: act.number || "CUSTOM",
+    actNumber: act.number || "NUOVO",
     topic: act.topic,
     secretVote,
     confidenceVote,

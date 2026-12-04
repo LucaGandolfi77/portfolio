@@ -242,7 +242,11 @@ function applyMove(m,kingOverride){
   // multi-salto
   if(m.jump&&!promoted){
     const follow=movesAt(S.board,m.to,true);
-    if(follow.length){S.multi=m.to;S.selected=m.to;S.legal=follow;renderAll();return}
+    if(follow.length){
+      S.multi=m.to;S.selected=m.to;S.legal=follow;renderAll();
+      if(S.mode==='pvc'&&S.turn==='b')aiMove();
+      return;
+    }
   }
   S.multi=-1;S.selected=-1;S.legal=[];
   S.turn=opposite(color);
@@ -308,8 +312,8 @@ function minimax(b,color,depth,alpha,beta,root){
 function aiMove(){
   S.thinking=true;renderAll();
   setTimeout(()=>{
-    const moves=allMoves(S.board,'b');
-    if(!moves.length){S.thinking=false;return}
+    const moves=S.multi>=0?movesAt(S.board,S.multi,true):allMoves(S.board,'b');
+    if(!moves.length){S.thinking=false;S.multi=-1;checkEnd();renderAll();if(S.over)showResult();return}
     const depth=[0,1,3,5][S.level]||3;
     let best=-Infinity,bestM=moves[0];
     for(const m of moves){
@@ -393,10 +397,16 @@ function tap(i){
     const m=S.legal.find(x=>x.to===i);
     if(m){applyMove(m);return}
   }
+  if(S.multi>=0&&i!==S.multi){toast('Devi completare la cattura multipla!');return}
   if(p&&p.c===S.turn){
-    const moves=movesAt(S.board,i,S.multi===i);
+    const legalAll=allMoves(S.board,S.turn);
+    const mustJump=legalAll.some(x=>x.jump);
+    const moves=movesAt(S.board,i,S.multi===i).filter(x=>!mustJump||x.jump);
     if(moves.length){S.selected=i;S.legal=moves}
-    else{S.selected=-1;S.legal=[]}
+    else{
+      S.selected=-1;S.legal=[];
+      if(mustJump)toast('Cattura obbligatoria! Seleziona la pedina che può saltare.');
+    }
   }else{S.selected=-1;S.legal=[]}
   S.hintSq=-1;renderAll();
 }
