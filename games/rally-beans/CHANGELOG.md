@@ -10,6 +10,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.9.0] - 2026-12-04
+
+### Added
+
+- Guardaroba (milestone M10): scheda Bean con otto colori, sei cappelli e tre racchette modellati in Blender (`models/gear.glb`), anteprima rotante e
+  look salvato che si vede in partita.
+- 21 traguardi con notifica; quasi tutti sbloccano un oggetto del guardaroba, e ogni oggetto si può ottenere.
+- Test: coerenza dei traguardi e dei premi, sblocchi da ace, perfetti, allenamenti, Bean battuti e Tour, struttura di `gear.glb`; e2e del guardaroba.
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

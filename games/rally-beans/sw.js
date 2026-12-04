@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "rally-beans";
-const __VERSIONED_APP_VERSION = "0.8.0";
+const __VERSIONED_APP_VERSION = "0.9.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -18,7 +18,7 @@ const ASSETS = [
   './js/main.js', './js/camera.js', './js/tracker.js', './js/overlay.js', './js/strings.js',
   './js/session.js', './js/swing.js', './js/calibration.js', './js/body.js', './js/filters.js', './js/fallback-input.js', './js/marathon.js', './js/match.js', './js/rules.js', './js/ai.js', './js/physics.js', './js/world.js',
   '../_kit/pwa.js', '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js', '../_vendor/three-addons/BufferGeometryUtils.js',
-  './js/assets.js', './js/court-meta.js', './js/progress.js', './js/sound.js', './js/difficulty.js', './js/tutorial.js', '../_kit/audio.js', './js/tour.js', './js/daily.js', './js/training.js',
+  './js/assets.js', './js/court-meta.js', './js/progress.js', './js/sound.js', './js/wardrobe.js', './models/gear.glb', './js/difficulty.js', './js/tutorial.js', '../_kit/audio.js', './js/tour.js', './js/daily.js', './js/training.js',
   '../_kit/storage.js', '../_kit/campaign.js', '../_kit/progression.js', '../_kit/core.js',
   './models/bean.glb', './models/court-hard.glb', './models/court-clay.glb', './models/court-beach.glb', './models/court-neon.glb', './models/court-chalet.glb', './models/court-moon.glb',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'

@@ -88,3 +88,13 @@ body.match #score{display:none}
 #coach{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 74px);background:var(--panel);border:1.5px solid var(--acc);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;pointer-events:auto}
 #coach p{margin:0;font:800 16px/1.35 system-ui,sans-serif}
 #dev label{display:block;font:600 12px system-ui,sans-serif}
+
+body.wardrobe #court{display:block}
+body.wardrobe #stage{background:transparent}
+body.wardrobe #hint{display:none}
+#wardrobe{display:flex;flex-direction:column;gap:6px}#wardrobe .row{display:flex;gap:6px;flex-wrap:wrap}#wardrobe .chip{padding:7px 10px;font-size:12px}
+#wardrobe .chip.sel{background:var(--acc);color:#06210d;border-color:var(--acc)}
+#ach summary{font:700 13px system-ui,sans-serif;cursor:pointer;padding:6px 0}#ach ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font:600 12px system-ui,sans-serif}
+#ach li.done{color:var(--yel)}#ach li{opacity:.8}#ach li.done{opacity:1}
+#toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 56px);background:var(--panel);border:1.5px solid var(--yel);border-radius:999px;padding:9px 16px;font:800 14px system-ui,sans-serif;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+body.wardrobe #menu{max-height:42vh}

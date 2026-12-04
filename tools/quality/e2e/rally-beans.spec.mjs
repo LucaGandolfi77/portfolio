@@ -402,3 +402,26 @@ test('Tutorial: a new player is offered it, the steps advance from what they do,
   await page.click('#btn-pointer');
   await expect(page.locator('#tut-banner')).toBeHidden();
 });
+
+/* ---------------- M10: wardrobe and achievements ---------------- */
+test('Wardrobe: locked items, an achievement unlocks the cap, the Bean wears it and the choice is saved', async ({ page }) => {
+  await fresh(page);
+  await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="bean"]');
+  await expect(page.locator('#wardrobe [data-slot="hat"][data-id="cap"]')).toBeDisabled();
+  await expect(page.locator('#wardrobe [data-slot="skin"][data-id="sky"]')).toBeEnabled();
+  await page.waitForFunction(() => window.__dbg.world && window.__dbg.world.beanSource === 'glb', null, { timeout: 40000 });
+  await page.evaluate(() => window.__dbg.prog.recordMatch({ mode: 'quick', opp: 'wall', won: true, gamesLost: 1, perfects: 0 }));
+  await expect(page.locator('#toast')).toBeVisible(); await expect(page.locator('#toast')).toContainText('First win');
+  await expect(page.locator('#wardrobe [data-slot="hat"][data-id="cap"]')).toBeEnabled();
+  await page.click('#wardrobe [data-slot="hat"][data-id="cap"]');
+  await page.waitForFunction(() => window.__dbg.world.gearCount === 1, null, { timeout: 20000 });
+  await page.click('#wardrobe [data-slot="skin"][data-id="mint"]');
+  await expect(page.locator('#ach-list li.done')).toHaveCount(1);
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  await page.click('#btn-pointer'); await page.click('#tabs [data-tab="bean"]');
+  await expect(page.locator('#wardrobe [data-slot="hat"][data-id="cap"]')).toHaveClass(/sel/);
+  await expect(page.locator('#wardrobe [data-slot="skin"][data-id="mint"]')).toHaveClass(/sel/);
+  await page.click('#tabs [data-tab="quick"]'); await page.click('#btn-quick');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.world.gearCount === 1, null, { timeout: 40000 });
+});

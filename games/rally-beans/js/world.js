@@ -3,7 +3,7 @@
    API: const w = await createWorld(canvas); w.render(game, now); w.swing(ev, hand); w.burst(color); w.resize(); w.dispose(). */
 import * as THREE from '../../_vendor/three.module.js';
 import { COURT } from './marathon.js';
-import { COURTS, BEAN_URL, loadGLB } from './assets.js';
+import { COURTS, BEAN_URL, GEAR_URL, loadGLB } from './assets.js';
 import { readCourt, checkCourt } from './court-meta.js';
 import { M } from './match.js';
 
@@ -60,7 +60,7 @@ function makeBean(color) {
   const head = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 8, 24), new THREE.MeshStandardMaterial({ color: 0xffd23f })); head.scale.set(0.85, 1.1, 1); head.position.y = 0.47; racket.add(head);
   const strings = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, side: THREE.DoubleSide })); strings.scale.set(0.85, 1.1, 1); strings.position.y = 0.47; racket.add(strings);
   racket.rotation.z = 0.6; racket.rotation.x = -0.3;
-  return { root, arm, racket };
+  return { root, arm, racket, setColor: (c) => mat.color.setHex(c) };
 }
 
 export async function createWorld(canvas) {
@@ -120,6 +120,7 @@ export async function createWorld(canvas) {
   const pPos = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3); parts.geometry.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); parts.visible = false; parts.frustumCulled = false; scene.add(parts);
   let pLife = 0;
 
+  let look = null, lookToken = 0, preview = false;
   let swingT = -1, swingSide = 1, hand = 1, lastNow = 0, shake = 0, flipX = 1, oSwingT = -1, oSide = 1, mode = 'marathon', ballScale = BALL_SCALE;
   const setBallScale = (k) => { ballScale = k; ball.scale.setScalar(k / BALL_SCALE); };
 
@@ -179,7 +180,8 @@ export async function createWorld(canvas) {
     // camera: behind the bean, a little above; shakes after power shots
     shake = Math.max(0, shake - dt * 3);
     const jx = (Math.random() - 0.5) * shake * 0.2, jy = (Math.random() - 0.5) * shake * 0.2;
-    if (mode === 'match') { cam.position.set(bean.root.position.x * 0.5 + jx, 5.6 + jy, COURT.playerZ + 14.6); cam.lookAt(bean.root.position.x * 0.2, 0.6, -2.5); }
+    if (preview) { bean.root.rotation.y = now * 0.0009; cam.position.set(bean.root.position.x, 1.0, bean.root.position.z + 3.6); cam.lookAt(bean.root.position.x, -0.3, bean.root.position.z); }
+    else if (mode === 'match') { cam.position.set(bean.root.position.x * 0.5 + jx, 5.6 + jy, COURT.playerZ + 14.6); cam.lookAt(bean.root.position.x * 0.2, 0.6, -2.5); }
     else { cam.position.set(bean.root.position.x * 0.7 + jx, 3.9 + jy, COURT.playerZ + 7.4); cam.lookAt(bean.root.position.x * 0.35, 1.3, COURT.playerZ - 9); }
     if (game.target && mode === 'marathon') { targetMesh.visible = true; targetMesh.position.set(game.target.x, game.target.y, COURT.wallZ + 0.06); const k = 1 + 0.06 * Math.sin(now * 0.008); targetMesh.scale.set(k, k, 1); } else targetMesh.visible = false;
     if (waveT >= 0) {
@@ -198,15 +200,33 @@ export async function createWorld(canvas) {
     oppSwing(ev) { oSwingT = 0; oSide = ev && ev.side === 'backhand' ? -1 : 1; },
     /** 'marathon' (a wall at the far end) or 'match' (net, full court, an opponent). */
     setMode(m) {
-      mode = m; opp.root.visible = m === 'match';
+      mode = m; preview = false; opp.root.visible = m === 'match';
       if (glb) roleVisible(m); else { wallGroup.visible = m === 'marathon'; netGroup.visible = m === 'match'; }
       setBallScale(m === 'match' ? 8 : BALL_SCALE); bean.root.position.set(0, 0, m === 'match' ? 12.6 : COURT.playerZ);
       if (!glb) { scene.fog.near = m === 'match' ? 45 : 25; scene.fog.far = m === 'match' ? 90 : 60; }
       cam.far = 260; cam.updateProjectionMatrix();
       cam.fov = innerWidth / innerHeight < 0.8 ? 62 : 50; cam.updateProjectionMatrix();
     },
+    /** Dresses the player's Bean: {skin: '#rrggbb', hat: id|null, racket: id}. The skin works on both Beans; hats and rackets need gear.glb. */
+    async setLook(l) {
+      look = l; const mine = ++lookToken;
+      if (bean.setColor) bean.setColor(parseInt(l.skin.slice(1), 16));
+      for (const o of bean.gear || []) if (o.parent) o.parent.remove(o);
+      bean.gear = []; bean.defaults = bean.defaults || [...bean.racket.children];
+      bean.defaults.forEach((c) => { c.visible = true; });
+      if (!l.hat && l.racket === 'classic') return 'default';
+      try {
+        const g = await loadGLB(GEAR_URL); if (mine !== lookToken) return 'stale';
+        const add = (name, parent) => { const n = g.scene.getObjectByName(name); if (!n) return; const c = n.clone(true); parent.add(c); bean.gear.push(c); return c; };
+        if (l.hat) add('Hat_' + l.hat, bean.root);
+        if (l.racket !== 'classic' && add('Racket_' + l.racket, bean.racket)) bean.defaults.forEach((c) => { c.visible = false; });
+        return 'gear';
+      } catch (e) { console.warn('gear model unavailable:', e && e.message); return 'skin-only'; }
+    },
+    /** The wardrobe preview: the Bean turns on the spot, the camera comes close and the opponent is hidden. */
+    setPreview(on) { preview = !!on; if (on) { opp.root.visible = false; } },
     setOppColor(c) { if (opp.setColor) opp.setColor(c); },
-    get courtSource() { return courtSource; }, get beanSource() { return beanSource; }, get courtMeta() { return courtMeta; }, get courtWarnings() { return courtWarnings; },
+    get gearCount() { return (bean.gear || []).length; }, get courtSource() { return courtSource; }, get beanSource() { return beanSource; }, get courtMeta() { return courtMeta; }, get courtWarnings() { return courtWarnings; },
     /** Switches to court `id`: the Blender GLB when it loads, otherwise the procedural court. Never throws. */
     async useCourt(id) {
       let src = 'procedural';
@@ -252,8 +272,8 @@ export async function createWorld(canvas) {
           if (!b.arm) throw new Error('Bean model has no ArmPivot'); b.setColor(color); return b;
         };
         const swap = (old, fresh) => { fresh.root.position.copy(old.root.position); fresh.root.rotation.copy(old.root.rotation); fresh.root.visible = old.root.visible; scene.remove(old.root); scene.add(fresh.root); return fresh; };
-        bean = swap(bean, make(0xff8a5b)); opp = swap(opp, make(0x6bd0ff));
-        beanSource = 'glb';
+        bean = swap(bean, make(look ? parseInt(look.skin.slice(1), 16) : 0xff8a5b)); opp = swap(opp, make(0x6bd0ff));
+        beanSource = 'glb'; if (look) this.setLook(look);
       } catch (e) { console.warn('Bean model unavailable, using the procedural Bean:', e && e.message); beanSource = 'procedural'; }
       return beanSource;
     },

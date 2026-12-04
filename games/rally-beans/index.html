@@ -51,6 +51,7 @@
   <div id="last"></div>
   <div id="score" class="hidden"><b id="score-n">0</b><span id="score-best"></span></div>
   <div id="coach" class="hidden" role="status" aria-live="polite"><p id="coach-text"></p><button id="coach-ok" class="chip sel hidden" data-i18n="tutorial.ok">OK</button><button id="coach-skip" class="chip" data-i18n="tutorial.skip">Skip tutorial</button></div>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
   <div id="judge" role="status" aria-live="assertive"></div>
   <div id="over" class="hidden" role="alert"><p id="over-text"></p></div>
   <div id="board" class="hidden" aria-live="off"><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div></div>
@@ -58,7 +59,7 @@
     <div id="stat" aria-live="polite"></div>
     <div id="tut-banner" class="hidden"><span data-i18n="tutorial.banner">New here?</span><button id="btn-tut-start" class="chip sel" data-i18n="tutorial.start">Start the tutorial</button><button id="btn-tut-skip" class="chip" data-i18n="tutorial.later">Skip</button></div>
     <div id="diff-chips" class="row" role="group" data-i18n-aria="diff.label" aria-label="Difficulty"><button class="chip" data-diff="easy" data-i18n="diff.easy">Easy</button><button class="chip sel" data-diff="normal" data-i18n="diff.normal">Normal</button><button class="chip" data-diff="hard" data-i18n="diff.hard">Hard</button></div>
-    <div id="tabs" role="tablist"><button class="chip sel" data-tab="tour" data-i18n="ui.tour">World Tour</button><button class="chip" data-tab="quick" data-i18n="ui.quickT">Quick Match</button><button class="chip" data-tab="train" data-i18n="ui.train">Training</button><button class="chip" data-tab="daily" data-i18n="ui.daily">Daily</button></div>
+    <div id="tabs" role="tablist"><button class="chip sel" data-tab="tour" data-i18n="ui.tour">World Tour</button><button class="chip" data-tab="quick" data-i18n="ui.quickT">Quick Match</button><button class="chip" data-tab="train" data-i18n="ui.train">Training</button><button class="chip" data-tab="bean" data-i18n="ui.bean">Bean</button><button class="chip" data-tab="daily" data-i18n="ui.daily">Daily</button></div>
     <div class="panel" id="p-tour"><div id="fx-list"></div></div>
     <div class="panel hidden" id="p-quick">
       <p class="lbl" data-i18n="ui.opp">Opponent</p><div class="row" id="opp-chips"></div>
@@ -73,6 +74,10 @@
       <button id="btn-marathon" class="btn"></button><p class="sub" id="t-marathon"></p>
       <button id="btn-target" class="btn" data-i18n="ui.target">Target Rally</button><p class="sub" id="t-target"></p>
       <button id="btn-serve" class="btn" data-i18n="ui.serve">Serve Lab</button><p class="sub" id="t-serve"></p>
+    </div>
+    <div class="panel hidden" id="p-bean">
+      <div id="wardrobe"></div>
+      <details id="ach"><summary data-i18n="achTitle">Achievements</summary><ul id="ach-list"></ul></details>
     </div>
     <div class="panel hidden" id="p-daily"><p id="d-title"></p><p class="sub" id="d-hint"></p><button id="btn-daily" class="btn primary" data-i18n="ui.playDaily">Play today's challenge</button></div>
   </div>

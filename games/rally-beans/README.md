@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.8.0`<br>
+**Versione:** `0.9.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.8.0`
+`0.9.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -51,6 +51,14 @@ The Bean and the courts are built by Python scripts for Blender (`blender/`, see
 (courts about 0.2 MB and 3k triangles each, the Bean 0.05 MB). The models carry **data** as glTF extras: the surface (hard or clay
 changes the bounce and the grip of the ball), the sky and fog, spawn points, which parts are the net or the wall. If a model fails to load,
 the game builds the same court and Bean in code and keeps playing. First load is about 9 MB gzipped (the tracker is most of it), checked by a test.
+
+## Wardrobe and achievements (M10)
+
+- **Bean tab**: eight colours, six hats (cap, headband, crown, Moon helmet, headphones, sunglasses) and three rackets (classic, wooden, neon), shown on a
+  turning preview of your Bean. Hats and rackets are modelled in Blender (`blender/make_gear.py` -> `models/gear.glb`, items carry `slot` / `item` extras);
+  the look is saved and worn in every match. Without the gear model the colour still works.
+- **21 achievements** (first win, first ace, 50 perfect timings, 25 and 50 in a row at the wall, 150 km/h serve, beat Nonna without losing a game, all six Beans,
+  a win on every court, the Final, ranks, streaks...). Each shows a toast; most unlock a wardrobe item, and every item can be earned.
 
 ## Tutorial and difficulty (M9)
 

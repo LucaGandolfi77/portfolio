@@ -17,6 +17,7 @@ import { TargetRally, ServeLab } from './training.js';
 import { createSound } from './sound.js';
 import { wideFor } from './difficulty.js';
 import { createTutorial, gameFor } from './tutorial.js';
+import { SKINS, HATS, RACKETS, ACHIEVEMENTS, owns, setLook, lookOf, itemKey } from './wardrobe.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -34,6 +35,8 @@ const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a, nonna: 0xb48cff, spin: 0xff
 const prog = createProgress();
 const sound = createSound({ on: prog.state.sound.on, judge: prog.state.sound.judge });
 let tut = null, tutTimer = 0;
+const PREVIEW = { win: { perfect: 60, good: 120, ok: 200 }, view: { phase: 'idle', ball: null, ring: null, shots: 0, best: 0, tempo: 1 } };
+let toastTimer = 0;
 const devTune = { lat: 70, wide: 1, ai: 1 };
 let run = { game: 'match', mode: 'quick' }, hubDirty = true, tab = 'tour', rally = 0, frames = [], lastRally = null, replay = null;
 const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
@@ -107,7 +110,7 @@ function showOver(text) {
 }
 function matchSummary(e) {
   const g = e.board.games, won = e.winner === 0;
-  const res = prog.recordMatch({ mode: run.mode, diff: prog.state.difficulty, fixture: run.fixture, opp: run.opp, won, gamesLost: g[1], perfects: (e.stats && e.stats.perfects) || 0 });
+  const res = prog.recordMatch({ mode: run.mode, diff: prog.state.difficulty, fixture: run.fixture, opp: run.opp, won, gamesLost: g[1], perfects: (e.stats && e.stats.perfects) || 0, aces: (e.stats && e.stats.aces) || 0 });
   let t = won ? S.youWin(g[0], g[1]) : S.youLose(g[0], g[1]);
   if (res.stars) t += `\n${'★'.repeat(res.stars)}${res.newStars ? '  +' + res.newStars : ''}`;
   if (res.elo) t += `\n${res.elo.text}`;
@@ -156,6 +159,41 @@ function onGameEvents(evs) {
     }
   }
 }
+async function ensureWorld() {
+  if (world) return world;
+  worldLoading = worldLoading || import('./world.js').then((m) => m.createWorld($('court')));
+  world = await worldLoading; return world;
+}
+const lookForWorld = () => { const l = lookOf(prog.state); return { skin: SKINS[l.skin], hat: l.hat, racket: l.racket }; };
+async function enterWardrobe() {
+  try { await ensureWorld(); await Promise.all([world.useCourt('hard'), world.upgradeBeans()]); world.setMode('match'); world.setLook(lookForWorld()); world.setPreview(true); world.resize(); } catch (e) { console.warn('wardrobe preview unavailable:', e && e.message); }
+}
+function toast(list) {
+  const ids = list.map((a) => `${S.toast(S.ach[a.id][0])}${a.reward ? ' · ' + S.gear.items[a.reward] : ''}`);
+  const el = $('toast'); el.textContent = ids.join('  |  '); el.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+}
+function renderWardrobe() {
+  const st = prog.state, look = lookOf(st), box = $('wardrobe'), rows = [];
+  const row = (slot, ids) => {
+    const r = document.createElement('div'); r.className = 'row';
+    const label = document.createElement('p'); label.className = 'lbl'; label.textContent = S.gear[slot]; box.append(label);
+    for (const id of ids) {
+      const b = document.createElement('button'), own = owns(st, slot, id), key = itemKey(slot, id);
+      b.className = 'chip' + (look[slot] === id ? ' sel' : ''); b.dataset.slot = slot; b.dataset.id = id === null ? '' : id; b.disabled = !own;
+      b.textContent = (own ? '' : '🔒 ') + (id === null ? S.gear.none : S.gear.items[key]);
+      if (!own) { const a = ACHIEVEMENTS.find((x) => x.reward === key); b.title = a ? `${S.gear.unlockedBy}: ${S.ach[a.id][0]}` : S.gear.locked; }
+      r.append(b);
+    }
+    box.append(r);
+  };
+  box.replaceChildren(); row('skin', Object.keys(SKINS)); row('hat', [null, ...HATS]); row('racket', RACKETS);
+  $('ach-list').replaceChildren(...ACHIEVEMENTS.map((a) => { const li = document.createElement('li'), done = (st.achieved || []).includes(a.id); li.className = done ? 'done' : ''; li.textContent = `${done ? '✔' : '·'} ${S.ach[a.id][0]} — ${S.ach[a.id][1]}`; return li; }));
+}
+$('wardrobe').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b || b.disabled) return;
+  if (setLook(prog.state, b.dataset.slot, b.dataset.id === '' ? null : b.dataset.id)) { prog.save(); renderWardrobe(); if (world) world.setLook(lookForWorld()); }
+});
 async function startMatch(spec) {
   if (!session || !session.ready) return;
   if (spec) run = spec;
@@ -163,7 +201,7 @@ async function startMatch(spec) {
   for (const id of ['btn-play', 'btn-menu', 'over', 'menu']) $(id).classList.add('hidden');
   if (!world) {
     $('hint').textContent = S.loadingCourt; loadingWorld = true;
-    try { worldLoading = worldLoading || import('./world.js').then((m) => m.createWorld($('court'))); world = await worldLoading; }
+    try { await ensureWorld(); }
     catch (e) { worldLoading = null; console.error(e); return; }
     finally { loadingWorld = false; }
   }
@@ -172,7 +210,7 @@ async function startMatch(spec) {
   const common = { hand: session.hand, wide: wideFor(diff, seated, devTune.wide), latency: mode === 'camera' ? devTune.lat : 0 };
   const surfaceFor = () => courtEnv(world.courtMeta);
   await Promise.all([world.useCourt(run.court || cfg.court), world.upgradeBeans()]);          // the Blender models; falls back to the procedural ones
-  world.setMode(kind); world.setHand(session.hand); world.resize();
+  world.setMode(kind); world.setLook(lookForWorld()); world.setHand(session.hand); world.resize();
   document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   document.body.classList.add('playing', mode === 'camera' ? 'cam' : 'ptr');
   if (run.game === 'serve') {
@@ -209,7 +247,7 @@ $('btn-target').addEventListener('click', () => startMatch({ game: 'target', mod
 $('btn-serve').addEventListener('click', () => startMatch({ game: 'serve', mode: 'training', court: cfg.court }));
 $('btn-daily').addEventListener('click', () => { const c = dailyChallenge(new Date()); prog.touchDaily(new Date()); startMatch({ game: 'match', mode: 'daily', opp: c.opp, court: c.court, len: c.len, rule: c.rule }); });
 $('fx-list').addEventListener('click', (e) => { const b = e.target.closest('.fx'); if (!b || b.disabled) return; const f = FIXTURES.find((x) => x.id === b.dataset.fx); startMatch({ game: 'match', mode: 'tour', fixture: f.id, opp: f.opp, court: f.court, len: f.len }); });
-$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; hubDirty = true; } });
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; hubDirty = true; if (tab === 'bean') enterWardrobe(); else if (world) world.setPreview(false); });
 $('diff-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-diff]'); if (!b) return; prog.state.difficulty = b.dataset.diff; prog.save(); hubDirty = true; });
 const pick = (sel, attr, set) => $(sel).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; set(b.dataset[attr]); for (const o of $(sel).children) o.classList.toggle('sel', o === b); });
 pick('opp-chips', 'opp', (v) => { cfg.opp = v; }); pick('court-chips', 'court', (v) => { cfg.court = v; }); pick('len-chips', 'len', (v) => { cfg.len = +v; });
@@ -223,7 +261,8 @@ function renderHub() {
   for (const b of $('diff-chips').children) b.classList.toggle('sel', b.dataset.diff === (prog.state.difficulty || 'normal'));
   $('tut-banner').classList.toggle('hidden', prog.state.tutorial !== 'new');
   for (const b of document.querySelectorAll('#tabs [data-tab]')) b.classList.toggle('sel', b.dataset.tab === tab);
-  for (const k of ['tour', 'quick', 'train', 'daily']) $('p-' + k).classList.toggle('hidden', k !== tab);
+  if (tab === 'bean') renderWardrobe();
+  for (const k of ['tour', 'quick', 'train', 'daily', 'bean']) $('p-' + k).classList.toggle('hidden', k !== tab);
   const nx = nextFixture(prog.state);
   $('fx-list').replaceChildren(...FIXTURES.map((f, i) => {
     const b = document.createElement('button'); b.className = 'fx' + (i === nx ? ' next' : ''); b.dataset.fx = f.id; b.disabled = !isUnlocked(prog.state, i);
@@ -299,7 +338,7 @@ function tutorialStart() {
   tut = createTutorial(); paintCoach(); $('menu').classList.add('hidden');
 }
 function tutorialFinish(skipped) {
-  prog.state.tutorial = 'done'; prog.save();
+  prog.state.tutorial = 'done'; prog.check();
   clearTimeout(tutTimer);
   if (skipped) { tut = null; paintCoach(); backToMenu(); return; }
   paintCoach(); tutTimer = setTimeout(() => { tut = null; paintCoach(); backToMenu(); }, 3500);
@@ -358,6 +397,10 @@ addEventListener('resize', resize); resize();
 let lastBright = 0;
 function frame(now) {
   const W = innerWidth, H = innerHeight;
+  const wardrobe = !game && !tut && !loadingWorld && !!world && state.phase === 'ready' && tab === 'bean';
+  document.body.classList.toggle('wardrobe', wardrobe);
+  if (wardrobe) world.render(PREVIEW, performance.now());
+  { const a = prog.takeAchievements(); if (a.length) { toast(a); hubDirty = true; } }
   if (game && world) {
     const t = performance.now();
     if (replay) {
@@ -371,12 +414,12 @@ function frame(now) {
   }
   if (mode) {
     if (mode === 'camera') {
-      const m = drawBackdrop(ctx, W, H, video);
+      const m = wardrobe ? (ctx.clearRect(0, 0, W, H), null) : drawBackdrop(ctx, W, H, video);
       if (m && latest.img) { drawSkeleton(ctx, m, latest.img, state.hand); drawRacket(ctx, m, latest.img, state.hand, Math.min(1, speed / 10)); }
       if (state.phase === 'frame') drawFraming(ctx, W, H, state.progress, state.hint);
       if (now - lastBright > 1000 && bright) { lastBright = now; dark = bright.sample() < 45; }
     } else {
-      if (game) ctx.clearRect(0, 0, W, H);          // swipes are drawn over the 3D court
+      if (game || wardrobe) ctx.clearRect(0, 0, W, H);          // swipes are drawn over the 3D court
       else {
         ctx.fillStyle = '#0f3a20'; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 8; i += 2) ctx.fillRect(0, (H / 8) * i, W, H / 8);
@@ -408,6 +451,7 @@ requestAnimationFrame(frame);
 
 /* ---------- debug hooks (used by the e2e tests, harmless in production) ---------- */
 window.__dbg = {
+  get prog() { return prog; },
   get mode() { return mode; },
   get session() { return session; },
   get game() { return game; },

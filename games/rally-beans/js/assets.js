@@ -10,6 +10,7 @@ export const COURTS = {
   chalet: { id: 'chalet', label: 'Snowy Chalet', url: new URL('../models/court-chalet.glb', import.meta.url).href },
   moon: { id: 'moon', label: 'Moon Base', url: new URL('../models/court-moon.glb', import.meta.url).href }
 };
+export const GEAR_URL = new URL('../models/gear.glb', import.meta.url).href;
 export const BEAN_URL = new URL('../models/bean.glb', import.meta.url).href;
 
 const loader = new GLTFLoader();

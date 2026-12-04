@@ -8,6 +8,7 @@ The scripts are the source of truth: edit them and run `./build_all.sh` (Blender
 |---|---|
 | `common.py` | helpers: materials, boxes, spheres, tori, baked vertex colours, the glTF export |
 | `make_bean.py` | `models/bean.glb`: one body with **squash / stretch shape keys**, eyes, feet, racket arm |
+| `make_gear.py` | `models/gear.glb`: hats and racket skins of the wardrobe (items carry `slot` / `item` extras) |
 | `make_court.py --court hard\|clay` | `models/court-<id>.glb`: floor, lines, net, rebound wall, scenery, sky, markers |
 
 ## The model is data (glTF extras)
