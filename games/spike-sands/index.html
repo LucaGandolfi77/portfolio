@@ -57,8 +57,8 @@
       <div class="optrow" role="radiogroup" data-i18n-aria="match.len"><span data-i18n="match.len">Length</span><div id="o-len"></div></div>
       </div>
     </div>
-    <button id="btn-go" class="btn primary" data-i18n="who.go">Start</button>
-    <button id="btn-who-back" class="btn" data-i18n="back">Back</button>
+    <div class="grid2"><button id="btn-go" class="btn primary" data-i18n="who.go">Start</button>
+    <button id="btn-who-back" class="btn" data-i18n="back">Back</button></div>
   </div>
 </section>
 
@@ -68,6 +68,11 @@
     <button id="set-quality" class="row"><span data-i18n="set.quality">Quality</span><b id="qual"></b></button>
     <label class="row"><span data-i18n="set.volume">Volume</span><input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
     <button id="set-reduce" class="row" aria-pressed="false"><span data-i18n="set.reduce">Reduce motion</span><b></b></button>
+    <button id="set-contrast" class="row" aria-pressed="false"><span data-i18n="set.contrast">High-contrast ring</span><b></b></button>
+    <button id="set-easy" class="row" aria-pressed="false"><span data-i18n="set.easy">Easier timing</span><b></b></button>
+    <button id="set-captions" class="row" aria-pressed="false"><span data-i18n="set.captions">Sound captions</span><b></b></button>
+    <button id="set-lefty" class="row" aria-pressed="false"><span data-i18n="set.lefty">Left-handed</span><b></b></button>
+    <button id="btn-keys" class="row"><span data-i18n="keys.title">Keyboard</span><b>›</b></button>
     <button id="btn-credits" class="row"><span data-i18n="credits.title">Credits</span><b>›</b></button>
     <button id="btn-back" class="btn" data-i18n="back">Back</button>
   </div>
@@ -111,6 +116,16 @@
   </div>
 </section>
 
+<section id="keys" class="screen hidden">
+  <div class="card">
+    <h2 data-i18n="keys.title">Keyboard</h2>
+    <p class="sub" id="bind-msg" role="status"></p>
+    <div id="binds"></div>
+    <button id="set-reset" class="btn" data-i18n="keys.reset">Reset keys</button>
+    <button id="btn-keys-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
 <section id="credits" class="screen hidden">
   <div class="card">
     <h2 data-i18n="credits.title">Credits</h2>
@@ -119,6 +134,8 @@
   </div>
 </section>
 
+<p id="caption" class="hidden" aria-live="polite"></p>
+<p id="sr" class="sr-only" aria-live="polite"></p>
 <p id="toast" class="hidden" role="status" aria-live="polite"></p>
 <section id="loading" class="screen hidden" aria-live="polite"><div class="card"><div class="spin" aria-hidden="true"></div><p id="loading-text" data-i18n="loading">Raking the sand…</p></div></section>
 <script type="module" src="js/main.js"></script>

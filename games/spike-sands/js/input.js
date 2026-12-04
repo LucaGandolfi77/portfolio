@@ -1,7 +1,8 @@
 /* Input: the whole court is one big touch area. Every press is queued with its wall-clock time (performance.now), so the
    game can judge timing to the millisecond even between frames; when the finger lifts, the gesture (tap, swipe, hold) is queued too.
-   Keyboard: Space / Enter = tap; arrows or WASD + Space = a swipe in that direction; Shift + Space = a short (soft) gesture. */
+   Keyboard (rebindable, see keymap.js): the tap key = tap; a direction key held + the tap key = a swipe that way; Shift + tap = a short (soft) gesture. */
 import { classify } from './timing.js';
+import { DEFAULT, actionOf } from './keymap.js';
 
 export function createInput(area) {
   const q = [], downs = new Map(), held = new Set();
@@ -18,18 +19,20 @@ export function createInput(area) {
   };
   area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up);
 
-  const DIRS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+  let map = DEFAULT; const FIXED = { ArrowDown: 'down', KeyS: 'down' };
+  const dirOf = (code) => { const a = actionOf(map, code); return a === 'left' || a === 'right' || a === 'up' ? a : FIXED[code] || null; };
   addEventListener('keydown', (e) => {
     if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
-    if (DIRS[e.code]) { held.add(DIRS[e.code]); e.preventDefault(); return; }
-    if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+    const d = dirOf(e.code), a = actionOf(map, e.code);
+    if (d) { held.add(d); e.preventDefault(); return; }
+    if (a === 'tap' && !e.repeat) {
       e.preventDefault(); const at = performance.now(), dir = [...held].pop() || null;
       push({ type: 'down', at, key: true });
       push({ type: 'gesture', kind: dir ? 'swipe' : 'tap', dir, short: e.shiftKey, at, end: at, key: true });
     }
-    if (e.code === 'Escape' || e.code === 'KeyP') push({ type: 'pause' });
+    if (a === 'pause') push({ type: 'pause' });
   });
-  addEventListener('keyup', (e) => { if (DIRS[e.code]) held.delete(DIRS[e.code]); });
+  addEventListener('keyup', (e) => { const d = dirOf(e.code); if (d) held.delete(d); });
   addEventListener('blur', () => held.clear());
-  return { drain: () => q.splice(0, q.length), push };
+  return { drain: () => q.splice(0, q.length), push, setMap: (m) => { map = m || DEFAULT; held.clear(); } };
 }

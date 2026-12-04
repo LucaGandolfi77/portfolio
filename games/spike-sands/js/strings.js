@@ -34,6 +34,10 @@ export const STRINGS = {
     'ach.tourHalf': 'Halfway there', 'ach.tourHalf.d': 'Win 3 stops of the Tour.', 'ach.tourDone': 'Beach champion', 'ach.tourDone.d': 'Win the whole Tour.',
     'credits.title': 'Credits', 'credits.1': 'Spike Sands is an original game. Every athlete, beach and name is invented.', 'credits.2': 'Athletes, animations, ball and beaches were modelled and animated in Blender from scripts, then exported as glTF.',
     'credits.3': 'Drawn with Three.js (MIT licence). Sounds are synthesised live with the Web Audio API: nothing is downloaded.', 'credits.4': 'Made by Luca Gandolfi.',
+    'set.contrast': 'High-contrast ring', 'set.easy': 'Easier timing', 'set.captions': 'Sound captions', 'set.lefty': 'Left-handed',
+    'keys.title': 'Keyboard', 'keys.reset': 'Reset keys', 'keys.press': 'Press a key…', 'keys.bad': 'That key cannot be used.', 'keys.hint': '{tap}: tap · {l} {u} {r} + {tap}: swipe · Shift: soft shot',
+    'act.tap': 'Tap', 'act.left': 'Swipe left', 'act.right': 'Swipe right', 'act.up': 'Swipe up', 'act.pause': 'Pause',
+    'cap.whistle': '[whistle]', 'cap.crowd': '[crowd cheers]', 'cap.block': '[block]', 'cap.whoosh': '[jump serve]',
     'stat.power': 'Power', 'stat.touch': 'Touch', 'stat.jump': 'Jump', 'stat.speed': 'Speed',
   },
   it: {
@@ -70,6 +74,10 @@ export const STRINGS = {
     'ach.tourHalf': 'A metà strada', 'ach.tourHalf.d': 'Vinci 3 tappe del Tour.', 'ach.tourDone': 'Campione delle spiagge', 'ach.tourDone.d': 'Vinci tutto il Tour.',
     'credits.title': 'Crediti', 'credits.1': 'Spike Sands è un gioco originale. Atleti, spiagge e nomi sono inventati.', 'credits.2': 'Atleti, animazioni, pallone e spiagge sono modellati e animati in Blender da script ed esportati in glTF.',
     'credits.3': "Disegnato con Three.js (licenza MIT). I suoni sono sintetizzati dal vivo con la Web Audio API: non si scarica nulla.", 'credits.4': 'Realizzato da Luca Gandolfi.',
+    'set.contrast': 'Cerchio ad alto contrasto', 'set.easy': 'Tempismo più facile', 'set.captions': 'Didascalie dei suoni', 'set.lefty': 'Mancino',
+    'keys.title': 'Tastiera', 'keys.reset': 'Ripristina tasti', 'keys.press': 'Premi un tasto…', 'keys.bad': 'Questo tasto non si può usare.', 'keys.hint': '{tap}: tocco · {l} {u} {r} + {tap}: scorrimento · Maiusc: pallonetto',
+    'act.tap': 'Tocco', 'act.left': 'Scorri a sinistra', 'act.right': 'Scorri a destra', 'act.up': 'Scorri in alto', 'act.pause': 'Pausa',
+    'cap.whistle': '[fischio]', 'cap.crowd': '[il pubblico esulta]', 'cap.block': '[muro]', 'cap.whoosh': '[battuta in salto]',
     'stat.power': 'Potenza', 'stat.touch': 'Tocco', 'stat.jump': 'Salto', 'stat.speed': 'Velocità',
   },
 };

@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.0.0] - 2026-12-04
+
+### Added
+- Tasti riassegnabili (Impostazioni → Tasti, `js/keymap.js`): tocco, sinistra, destra, su e pausa; salvati e ripristinabili.
+- Accessibilità: anello ad alto contrasto (segue `prefers-contrast`), tempismo facilitato (finestre +25%), didascalie dei suoni, modalità mancini e annuncio del punteggio per i lettori di schermo.
+- Test: governatore di qualità (`perf.test.mjs`), tasti (`keymap.test.mjs`), verifica offline e PWA (budget della cache a 12 MB, una sola versione ovunque, chiavi EN/IT, manifest); e2e di assegnazione tasti, accessibilità e avvio offline.
+
+### Changed
+- A qualità bassa si spengono anche le luci puntuali della spiaggia di notte.
+- Schermate compatte per telefoni in orizzontale basso (scelta atleta senza scorrimento) e pulsante Tutorial in evidenza finché non è completato.
+- Stato del progetto: stabile.
+
+### Fixed
+- Inquadratura della battuta: il campo intero resta visibile con l'atleta al servizio.
+- Con *Riduci movimento* lo zoom della camera ora si adatta comunque, senza scosse.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

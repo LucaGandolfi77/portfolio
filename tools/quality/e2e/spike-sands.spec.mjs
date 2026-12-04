@@ -187,3 +187,46 @@ test('tour stop 1 won with perfect timing: reward, next stop open, trophies, all
   await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-tour'); await expect(page.locator('#stops .stop:not([disabled])')).toHaveCount(2);
   await page.click('#btn-tour-pick'); await expect(page.locator('#roster .who[disabled]')).toHaveCount(3);
 });
+
+test('rebinding: the tap key can be changed, is used in a match and survives a reload; reset restores it; reserved keys are refused', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page); await page.click('#btn-settings'); await page.click('#btn-keys');
+  await expect(page.locator('#binds .row')).toHaveCount(5); await expect(page.locator('#binds .row').first()).toContainText('Space');
+  await page.locator('#binds .row').first().click(); await expect(page.locator('#binds .row').first()).toContainText('Press a key');
+  await page.keyboard.press('ShiftLeft'); await expect(page.locator('#bind-msg')).toHaveText('That key cannot be used.');
+  await page.locator('#binds .row').first().click(); await page.keyboard.press('KeyJ'); await expect(page.locator('#binds .row').first()).toContainText('J');
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-settings'); await page.click('#btn-keys'); await expect(page.locator('#binds .row').first()).toContainText('J');
+  await page.click('#btn-keys-back'); await page.click('#btn-back'); await page.click('#btn-play'); await page.click('#btn-go');
+  await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  await expect(page.locator('#hint')).toContainText('J: tap');
+  await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep');
+  let hit = false;
+  for (let i = 0; i < 80 && !hit; i++) { await page.waitForTimeout(250); if (await page.locator('#ring:not(.hidden)').count()) { await page.keyboard.press('KeyJ'); hit = true; } }
+  expect(hit).toBe(true); await page.waitForTimeout(1500);
+  await page.keyboard.press('Escape'); await page.click('#btn-quit');
+  await page.click('#btn-settings'); await page.click('#btn-keys'); await page.click('#set-reset'); await expect(page.locator('#binds .row').first()).toContainText('Space');
+});
+
+test('accessibility: high-contrast ring, left-handed, captions and easier timing are switchable and remembered', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page); await page.click('#btn-settings');
+  for (const id of ['#set-contrast', '#set-lefty', '#set-captions', '#set-easy']) { await page.click(id); await expect(page.locator(id)).toHaveAttribute('aria-pressed', 'true'); }
+  await expect(page.locator('body')).toHaveClass(/hc/); await expect(page.locator('body')).toHaveClass(/lefty/);
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await expect(page.locator('body')).toHaveClass(/hc/); await expect(page.locator('body')).toHaveClass(/lefty/);
+  await page.click('#btn-settings'); await expect(page.locator('#set-captions')).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('#set-easy')).toHaveAttribute('aria-pressed', 'true'); await page.click('#btn-back');
+  await page.click('#btn-play'); await page.click('#btn-go'); await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  const box = await page.locator('#btn-pause').boundingBox(); expect(box.x).toBeLessThan(100);                    // the pause button moved to the left
+  await page.waitForFunction(() => !document.getElementById('caption').classList.contains('hidden'), null, { timeout: 90000 });   // a sound caption showed up
+  await expect(page.locator('#caption')).toHaveText(/\[/);
+});
+
+test('works offline: a match on the night beach starts and plays without a network', async ({ page, context }) => {
+  test.setTimeout(150000);
+  await boot(page);
+  await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 30000 });
+  await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await context.setOffline(true); await page.reload(); await page.waitForSelector('body[data-ready]');
+  await page.click('#btn-play'); await page.locator('#o-beach .chip').nth(2).click(); await page.click('#btn-go');
+  await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__spikeSands.match.m.score[0] + window.__spikeSands.match.m.score[1] >= 0 && window.__spikeSands.state.clock > 6, null, { timeout: 60000 });
+});

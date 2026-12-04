@@ -87,3 +87,30 @@ body.reduce #pop{animation:none;transform:translate(-50%,-160%)}
 .trophy.done{border-color:#7be07b}.trophy .bar{grid-column:2/4;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--sun) calc(var(--p)*100%),rgba(255,255,255,.15) 0)}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);z-index:30;margin:0;background:rgba(20,30,50,.92);color:var(--sun);font:800 14px system-ui;padding:10px 16px;border-radius:14px;border:2px solid var(--sun);max-width:90vw;text-align:center}
 #credits p{margin:0;font:500 14px/1.4 system-ui}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+#caption{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 66px);z-index:20;margin:0;background:rgba(0,0,0,.78);color:#fff;font:700 15px system-ui;padding:6px 14px;border-radius:10px;pointer-events:none}
+#binds{display:flex;flex-direction:column;gap:6px}
+#binds .row.wait{border-color:var(--sun);background:rgba(255,200,61,.15)}
+body.hc #ring{border:6px solid #fff;background:rgba(0,0,0,.4);box-shadow:0 0 0 3px #000,0 0 0 5px #fff}
+body.hc #ring.hot{border-color:#ffe14d;box-shadow:0 0 0 3px #000,0 0 0 5px #ffe14d}
+body.hc #ring-target{border:4px solid #000;outline:3px solid #fff;inset:-6px}
+body.hc #swipe{color:#fff;text-shadow:0 0 0 #000,0 3px 0 #000,3px 0 0 #000,-3px 0 0 #000}
+body.lefty #btn-pause{right:auto;left:calc(env(safe-area-inset-left) + 12px)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,200,61,.35)}}
+.btn.pulse{animation:pulse 1.8s ease-in-out infinite;border-color:var(--sun)}
+body.reduce .btn.pulse{animation:none}
+@media (max-height:430px){
+  .screen{padding:8px}
+  .card{gap:8px;padding:12px 16px}
+  .logo,.note,#title .sub{display:none}
+  h1{font-size:32px}h2{font-size:20px;margin:0}
+  .btn,.row{padding:9px 14px;font-size:15px}
+  #roster{grid-template-columns:repeat(6,1fr);gap:6px}
+  .who{padding:6px 5px;gap:2px}.who b{font-size:13px}
+  .who .st{grid-template-columns:1fr}.who .st span{display:none}
+  .opts{gap:4px}.optrow .chip{padding:6px 10px;font-size:12px}
+  .stop,.trophy{padding:6px 10px}
+  #stops,#trophy-list{gap:5px}
+}
+.grid2>.btn.hidden+.btn{grid-column:1/3}

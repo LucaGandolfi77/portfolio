@@ -6,9 +6,9 @@ import * as SkeletonUtils from '../../_vendor/three-addons/SkeletonUtils.js';
 import { R } from './ball.js';
 
 export const QUALITY = {
-  low: { pr: 0.75, shadow: false, puffs: 8 },
-  medium: { pr: 1, shadow: false, puffs: 16 },
-  high: { pr: 2, shadow: true, puffs: 24 },
+  low: { pr: 0.75, shadow: false, puffs: 8, lights: false },
+  medium: { pr: 1, shadow: false, puffs: 16, lights: true },
+  high: { pr: 2, shadow: true, puffs: 24, lights: true },
 };
 const LOOPS = new Set(['idle_ready', 'run', 'shuffle_l', 'shuffle_r', 'celebrate', 'dejected', 'wave']);
 const loader = new GLTFLoader(), cache = new Map();
@@ -66,7 +66,7 @@ export function createWorld(canvas, quality = 'medium') {
   let q = quality, size = { w: 1, h: 1 };
   function setQuality(name) {
     q = QUALITY[name] ? name : 'medium'; const Q = QUALITY[q];
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr)); renderer.shadowMap.enabled = Q.shadow; sun.castShadow = Q.shadow;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr)); renderer.shadowMap.enabled = Q.shadow; sun.castShadow = Q.shadow; lamps.forEach((l) => { l.visible = !!Q.lights; });
     resize(size.w, size.h);
   }
   function resize(w = innerWidth, h = innerHeight) { size = { w, h }; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -88,7 +88,7 @@ export function createWorld(canvas, quality = 'medium') {
       if (o.name === 'Net_Mesh') { o.material.transparent = true; o.material.depthWrite = false; o.material.side = THREE.DoubleSide; }
       o.receiveShadow = x.role === 'floor' || x.role === 'line'; o.castShadow = x.role === 'net';
     });
-    courtGroup.add(root);
+    courtGroup.add(root); lamps.forEach((l) => { l.visible = !!QUALITY[q].lights; });
     scene.background = new THREE.Color(info.sky_horizon || '#bfe6ff'); scene.fog.color.set(info.fog || '#cfeaff');
     hemi.color.set(info.amb || '#bcdcff'); hemi.intensity = info.amb_i ?? 1.1; sun.color.set(info.sun || '#fff4dc'); sun.intensity = info.sun_i ?? 2.6;
     return info;
@@ -141,7 +141,7 @@ export function createWorld(canvas, quality = 'medium') {
     tmp.set(flip * (m(W.pos[0], T.pos[0]) + bx * m(0.3, 0.15)), m(W.pos[1], T.pos[1]), flip * m(W.pos[2], T.pos[2]));
     tmp2.set(flip * (m(W.look[0], T.look[0]) + bx * m(0.45, 0.25)), m(W.look[1], T.look[1]), flip * m(W.look[2], T.look[2]));
     const f = reduce ? 1 : 1 - Math.exp(-dt * 2.5);
-    zoomNow += ((reduce ? 1 : zoom) - zoomNow) * (reduce ? 1 : 1 - Math.exp(-dt * 3)); kick = Math.max(0, kick - dt * 2.2);
+    zoomNow += (zoom - zoomNow) * (reduce ? 1 : 1 - Math.exp(-dt * 3)); kick = Math.max(0, kick - dt * 2.2);
     tmp.sub(tmp2).multiplyScalar(zoomNow).add(tmp2);                       // closer to (or further from) what the camera looks at
     camPos.lerp(tmp, f); camLook.lerp(tmp2, f); camera.fov = m(W.fov, T.fov) * (1 - (reduce ? 0 : kick) * 0.12);
     camera.position.copy(camPos); camera.lookAt(camLook); camera.updateProjectionMatrix();

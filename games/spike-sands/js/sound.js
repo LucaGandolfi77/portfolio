@@ -1,4 +1,7 @@
 /* Tiny WebAudio synth: ball hits, the sand, a whistle, UI blips. Nothing is downloaded. The sea bed, crowd swells, block thump and serve whoosh are synthesised too. */
+/** main.js sets this to show a caption for the sounds that matter (whistle, crowd, block, jump serve). */
+let cue = () => {};
+export const onCue = (fn) => { cue = fn || (() => {}); };
 let ctx = null, master = null, volume = 0.8;
 function ensure() {
   if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); }
@@ -21,7 +24,7 @@ function hiss(dur, vol, freq = 1200, q = 0.8) {
 /** A hand on the ball: power 0..1 makes it deeper and louder (a spike vs a soft set). */
 export const hit = (power = 0.5) => { burst(240 - power * 90, 0.09, 0.18 + power * 0.2, 'triangle', -80); hiss(0.05, 0.12 + power * 0.15, 2400, 1.2); };
 export const sand = () => hiss(0.28, 0.22, 700, 0.6);
-export const whistle = () => { burst(2400, 0.35, 0.08, 'sine', 120); burst(2480, 0.35, 0.05, 'sine', 120); };
+export const whistle = () => { cue('whistle'); burst(2400, 0.35, 0.08, 'sine', 120); burst(2480, 0.35, 0.05, 'sine', 120); };
 export const ui = () => burst(660, 0.07, 0.1, 'triangle', 200);
 export const good = (k = 1) => { burst(520 * k, 0.08, 0.08, 'triangle'); setTimeout(() => burst(780 * k, 0.1, 0.08, 'triangle'), 70); };
 
@@ -38,6 +41,6 @@ export function ambience(on) {
   lfo.connect(lg); lg.connect(g.gain); src.connect(f); f.connect(g); g.connect(master); src.start(); lfo.start(); bed = { src, lfo };
 }
 /** The crowd: k 0..1 makes the swell longer and louder (a point, an ace, a stuff block). */
-export function crowd(k = 0.5) { hiss(0.9 + k * 1.1, 0.07 + k * 0.1, 900 + k * 500, 0.5); if (k > 0.7) setTimeout(() => hiss(0.7, 0.07, 1500, 0.8), 260); }
-export const block = () => { burst(110, 0.16, 0.3, 'sine', -50); hiss(0.07, 0.18, 1800, 1); };
-export const whoosh = () => hiss(0.22, 0.12, 1100, 0.7);
+export function crowd(k = 0.5) { if (k > 0.5) cue('crowd'); hiss(0.9 + k * 1.1, 0.07 + k * 0.1, 900 + k * 500, 0.5); if (k > 0.7) setTimeout(() => hiss(0.7, 0.07, 1500, 0.8), 260); }
+export const block = () => { cue('block'); burst(110, 0.16, 0.3, 'sine', -50); hiss(0.07, 0.18, 1800, 1); };
+export const whoosh = () => { cue('whoosh'); hiss(0.22, 0.12, 1100, 0.7); };
