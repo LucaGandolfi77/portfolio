@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { check, inspect } from '../scripts/budgets.mjs';
+import { ENEMY_TYPES } from '../src/data/islands.js';
+
+const dir = new URL('../models/', import.meta.url);
+
+test('every model is within budget and has its clips', () => {
+  const { problems } = check(dir);
+  assert.deepEqual(problems, []);
+});
+
+test('every enemy type has a Blender model', () => {
+  const roots = Object.keys(inspect(new URL('enemies.glb', dir)).roots);
+  for (const t of ENEMY_TYPES) assert.ok(roots.includes(t), t);
+});
+
+test('decor and gear have the pieces the renderer asks for', () => {
+  const decor = Object.keys(inspect(new URL('shoals.glb', dir)).roots);
+  for (const k of ['palm_a', 'palm_b', 'rock_a', 'rock_b', 'coral_a', 'coral_b', 'wreck', 'barrel', 'chest', 'starfish', 'shells']) assert.ok(decor.includes(k), k);
+  const gear = Object.keys(inspect(new URL('gear.glb', dir)).roots);
+  for (const k of ['anchor', 'shot', 'bolt', 'cannonball', 'gem', 'gem_big', 'gem_gold']) assert.ok(gear.includes(k), k);
+});

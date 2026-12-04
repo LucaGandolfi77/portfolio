@@ -4,6 +4,7 @@ import * as T from '../../vendor/three.js';
 import { ENEMY_TYPES } from '../data/islands.js';
 import { FX, SHOT, CAP } from '../sim/run.js';
 import { enemyGeometries, propGeometries, buildCaptain, buildAnchor, toon, vtoon } from './models.js';
+import { crewModel, geometries, outlineMaterial, patchVertex, dress, loadGltf } from './assets.js';
 
 const GROUND_GLSL = /* glsl */`
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -71,15 +72,28 @@ export function createScene(canvas, quality) {
   scene.add(ground);
 
   /* ---------- decor ---------- */
-  const propGeo = propGeometries();
-  const propMat = vtoon();
-  const PROP_KINDS = ['palm', 'rock', 'coral', 'wreck'];
-  const props = Object.fromEntries(PROP_KINDS.map(k => {
-    const m = new T.InstancedMesh(propGeo[k], propMat, 220);
-    m.count = 0; m.frustumCulled = false;
-    scene.add(m);
-    return [k, m];
-  }));
+  /* weights per kind; kinds without a model (stand-ins only have four) are skipped */
+  const LAND = [['palm_a', 3], ['palm_b', 2], ['rock_a', 2], ['rock_b', 1], ['wreck', 0.6], ['barrel', 0.8], ['chest', 0.15], ['starfish', 1], ['shells', 1.2]];
+  const WATER = [['coral_a', 3], ['coral_b', 2], ['rock_b', 0.8], ['starfish', 0.6]];
+  const propMat = vtoon(), propLine = outlineMaterial(0.025);
+  let props = {}, land = [], water = [];
+  function setProps(geos) {
+    for (const m of Object.values(props)) { scene.remove(m.mesh, m.line); }
+    props = {};
+    for (const [k, g] of Object.entries(geos)) {
+      const mesh = new T.InstancedMesh(g, g.groups.length > 1 ? [propMat, glowMat] : propMat, 160);
+      const line = new T.InstancedMesh(g, propLine, 160);
+      line.instanceMatrix = mesh.instanceMatrix;
+      mesh.count = line.count = 0; mesh.frustumCulled = line.frustumCulled = false;
+      scene.add(mesh, line);
+      props[k] = { mesh, line, n: 0 };
+    }
+    const pickable = list => { const l = list.filter(([k]) => props[k]); const t = l.reduce((n, [, w]) => n + w, 0); return l.map(([k, w]) => [k, w / t]); };
+    land = pickable(LAND); water = pickable(WATER);
+    chunkKey = '';
+  }
+  const choose = (list, r) => { for (const [k, w] of list) { r -= w; if (r <= 0) return k; } return list[list.length - 1][0]; };
+  const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
   const CHUNK = 12;
   let chunkKey = '';
   const dummy = new T.Object3D();
@@ -87,28 +101,31 @@ export function createScene(canvas, quality) {
     const cx = Math.floor(px / CHUNK), cy = Math.floor(py / CHUNK), key = cx + ',' + cy;
     if (key === chunkKey) return;
     chunkKey = key;
-    const counts = { palm: 0, rock: 0, coral: 0, wreck: 0 };
+    for (const m of Object.values(props)) m.n = 0;
     for (let gy = cy - 4; gy <= cy + 4; gy++) {
       for (let gx = cx - 4; gx <= cx + 4; gx++) {
-        const n = Math.floor(h21(gx * 1.7, gy * 2.3) * 4);
+        const n = Math.floor(h21(gx * 1.7, gy * 2.3) * 5);
         for (let k = 0; k < n; k++) {
           const x = (gx + h21(gx + k * 3.1, gy - k)) * CHUNK, y = (gy + h21(gx - k, gy + k * 5.3)) * CHUNK;
           const wet = waterAt(x, y) > 0.565;
-          const r = h21(x, y);
-          const kind = wet ? (r < 0.75 ? 'coral' : 'rock') : r < 0.55 ? 'palm' : r < 0.85 ? 'rock' : 'wreck';
+          const list = wet ? water : land;
+          if (!list.length) continue;
+          const kind = choose(list, h21(x, y));
           const m = props[kind];
-          if (counts[kind] >= m.instanceMatrix.count) continue;
-          const s = (kind === 'palm' ? 0.55 : 0.8) + h21(y, x) * (kind === 'palm' ? 0.3 : 0.6);
-          dummy.position.set(x, wet ? -0.15 : 0, y);
-          dummy.rotation.set(0, r * 40, 0);
-          dummy.scale.set(s, s, s);
+          if (m.n >= m.mesh.instanceMatrix.count) continue;
+          const big = kind.startsWith('palm');
+          const sc = (big ? 0.8 : 0.85) + h21(y, x) * (big ? 0.35 : 0.5);
+          dummy.position.set(x, wet ? -0.12 : 0, y);
+          dummy.rotation.set(0, h21(x * 3, y) * 40, 0);
+          dummy.scale.set(sc, sc, sc);
           dummy.updateMatrix();
-          m.setMatrixAt(counts[kind]++, dummy.matrix);
+          m.mesh.setMatrixAt(m.n++, dummy.matrix);
         }
       }
     }
-    for (const k of PROP_KINDS) { props[k].count = counts[k]; props[k].instanceMatrix.needsUpdate = true; }
+    for (const m of Object.values(props)) { m.mesh.count = m.line.count = m.n; m.mesh.instanceMatrix.needsUpdate = true; }
   }
+  setProps(propGeometries());
 
   /* ---------- shadows ---------- */
   const shadowMat = new T.MeshBasicMaterial({ color: 0x1b3346, transparent: true, opacity: 0.28, depthWrite: false });
@@ -119,21 +136,55 @@ export function createScene(canvas, quality) {
   scene.add(shadows);
 
   /* ---------- enemies ---------- */
+  /* little vertex animations so a crowd of instances never looks frozen; phase comes
+     from each instance's position (three.js axes: y up, front +Z) */
+  const uTime = { value: 0 };
+  const PH = 'float ph = dot(instanceMatrix[3].xz, vec2(1.7, 2.3));';
+  const WOBBLE = {
+    crab: `${PH} float sx = sign(transformed.x);
+      if (abs(transformed.x) > 0.34 && transformed.y < 0.33) transformed.z += sin(uTime * 22.0 + ph + sx * 1.6 + transformed.z * 9.0) * 0.06;
+      if (transformed.z > 0.3 && transformed.y > 0.28) transformed.y += sin(uTime * 7.0 + ph + sx) * 0.04;`,
+    brute: `${PH} float sx = sign(transformed.x);
+      if (abs(transformed.x) > 0.75 && transformed.y < 0.75) transformed.z += sin(uTime * 14.0 + ph + sx * 1.6 + transformed.z * 4.0) * 0.12;
+      if (transformed.z > 0.7 && transformed.y > 0.6) transformed.y += sin(uTime * 4.0 + ph + sx) * 0.1;`,
+    gull: `${PH} float ax = abs(transformed.x) - 0.12; if (ax > 0.0) transformed.y += sin(uTime * 14.0 + ph) * ax * 0.9;`,
+    jelly: `${PH} float k = sin(uTime * 5.0 + ph); transformed.xz *= 1.0 + k * 0.07 * smoothstep(0.1, 0.5, transformed.y);
+      if (transformed.y < 0.28) transformed.x += sin(uTime * 6.0 + ph + transformed.y * 12.0) * 0.05;`,
+  };
+  WOBBLE.jellet = WOBBLE.jelly.replace('0.28', '0.16').replace('0.1, 0.5', '0.05, 0.28');
+  const enemyMats = Object.fromEntries(ENEMY_TYPES.map(type => {
+    const opts = { chunk: WOBBLE[type] || '', uniforms: { uTime }, key: type };
+    const paint = patchVertex(vtoon(type.startsWith('jell') ? { transparent: true, opacity: 0.9 } : {}), opts);
+    const glow = patchVertex(new T.MeshBasicMaterial({ vertexColors: true }), opts);
+    return [type, { paint, glow, line: outlineMaterial(quality.tier === 'low' ? 0 : 0.03, opts) }];
+  }));
   const eGeo = enemyGeometries();
-  const eMat = vtoon();
-  const jellyMat = vtoon({ transparent: true, opacity: 0.88 });
   const enemyMeshes = ENEMY_TYPES.map(type => {
-    const m = new T.InstancedMesh(eGeo[type], type.startsWith('jell') ? jellyMat : eMat, CAP.enemies);
+    const m = new T.InstancedMesh(eGeo[type], enemyMats[type].paint, CAP.enemies);
     m.frustumCulled = false;
     m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(CAP.enemies * 3).fill(1), 3);
-    scene.add(m);
+    const line = new T.InstancedMesh(eGeo[type], enemyMats[type].line, CAP.enemies);
+    line.instanceMatrix = m.instanceMatrix;
+    line.frustumCulled = false;
+    line.visible = quality.tier !== 'low';
+    m.userData.line = line;
+    scene.add(m, line);
     return m;
   });
+  function setEnemyGeometry(geos) {
+    ENEMY_TYPES.forEach((type, i) => {
+      const g = geos[type];
+      if (!g) return;
+      const m = enemyMeshes[i];
+      m.geometry = m.userData.line.geometry = g;
+      m.material = g.groups.length > 1 ? [enemyMats[type].paint, enemyMats[type].glow] : enemyMats[type].paint;
+    });
+  }
   const enemyCounts = new Array(ENEMY_TYPES.length).fill(0);
   const RADIUS = ENEMY_TYPES.map(t => ({ crab: 0.45, gull: 0.38, jelly: 0.55, jellet: 0.3, brute: 1.05 }[t]));
 
   /* ---------- player ---------- */
-  let captain = null;
+  let captain = null, rig = null, rigToken = 0;
   const anchors = [], chains = [];
   const chainMat = toon(0x39414d);
   for (let k = 0; k < 4; k++) {
@@ -168,11 +219,21 @@ export function createScene(canvas, quality) {
     new T.InstancedMesh(new T.SphereGeometry(0.3, 10, 8), toon(0x23272e), CAP.shots),
   ];
   for (const m of shotMeshes) { m.frustumCulled = false; scene.add(m); }
-  const gemMesh = new T.InstancedMesh(new T.OctahedronGeometry(0.2, 0).scale(1, 1.5, 1), new T.MeshToonMaterial({ color: 0xffffff, emissive: 0x135a66, gradientMap: eMat.gradientMap }), CAP.gems);
-  gemMesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(CAP.gems * 3).fill(1), 3);
-  gemMesh.frustumCulled = false;
-  scene.add(gemMesh);
-  const gemCol = [new T.Color(0x4ff0d8), new T.Color(0x5fa8ff), new T.Color(0xffc94a)];
+  const gemMat = new T.MeshToonMaterial({ vertexColors: true, emissive: 0x0e3a40, gradientMap: propMat.gradientMap });
+  const gemStand = [0x4ff0d8, 0x5fa8ff, 0xffc94a].map((c, i) => {
+    const g = new T.OctahedronGeometry(0.2 * [1, 1.25, 1.7][i], 0).scale(1, 1.5, 1).toNonIndexed();
+    const col = new T.Color(c), arr = new Float32Array(g.attributes.position.count * 3);
+    for (let k = 0; k < arr.length; k += 3) { arr[k] = col.r; arr[k + 1] = col.g; arr[k + 2] = col.b; }
+    g.setAttribute('color', new T.BufferAttribute(arr, 3));
+    return g;
+  });
+  const gemMeshes = gemStand.map(g => {
+    const m = new T.InstancedMesh(g, gemMat, CAP.gems);
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  });
+  const gemCounts = [0, 0, 0];
 
   /* ---------- effects ---------- */
   const PMAX = 500;
@@ -221,21 +282,32 @@ export function createScene(canvas, quality) {
   function resize(w, h, state) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    viewH = Math.max(7, 5.6 / camera.aspect);
+    viewH = Math.max(7, 4.6 / camera.aspect);
     camera.updateProjectionMatrix();
     if (state) state.spawnRadius = Math.max(viewH, viewH * camera.aspect) * 1.25 + 2;
   }
 
+  /* the procedural captain shows at once; the Blender model replaces it when loaded */
   function setCaptain(crew) {
     if (captain) scene.remove(captain);
+    rig = null;
     captain = buildCaptain(crew);
     scene.add(captain);
+    const token = ++rigToken;
+    crewModel(crew.id).then(r => {
+      if (token !== rigToken) return;
+      scene.remove(captain);
+      captain = r.root;
+      rig = r;
+      scene.add(captain);
+    }).catch(err => console.warn('crew model', crew.id, err.message));
   }
 
   /* ---------- per frame ---------- */
   function render(s, dt, time) {
     const p = s.player;
     groundMat.uniforms.uTime.value = time;
+    uTime.value = time;
     halo.material.uniforms.uTime.value = time;
     ground.position.set(Math.round(p.x / 10) * 10, 0, Math.round(p.y / 10) * 10);
     placeProps(p.x, p.y);
@@ -254,18 +326,24 @@ export function createScene(canvas, quality) {
     if (captain) {
       const u = captain.userData;
       captain.position.set(p.x, 0, p.y);
+      if (rig) {
+        rig.play(p.moving ? 'run' : 'idle');
+        rig.update(dt);
+      }
       const target = Math.atan2(p.fx, p.fy);
       let d = target - captain.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       captain.rotation.y += d * Math.min(1, dt * 14);
-      const w = p.moving ? Math.sin(time * 13) : 0;
-      u.legs[0].rotation.x = w * 0.7; u.legs[1].rotation.x = -w * 0.7;
-      u.arms[0].rotation.x = -w * 0.6; u.arms[1].rotation.x = w * 0.6;
-      u.body.position.y = p.moving ? Math.abs(Math.sin(time * 13)) * 0.06 : Math.sin(time * 2.5) * 0.015;
-      u.body.rotation.x = p.moving ? 0.12 : 0;
+      if (!rig) {
+        const w = p.moving ? Math.sin(time * 13) : 0;
+        u.legs[0].rotation.x = w * 0.7; u.legs[1].rotation.x = -w * 0.7;
+        u.arms[0].rotation.x = -w * 0.6; u.arms[1].rotation.x = w * 0.6;
+        u.body.position.y = p.moving ? Math.abs(Math.sin(time * 13)) * 0.06 : Math.sin(time * 2.5) * 0.015;
+        u.body.rotation.x = p.moving ? 0.12 : 0;
+      }
       const hurtBlink = p.hurt > 0 && p.hurt < 0.5 && Math.floor(time * 20) % 2 === 0;
       captain.visible = !hurtBlink;
-      if (p.ultFlash > 0) { u.arms[0].rotation.x = u.arms[1].rotation.x = -2.6; }
+      if (p.ultFlash > 0 && !rig) { u.arms[0].rotation.x = u.arms[1].rotation.x = -2.6; }
       dummy.position.set(p.x, 0.02, p.y); dummy.rotation.set(0, 0, 0); dummy.scale.set(0.42, 1, 0.42); dummy.updateMatrix();
       shadows.setMatrixAt(sh++, dummy.matrix);
     }
@@ -280,7 +358,7 @@ export function createScene(canvas, quality) {
           const ax = w.pts[k * 2], ay = w.pts[k * 2 + 1];
           a.visible = c.visible = true;
           a.position.set(ax, 0.55, ay);
-          a.rotation.y = Math.atan2(ax - p.x, ay - p.y) + Math.PI;
+          a.rotation.y = Math.atan2(p.x - ax, p.y - ay);
           a.scale.setScalar(size * (0.9 + (s.stats.area - 1) * 0.6));
           const mx = (ax + p.x) / 2, my = (ay + p.y) / 2, len = Math.hypot(ax - p.x, ay - p.y);
           c.position.set(mx, 0.6, my);
@@ -321,7 +399,7 @@ export function createScene(canvas, quality) {
         shadows.setMatrixAt(sh++, dummy.matrix);
       }
     }
-    enemyMeshes.forEach((m, t) => { m.count = counts[t]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+    enemyMeshes.forEach((m, t) => { m.count = m.userData.line.count = counts[t]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
     shadows.count = sh;
     shadows.instanceMatrix.needsUpdate = true;
 
@@ -339,19 +417,16 @@ export function createScene(canvas, quality) {
 
     /* gems */
     const g = s.gems;
+    gemCounts.fill(0);
     for (let i = 0; i < g.n; i++) {
+      const v = g.v[i], kind = v >= 10 ? 2 : v >= 2 ? 1 : 0;
       dummy.position.set(g.x[i], 0.35 + Math.sin(time * 3 + i) * 0.08, g.y[i]);
       dummy.rotation.set(0, time * 2 + i, 0);
-      const v = g.v[i];
-      dummy.scale.setScalar(v >= 10 ? 1.8 : v >= 2 ? 1.25 : 1);
+      dummy.scale.setScalar(1);
       dummy.updateMatrix();
-      gemMesh.setMatrixAt(i, dummy.matrix);
-      const c = gemCol[v >= 10 ? 2 : v >= 2 ? 1 : 0];
-      gemMesh.instanceColor.setXYZ(i, c.r, c.g, c.b);
+      gemMeshes[kind].setMatrixAt(gemCounts[kind]++, dummy.matrix);
     }
-    gemMesh.count = g.n;
-    gemMesh.instanceMatrix.needsUpdate = true;
-    gemMesh.instanceColor.needsUpdate = true;
+    gemMeshes.forEach((m, k) => { m.count = gemCounts[k]; m.instanceMatrix.needsUpdate = true; });
 
     /* effects from the simulation */
     const f = s.fx;
@@ -361,11 +436,12 @@ export function createScene(canvas, quality) {
         case FX.pop: burst(x, y, 0.4, ENEMY_TYPES[a] === 'brute' ? 26 : 6, ENEMY_TINT[ENEMY_TYPES[a]], 3.5, 0.13, 0.5); break;
         case FX.hit: if (Math.random() < 0.5) burst(x, y, 0.5, 1, 0xffffff, 2, 0.08, 0.18, 2); break;
         case FX.blast: burst(x, y, 0.3, 14, 0xffa640, 5, 0.16, 0.45, 4); ring(x, y, a, 0xffc070, 0.35); shake = Math.max(shake, 0.12); break;
-        case FX.slam: ring(x, y, a, 0x7fe9ff, 0.55); ring(x, y, a * 0.6, 0xffffff, 0.4); burst(x, y, 0.2, 40, 0xbff6ff, 9, 0.18, 0.7, 5); shake = 0.6; break;
+        case FX.slam: rig?.play('ult', true); ring(x, y, a, 0x7fe9ff, 0.55); ring(x, y, a * 0.6, 0xffffff, 0.4); burst(x, y, 0.2, 40, 0xbff6ff, 9, 0.18, 0.7, 5); shake = 0.6; break;
         case FX.quake: ring(x, y, a, 0x5ad1ff, 0.5); shake = Math.max(shake, 0.2); break;
         case FX.levelup: ring(x, y, 2.2, 0xffd84a, 0.6); burst(x, y, 0.3, 24, 0xffe27a, 2, 0.12, 0.9, 7); break;
         case FX.evolve: ring(x, y, 4, 0xff6bf0, 0.8); burst(x, y, 0.3, 50, 0xff9cf7, 6, 0.16, 1, 6); break;
-        case FX.hurt: burst(x, y, 0.8, 5, 0xff4040, 3, 0.1, 0.35); shake = Math.max(shake, 0.18); break;
+        case FX.hurt: rig?.play('hit', true); burst(x, y, 0.8, 5, 0xff4040, 3, 0.1, 0.35); shake = Math.max(shake, 0.18); break;
+        case FX.shoot: rig?.play('attack', true); break;
         default: break;
       }
     }
@@ -412,5 +488,35 @@ export function createScene(canvas, quality) {
     return [(pv.x * 0.5 + 0.5) * w, (-pv.y * 0.5 + 0.5) * hgt];
   }
 
-  return { render, resize, setCaptain, toScreen, renderer, setPixelRatio: r => renderer.setPixelRatio(r) };
+  /* ---------- Blender models ---------- */
+  const ready = (async () => {
+    const [enemyGeo, decorGeo, gearGeo] = await Promise.all([geometries('enemies'), geometries('shoals'), geometries('gear')]);
+    setEnemyGeometry(enemyGeo);
+    setProps(decorGeo);
+    ['shot', 'bolt', 'cannonball'].forEach((name, k) => {
+      const geo = gearGeo[name];
+      if (!geo) return;
+      shotMeshes[k].geometry = geo;
+      if (k === 2) shotMeshes[k].material = [vtoon(), new T.MeshBasicMaterial({ vertexColors: true })];
+      else shotMeshes[k].material = new T.MeshBasicMaterial({ vertexColors: true });
+    });
+    ['gem', 'gem_big', 'gem_gold'].forEach((name, k) => { if (gearGeo[name]) gemMeshes[k].geometry = gearGeo[name]; });
+    const anchorGltf = await loadGltf('gear');
+    const src = anchorGltf.scene.getObjectByName('anchor');
+    if (src) {
+      anchors.forEach((holder, k) => {
+        holder.clear();
+        const a = new T.Group();
+        const mesh = src.clone();
+        mesh.position.set(0, 0, 0);
+        a.add(mesh);
+        dress(a, 0.02);
+        a.rotation.set(Math.PI / 2, 0, 0);
+        a.position.z = -0.55;
+        holder.add(a);
+      });
+    }
+  })().catch(err => console.warn('models', err.message));
+
+  return { render, resize, setCaptain, toScreen, ready, renderer, setPixelRatio: r => renderer.setPixelRatio(r) };
 }

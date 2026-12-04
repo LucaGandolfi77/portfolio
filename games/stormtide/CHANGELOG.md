@@ -4,6 +4,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+Fase P1: modelli Blender. Non ancora provata su dispositivi reali.
+
+### Added
+
+- Marla, Kenji e Pip modellati in Blender in stile chibi, con scheletro e animazioni (fermo, corsa, attacco, Ultimate, colpito).
+- Granchi, gabbiani, meduse e granchio bruto in Blender, con piccole animazioni nello shader (zampe, ali, tentacoli).
+- Decorazioni delle Secche di Corallo: due palme, scogli, coralli, relitto, barile, forziere, stelle marine e conchiglie.
+- Ancora, palla di cannone, colpi e gemme in Blender; ombreggiatura a cartone e contorni neri.
+- Nel menu il personaggio scelto corre sull'isola sullo sfondo.
+- Script `scripts/build-models.mjs` con controllo dei limiti di triangoli e peso.
+
 ## [0.1.0] - 2026-12-04
 
 Prima versione giocabile (fase P0). Non ancora provata su dispositivi reali.

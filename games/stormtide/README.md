@@ -1,17 +1,17 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-04
 
 ## Stato del progetto
 
-Fase P0: il ciclo di gioco completo con un personaggio e un'isola. Non è ancora stato provato su dispositivi reali.
+Fasi P0 e P1: il ciclo di gioco completo con un personaggio e un'isola, con modelli Blender. Non è ancora stato provato su dispositivi reali.
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -26,9 +26,21 @@ five islands, is in [docs/PLAN-STORMTIDE.md](../../docs/PLAN-STORMTIDE.md).
 Everything is original: the Stormtide archipelago, the crew, their names, looks and
 powers. The game borrows the *genre*, not any existing game or series.
 
-**P0 (this version):** Marla Vey "Anchorfist" on Coral Shoals, four weapons, seven
-relics, two evolutions, the Seabed Slam ultimate, a 5-minute run. Models are
-procedural three.js stand-ins; Blender models arrive with P1.
+**P0:** Marla Vey "Anchorfist" on Coral Shoals, four weapons, seven relics, two
+evolutions, the Seabed Slam ultimate, a 5-minute run.
+
+**P1 (this version):** Blender models. Marla, Kenji and Pip are chibi pirates on a shared
+8-bone rig with idle, run, attack, ult and hit clips; crabs, gulls, jellyfish and the
+brute crab; palms, rocks, corals, wrecks, barrels, chests, starfish and shells; the
+anchor, cannonball, shots and XP gems. Toon shading and inverted-hull outlines; enemies
+are instanced and wobble in the vertex shader. The procedural models in
+`src/render/models.js` stay as the fallback if a `.glb` fails to load.
+
+Models (`BLENDER=/path/to/blender` if it is not on the PATH):
+
+```bash
+node games/stormtide/scripts/build-models.mjs
+```
 
 ## Code
 

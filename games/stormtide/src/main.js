@@ -22,8 +22,8 @@ const DEMO = params.has('demo');
 const coarse = matchMedia('(pointer: coarse)').matches;
 const dpr = window.devicePixelRatio || 1;
 const quality = coarse || Math.min(innerWidth, innerHeight) < 600
-  ? { pixelRatio: Math.min(dpr, 1.5), antialias: false, maxEnemies: 320 }
-  : { pixelRatio: Math.min(dpr, 2), antialias: true, maxEnemies: 400 };
+  ? { tier: 'medium', pixelRatio: Math.min(dpr, 1.5), antialias: false, maxEnemies: 320 }
+  : { tier: 'high', pixelRatio: Math.min(dpr, 2), antialias: true, maxEnemies: 400 };
 
 let view = null, run = null, mode = 'menu', last = 0, acc = 0, time = 0, hintT = 0;
 const input = createInput($('zone'), $('stick'), $('knob'));
@@ -55,7 +55,7 @@ function renderMenu() {
     b.className = c.ready ? '' : 'locked';
     b.setAttribute('aria-pressed', String(save.crew === c.id));
     b.innerHTML = `<span class="ico">${c.icon}</span><b>${c.name}</b><small>${c.ready ? c.title : t('soon')}</small>`;
-    b.onclick = () => { save.crew = c.id; store(SAVE, save); renderMenu(); };
+    b.onclick = () => { save.crew = c.id; store(SAVE, save); renderMenu(); if (mode === 'attract') view.setCaptain(c); };
     return b;
   }));
   const c = crewById(save.crew);
@@ -97,7 +97,7 @@ async function start() {
 
 function toMenu() {
   run = createRun({ seed: (Math.random() * 1e6) | 0, maxEnemies: 140 });
-  view.setCaptain(crewById('marla'));
+  view.setCaptain(crewById(save.crew));
   resize();
   mode = 'attract';
   $('hud').hidden = $('zone').hidden = true;
@@ -264,7 +264,7 @@ if (DEMO) start();
 else ensureView().then(() => {
   if (mode !== 'menu') return;
   run = createRun({ seed: 7, maxEnemies: 140 });
-  view.setCaptain(crewById('marla'));
+  view.setCaptain(crewById(save.crew));
   resize();
   mode = 'attract';
 });

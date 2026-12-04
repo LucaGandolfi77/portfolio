@@ -196,5 +196,5 @@ export function propGeometries() {
     piece(cyl(0.31, 0.31, 10), 0x3d3d3d, [-0.6, 0.45, 0.6], [0, 0, 0], [1, 0.04, 1]),
     piece(cyl(0.31, 0.31, 10), 0x3d3d3d, [-0.6, 0.15, 0.6], [0, 0, 0], [1, 0.04, 1]),
   ];
-  return { palm: merge(palm), rock: merge(rock), coral: merge(coral), wreck: merge(wreck) };
+  return { palm_a: merge(palm), rock_a: merge(rock), coral_a: merge(coral), wreck: merge(wreck) };
 }
