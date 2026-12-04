@@ -2,10 +2,10 @@
  * tracking.js — HandLandmarker locale + rilevamento gesti.
  */
 
-import { FilesetResolver, HandLandmarker } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
+import { FilesetResolver, HandLandmarker } from '../../_vision/mediapipe/vision_bundle.js';
 
-const WASM_ROOT = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
-const MODEL_URL = new URL('../../tracker/model/hand_landmarker.task', import.meta.url).href;
+const WASM_ROOT = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
+const MODEL_URL = new URL('../../_vision/models/hand_landmarker.task', import.meta.url).href;
 
 export function createTracker({ onStatus = () => {} } = {}) {
   let landmarker = null, timestamp = 0, error = null;

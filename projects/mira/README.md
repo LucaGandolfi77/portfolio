@@ -1,7 +1,7 @@
 # MIRA — One camera, every lens
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-04
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -32,17 +32,18 @@ MIRA is the camera hub of the portfolio: **one private viewfinder, stackable len
 - **Style card**: download a 1080×1350 palette card with the season, swatches, smile score and timestamp. No photo leaves the device.
 - **Snack Attack**: the Fruit Eater / Hand Tracker merge is now real. Fruit falls; catch it with your mouth or switch to Hand mode and pinch. Combos multiply the score, three misses end the run.
 - **Studio**: mirror, flip camera, 3-second timer, composition grid, JPEG capture, local gallery, download and delete. A live shot-quality line reports the last JPEG size and the camera resolution (Camera Compression's idea).
+- **Neural render** from Neural Style Studio: an optional Studio pack with five ONNX styles (Candy, Mosaic, Rain Princess, Udnie, Pointillism). It downloads a ~6.6 MB model only on first use, runs on-device and saves a 320×320 PNG.
 - **Privacy receipt**: frames scanned, local captures and uploads (always zero) in Studio and About.
 
 ## Merge status (0.1.0)
 
-**Merged into MIRA:** FACE//LAB (lenses, stickers, reactions, telemetry), RAVE (art shaders), Camera Tracker (camera shell, colour grades, grid, timer, capture, gallery), Vision Lab (face mesh and expression telemetry), Smile Detection (smile score), Armochromy (seasonal palette), Fruit Eater / Hand Tracker (one Snack Attack game), Camera Compression (shot-size readout), Air Canvas (Air Draw), Nail Art AR (nail presets and renderer), Virtual Puppeteer (character rig and renderer) and Aura Camera (selfie segmentation and halo idea).
+**Merged into MIRA:** FACE//LAB (lenses, stickers, reactions, telemetry), RAVE (art shaders), Camera Tracker (camera shell, colour grades, grid, timer, capture, gallery), Vision Lab (face mesh and expression telemetry), Smile Detection (smile score), Armochromy (seasonal palette), Fruit Eater / Hand Tracker (one Snack Attack game), Camera Compression (shot-size readout), Air Canvas (Air Draw), Nail Art AR (nail presets and renderer), Virtual Puppeteer (character rig and renderer), Aura Camera (selfie segmentation and halo idea) and Neural Style Studio (optional ONNX render pack).
 
 **Kept separate by design:** CAM//LAB (privacy diagnostics), Face Compare (biometrics), Rally Beans, Kinetic, SINIBBIO and Vola (games), Pixel Studio (full editor), Text Lab and QR Studio (scanner utilities).
 
 The portfolio catalogue now shows a **“Now in MIRA”** link under each merged demo. The original builds and URLs stay online and unchanged.
 
-**Phase 2:** Neural Style as an optional model pack, plus the shared `vision-kit` extraction. Air Draw landed in 0.2.0; Nail Art, Puppet and the hand game in 0.3.0; the Portrait lenses in 0.4.0.
+**Phase 2:** the shared face kit extraction. Air Draw landed in 0.2.0; Nail Art, Puppet and the hand game in 0.3.0; the Portrait lenses in 0.4.0; Neural render in 0.5.0.
 
 ## Architecture
 
@@ -64,17 +65,17 @@ projects/mira/
 │  ├─ game.js          # pure Snack Attack simulation
 │  └─ stack.js         # recipe URL encode/decode
 ├─ tests/              # pure Node tests
-├─ model + vendor      # reuses projects/vision-lab (no duplication)
+├─ shared kit          # projects/_vision (mediapipe, models, hands, neural)
 ├─ manifest.webmanifest / icon.svg / sw.js
 ```
 
-The shared hand kit lives in `projects/_vision/hands/`: `hands.js` (geometry, pinch, strokes), Nail Art (`nail-design.js`, `nail-geometry.js`, `nail-renderer.js`) and Puppet (`puppet-config.js`, `puppet-rig.js`, `puppet-render.js`). All three map 21 screen landmarks per hand. The camera stream is opened once. Every mode reads the same face or hand result and the same frame:
+The shared hand kit lives in `projects/_vision/hands/`: `hands.js` (geometry, pinch, strokes), Nail Art (`nail-design.js`, `nail-geometry.js`, `nail-renderer.js`) and Puppet (`puppet-config.js`, `puppet-rig.js`, `puppet-render.js`). The optional neural pack lives in `projects/_vision/neural/`. All hand lenses map 21 screen landmarks per hand. The camera stream is opened once. Every mode reads the same face or hand result and the same frame:
 
 1. `LookEngine` renders the selected art/colour pass into `lookCanvas`.
 2. The 2D overlay copies that frame into an offscreen canvas, applies the face lens warp/overlays, stickers, reactions, scan mesh and game fruit.
 3. Capture composites both layers, adds a watermark, stores a JPEG thumbnail in `localStorage` and downloads the full-size shot.
 
-MediaPipe Tasks Vision, its WASM and the face model are **vendorized in `projects/vision-lab`** and reused by MIRA, Aura Camera, Camera Tracker, Smile Detection, Face Compare, Virtual Puppeteer and Rally Beans. The hand kit is now extracted in `projects/_vision/hands/`; the face model and WASM remain shared from `projects/vision-lab`, and the hand model is reused from `projects/tracker/model/`.
+MediaPipe Tasks Vision, its WASM, the face model and the hand/pose/object models now live in **`projects/_vision`** and are reused by MIRA, Aura Camera, Camera Tracker, Smile Detection, Face Compare, Virtual Puppeteer and Rally Beans. The hand kit is `projects/_vision/hands/`, the neural pack is `projects/_vision/neural/`.
 
 ## Model packs
 
@@ -82,11 +83,13 @@ MIRA loads model packs only when a lens needs them:
 
 | Pack | Model | Size | Source |
 |---|---|---:|---|
-| Face | `face_landmarker.task` | 3.6 MB | `projects/vision-lab/model/` |
-| Hands | `hand_landmarker.task` | 7.5 MB | `projects/tracker/model/` |
-| Portrait | `selfie_segmenter.tflite` | 244 KB | `projects/mira/model/` |
+| Face | `face_landmarker.task` | 3.6 MB | `projects/_vision/models/` |
+| Hands | `hand_landmarker.task` | 7.5 MB | `projects/_vision/models/` |
+| Pose | `pose_landmarker_lite.task` | 5.5 MB | `projects/_vision/models/` |
+| Portrait | `selfie_segmenter.tflite` | 244 KB | `projects/_vision/models/` |
+| Neural (optional) | five fast-neural-style `.onnx` | ~6.6 MB each | ONNX Model Zoo, cached on first render |
 
-The face model is loaded at startup. The shared hand model is loaded the first time a HANDS lens (Air Draw, Nail Art or Puppet) or Hand game mode is selected; the portrait model loads on the first PORTRAIT lens. Both are cached by the service worker. No pack is uploaded; the service worker keeps them on this device.
+The face model is loaded at startup. The shared hand model is loaded the first time a HANDS lens (Air Draw, Nail Art or Puppet) or Hand game mode is selected; the portrait model loads on the first PORTRAIT lens. Neural models load only when a style is chosen in Studio. All are cached after first use. No pack is uploaded; the service worker keeps them on this device.
 
 ## Privacy
 

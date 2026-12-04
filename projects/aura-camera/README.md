@@ -29,7 +29,7 @@ PWA mobile: rileva le persone dalla fotocamera, disegna un alone luminoso attorn
 3. `js/mask.js` ammorbidisce la maschera e la media nel tempo.
 4. `js/renderer.js` (WebGL) sfoca la maschera in due livelli e compone aurora, alone, persona e puntini LED. Non usa `ctx.filter`, che su Safari iOS non è disponibile.
 
-Il bundle e il WASM di MediaPipe sono quelli di `projects/vision-lab`; i due modelli `.tflite` si scaricano da Google al primo avvio e restano in cache. Nessun fotogramma lascia il dispositivo.
+Il bundle e il WASM di MediaPipe sono quelli condivisi di `projects/_vision/mediapipe`; i due modelli `.tflite` si scaricano da Google al primo avvio e restano in cache. Nessun fotogramma lascia il dispositivo.
 
 Limiti: al massimo 5 persone (le più grandi); quelle molto piccole o coperte possono sfuggire, e ogni persona in più costa fluidità.
 

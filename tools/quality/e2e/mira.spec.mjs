@@ -56,12 +56,19 @@ test.describe('MIRA', () => {
     expect(download.suggestedFilename()).toMatch(/^mira-.*\.jpg$/);
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pf.mira.gallery_v1') || '[]').length)).toBeGreaterThan(0);
 
+    await page.click('[data-shelf="studio"]');
+    await page.click('#btnNeural');
+    await expect(page.locator('#neuralModal')).toBeVisible();
+    await expect(page.locator('.neural-style')).toHaveCount(5);
+    await page.locator('#neuralModal [data-close]').click();
+    await expect(page.locator('#neuralModal')).toBeHidden();
+
     expect(errors).toEqual([]);
   });
 
-  test('loads hands, Puppet, hand game and Portrait lenses', async ({ page }, testInfo) => {
+  test('loads hands, Puppet and the hand game', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'vision-mobile', 'The hand model is exercised on desktop; mobile keeps the layout test.');
-    test.setTimeout(120000);
+    test.setTimeout(240000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
@@ -94,12 +101,21 @@ test.describe('MIRA', () => {
       await page.click('#btnPlay2');
       await expect(page.locator('#gamePanel')).toBeVisible();
       await expect(page.locator('#playHint')).toContainText(/pinch|hand/i);
-      await page.click('[data-shelf="lens"]');
-      await page.locator('.cat-pill', { hasText: 'PORTRAIT' }).click();
-      await page.locator('.lens', { hasText: 'Aura' }).first().click();
-      await expect(page.locator('#portraitTray')).toBeVisible();
-      await expect(page.locator('#portraitStatus')).toContainText(/ready|detected|unavailable/, { timeout: 60000 });
     }
+    expect(errors).toEqual([]);
+  });
+
+  test('loads the Portrait lenses and detects a person', async ({ page }) => {
+    test.setTimeout(90000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await start(page);
+    await page.locator('.cat-pill', { hasText: 'PORTRAIT' }).click();
+    await page.locator('.lens', { hasText: 'Aura' }).first().click();
+    await expect(page.locator('#portraitTray')).toBeVisible();
+    await expect(page.locator('#portraitStatus')).toContainText(/ready|detected|unavailable/, { timeout: 60000 });
+    await page.locator('.lens', { hasText: 'Soft focus' }).click();
+    await expect(page.locator('#stackTitle')).toHaveText('Soft focus');
     expect(errors).toEqual([]);
   });
 

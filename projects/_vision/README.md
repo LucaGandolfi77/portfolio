@@ -19,3 +19,27 @@ index.
 The modules are deliberately plain ES modules with no app shell dependency.
 MIRA imports them from `projects/_vision/hands/`; the original Nails and
 Virtual Puppeteer apps keep their own copies until they are archived.
+
+## `mediapipe/`
+
+Vendored `@mediapipe/tasks-vision@0.10.18` bundle, SIMD/no-SIMD WASM, license
+and notice. All apps import the runtime from here instead of duplicating it.
+
+## `models/`
+
+| Model | Used by |
+|---|---|
+| `face_landmarker.task` | MIRA, Vision Lab, Camera Tracker, Smile Detection, Face Compare |
+| `hand_landmarker.task` | MIRA, Camera Tracker, Virtual Puppeteer |
+| `pose_landmarker_lite.task` | Camera Tracker, Rally Beans |
+| `object_detector.tflite` | Camera Tracker, Aura Camera |
+| `selfie_segmenter.tflite` | MIRA Portrait |
+
+The directory is the single cache target for shared models. Apps still control
+when a model is loaded; MIRA downloads hands/portrait models only when the
+matching lens is chosen.
+
+## `neural/`
+
+Optional ONNX style-transfer pack for MIRA Studio, extracted from Neural Style
+Studio. Models remain remote and are cached in `CacheStorage` on first render.

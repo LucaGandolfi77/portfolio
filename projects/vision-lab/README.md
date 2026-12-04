@@ -52,8 +52,7 @@ projects/vision-lab/
 │  ├─ vision.js             # metriche, pose, emozioni, pixel denti (puro)
 │  ├─ storage.js            # settings + record
 │  ├─ i18n.js               # EN/IT
-│  └─ vendor/mediapipe/     # tasks-vision 0.10.18 + WASM + licenza
-├─ model/face_landmarker.task
+│  └─ (shared)              # tasks-vision + WASM + models in projects/_vision
 └─ tests/                   # 22 test Node
 ```
 
@@ -104,13 +103,13 @@ istantanea, lingua, persistenza, redirect, layout mobile e shell offline.
 - `@mediapipe/tasks-vision@0.10.18`, Apache-2.0.
 - `FaceLandmarker` con 478 landmark, blendshape e matrice di trasformazione.
 - WASM SIMD + fallback no-SIMD, modello `face_landmarker.task` locale.
-- Licenza e provenienza in `js/vendor/mediapipe/LICENSE` e `NOTICE.md`.
+- Licenza e provenienza in `projects/_vision/mediapipe/LICENSE` e `NOTICE.md`.
 
 ## Deploy
 
 Pagina statica su GitHub Pages. Se cambiano asset della shell, incrementare
 `CACHE` in `sw.js`. Il service worker root del portfolio preserva le cache
-`pf-vision-lab-*`. Il modello (≈4 MB) e i WASM (≈18 MB) sono serviti localmente:
+`pf-vision-lab-*`. Il modello (≈4 MB) e i WASM (≈18 MB) sono serviti localmente da `projects/_vision`:
 non vengono precaricati nell’installazione, ma cachati al primo uso.
 
 ## Nota

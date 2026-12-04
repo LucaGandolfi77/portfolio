@@ -4,8 +4,8 @@
 import { LandmarkSmoother } from './filters.js';
 import { toFrame, TRACKED } from './body.js';
 
-export const VENDOR = new URL('../../../projects/vision-lab/js/vendor/mediapipe/', import.meta.url).href;
-export const MODEL = new URL('../../../projects/tracker/model/pose_landmarker_lite.task', import.meta.url).href;
+export const VENDOR = new URL('../../../projects/_vision/mediapipe/', import.meta.url).href;
+export const MODEL = new URL('../../../projects/_vision/models/pose_landmarker_lite.task', import.meta.url).href;
 
 export class PoseTracker {
   /** @param {{video:HTMLVideoElement, onFrame:(r:object)=>void}} o */

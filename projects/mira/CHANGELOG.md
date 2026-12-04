@@ -4,6 +4,18 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+### Added
+
+- **Neural render** in Studio from Neural Style Studio: five optional ONNX styles (Candy, Mosaic, Rain Princess, Udnie, Pointillism), lazy runtime/model download, on-device inference and 320×320 PNG export.
+- Shared `_vision/neural` pack (`neural.js`, `pipeline.js`, `styles.js`).
+- "Now in MIRA" catalogue link for Neural Style Studio; its original URL stays live.
+
+### Changed
+
+- MIRA version and PWA cache bumped to 0.5.0.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

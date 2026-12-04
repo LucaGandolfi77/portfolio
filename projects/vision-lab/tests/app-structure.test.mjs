@@ -93,7 +93,7 @@ test('asset locali, MediaPipe vendorizzato e manifest PWA', () => {
     assert.ok(existsSync(file) && statSync(file).isFile(), `asset mancante: ${ref}`);
   }
 
-  const bundle = read('js/vendor/mediapipe/vision_bundle.js');
+  const bundle = read('../_vision/mediapipe/vision_bundle.js');
   assert.match(bundle, /FaceLandmarker/);
   assert.match(bundle, /FilesetResolver/);
   assert.match(bundle, /DrawingUtils/);
@@ -103,13 +103,13 @@ test('asset locali, MediaPipe vendorizzato e manifest PWA', () => {
     'vision_wasm_nosimd_internal.js',
     'vision_wasm_nosimd_internal.wasm'
   ]) {
-    assert.ok(existsSync(join(APP, 'js/vendor/mediapipe/wasm', file)), `WASM mancante: ${file}`);
+    assert.ok(existsSync(join(APP, '../_vision/mediapipe/wasm', file)), `WASM mancante: ${file}`);
   }
-  const model = join(APP, 'model/face_landmarker.task');
+  const model = join(APP, '../_vision/models/face_landmarker.task');
   assert.ok(existsSync(model));
   assert.ok(statSync(model).size > 3_000_000, 'modello FaceLandmarker inatteso');
-  assert.match(read('js/vendor/mediapipe/LICENSE'), /Apache License/i);
-  assert.match(read('js/vendor/mediapipe/NOTICE.md'), /@mediapipe\/tasks-vision@0\.10\.18/);
+  assert.match(read('../_vision/mediapipe/LICENSE'), /Apache License/i);
+  assert.match(read('../_vision/mediapipe/NOTICE.md'), /@mediapipe\/tasks-vision@0\.10\.18/);
 
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.equal(manifest.display, 'standalone');
@@ -169,9 +169,9 @@ test('service worker: shell versionata e cache dei moduli', () => {
       modules.push(posix.normalize(posix.join(posix.dirname(rel), match[1])));
     }
   }
-  expected.add('js/vendor/mediapipe/vision_bundle.js');
-  expected.add('js/vendor/mediapipe/wasm/vision_wasm_internal.js');
-  expected.add('js/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js');
+  expected.add('../_vision/mediapipe/vision_bundle.js');
+  expected.add('../_vision/mediapipe/wasm/vision_wasm_internal.js');
+  expected.add('../_vision/mediapipe/wasm/vision_wasm_nosimd_internal.js');
 
   for (const asset of expected) {
     assert.ok(core.has(asset), `asset non in cache: ${asset}`);

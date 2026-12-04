@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the five neural styles and ONNX render pipeline now live inside [MIRA](../mira/) as the optional Neural render in Studio. This original build stays online.
+
 Browser style-transfer studio with instant GPU previews and optional **real neural renders** that never leave the device.
 
 ## Stack

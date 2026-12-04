@@ -487,6 +487,19 @@ canvas { display: block; touch-action: none; }
 }
 .gallery-item .actions button:hover { color: var(--text); border-color: var(--cyan); }
 .empty-note { color: var(--dim); font-size: 11px; padding: 12px 0; }
+.neural-styles { display: flex; gap: 7px; flex-wrap: wrap; margin: 4px 0 12px; }
+.neural-style {
+  border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px;
+  background: rgba(255,255,255,.04); color: var(--dim); cursor: pointer;
+  font-size: 9.5px; font-weight: 800; display: flex; align-items: center; gap: 5px;
+}
+.neural-style:hover { color: #fff; border-color: var(--violet); }
+.neural-style.on { border-color: var(--magenta); background: rgba(255,95,158,.14); color: #fff; }
+.neural-progress { display: flex; align-items: center; gap: 9px; margin: 8px 0 12px; font-size: 9.5px; color: var(--faint); }
+.neural-progress i { flex: 1; height: 7px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+.neural-progress i::after { content: ''; display: block; height: 100%; width: var(--p, 0%); background: linear-gradient(90deg, var(--cyan), var(--magenta)); transition: width .2s; }
+.neural-canvas { display: none; width: 100%; max-width: 320px; border-radius: 14px; margin: 0 auto 12px; border: 1px solid var(--line); }
+.neural-canvas.on { display: block; }
 .share-input {
   width: 100%; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px;
   background: rgba(255, 255, 255, 0.05); color: var(--text); padding: 10px; font-size: 11px;

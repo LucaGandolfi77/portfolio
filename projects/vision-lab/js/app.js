@@ -592,9 +592,9 @@ async function ensureModel() {
   clearError();
 
   state.modelPromise = (async () => {
-    const vision = await import('./vendor/mediapipe/vision_bundle.js');
-    const wasmRoot = new URL('./vendor/mediapipe/wasm/', import.meta.url).href;
-    const modelPath = new URL('../model/face_landmarker.task', import.meta.url).href;
+    const vision = await import('../../_vision/mediapipe/vision_bundle.js');
+    const wasmRoot = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
+    const modelPath = new URL('../../_vision/models/face_landmarker.task', import.meta.url).href;
     const fileset = await vision.FilesetResolver.forVisionTasks(wasmRoot);
     const options = {
       baseOptions: { modelAssetPath: modelPath, delegate: 'GPU' },

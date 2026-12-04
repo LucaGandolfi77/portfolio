@@ -1,18 +1,18 @@
 /**
  * mediapipe.js — motore unico MediaPipe Tasks Vision per Camera Tracker.
- * Usa bundle/WASM vendorizzati in vision-lab e modelli locali in model/.
+ * Usa bundle/WASM e modelli condivisi in projects/_vision.
  */
 
 import {
   FilesetResolver, FaceLandmarker, HandLandmarker, PoseLandmarker, ObjectDetector
-} from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
+} from '../../_vision/mediapipe/vision_bundle.js';
 
-const WASM_ROOT = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
+const WASM_ROOT = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
 const MODELS = {
-  face: new URL('../../vision-lab/model/face_landmarker.task', import.meta.url).href,
-  hands: new URL('../model/hand_landmarker.task', import.meta.url).href,
-  pose: new URL('../model/pose_landmarker_lite.task', import.meta.url).href,
-  objects: new URL('../model/object_detector.tflite', import.meta.url).href
+  face: new URL('../../_vision/models/face_landmarker.task', import.meta.url).href,
+  hands: new URL('../../_vision/models/hand_landmarker.task', import.meta.url).href,
+  pose: new URL('../../_vision/models/pose_landmarker_lite.task', import.meta.url).href,
+  objects: new URL('../../_vision/models/object_detector.tflite', import.meta.url).href
 };
 
 const TASK_CLASSES = {

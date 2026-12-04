@@ -93,10 +93,10 @@ test('first load transfer stays under 15 MB (gzip, as GitHub Pages serves it): t
   const gz = (p) => gzipSync(read(p), { level: 6 }).length;            // text, wasm and glTF compress
   const raw = (p) => read(p).length;                                    // the .task model is already compressed
   const walk = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name])) : []);
-  const mp = dir('../../../projects/vision-lab/js/vendor/mediapipe');
+  const mp = dir('../../../projects/_vision/mediapipe');
   const parts = {
     wasm: gz(mp + '/wasm/vision_wasm_internal.wasm') + gz(mp + '/wasm/vision_wasm_internal.js') + gz(mp + '/vision_bundle.js'),   // the SIMD build; the other one is only for old browsers
-    model: raw(dir('../../../projects/tracker/model/pose_landmarker_lite.task')),
+    model: raw(dir('../../../projects/_vision/models/pose_landmarker_lite.task')),
     engine: ['three.module.js', 'three-addons/GLTFLoader.js', 'three-addons/BufferGeometryUtils.js'].reduce((a, f) => a + gz(dir('../../_vendor/' + f)), 0),
     game: walk(dir('../js')).concat([dir('../index.html'), dir('../styles.css')]).reduce((a, f) => a + gz(f), 0),
     models: gz(MODELS.hard) + gz(MODELS.bean)

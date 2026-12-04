@@ -6,9 +6,9 @@
 
 import * as m from './metrics.js';
 
-const BUNDLE_URL = '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
-const WASM_DIR = '../../vision-lab/js/vendor/mediapipe/wasm/';
-const MODEL_URL = '../../vision-lab/model/face_landmarker.task';
+const BUNDLE_URL = '../../_vision/mediapipe/vision_bundle.js';
+const WASM_DIR = '../../_vision/mediapipe/wasm/';
+const MODEL_URL = '../../_vision/models/face_landmarker.task';
 const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
 const LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
 

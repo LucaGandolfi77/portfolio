@@ -59,7 +59,7 @@ projects/tracker/
 
 ## Modelli e privacy
 
-Il runtime predefinito è **MediaPipe Tasks Vision**: bundle e WASM sono vendorizzati in `vision-lab`, i modelli aggiuntivi (mani ~7 MB, posa lite ~5,6 MB, object detector ~7 MB) sono in `model/`. Face Landmarker è riutilizzato da `vision-lab`. Tutto gira sul dispositivo: video, foto e risultati non vengono caricati. I vecchi TF.js/COCO-SSD/BlazeFace/BodyPix restano selezionabili come fallback nelle impostazioni. Il riconoscimento vocale può usare il servizio del browser e richiedere rete.
+Il runtime predefinito è **MediaPipe Tasks Vision**: bundle e WASM sono condivisi in `projects/_vision/mediapipe`, i modelli (face, mani, posa lite, object detector) sono in `projects/_vision/models`. Tutto gira sul dispositivo: video, foto e risultati non vengono caricati. I vecchi TF.js/COCO-SSD/BlazeFace/BodyPix restano selezionabili come fallback nelle impostazioni. Il riconoscimento vocale può usare il servizio del browser e richiedere rete.
 
 Il primo avvio dei modelli richiede il caricamento dei file locali; poi vengono messi in cache dal service worker.
 

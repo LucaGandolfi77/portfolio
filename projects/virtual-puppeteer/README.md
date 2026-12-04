@@ -58,7 +58,7 @@ projects/virtual-puppeteer/
 └─ manifest.webmanifest / sw.js
 ```
 
-`tracking.js` usa bundle e WASM di MediaPipe Tasks Vision vendorizzati in `vision-lab` e il modello `hand_landmarker.task` già presente in `projects/tracker/model` (nessuna duplicazione). Il canvas usa DPR limitato a 2 e il rig è interpolato con molle.
+`tracking.js` usa bundle e WASM di MediaPipe Tasks Vision condivisi da `projects/_vision/mediapipe` e il modello `hand_landmarker.task` in `projects/_vision/models` (nessuna duplicazione). Il canvas usa DPR limitato a 2 e il rig è interpolato con molle.
 
 ## Privacy e requisiti
 

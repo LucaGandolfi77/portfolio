@@ -160,8 +160,8 @@ camera -> Pose Landmarker (lite) -> One-Euro smoothing -> body space
 | `js/tracker.js`, `js/camera.js` | MediaPipe loop (own timer, adaptive 30/20 fps), camera access |
 | `js/overlay.js`, `js/main.js` | drawing and the sandbox UI |
 
-The MediaPipe runtime (`projects/vision-lab/js/vendor/mediapipe/`) and the pose model
-(`projects/tracker/model/pose_landmarker_lite.task`) are **shared** with other apps of the portfolio instead of
+The MediaPipe runtime (`projects/_vision/mediapipe/`) and the pose model
+(`projects/_vision/models/pose_landmarker_lite.task`) are **shared** with other apps of the portfolio instead of
 being copied (about 25 MB); change `VENDOR` and `MODEL` in `js/tracker.js` to vendor them here. The service worker
 caches them on first use, so the game works offline afterwards.
 

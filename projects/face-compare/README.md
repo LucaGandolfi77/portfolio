@@ -42,7 +42,7 @@ projects/face-compare/
 │  ├─ i18n.js              # IT/EN
 │  ├─ storage.js           # profili, storico, impostazioni
 │  └─ app.js               # state machine, camera, UI, export
-├─ model + js/vendor/      # riutilizzati da projects/vision-lab (nessuna duplicazione)
+├─ shared mediapipe/       # da projects/_vision (nessuna duplicazione)
 ├─ sw.js                   # cache shell + asset modello/WASM al primo uso
 ├─ icon.svg, manifest.webmanifest
 └─ tests/metrics.test.mjs
@@ -58,7 +58,7 @@ Il coseno grezzo viene esteso da `[0.45, 0.95]` a `[0, 1]` e combinato con peso 
 
 ## Privacy
 
-- MediaPipe Tasks Vision, modello `face_landmarker.task` e WASM sono serviti **localmente** e riutilizzati da `projects/vision-lab`: nessuna CDN o inferenza remota.
+- MediaPipe Tasks Vision, modello `face_landmarker.task` e WASM sono serviti **localmente** da `projects/_vision`: nessuna CDN o inferenza remota.
 - Il flusso video non viene salvato né trasmesso; le istantanee vengono generate solo su richiesta.
 - Chiavi `localStorage`: `pf.face-compare.settings`, `pf.face-compare.profiles`, `pf.face-compare.history`, `pf.face-compare.lang`.
 

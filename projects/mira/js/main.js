@@ -6,7 +6,7 @@
  * Attack all read the same frame and the same landmarks.
  */
 
-import { FaceLandmarker, HandLandmarker, ImageSegmenter, FilesetResolver } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
+import { FaceLandmarker, HandLandmarker, ImageSegmenter, FilesetResolver } from '../../_vision/mediapipe/vision_bundle.js';
 import {
   M68, CHAINS, faceMetrics, faceBox, boxToScreen, lmToScreen, setMirror
 } from './metrics.js';
@@ -30,6 +30,8 @@ import { handFacing } from '../../_vision/hands/nail-geometry.js';
 import { CHARACTERS, findCharacter } from '../../_vision/hands/puppet-config.js';
 import { createRig, updateRig, handMetrics } from '../../_vision/hands/puppet-rig.js';
 import { drawPuppet } from '../../_vision/hands/puppet-render.js';
+import { NeuralEngine } from '../../_vision/neural/neural.js';
+import { NEURAL_STYLES } from '../../_vision/neural/styles.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -132,6 +134,10 @@ const AIR_COLORS = ['#3ee6ff', '#ff5f9e', '#ffd166', '#52ff9e', '#b28dff', '#fff
 const nailDesign = new Design();
 const nailsCanvas = document.createElement('canvas');
 const nailRenderer = new NailRenderer(nailsCanvas, nailDesign);
+const neural = new NeuralEngine();
+let neuralResult = null;
+let neuralStyle = 'candy';
+let neuralBusy = false;
 
 /* ── tiny helpers ────────────────────────────────────────────── */
 
@@ -371,8 +377,8 @@ async function flipCamera() {
 /* ── model / look engine ─────────────────────────────────────── */
 
 async function loadModel() {
-  const wasmRoot = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
-  const modelPath = new URL('../../vision-lab/model/face_landmarker.task', import.meta.url).href;
+  const wasmRoot = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
+  const modelPath = new URL('../../_vision/models/face_landmarker.task', import.meta.url).href;
   $('loadMsg').textContent = 'Loading the on-device face model…';
   $('statusModel').textContent = 'AI loading…';
   $('statusModel').classList.add('warn');
@@ -411,8 +417,8 @@ async function loadHandModel() {
   S.handError = false;
   updateHandStatus();
   handPromise = (async () => {
-    const wasmRoot = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
-    const modelPath = new URL('../../tracker/model/hand_landmarker.task', import.meta.url).href;
+    const wasmRoot = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
+    const modelPath = new URL('../../_vision/models/hand_landmarker.task', import.meta.url).href;
     try {
       const fileset = await FilesetResolver.forVisionTasks(wasmRoot);
       const options = (delegate) => ({
@@ -456,8 +462,8 @@ async function loadPortraitModel() {
   S.portraitError = false;
   updatePortraitStatus();
   portraitPromise = (async () => {
-    const wasmRoot = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
-    const modelPath = new URL('../model/selfie_segmenter.tflite', import.meta.url).href;
+    const wasmRoot = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
+    const modelPath = new URL('../../_vision/models/selfie_segmenter.tflite', import.meta.url).href;
     try {
       const fileset = await FilesetResolver.forVisionTasks(wasmRoot);
       const options = (delegate) => ({
@@ -1761,6 +1767,98 @@ function closeModals() {
   document.querySelectorAll('.modal.on').forEach((modal) => modal.classList.remove('on'));
 }
 
+/* ── neural render ───────────────────────────────────────────── */
+
+function setNeuralProgress(value, label) {
+  $('neuralProgress').style.setProperty('--p', Math.round(Math.max(0, Math.min(1, value)) * 100) + '%');
+  $('neuralProgress').querySelector('span').textContent = label;
+}
+
+function buildNeuralStyles() {
+  const holder = $('neuralStyles');
+  holder.innerHTML = '';
+  NEURAL_STYLES.forEach((style) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'neural-style' + (style.id === neuralStyle ? ' on' : '');
+    button.dataset.style = style.id;
+    button.innerHTML = '<span>' + style.emoji + '</span><span>' + style.name + '</span>';
+    button.addEventListener('click', () => {
+      neuralStyle = style.id;
+      [...holder.children].forEach((child) => child.classList.toggle('on', child === button));
+      runNeural(style);
+    });
+    holder.appendChild(button);
+  });
+}
+
+function openNeural() {
+  if (!S.running) { toast('Enable the camera first', 'var(--gold)'); return; }
+  neuralResult = null;
+  $('neuralCanvas').classList.remove('on');
+  $('btnNeuralDownload').disabled = true;
+  $('btnNeuralSave').disabled = true;
+  setNeuralProgress(0, 'Choose a style to start');
+  buildNeuralStyles();
+  $('neuralModal').classList.add('on');
+}
+
+function neuralSourceFrame() {
+  const frame = composeCanvas(1.2);
+  if (!frame) return null;
+  const size = 320;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const side = Math.min(frame.width, frame.height);
+  ctx.drawImage(frame, (frame.width - side) / 2, (frame.height - side) / 2, side, side, 0, 0, size, size);
+  return canvas;
+}
+
+async function runNeural(style) {
+  if (neuralBusy) return;
+  const source = neuralSourceFrame();
+  if (!source) { toast('Camera is not ready yet', 'var(--gold)'); return; }
+  neuralBusy = true;
+  $('btnNeuralDownload').disabled = true;
+  $('btnNeuralSave').disabled = true;
+  $('neuralCanvas').classList.remove('on');
+  setNeuralProgress(0.01, 'Loading runtime and model…');
+  try {
+    const rgba = await neural.stylize(source.getContext('2d').getImageData(0, 0, 320, 320).data, 320, style, (progress) => {
+      setNeuralProgress(progress, progress < 0.95 ? 'Downloading model ' + Math.round(progress * 100) + '%' : 'Stylising…');
+    });
+    const out = $('neuralCanvas');
+    out.width = 320;
+    out.height = 320;
+    out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), 320, 320), 0, 0);
+    out.classList.add('on');
+    neuralResult = { data: out.toDataURL('image/png'), style };
+    $('btnNeuralDownload').disabled = false;
+    $('btnNeuralSave').disabled = false;
+    setNeuralProgress(1, style.name + ' · done');
+    toast('🧠 ' + style.name + ' neural render ready');
+  } catch (error) {
+    console.error('[MIRA] neural render failed', error);
+    setNeuralProgress(0, 'Neural render failed — check the connection');
+    toast('Neural render failed — check the connection', 'var(--red)');
+  } finally {
+    neuralBusy = false;
+  }
+}
+
+function downloadNeural() {
+  if (!neuralResult) return;
+  download(neuralResult.data, 'mira-neural-' + neuralResult.style.id + '.png');
+}
+
+function saveNeural() {
+  if (!neuralResult) return;
+  addToGallery(neuralResult.data, 'Neural · ' + neuralResult.style.name, 'neural');
+  toast('🧠 Neural render saved to gallery');
+}
+
 /* ── event binding ───────────────────────────────────────────── */
 
 function bindStickerDragging() {
@@ -1882,6 +1980,9 @@ function bindUI() {
 
   $('btnAnalyze').addEventListener('click', analyzePalette);
   $('btnStyleCard').addEventListener('click', saveStyleCard);
+  $('btnNeural').addEventListener('click', openNeural);
+  $('btnNeuralDownload').addEventListener('click', downloadNeural);
+  $('btnNeuralSave').addEventListener('click', saveNeural);
 
   $('btnPlay').addEventListener('click', startGame);
   $('btnPlay2').addEventListener('click', startGame);
@@ -2071,6 +2172,7 @@ buildNailPresets();
 buildPuppetCast();
 nailDesign.applyPreset(S.nailPreset);
 buildLooks();
+buildNeuralStyles();
 setIntensity(Math.round(S.lookIntensity * 100));
 setShelf(S.shelf);
 $('gridOverlay').classList.toggle('on', S.grid);

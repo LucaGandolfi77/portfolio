@@ -1,11 +1,11 @@
 /**
- * face.js — wrapper MediaPipe FaceLandmarker con asset locali di vision-lab.
+ * face.js — wrapper MediaPipe FaceLandmarker con asset condivisi in projects/_vision.
  */
 
-import { FilesetResolver, FaceLandmarker } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
+import { FilesetResolver, FaceLandmarker } from '../../_vision/mediapipe/vision_bundle.js';
 
-const WASM_ROOT = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
-const MODEL_URL = new URL('../../vision-lab/model/face_landmarker.task', import.meta.url).href;
+const WASM_ROOT = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
+const MODEL_URL = new URL('../../_vision/models/face_landmarker.task', import.meta.url).href;
 const INNER_LIPS = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 12, 13, 82, 81, 80, 191];
 
 export class FaceTracker {

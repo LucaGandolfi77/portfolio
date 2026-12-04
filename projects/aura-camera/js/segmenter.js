@@ -3,13 +3,13 @@
  * soggetti vicini) lavora su un ritaglio per ciascuna.
  * Bundle e WASM MediaPipe locali (vision-lab), modelli da Google.
  */
-import { FilesetResolver, ImageSegmenter, ObjectDetector } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
+import { FilesetResolver, ImageSegmenter, ObjectDetector } from '../../_vision/mediapipe/vision_bundle.js';
 import { cropFor, largestBoxes, mergeMask, MAX_PEOPLE } from './people.js';
 
 const MODELS = 'https://storage.googleapis.com/mediapipe-models/';
 export const SEGMENTER_URL = `${MODELS}image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite`;
 export const DETECTOR_URL = `${MODELS}object_detector/efficientdet_lite0/float16/latest/efficientdet_lite0.tflite`;
-const WASM_ROOT = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
+const WASM_ROOT = new URL('../../_vision/mediapipe/wasm/', import.meta.url).href;
 
 async function create(Task, fileset, modelAssetPath, options) {
   const build = (delegate) => Task.createFromOptions(fileset, { ...options, baseOptions: { modelAssetPath, delegate } });

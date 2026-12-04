@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "mira";
-const __VERSIONED_APP_VERSION = "0.4.0";
+const __VERSIONED_APP_VERSION = "0.5.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -19,7 +19,7 @@ var CORE = [
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  './model/selfie_segmenter.tflite',
+  '../_vision/models/selfie_segmenter.tflite',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -43,9 +43,12 @@ var CORE = [
   '../_vision/hands/puppet-config.js',
   '../_vision/hands/puppet-rig.js',
   '../_vision/hands/puppet-render.js',
-  '../vision-lab/js/vendor/mediapipe/vision_bundle.js',
-  '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_internal.js',
-  '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js'
+  '../_vision/neural/neural.js',
+  '../_vision/neural/pipeline.js',
+  '../_vision/neural/styles.js',
+  '../_vision/mediapipe/vision_bundle.js',
+  '../_vision/mediapipe/wasm/vision_wasm_internal.js',
+  '../_vision/mediapipe/wasm/vision_wasm_nosimd_internal.js'
 ];
 
 self.addEventListener('install', function (event) {

@@ -24,8 +24,8 @@ var ASSETS = [
   './js/speech.js',
   './js/recorder.js',
   './js/ui.js',
-  '../vision-lab/js/vendor/mediapipe/vision_bundle.js',
-  '../tracker/model/hand_landmarker.task',
+  '../_vision/mediapipe/vision_bundle.js',
+  '../_vision/models/hand_landmarker.task',
   '../../top_buttons.js'
 ];
 self.addEventListener('install', function (event) {

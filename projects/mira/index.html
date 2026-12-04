@@ -155,6 +155,7 @@
         <button class="glass-btn" id="btnSnap" type="button">📸 Capture</button>
         <button class="glass-btn" id="btnGallery2" type="button">🗂 Gallery</button>
         <button class="glass-btn" id="btnFlip2" type="button">📷 Flip</button>
+        <button class="glass-btn" id="btnNeural" type="button">🧠 Neural</button>
         <label class="switch"><input id="chkMirror" type="checkbox" checked> Mirror</label>
         <label class="switch"><input id="chkGrid" type="checkbox"> Grid</label>
         <label class="switch"><input id="chkTimer" type="checkbox"> 3s timer</label>
@@ -224,8 +225,9 @@
         <a href="../nails/">Nail Art AR</a>
         <a href="../virtual-puppeteer/">Virtual Puppeteer</a>
         <a href="../aura-camera/">Aura Camera</a>
+        <a href="../neural-style-transfer/">Neural Style Studio</a>
       </div>
-      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2 candidate: Neural Style as an optional model pack.</p>
+      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2: shared face kit extraction.</p>
       <ul class="about-list">
         <li><b>On-device:</b> MediaPipe FaceLandmarker runs locally. No frame is uploaded.</li>
         <li><b>No face templates:</b> landmarks exist only in the current tab and are never saved.</li>
@@ -236,6 +238,21 @@
       <div class="modal-row">
         <button class="glass-btn" id="btnWipe" type="button">Wipe local data</button>
         <button class="glass-btn" type="button" data-close="aboutModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="neuralModal" role="dialog" aria-modal="true" aria-labelledby="neuralTitle">
+    <div class="modalcard">
+      <h2 id="neuralTitle">🧠 Neural render</h2>
+      <p class="modal-note">Optional pack · first use downloads a ~6.6 MB ONNX model · all inference runs on this device.</p>
+      <div class="neural-styles" id="neuralStyles"></div>
+      <div class="neural-progress" id="neuralProgress"><i></i><span>Choose a style to start</span></div>
+      <canvas class="neural-canvas" id="neuralCanvas" width="320" height="320" aria-label="Neural style result"></canvas>
+      <div class="modal-row">
+        <button class="glass-btn" id="btnNeuralDownload" type="button" disabled>Download PNG</button>
+        <button class="glass-btn" id="btnNeuralSave" type="button" disabled>Save to gallery</button>
+        <button class="glass-btn" type="button" data-close="neuralModal">Close</button>
       </div>
     </div>
   </div>

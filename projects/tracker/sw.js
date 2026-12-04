@@ -39,7 +39,7 @@ const ASSETS = [
   './js/recorder.js',
   './js/photo-tools.js',
   './js/voice.js',
-  '../vision-lab/js/vendor/mediapipe/vision_bundle.js',
+  '../_vision/mediapipe/vision_bundle.js',
   '../../assets/js/face_tracker.js',
   '../../assets/js/ai_tracker.js',
   '../../assets/js/hand_tracker.js',
@@ -72,8 +72,8 @@ function isKnownCdn(url) {
 function isOurAsset(url) {
   if (url.origin !== self.location.origin) return isKnownCdn(url);
   return url.pathname.indexOf('/projects/tracker/') !== -1 ||
-    url.pathname.indexOf('/projects/vision-lab/js/vendor/mediapipe/') !== -1 ||
-    url.pathname.indexOf('/projects/vision-lab/model/') !== -1 ||
+    url.pathname.indexOf('/projects/_vision/mediapipe/') !== -1 ||
+    url.pathname.indexOf('/projects/_vision/models/') !== -1 ||
     url.pathname.indexOf('/assets/js/face_tracker') !== -1 ||
     url.pathname.indexOf('/assets/js/ai_tracker') !== -1 ||
     url.pathname.indexOf('/assets/js/hand_tracker') !== -1 ||

@@ -28,11 +28,11 @@ const ASSETS = [
   './js/segmenter.js',
   './js/people.js',
   './js/i18n.js',
-  '../vision-lab/js/vendor/mediapipe/vision_bundle.js',
-  '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_internal.js',
-  '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_internal.wasm',
-  '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js',
-  '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm',
+  '../_vision/mediapipe/vision_bundle.js',
+  '../_vision/mediapipe/wasm/vision_wasm_internal.js',
+  '../_vision/mediapipe/wasm/vision_wasm_internal.wasm',
+  '../_vision/mediapipe/wasm/vision_wasm_nosimd_internal.js',
+  '../_vision/mediapipe/wasm/vision_wasm_nosimd_internal.wasm',
   ...MODELS
 ];
 

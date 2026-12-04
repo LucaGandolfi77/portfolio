@@ -98,6 +98,7 @@
         </span>
       </a>
       <button class="catalog-group__fav" type="button" aria-label="${favorite ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${favorite}" data-favorite-id="${escapeHtml(item.id)}">${favorite ? '★' : '☆'}</button>
+      ${mergedLink(item)}
     </div>`;
   }
   function groupCard({ hub, children }, index) {
@@ -212,7 +213,10 @@
     const children = quiz.filter((i) => i !== hub);
     const catOk = state.category === 'all' || state.category === QUIZ_GROUP.category;
 
-    const restMatched = sorted(rest.filter(matches));
+    const restActive = rest.filter((item) => !item.archived);
+    const restArchived = rest.filter((item) => item.archived);
+    const restMatched = sorted(restActive.filter(matches));
+    const archivedMatched = sorted(restArchived.filter(matches));
     const childrenMatched = catOk ? sorted(children.filter(matches)) : [];
     const hubMatched = !!(catOk && hub && matches(hub));
     const showGroup = !!(childrenMatched.length || hubMatched);
@@ -231,10 +235,22 @@
       return state.sort === 'alpha' ? at.localeCompare(bt) : Number(bf) - Number(af) || at.localeCompare(bt);
     });
 
-    grid.innerHTML = ordered.length ? ordered.map((entry, i) => entry.kind === 'group'
+    let html = ordered.length ? ordered.map((entry, i) => entry.kind === 'group'
       ? groupCard({ hub: hubMatched ? hub : null, children: childrenMatched }, i)
       : withMeta(entry.item, card(entry.item, i))).join('')
-      : '<div class="catalog-empty">No matching items. Clear a filter or try another search.</div>';
+      : (archivedMatched.length
+        ? ''
+        : '<div class="catalog-empty">No matching items. Clear a filter or try another search.</div>');
+    if (archivedMatched.length) {
+      const forced = Boolean(state.query || state.favoritesOnly);
+      html += `<details class="catalog-archive"${forced || state.archiveOpen ? ' open' : ''}${forced ? ' data-forced' : ''}>
+        <summary><span>Archive <span class="catalog-group__count">${archivedMatched.length}</span></span><small>Source experiments now merged into MIRA; original URLs stay live.</small></summary>
+        <div class="catalog-group__grid">${archivedMatched.map((item) => groupItem(item, isFavorite(item))).join('')}</div>
+      </details>`;
+    }
+    grid.innerHTML = html;
+    const archive = grid.querySelector('.catalog-archive:not([data-forced])');
+    archive?.addEventListener('toggle', () => { if (archive.isConnected) state.archiveOpen = archive.open; });
 
     const visibleCount = restMatched.length + childrenMatched.length + (hubMatched ? 1 : 0);
     const totalCount = rest.length + children.length + (hub ? 1 : 0);

@@ -2436,6 +2436,26 @@
       }
     },
     {
+      "id": "spike-sands",
+      "type": "game",
+      "title": "Spike Sands",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-04",
+      "url": "games/spike-sands/",
+      "dir": "games/spike-sands",
+      "source": "games/spike-sands/version.json",
+      "readme": "games/spike-sands/README.md",
+      "changelog": "games/spike-sands/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/spike-sands/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/spike-sands/manifest.webmanifest",
+        "serviceWorker": "games/spike-sands/sw.js"
+      }
+    },
+    {
       "id": "split-the-g",
       "type": "game",
       "title": "Split the G 3D",
@@ -3878,7 +3898,7 @@
       "id": "mira",
       "type": "project",
       "title": "MIRA — One camera, every lens",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "status": "alpha",
       "statusLabel": "Alpha",
       "updated": "2026-12-04",
