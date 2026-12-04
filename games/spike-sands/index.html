@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Spike Sands</title>
+<meta name="description" content="Spike Sands: 2 vs 2 beach volley for phones. Your athletes run by themselves, you time every touch. Original 3D PWA with athletes modelled and animated in Blender. Works offline.">
+<meta name="theme-color" content="#0f4c6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spike Sands">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="../_kit/a11y.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="game" role="img" data-i18n-aria="title" aria-label="Spike Sands"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="court-touch" aria-hidden="true"></div>
+  <div id="bar"><span><small data-i18n="hud.ball">Ball</small><b id="h-ball">1/10</b></span><span><small data-i18n="hud.score">Score</small><b id="h-score">0</b></span><span><small data-i18n="hud.streak">Streak</small><b id="h-streak">0</b></span></div>
+  <button id="btn-pause" class="round" data-i18n-aria="hud.pause" aria-label="Pause">⏸</button>
+  <div id="ring" class="hidden" aria-hidden="true"><i id="ring-target"></i></div>
+  <p id="pop" class="hidden" role="status" aria-live="polite"></p>
+  <p id="hint"></p>
+  <p id="rotate" class="hidden" data-i18n="rotate"></p>
+  <p id="dev" class="devbox"></p>
+</div>
+
+<section id="title" class="screen">
+  <div class="card">
+    <div class="logo" aria-hidden="true">🏐</div>
+    <h1 data-i18n="title">Spike Sands</h1>
+    <p class="sub" data-i18n="subtitle"></p>
+    <button id="btn-drill" class="btn primary" data-i18n="training">Dig drill</button>
+    <button id="btn-settings" class="btn" data-i18n="settings">Settings</button>
+    <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>
+    <p class="note" data-i18n="notice"></p>
+  </div>
+</section>
+
+<section id="who" class="screen hidden">
+  <div class="card wide">
+    <h2 data-i18n="who.title">Choose your athlete</h2>
+    <div id="roster" role="radiogroup" data-i18n-aria="who.title"></div>
+    <button id="btn-go" class="btn primary" data-i18n="who.go">Start</button>
+    <button id="btn-who-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
+<section id="settings" class="screen hidden">
+  <div class="card">
+    <h2 data-i18n="settings">Settings</h2>
+    <button id="set-quality" class="row"><span data-i18n="set.quality">Quality</span><b id="qual"></b></button>
+    <label class="row"><span data-i18n="set.volume">Volume</span><input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
+    <button id="set-reduce" class="row" aria-pressed="false"><span data-i18n="set.reduce">Reduce motion</span><b></b></button>
+    <button id="btn-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
+<section id="pause" class="screen hidden">
+  <div class="card">
+    <h2 data-i18n="pause">Paused</h2>
+    <button id="btn-resume" class="btn primary" data-i18n="resume">Resume</button>
+    <button id="btn-quit" class="btn" data-i18n="quit">Quit to title</button>
+  </div>
+</section>
+
+<section id="result" class="screen hidden">
+  <div class="card">
+    <h2 data-i18n="drill.done">Drill complete</h2>
+    <p id="stars" class="stars" aria-live="polite"></p>
+    <p id="result-text"></p>
+    <p id="result-best" class="sub"></p>
+    <button id="btn-again" class="btn primary" data-i18n="drill.again">Again</button>
+    <button id="btn-result-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
+<section id="loading" class="screen hidden" aria-live="polite"><div class="card"><div class="spin" aria-hidden="true"></div><p id="loading-text" data-i18n="loading">Raking the sand…</p></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
