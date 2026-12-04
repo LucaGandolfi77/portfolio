@@ -2,9 +2,10 @@
  * DarkOrbit Reborn — UI, Input, Minimap, Target Inspector, Star Map, Auction & INFINITY Redeem
  */
 import {
-  AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_FORMATIONS, ENGINES,
-  EXTENSIONS, FACTIONS, KITS, LASERS, MAPS, ORES, QUESTS, RECIPES,
-  ROCKETS, SHIELDS, SHIPS, SHIP_SKINS, SKYLAB, UPGRADE_COSTS, WORLD, rankForHonor,
+  AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS, DRONE_FORMATIONS,
+  ENGINES, EXTENSIONS, FACTIONS, GALAXY_GATES, KITS, LASERS, MAPS, ORES,
+  PET_GEARS, PILOT_SKILLS, QUESTS, RECIPES, ROCKETS, SHIELDS, SHIPS,
+  SHIP_SKINS, SKYLAB, UPGRADE_COSTS, WORLD, rankForHonor,
 } from './data.js';
 import { GameEngine, SAVE_KEY } from './engine.js';
 import { getLang, setLang, t } from './i18n.js';
@@ -181,6 +182,8 @@ function updateHUD() {
   const extDef = EXTENSIONS.find((e) => e.id === s.extensionId);
   el('btnExt').firstChild.textContent = extDef ? extDef.icon : '🛡️';
   el('valExtCd').textContent = s.extCd > 0 ? `${Math.ceil(s.extCd)}s` : '';
+  el('valEmpCd').textContent = s.empCd > 0 ? `${Math.ceil(s.empCd)}s` : '';
+  el('valMineCd').textContent = s.mineCd > 0 ? `${Math.ceil(s.mineCd)}s` : '';
 
   el('bhWarning').classList.toggle('hidden', !s.blackHoleWarn);
   el('deathModal').classList.toggle('hidden', p.alive);
@@ -308,7 +311,7 @@ function renderModalTab() {
         <p>${t('genSlots')} (${cfg.shields.length + cfg.engines.length}/${ship.genSlots}):</p>
         <div class="slot-pills">${renderSlotChips('shields', cfg.shields)} ${renderSlotChips('engines', cfg.engines)}</div>
       </div>
-      <strong>${t('formations')} & ${t('skins')}</strong>
+      <strong>${t('formations')} · ${t('droneDesign')} · ${t('skins')}</strong>
       <div class="grid-cards">
         ${Object.values(DRONE_FORMATIONS).map((f) => {
           const owned = s.ownedFormations.includes(f.id);
@@ -317,6 +320,15 @@ function renderModalTab() {
             <strong>❖ ${isIt ? f.nameIt : f.nameEn}</strong>
             <p>DMG ${Math.round(f.dmgMult * 100)}% · SHD ${Math.round(f.shdMult * 100)}% · SPD ${Math.round(f.spdMult * 100)}%</p>
             <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-form="${f.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${f.cost} URI)`}</button>
+          </div>`;
+        }).join('')}
+        ${Object.values(DRONE_DESIGNS).map((d) => {
+          const owned = s.ownedDroneDesigns.includes(d.id);
+          const act = s.droneDesign === d.id;
+          return `<div class="item-card">
+            <strong style="color:${d.color || '#e2e8f0'}">💠 ${d.name}</strong>
+            <p>DMG ${Math.round(d.dmgMult * 100)}% · SHD ${Math.round(d.shdMult * 100)}%</p>
+            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-design="${d.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${d.cost} URI)`}</button>
           </div>`;
         }).join('')}
         ${Object.values(SHIP_SKINS).map((sk) => {
@@ -479,6 +491,64 @@ function renderModalTab() {
         }).join('')}
       </div>
     `;
+  } else if (activeTab === 'pet') {
+    const pet = s.pet;
+    body.innerHTML = pet.owned ? `
+      <div class="item-card">
+        <strong>🤖 P.E.T. 10 · LVL ${pet.level}/15</strong>
+        <p>HP: ${pet.hp}/${pet.maxHp} · Active Gear: ${pet.gear.toUpperCase()} · ${pet.respawnTimer > 0 ? `Respawning (${Math.ceil(pet.respawnTimer)}s)` : 'Online'}</p>
+      </div>
+      <div class="grid-cards">
+        ${PET_GEARS.map((g) => `<div class="item-card">
+          <strong>${isIt ? g.nameIt : g.nameEn}</strong>
+          <p>${isIt ? g.descIt : g.descEn}</p>
+          <button class="mini-btn ${pet.gear === g.id ? 'active' : 'accent'}" data-pet-gear="${g.id}">${pet.gear === g.id ? t('active') : t('activate')}</button>
+        </div>`).join('')}
+      </div>
+    ` : `
+      <div class="item-card">
+        <strong>🤖 P.E.T. 10 Companion</strong>
+        <p>3D AI companion with Auto-Looter, Guard Mode, and Kamikaze AOE (great for Cubikon Protegits!).</p>
+        <button class="mini-btn accent" data-buy-pet="1">${t('buy')} (5,000 URI)</button>
+      </div>
+    `;
+  } else if (activeTab === 'bio') {
+    body.innerHTML = `
+      <div class="row-between">
+        <strong>🧬 ${t('bioTab')}</strong>
+        <span class="badge">💿 ${t('logDisks')}: ${s.logDisks}</span>
+      </div>
+      <div class="grid-cards">
+        ${PILOT_SKILLS.map((sk) => {
+          const lvl = s.skills[sk.id] || 0;
+          return `<div class="item-card">
+            <strong>${isIt ? sk.nameIt : sk.nameEn}</strong>
+            <p>Lv. ${lvl} / ${sk.max}</p>
+            <button class="mini-btn accent" data-up-skill="${sk.id}">${lvl >= sk.max ? 'MAX' : `${t('upgrade')} (${sk.costDisks} Disks)`}</button>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+  } else if (activeTab === 'cbs') {
+    const cbs = s.cbs;
+    body.innerHTML = cbs.built ? `
+      <div class="item-card">
+        <strong>🏰 Clan Battle Station (Sector 4-4 · ${cbs.faction.toUpperCase()})</strong>
+        <p>Automatically fires at hostile pilots & aliens and repairs allied shields in 4-4.</p>
+      </div>
+      <div class="grid-cards">
+        ${Object.entries(cbs.modules).map(([mod, lvl]) => `<div class="item-card">
+          <strong>${mod.toUpperCase()} Module · Lv.${lvl}/5</strong>
+          <button class="mini-btn accent" data-up-cbs="${mod}">${lvl >= 5 ? 'MAX' : `${t('upgrade')} (${(35000 * lvl).toLocaleString()} CR)`}</button>
+        </div>`).join('')}
+      </div>
+    ` : `
+      <div class="item-card">
+        <strong>🏰 Build Clan Battle Station in Sector 4-4</strong>
+        <p>Install a permanent fortified 3D station with defensive laser turrets & shield repair modules.</p>
+        <button class="mini-btn accent" data-build-cbs="1">${t('buy')} (100,000 CR)</button>
+      </div>
+    `;
   } else if (activeTab === 'quests') {
     body.innerHTML = `<div class="grid-cards">
       ${QUESTS.map((q) => {
@@ -502,10 +572,20 @@ function renderModalTab() {
   } else if (activeTab === 'events') {
     body.innerHTML = `
       <div class="grid-cards">
-        <div class="item-card">
-          <strong>${t('galaxyGate')}</strong>
-          <p>5 waves culminating in SINGULARITAS.</p>
-          <button class="mini-btn accent" data-start-ev="gate">${t('startEvent')}</button>
+        ${Object.values(GALAXY_GATES).map((g) => `<div class="item-card">
+          <strong>🌀 ${g.name}</strong>
+          <p>Scale ${g.scale}× · +${g.rewardUri} URI · +${g.disks} Disks${g.unlockDesign ? ' · Unlocks Havoc!' : ''}</p>
+          <button class="mini-btn accent" data-start-gate="${g.id}">${t('startEvent')}</button>
+        </div>`).join('')}
+        <div class="item-card" style="border-color:rgba(250,204,21,0.45)">
+          <strong style="color:#facc15">⚽ ${t('spaceball')}</strong>
+          <p>${t('spaceballDesc')}</p>
+          <button class="mini-btn accent" data-start-ev="spaceball">${t('startEvent')}</button>
+        </div>
+        <div class="item-card" style="border-color:rgba(250,204,21,0.45)">
+          <strong style="color:#facc15">🏆 ${t('jackpotBattle')}</strong>
+          <p>${t('jackpotDesc')}</p>
+          <button class="mini-btn accent" data-start-ev="jackpot">${t('startEvent')}</button>
         </div>
         <div class="item-card">
           <strong>${t('battleRoyale')}</strong>
@@ -516,11 +596,6 @@ function renderModalTab() {
           <strong>${t('convoyEscort')}</strong>
           <p>Escort 4 freighters across the sector.</p>
           <button class="mini-btn accent" data-start-ev="convoy">${t('startEvent')}</button>
-        </div>
-        <div class="item-card" style="border-color:rgba(250,204,21,0.45)">
-          <strong style="color:#facc15">🏆 ${t('jackpotBattle')}</strong>
-          <p>${t('jackpotDesc')}</p>
-          <button class="mini-btn accent" data-start-ev="jackpot">${t('startEvent')}</button>
         </div>
       </div>
     `;
@@ -581,7 +656,18 @@ function wireEvents() {
     if (btn.dataset.switchCfg) engine.switchConfig(Number(btn.dataset.switchCfg));
     if (btn.dataset.buyShip) engine.buyShip(btn.dataset.buyShip);
     if (btn.dataset.buyForm) engine.buyFormation(btn.dataset.buyForm);
+    if (btn.dataset.buyDesign) engine.buyDroneDesign(btn.dataset.buyDesign);
     if (btn.dataset.buySkin) engine.buySkin(btn.dataset.buySkin);
+    if (btn.dataset.buyPet) engine.buyPet();
+    if (btn.dataset.petGear) engine.setPetGear(btn.dataset.petGear);
+    if (btn.dataset.upSkill) engine.upgradeSkill(btn.dataset.upSkill);
+    if (btn.dataset.buildCbs) engine.buildCbs();
+    if (btn.dataset.upCbs) engine.upgradeCbsModule(btn.dataset.upCbs);
+    if (btn.dataset.startGate) {
+      engine.startGalaxyGate(btn.dataset.startGate);
+      closeModal();
+      return;
+    }
     if (btn.dataset.buyDrone) engine.buyDrone();
     if (btn.dataset.buyEq) { const [k, id] = btn.dataset.buyEq.split(':'); engine.buyEquipment(k, id); }
     if (btn.dataset.equip) { const [k, id] = btn.dataset.equip.split(':'); engine.equipSlot(k, id); }
@@ -611,6 +697,7 @@ function wireEvents() {
       if (btn.dataset.startEv === 'royale') engine.startBattleRoyale();
       if (btn.dataset.startEv === 'convoy') engine.startConvoy();
       if (btn.dataset.startEv === 'jackpot') engine.startJackpot();
+      if (btn.dataset.startEv === 'spaceball') engine.startSpaceball();
       closeModal();
       return;
     }
@@ -638,6 +725,8 @@ function wireEvents() {
   el('btnFire').onclick = () => { engine.state.autoFire = !engine.state.autoFire; };
   el('btnRocket').onclick = () => engine.fireRocket();
   el('btnExt').onclick = () => engine.activateExtension();
+  el('btnEmp').onclick = () => engine.fireEmp();
+  el('btnMine').onclick = () => engine.dropMine('acm01');
   el('btnJump').onclick = () => engine.tryJumpPortal();
   el('btnRepair').onclick = () => engine.repairAtStation();
   el('btnRespawn').onclick = () => engine.respawnPlayer();
@@ -650,6 +739,11 @@ function wireEvents() {
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
     const s = engine.state;
+    if (s.spaceball && Math.hypot(s.spaceball.x - wp.x, s.spaceball.y - wp.y) < 55) {
+      s.targetId = 'spaceball';
+      s.autoFire = true;
+      return;
+    }
     const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
     const hitPilot = s.pilots.find((pl) => (isFfa || pl.faction !== s.faction) && Math.hypot(pl.x - wp.x, pl.y - wp.y) < 42);
     if (hitPilot) {
@@ -689,6 +783,8 @@ function wireEvents() {
     if (!running || !engine.state) return;
     if (e.code === 'Space') { e.preventDefault(); engine.fireRocket(); }
     if (e.code === 'KeyQ') engine.activateExtension();
+    if (e.code === 'KeyX') engine.fireEmp();
+    if (e.code === 'KeyG') engine.dropMine('acm01');
     if (e.code === 'KeyE' || e.code === 'KeyJ') engine.tryJumpPortal();
     if (e.code === 'KeyR') engine.repairAtStation();
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);

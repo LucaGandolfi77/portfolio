@@ -12,6 +12,7 @@ from build_structures import build_all_structures
 from build_planets import build_all_planets
 from build_props import build_all_props
 from build_vfx import build_all_vfx
+from build_extras import build_all_extras
 from render_icons import render_icons
 
 
@@ -27,6 +28,7 @@ def main():
     build_all_planets(models_dir)
     build_all_props(models_dir)
     build_all_vfx(models_dir)
+    build_all_extras(models_dir)
     render_icons(icons_dir, thumbs_dir)
     print("[blender] All DarkOrbit Reborn assets & icons built successfully.")
 

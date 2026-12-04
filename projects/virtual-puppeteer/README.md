@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the 12 characters, hand rig and renderer now live inside [MIRA](../mira/) as the Puppet lens. This original build stays online.
+
 Trasforma le mani in marionette parlanti. La webcam traccia 21 landmark con MediaPipe, il pollice e l'indice diventano la bocca del puppet, e gesti semplici controllano lo spettacolo. Tutto gira nel browser, con un palcoscenico a strati in stile teatrale e un dock in liquid glass.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/virtual-puppeteer/>

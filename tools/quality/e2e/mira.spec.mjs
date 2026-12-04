@@ -59,7 +59,7 @@ test.describe('MIRA', () => {
     expect(errors).toEqual([]);
   });
 
-  test('loads the lazy hand model, Air Draw and Nail Art', async ({ page }, testInfo) => {
+  test('loads the lazy hand model, Air Draw, Nail Art and Puppet', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'vision-mobile', 'The hand model is exercised on desktop; mobile keeps the layout test.');
     test.setTimeout(120000);
     const errors = [];
@@ -83,6 +83,17 @@ test.describe('MIRA', () => {
       await expect(page.locator('.nail-preset')).toHaveCount(6);
       await page.locator('.nail-preset').nth(1).click();
       await expect(page.locator('.nail-preset.on')).toHaveAttribute('title', 'Ombré');
+      await page.locator('.lens', { hasText: 'Puppet' }).click();
+      await expect(page.locator('#stackTitle')).toHaveText('Puppet');
+      await expect(page.locator('#handTray')).toHaveClass(/puppet/);
+      await expect(page.locator('.puppet-chip')).toHaveCount(12);
+      await page.locator('.puppet-chip').nth(1).click();
+      await page.click('[data-shelf="play"]');
+      await page.click('#inputHand');
+      await expect(page.locator('#inputHand')).toHaveClass(/on/);
+      await page.click('#btnPlay2');
+      await expect(page.locator('#gamePanel')).toBeVisible();
+      await expect(page.locator('#playHint')).toContainText(/pinch|hand/i);
     }
     expect(errors).toEqual([]);
   });

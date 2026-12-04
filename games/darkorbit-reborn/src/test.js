@@ -129,6 +129,16 @@ export function runSelfTests() {
     assert(e.state.event.ffa === true, 'Jackpot switched to All vs All');
   });
 
+  check('12. EMP-01, Mines, P.E.T. 10, Bio, CBS, Spaceball & GG Zeta', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Pro', 'mmo');
+    e.redeemCode('INFINITY');
+    assert(e.fireEmp() && e.dropMine('acm01'), 'EMP & Mine work');
+    assert(e.buyPet() && e.setPetGear('looter'), 'P.E.T. 10 works');
+    assert(e.upgradeSkill('fatLaser') && e.buyDroneDesign('havoc'), 'Bio & Havoc work');
+    assert(e.buildCbs() && e.startSpaceball() && e.startGalaxyGate('zeta'), 'CBS, Spaceball & GG Zeta work');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

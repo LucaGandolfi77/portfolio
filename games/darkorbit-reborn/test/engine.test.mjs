@@ -198,3 +198,43 @@ test('Cubikon nests spawn with sentinel Protegits and unleash 8-Protegit defense
   const swarmProts = e.state.aliens.filter((a) => a.typeId === 'protegit' && a.ownerCubikonId === cubi.id);
   assert.equal(swarmProts.length, 8, 'Cubikon unleashes 8-Protegit defense ring');
 });
+
+test('RSB-75, EMP-01, tactical mines, P.E.T. 10, Pilot Bio, Havoc, CBS, Spaceball & GG Zeta', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Legend', 'mmo');
+  e.redeemCode('INFINITY');
+
+  // EMP-01 & Mine
+  assert.equal(e.fireEmp(), true);
+  assert.equal(e.dropMine('acm01'), true);
+  assert.equal(e.state.mines.length, 1);
+
+  // P.E.T. 10
+  assert.equal(e.buyPet(), true);
+  assert.equal(e.setPetGear('kamikaze'), true);
+  assert.equal(e.state.pet.gear, 'kamikaze');
+
+  // Pilot Bio (Log-Disks) & Drone Design Havoc
+  e.state.logDisks = 10;
+  assert.equal(e.upgradeSkill('fatLaser'), true);
+  assert.equal(e.state.skills.fatLaser, 1);
+  assert.equal(e.buyDroneDesign('havoc'), true);
+  assert.equal(e.state.droneDesign, 'havoc');
+
+  // CBS in 4-4
+  assert.equal(e.buildCbs(), true);
+  assert.equal(e.upgradeCbsModule('laser'), true);
+  assert.equal(e.state.cbs.modules.laser, 2);
+
+  // Spaceball
+  assert.equal(e.startSpaceball(), true);
+  assert.ok(e.state.spaceball);
+  const sx0 = e.state.spaceball.x;
+  e.hitSpaceball('mmo', 200);
+  e.step(0.1, {});
+  assert.notEqual(e.state.spaceball.x, sx0);
+
+  // Galaxy Gate Zeta
+  assert.equal(e.startGalaxyGate('zeta'), true);
+  assert.equal(e.state.gateId, 'zeta');
+});

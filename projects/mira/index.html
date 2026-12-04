@@ -101,6 +101,10 @@
           <div class="nail-presets" id="nailPresets" aria-label="Nail presets"></div>
           <span class="nail-hint">Show the back of your hand · one preset at a time</span>
         </div>
+        <div class="puppet-row" id="puppetRow">
+          <div class="puppet-cast" id="puppetCast" aria-label="Puppet characters"></div>
+          <span class="nail-hint">Pinch to talk · peace to switch character</span>
+        </div>
       </div>
       <div id="stickerTray" aria-label="Stickers"></div>
     </section>
@@ -130,8 +134,12 @@
 
     <section class="shelf" id="shelfPlay" data-shelf-panel="play" aria-label="Snack Attack">
       <div class="play-card">
-        <div><b>Snack Attack</b><small>mouth-controlled, same face engine</small></div>
-        <p>Fruit falls. Open your mouth under it to catch it. Missing three fruits ends the run.</p>
+        <div><b>Snack Attack</b><small>mouth or hand · on-device</small></div>
+        <p>Fruit falls. Open your mouth under it — or switch to Hand and pinch. Missing three fruits ends the run.</p>
+        <div class="game-input" role="group" aria-label="Snack Attack input">
+          <button class="glass-btn on" id="inputMouth" type="button" aria-pressed="true">Mouth</button>
+          <button class="glass-btn" id="inputHand" type="button" aria-pressed="false">Hand</button>
+        </div>
         <button class="primary small" id="btnPlay2" type="button">Start game</button>
       </div>
     </section>
@@ -165,7 +173,7 @@
     <button class="primary" id="btnStart" type="button">Enable camera</button>
     <p class="hint">🔒 No uploads · no account · no face templates stored</p>
     <div class="chips">
-      <span>32 lenses</span><span>20 looks</span><span>style scan</span><span>Snack Attack</span>
+      <span>33 lenses</span><span>20 looks</span><span>style scan</span><span>Snack Attack</span>
     </div>
   </section>
 
@@ -194,7 +202,7 @@
   <div class="modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
     <div class="modalcard">
       <h2 id="aboutTitle">About MIRA</h2>
-      <p>MIRA merges the portfolio's camera experiments into one app: FACE//LAB's lenses, RAVE's shaders, Camera Tracker's capture flow, Vision Lab's telemetry, Armochromy's palette, Fruit Eater's game and Air Canvas's fingertip drawing.</p>
+      <p>MIRA merges the portfolio's camera experiments into one app: FACE//LAB's lenses, RAVE's shaders, Camera Tracker's capture flow, Vision Lab's telemetry, Armochromy's palette, Fruit Eater's game, Air Canvas's fingertip drawing, Nail Art AR and Virtual Puppeteer.</p>
       <p class="modal-note">Merged from:</p>
       <div class="about-links">
         <a href="../face-lab/">FACE//LAB</a>
@@ -208,8 +216,9 @@
         <a href="../camera-compression/">Camera Compression</a>
         <a href="../air-canvas/">Air Canvas</a>
         <a href="../nails/">Nail Art AR</a>
+        <a href="../virtual-puppeteer/">Virtual Puppeteer</a>
       </div>
-      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2 candidates: Aura Camera segmentation and Virtual Puppeteer on the shared hand kit.</p>
+      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2 candidates: Aura Camera segmentation and Neural Style model packs.</p>
       <ul class="about-list">
         <li><b>On-device:</b> MediaPipe FaceLandmarker runs locally. No frame is uploaded.</li>
         <li><b>No face templates:</b> landmarks exist only in the current tab and are never saved.</li>

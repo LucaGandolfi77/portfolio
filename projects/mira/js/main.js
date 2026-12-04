@@ -27,6 +27,9 @@ import {
 import { Design, PRESETS } from '../../nails/design.js';
 import { NailRenderer } from '../../nails/nail-renderer.js';
 import { handFacing } from '../../nails/geometry.js';
+import { CHARACTERS, findCharacter } from '../../virtual-puppeteer/js/config.js';
+import { createRig, updateRig, handMetrics } from '../../virtual-puppeteer/js/rig.js';
+import { drawPuppet } from '../../virtual-puppeteer/js/render.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -75,6 +78,10 @@ const S = {
   airSize: 6,
   airActive: false,
   nailPreset: 'neon',
+  puppetCharacter: 'sock',
+  gameInput: 'mouth',
+  puppetRigs: [],
+  puppetGestures: [],
   stats: null,
   game: null,
   capturing: false,
@@ -166,6 +173,8 @@ function readSettings() {
   S.airColor = AIR_COLORS.includes(saved.airColor) ? saved.airColor : AIR_COLORS[0];
   S.airSize = Math.max(2, Math.min(16, Number(saved.airSize) || 6));
   S.nailPreset = PRESETS.some((preset) => preset.id === saved.nailPreset) ? saved.nailPreset : 'neon';
+  S.puppetCharacter = CHARACTERS.some((character) => character.id === saved.puppetCharacter) ? saved.puppetCharacter : 'sock';
+  S.gameInput = saved.gameInput === 'hand' ? 'hand' : 'mouth';
   S.shelf = ['lens', 'looks', 'scan', 'play', 'studio'].includes(saved.shelf) ? saved.shelf : 'lens';
   S.stickers = new Set(Array.isArray(saved.stickers) ? saved.stickers.filter((id) => findSticker(id)) : []);
   S.offsets = normalizeOffsets(saved.offsets);
@@ -200,6 +209,8 @@ function saveSettings() {
     airColor: S.airColor,
     airSize: S.airSize,
     nailPreset: S.nailPreset,
+    puppetCharacter: S.puppetCharacter,
+    gameInput: S.gameInput,
     shelf: S.shelf,
     stickers: [...S.stickers],
     offsets: S.offsets
@@ -583,32 +594,75 @@ function buildNailPresets() {
   });
 }
 
+function syncPuppetCast() {
+  [...$('puppetCast').children].forEach((button) => {
+    button.classList.toggle('on', button.dataset.character === S.puppetCharacter);
+  });
+}
+
+function buildPuppetCast() {
+  const holder = $('puppetCast');
+  holder.innerHTML = '';
+  CHARACTERS.forEach((character) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'puppet-chip' + (character.id === S.puppetCharacter ? ' on' : '');
+    button.dataset.character = character.id;
+    button.title = character.name;
+    button.setAttribute('aria-label', 'Puppet ' + character.name);
+    const emoji = document.createElement('span');
+    emoji.className = 'emoji';
+    emoji.textContent = character.emoji;
+    const name = document.createElement('span');
+    name.textContent = character.name;
+    button.append(emoji, name);
+    button.addEventListener('click', () => {
+      S.puppetCharacter = character.id;
+      syncPuppetCast();
+      saveSettings();
+    });
+    holder.appendChild(button);
+  });
+}
+
 function updateHandStatus() {
   const node = $('handStatus');
   if (!node) return;
-  const nails = findLens(S.lens).id === 'nails';
+  const lensId = findLens(S.lens).id;
+  const nails = lensId === 'nails';
+  const puppet = lensId === 'puppet';
   if (S.handLoading) node.textContent = 'Loading hand model…';
   else if (S.handError) node.textContent = 'Hand model unavailable — tap the lens to retry';
   else if (!S.handReady) node.textContent = 'Hand model not loaded';
   else if (S.lastHands && S.lastHands.length) {
-    node.textContent = nails ? 'Hand detected · nails on' : 'Hand detected · draw with your index finger';
-  } else node.textContent = nails ? 'Nail Art ready · show the back of your hand' : 'Hand model ready · show your hand';
+    node.textContent = nails ? 'Hand detected · nails on'
+      : puppet ? 'Hand detected · puppet live'
+        : 'Hand detected · draw with your index finger';
+  } else node.textContent = nails ? 'Nail Art ready · show the back of your hand'
+    : puppet ? 'Puppet ready · show your hand'
+      : 'Hand model ready · show your hand';
 }
 
 function updateHandTray() {
   const hands = trackingOf() === 'hands';
-  const nails = findLens(S.lens).id === 'nails';
+  const lensId = findLens(S.lens).id;
+  const nails = lensId === 'nails';
+  const puppet = lensId === 'puppet';
   $('handTray').classList.toggle('on', hands);
   $('handTray').classList.toggle('nails', nails);
+  $('handTray').classList.toggle('puppet', puppet);
   $('stickerTray').classList.toggle('hidden', hands);
   if (!hands) return;
   $('handSize').value = String(S.airSize);
   $('handSizeVal').textContent = String(S.airSize);
-  $('handHint').textContent = nails ? 'Show the back of your hand · presets below' : 'Index finger draws · pinch to lift';
+  $('handHint').textContent = nails ? 'Show the back of your hand · presets below'
+    : puppet ? 'Pinch to talk · peace to switch character'
+      : 'Index finger draws · pinch to lift';
   const undo = $('btnAirUndo');
   if (undo) undo.disabled = air.isEmpty();
   syncHandColor();
   syncNailPresets();
+  syncPuppetCast();
   updateHandStatus();
 }
 
@@ -657,7 +711,8 @@ function setLens(id, announce = false) {
   if (S.airActive) { air.end(); S.airActive = false; }
   S.lens = findLens(id).id;
   const lens = findLens(S.lens);
-  const tracking = trackingOf(lens);
+  const handGame = S.shelf === 'play' && S.gameInput === 'hand';
+  const tracking = handGame || trackingOf(lens) === 'hands' ? 'hands' : 'face';
   if (CATEGORIES.some((category) => category.id === lens.category)) S.category = lens.category;
   if (previousTracking !== tracking) {
     S.lastLM = null;
@@ -1079,41 +1134,78 @@ function updateGameHud() {
   $('playCombo').textContent = String(game.combo);
   const panel = $('gamePanel');
   panel.classList.toggle('over', game.over);
-  const hasFace = !!S.lastLM;
+  const hand = S.gameInput === 'hand';
+  const hasInput = hand ? !!(S.lastHands && S.lastHands.length) : !!S.lastLM;
   $('playHint').textContent = game.over
     ? 'Game over — score ' + game.score + '. Play again?'
-    : !game.running ? 'Open your mouth to catch the fruit. Keep your face in frame.'
-      : hasFace ? 'Catch fruit with your mouth. Combos multiply the score.'
-        : 'Face lost — the game is paused until you come back.';
+    : hand && S.handLoading ? 'Loading the hand model…'
+      : !game.running ? (hand ? 'Pinch to catch the fruit. Keep your hand in frame.' : 'Open your mouth to catch the fruit. Keep your face in frame.')
+        : hasInput ? (hand ? 'Pinch to catch fruit. Combos multiply the score.' : 'Catch fruit with your mouth. Combos multiply the score.')
+          : (hand ? 'Hand lost — the game is paused until you come back.' : 'Face lost — the game is paused until you come back.');
   $('btnPlay').textContent = game.over ? 'Play again' : game.running ? 'Restart' : 'Start game';
   $('btnPlay2').textContent = game.over ? 'Play again' : game.running ? 'Restart' : 'Start game';
 }
 
+function updateGameInputUI() {
+  const hand = S.gameInput === 'hand';
+  $('inputMouth').classList.toggle('on', !hand);
+  $('inputHand').classList.toggle('on', hand);
+  $('inputMouth').setAttribute('aria-pressed', hand ? 'false' : 'true');
+  $('inputHand').setAttribute('aria-pressed', hand ? 'true' : 'false');
+  $('playHint').textContent = hand
+    ? 'Pinch your thumb and index under a fruit to catch it.'
+    : 'Open your mouth under a fruit to catch it.';
+}
+
+function setGameInput(input) {
+  S.gameInput = input === 'hand' ? 'hand' : 'mouth';
+  if (S.game && S.game.running) S.game.running = false;
+  S.lastLM = null;
+  S.lastMetrics = null;
+  S.lastHands = null;
+  S.lastHandedness = null;
+  S.lastDetect = 0;
+  if (S.gameInput === 'hand') loadHandModel();
+  updateGameInputUI();
+  updateGameHud();
+  saveSettings();
+  if (S.gameInput === 'hand') toast('✋ Hand input · pinch to catch');
+  else toast('😮 Mouth input · open to catch');
+}
+
 function startGame() {
   if (!S.running) { toast('Enable the camera first', 'var(--gold)'); return; }
-  if (trackingOf() !== 'face') { toast('Switch to a face lens for Snack Attack', 'var(--gold)'); return; }
-  if (!S.modelReady) { toast('Face tracking is not available — the game needs it', 'var(--red)'); return; }
+  if (S.gameInput === 'hand') {
+    if (!S.handReady) {
+      loadHandModel();
+      toast('Hand model loading — tap Start again in a moment', 'var(--gold)');
+      return;
+    }
+  } else {
+    if (trackingOf() !== 'face') { toast('Switch to a face lens for mouth mode', 'var(--gold)'); return; }
+    if (!S.modelReady) { toast('Face tracking is not available — the game needs it', 'var(--red)'); return; }
+  }
   setShelf('play');
   ensureGame();
   S.game.start();
   updateGameHud();
-  toast('🍎 Catch the fruit with your mouth');
+  toast(S.gameInput === 'hand' ? '🍎 Pinch to catch the fruit' : '🍎 Catch the fruit with your mouth');
 }
 
 function handleGameEvents(events) {
   for (const event of events) {
     if (event.type === 'catch') {
-      const lm = S.lastLM;
-      if (lm) {
-        const mouth = SnackAttack.mouthFromLandmarks(lm, S.mirror);
-        const L = layout();
-        reactions.spawn('sparkles', {
-          cx: L.offX + mouth.x * L.drawW,
-          cy: L.offY + mouth.y * L.drawH,
-          w: L.drawW * 0.12,
-          h: L.drawH * 0.12
-        }, 4);
+      const L = layout();
+      let anchor = null;
+      if (S.gameInput === 'hand' && S.lastHands && S.lastHands.length) {
+        const hand = primaryHand(S.lastHands).hand;
+        const tip = handPoint(hand, 8, S.mirror);
+        if (tip) anchor = { cx: L.offX + tip.x * L.drawW, cy: L.offY + tip.y * L.drawH };
+      } else if (S.lastLM) {
+        const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, S.mirror);
+        anchor = { cx: L.offX + mouth.x * L.drawW, cy: L.offY + mouth.y * L.drawH };
       }
+      if (anchor) reactions.spawn('sparkles', { ...anchor, w: L.drawW * 0.12, h: L.drawH * 0.12 }, 4);
     }
     if (event.type === 'over') {
       saveJSON(BEST_KEY, { best: event.best });
@@ -1143,19 +1235,23 @@ function drawGame(ctx) {
     ctx.fillText(fruit.emoji, 0, 0);
     ctx.restore();
   }
-  if (S.lastLM) {
+  let target = null;
+  if (S.gameInput === 'hand' && S.lastHands && S.lastHands.length) {
+    const hand = primaryHand(S.lastHands).hand;
+    const tip = handPoint(hand, 8, S.mirror);
+    if (tip) target = { x: L.offX + tip.x * L.drawW, y: L.offY + tip.y * L.drawH, r: L.drawW * 0.06 };
+  } else if (S.gameInput !== 'hand' && S.lastLM) {
     const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, S.mirror);
-    if (mouth) {
-      const x = L.offX + mouth.x * L.drawW;
-      const y = L.offY + mouth.y * L.drawH;
-      ctx.strokeStyle = 'rgba(255,209,102,.75)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.arc(x, y, L.drawW * 0.075, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    if (mouth) target = { x: L.offX + mouth.x * L.drawW, y: L.offY + mouth.y * L.drawH, r: L.drawW * 0.075 };
+  }
+  if (target) {
+    ctx.strokeStyle = 'rgba(255,209,102,.75)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
   ctx.restore();
 }
@@ -1268,6 +1364,39 @@ function drawHandSkeleton(ctx, hand, primary = false) {
   ctx.restore();
 }
 
+function drawPuppetLens(ctx) {
+  const hands = S.lastHands || [];
+  const L = layout();
+  if (!hands.length) {
+    (S.puppetRigs || []).forEach((rig) => { rig.hasTarget = false; });
+    return;
+  }
+  for (let index = 0; index < Math.min(2, hands.length); index += 1) {
+    const lm = hands[index];
+    const screen = lm.map((_, i) => {
+      const mapped = handLandmarkToScreen(lm, i, L, S.mirror);
+      mapped.z = (lm[i].z || 0) * L.drawW;
+      return mapped;
+    });
+    const metrics = handMetrics(screen, 1, 1);
+    if (!metrics) continue;
+    const rig = S.puppetRigs[index] || (S.puppetRigs[index] = createRig());
+    updateRig(rig, { ...metrics, open: metrics.gesture === 'pinch' ? 0.82 : metrics.open }, 1 / 60);
+    if (metrics.gesture === 'peace' && S.puppetGestures[index] !== 'peace') {
+      const current = CHARACTERS.findIndex((character) => character.id === S.puppetCharacter);
+      S.puppetCharacter = CHARACTERS[(current + 1) % CHARACTERS.length].id;
+      syncPuppetCast();
+      saveSettings();
+      toast('🎭 ' + findCharacter(S.puppetCharacter).name);
+    }
+    S.puppetGestures[index] = metrics.gesture;
+    drawPuppet(ctx, findCharacter(S.puppetCharacter), rig, { props: [] });
+  }
+  for (let index = hands.length; index < (S.puppetRigs || []).length; index += 1) {
+    S.puppetRigs[index].hasTarget = false;
+  }
+}
+
 function drawNails(ctx) {
   const hands = S.lastHands || [];
   const labels = (S.lastHandedness || []).map((handedness, index) => (
@@ -1290,8 +1419,8 @@ function drawNails(ctx) {
   ctx.drawImage(nailsCanvas, 0, 0, innerWidth, innerHeight);
 }
 
-function drawHandOverlay(airCtx, overlayCtx) {
-  air.draw(airCtx, innerWidth, innerHeight);
+function drawHandOverlay(airCtx, overlayCtx, withAir = true) {
+  if (withAir) air.draw(airCtx, innerWidth, innerHeight);
   overlayCtx.clearRect(0, 0, innerWidth, innerHeight);
   if (!S.lastHands || !S.lastHands.length) return;
   const pick = primaryHand(S.lastHands);
@@ -1302,7 +1431,8 @@ function renderOverlay(now) {
   fctx.clearRect(0, 0, innerWidth, innerHeight);
   hctx.clearRect(0, 0, innerWidth, innerHeight);
   const lens = findLens(S.lens);
-  const tracking = trackingOf(lens);
+  const handGame = S.shelf === 'play' && S.gameInput === 'hand';
+  const tracking = handGame || trackingOf(lens) === 'hands' ? 'hands' : 'face';
   if (tracking === 'face' && needsSource(lens)) drawSourceToOrig();
 
   if (tracking === 'face' && S.lastLM && lens.id !== 'none') {
@@ -1320,7 +1450,8 @@ function renderOverlay(now) {
 
   if (tracking === 'hands') {
     if (lens.id === 'nails') drawNails(fctx);
-    else drawHandOverlay(fctx, hctx);
+    else if (lens.id === 'puppet') drawPuppetLens(fctx);
+    else drawHandOverlay(fctx, hctx, lens.id === 'airdraw' && !handGame);
   }
   if (tracking === 'face' && S.shelf === 'scan' && S.lastLM) drawMesh(fctx, S.lastLM);
   if (S.game && S.game.running) drawGame(fctx);
@@ -1533,6 +1664,8 @@ function bindUI() {
 
   $('btnPlay').addEventListener('click', startGame);
   $('btnPlay2').addEventListener('click', startGame);
+  $('inputMouth').addEventListener('click', () => setGameInput('mouth'));
+  $('inputHand').addEventListener('click', () => setGameInput('hand'));
 
   $('btnAbout').addEventListener('click', () => {
     updateReceipt();
@@ -1631,7 +1764,9 @@ function loop(now) {
 
   if (S.lookReady) lookEngine.render(video);
 
-  const tracking = trackingOf(findLens(S.lens));
+  const lens = findLens(S.lens);
+  const handGame = S.shelf === 'play' && S.gameInput === 'hand';
+  const tracking = handGame || trackingOf(lens) === 'hands' ? 'hands' : 'face';
   if (tracking === 'hands') {
     if (S.handReady && now - S.lastDetect >= 1000 / 30) {
       S.lastDetect = now;
@@ -1640,7 +1775,7 @@ function loop(now) {
         ingestHands(result);
       } catch (error) { /* skip this frame */ }
     }
-    if (findLens(S.lens).id === 'airdraw') updateAirDraw();
+    if (lens.id === 'airdraw' && !handGame) updateAirDraw();
   } else if (S.modelReady && now - S.lastDetect >= 1000 / 30) {
     S.lastDetect = now;
     try {
@@ -1649,10 +1784,19 @@ function loop(now) {
     } catch (error) { /* skip this frame */ }
   }
 
-  if (S.game && S.game.running && S.lastLM && S.lastMetrics) {
-    const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, S.mirror);
-    const events = S.game.update(dt, mouth, S.lastMetrics.jawOpen);
-    if (events.length) handleGameEvents(events);
+  if (S.game && S.game.running) {
+    if (S.gameInput === 'hand') {
+      if (S.lastHands && S.lastHands.length) {
+        const hand = primaryHand(S.lastHands).hand;
+        const tip = handPoint(hand, 8, S.mirror);
+        const events = S.game.update(dt, tip, isPinching(hand) ? 1 : 0);
+        if (events.length) handleGameEvents(events);
+      }
+    } else if (S.lastLM && S.lastMetrics) {
+      const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, S.mirror);
+      const events = S.game.update(dt, mouth, S.lastMetrics.jawOpen);
+      if (events.length) handleGameEvents(events);
+    }
   }
 
   renderOverlay(now);
@@ -1695,6 +1839,7 @@ buildCarousel();
 buildStickerTray();
 buildHandColors();
 buildNailPresets();
+buildPuppetCast();
 nailDesign.applyPreset(S.nailPreset);
 buildLooks();
 setIntensity(Math.round(S.lookIntensity * 100));
@@ -1707,5 +1852,6 @@ $('btnTimer').classList.toggle('on', S.timer);
 $('statusModel').textContent = 'on-device';
 updateReceipt();
 updateHandTray();
+updateGameInputUI();
 bindUI();
 updateStackUI();

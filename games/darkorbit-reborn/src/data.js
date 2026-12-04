@@ -53,6 +53,7 @@ export const AMMO = [
   { id: 'mcb50',  name: 'MCB-50',  mult: 3, color: '#22c55e', pack: 150, cost: 4200,  cur: 'credits', leech: 0 },
   { id: 'ucb100', name: 'UCB-100', mult: 4, color: '#f8fafc', pack: 100, cost: 350,   cur: 'uridium', leech: 0 },
   { id: 'sab50',  name: 'SAB-50',  mult: 1, color: '#a855f7', pack: 120, cost: 250,   cur: 'uridium', leech: 0.65 },
+  { id: 'rsb75',  name: 'RSB-75',  mult: 6, color: '#fb7185', pack: 80,  cost: 600,   cur: 'uridium', leech: 0, cd: 3.0 },
 ];
 
 export const ROCKETS = {
@@ -65,7 +66,36 @@ export const EXTENSIONS = [
   { id: 'repair', name: 'E-FR-05', labelEn: 'Repair Bot',      labelIt: 'Bot Riparazione', cd: 18, dur: 5,   cost: 2200, cur: 'uridium', icon: '🔧' },
   { id: 'bomb',   name: 'E-NB-01', labelEn: 'Smartbomb (20% HP)', labelIt: 'Bomba Istantanea (20% HP)', cd: 25, dur: 0, cost: 3500, cur: 'uridium', icon: '☢️', radius: 360 },
   { id: 'invis',  name: 'E-INV-04',labelEn: 'Cloak Field',     labelIt: 'Occultamento',    cd: 20, dur: 6,   cost: 2000, cur: 'uridium', icon: '👻' },
+  { id: 'emp',    name: 'EMP-01',  labelEn: 'EMP Pulse',       labelIt: 'Impulso EMP-01',  cd: 26, dur: 3,   cost: 4000, cur: 'uridium', icon: '⚡', radius: 400 },
 ];
+
+export const DRONE_DESIGNS = {
+  none:     { id: 'none',     name: 'Standard', dmgMult: 1.0,  shdMult: 1.0,  color: null,      cost: 0 },
+  havoc:    { id: 'havoc',    name: 'Havoc',    dmgMult: 1.12, shdMult: 1.0,  color: '#ef4444', cost: 8000 },
+  hercules: { id: 'hercules', name: 'Hercules', dmgMult: 1.0,  shdMult: 1.18, color: '#38bdf8', cost: 8000 },
+};
+
+export const PILOT_SKILLS = [
+  { id: 'fatLaser',     nameEn: 'Fat Lasers (+8% DMG & 3D Beams)',   nameIt: 'Laser Potenziati (+8% DMG & 3D)', max: 5, costDisks: 2 },
+  { id: 'shieldBubble', nameEn: 'Shield Energy (+10% Max Shield)',   nameIt: 'Energia Scudo (+10% Scudo Max)',  max: 5, costDisks: 2 },
+  { id: 'alienHunter',  nameEn: 'Alien Hunter (+12% PvE DMG)',       nameIt: 'Cacciatore Alieni (+12% PvE)',    max: 5, costDisks: 2 },
+  { id: 'mineExpert',   nameEn: 'Explosives (+20% Mines & Bomb)',    nameIt: 'Esplosivi (+20% Mine & Bomba)',   max: 5, costDisks: 2 },
+];
+
+export const PET_GEARS = [
+  { id: 'guard',    nameEn: 'Guard Mode',  nameIt: 'Modalità Guardia', descEn: 'Fires at enemies attacking you.', descIt: 'Spara ai nemici che ti attaccano.' },
+  { id: 'looter',   nameEn: 'Auto-Looter', nameIt: 'Auto-Raccoglitore',descEn: 'Automatically collects nearby boxes.', descIt: 'Raccoglie automaticamente i box vicini.' },
+  { id: 'kamikaze', nameEn: 'Kamikaze',    nameIt: 'Kamikaze AOE',     descEn: 'Charges target & explodes for massive AOE.', descIt: 'Carica il bersaglio ed esplode in AOE.' },
+];
+
+export const GALAXY_GATES = {
+  alpha: { id: 'alpha', name: 'Galaxy Gate Alpha', scale: 1.0,  rewardCr: 80000,  rewardUri: 800,  disks: 3,  unlockDesign: null },
+  beta:  { id: 'beta',  name: 'Galaxy Gate Beta',  scale: 1.6,  rewardCr: 160000, rewardUri: 1600, disks: 6,  unlockDesign: null },
+  gamma: { id: 'gamma', name: 'Galaxy Gate Gamma', scale: 2.3,  rewardCr: 300000, rewardUri: 3000, disks: 10, unlockDesign: null },
+  zeta:  { id: 'zeta',  name: 'Galaxy Gate Zeta',  scale: 2.8,  rewardCr: 450000, rewardUri: 5000, disks: 15, unlockDesign: 'havoc' },
+};
+
+export const AI_ROLES = ['ACE', 'HUNTER', 'SNIPER', 'TANK'];
 
 export const DRONE_DEF = { max: 4, baseCost: 1500, cur: 'uridium', dmg: 90, rate: 1.8, range: 330 };
 

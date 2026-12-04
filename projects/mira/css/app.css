@@ -288,8 +288,20 @@ canvas { display: block; touch-action: none; }
 .hand-size { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--dim); font-weight: 700; }
 .hand-size input[type="range"] { width: 90px; accent-color: var(--cyan); }
 .hand-size output { font-variant-numeric: tabular-nums; color: var(--text); min-width: 16px; }
-.hand-tray.nails .hand-row { display: none; }
+.hand-tray.nails .hand-row, .hand-tray.puppet .hand-row { display: none; }
 .hand-tray:not(.nails) .nail-row { display: none; }
+.hand-tray:not(.puppet) .puppet-row { display: none; }
+.puppet-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.puppet-cast { display: flex; gap: 5px; overflow-x: auto; max-width: 100%; padding: 2px; scrollbar-width: none; }
+.puppet-cast::-webkit-scrollbar { display: none; }
+.puppet-chip {
+  flex: none; border: 1px solid var(--line); background: rgba(255,255,255,.05);
+  border-radius: 10px; padding: 6px 8px; color: var(--dim); cursor: pointer;
+  font-size: 9px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 48px;
+}
+.puppet-chip .emoji { font-size: 19px; line-height: 1; }
+.puppet-chip.on { border-color: var(--magenta); background: rgba(255,95,158,.16); color: #fff; }
 .nail-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .nail-presets { display: flex; gap: 6px; flex-wrap: wrap; }
 .nail-preset {
@@ -344,6 +356,8 @@ canvas { display: block; touch-action: none; }
 .palette-result .detail { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 9.5px; color: var(--faint); margin-top: 4px; }
 .palette-result .detail b { color: var(--text); font-weight: 800; }
 .play-card p { font-size: 10.5px; color: var(--dim); line-height: 1.55; }
+.game-input { display: flex; gap: 6px; }
+.game-input .glass-btn.on { border-color: var(--gold); background: rgba(255,209,102,.12); color: #fff; box-shadow: 0 0 14px rgba(255,209,102,.18); }
 
 /* studio */
 .studio-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: 100%; max-width: 860px; }

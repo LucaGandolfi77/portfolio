@@ -80,6 +80,13 @@ const STRINGS = {
     placeBid: 'Place Bid (+25k CR)',
     jackpotBattle: 'Jackpot Arena (30x3)',
     jackpotDesc: '90 ships (30 per company) in a giant 6400×4800 arena, no respawns. Last company triggers All-vs-All!',
+    petTab: 'P.E.T. 10',
+    bioTab: 'Pilot Bio',
+    cbsTab: 'Clan Station',
+    spaceball: 'Spaceball Event',
+    spaceballDesc: 'Push the golden Spaceball into your faction portal for a shower of Booty Boxes & RSB-75!',
+    logDisks: 'Log-Disks',
+    droneDesign: 'Drone Design',
   },
   it: {
     gameTitle: 'DARKORBIT REBORN',
@@ -158,6 +165,13 @@ const STRINGS = {
     placeBid: 'Offri (+25k CR)',
     jackpotBattle: 'Arena Jackpot (30x3)',
     jackpotDesc: '90 navi (30 per ditta) in mappa gigante 6400×4800, senza respawn. Ultima ditta = Tutti vs Tutti!',
+    petTab: 'P.E.T. 10',
+    bioTab: 'Albero Abilità',
+    cbsTab: 'Stazione Clan',
+    spaceball: 'Evento Spaceball',
+    spaceballDesc: 'Spingi la Spaceball dorata nel tuo portale per una pioggia di Booty Box e RSB-75!',
+    logDisks: 'Log-Disk',
+    droneDesign: 'Design Droni',
   },
 };
 

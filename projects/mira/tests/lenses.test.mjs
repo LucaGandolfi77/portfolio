@@ -18,6 +18,7 @@ test('registry delle lenti: ID unici e categorie valide', () => {
   assert.ok(LENSES.some((lens) => lens.kind === 'reaction'));
   assert.ok(LENSES.some((lens) => lens.kind === 'warp'));
   assert.ok(LENSES.some((lens) => lens.tracking === 'hands'));
+  assert.equal(lensesFor('hands').length, 3);
 });
 
 test('sticker unici e offset limitati', () => {

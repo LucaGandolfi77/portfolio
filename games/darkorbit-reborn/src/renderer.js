@@ -4,7 +4,7 @@
 import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { clone as cloneSkinned } from '../../_vendor/three-addons/SkeletonUtils.js';
-import { FACTIONS, MAPS, ORES, SHIP_SKINS, WORLD } from './data.js';
+import { DRONE_DESIGNS, FACTIONS, MAPS, ORES, SHIP_SKINS, WORLD } from './data.js';
 
 export const WORLD_SCALE = 0.05; // 3600x2600 -> 180x130 Three.js units
 
@@ -18,6 +18,7 @@ const MODEL_PATHS = {
   goliath:      './assets/models/ships/goliath.glb',
   citadel:      './assets/models/ships/citadel.glb',
   drone_iris:   './assets/models/ships/drone_iris.glb',
+  pet10:        './assets/models/ships/pet10.glb',
   streuner:     './assets/models/aliens/streuner.glb',
   lordakia:     './assets/models/aliens/lordakia.glb',
   saimon:       './assets/models/aliens/saimon.glb',
@@ -32,6 +33,8 @@ const MODEL_PATHS = {
   portal:       './assets/models/structures/portal.glb',
   station:      './assets/models/structures/station.glb',
   blackhole:    './assets/models/structures/blackhole.glb',
+  cbs_station:  './assets/models/structures/cbs_station.glb',
+  spaceball:    './assets/models/structures/spaceball.glb',
   planet_mars:  './assets/models/structures/planet_mars.glb',
   planet_earth: './assets/models/structures/planet_earth.glb',
   planet_venus: './assets/models/structures/planet_venus.glb',
@@ -45,6 +48,8 @@ const MODEL_PATHS = {
   cargo_box:          './assets/models/props/cargo_box.glb',
   instant_shield:     './assets/models/vfx/instant_shield.glb',
   smart_bomb:         './assets/models/vfx/smart_bomb.glb',
+  emp_pulse:          './assets/models/vfx/emp_pulse.glb',
+  mine_tactical:      './assets/models/vfx/mine_tactical.glb',
 };
 
 export class SpaceRenderer {
@@ -303,6 +308,10 @@ export class SpaceRenderer {
         this._spawnBurst(ev.x, ev.y, 0xf43f5e, 34);
         this._spawnShockwave(ev.x, ev.y, 0xfb923c, ev.radius * WORLD_SCALE);
         this._spawnBlenderVfx('smart_bomb', ev.x, ev.y, 1.0, 1.0);
+      } else if (ev.type === 'empPulse') {
+        this.shake = 1.2;
+        this._spawnShockwave(ev.x, ev.y, 0x38bdf8, ev.radius * WORLD_SCALE);
+        this._spawnBlenderVfx('emp_pulse', ev.x, ev.y, 1.0, 1.0);
       } else if (ev.type === 'instantShield') {
         this._spawnBurst(ev.x, ev.y, 0xfacc15, 14);
       } else if (ev.type === 'pulsar') {
@@ -384,11 +393,17 @@ export class SpaceRenderer {
       const rec = this._syncEntity('player', state.shipId, p.x, p.y, p.angle, p.bank, 1.0, dt, p.boosting ? 2.2 : 1.0, skin.primary, skin.accent);
       rec.group.visible = p.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
 
+      const droneDesign = DRONE_DESIGNS[state.droneDesign] || DRONE_DESIGNS.none;
       for (let i = 0; i < state.drones; i++) {
         const did = `drone_${i}`;
         activeIds.add(did);
         const { dx, dy } = this._droneOffset(state.droneFormation, i, state.drones, state.droneAngle, p.angle);
-        this._syncEntity(did, 'drone_iris', p.x + dx, p.y + dy, p.angle, 0, 0.9, dt, 1.0);
+        this._syncEntity(did, 'drone_iris', p.x + dx, p.y + dy, p.angle, 0, 0.9, dt, 1.0, droneDesign.color, droneDesign.color);
+      }
+
+      if (state.pet?.owned && state.pet.respawnTimer <= 0) {
+        activeIds.add('pet10');
+        this._syncEntity('pet10', 'pet10', state.pet.x, state.pet.y, state.pet.angle, 0, 1.05, dt, 1.2);
       }
     }
 
@@ -428,6 +443,21 @@ export class SpaceRenderer {
       const bid = `bh_${m.id}`;
       activeIds.add(bid);
       this._syncEntity(bid, 'blackhole', m.blackHole.x, m.blackHole.y, 0, 0, 2.4, dt, 1.0);
+    }
+
+    if (state.cbs?.built && state.mapId === '4-4') {
+      activeIds.add('cbs_44');
+      this._syncEntity('cbs_44', 'cbs_station', state.cbs.x, state.cbs.y, 0, 0, 2.0, dt, 1.0, null, FACTIONS[state.cbs.faction]?.color);
+    }
+
+    if (state.spaceball) {
+      activeIds.add('spaceball');
+      this._syncEntity('spaceball', 'spaceball', state.spaceball.x, state.spaceball.y, 0, 0, 1.6, dt, 1.2);
+    }
+
+    for (const mn of state.mines || []) {
+      activeIds.add(mn.id);
+      this._syncEntity(mn.id, 'mine_tactical', mn.x, mn.y, 0, 0, 1.0, dt, 1.4);
     }
 
     for (const a of state.aliens) {
@@ -492,17 +522,31 @@ export class SpaceRenderer {
     while (this.laserPool.length) {
       this.vfxGroup.remove(this.laserPool.pop());
     }
+    const fatLevel = state.skills?.fatLaser || 0;
     for (const l of state.lasers) {
-      const pts = [
-        new THREE.Vector3(l.x0 * WORLD_SCALE, 0.25, l.y0 * WORLD_SCALE),
-        new THREE.Vector3(l.x1 * WORLD_SCALE, 0.25, l.y1 * WORLD_SCALE),
-      ];
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: l.color })
-      );
-      this.vfxGroup.add(line);
-      this.laserPool.push(line);
+      const v0 = new THREE.Vector3(l.x0 * WORLD_SCALE, 0.25, l.y0 * WORLD_SCALE);
+      const v1 = new THREE.Vector3(l.x1 * WORLD_SCALE, 0.25, l.y1 * WORLD_SCALE);
+      if (fatLevel > 0) {
+        const dir = new THREE.Vector3().subVectors(v1, v0);
+        const len = dir.length();
+        if (len > 0.01) {
+          const beam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06 + fatLevel * 0.018, 0.06 + fatLevel * 0.018, len, 6),
+            new THREE.MeshBasicMaterial({ color: l.color })
+          );
+          beam.position.copy(v0).addScaledVector(dir, 0.5);
+          beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+          this.vfxGroup.add(beam);
+          this.laserPool.push(beam);
+        }
+      } else {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([v0, v1]),
+          new THREE.LineBasicMaterial({ color: l.color })
+        );
+        this.vfxGroup.add(line);
+        this.laserPool.push(line);
+      }
     }
 
     for (const pr of state.projectiles) {

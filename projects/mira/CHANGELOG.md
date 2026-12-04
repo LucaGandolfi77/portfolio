@@ -4,18 +4,28 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-04
+## [0.3.0] - 2026-12-04
 
 ### Added
 
-- HANDS lens category with **Air Draw** and **Nail Art**. Air Draw adds lazy `HandLandmarker` (7.5 MB), index-finger drawing, pinch-to-lift, six colours, brush size, undo and clear. Nail Art reuses the existing design presets, back-of-hand detector and nail renderer. Both are composited into captures and the shareable stack.
-- Pure `hands.js` module with hand span, pinch detection, landmark mapping, primary-hand selection and a capped Air Draw stroke store.
-- Lazy hand-model loading with a clear status, runtime service-worker cache and retry on failure.
+- **Nail Art** HANDS lens: six presets, back-of-hand detection and the original nail renderer from Nail Art AR.
+- **Puppet** HANDS lens: Virtual Puppeteer's 12 characters, rig and renderer, with pinch-to-talk and peace-to-switch.
+- Snack Attack input selector: mouth or hand. In Hand mode the same game reads the index fingertip and catches fruit with a pinch.
+- "Now in MIRA" catalogue links for Air Canvas, Nail Art AR and Virtual Puppeteer; their original URLs stay live.
+- Lazy hand-model loading reused by all three HANDS lenses and the hand game, with a clear status and runtime service-worker cache.
 
 ### Changed
 
 - Lens manifest now carries a `tracking` profile; face and hand detection are mutually exclusive per lens, while looks keep stacking.
-- MIRA version and PWA cache bumped to 0.2.0.
+- MIRA version and PWA cache bumped to 0.3.0.
+
+## [0.2.0] - 2026-12-04
+
+### Added
+
+- HANDS lens category and **Air Draw**: lazy `HandLandmarker` (7.5 MB), index-finger drawing, pinch-to-lift, six colours, brush size, undo and clear. Strokes are composited into captures and the shareable stack.
+- Pure `hands.js` module with hand span, pinch detection, landmark mapping, primary-hand selection and a capped Air Draw stroke store.
+- Lazy hand-model loading with a status, runtime cache and retry on failure.
 
 ## [0.1.0] - 2026-12-04
 

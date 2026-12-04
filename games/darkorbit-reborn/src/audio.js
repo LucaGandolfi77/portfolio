@@ -72,6 +72,7 @@ class SoundFX {
       else if (ev.type === 'explosion') this.noise(0.32, 0.16);
       else if (ev.type === 'nuke' || ev.type === 'smartbomb') { this.noise(0.55, 0.24); this.tone(110, 32, 0.45, 'sine', 0.18); }
       else if (ev.type === 'instantShield') { this.tone(360, 880, 0.22, 'triangle', 0.12); }
+      else if (ev.type === 'empPulse') { this.tone(1100, 140, 0.35, 'sawtooth', 0.15); }
       else if (ev.type === 'pickup') this.tone(520, 980, 0.11, 'sine', 0.07);
       else if (ev.type === 'warp') this.tone(180, 1200, 0.35, 'sine', 0.1);
       else if (ev.type === 'levelUp') {
