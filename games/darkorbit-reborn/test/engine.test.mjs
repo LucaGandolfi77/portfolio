@@ -243,7 +243,9 @@ test('IMMORTAL code restores HP at <=1, quickbar shield/bomb/EMP/mine, and RSB-7
   assert.equal(e.redeemCode('IMMORTAL').ok, true);
   assert.equal(e.state.immortalMode, true);
 
-  // Survives massive damage and restores to max HP
+  // Survives massive damage outside peace zone and restores to max HP
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
   const maxHp = e.getComputedStats().maxHp;
   e.damagePlayer(999999);
   assert.equal(e.state.player.alive, true, 'Player cannot die in IMMORTAL mode');
@@ -312,4 +314,34 @@ test('Pirate maps (5-1, 5-3), Strange sectors (M-1, V-0), and Multi-Part Dreadno
   assert.equal(dn.shieldsDown, true, 'All 4 generators destroyed drops Dreadnought shields');
   e.fireLaserAtDreadCore(dn, e.getComputedStats());
   assert.ok(dn.hp < hp0, 'Dreadnought core takes damage once shields are down');
+});
+
+test('Portal No-Combat Zone protects home-company ships but NOT enemies', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('HomeGuard', 'mmo'); // Home map is 1-1 (MMO)
+  const portal11 = { x: 3180, y: 420 };
+
+  // MMO player near portal on 1-1 is in Peace Zone -> takes 0 damage
+  e.state.player.x = portal11.x;
+  e.state.player.y = portal11.y;
+  const hp0 = e.state.player.hp;
+  assert.equal(e.isInPeaceZone(portal11.x, portal11.y, 'mmo'), true);
+  e.damagePlayer(500);
+  assert.equal(e.state.player.hp, hp0, 'Home-company player takes 0 damage in portal NAZ');
+
+  // EIC enemy near portal on 1-1 is NOT in Peace Zone -> takes full damage!
+  const enemy = e.spawnRivalPilot('eic', 'hunter', portal11.x, portal11.y);
+  const eHp0 = enemy.hp + enemy.shield;
+  assert.equal(e.isInPeaceZone(portal11.x, portal11.y, 'eic'), false);
+  e.damageRivalPilot(enemy, 500, 'laser');
+  assert.ok(enemy.hp + enemy.shield < eHp0, 'Enemy pilot is NOT protected at foreign portal');
+
+  // MMO player near portal on 2-1 (EIC map) is NOT in Peace Zone -> takes damage!
+  e.buildMapEntities('2-1');
+  e.state.player.x = 3180;
+  e.state.player.y = 420;
+  const hp21 = e.state.player.hp + e.state.player.shield;
+  assert.equal(e.isInPeaceZone(3180, 420, 'mmo'), false);
+  e.damagePlayer(500);
+  assert.ok(e.state.player.hp + e.state.player.shield < hp21, 'Invader is NOT protected on enemy map portal');
 });

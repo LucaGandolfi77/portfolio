@@ -42,6 +42,8 @@ export function runSelfTests() {
   check('3. Combat, ammo multipliers & rewards', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Tester', 'mmo');
+    e.state.player.x = 1200;
+    e.state.player.y = 1200;
     e.state.aliens = [];
     const a = e.spawnAlien('streuner', e.state.player.x + 80, e.state.player.y);
     e.state.targetId = a.id;
@@ -168,6 +170,13 @@ export function runSelfTests() {
     assert(dn && dn.nodes.length === 4 && !dn.shieldsDown, 'X-9 Dreadnought spawned with 4 generators');
     for (const nd of dn.nodes) e.damageDreadNode(nd, 999999);
     assert(dn.shieldsDown === true, 'Destroying all 4 nodes disables Dreadnought shields');
+  });
+
+  check('16. Portal No-Combat Zone (home only, not enemies)', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('NAZ', 'mmo');
+    assert(e.isInPeaceZone(3180, 420, 'mmo') === true, 'MMO protected at 1-1 portal');
+    assert(e.isInPeaceZone(3180, 420, 'eic') === false, 'EIC NOT protected at 1-1 portal');
   });
 
   lines.push('');

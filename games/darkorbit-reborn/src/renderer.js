@@ -803,6 +803,15 @@ export class SpaceRenderer {
       ctx.stroke();
     }
     for (const pt of m.portals) {
+      if (m.faction && m.faction === state.faction) {
+        ctx.strokeStyle = 'rgba(56,189,248,0.28)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 190, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();

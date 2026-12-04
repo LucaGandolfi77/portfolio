@@ -376,6 +376,15 @@ export class GameEngine {
     }
   }
 
+  isInPeaceZone(x, y, shipFaction, map = MAPS[this.state?.mapId]) {
+    if (!map || !map.faction || shipFaction !== map.faction) return false;
+    if (map.station && dist(x, y, map.station.x, map.station.y) <= 240) return true;
+    for (const pt of map.portals || []) {
+      if (dist(x, y, pt.x, pt.y) <= 190) return true;
+    }
+    return false;
+  }
+
   getMapBounds(mapId = this.state?.mapId) {
     const m = MAPS[mapId];
     return {
@@ -1418,6 +1427,7 @@ export class GameEngine {
       p.y = clamp(p.y, 40, bounds.height - 40);
 
       // Auto-repair hull automatically when stationary & out of combat
+      p.inPeaceZone = this.isInPeaceZone(p.x, p.y, s.faction, m);
       const isStopped = len <= 0.05 && !s.waypoint && Math.hypot(p.vx, p.vy) < 8;
       if (isStopped && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
         p.autoRepairing = true;
@@ -1436,8 +1446,8 @@ export class GameEngine {
       }
     }
 
-    // Player auto-fire (targets dreadnought nodes/core, aliens, hostile pilots, spaceball, or asteroids)
-    if (p.alive && s.autoFire && s.targetId && s.empLockTimer <= 0) {
+    // Player auto-fire (disabled while inside own company Peace Zone)
+    if (p.alive && s.autoFire && s.targetId && s.empLockTimer <= 0 && !p.inPeaceZone) {
       const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
       const isBall = s.targetId === 'spaceball' && s.spaceball;
       const dn = s.dreadnought && s.dreadnought.alive ? s.dreadnought : null;
@@ -1831,8 +1841,9 @@ export class GameEngine {
 
   damageRivalPilot(rival, rawDmg, src = 'laser', bypass = 0) {
     const s = this.state;
-    if (rival.invulnTimer > 0) {
-      this.emit('dmgNum', { x: rival.x, y: rival.y, amount: 0, color: '#facc15' });
+    const m = MAPS[s.mapId];
+    if (rival.invulnTimer > 0 || this.isInPeaceZone(rival.x, rival.y, rival.faction, m)) {
+      this.emit('dmgNum', { x: rival.x, y: rival.y, amount: 0, color: '#38bdf8' });
       return;
     }
     let rem = rawDmg;
@@ -1872,7 +1883,8 @@ export class GameEngine {
   damagePlayer(rawDmg) {
     const s = this.state;
     const p = s.player;
-    if (!p.alive || p.invulnTimer > 0) return;
+    const m = MAPS[s.mapId];
+    if (!p.alive || p.invulnTimer > 0 || this.isInPeaceZone(p.x, p.y, s.faction, m)) return;
 
     const ship = this.getShipDef();
     if (ship.ability === 'alienRes35') rawDmg = Math.round(rawDmg * 0.65);
@@ -1992,7 +2004,7 @@ export class GameEngine {
       if (a.typeId === 'protegit' && a.ownerCubikonId) {
         const owner = s.aliens.find((x) => x.id === a.ownerCubikonId);
         const dP = dist(a.x, a.y, p.x, p.y);
-        const canSee = p.alive && p.cloakTimer <= 0 && (!m.station || dist(p.x, p.y, m.station.x, m.station.y) > 220);
+        const canSee = p.alive && p.cloakTimer <= 0 && !this.isInPeaceZone(p.x, p.y, s.faction, m);
         if (owner && !owner.protegitTriggered && dP > 240) {
           a.orbitAngle = (a.orbitAngle || 0) + dt * 1.4;
           const tx = owner.x + Math.cos(a.orbitAngle) * 115;
@@ -2020,7 +2032,7 @@ export class GameEngine {
       }
 
       const d = dist(a.x, a.y, p.x, p.y);
-      const canSeePlayer = p.alive && p.cloakTimer <= 0 && (!m.station || dist(p.x, p.y, m.station.x, m.station.y) > 220);
+      const canSeePlayer = p.alive && p.cloakTimer <= 0 && !this.isInPeaceZone(p.x, p.y, s.faction, m);
 
       if (canSeePlayer && (d < a.aggro || m.isGate || a.isRoyaleBot)) {
         const ang = Math.atan2(p.y - a.y, p.x - a.x);
@@ -2054,7 +2066,7 @@ export class GameEngine {
     const bounds = this.getMapBounds();
     const isJackpot = s.event?.type === 'jackpot';
     const isFfa = isJackpot && s.event.ffa;
-    const playerSafe = m.station && dist(p.x, p.y, m.station.x, m.station.y) < 230;
+    const playerSafe = this.isInPeaceZone(p.x, p.y, s.faction, m);
 
     // Squad Focus-Fire: each company shares a priority target when clustered
     const factionFocus = {};
@@ -2131,6 +2143,7 @@ export class GameEngine {
       for (const other of s.pilots) {
         if (other.id === pl.id) continue;
         if (!isFfa && other.faction === pl.faction) continue;
+        if (this.isInPeaceZone(other.x, other.y, other.faction, m)) continue;
         const doDist = dist(pl.x, pl.y, other.x, other.y);
         if (doDist < 320) nearbyEnemies++;
         if (doDist < searchRange) {
@@ -2174,7 +2187,7 @@ export class GameEngine {
           pl.y += Math.sin(orbitAng) * moveSpd * 0.88 * dt;
         }
 
-        if (bestTarget.d <= 340 && pl.fireCd <= 0 && (pl.empStunTimer || 0) <= 0) {
+        if (bestTarget.d <= 340 && pl.fireCd <= 0 && (pl.empStunTimer || 0) <= 0 && !this.isInPeaceZone(pl.x, pl.y, pl.faction, m)) {
           pl.fireCd = 0.78;
           pl.inCombatTimer = 4.0;
           let shotDmg = pl.dmg;

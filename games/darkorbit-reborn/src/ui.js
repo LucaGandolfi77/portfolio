@@ -135,6 +135,7 @@ function updateHUD() {
 
   el('hudLevel').textContent = `${t('level')} ${s.level}`;
   el('hudImmortal').classList.toggle('hidden', !s.immortalMode);
+  el('hudPeace').classList.toggle('hidden', !p.inPeaceZone);
   el('hudAutoRep').classList.toggle('hidden', !p.autoRepairing);
   el('hudPilot').textContent = `[${s.faction.toUpperCase()}] ${s.callsign}`;
   el('hudWanted').textContent = s.wanted > 0 ? '★'.repeat(s.wanted) : '';
