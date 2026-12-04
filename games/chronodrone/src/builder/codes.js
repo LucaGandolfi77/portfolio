@@ -1,7 +1,7 @@
 /* Share codes for tracks and ghosts. A code is text from a stranger: everything in it is
  * checked and clamped, and nothing else survives. */
 export const LIMITS = { gates: 12, minGates: 2, laps: 5, name: 30, points: 3000, code: 80000 };
-export const WORLD_IDS = ['hangar', 'giza', 'colosseum', 'fjord', 'kyoto', 'workshop', 'steam', 'jade', 'neon', 'shard', 'abyss', 'selene', 'paper', 'dino'];
+export const WORLD_IDS = ['hangar', 'giza', 'colosseum', 'fjord', 'kyoto', 'workshop', 'steam', 'jade', 'neon', 'shard', 'abyss', 'selene', 'paper', 'dino', 'fracture'];
 const GHOST_HZ = 10;
 
 const number = (v, low, high) => {

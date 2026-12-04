@@ -1,12 +1,13 @@
 /* Touch, keyboard and gamepad. Whoever moved last owns the sticks. */
-import { leftStick, neutral, padSticks, rightStick } from './sticks.js';
+import { deadzone, leftStick, neutral, padSticks, rightStick } from './sticks.js';
+import { mapSticks, validMap } from './calibrate.js';
 import { clamp } from '../sim/math.js';
 
 const KEYS = { Space: 'arm', KeyR: 'reset', KeyM: 'mode', KeyC: 'camera', KeyF: 'phase', Escape: 'pause', KeyP: 'pause' };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const PAD = { 0: 'arm', 1: 'phase', 3: 'reset', 5: 'mode', 4: 'camera', 9: 'pause' };
 
-export function createControls({ zones, getMode, onAction }) {
+export function createControls({ zones, getMode, onAction, getRadio = () => null }) {
   let state = neutral(getMode());
   let source = 'touch';
   let enabled = false;
@@ -86,8 +87,10 @@ export function createControls({ zones, getMode, onAction }) {
       if (down && !pressed.has(index)) { pressed.add(index); source = 'pad'; onAction(action); }
       else if (!down) pressed.delete(index);
     }
-    const sticks = padSticks(pad.axes);
-    if (Math.abs(sticks.yaw) + Math.abs(sticks.roll) + Math.abs(sticks.pitch) + Math.abs(pad.axes[1] ?? 0) > 0.25) source = 'pad';
+    const radio = getRadio();
+    const sticks = validMap(radio) ? mapSticks(pad.axes, radio, deadzone) : padSticks(pad.axes);
+    const lifted = validMap(radio) ? sticks.throttle : Math.abs(pad.axes[1] ?? 0);
+    if (Math.abs(sticks.yaw) + Math.abs(sticks.roll) + Math.abs(sticks.pitch) + lifted > 0.25) source = 'pad';
     if (source === 'pad' && enabled) Object.assign(state, sticks);
   }
 

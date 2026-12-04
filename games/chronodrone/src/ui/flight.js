@@ -10,6 +10,9 @@ import { createRun, levelFor, progress, tick } from '../missions/engine.js';
 import { traceAt } from '../missions/modes.js';
 import { createPilot } from '../missions/autopilot.js';
 import { stars } from './missions.js';
+import { createCalibration, validMap } from '../input/calibrate.js';
+import { THEMES, themes } from '../missions/atlas.js';
+import { emptySave } from '../missions/progress.js';
 import { load, store } from '../../../_kit/storage.js';
 
 const KEY = 'chronodrone.settings.v1';
@@ -37,6 +40,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
   const controls = createControls({
     zones: { left: $('zone-left'), right: $('zone-right') },
     getMode: () => mode,
+    getRadio: () => settings.radio,
     onAction: name => { if (active) actions[name](); }
   });
 
@@ -150,7 +154,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     const s = run.state;
     for (const a of mission.actors ?? []) {
       const there = actorAt(a, run.time);
-      list.push(at(a.id, 'diver', there, { open: there.open }));
+      list.push(a.fall ? at(a.id, 'diver', there, { open: there.open }) : at(a.id, 'hazard', there, { size: a.hit }));
     }
     if (o.type === 'ball') list.push(at('ball', 'ball', s.ball.pos), at('goal', 'goal', o.hoop, { yaw: o.hoop.yaw }));
     if (o.type === 'deliver') {
@@ -213,13 +217,14 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
 
   function showResult() {
     const done = run.status === 'done';
-    if (done) keepGhost();
+    if (done && !settings.slow) keepGhost();
     $('results-replay').hidden = tape.length < 30;
-    result = done && !demo ? onFinish(run) : { earned: 0, next: null };
+    // slow-motion practice leaves no record
+    result = done && !demo && !settings.slow ? onFinish(run) : { earned: 0, next: null, practice: Boolean(done && settings.slow) };
     const q = key => i18n.t(`quest.${key}`);
     $('results-title').textContent = demo ? q('demoOver') : done ? q('done') : q(`fail.${run.reason}`);
     $('results-stars').textContent = done && !demo ? stars(run.stars) : '';
-    $('results-text').textContent = done ? `${run.time.toFixed(1)} s${demo ? '' : ` · +${result.earned} FP · ${q('rank')} ${result.rank}`}` : '';
+    $('results-text').textContent = done ? `${run.time.toFixed(1)} s${result.practice ? ` · ${t('practice')}` : demo ? '' : ` · +${result.earned} FP · ${q('rank')} ${result.rank}`}` : '';
     $('results-next').hidden = !result.next;
     $('results-retry').textContent = demo ? q('tryIt') : q('retry');
     $('results').hidden = false;
@@ -232,7 +237,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     paused = on;
     $('pause').hidden = !on;
     controls.setEnabled(!on);
-    if (on) { controls.read(0).yaw = 0; $('b-resume').focus(); } else document.activeElement?.blur();
+    if (on) { controls.read(0).yaw = 0; $('b-resume').focus({ preventScroll: true }); $('pause').scrollTop = 0; } else document.activeElement?.blur();
   }
 
   async function awake(on) {
@@ -285,6 +290,62 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     $(id).addEventListener('click', () => { actions[name](); $(id).blur(); });
   }
   $('b-resume').addEventListener('click', () => setPaused(false));
+
+  /* accessibility, quality and cosmetics */
+  settings.palette ??= 'standard';
+  settings.contrast ??= false;
+  settings.calm ??= matchMedia('(prefers-reduced-motion: reduce)').matches;
+  settings.slow ??= false;
+  settings.tier ??= 'auto';
+  settings.theme ??= 'classic';
+  function dress() {
+    const theme = THEMES.find(x => x.id === settings.theme) ?? THEMES[0];
+    $('flight').style.setProperty('--osd', theme.color);
+    $('flight').classList.toggle('contrast', settings.contrast);
+    world.configure({ palette: settings.palette, reducedMotion: settings.calm, tier: settings.tier });
+  }
+  function options() {
+    const earned = themes(load('chronodrone.progress.v1', emptySave()));
+    if (!earned.some(x => x.id === settings.theme)) settings.theme = 'classic';
+    $('s-theme').replaceChildren(...earned.map(x => new Option(t(`themes.${x.id}`), x.id)));
+    $('s-palette').replaceChildren(...['standard', 'safe'].map(id => new Option(t(`palettes.${id}`), id)));
+    $('s-tier').replaceChildren(...['auto', 'low', 'medium', 'high'].map(id => new Option(t(`tiers.${id}`), id)));
+    for (const name of ['theme', 'palette', 'tier']) $(`s-${name}`).value = settings[name];
+  }
+  for (const name of ['theme', 'palette', 'tier']) {
+    $(`s-${name}`).addEventListener('change', e => { settings[name] = e.target.value; save(); dress(); mark(); });
+  }
+  for (const name of ['contrast', 'calm', 'slow']) {
+    $(`s-${name}`).checked = settings[name];
+    $(`s-${name}`).addEventListener('change', e => { settings[name] = e.target.checked; save(); dress(); });
+  }
+
+  /* the radio wizard: one button, one stick at a time */
+  let wizard = null;
+  const pad = () => [...(navigator.getGamepads?.() ?? [])].find(Boolean);
+  const radioSay = key => { $('radio-msg').textContent = key ? t(`radio.${key}`) : ''; };
+  function radioLabels() {
+    $('b-radio').textContent = t(wizard ? 'radio.next' : 'radio.start');
+    $('b-radio-reset').hidden = !validMap(settings.radio);
+    $('b-radio-reset').textContent = t('radio.reset');
+  }
+  $('b-radio').addEventListener('click', () => {
+    const device = pad();
+    if (!device) { wizard = null; radioSay('none'); radioLabels(); return; }
+    if (!wizard) {
+      wizard = createCalibration();
+      radioSay(wizard.step);
+    } else if (!wizard.take(device.axes)) radioSay(`${wizard.step}`);
+    else if (wizard.step) radioSay(wizard.step);
+    else {
+      settings.radio = wizard.result();
+      wizard = null;
+      save();
+      radioSay('done');
+    }
+    radioLabels();
+  });
+  $('b-radio-reset').addEventListener('click', () => { delete settings.radio; wizard = null; save(); radioSay(''); radioLabels(); });
   $('b-menu').addEventListener('click', stop);
   document.addEventListener('visibilitychange', () => {
     if (!active) return;
@@ -324,6 +385,11 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     $('flight').hidden = false;
     $('s-mode').value = mode;
     $('s-mode').disabled = locked();
+    wizard = null;
+    radioSay('');
+    radioLabels();
+    options();
+    dress();
     actions.reset();
     setPaused(false);
     awake(true);
@@ -392,7 +458,7 @@ export function createFlight({ world, i18n, onExit, onFinish }) {
     const waiting = portrait();
     $('rotate').hidden = !waiting;
     if (!paused && !waiting) {
-      accumulator += dt;
+      accumulator += settings.slow ? dt / 2 : dt;
       while (accumulator >= STEP) {
         if (pilot && run.status === 'running') input = pilot(quad, run, mode, PRESETS.freestyle, STEP);
         step(quad, input, { mode, rates: demo ? PRESETS.freestyle : PRESETS[settings.rates] });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { LEVELS } from '../src/worlds/index.js';
 import eras from '../src/missions/data/eras.js';
 import eras2 from '../src/missions/data/eras2.js';
+import finale from '../src/missions/data/finale.js';
 import { environment, spawnQuad } from '../src/sim/env.js';
 import school from '../src/missions/data/school.js';
 import jobs from '../src/missions/data/hangar.js';
@@ -16,7 +17,7 @@ import { buildColliders, collide } from '../src/sim/collide.js';
 import { PRESETS } from '../src/sim/rates.js';
 import { vec } from '../src/sim/math.js';
 
-const all = [...school, ...jobs, ...eras, ...eras2, ...arcade];
+const all = [...school, ...jobs, ...eras, ...eras2, ...finale, ...arcade];
 const rates = PRESETS.freestyle;
 
 function fly(mission) {
@@ -171,4 +172,17 @@ test('a crash or running out of time fails the mission', () => {
   crashed.started = true;
   tick(crashed, quad, { speed: 9, gate: -1 }, STEP);
   assert.equal(crashed.reason, 'crash');
+});
+
+test('a boss flight ends on the third knock, and the Fracture waits for 45 shards', () => {
+  const boss = finale.find(m => m.id === 'boss-01');
+  const run = createRun(boss);
+  const quad = createQuad(vec(0, 3, 0));
+  quad.armed = true;
+  for (let i = 0; i < 3; i++) tick(run, quad, { speed: 2, gate: -1 }, STEP);
+  assert.equal(run.reason, 'hits');
+  const first = finale.find(m => m.id === 'fracture-01');
+  assert.ok(!unlocked(emptySave(), first, 44) && unlocked(emptySave(), first, 45));
+  const others = [...jobs, ...eras, ...eras2].filter(m => m.shards).reduce((n, m) => n + m.shards, 0);
+  assert.ok(others >= 45, `only ${others} shards before the finale`);
 });

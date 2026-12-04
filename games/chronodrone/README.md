@@ -72,3 +72,10 @@ the Maya collapse boss, cenote dives (the water is flat), race layouts per world
 optional ghost, validated on import), a weekly track and a Daily Anomaly generated from the
 date (both gate courses), and a replay of any finished flight with clip recording where the browser has
 MediaRecorder. Tracks and ghosts live in localStorage; there is no online leaderboard.
+
+**P8** (finale): The Fracture (four flights behind 45 Chrono Shards) and three boss flights
+that end on the third knock; the Atlas of Times, filled from completed jobs; OSD colours by
+rank; colour-blind gate colours, high-contrast OSD, reduced motion, slow-motion practice
+(unrecorded), a graphics tier picker and a radio calibration wizard.
+Not done: the Web Worker sim (the sim stays on the main thread), the device matrix and a
+Lighthouse run.

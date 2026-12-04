@@ -3,8 +3,10 @@ import school from '../missions/data/school.js';
 import jobs from '../missions/data/hangar.js';
 import eras from '../missions/data/eras.js';
 import eras2 from '../missions/data/eras2.js';
+import finale from '../missions/data/finale.js';
 import arcade, { KINDS } from '../missions/data/arcade.js';
 import { WORLDS } from '../worlds/map.js';
+import { atlas } from '../missions/atlas.js';
 import { emptySave, licences, rank, record, shards, starCount, unlocked } from '../missions/progress.js';
 import { load, store } from '../../../_kit/storage.js';
 
@@ -25,9 +27,10 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
   const save = load(KEY, emptySave());
   let screen = null;       // 'school' | 'map' | 'arcade'
   let chosen = null;
+  let atlasOpen = false;
 
   let world = 'hangar';
-  const all = [...jobs, ...eras, ...eras2];
+  const all = [...jobs, ...eras, ...eras2, ...finale];
   const inWorld = id => all.filter(m => m.world === id);
   const list = () => screen === 'school' ? school : screen === 'arcade' ? arcade : inWorld(world);
   const owned = () => shards(save, all);
@@ -54,10 +57,28 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
 
   function render() {
     if (!screen) return;
-    $('list-title').textContent = t(screen);
+    $('list-title').textContent = t(atlasOpen ? 'atlas' : screen);
     const earned = licences(save).map(id => t(`licence.${id}`)).join(', ') || t('none');
     $('list-sub').textContent = `${t('rank')} ${rank(save.fp)} · ${save.fp} FP · ${t('shards')} ${owned()} · ${t('licences')}: ${earned}`;
     const body = [];
+    if (screen === 'map') {
+      const toggle = el('button', t(atlasOpen ? 'map' : 'atlas'), 'roam');
+      toggle.type = 'button';
+      toggle.id = 'atlas';
+      toggle.addEventListener('click', () => { atlasOpen = !atlasOpen; render(); });
+      body.push(toggle);
+    }
+    if (screen === 'map' && atlasOpen) {
+      const pages = el('ul', '', 'atlas');
+      const mark = (got, key) => got === null ? '' : `${got ? '◆' : '◇'} ${t(key)}`;
+      for (const page of atlas(save, all)) {
+        const item = el('li', tr(page.name));
+        item.append(el('small', [mark(page.landmark, 'landmark'), mark(page.encounter, 'encounter'), mark(page.boss, 'boss')].filter(Boolean).join('  ')));
+        pages.append(item);
+      }
+      $('list-body').replaceChildren(...body, pages);
+      return;
+    }
     if (screen === 'map') {
       const worlds = el('ol', '', 'worlds');
       for (const w of WORLDS) {
@@ -110,6 +131,7 @@ export function createMissions({ i18n, onFly, onRoam, onClose }) {
 
   function open(next) {
     screen = next;
+    atlasOpen = false;
     $('brief').hidden = true;
     $('list').hidden = false;
     render();

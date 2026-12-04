@@ -91,3 +91,17 @@ export const dino = world('dino',
     ...many('rock', [[24, -30, 5, 7], [-26, 10, 4, 4]])
   ],
   { wind: [{ x: -10, z: -20, r: 7, ax: 0, ay: 3, az: 0 }], actors: [actor('ptera', 'pterosaur', 0, 10, -8, 15, 13, 30), actor('herd', 'herd', 4, 2.2, -4, 14, 10, 50)] });
+
+/* The finale: pieces of every age broken loose in a spiral around the same flying room. */
+const spiral = ['pyramid', 'obelisk', 'tower', 'chimney', 'coral', 'dome', 'rock', 'mountain', 'column', 'island', 'island', 'island']
+  .map((kind, i) => {
+    const a = (i + 0.5) * Math.PI / 6, r = 36 + i * 0.8;
+    const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r - 6);
+    if (kind === 'island') return { kind, x, y: 8 + i, z, w: 8, d: 8 };
+    return { kind, x, z, w: kind === 'pyramid' || kind === 'mountain' ? 12 : 4, h: 8 + (i % 4) * 4, d: 4 };
+  });
+
+export const fracture = world('fracture',
+  { sky: 0x1a0830, ground: 0x241838, block: 0x6a4a9a, near: 40, far: 180, sun: 1.3, hemi: 2.6, bounce: 0x5a3a90, shades: ['241838', '2c1c44', '1e1430'] },
+  spiral,
+  { wind: [{ x: 0, z: -8, r: 200, ax: 0.8, ay: 0, az: 0, gust: 13 }], actors: [actor('shard-whale', 'whale', 0, 17, -8, 22, 18, 48), actor('shard-flyer', 'pterosaur', 0, 12, -8, 18, 16, 31, 0, 2)] });

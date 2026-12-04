@@ -3,7 +3,7 @@ import { LEVELS } from '../worlds/index.js';
 import { actorAt } from '../sim/env.js';
 import { BALL } from '../missions/modes.js';
 import { makeActor, makeCrack, makeDrone, makeGate, makeHangar, makeOutdoor } from './fallback.js';
-import { pickQuality } from './quality.js';
+import { pickQuality, pixelRatioFor } from './quality.js';
 import { createFisheye } from './fpvfx.js';
 import { loadModels } from './models.js';
 
@@ -156,7 +156,17 @@ export async function createWorld(canvas) {
     camera.fov = vertical;
     camera.updateProjectionMatrix();
   }
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* gate colours: the second set stays apart for red-green and blue-yellow colour blindness */
+  const PALETTES = { standard: { idle: 0x4de8ff, next: 0xff6bb0, passed: 0xffd166 }, safe: { idle: 0x2f5bff, next: 0xff9a00, passed: 0xffffff } };
+  let paint = PALETTES.standard;
+  /* the player's accessibility and quality choices */
+  function configure({ palette, reducedMotion, tier }) {
+    paint = PALETTES[palette] ?? PALETTES.standard;
+    calm = reducedMotion ?? calm;
+    renderer.setPixelRatio(tier && tier !== 'auto' ? pixelRatioFor(tier, devicePixelRatio || 1) : quality.pixelRatio);
+    resize();
+  }
 
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);
@@ -172,7 +182,7 @@ export async function createWorld(canvas) {
   /* view: 'fpv' | 'chase' | 'los'. `blend` interpolates between the last two sim steps. */
   function flight(seconds, quad, blend, { view, uptilt, fov, lens, time = 0 }) {
     moveActors(time);
-    spinRings(calm.matches ? 0 : seconds);
+    spinRings(calm ? 0 : seconds);
     for (const m of markers.children) if (m.userData.kind !== 'floor') m.rotation.y = seconds * 1.2;
     const x = quad.prev.x + (quad.pos.x - quad.prev.x) * blend;
     const y = quad.prev.y + (quad.pos.y - quad.prev.y) * blend;
@@ -191,7 +201,7 @@ export async function createWorld(canvas) {
       camera.quaternion.copy(drone.quaternion).multiply(tilt.setFromAxisAngle(RIGHT, uptilt * Math.PI / 180));
     } else if (view === 'orbit') {
       setFov(60);
-      const a = time * 0.7;
+      const a = calm ? 0.8 : time * 0.7;
       camera.position.set(x + Math.sin(a) * 2.6, Math.max(0.4, y + 0.9), z + Math.cos(a) * 2.6);
       camera.lookAt(x, y, z);
     } else if (view === 'chase') {
@@ -206,12 +216,12 @@ export async function createWorld(canvas) {
       camera.position.set(0, 1.7, level.outdoor ? level.spawn.z + 5 : level.size.depth / 2 - 1.5);
       camera.lookAt(x, y, z);
     }
-    if (view === 'fpv' && lens) fisheye.render(scene, camera);
+    if (view === 'fpv' && lens && !calm) fisheye.render(scene, camera);
     else renderer.render(scene, camera);
   }
 
   function frame(seconds) {
-    const t = calm.matches ? 0 : seconds;
+    const t = calm ? 0 : seconds;
     const hover = level.spawn.y + 1.35 + Math.sin(t * 2.1) * 0.12;
     setFov(65);
     drone.visible = true;
@@ -230,7 +240,7 @@ export async function createWorld(canvas) {
 
   addEventListener('resize', resize);
   resize();
-  const passed = i => gates[i].userData.light.color.setHex(0xffd166);
+  const passed = i => gates[i].userData.light.color.setHex(paint.passed);
   const markers = new T.Group();
   scene.add(markers);
   const shapes = {
@@ -250,15 +260,15 @@ export async function createWorld(canvas) {
       mesh.userData.kind = m.kind;
       markers.add(mesh);
     }
-    gates.forEach((g, i) => g.userData.light.color.setHex(i === nextGate ? 0xff6bb0 : 0x4de8ff));
+    gates.forEach((g, i) => g.userData.light.color.setHex(i === nextGate ? paint.next : paint.idle));
   }
-  const clearGates = () => { for (const g of gates) g.userData.light.color.setHex(0x4de8ff); };
+  const clearGates = () => { for (const g of gates) g.userData.light.color.setHex(paint.idle); };
   /* Things only some missions have: jumpers, the ball, a parcel, hoops and ghost craft.
    * Each item is { key, kind, x, y, z, yaw?, open?, color? }; nodes are reused by key. */
   const extras = new Map();
   const ghostPaint = new T.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.45, depthWrite: false });
   const solidPaint = color => new T.MeshBasicMaterial({ color });
-  function makeExtra({ kind, color }) {
+  function makeExtra({ kind, color, size }) {
     const node = new T.Group();
     const mesh = (geometry, material) => node.add(new T.Mesh(geometry, material));
     const model = (name, scale) => {
@@ -274,6 +284,10 @@ export async function createWorld(canvas) {
       if (!model('skydiver', 1)) mesh(new T.BoxGeometry(0.5, 0.3, 1), solidPaint(0xff7a33));
       if (!model('canopy', 1)) { const top = new T.Mesh(new T.BoxGeometry(3.5, 0.15, 1.2), solidPaint(0xff6bb0)); top.position.y = 3; node.add(top); }
     } else if (kind === 'hoop') mesh(new T.TorusGeometry(1.5, 0.08, 6, 32), new T.MeshBasicMaterial({ color, transparent: true }));
+    else if (kind === 'hazard') {
+      mesh(new T.IcosahedronGeometry(size, 1), solidPaint(0x5a2a20));
+      mesh(new T.IcosahedronGeometry(size * 1.04, 0), new T.MeshBasicMaterial({ color: 0xff7a33, wireframe: true }));
+    }
     else if (kind === 'goal') mesh(new T.TorusGeometry(BALL.goal, 0.12, 6, 40), solidPaint(0xffd166));
     else mesh(new T.OctahedronGeometry(0.2), ghostPaint);
     scene.add(node);
@@ -315,5 +329,5 @@ export async function createWorld(canvas) {
     course = { group, gates: place(models ? models.gate : () => makeGate(T), { gates: list }, group) };
     gates = course.gates;
   }
-  return { frame, flight, passed, clearGates, setMarkers, setExtras, setEra, setLevel, setCourse, canvas, look, quality, get source() { return source; } };
+  return { frame, flight, passed, clearGates, setMarkers, setExtras, setEra, setLevel, setCourse, configure, canvas, look, quality, get source() { return source; } };
 }

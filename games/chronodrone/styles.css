@@ -107,3 +107,13 @@ footer a,footer button,#back{min-height:44px;display:inline-flex;align-items:cen
 #replaybar{position:absolute;bottom:calc(12px + var(--safe-b,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:4}
 #replaybar[hidden]{display:none}
 #flight.replaying #osd,#flight.replaying #osd-low,#flight.replaying #osd-cross,#flight.replaying #osd-msg,#flight.replaying #flybar,#flight.replaying .zone{display:none}
+
+/* P8: OSD themes, high contrast, the Atlas */
+#osd,#osd-low,#osd-cross{color:var(--osd,var(--txt))}
+#flight.contrast #osd,#flight.contrast #osd-low{background:rgba(0,0,0,.82);padding:5px 8px;border-radius:8px;color:#fff;text-shadow:none}
+#flight.contrast #osd-goal,#flight.contrast #osd-msg{color:#ffe14d}
+#flight.contrast #osd-msg{background:rgba(0,0,0,.82)}
+#pause .panel{flex:none}
+.atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;list-style:none}
+.atlas li{padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:#0e1630;font:800 .8rem Inter,system-ui,sans-serif}
+.atlas small{display:block;margin-top:4px;font-weight:600;font-size:.7rem;color:var(--gold)}

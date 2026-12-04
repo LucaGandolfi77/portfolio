@@ -16,6 +16,15 @@ export function actorAt(a, t, out = vec()) {
     out.open = s >= fast;
     return out;
   }
+  if (a.drop) {
+    // debris and meteors: fall from `top` to the ground, then again
+    const { top, speed } = a.drop;
+    out.x = a.x;
+    out.y = top - ((t * speed + a.phase) % top);
+    out.z = a.z;
+    out.yaw = 0;
+    return out;
+  }
   const k = a.phase + t * 2 * Math.PI / a.period;
   out.x = a.x + Math.cos(k) * a.rx;
   out.y = a.y + Math.sin(k * 3) * 0.3;

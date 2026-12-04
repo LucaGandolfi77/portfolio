@@ -97,6 +97,7 @@ export function tick(run, quad, hit, dt) {
   if (quad.crashed) fail(run, 'crash');
   else if (quad.charge <= 0) fail(run, 'battery');
   else if (run.time > run.mission.timeLimit) fail(run, 'time');
+  else if (run.mission.hits && run.bumps >= run.mission.hits) fail(run, 'hits');
   else {
     const objective = run.mission.objectives[run.index];
     const complete = done[objective.type](objective, run, quad, hit, dt, levelFor(run.mission), reason => fail(run, reason));
