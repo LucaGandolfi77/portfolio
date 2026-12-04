@@ -1319,6 +1319,26 @@
       }
     },
     {
+      "id": "kharkovchanka",
+      "type": "game",
+      "title": "Kharkovchanka: The Long White Silence",
+      "version": "1.0.0",
+      "status": "live",
+      "statusLabel": "live",
+      "updated": "2026-12-04",
+      "url": "games/kharkovchanka/site/index.html",
+      "dir": "games/kharkovchanka",
+      "source": "games/kharkovchanka/package.json",
+      "readme": "games/kharkovchanka/README.md",
+      "changelog": "games/kharkovchanka/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/kharkovchanka/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/kharkovchanka/site/manifest.webmanifest",
+        "serviceWorker": "games/kharkovchanka/site/sw.js"
+      }
+    },
+    {
       "id": "king-shot-pwa",
       "type": "game",
       "title": "KING SHOT — The Last Wall",
@@ -3127,6 +3147,26 @@
       "pwa": {
         "manifest": "projects/audio-transcriber/manifest.webmanifest",
         "serviceWorker": "projects/audio-transcriber/sw.js"
+      }
+    },
+    {
+      "id": "aura-camera",
+      "type": "project",
+      "title": "Aura Camera",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "projects/aura-camera/index.html",
+      "dir": "projects/aura-camera",
+      "source": "projects/aura-camera/version.json",
+      "readme": "projects/aura-camera/README.md",
+      "changelog": "projects/aura-camera/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/aura-camera/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/aura-camera/manifest.webmanifest",
+        "serviceWorker": "projects/aura-camera/sw.js"
       }
     },
     {
