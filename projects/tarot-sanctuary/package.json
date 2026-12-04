@@ -1,0 +1,39 @@
+{
+  "name": "tarot-sanctuary",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Arcana Sanctuary 3D — iPhone-optimized 3D Blender + Three.js Tarot & Oracle PWA with all 78 cards, 6 spreads, Moon Phase Astrolabe, Horoscopes, Numerology, Compatibility, Crystal Ball, Astral Shop & Reading Journal.",
+  "scripts": {
+    "icons": "node scripts/gen-icons.mjs",
+    "assets": "blender --background --python blender/build_tarot_assets.py",
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host --port 4175",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.2",
+    "vite": "^8.3.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "site",
+    "publishAt": "projects/tarot-sanctuary/site"
+  },
+  "versioning": {
+    "id": "tarot-sanctuary",
+    "type": "project",
+    "status": "live",
+    "releaseDate": "2026-12-04"
+  }
+}
