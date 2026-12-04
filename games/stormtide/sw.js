@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "stormtide";
-const __VERSIONED_APP_VERSION = "0.3.0";
+const __VERSIONED_APP_VERSION = "0.4.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -15,7 +15,8 @@ const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './src/data/crew.js', './src/data/gear.js', './src/data/islands.js',
   './src/sim/run.js', './src/sim/rng.js', './src/sim/grid.js', './src/sim/bot.js',
   './src/render/scene.js', './src/render/models.js', './src/render/assets.js', './src/ui/input.js',
-  './models/crew_marla.glb', './models/enemies.glb', './models/shoals.glb', './models/gear.glb',
+  './models/crew_marla.glb', './models/enemies.glb', './models/bosses.glb', './models/shoals.glb',
+  './models/fogbone.glb', './models/ember.glb', './models/frostmast.glb', './models/fortress.glb', './models/gear.glb',
   './vendor/three.js', '../_kit/i18n.js', '../_kit/pwa.js', '../_kit/storage.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

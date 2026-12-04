@@ -112,6 +112,112 @@ def jelly(name, scale=1.0):
     return p, scale
 
 
+# ---------------- islands 2-5: enemies ----------------
+
+def biped(name, skin, cloth, trim, scale=1.0, eyes="141018", glow_eyes=False, weapon=None, hat=None, horns=None):
+    """A squat low-poly soldier shared by skeletons, automatons and gunners."""
+    p = Piece(name)
+    for s in SIDES:
+        p.tube((s * 0.12, 0, 0.3), (s * 0.15, -0.02, 0.0), 0.06, trim, sides=5, cap=False)
+        p.ball((s * 0.15, -0.06, 0.04), (0.08, 0.12, 0.05), trim, seg=6, rings=3)
+        p.tube((s * 0.2, 0, 0.55), (s * 0.34, -0.14, 0.36), 0.05, skin, sides=5, cap=False)
+        p.ball((s * 0.34, -0.15, 0.35), 0.065, skin, seg=6, rings=4)
+    p.tube((0, 0, 0.26), (0, 0, 0.6), 0.2, cloth, r2=0.16, sides=8)
+    p.torus((0, 0, 0.34), 0.2, 0.03, trim, seg=10, sides=3)
+    p.ball((0, 0, 0.8), (0.24, 0.22, 0.22), skin, seg=10, rings=7)
+    for s in SIDES:
+        p.ball((s * 0.09, -0.2, 0.82), (0.055, 0.03, 0.065), eyes, seg=6, rings=4, glow=glow_eyes)
+    p.box((0, -0.21, 0.71), (0.13, 0.02, 0.025), "2a1a22")
+    if hat:
+        p.ball((0, 0, 0.99), (0.3, 0.27, 0.05), hat, seg=10, rings=4)
+        p.dome((0, 0, 0.99), (0.18, 0.17, 0.15), hat, seg=8, rings=5)
+    if horns:
+        for s in SIDES:
+            p.tube((s * 0.18, 0, 0.93), (s * 0.34, 0, 1.16), 0.07, horns, r2=0.0, sides=5)
+    if weapon == "sword":
+        p.blade((0.34, -0.2, 0.36), (0.38, -0.66, 0.56), 0.05, "c9d2dc", thick=0.012, curve=0.05, segs=3)
+    if weapon == "cannon":
+        p.tube((0, -0.1, 0.46), (0, -0.62, 0.46), 0.13, "2e3440", r2=0.11, sides=8)
+        p.torus((0, -0.6, 0.46), 0.12, 0.03, "f2c14e", seg=8, sides=3, r=rot(math.pi / 2, 0, 0))
+    return finish(p, scale)
+
+
+def wraith():
+    p = Piece("wraith")
+    p.ball((0, 0, 0.08), (0.2, 0.2, 0.23), "9ff3e0", seg=10, rings=6, glow=True)
+    p.tube((0, 0.05, 0.02), (0, 0.25, -0.38), 0.15, "5fbfb0", r2=0.0, sides=8)
+    p.box((0, 0, 0.34), (0.28, 0.28, 0.05), "3d4a44")
+    p.torus((0, 0, 0.42), 0.07, 0.02, "3d4a44", seg=8, sides=3, r=rot(math.pi / 2, 0, 0))
+    for s in SIDES:
+        p.ball((s * 0.08, -0.19, 0.1), (0.045, 0.02, 0.06), "14302c", seg=6, rings=4)
+    finish(p)
+
+
+def eel():
+    p = Piece("eel")
+    pts = [(math.sin(i * 1.5) * 0.13, -0.4 + i * 0.17, 0.14 + (0.1 if i == 0 else 0)) for i in range(6)]
+    for i in range(5):
+        p.tube(pts[i], pts[i + 1], 0.13 - i * 0.02, "e0482a" if i % 2 else "ff7a2a", r2=0.11 - i * 0.02, sides=6, cap=False)
+    p.ball((pts[0][0], -0.44, 0.25), (0.16, 0.2, 0.14), "e0482a", seg=8, rings=5)
+    p.blade((0, -0.3, 0.32), (0, 0.3, 0.3), 0.04, "ffd25a", thick=0.05, segs=3)
+    for s in SIDES:
+        p.ball((s * 0.09, -0.58, 0.3), 0.04, "ffe27a", seg=6, rings=4, glow=True)
+    finish(p)
+
+
+def imp():
+    p = Piece("imp")
+    p.ball((0, 0, 0.1), (0.22, 0.2, 0.24), "d93a1f", seg=10, rings=6)
+    p.tube((0, 0, 0.28), (0, 0.04, 0.62), 0.17, "ff9a1f", r2=0.0, sides=7, glow=True)
+    for s in SIDES:
+        p.tube((s * 0.14, 0, 0.26), (s * 0.28, 0, 0.45), 0.055, "3a1a14", r2=0.0, sides=5)
+        p.ball((s * 0.08, -0.19, 0.16), 0.045, "ffe27a", seg=6, rings=4, glow=True)
+        p.blade((s * 0.18, 0.08, 0.14), (s * 0.55, 0.18, 0.28), 0.11, "8a1f14", thick=0.015, segs=3)
+    p.tube((0, 0.12, -0.05), (0, 0.4, -0.2), 0.04, "8a1f14", r2=0.0, sides=5)
+    finish(p)
+
+
+def walrus():
+    p = Piece("walrus")
+    p.ball((0, 0.06, 0.28), (0.45, 0.55, 0.3), "8a6e5a", seg=10, rings=6)
+    p.ball((0, -0.3, 0.46), (0.28, 0.25, 0.25), "9c8068", seg=10, rings=6)
+    p.ball((0, -0.52, 0.4), (0.22, 0.12, 0.12), "c4a890", seg=8, rings=5)
+    for s in SIDES:
+        p.tube((s * 0.09, -0.55, 0.36), (s * 0.13, -0.62, 0.05), 0.045, "f6f1e0", r2=0.008, sides=5)
+        p.ball((s * 0.12, -0.5, 0.55), 0.04, "141018", seg=5, rings=3)
+        p.ball((s * 0.42, -0.1, 0.07), (0.22, 0.13, 0.07), "6e5646", seg=7, rings=4)
+    p.ball((0, 0.62, 0.12), (0.3, 0.14, 0.07), "6e5646", seg=7, rings=4)
+    p.dome((0, 0.12, 0.5), (0.28, 0.3, 0.12), "eaf6ff", seg=8, rings=4)
+    finish(p)
+
+
+def sprite():
+    p = Piece("sprite")
+    for a, b in (((0, 0, 0.32), "9fe0ff"), ((0, 0, -0.28), "6fb8e8")):
+        p.tube((0, 0, 0.02), a, 0.18, b, r2=0.0, sides=6, smooth=False)
+    for k in range(6):
+        a = k / 6 * TAU
+        p.tube((math.cos(a) * 0.14, math.sin(a) * 0.14, 0.02), (math.cos(a) * 0.38, math.sin(a) * 0.38, 0.06), 0.04, "eaffff", r2=0.0, sides=4, smooth=False, glow=True)
+    for s in SIDES:
+        p.ball((s * 0.07, -0.16, 0.05), 0.04, "17304a", seg=5, rings=3)
+    finish(p)
+
+
+def island_enemies():
+    biped("deckhand", "e8e2cc", "5a4a6a", "b9b29a", hat="8a2a2a", weapon="sword")
+    wraith()
+    biped("bonebrute", "d9d2b6", "3d5a4a", "8a846c", scale=2.1, horns="f2ecd8", weapon="sword", eyes="6fffd0", glow_eyes=True)
+    eel()
+    imp()
+    biped("magmabrute", "4a2a24", "2a1a18", "ff7a1f", scale=2.15, horns="ff9a2a", eyes="ffe27a", glow_eyes=True)
+    walrus()
+    sprite()
+    biped("icebrute", "bfe6ff", "5a8ab8", "eaffff", scale=2.15, horns="eaffff", eyes="17304a")
+    biped("soldier", "aab4c4", "3a4a78", "c99a3d", hat="2b2f45", weapon="sword", eyes="ff5a3a", glow_eyes=True)
+    biped("gunner", "8a94a6", "5a3a3a", "c99a3d", weapon="cannon", eyes="ffd25a", glow_eyes=True)
+    biped("ironbrute", "b08d57", "3a3f4e", "6b7380", scale=2.15, horns="d9b878", weapon="cannon", eyes="ff3a2a", glow_eyes=True)
+
+
 def enemies():
     reset()
     finish(crab("crab"))
@@ -121,6 +227,7 @@ def enemies():
     j, _ = jelly("jellet")
     finish(j, 0.55)
     finish(crab("brute", shell="5b3a8c", claw="7f55b8", belly="c9b3e6", big_claw=True, barnacles=True), 2.25)
+    island_enemies()
     export("enemies.glb")
 
 
@@ -215,6 +322,240 @@ def decor():
         p.tube((c[0], c[1], 0.0), (c[0] + 0.05, c[1] + 0.05, 0.14), 0.045, "e8c0a8", r2=0.0, sides=6)
     finish(p)
     export("shoals.glb")
+
+
+# ---------------- bosses ----------------
+
+def bosses():
+    reset()
+    c = crab("clawdius", shell="c8321f", claw="e8582a", belly="f6c08a", big_claw=True, barnacles=True)
+    # a golden crown and a royal scar
+    c.torus((0, 0, 0.56), 0.18, 0.03, "f2c14e", seg=12, sides=4)
+    for k in range(5):
+        a = k / 5 * TAU
+        c.tube((math.cos(a) * 0.18, math.sin(a) * 0.18, 0.56), (math.cos(a) * 0.2, math.sin(a) * 0.2, 0.75), 0.05, "f2c14e", r2=0.0, sides=4)
+    finish(c, 4.0)
+
+    p = Piece("hollowgrin")  # a skeleton captain in a long green coat
+    for s in SIDES:
+        p.tube((s * 0.22, 0, 0.7), (s * 0.28, -0.02, 0.0), 0.09, "d9d2b6", sides=7)
+        p.ball((s * 0.28, -0.08, 0.07), (0.14, 0.22, 0.09), "1f1a22")
+        p.tube((s * 0.4, 0, 1.45), (s * 0.82, -0.2, 0.95), 0.11, "2f4a3a", sides=8)
+        p.ball((s * 0.86, -0.22, 0.9), 0.13, "e8e2cc")
+    p.tube((0, 0, 0.45), (0, 0, 1.55), 0.55, "2f4a3a", r2=0.34, sides=12, cap=False)
+    p.tube((0, 0, 0.9), (0, 0, 1.5), 0.3, "1f2a22", sides=10)
+    for k in range(3):
+        p.torus((0, -0.05, 1.05 + k * 0.16), 0.3, 0.035, "e8e2cc", seg=14, sides=4)
+    p.ball((0, 0, 2.0), (0.5, 0.45, 0.46), "e8e2cc", seg=14, rings=10)
+    for s in SIDES:
+        p.ball((s * 0.18, -0.4, 2.05), (0.13, 0.07, 0.15), "141018")
+        p.ball((s * 0.18, -0.47, 2.05), 0.045, "6fffd0", glow=True)
+    p.box((0, -0.43, 1.78), (0.36, 0.05, 0.1), "141018")
+    for k in range(5):
+        p.box((-0.14 + k * 0.07, -0.465, 1.78), (0.045, 0.02, 0.085), "f6f1e0")
+    p.ball((0, 0, 2.38), (0.8, 0.7, 0.08), "1f1a22", seg=16, rings=5)
+    p.dome((0, 0, 2.4), (0.45, 0.42, 0.4), "1f1a22", seg=12, rings=8)
+    p.torus((0, 0, 2.42), 0.46, 0.04, "c99a3d", seg=18, sides=4)
+    p.blade((0.9, -0.3, 0.95), (1.05, -1.4, 1.5), 0.14, "c9d2dc", thick=0.03, curve=0.18)
+    finish(p)
+
+    p = Piece("pyrekraken")
+    p.ball((0, 0.1, 1.5), (1.2, 1.1, 1.35), "d9452a", seg=16, rings=11)
+    for k in range(8):
+        a = k / 8 * TAU + 0.2
+        x, y = math.cos(a), math.sin(a)
+        p.tube((x * 0.7, y * 0.7, 0.7), (x * 1.55, y * 1.55, 0.15), 0.32, "c8321f", r2=0.2, sides=8)
+        p.tube((x * 1.55, y * 1.55, 0.15), (x * 2.1 - y * 0.4, y * 2.1 + x * 0.4, 0.55), 0.2, "e0582a", r2=0.04, sides=7)
+        p.ball((x * 1.5, y * 1.5, 0.36), 0.12, "ffb02e", glow=True)
+    for s in SIDES:
+        p.ball((s * 0.45, -0.88, 1.6), (0.3, 0.16, 0.32), "ffe27a", glow=True)
+        p.ball((s * 0.45, -1.03, 1.58), (0.1, 0.05, 0.2), "2a0a08")
+        p.box((s * 0.48, -0.95, 2.02), (0.55, 0.12, 0.1), "5a140c", r=rot(0, s * 0.35, 0))
+    for k in range(6):
+        a = k * 1.1
+        p.tube((math.cos(a) * 0.5, math.sin(a) * 0.4 + 0.1, 2.6), (math.cos(a) * 0.7, math.sin(a) * 0.55 + 0.1, 3.15), 0.2, "ff9a1f", r2=0.0, sides=6, glow=True)
+    finish(p)
+
+    p = Piece("rimebound")  # a frozen admiral
+    for s in SIDES:
+        p.tube((s * 0.25, 0, 0.8), (s * 0.3, 0, 0.0), 0.16, "1f3a5a", sides=8)
+        p.ball((s * 0.3, -0.08, 0.09), (0.2, 0.28, 0.12), "14243a")
+        p.ball((s * 0.55, 0, 1.6), (0.26, 0.24, 0.18), "f2c14e")
+        p.tube((s * 0.55, 0, 1.55), (s * 0.85, -0.15, 0.95), 0.15, "2b5a8a", sides=8)
+        p.ball((s * 0.88, -0.17, 0.88), 0.15, "bfe6ff")
+        for k in range(3):
+            p.tube((s * (0.5 + k * 0.14), 0.05, 1.7), (s * (0.62 + k * 0.2), 0.1, 2.15 - k * 0.1), 0.09, "d9f4ff", r2=0.0, sides=5, smooth=False)
+    p.tube((0, 0, 0.6), (0, 0, 1.65), 0.52, "2b5a8a", r2=0.44, sides=12)
+    for k in range(3):
+        for s in SIDES:
+            p.ball((s * 0.18, -0.46, 0.95 + k * 0.24), 0.06, "f2c14e", seg=6, rings=4)
+    p.ball((0, 0, 2.05), (0.42, 0.4, 0.42), "bfe6ff", seg=14, rings=10)
+    for s in SIDES:
+        p.ball((s * 0.15, -0.37, 2.1), (0.09, 0.05, 0.07), "ffffff", glow=True)
+    for k in range(7):
+        x = -0.27 + k * 0.09
+        p.tube((x, -0.34, 1.9), (x * 1.2, -0.44, 1.45 + abs(x) * 0.6), 0.075, "eaffff", r2=0.0, sides=5, smooth=False)
+    p.box((0, 0, 2.52), (1.2, 0.34, 0.24), "1f3a5a", bevel=0.08)
+    p.dome((0, 0, 2.55), (0.4, 0.24, 0.35), "1f3a5a", seg=10, rings=6)
+    p.torus((0, -0.2, 2.62), 0.1, 0.035, "f2c14e", seg=10, sides=4, r=rot(math.pi / 2, 0, 0))
+    p.blade((0.9, -0.2, 0.9), (1.0, -1.5, 1.2), 0.16, "9fe0ff", thick=0.05)
+    finish(p)
+
+    p = Piece("gearheart")  # a clockwork admiral
+    brass, steel, dark = "c99a3d", "8a94a6", "3a3f4e"
+    for s in SIDES:
+        p.box((s * 0.55, 0, 0.45), (0.42, 0.55, 0.9), dark, bevel=0.08)
+        p.box((s * 0.55, -0.1, 0.1), (0.55, 0.8, 0.2), brass, bevel=0.05)
+        p.ball((s * 1.15, 0, 2.0), 0.46, brass, seg=12, rings=8)
+        p.tube((s * 1.2, 0, 1.9), (s * 1.45, -0.2, 1.1), 0.22, steel, sides=8)
+        p.ball((s * 1.48, -0.24, 0.95), 0.38, dark, seg=10, rings=7)
+    p.box((0, 0, 1.55), (1.7, 1.0, 1.35), "2b3a67", bevel=0.2)
+    p.tube((0, -0.45, 1.5), (0, -0.58, 1.5), 0.42, brass, sides=16)
+    p.tube((0, -0.57, 1.5), (0, -0.6, 1.5), 0.3, "ff5a2a", sides=16, glow=True)
+    for k in range(10):
+        a = k / 10 * TAU
+        p.box((math.cos(a) * 0.46, -0.52, 1.5 + math.sin(a) * 0.46), (0.13, 0.1, 0.13), brass, r=rot(0, -a, 0))
+    p.box((0, 0, 2.55), (0.75, 0.65, 0.6), steel, bevel=0.14)
+    for s in SIDES:
+        p.ball((s * 0.18, -0.33, 2.62), (0.1, 0.05, 0.07), "ffd25a", glow=True)
+    for k in range(5):
+        p.box((-0.2 + k * 0.1, -0.33, 2.37), (0.05, 0.03, 0.14), dark)
+    p.ball((0, 0, 2.9), (0.75, 0.6, 0.08), "1f2440", seg=14, rings=5)
+    p.dome((0, 0, 2.92), (0.4, 0.38, 0.36), "1f2440", seg=10, rings=6)
+    p.torus((0, 0, 2.95), 0.4, 0.04, brass, seg=16, sides=4)
+    for s in SIDES:
+        p.tube((s * 0.5, 0.45, 2.0), (s * 0.6, 0.55, 2.95), 0.12, dark, sides=8)
+    finish(p)
+    export("bosses.glb")
+
+
+# ---------------- decor of the other islands ----------------
+
+def dead_tree(p, x=0.0, height=1.8, color="4a3f38"):
+    p.tube((x, 0, 0), (x + 0.08, 0, height * 0.6), 0.14, color, r2=0.09, sides=7)
+    for k, (dx, dz) in enumerate(((0.55, 0.9), (-0.5, 0.75), (0.15, 1.0))):
+        a = (x + 0.08, 0, height * (0.4 + k * 0.1))
+        p.tube(a, (x + dx, dx * 0.3, height * dz), 0.07, color, r2=0.015, sides=5)
+
+
+def isle_decor(name, build):
+    reset()
+    build()
+    export(f"{name}.glb")
+
+
+def fogbone():
+    p = Piece("deadtree")
+    dead_tree(p, 0, 2.2)
+    finish(p)
+    p = Piece("grave")
+    p.box((0, 0, 0.32), (0.46, 0.14, 0.62), "8a948e", bevel=0.05)
+    p.tube((0, -0.07, 0.63), (0, 0.07, 0.63), 0.23, "8a948e", sides=10)
+    p.box((0, -0.08, 0.46), (0.05, 0.02, 0.24), "46504a")
+    p.box((0, -0.08, 0.5), (0.18, 0.02, 0.05), "46504a")
+    finish(p)
+    p = Piece("bones")
+    for k in range(4):
+        a = k * 1.4
+        c = (math.cos(a) * 0.2, math.sin(a) * 0.18)
+        p.tube((c[0] - 0.18, c[1], 0.04), (c[0] + 0.16, c[1] + 0.1, 0.05), 0.035, "e8e2cc", sides=5)
+    p.ball((0, 0, 0.14), 0.13, "e8e2cc", seg=8, rings=6)
+    finish(p)
+    p = Piece("lantern")
+    p.tube((0, 0, 0), (0, 0, 1.1), 0.05, "3d3330", sides=6)
+    p.tube((0, 0, 1.05), (0, 0, 1.3), 0.11, "9ff3e0", sides=8, glow=True)
+    p.tube((0, 0, 1.3), (0, 0, 1.42), 0.16, "3d3330", r2=0.02, sides=8)
+    finish(p)
+    p = Piece("mossrock")
+    lumpy(p, (0, 0, 0.25), (0.6, 0.5, 0.45), "5a645e", 21)
+    p.dome((0, 0, 0.55), (0.4, 0.34, 0.15), "6f8a5a", seg=8, rings=4)
+    finish(p)
+
+
+def ember():
+    p = Piece("basalt")
+    for k in range(5):
+        a = k * 1.4
+        h = 0.5 + (k % 3) * 0.35
+        p.tube((math.cos(a) * 0.3, math.sin(a) * 0.3, 0), (math.cos(a) * 0.3, math.sin(a) * 0.3, h), 0.22, "2e2628", sides=6, smooth=False)
+    finish(p)
+    p = Piece("lavarock")
+    lumpy(p, (0, 0, 0.25), (0.6, 0.5, 0.42), "3a2a28", 31)
+    for k in range(4):
+        a = k * 1.7
+        p.ball((math.cos(a) * 0.45, math.sin(a) * 0.38, 0.25), (0.1, 0.1, 0.05), "ff7a1f", seg=6, rings=4, glow=True)
+    finish(p)
+    p = Piece("vent")
+    p.tube((0, 0, 0), (0, 0, 0.45), 0.55, "3d2f2c", r2=0.22, sides=9, smooth=False)
+    p.ball((0, 0, 0.45), (0.2, 0.2, 0.06), "ffb02e", seg=8, rings=4, glow=True)
+    finish(p)
+    p = Piece("charred")
+    dead_tree(p, 0, 1.5, "221a1a")
+    finish(p)
+    p = Piece("crystal")
+    for k, (x, h) in enumerate(((0, 0.9), (0.28, 0.55), (-0.25, 0.45))):
+        p.tube((x, k * 0.08, 0), (x * 1.5, k * 0.1, h), 0.14, "ff5a2a" if k else "ffb02e", r2=0.0, sides=5, smooth=False, glow=True)
+    finish(p)
+
+
+def frostmast():
+    p = Piece("mast")
+    p.tube((0, 0, 0), (0.25, 0, 2.6), 0.13, "6a5648", r2=0.08, sides=8)
+    p.tube((-0.5, 0, 1.9), (0.9, 0, 2.05), 0.06, "6a5648", sides=6)
+    p.blade((0.2, 0.05, 2.0), (-0.35, 0.1, 1.0), 0.35, "cfe0ea", thick=0.012, curve=0.1)
+    for k in range(5):
+        x = -0.4 + k * 0.28
+        p.tube((x, 0, 1.9 + k * 0.03), (x, 0, 1.55 + (k % 2) * 0.12), 0.04, "eaffff", r2=0.0, sides=5)
+    finish(p)
+    p = Piece("icespike")
+    for k, (x, h) in enumerate(((0, 1.2), (0.35, 0.7), (-0.3, 0.55))):
+        p.tube((x, k * 0.1, 0), (x * 1.2, k * 0.12, h), 0.22, "9fd8ff" if k else "cfefff", r2=0.0, sides=5, smooth=False)
+    finish(p)
+    p = Piece("snowrock")
+    lumpy(p, (0, 0, 0.25), (0.65, 0.52, 0.45), "7a8a9a", 41)
+    p.dome((0, 0, 0.5), (0.52, 0.42, 0.24), "f4fbff", seg=10, rings=5)
+    finish(p)
+    p = Piece("floe")
+    p.tube((0, 0, 0), (0, 0, 0.12), 0.7, "e4f4ff", r2=0.6, sides=7, smooth=False)
+    finish(p)
+    p = Piece("crate")
+    p.box((0, 0, 0.25), (0.5, 0.5, 0.5), "8a6a4a", bevel=0.02)
+    p.box((0, 0, 0.52), (0.54, 0.54, 0.07), "f4fbff", bevel=0.02)
+    finish(p)
+
+
+def fortress():
+    p = Piece("pillar")
+    p.box((0, 0, 0.08), (0.7, 0.7, 0.16), "6b7078", bevel=0.02)
+    p.tube((0, 0, 0.1), (0, 0, 1.5), 0.2, "8a8f98", sides=10)
+    p.box((0, 0, 1.58), (0.6, 0.6, 0.18), "6b7078", bevel=0.02)
+    p.torus((0, 0, 1.2), 0.21, 0.035, "c99a3d", seg=12, sides=4)
+    finish(p)
+    p = Piece("gear")
+    p.torus((0, 0, 0.09), 0.45, 0.1, "b08d57", seg=16, sides=5)
+    for k in range(10):
+        a = k / 10 * TAU
+        p.box((math.cos(a) * 0.6, math.sin(a) * 0.6, 0.09), (0.17, 0.14, 0.14), "b08d57", r=rot(0, 0, a))
+    for k in range(3):
+        a = k / 3 * math.pi
+        p.box((0, 0, 0.09), (0.9, 0.1, 0.08), "8a6a3a", r=rot(0, 0, a))
+    finish(p)
+    p = Piece("cannon")
+    p.box((0, 0.1, 0.18), (0.5, 0.7, 0.2), "7a5230", bevel=0.02)
+    p.tube((0, 0.35, 0.4), (0, -0.65, 0.5), 0.18, "2e3440", r2=0.13, sides=10)
+    for s in SIDES:
+        p.tube((s * 0.28, 0.1, 0.18), (s * 0.38, 0.1, 0.18), 0.2, "3d3330", sides=12)
+    finish(p)
+    p = Piece("banner")
+    p.tube((0, 0, 0), (0, 0, 1.9), 0.05, "3a3f4e", sides=6)
+    p.box((0.32, 0, 1.55), (0.6, 0.04, 0.6), "8a2a2a")
+    p.torus((0.32, -0.03, 1.55), 0.15, 0.035, "f2c14e", seg=10, sides=4, r=rot(math.pi / 2, 0, 0))
+    finish(p)
+    p = Piece("ironcrate")
+    p.box((0, 0, 0.27), (0.55, 0.55, 0.55), "5a6070", bevel=0.04)
+    for z in (0.12, 0.42):
+        p.box((0, 0, z), (0.58, 0.58, 0.06), "c99a3d")
+    finish(p)
 
 
 # ---------------- gear and pickups ----------------
@@ -313,4 +654,7 @@ def gear():
 
 enemies()
 decor()
+bosses()
+for _name, _build in (("fogbone", fogbone), ("ember", ember), ("frostmast", frostmast), ("fortress", fortress)):
+    isle_decor(_name, _build)
 gear()

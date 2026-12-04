@@ -9,6 +9,8 @@ export default {
   again: 'Salpa ancora', menu: 'Porto',
   hint: "Trascina ovunque per muoverti · WASD / frecce su PC · Spazio per l'Ultimate",
   ultReady: 'Ultimate pronta!', stats: 'Arma {w}',
+  voyageTitle: 'Viaggio', quick: 'Rapido · 5 min', full: 'Completo · 10 min', boss: 'BOSS', bossIncoming: 'Arriva {name}!', miniIncoming: 'Si avvicina un campione!',
+  bosses: { clawdius: 'Re Clawdius', hollowgrin: 'Capitan Ghigno Cavo', pyrekraken: 'Kraken di Brace', rimebound: "L'Ammiraglio della Brina", gearheart: 'Grande Ammiraglio Cuordingranaggio' },
   weapons: {
     crescent: { name: "Mezzaluna di Marea", desc: "Lame d'acqua di mare falciano la folla." },
     maelstrom: { name: "Lama del Maelstrom", desc: "Sei grandi mezzelune partono in ogni direzione." },

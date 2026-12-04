@@ -15,6 +15,25 @@ export function botInput(s) {
     const w = 1 / Math.max(d2, 0.15);
     fx += dx * w; fy += dy * w;
   }
+  /* dodge enemy fire and warning circles */
+  const h = s.hazards, m = s.marks;
+  for (let i = 0; i < h.n; i++) {
+    const dx = p.x - h.x[i], dy = p.y - h.y[i], d2 = dx * dx + dy * dy;
+    if (d2 < 5) { fx += dx / Math.max(d2, 0.3); fy += dy / Math.max(d2, 0.3); }
+  }
+  for (let i = 0; i < m.n; i++) {
+    const dx = p.x - m.x[i], dy = p.y - m.y[i], d = Math.hypot(dx, dy) || 0.1;
+    if (d < m.r[i] + 0.8) { fx += (dx / d) * 1.5; fy += (dy / d) * 1.5; }
+  }
+  /* stay within reach of a boss so the weapons keep working */
+  if (s.boss) {
+    for (let i = 0; i < e.n; i++) {
+      if (e.uid[i] !== s.boss.uid) continue;
+      const dx = e.x[i] - p.x, dy = e.y[i] - p.y, d = Math.hypot(dx, dy) || 0.1;
+      const pull = d > 4.5 ? 1 : d < 3 ? -1 : 0;
+      fx += (dx / d) * pull - (dy / d) * 0.6; fy += (dy / d) * pull + (dx / d) * 0.6;
+    }
+  }
   let best = -1, bd = 144;
   for (let i = 0; i < g.n; i++) {
     const dx = g.x[i] - p.x, dy = g.y[i] - p.y, d2 = dx * dx + dy * dy;

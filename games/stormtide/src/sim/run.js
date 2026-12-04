@@ -7,8 +7,8 @@ import { WEAPONS, RELICS, EVOLUTIONS, MAX_WEAPONS, MAX_RELICS, RELIC_MAX, FILLER
 import { crewById, ULTS } from '../data/crew.js';
 
 export const STEP = 1 / 60;
-export const CAP = { enemies: 640, shots: 400, gems: 700, fx: 320, zones: 96, allies: 16 };
-export const FX = { pop: 0, hit: 1, blast: 2, slam: 3, levelup: 4, hurt: 5, quake: 6, evolve: 7, shoot: 8, bolt: 9, ult: 10, heal: 11 };
+export const CAP = { enemies: 640, shots: 400, gems: 700, fx: 320, zones: 96, allies: 16, hazards: 220, marks: 24 };
+export const FX = { pop: 0, hit: 1, blast: 2, slam: 3, levelup: 4, hurt: 5, quake: 6, evolve: 7, shoot: 8, bolt: 9, ult: 10, heal: 11, warn: 12 };
 export const SHOT = { ball: 0, storm: 1, cannon: 2, crescent: 3, pan: 4, harpoon: 5 };
 export const ZONE = { ink: 0, fire: 1, puddle: 2, mine: 3 };
 export const ALLY = { turret: 0, phantom: 1 };
@@ -33,6 +33,10 @@ export function createRun({ seed = 1, crew = 'marla', island = 'shoals', duratio
     duration, maxEnemies, spawnRadius: 17,
     t: 0, over: false, won: false, offer: null, pendingLevels: 0,
     still: 0, puddleCd: 0, ult: null,
+    /* time stretch for longer voyages; boss is {type, hp, maxHp} while one is alive */
+    pace: duration / 300, bossSpawned: false, boss: null, minds: new Map(),
+    hazards: { n: 0, x: f32(CAP.hazards), y: f32(CAP.hazards), vx: f32(CAP.hazards), vy: f32(CAP.hazards), life: f32(CAP.hazards), damage: f32(CAP.hazards) },
+    marks: { n: 0, x: f32(CAP.marks), y: f32(CAP.marks), r: f32(CAP.marks), t: f32(CAP.marks), delay: f32(CAP.marks), damage: f32(CAP.marks) },
     spawnAcc: 0, eventIdx: 0, nextUid: 1,
     stats: { ...c.stats, maxHp: c.stats.hp },
     player: {
@@ -119,7 +123,8 @@ function spawnEnemy(s, type, x, y) {
   if (e.n >= CAP.enemies) return -1;
   const i = e.n++;
   const def = DEFS[type];
-  const scale = 1 + s.t / 85 + (s.t / 150) ** 2;
+  const tt = s.t / s.pace;
+  const scale = def.boss ? (s.pace > 1.5 ? 2.2 : 1) : 1 + tt / 85 + (tt / 150) ** 2;
   e.x[i] = x; e.y[i] = y; e.kx[i] = 0; e.ky[i] = 0;
   e.hp[i] = e.maxHp[i] = def.hp * scale;
   e.slow[i] = 0; e.slowK[i] = 0; e.stun[i] = 0; e.flash[i] = 0;
@@ -137,9 +142,9 @@ function ringPoint(s, angle, extra = 0) {
 function spawnWaves(s, dt) {
   const isl = s.island;
   let wave = isl.waves[0];
-  for (const w of isl.waves) if (s.t >= w.from) wave = w;
+  for (const w of isl.waves) if (s.t >= w.from * s.pace) wave = w;
   const p = s.player;
-  s.spawnAcc += wave.rate * dt;
+  s.spawnAcc += wave.rate * dt * (s.bossSpawned ? 0.15 : 1);
   let alive = s.enemies.n;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
@@ -150,15 +155,31 @@ function spawnWaves(s, dt) {
     const [x, y] = ringPoint(s, a, s.rng.next() * 3);
     if (spawnEnemy(s, type, x, y) >= 0) alive++;
   }
-  while (s.eventIdx < isl.events.length && s.t >= isl.events[s.eventIdx].at) {
+  while (s.eventIdx < isl.events.length && s.t >= isl.events[s.eventIdx].at * s.pace) {
     const ev = isl.events[s.eventIdx++];
     const type = TYPE_INDEX[ev.type];
     const base = s.rng.next() * TAU;
     for (let k = 0; k < ev.count; k++) {
       const a = ev.kind === 'ring' ? base + (k / ev.count) * TAU : base + k * 2.1;
       const [x, y] = ringPoint(s, a, ev.kind === 'ring' ? 0 : 2);
-      spawnEnemy(s, type, x, y);
+      const i = spawnEnemy(s, type, x, y);
+      if (ev.kind === 'mini' && i >= 0) {
+        s.enemies.hp[i] = s.enemies.maxHp[i] = s.enemies.hp[i] * 4;
+        s.minds.set(s.enemies.uid[i], newMind(['ring', 'charge']));
+        emit(s, FX.warn, x, y, 0);
+      }
     }
+  }
+  if (!s.bossSpawned && s.t >= s.duration) {
+    s.bossSpawned = true;
+    const type = TYPE_INDEX[isl.boss];
+    /* make room if the island is packed */
+    if (s.enemies.n >= CAP.enemies) s.enemies.n--;
+    const [x, y] = ringPoint(s, Math.atan2(p.fy, p.fx), -4);
+    const i = spawnEnemy(s, type, x, y);
+    s.boss = { type: isl.boss, uid: s.enemies.uid[i], hp: s.enemies.hp[i], maxHp: s.enemies.hp[i] };
+    s.minds.set(s.enemies.uid[i], newMind(DEFS[type].moves));
+    emit(s, FX.warn, x, y, 1);
   }
 }
 
@@ -194,9 +215,16 @@ function killEnemy(s, i) {
   e.dead[i] = 1;
   p.kills++;
   p.ult = Math.min(p.ultMax, p.ult + (def.elite ? 6 : 1));
+  s.minds.delete(e.uid[i]);
+  if (def.boss) {
+    s.boss = null;
+    s.over = true; s.won = true;
+    p.gold += Math.round(40 * s.stats.greed);
+    emit(s, FX.slam, e.x[i], e.y[i], 7);
+  }
   dropGem(s, e.x[i], e.y[i], def.xp);
-  if (def.elite) p.gold += Math.round(10 * s.stats.greed);
-  else if (s.rng.next() < 0.04 * s.stats.greed) p.gold += 1;
+  if (def.elite && !def.boss) p.gold += Math.round(10 * s.stats.greed);
+  else if (!def.boss && s.rng.next() < 0.04 * s.stats.greed) p.gold += 1;
   if (s.crew.passive === 'lifesteal') p.hp = Math.min(p.maxHp, p.hp + 0.25);
   if (s.crew.passive === 'stew' && s.rng.next() < 0.015) dropGem(s, e.x[i] + 0.3, e.y[i], 0);
   emit(s, FX.pop, e.x[i], e.y[i], e.type[i]);
@@ -251,7 +279,7 @@ function areaHit(s, x, y, r, damage, knock, stun = 0, slow = 0, slowK = 0) {
     const dx = e.x[i] - x, dy = e.y[i] - y, d = Math.hypot(dx, dy);
     if (d > r + DEFS[e.type[i]].radius) continue;
     const inv = d > 1e-4 ? 1 / d : 0;
-    if (stun) e.stun[i] = Math.max(e.stun[i], stun);
+    if (stun) e.stun[i] = Math.max(e.stun[i], DEFS[e.type[i]].boss ? stun * 0.15 : stun);
     if (slow) { e.slow[i] = slow; e.slowK[i] = Math.max(e.slowK[i], slowK); }
     hitEnemy(s, i, damage, dx * inv * knock, dy * inv * knock);
     hits++;
@@ -573,12 +601,120 @@ function updateShots(s, dt) {
   sh.n = w;
 }
 
+/* ---------- boss moves, enemy fire and warning circles ---------- */
+
+const newMind = moves => ({ moves, i: 0, cd: 2.5, state: '', t: 0, tick: 0, angle: 0, vx: 0, vy: 0 });
+
+function hazard(s, x, y, vx, vy, damage, life = 4) {
+  const h = s.hazards;
+  if (h.n >= CAP.hazards) return;
+  const i = h.n++;
+  h.x[i] = x; h.y[i] = y; h.vx[i] = vx; h.vy[i] = vy; h.damage[i] = damage; h.life[i] = life;
+}
+
+/* a circle on the ground that hurts whoever is still in it when it goes off */
+function mark(s, x, y, r, delay, damage) {
+  const m = s.marks;
+  if (m.n >= CAP.marks) return;
+  const i = m.n++;
+  m.x[i] = x; m.y[i] = y; m.r[i] = r; m.t[i] = 0; m.delay[i] = delay; m.damage[i] = damage;
+}
+
+function hurtPlayer(s, raw) {
+  const p = s.player;
+  if (p.hurt > 0) return;
+  const dmg = Math.max(1, raw - s.stats.armor);
+  p.hp -= dmg;
+  p.hurt = 0.5;
+  emit(s, FX.hurt, p.x, p.y, dmg);
+}
+
+/* returns true while the move controls the boss's velocity (mind.vx, mind.vy) */
+function think(s, i, mind, dt, ux, uy) {
+  const e = s.enemies, p = s.player, def = DEFS[e.type[i]];
+  const x = e.x[i], y = e.y[i], power = def.damage * (1 + s.t / s.pace / 600);
+  mind.t -= dt;
+  mind.vx = 0; mind.vy = 0;
+  if (!mind.state) {
+    mind.cd -= dt;
+    if (mind.cd > 0 || e.stun[i] > 0) return false;
+    mind.state = mind.moves[mind.i++ % mind.moves.length];
+    mind.tick = 0;
+    mind.angle = Math.atan2(uy, ux);
+    mind.t = { charge: 1.5, ring: 0.8, fan: 1.6, spiral: 2.4, rain: 1.8, slam: 1.4, summon: 0.8 }[mind.state];
+  }
+  mind.tick -= dt;
+  if (mind.state === 'charge') {
+    if (mind.t > 0.8) mind.angle = Math.atan2(uy, ux); /* wind up, still aiming */
+    else { mind.vx = Math.cos(mind.angle) * 11; mind.vy = Math.sin(mind.angle) * 11; }
+  } else if (mind.state === 'ring') {
+    if (mind.tick <= 0) {
+      mind.tick = 9;
+      const n = def.boss ? 22 : 12;
+      for (let k = 0; k < n; k++) { const a = (k / n) * TAU; hazard(s, x, y, Math.cos(a) * 4.5, Math.sin(a) * 4.5, power * 0.6); }
+    }
+  } else if (mind.state === 'fan') {
+    if (mind.tick <= 0) {
+      mind.tick = 0.5;
+      const aim = Math.atan2(uy, ux);
+      for (let k = -2; k <= 2; k++) { const a = aim + k * 0.22; hazard(s, x, y, Math.cos(a) * 6.5, Math.sin(a) * 6.5, power * 0.55); }
+    }
+  } else if (mind.state === 'spiral') {
+    if (mind.tick <= 0) {
+      mind.tick = 0.09;
+      mind.angle += 0.42;
+      for (let k = 0; k < 3; k++) { const a = mind.angle + (k / 3) * TAU; hazard(s, x, y, Math.cos(a) * 4.2, Math.sin(a) * 4.2, power * 0.5); }
+    }
+  } else if (mind.state === 'rain') {
+    if (mind.tick <= 0) {
+      mind.tick = 0.22;
+      mark(s, p.x + s.rng.range(-4, 4), p.y + s.rng.range(-4, 4), 1.6, 1.1, power);
+    }
+  } else if (mind.state === 'slam') {
+    if (mind.tick <= 0) { mind.tick = 9; mark(s, p.x, p.y, 3.2, 1.2, power * 1.4); }
+  } else if (mind.state === 'summon') {
+    if (mind.tick <= 0) {
+      mind.tick = 9;
+      const t = TYPE_INDEX[def.minion || 'crab'];
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; spawnEnemy(s, t, x + Math.cos(a) * 3, y + Math.sin(a) * 3); }
+    }
+  }
+  const state = mind.state;
+  if (mind.t <= 0) { mind.state = ''; mind.cd = def.boss ? 1.6 : 3; }
+  /* a boss stands still while casting, and charges are its own velocity */
+  return state === 'charge' || def.boss;
+}
+
+function updateHazards(s, dt) {
+  const h = s.hazards, p = s.player, m = s.marks;
+  for (let i = 0; i < h.n; i++) {
+    h.life[i] -= dt;
+    h.x[i] += h.vx[i] * dt; h.y[i] += h.vy[i] * dt;
+    const dx = h.x[i] - p.x, dy = h.y[i] - p.y;
+    if (dx * dx + dy * dy < (PLAYER_R + 0.2) ** 2) { hurtPlayer(s, h.damage[i]); h.life[i] = 0; }
+    if (h.life[i] <= 0) {
+      const l = --h.n;
+      for (const k of ['x', 'y', 'vx', 'vy', 'life', 'damage']) h[k][i] = h[k][l];
+      i--;
+    }
+  }
+  for (let i = 0; i < m.n; i++) {
+    m.t[i] += dt;
+    if (m.t[i] < m.delay[i]) continue;
+    if (Math.hypot(m.x[i] - p.x, m.y[i] - p.y) < m.r[i] + PLAYER_R * 0.5) hurtPlayer(s, m.damage[i]);
+    emit(s, FX.blast, m.x[i], m.y[i], m.r[i]);
+    const l = --m.n;
+    for (const k of ['x', 'y', 'r', 't', 'delay', 'damage']) m[k][i] = m[k][l];
+    i--;
+  }
+}
+
 /* ---------- enemies, gems, player ---------- */
 
 function updateEnemies(s, dt) {
   const e = s.enemies, p = s.player, buf = s.buf;
   const despawn = s.spawnRadius * 1.9;
-  const dmgScale = 1 + s.t / 250;
+  const dmgScale = 1 + s.t / s.pace / 250;
   const damp = Math.min(1, 9 * dt);
   for (let i = 0; i < e.n; i++) {
     if (e.dead[i]) continue;
@@ -594,9 +730,22 @@ function updateEnemies(s, dt) {
       continue;
     }
     let speed = def.speed;
+    const mind = def.elite ? s.minds.get(e.uid[i]) : null;
+    if (def.ranged) {
+      if (d < def.ranged.keep) speed *= -0.35;
+      e.phase[i] += dt;
+      if (d < def.ranged.range && e.phase[i] > def.ranged.every && e.stun[i] <= 0) {
+        e.phase[i] = 0;
+        hazard(s, e.x[i], e.y[i], (dx / d) * def.ranged.speed, (dy / d) * def.ranged.speed, def.damage, 2.5);
+      }
+    }
     if (e.stun[i] > 0) { e.stun[i] -= dt; speed = 0; }
     if (e.slow[i] > 0) { e.slow[i] -= dt; speed *= 1 - e.slowK[i]; } else e.slowK[i] = 0;
     let vx = (dx / d) * speed, vy = (dy / d) * speed;
+    if (mind) {
+      const m = think(s, i, mind, dt, dx / d, dy / d);
+      if (m) { vx = mind.vx; vy = mind.vy; }
+    }
     if (def.lunge && d < def.lunge) speed *= 1.9;
     if (def.swoop) {
       const w = Math.sin(s.t * 3 + e.phase[i]) * speed * 0.7;
@@ -720,7 +869,7 @@ function updateUlt(s, dt) {
       const i = s.buf[k];
       if (e.dead[i]) continue;
       const dx = p.x - e.x[i], dy = p.y - e.y[i], d = Math.hypot(dx, dy);
-      if (d > r || d < 1.6) continue;
+      if (d > r || d < 1.6 || DEFS[e.type[i]].boss) continue;
       e.x[i] += (dx / d) * U.pull * dt; e.y[i] += (dy / d) * U.pull * dt;
     }
     if (u.tick <= 0) { u.tick = U.tick; areaHit(s, p.x, p.y, 3 * s.stats.area, U.damage * u.power, 0); emit(s, FX.quake, p.x, p.y, 3 * s.stats.area); }
@@ -833,11 +982,15 @@ export function step(s, input, dt = STEP) {
   updateZones(s, dt);
   updateAllies(s, dt);
   updateUlt(s, dt);
+  updateHazards(s, dt);
+  if (s.boss) {
+    for (let i = 0; i < e.n; i++) if (e.uid[i] === s.boss.uid) { s.boss.hp = Math.max(0, e.hp[i]); break; }
+  }
   compactEnemies(s);
   updateGems(s, dt);
 
   let leveled = false;
-  while (p.xp >= p.xpNext) {
+  while (!s.over && p.xp >= p.xpNext) {
     p.xp -= p.xpNext;
     p.level++;
     p.xpNext = xpForLevel(p.level);
@@ -850,7 +1003,7 @@ export function step(s, input, dt = STEP) {
     if (!s.offer) s.offer = makeOffer(s);
   }
   if (p.hp <= 0) { p.hp = 0; s.over = true; s.won = false; s.offer = null; }
-  else if (s.t >= s.duration) { s.over = true; s.won = true; s.offer = null; }
+  if (s.over) s.offer = null;
 }
 
 /* doubloons earned by a finished run */

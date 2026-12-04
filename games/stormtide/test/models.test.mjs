@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { check, inspect } from '../scripts/budgets.mjs';
-import { ENEMY_TYPES } from '../src/data/islands.js';
+import { ENEMY_TYPES, ENEMIES } from '../src/data/islands.js';
 
 const dir = new URL('../models/', import.meta.url);
 
@@ -12,7 +12,8 @@ test('every model is within budget and has its clips', () => {
 
 test('every enemy type has a Blender model', () => {
   const roots = Object.keys(inspect(new URL('enemies.glb', dir)).roots);
-  for (const t of ENEMY_TYPES) assert.ok(roots.includes(t), t);
+  const bosses = Object.keys(inspect(new URL('bosses.glb', dir)).roots);
+  for (const t of ENEMY_TYPES) assert.ok((ENEMIES[t].boss ? bosses : roots).includes(t), t);
 });
 
 test('decor and gear have the pieces the renderer asks for', () => {

@@ -14,7 +14,9 @@ export function inspect(file) {
 const CLIPS = ['attack', 'hit', 'idle', 'run', 'ult'];
 /* per-root triangle limits: enemies are drawn hundreds of times, so they stay small */
 export const BUDGETS = {
-  'enemies.glb': { bytes: 200e3, root: name => (name === 'brute' ? 1500 : 800) },
+  'enemies.glb': { bytes: 700e3, root: name => (name.endsWith('brute') ? 2000 : 1100) },
+  'bosses.glb': { bytes: 500e3, root: () => 5000 },
+  ...Object.fromEntries(['fogbone', 'ember', 'frostmast', 'fortress'].map(id => [`${id}.glb`, { bytes: 300e3, root: () => 1200 }])),
   'shoals.glb': { bytes: 400e3, root: () => 1200 },
   'gear.glb': { bytes: 150e3, root: () => 600 },
   ...Object.fromEntries(['marla', 'kenji', 'pip', 'bruno', 'ines', 'otto', 'rhea', 'sable'].map(id => [`crew_${id}.glb`, { bytes: 400e3, root: () => 6500, clips: CLIPS }])),

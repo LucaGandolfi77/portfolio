@@ -14,10 +14,13 @@ const i18n = createI18n({ en, it });
 const t = (k, v) => i18n.t(k, v);
 const $ = id => document.getElementById(id);
 const SAVE = 'stormtide.v1';
-const save = load(SAVE, { crew: 'marla', island: 'shoals', bestTime: 0, bestKills: 0, doubloons: 0, runs: 0 });
+const save = load(SAVE, { crew: 'marla', island: 'shoals', voyage: 300, bestTime: 0, bestKills: 0, doubloons: 0, runs: 0 });
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
 if (DEMO && params.get('crew')) save.crew = params.get('crew');
+if (DEMO && params.get('island')) save.island = params.get('island');
+if (!ISLANDS[save.island]) save.island = 'shoals';
+if (save.voyage !== 600) save.voyage = 300;
 
 /* ---------- quality ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -69,8 +72,16 @@ function renderMenu() {
     b.type = 'button';
     b.className = isl.ready ? '' : 'locked';
     b.setAttribute('aria-pressed', String(save.island === isl.id));
-    b.innerHTML = `<span class="ico">${isl.icon}</span><b>${t(`islands.${isl.id}`)}</b><small>${isl.ready ? '5:00' : t('soon')}</small>`;
-    b.onclick = () => { if (isl.ready) { save.island = isl.id; store(SAVE, save); renderMenu(); } };
+    b.innerHTML = `<span class="ico">${isl.icon}</span><b>${t(`islands.${isl.id}`)}</b><small>${isl.ready ? t(`bosses.${isl.boss}`) : t('soon')}</small>`;
+    b.onclick = () => { if (isl.ready) { save.island = isl.id; store(SAVE, save); renderMenu(); if (mode === 'attract') attract(); } };
+    return b;
+  }));
+  $('voyage').replaceChildren(...[[300, 'quick'], [600, 'full']].map(([sec, key]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(save.voyage === sec));
+    b.textContent = t(key);
+    b.onclick = () => { save.voyage = sec; store(SAVE, save); renderMenu(); };
     return b;
   }));
   $('play').disabled = !c.ready;
@@ -82,8 +93,11 @@ $('play').onclick = () => start();
 /* ---------- run ---------- */
 async function start() {
   await ensureView();
-  run = createRun({ seed: (Math.random() * 2 ** 31) | 0, crew: save.crew, island: save.island, duration: 300, maxEnemies: quality.maxEnemies });
+  run = createRun({ seed: (Math.random() * 2 ** 31) | 0, crew: save.crew, island: save.island, duration: DEMO && params.get('dur') ? Number(params.get('dur')) : save.voyage, maxEnemies: quality.maxEnemies });
+  view.setIsland(save.island);
   view.setCaptain(run.crew);
+  $('banner').hidden = $('bossbar').hidden = true;
+  bannerT = 0;
   resize();
   $('ult').querySelector('span').textContent = run.crew.icon;
   for (const id of ['menu', 'end', 'pause', 'levelup']) $(id).hidden = true;
@@ -98,7 +112,8 @@ async function start() {
 
 /* the menu's backdrop: the chosen captain, played by the bot */
 function attract(seed = (Math.random() * 1e6) | 0) {
-  run = createRun({ seed, crew: save.crew, maxEnemies: 140 });
+  run = createRun({ seed, crew: save.crew, island: save.island, maxEnemies: 140 });
+  view.setIsland(save.island);
   view.setCaptain(run.crew);
   resize();
   mode = 'attract';
@@ -207,10 +222,17 @@ function updateHud(force) {
   $('xpbar').firstElementChild.style.width = `${Math.min(100, (p.xp / p.xpNext) * 100)}%`;
   $('hpbar').firstElementChild.style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
   const remain = Math.max(0, run.duration - run.t);
-  const key = `${Math.floor(remain)}|${p.kills}|${p.gold}|${p.level}|${Math.floor((p.ult / p.ultMax) * 50)}`;
+  const boss = run.boss;
+  $('bossbar').hidden = !boss;
+  if (boss) {
+    $('boss-name').textContent = t(`bosses.${boss.type}`);
+    $('bossbar').lastElementChild.firstElementChild.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+  }
+  const key = `${Math.floor(remain)}|${run.bossSpawned}|${p.kills}|${p.gold}|${p.level}|${Math.floor((p.ult / p.ultMax) * 50)}`;
   if (key === lastHud && !force) return;
   lastHud = key;
-  $('timer').textContent = fmt(remain);
+  $('timer').textContent = run.bossSpawned ? t('boss') : fmt(remain);
+  $('timer').classList.toggle('boss', run.bossSpawned);
   $('kills').textContent = `☠ ${p.kills}`;
   $('gold').textContent = `🪙 ${p.gold}`;
   $('lvl').textContent = t('lv', { n: p.level });
@@ -226,6 +248,18 @@ function updateHud(force) {
   }
 }
 
+/* the simulation announces champions and bosses; read it before the renderer empties the list */
+let bannerT = 0;
+function announce() {
+  const f = run.fx;
+  for (let i = 0; i < f.n; i++) {
+    if (f.type[i] !== FX.warn) continue;
+    $('banner').textContent = f.a[i] ? t('bossIncoming', { name: t(`bosses.${run.island.boss}`) }) : t('miniIncoming');
+    $('banner').hidden = false;
+    bannerT = 2.6;
+  }
+}
+
 /* ---------- loop ---------- */
 function frame(now) {
   requestAnimationFrame(frame);
@@ -236,7 +270,7 @@ function frame(now) {
   if (mode === 'attract') {
     if (run.offer) chooseCard(run, botPick(run.offer));
     step(run, botInput(run));
-    if (run.over) run = createRun({ seed: (Math.random() * 1e6) | 0, crew: run.crew.id, maxEnemies: 140 });
+    if (run.over) run = createRun({ seed: (Math.random() * 1e6) | 0, crew: run.crew.id, island: save.island, maxEnemies: 140 });
   } else if (mode === 'play') {
     acc += dt;
     let n = 0;
@@ -254,6 +288,8 @@ function frame(now) {
       setTimeout(() => finish(), 900);
       mode = 'ending';
     }
+    announce();
+    if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').hidden = true; }
     updateHud(false);
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').style.opacity = 0; }
   }

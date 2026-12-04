@@ -9,6 +9,8 @@ export default {
   again: 'Sail again', menu: 'Harbour',
   hint: 'Drag anywhere to move · WASD / arrows on PC · Space for the Ultimate',
   ultReady: 'Ultimate ready!', stats: 'Weapon {w}',
+  voyageTitle: 'Voyage', quick: 'Quick · 5 min', full: 'Full · 10 min', boss: 'BOSS', bossIncoming: '{name} rises!', miniIncoming: 'A champion approaches!',
+  bosses: { clawdius: 'King Clawdius', hollowgrin: 'Captain Hollowgrin', pyrekraken: 'Pyre Kraken', rimebound: 'The Rimebound Admiral', gearheart: 'Grand Admiral Gearheart' },
   weapons: {
     crescent: { name: "Tide Crescent", desc: "Blades of sea water sweep through the crowd." },
     maelstrom: { name: "Maelstrom Edge", desc: "Six great crescents burst out in every direction." },

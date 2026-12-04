@@ -1,17 +1,17 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-04
+**Ultimo aggiornamento:** 2026-12-05
 
 ## Stato del progetto
 
-Fasi P0–P2: tutti gli otto personaggi su un'isola, con modelli Blender. Non è ancora stato provato su dispositivi reali.
+Fasi P0–P3: otto personaggi, cinque isole con campioni e boss, viaggi da 5 o 10 minuti. Non è ancora stato provato su dispositivi reali.
 
 ## Versione corrente
 
-`0.3.0`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -45,6 +45,11 @@ Models (`BLENDER=/path/to/blender` if it is not on the PATH):
 ```bash
 node games/stormtide/scripts/build-models.mjs
 ```
+
+**P3:** five islands (Coral Shoals, Fogbone Isle, Ember Reef, Frostmast Wreck, Iron
+Admiralty Fortress), each with its own enemies, ground, decor, a mid-run champion and
+a boss. Bosses charge, fire rings, fans and spirals, call minions and mark the ground
+before it blows up. Voyages last 5 or 10 minutes; defeating the boss wins the run.
 
 ## Code
 

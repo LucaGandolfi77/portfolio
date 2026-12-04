@@ -1,6 +1,7 @@
 /* Procedural stand-ins for every model. P1 swaps them for Blender .glb files with the
    same footprint; until then (and whenever a .glb fails to load) these are used. */
 import * as T from '../../vendor/three.js';
+import { ENEMIES, ENEMY_TYPES } from '../data/islands.js';
 
 let gradient = null;
 export function toonGradient() {
@@ -86,15 +87,26 @@ function jelly(scale = 1) {
   return g;
 }
 
-/* order must match ENEMY_TYPES in data/islands.js */
+/* a plain coloured creature of the right size, for types without a hand-made stand-in */
+function blob(def) {
+  const r = def.radius;
+  const P = [
+    piece(sphere(10), def.color, [0, r * 0.85, 0], [0, 0, 0], [r * 0.85, r * 0.85, r * 0.8]),
+    piece(sphere(8), def.color, [0, r * 1.75, 0], [0, 0, 0], [r * 0.5, r * 0.5, r * 0.5]),
+  ];
+  for (const s of [-1, 1]) P.push(piece(sphere(5), 0x14121a, [s * r * 0.18, r * 1.85, r * 0.45], [0, 0, 0], [r * 0.09, r * 0.11, r * 0.06]));
+  return merge(P);
+}
+
 export function enemyGeometries() {
-  return {
+  const made = {
     crab: crab(),
     gull: gull(),
     jelly: jelly(1.05),
     jellet: jelly(0.55),
     brute: crab(0x5b3a8c, 0x7f55b8, 2.25, true),
   };
+  return Object.fromEntries(ENEMY_TYPES.map(t => [t, made[t] || blob(ENEMIES[t])]));
 }
 
 /* ---------- the captain ---------- */

@@ -4,6 +4,21 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
+Fase P3: isole e boss. Non ancora provata su dispositivi reali.
+
+### Added
+
+- Quattro nuove isole, ognuna con nemici, terreno e arredi propri.
+- Un campione a metà viaggio e cinque boss con attacchi annunciati (cariche, anelli, ventagli, spirali, pioggia, schianti, rinforzi).
+- Scelta dell'isola e del viaggio da 5 o 10 minuti, barra della vita del boss e avvisi.
+- Modelli Blender dei nuovi nemici, dei boss e degli arredi.
+
+### Changed
+
+- La partita si vince sconfiggendo il boss, non allo scadere del tempo.
+
 ## [0.3.0] - 2026-12-04
 
 Fase P2: la ciurma al completo. Non ancora provata su dispositivi reali.

@@ -64,6 +64,18 @@ button.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #a8641a; }
 #stick { position: fixed; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); border: 2px solid rgba(255, 255, 255, 0.35); pointer-events: none; display: grid; place-items: center; }
 #knob { width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); }
 
+#timer.boss { color: #ff6a5a; letter-spacing: 0.12em; }
+#bossbar { position: absolute; left: 50%; bottom: calc(136px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, 86vw); text-align: center; text-shadow: 0 2px 0 #000; }
+#bossbar b { font-size: 0.9rem; color: #ffd0c8; }
+#bossbar div { height: 12px; margin-top: 3px; border-radius: 8px; overflow: hidden; background: rgba(6, 25, 42, 0.8); border: 2px solid rgba(242, 193, 78, 0.8); }
+#bossbar i { display: block; height: 100%; background: linear-gradient(90deg, #c01f3a, #ff5a2a); transition: width 0.15s; }
+#banner { position: absolute; top: 22%; left: 12px; right: 12px; margin: 0; text-align: center; font-size: clamp(1.4rem, 6vw, 2.2rem); font-weight: 900; color: var(--gold); text-shadow: 0 3px 0 #3a0a0a, 0 0 18px rgba(255, 60, 40, 0.8); }
+
+/* ---------- voyage length ---------- */
+.seg { display: flex; justify-content: center; gap: 8px; }
+.seg button { background: var(--card); border: 2px solid transparent; font-size: 0.85rem; }
+.seg button[aria-pressed="true"] { border-color: var(--gold); }
+
 /* ---------- modals ---------- */
 .modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(4, 18, 30, 0.6); padding: 16px; z-index: 5; }
 .panel { background: linear-gradient(180deg, #10405c, #0b2a3f); border: 2px solid rgba(242, 193, 78, 0.6); border-radius: 20px; padding: 18px; width: min(560px, 100%); max-height: 100%; overflow-y: auto; text-align: center; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); }
@@ -83,3 +95,6 @@ dl#end-stats dd { margin: 0; text-align: right; font-weight: 800; }
 .gear { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .gear span { background: rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 4px 8px; font-size: 0.85rem; }
 @media (prefers-reduced-motion: reduce) { #ult.ready { animation: none; } }
+
+/* the island list is long: keep the way out to sea in reach */
+#play { position: sticky; bottom: 4px; z-index: 1; flex: none; }

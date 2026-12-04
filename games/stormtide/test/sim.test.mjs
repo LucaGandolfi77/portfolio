@@ -105,7 +105,7 @@ test('bot survives a while, levels up and kills', () => {
 });
 
 test('a full 5-minute run ends cleanly', () => {
-  const s = play(320, 1);
+  const s = play(480, 1);
   assert.ok(s.over);
   assert.ok(Number.isFinite(s.player.x) && Number.isFinite(s.player.y));
   console.log(`  run: won=${s.won} t=${s.t.toFixed(0)} level=${s.player.level} kills=${s.player.kills} weapons=${s.weapons.map(w => w.id + w.level)} relics=${s.relics.map(r => r.id + r.level)}`);
