@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- Capitolo 3 «Lantern Market»: piazza con 8 Tinker animati (4 varianti, 7 animazioni, generati con Blender).
+- Dialoghi tradotti da Dot, tre favori (carillon, jukebox, murale) con collari in premio.
+- Collari (5), ricordi (4 nel mercato) e diario; barra inventario.
+- Reazione dei Tinker al miao; fine capitolo verso il Sottosuolo.
+
+### Changed
+- Il salvataggio include favori, collari e ricordi (i salvataggi 0.2.0 restano compatibili).
+
+### Fixed
+- Il tasto di azione che chiude un dialogo non ne avvia più uno nuovo.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added

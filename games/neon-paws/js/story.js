@@ -1,21 +1,43 @@
 /* Chapter and quest state machine for chapters 1-2. Pure: act()/trigger() return events for the UI/world to play.
    chapter: 'rooftop' -> 'alley' -> 'market' (arrives in the next milestone, for now a "to be continued" card). */
 import { createInventory } from './inventory.js';
+import { createWardrobe } from './collars.js';
+import { createJournal } from './memories.js';
+import { NPCS, FAVOURS, linesFor } from './dialogue.js';
 
 export function createStory(saved = {}) {
-  const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []) };
+  const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []),
+    favours: { musicbox: 'new', jukebox: 'new', mural: 'new', ...(saved.favours || {}) }, wardrobe: createWardrobe({ collars: saved.collars, equipped: saved.equipped }), journal: createJournal(saved.memories) };
   const f = S.flags;
   const say = (key) => ({ type: 'say', key });
 
+  const favOf = (npc) => NPCS[npc]?.favour || null;
+  const ready = (fav) => (fav === 'musicbox' ? S.inv.has('musicbox') : fav === 'jukebox' ? !!f.jukeOn : fav === 'mural' ? !!f.muralDone : false);
+  /** The lines an NPC says now (string keys). */
+  S.talkLines = (npc) => { const fav = favOf(npc); return linesFor(npc, fav ? { stage: S.favours[fav], ready: ready(fav) } : {}); };
+  const grant = (id, ev) => { if (S.wardrobe.grant(id)) { ev.push({ type: 'collar', id }); ev.push(say(`collar.${id}.got`)); } };
+
   /** Is this interaction available now? (The prompt only shows when it is.) */
   S.allowed = (kind, id) => {
-    if (kind === 'pick') return S.chapter === 'alley' ? true : false;
+    if (kind === 'pick') return S.chapter === 'alley' || S.chapter === 'market';
     return true;
   };
   /** Perform the interaction; returns a list of events. */
   S.act = (kind, id) => {
     const ev = [];
-    if (kind === 'knock') { S.knocked.add(id); f.knocked = (f.knocked || 0) + 1; ev.push({ type: 'knock', id }); ev.push(say(f.knocked === 1 ? 'say.knock1' : 'say.knock2')); }
+    if (kind === 'talk') {
+      const fav = favOf(id); ev.push({ type: 'talk', id }); if (id === 'bolt') f.metBolt = true;
+      if (fav && S.favours[fav] !== 'done') {
+        if (ready(fav)) { if (fav === 'musicbox') S.inv.remove('musicbox'); S.favours[fav] = 'done'; ev.push({ type: 'favourDone', id: fav }); grant(FAVOURS[fav].collar, ev); }
+        else if (S.favours[fav] === 'new') { S.favours[fav] = 'active'; ev.push({ type: 'favourStart', id: fav }); }
+      }
+    } else if (kind === 'memory') {
+      if (S.journal.add(id)) { ev.push({ type: 'memory', id }); ev.push(say('say.memory')); if (S.journal.count >= 4) grant('star', ev); }
+    } else if (kind === 'paint') {
+      if (f.muralDone) ev.push(say('mural.done')); else if (S.inv.has('paint')) { S.inv.remove('paint'); f.muralDone = true; ev.push({ type: 'muralDone' }); ev.push(say('mural.painted')); } else ev.push(say('mural.needPaint'));
+    } else if (kind === 'shop') {
+      if (S.wardrobe.has('rose')) ev.push(say('shop.have')); else if (S.journal.count < 3) ev.push(say('shop.need')); else { grant('rose', ev); ev.push(say('shop.bought')); }
+    } else if (kind === 'knock') { S.knocked.add(id); f.knocked = (f.knocked || 0) + 1; ev.push({ type: 'knock', id }); ev.push(say(f.knocked === 1 ? 'say.knock1' : 'say.knock2')); }
     else if (kind === 'scratch') { f.scratched = true; ev.push({ type: 'scratch', id }); ev.push(say('say.scratch')); }
     else if (kind === 'nap') { f.napped = true; ev.push({ type: 'nap', id }); ev.push({ type: 'checkpoint', id }); ev.push(say('say.nap')); }
     else if (kind === 'wake') {
@@ -23,7 +45,9 @@ export function createStory(saved = {}) {
       else { f.dotAwake = true; ev.push({ type: 'wake' }); ev.push(say('dot.hello')); }
     } else if (kind === 'pick') {
       if (!f.dotAwake) ev.push(say('dot.needDot'));
-      else if (S.inv.add(id)) { S.picked.add(id); ev.push({ type: 'pick', id }); ev.push(say('dot.gotFuse')); }
+      else if (S.inv.add(id)) { S.picked.add(id); ev.push({ type: 'pick', id }); ev.push(say(id === 'fuse' ? 'dot.gotFuse' : `item.${id}.got`)); }
+    } else if (kind === 'use' && id === 'jukebox') {
+      if (f.jukeOn) ev.push(say('jukebox.playing')); else if (S.inv.has('cable')) { S.inv.remove('cable'); f.jukeOn = true; ev.push({ type: 'jukeOn' }); ev.push(say('jukebox.on')); } else ev.push(say('jukebox.needCable'));
     } else if (kind === 'use') {
       if (f.powered) ev.push(say('dot.alreadyPowered'));
       else if (S.inv.has('fuse')) { S.inv.remove('fuse'); f.powered = true; ev.push({ type: 'powered' }); ev.push(say('dot.powered')); }
@@ -45,6 +69,7 @@ export function createStory(saved = {}) {
       if (!f.gateOpen) return [];
       S.chapter = 'market'; return [{ type: 'chapter', to: 'market' }];
     }
+    if (id === 'tunnel' && S.chapter === 'market') { S.chapter = 'undercroft'; return [{ type: 'chapter', to: 'undercroft' }]; }
     return [];
   };
   /** The standing hint shown at the top of the screen. */
@@ -55,8 +80,16 @@ export function createStory(saved = {}) {
       if (!f.powered) return S.inv.has('fuse') ? 'hint.alley.fusebox' : 'hint.alley.fuse';
       return f.gateOpen ? 'hint.alley.go' : 'hint.alley.gate';
     }
-    return 'hint.market';
+    if (S.chapter === 'market') {
+      const order = ['musicbox', 'jukebox', 'mural'], act = order.find((k) => S.favours[k] === 'active');
+      if (act) {
+        const step = ready(act) ? 2 : act === 'musicbox' ? 0 : act === 'jukebox' ? (S.inv.has('cable') ? 1 : 0) : (S.inv.has('paint') ? 1 : 0);
+        return `hint.${act}.${step}`;
+      }
+      return order.some((k) => S.favours[k] === 'new') ? 'hint.market.talk' : 'hint.market.go';
+    }
+    return 'hint.undercroft';
   };
-  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked] });
+  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found });
   return S;
 }

@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-04
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -24,7 +24,7 @@ Ottimizzato per mobile (joystick virtuale, pulsanti contestuali), giocabile anch
 
 ## Stato
 
-Milestone 2 (0.2.0): capitoli 1–2 giocabili (tetto e vicolo), Dot il drone, interazioni contestuali, salvataggio. Seguiranno mercato e robot, inseguimento sotterraneo e finale.
+Milestone 3 (0.3.0): capitoli 1–3 giocabili (tetto, vicolo, mercato), robot Tinker, dialoghi, favori, collari e diario. Seguiranno inseguimento sotterraneo e finale.
 
 ## Controlli
 

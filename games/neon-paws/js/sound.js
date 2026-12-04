@@ -30,3 +30,8 @@ export const jump = () => burst(300, 0.12, 0.12, 'triangle', 220);
 export const land = () => burst(110, 0.14, 0.2, 'sine', -50);
 export const step = () => burst(1400 + Math.random() * 300, 0.025, 0.03, 'square');
 export const ui = () => burst(660, 0.07, 0.1, 'triangle', 200);
+/** A short burst of "glyph" blips for a Tinker talking. */
+export function blip(seed = 1) {
+  const c = ensure(); if (!c) return; let h = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280;
+  for (let i = 0; i < 5; i++) { h = (h * 9301 + 49297) % 233280; const f = 300 + (h / 233280) * 500; setTimeout(() => burst(f, 0.06, 0.07, 'square'), i * 70); }
+}

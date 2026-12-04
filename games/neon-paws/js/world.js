@@ -11,19 +11,27 @@ export const QUALITY = {
   medium: { pr: 1, shadow: false, fog: 60 },
   high: { pr: 2, shadow: true, fog: 80 },
 };
-const ONCE = new Set(['jump_up', 'land', 'meow', 'knock', 'sit', 'idle_look']);
+const ONCE = new Set(['jump_up', 'land', 'meow', 'knock', 'sit', 'idle_look', 'startled']);
 
 const loader = new GLTFLoader(), cache = new Map();
 export function loadModel(url) { if (!cache.has(url)) cache.set(url, loader.loadAsync(url)); return cache.get(url); }
 
 /** An animated actor: clones the skinned scene and offers play(name) with crossfades. */
-export async function createActor(url) {
+export async function createActor(url, { variant = null, tint = null } = {}) {
   const gltf = await loadModel(url), root = SkeletonUtils.clone(gltf.scene), mixer = new THREE.AnimationMixer(root), actions = {};
   for (const clip of gltf.animations) {
     const a = mixer.clipAction(clip); actions[clip.name] = a;
     if (ONCE.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
   }
-  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material && o.geometry.attributes.color) o.material.vertexColors = true; } });
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.frustumCulled = false; if (o.material && o.geometry.attributes.color) o.material.vertexColors = true;
+    if (variant && o.name.startsWith('Tinker_')) {                         // one shared rig, four bodies: show ours and tint its own copy of the material
+      o.visible = o.name === 'Tinker_' + variant[0].toUpperCase() + variant.slice(1);
+      if (o.visible) { o.material = o.material.clone(); if (tint) o.material.color.set(tint); }
+    }
+    if (o.name === 'Collar') o.visible = false;
+  });
   let current = null;
   function play(name, { fade = 0.18, speed = 1, restart = false } = {}) {
     const next = actions[name]; if (!next) return false;
@@ -55,6 +63,7 @@ export async function loadLevel(url) {
       if (x.kind === 'knock') movable.knock[x.id] = m; else if (x.door) movable.door[x.door] = m; else (movable.forId[x.for] ||= []).push(m);
       return;
     }
+    if (x.hidden) return;                                              // collision-only solids (NPC blockers) are not drawn
     const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
     if (g.index) { /* mergeGeometries needs all-or-none index */ }
@@ -66,6 +75,14 @@ export async function loadLevel(url) {
   }
   group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   return { group, level: buildLevel(nodes), movable };
+}
+
+/** Shows Pip's collar tinted with `hex`, or hides it when hex is null. */
+export function setCollar(actor, hex) {
+  const c = actor.root.getObjectByName('Collar'); if (!c) return;
+  c.visible = !!hex; if (!hex) return;
+  if (!c.userData.own) { c.material = c.material.clone(); c.userData.own = true; }
+  c.material.color.set(hex);
 }
 
 export function createWorld(canvas, quality = 'medium') {
@@ -124,7 +141,7 @@ export function createWorld(canvas, quality = 'medium') {
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.ready = true;
     const cp = Math.cos(cam.pitch);
     camera.position.set(cam.x + Math.sin(cam.yaw) * cam.dist * cp, cam.y + Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.yaw) * cam.dist * cp);
-    if (bounds) { camera.position.x = Math.min(bounds.maxx - 0.15, Math.max(bounds.minx + 0.15, camera.position.x)); camera.position.z = Math.min(bounds.maxz + 1.5, Math.max(bounds.minz + 0.15, camera.position.z)); }
+    if (bounds) { camera.position.x = Math.min(bounds.maxx - 0.15, Math.max(bounds.minx + 0.15, camera.position.x)); camera.position.z = Math.min(bounds.maxz + 0.2, Math.max(bounds.minz + 0.15, camera.position.z)); }
     camera.position.y = Math.max(0.35, camera.position.y);
     camera.lookAt(cam.x, cam.y + 0.1, cam.z);
   }

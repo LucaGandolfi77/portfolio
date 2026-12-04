@@ -36,3 +36,22 @@ test('dot.glb has the parts the game animates', () => {
   for (const n of ['Dot', 'Eye', 'RotorL', 'RotorR', 'Torch', 'Led']) assert.ok(names.has(n), n);
   assert.ok(triangles(g.json) < 2000); assert.ok(g.size < 100 * 1024);
 });
+
+test('tinkers.glb: one shared rig, four body variants, seven clips, tintable vertex colours', () => {
+  const g = readGLB(here + 'tinkers.glb'), j = g.json;
+  assert.equal(j.skins.length, 1, 'a single skin shared by all variants'); assert.equal(j.skins[0].joints.length, 14);
+  assert.deepEqual((j.animations || []).map((a) => a.name).sort(), ['idle', 'play_instrument', 'sit', 'startled', 'talk', 'walk', 'wave']);
+  const variants = j.nodes.filter((n) => n.name?.startsWith('Tinker_') && n.mesh !== undefined).map((n) => n.name).sort(); assert.deepEqual(variants, ['Tinker_Barrel', 'Tinker_Boxy', 'Tinker_Elder', 'Tinker_Slim']);
+  for (const n of j.nodes.filter((n) => variants.includes(n.name))) { assert.equal(n.skin, 0); const a = j.meshes[n.mesh].primitives[0].attributes; for (const k of ['POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0']) assert.ok(k in a, `${n.name} ${k}`); }
+  assert.ok(triangles(j) < 6000); assert.ok(g.size < 1024 * 1024, 'size ' + g.size);
+});
+test('pip.glb has a tintable Collar skinned to the neck', () => {
+  const j = readGLB(here + 'pip.glb').json, n = j.nodes.find((x) => x.name === 'Collar'); assert.ok(n && n.skin === 0);
+  assert.equal(j.animations.length, 14);
+});
+test('level-market.glb: budgets, no textures, all gameplay extras, baked colours', () => {
+  const g = readGLB(here + 'level-market.glb'), j = g.json; assert.ok(triangles(j) < 60000); assert.ok(g.size < 2 * 1024 * 1024);
+  const kinds = new Set(j.nodes.map((n) => n.extras?.kind).filter(Boolean)); for (const k of ['solid', 'spawn', 'checkpoint', 'interact', 'pickup', 'memory', 'npc', 'trigger', 'light', 'fog', 'music', 'bounds']) assert.ok(kinds.has(k), k);
+  for (const n of j.nodes) { if (n.extras?.kind === 'solid') assert.ok(!n.rotation && !n.scale, n.name); if (n.mesh !== undefined) { const p = j.meshes[n.mesh].primitives[0]; if (j.materials[p.material].name === 'Base') assert.ok('COLOR_0' in p.attributes, n.name); } }
+  const names = j.nodes.map((n) => n.name); assert.equal(new Set(names).size, names.length);
+});

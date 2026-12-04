@@ -132,6 +132,20 @@ for g in GROUPS: mesh_obj.vertex_groups.new(name=g)
 mod = mesh_obj.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
 mesh_obj.parent = rig
 mesh_obj.location = (0, 0, 0)
+
+# collar: its own skinned mesh (weighted to the neck) so the game can tint its material; hidden until a collar is equipped
+COLLAR = mat('CatCollar', '#ffffff', 0.45)
+cb = bmesh.new(); cdl = cb.verts.layers.deform.verify(); ccl = color_layer(cb)
+ca, cbb = V(G(0, 0.452, -0.292)), V(G(0, 0.488, -0.322)); cd = cbb - ca
+cres = bmesh.ops.create_cone(cb, cap_ends=True, segments=14, radius1=0.084, radius2=0.082, depth=cd.length)
+cq = cd.to_track_quat('Z', 'Y')
+for v in cres['verts']: v.co = cq @ v.co + (ca + cbb) / 2; v[cdl][GROUPS.index('neck')] = 1.0
+for f in cb.faces:
+    for l in f.loops: l[ccl] = (1.0, 1.0, 1.0, 1.0)
+bmesh.ops.recalc_face_normals(cb, faces=cb.faces)
+collar_obj = make('Collar', cb, COLLAR, (0, 0, 0), extras={'role': 'collar'}, smooth=True)
+for g in GROUPS: collar_obj.vertex_groups.new(name=g)
+cmod = collar_obj.modifiers.new('Armature', 'ARMATURE'); cmod.object = rig; collar_obj.parent = rig; collar_obj.location = (0, 0, 0)
 # ------------------------------------------------------------------ animation helpers
 bpy.context.view_layer.objects.active = rig
 bpy.ops.object.mode_set(mode='POSE')

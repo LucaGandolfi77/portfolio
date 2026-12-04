@@ -1,6 +1,6 @@
 """Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley
 Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
-import sys
+import sys, math
 from common import reset, opt, export, tri_count, empty, G
 CH = opt('--chapter', 'rooftop')
 reset()
@@ -38,7 +38,7 @@ def alley():
     floor('Floor', 6, 42, (0, 0, -12), '#262038', 0.35, 7)
     empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -3.0, 'maxx': 3.0, 'minz': -32.5, 'maxz': 8.0})
     solid('WallL', (0.5, 9, 42), (-3.25, 4.5, -12), 'brick'); solid('WallR', (0.5, 9, 42), (3.25, 4.5, -12), 'brick')
-    solid('WallBack', (6.5, 9, 0.5), (0, 4.5, 8.25), 'brick'); solid('WallEnd', (6.5, 9, 0.5), (0, 4.5, -33.25), 'brick')
+    solid('WallBack', (6.5, 9, 0.5), (0, 4.5, 8.55), 'brick'); solid('WallEnd', (6.5, 9, 0.5), (0, 4.5, -33.25), 'brick')
     for i in range(6): pipe_v(f'DownPipe{i}', 8.5, (2.95 if i % 2 else -2.95, 4.25, 4 - i * 6), 0.1, 'rust')
     for i in range(5): pipe_x(f'CableX{i}', 6.4, (0, 4.2 + (i % 2) * 0.5, 2 - i * 7), 0.04, 'dark')
     # kiosk where the drone sleeps
@@ -64,5 +64,52 @@ def alley():
     point('Fog', (0, 0, 0), 'fog', {'color': '#07050f', 'near': 4.0, 'far': 26.0})
     point('Music', (0, 0, 0), 'music', {'mood': 'alley'})
 
-{'rooftop': rooftop, 'alley': alley}[CH]()
+
+def face(dx, dz): return round(math.atan2(-dx, -dz), 3)
+
+def market():
+    floor('Floor', 30, 36, (0, 0, 0), '#5c4e8c', 0.3, 11)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -14.8, 'maxx': 14.8, 'minz': -16.8, 'maxz': 16.0})
+    solid('WallL', (0.5, 9, 36), (-15.25, 4.5, 0), 'brick'); solid('WallR', (0.5, 9, 36), (15.25, 4.5, 0), 'brick')
+    solid('WallBack', (31, 9, 0.5), (0, 4.5, -17.25), 'brick'); solid('WallFront', (31, 9, 0.5), (0, 4.5, 17.25), 'brick')
+    # stalls and the shop
+    stall('ShopStall', -8, -3, 3, 1.0, 1.1, 'wood', 'pink'); stall('FruitStall', 6, -9, 3, 1.0, 1.0, 'rust', 'cyan')
+    solid('Bench', (3, 0.6, 0.8), (-3, 0.3, 6), 'wood')
+    # tunnel arch on the right wall: the way on (next chapter)
+    neon_bar('ArchTop', (0.2, 0.2, 4.4), (14.9, 3.2, -8), 'yellow'); neon_bar('ArchL', (0.2, 3.2, 0.2), (14.9, 1.6, -10.1), 'yellow'); neon_bar('ArchR', (0.2, 3.2, 0.2), (14.9, 1.6, -5.9), 'yellow')
+    point('Tunnel', (14.4, 0, -8), 'trigger', {'id': 'tunnel', 'sx': 0.8, 'sz': 1.9})
+    # lanterns on cords
+    for i, x in enumerate(range(-12, 13, 4)):
+        for j, z in enumerate((-12, -4, 4, 12)): lantern(f'Lantern{i}_{j}', x, 3.4 + 0.15 * ((i + j) % 2), z, ('yellow', 'pink', 'cyan')[(i + j) % 3])
+    # the Tinkers
+    npcs = [('mabel', 'elder', 'sit', -11.5, 9, (1, 0.3), '#f0d8ff'), ('rook', 'barrel', 'idle', 10.5, -1.5, (1, 0), '#ffd6a8'), ('pim', 'slim', 'idle', -5, -14.5, (0, -1), '#c8f0ff'),
+            ('brim', 'boxy', 'talk', -10.6, -3.0, (1, 0), '#ffe9a0'), ('tuk', 'slim', 'play_instrument', 5, -4, (-1, 0.3), '#d0ffd8'), ('oda', 'elder', 'sit', 13.2, -9.5, (-1, 0), '#e6e6e6'),
+            ('bolt', 'barrel', 'wave', 0, 10, (0, 1), '#ffc8d8'), ('nix', 'boxy', 'idle', -6, 3, (1, 0), '#c8d0ff')]
+    for id_, variant, anim, x, z, f, tint in npcs:
+        point(f'Npc_{id_}', (x, 0, z), 'npc', {'id': id_, 'variant': variant, 'anim': anim, 'heading': face(*f), 'tint': tint}); npc_blocker(f'Block_{id_}', x, z)
+    # favour 1: the music box, up on the balcony (ground -> crate -> crate -> balcony)
+    solid('MbCrate1', (1.1, 0.7, 1.1), (8.75, 0.35, 10), 'wood'); solid('MbCrate2', (1.1, 1.5, 1.1), (10.35, 0.75, 10), 'wood'); solid('Balcony', (3.2, 2.4, 3.0), (13.0, 1.2, 10), 'concrete')
+    prop_box('MusicBoxProp', 13.0, 2.4, 10, 'musicbox', 'cushion'); point('MusicBox', (13.0, 2.4, 10), 'pickup', {'id': 'musicbox'})
+    # favour 2: the cable behind the barrels, and the jukebox
+    for i, z in enumerate((-12.4, -13.3, -14.2)): solid(f'Barrel{i}', (0.8, 0.9, 0.8), (13.9, 0.45, z), 'rust')
+    prop_box('CableProp', 12.5, 0.0, -13.2, 'cable', 'dark', (0.4, 0.14, 0.4)); point('Cable', (12.5, 0, -13.2), 'pickup', {'id': 'cable'})
+    jukebox('Jukebox', 12.6, -3); point('JukeboxUse', (11.3, 0, -3), 'interact', {'id': 'jukebox', 'what': 'use'})
+    # favour 3: paint on the high ledge, and the mural wall
+    solid('PaintBarrel', (1.0, 0.7, 1.0), (-10.9, 0.35, -12), 'rust'); solid('PaintCrate', (1.1, 1.5, 1.1), (-12.5, 0.75, -12), 'wood'); solid('PaintLedge', (1.5, 2.3, 3.0), (-14.1, 1.15, -12), 'concrete')
+    prop_box('PaintProp', -14.2, 2.3, -12, 'paint', 'terracotta', (0.3, 0.3, 0.3)); point('Paint', (-14.2, 2.3, -12), 'pickup', {'id': 'paint'})
+    deco('MuralWall', (8, 3.4, 0.1), (0, 1.9, -16.95), 'concrete'); deco('MuralArt', (7.4, 3.0, 0.08), (0, 1.9, -16.88), 'cushion', {'for': 'mural_done'})
+    point('MuralUse', (0, 0, -16.0), 'interact', {'id': 'mural', 'what': 'paint'})
+    # the shop counter and memory fragments
+    point('ShopUse', (-8, 0, -1.9), 'interact', {'id': 'shop', 'what': 'shop'})
+    mems = [('mem1', -7.0, 1.1, -3.0), ('mem2', 6.0, 1.0, -9.0), ('mem3', 0.0, 2.4, -15.4), ('mem4', -12.5, 1.5, -12.0)]
+    for id_, x, y, z in mems: shard('Shard_' + id_, x, y, z, id_); point('Mem_' + id_, (x, y, z), 'memory', {'id': id_})
+    solid('Step1', (1.6, 0.8, 1.0), (0, 0.4, -12.7), 'concrete'); solid('Step2', (1.6, 1.6, 1.2), (0, 0.8, -14.0), 'concrete'); solid('Step3', (1.6, 2.4, 1.2), (0, 1.2, -15.4), 'concrete')
+    # rest and scratch
+    deco('Cushion', (1.4, 0.22, 1.2), (-12, 0.11, 12.5), 'cushion'); point('Nap3', (-12, 0, 12.5), 'checkpoint', {'id': 'nap3', 'what': 'nap'})
+    solid('Post', (0.35, 1.0, 0.35), (3, 0.5, 12), 'rust'); point('PostScratch', (3, 0, 11.4), 'interact', {'id': 'post2', 'what': 'scratch'})
+    point('Spawn', (0, 0, 13), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 12.2), 'checkpoint', {'id': 'start'})
+    light('LightPink', (-8, 3.4, -2), '#ff3fa4', 20, 18); light('LightCyan', (8, 3.4, -6), '#34e1ff', 20, 18); light('LightWarm', (0, 3.4, 10), '#ffb060', 18, 18)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#0e0820', 'near': 12.0, 'far': 44.0}); point('Music', (0, 0, 0), 'music', {'mood': 'market'})
+
+{'rooftop': rooftop, 'alley': alley, 'market': market}[CH]()
 export(f'../models/level-{CH}.glb')

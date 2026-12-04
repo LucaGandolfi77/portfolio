@@ -71,3 +71,26 @@ def light(name, pos, color, intensity=12, dist=12):
 
 def point(name, pos, kind, extras=None):
     ex = {'kind': kind}; ex.update(extras or {}); return empty(name, pos, ex)
+
+# ---------------------------------------------------------------- M3 additions
+def stall(name, cx, cz, w, d, top, pal='wood', awning='pink'):
+    """A market counter with a striped awning on two poles."""
+    solid(name + '_counter', (w, top, d), (cx, top / 2, cz), pal)
+    for s in (-1, 1): deco(name + f'_pole{s}', (0.12, 2.6, 0.12), (cx + s * (w / 2 - 0.1), 1.3, cz - d / 2 + 0.1), 'metal')
+    neon_bar(name + '_awning', (w + 0.4, 0.14, d + 0.9), (cx, 2.65, cz - 0.2), awning)
+
+def lantern(name, x, y, z, color='yellow'):
+    neon_bar(name, (0.22, 0.3, 0.22), (x, y, z), color); deco(name + '_cord', (0.02, 0.8, 0.02), (x, y + 0.55, z), 'dark')
+
+def jukebox(name, cx, cz):
+    solid(name, (1.2, 1.7, 0.7), (cx, 0.85, cz), 'rust'); neon_bar(name + '_screen', (0.8, 0.5, 0.04), (cx - 0.0, 1.2, cz - 0.37), 'cyan', {'for': 'jukebox_on'})
+    neon_bar(name + '_top', (1.0, 0.1, 0.5), (cx, 1.75, cz), 'pink')
+
+def shard(name, x, y, z, ident):
+    return neon_bar(name, (0.2, 0.28, 0.2), (x, y + 0.2, z), 'green', {'for': ident})
+
+def prop_box(name, x, y, z, ident, pal='wood', size=(0.34, 0.26, 0.26)):
+    return deco(name, size, (x, y + size[1] / 2, z), pal, {'for': ident})
+
+def npc_blocker(name, x, z):
+    solid(name, (0.7, 1.8, 0.6), (x, 0.9, z), 'dark', {'hidden': 1})

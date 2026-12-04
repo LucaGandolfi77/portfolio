@@ -80,7 +80,8 @@ test('chapter 1 then 2: knock a pot, meet Dot, fetch the fuse, power the box, op
   await page.waitForFunction(() => window.__neonPaws.story.flags.gateOpen);
   expect(await page.evaluate(() => window.__neonPaws.boxes.some((b) => b.door === 'gate'))).toBe(false);
   await page.waitForTimeout(1500); await place(page, 0, 0, -30.8, 0);
-  await expect(page.locator('#end')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#end-title')).toHaveText('To be continued…');
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'market' && !window.__neonPaws.busy && window.__neonPaws.npcs.length === 8, null, { timeout: 20000 });
+  await expect(page.locator('#card-title')).toHaveText('Lantern Market');
 });
 
 test('nap saves a checkpoint; reload offers Continue and restores the chapter and position', async ({ page }) => {
@@ -94,6 +95,53 @@ test('nap saves a checkpoint; reload offers Continue and restores the chapter an
   await play(page, '#btn-continue');
   const s = await page.evaluate(() => ({ ch: window.__neonPaws.story.chapter, z: window.__neonPaws.cat.z, knocked: [...window.__neonPaws.story.knocked] }));
   expect(s.ch).toBe('alley'); expect(s.z).toBeGreaterThan(1.5); expect(s.knocked).toEqual(['pot1']);
+});
+
+const toMarket = async (page) => {
+  await page.evaluate(() => { window.__neonPaws.story.flags.dotAwake = true; return window.__neonPaws.goto('market'); });
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'market' && !window.__neonPaws.busy && window.__neonPaws.npcs.length === 8, null, { timeout: 30000 });
+};
+const converse = async (page) => {                       // talk (E), then E through every line until the dialogue ends
+  await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.dlg);
+  for (let i = 0; i < 6; i++) { if (!(await page.evaluate(() => !!window.__neonPaws.dlg))) break; await page.waitForTimeout(150); await press(page, 'KeyE'); }
+  await page.waitForFunction(() => !window.__neonPaws.dlg);
+};
+const fav = (page, k) => page.evaluate((k) => window.__neonPaws.story.favours[k], k);
+
+test('market: the three favours, collars, memories and the journal, all remembered after a reload', async ({ page }) => {
+  await play(page); await toMarket(page);
+  expect(await page.evaluate(() => window.__neonPaws.npcs.map((n) => n.id).sort())).toEqual(['bolt', 'brim', 'mabel', 'nix', 'oda', 'pim', 'rook', 'tuk']);
+  // Mabel's music box
+  await place(page, -12.5, 0, 9, -Math.PI / 2); await waitHit(page, 'talk'); await converse(page); expect(await fav(page, 'musicbox')).toBe('active');
+  await expect(page.locator('#hint')).toHaveText('Find Mabel\'s music box. Try the balcony on the right.');
+  await place(page, 12.5, 2.4, 10, -Math.PI / 2); await waitHit(page, 'pick'); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.story.inv.has('musicbox'));
+  await expect(page.locator('#bag i')).toHaveCount(1);
+  await place(page, -12.5, 0, 9, -Math.PI / 2); await waitHit(page, 'talk'); await converse(page);
+  expect(await fav(page, 'musicbox')).toBe('done'); await page.waitForFunction(() => window.__neonPaws.actor.root.getObjectByName('Collar').visible);
+  // Rook's jukebox
+  await place(page, 9.5, 0, -1.5, -Math.PI / 2); await waitHit(page, 'talk'); await converse(page); expect(await fav(page, 'jukebox')).toBe('active');
+  await place(page, 12.5, 0, -12.3, 0); await waitHit(page, 'pick'); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.story.inv.has('cable'));
+  await place(page, 10.9, 0, -3, -Math.PI / 2); await waitHit(page, 'use'); await page.waitForTimeout(900); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.story.flags.jukeOn);
+  await page.waitForTimeout(1000); await place(page, 9.5, 0, -1.5, -Math.PI / 2); await waitHit(page, 'talk'); await converse(page); expect(await fav(page, 'jukebox')).toBe('done');
+  // Pim's mural
+  await place(page, -5, 0, -13.5, 0); await waitHit(page, 'talk'); await converse(page); expect(await fav(page, 'mural')).toBe('active');
+  await place(page, -13.7, 2.3, -11.9, Math.PI / 2); await waitHit(page, 'pick'); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.story.inv.has('paint'));
+  await place(page, 0, 0, -15.2, 0); await waitHit(page, 'paint'); await page.waitForTimeout(800); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.story.flags.muralDone);
+  await page.waitForTimeout(1200); await place(page, -5, 0, -13.5, 0); await waitHit(page, 'talk'); await converse(page); expect(await fav(page, 'mural')).toBe('done');
+  await expect(page.locator('#hint')).toHaveText('All favours done! Take the glowing arch on the right wall.');
+  // a memory, the journal and wearing a collar
+  await place(page, -7.8, 1.1, -3, -Math.PI / 2); await waitHit(page, 'memory'); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.story.journal.count === 1);
+  await page.click('#btn-journal'); await expect(page.locator('#journal')).toBeVisible(); await expect(page.locator('#j-mem li b')).toHaveText('The first lantern');
+  await expect(page.locator('#j-collars button')).toHaveCount(4);
+  await page.locator('#j-collars button', { hasText: 'Mint' }).click(); expect(await page.evaluate(() => window.__neonPaws.story.wardrobe.equipped)).toBe('mint');
+  await page.click('#btn-jclose'); await expect(page.locator('#hud')).toBeVisible();
+  // a meow startles nearby Tinkers
+  await place(page, 3.5, 0, -4, Math.PI / 2); await press(page, 'KeyQ'); await page.waitForFunction(() => window.__neonPaws.npcs.some((n) => n.actor.name === 'startled'), null, { timeout: 3000 });
+  // everything is remembered after a reload
+  await page.waitForTimeout(500); await page.reload(); await page.waitForSelector('body[data-ready]'); await play(page, '#btn-continue');
+  const s = await page.evaluate(() => ({ ch: window.__neonPaws.story.chapter, f: window.__neonPaws.story.favours, c: window.__neonPaws.story.wardrobe.owned.sort(), eq: window.__neonPaws.story.wardrobe.equipped, m: window.__neonPaws.story.journal.found }));
+  expect(s.ch).toBe('market'); expect(s.f).toEqual({ musicbox: 'done', jukebox: 'done', mural: 'done' }); expect(s.c).toEqual(['gold', 'mint', 'violet']); expect(s.eq).toBe('mint'); expect(s.m).toEqual(['mem1']);
+  await place(page, 13.8, 0, -8, 0); await expect(page.locator('#end')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#end-title')).toHaveText('To be continued…');
 });
 
 test('meow plays the animation and pause returns to the title with Continue', async ({ page }) => {

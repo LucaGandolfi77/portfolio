@@ -13,7 +13,7 @@ export function nodesFromGLB(json) {
 }
 
 export function buildLevel(nodes) {
-  const L = { boxes: [], spawn: { x: 0, y: 0, z: 0, heading: 0 }, checkpoints: [], interacts: [], pickups: [], knocks: [], triggers: [], lights: [], fog: null, music: null, bounds: null };
+  const L = { boxes: [], spawn: { x: 0, y: 0, z: 0, heading: 0 }, checkpoints: [], interacts: [], pickups: [], knocks: [], triggers: [], lights: [], npcs: [], memories: [], fog: null, music: null, bounds: null };
   for (const n of nodes) {
     const e = n.extras || {}, [x, y, z] = n.pos;
     switch (e.kind) {
@@ -25,6 +25,8 @@ export function buildLevel(nodes) {
       case 'interact': L.interacts.push({ id: e.id, what: e.what, x, y, z }); break;
       case 'pickup': L.pickups.push({ id: e.id, x, y, z }); break;
       case 'knock': L.knocks.push({ id: e.id, name: n.name, x, y, z }); break;
+      case 'npc': L.npcs.push({ id: e.id, variant: e.variant, anim: e.anim || 'idle', heading: e.heading || 0, tint: e.tint || '#ffffff', x, y, z }); break;
+      case 'memory': L.memories.push({ id: e.id, x, y, z }); break;
       case 'trigger': L.triggers.push({ id: e.id, x, z, sx: e.sx || 1, sz: e.sz || 1 }); break;
       case 'light': L.lights.push({ x, y, z, color: e.color, intensity: e.intensity, dist: e.dist }); break;
       case 'fog': L.fog = { color: e.color, near: e.near, far: e.far }; break;

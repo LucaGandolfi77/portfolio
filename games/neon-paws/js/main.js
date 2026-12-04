@@ -1,12 +1,14 @@
 import { createInput } from './input.js';
 import { createCat, step, offerJump, camRelative, headingOf, dirOf } from './move.js';
-import { createWorld, createActor, loadLevel } from './world.js';
+import { createWorld, createActor, loadLevel, setCollar } from './world.js';
 import { findInteraction } from './interact.js';
 import { knockObject, stepKnock } from './knock.js';
 import { createStory } from './story.js';
 import { createSave } from './save.js';
 import { createDot, updateDot, torchOn, createSpeech } from './dot.js';
 import { inTrigger } from './level-data.js';
+import { glyphs } from './dialogue.js';
+import { COLLARS } from './collars.js';
 import { t, setLang, getLang, detectLang } from './strings.js';
 import * as sound from './sound.js';
 import { load, store } from '../../_kit/storage.js';
@@ -24,6 +26,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
+let npcs = [], dlg = null, journalOpen = false, bagKey = '';
+const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨' };
 
 function applyText() {
   document.documentElement.lang = getLang();
@@ -51,6 +55,9 @@ async function boot() {
   $('btn-continue').addEventListener('click', () => (running && world ? resume() : start('continue')));
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
+  $('btn-journal').addEventListener('click', () => openJournal(true));
+  $('btn-jclose').addEventListener('click', () => openJournal(false));
+  $('bubble').addEventListener('pointerdown', () => { if (dlg) advance(); });
   $('btn-end').addEventListener('click', () => { show('title'); paintMenu(); });
   $('btn-lang').addEventListener('click', () => { settings.lang = getLang() === 'en' ? 'it' : 'en'; setLang(settings.lang); saveSettings(); applyText(); });
   $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); world?.setQuality(pickQuality()); });
@@ -76,7 +83,7 @@ async function start(mode) {
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act') });
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; } };
+      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'continue' ? save.data : {});
@@ -98,7 +105,10 @@ async function loadChapter(id, cp) {
   for (const k of story.knocked) hide(res.movable.knock[k]);
   for (const p of story.picked) (res.movable.forId[p] || []).forEach(hide);
   if (story.flags.gateOpen) openDoor('gate', true);
-  sims.length = 0; lock = null; speech.clear();
+  sims.length = 0; lock = null; dlg = null; speech.clear();
+  for (const m of story.journal.found) (res.movable.forId[m] || []).forEach(hide);
+  for (const id of ['jukebox_on', 'mural_done']) (res.movable.forId[id] || []).forEach((m) => { m.visible = !!story.flags[id === 'jukebox_on' ? 'jukeOn' : 'muralDone']; });
+  await spawnNpcs(); setCollar(actor, story.wardrobe.color());
   const p = cp || { ...L.spawn };
   Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0));
   dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds });
@@ -107,6 +117,55 @@ async function loadChapter(id, cp) {
   const c = $('card'); c.classList.add('hidden'); void c.offsetWidth; c.classList.remove('hidden'); setTimeout(() => c.classList.add('hidden'), 2700);
 }
 const hide = (m) => { if (m) m.visible = false; };
+const show_ = (arr) => (arr || []).forEach((m) => { m.visible = true; });
+async function spawnNpcs() {
+  for (const n of npcs) world.scene.remove(n.actor.root); npcs = [];
+  for (const d of L.npcs) {
+    const a = await createActor('models/tinkers.glb', { variant: d.variant, tint: d.tint }); a.root.position.set(d.x, d.y, d.z); a.root.rotation.y = d.heading; a.play(d.anim, { fade: 0 });
+    a.mixer.setTime(Math.random() * 1.5); world.scene.add(a.root); npcs.push({ id: d.id, actor: a, d, base: d.anim, yaw: d.heading, startle: 0 });
+  }
+}
+function updateNpcs(dt) {
+  for (const n of npcs) {
+    const dx = cat.x - n.d.x, dz = cat.z - n.d.z, dist = Math.hypot(dx, dz), talking = dlg && dlg.npc === n.id;
+    const turns = !['sit', 'play_instrument'].includes(n.base) || talking;
+    if (turns && (dist < 4.5 || talking)) { let diff = headingOf(dx, dz) - n.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); n.yaw += diff * Math.min(1, dt * 4); }
+    else { let diff = n.d.heading - n.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); n.yaw += diff * Math.min(1, dt * 2); }
+    n.actor.root.rotation.y = n.yaw;
+    if (n.startle > 0) { n.startle -= dt; if (n.startle <= 0 && !talking) n.actor.play(n.base, { fade: 0.25 }); }
+    else if (talking) n.actor.play('talk', { fade: 0.2 });
+    n.actor.update(dt);
+  }
+}
+const meowStartle = () => { for (const n of npcs) if (Math.hypot(cat.x - n.d.x, cat.z - n.d.z) < 6 && n.startle <= 0 && !(dlg && dlg.npc === n.id)) { n.actor.play('startled', { restart: true, fade: 0.08 }); n.startle = 1.3; } };
+
+/* ---- dialogue: Dot translates what a Tinker says, one line at a time ---- */
+function startTalk(h) {
+  const lines = story.talkLines(h.id); if (!lines.length) return;
+  dlg = { npc: h.id, lines, i: 0, t: 0 }; cat.heading = headingOf(h.x - cat.x, h.z - cat.z); cat.speed = 0; sound.blip(h.id.length * 7);
+}
+function advance() {
+  if (!dlg) return; dlg.i++; dlg.t = 0;
+  if (dlg.i >= dlg.lines.length) { const id = dlg.npc, h = L.npcs.find((n) => n.id === id); dlg = null; handle(story.act('talk', id), h); return; }
+  sound.blip(dlg.i * 3 + dlg.npc.length);
+}
+function openJournal(open) {
+  journalOpen = open; $('journal').classList.toggle('hidden', !open); $('hud').classList.toggle('hidden', open);
+  if (open) paintJournal();
+}
+function paintJournal() {
+  const mem = $('j-mem'); mem.textContent = '';
+  if (!story.journal.count) { const li = document.createElement('li'); li.textContent = t('journal.none'); mem.append(li); }
+  for (const id of story.journal.found) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = t(`mem.${id}.title`); li.append(b, t(`mem.${id}.text`)); mem.append(li); }
+  const box = $('j-collars'); box.textContent = '';
+  const mk = (id) => { const b = document.createElement('button'), i = document.createElement('i'); i.style.background = id ? COLLARS[id].color : 'transparent'; b.append(i, id ? t('collar.' + id) : t('journal.off')); b.setAttribute('aria-pressed', String(story.wardrobe.equipped === id)); b.addEventListener('click', () => { story.wardrobe.equip(id); setCollar(actor, story.wardrobe.color()); save.write(story.snapshot(), null); paintJournal(); }); box.append(b); };
+  mk(null); for (const id of story.wardrobe.owned) mk(id);
+  if (!story.wardrobe.owned.length) { const p = document.createElement('p'); p.textContent = t('journal.none'); box.append(p); }
+}
+function paintBag() {
+  const items = story.inv.items, key = items.join(','); if (key === bagKey) return; bagKey = key;
+  const bag = $('bag'); bag.textContent = ''; for (const it of items) { const i = document.createElement('i'); i.textContent = ICONS[it] || '◆'; bag.append(i); }
+}
 function dotReset() {
   const k = L.interacts.find((i) => i.what === 'wake');
   dot.awake = !!story.flags.dotAwake;
@@ -122,19 +181,20 @@ function openDoor(id, instant) {
 async function toChapter(id) {
   if (busy) return; busy = true; $('fade').classList.add('on'); await wait(400);
   story.chapter = id;
-  if (id === 'market') {                                   // the end of this release: remember the open gate, then show the card
-    story.chapter = 'alley'; const snap = story.snapshot(); story.chapter = 'market';
-    save.write(snap, { id: 'gate', x: 0, y: 0, z: -29.5, heading: 0 });
-    $('end-title').textContent = t('end.title'); $('end-text').textContent = t('end.text');
+  if (id === 'undercroft') {                               // the end of this release: remember the market, then show the card
+    story.chapter = 'market'; const snap = story.snapshot(); story.chapter = 'undercroft';
+    save.write(snap, { id: 'tunnel', x: 13.2, y: 0, z: -8, heading: Math.PI / 2 * -1 });
+    $('end-title').textContent = t('end.title'); $('end-text').textContent = t('end.text2');
     pause(true); show('end'); paused = true; running = false; $('fade').classList.remove('on'); busy = false; return;
   }
   await loadChapter(id, null); $('fade').classList.remove('on'); await wait(300); busy = false;
 }
 
-const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 } };
+const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 }, memory: { anim: 'knock', dur: 0.6, min: 0.6 }, paint: { anim: 'knock', dur: 1.0, min: 1.0 }, shop: { anim: 'rub', dur: 0.8, min: 0.8 } };
 function doAct(h) {
+  if (h.kind === 'talk') { startTalk(h); return; }
   const evs = story.act(h.kind, h.id), spec = LOCKS[h.kind];
-  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
+  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
   if (spec && evs.length) { lock = { ...spec, t: 0, kind: h.kind, hit: h, fired: false }; cat.speed = 0; actor.play(spec.anim, { restart: true, fade: 0.1 }); }
   handle(evs, h);
 }
@@ -144,6 +204,11 @@ function handle(evs, h) {
     else if (e.type === 'wake') { dot.awake = true; sound.ui(); }
     else if (e.type === 'pick') { (res.movable.forId[e.id] || []).forEach(hide); sound.ui(); }
     else if (e.type === 'powered') sound.ui();
+    else if (e.type === 'memory') { (res.movable.forId[e.id] || []).forEach(hide); sound.ui(); }
+    else if (e.type === 'jukeOn') { show_(res.movable.forId.jukebox_on); sound.ui(); }
+    else if (e.type === 'muralDone') { show_(res.movable.forId.mural_done); sound.ui(); }
+    else if (e.type === 'collar') { setCollar(actor, story.wardrobe.color()); sound.ui(); }
+    else if (e.type === 'favourDone') { sound.ui(); save.write(story.snapshot(), null); }
     else if (e.type === 'openDoor') openDoor(e.id);
     else if (e.type === 'knock') lock && (lock.knockId = e.id);
     else if (e.type === 'checkpoint') lock && (lock.checkpoint = { id: h.id, x: cat.x, y: cat.y, z: cat.z, heading: cat.heading });
@@ -162,7 +227,12 @@ function frame(now) {
   const inp = input.read();
   if (inp.pause) { pause(true); return; }
   let sx = inp.sx, sy = inp.sy, jump = inp.jump;
-  if (busy) { sx = sy = 0; jump = false; }
+  if (busy || journalOpen) { sx = sy = 0; jump = false; }
+  if (dlg) {
+    dlg.t += dt; sx = sy = 0; jump = false;
+    if (inp.act) { advance(); inp.act = false; }                      // the press that ends a dialogue must not start the next action
+    else if (Math.hypot(inp.sx, inp.sy) > 0.6 && dlg.t > 0.5) dlg = null;
+  }
   if (lock) {
     lock.t += dt;
     if (!lock.fired && lock.kind === 'knock' && lock.t > 0.35 && lock.knockId) { lock.fired = true; const m = res.movable.knock[lock.knockId], o = L.knocks.find((k) => k.id === lock.knockId); if (m && o) { sims.push({ k: knockObject(o, dirOf(cat.heading)), m }); sound.jump(); } }
@@ -170,7 +240,7 @@ function frame(now) {
   }
   const [mx, mz] = camRelative(sx, sy, world.cam.yaw);
   const events = step(cat, { mx, mz, jump }, dt, WORLD);
-  if (inp.meow && cat.grounded && !cat.jump && !lock && !busy) { actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; }
+  if (inp.meow && cat.grounded && !cat.jump && !lock && !busy && !dlg) { actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); }
   for (const e of events) { if (e === 'jump') sound.jump(); else if (e === 'land') sound.land(); }
   if (cat.meowT > 0) { cat.meowT -= dt; if (cat.speed > 0.3 || cat.jump) cat.meowT = 0; }
   if (!lock && !(cat.meowT > 0)) {
@@ -181,9 +251,10 @@ function frame(now) {
   actor.root.position.set(cat.x, cat.y, cat.z); actor.root.rotation.y = cat.heading; actor.update(dt);
 
   // things to do: the context button, triggers, knocked objects
-  hit = lock || busy ? null : findInteraction(cat, L, { knocked: story.knocked, picked: story.picked }, story.allowed);
-  const act = $('btn-act'); act.classList.toggle('hidden', !hit);
-  if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); if (inp.act) doAct(hit); }
+  hit = lock || busy || dlg ? null : findInteraction(cat, L, { knocked: story.knocked, picked: story.picked, memories: new Set(story.journal.found) }, story.allowed);
+  const act = $('btn-act'); act.classList.toggle('hidden', !hit && !dlg);
+  if (dlg) $('act-label').textContent = t('ctx.next');
+  else if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); if (inp.act) doAct(hit); }
   trigCool -= dt;
   if (!busy && trigCool <= 0) for (const tr of L.triggers) if (inTrigger(tr, cat.x, cat.z)) { const ev = story.trigger(tr.id); if (ev.length) { trigCool = 1.5; handle(ev, tr); } break; }
   for (let i = sims.length - 1; i >= 0; i--) { const s = sims[i]; stepKnock(s.k, dt, boxes); s.m.position.set(s.k.x, s.k.y, s.k.z); s.m.rotation.x += s.k.done ? 0 : dt * 6; if (s.k.hit) { s.k.hit = false; sound.land(); } if (s.k.done) { s.m.rotation.x = Math.PI / 2; sims.splice(i, 1); } }
@@ -194,7 +265,15 @@ function frame(now) {
   const rl = dr.getObjectByName('RotorL'), rr = dr.getObjectByName('RotorR'); if (rl && dot.awake) { rl.rotation.y += dt * 30; rr.rotation.y -= dt * 30; }
   const eye = dr.getObjectByName('Eye'); if (eye) eye.material.emissiveIntensity = dot.awake ? 0.7 + (speech.current ? 0.3 * Math.sin(dot.t * 18) : 0) : 0.08;
   world.setTorch(torchOn(dot, L), dot.x, dot.y - 0.05, dot.z - 0.4);
-  speech.update(dt); const cur = speech.current, bub = $('bubble'); bub.classList.toggle('hidden', !cur); if (cur) $('bubble-text').textContent = t(cur);
+  updateNpcs(dt); paintBag();
+  const bub = $('bubble');
+  if (dlg) {
+    const line = dlg.lines[dlg.i], bt = $('bubble-text'); bub.classList.remove('hidden');
+    bt.textContent = ''; const nm = document.createElement('b'); nm.textContent = t(`npc.${dlg.npc}.name`); bt.append(nm);
+    if (dlg.t < 0.5) { const g = document.createElement('span'); g.className = 'glyph'; g.textContent = glyphs(dlg.npc, dlg.i); bt.append(g); } else bt.append(t(line));
+  } else {
+    speech.update(dt); const cur = speech.current; bub.classList.toggle('hidden', !cur); if (cur) $('bubble-text').textContent = t(cur);
+  }
   $('hint').textContent = t(story.hint());
 
   world.follow(cat, dt, { lookX: inp.lookX, lookY: inp.lookY, sens: settings.sens, invert: settings.invert, bounds: L.bounds });
