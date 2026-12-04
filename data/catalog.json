@@ -1936,6 +1936,26 @@
       }
     },
     {
+      "id": "ripple-cove-pwa",
+      "type": "game",
+      "title": "Ripple Cove",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-04",
+      "url": "games/ripple-cove-pwa/",
+      "dir": "games/ripple-cove-pwa",
+      "source": "games/ripple-cove-pwa/version.json",
+      "readme": "games/ripple-cove-pwa/README.md",
+      "changelog": "games/ripple-cove-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/ripple-cove-pwa/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/ripple-cove-pwa/manifest.json",
+        "serviceWorker": "games/ripple-cove-pwa/service-worker.js"
+      }
+    },
+    {
       "id": "rivincita",
       "type": "game",
       "title": "RIVINCITA 2D",
@@ -4426,6 +4446,26 @@
       "pwa": {
         "manifest": "projects/streaming/manifest.webmanifest",
         "serviceWorker": "projects/streaming/sw.js"
+      }
+    },
+    {
+      "id": "tarot-sanctuary",
+      "type": "project",
+      "title": "Arcana Sanctuary 3D — Tarot & Oracle",
+      "version": "1.0.0",
+      "status": "live",
+      "statusLabel": "live",
+      "updated": "2026-12-04",
+      "url": "projects/tarot-sanctuary/site/index.html",
+      "dir": "projects/tarot-sanctuary",
+      "source": "projects/tarot-sanctuary/package.json",
+      "readme": "projects/tarot-sanctuary/README.md",
+      "changelog": "projects/tarot-sanctuary/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/tarot-sanctuary/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "projects/tarot-sanctuary/site/manifest.webmanifest",
+        "serviceWorker": "projects/tarot-sanctuary/site/sw.js"
       }
     },
     {
