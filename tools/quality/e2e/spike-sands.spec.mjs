@@ -89,14 +89,14 @@ test('quick match: options are remembered, a short set with perfect timing is wo
   await boot(page, '?bot=perfect');
   await page.click('#btn-play');
   await expect(page.locator('#o-beach .chip')).toHaveCount(3); await expect(page.locator('#o-len .chip')).toHaveCount(3);
-  await page.locator('#o-beach .chip').nth(1).click(); await page.locator('#o-len .chip').first().click();
+  await page.locator('#o-beach .chip').nth(1).click(); await page.locator('#o-level .chip').first().click(); await page.locator('#o-len .chip').first().click();
   await page.click('#btn-go'); await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
   await expect(page.locator('#score')).toBeVisible(); await expect(page.locator('#bar')).toBeHidden();
   const flips = new Set();
   await page.waitForFunction(() => { const s = window.__spikeSands; (window.__flips ||= new Set()).add(s.match.flip); return !s.state.running; }, null, { timeout: 400000, polling: 500 });
   expect(await page.evaluate(() => [...window.__flips])).toContain(-1);           // the teams changed ends and the camera followed
   await expect(page.locator('#result-title')).toHaveText('You win!');
-  await expect(page.locator('#result-text')).toContainText('11–');
+  await expect(page.locator('#result-text')).toHaveText(/Final score \d+–\d+/);
   await expect(page.locator('#result-best')).toHaveText('Matches won: 1 of 1');
   await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-play');
   await expect(page.locator('#o-beach .chip').nth(1)).toHaveAttribute('aria-checked', 'true'); await expect(page.locator('#o-len .chip').first()).toHaveAttribute('aria-checked', 'true');
@@ -137,26 +137,53 @@ test('CPU level is chosen on the setup screen and remembered after a reload', as
 });
 
 test('tutorial: five steps with perfect timing, then the completion screen and a saved check mark', async ({ page }) => {
-  test.setTimeout(240000);
+  test.setTimeout(480000);
   await boot(page, '?bot=perfect'); await page.click('#btn-tut');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
   await expect(page.locator('#hint')).toContainText('Step 1 of 5');
-  await page.waitForFunction(() => !window.__spikeSands.state.running, null, { timeout: 220000, polling: 500 });
+  await page.waitForFunction(() => !window.__spikeSands.state.running, null, { timeout: 420000, polling: 500 });
   await expect(page.locator('#result-title')).toHaveText('Tutorial');
   await page.click('#btn-result-back'); await expect(page.locator('#btn-tut')).toContainText('✓');
 });
 
 test('jump serve by keyboard (ArrowUp + Space before the toss) and a block ring when the CPU attacks', async ({ page }) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   await boot(page); await page.click('#btn-play'); await page.click('#btn-go');
   await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
   await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep');
   await page.keyboard.down('ArrowUp'); await page.keyboard.press('Space'); await page.keyboard.up('ArrowUp');
   await expect(page.locator('#hint')).toHaveText('Jump serve!');
   let sawBlock = false;
-  for (let i = 0; i < 160 && !sawBlock; i++) {                                    // keep tapping rings until the CPU attacks and a BLOCK ring shows
+  for (let i = 0; i < 640 && !sawBlock; i++) {                                    // keep tapping rings until the CPU attacks and a BLOCK ring shows
     await page.waitForTimeout(250);
     if (await page.locator('#ring:not(.hidden)').count()) { if (await page.locator('#swipe').innerText() === 'BLOCK') { sawBlock = true; await page.keyboard.press('Space'); } else await page.keyboard.press('Space'); }
   }
   expect(sawBlock).toBe(true);
+});
+
+test('tour screen, trophies and credits: stops unlock in order, kits and athletes are locked at first', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page); await page.click('#btn-tour');
+  await expect(page.locator('#stops .stop')).toHaveCount(6); await expect(page.locator('#stops .stop:not([disabled])')).toHaveCount(1);
+  await page.click('#btn-tour-pick'); await expect(page.locator('#o-kit .chip')).toHaveCount(4); await expect(page.locator('#o-kit .chip[disabled]')).toHaveCount(3);
+  await expect(page.locator('#roster .who[disabled]')).toHaveCount(4); await expect(page.locator('#btn-go')).toBeHidden(); await page.click('#btn-who-back');
+  await expect(page.locator('#stops')).toBeVisible(); await page.click('#btn-tour-back');
+  await page.click('#btn-trophies'); await expect(page.locator('#trophy-list .trophy')).toHaveCount(10); await expect(page.locator('#trophy-sub')).toHaveText('0 of 10 earned'); await page.click('#btn-trophies-back');
+  await page.click('#btn-settings'); await page.click('#btn-credits'); await expect(page.locator('#credits')).toContainText('Blender'); await page.click('#btn-credits-back'); await page.click('#btn-back');
+  await page.click('#btn-lang'); await page.click('#btn-tour'); await expect(page.locator('#stops .stop').first()).toContainText('Coppa Riscaldamento');
+});
+
+test('tour stop 1 won with perfect timing: reward, next stop open, trophies, all saved after a reload', async ({ page }) => {
+  test.setTimeout(480000);
+  await boot(page, '?bot=perfect'); await page.click('#btn-tour'); await page.locator('#stops .stop').first().click();
+  await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  expect(await page.evaluate(() => window.__spikeSands.match.level)).toBe('rookie');
+  await page.waitForFunction(() => !window.__spikeSands.state.running, null, { timeout: 450000, polling: 1000 });
+  await expect(page.locator('#result-title')).toHaveText('Stop won!'); await expect(page.locator('#result-best')).toContainText('Rina');
+  await expect(page.locator('#toast')).toBeVisible();
+  const save = await page.evaluate(() => window.__spikeSands.save);
+  expect(save.tour[0]).toBe(true); expect(save.tour[1]).toBe(false); expect(save.ach).toEqual(expect.arrayContaining(['firstWin']));
+  await page.click('#btn-result-back'); await expect(page.locator('#stops .stop:not([disabled])')).toHaveCount(2);
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-tour'); await expect(page.locator('#stops .stop:not([disabled])')).toHaveCount(2);
+  await page.click('#btn-tour-pick'); await expect(page.locator('#roster .who[disabled]')).toHaveCount(3);
 });

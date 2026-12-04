@@ -36,10 +36,10 @@
     <div class="logo" aria-hidden="true">🏐</div>
     <h1 data-i18n="title">Spike Sands</h1>
     <p class="sub" data-i18n="subtitle"></p>
-    <button id="btn-play" class="btn primary" data-i18n="match.quick">Quick match</button>
-    <button id="btn-tut" class="btn" data-i18n="tutorial">Tutorial</button>
-    <button id="btn-drill" class="btn" data-i18n="training">Dig drill</button>
-    <button id="btn-settings" class="btn" data-i18n="settings">Settings</button>
+    <button id="btn-tour" class="btn primary" data-i18n="tour">Beach Tour</button>
+    <button id="btn-play" class="btn" data-i18n="match.quick">Quick match</button>
+    <div class="grid2"><button id="btn-tut" class="btn" data-i18n="tutorial">Tutorial</button><button id="btn-drill" class="btn" data-i18n="training">Dig drill</button></div>
+    <div class="grid2"><button id="btn-trophies" class="btn" data-i18n="trophies">Trophies</button><button id="btn-settings" class="btn" data-i18n="settings">Settings</button></div>
     <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>
     <p class="note" data-i18n="notice"></p>
   </div>
@@ -50,9 +50,12 @@
     <h2 data-i18n="who.title">Choose your athlete</h2>
     <div id="roster" role="radiogroup" data-i18n-aria="who.title"></div>
     <div id="opts" class="opts">
+      <div class="optrow" role="radiogroup" data-i18n-aria="kit.title"><span data-i18n="kit.title">Kit</span><div id="o-kit"></div></div>
+      <div id="opts-match" class="opts">
       <div class="optrow" role="radiogroup" data-i18n-aria="match.beach"><span data-i18n="match.beach">Beach</span><div id="o-beach"></div></div>
       <div class="optrow" role="radiogroup" data-i18n-aria="match.level"><span data-i18n="match.level">CPU level</span><div id="o-level"></div></div>
       <div class="optrow" role="radiogroup" data-i18n-aria="match.len"><span data-i18n="match.len">Length</span><div id="o-len"></div></div>
+      </div>
     </div>
     <button id="btn-go" class="btn primary" data-i18n="who.go">Start</button>
     <button id="btn-who-back" class="btn" data-i18n="back">Back</button>
@@ -65,6 +68,7 @@
     <button id="set-quality" class="row"><span data-i18n="set.quality">Quality</span><b id="qual"></b></button>
     <label class="row"><span data-i18n="set.volume">Volume</span><input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
     <button id="set-reduce" class="row" aria-pressed="false"><span data-i18n="set.reduce">Reduce motion</span><b></b></button>
+    <button id="btn-credits" class="row"><span data-i18n="credits.title">Credits</span><b>›</b></button>
     <button id="btn-back" class="btn" data-i18n="back">Back</button>
   </div>
 </section>
@@ -88,6 +92,34 @@
   </div>
 </section>
 
+<section id="tour" class="screen hidden">
+  <div class="card wide">
+    <h2 data-i18n="tour">Beach Tour</h2>
+    <p class="sub" id="tour-sub"></p>
+    <div id="stops" role="list"></div>
+    <button id="btn-tour-pick" class="btn" data-i18n="tour.pick">Athlete and kit</button>
+    <button id="btn-tour-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
+<section id="trophies" class="screen hidden">
+  <div class="card wide">
+    <h2 data-i18n="trophies">Trophies</h2>
+    <p class="sub" id="trophy-sub"></p>
+    <div id="trophy-list" role="list"></div>
+    <button id="btn-trophies-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
+<section id="credits" class="screen hidden">
+  <div class="card">
+    <h2 data-i18n="credits.title">Credits</h2>
+    <p data-i18n="credits.1"></p><p data-i18n="credits.2"></p><p data-i18n="credits.3"></p><p class="sub" data-i18n="credits.4"></p>
+    <button id="btn-credits-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
+<p id="toast" class="hidden" role="status" aria-live="polite"></p>
 <section id="loading" class="screen hidden" aria-live="polite"><div class="card"><div class="spin" aria-hidden="true"></div><p id="loading-text" data-i18n="loading">Raking the sand…</p></div></section>
 <script type="module" src="js/main.js"></script>
 </body>

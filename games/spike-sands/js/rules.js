@@ -4,7 +4,7 @@ export function createMatch({ sets = 1, first = 0, to = 21 } = {}) {
   return { sets, to, need: sets === 3 ? 2 : 1, set: 1, score: [0, 0], won: [0, 0], serving: first, server: [0, 0], flipped: false, over: false, winner: null, setFirst: first, history: [] };
 }
 /** Points to win the current set: 21 (or 11 for a short set), 15 in the deciding third set. */
-export const target = (m) => (m.sets === 3 && m.set === 3 ? 15 : m.to);
+export const target = (m) => (m.sets === 3 && m.set === 3 ? Math.min(15, m.to + 4) : m.to);
 /** The teams change ends every 7 points (5 in the deciding set; 4 in a short set to 11). */
 export const interval = (m) => (m.sets === 3 && m.set === 3 ? 5 : m.to <= 11 ? 4 : 7);
 export const sideOf = (m, team) => (team === 0 ? 1 : -1) * (m.flipped ? -1 : 1);

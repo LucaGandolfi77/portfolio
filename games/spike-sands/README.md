@@ -1,7 +1,7 @@
 # Spike Sands
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-04
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -22,9 +22,9 @@ Gioco originale: atleti, nomi e spiagge sono inventati. Personaggi, animazioni, 
 
 ## Stato
 
-Versione 0.3.0: **partita rapida** contro la CPU a tre livelli (Esordiente, Pro, Leggenda) su tre spiagge, **tutorial** guidato e **allenamento bagher**. Il cerchio si chiude sul pallone: il tempismo (*Perfetto*, *Buono*, *Debole*, *Mancato*) decide precisione e forza; in attacco lo scorrimento sceglie la direzione (sinistra, su, destra) e uno scorrimento breve è un pallonetto; in difesa un tocco a tempo a rete è il **muro**; in battuta, scorrendo in alto prima del lancio, la battuta diventa **in salto**. Regole: massimo tre tocchi, niente doppio tocco, rete, antenne e fuori, cambio campo ogni 7 punti.
+Versione 0.4.0: il **Tour delle spiagge** (sei tappe al meglio dei tre set, CPU sempre più forte) sblocca atleti e divise; dieci **trofei** e i crediti. Restano la **partita rapida** (tre livelli CPU, tre spiagge), il **tutorial** e l'**allenamento bagher**. Il cerchio si chiude sul pallone: il tempismo (*Perfetto*, *Buono*, *Debole*, *Mancato*) decide precisione e forza; in attacco lo scorrimento sceglie la direzione (sinistra, su, destra) e uno scorrimento breve è un pallonetto; in difesa un tocco a tempo a rete è il **muro**; in battuta, scorrendo in alto prima del lancio, la battuta diventa **in salto**. Regole: massimo tre tocchi, niente doppio tocco, rete, antenne e fuori, cambio campo ogni 7 punti.
 
-Prossime tappe: Tour delle spiagge, sblocchi e obiettivi (0.4.0), rifinitura e accessibilità (1.0.0).
+Prossima tappa: rifinitura, accessibilità e controlli per un 1.0.0.
 
 ## Comandi
 

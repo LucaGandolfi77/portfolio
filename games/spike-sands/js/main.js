@@ -9,6 +9,8 @@ import { createDrill, nextToss, record, finished, stars, digTarget } from './dri
 import { ATHLETES, byId, KITS } from './roster.js';
 import { createGame } from './match.js';
 import { LEVEL_IDS } from './ai.js';
+import { STOPS, STOP_RULES, KIT_OPTIONS, emptyTour, playable, win as tourWin, cleared as tourCleared, openAthletes, openKits, foesFor } from './tour.js';
+import { emptyStats, addMatch, earned, progress, DEFS } from './achievements.js';
 import { createTutorial, feed as tutFeed, promptOf, STEPS } from './tutorial.js';
 import { t, setLang, getLang, detectLang } from './strings.js';
 import { createGovernor, defaultReduce } from './perf.js';
@@ -18,8 +20,13 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'spike-sands:v1';
-const DEFAULTS = { lang: null, quality: 'auto', volume: 0.8, reduce: defaultReduce(), athlete: 'kai', best: 0, beach: 'day', len: '21', level: 'pro', tutorialDone: false, played: 0, won: 0 };
+const DEFAULTS = { lang: null, quality: 'auto', volume: 0.8, reduce: defaultReduce(), athlete: 'kai', best: 0, beach: 'day', len: '21', level: 'pro', tutorialDone: false, played: 0, won: 0, kit: 'coral', tour: emptyTour(), stats: emptyStats(), ach: [] };
 const settings = load(KEY, DEFAULTS);
+if (!Array.isArray(settings.tour) || settings.tour.length !== STOPS.length) settings.tour = emptyTour();
+if (!Array.isArray(settings.ach)) settings.ach = [];
+settings.stats = { ...emptyStats(), ...(settings.stats || {}) };
+const openIds = () => openAthletes(settings.tour), kitColor = () => (KIT_OPTIONS.find((k) => k.id === settings.kit && openKits(settings.tour).includes(k.id)) || KIT_OPTIONS[0]).color;
+if (!openIds().includes(settings.athlete)) settings.athlete = 'kai';
 const params = new URLSearchParams(location.search), dev = params.has('dev');
 setLang(settings.lang || detectLang());
 document.body.classList.toggle('reduce', !!settings.reduce);
@@ -35,7 +42,7 @@ const bot = { band: params.get('bot') || null };
 /* ------------------------------------------------------------------ screens and text */
 const BEACHES = ['day', 'sunset', 'night'], LENS = ['11', '21', '3'];
 let ts = 1, slowUntil = 0;      // time scale of the game clock (a short slow-down on a perfect spike or a stuff block)
-const SCREENS = ['title', 'who', 'settings', 'pause', 'result', 'loading'];
+const SCREENS = ['title', 'who', 'settings', 'pause', 'result', 'loading', 'tour', 'trophies', 'credits'];
 function show(id) {
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id);
   $('hud').classList.toggle('hidden', !!id && id !== 'pause' && id !== 'result' ? true : !running);
@@ -56,8 +63,8 @@ function paintSettings() {
 function paintRoster() {
   const box = $('roster'); box.textContent = '';
   for (const a of ATHLETES) {
-    const b = document.createElement('button'); b.className = 'who'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(a.id === settings.athlete)); b.disabled = !a.open;
-    const n = document.createElement('b'); n.textContent = (a.open ? '' : '🔒 ') + a.name; b.append(n);
+    const b = document.createElement('button'); b.className = 'who'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(a.id === settings.athlete)); b.disabled = !openIds().includes(a.id);
+    const n = document.createElement('b'); n.textContent = (openIds().includes(a.id) ? '' : '🔒 ') + a.name; b.append(n);
     const st = document.createElement('span'); st.className = 'st';
     for (const k of ['power', 'touch', 'jump', 'speed']) { const l = document.createElement('span'); l.textContent = t('stat.' + k); const bar = document.createElement('i'); bar.style.setProperty('--v', a[k]); bar.setAttribute('aria-label', `${t('stat.' + k)} ${a[k]}/5`); st.append(l, bar); }
     b.append(st); b.addEventListener('click', () => { settings.athlete = a.id; saveSettings(); paintRoster(); box.querySelector('[aria-checked="true"]')?.focus(); });
@@ -71,7 +78,10 @@ function paintOpts() {
     for (const v of list) { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(settings[key] === v)); b.textContent = t(label + v); b.addEventListener('click', () => { settings[key] = v; saveSettings(); paintOpts(); }); box.append(b); }
   };
   fill('o-beach', BEACHES, 'beach', 'beach.'); fill('o-level', LEVEL_IDS, 'level', 'level.'); fill('o-len', LENS, 'len', 'len.');
-  $('opts').classList.toggle('hidden', mode !== 'match');
+  $('btn-go').classList.toggle('hidden', mode === 'pick');
+  $('opts-match').classList.toggle('hidden', mode !== 'match'); $('opts').classList.toggle('hidden', mode === 'drill');
+  const kb = $('o-kit'); kb.textContent = '';
+  for (const k of KIT_OPTIONS) { const ok = openKits(settings.tour).includes(k.id), b = document.createElement('button'); b.className = 'chip kit'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(settings.kit === k.id)); b.disabled = !ok; b.style.setProperty('--c', k.color); const i = document.createElement('i'); b.append(i, (ok ? '' : '🔒 ') + t('kit.' + k.id)); b.addEventListener('click', () => { settings.kit = k.id; saveSettings(); paintOpts(); }); kb.append(b); }
   $('btn-tut').textContent = t('tutorial') + (settings.tutorialDone ? ' ✓' : '');
 }
 
@@ -87,10 +97,10 @@ async function ensureWorld() {
 function pickQuality() { const small = Math.min(screen.width, screen.height) < 500, cores = navigator.hardwareConcurrency || 4; return small && cores <= 4 ? 'low' : small ? 'medium' : 'high'; }
 
 async function spawnTeam() {
-  const ids = ATHLETES.map((a) => a.id), mateId = ids.find((i) => i !== stats.id && byId(i).open) || 'noa';
+  const ids = ATHLETES.map((a) => a.id), mateId = ids.find((i) => i !== stats.id && openIds().includes(i)) || 'noa';
   for (const a of [me, mate, coach]) if (a) world.actors.remove(a.actor.root);
   const mk = async (id, kit, pos, face) => { const actor = await createAthlete(id, kit); world.actors.add(actor.root); const a = { actor, pos: [...pos], busy: 0 }; place(a); actor.face(face[0], face[1]); actor.play('idle_ready'); return a; };
-  [me, mate, coach] = await Promise.all([mk(stats.id, KITS.home, HOME, NET_FACE), mk(mateId, KITS.home, MATE, NET_FACE), mk('marlo', KITS.coach, COACH, [0, 1])]);
+  [me, mate, coach] = await Promise.all([mk(stats.id, kitColor(), HOME, NET_FACE), mk(mateId, kitColor(), MATE, NET_FACE), mk('marlo', KITS.coach, COACH, [0, 1])]);
 }
 const place = (a) => a.actor.root.position.set(a.pos[0], 0, a.pos[1]);
 
@@ -111,18 +121,19 @@ async function startDrill() {
 /* ------------------------------------------------------------------ the match (rules.js + rally.js through match.js) */
 const OPPONENTS = ['marlo', 'teo', 'lulu', 'rina'];
 const pairStats = (a) => ({ ...a });
-async function startMatch(tut = false) {
-  mode = tut ? 'tutorial' : 'match';
+let lastStop = null;
+async function startMatch(tut = false, stopIdx = null) {
+  mode = tut ? 'tutorial' : stopIdx !== null ? 'tour' : 'match'; lastStop = stopIdx; const stop = stopIdx !== null ? STOPS[stopIdx] : null;
   sound.unlock(); stats = byId(settings.athlete);
-  await ensureWorld(); await world.setCourt(settings.beach);
-  const mateId = ATHLETES.find((a) => a.open && a.id !== stats.id).id, foes = OPPONENTS.filter((i) => i !== stats.id && i !== mateId).slice(0, 2);
+  await ensureWorld(); await world.setCourt(stop ? stop.beach : settings.beach);
+  const mateId = ATHLETES.find((a) => openIds().includes(a.id) && a.id !== stats.id).id, foes = stop ? foesFor(stop, [stats.id, mateId]) : OPPONENTS.filter((i) => i !== stats.id && i !== mateId).slice(0, 2);
   for (const a of [me, mate, coach]) if (a) world.actors.remove(a.actor.root);
   me = mate = coach = null; if (M) for (const a of M.actors) world.actors.remove(a.root);
-  const ids = [[stats.id, mateId], foes], kits = [KITS.home, KITS.away], actors = [];
+  const ids = [[stats.id, mateId], foes], kits = [kitColor(), KITS.away], actors = [];
   for (let ti = 0; ti < 2; ti++) for (const id of ids[ti]) { const actor = await createAthlete(id, kits[ti]); world.actors.add(actor.root); actors.push(actor); }
-  const sets = !tut && settings.len === '3' ? 3 : 1, to = tut ? 25 : settings.len === '11' ? 11 : 21, seed = (Date.now() & 0xffff) || 1;
-  const game = createGame({ contacts, athletes: ids.map((l) => l.map((i) => pairStats(byId(i)))), sets, to, seed, bot: bot.band, human: [true, false], level: tut ? 'rookie' : settings.level, assist: tut ? 1.4 : 1, first: tut ? 1 : 0 });
-  M = { game, actors, flip: 1, over: false, shown: [0, 0], sets, to, tut: tut ? createTutorial() : null, endAt: null, zoom: 1 };
+  const sets = stop ? STOP_RULES.sets : !tut && settings.len === '3' ? 3 : 1, to = stop ? STOP_RULES.to : tut ? 25 : settings.len === '11' ? 11 : 21, level = stop ? stop.level : tut ? 'rookie' : settings.level, seed = (Date.now() & 0xffff) || 1;
+  const game = createGame({ contacts, athletes: ids.map((l) => l.map((i) => pairStats(byId(i)))), sets, to, seed, bot: bot.band, human: [true, false], level, assist: tut ? 1.4 : 1, first: tut ? 1 : 0 });
+  M = { game, actors, level, stop: stopIdx, run: { aces: 0, stuffs: 0, perfects: 0 }, flip: 1, over: false, shown: [0, 0], sets, to, tut: tut ? createTutorial() : null, endAt: null, zoom: 1 };
   sound.ambience(true);
   clock = 0; prevClock = 0; running = true; paused = false;
   world.setBall([0, 2, 0], 0, false);
@@ -153,6 +164,7 @@ function matchEvents(evs) {
     if (e.type === 'anim') { const a = M.actors[e.team * 2 + e.player], pl = rally.players[e.team * 2 + e.player]; a.play(e.clip, { at: Math.max(0, clock - e.at), fade: 0.08, restart: true }); pl.clip = e.clip; }
     else if (e.type === 'touch') {
       if (e.kind === 'block') sound.block(); else sound.hit(e.power); if (e.jump) sound.whoosh();
+      if (e.team === 0 && e.band === 'perfect') M.run.perfects++; if (e.team === 0 && e.kind === 'block' && e.band === 'perfect') M.run.stuffs++;
       if (e.team === 0) { sound.good(e.band === 'perfect' ? 1.25 : 1); popup(e.band, e.p); }
       if (e.band === 'perfect' && (e.kind === 'spike' || e.kind === 'block') && !settings.reduce) { world.punch(1); slowUntil = performance.now() + 260; }
       if (e.kind === 'block' && e.band === 'perfect') sound.crowd(0.8);
@@ -162,6 +174,7 @@ function matchEvents(evs) {
     else if (e.type === 'whiff') { /* swung at air */ }
     else if (e.type === 'land') { sound.sand(); world.puff(e.p[0], e.p[2], 12); }
     else if (e.type === 'point') {
+      if (e.reason === 'ace' && e.winner === 0) M.run.aces++;
       sound.whistle(); sound.crowd(e.reason === 'ace' ? 0.9 : e.winner === 0 ? 0.6 : 0.3); const mine = e.winner === 0;
       say(t('point.' + (e.reason === 'in' || e.reason === 'ace' ? e.reason : e.reason)), 1700);
       M.actors.forEach((a, i) => { const win = Math.floor(i / 2) === e.winner; a.play(win ? 'celebrate' : 'dejected', { fade: 0.2, restart: true }); });
@@ -178,19 +191,39 @@ function matchEvents(evs) {
     if (e.type === 'point' && M.tutDone && M.endAt === null) M.endAt = clock + 1.7;
   }
 }
+let toastQ = [], toastBusy = false;
+function toast(text) { toastQ.push(text); if (!toastBusy) nextToast(); }
+function nextToast() { const el = $('toast'), x = toastQ.shift(); if (!x) { toastBusy = false; el.classList.add('hidden'); return; } toastBusy = true; el.textContent = x; el.classList.remove('hidden'); setTimeout(nextToast, 2600); }
+/** Trophies earned by what just happened: saved and announced. */
+function checkTrophies() {
+  const got = earned({ stats: settings.stats, tour: settings.tour, tutorialDone: settings.tutorialDone }, settings.ach);
+  for (const id of got) { settings.ach.push(id); sound.good(1.4); toast(t('ach.unlocked', { name: t('ach.' + id) })); }
+  if (got.length) saveSettings(); return got;
+}
 function endTutorial() {
-  M.over = true; running = false; settings.tutorialDone = true; saveSettings(); sound.ambience(false); $('hint').classList.remove('big'); $('hint').textContent = '';
+  M.over = true; running = false; settings.tutorialDone = true; saveSettings(); checkTrophies(); sound.ambience(false); $('hint').classList.remove('big'); $('hint').textContent = '';
   $('result-title').textContent = t('tut.title'); $('stars').textContent = '★★★'; $('stars').removeAttribute('aria-label'); $('result-text').textContent = t('tut.result'); $('result-best').textContent = '';
   $('ring').classList.add('hidden'); $('swipe').classList.add('hidden'); show('result');
 }
 function endMatch(e) {
   if (M.tut) { endTutorial(); return; }
   M.over = true; running = false; sound.ambience(false); const won = e.winner === 0;
-  settings.played = (settings.played || 0) + 1; if (won) settings.won = (settings.won || 0) + 1; saveSettings();
-  $('result-title').textContent = t(won ? 'match.win' : 'match.lose');
+  settings.played = (settings.played || 0) + 1; if (won) settings.won = (settings.won || 0) + 1;
+  addMatch(settings.stats, { won, level: M.level, foeScore: e.score[1], aces: M.run.aces, stuffs: M.run.stuffs, perfects: M.run.perfects });
+  let extra = '', title = t(won ? 'match.win' : 'match.lose');
+  if (M.stop !== null) {
+    title = t(won ? 'tour.stopwin' : 'tour.stoplose');
+    if (won) {
+      const r = tourWin(settings.tour, M.stop), list = [];
+      if (r.rewards.athlete) list.push(byId(r.rewards.athlete).name); if (r.rewards.kit) list.push(t('kit.' + r.rewards.kit));
+      extra = list.length ? t('tour.unlocked', { list: list.join(', ') }) : ''; if (r.cleared && r.first) extra += (extra ? ' ' : '') + t('tour.cleared');
+    }
+  }
+  saveSettings(); checkTrophies();
+  $('result-title').textContent = title;
   const sc = M.game.m; $('stars').textContent = M.sets > 1 ? t('match.sets', { a: e.won[0], b: e.won[1] }) : ''; $('stars').removeAttribute('aria-label');
   $('result-text').textContent = t('match.score', { a: e.score[0], b: e.score[1] });
-  $('result-best').textContent = t('match.record', { w: settings.won, n: settings.played });
+  $('result-best').textContent = extra || t('match.record', { w: settings.won, n: settings.played });
   $('ring').classList.add('hidden'); $('swipe').classList.add('hidden'); show('result');
 }
 function updateMatch(dt) {
@@ -354,20 +387,49 @@ function frame(now) {
 }
 function pause() { if (!running) return; paused = true; sound.ambience(false); show('pause'); $('hud').classList.remove('hidden'); }
 function resume() { paused = false; sound.ambience(true); show(null); $('hud').classList.remove('hidden'); last = performance.now(); prevWall = last; input?.drain(); }
-function quit() { running = false; paused = true; sound.ambience(false); $('hint').classList.remove('big'); $('hint').textContent = ''; $('hud').classList.add('hidden'); $('ring').classList.add('hidden'); show('title'); }
+function quit() { running = false; paused = true; sound.ambience(false); $('hint').classList.remove('big'); $('hint').textContent = ''; $('hud').classList.add('hidden'); $('ring').classList.add('hidden'); if (mode === 'tour') { paintTour(); show('tour'); } else show('title'); }
+
+/* ------------------------------------------------------------------ tour, trophies, credits */
+function paintTour() {
+  const box = $('stops'); box.textContent = ''; const t0 = settings.tour, nextIdx = t0.findIndex((d) => !d);
+  $('tour-sub').textContent = t('tour.sub');
+  STOPS.forEach((st, i) => {
+    const ok = playable(t0, i), b = document.createElement('button'); b.className = 'stop' + (t0[i] ? ' done' : i === nextIdx ? ' next' : ''); b.disabled = !ok; b.setAttribute('role', 'listitem');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
+    const mid = document.createElement('span'); const rw = st.reward.athlete ? t('tour.reward.athlete', { name: byId(st.reward.athlete).name }) : t('tour.reward.kit', { name: t('kit.' + st.reward.kit) });
+    mid.append(t('tour.s' + (i + 1))); const sm = document.createElement('small'); sm.textContent = `${t('beach.' + st.beach)} · ${t('level.' + st.level)} · ${rw}`; mid.append(sm);
+    const state = document.createElement('span'); state.className = 'st'; state.textContent = t0[i] ? '✓' : ok ? '▶' : '🔒'; state.setAttribute('aria-label', t0[i] ? t('tour.won') : ok ? t('tour.go') : t('tour.locked'));
+    b.append(n, mid, state); b.addEventListener('click', () => { sound.ui(); startMatch(false, i).catch((e) => { console.error(e); $('loading-text').textContent = t('loadError'); }); }); box.append(b);
+  });
+}
+function paintTrophies() {
+  const list = progress({ stats: settings.stats, tour: settings.tour, tutorialDone: settings.tutorialDone }, settings.ach), box = $('trophy-list'); box.textContent = '';
+  $('trophy-sub').textContent = t('trophies.sub', { n: settings.ach.length, total: DEFS.length });
+  for (const p of list) {
+    const d = document.createElement('div'); d.className = 'trophy' + (p.done ? ' done' : ''); d.setAttribute('role', 'listitem');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = p.done ? '🏆' : '○'; const mid = document.createElement('span'); mid.append(t('ach.' + p.id));
+    const sm = document.createElement('small'); sm.textContent = t('ach.' + p.id + '.d'); mid.append(sm);
+    const v = document.createElement('span'); v.textContent = p.done ? '✓' : `${p.value}/${p.goal}`; const bar = document.createElement('i'); bar.className = 'bar'; bar.style.setProperty('--p', p.pct);
+    d.append(n, mid, v, bar); box.append(d);
+  }
+}
 
 /* ------------------------------------------------------------------ wiring */
 const click = (id, fn) => $(id).addEventListener('click', () => { sound.ui(); fn(); });
+click('btn-tour', () => { mode = 'tour'; paintTour(); show('tour'); });
+click('btn-tour-back', () => show('title')); click('btn-tour-pick', () => { mode = 'pick'; paintRoster(); paintOpts(); show('who'); });
+click('btn-trophies', () => { paintTrophies(); show('trophies'); }); click('btn-trophies-back', () => show('title'));
+click('btn-credits', () => show('credits')); click('btn-credits-back', () => show('settings'));
 click('btn-play', () => { mode = 'match'; paintRoster(); paintOpts(); show('who'); });
 click('btn-tut', () => startMatch(true).catch((e) => { console.error(e); $('loading-text').textContent = t('loadError'); }));
 click('btn-drill', () => { mode = 'drill'; paintRoster(); paintOpts(); show('who'); });
-click('btn-go', () => (mode === 'match' ? startMatch() : startDrill()).catch((e) => { console.error(e); $('loading-text').textContent = t('loadError'); }));
-click('btn-who-back', () => show('title'));
+click('btn-go', () => (mode === 'pick' ? (paintTour(), show('tour'), Promise.resolve()) : mode === 'match' ? startMatch() : startDrill()).catch((e) => { console.error(e); $('loading-text').textContent = t('loadError'); }));
+click('btn-who-back', () => { if (mode === 'pick') { paintTour(); show('tour'); } else show('title'); });
 click('btn-settings', () => { paintSettings(); show('settings'); });
 click('btn-back', () => show(running ? 'pause' : 'title'));
 click('btn-lang', () => { settings.lang = getLang() === 'en' ? 'it' : 'en'; setLang(settings.lang); saveSettings(); applyText(); });
 click('btn-pause', pause); click('btn-resume', resume); click('btn-quit', quit);
-click('btn-again', () => (mode === 'drill' ? startDrill() : startMatch(mode === 'tutorial')).catch((e) => console.error(e))); click('btn-result-back', quit);
+click('btn-again', () => (mode === 'drill' ? startDrill() : startMatch(mode === 'tutorial', mode === 'tour' ? lastStop : null)).catch((e) => console.error(e))); click('btn-result-back', quit);
 click('set-quality', () => { const order = ['auto', 'low', 'medium', 'high'], i = order.indexOf(settings.quality); settings.quality = order[(i + 1) % order.length]; saveSettings(); paintSettings(); if (world) { curQ = settings.quality === 'auto' ? curQ : settings.quality; world.setQuality(curQ); } });
 $('set-volume').addEventListener('input', (e) => { settings.volume = +e.target.value; sound.setVolume(settings.volume); saveSettings(); });
 click('set-reduce', () => { settings.reduce = !settings.reduce; document.body.classList.toggle('reduce', settings.reduce); saveSettings(); paintSettings(); });
@@ -379,7 +441,8 @@ registerSW();
 
 /* debug / test hook */
 window.__spikeSands = {
-  get match() { return M && { m: M.game.m, stage: M.game.rally.stage, over: M.over, flip: M.flip, tut: M.tut && { i: M.tut.i, done: M.tut.done }, level: settings.level }; },
+  get save() { return JSON.parse(JSON.stringify({ tour: settings.tour, ach: settings.ach, stats: settings.stats, kit: settings.kit, athlete: settings.athlete })); },
+  get match() { return M && { m: M.game.m, stage: M.game.rally.stage, over: M.over, flip: M.flip, tut: M.tut && { i: M.tut.i, done: M.tut.done }, level: M.level, setting: settings.level }; },
   get state() { return { mode, running, paused, clock, stage: R1?.stage || null, tc: R1?.tc ?? null, ball: drill?.i || 0, score: drill?.score ?? 0, results: drill ? [...drill.results] : [], quality: curQ, athlete: stats.id, lastDig }; },
   bot, contacts: () => contacts, QUALITY, get world() { return world; }, get team() { return { me, mate, coach }; }, get rally() { return R1; },
 };

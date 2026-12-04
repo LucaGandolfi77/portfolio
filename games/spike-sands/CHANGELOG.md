@@ -2,6 +2,21 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.4.0] - 2026-12-04
+
+### Added
+- Tour delle spiagge: sei tappe da giocare in ordine (`js/tour.js`), ognuna un «al meglio dei 3 set» a 7 punti (set decisivo a 11) su una delle tre spiagge, con CPU Esordiente, Pro o Leggenda e avversari diversi. Vincere una tappa apre la successiva e dà un premio.
+- Sblocchi: i quattro atleti bloccati (Rina, Teo, Lulu, Marlo) e tre divise (Sole, Menta, Viola) si ottengono vincendo le tappe del Tour; scelta di atleta e divisa dalla schermata del Tour e dalla partita rapida. La divisa colora le maglie della propria squadra.
+- Trofei (`js/achievements.js`): dieci obiettivi (prima vittoria, ace, 10 ace, 5 muri perfetti, 100 tocchi perfetti, battere la CPU Leggenda, vittoria senza subire più di 3 punti nell'ultimo set, tutorial, 3 tappe, Tour completo) con avanzamento e avviso a comparsa; schermata dei trofei.
+- Crediti (da Impostazioni) e salvataggio dei progressi nel browser (tappe vinte, trofei, contatori, divisa).
+- Test: catena e ricompense del Tour, regole della tappa, trofei e contatori; e2e della schermata del Tour, dei trofei e dei crediti e di una tappa vinta con salvataggio dopo il ricaricamento.
+
+### Changed
+- Il pulsante principale del titolo è ora *Tour delle spiagge*; *Partita rapida*, *Tutorial*, *Allenamento bagher*, *Trofei* e *Impostazioni* sono sotto.
+- Nel «al meglio dei 3» il set decisivo si gioca a `min(15, punti del set + 4)` (a 15 come prima per i set a 21).
+
+### Fixed
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
