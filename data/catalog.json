@@ -442,26 +442,6 @@
       }
     },
     {
-      "id": "blackhole-orbit",
-      "type": "game",
-      "title": "BlackHoleOrbit",
-      "version": "0.1.0",
-      "status": "archived",
-      "statusLabel": "Archived",
-      "updated": "2026-12-03",
-      "url": "games/blackhole-orbit/index.html",
-      "dir": "games/blackhole-orbit",
-      "source": "games/blackhole-orbit/version.json",
-      "readme": "games/blackhole-orbit/README.md",
-      "changelog": "games/blackhole-orbit/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/blackhole-orbit/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/blackhole-orbit/manifest.webmanifest",
-        "serviceWorker": "games/blackhole-orbit/sw.js"
-      }
-    },
-    {
       "id": "blackjack",
       "type": "game",
       "title": "Blackjack",
@@ -979,6 +959,26 @@
       }
     },
     {
+      "id": "darkorbit-reborn",
+      "type": "game",
+      "title": "DarkOrbit Reborn",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "games/darkorbit-reborn/index.html",
+      "dir": "games/darkorbit-reborn",
+      "source": "games/darkorbit-reborn/version.json",
+      "readme": "games/darkorbit-reborn/README.md",
+      "changelog": "games/darkorbit-reborn/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/darkorbit-reborn/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/darkorbit-reborn/manifest.webmanifest",
+        "serviceWorker": "games/darkorbit-reborn/sw.js"
+      }
+    },
+    {
       "id": "de-rerum-gatta",
       "type": "game",
       "title": "De Rerum Gatta",
@@ -1339,26 +1339,6 @@
       }
     },
     {
-      "id": "kalaazu",
-      "type": "game",
-      "title": "Kalaazu",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "games/kalaazu/",
-      "dir": "games/kalaazu",
-      "source": "games/kalaazu/version.json",
-      "readme": "games/kalaazu/README.md",
-      "changelog": "games/kalaazu/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/kalaazu/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/kalaazu/manifest.webmanifest",
-        "serviceWorker": "games/kalaazu/sw.js"
-      }
-    },
-    {
       "id": "kharkovchanka",
       "type": "game",
       "title": "Kharkovchanka: The Long White Silence",
@@ -1616,6 +1596,26 @@
       "pwa": {
         "manifest": "games/kart/manifest.webmanifest",
         "serviceWorker": "games/kart/sw.js"
+      }
+    },
+    {
+      "id": "neon-paws",
+      "type": "game",
+      "title": "Neon Paws",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-04",
+      "url": "games/neon-paws/",
+      "dir": "games/neon-paws",
+      "source": "games/neon-paws/version.json",
+      "readme": "games/neon-paws/README.md",
+      "changelog": "games/neon-paws/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/neon-paws/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/neon-paws/manifest.webmanifest",
+        "serviceWorker": "games/neon-paws/sw.js"
       }
     },
     {
@@ -2436,26 +2436,6 @@
       }
     },
     {
-      "id": "space-universe",
-      "type": "game",
-      "title": "Space Universe",
-      "version": "0.1.0",
-      "status": "archived",
-      "statusLabel": "Archived",
-      "updated": "2026-12-03",
-      "url": "games/space-universe/index.html",
-      "dir": "games/space-universe",
-      "source": "games/space-universe/version.json",
-      "readme": "games/space-universe/README.md",
-      "changelog": "games/space-universe/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/space-universe/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/space-universe/manifest.webmanifest",
-        "serviceWorker": "games/space-universe/sw.js"
-      }
-    },
-    {
       "id": "split-the-g",
       "type": "game",
       "title": "Split the G 3D",
@@ -2793,26 +2773,6 @@
       "pwa": {
         "manifest": "games/wait-for-rider/manifest.webmanifest",
         "serviceWorker": "games/wait-for-rider/sw.js"
-      }
-    },
-    {
-      "id": "warorbit",
-      "type": "game",
-      "title": "War Orbit",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "games/warorbit/index.html",
-      "dir": "games/warorbit",
-      "source": "games/warorbit/version.json",
-      "readme": "games/warorbit/README.md",
-      "changelog": "games/warorbit/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/warorbit/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/warorbit/manifest.webmanifest",
-        "serviceWorker": "games/warorbit/sw.js"
       }
     },
     {
@@ -3912,6 +3872,26 @@
       "pwa": {
         "manifest": "projects/lyrics-finder/manifest.webmanifest",
         "serviceWorker": "projects/lyrics-finder/sw.js"
+      }
+    },
+    {
+      "id": "mira",
+      "type": "project",
+      "title": "MIRA — One camera, every lens",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "projects/mira/index.html",
+      "dir": "projects/mira",
+      "source": "projects/mira/version.json",
+      "readme": "projects/mira/README.md",
+      "changelog": "projects/mira/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/mira/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/mira/manifest.webmanifest",
+        "serviceWorker": "projects/mira/sw.js"
       }
     },
     {

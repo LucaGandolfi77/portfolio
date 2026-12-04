@@ -1,0 +1,233 @@
+/**
+ * DarkOrbit Reborn — Unified Game Data
+ * Merges classic DarkOrbit (Kalaazu), War Universe (War Orbit),
+ * BlackHole Orbit (Singularity Sector & Dual Configs), and Space Universe (Slot Hangar).
+ */
+
+export const WORLD = {
+  WIDTH: 3600,
+  HEIGHT: 2600,
+};
+
+export const FACTIONS = {
+  mmo: { id: 'mmo', name: 'MMO', full: 'Mars Mining Operations', color: '#ef4444', home: '1-1' },
+  eic: { id: 'eic', name: 'EIC', full: 'Earth Industries Corp.', color: '#38bdf8', home: '2-1' },
+  vru: { id: 'vru', name: 'VRU', full: 'Venus Resources Unlimited', color: '#22c55e', home: '3-1' },
+};
+
+export const SHIPS = [
+  { id: 'phoenix',   name: 'Phoenix',   hp: 4000,   speed: 220, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
+  { id: 'liberator', name: 'Liberator', hp: 8000,   speed: 215, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
+  { id: 'piranha',   name: 'Piranha',   hp: 10000,  speed: 245, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
+  { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 270, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
+  { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 190, cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
+  { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 185, cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
+  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 215, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
+  { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 180, cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
+];
+
+export const LASERS = [
+  { id: 'lf1', name: 'LF-1', dmg: 65,  rate: 2.2, range: 300, cost: 0,      cur: 'credits', color: '#ef4444' },
+  { id: 'lf2', name: 'LF-2', dmg: 110, rate: 2.5, range: 325, cost: 18000,  cur: 'credits', color: '#fb923c' },
+  { id: 'lf3', name: 'LF-3', dmg: 165, rate: 2.8, range: 350, cost: 75000,  cur: 'credits', color: '#38bdf8' },
+  { id: 'lf4', name: 'LF-4', dmg: 240, rate: 3.1, range: 380, cost: 6000,   cur: 'uridium', color: '#a855f7' },
+];
+
+export const SHIELDS = [
+  { id: 'sg1', name: 'SG3N-A01', shield: 2000,  regen: 80,  absorb: 0.65, cost: 0,      cur: 'credits' },
+  { id: 'sg2', name: 'SG3N-A02', shield: 4500,  regen: 150, absorb: 0.72, cost: 20000,  cur: 'credits' },
+  { id: 'sg3', name: 'SG3N-B01', shield: 8500,  regen: 260, absorb: 0.78, cost: 85000,  cur: 'credits' },
+  { id: 'sg4', name: 'SG3N-B02', shield: 14000, regen: 420, absorb: 0.85, cost: 5000,   cur: 'uridium' },
+];
+
+export const ENGINES = [
+  { id: 'g3n1', name: 'G3N-1010', speed: 20, cost: 0,      cur: 'credits' },
+  { id: 'g3n2', name: 'G3N-3210', speed: 40, cost: 15000,  cur: 'credits' },
+  { id: 'g3n3', name: 'G3N-6900', speed: 65, cost: 60000,  cur: 'credits' },
+  { id: 'g3n4', name: 'G3N-7900', speed: 95, cost: 4000,   cur: 'uridium' },
+];
+
+export const AMMO = [
+  { id: 'lcb10',  name: 'LCB-10',  mult: 1, color: '#ef4444', pack: 250, cost: 500,   cur: 'credits', leech: 0 },
+  { id: 'mcb25',  name: 'MCB-25',  mult: 2, color: '#38bdf8', pack: 200, cost: 1800,  cur: 'credits', leech: 0 },
+  { id: 'mcb50',  name: 'MCB-50',  mult: 3, color: '#22c55e', pack: 150, cost: 4200,  cur: 'credits', leech: 0 },
+  { id: 'ucb100', name: 'UCB-100', mult: 4, color: '#f8fafc', pack: 100, cost: 350,   cur: 'uridium', leech: 0 },
+  { id: 'sab50',  name: 'SAB-50',  mult: 1, color: '#a855f7', pack: 120, cost: 250,   cur: 'uridium', leech: 0.65 },
+];
+
+export const ROCKETS = {
+  plt2026: { id: 'plt2026', name: 'PLT-2026', dmg: 1200, cd: 3.5, pack: 25, cost: 2500, cur: 'credits', color: '#f59e0b' },
+  plt2021: { id: 'plt2021', name: 'PLT-2021', dmg: 2600, cd: 3.5, pack: 20, cost: 300,  cur: 'uridium', color: '#f43f5e' },
+};
+
+export const EXTENSIONS = [
+  { id: 'invuln', name: 'E-WS-02', labelEn: 'Invulnerability', labelIt: 'Invulnerabilità', cd: 22, dur: 4,   cost: 3000, cur: 'uridium', icon: '🛡️' },
+  { id: 'repair', name: 'E-FR-05', labelEn: 'Repair Bot',      labelIt: 'Bot Riparazione', cd: 18, dur: 5,   cost: 2200, cur: 'uridium', icon: '🔧' },
+  { id: 'bomb',   name: 'E-NB-01', labelEn: 'EMP Nuke',        labelIt: 'Bomba EMP',       cd: 25, dur: 0,   cost: 3500, cur: 'uridium', icon: '☢️', radius: 340 },
+  { id: 'invis',  name: 'E-INV-04',labelEn: 'Cloak Field',     labelIt: 'Occultamento',    cd: 20, dur: 6,   cost: 2000, cur: 'uridium', icon: '👻' },
+];
+
+export const DRONE_DEF = { max: 4, baseCost: 1500, cur: 'uridium', dmg: 90, rate: 1.8, range: 330 };
+
+export const ORES = {
+  prometium: { id: 'prometium', name: 'Prometium', tier: 'raw',   value: 15,   color: '#ef4444' },
+  endurium:  { id: 'endurium',  name: 'Endurium',  tier: 'raw',   value: 22,   color: '#38bdf8' },
+  terbium:   { id: 'terbium',   name: 'Terbium',   tier: 'raw',   value: 35,   color: '#facc15' },
+  palladium: { id: 'palladium', name: 'Palladium', tier: 'rare',  value: 120,  color: '#c084fc' },
+  prometid:  { id: 'prometid',  name: 'Prometid',  tier: 'ref',   value: 240,  color: '#fb923c' },
+  duranium:  { id: 'duranium',  name: 'Duranium',  tier: 'ref',   value: 320,  color: '#34d399' },
+  promerium: { id: 'promerium', name: 'Promerium', tier: 'prime', value: 950,  color: '#fde047' },
+  seprom:    { id: 'seprom',    name: 'Seprom',    tier: 'prime', value: 2400, color: '#f472b6' },
+};
+
+export const RECIPES = [
+  { id: 'prometid',  out: 'prometid',  cost: { prometium: 4, endurium: 2 } },
+  { id: 'duranium',  out: 'duranium',  cost: { endurium: 4, terbium: 2 } },
+  { id: 'promerium', out: 'promerium', cost: { prometid: 2, duranium: 2 } },
+  { id: 'seprom',    out: 'seprom',    cost: { promerium: 2, palladium: 3 } },
+];
+
+export const ALIENS = {
+  streuner:    { id: 'streuner',    name: '-=[ Streuner ]=-',    hp: 900,    shield: 150,   speed: 75,  dmg: 45,  size: 22, credits: 900,    uridium: 4,   xp: 120,  honor: 25,  model: 'streuner' },
+  lordakia:    { id: 'lordakia',    name: '-=[ Lordakia ]=-',    hp: 1600,   shield: 400,   speed: 95,  dmg: 75,  size: 25, credits: 1800,   uridium: 8,   xp: 240,  honor: 50,  model: 'lordakia' },
+  saimon:      { id: 'saimon',      name: '-=[ Saimon ]=-',      hp: 3200,   shield: 1000,  speed: 105, dmg: 125, size: 28, credits: 3800,   uridium: 16,  xp: 520,  honor: 110, model: 'saimon' },
+  mordon:      { id: 'mordon',      name: '-=[ Mordon ]=-',      hp: 5800,   shield: 2200,  speed: 85,  dmg: 180, size: 32, credits: 7200,   uridium: 28,  xp: 980,  honor: 220, model: 'mordon' },
+  devolarium:  { id: 'devolarium',  name: '-=[ Devolarium ]=-',  hp: 11000,  shield: 4800,  speed: 90,  dmg: 260, size: 36, credits: 14500,  uridium: 55,  xp: 2100, honor: 450, model: 'devolarium' },
+  sibelon:     { id: 'sibelon',     name: '-=[ Sibelon ]=-',     hp: 19000,  shield: 8500,  speed: 78,  dmg: 360, size: 42, credits: 26000,  uridium: 95,  xp: 3800, honor: 800, model: 'sibelon' },
+  kristallin:  { id: 'kristallin',  name: '-=[ Kristallin ]=-',  hp: 14000,  shield: 7000,  speed: 125, dmg: 310, size: 30, credits: 21000,  uridium: 80,  xp: 3100, honor: 650, model: 'kristallin' },
+  kristallon:  { id: 'kristallon',  name: '-=[ Kristallon ]=-',  hp: 36000,  shield: 18000, speed: 88,  dmg: 520, size: 46, credits: 52000,  uridium: 190, xp: 7500, honor: 1600,model: 'kristallon' },
+  cubikon:     { id: 'cubikon',     name: '-=[ Cubikon ]=-',     hp: 70000,  shield: 36000, speed: 35,  dmg: 680, size: 54, credits: 110000, uridium: 420, xp: 16000,honor: 3400,model: 'cubikon' },
+  singularitas:{ id: 'singularitas',name: 'SINGULARITAS',        hp: 95000,  shield: 45000, speed: 95,  dmg: 780, size: 58, credits: 160000, uridium: 750, xp: 24000,honor: 5500,model: 'singularitas', isBoss: true },
+};
+
+export const MAPS = {
+  '1-1': {
+    id: '1-1', name: '1-1 · Mars Sector', reqLevel: 1, faction: 'mmo',
+    station: { x: 420, y: 2180 },
+    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    ores: ['prometium', 'endurium'], rockCount: 28,
+    bgTint: 0x1a0b0e,
+    portals: [{ id: 'p-11-12', x: 3180, y: 420, to: '1-2', label: '1-2' }],
+  },
+  '2-1': {
+    id: '2-1', name: '2-1 · Earth Sector', reqLevel: 1, faction: 'eic',
+    station: { x: 420, y: 2180 },
+    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    ores: ['prometium', 'endurium'], rockCount: 28,
+    bgTint: 0x091628,
+    portals: [{ id: 'p-21-12', x: 3180, y: 420, to: '1-2', label: '1-2' }],
+  },
+  '3-1': {
+    id: '3-1', name: '3-1 · Venus Sector', reqLevel: 1, faction: 'vru',
+    station: { x: 420, y: 2180 },
+    aliens: ['streuner', 'lordakia'], alienCount: 14,
+    ores: ['prometium', 'endurium'], rockCount: 28,
+    bgTint: 0x091e14,
+    portals: [{ id: 'p-31-12', x: 3180, y: 420, to: '1-2', label: '1-2' }],
+  },
+  '1-2': {
+    id: '1-2', name: '1-2 · Crossroads Hub', reqLevel: 2, faction: null,
+    station: { x: 1800, y: 1300 },
+    aliens: ['lordakia', 'saimon', 'mordon', 'devolarium'], alienCount: 18,
+    ores: ['prometium', 'endurium', 'terbium'], rockCount: 34,
+    bgTint: 0x0c1026,
+    portals: [
+      { id: 'p-12-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
+      { id: 'p-12-21', x: 360,  y: 380,  to: '2-1', label: '2-1' },
+      { id: 'p-12-31', x: 3240, y: 2220, to: '3-1', label: '3-1' },
+      { id: 'p-12-44', x: 3240, y: 380,  to: '4-4', label: '4-4' },
+      { id: 'p-12-qq', x: 1800, y: 260,  to: '???', label: '???' },
+      { id: 'p-12-gg', x: 1800, y: 2340, to: 'gg-alpha', label: 'GG α' },
+    ],
+  },
+  '4-4': {
+    id: '4-4', name: '4-4 · Singularity', reqLevel: 5, faction: null,
+    station: null,
+    blackHole: { x: 1800, y: 1300, horizon: 135, pull: 92000, falloff: 760, richRadius: 480 },
+    aliens: ['sibelon', 'kristallin', 'kristallon'], alienCount: 16,
+    ores: ['terbium', 'palladium'], rockCount: 36,
+    bgTint: 0x160926,
+    portals: [{ id: 'p-44-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
+  },
+  '???': {
+    id: '???', name: '??? · Rift Anomaly', reqLevel: 7, faction: null,
+    station: null,
+    aliens: ['kristallin', 'kristallon', 'cubikon'], alienCount: 14,
+    ores: ['terbium', 'palladium'], rockCount: 24,
+    bgTint: 0x1b0b22,
+    portals: [{ id: 'p-qq-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
+  },
+  'gg-alpha': {
+    id: 'gg-alpha', name: 'Galaxy Gate Alpha', reqLevel: 4, faction: null, isGate: true,
+    station: null,
+    aliens: [], alienCount: 0,
+    ores: [], rockCount: 0,
+    bgTint: 0x05091a,
+    portals: [{ id: 'p-gg-exit', x: 360, y: 2220, to: '1-2', label: 'EXIT' }],
+  },
+};
+
+export const SKYLAB = [
+  { level: 1, name: 'Skylab Mk I',   cost: 5000,   rate: 25,  reqLevel: 1 },
+  { level: 2, name: 'Skylab Mk II',  cost: 22000,  rate: 60,  reqLevel: 3 },
+  { level: 3, name: 'Skylab Mk III', cost: 75000,  rate: 130, reqLevel: 5 },
+  { level: 4, name: 'Skylab Mk IV',  cost: 180000, rate: 240, reqLevel: 8 },
+  { level: 5, name: 'Skylab Mk V',   cost: 400000, rate: 420, reqLevel: 11 },
+];
+
+export const BOOSTERS = [
+  { id: 'dmg',   nameEn: 'Damage Booster (+25%)',   nameIt: 'Booster Danno (+25%)',    uridium: 300, durMs: 3600 * 1000, color: '#ef4444' },
+  { id: 'shd',   nameEn: 'Shield Booster (+35%)',   nameIt: 'Booster Scudo (+35%)',    uridium: 250, durMs: 3600 * 1000, color: '#38bdf8' },
+  { id: 'spd',   nameEn: 'Speed Booster (+20%)',    nameIt: 'Booster Velocità (+20%)', uridium: 200, durMs: 3600 * 1000, color: '#22c55e' },
+  { id: 'mine',  nameEn: 'Mining Booster (+50%)',   nameIt: 'Booster Mining (+50%)',   uridium: 200, durMs: 3600 * 1000, color: '#facc15' },
+];
+
+export const KITS = [
+  { id: 'hull',   nameEn: 'Nano Hull Kit (+60% HP)',    nameIt: 'Kit Scafo Nano (+60% HP)',    cost: 2500 },
+  { id: 'shield', nameEn: 'Shield Capacitor (100% SHD)',nameIt: 'Condensatore Scudo (100%)',   cost: 1800 },
+];
+
+export const QUESTS = [
+  { id: 'q1', type: 'kill', target: 'streuner', goal: 4, reward: { credits: 5000, uridium: 40, xp: 600 }, titleEn: 'First Flight: Hunt 4 Streuners', titleIt: 'Primo Volo: Elimina 4 Streuner' },
+  { id: 'q2', type: 'mine', target: null,       goal: 6, reward: { credits: 6500, uridium: 50, xp: 750 }, titleEn: 'Ore Extraction: Mine 6 Asteroids', titleIt: 'Estrazione: Mina 6 Asteroidi' },
+  { id: 'q3', type: 'box',  target: null,       goal: 4, reward: { credits: 8000, uridium: 80, xp: 900 }, titleEn: 'Salvage Run: Collect 4 Bonus Boxes', titleIt: 'Recupero: Raccogli 4 Bonus Box' },
+  { id: 'q4', type: 'kill', target: 'lordakia', goal: 5, reward: { credits: 14000, uridium: 120, xp: 1500 }, titleEn: 'Sector Patrol: Eliminate 5 Lordakia', titleIt: 'Pattuglia: Elimina 5 Lordakia' },
+  { id: 'q5', type: 'kill', target: 'saimon',   goal: 5, reward: { credits: 28000, uridium: 220, xp: 3200 }, titleEn: 'Crossroads Sweep: Destroy 5 Saimon', titleIt: 'Crocevia: Distruggi 5 Saimon' },
+  { id: 'q6', type: 'gate', target: null,       goal: 1, reward: { credits: 80000, uridium: 600, xp: 9000 }, titleEn: 'Conquer Galaxy Gate Alpha', titleIt: 'Completa il Galaxy Gate Alpha' },
+];
+
+export const RANKS = [
+  { honor: 0,      en: 'Space Pilot',     it: 'Pilota Spaziale' },
+  { honor: 500,    en: 'Chief Pilot',     it: 'Capo Pilota' },
+  { honor: 2500,   en: 'Lieutenant',      it: 'Tenente' },
+  { honor: 10000,  en: 'Captain',         it: 'Capitano' },
+  { honor: 35000,  en: 'Major',           it: 'Maggiore' },
+  { honor: 100000, en: 'Colonel',         it: 'Colonnello' },
+  { honor: 250000, en: 'General',         it: 'Generale' },
+];
+
+export const GATE_WAVES = [
+  { wave: 1, spawns: [{ type: 'streuner', count: 5 }, { type: 'lordakia', count: 3 }] },
+  { wave: 2, spawns: [{ type: 'saimon', count: 5 }, { type: 'mordon', count: 3 }] },
+  { wave: 3, spawns: [{ type: 'devolarium', count: 4 }, { type: 'kristallin', count: 3 }] },
+  { wave: 4, spawns: [{ type: 'sibelon', count: 3 }, { type: 'kristallon', count: 2 }] },
+  { wave: 5, spawns: [{ type: 'singularitas', count: 1 }, { type: 'kristallin', count: 2 }] },
+];
+
+export const UPGRADE_COSTS = {
+  hull:   { credits: 6000, uridium: 30,  max: 10, bonusPerLvl: 0.08 },
+  shield: { credits: 6000, uridium: 30,  max: 10, bonusPerLvl: 0.08 },
+  dmg:    { credits: 8000, uridium: 40,  max: 10, bonusPerLvl: 0.06 },
+};
+
+export function xpForLevel(level) {
+  return Math.floor(400 * Math.pow(level, 1.8));
+}
+
+export function rankForHonor(honor) {
+  let out = RANKS[0];
+  for (const r of RANKS) {
+    if (honor >= r.honor) out = r;
+  }
+  return out;
+}

@@ -1,0 +1,116 @@
+/**
+ * DarkOrbit Reborn — Browser Self-Test Engine (?test=1)
+ */
+import { GameEngine } from './engine.js';
+import { setLang, t } from './i18n.js';
+
+export function runSelfTests() {
+  const lines = [];
+  let passed = 0;
+  let failed = 0;
+
+  function check(name, fn) {
+    try {
+      fn();
+      passed++;
+      lines.push(`PASS  ${name}`);
+    } catch (err) {
+      failed++;
+      lines.push(`FAIL  ${name}: ${err.message}`);
+    }
+  }
+
+  function assert(cond, msg) {
+    if (!cond) throw new Error(msg || 'Assertion failed');
+  }
+
+  check('1. Pilot creation & home map', () => {
+    const e = new GameEngine(() => 0.42);
+    const s = e.createPilot('Tester', 'eic');
+    assert(s.mapId === '2-1', 'EIC starts in 2-1');
+    assert(s.aliens.length > 0 && s.asteroids.length > 0, 'Map populated');
+  });
+
+  check('2. Movement & bounds', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Tester', 'mmo');
+    const x0 = e.state.player.x;
+    for (let i = 0; i < 20; i++) e.step(0.05, { moveX: 1, moveY: 0 });
+    assert(e.state.player.x > x0, 'Ship moved right');
+  });
+
+  check('3. Combat, ammo multipliers & rewards', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Tester', 'mmo');
+    e.state.aliens = [];
+    const a = e.spawnAlien('streuner', e.state.player.x + 80, e.state.player.y);
+    e.state.targetId = a.id;
+    e.state.autoFire = true;
+    for (let i = 0; i < 100; i++) e.step(0.1);
+    assert(e.state.credits > 12000, 'Earned credits from kill');
+  });
+
+  check('4. Dual Config 1 / Config 2 switching', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Tester', 'mmo');
+    const s1 = e.getComputedStats();
+    e.switchConfig(2);
+    const s2 = e.getComputedStats();
+    assert(s2.speed > s1.speed, 'Config 2 has more speed');
+  });
+
+  check('5. Extensions (Nuke & Invuln)', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Tester', 'mmo');
+    e.state.uridium = 10000;
+    assert(e.buyExtension('bomb'), 'Bought nuke');
+    const a = e.spawnAlien('streuner', e.state.player.x + 50, e.state.player.y);
+    const hp0 = a.hp;
+    assert(e.activateExtension(), 'Activated nuke');
+    assert(a.hp < hp0, 'Nuke damaged alien');
+  });
+
+  check('6. Black Hole gravity in Sector 4-4', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Tester', 'mmo');
+    e.buildMapEntities('4-4');
+    e.state.player.x = 1800 + 250;
+    e.state.player.y = 1300;
+    const x0 = e.state.player.x;
+    e.step(0.05, {});
+    assert(e.state.player.x < x0, 'Pulled toward Black Hole');
+  });
+
+  check('7. Galaxy Gate Alpha waves', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Tester', 'mmo');
+    e.startGalaxyGate();
+    assert(e.state.mapId === 'gg-alpha' && e.state.gateWave === 1, 'Gate wave 1 started');
+  });
+
+  check('8. Battle Royale & Convoy events', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Tester', 'mmo');
+    e.startBattleRoyale();
+    assert(e.state.event.type === 'royale' && e.state.aliens.length === 15, 'Royale spawned 15 bots');
+    e.startConvoy();
+    assert(e.state.event.type === 'convoy' && e.state.event.freighters.length === 4, 'Convoy spawned 4 freighters');
+  });
+
+  check('9. Save / Load round-trip & EN/IT i18n', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('RoundTrip', 'vru');
+    e.state.credits = 77777;
+    const json = e.serialize();
+    const e2 = new GameEngine(() => 0.5);
+    e2.loadSerialized(json);
+    assert(e2.state.credits === 77777 && e2.state.faction === 'vru', 'Save round-trip preserved state');
+    setLang('it');
+    assert(t('hangar') === 'Hangar' && t('shop') === 'Negozio', 'IT translation works');
+    setLang('en');
+  });
+
+  lines.push('');
+  lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
+  return { passed, failed, lines };
+}

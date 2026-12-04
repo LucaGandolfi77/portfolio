@@ -51,6 +51,7 @@
     ['iq-quiz', 'Test di Intelligenza', 'Matrici di Raven, sequenze, analogie e logica. Timer da 12 minuti, QI stimato e card con la gaussiana.', 'projects/quizzes/iq_quiz.html', '🧠', 'quiz', ['IQ', 'Timer', 'Share', 'iPhone']],
     ['bar-slot', 'Giro dei Bar Slot', 'Slot machine a frutta con 5 rulli, free spins, bonus e tour mode con sciame di ciclisti.', 'projects/slot-machine/index.html', '🎰', 'games', ['Slot', 'Audio', 'Canvas']],
     ['rave', 'RAVE App', 'Live camera visuals, shaders, voice controls, and recording.', 'projects/rave/index.html', '✦', 'creative', ['WebGL', 'Camera']],
+    ['mira', 'MIRA — One camera, every lens', 'The camera hub of the portfolio: 30 FACE//LAB lenses, 20 WebGL looks, stackable lens + look recipes, on-device style scan, Snack Attack mini-game, local gallery and shareable stacks. Merges nine camera experiments into one PWA.', 'projects/mira/index.html', '◎', 'computer-vision', ['Camera', 'AI', 'WebGL', 'PWA', 'iPhone'], true],
     ['shhh-reader', 'Shhh Reader App', 'A focused reading interface designed for calm browsing.', 'projects/shhh-reader/index.html', '◌', 'accessibility', ['Reader', 'PWA']],
     ['text-image-researcher', 'Text Image Researcher', 'Explore and analyze text inside images.', 'projects/text-image-researcher/index.html', '▤', 'ai', ['AI', 'Images']],
     ['vola', 'Vola! 3D', 'Camera-controlled 3D flying PWA.', 'projects/vola-pwa/index.html', '✈', 'computer-vision', ['3D', 'Camera', 'PWA']],
@@ -74,12 +75,27 @@
     ['fidenza-3d', 'Fidenza 3D', 'Fidenza rebuilt in Blender from OpenStreetMap: fly over the whole town and its outskirts, the Duomo, Porta San Donnino and Teatro Magnani, with 300+ places, shops and bars. Offline PWA.', 'projects/fidenza-3d/index.html', '🏛️', 'simulation', ['3D', 'Blender', 'Three.js', 'PWA', 'Offline', 'iPhone']],
     ['aura-camera', 'Aura Camera', 'Point your phone at people: a glowing aura follows their outline over an aurora backdrop. On-device segmentation, offline PWA.', 'projects/aura-camera/index.html', '✨', 'computer-vision', ['Camera', 'AI', 'PWA', 'iPhone']],
     ['smile-detection', 'Smile Detection', 'On-device smile analysis with webcam, emotion metrics and a liquid-glass interface.', 'projects/smile_detection/index.html', '😊', 'computer-vision', ['Camera', 'AI', 'PWA', 'iPhone']]
-  ].map(([id, title, description, href, icon, category, badges]) => ({
+  ].map(([id, title, description, href, icon, category, badges, featured]) => ({
     id, title, description, href, icon, category, badges, technologies: badges,
-    featured: false, status: 'live', type: 'project', requirements: badges.includes('Camera') ? ['camera'] : []
+    featured: Boolean(featured), status: 'live', type: 'project', requirements: badges.includes('Camera') ? ['camera'] : []
   }));
 
-  const projects = baseProjects.concat(projectExtras);
+  const MIRA_MERGED = new Set([
+    'face-lab', 'ar-tracker', 'rave', 'vision-lab', 'smile-detection',
+    'armochromy-ai', 'camera-jpeg-compression-preview', 'fruit-eater', 'hand-tracker'
+  ]);
+
+  const projects = baseProjects.concat(projectExtras).map((item) => {
+    if (!MIRA_MERGED.has(item.id)) return item;
+    return {
+      ...item,
+      mergedInto: 'mira',
+      mergedHref: 'projects/mira/index.html',
+      description: /MIRA/.test(item.description)
+        ? item.description
+        : `${item.description} Now merged into MIRA.`
+    };
+  });
 
   const games = [
     ['weight-guesser', 'Peso Massimo', "Il gabinetto itinerante dei pesi impossibili: 29 oggetti curiosi, sei modalità, un Museo delle Curiosità e una PWA offline. Indovina, ordina, equilibra e sfida un amico; illustrazioni low-poly pre-renderizzate con Blender.", 'games/weight-guesser/', '⚖️', 'puzzle', ['Puzzle', 'Party', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
@@ -112,7 +128,6 @@
     ['coverage-galaxy', 'Coverage Galaxy', 'PWA gamificata per imparare unit testing embedded aerospace: stub, coverage (statement/branch/MC/DC), triage, anomaly reporting. 9 pianeti con workflow a 13 step, simulazione deterministica, badge, progressione, glossario. React+TypeScript+Vite+Tailwind.', 'games/coverage-galaxy/site/index.html', '🛰️', 'educational', ['PWA', 'React', 'TypeScript', 'Testing', 'Offline'], true],
     ['wikithriving', 'WikiThriving', 'The Field Guide to Your Life — Duolingo della vita. 18 realms (Character, Learning, Math, Money, Health, Communication, Work, World, Practical, Purpose + Art, Science, Psychology, Music, Film, Design, Literature, Travel), 325+ lessons, 195 quotes, 180+ countries, 32 books, 25 poems, math trainers, calculators, progressione gamificata. PWA offline.', 'games/wikithriving/site/index.html', '📖', 'educational', ['PWA', 'Offline', 'Life Skills', 'iPhone'], true],
     ['quotesmith', 'QuoteSmith', 'Bilingual quote quiz with 1000+ quotes across 22 categories (film, books, science, poetry, love...), fully offline.', 'games/quotesmith/', 'Q', 'quiz', ['Offline', 'PWA', 'iPhone'], true],
-    ['kalaazu', 'Kalaazu', 'The next generation of DO private servers — 0% Java, 100% JavaScript. Mine, fight, and gate-crash in your browser.', 'games/kalaazu/', '🚀', 'arcade', ['Canvas', 'iPhone', 'Offline', 'Save'], true],
     ['arrowmatic', 'Arrowmatic', "Roguelite all'Archero: spari solo da fermo, draft di potenziamenti, boss comici e modalità AUTO che farma da sola.", 'games/arrowmatic/index.html', '🏹', 'arcade', ['Touch', 'iPhone', 'Offline', 'Roguelite'], true],
     ['csi-fidenza-dlc01', 'CSI:Fidenza · Summer Christmas DLC', "Whodunit cooperativo a 9 giocatori per la Cena del Natale Estivo: dossier segreti, indizi nascosti in casa reale e accusa finale in 4 indovinate.", 'games/csi-fidenza-christmas-dlc/index.html', '🕯️', 'party', ['Party', 'Co-op', 'iPhone', 'Offline'], true],
     ['csi-fidenza-dlc02', 'CSI:Fidenza dlc 02', "Whodunit single-player con caso hardcoded: scegli il personaggio, parla con gli altri (chi sei determina chi si fida di te), raccogli indizi e condividi SOLO le informazioni vere — un indizio falso manda la squadra fuori strada.", 'games/csi-fidenza-christmas-dlc-02/index.html', '🕯️', 'party', ['Single-player', 'Story', 'iPhone', 'Offline'], true],
@@ -159,8 +174,6 @@
     ['slot-collect', 'Slot Collect', 'Symbol collection with set goals, reel upgrades, three modes and persistent progress.', 'games/slot-collect/index.html', '🎰', 'arcade', ['Cards'], false],
     ['geometry-dash', 'Geometry Dash', 'Jump, time, and survive the moving course.', 'games/geom_dash/index.html', '◇', 'arcade', ['Timing'], false],
     ['space-invaders', 'Space Invaders', 'Retro arcade defense against descending enemies.', 'games/space-invaders/index.html', '▦', 'arcade', ['Retro'], false],
-    ['space-universe', 'Space Universe', 'Explore a small universe in the browser.', 'games/space-universe/index.html', '✦', 'simulation', ['Space'], false],
-    ['blackhole-orbit', 'BlackHoleOrbit', 'MMO spaziale attorno a un buco nero: gravità reale, mining, boss e Frattura. Touch + desktop.', 'games/blackhole-orbit/index.html', '🕳️', 'simulation', ['Space', 'Touch', 'RPG'], false],
     ['tetris', 'Tetris', 'Fit falling pieces and clear lines.', 'games/tetris/index.html', '▦', 'puzzle', ['Retro'], false],
     ['poker', 'Poker', 'Classic poker hands and table play.', 'games/poker/index.html', '♠', 'cards', ['Cards'], false],
     ['blackjack', 'Blackjack', 'Play blackjack against the house.', 'games/blackjack/index.html', '21', 'cards', ['Cards'], false],
@@ -207,7 +220,6 @@
     ['pokemon-game', 'Pokémon Game', 'Direct games-folder Pokémon entry point.', 'games/pokemon/index.html', '⚡', 'story', ['Adventure'], false],
     ['referendum-game', 'Referendum Game', 'A multiplayer referendum and mini-game experiment.', 'games/referendum-game/index.html', '◉', 'multiplayer', ['PeerJS', 'PWA'], false],
     ['slot-machine', 'Slot Machine', 'Spin and test your luck.', 'games/slot/index.html', '🎰', 'arcade', ['Casual'], false],
-    ['warorbit', 'War Orbit', 'Clone 2D in stile arcade di War Universe: 3 fazioni (Solar/Orion/Vega), 5 navi con abilità passive, laser (LG-1..4) e munizioni speciali, scudi e generatori di velocità, estensioni (nuke, invulnerabilità, riparazione, invisibilità), risorse da raccogliere e raffinare, potenziamenti, ranghi e onori, minimappa, squadra di 3 wingmen, eventi Battle Royale e Convoy. Ottimizzato per iPhone (joystick virtuale, safe-area). Include motore di test automatico (menu 🧪 o ?test=1). UI in inglese.', 'games/warorbit/index.html', '🛰️', 'story', ['2D', 'Arcade', 'Space'], true],
     ['watermelon', 'Watermelon (Classic)', 'Merge watermelon and other fruits in the original physics puzzle — the version before the 2026 rebuild.', 'games/watermelon.html', '🍉', 'puzzle', ['Retro', 'Merge'], false],
     ['watermelon-merge', 'Watermelon Merge', 'Grid fruit merging with five levels, combos, move limits and a daily seed. Offline PWA.', 'games/watermelon/index.html', '🍉', 'puzzle', ['Physics'], false],
     ['steel-waves', 'Steel Waves — Battaglia Navale', 'A standalone naval arcade PWA with a full gacha: 18 ships, rarity tiers, pity and rate-up banners, shards and resonance, collection, missions, season pass, local leaderboard and full offline play.', 'games/steel-waves/index.html', '⚓', 'arcade', ['2D', 'Navale', 'Arcade', 'Gacha', 'PWA'], true],
@@ -230,7 +242,8 @@
     ['borgo-gta-pwa', 'BORGO NOTTE', "Gioco originale a mondo aperto sulle strade vere di Fidenza: auto, traffico, polizia, consegne, taxi e corse, con una radio generata dal vivo. Grafica da console anni 2000, ottimizzato per il telefono.", 'games/borgo-gta-pwa/index.html', '🌃', 'simulation', ['3D', 'Open World', 'Guida', 'PWA'], true],
     ['borgo-notte-stagioni', 'BORGO NOTTE: Quattro Stagioni', "La versione con la storia: Dario torna a Fidenza e ha un anno per salvare il garage di famiglia. Dodici missioni in quattro capitoli, fasi del giorno, stagioni, meteo, eventi della città (Notte Bianca, San Donnino, Natale, Capodanno) e un filmato iniziale.", 'games/borgo-notte-stagioni/index.html', '🍂', 'story', ['3D', 'Open World', 'Story', 'PWA'], true],
     ['fidenza-aperta', 'FIDENZA APERTA', "Gioco originale a mondo aperto sulla Fidenza ricostruita in Blender, centro e periferia: riapri il bar del nonno in dieci missioni, tra consegne, bici, trattore, ultraleggero e mongolfiera. 70 bar aperti con gli orari veri, interni, eventi della citt\u00e0 e 25 anolini d'oro.", 'games/fidenza-aperta/index.html', '\u2615', 'story', ['3D', 'Open World', 'Blender', 'PWA', 'iPhone'], true],
-    ['morfalia', 'MORFALIA — Cronache della Valle Silente', "Avventura cozy 3D mobile PWA ispirata ai simulatori di ricostruzione e habitat: risvegliati come Mimo, impara 8 poteri mimetici da 56 Biomini originali scolpiti in 3D, costruisci 50 habitat in 5 immense regioni 3D, ripara i Santuari, scopri 10 Diari dei Custodi e vivi una storia completa in 6 capitoli + Epilogo. 100% offline.", 'games/morfalia/index.html', '🌱', 'story', ['3D', 'PWA', 'Story', 'Simulation', 'Mobile', 'Offline'], true]].map(([id,title,description,href,icon,category,badges,featured]) => ({ id, title, description, href, icon, category, badges, technologies: badges, featured, status: 'live', type: 'game', requirements: badges.includes('Camera') ? ['camera'] : [] }));
+    ['morfalia', 'MORFALIA — Cronache della Valle Silente', "Avventura cozy 3D mobile PWA ispirata ai simulatori di ricostruzione e habitat: risvegliati come Mimo, impara 8 poteri mimetici da 56 Biomini originali scolpiti in 3D, costruisci 50 habitat in 5 immense regioni 3D, ripara i Santuari, scopri 10 Diari dei Custodi e vivi una storia completa in 6 capitoli + Epilogo. 100% offline.", 'games/morfalia/index.html', '🌱', 'story', ['3D', 'PWA', 'Story', 'Simulation', 'Mobile', 'Offline'], true],
+    ['darkorbit-reborn', 'DarkOrbit Reborn', 'Unified 2.5D Three.js + Blender 3D space MMO PWA: 3 companies (MMO/EIC/VRU), 8 animated ships, dual configs, slot hangar, Black Hole Singularity sector, Galaxy Gate Alpha, Skylab, Battle Royale, Convoy, EN/IT & mobile joystick.', 'games/darkorbit-reborn/index.html', '🛰️', 'arcade', ['3D', 'Blender', 'Space', 'PWA', 'Mobile'], true]].map(([id,title,description,href,icon,category,badges,featured]) => ({ id, title, description, href, icon, category, badges, technologies: badges, featured, status: 'live', type: 'game', requirements: badges.includes('Camera') ? ['camera'] : [] }));
 
   /* The shelves of the arcade. Showcase: shown first, in this order. */
   const showcase = [
@@ -253,7 +266,7 @@
     '3d-game', 'cdd', 'mystic-quest', 'aviator', 'battlelands', 'card-collector', 'drinking-game',
     'pixel-runner', 'shotmind', 'sky-ace', 'warship', 'snake', 'memory', 'math-duel', 'tokyo',
     'farkle', 'goose', 'visual-novels', 'wikipedia', 'card-games', 'coloring-book',
-    'friends-tycoon', 'blackhole-orbit', 'space-universe', 'voidbound', 'arcade-lab', 'neon-kart',
+    'friends-tycoon', 'voidbound', 'arcade-lab', 'neon-kart',
     'city-sim', 'tamagotchi', 'precision-skating'
   ];
   /* Extra episodes, linked under the card of their game. */
