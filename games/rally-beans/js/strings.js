@@ -1,8 +1,9 @@
-/* All UI text in one place (EN now; IT comes with the rest of the game in M7). */
-export const S = {
+/* All UI text in one place: English (base) and Italian. `S` is rebound by setLang(), so read it as S.x at call time. */
+const EN = {
   title: 'Rally Beans',
   subtitle: 'Air Tennis',
   tagline: 'Your hand is the racket.',
+  you: 'You',
   privacy: 'The camera never leaves your device: nothing is recorded or uploaded.',
   startCamera: 'Play with the camera',
   startPointer: 'Play without a camera (swipe)',
@@ -20,7 +21,7 @@ export const S = {
     hold_up: 'Keep it up!',
     practice_swing: 'Now swing once, like a forehand!',
     ready: 'Ready!',
-    pointer: 'Swipe across the screen like a racket',
+    pointer: 'Swipe across the screen like a racket (or press Space)',
     too_dark: 'It is quite dark here: the tracker works better with more light'
   },
   errors: {
@@ -47,5 +48,150 @@ export const S = {
     forehand: 'Forehand', backhand: 'Backhand',
     topspin: 'Topspin', slice: 'Slice', flat: 'Flat',
     drive: '', smash: 'Smash', lob: 'Lob', drop: 'Drop shot'
-  }
+  },
+  ui: {
+    tour: 'World Tour', quickT: 'Quick Match', train: 'Training', daily: 'Daily',
+    opp: 'Opponent', court: 'Court', length: 'Match length', len1: '1 game', len3: '3 games', len6: 'Full set',
+    retry: 'Try again', errorPointer: 'Play with swipes', recal: 'Recalibrate', seated: 'Seated', replay: '▶ Replay',
+    target: 'Target Rally', serve: 'Serve Lab', playDaily: "Play today's challenge", left: 'Left', right: 'Right', handWord: 'hand',
+    courtAria: 'Tennis court', stageAria: 'Camera view with your tracked body and tennis racket', swap: 'Swap racket hand', backAria: 'Back',
+    swing: 'Swing speed', lang: 'Italiano', langAria: 'Cambia lingua in italiano'
+  },
+  hub: {
+    stat: (tier, r, lv, st, max) => `${tier} ${r} · Lv ${lv} · ★ ${st}/${max}`,
+    bestRally: (n) => `Best rally: ${n}`, bestTarget: (n) => `Best score: ${n} (rally + 4 per target)`, bestServe: (k, n) => `Fastest serve: ${k} km/h · most in: ${n}/10`,
+    streak: (n) => `Streak: ${n} day(s)`, final: 'The Final', locked: 'locked'
+  },
+  stage: { rooftop: 'Rooftop Open', piazza: 'Piazza Clay Cup', beach: 'Beach Breeze Classic', neon: 'Neon Night Series', chalet: 'Snowy Chalet Masters', moon: 'Moon Base Invitational' },
+  courts: { hard: 'Rooftop Hard Court', clay: 'Clay Piazza', beach: 'Beach Court', neon: 'Neon Night Arcade', chalet: 'Snowy Chalet', moon: 'Moon Base' },
+  courtChip: { hard: 'Rooftop (hard)', clay: 'Clay Piazza', beach: 'Beach (wind)', neon: 'Neon Night', chalet: 'Snowy Chalet', moon: 'Moon (low g)' },
+  opps: {
+    wall: ['The Wall', 'Steady and patient. Returns everything, attacks nothing.'],
+    tito: ['Turbo Tito', 'Fast legs, fast balls, wild aim.'],
+    nonna: ['Nonna Pina', 'Sneaky lobs and drop shots. Never underestimate her.'],
+    spin: ['Captain Spin', 'Heavy topspin that kicks away from you.'],
+    mirror: ['The Mirror', 'Plays your own shot back at you.'],
+    boss: ['The Boss', 'The final boss. Does everything well.']
+  },
+  rules: {
+    slice: ['Slice only', 'Every return must be a slice (a chop down through the ball).'],
+    soft: ['No power shots', 'Keep your swings gentle: a hard smash loses the point.'],
+    sharp: ['Good timing only', 'Only Perfect or Good timing counts: an OK hit loses the point.'],
+    free: ['Anything goes', 'No restriction: just beat them.']
+  },
+  msg: {
+    target: 'Target! +4', score: (s, h) => `Score ${s} (${h} targets)`, serveIn: (a, b) => `${a}/${b} in`, serveAvg: (k) => `avg ${k} km/h`, left: (n) => `${n} left`,
+    newBean: 'New Bean unlocked!', dailyDone: 'Daily challenge done!', rule: 'Not allowed today!'
+  },
+  say: {}
 };
+;
+
+const IT = {
+  tagline: 'La tua mano è la racchetta.',
+  you: 'Tu',
+  subtitle: 'Air Tennis',
+  privacy: 'La fotocamera non lascia mai il tuo dispositivo: nulla viene registrato o caricato.',
+  startCamera: 'Gioca con la fotocamera',
+  startPointer: 'Gioca senza fotocamera (swipe)',
+  loadingCamera: 'Avvio della fotocamera…',
+  loadingModel: 'Caricamento del tracker del corpo (circa 15 MB la prima volta)…',
+  back: 'Indietro',
+  hints: {
+    step_in: 'Entra nell’inquadratura', show_hips: 'Fai un passo indietro: mostra anche i fianchi', step_back: 'Fai un passo indietro',
+    step_closer: 'Avvicinati un po’', hold_still: 'Perfetto. Resta fermo…', raise_hand: 'Alza la mano con cui vuoi giocare',
+    one_hand: 'Una mano sola, per favore', hold_up: 'Tienila su!', practice_swing: 'Ora fai un colpo, come un dritto!', ready: 'Pronto!',
+    pointer: 'Fai scorrere il dito sullo schermo come una racchetta (o premi Spazio)', too_dark: 'Qui è piuttosto buio: il tracker funziona meglio con più luce'
+  },
+  errors: {
+    denied: 'La fotocamera è bloccata. Consentila nelle impostazioni del browser, oppure gioca con gli swipe.',
+    none: 'Nessuna fotocamera trovata. Puoi giocare con gli swipe.',
+    busy: 'La fotocamera è usata da un’altra app. Chiudila e riprova, oppure gioca con gli swipe.',
+    insecure: 'La fotocamera richiede una connessione sicura (https). Puoi giocare con gli swipe.',
+    model: 'Impossibile caricare il tracker del corpo. Controlla la connessione e riprova, oppure gioca con gli swipe.',
+    generic: 'Impossibile avviare la fotocamera. Puoi giocare con gli swipe.'
+  },
+  play: 'Maratona al muro', quick: 'Partita veloce', menu: 'Menu',
+  youWin: (a, b) => `Hai vinto ${a}–${b}!`, youLose: (a, b) => `Hai perso ${a}–${b}`,
+  playAgain: 'Ancora', best: 'Record', tempo: 'Ritmo',
+  grades: { perfect: 'Perfetto!', good: 'Bene', ok: 'OK', early: 'Troppo presto', late: 'Troppo tardi' },
+  over: { late: 'Non l’hai presa', low: 'Troppo bassa: sotto la linea', out: 'Fuori!' },
+  rally: (n) => `${n} di fila`,
+  loadingCourt: 'Preparo il campo…',
+  shot: { forehand: 'Dritto', backhand: 'Rovescio', topspin: 'Topspin', slice: 'Slice', flat: 'Piatto', drive: '', smash: 'Smash', lob: 'Pallonetto', drop: 'Smorzata' },
+  ui: {
+    tour: 'World Tour', quickT: 'Partita veloce', train: 'Allenamento', daily: 'Del giorno',
+    opp: 'Avversario', court: 'Campo', length: 'Durata', len1: '1 game', len3: '3 game', len6: 'Set intero',
+    retry: 'Riprova', errorPointer: 'Gioca con gli swipe', recal: 'Ricalibra', seated: 'Seduto', replay: '▶ Replay',
+    target: 'Target Rally', serve: 'Laboratorio servizio', playDaily: 'Gioca la sfida di oggi', left: 'Sinistra', right: 'Destra', handWord: 'mano',
+    courtAria: 'Campo da tennis', stageAria: 'Vista della fotocamera con il tuo corpo tracciato e la racchetta', swap: 'Cambia mano della racchetta', backAria: 'Indietro',
+    swing: 'Velocità del colpo', lang: 'English', langAria: 'Switch language to English'
+  },
+  hub: {
+    stat: (tier, r, lv, st, max) => `${tier} ${r} · Lv ${lv} · ★ ${st}/${max}`,
+    bestRally: (n) => `Miglior scambio: ${n}`, bestTarget: (n) => `Miglior punteggio: ${n} (scambio + 4 per bersaglio)`, bestServe: (k, n) => `Servizio più veloce: ${k} km/h · più dentro: ${n}/10`,
+    streak: (n) => `Serie: ${n} giorno/i`, final: 'La Finale', locked: 'bloccato'
+  },
+  stage: { rooftop: 'Rooftop Open', piazza: 'Coppa Piazza in terra', beach: 'Classico Brezza di Spiaggia', neon: 'Serie Neon Night', chalet: 'Masters Chalet Innevato', moon: 'Invitational Base Lunare' },
+  courts: { hard: 'Campo in cemento sul tetto', clay: 'Piazza in terra battuta', beach: 'Campo in spiaggia', neon: 'Sala giochi Neon Night', chalet: 'Chalet innevato', moon: 'Base lunare' },
+  courtChip: { hard: 'Tetto (cemento)', clay: 'Piazza in terra', beach: 'Spiaggia (vento)', neon: 'Neon Night', chalet: 'Chalet innevato', moon: 'Luna (poca gravità)' },
+  opps: {
+    wall: ['Il Muro', 'Paziente e costante. Ribatte tutto, non attacca mai.'],
+    tito: ['Turbo Tito', 'Gambe veloci, palle veloci, mira ballerina.'],
+    nonna: ['Nonna Pina', 'Pallonetti e smorzate furbe. Non sottovalutarla.'],
+    spin: ['Capitan Spin', 'Topspin pesante che ti scappa via.'],
+    mirror: ['Lo Specchio', 'Ti rimanda il tuo stesso colpo.'],
+    boss: ['Il Boss', 'Il boss finale. Fa tutto bene.']
+  },
+  rules: {
+    slice: ['Solo slice', 'Ogni risposta deve essere uno slice (un taglio dall’alto in basso).'],
+    soft: ['Niente colpi di potenza', 'Colpi gentili: uno smash forte fa perdere il punto.'],
+    sharp: ['Solo tempismo buono', 'Contano solo Perfetto o Bene: un OK fa perdere il punto.'],
+    free: ['Tutto libero', 'Nessuna restrizione: batti l’avversario.']
+  },
+  msg: {
+    target: 'Bersaglio! +4', score: (s, h) => `Punti ${s} (${h} bersagli)`, serveIn: (a, b) => `${a}/${b} dentro`, serveAvg: (k) => `media ${k} km/h`, left: (n) => `${n} rimasti`,
+    newBean: 'Nuovo Bean sbloccato!', dailyDone: 'Sfida del giorno completata!', rule: 'Oggi non si può!'
+  },
+  say: {
+    'Your serve: swing when the ring closes': 'Il tuo servizio: colpisci quando l’anello si chiude', 'Second serve': 'Seconda di servizio', Fault: 'Fallo', 'Fault: net': 'Fallo: rete',
+    'Ace!': 'Ace!', 'Winner!': 'Vincente!', 'Net!': 'Rete!', 'Out!': 'Fuori!', 'Double fault': 'Doppio fallo', 'Missed it': 'Mancata', Deuce: 'Parità', 'Tiebreak!': 'Tiebreak!',
+    'One game decides it': 'Un game decide tutto', 'First to 6 games': 'Il primo a 6 game', 'Advantage you': 'Vantaggio a te', 'Game: you!': 'Game: tuo!', 'broken rule': 'Regola infranta'
+  },
+  sayPat: [
+    [/^First to (\d+) games$/, (n) => `Il primo a ${n} game`], [/^(.+) serves$/, (n) => `${n} serve`],
+    [/^Advantage (.+)$/, (n) => `Vantaggio ${n}`], [/^Game: (.+)$/, (n) => `Game: ${n}`], [/^In! (\d+) km\/h$/, (k) => `Dentro! ${k} km/h`]
+  ]
+};
+
+/* ---------- language ---------- */
+const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b || {})) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && !(b[k] instanceof RegExp) ? merge(a[k] || {}, b[k]) : b[k]; return o; };
+const detect = () => { try { const v = localStorage.getItem('lang') || localStorage.getItem('site_lang'); if (v === 'it' || v === 'en') return v; } catch (e) { /* ignore */ } return (typeof navigator !== 'undefined' && /^it/i.test(navigator.language || '')) ? 'it' : 'en'; };
+let lang = detect();
+export let S = lang === 'it' ? merge(EN, IT) : EN;
+export const getLang = () => lang;
+export function setLang(l, persist = true) {
+  lang = l === 'it' ? 'it' : 'en'; S = lang === 'it' ? merge(EN, IT) : EN;
+  if (persist) { try { localStorage.setItem('lang', lang); localStorage.setItem('site_lang', lang); } catch (e) { /* ignore */ } }
+  applyDom();
+}
+/** Opponent / court / rule display text (names stay readable in either language). */
+export const oppName = (id) => (S.opps[id] || [id, ''])[0];
+export const oppBlurb = (id) => (S.opps[id] || [id, ''])[1];
+/** Translates the English announcement texts the match engine emits (the engine stays language-free in tests). */
+export function say(text) {
+  if (lang !== 'it' || typeof text !== 'string') return text;
+  if (S.say[text]) return S.say[text];
+  for (const [re, f] of IT.sayPat) { const m = re.exec(text); if (m) return f(...m.slice(1)); }
+  return text;
+}
+/** Applies data-i18n (text), data-i18n-aria and data-i18n-title attributes from the dictionary. */
+export function applyDom(root) {
+  if (typeof document === 'undefined') return;
+  const r = root || document, get = (k) => k.split('.').reduce((o, p) => (o == null ? o : o[p]), S);
+  r.querySelectorAll('[data-i18n]').forEach((el) => { const v = get(el.dataset.i18n); if (typeof v === 'string') el.textContent = v; });
+  r.querySelectorAll('[data-i18n-aria]').forEach((el) => { const v = get(el.dataset.i18nAria); if (typeof v === 'string') el.setAttribute('aria-label', v); });
+  r.querySelectorAll('[data-i18n-title]').forEach((el) => { const v = get(el.dataset.i18nTitle); if (typeof v === 'string') el.title = v; });
+  document.documentElement.lang = lang;
+  document.title = lang === 'it' ? 'Rally Beans: Tennis in Aria' : 'Rally Beans: Air Tennis';
+}

@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.5.0`<br>
+**Versione:** `0.6.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.5.0`
+`0.6.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -20,7 +20,7 @@ Play tennis with your hand as the racket. The camera reads your body **on your d
 recorded or uploaded) and a toy-like Bean copies your swing. Inspired by the pick-up-and-play feel of
 motion-controlled sports games, with original characters and courts.
 
-**Status: prototype (milestones M1 to M6 of the plan).** You can calibrate, choose your racket hand and play the **World Tour**
+**Status: prototype (milestones M1 to M7 of the plan).** You can calibrate, choose your racket hand and play the **World Tour**
 (six courts, six Beans to beat, a final boss), **Quick Match**, three **training** modes and a **Daily Challenge**. Progress is saved on your device.
 
 Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
@@ -51,6 +51,17 @@ The Bean and the courts are built by Python scripts for Blender (`blender/`, see
 (courts about 0.2 MB and 3k triangles each, the Bean 0.05 MB). The models carry **data** as glTF extras: the surface (hard or clay
 changes the bounce and the grip of the ball), the sky and fog, spawn points, which parts are the net or the wall. If a model fails to load,
 the game builds the same court and Bean in code and keeps playing. First load is about 9 MB gzipped (the tracker is most of it), checked by a test.
+
+## Languages, accessibility and offline (M7)
+
+- **English and Italian.** The language follows the site setting (`lang` in `localStorage`), then the browser; the **Italiano / English**
+  button on the title screen switches it live. All UI text lives in `js/strings.js` (a test checks that both languages have the same keys).
+- **Keyboard / switch access**: **Space** or **Enter** swings the racket in any mode, so the timing game is playable without a camera or a pointer.
+  The **Seated** mode and the wider timing windows help players who cannot stand.
+- Focus rings come from the shared game kit (`_kit/a11y.css`); the result and the timing judgement are announced to screen readers
+  (`role="alert"` / `role="status"`); with *reduce motion* on, the camera shake and the crowd wave are off.
+- **Offline**: the app shell, scripts, the six court models and the Bean are cached by the service worker; the 15 MB body tracker is cached the first
+  time the camera is used. Swipe mode and the training modes then work with no network.
 
 ## World Tour, training and daily (M6)
 

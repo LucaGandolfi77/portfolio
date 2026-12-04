@@ -315,3 +315,37 @@ test('Every court model loads and brings its physics (beach wind, snow, moon gra
     await page.click('#btn-back');
   }
 });
+
+/* ---------------- M7: language, keyboard, offline ---------------- */
+test('Language: the switch translates the title, the hub and the document language, and is remembered', async ({ page }) => {
+  await expect(page.locator('#btn-pointer')).toHaveText('Play without a camera (swipe)');
+  await page.click('#btn-lang');
+  await expect(page.locator('#btn-pointer')).toHaveText('Gioca senza fotocamera (swipe)');
+  expect(await page.evaluate(() => document.documentElement.lang)).toBe('it');
+  await page.click('#btn-pointer');
+  await expect(page.locator('#tabs [data-tab="quick"]')).toHaveText('Partita veloce');
+  await expect(page.locator('#fx-list .fx').first()).toContainText('Il Muro');
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  await expect(page.locator('#btn-camera')).toHaveText('Gioca con la fotocamera');
+  await page.click('#btn-lang');
+  await expect(page.locator('#btn-camera')).toHaveText('Play with the camera');
+});
+
+test('Keyboard: Space swings the racket (no pointer or camera needed to play the timing)', async ({ page }) => {
+  await openMarathon(page);
+  await page.waitForFunction(() => window.__dbg.game.phase === 'incoming', null, { timeout: 20000 });
+  await page.waitForFunction(() => performance.now() >= window.__dbg.game.tc - 30, null, { timeout: 20000 });
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__dbg.game.shots >= 1 || window.__dbg.game.phase === 'outgoing', null, { timeout: 20000 });
+});
+
+test('Offline: after the first visit the app opens with the network off', async ({ page, context }) => {
+  await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active); }, null, { timeout: 30000 });
+  await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#btn-pointer')).toBeVisible();
+  await page.click('#btn-pointer');
+  await expect(page.locator('#menu')).toBeVisible();
+  await context.setOffline(false);
+});

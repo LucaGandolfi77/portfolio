@@ -5,16 +5,15 @@ import { PoseTracker } from './tracker.js';
 import { Session } from './session.js';
 import { bindPointer } from './fallback-input.js';
 import { drawBackdrop, drawSkeleton, drawRacket, drawFraming, drawTrail, makeMapper } from './overlay.js';
-import { S } from './strings.js';
+import { S, setLang, getLang, applyDom, say, oppName, oppBlurb } from './strings.js';
 import { MarathonGame } from './marathon.js';
 import { MatchGame } from './match.js';
-import { PERSONALITIES, OPPONENT_ORDER } from './ai.js';
+import { OPPONENT_ORDER } from './ai.js';
 import { courtEnv } from './court-meta.js';
 import { createProgress } from './progress.js';
 import { FIXTURES, isUnlocked, nextFixture, openedOpponents, openedCourts, tourStars } from './tour.js';
 import { dailyChallenge, ruleFor } from './daily.js';
 import { TargetRally, ServeLab } from './training.js';
-import { COURTS } from './assets.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -33,7 +32,9 @@ const prog = createProgress();
 let run = { game: 'match', mode: 'quick' }, hubDirty = true, tab = 'tour', rally = 0, frames = [], lastRally = null, replay = null;
 const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
 
-$('privacy').textContent = S.privacy;
+const paintStatic = () => { applyDom(); $('privacy').textContent = S.privacy; hubDirty = true; };
+$('btn-lang').addEventListener('click', () => { setLang(getLang() === 'it' ? 'en' : 'it'); paintStatic(); });
+paintStatic();
 if (DEV) $('dev').classList.remove('hidden');
 
 /* ---------- screens ---------- */
@@ -86,7 +87,7 @@ function updateBoard(b) {
   const rows = $('board').children;
   for (let i = 0; i < 2; i++) {
     rows[i].children[0].classList.toggle('on', b.server === i);
-    rows[i].children[1].textContent = b.names[i];
+    rows[i].children[1].textContent = i === 0 ? S.you : oppName(game.ai.id) || b.names[i];
     rows[i].children[2].textContent = b.games[i];
     rows[i].children[3].textContent = b.pts[i];
   }
@@ -103,31 +104,31 @@ function matchSummary(e) {
   let t = won ? S.youWin(g[0], g[1]) : S.youLose(g[0], g[1]);
   if (res.stars) t += `\n${'★'.repeat(res.stars)}${res.newStars ? '  +' + res.newStars : ''}`;
   if (res.elo) t += `\n${res.elo.text}`;
-  if (res.unlocked.some((u) => u.startsWith('opp:'))) t += '\nNew Bean unlocked!';
-  if (res.dailyDone) t += '\nDaily challenge done!';
+  if (res.unlocked.some((u) => u.startsWith('opp:'))) t += '\n' + S.msg.newBean;
+  if (res.dailyDone) t += '\n' + S.msg.dailyDone;
   return t;
 }
 function onGameEvents(evs) {
   for (const e of evs) {
     if (run.game === 'serve') {
-      if (e.type === 'announce') judge(e.text, e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
+      if (e.type === 'announce') judge(say(e.text), e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
       if (e.type === 'point') updateLab();
       if (e.type === 'match') {
         updateLab(); const L = e.lab; prog.recordTraining('serveKmh', L.best); prog.recordTraining('serveIn', L.inCount);
-        showOver(`${L.inCount}/${L.serves} in\n${S.best} ${L.best} km/h · avg ${L.avg} km/h`);
+        showOver(`${S.msg.serveIn(L.inCount, L.serves)}\n${S.best} ${L.best} km/h · ${S.msg.serveAvg(L.avg)}`);
       }
       continue;
     }
     if (kind === 'marathon') {
       if (e.type === 'wall') { updateScore(); if (e.shots % 10 === 0) { judge(S.rally(e.shots), 'perfect'); world.wave(); } }
-      if (e.type === 'targetHit') { updateScore(); judge('Target! +4', 'perfect'); world.burst(0xffd23f, true); }
+      if (e.type === 'targetHit') { updateScore(); judge(S.msg.target, 'perfect'); world.burst(0xffd23f, true); }
       if (e.type === 'miss') {
         updateScore(); const sc = game.score !== undefined ? game.score : e.shots;
         prog.recordTraining(run.game === 'target' ? 'target' : 'marathon', sc);
-        showOver(`${S.over[e.why] || ''}\n${run.game === 'target' ? `Score ${sc} (${game.hits} targets)` : S.rally(e.shots)} · ${S.best} ${run.game === 'target' ? prog.state.training.target : game.best}`);
+        showOver(`${S.over[e.why] || ''}\n${run.game === 'target' ? S.msg.score(sc, game.hits) : S.rally(e.shots)} · ${S.best} ${run.game === 'target' ? prog.state.training.target : game.best}`);
       }
     } else {
-      if (e.type === 'announce') judge(e.text, e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
+      if (e.type === 'announce') judge(say(e.text), e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
       if (e.type === 'toss') { frames = []; rally = 0; }
       if (e.type === 'swing') { world.oppSwing(e); rally++; }
       if (e.type === 'point') { updateBoard(e.board); lastRally = frames.length > 20 ? frames : lastRally; frames = []; if (rally >= 9) world.wave(); rally = 0; }
@@ -194,26 +195,26 @@ $('btn-replay').addEventListener('click', () => { if (lastRally && lastRally.len
 function renderHub() {
   const open = openedOpponents(prog.state), courts = openedCourts(prog.state);
   if (!open.includes(cfg.opp)) cfg.opp = 'wall'; if (!courts.includes(cfg.court)) cfg.court = 'hard';
-  $('stat').textContent = `${prog.tier.name} ${prog.rating} · Lv ${prog.state.level || 1} · ★ ${tourStars(prog.state)}/${FIXTURES.length * 3}`;
+  $('stat').textContent = S.hub.stat(prog.tier.name, prog.rating, prog.state.level || 1, tourStars(prog.state), FIXTURES.length * 3);
   for (const b of document.querySelectorAll('#tabs [data-tab]')) b.classList.toggle('sel', b.dataset.tab === tab);
   for (const k of ['tour', 'quick', 'train', 'daily']) $('p-' + k).classList.toggle('hidden', k !== tab);
   const nx = nextFixture(prog.state);
   $('fx-list').replaceChildren(...FIXTURES.map((f, i) => {
     const b = document.createElement('button'); b.className = 'fx' + (i === nx ? ' next' : ''); b.dataset.fx = f.id; b.disabled = !isUnlocked(prog.state, i);
     const st = prog.state.cleared[f.id] || 0;
-    const l = document.createElement('span'); l.textContent = `${b.disabled ? '🔒 ' : ''}${f.boss ? 'FINAL' : f.name} · ${PERSONALITIES[f.opp].name}`;
+    const l = document.createElement('span'); l.textContent = `${b.disabled ? '🔒 ' : ''}${f.boss ? S.hub.final : S.stage[f.id.replace(/-\d$/, '')]} · ${oppName(f.opp)}`;
     const r = document.createElement('span'); r.className = 'st'; r.textContent = st ? '★'.repeat(st) : f.boss ? '👑' : '';
     b.append(l, r); return b;
   }));
-  $('opp-chips').replaceChildren(...OPPONENT_ORDER.map((id) => { const b = document.createElement('button'); b.className = 'chip' + (id === cfg.opp ? ' sel' : ''); b.dataset.opp = id; b.textContent = open.includes(id) ? PERSONALITIES[id].name : '🔒 ' + PERSONALITIES[id].name; b.disabled = !open.includes(id); b.title = PERSONALITIES[id].blurb || ''; return b; }));
+  $('opp-chips').replaceChildren(...OPPONENT_ORDER.map((id) => { const b = document.createElement('button'); b.className = 'chip' + (id === cfg.opp ? ' sel' : ''); b.dataset.opp = id; b.textContent = (open.includes(id) ? '' : '🔒 ') + oppName(id); b.disabled = !open.includes(id); b.title = oppBlurb(id); return b; }));
   for (const b of $('court-chips').children) { b.disabled = !courts.includes(b.dataset.court); b.classList.toggle('sel', b.dataset.court === cfg.court); }
   const t = prog.state.training;
-  $('t-marathon').textContent = `Best rally: ${t.marathon}`; $('t-target').textContent = `Best score: ${t.target} (rally + 4 per target)`; $('t-serve').textContent = `Fastest serve: ${t.serveKmh} km/h · most in: ${t.serveIn}/10`;
+  $('t-marathon').textContent = S.hub.bestRally(t.marathon); $('t-target').textContent = S.hub.bestTarget(t.target); $('t-serve').textContent = S.hub.bestServe(t.serveKmh, t.serveIn);
   const c = dailyChallenge(new Date());
-  $('d-title').textContent = `${PERSONALITIES[c.opp].name} · ${COURTS[c.court].label} · ${c.label}${prog.dailyDone() ? ' ✔' : ''}`;
-  $('d-hint').textContent = `${c.hint} Streak: ${(prog.state.streak && prog.state.streak.count) || 0} day(s)`;
+  const rl = S.rules[c.rule]; $('d-title').textContent = `${oppName(c.opp)} · ${S.courts[c.court]} · ${rl[0]}${prog.dailyDone() ? ' ✔' : ''}`;
+  $('d-hint').textContent = `${rl[1]} ${S.hub.streak((prog.state.streak && prog.state.streak.count) || 0)}`;
 }
-function updateLab() { const r = game.result(); $('score-n').textContent = `${r.inCount}/${r.serves}`; $('score-best').textContent = `${S.best} ${r.best} km/h · ${game.total - r.serves} left`; }
+function updateLab() { const r = game.result(); $('score-n').textContent = `${r.inCount}/${r.serves}`; $('score-best').textContent = `${S.best} ${r.best} km/h · ${S.msg.left(game.total - r.serves)}`; }
 
 async function startWithCamera() {
   mode = 'camera'; show('loading');
@@ -260,6 +261,13 @@ $('btn-seated').addEventListener('click', (e) => {
   if (session) { session.setSeated(seated); session.restart(); }
 });
 document.addEventListener('visibilitychange', () => { if (!tracker) return; if (document.hidden) tracker.stop(); else tracker.start(); });
+
+/* ---------- keyboard / switch access: Space or Enter swings (timing is the skill), in either input mode ---------- */
+addEventListener('keydown', (e) => {
+  if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat || !game || !world || e.target.closest('button,select,a,input')) return;
+  e.preventDefault();
+  onSwing({ side: 'forehand', spin: 'topspin', kind: 'drive', ratio: 1, power: 1, powerShot: false, tPeak: performance.now(), dir: { x: 0, y: 0 }, peakSpeed: 0 });
+});
 
 /* ---------- dev recorder: records the racket-hand samples as a fixture ---------- */
 if (DEV) $('dev-rec').addEventListener('click', () => {
@@ -325,7 +333,7 @@ function frame(now) {
     $('prog').firstElementChild.style.width = `${Math.round(state.progress * 100)}%`;
     const ref = (session && session.detector.o.sRef) || 7;
     $('meter').firstElementChild.style.width = `${Math.min(100, (speed / (ref * 1.4)) * 100)}%`;
-    $('btn-swap').textContent = `⇄ ${state.hand === 'left' ? 'Left' : 'Right'} hand`;
+    $('btn-swap').textContent = `⇄ ${state.hand === 'left' ? S.ui.left : S.ui.right}${getLang() === 'it' ? '' : ' hand'}`; $('btn-swap').setAttribute('aria-label', S.ui.swap);
     if (DEV && latest.fps) $('dev-out').dataset.fps = `${latest.fps.toFixed(0)} fps · ${latest.infer.toFixed(0)} ms · ${tracker ? tracker.delegate : ''}`;
   } else {
     ctx.fillStyle = '#07140d'; ctx.fillRect(0, 0, W, H);

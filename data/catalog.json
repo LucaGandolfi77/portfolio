@@ -1876,6 +1876,26 @@
       }
     },
     {
+      "id": "rally-beans",
+      "type": "game",
+      "title": "Rally Beans: Air Tennis",
+      "version": "0.6.0",
+      "status": "prototype",
+      "statusLabel": "Prototype",
+      "updated": "2026-12-03",
+      "url": "games/rally-beans/",
+      "dir": "games/rally-beans",
+      "source": "games/rally-beans/version.json",
+      "readme": "games/rally-beans/README.md",
+      "changelog": "games/rally-beans/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/rally-beans/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/rally-beans/manifest.webmanifest",
+        "serviceWorker": "games/rally-beans/sw.js"
+      }
+    },
+    {
       "id": "referendum-game",
       "type": "game",
       "title": "Referendum Game",

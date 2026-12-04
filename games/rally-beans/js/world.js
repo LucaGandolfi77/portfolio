@@ -7,6 +7,7 @@ import { COURTS, BEAN_URL, loadGLB } from './assets.js';
 import { readCourt, checkCourt } from './court-meta.js';
 import { M } from './match.js';
 
+const REDUCE = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;     // no screen shake / crowd wave
 const BALL_SCALE = 5;                       // the real ball is tiny at 14 m: draw it bigger
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -190,7 +191,7 @@ export async function createWorld(canvas) {
     renderer.render(scene, cam);
   }
   return {
-    wave() { if (waveT < 0) waveT = 0; },
+    wave() { if (waveT < 0 && !REDUCE) waveT = 0; },
     render, resize,
     setHand(h) { hand = h === 'left' ? -1 : 1; },
     swing(ev) { swingT = 0; swingSide = ev.side === 'backhand' ? -1 : 1; },
@@ -258,7 +259,7 @@ export async function createWorld(canvas) {
     },
     burst(color = 0xfff2a0, power = false) {
       const b = ball.position; for (let i = 0; i < PN; i++) { pPos.set([b.x, b.y, b.z], i * 3); pVel.set([(Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5], i * 3); }
-      parts.material.color.setHex(color); pLife = 0.5; parts.visible = true; if (power) shake = 1;
+      parts.material.color.setHex(color); pLife = 0.5; parts.visible = true; if (power && !REDUCE) shake = 1;
     },
     dispose() { renderer.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); m.dispose(); } } }); }
   };

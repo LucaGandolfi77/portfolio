@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "rally-beans";
-const __VERSIONED_APP_VERSION = "0.5.0";
+const __VERSIONED_APP_VERSION = "0.6.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -14,7 +14,7 @@ const __VERSIONED_LEGACY_PREFIXES = ["rally-beans-"];
 const PREFIX = 'rally-beans-';
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
-  './', './index.html', './styles.css', './manifest.webmanifest',
+  './', './index.html', './styles.css', '../_kit/a11y.css', './manifest.webmanifest',
   './js/main.js', './js/camera.js', './js/tracker.js', './js/overlay.js', './js/strings.js',
   './js/session.js', './js/swing.js', './js/calibration.js', './js/body.js', './js/filters.js', './js/fallback-input.js', './js/marathon.js', './js/match.js', './js/rules.js', './js/ai.js', './js/physics.js', './js/world.js',
   '../_kit/pwa.js', '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js', '../_vendor/three-addons/BufferGeometryUtils.js',

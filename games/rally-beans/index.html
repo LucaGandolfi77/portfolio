@@ -12,21 +12,23 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="../_kit/a11y.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <video id="cam" playsinline muted></video>
-<canvas id="court" aria-label="Tennis court"></canvas>
-<canvas id="stage" role="img" aria-label="Camera view with your tracked body and tennis racket"></canvas>
+<canvas id="court" data-i18n-aria="ui.courtAria" aria-label="Tennis court"></canvas>
+<canvas id="stage" role="img" data-i18n-aria="ui.stageAria" aria-label="Camera view with your tracked body and tennis racket"></canvas>
 
 <section id="title" class="screen">
   <div class="card">
     <div class="ball" aria-hidden="true">🎾</div>
     <h1>Rally Beans</h1>
     <p class="sub">Air Tennis</p>
-    <p class="tag">Your hand is the racket.</p>
-    <button id="btn-camera" class="btn primary">Play with the camera</button>
-    <button id="btn-pointer" class="btn">Play without a camera (swipe)</button>
+    <p class="tag" data-i18n="tagline">Your hand is the racket.</p>
+    <button id="btn-camera" class="btn primary" data-i18n="startCamera">Play with the camera</button>
+    <button id="btn-pointer" class="btn" data-i18n="startPointer">Play without a camera (swipe)</button>
+    <button id="btn-lang" class="chip" data-i18n="ui.lang" data-i18n-aria="ui.langAria" lang="it">Italiano</button>
     <p class="note" id="privacy"></p>
   </div>
 </section>
@@ -38,8 +40,8 @@
 <section id="error" class="screen hidden" role="alert">
   <div class="card">
     <p id="error-text"></p>
-    <button id="btn-retry" class="btn primary">Try again</button>
-    <button id="btn-error-pointer" class="btn">Play with swipes</button>
+    <button id="btn-retry" class="btn primary" data-i18n="ui.retry">Try again</button>
+    <button id="btn-error-pointer" class="btn" data-i18n="ui.errorPointer">Play with swipes</button>
   </div>
 </section>
 
@@ -48,37 +50,37 @@
   <div id="prog"><i></i></div>
   <div id="last"></div>
   <div id="score" class="hidden"><b id="score-n">0</b><span id="score-best"></span></div>
-  <div id="judge"></div>
-  <div id="over" class="hidden"><p id="over-text"></p></div>
+  <div id="judge" role="status" aria-live="assertive"></div>
+  <div id="over" class="hidden" role="alert"><p id="over-text"></p></div>
   <div id="board" class="hidden" aria-live="off"><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div><div class="r"><i class="dot"></i><b></b><span class="g">0</span><span class="p">0</span></div></div>
   <div id="menu" class="hidden">
     <div id="stat" aria-live="polite"></div>
-    <div id="tabs" role="tablist"><button class="chip sel" data-tab="tour">World Tour</button><button class="chip" data-tab="quick">Quick Match</button><button class="chip" data-tab="train">Training</button><button class="chip" data-tab="daily">Daily</button></div>
+    <div id="tabs" role="tablist"><button class="chip sel" data-tab="tour" data-i18n="ui.tour">World Tour</button><button class="chip" data-tab="quick" data-i18n="ui.quickT">Quick Match</button><button class="chip" data-tab="train" data-i18n="ui.train">Training</button><button class="chip" data-tab="daily" data-i18n="ui.daily">Daily</button></div>
     <div class="panel" id="p-tour"><div id="fx-list"></div></div>
     <div class="panel hidden" id="p-quick">
-      <p class="lbl">Opponent</p><div class="row" id="opp-chips"></div>
-      <p class="lbl">Court</p>
-      <div class="row" id="court-chips"><button class="chip sel" data-court="hard">Rooftop (hard)</button><button class="chip" data-court="clay">Clay Piazza</button><button class="chip" data-court="beach">Beach (wind)</button><button class="chip" data-court="neon">Neon Night</button><button class="chip" data-court="chalet">Snowy Chalet</button><button class="chip" data-court="moon">Moon (low g)</button></div>
-      <p class="lbl">Match length</p>
-      <div class="row" id="len-chips"><button class="chip" data-len="1">1 game</button><button class="chip sel" data-len="3">3 games</button><button class="chip" data-len="6">Full set</button></div>
+      <p class="lbl" data-i18n="ui.opp">Opponent</p><div class="row" id="opp-chips"></div>
+      <p class="lbl" data-i18n="ui.court">Court</p>
+      <div class="row" id="court-chips"><button class="chip sel" data-court="hard" data-i18n="courtChip.hard">Rooftop (hard)</button><button class="chip" data-court="clay" data-i18n="courtChip.clay">Clay Piazza</button><button class="chip" data-court="beach" data-i18n="courtChip.beach">Beach (wind)</button><button class="chip" data-court="neon" data-i18n="courtChip.neon">Neon Night</button><button class="chip" data-court="chalet" data-i18n="courtChip.chalet">Snowy Chalet</button><button class="chip" data-court="moon" data-i18n="courtChip.moon">Moon (low g)</button></div>
+      <p class="lbl" data-i18n="ui.length">Match length</p>
+      <div class="row" id="len-chips"><button class="chip" data-len="1" data-i18n="ui.len1">1 game</button><button class="chip sel" data-len="3" data-i18n="ui.len3">3 games</button><button class="chip" data-len="6" data-i18n="ui.len6">Full set</button></div>
       <button id="btn-quick" class="btn primary"></button>
     </div>
     <div class="panel hidden" id="p-train">
       <button id="btn-marathon" class="btn"></button><p class="sub" id="t-marathon"></p>
-      <button id="btn-target" class="btn">Target Rally</button><p class="sub" id="t-target"></p>
-      <button id="btn-serve" class="btn">Serve Lab</button><p class="sub" id="t-serve"></p>
+      <button id="btn-target" class="btn" data-i18n="ui.target">Target Rally</button><p class="sub" id="t-target"></p>
+      <button id="btn-serve" class="btn" data-i18n="ui.serve">Serve Lab</button><p class="sub" id="t-serve"></p>
     </div>
-    <div class="panel hidden" id="p-daily"><p id="d-title"></p><p class="sub" id="d-hint"></p><button id="btn-daily" class="btn primary">Play today's challenge</button></div>
+    <div class="panel hidden" id="p-daily"><p id="d-title"></p><p class="sub" id="d-hint"></p><button id="btn-daily" class="btn primary" data-i18n="ui.playDaily">Play today's challenge</button></div>
   </div>
   <button id="btn-play" class="btn primary hidden"></button>
-  <button id="btn-replay" class="btn hidden">▶ Replay</button>
+  <button id="btn-replay" class="btn hidden" data-i18n="ui.replay">▶ Replay</button>
   <button id="btn-menu" class="btn hidden"></button>
-  <div id="meter" aria-label="Swing speed"><i></i><b></b></div>
+  <div id="meter" role="meter" data-i18n-aria="ui.swing" aria-label="Swing speed"><i></i><b></b></div>
   <div id="bar">
-    <button id="btn-back" class="chip" aria-label="Back">←</button>
+    <button id="btn-back" class="chip" data-i18n-aria="ui.backAria" aria-label="Back">←</button>
     <button id="btn-swap" class="chip" aria-label="Swap racket hand">⇄ Hand</button>
-    <button id="btn-seated" class="chip" aria-pressed="false">Seated</button>
-    <button id="btn-recal" class="chip">Recalibrate</button>
+    <button id="btn-seated" class="chip" aria-pressed="false" data-i18n="ui.seated">Seated</button>
+    <button id="btn-recal" class="chip" data-i18n="ui.recal">Recalibrate</button>
   </div>
   <div id="dev" class="hidden">
     <select id="dev-label"><option>forehand-topspin</option><option>backhand-slice</option><option>forehand-flat</option><option>smash</option><option>lob</option><option>drop-shot</option><option>no-swing</option></select>

@@ -10,6 +10,17 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.6.0] - 2026-12-04
+
+### Added
+
+- Italiano e inglese (milestone M7): tutti i testi in `js/strings.js`, pulsante di cambio lingua, annunci della partita tradotti, nomi di
+  avversari, campi, tappe del tour e regole del giorno nelle due lingue; un test verifica che le lingue abbiano le stesse chiavi.
+- Accessibilità: Spazio o Invio colpiscono la palla (anche senza camera o puntatore), anello di focus condiviso, risultati annunciati
+  agli screen reader, niente scossa di camera né ola con "riduci movimento".
+- Registrazione nel catalogo del portfolio (`data/catalog.json`) e cache offline estesa (CSS di accessibilità e nuovi moduli).
+- Nuovi test: parità delle traduzioni, coerenza catalogo/versione/cache, e2e per lingua, tastiera e avvio offline.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added
