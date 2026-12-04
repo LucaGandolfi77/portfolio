@@ -1,5 +1,6 @@
 /* Three.js layer: renderer, lights, scenery boxes, the animated cat, the follow camera. Kept thin on purpose:
    all gameplay maths lives in the pure modules. */
+import { pushOut } from './move.js';
 import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import * as SkeletonUtils from '../../_vendor/three-addons/SkeletonUtils.js';
@@ -94,6 +95,8 @@ export function createWorld(canvas, quality = 'medium') {
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
   const hemi = scene.children.find((c) => c.isHemisphereLight);
   const torch = new THREE.PointLight(0xfff0d0, 0, 9, 2); scene.add(torch);
+  const uvLight = new THREE.PointLight(0xa05cff, 0, 10, 2); scene.add(uvLight);
+  const setUv = (k, x, y, z) => { uvLight.intensity = 60 * k; uvLight.position.set(x, y + 0.8, z); };
   const MAX_LIGHTS = 3; let levelLights = [], current = null;
 
   let q = quality, size = { w: 1, h: 1 };
@@ -135,7 +138,7 @@ export function createWorld(canvas, quality = 'medium') {
 
   const cam = { yaw: 0, pitch: 0.42, dist: 3.6, x: 0, y: 0, z: 0, ready: false };
   /** Smooth follow camera orbiting the cat. */
-  function follow(cat, dt, { lookX = 0, lookY = 0, sens = 1, invert = false, snap = false, bounds = null } = {}) {
+  function follow(cat, dt, { lookX = 0, lookY = 0, sens = 1, invert = false, snap = false, bounds = null, boxes = null } = {}) {
     cam.yaw -= lookX * 0.006 * sens; cam.pitch = Math.max(0.08, Math.min(1.2, cam.pitch + lookY * 0.005 * sens * (invert ? -1 : 1)));
     const tx = cat.x, ty = cat.y + 0.4, tz = cat.z, k = snap || !cam.ready ? 1 : 1 - Math.exp(-8 * dt);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.ready = true;
@@ -143,8 +146,33 @@ export function createWorld(canvas, quality = 'medium') {
     camera.position.set(cam.x + Math.sin(cam.yaw) * cam.dist * cp, cam.y + Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.yaw) * cam.dist * cp);
     if (bounds) { camera.position.x = Math.min(bounds.maxx - 0.15, Math.max(bounds.minx + 0.15, camera.position.x)); camera.position.z = Math.min(bounds.maxz + 0.2, Math.max(bounds.minz + 0.15, camera.position.z)); }
     camera.position.y = Math.max(0.35, camera.position.y);
+    if (boxes) pushOut(camera.position, boxes, 0.3);
     camera.lookAt(cam.x, cam.y + 0.1, cam.z);
   }
   const info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, quality: q });
-  return { renderer, scene, camera, cam, buildRoom, setLevel, setTorch, follow, setQuality, resize, render: () => renderer.render(scene, camera), info };
+  return { renderer, scene, camera, cam, buildRoom, setLevel, setTorch, setUv, follow, setQuality, resize, render: () => renderer.render(scene, camera), info };
+}
+
+/** The Rustmite swarm as instanced meshes (one draw call per part). update(swarm, t) places every mite; the two leg sets swing in turns. */
+export async function createMites(max = 40) {
+  const gltf = await loadModel('models/rustmite.glb'), parts = [], group = new THREE.Group();
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return; const m = new THREE.InstancedMesh(o.geometry, o.material, max); m.frustumCulled = false; m.count = 0; m.castShadow = false;
+    parts.push({ name: o.name, mesh: m, local: o.matrix.clone() }); group.add(m);
+  });
+  const M = new THREE.Matrix4(), P = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(1.35, 1.35, 1.35);
+  function update(swarm, time) {
+    const list = swarm && swarm.mode !== 'off' ? swarm.mites : [], n = Math.min(max, list.length);
+    for (let i = 0; i < n; i++) {
+      const m = list[i], moving = m.spd > 0.2, ph = time * (moving ? 22 : 3) + m.ph, bob = moving ? Math.abs(Math.sin(ph)) * 0.012 : 0;
+      for (const p of parts) {
+        const swing = p.name === 'LegsA' ? Math.sin(ph) * 0.35 : p.name === 'LegsB' ? -Math.sin(ph) * 0.35 : 0;
+        E.set(0, m.h + swing * (p.name.startsWith('Legs') ? 0.2 : 0), 0); Q.setFromEuler(E); V.set(m.x, bob, m.z); M.compose(V, Q, S); P.multiplyMatrices(M, p.local);
+        p.mesh.setMatrixAt(i, P);
+      }
+    }
+    for (const p of parts) { p.mesh.count = n; p.mesh.instanceMatrix.needsUpdate = true; }
+  }
+  return { group, update };
 }

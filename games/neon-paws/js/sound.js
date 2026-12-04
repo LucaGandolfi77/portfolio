@@ -35,3 +35,23 @@ export function blip(seed = 1) {
   const c = ensure(); if (!c) return; let h = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280;
   for (let i = 0; i < 5; i++) { h = (h * 9301 + 49297) % 233280; const f = 300 + (h / 233280) * 500; setTimeout(() => burst(f, 0.06, 0.07, 'square'), i * 70); }
 }
+
+/** A burst of tiny scuttling ticks: the closer the swarm, the louder (near is the distance of the nearest mite in metres). */
+export function skitter(near = 10) {
+  const v = Math.max(0, Math.min(1, (9 - near) / 8)) * 0.07; if (v <= 0.004) return;
+  for (let i = 0; i < 3; i++) setTimeout(() => burst(2400 + Math.random() * 1800, 0.018, v, 'square'), i * 45 + Math.random() * 30);
+}
+/** Dot's UV burst: a rising zap. */
+export const zap = () => { burst(180, 0.35, 0.14, 'sawtooth', 1400); setTimeout(() => burst(1800, 0.2, 0.06, 'triangle', -900), 90); };
+/** An ambient bed per mood: a low drone with a slow wobble (quiet, synthesised, replaced when the mood changes). */
+let bed = null;
+export function setBed(mood) {
+  const c = ensure(); if (!c || (bed && bed.mood === mood)) return;
+  if (bed) { const old = bed; old.g.gain.cancelScheduledValues(c.currentTime); old.g.gain.linearRampToValueAtTime(0, c.currentTime + 0.8); setTimeout(() => { old.nodes.forEach((n) => { try { n.stop(); } catch { /* already stopped */ } }); old.g.disconnect(); }, 900); bed = null; }
+  const P = { alley: [55, 'sine', 0.05, 0.12], market: [110, 'triangle', 0.035, 0.2], undercroft: [41, 'sawtooth', 0.045, 0.07], rooftop: [82, 'sine', 0.03, 0.1] }[mood]; if (!P) return;
+  const g = c.createGain(), f = c.createBiquadFilter(), o = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+  f.type = 'lowpass'; f.frequency.value = mood === 'undercroft' ? 180 : 420; o.type = o2.type = P[1]; o.frequency.value = P[0]; o2.frequency.value = P[0] * 1.5; o2.detune.value = 7;
+  lfo.frequency.value = P[3]; lg.gain.value = P[2] * 0.4; lfo.connect(lg); lg.connect(g.gain);
+  g.gain.value = 0; g.gain.linearRampToValueAtTime(P[2], c.currentTime + 1.2); o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+  o.start(); o2.start(); lfo.start(); bed = { mood, g, nodes: [o, o2, lfo] };
+}

@@ -6,7 +6,7 @@ import bpy
 from common import mat, box, cyl, sphere, empty, plane, bmesh, make, G, paint_noise, hexrgb
 
 BASE = mat('Base', '#ffffff', 0.85, vcol=True)
-NEON = {c: mat('Neon_' + c, '#101010', 0.4, emit=h) for c, h in {'pink': '#ff3fa4', 'cyan': '#34e1ff', 'yellow': '#ffd23f', 'green': '#7cff3a'}.items()}
+NEON = {c: mat('Neon_' + c, '#101010', 0.4, emit=h) for c, h in {'pink': '#ff3fa4', 'cyan': '#34e1ff', 'yellow': '#ffd23f', 'green': '#7cff3a', 'violet': '#a05cff'}.items()}
 PAL = {  # (bottom, top) vertex colours
     'brick': ('#3a2a4a', '#6a4a7a'), 'concrete': ('#4a4a5e', '#8a8aa0'), 'metal': ('#2e3a48', '#6a7e94'), 'rust': ('#5a2a1a', '#a85a2a'),
     'wood': ('#4a2e1a', '#9a6a3a'), 'plant': ('#1a4a2a', '#4aa04a'), 'terracotta': ('#6a2a1a', '#d0643a'), 'cushion': ('#a02a6a', '#ff7ac0'),
@@ -94,3 +94,19 @@ def prop_box(name, x, y, z, ident, pal='wood', size=(0.34, 0.26, 0.26)):
 
 def npc_blocker(name, x, z):
     solid(name, (0.7, 1.8, 0.6), (x, 0.9, z), 'dark', {'hidden': 1})
+
+# ---------------------------------------------------------------- M4 additions (Undercroft)
+def uv_lamp(name, x, z, r):
+    """A UV lamp post: mites never enter its radius (extras kind=uvlamp, r in metres)."""
+    solid(name + '_post', (0.3, 2.6, 0.3), (x, 1.3, z), 'metal'); neon_bar(name + '_tube', (0.5, 0.14, 0.14), (x, 2.5, z), 'violet'); neon_bar(name + '_glow', (0.14, 0.9, 0.14), (x, 1.8, z + 0.2), 'violet')
+    return point(name, (x, 0, z), 'uvlamp', {'r': r})
+
+def valve(name, x, z):
+    deco(name + '_post', (0.2, 1.2, 0.2), (x, 0.6, z), 'rust'); neon_bar(name + '_wheel', (0.55, 0.55, 0.1), (x, 1.15, z + 0.12), 'yellow')
+
+def gate(name, cx, cz, w, h, d, ident):
+    """A floodgate that starts OPEN (not solid until the valve closes it): extras door + open."""
+    return solid(name, (w, h, d), (cx, h / 2, cz), 'rust', {'door': ident, 'open': 1})
+
+def nest(name, x, z, face=1):
+    deco(name, (0.6, 1.0, 1.6), (x, 0.5, z), 'dark'); neon_bar(name + '_eyes', (0.05, 0.12, 0.5), (x - face * 0.28, 0.6, z), 'pink')

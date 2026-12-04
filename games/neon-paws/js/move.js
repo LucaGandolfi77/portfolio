@@ -113,3 +113,13 @@ export function step(cat, input, dt, world) {
   cat.anim = !cat.grounded ? 'jump_down' : cat.landT > 0 ? 'land' : cat.speed > 2 ? 'trot' : cat.speed > 0.25 ? 'walk' : 'idle';
   return ev;
 }
+
+/** Moves a point (the camera) out of any tall box it is inside, along the shortest way, so walls never swallow the view. */
+export function pushOut(p, boxes, r = 0.25) {
+  for (const b of boxes) {
+    if (b.top <= p.y || !inBox(b, p.x, p.z, r)) continue;
+    const pl = p.x - (b.minx - r), pr = b.maxx + r - p.x, pu = p.z - (b.minz - r), pd = b.maxz + r - p.z, mn = Math.min(pl, pr, pu, pd);
+    if (mn === pl) p.x = b.minx - r; else if (mn === pr) p.x = b.maxx + r; else if (mn === pu) p.z = b.minz - r; else p.z = b.maxz + r;
+  }
+  return p;
+}

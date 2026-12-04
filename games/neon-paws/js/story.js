@@ -8,7 +8,7 @@ import { NPCS, FAVOURS, linesFor } from './dialogue.js';
 export function createStory(saved = {}) {
   const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []),
     favours: { musicbox: 'new', jukebox: 'new', mural: 'new', ...(saved.favours || {}) }, wardrobe: createWardrobe({ collars: saved.collars, equipped: saved.equipped }), journal: createJournal(saved.memories) };
-  const f = S.flags;
+  const f = S.flags; S.chase = null;                      // 'chase1' | 'chase2' while the mites hunt (not saved: a reload restarts from the checkpoint)
   const say = (key) => ({ type: 'say', key });
 
   const favOf = (npc) => NPCS[npc]?.favour || null;
@@ -31,6 +31,8 @@ export function createStory(saved = {}) {
         if (ready(fav)) { if (fav === 'musicbox') S.inv.remove('musicbox'); S.favours[fav] = 'done'; ev.push({ type: 'favourDone', id: fav }); grant(FAVOURS[fav].collar, ev); }
         else if (S.favours[fav] === 'new') { S.favours[fav] = 'active'; ev.push({ type: 'favourStart', id: fav }); }
       }
+    } else if (kind === 'valve') {
+      if (f.valve1) ev.push(say('valve.done')); else { f.valve1 = true; S.chase = null; ev.push({ type: 'closeGate', id: 'gate1' }); ev.push({ type: 'chaseEnd', id: 'chase1' }); ev.push(say('valve.closed')); }
     } else if (kind === 'memory') {
       if (S.journal.add(id)) { ev.push({ type: 'memory', id }); ev.push(say('say.memory')); if (S.journal.count >= 4) grant('star', ev); }
     } else if (kind === 'paint') {
@@ -70,6 +72,11 @@ export function createStory(saved = {}) {
       S.chapter = 'market'; return [{ type: 'chapter', to: 'market' }];
     }
     if (id === 'tunnel' && S.chapter === 'market') { S.chapter = 'undercroft'; return [{ type: 'chapter', to: 'undercroft' }]; }
+    if (S.chapter === 'undercroft') {
+      if (id === 'chase1' && !f.valve1 && !S.chase) { S.chase = 'chase1'; f.uvTaught = true; return [{ type: 'chaseStart', id: 'chase1' }, say('dot.uvTip')]; }
+      if (id === 'chase2' && f.valve1 && !S.chase) { S.chase = 'chase2'; return [{ type: 'chaseStart', id: 'chase2' }, say('dot.pit')]; }
+      if (id === 'exit' && f.valve1) { S.chase = null; S.chapter = 'tower'; return [{ type: 'chaseEnd', id: 'chase2' }, { type: 'chapter', to: 'tower' }]; }
+    }
     return [];
   };
   /** The standing hint shown at the top of the screen. */
@@ -88,8 +95,11 @@ export function createStory(saved = {}) {
       }
       return order.some((k) => S.favours[k] === 'new') ? 'hint.market.talk' : 'hint.market.go';
     }
+    if (S.chapter === 'undercroft') return S.chase === 'chase1' ? 'hint.undercroft.valve' : S.chase === 'chase2' ? 'hint.undercroft.exit' : f.valve1 ? 'hint.undercroft.pit' : 'hint.undercroft';
     return 'hint.undercroft';
   };
+  /** The cat was caught: the chase is called off, and starts again when the cat crosses its trigger. */
+  S.retry = () => { S.chase = null; return [say('dot.retry')]; };
   S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found });
   return S;
 }

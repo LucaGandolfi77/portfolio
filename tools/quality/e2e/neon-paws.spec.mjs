@@ -141,7 +141,38 @@ test('market: the three favours, collars, memories and the journal, all remember
   await page.waitForTimeout(500); await page.reload(); await page.waitForSelector('body[data-ready]'); await play(page, '#btn-continue');
   const s = await page.evaluate(() => ({ ch: window.__neonPaws.story.chapter, f: window.__neonPaws.story.favours, c: window.__neonPaws.story.wardrobe.owned.sort(), eq: window.__neonPaws.story.wardrobe.equipped, m: window.__neonPaws.story.journal.found }));
   expect(s.ch).toBe('market'); expect(s.f).toEqual({ musicbox: 'done', jukebox: 'done', mural: 'done' }); expect(s.c).toEqual(['gold', 'mint', 'violet']); expect(s.eq).toBe('mint'); expect(s.m).toEqual(['mem1']);
-  await place(page, 13.8, 0, -8, 0); await expect(page.locator('#end')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#end-title')).toHaveText('To be continued…');
+  await place(page, 13.8, 0, -8, 0); await page.waitForFunction(() => window.__neonPaws.story.chapter === 'undercroft' && !window.__neonPaws.busy && window.__neonPaws.level.mites.length > 0, null, { timeout: 15000 });
+  await expect(page.locator('#btn-uv')).toBeVisible();
+});
+
+test('undercroft: the mites chase, the UV burst scatters them, being caught retries, the valve shuts the gate, and the pit ends the chapter', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await play(page);
+  await page.evaluate(() => { window.__neonPaws.story.flags.dotAwake = true; return window.__neonPaws.goto('undercroft'); });
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'undercroft' && !window.__neonPaws.busy && window.__neonPaws.hall, null, { timeout: 30000 });
+  expect(await page.evaluate(() => window.__neonPaws.hall.mites.length)).toBe(6);
+  expect(await page.evaluate(() => window.__neonPaws.boxes.some((b) => b.door === 'gate1'))).toBe(false);
+  // chase 1 starts at the trigger; the UV burst fires once and recharges slowly
+  await place(page, 0, 0, -1.5, 0); await page.waitForFunction(() => window.__neonPaws.story.chase === 'chase1' && window.__neonPaws.swarm?.mites.length === 15);
+  await expect(page.locator('#hint')).toHaveText('Run! Reach the valve at the end of the pipe run and turn it.');
+  await press(page, 'KeyF'); await page.waitForFunction(() => window.__neonPaws.uv.active > 0 && window.__neonPaws.uv.cd > 0);
+  await press(page, 'KeyF'); expect(await page.evaluate(() => window.__neonPaws.uv.cd)).toBeGreaterThan(5);
+  // standing still gets us caught: back at the retry point with the chase called off
+  await page.waitForFunction(() => window.__neonPaws.story.chase === null && window.__neonPaws.cat.z > 3, null, { timeout: 25000 });
+  expect(await page.evaluate(() => window.__neonPaws.rust.v)).toBeLessThan(0.2);
+  await page.waitForFunction(() => !window.__neonPaws.busy);
+  // run it again, then turn the valve: the floodgate becomes solid and the swarm is gone
+  await place(page, 0, 0, -1.5, 0); await page.waitForFunction(() => window.__neonPaws.story.chase === 'chase1');
+  await place(page, -2, 0, -14.2, 0); await waitHit(page, 'valve'); await press(page, 'KeyE');
+  await page.waitForFunction(() => window.__neonPaws.story.flags.valve1 && window.__neonPaws.swarm === null && window.__neonPaws.boxes.some((b) => b.door === 'gate1'));
+  await expect(page.locator('#hint')).toHaveText('The floodgate is shut. Cross the rust pit and climb the steps to the ladder.');
+  // the valve is remembered after a reload
+  await page.waitForTimeout(1200); await page.reload(); await page.waitForSelector('body[data-ready]'); await play(page, '#btn-continue');
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'undercroft' && !window.__neonPaws.busy && window.__neonPaws.boxes.some((b) => b.door === 'gate1'), null, { timeout: 20000 });
+  // the pit: chase 2 starts at its trigger; the platform ends the chapter
+  await place(page, 0, 0, -18, 0); await page.waitForFunction(() => window.__neonPaws.story.chase === 'chase2' && window.__neonPaws.swarm?.mites.length === 24);
+  await place(page, 0, 2.1, -32.4, 0); await expect(page.locator('#end')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#end-title')).toHaveText('To be continued…');
+  expect(await page.evaluate(() => window.__neonPaws.swarm)).toBeNull(); expect(errors).toEqual([]);
 });
 
 test('meow plays the animation and pause returns to the title with Continue', async ({ page }) => {

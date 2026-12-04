@@ -67,3 +67,8 @@ h2{margin:0 0 6px}
 #j-collars i{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid #fff6}
 #bubble b{color:var(--acc);margin-right:6px}
 #bubble .glyph{letter-spacing:.2em;opacity:.8}
+
+/* M4: UV burst button with a recharge ring, and the rust vignette */
+#btn-uv{right:calc(env(safe-area-inset-right) + 104px);bottom:calc(env(safe-area-inset-bottom) + 104px);width:56px;height:56px;font-size:24px;--p:1;background:conic-gradient(var(--acc) calc(var(--p) * 360deg),rgba(255,255,255,.12) 0);box-shadow:inset 0 0 0 5px #12092b}
+#btn-uv.ready{box-shadow:inset 0 0 0 5px #12092b,0 0 14px #a05cff}
+#rust{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(190,50,20,.85) 100%)}

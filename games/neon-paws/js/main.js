@@ -1,6 +1,7 @@
 import { createInput } from './input.js';
 import { createCat, step, offerJump, camRelative, headingOf, dirOf } from './move.js';
-import { createWorld, createActor, loadLevel, setCollar } from './world.js';
+import { createWorld, createActor, loadLevel, setCollar, createMites } from './world.js';
+import { createSwarm, stepSwarm, createUv, fireUv, stepUv, uvCharge, createRust, stepRust, lit } from './mites.js';
 import { findInteraction } from './interact.js';
 import { knockObject, stepKnock } from './knock.js';
 import { createStory } from './story.js';
@@ -26,7 +27,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
-let npcs = [], dlg = null, journalOpen = false, bagKey = '';
+let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
 const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨' };
 
 function applyText() {
@@ -79,11 +80,12 @@ async function start(mode) {
       world = createWorld($('game'), pickQuality());
       [actor, dotActor] = await Promise.all([createActor('models/pip.glb'), createActor('models/dot.glb')]);
       world.scene.add(actor.root, dotActor.root); actor.play('idle');
+      mitesView = await createMites(40); world.scene.add(mitesView.group);
       const eye = dotActor.root.getObjectByName('Eye'); if (eye) eye.material = eye.material.clone();
-      input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act') });
+      input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv') });
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'continue' ? save.data : {});
@@ -108,10 +110,15 @@ async function loadChapter(id, cp) {
   sims.length = 0; lock = null; dlg = null; speech.clear();
   for (const m of story.journal.found) (res.movable.forId[m] || []).forEach(hide);
   for (const id of ['jukebox_on', 'mural_done']) (res.movable.forId[id] || []).forEach((m) => { m.visible = !!story.flags[id === 'jukebox_on' ? 'jukeOn' : 'muralDone']; });
+  swarm = null; hall = null; uv = createUv(); Object.assign(rust, createRust()); story.chase = null;
+  for (const id of Object.keys(L.gates)) hide(res.movable.door[id]);
+  if (story.flags.valve1) for (const id of Object.keys(L.gates)) closeGate(id, true);
+  if (L.mites.some((m) => m.group === 'hall')) hall = createSwarm({ spawns: L.mites, group: 'hall', seed: 5 });
+  $('btn-uv').classList.toggle('hidden', !L.mites.length); $('rust').style.opacity = 0; mitesView.update(null, 0); sound.setBed(L.music);
   await spawnNpcs(); setCollar(actor, story.wardrobe.color());
   const p = cp || { ...L.spawn };
   Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0));
-  dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds });
+  dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
   if (!cp) save.write(story.snapshot(), { id: 'start', x: L.spawn.x, y: L.spawn.y, z: L.spawn.z, heading: L.spawn.heading });
   $('card-sub').textContent = t('ch.' + id + '.sub'); $('card-title').textContent = t('ch.' + id);
   const c = $('card'); c.classList.add('hidden'); void c.offsetWidth; c.classList.remove('hidden'); setTimeout(() => c.classList.add('hidden'), 2700);
@@ -173,6 +180,18 @@ function dotReset() {
   else if (k) Object.assign(dot, { x: k.x, y: 2.15, z: k.z - 1.0, vx: 0, vy: 0, vz: 0 });
   dotActor.root.visible = dot.awake || !!k;
 }
+function closeGate(id, instant) {
+  const b = L.gates[id]; if (b && !boxes.includes(b)) boxes.push(b);
+  show_(res.movable.door[id] ? [res.movable.door[id]] : []); if (!instant) sound.land();
+}
+function startChase(id) { swarm = createSwarm({ spawns: L.mites, group: id, seed: id === 'chase1' ? 3 : 4 }); Object.assign(rust, createRust()); }
+async function caught() {
+  if (busy) return; busy = true; $('fade').classList.add('on'); sound.land(); await wait(450);
+  const spot = L.checkpoints.find((c) => c.id === 'retry_' + story.chase) || L.spawn;
+  Object.assign(cat, createCat(spot.x, spot.z, spot.y || 0, spot.heading || 0)); swarm = null; Object.assign(rust, createRust()); uv = createUv();
+  handle(story.retry()); dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
+  $('fade').classList.remove('on'); await wait(350); busy = false;
+}
 function openDoor(id, instant) {
   for (let i = boxes.length - 1; i >= 0; i--) if (boxes[i].door === id) boxes.splice(i, 1);
   hide(res.movable.door[id]); (res.movable.forId[id] || []).forEach(hide); if (!instant) sound.land();
@@ -181,20 +200,20 @@ function openDoor(id, instant) {
 async function toChapter(id) {
   if (busy) return; busy = true; $('fade').classList.add('on'); await wait(400);
   story.chapter = id;
-  if (id === 'undercroft') {                               // the end of this release: remember the market, then show the card
-    story.chapter = 'market'; const snap = story.snapshot(); story.chapter = 'undercroft';
-    save.write(snap, { id: 'tunnel', x: 13.2, y: 0, z: -8, heading: Math.PI / 2 * -1 });
-    $('end-title').textContent = t('end.title'); $('end-text').textContent = t('end.text2');
+  if (id === 'tower') {                                    // the end of this release: remember the pit, then show the card
+    story.chapter = 'undercroft'; const snap = story.snapshot(); story.chapter = 'tower';
+    save.write(snap, { id: 'exit', x: 0, y: 0, z: -26.5, heading: 0 });
+    $('end-title').textContent = t('end.title'); $('end-text').textContent = t('end.text3');
     pause(true); show('end'); paused = true; running = false; $('fade').classList.remove('on'); busy = false; return;
   }
   await loadChapter(id, null); $('fade').classList.remove('on'); await wait(300); busy = false;
 }
 
-const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 }, memory: { anim: 'knock', dur: 0.6, min: 0.6 }, paint: { anim: 'knock', dur: 1.0, min: 1.0 }, shop: { anim: 'rub', dur: 0.8, min: 0.8 } };
+const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 }, memory: { anim: 'knock', dur: 0.6, min: 0.6 }, valve: { anim: 'knock', dur: 0.9, min: 0.7 }, paint: { anim: 'knock', dur: 1.0, min: 1.0 }, shop: { anim: 'rub', dur: 0.8, min: 0.8 } };
 function doAct(h) {
   if (h.kind === 'talk') { startTalk(h); return; }
   const evs = story.act(h.kind, h.id), spec = LOCKS[h.kind];
-  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
+  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop', 'valve'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
   if (spec && evs.length) { lock = { ...spec, t: 0, kind: h.kind, hit: h, fired: false }; cat.speed = 0; actor.play(spec.anim, { restart: true, fade: 0.1 }); }
   handle(evs, h);
 }
@@ -212,6 +231,9 @@ function handle(evs, h) {
     else if (e.type === 'openDoor') openDoor(e.id);
     else if (e.type === 'knock') lock && (lock.knockId = e.id);
     else if (e.type === 'checkpoint') lock && (lock.checkpoint = { id: h.id, x: cat.x, y: cat.y, z: cat.z, heading: cat.heading });
+    else if (e.type === 'chaseStart') startChase(e.id);
+    else if (e.type === 'chaseEnd') { swarm = null; Object.assign(rust, createRust()); }
+    else if (e.type === 'closeGate') closeGate(e.id);
     else if (e.type === 'chapter') toChapter(e.to);
   }
 }
@@ -250,6 +272,23 @@ function frame(now) {
   if (cat.grounded && cat.speed > 0.5) { stepT -= dt; if (stepT <= 0) { sound.step(); stepT = cat.speed > 2 ? 0.17 : 0.34; } }
   actor.root.position.set(cat.x, cat.y, cat.z); actor.root.rotation.y = cat.heading; actor.update(dt);
 
+  // the Undercroft: Dot's UV burst, the swarms and the rust meter
+  clock += dt;
+  if (L.mites.length) {
+    stepUv(uv, dt);
+    if (inp.uv && !busy && !journalOpen && fireUv(uv, cat)) sound.zap();
+    if (!journalOpen) {
+      const env = { boxes, bounds: L.bounds, lamps: L.uvlamps, lane: L.lane, uv }; let cts = 0, nearest = 99;
+      if (hall) stepSwarm(hall, cat, dt, env);
+      if (swarm && !busy) { const r = stepSwarm(swarm, cat, dt, env); cts = r.contacts; nearest = r.nearest; }
+      stepRust(rust, dt, busy ? 0 : cts, lit(L.uvlamps, cat.x, cat.z));
+      skT -= dt; if (skT <= 0) { sound.skitter(nearest); skT = 0.14; }
+      if (rust.caught && !busy) caught();
+    }
+    mitesView.update({ mode: 'hunt', mites: [...(hall ? hall.mites : []), ...(swarm && swarm.mode !== 'off' ? swarm.mites : [])] }, clock);
+    world.setUv(Math.min(1, uv.active), uv.x, 0, uv.z); $('rust').style.opacity = String(Math.min(0.95, rust.v * 1.1));
+    const ub = $('btn-uv'); ub.style.setProperty('--p', String(uvCharge(uv))); ub.classList.toggle('ready', uv.cd <= 0);
+  }
   // things to do: the context button, triggers, knocked objects
   hit = lock || busy || dlg ? null : findInteraction(cat, L, { knocked: story.knocked, picked: story.picked, memories: new Set(story.journal.found) }, story.allowed);
   const act = $('btn-act'); act.classList.toggle('hidden', !hit && !dlg);
@@ -276,7 +315,7 @@ function frame(now) {
   }
   $('hint').textContent = t(story.hint());
 
-  world.follow(cat, dt, { lookX: inp.lookX, lookY: inp.lookY, sens: settings.sens, invert: settings.invert, bounds: L.bounds });
+  world.follow(cat, dt, { lookX: inp.lookX, lookY: inp.lookY, sens: settings.sens, invert: settings.invert, bounds: L.bounds, boxes });
   const offer = offerJump(cat, boxes), j = $('btn-jump'); prompt = offer;
   j.classList.toggle('ready', !!offer); j.setAttribute('aria-disabled', String(!offer));
   world.render();

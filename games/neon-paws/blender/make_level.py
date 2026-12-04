@@ -1,4 +1,4 @@
-"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley
+"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft
 Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
 import sys, math
 from common import reset, opt, export, tri_count, empty, G
@@ -111,5 +111,43 @@ def market():
     light('LightPink', (-8, 3.4, -2), '#ff3fa4', 20, 18); light('LightCyan', (8, 3.4, -6), '#34e1ff', 20, 18); light('LightWarm', (0, 3.4, 10), '#ffb060', 18, 18)
     point('Fog', (0, 0, 0), 'fog', {'color': '#0e0820', 'near': 12.0, 'far': 44.0}); point('Music', (0, 0, 0), 'music', {'mood': 'market'})
 
-{'rooftop': rooftop, 'alley': alley, 'market': market}[CH]()
+def undercroft():
+    floor('Floor', 18, 50, (0, 0, -9.5), '#2c3a3c', 0.4, 21)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -8.8, 'maxx': 8.8, 'minz': -34.0, 'maxz': 15.0})
+    solid('WallL', (0.5, 6, 50.5), (-9.25, 3, -9.5), 'brick'); solid('WallR', (0.5, 6, 50.5), (9.25, 3, -9.5), 'brick')
+    solid('WallBack', (19, 6, 0.5), (0, 3, -34.75), 'brick'); solid('WallFront', (19, 6, 0.5), (0, 3, 15.7), 'brick')
+    # the pipe run: a 6 m wide corridor between two blocks, from the hall (z 1) to the pit (z -12.5)
+    solid('BlockL', (6.0, 5, 13.5), (-6.0, 2.5, -5.75), 'concrete'); solid('BlockR', (6.0, 5, 13.5), (6.0, 2.5, -5.75), 'concrete')
+    for i, z in enumerate((-4.0, -8.0, -10.6)): solid(f'PipeLow{i}', (6.0, 0.3, 0.5), (0, 0.15, z), 'metal')
+    gate('Floodgate', 0, -12.7, 6.0, 4.0, 0.4, 'gate1')
+    valve('Valve1', -2.0, -14.9); point('Valve1Use', (-2.0, 0, -14.2), 'interact', {'id': 'valve1', 'what': 'valve'})
+    # drip hall: two memory perches, a UV lamp and a place to nap
+    solid('CrateA', (1.4, 0.7, 1.4), (-6.5, 0.35, 9), 'wood'); solid('CrateB1', (1.2, 0.7, 1.2), (6.5, 0.35, 5.2), 'wood'); solid('CrateB2', (1.2, 1.4, 1.2), (6.5, 0.7, 3.9), 'wood')
+    uv_lamp('UvHall', 0, 7, 3.5)
+    deco('Cushion', (1.4, 0.22, 1.2), (-6, 0.11, 12), 'cushion'); point('Nap4', (-6, 0, 12), 'checkpoint', {'id': 'nap4', 'what': 'nap'})
+    solid('ShelfL', (1.2, 1.1, 1.6), (-2.4, 0.55, -3.0 + 0.0), 'wood')
+    # the rust pit: two UV lamps, crates, the steps up to the exit ladder and the mite nests
+    uv_lamp('UvPitA', -5, -23, 3.2); uv_lamp('UvPitB', 5, -27, 3.2)
+    solid('CrateP1', (1.4, 0.8, 1.4), (1.5, 0.4, -21), 'wood'); solid('CrateP2', (1.4, 0.8, 1.4), (-1.5, 0.4, -24.5), 'wood'); solid('CrateP3', (1.2, 0.7, 1.2), (3.2, 0.35, -30), 'wood'); solid('CrateQ', (1.2, 1.0, 1.2), (7.5, 0.5, -31), 'wood')
+    solid('StepA', (3, 0.7, 1.2), (0, 0.35, -29.4), 'concrete'); solid('StepB', (3, 1.4, 1.2), (0, 0.7, -30.6), 'concrete'); solid('Platform', (5, 2.1, 2.4), (0, 1.05, -32.4), 'concrete')
+    deco('Ladder', (0.7, 3.4, 0.12), (0, 3.8, -34.2), 'metal'); neon_bar('LadderGlow', (1.0, 0.12, 0.12), (0, 5.6, -34.1), 'cyan')
+    for i, (x, z, fc) in enumerate(((-8.7, -19, 1), (-8.7, -23, 1), (8.7, -21, -1), (8.7, -25, -1))): nest(f'Nest{i}', x, z, fc)
+    nest('NestHall0', -8.7, 4, 1); nest('NestHall1', 8.7, 6, -1)
+    # data: memories, mites, lane, triggers
+    for id_, x, y, z in (('mem5', -6.5, 0.7, 9), ('mem6', 6.5, 1.4, 3.9), ('mem7', -2.4, 1.1, -3.0), ('mem8', 7.5, 1.0, -31)):
+        shard('Shard_' + id_, x, y, z, id_); point('Mem_' + id_, (x, y, z), 'memory', {'id': id_})
+    for i, (x, z) in enumerate(((-2.5, 1.8), (0, 2.6), (2.5, 1.8))): point(f'Mites1_{i}', (x, 0, z), 'mites', {'group': 'chase1', 'n': 5})
+    for i, (x, z) in enumerate(((-7.0, -19.0), (-7.0, -23.0), (7.0, -21.0), (7.0, -25.0))): point(f'Mites2_{i}', (x, 0, z), 'mites', {'group': 'chase2', 'n': 6})
+    for i, (x, z) in enumerate(((-7.5, 4.0), (7.5, 6.0))): point(f'MitesHall{i}', (x, 0, z), 'mites', {'group': 'hall', 'n': 3, 'mode': 'idle'})
+    for i, z in enumerate((13, 6, 0, -6, -12, -16, -24, -29)): point(f'Lane{i}', (0, 0, z), 'lane', {'i': i})
+    point('Chase1', (0, 0, -1.5), 'trigger', {'id': 'chase1', 'sx': 2.9, 'sz': 0.7}); point('Chase2', (0, 0, -18), 'trigger', {'id': 'chase2', 'sx': 8.5, 'sz': 0.6})
+    point('Exit', (0, 0, -32.6), 'trigger', {'id': 'exit', 'sx': 1.8, 'sz': 0.8})
+    point('Spawn', (0, 0, 12.6), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 12.0), 'checkpoint', {'id': 'start'})
+    point('Retry1', (0, 0, 4.2), 'checkpoint', {'id': 'retry_chase1'}); point('Retry2', (0, 0, -15.4), 'checkpoint', {'id': 'retry_chase2'})
+    pipe_x('Pipe0', 18, (0, 4.4, 10)); pipe_x('Pipe1', 18, (0, 4.1, 2), 0.14, 'rust'); pipe_x('Pipe2', 18, (0, 4.4, -20)); pipe_x('Pipe3', 18, (0, 3.9, -28), 0.12, 'rust')
+    for i, z in enumerate((13, 9, 5, -16, -22, -28)): neon_bar(f'Strip{i}', (0.1, 0.1, 1.4), (-8.9 if i % 2 else 8.9, 2.4, z), ('cyan', 'pink')[i % 2])
+    light('LightUv', (0, 2.6, 7), '#a05cff', 14, 12); light('LightHall', (-4, 3.0, 10), '#34e1ff', 8, 10); light('LightPit', (0, 3.2, -24), '#ff7a3a', 14, 14)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#06050c', 'near': 2.5, 'far': 17.0}); point('Music', (0, 0, 0), 'music', {'mood': 'undercroft'})
+
+{'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft}[CH]()
 export(f'../models/level-{CH}.glb')

@@ -2,6 +2,25 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.4.0] - 2026-12-04
+
+### Added
+
+### Changed
+
+### Fixed
+
+## [0.4.0] - 2026-12-04
+
+### Added
+- Capitolo 4 «Il Sotterraneo»: sala gocciolante, corridoio dei tubi e fossa di ruggine, con inseguimento dei Ruggimiti (modello Blender istanziato, fino a 40 insetti).
+- Lampo UV di Dot (tasto F o pulsante sole, ricarica 6 s), lampade UV sicure, valvola che chiude la paratia e barra «ruggine» con ritentativo automatico.
+- Quattro nuove memorie (8 in totale), ambienti sonori per capitolo, ticchettio dei Ruggimiti e suono del lampo.
+- La telecamera non entra più nei muri.
+
+### Changed
+- Il tunnel del mercato porta ora al Sotterraneo; la scheda finale è dopo la fossa (la torre arriva con 0.5.0).
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

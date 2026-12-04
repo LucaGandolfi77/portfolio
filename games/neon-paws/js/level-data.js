@@ -13,13 +13,19 @@ export function nodesFromGLB(json) {
 }
 
 export function buildLevel(nodes) {
-  const L = { boxes: [], spawn: { x: 0, y: 0, z: 0, heading: 0 }, checkpoints: [], interacts: [], pickups: [], knocks: [], triggers: [], lights: [], npcs: [], memories: [], fog: null, music: null, bounds: null };
+  const L = { boxes: [], spawn: { x: 0, y: 0, z: 0, heading: 0 }, checkpoints: [], interacts: [], pickups: [], knocks: [], triggers: [], lights: [], npcs: [], memories: [], mites: [], uvlamps: [], lane: [], gates: {}, fog: null, music: null, bounds: null };
   for (const n of nodes) {
     const e = n.extras || {}, [x, y, z] = n.pos;
     switch (e.kind) {
       case 'solid':
-        if (n.bounds && !n.rotated) L.boxes.push({ name: n.name, minx: x + n.bounds.min[0], maxx: x + n.bounds.max[0], minz: z + n.bounds.min[2], maxz: z + n.bounds.max[2], top: y + n.bounds.max[1], ...(e.door ? { door: e.door } : {}) });
+        if (n.bounds && !n.rotated) {
+          const b = { name: n.name, minx: x + n.bounds.min[0], maxx: x + n.bounds.max[0], minz: z + n.bounds.min[2], maxz: z + n.bounds.max[2], top: y + n.bounds.max[1], ...(e.door ? { door: e.door } : {}) };
+          if (e.door && e.open) L.gates[e.door] = b; else L.boxes.push(b);      // a gate that starts open only blocks once the story closes it
+        }
         break;
+      case 'mites': L.mites.push({ group: e.group, n: e.n || 1, mode: e.mode || 'hunt', x, z }); break;
+      case 'uvlamp': L.uvlamps.push({ x, z, r: e.r || 3 }); break;
+      case 'lane': L.lane.push({ i: e.i || 0, x, z }); break;
       case 'spawn': L.spawn = { x, y, z, heading: e.heading || 0 }; break;
       case 'checkpoint': L.checkpoints.push({ id: e.id, what: e.what || null, x, y, z }); break;
       case 'interact': L.interacts.push({ id: e.id, what: e.what, x, y, z }); break;
@@ -35,6 +41,7 @@ export function buildLevel(nodes) {
       default: break;
     }
   }
+  L.lane.sort((a, b) => a.i - b.i);
   return L;
 }
 
