@@ -204,7 +204,7 @@ function openMenu() {
 }
 
 function openMuseum() {
-  state.previousView = state.view === 'play' ? 'menu' : state.view;
+  state.previousView = state.view;
   setView('museum');
   renderMuseum();
 }
@@ -1487,7 +1487,7 @@ function startGiornaliera() {
     </div>`;
     const share = playBody.querySelector('[data-daily-share]');
     if (share) share.addEventListener('click', () => shareCurrentTicket(data));
-    setPlayHeader({ title: t('dailyTitle'), progress: t('dailyStreak'), score: info.score || 0 });
+    setPlayHeader({ title: t('dailyTitle'), progress: dailyStreakText(info.streak || 0), score: info.score || 0 });
     return;
   }
   state.session = {
@@ -1902,7 +1902,8 @@ function wireEvents() {
   document.getElementById('btn-home')?.addEventListener('click', () => goHome());
   document.getElementById('btn-back')?.addEventListener('click', () => {
     if (state.view === 'museum') {
-      if (state.previousView === 'play' && state.session) setView('play');
+      if (state.previousView === 'home') setView('home');
+      else if (state.previousView === 'play' && state.session) setView('play');
       else setView('menu');
     } else if (state.view === 'play') {
       askQuit(() => goMenu());
