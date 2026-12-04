@@ -27,6 +27,8 @@
   <button id="btn-journal" class="round small second" data-i18n-aria="hud.journal" aria-label="Journal">📖</button>
   <div id="bag" aria-label="Bag"></div>
   <button id="btn-pause" class="round small" data-i18n-aria="hud.pause" aria-label="Pause">⏸</button>
+  <button id="btn-skip" class="btn hidden" data-i18n="fin.skip">Skip</button>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
   <button id="btn-uv" class="round uv hidden" data-i18n-aria="hud.uv" aria-label="UV light">🔆</button>
   <button id="btn-meow" class="round" data-i18n-aria="hud.meow" aria-label="Meow">🐱</button>
   <button id="btn-act" class="round act hidden" aria-label="Action"><span id="act-ico" aria-hidden="true">✋</span><small id="act-label"></small></button>
@@ -64,7 +66,8 @@
   </div>
 </section>
 
-<section id="journal" class="screen hidden"><div class="card wide"><h2 data-i18n="journal.title">Journal</h2><h3 data-i18n="journal.memories">Memories</h3><ul id="j-mem"></ul><h3 data-i18n="journal.collars">Collars</h3><div id="j-collars"></div><button id="btn-jclose" class="btn primary" data-i18n="journal.close">Close</button></div></section>
+<section id="credits" class="screen hidden"><div id="credits-view"><div id="credits-scroll"></div></div><button id="btn-credits" class="btn primary" data-i18n="credits.close">Back to title</button></section>
+<section id="journal" class="screen hidden"><div class="card wide"><h2 data-i18n="journal.title">Journal</h2><h3 data-i18n="journal.memories">Memories</h3><ul id="j-mem"></ul><h3 data-i18n="journal.collars">Collars</h3><div id="j-collars"></div><h3 data-i18n="journal.ach">Achievements</h3><ul id="j-ach"></ul><button id="btn-jclose" class="btn primary" data-i18n="journal.close">Close</button></div></section>
 <section id="loading" class="screen hidden" aria-live="polite"><div class="card"><div class="spin" aria-hidden="true"></div><p data-i18n="loading">Waking up the city…</p></div></section>
 <script type="module" src="js/main.js"></script>
 </body>

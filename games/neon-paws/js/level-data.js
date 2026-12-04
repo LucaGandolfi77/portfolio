@@ -13,7 +13,7 @@ export function nodesFromGLB(json) {
 }
 
 export function buildLevel(nodes) {
-  const L = { boxes: [], spawn: { x: 0, y: 0, z: 0, heading: 0 }, checkpoints: [], interacts: [], pickups: [], knocks: [], triggers: [], lights: [], npcs: [], memories: [], mites: [], uvlamps: [], lane: [], gates: {}, fog: null, music: null, bounds: null };
+  const L = { boxes: [], spawn: { x: 0, y: 0, z: 0, heading: 0 }, checkpoints: [], interacts: [], pickups: [], knocks: [], triggers: [], lights: [], npcs: [], memories: [], mites: [], uvlamps: [], lane: [], gates: {}, fans: [], finale: [], focus: {}, fog: null, music: null, bounds: null };
   for (const n of nodes) {
     const e = n.extras || {}, [x, y, z] = n.pos;
     switch (e.kind) {
@@ -27,7 +27,10 @@ export function buildLevel(nodes) {
       case 'uvlamp': L.uvlamps.push({ x, z, r: e.r || 3 }); break;
       case 'lane': L.lane.push({ i: e.i || 0, x, z }); break;
       case 'spawn': L.spawn = { x, y, z, heading: e.heading || 0 }; break;
-      case 'checkpoint': L.checkpoints.push({ id: e.id, what: e.what || null, x, y, z }); break;
+      case 'checkpoint': L.checkpoints.push({ id: e.id, what: e.what || null, x, y, z, heading: e.heading || 0 }); break;
+      case 'fan': L.fans.push({ id: e.id, axis: e.axis || 'x', period: e.period, on: e.on, phase: e.phase || 0, hx: e.hx, hz: e.hz, h: e.h || 1.4, x, y, z }); break;
+      case 'finale': L.finale.push({ id: e.id, variant: e.variant, heading: e.heading || 0, tint: e.tint || '#ffffff', x, y, z }); break;
+      case 'focus': L.focus[e.id] = { x, y, z }; break;
       case 'interact': L.interacts.push({ id: e.id, what: e.what, x, y, z }); break;
       case 'pickup': L.pickups.push({ id: e.id, x, y, z }); break;
       case 'knock': L.knocks.push({ id: e.id, name: n.name, x, y, z }); break;

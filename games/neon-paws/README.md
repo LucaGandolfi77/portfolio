@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-04
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -24,7 +24,7 @@ Ottimizzato per mobile (joystick virtuale, pulsanti contestuali), giocabile anch
 
 ## Stato
 
-Milestone 4 (0.4.0): capitoli 1–4 giocabili (tetto, vicolo, mercato, Sotterraneo con inseguimento dei Ruggimiti e lampo UV). Seguiranno la torre e il finale.
+Milestone 5 (0.5.0): storia completa in 5 capitoli (tetto, vicolo, mercato, Sotterraneo, Torre di Ventilazione) con finale, titoli di coda e obiettivi. Seguirà la rifinitura 1.0.0.
 
 ## Controlli
 

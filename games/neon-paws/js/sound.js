@@ -48,10 +48,20 @@ let bed = null;
 export function setBed(mood) {
   const c = ensure(); if (!c || (bed && bed.mood === mood)) return;
   if (bed) { const old = bed; old.g.gain.cancelScheduledValues(c.currentTime); old.g.gain.linearRampToValueAtTime(0, c.currentTime + 0.8); setTimeout(() => { old.nodes.forEach((n) => { try { n.stop(); } catch { /* already stopped */ } }); old.g.disconnect(); }, 900); bed = null; }
-  const P = { alley: [55, 'sine', 0.05, 0.12], market: [110, 'triangle', 0.035, 0.2], undercroft: [41, 'sawtooth', 0.045, 0.07], rooftop: [82, 'sine', 0.03, 0.1] }[mood]; if (!P) return;
+  const P = { alley: [55, 'sine', 0.05, 0.12], market: [110, 'triangle', 0.035, 0.2], undercroft: [41, 'sawtooth', 0.045, 0.07], rooftop: [82, 'sine', 0.03, 0.1], tower: [62, 'triangle', 0.04, 0.09], sky: [196, 'sine', 0.035, 0.12] }[mood]; if (!P) return;
   const g = c.createGain(), f = c.createBiquadFilter(), o = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
   f.type = 'lowpass'; f.frequency.value = mood === 'undercroft' ? 180 : 420; o.type = o2.type = P[1]; o.frequency.value = P[0]; o2.frequency.value = P[0] * 1.5; o2.detune.value = 7;
   lfo.frequency.value = P[3]; lg.gain.value = P[2] * 0.4; lfo.connect(lg); lg.connect(g.gain);
   g.gain.value = 0; g.gain.linearRampToValueAtTime(P[2], c.currentTime + 1.2); o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
   o.start(); o2.start(); lfo.start(); bed = { mood, g, nodes: [o, o2, lfo] };
 }
+
+/** The fans of the tower: one low whirr, louder and higher the closer and faster the nearest spinning fan (k 0..1, speed in rad/s). */
+let whirrNode = null;
+export function whirr(k = 0, speed = 0) {
+  const c = ensure(); if (!c) return;
+  if (!whirrNode) { if (k <= 0) return; const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(master); o.start(); whirrNode = { o, g }; }
+  whirrNode.g.gain.setTargetAtTime(0.06 * Math.max(0, Math.min(1, k)), c.currentTime, 0.12); whirrNode.o.frequency.setTargetAtTime(48 + speed * 4, c.currentTime, 0.2);
+}
+/** The finale's swell: a rising major arpeggio. */
+export function swell() { [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => burst(f, 2.2, 0.07, 'sine'), i * 380)); }

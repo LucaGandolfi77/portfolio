@@ -4,12 +4,17 @@ import { createInventory } from './inventory.js';
 import { createWardrobe } from './collars.js';
 import { createJournal } from './memories.js';
 import { NPCS, FAVOURS, linesFor } from './dialogue.js';
+import { STATS, profileOf, evaluate } from './achievements.js';
 
 export function createStory(saved = {}) {
   const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []),
-    favours: { musicbox: 'new', jukebox: 'new', mural: 'new', ...(saved.favours || {}) }, wardrobe: createWardrobe({ collars: saved.collars, equipped: saved.equipped }), journal: createJournal(saved.memories) };
+    favours: { musicbox: 'new', jukebox: 'new', mural: 'new', ...(saved.favours || {}) }, wardrobe: createWardrobe({ collars: saved.collars, equipped: saved.equipped }), journal: createJournal(saved.memories), stats: { ...STATS, ...(saved.stats || {}) }, unlocks: [...(saved.unlocks || [])] };
   const f = S.flags; S.chase = null;                      // 'chase1' | 'chase2' while the mites hunt (not saved: a reload restarts from the checkpoint)
   const say = (key) => ({ type: 'say', key });
+  /** Counts something (meows, naps, caught, ...) for the achievements. */
+  S.bump = (stat) => { S.stats[stat] = (S.stats[stat] || 0) + 1; };
+  /** Newly earned achievements as events (call it now and then; it is cheap). */
+  S.check = () => { const p = profileOf(S.snapshot(), S.unlocks); const fresh = evaluate(p); S.unlocks = p.unlocks; return fresh.map((id) => ({ type: 'achievement', id })); };
 
   const favOf = (npc) => NPCS[npc]?.favour || null;
   const ready = (fav) => (fav === 'musicbox' ? S.inv.has('musicbox') : fav === 'jukebox' ? !!f.jukeOn : fav === 'mural' ? !!f.muralDone : false);
@@ -31,6 +36,10 @@ export function createStory(saved = {}) {
         if (ready(fav)) { if (fav === 'musicbox') S.inv.remove('musicbox'); S.favours[fav] = 'done'; ev.push({ type: 'favourDone', id: fav }); grant(FAVOURS[fav].collar, ev); }
         else if (S.favours[fav] === 'new') { S.favours[fav] = 'active'; ev.push({ type: 'favourStart', id: fav }); }
       }
+    } else if (kind === 'breaker') {
+      if (f.breaker) ev.push(say('breaker.done')); else { f.breaker = true; ev.push({ type: 'breaker' }); ev.push(say('breaker.on')); }
+    } else if (kind === 'hatch') {
+      if (!f.breaker) ev.push(say('hatch.needPower')); else { f.hatchOpen = true; ev.push({ type: 'finale' }); }
     } else if (kind === 'valve') {
       if (f.valve1) ev.push(say('valve.done')); else { f.valve1 = true; S.chase = null; ev.push({ type: 'closeGate', id: 'gate1' }); ev.push({ type: 'chaseEnd', id: 'chase1' }); ev.push(say('valve.closed')); }
     } else if (kind === 'memory') {
@@ -39,9 +48,9 @@ export function createStory(saved = {}) {
       if (f.muralDone) ev.push(say('mural.done')); else if (S.inv.has('paint')) { S.inv.remove('paint'); f.muralDone = true; ev.push({ type: 'muralDone' }); ev.push(say('mural.painted')); } else ev.push(say('mural.needPaint'));
     } else if (kind === 'shop') {
       if (S.wardrobe.has('rose')) ev.push(say('shop.have')); else if (S.journal.count < 3) ev.push(say('shop.need')); else { grant('rose', ev); ev.push(say('shop.bought')); }
-    } else if (kind === 'knock') { S.knocked.add(id); f.knocked = (f.knocked || 0) + 1; ev.push({ type: 'knock', id }); ev.push(say(f.knocked === 1 ? 'say.knock1' : 'say.knock2')); }
+    } else if (kind === 'knock') { S.bump('knocks'); S.knocked.add(id); f.knocked = (f.knocked || 0) + 1; ev.push({ type: 'knock', id }); ev.push(say(f.knocked === 1 ? 'say.knock1' : 'say.knock2')); }
     else if (kind === 'scratch') { f.scratched = true; ev.push({ type: 'scratch', id }); ev.push(say('say.scratch')); }
-    else if (kind === 'nap') { f.napped = true; ev.push({ type: 'nap', id }); ev.push({ type: 'checkpoint', id }); ev.push(say('say.nap')); }
+    else if (kind === 'nap') { f.napped = true; S.bump('naps'); ev.push({ type: 'nap', id }); ev.push({ type: 'checkpoint', id }); ev.push(say('say.nap')); }
     else if (kind === 'wake') {
       if (f.dotAwake) ev.push(say('dot.again'));
       else { f.dotAwake = true; ev.push({ type: 'wake' }); ev.push(say('dot.hello')); }
@@ -72,6 +81,7 @@ export function createStory(saved = {}) {
       S.chapter = 'market'; return [{ type: 'chapter', to: 'market' }];
     }
     if (id === 'tunnel' && S.chapter === 'market') { S.chapter = 'undercroft'; return [{ type: 'chapter', to: 'undercroft' }]; }
+    if (S.chapter === 'tower' && id === 'tower_top' && !f.roof) { f.roof = true; return [say('dot.top')]; }
     if (S.chapter === 'undercroft') {
       if (id === 'chase1' && !f.valve1 && !S.chase) { S.chase = 'chase1'; f.uvTaught = true; return [{ type: 'chaseStart', id: 'chase1' }, say('dot.uvTip')]; }
       if (id === 'chase2' && f.valve1 && !S.chase) { S.chase = 'chase2'; return [{ type: 'chaseStart', id: 'chase2' }, say('dot.pit')]; }
@@ -95,11 +105,16 @@ export function createStory(saved = {}) {
       }
       return order.some((k) => S.favours[k] === 'new') ? 'hint.market.talk' : 'hint.market.go';
     }
+    if (S.chapter === 'tower') return f.breaker ? 'hint.tower.hatch' : f.roof ? 'hint.tower.breaker' : 'hint.tower';
     if (S.chapter === 'undercroft') return S.chase === 'chase1' ? 'hint.undercroft.valve' : S.chase === 'chase2' ? 'hint.undercroft.exit' : f.valve1 ? 'hint.undercroft.pit' : 'hint.undercroft';
     return 'hint.undercroft';
   };
   /** The cat was caught: the chase is called off, and starts again when the cat crosses its trigger. */
-  S.retry = () => { S.chase = null; return [say('dot.retry')]; };
-  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found });
+  S.retry = () => { S.chase = null; S.bump('caught'); return [say('dot.retry')]; };
+  /** A fan blew the cat back. */
+  S.gust = () => { S.bump('gusts'); return [say(S.stats.gusts === 1 ? 'dot.gust' : 'dot.gust2')]; };
+  /** The finale is over: the game is finished (credits follow). */
+  S.finish = () => { f.finished = true; S.stats.finished = 1; return S.check(); };
+  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found, stats: { ...S.stats }, unlocks: [...S.unlocks] });
   return S;
 }

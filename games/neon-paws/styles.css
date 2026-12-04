@@ -72,3 +72,18 @@ h2{margin:0 0 6px}
 #btn-uv{right:calc(env(safe-area-inset-right) + 104px);bottom:calc(env(safe-area-inset-bottom) + 104px);width:56px;height:56px;font-size:24px;--p:1;background:conic-gradient(var(--acc) calc(var(--p) * 360deg),rgba(255,255,255,.12) 0);box-shadow:inset 0 0 0 5px #12092b}
 #btn-uv.ready{box-shadow:inset 0 0 0 5px #12092b,0 0 14px #a05cff}
 #rust{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(190,50,20,.85) 100%)}
+
+/* M5: skip button, achievement toast, credits, achievements list */
+#btn-skip{position:absolute;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 18px);pointer-events:auto;z-index:4}
+#toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);max-width:86vw;padding:8px 14px;border-radius:14px;background:var(--panel);border:1.5px solid #ffd23f;box-shadow:0 0 16px rgba(255,210,63,.35);font:700 14px/1.3 system-ui,sans-serif;text-align:center;animation:toast 3.6s ease both}
+#toast small{display:block;font-weight:500;opacity:.8}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+#credits{flex-direction:column;gap:12px;background:#05030c;z-index:7}
+#credits-view{position:relative;width:min(560px,90vw);height:min(70vh,560px);overflow:hidden;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+#credits-scroll{position:absolute;left:0;right:0;text-align:center;font:600 18px/1.6 system-ui,sans-serif;animation:roll 42s linear forwards}
+#credits-scroll h1{font-size:34px;margin:0 0 .6em;color:var(--acc)} #credits-scroll p{margin:0 0 1.2em}
+@keyframes roll{from{top:100%}to{top:-110%}}
+body.reduce #credits-scroll,body.reduce #toast{animation:none}body.reduce #credits-view{overflow:auto;mask-image:none}body.reduce #credits-scroll{position:static}
+@media (prefers-reduced-motion: reduce){#credits-scroll,#toast{animation:none}#credits-view{overflow:auto;mask-image:none}#credits-scroll{position:static}}
+#j-ach{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;font-size:13px}
+#j-ach li{display:flex;gap:8px;align-items:baseline;opacity:.55}#j-ach li.done{opacity:1}#j-ach li b{min-width:9.5em}

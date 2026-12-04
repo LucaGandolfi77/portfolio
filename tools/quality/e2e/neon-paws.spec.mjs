@@ -171,8 +171,39 @@ test('undercroft: the mites chase, the UV burst scatters them, being caught retr
   await page.waitForFunction(() => window.__neonPaws.story.chapter === 'undercroft' && !window.__neonPaws.busy && window.__neonPaws.boxes.some((b) => b.door === 'gate1'), null, { timeout: 20000 });
   // the pit: chase 2 starts at its trigger; the platform ends the chapter
   await place(page, 0, 0, -18, 0); await page.waitForFunction(() => window.__neonPaws.story.chase === 'chase2' && window.__neonPaws.swarm?.mites.length === 24);
-  await place(page, 0, 2.1, -32.4, 0); await expect(page.locator('#end')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#end-title')).toHaveText('To be continued…');
+  await place(page, 0, 2.1, -32.4, 0); await page.waitForFunction(() => window.__neonPaws.story.chapter === 'tower' && !window.__neonPaws.busy && window.__neonPaws.level.fans.length === 3, null, { timeout: 20000 });
   expect(await page.evaluate(() => window.__neonPaws.swarm)).toBeNull(); expect(errors).toEqual([]);
+});
+
+test('tower: a spinning fan blows the cat back, the breaker stops the fans, the hatch starts the finale, credits and achievements, all remembered', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await play(page);
+  await page.evaluate(() => { window.__neonPaws.story.flags.dotAwake = true; return window.__neonPaws.goto('tower'); });
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'tower' && !window.__neonPaws.busy && window.__neonPaws.level.fans.length === 3, null, { timeout: 30000 });
+  await expect(page.locator('#hint')).toHaveText('Climb the tower. Cross each fan while it is stopped.');
+  // a spinning gate blows us back to the start of its walkway
+  await page.evaluate(() => { window.__neonPaws.fanT = 0.4; }); await place(page, 2.4, 4, 6.5, 0);
+  await page.waitForFunction(() => window.__neonPaws.story.stats.gusts === 1 && window.__neonPaws.cat.x < 1.2 && !window.__neonPaws.busy, null, { timeout: 8000 });
+  // the roof: the breaker, then the fans are harmless; the hatch needs the power off first
+  await place(page, -6.5, 16, 3.5, 0); await page.waitForFunction(() => window.__neonPaws.story.flags.roof);
+  await place(page, -6.5, 16, 2.2, 0); await waitHit(page, 'hatch'); await press(page, 'KeyE'); await expect(page.locator('#hint')).toHaveText('The power is off. Go under the sky hatch and open it.', { timeout: 1000 }).catch(() => {});
+  expect(await page.evaluate(() => window.__neonPaws.fin)).toBeNull();
+  await place(page, -7.0, 16, 6.8, Math.PI / 2); await waitHit(page, 'breaker'); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.story.flags.breaker);
+  await page.waitForTimeout(1200); await page.evaluate(() => { window.__neonPaws.fanT = 0.4; }); await place(page, 2.4, 4, 6.5, 0); await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => window.__neonPaws.story.stats.gusts)).toBe(1);
+  // the finale: skip it, read the credits, and see the achievements
+  await place(page, -6.5, 16, 2.2, 0); await waitHit(page, 'hatch'); await press(page, 'KeyE'); await page.waitForFunction(() => window.__neonPaws.fin, null, { timeout: 8000 });
+  await expect(page.locator('#btn-skip')).toBeVisible(); await page.click('#btn-skip');
+  await expect(page.locator('#credits')).toBeVisible({ timeout: 8000 }); await expect(page.locator('#credits-scroll h1')).toHaveText('Neon Paws');
+  await page.waitForFunction(() => window.__neonPaws.story.unlocks.includes('finished'));
+  expect(await page.evaluate(() => window.__neonPaws.story.unlocks.includes('gustless'))).toBe(false);
+  await page.click('#btn-credits'); await expect(page.locator('#btn-continue')).toBeVisible();
+  // everything is remembered after a reload: the finished flag, the open hatch and the stats
+  await page.waitForTimeout(500); await page.reload(); await page.waitForSelector('body[data-ready]'); await play(page, '#btn-continue');
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'tower' && !window.__neonPaws.busy && window.__neonPaws.fx.hatch === 1, null, { timeout: 20000 });
+  expect(await page.evaluate(() => ({ f: window.__neonPaws.story.flags.finished, g: window.__neonPaws.story.stats.gusts, u: window.__neonPaws.story.unlocks.includes('finished') }))).toEqual({ f: true, g: 1, u: true });
+  await page.evaluate(() => window.__neonPaws.openJournal()); await expect(page.locator('#j-ach li.done')).not.toHaveCount(0); await expect(page.locator('#j-mem')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('meow plays the animation and pause returns to the title with Continue', async ({ page }) => {

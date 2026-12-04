@@ -56,9 +56,9 @@ test('the valve is an interaction at the end of the pipe run, and a saved valve 
   const save = createSave(); save.write(s.snapshot(), null); const again = createStory(save.data); assert.equal(again.flags.valve1, true);
 });
 
-test('four more memories live in the undercroft and the journal keeps all eight', () => {
+test('four more memories live in the undercroft and the journal keeps all twelve', () => {
   for (const id of ['mem5', 'mem6', 'mem7', 'mem8']) { assert.equal(MEMORIES[id].chapter, 'undercroft'); assert.ok(STRINGS.en[`mem.${id}.title`] && STRINGS.it[`mem.${id}.text`], id); }
-  const j = createJournal(['mem1', 'mem5', 'nope']); assert.deepEqual(j.found, ['mem1', 'mem5']); assert.equal(j.total(), 8);
+  const j = createJournal(['mem1', 'mem5', 'nope']); assert.deepEqual(j.found, ['mem1', 'mem5']); assert.equal(j.total(), 12);
   const s = createStory({ chapter: 'undercroft' }); for (const id of ['mem5', 'mem6', 'mem7', 'mem8']) s.act('memory', id); assert.equal(s.journal.count, 4); assert.ok(s.wardrobe.has('star'));
 });
 

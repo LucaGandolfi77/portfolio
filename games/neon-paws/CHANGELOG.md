@@ -2,6 +2,19 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.5.0] - 2026-12-04
+
+### Added
+- Capitolo 5: la Torre di Ventilazione, con tre cancelli a ventole (finestre di quiete, avviso e raffiche che riportano al pianerottolo).
+- Quadro elettrico e portello del cielo; finale con cielo stellato, luna, Tinker e Dot; titoli di coda EN/IT.
+- 10 obiettivi con scheda nel diario, memorie 12/12 e nuovi suoni (vento della torre, ventole, crescendo finale).
+
+### Changed
+- L'uscita del Sotterraneo ora conduce alla torre.
+
+### Fixed
+- Nessuna correzione in questa versione.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

@@ -1,4 +1,4 @@
-"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft
+"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft|tower
 Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
 import sys, math
 from common import reset, opt, export, tri_count, empty, G
@@ -149,5 +149,71 @@ def undercroft():
     light('LightUv', (0, 2.6, 7), '#a05cff', 14, 12); light('LightHall', (-4, 3.0, 10), '#34e1ff', 8, 10); light('LightPit', (0, 3.2, -24), '#ff7a3a', 14, 14)
     point('Fog', (0, 0, 0), 'fog', {'color': '#06050c', 'near': 2.5, 'far': 17.0}); point('Music', (0, 0, 0), 'music', {'mood': 'undercroft'})
 
-{'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft}[CH]()
+def tower():
+    """The Vent Tower: a 16 x 16 shaft with a ring walkway that climbs 4 m per side (stairs of 1 m steps, a flat with a fan gate, a corner),
+    four sides = 16 m, then the roof landing under the sky hatch. Rails (taller than a jump) line every open edge."""
+    floor('Floor', 17, 17, (0, 0, 0), '#2a2a3c', 0.35, 31)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -8.0, 'maxx': 8.0, 'minz': -8.0, 'maxz': 8.0})
+    for s, (cx, cz, sx, sz) in enumerate(((-8.65, 0, 0.5, 18), (8.65, 0, 0.5, 18), (0, -8.65, 18, 0.5), (0, 8.65, 18, 0.5))): solid(f'Wall{s}', (sx, 23, sz), (cx, 11.5, cz), 'brick')
+    def region(k, u0, u1, c0=5.0, c1=8.0):
+        if k == 0: return (-8 + u0, -8 + u1, c0, c1)
+        if k == 1: return (c0, c1, 8 - u1, 8 - u0)
+        if k == 2: return (8 - u1, 8 - u0, -c1, -c0)
+        return (-c1, -c0, -8 + u0, -8 + u1)
+    def blk(name, k, u0, u1, top, c0=5.0, c1=8.0, pal='concrete', y0=0.0, extras=None):
+        x0, x1, z0, z1 = region(k, u0, u1, c0, c1); h = top - y0
+        return solid(name, (x1 - x0, h, z1 - z0), ((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2), pal, extras)
+    RAIL = 1.9
+    for k in range(4):
+        H = 4 * k
+        for i in range(1, 5):
+            u0, u1 = 3 + 1.2 * (i - 1), 3 + 1.2 * i
+            blk(f'S{k}Step{i}', k, u0, u1, H + i)
+            if not (k == 0 and i == 1): blk(f'S{k}Rail{i}', k, u0, u1, H + i + RAIL, 5.0, 5.2, 'metal')     # the first step is entered from the lobby side
+        blk(f'S{k}Flat', k, 7.8, 13, H + 4); blk(f'S{k}FlatRail', k, 7.8, 13, H + 4 + RAIL, 5.0, 5.2, 'metal')
+        if k < 3:
+            blk(f'S{k}Corner', k, 13, 16, H + 4, pal='concrete')                                    # corners open onto both neighbouring sides: no rails
+    blk('RoofCorner', 3, 13, 16, 16); blk('RoofCornerRail', 3, 13, 16, 16 + RAIL, 5.0, 5.2, 'metal')     # the roof is the last flat and corner of the west side
+    # ceiling with the hatch hole above the roof landing
+    deco('CeilNear', (17.3, 0.5, 7.35), (0, 22.25, -3.975), 'dark'); deco('CeilFar', (17.3, 0.5, 5.35), (0, 22.25, 5.975), 'dark')
+    deco('CeilL', (0.85, 0.5, 2.6), (-8.225, 22.25, 2.0), 'dark'); deco('CeilR', (13.85, 0.5, 2.6), (1.725, 22.25, 2.0), 'dark')
+    deco('HatchLeafA', (2.6, 0.3, 1.3), (-6.5, 22.0, 1.35), 'metal', {'for': 'hatch_a'}); deco('HatchLeafB', (2.6, 0.3, 1.3), (-6.5, 22.0, 2.65), 'metal', {'for': 'hatch_b'})
+    neon_bar('HatchRim', (2.7, 0.1, 0.1), (-6.5, 21.8, 0.7), 'cyan')
+    # fan gates: three across the flats of sides A, B, C (hazard data on a node; the blades are separate meshes the game spins)
+    for k, (axis, c) in enumerate((('x', (2.4, 6.5)), ('z', (6.5, -2.4)), ('x', (-2.4, -6.5)))):
+        H = 4 * k + 4; ident = f'fan{k + 1}'; x, z = c
+        for j, off in enumerate((-1.0, 0.0, 1.0)):
+            px, pz = (x, z + off) if axis == 'x' else (x + off, z)
+            sz1 = (0.06, 1.3, 0.16) if axis == 'x' else (1.3, 0.16, 0.06); sz2 = (0.06, 0.16, 1.3) if axis == 'x' else (0.16, 1.3, 0.06)
+            deco(f'{ident}_b{j}a', sz1, (px, H + 0.7, pz), 'metal', {'for': ident}); deco(f'{ident}_b{j}b', sz2, (px, H + 0.7, pz), 'metal', {'for': ident})
+            deco(f'{ident}_hub{j}', (0.14, 0.14, 0.14), (px, H + 0.7, pz), 'rust')
+        for s in (-1, 1):
+            px, pz = (x, z + s * 1.45) if axis == 'x' else (x + s * 1.45, z)
+            deco(f'{ident}_post{s}', (0.2, 1.9, 0.2), (px, H + 0.95, pz), 'metal')
+        lx, lz = (x, z) if axis == 'x' else (x, z)
+        neon_bar(f'{ident}_on', (0.2, 0.14, 3.0) if axis == 'x' else (3.0, 0.14, 0.2), (lx, H + 1.95, lz), 'pink', {'for': ident + '_on'})
+        neon_bar(f'{ident}_off', (0.2, 0.14, 3.0) if axis == 'x' else (3.0, 0.14, 0.2), (lx, H + 1.95, lz), 'green', {'for': ident + '_off'})
+        hx, hz = (0.5, 1.5) if axis == 'x' else (1.5, 0.5)
+        point(ident, (x, H, z), 'fan', {'id': ident, 'axis': axis, 'period': (5.0, 4.6, 5.6)[k], 'on': (2.6, 2.2, 3.2)[k], 'phase': (0.0, 1.7, 3.1)[k], 'hx': hx, 'hz': hz, 'h': 1.4})
+        bx, bz = (x - 1.8, z) if axis == 'x' and k == 0 else ((x, z + 1.8) if axis == 'z' else (x + 1.8, z))
+        point(f'Back{k + 1}', (bx, H, bz), 'checkpoint', {'id': f'back_{ident}', 'heading': (-math.pi / 2, 0.0, math.pi / 2)[k]})
+    # perches, rests, the breaker and the hatch
+    solid('LobbyCrate', (1.2, 0.7, 1.2), (-2.4, 0.35, 0.2), 'wood'); solid('LobbyCrateA', (1.2, 0.7, 1.2), (3, 0.35, -1.4), 'wood'); solid('LobbyCrateB', (1.2, 1.4, 1.2), (3, 0.7, -2.6), 'wood')
+    solid('CrateC', (1.2, 12.8, 1.0), (-4, 6.4, -7.3), 'wood'); solid('CrateRoof', (0.9, 16.8, 0.9), (-7.3, 8.4, 5.0), 'wood')
+    for id_, x, y, z in (('mem9', -2.4, 0.7, 0.2), ('mem10', 3, 1.4, -2.6), ('mem11', -4, 12.8, -7.3), ('mem12', -7.3, 16.8, 5.0)):
+        shard('Shard_' + id_, x, y, z, id_); point('Mem_' + id_, (x, y, z), 'memory', {'id': id_})
+    deco('Cushion5', (1.4, 0.22, 1.2), (-3.5, 0.11, -3.5), 'cushion'); point('Nap5', (-3.5, 0, -3.5), 'checkpoint', {'id': 'nap5', 'what': 'nap'})
+    deco('Cushion6', (1.4, 0.22, 1.2), (6.5, 8.11, -6.5), 'cushion'); point('Nap6', (6.5, 8, -6.5), 'checkpoint', {'id': 'nap6', 'what': 'nap'})
+    deco('BreakerBox', (0.4, 1.4, 0.8), (-8.1, 16.7, 6.8), 'rust'); neon_bar('BreakerLed', (0.05, 0.12, 0.12), (-7.88, 17.2, 6.8), 'yellow')
+    point('BreakerUse', (-7.0, 16, 6.8), 'interact', {'id': 'breaker', 'what': 'breaker'}); point('HatchUse', (-6.5, 16, 2.2), 'interact', {'id': 'hatch', 'what': 'hatch'})
+    point('Hatch', (-6.5, 22, 2.0), 'focus', {'id': 'hatch'})
+    for id_, variant, x, z, f, tint in (('mabel', 'elder', -7.2, 4.0, (0.7, -2), '#f0d8ff'), ('oda', 'elder', -5.8, 4.4, (-0.7, -2.4), '#e6e6e6'), ('bolt', 'barrel', -6.5, 7.4, (0, -5.4), '#ffc8d8'), ('pim', 'slim', -7.2, 6.2, (0.7, -4.2), '#c8f0ff'), ('rook', 'barrel', -5.8, 6.0, (-0.7, -4), '#ffd6a8')):
+        point(f'Finale_{id_}', (x, 16, z), 'finale', {'id': id_, 'variant': variant, 'heading': face(*f), 'tint': tint})
+    point('Top', (-6.5, 16, 3.5), 'trigger', {'id': 'tower_top', 'sx': 1.6, 'sz': 3.4})
+    point('Spawn', (0, 0, 2.5), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 2.0), 'checkpoint', {'id': 'start'})
+    light('LightLobby', (0, 3.5, 0), '#34e1ff', 14, 18); light('LightMid', (0, 12, 0), '#ff3fa4', 16, 18); light('LightRoof', (-6.5, 18.5, 3.5), '#ffd9a0', 14, 12)
+    for i, y in enumerate((2, 6, 10, 14, 18)): neon_bar(f'Strip{i}', (0.1, 0.1, 6.0), (-8.3, y, 0), ('cyan', 'pink')[i % 2])
+    point('Fog', (0, 0, 0), 'fog', {'color': '#080716', 'near': 8.0, 'far': 28.0}); point('Music', (0, 0, 0), 'music', {'mood': 'tower'})
+
+{'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower}[CH]()
 export(f'../models/level-{CH}.glb')

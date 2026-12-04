@@ -1,6 +1,9 @@
 import { createInput } from './input.js';
 import { createCat, step, offerJump, camRelative, headingOf, dirOf } from './move.js';
 import { createWorld, createActor, loadLevel, setCollar, createMites } from './world.js';
+import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
+import { createCutscene } from './cutscene.js';
+import { profileOf, progressOf, DEFS } from './achievements.js';
 import { createSwarm, stepSwarm, createUv, fireUv, stepUv, uvCharge, createRust, stepRust, lit } from './mites.js';
 import { findInteraction } from './interact.js';
 import { knockObject, stepKnock } from './knock.js';
@@ -22,12 +25,14 @@ const settings = load(KEY, DEFAULTS);
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
 const save = createSave();
+document.body.classList.toggle('reduce', !!settings.reduce);
 const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms));
 
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
 let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
+let fanView = [], fanT = 0, gustCool = 0, fin = null, finNpcs = [], achT = 1, fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 };
 const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨' };
 
 function applyText() {
@@ -42,7 +47,7 @@ function paintMenu() {
   $('btn-continue').classList.toggle('hidden', !has);
   $('btn-play').classList.toggle('primary', !has); $('btn-play').textContent = t(has ? 'newgame' : 'play');
 }
-function show(id) { for (const s of ['title', 'settings', 'loading', 'end']) $(s).classList.toggle('hidden', s !== id); }
+function show(id) { for (const s of ['title', 'settings', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id); }
 function saveSettings() { store(KEY, settings); }
 function pickQuality() {
   if (settings.quality !== 'auto') return settings.quality;
@@ -59,6 +64,8 @@ async function boot() {
   $('btn-journal').addEventListener('click', () => openJournal(true));
   $('btn-jclose').addEventListener('click', () => openJournal(false));
   $('bubble').addEventListener('pointerdown', () => { if (dlg) advance(); });
+  $('btn-skip').addEventListener('click', () => { if (fin) fin.skipReq = true; });
+  $('btn-credits').addEventListener('click', () => { sound.ui(); sound.setBed(null); show('title'); paintMenu(); });
   $('btn-end').addEventListener('click', () => { show('title'); paintMenu(); });
   $('btn-lang').addEventListener('click', () => { settings.lang = getLang() === 'en' ? 'it' : 'en'; setLang(settings.lang); saveSettings(); applyText(); });
   $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); world?.setQuality(pickQuality()); });
@@ -66,7 +73,7 @@ async function boot() {
   bind('set-sens', 'sens'); bind('set-volume', 'volume');
   for (const [id, key] of [['set-invert', 'invert'], ['set-reduce', 'reduce']]) {
     const b = $(id); const paint = () => { b.setAttribute('aria-pressed', String(!!settings[key])); b.querySelector('b').textContent = t(settings[key] ? 'set.on' : 'set.off'); };
-    b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); paint(); }); paint();
+    b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); paint(); document.body.classList.toggle('reduce', !!settings.reduce); }); paint();
   }
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !$('title').classList.contains('hidden')) (save.has() ? start('continue') : start('new')); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) pause(true); });
@@ -85,7 +92,7 @@ async function start(mode) {
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv') });
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'continue' ? save.data : {});
@@ -96,7 +103,7 @@ async function start(mode) {
 }
 function resume() { sound.unlock(); show(''); $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); paused = false; last = performance.now(); requestAnimationFrame(frame); }
 function pause(p) {
-  paused = p; $('hud').classList.toggle('hidden', p);
+  paused = p; $('hud').classList.toggle('hidden', p); if (p) sound.whirr(0);
   if (p) { paintMenu(); show('title'); }
 }
 
@@ -115,6 +122,11 @@ async function loadChapter(id, cp) {
   if (story.flags.valve1) for (const id of Object.keys(L.gates)) closeGate(id, true);
   if (L.mites.some((m) => m.group === 'hall')) hall = createSwarm({ spawns: L.mites, group: 'hall', seed: 5 });
   $('btn-uv').classList.toggle('hidden', !L.mites.length); $('rust').style.opacity = 0; mitesView.update(null, 0); sound.setBed(L.music);
+  fanView = L.fans.map((f) => ({ f, angle: 0, blades: res.movable.forId[f.id] || [], on: res.movable.forId[f.id + '_on'] || [], off: res.movable.forId[f.id + '_off'] || [] }));
+  fanT = 0; gustCool = 0; fin = null; for (const n of finNpcs) world.scene.remove(n.actor.root); finNpcs = []; lock = null;
+  fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 }; world.setShot(null); $('btn-skip').classList.add('hidden'); sound.whirr(0);
+  if (story.flags.hatchOpen) { fx.hatch = fx.hatchTo = fx.sky = fx.skyTo = 1; fx.beam = fx.beamTo = 1; }
+  applyHatch();
   await spawnNpcs(); setCollar(actor, story.wardrobe.color());
   const p = cp || { ...L.spawn };
   Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0));
@@ -166,6 +178,8 @@ function paintJournal() {
   for (const id of story.journal.found) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = t(`mem.${id}.title`); li.append(b, t(`mem.${id}.text`)); mem.append(li); }
   const box = $('j-collars'); box.textContent = '';
   const mk = (id) => { const b = document.createElement('button'), i = document.createElement('i'); i.style.background = id ? COLLARS[id].color : 'transparent'; b.append(i, id ? t('collar.' + id) : t('journal.off')); b.setAttribute('aria-pressed', String(story.wardrobe.equipped === id)); b.addEventListener('click', () => { story.wardrobe.equip(id); setCollar(actor, story.wardrobe.color()); save.write(story.snapshot(), null); paintJournal(); }); box.append(b); };
+  const al = $('j-ach'); al.textContent = '';
+  for (const a of progressOf(profileOf(story.snapshot(), story.unlocks))) { const li = document.createElement('li'), b = document.createElement('b'), d = document.createElement('span'); li.className = a.done ? 'done' : ''; b.textContent = `${a.done ? '★ ' : '☆ '}${t('ach.' + a.id)}`; d.textContent = t(`ach.${a.id}.d`); li.append(b, d); al.append(li); }
   mk(null); for (const id of story.wardrobe.owned) mk(id);
   if (!story.wardrobe.owned.length) { const p = document.createElement('p'); p.textContent = t('journal.none'); box.append(p); }
 }
@@ -179,6 +193,56 @@ function dotReset() {
   if (dot.awake) Object.assign(dot, { x: cat.x + 0.5, y: cat.y + 1, z: cat.z + 0.4, vx: 0, vy: 0, vz: 0 });
   else if (k) Object.assign(dot, { x: k.x, y: 2.15, z: k.z - 1.0, vx: 0, vy: 0, vz: 0 });
   dotActor.root.visible = dot.awake || !!k;
+}
+function applyHatch() {
+  const A = res.movable.forId.hatch_a || [], B = res.movable.forId.hatch_b || [];
+  for (const m of A) m.position.z = 1.35 - 1.3 * fx.hatch; for (const m of B) m.position.z = 2.65 + 1.3 * fx.hatch;
+  const h = L.focus.hatch; world.setSky(fx.sky); if (h) world.setBeam(fx.beam, h.x, h.y, h.z);
+}
+function toast(id) {
+  const el = $('toast'); el.textContent = ''; const b = document.createElement('b'), sm = document.createElement('small'); b.textContent = `${t('ach.got')}: ${t('ach.' + id)}`; sm.textContent = t(`ach.${id}.d`); el.append(b, sm);
+  el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), 3700); sound.ui();
+}
+function checkAchievements() { const ev = story.check(); if (!ev.length) return; for (const e of ev) toast(e.id); save.write(story.snapshot(), null); }
+/** A fan blew the cat back to the start of its gate. */
+async function gust(f) {
+  if (busy) return; busy = true; gustCool = 2; $('fade').classList.add('on'); sound.land(); await wait(350);
+  const spot = L.checkpoints.find((c) => c.id === 'back_' + f.id) || L.spawn;
+  Object.assign(cat, createCat(spot.x, spot.z, spot.y || 0, spot.heading || 0)); handle(story.gust()); dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
+  $('fade').classList.remove('on'); await wait(300); busy = false;
+}
+/* ---- the finale: the hatch opens, the sky appears, the Tinkers gather, then the credits ---- */
+const FIN_SHOTS = [      // the camera stays on the roof strip (north end, looking south) so the rails never block the view
+  { t: 0, pos: [-6.5, 17.3, -1.2], look: [-6.5, 16.9, 3.0], fov: 55 }, { t: 3.5, pos: [-6.5, 17.0, -0.3], look: [-6.5, 17.5, 2.5], fov: 56 }, { t: 5, pos: [-6.5, 16.9, 0.4], look: [-6.5, 22, 2.0], fov: 66 },
+  { t: 9, pos: [-6.5, 16.8, 1.0], look: [-6.5, 28, 2.4], fov: 74 }, { t: 14, pos: [-6.5, 17.1, 0.0], look: [-6.5, 20, 2.4], fov: 68 }, { t: 18, pos: [-6.5, 18.0, -0.8], look: [-6.5, 16.2, 3.6], fov: 62 }, { t: 25, pos: [-6.5, 18.2, -0.8], look: [-6.5, 16.3, 3.8], fov: 64 },
+];
+const FIN_EVENTS = [{ t: 0.6, id: 'dot1' }, { t: 4.0, id: 'hatch' }, { t: 5.5, id: 'sky' }, { t: 6.5, id: 'dot2' }, { t: 9.0, id: 'beam' }, { t: 13.0, id: 'tinkers' }, { t: 15.0, id: 'dot3' }, { t: 25.5, id: 'credits' }];
+async function startFinale() {
+  if (fin || !L.focus.hatch) return; busy = true; $('fade').classList.add('on'); await wait(450);
+  const h = L.focus.hatch; Object.assign(cat, createCat(h.x, h.z + 0.6, 16, 0)); dotReset(); Object.assign(dot, { x: cat.x + 0.6, y: 17.2, z: cat.z - 0.2, vx: 0, vy: 0, vz: 0 });
+  lock = { anim: 'sit', dur: 1e9, min: 1e9, t: 0, kind: 'fin', fired: true }; actor.play('sit', { fade: 0 }); speech.clear();
+  fin = { cut: createCutscene({ shots: FIN_SHOTS, events: FIN_EVENTS, duration: 26 }), skipReq: false, ended: false };
+  $('btn-skip').classList.remove('hidden'); sound.swell(); sound.setBed('sky'); world.setShot(FIN_SHOTS[0]); $('fade').classList.remove('on');
+}
+async function finaleEvent(id) {
+  if (id === 'dot1' || id === 'dot2' || id === 'dot3') speech.say('dot.fin' + id.slice(3), 3.4);
+  else if (id === 'hatch') { fx.hatchTo = 1; sound.land(); } else if (id === 'sky') fx.skyTo = 1; else if (id === 'beam') fx.beamTo = 1;
+  else if (id === 'tinkers') {
+    for (const d of L.finale) { const a = await createActor('models/tinkers.glb', { variant: d.variant, tint: d.tint }); a.root.position.set(d.x, d.y, d.z); a.root.rotation.y = d.heading; a.root.scale.setScalar(0.01); a.play(['bolt', 'pim'].includes(d.id) ? 'wave' : 'idle', { fade: 0 }); world.scene.add(a.root); finNpcs.push({ actor: a, k: 0 }); }
+    sound.ui();
+  } else if (id === 'credits') endFinale();
+}
+function endFinale() {
+  if (!fin || fin.ended) return; fin.ended = true; fx.hatchTo = fx.skyTo = fx.beamTo = 1; world.setShot(null); $('btn-skip').classList.add('hidden'); lock = null;
+  handle(story.finish(), null); const h = L.focus.hatch;
+  save.write(story.snapshot(), { id: 'roof', x: h.x, y: 16, z: h.z + 1.8, heading: 0 });
+  fin = null; for (const e of story.check()) toast(e.id);
+  paused = true; running = false; busy = false; $('hud').classList.add('hidden'); showCredits();
+}
+function showCredits() {
+  const box = $('credits-scroll'); box.textContent = ''; const h1 = document.createElement('h1'); h1.textContent = t('credits.title'); box.append(h1);
+  for (const k of ['credits.l1', 'credits.l2', 'credits.l3', 'credits.l5', 'credits.l4', 'credits.l6', 'credits.end']) { const p = document.createElement('p'); p.textContent = t(k); box.append(p); }
+  box.style.animation = 'none'; void box.offsetWidth; box.style.animation = ''; show('credits'); sound.swell();
 }
 function closeGate(id, instant) {
   const b = L.gates[id]; if (b && !boxes.includes(b)) boxes.push(b);
@@ -200,20 +264,14 @@ function openDoor(id, instant) {
 async function toChapter(id) {
   if (busy) return; busy = true; $('fade').classList.add('on'); await wait(400);
   story.chapter = id;
-  if (id === 'tower') {                                    // the end of this release: remember the pit, then show the card
-    story.chapter = 'undercroft'; const snap = story.snapshot(); story.chapter = 'tower';
-    save.write(snap, { id: 'exit', x: 0, y: 0, z: -26.5, heading: 0 });
-    $('end-title').textContent = t('end.title'); $('end-text').textContent = t('end.text3');
-    pause(true); show('end'); paused = true; running = false; $('fade').classList.remove('on'); busy = false; return;
-  }
   await loadChapter(id, null); $('fade').classList.remove('on'); await wait(300); busy = false;
 }
 
-const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 }, memory: { anim: 'knock', dur: 0.6, min: 0.6 }, valve: { anim: 'knock', dur: 0.9, min: 0.7 }, paint: { anim: 'knock', dur: 1.0, min: 1.0 }, shop: { anim: 'rub', dur: 0.8, min: 0.8 } };
+const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 }, memory: { anim: 'knock', dur: 0.6, min: 0.6 }, valve: { anim: 'knock', dur: 0.9, min: 0.7 }, breaker: { anim: 'knock', dur: 0.9, min: 0.7 }, paint: { anim: 'knock', dur: 1.0, min: 1.0 }, shop: { anim: 'rub', dur: 0.8, min: 0.8 } };
 function doAct(h) {
   if (h.kind === 'talk') { startTalk(h); return; }
   const evs = story.act(h.kind, h.id), spec = LOCKS[h.kind];
-  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop', 'valve'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
+  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop', 'valve', 'breaker', 'hatch'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
   if (spec && evs.length) { lock = { ...spec, t: 0, kind: h.kind, hit: h, fired: false }; cat.speed = 0; actor.play(spec.anim, { restart: true, fade: 0.1 }); }
   handle(evs, h);
 }
@@ -231,6 +289,9 @@ function handle(evs, h) {
     else if (e.type === 'openDoor') openDoor(e.id);
     else if (e.type === 'knock') lock && (lock.knockId = e.id);
     else if (e.type === 'checkpoint') lock && (lock.checkpoint = { id: h.id, x: cat.x, y: cat.y, z: cat.z, heading: cat.heading });
+    else if (e.type === 'breaker') { sound.land(); for (const v of fanView) { v.on.forEach(hide); v.off.forEach((m) => { m.visible = true; }); } }
+    else if (e.type === 'finale') startFinale();
+    else if (e.type === 'achievement') toast(e.id);
     else if (e.type === 'chaseStart') startChase(e.id);
     else if (e.type === 'chaseEnd') { swarm = null; Object.assign(rust, createRust()); }
     else if (e.type === 'closeGate') closeGate(e.id);
@@ -262,7 +323,7 @@ function frame(now) {
   }
   const [mx, mz] = camRelative(sx, sy, world.cam.yaw);
   const events = step(cat, { mx, mz, jump }, dt, WORLD);
-  if (inp.meow && cat.grounded && !cat.jump && !lock && !busy && !dlg) { actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); }
+  if (inp.meow && cat.grounded && !cat.jump && !lock && !busy && !dlg) { actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); story.bump('meows'); }
   for (const e of events) { if (e === 'jump') sound.jump(); else if (e === 'land') sound.land(); }
   if (cat.meowT > 0) { cat.meowT -= dt; if (cat.speed > 0.3 || cat.jump) cat.meowT = 0; }
   if (!lock && !(cat.meowT > 0)) {
@@ -276,7 +337,7 @@ function frame(now) {
   clock += dt;
   if (L.mites.length) {
     stepUv(uv, dt);
-    if (inp.uv && !busy && !journalOpen && fireUv(uv, cat)) sound.zap();
+    if (inp.uv && !busy && !journalOpen && fireUv(uv, cat)) { sound.zap(); story.bump('uvs'); }
     if (!journalOpen) {
       const env = { boxes, bounds: L.bounds, lamps: L.uvlamps, lane: L.lane, uv }; let cts = 0, nearest = 99;
       if (hall) stepSwarm(hall, cat, dt, env);
@@ -289,6 +350,26 @@ function frame(now) {
     world.setUv(Math.min(1, uv.active), uv.x, 0, uv.z); $('rust').style.opacity = String(Math.min(0.95, rust.v * 1.1));
     const ub = $('btn-uv'); ub.style.setProperty('--p', String(uvCharge(uv))); ub.classList.toggle('ready', uv.cd <= 0);
   }
+  // the Vent Tower: fans, gusts and the whirr
+  if (fanView.length && !fin) {
+    fanT += dt; gustCool = Math.max(0, gustCool - dt); const off = !!story.flags.breaker; let near = 99, nearSp = 0;
+    for (const v of fanView) {
+      const sp = fanSpeed(v.f, fanT, off), blink = fanWarn(v.f, fanT, off) > 0 && Math.floor(fanT * 8) % 2 === 0, pink = fanOn(v.f, fanT, off) || blink;
+      v.angle += sp * dt; for (const m of v.blades) m.rotation[v.f.axis] = v.angle; v.on.forEach((m) => { m.visible = pink; }); v.off.forEach((m) => { m.visible = !pink; });
+      if (sp > 0) { const d = Math.hypot(cat.x - v.f.x, cat.z - v.f.z, (cat.y - v.f.y) * 0.5); if (d < near) { near = d; nearSp = sp; } }
+      if (!busy && !gustCool && fanHit(v.f, cat, fanT, off)) { gust(v.f); break; }
+    }
+    sound.whirr(near < 99 ? 1 - Math.min(1, near / 14) : 0, nearSp);
+  }
+  if (fin) {
+    let r = fin.cut.update(dt); if (fin.skipReq || inp.act || inp.jump) r = fin.cut.skip();
+    for (const id of r.fired) finaleEvent(id);
+    if (fin && r.cam) world.setShot(r.cam);
+  }
+  for (const k of ['hatch', 'sky', 'beam']) { const to = fx[k + 'To'], sp = k === 'hatch' ? 0.35 : k === 'sky' ? 0.25 : 0.5; fx[k] += Math.sign(to - fx[k]) * Math.min(Math.abs(to - fx[k]), sp * dt); }
+  if (L.focus.hatch) applyHatch();
+  for (const n of finNpcs) { n.k = Math.min(1, n.k + dt * 1.2); n.actor.root.scale.setScalar(Math.max(0.01, n.k)); n.actor.update(dt); }
+  achT -= dt; if (achT <= 0) { achT = 0.7; checkAchievements(); }
   // things to do: the context button, triggers, knocked objects
   hit = lock || busy || dlg ? null : findInteraction(cat, L, { knocked: story.knocked, picked: story.picked, memories: new Set(story.journal.found) }, story.allowed);
   const act = $('btn-act'); act.classList.toggle('hidden', !hit && !dlg);

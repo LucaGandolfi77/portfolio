@@ -136,9 +136,29 @@ export function createWorld(canvas, quality = 'medium') {
     });
   }
 
+  /* the sky of the finale: a gradient dome, stars and a moon that follow the camera, plus a light cone under the hatch */
+  const sky = new THREE.Group(); sky.visible = false; scene.add(sky);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false })); dome.renderOrder = -10;
+  { const p = dome.geometry.attributes.position, c = new Float32Array(p.count * 3), top = new THREE.Color(0x0a1040), mid = new THREE.Color(0x3a2a8a), low = new THREE.Color(0xff9a6a);
+    for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 150, k = THREE.MathUtils.clamp(h, -0.1, 1), col = k < 0.25 ? low.clone().lerp(mid, Math.max(0, k + 0.1) / 0.35) : mid.clone().lerp(top, (k - 0.25) / 0.75); c.set([col.r, col.g, col.b], i * 3); }
+    dome.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  const starPos = new Float32Array(420 * 3); for (let i = 0; i < 420; i++) { const a = Math.random() * 6.283, b = Math.acos(Math.random() * 0.95 + 0.05), r = 140; starPos.set([Math.sin(b) * Math.cos(a) * r, Math.cos(b) * r, Math.sin(b) * Math.sin(a) * r], i * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 28), new THREE.MeshBasicMaterial({ color: 0xfff4d0, fog: false, transparent: true, depthWrite: false })); moon.position.set(40, 100, -60); moon.lookAt(0, 0, 0);
+  sky.add(dome, stars, moon);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 3.2, 6, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); beam.visible = false; scene.add(beam);
+  /** k 0..1 fades the sky in; at 0 it is hidden. */
+  function setSky(k) { sky.visible = k > 0.001; for (const o of [dome, stars, moon]) o.material.opacity = k; }
+  function setBeam(k, x, y, z) { beam.visible = k > 0.001; beam.material.opacity = 0.35 * k; beam.position.set(x, y - 3, z); }
+  let shot = null;
+  /** A scripted camera: {pos, look, fov} or null for the follow camera. */
+  const setShot = (sh) => { shot = sh; if (!sh) { camera.fov = camera.aspect < 0.8 ? 68 : 55; camera.updateProjectionMatrix(); } };
+
   const cam = { yaw: 0, pitch: 0.42, dist: 3.6, x: 0, y: 0, z: 0, ready: false };
   /** Smooth follow camera orbiting the cat. */
   function follow(cat, dt, { lookX = 0, lookY = 0, sens = 1, invert = false, snap = false, bounds = null, boxes = null } = {}) {
+    if (shot) { camera.position.set(...shot.pos); camera.lookAt(...shot.look); if (Math.abs(camera.fov - shot.fov) > 0.01) { camera.fov = shot.fov; camera.updateProjectionMatrix(); } return; }
     cam.yaw -= lookX * 0.006 * sens; cam.pitch = Math.max(0.08, Math.min(1.2, cam.pitch + lookY * 0.005 * sens * (invert ? -1 : 1)));
     const tx = cat.x, ty = cat.y + 0.4, tz = cat.z, k = snap || !cam.ready ? 1 : 1 - Math.exp(-8 * dt);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.ready = true;
@@ -150,7 +170,7 @@ export function createWorld(canvas, quality = 'medium') {
     camera.lookAt(cam.x, cam.y + 0.1, cam.z);
   }
   const info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, quality: q });
-  return { renderer, scene, camera, cam, buildRoom, setLevel, setTorch, setUv, follow, setQuality, resize, render: () => renderer.render(scene, camera), info };
+  return { renderer, scene, camera, cam, buildRoom, setLevel, setTorch, setUv, setSky, setBeam, setShot, follow, setQuality, resize, render: () => { if (sky.visible) sky.position.copy(camera.position); renderer.render(scene, camera); }, info };
 }
 
 /** The Rustmite swarm as instanced meshes (one draw call per part). update(swarm, t) places every mite; the two leg sets swing in turns. */
