@@ -75,6 +75,7 @@
         <div class="hud-vitals glass-panel holo-chamfer">
           <div class="vital-row">
             <span class="badge" id="hudLevel">LVL 1</span>
+            <span id="hudImmortal" class="badge immortal-badge hidden">∞ IMMORTAL</span>
             <span id="hudPilot" class="pilot-name">Pilot</span>
             <span id="hudWanted" class="wanted-stars"></span>
             <span id="hudRank" class="muted">Space Pilot</span>
@@ -137,14 +138,16 @@
       <footer class="hud-bottom glass-panel holo-chamfer">
         <div class="ammo-bar" id="ammoBar"></div>
         <div class="action-bar">
-          <button id="btnFire" class="act-btn">🔫</button>
-          <button id="btnRocket" class="act-btn">🚀<small id="valRockets">15</small></button>
-          <button id="btnExt" class="act-btn">🛡️<small id="valExtCd"></small></button>
-          <button id="btnEmp" class="act-btn" title="EMP-01 (X)">⚡<small id="valEmpCd"></small></button>
-          <button id="btnMine" class="act-btn" title="Mine (G)">💣<small id="valMineCd"></small></button>
-          <button id="btnJump" class="act-btn">⬡</button>
-          <button id="btnRepair" class="act-btn">🔧</button>
-          <button id="btnBoost" class="act-btn">⚡</button>
+          <button id="btnShield" class="act-btn" title="[7] Instant Shield"><kbd>7</kbd>🛡️<small id="valShieldCd"></small></button>
+          <button id="btnBomb" class="act-btn" title="[8] Smartbomb (20% HP)"><kbd>8</kbd>☢️<small id="valBombCd"></small></button>
+          <button id="btnEmp" class="act-btn" title="[9] EMP-01 (or X)"><kbd>9</kbd>⚡<small id="valEmpCd"></small></button>
+          <button id="btnMine" class="act-btn" title="[0] Tactical Mine (or G)"><kbd>0</kbd>💣<small id="valMineCd"></small></button>
+          <button id="btnFire" class="act-btn" title="[F] Autofire">🔫</button>
+          <button id="btnRocket" class="act-btn" title="[Space] Rocket">🚀<small id="valRockets">15</small></button>
+          <button id="btnExt" class="act-btn" title="[Q] Active Extension">🔧<small id="valExtCd"></small></button>
+          <button id="btnJump" class="act-btn" title="[E] Jump Portal">⬡</button>
+          <button id="btnRepair" class="act-btn" title="[R] Station Repair">⚕️</button>
+          <button id="btnBoost" class="act-btn" title="[Shift] Boost">💨</button>
         </div>
       </footer>
     </div>

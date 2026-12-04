@@ -125,6 +125,7 @@ export const AUCTION_ITEMS = [
 
 export const REDEEM_CODES = {
   INFINITY: { credits: 1_000_000_000, uridium: 1_000_000_000, label: 'INFINITY (1B Credits + 1B Uridium)' },
+  IMMORTAL: { immortal: true, label: 'IMMORTAL (Never Die — Instant Full Restore at ≤1 HP)' },
 };
 
 export const RIVAL_CALLSIGNS = [

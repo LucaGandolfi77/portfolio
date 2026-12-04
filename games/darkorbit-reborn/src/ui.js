@@ -117,8 +117,9 @@ function buildAmmoBar() {
     const btn = document.createElement('button');
     btn.className = 'ammo-btn';
     btn.dataset.ammo = a.id;
-    btn.innerHTML = `<span style="color:${a.color}">${a.name}</span><small id="ammo_${a.id}">0</small>`;
-    btn.title = `[${idx + 1}] ${a.name} (${a.mult}x)`;
+    const tag = a.id === 'rsb75' ? `${a.name} x6` : a.name;
+    btn.innerHTML = `<kbd>${idx + 1}</kbd><span style="color:${a.color}">${tag}</span><small id="ammo_${a.id}">0</small>`;
+    btn.title = `[${idx + 1}] ${a.name} (${a.mult}x${a.cd ? `, ${a.cd}s CD` : ''})`;
     btn.onclick = () => engine.selectAmmo(a.id);
     bar.appendChild(btn);
   });
@@ -132,6 +133,7 @@ function updateHUD() {
   const m = MAPS[s.mapId];
 
   el('hudLevel').textContent = `${t('level')} ${s.level}`;
+  el('hudImmortal').classList.toggle('hidden', !s.immortalMode);
   el('hudPilot').textContent = `[${s.faction.toUpperCase()}] ${s.callsign}`;
   el('hudWanted').textContent = s.wanted > 0 ? '★'.repeat(s.wanted) : '';
   const rk = rankForHonor(s.honor);
@@ -172,7 +174,11 @@ function updateHUD() {
 
   AMMO.forEach((a) => {
     const cnt = el(`ammo_${a.id}`);
-    if (cnt) cnt.textContent = s.ammo[a.id] || 0;
+    if (cnt) {
+      cnt.textContent = (a.id === 'rsb75' && s.rsbCd > 0)
+        ? `${s.rsbCd.toFixed(1)}s`
+        : (s.ammo[a.id] || 0);
+    }
   });
   document.querySelectorAll('.ammo-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.ammo === s.ammoId);
@@ -180,8 +186,10 @@ function updateHUD() {
 
   el('valRockets').textContent = s.rockets[s.rocketId] || 0;
   const extDef = EXTENSIONS.find((e) => e.id === s.extensionId);
-  el('btnExt').firstChild.textContent = extDef ? extDef.icon : '🛡️';
+  el('btnExt').firstChild.textContent = extDef ? extDef.icon : '🔧';
   el('valExtCd').textContent = s.extCd > 0 ? `${Math.ceil(s.extCd)}s` : '';
+  el('valShieldCd').textContent = s.shieldCd > 0 ? `${Math.ceil(s.shieldCd)}s` : '';
+  el('valBombCd').textContent = s.bombCd > 0 ? `${Math.ceil(s.bombCd)}s` : '';
   el('valEmpCd').textContent = s.empCd > 0 ? `${Math.ceil(s.empCd)}s` : '';
   el('valMineCd').textContent = s.mineCd > 0 ? `${Math.ceil(s.mineCd)}s` : '';
 
@@ -724,6 +732,8 @@ function wireEvents() {
 
   el('btnFire').onclick = () => { engine.state.autoFire = !engine.state.autoFire; };
   el('btnRocket').onclick = () => engine.fireRocket();
+  el('btnShield').onclick = () => engine.useInstantShield();
+  el('btnBomb').onclick = () => engine.useSmartbomb();
   el('btnExt').onclick = () => engine.activateExtension();
   el('btnEmp').onclick = () => engine.fireEmp();
   el('btnMine').onclick = () => engine.dropMine('acm01');
@@ -792,10 +802,16 @@ function wireEvents() {
     if (e.code === 'KeyM') paused ? closeModal() : openModal('starmap');
     if (e.code === 'KeyH') paused ? closeModal() : openModal('hangar');
     if (e.code === 'KeyF') engine.state.autoFire = !engine.state.autoFire;
-    if (e.code.startsWith('Digit')) {
-      const idx = Number(e.code.slice(5)) - 1;
-      if (AMMO[idx]) engine.selectAmmo(AMMO[idx].id);
-    }
+    if (e.code === 'Digit1') engine.selectAmmo('lcb10');
+    if (e.code === 'Digit2') engine.selectAmmo('mcb25');
+    if (e.code === 'Digit3') engine.selectAmmo('mcb50');
+    if (e.code === 'Digit4') engine.selectAmmo('ucb100');
+    if (e.code === 'Digit5') engine.selectAmmo('sab50');
+    if (e.code === 'Digit6') engine.selectAmmo('rsb75');
+    if (e.code === 'Digit7') engine.useInstantShield();
+    if (e.code === 'Digit8') engine.useSmartbomb();
+    if (e.code === 'Digit9') engine.fireEmp();
+    if (e.code === 'Digit0') engine.dropMine('acm01');
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 

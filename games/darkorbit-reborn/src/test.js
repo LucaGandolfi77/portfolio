@@ -139,6 +139,15 @@ export function runSelfTests() {
     assert(e.buildCbs() && e.startSpaceball() && e.startGalaxyGate('zeta'), 'CBS, Spaceball & GG Zeta work');
   });
 
+  check('13. IMMORTAL mode & RSB-75 x6 3s CD & 1-0 quickbar', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('God', 'mmo');
+    assert(e.redeemCode('IMMORTAL').ok && e.state.immortalMode, 'IMMORTAL activated');
+    e.damagePlayer(999999);
+    assert(e.state.player.alive && e.state.player.hp === e.getComputedStats().maxHp, 'Restored at <=1 HP');
+    assert(e.useInstantShield() && e.useSmartbomb(), 'Direct 7/8 quickbar actions work');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

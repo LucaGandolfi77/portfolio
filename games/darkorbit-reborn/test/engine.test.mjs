@@ -238,3 +238,34 @@ test('RSB-75, EMP-01, tactical mines, P.E.T. 10, Pilot Bio, Havoc, CBS, Spacebal
   assert.equal(e.startGalaxyGate('zeta'), true);
   assert.equal(e.state.gateId, 'zeta');
 });
+
+test('IMMORTAL code restores HP at <=1, quickbar shield/bomb/EMP/mine, and RSB-75 x6 3s CD', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('GodMode', 'mmo');
+  assert.equal(e.redeemCode('IMMORTAL').ok, true);
+  assert.equal(e.state.immortalMode, true);
+
+  // Survives massive damage and restores to max HP
+  const maxHp = e.getComputedStats().maxHp;
+  e.damagePlayer(999999);
+  assert.equal(e.state.player.alive, true, 'Player cannot die in IMMORTAL mode');
+  assert.equal(e.state.player.hp, maxHp, 'HP restores to max upon reaching <= 1');
+
+  // RSB-75 x6 burst sets 3s cooldown
+  e.state.aliens = [];
+  const a = e.spawnAlien('kristallon', e.state.player.x + 80, e.state.player.y);
+  a.shield = 0;
+  const hp0 = a.hp;
+  e.selectAmmo('rsb75');
+  e.state.targetId = a.id;
+  e.state.autoFire = true;
+  e.step(0.05, {});
+  assert.ok(e.state.rsbCd > 2.5 && e.state.rsbCd <= 3.0, 'RSB-75 enters 3s cooldown');
+  assert.equal(hp0 - a.hp, e.getComputedStats().baseLaserDmg * 6, 'RSB-75 deals exactly 6x laser dmg');
+
+  // Direct quickbar shortcuts 7/8/9/0
+  assert.equal(e.useInstantShield(), true);
+  assert.equal(e.useSmartbomb(), true);
+  assert.equal(e.fireEmp(), true);
+  assert.equal(e.dropMine('acm01'), true);
+});

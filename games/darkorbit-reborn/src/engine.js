@@ -84,8 +84,11 @@ export class GameEngine {
       extensionId: 'repair',
       ownedExtensions: ['repair'],
       extCd: 0,
+      shieldCd: 0,
+      bombCd: 0,
       empCd: 0,
       mineCd: 0,
+      immortalMode: false,
       empLockTimer: 0,
       slowTimer: 0,
       drones: 0,
@@ -215,6 +218,7 @@ export class GameEngine {
       questsDone: s.questsDone,
       questProgress: s.questProgress,
       redeemedCodes: s.redeemedCodes,
+      immortalMode: !!s.immortalMode,
     });
   }
 
@@ -259,6 +263,7 @@ export class GameEngine {
       questsDone: data.questsDone || {},
       questProgress: { ...s.questProgress, ...(data.questProgress || {}) },
       redeemedCodes: data.redeemedCodes || {},
+      immortalMode: !!data.immortalMode,
     });
     const mapId = MAPS[data.mapId] ? data.mapId : FACTIONS[s.faction].home;
     s.mapId = mapId;
@@ -597,6 +602,9 @@ export class GameEngine {
   selectAmmo(ammoId) {
     if (AMMO.some((a) => a.id === ammoId)) {
       this.state.ammoId = ammoId;
+      if (ammoId === 'rsb75' && this.state.rsbCd <= 0 && (this.state.ammo.rsb75 || 0) > 0) {
+        this.state.player.fireCd = 0; // Immediate x6 RSB burst on switch
+      }
     }
   }
 
@@ -637,11 +645,18 @@ export class GameEngine {
     if (!def) return { ok: false, reason: 'invalid' };
     if (s.redeemedCodes[code]) return { ok: false, reason: 'used' };
     s.redeemedCodes[code] = true;
-    s.credits += def.credits;
-    s.uridium += def.uridium;
+    if (def.credits) s.credits += def.credits;
+    if (def.uridium) s.uridium += def.uridium;
+    if (def.immortal) {
+      s.immortalMode = true;
+      this.reclampPlayerVitals(true);
+      this.toast('∞ IMMORTALITY MODE ACTIVATED — You can never die!');
+      this.log('Code IMMORTAL activated: Immortality ON', '#facc15');
+    } else {
+      this.toast(`Code ${code} redeemed! +1B CR & +1B URI`);
+      this.log(`Redeemed ${code}: +1,000,000,000 CR & URI`, '#facc15');
+    }
     this.emit('levelUp', { level: s.level });
-    this.toast(`Code ${code} redeemed! +1B CR & +1B URI`);
-    this.log(`Redeemed ${code}: +1,000,000,000 CR & URI`, '#facc15');
     return { ok: true, def };
   }
 
@@ -674,6 +689,39 @@ export class GameEngine {
     return true;
   }
 
+  useInstantShield(fromExt = false) {
+    const s = this.state;
+    const p = s.player;
+    if (!p.alive || (!fromExt && s.shieldCd > 0)) return false;
+    s.shieldCd = 22;
+    p.invulnTimer = 4.0;
+    this.emit('instantShield', { x: p.x, y: p.y, targetId: 'player', dur: 4.0 });
+    this.toast('🛡️ Instant Shield active (4s)!');
+    return true;
+  }
+
+  useSmartbomb(fromExt = false) {
+    const s = this.state;
+    const p = s.player;
+    if (!p.alive || (!fromExt && s.bombCd > 0)) return false;
+    s.bombCd = 25;
+    const mineMult = 1 + (s.skills.mineExpert || 0) * 0.20;
+    const rad = Math.round(360 * (1 + (s.skills.mineExpert || 0) * 0.08));
+    this.emit('smartbomb', { x: p.x, y: p.y, radius: rad });
+    for (const a of [...s.aliens]) {
+      if (dist(p.x, p.y, a.x, a.y) <= rad) {
+        this.damageAlien(a, Math.max(1, Math.round(a.hp * 0.20 * mineMult)), 'nuke');
+      }
+    }
+    const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
+    for (const pl of [...s.pilots]) {
+      if ((isFfa || pl.faction !== s.faction) && dist(p.x, p.y, pl.x, pl.y) <= rad) {
+        this.damageRivalPilot(pl, Math.max(1, Math.round(pl.hp * 0.20 * mineMult)), 'nuke');
+      }
+    }
+    return true;
+  }
+
   activateExtension() {
     const s = this.state;
     const p = s.player;
@@ -683,8 +731,7 @@ export class GameEngine {
 
     s.extCd = ext.cd;
     if (ext.id === 'invuln') {
-      p.invulnTimer = ext.dur;
-      this.emit('instantShield', { x: p.x, y: p.y, targetId: 'player', dur: ext.dur });
+      this.useInstantShield(true);
     } else if (ext.id === 'repair') {
       p.repairTimer = ext.dur;
     } else if (ext.id === 'invis') {
@@ -692,20 +739,7 @@ export class GameEngine {
     } else if (ext.id === 'emp') {
       return this.fireEmp(true);
     } else if (ext.id === 'bomb') {
-      const mineMult = 1 + (s.skills.mineExpert || 0) * 0.20;
-      const rad = Math.round(ext.radius * (1 + (s.skills.mineExpert || 0) * 0.08));
-      this.emit('smartbomb', { x: p.x, y: p.y, radius: rad });
-      for (const a of [...s.aliens]) {
-        if (dist(p.x, p.y, a.x, a.y) <= rad) {
-          this.damageAlien(a, Math.max(1, Math.round(a.hp * 0.20 * mineMult)), 'nuke');
-        }
-      }
-      const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
-      for (const pl of [...s.pilots]) {
-        if ((isFfa || pl.faction !== s.faction) && dist(p.x, p.y, pl.x, pl.y) <= rad) {
-          this.damageRivalPilot(pl, Math.max(1, Math.round(pl.hp * 0.20 * mineMult)), 'nuke');
-        }
-      }
+      this.useSmartbomb(true);
     }
     this.emit('extension', { id: ext.id });
     return true;
@@ -1225,6 +1259,8 @@ export class GameEngine {
 
     s.rocketCd = Math.max(0, s.rocketCd - dt);
     s.extCd = Math.max(0, s.extCd - dt);
+    s.shieldCd = Math.max(0, s.shieldCd - dt);
+    s.bombCd = Math.max(0, s.bombCd - dt);
     s.rsbCd = Math.max(0, s.rsbCd - dt);
     s.empCd = Math.max(0, s.empCd - dt);
     s.mineCd = Math.max(0, s.mineCd - dt);
@@ -1453,7 +1489,9 @@ export class GameEngine {
     const s = this.state;
     let ammo = AMMO.find((a) => a.id === s.ammoId) || AMMO[0];
     if (ammo.id === 'rsb75' && s.rsbCd > 0) {
-      ammo = AMMO.find((a) => a.id === 'ucb100' && (s.ammo.ucb100 || 0) > 0) || AMMO[0];
+      ammo = ['ucb100', 'mcb50', 'mcb25', 'lcb10']
+        .map((id) => AMMO.find((a) => a.id === id))
+        .find((a) => a && (s.ammo[a.id] || 0) > 0) || AMMO[0];
     }
     if ((s.ammo[ammo.id] || 0) <= 0 && ammo.id !== 'lcb10') {
       s.ammoId = 'lcb10';
@@ -1679,6 +1717,16 @@ export class GameEngine {
     }
     p.hp -= rem;
     this.emit('dmgNum', { x: p.x, y: p.y, amount: rawDmg, color: '#ef4444' });
+
+    // IMMORTAL mode: instantly restore full HP & Shield whenever HP reaches <= 1
+    if (s.immortalMode && p.hp <= 1) {
+      p.hp = st.maxHp;
+      p.shield = st.maxShield;
+      p.alive = true;
+      this.emit('instantShield', { x: p.x, y: p.y, targetId: 'player', dur: 1.0 });
+      this.emit('dmgNum', { x: p.x, y: p.y - 16, amount: '∞ RESTORED', color: '#facc15' });
+      return;
+    }
 
     if (p.hp <= 0) {
       p.hp = 0;
