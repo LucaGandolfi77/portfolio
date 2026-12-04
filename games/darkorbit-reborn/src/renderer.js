@@ -30,11 +30,18 @@ const MODEL_PATHS = {
   cubikon:      './assets/models/aliens/cubikon.glb',
   protegit:     './assets/models/aliens/protegit.glb',
   singularitas: './assets/models/aliens/singularitas.glb',
+  interceptor:  './assets/models/aliens/interceptor.glb',
+  barracuda:    './assets/models/aliens/barracuda.glb',
+  saboteur:     './assets/models/aliens/saboteur.glb',
+  annihilator:  './assets/models/aliens/annihilator.glb',
+  battleray:    './assets/models/aliens/battleray.glb',
   portal:       './assets/models/structures/portal.glb',
   station:      './assets/models/structures/station.glb',
   blackhole:    './assets/models/structures/blackhole.glb',
   cbs_station:  './assets/models/structures/cbs_station.glb',
   spaceball:    './assets/models/structures/spaceball.glb',
+  dreadnought_titan: './assets/models/structures/dreadnought_titan.glb',
+  dreadnought_node:  './assets/models/structures/dreadnought_node.glb',
   planet_mars:  './assets/models/structures/planet_mars.glb',
   planet_earth: './assets/models/structures/planet_earth.glb',
   planet_venus: './assets/models/structures/planet_venus.glb',
@@ -467,6 +474,21 @@ export class SpaceRenderer {
       this._syncEntity('spaceball', 'spaceball', state.spaceball.x, state.spaceball.y, 0, 0, 1.6, dt, 1.2);
     }
 
+    if (state.dreadnought?.alive) {
+      const dn = state.dreadnought;
+      activeIds.add('dread_core');
+      this._syncEntity('dread_core', 'dreadnought_titan', dn.x, dn.y, -Math.PI / 2, 0, 2.5, dt, 1.0);
+      if (!dn.shieldsDown) {
+        activeIds.add('dread_shield_dome');
+        this._syncEntity('dread_shield_dome', 'instant_shield', dn.x, dn.y, 0, 0, 5.2, dt, 0.7);
+      }
+      for (const nd of dn.nodes) {
+        if (!nd.alive) continue;
+        activeIds.add(nd.id);
+        this._syncEntity(nd.id, 'dreadnought_node', nd.x, nd.y, 0, 0, 1.4, dt, 1.4);
+      }
+    }
+
     for (const mn of state.mines || []) {
       activeIds.add(mn.id);
       this._syncEntity(mn.id, 'mine_tactical', mn.x, mn.y, 0, 0, 1.0, dt, 1.4);
@@ -503,7 +525,10 @@ export class SpaceRenderer {
       }
     }
 
-    const tgt = state.aliens.find((a) => a.id === state.targetId)
+    const dn = state.dreadnought?.alive ? state.dreadnought : null;
+    const tgt = (dn && state.targetId === dn.id ? dn : null)
+      || (dn ? dn.nodes.find((n) => n.alive && n.id === state.targetId) : null)
+      || state.aliens.find((a) => a.id === state.targetId)
       || state.pilots.find((pl) => pl.id === state.targetId)
       || state.asteroids.find((a) => a.id === state.targetId);
     if (tgt) {
@@ -694,6 +719,24 @@ export class SpaceRenderer {
       drawUnitHud(pl, pl.callsign, col);
     }
 
+    if (state.dreadnought?.alive) {
+      const dn = state.dreadnought;
+      const sc = this._project(dn.x, dn.y, 3.6);
+      if (sc.visible) {
+        const bw = 130;
+        ctx.fillStyle = 'rgba(15,23,42,0.9)';
+        ctx.fillRect(sc.x - bw / 2, sc.y - 12, bw, 9);
+        ctx.fillStyle = dn.shieldsDown ? '#f43f5e' : '#38bdf8';
+        ctx.fillRect(sc.x - bw / 2, sc.y - 12, bw * Math.max(0, dn.hp / dn.maxHp), 9);
+        ctx.fillStyle = dn.shieldsDown ? '#facc15' : '#7dd3fc';
+        ctx.fillText(dn.shieldsDown ? `🔥 ${dn.name} (VULNERABLE)` : `🛡 ${dn.name} (DESTROY GENERATORS)`, sc.x, sc.y - 18);
+      }
+      for (const nd of dn.nodes) {
+        if (!nd.alive) continue;
+        drawUnitHud(nd, `⚡ ${nd.name}`, '#38bdf8');
+      }
+    }
+
     if (state.targetId) {
       const ast = state.asteroids.find((x) => x.id === state.targetId);
       if (ast) {
@@ -790,6 +833,57 @@ export class SpaceRenderer {
       ctx.arc(state.spaceball.x, state.spaceball.y, 24, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (m.vortices) {
+      for (const v of m.vortices) {
+        ctx.strokeStyle = v.pull > 0 ? 'rgba(56,189,248,0.45)' : 'rgba(192,132,252,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, 44, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    if (state.dreadnought?.alive) {
+      const dn = state.dreadnought;
+      // Giant multi-section 2D Dreadnought Mothership!
+      ctx.save();
+      ctx.translate(dn.x, dn.y);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = dn.shieldsDown ? '#f43f5e' : '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -170);
+      ctx.lineTo(155, -80);
+      ctx.lineTo(190, 90);
+      ctx.lineTo(110, 155);
+      ctx.lineTo(-110, 155);
+      ctx.lineTo(-190, 90);
+      ctx.lineTo(-155, -80);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = dn.shieldsDown ? '#f43f5e' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+      if (!dn.shieldsDown) {
+        ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 215, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      for (const nd of dn.nodes) {
+        if (!nd.alive) continue;
+        ctx.fillStyle = '#0ea5e9';
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
 
     // Asteroids, Boxes, Mines
     for (const ast of state.asteroids) {
@@ -846,15 +940,68 @@ export class SpaceRenderer {
     };
 
     for (const a of state.aliens) {
-      ctx.fillStyle = a.typeId === 'cubikon' ? '#f472b6' : '#f87171';
-      ctx.beginPath();
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.angle);
       if (a.typeId === 'cubikon') {
-        ctx.fillRect(a.x - 18, a.y - 18, 36, 36);
-      } else {
-        ctx.arc(a.x, a.y, Math.max(8, a.size * 0.45), 0, Math.PI * 2);
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-18, -18, 36, 36);
+        ctx.strokeRect(-18, -18, 36, 36);
+      } else if (['interceptor', 'barracuda', 'saboteur', 'annihilator', 'battleray'].includes(a.typeId)) {
+        // Sharp dark/crimson pirate ship 2D silhouette
+        const r = Math.max(12, a.size * 0.55);
+        ctx.fillStyle = '#111827';
+        ctx.strokeStyle = a.typeId === 'battleray' ? '#facc15' : '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r * 1.3, 0);
+        ctx.lineTo(-r * 0.7, -r * 0.9);
+        ctx.lineTo(-r * 0.3, 0);
+        ctx.lineTo(-r * 0.7, r * 0.9);
+        ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+      } else if (a.typeId === 'kristallin' || a.typeId === 'kristallon') {
+        const r = Math.max(10, a.size * 0.48);
+        ctx.fillStyle = '#0284c7';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+          else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const r = Math.max(9, a.size * 0.45);
+        ctx.fillStyle = a.typeId === 'protegit' ? '#f472b6' : '#f87171';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(-r * 0.7, -r * 0.7);
+        ctx.lineTo(-r, 0);
+        ctx.lineTo(-r * 0.7, r * 0.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       }
+      ctx.restore();
       drawBars(a, a.name, '#cbd5e1');
+    }
+
+    if (state.dreadnought?.alive) {
+      const dn = state.dreadnought;
+      drawBars({ x: dn.x, y: dn.y - 165, hp: dn.hp, maxHp: dn.maxHp, shield: 0, maxShield: 0, id: dn.id },
+        dn.shieldsDown ? `🔥 ${dn.name}` : `🛡 ${dn.name}`, dn.shieldsDown ? '#facc15' : '#38bdf8');
+      for (const nd of dn.nodes) {
+        if (nd.alive) drawBars(nd, `⚡ ${nd.name}`, '#38bdf8');
+      }
     }
 
     for (const pl of state.pilots) {
@@ -897,7 +1044,10 @@ export class SpaceRenderer {
     }
 
     // Target reticle & waypoint
-    const tgt = state.aliens.find((a) => a.id === state.targetId)
+    const dn = state.dreadnought?.alive ? state.dreadnought : null;
+    const tgt = (dn && state.targetId === dn.id ? dn : null)
+      || (dn ? dn.nodes.find((n) => n.alive && n.id === state.targetId) : null)
+      || state.aliens.find((a) => a.id === state.targetId)
       || state.pilots.find((pl) => pl.id === state.targetId)
       || state.asteroids.find((a) => a.id === state.targetId);
     if (tgt) {

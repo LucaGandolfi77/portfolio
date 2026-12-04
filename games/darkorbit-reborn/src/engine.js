@@ -120,6 +120,7 @@ export class GameEngine {
       redeemedCodes: {},
       mines: [],
       spaceball: null,
+      dreadnought: null,
       gateId: 'alpha',
       logs: [{ msg: `Welcome aboard, ${callsign || 'Pilot'}!`, color: '#38bdf8' }],
       auction: this._createAuctionState(),
@@ -396,6 +397,7 @@ export class GameEngine {
     s.projectiles = [];
     s.mines = [];
     s.spaceball = null;
+    s.dreadnought = null;
     s.targetId = null;
     s.waypoint = null;
     s.player.vx = 0;
@@ -422,6 +424,16 @@ export class GameEngine {
       for (const spot of m.cubikonSpots) {
         this.spawnCubikonNest(spot.x, spot.y);
       }
+    }
+
+    if (m.battleraySpots) {
+      for (const spot of m.battleraySpots) {
+        this.spawnBattlerayNest(spot.x, spot.y);
+      }
+    }
+
+    if (m.dreadnought) {
+      this.spawnDreadnought(m.dreadnought);
     }
 
     // Spawn faction AI pilots on non-gate, non-jackpot maps (Jackpot spawns its own 90 ships)
@@ -527,6 +539,54 @@ export class GameEngine {
     };
     this.state.pilots.push(pilot);
     return pilot;
+  }
+
+  spawnBattlerayNest(x, y) {
+    const br = this.spawnAlien('battleray', x, y, {
+      homeX: x, homeY: y,
+      protegitTriggered: false, protegitCd: 0, protegitBudget: 12,
+      lastHitTimer: 10, orbitPhase: this.rng() * Math.PI * 2,
+    });
+    for (let i = 0; i < 3; i++) {
+      const ang = (i / 3) * Math.PI * 2;
+      this.spawnAlien('interceptor', x + Math.cos(ang) * 120, y + Math.sin(ang) * 120, {
+        ownerCubikonId: br.id, orbitAngle: ang,
+      });
+    }
+    return br;
+  }
+
+  spawnDreadnought(cfg) {
+    const offsets = [
+      { label: 'Shield Gen · Bow L',   dx: -165, dy: -115 },
+      { label: 'Shield Gen · Bow R',   dx: 165,  dy: -115 },
+      { label: 'Shield Gen · Stern L', dx: -165, dy: 115 },
+      { label: 'Shield Gen · Stern R', dx: 165,  dy: 115 },
+    ];
+    this.state.dreadnought = {
+      id: 'dread_core',
+      name: cfg.name,
+      x: cfg.x,
+      y: cfg.y,
+      hp: cfg.hp,
+      maxHp: cfg.hp,
+      alive: true,
+      shieldsDown: false,
+      fireCd: 1.5,
+      nodes: offsets.map((o, idx) => ({
+        id: `dread_node_${idx}`,
+        name: o.label,
+        x: cfg.x + o.dx,
+        y: cfg.y + o.dy,
+        hp: cfg.nodeHp,
+        maxHp: cfg.nodeHp,
+        shield: cfg.nodeShield,
+        maxShield: cfg.nodeShield,
+        alive: true,
+      })),
+    };
+    this.toast(`⚠ ${cfg.name} detected! Destroy its 4 Shield Generators first!`);
+    return this.state.dreadnought;
   }
 
   spawnCubikonNest(x, y) {
@@ -1342,6 +1402,18 @@ export class GameEngine {
       }
 
       const bounds = this.getMapBounds();
+      if (m.vortices) {
+        for (const v of m.vortices) {
+          const dx = v.x - p.x;
+          const dy = v.y - p.y;
+          const d = Math.hypot(dx, dy);
+          if (d < v.r && d > 20) {
+            const pull = (v.pull / (d * d)) * 42;
+            p.x += (dx / d) * pull * dt;
+            p.y += (dy / d) * pull * dt;
+          }
+        }
+      }
       p.x = clamp(p.x, 40, bounds.width - 40);
       p.y = clamp(p.y, 40, bounds.height - 40);
 
@@ -1364,22 +1436,30 @@ export class GameEngine {
       }
     }
 
-    // Player auto-fire (targets aliens, hostile pilots, spaceball, or asteroids)
+    // Player auto-fire (targets dreadnought nodes/core, aliens, hostile pilots, spaceball, or asteroids)
     if (p.alive && s.autoFire && s.targetId && s.empLockTimer <= 0) {
       const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
       const isBall = s.targetId === 'spaceball' && s.spaceball;
-      const targetAlien = !isBall ? s.aliens.find((a) => a.id === s.targetId) : null;
-      const targetPilot = (!isBall && !targetAlien) ? s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction)) : null;
-      const targetAst = (!isBall && !targetAlien && !targetPilot) ? s.asteroids.find((a) => a.id === s.targetId) : null;
-      const tgt = isBall ? s.spaceball : (targetAlien || targetPilot || targetAst);
+      const dn = s.dreadnought && s.dreadnought.alive ? s.dreadnought : null;
+      const targetNode = dn ? dn.nodes.find((n) => n.alive && n.id === s.targetId) : null;
+      const isDreadCore = dn && s.targetId === dn.id;
+      const targetAlien = (!isBall && !targetNode && !isDreadCore) ? s.aliens.find((a) => a.id === s.targetId) : null;
+      const targetPilot = (!isBall && !targetNode && !isDreadCore && !targetAlien) ? s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction)) : null;
+      const targetAst = (!isBall && !targetNode && !isDreadCore && !targetAlien && !targetPilot) ? s.asteroids.find((a) => a.id === s.targetId) : null;
+      const tgt = isBall ? s.spaceball : (targetNode || (isDreadCore ? dn : null) || targetAlien || targetPilot || targetAst);
+      const effRange = (targetNode || isDreadCore) ? st.maxRange + 130 : st.maxRange;
       if (!tgt) {
         s.targetId = null;
         s.autoFire = false;
-      } else if (dist(p.x, p.y, tgt.x, tgt.y) <= st.maxRange && p.fireCd <= 0) {
+      } else if (dist(p.x, p.y, tgt.x, tgt.y) <= effRange && p.fireCd <= 0) {
         p.fireCd = 1 / st.fireRate;
         p.cloakTimer = 0;
         if (isBall) {
           this.hitSpaceball(s.faction, st.baseLaserDmg);
+        } else if (targetNode) {
+          this.fireLaserAtDreadNode(targetNode, st);
+        } else if (isDreadCore) {
+          this.fireLaserAtDreadCore(dn, st);
         } else if (targetAst) {
           this.mineAsteroid(targetAst);
         } else if (targetPilot) {
@@ -1391,6 +1471,7 @@ export class GameEngine {
     }
 
     s.droneAngle += dt * 1.4;
+    this.updateDreadnought(dt);
     this.updatePet(dt);
     this.updateMines(dt);
     this.updateCbs(dt);
@@ -1506,6 +1587,89 @@ export class GameEngine {
     return { ammo, dmg };
   }
 
+  fireLaserAtDreadNode(node, st) {
+    const s = this.state;
+    const p = s.player;
+    const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st, true);
+    s.lasers.push({ x0: p.x, y0: p.y, x1: node.x, y1: node.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
+    this.damageDreadNode(node, dmg);
+  }
+
+  damageDreadNode(node, rawDmg) {
+    const s = this.state;
+    const dn = s.dreadnought;
+    if (!dn || !node.alive) return;
+    let rem = rawDmg;
+    if (node.shield > 0) {
+      const abs = Math.min(node.shield, Math.round(rem * 0.7));
+      node.shield -= abs;
+      rem -= abs;
+    }
+    node.hp -= rem;
+    this.emit('dmgNum', { x: node.x, y: node.y, amount: rawDmg, color: '#38bdf8' });
+    if (node.hp <= 0) {
+      node.hp = 0;
+      node.alive = false;
+      if (s.targetId === node.id) { s.targetId = null; s.autoFire = false; }
+      this.emit('explosion', { x: node.x, y: node.y, size: 46 });
+      const left = dn.nodes.filter((n) => n.alive).length;
+      if (left === 0) {
+        dn.shieldsDown = true;
+        this.emit('empPulse', { x: dn.x, y: dn.y, radius: 420 });
+        this.toast(`⚡ ${dn.name} SHIELDS DOWN! Attack the Core!`);
+        this.log(`${dn.name} shields collapsed! Core vulnerable!`, '#facc15');
+      } else {
+        this.toast(`Shield Generator destroyed! (${left} remaining)`);
+      }
+    }
+  }
+
+  fireLaserAtDreadCore(dn, st) {
+    const s = this.state;
+    const p = s.player;
+    const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st, true);
+    s.lasers.push({ x0: p.x, y0: p.y, x1: dn.x, y1: dn.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
+    if (!dn.shieldsDown) {
+      this.emit('dmgNum', { x: dn.x, y: dn.y, amount: '🛡 SHIELDED', color: '#38bdf8' });
+      this.toast('Destroy all 4 Shield Generators first!');
+      return;
+    }
+    dn.hp -= dmg;
+    this.emit('dmgNum', { x: dn.x, y: dn.y, amount: dmg, color: '#facc15' });
+    if (dn.hp <= 0) {
+      dn.hp = 0;
+      dn.alive = false;
+      if (s.targetId === dn.id) { s.targetId = null; s.autoFire = false; }
+      s.credits += 250000;
+      s.uridium += 6000;
+      s.logDisks += 12;
+      this.addXp(35000);
+      this.emit('smartbomb', { x: dn.x, y: dn.y, radius: 520 });
+      for (let i = 0; i < 5; i++) {
+        const ang = (i / 5) * Math.PI * 2;
+        s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: dn.x + Math.cos(ang) * 90, y: dn.y + Math.sin(ang) * 90, size: 22 });
+      }
+      this.toast(`🏆 ${dn.name} DESTROYED! +250k CR, +6,000 URI, +12 Disks!`);
+      this.log(`Destroyed ${dn.name}! +6,000 Uridium`, '#facc15');
+    }
+  }
+
+  updateDreadnought(dt) {
+    const s = this.state;
+    const dn = s.dreadnought;
+    const p = s.player;
+    if (!dn || !dn.alive || !p.alive || p.cloakTimer > 0) return;
+    dn.fireCd = Math.max(0, dn.fireCd - dt);
+    const d = dist(dn.x, dn.y, p.x, p.y);
+    if (d < 520 && dn.fireCd <= 0) {
+      dn.fireCd = dn.shieldsDown ? 1.0 : 1.45;
+      s.lasers.push({ x0: dn.x, y0: dn.y, x1: p.x, y1: p.y, color: '#f43f5e', life: 0.22, scale: 2.8 });
+      this.damagePlayer(dn.shieldsDown ? 680 : 480);
+    }
+  }
+
   fireLaserAtAlien(alien, st) {
     const s = this.state;
     const p = s.player;
@@ -1577,29 +1741,30 @@ export class GameEngine {
     alien.lastHitTimer = 0;
     this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#ffffff' });
 
-    // Authentic DarkOrbit Cubikon: unleashes a ring of Protegits on engagement & reinforces during fight
-    if (alien.typeId === 'cubikon' && alien.hp > 0) {
-      const myProtegits = s.aliens.filter((x) => x.typeId === 'protegit' && x.ownerCubikonId === alien.id);
+    // Authentic DarkOrbit Cubikon & Pirate Battleray swarm mechanics
+    if ((alien.typeId === 'cubikon' || alien.typeId === 'battleray') && alien.hp > 0) {
+      const childType = alien.typeId === 'battleray' ? 'interceptor' : 'protegit';
+      const maxSwarm = alien.typeId === 'battleray' ? 6 : 8;
+      const mySwarm = s.aliens.filter((x) => x.typeId === childType && x.ownerCubikonId === alien.id);
       if (!alien.protegitTriggered) {
         alien.protegitTriggered = true;
-        const burst = Math.max(0, 8 - myProtegits.length);
+        const burst = Math.max(0, maxSwarm - mySwarm.length);
         for (let i = 0; i < burst; i++) {
           const ang = (i / Math.max(1, burst)) * Math.PI * 2;
-          this.spawnAlien('protegit', alien.x + Math.cos(ang) * 95, alien.y + Math.sin(ang) * 95, {
+          this.spawnAlien(childType, alien.x + Math.cos(ang) * 95, alien.y + Math.sin(ang) * 95, {
             ownerCubikonId: alien.id,
             orbitAngle: ang,
           });
         }
         alien.protegitCd = 8.0;
-        this.toast('Cubikon unleashed Protegit swarm!');
-        this.log('Cubikon launched Protegit defense ring!', '#f472b6');
-      } else if (myProtegits.length < 8 && (alien.protegitCd || 0) <= 0 && (alien.protegitBudget ?? 16) > 0) {
+        this.toast(`${alien.name} launched ${childType} swarm!`);
+      } else if (mySwarm.length < maxSwarm && (alien.protegitCd || 0) <= 0 && (alien.protegitBudget ?? 12) > 0) {
         alien.protegitCd = 7.0;
-        const addCount = Math.min(3, 8 - myProtegits.length, alien.protegitBudget ?? 16);
-        alien.protegitBudget = (alien.protegitBudget ?? 16) - addCount;
+        const addCount = Math.min(3, maxSwarm - mySwarm.length, alien.protegitBudget ?? 12);
+        alien.protegitBudget = (alien.protegitBudget ?? 12) - addCount;
         for (let i = 0; i < addCount; i++) {
           const ang = this.rng() * Math.PI * 2;
-          this.spawnAlien('protegit', alien.x + Math.cos(ang) * 90, alien.y + Math.sin(ang) * 90, {
+          this.spawnAlien(childType, alien.x + Math.cos(ang) * 90, alien.y + Math.sin(ang) * 90, {
             ownerCubikonId: alien.id,
             orbitAngle: ang,
           });
@@ -1625,7 +1790,13 @@ export class GameEngine {
       this.checkQuests();
       this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
 
-      if (alien.typeId === 'cubikon') {
+      // Barracuda pirate kamikaze explosion on death
+      if (def.kamikaze && s.player.alive && dist(alien.x, alien.y, s.player.x, s.player.y) < 160) {
+        this.emit('smartbomb', { x: alien.x, y: alien.y, radius: 160 });
+        this.damagePlayer(Math.max(1, Math.round(s.player.hp * 0.16)));
+      }
+
+      if (alien.typeId === 'cubikon' || alien.typeId === 'battleray') {
         s.logDisks += 2;
         for (let k = 0; k < 3; k++) {
           const ang = (k / 3) * Math.PI * 2;
@@ -1863,6 +2034,7 @@ export class GameEngine {
           a.attackAnim = 0.4;
           s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f43f5e', life: 0.14 });
           this.damagePlayer(a.dmg);
+          if (ALIENS[a.typeId]?.slows) s.slowTimer = Math.max(s.slowTimer, 2.5);
         }
       } else {
         a.x += Math.cos(a.angle) * a.speed * 0.35 * dt;

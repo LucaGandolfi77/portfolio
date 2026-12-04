@@ -285,3 +285,31 @@ test('stationary auto-repair, halved speed, and max-upgraded laser beamScale', (
   e.state.skills.fatLaser = 5;
   assert.ok(e.getComputedStats().beamScale > baseScale + 1.5, 'Maxed lasers scale beam size up');
 });
+
+test('Pirate maps (5-1, 5-3), Strange sectors (M-1, V-0), and Multi-Part Dreadnought (X-9)', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Raider', 'mmo');
+  e.buildMapEntities('5-3');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'battleray'), 'Pirate 5-3 spawns Battleray carriers');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'interceptor'), 'Battleray has Pirate Interceptors');
+
+  // Strange Mirror Nebula M-1
+  e.buildMapEntities('M-1');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'cubikon'), 'M-1 Mirror Nebula populates properly');
+
+  // Giant Dreadnought X-9: core shielded until all 4 shield generators are destroyed
+  e.buildMapEntities('X-9');
+  const dn = e.state.dreadnought;
+  assert.ok(dn && dn.nodes.length === 4, 'X-9 spawns Giant Dreadnought with 4 shield generators');
+  const hp0 = dn.hp;
+  e.fireLaserAtDreadCore(dn, e.getComputedStats());
+  assert.equal(dn.hp, hp0, 'Dreadnought core takes 0 damage while shield generators are alive');
+
+  // Destroy all 4 shield generators -> shields drop -> core takes damage!
+  for (const nd of dn.nodes) {
+    e.damageDreadNode(nd, 999999);
+  }
+  assert.equal(dn.shieldsDown, true, 'All 4 generators destroyed drops Dreadnought shields');
+  e.fireLaserAtDreadCore(dn, e.getComputedStats());
+  assert.ok(dn.hp < hp0, 'Dreadnought core takes damage once shields are down');
+});

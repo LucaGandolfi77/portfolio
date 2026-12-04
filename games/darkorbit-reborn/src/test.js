@@ -158,6 +158,18 @@ export function runSelfTests() {
     assert(e.getComputedStats().beamScale >= 2.2, 'Upgraded lasers thicken beam');
   });
 
+  check('15. Pirate sectors & Multi-Part Giant Dreadnought (X-9)', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('TitanKiller', 'mmo');
+    e.buildMapEntities('5-3');
+    assert(e.state.aliens.some((a) => a.typeId === 'battleray'), '5-3 has Pirate Battleray');
+    e.buildMapEntities('X-9');
+    const dn = e.state.dreadnought;
+    assert(dn && dn.nodes.length === 4 && !dn.shieldsDown, 'X-9 Dreadnought spawned with 4 generators');
+    for (const nd of dn.nodes) e.damageDreadNode(nd, 999999);
+    assert(dn.shieldsDown === true, 'Destroying all 4 nodes disables Dreadnought shields');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

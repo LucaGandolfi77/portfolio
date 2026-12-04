@@ -161,17 +161,27 @@ function updateHUD() {
   el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
 
-  // Target Inspector
-  const tgt = s.aliens.find((a) => a.id === s.targetId) || s.pilots.find((pl) => pl.id === s.targetId);
+  // Target Inspector (supports Dreadnought nodes/core, aliens, rival pilots)
+  const dn = s.dreadnought?.alive ? s.dreadnought : null;
+  const tgt = (dn ? dn.nodes.find((n) => n.alive && n.id === s.targetId) : null)
+    || (dn && s.targetId === dn.id ? dn : null)
+    || s.aliens.find((a) => a.id === s.targetId)
+    || s.pilots.find((pl) => pl.id === s.targetId);
   const ti = el('targetInspector');
   if (tgt) {
     ti.classList.remove('hidden');
     el('tgtName').textContent = tgt.isPilot ? tgt.callsign : tgt.name;
-    el('tgtTag').textContent = tgt.isPilot ? (tgt.faction === s.faction ? 'ALLY' : 'HOSTILE') : 'ALIEN';
+    el('tgtTag').textContent = tgt.id?.startsWith('dread_node')
+      ? 'SHIELD GEN'
+      : tgt.id === 'dread_core'
+        ? (dn.shieldsDown ? 'VULNERABLE' : 'SHIELDED')
+        : tgt.isPilot
+          ? (tgt.faction === s.faction ? 'ALLY' : 'HOSTILE')
+          : 'ALIEN';
     el('tgtHpBar').style.width = `${Math.max(0, Math.min(100, (tgt.hp / Math.max(1, tgt.maxHp)) * 100))}%`;
     el('tgtHpVal').textContent = formatCompact(tgt.hp);
-    el('tgtShdBar').style.width = `${tgt.maxShield > 0 ? Math.max(0, Math.min(100, (tgt.shield / tgt.maxShield) * 100)) : 0}%`;
-    el('tgtShdVal').textContent = formatCompact(tgt.shield);
+    el('tgtShdBar').style.width = `${(tgt.maxShield || 0) > 0 ? Math.max(0, Math.min(100, (tgt.shield / tgt.maxShield) * 100)) : 0}%`;
+    el('tgtShdVal').textContent = formatCompact(tgt.shield || 0);
   } else {
     ti.classList.add('hidden');
   }
@@ -251,9 +261,13 @@ function drawMinimap(s, m) {
     ctx.arc(pt.x * sx, pt.y * sy, 3.5, 0, Math.PI * 2);
     ctx.stroke();
   }
+  if (s.dreadnought?.alive) {
+    ctx.fillStyle = s.dreadnought.shieldsDown ? '#f43f5e' : '#facc15';
+    ctx.fillRect(s.dreadnought.x * sx - 5, s.dreadnought.y * sy - 5, 10, 10);
+  }
   for (const a of s.aliens) {
-    if (a.typeId === 'cubikon') {
-      ctx.fillStyle = '#f472b6';
+    if (a.typeId === 'cubikon' || a.typeId === 'battleray') {
+      ctx.fillStyle = a.typeId === 'battleray' ? '#facc15' : '#f472b6';
       ctx.fillRect(a.x * sx - 2.5, a.y * sy - 2.5, 5, 5);
     } else {
       ctx.fillStyle = a.typeId === 'protegit' ? '#fbcfe8' : '#ef4444';
@@ -750,6 +764,19 @@ function wireEvents() {
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
     const s = engine.state;
+    if (s.dreadnought?.alive) {
+      const hitNode = s.dreadnought.nodes.find((n) => n.alive && Math.hypot(n.x - wp.x, n.y - wp.y) < 58);
+      if (hitNode) {
+        s.targetId = hitNode.id;
+        s.autoFire = true;
+        return;
+      }
+      if (Math.hypot(s.dreadnought.x - wp.x, s.dreadnought.y - wp.y) < 130) {
+        s.targetId = s.dreadnought.id;
+        s.autoFire = true;
+        return;
+      }
+    }
     if (s.spaceball && Math.hypot(s.spaceball.x - wp.x, s.spaceball.y - wp.y) < 55) {
       s.targetId = 'spaceball';
       s.autoFire = true;
