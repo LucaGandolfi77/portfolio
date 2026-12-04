@@ -163,6 +163,7 @@ export const MAPS = {
     id: '1-2', name: '1-2 · Crossroads Hub', reqLevel: 2, faction: null, planet: 'planet_earth',
     station: { x: 1800, y: 1300 },
     aliens: ['lordakia', 'saimon', 'mordon', 'devolarium'], alienCount: 18,
+    cubikonSpots: [{ x: 920, y: 650 }, { x: 2680, y: 1950 }],
     ores: ['prometium', 'endurium', 'terbium'], rockCount: 34,
     bgTint: 0x0c1026,
     portals: [
@@ -179,6 +180,7 @@ export const MAPS = {
     station: null,
     blackHole: { x: 1800, y: 1300, horizon: 135, pull: 92000, falloff: 760, richRadius: 480 },
     aliens: ['sibelon', 'kristallin', 'kristallon'], alienCount: 16,
+    cubikonSpots: [{ x: 750, y: 650 }, { x: 2850, y: 1950 }],
     ores: ['terbium', 'palladium'], rockCount: 36,
     bgTint: 0x160926,
     portals: [{ id: 'p-44-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
@@ -186,7 +188,11 @@ export const MAPS = {
   '???': {
     id: '???', name: '??? · Rift Anomaly', reqLevel: 7, faction: null, planet: 'planet_nebula',
     station: null,
-    aliens: ['kristallin', 'kristallon', 'cubikon'], alienCount: 14,
+    aliens: ['kristallin', 'kristallon'], alienCount: 14,
+    cubikonSpots: [
+      { x: 780, y: 620 }, { x: 2820, y: 620 },
+      { x: 780, y: 1980 }, { x: 2820, y: 1980 },
+    ],
     ores: ['terbium', 'palladium'], rockCount: 24,
     bgTint: 0x1b0b22,
     portals: [{ id: 'p-qq-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
@@ -237,6 +243,7 @@ export const QUESTS = [
   { id: 'q4', type: 'kill', target: 'lordakia', goal: 5, reward: { credits: 14000, uridium: 120, xp: 1500 }, titleEn: 'Sector Patrol: Eliminate 5 Lordakia', titleIt: 'Pattuglia: Elimina 5 Lordakia' },
   { id: 'q5', type: 'kill', target: 'saimon',   goal: 5, reward: { credits: 28000, uridium: 220, xp: 3200 }, titleEn: 'Crossroads Sweep: Destroy 5 Saimon', titleIt: 'Crocevia: Distruggi 5 Saimon' },
   { id: 'q6', type: 'gate', target: null,       goal: 1, reward: { credits: 80000, uridium: 600, xp: 9000 }, titleEn: 'Conquer Galaxy Gate Alpha', titleIt: 'Completa il Galaxy Gate Alpha' },
+  { id: 'q7', type: 'kill', target: 'cubikon',  goal: 1, reward: { credits: 150000, uridium: 1000, xp: 18000 }, titleEn: 'Hive Breaker: Destroy 1 Cubikon', titleIt: 'Cacciatore di Cubikon: Distruggi 1 Cubikon' },
 ];
 
 export const RANKS = [

@@ -360,6 +360,13 @@ export class GameEngine {
       this.spawnAlien(type);
     }
 
+    // Dedicated Cubikon nests (with orbiting Protegit guard rings)
+    if (m.cubikonSpots) {
+      for (const spot of m.cubikonSpots) {
+        this.spawnCubikonNest(spot.x, spot.y);
+      }
+    }
+
     // Spawn faction AI pilots on non-gate, non-jackpot maps (Jackpot spawns its own 90 ships)
     if (!m.isGate && !m.isJackpot) {
       this._populateMapPilots(m);
@@ -456,6 +463,27 @@ export class GameEngine {
     };
     this.state.pilots.push(pilot);
     return pilot;
+  }
+
+  spawnCubikonNest(x, y) {
+    const cubi = this.spawnAlien('cubikon', x, y, {
+      homeX: x,
+      homeY: y,
+      protegitTriggered: false,
+      protegitCd: 0,
+      protegitBudget: 16,
+      lastHitTimer: 10,
+      orbitPhase: this.rng() * Math.PI * 2,
+    });
+    // Spawn 4 initial sentinel Protegits orbiting the Cubikon
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2;
+      this.spawnAlien('protegit', x + Math.cos(ang) * 110, y + Math.sin(ang) * 110, {
+        ownerCubikonId: cubi.id,
+        orbitAngle: ang,
+      });
+    }
+    return cubi;
   }
 
   spawnAlien(typeId, x, y, extra = {}) {
@@ -1309,11 +1337,37 @@ export class GameEngine {
       rem -= absorbed;
     }
     alien.hp -= rem;
+    alien.lastHitTimer = 0;
     this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#ffffff' });
 
-    // Cubikon spawns Protegit swarm when damaged
-    if (alien.typeId === 'cubikon' && alien.hp > 0 && s.aliens.filter((x) => x.typeId === 'protegit').length < 6 && this.rng() < 0.28) {
-      this.spawnAlien('protegit', alien.x + (this.rng() - 0.5) * 90, alien.y + (this.rng() - 0.5) * 90);
+    // Authentic DarkOrbit Cubikon: unleashes a ring of Protegits on engagement & reinforces during fight
+    if (alien.typeId === 'cubikon' && alien.hp > 0) {
+      const myProtegits = s.aliens.filter((x) => x.typeId === 'protegit' && x.ownerCubikonId === alien.id);
+      if (!alien.protegitTriggered) {
+        alien.protegitTriggered = true;
+        const burst = Math.max(0, 8 - myProtegits.length);
+        for (let i = 0; i < burst; i++) {
+          const ang = (i / Math.max(1, burst)) * Math.PI * 2;
+          this.spawnAlien('protegit', alien.x + Math.cos(ang) * 95, alien.y + Math.sin(ang) * 95, {
+            ownerCubikonId: alien.id,
+            orbitAngle: ang,
+          });
+        }
+        alien.protegitCd = 8.0;
+        this.toast('Cubikon unleashed Protegit swarm!');
+        this.log('Cubikon launched Protegit defense ring!', '#f472b6');
+      } else if (myProtegits.length < 8 && (alien.protegitCd || 0) <= 0 && (alien.protegitBudget ?? 16) > 0) {
+        alien.protegitCd = 7.0;
+        const addCount = Math.min(3, 8 - myProtegits.length, alien.protegitBudget ?? 16);
+        alien.protegitBudget = (alien.protegitBudget ?? 16) - addCount;
+        for (let i = 0; i < addCount; i++) {
+          const ang = this.rng() * Math.PI * 2;
+          this.spawnAlien('protegit', alien.x + Math.cos(ang) * 90, alien.y + Math.sin(ang) * 90, {
+            ownerCubikonId: alien.id,
+            orbitAngle: ang,
+          });
+        }
+      }
     }
 
     if (alien.hp <= 0) {
@@ -1334,12 +1388,22 @@ export class GameEngine {
       this.checkQuests();
       this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
 
-      if (this.rng() < 0.45) {
+      if (alien.typeId === 'cubikon') {
+        for (let k = 0; k < 3; k++) {
+          const ang = (k / 3) * Math.PI * 2;
+          s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: alien.x + Math.cos(ang) * 35, y: alien.y + Math.sin(ang) * 35, size: 20 });
+        }
+        this.toast('Cubikon destroyed! 3 Booty Boxes dropped!');
+        this.log('Cubikon hive destroyed! +420 URI', '#f472b6');
+      } else if (this.rng() < 0.45) {
         s.boxes.push({ id: `box_${this.nextId++}`, kind: 'cargoBox', x: alien.x, y: alien.y, size: 20 });
       }
 
       const m = MAPS[s.mapId];
-      if (!m.isGate && !alien.isRoyaleBot && !alien.isRaider && !def.isBoss && alien.typeId !== 'protegit' && m.aliens.length) {
+      if (alien.typeId === 'cubikon' && !m.isGate && !m.isJackpot && alien.homeX != null) {
+        // Respawn Cubikon nest after kill on regular maps
+        this.spawnCubikonNest(alien.homeX, alien.homeY);
+      } else if (!m.isGate && !alien.isRoyaleBot && !alien.isRaider && !def.isBoss && alien.typeId !== 'protegit' && m.aliens.length) {
         const nextType = m.aliens[Math.floor(this.rng() * m.aliens.length)];
         this.spawnAlien(nextType);
       }
@@ -1500,9 +1564,64 @@ export class GameEngine {
   updateAliens(dt, m) {
     const s = this.state;
     const p = s.player;
+    const bounds = this.getMapBounds();
     for (const a of s.aliens) {
       a.fireCd = Math.max(0, a.fireCd - dt);
       a.attackAnim = Math.max(0, a.attackAnim - dt);
+      if (a.protegitCd > 0) a.protegitCd = Math.max(0, a.protegitCd - dt);
+      if (a.lastHitTimer != null) a.lastHitTimer += dt;
+
+      // Cubikon slow hover patrol + out-of-combat shield regen (classic DarkOrbit)
+      if (a.typeId === 'cubikon') {
+        a.orbitPhase = (a.orbitPhase || 0) + dt * 0.35;
+        if (a.homeX != null) {
+          a.x = a.homeX + Math.cos(a.orbitPhase) * 90;
+          a.y = a.homeY + Math.sin(a.orbitPhase) * 90;
+        }
+        if ((a.lastHitTimer ?? 10) > 5.0 && a.shield < a.maxShield) {
+          a.shield = Math.min(a.maxShield, a.shield + 900 * dt);
+        }
+        const dP = dist(a.x, a.y, p.x, p.y);
+        if (a.protegitTriggered && p.alive && p.cloakTimer <= 0 && dP <= 320 && a.fireCd <= 0) {
+          a.fireCd = 1.6;
+          a.attackAnim = 0.4;
+          s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f472b6', life: 0.16 });
+          this.damagePlayer(a.dmg);
+        }
+        continue;
+      }
+
+      // Protegit orbits its Cubikon when idle, aggressively swarms attackers when Cubikon is engaged
+      if (a.typeId === 'protegit' && a.ownerCubikonId) {
+        const owner = s.aliens.find((x) => x.id === a.ownerCubikonId);
+        const dP = dist(a.x, a.y, p.x, p.y);
+        const canSee = p.alive && p.cloakTimer <= 0 && (!m.station || dist(p.x, p.y, m.station.x, m.station.y) > 220);
+        if (owner && !owner.protegitTriggered && dP > 240) {
+          a.orbitAngle = (a.orbitAngle || 0) + dt * 1.4;
+          const tx = owner.x + Math.cos(a.orbitAngle) * 115;
+          const ty = owner.y + Math.sin(a.orbitAngle) * 115;
+          a.angle = Math.atan2(ty - a.y, tx - a.x);
+          a.x += (tx - a.x) * Math.min(1, dt * 4);
+          a.y += (ty - a.y) * Math.min(1, dt * 4);
+          continue;
+        }
+        if (canSee && (dP < 520 || (owner && owner.protegitTriggered && dP < 680))) {
+          const ang = Math.atan2(p.y - a.y, p.x - a.x);
+          a.angle = ang;
+          if (dP > 170) {
+            a.x += Math.cos(ang) * a.speed * dt;
+            a.y += Math.sin(ang) * a.speed * dt;
+          }
+          if (dP <= 240 && a.fireCd <= 0) {
+            a.fireCd = 0.85;
+            a.attackAnim = 0.3;
+            s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f472b6', life: 0.12 });
+            this.damagePlayer(a.dmg);
+          }
+          continue;
+        }
+      }
+
       const d = dist(a.x, a.y, p.x, p.y);
       const canSeePlayer = p.alive && p.cloakTimer <= 0 && (!m.station || dist(p.x, p.y, m.station.x, m.station.y) > 220);
 
@@ -1522,10 +1641,10 @@ export class GameEngine {
       } else {
         a.x += Math.cos(a.angle) * a.speed * 0.35 * dt;
         a.y += Math.sin(a.angle) * a.speed * 0.35 * dt;
-        if (a.x < 120 || a.x > WORLD.WIDTH - 120 || a.y < 120 || a.y > WORLD.HEIGHT - 120) {
+        if (a.x < 120 || a.x > bounds.width - 120 || a.y < 120 || a.y > bounds.height - 120) {
           a.angle += Math.PI * 0.75;
-          a.x = clamp(a.x, 120, WORLD.WIDTH - 120);
-          a.y = clamp(a.y, 120, WORLD.HEIGHT - 120);
+          a.x = clamp(a.x, 120, bounds.width - 120);
+          a.y = clamp(a.y, 120, bounds.height - 120);
         }
       }
     }

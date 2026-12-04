@@ -182,3 +182,19 @@ test('smartbomb deals 20% remaining HP and Jackpot 30x3 transitions to FFA & vic
   assert.equal(e.state.event.won, true);
   assert.ok(e.state.credits >= cr0 + 500000);
 });
+
+test('Cubikon nests spawn with sentinel Protegits and unleash 8-Protegit defense ring on hit', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('CubiHunter', 'mmo');
+  e.buildMapEntities('1-2');
+  const cubis = e.state.aliens.filter((a) => a.typeId === 'cubikon');
+  assert.equal(cubis.length, 2, 'Sector 1-2 has 2 Cubikon nests');
+  const cubi = cubis[0];
+  const initialProts = e.state.aliens.filter((a) => a.typeId === 'protegit' && a.ownerCubikonId === cubi.id);
+  assert.equal(initialProts.length, 4, '4 sentinel Protegits orbit Cubikon');
+
+  // Engaging Cubikon triggers full 8-Protegit swarm
+  e.damageAlien(cubi, 1000, 'laser');
+  const swarmProts = e.state.aliens.filter((a) => a.typeId === 'protegit' && a.ownerCubikonId === cubi.id);
+  assert.equal(swarmProts.length, 8, 'Cubikon unleashes 8-Protegit defense ring');
+});

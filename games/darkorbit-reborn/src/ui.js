@@ -236,9 +236,14 @@ function drawMinimap(s, m) {
     ctx.arc(pt.x * sx, pt.y * sy, 3.5, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.fillStyle = '#ef4444';
   for (const a of s.aliens) {
-    ctx.fillRect(a.x * sx - 1, a.y * sy - 1, 2.2, 2.2);
+    if (a.typeId === 'cubikon') {
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(a.x * sx - 2.5, a.y * sy - 2.5, 5, 5);
+    } else {
+      ctx.fillStyle = a.typeId === 'protegit' ? '#fbcfe8' : '#ef4444';
+      ctx.fillRect(a.x * sx - 1, a.y * sy - 1, 2.2, 2.2);
+    }
   }
   for (const pl of s.pilots) {
     ctx.fillStyle = pl.faction === s.faction ? '#4ade80' : '#fb923c';
