@@ -98,3 +98,6 @@ body.wardrobe #hint{display:none}
 #ach li.done{color:var(--yel)}#ach li{opacity:.8}#ach li.done{opacity:1}
 #toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 56px);background:var(--panel);border:1.5px solid var(--yel);border-radius:999px;padding:9px 16px;font:800 14px system-ui,sans-serif;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 body.wardrobe #menu{max-height:42vh}
+
+#zone2{position:absolute;left:0;right:0;top:0;height:42%;pointer-events:auto;touch-action:none;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(env(safe-area-inset-top) + 10px);font:700 12px system-ui,sans-serif;opacity:.55;border-bottom:2px dashed rgba(255,255,255,.3);z-index:2}
+#zone2.hidden{display:none}

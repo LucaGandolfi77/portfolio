@@ -2,7 +2,7 @@
   "id": "rally-beans",
   "name": "Rally Beans: Air Tennis",
   "type": "game",
-  "version": "0.9.0",
-  "status": "prototype",
+  "version": "1.0.0",
+  "status": "stable",
   "releaseDate": "2026-12-04"
 }

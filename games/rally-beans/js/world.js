@@ -111,6 +111,7 @@ export async function createWorld(canvas) {
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.012; scene.add(shadow);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.visible = false; scene.add(ring);
+  const ring2 = ring.clone(); ring2.material = ring.material.clone(); ring2.visible = false; scene.add(ring2);
 
   const TRAIL = 28, trailPos = new Float32Array(TRAIL * 3), trailGeo = new THREE.BufferGeometry();
   trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
@@ -172,6 +173,12 @@ export async function createWorld(canvas) {
       const r = 0.45 + 1.9 * k; ring.scale.set(r, r, r);
       const near = Math.abs(left * 1000) <= game.win.perfect; ring.material.color.setHex(near ? 0x6dff8a : left < 0 ? 0xff6b6b : 0xffffff);
     } else ring.visible = false;
+    if (v.ring2) {                                                    // two-player match: the far player's timing ring
+      const left = (v.ring2.tc - now) / 1000, k = clamp(left / (Math.max(300, v.ring2.lead) / 1000), 0, 1);
+      ring2.visible = true; ring2.position.set(opp.root.position.x, 0.02, opp.root.position.z);
+      const r = 0.45 + 1.9 * k; ring2.scale.set(r, r, r);
+      ring2.material.color.setHex(Math.abs(left * 1000) <= game.win.perfect ? 0x6dff8a : left < 0 ? 0xff6b6b : 0xffb36b);
+    } else ring2.visible = false;
     if (pLife > 0) {
       pLife -= dt; parts.visible = pLife > 0; parts.material.opacity = clamp(pLife / 0.5, 0, 1);
       for (let i = 0; i < PN; i++) { pVel[i * 3 + 1] -= 9 * dt; for (let a = 0; a < 3; a++) pPos[i * 3 + a] += pVel[i * 3 + a] * dt; }

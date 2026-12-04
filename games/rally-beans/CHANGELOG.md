@@ -10,6 +10,17 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [1.0.0] - 2026-12-04
+
+### Added
+
+- Due giocatori (milestone M11): partita in locale con la metà alta dello schermo per il secondo giocatore (swipe con un proprio rilevatore), anello
+  di tempismo anche per lui, nomi P1/P2 e risultato senza rating. La camera con due corpi non è inclusa.
+- Modalità party: Hot Ball (palla più veloce a ogni colpo), potenziamenti per scambio (racchetta gigante, rallentatore, palle turbo, palla fantasma),
+  gravità a sorpresa tra un punto e l'altro e Caos con tutto insieme; valide anche contro l'avversario del computer.
+- Il gioco passa allo stato stabile (1.0.0).
+- Test: partita a due, lati speculari, Hot Ball, potenziamenti, gravità, traduzioni degli annunci; e2e per partita a due.
+
 ## [0.9.0] - 2026-12-04
 
 ### Added

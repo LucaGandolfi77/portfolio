@@ -57,6 +57,9 @@ const EN = {
     spin: (n) => `Try both: swing upwards for topspin, then chop downwards for a slice (${n} of 2).`, done: 'Tutorial done. You are ready: try the World Tour!'
   },
   diff: { label: 'Difficulty', easy: 'Easy', normal: 'Normal', hard: 'Hard' },
+  party: { off: 'Off', hot: 'Hot Ball', power: 'Power-ups', gravity: 'Gravity', chaos: 'Chaos' },
+  vsWin: (n, a, b) => `Player ${n} wins ${a}–${b}!`,
+  power: { wide: 'Big racket', slow: 'Slow motion', turbo: 'Turbo balls', ghost: 'Ghost ball' },
   gear: {
     title: 'Wardrobe', skin: 'Colour', hat: 'Hat', racket: 'Racket', none: 'None', locked: 'Locked', unlockedBy: 'Unlocked by',
     items: { 'skin:orange': 'Orange', 'skin:sky': 'Sky', 'skin:mint': 'Mint', 'skin:lilac': 'Lilac', 'skin:rose': 'Rose', 'skin:gold': 'Gold', 'skin:snow': 'Snow', 'skin:ink': 'Ink',
@@ -88,7 +91,7 @@ const EN = {
     tutorial_done: ['Student', 'Finish the tutorial.']
   },
   ui: {
-    tour: 'World Tour', quickT: 'Quick Match', train: 'Training', daily: 'Daily', bean: 'Bean',
+    tour: 'World Tour', quickT: 'Quick Match', train: 'Training', daily: 'Daily', bean: 'Bean', players: 'Players', solo: '1 player', duo: '2 players', party: 'Party mode', p2zone: 'Player 2: swipe here',
     opp: 'Opponent', court: 'Court', length: 'Match length', len1: '1 game', len3: '3 games', len6: 'Full set',
     retry: 'Try again', errorPointer: 'Play with swipes', recal: 'Recalibrate', seated: 'Seated', replay: '▶ Replay',
     target: 'Target Rally', serve: 'Serve Lab', playDaily: "Play today's challenge", left: 'Left', right: 'Right', handWord: 'hand',
@@ -165,6 +168,9 @@ const IT = {
     spin: (n) => `Prova entrambi: colpo verso l’alto per il topspin, poi taglio verso il basso per lo slice (${n} su 2).`, done: 'Tutorial finito. Sei pronto: prova il World Tour!'
   },
   diff: { label: 'Difficoltà', easy: 'Facile', normal: 'Normale', hard: 'Difficile' },
+  party: { off: 'No', hot: 'Palla calda', power: 'Potenziamenti', gravity: 'Gravità', chaos: 'Caos' },
+  vsWin: (n, a, b) => `Vince il giocatore ${n} ${a}–${b}!`,
+  power: { wide: 'Racchetta gigante', slow: 'Rallentatore', turbo: 'Palle turbo', ghost: 'Palla fantasma' },
   gear: {
     title: 'Guardaroba', skin: 'Colore', hat: 'Cappello', racket: 'Racchetta', none: 'Nessuno', locked: 'Bloccato', unlockedBy: 'Si sblocca con',
     items: { 'skin:orange': 'Arancio', 'skin:sky': 'Cielo', 'skin:mint': 'Menta', 'skin:lilac': 'Lilla', 'skin:rose': 'Rosa', 'skin:gold': 'Oro', 'skin:snow': 'Neve', 'skin:ink': 'Inchiostro',
@@ -196,7 +202,7 @@ const IT = {
     tutorial_done: ['Studente', 'Finisci il tutorial.']
   },
   ui: {
-    tour: 'World Tour', quickT: 'Partita veloce', train: 'Allenamento', daily: 'Del giorno', bean: 'Bean',
+    tour: 'World Tour', quickT: 'Partita veloce', train: 'Allenamento', daily: 'Del giorno', bean: 'Bean', players: 'Giocatori', solo: '1 giocatore', duo: '2 giocatori', party: 'Modalità party', p2zone: 'Giocatore 2: scorri qui',
     opp: 'Avversario', court: 'Campo', length: 'Durata', len1: '1 game', len3: '3 game', len6: 'Set intero',
     retry: 'Riprova', errorPointer: 'Gioca con gli swipe', recal: 'Ricalibra', seated: 'Seduto', replay: '▶ Replay',
     target: 'Target Rally', serve: 'Laboratorio servizio', playDaily: 'Gioca la sfida di oggi', left: 'Sinistra', right: 'Destra', handWord: 'mano',
@@ -256,7 +262,10 @@ export const oppName = (id) => (S.opps[id] || [id, ''])[0];
 export const oppBlurb = (id) => (S.opps[id] || [id, ''])[1];
 /** Translates the English announcement texts the match engine emits (the engine stays language-free in tests). */
 export function say(text) {
-  if (lang !== 'it' || typeof text !== 'string') return text;
+  if (typeof text !== 'string') return text;
+  let m = /^Power-up: (\w+)$/.exec(text); if (m) return `${lang === 'it' ? 'Potenziamento' : 'Power-up'}: ${(S.power[m[1]] || m[1])}`;
+  m = /^Gravity: ([\d.]+)$/.exec(text); if (m) return `${lang === 'it' ? 'Gravità' : 'Gravity'}: ${m[1]}`;
+  if (lang !== 'it') return text;
   if (S.say[text]) return S.say[text];
   for (const [re, f] of IT.sayPat) { const m = re.exec(text); if (m) return f(...m.slice(1)); }
   return text;

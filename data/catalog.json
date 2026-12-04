@@ -1879,9 +1879,9 @@
       "id": "rally-beans",
       "type": "game",
       "title": "Rally Beans: Air Tennis",
-      "version": "0.9.0",
-      "status": "prototype",
-      "statusLabel": "Prototype",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
       "updated": "2026-12-04",
       "url": "games/rally-beans/",
       "dir": "games/rally-beans",
@@ -1889,7 +1889,7 @@
       "readme": "games/rally-beans/README.md",
       "changelog": "games/rally-beans/CHANGELOG.md",
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/rally-beans/CHANGELOG.md",
-      "preRelease": true,
+      "preRelease": false,
       "pwa": {
         "manifest": "games/rally-beans/manifest.webmanifest",
         "serviceWorker": "games/rally-beans/sw.js"

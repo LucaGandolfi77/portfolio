@@ -46,6 +46,7 @@
 </section>
 
 <div id="hud" class="hidden">
+  <div id="zone2" class="hidden"><span data-i18n="ui.p2zone">Player 2: swipe here</span></div>
   <div id="hint" aria-live="polite"></div>
   <div id="prog"><i></i></div>
   <div id="last"></div>
@@ -62,6 +63,10 @@
     <div id="tabs" role="tablist"><button class="chip sel" data-tab="tour" data-i18n="ui.tour">World Tour</button><button class="chip" data-tab="quick" data-i18n="ui.quickT">Quick Match</button><button class="chip" data-tab="train" data-i18n="ui.train">Training</button><button class="chip" data-tab="bean" data-i18n="ui.bean">Bean</button><button class="chip" data-tab="daily" data-i18n="ui.daily">Daily</button></div>
     <div class="panel" id="p-tour"><div id="fx-list"></div></div>
     <div class="panel hidden" id="p-quick">
+      <p class="lbl" data-i18n="ui.players">Players</p>
+      <div class="row" id="vs-chips"><button class="chip sel" data-vs="0" data-i18n="ui.solo">1 player</button><button class="chip" data-vs="1" data-i18n="ui.duo">2 players</button></div>
+      <p class="lbl" data-i18n="ui.party">Party mode</p>
+      <div class="row" id="party-chips"><button class="chip sel" data-party="off" data-i18n="party.off">Off</button><button class="chip" data-party="hot" data-i18n="party.hot">Hot Ball</button><button class="chip" data-party="power" data-i18n="party.power">Power-ups</button><button class="chip" data-party="gravity" data-i18n="party.gravity">Gravity</button><button class="chip" data-party="chaos" data-i18n="party.chaos">Chaos</button></div>
       <p class="lbl" data-i18n="ui.opp">Opponent</p><div class="row" id="opp-chips"></div>
       <p class="lbl" data-i18n="ui.court">Court</p>
       <div class="row" id="court-chips"><button class="chip sel" data-court="hard" data-i18n="courtChip.hard">Rooftop (hard)</button><button class="chip" data-court="clay" data-i18n="courtChip.clay">Clay Piazza</button><button class="chip" data-court="beach" data-i18n="courtChip.beach">Beach (wind)</button><button class="chip" data-court="neon" data-i18n="courtChip.neon">Neon Night</button><button class="chip" data-court="chalet" data-i18n="courtChip.chalet">Snowy Chalet</button><button class="chip" data-court="moon" data-i18n="courtChip.moon">Moon (low g)</button></div>

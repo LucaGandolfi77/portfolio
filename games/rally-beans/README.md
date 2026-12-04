@@ -1,9 +1,9 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.9.0`<br>
-**Stato:** Prototype<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Versione:** `1.0.0`<br>
+**Stato:** Stable<br>
+**Ultimo aggiornamento:** 2026-12-04
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.9.0`
+`1.0.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -20,7 +20,7 @@ Play tennis with your hand as the racket. The camera reads your body **on your d
 recorded or uploaded) and a toy-like Bean copies your swing. Inspired by the pick-up-and-play feel of
 motion-controlled sports games, with original characters and courts.
 
-**Status: prototype (milestones M1 to M7 of the plan).** You can calibrate, choose your racket hand and play the **World Tour**
+**Status: stable (every milestone of the plan is built).** You can calibrate, choose your racket hand and play the **World Tour**
 (six courts, six Beans to beat, a final boss), **Quick Match**, three **training** modes and a **Daily Challenge**. Progress is saved on your device.
 
 Play: <https://lucagandolfi77.github.io/portfolio/games/rally-beans/>
@@ -51,6 +51,14 @@ The Bean and the courts are built by Python scripts for Blender (`blender/`, see
 (courts about 0.2 MB and 3k triangles each, the Bean 0.05 MB). The models carry **data** as glTF extras: the surface (hard or clay
 changes the bounce and the grip of the ball), the sky and fog, spawn points, which parts are the net or the wall. If a model fails to load,
 the game builds the same court and Bean in code and keeps playing. First load is about 9 MB gzipped (the tracker is most of it), checked by a test.
+
+## Two players and party modes (M11)
+
+- **2 players** (Quick Match, *Players*): you keep your input (camera or swipes); the **top 40% of the screen** is the second player, who swipes there with their
+  own swing detector and their own timing ring (orange). The far player hits back towards you and their left and right are mirrored. No rating is recorded.
+  Two bodies in one camera are **not** supported yet.
+- **Party modes**, also against the computer: **Hot Ball** (+6% speed per hit), **Power-ups** (each rally may carry one: big racket, slow motion, turbo balls,
+  ghost ball), **Gravity** (a random gravity between points) and **Chaos** (all of them).
 
 ## Wardrobe and achievements (M10)
 

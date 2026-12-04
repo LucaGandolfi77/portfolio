@@ -425,3 +425,34 @@ test('Wardrobe: locked items, an achievement unlocks the cap, the Bean wears it 
   await page.click('#tabs [data-tab="quick"]'); await page.click('#btn-quick');
   await page.waitForFunction(() => window.__dbg.game && window.__dbg.world.gearCount === 1, null, { timeout: 40000 });
 });
+
+/* ---------------- M11: two players and party modes ---------------- */
+test('Two players: the top half of the screen is the second player, who swipes with their own detector', async ({ page }) => {
+  await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="quick"]');
+  await page.click('#vs-chips [data-vs="1"]'); await page.click('#party-chips [data-party="chaos"]'); await page.click('#btn-quick');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'match', null, { timeout: 30000 });
+  expect(await page.evaluate(() => [window.__dbg.game.versus, !!window.__dbg.game.party.hot, !!window.__dbg.game.party.powerups, window.__dbg.game.board().names])).toEqual([true, true, true, ['P1', 'P2']]);
+  await expect(page.locator('#zone2')).toBeVisible();
+  await expect(page.locator('#board')).toContainText('P1'); await expect(page.locator('#board')).toContainText('P2');
+  // pointer events in the top zone reach player 2's detector (and not player 1's)
+  await page.evaluate(() => { window.__dbg.session.lastSample = null; });
+  await page.mouse.move(200, 150); await page.mouse.down(); await page.mouse.move(180, 120); await page.mouse.up();
+  expect(await page.evaluate(() => [!!window.__dbg.session2.lastSample, window.__dbg.session.lastSample])).toEqual([true, null]);
+  // and a clean swing fed to player 2's detector is classified like any other
+  const ev = await page.evaluate(() => { const s = []; for (let k = 0; k <= 24; k++) { const u = Math.min(1, k / 12), q = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5; s.push({ t: 5000 + k * 33.3, x: 0.9 - 0.4 * q, y: -1.1 + 1.3 * q, vis: 1, noseY: 0.85 }); } let e = null; for (const x of s) { const r = window.__dbg.session2.pushPointer(x); e = r.event || e; } const f = window.__dbg.session2.pushPointer({ flush: true, t: 6000 }); return (f.event || e || window.__dbg.session2.lastEvent) ? true : false; });
+  expect(ev).toBe(true);
+  await page.click('#btn-back');
+  await page.click('#btn-pointer');
+  await expect(page.locator('#zone2')).toBeHidden();
+});
+
+test('Two players: the match result names the winning player and records no rating', async ({ page }) => {
+  await page.click('#btn-pointer');
+  await page.click('#tabs [data-tab="quick"]'); await page.click('#vs-chips [data-vs="1"]'); await page.click('#btn-quick');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'match', null, { timeout: 30000 });
+  const before = await page.evaluate(() => window.__dbg.prog.state.matches);
+  await page.evaluate(() => { const g = window.__dbg.game; g.phase = 'over'; g.events.push({ type: 'match', winner: 1, board: { ...g.board(), games: [0, 3] }, stats: {} }); });
+  await expect(page.locator('#over-text')).toContainText('Player 2 wins 3–0');
+  expect(await page.evaluate(() => window.__dbg.prog.state.matches)).toBe(before);
+});

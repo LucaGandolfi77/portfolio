@@ -17,6 +17,7 @@ import { TargetRally, ServeLab } from './training.js';
 import { createSound } from './sound.js';
 import { wideFor } from './difficulty.js';
 import { createTutorial, gameFor } from './tutorial.js';
+import { MODES } from './party.js';
 import { SKINS, HATS, RACKETS, ACHIEVEMENTS, owns, setLook, lookOf, itemKey } from './wardrobe.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,7 +31,8 @@ let state = { phase: 'frame', hint: 'step_in', progress: 0, hand: null, sRef: nu
 let seated = false, speed = 0, flashAt = 0, trail = [], dark = false, lastRaiseT = 0;
 let rec = null;
 let game = null, world = null, worldLoading = null, loadingWorld = false, kind = null;      // kind: 'marathon' | 'match'
-const cfg = { opp: 'wall', len: 3, court: 'hard' };
+const cfg = { opp: 'wall', len: 3, court: 'hard', versus: false, party: 'off' };
+let session2 = null, unbind2 = null;
 const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a, nonna: 0xb48cff, spin: 0xffd23f, mirror: 0xe8e8e8, boss: 0xff7a1a };
 const prog = createProgress();
 const sound = createSound({ on: prog.state.sound.on, judge: prog.state.sound.judge });
@@ -97,7 +99,7 @@ function updateBoard(b) {
   const rows = $('board').children;
   for (let i = 0; i < 2; i++) {
     rows[i].children[0].classList.toggle('on', b.server === i);
-    rows[i].children[1].textContent = i === 0 ? S.you : oppName(game.ai.id) || b.names[i];
+    rows[i].children[1].textContent = run.versus ? b.names[i] : i === 0 ? S.you : oppName(game.ai.id) || b.names[i];
     rows[i].children[2].textContent = b.games[i];
     rows[i].children[3].textContent = b.pts[i];
   }
@@ -110,6 +112,7 @@ function showOver(text) {
 }
 function matchSummary(e) {
   const g = e.board.games, won = e.winner === 0;
+  if (run.versus) return S.vsWin(e.winner + 1, g[e.winner], g[1 - e.winner]);
   const res = prog.recordMatch({ mode: run.mode, diff: prog.state.difficulty, fixture: run.fixture, opp: run.opp, won, gamesLost: g[1], perfects: (e.stats && e.stats.perfects) || 0, aces: (e.stats && e.stats.aces) || 0 });
   let t = won ? S.youWin(g[0], g[1]) : S.youLose(g[0], g[1]);
   if (res.stars) t += `\n${'★'.repeat(res.stars)}${res.newStars ? '  +' + res.newStars : ''}`;
@@ -194,6 +197,16 @@ $('wardrobe').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b || b.disabled) return;
   if (setLook(prog.state, b.dataset.slot, b.dataset.id === '' ? null : b.dataset.id)) { prog.save(); renderWardrobe(); if (world) world.setLook(lookForWorld()); }
 });
+function startPlayer2() {
+  stopPlayer2(); session2 = new Session({ mode: 'pointer' });
+  $('zone2').classList.remove('hidden');
+  const z = $('zone2'), same = { addEventListener: (...a) => z.addEventListener(...a), removeEventListener: (...a) => z.removeEventListener(...a), getBoundingClientRect: () => canvas.getBoundingClientRect() };   // events from the zone, scaled like the whole stage
+  unbind2 = bindPointer(same, (smp) => {
+    const res = session2.pushPointer(smp);
+    if (res.event && game && world && !replay) { const ev = res.event; world.oppSwing(ev); const r = game.swing(ev, performance.now(), 'o'); if (r && r.type === 'hit') { rally++; sound.hit(ev, r.grade); judge(`P2 · ${S.grades[r.grade]}`, r.grade === 'perfect' ? 'perfect' : ''); } else if (r && (r.type === 'early' || r.type === 'late')) judge(`P2 · ${S.grades[r.type]}`, 'bad'); }
+  });
+}
+function stopPlayer2() { if (unbind2) { unbind2(); unbind2 = null; } session2 = null; $('zone2').classList.add('hidden'); }
 async function startMatch(spec) {
   if (!session || !session.ready) return;
   if (spec) run = spec;
@@ -218,8 +231,8 @@ async function startMatch(spec) {
     document.body.classList.add('match'); $('board').classList.add('hidden'); $('score').classList.remove('hidden'); updateLab();
     onGameEvents(game.start(performance.now() + 400));
   } else if (kind === 'match') {
-    game = new MatchGame({ ...common, surface: surfaceFor(), opp: run.opp, games: run.len, diff, aiTweak: devTune.ai, rule: run.rule ? ruleFor(run.rule) : null });
-    world.setOppColor(OPP_COLORS[run.opp]); document.body.classList.add('match');
+    game = new MatchGame({ ...common, surface: surfaceFor(), opp: run.opp, games: run.len, diff, aiTweak: devTune.ai, rule: run.rule ? ruleFor(run.rule) : null, versus: !!run.versus, party: run.party && run.party !== 'off' ? MODES[run.party] : null });
+    world.setOppColor(run.versus ? 0xff5b7a : OPP_COLORS[run.opp]); if (run.versus) startPlayer2(); document.body.classList.add('match');
     $('score').classList.add('hidden'); $('board').classList.remove('hidden'); updateBoard(game.board());
     onGameEvents(game.start(performance.now() + 400));
   } else {
@@ -229,11 +242,13 @@ async function startMatch(spec) {
   }
 }
 function stopMatch() {
+  stopPlayer2();
   tut = null; clearTimeout(tutTimer); $('coach').classList.add('hidden');
   hubDirty = true; replay = null; $('btn-replay').classList.add('hidden'); game = null; kind = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
 }
 function backToMenu() {
+  stopPlayer2();
   tut = null; clearTimeout(tutTimer); $('coach').classList.add('hidden');
   hubDirty = true; replay = null; $('btn-replay').classList.add('hidden'); game = null; document.body.classList.remove('playing', 'cam', 'ptr', 'match');
   for (const id of ['score', 'board', 'over', 'btn-play', 'btn-menu']) $(id).classList.add('hidden');
@@ -241,7 +256,7 @@ function backToMenu() {
 }
 $('btn-play').addEventListener('click', () => startMatch(run));
 $('btn-menu').addEventListener('click', backToMenu);
-$('btn-quick').addEventListener('click', () => startMatch({ game: 'match', mode: 'quick', opp: cfg.opp, court: cfg.court, len: cfg.len }));
+$('btn-quick').addEventListener('click', () => startMatch({ game: 'match', mode: cfg.versus ? 'versus' : 'quick', opp: cfg.opp, court: cfg.court, len: cfg.len, versus: cfg.versus, party: cfg.party }));
 $('btn-marathon').addEventListener('click', () => startMatch({ game: 'marathon', mode: 'training', court: cfg.court }));
 $('btn-target').addEventListener('click', () => startMatch({ game: 'target', mode: 'training', court: cfg.court }));
 $('btn-serve').addEventListener('click', () => startMatch({ game: 'serve', mode: 'training', court: cfg.court }));
@@ -250,6 +265,7 @@ $('fx-list').addEventListener('click', (e) => { const b = e.target.closest('.fx'
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; hubDirty = true; if (tab === 'bean') enterWardrobe(); else if (world) world.setPreview(false); });
 $('diff-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-diff]'); if (!b) return; prog.state.difficulty = b.dataset.diff; prog.save(); hubDirty = true; });
 const pick = (sel, attr, set) => $(sel).addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; set(b.dataset[attr]); for (const o of $(sel).children) o.classList.toggle('sel', o === b); });
+pick('vs-chips', 'vs', (v) => { cfg.versus = v === '1'; }); pick('party-chips', 'party', (v) => { cfg.party = v; });
 pick('opp-chips', 'opp', (v) => { cfg.opp = v; }); pick('court-chips', 'court', (v) => { cfg.court = v; }); pick('len-chips', 'len', (v) => { cfg.len = +v; });
 $('btn-replay').addEventListener('click', () => { if (lastRally && lastRally.length > 20) { replay = { i: 0, frames: lastRally }; for (const id of ['over', 'btn-play', 'btn-menu', 'btn-replay']) $(id).classList.add('hidden'); } });
 
@@ -451,6 +467,7 @@ requestAnimationFrame(frame);
 
 /* ---------- debug hooks (used by the e2e tests, harmless in production) ---------- */
 window.__dbg = {
+  get session2() { return session2; },
   get prog() { return prog; },
   get mode() { return mode; },
   get session() { return session; },
