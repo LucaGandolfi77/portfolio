@@ -126,3 +126,37 @@ test('every beach loads in a match', async ({ page }) => {
     await page.keyboard.press('Escape'); await page.click('#btn-quit');
   }
 });
+
+test('CPU level is chosen on the setup screen and remembered after a reload', async ({ page }) => {
+  await boot(page); await page.click('#btn-play');
+  await expect(page.locator('#o-level .chip')).toHaveCount(3); await expect(page.locator('#o-level .chip').nth(1)).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#o-level .chip').nth(2).click(); await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-play');
+  await expect(page.locator('#o-level .chip').nth(2)).toHaveAttribute('aria-checked', 'true');
+  await page.click('#btn-go'); await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  expect(await page.evaluate(() => window.__spikeSands.match.level)).toBe('legend');
+});
+
+test('tutorial: five steps with perfect timing, then the completion screen and a saved check mark', async ({ page }) => {
+  test.setTimeout(240000);
+  await boot(page, '?bot=perfect'); await page.click('#btn-tut');
+  await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  await expect(page.locator('#hint')).toContainText('Step 1 of 5');
+  await page.waitForFunction(() => !window.__spikeSands.state.running, null, { timeout: 220000, polling: 500 });
+  await expect(page.locator('#result-title')).toHaveText('Tutorial');
+  await page.click('#btn-result-back'); await expect(page.locator('#btn-tut')).toContainText('✓');
+});
+
+test('jump serve by keyboard (ArrowUp + Space before the toss) and a block ring when the CPU attacks', async ({ page }) => {
+  test.setTimeout(150000);
+  await boot(page); await page.click('#btn-play'); await page.click('#btn-go');
+  await page.waitForFunction(() => window.__spikeSands.state.running, null, { timeout: 40000 });
+  await page.waitForFunction(() => window.__spikeSands.match.stage === 'prep');
+  await page.keyboard.down('ArrowUp'); await page.keyboard.press('Space'); await page.keyboard.up('ArrowUp');
+  await expect(page.locator('#hint')).toHaveText('Jump serve!');
+  let sawBlock = false;
+  for (let i = 0; i < 160 && !sawBlock; i++) {                                    // keep tapping rings until the CPU attacks and a BLOCK ring shows
+    await page.waitForTimeout(250);
+    if (await page.locator('#ring:not(.hidden)').count()) { if (await page.locator('#swipe').innerText() === 'BLOCK') { sawBlock = true; await page.keyboard.press('Space'); } else await page.keyboard.press('Space'); }
+  }
+  expect(sawBlock).toBe(true);
+});

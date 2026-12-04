@@ -132,13 +132,18 @@ export function createWorld(canvas, quality = 'medium') {
      higher, steeper view so the court fills the height; the two framings blend between aspect 0.75 and 1.2. */
   const SHOTS = { wide: { pos: [0, 5.0, 13.4], look: [0, 1.0, 0.2], fov: 44 }, tall: { pos: [0, 10.5, 15.5], look: [0, 0.2, 0.6], fov: 64 } };
   const camPos = new THREE.Vector3(0, 5.4, 14.2), camLook = new THREE.Vector3(0, 0.9, -0.2), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
-  function follow(dt, ballP, { reduce = false, flip = 1 } = {}) {
+  let zoomNow = 1, kick = 0;
+  /** A short push-in (the camera dips towards the action and comes back). */
+  function punch(k = 1) { kick = Math.max(kick, k); }
+  function follow(dt, ballP, { reduce = false, flip = 1, zoom = 1 } = {}) {
     const k = Math.max(0, Math.min(1, (1.2 - camera.aspect) / 0.45)), W = SHOTS.wide, T = SHOTS.tall, m = (a, b) => a + (b - a) * k;
     const bx = ballP ? ballP[0] * flip : 0;      // flip = -1 when the player's team stands on the far half: the camera turns 180 degrees round the net
     tmp.set(flip * (m(W.pos[0], T.pos[0]) + bx * m(0.3, 0.15)), m(W.pos[1], T.pos[1]), flip * m(W.pos[2], T.pos[2]));
     tmp2.set(flip * (m(W.look[0], T.look[0]) + bx * m(0.45, 0.25)), m(W.look[1], T.look[1]), flip * m(W.look[2], T.look[2]));
     const f = reduce ? 1 : 1 - Math.exp(-dt * 2.5);
-    camPos.lerp(tmp, f); camLook.lerp(tmp2, f); camera.fov = m(W.fov, T.fov);
+    zoomNow += ((reduce ? 1 : zoom) - zoomNow) * (reduce ? 1 : 1 - Math.exp(-dt * 3)); kick = Math.max(0, kick - dt * 2.2);
+    tmp.sub(tmp2).multiplyScalar(zoomNow).add(tmp2);                       // closer to (or further from) what the camera looks at
+    camPos.lerp(tmp, f); camLook.lerp(tmp2, f); camera.fov = m(W.fov, T.fov) * (1 - (reduce ? 0 : kick) * 0.12);
     camera.position.copy(camPos); camera.lookAt(camLook); camera.updateProjectionMatrix();
   }
   /** Screen position (css px) of a world point, or null when behind the camera. */
@@ -148,5 +153,5 @@ export function createWorld(canvas, quality = 'medium') {
   }
   const actors = new THREE.Group(); scene.add(actors);
   function render(dt) { stepPuffs(dt); renderer.render(scene, camera); }
-  return { renderer, scene, camera, setQuality, resize, setCourt, makeBall, setBall, puff, follow, project, render, actors, get info() { return info; }, get quality() { return q; }, R };
+  return { renderer, scene, camera, setQuality, resize, setCourt, makeBall, setBall, puff, follow, punch, project, render, actors, get info() { return info; }, get quality() { return q; }, R };
 }

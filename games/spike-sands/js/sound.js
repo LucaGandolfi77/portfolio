@@ -1,4 +1,4 @@
-/* Tiny WebAudio synth: ball hits, the sand, a whistle, UI blips. Nothing is downloaded. Crowd and sea beds come in M3. */
+/* Tiny WebAudio synth: ball hits, the sand, a whistle, UI blips. Nothing is downloaded. The sea bed, crowd swells, block thump and serve whoosh are synthesised too. */
 let ctx = null, master = null, volume = 0.8;
 function ensure() {
   if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); }
@@ -24,3 +24,20 @@ export const sand = () => hiss(0.28, 0.22, 700, 0.6);
 export const whistle = () => { burst(2400, 0.35, 0.08, 'sine', 120); burst(2480, 0.35, 0.05, 'sine', 120); };
 export const ui = () => burst(660, 0.07, 0.1, 'triangle', 200);
 export const good = (k = 1) => { burst(520 * k, 0.08, 0.08, 'triangle'); setTimeout(() => burst(780 * k, 0.1, 0.08, 'triangle'), 70); };
+
+/** A looping bed of sea and wind (filtered noise with a slow swell). Follows the master volume. */
+let bed = null;
+export function ambience(on) {
+  const c = ensure(); if (!c) return;
+  if (!on) { if (bed) { try { bed.src.stop(); bed.lfo.stop(); } catch { /* already stopped */ } bed = null; } return; }
+  if (bed) return;
+  const n = c.sampleRate * 4, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); let a = 0;
+  for (let i = 0; i < n; i++) { a = a * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = a * 6; }
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+  src.buffer = buf; src.loop = true; f.type = 'lowpass'; f.frequency.value = 650; g.gain.value = 0.07; lfo.frequency.value = 0.11; lg.gain.value = 0.035;
+  lfo.connect(lg); lg.connect(g.gain); src.connect(f); f.connect(g); g.connect(master); src.start(); lfo.start(); bed = { src, lfo };
+}
+/** The crowd: k 0..1 makes the swell longer and louder (a point, an ace, a stuff block). */
+export function crowd(k = 0.5) { hiss(0.9 + k * 1.1, 0.07 + k * 0.1, 900 + k * 500, 0.5); if (k > 0.7) setTimeout(() => hiss(0.7, 0.07, 1500, 0.8), 260); }
+export const block = () => { burst(110, 0.16, 0.3, 'sine', -50); hiss(0.07, 0.18, 1800, 1); };
+export const whoosh = () => hiss(0.22, 0.12, 1100, 0.7);

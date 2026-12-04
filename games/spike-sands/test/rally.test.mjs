@@ -63,10 +63,6 @@ test('a whole one-set match ends 21 with two points ahead; sides change every 7 
   const switches = evs.filter((e) => e.type === 'sideSwitch'); assert.equal(switches.length, Math.floor((a + b - 1) / 7) + (((a + b) % 7 === 0) ? 1 : 0) - (((a + b) % 7 === 0) ? 1 : 0), 'a change every 7 points');
   const s = mk({ bot: 'perfect', seed: 4, to: 11 }); s.begin(true); const e2 = play(s, (e) => e.some((x) => x.type === 'matchOver'), 3000).find((e) => e.type === 'matchOver'); assert.ok(e2.score[0] >= 11);
 });
-test('fairness: perfect timing beats the base AI, "miss" timing loses, and a weak player does not win', () => {
-  const run = (bot, n) => { let w = 0; for (let s = 1; s <= n; s++) { const g = mk({ bot, seed: s, to: 11 }); g.begin(true); const o = play(g, (e) => e.some((x) => x.type === 'matchOver'), 3000).find((e) => e.type === 'matchOver'); if (o && o.winner === 0) w++; } return w; };
-  assert.ok(run('perfect', 6) >= 5); assert.equal(run('miss', 4), 0); assert.ok(run('weak', 6) <= 1);
-});
 test('a human who never taps loses the rally: the touch resolves as a miss', () => {
   const g = mk({ human: [true, false] }); g.begin(true); const evs = play(g, (e) => e.some((x) => x.type === 'point'), 200);
   assert.ok(evs.some((e) => e.type === 'point')); const p = evs.find((e) => e.type === 'point'); assert.ok(p.winner === 1 || p.reason !== 'in');

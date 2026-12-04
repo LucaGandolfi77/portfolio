@@ -32,11 +32,12 @@ export function shotFor({ kind, band, dir = null, from, side, stats = {}, rand, 
     return far * (best + (rand() - 0.5) * 0.4);
   };
   if (kind === 'serve') { to = [lat * 2.3 + (rand() - 0.5) * 1.2, 0.3, far * (3.2 + rand() * 4.2)]; apex = 4.9 - 0.2 * power; }
+  else if (kind === 'serve_jump') { to = [lat * 2.6 + (rand() - 0.5) * 1.6, 0.3, far * (3.5 + rand() * 4.4)]; apex = 3.9 - 0.15 * power; }
   else if (kind === 'spike') { to = [lat * 3.0 + (rand() - 0.5) * 0.6, 0.3, depth(lat * 3.0, 2.4, 6.6)]; apex = from[1] + 0.1 + (5 - power) * 0.06 + (1 - q.power) * 2; }
   else if (kind === 'shot') { to = [lat * 2.4 + (rand() - 0.5) * 0.6, 0.3, depth(lat * 2.4, 1.0, 2.8)]; apex = from[1] + 0.55; }
   else if (kind === 'dig') { cross = false; to = [...aimAt]; apex = 4.5 * q.apex; }
   else { cross = false; to = [...aimAt]; apex = dir === 'up' ? 6.2 : 4.8; }                     // set (a swipe up sets it higher)
-  to = around(to, q.spread * (kind === 'set' ? 0.9 : 1), rand);
+  to = around(to, q.spread * (kind === 'set' ? 0.9 : kind === 'serve_jump' ? 1.4 : 1), rand);
   if (!cross) to[2] = side * Math.max(0.6, Math.abs(to[2]));                                    // a dig or a set stays on its own side
   if (cross && band !== 'miss') apex = clearApex(from, to, apex);
   return { to, apex };

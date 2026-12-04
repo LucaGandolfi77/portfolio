@@ -2,7 +2,7 @@
    Pure: the browser, the bots and the tests all drive the same code. The caller feeds input events and reads events and state back.
    Teams are 0 and 1; a team's `side` (+1 camera half, -1 far half) says where it stands. A human team gets its band from the player's
    taps; a computer team (or a human team with `bot`) gets it from ai.js. */
-import { createBall, stepBall, predict, aim, inCourt, R } from './ball.js';
+import { createBall, stepBall, predict, aim, inCourt, netCross, COURT, R } from './ball.js';
 import { judge, touchScale, LATE, EARLY } from './timing.js';
 import { spotFor, moveToward, speedOf, chooseDig, gapAt, contactPoint, DUR } from './positioning.js';
 import { shotFor, openSide, SETTER_Z, ATTACK_Z } from './shots.js';
@@ -10,12 +10,13 @@ import { decide, levelOf } from './ai.js';
 import { touchRule } from './rules.js';
 import { rng } from './drill.js';
 
+const BLOCK_LAG = 0.07;           // the spike crosses the net about this long after the hitter's contact
 const FAULTS = new Set(['net', 'antenna', 'under', 'outside']);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function createRally({ contacts, teams, seed = 1 }) {
   const rand = rng(seed), C = contacts;
-  const r = { clock: 0, stage: 'idle', ball: null, plan: null, touches: 0, last: null, lastTeam: null, rcvTouched: false, pre: [null, null, null, null], serve: { team: 0, player: 0 }, serveAt: 0, pointAt: 0, teams, players: [], stats: null };
+  const r = { clock: 0, stage: 'idle', ball: null, plan: null, touches: 0, last: null, lastTeam: null, rcvTouched: false, pre: [null, null, null, null], block: null, blk: [1, 1], jump: false, used: [], serve: { team: 0, player: 0 }, serveAt: 0, pointAt: 0, teams, players: [], stats: null };
   teams.forEach((T, ti) => T.players.forEach((P, pi) => r.players.push({ team: ti, idx: pi, stats: P.stats, pos: [...P.pos], loco: 'idle_ready', face: [0, -T.side], busy: 0, key: ti * 2 + pi })));
   const P = (ti, pi) => r.players[ti * 2 + pi];
   const fx = (ti) => (teams[ti].human ? { speed: 1, react: 0.3 } : levelOf(teams[ti].level));
@@ -30,18 +31,24 @@ export function createRally({ contacts, teams, seed = 1 }) {
     if (ti === r.serve.team) return pi === r.serve.player ? serveSpot(ti) : [-3.4, side * 7.2];
     return [pi ? 1.5 : -1.5, side * 5.6];
   };
-  const defSpot = (ti, pi) => [pi ? 1.6 : -1.6, teams[ti].side * 4.2];
+  /** A defender stands either at the net (the blocker, who follows the ball sideways) or back in the court. */
+  const defSpot = (ti, pi) => {
+    const side = teams[ti].side, bx = r.ball ? Math.max(-2.2, Math.min(2.2, r.ball.p[0] * 0.6)) : 1.6;
+    return pi === r.blk[ti] ? [bx, side * 1.4] : [-bx * 0.4, side * 5.0];
+  };
   const targetOf = (p) => {
     const pl = r.plan;
     if (pl && !pl.done && pl.team === p.team && pl.player === p.idx) return pl.spot;
+    const bk = r.block; if (bk && !bk.done && bk.team === p.team && bk.player === p.idx) return bk.spot;
     if (r.pre[p.key]) return r.pre[p.key];
     return r.stage === 'prep' ? baseSpot(p.team, p.idx) : defSpot(p.team, p.idx);
   };
 
   /* ---------------------------------------------------------------- plans: the next touch of a team */
   function mkPlan(o) {
-    const pl = { done: false, started: false, gesture: null, downAt: null, tj: 0, human: isHuman(o.team), scale: touchScale(P(o.team, o.player).stats.touch), ...o };
+    const pl = { done: false, started: false, gesture: null, downAt: null, tj: 0, human: isHuman(o.team), scale: touchScale(P(o.team, o.player).stats.touch) * (teams[o.team].assist || 1), ...o };
     pl.clipAt = pl.tc - C[pl.clip].t;
+    if (pl.kind === 'serve' && pl.jump) { pl.clip = 'serve_jump'; pl.clipAt = pl.tc - C.serve_jump.t; }
     pl.decided = pl.human ? null : decide(teams[pl.team].level, pl.kind === 'attack' ? 'attack' : 'x', rand, teams[pl.team].bot, foesOf(o.team) && openSide(foesOf(o.team), teams[o.team].side));
     if (pl.kind === 'attack' && pl.decided?.short) pl.clip = 'shot';
     r.plan = pl; return pl;
@@ -71,7 +78,7 @@ export function createRally({ contacts, teams, seed = 1 }) {
       const pi = 1 - lastP, p = P(ti, pi), pr = predict(r.ball, C.spike.y); if (!pr) return;
       const spot = spotFor(pr.p, C.spike, facing);
       if (gapAt(p.pos, spot, pr.t - C.spike.t, speedFor(p), fx(ti).react) > 0.5) return;
-      mkPlan({ team: ti, player: pi, kind: 'attack', clip: 'spike', spot, p: pr.p, tc: r.clock + pr.t });
+      planBlock(1 - ti, mkPlan({ team: ti, player: pi, kind: 'attack', clip: 'spike', spot, p: pr.p, tc: r.clock + pr.t }));
     }
   }
   /** After a touch: look at where the ball is going and plan the next touch (of the other team if it crosses the net). */
@@ -83,20 +90,51 @@ export function createRally({ contacts, teams, seed = 1 }) {
     planNext(crossed ? 1 - team : team);
   }
 
+  /** The block: planned together with the attack, because the blocker must already be in the air when the hitter swings. */
+  function planBlock(bt, atk) {
+    r.block = null; const T = teams[bt], L = levelOf(T.level), side = T.side, c = C.block;
+    const bx = Math.max(-3, Math.min(3, atk.p[0])), spot = spotFor([bx, c.y, 0], c, -side), tc = atk.tc + BLOCK_LAG;
+    let pi = r.blk[bt]; const gap = (i) => gapAt(P(bt, i).pos, spot, tc - c.t - r.clock, speedFor(P(bt, i)), fx(bt).react);
+    if (gap(1 - pi) < gap(pi)) pi = 1 - pi;
+    if (gap(pi) > 0.6) return;
+    const bk = { team: bt, player: pi, kind: 'block', clip: 'block', spot, p: [bx, c.y, 0], tc, done: false, started: false, downAt: null, human: isHuman(bt), scale: touchScale(P(bt, pi).stats.touch) * (T.assist || 1) };
+    if (!bk.human) { const d = decide(T.level, 'x', rand, T.bot); bk.band = d.band; bk.jump = T.bot ? true : rand() < L.block; }
+    bk.clipAt = tc - c.t; r.block = bk;
+  }
+  function resolveBlock(bk) {
+    bk.done = true; const p = P(bk.team, bk.player), side = teams[bk.team].side, ev = r.ev, b = r.ball;
+    const band = bk.human ? (bk.downAt === null ? 'miss' : judge(bk.downAt, bk.tc, { scale: bk.scale }) || 'miss') : bk.band;
+    if (!b || r.stage === 'point' || (bk.human ? false : !bk.jump)) return;
+    const near = Math.abs(b.p[2]) < 0.75 && b.p[1] > COURT.net - 0.35 && b.p[1] < C.block.y + 0.45 && Math.abs(b.p[0] - p.pos[0]) < 0.85 && dist(p.pos, bk.spot) < 0.6 && b.v[2] * side > 8;     // only a hard ball is blocked, not a tip
+    if (!near) return;
+    if (band === 'miss') { ev.push({ type: 'blockMiss', team: bk.team }); return; }
+    const x = b.p[0], from = [...b.p];
+    let to, apex;
+    let stuff = null;
+    if (band === 'perfect') { to = [Math.max(-3.4, Math.min(3.4, x + (rand() - 0.5) * 2.4)), 0.3, -side * (1 + rand() * 2)]; const T = 0.2 + rand() * 0.06; stuff = [(to[0] - from[0]) / T, (to[1] - from[1]) / T + 4.905 * T, (to[2] - from[2]) / T]; }   // a stuff: driven down into their court
+    else if (band === 'good') { to = [x * 0.5, 0.3, -side * (3.5 + rand() * 3)]; apex = 4.6; }                                                          // a soft block: it floats back, playable
+    else { to = [x * 0.7, 0.3, side * (0.8 + rand() * 1.6)]; apex = from[1] + 0.3; }                                                                    // weak: it is slowed and drops on the blockers' side
+    r.ball = createBall(from, stuff || aim(from, to, apex).v);
+    ev.push({ type: 'touch', team: bk.team, player: bk.player, kind: 'block', band, p: from, power: band === 'perfect' ? 1 : 0.5 });
+    r.plan = null; r.touches = 0; r.last = null; r.lastTeam = bk.team; for (let i = 0; i < 4; i++) r.pre[i] = null;
+    const pr = predict(r.ball, R); if (!pr || pr.events.some((e) => FAULTS.has(e.type))) return;
+    planNext(pr.p[2] >= 0 ? (teams[0].side > 0 ? 0 : 1) : (teams[0].side > 0 ? 1 : 0));
+  }
+
   /* ---------------------------------------------------------------- one touch: judge, aim, launch */
   function resolve(pl, band, g) {
     pl.done = true; const p = P(pl.team, pl.player), T = teams[pl.team], side = T.side, ev = r.ev;
     if (pl.kind !== 'serve' && dist(p.pos, pl.spot) > 0.5) { ev.push({ type: 'whiff', team: pl.team, player: pl.player }); return; }      // too far: it swings at air
     const lastP = r.last && r.last.team === pl.team ? r.last.player : -1, rule = touchRule({ touches: r.touches, last: lastP }, pl.player);
     if (rule !== 'ok') { endPoint(pl.team, rule, pl.p); return; }
-    const kind = { serve: 'serve', receive: 'dig', set: 'set', attack: g.short ? 'shot' : 'spike' }[pl.kind];
+    const kind = { serve: pl.jump ? 'serve_jump' : 'serve', receive: 'dig', set: 'set', attack: g.short ? 'shot' : 'spike' }[pl.kind];
     const aimAt = kind === 'dig' ? [0, C.set.y, side * SETTER_Z] : kind === 'set' ? [(P(pl.team, 1 - pl.player).pos[0] >= 0 ? 1 : -1) * 1.3, C.spike.y, side * ATTACK_Z] : null;
     const shot = shotFor({ kind, band, dir: g.dir, from: pl.p, side, stats: p.stats, rand, aimAt, foes: foesOf(pl.team) });
     r.ball = createBall(pl.p, aim(pl.p, shot.to, shot.apex).v);
     if (r.clock > pl.tc) stepBall(r.ball, r.clock - pl.tc);                          // the gesture arrived a little after the contact moment
     r.touches++; r.last = { team: pl.team, player: pl.player }; r.lastTeam = pl.team; if (r.stage === 'prep') r.stage = 'play';
     if (pl.team !== r.serve.team && pl.kind === 'receive') r.rcvTouched = true;
-    ev.push({ type: 'touch', team: pl.team, player: pl.player, kind, band, p: pl.p, power: kind === 'spike' ? 1 : kind === 'serve' ? 0.7 : 0.35 });
+    ev.push({ type: 'touch', team: pl.team, player: pl.player, kind: kind === 'serve_jump' ? 'serve' : kind, jump: kind === 'serve_jump', band, p: pl.p, power: kind === 'spike' ? 1 : kind === 'serve_jump' ? 0.9 : kind === 'serve' ? 0.7 : 0.35 });
     afterTouch(pl.team);
   }
   /** A gesture the human made: dir in screen terms -> world x for this team's side. */
@@ -112,8 +150,9 @@ export function createRally({ contacts, teams, seed = 1 }) {
 
   /* ---------------------------------------------------------------- public API */
   r.start = ({ serving = 0, server = 0, snap = false } = {}) => {
-    r.stage = 'prep'; r.serve = { team: serving, player: server }; r.touches = 0; r.last = null; r.lastTeam = null; r.rcvTouched = false; r.ball = null; r.plan = null; r.pre = [null, null, null, null];
-    r.serveAt = r.clock + (snap ? 0.8 : 1.6);
+    r.stage = 'prep'; r.serve = { team: serving, player: server }; r.touches = 0; r.last = null; r.lastTeam = null; r.rcvTouched = false; r.ball = null; r.plan = null; r.pre = [null, null, null, null]; r.block = null; r.jump = false; r.used = [];
+    r.blk = [1, 1]; r.blk[serving] = 1 - server;
+    r.serveAt = r.clock + (snap ? 0.8 : 1.6) + (isHuman(serving) ? 0.6 : 0);
     for (const p of r.players) { p.busy = 0; p.face = [0, -teams[p.team].side]; if (snap) { p.pos = [...baseSpot(p.team, p.idx)]; p.loco = 'idle_ready'; } }
   };
   /** The ball as the player sees it: held, tossed, or flying. null when there is none to show. */
@@ -124,12 +163,25 @@ export function createRally({ contacts, teams, seed = 1 }) {
     return [pl.p[0], pl.p[1] - 1.1 * (1 - k) * (1 - k), pl.p[2]];
   };
   /** The timing ring the player must close, or null: {tc, p (the ball), kind, scale}. */
-  r.ring = () => { const pl = r.plan; return pl && !pl.done && pl.human && (pl.kind !== 'serve' || r.clock > pl.clipAt) ? { tc: pl.tc, kind: pl.kind, scale: pl.scale, p: r.ballView() } : null; };
+  r.ring = () => {
+    const pl = r.plan, bk = r.block;
+    if (pl && !pl.done && pl.human && (pl.kind !== 'serve' || r.clock > pl.clipAt)) return { tc: pl.tc, kind: pl.kind, scale: pl.scale, p: r.ballView() };
+    if (bk && !bk.done && bk.human) return { tc: bk.tc, kind: 'block', scale: bk.scale, p: bk.p };
+    return null;
+  };
 
   r.step = (dt, inputs = []) => {
     r.clock += dt; r.ev = []; const ev = r.ev;
     for (const e of inputs) {                                                       // input events carry game-clock times
-      const pl = r.plan; if (!pl || pl.done || !pl.human) continue;
+      const bk = r.block;
+      if (bk && !bk.done && bk.human && e.t >= bk.tc - EARLY * bk.scale && e.t <= bk.tc + LATE * bk.scale) {          // a press in the block window is the block's
+        if (e.type === 'down' && bk.downAt === null) bk.downAt = e.t;
+        r.used.push(e.t); continue;
+      }
+      if (r.used.includes(e.t)) continue;
+      const pl = r.plan;
+      if (r.stage === 'prep' && !pl && e.type === 'gesture' && e.kind === 'swipe' && e.dir === 'up' && isHuman(r.serve.team)) { r.jump = true; r.ev.push({ type: 'jump' }); continue; }   // swipe up before the toss: a jump serve
+      if (!pl || pl.done || !pl.human) continue;
       if (e.type === 'down' && pl.downAt === null && e.t >= pl.tc - EARLY * pl.scale) pl.downAt = e.t;
       if (e.type === 'gesture' && e.kind !== 'hold' && !pl.gesture) {
         const tj = e.kind === 'swipe' ? e.tEnd : e.t;
@@ -137,8 +189,9 @@ export function createRally({ contacts, teams, seed = 1 }) {
       }
     }
     if (r.stage === 'prep' && !r.plan && r.clock >= r.serveAt) {                    // the serve: toss, ring, contact
-      const sv = r.serve, spot = serveSpot(sv.team), p = contactPoint(spot, C.serve_float, -teams[sv.team].side);
-      mkPlan({ team: sv.team, player: sv.player, kind: 'serve', clip: 'serve_float', spot, p, tc: r.clock + 1.25 });
+      const sv = r.serve, spot = serveSpot(sv.team);
+      const jump = isHuman(sv.team) ? r.jump : (levelOf(teams[sv.team].level).jump > 0 && rand() < levelOf(teams[sv.team].level).jump), cj = jump ? C.serve_jump : C.serve_float;
+      mkPlan({ team: sv.team, player: sv.player, kind: 'serve', clip: 'serve_float', jump, spot, p: contactPoint(spot, cj, -teams[sv.team].side), tc: r.clock + (jump ? 1.5 : 1.25) });
     }
     const pl = r.plan;
     if (pl && !pl.done) {
@@ -154,8 +207,17 @@ export function createRally({ contacts, teams, seed = 1 }) {
         }
       }
     }
+    const bk = r.block;
+    if (bk && !bk.done) {
+      if (!bk.started && r.clock >= bk.clipAt && (bk.human || bk.jump)) {
+        bk.started = true; const p = P(bk.team, bk.player); p.busy = bk.clipAt + (DUR.block || 0.9); p.loco = null; p.face = [0, -teams[bk.team].side];
+        ev.push({ type: 'anim', team: bk.team, player: bk.player, clip: 'block', at: bk.clipAt });
+      }
+      const atkPending = r.plan && !r.plan.done && r.plan.kind === 'attack';
+      if (r.clock >= bk.tc && (!atkPending || r.clock > bk.tc + 0.3) && (bk.human ? r.clock > bk.tc + LATE * bk.scale || bk.downAt !== null : true)) resolveBlock(bk);
+    }
     for (const p of r.players) {                                                     // athletes run to where they are needed
-      const cur = r.plan && !r.plan.done && r.plan.team === p.team && r.plan.player === p.idx ? r.plan : null;
+      const cur = r.plan && !r.plan.done && r.plan.team === p.team && r.plan.player === p.idx ? r.plan : (r.block && !r.block.done && r.block.started && r.block.team === p.team && r.block.player === p.idx ? r.block : null);
       if (cur && cur.started && r.clock < cur.tc) { const m = moveToward(p.pos, cur.spot, speedFor(p) * 1.4, dt); p.pos = m.pos; continue; }   // a last lunge
       if (r.clock < p.busy) continue;
       const spot = targetOf(p), m = moveToward(p.pos, spot, speedFor(p), dt); p.pos = m.pos;

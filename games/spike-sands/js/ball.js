@@ -62,6 +62,16 @@ export function predict(b, y = R, { maxT = 8, court = COURT } = {}) {
 }
 
 /** Highest point the ball will reach from now (ignores the net). */
+/** When (seconds from now) and where a flying ball passes the plane of the net (z = 0), ignoring the net itself. null if it never does. */
+export function netCross(b, { maxT = 4 } = {}) {
+  const c = cloneBall(b); let t = 0;
+  while (t < maxT && !c.landed) {
+    const z0 = c.p[2], p0 = [...c.p]; sub(c, 1 / 240); t += 1 / 240;
+    if ((z0 > 0) !== (c.p[2] > 0) && z0 !== c.p[2]) { const f = z0 / (z0 - c.p[2]); return { t: t - (1 - f) / 240, p: [p0[0] + (c.p[0] - p0[0]) * f, p0[1] + (c.p[1] - p0[1]) * f, 0], v: [...c.v] }; }
+    if (c.p[1] <= R) break;
+  }
+  return null;
+}
 export function apexOf(b) { const c = cloneBall(b); let top = c.p[1]; for (let i = 0; i < 1200 && c.v[1] > 0; i++) { sub(c, SUB); top = Math.max(top, c.p[1]); } return top; }
 
 /** Initial velocity that sends a ball from `from` up to about `apex` and down through `to` (x, y, z) despite drag.

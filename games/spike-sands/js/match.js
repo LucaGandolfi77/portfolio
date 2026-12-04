@@ -4,9 +4,9 @@ import { createRally } from './rally.js';
 import { createMatch, point, sideOf } from './rules.js';
 
 /** athletes: [[statsA0, statsA1], [statsB0, statsB1]]; teams[i] may carry {human, bot, level}. */
-export function createGame({ contacts, athletes, sets = 1, to = 21, seed = 1, human = [true, false], bot = null, level = 'base' }) {
-  const m = createMatch({ sets, to });
-  const T = [0, 1].map((i) => ({ side: sideOf(m, i), human: human[i], bot: human[i] ? bot : null, level, players: athletes[i].map((stats, k) => ({ stats, pos: [(k ? 1 : -1) * 1.5, sideOf(m, i) * 5.6] })) }));
+export function createGame({ contacts, athletes, sets = 1, to = 21, seed = 1, human = [true, false], bot = null, level = 'pro', assist = 1, first = 0 }) {
+  const m = createMatch({ sets, to, first });
+  const T = [0, 1].map((i) => ({ side: sideOf(m, i), human: human[i], bot: human[i] ? bot : null, level, assist: human[i] ? assist : 1, players: athletes[i].map((stats, k) => ({ stats, pos: [(k ? 1 : -1) * 1.5, sideOf(m, i) * 5.6] })) }));
   const rally = createRally({ contacts, teams: T, seed });
   const g = { m, rally, teams: T, clock: 0, wait: 0, pending: null, stats: { aces: 0, spikes: 0, errors: 0, points: [0, 0] } };
   const begin = (snap) => { for (let i = 0; i < 2; i++) T[i].side = sideOf(m, i); rally.start({ serving: m.serving, server: m.server[m.serving], snap }); g.pending = null; return { type: 'serve', team: m.serving, server: m.server[m.serving], sides: [T[0].side, T[1].side], snap }; };

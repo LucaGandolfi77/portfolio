@@ -2,6 +2,23 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- Tre livelli per la CPU (Esordiente, Pro, Leggenda) scelti nella schermata della partita: cambiano precisione del tempismo, riflessi, velocità, lettura del campo aperto, probabilità di muro e (solo Leggenda) battuta in salto (`js/ai.js`).
+- Muro: il muratore salta insieme all'attacco avversario; in difesa compare un anello a rete e un tocco a tempo decide il risultato: *Perfetto* = muro a terra (di solito punto), *Buono* = palla che torna e si può giocare, *Debole* = palla rallentata che cade sul tuo campo, *Mancato* = la palla passa. Un pallonetto non si muratura. La CPU murata in base al livello (`js/rally.js`, `netCross` in `js/ball.js`).
+- Battuta in salto: scorri in alto prima del lancio (o freccia su + Spazio); più veloce e piatta ma con più errori (`serve_jump` in `js/shots.js`).
+- Tutorial guidato (ricezione, alzata, attacco, battuta, muro) contro la CPU Esordiente con finestre di tempismo più larghe (`js/tutorial.js`), con segno di spunta sul titolo a fine corso.
+- Suono: sottofondo di mare e vento, boato del pubblico sui punti, colpo del muro e fruscio della battuta in salto (tutto sintetizzato, nessun file audio).
+- Camera: primo piano sul battitore durante il lancio, leggero allontanamento all'attacco, zoom e rallentatore brevissimo su schiacciata o muro perfetti; disattivati con *Riduci movimento*.
+- Test: livelli, muro, battuta in salto, equità per livello, lunghezza degli scambi, tutorial; e2e per livello, tutorial, battuta in salto e anello del muro.
+
+### Changed
+- In difesa un atleta sta a rete (muratore) e l'altro in fondo al campo; lo scambio medio è di circa 5 tocchi.
+- Il muro non conta come tocco: dopo un muro la squadra ha di nuovo tre tocchi.
+- Il pulsante *Partita rapida* parte con il livello Pro (equivale alla CPU delle versioni precedenti).
+- Rimossa dal piano la barra di potenza per la battuta: la battuta in salto la sostituisce.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added

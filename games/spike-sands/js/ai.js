@@ -1,9 +1,13 @@
 /* The computer team: how well it times its touches, what it tries to do, how fast it runs. Seeded, so tests are repeatable.
-   M2 has one level ('base'); M3 splits it into Rookie / Pro / Legend. */
+   M2 has one level ('base'); Three levels: rookie, pro (= base) and legend. */
 export const LEVELS = {
-  base: { weights: [['perfect', 0.3], ['good', 0.45], ['weak', 0.2], ['miss', 0.05]], shot: 0.25, read: 0.8, speed: 1, react: 0.3 },
+  rookie: { weights: [['perfect', 0.15], ['good', 0.4], ['weak', 0.3], ['miss', 0.15]], shot: 0.35, read: 0.35, speed: 0.95, react: 0.4, block: 0.2, jump: 0 },
+  pro: { weights: [['perfect', 0.3], ['good', 0.45], ['weak', 0.2], ['miss', 0.05]], shot: 0.25, read: 0.8, speed: 1, react: 0.3, block: 0.5, jump: 0 },
+  legend: { weights: [['perfect', 0.5], ['good', 0.4], ['weak', 0.09], ['miss', 0.01]], shot: 0.2, read: 0.95, speed: 1.1, react: 0.2, block: 0.8, jump: 0.5 },
 };
-export const levelOf = (name) => LEVELS[name] || LEVELS.base;
+LEVELS.base = LEVELS.pro;                       // the M2 name
+export const LEVEL_IDS = ['rookie', 'pro', 'legend'];
+export const levelOf = (name) => LEVELS[name] || LEVELS.pro;
 const pick = (w, r) => { let x = r(), acc = 0; for (const [k, p] of w) { acc += p; if (x < acc) return k; } return w[w.length - 1][0]; };
 /** Decides one touch: its quality band and the gesture (a world-x direction, soft or hard). `bot` forces the band (tests, ?bot=). */
 export function decide(level, kind, rand, bot = null, read = null) {
