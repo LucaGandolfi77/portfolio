@@ -1,7 +1,7 @@
 /* Input: virtual joystick (touch), keyboard + mouse drag, gamepad. read() returns one frame of intent.
    Stick is screen-space (x right, y down); the caller turns it into a world direction with camRelative(). */
-export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn }) {
-  const s = { sx: 0, sy: 0, run: false, jump: false, meow: false, pause: false, lookX: 0, lookY: 0, keys: new Set(), stickId: null, lookId: null, origin: null, last: null, kbd: false };
+export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBtn }) {
+  const s = { sx: 0, sy: 0, run: false, jump: false, meow: false, pause: false, act: false, lookX: 0, lookY: 0, keys: new Set(), stickId: null, lookId: null, origin: null, last: null, kbd: false };
   const R = 48; // joystick radius in css px
   const showKnob = (dx, dy) => { if (knob) knob.style.transform = `translate(${dx}px,${dy}px)`; };
 
@@ -24,13 +24,14 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn }) {
   look?.addEventListener('pointerup', endLook); look?.addEventListener('pointercancel', endLook);
 
   const press = (el, key) => el?.addEventListener('pointerdown', (e) => { s[key] = true; e.preventDefault(); e.stopPropagation(); });
-  press(jumpBtn, 'jump'); press(meowBtn, 'meow'); press(pauseBtn, 'pause');
+  press(jumpBtn, 'jump'); press(meowBtn, 'meow'); press(pauseBtn, 'pause'); press(actBtn, 'act');
 
   const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   addEventListener('keydown', (e) => {
     if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'SELECT') return;
     if (KEYS[e.code]) { s.keys.add(KEYS[e.code]); s.kbd = true; e.preventDefault(); }
     else if (e.code === 'Space') { if (!e.repeat) s.jump = true; e.preventDefault(); }
+    else if (e.code === 'KeyE') { if (!e.repeat) s.act = true; }
     else if (e.code === 'KeyQ' || e.code === 'KeyM') { if (!e.repeat) s.meow = true; }
     else if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) s.pause = true; }
     else if (e.key === 'Shift') s.run = true;
@@ -41,8 +42,8 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn }) {
   function read() {
     let sx = s.sx, sy = s.sy;
     if (s.keys.size) { sx = (s.keys.has('r') ? 1 : 0) - (s.keys.has('l') ? 1 : 0); sy = (s.keys.has('d') ? 1 : 0) - (s.keys.has('u') ? 1 : 0); const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; } if (!s.run && l) { sx *= 0.55; sy *= 0.55; } }
-    let lx = s.lookX, ly = s.lookY, jump = s.jump, meow = s.meow, pause = s.pause;
-    s.lookX = s.lookY = 0; s.jump = s.meow = s.pause = false;
+    let lx = s.lookX, ly = s.lookY, jump = s.jump, meow = s.meow, pause = s.pause, act = s.act;
+    s.lookX = s.lookY = 0; s.jump = s.meow = s.pause = s.act = false;
     const gp = (navigator.getGamepads?.() || []).find(Boolean);
     if (gp) {
       const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
@@ -51,9 +52,10 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn }) {
       const b = (i) => !!gp.buttons[i]?.pressed;
       if (b(0) && !s.gpJump) jump = true; s.gpJump = b(0);
       if (b(2) && !s.gpMeow) meow = true; s.gpMeow = b(2);
+      if (b(1) && !s.gpAct) act = true; s.gpAct = b(1);
       if (b(9) && !s.gpPause) pause = true; s.gpPause = b(9);
     }
-    return { sx, sy, lookX: lx, lookY: ly, jump, meow, pause };
+    return { sx, sy, lookX: lx, lookY: ly, jump, meow, pause, act };
   }
   return { read, state: s };
 }

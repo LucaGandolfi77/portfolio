@@ -22,18 +22,25 @@
   <div id="look"></div>
   <div id="pad" data-i18n-aria="hud.stick" aria-label="Move"><div id="ring"><i id="knob"></i></div></div>
   <p id="hint"></p>
+  <p id="bubble" class="hidden" role="status" aria-live="polite"><span class="dot" aria-hidden="true">◉</span> <span id="bubble-text"></span></p>
   <p id="keys"></p>
   <button id="btn-pause" class="round small" data-i18n-aria="hud.pause" aria-label="Pause">⏸</button>
   <button id="btn-meow" class="round" data-i18n-aria="hud.meow" aria-label="Meow">🐱</button>
+  <button id="btn-act" class="round act hidden" aria-label="Action"><span id="act-ico" aria-hidden="true">✋</span><small id="act-label"></small></button>
   <button id="btn-jump" class="round big" data-i18n-aria="hud.jump" aria-label="Jump" aria-disabled="true">⤴</button>
   <p id="dev" class="devbox"></p>
 </div>
+
+<div id="card" class="card-title hidden" aria-live="polite"><small id="card-sub"></small><b id="card-title"></b></div>
+<div id="fade"></div>
+<section id="end" class="screen hidden"><div class="card"><div class="logo" aria-hidden="true">🐾</div><h2 id="end-title"></h2><p id="end-text"></p><button id="btn-end" class="btn primary" data-i18n="back">Back</button></div></section>
 
 <section id="title" class="screen">
   <div class="card">
     <div class="logo" aria-hidden="true">🐾</div>
     <h1 data-i18n="title">Neon Paws</h1>
     <p class="sub" data-i18n="subtitle">A cat. A neon city. A way home.</p>
+    <button id="btn-continue" class="btn primary hidden" data-i18n="continue">Continue</button>
     <button id="btn-play" class="btn primary" data-i18n="play">Play</button>
     <button id="btn-settings" class="btn" data-i18n="settings">Settings</button>
     <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>

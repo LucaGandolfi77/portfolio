@@ -1,0 +1,73 @@
+"""Modular prop kit for the Neon Paws levels. All sizes/centres are in GAME coordinates (x right, y up, z to the camera).
+Every prop is a low-poly mesh with a baked vertical colour gradient (cheap ambient occlusion). Data for the game
+travels as glTF extras: kind = solid | knock | interact | pickup | checkpoint | spawn | trigger | light | bounds | door."""
+import math
+import bpy
+from common import mat, box, cyl, sphere, empty, plane, bmesh, make, G, paint_noise, hexrgb
+
+BASE = mat('Base', '#ffffff', 0.85, vcol=True)
+NEON = {c: mat('Neon_' + c, '#101010', 0.4, emit=h) for c, h in {'pink': '#ff3fa4', 'cyan': '#34e1ff', 'yellow': '#ffd23f', 'green': '#7cff3a'}.items()}
+PAL = {  # (bottom, top) vertex colours
+    'brick': ('#3a2a4a', '#6a4a7a'), 'concrete': ('#4a4a5e', '#8a8aa0'), 'metal': ('#2e3a48', '#6a7e94'), 'rust': ('#5a2a1a', '#a85a2a'),
+    'wood': ('#4a2e1a', '#9a6a3a'), 'plant': ('#1a4a2a', '#4aa04a'), 'terracotta': ('#6a2a1a', '#d0643a'), 'cushion': ('#a02a6a', '#ff7ac0'),
+    'cloth': ('#2a3a6a', '#5a7ad0'), 'robot': ('#5a4a3a', '#c8a878'), 'dark': ('#14101e', '#2a2440'),
+}
+
+def solid(name, size, center, pal='concrete', extras=None, is_solid=True):
+    ex = {'kind': 'solid'} if is_solid else {}
+    ex.update(extras or {})
+    return box(name, size, center, BASE, ex, vcol=PAL[pal])
+
+def deco(name, size, center, pal='concrete', extras=None):
+    return solid(name, size, center, pal, extras, is_solid=False)
+
+def neon_bar(name, size, center, color='pink', extras=None):
+    return box(name, size, center, NEON[color], extras)
+
+def pot(name, center, extras):
+    o = cyl(name, 0.2, 0.36, center, BASE, extras, seg=10, r2=0.15)
+    paint(o, 'terracotta'); return o
+
+def bush(name, center, r=0.45):
+    o = sphere(name, r, center, BASE, scale=(1, 0.8, 1), seg=(8, 5))
+    paint(o, 'plant'); return o
+
+def paint(o, pal):
+    from common import color_layer
+    bm = bmesh.new(); bm.from_mesh(o.data); layer = color_layer(bm)
+    lo, hi = PAL[pal]; cb, ct = hexrgb(lo), hexrgb(hi); zs = [v.co.z for v in bm.verts]; z0, z1 = min(zs), max(zs)
+    for f in bm.faces:
+        for l in f.loops:
+            t = 0 if z1 == z0 else (l.vert.co.z - z0) / (z1 - z0); l[layer] = tuple(cb[i] + (ct[i] - cb[i]) * t for i in range(3)) + (1.0,)
+    bm.to_mesh(o.data); bm.free()
+    ca = o.data.color_attributes; ca.active_color = ca['Col']; ca.render_color_index = list(ca).index(ca['Col'])
+
+def pipe_x(name, length, center, r=0.08, pal='metal'):
+    """A horizontal pipe along game x (decoration)."""
+    o = cyl(name, r, length, G_free(center), BASE, seg=8)
+    o.rotation_euler = (0, math.pi / 2, 0); paint(o, pal); return o
+
+def pipe_v(name, h, center, r=0.08, pal='metal'):
+    o = cyl(name, r, h, center, BASE, seg=8); paint(o, pal); return o
+
+def G_free(c): return c
+
+def floor(name, w, d, center, base='#3a3050', noise=0.25, seed=1):
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=int(w // 2), y_segments=int(d // 2), size=0.5)
+    bmesh.ops.scale(bm, vec=(w, d, 1), verts=bm.verts)
+    paint_noise(bm, base, noise, seed)
+    return make(name, bm, BASE, G(*center))
+
+def robot(name, x, z, sit=True, accent='cyan'):
+    """A static Tinker: boxy body, head with a neon eye. Animated Tinkers arrive in M3."""
+    h = 0.0 if sit else 0.35
+    solid(name + '_legs', (0.7, 0.3, 0.5), (x, 0.15 + h, z), 'rust')
+    solid(name + '_body', (0.8, 0.8, 0.55), (x, 0.7 + h, z), 'robot')
+    deco(name + '_head', (0.5, 0.42, 0.45), (x, 1.3 + h, z), 'metal')
+    neon_bar(name + '_eye', (0.34, 0.1, 0.05), (x, 1.32 + h, z + 0.24), accent)
+
+def light(name, pos, color, intensity=12, dist=12):
+    return empty(name, pos, {'kind': 'light', 'color': color, 'intensity': intensity, 'dist': dist})
+
+def point(name, pos, kind, extras=None):
+    ex = {'kind': kind}; ex.update(extras or {}); return empty(name, pos, ex)

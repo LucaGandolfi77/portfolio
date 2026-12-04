@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.2.0] - 2026-12-04
+
+### Added
+
+### Changed
+
+### Fixed
+
 ## [Unreleased]
 
 ### Added
@@ -9,6 +17,21 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ### Changed
 
 ### Fixed
+
+## [0.2.0] - 2026-12-04
+
+### Added
+- Pipeline dei livelli: `blender/kit.py` (kit di props modulari con colori di vertice) e `blender/make_level.py` (capitoli `rooftop` e `alley`) con nodi dati come extras glTF (solidi, spawn, checkpoint, interazioni, raccolte, oggetti da buttare, trigger, luci, nebbia, musica, limiti).
+- Capitolo 1 «La Caduta» (giardino sul tetto, tutorial: salti contestuali, buttare giù un vaso, grattare, pisolino) e capitolo 2 «Vicolo Gocciolante» (Dot si sveglia, fusibile, scatola dei fusibili, cancello).
+- Dot, il drone compagno (`blender/make_dot.py`): segue il gatto, torcia nei luoghi bui, fumetto con i messaggi, borsa fino a 6 oggetti.
+- Pulsante contestuale (Butta giù, Prendi, Gratta, Sonnellino, Tocca, Usa, Apri), caduta degli oggetti (`js/knock.js`), storia a stati (`js/story.js`), salvataggio con Continua/Nuova partita (`js/save.js`), schermata di fine capitolo.
+- Moduli puri `level-data.js`, `interact.js`, `inventory.js`, `dot.js` con test; test sui GLB dei livelli e di Dot; e2e dell'intero percorso dei capitoli 1–2, di salvataggio/continua e offline.
+
+### Changed
+- La stanza di prova è sostituita dai livelli GLB; la geometria statica viene unita per materiale (pochi draw call); la camera resta dentro i limiti del livello.
+
+### Fixed
+- Dot e gli oggetti senza colori di vertice non risultano più neri o bianchi.
 
 ## [0.1.0] - 2026-12-04
 

@@ -3,3 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 python3 make_cat.py
+python3 make_dot.py
+for c in rooftop alley; do python3 make_level.py --chapter "$c"; done

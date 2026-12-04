@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-04
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -24,13 +24,13 @@ Ottimizzato per mobile (joystick virtuale, pulsanti contestuali), giocabile anch
 
 ## Stato
 
-Milestone 1 (0.1.0): scheletro, gatto con 14 animazioni, stanza di prova. Seguiranno livelli, robot, inseguimento e finale.
+Milestone 2 (0.2.0): capitoli 1–2 giocabili (tetto e vicolo), Dot il drone, interazioni contestuali, salvataggio. Seguiranno mercato e robot, inseguimento sotterraneo e finale.
 
 ## Controlli
 
 | | Muovi | Trotto | Salta | Miao | Camera |
 |---|---|---|---|---|---|
-| Tastiera/mouse | WASD / frecce | Maiusc | Spazio | Q | trascina |
+| Tastiera/mouse | WASD / frecce | Maiusc | Spazio | Q (E = azione) | trascina |
 | Touch | stick a sinistra | stick a fondo | pulsante ⤴ (si accende vicino a un rialzo) | 🐱 | trascina |
 | Gamepad | stick sinistro | | A | X | stick destro |
 
@@ -41,5 +41,7 @@ python3 -m http.server 8137          # dalla radice del portfolio
 node --test games/neon-paws/test/*.test.mjs
 cd games/neon-paws/blender && ./build_all.sh   # rigenera i GLB (richiede: pip install bpy)
 ```
+
+Il pulsante rosa compare vicino a ciò con cui si può interagire (anche tasto E, gamepad B).
 
 Apri `?dev` per vedere fps, draw call e triangoli.

@@ -1,0 +1,68 @@
+"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley
+Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
+import sys
+from common import reset, opt, export, tri_count, empty, G
+CH = opt('--chapter', 'rooftop')
+reset()
+import kit                       # after reset(): the kit creates its materials on import
+from kit import *
+
+def rooftop():
+    floor('Floor', 20, 30, (0, 0, -4), '#54497e', 0.3, 3)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -9.0, 'maxx': 9.0, 'minz': -18.0, 'maxz': 10.0})
+    # parapet all round, with a gap at the gutter
+    solid('ParapetL', (0.4, 1.0, 29), (-9.2, 0.5, -4), 'brick'); solid('ParapetR', (0.4, 1.0, 29), (9.2, 0.5, -4), 'brick')
+    solid('ParapetBack', (20, 1.0, 0.4), (0, 0.5, 10.2), 'brick')
+    solid('ParapetFarL', (7.5, 1.0, 0.4), (-5.25, 0.5, -18.2), 'brick'); solid('ParapetFarR', (7.5, 1.0, 0.4), (5.25, 0.5, -18.2), 'brick')
+    pipe_v('Gutter', 1.0, (0, 0.5, -18.2), 0.18, 'rust')
+    # garden: planters and bushes
+    for i, (x, z) in enumerate(((-6.5, 5), (-6.5, 3.4), (-4.2, 6.5), (-3, -1))):
+        solid(f'Planter{i}', (1.8, 0.5, 1.2), (x, 0.25, z), 'wood'); bush(f'Bush{i}', (x, 0.7, z))
+    # the stair of crates on the right, up to the shelf with pots
+    solid('CrateA', (1.2, 0.6, 1.2), (5, 0.3, 4), 'wood'); solid('CrateB', (1.2, 1.2, 1.2), (5, 0.6, 2.7), 'wood'); solid('CrateC', (1.2, 1.7, 1.2), (6.4, 0.85, 2.7), 'wood')
+    solid('Shelf', (2.6, 0.9, 0.8), (6.2, 0.45, -2), 'wood')
+    for i, x in enumerate((5.3, 6.2, 7.1)): pot(f'Pot{i + 1}', (x, 0.9 + 0.18, -2), {'kind': 'knock', 'id': f'pot{i + 1}'})
+    # scratch post, cushion, AC unit and signs
+    solid('Post', (0.35, 1.0, 0.35), (-3, 0.5, -5), 'rust', {'kind': 'solid'}); point('PostScratch', (-3, 0, -4.4), 'interact', {'id': 'post', 'what': 'scratch'})
+    solid('Cushion', (1.4, 0.22, 1.2), (-6.2, 0.11, -9), 'cushion', is_solid=False); point('Nap1', (-6.2, 0, -9), 'checkpoint', {'id': 'nap1', 'what': 'nap'})
+    solid('AC', (3.2, 1.4, 1.5), (0, 0.7, -9), 'metal'); solid('ACfan', (0.9, 0.12, 0.9), (0, 1.46, -9), 'dark', is_solid=False)
+    neon_bar('Sign', (3.5, 0.25, 0.1), (3.5, 2.6, -13), 'pink'); solid('SignPost', (0.2, 2.6, 0.2), (1.8, 1.3, -13), 'metal', is_solid=False); solid('SignPost2', (0.2, 2.6, 0.2), (5.2, 1.3, -13), 'metal', is_solid=False)
+    for i, x in enumerate((-7, -4, -1, 2)): neon_bar(f'Lamp{i}', (0.12, 0.12, 0.12), (x, 2.2, 9.9), 'yellow')
+    point('Spawn', (0, 0, 8), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 7), 'checkpoint', {'id': 'start'})
+    point('Fall', (0, 0, -17.2), 'trigger', {'id': 'fall', 'sx': 3.0, 'sz': 1.4})
+    light('LightPink', (3.5, 3.0, -12), '#ff3fa4', 14, 16); light('LightCyan', (-6, 3.0, 4), '#34e1ff', 10, 14)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#120a2a', 'near': 12.0, 'far': 42.0})
+    point('Music', (0, 0, 0), 'music', {'mood': 'rooftop'})
+
+def alley():
+    floor('Floor', 6, 42, (0, 0, -12), '#262038', 0.35, 7)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -3.0, 'maxx': 3.0, 'minz': -32.5, 'maxz': 8.0})
+    solid('WallL', (0.5, 9, 42), (-3.25, 4.5, -12), 'brick'); solid('WallR', (0.5, 9, 42), (3.25, 4.5, -12), 'brick')
+    solid('WallBack', (6.5, 9, 0.5), (0, 4.5, 8.25), 'brick'); solid('WallEnd', (6.5, 9, 0.5), (0, 4.5, -33.25), 'brick')
+    for i in range(6): pipe_v(f'DownPipe{i}', 8.5, (2.95 if i % 2 else -2.95, 4.25, 4 - i * 6), 0.1, 'rust')
+    for i in range(5): pipe_x(f'CableX{i}', 6.4, (0, 4.2 + (i % 2) * 0.5, 2 - i * 7), 0.04, 'dark')
+    # kiosk where the drone sleeps
+    solid('Kiosk', (1.2, 1.9, 1.0), (-2.3, 0.95, -4), 'metal'); neon_bar('KioskScreen', (0.8, 0.5, 0.05), (-2.3, 1.4, -3.46), 'cyan')
+    point('KioskWake', (-2.3, 0, -3.0), 'interact', {'id': 'kiosk', 'what': 'wake'})
+    point('Nap2', (0.2, 0, 1.5), 'checkpoint', {'id': 'nap2', 'what': 'nap'}); solid('Cardboard', (1.5, 0.3, 1.1), (0.2, 0.15, 1.5), 'wood', is_solid=False)
+    # dumpster and crate stair up to the pipe ledge holding the fuse
+    solid('Dumpster', (1.8, 1.2, 1.1), (2.1, 0.6, -9), 'rust'); solid('CrateA', (1.0, 0.7, 1.0), (2.2, 0.35, -11), 'wood'); solid('CrateB', (1.0, 1.4, 1.0), (2.2, 0.7, -12.2), 'wood')
+    solid('Ledge', (1.0, 2.5, 2.2), (2.45, 1.25, -14.3), 'concrete', {'kind': 'solid'}); deco('FuseBody', (0.22, 0.34, 0.22), (2.45, 2.67, -14.3), 'rust', {'for': 'fuse'})
+    neon_bar('FuseGlow', (0.14, 0.06, 0.14), (2.45, 2.88, -14.3), 'yellow', {'for': 'fuse'})
+    point('FusePickup', (2.45, 2.5, -14.3), 'pickup', {'id': 'fuse'})
+    solid('Fusebox', (0.3, 1.2, 0.8), (-2.85, 1.4, -20), 'metal', is_solid=False); neon_bar('FuseLamp', (0.06, 0.12, 0.12), (-2.68, 1.7, -20), 'pink')
+    point('FuseboxUse', (-2.0, 0, -20), 'interact', {'id': 'fusebox', 'what': 'use'})
+    # the first Tinkers, still and quiet
+    robot('Tinker1', -1.6, -24, True, 'cyan'); robot('Tinker2', 1.9, -17, True, 'green')
+    # the sealed door
+    solid('Gate', (6.0, 3.6, 0.3), (0, 1.8, -28), 'metal', {'kind': 'solid', 'door': 'gate'}); neon_bar('GateBar', (4.0, 0.12, 0.05), (0, 3.0, -27.8), 'pink', {'for': 'gate'})
+    point('GateUse', (0, 0, -26.6), 'interact', {'id': 'gate', 'what': 'door'})
+    point('Spawn', (0, 0, 6.5), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 5.5), 'checkpoint', {'id': 'start'})
+    point('End', (0, 0, -31.2), 'trigger', {'id': 'end', 'sx': 3.0, 'sz': 1.2})
+    for i in range(3): neon_bar(f'WallSign{i}', (0.08, 0.5, 1.2), (2.95 if i % 2 else -2.95, 2.4, -2 - i * 9), ('pink', 'cyan', 'yellow')[i])
+    light('LightPink', (2.4, 2.6, -2), '#ff3fa4', 10, 10); light('LightCyan', (-2.4, 2.6, -11), '#34e1ff', 10, 10); light('LightWarm', (0, 3.2, -26), '#ffb060', 14, 9)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#07050f', 'near': 4.0, 'far': 26.0})
+    point('Music', (0, 0, 0), 'music', {'mood': 'alley'})
+
+{'rooftop': rooftop, 'alley': alley}[CH]()
+export(f'../models/level-{CH}.glb')
