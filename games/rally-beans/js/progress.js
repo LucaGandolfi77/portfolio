@@ -8,11 +8,11 @@ import { PERSONALITIES } from './ai.js';
 import { dailyChallenge } from './daily.js';
 
 const KEY = 'rally-beans:v1';
-const DEFAULTS = { cleared: {}, xp: 0, level: 1, unlocks: [], streak: null, log: [], daily: { done: {}, wins: 0 }, training: { target: 0, marathon: 0, serveKmh: 0, serveIn: 0 }, matches: 0, wins: 0, hand: null };
+const DEFAULTS = { cleared: {}, xp: 0, level: 1, unlocks: [], streak: null, log: [], daily: { done: {}, wins: 0 }, training: { target: 0, marathon: 0, serveKmh: 0, serveIn: 0 }, matches: 0, wins: 0, hand: null, sound: { on: true, judge: true } };
 
 export function createProgress({ key = KEY, persist = true } = {}) {
   const state = persist ? load(key, DEFAULTS) : JSON.parse(JSON.stringify(DEFAULTS));
-  for (const k of ['daily', 'training']) state[k] = { ...DEFAULTS[k], ...(state[k] || {}) };
+  for (const k of ['daily', 'training', 'sound']) state[k] = { ...DEFAULTS[k], ...(state[k] || {}) };
   state.cleared = state.cleared || {};
   const camp = persist ? createCampaign({ key: key + ':elo' }) : createCampaign({ key: key + ':elo:mem' });
   const save = () => { if (persist) store(key, state); };

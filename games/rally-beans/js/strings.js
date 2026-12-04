@@ -55,7 +55,7 @@ const EN = {
     retry: 'Try again', errorPointer: 'Play with swipes', recal: 'Recalibrate', seated: 'Seated', replay: '▶ Replay',
     target: 'Target Rally', serve: 'Serve Lab', playDaily: "Play today's challenge", left: 'Left', right: 'Right', handWord: 'hand',
     courtAria: 'Tennis court', stageAria: 'Camera view with your tracked body and tennis racket', swap: 'Swap racket hand', backAria: 'Back',
-    swing: 'Swing speed', lang: 'Italiano', langAria: 'Cambia lingua in italiano'
+    swing: 'Swing speed', soundAria: 'Sound on or off', judgeAria: 'Line judge voice on or off', lang: 'Italiano', langAria: 'Cambia lingua in italiano'
   },
   hub: {
     stat: (tier, r, lv, st, max) => `${tier} ${r} · Lv ${lv} · ★ ${st}/${max}`,
@@ -125,7 +125,7 @@ const IT = {
     retry: 'Riprova', errorPointer: 'Gioca con gli swipe', recal: 'Ricalibra', seated: 'Seduto', replay: '▶ Replay',
     target: 'Target Rally', serve: 'Laboratorio servizio', playDaily: 'Gioca la sfida di oggi', left: 'Sinistra', right: 'Destra', handWord: 'mano',
     courtAria: 'Campo da tennis', stageAria: 'Vista della fotocamera con il tuo corpo tracciato e la racchetta', swap: 'Cambia mano della racchetta', backAria: 'Indietro',
-    swing: 'Velocità del colpo', lang: 'English', langAria: 'Switch language to English'
+    swing: 'Velocità del colpo', soundAria: 'Suono acceso o spento', judgeAria: 'Voce dell’arbitro accesa o spenta', lang: 'English', langAria: 'Switch language to English'
   },
   hub: {
     stat: (tier, r, lv, st, max) => `${tier} ${r} · Lv ${lv} · ★ ${st}/${max}`,

@@ -14,6 +14,7 @@ import { createProgress } from './progress.js';
 import { FIXTURES, isUnlocked, nextFixture, openedOpponents, openedCourts, tourStars } from './tour.js';
 import { dailyChallenge, ruleFor } from './daily.js';
 import { TargetRally, ServeLab } from './training.js';
+import { createSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -29,6 +30,7 @@ let game = null, world = null, worldLoading = null, loadingWorld = false, kind =
 const cfg = { opp: 'wall', len: 3, court: 'hard' };
 const OPP_COLORS = { wall: 0x6bd0ff, tito: 0xff5b7a, nonna: 0xb48cff, spin: 0xffd23f, mirror: 0xe8e8e8, boss: 0xff7a1a };
 const prog = createProgress();
+const sound = createSound({ on: prog.state.sound.on, judge: prog.state.sound.judge });
 let run = { game: 'match', mode: 'quick' }, hubDirty = true, tab = 'tour', rally = 0, frames = [], lastRally = null, replay = null;
 const CAMERA_LATENCY_MS = 70;   // pose inference + camera pipeline: the swing is seen this much later than it happened
 
@@ -78,6 +80,7 @@ function updateScore() { $('score-n').textContent = game.score !== undefined ? g
 function onGameResult(r, ev) {
   if (!r) return;
   if (r.type === 'hit') {
+    sound.hit(ev, r.grade);
     judge(`${S.grades[r.grade]}${r.grade === 'perfect' || r.serve ? ` · ${r.kmh} km/h` : ''}`, r.grade === 'perfect' ? 'perfect' : '');
     world.burst(ev.spin === 'slice' ? 0x9bd4ff : 0xffd27a, ev.powerShot || ev.kind === 'smash');
   } else if (r.type === 'early') judge(S.grades.early, 'bad');
@@ -108,8 +111,21 @@ function matchSummary(e) {
   if (res.dailyDone) t += '\n' + S.msg.dailyDone;
   return t;
 }
+function soundFor(e) {
+  switch (e.type) {
+    case 'bounce': sound.bounce(game.surface, game.env && game.env.gravity); break;
+    case 'wall': sound.wall(); break;
+    case 'miss': if (kind === 'marathon') sound.ooh(); break;
+    case 'announce': sound.call(say(e.text), getLang()); break;
+    case 'swing': if (e.who === 'o') sound.hit({ spin: 'topspin' }, 'good'); break;
+    case 'point': if (e.reason === 'net') sound.net(); sound.point(e.winner === 0); if (rally >= 4) sound.crowd(rally); break;
+    case 'match': sound.match(e.winner === 0); break;
+    default: break;
+  }
+}
 function onGameEvents(evs) {
   for (const e of evs) {
+    soundFor(e);
     if (run.game === 'serve') {
       if (e.type === 'announce') judge(say(e.text), e.kind === 'good' ? 'perfect' : e.kind === 'bad' ? 'bad' : '');
       if (e.type === 'point') updateLab();
@@ -261,6 +277,13 @@ $('btn-seated').addEventListener('click', (e) => {
   if (session) { session.setSeated(seated); session.restart(); }
 });
 document.addEventListener('visibilitychange', () => { if (!tracker) return; if (document.hidden) tracker.stop(); else tracker.start(); });
+
+/* ---------- sound ---------- */
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => sound.unlock(), { capture: true, passive: true });
+const paintSound = () => { $('btn-sound').textContent = sound.st.on ? '🔊' : '🔇'; $('btn-sound').setAttribute('aria-pressed', String(sound.st.on)); $('btn-judge').classList.toggle('off', !sound.st.judge); $('btn-judge').setAttribute('aria-pressed', String(sound.st.judge)); };
+$('btn-sound').addEventListener('click', () => { sound.setOn(!sound.st.on); prog.state.sound.on = sound.st.on; prog.save(); paintSound(); });
+$('btn-judge').addEventListener('click', () => { sound.setJudge(!sound.st.judge); prog.state.sound.judge = sound.st.judge; prog.save(); paintSound(); });
+paintSound();
 
 /* ---------- keyboard / switch access: Space or Enter swings (timing is the skill), in either input mode ---------- */
 addEventListener('keydown', (e) => {

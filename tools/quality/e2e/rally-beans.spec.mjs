@@ -349,3 +349,20 @@ test('Offline: after the first visit the app opens with the network off', async 
   await expect(page.locator('#menu')).toBeVisible();
   await context.setOffline(false);
 });
+
+/* ---------------- M8: sound ---------------- */
+test('Sound: the mute and the judge switches work, are saved, and sound events never raise errors', async ({ page }) => {
+  await page.click('#btn-pointer');
+  await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#btn-sound'); await page.click('#btn-judge');
+  await expect(page.locator('#btn-sound')).toHaveText('🔇');
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  await page.click('#btn-pointer');
+  await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#btn-judge')).toHaveAttribute('aria-pressed', 'false');
+  await page.click('#btn-sound');
+  await page.click('#tabs [data-tab="quick"]'); await page.click('#btn-quick');
+  await page.waitForFunction(() => window.__dbg.game && window.__dbg.kind === 'match', null, { timeout: 30000 });
+  await page.evaluate(() => { const g = window.__dbg.game; g.phase = 'over'; g.events.push({ type: 'announce', text: 'Deuce', kind: 'info' }, { type: 'bounce', x: 0, z: 0 }, { type: 'point', winner: 0, reason: 'net', board: g.board() }, { type: 'match', winner: 0, board: { ...g.board(), games: [1, 0] }, stats: {} }); });
+  await expect(page.locator('#over')).toBeVisible({ timeout: 5000 });
+});

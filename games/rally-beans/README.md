@@ -1,7 +1,7 @@
 # Rally Beans: Air Tennis
 
 <!-- versioning:start -->
-**Versione:** `0.6.0`<br>
+**Versione:** `0.7.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-03
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.6.0`
+`0.7.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -51,6 +51,14 @@ The Bean and the courts are built by Python scripts for Blender (`blender/`, see
 (courts about 0.2 MB and 3k triangles each, the Bean 0.05 MB). The models carry **data** as glTF extras: the surface (hard or clay
 changes the bounce and the grip of the ball), the sky and fog, spawn points, which parts are the net or the wall. If a model fails to load,
 the game builds the same court and Bean in code and keeps playing. First load is about 9 MB gzipped (the tracker is most of it), checked by a test.
+
+## Sound and line judge (M8)
+
+All sounds are synthesised with WebAudio (no audio files): the racket pock differs for topspin, slice and smash and is brighter on a perfect
+timing; the bounce depends on the surface (dry on hard, dull on clay and sand, muffled on snow, slow on the moon); net, wall, applause that grows with
+the rally and short jingles for points and matches. A **line judge** speaks the calls ("Out!", "Deuce", "Advantage...") with the browser's speech
+synthesis in English or Italian; nothing is said if speech is unavailable. The 🔊 and 🗣 buttons turn sound and the judge on or off, and the choice is saved.
+Audio starts after the first tap, as browsers require.
 
 ## Languages, accessibility and offline (M7)
 

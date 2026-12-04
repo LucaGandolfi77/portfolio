@@ -10,6 +10,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.7.0] - 2026-12-04
+
+### Added
+
+- Audio (milestone M8): suoni sintetizzati con WebAudio (racchetta diversa per topspin, slice e smash, rimbalzo diverso per superficie, rete,
+  muro, applausi che crescono con lo scambio, jingle di punto e di partita) e arbitro che dice le chiamate in italiano o inglese con la sintesi
+  vocale del browser. Pulsanti per audio e voce, salvati nei progressi.
+- Test: voci dei suoni, arbitro, nessun suono prima del primo tocco o con il mute.
+
 ## [0.6.0] - 2026-12-04
 
 ### Added
