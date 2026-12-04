@@ -6,7 +6,7 @@
  * Attack all read the same frame and the same landmarks.
  */
 
-import { FaceLandmarker, HandLandmarker, FilesetResolver } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
+import { FaceLandmarker, HandLandmarker, ImageSegmenter, FilesetResolver } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
 import {
   M68, CHAINS, faceMetrics, faceBox, boxToScreen, lmToScreen, setMirror
 } from './metrics.js';
@@ -23,13 +23,13 @@ import {
 import { parseRecipe, buildRecipe, recipeUrl, stackTitle } from './stack.js';
 import {
   AirDraw, HAND_CONNECTIONS, handLandmarkToScreen, handPoint, isPinching, primaryHand
-} from './hands.js';
-import { Design, PRESETS } from '../../nails/design.js';
-import { NailRenderer } from '../../nails/nail-renderer.js';
-import { handFacing } from '../../nails/geometry.js';
-import { CHARACTERS, findCharacter } from '../../virtual-puppeteer/js/config.js';
-import { createRig, updateRig, handMetrics } from '../../virtual-puppeteer/js/rig.js';
-import { drawPuppet } from '../../virtual-puppeteer/js/render.js';
+} from '../../_vision/hands/hands.js';
+import { Design, PRESETS } from '../../_vision/hands/nail-design.js';
+import { NailRenderer } from '../../_vision/hands/nail-renderer.js';
+import { handFacing } from '../../_vision/hands/nail-geometry.js';
+import { CHARACTERS, findCharacter } from '../../_vision/hands/puppet-config.js';
+import { createRig, updateRig, handMetrics } from '../../_vision/hands/puppet-rig.js';
+import { drawPuppet } from '../../_vision/hands/puppet-render.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -56,6 +56,10 @@ const S = {
   handReady: false,
   handLoading: false,
   handError: false,
+  portraitReady: false,
+  portraitLoading: false,
+  portraitError: false,
+  portraitCoverage: 0,
   lookReady: false,
   faces: 0,
   blinkCount: 0,
@@ -70,6 +74,7 @@ const S = {
   lastHandedness: null,
   lastAirTip: null,
   lastAirPinch: false,
+  lastPortrait: 0,
   lastDetect: 0,
   lastUI: 0,
   lastFrame: 0,
@@ -107,6 +112,21 @@ let VW = 0, VH = 0, drawW = 0, drawH = 0, offX = 0, offY = 0;
 let faceLandmarker = null;
 let handLandmarker = null;
 let handPromise = null;
+let portraitSegmenter = null;
+let portraitPromise = null;
+let portraitMask = null;
+let portraitMaskW = 0;
+let portraitMaskH = 0;
+let portraitBusy = false;
+const segInput = document.createElement('canvas');
+segInput.width = 256; segInput.height = 192;
+const segCtx = segInput.getContext('2d', { willReadFrequently: true });
+const maskCanvas = document.createElement('canvas');
+const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+const portraitCanvas = document.createElement('canvas');
+const portraitCtx = portraitCanvas.getContext('2d');
+const blurCanvas = document.createElement('canvas');
+const blurCtx = blurCanvas.getContext('2d');
 const air = new AirDraw();
 const AIR_COLORS = ['#3ee6ff', '#ff5f9e', '#ffd166', '#52ff9e', '#b28dff', '#ffffff'];
 const nailDesign = new Design();
@@ -245,6 +265,10 @@ function resize() {
   handCanvas.style.width = innerWidth + 'px';
   handCanvas.style.height = innerHeight + 'px';
   hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  portraitCanvas.width = Math.max(1, Math.round(innerWidth));
+  portraitCanvas.height = Math.max(1, Math.round(innerHeight));
+  blurCanvas.width = Math.max(1, Math.round(innerWidth / 10));
+  blurCanvas.height = Math.max(1, Math.round(innerHeight / 10));
   nailRenderer.resize(innerWidth, innerHeight, dpr);
   // orig uses CSS coordinates: easier face-region math and giant-eye copies.
   orig.width = Math.round(innerWidth);
@@ -425,6 +449,104 @@ async function loadHandModel() {
   return handPromise;
 }
 
+async function loadPortraitModel() {
+  if (portraitSegmenter) return true;
+  if (portraitPromise) return portraitPromise;
+  S.portraitLoading = true;
+  S.portraitError = false;
+  updatePortraitStatus();
+  portraitPromise = (async () => {
+    const wasmRoot = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
+    const modelPath = new URL('../model/selfie_segmenter.tflite', import.meta.url).href;
+    try {
+      const fileset = await FilesetResolver.forVisionTasks(wasmRoot);
+      const options = (delegate) => ({
+        baseOptions: { modelAssetPath: modelPath, delegate },
+        runningMode: 'IMAGE',
+        outputCategoryMask: false,
+        outputConfidenceMasks: true
+      });
+      try {
+        portraitSegmenter = await ImageSegmenter.createFromOptions(fileset, options('GPU'));
+      } catch (error) {
+        portraitSegmenter = await ImageSegmenter.createFromOptions(fileset, options('CPU'));
+      }
+      S.portraitReady = true;
+      S.portraitLoading = false;
+      S.portraitError = false;
+      updatePortraitStatus();
+      if (trackingOf() === 'portrait') toast('🫧 Portrait model ready · step into frame');
+      return true;
+    } catch (error) {
+      console.error('[MIRA] portrait model failed', error);
+      S.portraitReady = false;
+      S.portraitLoading = false;
+      S.portraitError = true;
+      updatePortraitStatus();
+      toast('Portrait model unavailable — check the connection and try again', 'var(--red)');
+      return false;
+    } finally {
+      portraitPromise = null;
+    }
+  })();
+  return portraitPromise;
+}
+
+function updatePortraitMask(mask) {
+  if (!mask) return;
+  const w = mask.width;
+  const h = mask.height;
+  if (!w || !h) return;
+  const data = mask.getAsFloat32Array();
+  if (!data || !data.length) return;
+  if (!portraitMask || portraitMaskW !== w || portraitMaskH !== h) {
+    portraitMask = new Float32Array(w * h);
+    portraitMaskW = w;
+    portraitMaskH = h;
+  }
+  const blend = 0.5;
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 1) {
+    const value = Math.max(0, Math.min(1, data[i] || 0));
+    portraitMask[i] = portraitMask[i] * blend + value * (1 - blend);
+    sum += portraitMask[i];
+  }
+  maskCanvas.width = w;
+  maskCanvas.height = h;
+  const image = maskCtx.createImageData(w, h);
+  for (let i = 0; i < portraitMask.length; i += 1) {
+    const alpha = Math.round(portraitMask[i] * 255);
+    image.data[i * 4] = 255;
+    image.data[i * 4 + 1] = 255;
+    image.data[i * 4 + 2] = 255;
+    image.data[i * 4 + 3] = alpha;
+  }
+  maskCtx.putImageData(image, 0, 0);
+  S.portraitCoverage = sum / portraitMask.length;
+  updatePortraitStatus();
+}
+
+function segmentPortrait(now) {
+  if (!S.portraitReady || portraitBusy || !video.readyState) return;
+  if (now - S.lastPortrait < 1000 / 10) return;
+  S.lastPortrait = now;
+  portraitBusy = true;
+  segCtx.drawImage(video, 0, 0, segInput.width, segInput.height);
+  try {
+    portraitSegmenter.segment(segInput, (result) => {
+      const masks = result && result.confidenceMasks ? result.confidenceMasks : [];
+      try {
+        if (masks.length) updatePortraitMask(masks[masks.length - 1]);
+      } finally {
+        masks.forEach((mask) => mask.close && mask.close());
+        portraitBusy = false;
+      }
+    });
+  } catch (error) {
+    portraitBusy = false;
+  }
+}
+
 function initLookEngine() {
   try {
     if (!lookEngine.init()) {
@@ -446,7 +568,9 @@ function initLookEngine() {
 }
 
 function trackingOf(lens = findLens(S.lens)) {
-  return lens && lens.tracking === 'hands' ? 'hands' : 'face';
+  if (lens && lens.tracking === 'hands') return 'hands';
+  if (lens && lens.tracking === 'portrait') return 'portrait';
+  return 'face';
 }
 
 function baseSource() {
@@ -643,6 +767,22 @@ function updateHandStatus() {
       : 'Hand model ready · show your hand';
 }
 
+function updatePortraitStatus() {
+  const node = $('portraitStatus');
+  if (!node) return;
+  if (S.portraitLoading) node.textContent = 'Loading portrait model…';
+  else if (S.portraitError) node.textContent = 'Portrait model unavailable — tap the lens to retry';
+  else if (!S.portraitReady) node.textContent = 'Portrait model not loaded';
+  else if (S.portraitCoverage > 0.01) node.textContent = 'Person detected · portrait live';
+  else node.textContent = 'Portrait ready · step into frame';
+}
+
+function updatePortraitTray() {
+  const on = trackingOf() === 'portrait';
+  $('portraitTray').classList.toggle('on', on);
+  if (on) updatePortraitStatus();
+}
+
 function updateHandTray() {
   const hands = trackingOf() === 'hands';
   const lensId = findLens(S.lens).id;
@@ -712,7 +852,7 @@ function setLens(id, announce = false) {
   S.lens = findLens(id).id;
   const lens = findLens(S.lens);
   const handGame = S.shelf === 'play' && S.gameInput === 'hand';
-  const tracking = handGame || trackingOf(lens) === 'hands' ? 'hands' : 'face';
+  const tracking = handGame ? 'hands' : trackingOf(lens);
   if (CATEGORIES.some((category) => category.id === lens.category)) S.category = lens.category;
   if (previousTracking !== tracking) {
     S.lastLM = null;
@@ -730,8 +870,10 @@ function setLens(id, announce = false) {
   buildCarousel();
   updateStackUI();
   updateHandTray();
+  updatePortraitTray();
   saveSettings();
   if (tracking === 'hands') loadHandModel();
+  if (tracking === 'portrait') loadPortraitModel();
   if (announce) {
     const pack = tracking === 'hands' && !S.handReady ? ' · loading hand model' : '';
     toast(lens.emoji + ' ' + lens.name + pack);
@@ -800,6 +942,7 @@ function clearStack() {
   buildLooks();
   setIntensity(100);
   updateHandTray();
+  updatePortraitTray();
   updateStackUI();
   saveSettings();
   toast('Clean camera');
@@ -1427,12 +1570,88 @@ function drawHandOverlay(airCtx, overlayCtx, withAir = true) {
   S.lastHands.forEach((hand, index) => drawHandSkeleton(overlayCtx, hand, index === pick.index));
 }
 
+function drawAuraBackground(ctx, w, h) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, h);
+  gradient.addColorStop(0, '#07162f');
+  gradient.addColorStop(0.55, '#160b2d');
+  gradient.addColorStop(1, '#080714');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const time = performance.now() / 1000;
+  const beams = [
+    [0.20 + Math.sin(time * 0.31) * 0.05, 'rgba(62,230,255,.34)'],
+    [0.55 + Math.sin(time * 0.23 + 2) * 0.07, 'rgba(255,95,158,.24)'],
+    [0.82 + Math.sin(time * 0.41 + 4) * 0.04, 'rgba(82,255,158,.22)']
+  ];
+  for (const [x, color] of beams) {
+    const beam = ctx.createLinearGradient(w * x - w * 0.16, 0, w * x + w * 0.16, 0);
+    beam.addColorStop(0, 'rgba(0,0,0,0)');
+    beam.addColorStop(0.5, color);
+    beam.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = beam;
+    ctx.fillRect(w * x - w * 0.18, 0, w * 0.36, h);
+  }
+  const glow = ctx.createRadialGradient(w * 0.5, h * 0.42, 0, w * 0.5, h * 0.42, Math.max(w, h) * 0.7);
+  glow.addColorStop(0, 'rgba(62,230,255,.10)');
+  glow.addColorStop(0.55, 'rgba(178,141,255,.06)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
+function drawPortraitOverlay(ctx) {
+  if (!S.portraitReady || !portraitMask || S.portraitCoverage < 0.004) return;
+  const lens = findLens(S.lens);
+  const mode = (lens.params && lens.params.portrait) || 'aura';
+  const w = portraitCanvas.width;
+  const h = portraitCanvas.height;
+  if (!w || !h) return;
+  const p = portraitCtx;
+  const L = layout();
+  p.clearRect(0, 0, w, h);
+
+  if (mode === 'blur') {
+    if (video.readyState >= 2) {
+      const bw = blurCanvas.width;
+      const bh = blurCanvas.height;
+      const k = bw / Math.max(1, innerWidth);
+      blurCtx.clearRect(0, 0, bw, bh);
+      blurCtx.save();
+      if (S.mirror) { blurCtx.translate(bw, 0); blurCtx.scale(-1, 1); }
+      blurCtx.drawImage(video, L.offX * k, L.offY * k, L.drawW * k, L.drawH * k);
+      blurCtx.restore();
+      p.drawImage(blurCanvas, 0, 0, w, h);
+    }
+  } else {
+    drawAuraBackground(p, w, h);
+    p.save();
+    p.globalCompositeOperation = 'lighter';
+    p.globalAlpha = 0.55;
+    p.shadowColor = '#3ee6ff';
+    p.shadowBlur = Math.max(12, w * 0.045);
+    if (S.mirror) { p.translate(w, 0); p.scale(-1, 1); }
+    p.drawImage(maskCanvas, L.offX, L.offY, L.drawW, L.drawH);
+    p.restore();
+  }
+
+  p.save();
+  p.globalCompositeOperation = 'destination-out';
+  if (S.mirror) { p.translate(w, 0); p.scale(-1, 1); }
+  p.drawImage(maskCanvas, L.offX, L.offY, L.drawW, L.drawH);
+  p.restore();
+
+  ctx.drawImage(portraitCanvas, 0, 0, innerWidth, innerHeight);
+}
+
 function renderOverlay(now) {
   fctx.clearRect(0, 0, innerWidth, innerHeight);
   hctx.clearRect(0, 0, innerWidth, innerHeight);
   const lens = findLens(S.lens);
   const handGame = S.shelf === 'play' && S.gameInput === 'hand';
-  const tracking = handGame || trackingOf(lens) === 'hands' ? 'hands' : 'face';
+  const tracking = handGame ? 'hands' : trackingOf(lens);
   if (tracking === 'face' && needsSource(lens)) drawSourceToOrig();
 
   if (tracking === 'face' && S.lastLM && lens.id !== 'none') {
@@ -1452,6 +1671,8 @@ function renderOverlay(now) {
     if (lens.id === 'nails') drawNails(fctx);
     else if (lens.id === 'puppet') drawPuppetLens(fctx);
     else drawHandOverlay(fctx, hctx, lens.id === 'airdraw' && !handGame);
+  } else if (tracking === 'portrait') {
+    drawPortraitOverlay(fctx);
   }
   if (tracking === 'face' && S.shelf === 'scan' && S.lastLM) drawMesh(fctx, S.lastLM);
   if (S.game && S.game.running) drawGame(fctx);
@@ -1745,9 +1966,13 @@ async function startAll() {
   updateReceipt();
   setShelf(S.shelf);
   updateHandTray();
+  updatePortraitTray();
   if (trackingOf() === 'hands') {
     loadHandModel();
     toast('✋ Hand lens selected · loading the hand model');
+  } else if (trackingOf() === 'portrait') {
+    loadPortraitModel();
+    toast('🫧 Portrait lens selected · loading the segmenter');
   } else if (S.modelReady) {
     toast('✨ Face tracking live — pick a lens');
   } else {
@@ -1766,7 +1991,8 @@ function loop(now) {
 
   const lens = findLens(S.lens);
   const handGame = S.shelf === 'play' && S.gameInput === 'hand';
-  const tracking = handGame || trackingOf(lens) === 'hands' ? 'hands' : 'face';
+  const baseTracking = trackingOf(lens);
+  const tracking = handGame ? 'hands' : baseTracking;
   if (tracking === 'hands') {
     if (S.handReady && now - S.lastDetect >= 1000 / 30) {
       S.lastDetect = now;
@@ -1776,6 +2002,8 @@ function loop(now) {
       } catch (error) { /* skip this frame */ }
     }
     if (lens.id === 'airdraw' && !handGame) updateAirDraw();
+  } else if (tracking === 'portrait') {
+    segmentPortrait(now);
   } else if (S.modelReady && now - S.lastDetect >= 1000 / 30) {
     S.lastDetect = now;
     try {
@@ -1812,6 +2040,7 @@ function loop(now) {
     S.lastUI = now;
     updateScanHud();
     if (tracking === 'hands') updateHandStatus();
+    if (tracking === 'portrait') updatePortraitStatus();
     if (S.shelf === 'play') updateGameHud();
   }
 }

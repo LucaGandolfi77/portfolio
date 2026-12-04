@@ -4,6 +4,20 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Added
+
+- **Aura** and **Soft Focus** PORTRAIT lenses: local selfie segmenter (244 KB), aurora halo outside the subject and sharp subject over a blurred background.
+- PORTRAIT lens category and on-device mask compositing: the background is replaced/blurred while the person stays sharp over any look.
+- "Now in MIRA" catalogue link for Aura Camera; its original URL stays live.
+- Lazy portrait-model loading with a clear status and runtime cache.
+
+### Changed
+
+- Lens manifest now supports face, hands and portrait tracking profiles; only one detector runs at a time.
+- MIRA version and PWA cache bumped to 0.4.0.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

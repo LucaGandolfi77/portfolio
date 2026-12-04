@@ -87,6 +87,7 @@ const STRINGS = {
     spaceballDesc: 'Push the golden Spaceball into your faction portal for a shower of Booty Boxes & RSB-75!',
     logDisks: 'Log-Disks',
     droneDesign: 'Drone Design',
+    autoRepair: 'AUTO-REPAIR',
   },
   it: {
     gameTitle: 'DARKORBIT REBORN',
@@ -172,6 +173,7 @@ const STRINGS = {
     spaceballDesc: 'Spingi la Spaceball dorata nel tuo portale per una pioggia di Booty Box e RSB-75!',
     logDisks: 'Log-Disk',
     droneDesign: 'Design Droni',
+    autoRepair: 'AUTO-RIPARA',
   },
 };
 

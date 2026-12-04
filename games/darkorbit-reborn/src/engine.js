@@ -118,7 +118,6 @@ export class GameEngine {
       questsDone: {},
       questProgress: { kill: {}, mine: 0, box: 0, gate: 0 },
       redeemedCodes: {},
-      wingmen: [],
       mines: [],
       spaceball: null,
       gateId: 'alpha',
@@ -140,6 +139,7 @@ export class GameEngine {
         invulnTimer: 0,
         cloakTimer: 0,
         repairTimer: 0,
+        autoRepairing: false,
         alive: true,
         boosting: false,
       },
@@ -334,6 +334,12 @@ export class GameEngine {
 
     const cargoCap = ship.cargo;
     const cargoUsed = Object.values(s.ores).reduce((a, b) => a + b, 0);
+    const lf4Ratio = cfg.lasers.length ? cfg.lasers.filter((id) => id === 'lf4').length / cfg.lasers.length : 0;
+    const beamScale = clamp(
+      1.0 + (s.upgrades.dmg / UPGRADE_COSTS.dmg.max) * 1.4 + (s.skills.fatLaser || 0) * 0.25 + lf4Ratio * 0.65,
+      1.0,
+      3.5
+    );
 
     return {
       maxHp: Math.round(maxHp),
@@ -343,6 +349,7 @@ export class GameEngine {
       shieldBypass: form.bypass || 0,
       speed: Math.round(speed),
       baseLaserDmg: Math.round(baseLaserDmg),
+      beamScale,
       maxRange,
       fireRate,
       cargoCap,
@@ -883,10 +890,10 @@ export class GameEngine {
       x: p.x,
       y: p.y,
       targetId: target.id,
-      speed: 520,
+      speed: 260,
       dmg: def.dmg,
       color: def.color,
-      life: 2.5,
+      life: 3.5,
     });
     this.emit('rocket', { x: p.x, y: p.y });
     return true;
@@ -1108,20 +1115,6 @@ export class GameEngine {
     if (!next || s.level < next.reqLevel) return false;
     if (!this.spend(next.cost, 'credits')) return false;
     s.skylabLevel += 1;
-    return true;
-  }
-
-  recruitWingman() {
-    const s = this.state;
-    if (s.wingmen.length >= 3) return false;
-    if (!this.spend(8000, 'credits')) return false;
-    s.wingmen.push({
-      id: `wing_${this.nextId++}`,
-      x: s.player.x + 60,
-      y: s.player.y + 60,
-      angle: s.player.angle,
-      fireCd: 0,
-    });
     return true;
   }
 
@@ -1351,6 +1344,15 @@ export class GameEngine {
       const bounds = this.getMapBounds();
       p.x = clamp(p.x, 40, bounds.width - 40);
       p.y = clamp(p.y, 40, bounds.height - 40);
+
+      // Auto-repair hull automatically when stationary & out of combat
+      const isStopped = len <= 0.05 && !s.waypoint && Math.hypot(p.vx, p.vy) < 8;
+      if (isStopped && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
+        p.autoRepairing = true;
+        p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.065 * dt);
+      } else {
+        p.autoRepairing = false;
+      }
     }
 
     for (let i = s.boxes.length - 1; i >= 0; i--) {
@@ -1388,12 +1390,11 @@ export class GameEngine {
       }
     }
 
-    s.droneAngle += dt * 1.8;
+    s.droneAngle += dt * 1.4;
     this.updatePet(dt);
     this.updateMines(dt);
     this.updateCbs(dt);
     this.updateSpaceball(dt);
-    this.updateWingmen(dt);
     this.updateAliens(dt, m);
     this.updateRivalPilots(dt, m);
     this.updateProjectiles(dt);
@@ -1515,8 +1516,8 @@ export class GameEngine {
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
     this.damageAlien(alien, dmg, 'laser', st.shieldBypass);
-    s.lasers.push({ x0: p.x, y0: p.y, x1: alien.x, y1: alien.y, color: ammo.color, life: 0.14 });
-    this.emit('laser', { color: ammo.color });
+    s.lasers.push({ x0: p.x, y0: p.y, x1: alien.x, y1: alien.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
 
   fireLaserAtRival(rival, st) {
@@ -1529,8 +1530,8 @@ export class GameEngine {
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
     this.damageRivalPilot(rival, dmg, 'laser', st.shieldBypass);
-    s.lasers.push({ x0: p.x, y0: p.y, x1: rival.x, y1: rival.y, color: ammo.color, life: 0.14 });
-    this.emit('laser', { color: ammo.color });
+    s.lasers.push({ x0: p.x, y0: p.y, x1: rival.x, y1: rival.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
 
   mineAsteroid(ast) {
@@ -1784,28 +1785,6 @@ export class GameEngine {
         this.toast(`Quest complete: ${q.titleEn}`);
       }
     }
-  }
-
-  updateWingmen(dt) {
-    const s = this.state;
-    const p = s.player;
-    s.wingmen.forEach((w, idx) => {
-      const ang = p.angle + Math.PI + (idx - 1) * 0.7;
-      const tx = p.x + Math.cos(ang) * 95;
-      const ty = p.y + Math.sin(ang) * 95;
-      w.x += (tx - w.x) * Math.min(1, dt * 4);
-      w.y += (ty - w.y) * Math.min(1, dt * 4);
-      w.angle = p.angle;
-      w.fireCd = Math.max(0, w.fireCd - dt);
-      if (p.alive && w.fireCd <= 0 && s.aliens.length) {
-        const tgt = s.aliens.find((a) => dist(w.x, w.y, a.x, a.y) < 340);
-        if (tgt) {
-          w.fireCd = 0.75;
-          s.lasers.push({ x0: w.x, y0: w.y, x1: tgt.x, y1: tgt.y, color: '#38bdf8', life: 0.12 });
-          this.damageAlien(tgt, 85, 'laser');
-        }
-      }
-    });
   }
 
   updateAliens(dt, m) {
@@ -2163,8 +2142,8 @@ export class GameEngine {
           arrived++;
         } else {
           const ang = Math.atan2(ev.destY - fr.y, ev.destX - fr.x);
-          fr.x += Math.cos(ang) * 75 * dt;
-          fr.y += Math.sin(ang) * 75 * dt;
+          fr.x += Math.cos(ang) * 38 * dt;
+          fr.y += Math.sin(ang) * 38 * dt;
         }
       }
       if (arrived === ev.freighters.filter((f) => f.alive).length && arrived > 0) {
@@ -2209,8 +2188,8 @@ export class GameEngine {
     };
     const g = goals[factionId] || goals.mmo;
     const ang = Math.atan2(g.y - sb.y, g.x - sb.x);
-    sb.vx += Math.cos(ang) * Math.min(80, 18 + power * 0.04);
-    sb.vy += Math.sin(ang) * Math.min(80, 18 + power * 0.04);
+    sb.vx += Math.cos(ang) * Math.min(40, 10 + power * 0.02);
+    sb.vy += Math.sin(ang) * Math.min(40, 10 + power * 0.02);
     s.lasers.push({ x0: s.player.x, y0: s.player.y, x1: sb.x, y1: sb.y, color: '#facc15', life: 0.14 });
     this.emit('laser', { color: '#facc15' });
   }
@@ -2275,8 +2254,8 @@ export class GameEngine {
       if (near) {
         const ang = Math.atan2(near.y - pet.y, near.x - pet.x);
         pet.angle = ang;
-        pet.x += Math.cos(ang) * 290 * dt;
-        pet.y += Math.sin(ang) * 290 * dt;
+        pet.x += Math.cos(ang) * 145 * dt;
+        pet.y += Math.sin(ang) * 145 * dt;
         if (bestD < 26) {
           const idx = s.boxes.indexOf(near);
           if (idx >= 0) s.boxes.splice(idx, 1);
@@ -2291,8 +2270,8 @@ export class GameEngine {
       if (tgt) {
         const ang = Math.atan2(tgt.y - pet.y, tgt.x - pet.x);
         pet.angle = ang;
-        pet.x += Math.cos(ang) * 380 * dt;
-        pet.y += Math.sin(ang) * 380 * dt;
+        pet.x += Math.cos(ang) * 190 * dt;
+        pet.y += Math.sin(ang) * 190 * dt;
         if (dist(pet.x, pet.y, tgt.x, tgt.y) < 35) {
           const dmg = 3500 + pet.level * 400;
           this.emit('smartbomb', { x: pet.x, y: pet.y, radius: 260 });

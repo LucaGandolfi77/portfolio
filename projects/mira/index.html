@@ -106,6 +106,12 @@
           <span class="nail-hint">Pinch to talk · peace to switch character</span>
         </div>
       </div>
+      <div id="portraitTray" class="portrait-tray" aria-label="Portrait controls">
+        <div class="hand-head">
+          <b id="portraitStatus">Portrait model not loaded</b>
+          <span>Aura and Soft Focus use the local selfie segmenter</span>
+        </div>
+      </div>
       <div id="stickerTray" aria-label="Stickers"></div>
     </section>
 
@@ -173,7 +179,7 @@
     <button class="primary" id="btnStart" type="button">Enable camera</button>
     <p class="hint">🔒 No uploads · no account · no face templates stored</p>
     <div class="chips">
-      <span>33 lenses</span><span>20 looks</span><span>style scan</span><span>Snack Attack</span>
+      <span>35 lenses</span><span>20 looks</span><span>style scan</span><span>Snack Attack</span>
     </div>
   </section>
 
@@ -202,7 +208,7 @@
   <div class="modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
     <div class="modalcard">
       <h2 id="aboutTitle">About MIRA</h2>
-      <p>MIRA merges the portfolio's camera experiments into one app: FACE//LAB's lenses, RAVE's shaders, Camera Tracker's capture flow, Vision Lab's telemetry, Armochromy's palette, Fruit Eater's game, Air Canvas's fingertip drawing, Nail Art AR and Virtual Puppeteer.</p>
+      <p>MIRA merges the portfolio's camera experiments into one app: FACE//LAB's lenses, RAVE's shaders, Camera Tracker's capture flow, Vision Lab's telemetry, Armochromy's palette, Fruit Eater's game, Air Canvas's fingertip drawing, Nail Art AR, Virtual Puppeteer and Aura Camera.</p>
       <p class="modal-note">Merged from:</p>
       <div class="about-links">
         <a href="../face-lab/">FACE//LAB</a>
@@ -217,8 +223,9 @@
         <a href="../air-canvas/">Air Canvas</a>
         <a href="../nails/">Nail Art AR</a>
         <a href="../virtual-puppeteer/">Virtual Puppeteer</a>
+        <a href="../aura-camera/">Aura Camera</a>
       </div>
-      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2 candidates: Aura Camera segmentation and Neural Style model packs.</p>
+      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2 candidate: Neural Style as an optional model pack.</p>
       <ul class="about-list">
         <li><b>On-device:</b> MediaPipe FaceLandmarker runs locally. No frame is uploaded.</li>
         <li><b>No face templates:</b> landmarks exist only in the current tab and are never saved.</li>

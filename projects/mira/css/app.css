@@ -314,6 +314,12 @@ canvas { display: block; touch-action: none; }
 .nail-preset.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,95,158,.4), 0 6px 18px rgba(0,0,0,.35); }
 .nail-hint { font-size: 9px; color: var(--faint); }
 #stickerTray.hidden { display: none; }
+.portrait-tray {
+  display: none; width: 100%; max-width: 860px; flex-direction: column; gap: 7px;
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 15px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.portrait-tray.on { display: flex; }
 
 /* looks */
 .look-carousel { display: flex; gap: 8px; width: 100%; max-width: 860px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }

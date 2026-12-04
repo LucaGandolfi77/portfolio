@@ -14,6 +14,7 @@ import { audio } from './audio.js';
 import { runSelfTests } from './test.js';
 
 const LANG_KEY = 'darkorbit_reborn_lang_v1';
+const MODE2D_KEY = 'darkorbit_reborn_2d_v1';
 const el = (id) => document.getElementById(id);
 
 const engine = new GameEngine();
@@ -134,6 +135,7 @@ function updateHUD() {
 
   el('hudLevel').textContent = `${t('level')} ${s.level}`;
   el('hudImmortal').classList.toggle('hidden', !s.immortalMode);
+  el('hudAutoRep').classList.toggle('hidden', !p.autoRepairing);
   el('hudPilot').textContent = `[${s.faction.toUpperCase()}] ${s.callsign}`;
   el('hudWanted').textContent = s.wanted > 0 ? '★'.repeat(s.wanted) : '';
   const rk = rankForHonor(s.honor);
@@ -154,6 +156,8 @@ function updateHUD() {
   el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
   el('btnForm').textContent = `❖ ${s.droneFormation.slice(0, 3).toUpperCase()}`;
   el('btnAuto').classList.toggle('active', s.autopilot);
+  el('btn2D').textContent = renderer.mode2d ? '2D 🔋' : '3D';
+  el('btn2D').classList.toggle('active', renderer.mode2d);
   el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
 
@@ -569,14 +573,6 @@ function renderModalTab() {
         </div>`;
       }).join('')}
     </div>`;
-  } else if (activeTab === 'squad') {
-    body.innerHTML = `
-      <div class="item-card">
-        <strong>${t('wingmenCount', { n: s.wingmen.length })}</strong>
-        <p>AI wingmen fly in formation and automatically engage nearby aliens.</p>
-        <button class="mini-btn accent" data-recruit-wing="1">${t('recruitWingman')} (8,000 CR)</button>
-      </div>
-    `;
   } else if (activeTab === 'events') {
     body.innerHTML = `
       <div class="grid-cards">
@@ -640,6 +636,12 @@ function wireEvents() {
     engine.buyFormation(owned[(idx + 1) % owned.length]);
   };
   el('btnAuto').onclick = () => { engine.state.autopilot = !engine.state.autopilot; };
+  el('btn2D').onclick = () => {
+    const next = !renderer.mode2d;
+    renderer.setMode2D(next);
+    el('overlayCanvas').style.pointerEvents = next ? 'auto' : 'none';
+    try { localStorage.setItem(MODE2D_KEY, next ? '1' : '0'); } catch {}
+  };
   el('btnCine').onclick = () => { renderer.cineCam = !renderer.cineCam; };
   el('btnStarMap').onclick = () => openModal('starmap');
   el('btnLang').onclick = toggleLang;
@@ -699,7 +701,6 @@ function wireEvents() {
     if (btn.dataset.refine) engine.refineOre(btn.dataset.refine);
     if (btn.dataset.upStat) engine.upgradeStat(btn.dataset.upStat);
     if (btn.dataset.upSkylab) engine.upgradeSkylab();
-    if (btn.dataset.recruitWing) engine.recruitWingman();
     if (btn.dataset.startEv) {
       if (btn.dataset.startEv === 'gate') engine.startGalaxyGate();
       if (btn.dataset.startEv === 'royale') engine.startBattleRoyale();
@@ -744,7 +745,7 @@ function wireEvents() {
   el('btnBoost').addEventListener('pointerdown', () => { boostHeld = true; });
   window.addEventListener('pointerup', () => { boostHeld = false; });
 
-  el('glCanvas').addEventListener('pointerdown', (e) => {
+  const handleCanvasPointer = (e) => {
     if (!running || paused || !engine.state) return;
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
@@ -775,7 +776,9 @@ function wireEvents() {
     }
     s.waypoint = { x: wp.x, y: wp.y };
     s.autopilot = false;
-  });
+  };
+  el('glCanvas').addEventListener('pointerdown', handleCanvasPointer);
+  el('overlayCanvas').addEventListener('pointerdown', handleCanvasPointer);
 
   el('minimap').addEventListener('pointerdown', (e) => {
     if (!engine.state) return;
@@ -873,6 +876,12 @@ function loop(now) {
 
 async function boot() {
   wireEvents();
+  try {
+    if (localStorage.getItem(MODE2D_KEY) === '1') {
+      renderer.setMode2D(true);
+      el('overlayCanvas').style.pointerEvents = 'auto';
+    }
+  } catch {}
   await renderer.preloadModels((pct) => {
     el('loadFill').style.width = `${Math.round(pct * 100)}%`;
   });

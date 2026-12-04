@@ -11,6 +11,7 @@ export const CATEGORIES = [
   { id: 'psychedelic', label: 'PSYCHEDELIC', emoji: '🌀' },
   { id: 'reactive', label: 'REACTIVE', emoji: '✨' },
   { id: 'hands', label: 'HANDS', emoji: '✋' },
+  { id: 'portrait', label: 'PORTRAIT', emoji: '🫧' },
   { id: 'retro', label: 'RETRO', emoji: '📼' }
 ];
 
@@ -51,6 +52,9 @@ export const LENSES = [
   { id: 'airdraw', name: 'Air Draw', emoji: '✍️', category: 'hands', kind: 'hands', tracking: 'hands', params: { hand: 'airdraw' } },
   { id: 'nails', name: 'Nail Art', emoji: '💅', category: 'hands', kind: 'hands', tracking: 'hands', params: { hand: 'nails' } },
   { id: 'puppet', name: 'Puppet', emoji: '🎭', category: 'hands', kind: 'hands', tracking: 'hands', params: { hand: 'puppet' } },
+
+  { id: 'aura', name: 'Aura', emoji: '✨', category: 'portrait', kind: 'portrait', tracking: 'portrait', params: { portrait: 'aura' } },
+  { id: 'softfocus', name: 'Soft focus', emoji: '🌫️', category: 'portrait', kind: 'portrait', tracking: 'portrait', params: { portrait: 'blur' } },
 
   { id: 'crt', name: 'CRT / VHS', emoji: '📼', category: 'retro', kind: 'warp', params: { crt: true, filter: 'saturate(1.25) contrast(1.1)' } },
   { id: 'polaroid', name: 'Polaroid', emoji: '🧾', category: 'retro', kind: 'warp', params: { polaroid: true, filter: 'sepia(.35) contrast(.9) brightness(1.08) saturate(.7)' } },

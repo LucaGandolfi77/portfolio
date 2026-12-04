@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the selfie segmentation idea now lives inside [MIRA](../mira/) as the Aura and Soft Focus portrait lenses. This original build stays online.
+
 PWA mobile: rileva le persone dalla fotocamera, disegna un alone luminoso attorno alla sagoma e le porta su uno sfondo blu notte con fasci aurora.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/aura-camera/>

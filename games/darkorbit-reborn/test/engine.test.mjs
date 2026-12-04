@@ -84,12 +84,10 @@ test('hangar slots, dual configs, mining, refining, and skylab', () => {
   assert.ok(e.state.credits > cr0, 'Skylab generates passive credits');
 });
 
-test('events (Galaxy Gate, Battle Royale, Convoy) and wingmen', () => {
+test('events (Galaxy Gate, Battle Royale, Convoy)', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('Commander', 'vru');
   e.state.credits = 50000;
-  assert.equal(e.recruitWingman(), true);
-  assert.equal(e.state.wingmen.length, 1);
 
   e.startGalaxyGate();
   assert.equal(e.state.mapId, 'gg-alpha');
@@ -268,4 +266,22 @@ test('IMMORTAL code restores HP at <=1, quickbar shield/bomb/EMP/mine, and RSB-7
   assert.equal(e.useSmartbomb(), true);
   assert.equal(e.fireEmp(), true);
   assert.equal(e.dropMine('acm01'), true);
+});
+
+test('stationary auto-repair, halved speed, and max-upgraded laser beamScale', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Steady', 'mmo');
+  assert.equal(e.getComputedStats().speed, 120, 'Phoenix + G3N-1010 halved speed is 120');
+
+  // Auto-repair when stationary & out of combat
+  e.state.player.hp = 1000;
+  e.state.player.inCombatTimer = 0;
+  e.step(0.1, {});
+  assert.ok(e.state.player.hp > 1000 && e.state.player.autoRepairing, 'Ship auto-repairs when stationary');
+
+  // Laser beam scale grows with upgrades & skills
+  const baseScale = e.getComputedStats().beamScale;
+  e.state.upgrades.dmg = 10;
+  e.state.skills.fatLaser = 5;
+  assert.ok(e.getComputedStats().beamScale > baseScale + 1.5, 'Maxed lasers scale beam size up');
 });

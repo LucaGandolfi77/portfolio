@@ -59,7 +59,7 @@ test.describe('MIRA', () => {
     expect(errors).toEqual([]);
   });
 
-  test('loads the lazy hand model, Air Draw, Nail Art and Puppet', async ({ page }, testInfo) => {
+  test('loads hands, Puppet, hand game and Portrait lenses', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'vision-mobile', 'The hand model is exercised on desktop; mobile keeps the layout test.');
     test.setTimeout(120000);
     const errors = [];
@@ -94,6 +94,11 @@ test.describe('MIRA', () => {
       await page.click('#btnPlay2');
       await expect(page.locator('#gamePanel')).toBeVisible();
       await expect(page.locator('#playHint')).toContainText(/pinch|hand/i);
+      await page.click('[data-shelf="lens"]');
+      await page.locator('.cat-pill', { hasText: 'PORTRAIT' }).click();
+      await page.locator('.lens', { hasText: 'Aura' }).first().click();
+      await expect(page.locator('#portraitTray')).toBeVisible();
+      await expect(page.locator('#portraitStatus')).toContainText(/ready|detected|unavailable/, { timeout: 60000 });
     }
     expect(errors).toEqual([]);
   });

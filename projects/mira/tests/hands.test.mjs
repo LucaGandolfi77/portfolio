@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   AirDraw, HAND_CONNECTIONS, handSpan, isPinching, handPoint,
   pointToScreen, handLandmarkToScreen, isIndexUp, primaryHand
-} from '../js/hands.js';
+} from '../../_vision/hands/hands.js';
 
 function hand(patch = {}) {
   const lm = Array.from({ length: 21 }, (_, i) => ({ x: 0.5, y: 0.5, z: 0 }));

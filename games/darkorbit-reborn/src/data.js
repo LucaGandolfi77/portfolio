@@ -16,14 +16,14 @@ export const FACTIONS = {
 };
 
 export const SHIPS = [
-  { id: 'phoenix',   name: 'Phoenix',   hp: 4000,   speed: 220, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
-  { id: 'liberator', name: 'Liberator', hp: 8000,   speed: 215, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
-  { id: 'piranha',   name: 'Piranha',   hp: 10000,  speed: 245, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
-  { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 270, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
-  { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 190, cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
-  { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 185, cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
-  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 215, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
-  { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 180, cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
+  { id: 'phoenix',   name: 'Phoenix',   hp: 4000,   speed: 110, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
+  { id: 'liberator', name: 'Liberator', hp: 8000,   speed: 108, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
+  { id: 'piranha',   name: 'Piranha',   hp: 10000,  speed: 122, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
+  { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
+  { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
+  { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
+  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
+  { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
 ];
 
 export const LASERS = [
@@ -41,10 +41,10 @@ export const SHIELDS = [
 ];
 
 export const ENGINES = [
-  { id: 'g3n1', name: 'G3N-1010', speed: 20, cost: 0,      cur: 'credits' },
-  { id: 'g3n2', name: 'G3N-3210', speed: 40, cost: 15000,  cur: 'credits' },
-  { id: 'g3n3', name: 'G3N-6900', speed: 65, cost: 60000,  cur: 'credits' },
-  { id: 'g3n4', name: 'G3N-7900', speed: 95, cost: 4000,   cur: 'uridium' },
+  { id: 'g3n1', name: 'G3N-1010', speed: 10, cost: 0,      cur: 'credits' },
+  { id: 'g3n2', name: 'G3N-3210', speed: 20, cost: 15000,  cur: 'credits' },
+  { id: 'g3n3', name: 'G3N-6900', speed: 32, cost: 60000,  cur: 'credits' },
+  { id: 'g3n4', name: 'G3N-7900', speed: 48, cost: 4000,   cur: 'uridium' },
 ];
 
 export const AMMO = [
@@ -152,17 +152,17 @@ export const RECIPES = [
 ];
 
 export const ALIENS = {
-  streuner:    { id: 'streuner',    name: '-=[ Streuner ]=-',    hp: 900,    shield: 150,   speed: 75,  dmg: 45,  size: 22, credits: 900,    uridium: 4,   xp: 120,  honor: 25,  model: 'streuner' },
-  lordakia:    { id: 'lordakia',    name: '-=[ Lordakia ]=-',    hp: 1600,   shield: 400,   speed: 95,  dmg: 75,  size: 25, credits: 1800,   uridium: 8,   xp: 240,  honor: 50,  model: 'lordakia' },
-  saimon:      { id: 'saimon',      name: '-=[ Saimon ]=-',      hp: 3200,   shield: 1000,  speed: 105, dmg: 125, size: 28, credits: 3800,   uridium: 16,  xp: 520,  honor: 110, model: 'saimon' },
-  mordon:      { id: 'mordon',      name: '-=[ Mordon ]=-',      hp: 5800,   shield: 2200,  speed: 85,  dmg: 180, size: 32, credits: 7200,   uridium: 28,  xp: 980,  honor: 220, model: 'mordon' },
-  devolarium:  { id: 'devolarium',  name: '-=[ Devolarium ]=-',  hp: 11000,  shield: 4800,  speed: 90,  dmg: 260, size: 36, credits: 14500,  uridium: 55,  xp: 2100, honor: 450, model: 'devolarium' },
-  sibelon:     { id: 'sibelon',     name: '-=[ Sibelon ]=-',     hp: 19000,  shield: 8500,  speed: 78,  dmg: 360, size: 42, credits: 26000,  uridium: 95,  xp: 3800, honor: 800, model: 'sibelon' },
-  kristallin:  { id: 'kristallin',  name: '-=[ Kristallin ]=-',  hp: 14000,  shield: 7000,  speed: 125, dmg: 310, size: 30, credits: 21000,  uridium: 80,  xp: 3100, honor: 650, model: 'kristallin' },
-  kristallon:  { id: 'kristallon',  name: '-=[ Kristallon ]=-',  hp: 36000,  shield: 18000, speed: 88,  dmg: 520, size: 46, credits: 52000,  uridium: 190, xp: 7500, honor: 1600,model: 'kristallon' },
-  cubikon:     { id: 'cubikon',     name: '-=[ Cubikon ]=-',     hp: 70000,  shield: 36000, speed: 35,  dmg: 680, size: 54, credits: 110000, uridium: 420, xp: 16000,honor: 3400,model: 'cubikon' },
-  protegit:    { id: 'protegit',    name: '-=[ Protegit ]=-',    hp: 2400,   shield: 800,   speed: 175, dmg: 140, size: 18, credits: 2500,   uridium: 15,  xp: 350,  honor: 75,  model: 'protegit' },
-  singularitas:{ id: 'singularitas',name: 'SINGULARITAS',        hp: 95000,  shield: 45000, speed: 95,  dmg: 780, size: 58, credits: 160000, uridium: 750, xp: 24000,honor: 5500,model: 'singularitas', isBoss: true },
+  streuner:    { id: 'streuner',    name: '-=[ Streuner ]=-',    hp: 900,    shield: 150,   speed: 38,  dmg: 45,  size: 22, credits: 900,    uridium: 4,   xp: 120,  honor: 25,  model: 'streuner' },
+  lordakia:    { id: 'lordakia',    name: '-=[ Lordakia ]=-',    hp: 1600,   shield: 400,   speed: 48,  dmg: 75,  size: 25, credits: 1800,   uridium: 8,   xp: 240,  honor: 50,  model: 'lordakia' },
+  saimon:      { id: 'saimon',      name: '-=[ Saimon ]=-',      hp: 3200,   shield: 1000,  speed: 52,  dmg: 125, size: 28, credits: 3800,   uridium: 16,  xp: 520,  honor: 110, model: 'saimon' },
+  mordon:      { id: 'mordon',      name: '-=[ Mordon ]=-',      hp: 5800,   shield: 2200,  speed: 42,  dmg: 180, size: 32, credits: 7200,   uridium: 28,  xp: 980,  honor: 220, model: 'mordon' },
+  devolarium:  { id: 'devolarium',  name: '-=[ Devolarium ]=-',  hp: 11000,  shield: 4800,  speed: 45,  dmg: 260, size: 36, credits: 14500,  uridium: 55,  xp: 2100, honor: 450, model: 'devolarium' },
+  sibelon:     { id: 'sibelon',     name: '-=[ Sibelon ]=-',     hp: 19000,  shield: 8500,  speed: 39,  dmg: 360, size: 42, credits: 26000,  uridium: 95,  xp: 3800, honor: 800, model: 'sibelon' },
+  kristallin:  { id: 'kristallin',  name: '-=[ Kristallin ]=-',  hp: 14000,  shield: 7000,  speed: 62,  dmg: 310, size: 30, credits: 21000,  uridium: 80,  xp: 3100, honor: 650, model: 'kristallin' },
+  kristallon:  { id: 'kristallon',  name: '-=[ Kristallon ]=-',  hp: 36000,  shield: 18000, speed: 44,  dmg: 520, size: 46, credits: 52000,  uridium: 190, xp: 7500, honor: 1600,model: 'kristallon' },
+  cubikon:     { id: 'cubikon',     name: '-=[ Cubikon ]=-',     hp: 70000,  shield: 36000, speed: 18,  dmg: 680, size: 54, credits: 110000, uridium: 420, xp: 16000,honor: 3400,model: 'cubikon' },
+  protegit:    { id: 'protegit',    name: '-=[ Protegit ]=-',    hp: 2400,   shield: 800,   speed: 88,  dmg: 140, size: 18, credits: 2500,   uridium: 15,  xp: 350,  honor: 75,  model: 'protegit' },
+  singularitas:{ id: 'singularitas',name: 'SINGULARITAS',        hp: 95000,  shield: 45000, speed: 48,  dmg: 780, size: 58, credits: 160000, uridium: 750, xp: 24000,honor: 5500,model: 'singularitas', isBoss: true },
 };
 
 export const MAPS = {

@@ -65,6 +65,8 @@ export class SpaceRenderer {
     this.vfxModels = [];
     this.shake = 0;
     this.cineCam = false;
+    this.mode2d = false;
+    this.cam2d = { x: 400, y: 2000 };
     this.currentMapId = null;
 
     this.scene = new THREE.Scene();
@@ -200,8 +202,18 @@ export class SpaceRenderer {
     this.ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  setMode2D(enabled) {
+    this.mode2d = !!enabled;
+    this.canvas.style.display = this.mode2d ? 'none' : 'block';
+  }
+
   screenToWorld(clientX, clientY) {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = (this.mode2d ? this.overlay : this.canvas).getBoundingClientRect();
+    if (this.mode2d) {
+      const dx = (clientX - rect.left) - rect.width / 2;
+      const dy = (clientY - rect.top) - rect.height / 2;
+      return { x: this.cam2d.x + dx, y: this.cam2d.y + dy };
+    }
     const ndc = new THREE.Vector2(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
@@ -368,6 +380,12 @@ export class SpaceRenderer {
     if (!state) return;
     const m = MAPS[state.mapId];
 
+    // Battery-saver flat 2D mode: skips all WebGL rendering completely!
+    if (this.mode2d) {
+      this._render2D(state, m, dt, timeNow);
+      return;
+    }
+
     if (this.currentMapId !== state.mapId) {
       this.currentMapId = state.mapId;
       const tint = m.bgTint || 0x050816;
@@ -423,12 +441,6 @@ export class SpaceRenderer {
         this._syncEntity(shId, 'instant_shield', pl.x, pl.y, 0, 0, 1.1, dt, 1.4);
       }
     }
-
-    // Wingmen
-    state.wingmen.forEach((w) => {
-      activeIds.add(w.id);
-      this._syncEntity(w.id, 'liberator', w.x, w.y, w.angle, 0, 0.85, dt, 1.0, null, FACTIONS[state.faction].color);
-    });
 
     if (m.station) {
       const sid = `station_${m.id}`;
@@ -526,18 +538,30 @@ export class SpaceRenderer {
     for (const l of state.lasers) {
       const v0 = new THREE.Vector3(l.x0 * WORLD_SCALE, 0.25, l.y0 * WORLD_SCALE);
       const v1 = new THREE.Vector3(l.x1 * WORLD_SCALE, 0.25, l.y1 * WORLD_SCALE);
-      if (fatLevel > 0) {
+      const scale = l.scale || (fatLevel > 0 ? 1 + fatLevel * 0.25 : 1.0);
+      if (scale > 1.15) {
         const dir = new THREE.Vector3().subVectors(v1, v0);
         const len = dir.length();
         if (len > 0.01) {
+          const radius = 0.045 * scale;
           const beam = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.06 + fatLevel * 0.018, 0.06 + fatLevel * 0.018, len, 6),
+            new THREE.CylinderGeometry(radius, radius, len, 6),
             new THREE.MeshBasicMaterial({ color: l.color })
           );
           beam.position.copy(v0).addScaledVector(dir, 0.5);
           beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
           this.vfxGroup.add(beam);
           this.laserPool.push(beam);
+          if (scale >= 2.1) {
+            const glow = new THREE.Mesh(
+              new THREE.CylinderGeometry(radius * 2.1, radius * 2.1, len, 6),
+              new THREE.MeshBasicMaterial({ color: l.color, transparent: true, opacity: 0.28 })
+            );
+            glow.position.copy(beam.position);
+            glow.quaternion.copy(beam.quaternion);
+            this.vfxGroup.add(glow);
+            this.laserPool.push(glow);
+          }
         }
       } else {
         const line = new THREE.Line(
@@ -697,5 +721,240 @@ export class SpaceRenderer {
       ctx.fillText(d.txt, sc.x, sc.y);
     }
     ctx.globalAlpha = 1;
+  }
+
+  _render2D(state, m, dt, timeNow) {
+    const ctx = this.ctx2d;
+    const w = this.overlay.clientWidth || window.innerWidth;
+    const h = this.overlay.clientHeight || window.innerHeight;
+    const p = state.player;
+    this.cam2d.x += (p.x - this.cam2d.x) * Math.min(1, dt * 10);
+    this.cam2d.y += (p.y - this.cam2d.y) * Math.min(1, dt * 10);
+
+    const cx = w / 2 - this.cam2d.x;
+    const cy = h / 2 - this.cam2d.y;
+
+    ctx.fillStyle = '#050816';
+    ctx.fillRect(0, 0, w, h);
+
+    // Lightweight static star grid (low CPU/battery)
+    ctx.fillStyle = 'rgba(148,163,184,0.35)';
+    const grid = 140;
+    const ox = -((this.cam2d.x * 0.4) % grid);
+    const oy = -((this.cam2d.y * 0.4) % grid);
+    for (let x = ox; x < w; x += grid) {
+      for (let y = oy; y < h; y += grid) {
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Station, Portals, Black Hole, CBS, Spaceball
+    if (m.station) {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(m.station.x, m.station.y, 44, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const pt of m.portals) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '600 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`⬡ ${pt.label}`, pt.x, pt.y - 38);
+    }
+    if (m.blackHole) {
+      ctx.fillStyle = '#020206';
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(m.blackHole.x, m.blackHole.y, m.blackHole.horizon, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (state.cbs?.built && state.mapId === '4-4') {
+      ctx.strokeStyle = FACTIONS[state.cbs.faction]?.color || '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(state.cbs.x - 24, state.cbs.y - 24, 48, 48);
+    }
+    if (state.spaceball) {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(state.spaceball.x, state.spaceball.y, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Asteroids, Boxes, Mines
+    for (const ast of state.asteroids) {
+      ctx.fillStyle = ORES[ast.ore]?.color || '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(ast.x, ast.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const b of state.boxes) {
+      ctx.fillStyle = b.kind === 'pirateBootyBox' ? '#facc15' : '#38bdf8';
+      ctx.fillRect(b.x - 6, b.y - 6, 12, 12);
+    }
+    for (const mn of state.mines || []) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(mn.x, mn.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Flat 2D ship helper
+    const drawFlatShip = (x, y, ang, size, fill, stroke) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(size, 0);
+      ctx.lineTo(-size * 0.8, -size * 0.72);
+      ctx.lineTo(-size * 0.45, 0);
+      ctx.lineTo(-size * 0.8, size * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // Aliens & Pilots
+    const drawBars = (u, label, color) => {
+      const bw = 44;
+      ctx.fillStyle = 'rgba(15,23,42,0.85)';
+      ctx.fillRect(u.x - bw / 2, u.y - 28, bw, 6);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(u.x - bw / 2, u.y - 28, bw * Math.max(0, u.hp / u.maxHp), 3.5);
+      if (u.maxShield > 0) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(u.x - bw / 2, u.y - 24.5, bw * Math.max(0, u.shield / u.maxShield), 2.5);
+      }
+      ctx.fillStyle = u.id === state.targetId ? '#f43f5e' : color;
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, u.x, u.y - 32);
+    };
+
+    for (const a of state.aliens) {
+      ctx.fillStyle = a.typeId === 'cubikon' ? '#f472b6' : '#f87171';
+      ctx.beginPath();
+      if (a.typeId === 'cubikon') {
+        ctx.fillRect(a.x - 18, a.y - 18, 36, 36);
+      } else {
+        ctx.arc(a.x, a.y, Math.max(8, a.size * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawBars(a, a.name, '#cbd5e1');
+    }
+
+    for (const pl of state.pilots) {
+      const col = FACTIONS[pl.faction]?.color || '#fb923c';
+      drawFlatShip(pl.x, pl.y, pl.angle, 15, '#1e293b', col);
+      if (pl.invulnTimer > 0) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pl.x, pl.y, 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      drawBars(pl, pl.callsign, pl.faction === state.faction ? '#4ade80' : '#fb923c');
+    }
+
+    // Player flat 2D ship + drones + P.E.T.
+    if (p.alive) {
+      const skin = SHIP_SKINS[state.skinId] || SHIP_SKINS.default;
+      const bodyCol = skin.primary || '#e2e8f0';
+      const trimCol = skin.accent || FACTIONS[state.faction].color;
+      drawFlatShip(p.x, p.y, p.angle, 17, bodyCol, trimCol);
+      if (p.invulnTimer > 0) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const dDesign = DRONE_DESIGNS[state.droneDesign] || DRONE_DESIGNS.none;
+      for (let i = 0; i < state.drones; i++) {
+        const { dx, dy } = this._droneOffset(state.droneFormation, i, state.drones, state.droneAngle, p.angle);
+        ctx.fillStyle = dDesign.color || '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(p.x + dx, p.y + dy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (state.pet?.owned && state.pet.respawnTimer <= 0) {
+        drawFlatShip(state.pet.x, state.pet.y, state.pet.angle, 9, '#f59e0b', '#38bdf8');
+      }
+    }
+
+    // Target reticle & waypoint
+    const tgt = state.aliens.find((a) => a.id === state.targetId)
+      || state.pilots.find((pl) => pl.id === state.targetId)
+      || state.asteroids.find((a) => a.id === state.targetId);
+    if (tgt) {
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(tgt.x, tgt.y, 24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (state.waypoint) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(state.waypoint.x, state.waypoint.y, 10, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Lasers (scaled width when upgraded!)
+    for (const l of state.lasers) {
+      const scale = l.scale || 1.0;
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+      ctx.beginPath();
+      ctx.moveTo(l.x0, l.y0);
+      ctx.lineTo(l.x1, l.y1);
+      ctx.stroke();
+      if (scale >= 2.1) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(l.x0, l.y0);
+        ctx.lineTo(l.x1, l.y1);
+        ctx.stroke();
+      }
+    }
+
+    // Rockets
+    for (const pr of state.projectiles) {
+      ctx.fillStyle = pr.color;
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floating damage numbers
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (let i = this.dmgNums.length - 1; i >= 0; i--) {
+      const d = this.dmgNums[i];
+      d.life -= dt;
+      d.y -= 24 * dt;
+      if (d.life <= 0) { this.dmgNums.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, d.life / 0.9);
+      ctx.fillStyle = d.color;
+      ctx.fillText(d.txt, d.x, d.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 }

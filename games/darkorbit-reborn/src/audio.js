@@ -1,5 +1,5 @@
 /**
- * DarkOrbit Reborn — Procedural WebAudio Synth
+ * DarkOrbit Reborn — Rich Multi-Layer Procedural WebAudio Synth
  */
 
 class SoundFX {
@@ -24,24 +24,67 @@ class SoundFX {
     this.muted = !!m;
   }
 
-  tone(freq0, freq1, dur = 0.09, type = 'sawtooth', vol = 0.08) {
+  tone(freq0, freq1, dur = 0.09, type = 'sawtooth', vol = 0.08, delay = 0, filterFreq = 2600) {
     const ac = this.ensure();
     if (!ac) return;
-    const now = ac.currentTime;
+    const now = ac.currentTime + delay;
     const osc = ac.createOscillator();
+    const filter = ac.createBiquadFilter();
     const gain = ac.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq0, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq1), now + dur);
-    gain.gain.setValueAtTime(vol, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(24, freq1), now + dur);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterFreq, now);
+    filter.Q.setValueAtTime(2.5, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(gain);
+
+    osc.connect(filter);
+    filter.connect(gain);
     gain.connect(ac.destination);
     osc.start(now);
-    osc.stop(now + dur);
+    osc.stop(now + dur + 0.01);
   }
 
-  noise(dur = 0.25, vol = 0.14) {
+  playLaser(ammoId = 'lcb10', beamScale = 1.0) {
+    const heavy = beamScale >= 2.1;
+    if (ammoId === 'rsb75') {
+      // Iconic RSB-75 triple heavy burst!
+      for (let i = 0; i < 3; i++) {
+        this.tone(1350 - i * 80, 240, 0.075, 'sawtooth', 0.09, i * 0.032, 3600);
+        this.tone(220, 72, 0.085, 'triangle', 0.08, i * 0.032, 900);
+      }
+      return;
+    }
+    if (ammoId === 'ucb100') {
+      // Bright x4 white plasma
+      this.tone(1480, 340, 0.095, 'sawtooth', 0.075, 0, 4200);
+      this.tone(740, 180, 0.10, 'triangle', 0.06, 0.01, 2000);
+    } else if (ammoId === 'sab50') {
+      // Electric shield drain hum
+      this.tone(520, 980, 0.06, 'sine', 0.06, 0, 2200);
+      this.tone(980, 360, 0.07, 'triangle', 0.055, 0.04, 1800);
+    } else if (ammoId === 'mcb50') {
+      this.tone(960, 220, 0.09, 'sawtooth', 0.065, 0, 2800);
+      this.tone(240, 90, 0.09, 'sine', 0.05, 0, 900);
+    } else if (ammoId === 'mcb25') {
+      this.tone(1160, 310, 0.08, 'sawtooth', 0.06, 0, 3200);
+      this.tone(1160, 310, 0.06, 'triangle', 0.04, 0.025, 2400);
+    } else {
+      // Crisp LCB-10 pew
+      this.tone(980, 270, 0.075, 'sawtooth', 0.055, 0, 2600);
+    }
+    if (heavy) {
+      // Deep sub-punch when lasers are maxed out
+      this.tone(180, 58, 0.11, 'sine', 0.075, 0, 600);
+    }
+  }
+
+  noise(dur = 0.28, vol = 0.15) {
     const ac = this.ensure();
     if (!ac) return;
     const now = ac.currentTime;
@@ -49,13 +92,14 @@ class SoundFX {
     const buf = ac.createBuffer(1, len, ac.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
     }
     const src = ac.createBufferSource();
     src.buffer = buf;
     const filter = ac.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.setValueAtTime(1100, now);
+    filter.frequency.exponentialRampToValueAtTime(140, now + dur);
     const gain = ac.createGain();
     gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
@@ -67,17 +111,27 @@ class SoundFX {
 
   handleEvents(events) {
     for (const ev of events) {
-      if (ev.type === 'laser') this.tone(760, 260, 0.07, 'sawtooth', 0.05);
-      else if (ev.type === 'rocket') this.tone(320, 110, 0.18, 'triangle', 0.09);
-      else if (ev.type === 'explosion') this.noise(0.32, 0.16);
-      else if (ev.type === 'nuke' || ev.type === 'smartbomb') { this.noise(0.55, 0.24); this.tone(110, 32, 0.45, 'sine', 0.18); }
-      else if (ev.type === 'instantShield') { this.tone(360, 880, 0.22, 'triangle', 0.12); }
-      else if (ev.type === 'empPulse') { this.tone(1100, 140, 0.35, 'sawtooth', 0.15); }
-      else if (ev.type === 'pickup') this.tone(520, 980, 0.11, 'sine', 0.07);
-      else if (ev.type === 'warp') this.tone(180, 1200, 0.35, 'sine', 0.1);
-      else if (ev.type === 'levelUp') {
-        this.tone(440, 660, 0.12, 'triangle', 0.1);
-        setTimeout(() => this.tone(660, 880, 0.18, 'triangle', 0.1), 110);
+      if (ev.type === 'laser') this.playLaser(ev.ammoId, ev.beamScale || 1.0);
+      else if (ev.type === 'rocket') {
+        this.noise(0.18, 0.08);
+        this.tone(360, 110, 0.20, 'triangle', 0.09, 0, 1400);
+      } else if (ev.type === 'explosion') {
+        this.noise(0.36, 0.17);
+        this.tone(130, 36, 0.28, 'sine', 0.12, 0, 500);
+      } else if (ev.type === 'nuke' || ev.type === 'smartbomb') {
+        this.noise(0.55, 0.24);
+        this.tone(120, 30, 0.48, 'sine', 0.18, 0, 500);
+      } else if (ev.type === 'instantShield') {
+        this.tone(340, 920, 0.24, 'triangle', 0.12, 0, 2800);
+      } else if (ev.type === 'empPulse') {
+        this.tone(1250, 130, 0.36, 'sawtooth', 0.14, 0, 3400);
+      } else if (ev.type === 'pickup') {
+        this.tone(540, 1020, 0.10, 'sine', 0.07, 0, 3000);
+      } else if (ev.type === 'warp') {
+        this.tone(180, 1300, 0.35, 'sine', 0.10, 0, 3000);
+      } else if (ev.type === 'levelUp') {
+        this.tone(440, 660, 0.12, 'triangle', 0.10, 0, 2800);
+        this.tone(660, 880, 0.18, 'triangle', 0.10, 0.11, 2800);
       }
     }
   }

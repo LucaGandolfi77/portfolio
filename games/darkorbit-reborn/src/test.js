@@ -148,6 +148,16 @@ export function runSelfTests() {
     assert(e.useInstantShield() && e.useSmartbomb(), 'Direct 7/8 quickbar actions work');
   });
 
+  check('14. Stationary auto-repair & thick upgraded lasers', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Rep', 'mmo');
+    e.state.player.hp = 1000;
+    e.step(0.1, {});
+    assert(e.state.player.hp > 1000 && e.state.player.autoRepairing, 'Auto-repairs when idle');
+    e.state.upgrades.dmg = 10;
+    assert(e.getComputedStats().beamScale >= 2.2, 'Upgraded lasers thicken beam');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

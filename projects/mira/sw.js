@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "mira";
-const __VERSIONED_APP_VERSION = "0.3.0";
+const __VERSIONED_APP_VERSION = "0.4.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -19,6 +19,7 @@ var CORE = [
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
+  './model/selfie_segmenter.tflite',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -34,8 +35,14 @@ var CORE = [
   './js/look-engine.js',
   './js/scan.js',
   './js/game.js',
-  './js/hands.js',
   './js/stack.js',
+  '../_vision/hands/hands.js',
+  '../_vision/hands/nail-design.js',
+  '../_vision/hands/nail-geometry.js',
+  '../_vision/hands/nail-renderer.js',
+  '../_vision/hands/puppet-config.js',
+  '../_vision/hands/puppet-rig.js',
+  '../_vision/hands/puppet-render.js',
   '../vision-lab/js/vendor/mediapipe/vision_bundle.js',
   '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_internal.js',
   '../vision-lab/js/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js'
