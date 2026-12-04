@@ -8,9 +8,9 @@ import { mergeGeometries } from '../../_vendor/three-addons/BufferGeometryUtils.
 import { buildLevel } from './level-data.js';
 
 export const QUALITY = {
-  low: { pr: 0.75, shadow: false, fog: 40 },
-  medium: { pr: 1, shadow: false, fog: 60 },
-  high: { pr: 2, shadow: true, fog: 80 },
+  low: { pr: 0.75, shadow: false, fog: 40, mites: 16 },
+  medium: { pr: 1, shadow: false, fog: 60, mites: 28 },
+  high: { pr: 2, shadow: true, fog: 80, mites: 40 },
 };
 const ONCE = new Set(['jump_up', 'land', 'meow', 'knock', 'sit', 'idle_look', 'startled']);
 

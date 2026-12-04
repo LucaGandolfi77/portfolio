@@ -220,3 +220,33 @@ test('works offline after the first visit', async ({ page, context }) => {
   await expect(page.locator('h1')).toHaveText('Neon Paws');
   await play(page);
 });
+
+test('settings: rebind jump, captions, high contrast and hold-to-walk are remembered after a reload', async ({ page }) => {
+  await page.click('#btn-settings');
+  await page.click('#binds button:nth-child(1)'); await page.keyboard.press('KeyW'); await expect(page.locator('#bind-msg')).toHaveText('That key is reserved');
+  await page.click('#binds button:nth-child(1)'); await page.keyboard.press('KeyJ'); await expect(page.locator('#binds button:nth-child(1) b')).toHaveText('J');
+  for (const id of ['#set-captions', '#set-hold', '#set-contrast']) await page.click(id);
+  await expect(page.locator('body')).toHaveClass(/contrast/);
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  await page.click('#btn-settings'); await expect(page.locator('#binds button:nth-child(1) b')).toHaveText('J'); await expect(page.locator('#set-captions')).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('body')).toHaveClass(/contrast/);
+  await page.click('#btn-back'); await play(page);
+  await expect(page.locator('#keys')).toContainText('J jump');
+  await place(page, 5, 0, 5.2, 0); await expect(page.locator('#btn-jump')).toHaveClass(/ready/);
+  await press(page, 'Space'); await page.waitForTimeout(700); expect(await page.evaluate(() => window.__neonPaws.cat.y)).toBeLessThan(0.2);   // the old key no longer jumps
+  await press(page, 'KeyJ'); await page.waitForFunction(() => window.__neonPaws.cat.y > 0.55 && window.__neonPaws.cat.grounded, null, { timeout: 5000 });
+  await press(page, 'KeyQ'); await expect(page.locator('#caption')).toHaveText('[Pip meows]');
+});
+
+test('reduce motion: the finale is shorter and the whole story can be walked through chapter by chapter', async ({ page }) => {
+  await play(page);
+  for (const ch of ['alley', 'market', 'undercroft', 'tower']) {
+    await page.evaluate((c) => window.__neonPaws.goto(c), ch);
+    await page.waitForFunction((c) => window.__neonPaws.story.chapter === c && !window.__neonPaws.busy, ch, { timeout: 30000 });
+    expect(await page.evaluate(() => window.__neonPaws.level.spawn !== undefined)).toBe(true);
+  }
+  await page.evaluate(() => { window.__neonPaws.settings.reduce = true; window.__neonPaws.story.flags.breaker = true; window.__neonPaws.story.flags.roof = true; });
+  await place(page, -6.5, 16, 2.2, 0); await waitHit(page, 'hatch'); await press(page, 'KeyE');
+  await page.waitForFunction(() => window.__neonPaws.fin, null, { timeout: 8000 });
+  const t0 = Date.now(); await expect(page.locator('#credits')).toBeVisible({ timeout: 25000 });   // not skipped: plays through at 0.6x (about 16 s instead of 26 s)
+  expect(Date.now() - t0).toBeLessThan(21000);
+});

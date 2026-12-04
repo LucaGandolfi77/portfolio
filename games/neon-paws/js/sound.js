@@ -6,10 +6,13 @@ function ensure() {
   return ctx;
 }
 export function unlock() { ensure(); }
+/** Optional sound captions: main.js registers a callback that receives a short key (meow, skitter, ...). */
+let capFn = null; const cap = (k) => { if (capFn) capFn(k); };
+export const onCaption = (f) => { capFn = f; };
 export function setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master) master.gain.value = volume; }
 
 export function meow(pitch = 1) {
-  const c = ensure(); if (!c) return; const t = c.currentTime, dur = 0.62;
+  const c = ensure(); if (!c) return; cap('meow'); const t = c.currentTime, dur = 0.62;
   const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), f2 = c.createBiquadFilter();
   o.type = o2.type = 'sawtooth';
   // "mee-ow": pitch rises then falls, the formant filter opens then closes
@@ -27,22 +30,22 @@ function burst(freq, dur, vol, type = 'sine', slide = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
 }
 export const jump = () => burst(300, 0.12, 0.12, 'triangle', 220);
-export const land = () => burst(110, 0.14, 0.2, 'sine', -50);
+export const land = () => { cap('thud'); burst(110, 0.14, 0.2, 'sine', -50); };
 export const step = () => burst(1400 + Math.random() * 300, 0.025, 0.03, 'square');
 export const ui = () => burst(660, 0.07, 0.1, 'triangle', 200);
 /** A short burst of "glyph" blips for a Tinker talking. */
 export function blip(seed = 1) {
-  const c = ensure(); if (!c) return; let h = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280;
+  const c = ensure(); if (!c) return; cap('glyphs'); let h = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280;
   for (let i = 0; i < 5; i++) { h = (h * 9301 + 49297) % 233280; const f = 300 + (h / 233280) * 500; setTimeout(() => burst(f, 0.06, 0.07, 'square'), i * 70); }
 }
 
 /** A burst of tiny scuttling ticks: the closer the swarm, the louder (near is the distance of the nearest mite in metres). */
 export function skitter(near = 10) {
-  const v = Math.max(0, Math.min(1, (9 - near) / 8)) * 0.07; if (v <= 0.004) return;
+  const v = Math.max(0, Math.min(1, (9 - near) / 8)) * 0.07; if (v <= 0.004) return; cap('skitter');
   for (let i = 0; i < 3; i++) setTimeout(() => burst(2400 + Math.random() * 1800, 0.018, v, 'square'), i * 45 + Math.random() * 30);
 }
 /** Dot's UV burst: a rising zap. */
-export const zap = () => { burst(180, 0.35, 0.14, 'sawtooth', 1400); setTimeout(() => burst(1800, 0.2, 0.06, 'triangle', -900), 90); };
+export const zap = () => { cap('zap'); burst(180, 0.35, 0.14, 'sawtooth', 1400); setTimeout(() => burst(1800, 0.2, 0.06, 'triangle', -900), 90); };
 /** An ambient bed per mood: a low drone with a slow wobble (quiet, synthesised, replaced when the mood changes). */
 let bed = null;
 export function setBed(mood) {
@@ -60,8 +63,9 @@ export function setBed(mood) {
 let whirrNode = null;
 export function whirr(k = 0, speed = 0) {
   const c = ensure(); if (!c) return;
+  if (k > 0.25 && speed > 0) cap('whirr');
   if (!whirrNode) { if (k <= 0) return; const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(master); o.start(); whirrNode = { o, g }; }
   whirrNode.g.gain.setTargetAtTime(0.06 * Math.max(0, Math.min(1, k)), c.currentTime, 0.12); whirrNode.o.frequency.setTargetAtTime(48 + speed * 4, c.currentTime, 0.2);
 }
 /** The finale's swell: a rising major arpeggio. */
-export function swell() { [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => burst(f, 2.2, 0.07, 'sine'), i * 380)); }
+export function swell() { cap('swell'); [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => burst(f, 2.2, 0.07, 'sine'), i * 380)); }

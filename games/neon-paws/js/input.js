@@ -1,21 +1,24 @@
 /* Input: virtual joystick (touch), keyboard + mouse drag, gamepad. read() returns one frame of intent.
    Stick is screen-space (x right, y down); the caller turns it into a world direction with camRelative(). */
+import { DEFAULT, actionOf } from './keymap.js';
 export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBtn, uvBtn }) {
-  const s = { sx: 0, sy: 0, run: false, jump: false, meow: false, pause: false, act: false, uv: false, lookX: 0, lookY: 0, keys: new Set(), stickId: null, lookId: null, origin: null, last: null, kbd: false };
+  const s = { sx: 0, sy: 0, run: false, jump: false, meow: false, pause: false, act: false, uv: false, lookX: 0, lookY: 0, keys: new Set(), map: DEFAULT, hold: false, moved: false, latched: false, stickId: null, lookId: null, origin: null, last: null, kbd: false };
   const R = 48; // joystick radius in css px
   const showKnob = (dx, dy) => { if (knob) knob.style.transform = `translate(${dx}px,${dy}px)`; };
 
   pad?.addEventListener('pointerdown', (e) => {
     if (s.stickId !== null) return;
-    s.stickId = e.pointerId; s.origin = { x: e.clientX, y: e.clientY }; pad.setPointerCapture?.(e.pointerId); e.preventDefault();
+    s.latched = false; s.sx = s.sy = 0;
+    s.stickId = e.pointerId; s.origin = { x: e.clientX, y: e.clientY }; s.moved = false; pad.setPointerCapture?.(e.pointerId); e.preventDefault();
   });
   pad?.addEventListener('pointermove', (e) => {
     if (e.pointerId !== s.stickId) return;
     let dx = e.clientX - s.origin.x, dy = e.clientY - s.origin.y; const len = Math.hypot(dx, dy);
     if (len > R) { s.origin.x += (dx / len) * (len - R); s.origin.y += (dy / len) * (len - R); dx = (dx / len) * R; dy = (dy / len) * R; } // floating stick: follows the thumb
-    s.sx = dx / R; s.sy = dy / R; showKnob(dx, dy);
+    s.sx = dx / R; s.sy = dy / R; showKnob(dx, dy); if (len > 10) s.moved = true;
   });
-  const endStick = (e) => { if (e.pointerId !== s.stickId) return; s.stickId = null; s.sx = s.sy = 0; showKnob(0, 0); };
+  // hold-to-walk: a drag that ends keeps the cat walking that way; a tap (or any touch without dragging) stops it
+  const endStick = (e) => { if (e.pointerId !== s.stickId) return; s.stickId = null; if (s.hold && s.moved && Math.hypot(s.sx, s.sy) > 0.2) { s.latched = true; return; } s.latched = false; s.sx = s.sy = 0; showKnob(0, 0); };
   pad?.addEventListener('pointerup', endStick); pad?.addEventListener('pointercancel', endStick);
 
   look?.addEventListener('pointerdown', (e) => { if (s.lookId !== null) return; s.lookId = e.pointerId; s.last = { x: e.clientX, y: e.clientY }; look.setPointerCapture?.(e.pointerId); });
@@ -28,13 +31,14 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBt
 
   const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   addEventListener('keydown', (e) => {
-    if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'SELECT') return;
+    if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'SELECT' || s.capture) return;
+    const a = actionOf(s.map, e.code);
     if (KEYS[e.code]) { s.keys.add(KEYS[e.code]); s.kbd = true; e.preventDefault(); }
-    else if (e.code === 'Space') { if (!e.repeat) s.jump = true; e.preventDefault(); }
-    else if (e.code === 'KeyE') { if (!e.repeat) s.act = true; }
-    else if (e.code === 'KeyQ' || e.code === 'KeyM') { if (!e.repeat) s.meow = true; }
-    else if (e.code === 'KeyF') { if (!e.repeat) s.uv = true; }
-    else if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) s.pause = true; }
+    else if (a === 'jump') { if (!e.repeat) s.jump = true; e.preventDefault(); }
+    else if (a === 'act') { if (!e.repeat) s.act = true; }
+    else if (a === 'meow') { if (!e.repeat) s.meow = true; }
+    else if (a === 'uv') { if (!e.repeat) s.uv = true; }
+    else if (a === 'pause') { if (!e.repeat) s.pause = true; }
     else if (e.key === 'Shift') s.run = true;
   });
   addEventListener('keyup', (e) => { if (KEYS[e.code]) s.keys.delete(KEYS[e.code]); else if (e.key === 'Shift') s.run = false; });
@@ -59,5 +63,5 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBt
     }
     return { sx, sy, lookX: lx, lookY: ly, jump, meow, pause, act, uv };
   }
-  return { read, state: s };
+  return { read, state: s, setMap: (m) => { s.map = m; }, setHold: (b) => { s.hold = !!b; if (!b && s.latched) { s.latched = false; s.sx = s.sy = 0; showKnob(0, 0); } } };
 }

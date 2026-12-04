@@ -1,8 +1,8 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `0.5.0`<br>
-**Stato:** Beta<br>
+**Versione:** `1.0.0`<br>
+**Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-04
 
 ## Stato del progetto
@@ -11,28 +11,50 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.5.0`
+`1.0.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-Un'avventura 3D per browser (PWA) in cui un gatto zenzero, Pip, cerca la strada di casa in una città sotterranea al neon popolata da robot gentili.
+Un'avventura 3D per browser (PWA) in cui un gatto zenzero, Pip, cerca la strada di casa in **Lumen Below**, una città sotterranea al neon popolata da robot gentili (i Tinker), con l'aiuto di un piccolo drone, Dot.
 
-> **Ispirato a**, ma non affiliato con, i giochi d'avventura in cui si controlla un gatto in una città di robot. Neon Paws è un gioco originale: nomi, personaggi, storia, livelli e grafica sono nuovi. Nessun asset di altri giochi è usato.
+> **Ispirato a, ma non affiliato con, _Stray_** (BlueTwelve Studio / Annapurna) e in generale ai giochi d'avventura in cui si controlla un gatto in una città di robot. Neon Paws è un gioco originale: nome, personaggi, storia, livelli, suoni e grafica sono nuovi e nessun asset di altri giochi è usato.
 
-Ottimizzato per mobile (joystick virtuale, pulsanti contestuali), giocabile anche da desktop (WASD, mouse, gamepad). Modelli, animazioni e ambienti sono generati con Blender in modo scriptato (`blender/`).
+Ottimizzato per mobile (joystick virtuale, pulsanti contestuali, schermo verticale o orizzontale), giocabile anche da desktop (tastiera e mouse) e con gamepad. Funziona offline dopo la prima visita. Testi in inglese e italiano.
 
-## Stato
+## Il gioco
 
-Milestone 5 (0.5.0): storia completa in 5 capitoli (tetto, vicolo, mercato, Sotterraneo, Torre di Ventilazione) con finale, titoli di coda e obiettivi. Seguirà la rifinitura 1.0.0.
+Cinque capitoli, circa 40–60 minuti:
+
+1. **La caduta** – il giardino sul tetto: camminare, saltare, miagolare, far cadere un vaso.
+2. **Vicolo Gocciolante** – Dot si risveglia, il fusibile, il quadro elettrico e il cancello.
+3. **Mercato delle Lanterne** – otto Tinker, tre favori (carillon, jukebox, murale), collari e memorie.
+4. **Il Sotterraneo** – i Ruggimiti: scappa lungo i tubi, usa il lampo UV di Dot, chiudi le paratoie.
+5. **Torre di Ventilazione** – la salita con le ventole a tempo, il quadro elettrico, il portello sul cielo e il finale.
+
+Salti contestuali (il pulsante si accende solo dove il salto è possibile), miagolio, spinta di oggetti, graffi, pisolini che salvano, 12 memorie, 5 collari e 10 obiettivi (scheda nel diario).
 
 ## Controlli
 
-| | Muovi | Trotto | Salta | Miao | Camera |
-|---|---|---|---|---|---|
-| Tastiera/mouse | WASD / frecce | Maiusc | Spazio | Q (E = azione) | trascina |
-| Touch | stick a sinistra | stick a fondo | pulsante ⤴ (si accende vicino a un rialzo) | 🐱 | trascina |
-| Gamepad | stick sinistro | | A | X | stick destro |
+| | Muovi | Trotto | Salta | Miao | Azione | Luce UV | Camera |
+|---|---|---|---|---|---|---|---|
+| Tastiera/mouse | WASD / frecce | Maiusc | Spazio | Q | E | F | trascina |
+| Touch | stick a sinistra | stick a fondo | ⤴ (si accende vicino a un rialzo) | 🐱 | pulsante rosa | 🔆 | trascina |
+| Gamepad | stick sinistro | | A | X | B | Y | stick destro |
+
+I tasti della tastiera (salto, azione, miao, UV, pausa) si possono cambiare da **Impostazioni → Comandi da tastiera**.
+
+## Accessibilità
+
+- **Riduci movimento** (il valore iniziale segue la preferenza di sistema): niente animazioni dell'interfaccia, dissolvenze istantanee, finale più rapido e titoli di coda fermi.
+- **Didascalie sonore** (`[Pip miagola]`, `[le ventole ronzano]`…).
+- **Contrasto alto** e avvisi che non dipendono dal solo colore (testo e icona per le ventole e per la ruggine).
+- **Tieni per camminare** (touch): il trascinamento dello stick continua finché non si tocca di nuovo.
+- Tasti rimappabili, sensibilità e inversione della camera, volume, regioni `aria-live` per dialoghi e obiettivi.
+
+## Prestazioni
+
+Qualità `Auto`, `Bassa`, `Media`, `Alta`. In `Auto` il gioco parte dal livello adatto al dispositivo e, se per qualche secondo non regge i 50 fps, scende di un livello (mai in salita, per non oscillare). Apri `?dev` per vedere fps, draw call, triangoli e qualità attuale.
 
 ## Sviluppo
 
@@ -42,6 +64,10 @@ node --test games/neon-paws/test/*.test.mjs
 cd games/neon-paws/blender && ./build_all.sh   # rigenera i GLB (richiede: pip install bpy)
 ```
 
-Il pulsante rosa compare vicino a ciò con cui si può interagire (anche tasto E, gamepad B).
+- `blender/` – script `bpy` headless: Pip (scheletro e 14 animazioni), Dot, i Tinker, i Ruggimiti e i cinque livelli. Dati di gioco (collisioni, checkpoint, interazioni, ventole…) come *extras* glTF.
+- `js/` – moduli puri testati con `node --test` (movimento, salti, storia, sciame, ventole, cutscene, tasti, qualità…) più un sottile livello DOM/Three.js (`main.js`, `world.js`).
+- `test/` – 90+ test, tra cui simulazioni di equità (un bot percorre davvero il livello con la fisica reale) e controllo che ogni file sia nella cache offline.
 
-Apri `?dev` per vedere fps, draw call e triangoli.
+## Crediti
+
+Idea, codice, modelli e suoni procedurali: progetto del portfolio. Three.js (MIT) è incluso in `games/_vendor`.

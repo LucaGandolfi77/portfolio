@@ -2,6 +2,24 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.0.0] - 2026-12-04
+
+### Added
+- Qualità adattiva: in `Auto` il gioco scende di livello se non regge i 50 fps (mai in salita); numero di Ruggimiti per livello di qualità.
+- Tasti rimappabili (salto, azione, miao, UV, pausa) con scambio automatico dei conflitti e ripristino; la riga dei comandi nell'HUD segue le scelte.
+- Accessibilità: didascalie sonore EN/IT, contrasto alto, «tieni per camminare» (touch), avvisi con testo e icona per ventole e ruggine, focus sui pannelli.
+- Test: `a11y.test.mjs` (tasti, governatore, riduzione movimento) e `assets.test.mjs` (ogni modulo, modello e icona è nella cache offline; manifest; avviso «non affiliato»).
+- Test e2e per impostazioni persistenti, didascalie, tasti rimappati e percorso di tutti i capitoli.
+- README completo con l'avviso «ispirato a, non affiliato con Stray».
+
+### Changed
+- «Riduci movimento» segue la preferenza di sistema al primo avvio e ora accorcia anche il finale; dissolvenze e animazioni dell'HUD spente.
+- Il manifest ora accetta entrambe le orientazioni; la scheda Impostazioni scorre sugli schermi piccoli.
+- Stato del progetto: stabile.
+
+### Fixed
+- Il finale mostra Pip insieme ai Tinker anche in verticale; i moduli nuovi sono nella cache offline.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added

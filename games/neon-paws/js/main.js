@@ -1,8 +1,10 @@
 import { createInput } from './input.js';
 import { createCat, step, offerJump, camRelative, headingOf, dirOf } from './move.js';
-import { createWorld, createActor, loadLevel, setCollar, createMites } from './world.js';
+import { createWorld, createActor, loadLevel, setCollar, createMites, QUALITY } from './world.js';
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
 import { createCutscene } from './cutscene.js';
+import { ACTIONS, sanitize, rebind, label } from './keymap.js';
+import { createGovernor, defaultReduce } from './perf.js';
 import { profileOf, progressOf, DEFS } from './achievements.js';
 import { createSwarm, stepSwarm, createUv, fireUv, stepUv, uvCharge, createRust, stepRust, lit } from './mites.js';
 import { findInteraction } from './interact.js';
@@ -20,12 +22,13 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, reduce: false };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null };
 const settings = load(KEY, DEFAULTS);
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
 const save = createSave();
-document.body.classList.toggle('reduce', !!settings.reduce);
+document.body.classList.toggle('reduce', !!settings.reduce); document.body.classList.toggle('contrast', !!settings.contrast);
+let keymap = sanitize(settings.keys); const gov = createGovernor(); let curQ = 'medium', capT = {};
 const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms));
 
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
@@ -39,7 +42,21 @@ function applyText() {
   document.documentElement.lang = getLang();
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
-  $('keys').textContent = t('keys'); paintQuality(); paintMenu();
+  paintKeys(); paintQuality(); paintMenu(); paintBinds();
+}
+function paintKeys() { $('keys').textContent = t('keys').replace(/\{(\w+)\}/g, (_, a) => label(keymap[a]?.[0])); }
+function paintBinds(waiting) {
+  const box = $('binds'); box.textContent = '';
+  for (const a of ACTIONS) { const b = document.createElement('button'), n = document.createElement('span'), k = document.createElement('b'); n.textContent = t('act.' + a); k.textContent = waiting === a ? t('set.press') : label(keymap[a][0]); b.append(n, k); b.classList.toggle('wait', waiting === a); b.addEventListener('click', () => listenKey(a)); box.append(b); }
+}
+function listenKey(a) {
+  paintBinds(a); $('bind-msg').textContent = ''; if (input) input.state.capture = true; else window.__capture = true;
+  const done = (e) => {
+    e.preventDefault(); e.stopPropagation(); removeEventListener('keydown', done, true); if (input) input.state.capture = false; window.__capture = false;
+    if (e.code !== 'Escape') { const m = rebind(keymap, a, e.code); if (m) { keymap = m; settings.keys = m; saveSettings(); input?.setMap(m); paintKeys(); } else $('bind-msg').textContent = t('set.keyBad'); }
+    paintBinds();
+  };
+  addEventListener('keydown', done, true);
 }
 function paintQuality() { $('qual').textContent = settings.quality === 'auto' ? 'Auto' : t('set.' + settings.quality); }
 function paintMenu() {
@@ -47,7 +64,10 @@ function paintMenu() {
   $('btn-continue').classList.toggle('hidden', !has);
   $('btn-play').classList.toggle('primary', !has); $('btn-play').textContent = t(has ? 'newgame' : 'play');
 }
-function show(id) { for (const s of ['title', 'settings', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id); }
+function show(id) {
+  for (const s of ['title', 'settings', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  const el = id && $(id); if (el) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
+}
 function saveSettings() { store(KEY, settings); }
 function pickQuality() {
   if (settings.quality !== 'auto') return settings.quality;
@@ -68,13 +88,16 @@ async function boot() {
   $('btn-credits').addEventListener('click', () => { sound.ui(); sound.setBed(null); show('title'); paintMenu(); });
   $('btn-end').addEventListener('click', () => { show('title'); paintMenu(); });
   $('btn-lang').addEventListener('click', () => { settings.lang = getLang() === 'en' ? 'it' : 'en'; setLang(settings.lang); saveSettings(); applyText(); });
-  $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); world?.setQuality(pickQuality()); });
+  $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); curQ = pickQuality(); world?.setQuality(curQ); });
   const bind = (id, key) => { const el = $(id); el.value = settings[key]; el.addEventListener('input', () => { settings[key] = Number(el.value); saveSettings(); if (key === 'volume') sound.setVolume(settings.volume); }); };
   bind('set-sens', 'sens'); bind('set-volume', 'volume');
-  for (const [id, key] of [['set-invert', 'invert'], ['set-reduce', 'reduce']]) {
+  const FX = { reduce: () => document.body.classList.toggle('reduce', !!settings.reduce), contrast: () => document.body.classList.toggle('contrast', !!settings.contrast), hold: () => input?.setHold(settings.hold), captions: () => { if (!settings.captions) $('caption').classList.add('hidden'); } };
+  for (const [id, key] of [['set-invert', 'invert'], ['set-reduce', 'reduce'], ['set-captions', 'captions'], ['set-hold', 'hold'], ['set-contrast', 'contrast']]) {
     const b = $(id); const paint = () => { b.setAttribute('aria-pressed', String(!!settings[key])); b.querySelector('b').textContent = t(settings[key] ? 'set.on' : 'set.off'); };
-    b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); paint(); document.body.classList.toggle('reduce', !!settings.reduce); }); paint();
+    b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); paint(); FX[key]?.(); }); paint(); b.paint = paint;
   }
+  $('set-reset').addEventListener('click', () => { keymap = sanitize(null); settings.keys = null; saveSettings(); input?.setMap(keymap); paintKeys(); paintBinds(); $('bind-msg').textContent = ''; });
+  sound.onCaption((k) => { if (!settings.captions) return; const n = performance.now(); if (n - (capT[k] || 0) < 1800) return; capT[k] = n; const c = $('caption'); c.textContent = t('cap.' + k); c.classList.remove('hidden'); clearTimeout(c.h); c.h = setTimeout(() => c.classList.add('hidden'), 1600); });
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !$('title').classList.contains('hidden')) (save.has() ? start('continue') : start('new')); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) pause(true); });
   show('title'); document.body.dataset.ready = '1';
@@ -84,12 +107,12 @@ async function start(mode) {
   sound.unlock(); sound.setVolume(settings.volume); sound.ui(); show('loading');
   try {
     if (!world) {
-      world = createWorld($('game'), pickQuality());
+      curQ = pickQuality(); world = createWorld($('game'), curQ);
       [actor, dotActor] = await Promise.all([createActor('models/pip.glb'), createActor('models/dot.glb')]);
       world.scene.add(actor.root, dotActor.root); actor.play('idle');
       mitesView = await createMites(40); world.scene.add(mitesView.group);
       const eye = dotActor.root.getObjectByName('Eye'); if (eye) eye.material = eye.material.clone();
-      input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv') });
+      input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
       window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
@@ -123,7 +146,7 @@ async function loadChapter(id, cp) {
   if (L.mites.some((m) => m.group === 'hall')) hall = createSwarm({ spawns: L.mites, group: 'hall', seed: 5 });
   $('btn-uv').classList.toggle('hidden', !L.mites.length); $('rust').style.opacity = 0; mitesView.update(null, 0); sound.setBed(L.music);
   fanView = L.fans.map((f) => ({ f, angle: 0, blades: res.movable.forId[f.id] || [], on: res.movable.forId[f.id + '_on'] || [], off: res.movable.forId[f.id + '_off'] || [] }));
-  fanT = 0; gustCool = 0; fin = null; for (const n of finNpcs) world.scene.remove(n.actor.root); finNpcs = []; lock = null;
+  $('warn').classList.add('hidden'); fanT = 0; gustCool = 0; fin = null; for (const n of finNpcs) world.scene.remove(n.actor.root); finNpcs = []; lock = null;
   fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 }; world.setShot(null); $('btn-skip').classList.add('hidden'); sound.whirr(0);
   if (story.flags.hatchOpen) { fx.hatch = fx.hatchTo = fx.sky = fx.skyTo = 1; fx.beam = fx.beamTo = 1; }
   applyHatch();
@@ -161,6 +184,7 @@ const meowStartle = () => { for (const n of npcs) if (Math.hypot(cat.x - n.d.x, 
 /* ---- dialogue: Dot translates what a Tinker says, one line at a time ---- */
 function startTalk(h) {
   const lines = story.talkLines(h.id); if (!lines.length) return;
+  if (input) { input.state.latched = false; input.state.sx = input.state.sy = 0; }
   dlg = { npc: h.id, lines, i: 0, t: 0 }; cat.heading = headingOf(h.x - cat.x, h.z - cat.z); cat.speed = 0; sound.blip(h.id.length * 7);
 }
 function advance() {
@@ -221,7 +245,8 @@ async function startFinale() {
   if (fin || !L.focus.hatch) return; busy = true; $('fade').classList.add('on'); await wait(450);
   const h = L.focus.hatch; Object.assign(cat, createCat(h.x, h.z + 0.6, 16, 0)); dotReset(); Object.assign(dot, { x: cat.x + 0.6, y: 17.2, z: cat.z - 0.2, vx: 0, vy: 0, vz: 0 });
   lock = { anim: 'sit', dur: 1e9, min: 1e9, t: 0, kind: 'fin', fired: true }; actor.play('sit', { fade: 0 }); speech.clear();
-  fin = { cut: createCutscene({ shots: FIN_SHOTS, events: FIN_EVENTS, duration: 26 }), skipReq: false, ended: false };
+  const k = settings.reduce ? 0.6 : 1;      // reduce motion: the same ending, one and a half times as fast
+  fin = { cut: createCutscene({ shots: FIN_SHOTS.map((x) => ({ ...x, t: x.t * k })), events: FIN_EVENTS.map((x) => ({ ...x, t: x.t * k })), duration: 26 * k }), skipReq: false, ended: false };
   $('btn-skip').classList.remove('hidden'); sound.swell(); sound.setBed('sky'); world.setShot(FIN_SHOTS[0]); $('fade').classList.remove('on');
 }
 async function finaleEvent(id) {
@@ -346,8 +371,8 @@ function frame(now) {
       skT -= dt; if (skT <= 0) { sound.skitter(nearest); skT = 0.14; }
       if (rust.caught && !busy) caught();
     }
-    mitesView.update({ mode: 'hunt', mites: [...(hall ? hall.mites : []), ...(swarm && swarm.mode !== 'off' ? swarm.mites : [])] }, clock);
-    world.setUv(Math.min(1, uv.active), uv.x, 0, uv.z); $('rust').style.opacity = String(Math.min(0.95, rust.v * 1.1));
+    mitesView.update({ mode: 'hunt', mites: [...(hall ? hall.mites : []), ...(swarm && swarm.mode !== 'off' ? swarm.mites : [])].slice(0, QUALITY[curQ].mites) }, clock);
+    world.setUv(Math.min(1, uv.active), uv.x, 0, uv.z); $('rust').style.opacity = String(Math.min(0.95, rust.v * 1.1)); const rp = $('rust-pct'); rp.classList.toggle('hidden', rust.v < 0.04); if (rust.v >= 0.04) rp.textContent = `⚠ ${t('hud.rust')} ${Math.round(Math.min(1, rust.v) * 100)}%`;
     const ub = $('btn-uv'); ub.style.setProperty('--p', String(uvCharge(uv))); ub.classList.toggle('ready', uv.cd <= 0);
   }
   // the Vent Tower: fans, gusts and the whirr
@@ -360,6 +385,8 @@ function frame(now) {
       if (!busy && !gustCool && fanHit(v.f, cat, fanT, off)) { gust(v.f); break; }
     }
     sound.whirr(near < 99 ? 1 - Math.min(1, near / 14) : 0, nearSp);
+    let wn = false; for (const v of fanView) if (!off && fanWarn(v.f, fanT, off) > 0 && Math.hypot(cat.x - v.f.x, cat.z - v.f.z) < 7) wn = true;
+    const w = $('warn'); w.classList.toggle('hidden', !wn); if (wn) w.textContent = `⚠ ${t('hud.fan')}`;
   }
   if (fin) {
     let r = fin.cut.update(dt); if (fin.skipReq || inp.act || inp.jump) r = fin.cut.skip();
@@ -399,6 +426,7 @@ function frame(now) {
   world.follow(cat, dt, { lookX: inp.lookX, lookY: inp.lookY, sens: settings.sens, invert: settings.invert, bounds: L.bounds, boxes });
   const offer = offerJump(cat, boxes), j = $('btn-jump'); prompt = offer;
   j.classList.toggle('ready', !!offer); j.setAttribute('aria-disabled', String(!offer));
+  if (settings.quality === 'auto') { const nq = gov.frame(dt, curQ); if (nq) { curQ = nq; world.setQuality(nq); } }
   world.render();
   if (dev) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { const i = world.info(); $('dev').textContent = `${Math.round(fpsN / fpsAcc)} ${t('dev.fps')} · ${i.calls} ${t('dev.calls')} · ${(i.tris / 1000).toFixed(1)}k ${t('dev.tris')} · ${i.quality}`; fpsAcc = fpsN = 0; } }
   requestAnimationFrame(frame);

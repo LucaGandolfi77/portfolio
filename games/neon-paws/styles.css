@@ -87,3 +87,19 @@ body.reduce #credits-scroll,body.reduce #toast{animation:none}body.reduce #credi
 @media (prefers-reduced-motion: reduce){#credits-scroll,#toast{animation:none}#credits-view{overflow:auto;mask-image:none}#credits-scroll{position:static}}
 #j-ach{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;font-size:13px}
 #j-ach li{display:flex;gap:8px;align-items:baseline;opacity:.55}#j-ach li.done{opacity:1}#j-ach li b{min-width:9.5em}
+
+/* M6: accessibility and settings */
+#settings .card{max-height:92vh;overflow:auto}
+#settings h3{margin:10px 0 0;color:var(--acc);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+#binds{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#binds button{display:flex;justify-content:space-between;gap:8px;font:600 14px system-ui;color:var(--fg);background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.3);border-radius:12px;padding:9px 12px;cursor:pointer}
+#binds button b{font-family:ui-monospace,monospace;color:var(--acc)} #binds button.wait{border-color:var(--pink);box-shadow:0 0 10px var(--pink)}
+#bind-msg{min-height:1.2em;margin:4px 0}
+#caption{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 64px);margin:0;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:600 15px system-ui,sans-serif;pointer-events:none;max-width:80vw;text-align:center}
+#warn{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 92px);margin:0;padding:6px 12px;border-radius:10px;background:#ffd23f;color:#190b00;font:800 14px system-ui;pointer-events:none;border:2px dashed #190b00}
+#rust-pct{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 128px);margin:0;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.75);color:#ffb090;border:1.5px solid #ff6a3d;font:700 13px ui-monospace,monospace;pointer-events:none}
+body.reduce #fade{transition:none}body.reduce #btn-act,body.reduce .card-title,body.reduce .spin,body.reduce #btn-jump.ready{animation:none}body.reduce .card-title{opacity:1}
+body.contrast .round,body.contrast .btn,body.contrast .row{background:#000;color:#fff;border:3px solid #fff;box-shadow:none}
+body.contrast #btn-act{border-color:#ffd23f}body.contrast #bubble,body.contrast #toast,body.contrast #hint,body.contrast #bag i{background:#000;color:#fff;border:2px solid #fff}
+body.contrast #btn-jump.ready{background:#fff;color:#000}
+#settings .card{gap:8px}

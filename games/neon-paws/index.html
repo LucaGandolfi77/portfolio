@@ -34,6 +34,9 @@
   <button id="btn-act" class="round act hidden" aria-label="Action"><span id="act-ico" aria-hidden="true">✋</span><small id="act-label"></small></button>
   <button id="btn-jump" class="round big" data-i18n-aria="hud.jump" aria-label="Jump" aria-disabled="true">⤴</button>
   <div id="rust" aria-hidden="true"></div>
+  <p id="warn" class="hidden" role="alert"></p>
+  <p id="rust-pct" class="hidden" aria-hidden="true"></p>
+  <p id="caption" class="hidden" role="status" aria-live="polite"></p>
   <p id="dev" class="devbox"></p>
 </div>
 
@@ -62,6 +65,13 @@
     <button id="set-invert" class="row" aria-pressed="false"><span data-i18n="set.invert">Invert camera Y</span><b></b></button>
     <label class="row"><span data-i18n="set.volume">Volume</span><input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
     <button id="set-reduce" class="row" aria-pressed="false"><span data-i18n="set.reduce">Reduce motion</span><b></b></button>
+    <button id="set-captions" class="row" aria-pressed="false"><span data-i18n="set.captions">Sound captions</span><b></b></button>
+    <button id="set-hold" class="row" aria-pressed="false"><span data-i18n="set.hold">Hold to walk (touch)</span><b></b></button>
+    <button id="set-contrast" class="row" aria-pressed="false"><span data-i18n="set.contrast">High contrast</span><b></b></button>
+    <h3 data-i18n="set.controls">Keyboard controls</h3>
+    <div id="binds"></div>
+    <p id="bind-msg" class="note" role="status" aria-live="polite"></p>
+    <button id="set-reset" class="chip" data-i18n="set.reset">Reset keys</button>
     <button id="btn-back" class="btn" data-i18n="back">Back</button>
   </div>
 </section>
