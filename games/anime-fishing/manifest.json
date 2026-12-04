@@ -1,0 +1,21 @@
+{
+  "name": "Sakura Tide — Anime Fishing",
+  "short_name": "Sakura Tide",
+  "description": "A cozy cel-shaded anime fishing game. Cast from sakura piers and starlight shrines, master the reel gauge, and fill your Fishopedia offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1e1633",
+  "theme_color": "#2b1b3d",
+  "categories": ["games", "casual"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

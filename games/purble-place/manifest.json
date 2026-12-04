@@ -1,0 +1,21 @@
+{
+  "name": "Purble Place — Town Tribute",
+  "short_name": "Purble Place",
+  "description": "A cozy, offline-ready tribute to Purble Place featuring Comfy Cakes, Purble Shop, and Purble Pairs.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6effc",
+  "theme_color": "#6b4ce6",
+  "categories": ["games", "puzzle", "kids"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

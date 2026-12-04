@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6f4e37" />
+  <meta name="description" content="Campo Fiorito: un prato fiorito cozy con fiori illustrati, modalità Prato Classico e Giardino Fiorito offline." />
+  <title>Campo Fiorito</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="parchment-shell">
+    <header class="wood-header">
+      <div class="brand">
+        <img class="brand-icon" src="icons/icon.svg" alt="" width="34" height="34" />
+        <div class="brand-text">
+          <h1 id="app-title">Campo Fiorito</h1>
+          <p id="app-subtitle" class="subtitle">Erbario &amp; Prato Cozy</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-lang" class="wood-pill" type="button" aria-label="Switch language">IT</button>
+        <button id="btn-sound" class="wood-pill" type="button" aria-label="Toggle sound" aria-pressed="true">🔊</button>
+        <button id="btn-help" class="wood-pill" type="button" aria-label="Guide">?</button>
+      </div>
+    </header>
+
+    <main class="garden-workspace">
+      <!-- Mode & Size Controls -->
+      <section class="controls-bar" aria-label="Game settings">
+        <div class="segmented" role="group" aria-label="Game mode">
+          <button id="mode-classic" class="seg-btn" type="button" data-mode="classic">Prato Classico</button>
+          <button id="mode-garden" class="seg-btn active" type="button" data-mode="garden">Giardino Fiorito</button>
+        </div>
+
+        <div class="segmented size-group" role="group" aria-label="Garden size">
+          <button class="seg-btn size-btn active" type="button" data-size="small">Piccolo 8×8</button>
+          <button class="seg-btn size-btn" type="button" data-size="medium">Medio 10×10</button>
+          <button class="seg-btn size-btn" type="button" data-size="large">Grande 12×12</button>
+        </div>
+      </section>
+
+      <!-- Status Ledger -->
+      <section class="ledger-bar" aria-live="polite">
+        <div class="ledger-stat">
+          <span class="ledger-label" id="lbl-brambles">Rovi</span>
+          <strong class="ledger-value" id="stat-brambles">10</strong>
+        </div>
+
+        <div class="ledger-stat">
+          <span class="ledger-label" id="lbl-blooms">Fiori</span>
+          <strong class="ledger-value" id="stat-blooms">0/54</strong>
+        </div>
+
+        <div class="ledger-stat garden-only" id="stat-combo-wrap">
+          <span class="ledger-label" id="lbl-combo">Rugiada</span>
+          <strong class="ledger-value" id="stat-combo">0 · x1</strong>
+        </div>
+
+        <div class="ledger-stat">
+          <span class="ledger-label" id="lbl-time">Tempo</span>
+          <strong class="ledger-value" id="stat-time">0:00</strong>
+        </div>
+
+        <button id="btn-restart" class="restart-btn" type="button" aria-label="New meadow">
+          <span aria-hidden="true">🌱</span>
+          <span id="lbl-restart">Nuovo</span>
+        </button>
+      </section>
+
+      <!-- Tools Toolbar (Flag + Garden Helpers) -->
+      <section class="tools-bar" aria-label="Garden tools">
+        <button id="tool-flag" class="tool-btn" type="button" aria-pressed="false">
+          <span class="tool-ico" aria-hidden="true">🚩</span>
+          <span class="tool-name" id="lbl-tool-flag">Segna Rovo</span>
+        </button>
+
+        <button id="tool-water" class="tool-btn garden-only" type="button" aria-pressed="false">
+          <span class="tool-ico" aria-hidden="true">🚿</span>
+          <span class="tool-name" id="lbl-tool-water">Annaffiatoio</span>
+          <span class="tool-badge" id="badge-water">2</span>
+        </button>
+
+        <button id="tool-ladybug" class="tool-btn garden-only" type="button">
+          <span class="tool-ico" aria-hidden="true">🐞</span>
+          <span class="tool-name" id="lbl-tool-ladybug">Coccinella</span>
+          <span class="tool-badge" id="badge-ladybug">2</span>
+        </button>
+      </section>
+
+      <!-- Active Tool Hint Banner -->
+      <p id="status-banner" class="status-banner" aria-live="polite"></p>
+
+      <!-- Wooden Framed Meadow Board -->
+      <div class="board-frame">
+        <div id="meadow-board" class="meadow-board" role="grid" aria-label="Meadow grid"></div>
+      </div>
+
+      <!-- Result Banner (shown on Win/Loss without blocking board inspection) -->
+      <section id="result-card" class="result-card hidden" aria-live="polite">
+        <div class="result-emoji" id="result-emoji" aria-hidden="true">🌼</div>
+        <div class="result-copy">
+          <h2 id="result-title">Prato in fiore!</h2>
+          <p id="result-desc"></p>
+        </div>
+        <button id="btn-play-again" class="primary-wood-btn" type="button">Gioca ancora</button>
+      </section>
+
+      <!-- Botanical Herbarium Legend -->
+      <details class="herbarium-drawer">
+        <summary id="lbl-herbarium">Erbario del Prato</summary>
+        <div id="herbarium-grid" class="herbarium-grid"></div>
+      </details>
+    </main>
+
+    <!-- First-run & Help Modal -->
+    <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="tut-title">Benvenuto in Campo Fiorito</h2>
+          <button id="btn-close-tut" class="close-x" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="tut-body" class="tut-body"></div>
+        <div class="modal-footer">
+          <button id="btn-start-playing" class="primary-wood-btn" type="button">Inizia a coltivare</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

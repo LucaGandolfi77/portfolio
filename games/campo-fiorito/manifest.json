@@ -1,0 +1,21 @@
+{
+  "name": "Campo Fiorito — Cozy Botanical Minesweeper",
+  "short_name": "Campo Fiorito",
+  "description": "Un prato fiorito in versione cozy: scopri fiori illustrati, segna i rovi nascosti e coltiva il tuo giardino offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6efe2",
+  "theme_color": "#6f4e37",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

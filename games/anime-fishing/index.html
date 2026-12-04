@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sakura Tide — Anime Fishing</title>
+  <meta name="theme-color" content="#2b1b3d">
+  <meta name="description" content="A cozy cel-shaded anime fishing game. Cast from sakura piers and starlight shrines, master the reel gauge, and fill your Fishopedia offline.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sakura Tide">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Anime HUD -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">🌸</div>
+        <div class="brand-text">
+          <strong class="brand-title">Sakura Tide</strong>
+          <button id="btnSpotQuick" class="spot-pill" type="button">
+            <span id="hudSpotName">Sakura Pier</span>
+            <span class="pill-arrow">▾</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill yen-pill" title="Yen">
+          <span class="stat-icon">¥</span>
+          <b id="hudYen">0</b>
+        </div>
+        <div class="stat-pill dex-pill" title="Fishopedia">
+          <span class="stat-icon">📖</span>
+          <b id="hudDex">0/24</b>
+        </div>
+      </div>
+
+      <nav class="hud-actions" aria-label="Game menu">
+        <button id="btnSpots" class="nav-btn" type="button" data-i18n="navSpots">Spots</button>
+        <button id="btnShop" class="nav-btn" type="button" data-i18n="navShop">Shop</button>
+        <button id="btnDex" class="nav-btn" type="button" data-i18n="navDex">Fishopedia</button>
+        <button id="btnLang" class="icon-btn" type="button" aria-label="Switch language">EN</button>
+        <button id="btnSound" class="icon-btn" type="button" aria-label="Toggle sound">🔊</button>
+        <button id="btnHelp" class="icon-btn" type="button" aria-label="How to play">?</button>
+      </nav>
+    </header>
+
+    <!-- Main Scenic Canvas Stage -->
+    <main class="stage" id="stage">
+      <canvas id="sceneCanvas"></canvas>
+
+      <!-- Floating Gear Chip -->
+      <div class="gear-chip" id="gearChip">
+        <span id="hudRod">Bamboo Pole</span>
+        <span class="dot">•</span>
+        <span id="hudLure">Rice Dough</span>
+      </div>
+
+      <!-- Interactive Anime Reel Gauge -->
+      <section class="reel-hud hidden" id="reelHud" aria-live="polite">
+        <div class="reel-card">
+          <div class="reel-header">
+            <span class="reel-title" data-i18n="reelTitle">REEL IN!</span>
+            <span class="reel-hint" data-i18n="reelHint">Hold Space / Touch</span>
+          </div>
+
+          <div class="reel-body">
+            <!-- Vertical Catch Track -->
+            <div class="reel-track" id="reelTrack">
+              <div class="sweet-zone" id="sweetZone"></div>
+              <div class="fish-marker" id="fishMarker">🐟</div>
+            </div>
+
+            <!-- Progress & Tension Bars -->
+            <div class="reel-meters">
+              <div class="meter-group">
+                <div class="meter-label">
+                  <span data-i18n="catchProgress">Catch</span>
+                  <b id="catchPct">0%</b>
+                </div>
+                <div class="meter-bar">
+                  <div class="meter-fill catch-fill" id="catchFill"></div>
+                </div>
+              </div>
+
+              <div class="meter-group">
+                <div class="meter-label">
+                  <span data-i18n="lineTension">Tension</span>
+                  <b id="tensionPct">0%</b>
+                </div>
+                <div class="meter-bar">
+                  <div class="meter-fill tension-fill" id="tensionFill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Action & Status Bar -->
+      <div class="cast-bar">
+        <div class="status-toast" id="statusToast">Press Space or tap to cast!</div>
+        <button id="actionBtn" class="action-btn" type="button">
+          <span class="action-glyph" id="actionGlyph">🎣</span>
+          <span class="action-label" id="actionLabel">Cast Line</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Dramatic Anime Catch Cut-In Overlay -->
+    <div class="overlay hidden" id="catchOverlay" role="dialog" aria-modal="true" aria-labelledby="catchName">
+      <div class="speed-lines" aria-hidden="true"></div>
+      <div class="catch-card" id="catchCard">
+        <div class="catch-top-badges">
+          <span class="rarity-badge" id="catchRarity">RARE</span>
+          <span class="new-badge hidden" id="catchNew">NEW!</span>
+          <span class="rank-stamp" id="catchRank">S</span>
+        </div>
+
+        <div class="catch-illustration-wrap">
+          <div class="catch-aura" id="catchAura"></div>
+          <canvas id="catchFishCanvas" width="320" height="200"></canvas>
+        </div>
+
+        <div class="catch-info">
+          <p class="catch-jp" id="catchJp">桜錦鯉</p>
+          <h2 class="catch-name" id="catchName">Sakura Koi</h2>
+          <p class="catch-lore" id="catchLore">A blessed carp whose scales shimmer like falling cherry blossoms.</p>
+
+          <div class="catch-metrics">
+            <div class="metric-box">
+              <span data-i18n="weightLabel">Weight</span>
+              <b id="catchWeight">2.40 kg</b>
+            </div>
+            <div class="metric-box">
+              <span data-i18n="lengthLabel">Length</span>
+              <b id="catchLength">48 cm</b>
+            </div>
+            <div class="metric-box reward">
+              <span data-i18n="rewardLabel">Reward</span>
+              <b id="catchReward">+¥180</b>
+            </div>
+          </div>
+        </div>
+
+        <button id="btnCatchClose" class="btn-primary full" type="button" data-i18n="continueBtn">Continue</button>
+      </div>
+    </div>
+
+    <!-- Spots Modal -->
+    <div class="modal-backdrop hidden" id="spotsModal" role="dialog" aria-modal="true" aria-labelledby="spotsTitle">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 id="spotsTitle" data-i18n="spotsTitle">Fishing Spots</h2>
+          <button class="close-btn" type="button" data-close="spotsModal" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body spots-grid" id="spotsGrid"></div>
+      </div>
+    </div>
+
+    <!-- Shop Modal -->
+    <div class="modal-backdrop hidden" id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 id="shopTitle" data-i18n="shopTitle">Tackle &amp; Shrine Shop</h2>
+          <button class="close-btn" type="button" data-close="shopModal" aria-label="Close">✕</button>
+        </div>
+        <div class="shop-tabs">
+          <button class="tab-btn active" type="button" data-shop-tab="rods" data-i18n="rodsTab">Rods</button>
+          <button class="tab-btn" type="button" data-shop-tab="lures" data-i18n="luresTab">Lures</button>
+        </div>
+        <div class="modal-body shop-list" id="shopList"></div>
+      </div>
+    </div>
+
+    <!-- Fishopedia Modal -->
+    <div class="modal-backdrop hidden" id="fishopediaModal" role="dialog" aria-modal="true" aria-labelledby="dexTitle">
+      <div class="modal-panel wide">
+        <div class="modal-head">
+          <h2 id="dexTitle" data-i18n="dexTitle">Fishopedia</h2>
+          <span class="dex-progress-pill" id="dexModalCount">0 / 24</span>
+          <button class="close-btn" type="button" data-close="fishopediaModal" aria-label="Close">✕</button>
+        </div>
+        <div class="dex-filters" id="dexFilters"></div>
+        <div class="modal-body dex-grid" id="dexGrid"></div>
+      </div>
+    </div>
+
+    <!-- First-Run Tutorial Modal -->
+    <div class="modal-backdrop hidden" id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+      <div class="modal-panel compact">
+        <div class="modal-head">
+          <h2 id="tutTitle" data-i18n="tutTitle">Welcome to Sakura Tide!</h2>
+          <button class="close-btn" type="button" data-close="tutorialModal" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body tut-steps">
+          <div class="tut-step">
+            <span class="tut-num">1</span>
+            <div>
+              <strong data-i18n="tut1Title">Cast &amp; Watch for !</strong>
+              <p data-i18n="tut1Desc">Press Space or tap to cast your bobber. When the anime ! bubble pops up, tap immediately to hook!</p>
+            </div>
+          </div>
+          <div class="tut-step">
+            <span class="tut-num">2</span>
+            <div>
+              <strong data-i18n="tut2Title">Master the Reel Gauge</strong>
+              <p data-i18n="tut2Desc">Hold Space or touch to raise the sweet-spot zone. Keep the fish inside without letting Tension hit 100%!</p>
+            </div>
+          </div>
+          <div class="tut-step">
+            <span class="tut-num">3</span>
+            <div>
+              <strong data-i18n="tut3Title">Explore &amp; Collect 24 Spirits</strong>
+              <p data-i18n="tut3Desc">Earn Yen to upgrade rods &amp; lures, unlock 4 scenic spots, and complete your Fishopedia.</p>
+            </div>
+          </div>
+          <button id="btnTutStart" class="btn-primary full" type="button" data-i18n="tutStartBtn">Start Fishing!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
