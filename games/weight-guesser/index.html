@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#21120f">
+<meta name="description" content="Peso Massimo — il gabinetto itinerante dei pesi impossibili. Indovina il peso di oggetti curiosi, ordina, equilibra e colleziona storie. PWA offline, illustrata con Blender.">
+<link rel="canonical" href="./">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Peso Massimo — Il Gabinetto dei Pesi Impossibili">
+<meta property="og:description" content="La bilancia non misura la massa. Misura quanto ci credi. Sei modalità, 29 oggetti, un Museo delle Curiosità. Offline e installabile.">
+<meta property="og:url" content="./">
+<meta property="og:image" content="art/og.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Peso Massimo — Il Gabinetto dei Pesi Impossibili">
+<meta name="twitter:description" content="Indovina il peso di oggetti che non dovrebbero esistere. Sei modalità, 29 curiosità, PWA offline.">
+<meta name="twitter:image" content="art/og.webp">
+<title>Peso Massimo — Il Gabinetto dei Pesi Impossibili</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Peso Massimo">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/worksans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="art/booth-portrait.webp">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Vai al contenuto</a>
+
+<div id="app" class="app" data-view="home">
+  <div class="grain" aria-hidden="true"></div>
+  <div class="edge-bulbs" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button type="button" id="btn-back" class="icon-btn" aria-label="Indietro" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" id="btn-home" class="brand-mini" aria-label="Peso Massimo — home">
+      <span class="brand-seal" aria-hidden="true">PM</span>
+      <span class="brand-mini-text" data-i18n="brand">Peso Massimo</span>
+    </button>
+    <div class="top-actions">
+      <button type="button" id="btn-museum" class="top-link" hidden>
+        <span class="top-link-label" data-i18n="museumShort">Collezione</span>
+        <span id="museum-count" class="count-pill">0/29</span>
+      </button>
+      <button type="button" id="btn-sound" class="icon-btn small" aria-label="Audio acceso" aria-pressed="true">
+        <svg class="ico-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9c1.2 1.2 1.2 4.8 0 6M19 6c3 3 3 9 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="ico-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" id="btn-lang" class="lang-btn" aria-label="Switch language">EN</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ═══ HOME ═══════════════════════════════════════════ -->
+    <section id="view-home" class="view view-home" aria-label="Copertina">
+      <div class="home-hero">
+        <picture class="home-picture">
+          <source media="(min-width: 900px)" srcset="art/booth-wide.webp">
+          <img src="art/booth-portrait.webp" alt="Il banco di legno del gabinetto dei pesi, con tende rosse, lampadine e una grande bilancia d’ottone" width="1080" height="1920">
+        </picture>
+        <div class="home-shade" aria-hidden="true"></div>
+        <div class="home-copy">
+          <p class="kicker" data-i18n="kicker">Gabinetto itinerante dei pesi impossibili</p>
+          <h1 class="home-title">
+            <span class="title-small" data-i18n="homeTitleSmall">Il Gabinetto dei</span>
+            <span class="title-line" data-i18n="homeTitle1">Pesi</span>
+            <span class="title-line title-line-accent" data-i18n="homeTitle2">Impossibili</span>
+          </h1>
+          <p class="tagline" data-i18n="tagline">La bilancia non misura la massa. Misura quanto ci credi.</p>
+          <button type="button" id="btn-enter" class="btn-primary btn-xl">
+            <span data-i18n="enter">Entra nel gabinetto</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="home-meta">
+            <button type="button" id="btn-museum-home" class="text-btn">
+              <span data-i18n="museum">Il Museo</span>
+              <b id="museum-count-home">0/29</b>
+            </button>
+            <span class="dot" aria-hidden="true">·</span>
+            <span id="home-best" class="home-best">Record 0</span>
+            <button type="button" id="btn-install-home" class="text-btn install-btn" hidden>
+              <span data-i18n="install">Installa</span>
+            </button>
+          </div>
+        </div>
+        <p class="home-credit" data-i18n="credits">Ideato e illustrato per il portfolio di Luca Gandolfi · Blender + Canvas · offline</p>
+        <div class="home-stamp" aria-hidden="true"><span data-i18n="stampTop">GABINETTO</span><b>N. 13</b><span data-i18n="stampOpen">APERTO</span></div>
+      </div>
+    </section>
+
+    <!-- ═══ MENU ═══════════════════════════════════════════ -->
+    <section id="view-menu" class="view view-menu" aria-label="Modalità" hidden>
+      <div class="section-head">
+        <p class="kicker" data-i18n="kicker">Gabinetto itinerante dei pesi impossibili</p>
+        <h2 data-i18n="menuTitle">Scegli una pesata</h2>
+        <p class="lead" data-i18n="menuLead">Ogni oggetto ha un peso vero, una storia e una piccola bugia. Tu devi trovare il numero.</p>
+      </div>
+      <div id="mode-grid" class="mode-grid"></div>
+      <button type="button" id="btn-museum-menu" class="museum-teaser">
+        <span class="museum-teaser-seal" aria-hidden="true">M</span>
+        <span class="museum-teaser-copy">
+          <strong data-i18n="museum">Il Museo</strong>
+          <small data-i18n="museumLead">Gli oggetti che hai pesato restano qui, con la loro storia.</small>
+        </span>
+        <span class="museum-teaser-progress">
+          <b id="museum-count-menu">0/29</b>
+          <span class="progress-track"><i id="museum-progress-menu"></i></span>
+        </span>
+        <span class="museum-teaser-arrow" aria-hidden="true">→</span>
+      </button>
+      <div class="menu-footer">
+        <button type="button" id="btn-settings" class="text-btn" data-i18n="settings">Impostazioni</button>
+        <span class="dot" aria-hidden="true">·</span>
+        <button type="button" id="btn-install" class="text-btn" data-i18n="install" hidden>Installa</button>
+        <span class="dot" aria-hidden="true">·</span>
+        <span class="menu-note">v1.0.0</span>
+      </div>
+    </section>
+
+    <!-- ═══ PLAY ═══════════════════════════════════════════ -->
+    <section id="view-play" class="view view-play" aria-label="Pesata" hidden>
+      <div class="play-top">
+        <div class="play-meta">
+          <span id="play-mode">Il Banco di Barker</span>
+          <span id="play-progress" class="play-progress">Pesata 1 di 10</span>
+        </div>
+        <div class="play-scoreboard">
+          <span class="score-chip"><span class="score-chip-label" data-i18n="score">Punti</span> <b id="play-score">0</b></span>
+          <span class="streak-chip" id="play-streak" hidden><span aria-hidden="true">●</span> <b>0</b></span>
+          <button type="button" id="btn-quit" class="icon-btn small" aria-label="Esci">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="play-body" class="play-body"></div>
+    </section>
+
+    <!-- ═══ MUSEUM ═════════════════════════════════════════ -->
+    <section id="view-museum" class="view view-museum" aria-label="Museo" hidden>
+      <div class="section-head museum-head">
+        <p class="kicker" data-i18n="museumShort">Collezione</p>
+        <h2 data-i18n="museum">Il Museo</h2>
+        <p class="lead" data-i18n="museumLead">Gli oggetti che hai pesato restano qui, con la loro storia.</p>
+        <div class="museum-progress-line">
+          <b id="museum-count-big">0/29</b>
+          <span data-i18n="museumProgress">oggetti sbloccati</span>
+          <span class="progress-track big"><i id="museum-progress-big"></i></span>
+        </div>
+      </div>
+      <div id="museum-filters" class="filter-row" role="group" aria-label="Filtra il Museo"></div>
+      <div id="museum-grid" class="museum-grid"></div>
+      <section class="museum-section">
+        <h3 data-i18n="achievements">Medaglie</h3>
+        <div id="achievements-grid" class="achievements-grid"></div>
+      </section>
+      <section class="museum-section register-section">
+        <h3 data-i18n="stats">Il registro</h3>
+        <div id="stats-grid" class="stats-grid"></div>
+        <button type="button" id="btn-reset" class="text-btn danger" data-i18n="reset">Azzera i progressi</button>
+      </section>
+    </section>
+  </main>
+
+  <div id="curtain" class="curtain" aria-hidden="true"><span></span><span></span></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modal-root" class="modal-root" hidden></div>
+</div>
+
+<noscript>
+  <p class="noscript">Peso Massimo ha bisogno di JavaScript per far funzionare la bilancia. Attivalo e ricarica la pagina.</p>
+</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

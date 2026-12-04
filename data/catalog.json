@@ -2916,6 +2916,26 @@
       }
     },
     {
+      "id": "weight-guesser",
+      "type": "game",
+      "title": "Peso Massimo",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-04",
+      "url": "games/weight-guesser/",
+      "dir": "games/weight-guesser",
+      "source": "games/weight-guesser/package.json",
+      "readme": "games/weight-guesser/README.md",
+      "changelog": "games/weight-guesser/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/weight-guesser/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/weight-guesser/manifest.webmanifest",
+        "serviceWorker": "games/weight-guesser/sw.js"
+      }
+    },
+    {
       "id": "wikipedia",
       "type": "game",
       "title": "Wikipedia Game",

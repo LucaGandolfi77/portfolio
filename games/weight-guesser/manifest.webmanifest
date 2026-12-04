@@ -1,0 +1,63 @@
+{
+  "id": "./",
+  "name": "Peso Massimo — Il Gabinetto dei Pesi Impossibili",
+  "short_name": "Peso Massimo",
+  "description": "La bilancia non misura la massa: misura quanto ci credi. Sei modalità, 29 oggetti curiosi illustrati con Blender, un Museo delle Curiosità e una PWA completamente offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#21100f",
+  "theme_color": "#21100f",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["games", "entertainment", "education"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-128.png", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-144.png", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-152.png", "sizes": "152x152", "type": "image/png", "purpose": "any" },
+    { "src": "icons/apple-touch-icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screenshot-narrow.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "La schermata di pesata con l’oggetto, l’indizio e la bilancia"
+    },
+    {
+      "src": "icons/screenshot-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Il gabinetto dei pesi su desktop"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Banco di Barker",
+      "short_name": "Banco",
+      "description": "Comincia una sfida da dieci pesate",
+      "url": "./?mode=banco",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Il Museo",
+      "short_name": "Museo",
+      "description": "Rivedi gli oggetti che hai pesato",
+      "url": "./#museo",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

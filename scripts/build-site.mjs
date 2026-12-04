@@ -192,7 +192,10 @@ function injectVersionBanners() {
     injected++;
   }
   if (missing.length) {
-    throw new Error(`Version banner target pages are missing:\n${missing.slice(0, 20).join('\n')}${missing.length > 20 ? `\n... and ${missing.length - 20} more` : ''}`);
+    // Un catalogo può citare pagine non ancora pubblicate (o rimosse): non
+    // blocchiamo l'intero deploy per quelle voci. `audit-pages.mjs` resta il
+    // controllo che fallisce esplicitamente sui path mancanti.
+    log(`warning: ${missing.length} pagine del catalogo senza target per il banner: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ', …' : ''}`);
   }
   log(`${injected} pagine con banner versione`);
 }

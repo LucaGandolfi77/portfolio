@@ -1,0 +1,34 @@
+{
+  "name": "peso-massimo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Peso Massimo — il gabinetto itinerante dei pesi impossibili. Sei modalità, 29 oggetti illustrati con Blender, Museo delle Curiosità e PWA offline.",
+  "keywords": [
+    "pwa",
+    "game",
+    "weight",
+    "guessing",
+    "blender",
+    "offline",
+    "italian"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "versioning": {
+    "id": "weight-guesser",
+    "type": "game",
+    "status": "stable",
+    "releaseDate": "2026-12-04"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test",
+    "check": "node tools/check.mjs",
+    "art": "echo \"Blender: /Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender --background --factory-startup --python blender/build_art.py\""
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

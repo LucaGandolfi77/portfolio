@@ -82,6 +82,7 @@
   const projects = baseProjects.concat(projectExtras);
 
   const games = [
+    ['weight-guesser', 'Peso Massimo', "Il gabinetto itinerante dei pesi impossibili: 29 oggetti curiosi, sei modalità, un Museo delle Curiosità e una PWA offline. Indovina, ordina, equilibra e sfida un amico; illustrazioni low-poly pre-renderizzate con Blender.", 'games/weight-guesser/', '⚖️', 'puzzle', ['Puzzle', 'Party', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
     ['mythos-pocket', 'Mythos Pocket 3D: Pantheon Pack & Snap', "Rip open 3D foil booster packs with your thumb, tilt holographic & stencil-portal 3D diorama cards of 60 ancient gods across 4 mythologies, and clash in 3-minute 3-Location simultaneous duels. Offline PWA (EN/IT).", 'games/mythos-pocket/site/index.html', '⚡', 'strategy', ['Cards', '3D', 'Three.js', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
     ['tripod-front-1899', 'Tripod Front 1899: Pocket Siege 3D', "Portrait 1-thumb 3D tabletop lane-RTS inspired by H.G. Wells' 1898 War of the Worlds: command Victorian Brass Landships or procedural-IK Martian Tripods across destructible Thames bridges in 3-minute battles. Offline PWA (EN/IT).", 'games/tripod-front-1899/site/index.html', '🛸', 'strategy', ['RTS', '3D', 'Three.js', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
     ['kharkovchanka', 'Kharkovchanka: The Long White Silence', "Cozy & thrilling pixel-art Antarctic expedition PWA: pilot the legendary 1958 Soviet Kharkovchanka snow cruiser 1,500 km to the Pole of Inaccessibility, scan hidden crevasses, cook borscht inside the warm wooden cabin, and uncover 3 philosophical endings. Blender 3D + Pixel Art (Mobile & PC).", 'games/kharkovchanka/site/index.html', '🚜', 'story', ['Pixel Art', 'Blender', '3D', 'Story', 'PWA', 'Offline', 'iPhone'], true],
@@ -233,7 +234,7 @@
 
   /* The shelves of the arcade. Showcase: shown first, in this order. */
   const showcase = [
-    'la-pittura-mai-finita', 'bros-saga-pwa', 'ultimo-colore', 'bar-blu',
+    'weight-guesser', 'la-pittura-mai-finita', 'bros-saga-pwa', 'ultimo-colore', 'bar-blu',
     'shake-me', 'agente-zero', 'italy-3d-flight-sim', 'piano-fall',
     'esposta', 'mani-doliva'
   ];
