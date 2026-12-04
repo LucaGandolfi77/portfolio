@@ -2516,6 +2516,26 @@
       }
     },
     {
+      "id": "stormtide",
+      "type": "game",
+      "title": "STORMTIDE CREW",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "games/stormtide/",
+      "dir": "games/stormtide",
+      "source": "games/stormtide/version.json",
+      "readme": "games/stormtide/README.md",
+      "changelog": "games/stormtide/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/stormtide/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/stormtide/manifest.webmanifest",
+        "serviceWorker": "games/stormtide/sw.js"
+      }
+    },
+    {
       "id": "taboo",
       "type": "game",
       "title": "Taboo",

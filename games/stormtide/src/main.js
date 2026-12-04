@@ -1,0 +1,272 @@
+import en from './i18n/en.js';
+import it from './i18n/it.js';
+import { createI18n } from '../../_kit/i18n.js';
+import { registerSW } from '../../_kit/pwa.js';
+import { load, store } from '../../_kit/storage.js';
+import { CREW, crewById, ULTS } from './data/crew.js';
+import { ISLANDS } from './data/islands.js';
+import { WEAPONS, RELICS, FILLERS } from './data/gear.js';
+import { createRun, step, chooseCard, runReward, STEP, FX } from './sim/run.js';
+import { botInput, botPick } from './sim/bot.js';
+import { createInput } from './ui/input.js';
+
+const i18n = createI18n({ en, it });
+const t = (k, v) => i18n.t(k, v);
+const $ = id => document.getElementById(id);
+const SAVE = 'stormtide.v1';
+const save = load(SAVE, { crew: 'marla', island: 'shoals', bestTime: 0, bestKills: 0, doubloons: 0, runs: 0 });
+const params = new URLSearchParams(location.search);
+const DEMO = params.has('demo');
+
+/* ---------- quality ---------- */
+const coarse = matchMedia('(pointer: coarse)').matches;
+const dpr = window.devicePixelRatio || 1;
+const quality = coarse || Math.min(innerWidth, innerHeight) < 600
+  ? { pixelRatio: Math.min(dpr, 1.5), antialias: false, maxEnemies: 320 }
+  : { pixelRatio: Math.min(dpr, 2), antialias: true, maxEnemies: 400 };
+
+let view = null, run = null, mode = 'menu', last = 0, acc = 0, time = 0, hintT = 0;
+const input = createInput($('zone'), $('stick'), $('knob'));
+
+async function ensureView() {
+  if (view) return view;
+  const { createScene } = await import('./render/scene.js');
+  view = createScene($('view'), quality);
+  resize();
+  return view;
+}
+
+function resize() {
+  if (!view) return;
+  view.resize(innerWidth, innerHeight, run);
+}
+addEventListener('resize', resize);
+
+/* ---------- menu ---------- */
+function fmt(sec) { const s = Math.floor(sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+
+function renderMenu() {
+  i18n.apply();
+  $('lang').textContent = i18n.getLang() === 'it' ? 'English' : 'Italiano';
+  const crew = $('crew');
+  crew.replaceChildren(...CREW.map(c => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = c.ready ? '' : 'locked';
+    b.setAttribute('aria-pressed', String(save.crew === c.id));
+    b.innerHTML = `<span class="ico">${c.icon}</span><b>${c.name}</b><small>${c.ready ? c.title : t('soon')}</small>`;
+    b.onclick = () => { save.crew = c.id; store(SAVE, save); renderMenu(); };
+    return b;
+  }));
+  const c = crewById(save.crew);
+  const ult = t(`ults.${c.ult}.name`);
+  $('crew-info').innerHTML = `<p><b>${c.name} “${c.title}”</b>${c.ready ? '' : ` · ${t('soon')}`}</p>
+    <p>${WEAPONS[c.weapon] ? `${WEAPONS[c.weapon].icon} ${t(`weapons.${c.weapon}.name`)} · ` : ''}${t(`passives.${c.passive}`)}</p>
+    ${ULTS[c.ult] ? `<p>✨ ${ult}: ${t(`ults.${c.ult}.desc`)}</p>` : ''}`;
+  $('islands').replaceChildren(...Object.values(ISLANDS).map(isl => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = isl.ready ? '' : 'locked';
+    b.setAttribute('aria-pressed', String(save.island === isl.id));
+    b.innerHTML = `<span class="ico">${isl.icon}</span><b>${t(`islands.${isl.id}`)}</b><small>${isl.ready ? '5:00' : t('soon')}</small>`;
+    b.onclick = () => { if (isl.ready) { save.island = isl.id; store(SAVE, save); renderMenu(); } };
+    return b;
+  }));
+  $('play').disabled = !c.ready;
+  $('best').textContent = (save.runs ? t('best', { t: fmt(save.bestTime), k: save.bestKills }) : t('noBest')) + ' · ' + t('doubloons', { n: save.doubloons });
+}
+$('lang').onclick = () => { i18n.setLang(i18n.getLang() === 'it' ? 'en' : 'it'); renderMenu(); };
+$('play').onclick = () => start();
+
+/* ---------- run ---------- */
+async function start() {
+  await ensureView();
+  run = createRun({ seed: (Math.random() * 2 ** 31) | 0, crew: save.crew, island: save.island, duration: 300, maxEnemies: quality.maxEnemies });
+  view.setCaptain(run.crew);
+  resize();
+  $('ult').querySelector('span').textContent = run.crew.icon;
+  for (const id of ['menu', 'end', 'pause', 'levelup']) $(id).hidden = true;
+  $('hud').hidden = $('zone').hidden = false;
+  $('hint').style.opacity = 1;
+  hintT = 6;
+  input.reset();
+  mode = 'play';
+  acc = 0;
+  updateHud(true);
+}
+
+function toMenu() {
+  run = createRun({ seed: (Math.random() * 1e6) | 0, maxEnemies: 140 });
+  view.setCaptain(crewById('marla'));
+  resize();
+  mode = 'attract';
+  $('hud').hidden = $('zone').hidden = true;
+  for (const id of ['end', 'pause', 'levelup']) $(id).hidden = true;
+  $('menu').hidden = false;
+  renderMenu();
+}
+
+function gearList(el) {
+  el.replaceChildren(...[...run.weapons.map(w => [WEAPONS[w.id].icon, t(`weapons.${w.id}.name`), w.level]),
+    ...run.relics.map(r => [RELICS[r.id].icon, t(`relics.${r.id}.name`), r.level])].map(([i, n, l]) => {
+    const s = document.createElement('span');
+    s.textContent = `${i} ${n} ${l}`;
+    return s;
+  }));
+}
+
+function setPaused(on) {
+  if (mode !== 'play' && mode !== 'pause') return;
+  mode = on ? 'pause' : 'play';
+  $('pause').hidden = !on;
+  if (on) { gearList($('pause-gear')); $('resume').focus(); }
+  input.reset();
+}
+$('pausebtn').onclick = () => setPaused(true);
+$('resume').onclick = () => setPaused(false);
+$('quit').onclick = () => finish(true);
+$('again').onclick = () => start();
+$('tomenu').onclick = () => toMenu();
+$('ult').onclick = () => input.queueUlt();
+addEventListener('keydown', ev => {
+  if (ev.code === 'Escape' || ev.code === 'KeyP') { if (mode === 'play') setPaused(true); else if (mode === 'pause') setPaused(false); }
+  if (mode === 'levelup' && /^Digit[1-3]$/.test(ev.code)) pick(Number(ev.code.slice(5)) - 1);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !DEMO) setPaused(true); });
+
+function cardInfo(c) {
+  if (c.type === 'filler') return { icon: FILLERS[c.id].icon, name: t(`fillers.${c.id}.name`), desc: t(`fillers.${c.id}.desc`), tag: '' };
+  const isW = c.type !== 'relic';
+  const def = isW ? WEAPONS[c.id] : RELICS[c.id];
+  const base = isW ? `weapons.${c.id}` : `relics.${c.id}`;
+  const tag = c.type === 'evolve' ? t('evolution') : c.level === 1 ? t('newItem') : t('lv', { n: c.level });
+  return { icon: def.icon, name: t(`${base}.name`), desc: t(`${base}.desc`), tag };
+}
+
+function showOffer() {
+  mode = 'levelup';
+  input.reset();
+  $('levelup').hidden = false;
+  $('offer').replaceChildren(...run.offer.map((c, i) => {
+    const info = cardInfo(c);
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (c.type === 'evolve') b.className = 'evolve';
+    b.innerHTML = `<span class="ico">${info.icon}</span><b>${info.name}<small>${info.tag}</small><kbd>${i + 1}</kbd></b><p>${info.desc}</p>`;
+    b.onclick = () => pick(i);
+    return b;
+  }));
+  /* a short delay stops a thumb that was steering from picking a card by accident */
+  $('offer').inert = true;
+  setTimeout(() => { $('offer').inert = false; $('offer').querySelector('button')?.focus({ preventScroll: true }); }, 350);
+}
+
+function pick(i) {
+  if (mode !== 'levelup' || $('offer').inert) return;
+  chooseCard(run, i);
+  updateHud(true);
+  if (run.offer) showOffer();
+  else { $('levelup').hidden = true; mode = 'play'; }
+}
+
+function finish(quit = false) {
+  if (!quit && !run.over) return;
+  mode = 'end';
+  $('hud').hidden = $('zone').hidden = true;
+  $('pause').hidden = $('levelup').hidden = true;
+  const reward = runReward(run);
+  if (!DEMO) {
+    save.runs++;
+    save.doubloons += reward;
+    if (run.t > save.bestTime) save.bestTime = Math.floor(run.t);
+    save.bestKills = Math.max(save.bestKills, run.player.kills);
+    store(SAVE, save);
+  }
+  $('end-title').textContent = run.won ? t('victory') : t('defeat');
+  const rows = [[t('sTime'), fmt(run.t)], [t('sKills'), run.player.kills], [t('sLevel'), run.player.level], [t('sReward'), `+${reward}`]];
+  $('end-stats').replaceChildren(...rows.flatMap(([k, v]) => {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = k; dd.textContent = v;
+    return [dt, dd];
+  }));
+  gearList($('end-gear'));
+  $('end').hidden = false;
+  $('again').focus();
+}
+
+/* ---------- HUD ---------- */
+let lastHud = '';
+function updateHud(force) {
+  const p = run.player;
+  $('xpbar').firstElementChild.style.width = `${Math.min(100, (p.xp / p.xpNext) * 100)}%`;
+  $('hpbar').firstElementChild.style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+  const remain = Math.max(0, run.duration - run.t);
+  const key = `${Math.floor(remain)}|${p.kills}|${p.gold}|${p.level}|${Math.floor((p.ult / p.ultMax) * 50)}`;
+  if (key === lastHud && !force) return;
+  lastHud = key;
+  $('timer').textContent = fmt(remain);
+  $('kills').textContent = `☠ ${p.kills}`;
+  $('gold').textContent = `🪙 ${p.gold}`;
+  $('lvl').textContent = t('lv', { n: p.level });
+  const k = p.ult / p.ultMax;
+  $('ult').querySelector('circle').style.strokeDashoffset = String(283 * (1 - k));
+  $('ult').classList.toggle('ready', k >= 1);
+  if (force) {
+    $('loadout').replaceChildren(...[...run.weapons.map(w => [WEAPONS[w.id].icon, w.level]), ...run.relics.map(r => [RELICS[r.id].icon, r.level])].map(([i, l]) => {
+      const s = document.createElement('span');
+      s.innerHTML = `${i}<sup>${l}</sup>`;
+      return s;
+    }));
+  }
+}
+
+/* ---------- loop ---------- */
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - (last || now)) / 1000);
+  last = now;
+  time += dt;
+  if (!run || !view) return;
+  if (mode === 'attract') {
+    if (run.offer) chooseCard(run, botPick(run.offer));
+    step(run, botInput(run));
+    if (run.over) run = createRun({ seed: (Math.random() * 1e6) | 0, maxEnemies: 140 });
+  } else if (mode === 'play') {
+    acc += dt;
+    let n = 0;
+    while (acc >= STEP && n < 6) {
+      const inp = DEMO ? botInput(run) : input.read();
+      step(run, inp);
+      acc -= STEP; n++;
+      if (run.offer || run.over) { acc = 0; break; }
+    }
+    if (acc > STEP) acc = 0;
+    if (run.offer) {
+      if (DEMO) { chooseCard(run, botPick(run.offer)); updateHud(true); }
+      else showOffer();
+    } else if (run.over) {
+      setTimeout(() => finish(), 900);
+      mode = 'ending';
+    }
+    updateHud(false);
+    if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').style.opacity = 0; }
+  }
+  view.render(run, mode === 'play' || mode === 'ending' || mode === 'attract' ? dt : 0, time);
+}
+
+/* ---------- boot ---------- */
+i18n.onChange(renderMenu);
+renderMenu();
+registerSW('./sw.js');
+requestAnimationFrame(frame);
+if (DEMO) start();
+/* attract mode: the menu sits on top of a live island */
+else ensureView().then(() => {
+  if (mode !== 'menu') return;
+  run = createRun({ seed: 7, maxEnemies: 140 });
+  view.setCaptain(crewById('marla'));
+  resize();
+  mode = 'attract';
+});
+
+window.__stormtide = { get run() { return run; }, get mode() { return mode; }, FX };
