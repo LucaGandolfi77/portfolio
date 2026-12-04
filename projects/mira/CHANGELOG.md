@@ -4,6 +4,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+### Added
+
+- HANDS lens category and Air Draw: lazy `HandLandmarker` (7.5 MB), index-finger drawing, pinch-to-lift, six colours, brush size, undo and clear. Strokes are composited into captures and the shareable stack.
+- Pure `hands.js` module with hand span, pinch detection, landmark mapping, primary-hand selection and a capped Air Draw stroke store.
+- Lazy hand-model loading with a clear status, runtime service-worker cache and retry on failure.
+
+### Changed
+
+- Lens manifest now carries a `tracking` profile; face and hand detection are mutually exclusive per lens, while looks keep stacking.
+- MIRA version and PWA cache bumped to 0.2.0.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

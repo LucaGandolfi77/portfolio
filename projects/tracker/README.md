@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the camera shell, colour grades, capture flow and gallery now live inside [MIRA](../mira/), the unified camera hub. This original build stays online.
+
 Fotocamera creativa fullscreen che gira interamente nel browser: 22 filtri live (pixel, AI e voce), sticker AR, scansione QR, registrazione video e time-lapse, con interfaccia **liquid glass** ottimizzata per iPhone.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/tracker/>

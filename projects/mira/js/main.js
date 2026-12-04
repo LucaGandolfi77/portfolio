@@ -6,7 +6,7 @@
  * Attack all read the same frame and the same landmarks.
  */
 
-import { FaceLandmarker, FilesetResolver } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
+import { FaceLandmarker, HandLandmarker, FilesetResolver } from '../../vision-lab/js/vendor/mediapipe/vision_bundle.js';
 import {
   M68, CHAINS, faceMetrics, faceBox, boxToScreen, lmToScreen, setMirror
 } from './metrics.js';
@@ -21,6 +21,9 @@ import {
   SKIN_POINTS, HAIR_POINTS, averageColor, classifySeason, smileScore, smileLabel, describePose
 } from './scan.js';
 import { parseRecipe, buildRecipe, recipeUrl, stackTitle } from './stack.js';
+import {
+  AirDraw, HAND_CONNECTIONS, handLandmarkToScreen, handPoint, isPinching, primaryHand
+} from './hands.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -44,6 +47,9 @@ const S = {
   timer: false,
   running: false,
   modelReady: false,
+  handReady: false,
+  handLoading: false,
+  handError: false,
   lookReady: false,
   faces: 0,
   blinkCount: 0,
@@ -54,10 +60,17 @@ const S = {
   lastLM: null,
   lastMetrics: null,
   lastBS: null,
+  lastHands: null,
+  lastHandedness: null,
+  lastAirTip: null,
+  lastAirPinch: false,
   lastDetect: 0,
   lastUI: 0,
   lastFrame: 0,
   palette: null,
+  airColor: '#3ee6ff',
+  airSize: 6,
+  airActive: false,
   stats: null,
   game: null,
   capturing: false,
@@ -68,6 +81,8 @@ const video = $('camera');
 const lookCanvas = $('lookCanvas');
 const fx = $('fxCanvas');
 const fctx = fx.getContext('2d');
+const handCanvas = $('handCanvas');
+const hctx = handCanvas.getContext('2d');
 const orig = document.createElement('canvas');
 const octx = orig.getContext('2d');
 const region = document.createElement('canvas');
@@ -79,6 +94,10 @@ const lookEngine = new LookEngine(lookCanvas);
 
 let VW = 0, VH = 0, drawW = 0, drawH = 0, offX = 0, offY = 0;
 let faceLandmarker = null;
+let handLandmarker = null;
+let handPromise = null;
+const air = new AirDraw();
+const AIR_COLORS = ['#3ee6ff', '#ff5f9e', '#ffd166', '#52ff9e', '#b28dff', '#ffffff'];
 
 /* ── tiny helpers ────────────────────────────────────────────── */
 
@@ -137,6 +156,8 @@ function readSettings() {
   S.facing = saved.facing === 'environment' ? 'environment' : 'user';
   S.grid = !!saved.grid;
   S.timer = !!saved.timer;
+  S.airColor = AIR_COLORS.includes(saved.airColor) ? saved.airColor : AIR_COLORS[0];
+  S.airSize = Math.max(2, Math.min(16, Number(saved.airSize) || 6));
   S.shelf = ['lens', 'looks', 'scan', 'play', 'studio'].includes(saved.shelf) ? saved.shelf : 'lens';
   S.stickers = new Set(Array.isArray(saved.stickers) ? saved.stickers.filter((id) => findSticker(id)) : []);
   S.offsets = normalizeOffsets(saved.offsets);
@@ -153,6 +174,8 @@ function readSettings() {
     const lens = findLens(S.lens);
     if (CATEGORIES.some((c) => c.id === lens.category)) S.category = lens.category;
   }
+  const selectedLens = findLens(S.lens);
+  if (CATEGORIES.some((c) => c.id === selectedLens.category)) S.category = selectedLens.category;
   setMirror(S.mirror);
 }
 
@@ -166,6 +189,8 @@ function saveSettings() {
     facing: S.facing,
     grid: S.grid,
     timer: S.timer,
+    airColor: S.airColor,
+    airSize: S.airSize,
     shelf: S.shelf,
     stickers: [...S.stickers],
     offsets: S.offsets
@@ -195,6 +220,11 @@ function resize() {
   fx.style.width = innerWidth + 'px';
   fx.style.height = innerHeight + 'px';
   fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  handCanvas.width = Math.round(innerWidth * dpr);
+  handCanvas.height = Math.round(innerHeight * dpr);
+  handCanvas.style.width = innerWidth + 'px';
+  handCanvas.style.height = innerHeight + 'px';
+  hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // orig uses CSS coordinates: easier face-region math and giant-eye copies.
   orig.width = Math.round(innerWidth);
   orig.height = Math.round(innerHeight);
@@ -329,6 +359,51 @@ async function loadModel() {
   }
 }
 
+async function loadHandModel() {
+  if (handLandmarker) return true;
+  if (handPromise) return handPromise;
+  S.handLoading = true;
+  S.handError = false;
+  updateHandStatus();
+  handPromise = (async () => {
+    const wasmRoot = new URL('../../vision-lab/js/vendor/mediapipe/wasm/', import.meta.url).href;
+    const modelPath = new URL('../../tracker/model/hand_landmarker.task', import.meta.url).href;
+    try {
+      const fileset = await FilesetResolver.forVisionTasks(wasmRoot);
+      const options = (delegate) => ({
+        baseOptions: { modelAssetPath: modelPath, delegate },
+        runningMode: 'VIDEO',
+        numHands: 2,
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      });
+      try {
+        handLandmarker = await HandLandmarker.createFromOptions(fileset, options('GPU'));
+      } catch (error) {
+        handLandmarker = await HandLandmarker.createFromOptions(fileset, options('CPU'));
+      }
+      S.handReady = true;
+      S.handLoading = false;
+      S.handError = false;
+      updateHandStatus();
+      if (trackingOf() === 'hands') toast('✋ Hand tracking ready · index finger draws, pinch lifts');
+      return true;
+    } catch (error) {
+      console.error('[MIRA] hand model failed', error);
+      S.handReady = false;
+      S.handLoading = false;
+      S.handError = true;
+      updateHandStatus();
+      toast('Hand model unavailable — check the connection and try again', 'var(--red)');
+      return false;
+    } finally {
+      handPromise = null;
+    }
+  })();
+  return handPromise;
+}
+
 function initLookEngine() {
   try {
     if (!lookEngine.init()) {
@@ -347,6 +422,10 @@ function initLookEngine() {
     lookCanvas.classList.remove('ready');
     return false;
   }
+}
+
+function trackingOf(lens = findLens(S.lens)) {
+  return lens && lens.tracking === 'hands' ? 'hands' : 'face';
 }
 
 function baseSource() {
@@ -438,6 +517,58 @@ function buildStickerTray() {
   });
 }
 
+function syncHandColor() {
+  [...$('handColors').children].forEach((button) => {
+    button.classList.toggle('on', button.dataset.color === S.airColor);
+  });
+}
+
+function buildHandColors() {
+  const holder = $('handColors');
+  holder.innerHTML = '';
+  AIR_COLORS.forEach((color) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hand-color' + (color === S.airColor ? ' on' : '');
+    button.dataset.color = color;
+    button.style.background = color;
+    button.style.color = color;
+    button.title = color;
+    button.setAttribute('aria-label', 'Brush colour ' + color);
+    button.addEventListener('click', () => {
+      S.airColor = color;
+      if (S.airActive) { air.end(); S.airActive = false; }
+      syncHandColor();
+      updateHandTray();
+      saveSettings();
+    });
+    holder.appendChild(button);
+  });
+}
+
+function updateHandStatus() {
+  const node = $('handStatus');
+  if (!node) return;
+  if (S.handLoading) node.textContent = 'Loading hand model…';
+  else if (S.handError) node.textContent = 'Hand model unavailable — tap the lens to retry';
+  else if (!S.handReady) node.textContent = 'Hand model not loaded';
+  else if (S.lastHands && S.lastHands.length) node.textContent = 'Hand detected · draw with your index finger';
+  else node.textContent = 'Hand model ready · show your hand';
+}
+
+function updateHandTray() {
+  const hands = trackingOf() === 'hands';
+  $('handTray').classList.toggle('on', hands);
+  $('stickerTray').classList.toggle('hidden', hands);
+  if (!hands) return;
+  $('handSize').value = String(S.airSize);
+  $('handSizeVal').textContent = String(S.airSize);
+  const undo = $('btnAirUndo');
+  if (undo) undo.disabled = air.isEmpty();
+  syncHandColor();
+  updateHandStatus();
+}
+
 function buildLooks() {
   const holder = $('lookCarousel');
   holder.innerHTML = '';
@@ -479,15 +610,33 @@ function updateStackUI() {
 }
 
 function setLens(id, announce = false) {
+  const previousTracking = trackingOf(findLens(S.lens));
   S.lens = findLens(id).id;
   const lens = findLens(S.lens);
+  const tracking = trackingOf(lens);
   if (CATEGORIES.some((category) => category.id === lens.category)) S.category = lens.category;
+  if (previousTracking !== tracking) {
+    S.lastLM = null;
+    S.lastMetrics = null;
+    S.lastHands = null;
+    S.lastHandedness = null;
+    S.lastAirTip = null;
+    S.faces = 0;
+    if (S.airActive) air.end();
+    S.airActive = false;
+    S.lastDetect = 0;
+  }
   updateLensFilter();
   buildCategories();
   buildCarousel();
   updateStackUI();
+  updateHandTray();
   saveSettings();
-  if (announce) toast(lens.emoji + ' ' + lens.name);
+  if (tracking === 'hands') loadHandModel();
+  if (announce) {
+    const pack = tracking === 'hands' && !S.handReady ? ' · loading hand model' : '';
+    toast(lens.emoji + ' ' + lens.name + pack);
+  }
 }
 
 function setLook(id, announce = false) {
@@ -538,12 +687,20 @@ function clearStack() {
     lookEngine.setStyle('none', true);
     lookEngine.setIntensity(1);
   }
+  S.lastLM = null;
+  S.lastMetrics = null;
+  S.lastHands = null;
+  S.lastHandedness = null;
+  S.lastAirTip = null;
+  if (S.airActive) air.end();
+  S.airActive = false;
   updateLensFilter();
   buildCategories();
   buildCarousel();
   buildStickerTray();
   buildLooks();
   setIntensity(100);
+  updateHandTray();
   updateStackUI();
   saveSettings();
   toast('Clean camera');
@@ -890,6 +1047,7 @@ function updateGameHud() {
 
 function startGame() {
   if (!S.running) { toast('Enable the camera first', 'var(--gold)'); return; }
+  if (trackingOf() !== 'face') { toast('Switch to a face lens for Snack Attack', 'var(--gold)'); return; }
   if (!S.modelReady) { toast('Face tracking is not available — the game needs it', 'var(--red)'); return; }
   setShelf('play');
   ensureGame();
@@ -993,17 +1151,100 @@ function drawMesh(ctx, lm) {
   ctx.restore();
 }
 
+function ingestHands(result) {
+  const hands = (result && result.landmarks) || [];
+  S.lastHands = hands;
+  S.lastHandedness = (result && result.handednesses) || null;
+  if (hands.length) trackFrame();
+}
+
+function updateAirDraw() {
+  const hands = S.lastHands;
+  if (!hands || !hands.length) {
+    if (S.airActive) { air.end(); S.airActive = false; }
+    S.lastAirTip = null;
+    return;
+  }
+  const pick = primaryHand(hands);
+  const hand = pick.hand;
+  if (!hand) {
+    if (S.airActive) { air.end(); S.airActive = false; }
+    S.lastAirTip = null;
+    return;
+  }
+  const tipScreen = handLandmarkToScreen(hand, 8, layout(), S.mirror);
+  if (!tipScreen) return;
+  const tip = { x: tipScreen.x / Math.max(1, innerWidth), y: tipScreen.y / Math.max(1, innerHeight) };
+  const pinching = isPinching(hand);
+  S.lastAirTip = tipScreen;
+  S.lastAirPinch = pinching;
+  if (pinching) {
+    if (S.airActive) { air.end(); S.airActive = false; }
+    return;
+  }
+  if (!S.airActive) {
+    air.begin(tip, S.airColor, S.airSize);
+    S.airActive = true;
+  } else {
+    air.extend(tip);
+  }
+}
+
+function drawHandSkeleton(ctx, hand, primary = false) {
+  const L = layout();
+  ctx.save();
+  ctx.lineWidth = primary ? 1.6 : 1.1;
+  ctx.strokeStyle = primary ? 'rgba(62,230,255,.42)' : 'rgba(178,141,255,.22)';
+  ctx.shadowColor = ctx.strokeStyle;
+  ctx.shadowBlur = 7;
+  for (const [a, b] of HAND_CONNECTIONS) {
+    const pa = handLandmarkToScreen(hand, a, L, S.mirror);
+    const pb = handLandmarkToScreen(hand, b, L, S.mirror);
+    if (!pa || !pb) continue;
+    ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+  }
+  for (const index of [0, 4, 8, 12, 16, 20]) {
+    const point = handLandmarkToScreen(hand, index, L, S.mirror);
+    if (!point) continue;
+    ctx.fillStyle = primary ? 'rgba(238,240,255,.8)' : 'rgba(178,141,255,.45)';
+    ctx.beginPath(); ctx.arc(point.x, point.y, primary ? 2.6 : 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  if (primary && S.lastAirTip) {
+    ctx.strokeStyle = S.airColor;
+    ctx.fillStyle = S.airColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(S.lastAirTip.x, S.lastAirTip.y, S.lastAirPinch ? 9 : 6, 0, Math.PI * 2);
+    ctx.stroke();
+    if (!S.lastAirPinch) {
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.arc(S.lastAirTip.x, S.lastAirTip.y, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawHandOverlay(airCtx, overlayCtx) {
+  air.draw(airCtx, innerWidth, innerHeight);
+  overlayCtx.clearRect(0, 0, innerWidth, innerHeight);
+  if (!S.lastHands || !S.lastHands.length) return;
+  const pick = primaryHand(S.lastHands);
+  S.lastHands.forEach((hand, index) => drawHandSkeleton(overlayCtx, hand, index === pick.index));
+}
+
 function renderOverlay(now) {
   fctx.clearRect(0, 0, innerWidth, innerHeight);
+  hctx.clearRect(0, 0, innerWidth, innerHeight);
   const lens = findLens(S.lens);
-  if (needsSource(lens)) drawSourceToOrig();
+  const tracking = trackingOf(lens);
+  if (tracking === 'face' && needsSource(lens)) drawSourceToOrig();
 
-  if (S.lastLM && lens.id !== 'none') {
+  if (tracking === 'face' && S.lastLM && lens.id !== 'none') {
     try {
       applyLens(fctx, orig, region, S.lastLM, layout(), lens, S.lastMetrics, now);
     } catch (error) { /* one effect must never break the loop */ }
   }
-  if (S.lastLM) {
+  if (tracking === 'face' && S.lastLM) {
     drawStickers(fctx, S.lastLM, layout(), S.stickers, S.offsets);
     const box = boxToScreen(faceBox(S.lastLM), layout());
     reactions.update(S.lastMetrics, reactionOf(lens), box, S.lastMetrics.pose.roll);
@@ -1011,7 +1252,8 @@ function renderOverlay(now) {
   }
   reactions.draw(fctx);
 
-  if (S.shelf === 'scan' && S.lastLM) drawMesh(fctx, S.lastLM);
+  if (tracking === 'hands') drawHandOverlay(fctx, hctx);
+  if (tracking === 'face' && S.shelf === 'scan' && S.lastLM) drawMesh(fctx, S.lastLM);
   if (S.game && S.game.running) drawGame(fctx);
 }
 
@@ -1180,6 +1422,23 @@ function bindUI() {
 
   $('lensPrev').addEventListener('click', stepLens(-1));
   $('lensNext').addEventListener('click', stepLens(1));
+  $('handSize').addEventListener('input', (event) => {
+    S.airSize = Math.max(2, Math.min(16, Number(event.target.value) || 6));
+    $('handSizeVal').textContent = String(S.airSize);
+    if (S.airActive) { air.end(); S.airActive = false; }
+    saveSettings();
+  });
+  $('btnAirUndo').addEventListener('click', () => {
+    S.airActive = false;
+    if (air.undo()) toast('↩︎ Stroke removed');
+    updateHandTray();
+  });
+  $('btnAirClear').addEventListener('click', () => {
+    S.airActive = false;
+    if (air.clear()) toast('✍️ Air Draw cleared');
+    updateHandTray();
+  });
+
   $('lookIntensity').addEventListener('input', (event) => setIntensity(event.target.value));
   $('btnCompare').addEventListener('pointerdown', () => { if (S.lookReady) lookEngine.setSplit(0.5); });
   $('btnCompare').addEventListener('pointerup', () => { if (S.lookReady) lookEngine.setSplit(1); });
@@ -1283,8 +1542,15 @@ async function startAll() {
   saveStats(stats);
   updateReceipt();
   setShelf(S.shelf);
-  if (S.modelReady) toast('✨ Face tracking live — pick a lens');
-  else toast('Camera is live. Face tracking is unavailable; Looks and Studio still work.', 'var(--gold)');
+  updateHandTray();
+  if (trackingOf() === 'hands') {
+    loadHandModel();
+    toast('✋ Hand lens selected · loading the hand model');
+  } else if (S.modelReady) {
+    toast('✨ Face tracking live — pick a lens');
+  } else {
+    toast('Camera is live. Face tracking is unavailable; Looks and Studio still work.', 'var(--gold)');
+  }
   requestAnimationFrame(loop);
 }
 
@@ -1296,7 +1562,17 @@ function loop(now) {
 
   if (S.lookReady) lookEngine.render(video);
 
-  if (S.modelReady && now - S.lastDetect >= 1000 / 30) {
+  const tracking = trackingOf(findLens(S.lens));
+  if (tracking === 'hands') {
+    if (S.handReady && now - S.lastDetect >= 1000 / 30) {
+      S.lastDetect = now;
+      try {
+        const result = handLandmarker.detectForVideo(video, now);
+        ingestHands(result);
+      } catch (error) { /* skip this frame */ }
+    }
+    updateAirDraw();
+  } else if (S.modelReady && now - S.lastDetect >= 1000 / 30) {
     S.lastDetect = now;
     try {
       const result = faceLandmarker.detectForVideo(video, now);
@@ -1322,6 +1598,7 @@ function loop(now) {
   if (now - S.lastUI > 120) {
     S.lastUI = now;
     updateScanHud();
+    if (tracking === 'hands') updateHandStatus();
     if (S.shelf === 'play') updateGameHud();
   }
 }
@@ -1347,6 +1624,7 @@ updateBarHeight();
 buildCategories();
 buildCarousel();
 buildStickerTray();
+buildHandColors();
 buildLooks();
 setIntensity(Math.round(S.lookIntensity * 100));
 setShelf(S.shelf);
@@ -1357,5 +1635,6 @@ $('chkTimer').checked = S.timer;
 $('btnTimer').classList.toggle('on', S.timer);
 $('statusModel').textContent = 'on-device';
 updateReceipt();
+updateHandTray();
 bindUI();
 updateStackUI();

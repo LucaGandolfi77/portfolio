@@ -1,7 +1,7 @@
 # MIRA — One camera, every lens
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-04
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -23,6 +23,7 @@ MIRA is the camera hub of the portfolio: **one private viewfinder, stackable len
 ## What you can do
 
 - **30 face lenses** from FACE//LAB: classic warps, animals, monsters, psychedelic, reactive and retro, plus **15 draggable stickers**.
+- **Air Draw** from Air Canvas: a HANDS lens with a lazy-loaded 7.5 MB hand model, index-finger drawing, pinch-to-lift, six colours, brush size, undo and clear. Strokes are part of the captured frame.
 - **20 full-frame looks** from RAVE and Camera Tracker: Van Gogh, Picasso, Monet, Hokusai, Warhol, Klimt, Matisse, pencil sketch, cyberpunk, watercolour, mono, sepia, punch, vignette, thermal, colour splash, negative, dream and noir.
 - **Lens stacking**: choose a face lens and an art look at the same time. The look is a WebGL pass, the lens is a 2D AR overlay, and the shutter captures the composite.
 - **Share a stack**: the current lens, look, intensity and stickers are encoded in the URL. Send the link; the receiver gets the same stack.
@@ -34,13 +35,13 @@ MIRA is the camera hub of the portfolio: **one private viewfinder, stackable len
 
 ## Merge status (0.1.0)
 
-**Merged into MIRA:** FACE//LAB (lenses, stickers, reactions, telemetry), RAVE (art shaders), Camera Tracker (camera shell, colour grades, grid, timer, capture, gallery), Vision Lab (face mesh and expression telemetry), Smile Detection (smile score), Armochromy (seasonal palette), Fruit Eater / Hand Tracker (one Snack Attack game) and Camera Compression (shot-size readout).
+**Merged into MIRA:** FACE//LAB (lenses, stickers, reactions, telemetry), RAVE (art shaders), Camera Tracker (camera shell, colour grades, grid, timer, capture, gallery), Vision Lab (face mesh and expression telemetry), Smile Detection (smile score), Armochromy (seasonal palette), Fruit Eater / Hand Tracker (one Snack Attack game), Camera Compression (shot-size readout) and Air Canvas (Air Draw).
 
 **Kept separate by design:** CAM//LAB (privacy diagnostics), Face Compare (biometrics), Rally Beans, Kinetic, SINIBBIO and Vola (games), Pixel Studio (full editor), Text Lab and QR Studio (scanner utilities).
 
 The portfolio catalogue now shows a **“Now in MIRA”** link under each merged demo. The original builds and URLs stay online and unchanged.
 
-**Phase 2:** Aura Camera segmentation as a portrait lens, Nail Art AR and Air Canvas on a lazy-loaded hand model, Virtual Puppeteer as a stage mode, and Neural Style as an optional model pack. These need the shared `vision-kit` extraction first, so 0.1.0 does not pretend they are already merged.
+**Phase 2:** Aura Camera segmentation as a portrait lens, Nail Art AR and Virtual Puppeteer on the same lazy-loaded hand model, and Neural Style as an optional model pack. Air Draw landed in 0.2.0; the rest need the shared `vision-kit` extraction first.
 
 ## Architecture
 
@@ -73,6 +74,18 @@ The camera stream is opened once. Every mode reads the same `FaceLandmarker` res
 3. Capture composites both layers, adds a watermark, stores a JPEG thumbnail in `localStorage` and downloads the full-size shot.
 
 MediaPipe Tasks Vision, its WASM and the face model are **vendorized in `projects/vision-lab`** and reused by MIRA, Aura Camera, Camera Tracker, Smile Detection, Face Compare, Virtual Puppeteer and Rally Beans. This is the first step toward a shared `vision-kit`: the app no longer downloads a second copy of the same model.
+
+## Model packs
+
+MIRA loads model packs only when a lens needs them:
+
+| Pack | Model | Size | Source |
+|---|---|---:|---|
+| Face | `face_landmarker.task` | 3.6 MB | `projects/vision-lab/model/` |
+| Hands | `hand_landmarker.task` | 7.5 MB | `projects/tracker/model/` |
+| Portrait | `selfie_segmenter.tflite` | ~250 KB | Phase 2 |
+
+The face model is loaded at startup. The hand model is loaded the first time a HANDS lens is selected and cached by the service worker. No pack is uploaded; the service worker keeps them on this device.
 
 ## Privacy
 

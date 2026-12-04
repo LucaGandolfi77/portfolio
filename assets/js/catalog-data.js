@@ -51,7 +51,7 @@
     ['iq-quiz', 'Test di Intelligenza', 'Matrici di Raven, sequenze, analogie e logica. Timer da 12 minuti, QI stimato e card con la gaussiana.', 'projects/quizzes/iq_quiz.html', '🧠', 'quiz', ['IQ', 'Timer', 'Share', 'iPhone']],
     ['bar-slot', 'Giro dei Bar Slot', 'Slot machine a frutta con 5 rulli, free spins, bonus e tour mode con sciame di ciclisti.', 'projects/slot-machine/index.html', '🎰', 'games', ['Slot', 'Audio', 'Canvas']],
     ['rave', 'RAVE App', 'Live camera visuals, shaders, voice controls, and recording.', 'projects/rave/index.html', '✦', 'creative', ['WebGL', 'Camera']],
-    ['mira', 'MIRA — One camera, every lens', 'The camera hub of the portfolio: 30 FACE//LAB lenses, 20 WebGL looks, stackable lens + look recipes, on-device style scan, Snack Attack mini-game, local gallery and shareable stacks. Merges nine camera experiments into one PWA.', 'projects/mira/index.html', '◎', 'computer-vision', ['Camera', 'AI', 'WebGL', 'PWA', 'iPhone'], true],
+    ['mira', 'MIRA — One camera, every lens', 'The camera hub of the portfolio: 30 FACE//LAB lenses, 20 WebGL looks, stackable lens + look recipes, on-device style scan, Snack Attack mini-game, local gallery and shareable stacks. Merges ten camera experiments into one PWA, including Air Canvas fingertip drawing.', 'projects/mira/index.html', '◎', 'computer-vision', ['Camera', 'AI', 'WebGL', 'PWA', 'iPhone'], true],
     ['shhh-reader', 'Shhh Reader App', 'A focused reading interface designed for calm browsing.', 'projects/shhh-reader/index.html', '◌', 'accessibility', ['Reader', 'PWA']],
     ['text-image-researcher', 'Text Image Researcher', 'Explore and analyze text inside images.', 'projects/text-image-researcher/index.html', '▤', 'ai', ['AI', 'Images']],
     ['vola', 'Vola! 3D', 'Camera-controlled 3D flying PWA.', 'projects/vola-pwa/index.html', '✈', 'computer-vision', ['3D', 'Camera', 'PWA']],
@@ -82,7 +82,7 @@
 
   const MIRA_MERGED = new Set([
     'face-lab', 'ar-tracker', 'rave', 'vision-lab', 'smile-detection',
-    'armochromy-ai', 'camera-jpeg-compression-preview', 'fruit-eater', 'hand-tracker'
+    'armochromy-ai', 'camera-jpeg-compression-preview', 'fruit-eater', 'hand-tracker', 'air-canvas'
   ]);
 
   const projects = baseProjects.concat(projectExtras).map((item) => {

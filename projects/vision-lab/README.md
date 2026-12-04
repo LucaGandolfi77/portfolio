@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the face mesh, expression telemetry and smile readout now power [MIRA](../mira/)'s Scan mode. This original build stays online.
+
 Specchio di computer vision privato: mesh facciale dal vivo, telemetria delle
 espressioni e analisi giocosa del sorriso. Il modello gira nel browser; nessun
 frame viene caricato.

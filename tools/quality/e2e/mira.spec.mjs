@@ -57,6 +57,28 @@ test.describe('MIRA', () => {
     expect(errors).toEqual([]);
   });
 
+  test('loads the lazy hand model and exposes Air Draw controls', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'vision-mobile', 'The hand model is exercised on desktop; mobile keeps the layout test.');
+    test.setTimeout(120000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await start(page);
+    await page.locator('.cat-pill', { hasText: 'HANDS' }).click();
+    await page.locator('.lens', { hasText: 'Air Draw' }).first().click();
+    await expect(page.locator('#stackTitle')).toHaveText('Air Draw');
+    await expect(page.locator('#handTray')).toBeVisible();
+    await expect(page.locator('#stickerTray')).toHaveClass(/hidden/);
+    await expect(page.locator('#handStatus')).toContainText(/ready|unavailable/, { timeout: 60000 });
+    if (await page.locator('#handStatus').textContent().then((text) => text.includes('ready'))) {
+      await page.locator('#handSize').fill('10');
+      await expect(page.locator('#handSizeVal')).toHaveText('10');
+      await page.click('#btnAirClear');
+      await expect(page.locator('#btnAirUndo')).toBeDisabled();
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('a recipe link restores the exact stack', async ({ page }) => {
     test.setTimeout(90000);
     await page.goto(APP + '?lens=cat&look=cyber&stickers=crown&intensity=0.4');

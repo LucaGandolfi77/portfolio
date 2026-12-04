@@ -25,6 +25,10 @@
     return `<a class="catalog-item__changelog" href="${escapeHtml(meta.changelogUrl)}" target="_blank" rel="noopener noreferrer">Changelog ↗</a>`;
   }
 
+  function mergedLink(item) {
+    if (!item.mergedInto || !item.mergedHref) return '';
+    return `<a class="catalog-merged" href="${escapeHtml(item.mergedHref)}">↳ Now in MIRA →</a>`;
+  }
   function renderCards(container, items) {
     container.innerHTML = items.map((item, index) => `<div class="catalog-item" data-item-id="${escapeHtml(item.id)}">
       <a class="catalog-card" href="${escapeHtml(item.href)}">
@@ -34,7 +38,7 @@
       <div class="catalog-badges">${(item.badges || [item.badge]).filter(Boolean).slice(0, 3).map((badge) => `<span class="catalog-badge">${escapeHtml(badge)}</span>`).join('')}</div>
       ${versionLine(item)}
       <div class="catalog-card__footer"><span class="catalog-card__meta">${escapeHtml(labels[item.category] || item.category || 'Project')} · Open →</span></div>
-    </a>${changelogLink(item)}</div>`).join('');
+    </a>${mergedLink(item)}${changelogLink(item)}</div>`).join('');
   }
 
   /* The other featured games wait in a closed section under the showcase. */

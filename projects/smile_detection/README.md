@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the smile analysis now lives inside [MIRA](../mira/)'s Scan mode. This original build stays online.
+
 App dedicata all'analisi del sorriso, rinata come progetto autonomo dopo il trasferimento di Smile Lab in Vision Lab. Tutto gira sul dispositivo: nessun frame viene caricato.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/smile_detection/>

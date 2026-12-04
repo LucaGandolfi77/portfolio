@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the art shaders now live inside [MIRA](../mira/) as stackable looks. This original build stays online.
+
 Trasforma la webcam in un dipinto in tempo reale. 11 stili artistici girano come shader WebGL direttamente nel browser, senza server e senza inviare immagini da nessuna parte.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/rave/>

@@ -16,6 +16,8 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
+> **Now in MIRA:** the lenses, stickers, reactions and telemetry now live inside [MIRA](../mira/), the unified camera hub. This original build stays online.
+
 Specchio selfie in stile Snapchat: scegli una lente dal carosello, trascina gli sticker sul volto, scatta e salva tutto sul dispositivo. 68 landmark AI tracciano il viso in tempo reale; la modalità Tech mantiene la telemetria e la mesh 3D.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/face-lab/>

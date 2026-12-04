@@ -77,6 +77,29 @@
   flex: 1;
 }
 
+.catalog-merged {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid color-mix(in srgb, var(--c-accent, #00e5ff) 42%, transparent);
+  border-radius: 999px;
+  padding: 4px 9px;
+  color: var(--c-accent, #00e5ff);
+  background: color-mix(in srgb, var(--c-accent, #00e5ff) 8%, transparent);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-decoration: none;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.catalog-merged:hover,
+.catalog-merged:focus-visible {
+  background: color-mix(in srgb, var(--c-accent, #00e5ff) 16%, transparent);
+  border-color: var(--c-accent, #00e5ff);
+  transform: translateY(-1px);
+}
+
 .catalog-item__changelog,
 .catalog-changelog,
 .item-version-changelog {

@@ -69,8 +69,12 @@ canvas { display: block; touch-action: none; }
   background: transparent;
 }
 #fxCanvas.dragging { cursor: grabbing; }
+#handCanvas {
+  position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%;
+  pointer-events: none; background: transparent;
+}
 #gridOverlay {
-  position: fixed; inset: 0; z-index: 4; pointer-events: none; display: none;
+  position: fixed; inset: 0; z-index: 5; pointer-events: none; display: none;
   background-image:
     linear-gradient(to right, transparent calc(33.333% - .5px), rgba(255,255,255,.16) calc(33.333% - .5px), rgba(255,255,255,.16) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
     linear-gradient(to right, transparent calc(66.666% - .5px), rgba(255,255,255,.16) calc(66.666% - .5px), rgba(255,255,255,.16) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
@@ -79,7 +83,7 @@ canvas { display: block; touch-action: none; }
 }
 #gridOverlay.on { display: block; }
 #viewfinder {
-  position: fixed; inset: 0; z-index: 3; pointer-events: none;
+  position: fixed; inset: 0; z-index: 4; pointer-events: none;
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
@@ -262,6 +266,29 @@ canvas { display: block; touch-action: none; }
   transition: all .2s;
 }
 .sticker.on { border-color: var(--magenta); background: rgba(255, 95, 158, 0.22); box-shadow: 0 0 12px rgba(255, 95, 158, 0.3); transform: scale(1.08); }
+
+/* hands — Air Draw */
+.hand-tray {
+  display: none; width: 100%; max-width: 860px; flex-direction: column; gap: 7px;
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 15px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.hand-tray.on { display: flex; }
+.hand-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hand-head b { font-size: 11px; letter-spacing: .3px; }
+.hand-head span { font-size: 9px; color: var(--faint); }
+.hand-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hand-colors { display: flex; gap: 6px; align-items: center; }
+.hand-color {
+  width: 25px; height: 25px; border-radius: 50%; border: 2px solid rgba(255,255,255,.22);
+  cursor: pointer; padding: 0; transition: transform .15s, border-color .15s;
+}
+.hand-color:hover { transform: scale(1.1); }
+.hand-color.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(62,230,255,.45), 0 0 14px currentColor; }
+.hand-size { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--dim); font-weight: 700; }
+.hand-size input[type="range"] { width: 90px; accent-color: var(--cyan); }
+.hand-size output { font-variant-numeric: tabular-nums; color: var(--text); min-width: 16px; }
+#stickerTray.hidden { display: none; }
 
 /* looks */
 .look-carousel { display: flex; gap: 8px; width: 100%; max-width: 860px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }

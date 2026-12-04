@@ -58,8 +58,15 @@
     if (!meta || !meta.changelogUrl) return '';
     return `<a class="catalog-item__changelog" href="${escapeHtml(meta.changelogUrl)}" target="_blank" rel="noopener noreferrer">Changelog ↗</a>`;
   }
+  function mergedLink(item) {
+    if (!item.mergedInto) return '';
+    const target = getItems().find((entry) => entry.id === item.mergedInto);
+    const href = target ? resolveHref(target) : item.mergedHref;
+    if (!href) return '';
+    return `<a class="catalog-merged" href="${escapeHtml(href)}">↳ Now in MIRA →</a>`;
+  }
   function withMeta(item, content) {
-    return `<div class="catalog-item" data-item-id="${escapeHtml(item.id)}">${content}${changelogLink(item)}</div>`;
+    return `<div class="catalog-item" data-item-id="${escapeHtml(item.id)}">${content}${mergedLink(item)}${changelogLink(item)}</div>`;
   }
   function matches(item) {
     const haystack = [item.title, item.description, item.category, ...(item.badges || []), ...(item.technologies || [])].join(' ').toLowerCase();
