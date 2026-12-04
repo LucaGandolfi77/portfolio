@@ -88,7 +88,9 @@ export const STR = {
     achievements:'Obiettivi', stats:'Statistiche', games:'Partite', challenge:'Sfida',
     challengeDesc:'Una sola pallina, punteggio target, seed deterministica.', start:'Inizia',
     records:'Classifica locale', empty:'Nessun punteggio', reset:'Cancella dati',
-    help:'Guida', helpText:'Tieni premuto il plunger per caricare e rilascia per lanciare. Sinistra/Z e Destra/M controllano i flipper. Colpisci la stella lampeggiante per lo SKILL SHOT e completa le lettere per il jackpot. P mette in pausa; AUTO lascia giocare l’IA senza perdere.',
+    help:'Guida', helpText:'Tieni premuto SPAZIO, Freccia Giù (↓) o trascina il plunger a destra e rilascia per lanciare. Usa ←/A/Z e →/D///M (o tocca metà sinistra/destra) per i flipper. Colpisci la stella lampeggiante per lo SKILL SHOT e completa le lettere per il jackpot. P mette in pausa; AUTO lascia giocare l’IA senza perdere.',
+    launchLabel:'Lancio', launchKeys:'Tieni premuto SPAZIO / ↓ o clicca/trascina il plunger',
+    flipLabel:'Flipper', flipKeys:'←/A/Z · →/D// o tocca sinistra/destra',
     newRecord:'Nuovo record galattico!', auto:'Auto', on:'Attivo', off:'Disattivo', win:'Sfida completata!', confirmReset:'Conferma cancellazione?'
   },
   en:{
@@ -100,7 +102,9 @@ export const STR = {
     achievements:'Achievements', stats:'Statistics', games:'Games', challenge:'Challenge',
     challengeDesc:'One ball, a target score and a deterministic seed.', start:'Start',
     records:'Local leaderboard', empty:'No scores yet', reset:'Delete data',
-    help:'Help', helpText:'Hold the plunger to charge and release to launch. Left/Z and Right/M control the flippers. Hit the flashing star for the SKILL SHOT and complete the letters for the jackpot. P pauses; AUTO lets the AI play without losing.',
+    help:'Help', helpText:'Hold SPACE, Down Arrow (↓), or click/drag the right plunger and release to launch. Use ←/A/Z and →/D///M (or tap left/right halves) for flippers. Hit the flashing star for the SKILL SHOT and complete the letters for the jackpot. P pauses; AUTO lets the AI play without losing.',
+    launchLabel:'Launch', launchKeys:'Hold SPACE / ↓ or click/drag plunger',
+    flipLabel:'Flippers', flipKeys:'←/A/Z · →/D// or tap left/right',
     newRecord:'New galactic record!', auto:'Auto', on:'On', off:'Off', win:'Challenge complete!', confirmReset:'Confirm delete?'
   }
 };

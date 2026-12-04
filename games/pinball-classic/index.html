@@ -53,10 +53,12 @@
         }
 
         canvas {
-            background: radial-gradient(circle at 50% 30%, #1a1a2e, #000);
-            border: 4px solid #333;
-            border-radius: 10px 10px 40px 40px;
-            box-shadow: 0 0 30px rgba(0, 212, 255, 0.2);
+            background: #050814;
+            border: 4px solid #1e3a5f;
+            border-radius: 14px 14px 40px 40px;
+            box-shadow:
+                0 0 35px rgba(0, 212, 255, 0.28),
+                inset 0 0 25px rgba(0, 140, 255, 0.15);
             max-height: 90vh;
             max-width: 100%;
         }
@@ -67,7 +69,7 @@
             left: 50%;
             transform: translateX(-50%);
             display: flex;
-            gap: 20px;
+            gap: 12px;
             font-family: 'Courier New', monospace;
             font-weight: bold;
             text-shadow: 0 0 5px #00d4ff;
@@ -75,16 +77,42 @@
             width: 100%;
             max-width: 500px;
             justify-content: space-between;
+            align-items: center;
             padding: 0 20px;
             box-sizing: border-box;
+            z-index: 25;
         }
 
         .score-box {
-            background: rgba(0, 0, 0, 0.7);
-            padding: 5px 15px;
+            background: rgba(5, 12, 28, 0.82);
+            padding: 5px 14px;
             border: 1px solid #00d4ff;
-            border-radius: 5px;
+            border-radius: 6px;
             color: #00d4ff;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+
+        .mute-btn {
+            pointer-events: auto;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+        }
+
+        .mute-btn:hover {
+            background: rgba(0, 212, 255, 0.18);
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.45);
+        }
+
+        .mute-btn.muted {
+            color: #ff5c8a;
+            border-color: #ff5c8a;
+            text-shadow: 0 0 5px rgba(255, 92, 138, 0.6);
         }
 
         .controls-hint {
@@ -198,6 +226,9 @@
         
         <div class="ui-layer">
             <div class="score-box">SCORE: <span id="score">0</span></div>
+            <button id="muteBtn" class="score-box mute-btn" title="Toggle Sound" aria-label="Toggle Sound">
+                <i class="fas fa-volume-up" id="muteIcon"></i>
+            </button>
             <div class="score-box">BALLS: <span id="balls">3</span></div>
         </div>
 
@@ -239,21 +270,171 @@
             dist(v) { return Math.sqrt((this.x - v.x)**2 + (this.y - v.y)**2); }
         }
 
+        // --- Procedural WebAudio Sound Engine ---
+        const SoundEngine = (() => {
+            let ctx = null;
+            let muted = false;
+            let lastWallTime = 0;
+
+            try {
+                muted = localStorage.getItem('pinball_classic_muted') === '1';
+            } catch (_) {}
+
+            function ensureContext() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return null;
+                    ctx = new AudioCtx();
+                }
+                if (ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+                return ctx;
+            }
+
+            function unlock() {
+                ensureContext();
+            }
+
+            function isMuted() {
+                return muted;
+            }
+
+            function toggleMute() {
+                muted = !muted;
+                try {
+                    localStorage.setItem('pinball_classic_muted', muted ? '1' : '0');
+                } catch (_) {}
+                updateMuteUI();
+                if (!muted) unlock();
+                return muted;
+            }
+
+            function playTone({ type = 'sine', freq = 440, endFreq = null, duration = 0.12, gain = 0.15, delay = 0 }) {
+                if (muted) return;
+                const ac = ensureContext();
+                if (!ac) return;
+                const now = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq !== null) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                }
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(gain, now + 0.008);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                osc.connect(g);
+                g.connect(ac.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.01);
+            }
+
+            function playNoise({ duration = 0.03, filterFreq = 1200, filterType = 'bandpass', gain = 0.12, delay = 0 }) {
+                if (muted) return;
+                const ac = ensureContext();
+                if (!ac) return;
+                const sampleCount = Math.max(1, Math.floor(ac.sampleRate * duration));
+                const buffer = ac.createBuffer(1, sampleCount, ac.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < sampleCount; i++) {
+                    data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+                }
+                const src = ac.createBufferSource();
+                src.buffer = buffer;
+                const filter = ac.createBiquadFilter();
+                filter.type = filterType;
+                filter.frequency.value = filterFreq;
+                const g = ac.createGain();
+                const now = ac.currentTime + delay;
+                g.gain.setValueAtTime(gain, now);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                src.connect(filter);
+                filter.connect(g);
+                g.connect(ac.destination);
+                src.start(now);
+            }
+
+            return {
+                unlock,
+                isMuted,
+                toggleMute,
+                playLaunch() {
+                    // Spring release + upward sci-fi sweep
+                    playNoise({ duration: 0.07, filterFreq: 900, gain: 0.14 });
+                    playTone({ type: 'triangle', freq: 140, endFreq: 520, duration: 0.22, gain: 0.16 });
+                    playTone({ type: 'sine', freq: 280, endFreq: 760, duration: 0.18, gain: 0.09, delay: 0.04 });
+                },
+                playFlipper() {
+                    // Crisp mechanical solenoid clack
+                    playNoise({ duration: 0.022, filterFreq: 1800, gain: 0.11 });
+                    playTone({ type: 'triangle', freq: 190, endFreq: 68, duration: 0.055, gain: 0.14 });
+                },
+                playBumper(isHigh = false) {
+                    // Resonant ding/boing
+                    const base = isHigh ? 660 : 520;
+                    playTone({ type: 'sine', freq: base, endFreq: base * 1.18, duration: 0.14, gain: 0.16 });
+                    playTone({ type: 'triangle', freq: base * 0.5, endFreq: 140, duration: 0.11, gain: 0.12 });
+                },
+                playSling() {
+                    // Crisp spinner / slingshot chime
+                    playTone({ type: 'sine', freq: 880, endFreq: 1180, duration: 0.09, gain: 0.11 });
+                    playTone({ type: 'triangle', freq: 1320, endFreq: 990, duration: 0.07, gain: 0.06, delay: 0.02 });
+                },
+                playWall() {
+                    // Subtle rate-limited metallic tick
+                    const now = performance.now();
+                    if (now - lastWallTime < 55) return;
+                    lastWallTime = now;
+                    playTone({ type: 'sine', freq: 310, endFreq: 160, duration: 0.025, gain: 0.035 });
+                },
+                playDrain(isFinal = false) {
+                    // Descending power-down tone
+                    playTone({ type: 'sawtooth', freq: 360, endFreq: 85, duration: 0.38, gain: 0.09 });
+                    playTone({ type: 'triangle', freq: 240, endFreq: 65, duration: 0.42, gain: 0.11, delay: 0.04 });
+                    if (isFinal) {
+                        playTone({ type: 'sine', freq: 160, endFreq: 55, duration: 0.5, gain: 0.12, delay: 0.18 });
+                    }
+                },
+                playFanfare() {
+                    // Uplifting Space Cadet milestone arpeggio
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((f, i) => {
+                        playTone({ type: 'triangle', freq: f, duration: 0.16, gain: 0.11, delay: i * 0.075 });
+                        playTone({ type: 'sine', freq: f * 2, duration: 0.14, gain: 0.045, delay: i * 0.075 });
+                    });
+                }
+            };
+        })();
+
+        function updateMuteUI() {
+            const btn = document.getElementById('muteBtn');
+            const icon = document.getElementById('muteIcon');
+            if (!btn || !icon) return;
+            const muted = SoundEngine.isMuted();
+            btn.classList.toggle('muted', muted);
+            icon.className = muted ? 'fas fa-volume-mute' : 'fas fa-volume-up';
+        }
+
         // --- Game Constants ---
         const GRAVITY = 0.25;
         const FRICTION = 0.99;
         const RESTITUTION = 0.6; // Bounciness
         const FLIPPER_SPEED = 0.25;
         const MAX_FLIPPER_ANGLE = Math.PI / 4;
+        const MILESTONE_STEP = 1000;
         
         // --- Game State ---
         let canvas, ctx;
         let width, height;
         let score = 0;
+        let nextMilestone = MILESTONE_STEP;
         let balls = 3;
         let gameLoopId;
         let isGameOver = false;
         let isPaused = true;
+        let animTime = 0;
 
         // --- Physics Objects ---
         let ball = {
@@ -288,6 +469,10 @@
 
         let obstacles = []; // Bumpers, walls
         let particles = [];
+        let floatingTexts = [];
+        let ballTrail = [];
+        let stars = [];
+        let rolloverLights = [];
 
         // --- Input ---
         let keys = { left: false, right: false, plunger: false };
@@ -300,12 +485,23 @@
             resizeCanvas();
             window.addEventListener('resize', resizeCanvas);
 
+            // Unlock WebAudio on first user interaction
+            const unlockOnce = () => SoundEngine.unlock();
+            document.addEventListener('keydown', unlockOnce, { passive: true });
+            document.addEventListener('pointerdown', unlockOnce, { passive: true });
+
             // Controls
             document.addEventListener('keydown', handleKeyDown);
             document.addEventListener('keyup', handleKeyUp);
             
             // Mobile Controls
             setupTouchControls();
+
+            updateMuteUI();
+            document.getElementById('muteBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                SoundEngine.toggleMute();
+            });
 
             document.getElementById('startBtn').addEventListener('click', startGame);
             document.getElementById('restartBtn').addEventListener('click', startGame);
@@ -336,6 +532,10 @@
 
             const handleTouch = (key, pressed) => (e) => {
                 e.preventDefault();
+                SoundEngine.unlock();
+                if (pressed && !keys[key] && (key === 'left' || key === 'right') && !isPaused && !isGameOver) {
+                    SoundEngine.playFlipper();
+                }
                 keys[key] = pressed;
                 if (key === 'plunger' && pressed && !ball.active && !isGameOver) {
                     launchBall();
@@ -352,6 +552,21 @@
             plungerBtn.addEventListener('touchend', handleTouch('plunger', false));
             plungerBtn.addEventListener('mousedown', handleTouch('plunger', true));
             plungerBtn.addEventListener('mouseup', handleTouch('plunger', false));
+        }
+
+        function initStars() {
+            stars = [];
+            const count = 65;
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 0.6 + Math.random() * 1.6,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.02 + Math.random() * 0.04,
+                    tint: Math.random() > 0.7 ? '#7ce8ff' : (Math.random() > 0.5 ? '#c6b7ff' : '#ffffff')
+                });
+            }
         }
 
         function initLevel() {
@@ -400,14 +615,22 @@
             obstacles.push({ type: 'line', p1: new Vector(width, width/2), p2: new Vector(width, height) });
 
             // Bumpers
-            obstacles.push({ type: 'circle', pos: new Vector(width * 0.3, height * 0.35), radius: width * 0.07, score: 100, color: '#ff0055' });
-            obstacles.push({ type: 'circle', pos: new Vector(width * 0.6, height * 0.35), radius: width * 0.07, score: 100, color: '#ff0055' });
-            obstacles.push({ type: 'circle', pos: new Vector(width * 0.45, height * 0.25), radius: width * 0.07, score: 200, color: '#00ff55' });
+            obstacles.push({ type: 'circle', kind: 'bumper', pos: new Vector(width * 0.3, height * 0.35), radius: width * 0.07, score: 100, color: '#ff2a7a', hitFlash: 0 });
+            obstacles.push({ type: 'circle', kind: 'bumper', pos: new Vector(width * 0.6, height * 0.35), radius: width * 0.07, score: 100, color: '#ff2a7a', hitFlash: 0 });
+            obstacles.push({ type: 'circle', kind: 'bumper', pos: new Vector(width * 0.45, height * 0.25), radius: width * 0.07, score: 200, color: '#00ffaa', hitFlash: 0 });
             
             // Slingshots
-            obstacles.push({ type: 'circle', pos: new Vector(width * 0.2, height * 0.65), radius: width * 0.04, score: 50, color: '#ffff00' });
-            obstacles.push({ type: 'circle', pos: new Vector(width * 0.7, height * 0.65), radius: width * 0.04, score: 50, color: '#ffff00' });
+            obstacles.push({ type: 'circle', kind: 'sling', pos: new Vector(width * 0.2, height * 0.65), radius: width * 0.04, score: 50, color: '#ffd43b', hitFlash: 0 });
+            obstacles.push({ type: 'circle', kind: 'sling', pos: new Vector(width * 0.7, height * 0.65), radius: width * 0.04, score: 50, color: '#ffd43b', hitFlash: 0 });
 
+            // Top Target Rollover Lights
+            rolloverLights = [
+                { pos: new Vector(width * 0.30, height * 0.14), radius: width * 0.028, lit: false, cooldown: 0, label: 'C' },
+                { pos: new Vector(width * 0.45, height * 0.12), radius: width * 0.028, lit: false, cooldown: 0, label: 'D' },
+                { pos: new Vector(width * 0.60, height * 0.14), radius: width * 0.028, lit: false, cooldown: 0, label: 'T' }
+            ];
+
+            initStars();
             resetBall();
         }
 
@@ -415,14 +638,19 @@
             ball.pos = new Vector(width * 0.95, height * 0.8);
             ball.vel = new Vector(0, 0);
             ball.active = false;
+            ballTrail = [];
         }
 
         function startGame() {
+            SoundEngine.unlock();
             document.getElementById('startScreen').style.display = 'none';
             document.getElementById('gameOverScreen').style.display = 'none';
             
             score = 0;
+            nextMilestone = MILESTONE_STEP;
             balls = 3;
+            particles = [];
+            floatingTexts = [];
             updateUI();
             
             initLevel();
@@ -434,11 +662,17 @@
         }
 
         function handleKeyDown(e) {
-            if (e.code === 'ArrowLeft' || e.code === 'KeyZ') keys.left = true;
-            if (e.code === 'ArrowRight' || e.code === 'KeyM') keys.right = true;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyZ') {
+                if (!keys.left && !isPaused && !isGameOver) SoundEngine.playFlipper();
+                keys.left = true;
+            }
+            if (e.code === 'ArrowRight' || e.code === 'KeyM') {
+                if (!keys.right && !isPaused && !isGameOver) SoundEngine.playFlipper();
+                keys.right = true;
+            }
             if (e.code === 'Space' || e.code === 'Enter') {
                 keys.plunger = true;
-                if (!ball.active && !isGameOver) launchBall();
+                if (!ball.active && !isGameOver && !isPaused) launchBall();
             }
         }
 
@@ -451,17 +685,35 @@
         function launchBall() {
             ball.active = true;
             ball.vel = new Vector(0, -height * 0.035); // Launch force
+            SoundEngine.playLaunch();
+            createExplosion(ball.pos.x, ball.pos.y + 8, '#00d4ff', 14);
         }
 
         function update() {
+            animTime += 1;
             if (isPaused || isGameOver) return;
 
             // --- Update Flippers ---
             updateFlipper(flippers.left, keys.left);
             updateFlipper(flippers.right, keys.right);
 
+            // --- Decay Bumper Hit Flashes ---
+            obstacles.forEach(obs => {
+                if (obs.hitFlash && obs.hitFlash > 0) {
+                    obs.hitFlash = Math.max(0, obs.hitFlash - 0.07);
+                }
+            });
+
+            // --- Update Rollover Cooldowns ---
+            rolloverLights.forEach(light => {
+                if (light.cooldown > 0) light.cooldown--;
+            });
+
             // --- Update Ball ---
             if (ball.active) {
+                ballTrail.push({ x: ball.pos.x, y: ball.pos.y });
+                if (ballTrail.length > 12) ballTrail.shift();
+
                 // Gravity
                 ball.vel.y += GRAVITY;
                 ball.vel = ball.vel.mult(FRICTION);
@@ -469,14 +721,17 @@
 
                 // Collisions
                 checkCollisions();
+                checkRollovers();
 
                 // Check Death
                 if (ball.pos.y > height + 50) {
                     balls--;
                     updateUI();
                     if (balls <= 0) {
+                        SoundEngine.playDrain(true);
                         gameOver();
                     } else {
+                        SoundEngine.playDrain(false);
                         resetBall();
                     }
                 }
@@ -485,15 +740,51 @@
             // --- Update Particles ---
             particles.forEach(p => {
                 p.pos = p.pos.add(p.vel);
+                p.vel = p.vel.mult(0.95);
                 p.life--;
             });
             particles = particles.filter(p => p.life > 0);
+
+            // --- Update Floating Score Popups ---
+            floatingTexts.forEach(ft => {
+                ft.y -= 0.9;
+                ft.life--;
+            });
+            floatingTexts = floatingTexts.filter(ft => ft.life > 0);
         }
 
         function updateFlipper(flipper, isPressed) {
             const target = isPressed ? flipper.activeAngle : flipper.restAngle;
             const diff = target - flipper.currentAngle;
             flipper.currentAngle += diff * FLIPPER_SPEED;
+        }
+
+        function checkRollovers() {
+            rolloverLights.forEach(light => {
+                if (light.cooldown === 0 && ball.pos.dist(light.pos) < ball.radius + light.radius) {
+                    light.cooldown = 35;
+                    if (!light.lit) {
+                        light.lit = true;
+                        addScore(50);
+                        SoundEngine.playSling();
+                        createExplosion(light.pos.x, light.pos.y, '#00e5ff', 8);
+                        addFloatingText(light.pos.x, light.pos.y - 10, '+50', '#00e5ff');
+
+                        if (rolloverLights.every(l => l.lit)) {
+                            addScore(250);
+                            SoundEngine.playFanfare();
+                            addFloatingText(width * 0.45, height * 0.18, 'CADET BONUS +250!', '#ffd43b');
+                            rolloverLights.forEach(l => {
+                                createExplosion(l.pos.x, l.pos.y, '#ffd43b', 12);
+                                l.lit = false;
+                            });
+                        }
+                    } else {
+                        addScore(15);
+                        SoundEngine.playWall();
+                    }
+                }
+            });
         }
 
         function checkCollisions() {
@@ -506,8 +797,16 @@
                         ball.vel = ball.vel.sub(normal.mult(2 * ball.vel.dot(normal))).mult(RESTITUTION * 1.5); // Extra bounce from bumpers
                         ball.pos = obs.pos.add(normal.mult(ball.radius + obs.radius + 1));
                         
+                        obs.hitFlash = 1;
                         addScore(obs.score);
-                        createExplosion(obs.pos.x, obs.pos.y, obs.color);
+                        createExplosion(obs.pos.x, obs.pos.y, obs.color, obs.kind === 'bumper' ? 14 : 9);
+                        addFloatingText(obs.pos.x, obs.pos.y - obs.radius - 6, '+' + obs.score, obs.color);
+
+                        if (obs.kind === 'sling') {
+                            SoundEngine.playSling();
+                        } else {
+                            SoundEngine.playBumper(obs.score >= 200);
+                        }
                     }
                 } else if (obs.type === 'line') {
                     checkLineCollision(obs.p1, obs.p2);
@@ -536,6 +835,7 @@
                     let normal = ball.pos.sub(closest).norm();
                     ball.vel = ball.vel.sub(normal.mult(2 * ball.vel.dot(normal))).mult(RESTITUTION);
                     ball.pos = closest.add(normal.mult(ball.radius + 1));
+                    SoundEngine.playWall();
                 }
             }
         }
@@ -565,14 +865,6 @@
                     // Collision
                     let normal = ball.pos.sub(closest).norm();
                     
-                    // Add flipper velocity to ball
-                    // Simple approximation: if flipper is moving up and ball hits it, add boost
-                    let isMovingUp = false;
-                    if (flipper.side === 'left' && flipper.currentAngle < flipper.restAngle) isMovingUp = true; // Moving towards active (negative angle)
-                    // Wait, angles: rest is PI/6 (30deg), active is -PI/6 (-30deg). So decreasing angle is moving up.
-                    // Actually, let's just check angular velocity if we tracked it, or diff from target.
-                    
-                    // Simplified boost
                     let boost = 0;
                     if (keys[flipper.side]) boost = 5;
 
@@ -580,21 +872,40 @@
                     ball.vel = ball.vel.add(normal.mult(boost)); // Flipper kick
                     
                     ball.pos = closest.add(normal.mult(ball.radius + 6));
+                    if (boost > 0) {
+                        createExplosion(closest.x, closest.y, '#7ce8ff', 6);
+                        SoundEngine.playWall();
+                    }
                 }
             }
         }
 
         function addScore(points) {
             score += points;
+            if (score >= nextMilestone) {
+                while (score >= nextMilestone) {
+                    nextMilestone += MILESTONE_STEP;
+                }
+                SoundEngine.playFanfare();
+                addFloatingText(width * 0.45, height * 0.46, 'RANK UP!', '#00ffaa');
+            }
             updateUI();
         }
 
-        function createExplosion(x, y, color) {
-            for (let i = 0; i < 10; i++) {
+        function addFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 36, maxLife: 36 });
+        }
+
+        function createExplosion(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const speed = 1.4 + Math.random() * 3.6;
                 particles.push({
                     pos: new Vector(x, y),
-                    vel: new Vector((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5),
-                    life: 20,
+                    vel: new Vector(Math.cos(angle) * speed, Math.sin(angle) * speed),
+                    life: 22 + Math.floor(Math.random() * 10),
+                    maxLife: 32,
+                    size: 2 + Math.random() * 2.5,
                     color: color
                 });
             }
@@ -611,33 +922,218 @@
             document.getElementById('balls').textContent = balls;
         }
 
-        function draw() {
-            // Clear
-            ctx.clearRect(0, 0, width, height);
+        function drawPlayfield() {
+            // Deep space metallic playfield gradient
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, '#070b1e');
+            bgGrad.addColorStop(0.45, '#0d1633');
+            bgGrad.addColorStop(1, '#060a18');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
 
-            // Draw Obstacles
+            // Nebula clouds
+            const neb1 = ctx.createRadialGradient(width * 0.28, height * 0.30, 5, width * 0.28, height * 0.30, width * 0.45);
+            neb1.addColorStop(0, 'rgba(0, 180, 255, 0.14)');
+            neb1.addColorStop(0.5, 'rgba(40, 80, 200, 0.06)');
+            neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = neb1;
+            ctx.fillRect(0, 0, width, height);
+
+            const neb2 = ctx.createRadialGradient(width * 0.68, height * 0.52, 5, width * 0.68, height * 0.52, width * 0.4);
+            neb2.addColorStop(0, 'rgba(255, 40, 130, 0.10)');
+            neb2.addColorStop(0.5, 'rgba(130, 40, 200, 0.05)');
+            neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = neb2;
+            ctx.fillRect(0, 0, width, height);
+
+            // Twinkling starfield
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                const alpha = 0.3 + 0.55 * Math.sin(animTime * s.speed + s.phase);
+                ctx.globalAlpha = Math.max(0.15, alpha);
+                ctx.fillStyle = s.tint;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Subtle metallic deck grid & Space Cadet chevron emblem
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.06)';
+            ctx.lineWidth = 1;
+            const gridStep = Math.max(24, width * 0.1);
+            for (let y = gridStep; y < height; y += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width * 0.9, y);
+                ctx.stroke();
+            }
+
+            // Center Space Cadet mission ring & chevrons
+            const cx = width * 0.45;
+            const cy = height * 0.50;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.14)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, width * 0.14, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, width * 0.10, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 42, 122, 0.14)';
+            ctx.stroke();
+
+            // Rank chevrons inside mission ring
+            for (let c = 0; c < 3; c++) {
+                const rankReached = score >= (c + 1) * MILESTONE_STEP;
+                const yOff = cy + 14 - c * 13;
+                ctx.beginPath();
+                ctx.moveTo(cx - 14, yOff + 5);
+                ctx.lineTo(cx, yOff - 5);
+                ctx.lineTo(cx + 14, yOff + 5);
+                ctx.strokeStyle = rankReached ? '#00ffaa' : 'rgba(0, 212, 255, 0.22)';
+                ctx.lineWidth = rankReached ? 3 : 2;
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Shooter lane brushed metal track
+            const laneX = width * 0.9;
+            const laneGrad = ctx.createLinearGradient(laneX, 0, width, 0);
+            laneGrad.addColorStop(0, 'rgba(15, 28, 56, 0.8)');
+            laneGrad.addColorStop(0.5, 'rgba(35, 58, 98, 0.65)');
+            laneGrad.addColorStop(1, 'rgba(12, 22, 44, 0.85)');
+            ctx.fillStyle = laneGrad;
+            ctx.fillRect(laneX, width * 0.35, width - laneX, height - width * 0.35);
+
+            // Plunger spring in shooter lane
+            const px = width * 0.95;
+            const pyTop = ball.active ? height * 0.84 : (keys.plunger ? height * 0.87 : height * 0.83);
+            const pyBottom = height * 0.97;
+            ctx.strokeStyle = '#9fb6d6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            const coils = 6;
+            for (let i = 0; i <= coils; i++) {
+                const t = i / coils;
+                const sy = pyTop + (pyBottom - pyTop) * t;
+                const sx = px + (i % 2 === 0 ? -5 : 5);
+                if (i === 0) ctx.moveTo(px, sy);
+                else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+
+            // Plunger head
+            ctx.fillStyle = '#ff2a7a';
+            ctx.fillRect(px - 7, pyTop - 4, 14, 5);
+        }
+
+        function drawRollovers() {
+            rolloverLights.forEach(light => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(light.pos.x, light.pos.y, light.radius, 0, Math.PI * 2);
+                if (light.lit) {
+                    ctx.fillStyle = '#00e5ff';
+                    ctx.shadowBlur = 14;
+                    ctx.shadowColor = '#00e5ff';
+                } else {
+                    ctx.fillStyle = 'rgba(0, 212, 255, 0.14)';
+                }
+                ctx.fill();
+                ctx.strokeStyle = light.lit ? '#ffffff' : 'rgba(0, 212, 255, 0.5)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = light.lit ? '#041224' : '#7ce8ff';
+                ctx.font = 'bold ' + Math.max(9, Math.round(light.radius * 1.1)) + 'px Courier New, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(light.label, light.pos.x, light.pos.y + 0.5);
+                ctx.restore();
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            drawPlayfield();
+            drawRollovers();
+
+            // Draw Obstacles (Walls & Bumpers)
             obstacles.forEach(obs => {
-                if (obs.type === 'circle') {
-                    ctx.beginPath();
-                    ctx.arc(obs.pos.x, obs.pos.y, obs.radius, 0, Math.PI * 2);
-                    ctx.fillStyle = obs.color;
-                    ctx.fill();
-                    ctx.strokeStyle = '#fff';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                    
-                    // Glow
-                    ctx.shadowBlur = 15;
-                    ctx.shadowColor = obs.color;
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                } else if (obs.type === 'line') {
+                if (obs.type === 'line') {
+                    ctx.save();
                     ctx.beginPath();
                     ctx.moveTo(obs.p1.x, obs.p1.y);
                     ctx.lineTo(obs.p2.x, obs.p2.y);
                     ctx.strokeStyle = '#00d4ff';
-                    ctx.lineWidth = 3;
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = 'rgba(0, 212, 255, 0.6)';
                     ctx.stroke();
+
+                    // Metallic inner rail highlight
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = '#bceeff';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+
+            obstacles.forEach(obs => {
+                if (obs.type === 'circle') {
+                    const flash = obs.hitFlash || 0;
+                    const drawRadius = obs.radius * (1 + flash * 0.14);
+
+                    // Expanding hit flash ring
+                    if (flash > 0.02) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(obs.pos.x, obs.pos.y, obs.radius + (1 - flash) * obs.radius * 1.35, 0, Math.PI * 2);
+                        ctx.strokeStyle = obs.color;
+                        ctx.globalAlpha = flash * 0.85;
+                        ctx.lineWidth = 3 * flash + 1;
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // Bumper radial metallic/neon body
+                    ctx.save();
+                    const grad = ctx.createRadialGradient(
+                        obs.pos.x - drawRadius * 0.25,
+                        obs.pos.y - drawRadius * 0.25,
+                        drawRadius * 0.1,
+                        obs.pos.x,
+                        obs.pos.y,
+                        drawRadius
+                    );
+                    grad.addColorStop(0, '#ffffff');
+                    grad.addColorStop(0.35, obs.color);
+                    grad.addColorStop(1, '#120824');
+
+                    ctx.shadowBlur = 14 + flash * 18;
+                    ctx.shadowColor = obs.color;
+                    ctx.beginPath();
+                    ctx.arc(obs.pos.x, obs.pos.y, drawRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = flash > 0.3 ? '#ffffff' : 'rgba(255, 255, 255, 0.85)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // Inner ring
+                    ctx.beginPath();
+                    ctx.arc(obs.pos.x, obs.pos.y, drawRadius * 0.55, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.restore();
                 }
             });
 
@@ -645,41 +1141,120 @@
             drawFlipper(flippers.left);
             drawFlipper(flippers.right);
 
-            // Draw Ball
-            if (ball.active || !isGameOver) { // Draw ball even if waiting to launch
+            // Draw Ball Trail
+            for (let i = 0; i < ballTrail.length; i++) {
+                const t = ballTrail[i];
+                const ratio = (i + 1) / ballTrail.length;
                 ctx.beginPath();
-                ctx.arc(ball.pos.x, ball.pos.y, ball.radius, 0, Math.PI * 2);
-                ctx.fillStyle = '#fff';
-                ctx.fill();
-                // Shine
-                ctx.beginPath();
-                ctx.arc(ball.pos.x - 3, ball.pos.y - 3, 3, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                ctx.arc(t.x, t.y, ball.radius * ratio * 0.72, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 212, 255, ' + (ratio * 0.24).toFixed(3) + ')';
                 ctx.fill();
             }
 
-            // Draw Particles
+            // Draw Ball (Chrome metallic sphere)
+            if (ball.active || !isGameOver) {
+                ctx.save();
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = 'rgba(140, 230, 255, 0.75)';
+                const ballGrad = ctx.createRadialGradient(
+                    ball.pos.x - ball.radius * 0.32,
+                    ball.pos.y - ball.radius * 0.32,
+                    ball.radius * 0.12,
+                    ball.pos.x,
+                    ball.pos.y,
+                    ball.radius
+                );
+                ballGrad.addColorStop(0, '#ffffff');
+                ballGrad.addColorStop(0.45, '#cfd9e8');
+                ballGrad.addColorStop(0.85, '#6882a6');
+                ballGrad.addColorStop(1, '#25354d');
+
+                ctx.beginPath();
+                ctx.arc(ball.pos.x, ball.pos.y, ball.radius, 0, Math.PI * 2);
+                ctx.fillStyle = ballGrad;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Draw Sparkle Particles
             particles.forEach(p => {
+                ctx.save();
                 ctx.fillStyle = p.color;
-                ctx.globalAlpha = p.life / 20;
-                ctx.fillRect(p.pos.x, p.pos.y, 4, 4);
-                ctx.globalAlpha = 1;
+                ctx.globalAlpha = Math.max(0, p.life / (p.maxLife || 25));
+                ctx.beginPath();
+                ctx.arc(p.pos.x, p.pos.y, p.size || 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Draw Floating Score Popups
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 13px Courier New, monospace';
+                ctx.textAlign = 'center';
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
             });
         }
 
         function drawFlipper(flipper) {
-            let tip = new Vector(
-                flipper.pivot.x + Math.cos(flipper.currentAngle) * flipper.length,
-                flipper.pivot.y + Math.sin(flipper.currentAngle) * flipper.length
-            );
-            
+            const len = flipper.length;
+            const rPivot = 7.5;
+            const rTip = 4.2;
+            const active = keys[flipper.side];
+
+            ctx.save();
+            ctx.translate(flipper.pivot.x, flipper.pivot.y);
+            ctx.rotate(flipper.currentAngle);
+
+            if (active) {
+                ctx.shadowBlur = 14;
+                ctx.shadowColor = '#ff2a7a';
+            }
+
+            // Tapered flipper body
+            const bodyGrad = ctx.createLinearGradient(0, -rPivot, 0, rPivot);
+            bodyGrad.addColorStop(0, '#ff85b3');
+            bodyGrad.addColorStop(0.45, '#ff1e6e');
+            bodyGrad.addColorStop(1, '#7a0935');
+
             ctx.beginPath();
-            ctx.moveTo(flipper.pivot.x, flipper.pivot.y);
-            ctx.lineTo(tip.x, tip.y);
-            ctx.strokeStyle = '#ff0055';
-            ctx.lineWidth = 10;
-            ctx.lineCap = 'round';
+            ctx.arc(0, 0, rPivot, Math.PI * 0.5, Math.PI * 1.5);
+            ctx.lineTo(len, -rTip);
+            ctx.arc(len, 0, rTip, -Math.PI * 0.5, Math.PI * 0.5);
+            ctx.lineTo(0, rPivot);
+            ctx.closePath();
+
+            ctx.fillStyle = bodyGrad;
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#e6f4ff';
+            ctx.lineWidth = 1.6;
             ctx.stroke();
+
+            // Top specular bevel
+            ctx.beginPath();
+            ctx.moveTo(2, -rPivot * 0.55);
+            ctx.lineTo(len - 2, -rTip * 0.45);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Metallic pivot cap
+            ctx.beginPath();
+            ctx.arc(0, 0, rPivot * 0.52, 0, Math.PI * 2);
+            ctx.fillStyle = '#d8e6f8';
+            ctx.fill();
+            ctx.strokeStyle = '#2c3e55';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.restore();
         }
 
         function gameLoop() {

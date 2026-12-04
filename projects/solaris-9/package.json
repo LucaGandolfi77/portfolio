@@ -1,0 +1,39 @@
+{
+  "name": "solaris-9",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "SOLARIS-9: The Last Gardener — Interactive 3D animated film universe by LumenFrame Pictures. Inspect 5 3D rigs with Clay/Wireframe/UV/Exploded Cutaway passes, explore 6 tidally-locked planet dioramas, direct a real-time 60s 3D teaser trailer, collect 16 gyro lenticular cards, and mint 1080x1920 Premiere Tickets.",
+  "scripts": {
+    "icons": "node scripts/gen-icons.mjs",
+    "assets": "blender --background --factory-startup --python blender/build_solaris_assets.py",
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host --port 4178",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.2",
+    "vite": "^8.3.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "site",
+    "publishAt": "projects/solaris-9/site"
+  },
+  "versioning": {
+    "id": "solaris-9",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-04"
+  }
+}

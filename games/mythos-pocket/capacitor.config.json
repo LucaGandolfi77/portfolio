@@ -1,0 +1,12 @@
+{
+  "appId": "com.lucagandolfi.mythospocket",
+  "appName": "Mythos Pocket 3D",
+  "webDir": "site",
+  "bundledWebRuntime": false,
+  "ios": {
+    "contentInset": "always"
+  },
+  "android": {
+    "backgroundColor": "#090b16"
+  }
+}

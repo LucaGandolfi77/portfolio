@@ -93,6 +93,32 @@ export function setHUD(race, player, total) {
   $('hudTime').textContent = fmt(race.time);
   $('hudSpeed').textContent = String(Math.round(player.speed * 4));
   $('nitroFill').style.width = Math.max(0, player.nitroFuel / player.kart.nitro * 100) + '%';
+  const itemBox = $('hudItem');
+  if (player.item) {
+    itemBox.classList.remove('hidden');
+    const spinning = player.itemRoulette > 0;
+    itemBox.classList.toggle('roulette', spinning);
+    const def = spinning
+      ? POWERUPS[Math.floor(performance.now() / 65) % POWERUPS.length]
+      : (POWERUPS.find(p => p.id === player.item) || POWERUPS[0]);
+    $('hudItemIcon').textContent = def.icon;
+    $('hudItemName').textContent = def[getLang()];
+  } else {
+    itemBox.classList.add('hidden');
+  }
+}
+
+export function renderTutorial() {
+  const cards = [
+    ['🎮', t('tutSteerTitle'), t('tutSteerDesc')],
+    ['💨', t('tutDriftTitle'), t('tutDriftDesc')],
+    ['🎁', t('tutItemTitle'), t('tutItemDesc')],
+    ['⚡', t('tutBoostTitle'), t('tutBoostDesc')]
+  ];
+  $('tutorialBody').innerHTML = cards.map(([ic, title, desc]) =>
+    `<div class="tut-card"><b>${ic} ${esc(title)}</b><span>${esc(desc)}</span></div>`
+  ).join('');
+  $('helpText').textContent = t('helpText');
 }
 export function setCountdown(text) {
   const el = $('countdown');
@@ -128,17 +154,19 @@ export function showResult(race, gained, unlocked) {
 export function initUI(handlers) {
   H = handlers;
   applyStatic(document);
-  $('helpText').textContent = t('helpText');
+  renderTutorial();
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => H.tab(b.dataset.tab));
   $('btnStart').onclick = H.start;
   $('btnPauseRace').onclick = () => H.pause(true);
+  $('btnHelpRace').onclick = () => H.help?.();
+  $('hudItem').onclick = () => H.useItem?.();
   $('btnResume').onclick = () => H.pause(false);
   $('btnRestart').onclick = H.restart;
   $('btnQuit').onclick = H.quit;
   $('btnAgain').onclick = H.restart;
   $('btnResultMenu').onclick = H.quit;
   $('btnSettings').onclick = () => showModal('settingsModal');
-  $('btnHelp').onclick = () => showModal('helpModal');
+  $('btnHelp').onclick = () => H.help?.();
   $('btnLang').onclick = H.lang;
   $('btnTheme').onclick = H.theme;
   $('soundCheck').onchange = e => H.prefs({ sound:e.target.checked });
@@ -151,7 +179,7 @@ export function initUI(handlers) {
   });
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); }));
-  window.addEventListener('kart:langchange', () => { applyStatic(document); $('helpText').textContent = t('helpText'); H.renderAll(); });
+  window.addEventListener('kart:langchange', () => { applyStatic(document); renderTutorial(); H.renderAll(); });
 }
 
 export const ui = { initUI, toast, esc, showModal, closeModal, renderMenu, fmt, setHUD, setCountdown,

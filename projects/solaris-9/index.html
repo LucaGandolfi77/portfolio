@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#050811" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="description"
+      content="SOLARIS-9: The Last Gardener — Interactive 3D Film Universe by LumenFrame Pictures. 3D Cast Turntable, Tidally-Locked Planet Dioramas, Real-Time 60s Teaser Director, 16 Lenticular Cards & Premiere Ticket Studio."
+    />
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <title>SOLARIS-9: The Last Gardener — 3D Film Universe</title>
+    <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/solaris-9/site/" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+  </head>
+  <body>
+    <h1 class="sr-only">SOLARIS-9: The Last Gardener — Interactive 3D Film Universe</h1>
+    <div id="scene"></div>
+    <div id="app"></div>
+    <noscript>SOLARIS-9 requires JavaScript and WebGL 2.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      }
+    </script>
+  </body>
+</html>

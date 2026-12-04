@@ -46,9 +46,11 @@ export function update(dt, game) {
   if (d.slow > 0) speed *= 0.62;
   d.speed = speed;
   d.dashCooldown = Math.max(0, d.dashCooldown - dt);
+  d.shield = Math.max(0, d.shield - dt);
   d.magnet = Math.max(0, d.magnet - dt);
   d.double = Math.max(0, d.double - dt);
   d.slow = Math.max(0, d.slow - dt);
+  if (d.boss && d.boss.flash > 0) d.boss.flash = Math.max(0, d.boss.flash - dt * 6);
 
   d.vy += GRAVITY * dt;
   d.y += d.vy * dt;
@@ -74,25 +76,26 @@ export function update(dt, game) {
   for (let i = d.obstacles.length - 1; i >= 0; i--) {
     const o = d.obstacles[i];
     o.x -= speed * dt;
-    const near = o.x < px + 34 && o.x > px - 34;
-    if (!o.hit && near && d.y > -o.h + 6) {
+    const overlapX = o.x < px + 14 && o.x + o.w > px - 14;
+    if (!o.hit && overlapX && d.y > -o.h + 4) {
       o.hit = true;
       if (d.shield > 0) {
-        d.shield = Math.max(0, d.shield - 0.6);
-        game.fx.burst(o.x, game.view.h * 0.7, '#4de8ff', 8);
+        d.shield = 0;
+        game.fx.burst(o.x + o.w * 0.5, game.view.h * 0.72, '#4de8ff', 12);
+        game.fx.float(px, game.view.h * 0.64, game.t('shieldBroken'), '#4de8ff');
       } else {
         game.combo = 0;
         game.fx.hit(10); game.fx.blink(0.3, '#ff6b9d');
         d.running = false; game.end('gameover'); return;
       }
-    } else if (!o.missed && !o.hit && o.x < px - 34 && d.y < -o.h) {
+    } else if (!o.missed && !o.hit && o.x + o.w < px - 14 && d.y <= -o.h + 4) {
       o.missed = true;
       d.missed++;
       game.combo++;
       game.addScore(60 * Math.min(5, game.combo));
       game.fx.float(o.x, game.view.h * 0.6, 'NEAR MISS ×' + game.combo, '#ffd166');
     }
-    if (o.x < -60) { d.obstacles.splice(i, 1); d.passed++; }
+    if (o.x + o.w < -60) { d.obstacles.splice(i, 1); d.passed++; }
   }
 
   for (let i = d.pickups.length - 1; i >= 0; i--) {
@@ -138,8 +141,10 @@ export function attack(game) {
   const d = game.data;
   if (!d.boss || game.status !== 'playing') return;
   d.boss.hp--;
+  d.boss.flash = 1;
   game.addScore(120 * (d.double > 0 ? 2 : 1));
   game.fx.burst(d.boss.x, game.view.h * 0.5, STAGES[Math.min(d.stage, STAGES.length - 1)].color, 12);
+  game.fx.float(d.boss.x, game.view.h * 0.5 - 46, '-1 HP', '#ffd166');
   if (d.boss.hp <= 0) game.fx.hit(4);
 }
 
@@ -187,12 +192,74 @@ export function draw(ctx, game, view, t) {
   });
 
   if (d.boss) {
+    const bx = d.boss.x, by = h * 0.5;
     const pulse = 34 + Math.sin(t * 0.008) * 3;
-    ctx.fillStyle = '#ff6b9d'; ctx.shadowColor = '#ff6b9d'; ctx.shadowBlur = 24;
-    ctx.beginPath(); ctx.arc(d.boss.x, h * 0.5, pulse, 0, Math.PI * 2); ctx.fill();
+    const ringPulse = pulse + 13 + Math.sin(t * 0.012) * 4;
+    const flash = d.boss.flash || 0;
+
+    // Boss body + hit highlight
+    ctx.fillStyle = flash > 0.2 ? '#fff4b8' : '#ff6b9d';
+    ctx.shadowColor = flash > 0.2 ? '#ffd166' : '#ff6b9d';
+    ctx.shadowBlur = flash > 0.2 ? 32 : 24;
+    ctx.beginPath(); ctx.arc(bx, by, pulse, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(d.boss.x - 40, h * 0.5 - 54, 80, 8);
-    ctx.fillStyle = '#fff'; ctx.fillRect(d.boss.x - 40, h * 0.5 - 54, 80 * Math.max(0, d.boss.hp / d.boss.maxHp), 8);
+
+    // Pulsing target reticle + crosshair ticks on the boss
+    ctx.save();
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = 0.72 + Math.sin(t * 0.012) * 0.25;
+    if (ctx.setLineDash) ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.arc(bx, by, ringPulse, 0, Math.PI * 2); ctx.stroke();
+    if (ctx.setLineDash) ctx.setLineDash([]);
+
+    const tickIn = ringPulse - 5, tickOut = ringPulse + 10;
+    ctx.beginPath();
+    ctx.moveTo(bx - tickOut, by); ctx.lineTo(bx - tickIn, by);
+    ctx.moveTo(bx + tickIn, by); ctx.lineTo(bx + tickOut, by);
+    ctx.moveTo(bx, by - tickOut); ctx.lineTo(bx, by - tickIn);
+    ctx.moveTo(bx, by + tickIn); ctx.lineTo(bx, by + tickOut);
+    ctx.stroke();
+    ctx.restore();
+
+    // HP bar + numeric HP
+    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(bx - 42, by - 64, 84, 10);
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(bx - 42, by - 64, 84 * Math.max(0, d.boss.hp / d.boss.maxHp), 10);
+    ctx.textAlign = 'center'; ctx.font = '800 11px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`${Math.max(0, d.boss.hp)}/${d.boss.maxHp}`, bx, by - 70);
+
+    // Pulsing TAP! label directly on/below the boss reticle
+    ctx.save();
+    ctx.globalAlpha = 0.75 + Math.sin(t * 0.014) * 0.25;
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '900 13px Inter, system-ui, sans-serif';
+    ctx.fillText(game.t('bossTap'), bx, by + ringPulse + 20);
+    ctx.restore();
+
+    // Unmistakable top banner prompt
+    const bannerY = Math.max(136, h * 0.22);
+    const bw = Math.min(w - 28, 360), bh = 46;
+    ctx.save();
+    ctx.globalAlpha = 0.88 + Math.sin(t * 0.01) * 0.12;
+    ctx.fillStyle = 'rgba(10, 14, 34, 0.88)';
+    ctx.fillRect(w / 2 - bw / 2, bannerY - bh / 2, bw, bh);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - bw / 2, bannerY - bh / 2);
+    ctx.lineTo(w / 2 + bw / 2, bannerY - bh / 2);
+    ctx.lineTo(w / 2 + bw / 2, bannerY + bh / 2);
+    ctx.lineTo(w / 2 - bw / 2, bannerY + bh / 2);
+    ctx.lineTo(w / 2 - bw / 2, bannerY - bh / 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '900 13px Inter, system-ui, sans-serif';
+    ctx.fillText(game.t('bossPrompt'), w / 2, bannerY - 3);
+    ctx.fillStyle = '#4de8ff';
+    ctx.font = '700 11px Inter, system-ui, sans-serif';
+    ctx.fillText(game.t('bossHint'), w / 2, bannerY + 14);
+    ctx.restore();
   }
 
   ctx.textAlign = 'center'; ctx.font = '800 12px Inter, system-ui, sans-serif';

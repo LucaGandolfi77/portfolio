@@ -242,6 +242,26 @@
       }
     },
     {
+      "id": "anime-fishing",
+      "type": "game",
+      "title": "Sakura Tide — Anime Fishing",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "games/anime-fishing/",
+      "dir": "games/anime-fishing",
+      "source": "games/anime-fishing/version.json",
+      "readme": "games/anime-fishing/README.md",
+      "changelog": "games/anime-fishing/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/anime-fishing/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/anime-fishing/manifest.json",
+        "serviceWorker": "games/anime-fishing/sw.js"
+      }
+    },
+    {
       "id": "arcade-lab",
       "type": "game",
       "title": "Arcade Lab",
@@ -617,6 +637,26 @@
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/bucio/CHANGELOG.md",
       "preRelease": true,
       "pwa": null
+    },
+    {
+      "id": "campo-fiorito",
+      "type": "game",
+      "title": "Campo Fiorito Cozy",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "games/campo-fiorito/",
+      "dir": "games/campo-fiorito",
+      "source": "games/campo-fiorito/version.json",
+      "readme": "games/campo-fiorito/README.md",
+      "changelog": "games/campo-fiorito/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/campo-fiorito/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/campo-fiorito/manifest.json",
+        "serviceWorker": "games/campo-fiorito/sw.js"
+      }
     },
     {
       "id": "card-collector",
@@ -1539,6 +1579,26 @@
       }
     },
     {
+      "id": "mythos-pocket",
+      "type": "game",
+      "title": "Mythos Pocket 3D: Pantheon Pack & Snap",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "games/mythos-pocket/site/index.html",
+      "dir": "games/mythos-pocket",
+      "source": "games/mythos-pocket/package.json",
+      "readme": "games/mythos-pocket/README.md",
+      "changelog": "games/mythos-pocket/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/mythos-pocket/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/mythos-pocket/site/manifest.webmanifest",
+        "serviceWorker": "games/mythos-pocket/site/sw.js"
+      }
+    },
+    {
       "id": "neon-kart",
       "type": "game",
       "title": "Neon Kart",
@@ -1853,6 +1913,26 @@
       "pwa": {
         "manifest": "games/precision-skating-game/manifest.webmanifest",
         "serviceWorker": "games/precision-skating-game/sw.js"
+      }
+    },
+    {
+      "id": "purble-place",
+      "type": "game",
+      "title": "Purble Place",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "games/purble-place/",
+      "dir": "games/purble-place",
+      "source": "games/purble-place/version.json",
+      "readme": "games/purble-place/README.md",
+      "changelog": "games/purble-place/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/purble-place/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/purble-place/manifest.json",
+        "serviceWorker": "games/purble-place/sw.js"
       }
     },
     {
@@ -2553,6 +2633,26 @@
       "pwa": {
         "manifest": "games/tramonto/manifest.webmanifest",
         "serviceWorker": "games/tramonto/sw.js"
+      }
+    },
+    {
+      "id": "tripod-front-1899",
+      "type": "game",
+      "title": "Tripod Front 1899: Pocket Siege 3D",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "games/tripod-front-1899/site/index.html",
+      "dir": "games/tripod-front-1899",
+      "source": "games/tripod-front-1899/package.json",
+      "readme": "games/tripod-front-1899/README.md",
+      "changelog": "games/tripod-front-1899/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/tripod-front-1899/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/tripod-front-1899/site/manifest.webmanifest",
+        "serviceWorker": "games/tripod-front-1899/site/sw.js"
       }
     },
     {
@@ -4466,6 +4566,26 @@
       "pwa": {
         "manifest": "projects/solar-system-tracker/manifest.webmanifest",
         "serviceWorker": "projects/solar-system-tracker/sw.js"
+      }
+    },
+    {
+      "id": "solaris-9",
+      "type": "project",
+      "title": "SOLARIS-9: The Last Gardener — 3D Film Universe",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-04",
+      "url": "projects/solaris-9/site/index.html",
+      "dir": "projects/solaris-9",
+      "source": "projects/solaris-9/package.json",
+      "readme": "projects/solaris-9/README.md",
+      "changelog": "projects/solaris-9/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/solaris-9/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/solaris-9/site/manifest.webmanifest",
+        "serviceWorker": "projects/solaris-9/site/sw.js"
       }
     },
     {

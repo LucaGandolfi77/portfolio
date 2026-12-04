@@ -1,0 +1,39 @@
+{
+  "name": "mythos-pocket",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Mythos Pocket 3D: Pantheon Pack & Snap — Tactile 3D booster pack opening, gyro holographic & stencil-portal diorama cards, and 3-minute 3-Location simultaneous mythology duels.",
+  "scripts": {
+    "icons": "node scripts/gen-icons.mjs",
+    "assets": "blender --background --factory-startup --python blender/build_mythos_assets.py",
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host --port 4176",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.2",
+    "vite": "^8.3.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.2.4"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "site",
+    "publishAt": "games/mythos-pocket/site"
+  },
+  "versioning": {
+    "id": "mythos-pocket",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-04"
+  }
+}

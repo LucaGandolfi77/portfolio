@@ -12,7 +12,8 @@ export function createRacer(kart, track, index, isAI = false) {
     id:isAI ? 'ai' + index : 'player', kart, ai:isAI, lane,
     x:start.x, y:start.y, angle:start.angle, vx:Math.cos(start.angle) * 12, vy:Math.sin(start.angle) * 12, speed:12,
     nitroFuel:kart.nitro, nitroOn:false, drift:false, driftCharge:0,
-    boost:0, shield:0, freeze:0, oil:0,
+    boost:0, shield:0, freeze:0, oil:0, spin:0,
+    item:null, itemTimer:0, itemRoulette:0,
     lap:0, progress:p.distance, lastProgress:p.distance, checkpoints:[false, false, false, false],
     finished:false, finishTime:0, place:index + 1,
     aiSkill:isAI ? 0.78 + (index % 4) * 0.07 : 1,
@@ -45,6 +46,8 @@ export function stepRacer(racer, input, dt, track) {
   racer.shield = Math.max(0, racer.shield - dt);
   racer.oil = Math.max(0, racer.oil - dt);
   racer.boost = Math.max(0, racer.boost - dt);
+  racer.itemRoulette = Math.max(0, (racer.itemRoulette || 0) - dt);
+  racer.spin = racer.oil > 0 ? (racer.spin || 0) + dt * 14 : 0;
 
   const offroad = !track.isRoad(racer.x, racer.y);
   const nitroOn = !!input.nitro && racer.nitroFuel > 0;
@@ -52,7 +55,7 @@ export function stepRacer(racer, input, dt, track) {
   if (nitroOn) racer.nitroFuel = Math.max(0, racer.nitroFuel - 26 * dt);
   else racer.nitroFuel = Math.min(k.nitro, racer.nitroFuel + 9 * dt);
 
-  let maxSpeed = k.speed * (nitroOn ? 1.45 : 1) * (racer.boost > 0 ? 1.25 : 1);
+  let maxSpeed = k.speed * (nitroOn ? 1.45 : 1) * (racer.boost > 0 ? 1.28 : 1) * (racer.shield > 0 ? 1.1 : 1);
   if (offroad) maxSpeed *= 0.52;
   if (racer.freeze > 0) maxSpeed *= 0.42;
   if (racer.oil > 0) maxSpeed *= 0.65;
@@ -61,7 +64,8 @@ export function stepRacer(racer, input, dt, track) {
   const steerPower = k.handling * dt * Math.min(1, 0.35 + Math.hypot(racer.vx, racer.vy) / k.speed);
   racer.angle = wrapAngle(racer.angle + (input.steer || 0) * steerPower * (racer.drift ? 1.35 : 1));
 
-  const thrust = k.accel * (input.throttle ?? 1) * dt * (racer.freeze > 0 ? 0.45 : 1);
+  const throttle = input.brake ? 0 : (input.throttle ?? 1);
+  const thrust = k.accel * throttle * dt * (racer.freeze > 0 ? 0.45 : 1);
   racer.vx += Math.cos(racer.angle) * thrust;
   racer.vy += Math.sin(racer.angle) * thrust;
 

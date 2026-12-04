@@ -2730,6 +2730,10 @@
             global.visualViewport.addEventListener("resize", fitCanvas);
             global.visualViewport.addEventListener("scroll", fitCanvas);
         }
+        if (typeof global.ResizeObserver === "function" && DOME.canvas.parentElement) {
+            const ro = new global.ResizeObserver(fitCanvas);
+            ro.observe(DOME.canvas.parentElement);
+        }
 
         if (DOME.installBtn) DOME.installBtn.addEventListener("click", installApp);
         if (DOME.installLater) DOME.installLater.addEventListener("click", dismissInstall);
@@ -2863,9 +2867,19 @@
     /* ===== Rendering ===== */
     function fitCanvas() {
         const host = DOME.canvas.parentElement;
+        if (!host) return;
+        let padW = 0;
+        let padH = 0;
+        if (typeof global.getComputedStyle === "function") {
+            const cs = global.getComputedStyle(host);
+            padW = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+            padH = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        }
+        const hostW = Math.max(0, host.clientWidth - padW);
+        const hostH = Math.max(0, host.clientHeight - padH);
         const vv = global.visualViewport;
-        const availW = vv ? Math.min(host.clientWidth, vv.width) : host.clientWidth;
-        const availH = vv ? Math.min(host.clientHeight, vv.height) : host.clientHeight;
+        const availW = vv && vv.width ? Math.min(hostW, vv.width) : hostW;
+        const availH = vv && vv.height ? Math.min(hostH, vv.height) : hostH;
         if (!availW || !availH) return;
         let w = availW;
         let h = w * (H / W);
@@ -2875,7 +2889,7 @@
     }
 
     function setupCanvas() {
-        const dpr = Math.min(global.devicePixelRatio || 1, 2);
+        const dpr = Math.min(Math.max(global.devicePixelRatio || 1, 2), 3);
         DOME.canvas.width = Math.round(W * dpr);
         DOME.canvas.height = Math.round(H * dpr);
         DOME.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3553,6 +3567,9 @@
         state.totalLen = last.start + last.len;
         state.wavePlan = buildWavePlan(state.stage);
         fitCanvas();
+        if (typeof global.requestAnimationFrame === "function") {
+            global.requestAnimationFrame(fitCanvas);
+        }
         setupServiceWorker();
         setupInstallPrompt();
         draw();

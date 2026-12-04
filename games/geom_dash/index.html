@@ -18,6 +18,7 @@
       <div><h1 data-i18n="title">GEOM DASH</h1><small data-i18n="tagline">Salta, sfiora, sopravvivi</small></div>
     </div>
     <div class="top-actions">
+      <button class="icon-btn" id="tutorialBtn" type="button" aria-label="Tutorial" title="Tutorial">?</button>
       <button class="icon-btn" id="soundBtn" type="button" aria-label="Sound">🔊</button>
       <button class="icon-btn" id="langBtn" type="button" aria-label="Language">🇮🇹 IT</button>
       <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause">⏸</button>
@@ -25,24 +26,33 @@
   </header>
 
   <main class="stage">
-    <div class="hud">
-      <div class="hud-chip"><small data-i18n="score">PUNTI</small><b id="score">0</b></div>
-      <div class="hud-chip"><small data-i18n="best">RECORD</small><b id="best">—</b></div>
-      <div class="hud-chip"><small data-i18n="near">SFIORAMENTI</small><b id="near">0</b></div>
-      <div class="flow-box" id="flowBar"><small data-i18n="flow">FLOW</small>
-        <div class="flow-track"><div class="flow-fill" id="flowFill"></div></div><b id="flowText">0%</b></div>
-      <div class="chapter-tag" id="chapterName">Neon City</div>
+    <div class="hud-bar">
+      <div class="hud">
+        <div class="hud-chip"><small data-i18n="score">PUNTI</small><b id="score">0</b></div>
+        <div class="hud-chip"><small data-i18n="best">RECORD</small><b id="best">—</b></div>
+        <div class="hud-chip"><small data-i18n="near">SFIORAMENTI</small><b id="near">0</b></div>
+        <div class="flow-box" id="flowBar"><small data-i18n="flow">FLOW</small>
+          <div class="flow-track"><div class="flow-fill" id="flowFill"></div></div><b id="flowText">0%</b></div>
+        <div class="chapter-tag" id="chapterName">Neon City</div>
+      </div>
+      <div class="progress-wrap hidden" id="progressWrap"><div class="progress-fill" id="progressFill"></div></div>
     </div>
-
-    <div class="progress-wrap hidden" id="progressWrap"><div class="progress-fill" id="progressFill"></div></div>
     <div class="game-message" id="gameMessage" data-i18n="ready">Premi SPAZIO o tocca per saltare!</div>
     <canvas id="gameCanvas" width="960" height="540"></canvas>
 
     <div class="screen menu-screen on" id="menuScreen">
       <div class="menu-card">
-        <div class="menu-logo">◇</div>
-        <h2 data-i18n="play">GIOCA</h2>
-        <button class="btn primary big" id="startBtn" type="button">▶ <span data-i18n="play">GIOCA</span></button>
+        <div class="menu-hero">
+          <div class="menu-logo">◇</div>
+          <div class="menu-hero-text">
+            <h2 data-i18n="title">GEOM DASH</h2>
+            <p class="menu-sub" data-i18n="tagline">Salta, sfiora, sopravvivi. Poi fallo ancora.</p>
+          </div>
+          <div class="menu-cta">
+            <button class="btn primary big" id="startBtn" type="button">▶ <span data-i18n="play">GIOCA</span></button>
+            <button class="btn" id="menuTutorialBtn" type="button">? <span data-i18n="tutorialBtn">Tutorial</span></button>
+          </div>
+        </div>
 
         <div class="menu-grid">
           <section class="panel">
@@ -106,6 +116,44 @@
         </div>
         <button class="btn primary" id="resultsAgain" type="button" data-i18n="again">ANCORA</button>
         <button class="btn" id="resultsMenu" type="button" data-i18n="menu">MENU</button>
+      </div>
+    </div>
+
+    <div class="screen center" id="tutorialScreen" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+      <div class="panel dialog tutorial-dialog">
+        <div class="dialog-ico">🎮</div>
+        <h2 id="tutorialTitle" data-i18n="tutorialTitle">Come si gioca</h2>
+        <div class="tutorial-list">
+          <div class="tutorial-item">
+            <span class="tutorial-ico">🦘</span>
+            <div>
+              <strong data-i18n="tutJumpTitle">Salta</strong>
+              <p data-i18n="tutJumpDesc">Premi SPAZIO, ↑, W o tocca lo schermo. Tieni premuto un po' di più per un salto più alto.</p>
+            </div>
+          </div>
+          <div class="tutorial-item">
+            <span class="tutorial-ico">🔺</span>
+            <div>
+              <strong data-i18n="tutObsTitle">Evita gli ostacoli</strong>
+              <p data-i18n="tutObsDesc">Calcola il tempo dei salti per superare punte, blocchi a terra e ostacoli dal soffitto.</p>
+            </div>
+          </div>
+          <div class="tutorial-item">
+            <span class="tutorial-ico">⚡</span>
+            <div>
+              <strong data-i18n="tutFlowTitle">Flow &amp; Doppio Salto</strong>
+              <p data-i18n="tutFlowDesc">Sfiora gli ostacoli per caricare il Flow (+25 pt). Al 100% sblocchi il Doppio Salto!</p>
+            </div>
+          </div>
+          <div class="tutorial-item">
+            <span class="tutorial-ico">🏁</span>
+            <div>
+              <strong data-i18n="tutModesTitle">Modalità &amp; Comandi</strong>
+              <p data-i18n="tutModesDesc">Gioca in Endless, Livelli (con checkpoint) o Sfida del giorno. P per pausa, R per riavviare.</p>
+            </div>
+          </div>
+        </div>
+        <button class="btn primary" id="tutorialCloseBtn" type="button" data-i18n="tutorialGotIt">HO CAPITO, GIOCA!</button>
       </div>
     </div>
   </main>

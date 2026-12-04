@@ -15,11 +15,11 @@
     }
 
     const SKINS = {
-        neon:     { name: 'Neon', body: '#00ff88', head: '#aaffdd', glow: '#00ff88' },
-        ice:      { name: 'Ghiaccio', body: '#38bdf8', head: '#cffafe', glow: '#38bdf8' },
-        ember:    { name: 'Braci', body: '#fb7185', head: '#ffe4e6', glow: '#fb7185' },
-        gold:     { name: 'Oro', body: '#facc15', head: '#fff7c2', glow: '#facc15' },
-        violet:   { name: 'Viola', body: '#c084fc', head: '#f3e8ff', glow: '#c084fc' }
+        neon:     { name: 'Menta',    body: '#84c496', head: '#a4dab2', belly: '#d7f0dc', cheek: '#f28f96', glow: 'rgba(132, 196, 150, 0.45)' },
+        ice:      { name: 'Mirtillo', body: '#8db7dc', head: '#aecfef', belly: '#e1eef9', cheek: '#f2949c', glow: 'rgba(141, 183, 220, 0.45)' },
+        ember:    { name: 'Fragola',  body: '#e58690', head: '#f2a7af', belly: '#fce0e3', cheek: '#d95866', glow: 'rgba(229, 134, 144, 0.45)' },
+        gold:     { name: 'Miele',    body: '#e9bd62', head: '#f4d388', belly: '#fdf1cc', cheek: '#ee8980', glow: 'rgba(233, 189, 98, 0.45)' },
+        violet:   { name: 'Lavanda',  body: '#b69cd6', head: '#cdbae6', belly: '#efe7f8', cheek: '#f092a3', glow: 'rgba(182, 156, 214, 0.45)' }
     };
 
     const ACHIEVEMENTS = {

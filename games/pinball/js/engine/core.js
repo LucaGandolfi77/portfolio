@@ -313,8 +313,12 @@ import { MULT_STEPS, multiplier, formatScore, highKey } from './scoring.js';
                 best = loadBest();
                 buildLevel();
                 state = 'playing'; paused = false;
-                document.getElementById('startScreen').classList.add('hidden');
-                document.getElementById('gameOverScreen').classList.add('hidden');
+                const ss = document.getElementById('startScreen');
+                ss.classList.remove('on');
+                ss.classList.add('hidden');
+                const gos = document.getElementById('gameOverScreen');
+                gos.classList.remove('on');
+                gos.classList.add('hidden');
                 updateHUD();
             }
 
@@ -366,19 +370,79 @@ import { MULT_STEPS, multiplier, formatScore, highKey } from './scoring.js';
             }
 
             function bindInput() {
+                const isLeftKey = code => code === 'ArrowLeft' || code === 'KeyZ' || code === 'KeyA';
+                const isRightKey = code => code === 'ArrowRight' || code === 'KeyM' || code === 'KeyD' || code === 'Slash';
+                const isPlungerKey = code => code === 'Space' || code === 'Enter' || code === 'ArrowDown' || code === 'KeyS';
+
                 document.addEventListener('keydown', e => {
-                    if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-                    if (e.code === 'ArrowLeft' || e.code === 'KeyZ') keys.left = true;
-                    if (e.code === 'ArrowRight' || e.code === 'KeyM') keys.right = true;
-                    if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) beginCharge();
+                    if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'Space', 'Slash'].includes(e.code)) e.preventDefault();
+                    if (isLeftKey(e.code)) keys.left = true;
+                    if (isRightKey(e.code)) keys.right = true;
+                    if (isPlungerKey(e.code) && !e.repeat) beginCharge();
                     if (e.code === 'KeyP') togglePause();
                     if (e.code === 'KeyN') toggleMute();
                 });
                 document.addEventListener('keyup', e => {
-                    if (e.code === 'ArrowLeft' || e.code === 'KeyZ') keys.left = false;
-                    if (e.code === 'ArrowRight' || e.code === 'KeyM') keys.right = false;
-                    if (e.code === 'Space' || e.code === 'Enter') releaseCharge();
+                    if (isLeftKey(e.code)) keys.left = false;
+                    if (isRightKey(e.code)) keys.right = false;
+                    if (isPlungerKey(e.code)) releaseCharge();
                 });
+                window.addEventListener('blur', () => {
+                    keys.left = false;
+                    keys.right = false;
+                    charging = false;
+                    activePointers.clear();
+                });
+
+                // Unified pointer controls directly on the canvas (desktop mouse/drag + mobile tap)
+                const activePointers = new Map();
+                const syncPointerFlippers = () => {
+                    let l = false, r = false;
+                    for (const p of activePointers.values()) {
+                        if (p.role === 'left') l = true;
+                        else if (p.role === 'right') r = true;
+                    }
+                    keys.left = l;
+                    keys.right = r;
+                };
+                canvas.addEventListener('pointerdown', e => {
+                    if (state !== 'playing' || paused) return;
+                    ensureAudio();
+                    const rect = canvas.getBoundingClientRect();
+                    if (rect.width < 1 || rect.height < 1) return;
+                    const nx = (e.clientX - rect.left) / rect.width;
+                    const waiting = balls.some(b => b.inLane);
+                    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+                    if (waiting && nx >= 0.82) {
+                        activePointers.set(e.pointerId, { role: 'plunger', startY: e.clientY });
+                        beginCharge();
+                    } else if (nx < 0.5) {
+                        activePointers.set(e.pointerId, { role: 'left' });
+                        syncPointerFlippers();
+                    } else {
+                        activePointers.set(e.pointerId, { role: 'right' });
+                        syncPointerFlippers();
+                    }
+                });
+                canvas.addEventListener('pointermove', e => {
+                    const p = activePointers.get(e.pointerId);
+                    if (!p || p.role !== 'plunger' || !charging) return;
+                    const rect = canvas.getBoundingClientRect();
+                    const dy = e.clientY - p.startY;
+                    if (dy > 4) {
+                        const dragCharge = Math.min(1, dy / Math.max(48, rect.height * 0.16));
+                        if (dragCharge > charge) charge = dragCharge;
+                    }
+                });
+                const endCanvasPointer = e => {
+                    const p = activePointers.get(e.pointerId);
+                    if (!p) return;
+                    activePointers.delete(e.pointerId);
+                    if (p.role === 'plunger') releaseCharge();
+                    else syncPointerFlippers();
+                };
+                canvas.addEventListener('pointerup', endCanvasPointer);
+                canvas.addEventListener('pointercancel', endCanvasPointer);
 
                 const lz = document.getElementById('leftZone');
                 const rz = document.getElementById('rightZone');
@@ -387,12 +451,16 @@ import { MULT_STEPS, multiplier, formatScore, highKey } from './scoring.js';
                 const tOff = (k) => (e) => { e.preventDefault(); keys[k] = false; };
                 lz.addEventListener('touchstart', tOn('left'), { passive: false });
                 lz.addEventListener('touchend', tOff('left'));
+                lz.addEventListener('touchcancel', tOff('left'));
                 rz.addEventListener('touchstart', tOn('right'), { passive: false });
                 rz.addEventListener('touchend', tOff('right'));
+                rz.addEventListener('touchcancel', tOff('right'));
                 pb.addEventListener('touchstart', (e) => { e.preventDefault(); beginCharge(); }, { passive: false });
                 pb.addEventListener('touchend', (e) => { e.preventDefault(); releaseCharge(); }, { passive: false });
+                pb.addEventListener('touchcancel', (e) => { e.preventDefault(); releaseCharge(); });
                 pb.addEventListener('mousedown', beginCharge);
                 pb.addEventListener('mouseup', releaseCharge);
+                pb.addEventListener('mouseleave', () => { if (charging) releaseCharge(); });
 
                 document.getElementById('pauseScreen').addEventListener('click', () => togglePause(false));
                 document.getElementById('startBtn').addEventListener('click', startGame);
@@ -1083,6 +1151,16 @@ import { MULT_STEPS, multiplier, formatScore, highKey } from './scoring.js';
                     ctx.fill();
                     ctx.shadowBlur = 0;
                 }
+                if (state === 'playing' && balls.some(b => b.inLane) && !charging && !auto.on) {
+                    const pulse = 0.5 + 0.5 * Math.sin(frame * 0.14);
+                    ctx.save();
+                    ctx.globalAlpha = 0.45 + 0.45 * pulse;
+                    ctx.fillStyle = C.cyan;
+                    ctx.textAlign = 'center';
+                    ctx.font = '800 ' + Math.max(10, width * 0.032) + 'px Orbitron, monospace';
+                    ctx.fillText('▲', lx, top - 8 - pulse * 4);
+                    ctx.restore();
+                }
             }
 
             function drawInserts() {
@@ -1353,6 +1431,16 @@ import { MULT_STEPS, multiplier, formatScore, highKey } from './scoring.js';
                     ctx.fill();
                     ctx.shadowBlur = 0;
                 }
+                if (state === 'playing' && balls.some(b => b.inLane) && !charging && !auto.on) {
+                    const pulse = 0.5 + 0.5 * Math.sin(frame * 0.14);
+                    ctx.save();
+                    ctx.globalAlpha = 0.45 + 0.45 * pulse;
+                    ctx.fillStyle = C.cyan;
+                    ctx.textAlign = 'center';
+                    ctx.font = '800 ' + Math.max(10, width * 0.032) + 'px Orbitron, monospace';
+                    ctx.fillText('▲', lx, top - 8 - pulse * 4);
+                    ctx.restore();
+                }
             }
 
             function drawBallSaveLed() {
@@ -1621,6 +1709,7 @@ import { MULT_STEPS, multiplier, formatScore, highKey } from './scoring.js';
                 const container = document.getElementById('container');
                 const availH = container.clientHeight - 20;
                 const availW = container.clientWidth - 20;
+                if (availH < 40 || availW < 40) return;
                 let h = availH;
                 let w = h * 0.6;
                 if (w > availW) { w = availW; h = w / 0.6; }
@@ -1685,6 +1774,10 @@ import { MULT_STEPS, multiplier, formatScore, highKey } from './scoring.js';
                 resize();
                 updateStartScreen();
                 window.addEventListener('resize', resize);
+                const container = document.getElementById('container');
+                if (container && typeof ResizeObserver !== 'undefined') {
+                    new ResizeObserver(() => resize()).observe(container);
+                }
                 requestAnimationFrame(loop);
             }
             if (document.readyState === 'loading') window.addEventListener('load', initEngine);

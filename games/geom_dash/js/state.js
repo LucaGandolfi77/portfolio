@@ -11,6 +11,7 @@ function defaults() {
     attempts: { endless: 0, daily: 0, levels:CHAPTERS.map(() => 0) },
     wins: CHAPTERS.map(() => false),
     totalNear: 0,
+    tutorialSeen: false,
     settings: { sound: true, skin: 'neon', difficulty: 'normal', reduceMotion: false, chapter: 0 },
     achievements: {},
     ghost: { endless: null, daily: null, levels: CHAPTERS.map(() => null) }
@@ -37,6 +38,7 @@ function normalize(raw) {
   data.attempts.levels = CHAPTERS.map((_, i) => num(data.attempts.levels?.[i]));
   data.wins = CHAPTERS.map((_, i) => !!data.wins?.[i]);
   data.totalNear = num(data.totalNear);
+  data.tutorialSeen = !!data.tutorialSeen;
   data.settings = { ...base.settings, ...(data.settings || {}) };
   data.settings.sound = !!data.settings.sound;
   data.settings.reduceMotion = !!data.settings.reduceMotion;

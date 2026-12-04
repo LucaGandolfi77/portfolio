@@ -15,21 +15,35 @@ export function createRace(modeId, track, kart, options = {}) {
   }
   return {
     mode, track, racers, rand, time:0, countdown:3.2, phase:'countdown',
-    powerups:mode.powerups ? Array.from({ length:5 }, (_, i) => ({
-      type:POWERUPS[i % POWERUPS.length].id, ...track.pointAt((i + 0.5) / 5 * track.total, (i % 2 ? 1 : -1) * track.width * 0.2)
+    boostPads:Array.from({ length:4 }, (_, i) => track.pointAt((i + 0.18) / 4 * track.total, (i % 2 ? 0.16 : -0.16) * track.width)),
+    powerups:mode.powerups ? Array.from({ length:6 }, (_, i) => ({
+      type:POWERUPS[i % POWERUPS.length].id, cooldown:0,
+      ...track.pointAt((i + 0.5) / 6 * track.total, (i % 2 ? 1 : -1) * track.width * 0.2)
     })) : [],
-    oils:[], events:[], lapTimes:[], lastLapAt:0, ghost:[], ghostRef:options.ghost || null,
+    oils:[], projectiles:[], events:[], lapTimes:[], lastLapAt:0, ghost:[], ghostRef:options.ghost || null,
     eliminated:new Set(), result:null
   };
 }
 
 export function applyPowerup(race, racer, type) {
   const events = race.events;
-  if (type === 'turbo') racer.boost = Math.max(racer.boost, 1.4);
+  if (type === 'turbo') racer.boost = Math.max(racer.boost, 1.5);
   if (type === 'shield') racer.shield = 5;
-  if (type === 'freeze') race.racers.forEach(r => { if (r !== racer) r.freeze = 1.5; });
-  if (type === 'rocket') { racer.boost = Math.max(racer.boost, 2.2); racer.vx += Math.cos(racer.angle) * 90; racer.vy += Math.sin(racer.angle) * 90; }
-  if (type === 'oil') race.oils.push({ x:racer.x - Math.cos(racer.angle) * 30, y:racer.y - Math.sin(racer.angle) * 30, life:14 });
+  if (type === 'freeze') race.racers.forEach(r => { if (r !== racer && r.shield <= 0) r.freeze = 1.5; });
+  if (type === 'rocket') {
+    racer.boost = Math.max(racer.boost, 1.2);
+    const others = race.racers.filter(r => r !== racer && !r.eliminated && !r.finished);
+    let target = null, bestD = Infinity;
+    for (const o of others) {
+      const d = Math.hypot(o.x - racer.x, o.y - racer.y);
+      if (d < bestD) { bestD = d; target = o; }
+    }
+    race.projectiles.push({
+      x:racer.x + Math.cos(racer.angle) * 26, y:racer.y + Math.sin(racer.angle) * 26,
+      angle:racer.angle, speed:125, life:3.2, owner:racer.id, targetId:target?.id || null
+    });
+  }
+  if (type === 'oil') race.oils.push({ x:racer.x - Math.cos(racer.angle) * 32, y:racer.y - Math.sin(racer.angle) * 32, life:14, owner:racer.id, arm:0.45 });
   events.push({ type:'powerup', id:type, racer:racer.id });
 }
 
@@ -46,6 +60,17 @@ export function updateRace(race, dt, playerInput) {
   race.racers.forEach((r, i) => {
     if (r.eliminated || r.finished) return;
     const input = r.ai ? aiInput(r, race.track, race.time) : (playerInput || {});
+    if (!r.ai && input.useItem && r.item && r.itemRoulette <= 0) {
+      const held = r.item; r.item = null;
+      applyPowerup(race, r, held);
+    }
+    if (r.ai && r.item) {
+      r.itemTimer -= dt;
+      if (r.itemTimer <= 0) {
+        const held = r.item; r.item = null;
+        applyPowerup(race, r, held);
+      }
+    }
     stepRacer(r, input, dt, race.track);
     if (r.justLapped) {
       const lapTime = race.time - race.lastLapAt;
@@ -64,22 +89,69 @@ export function updateRace(race, dt, playerInput) {
 
   resolveCollisions(race.racers.filter(r => !r.eliminated));
 
+  race.boostPads.forEach(pad => {
+    race.racers.forEach(r => {
+      if (r.eliminated || r.finished || r.boost >= 0.75) return;
+      if (Math.hypot(r.x - pad.x, r.y - pad.y) < 26) {
+        r.boost = 0.95;
+        race.events.push({ type:'boostpad', racer:r.id });
+      }
+    });
+  });
+
   if (race.mode.powerups) {
     race.oils.forEach(o => {
       o.life -= dt;
+      o.arm = Math.max(0, (o.arm || 0) - dt);
       race.racers.forEach(r => {
-        if (!r.ai || r.eliminated || r.shield > 0 || r.oil > 0) return;
-        if (Math.hypot(r.x - o.x, r.y - o.y) < 20) { r.oil = 1.6; o.life = 0; }
+        if (r.eliminated || r.shield > 0 || r.oil > 0) return;
+        if (o.arm > 0 && r.id === o.owner) return;
+        if (Math.hypot(r.x - o.x, r.y - o.y) < 20) {
+          r.oil = 1.5; r.vx *= 0.55; r.vy *= 0.55; o.life = 0;
+          race.events.push({ type:'hit', racer:r.id });
+        }
       });
     });
     race.oils = race.oils.filter(o => o.life > 0);
+
+    race.projectiles.forEach(pr => {
+      pr.life -= dt;
+      const target = pr.targetId ? race.racers.find(r => r.id === pr.targetId && !r.eliminated && !r.finished) : null;
+      if (target) {
+        const want = Math.atan2(target.y - pr.y, target.x - pr.x);
+        let diff = want - pr.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        pr.angle += Math.max(-3.6 * dt, Math.min(3.6 * dt, diff));
+      }
+      pr.x += Math.cos(pr.angle) * pr.speed * dt;
+      pr.y += Math.sin(pr.angle) * pr.speed * dt;
+      for (const r of race.racers) {
+        if (r.id === pr.owner || r.eliminated || r.finished) continue;
+        if (Math.hypot(r.x - pr.x, r.y - pr.y) < 24) {
+          if (r.shield <= 0) { r.oil = 1.4; r.vx *= 0.45; r.vy *= 0.45; }
+          pr.life = 0;
+          race.events.push({ type:'hit', racer:r.id });
+          break;
+        }
+      }
+    });
+    race.projectiles = race.projectiles.filter(pr => pr.life > 0);
+
     race.powerups.forEach(p => {
-      race.racers.forEach(r => {
-        if (r.eliminated || r.finished || Math.hypot(r.x - p.x, r.y - p.y) > 24) return;
-        applyPowerup(race, r, p.type);
-        const idx = race.powerups.indexOf(p);
-        if (idx >= 0) race.powerups[idx] = { ...p, ...race.track.pointAt(race.rand() * race.track.total, (race.rand() - 0.5) * race.track.width * 0.4) };
-      });
+      if (p.cooldown > 0) { p.cooldown = Math.max(0, p.cooldown - dt); return; }
+      for (const r of race.racers) {
+        if (r.eliminated || r.finished || Math.hypot(r.x - p.x, r.y - p.y) > 25) continue;
+        if (!r.item) {
+          r.item = p.type;
+          r.itemRoulette = r.ai ? 0 : 0.42;
+          r.itemTimer = 0.7 + race.rand() * 1.4;
+          race.events.push({ type:'pickup', id:r.item, racer:r.id });
+        }
+        p.cooldown = 3.2;
+        p.type = POWERUPS[Math.floor(race.rand() * POWERUPS.length)].id;
+        break;
+      }
     });
   }
 

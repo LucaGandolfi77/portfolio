@@ -24,52 +24,54 @@
   data-languages="en,it" data-heading="div"></header>
 
 <div id="app">
-  <canvas id="gameCanvas" aria-label="Game world"></canvas>
+  <div class="stage" id="stage">
+    <canvas id="gameCanvas" aria-label="Game world"></canvas>
 
-  <div class="hud hidden" id="hud">
-    <div class="hud-top glass">
-      <div class="stat"><span class="star">★</span><b id="starCount">0/15</b></div>
-      <div class="stat"><span>👻</span><b id="spiritCount">0/5</b></div>
-      <div class="realm" id="realmName">—</div>
-      <button class="round" id="btnPause" type="button" aria-label="Pause">⏸</button>
+    <div class="hud hidden" id="hud">
+      <div class="hud-top glass">
+        <div class="stat"><span class="star">★</span><b id="starCount">0/15</b></div>
+        <div class="stat"><span>👻</span><b id="spiritCount">0/5</b></div>
+        <div class="realm" id="realmName">—</div>
+        <button class="round" id="btnPause" type="button" aria-label="Pause">⏸</button>
+      </div>
+      <div class="charge-wrap hidden" id="chargeWrap">
+        <span data-i18n="calm">Calma lo spirito</span>
+        <div class="charge"><i id="chargeFill"></i></div>
+      </div>
+      <button class="lantern" id="lanternBtn" type="button" data-act="lantern">
+        <span>🏮</span><small data-i18n="hold">Tieni premuto</small>
+      </button>
+      <div class="hint" data-i18n="tap">Tocca per muoverti</div>
     </div>
-    <div class="charge-wrap hidden" id="chargeWrap">
-      <span data-i18n="calm">Calma lo spirito</span>
-      <div class="charge"><i id="chargeFill"></i></div>
+
+    <div class="dialogue glass" id="dialogue" role="status" aria-live="polite">
+      <b id="dialogueName">Luma</b>
+      <p id="dialogueText"></p>
+      <span class="dialogue-next">▼</span>
     </div>
-    <button class="lantern" id="lanternBtn" type="button" data-act="lantern">
-      <span>🏮</span><small data-i18n="hold">Tieni premuto</small>
-    </button>
-    <div class="hint" data-i18n="tap">Tocca per muoverti</div>
-  </div>
 
-  <div class="dialogue glass" id="dialogue" role="status" aria-live="polite">
-    <b id="dialogueName">Luma</b>
-    <p id="dialogueText"></p>
-    <span class="dialogue-next">▼</span>
-  </div>
-
-  <div class="menu" id="menu">
-    <div class="menu-card glass">
-      <div class="hero-icon">✨</div>
-      <h1 data-i18n="title">MYSTIC QUEST</h1>
-      <p data-i18n="tagline">Riporta la luce nel cielo</p>
-      <div class="menu-buttons">
-        <button class="tbtn primary big" id="btnContinue" type="button" data-i18n="continue">Continua</button>
-        <button class="tbtn wide" id="btnNew" type="button" data-i18n="newGame">Nuova avventura</button>
-        <div class="btn-row">
-          <button class="tbtn" id="btnRealms" type="button">🗺 <span data-i18n="realms">Regni</span></button>
-          <button class="tbtn" id="btnJournal" type="button">📖 <span data-i18n="journal">Diario</span></button>
-          <button class="tbtn" id="btnSettings" type="button">⚙</button>
-          <button class="tbtn" id="btnHelp" type="button">?</button>
-          <button class="tbtn" id="btnLang" type="button" data-i18n="lang">IT / EN</button>
-          <button class="tbtn" id="btnTheme" type="button" data-i18n="theme">Tema</button>
+    <div class="menu" id="menu">
+      <div class="menu-card glass">
+        <div class="hero-icon">🏮</div>
+        <h1 data-i18n="title">MYSTIC QUEST</h1>
+        <p data-i18n="tagline">Riporta la luce nel cielo</p>
+        <div class="menu-buttons">
+          <button class="tbtn primary big" id="btnContinue" type="button" data-i18n="continue">Continua</button>
+          <button class="tbtn wide" id="btnNew" type="button" data-i18n="newGame">Nuova avventura</button>
+          <div class="btn-row">
+            <button class="tbtn" id="btnRealms" type="button">🗺 <span data-i18n="realms">Regni</span></button>
+            <button class="tbtn" id="btnJournal" type="button">📖 <span data-i18n="journal">Diario</span></button>
+            <button class="tbtn" id="btnSettings" type="button">⚙</button>
+            <button class="tbtn" id="btnHelp" type="button">?</button>
+            <button class="tbtn" id="btnLang" type="button" data-i18n="lang">IT / EN</button>
+            <button class="tbtn" id="btnTheme" type="button" data-i18n="theme">Tema</button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div id="toasts" aria-live="polite"></div>
+    <div id="toasts" aria-live="polite"></div>
+  </div>
 </div>
 
 <div class="modal" id="realmsModal" role="dialog" aria-modal="true">

@@ -1,6 +1,6 @@
 /* Neon Kart — fixed-step race loop and orchestration */
 
-import { KARTS, TRACKS, MODES, STEP, MODE_BY_ID } from './config.js';
+import { KARTS, TRACKS, MODES, POWERUPS, STEP, MODE_BY_ID } from './config.js';
 import { detect, initLang, setLang, getLang, t } from './i18n.js';
 import { loadProfile, saveProfile } from './storage.js';
 import { available, recordRace, bestTime } from './core/progression.js';
@@ -105,7 +105,21 @@ function handleEvents() {
       sfx.lap();
       ui.raceToast(t('lapTime') + ' ' + (ev.lap) + ' · ' + ui.fmt(ev.time));
     }
-    if (ev.type === 'powerup' && ev.racer === 'player') { sfx.pickup(); ui.raceToast(ev.id.toUpperCase()); }
+    if (ev.type === 'pickup' && ev.racer === 'player') {
+      sfx.pickup();
+      const def = POWERUPS.find(p => p.id === ev.id);
+      ui.raceToast((def?.icon || '🎁') + ' ' + (def?.[getLang()] || ev.id));
+    }
+    if (ev.type === 'powerup' && ev.racer === 'player') {
+      sfx.beep(720, 0.14, 'triangle', 0.05, 220);
+      const def = POWERUPS.find(p => p.id === ev.id);
+      ui.raceToast((def?.icon || '') + ' ' + (def?.[getLang()] || ev.id).toUpperCase());
+    }
+    if (ev.type === 'boostpad' && ev.racer === 'player') {
+      sfx.beep(640, 0.14, 'sawtooth', 0.04, 300);
+      ui.raceToast('⚡ ' + t('boostPad'));
+    }
+    if (ev.type === 'hit' && ev.racer === 'player') { sfx.crash(); sfx.vibrate(80); }
     if (ev.type === 'eliminated' && ev.racer === 'player') ui.raceToast(t('lost'));
     if (ev.type === 'over') finishRace();
   }
@@ -178,6 +192,8 @@ document.querySelectorAll('[data-quality]').forEach(b => b.classList.toggle('on'
 
 ui.initUI({
   start:startRace, pause, restart:startRace, quit,
+  useItem: () => input.triggerItem(),
+  help: () => { if (race && race.phase !== 'over') paused = true; ui.showModal('helpModal'); },
   tab: name => { tab = name; renderMenu(); },
   nav: dir => {
     const l = lists()[tab];
@@ -211,4 +227,18 @@ addEventListener('pagehide', () => saveProfile(profile));
 
 renderMenu();
 requestAnimationFrame(frame);
+try {
+  if (!localStorage.getItem('pf.kart.tutorialSeen')) {
+    localStorage.setItem('pf.kart.tutorialSeen', '1');
+    ui.showModal('helpModal');
+  }
+} catch (e) {}
+const helpModal = $('helpModal');
+if (helpModal) {
+  helpModal.addEventListener('click', e => {
+    if (e.target === helpModal || e.target.closest('[data-close="helpModal"]')) {
+      if (race && race.phase !== 'over' && !$('pauseModal').classList.contains('on')) paused = false;
+    }
+  });
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

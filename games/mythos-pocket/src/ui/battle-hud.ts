@@ -1,0 +1,418 @@
+import { planAiTurn } from '../core/ai.ts';
+import {
+  canStageCard,
+  createBattleState,
+  getCardCurrentPower,
+  getLanePower,
+  resolveTurn,
+  respondToSurge,
+  retreatMatch,
+  stageCard,
+  triggerSurge,
+  unstageLastCard,
+} from '../core/battle-state.ts';
+import { generateDraftOffers, STARTER_DECK_IDS, validateDeck } from '../core/collection.ts';
+import { getDailyDateKey } from '../core/rng.ts';
+import { AI_PERSONAS, type AiPersonaId } from '../data/campaign.ts';
+import { CARD_MAP, type CardDef } from '../data/cards.ts';
+import { LOCATION_MAP } from '../data/locations.ts';
+import { PANTHEONS } from '../data/pantheons.ts';
+import { getLocale, t } from '../i18n/index.ts';
+import { nativeBridge } from '../platform/native-bridge.ts';
+import { synthSfx } from '../audio/synth-sfx.ts';
+import type { AppContext } from './app-context.ts';
+
+let selectedPersona: AiPersonaId = 'strategos';
+let selectedHandCardId: string | null = null;
+let draftState: { offers: CardDef[][]; picked: string[] } | null = null;
+let rewardGrantedForMatch = false;
+
+export function resetBattleRewardFlag(): void {
+  rewardGrantedForMatch = false;
+}
+
+export function renderBattleScreen(container: HTMLElement, ctx: AppContext): void {
+  const lang = getLocale();
+
+  // If Draft in progress
+  if (draftState && !ctx.match) {
+    container.className = 'screen-body';
+    const round = draftState.picked.length;
+    if (round < 12) {
+      const triplet = draftState.offers[round];
+      container.innerHTML = `
+        <div class="panel">
+          <div style="font-weight:800;color:var(--gold)">${t('battle.draftPick', { n: round + 1 })}</div>
+        </div>
+        ${triplet
+          .map((c) => {
+            const pal = PANTHEONS[c.pantheon];
+            return `
+              <button class="panel" data-pick="${c.id}" style="width:100%;text-align:left;cursor:pointer;border-color:${pal.accentHex}">
+                <div style="display:flex;justify-content:space-between;font-weight:800;color:${pal.accentHex}">
+                  <span>${c.name[lang]} · ${c.title[lang]}</span>
+                  <span>${c.cost}⚡ / ${c.power}⚔</span>
+                </div>
+                <div style="font-size:0.78rem;color:var(--text);margin-top:4px">${c.abilityText[lang]}</div>
+              </button>
+            `;
+          })
+          .join('')}
+      `;
+      container.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
+        b.addEventListener('click', () => {
+          draftState!.picked.push(b.dataset.pick!);
+          renderBattleScreen(container, ctx);
+        });
+      });
+      return;
+    } else {
+      const draftedDeck = [...draftState.picked];
+      draftState = null;
+      const aiDeck = [...STARTER_DECK_IDS];
+      const state = createBattleState({ playerDeckIds: draftedDeck, aiDeckIds: aiDeck });
+      ctx.startMatch({
+        mode: 'draft',
+        persona: 'strategos',
+        draftWins: 0,
+        draftLosses: 0,
+        draftDeckIds: draftedDeck,
+        state,
+      });
+      return;
+    }
+  }
+
+  // Hub view if no active match
+  if (!ctx.match) {
+    ctx.board3D.setVisible(false);
+    container.className = 'screen-body';
+    const activeDeck = ctx.profile.decks[ctx.profile.activeDeckIndex];
+    const deckOk = validateDeck(activeDeck, ctx.profile.ownedCounts).valid;
+    const playerDeckIds = deckOk ? activeDeck : STARTER_DECK_IDS;
+    const today = getDailyDateKey();
+    const dailyDone = ctx.profile.dailyCompletedDates.includes(today);
+
+    container.innerHTML = `
+      <div class="panel">
+        <div style="font-weight:800;font-size:1rem;color:var(--gold);margin-bottom:4px">${t('battle.title')}</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">${t('battle.selectAi')}</div>
+        <div class="chip-row">
+          ${(['acolyte', 'strategos', 'oracle'] as AiPersonaId[])
+            .map(
+              (pid) => `
+            <button class="chip ${selectedPersona === pid ? 'active' : ''}" data-persona="${pid}">
+              ${AI_PERSONAS[pid].name[lang]}
+            </button>`
+            )
+            .join('')}
+        </div>
+        <button class="btn btn-primary" id="startQuickBtn" style="width:100%">⚔️ ${t('battle.startDuel')}</button>
+      </div>
+
+      <div class="panel">
+        <div style="font-weight:800;color:var(--cyan);margin-bottom:4px">🎲 ${t('battle.draftArena')}</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">${t('battle.draftComplete')}</div>
+        <button class="btn btn-cyan" id="startDraftBtn" style="width:100%">${t('battle.draftArena')}</button>
+      </div>
+
+      <div class="panel">
+        <div style="font-weight:800;color:var(--mythic);margin-bottom:4px">🔮 ${t('battle.dailyOracle')}</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">${t('battle.dailySeed', { date: today })} ${dailyDone ? '· ✓' : ''}</div>
+        <button class="btn" id="startDailyBtn" style="width:100%">${t('battle.dailyOracle')}</button>
+      </div>
+    `;
+
+    container.querySelectorAll<HTMLButtonElement>('[data-persona]').forEach((b) => {
+      b.addEventListener('click', () => {
+        selectedPersona = b.dataset.persona as AiPersonaId;
+        renderBattleScreen(container, ctx);
+      });
+    });
+
+    container.querySelector('#startQuickBtn')?.addEventListener('click', () => {
+      rewardGrantedForMatch = false;
+      const state = createBattleState({
+        playerDeckIds,
+        aiDeckIds: STARTER_DECK_IDS,
+      });
+      ctx.startMatch({ mode: 'quick', persona: selectedPersona, state });
+    });
+
+    container.querySelector('#startDraftBtn')?.addEventListener('click', () => {
+      rewardGrantedForMatch = false;
+      draftState = { offers: generateDraftOffers(Date.now()), picked: [] };
+      renderBattleScreen(container, ctx);
+    });
+
+    container.querySelector('#startDailyBtn')?.addEventListener('click', () => {
+      rewardGrantedForMatch = false;
+      const state = createBattleState({
+        playerDeckIds,
+        aiDeckIds: STARTER_DECK_IDS,
+        seed: `daily_${today}`,
+      });
+      ctx.startMatch({
+        mode: 'daily',
+        persona: 'oracle',
+        dailyDate: today,
+        state,
+      });
+    });
+    return;
+  }
+
+  // Active Battle HUD
+  const match = ctx.match;
+  const st = match.state;
+  ctx.board3D.setVisible(true);
+  ctx.board3D.setSurgeLevel(st.stakes);
+  container.className = 'screen-body';
+
+  // Apply end-of-match rewards once
+  if (st.phase === 'finished' && st.result && !rewardGrantedForMatch) {
+    rewardGrantedForMatch = true;
+    ctx.profile.seals = Math.max(0, ctx.profile.seals + st.result.sealsDelta);
+    if (st.result.winner === 'player') {
+      synthSfx.playVictory(true);
+      nativeBridge.hapticImpact('success');
+      if (match.mode === 'campaign' && match.stage) {
+        if (!ctx.profile.clearedStages.includes(match.stage.id)) {
+          ctx.profile.clearedStages.push(match.stage.id);
+          ctx.profile.packsAvailable += 1;
+        } else {
+          ctx.profile.stardust += 35;
+        }
+      }
+      if (match.mode === 'daily' && match.dailyDate) {
+        if (!ctx.profile.dailyCompletedDates.includes(match.dailyDate)) {
+          ctx.profile.dailyCompletedDates.push(match.dailyDate);
+          ctx.profile.stardust += 50;
+        }
+      }
+    } else {
+      synthSfx.playVictory(false);
+    }
+    ctx.saveProfile();
+  }
+
+  const spent = st.staged.player.reduce((s, p) => s + (CARD_MAP[p.cardId]?.cost ?? 0), 0);
+  const availEnergy = st.players.player.energy - spent;
+  const nextStakes = Math.min(8, st.stakes * 2);
+
+  container.innerHTML = `
+    <div class="panel" style="padding:8px 10px;margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:800;color:var(--gold)">${t('battle.turn', { t: st.turn })}</span>
+        <span class="pill" style="background:rgba(29,78,216,0.35);border-color:var(--cyan)">⚡ ${availEnergy}/${st.players.player.energy}</span>
+        <span class="pill" style="background:rgba(124,58,237,0.35);border-color:var(--mythic)">💎 ${st.stakes} ${t('app.seals')}</span>
+      </div>
+    </div>
+
+    ${
+      st.phase === 'awaiting_surge_response'
+        ? `
+      <div class="panel" style="border-color:var(--mythic);text-align:center">
+        <div style="font-weight:800;color:var(--mythic);margin-bottom:6px">${t('battle.surgeAccept')}</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" id="acceptSurgeBtn" style="flex:1">✓ Accept (×2)</button>
+          <button class="btn btn-danger" id="declineSurgeBtn" style="flex:1">${t('battle.retreat')}</button>
+        </div>
+      </div>`
+        : ''
+    }
+
+    ${
+      st.phase === 'finished' && st.result
+        ? `
+      <div class="panel" style="text-align:center;border-color:${st.result.winner === 'player' ? 'var(--success)' : 'var(--danger)'}">
+        <div style="font-size:1.15rem;font-weight:800;color:${st.result.winner === 'player' ? 'var(--success)' : 'var(--danger)'}">
+          ${
+            st.result.retreatedBy
+              ? t('battle.retreated')
+              : st.result.winner === 'player'
+              ? t('battle.victory')
+              : st.result.winner === 'ai'
+              ? t('battle.defeat')
+              : t('battle.draw')
+          }
+        </div>
+        <div style="font-size:0.82rem;margin:4px 0">
+          ${st.result.playerLanesWon} - ${st.result.aiLanesWon} ·
+          ${
+            st.result.sealsDelta >= 0
+              ? t('battle.sealsWon', { n: st.result.sealsDelta })
+              : t('battle.sealsLost', { n: Math.abs(st.result.sealsDelta) })
+          }
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-primary" id="backHubBtn" style="flex:1">${t('battle.backToHub')}</button>
+        </div>
+      </div>`
+        : ''
+    }
+
+    <div class="battle-lanes">
+      ${st.lanes
+        .map((lane, lIdx) => {
+          const loc = LOCATION_MAP[lane.effectiveLocationId];
+          const pPow = getLanePower(st, lIdx, 'player');
+          const aPow = getLanePower(st, lIdx, 'ai');
+          const stagedHere = st.staged.player.filter((s) => s.lane === lIdx);
+          const canDrop =
+            selectedHandCardId !== null &&
+            canStageCard(st, 'player', selectedHandCardId, lIdx).ok;
+
+          return `
+            <div class="lane-col ${canDrop ? 'selectable' : ''}" data-lane="${lIdx}">
+              <div class="lane-slots">
+                ${lane.cards.ai
+                  .map(
+                    (c) => `
+                  <div class="mini-card">
+                    <span>${c.def.name[lang].slice(0, 8)}</span>
+                    <span style="color:var(--gold)">${getCardCurrentPower(st, c)}⚔</span>
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+
+              <div class="lane-power-bar">
+                <span style="color:${aPow > pPow ? '#f87171' : 'var(--muted)'}">${aPow}</span>
+                <span style="color:${pPow > aPow ? 'var(--success)' : 'var(--muted)'}">${pPow}</span>
+              </div>
+
+              <div class="lane-header" style="border:1px solid ${lane.revealed ? loc.accentHex : '#334155'}">
+                <div style="font-weight:800;color:${lane.revealed ? loc.accentHex : 'var(--muted)'}">
+                  ${lane.revealed ? loc.name[lang] : t('battle.unrevealed', { t: lIdx + 1 })}
+                </div>
+                <div style="font-size:0.58rem;color:var(--muted)">
+                  ${lane.revealed ? loc.description[lang] : ''}
+                </div>
+              </div>
+
+              <div class="lane-slots">
+                ${lane.cards.player
+                  .map(
+                    (c) => `
+                  <div class="mini-card">
+                    <span>${c.def.name[lang].slice(0, 8)}</span>
+                    <span style="color:var(--success)">${getCardCurrentPower(st, c)}⚔</span>
+                  </div>`
+                  )
+                  .join('')}
+                ${stagedHere
+                  .map((s) => {
+                    const def = CARD_MAP[s.cardId];
+                    return `
+                    <div class="mini-card staged">
+                      <span>${def.name[lang].slice(0, 8)}</span>
+                      <span style="color:var(--gold)">${def.power}⚔</span>
+                    </div>`;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+
+    ${
+      st.phase === 'planning'
+        ? `
+      <div class="hand-strip">
+        ${st.players.player.hand
+          .map((card) => {
+            const isStaged = st.staged.player.some((s) => s.cardId === card.id);
+            if (isStaged) return '';
+            const affordable = card.cost <= availEnergy;
+            return `
+              <button class="hand-card ${selectedHandCardId === card.id ? 'selected' : ''}" data-hand="${card.id}" style="${affordable ? '' : 'opacity:0.45'}">
+                <div style="display:flex;justify-content:space-between;font-weight:800">
+                  <span style="color:var(--cyan)">${card.cost}⚡</span>
+                  <span style="color:var(--gold)">${card.power}⚔</span>
+                </div>
+                <div style="font-weight:700;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${card.name[lang]}</div>
+                <div style="font-size:0.58rem;color:var(--muted);line-height:1.15">${card.abilityText[lang].slice(0, 38)}</div>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+
+      <div style="display:flex;gap:6px;margin-top:4px">
+        <button class="btn btn-danger" id="retreatBtn" style="padding:8px 10px">${t('battle.retreat')}</button>
+        <button class="btn" id="undoBtn" ${st.staged.player.length === 0 ? 'disabled' : ''}>↩ ${t('battle.undo')}</button>
+        <button class="btn btn-cyan" id="surgeBtn" ${st.players.player.hasSurged || st.stakes >= 8 ? 'disabled' : ''}>
+          ${st.stakes >= 8 ? t('battle.surgeMax', { n: 8 }) : t('battle.surge', { n: st.stakes, next: nextStakes })}
+        </button>
+        <button class="btn btn-primary" id="endTurnBtn" style="flex:1">${t('battle.endTurn')}</button>
+      </div>`
+        : ''
+    }
+  `;
+
+  container.querySelectorAll<HTMLButtonElement>('[data-hand]').forEach((b) => {
+    b.addEventListener('click', () => {
+      selectedHandCardId = selectedHandCardId === b.dataset.hand ? null : b.dataset.hand!;
+      renderBattleScreen(container, ctx);
+    });
+  });
+
+  container.querySelectorAll<HTMLElement>('[data-lane]').forEach((col) => {
+    col.addEventListener('click', () => {
+      if (!selectedHandCardId) return;
+      const laneIdx = Number(col.dataset.lane);
+      if (stageCard(st, 'player', selectedHandCardId, laneIdx)) {
+        synthSfx.playCardSlam();
+        nativeBridge.hapticImpact('light');
+        selectedHandCardId = null;
+        renderBattleScreen(container, ctx);
+      }
+    });
+  });
+
+  container.querySelector('#undoBtn')?.addEventListener('click', () => {
+    unstageLastCard(st, 'player');
+    renderBattleScreen(container, ctx);
+  });
+
+  container.querySelector('#surgeBtn')?.addEventListener('click', () => {
+    if (triggerSurge(st, 'player')) {
+      synthSfx.playSurgeOrb();
+      nativeBridge.hapticImpact('heavy');
+      renderBattleScreen(container, ctx);
+    }
+  });
+
+  container.querySelector('#retreatBtn')?.addEventListener('click', () => {
+    retreatMatch(st, 'player');
+    renderBattleScreen(container, ctx);
+  });
+
+  container.querySelector('#acceptSurgeBtn')?.addEventListener('click', () => {
+    respondToSurge(st, true);
+    renderBattleScreen(container, ctx);
+  });
+
+  container.querySelector('#declineSurgeBtn')?.addEventListener('click', () => {
+    respondToSurge(st, false);
+    renderBattleScreen(container, ctx);
+  });
+
+  container.querySelector('#endTurnBtn')?.addEventListener('click', () => {
+    selectedHandCardId = null;
+    planAiTurn(st, match.persona);
+    if (st.phase === 'planning') {
+      resolveTurn(st);
+    }
+    renderBattleScreen(container, ctx);
+  });
+
+  container.querySelector('#backHubBtn')?.addEventListener('click', () => {
+    ctx.match = null;
+    ctx.board3D.setVisible(false);
+    renderBattleScreen(container, ctx);
+  });
+}

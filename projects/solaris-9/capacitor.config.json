@@ -1,0 +1,16 @@
+{
+  "appId": "com.lucagandolfi.solaris9",
+  "appName": "SOLARIS-9: The Last Gardener",
+  "webDir": "site",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#050811",
+      "showSpinner": false
+    }
+  }
+}

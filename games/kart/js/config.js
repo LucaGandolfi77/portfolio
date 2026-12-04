@@ -64,18 +64,18 @@ export const TRACKS = [
 ];
 
 export const MODES = [
-  { id:'grandprix', en:'Grand Prix', it:'Gran Premio', laps:3, rivals:6, powerups:false, stars:0 },
+  { id:'grandprix', en:'Grand Prix', it:'Gran Premio', laps:3, rivals:6, powerups:true, stars:0 },
   { id:'time', en:'Time Trial', it:'Prova a Tempo', laps:3, rivals:0, powerups:false, stars:0 },
   { id:'knockout', en:'Knockout', it:'Knockout', laps:5, rivals:5, powerups:true, stars:3 },
   { id:'rush', en:'Turbo Rush', it:'Turbo Rush', laps:2, rivals:5, powerups:true, stars:5 }
 ];
 
 export const POWERUPS = [
-  { id:'turbo', en:'Turbo', it:'Turbo', icon:'🔥', color:'#ff9d3d' },
-  { id:'shield', en:'Shield', it:'Scudo', icon:'🛡️', color:'#5aa9ff' },
-  { id:'freeze', en:'Freeze', it:'Gelo', icon:'❄️', color:'#9be7ff' },
-  { id:'rocket', en:'Rocket', it:'Razzo', icon:'🚀', color:'#ff5d6c' },
-  { id:'oil', en:'Oil', it:'Olio', icon:'🛢️', color:'#2b2b35' }
+  { id:'turbo', en:'Turbo Mushroom', it:'Fungo Turbo', icon:'🍄', color:'#ff9d3d' },
+  { id:'shield', en:'Star Shield', it:'Stella Scudo', icon:'⭐', color:'#ffd166' },
+  { id:'freeze', en:'Ice Bolt', it:'Onda Gelo', icon:'❄️', color:'#7be3ff' },
+  { id:'rocket', en:'Homing Bolt', it:'Razzo Guida', icon:'🚀', color:'#ff5d6c' },
+  { id:'oil', en:'Banana Slick', it:'Buccia / Olio', icon:'🍌', color:'#f7d046' }
 ];
 
 export const STR = {
@@ -90,10 +90,23 @@ export const STR = {
     lapTime:'Giro', total:'Totale', newBest:'Nuovo record!', stars:'Stelle',
     unlock:'Sbloccato!', locked:'Bloccato', select:'Seleziona', drift:'Deriva',
     brake:'Freno', boost:'Nitro', steer:'Sterzo', hold:'Tieni premuto',
-    helpText:'Sterza con A/D o con i pulsanti a schermo. Tieni premuto DRIFT in curva per caricare il mini-turbo. Tocca NITRO per lo scatto. Spazio = drift, Shift = nitro, Esc = pausa.',
+    helpText:'Desktop: A/D o Frecce per sterzare, W/Su gas, S/Giù freno, Spazio per derapare (carica le scintille per il mini-turbo!), Shift/E/Invio per usare l\'oggetto o il Nitro, Esc pausa. Touch: usa i pulsanti a schermo.',
     arrow:'Freccia', left:'Sinistra', right:'Destra', ok:'OK', close:'Chiudi',
     rank:'Classifica', ghost:'Ghost', split:'Split', tryAgain:'Riprova',
-    champions:'Campionato', unlocked:'sbloccati', none:'—'
+    champions:'Campionato', unlocked:'sbloccati', none:'—',
+    item:'Oggetto', useItem:'Usa oggetto', itemReady:'Oggetto pronto!',
+    desktopHint:'A/D o ←/→ Sterzo · Spazio Drift · Shift/E/Invio Oggetto/Nitro · S/↓ Freno · Esc Pausa',
+    tutorialTitle:'Come si gioca',
+    tutSteerTitle:'Controlli',
+    tutSteerDesc:'Desktop: A/D o ←/→ per sterzare, W/↑ gas, S/↓ freno. Touch: usa i pad ai lati.',
+    tutDriftTitle:'Derapata & Mini-Turbo',
+    tutDriftDesc:'Tieni premuto SPAZIO (o 💨) in curva: le scintille passano da Blu → Arancio → Viola. Rilascia per lo scatto!',
+    tutItemTitle:'Cubi ? & Oggetti',
+    tutItemDesc:'Passa nei cubi ? in pista per prendere oggetti Mario Kart. Premi SHIFT, E o INVIO (o tocca l\'oggetto) per lanciarli!',
+    tutBoostTitle:'Pedane Turbo & Nitro',
+    tutBoostDesc:'Passa sulle frecce >>> luminose per un turbo istantaneo, oppure tieni SHIFT (senza oggetto) per il Nitro.',
+    tutGotIt:'Capito, si parte!',
+    boostPad:'TURBO!'
   },
   en: {
     skip:'Skip to content', title:'NEON KART', tagline:'Race, drift, win',
@@ -106,10 +119,23 @@ export const STR = {
     lapTime:'Lap', total:'Total', newBest:'New record!', stars:'Stars',
     unlock:'Unlocked!', locked:'Locked', select:'Select', drift:'Drift',
     brake:'Brake', boost:'Nitro', steer:'Steer', hold:'Hold',
-    helpText:'Steer with A/D or the on-screen buttons. Hold DRIFT in corners to charge a mini-turbo. Tap NITRO for a speed burst. Space = drift, Shift = nitro, Esc = pause.',
+    helpText:'Desktop: A/D or Arrows to steer, W/Up gas, S/Down brake, Space to drift (charge sparks for a mini-turbo!), Shift/E/Enter to use item or Nitro, Esc pause. Touch: use the on-screen pads.',
     arrow:'Arrow', left:'Left', right:'Right', ok:'OK', close:'Close',
     rank:'Standings', ghost:'Ghost', split:'Split', tryAgain:'Try again',
-    champions:'Championship', unlocked:'unlocked', none:'—'
+    champions:'Championship', unlocked:'unlocked', none:'—',
+    item:'Item', useItem:'Use item', itemReady:'Item ready!',
+    desktopHint:'A/D or ←/→ Steer · Space Drift · Shift/E/Enter Item/Nitro · S/↓ Brake · Esc Pause',
+    tutorialTitle:'How to Play',
+    tutSteerTitle:'Controls',
+    tutSteerDesc:'Desktop: A/D or ←/→ to steer, W/↑ gas, S/↓ brake. Touch: use the side pads.',
+    tutDriftTitle:'Drift & Mini-Turbo',
+    tutDriftDesc:'Hold SPACE (or 💨) in corners: sparks charge Blue → Orange → Purple. Release for a speed burst!',
+    tutItemTitle:'? Item Boxes',
+    tutItemDesc:'Drive through ? boxes on the track to grab Mario-Kart items. Press SHIFT, E or ENTER (or tap the item) to use!',
+    tutBoostTitle:'Boost Pads & Nitro',
+    tutBoostDesc:'Hit glowing >>> pads for instant turbo, or hold SHIFT (when no item is held) to burn Nitro.',
+    tutGotIt:'Got it, let\'s race!',
+    boostPad:'BOOST!'
   }
 };
 

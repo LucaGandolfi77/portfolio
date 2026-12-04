@@ -9,9 +9,9 @@
     --border: #d4af37;
     --shadow: rgba(212, 175, 55, 0.35);
     --font: 'Arial', sans-serif;
-    --header-height: 56px;
+    --header-height: 48px;
     color-scheme: dark;
-    --nav-height: 76px;
+    --nav-height: 60px;
 }
 
 /* ===== Theme Variants ===== */
@@ -49,7 +49,9 @@
 }
 
 html, body {
+    width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     font-family: var(--font);
     background: var(--bg);
@@ -67,11 +69,13 @@ html, body {
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding-top: env(safe-area-inset-top);
+    overflow: hidden;
+    padding-top: calc(var(--site-top-bar-height, 0px) + env(safe-area-inset-top));
     padding-bottom: env(safe-area-inset-bottom);
 }
 
 header {
+    flex-shrink: 0;
     height: var(--header-height);
     padding: 0 16px;
     display: flex;
@@ -116,20 +120,26 @@ h1 {
 
 main {
     flex: 1;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 6px;
+    padding: 4px;
     position: relative;
     min-height: 0;
+    overflow: hidden;
 }
 
 #game-canvas {
+    display: block;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+    width: auto;
+    height: auto;
     max-width: 100%;
     max-height: 100%;
+    aspect-ratio: 2 / 3;
     background: var(--grid);
     border: 2px solid var(--border);
     border-radius: 8px;
@@ -224,6 +234,7 @@ main {
 }
 
 nav.controls {
+    flex-shrink: 0;
     height: var(--nav-height);
     padding: 6px 10px;
     display: flex;
@@ -522,8 +533,8 @@ nav.controls {
 /* ===== Mobile ===== */
 @media (max-width: 768px) {
     :root {
-        --header-height: 48px;
-        --nav-height: 66px;
+        --header-height: 44px;
+        --nav-height: 56px;
     }
 
     h1 { font-size: 0.95rem; letter-spacing: 1px; }
@@ -534,7 +545,7 @@ nav.controls {
     .panel { padding: 18px 14px; }
     .panel h2 { font-size: 1.3rem; margin-bottom: 8px; }
     .panel p { margin-bottom: 12px; font-size: 0.85rem; }
-    main { padding: 4px; }
+    main { padding: 2px; }
     .controls-hint { padding: 8px 10px; bottom: 6px; }
     .controls-hint p { font-size: 0.64rem; }
     .ability-btn { right: 8px; bottom: 8px; min-width: 78px; font-size: 0.62rem; padding: 7px 10px; }

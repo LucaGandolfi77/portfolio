@@ -4,21 +4,46 @@ import { WORLD, POWERUPS } from './config.js';
 const QUALITY_SCALE = { low:0.4, high:0.65 };
 
 function makeKartSprite(color) {
-  const c = document.createElement('canvas'); c.width = 44; c.height = 60;
+  const c = document.createElement('canvas'); c.width = 52; c.height = 68;
   const x = c.getContext('2d');
-  x.fillStyle = 'rgba(0,0,0,.35)';
-  x.beginPath(); x.ellipse(22, 50, 16, 5, 0, 0, 7); x.fill();
-  x.fillStyle = '#151b2b';
-  x.fillRect(6, 14, 8, 18); x.fillRect(30, 14, 8, 18);
-  x.fillRect(5, 38, 9, 16); x.fillRect(30, 38, 9, 16);
-  const g = x.createLinearGradient(0, 8, 0, 52);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, color); g.addColorStop(1, '#101828');
+  /* ground shadow */
+  x.fillStyle = 'rgba(0,0,0,.42)';
+  x.beginPath(); x.ellipse(26, 54, 19, 7, 0, 0, Math.PI * 2); x.fill();
+  /* 4 chunky racing tires with rims */
+  const wheel = (wx, wy, ww, wh) => {
+    x.fillStyle = '#111622';
+    x.beginPath(); x.roundRect(wx, wy, ww, wh, 3); x.fill();
+    x.fillStyle = '#3c4966';
+    x.fillRect(wx + 2, wy + 3, ww - 4, wh - 6);
+  };
+  wheel(5, 13, 9, 17); wheel(38, 13, 9, 17);
+  wheel(4, 39, 10, 19); wheel(38, 39, 10, 19);
+  /* rear spoiler wing */
+  x.fillStyle = '#101828';
+  x.fillRect(10, 52, 32, 6);
+  x.fillStyle = color;
+  x.fillRect(11, 53, 30, 3);
+  /* sculpted kart body + sidepods */
+  const g = x.createLinearGradient(0, 7, 0, 54);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.26, color); g.addColorStop(1, '#121b2e');
   x.fillStyle = g;
-  x.beginPath(); x.moveTo(22, 5); x.lineTo(34, 18); x.lineTo(32, 48);
-  x.lineTo(12, 48); x.lineTo(10, 18); x.closePath(); x.fill();
-  x.fillStyle = '#0b1224'; x.fillRect(14, 20, 16, 12);
-  x.fillStyle = '#ffffff'; x.fillRect(13, 8, 6, 4); x.fillRect(25, 8, 6, 4);
-  x.fillStyle = '#ff4d5e'; x.fillRect(13, 45, 5, 3); x.fillRect(26, 45, 5, 3);
+  x.beginPath();
+  x.moveTo(26, 5); x.lineTo(35, 16); x.lineTo(39, 32); x.lineTo(36, 50);
+  x.lineTo(16, 50); x.lineTo(13, 32); x.lineTo(17, 16);
+  x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.stroke();
+  /* cockpit + driver helmet */
+  x.fillStyle = '#090f1e';
+  x.beginPath(); x.ellipse(26, 33, 8, 10, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#f8fafc';
+  x.beginPath(); x.arc(26, 32, 6.2, 0, Math.PI * 2); x.fill();
+  x.fillStyle = color;
+  x.fillRect(22, 27, 8, 3);
+  x.fillStyle = '#00d4ff';
+  x.beginPath(); x.ellipse(26, 30.5, 4.5, 2.2, 0, 0, Math.PI * 2); x.fill();
+  /* headlights & taillights */
+  x.fillStyle = '#ffffff'; x.fillRect(17, 9, 5, 3.5); x.fillRect(30, 9, 5, 3.5);
+  x.fillStyle = '#ff4d5e'; x.fillRect(17, 48, 5, 3); x.fillRect(30, 48, 5, 3);
   return c;
 }
 
@@ -57,39 +82,79 @@ export class Renderer {
     const x = c.getContext('2d');
     x.scale(scale, scale);
     x.fillStyle = track.def.ground; x.fillRect(0, 0, WORLD.w, WORLD.h);
-    /* subtle texture */
-    x.globalAlpha = 0.06; x.fillStyle = '#ffffff';
-    for (let i = 0; i < 140; i++) {
-      const px = (i * 137) % WORLD.w, py = (i * 311) % WORLD.h;
-      x.fillRect(px, py, 12, 3);
+    /* theme scenery & subtle ground texture */
+    const theme = track.def.theme || 'grass';
+    for (let i = 0; i < 160; i++) {
+      const px = (i * 193 + 47) % WORLD.w, py = (i * 317 + 83) % WORLD.h;
+      if (track.isRoad(px, py)) continue;
+      if (theme === 'grass') {
+        x.fillStyle = i % 3 === 0 ? 'rgba(94,240,168,.12)' : 'rgba(10,25,14,.35)';
+        x.beginPath(); x.arc(px, py, 6 + (i % 8), 0, Math.PI * 2); x.fill();
+      } else if (theme === 'desert') {
+        x.fillStyle = i % 4 === 0 ? 'rgba(255,209,102,.12)' : 'rgba(40,22,8,.28)';
+        x.beginPath(); x.ellipse(px, py, 14, 6, (i % 5) * 0.4, 0, Math.PI * 2); x.fill();
+      } else if (theme === 'night' || theme === 'city') {
+        x.fillStyle = i % 2 ? 'rgba(0,212,255,.08)' : 'rgba(178,141,255,.08)';
+        x.fillRect(px, py, 14 + (i % 12), 14 + (i % 10));
+      } else if (theme === 'ice') {
+        x.fillStyle = 'rgba(200,240,255,.14)';
+        x.beginPath(); x.moveTo(px, py - 8); x.lineTo(px + 8, py + 6); x.lineTo(px - 8, py + 6); x.closePath(); x.fill();
+      } else {
+        x.fillStyle = i % 3 === 0 ? 'rgba(255,93,108,.14)' : 'rgba(0,0,0,.25)';
+        x.fillRect(px, py, 16, 4);
+      }
     }
-    x.globalAlpha = 1;
     x.lineCap = 'round'; x.lineJoin = 'round';
-    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = track.width + 26;
-    x.beginPath();
-    track.points.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
-    x.closePath(); x.stroke();
+    const tracePath = () => {
+      x.beginPath();
+      track.points.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
+      x.closePath();
+    };
+    /* outer shadow */
+    x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = track.width + 34;
+    tracePath(); x.stroke();
+    /* Mario-Kart style red & white racing curbs */
+    x.strokeStyle = '#ffffff'; x.lineWidth = track.width + 18;
+    tracePath(); x.stroke();
+    x.strokeStyle = theme === 'night' || theme === 'city' ? '#00d4ff' : '#ff3d5a';
+    x.lineWidth = track.width + 18;
+    x.setLineDash([22, 22]); tracePath(); x.stroke(); x.setLineDash([]);
+    /* road surface */
     x.strokeStyle = track.def.road; x.lineWidth = track.width;
-    x.stroke();
-    x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 3;
-    x.setLineDash([26, 30]); x.stroke(); x.setLineDash([]);
+    tracePath(); x.stroke();
+    /* center dashed racing line */
+    x.strokeStyle = 'rgba(255,255,255,.26)'; x.lineWidth = 3;
+    x.setLineDash([24, 28]); tracePath(); x.stroke(); x.setLineDash([]);
+    /* checkered start/finish line + gantry posts */
     const s = track.pointAt(0);
     x.save(); x.translate(s.x, s.y); x.rotate(s.angle);
-    for (let i = -4; i < 4; i++) {
-      x.fillStyle = i % 2 ? '#0d1220' : '#ffffff';
-      x.fillRect(i * 13, -track.width / 2, 13, 12);
-      x.fillRect(i * 13, track.width / 2 - 12, 13, 12);
+    const halfW = track.width / 2;
+    const cell = 10;
+    const rows = Math.ceil(track.width / cell);
+    for (let r = 0; r < rows; r++) {
+      for (let col = -1; col <= 1; col++) {
+        x.fillStyle = (r + col) % 2 ? '#0d1220' : '#ffffff';
+        x.fillRect(col * cell, -halfW + r * cell, cell, Math.min(cell, halfW - (-halfW + r * cell)));
+      }
     }
+    x.fillStyle = '#00d4ff';
+    x.fillRect(-6, -halfW - 10, 12, 8);
+    x.fillRect(-6, halfW + 2, 12, 8);
     x.restore();
     this.trackCanvas = c;
 
     const m = document.createElement('canvas'); m.width = 150; m.height = 112;
     const mx = m.getContext('2d');
     mx.scale(150 / WORLD.w, 112 / WORLD.h);
-    mx.strokeStyle = 'rgba(255,255,255,.55)'; mx.lineWidth = 34;
+    mx.lineCap = 'round'; mx.lineJoin = 'round';
+    mx.strokeStyle = 'rgba(0,0,0,.45)'; mx.lineWidth = 48;
     mx.beginPath();
     track.points.forEach((p, i) => i ? mx.lineTo(p.x, p.y) : mx.moveTo(p.x, p.y));
     mx.closePath(); mx.stroke();
+    mx.strokeStyle = 'rgba(255,255,255,.7)'; mx.lineWidth = 32;
+    mx.stroke();
+    mx.fillStyle = '#ff3d5a';
+    mx.beginPath(); mx.arc(s.x, s.y, 26, 0, Math.PI * 2); mx.fill();
     this.miniCanvas = m;
   }
   emit(x, y, color, count = 4, power = 1) {
@@ -125,35 +190,103 @@ export class Renderer {
 
     if (this.trackCanvas) ctx.drawImage(this.trackCanvas, 0, 0, WORLD.w, WORLD.h);
 
-    race.oils.forEach(o => { ctx.fillStyle = 'rgba(10,10,16,.75)'; ctx.beginPath(); ctx.arc(o.x, o.y, 18, 0, 7); ctx.fill(); });
-    race.powerups.forEach(p => {
-      const def = POWERUPS.find(x => x.id === p.type);
-      ctx.fillStyle = def?.color || '#fff';
-      ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, 7); ctx.fill();
-      ctx.fillStyle = '#0a1020'; ctx.font = '16px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(def?.icon || '?', p.x, p.y + 5);
+    const nowSec = performance.now() * 0.001;
+    /* Boost Pads (>>>) */
+    (race.boostPads || []).forEach(pad => {
+      ctx.save(); ctx.translate(pad.x, pad.y); ctx.rotate(pad.angle);
+      ctx.fillStyle = 'rgba(0, 20, 40, .55)';
+      ctx.beginPath(); ctx.roundRect(-22, -14, 44, 28, 6); ctx.fill();
+      for (let i = -1; i <= 1; i++) {
+        const pulse = ((nowSec * 5 - i * 0.35) % 1 + 1) % 1;
+        ctx.strokeStyle = pulse > 0.5 ? '#5ef0a8' : '#00d4ff';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(i * 11 - 4, -8); ctx.lineTo(i * 11 + 4, 0); ctx.lineTo(i * 11 - 4, 8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    /* Hazards (Banana / Oil) */
+    race.oils.forEach(o => {
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = 'rgba(15,15,24,.82)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 17, 13, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,209,102,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🍌', 0, 1);
+      ctx.restore();
+    });
+
+    /* Mario-Kart ? Item Boxes */
+    race.powerups.forEach((p, idx) => {
+      if (p.cooldown > 0) return;
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.rotate(nowSec * 1.8 + idx);
+      const bob = 1 + Math.sin(nowSec * 4 + idx) * 0.08;
+      ctx.scale(bob, bob);
+      const hue = (nowSec * 90 + idx * 55) % 360;
+      ctx.fillStyle = `hsla(${hue}, 90%, 62%, 0.28)`;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `hsl(${hue}, 85%, 56%)`;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-13, -13, 26, 26, 6); ctx.fill(); ctx.stroke();
+      ctx.rotate(-(nowSec * 1.8 + idx));
+      ctx.fillStyle = '#081020'; ctx.font = '900 17px Inter,system-ui';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('?', 0, 1);
+      ctx.restore();
+    });
+
+    /* Homing Bolts / Rockets */
+    (race.projectiles || []).forEach(pr => {
+      ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.angle);
+      ctx.fillStyle = 'rgba(255,93,108,.35)';
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff3d5a';
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -6); ctx.lineTo(-5, 0); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(-7, 0, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     });
 
     const ghost = race.currentGhost;
     if (ghost) {
       ctx.globalAlpha = 0.35;
-      ctx.drawImage(this.sprite('#ffffff'), ghost.x - 22, ghost.y - 30, 44, 60);
+      ctx.save(); ctx.translate(ghost.x, ghost.y); ctx.rotate(ghost.angle + Math.PI / 2);
+      ctx.drawImage(this.sprite('#ffffff'), -26, -34, 52, 68);
+      ctx.restore();
       ctx.globalAlpha = 1;
     }
 
     race.racers.forEach(r => {
       if (r.eliminated) return;
-      ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.angle + Math.PI / 2);
+      ctx.save(); ctx.translate(r.x, r.y);
+      ctx.rotate(r.angle + Math.PI / 2 + (r.oil > 0 ? Math.sin(r.spin || 0) * 0.55 : 0));
       if (r.shield > 0) {
-        ctx.strokeStyle = 'rgba(90,169,255,.8)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 28, 0, 7); ctx.stroke();
+        const hue = (nowSec * 240) % 360;
+        ctx.strokeStyle = `hsla(${hue}, 95%, 65%, .9)`; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.stroke();
       }
       if (r.boost > 0 || r.nitroOn) {
         ctx.fillStyle = r.nitroOn ? '#ff9d3d' : '#5ef0a8';
-        ctx.beginPath(); ctx.moveTo(-7, 24); ctx.lineTo(0, 46 + Math.random() * 12); ctx.lineTo(7, 24); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-7, 28); ctx.lineTo(0, 50 + Math.random() * 14); ctx.lineTo(7, 28); ctx.fill();
       }
-      if (r.freeze > 0) ctx.globalAlpha = 0.65;
-      ctx.drawImage(this.sprite(r.kart.color), -22, -30, 44, 60);
+      if (r.drift && r.driftCharge > 0.05) {
+        const sparkCol = r.driftCharge > 0.75 ? '#ff4dff' : (r.driftCharge > 0.32 ? '#ff9d3d' : '#00d4ff');
+        ctx.fillStyle = sparkCol;
+        for (const sx of [-16, 16]) {
+          ctx.beginPath();
+          ctx.arc(sx + (Math.random() - 0.5) * 6, 26 + Math.random() * 8, 3 + r.driftCharge * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (r.freeze > 0) {
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = '#7be3ff'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.drawImage(this.sprite(r.kart.color), -26, -34, 52, 68);
       ctx.globalAlpha = 1;
       ctx.restore();
     });
@@ -167,6 +300,22 @@ export class Renderer {
     ctx.globalAlpha = 1;
     ctx.restore();
 
+    /* Speed lines overlay when boosting / nitro */
+    if (player.boost > 0 || player.nitroOn || player.speed > player.kart.speed * 1.15) {
+      ctx.save();
+      ctx.strokeStyle = player.nitroOn ? 'rgba(255,157,61,.28)' : 'rgba(0,212,255,.24)';
+      ctx.lineWidth = 2 * this.dpr;
+      const cx = w / 2, cy = h / 2, r0 = Math.min(w, h) * 0.38, r1 = Math.max(w, h) * 0.75;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + (nowSec * 7 % 1) * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     for (let i = 0; i < this.particles.length; i++) {
       const p = this.particles[i];
       if (!p.active) continue;
@@ -176,12 +325,17 @@ export class Renderer {
   }
   drawMini(ctx, x, y, w, h, race) {
     if (!this.miniCanvas) return;
+    ctx.clearRect(x, y, w, h);
     ctx.drawImage(this.miniCanvas, x, y, w, h);
-    const s = w / WORLD.w;
+    const sx = w / WORLD.w, sy = h / WORLD.h;
     race.racers.forEach(r => {
       if (r.eliminated) return;
+      const rx = x + r.x * sx, ry = y + r.y * sy;
       ctx.fillStyle = r.id === 'player' ? '#ffffff' : r.kart.color;
-      ctx.beginPath(); ctx.arc(x + r.x * s, y + r.y * (h / WORLD.h), r.id === 'player' ? 4 : 2.5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(rx, ry, r.id === 'player' ? 4.5 : 2.8, 0, Math.PI * 2); ctx.fill();
+      if (r.id === 'player') {
+        ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
     });
   }
 }

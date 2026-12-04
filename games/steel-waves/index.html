@@ -128,6 +128,7 @@ body:not(.battle) #joy-zone, body:not(.battle) .ctl-btns{display:none}
   background:conic-gradient(rgba(0,0,0,.45) var(--p,0%),transparent 0);pointer-events:none}
 #btn-torp{width:76px;height:76px;background:radial-gradient(circle at 35% 28%,#c7f6ff,#9be8ff 55%,#2fb3d9);font-size:1.5rem}
 #btn-sp{width:68px;height:68px;background:radial-gradient(circle at 35% 28%,#ffe9c2,#ffcf8a 55%,#e88a2a);font-size:1.15rem;color:#4a2403}
+#btn-rep{width:62px;height:62px;background:radial-gradient(circle at 35% 28%,#d8ffe9,#7ef0b4 55%,#1f9d63);font-size:1.1rem;color:#04331d}
 #btn-auto{width:60px;height:60px;background:radial-gradient(circle at 35% 28%,#e6ffe8,#9be8b0 55%,#2e9e62);font-size:.74rem;line-height:1.1;color:#06331a}
 #btn-auto.off{background:radial-gradient(circle at 35% 28%,#f0f0f0,#cfcfcf 55%,#8b8b8b);color:#333}
 #rotate-tip{position:absolute;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%);
@@ -155,6 +156,7 @@ body:not(.battle) #joy-zone, body:not(.battle) .ctl-btns{display:none}
   .ctl-btns{right:calc(env(safe-area-inset-right) + 8px);gap:8px}
   #btn-torp{width:68px;height:68px}
   #btn-sp{width:60px;height:60px}
+  #btn-rep{width:56px;height:56px}
   #btn-auto{width:54px;height:54px}
   #joy-zone{width:118px;height:118px;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 16px)}
   #joy-knob{width:50px;height:50px;margin:-25px 0 0 -25px}
@@ -167,6 +169,7 @@ body:not(.battle) #joy-zone, body:not(.battle) .ctl-btns{display:none}
   .ctl-btns{right:calc(env(safe-area-inset-right) + 6px);gap:6px}
   #btn-torp{width:56px;height:56px;font-size:1.2rem}
   #btn-sp{width:50px;height:50px;font-size:1rem}
+  #btn-rep{width:48px;height:48px;font-size:.95rem}
   #btn-auto{width:46px;height:46px;font-size:.64rem}
   #joy-zone{width:96px;height:96px;left:calc(env(safe-area-inset-left) + 6px)}
   #joy-knob{width:42px;height:42px;margin:-21px 0 0 -21px}
@@ -205,9 +208,10 @@ body:not(.battle) #joy-zone, body:not(.battle) .ctl-btns{display:none}
       <b>Modalità</b>: 🌊 Onde infinite · 👹 <b>Sfida</b> (boss su boss, lo scafo si ripara a ogni Leviatano) · ⚔️ <b>5 vs 5</b> (tu + 4 alleati AI contro lo squadrone pirata).<br>
       <b>Nemici</b>: ogni corsaro ha una livrea casuale e a volte un'unità ✦ elite più dura e redditizia.<br>
       <b>Muovi</b>: joystick a sinistra — o <kbd>WASD</kbd>/frecce su desktop.<br>
-      <b>Spara</b>: i cannoni mirano da soli al nemico più vicino (AUTO). Trascina il dito a destra (o tieni premuto il mouse) per mirare tu e sparare a raffica. I critici colpiscono ×1.6!<br>
-      <b>💣 Siluri</b>: pulsante blu — lenti ma devastanti (e anche i nemici li usano… schivalli!).<br>
+      <b>Spara</b>: i cannoni mirano da soli al nemico più vicino (AUTO). Tocca un nemico per agganciarlo o trascina per mirare manualmente e sparare a raffica. I critici colpiscono ×1.6!<br>
+      <b>💣 Siluri</b>: pulsante blu (<kbd>T</kbd>/<kbd>Q</kbd>) — lenti ma devastanti (e anche i nemici li usano… schivalli!).<br>
       <b>✦ Speciale</b>: ogni nave ha un'abilità unica (pulsante arancione, <kbd>Spazio</kbd>).<br>
+      <b>🔧 Ripara</b>: pulsante verde (<kbd>R</kbd>) — riparazione d'emergenza + scudo temporaneo.<br>
       <b>🛩️ Aerei</b>: la contraerea (AA) li abbatte automaticamente quando sono vicini.<br>
       <b>Ogni 5 onde</b> arriva il Leviatano 👹. Raccogli 🪙 e 🎁 dai relitti.<br>
       <b>Record</b>: le onde superate e l'oro vengono salvati nel porto. Potenzia scafo, munizioni e motori!
@@ -242,8 +246,9 @@ body:not(.battle) #joy-zone, body:not(.battle) .ctl-btns{display:none}
 <div id="joy-zone"><div id="joy-base"></div><div id="joy-knob"></div></div>
 <div class="ctl-btns">
   <button class="ctl-btn" id="btn-auto" title="Auto-mira"><span>AUTO</span><small>mira</small></button>
-  <button class="ctl-btn" id="btn-sp" title="Speciale"><span id="sp-ico">✦</span><small id="sp-lbl">speciale</small></button>
-  <button class="ctl-btn" id="btn-torp" title="Siluri"><span>💣</span><small>siluri</small><span class="cdv"></span></button>
+  <button class="ctl-btn" id="btn-rep" title="Riparazione d'emergenza (R)"><span id="rep-ico">🔧</span><small id="rep-lbl">ripara</small><span class="cdv"></span></button>
+  <button class="ctl-btn" id="btn-sp" title="Speciale (Spazio)"><span id="sp-ico">✦</span><small id="sp-lbl">speciale</small><span class="cdv"></span></button>
+  <button class="ctl-btn" id="btn-torp" title="Siluri (T/Q)"><span>💣</span><small id="torp-lbl">siluri</small><span class="cdv"></span></button>
 </div>
 
 <div class="overlay" id="ov-pause"><div class="panel glass">

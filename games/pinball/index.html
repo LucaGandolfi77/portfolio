@@ -59,7 +59,7 @@
         <button class="icon-btn auto" id="autoBtn" type="button" aria-label="Auto play"><span class="dot"></span>AUTO</button>
       </div>
 
-      <div class="overlay glass on" id="startScreen">
+      <div class="overlay glass" id="startScreen">
         <div class="table-picker glass-inner">
           <button class="table-nav" id="prevTable" type="button" aria-label="Previous table">◀</button>
           <div class="table-meta">
@@ -72,6 +72,10 @@
         <h1>NEON<br><span class="accent" id="titleAccent">SPACE CADET</span></h1>
         <p id="tableLead"></p>
         <div class="feat" id="tableFeat"></div>
+        <div class="start-controls">
+          <div><b data-i18n="launchLabel">Lancio</b>: <span data-i18n="launchKeys">Tieni premuto SPAZIO / ↓ o trascina il plunger</span></div>
+          <div><b data-i18n="flipLabel">Flipper</b>: <span data-i18n="flipKeys">←/A/Z · →/D// o tocca sinistra/destra</span></div>
+        </div>
         <button class="btn" id="startBtn" type="button" data-i18n="launch">Lancia la missione</button>
         <p class="auto-hint">AUTO → <span data-i18n="auto">Auto</span></p>
       </div>
@@ -88,7 +92,7 @@
         <p>P / tap → <span data-i18n="resume">Riprendi</span></p>
       </div>
 
-      <div class="controls-hint"><kbd>←</kbd>/<kbd>Z</kbd> · <kbd>→</kbd>/<kbd>M</kbd> · <kbd>SPACE</kbd> · <kbd>P</kbd></div>
+      <div class="controls-hint"><kbd>←</kbd>/<kbd>A</kbd>/<kbd>Z</kbd> · <kbd>→</kbd>/<kbd>D</kbd>/<kbd>/</kbd> · <kbd>SPACE</kbd>/<kbd>↓</kbd> · <kbd>P</kbd></div>
 
       <div class="mobile-controls">
         <div class="touch-zone" id="leftZone"></div>

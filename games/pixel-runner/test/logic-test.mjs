@@ -116,12 +116,34 @@ run('gravity brings runner back to floor', () => {
 run('draw does not throw with a 2D-like context', () => {
   const g = fake(); setup(g);
   const noop = () => ({ addColorStop() {} });
+  const texts = [];
   const ctx = {
     createLinearGradient:noop, fillRect(){}, beginPath(){}, moveTo(){}, lineTo(){},
-    stroke(){}, fill(){}, arc(){}, fillText(){}, save(){}, restore(){}
+    stroke(){}, fill(){}, arc(){}, fillText(s){ texts.push(s); }, save(){}, restore(){}
   };
   draw(ctx, g, { w:400, h:600 }, 123);
-  ok(true);
+  g.data.boss = { hp:4, maxHp:8, x:300, flash:1 };
+  draw(ctx, g, { w:400, h:600 }, 246);
+  ok(texts.includes('bossPrompt') && texts.includes('bossHint') && texts.includes('bossTap'));
+});
+run('cube collision kills runner without shield and consumes shield when active', () => {
+  const g = fake(); setup(g);
+  const px = g.view.w * 0.2;
+  g.data.obstacles.push({ x:px, w:24, h:30, hit:false, missed:false });
+  update(0.016, g);
+  eq(g.status, 'gameover');
+  eq(g.data.running, false);
+
+  const s = fake(); setup(s);
+  s.data.shield = 4;
+  s.data.obstacles.push({ x:px, w:24, h:30, hit:false, missed:false });
+  update(0.016, s);
+  eq(s.status, 'playing');
+  eq(s.data.shield, 0);
+
+  s.data.obstacles.push({ x:px, w:24, h:30, hit:false, missed:false });
+  update(0.016, s);
+  eq(s.status, 'gameover');
 });
 run('profile starts empty and validates corrupt data', () => {
   const p = storage.initialProfile();

@@ -18,7 +18,17 @@ const DICT = {
     results: 'RISULTATO', distance: 'Distanza', deaths: 'Tentativi', again: 'ANCORA',
     achievements: 'OBIETTIVI', records: 'RECORD', reset: 'Azzera progressi',
     resetConfirm: 'Azzerare tutti i progressi?', controls: 'SPAZIO / CLICK / TAP per saltare · P per la pausa',
-    flowHint: 'Sfiora gli ostacoli per caricare il Flow', newBest: '🎉 NUOVO RECORD!'
+    flowHint: 'Sfiora gli ostacoli per caricare il Flow', newBest: '🎉 NUOVO RECORD!',
+    tutorialBtn: 'Tutorial', tutorialTitle: 'Come si gioca',
+    tutJumpTitle: 'Salta',
+    tutJumpDesc: 'Premi SPAZIO, ↑, W o tocca lo schermo per saltare. Tieni premuto un po\' di più per un salto più alto.',
+    tutObsTitle: 'Evita gli ostacoli',
+    tutObsDesc: 'Calcola il tempo dei salti per superare punte, blocchi a terra e ostacoli dal soffitto.',
+    tutFlowTitle: 'Flow & Doppio Salto',
+    tutFlowDesc: 'Sfiora gli ostacoli per caricare il Flow (+25 pt). Al 100% sblocchi il Doppio Salto!',
+    tutModesTitle: 'Modalità & Comandi',
+    tutModesDesc: 'Gioca in Endless, Livelli (con checkpoint) o Sfida del giorno. P per pausa, R per riavviare.',
+    tutorialGotIt: 'HO CAPITO, GIOCA!', tutorialClose: 'CHIUDI'
   },
   en: {
     back: 'Portfolio', title: 'GEOM DASH', tagline: 'Jump, graze, survive. Then do it again.',
@@ -34,7 +44,17 @@ const DICT = {
     results: 'RESULT', distance: 'Distance', deaths: 'Attempts', again: 'AGAIN',
     achievements: 'ACHIEVEMENTS', records: 'RECORDS', reset: 'Reset progress',
     resetConfirm: 'Reset all progress?', controls: 'SPACE / CLICK / TAP to jump · P to pause',
-    flowHint: 'Graze obstacles to build Flow', newBest: '🎉 NEW BEST!'
+    flowHint: 'Graze obstacles to build Flow', newBest: '🎉 NEW BEST!',
+    tutorialBtn: 'Tutorial', tutorialTitle: 'How to Play',
+    tutJumpTitle: 'Jump',
+    tutJumpDesc: 'Press SPACE, ↑, W or tap the screen to jump. Hold slightly longer for a higher jump.',
+    tutObsTitle: 'Avoid Obstacles',
+    tutObsDesc: 'Time your jumps to clear spikes, ground blocks and ceiling hazards.',
+    tutFlowTitle: 'Flow & Double Jump',
+    tutFlowDesc: 'Graze close to obstacles to build Flow (+25 pts). Reach 100% Flow to unlock Double Jump!',
+    tutModesTitle: 'Modes & Controls',
+    tutModesDesc: 'Play Endless, Levels (with checkpoints) or Daily Challenge. P to pause, R to restart.',
+    tutorialGotIt: 'GOT IT, PLAY!', tutorialClose: 'CLOSE'
   }
 };
 
@@ -54,6 +74,7 @@ export function t(key) { return (DICT[lang] && DICT[lang][key]) || DICT.en[key] 
 
 const $ = id => document.getElementById(id);
 let toastTimer = 0;
+let tutorialStartAfter = false;
 
 export function showScreen(name) {
   ['menu', 'game', 'results', 'pause'].forEach(screen => {
@@ -61,6 +82,28 @@ export function showScreen(name) {
     if (el) el.classList.toggle('on', screen === name);
   });
   document.body.dataset.screen = name;
+}
+
+export function isTutorialOpen() {
+  const el = $('tutorialScreen');
+  return !!(el && el.classList.contains('on'));
+}
+
+export function showTutorial(startAfter = false) {
+  tutorialStartAfter = !!startAfter;
+  const btn = $('tutorialCloseBtn');
+  if (btn) {
+    const key = tutorialStartAfter ? 'tutorialGotIt' : 'tutorialClose';
+    btn.dataset.i18n = key;
+    btn.textContent = t(key);
+  }
+  const el = $('tutorialScreen');
+  if (el) el.classList.add('on');
+}
+
+export function hideTutorial() {
+  const el = $('tutorialScreen');
+  if (el) el.classList.remove('on');
 }
 
 export function setMessage(text, tone = '') {
@@ -160,6 +203,9 @@ export function initUI(callbacks) {
   on('soundBtn', callbacks.onSound);
   on('langBtn', () => { setLang(lang === 'it' ? 'en' : 'it'); applyLanguage(); });
   on('resetBtn', callbacks.onReset);
+  on('tutorialBtn', callbacks.onOpenTutorial);
+  on('menuTutorialBtn', callbacks.onOpenTutorial);
+  on('tutorialCloseBtn', callbacks.onCloseTutorial);
 
   document.querySelectorAll('[data-mode]').forEach(btn => {
     btn.onclick = () => callbacks.onMode?.(btn.dataset.mode);

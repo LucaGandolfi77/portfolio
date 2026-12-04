@@ -44,11 +44,25 @@ body{color:var(--pf-text,#eaf6ff);font-family:Inter,system-ui,-apple-system,'Seg
 .hud-group{display:flex;flex-direction:column;line-height:1.1;min-width:56px}
 .hud-group span{font-size:.56rem;text-transform:uppercase;letter-spacing:.1em;color:var(--k-dim)}
 .hud-group b{font-size:1rem;font-variant-numeric:tabular-nums}
-.round.small{margin-left:auto;width:38px;height:38px;min-height:38px;border-radius:50%;
-  border:1px solid var(--k-line);background:rgba(255,255,255,.07);color:inherit;cursor:pointer;pointer-events:auto}
+.round.small{width:38px;height:38px;min-height:38px;border-radius:50%;
+  border:1px solid var(--k-line);background:rgba(255,255,255,.07);color:inherit;cursor:pointer;pointer-events:auto;
+  font-weight:800;display:grid;place-items:center}
+#btnHelpRace{margin-left:auto}
+.hud-item{position:absolute;left:10px;top:76px;padding:8px 12px;border-radius:16px;border:1px solid rgba(255,209,102,.55);
+  color:inherit;display:flex;align-items:center;gap:10px;cursor:pointer;pointer-events:auto;text-align:left;
+  animation:itemPop .28s ease}
+.hud-item.roulette{border-color:var(--k-acc)}
+.hud-item .item-icon{font-size:1.7rem;line-height:1}
+.hud-item .item-meta{display:flex;flex-direction:column;line-height:1.15}
+.hud-item .item-meta b{font-size:.78rem;color:var(--k-amber)}
+.hud-item .item-meta small{font-size:.6rem;color:var(--k-dim);text-transform:uppercase;letter-spacing:.08em}
+@keyframes itemPop{0%{transform:scale(.75)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
 .nitro-wrap{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 128px);transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.58rem;text-transform:uppercase;
   letter-spacing:.12em;color:var(--k-dim)}
+.desktop-hint{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+  padding:6px 14px;border-radius:999px;font-size:.68rem;color:var(--k-dim);white-space:nowrap;max-width:92vw;
+  overflow:hidden;text-overflow:ellipsis}
 .nitro{width:min(58vw,300px);height:12px;border-radius:99px;background:rgba(0,0,0,.5);
   border:1px solid var(--k-line);overflow:hidden}
 .nitro i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--k-amber),var(--k-red));
@@ -111,12 +125,28 @@ body{color:var(--pf-text,#eaf6ff);font-family:Inter,system-ui,-apple-system,'Seg
 .modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:14px;
   background:rgba(3,5,14,.72);backdrop-filter:blur(6px)}
 .modal.on{display:flex}
-.modal-box{width:min(420px,100%);padding:20px;display:flex;flex-direction:column;gap:10px;max-height:88dvh;overflow:auto}
-.modal-box h2{font-size:1.05rem;color:var(--k-acc)}
-.modal-box p{font-size:.76rem;color:var(--k-dim);line-height:1.7;margin:0}
+.modal-box{width:min(440px,100%);padding:20px;display:flex;flex-direction:column;gap:10px;max-height:88dvh;overflow:auto}
+.modal-box h2{font-size:1.05rem;color:var(--k-acc);margin:0}
+.modal-box p{font-size:.76rem;color:var(--k-dim);line-height:1.6;margin:0}
+.tutorial-box{width:min(520px,100%)}
+.tutorial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.tut-card{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--k-line);
+  display:flex;flex-direction:column;gap:4px}
+.tut-card b{font-size:.78rem;color:#fff;display:flex;align-items:center;gap:6px}
+.tut-card span{font-size:.7rem;color:var(--k-dim);line-height:1.45}
+.help-summary{font-size:.7rem!important;opacity:.85;border-top:1px solid var(--k-line);padding-top:8px}
 .result-line{display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;
   background:rgba(255,255,255,.04);font-size:.74rem}
 .result-line b{color:var(--k-amber)}
+@media(hover:hover) and (pointer:fine){
+  body:not(.is-touch) .touch-controls{display:none!important}
+  body:not(.is-touch) .nitro-wrap{bottom:48px}
+  body:not(.is-touch) .desktop-hint{display:block}
+}
+body.is-keyboard:not(.is-touch) .touch-controls{display:none!important}
+body.is-keyboard:not(.is-touch) .nitro-wrap{bottom:48px}
+body.is-keyboard:not(.is-touch) .desktop-hint{display:block}
+body.is-touch .desktop-hint{display:none!important}
 @media(min-width:760px){
   .touch-controls{padding:0 22vw}
   .menu-card{padding:20px}

@@ -7,7 +7,7 @@ import { cashOut, energyFor, buyUpgrade, changeBet } from './systems/economy.js'
 import { load, save as persist, clear } from './systems/storage.js';
 import { grantXP, touchStreak, addCollection, progressAchievements } from './systems/progression.js';
 
-const SPIN_DURATION = 1.15;
+const SPIN_DURATION = 1.35;
 const RESOLVE_DURATION = 1.1;
 
 export function initialState(storage) {

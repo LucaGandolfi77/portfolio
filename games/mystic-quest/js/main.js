@@ -50,6 +50,7 @@ function startGame(fresh) {
   current = layout(state.realm);
   resetPlayer(); refreshReady();
   playing = true; paused = false; acc = 0;
+  sfx.startAmbient();
   $('menu').classList.add('hidden');
   $('hud').classList.remove('hidden');
   ui.updateHUD(state, state.realm);
@@ -111,7 +112,11 @@ function update(dt) {
       player.x += dx / d * step; player.y += dy / d * step;
       player.moving = true;
       player.stepAcc += step;
-      if (player.stepAcc > 34) { player.stepAcc = 0; sfx.step(); }
+      if (player.stepAcc > 34) {
+        player.stepAcc = 0;
+        sfx.step();
+        if (!prefs.reducedMotion) renderer.emit(player.x, player.y + 8, 'rgba(255,228,176,0.75)', 2, 14);
+      }
     }
     const p = clampToWorld(player);
     player.x = p.x; player.y = p.y;
@@ -156,7 +161,8 @@ function frame(now) {
 
   renderer.draw({
     realm:state.realm, state, layout:current, player,
-    lantern:input.lantern, spiritReady, time, dt
+    lantern:input.lantern, spiritReady, charge,
+    reducedMotion:!!prefs.reducedMotion, time, dt
   });
   if (playing) ui.updateHUD(state, state.realm);
 }
@@ -168,6 +174,7 @@ function pause(on) {
 }
 function quit() {
   playing = false; paused = false;
+  sfx.stopAmbient();
   ui.closeModal('pauseModal'); ui.closeModal('endModal');
   $('hud').classList.add('hidden');
   $('menu').classList.remove('hidden');
@@ -201,6 +208,8 @@ ui.initUI({
   prefs: patch => {
     prefs = { ...prefs, ...patch };
     savePrefs(prefs);
+    if ('sound' in patch) sfx.setSound(!!prefs.sound && playing);
+    if ('quality' in patch) { renderer.quality = prefs.quality; renderer.resize(); }
   },
   lang: () => setLang(getLang() === 'en' ? 'it' : 'en'),
   theme: () => {
@@ -210,7 +219,11 @@ ui.initUI({
   renderAll: () => { ui.updateHUD(state, state.realm); }
 });
 glass.enable(document.querySelector('.menu-card'), 24, 18);
-document.addEventListener('visibilitychange', () => { hiddenPause = document.hidden; });
+document.addEventListener('visibilitychange', () => {
+  hiddenPause = document.hidden;
+  if (hiddenPause) sfx.stopAmbient();
+  else if (playing && !paused && prefs.sound) sfx.startAmbient();
+});
 addEventListener('pagehide', () => saveGame(state));
 
 ui.updateHUD(state, state.realm);

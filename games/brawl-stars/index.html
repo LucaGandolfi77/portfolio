@@ -21,7 +21,15 @@
 		#gameOverScreen{ display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); color:white; flex-direction:column; justify-content:center; align-items:center; pointer-events:auto; z-index:2000 }
 		button{ padding:15px 30px; font-size:20px; background:#e74c3c; color:white; border:none; border-radius:8px; cursor:pointer; margin-top:20px; pointer-events:auto }
 		button:hover{ background:#c0392b }
-		.tutorial{ position:absolute; bottom:180px; width:100%; text-align:center; color:rgba(255,255,255,0.6); font-size:14px; pointer-events:none }
+		.tutorial{ position:absolute; bottom:180px; left:50%; transform:translateX(-50%); padding:6px 14px; border-radius:999px; background:rgba(0,0,0,0.45); color:rgba(255,255,255,0.78); font-size:13px; white-space:nowrap; pointer-events:none; backdrop-filter:blur(4px) }
+		body.desktop-controls .joystick-zone{ display:none !important }
+		body.desktop-controls .tutorial{ bottom:14px }
+		body.desktop-controls #gameCanvas{ cursor:crosshair }
+		@media (pointer: fine) and (hover: hover) {
+			body:not(.touch-controls) .joystick-zone{ display:none }
+			body:not(.touch-controls) .tutorial{ bottom:14px }
+			body:not(.touch-controls) #gameCanvas{ cursor:crosshair }
+		}
 	</style>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="../_kit/a11y.css"></head>
 <body>
@@ -30,7 +38,7 @@
 		<div class="score-board">Score: <span id="scoreVal">0</span></div>
 		<div class="shield-container" id="shield-container"><div id="shield-bar"></div></div>
 		<div class="hp-container"><div id="hp-bar"></div></div>
-		<div class="tutorial"><span>Left Stick: Move</span> &nbsp;&nbsp;&nbsp;&nbsp; <span>Right Stick: Shoot</span></div>
+		<div class="tutorial" id="control-hint">Dual Stick: Left Move &middot; Right Shoot</div>
 		<div id="stick-left" class="joystick-zone"></div>
 		<div id="stick-right" class="joystick-zone"></div>
 	</div>
@@ -108,7 +116,8 @@
 		const player = { 
 			x: 2500, y: 2500, radius: 20, speed: 0, angle: 0, vx: 0, vy: 0, 
 			hp: 100, maxHp: 100, shield: 50, maxShield: 50,
-			weapon: 'fists', ammo: Infinity, maxAmmo: Infinity, coolDown: 0 
+			weapon: 'fists', ammo: Infinity, maxAmmo: Infinity, coolDown: 0,
+			superCharge: 100, maxSuper: 100
 		};
 		let bullets = [];
 		let enemies = [];
@@ -242,6 +251,107 @@
 		new Joystick('stick-left', input.move);
 		new Joystick('stick-right', input.aim);
 
+		// Desktop & Hybrid Input Handling
+		const keys = Object.create(null);
+		const mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false, active: false };
+		let spaceDown = false;
+		let lastTouchTime = 0;
+		const uiControlHint = document.getElementById('control-hint');
+
+		function setControlMode(mode) {
+			if (mode === 'desktop') {
+				document.body.classList.add('desktop-controls');
+				document.body.classList.remove('touch-controls');
+				if (uiControlHint) {
+					uiControlHint.textContent = 'WASD / Arrows: Move \u00b7 Mouse: Aim \u00b7 LMB / Space: Attack \u00b7 RMB / E / Shift: Super';
+				}
+			} else {
+				document.body.classList.add('touch-controls');
+				document.body.classList.remove('desktop-controls');
+				if (uiControlHint) {
+					uiControlHint.textContent = 'Dual Stick: Left Move \u00b7 Right Shoot';
+				}
+			}
+		}
+
+		// Initial mode based on primary pointer capability
+		setControlMode(window.matchMedia && window.matchMedia('(pointer: fine) and (hover: hover)').matches ? 'desktop' : 'touch');
+
+		window.addEventListener('touchstart', () => {
+			lastTouchTime = Date.now();
+			setControlMode('touch');
+		}, { passive: true });
+
+		window.addEventListener('keydown', (e) => {
+			if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyE', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
+				setControlMode('desktop');
+				if (running) e.preventDefault();
+			}
+			keys[e.code] = true;
+			if (e.code === 'Space') spaceDown = true;
+			if ((e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+				triggerSuper();
+			}
+		});
+
+		window.addEventListener('keyup', (e) => {
+			keys[e.code] = false;
+			if (e.code === 'Space') spaceDown = false;
+		});
+
+		window.addEventListener('blur', () => {
+			for (const k in keys) keys[k] = false;
+			spaceDown = false;
+			mouse.down = false;
+		});
+
+		canvas.addEventListener('mousemove', (e) => {
+			if (Date.now() - lastTouchTime < 600) return;
+			setControlMode('desktop');
+			mouse.x = e.clientX;
+			mouse.y = e.clientY;
+			mouse.active = true;
+		});
+
+		canvas.addEventListener('mousedown', (e) => {
+			if (Date.now() - lastTouchTime < 600) return;
+			setControlMode('desktop');
+			mouse.x = e.clientX;
+			mouse.y = e.clientY;
+			mouse.active = true;
+			if (e.button === 0) mouse.down = true;
+			else if (e.button === 2) triggerSuper();
+		});
+
+		window.addEventListener('mouseup', (e) => {
+			if (e.button === 0) mouse.down = false;
+		});
+
+		canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+		function triggerSuper() {
+			if (!running || player.superCharge < player.maxSuper) return;
+			player.superCharge = 0;
+			const count = 5;
+			const spread = 0.55;
+			for (let i = 0; i < count; i++) {
+				const offset = (i - (count - 1) / 2) * (spread / (count - 1));
+				bullets.push({
+					x: player.x,
+					y: player.y,
+					angle: player.angle + offset,
+					speed: 15,
+					life: 45,
+					owner: 'player',
+					dmgMin: 45,
+					dmgMax: 45,
+					explosive: true,
+					radius: 80
+				});
+			}
+			particles.push({ x: player.x, y: player.y, r: 16, maxR: 90, life: 12, color: 'rgba(241, 196, 15, 0.45)' });
+		}
+
 		// Helper Functions
 		function checkCollisionMap(x, y, r) {
 			if (typeof isSolid === 'undefined') return false; // Fallback if map not loaded
@@ -261,8 +371,10 @@
 			player.x = (typeof MAP_WIDTH !== 'undefined') ? MAP_WIDTH/2 : 2500;
 			player.y = (typeof MAP_HEIGHT !== 'undefined') ? MAP_HEIGHT/2 : 2500;
 			player.hp = 100;
+			player.shield = player.maxShield;
 			player.weapon = 'fists';
 			player.ammo = Infinity;
+			player.superCharge = player.maxSuper;
 			
 			// Initialize World
 			bullets = []; enemies = []; pickups = []; crates = [];
@@ -302,17 +414,34 @@
 		let score = 0;
 
 		function update() {
-			// Player Movement
+			// Player Movement (Touch Stick or WASD / Arrow Keys)
+			let moveX = 0, moveY = 0;
+			let moving = false;
 			if (input.move.active) {
-				const nextX = player.x + input.move.x * PLAYER_SPEED;
-				const nextY = player.y + input.move.y * PLAYER_SPEED;
+				moveX = input.move.x;
+				moveY = input.move.y;
+				moving = true;
+			} else {
+				const kx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+				const ky = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+				if (kx !== 0 || ky !== 0) {
+					const klen = Math.hypot(kx, ky);
+					moveX = kx / klen;
+					moveY = ky / klen;
+					moving = true;
+				}
+			}
+
+			if (moving) {
+				const nextX = player.x + moveX * PLAYER_SPEED;
+				const nextY = player.y + moveY * PLAYER_SPEED;
 				
 				// Simple Collision
 				if (!checkCollisionMap(nextX, player.y, player.radius)) player.x = nextX;
 				if (!checkCollisionMap(player.x, nextY, player.radius)) player.y = nextY;
 			}
 
-			// Shooting
+			// Aiming & Shooting (Touch Right Stick or Mouse + LMB / Space)
 			if (input.aim.active) {
 				player.angle = Math.atan2(input.aim.y, input.aim.x);
 				if (player.coolDown <= 0) {
@@ -320,12 +449,26 @@
 					shoot(player.x, player.y, player.angle, 'player');
 					player.coolDown = w.period;
 				}
-			} else if (input.move.active) {
-				// Face movement direction if not aiming
-				player.angle = Math.atan2(input.move.y, input.move.x);
+			} else {
+				if (mouse.active) {
+					player.angle = Math.atan2(mouse.y - (player.y - camera.y), mouse.x - (player.x - camera.x));
+				} else if (moving) {
+					// Face movement direction if not aiming with mouse
+					player.angle = Math.atan2(moveY, moveX);
+				}
+				if ((mouse.down || spaceDown) && player.coolDown <= 0) {
+					const w = WEAPONS[player.weapon];
+					shoot(player.x, player.y, player.angle, 'player');
+					player.coolDown = w.period;
+				}
 			}
 
 			if (player.coolDown > 0) player.coolDown--;
+
+			// Super passive recharge
+			if (player.superCharge < player.maxSuper && player.hp > 0) {
+				player.superCharge = Math.min(player.maxSuper, player.superCharge + 0.08);
+			}
 
 			// Shield Regen
 			if (player.shield < player.maxShield && player.hp > 0) {
@@ -436,9 +579,11 @@
 								const dmg = Math.floor((b.dmgMin + Math.random() * (b.dmgMax - b.dmgMin + 1)) * (isCrit ? b.critMult : 1));
 								e.hp -= dmg; 
 								e.x += Math.cos(b.angle) * 5; e.y += Math.sin(b.angle) * 5;
+								player.superCharge = Math.min(player.maxSuper, player.superCharge + 20);
 								if (e.hp <= 0) {
 									enemies.splice(j, 1);
 									score += 100;
+									player.superCharge = Math.min(player.maxSuper, player.superCharge + 15);
 									document.getElementById('scoreVal').innerText = Math.floor(score);
 								}
 							}
@@ -929,21 +1074,30 @@
 				uiShield.style.width = Math.max(0, (player.shield / player.maxShield) * 100) + '%';
 			}
 
-			// Weapon UI
+			// Weapon & Super UI
             const w = WEAPONS[player.weapon];
             ctx.fillStyle = 'rgba(0,0,0,0.5)';
-            ctx.fillRect(canvas.width - 220, 20, 200, 80);
+            ctx.fillRect(canvas.width - 230, 20, 210, 102);
             ctx.fillStyle = 'white';
             ctx.font = 'bold 20px Arial';
             ctx.textAlign = 'right';
-            ctx.fillText(w.name, canvas.width - 20, 50);
+            ctx.fillText(w.name, canvas.width - 30, 48);
             ctx.font = '16px Arial';
             ctx.fillStyle = '#bdc3c7';
             if (player.ammo === Infinity) {
-                ctx.fillText('∞ / ∞', canvas.width - 20, 75);
+                ctx.fillText('∞ / ∞', canvas.width - 30, 72);
             } else {
-                ctx.fillText(player.ammo + ' / ' + (player.maxAmmo || 'MAX'), canvas.width - 20, 75);
+                ctx.fillText(player.ammo + ' / ' + (player.maxAmmo || 'MAX'), canvas.width - 30, 72);
             }
+            const superPct = Math.floor((player.superCharge / player.maxSuper) * 100);
+            const superReady = player.superCharge >= player.maxSuper;
+            ctx.fillStyle = superReady ? '#f1c40f' : '#95a5a6';
+            ctx.font = 'bold 13px Arial';
+            ctx.fillText(superReady ? 'SUPER: READY (RMB / E / Shift)' : `SUPER: ${superPct}%`, canvas.width - 30, 100);
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            ctx.fillRect(canvas.width - 220, 108, 190, 6);
+            ctx.fillStyle = superReady ? '#f1c40f' : '#f39c12';
+            ctx.fillRect(canvas.width - 220, 108, 190 * (superPct / 100), 6);
 		}
 
 		function loop() {

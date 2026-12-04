@@ -1,0 +1,55 @@
+import './styles/main.css';
+import { nativeBridge } from './platform/native-bridge.ts';
+import { WarTable3D } from './render/war-table-3d.ts';
+import { FIXED_DT } from './sim/sim-world.ts';
+import { AppShell } from './ui/shell.ts';
+
+async function bootstrap(): Promise<void> {
+  const sceneEl = document.getElementById('scene');
+  const appEl = document.getElementById('app');
+  if (!sceneEl || !appEl) return;
+
+  const table3d = new WarTable3D(sceneEl);
+  const shell = new AppShell(appEl, table3d);
+  await shell.init();
+
+  window.addEventListener('resize', () => {
+    table3d.resize(window.innerWidth, window.innerHeight);
+  });
+
+  // Gyroscope parallax when available
+  nativeBridge.onOrientation((tilt) => {
+    table3d.setGyroTilt(tilt.pitch, tilt.roll);
+  });
+
+  let lastTime = performance.now();
+  let accumulator = 0;
+
+  const frame = (now: number) => {
+    const rawDt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+
+    const world = shell.activeWorld;
+    const hud = shell.activeHud;
+
+    if (world && hud && !hud.paused && !world.finished) {
+      accumulator += rawDt * hud.speedMult;
+      let steps = 0;
+      while (accumulator >= FIXED_DT && steps < 6) {
+        world.step();
+        accumulator -= FIXED_DT;
+        steps++;
+      }
+      hud.update();
+    } else if (world && hud && world.finished) {
+      hud.update();
+    }
+
+    table3d.renderWorld(world, rawDt);
+    requestAnimationFrame(frame);
+  };
+
+  requestAnimationFrame(frame);
+}
+
+void bootstrap();

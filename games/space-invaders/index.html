@@ -229,7 +229,7 @@
         const PLAYER_W = 40, PLAYER_H = 22, PLAYER_Y = VH - 78, PLAYER_SPEED = 6.2;
         const BULLET_SPEED = 9, ALIEN_BULLET_SPEED = 4.2;
         const COLS = 11, ROWS = 5;
-        const DROP_STEP = 22;
+        const DROP_STEP = 12;
         const COMBO_WINDOW = 100;
         const MAX_PARTICLES = 260;
         const C = { cyan: '#00e5ff', magenta: '#ff2bd6', gold: '#ffd166', green: '#57ff9a', purple: '#b78bff', red: '#ff4d5e', orange: '#ff9f43' };
@@ -415,17 +415,16 @@
         /* ============================== SETUP ============================== */
         function spawnAliens() {
             aliens = [];
-            const cellW = Math.min(34, (VW * 0.84) / COLS);
-            const aW = cellW * 0.78;
+            const cellW = Math.min(32, (VW * 0.76) / COLS);
             const startX = (VW - (COLS * cellW)) / 2 + cellW / 2;
-            const startY = 96 + (wave % 3) * 6;
+            const startY = 82 + ((wave - 1) % 3) * 6;
             for (let r = 0; r < ROWS; r++) {
                 for (let c = 0; c < COLS; c++) {
                     const type = r === 0 ? 0 : r === ROWS - 1 ? 4 : (r % 2 === 1 ? 1 : 2);
                     const tp = ALIEN_TYPES[type];
                     aliens.push({
                         col: c, row: r, type,
-                        x: startX + c * cellW - aW / 2,
+                        x: startX + c * cellW - tp.w / 2,
                         y: startY + r * (tp.h + 14),
                         w: tp.w, h: tp.h,
                         alive: true, hp: tp.hp, frame: 0,
@@ -443,7 +442,7 @@
             const bw = 64, bh = 42, cols = 8, rows = 5;
             for (let i = 0; i < n; i++) {
                 const ox = gap * (i + 1) - bw / 2;
-                const oy = VH * 0.6;
+                const oy = VH - 148;
                 const blocks = [];
                 for (let r = 0; r < rows; r++) {
                     blocks[r] = [];
@@ -474,7 +473,7 @@
             alienBullets = []; powerups = []; particles = []; floats = []; toasts = []; divers = [];
             freezeTimer = 0; slowTimer = 0; megaTimer = 0; funky = false;
             ufoTimer = 240; diveTimer = 600;
-            alienSpeed = 1.0;
+            alienSpeed = 0.85;
             resetPlayer();
             spawnBunkers();
             spawnAliens();
@@ -487,7 +486,7 @@
 
         function nextWave() {
             wave++;
-            alienSpeed = Math.min(4.2, 1.0 + wave * 0.22);
+            alienSpeed = Math.min(4.0, 0.85 + (wave - 1) * 0.2);
             diveTimer = Math.max(220, 600 - wave * 20);
             spawnAliens();
             alienBullets = [];
@@ -778,16 +777,24 @@
             // Alien formation movement
             if (freezeTimer <= 0) {
                 const slow = slowTimer > 0 ? 0.4 : 1;
-                let hitEdge = false;
                 const margin = 14;
+                let minX = Infinity, maxRight = -Infinity;
                 for (const a of aliens) {
                     if (!a.alive || a.diver) continue;
                     a.x += alienDir * alienSpeed * slow * dtScale;
-                    if (a.x < margin || a.x + a.w > VW - margin) hitEdge = true;
+                    if (a.x < minX) minX = a.x;
+                    if (a.x + a.w > maxRight) maxRight = a.x + a.w;
                 }
-                if (hitEdge) {
+                const hitRight = alienDir > 0 && maxRight > VW - margin;
+                const hitLeft = alienDir < 0 && minX < margin;
+                if (hitRight || hitLeft) {
+                    const corr = hitRight ? (VW - margin) - maxRight : margin - minX;
+                    for (const a of aliens) {
+                        if (!a.alive || a.diver) continue;
+                        a.x += corr;
+                        a.y += DROP_STEP;
+                    }
                     alienDir *= -1;
-                    for (const a of aliens) if (a.alive && !a.diver) a.y += DROP_STEP;
                 }
                 // animate frames
                 if (frame % 18 === 0) for (const a of aliens) if (a.alive) a.frame ^= 1;

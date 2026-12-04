@@ -1,0 +1,8 @@
+# Changelog
+
+## [0.1.0] - 2026-12-04
+- Initial release of **SOLARIS-9: The Last Gardener** interactive 3D film universe PWA.
+- Added `src/platform/native-bridge.ts` and `capacitor.config.json` (`com.lucagandolfi.solaris9`).
+- Added headless Blender asset generator (`blender/build_solaris_assets.py`) + full Three.js procedural fallback rigs.
+- Implemented 3D Cast Turntable (5 rigs, 5 render passes, 4 lighting moods, Exploded Cutaway callouts), Tidally-Locked Planet Globe & 6 Dioramas, Real-Time 60s 3D Teaser Director, 16 GLSL Lenticular Cards, and Grand-Dome Seat Sightline + 1080×1920 Premiere Ticket PNG exporter.
+- Added EN/IT localization, procedural WebAudio Cinema Score, and Vitest unit test suite.

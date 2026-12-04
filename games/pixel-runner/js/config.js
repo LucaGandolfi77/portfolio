@@ -16,6 +16,10 @@ export const STR = {
     theme:'Theme', reset:'Delete data', confirmReset:'Confirm delete?', newRecord:'New record!',
     magnet:'Magnet', double:'Double score', slow:'Slow motion', repair:'Repair shield',
     helpText:'Tap or Space to jump, D/Shift to dash, F to attack bosses. Collect shields and coins; near-misses build your combo. Clear five stages and beat all four bosses.',
+    bossPrompt:'CLICK / TAP BOSS TO ATTACK!',
+    bossHint:'Tap anywhere or press F',
+    bossTap:'TAP!',
+    shieldBroken:'SHIELD BROKEN',
     ok:'OK', none:'—', of:'of', unlocked:'Unlocked', settingsTitle:'Settings', statsTitle:'Statistics'
   },
   it: {
@@ -32,6 +36,10 @@ export const STR = {
     theme:'Tema', reset:'Cancella dati', confirmReset:'Conferma cancellazione?', newRecord:'Nuovo record!',
     magnet:'Magnete', double:'Punteggio ×2', slow:'Slow motion', repair:'Ripara scudo',
     helpText:'Tocca o Spazio per saltare, D/Shift per scattare, F per attaccare i boss. Raccogli scudi e monete; i quasi-schivi aumentano la combo. Completa cinque stage e sconfiggi i quattro boss.',
+    bossPrompt:'CLICCA / TOCCA IL BOSS PER ATTACCARE!',
+    bossHint:'Tocca lo schermo o premi F',
+    bossTap:'TOCCA!',
+    shieldBroken:'SCUDO ROTTO',
     ok:'OK', none:'—', of:'di', unlocked:'Sbloccato', settingsTitle:'Impostazioni', statsTitle:'Statistiche'
   }
 };

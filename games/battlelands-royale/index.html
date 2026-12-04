@@ -43,9 +43,12 @@
         border: 2px solid rgba(255,255,255,0.4);
       }
       .status-bar {
-        position: fixed; top: env(safe-area-inset-top, 10px);
+        position: fixed;
+        top: calc(var(--site-top-bar-height, 40px) + env(safe-area-inset-top, 0px) + 8px);
         left: 50%; transform: translateX(-50%);
         display: flex; gap: 8px; pointer-events: none;
+        z-index: 500; flex-wrap: wrap; justify-content: center;
+        max-width: calc(100vw - 110px);
       }
       .chip {
         padding: 8px 14px; border-radius: 20px;
@@ -83,11 +86,12 @@
       .pickup-label .rarity-epic { color: #ba68c8; }
       .pickup-label .rarity-legendary { color: #ffd54f; }
       .minimap {
-        position: fixed; top: calc(env(safe-area-inset-top, 10px) + 50px);
+        position: fixed; top: calc(var(--site-top-bar-height, 40px) + env(safe-area-inset-top, 0px) + 56px);
         right: 10px; width: 100px; height: 100px;
         background: rgba(0,0,0,0.4); border-radius: 8px;
         border: 2px solid rgba(255,255,255,0.2);
         overflow: hidden; pointer-events: none;
+        z-index: 500;
       }
       .minimap canvas { width: 100%; height: 100%; }
       .weapon-slot {
@@ -128,7 +132,7 @@
       @media (orientation: landscape) {
         .minimap { 
           width: 60px; height: 60px;
-          top: calc(env(safe-area-inset-top, 10px) + 10px);
+          top: calc(var(--site-top-bar-height, 40px) + env(safe-area-inset-top, 0px) + 8px);
           right: 10px;
         }
       }
@@ -171,6 +175,7 @@
         font-weight: 700; border: none; border-radius: 12px;
         cursor: pointer; transition: all 0.2s ease;
         text-transform: uppercase; letter-spacing: 2px;
+        touch-action: manipulation;
       }
       .game-over-screen .retry-btn {
         background: linear-gradient(135deg, #ff4444, #cc0000);
@@ -217,8 +222,11 @@
         position: fixed; inset: 0;
         background: linear-gradient(135deg, #1a3a5c 0%, #0d1f30 100%);
         display: flex; flex-direction: column;
-        align-items: center; justify-content: center;
-        z-index: 10000; padding: 20px;
+        align-items: center; justify-content: safe center;
+        z-index: 9990;
+        padding: calc(var(--site-top-bar-height, 40px) + 16px) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
       }
       .start-screen.hidden { display: none; }
       
@@ -284,17 +292,106 @@
         border-color: #4fc3f7; background: rgba(79,195,247,0.3);
       }
       
+      .start-actions {
+        display: flex; gap: 10px; align-items: center; justify-content: center;
+        flex-wrap: wrap; margin-top: 15px; position: relative; z-index: 2;
+      }
       .start-btn {
-        margin-top: 15px; padding: 12px 40px;
+        padding: 12px 40px;
         font-size: 18px; font-weight: 700;
         background: linear-gradient(135deg, #ffd700, #ff9500);
         color: #000; border: none; border-radius: 12px;
         cursor: pointer; text-transform: uppercase;
         letter-spacing: 2px; transition: all 0.2s;
         box-shadow: 0 4px 25px rgba(255,215,0,0.4);
+        touch-action: manipulation; position: relative; z-index: 2;
       }
       .start-btn:hover { transform: scale(1.05); }
       .start-btn:active { transform: scale(0.98); }
+      .start-help-btn {
+        padding: 12px 18px;
+        font-size: 14px; font-weight: 700;
+        background: rgba(255,255,255,0.12);
+        color: #fff; border: 2px solid rgba(255,255,255,0.28);
+        border-radius: 12px; cursor: pointer;
+        transition: all 0.2s; touch-action: manipulation;
+        position: relative; z-index: 2;
+      }
+      .start-help-btn:hover { background: rgba(255,255,255,0.22); }
+
+      /* In-game Help (?) Button & Tutorial Overlay */
+      .help-btn {
+        position: fixed;
+        top: calc(var(--site-top-bar-height, 40px) + env(safe-area-inset-top, 0px) + 8px);
+        left: 12px;
+        width: 36px; height: 36px;
+        border-radius: 50%;
+        border: 2px solid rgba(255,255,255,0.3);
+        background: rgba(0,0,0,0.55);
+        color: #ffd700; font-size: 17px; font-weight: 800;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; z-index: 600;
+        pointer-events: auto; touch-action: manipulation;
+        backdrop-filter: blur(8px);
+        transition: transform 0.15s, background 0.15s;
+      }
+      .help-btn:hover { transform: scale(1.08); background: rgba(0,0,0,0.75); }
+      .help-btn.hidden { display: none; }
+
+      .tutorial-overlay {
+        position: fixed; inset: 0;
+        background: rgba(7, 16, 28, 0.82);
+        backdrop-filter: blur(8px);
+        display: flex; align-items: center; justify-content: center;
+        padding: calc(var(--site-top-bar-height, 40px) + 16px) 16px 20px;
+        z-index: 10005;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.22s ease;
+        overflow-y: auto; touch-action: pan-y;
+      }
+      .tutorial-overlay.active { opacity: 1; pointer-events: auto; }
+      .tutorial-card {
+        width: 100%; max-width: 440px;
+        background: linear-gradient(160deg, #16304c 0%, #0d1e30 100%);
+        border: 1.5px solid rgba(255,215,0,0.35);
+        border-radius: 16px; padding: 20px;
+        color: #fff; box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+      }
+      .tutorial-card h2 {
+        margin: 0 0 6px; font-size: 20px; color: #ffd700;
+        text-align: center;
+      }
+      .tutorial-card .tutorial-sub {
+        margin: 0 0 14px; font-size: 13px; color: rgba(255,255,255,0.75);
+        text-align: center;
+      }
+      .tutorial-list {
+        display: grid; gap: 10px; margin-bottom: 16px;
+      }
+      .tutorial-item {
+        display: flex; gap: 12px; align-items: flex-start;
+        background: rgba(255,255,255,0.08);
+        border-radius: 10px; padding: 10px 12px;
+      }
+      .tutorial-item .t-ico {
+        font-size: 22px; line-height: 1.1; flex-shrink: 0;
+      }
+      .tutorial-item strong {
+        display: block; font-size: 13px; color: #ffd700; margin-bottom: 2px;
+      }
+      .tutorial-item span {
+        display: block; font-size: 12px; line-height: 1.4; color: rgba(255,255,255,0.9);
+      }
+      .tutorial-close-btn {
+        width: 100%; padding: 12px 20px;
+        font-size: 15px; font-weight: 800;
+        border: none; border-radius: 10px;
+        background: linear-gradient(135deg, #ffd700, #ff9500);
+        color: #000; cursor: pointer;
+        text-transform: uppercase; letter-spacing: 1px;
+        touch-action: manipulation;
+      }
+      .tutorial-close-btn:hover { filter: brightness(1.06); }
       
       /* Orientation options */
       .orientation-options {
@@ -398,10 +495,54 @@
         </div>
       </div>
       
-      <button class="start-btn" id="startBtn">▶ GIOCA</button>
+      <div class="start-actions">
+        <button type="button" class="start-btn" id="startBtn">▶ GIOCA</button>
+        <button type="button" class="start-help-btn" id="startHelpBtn">❓ Come si gioca</button>
+      </div>
     </div>
     
     <div id="game"></div>
+
+    <button type="button" class="help-btn hidden" id="helpBtn" aria-label="Come si gioca" title="Come si gioca">?</button>
+
+    <!-- Tutorial Overlay -->
+    <div class="tutorial-overlay" id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+      <div class="tutorial-card">
+        <h2 id="tutorialTitle">🎯 Come si gioca</h2>
+        <p class="tutorial-sub">Sopravvivi e resta l'ultimo sull'isola!</p>
+        <div class="tutorial-list">
+          <div class="tutorial-item">
+            <div class="t-ico">🕹️</div>
+            <div>
+              <strong>Muoviti</strong>
+              <span>Usa <b>WASD</b> o <b>Frecce</b> su PC, oppure il <b>joystick sinistro</b> su mobile.</span>
+            </div>
+          </div>
+          <div class="tutorial-item">
+            <div class="t-ico">🔫</div>
+            <div>
+              <strong>Mira e Spara</strong>
+              <span>Punta con il <b>mouse</b> e tieni premuto <b>Click sinistro</b> (o <b>Spazio</b>) su PC, oppure usa il <b>joystick destro</b> su mobile.</span>
+            </div>
+          </div>
+          <div class="tutorial-item">
+            <div class="t-ico">🎒</div>
+            <div>
+              <strong>Armi, Cure e Scudi</strong>
+              <span>Avvicinati a casse, armi, medikit e scudi e resta fermo 2 secondi per raccoglierli.</span>
+            </div>
+          </div>
+          <div class="tutorial-item">
+            <div class="t-ico">🔥</div>
+            <div>
+              <strong>Resta nella Zona Sicura</strong>
+              <span>La tempesta si restringe: segui il cerchio bianco sulla minimappa per non subire danni.</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="tutorial-close-btn" id="tutorialCloseBtn">Ho capito, giochiamo!</button>
+      </div>
+    </div>
     
     <div class="status-bar">
       <div class="chip weapon" id="weaponChip">👊 Fists | ∞</div>
@@ -474,10 +615,54 @@
         });
       }
       
-      // Check if Three.js loaded
-      if (typeof THREE === 'undefined') {
-        console.error('ERROR: Three.js not loaded!');
-        return;
+      // ===== TUTORIAL OVERLAY =====
+      const TUTORIAL_STORAGE_KEY = 'battlelands_tutorial_seen_v1';
+      const tutorialOverlay = document.getElementById('tutorialOverlay');
+      const tutorialCloseBtn = document.getElementById('tutorialCloseBtn');
+      const helpBtn = document.getElementById('helpBtn');
+      const startHelpBtn = document.getElementById('startHelpBtn');
+      let tutorialPaused = false;
+
+      function hasSeenTutorial() {
+        try {
+          return localStorage.getItem(TUTORIAL_STORAGE_KEY) === '1';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function markTutorialSeen() {
+        try {
+          localStorage.setItem(TUTORIAL_STORAGE_KEY, '1');
+        } catch (e) {}
+      }
+
+      function openTutorial() {
+        if (!tutorialOverlay) return;
+        tutorialPaused = true;
+        tutorialOverlay.classList.add('active');
+      }
+
+      function closeTutorial() {
+        if (!tutorialOverlay) return;
+        tutorialOverlay.classList.remove('active');
+        tutorialPaused = false;
+        markTutorialSeen();
+      }
+
+      if (tutorialCloseBtn) {
+        tutorialCloseBtn.addEventListener('click', closeTutorial);
+      }
+      if (tutorialOverlay) {
+        tutorialOverlay.addEventListener('click', (e) => {
+          if (e.target === tutorialOverlay) closeTutorial();
+        });
+      }
+      if (helpBtn) {
+        helpBtn.addEventListener('click', openTutorial);
+      }
+      if (startHelpBtn) {
+        startHelpBtn.addEventListener('click', openTutorial);
       }
       
       // ===== SKIN & SETTINGS =====
@@ -568,17 +753,32 @@
       
       // Start button
       const startScreen = document.getElementById('startScreen');
-      document.getElementById('startBtn').onclick = () => {
-        // Apply orientation lock if supported
-        if (selectedOrientation !== 'auto' && screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock(selectedOrientation === 'landscape' ? 'landscape-primary' : 'portrait-primary')
-            .catch(e => console.log('Orientation lock not supported:', e));
-        }
-        startScreen.classList.add('hidden');
-        initGame();
-      };
+      const startBtn = document.getElementById('startBtn');
+      let gameStarted = false;
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          if (gameStarted) return;
+          gameStarted = true;
+          // Apply orientation lock if supported
+          if (selectedOrientation !== 'auto' && screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock(selectedOrientation === 'landscape' ? 'landscape-primary' : 'portrait-primary')
+              .catch(e => console.log('Orientation lock not supported:', e));
+          }
+          if (startScreen) startScreen.classList.add('hidden');
+          if (helpBtn) helpBtn.classList.remove('hidden');
+          initGame();
+          if (!hasSeenTutorial()) {
+            openTutorial();
+          }
+        });
+      }
       
       function initGame() {
+      if (typeof THREE === 'undefined') {
+        console.error('ERROR: Three.js not loaded!');
+        alert('Impossibile caricare il motore 3D (Three.js). Controlla la connessione e ricarica la pagina.');
+        return;
+      }
       // ===== SETUP =====
       const container = document.getElementById('game');
       if (!container) {
@@ -2078,6 +2278,64 @@
       // ===== INPUT =====
       const moveInput = { x: 0, y: 0, active: false };
       const aimInput = { x: 0, y: 0, active: false };
+      const keys = Object.create(null);
+      const mouseAim = { active: false, shooting: false, ndc: new THREE.Vector2() };
+      const aimRaycaster = new THREE.Raycaster();
+      const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
+      const aimHit = new THREE.Vector3();
+
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (code === 'Escape') {
+          if (tutorialOverlay && tutorialOverlay.classList.contains('active')) {
+            closeTutorial();
+          } else if (gameStarted) {
+            openTutorial();
+          }
+          return;
+        }
+        if (code === 'Enter' && tutorialOverlay && tutorialOverlay.classList.contains('active')) {
+          closeTutorial();
+          return;
+        }
+        if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+          keys[code] = true;
+          if (code === 'Space' && !tutorialPaused) {
+            e.preventDefault();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      window.addEventListener('blur', () => {
+        for (const k in keys) keys[k] = false;
+        mouseAim.shooting = false;
+      });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouseAim.ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouseAim.ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        mouseAim.active = true;
+      });
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.button !== 0) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouseAim.ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouseAim.ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        mouseAim.active = true;
+        mouseAim.shooting = true;
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') return;
+        if (e.button === 0) mouseAim.shooting = false;
+      });
 
       function setupStick(stick, knob, input) {
         let pointerId = null;
@@ -2230,11 +2488,25 @@
         // Update footprints (fade and remove old ones)
         updateFootprints();
 
-        // Player movement with smooth sliding
-        const inputLen = Math.hypot(moveInput.x, moveInput.y);
+        // Player movement with smooth sliding (touch stick or WASD/Arrows)
+        let moveX = moveInput.x;
+        let moveY = moveInput.y;
+        if (!moveInput.active) {
+          let kx = 0, ky = 0;
+          if (keys.KeyA || keys.ArrowLeft) kx -= 1;
+          if (keys.KeyD || keys.ArrowRight) kx += 1;
+          if (keys.KeyW || keys.ArrowUp) ky -= 1;
+          if (keys.KeyS || keys.ArrowDown) ky += 1;
+          if (kx !== 0 || ky !== 0) {
+            const kLen = Math.hypot(kx, ky);
+            moveX = kx / kLen;
+            moveY = ky / kLen;
+          }
+        }
+        const inputLen = Math.hypot(moveX, moveY);
         if (inputLen > 0.1) {
           // INVERTED Y axis for movement stick (removed negative sign)
-          const moveAngle = Math.atan2(moveInput.x, moveInput.y);
+          const moveAngle = Math.atan2(moveX, moveY);
           let newX = player.x + Math.sin(moveAngle) * player.speed;
           let newZ = player.z + Math.cos(moveAngle) * player.speed;
 
@@ -2276,17 +2548,27 @@
           }
         }
 
-        // Player aiming & shooting
-        if (aimInput.active && Math.hypot(aimInput.x, aimInput.y) > 0.3) {
-          // INVERTED Y axis for aim stick (same as movement)
-          player.angle = Math.atan2(aimInput.x, aimInput.y);
+        // Player aiming & shooting (touch aimStick or desktop mouse + click/Space)
+        const touchAiming = aimInput.active && Math.hypot(aimInput.x, aimInput.y) > 0.3;
+        if (!touchAiming && mouseAim.active) {
+          aimRaycaster.setFromCamera(mouseAim.ndc, camera);
+          if (aimRaycaster.ray.intersectPlane(aimPlane, aimHit)) {
+            player.angle = Math.atan2(aimHit.x - player.x, aimHit.z - player.z);
+          }
+        }
+
+        const desktopShooting = !touchAiming && (mouseAim.shooting || keys.Space);
+        if (touchAiming || desktopShooting) {
+          if (touchAiming) {
+            // INVERTED Y axis for aim stick (same as movement)
+            player.angle = Math.atan2(aimInput.x, aimInput.y);
+            // Incrementa il timer di mira
+            player.aimTimer += dt;
+          }
           
-          // Incrementa il timer di mira
-          player.aimTimer += dt;
-          
-          // Spara solo dopo 0.5 secondi di mira
+          // Spara solo dopo 0.5 secondi di mira su touch, immediato su PC
           const AIM_DELAY = 0.5;
-          if (player.aimTimer >= AIM_DELAY) {
+          if (desktopShooting || player.aimTimer >= AIM_DELAY) {
             const weapon = WEAPONS[player.weaponKey];
             if (player.shootCooldown <= 0 && player.ammo > 0) {
               if (player.weaponKey === 'fists') {
@@ -2838,10 +3120,10 @@
 
         try {
           const updateStart = performance.now();
-          if (gameState === 'playing' && player.hp > 0) {
+          if (!tutorialPaused && gameState === 'playing' && player.hp > 0) {
             update(dt);
             checkGameEnd(); // Controlla vittoria/sconfitta
-          } else if (gameState === 'playing') {
+          } else if (!tutorialPaused && gameState === 'playing') {
             // Player just died
             checkGameEnd();
           }

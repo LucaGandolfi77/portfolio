@@ -32,9 +32,15 @@
       <div class="hud-group"><span data-i18n="position">Pos</span><b id="hudPos">1/7</b></div>
       <div class="hud-group"><span data-i18n="time">Tempo</span><b id="hudTime">0:00.00</b></div>
       <div class="hud-group"><span data-i18n="speed">KM/H</span><b id="hudSpeed">0</b></div>
+      <button class="round small" id="btnHelpRace" type="button" aria-label="Tutorial">?</button>
       <button class="round small" id="btnPauseRace" type="button" aria-label="Pause">⏸</button>
     </div>
+    <button class="hud-item glass hidden" id="hudItem" type="button" aria-label="Use item">
+      <span class="item-icon" id="hudItemIcon">?</span>
+      <span class="item-meta"><b id="hudItemName">—</b><small data-i18n="useItem">Usa oggetto</small></span>
+    </button>
     <div class="nitro-wrap"><div class="nitro"><i id="nitroFill"></i></div><span data-i18n="nitro">Nitro</span></div>
+    <div class="desktop-hint glass" id="desktopHint" data-i18n="desktopHint">A/D o ←/→ Sterzo · Spazio Drift · Shift/E/Invio Oggetto/Nitro · S/↓ Freno · Esc Pausa</div>
     <canvas id="mini" width="150" height="112" class="glass"></canvas>
     <div id="countdown" class="countdown hidden"></div>
     <div id="toastRace" class="toast-race"></div>
@@ -114,10 +120,11 @@
 </div>
 
 <div class="modal" id="helpModal" role="dialog" aria-modal="true">
-  <div class="glass modal-box">
-    <h2>📖 <span data-i18n="help">Guida</span></h2>
-    <p id="helpText"></p>
-    <button class="tbtn big wide" type="button" data-close="helpModal" data-i18n="close">Chiudi</button>
+  <div class="glass modal-box tutorial-box">
+    <h2>🏁 <span data-i18n="tutorialTitle">Come si gioca</span></h2>
+    <div id="tutorialBody" class="tutorial-grid"></div>
+    <p id="helpText" class="help-summary"></p>
+    <button class="tbtn primary big wide" type="button" data-close="helpModal" data-i18n="tutGotIt">Capito, si parte!</button>
   </div>
 </div>
 

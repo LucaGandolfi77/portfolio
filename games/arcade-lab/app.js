@@ -150,16 +150,8 @@
 
   function updateUIText() {
     if (window.I18n) {
-      var eyebrow = document.querySelector('.eyebrow');
-      var tagline = document.querySelector('h1');
-      var lede = document.querySelector('.lede');
       var scoreSpan = document.querySelector('.score-note span');
-      var footer = document.querySelector('.footer');
-      if (eyebrow) eyebrow.textContent = window.I18n.t('hero_count');
-      if (tagline) tagline.textContent = window.I18n.t('hero_tagline');
-      if (lede) lede.textContent = window.I18n.t('hero_description');
       if (scoreSpan) scoreSpan.textContent = window.I18n.t('score_best');
-      if (footer) footer.textContent = window.I18n.t('footer_tagline');
       if (langToggle) langToggle.textContent = window.I18n.t('lang_toggle');
     }
     updateGlobalBest();
@@ -204,14 +196,18 @@
       var plays = gameStats ? gameStats.gamesPlayed : 0;
       buttonsHtml += '<button class="game-button' + (isActive ? ' active' : '') + '" data-game="' + g[3] + '">' +
         '<span class="number">' + g[0] + '</span>' +
-        '<span class="info"><span class="name">' + esc(g[1]) + '</span><span class="desc">' + esc(g[2]) + '</span>' +
-        '<span class="category-tag">' + esc(g[4]) + '</span></span>' +
+        '<span class="info"><span class="name">' + esc(g[1]) + '</span></span>' +
         (plays > 0 ? '<span class="play-count">' + plays + '</span>' : '') +
-        '<span class="play-indicator">play</span></button>';
+        '</button>';
     }
     var existingButtons = list.querySelectorAll('.game-button');
     for (var j = 0; j < existingButtons.length; j++) existingButtons[j].remove();
-    list.insertAdjacentHTML('beforeend', buttonsHtml);
+    var statsDiv = document.getElementById('session-stats');
+    if (statsDiv) {
+      statsDiv.insertAdjacentHTML('beforebegin', buttonsHtml);
+    } else {
+      list.insertAdjacentHTML('beforeend', buttonsHtml);
+    }
 
     list.querySelectorAll('.game-button').forEach(function (b) {
       b.onclick = function () {
@@ -224,12 +220,17 @@
     var existing = stage.querySelector('.difficulty-selector');
     if (existing) existing.remove();
     var diff = getDifficulty();
-    var html = '<div class="difficulty-selector">' +
+    var html = '<div class="difficulty-selector" role="group" aria-label="Difficulty">' +
       '<input type="radio" name="difficulty" id="diff-easy" value="easy"' + (diff === 'easy' ? ' checked' : '') + '><label for="diff-easy">Easy</label>' +
-      '<input type="radio" name="difficulty" id="diff-medium" value="medium"' + (diff === 'medium' ? ' checked' : '') + '><label for="diff-medium">Medium</label>' +
+      '<input type="radio" name="difficulty" id="diff-medium" value="medium"' + (diff === 'medium' ? ' checked' : '') + '><label for="diff-medium">Med</label>' +
       '<input type="radio" name="difficulty" id="diff-hard" value="hard"' + (diff === 'hard' ? ' checked' : '') + '><label for="diff-hard">Hard</label>' +
       '</div>';
-    stage.insertAdjacentHTML('afterbegin', html);
+    var actions = stage.querySelector('.stage-actions');
+    if (actions) {
+      actions.insertAdjacentHTML('afterbegin', html);
+    } else {
+      stage.insertAdjacentHTML('afterbegin', html);
+    }
     stage.querySelectorAll('.difficulty-selector input[type="radio"]').forEach(function (r) {
       r.onchange = function () {
         setDifficulty(r.value);
@@ -242,12 +243,12 @@
     var info = howToPlay[gameId];
     if (!info) return '';
     var label = window.I18n ? window.I18n.t('howto_' + gameId) : 'How to play';
-    return '<button class="button small" id="howto-btn">' + label + '</button>';
+    return '<button class="button small icon-btn" id="howto-btn" title="' + esc(label) + '" aria-label="' + esc(label) + '">?</button>';
   }
 
   function renderShareButton() {
     if (!navigator.share && !navigator.clipboard) return '';
-    return '<button class="share-button" id="share-btn"><span class="icon">&#x1f4e4;</span> Share</button>';
+    return '<button class="share-button" id="share-btn" title="Share score" aria-label="Share score"><span class="icon">&#x1f4e4;</span></button>';
   }
 
   function showHowToOverlay(gameId) {
@@ -301,7 +302,7 @@
     if (!statsDiv) {
       statsDiv = document.createElement('div');
       statsDiv.id = 'session-stats';
-      statsDiv.style.cssText = 'margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);';
+      statsDiv.className = 'session-stats';
       list.appendChild(statsDiv);
     }
     if (!window.Session) {
@@ -309,19 +310,19 @@
       return;
     }
     var overall = window.Session.getOverall();
-    var favGame = overall.favoriteGame ? getGameName(overall.favoriteGame) : '---';
+    if (!overall.totalGamesPlayed) {
+      statsDiv.style.display = 'none';
+      return;
+    }
+    statsDiv.style.display = 'flex';
     var totalPlay = window.Session.formatTime(overall.totalPlayTime);
     statsDiv.innerHTML =
-      '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px;">Session Stats</div>' +
-      '<div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">' +
-      '<span>Games played: <strong style="color:var(--accent);">' + overall.totalGamesPlayed + '</strong></span>' +
-      '<span>Favorite: <strong style="color:var(--teal);">' + esc(favGame) + '</strong></span>' +
-      '<span>Play time: <strong style="color:var(--blue);">' + totalPlay + '</strong></span>' +
-      '</div>';
+      '<span>Runs: <strong>' + overall.totalGamesPlayed + '</strong></span>' +
+      '<span>Time: <strong>' + totalPlay + '</strong></span>';
   }
 
   function buildGameHead(num, title, tag, copy, body) {
-    return '<div class="stage-head"><div><span class="tag">' + num + ' / ' + esc(tag) + '</span><h2>' + esc(title) + '</h2><p>' + esc(copy) + '</p></div>' +
+    return '<div class="stage-head"><div class="stage-title-wrap"><h2>' + esc(title) + '</h2><p class="stage-objective">' + esc(copy) + '</p></div>' +
       '<div class="stage-actions">' + renderHowToButton(active) + renderShareButton() + '</div></div>' + body;
   }
 
@@ -378,9 +379,6 @@
     localStorage.setItem('arcade_active_game', active);
 
     switchCount++;
-    if (switchCount % 3 === 0 && window.Ads) {
-      window.Ads.showInterstitial();
-    }
 
     if (window.Session) window.Session.trackStart(gameId);
     if (window.Analytics) window.Analytics.trackEvent('game_switch', { game: gameId });
@@ -410,7 +408,6 @@
     initLangToggle();
     updateUIText();
     renderSessionStats();
-    if (window.Ads) window.Ads.showBanner();
     if (window.Analytics) window.Analytics.trackEvent('app_open', { game: active });
   }
 

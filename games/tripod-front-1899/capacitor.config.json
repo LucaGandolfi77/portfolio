@@ -1,0 +1,15 @@
+{
+  "appId": "com.lucagandolfi.tripodfront1899",
+  "appName": "Tripod Front 1899",
+  "webDir": "site",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#130e0b"
+    }
+  }
+}

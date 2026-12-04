@@ -7,31 +7,31 @@ export const STEP = 1 / 60;
 export const REALMS = [
   {
     id:'meadow', en:'Whispering Meadows', it:'Prati Sussurranti',
-    sky:['#7eccf5','#2c5aa0'], ground:'#1e6b45', accent:'#8ef0b0', spirit:'leaf',
+    sky:['#5b8ec9','#c89bb8'], ground:'#215447', accent:'#a6f5c6', spirit:'leaf',
     enStory:'The meadow remembers every step of Luma. Three stars sleep in the grass — find them and wake its gentle spirit.',
     itStory:'Il prato ricorda ogni passo di Luma. Tre stelle dormono nell’erba: trovale e risveglia il suo spirito gentile.'
   },
   {
     id:'marsh', en:'Luminous Marshes', it:'Paludi Luminose',
-    sky:['#a8e65d','#274d2c'], ground:'#1b3f34', accent:'#c8ff7a', spirit:'water',
+    sky:['#4d7f7a','#a9c89f'], ground:'#1d3f3c', accent:'#d7ff9e', spirit:'water',
     enStory:'Fireflies weave the path ahead. The marsh spirit hides between the reeds, waiting for a steady lantern.',
     itStory:'Le lucciole intrecciano il sentiero. Lo spirito della palude si nasconde tra le canne, in attesa di una lanterna salda.'
   },
   {
     id:'cliffs', en:'Cinder Cliffs', it:'Rupe di Braci',
-    sky:['#f3b5a7','#5c1d14'], ground:'#3a1a1a', accent:'#ff9a72', spirit:'fire',
+    sky:['#6e4163','#e8a598'], ground:'#3c222e', accent:'#ffb997', spirit:'fire',
     enStory:'Warm stone and drifting ash. The cliff spirit is shy, not fierce — calm it with patience.',
     itStory:'Pietra calda e cenere fluttuante. Lo spirito della rupe è timido, non feroce: calmalo con pazienza.'
   },
   {
     id:'vale', en:'Frostbloom Vale', it:'Valle dei Ghiacci',
-    sky:['#a9e6ff','#204a7a'], ground:'#1d3550', accent:'#bfe9ff', spirit:'frost',
+    sky:['#456999','#b5d8f7'], ground:'#203654', accent:'#d4f0ff', spirit:'frost',
     enStory:'Frozen petals ring like small bells. The vale spirit has waited centuries for the dawn to return.',
     itStory:'Petali ghiacciati suonano come campanelle. Lo spirito della valle ha atteso secoli che l’alba tornasse.'
   },
   {
     id:'spire', en:'Celestial Spire', it:'Guglia Celeste',
-    sky:['#fff3b0','#6b4bb0'], ground:'#2a2050', accent:'#ffe98a', spirit:'star',
+    sky:['#4e3d82','#f7d9b6'], ground:'#28214d', accent:'#ffebb3', spirit:'star',
     enStory:'The last stars orbit the spire. Free its spirit and the sky will remember its light once more.',
     itStory:'Le ultime stelle orbitano attorno alla guglia. Libera il suo spirito e il cielo ricorderà la sua luce.'
   }

@@ -1,7 +1,7 @@
 /* GEOM DASH — bootstrap, fixed-timestep loop and run orchestration */
 
 import { W, STEP, CHAPTERS, SKINS, getChapter } from './config.js';
-import { state, setSetting, recordRun, getBest, getGhost, saveGhost, resetAll } from './state.js';
+import { state, save, setSetting, recordRun, getBest, getGhost, saveGhost, resetAll } from './state.js';
 import { createPlayer, queueJump, releaseJump, updatePlayer } from './physics.js';
 import { createLevel, updateLevel, resetLevel, progressOf, dailySeed } from './level.js';
 import { createRenderer } from './render.js';
@@ -30,12 +30,51 @@ let usedCheckpoint = false;
 let ghostFrames = [];
 let ghostPlayback = null;
 let ghostClock = 0;
+let pendingStartAfterTutorial = false;
+let pausedForTutorial = false;
 
 function currentSpeed() {
   return level.diff.speed * level.chapterData.speed;
 }
 
+function openTutorial() {
+  if (UI.isTutorialOpen()) { closeTutorial(); return; }
+  if (running && !paused) {
+    paused = true;
+    pausedForTutorial = true;
+  }
+  UI.showTutorial(false);
+  sound('click');
+}
+
+function closeTutorial() {
+  UI.hideTutorial();
+  if (pendingStartAfterTutorial) {
+    pendingStartAfterTutorial = false;
+    state.tutorialSeen = true;
+    save();
+    startRun();
+    return;
+  }
+  if (pausedForTutorial) {
+    pausedForTutorial = false;
+    if (running && paused) {
+      paused = false;
+      UI.showScreen('game');
+      last = performance.now();
+      accumulator = 0;
+    }
+  }
+  sound('click');
+}
+
 function startRun() {
+  if (!state.tutorialSeen) {
+    pendingStartAfterTutorial = true;
+    UI.showTutorial(true);
+    sound('click');
+    return;
+  }
   const seed = mode === 'daily' ? dailySeed() : Math.floor(Math.random() * 1000000000);
   level = createLevel({ mode, chapter: chapterIndex, difficulty, seed });
   player = createPlayer();
@@ -193,6 +232,13 @@ function togglePause() {
 
 function onKeyDown(e) {
   if (e.target && /INPUT|TEXTAREA|SELECT/i.test(e.target.tagName)) return;
+  if (UI.isTutorialOpen()) {
+    if (['Escape', 'Enter', ' '].includes(e.key)) {
+      e.preventDefault();
+      closeTutorial();
+    }
+    return;
+  }
   if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) {
     e.preventDefault();
     if (running && !paused) queueJump(player);
@@ -225,6 +271,8 @@ function boot() {
     onResume: togglePause,
     onRestart: startRun,
     onMenu: () => { running = false; UI.showScreen('menu'); UI.renderSettings(); },
+    onOpenTutorial: openTutorial,
+    onCloseTutorial: closeTutorial,
     onSound: () => { setSetting('sound', !state.settings.sound); UI.renderSettings(); sound('click'); },
     onReset: () => {
       if (window.confirm(UI.t('resetConfirm'))) {
