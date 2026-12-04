@@ -15,6 +15,10 @@
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
 <div id="vignette" aria-hidden="true"></div>
+<canvas id="fxc" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<canvas id="fxc" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
 
 <main id="menu">
   <header>
@@ -42,6 +46,7 @@
   </section>
   <button type="button" id="play" class="big" data-i18n="play"></button>
   <p id="best" class="muted"></p>
+  <div id="settings" class="seg"></div>
   </div>
   <div id="tab-ship" class="tab" hidden>
     <img id="ship" alt="">
@@ -89,6 +94,7 @@
   <div class="panel">
     <h2 id="pause-title" data-i18n="pause"></h2>
     <div id="pause-gear" class="gear"></div>
+    <div id="pause-settings" class="seg"></div>
     <div class="row">
       <button type="button" id="resume" class="big" data-i18n="resume"></button>
       <button type="button" id="quit" data-i18n="quit"></button>

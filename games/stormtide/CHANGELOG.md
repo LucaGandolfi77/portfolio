@@ -4,6 +4,18 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
+Fase P5: rifinitura. Non ancora provata su dispositivi reali.
+
+### Added
+
+- Musica piratesca ed effetti sonori generati dal codice.
+- Numeri di danno, pausa d'impatto, lampo rosso quando si viene colpiti.
+- Impostazioni per suoni, musica, numeri e scosse.
+- Qualità grafica che si adatta da sola se il dispositivo rallenta.
+- Schermate nel manifest.
+
 ## [0.5.0] - 2026-12-05
 
 Fase P4: il porto. Non ancora provata su dispositivi reali.

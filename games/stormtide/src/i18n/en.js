@@ -38,6 +38,7 @@ export default {
     naturalist: { name: 'Naturalist', desc: 'Defeat every kind of enemy.' },
   },
   enemies: { crab: 'Shore Crab', gull: 'Wild Gull', jelly: 'Bloom Jelly', jellet: 'Jellet', brute: 'Barnacle Brute', deckhand: 'Bone Deckhand', wraith: 'Lantern Wraith', bonebrute: 'Bone Bosun', eel: 'Magma Eel', imp: 'Cinder Imp', magmabrute: 'Magma Brute', walrus: 'Rime Walrus', sprite: 'Frost Sprite', icebrute: 'Glacier Brute', soldier: 'Cog Soldier', gunner: 'Cog Gunner', ironbrute: 'Iron Juggernaut' },
+  settings: { sfx: '🔊 Sounds', music: '🎵 Music', numbers: '💥 Damage numbers', shake: '📳 Shake & hit-stop' },
   weapons: {
     crescent: { name: "Tide Crescent", desc: "Blades of sea water sweep through the crowd." },
     maelstrom: { name: "Maelstrom Edge", desc: "Six great crescents burst out in every direction." },

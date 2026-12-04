@@ -101,6 +101,7 @@ export function createScene(canvas, quality) {
       if (g.groups.length === 1 && g.userData.paintCount === 0) mesh.material = glowMat;
       const line = new T.InstancedMesh(g, propLine, 160);
       line.instanceMatrix = mesh.instanceMatrix;
+      line.visible = outlines;
       mesh.count = line.count = 0; mesh.frustumCulled = line.frustumCulled = false;
       scene.add(mesh, line);
       props[k] = { mesh, line, n: 0 };
@@ -353,7 +354,7 @@ export function createScene(canvas, quality) {
   }
 
   /* ---------- camera ---------- */
-  let shake = 0, camX = 0, camY = 0, viewH = 8;
+  let allowShake = true, outlines = quality.tier !== 'low', shake = 0, camX = 0, camY = 0, viewH = 8;
   const camDir = new T.Vector3(0, 1, 0.95).normalize();
   function resize(w, h, state) {
     renderer.setSize(w, h, false);
@@ -391,7 +392,8 @@ export function createScene(canvas, quality) {
     camY += (p.y - camY) * Math.min(1, dt * 8);
     shake = Math.max(0, shake - dt * 2.5);
     const dist = viewH / Math.tan((camera.fov * Math.PI) / 360);
-    const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
+    const amp = allowShake ? shake : 0;
+    const sx = (Math.random() - 0.5) * amp, sy = (Math.random() - 0.5) * amp;
     camera.position.set(camX + camDir.x * dist + sx, camDir.y * dist, camY + camDir.z * dist + sy);
     camera.lookAt(camX + sx, 0, camY + sy);
     sun.position.set(camX - 6, 14, camY + 8);
@@ -724,5 +726,14 @@ export function createScene(canvas, quality) {
     }
   })().catch(err => console.warn('models', err.message));
 
-  return { render, resize, setCaptain, setIsland, toScreen, ready, renderer, setPixelRatio: r => renderer.setPixelRatio(r) };
+  const setShake = on => { allowShake = on; };
+  /* the first thing to give up on a slow phone: the second draw of every enemy */
+  const setOutlines = on => {
+    if (on === outlines) return;
+    outlines = on;
+    for (const m of enemyMeshes) m.userData.line.visible = on;
+    for (const m of Object.values(props)) m.line.visible = on;
+  };
+
+  return { render, resize, setCaptain, setIsland, setShake, setOutlines, toScreen, ready, renderer, setPixelRatio: r => renderer.setPixelRatio(r) };
 }

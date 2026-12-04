@@ -5,6 +5,7 @@ import { ENEMY_TYPES, ISLANDS } from '../data/islands.js';
 export const DEFAULT_SAVE = {
   v: 2, crew: 'marla', island: 'shoals', voyage: 300, runs: 0, doubloons: 0, bestTime: 0, bestKills: 0, totalKills: 0,
   upgrades: {}, unlocked: [], bestiary: {}, wins: {}, winners: {}, achievements: {},
+  settings: { sfx: true, music: true, numbers: true, shake: true },
 };
 
 const count = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
@@ -27,6 +28,8 @@ export function migrate(raw) {
   s.wins = table(raw?.wins, Object.keys(ISLANDS));
   s.winners = table(raw?.winners, Object.keys(CREW_COST));
   s.achievements = table(raw?.achievements, ACHIEVEMENTS.map(a => a.id), 1);
+  s.settings = {};
+  for (const [k, v] of Object.entries(DEFAULT_SAVE.settings)) s.settings[k] = typeof raw?.settings?.[k] === 'boolean' ? raw.settings[k] : v;
   if (!s.unlocked.includes(s.crew)) s.crew = 'marla';
   if (!Object.hasOwn(ISLANDS, s.island)) s.island = 'shoals';
   if (s.voyage !== 600) s.voyage = 300;

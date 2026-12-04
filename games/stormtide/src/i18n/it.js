@@ -38,6 +38,7 @@ export default {
     naturalist: { name: 'Naturalista', desc: 'Sconfiggi ogni tipo di nemico.' },
   },
   enemies: { crab: 'Granchio di Riva', gull: 'Gabbiano Selvaggio', jelly: 'Medusa in Fiore', jellet: 'Medusina', brute: 'Colosso dei Cirripedi', deckhand: 'Mozzo d\'Ossa', wraith: 'Spettro Lanterna', bonebrute: 'Nostromo d\'Ossa', eel: 'Murena di Magma', imp: 'Diavoletto di Cenere', magmabrute: 'Colosso di Magma', walrus: 'Tricheco di Brina', sprite: 'Spiritello del Gelo', icebrute: 'Colosso Glaciale', soldier: 'Soldato a Ingranaggi', gunner: 'Cannoniere a Ingranaggi', ironbrute: 'Mastodonte di Ferro' },
+  settings: { sfx: '🔊 Suoni', music: '🎵 Musica', numbers: '💥 Numeri danno', shake: '📳 Scosse e impatti' },
   weapons: {
     crescent: { name: "Mezzaluna di Marea", desc: "Lame d'acqua di mare falciano la folla." },
     maelstrom: { name: "Lama del Maelstrom", desc: "Sei grandi mezzelune partono in ogni direzione." },

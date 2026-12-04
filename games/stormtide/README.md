@@ -1,17 +1,17 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.5.0`<br>
-**Stato:** Alpha<br>
+**Versione:** `0.9.0`<br>
+**Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-05
 
 ## Stato del progetto
 
-Fasi P0–P4: porto con cantiere, bestiario e trofei; otto personaggi, cinque isole con campioni e boss, viaggi da 5 o 10 minuti. Non è ancora stato provato su dispositivi reali.
+Fasi P0–P5 (suono, impatti, qualità automatica); porto con cantiere, bestiario e trofei; otto personaggi, cinque isole con campioni e boss, viaggi da 5 o 10 minuti. Non è ancora stato provato su dispositivi reali.
 
 ## Versione corrente
 
-`0.5.0`
+`0.9.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -45,6 +45,11 @@ Models (`BLENDER=/path/to/blender` if it is not on the PATH):
 ```bash
 node games/stormtide/scripts/build-models.mjs
 ```
+
+**P5:** synthesised shanty music and effects (no audio files), damage numbers,
+hit-stop, a hurt flash, four on/off settings and automatic quality. Measured on an
+Apple M1: 60 fps with 320–400 enemies, also with the CPU throttled 4× (the GPU was
+not throttled, so this is not a phone measurement).
 
 **P4:** the harbour. Doubloons buy nine permanent upgrades (each one shows on your
 Blender-built ship) and five locked crew members; the bestiary records every enemy

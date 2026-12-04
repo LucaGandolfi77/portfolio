@@ -9,6 +9,9 @@ import { WEAPONS, RELICS, FILLERS } from './data/gear.js';
 import { createRun, step, chooseCard, runSummary, STEP, FX } from './sim/run.js';
 import { botInput, botPick } from './sim/bot.js';
 import { createInput } from './ui/input.js';
+import { createJuice } from './ui/juice.js';
+import { createGovernor } from './render/quality.js';
+import { unlock, setVolumes, suspend, play, music } from './audio/sound.js';
 import { CREW_COST, ACHIEVEMENTS } from './data/meta.js';
 import { DEFAULT_SAVE, migrate, bonuses, unlockCrew, applyRun, checkAchievements } from './meta/save.js';
 import { renderShipyard, renderBestiary, renderTrophies } from './ui/harbor.js';
@@ -27,6 +30,17 @@ const persist = () => { if (!DEMO) store(SAVE, save); };
 /* the crew card being looked at: it may still be locked, the saved captain never is */
 let peek = save.crew, tab = 'sail', resetArmed = false;
 
+const juice = createJuice($('fxc'), $('flash'), () => save.settings);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reducedMotion && !save.runs) save.settings.shake = false;
+setVolumes(save.settings.sfx, save.settings.music);
+/* browsers only allow sound after the first gesture */
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { unlock(); if (mode === 'attract' || mode === 'menu') music('harbor'); }, { capture: true });
+function applySettings() {
+  setVolumes(save.settings.sfx, save.settings.music);
+  view?.setShake(save.settings.shake);
+}
+
 /* ---------- quality ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
 const dpr = window.devicePixelRatio || 1;
@@ -41,11 +55,14 @@ async function ensureView() {
   if (view) return view;
   const { createScene } = await import('./render/scene.js');
   view = createScene($('view'), quality);
+  view.setShake(save.settings.shake);
   resize();
   return view;
 }
 
+const governor = createGovernor(quality.pixelRatio);
 function resize() {
+  juice.resize(innerWidth, innerHeight);
   if (!view) return;
   view.resize(innerWidth, innerHeight, run);
 }
@@ -62,6 +79,20 @@ function renderMenu() {
   for (const n of ['sail', 'ship', 'beasts', 'trophies']) $(`tab-${n}`).hidden = n !== tab;
   if (tab === 'ship') renderShipyard($('tab-ship'), save, t, () => { persist(); renderMenu(); });
   if (tab === 'beasts') renderBestiary($('beasts'), save, t);
+  $('settings').replaceChildren(...Object.keys(save.settings).map(k => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.key = k;
+    b.setAttribute('aria-pressed', String(save.settings[k]));
+    b.textContent = t(`settings.${k}`);
+    b.onclick = () => { save.settings[k] = !save.settings[k]; persist(); applySettings(); renderMenu(); };
+    return b;
+  }));
+  $('pause-settings').replaceChildren(...[...$('settings').children].map(src => {
+    const b = src.cloneNode(true);
+    b.onclick = () => { src.onclick(); };
+    return b;
+  }));
   if (tab === 'trophies') {
     renderTrophies($('trophies'), save, t);
     $('reset').textContent = t(resetArmed ? 'resetAsk' : 'reset');
@@ -138,6 +169,9 @@ async function start() {
   view.setCaptain(run.crew);
   $('banner').hidden = $('bossbar').hidden = true;
   bannerT = 0;
+  juice.clear();
+  unlock();
+  music(save.island);
   resize();
   $('ult').querySelector('span').textContent = run.crew.icon;
   for (const id of ['menu', 'end', 'pause', 'levelup']) $(id).hidden = true;
@@ -161,6 +195,8 @@ function attract(seed = (Math.random() * 1e6) | 0) {
 
 function toMenu() {
   attract();
+  juice.clear();
+  music('harbor');
   $('hud').hidden = $('zone').hidden = true;
   for (const id of ['end', 'pause', 'levelup']) $(id).hidden = true;
   $('menu').hidden = false;
@@ -179,6 +215,7 @@ function gearList(el) {
 function setPaused(on) {
   if (mode !== 'play' && mode !== 'pause') return;
   mode = on ? 'pause' : 'play';
+  if (on) renderMenu();
   $('pause').hidden = !on;
   if (on) { gearList($('pause-gear')); $('resume').focus(); }
   input.reset();
@@ -192,6 +229,9 @@ $('ult').onclick = () => input.queueUlt();
 addEventListener('keydown', ev => {
   if (ev.code === 'Escape' || ev.code === 'KeyP') { if (mode === 'play') setPaused(true); else if (mode === 'pause') setPaused(false); }
   if (mode === 'levelup' && /^Digit[1-3]$/.test(ev.code)) pick(Number(ev.code.slice(5)) - 1);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspend(); else unlock();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !DEMO) setPaused(true); });
 
@@ -225,6 +265,8 @@ function showOffer() {
 function pick(i) {
   if (mode !== 'levelup' || $('offer').inert) return;
   chooseCard(run, i);
+  juice.read(run);
+  play('gem');
   updateHud(true);
   if (run.offer) showOffer();
   else { $('levelup').hidden = true; mode = 'play'; }
@@ -233,6 +275,9 @@ function pick(i) {
 function finish(quit = false) {
   if (!quit && !run.over) return;
   mode = 'end';
+  juice.clear();
+  play(run.won ? 'win' : 'lose');
+  music('harbor');
   $('hud').hidden = $('zone').hidden = true;
   $('pause').hidden = $('levelup').hidden = true;
   const summary = runSummary(run), reward = summary.reward;
@@ -313,7 +358,7 @@ function frame(now) {
     step(run, botInput(run));
     if (run.over) run = createRun({ seed: (Math.random() * 1e6) | 0, crew: run.crew.id, island: save.island, maxEnemies: 140 });
   } else if (mode === 'play') {
-    acc += dt;
+    if (!juice.frozen(dt)) acc += dt;
     let n = 0;
     while (acc >= STEP && n < 6) {
       const inp = DEMO ? botInput(run) : input.read();
@@ -322,6 +367,10 @@ function frame(now) {
       if (run.offer || run.over) { acc = 0; break; }
     }
     if (acc > STEP) acc = 0;
+    juice.read(run);
+    music(run.island.id, !!run.boss);
+    const q = governor.sample(dt);
+    if (q) { view.setPixelRatio(q.ratio); view.setOutlines(q.outlines); resize(); }
     if (run.offer) {
       if (DEMO) { chooseCard(run, botPick(run.offer)); updateHud(true); }
       else showOffer();
@@ -334,7 +383,9 @@ function frame(now) {
     updateHud(false);
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').style.opacity = 0; }
   }
-  view.render(run, mode === 'play' || mode === 'ending' || mode === 'attract' ? dt : 0, time);
+  const moving = mode === 'play' || mode === 'ending' || mode === 'attract' ? dt : 0;
+  view.render(run, moving, time);
+  if (mode === 'play' || mode === 'ending') juice.draw(view, moving, innerWidth, innerHeight);
 }
 
 /* ---------- boot ---------- */
@@ -350,4 +401,4 @@ else ensureView().then(() => {
   attract(7);
 });
 
-window.__stormtide = { get run() { return run; }, get mode() { return mode; }, FX };
+window.__stormtide = { get run() { return run; }, get mode() { return mode; }, get quality() { return governor.level; }, FX };
