@@ -7,7 +7,7 @@ from common import add_box, add_cone, add_ring, add_sphere, make_empty, make_mes
 import bmesh
 
 
-def render_icons(icons_dir):
+def render_icons(icons_dir, thumbs_dir=None):
     os.makedirs(icons_dir, exist_ok=True)
     reset_scene()
     scene = bpy.context.scene

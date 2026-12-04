@@ -121,3 +121,33 @@ test('save/load round-trip and EN/IT localization', () => {
   setLang('en');
   assert.equal(t('shop'), 'Shop');
 });
+
+test('rival AI pilots, drone formations, skins, auction, and INFINITY redeem code', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Ace', 'mmo');
+  assert.ok(e.state.pilots.some((p) => p.faction !== 'mmo'), 'Enemy AI pilots present');
+
+  // Redeem INFINITY -> +1B Credits & +1B Uridium (one-time)
+  const res = e.redeemCode('infinity');
+  assert.equal(res.ok, true);
+  assert.ok(e.state.credits >= 1_000_000_000);
+  assert.ok(e.state.uridium >= 1_000_000_000);
+  assert.equal(e.redeemCode('INFINITY').ok, false);
+
+  // Formations & Skins
+  assert.equal(e.buyFormation('arrow'), true);
+  assert.equal(e.state.droneFormation, 'arrow');
+  assert.equal(e.buySkin('enforcer'), true);
+  assert.equal(e.state.skinId, 'enforcer');
+
+  // Jump CPU
+  e.state.level = 5;
+  assert.equal(e.jumpToMap('2-1'), true);
+  assert.equal(e.state.mapId, '2-1');
+
+  // Auction bid & resolution
+  assert.equal(e.placeAuctionBid('auc_goliath'), true);
+  e.state.auction.timeLeft = 0.05;
+  e.step(0.1, {});
+  assert.ok(e.state.ownedShips.includes('goliath'));
+});

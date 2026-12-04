@@ -110,6 +110,15 @@ export function runSelfTests() {
     setLang('en');
   });
 
+  check('10. Enemy AI pilots, formations & INFINITY code', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Ace', 'mmo');
+    assert(e.state.pilots.some((p) => p.faction !== 'mmo'), 'Rival AI pilots spawned');
+    const r = e.redeemCode('INFINITY');
+    assert(r.ok && e.state.uridium >= 1_000_000_000 && e.state.credits >= 1_000_000_000, 'INFINITY grants 1B URI + 1B CR');
+    assert(e.buyFormation('arrow'), 'Bought Arrow formation');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

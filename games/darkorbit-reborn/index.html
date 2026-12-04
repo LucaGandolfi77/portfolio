@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#050816">
-  <meta name="description" content="DarkOrbit Reborn — unified 2.5D Three.js space MMO with Blender 3D animated ships, aliens, Black Hole sector, Galaxy Gate Alpha, Skylab, and mobile/desktop controls.">
+  <meta name="description" content="DarkOrbit Reborn — unified 2.5D Three.js space MMO with Blender 3D animated ships, faction AI pilots, drone formations, Black Hole sector, Galaxy Gate Alpha, and Trade Auction.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DarkOrbit Reborn — 2.5D Space MMO</title>
@@ -72,10 +72,11 @@
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
       <header class="hud-top">
-        <div class="hud-vitals glass-panel">
+        <div class="hud-vitals glass-panel holo-chamfer">
           <div class="vital-row">
             <span class="badge" id="hudLevel">LVL 1</span>
             <span id="hudPilot" class="pilot-name">Pilot</span>
+            <span id="hudWanted" class="wanted-stars"></span>
             <span id="hudRank" class="muted">Space Pilot</span>
           </div>
           <div class="bars-grid">
@@ -90,11 +91,24 @@
           </div>
         </div>
 
-        <div class="hud-sector glass-panel">
+        <!-- Target Inspector -->
+        <div id="targetInspector" class="target-inspector glass-panel holo-chamfer hidden">
+          <div class="row-between">
+            <strong id="tgtName">Target</strong>
+            <span id="tgtTag" class="badge">NPC</span>
+          </div>
+          <div class="bar-wrap"><span>HP</span><div class="bar"><div id="tgtHpBar" class="fill hp"></div></div><em id="tgtHpVal">0</em></div>
+          <div class="bar-wrap"><span>SHD</span><div class="bar"><div id="tgtShdBar" class="fill shd"></div></div><em id="tgtShdVal">0</em></div>
+        </div>
+
+        <div class="hud-sector glass-panel holo-chamfer">
           <div id="hudMapName" class="sector-title">1-1 · Mars Sector</div>
           <div class="sector-actions">
             <button id="btnCfg" class="mini-btn" title="Switch Config (C)">CFG 1</button>
+            <button id="btnForm" class="mini-btn" title="Drone Formation (V)">❖ STD</button>
             <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
+            <button id="btnCine" class="mini-btn" title="Cine-Cam (K)">🎥</button>
+            <button id="btnStarMap" class="mini-btn accent" title="Star Map (M)">🗺️</button>
             <button id="btnLang" class="mini-btn">EN</button>
             <button id="btnMute" class="mini-btn">🔊</button>
             <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
@@ -102,12 +116,16 @@
         </div>
 
         <div class="minimap-wrap glass-panel">
-          <canvas id="minimap" width="144" height="104"></canvas>
+          <canvas id="minimap" width="150" height="108"></canvas>
+          <div id="hudCoords" class="coords-label">X: 000 · Y: 000</div>
         </div>
       </header>
 
       <div id="toastStack" class="toast-stack"></div>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
+
+      <!-- Comms & Combat Log -->
+      <div id="commsLog" class="comms-log glass-panel"></div>
 
       <!-- Mobile Joystick -->
       <div id="joystickZone" class="joystick-zone">
@@ -115,7 +133,7 @@
       </div>
 
       <!-- Bottom Hotbar -->
-      <footer class="hud-bottom glass-panel">
+      <footer class="hud-bottom glass-panel holo-chamfer">
         <div class="ammo-bar" id="ammoBar"></div>
         <div class="action-bar">
           <button id="btnFire" class="act-btn">🔫</button>
@@ -130,11 +148,13 @@
 
     <!-- Command / Station Modal -->
     <div id="commandModal" class="overlay-screen hidden">
-      <div class="glass-card modal-card">
+      <div class="glass-card modal-card holo-chamfer">
         <div class="modal-head">
           <div class="tabs" id="modalTabs">
             <button class="tab-btn active" data-tab="hangar" data-i18n="hangar">Hangar</button>
             <button class="tab-btn" data-tab="shop" data-i18n="shop">Shop</button>
+            <button class="tab-btn" data-tab="auction" data-i18n="auction">Auction</button>
+            <button class="tab-btn" data-tab="starmap" data-i18n="starMap">Star Map</button>
             <button class="tab-btn" data-tab="refinery" data-i18n="refinery">Refinery</button>
             <button class="tab-btn" data-tab="skylab" data-i18n="skylab">Skylab</button>
             <button class="tab-btn" data-tab="quests" data-i18n="quests">Quests</button>

@@ -3,9 +3,10 @@
  * Zero DOM/WebGL dependencies so it runs identically in browser & Node tests.
  */
 import {
-  ALIENS, AMMO, BOOSTERS, DRONE_DEF, ENGINES, EXTENSIONS, FACTIONS,
-  GATE_WAVES, KITS, LASERS, MAPS, ORES, QUESTS, RECIPES, ROCKETS,
-  SHIELDS, SHIPS, SKYLAB, UPGRADE_COSTS, WORLD, xpForLevel,
+  ALIENS, AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_FORMATIONS,
+  ENGINES, EXTENSIONS, FACTIONS, GATE_WAVES, KITS, LASERS, MAPS, ORES,
+  QUESTS, RECIPES, REDEEM_CODES, RIVAL_CALLSIGNS, ROCKETS, SHIELDS,
+  SHIPS, SHIP_SKINS, SKYLAB, UPGRADE_COSTS, WORLD, xpForLevel,
 } from './data.js';
 
 export const SAVE_KEY = 'darkorbit_reborn_save_v1';
@@ -30,6 +31,12 @@ export class GameEngine {
     this.toasts.push({ msg, life: 3.5 });
   }
 
+  log(msg, color = '#94a3b8') {
+    if (!this.state) return;
+    this.state.logs.unshift({ msg, color });
+    if (this.state.logs.length > 14) this.state.logs.pop();
+  }
+
   drainEvents() {
     const out = this.events;
     this.events = [];
@@ -43,17 +50,20 @@ export class GameEngine {
 
     const makeConfig = (lasers, shields, engines) => ({ lasers, shields, engines });
     const s = {
-      version: 1,
+      version: 2,
       callsign: (callsign || 'Pilot').trim().slice(0, 18) || 'Pilot',
       faction,
       mapId: homeMap,
       level: 1,
       xp: 0,
       honor: 0,
+      wanted: 0,
       credits: 12000,
       uridium: 350,
       shipId: 'phoenix',
       ownedShips: ['phoenix'],
+      skinId: 'default',
+      ownedSkins: ['default'],
       activeConfig: 1,
       configs: {
         1: makeConfig(['lf1'], ['sg1'], ['g3n1']),
@@ -72,9 +82,10 @@ export class GameEngine {
       extensionId: 'repair',
       ownedExtensions: ['repair'],
       extCd: 0,
-      extTimer: 0,
       drones: 0,
       droneAngle: 0,
+      droneFormation: 'standard',
+      ownedFormations: ['standard'],
       ores: {},
       upgrades: { hull: 0, shield: 0, dmg: 0 },
       skylabLevel: 0,
@@ -83,7 +94,10 @@ export class GameEngine {
       kits: { hull: 1, shield: 1 },
       questsDone: {},
       questProgress: { kill: {}, mine: 0, box: 0, gate: 0 },
+      redeemedCodes: {},
       wingmen: [],
+      logs: [{ msg: `Welcome aboard, ${callsign || 'Pilot'}!`, color: '#38bdf8' }],
+      auction: this._createAuctionState(),
       player: {
         x: m.station.x + 80,
         y: m.station.y - 80,
@@ -108,19 +122,30 @@ export class GameEngine {
       autoFire: false,
       autopilot: false,
       aliens: [],
+      pilots: [],
       asteroids: [],
       boxes: [],
       lasers: [],
       projectiles: [],
-      event: null, // { type: 'gate' | 'royale' | 'convoy', ... }
+      event: null,
       gateWave: 0,
       archonTimer: 180,
+      pulsarTimer: 90,
       blackHoleWarn: false,
+      sectorControl: { mmo: 34, eic: 33, vru: 33 },
     };
     this.state = s;
     this.reclampPlayerVitals();
     this.buildMapEntities(homeMap);
     return s;
+  }
+
+  _createAuctionState() {
+    const bids = {};
+    for (const it of AUCTION_ITEMS) {
+      bids[it.id] = { amount: it.startBid, bidder: 'AI_Broker', isPlayer: false };
+    }
+    return { timeLeft: 60, bids };
   }
 
   serialize() {
@@ -134,10 +159,13 @@ export class GameEngine {
       level: s.level,
       xp: s.xp,
       honor: s.honor,
+      wanted: s.wanted,
       credits: s.credits,
       uridium: s.uridium,
       shipId: s.shipId,
       ownedShips: s.ownedShips,
+      skinId: s.skinId,
+      ownedSkins: s.ownedSkins,
       activeConfig: s.activeConfig,
       configs: s.configs,
       inventory: s.inventory,
@@ -148,6 +176,8 @@ export class GameEngine {
       extensionId: s.extensionId,
       ownedExtensions: s.ownedExtensions,
       drones: s.drones,
+      droneFormation: s.droneFormation,
+      ownedFormations: s.ownedFormations,
       ores: s.ores,
       upgrades: s.upgrades,
       skylabLevel: s.skylabLevel,
@@ -155,6 +185,7 @@ export class GameEngine {
       kits: s.kits,
       questsDone: s.questsDone,
       questProgress: s.questProgress,
+      redeemedCodes: s.redeemedCodes,
     });
   }
 
@@ -166,10 +197,13 @@ export class GameEngine {
       level: data.level || 1,
       xp: data.xp || 0,
       honor: data.honor || 0,
+      wanted: data.wanted || 0,
       credits: data.credits ?? 12000,
       uridium: data.uridium ?? 350,
       shipId: data.shipId || 'phoenix',
       ownedShips: data.ownedShips || ['phoenix'],
+      skinId: data.skinId || 'default',
+      ownedSkins: data.ownedSkins || ['default'],
       activeConfig: data.activeConfig === 2 ? 2 : 1,
       configs: data.configs || s.configs,
       inventory: data.inventory || s.inventory,
@@ -180,6 +214,8 @@ export class GameEngine {
       extensionId: data.extensionId || 'repair',
       ownedExtensions: data.ownedExtensions || ['repair'],
       drones: clamp(data.drones || 0, 0, DRONE_DEF.max),
+      droneFormation: data.droneFormation || 'standard',
+      ownedFormations: data.ownedFormations || ['standard'],
       ores: data.ores || {},
       upgrades: { ...s.upgrades, ...(data.upgrades || {}) },
       skylabLevel: data.skylabLevel || 0,
@@ -187,6 +223,7 @@ export class GameEngine {
       kits: { ...s.kits, ...(data.kits || {}) },
       questsDone: data.questsDone || {},
       questProgress: { ...s.questProgress, ...(data.questProgress || {}) },
+      redeemedCodes: data.redeemedCodes || {},
     });
     const mapId = MAPS[data.mapId] ? data.mapId : FACTIONS[s.faction].home;
     s.mapId = mapId;
@@ -199,9 +236,14 @@ export class GameEngine {
     return SHIPS.find((x) => x.id === this.state.shipId) || SHIPS[0];
   }
 
+  getFormationDef() {
+    return DRONE_FORMATIONS[this.state.droneFormation] || DRONE_FORMATIONS.standard;
+  }
+
   getComputedStats(now = Date.now()) {
     const s = this.state;
     const ship = this.getShipDef();
+    const form = this.getFormationDef();
     const cfg = s.configs[s.activeConfig] || s.configs[1];
 
     let maxHp = ship.hp * (1 + s.upgrades.hull * UPGRADE_COSTS.hull.bonusPerLvl);
@@ -216,7 +258,7 @@ export class GameEngine {
         shieldAbsorb = Math.max(shieldAbsorb, sh.absorb);
       }
     }
-    maxShield *= (1 + s.upgrades.shield * UPGRADE_COSTS.shield.bonusPerLvl);
+    maxShield *= (1 + s.upgrades.shield * UPGRADE_COSTS.shield.bonusPerLvl) * form.shdMult;
     if (this.hasBooster('shd', now)) maxShield *= 1.35;
 
     let speed = ship.speed;
@@ -225,6 +267,7 @@ export class GameEngine {
       if (en) speed += en.speed;
     }
     if (ship.ability === 'speed+10') speed *= 1.1;
+    speed *= form.spdMult;
     if (this.hasBooster('spd', now)) speed *= 1.2;
 
     let baseLaserDmg = 0;
@@ -238,7 +281,7 @@ export class GameEngine {
         fireRate = Math.max(fireRate, la.rate);
       }
     }
-    baseLaserDmg *= (1 + s.upgrades.dmg * UPGRADE_COSTS.dmg.bonusPerLvl);
+    baseLaserDmg *= (1 + s.upgrades.dmg * UPGRADE_COSTS.dmg.bonusPerLvl) * form.dmgMult;
     if (this.hasBooster('dmg', now)) baseLaserDmg *= 1.25;
 
     const cargoCap = ship.cargo;
@@ -247,8 +290,9 @@ export class GameEngine {
     return {
       maxHp: Math.round(maxHp),
       maxShield: Math.round(maxShield),
-      shieldRegen,
+      shieldRegen: shieldRegen + form.shdRegen,
       shieldAbsorb,
+      shieldBypass: form.bypass || 0,
       speed: Math.round(speed),
       baseLaserDmg: Math.round(baseLaserDmg),
       maxRange,
@@ -281,6 +325,7 @@ export class GameEngine {
     const m = MAPS[mapId];
     s.mapId = mapId;
     s.aliens = [];
+    s.pilots = [];
     s.asteroids = [];
     s.boxes = [];
     s.lasers = [];
@@ -301,6 +346,11 @@ export class GameEngine {
     for (let i = 0; i < m.alienCount; i++) {
       const type = m.aliens[Math.floor(this.rng() * m.aliens.length)];
       this.spawnAlien(type);
+    }
+
+    // Spawn faction AI pilots on non-gate maps
+    if (!m.isGate) {
+      this._populateMapPilots(m);
     }
 
     for (let i = 0; i < m.rockCount; i++) {
@@ -326,6 +376,69 @@ export class GameEngine {
     if (m.isGate) {
       this.startGateWave(1);
     }
+  }
+
+  _populateMapPilots(m) {
+    const factions = ['mmo', 'eic', 'vru'];
+    if (m.faction) {
+      // Home map: 3 defenders of home faction + 2 hostile raiders from other companies
+      for (let i = 0; i < 3; i++) {
+        this.spawnRivalPilot(m.faction, 'defender');
+      }
+      const rivals = factions.filter((f) => f !== m.faction);
+      for (const rf of rivals) {
+        this.spawnRivalPilot(rf, 'hunter');
+      }
+    } else {
+      // Neutral/PvP maps (1-2, 4-4, ???): 5 pilots across all 3 companies
+      for (let i = 0; i < 5; i++) {
+        const fac = factions[i % 3];
+        this.spawnRivalPilot(fac, i % 2 === 0 ? 'hunter' : 'farmer');
+      }
+    }
+  }
+
+  spawnRivalPilot(faction, role = 'hunter', x, y) {
+    const shipPool = role === 'hunter' ? ['piranha', 'vengeance', 'hecate', 'goliath'] : ['liberator', 'piranha', 'bigboy'];
+    const shipId = shipPool[Math.floor(this.rng() * shipPool.length)];
+    const ship = SHIPS.find((x) => x.id === shipId) || SHIPS[2];
+    const callsign = RIVAL_CALLSIGNS[Math.floor(this.rng() * RIVAL_CALLSIGNS.length)];
+    const sx = x ?? (300 + this.rng() * (WORLD.WIDTH - 600));
+    const sy = y ?? (300 + this.rng() * (WORLD.HEIGHT - 600));
+    const pilot = {
+      id: `plt_${this.nextId++}`,
+      isPilot: true,
+      callsign: `[${faction.toUpperCase()}] ${callsign}`,
+      faction,
+      role,
+      shipId: ship.id,
+      model: ship.model,
+      x: sx,
+      y: sy,
+      vx: 0,
+      vy: 0,
+      angle: this.rng() * Math.PI * 2,
+      bank: 0,
+      hp: Math.round(ship.hp * 0.45),
+      maxHp: Math.round(ship.hp * 0.45),
+      shield: Math.round(ship.hp * 0.25),
+      maxShield: Math.round(ship.hp * 0.25),
+      speed: ship.speed * 0.9,
+      dmg: 140 + ship.laserSlots * 35,
+      size: 28,
+      cfg: 1,
+      fireCd: 0.4,
+      invulnCd: 15,
+      invulnTimer: 0,
+      cloakTimer: 0,
+      orbitDir: this.rng() < 0.5 ? 1 : -1,
+      credits: 12000 + ship.laserSlots * 4000,
+      uridium: 60 + ship.laserSlots * 25,
+      xp: 1200 + ship.laserSlots * 500,
+      honor: 350 + ship.laserSlots * 120,
+    };
+    this.state.pilots.push(pilot);
+    return pilot;
   }
 
   spawnAlien(typeId, x, y, extra = {}) {
@@ -390,6 +503,80 @@ export class GameEngine {
     }
   }
 
+  buyFormation(formId) {
+    const s = this.state;
+    const def = DRONE_FORMATIONS[formId];
+    if (!def) return false;
+    if (s.ownedFormations.includes(formId)) {
+      s.droneFormation = formId;
+      this.reclampPlayerVitals(false);
+      return true;
+    }
+    if (!this.spend(def.cost, 'uridium')) return false;
+    s.ownedFormations.push(formId);
+    s.droneFormation = formId;
+    this.reclampPlayerVitals(false);
+    return true;
+  }
+
+  buySkin(skinId) {
+    const s = this.state;
+    const def = SHIP_SKINS[skinId];
+    if (!def) return false;
+    if (s.ownedSkins.includes(skinId)) {
+      s.skinId = skinId;
+      return true;
+    }
+    if (!this.spend(def.cost, 'uridium')) return false;
+    s.ownedSkins.push(skinId);
+    s.skinId = skinId;
+    return true;
+  }
+
+  redeemCode(rawCode) {
+    const s = this.state;
+    const code = String(rawCode || '').trim().toUpperCase();
+    const def = REDEEM_CODES[code];
+    if (!def) return { ok: false, reason: 'invalid' };
+    if (s.redeemedCodes[code]) return { ok: false, reason: 'used' };
+    s.redeemedCodes[code] = true;
+    s.credits += def.credits;
+    s.uridium += def.uridium;
+    this.emit('levelUp', { level: s.level });
+    this.toast(`Code ${code} redeemed! +1B CR & +1B URI`);
+    this.log(`Redeemed ${code}: +1,000,000,000 CR & URI`, '#facc15');
+    return { ok: true, def };
+  }
+
+  jumpToMap(mapId) {
+    const s = this.state;
+    const dest = MAPS[mapId];
+    if (!dest || dest.isGate) return false;
+    if (s.level < dest.reqLevel) {
+      this.toast(`Requires Level ${dest.reqLevel}`);
+      return false;
+    }
+    if (!this.spend(50, 'uridium')) return false;
+    s.event = null;
+    this.emit('warp', { to: dest.id });
+    this.buildMapEntities(dest.id);
+    this.log(`Jump CPU → ${dest.name}`, '#38bdf8');
+    return true;
+  }
+
+  placeAuctionBid(itemId) {
+    const s = this.state;
+    const bidRec = s.auction.bids[itemId];
+    if (!bidRec) return false;
+    const nextBid = bidRec.amount + 25000;
+    if (!this.spend(nextBid, 'credits')) return false;
+    bidRec.amount = nextBid;
+    bidRec.bidder = s.callsign;
+    bidRec.isPlayer = true;
+    this.log(`Auction bid: ${nextBid.toLocaleString()} CR on ${itemId}`, '#facc15');
+    return true;
+  }
+
   activateExtension() {
     const s = this.state;
     const p = s.player;
@@ -411,6 +598,11 @@ export class GameEngine {
           this.damageAlien(a, Math.round(a.maxHp * 0.35), 'nuke');
         }
       }
+      for (const pl of [...s.pilots]) {
+        if (pl.faction !== s.faction && dist(p.x, p.y, pl.x, pl.y) <= ext.radius) {
+          this.damageRivalPilot(pl, Math.round(pl.maxHp * 0.35), 'nuke');
+        }
+      }
     }
     this.emit('extension', { id: ext.id });
     return true;
@@ -422,7 +614,7 @@ export class GameEngine {
     if (!p.alive || s.rocketCd > 0) return false;
     const count = s.rockets[s.rocketId] || 0;
     if (count <= 0) return false;
-    const target = s.aliens.find((a) => a.id === s.targetId);
+    const target = s.aliens.find((a) => a.id === s.targetId) || s.pilots.find((pl) => pl.id === s.targetId && pl.faction !== s.faction);
     if (!target) return false;
     const def = ROCKETS[s.rocketId];
     if (dist(p.x, p.y, target.x, target.y) > 480) return false;
@@ -746,13 +938,11 @@ export class GameEngine {
     const m = MAPS[s.mapId];
     const st = this.getComputedStats(now);
 
-    // Tick toasts
     for (let i = this.toasts.length - 1; i >= 0; i--) {
       this.toasts[i].life -= dt;
       if (this.toasts[i].life <= 0) this.toasts.splice(i, 1);
     }
 
-    // Skylab passive credits
     if (s.skylabLevel > 0) {
       s.skylabTimer += dt;
       if (s.skylabTimer >= 2.0) {
@@ -762,7 +952,9 @@ export class GameEngine {
       }
     }
 
-    // Timers
+    // Auction timer tick
+    this._tickAuction(dt);
+
     s.rocketCd = Math.max(0, s.rocketCd - dt);
     s.extCd = Math.max(0, s.extCd - dt);
     p.fireCd = Math.max(0, p.fireCd - dt);
@@ -775,12 +967,10 @@ export class GameEngine {
       p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.1 * dt);
     }
 
-    // Shield regen out of combat
     if (p.alive && p.inCombatTimer <= 0 && p.shield < st.maxShield) {
       p.shield = Math.min(st.maxShield, p.shield + st.shieldRegen * dt);
     }
 
-    // Movement
     if (p.alive) {
       let mx = input.moveX || 0;
       let my = input.moveY || 0;
@@ -832,7 +1022,6 @@ export class GameEngine {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      // Black Hole gravity & event horizon in Sector 4-4
       s.blackHoleWarn = false;
       if (m.blackHole) {
         const bh = m.blackHole;
@@ -854,7 +1043,6 @@ export class GameEngine {
       p.y = clamp(p.y, 40, WORLD.HEIGHT - 40);
     }
 
-    // Collect bonus boxes
     for (let i = s.boxes.length - 1; i >= 0; i--) {
       const b = s.boxes[i];
       if (p.alive && dist(p.x, p.y, b.x, b.y) < 42) {
@@ -864,11 +1052,12 @@ export class GameEngine {
       }
     }
 
-    // Player auto-fire
+    // Player auto-fire (targets aliens, hostile pilots, or asteroids)
     if (p.alive && s.autoFire && s.targetId) {
       const targetAlien = s.aliens.find((a) => a.id === s.targetId);
-      const targetAst = !targetAlien ? s.asteroids.find((a) => a.id === s.targetId) : null;
-      const tgt = targetAlien || targetAst;
+      const targetPilot = !targetAlien ? s.pilots.find((pl) => pl.id === s.targetId && pl.faction !== s.faction) : null;
+      const targetAst = (!targetAlien && !targetPilot) ? s.asteroids.find((a) => a.id === s.targetId) : null;
+      const tgt = targetAlien || targetPilot || targetAst;
       if (!tgt) {
         s.targetId = null;
         s.autoFire = false;
@@ -877,46 +1066,76 @@ export class GameEngine {
         p.cloakTimer = 0;
         if (targetAst) {
           this.mineAsteroid(targetAst);
+        } else if (targetPilot) {
+          this.fireLaserAtRival(targetPilot, st);
         } else {
           this.fireLaserAtAlien(targetAlien, st);
         }
       }
     }
 
-    // Drones
     s.droneAngle += dt * 1.8;
-    if (p.alive && s.drones > 0) {
-      const tgt = s.aliens.find((a) => a.id === s.targetId && dist(p.x, p.y, a.x, a.y) <= DRONE_DEF.range);
-      if (tgt && p.fireCd <= 0.05) {
-        // Drones fire in sync with player salvo
-      }
-    }
-
-    // Wingmen AI
     this.updateWingmen(dt);
-
-    // Aliens AI & combat
     this.updateAliens(dt, m);
-
-    // Projectiles (rockets)
+    this.updateRivalPilots(dt, m);
     this.updateProjectiles(dt);
 
-    // Laser beam visuals decay
     for (let i = s.lasers.length - 1; i >= 0; i--) {
       s.lasers[i].life -= dt;
       if (s.lasers[i].life <= 0) s.lasers.splice(i, 1);
     }
 
-    // Events
     this.updateEvents(dt);
 
-    // Periodic Void Archon in 4-4
+    // 4-4 Pulsar & Void Archon
     if (s.mapId === '4-4') {
       s.archonTimer -= dt;
       if (s.archonTimer <= 0) {
         s.archonTimer = 240;
         this.spawnAlien('singularitas', 1800 + 360, 1300 - 240, { name: 'Void Archon' });
         this.toast('Void Archon appeared in 4-4!');
+        this.log('Void Archon detected in Sector 4-4!', '#f43f5e');
+      }
+      s.pulsarTimer -= dt;
+      if (s.pulsarTimer <= 0) {
+        s.pulsarTimer = 90;
+        this.emit('pulsar', { x: 1800, y: 1300 });
+        for (let i = 0; i < 3; i++) {
+          const ang = this.rng() * Math.PI * 2;
+          s.asteroids.push({
+            id: `ast_${this.nextId++}`,
+            ore: 'seprom',
+            x: 1800 + Math.cos(ang) * 260,
+            y: 1300 + Math.sin(ang) * 260,
+            hp: 3, maxHp: 3, size: 26,
+          });
+        }
+        this.toast('Black Hole Pulsar! Seprom crystals surfaced in 4-4');
+      }
+    }
+  }
+
+  _tickAuction(dt) {
+    const auc = this.state.auction;
+    auc.timeLeft -= dt;
+    if (auc.timeLeft <= 0) {
+      auc.timeLeft = 60;
+      for (const item of AUCTION_ITEMS) {
+        const rec = auc.bids[item.id];
+        if (rec.isPlayer) {
+          if (item.kind === 'ship') {
+            if (!this.state.ownedShips.includes(item.itemId)) this.state.ownedShips.push(item.itemId);
+          } else if (item.kind === 'drone') {
+            if (this.state.drones < DRONE_DEF.max) this.state.drones += 1;
+          } else {
+            this.state.inventory[item.kind][item.itemId] = (this.state.inventory[item.kind][item.itemId] || 0) + 1;
+          }
+          this.toast(`Auction won: ${item.name}!`);
+          this.log(`Auction won: ${item.name}`, '#4ade80');
+        }
+        rec.amount = item.startBid;
+        rec.bidder = 'AI_Broker';
+        rec.isPlayer = false;
       }
     }
   }
@@ -948,33 +1167,44 @@ export class GameEngine {
     }
   }
 
+  _consumeAmmoAndCalcDmg(st) {
+    const s = this.state;
+    let ammo = AMMO.find((a) => a.id === s.ammoId) || AMMO[0];
+    if ((s.ammo[ammo.id] || 0) <= 0 && ammo.id !== 'lcb10') {
+      s.ammoId = 'lcb10';
+      ammo = AMMO[0];
+      this.toast('Switched to LCB-10');
+    }
+    if ((s.ammo[ammo.id] || 0) > 0) s.ammo[ammo.id] -= 1;
+    const dmg = Math.round(st.baseLaserDmg * ammo.mult) + s.drones * Math.round(DRONE_DEF.dmg * 0.6);
+    return { ammo, dmg };
+  }
+
   fireLaserAtAlien(alien, st) {
     const s = this.state;
     const p = s.player;
-    let ammo = AMMO.find((a) => a.id === s.ammoId) || AMMO[0];
-    if ((s.ammo[ammo.id] || 0) <= 0) {
-      if (ammo.id !== 'lcb10') {
-        s.ammoId = 'lcb10';
-        ammo = AMMO[0];
-        this.toast('Switched to LCB-10');
-      }
-    }
-    if ((s.ammo[ammo.id] || 0) > 0) {
-      s.ammo[ammo.id] -= 1;
-    }
-
-    const dmg = Math.round(st.baseLaserDmg * ammo.mult);
+    const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st);
     if (ammo.leech > 0 && alien.shield > 0) {
       const drained = Math.min(alien.shield, Math.round(dmg * ammo.leech));
       alien.shield -= drained;
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
-
-    // Drone bonus salvo
-    const droneDmg = s.drones * Math.round(DRONE_DEF.dmg * 0.6);
-    this.damageAlien(alien, dmg + droneDmg, 'laser');
-
+    this.damageAlien(alien, dmg, 'laser', st.shieldBypass);
     s.lasers.push({ x0: p.x, y0: p.y, x1: alien.x, y1: alien.y, color: ammo.color, life: 0.14 });
+    this.emit('laser', { color: ammo.color });
+  }
+
+  fireLaserAtRival(rival, st) {
+    const s = this.state;
+    const p = s.player;
+    const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st);
+    if (ammo.leech > 0 && rival.shield > 0) {
+      const drained = Math.min(rival.shield, Math.round(dmg * ammo.leech));
+      rival.shield -= drained;
+      p.shield = Math.min(st.maxShield, p.shield + drained);
+    }
+    this.damageRivalPilot(rival, dmg, 'laser', st.shieldBypass);
+    s.lasers.push({ x0: p.x, y0: p.y, x1: rival.x, y1: rival.y, color: ammo.color, life: 0.14 });
     this.emit('laser', { color: ammo.color });
   }
 
@@ -990,20 +1220,16 @@ export class GameEngine {
       if (idx >= 0) s.asteroids.splice(idx, 1);
       const mult = this.hasBooster('mine') ? 2 : 1;
       const amt = Math.min(st.cargoCap - st.cargoUsed, 2 * mult);
-      if (amt > 0) {
-        s.ores[ast.ore] = (s.ores[ast.ore] || 0) + amt;
-      }
+      if (amt > 0) s.ores[ast.ore] = (s.ores[ast.ore] || 0) + amt;
       s.questProgress.mine += 1;
       this.checkQuests();
       this.emit('pickup', { x: ast.x, y: ast.y });
 
-      // Respawn asteroid elsewhere
       const m = MAPS[s.mapId];
-      if (!m.isGate && m.ores.length) {
+      if (!m.isGate && m.ores.length && ast.ore !== 'seprom') {
         const ore = m.ores[Math.floor(this.rng() * m.ores.length)];
         s.asteroids.push({
-          id: `ast_${this.nextId++}`,
-          ore,
+          id: `ast_${this.nextId++}`, ore,
           x: 220 + this.rng() * (WORLD.WIDTH - 440),
           y: 220 + this.rng() * (WORLD.HEIGHT - 440),
           hp: 3, maxHp: 3, size: 28,
@@ -1012,16 +1238,22 @@ export class GameEngine {
     }
   }
 
-  damageAlien(alien, rawDmg, src = 'laser') {
+  damageAlien(alien, rawDmg, src = 'laser', bypass = 0) {
     const s = this.state;
     let rem = rawDmg;
     if (alien.shield > 0) {
-      const absorbed = Math.min(alien.shield, Math.round(rem * 0.7));
+      const absorbRatio = clamp(0.7 - bypass, 0.2, 0.7);
+      const absorbed = Math.min(alien.shield, Math.round(rem * absorbRatio));
       alien.shield -= absorbed;
       rem -= absorbed;
     }
     alien.hp -= rem;
     this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#ffffff' });
+
+    // Cubikon spawns Protegit swarm when damaged
+    if (alien.typeId === 'cubikon' && alien.hp > 0 && s.aliens.filter((x) => x.typeId === 'protegit').length < 6 && this.rng() < 0.28) {
+      this.spawnAlien('protegit', alien.x + (this.rng() - 0.5) * 90, alien.y + (this.rng() - 0.5) * 90);
+    }
 
     if (alien.hp <= 0) {
       const idx = s.aliens.indexOf(alien);
@@ -1033,10 +1265,8 @@ export class GameEngine {
       const def = ALIENS[alien.typeId] || ALIENS.streuner;
       const ship = this.getShipDef();
       const bonus = ship.ability === 'reward+15' ? 1.15 : 1.0;
-      const cr = Math.round(def.credits * bonus);
-      const ur = Math.round(def.uridium * bonus);
-      s.credits += cr;
-      s.uridium += ur;
+      s.credits += Math.round(def.credits * bonus);
+      s.uridium += Math.round(def.uridium * bonus);
       s.honor += def.honor;
       this.addXp(def.xp);
       s.questProgress.kill[def.id] = (s.questProgress.kill[def.id] || 0) + 1;
@@ -1047,9 +1277,8 @@ export class GameEngine {
         s.boxes.push({ id: `box_${this.nextId++}`, kind: 'cargoBox', x: alien.x, y: alien.y, size: 20 });
       }
 
-      // Respawn regular map aliens
       const m = MAPS[s.mapId];
-      if (!m.isGate && !alien.isRoyaleBot && !alien.isRaider && !def.isBoss && m.aliens.length) {
+      if (!m.isGate && !alien.isRoyaleBot && !alien.isRaider && !def.isBoss && alien.typeId !== 'protegit' && m.aliens.length) {
         const nextType = m.aliens[Math.floor(this.rng() * m.aliens.length)];
         this.spawnAlien(nextType);
       }
@@ -1062,6 +1291,46 @@ export class GameEngine {
           this.toast('Battle Royale Victory! +2500 Uridium');
           s.event = null;
         }
+      }
+    }
+  }
+
+  damageRivalPilot(rival, rawDmg, src = 'laser', bypass = 0) {
+    const s = this.state;
+    if (rival.invulnTimer > 0) {
+      this.emit('dmgNum', { x: rival.x, y: rival.y, amount: 0, color: '#facc15' });
+      return;
+    }
+    let rem = rawDmg;
+    if (rival.shield > 0) {
+      const absorbRatio = clamp(0.75 - bypass, 0.25, 0.75);
+      const absorbed = Math.min(rival.shield, Math.round(rem * absorbRatio));
+      rival.shield -= absorbed;
+      rem -= absorbed;
+    }
+    rival.hp -= rem;
+    this.emit('dmgNum', { x: rival.x, y: rival.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#38bdf8' });
+
+    if (rival.hp <= 0) {
+      const idx = s.pilots.indexOf(rival);
+      if (idx >= 0) s.pilots.splice(idx, 1);
+      if (s.targetId === rival.id) {
+        s.targetId = null;
+        s.autoFire = false;
+      }
+      s.credits += rival.credits;
+      s.uridium += rival.uridium;
+      s.honor += rival.honor;
+      s.wanted = Math.min(5, s.wanted + 1);
+      s.sectorControl[s.faction] = Math.min(80, (s.sectorControl[s.faction] || 33) + 6);
+      this.addXp(rival.xp);
+      this.emit('explosion', { x: rival.x, y: rival.y, size: 36 });
+      this.toast(`Bounty! Destroyed ${rival.callsign} (+${rival.uridium} URI)`);
+      this.log(`Destroyed ${rival.callsign} (+${rival.uridium} URI)`, '#4ade80');
+
+      const m = MAPS[s.mapId];
+      if (!m.isGate) {
+        this.spawnRivalPilot(rival.faction, rival.role);
       }
     }
   }
@@ -1093,6 +1362,7 @@ export class GameEngine {
       s.autoFire = false;
       s.autopilot = false;
       this.emit('explosion', { x: p.x, y: p.y, size: 42 });
+      this.log('Ship destroyed in combat!', '#ef4444');
     }
   }
 
@@ -1200,12 +1470,92 @@ export class GameEngine {
     }
   }
 
+  updateRivalPilots(dt, m) {
+    const s = this.state;
+    const p = s.player;
+    for (const pl of s.pilots) {
+      pl.fireCd = Math.max(0, pl.fireCd - dt);
+      pl.invulnCd = Math.max(0, pl.invulnCd - dt);
+      pl.invulnTimer = Math.max(0, pl.invulnTimer - dt);
+      pl.cloakTimer = Math.max(0, pl.cloakTimer - dt);
+
+      const isHostile = pl.faction !== s.faction;
+      const dPlayer = dist(pl.x, pl.y, p.x, p.y);
+      const playerSafe = m.station && dist(p.x, p.y, m.station.x, m.station.y) < 230;
+
+      // Low HP: switch to CFG 2 (speed) & pop invuln if available
+      if (pl.hp < pl.maxHp * 0.25) {
+        pl.cfg = 2;
+        if (pl.invulnCd <= 0) {
+          pl.invulnCd = 22;
+          pl.invulnTimer = 3.5;
+        }
+      } else {
+        pl.cfg = 1;
+      }
+
+      const moveSpd = pl.speed * (pl.cfg === 2 ? 1.28 : 1.0);
+
+      if (isHostile && p.alive && !playerSafe && p.cloakTimer <= 0 && (dPlayer < 520 || (s.wanted >= 2 && dPlayer < 850))) {
+        const angToPlayer = Math.atan2(p.y - pl.y, p.x - pl.x);
+        if (pl.hp < pl.maxHp * 0.22) {
+          // Flee away
+          pl.angle = angToPlayer + Math.PI;
+          pl.x += Math.cos(pl.angle) * moveSpd * dt;
+          pl.y += Math.sin(pl.angle) * moveSpd * dt;
+        } else if (dPlayer > 240) {
+          // Chase
+          pl.angle = angToPlayer;
+          pl.x += Math.cos(pl.angle) * moveSpd * dt;
+          pl.y += Math.sin(pl.angle) * moveSpd * dt;
+        } else {
+          // DarkOrbit kiting / orbiting!
+          const orbitAng = angToPlayer + (Math.PI / 2) * pl.orbitDir;
+          pl.angle = orbitAng;
+          pl.x += Math.cos(orbitAng) * moveSpd * 0.85 * dt;
+          pl.y += Math.sin(orbitAng) * moveSpd * 0.85 * dt;
+        }
+
+        if (dPlayer <= 320 && pl.fireCd <= 0) {
+          pl.fireCd = 0.85;
+          s.lasers.push({ x0: pl.x, y0: pl.y, x1: p.x, y1: p.y, color: FACTIONS[pl.faction].color, life: 0.14 });
+          this.damagePlayer(pl.dmg);
+        }
+      } else {
+        // Patrol / hunt nearby aliens
+        const nearAlien = s.aliens.find((a) => dist(pl.x, pl.y, a.x, a.y) < 300);
+        if (nearAlien) {
+          const ang = Math.atan2(nearAlien.y - pl.y, nearAlien.x - pl.x);
+          pl.angle = ang;
+          if (dist(pl.x, pl.y, nearAlien.x, nearAlien.y) > 200) {
+            pl.x += Math.cos(ang) * moveSpd * 0.7 * dt;
+            pl.y += Math.sin(ang) * moveSpd * 0.7 * dt;
+          }
+          if (pl.fireCd <= 0) {
+            pl.fireCd = 1.0;
+            s.lasers.push({ x0: pl.x, y0: pl.y, x1: nearAlien.x, y1: nearAlien.y, color: FACTIONS[pl.faction].color, life: 0.12 });
+            this.damageAlien(nearAlien, Math.round(pl.dmg * 0.7), 'laser');
+          }
+        } else {
+          pl.x += Math.cos(pl.angle) * moveSpd * 0.45 * dt;
+          pl.y += Math.sin(pl.angle) * moveSpd * 0.45 * dt;
+        }
+      }
+
+      if (pl.x < 120 || pl.x > WORLD.WIDTH - 120 || pl.y < 120 || pl.y > WORLD.HEIGHT - 120) {
+        pl.angle += Math.PI * 0.75;
+        pl.x = clamp(pl.x, 120, WORLD.WIDTH - 120);
+        pl.y = clamp(pl.y, 120, WORLD.HEIGHT - 120);
+      }
+    }
+  }
+
   updateProjectiles(dt) {
     const s = this.state;
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       const pr = s.projectiles[i];
       pr.life -= dt;
-      const tgt = s.aliens.find((a) => a.id === pr.targetId);
+      const tgt = s.aliens.find((a) => a.id === pr.targetId) || s.pilots.find((pl) => pl.id === pr.targetId);
       if (!tgt || pr.life <= 0) {
         s.projectiles.splice(i, 1);
         continue;
@@ -1214,7 +1564,8 @@ export class GameEngine {
       const dy = tgt.y - pr.y;
       const d = Math.hypot(dx, dy);
       if (d < 24) {
-        this.damageAlien(tgt, pr.dmg, 'rocket');
+        if (tgt.isPilot) this.damageRivalPilot(tgt, pr.dmg, 'rocket');
+        else this.damageAlien(tgt, pr.dmg, 'rocket');
         s.projectiles.splice(i, 1);
       } else {
         pr.x += (dx / d) * pr.speed * dt;

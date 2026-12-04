@@ -1,4 +1,4 @@
-"""Shared Blender 5.3 helpers for DarkOrbit Reborn 3D models & animations."""
+"""Shared Blender 5.3 helpers for DarkOrbit Reborn 3D models, materials & animations."""
 import math
 import os
 import bmesh
@@ -16,8 +16,13 @@ def reset_scene():
     scene.frame_end = 48
 
 
+def hex_rgb(h):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0)
+
+
 def _get_or_create_material(name, base_color, metallic=0.5, roughness=0.45,
-                            emission_color=None, emission_strength=0.0, alpha=1.0):
+                            emission_color=None, emission_strength=0.0):
     mat = bpy.data.materials.get(name)
     if mat:
         return mat
@@ -27,9 +32,6 @@ def _get_or_create_material(name, base_color, metallic=0.5, roughness=0.45,
     bsdf.inputs["Base Color"].default_value = (*base_color, 1.0)
     bsdf.inputs["Metallic"].default_value = metallic
     bsdf.inputs["Roughness"].default_value = roughness
-    if "Alpha" in bsdf.inputs and alpha < 1.0:
-        bsdf.inputs["Alpha"].default_value = alpha
-        mat.blend_method = "BLEND" if hasattr(mat, "blend_method") else mat.blend_method
     if emission_color and emission_strength > 0:
         if "Emission Color" in bsdf.inputs:
             bsdf.inputs["Emission Color"].default_value = (*emission_color, 1.0)
@@ -38,26 +40,15 @@ def _get_or_create_material(name, base_color, metallic=0.5, roughness=0.45,
     return mat
 
 
-def mat_hull(hex_str, name=None, metallic=0.65, roughness=0.38):
-    r, g, b = hex_rgb(hex_str)
-    return _get_or_create_material(name or f"Hull_{hex_str}", (r, g, b), metallic=metallic, roughness=roughness)
+def mat_hull(hex_str, name="MAT_Primary", metallic=0.72, roughness=0.34):
+    return _get_or_create_material(name, hex_rgb(hex_str), metallic=metallic, roughness=roughness)
 
 
-def mat_glow(hex_str, name=None, strength=3.2):
-    r, g, b = hex_rgb(hex_str)
+def mat_glow(hex_str, name="MAT_Glow", strength=3.5):
+    rgb = hex_rgb(hex_str)
     return _get_or_create_material(
-        name or f"Glow_{hex_str}",
-        (r, g, b),
-        metallic=0.1,
-        roughness=0.2,
-        emission_color=(r, g, b),
-        emission_strength=strength,
+        name, rgb, metallic=0.1, roughness=0.2, emission_color=rgb, emission_strength=strength
     )
-
-
-def hex_rgb(h):
-    h = h.lstrip("#")
-    return (int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0)
 
 
 def make_mesh_obj(name, bm, mat, parent=None, location=(0, 0, 0)):
@@ -82,6 +73,16 @@ def make_empty(name, parent=None, location=(0, 0, 0)):
     if parent:
         obj.parent = parent
     return obj
+
+
+def _merge_bmesh(dst, src):
+    vmap = {v: dst.verts.new(v.co) for v in src.verts}
+    for f in src.faces:
+        try:
+            dst.faces.new([vmap[v] for v in f.verts])
+        except ValueError:
+            pass
+    src.free()
 
 
 def add_box(bm, center=(0, 0, 0), size=(1, 1, 1), bevel=0.0, rot_euler=None):
@@ -144,16 +145,6 @@ def add_ring(bm, center=(0, 0, 0), radius=1.0, thick=0.08, segments=24, sides=6,
     _merge_bmesh(bm, tmp)
 
 
-def _merge_bmesh(dst, src):
-    vmap = {v: dst.verts.new(v.co) for v in src.verts}
-    for f in src.faces:
-        try:
-            dst.faces.new([vmap[v] for v in f.verts])
-        except ValueError:
-            pass
-    src.free()
-
-
 def key_loc(obj, frame, loc):
     obj.location = loc
     obj.keyframe_insert(data_path="location", frame=frame)
@@ -171,7 +162,6 @@ def key_scale(obj, frame, scale):
 
 
 def push_nla_action(objects, clip_name):
-    """Push active action on each animated object into an NLA track named clip_name."""
     for obj in objects:
         ad = obj.animation_data
         if not ad or not ad.action:

@@ -1,10 +1,10 @@
 /**
- * DarkOrbit Reborn — UI, Input, Minimap, Modals & Main Loop
+ * DarkOrbit Reborn — UI, Input, Minimap, Target Inspector, Star Map, Auction & INFINITY Redeem
  */
 import {
-  AMMO, BOOSTERS, DRONE_DEF, ENGINES, EXTENSIONS, FACTIONS,
-  KITS, LASERS, MAPS, ORES, QUESTS, RECIPES, ROCKETS,
-  SHIELDS, SHIPS, SKYLAB, UPGRADE_COSTS, WORLD, rankForHonor,
+  AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_FORMATIONS, ENGINES,
+  EXTENSIONS, FACTIONS, KITS, LASERS, MAPS, ORES, QUESTS, RECIPES,
+  ROCKETS, SHIELDS, SHIPS, SHIP_SKINS, SKYLAB, UPGRADE_COSTS, WORLD, rankForHonor,
 } from './data.js';
 import { GameEngine, SAVE_KEY } from './engine.js';
 import { getLang, setLang, t } from './i18n.js';
@@ -13,7 +13,6 @@ import { audio } from './audio.js';
 import { runSelfTests } from './test.js';
 
 const LANG_KEY = 'darkorbit_reborn_lang_v1';
-
 const el = (id) => document.getElementById(id);
 
 const engine = new GameEngine();
@@ -28,6 +27,12 @@ let lastSave = 0;
 const keys = new Set();
 const joyVec = { x: 0, y: 0, active: false };
 let boostHeld = false;
+
+function formatCompact(n) {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+  return Math.round(n).toLocaleString();
+}
 
 function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach((node) => {
@@ -126,25 +131,43 @@ function updateHUD() {
   const m = MAPS[s.mapId];
 
   el('hudLevel').textContent = `${t('level')} ${s.level}`;
-  el('hudPilot').textContent = s.callsign;
+  el('hudPilot').textContent = `[${s.faction.toUpperCase()}] ${s.callsign}`;
+  el('hudWanted').textContent = s.wanted > 0 ? '★'.repeat(s.wanted) : '';
   const rk = rankForHonor(s.honor);
   el('hudRank').textContent = getLang() === 'it' ? rk.it : rk.en;
 
   el('barHp').style.width = `${Math.max(0, Math.min(100, (p.hp / Math.max(1, st.maxHp)) * 100))}%`;
-  el('valHp').textContent = Math.round(p.hp);
+  el('valHp').textContent = formatCompact(p.hp);
   el('barShd').style.width = `${Math.max(0, Math.min(100, (p.shield / Math.max(1, st.maxShield)) * 100))}%`;
-  el('valShd').textContent = Math.round(p.shield);
+  el('valShd').textContent = formatCompact(p.shield);
   el('barEng').style.width = `${Math.max(0, Math.min(100, (p.energy / p.maxEnergy) * 100))}%`;
   el('valEng').textContent = Math.round(p.energy);
 
-  el('valCredits').textContent = s.credits.toLocaleString();
-  el('valUridium').textContent = s.uridium.toLocaleString();
+  el('valCredits').textContent = formatCompact(s.credits);
+  el('valUridium').textContent = formatCompact(s.uridium);
   el('valCargo').textContent = `${st.cargoUsed}/${st.cargoCap}`;
   el('hudMapName').textContent = m.name;
 
   el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
+  el('btnForm').textContent = `❖ ${s.droneFormation.slice(0, 3).toUpperCase()}`;
   el('btnAuto').classList.toggle('active', s.autopilot);
+  el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
+
+  // Target Inspector
+  const tgt = s.aliens.find((a) => a.id === s.targetId) || s.pilots.find((pl) => pl.id === s.targetId);
+  const ti = el('targetInspector');
+  if (tgt) {
+    ti.classList.remove('hidden');
+    el('tgtName').textContent = tgt.isPilot ? tgt.callsign : tgt.name;
+    el('tgtTag').textContent = tgt.isPilot ? (tgt.faction === s.faction ? 'ALLY' : 'HOSTILE') : 'ALIEN';
+    el('tgtHpBar').style.width = `${Math.max(0, Math.min(100, (tgt.hp / Math.max(1, tgt.maxHp)) * 100))}%`;
+    el('tgtHpVal').textContent = formatCompact(tgt.hp);
+    el('tgtShdBar').style.width = `${tgt.maxShield > 0 ? Math.max(0, Math.min(100, (tgt.shield / tgt.maxShield) * 100)) : 0}%`;
+    el('tgtShdVal').textContent = formatCompact(tgt.shield);
+  } else {
+    ti.classList.add('hidden');
+  }
 
   AMMO.forEach((a) => {
     const cnt = el(`ammo_${a.id}`);
@@ -162,10 +185,10 @@ function updateHUD() {
   el('bhWarning').classList.toggle('hidden', !s.blackHoleWarn);
   el('deathModal').classList.toggle('hidden', p.alive);
 
-  // Toasts
-  const stack = el('toastStack');
-  stack.innerHTML = engine.toasts.map((x) => `<div class="toast-item">${x.msg}</div>`).join('');
+  el('toastStack').innerHTML = engine.toasts.map((x) => `<div class="toast-item">${x.msg}</div>`).join('');
+  el('commsLog').innerHTML = s.logs.slice(0, 4).map((l) => `<div style="color:${l.color}">${l.msg}</div>`).join('');
 
+  el('hudCoords').textContent = `X: ${String(Math.round(p.x / 10)).padStart(3, '0')} · Y: ${String(Math.round(p.y / 10)).padStart(3, '0')}`;
   drawMinimap(s, m);
 }
 
@@ -199,9 +222,13 @@ function drawMinimap(s, m) {
   }
   ctx.fillStyle = '#ef4444';
   for (const a of s.aliens) {
-    ctx.fillRect(a.x * sx - 1, a.y * sy - 1, 2.5, 2.5);
+    ctx.fillRect(a.x * sx - 1, a.y * sy - 1, 2.2, 2.2);
   }
-  ctx.fillStyle = '#22c55e';
+  for (const pl of s.pilots) {
+    ctx.fillStyle = pl.faction === s.faction ? '#4ade80' : '#fb923c';
+    ctx.fillRect(pl.x * sx - 1.5, pl.y * sy - 1.5, 3, 3);
+  }
+  ctx.fillStyle = '#38bdf8';
   ctx.beginPath();
   ctx.arc(s.player.x * sx, s.player.y * sy, 3, 0, Math.PI * 2);
   ctx.fill();
@@ -258,6 +285,26 @@ function renderModalTab() {
         <p>${t('genSlots')} (${cfg.shields.length + cfg.engines.length}/${ship.genSlots}):</p>
         <div class="slot-pills">${renderSlotChips('shields', cfg.shields)} ${renderSlotChips('engines', cfg.engines)}</div>
       </div>
+      <strong>${t('formations')} & ${t('skins')}</strong>
+      <div class="grid-cards">
+        ${Object.values(DRONE_FORMATIONS).map((f) => {
+          const owned = s.ownedFormations.includes(f.id);
+          const act = s.droneFormation === f.id;
+          return `<div class="item-card">
+            <strong>❖ ${isIt ? f.nameIt : f.nameEn}</strong>
+            <p>DMG ${Math.round(f.dmgMult * 100)}% · SHD ${Math.round(f.shdMult * 100)}% · SPD ${Math.round(f.spdMult * 100)}%</p>
+            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-form="${f.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${f.cost} URI)`}</button>
+          </div>`;
+        }).join('')}
+        ${Object.values(SHIP_SKINS).map((sk) => {
+          const owned = s.ownedSkins.includes(sk.id);
+          const act = s.skinId === sk.id;
+          return `<div class="item-card">
+            <strong>🎨 ${sk.name}</strong>
+            <button class="mini-btn ${act ? 'active' : 'accent'}" data-buy-skin="${sk.id}">${act ? t('equipped') : owned ? t('equip') : `${t('buy')} (${sk.cost} URI)`}</button>
+          </div>`;
+        }).join('')}
+      </div>
       <strong>${t('shipsTab')} (${t('dronesCount', { n: s.drones })})</strong>
       <div class="row-between">
         <span class="muted">Iris Drone (+54 DMG each)</span>
@@ -286,6 +333,13 @@ function renderModalTab() {
     `;
   } else if (activeTab === 'shop') {
     body.innerHTML = `
+      <div class="item-card">
+        <strong>🎁 ${t('redeemCode')}</strong>
+        <div class="row-between">
+          <input id="redeemInputShop" class="code-input" type="text" placeholder="${t('codePlaceholder')}" style="flex:1">
+          <button class="mini-btn accent" data-redeem-src="redeemInputShop">${t('redeemBtn')}</button>
+        </div>
+      </div>
       <strong>Laser Ammo & Rockets</strong>
       <div class="grid-cards">
         ${AMMO.map((a) => `<div class="item-card">
@@ -323,6 +377,36 @@ function renderModalTab() {
           <p>${engine.hasBooster(b.id) ? t('active') : '1h'}</p>
           <button class="mini-btn accent" data-buy-boost="${b.id}">${t('buy')} (${b.uridium} URI)</button>
         </div>`).join('')}
+      </div>
+    `;
+  } else if (activeTab === 'auction') {
+    body.innerHTML = `
+      <div class="row-between">
+        <strong>${t('auction')}</strong>
+        <span class="badge">⏳ ${Math.ceil(s.auction.timeLeft)}s</span>
+      </div>
+      <div class="grid-cards">
+        ${AUCTION_ITEMS.map((it) => {
+          const rec = s.auction.bids[it.id];
+          return `<div class="item-card">
+            <strong>${it.name}</strong>
+            <p>Current: ${rec.amount.toLocaleString()} CR (${rec.bidder})</p>
+            <button class="mini-btn ${rec.isPlayer ? 'active' : 'accent'}" data-bid="${it.id}">${rec.isPlayer ? '✓ Leading' : t('placeBid')}</button>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+  } else if (activeTab === 'starmap') {
+    body.innerHTML = `
+      <div class="grid-cards">
+        ${Object.values(MAPS).filter((m) => !m.isGate).map((m) => {
+          const cur = s.mapId === m.id;
+          return `<div class="item-card">
+            <strong>${m.name} ${cur ? '📍' : ''}</strong>
+            <p>Req Lvl ${m.reqLevel} · ${m.faction ? m.faction.toUpperCase() : 'PVP / CONTESTED'}</p>
+            <button class="mini-btn ${cur ? 'active' : 'accent'}" data-jump-map="${m.id}">${cur ? 'Current Sector' : t('jumpCpu')}</button>
+          </div>`;
+        }).join('')}
       </div>
     `;
   } else if (activeTab === 'refinery') {
@@ -416,6 +500,11 @@ function renderModalTab() {
     body.innerHTML = `
       <div class="grid-cards">
         <div class="item-card">
+          <strong>🎁 ${t('redeemCode')}</strong>
+          <input id="redeemInputSys" class="code-input" type="text" placeholder="${t('codePlaceholder')}">
+          <button class="mini-btn accent" data-redeem-src="redeemInputSys">${t('redeemBtn')}</button>
+        </div>
+        <div class="item-card">
           <strong>Save Management</strong>
           <button class="mini-btn accent" data-sys="export">${t('exportSave')}</button>
           <button class="mini-btn" data-sys="import">${t('importSave')}</button>
@@ -434,7 +523,14 @@ function wireEvents() {
   window.addEventListener('resize', () => renderer.resize());
 
   el('btnCfg').onclick = () => engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
+  el('btnForm').onclick = () => {
+    const owned = engine.state.ownedFormations;
+    const idx = owned.indexOf(engine.state.droneFormation);
+    engine.buyFormation(owned[(idx + 1) % owned.length]);
+  };
   el('btnAuto').onclick = () => { engine.state.autopilot = !engine.state.autopilot; };
+  el('btnCine').onclick = () => { renderer.cineCam = !renderer.cineCam; };
+  el('btnStarMap').onclick = () => openModal('starmap');
   el('btnLang').onclick = toggleLang;
   el('btnMute').onclick = () => {
     audio.setMuted(!audio.muted);
@@ -456,6 +552,8 @@ function wireEvents() {
     if (!btn) return;
     if (btn.dataset.switchCfg) engine.switchConfig(Number(btn.dataset.switchCfg));
     if (btn.dataset.buyShip) engine.buyShip(btn.dataset.buyShip);
+    if (btn.dataset.buyForm) engine.buyFormation(btn.dataset.buyForm);
+    if (btn.dataset.buySkin) engine.buySkin(btn.dataset.buySkin);
     if (btn.dataset.buyDrone) engine.buyDrone();
     if (btn.dataset.buyEq) { const [k, id] = btn.dataset.buyEq.split(':'); engine.buyEquipment(k, id); }
     if (btn.dataset.equip) { const [k, id] = btn.dataset.equip.split(':'); engine.equipSlot(k, id); }
@@ -466,6 +564,15 @@ function wireEvents() {
     if (btn.dataset.buyKit) engine.buyKit(btn.dataset.buyKit);
     if (btn.dataset.useKit) engine.useKit(btn.dataset.useKit);
     if (btn.dataset.buyBoost) engine.buyBooster(btn.dataset.buyBoost);
+    if (btn.dataset.bid) engine.placeAuctionBid(btn.dataset.bid);
+    if (btn.dataset.jumpMap) { if (engine.jumpToMap(btn.dataset.jumpMap)) { closeModal(); return; } }
+    if (btn.dataset.redeemSrc) {
+      const inp = el(btn.dataset.redeemSrc);
+      if (inp) {
+        const res = engine.redeemCode(inp.value);
+        if (!res.ok) engine.toast(res.reason === 'used' ? 'Code already redeemed' : 'Invalid code');
+      }
+    }
     if (btn.dataset.sellOres) engine.sellAllOres();
     if (btn.dataset.refine) engine.refineOre(btn.dataset.refine);
     if (btn.dataset.upStat) engine.upgradeStat(btn.dataset.upStat);
@@ -499,7 +606,6 @@ function wireEvents() {
     renderModalTab();
   });
 
-  // Action buttons
   el('btnFire').onclick = () => { engine.state.autoFire = !engine.state.autoFire; };
   el('btnRocket').onclick = () => engine.fireRocket();
   el('btnExt').onclick = () => engine.activateExtension();
@@ -510,12 +616,17 @@ function wireEvents() {
   el('btnBoost').addEventListener('pointerdown', () => { boostHeld = true; });
   window.addEventListener('pointerup', () => { boostHeld = false; });
 
-  // Canvas click-to-move / click-to-target
   el('glCanvas').addEventListener('pointerdown', (e) => {
     if (!running || paused || !engine.state) return;
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
     const s = engine.state;
+    const hitPilot = s.pilots.find((pl) => pl.faction !== s.faction && Math.hypot(pl.x - wp.x, pl.y - wp.y) < 42);
+    if (hitPilot) {
+      s.targetId = hitPilot.id;
+      s.autoFire = true;
+      return;
+    }
     const hitAlien = s.aliens.find((a) => Math.hypot(a.x - wp.x, a.y - wp.y) < 42);
     if (hitAlien) {
       s.targetId = hitAlien.id;
@@ -532,7 +643,6 @@ function wireEvents() {
     s.autopilot = false;
   });
 
-  // Minimap click-to-move
   el('minimap').addEventListener('pointerdown', (e) => {
     if (!engine.state) return;
     const rect = e.target.getBoundingClientRect();
@@ -542,8 +652,8 @@ function wireEvents() {
     engine.state.autopilot = false;
   });
 
-  // Keyboard
   window.addEventListener('keydown', (e) => {
+    if (document.activeElement?.tagName === 'INPUT') return;
     keys.add(e.code);
     if (!running || !engine.state) return;
     if (e.code === 'Space') { e.preventDefault(); engine.fireRocket(); }
@@ -551,6 +661,8 @@ function wireEvents() {
     if (e.code === 'KeyE' || e.code === 'KeyJ') engine.tryJumpPortal();
     if (e.code === 'KeyR') engine.repairAtStation();
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
+    if (e.code === 'KeyK') renderer.cineCam = !renderer.cineCam;
+    if (e.code === 'KeyM') paused ? closeModal() : openModal('starmap');
     if (e.code === 'KeyH') paused ? closeModal() : openModal('hangar');
     if (e.code === 'KeyF') engine.state.autoFire = !engine.state.autoFire;
     if (e.code.startsWith('Digit')) {
@@ -560,7 +672,6 @@ function wireEvents() {
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 
-  // Virtual Joystick
   const jz = el('joystickZone');
   const jk = el('joystickKnob');
   jz.addEventListener('pointerdown', (e) => { joyVec.active = true; jz.setPointerCapture(e.pointerId); });

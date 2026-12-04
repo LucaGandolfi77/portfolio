@@ -9,6 +9,7 @@ if HERE not in sys.path:
 from build_ships import build_all_ships
 from build_aliens import build_all_aliens
 from build_structures import build_all_structures
+from build_planets import build_all_planets
 from build_props import build_all_props
 from render_icons import render_icons
 
@@ -17,12 +18,14 @@ def main():
     game_dir = os.path.dirname(HERE)
     models_dir = os.path.join(game_dir, "assets", "models")
     icons_dir = os.path.join(game_dir, "icons")
+    thumbs_dir = os.path.join(game_dir, "assets", "thumbs")
 
     build_all_ships(models_dir)
     build_all_aliens(models_dir)
     build_all_structures(models_dir)
+    build_all_planets(models_dir)
     build_all_props(models_dir)
-    render_icons(icons_dir)
+    render_icons(icons_dir, thumbs_dir)
     print("[blender] All DarkOrbit Reborn assets & icons built successfully.")
 
 

@@ -69,6 +69,39 @@ export const EXTENSIONS = [
 
 export const DRONE_DEF = { max: 4, baseCost: 1500, cur: 'uridium', dmg: 90, rate: 1.8, range: 330 };
 
+export const DRONE_FORMATIONS = {
+  standard: { id: 'standard', nameEn: 'Standard', nameIt: 'Standard', dmgMult: 1.0,  shdMult: 1.0,  spdMult: 1.0,  shdRegen: 0,  bypass: 0,    cost: 0 },
+  arrow:    { id: 'arrow',    nameEn: 'Arrow',    nameIt: 'Freccia',  dmgMult: 1.20, shdMult: 0.90, spdMult: 1.0,  shdRegen: 0,  bypass: 0,    cost: 4000 },
+  turtle:   { id: 'turtle',   nameEn: 'Turtle',   nameIt: 'Tartaruga',dmgMult: 0.92, shdMult: 1.35, spdMult: 0.90, shdRegen: 0,  bypass: 0,    cost: 4500 },
+  diamond:  { id: 'diamond',  nameEn: 'Diamond',  nameIt: 'Diamante', dmgMult: 1.0,  shdMult: 0.85, spdMult: 1.0,  shdRegen: 90, bypass: 0,    cost: 6000 },
+  moth:     { id: 'moth',     nameEn: 'Moth',     nameIt: 'Falena',   dmgMult: 1.05, shdMult: 0.85, spdMult: 1.05, shdRegen: 0,  bypass: 0.25, cost: 7500 },
+};
+
+export const SHIP_SKINS = {
+  default:   { id: 'default',   name: 'Standard',  primary: null,      accent: null,      cost: 0 },
+  enforcer:  { id: 'enforcer',  name: 'Enforcer',  primary: '#f8fafc', accent: '#ef4444', cost: 2500 },
+  bastion:   { id: 'bastion',   name: 'Bastion',   primary: '#1e3a8a', accent: '#38bdf8', cost: 2500 },
+  venom:     { id: 'venom',     name: 'Venom',     primary: '#14532d', accent: '#4ade80', cost: 3500 },
+  lightning: { id: 'lightning', name: 'Lightning', primary: '#312e81', accent: '#facc15', cost: 4500 },
+};
+
+export const AUCTION_ITEMS = [
+  { id: 'auc_lf4',     kind: 'lasers',  itemId: 'lf4',     name: 'LF-4 Laser Cannon',   startBid: 250000 },
+  { id: 'auc_sg4',     kind: 'shields', itemId: 'sg4',     name: 'SG3N-B02 Shield',     startBid: 220000 },
+  { id: 'auc_g3n4',    kind: 'engines', itemId: 'g3n4',    name: 'G3N-7900 Thruster',   startBid: 180000 },
+  { id: 'auc_goliath', kind: 'ship',    itemId: 'goliath', name: 'Goliath Flagship',    startBid: 900000 },
+  { id: 'auc_drone',   kind: 'drone',   itemId: 'iris',    name: 'Iris Combat Drone',   startBid: 350000 },
+];
+
+export const REDEEM_CODES = {
+  INFINITY: { credits: 1_000_000_000, uridium: 1_000_000_000, label: 'INFINITY (1B Credits + 1B Uridium)' },
+};
+
+export const RIVAL_CALLSIGNS = [
+  'ShadowViper', 'KronosX', 'NovaStrike', 'AegisPrime', 'Valkyrie', 'ZeroCool',
+  'HyperionAce', 'OrionFury', 'SolarFlare', 'VegaGhost', 'CobaltWolf', 'RiftWalker',
+];
+
 export const ORES = {
   prometium: { id: 'prometium', name: 'Prometium', tier: 'raw',   value: 15,   color: '#ef4444' },
   endurium:  { id: 'endurium',  name: 'Endurium',  tier: 'raw',   value: 22,   color: '#38bdf8' },
@@ -97,12 +130,13 @@ export const ALIENS = {
   kristallin:  { id: 'kristallin',  name: '-=[ Kristallin ]=-',  hp: 14000,  shield: 7000,  speed: 125, dmg: 310, size: 30, credits: 21000,  uridium: 80,  xp: 3100, honor: 650, model: 'kristallin' },
   kristallon:  { id: 'kristallon',  name: '-=[ Kristallon ]=-',  hp: 36000,  shield: 18000, speed: 88,  dmg: 520, size: 46, credits: 52000,  uridium: 190, xp: 7500, honor: 1600,model: 'kristallon' },
   cubikon:     { id: 'cubikon',     name: '-=[ Cubikon ]=-',     hp: 70000,  shield: 36000, speed: 35,  dmg: 680, size: 54, credits: 110000, uridium: 420, xp: 16000,honor: 3400,model: 'cubikon' },
+  protegit:    { id: 'protegit',    name: '-=[ Protegit ]=-',    hp: 2400,   shield: 800,   speed: 175, dmg: 140, size: 18, credits: 2500,   uridium: 15,  xp: 350,  honor: 75,  model: 'protegit' },
   singularitas:{ id: 'singularitas',name: 'SINGULARITAS',        hp: 95000,  shield: 45000, speed: 95,  dmg: 780, size: 58, credits: 160000, uridium: 750, xp: 24000,honor: 5500,model: 'singularitas', isBoss: true },
 };
 
 export const MAPS = {
   '1-1': {
-    id: '1-1', name: '1-1 · Mars Sector', reqLevel: 1, faction: 'mmo',
+    id: '1-1', name: '1-1 · Mars Sector', reqLevel: 1, faction: 'mmo', planet: 'planet_mars',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     ores: ['prometium', 'endurium'], rockCount: 28,
@@ -110,7 +144,7 @@ export const MAPS = {
     portals: [{ id: 'p-11-12', x: 3180, y: 420, to: '1-2', label: '1-2' }],
   },
   '2-1': {
-    id: '2-1', name: '2-1 · Earth Sector', reqLevel: 1, faction: 'eic',
+    id: '2-1', name: '2-1 · Earth Sector', reqLevel: 1, faction: 'eic', planet: 'planet_earth',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     ores: ['prometium', 'endurium'], rockCount: 28,
@@ -118,7 +152,7 @@ export const MAPS = {
     portals: [{ id: 'p-21-12', x: 3180, y: 420, to: '1-2', label: '1-2' }],
   },
   '3-1': {
-    id: '3-1', name: '3-1 · Venus Sector', reqLevel: 1, faction: 'vru',
+    id: '3-1', name: '3-1 · Venus Sector', reqLevel: 1, faction: 'vru', planet: 'planet_venus',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     ores: ['prometium', 'endurium'], rockCount: 28,
@@ -126,7 +160,7 @@ export const MAPS = {
     portals: [{ id: 'p-31-12', x: 3180, y: 420, to: '1-2', label: '1-2' }],
   },
   '1-2': {
-    id: '1-2', name: '1-2 · Crossroads Hub', reqLevel: 2, faction: null,
+    id: '1-2', name: '1-2 · Crossroads Hub', reqLevel: 2, faction: null, planet: 'planet_earth',
     station: { x: 1800, y: 1300 },
     aliens: ['lordakia', 'saimon', 'mordon', 'devolarium'], alienCount: 18,
     ores: ['prometium', 'endurium', 'terbium'], rockCount: 34,
@@ -141,7 +175,7 @@ export const MAPS = {
     ],
   },
   '4-4': {
-    id: '4-4', name: '4-4 · Singularity', reqLevel: 5, faction: null,
+    id: '4-4', name: '4-4 · Singularity', reqLevel: 5, faction: null, planet: 'planet_nebula',
     station: null,
     blackHole: { x: 1800, y: 1300, horizon: 135, pull: 92000, falloff: 760, richRadius: 480 },
     aliens: ['sibelon', 'kristallin', 'kristallon'], alienCount: 16,
@@ -150,7 +184,7 @@ export const MAPS = {
     portals: [{ id: 'p-44-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
   },
   '???': {
-    id: '???', name: '??? · Rift Anomaly', reqLevel: 7, faction: null,
+    id: '???', name: '??? · Rift Anomaly', reqLevel: 7, faction: null, planet: 'planet_nebula',
     station: null,
     aliens: ['kristallin', 'kristallon', 'cubikon'], alienCount: 14,
     ores: ['terbium', 'palladium'], rockCount: 24,
@@ -158,7 +192,7 @@ export const MAPS = {
     portals: [{ id: 'p-qq-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
   },
   'gg-alpha': {
-    id: 'gg-alpha', name: 'Galaxy Gate Alpha', reqLevel: 4, faction: null, isGate: true,
+    id: 'gg-alpha', name: 'Galaxy Gate Alpha', reqLevel: 4, faction: null, isGate: true, planet: 'planet_nebula',
     station: null,
     aliens: [], alienCount: 0,
     ores: [], rockCount: 0,

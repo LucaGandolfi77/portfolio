@@ -98,6 +98,7 @@ ALIEN_SPECS = [
     {"id": "kristallin",  "radius": 1.10, "style": "crystal", "blades": 4, "body": "#38bdf8", "glow": "#e0f2fe"},
     {"id": "kristallon",  "radius": 1.65, "style": "crystal", "blades": 6, "body": "#06b6d4", "glow": "#67e8f9"},
     {"id": "cubikon",     "radius": 1.85, "style": "cube",    "blades": 4, "body": "#64748b", "glow": "#f472b6"},
+    {"id": "protegit",    "radius": 0.55, "style": "saucer",  "blades": 3, "body": "#f472b6", "glow": "#fbcfe8"},
     {"id": "singularitas","radius": 2.10, "style": "boss",    "blades": 8, "body": "#1e1b4b", "glow": "#ff2d55"},
 ]
 

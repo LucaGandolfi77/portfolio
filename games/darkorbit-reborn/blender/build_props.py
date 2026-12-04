@@ -14,6 +14,7 @@ ORE_SPECS = [
     ("endurium",  "#38bdf8"),
     ("terbium",   "#facc15"),
     ("palladium", "#c084fc"),
+    ("seprom",    "#f472b6"),
 ]
 
 
