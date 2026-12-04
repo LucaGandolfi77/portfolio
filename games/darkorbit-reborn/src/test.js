@@ -119,6 +119,16 @@ export function runSelfTests() {
     assert(e.buyFormation('arrow'), 'Bought Arrow formation');
   });
 
+  check('11. Smartbomb 20% HP & Jackpot 30x3 FFA', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('JP', 'mmo');
+    e.startJackpot();
+    assert(e.state.pilots.length === 89 && e.state.event.type === 'jackpot', 'Jackpot spawned 90 ships');
+    e.state.pilots = e.state.pilots.filter((p) => p.faction === 'mmo');
+    e.step(0.05, {});
+    assert(e.state.event.ffa === true, 'Jackpot switched to All vs All');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

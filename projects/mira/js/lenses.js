@@ -49,6 +49,7 @@ export const LENSES = [
   { id: 'fire', name: 'Fire mouth', emoji: '🔥', category: 'reactive', kind: 'reaction', params: { reaction: 'fire' } },
 
   { id: 'airdraw', name: 'Air Draw', emoji: '✍️', category: 'hands', kind: 'hands', tracking: 'hands', params: { hand: 'airdraw' } },
+  { id: 'nails', name: 'Nail Art', emoji: '💅', category: 'hands', kind: 'hands', tracking: 'hands', params: { hand: 'nails' } },
 
   { id: 'crt', name: 'CRT / VHS', emoji: '📼', category: 'retro', kind: 'warp', params: { crt: true, filter: 'saturate(1.25) contrast(1.1)' } },
   { id: 'polaroid', name: 'Polaroid', emoji: '🧾', category: 'retro', kind: 'warp', params: { polaroid: true, filter: 'sepia(.35) contrast(.9) brightness(1.08) saturate(.7)' } },

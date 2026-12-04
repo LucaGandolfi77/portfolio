@@ -9,6 +9,8 @@ async function start(page) {
   await expect(page.locator('#scanFaces')).not.toHaveText('0 faces', { timeout: 30000 });
 }
 
+test.describe.configure({ mode: 'serial' });
+
 test.describe('MIRA', () => {
   test('stacks a lens and a look, scans a palette and captures a photo', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'vision-mobile', 'The heavy camera pipeline is covered on desktop; mobile has a layout test.');
@@ -57,7 +59,7 @@ test.describe('MIRA', () => {
     expect(errors).toEqual([]);
   });
 
-  test('loads the lazy hand model and exposes Air Draw controls', async ({ page }, testInfo) => {
+  test('loads the lazy hand model, Air Draw and Nail Art', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'vision-mobile', 'The hand model is exercised on desktop; mobile keeps the layout test.');
     test.setTimeout(120000);
     const errors = [];
@@ -75,12 +77,18 @@ test.describe('MIRA', () => {
       await expect(page.locator('#handSizeVal')).toHaveText('10');
       await page.click('#btnAirClear');
       await expect(page.locator('#btnAirUndo')).toBeDisabled();
+      await page.locator('.lens', { hasText: 'Nail Art' }).click();
+      await expect(page.locator('#stackTitle')).toHaveText('Nail Art');
+      await expect(page.locator('#handTray')).toHaveClass(/nails/);
+      await expect(page.locator('.nail-preset')).toHaveCount(6);
+      await page.locator('.nail-preset').nth(1).click();
+      await expect(page.locator('.nail-preset.on')).toHaveAttribute('title', 'Ombré');
     }
     expect(errors).toEqual([]);
   });
 
   test('a recipe link restores the exact stack', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(120000);
     await page.goto(APP + '?lens=cat&look=cyber&stickers=crown&intensity=0.4');
     await page.click('#btnStart');
     await expect(page.locator('#statusModel')).toHaveText('AI ready', { timeout: 60000 });

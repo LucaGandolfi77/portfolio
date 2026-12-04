@@ -24,6 +24,9 @@ import { parseRecipe, buildRecipe, recipeUrl, stackTitle } from './stack.js';
 import {
   AirDraw, HAND_CONNECTIONS, handLandmarkToScreen, handPoint, isPinching, primaryHand
 } from './hands.js';
+import { Design, PRESETS } from '../../nails/design.js';
+import { NailRenderer } from '../../nails/nail-renderer.js';
+import { handFacing } from '../../nails/geometry.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -71,6 +74,7 @@ const S = {
   airColor: '#3ee6ff',
   airSize: 6,
   airActive: false,
+  nailPreset: 'neon',
   stats: null,
   game: null,
   capturing: false,
@@ -98,6 +102,9 @@ let handLandmarker = null;
 let handPromise = null;
 const air = new AirDraw();
 const AIR_COLORS = ['#3ee6ff', '#ff5f9e', '#ffd166', '#52ff9e', '#b28dff', '#ffffff'];
+const nailDesign = new Design();
+const nailsCanvas = document.createElement('canvas');
+const nailRenderer = new NailRenderer(nailsCanvas, nailDesign);
 
 /* ── tiny helpers ────────────────────────────────────────────── */
 
@@ -158,6 +165,7 @@ function readSettings() {
   S.timer = !!saved.timer;
   S.airColor = AIR_COLORS.includes(saved.airColor) ? saved.airColor : AIR_COLORS[0];
   S.airSize = Math.max(2, Math.min(16, Number(saved.airSize) || 6));
+  S.nailPreset = PRESETS.some((preset) => preset.id === saved.nailPreset) ? saved.nailPreset : 'neon';
   S.shelf = ['lens', 'looks', 'scan', 'play', 'studio'].includes(saved.shelf) ? saved.shelf : 'lens';
   S.stickers = new Set(Array.isArray(saved.stickers) ? saved.stickers.filter((id) => findSticker(id)) : []);
   S.offsets = normalizeOffsets(saved.offsets);
@@ -191,6 +199,7 @@ function saveSettings() {
     timer: S.timer,
     airColor: S.airColor,
     airSize: S.airSize,
+    nailPreset: S.nailPreset,
     shelf: S.shelf,
     stickers: [...S.stickers],
     offsets: S.offsets
@@ -225,6 +234,7 @@ function resize() {
   handCanvas.style.width = innerWidth + 'px';
   handCanvas.style.height = innerHeight + 'px';
   hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  nailRenderer.resize(innerWidth, innerHeight, dpr);
   // orig uses CSS coordinates: easier face-region math and giant-eye copies.
   orig.width = Math.round(innerWidth);
   orig.height = Math.round(innerHeight);
@@ -546,26 +556,59 @@ function buildHandColors() {
   });
 }
 
+function syncNailPresets() {
+  [...$('nailPresets').children].forEach((button) => {
+    button.classList.toggle('on', button.dataset.preset === S.nailPreset);
+  });
+}
+
+function buildNailPresets() {
+  const holder = $('nailPresets');
+  holder.innerHTML = '';
+  PRESETS.forEach((preset) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'nail-preset' + (preset.id === S.nailPreset ? ' on' : '');
+    button.dataset.preset = preset.id;
+    button.style.background = `linear-gradient(135deg, ${preset.c1}, ${preset.c2})`;
+    button.title = preset.name;
+    button.setAttribute('aria-label', 'Nail preset ' + preset.name);
+    button.addEventListener('click', () => {
+      S.nailPreset = preset.id;
+      nailDesign.applyPreset(preset.id);
+      syncNailPresets();
+      saveSettings();
+    });
+    holder.appendChild(button);
+  });
+}
+
 function updateHandStatus() {
   const node = $('handStatus');
   if (!node) return;
+  const nails = findLens(S.lens).id === 'nails';
   if (S.handLoading) node.textContent = 'Loading hand model…';
   else if (S.handError) node.textContent = 'Hand model unavailable — tap the lens to retry';
   else if (!S.handReady) node.textContent = 'Hand model not loaded';
-  else if (S.lastHands && S.lastHands.length) node.textContent = 'Hand detected · draw with your index finger';
-  else node.textContent = 'Hand model ready · show your hand';
+  else if (S.lastHands && S.lastHands.length) {
+    node.textContent = nails ? 'Hand detected · nails on' : 'Hand detected · draw with your index finger';
+  } else node.textContent = nails ? 'Nail Art ready · show the back of your hand' : 'Hand model ready · show your hand';
 }
 
 function updateHandTray() {
   const hands = trackingOf() === 'hands';
+  const nails = findLens(S.lens).id === 'nails';
   $('handTray').classList.toggle('on', hands);
+  $('handTray').classList.toggle('nails', nails);
   $('stickerTray').classList.toggle('hidden', hands);
   if (!hands) return;
   $('handSize').value = String(S.airSize);
   $('handSizeVal').textContent = String(S.airSize);
+  $('handHint').textContent = nails ? 'Show the back of your hand · presets below' : 'Index finger draws · pinch to lift';
   const undo = $('btnAirUndo');
   if (undo) undo.disabled = air.isEmpty();
   syncHandColor();
+  syncNailPresets();
   updateHandStatus();
 }
 
@@ -611,6 +654,7 @@ function updateStackUI() {
 
 function setLens(id, announce = false) {
   const previousTracking = trackingOf(findLens(S.lens));
+  if (S.airActive) { air.end(); S.airActive = false; }
   S.lens = findLens(id).id;
   const lens = findLens(S.lens);
   const tracking = trackingOf(lens);
@@ -1224,6 +1268,28 @@ function drawHandSkeleton(ctx, hand, primary = false) {
   ctx.restore();
 }
 
+function drawNails(ctx) {
+  const hands = S.lastHands || [];
+  const labels = (S.lastHandedness || []).map((handedness, index) => (
+    (handedness && handedness[0] && handedness[0].categoryName) || ('hand' + index)
+  ));
+  const L = layout();
+  const data = hands.map((lm, index) => {
+    const label = labels[index] || ('hand' + index);
+    return {
+      label,
+      facing: handFacing(lm, [{ categoryName: label }]),
+      points: lm.map((point, i) => {
+        const mapped = handLandmarkToScreen(lm, i, L, S.mirror);
+        mapped.z = (point.z || 0) * L.drawW;
+        return mapped;
+      })
+    };
+  });
+  nailRenderer.renderHands(data, false);
+  ctx.drawImage(nailsCanvas, 0, 0, innerWidth, innerHeight);
+}
+
 function drawHandOverlay(airCtx, overlayCtx) {
   air.draw(airCtx, innerWidth, innerHeight);
   overlayCtx.clearRect(0, 0, innerWidth, innerHeight);
@@ -1252,7 +1318,10 @@ function renderOverlay(now) {
   }
   reactions.draw(fctx);
 
-  if (tracking === 'hands') drawHandOverlay(fctx, hctx);
+  if (tracking === 'hands') {
+    if (lens.id === 'nails') drawNails(fctx);
+    else drawHandOverlay(fctx, hctx);
+  }
   if (tracking === 'face' && S.shelf === 'scan' && S.lastLM) drawMesh(fctx, S.lastLM);
   if (S.game && S.game.running) drawGame(fctx);
 }
@@ -1571,7 +1640,7 @@ function loop(now) {
         ingestHands(result);
       } catch (error) { /* skip this frame */ }
     }
-    updateAirDraw();
+    if (findLens(S.lens).id === 'airdraw') updateAirDraw();
   } else if (S.modelReady && now - S.lastDetect >= 1000 / 30) {
     S.lastDetect = now;
     try {
@@ -1625,6 +1694,8 @@ buildCategories();
 buildCarousel();
 buildStickerTray();
 buildHandColors();
+buildNailPresets();
+nailDesign.applyPreset(S.nailPreset);
 buildLooks();
 setIntensity(Math.round(S.lookIntensity * 100));
 setShelf(S.shelf);

@@ -43,6 +43,8 @@ const MODEL_PATHS = {
   asteroid_seprom:    './assets/models/props/asteroid_seprom.glb',
   bonus_box:          './assets/models/props/bonus_box.glb',
   cargo_box:          './assets/models/props/cargo_box.glb',
+  instant_shield:     './assets/models/vfx/instant_shield.glb',
+  smart_bomb:         './assets/models/vfx/smart_bomb.glb',
 };
 
 export class SpaceRenderer {
@@ -55,6 +57,7 @@ export class SpaceRenderer {
     this.dmgNums = [];
     this.particles = [];
     this.shockwaves = [];
+    this.vfxModels = [];
     this.shake = 0;
     this.cineCam = false;
     this.currentMapId = null;
@@ -295,10 +298,13 @@ export class SpaceRenderer {
       if (ev.type === 'explosion') {
         this.shake = Math.min(1.2, this.shake + 0.45);
         this._spawnBurst(ev.x, ev.y, 0xf97316, 22);
-      } else if (ev.type === 'nuke') {
+      } else if (ev.type === 'nuke' || ev.type === 'smartbomb') {
         this.shake = 1.6;
-        this._spawnBurst(ev.x, ev.y, 0xfacc15, 34);
-        this._spawnShockwave(ev.x, ev.y, 0xfacc15, ev.radius * WORLD_SCALE);
+        this._spawnBurst(ev.x, ev.y, 0xf43f5e, 34);
+        this._spawnShockwave(ev.x, ev.y, 0xfb923c, ev.radius * WORLD_SCALE);
+        this._spawnBlenderVfx('smart_bomb', ev.x, ev.y, 1.0, 1.0);
+      } else if (ev.type === 'instantShield') {
+        this._spawnBurst(ev.x, ev.y, 0xfacc15, 14);
       } else if (ev.type === 'pulsar') {
         this.shake = 1.1;
         this._spawnShockwave(ev.x, ev.y, 0xc084fc, 38);
@@ -306,6 +312,21 @@ export class SpaceRenderer {
         this.dmgNums.push({ x: ev.x, y: ev.y, txt: `${ev.amount}`, color: ev.color || '#fff', life: 0.9 });
       }
     }
+  }
+
+  _spawnBlenderVfx(modelKey, wx, wy, scale = 1.0, life = 1.0) {
+    const tpl = this.templates.get(modelKey);
+    if (!tpl) return;
+    const group = cloneSkinned(tpl.scene);
+    group.scale.setScalar(scale);
+    group.position.set(wx * WORLD_SCALE, 0.1, wy * WORLD_SCALE);
+    let mixer = null;
+    if (tpl.animations && tpl.animations.length) {
+      mixer = new THREE.AnimationMixer(group);
+      for (const clip of tpl.animations) mixer.clipAction(clip).play();
+    }
+    this.vfxGroup.add(group);
+    this.vfxModels.push({ group, mixer, life });
   }
 
   _spawnShockwave(wx, wy, color, maxRadius) {
@@ -371,10 +392,9 @@ export class SpaceRenderer {
       }
     }
 
-    this.invulnBubble.visible = p.alive && p.invulnTimer > 0;
-    if (this.invulnBubble.visible) {
-      this.invulnBubble.position.set(p.x * WORLD_SCALE, 0, p.y * WORLD_SCALE);
-      this.invulnBubble.rotation.y += dt * 1.5;
+    if (p.alive && p.invulnTimer > 0) {
+      activeIds.add('player_shield_vfx');
+      this._syncEntity('player_shield_vfx', 'instant_shield', p.x, p.y, 0, 0, 1.15, dt, 1.4);
     }
 
     // Rival & Allied AI Pilots
@@ -382,6 +402,11 @@ export class SpaceRenderer {
       activeIds.add(pl.id);
       const facColor = FACTIONS[pl.faction]?.color || '#e2e8f0';
       this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank, 1.0, dt, pl.cfg === 2 ? 1.8 : 1.0, null, facColor);
+      if (pl.invulnTimer > 0) {
+        const shId = `${pl.id}_shield_vfx`;
+        activeIds.add(shId);
+        this._syncEntity(shId, 'instant_shield', pl.x, pl.y, 0, 0, 1.1, dt, 1.4);
+      }
     }
 
     // Wingmen
@@ -488,6 +513,17 @@ export class SpaceRenderer {
       dot.position.set(pr.x * WORLD_SCALE, 0.3, pr.y * WORLD_SCALE);
       this.vfxGroup.add(dot);
       this.laserPool.push(dot);
+    }
+
+    for (let i = this.vfxModels.length - 1; i >= 0; i--) {
+      const vm = this.vfxModels[i];
+      vm.life -= dt;
+      if (vm.life <= 0) {
+        this.vfxGroup.remove(vm.group);
+        this.vfxModels.splice(i, 1);
+      } else if (vm.mixer) {
+        vm.mixer.update(dt);
+      }
     }
 
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {

@@ -288,6 +288,19 @@ canvas { display: block; touch-action: none; }
 .hand-size { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--dim); font-weight: 700; }
 .hand-size input[type="range"] { width: 90px; accent-color: var(--cyan); }
 .hand-size output { font-variant-numeric: tabular-nums; color: var(--text); min-width: 16px; }
+.hand-tray.nails .hand-row { display: none; }
+.hand-tray:not(.nails) .nail-row { display: none; }
+.nail-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.nail-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.nail-preset {
+  width: 42px; height: 34px; border-radius: 10px; border: 2px solid rgba(255,255,255,.2);
+  cursor: pointer; padding: 0; position: relative; overflow: hidden;
+  transition: transform .15s, border-color .15s;
+}
+.nail-preset::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(255,255,255,.22)); }
+.nail-preset:hover { transform: translateY(-2px); }
+.nail-preset.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,95,158,.4), 0 6px 18px rgba(0,0,0,.35); }
+.nail-hint { font-size: 9px; color: var(--faint); }
 #stickerTray.hidden { display: none; }
 
 /* looks */

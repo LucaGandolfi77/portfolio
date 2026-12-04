@@ -89,13 +89,17 @@
       <div id="handTray" class="hand-tray" aria-label="Air Draw controls">
         <div class="hand-head">
           <b id="handStatus">Hand model not loaded</b>
-          <span>Index finger draws · pinch to lift</span>
+          <span id="handHint">Index finger draws · pinch to lift</span>
         </div>
         <div class="hand-row">
           <div class="hand-colors" id="handColors" aria-label="Brush colour"></div>
           <label class="hand-size" for="handSize">Size <input id="handSize" type="range" min="2" max="16" step="1" value="6"><output id="handSizeVal">6</output></label>
           <button class="glass-btn" id="btnAirUndo" type="button">Undo</button>
           <button class="glass-btn" id="btnAirClear" type="button">Clear</button>
+        </div>
+        <div class="nail-row" id="nailRow">
+          <div class="nail-presets" id="nailPresets" aria-label="Nail presets"></div>
+          <span class="nail-hint">Show the back of your hand · one preset at a time</span>
         </div>
       </div>
       <div id="stickerTray" aria-label="Stickers"></div>
@@ -161,7 +165,7 @@
     <button class="primary" id="btnStart" type="button">Enable camera</button>
     <p class="hint">🔒 No uploads · no account · no face templates stored</p>
     <div class="chips">
-      <span>31 lenses</span><span>20 looks</span><span>style scan</span><span>Snack Attack</span>
+      <span>32 lenses</span><span>20 looks</span><span>style scan</span><span>Snack Attack</span>
     </div>
   </section>
 
@@ -203,8 +207,9 @@
         <a href="../kinect-2/">Hand Tracker</a>
         <a href="../camera-compression/">Camera Compression</a>
         <a href="../air-canvas/">Air Canvas</a>
+        <a href="../nails/">Nail Art AR</a>
       </div>
-      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2 candidates: Aura Camera segmentation, Nail Art AR and Virtual Puppeteer on the shared hand kit.</p>
+      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2 candidates: Aura Camera segmentation and Virtual Puppeteer on the shared hand kit.</p>
       <ul class="about-list">
         <li><b>On-device:</b> MediaPipe FaceLandmarker runs locally. No frame is uploaded.</li>
         <li><b>No face templates:</b> landmarks exist only in the current tab and are never saved.</li>

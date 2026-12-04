@@ -189,6 +189,21 @@ function updateHUD() {
   el('commsLog').innerHTML = s.logs.slice(0, 4).map((l) => `<div style="color:${l.color}">${l.msg}</div>`).join('');
 
   el('hudCoords').textContent = `X: ${String(Math.round(p.x / 10)).padStart(3, '0')} · Y: ${String(Math.round(p.y / 10)).padStart(3, '0')}`;
+  const jpBar = el('jackpotBar');
+  if (s.event?.type === 'jackpot') {
+    const counts = { mmo: 0, eic: 0, vru: 0 };
+    if (p.alive) counts[s.faction]++;
+    for (const pl of s.pilots) counts[pl.faction] = (counts[pl.faction] || 0) + 1;
+    jpBar.classList.remove('hidden');
+    jpBar.innerHTML = `
+      <span style="color:#ef4444">MMO ${counts.mmo}</span>
+      <span style="color:#38bdf8">EIC ${counts.eic}</span>
+      <span style="color:#22c55e">VRU ${counts.vru}</span>
+      <span class="badge">${s.event.ffa ? '🔥 ALL VS ALL' : '⚔️ FACTION WAR'}</span>
+    `;
+  } else {
+    jpBar.classList.add('hidden');
+  }
   drawMinimap(s, m);
 }
 
@@ -198,8 +213,9 @@ function drawMinimap(s, m) {
   const ctx = cv.getContext('2d');
   const W = cv.width;
   const H = cv.height;
-  const sx = W / WORLD.WIDTH;
-  const sy = H / WORLD.HEIGHT;
+  const bounds = engine.getMapBounds();
+  const sx = W / bounds.width;
+  const sy = H / bounds.height;
 
   ctx.fillStyle = '#030712';
   ctx.fillRect(0, 0, W, H);
@@ -254,6 +270,8 @@ function renderModalTab() {
   const st = engine.getComputedStats();
   const body = el('modalBody');
   const isIt = getLang() === 'it';
+  const wallet = el('modalWallet');
+  if (wallet) wallet.textContent = `🪙 ${formatCompact(s.credits)} · 💎 ${formatCompact(s.uridium)}`;
 
   if (activeTab === 'hangar') {
     const ship = engine.getShipDef();
@@ -399,7 +417,7 @@ function renderModalTab() {
   } else if (activeTab === 'starmap') {
     body.innerHTML = `
       <div class="grid-cards">
-        ${Object.values(MAPS).filter((m) => !m.isGate).map((m) => {
+        ${Object.values(MAPS).filter((m) => !m.isGate && !m.isJackpot).map((m) => {
           const cur = s.mapId === m.id;
           return `<div class="item-card">
             <strong>${m.name} ${cur ? '📍' : ''}</strong>
@@ -494,6 +512,11 @@ function renderModalTab() {
           <p>Escort 4 freighters across the sector.</p>
           <button class="mini-btn accent" data-start-ev="convoy">${t('startEvent')}</button>
         </div>
+        <div class="item-card" style="border-color:rgba(250,204,21,0.45)">
+          <strong style="color:#facc15">🏆 ${t('jackpotBattle')}</strong>
+          <p>${t('jackpotDesc')}</p>
+          <button class="mini-btn accent" data-start-ev="jackpot">${t('startEvent')}</button>
+        </div>
       </div>
     `;
   } else if (activeTab === 'system') {
@@ -582,6 +605,7 @@ function wireEvents() {
       if (btn.dataset.startEv === 'gate') engine.startGalaxyGate();
       if (btn.dataset.startEv === 'royale') engine.startBattleRoyale();
       if (btn.dataset.startEv === 'convoy') engine.startConvoy();
+      if (btn.dataset.startEv === 'jackpot') engine.startJackpot();
       closeModal();
       return;
     }
@@ -621,7 +645,8 @@ function wireEvents() {
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
     const s = engine.state;
-    const hitPilot = s.pilots.find((pl) => pl.faction !== s.faction && Math.hypot(pl.x - wp.x, pl.y - wp.y) < 42);
+    const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
+    const hitPilot = s.pilots.find((pl) => (isFfa || pl.faction !== s.faction) && Math.hypot(pl.x - wp.x, pl.y - wp.y) < 42);
     if (hitPilot) {
       s.targetId = hitPilot.id;
       s.autoFire = true;
@@ -648,7 +673,8 @@ function wireEvents() {
     const rect = e.target.getBoundingClientRect();
     const rx = (e.clientX - rect.left) / rect.width;
     const ry = (e.clientY - rect.top) / rect.height;
-    engine.state.waypoint = { x: rx * WORLD.WIDTH, y: ry * WORLD.HEIGHT };
+    const bounds = engine.getMapBounds();
+    engine.state.waypoint = { x: rx * bounds.width, y: ry * bounds.height };
     engine.state.autopilot = false;
   });
 

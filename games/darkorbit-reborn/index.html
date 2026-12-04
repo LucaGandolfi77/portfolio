@@ -122,6 +122,7 @@
       </header>
 
       <div id="toastStack" class="toast-stack"></div>
+      <div id="jackpotBar" class="jackpot-bar glass-panel holo-chamfer hidden"></div>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
 
       <!-- Comms & Combat Log -->
@@ -150,21 +151,27 @@
     <div id="commandModal" class="overlay-screen hidden">
       <div class="glass-card modal-card holo-chamfer">
         <div class="modal-head">
-          <div class="tabs" id="modalTabs">
-            <button class="tab-btn active" data-tab="hangar" data-i18n="hangar">Hangar</button>
-            <button class="tab-btn" data-tab="shop" data-i18n="shop">Shop</button>
-            <button class="tab-btn" data-tab="auction" data-i18n="auction">Auction</button>
-            <button class="tab-btn" data-tab="starmap" data-i18n="starMap">Star Map</button>
-            <button class="tab-btn" data-tab="refinery" data-i18n="refinery">Refinery</button>
-            <button class="tab-btn" data-tab="skylab" data-i18n="skylab">Skylab</button>
-            <button class="tab-btn" data-tab="quests" data-i18n="quests">Quests</button>
-            <button class="tab-btn" data-tab="squad" data-i18n="squad">Squad</button>
-            <button class="tab-btn" data-tab="events" data-i18n="events">Events</button>
-            <button class="tab-btn" data-tab="system" data-i18n="system">System</button>
+          <div class="modal-brand">
+            <strong>COMMAND DECK</strong>
+            <span id="modalWallet" class="modal-wallet">🪙 0 · 💎 0</span>
           </div>
           <button id="btnCloseModal" class="pill-btn" data-i18n="close">Close</button>
         </div>
-        <div id="modalBody" class="modal-body"></div>
+        <div class="modal-layout">
+          <nav class="tabs" id="modalTabs">
+            <button class="tab-btn active" data-tab="hangar">🚀 <span data-i18n="hangar">Hangar</span></button>
+            <button class="tab-btn" data-tab="shop">🛒 <span data-i18n="shop">Shop</span></button>
+            <button class="tab-btn" data-tab="auction">⚖️ <span data-i18n="auction">Auction</span></button>
+            <button class="tab-btn" data-tab="starmap">🗺️ <span data-i18n="starMap">Star Map</span></button>
+            <button class="tab-btn" data-tab="refinery">⚗️ <span data-i18n="refinery">Refinery</span></button>
+            <button class="tab-btn" data-tab="skylab">🛰️ <span data-i18n="skylab">Skylab</span></button>
+            <button class="tab-btn" data-tab="quests">📜 <span data-i18n="quests">Quests</span></button>
+            <button class="tab-btn" data-tab="squad">👥 <span data-i18n="squad">Squad</span></button>
+            <button class="tab-btn" data-tab="events">⚔️ <span data-i18n="events">Events</span></button>
+            <button class="tab-btn" data-tab="system">⚙️ <span data-i18n="system">System</span></button>
+          </nav>
+          <div id="modalBody" class="modal-body"></div>
+        </div>
       </div>
     </div>
 

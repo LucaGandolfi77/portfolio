@@ -151,3 +151,34 @@ test('rival AI pilots, drone formations, skins, auction, and INFINITY redeem cod
   e.step(0.1, {});
   assert.ok(e.state.ownedShips.includes('goliath'));
 });
+
+test('smartbomb deals 20% remaining HP and Jackpot 30x3 transitions to FFA & victory', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Bomber', 'mmo');
+  e.state.uridium = 10000;
+  e.state.aliens = [];
+  const a = e.spawnAlien('kristallon', e.state.player.x + 80, e.state.player.y);
+  a.shield = 0;
+  a.hp = 10000;
+  assert.equal(e.buyExtension('bomb'), true);
+  assert.equal(e.activateExtension(), true);
+  assert.equal(a.hp, 8000, 'Smartbomb deals exactly 20% of remaining HP');
+
+  // Jackpot 30x3
+  e.startJackpot();
+  assert.equal(e.state.mapId, 'jackpot');
+  assert.equal(e.state.pilots.length, 89, '29 allies + 30 EIC + 30 VRU = 89 AI + 1 player = 90 ships');
+  assert.equal(e.state.event.ffa, false);
+
+  // Remove EIC & VRU -> triggers All vs All (FFA)
+  e.state.pilots = e.state.pilots.filter((p) => p.faction === 'mmo');
+  e.step(0.05, {});
+  assert.equal(e.state.event.ffa, true, 'Last company remaining triggers All vs All');
+
+  // Remove last allies -> player wins Jackpot
+  e.state.pilots = [];
+  const cr0 = e.state.credits;
+  e.step(0.05, {});
+  assert.equal(e.state.event.won, true);
+  assert.ok(e.state.credits >= cr0 + 500000);
+});

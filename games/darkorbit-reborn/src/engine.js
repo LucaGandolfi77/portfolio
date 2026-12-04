@@ -155,7 +155,7 @@ export class GameEngine {
       version: s.version,
       callsign: s.callsign,
       faction: s.faction,
-      mapId: MAPS[s.mapId]?.isGate ? FACTIONS[s.faction].home : s.mapId,
+      mapId: (MAPS[s.mapId]?.isGate || MAPS[s.mapId]?.isJackpot) ? FACTIONS[s.faction].home : s.mapId,
       level: s.level,
       xp: s.xp,
       honor: s.honor,
@@ -320,9 +320,18 @@ export class GameEngine {
     }
   }
 
+  getMapBounds(mapId = this.state?.mapId) {
+    const m = MAPS[mapId];
+    return {
+      width: m?.width || WORLD.WIDTH,
+      height: m?.height || WORLD.HEIGHT,
+    };
+  }
+
   buildMapEntities(mapId) {
     const s = this.state;
     const m = MAPS[mapId];
+    const bounds = this.getMapBounds(mapId);
     s.mapId = mapId;
     s.aliens = [];
     s.pilots = [];
@@ -341,6 +350,9 @@ export class GameEngine {
     } else if (m.portals && m.portals.length) {
       s.player.x = m.portals[0].x + 120;
       s.player.y = m.portals[0].y - 120;
+    } else {
+      s.player.x = bounds.width * 0.5;
+      s.player.y = bounds.height * 0.5;
     }
 
     for (let i = 0; i < m.alienCount; i++) {
@@ -348,14 +360,14 @@ export class GameEngine {
       this.spawnAlien(type);
     }
 
-    // Spawn faction AI pilots on non-gate maps
-    if (!m.isGate) {
+    // Spawn faction AI pilots on non-gate, non-jackpot maps (Jackpot spawns its own 90 ships)
+    if (!m.isGate && !m.isJackpot) {
       this._populateMapPilots(m);
     }
 
     for (let i = 0; i < m.rockCount; i++) {
-      let x = 220 + this.rng() * (WORLD.WIDTH - 440);
-      let y = 220 + this.rng() * (WORLD.HEIGHT - 440);
+      let x = 220 + this.rng() * (bounds.width - 440);
+      let y = 220 + this.rng() * (bounds.height - 440);
       let ore = m.ores[Math.floor(this.rng() * m.ores.length)];
       if (m.blackHole && i < Math.floor(m.rockCount * 0.4)) {
         const ang = this.rng() * Math.PI * 2;
@@ -367,7 +379,7 @@ export class GameEngine {
       s.asteroids.push({ id: `ast_${this.nextId++}`, ore, x, y, hp: 3, maxHp: 3, size: 28 });
     }
 
-    if (!m.isGate) {
+    if (!m.isGate && !m.isJackpot) {
       for (let i = 0; i < 12; i++) {
         this.spawnBonusBox();
       }
@@ -399,12 +411,13 @@ export class GameEngine {
   }
 
   spawnRivalPilot(faction, role = 'hunter', x, y) {
+    const bounds = this.getMapBounds();
     const shipPool = role === 'hunter' ? ['piranha', 'vengeance', 'hecate', 'goliath'] : ['liberator', 'piranha', 'bigboy'];
     const shipId = shipPool[Math.floor(this.rng() * shipPool.length)];
     const ship = SHIPS.find((x) => x.id === shipId) || SHIPS[2];
     const callsign = RIVAL_CALLSIGNS[Math.floor(this.rng() * RIVAL_CALLSIGNS.length)];
-    const sx = x ?? (300 + this.rng() * (WORLD.WIDTH - 600));
-    const sy = y ?? (300 + this.rng() * (WORLD.HEIGHT - 600));
+    const sx = x ?? (300 + this.rng() * (bounds.width - 600));
+    const sy = y ?? (300 + this.rng() * (bounds.height - 600));
     const pilot = {
       id: `plt_${this.nextId++}`,
       isPilot: true,
@@ -428,10 +441,14 @@ export class GameEngine {
       size: 28,
       cfg: 1,
       fireCd: 0.4,
-      invulnCd: 15,
+      rocketCd: 2 + this.rng() * 3,
+      invulnCd: 12,
+      bombCd: 18,
       invulnTimer: 0,
       cloakTimer: 0,
+      inCombatTimer: 0,
       orbitDir: this.rng() < 0.5 ? 1 : -1,
+      orbitSwapCd: 3 + this.rng() * 4,
       credits: 12000 + ship.laserSlots * 4000,
       uridium: 60 + ship.laserSlots * 25,
       xp: 1200 + ship.laserSlots * 500,
@@ -551,7 +568,7 @@ export class GameEngine {
   jumpToMap(mapId) {
     const s = this.state;
     const dest = MAPS[mapId];
-    if (!dest || dest.isGate) return false;
+    if (!dest || dest.isGate || dest.isJackpot) return false;
     if (s.level < dest.reqLevel) {
       this.toast(`Requires Level ${dest.reqLevel}`);
       return false;
@@ -587,20 +604,22 @@ export class GameEngine {
     s.extCd = ext.cd;
     if (ext.id === 'invuln') {
       p.invulnTimer = ext.dur;
+      this.emit('instantShield', { x: p.x, y: p.y, targetId: 'player', dur: ext.dur });
     } else if (ext.id === 'repair') {
       p.repairTimer = ext.dur;
     } else if (ext.id === 'invis') {
       p.cloakTimer = ext.dur;
     } else if (ext.id === 'bomb') {
-      this.emit('nuke', { x: p.x, y: p.y, radius: ext.radius });
+      this.emit('smartbomb', { x: p.x, y: p.y, radius: ext.radius });
       for (const a of [...s.aliens]) {
         if (dist(p.x, p.y, a.x, a.y) <= ext.radius) {
-          this.damageAlien(a, Math.round(a.maxHp * 0.35), 'nuke');
+          this.damageAlien(a, Math.max(1, Math.round(a.hp * 0.20)), 'nuke');
         }
       }
+      const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
       for (const pl of [...s.pilots]) {
-        if (pl.faction !== s.faction && dist(p.x, p.y, pl.x, pl.y) <= ext.radius) {
-          this.damageRivalPilot(pl, Math.round(pl.maxHp * 0.35), 'nuke');
+        if ((isFfa || pl.faction !== s.faction) && dist(p.x, p.y, pl.x, pl.y) <= ext.radius) {
+          this.damageRivalPilot(pl, Math.max(1, Math.round(pl.hp * 0.20)), 'nuke');
         }
       }
     }
@@ -614,7 +633,9 @@ export class GameEngine {
     if (!p.alive || s.rocketCd > 0) return false;
     const count = s.rockets[s.rocketId] || 0;
     if (count <= 0) return false;
-    const target = s.aliens.find((a) => a.id === s.targetId) || s.pilots.find((pl) => pl.id === s.targetId && pl.faction !== s.faction);
+    const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
+    const target = s.aliens.find((a) => a.id === s.targetId)
+      || s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction));
     if (!target) return false;
     const def = ROCKETS[s.rocketId];
     if (dist(p.x, p.y, target.x, target.y) > 480) return false;
@@ -928,6 +949,44 @@ export class GameEngine {
     return true;
   }
 
+  startJackpot() {
+    const s = this.state;
+    this.buildMapEntities('jackpot');
+    s.event = {
+      type: 'jackpot',
+      ffa: false,
+      won: false,
+    };
+    const bounds = this.getMapBounds('jackpot');
+    const spawns = {
+      mmo: { x: 900, y: bounds.height - 900 },
+      eic: { x: bounds.width * 0.5, y: 800 },
+      vru: { x: bounds.width - 900, y: bounds.height - 900 },
+    };
+    // Place player in their company's corner
+    const pHome = spawns[s.faction];
+    s.player.x = pHome.x;
+    s.player.y = pHome.y;
+
+    for (const fac of ['mmo', 'eic', 'vru']) {
+      const count = fac === s.faction ? 29 : 30;
+      const base = spawns[fac];
+      for (let i = 0; i < count; i++) {
+        const ang = (i / Math.max(1, count)) * Math.PI * 2;
+        const rad = 140 + (i % 5) * 90;
+        this.spawnRivalPilot(
+          fac,
+          i % 2 === 0 ? 'hunter' : 'farmer',
+          clamp(base.x + Math.cos(ang) * rad, 200, bounds.width - 200),
+          clamp(base.y + Math.sin(ang) * rad, 200, bounds.height - 200)
+        );
+      }
+    }
+    this.toast('JACKPOT ARENA: 30v30v30 Started!');
+    this.log('Jackpot Arena: 90 ships deployed!', '#facc15');
+    return true;
+  }
+
   // --- Main Simulation Tick ---
 
   step(dt, input = {}, now = Date.now()) {
@@ -1039,8 +1098,9 @@ export class GameEngine {
         }
       }
 
-      p.x = clamp(p.x, 40, WORLD.WIDTH - 40);
-      p.y = clamp(p.y, 40, WORLD.HEIGHT - 40);
+      const bounds = this.getMapBounds();
+      p.x = clamp(p.x, 40, bounds.width - 40);
+      p.y = clamp(p.y, 40, bounds.height - 40);
     }
 
     for (let i = s.boxes.length - 1; i >= 0; i--) {
@@ -1048,14 +1108,15 @@ export class GameEngine {
       if (p.alive && dist(p.x, p.y, b.x, b.y) < 42) {
         s.boxes.splice(i, 1);
         this.collectBox(b);
-        if (!m.isGate) this.spawnBonusBox();
+        if (!m.isGate && !m.isJackpot) this.spawnBonusBox();
       }
     }
 
-    // Player auto-fire (targets aliens, hostile pilots, or asteroids)
+    // Player auto-fire (targets aliens, hostile pilots — or anyone in Jackpot FFA — or asteroids)
     if (p.alive && s.autoFire && s.targetId) {
+      const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
       const targetAlien = s.aliens.find((a) => a.id === s.targetId);
-      const targetPilot = !targetAlien ? s.pilots.find((pl) => pl.id === s.targetId && pl.faction !== s.faction) : null;
+      const targetPilot = !targetAlien ? s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction)) : null;
       const targetAst = (!targetAlien && !targetPilot) ? s.asteroids.find((a) => a.id === s.targetId) : null;
       const tgt = targetAlien || targetPilot || targetAst;
       if (!tgt) {
@@ -1329,7 +1390,7 @@ export class GameEngine {
       this.log(`Destroyed ${rival.callsign} (+${rival.uridium} URI)`, '#4ade80');
 
       const m = MAPS[s.mapId];
-      if (!m.isGate) {
+      if (!m.isGate && !m.isJackpot) {
         this.spawnRivalPilot(rival.faction, rival.role);
       }
     }
@@ -1473,56 +1534,115 @@ export class GameEngine {
   updateRivalPilots(dt, m) {
     const s = this.state;
     const p = s.player;
-    for (const pl of s.pilots) {
+    const bounds = this.getMapBounds();
+    const isJackpot = s.event?.type === 'jackpot';
+    const isFfa = isJackpot && s.event.ffa;
+    const playerSafe = m.station && dist(p.x, p.y, m.station.x, m.station.y) < 230;
+
+    for (const pl of [...s.pilots]) {
+      if (!s.pilots.includes(pl)) continue;
       pl.fireCd = Math.max(0, pl.fireCd - dt);
+      pl.rocketCd = Math.max(0, pl.rocketCd - dt);
       pl.invulnCd = Math.max(0, pl.invulnCd - dt);
+      pl.bombCd = Math.max(0, pl.bombCd - dt);
       pl.invulnTimer = Math.max(0, pl.invulnTimer - dt);
       pl.cloakTimer = Math.max(0, pl.cloakTimer - dt);
-
-      const isHostile = pl.faction !== s.faction;
-      const dPlayer = dist(pl.x, pl.y, p.x, p.y);
-      const playerSafe = m.station && dist(p.x, p.y, m.station.x, m.station.y) < 230;
-
-      // Low HP: switch to CFG 2 (speed) & pop invuln if available
-      if (pl.hp < pl.maxHp * 0.25) {
-        pl.cfg = 2;
-        if (pl.invulnCd <= 0) {
-          pl.invulnCd = 22;
-          pl.invulnTimer = 3.5;
-        }
-      } else {
-        pl.cfg = 1;
+      pl.inCombatTimer = Math.max(0, pl.inCombatTimer - dt);
+      pl.orbitSwapCd -= dt;
+      if (pl.orbitSwapCd <= 0) {
+        pl.orbitSwapCd = 2.5 + this.rng() * 3.5;
+        pl.orbitDir *= -1;
       }
 
+      if (pl.inCombatTimer <= 0 && pl.shield < pl.maxShield) {
+        pl.shield = Math.min(pl.maxShield, pl.shield + 45 * dt);
+      }
+
+      // Smart defensive Instant Shield under 45% HP
+      if (pl.hp < pl.maxHp * 0.45 && pl.invulnCd <= 0) {
+        pl.invulnCd = 22;
+        pl.invulnTimer = 3.5;
+        this.emit('instantShield', { x: pl.x, y: pl.y, targetId: pl.id, dur: 3.5 });
+      }
+      pl.cfg = pl.hp < pl.maxHp * 0.25 ? 2 : 1;
       const moveSpd = pl.speed * (pl.cfg === 2 ? 1.28 : 1.0);
 
-      if (isHostile && p.alive && !playerSafe && p.cloakTimer <= 0 && (dPlayer < 520 || (s.wanted >= 2 && dPlayer < 850))) {
-        const angToPlayer = Math.atan2(p.y - pl.y, p.x - pl.x);
-        if (pl.hp < pl.maxHp * 0.22) {
-          // Flee away
-          pl.angle = angToPlayer + Math.PI;
+      // Find best hostile target (enemy AI pilots or player)
+      let bestTarget = null;
+      let bestScore = Infinity;
+      const searchRange = isJackpot ? 9999 : 650;
+
+      if (p.alive && !playerSafe && p.cloakTimer <= 0 && (isFfa || pl.faction !== s.faction)) {
+        const dp = dist(pl.x, pl.y, p.x, p.y);
+        if (dp < searchRange || (s.wanted >= 2 && dp < 950)) {
+          bestTarget = { isPlayer: true, x: p.x, y: p.y, hp: p.hp, d: dp };
+          bestScore = dp * (0.7 + (p.hp / 10000) * 0.3);
+        }
+      }
+
+      let nearbyEnemies = (bestTarget && bestTarget.d < 320) ? 1 : 0;
+      for (const other of s.pilots) {
+        if (other.id === pl.id) continue;
+        if (!isFfa && other.faction === pl.faction) continue;
+        const doDist = dist(pl.x, pl.y, other.x, other.y);
+        if (doDist < 320) nearbyEnemies++;
+        if (doDist < searchRange) {
+          const score = doDist * (0.75 + (other.hp / other.maxHp) * 0.35);
+          if (score < bestScore) {
+            bestScore = score;
+            bestTarget = { isPlayer: false, ref: other, x: other.x, y: other.y, hp: other.hp, d: doDist };
+          }
+        }
+      }
+
+      // Smartbomb (20% remaining HP) when surrounded by >= 2 enemies!
+      if (nearbyEnemies >= 2 && pl.bombCd <= 0) {
+        pl.bombCd = 24;
+        this.emit('smartbomb', { x: pl.x, y: pl.y, radius: 320 });
+        if (p.alive && !playerSafe && (isFfa || pl.faction !== s.faction) && dist(pl.x, pl.y, p.x, p.y) <= 320) {
+          this.damagePlayer(Math.max(1, Math.round(p.hp * 0.20)));
+        }
+        for (const other of [...s.pilots]) {
+          if (other.id !== pl.id && (isFfa || other.faction !== pl.faction) && dist(pl.x, pl.y, other.x, other.y) <= 320) {
+            this._damageAiVsAi(other, Math.max(1, Math.round(other.hp * 0.20)), pl);
+          }
+        }
+      }
+
+      if (bestTarget) {
+        const angTo = Math.atan2(bestTarget.y - pl.y, bestTarget.x - pl.x);
+        if (pl.hp < pl.maxHp * 0.20 && !isJackpot) {
+          pl.angle = angTo + Math.PI;
           pl.x += Math.cos(pl.angle) * moveSpd * dt;
           pl.y += Math.sin(pl.angle) * moveSpd * dt;
-        } else if (dPlayer > 240) {
-          // Chase
-          pl.angle = angToPlayer;
+        } else if (bestTarget.d > 240) {
+          pl.angle = angTo;
           pl.x += Math.cos(pl.angle) * moveSpd * dt;
           pl.y += Math.sin(pl.angle) * moveSpd * dt;
         } else {
-          // DarkOrbit kiting / orbiting!
-          const orbitAng = angToPlayer + (Math.PI / 2) * pl.orbitDir;
+          const orbitAng = angTo + (Math.PI / 2) * pl.orbitDir;
           pl.angle = orbitAng;
-          pl.x += Math.cos(orbitAng) * moveSpd * 0.85 * dt;
-          pl.y += Math.sin(orbitAng) * moveSpd * 0.85 * dt;
+          pl.x += Math.cos(orbitAng) * moveSpd * 0.88 * dt;
+          pl.y += Math.sin(orbitAng) * moveSpd * 0.88 * dt;
         }
 
-        if (dPlayer <= 320 && pl.fireCd <= 0) {
-          pl.fireCd = 0.85;
-          s.lasers.push({ x0: pl.x, y0: pl.y, x1: p.x, y1: p.y, color: FACTIONS[pl.faction].color, life: 0.14 });
-          this.damagePlayer(pl.dmg);
+        if (bestTarget.d <= 340 && pl.fireCd <= 0) {
+          pl.fireCd = 0.78;
+          pl.inCombatTimer = 4.0;
+          const laserColor = isFfa ? '#facc15' : FACTIONS[pl.faction].color;
+          s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: laserColor, life: 0.14 });
+          let shotDmg = pl.dmg;
+          if (pl.rocketCd <= 0) {
+            pl.rocketCd = 4.5;
+            shotDmg += 220;
+          }
+          if (bestTarget.isPlayer) {
+            this.damagePlayer(shotDmg);
+          } else if (bestTarget.ref) {
+            this._damageAiVsAi(bestTarget.ref, shotDmg, pl);
+          }
         }
       } else {
-        // Patrol / hunt nearby aliens
         const nearAlien = s.aliens.find((a) => dist(pl.x, pl.y, a.x, a.y) < 300);
         if (nearAlien) {
           const ang = Math.atan2(nearAlien.y - pl.y, nearAlien.x - pl.x);
@@ -1537,15 +1657,41 @@ export class GameEngine {
             this.damageAlien(nearAlien, Math.round(pl.dmg * 0.7), 'laser');
           }
         } else {
-          pl.x += Math.cos(pl.angle) * moveSpd * 0.45 * dt;
-          pl.y += Math.sin(pl.angle) * moveSpd * 0.45 * dt;
+          pl.x += Math.cos(pl.angle) * moveSpd * 0.55 * dt;
+          pl.y += Math.sin(pl.angle) * moveSpd * 0.55 * dt;
         }
       }
 
-      if (pl.x < 120 || pl.x > WORLD.WIDTH - 120 || pl.y < 120 || pl.y > WORLD.HEIGHT - 120) {
+      if (pl.x < 120 || pl.x > bounds.width - 120 || pl.y < 120 || pl.y > bounds.height - 120) {
         pl.angle += Math.PI * 0.75;
-        pl.x = clamp(pl.x, 120, WORLD.WIDTH - 120);
-        pl.y = clamp(pl.y, 120, WORLD.HEIGHT - 120);
+        pl.x = clamp(pl.x, 120, bounds.width - 120);
+        pl.y = clamp(pl.y, 120, bounds.height - 120);
+      }
+    }
+  }
+
+  _damageAiVsAi(target, rawDmg, attacker) {
+    const s = this.state;
+    if (target.invulnTimer > 0) return;
+    target.inCombatTimer = 4.0;
+    let rem = rawDmg;
+    if (target.shield > 0) {
+      const abs = Math.min(target.shield, Math.round(rem * 0.7));
+      target.shield -= abs;
+      rem -= abs;
+    }
+    target.hp -= rem;
+    if (target.hp <= 0) {
+      const idx = s.pilots.indexOf(target);
+      if (idx >= 0) s.pilots.splice(idx, 1);
+      if (s.targetId === target.id) {
+        s.targetId = null;
+        s.autoFire = false;
+      }
+      this.emit('explosion', { x: target.x, y: target.y, size: 34 });
+      const m = MAPS[s.mapId];
+      if (!m.isGate && !m.isJackpot) {
+        this.spawnRivalPilot(target.faction, target.role);
       }
     }
   }
@@ -1618,6 +1764,27 @@ export class GameEngine {
         s.uridium += arrived * 150;
         this.toast(`Convoy arrived! +${arrived * 150} Uridium`);
         s.event = null;
+      }
+    }
+
+    if (s.event?.type === 'jackpot' && !s.event.won) {
+      const aliveFactions = new Set();
+      if (s.player.alive) aliveFactions.add(s.faction);
+      for (const pl of s.pilots) aliveFactions.add(pl.faction);
+
+      if (!s.event.ffa && aliveFactions.size <= 1) {
+        s.event.ffa = true;
+        this.toast('LAST COMPANY STANDING — ALL VS ALL!');
+        this.log('Jackpot Phase 2: FREE FOR ALL!', '#f43f5e');
+      }
+
+      if (s.event.ffa && s.player.alive && s.pilots.length === 0) {
+        s.event.won = true;
+        s.credits += 500000;
+        s.uridium += 25000;
+        this.emit('levelUp', { level: s.level });
+        this.toast('JACKPOT WINNER! +500,000 CR & +25,000 URI');
+        this.log('JACKPOT VICTORY! +25,000 Uridium', '#facc15');
       }
     }
   }

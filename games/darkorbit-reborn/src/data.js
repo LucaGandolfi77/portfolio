@@ -63,7 +63,7 @@ export const ROCKETS = {
 export const EXTENSIONS = [
   { id: 'invuln', name: 'E-WS-02', labelEn: 'Invulnerability', labelIt: 'Invulnerabilità', cd: 22, dur: 4,   cost: 3000, cur: 'uridium', icon: '🛡️' },
   { id: 'repair', name: 'E-FR-05', labelEn: 'Repair Bot',      labelIt: 'Bot Riparazione', cd: 18, dur: 5,   cost: 2200, cur: 'uridium', icon: '🔧' },
-  { id: 'bomb',   name: 'E-NB-01', labelEn: 'EMP Nuke',        labelIt: 'Bomba EMP',       cd: 25, dur: 0,   cost: 3500, cur: 'uridium', icon: '☢️', radius: 340 },
+  { id: 'bomb',   name: 'E-NB-01', labelEn: 'Smartbomb (20% HP)', labelIt: 'Bomba Istantanea (20% HP)', cd: 25, dur: 0, cost: 3500, cur: 'uridium', icon: '☢️', radius: 360 },
   { id: 'invis',  name: 'E-INV-04',labelEn: 'Cloak Field',     labelIt: 'Occultamento',    cd: 20, dur: 6,   cost: 2000, cur: 'uridium', icon: '👻' },
 ];
 
@@ -198,6 +198,15 @@ export const MAPS = {
     ores: [], rockCount: 0,
     bgTint: 0x05091a,
     portals: [{ id: 'p-gg-exit', x: 360, y: 2220, to: '1-2', label: 'EXIT' }],
+  },
+  'jackpot': {
+    id: 'jackpot', name: 'Jackpot Arena (6400x4800)', reqLevel: 1, faction: null, isJackpot: true,
+    width: 6400, height: 4800, planet: 'planet_nebula',
+    station: null,
+    aliens: [], alienCount: 0,
+    ores: [], rockCount: 0,
+    bgTint: 0x0b071c,
+    portals: [],
   },
 };
 

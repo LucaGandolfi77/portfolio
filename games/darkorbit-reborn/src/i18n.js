@@ -78,6 +78,8 @@ const STRINGS = {
     wanted: 'Wanted',
     jumpCpu: 'Jump CPU (50 URI)',
     placeBid: 'Place Bid (+25k CR)',
+    jackpotBattle: 'Jackpot Arena (30x3)',
+    jackpotDesc: '90 ships (30 per company) in a giant 6400×4800 arena, no respawns. Last company triggers All-vs-All!',
   },
   it: {
     gameTitle: 'DARKORBIT REBORN',
@@ -154,6 +156,8 @@ const STRINGS = {
     wanted: 'Ricercato',
     jumpCpu: 'Jump CPU (50 URI)',
     placeBid: 'Offri (+25k CR)',
+    jackpotBattle: 'Arena Jackpot (30x3)',
+    jackpotDesc: '90 navi (30 per ditta) in mappa gigante 6400×4800, senza respawn. Ultima ditta = Tutti vs Tutti!',
   },
 };
 

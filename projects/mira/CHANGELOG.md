@@ -8,7 +8,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
-- HANDS lens category and Air Draw: lazy `HandLandmarker` (7.5 MB), index-finger drawing, pinch-to-lift, six colours, brush size, undo and clear. Strokes are composited into captures and the shareable stack.
+- HANDS lens category with **Air Draw** and **Nail Art**. Air Draw adds lazy `HandLandmarker` (7.5 MB), index-finger drawing, pinch-to-lift, six colours, brush size, undo and clear. Nail Art reuses the existing design presets, back-of-hand detector and nail renderer. Both are composited into captures and the shareable stack.
 - Pure `hands.js` module with hand span, pinch detection, landmark mapping, primary-hand selection and a capped Air Draw stroke store.
 - Lazy hand-model loading with a clear status, runtime service-worker cache and retry on failure.
 
