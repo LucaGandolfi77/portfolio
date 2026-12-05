@@ -19,7 +19,9 @@ export const FAVORS = [
   { id: 'loki', name: "Loki's Trick", icon: '🦊', cost: 3, desc: 'Swap HP with your foe', kind: 'swapHp' },
   { id: 'baldr', name: "Baldr's Light", icon: '☀️', cost: 5, desc: 'Heal 2 and deal 2', kind: 'healDamage', value: 2 },
   { id: 'hel', name: "Hel's Shadow", icon: '💀', cost: 4, desc: 'Cancel enemy favor', kind: 'cancel' },
-  { id: 'frey', name: "Frey's Harvest", icon: '🌾', cost: 2, desc: 'Gain 4 tokens', kind: 'gain', value: 4 }
+  { id: 'frey', name: "Frey's Harvest", icon: '🌾', cost: 2, desc: 'Gain 4 tokens', kind: 'gain', value: 4 },
+  { id: 'frigg', name: "Frigg's Hearth", icon: '🕯️', cost: 3, desc: 'Heal 2 and gain 2 tokens', kind: 'healGain', value: 2, extra: 2 },
+  { id: 'njord', name: "Njord's Tide", icon: '🌊', cost: 4, desc: 'Block all ranged this round', kind: 'blockRanged' }
 ];
 
 export const RELICS = [

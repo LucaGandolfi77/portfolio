@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Orlog — Viking Dice Duel",
+  "name": "Orlog — Cozy Viking Dice Duel",
   "short_name": "Orlog",
-  "description": "Viking dice duel with 11 god favors, relics, talents, 10 bosses and 6 modes. Offline PWA.",
+  "description": "Cozy Viking dice duel in a warm Blender longhouse: 11 god favors, 10 animated guests, relics, talents, 6 modes, English/Italian and offline 3D PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#071426",
-  "theme_color": "#071426",
+  "background_color": "#140c08",
+  "theme_color": "#140c08",
   "icons": [
     { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

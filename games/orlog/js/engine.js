@@ -21,7 +21,7 @@ export function dailySeed(date = new Date()) {
 }
 
 export function createMatch({
-  mode = 'classic', bossId = null, seed = null, hp = 15, tokens = 0,
+  mode = 'classic', bossId = null, seed = null, hp = 15, tokens = 0, enemyTokens = null,
   relics = [], talents = [], mutators = [], rounds = 1
 } = {}) {
   const rng = seed === null ? Math.random : mulberry32(seed);
@@ -34,7 +34,7 @@ export function createMatch({
       dice: [], locked: [], favor: null, relics: relics.slice(), talents: talents.slice()
     },
     enemy: {
-      hp, tokens: 4 + Math.floor(rounds / 2), dice: [], locked: [], favor: null,
+      hp, tokens: enemyTokens === null ? 4 + Math.floor(rounds / 2) : enemyTokens, dice: [], locked: [], favor: null,
       name: bossId || 'Challenger'
     },
     mutators: mutators.slice(),
@@ -66,7 +66,7 @@ export function applyFavor(match, side, favorId) {
   if (!favor || actor.tokens < favor.cost) return events;
   actor.tokens -= favor.cost;
   actor.favor = favor.id;
-  events.push({ type: 'favor', side, name: favor.name });
+  events.push({ type: 'favor', side, id: favor.id, name: favor.name });
 
   const relicBonus = side === 'player' && actor.relics.includes('hammer') ? 1 : 0;
   const talentBonus = side === 'player' && actor.talents.includes('warrior') ? 1 : 0;
@@ -98,6 +98,14 @@ export function applyFavor(match, side, favorId) {
     }
     case 'cancel': foe.favorCancelled = true; events.push({ type: 'cancel', side }); break;
     case 'gain': actor.tokens += favor.value; events.push({ type: 'gain', side, amount: favor.value }); break;
+    case 'healGain': {
+      actor.hp = Math.min(match.maxHp, actor.hp + favor.value);
+      actor.tokens += favor.extra || favor.value;
+      events.push({ type: 'heal', side, amount: favor.value });
+      events.push({ type: 'gain', side, amount: favor.extra || favor.value });
+      break;
+    }
+    case 'blockRanged': actor.blockAllRanged = true; events.push({ type: 'block', side, kind: 'ranged' }); break;
   }
   return events;
 }
@@ -110,7 +118,7 @@ export function chooseAI(match) {
   });
   if (!affordable.length || match.rng() < 0.25) return null;
   if (ai.hp < match.maxHp * 0.4) {
-    const heal = affordable.find((favor) => favor.kind === 'heal');
+    const heal = affordable.find((favor) => favor.kind === 'heal' || favor.kind === 'healGain');
     if (heal) return heal.id;
   }
   if (match.player.hp <= 4) {
@@ -126,6 +134,7 @@ export function resolve(match, { playerFavor = null, aiFavor = null } = {}) {
   if (match.winner) return events;
   const player = match.player, enemy = match.enemy;
   player.blockAllMelee = false; enemy.blockAllMelee = false;
+  player.blockAllRanged = false; enemy.blockAllRanged = false;
   player.favorCancelled = false; enemy.favorCancelled = false;
 
   const cost = (favorId, side) => {
@@ -139,13 +148,13 @@ export function resolve(match, { playerFavor = null, aiFavor = null } = {}) {
   if (playerFavor) {
     const favor = findFavor(playerFavor);
     spend(playerFavor, 'player');
-    events.push({ type: 'favor', side: 'player', name: favor.name });
+    events.push({ type: 'favor', side: 'player', id: favor.id, name: favor.name });
     applyFavorEffect(match, 'player', favor, events);
   }
   if (aiFavor && !player.favorCancelled) {
     const favor = findFavor(aiFavor);
     spend(aiFavor, 'enemy');
-    events.push({ type: 'favor', side: 'enemy', name: favor.name });
+    events.push({ type: 'favor', side: 'enemy', id: favor.id, name: favor.name });
     applyFavorEffect(match, 'enemy', favor, events);
   }
 
@@ -156,9 +165,13 @@ export function resolve(match, { playerFavor = null, aiFavor = null } = {}) {
   const blockBonus = player.talents.includes('warden') || player.relics.includes('shield') ? 1 : 0;
 
   const pMelee = Math.max(0, p.melee + meleeBonus - a.block - (enemy.blockAllMelee ? 99 : 0)) * damageMultiplier;
-  const pRanged = Math.max(0, p.ranged + rangedBonus - a.shield) * damageMultiplier;
+  const pRanged = Math.max(0, p.ranged + rangedBonus - a.shield - (enemy.blockAllRanged ? 99 : 0)) * damageMultiplier;
   const aMelee = Math.max(0, a.melee - p.block - blockBonus - (player.blockAllMelee ? 99 : 0)) * damageMultiplier;
-  const aRanged = Math.max(0, a.ranged - p.shield) * damageMultiplier;
+  const aRanged = Math.max(0, a.ranged - p.shield - (player.blockAllRanged ? 99 : 0)) * damageMultiplier;
+  if (enemy.blockAllMelee && p.melee > 0) events.push({ type: 'block', side: 'enemy', kind: 'melee' });
+  if (enemy.blockAllRanged && p.ranged > 0) events.push({ type: 'block', side: 'enemy', kind: 'ranged' });
+  if (player.blockAllMelee && a.melee > 0) events.push({ type: 'block', side: 'player', kind: 'melee' });
+  if (player.blockAllRanged && a.ranged > 0) events.push({ type: 'block', side: 'player', kind: 'ranged' });
   enemy.hp -= pMelee; enemy.hp -= pRanged;
   player.hp -= aMelee; player.hp -= aRanged;
   if (pMelee) events.push({ type: 'damage', side: 'player', amount: pMelee });
@@ -216,5 +229,12 @@ function applyFavorEffect(match, side, favor, events) {
     case 'healDamage': actor.hp = Math.min(match.maxHp, actor.hp + favor.value); foe.hp -= favor.value; events.push({ type: 'damage', side, amount: favor.value }); break;
     case 'cancel': foe.favorCancelled = true; events.push({ type: 'cancel', side }); break;
     case 'gain': actor.tokens += favor.value; events.push({ type: 'gain', side, amount: favor.value }); break;
+    case 'healGain':
+      actor.hp = Math.min(match.maxHp, actor.hp + favor.value);
+      actor.tokens += favor.extra || favor.value;
+      events.push({ type: 'heal', side, amount: favor.value });
+      events.push({ type: 'gain', side, amount: favor.extra || favor.value });
+      break;
+    case 'blockRanged': actor.blockAllRanged = true; events.push({ type: 'block', side, kind: 'ranged' }); break;
   }
 }

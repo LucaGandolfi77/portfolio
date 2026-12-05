@@ -1,8 +1,8 @@
 /**
- * main.js — Orlog: fasi di gioco, modalità, progressione e PWA.
+ * main.js — Orlog: cozy longhouse, phases, modes, progression and PWA.
  */
 
-import { MODES, FAVORS, BOSSES, DEFAULT_SETTINGS, STORAGE_KEY, findBoss, findMode, findFavor } from './config.js';
+import { BOSSES, DEFAULT_SETTINGS, STORAGE_KEY, findBoss, findMode } from './config.js';
 import { createMatch, rollDice, resolve, chooseAI, dailySeed } from './engine.js';
 import { modeSetup, tournamentOpponents, endlessOpponent, isBossUnlocked, nextBoss, campaignStars } from './modes.js';
 import { emptyProgress, normalizeProgress, awardStars, buyTalent, toggleRelic, updateStreak, talentSummary } from './progression.js';
@@ -10,8 +10,11 @@ import { shareResult } from './share.js';
 import { createAudio } from './audio.js';
 import {
   renderModes, renderDice, rollAnimation, hitAnimation, updateHUD,
-  renderFavors, renderLog, renderLore, renderTalents, toast, showScreen, showOverlay
+  renderFavors, renderLog, renderLore, renderTalents, toast, showScreen, showOverlay, showDialogue
 } from './ui.js';
+import { createScene } from './scene.js';
+import { t, tx, setLang, currentLang, applyStatic, onLangChange } from './i18n.js';
+import { bossLine } from './dialogue.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,26 +26,76 @@ const stored = load();
 const settings = { ...DEFAULT_SETTINGS, ...(stored.settings || {}) };
 let progress = normalizeProgress(stored.progress || emptyProgress());
 const audio = createAudio({ sound: settings.sound, haptics: settings.haptics });
+const scene = createScene($('world'));
 
 const state = {
   mode: settings.mode || 'classic',
   match: null,
   enemyName: 'Challenger',
+  enemyBossId: null,
   favor: null,
   aiFavor: null,
   stage: 0,
   modeData: null,
-  locked: []
+  locked: [],
+  hitSpoken: false,
+  lastResult: null,
+  lastEvents: null
 };
 
 function persist() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings, progress })); }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: { ...settings, locale: currentLang() }, progress })); }
   catch (e) {}
+}
+
+function modeName(id = state.mode) {
+  return t(`modes.${id}.name`) || findMode(id).name;
 }
 
 function setPhase(phase) {
   if (state.match) state.match.phase = phase;
-  $('phaseBadge').textContent = phase.toUpperCase();
+  $('phaseBadge').textContent = t(`phases.${phase}`) || phase.toUpperCase();
+}
+
+function applyStaticText() {
+  applyStatic();
+  document.documentElement.lang = currentLang();
+  const langLabel = currentLang().toUpperCase();
+  for (const id of ['langBtn', 'gameLangBtn']) {
+    const node = $(id);
+    if (node) node.textContent = langLabel;
+  }
+  const html = (id, key) => {
+    const node = $(id);
+    if (node) node.innerHTML = t(key);
+  };
+  html('ruleRoll', 'start.rulesRoll');
+  html('ruleFavor', 'start.rulesFavor');
+  html('ruleResolve', 'start.rulesResolve');
+  html('tutStep1', 'tutorial.step1');
+  html('tutStep2', 'tutorial.step2');
+  html('tutStep3', 'tutorial.step3');
+  html('tutStep4', 'tutorial.step4');
+  const loading = $('sceneLoading');
+  if (loading) loading.textContent = t('app.loading');
+  updateGameCopy();
+  renderResult();
+}
+
+function updateGameCopy() {
+  const match = state.match;
+  if (!match) return;
+  if (match.phase === 'roll') {
+    $('rollInfo').textContent = match.rollsLeft === 3
+      ? t('game.rollsLeftInfo', { n: match.rollsLeft })
+      : t('game.rollsLeft', { n: match.rollsLeft });
+    $('rollBtn').textContent = t('game.rollDice');
+  } else if (match.phase === 'godfavor') {
+    $('rollInfo').textContent = t('game.chooseFavorInfo');
+  } else {
+    $('rollInfo').textContent = match.winner ? t('game.duelOver') : t('game.resolving');
+  }
+  updateHUD(match, state.enemyName);
 }
 
 function refreshModes() {
@@ -51,8 +104,14 @@ function refreshModes() {
     settings.mode = id;
     persist();
     refreshModes();
-    toast(findMode(id).name);
+    toast(modeName(id));
   });
+}
+
+function showBossLine(kind) {
+  if (!state.enemyBossId) return;
+  const line = bossLine(state.enemyBossId, kind);
+  if (line) showDialogue(line);
 }
 
 function setupOpponent() {
@@ -61,47 +120,80 @@ function setupOpponent() {
   const maxHp = state.mode === 'tournament' && state.stage > 0
     ? 15 - state.stage * 2
     : setup.hp;
+  let bossId = setup.bossId;
+  let enemyName = bossId ? findBoss(bossId).name : 'Challenger';
+  let enemyHp = maxHp;
+  let enemyTokens = setup.tokens;
+
+  if (state.mode === 'endless') {
+    const foe = endlessOpponent(state.stage + 1);
+    bossId = foe.id;
+    enemyName = foe.name;
+    enemyHp = foe.hp;
+    enemyTokens = foe.tokens;
+  } else if (state.mode === 'tournament') {
+    const foe = tournamentOpponents()[Math.min(state.stage, 2)];
+    bossId = foe.id;
+    enemyName = foe.name + ' · ' + (state.stage + 1) + '/3';
+    enemyHp = foe.hp;
+    enemyTokens = foe.tokens;
+  } else if (!bossId || state.mode === 'classic' || state.mode === 'chaos') {
+    const boss = BOSSES[Math.floor(Math.random() * BOSSES.length)];
+    bossId = boss.id;
+    enemyName = boss.name;
+    enemyHp = boss.hp;
+    enemyTokens = boss.tokens;
+  }
+
+  state.enemyBossId = bossId;
+  state.enemyName = enemyName;
+  const portrait = $('enemyPortrait');
+  if (portrait) {
+    portrait.src = './models/portraits/' + bossId + '.png';
+    portrait.alt = enemyName;
+    portrait.hidden = false;
+  }
   const match = createMatch({
     mode: state.mode,
-    bossId: setup.bossId,
+    bossId,
     seed: setup.seed,
-    hp: maxHp,
+    hp: enemyHp,
     tokens: setup.tokens,
+    enemyTokens,
     relics: progress.relics || [],
     talents: progress.talents || [],
     mutators: setup.mutators
   });
   if (state.mode === 'endless') {
-    const foe = endlessOpponent(state.stage + 1);
-    match.enemy.hp = foe.hp;
-    match.enemy.tokens = foe.tokens;
-    state.enemyName = foe.name;
-  } else if (state.mode === 'tournament') {
-    const foe = tournamentOpponents()[Math.min(state.stage, 2)];
-    state.enemyName = foe.name + ' · ' + (state.stage + 1) + '/3';
-    match.enemy.hp = foe.hp;
-  } else {
-    state.enemyName = setup.bossId ? findBoss(setup.bossId).name : 'Challenger';
+    match.enemy.hp = enemyHp;
+    match.enemy.tokens = enemyTokens;
   }
   state.match = match;
   state.favor = null;
   state.aiFavor = null;
   state.locked = [];
+  state.lastEvents = null;
+  state.hitSpoken = false;
   setPhase('roll');
   $('favorPanel').classList.add('hidden');
   $('resLog').classList.add('hidden');
-  $('rollBtn').textContent = '🎲 Roll dice';
+  $('rollBtn').textContent = t('game.rollDice');
   $('rollBtn').disabled = false;
   $('skipBtn').classList.add('hidden');
   renderDice('playerDice', [], [], false);
   renderDice('aiDice', [], [], false);
   updateHUD(match, state.enemyName);
   showScreen('game');
-  $('rollInfo').textContent = `Roll up to ${match.rollsLeft} times. Tap dice to lock them.`;
+  scene.setStage('game');
+  scene.setBoss(bossId);
+  showDialogue('');
+  showBossLine('intro');
+  $('rollInfo').textContent = t('game.rollsLeftInfo', { n: match.rollsLeft });
 }
 
 function startBattle() {
   audio.unlock();
+  audio.startAmbience();
   state.stage = 0;
   setupOpponent();
 }
@@ -118,7 +210,8 @@ function handleRoll() {
   renderDice('playerDice', fresh, match.locked, true, toggleLock);
   renderDice('aiDice', fresh.map(() => '🎲'), [], false);
   audio.roll();
-  $('rollInfo').textContent = `Rolls left: ${match.rollsLeft}. Tap dice to lock, then roll again.`;
+  scene.onRoll();
+  $('rollInfo').textContent = t('game.rollsLeft', { n: match.rollsLeft });
   if (match.rollsLeft === 0) {
     $('rollBtn').disabled = true;
     setTimeout(enterFavorPhase, 450);
@@ -137,25 +230,23 @@ function enterFavorPhase() {
   const match = state.match;
   if (!match) return;
   setPhase('godfavor');
-  // mantieni solo i dadi bloccati durante il lancio successivo: qui i dadi sono già fissi
   state.aiFavor = chooseAI(match);
   renderFavors(match, chooseFavor);
   $('favorPanel').classList.remove('hidden');
   $('skipBtn').classList.remove('hidden');
-  $('rollInfo').textContent = 'Choose a God Favor or skip to resolve the round.';
+  $('rollInfo').textContent = t('game.chooseFavorInfo');
+  scene.setPhase('godfavor');
+  showBossLine('taunt');
   updateHUD(match, state.enemyName);
 }
 
 function chooseFavor(id) {
   const match = state.match;
   if (!match || match.phase !== 'godfavor') return;
-  const favor = findFavor(id);
-  let cost = match.mutators.includes('free') ? 1 : favor.cost;
-  if (match.player.relics.includes('runes')) cost = Math.max(1, cost - 1);
-  if (match.player.tokens < cost) return;
   state.favor = id;
   if (match.mutators.includes('mirror') && state.aiFavor === null) state.aiFavor = id;
   audio.favor();
+  scene.onFavor(id);
   resolveRound();
 }
 
@@ -169,7 +260,15 @@ function resolveRound() {
   if (!match) return;
   setPhase('resolution');
   const events = resolve(match, { playerFavor: state.favor, aiFavor: state.aiFavor });
+  state.lastEvents = events;
+  state.hitSpoken = false;
   renderLog(events, { enemy: state.enemyName });
+  events.forEach((event) => {
+    if (event.type === 'damage') {
+      scene.onHit(event.side === 'player' ? 'boss' : 'player');
+      if (event.side === 'player' && !state.hitSpoken) { state.hitSpoken = true; showBossLine('hit'); }
+    }
+  });
   hitAnimation('playerDice', 'player');
   hitAnimation('aiDice', 'enemy');
   if (events.some((event) => event.type === 'damage')) audio.hit();
@@ -178,7 +277,7 @@ function resolveRound() {
   updateHUD(match, state.enemyName);
   $('favorPanel').classList.add('hidden');
   $('skipBtn').classList.add('hidden');
-  $('rollInfo').textContent = match.winner ? 'The duel is over!' : 'Dice resolved — preparing the next round…';
+  $('rollInfo').textContent = match.winner ? t('game.duelOver') : t('game.resolving');
 
   setTimeout(() => {
     if (match.winner) { finish(match.winner === 'player'); return; }
@@ -186,7 +285,7 @@ function resolveRound() {
       state.stage += 1;
       if (state.mode === 'tournament' && state.stage >= 3) { finish(true); return; }
       setupOpponent();
-      toast(state.mode === 'endless' ? `Wave ${state.stage + 1}!` : 'Next challenger!');
+      toast(state.mode === 'endless' ? t('game.waveToast', { n: state.stage + 1 }) : t('game.nextChallenger'));
       return;
     }
     match.player.dice = [];
@@ -200,37 +299,63 @@ function resolveRound() {
     renderDice('playerDice', [], [], false);
     renderDice('aiDice', [], [], false);
     $('rollBtn').disabled = false;
-    $('rollBtn').textContent = '🎲 Roll dice';
+    $('rollBtn').textContent = t('game.rollDice');
     $('resLog').classList.add('hidden');
-    $('rollInfo').textContent = `Round ${match.round} — roll again!`;
+    $('rollInfo').textContent = t('game.roundAgain', { n: match.round });
     updateHUD(match, state.enemyName);
   }, 1600);
 }
 
+function renderResult() {
+  if (!state.lastResult) return;
+  const result = state.lastResult;
+  $('goTrophy').textContent = result.won ? '🏆' : '💀';
+  $('goTitle').textContent = result.won ? t('result.victory') : t('result.defeat');
+  $('goStars').textContent = result.won ? '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars) : '☆☆☆';
+  $('goStats').textContent = result.won
+    ? t('result.stats', { boss: result.boss, rounds: result.rounds, score: result.score, stars: campaignStars(progress) })
+    : t('result.defeatStats', { boss: result.boss, rounds: result.rounds, score: result.score });
+}
+
 function finish(won) {
   const match = state.match;
-  const bossId = state.modeData && state.modeData.bossId ? state.modeData.bossId : state.mode;
+  const bossId = state.enemyBossId || state.mode;
   const rounds = Math.max(1, match.round - 1);
   const score = won ? Math.max(0, match.enemy.hp <= 0 ? match.player.hp * 20 + rounds * 15 : 0) : 0;
   const stars = won ? (score >= 300 ? 3 : score >= 180 ? 2 : 1) : 0;
   progress = awardStars(progress, bossId, stars, score);
+  if (state.mode === 'campaign' && won) {
+    const next = nextBoss(bossId);
+    progress.lastBoss = next || bossId;
+  }
   if (state.mode === 'daily') progress = updateStreak(progress, dailySeed());
+  state.lastResult = {
+    won,
+    modeId: state.mode,
+    mode: modeName(),
+    boss: state.enemyName,
+    bossId,
+    rounds,
+    score,
+    combo: match.combo || 1,
+    stars
+  };
   persist();
-  $('goTrophy').textContent = won ? '🏆' : '💀';
-  $('goTitle').textContent = won ? 'Victory!' : 'Defeat!';
-  $('goStars').textContent = won ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '☆☆☆';
-  $('goStats').textContent = `${state.enemyName} · ${rounds} rounds · ${score} points · ${campaignStars(progress)} stars`;
+  renderResult();
   showScreen('gameover');
+  scene.setStage('gameover');
+  scene.onFinish(won);
+  showBossLine(won ? 'lose' : 'win');
   if (won) audio.win(); else audio.lose();
-  state.lastResult = { won, mode: findMode(state.mode).name, boss: state.enemyName, rounds, score, combo: match.combo || 1, stars };
 }
 
 async function share() {
   const result = state.lastResult || {
-    won: false, mode: findMode(state.mode).name, boss: state.enemyName,
+    won: false, modeId: state.mode, mode: modeName(), boss: state.enemyName, bossId: state.enemyBossId,
     rounds: state.match ? state.match.round : 1, score: 0, combo: 1, stars: 0
   };
-  toast(await shareResult(result) === 'shared' ? 'Shared!' : 'PNG saved');
+  const outcome = await shareResult(result);
+  toast(outcome === 'shared' ? t('share.shared') : t('share.saved'));
 }
 
 function renderTalentSheet() {
@@ -256,6 +381,23 @@ function beginAfterTutorial() {
   startBattle();
 }
 
+function chooseLanguage(next) {
+  if (next === currentLang()) return;
+  setLang(next);
+  settings.locale = next;
+  persist();
+  applyStaticText();
+  refreshModes();
+  renderLore();
+  renderTalentSheet();
+  if (state.match) {
+    updateHUD(state.match, state.enemyName);
+    updateGameCopy();
+    if (state.lastEvents) renderLog(state.lastEvents, { enemy: state.enemyName });
+  }
+  showDialogue('');
+}
+
 function bindUI() {
   $('playBtn').addEventListener('click', () => {
     let seen = false;
@@ -266,11 +408,11 @@ function bindUI() {
   $('tutBtn').addEventListener('click', openTutorial);
   $('tutorialClose').addEventListener('click', closeTutorial);
   $('tutorialStart').addEventListener('click', beginAfterTutorial);
-  $('menuBtn').addEventListener('click', () => showScreen('start'));
+  $('menuBtn').addEventListener('click', () => { showScreen('start'); scene.setStage('start'); });
   $('rollBtn').addEventListener('click', handleRoll);
   $('skipBtn').addEventListener('click', skipFavor);
   $('goAgain').addEventListener('click', startBattle);
-  $('goMenu').addEventListener('click', () => showScreen('start'));
+  $('goMenu').addEventListener('click', () => { showScreen('start'); scene.setStage('start'); });
   $('goShare').addEventListener('click', share);
   $('gameShareBtn').addEventListener('click', share);
   $('loreBtn').addEventListener('click', () => showOverlay('loreOverlay', true));
@@ -278,6 +420,8 @@ function bindUI() {
   $('loreClose').addEventListener('click', () => showOverlay('loreOverlay', false));
   $('talentBtn').addEventListener('click', () => { renderTalentSheet(); showOverlay('talentOverlay', true); });
   $('talentClose').addEventListener('click', () => showOverlay('talentOverlay', false));
+  $('langBtn').addEventListener('click', () => chooseLanguage(currentLang() === 'it' ? 'en' : 'it'));
+  $('gameLangBtn').addEventListener('click', () => chooseLanguage(currentLang() === 'it' ? 'en' : 'it'));
   $('gameSoundBtn').addEventListener('click', () => {
     settings.sound = !settings.sound;
     audio.setSound(settings.sound);
@@ -288,6 +432,7 @@ function bindUI() {
     if (event.key === 'Escape') document.querySelectorAll('.overlay').forEach((node) => node.classList.add('hidden'));
     if (event.key === ' ' && state.match && state.match.phase === 'roll') { event.preventDefault(); handleRoll(); }
   });
+  onLangChange(() => { applyStaticText(); refreshModes(); renderLore(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then((registration) => {
@@ -307,13 +452,26 @@ function bindUI() {
 }
 
 function init() {
+  applyStaticText();
   refreshModes();
   bindUI();
   renderLore();
+  renderTalentSheet();
   $('gameSoundBtn').textContent = settings.sound ? '🔊' : '🔇';
-  talentSummary(progress);
+  scene.setStage('start');
+  scene.setBoss('b1');
   showScreen('start');
+  talentSummary(progress);
+  setTimeout(() => {
+    const note = $('sceneLoading');
+    if (note) note.classList.add('hidden');
+    document.body.classList.add('scene-ready');
+  }, 1800);
 }
 
 init();
-window.__ORLOG__ = { state, get progress() { return progress; }, settings, startBattle, handleRoll, enterFavorPhase, chooseFavor, skipFavor, finish };
+window.__ORLOG__ = {
+  state, get progress() { return progress; }, settings, scene,
+  startBattle, handleRoll, enterFavorPhase, chooseFavor, skipFavor, finish,
+  chooseLanguage
+};

@@ -205,7 +205,7 @@
     ['pokemon', 'Pokémon Adventure (Classic)', 'Original portfolio page for the Pokémon adventure.', 'games/pokemon-classic/index.html', '⚡', 'story', ['Adventure'], false],
     ['yatzee', 'Yatzee', 'Classic dice game for local players.', 'games/yatzee/index.html', '🎲', 'party', ['Dice'], false],
     ['yatzee-solo', 'Yatzee Solo', 'Challenge a browser opponent in a classic dice game.', 'games/yatzee-solo/index.html', '🤖', 'strategy', ['AI', 'Dice'], false],
-    ['orlog', 'Orlog', 'Viking dice duel from Assassin\'s Creed Valhalla. Roll dice, invoke God Favors, crush your enemy.', 'games/orlog/index.html', '⚔️', 'strategy', ['Dice', 'Strategy', 'iPhone'], true],
+    ['orlog', 'Orlog — Cozy Longhouse Edition', 'A cozy Viking dice duel in a warm Blender longhouse: 11 god favors, 10 animated guests with portraits and dialogue, relics, talents, 6 modes, English/Italian text and offline 3D PWA.', 'games/orlog/index.html', '⚔️', 'strategy', ['Dice', 'Strategy', '3D', 'PWA', 'Offline', 'iPhone'], true],
     ['taboo', 'Taboo', 'Describe the word without using the forbidden ones.', 'games/taboo/index.html', '🚫', 'party', ['Party'], false],
     ['visual-novels', 'Visual Novels', 'Interactive stories and adventures.', 'games/visual-novels/index.html', '📖', 'story', ['Story'], false],
     ['bros-karamazov', 'I Fratelli Karamazov', 'Visual novel interattiva sul capolavoro di Dostoevskij: scelte, sottotrame e molteplici percorsi.', 'pages/content/karamazov.html', '🕯️', 'story', ['Story', 'Italiano'], false],

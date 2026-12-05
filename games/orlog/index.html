@@ -7,14 +7,16 @@
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Orlog — Viking dice duel with 11 god favors, relics, talents, 10 bosses and 6 modes. Offline PWA.">
+  <meta name="description" content="Orlog — a cozy Viking dice duel in a Blender longhouse: 11 god favors, 10 animated guests, relics, talents, 6 modes, English/Italian and offline 3D PWA.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/orlog/">
-  <title>Orlog — Viking Dice Duel</title>
+  <title>Orlog — Cozy Viking Dice Duel</title>
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true"></div>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"></div>
 
 <div class="app">
   <!-- ══ START ══ -->
@@ -22,21 +24,24 @@
     <div class="start-card glass-card">
       <div class="logo-viking">⚔️</div>
       <h1 class="title-orlog">ORLOG</h1>
-      <p class="subtitle">VIKING DICE DUEL</p>
-      <p class="tagline">Roll six dice. Outwit the gods. Break your foe.</p>
+      <p class="subtitle" id="startSubtitle" data-i18n="app.subtitle">A COZY VIKING DICE DUEL</p>
+      <p class="tagline" id="startTagline" data-i18n="app.tagline">Six dice, one warm fire, and old friends who never let a wager go.</p>
       <div class="mode-grid" id="modeRow"></div>
       <div class="start-actions">
-        <button class="btn-primary" id="playBtn">⚔️ Start battle</button>
-        <button class="btn-ghost" id="tutBtn">❓ Tutorial</button>
-        <button class="btn-ghost" id="loreBtn">📜 Lore</button>
-        <button class="btn-ghost" id="talentBtn">✨ Talents</button>
+        <button class="btn-primary" id="playBtn" data-i18n="start.play">⚔️ Start a friendly duel</button>
+        <button class="btn-ghost" id="tutBtn" data-i18n="start.tutorial">❓ Tutorial</button>
+        <button class="btn-ghost" id="loreBtn" data-i18n="start.lore">📜 The guests</button>
+        <button class="btn-ghost" id="talentBtn" data-i18n="start.talents">✨ Talents & relics</button>
+        <button class="lang-btn" id="langBtn" type="button" aria-label="Language">EN</button>
       </div>
       <details class="rules">
-        <summary>How to play · Come si gioca ▾</summary>
-        <p><b>Roll / Tira</b>: 6 dice, up to 3 rolls; tap dice to lock them. / 6 dadi, fino a 3 tiri; tocca un dado per bloccarlo.</p>
-        <p><b>Favor / Favore</b>: spend ⌘ tokens to invoke a god (or skip). / Spendi i gettoni ⌘ per invocare un dio (o passa).</p>
-        <p><b>Resolve / Risolvi</b>: ⚔️ melee, 🏹 ranged, 🛡️/🔰 block, 🪙 steal, ✨ gain tokens. Reduce the foe to 0 HP. / Porta l'avversario a 0 HP.</p>
+        <summary id="rulesSummary" data-i18n="start.rulesTitle">How to play · Rules</summary>
+        <p id="ruleRoll" data-i18n-html="start.rulesRoll"><b>Roll</b>: six dice, up to three rolls; tap dice to lock them.</p>
+        <p id="ruleFavor" data-i18n-html="start.rulesFavor"><b>Favor</b>: spend ⌘ tokens to call a god, or pass.</p>
+        <p id="ruleResolve" data-i18n-html="start.rulesResolve"><b>Resolve</b>: ⚔️ melee, 🏹 ranged, 🛡️/🔰 block, 🪙 steal, ✨ gain.</p>
       </details>
+      <p class="start-hint" id="startHint" data-i18n="start.hint"></p>
+      <p class="loading-note" id="sceneLoading" data-i18n="app.loading">Warming the longhouse…</p>
     </div>
   </section>
 
@@ -47,41 +52,46 @@
       <span class="badge" id="roundBadge">Round 1</span>
       <span class="badge accent" id="phaseBadge">ROLL</span>
       <span class="badge gold" id="comboBadge">×1</span>
+      <button class="icon-btn lang-icon" id="gameLangBtn" type="button" aria-label="Language">EN</button>
       <button class="icon-btn" id="gameSoundBtn" aria-label="Sound">🔊</button>
     </header>
 
     <div class="fighter enemy">
-      <div class="fighter-head"><span id="enemyName">Challenger</span><span>⌘ <b id="enemyTokens">0</b></span></div>
+      <div class="fighter-head">
+        <span class="fighter-id"><img class="fighter-portrait" id="enemyPortrait" alt="" /><span id="enemyName">Challenger</span></span>
+        <span>⌘ <b id="enemyTokens">0</b></span>
+      </div>
       <div class="hp-track"><i id="enemyHpBar"></i></div>
       <div class="hp-value"><span id="enemyHpVal">15</span> HP</div>
       <div class="dice-row" id="aiDice"></div>
     </div>
+    <div class="boss-dialogue" id="bossDialogue" aria-live="polite"></div>
 
     <div class="versus">⚔</div>
 
     <div class="fighter player">
-      <div class="fighter-head"><span>YOU</span><span>⌘ <b id="playerTokens">0</b></span></div>
+      <div class="fighter-head"><span id="youLabel" data-i18n="game.you">YOU</span><span>⌘ <b id="playerTokens">0</b></span></div>
       <div class="hp-track"><i id="playerHpBar"></i></div>
       <div class="hp-value"><span id="playerHpVal">15</span> HP</div>
       <div class="dice-row" id="playerDice"></div>
     </div>
 
-    <div class="roll-info" id="rollInfo">Roll the dice, then lock what you want to keep.</div>
+    <div class="roll-info" id="rollInfo" data-i18n="game.rollReady">Roll the dice, then lock what you want to keep.</div>
     <div class="action-row">
-      <button class="btn-primary" id="rollBtn">🎲 Roll dice</button>
-      <button class="btn-ghost" id="skipBtn">Skip</button>
+      <button class="btn-primary" id="rollBtn" data-i18n="game.rollDice">🎲 Roll dice</button>
+      <button class="btn-ghost" id="skipBtn" data-i18n="game.skip">Skip favor</button>
     </div>
 
     <div class="favor-panel hidden" id="favorPanel">
-      <div class="favor-title">✨ Choose a God Favor <span id="favorTokens">0</span> ⌘</div>
+      <div class="favor-title">✨ <span data-i18n="game.chooseFavor">Choose a God Favor</span> <span id="favorTokens">0</span> ⌘</div>
       <div class="favor-grid" id="favorGrid"></div>
     </div>
 
     <div class="res-log hidden" id="resLog"></div>
     <div class="relic-row" id="relicRow"></div>
     <div class="game-actions">
-      <button class="btn-ghost" id="gameShareBtn">📤 Share</button>
-      <button class="btn-ghost" id="gameLoreBtn">📜</button>
+      <button class="btn-ghost" id="gameShareBtn" data-i18n="game.share">📤 Share</button>
+      <button class="btn-ghost" id="gameLoreBtn" data-i18n="game.lore">📜 Guests</button>
     </div>
   </section>
 
@@ -93,37 +103,38 @@
       <div class="go-stars" id="goStars">★★★</div>
       <p id="goStats"></p>
       <div class="end-actions">
-        <button class="btn-primary" id="goAgain">Again</button>
-        <button class="btn-ghost" id="goShare">📤 Share</button>
-        <button class="btn-ghost" id="goMenu">Menu</button>
+        <button class="btn-primary" id="goAgain" data-i18n="result.again">Again</button>
+        <button class="btn-ghost" id="goShare" data-i18n="result.share">📤 Share</button>
+        <button class="btn-ghost" id="goMenu" data-i18n="result.menu">Menu</button>
       </div>
     </div>
   </section>
 </div>
 
 <div class="overlay hidden" id="tutorialOverlay"><div class="glass-sheet">
-  <div class="sheet-head"><h2>❓ Come si gioca · Quick start</h2><button class="icon-btn" id="tutorialClose">✕</button></div>
+  <div class="sheet-head"><h2 id="tutorialTitle" data-i18n="tutorial.title">❓ A seat by the fire · Quick start</h2><button class="icon-btn" id="tutorialClose">✕</button></div>
   <div class="tutorial-body">
-    <p><b>1 · Tira i dadi.</b> Hai 6 dadi e fino a 3 tiri. Tocca un dado per bloccarlo e tira di nuovo quelli liberi.</p>
-    <p><b>2 · Scegli un favore.</b> I simboli ⌘ sono gettoni. Con i gettoni puoi invocare un dio (Thor, Idun, Odino…) oppure passare.</p>
-    <p><b>3 · Risolvi.</b> ⚔️ corpo a corpo, 🏹 a distanza, 🛡️/🔰 blocco, 🪙 furto, ✨ gettoni. Porta l'avversario a 0 HP.</p>
-    <p><b>4 · Impara i simboli.</b> Il pannello dei favori mostra costo ed effetto. Le reliquie e i talenti restano tra una partita e l'altra.</p>
-    <p class="tutorial-en"><b>English:</b> roll up to 3 times, lock dice, spend ⌘ tokens on a god favor, then resolve ⚔️/🏹/🛡️/🪙/✨ to reduce the foe to 0 HP.</p>
+    <p id="tutStep1" data-i18n-html="tutorial.step1"><b>1 · Roll.</b> You have six dice and up to three rolls.</p>
+    <p id="tutStep2" data-i18n-html="tutorial.step2"><b>2 · Call a favor.</b> Spend ⌘ tokens or pass.</p>
+    <p id="tutStep3" data-i18n-html="tutorial.step3"><b>3 · Resolve.</b> Reduce the guest to 0 HP.</p>
+    <p id="tutStep4" data-i18n-html="tutorial.step4"><b>4 · Learn the table.</b> Relics and talents stay.</p>
+    <p class="tutorial-note" id="tutNote" data-i18n="tutorial.note"></p>
   </div>
-  <button class="btn-primary" id="tutorialStart">Ho capito · Let's play</button>
+  <button class="btn-primary" id="tutorialStart" data-i18n="tutorial.start">Understood · Let’s play</button>
 </div></div>
 
 <div class="overlay hidden" id="loreOverlay"><div class="glass-sheet">
-  <div class="sheet-head"><h2>📜 Lore of the North</h2><button class="icon-btn" id="loreClose">✕</button></div>
+  <div class="sheet-head"><h2 data-i18n="lore.title">📜 Guests of the longhouse</h2><button class="icon-btn" id="loreClose">✕</button></div>
+  <p class="sheet-intro" data-i18n="lore.intro"></p>
   <div class="sheet-list" id="loreList"></div>
 </div></div>
 
 <div class="overlay hidden" id="talentOverlay"><div class="glass-sheet">
-  <div class="sheet-head"><h2>✨ Talents & Relics</h2><button class="icon-btn" id="talentClose">✕</button></div>
+  <div class="sheet-head"><h2 data-i18n="talents.title">✨ Talents & relics</h2><button class="icon-btn" id="talentClose">✕</button></div>
   <div class="sheet-list" id="talentList"></div>
 </div></div>
 
-<div class="update-bar hidden" id="updateBar"><span>New version available</span><button id="updateBtn">Update</button></div>
+<div class="update-bar hidden" id="updateBar"><span data-i18n="update.text">A new version is waiting</span><button id="updateBtn" data-i18n="update.button">Update</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="./js/main.js"></script>
 <script src="../../top_buttons.js" defer></script>

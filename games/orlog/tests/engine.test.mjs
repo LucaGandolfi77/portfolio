@@ -7,11 +7,29 @@ import { emptyProgress, normalizeProgress, awardStars, canBuyTalent, buyTalent, 
 
 test('registry: facce, favour, boss e modalità', () => {
   assert.equal(FACES.length, 6);
-  assert.ok(FAVORS.length >= 9 && BOSSES.length === 10 && MODES.length === 6);
+  assert.equal(FAVORS.length, 11);
+  assert.equal(BOSSES.length, 10);
+  assert.equal(MODES.length, 6);
   assert.ok(RELICS.length >= 6 && TALENTS.length >= 6 && MUTATORS.length >= 5);
   FAVORS.forEach((favor) => assert.ok(favor.cost > 0 && favor.kind));
   assert.equal(findFavor('unknown').id, 'thor');
   assert.equal(findBoss('unknown').id, 'b1');
+});
+
+test('new cozy favors heal, gain and block ranged', () => {
+  const match = createMatch({ seed: 2, hp: 20, enemyTokens: 9 });
+  assert.equal(match.enemy.tokens, 9);
+  match.player.tokens = 8;
+  const healGain = resolve(match, { playerFavor: 'frigg' });
+  assert.ok(healGain.some((event) => event.type === 'heal'));
+  assert.ok(healGain.some((event) => event.type === 'gain'));
+  const match2 = createMatch({ seed: 4, hp: 20 });
+  match2.player.tokens = 8;
+  match2.player.dice = ['token', 'token', 'token', 'block', 'shield', 'melee'];
+  match2.enemy.dice = ['ranged', 'ranged', 'ranged', 'token', 'shield', 'block'];
+  const blocked = resolve(match2, { playerFavor: 'njord' });
+  assert.ok(blocked.some((event) => event.type === 'block' && event.kind === 'ranged'));
+  assert.equal(match2.player.hp, 20);
 });
 
 test('RNG, seed e dadi', () => {
@@ -76,4 +94,10 @@ test('progressione, talenti e reliquie', () => {
   const streak = updateStreak(base, 20260101);
   assert.equal(streak.streak.count, 1);
   assert.equal(talentSummary(earned).wins, 1);
+});
+
+test('campaign resumes from the saved last boss', () => {
+  const setup = modeSetup('campaign', { lastBoss: 'b3', stars: { b1: 2, b2: 1 } });
+  assert.equal(setup.bossId, 'b3');
+  assert.ok(setup.hp >= BOSSES[2].hp);
 });
