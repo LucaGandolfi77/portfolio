@@ -4,6 +4,27 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+### Added
+
+- Notes app with T9 editing, local persistence and delete confirmation.
+- Calendar with month grid, today marker, event dots, day view and add/delete events.
+- Converter for length, weight and temperature, with decimal input and unit swap.
+- Flashlight full-screen mode with Screen Wake Lock and any-key exit.
+- Speed dial: assign slots 1–9 from Contacts, hold 1–9 on Home to call.
+- Airplane mode: hides signal and blocks outgoing/incoming calls and SMS.
+- Charging screen with live percentage, boot progress bar and shutdown/power-off animation.
+- Games hub with Snake, Tetris, Memory, Pong and Space Invaders, each with persisted best scores.
+- Pure game engines in `js/games/` and a pure `js/convert.js`, with unit tests.
+- Expanded test suite for Tetris, Memory, Pong, Invaders, converter, notes, events and speed dial.
+
+### Changed
+
+- Home shortcuts now open Games, Notes, Calendar, Converter and Flashlight.
+- Settings includes airplane mode and links the charging animation.
+- Service worker cache and manifest updated for the new modules.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

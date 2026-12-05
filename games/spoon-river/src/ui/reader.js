@@ -1,16 +1,20 @@
 /* Atmospheric Carved-Stone & Parchment Epitaph Reader */
-import { DISTRICT_BY_ID, MONUMENT_BY_ID } from '../data/anthology.js';
+import { DISTRICT_BY_ID, MONUMENTS, MONUMENT_BY_ID } from '../data/anthology.js';
 
-export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onStopSpeak }) {
+export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onStopSpeak, onOpenBook }) {
   const modal = document.getElementById('reader');
   const districtEl = document.getElementById('reader-district');
+  const bookNumEl = document.getElementById('reader-book-num');
   const titleEl = document.getElementById('reader-title');
   const epithetEl = document.getElementById('reader-epithet');
+  const missionNoteEl = document.getElementById('reader-mission-note');
   const carvedEl = document.getElementById('reader-carved');
   const poemEl = document.getElementById('reader-poem');
+  const linksBox = document.getElementById('reader-links-box');
   const linksEl = document.getElementById('reader-links');
   const candleBtn = document.getElementById('reader-candle');
   const speakBtn = document.getElementById('reader-speak');
+  const bookBtn = document.getElementById('reader-open-book');
   const closeBtn = document.getElementById('reader-close');
 
   let activeId = null;
@@ -18,26 +22,33 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
 
   function renderLinks(monument) {
     linksEl.innerHTML = '';
-    if (!monument.connections?.length) return;
-    for (const cid of monument.connections) {
-      const other = MONUMENT_BY_ID[cid];
-      if (!other) continue;
-      const visited = state.isRead(cid);
-      const isGuided = state.guidedId === cid;
+    const valid = (monument.connections || []).map(cid => MONUMENT_BY_ID[cid]).filter(Boolean);
+    if (linksBox) linksBox.hidden = valid.length === 0;
+    for (const other of valid) {
+      const visited = state.isRead(other.id);
+      const isGuided = state.guidedId === other.id;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `voice-link${visited ? ' visited' : ''}${isGuided ? ' guided' : ''}`;
       btn.innerHTML = `
         <span class="voice-dot" aria-hidden="true"></span>
         <span class="voice-meta">
-          <strong>${other.name}</strong>
-          <small>${visited ? other.epithet : 'Unread echo on the hill · Guide lantern'}</small>
+          <strong>#${other.index} ${other.name}</strong>
+          <small>${visited ? other.epithet : other.clues[0]}</small>
         </span>
-        <span class="voice-act">${isGuided ? 'Guiding' : 'Follow →'}</span>
+        <span class="voice-act">${visited ? 'Open Book' : (state.pureClueMode ? 'Clue' : (isGuided ? 'Guiding' : 'Follow →'))}</span>
       `;
       btn.addEventListener('click', () => {
-        onGuide?.(cid);
-        close();
+        if (visited) {
+          close();
+          onOpenBook?.(other.index);
+        } else if (!state.pureClueMode) {
+          onGuide?.(other.id);
+          close();
+        } else {
+          close();
+          onOpenBook?.(other.index);
+        }
       });
       linksEl.appendChild(btn);
     }
@@ -59,7 +70,7 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
     speakBtn.textContent = speaking ? '◼ Stop Voice' : '♪ Hear Voice';
   }
 
-  function open(monumentId) {
+  function open(monumentId, { missionAdvanced = false } = {}) {
     const m = MONUMENT_BY_ID[monumentId];
     if (!m) return;
     activeId = monumentId;
@@ -67,11 +78,23 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
 
     districtEl.textContent = district ? district.name : 'Oak Hill';
     districtEl.style.setProperty('--dist-color', district?.color || '#e6b86a');
+    if (bookNumEl) bookNumEl.textContent = `Book #${m.index} of ${MONUMENTS.length}`;
     titleEl.textContent = m.name;
     epithetEl.textContent = m.epithet;
     carvedEl.textContent = m.stoneInscription;
 
-    // Render poem with clean stanza spacing
+    if (missionNoteEl) {
+      if (missionAdvanced) {
+        const next = state.missionTarget;
+        missionNoteEl.hidden = false;
+        missionNoteEl.innerHTML = next
+          ? `<strong>🧭 Pilgrimage Advanced!</strong> Page #${m.index} unlocked in order. Next in the book: <em>#${next.index} ${next.name}</em> — ${next.clues[0]}`
+          : `<strong>🧭 Pilgrimage Complete!</strong> You have read all ${MONUMENTS.length} poems of Spoon River Anthology in order!`;
+      } else {
+        missionNoteEl.hidden = true;
+      }
+    }
+
     poemEl.innerHTML = '';
     for (const stanza of m.poem.split('\n\n')) {
       const p = document.createElement('p');
@@ -132,6 +155,12 @@ export function createReader(state, { onClose, onCandle, onGuide, onSpeak, onSto
         updateSpeakButton();
       });
     }
+  });
+
+  bookBtn?.addEventListener('click', () => {
+    const m = activeId ? MONUMENT_BY_ID[activeId] : null;
+    close();
+    onOpenBook?.(m ? m.index : 1);
   });
 
   closeBtn.addEventListener('click', close);

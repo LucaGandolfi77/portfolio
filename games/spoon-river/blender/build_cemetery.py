@@ -216,6 +216,28 @@ def build_tombs():
     p.blade((0.12, -0.14, 2.02), (0.24, -0.22, 1.52), 0.11, "d2cbc0", thick=0.016, curve=0.05)
     p.build()
 
+    # 11. celtic_cross_stone — Carved limestone Celtic ring-cross headstone
+    p = Piece("celtic_cross_stone")
+    p.box((0, 0, 0.11), (1.02, 0.58, 0.22), granite_dk, bevel=0.025)
+    p.box((0, 0, 0.27), (0.78, 0.44, 0.14), limestone_dk, bevel=0.02)
+    p.box((0, 0, 1.05), (0.28, 0.18, 1.48), limestone, bevel=0.02)   # vertical shaft
+    p.box((0, 0, 1.38), (0.86, 0.18, 0.24), limestone, bevel=0.02)   # horizontal crossbar
+    p.torus((0, 0, 1.38), 0.27, 0.055, marble, seg=18, sides=6, r=rot(math.pi * 0.5, 0, 0))
+    p.ball((0, -0.10, 1.38), (0.09, 0.04, 0.09), marble_hi, seg=8, rings=5)
+    p.ball((-0.34, -0.18, 0.22), (0.14, 0.10, 0.05), moss, seg=8, rings=5)
+    p.build()
+
+    # 12. open_book_stone — Sculpted marble lectern with an open stone book (writers, Spooniad, Epilogue)
+    p = Piece("open_book_stone")
+    p.box((0, 0, 0.12), (1.10, 0.72, 0.24), granite_dk, bevel=0.025)
+    p.box((0, 0, 0.56), (0.64, 0.44, 0.68), limestone, bevel=0.025)
+    p.box((0, 0, 0.94), (0.84, 0.56, 0.10), marble, bevel=0.02, r=rot(0.24, 0, 0))
+    # Left and right open marble pages resting angled atop the lectern
+    p.box((-0.21, -0.02, 1.04), (0.38, 0.44, 0.07), marble_hi, bevel=0.015, r=rot(0.24, 0.14, 0))
+    p.box((0.21, -0.02, 1.04), (0.38, 0.44, 0.07), marble_hi, bevel=0.015, r=rot(0.24, -0.14, 0))
+    p.tube((0, -0.22, 0.97), (0, 0.18, 1.06), 0.024, brass, sides=6, mat="metal")  # gilded spine
+    p.build()
+
     export("tombs.glb", animations=False)
 
 
@@ -367,6 +389,125 @@ def build_props():
         ang = 0.35 + k * 0.45
         p.tube((0.10, -0.02, 0.03), (0.18 + math.cos(ang) * 0.14, math.sin(ang) * 0.12, 0.08), 0.010, "4a703e", sides=5)
         p.ball((0.18 + math.cos(ang) * 0.15, math.sin(ang) * 0.13, 0.09), 0.032, col, seg=6, rings=4, mat="cloth")
+    p.build()
+
+    # 11. stone_fountain — Tiered limestone cemetery fountain with shimmering twilight water
+    p = Piece("stone_fountain")
+    p.tube((0, 0, 0.0), (0, 0, 0.22), 2.55, limestone_dk, r2=2.45, sides=12)
+    p.torus((0, 0, 0.52), 2.25, 0.26, limestone, seg=18, sides=8)
+    p.tube((0, 0, 0.22), (0, 0, 0.48), 2.15, "3a5a74", r2=2.15, sides=14, mat="metal")  # basin water
+    # Central fluted pedestal & upper bowl
+    p.tube((0, 0, 0.46), (0, 0, 1.48), 0.46, limestone, r2=0.32, sides=12)
+    p.tube((0, 0, 1.42), (0, 0, 1.66), 0.34, "cfc8b8", r2=1.18, sides=14)
+    p.tube((0, 0, 1.60), (0, 0, 1.66), 1.02, "4a708c", r2=1.02, sides=14, mat="metal")
+    p.tube((0, 0, 1.66), (0, 0, 2.38), 0.22, limestone, r2=0.14, sides=10)
+    p.tube((0, 0, 2.32), (0, 0, 2.48), 0.18, "dfd9cc", r2=0.58, sides=12)
+    p.ball((0, 0, 2.66), (0.16, 0.16, 0.24), "dfd9cc", seg=10, rings=7)
+    p.build()
+
+    # 12. hillside_chapel — Atmospheric 19th-century stone cemetery chapel with glowing amber windows
+    p = Piece("hillside_chapel")
+    p.box((0, 0, 0.22), (5.8, 7.6, 0.44), "5b5f66", bevel=0.04)  # stone foundation
+    p.box((0, 0, 2.04), (5.1, 6.8, 3.24), limestone, bevel=0.04)  # nave walls
+    # Pitched slate roof (two angled slabs)
+    p.box((-1.52, 0, 4.35), (3.45, 7.4, 0.24), "2c3340", bevel=0.02, r=rot(0, -0.58, 0))
+    p.box((1.52, 0, 4.35), (3.45, 7.4, 0.24), "2c3340", bevel=0.02, r=rot(0, 0.58, 0))
+    # Front & back gable triangles (approximated with stepped peak stone)
+    for gy in (-3.35, 3.35):
+        p.tube((0, gy, 3.65), (0, gy, 5.15), 2.55, limestone, r2=0.08, sides=4)
+    # Stone belfry cross on front ridge
+    p.box((0, -3.45, 5.55), (0.14, 0.14, 0.85), "dfd9cc", bevel=0.01)
+    p.box((0, -3.45, 5.72), (0.48, 0.14, 0.14), "dfd9cc", bevel=0.01)
+    # Recessed bronze arched entrance door on front (-Y)
+    p.box((0, -3.42, 1.38), (1.42, 0.18, 2.08), "3e2c22", bevel=0.02)
+    p.torus((0, -3.45, 2.40), 0.72, 0.08, limestone_dk, seg=14, sides=5, arc=math.pi, r=rot(math.pi * 0.5, 0, 0))
+    # Glowing amber lancet stained-glass windows along both sides + rose window in front
+    for s in (1, -1):
+        for wy in (-1.7, 0.0, 1.7):
+            p.box((s * 2.58, wy, 2.15), (0.06, 0.62, 1.48), "ffcb6b", glow=True)
+            p.box((s * 2.60, wy, 2.15), (0.05, 0.08, 1.48), iron, mat="metal")
+    p.ball((0, -3.44, 3.35), (0.48, 0.08, 0.48), "ffd47a", seg=12, rings=8, glow=True)
+    p.torus((0, -3.48, 3.35), 0.50, 0.06, limestone_dk, seg=16, sides=5, r=rot(math.pi * 0.5, 0, 0))
+    p.build()
+
+    # 13. sundial — Classical marble garden sundial with brass gnomon
+    p = Piece("sundial")
+    p.tube((0, 0, 0.0), (0, 0, 0.24), 0.78, "5b5f66", r2=0.68, sides=8)
+    p.tube((0, 0, 0.24), (0, 0, 1.24), 0.26, "d6d0c2", r2=0.20, sides=12)
+    p.tube((0, 0, 1.24), (0, 0, 1.38), 0.44, "e2dccd", r2=0.46, sides=14)
+    p.tube((0, 0, 1.38), (0, 0, 1.43), 0.38, "cfa04b", r2=0.38, sides=16, mat="metal")
+    p.blade((0, 0.14, 1.42), (0, -0.18, 1.74), 0.04, "cfa04b", thick=0.012, mat="metal")
+    p.build()
+
+    # 14. weeping_angel_statue — Tall monumental marble weeping angel centerpiece
+    p = Piece("weeping_angel_statue")
+    p.tube((0, 0, 0.0), (0, 0, 0.34), 1.38, "51565c", r2=1.24, sides=8)
+    p.box((0, 0, 0.92), (1.42, 1.42, 0.92), "787d82", bevel=0.04)
+    p.box((0, 0, 1.48), (1.58, 1.58, 0.20), "dfd9cc", bevel=0.03)
+    # Tall graceful marble angel draped on pedestal
+    p.tube((0, 0, 1.58), (0, 0, 2.92), 0.38, "e6e0d3", r2=0.22, sides=14)
+    p.ball((0, -0.06, 3.16), (0.17, 0.18, 0.20), "f0ebe0", seg=12, rings=8)
+    for s in (1, -1):
+        p.tube((s * 0.22, 0, 2.86), (s * 0.08, -0.22, 2.52), 0.068, "e6e0d3", r2=0.055, sides=8)
+        p.blade((s * 0.16, 0.12, 2.94), (s * 0.95, 0.45, 3.55), 0.24, "f0ebe0", thick=0.04, curve=0.14, segs=6)
+        p.blade((s * 0.16, 0.12, 2.74), (s * 0.82, 0.38, 2.02), 0.22, "dfd9cc", thick=0.035, curve=0.10, segs=6)
+    p.build()
+
+    # 15. mausoleum — Classical Doric granite & marble family mausoleum
+    p = Piece("mausoleum")
+    p.box((0, 0, 0.20), (5.2, 5.4, 0.40), "51565c", bevel=0.04)
+    p.box((0, 0.25, 1.88), (4.2, 4.2, 2.96), "9d9a91", bevel=0.04)
+    # 4 classical Doric columns along the front portico
+    for cx in (-1.85, -0.72, 0.72, 1.85):
+        p.tube((cx, -2.15, 0.40), (cx, -2.15, 3.30), 0.22, "dfd9cc", r2=0.19, sides=12)
+        p.box((cx, -2.15, 3.34), (0.52, 0.52, 0.14), "ece7dc", bevel=0.02)
+    # Entablature & classical triangular roof pediment
+    p.box((0, -0.15, 3.56), (5.0, 5.0, 0.36), "cfc9bc", bevel=0.03)
+    p.box((-1.32, -0.15, 4.18), (2.95, 5.2, 0.22), "6f7378", bevel=0.02, r=rot(0, -0.36, 0))
+    p.box((1.32, -0.15, 4.18), (2.95, 5.2, 0.22), "6f7378", bevel=0.02, r=rot(0, 0.36, 0))
+    # Recessed dark bronze vault doors with iron bars
+    p.box((0, -1.86, 1.56), (1.36, 0.14, 2.28), "2a2e33", bevel=0.02, mat="metal")
+    p.build()
+
+    # 16. celtic_cross_landmark — Tall 3.5m monumental stone Celtic Cross on a stepped knoll base
+    p = Piece("celtic_cross_landmark")
+    p.box((0, 0, 0.22), (1.85, 1.85, 0.44), "51565c", bevel=0.04)
+    p.box((0, 0, 0.68), (1.28, 1.28, 0.52), limestone_dk, bevel=0.03)
+    p.box((0, 0, 2.15), (0.42, 0.28, 2.60), limestone, bevel=0.03)
+    p.box((0, 0, 2.75), (1.42, 0.28, 0.36), limestone, bevel=0.03)
+    p.torus((0, 0, 2.75), 0.44, 0.085, "dfd9cc", seg=20, sides=6, r=rot(math.pi * 0.5, 0, 0))
+    p.build()
+
+    # 17. gazebo — Vintage wrought-iron & cedar River Pavilion overlooking Spoon River
+    p = Piece("gazebo")
+    p.tube((0, 0, 0.0), (0, 0, 0.32), 2.95, "757268", r2=2.85, sides=6)
+    p.tube((0, 0, 0.30), (0, 0, 0.36), 2.65, "a8a498", r2=2.65, sides=6)
+    for k in range(6):
+        a = k * (TAU / 6.0) + math.pi / 6.0
+        px, py = math.cos(a) * 2.45, math.sin(a) * 2.45
+        p.tube((px, py, 0.32), (px, py, 3.05), 0.075, iron, r2=0.065, sides=8, mat="metal")
+    # Ornate iron railing on back half
+    p.torus((0, 0, 3.05), 2.45, 0.065, iron, seg=18, sides=6, mat="metal")
+    # Domed cedar & iron pavilion roof + glowing central chandelier lantern
+    p.tube((0, 0, 3.05), (0, 0, 4.35), 2.85, "323a46", r2=0.22, sides=6)
+    p.ball((0, 0, 4.46), 0.18, "cfa04b", seg=10, rings=6, mat="metal")
+    p.tube((0, 0, 3.55), (0, 0, 2.85), 0.02, iron, sides=5, mat="metal")
+    p.tube((0, 0, 2.85), (0, 0, 2.48), 0.15, "ffcf70", r2=0.12, sides=10, glow=True)
+    p.build()
+
+    # 18. stone_bridge — Arched mossy limestone footbridge over a hillside brook
+    p = Piece("stone_bridge")
+    # Arched deck
+    for i in range(9):
+        t = (i - 4) / 4.0
+        x = t * 2.6
+        z = 0.24 + (1.0 - t * t) * 0.56
+        tilt = -t * 0.35
+        p.box((x, 0, z), (0.72, 2.4, 0.28), limestone, bevel=0.02, r=rot(0, tilt, 0))
+        for s in (1, -1):
+            p.box((x, s * 1.08, z + 0.42), (0.68, 0.22, 0.62), limestone_dk, bevel=0.02, r=rot(0, tilt, 0))
+    # Dark misty stream shimmer beneath the arch
+    p.box((0, 0, 0.04), (2.2, 5.2, 0.06), "274059", mat="metal")
     p.build()
 
     export("props.glb", animations=False)

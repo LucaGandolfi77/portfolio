@@ -256,6 +256,83 @@ button:focus-visible { outline: 2px solid #9fe870; outline-offset: 2px; }
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
+.signal.off { opacity: .18; }
+.airplane-icon { display: none; font-size: 9px; }
+.airplane-icon.on { display: inline; }
+.battery.charging { animation: chargePulse 1s ease-in-out infinite; }
+@keyframes chargePulse { 50% { box-shadow: 0 0 0 2px var(--lcd-glow); } }
+.boot-bar { width: 58%; height: 4px; border: 1px solid var(--lcd-line); border-radius: 2px; overflow: hidden; }
+.boot-bar i { display: block; height: 100%; background: var(--lcd-ink); animation: bootFill 1.5s ease-out infinite; }
+@keyframes bootFill { 0% { width: 0; } 72% { width: 100%; } 100% { width: 100%; } }
+
+/* ── game hub ──────────────────────────────────────────────── */
+.game-wrap, .memory-wrap { position: relative; height: 100%; display: flex; flex-direction: column; gap: 3px; }
+.game-head { display: flex; justify-content: space-between; gap: 5px; font-size: 9px; font-weight: 800; white-space: nowrap; }
+.game-wrap canvas {
+  width: 100%; flex: 1 1 auto; min-height: 0; object-fit: contain;
+  border: 1px solid var(--lcd-ink); background: var(--lcd-bg);
+}
+.game-hint { font-size: 8px; opacity: .66; text-align: center; line-height: 1.35; }
+.game-overlay {
+  position: absolute; z-index: 2; inset: 26% 10% auto; text-align: center;
+  background: var(--lcd-bg); border: 2px solid var(--lcd-ink);
+  padding: 8px 6px; font-size: 11px; font-weight: 800; line-height: 1.5;
+}
+.memory-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  width: 100%; max-width: 200px; margin: 0 auto; align-content: center; flex: 1; min-height: 0;
+}
+.mem-card {
+  aspect-ratio: 1; border: 1px solid var(--lcd-ink); border-radius: 5px;
+  background: transparent; color: inherit; font: inherit; font-size: 18px;
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.mem-card.flipped { background: rgba(255, 255, 255, .18); }
+.mem-card.matched { background: var(--lcd-ink); color: var(--lcd-bg); opacity: .62; }
+.mem-card.cursor { outline: 2px solid var(--lcd-ink); outline-offset: 1px; }
+
+/* ── notes ─────────────────────────────────────────────────── */
+.note-text { white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.5; padding: 4px 2px; }
+
+/* ── calendar ──────────────────────────────────────────────── */
+.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 7.5px; text-align: center; opacity: .6; margin-bottom: 2px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-blank { display: block; }
+.cal-day {
+  position: relative; border: 0; background: transparent; color: inherit;
+  font: inherit; font-size: 10px; padding: 3px 0; border-radius: 4px; cursor: pointer;
+}
+.cal-day.today { outline: 1px solid var(--lcd-line); }
+.cal-day.selected { background: var(--lcd-ink); color: var(--lcd-bg); }
+.cal-day.has-event::after {
+  content: ''; position: absolute; left: 50%; bottom: 1px; width: 3px; height: 3px;
+  margin-left: -1.5px; border-radius: 50%; background: currentColor;
+}
+.cal-day.selected.has-event::after { background: var(--lcd-bg); }
+
+/* ── converter ─────────────────────────────────────────────── */
+.conv-value { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; word-break: break-all; }
+.conv-value b, .conv-result b { font-size: 10px; opacity: .65; letter-spacing: .5px; }
+.conv-result { font-size: 28px; font-weight: 900; text-align: right; border-top: 1px solid var(--lcd-line); margin-top: 5px; padding-top: 5px; font-variant-numeric: tabular-nums; word-break: break-all; }
+.conv-hint { font-size: 8px; opacity: .6; line-height: 1.5; margin-top: 6px; }
+
+/* ── torch / charging / power ──────────────────────────────── */
+.torch-overlay {
+  position: fixed; inset: 0; z-index: 40; display: none; align-items: flex-end; justify-content: center;
+  background: #fff; pointer-events: none; padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+body.torch-on .torch-overlay { display: flex; }
+.torch-overlay span { color: #111; font-size: 11px; font-weight: 800; letter-spacing: .3px; background: #fff; padding: 6px 10px; border: 1px solid #ddd; border-radius: 999px; }
+body.torch-on .portfolio-link { display: none; }
+body.torch-on .toast { display: none; }
+.charge-battery { width: 78%; height: 34px; border: 2px solid var(--lcd-ink); border-radius: 6px; padding: 3px; }
+.charge-battery i { display: block; height: 100%; background: var(--lcd-ink); border-radius: 2px; transition: width .24s linear; }
+.off-screen { height: 100%; display: grid; place-items: center; font-size: 20px; opacity: .35; }
+.phone[data-screen="off"] .lcd { background: #0a0b0c; border-color: #1c1f23; box-shadow: 0 0 0 2px #24272c; color: #171b16; }
+.phone[data-screen="off"] .status, .phone[data-screen="off"] .softbar { visibility: hidden; }
+.phone[data-screen="shutdown"] .lcd-body { animation: powerDown .9s ease-in forwards; }
+@keyframes powerDown { to { opacity: 0; transform: scaleY(.02); } }
+
 @media (max-width: 520px) {
   body { overflow: hidden; }
   .stage { padding: 0; }

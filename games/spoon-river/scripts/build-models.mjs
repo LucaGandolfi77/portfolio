@@ -30,23 +30,25 @@ export function inspectGlb(filePath) {
 }
 
 export const EXPECTED = {
-  'walker.glb': { maxKB: 350, clips: ['idle', 'walk', 'read', 'bow'], minSkins: 1 },
+  'walker.glb': { maxKB: 420, clips: ['idle', 'walk', 'read', 'bow', 'sit'], minSkins: 1 },
   'spirit.glb': { maxKB: 120, clips: ['hover', 'rise'], minSkins: 1 },
   'raven.glb': { maxKB: 120, clips: ['idle', 'caw'], minSkins: 1 },
   'tombs.glb': {
-    maxKB: 550,
+    maxKB: 650,
     roots: [
       'hill_arch', 'headstone_arch', 'headstone_gothic', 'obelisk',
       'urn_weed', 'unmarked_stone', 'boat_monument', 'angel_pedestal',
-      'fiddle_stone', 'poet_pedestal',
+      'fiddle_stone', 'poet_pedestal', 'celtic_cross_stone', 'open_book_stone',
     ],
   },
   'props.glb': {
-    maxKB: 450,
+    maxKB: 750,
     roots: [
       'autumn_oak', 'pine_tree', 'weeping_willow', 'cypress',
       'lantern_post', 'iron_fence', 'stone_bench', 'chisel_bench',
       'wild_weeds', 'candle_offering',
+      'stone_fountain', 'hillside_chapel', 'sundial', 'weeping_angel_statue',
+      'mausoleum', 'celtic_cross_landmark', 'gazebo', 'stone_bridge',
     ],
   },
 };

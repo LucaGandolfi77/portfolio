@@ -1,13 +1,13 @@
 # Spoon River: Voices on the Hill
 
 <!-- versioning:start -->
-**Versione:** `1.0.0`<br>
+**Versione:** `1.1.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-05
 
 ## Current Version
 
-`1.0.0`
+`1.1.0`
 
 See [CHANGELOG.md](./CHANGELOG.md) for the release history.
 <!-- versioning:end -->

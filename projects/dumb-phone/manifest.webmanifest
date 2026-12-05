@@ -2,7 +2,7 @@
   "id": "./",
   "name": "DUMB//PHONE — Classic Feature Phone",
   "short_name": "DUMB//PHONE",
-  "description": "A tiny monochrome feature phone in your browser: T9 SMS, contacts, calls, Snake, clock, calculator and settings. Offline PWA.",
+  "description": "A tiny monochrome feature phone in your browser: T9 SMS, contacts, calls, Notes, Calendar, Converter, Flashlight, a five-game hub (Snake, Tetris, Memory, Pong, Invaders), clock, calculator and settings. Offline PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

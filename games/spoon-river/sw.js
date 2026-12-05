@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "spoon-river";
-const __VERSIONED_APP_VERSION = "1.0.0";
+const __VERSIONED_APP_VERSION = "1.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -19,6 +19,7 @@ const ASSETS = [
   './icons/icon.svg',
   './src/main.js',
   './src/data/anthology.js',
+  './src/data/poems-data.js',
   './src/world/layout.js',
   './src/world/state.js',
   './src/render/assets.js',

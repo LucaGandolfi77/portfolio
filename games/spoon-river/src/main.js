@@ -1,6 +1,6 @@
 /* Spoon River: Voices on the Hill — Main Game Controller & PWA Entry */
 import { registerSW } from '../../_kit/pwa.js';
-import { DISTRICT_BY_ID, MONUMENT_BY_ID, THREADS } from './data/anthology.js';
+import { DISTRICT_BY_ID, MONUMENT_BY_ID } from './data/anthology.js';
 import { createAudio } from './audio/sound.js';
 import { createCemeteryScene } from './render/scene.js';
 import { createInput } from './ui/input.js';
@@ -19,10 +19,30 @@ const districtHudEl = document.getElementById('hud-district');
 const guideBanner = document.getElementById('guide-banner');
 const guideLabel = document.getElementById('guide-label');
 const guideClearBtn = document.getElementById('guide-clear');
+
+// Pilgrimage Mission HUD Clue Card
+const missionCard = document.getElementById('mission-hud');
+const missionToggleBtn = document.getElementById('mission-hud-toggle');
+const missionBody = document.getElementById('mission-hud-body');
+const missionStepEl = document.getElementById('mission-hud-step');
+const missionTargetEl = document.getElementById('mission-hud-target');
+const missionCluesEl = document.getElementById('mission-hud-clues');
+const missionHintBtn = document.getElementById('mission-hud-hint');
+const missionOpenBtn = document.getElementById('mission-hud-open');
+
+// Proximity Prompt & Seated Bench Bar
 const promptBtn = document.getElementById('prompt');
+const promptIcon = document.getElementById('prompt-icon');
 const promptName = document.getElementById('prompt-name');
 const promptSub = document.getElementById('prompt-sub');
+const benchBar = document.getElementById('bench-bar');
+const benchTitle = document.getElementById('bench-title');
+const benchNote = document.getElementById('bench-note');
+const benchReadBtn = document.getElementById('bench-read-book');
+const benchStandBtn = document.getElementById('bench-stand');
+
 const toastEl = document.getElementById('toast');
+const bookBtn = document.getElementById('btn-book');
 const mapBtn = document.getElementById('btn-map');
 const atmoBtn = document.getElementById('btn-atmo');
 const soundBtn = document.getElementById('btn-sound');
@@ -40,32 +60,49 @@ function showToast(msg) {
   toastTimer = setTimeout(() => {
     toastEl.classList.remove('show');
     setTimeout(() => { toastEl.hidden = true; }, 350);
-  }, 3600);
+  }, 4000);
 }
 
 const ATMO_CYCLE = ['dusk', 'night', 'dawn'];
 const ATMO_LABELS = { dusk: '🌆 Dusk', night: '🌙 Night', dawn: '🌅 Dawn' };
 
+let sceneCtrl = null;
+let inputCtrl = null;
+let nearInteract = null;
+let missionCollapsed = false;
+
+function syncMissionHud() {
+  const target = state.missionTarget;
+  if (state.missionComplete || !target) {
+    missionStepEl.textContent = `Pilgrimage Complete · ${state.totalCount}/${state.totalCount}`;
+    missionTargetEl.textContent = 'Every poem read in order!';
+    missionCluesEl.innerHTML = '<li>Rest on any stone bench and open the Book to reread the whole Anthology.</li>';
+    missionHintBtn.hidden = true;
+    return;
+  }
+  missionStepEl.textContent = `Pilgrimage · #${target.index} of ${state.totalCount}`;
+  missionTargetEl.textContent = target.name;
+  const clues = target.clues.slice(0, state.missionHintLevel + 1);
+  missionCluesEl.innerHTML = clues.map(c => `<li>${c}</li>`).join('');
+  missionHintBtn.hidden = state.missionHintLevel >= 2;
+  missionHintBtn.textContent = state.missionHintLevel === 0 ? '+ More Clues' : '+ Poetic Whisper';
+}
+
 function syncHud() {
-  countEl.textContent = `${state.readCount} / ${state.totalCount} Voices`;
+  countEl.textContent = `${state.readCount} / ${state.totalCount} Book Unlocked`;
   atmoBtn.textContent = ATMO_LABELS[state.atmosphere] || '🌆 Dusk';
   soundBtn.textContent = state.sound ? '🔊 Sound' : '🔇 Muted';
   soundBtn.setAttribute('aria-pressed', String(state.sound));
 
   if (state.guidedId && MONUMENT_BY_ID[state.guidedId]) {
     guideBanner.hidden = false;
-    guideLabel.textContent = `Lantern guiding to ${MONUMENT_BY_ID[state.guidedId].name}`;
+    guideLabel.textContent = `Spirit motes guiding to #${MONUMENT_BY_ID[state.guidedId].index} ${MONUMENT_BY_ID[state.guidedId].name}`;
   } else {
     guideBanner.hidden = true;
   }
+  syncMissionHud();
+  updatePrompt(nearInteract);
 }
-state.subscribe(syncHud);
-state.subscribe(() => updatePrompt(nearMonument));
-syncHud();
-
-let sceneCtrl = null;
-let inputCtrl = null;
-let nearMonument = null;
 
 function syncModalBlock() {
   const blocked = !titleOverlay.hidden || reader.isOpen || journal.isOpen;
@@ -77,24 +114,32 @@ function openMonument(id) {
   if (!m) return;
   audio.unlock();
   const prevCompleted = new Set(state.completedThreads().map(t => t.id));
-  const isNew = state.markRead(id);
-  audio.playOpenTomb(isNew);
+  const { isNew, missionAdvanced, missionComplete } = state.markRead(id);
+  audio.playOpenTomb(isNew || missionAdvanced);
   sceneCtrl?.startReading(id);
-  reader.open(id);
+  reader.open(id, { missionAdvanced });
   syncModalBlock();
 
-  if (isNew) {
+  if (missionComplete && missionAdvanced) {
+    setTimeout(() => {
+      audio.playThreadComplete();
+      showToast(`Pilgrimage complete! All ${state.totalCount} poems read in order.`);
+    }, 650);
+  } else if (missionAdvanced) {
+    const next = state.missionTarget;
+    setTimeout(() => {
+      audio.playThreadComplete();
+      if (next) showToast(`Pilgrimage #${m.index} complete! Next clue: #${next.index} ${next.name}.`);
+    }, 650);
+  } else if (isNew) {
     const newlyCompleted = state.completedThreads().filter(t => !prevCompleted.has(t.id));
     if (newlyCompleted.length) {
       setTimeout(() => {
         audio.playThreadComplete();
-        showToast(`Thread uncovered: ${newlyCompleted[0].title}`);
+        showToast(`Story thread uncovered: ${newlyCompleted[0].title}`);
       }, 650);
-    } else if (state.readCount === state.totalCount) {
-      setTimeout(() => {
-        audio.playThreadComplete();
-        showToast('All 23 voices on Oak Hill have been heard.');
-      }, 700);
+    } else {
+      showToast(`Page #${m.index} (${m.name}) unlocked in the Book!`);
     }
   }
 }
@@ -124,6 +169,10 @@ const reader = createReader(state, {
   onStopSpeak() {
     audio.stopSpeaking();
   },
+  onOpenBook(pageIndex) {
+    journal.open('book', pageIndex);
+    syncModalBlock();
+  },
 });
 
 const journal = createJournal(state, {
@@ -137,30 +186,97 @@ const journal = createJournal(state, {
     sceneCtrl?.teleportNear(id);
     showToast(`Walked to ${MONUMENT_BY_ID[id]?.name}.`);
   },
-  onReadPoem(id) {
-    openMonument(id);
+  onSpeak(monument, onEnd) {
+    audio.speakPoem(monument, onEnd);
+  },
+  onStopSpeak() {
+    audio.stopSpeaking();
   },
   onClose() {
     syncModalBlock();
   },
 });
 
-function updatePrompt(m) {
-  nearMonument = m;
-  if (!m || !titleOverlay.hidden || reader.isOpen || journal.isOpen) {
+function updatePrompt(inter) {
+  nearInteract = inter;
+  if (!inter || !titleOverlay.hidden || reader.isOpen || journal.isOpen || sceneCtrl?.isSitting) {
     promptBtn.hidden = true;
     return;
   }
+  if (inter.kind === 'bench') {
+    const b = inter.data;
+    promptIcon.textContent = '🪑';
+    promptName.textContent = b.name;
+    promptSub.textContent = 'Sit & Rest on Bench [E]';
+    promptBtn.classList.add('bench-prompt');
+    promptBtn.hidden = false;
+    return;
+  }
+  const m = inter.data;
   const read = state.isRead(m.id);
-  const dist = DISTRICT_BY_ID[m.district];
-  promptName.textContent = m.name;
-  promptSub.textContent = read ? `${m.epithet} · Read again [E]` : `Unread epitaph · Read [E]`;
-  if (dist) districtHudEl.textContent = dist.name;
+  const isNext = state.missionTarget?.id === m.id;
+  promptIcon.textContent = isNext ? '🧭' : '🕯';
+  promptName.textContent = `#${m.index} ${m.name}`;
+  promptSub.textContent = isNext
+    ? 'Pilgrimage Target · Read Epitaph [E]'
+    : (read ? 'Unlocked in Book · Read again [E]' : 'Sealed Page · Read Epitaph [E]');
+  promptBtn.classList.remove('bench-prompt');
   promptBtn.hidden = false;
 }
 
+function updateBenchBar(bench) {
+  if (!bench) {
+    benchBar.hidden = true;
+    return;
+  }
+  benchTitle.textContent = `Resting on ${bench.name}`;
+  benchNote.textContent = bench.viewNote;
+  benchBar.hidden = false;
+  promptBtn.hidden = true;
+}
+
 promptBtn.addEventListener('click', () => {
-  if (nearMonument) openMonument(nearMonument.id);
+  if (!nearInteract) return;
+  if (nearInteract.kind === 'bench') sceneCtrl?.sitOnBench(nearInteract.data.id);
+  else openMonument(nearInteract.data.id);
+});
+
+benchReadBtn.addEventListener('click', () => {
+  audio.unlock();
+  journal.open('book');
+  syncModalBlock();
+});
+
+benchStandBtn.addEventListener('click', () => {
+  sceneCtrl?.standUp();
+});
+
+missionToggleBtn.addEventListener('click', () => {
+  missionCollapsed = !missionCollapsed;
+  missionBody.hidden = missionCollapsed;
+  missionToggleBtn.textContent = missionCollapsed ? '▸' : '▾';
+  missionToggleBtn.setAttribute('aria-expanded', String(!missionCollapsed));
+});
+
+missionHintBtn.addEventListener('click', () => {
+  state.revealNextHint();
+});
+
+missionOpenBtn.addEventListener('click', () => {
+  audio.unlock();
+  reader.close();
+  journal.open('mission');
+  syncModalBlock();
+});
+
+bookBtn.addEventListener('click', () => {
+  audio.unlock();
+  if (journal.isOpen) journal.close();
+  else {
+    reader.close();
+    journal.open('book');
+    syncModalBlock();
+  }
 });
 
 mapBtn.addEventListener('click', () => {
@@ -186,6 +302,9 @@ soundBtn.addEventListener('click', () => {
 
 guideClearBtn.addEventListener('click', () => state.setGuided(null));
 
+state.subscribe(syncHud);
+syncHud();
+
 startBtn.addEventListener('click', () => {
   audio.unlock();
   state.markStarted();
@@ -193,17 +312,21 @@ startBtn.addEventListener('click', () => {
   hud.hidden = false;
   syncModalBlock();
   if (state.readCount === 0) {
-    state.setGuided('the-hill');
-    showToast('Approach the Oak Hill Cemetery arch to read "The Hill".');
+    showToast('Begin your Pilgrimage at the Oak Hill Iron Arch (#1 The Hill).');
   }
 });
 
-// Boot 3D Blender scene & animation loop
+// Boot expanded 3D Blender scene & animation loop
 (async function boot() {
   try {
     sceneCtrl = await createCemeteryScene(canvas, state, {
-      onNearMonument: m => updatePrompt(m),
+      onNearInteractable: inter => updatePrompt(inter),
       onArriveMonument: id => openMonument(id),
+      onSitChange: bench => updateBenchBar(bench),
+      onDistrictChange: distId => {
+        const d = DISTRICT_BY_ID[distId];
+        if (d) districtHudEl.textContent = d.name;
+      },
       onFootstep: surface => audio.playFootstep(surface),
     });
 
@@ -215,7 +338,13 @@ startBtn.addEventListener('click', () => {
         sceneCtrl.handleTap(x, y);
       },
       onInteract: () => {
-        if (nearMonument) openMonument(nearMonument.id);
+        if (sceneCtrl.isSitting) {
+          sceneCtrl.standUp();
+          return;
+        }
+        if (!nearInteract) return;
+        if (nearInteract.kind === 'bench') sceneCtrl.sitOnBench(nearInteract.data.id);
+        else openMonument(nearInteract.data.id);
       },
       onToggleMap: () => {
         if (!titleOverlay.hidden) return;
@@ -229,13 +358,31 @@ startBtn.addEventListener('click', () => {
       onEscape: () => {
         if (reader.isOpen) reader.close();
         else if (journal.isOpen) journal.close();
+        else if (sceneCtrl.isSitting) sceneCtrl.standUp();
       },
+    });
+
+    // Keyboard shortcut 'B' or 'J' for opening the Spoon River Book Journal
+    window.addEventListener('keydown', e => {
+      if (!titleOverlay.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.activeElement?.tagName === 'INPUT') return;
+      if (e.key === 'b' || e.key === 'B' || e.key === 'j' || e.key === 'J') {
+        e.preventDefault();
+        if (journal.isOpen) journal.close();
+        else {
+          reader.close();
+          journal.open('book');
+          syncModalBlock();
+        }
+      }
     });
 
     syncModalBlock();
     if (loadingEl) loadingEl.hidden = true;
     startBtn.disabled = false;
-    startBtn.textContent = state.readCount > 0 ? `Return to the Hill (${state.readCount}/${state.totalCount})` : 'Enter Oak Hill Cemetery';
+    startBtn.textContent = state.readCount > 0
+      ? `Return to the Hill (${state.readCount}/${state.totalCount})`
+      : 'Enter Oak Hill Cemetery';
 
     let last = performance.now();
     function frame(now) {
@@ -243,7 +390,7 @@ startBtn.addEventListener('click', () => {
       last = now;
       const move = inputCtrl.getMoveVector();
       sceneCtrl.update(dt, move);
-      if (nearMonument && !reader.isOpen && !journal.isOpen && titleOverlay.hidden) {
+      if (nearInteract && !reader.isOpen && !journal.isOpen && titleOverlay.hidden && !sceneCtrl.isSitting) {
         promptBtn.hidden = false;
       }
       requestAnimationFrame(frame);

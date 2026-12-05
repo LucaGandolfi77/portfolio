@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#141929">
-  <meta name="description" content="Walk with a glowing brass lantern among 23 Blender-sculpted tombs of Edgar Lee Masters' Spoon River Anthology (1915). Read authentic English poems, uncover linked lives, and light vigil candles. Offline 3D PWA.">
+  <meta name="description" content="Walk with a glowing brass lantern among all 246 Blender-sculpted monuments of Edgar Lee Masters' complete Spoon River Anthology (1915/1916). Sit on stone benches, unlock every page of the Book, and follow landmark clues to read all poems in order. Offline 3D PWA.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -19,21 +19,21 @@
   <!-- Title Screen Overlay -->
   <main id="title-screen" class="overlay">
     <div class="title-card">
-      <p class="eyebrow">Edgar Lee Masters · 1915</p>
+      <p class="eyebrow">Edgar Lee Masters · Complete 1915/1916 Edition</p>
       <h1>Spoon River</h1>
       <p class="subtitle">Voices on the Hill</p>
       <blockquote class="epigraph">
         “All, all are sleeping, sleeping, sleeping on the hill.”
       </blockquote>
       <p class="lede">
-        Carry your brass lantern along the autumn paths of Oak Hill Cemetery. Approach twenty-three carved monuments—from Anne Rutledge beneath the weeds to George Gray’s marble boat with its furled sail—and hear the unvarnished English poems of Spoon River.
+        Carry your brass lantern across the complete Oak Hill Cemetery—all <strong>246 poems</strong> from <em>The Hill</em> to the <em>Epilogue</em>. Follow landmark clues past the stone fountain, hillside chapel, weeping angel, cypresses, and river pavilion to read the entire book in order, rest on stone benches, and unlock every sealed page of your Anthology.
       </p>
-      <p id="loading" class="loading-note">Carving monuments &amp; lighting the lantern…</p>
+      <p id="loading" class="loading-note">Carving 246 monuments &amp; lighting the lantern…</p>
       <div class="title-actions">
         <button type="button" id="start-btn" class="btn primary big" disabled>Preparing the Hill…</button>
       </div>
       <p class="controls-hint">
-        Walk: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows / Click ground · Orbit: Drag · Read: <kbd>E</kbd> or Tap tomb · Map: <kbd>M</kbd>
+        Walk: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Click ground · Read or Sit: <kbd>E</kbd> · Book: <kbd>B</kbd> · Map: <kbd>M</kbd> · Orbit: Drag
       </p>
       <footer class="title-footer">
         <a href="../../games.html">← Back to Games Archive</a>
@@ -45,12 +45,34 @@
   <!-- Live In-Game HUD -->
   <div id="hud" hidden>
     <header class="hud-top">
-      <div class="hud-pill hud-brand">
-        <strong id="hud-district">The Hill Gate &amp; Old Row</strong>
-        <span id="hud-count">0 / 23 Voices</span>
+      <div class="hud-left-stack">
+        <div class="hud-pill hud-brand">
+          <strong id="hud-district">The Hill Gate &amp; Cypress Avenue</strong>
+          <span id="hud-count">0 / 246 Book Unlocked</span>
+        </div>
+
+        <!-- Sequential Pilgrimage Mission Clue Tracker -->
+        <aside id="mission-hud" class="mission-hud" aria-label="Pilgrimage mission clues">
+          <div class="mission-hud-head">
+            <div>
+              <span id="mission-hud-step" class="mission-step-lbl">Pilgrimage · #1 of 246</span>
+              <strong id="mission-hud-target">The Hill</strong>
+            </div>
+            <button type="button" id="mission-hud-toggle" class="mini-icon" aria-expanded="true" aria-label="Toggle mission clues">▾</button>
+          </div>
+          <div id="mission-hud-body" class="mission-hud-body">
+            <ul id="mission-hud-clues" class="hud-clue-list"></ul>
+            <div class="mission-hud-actions">
+              <button type="button" id="mission-hud-hint" class="mini-btn">+ More Clues</button>
+              <button type="button" id="mission-hud-open" class="mini-btn">Pilgrimage ↗</button>
+            </div>
+          </div>
+        </aside>
       </div>
+
       <div class="hud-controls">
-        <button type="button" id="btn-map" class="hud-btn" title="Map &amp; Journal [M]">🗺 Map &amp; Journal</button>
+        <button type="button" id="btn-book" class="hud-btn" title="Spoon River Book Journal [B]">📖 Book</button>
+        <button type="button" id="btn-map" class="hud-btn" title="Landmark Map [M]">🗺 Map</button>
         <button type="button" id="btn-atmo" class="hud-btn" title="Switch Time of Day">🌆 Dusk</button>
         <button type="button" id="btn-sound" class="hud-btn" aria-pressed="true" title="Toggle Ambient Audio">🔊 Sound</button>
       </div>
@@ -62,13 +84,26 @@
       <button type="button" id="guide-clear" aria-label="Stop lantern guide">✕</button>
     </div>
 
+    <!-- Proximity Prompt (Tomb or Stone Bench) -->
     <button type="button" id="prompt" class="tomb-prompt" hidden>
-      <span class="prompt-icon" aria-hidden="true">🕯</span>
+      <span id="prompt-icon" class="prompt-icon" aria-hidden="true">🕯</span>
       <span class="prompt-text">
         <strong id="prompt-name">The Hill</strong>
         <small id="prompt-sub">Read Epitaph [E]</small>
       </span>
     </button>
+
+    <!-- Resting on Stone Bench Bar -->
+    <div id="bench-bar" class="bench-bar" hidden role="status">
+      <div class="bench-info">
+        <strong id="bench-title">Resting on Stone Bench</strong>
+        <small id="bench-note">Listening to the autumn wind across Oak Hill.</small>
+      </div>
+      <div class="bench-actions">
+        <button type="button" id="bench-read-book" class="btn small primary">📖 Read Anthology</button>
+        <button type="button" id="bench-stand" class="btn small">Stand Up [E]</button>
+      </div>
+    </div>
 
     <p id="toast" class="toast" hidden role="status" aria-live="polite"></p>
   </div>
@@ -81,7 +116,10 @@
     <article class="reader-card">
       <header class="reader-head">
         <div>
-          <span id="reader-district" class="pill">Oak Hill</span>
+          <div class="reader-badges">
+            <span id="reader-district" class="pill">Oak Hill</span>
+            <span id="reader-book-num" class="book-folio-pill">Book #1 of 246</span>
+          </div>
           <h2 id="reader-title">George Gray</h2>
           <p id="reader-epithet" class="epithet">The Boat with a Furled Sail</p>
         </div>
@@ -89,6 +127,8 @@
       </header>
 
       <div class="reader-scroll">
+        <div id="reader-mission-note" class="mission-banner" hidden></div>
+
         <div class="carved-plaque">
           <span class="carved-label">Chiseled on the Stone</span>
           <p id="reader-carved"></p>
@@ -98,7 +138,7 @@
 
         <div id="reader-poem" class="poem-body"></div>
 
-        <section class="connections-box" aria-label="Connected voices in Spoon River">
+        <section id="reader-links-box" class="connections-box" aria-label="Connected voices in Spoon River">
           <h3>Echoes on the Hill</h3>
           <div id="reader-links" class="voice-links"></div>
         </section>
@@ -107,40 +147,55 @@
       <footer class="reader-foot">
         <button type="button" id="reader-candle" class="btn primary">🕯 Leave Candle &amp; Wildflowers</button>
         <button type="button" id="reader-speak" class="btn">♪ Hear Voice</button>
+        <button type="button" id="reader-open-book" class="btn">📖 View in Book</button>
       </footer>
     </article>
   </div>
 
-  <!-- Map & Journal of Oak Hill -->
+  <!-- Complete Book Edition Journal, Pilgrimage Mission & Landmark Map -->
   <div id="journal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="journal-title">
-    <div class="journal-card">
+    <div class="journal-card wide">
       <header class="journal-head">
         <div>
-          <h2 id="journal-title">Chronicle of Oak Hill</h2>
-          <p id="journal-progress" class="muted">0 of 23 Voices Heard</p>
+          <h2 id="journal-title">Spoon River Anthology</h2>
+          <p id="journal-progress" class="muted">0 / 246 Unlocked in Book</p>
         </div>
         <button type="button" id="journal-close" class="icon-close" aria-label="Close journal">✕</button>
       </header>
 
       <nav class="journal-tabs" role="tablist">
-        <button type="button" role="tab" data-jtab="map" aria-selected="true" class="active">Cemetery Map</button>
-        <button type="button" role="tab" data-jtab="voices" aria-selected="false">Threads &amp; Voices</button>
+        <button type="button" role="tab" data-jtab="book" aria-selected="true" class="active">📖 The Book (246)</button>
+        <button type="button" role="tab" data-jtab="mission" aria-selected="false">🧭 Pilgrimage Mission</button>
+        <button type="button" role="tab" data-jtab="map" aria-selected="false">🗺 Landmark Map</button>
       </nav>
 
-      <div id="jtab-map" class="jtab">
-        <div class="map-wrap">
-          <svg id="hill-map" viewBox="0 0 420 420" role="img" aria-label="Interactive map of Oak Hill Cemetery"></svg>
+      <!-- Tab 1: Complete Book (only visited poems unlocked & visible) -->
+      <div id="jtab-book" class="jtab">
+        <div class="book-shell">
+          <aside class="book-toc">
+            <input type="search" id="book-search" class="book-search" placeholder="Search poem or #…" autocomplete="off">
+            <div class="book-filters">
+              <button type="button" data-bfilter="all" class="active">All</button>
+              <button type="button" data-bfilter="unlocked">Unlocked</button>
+              <button type="button" data-bfilter="locked">Locked</button>
+            </div>
+            <div id="book-list" class="book-list"></div>
+          </aside>
+          <article id="book-page" class="book-page"></article>
         </div>
-        <div id="map-detail" class="map-detail"></div>
       </div>
 
-      <div id="jtab-voices" class="jtab" hidden>
-        <section class="journal-scroll">
-          <h3 class="section-label">Interwoven Stories of Spoon River</h3>
-          <div id="threads-list" class="threads-list"></div>
-          <h3 class="section-label">All Monuments by District</h3>
-          <div id="voices-list"></div>
-        </section>
+      <!-- Tab 2: Sequential Pilgrimage Mission (Read All in Order by Clues) -->
+      <div id="jtab-mission" class="jtab" hidden>
+        <div id="mission-panel" class="journal-scroll"></div>
+      </div>
+
+      <!-- Tab 3: Landmark Map -->
+      <div id="jtab-map" class="jtab" hidden>
+        <div class="map-wrap">
+          <svg id="hill-map" viewBox="0 0 480 440" role="img" aria-label="Interactive landmark map of Oak Hill Cemetery"></svg>
+        </div>
+        <div id="map-detail" class="map-detail"></div>
       </div>
     </div>
   </div>
