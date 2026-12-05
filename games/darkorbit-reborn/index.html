@@ -30,10 +30,13 @@
 
     <!-- Start / Pilot Creation Screen -->
     <div id="startScreen" class="overlay-screen hidden">
-      <div class="glass-card start-card">
-        <div class="row-between">
-          <h1 class="brand" data-i18n="gameTitle">DARKORBIT REBORN</h1>
-          <button id="btnStartLang" class="pill-btn">EN / IT</button>
+      <div class="glass-card start-card holo-3d">
+        <div class="start-hero-3d">
+          <img src="./assets/ui/start_backdrop.png" alt="DarkOrbit Reborn 3D Flagship Vista">
+          <div class="start-hero-overlay">
+            <h1 class="brand" data-i18n="gameTitle">DARKORBIT REBORN</h1>
+            <button id="btnStartLang" class="pill-btn">EN / IT</button>
+          </div>
         </div>
         <p class="muted" data-i18n="subtitle">Unified 2.5D Space MMO · Blender 3D</p>
 
@@ -90,7 +93,7 @@
           <div class="cur-row">
             <span>🪙 <strong id="valCredits">0</strong></span>
             <span>💎 <strong id="valUridium">0</strong></span>
-            <span>📦 <strong id="valCargo">0/0</strong></span>
+            <span>⚡ <strong id="valEnergyHud">20</strong></span>
           </div>
         </div>
 
@@ -183,7 +186,7 @@
             <button class="tab-btn" data-tab="shop">🛒 <span data-i18n="shop">Shop</span></button>
             <button class="tab-btn" data-tab="auction">⚖️ <span data-i18n="auction">Auction</span></button>
             <button class="tab-btn" data-tab="starmap">🗺️ <span data-i18n="starMap">Star Map</span></button>
-            <button class="tab-btn" data-tab="ore">⚗️ <span data-i18n="oreSkylab">Ore & Skylab</span></button>
+            <button class="tab-btn" data-tab="ore">⚙️ <span data-i18n="upgradesSkylab">Upgrades & Skylab</span></button>
             <button class="tab-btn" data-tab="pilot">🤖 <span data-i18n="pilotPet">Pilot & P.E.T.</span></button>
             <button class="tab-btn" data-tab="cbs">🏰 <span data-i18n="cbsTab">Clan Station</span></button>
             <button class="tab-btn" data-tab="events">⚔️ <span data-i18n="events">Events</span></button>

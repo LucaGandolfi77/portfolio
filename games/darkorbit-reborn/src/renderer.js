@@ -4,7 +4,7 @@
 import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { clone as cloneSkinned } from '../../_vendor/three-addons/SkeletonUtils.js';
-import { DRONE_DESIGNS, FACTIONS, MAPS, ORES, SHIP_SKINS, WORLD } from './data.js';
+import { DRONE_DESIGNS, FACTIONS, MAPS, SHIP_SKINS, WORLD } from './data.js';
 
 export const WORLD_SCALE = 0.05; // 3600x2600 -> 180x130 Three.js units
 
@@ -49,11 +49,7 @@ const MODEL_PATHS = {
   planet_earth: './assets/models/structures/planet_earth.glb',
   planet_venus: './assets/models/structures/planet_venus.glb',
   planet_nebula:'./assets/models/structures/planet_nebula.glb',
-  asteroid_prometium: './assets/models/props/asteroid_prometium.glb',
-  asteroid_endurium:  './assets/models/props/asteroid_endurium.glb',
-  asteroid_terbium:   './assets/models/props/asteroid_terbium.glb',
-  asteroid_palladium: './assets/models/props/asteroid_palladium.glb',
-  asteroid_seprom:    './assets/models/props/asteroid_seprom.glb',
+  hangar_bay:   './assets/models/structures/hangar_bay.glb',
   bonus_box:          './assets/models/props/bonus_box.glb',
   cargo_box:          './assets/models/props/cargo_box.glb',
   instant_shield:     './assets/models/vfx/instant_shield.glb',
@@ -536,11 +532,6 @@ export class SpaceRenderer {
       this._syncEntity(a.id, a.model, a.x, a.y, a.angle, 0, a.size / 22, dt, a.attackAnim > 0 ? 2.4 : 1.0);
     }
 
-    for (const ast of state.asteroids) {
-      activeIds.add(ast.id);
-      this._syncEntity(ast.id, `asteroid_${ast.ore}`, ast.x, ast.y, 0, 0, 1.1, dt, 0.6);
-    }
-
     for (const box of state.boxes) {
       activeIds.add(box.id);
       const mKey = box.kind === 'cargoBox' ? 'cargo_box' : 'bonus_box';
@@ -561,8 +552,7 @@ export class SpaceRenderer {
       || (lv && state.targetId === lv.id ? lv : null)
       || (lv ? lv.segments.find((sg) => sg.alive && sg.id === state.targetId) : null)
       || state.aliens.find((a) => a.id === state.targetId)
-      || state.pilots.find((pl) => pl.id === state.targetId)
-      || state.asteroids.find((a) => a.id === state.targetId);
+      || state.pilots.find((pl) => pl.id === state.targetId);
     if (tgt) {
       this.reticle.visible = true;
       this.reticle.position.set(tgt.x * WORLD_SCALE, 0.05, tgt.y * WORLD_SCALE);
@@ -805,14 +795,18 @@ export class SpaceRenderer {
       ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
     }
 
-    if (state.targetId) {
-      const ast = state.asteroids.find((x) => x.id === state.targetId);
-      if (ast) {
-        const sc = this._project(ast.x, ast.y, 1.5);
-        if (sc.visible) {
-          ctx.fillStyle = ORES[ast.ore]?.color || '#facc15';
-          ctx.fillText(ORES[ast.ore]?.name || ast.ore, sc.x, sc.y - 12);
-        }
+    // Player Pilot Nameplate underneath the ship
+    if (state.player?.alive) {
+      const pSc = this._project(state.player.x, state.player.y, -0.35);
+      if (pSc.visible) {
+        const tag = `[${state.faction.toUpperCase()}] ${state.callsign}`;
+        ctx.font = '700 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        const tw = ctx.measureText(tag).width + 12;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        ctx.fillRect(pSc.x - tw / 2, pSc.y + 14, tw, 17);
+        ctx.fillStyle = FACTIONS[state.faction]?.color || '#38bdf8';
+        ctx.fillText(tag, pSc.x, pSc.y + 27);
       }
     }
 
@@ -1041,16 +1035,13 @@ export class SpaceRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // Asteroids, Boxes, Mines
-    for (const ast of state.asteroids) {
-      ctx.fillStyle = ORES[ast.ore]?.color || '#94a3b8';
-      ctx.beginPath();
-      ctx.arc(ast.x, ast.y, 12, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Boxes & Mines (zero raw ores/asteroids on map)
     for (const b of state.boxes) {
       ctx.fillStyle = b.kind === 'pirateBootyBox' ? '#facc15' : '#38bdf8';
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1;
       ctx.fillRect(b.x - 6, b.y - 6, 12, 12);
+      ctx.strokeRect(b.x - 6, b.y - 6, 12, 12);
     }
     for (const mn of state.mines || []) {
       ctx.fillStyle = '#ef4444';
@@ -1059,22 +1050,102 @@ export class SpaceRenderer {
       ctx.fill();
     }
 
-    // Flat 2D ship helper
-    const drawFlatShip = (x, y, ang, size, fill, stroke) => {
+    // Detailed multi-layer 2D ship vector renderer per ship class
+    const drawDetailed2DShip = (x, y, ang, size, fill, stroke, shipId = 'phoenix', boosting = false) => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(ang);
-      ctx.fillStyle = fill;
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1.6;
+
+      // Engine thruster flame glow
+      const flameLen = boosting ? size * 0.95 : size * 0.45;
+      ctx.fillStyle = boosting ? '#fde047' : '#38bdf8';
+      ctx.globalAlpha = 0.85;
       ctx.beginPath();
-      ctx.moveTo(size, 0);
-      ctx.lineTo(-size * 0.8, -size * 0.72);
-      ctx.lineTo(-size * 0.45, 0);
-      ctx.lineTo(-size * 0.8, size * 0.72);
+      ctx.moveTo(-size * 0.55, -size * 0.22);
+      ctx.lineTo(-size * 0.55 - flameLen, 0);
+      ctx.lineTo(-size * 0.55, size * 0.22);
       ctx.closePath();
       ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.8;
+
+      if (shipId === 'goliath') {
+        // Iconic broad curved Goliath wings + twin mandibles
+        ctx.beginPath();
+        ctx.moveTo(size * 1.15, 0);
+        ctx.lineTo(size * 0.35, -size * 0.42);
+        ctx.lineTo(-size * 0.15, -size * 1.05);
+        ctx.lineTo(-size * 0.85, -size * 0.78);
+        ctx.lineTo(-size * 0.55, -size * 0.28);
+        ctx.lineTo(-size * 0.78, 0);
+        ctx.lineTo(-size * 0.55, size * 0.28);
+        ctx.lineTo(-size * 0.85, size * 0.78);
+        ctx.lineTo(-size * 0.15, size * 1.05);
+        ctx.lineTo(size * 0.35, size * 0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (shipId === 'citadel' || shipId === 'bigboy' || shipId === 'hecate') {
+        // Heavy armored twin-hull cruiser silhouette
+        ctx.beginPath();
+        ctx.moveTo(size * 1.1, -size * 0.28);
+        ctx.lineTo(size * 1.1, size * 0.28);
+        ctx.lineTo(size * 0.3, size * 0.85);
+        ctx.lineTo(-size * 0.92, size * 0.82);
+        ctx.lineTo(-size * 0.72, size * 0.32);
+        ctx.lineTo(-size * 0.72, -size * 0.32);
+        ctx.lineTo(-size * 0.92, -size * 0.82);
+        ctx.lineTo(size * 0.3, -size * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (shipId === 'vengeance' || shipId === 'piranha') {
+        // Sleek razor-dart interceptor with swept forward winglets
+        ctx.beginPath();
+        ctx.moveTo(size * 1.25, 0);
+        ctx.lineTo(size * 0.15, -size * 0.35);
+        ctx.lineTo(size * 0.42, -size * 0.85);
+        ctx.lineTo(-size * 0.88, -size * 0.62);
+        ctx.lineTo(-size * 0.52, 0);
+        ctx.lineTo(-size * 0.88, size * 0.62);
+        ctx.lineTo(size * 0.42, size * 0.85);
+        ctx.lineTo(size * 0.15, size * 0.35);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Classic twin-fin interceptor (Phoenix / Liberator)
+        ctx.beginPath();
+        ctx.moveTo(size * 1.12, 0);
+        ctx.lineTo(-size * 0.25, -size * 0.82);
+        ctx.lineTo(-size * 0.85, -size * 0.62);
+        ctx.lineTo(-size * 0.48, 0);
+        ctx.lineTo(-size * 0.85, size * 0.62);
+        ctx.lineTo(-size * 0.25, size * 0.82);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Hull accent center stripe + glowing cockpit canopy + twin wingtip laser barrels
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.55, 0);
+      ctx.lineTo(-size * 0.45, 0);
+      ctx.moveTo(size * 0.35, -size * 0.48);
+      ctx.lineTo(size * 0.78, -size * 0.48);
+      ctx.moveTo(size * 0.35, size * 0.48);
+      ctx.lineTo(size * 0.78, size * 0.48);
       ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(size * 0.22, 0, size * 0.28, size * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     };
 
@@ -1100,28 +1171,41 @@ export class SpaceRenderer {
       ctx.translate(a.x, a.y);
       ctx.rotate(a.angle);
       if (a.typeId === 'cubikon') {
-        ctx.fillStyle = '#475569';
+        ctx.fillStyle = '#334155';
         ctx.strokeStyle = '#f472b6';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2.4;
         ctx.fillRect(-18, -18, 36, 36);
         ctx.strokeRect(-18, -18, 36, 36);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-7, -7, 14, 14);
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(-12, -12, 24, 24);
       } else if (['interceptor', 'barracuda', 'saboteur', 'annihilator', 'battleray'].includes(a.typeId)) {
-        // Sharp dark/crimson pirate ship 2D silhouette
-        const r = Math.max(12, a.size * 0.55);
-        ctx.fillStyle = '#111827';
+        // Detailed obsidian/crimson pirate warship 2D silhouette
+        const r = Math.max(12, a.size * 0.58);
+        ctx.fillStyle = '#0f172a';
         ctx.strokeStyle = a.typeId === 'battleray' ? '#facc15' : '#ef4444';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(r * 1.3, 0);
-        ctx.lineTo(-r * 0.7, -r * 0.9);
-        ctx.lineTo(-r * 0.3, 0);
-        ctx.lineTo(-r * 0.7, r * 0.9);
+        ctx.moveTo(r * 1.35, 0);
+        ctx.lineTo(r * 0.2, -r * 0.42);
+        ctx.lineTo(-r * 0.65, -r * 0.98);
+        ctx.lineTo(-r * 0.9, -r * 0.42);
+        ctx.lineTo(-r * 0.35, 0);
+        ctx.lineTo(-r * 0.9, r * 0.42);
+        ctx.lineTo(-r * 0.65, r * 0.98);
+        ctx.lineTo(r * 0.2, r * 0.42);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.ellipse(r * 0.32, 0, r * 0.25, r * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
       } else if (a.typeId === 'kristallin' || a.typeId === 'kristallon') {
-        const r = Math.max(10, a.size * 0.48);
-        ctx.fillStyle = '#0284c7';
+        const r = Math.max(11, a.size * 0.5);
+        ctx.fillStyle = '#0369a1';
         ctx.strokeStyle = '#7dd3fc';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
@@ -1133,19 +1217,36 @@ export class SpaceRenderer {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      } else {
-        const r = Math.max(9, a.size * 0.45);
-        ctx.fillStyle = a.typeId === 'protegit' ? '#f472b6' : '#f87171';
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 1.4;
+        // Inner crystalline facet core
+        ctx.fillStyle = '#e0f2fe';
         ctx.beginPath();
-        ctx.moveTo(r, 0);
-        ctx.lineTo(-r * 0.7, -r * 0.7);
-        ctx.lineTo(-r, 0);
-        ctx.lineTo(-r * 0.7, r * 0.7);
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
+          if (i === 0) ctx.moveTo(Math.cos(ang) * r * 0.48, Math.sin(ang) * r * 0.48);
+          else ctx.lineTo(Math.cos(ang) * r * 0.48, Math.sin(ang) * r * 0.48);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Detailed bio-mech alien craft with wing fins & glowing core eye
+        const r = Math.max(10, a.size * 0.48);
+        ctx.fillStyle = a.typeId === 'protegit' ? '#db2777' : '#b91c1c';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(r * 1.15, 0);
+        ctx.lineTo(r * 0.2, -r * 0.55);
+        ctx.lineTo(-r * 0.72, -r * 0.85);
+        ctx.lineTo(-r * 0.95, 0);
+        ctx.lineTo(-r * 0.72, r * 0.85);
+        ctx.lineTo(r * 0.2, r * 0.55);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(r * 0.15, 0, r * 0.24, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
       drawBars(a, a.name, '#cbd5e1');
@@ -1170,7 +1271,7 @@ export class SpaceRenderer {
 
     for (const pl of state.pilots) {
       const col = FACTIONS[pl.faction]?.color || '#fb923c';
-      drawFlatShip(pl.x, pl.y, pl.angle, 15, '#1e293b', col);
+      drawDetailed2DShip(pl.x, pl.y, pl.angle, 15, '#1e293b', col, pl.shipId || 'piranha', pl.cfg === 2);
       if (pl.invulnTimer > 0) {
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 2;
@@ -1181,12 +1282,12 @@ export class SpaceRenderer {
       drawBars(pl, pl.callsign, pl.faction === state.faction ? '#4ade80' : '#fb923c');
     }
 
-    // Player flat 2D ship + drones + P.E.T.
+    // Player detailed 2D ship + drones + P.E.T. + Pilot Nameplate underneath
     if (p.alive) {
       const skin = SHIP_SKINS[state.skinId] || SHIP_SKINS.default;
       const bodyCol = skin.primary || '#e2e8f0';
       const trimCol = skin.accent || FACTIONS[state.faction].color;
-      drawFlatShip(p.x, p.y, p.angle, 17, bodyCol, trimCol);
+      drawDetailed2DShip(p.x, p.y, p.angle, 18, bodyCol, trimCol, state.shipId, p.boosting || state.afterburnerTimer > 0);
       if (p.invulnTimer > 0) {
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 2.5;
@@ -1210,13 +1311,26 @@ export class SpaceRenderer {
       for (let i = 0; i < state.drones; i++) {
         const { dx, dy } = this._droneOffset(state.droneFormation, i, state.drones, state.droneAngle, p.angle);
         ctx.fillStyle = dDesign.color || '#38bdf8';
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(p.x + dx, p.y + dy, 4.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
       if (state.pet?.owned && state.pet.respawnTimer <= 0) {
-        drawFlatShip(state.pet.x, state.pet.y, state.pet.angle, 9, '#f59e0b', '#38bdf8');
+        drawDetailed2DShip(state.pet.x, state.pet.y, state.pet.angle, 9, '#f59e0b', '#38bdf8', 'phoenix', false);
       }
+
+      // Pilot Nameplate underneath your ship in 2D mode
+      const pTag = `[${state.faction.toUpperCase()}] ${state.callsign}`;
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(pTag).width + 10;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
+      ctx.fillRect(p.x - tw / 2, p.y + 22, tw, 16);
+      ctx.fillStyle = FACTIONS[state.faction]?.color || '#38bdf8';
+      ctx.fillText(pTag, p.x, p.y + 34);
     }
 
     // Target reticle & waypoint
@@ -1227,8 +1341,7 @@ export class SpaceRenderer {
       || (lv && state.targetId === lv.id ? lv : null)
       || (lv ? lv.segments.find((sg) => sg.alive && sg.id === state.targetId) : null)
       || state.aliens.find((a) => a.id === state.targetId)
-      || state.pilots.find((pl) => pl.id === state.targetId)
-      || state.asteroids.find((a) => a.id === state.targetId);
+      || state.pilots.find((pl) => pl.id === state.targetId);
     if (tgt) {
       ctx.strokeStyle = '#f43f5e';
       ctx.lineWidth = 2;
@@ -1351,35 +1464,54 @@ export class SpaceRenderer {
 
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.3));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
     keyLight.position.set(6, 10, 7);
     scene.add(keyLight);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 1.45);
     rim.position.set(-7, 5, -6);
     scene.add(rim);
+    const goldRim = new THREE.DirectionalLight(0xfacc15, 0.8);
+    goldRim.position.set(4, 3, -6);
+    scene.add(goldRim);
 
-    const pad = new THREE.Mesh(
-      new THREE.RingGeometry(1.75, 1.9, 48),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
-    );
-    pad.rotation.x = -Math.PI / 2;
-    pad.position.y = -0.55;
-    scene.add(pad);
+    let bayMixer = null;
+    const bayTpl = this.templates.get('hangar_bay');
+    if (bayTpl) {
+      const bay = cloneSkinned(bayTpl.scene);
+      bay.scale.setScalar(1.05);
+      bay.position.y = -0.15;
+      scene.add(bay);
+      if (bayTpl.animations?.length) {
+        bayMixer = new THREE.AnimationMixer(bay);
+        for (const clip of bayTpl.animations) bayMixer.clipAction(clip).play();
+      }
+    } else {
+      const pad = new THREE.Mesh(
+        new THREE.RingGeometry(1.75, 1.9, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.y = -0.55;
+      scene.add(pad);
+    }
 
     const camera = new THREE.PerspectiveCamera(36, 340 / 175, 0.1, 60);
-    camera.position.set(0, 2.8, 5.2);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(0, 2.9, 5.4);
+    camera.lookAt(0, -0.1, 0);
 
     const pivot = new THREE.Group();
     scene.add(pivot);
 
-    this.turntable = { canvas, renderer, scene, camera, pivot, key: '' };
+    this.turntable = { canvas, renderer, scene, camera, pivot, bayMixer, lastTime: 0, key: '' };
     return canvas;
   }
 
   renderTurntable(state, timeNow) {
     if (!this.turntable || !state || !this.turntable.canvas.isConnected) return;
     const tt = this.turntable;
+    const dt = tt.lastTime ? Math.min(0.05, Math.max(0, timeNow - tt.lastTime)) : 0.016;
+    tt.lastTime = timeNow;
+    if (tt.bayMixer) tt.bayMixer.update(dt);
     const key = `${state.shipId}|${state.skinId}|${state.drones}|${state.droneDesign}`;
     if (tt.key !== key) {
       tt.key = key;

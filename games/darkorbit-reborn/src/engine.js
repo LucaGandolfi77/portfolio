@@ -5,7 +5,7 @@
 import {
   AI_ROLES, ALIENS, AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS,
   DRONE_FORMATIONS, ENGINES, FACTIONS, GALAXY_GATES, GATE_WAVES, GATE_WAVE_SETS,
-  LASERS, MAPS, ORES, PET_GEARS, PILOT_SKILLS, QUESTS, RECIPES,
+  LASERS, MAPS, PET_GEARS, PILOT_SKILLS, QUESTS,
   REDEEM_CODES, RIVAL_CALLSIGNS, ROCKETS, SHIELDS, SHIPS, SHIP_SKINS,
   SKYLAB, UPGRADE_COSTS, WORLD, xpForLevel,
 } from './data.js';
@@ -114,13 +114,12 @@ export class GameEngine {
         hp: 120000, maxHp: 120000, fireCd: 0,
         modules: { laser: 1, shield: 1, repair: 1 },
       },
-      ores: {},
       upgrades: { hull: 0, shield: 0, dmg: 0 },
       skylabLevel: 0,
       skylabTimer: 0,
       boosters: {},
       questsDone: {},
-      questProgress: { kill: {}, mine: 0, box: 0, gate: 0 },
+      questProgress: { kill: {}, box: 0, gate: 0 },
       redeemedCodes: {},
       mines: [],
       spaceball: null,
@@ -227,7 +226,6 @@ export class GameEngine {
       skills: s.skills,
       pet: s.pet,
       cbs: s.cbs,
-      ores: s.ores,
       upgrades: s.upgrades,
       skylabLevel: s.skylabLevel,
       boosters: s.boosters,
@@ -271,7 +269,6 @@ export class GameEngine {
       skills: { ...s.skills, ...(data.skills || {}) },
       pet: { ...s.pet, ...(data.pet || {}) },
       cbs: { ...s.cbs, ...(data.cbs || {}) },
-      ores: data.ores || {},
       upgrades: { ...s.upgrades, ...(data.upgrades || {}) },
       skylabLevel: data.skylabLevel || 0,
       boosters: data.boosters || {},
@@ -340,7 +337,7 @@ export class GameEngine {
     if (s.slowTimer > 0) speed *= 0.5;
 
     let baseLaserDmg = 0;
-    let maxRange = 300;
+    let maxRange = 330;
     let fireRate = 2.2;
     for (const lid of cfg.lasers) {
       const la = LASERS.find((x) => x.id === lid);
@@ -356,8 +353,6 @@ export class GameEngine {
       * (1 + (s.skills.fatLaser || 0) * 0.08);
     if (this.hasBooster('dmg', now)) baseLaserDmg *= 1.25;
 
-    const cargoCap = ship.cargo;
-    const cargoUsed = Object.values(s.ores).reduce((a, b) => a + b, 0);
     const lf4Ratio = cfg.lasers.length ? cfg.lasers.filter((id) => id === 'lf4').length / cfg.lasers.length : 0;
     const beamScale = clamp(
       1.0 + (s.upgrades.dmg / UPGRADE_COSTS.dmg.max) * 1.4 + (s.skills.fatLaser || 0) * 0.25 + lf4Ratio * 0.65,
@@ -376,8 +371,6 @@ export class GameEngine {
       beamScale,
       maxRange,
       fireRate,
-      cargoCap,
-      cargoUsed,
     };
   }
 
@@ -494,20 +487,6 @@ export class GameEngine {
     // Spawn faction AI pilots on non-gate, non-jackpot maps (Jackpot spawns its own 90 ships)
     if (!m.isGate && !m.isJackpot) {
       this._populateMapPilots(m);
-    }
-
-    for (let i = 0; i < m.rockCount; i++) {
-      let x = 220 + this.rng() * (bounds.width - 440);
-      let y = 220 + this.rng() * (bounds.height - 440);
-      let ore = m.ores[Math.floor(this.rng() * m.ores.length)];
-      if (m.blackHole && i < Math.floor(m.rockCount * 0.4)) {
-        const ang = this.rng() * Math.PI * 2;
-        const rad = m.blackHole.horizon + 90 + this.rng() * (m.blackHole.richRadius - m.blackHole.horizon);
-        x = m.blackHole.x + Math.cos(ang) * rad;
-        y = m.blackHole.y + Math.sin(ang) * rad;
-        ore = 'palladium';
-      }
-      s.asteroids.push({ id: `ast_${this.nextId++}`, ore, x, y, hp: 3, maxHp: 3, size: 28 });
     }
 
     if (!m.isGate && !m.isJackpot) {
@@ -736,7 +715,7 @@ export class GameEngine {
       dmg: def.dmg,
       size: def.size,
       aggro: 380,
-      range: 270,
+      range: 265,
       fireCd: this.rng() * 1.2,
       attackAnim: 0,
       ...extra,
@@ -1290,34 +1269,6 @@ export class GameEngine {
     return true;
   }
 
-  sellAllOres() {
-    const s = this.state;
-    let total = 0;
-    for (const [oreId, qty] of Object.entries(s.ores)) {
-      if (qty > 0 && ORES[oreId]) {
-        total += qty * ORES[oreId].value;
-      }
-    }
-    if (total <= 0) return 0;
-    s.ores = {};
-    s.credits += total;
-    return total;
-  }
-
-  refineOre(recipeId) {
-    const s = this.state;
-    const rec = RECIPES.find((r) => r.id === recipeId);
-    if (!rec) return false;
-    for (const [k, need] of Object.entries(rec.cost)) {
-      if ((s.ores[k] || 0) < need) return false;
-    }
-    for (const [k, need] of Object.entries(rec.cost)) {
-      s.ores[k] -= need;
-    }
-    s.ores[rec.out] = (s.ores[rec.out] || 0) + 1;
-    return true;
-  }
-
   upgradeStat(statKey) {
     const s = this.state;
     const def = UPGRADE_COSTS[statKey];
@@ -1678,8 +1629,8 @@ export class GameEngine {
       }
     }
 
-    // Player auto-fire (disabled while inside own company Peace Zone)
-    if (p.alive && s.autoFire && s.targetId && s.empLockTimer <= 0 && !p.inPeaceZone) {
+    // Player auto-fire & target-facing alignment (ship always faces target while attacking!)
+    if (p.alive && s.autoFire && s.targetId && s.empLockTimer <= 0) {
       const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
       const isBall = s.targetId === 'spaceball' && s.spaceball;
       const dn = s.dreadnought && s.dreadnought.alive ? s.dreadnought : null;
@@ -1690,31 +1641,37 @@ export class GameEngine {
       const isLevHead = lv && s.targetId === lv.id;
       const targetAlien = (!isBall && !targetNode && !isDreadCore && !targetLevSeg && !isLevHead) ? s.aliens.find((a) => a.id === s.targetId) : null;
       const targetPilot = (!isBall && !targetNode && !isDreadCore && !targetLevSeg && !isLevHead && !targetAlien) ? s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction)) : null;
-      const targetAst = (!isBall && !targetNode && !isDreadCore && !targetLevSeg && !isLevHead && !targetAlien && !targetPilot) ? s.asteroids.find((a) => a.id === s.targetId) : null;
-      const tgt = isBall ? s.spaceball : (targetNode || (isDreadCore ? dn : null) || targetLevSeg || (isLevHead ? lv : null) || targetAlien || targetPilot || targetAst);
+      const tgt = isBall ? s.spaceball : (targetNode || (isDreadCore ? dn : null) || targetLevSeg || (isLevHead ? lv : null) || targetAlien || targetPilot);
       const effRange = (targetNode || isDreadCore || targetLevSeg || isLevHead) ? st.maxRange + 130 : st.maxRange;
       if (!tgt) {
         s.targetId = null;
         s.autoFire = false;
-      } else if (dist(p.x, p.y, tgt.x, tgt.y) <= effRange && p.fireCd <= 0) {
-        p.fireCd = 1 / st.fireRate;
-        p.cloakTimer = 0;
-        if (isBall) {
-          this.hitSpaceball(s.faction, st.baseLaserDmg);
-        } else if (targetNode) {
-          this.fireLaserAtDreadNode(targetNode, st);
-        } else if (isDreadCore) {
-          this.fireLaserAtDreadCore(dn, st);
-        } else if (targetLevSeg) {
-          this.fireLaserAtLeviathan(targetLevSeg, st, false);
-        } else if (isLevHead) {
-          this.fireLaserAtLeviathan(lv, st, true);
-        } else if (targetAst) {
-          this.mineAsteroid(targetAst);
-        } else if (targetPilot) {
-          this.fireLaserAtRival(targetPilot, st);
-        } else {
-          this.fireLaserAtAlien(targetAlien, st);
+      } else {
+        // Rotate ship nose toward the enemy/alien being attacked!
+        const aimAngle = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+        let aimDiff = aimAngle - p.angle;
+        while (aimDiff > Math.PI) aimDiff -= Math.PI * 2;
+        while (aimDiff < -Math.PI) aimDiff += Math.PI * 2;
+        p.angle += aimDiff * Math.min(1, dt * 18);
+
+        if (!p.inPeaceZone && dist(p.x, p.y, tgt.x, tgt.y) <= effRange && p.fireCd <= 0) {
+          p.fireCd = 1 / st.fireRate;
+          p.cloakTimer = 0;
+          if (isBall) {
+            this.hitSpaceball(s.faction, st.baseLaserDmg);
+          } else if (targetNode) {
+            this.fireLaserAtDreadNode(targetNode, st);
+          } else if (isDreadCore) {
+            this.fireLaserAtDreadCore(dn, st);
+          } else if (targetLevSeg) {
+            this.fireLaserAtLeviathan(targetLevSeg, st, false);
+          } else if (isLevHead) {
+            this.fireLaserAtLeviathan(lv, st, true);
+          } else if (targetPilot) {
+            this.fireLaserAtRival(targetPilot, st);
+          } else {
+            this.fireLaserAtAlien(targetAlien, st);
+          }
         }
       }
     }
@@ -1762,15 +1719,15 @@ export class GameEngine {
         this.emit('pulsar', { x: 1800, y: 1300 });
         for (let i = 0; i < 3; i++) {
           const ang = this.rng() * Math.PI * 2;
-          s.asteroids.push({
-            id: `ast_${this.nextId++}`,
-            ore: 'seprom',
+          s.boxes.push({
+            id: `box_${this.nextId++}`,
+            kind: 'pirateBootyBox',
             x: 1800 + Math.cos(ang) * 260,
             y: 1300 + Math.sin(ang) * 260,
-            hp: 3, maxHp: 3, size: 26,
+            size: 20,
           });
         }
-        this.toast('Black Hole Pulsar! Seprom crystals surfaced in 4-4');
+        this.toast('Black Hole Pulsar! Booty Boxes surfaced in 4-4');
       }
     }
   }
@@ -1977,7 +1934,7 @@ export class GameEngine {
 
       if (sg.alive && p.alive && !p.inPeaceZone && p.cloakTimer <= 0) {
         sg.fireCd -= dt;
-        if (sg.fireCd <= 0 && dist(sg.x, sg.y, p.x, p.y) < 420) {
+        if (sg.fireCd <= 0 && dist(sg.x, sg.y, p.x, p.y) < 340) {
           sg.fireCd = 2.4;
           s.lasers.push({ x0: sg.x, y0: sg.y, x1: p.x, y1: p.y, color: '#38bdf8', life: 0.16, scale: 1.5 });
           this.damagePlayer(240);
@@ -1988,7 +1945,7 @@ export class GameEngine {
     // Head plasma breath
     if (p.alive && !p.inPeaceZone && p.cloakTimer <= 0) {
       lv.fireCd -= dt;
-      if (lv.fireCd <= 0 && dist(lv.x, lv.y, p.x, p.y) < 520) {
+      if (lv.fireCd <= 0 && dist(lv.x, lv.y, p.x, p.y) < 380) {
         lv.fireCd = 1.8;
         s.lasers.push({ x0: lv.x, y0: lv.y, x1: p.x, y1: p.y, color: '#f43f5e', life: 0.22, scale: 2.6 });
         this.damagePlayer(520);
@@ -2155,36 +2112,6 @@ export class GameEngine {
     this.damageRivalPilot(rival, dmg, 'laser', st.shieldBypass);
     s.lasers.push({ x0: p.x, y0: p.y, x1: rival.x, y1: rival.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
-  }
-
-  mineAsteroid(ast) {
-    const s = this.state;
-    const p = s.player;
-    const st = this.getComputedStats();
-    s.lasers.push({ x0: p.x, y0: p.y, x1: ast.x, y1: ast.y, color: '#facc15', life: 0.14 });
-    this.emit('laser', { color: '#facc15' });
-    ast.hp -= 1;
-    if (ast.hp <= 0) {
-      const idx = s.asteroids.indexOf(ast);
-      if (idx >= 0) s.asteroids.splice(idx, 1);
-      const mult = this.hasBooster('mine') ? 2 : 1;
-      const amt = Math.min(st.cargoCap - st.cargoUsed, 2 * mult);
-      if (amt > 0) s.ores[ast.ore] = (s.ores[ast.ore] || 0) + amt;
-      s.questProgress.mine += 1;
-      this.checkQuests();
-      this.emit('pickup', { x: ast.x, y: ast.y });
-
-      const m = MAPS[s.mapId];
-      if (!m.isGate && m.ores.length && ast.ore !== 'seprom') {
-        const ore = m.ores[Math.floor(this.rng() * m.ores.length)];
-        s.asteroids.push({
-          id: `ast_${this.nextId++}`, ore,
-          x: 220 + this.rng() * (WORLD.WIDTH - 440),
-          y: 220 + this.rng() * (WORLD.HEIGHT - 440),
-          hp: 3, maxHp: 3, size: 28,
-        });
-      }
-    }
   }
 
   damageAlien(alien, rawDmg, src = 'laser', bypass = 0) {
@@ -2373,8 +2300,8 @@ export class GameEngine {
       s.credits += 2500;
       s.extraEnergy += 2;
     } else if (box.kind === 'cargoBox') {
-      s.credits += 1200;
-      s.ores.prometium = (s.ores.prometium || 0) + 1;
+      s.credits += 1800;
+      s.uridium += 6;
     } else {
       s.credits += 600 + Math.floor(this.rng() * 900);
       if (this.rng() < 0.35) s.uridium += 8 + Math.floor(this.rng() * 12);
@@ -2439,7 +2366,7 @@ export class GameEngine {
           a.shield = Math.min(a.maxShield, a.shield + 900 * dt);
         }
         const dP = dist(a.x, a.y, p.x, p.y);
-        if (a.protegitTriggered && p.alive && p.cloakTimer <= 0 && dP <= 320 && a.fireCd <= 0) {
+        if (a.protegitTriggered && p.alive && p.cloakTimer <= 0 && dP <= 295 && a.fireCd <= 0) {
           a.fireCd = 1.6;
           a.attackAnim = 0.4;
           s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f472b6', life: 0.16 });
@@ -2469,7 +2396,7 @@ export class GameEngine {
             a.x += Math.cos(ang) * a.speed * dt;
             a.y += Math.sin(ang) * a.speed * dt;
           }
-          if (dP <= 240 && a.fireCd <= 0) {
+          if (dP <= 230 && a.fireCd <= 0) {
             a.fireCd = 0.85;
             a.attackAnim = 0.3;
             s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f472b6', life: 0.12 });

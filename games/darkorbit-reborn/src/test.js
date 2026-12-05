@@ -28,7 +28,7 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.42);
     const s = e.createPilot('Tester', 'eic');
     assert(s.mapId === '2-1', 'EIC starts in 2-1');
-    assert(s.aliens.length > 0 && s.asteroids.length > 0, 'Map populated');
+    assert(s.aliens.length > 0 && s.asteroids.length === 0, 'Map populated with aliens and zero raw ores');
   });
 
   check('2. Movement & bounds', () => {
@@ -195,6 +195,21 @@ export function runSelfTests() {
     assert(e.state.leviathan && e.state.leviathan.segments.length === 6, 'W-1 spawns 6-segment Space Leviathan');
     e.buildMapEntities('1-2');
     assert(e.state.beacons.length === 3, '1-2 spawns 3 Sector Control Beacons');
+  });
+
+  check('18. Ship faces target while attacking & laser outranges aliens', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Sniper', 'mmo');
+    e.state.player.x = 1200;
+    e.state.player.y = 1200;
+    e.state.player.angle = Math.PI; // facing left
+    e.state.aliens = [];
+    const a = e.spawnAlien('streuner', 1500, 1200); // directly to the right (+300)
+    assert(e.getComputedStats().maxRange > a.range, 'Player laser range slightly exceeds alien range');
+    e.state.targetId = a.id;
+    e.state.autoFire = true;
+    for (let i = 0; i < 12; i++) e.step(0.05, { moveX: 0, moveY: 1 }); // moving down while attacking right!
+    assert(Math.abs(e.state.player.angle) < 0.35, 'Ship rotates to face attacked target even while moving');
   });
 
   lines.push('');

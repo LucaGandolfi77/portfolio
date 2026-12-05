@@ -27,10 +27,10 @@ export const SHIPS = [
 ];
 
 export const LASERS = [
-  { id: 'lf1', name: 'LF-1', dmg: 65,  rate: 2.2, range: 300, cost: 0,      cur: 'credits', color: '#ef4444' },
-  { id: 'lf2', name: 'LF-2', dmg: 110, rate: 2.5, range: 325, cost: 18000,  cur: 'credits', color: '#fb923c' },
-  { id: 'lf3', name: 'LF-3', dmg: 165, rate: 2.8, range: 350, cost: 75000,  cur: 'credits', color: '#38bdf8' },
-  { id: 'lf4', name: 'LF-4', dmg: 240, rate: 3.1, range: 380, cost: 6000,   cur: 'uridium', color: '#a855f7' },
+  { id: 'lf1', name: 'LF-1', dmg: 65,  rate: 2.2, range: 330, cost: 0,      cur: 'credits', color: '#ef4444' },
+  { id: 'lf2', name: 'LF-2', dmg: 110, rate: 2.5, range: 355, cost: 18000,  cur: 'credits', color: '#fb923c' },
+  { id: 'lf3', name: 'LF-3', dmg: 165, rate: 2.8, range: 380, cost: 75000,  cur: 'credits', color: '#38bdf8' },
+  { id: 'lf4', name: 'LF-4', dmg: 240, rate: 3.1, range: 415, cost: 6000,   cur: 'uridium', color: '#a855f7' },
 ];
 
 export const SHIELDS = [
@@ -127,24 +127,6 @@ export const REDEEM_CODES = {
 export const RIVAL_CALLSIGNS = [
   'ShadowViper', 'KronosX', 'NovaStrike', 'AegisPrime', 'Valkyrie', 'ZeroCool',
   'HyperionAce', 'OrionFury', 'SolarFlare', 'VegaGhost', 'CobaltWolf', 'RiftWalker',
-];
-
-export const ORES = {
-  prometium: { id: 'prometium', name: 'Prometium', tier: 'raw',   value: 15,   color: '#ef4444' },
-  endurium:  { id: 'endurium',  name: 'Endurium',  tier: 'raw',   value: 22,   color: '#38bdf8' },
-  terbium:   { id: 'terbium',   name: 'Terbium',   tier: 'raw',   value: 35,   color: '#facc15' },
-  palladium: { id: 'palladium', name: 'Palladium', tier: 'rare',  value: 120,  color: '#c084fc' },
-  prometid:  { id: 'prometid',  name: 'Prometid',  tier: 'ref',   value: 240,  color: '#fb923c' },
-  duranium:  { id: 'duranium',  name: 'Duranium',  tier: 'ref',   value: 320,  color: '#34d399' },
-  promerium: { id: 'promerium', name: 'Promerium', tier: 'prime', value: 950,  color: '#fde047' },
-  seprom:    { id: 'seprom',    name: 'Seprom',    tier: 'prime', value: 2400, color: '#f472b6' },
-};
-
-export const RECIPES = [
-  { id: 'prometid',  out: 'prometid',  cost: { prometium: 4, endurium: 2 } },
-  { id: 'duranium',  out: 'duranium',  cost: { endurium: 4, terbium: 2 } },
-  { id: 'promerium', out: 'promerium', cost: { prometid: 2, duranium: 2 } },
-  { id: 'seprom',    out: 'seprom',    cost: { promerium: 2, palladium: 3 } },
 ];
 
 export const ALIENS = {
@@ -345,7 +327,6 @@ export const BOOSTERS = [
   { id: 'dmg',   nameEn: 'Damage Booster (+25%)',   nameIt: 'Booster Danno (+25%)',    uridium: 300, durMs: 3600 * 1000, color: '#ef4444' },
   { id: 'shd',   nameEn: 'Shield Booster (+35%)',   nameIt: 'Booster Scudo (+35%)',    uridium: 250, durMs: 3600 * 1000, color: '#38bdf8' },
   { id: 'spd',   nameEn: 'Speed Booster (+20%)',    nameIt: 'Booster Velocità (+20%)', uridium: 200, durMs: 3600 * 1000, color: '#22c55e' },
-  { id: 'mine',  nameEn: 'Mining Booster (+50%)',   nameIt: 'Booster Mining (+50%)',   uridium: 200, durMs: 3600 * 1000, color: '#facc15' },
 ];
 
 export const STARMAP_LAYOUT = {
@@ -364,13 +345,13 @@ export const STARMAP_LAYOUT = {
 };
 
 export const QUESTS = [
-  { id: 'q1', type: 'kill', target: 'streuner', goal: 4, reward: { credits: 5000, uridium: 40, xp: 600 }, titleEn: 'First Flight: Hunt 4 Streuners', titleIt: 'Primo Volo: Elimina 4 Streuner' },
-  { id: 'q2', type: 'mine', target: null,       goal: 6, reward: { credits: 6500, uridium: 50, xp: 750 }, titleEn: 'Ore Extraction: Mine 6 Asteroids', titleIt: 'Estrazione: Mina 6 Asteroidi' },
-  { id: 'q3', type: 'box',  target: null,       goal: 4, reward: { credits: 8000, uridium: 80, xp: 900 }, titleEn: 'Salvage Run: Collect 4 Bonus Boxes', titleIt: 'Recupero: Raccogli 4 Bonus Box' },
-  { id: 'q4', type: 'kill', target: 'lordakia', goal: 5, reward: { credits: 14000, uridium: 120, xp: 1500 }, titleEn: 'Sector Patrol: Eliminate 5 Lordakia', titleIt: 'Pattuglia: Elimina 5 Lordakia' },
-  { id: 'q5', type: 'kill', target: 'saimon',   goal: 5, reward: { credits: 28000, uridium: 220, xp: 3200 }, titleEn: 'Crossroads Sweep: Destroy 5 Saimon', titleIt: 'Crocevia: Distruggi 5 Saimon' },
-  { id: 'q6', type: 'gate', target: null,       goal: 1, reward: { credits: 80000, uridium: 600, xp: 9000 }, titleEn: 'Conquer Galaxy Gate Alpha', titleIt: 'Completa il Galaxy Gate Alpha' },
-  { id: 'q7', type: 'kill', target: 'cubikon',  goal: 1, reward: { credits: 150000, uridium: 1000, xp: 18000 }, titleEn: 'Hive Breaker: Destroy 1 Cubikon', titleIt: 'Cacciatore di Cubikon: Distruggi 1 Cubikon' },
+  { id: 'q1', type: 'kill', target: 'streuner',    goal: 4, reward: { credits: 5000,   uridium: 40,   xp: 600 },   titleEn: 'First Flight: Hunt 4 Streuners',        titleIt: 'Primo Volo: Elimina 4 Streuner' },
+  { id: 'q2', type: 'kill', target: 'interceptor', goal: 6, reward: { credits: 12000,  uridium: 90,   xp: 1400 },  titleEn: 'Pirate Sweep: Destroy 6 Interceptors',  titleIt: 'Caccia Pirata: Distruggi 6 Interceptor' },
+  { id: 'q3', type: 'box',  target: null,          goal: 4, reward: { credits: 8000,   uridium: 80,   xp: 900 },   titleEn: 'Salvage Run: Collect 4 Bonus Boxes',    titleIt: 'Recupero: Raccogli 4 Bonus Box' },
+  { id: 'q4', type: 'kill', target: 'lordakia',    goal: 5, reward: { credits: 14000,  uridium: 120,  xp: 1500 },  titleEn: 'Sector Patrol: Eliminate 5 Lordakia',   titleIt: 'Pattuglia: Elimina 5 Lordakia' },
+  { id: 'q5', type: 'kill', target: 'saimon',      goal: 5, reward: { credits: 28000,  uridium: 220,  xp: 3200 },  titleEn: 'Crossroads Sweep: Destroy 5 Saimon',    titleIt: 'Crocevia: Distruggi 5 Saimon' },
+  { id: 'q6', type: 'gate', target: null,          goal: 1, reward: { credits: 80000,  uridium: 600,  xp: 9000 },  titleEn: 'Conquer Galaxy Gate Alpha',             titleIt: 'Completa il Galaxy Gate Alpha' },
+  { id: 'q7', type: 'kill', target: 'cubikon',     goal: 1, reward: { credits: 150000, uridium: 1000, xp: 18000 }, titleEn: 'Hive Breaker: Destroy 1 Cubikon',       titleIt: 'Cacciatore di Cubikon: Distruggi 1 Cubikon' },
 ];
 
 export const RANKS = [

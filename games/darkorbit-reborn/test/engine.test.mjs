@@ -60,13 +60,14 @@ test('combat, SAB-50 shield leech, rockets, and direct tactical actions', () => 
   assert.ok(e.state.player.repairTimer > 0);
 });
 
-test('hangar slots, dual configs, mining, refining, and skylab', () => {
+test('hangar slots, dual configs, upgrades, and skylab (no ores/asteroids)', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('Builder', 'eic');
   e.state.credits = 500000;
   e.state.uridium = 50000;
   e.state.level = 10;
 
+  assert.equal(e.state.asteroids.length, 0, 'No raw material asteroids spawn on maps');
   assert.equal(e.buyShip('goliath'), true);
   assert.equal(e.buyEquipment('lasers', 'lf4'), true);
   assert.equal(e.equipSlot('lasers', 'lf4'), true);
@@ -76,10 +77,9 @@ test('hangar slots, dual configs, mining, refining, and skylab', () => {
   const st2 = e.getComputedStats();
   assert.notEqual(st1.baseLaserDmg, st2.baseLaserDmg);
 
-  // Refining
-  e.state.ores = { prometium: 4, endurium: 2 };
-  assert.equal(e.refineOre('prometid'), true);
-  assert.equal(e.state.ores.prometid, 1);
+  // Permanent hull upgrade
+  assert.equal(e.upgradeStat('hull'), true);
+  assert.equal(e.state.upgrades.hull, 1);
 
   // Skylab
   assert.equal(e.upgradeSkylab(), true);
@@ -492,4 +492,24 @@ test('Articulated Space Leviathan (W-1), Sector Control Beacons (1-2), and Kill 
   assert.equal(lv.alive, false, 'Slaying Leviathan head defeats boss');
   assert.ok(e.state.extraEnergy > energyBefore, 'Slaying Leviathan awards Extra Energy for Gate Machine');
   assert.equal(e.state.streakBanner?.title, '🐉 LEVIATHAN SLAYER!');
+});
+
+test('Ship faces target while attacking and player lasers slightly outrange aliens', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Kiter', 'mmo');
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
+  e.state.player.angle = Math.PI; // initially facing left
+  e.state.aliens = [];
+  const alien = e.spawnAlien('lordakia', 1500, 1200); // 300 units right
+
+  const playerRange = e.getComputedStats().maxRange;
+  assert.ok(playerRange > alien.range && playerRange - alien.range <= 120, 'Player LF-1 slightly outranges aliens');
+
+  e.state.targetId = alien.id;
+  e.state.autoFire = true;
+  // Strafe vertically while shooting alien to the right -> ship nose rotates to face alien (angle ~ 0)
+  for (let i = 0; i < 14; i++) e.step(0.05, { moveX: 0, moveY: 1 });
+  const angToAlien = Math.atan2(alien.y - e.state.player.y, alien.x - e.state.player.x);
+  assert.ok(Math.abs(e.state.player.angle - angToAlien) < 0.25, 'Ship points straight at attacked alien');
 });

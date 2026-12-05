@@ -3,8 +3,8 @@
  */
 import {
   AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS, DRONE_FORMATIONS,
-  ENGINES, FACTIONS, GALAXY_GATES, LASERS, MAPS, ORES,
-  PET_GEARS, PILOT_SKILLS, QUESTS, RECIPES, ROCKETS, SHIELDS, SHIPS,
+  ENGINES, FACTIONS, GALAXY_GATES, LASERS, MAPS,
+  PET_GEARS, PILOT_SKILLS, QUESTS, ROCKETS, SHIELDS, SHIPS,
   SHIP_SKINS, SKYLAB, STARMAP_LAYOUT, UPGRADE_COSTS, rankForHonor,
 } from './data.js';
 import { GameEngine, SAVE_KEY } from './engine.js';
@@ -152,7 +152,8 @@ function updateHUD() {
 
   el('valCredits').textContent = formatCompact(s.credits);
   el('valUridium').textContent = formatCompact(s.uridium);
-  el('valCargo').textContent = `${st.cargoUsed}/${st.cargoCap}`;
+  const enHud = el('valEnergyHud');
+  if (enHud) enHud.textContent = `${s.extraEnergy ?? 0} EE`;
   el('hudMapName').textContent = m.name;
 
   el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
@@ -437,6 +438,7 @@ function renderModalTab() {
           const owned = s.ownedShips.includes(sh.id);
           const cur = s.shipId === sh.id;
           return `<div class="item-card">
+            <img class="ship-portrait-3d" src="./assets/ui/ships/${sh.id}.png" alt="${sh.name} 3D Render" loading="lazy">
             <strong>${sh.name} ${cur ? '✓' : ''}</strong>
             <p>${isIt ? sh.descIt : sh.descEn}</p>
             <p>HP ${sh.hp} · SPD ${sh.speed} · Slots ${sh.laserSlots}/${sh.genSlots}</p>
@@ -573,25 +575,7 @@ function renderModalTab() {
     `;
   } else if (activeTab === 'ore') {
     body.innerHTML = `
-      <div class="row-between">
-        <strong>Cargo (${st.cargoUsed}/${st.cargoCap})</strong>
-        <button class="mini-btn accent" data-sell-ores="1">${t('sellAll')}</button>
-      </div>
-      <div class="grid-cards">
-        ${Object.values(ORES).map((o) => `<div class="item-card">
-          <strong style="color:${o.color}">${o.name}</strong>
-          <p>Qty: ${s.ores[o.id] || 0} · Value: ${o.value} CR</p>
-        </div>`).join('')}
-      </div>
-      <strong>${t('refine')}</strong>
-      <div class="grid-cards">
-        ${RECIPES.map((r) => `<div class="item-card">
-          <strong>${ORES[r.out].name}</strong>
-          <p>${Object.entries(r.cost).map(([k, v]) => `${v} ${ORES[k].name}`).join(' + ')}</p>
-          <button class="mini-btn accent" data-refine="${r.id}">${t('refine')}</button>
-        </div>`).join('')}
-      </div>
-      <strong>${t('upgrade')} (Permanent)</strong>
+      <strong>⚙️ ${t('upgrade')} (Permanent Ship Tech)</strong>
       <div class="grid-cards">
         ${Object.entries(UPGRADE_COSTS).map(([k, u]) => {
           const lvl = s.upgrades[k] || 0;
@@ -695,6 +679,7 @@ function renderModalTab() {
 
     body.innerHTML = `
       <div class="gate-machine">
+        <img class="gate-banner-3d" src="./assets/ui/gate_machine_3d.png" alt="3D Galaxy Gate Materializer Reactor">
         <div class="row-between">
           <strong style="color:#facc15">🎰 GALAXY GATE MATERIALIZER</strong>
           <div style="display:flex;gap:6px;align-items:center">
@@ -872,8 +857,6 @@ function wireEvents() {
         if (!res.ok) engine.toast(res.reason === 'used' ? 'Code already redeemed' : 'Invalid code');
       }
     }
-    if (btn.dataset.sellOres) engine.sellAllOres();
-    if (btn.dataset.refine) engine.refineOre(btn.dataset.refine);
     if (btn.dataset.upStat) engine.upgradeStat(btn.dataset.upStat);
     if (btn.dataset.upSkylab) engine.upgradeSkylab();
     if (btn.dataset.startEv) {
@@ -966,12 +949,6 @@ function wireEvents() {
     const hitAlien = s.aliens.find((a) => Math.hypot(a.x - wp.x, a.y - wp.y) < 42);
     if (hitAlien) {
       s.targetId = hitAlien.id;
-      s.autoFire = true;
-      return;
-    }
-    const hitAst = s.asteroids.find((a) => Math.hypot(a.x - wp.x, a.y - wp.y) < 38);
-    if (hitAst) {
-      s.targetId = hitAst.id;
       s.autoFire = true;
       return;
     }
