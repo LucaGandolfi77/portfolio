@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0c10">
-  <meta name="description" content="DUMB//PHONE — a tiny monochrome feature phone in your browser: T9 SMS, contacts, calls, Notes, Calendar, Converter, Flashlight, a five-game hub (Snake, Tetris, Memory, Pong, Invaders), clock/alarm, calculator, settings and a battery that actually drains. Offline PWA, no network.">
+  <meta name="description" content="DUMB//PHONE — a tiny feature phone in your browser with five UI modes (Classic, Metro, Pocket, Glass, Terminal), ten LCD palettes, six shell finishes, flip and slider forms, T9 SMS, contacts, calls, Notes, Calendar, Converter, Flashlight, a five-game hub and a battery that actually drains. Offline PWA, no network.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/dumb-phone/">
   <title>DUMB//PHONE — Classic Feature Phone</title>
   <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/appearance.css">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,6 +22,7 @@
       <div class="phone-top">
         <span class="speaker" aria-hidden="true"></span>
         <span class="brand">DUMB<b>//</b>PHONE</span>
+        <button class="shell-toggle" id="btnHinge" type="button" aria-label="Open or close shell" aria-expanded="true">⇅</button>
         <span class="led" id="led" aria-hidden="true"></span>
       </div>
 
@@ -77,6 +79,17 @@
         <button class="call-key" id="btnCall" type="button" aria-label="Call">✆</button>
         <span class="phone-mic" aria-hidden="true"></span>
         <button class="end-key" id="btnEnd" type="button" aria-label="End or back">✕</button>
+      </div>
+
+      <div class="flip-cover" id="flipCover" aria-hidden="true">
+        <div class="flip-cover-inner">
+          <span class="cover-brand">DUMB<b>//</b>PHONE</span>
+          <span class="cover-clock" id="coverClock">00:00</span>
+          <span class="cover-date" id="coverDate">Sat 05 Dec</span>
+          <span class="cover-notice" id="coverNotice">DUMB//PHONE</span>
+          <button class="cover-open" id="coverOpen" type="button">OPEN</button>
+        </div>
+        <span class="flip-hinge" aria-hidden="true"></span>
       </div>
     </div>
   </main>

@@ -1,12 +1,10 @@
 /** store.js — phone data, seeding, battery and small formatting helpers (pure). */
 
-export const STORAGE_KEY = 'pf.dumbphone.v1';
+import { DEFAULT_APPEARANCE, normalizeAppearance } from './appearance.js';
 
-export const THEMES = [
-  { id: 'green', name: 'LCD Green' },
-  { id: 'amber', name: 'Amber' },
-  { id: 'ice', name: 'Ice Blue' }
-];
+export { THEMES, UI_MODES, ACCENTS, FORMS, FINISHES } from './appearance.js';
+
+export const STORAGE_KEY = 'pf.dumbphone.v1';
 
 export const RINGTONES = [
   { id: 'chime', name: 'Chime', notes: [660, 784, 988, 784] },
@@ -77,7 +75,7 @@ export function seedPhone(now = Date.now()) {
   return {
     battery: 84,
     lastBatteryAt: now,
-    theme: 'green',
+    ...DEFAULT_APPEARANCE,
     keySounds: true,
     vibration: true,
     batteryDrain: true,
@@ -146,7 +144,7 @@ export function normalizePhone(raw, now = Date.now()) {
   if (!Number.isFinite(phone.battery)) phone.battery = 84;
   phone.lastBatteryAt = Number(phone.lastBatteryAt) || now;
   phone.ringtone = Math.max(0, Math.min(RINGTONES.length - 1, Number(phone.ringtone) || 0));
-  phone.theme = THEMES.some((theme) => theme.id === phone.theme) ? phone.theme : 'green';
+  Object.assign(phone, normalizeAppearance(raw));
   phone.snakeBest = Math.max(0, Number(phone.snakeBest) || 0);
   phone.tetrisBest = Math.max(0, Number(phone.tetrisBest) || 0);
   phone.memoryBest = Math.max(0, Number(phone.memoryBest) || 0);

@@ -14,11 +14,15 @@ import { MemoryGame } from './games/memory.js';
 import { PongGame, PONG_WIDTH, PONG_HEIGHT } from './games/pong.js';
 import { InvadersGame, INVADERS_WIDTH, INVADERS_HEIGHT } from './games/invaders.js';
 import {
-  STORAGE_KEY, THEMES, RINGTONES, normalizePhone, drainBattery,
+  STORAGE_KEY, RINGTONES, normalizePhone, drainBattery,
   contactById, threadById, threadForContact, addMessage, addCall,
   addNote, deleteNote, addEvent, deleteEvent, eventsForDate, eventCount,
   formatClock, formatDate, formatDateKey, parseDateKey, formatLongDate, formatWhen
 } from './store.js';
+import {
+  UI_MODES, THEMES, ACCENTS, FORMS, FINISHES, DEFAULT_APPEARANCE,
+  findById, cycleValue
+} from './appearance.js';
 
 const $ = (id) => document.getElementById(id);
 const screenEl = $('screen');
@@ -54,7 +58,6 @@ function loadPhone() {
 
 const phone = normalizePhone(loadPhone(), Date.now());
 drainBattery(phone, Date.now());
-applyTheme();
 
 const state = {
   screen: 'boot',
@@ -63,8 +66,12 @@ const state = {
   contactsIndex: 0,
   callsIndex: 0,
   settingsIndex: 0,
+  appearanceIndex: 0,
   gamesIndex: 0,
   notesIndex: 0,
+  metroIndex: 0,
+  pocketIndex: 0,
+  shellOpen: true,
   threadId: null,
   contactId: null,
   composeTo: 0,
@@ -116,8 +123,21 @@ function save() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(phone)); } catch (error) { /* quota */ }
 }
 
-function applyTheme() {
-  document.documentElement.dataset.lcd = phone.theme;
+function applyAppearance() {
+  const root = document.documentElement;
+  root.dataset.lcd = phone.theme;
+  root.dataset.ui = phone.ui;
+  root.dataset.accent = phone.accent;
+  root.dataset.form = phone.form;
+  root.dataset.finish = phone.finish;
+  root.dataset.scanlines = phone.scanlines ? 'on' : 'off';
+  root.dataset.text = phone.largeText ? 'large' : 'normal';
+  root.dataset.contrast = phone.highContrast ? 'high' : 'normal';
+  root.dataset.motion = phone.motion ? 'on' : 'off';
+  if (phoneEl) {
+    phoneEl.dataset.form = phone.form;
+    phoneEl.dataset.open = state.shellOpen ? 'true' : 'false';
+  }
 }
 
 function tone(freq, duration = 0.06, type = 'square', gain = 0.025, delay = 0) {
@@ -226,16 +246,43 @@ function updateStatus() {
 
 function updateTimeViews() {
   updateStatus();
-  const now = new Date();
-  const homeTime = $('homeTime');
-  if (homeTime) homeTime.textContent = formatClock();
-  const homeDate = $('homeDate');
-  if (homeDate) homeDate.textContent = formatDate();
-  const clockTime = $('clockTime');
-  if (clockTime) clockTime.textContent = formatClock();
-  const clockDate = $('clockDate');
-  if (clockDate) clockDate.textContent = formatDate();
+  const set = (id, value) => {
+    const node = $(id);
+    if (node) node.textContent = value;
+  };
+  set('homeTime', formatClock());
+  set('homeDate', formatDate());
+  set('clockTime', formatClock());
+  set('clockDate', formatDate());
+  set('metroClock', formatClock());
+  set('metroDate', formatDate());
+  set('pocketClock', formatClock());
+  set('pocketDate', formatDate());
+  updateCover();
   checkAlarm();
+}
+
+function updateCover() {
+  const set = (id, value) => {
+    const node = $(id);
+    if (node) node.textContent = value;
+  };
+  set('coverClock', formatClock());
+  set('coverDate', formatDate());
+  if (state.call?.status === 'incoming') {
+    set('coverNotice', 'INCOMING CALL · ' + state.call.name);
+    set('coverOpen', 'ANSWER');
+  } else if (state.call?.status === 'active') {
+    set('coverNotice', 'ON CALL · ' + state.call.name);
+    set('coverOpen', 'OPEN');
+  } else {
+    set('coverNotice', phone.threads.length + ' chats · ' + eventCount(phone) + ' events');
+    set('coverOpen', 'OPEN');
+  }
+  const cover = $('flipCover');
+  if (cover) cover.setAttribute('aria-hidden', state.shellOpen ? 'true' : 'false');
+  const hinge = $('btnHinge');
+  if (hinge) hinge.setAttribute('aria-expanded', state.shellOpen ? 'true' : 'false');
 }
 
 /* ── screen views ────────────────────────────────────────────── */
@@ -254,7 +301,7 @@ function menuValue(item) {
   if (item.id === 'converter') return 'Length · Weight · Temp';
   if (item.id === 'flashlight') return 'Screen light';
   if (item.id === 'clock') return phone.alarm.enabled ? 'Alarm ' + phone.alarm.time : 'Alarm off';
-  if (item.id === 'settings') return 'v0.2';
+  if (item.id === 'settings') return 'v0.3';
   return 'Open';
 }
 
@@ -379,8 +426,10 @@ function calculatorHTML() {
 }
 
 function settingsItems() {
+  const ui = findById(UI_MODES, phone.ui);
+  const theme = findById(THEMES, phone.theme);
   return [
-    { id: 'theme', label: 'Theme', value: THEMES.find((theme) => theme.id === phone.theme)?.name || 'LCD Green' },
+    { id: 'appearance', label: 'Appearance', value: ui.name + ' · ' + theme.name },
     { id: 'sound', label: 'Key sounds', value: phone.keySounds ? 'On' : 'Off' },
     { id: 'vibration', label: 'Vibration', value: phone.vibration ? 'On' : 'Off' },
     { id: 'drain', label: 'Battery drain', value: phone.batteryDrain ? 'On' : 'Off' },
@@ -389,7 +438,22 @@ function settingsItems() {
     { id: 'ringtone', label: 'Ringtone', value: RINGTONES[phone.ringtone].name },
     { id: 'charge', label: 'Charge battery', value: Math.round(phone.battery) + '%' },
     { id: 'reset', label: 'Reset phone', value: '→' },
-    { id: 'about', label: 'About', value: 'v0.2' }
+    { id: 'about', label: 'About', value: 'v0.3' }
+  ];
+}
+
+function appearanceItems() {
+  return [
+    { id: 'ui', label: 'UI mode', value: findById(UI_MODES, phone.ui).name },
+    { id: 'theme', label: 'Theme', value: findById(THEMES, phone.theme).name },
+    { id: 'accent', label: 'Accent', value: findById(ACCENTS, phone.accent).name },
+    { id: 'form', label: 'Form', value: findById(FORMS, phone.form).name },
+    { id: 'finish', label: 'Finish', value: findById(FINISHES, phone.finish).name },
+    { id: 'scanlines', label: 'Scanlines', value: phone.scanlines ? 'On' : 'Off' },
+    { id: 'largeText', label: 'Large text', value: phone.largeText ? 'On' : 'Off' },
+    { id: 'contrast', label: 'High contrast', value: phone.highContrast ? 'On' : 'Off' },
+    { id: 'motion', label: 'Motion', value: phone.motion ? 'On' : 'Off' },
+    { id: 'resetAppearance', label: 'Reset appearance', value: '→' }
   ];
 }
 
@@ -402,10 +466,20 @@ function settingsHTML() {
     </button>`).join('')}</div>`;
 }
 
+function appearanceHTML() {
+  const items = appearanceItems();
+  return `<div class="lcd-title">Appearance <small>${findById(UI_MODES, phone.ui).name}</small></div>
+    <div class="lcd-list">${items.map((item, index) => `<button class="lcd-row${index === state.appearanceIndex ? ' selected' : ''}" type="button" data-action="appearance" data-id="${index}">
+      <span class="row-main">${item.label}<span class="row-sub">${item.value}</span></span>
+      <span class="row-end">${index === state.appearanceIndex ? '▸' : ''}</span>
+    </button>`).join('')}</div>
+    <div class="game-hint">Change with OK · Back with right soft key</div>`;
+}
+
 function aboutHTML() {
   return `<div class="lcd-center" style="height:100%">
     <div class="lcd-strong">DUMB//PHONE</div>
-    <div class="lcd-small">v0.2 · a classic feature phone</div>
+    <div class="lcd-small">v0.3 · a classic feature phone</div>
     <div class="lcd-small">No network. No accounts.<br>100% offline.</div>
     <div class="lcd-small">Built for the portfolio.</div>
   </div>`;
@@ -619,6 +693,36 @@ function offHTML() {
 }
 
 function bootHTML() {
+  const hint = '<div class="boot-hint">PRESS ANY KEY</div>';
+  if (phone.ui === 'metro') {
+    return `<div class="boot boot-metro">
+      <div class="metro-boot-grid"><i></i><i></i><i></i><i></i></div>
+      <div class="boot-logo">DUMB<b>//</b>PHONE</div>
+      <div class="boot-sub">LIVE TILES · 100% OFFLINE</div>
+      ${hint}
+      <a class="boot-project" href="../../projects.html">← Projects</a>
+    </div>`;
+  }
+  if (phone.ui === 'terminal') {
+    return `<div class="boot boot-terminal">
+      <pre class="terminal-boot">DUMB//PHONE BIOS v0.3
+MEMORY .... OK
+RADIO ..... OFF
+LCD ....... OK
+
+READY.</pre>
+      ${hint}
+    </div>`;
+  }
+  if (phone.ui === 'pocket' || phone.ui === 'glass') {
+    return `<div class="boot boot-pocket">
+      <div class="pocket-boot-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="boot-logo">DUMB<b>//</b>PHONE</div>
+      <div class="boot-sub">${phone.ui === 'glass' ? 'FROSTED · OFFLINE' : 'POCKET · OFFLINE'}</div>
+      ${hint}
+      <a class="boot-project" href="../../projects.html">← Projects</a>
+    </div>`;
+  }
   return `<div class="boot">
     <div class="boot-logo">DUMB<b>//</b>PHONE</div>
     <div class="boot-sub">CLASSIC FEATURE PHONE</div>
@@ -629,18 +733,158 @@ function bootHTML() {
   </div>`;
 }
 
+function tileApps() {
+  return [
+    { id: 'messages', label: 'messages', icon: '✉', count: phone.threads.length, row: 0, col: 0, span: 2 },
+    { id: 'contacts', label: 'people', icon: '☎', count: phone.contacts.length, row: 1, col: 0, span: 1 },
+    { id: 'calls', label: 'phone', icon: '✆', count: phone.calls.length, row: 1, col: 1, span: 1 },
+    { id: 'games', label: 'games', icon: '▦', count: GAMES.length, row: 2, col: 0, span: 1 },
+    { id: 'notes', label: 'notes', icon: '✎', count: phone.notes.length, row: 2, col: 1, span: 1 },
+    { id: 'calendar', label: 'calendar', icon: '▤', count: eventCount(phone), row: 3, col: 0, span: 2 },
+    { id: 'settings', label: 'settings', icon: '⚙', value: 'v0.3', row: 4, col: 0, span: 1 },
+    { id: 'flashlight', label: 'light', icon: '☀', value: 'on', row: 4, col: 1, span: 1 }
+  ];
+}
+
+function pocketTiles() {
+  const apps = tileApps();
+  const extra = { id: 'converter', label: 'convert', icon: '⇄', value: 'units' };
+  const ids = ['messages', 'contacts', 'calls', 'games', 'notes', 'calendar', 'converter', 'flashlight', 'settings'];
+  return ids.map((id, index) => {
+    const app = apps.find((item) => item.id === id) || extra;
+    return { ...app, row: Math.floor(index / 3), col: index % 3, span: 1 };
+  });
+}
+
+function homeClassicHTML() {
+  return `<div class="lcd-center" style="height:100%">
+    <div class="lcd-small" id="homeDate">${formatDate()}</div>
+    <div class="lcd-big" id="homeTime">${formatClock()}</div>
+    <div class="lcd-small">${phone.airplane ? '✈ Airplane mode · No signal' : 'Signal 4/4'} · Battery ${Math.round(phone.battery)}%</div>
+    <div class="lcd-hint">1 Msg · 2 Names · 3 Calls · 4 Games · 5 Notes<br>6 Calc · 7 Settings · 8 Cal · 9 Conv · 0 Torch<br>Hold 1–9 for speed dial</div>
+  </div>`;
+}
+
+function homeMetroHTML() {
+  const tiles = tileApps();
+  return `<div class="home-metro">
+    <div class="metro-head">
+      <span class="metro-clock" id="metroClock">${formatClock()}</span>
+      <small id="metroDate">${formatDate()}</small>
+    </div>
+    <div class="metro-grid">${tiles.map((tile, index) => {
+      const selected = index === state.metroIndex % tiles.length;
+      return `<button class="metro-tile${selected ? ' selected' : ''}${tile.span > 1 ? ' wide' : ''}" type="button" style="grid-row:${tile.row + 1};grid-column:${tile.col + 1}/span ${tile.span}" data-action="home-tile" data-id="${tile.id}">
+        <span class="metro-icon">${tile.icon}</span>
+        <span class="metro-value">${tile.count !== undefined ? tile.count : tile.value || ''}</span>
+        <span class="metro-label">${tile.label}</span>
+      </button>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+function homePocketHTML() {
+  const tiles = pocketTiles();
+  return `<div class="home-pocket ${phone.ui}">
+    <div class="pocket-head">
+      <span class="pocket-clock" id="pocketClock">${formatClock()}</span>
+      <small id="pocketDate">${formatDate()}</small>
+    </div>
+    <div class="pocket-grid">${tiles.map((tile, index) => {
+      const selected = index === state.pocketIndex % tiles.length;
+      const badge = tile.count !== undefined && tile.count > 0 ? `<span class="pocket-badge">${tile.count}</span>` : '';
+      return `<button class="pocket-tile${selected ? ' selected' : ''}" type="button" data-action="home-tile" data-id="${tile.id}">
+        ${badge}
+        <span class="pocket-icon">${tile.icon}</span>
+        <span class="pocket-label">${tile.label}</span>
+      </button>`;
+    }).join('')}</div>
+    <div class="pocket-dock">
+      <button type="button" data-action="home-tile" data-id="messages" aria-label="Messages">✉</button>
+      <button type="button" data-action="home-tile" data-id="contacts" aria-label="Contacts">☎</button>
+      <button type="button" data-action="home-tile" data-id="games" aria-label="Games">▦</button>
+    </div>
+  </div>`;
+}
+
+function homeTerminalHTML() {
+  const commands = [
+    ['1', 'messages'], ['2', 'contacts'], ['3', 'calls'], ['4', 'games'], ['5', 'notes'],
+    ['6', 'calculator'], ['7', 'settings'], ['8', 'calendar'], ['9', 'converter'], ['0', 'torch']
+  ];
+  return `<div class="home-terminal">
+    <pre class="terminal-logo">DUMB//PHONE  v0.3
+SYSTEM READY.</pre>
+    <div class="terminal-prompt">&gt; <span class="terminal-cursor">_</span></div>
+    <div class="terminal-apps">${commands.map(([key, name]) => `<span>[${key}] ${name}</span>`).join('')}</div>
+    <div class="lcd-hint">OK app list · digits shortcuts</div>
+  </div>`;
+}
+
+function homeView() {
+  if (phone.ui === 'metro') {
+    return { html: homeMetroHTML(), left: 'Open', center: 'Open', right: 'All apps' };
+  }
+  if (phone.ui === 'pocket' || phone.ui === 'glass') {
+    return { html: homePocketHTML(), left: 'Open', center: 'Open', right: 'All apps' };
+  }
+  if (phone.ui === 'terminal') {
+    return { html: homeTerminalHTML(), left: 'Apps', center: 'Apps', right: 'All apps' };
+  }
+  return { html: homeClassicHTML(), left: 'Menu', center: 'Menu', right: 'Names' };
+}
+
+function activeHomeTiles() {
+  if (phone.ui === 'metro') return tileApps();
+  if (phone.ui === 'pocket' || phone.ui === 'glass') return pocketTiles();
+  return [];
+}
+
+function selectedHomeTile() {
+  const tiles = activeHomeTiles();
+  if (!tiles.length) return null;
+  const index = phone.ui === 'metro' ? state.metroIndex : state.pocketIndex;
+  return tiles[index % tiles.length];
+}
+
+function moveHomeTile(direction) {
+  const tiles = activeHomeTiles();
+  if (!tiles.length) return;
+  const index = phone.ui === 'metro' ? state.metroIndex : state.pocketIndex;
+  const current = tiles[index % tiles.length];
+  const cx = current.col + (current.span || 1) / 2;
+  const cy = current.row + 0.5;
+  let best = -1;
+  let bestScore = Infinity;
+  tiles.forEach((tile, tileIndex) => {
+    if (tileIndex === index % tiles.length) return;
+    const tx = tile.col + (tile.span || 1) / 2;
+    const ty = tile.row + 0.5;
+    const dx = tx - cx;
+    const dy = ty - cy;
+    let valid = false;
+    let score = 0;
+    if (direction === 'left' && dx < -0.01) { valid = true; score = -dx * 2 + Math.abs(dy); }
+    else if (direction === 'right' && dx > 0.01) { valid = true; score = dx * 2 + Math.abs(dy); }
+    else if (direction === 'up' && dy < -0.01) { valid = true; score = -dy * 2 + Math.abs(dx); }
+    else if (direction === 'down' && dy > 0.01) { valid = true; score = dy * 2 + Math.abs(dx); }
+    if (valid && score < bestScore) {
+      bestScore = score;
+      best = tileIndex;
+    }
+  });
+  if (best >= 0) {
+    if (phone.ui === 'metro') state.metroIndex = best;
+    else state.pocketIndex = best;
+    render();
+  }
+}
+
 function view() {
   switch (state.screen) {
     case 'boot': return { html: bootHTML(), left: 'Power', center: 'Start', right: '' };
     case 'pin': return { html: pinHTML(), left: 'OK', center: 'OK', right: 'Clear' };
-    case 'home': return {
-      html: `<div class="lcd-center" style="height:100%">
-        <div class="lcd-small" id="homeDate">${formatDate()}</div>
-        <div class="lcd-big" id="homeTime">${formatClock()}</div>
-        <div class="lcd-small">${phone.airplane ? '✈ Airplane mode · No signal' : 'Signal 4/4'} · Battery ${Math.round(phone.battery)}%</div>
-        <div class="lcd-hint">1 Msg · 2 Names · 3 Calls · 4 Games · 5 Notes<br>6 Calc · 7 Settings · 8 Cal · 9 Conv · 0 Torch<br>Hold 1–9 for speed dial</div>
-      </div>`, left: 'Menu', center: 'Menu', right: 'Names'
-    };
+    case 'home': return homeView();
     case 'menu': return { html: menuHTML(), left: 'Open', center: 'Open', right: 'Back' };
     case 'messages': return { html: messagesHTML(), left: 'New', center: 'Open', right: 'Back' };
     case 'thread': return { html: threadHTML(), left: 'Reply', center: 'Reply', right: 'Back' };
@@ -669,6 +913,7 @@ function view() {
     case 'clock': return { html: clockHTML(), left: 'Toggle', center: 'Toggle', right: 'Back' };
     case 'calculator': return { html: calculatorHTML(), left: '=', center: '=', right: 'Clear' };
     case 'settings': return { html: settingsHTML(), left: 'Change', center: 'Change', right: 'Back' };
+    case 'appearance': return { html: appearanceHTML(), left: 'Change', center: 'Change', right: 'Back' };
     case 'about': return { html: aboutHTML(), left: 'Back', center: 'Back', right: 'Back' };
     case 'alarm': return { html: alarmHTML(), left: 'Stop', center: 'Stop', right: 'Stop' };
     default: return { html: bootHTML(), left: 'Power', center: 'Start', right: '' };
@@ -676,6 +921,7 @@ function view() {
 }
 
 function render() {
+  applyAppearance();
   const current = view();
   screenEl.innerHTML = current.html;
   $('softLeft').textContent = current.left;
@@ -686,6 +932,7 @@ function render() {
   phoneEl.dataset.screen = state.screen;
   document.body.classList.toggle('torch-on', state.screen === 'flashlight');
   updateStatus();
+  updateCover();
   if (state.screen === 'thread') {
     requestAnimationFrame(() => { screenEl.scrollTop = screenEl.scrollHeight; });
   }
@@ -707,6 +954,7 @@ function go(screen) {
   if (screen === 'contacts') state.contactsIndex = 0;
   if (screen === 'calls') state.callsIndex = 0;
   if (screen === 'settings') state.settingsIndex = 0;
+  if (screen === 'appearance') state.appearanceIndex = 0;
   if (screen === 'games') state.gamesIndex = 0;
   if (screen === 'notes') state.notesIndex = 0;
   if (screen === 'calendar') {
@@ -731,6 +979,7 @@ function back() {
   if (from === 'flashlight') releaseTorch();
   if (from === 'pin' || from === 'menu') { state.screen = 'home'; render(); return; }
   if (from === 'about') { state.screen = 'settings'; render(); return; }
+  if (from === 'appearance') { state.screen = 'settings'; render(); return; }
   if (from === 'call') { endCall(); return; }
   if (from === 'alarm') { stopAlarm(); return; }
   if (from === 'thread') { state.screen = 'messages'; render(); return; }
@@ -755,20 +1004,29 @@ function openMenu() {
   go('menu');
 }
 
+function openApp(id) {
+  if (id === 'messages') go('messages');
+  else if (id === 'contacts') go('contacts');
+  else if (id === 'calls') go('calls');
+  else if (id === 'games') go('games');
+  else if (id === 'notes') go('notes');
+  else if (id === 'calendar') go('calendar');
+  else if (id === 'converter') go('converter');
+  else if (id === 'flashlight') go('flashlight');
+  else if (id === 'clock') go('clock');
+  else if (id === 'calculator') go('calculator');
+  else if (id === 'settings') go('settings');
+}
+
 function openSelectedMenu() {
   const item = MENU[state.menuIndex];
   if (!item) return;
-  if (item.id === 'messages') go('messages');
-  else if (item.id === 'contacts') go('contacts');
-  else if (item.id === 'calls') go('calls');
-  else if (item.id === 'games') go('games');
-  else if (item.id === 'notes') go('notes');
-  else if (item.id === 'calendar') go('calendar');
-  else if (item.id === 'converter') go('converter');
-  else if (item.id === 'flashlight') go('flashlight');
-  else if (item.id === 'clock') go('clock');
-  else if (item.id === 'calculator') go('calculator');
-  else if (item.id === 'settings') go('settings');
+  openApp(item.id);
+}
+
+function openSelectedTile() {
+  const tile = selectedHomeTile();
+  if (tile) openApp(tile.id);
 }
 
 function openSelectedGame() {
@@ -868,6 +1126,7 @@ function incomingCall(contactId = 'mum') {
 
 function answerCall() {
   if (!state.call || state.call.status !== 'incoming') return;
+  if (phone.form !== 'brick') state.shellOpen = true;
   stopRing();
   state.call.status = 'active';
   state.call.seconds = 0;
@@ -967,13 +1226,10 @@ function equalsCalc() {
 function changeSetting(index) {
   const item = settingsItems()[index];
   if (!item) return;
-  if (item.id === 'theme') {
-    const at = THEMES.findIndex((theme) => theme.id === phone.theme);
-    phone.theme = THEMES[(at + 1) % THEMES.length].id;
-    applyTheme();
-    save();
+  if (item.id === 'appearance') {
+    state.appearanceIndex = 0;
+    state.screen = 'appearance';
     render();
-    toast('Theme: ' + THEMES.find((theme) => theme.id === phone.theme).name);
   } else if (item.id === 'sound') {
     phone.keySounds = !phone.keySounds;
     save();
@@ -1021,6 +1277,52 @@ function changeSetting(index) {
     state.screen = 'about';
     render();
   }
+}
+
+function changeAppearance(index) {
+  const item = appearanceItems()[index];
+  if (!item) return;
+  if (item.id === 'ui') {
+    phone.ui = cycleValue(UI_MODES, phone.ui);
+    state.metroIndex = 0;
+    state.pocketIndex = 0;
+    if (['metro', 'pocket', 'glass'].includes(phone.ui) && ['green', 'amber', 'ice'].includes(phone.theme)) {
+      phone.theme = 'metro-dark';
+    }
+    toast('UI mode: ' + findById(UI_MODES, phone.ui).name);
+  } else if (item.id === 'theme') {
+    phone.theme = cycleValue(THEMES, phone.theme);
+    toast('Theme: ' + findById(THEMES, phone.theme).name);
+  } else if (item.id === 'accent') {
+    phone.accent = cycleValue(ACCENTS, phone.accent);
+    toast('Accent: ' + findById(ACCENTS, phone.accent).name);
+  } else if (item.id === 'form') {
+    phone.form = cycleValue(FORMS, phone.form);
+    state.shellOpen = true;
+    toast('Form: ' + findById(FORMS, phone.form).name);
+  } else if (item.id === 'finish') {
+    phone.finish = cycleValue(FINISHES, phone.finish);
+    toast('Finish: ' + findById(FINISHES, phone.finish).name);
+  } else if (item.id === 'scanlines') {
+    phone.scanlines = !phone.scanlines;
+    toast('Scanlines ' + (phone.scanlines ? 'on' : 'off'));
+  } else if (item.id === 'largeText') {
+    phone.largeText = !phone.largeText;
+    toast('Large text ' + (phone.largeText ? 'on' : 'off'));
+  } else if (item.id === 'contrast') {
+    phone.highContrast = !phone.highContrast;
+    toast('High contrast ' + (phone.highContrast ? 'on' : 'off'));
+  } else if (item.id === 'motion') {
+    phone.motion = !phone.motion;
+    toast('Motion ' + (phone.motion ? 'on' : 'off'));
+  } else if (item.id === 'resetAppearance') {
+    Object.assign(phone, DEFAULT_APPEARANCE);
+    state.shellOpen = true;
+    toast('Appearance reset');
+  }
+  save();
+  applyAppearance();
+  render();
 }
 
 function enterSnake() {
@@ -1368,6 +1670,36 @@ function shutdownPhone() {
       render();
     }
   }, 950);
+}
+
+function shellClosed() {
+  return phone.form !== 'brick' && !state.shellOpen;
+}
+
+function openShell() {
+  if (!shellClosed()) return;
+  state.shellOpen = true;
+  applyAppearance();
+  render();
+  tone(580, 0.06, 'square', 0.022);
+  if (state.call?.status === 'incoming') answerCall();
+}
+
+function closeShell() {
+  if (phone.form === 'brick' || shellClosed()) return;
+  if (state.call && state.call.status === 'active') {
+    endCall(true);
+    state.screen = 'home';
+  }
+  state.shellOpen = false;
+  render();
+  tone(220, 0.08, 'square', 0.018);
+}
+
+function toggleShell() {
+  if (phone.form === 'brick') return;
+  if (shellClosed()) openShell();
+  else closeShell();
 }
 
 let wakeLock = null;
@@ -1756,6 +2088,7 @@ function drawInvaders() {
 function powerOn() {
   clearTimeout(shutdownTimer);
   shutdownTimer = null;
+  state.shellOpen = true;
   if (phone.pinEnabled) {
     state.pin = '';
     state.screen = 'pin';
@@ -1784,6 +2117,7 @@ function pressNumeric(key) {
   if (state.screen === 'boot' || state.screen === 'off') { powerOn(); return; }
   if (state.screen === 'shutdown') return;
   if (state.screen === 'flashlight') { exitTorch(); return; }
+  if (shellClosed()) { openShell(); return; }
   feedback();
   if (state.screen === 'pin') {
     if (/^\d$/.test(key) && state.pin.length < 4) {
@@ -1866,16 +2200,25 @@ function pressNumeric(key) {
       state.settingsIndex = index;
       changeSetting(index);
     }
+    return;
+  }
+  if (state.screen === 'appearance') {
+    const index = Number(key) - 1;
+    if (index >= 0 && index < appearanceItems().length) {
+      state.appearanceIndex = index;
+      changeAppearance(index);
+    }
   }
 }
 
 function softLeft() {
   if (state.screen !== 'boot' && state.screen !== 'off') feedback();
+  if (shellClosed()) { openShell(); return; }
   switch (state.screen) {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
     case 'pin': checkPin(); break;
-    case 'home': openMenu(); break;
+    case 'home': phone.ui === 'classic' || phone.ui === 'terminal' ? openMenu() : openSelectedTile(); break;
     case 'menu': openSelectedMenu(); break;
     case 'messages': newCompose(); break;
     case 'thread': reply(); break;
@@ -1907,6 +2250,7 @@ function softLeft() {
     case 'clock': toggleAlarm(); break;
     case 'calculator': equalsCalc(); break;
     case 'settings': changeSetting(state.settingsIndex); break;
+    case 'appearance': changeAppearance(state.appearanceIndex); break;
     case 'about': state.screen = 'settings'; render(); break;
     case 'alarm': stopAlarm(); break;
     default: break;
@@ -1915,6 +2259,7 @@ function softLeft() {
 
 function softRight() {
   if (state.screen !== 'boot' && state.screen !== 'off') feedback();
+  if (shellClosed()) { openShell(); return; }
   if (state.screen === 'compose') {
     if (state.compose.value) { state.compose.backspace(); render(); }
     else { state.screen = state.threadId ? 'thread' : 'messages'; render(); }
@@ -1934,17 +2279,22 @@ function softRight() {
   if (state.screen === 'calculator') { clearCalc(); return; }
   if (state.screen === 'flashlight') { exitTorch(); return; }
   if (state.screen === 'off') { powerOn(); return; }
-  if (state.screen === 'home') { go('contacts'); return; }
+  if (state.screen === 'home') {
+    if (phone.ui === 'classic') go('contacts');
+    else go('menu');
+    return;
+  }
   back();
 }
 
 function center() {
   if (state.screen !== 'boot' && state.screen !== 'off') feedback();
+  if (shellClosed()) { openShell(); return; }
   switch (state.screen) {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
     case 'pin': checkPin(); break;
-    case 'home': openMenu(); break;
+    case 'home': phone.ui === 'classic' || phone.ui === 'terminal' ? openMenu() : openSelectedTile(); break;
     case 'menu': openSelectedMenu(); break;
     case 'messages': { const t = sortedThreads()[state.messagesIndex]; if (t) openThread(t.id); break; }
     case 'thread': reply(); break;
@@ -1975,6 +2325,7 @@ function center() {
     case 'clock': toggleAlarm(); break;
     case 'calculator': equalsCalc(); break;
     case 'settings': changeSetting(state.settingsIndex); break;
+    case 'appearance': changeAppearance(state.appearanceIndex); break;
     case 'about': state.screen = 'settings'; render(); break;
     case 'alarm': stopAlarm(); break;
     default: break;
@@ -1985,7 +2336,12 @@ function navigate(direction) {
   if (state.screen === 'off') { powerOn(); return; }
   if (state.screen === 'shutdown') return;
   if (state.screen === 'flashlight') { exitTorch(); return; }
+  if (shellClosed()) { openShell(); return; }
   if (state.screen !== 'boot') feedback();
+  if (state.screen === 'home' && phone.ui !== 'classic') {
+    moveHomeTile(direction);
+    return;
+  }
   if (state.screen === 'snake') {
     if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') snakeDirection(direction);
     return;
@@ -2064,6 +2420,7 @@ function navigate(direction) {
     contacts: [state, 'contactsIndex', phone.contacts.length],
     calls: [state, 'callsIndex', phone.calls.length],
     settings: [state, 'settingsIndex', settingsItems().length],
+    appearance: [state, 'appearanceIndex', appearanceItems().length],
     games: [state, 'gamesIndex', GAMES.length],
     notes: [state, 'notesIndex', phone.notes.length]
   };
@@ -2110,9 +2467,13 @@ function wire() {
   $('btnDown').addEventListener('click', () => navigate('down'));
   $('btnLeft').addEventListener('click', () => navigate('left'));
   $('btnRight').addEventListener('click', () => navigate('right'));
+  $('btnHinge').addEventListener('click', toggleShell);
+  const flipCover = $('flipCover');
+  if (flipCover) flipCover.addEventListener('click', () => { if (shellClosed()) openShell(); });
   const torchOff = $('torchOff');
   if (torchOff) torchOff.addEventListener('click', () => { if (state.screen === 'flashlight') exitTorch(); });
   $('btnCall').addEventListener('click', () => {
+    if (shellClosed()) { openShell(); return; }
     if (state.screen === 'call') {
       if (state.call?.status === 'incoming') answerCall();
       else toast('Call already open');
@@ -2123,6 +2484,19 @@ function wire() {
     else toast('Pick a contact to call');
   });
   $('btnEnd').addEventListener('click', () => {
+    if (shellClosed()) {
+      if (state.call?.status === 'incoming') {
+        stopRing();
+        addCall(phone, state.call.contactId, 'missed', Date.now());
+        state.call = null;
+        state.screen = 'home';
+        save();
+        render();
+      } else {
+        openShell();
+      }
+      return;
+    }
     if (state.screen === 'call') endCall();
     else if (state.screen === 'off') powerOn();
     else if (state.screen === 'home') shutdownPhone();
@@ -2172,6 +2546,17 @@ function wire() {
     } else if (action === 'setting') {
       state.settingsIndex = Number(id);
       changeSetting(Number(id));
+    } else if (action === 'appearance') {
+      state.appearanceIndex = Number(id);
+      changeAppearance(Number(id));
+    } else if (action === 'home-tile') {
+      const tiles = activeHomeTiles();
+      const index = tiles.findIndex((tile) => tile.id === id);
+      if (index >= 0) {
+        if (phone.ui === 'metro') state.metroIndex = index;
+        else state.pocketIndex = index;
+      }
+      openApp(id);
     }
   });
   window.addEventListener('keydown', (event) => {
@@ -2185,6 +2570,7 @@ function wire() {
     else if (key === 'ArrowRight') { event.preventDefault(); navigate('right'); }
     else if (key === 'Enter') { event.preventDefault(); center(); }
     else if (key === 'Escape' || key === 'Backspace') { event.preventDefault(); softRight(); }
+    else if (key === 'f') { event.preventDefault(); toggleShell(); }
     else if (key === 'c') { event.preventDefault(); $('btnCall').click(); }
     else if (key === 'x') { event.preventDefault(); $('btnEnd').click(); }
     else if (/^[0-9*#]$/.test(key)) { event.preventDefault(); pressNumeric(key); }
@@ -2206,6 +2592,6 @@ setInterval(() => {
   }
 }, 60000);
 
-applyTheme();
+applyAppearance();
 wire();
 render();

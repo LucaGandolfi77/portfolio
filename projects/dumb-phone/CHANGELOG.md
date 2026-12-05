@@ -4,6 +4,29 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+### Added
+
+- Five Appearance UI modes: Classic, Metro, Pocket, Glass and Terminal.
+- Metro start screen with live tiles, wide tiles, accent color, Segoe-style typography, pivot headers and boot animation.
+- Pocket 3×3 app grid and Glass frosted variant.
+- Terminal prompt home with numeric command list.
+- Ten LCD palettes: Green, Amber, Ice, Mono, Game Boy, Cyber, Sepia, Red LED, Metro Dark and Metro Light.
+- Six accent colors for Metro/Pocket/Glass.
+- Flip and Slider shell forms with open/close animations, keypad reveal, cover clock and call handling.
+- Six shell finishes: Graphite, Ivory, Translucent, Cherry, Gold and Midnight.
+- Display options: scanlines, large text, high contrast and motion toggle.
+- Appearance settings screen with persistence and migration from 0.x saves.
+- Pure `appearance.js` registry and unit tests.
+
+### Changed
+
+- Settings now opens Appearance instead of the old three-theme cycle.
+- Metro/Pocket/Glass automatically suggest Metro Dark when leaving a classic LCD palette.
+- Boot screen adapts to the current UI mode.
+- Service worker cache includes the appearance stylesheet and registry.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

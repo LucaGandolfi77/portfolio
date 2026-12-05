@@ -24,6 +24,13 @@ test('seed has contacts, threads, calls and settings', () => {
   assert.equal(phone.speedDial['1'], 'mum');
   assert.equal(phone.airplane, false);
   assert.equal(phone.tetrisBest, 0);
+  assert.equal(phone.ui, 'classic');
+  assert.equal(phone.theme, 'green');
+  assert.equal(phone.accent, 'cyan');
+  assert.equal(phone.form, 'brick');
+  assert.equal(phone.finish, 'graphite');
+  assert.equal(phone.scanlines, true);
+  assert.equal(phone.motion, true);
 });
 
 test('notes and events can be added and removed', () => {
@@ -59,6 +66,37 @@ test('normalize repairs bad shapes and clamps values', () => {
   assert.ok(phone.contacts.length);
   const empty = normalizePhone(null, NOW);
   assert.equal(empty.battery, 84);
+});
+
+test('normalize migrates 0.2.0 saves and validates appearance', () => {
+  const phone = normalizePhone({
+    battery: 70,
+    theme: 'amber',
+    ui: 'metro',
+    accent: 'magenta',
+    form: 'flip',
+    finish: 'cherry',
+    scanlines: false,
+    largeText: true,
+    motion: false
+  }, NOW);
+  assert.equal(phone.theme, 'amber');
+  assert.equal(phone.ui, 'metro');
+  assert.equal(phone.accent, 'magenta');
+  assert.equal(phone.form, 'flip');
+  assert.equal(phone.finish, 'cherry');
+  assert.equal(phone.scanlines, false);
+  assert.equal(phone.largeText, true);
+  assert.equal(phone.motion, false);
+  assert.equal(phone.contacts.length >= 5, true);
+  assert.equal(phone.notes.length >= 1, true);
+
+  const broken = normalizePhone({ ui: 'nope', theme: 'nope', accent: 'nope', form: 'nope', finish: 'nope' }, NOW);
+  assert.equal(broken.ui, 'classic');
+  assert.equal(broken.theme, 'green');
+  assert.equal(broken.accent, 'cyan');
+  assert.equal(broken.form, 'brick');
+  assert.equal(broken.finish, 'graphite');
 });
 
 test('normalize filters malformed notes, events and speed dial entries', () => {

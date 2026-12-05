@@ -66,12 +66,125 @@ test.describe('DUMB//PHONE', () => {
     await page.click('[data-key="7"]');
     await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'settings');
     await page.locator('[data-action="setting"][data-id="0"]').click();
+    await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'appearance');
+    await page.locator('[data-action="appearance"][data-id="1"]').click();
     await expect(page.locator('html')).toHaveAttribute('data-lcd', 'amber');
     await page.reload();
     await page.click('[data-key="2"]');
     await page.click('[data-key="7"]');
+    await page.locator('[data-action="setting"][data-id="0"]').click();
     await expect(page.locator('html')).toHaveAttribute('data-lcd', 'amber');
     await expect(page.locator('#screen')).toContainText('Theme');
+    await expect(page.locator('#screen')).toContainText('Amber');
+  });
+
+  test('appearance renders all five UI modes', async ({ page }) => {
+    const modes = [
+      ['metro', '.home-metro', 8],
+      ['pocket', '.home-pocket.pocket', 9],
+      ['glass', '.home-pocket.glass', 9],
+      ['terminal', '.home-terminal', 0],
+      ['classic', '#homeTime', 0]
+    ];
+    await boot(page);
+    for (const [mode, selector, tiles] of modes) {
+      await page.click('[data-key="7"]');
+      await page.locator('[data-action="setting"][data-id="0"]').click();
+      await page.locator('[data-action="appearance"][data-id="0"]').click();
+      await expect(page.locator('html')).toHaveAttribute('data-ui', mode);
+      await page.click('#btnEnd');
+      await page.click('#btnEnd');
+      await page.click('#btnEnd');
+      await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'home');
+      await expect(page.locator(selector)).toBeVisible();
+      if (tiles) {
+        await expect(page.locator('.metro-grid [data-action="home-tile"], .pocket-grid [data-action="home-tile"]')).toHaveCount(tiles);
+      }
+    }
+  });
+
+  test('appearance options persist and can be reset', async ({ page }) => {
+    await boot(page);
+    await page.click('[data-key="7"]');
+    await page.locator('[data-action="setting"][data-id="0"]').click();
+    await page.locator('[data-action="appearance"][data-id="2"]').click();
+    await page.locator('[data-action="appearance"][data-id="4"]').click();
+    await page.locator('[data-action="appearance"][data-id="5"]').click();
+    await page.locator('[data-action="appearance"][data-id="6"]').click();
+    await page.locator('[data-action="appearance"][data-id="7"]').click();
+    await page.locator('[data-action="appearance"][data-id="8"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-accent', 'magenta');
+    await expect(page.locator('html')).toHaveAttribute('data-finish', 'ivory');
+    await expect(page.locator('html')).toHaveAttribute('data-scanlines', 'off');
+    await expect(page.locator('html')).toHaveAttribute('data-text', 'large');
+    await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+
+    await page.reload();
+    await page.click('[data-key="2"]');
+    await expect(page.locator('html')).toHaveAttribute('data-finish', 'ivory');
+    await expect(page.locator('html')).toHaveAttribute('data-text', 'large');
+    await page.click('[data-key="7"]');
+    await page.locator('[data-action="setting"][data-id="0"]').click();
+    await page.locator('[data-action="appearance"][data-id="9"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-ui', 'classic');
+    await expect(page.locator('html')).toHaveAttribute('data-lcd', 'green');
+    await expect(page.locator('html')).toHaveAttribute('data-accent', 'cyan');
+    await expect(page.locator('html')).toHaveAttribute('data-finish', 'graphite');
+    await expect(page.locator('html')).toHaveAttribute('data-scanlines', 'on');
+    await expect(page.locator('html')).toHaveAttribute('data-text', 'normal');
+    await expect(page.locator('html')).toHaveAttribute('data-contrast', 'normal');
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
+  });
+
+  test('flip and slider shells open, close and reveal the keypad', async ({ page }) => {
+    await boot(page);
+    await page.click('[data-key="7"]');
+    await page.locator('[data-action="setting"][data-id="0"]').click();
+    await page.locator('[data-action="appearance"][data-id="3"]').click();
+    await expect(page.locator('#phone')).toHaveAttribute('data-form', 'flip');
+    await page.click('#btnEnd');
+    await page.click('#btnEnd');
+    await page.click('#btnEnd');
+    await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'home');
+
+    await page.click('#btnHinge');
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'false');
+    await expect(page.locator('#flipCover')).toBeVisible();
+    await page.locator('#flipCover').click({ position: { x: 100, y: 300 } });
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'true');
+
+    await page.click('[data-key="3"]');
+    await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'calls');
+    await page.click('#btnSoftLeft');
+    await expect(page.locator('#screen')).toContainText('INCOMING CALL');
+    await page.click('#btnHinge');
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'false');
+    await expect(page.locator('#coverNotice')).toContainText('INCOMING CALL');
+    await page.locator('#flipCover').click({ position: { x: 100, y: 300 } });
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'true');
+    await expect(page.locator('#screen')).toContainText('ON CALL');
+    await page.click('#btnHinge');
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'false');
+    await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'home');
+    await page.locator('#flipCover').click({ position: { x: 100, y: 300 } });
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'true');
+
+    await page.click('[data-key="7"]');
+    await page.locator('[data-action="setting"][data-id="0"]').click();
+    await page.locator('[data-action="appearance"][data-id="3"]').click();
+    await expect(page.locator('#phone')).toHaveAttribute('data-form', 'slider');
+    await page.click('#btnEnd');
+    await page.click('#btnEnd');
+    await page.click('#btnEnd');
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'true');
+    await expect.poll(async () => page.locator('.keypad').evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(100);
+    await page.click('#btnHinge');
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'false');
+    await expect.poll(async () => page.locator('.keypad').evaluate((node) => node.getBoundingClientRect().height)).toBeLessThan(5);
+    await page.click('#btnHinge');
+    await expect(page.locator('#phone')).toHaveAttribute('data-open', 'true');
+    await expect.poll(async () => page.locator('.keypad').evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(100);
   });
 
   test('notes, calendar, converter and flashlight work from the home shortcuts', async ({ page }) => {

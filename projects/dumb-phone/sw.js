@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "dumb-phone";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.3.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -18,7 +18,9 @@ const CORE = [
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './css/app.css',
+  './css/appearance.css',
   './js/app.js',
+  './js/appearance.js',
   './js/t9.js',
   './js/snake.js',
   './js/calc.js',
