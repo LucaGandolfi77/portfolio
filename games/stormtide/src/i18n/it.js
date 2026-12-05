@@ -12,6 +12,20 @@ export default {
   voyageTitle: 'Viaggio', quick: 'Rapido · 5 min', full: 'Completo · 10 min', boss: 'BOSS', bossIncoming: 'Arriva {name}!', miniIncoming: 'Si avvicina un campione!',
   bosses: { clawdius: 'Re Clawdius', hollowgrin: 'Capitan Ghigno Cavo', pyrekraken: 'Kraken di Brace', rimebound: "L'Ammiraglio della Brina", gearheart: 'Grande Ammiraglio Cuordingranaggio' },
   tabSail: 'Viaggio', tabShip: 'Cantiere', tabBeasts: 'Bestiario', tabTrophies: 'Trofei', buy: 'Compra', maxed: 'Max', unlock: 'Sblocca · {n} 🪙', locked: 'Bloccato', defeated: '{n} sconfitti', unknown: '???', unseen: 'Non ancora incontrato.', earned: 'Ottenuto', newAchievement: 'Trofeo: {name} (+{n} 🪙)', shipHint: 'Ogni potenziamento è permanente e si vede sulla tua nave.', reset: 'Cancella salvataggio', resetAsk: 'Tocca ancora per cancellare tutto',
+  war: {
+    survivors: 'Sopravvivenza', title: 'Guerra delle Maree', difficultyTitle: 'Capitani nemici', difficulty: { easy: 'Facile', normal: 'Normale', hard: 'Difficile' },
+    about: 'Tre capitani per parte, tre corsie. Abbatti le torri di una corsia, poi affonda la fortezza nemica. I tuoi soldati assorbono i colpi: non caricare mai una torre da solo.',
+    record: 'Guerre vinte: {w} su {n}', goal: 'Distruggi la fortezza rossa!', gotTower: 'Torre nemica distrutta!', lostTower: 'Abbiamo perso una torre!', respawn: 'Di nuovo sul ponte tra {n}',
+    shop: 'Quartiermastro', victory: 'La loro fortezza è caduta!', defeat: 'La nostra fortezza è caduta…', kda: 'U / M / A',
+    items: {
+      cutlass: { name: 'Sciabola affilata', desc: '+18 danni d’attacco' },
+      boots: { name: 'Stivali da mare', desc: 'Ti muovi più veloce' },
+      cuirass: { name: 'Corazza di conchiglie', desc: '+5 armatura' },
+      figurehead: { name: 'Polena fortunata', desc: '+220 salute massima' },
+      pearl: { name: 'Perla degli abissi', desc: 'Più mana, più in fretta' },
+      astrolabe: { name: 'Astrolabio', desc: 'Ricariche più brevi del 10%' },
+    },
+  },
   upgrades: {
     hull: { name: 'Scafo di Quercia', desc: '+6% salute massima' },
     sails: { name: 'Vele da Burrasca', desc: '+3% velocità' },
@@ -24,6 +38,7 @@ export default {
     hold: { name: 'Stiva del Tesoro', desc: '+10% dobloni' },
   },
   achievements: {
+    admiral: { name: 'Grande Ammiraglio', desc: 'Vinci una Guerra delle Maree.' },
     maiden: { name: 'Primo Viaggio', desc: 'Concludi un viaggio.' },
     reaper: { name: 'Spazzaponte', desc: 'Sconfiggi 500 nemici in un viaggio.' },
     veteran: { name: 'Lupo di Mare', desc: 'Raggiungi il livello 30.' },

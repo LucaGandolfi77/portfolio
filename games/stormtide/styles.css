@@ -139,13 +139,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .panel { background: linear-gradient(180deg, #10405c, #0b2a3f); border: 2px solid rgba(242, 193, 78, 0.6); border-radius: 20px; padding: 18px; width: min(560px, 100%); max-height: 100%; overflow-y: auto; text-align: center; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); }
 .panel h2 { margin: 0.1em 0; font-size: 1.7rem; color: var(--gold); text-shadow: 0 3px 0 #06192a; }
 .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
-#offer { display: grid; gap: 10px; margin-top: 10px; }
-#offer button { display: grid; grid-template-columns: 52px 1fr; gap: 4px 12px; text-align: left; align-items: center; padding: 12px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.15); }
+#offer, .offers { display: grid; gap: 10px; margin-top: 10px; }
+#offer button, .offers button { display: grid; grid-template-columns: 52px 1fr; gap: 4px 12px; text-align: left; align-items: center; padding: 12px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.15); }
 #offer button:hover, #offer button:focus-visible { border-color: var(--gold); background: rgba(242, 193, 78, 0.14); }
-#offer .ico { grid-row: span 2; font-size: 2.2rem; text-align: center; }
-#offer b small { color: var(--gold); margin-left: 6px; }
+#offer .ico, .offers .ico { grid-row: span 2; font-size: 2.2rem; text-align: center; }
+#offer b small, .offers b small { color: var(--gold); margin-left: 6px; }
 #offer button.evolve { border-color: #ff8cf2; background: rgba(255, 107, 240, 0.16); }
-#offer p { margin: 0; font-size: 0.88rem; opacity: 0.85; }
+#offer p, .offers p { margin: 0; font-size: 0.88rem; opacity: 0.85; }
 #offer kbd { float: right; opacity: 0.5; font-size: 0.75rem; }
 dl#end-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 12px auto; max-width: 300px; }
 dl#end-stats dt { text-align: left; opacity: 0.75; }
@@ -156,3 +156,19 @@ dl#end-stats dd { margin: 0; text-align: right; font-weight: 800; }
 
 /* the island list is long: keep the way out to sea in reach */
 #play { position: sticky; bottom: 4px; z-index: 1; flex: none; }
+
+/* ---------- Tide War ---------- */
+#moba-view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+#modes button { font-weight: 800; font-size: 0.95rem; padding: 0.7em 1.2em; }
+#war-block { max-width: 34em; margin: 0 auto; }
+#warbar { position: absolute; top: calc(52px + env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; font-weight: 800; font-size: 0.8rem; }
+#warbar span { padding: 2px 10px; border-radius: 10px; background: rgba(30, 110, 200, 0.85); }
+#warbar span + span { background: rgba(200, 55, 45, 0.85); }
+#shopbtn { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(76px + env(safe-area-inset-top)); width: 52px; height: 52px; padding: 0; font-size: 1.5rem; background: rgba(6, 25, 42, 0.7); border: 2px solid transparent; }
+#shopbtn.ready { border-color: var(--gold); box-shadow: 0 0 14px rgba(242, 193, 78, 0.7); }
+#shop-gold { margin: 0.2em 0; font-weight: 800; color: var(--gold); }
+.offers button:disabled { opacity: 0.4; }
+#ult[data-label]::after { content: attr(data-label); position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; text-shadow: 0 2px 4px #000; }
+#ult[data-state="locked"] span, #ult[data-state="cooldown"] span { opacity: 0.3; }
+.war #loadout, .war #bossbar { display: none; }
+.war #banner { top: 24%; font-size: clamp(1.1rem, 4.6vw, 1.8rem); }

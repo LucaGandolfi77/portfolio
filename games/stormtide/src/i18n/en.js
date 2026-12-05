@@ -12,6 +12,20 @@ export default {
   voyageTitle: 'Voyage', quick: 'Quick · 5 min', full: 'Full · 10 min', boss: 'BOSS', bossIncoming: '{name} rises!', miniIncoming: 'A champion approaches!',
   bosses: { clawdius: 'King Clawdius', hollowgrin: 'Captain Hollowgrin', pyrekraken: 'Pyre Kraken', rimebound: 'The Rimebound Admiral', gearheart: 'Grand Admiral Gearheart' },
   tabSail: 'Voyage', tabShip: 'Shipyard', tabBeasts: 'Bestiary', tabTrophies: 'Trophies', buy: 'Buy', maxed: 'Max', unlock: 'Unlock · {n} 🪙', locked: 'Locked', defeated: '{n} defeated', unknown: '???', unseen: 'Not met yet.', earned: 'Earned', newAchievement: 'Trophy: {name} (+{n} 🪙)', shipHint: 'Every upgrade is permanent and shows on your ship.', reset: 'Erase save', resetAsk: 'Tap again to erase everything',
+  war: {
+    survivors: 'Survivors', title: 'Tide War', difficultyTitle: 'Enemy captains', difficulty: { easy: 'Easy', normal: 'Normal', hard: 'Hard' },
+    about: 'Three captains a side, three lanes. Break the towers of one lane, then sink the enemy keep. Your soldiers soak tower fire: never charge a tower alone.',
+    record: 'Wars won: {w} of {n}', goal: 'Destroy the red keep!', gotTower: 'Enemy tower destroyed!', lostTower: 'We lost a tower!', respawn: 'Back on deck in {n}',
+    shop: 'Quartermaster', victory: 'Their keep has fallen!', defeat: 'Our keep has fallen…', kda: 'K / D / A',
+    items: {
+      cutlass: { name: 'Keen Cutlass', desc: '+18 attack damage' },
+      boots: { name: 'Sea Boots', desc: 'Move faster' },
+      cuirass: { name: 'Shell Cuirass', desc: '+5 armour' },
+      figurehead: { name: 'Lucky Figurehead', desc: '+220 max health' },
+      pearl: { name: 'Deep Pearl', desc: 'More mana, faster' },
+      astrolabe: { name: 'Astrolabe', desc: '10% shorter cooldowns' },
+    },
+  },
   upgrades: {
     hull: { name: 'Oak Hull', desc: '+6% max health' },
     sails: { name: 'Storm Sails', desc: '+3% move speed' },
@@ -24,6 +38,7 @@ export default {
     hold: { name: 'Treasure Hold', desc: '+10% doubloons' },
   },
   achievements: {
+    admiral: { name: 'Fleet Admiral', desc: 'Win a Tide War.' },
     maiden: { name: 'Maiden Voyage', desc: 'Finish a voyage.' },
     reaper: { name: 'Deck Sweeper', desc: 'Defeat 500 enemies in one voyage.' },
     veteran: { name: 'Old Salt', desc: 'Reach level 30.' },

@@ -3,7 +3,7 @@
 import * as T from '../../vendor/three.js';
 import { ENEMIES, ENEMY_TYPES, ISLANDS } from '../data/islands.js';
 import { FX, SHOT, ZONE, ALLY, CAP } from '../sim/run.js';
-import { ABILITY_IDS } from '../data/abilities.js';
+import { createAbilityLayer } from './effects.js';
 import { enemyGeometries, propGeometries, buildCaptain, buildAnchor, toon, vtoon } from './models.js';
 import { crewModel, geometries, outlineMaterial, patchVertex, dress, loadGltf } from './assets.js';
 
@@ -38,12 +38,6 @@ const DECOR = {
   frostmast: { land: [['snowrock', 2.5], ['icespike', 2], ['mast', 0.7], ['crate', 0.8]], water: [['floe', 3], ['icespike', 1], ['mast', 0.4]] },
   fortress: { land: [['pillar', 2], ['gear', 2], ['cannon', 0.8], ['banner', 0.7], ['ironcrate', 1.5]], water: [['gear', 1], ['pillar', 1]] },
 };
-/* ability models are drawn this much bigger than their hit radius, where it reads better */
-const FIT = { greatharpoon: 1.6, rivets: 1.9, venom: 1.1, soullantern: 1.1, sentry: 0.9, flashstep: 1.2 };
-/* bulky models kept flatter so the crowd stays visible */
-const LOW = { pepper: 0.75, cyclone: 1.05, gravebloom: 1.1 };
-/* what is left on the ground by a flask or a bloom */
-const POOL = { venom: 0x5fd82a, gravebloom: 0x8a3ab8 };
 /* colour of what each island's enemies throw */
 const HAZARD_COLOR = { shoals: 0xff4fa0, fogbone: 0x6fffd0, ember: 0xffb02e, frostmast: 0x2f9dff, fortress: 0xff4a2a };
 
@@ -567,7 +561,9 @@ export function createScene(canvas, quality) {
     }
     for (const m of [markRim, markFill]) { m.count = mk.n; m.instanceMatrix.needsUpdate = true; }
 
-    drawAbilities(s, time);
+    abilityLayer.begin();
+    abilityLayer.add(s.effects, s.shield > 0 ? s.player : null);
+    abilityLayer.end(time);
 
     /* shots */
     const sc = [0, 0, 0, 0, 0, 0], shots = s.shots;
@@ -681,82 +677,7 @@ export function createScene(canvas, quality) {
   }
 
   /* ---------- abilities ---------- */
-  const abilityMeshes = {};
-  geometries('abilities').then(geos => {
-    const paintMat = vtoon(), flat = new T.MeshBasicMaterial({ vertexColors: true }), line = outlineMaterial(0.025);
-    for (const id of ABILITY_IDS) {
-      const g = geos[id];
-      if (!g) continue;
-      const mesh = new T.InstancedMesh(g, g.groups.length > 1 ? [paintMat, flat] : g.userData.paintCount ? paintMat : flat, 16);
-      const ink = new T.InstancedMesh(g, line, 16);
-      ink.instanceMatrix = mesh.instanceMatrix;
-      mesh.count = ink.count = 0;
-      mesh.frustumCulled = ink.frustumCulled = false;
-      scene.add(mesh, ink);
-      abilityMeshes[id] = { mesh, ink, n: 0 };
-    }
-  }).catch(err => console.warn('abilities', err.message));
-  const poolMesh = instanced(new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }), 12);
-  poolMesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(36).fill(1), 3);
-  const aimMesh = instanced(new T.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.8, depthWrite: false }), 12);
-  const shieldMesh = new T.Mesh(new T.SphereGeometry(0.95, 20, 14), new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.25, depthWrite: false }));
-  shieldMesh.visible = false;
-  scene.add(shieldMesh);
-  const poolColor = new T.Color();
-
-  function drawAbilities(s, time) {
-    for (const m of Object.values(abilityMeshes)) m.n = 0;
-    let pools = 0, aims = 0;
-    dummy.rotation.set(0, 0, 0);
-    for (const fx of s.effects) {
-      const d = fx.def, spec = fx.spec;
-      /* a leap leaves its net behind rather than carrying it along */
-      if (d.back && fx.kind !== 'field') continue;
-      if (spec?.quiet || (fx.kind === 'field' && spec !== d && POOL[fx.id])) {
-        if (pools < 12) {
-          dummy.position.set(fx.x, 0.045, fx.y); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(fx.r * Math.min(1, fx.t * 5, (fx.dur - fx.t) * 3)); dummy.updateMatrix();
-          poolMesh.setMatrixAt(pools, dummy.matrix);
-          poolColor.set(POOL[fx.id] || 0xffffff);
-          poolMesh.instanceColor.setXYZ(pools++, poolColor.r, poolColor.g, poolColor.b);
-        }
-        continue;
-      }
-      const m = abilityMeshes[fx.id];
-      if (!m || m.n >= 16) continue;
-      let size = fx.r * (FIT[fx.id] || 1), height = 0, tall = null;
-      let turn = Math.atan2(Math.cos(fx.dir), Math.sin(fx.dir)) + (d.spin || 0) * fx.t;
-      if (fx.kind === 'strike') {
-        if (fx.t < fx.delay) {
-          /* falls from the sky onto a marked circle */
-          const k = fx.t / fx.delay;
-          height = (1 - k * k) * 7;
-          size *= 0.55 + 0.45 * k;
-          if (aims < 12) {
-            dummy.position.set(fx.x, 0.05, fx.y); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(fx.r); dummy.updateMatrix();
-            aimMesh.setMatrixAt(aims++, dummy.matrix);
-          }
-        } else size *= 1 + (fx.t - fx.delay) * 0.5 - Math.max(0, fx.t - fx.delay - 0.3) * 5;
-      } else if (fx.kind === 'proj') size *= Math.min(1, 0.4 + fx.t * 8);
-      else {
-        const grow = Math.min(1, fx.t * 5, (fx.dur - fx.t) * 4);
-        size *= Math.max(0.01, grow) * (1 + Math.sin(time * 6) * 0.025);
-        if (fx.kind === 'buff') turn = time * (d.spin || 1.2);
-      }
-      /* wide areas stay low enough to see over */
-      tall = Math.min(size, LOW[fx.id] || 1.5);
-      dummy.position.set(fx.x, height, fx.y);
-      dummy.rotation.set(0, turn, 0);
-      dummy.scale.set(Math.max(0.01, size), Math.max(0.01, tall), Math.max(0.01, size));
-      dummy.updateMatrix();
-      m.mesh.setMatrixAt(m.n++, dummy.matrix);
-    }
-    for (const m of Object.values(abilityMeshes)) { m.mesh.count = m.ink.count = m.n; m.mesh.instanceMatrix.needsUpdate = true; }
-    for (const [m, n] of [[poolMesh, pools], [aimMesh, aims]]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
-    poolMesh.instanceColor.needsUpdate = true;
-    shieldMesh.visible = s.shield > 0;
-    shieldMesh.position.set(s.player.x, 0.8, s.player.y);
-    shieldMesh.scale.setScalar(1 + Math.sin(time * 8) * 0.04);
-  }
+  const abilityLayer = createAbilityLayer(scene);
 
   /* ---------- island ---------- */
   let island = '', islandToken = 0;

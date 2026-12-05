@@ -16,6 +16,12 @@ test('every enemy type has a Blender model', () => {
   for (const t of ENEMY_TYPES) assert.ok((ENEMIES[t].boss ? bosses : roots).includes(t), t);
 });
 
+test('the Tide War has both teams modelled', () => {
+  const roots = Object.keys(inspect(new URL('moba.glb', dir)).roots);
+  for (const team of ['blue', 'red']) for (const k of ['tower', 'keep', 'fountain', 'melee', 'ranged']) assert.ok(roots.includes(`${k}_${team}`), `${k}_${team}`);
+  for (const k of ['ruin', 'tree', 'rock', 'torch', 'shot']) assert.ok(roots.includes(k), k);
+});
+
 test('decor and gear have the pieces the renderer asks for', () => {
   const decor = Object.keys(inspect(new URL('shoals.glb', dir)).roots);
   for (const k of ['palm_a', 'palm_b', 'rock_a', 'rock_b', 'coral_a', 'coral_b', 'wreck', 'barrel', 'chest', 'starfish', 'shells']) assert.ok(decor.includes(k), k);

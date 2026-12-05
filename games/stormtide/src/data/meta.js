@@ -22,6 +22,7 @@ export const ACHIEVEMENTS = [
   { id: 'reaper', icon: '☠️', reward: 40, goal: (s, r) => r?.kills >= 500 },
   { id: 'veteran', icon: '🎖️', reward: 50, goal: (s, r) => r?.level >= 30 },
   { id: 'evolved', icon: '✨', reward: 50, goal: (s, r) => r?.evolved > 0 },
+  { id: 'admiral', icon: '🏰', reward: 150, goal: s => s.warWins >= 1 },
   { id: 'giant', icon: '👑', reward: 60, goal: s => Object.keys(s.wins).length >= 1 },
   { id: 'archipelago', icon: '🗺️', reward: 300, goal: s => Object.keys(s.wins).length >= 5 },
   { id: 'longhaul', icon: '🧭', reward: 150, goal: (s, r) => !!r?.won && r.duration >= 600 },

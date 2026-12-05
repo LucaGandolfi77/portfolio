@@ -4,6 +4,17 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-05
+
+Non ancora provata su dispositivi reali. Partite provate solo con bot.
+
+### Added
+
+- Modalità “Guerra delle Maree”: 3 contro 3 su tre corsie, torri, fortezze e ondate di soldati da conquistare.
+- Capitani avversari e alleati guidati dal computer, tre difficoltà, negozio con sei oggetti, livelli, minimappa.
+- Modelli Blender per torri, fortezze, fontane, soldati e scenario.
+- Trofeo “Grande Ammiraglio”.
+
 ## [0.10.0] - 2026-12-05
 
 Non ancora provata su dispositivi reali.

@@ -4,6 +4,7 @@ import { ENEMY_TYPES, ISLANDS } from '../data/islands.js';
 
 export const DEFAULT_SAVE = {
   v: 2, crew: 'marla', island: 'shoals', voyage: 300, runs: 0, doubloons: 0, bestTime: 0, bestKills: 0, totalKills: 0,
+  mode: 'voyage', difficulty: 'normal', warRuns: 0, warWins: 0,
   upgrades: {}, unlocked: [], bestiary: {}, wins: {}, winners: {}, achievements: {},
   settings: { sfx: true, music: true, numbers: true, shake: true },
 };
@@ -18,7 +19,7 @@ const table = (v, keys, max = Infinity) => {
 /* turns anything read from storage (older, partial or damaged) into a valid save */
 export function migrate(raw) {
   const s = { ...DEFAULT_SAVE, ...(raw && typeof raw === 'object' ? raw : {}) };
-  for (const k of ['runs', 'doubloons', 'bestTime', 'bestKills', 'totalKills']) s[k] = count(s[k]);
+  for (const k of ['runs', 'doubloons', 'bestTime', 'bestKills', 'totalKills', 'warRuns', 'warWins']) s[k] = count(s[k]);
   s.v = 2;
   s.upgrades = {};
   for (const u of UPGRADES) { const n = Math.min(u.max, count(raw?.upgrades?.[u.id])); if (n) s.upgrades[u.id] = n; }
@@ -33,6 +34,8 @@ export function migrate(raw) {
   if (!s.unlocked.includes(s.crew)) s.crew = 'marla';
   if (!Object.hasOwn(ISLANDS, s.island)) s.island = 'shoals';
   if (s.voyage !== 600) s.voyage = 300;
+  if (s.mode !== 'war') s.mode = 'voyage';
+  if (!['easy', 'normal', 'hard'].includes(s.difficulty)) s.difficulty = 'normal';
   return s;
 }
 
@@ -87,4 +90,12 @@ export function applyRun(save, run) {
     save.winners[run.crew] = (save.winners[run.crew] || 0) + 1;
   }
   return checkAchievements(save, run);
+}
+
+/* war: { won, reward } from a Tide War */
+export function applyWar(save, war) {
+  save.warRuns++;
+  if (war.won) save.warWins++;
+  save.doubloons += war.reward;
+  return checkAchievements(save);
 }

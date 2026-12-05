@@ -16,6 +16,7 @@ const CLIPS = ['attack', 'hit', 'idle', 'run', 'ult'];
 export const BUDGETS = {
   'enemies.glb': { bytes: 700e3, root: name => (name.endsWith('brute') ? 2000 : 1100) },
   'abilities.glb': { bytes: 1.1e6, root: () => 3500 },
+  'moba.glb': { bytes: 700e3, root: name => (name.startsWith('keep') ? 4000 : name.startsWith('tower') ? 2000 : 1300) },
   'ship.glb': { bytes: 250e3, root: () => 2000 },
   'bosses.glb': { bytes: 500e3, root: () => 5000 },
   ...Object.fromEntries(['fogbone', 'ember', 'frostmast', 'fortress'].map(id => [`${id}.glb`, { bytes: 300e3, root: () => 1200 }])),
