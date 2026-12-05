@@ -1419,6 +1419,26 @@
       }
     },
     {
+      "id": "marea-viva",
+      "type": "game",
+      "title": "Marea Viva",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-05",
+      "url": "games/marea-viva/",
+      "dir": "games/marea-viva",
+      "source": "games/marea-viva/version.json",
+      "readme": "games/marea-viva/README.md",
+      "changelog": "games/marea-viva/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/marea-viva/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/marea-viva/manifest.webmanifest",
+        "serviceWorker": "games/marea-viva/sw.js"
+      }
+    },
+    {
       "id": "math-duel",
       "type": "game",
       "title": "Math Duel",
