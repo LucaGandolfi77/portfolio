@@ -1,182 +1,250 @@
 export const TITLE = "L'ULTIMO RINTOCCO";
 
 export const INTRO_BEATS = [
-  { speaker: "", text: "Ogni anno, una sola volta, la campana della città di Nivea suona per ogni figlio che morirà. Un rintocco gentile, un addio anticipato. Gli abitanti lo chiamano \u201cil risveglio\u201d." },
-  { speaker: "", text: "Stasera la campana ha suonato due volte. Il secondo rintocco non apparteneva a nessun vivo. Portava un nome che sette anni di silenzio avevano quasi sepolto: Mara Venn. Tua sorella." },
-  { speaker: "Elia", text: "Mara è morta. L\u2019ho vista cadere. Perché la campana torna a dire il suo nome?" },
-  { speaker: "", text: "Nella valle oltre le mura sorge la Torre dei Rintocchi, custodia dei ricordi di chi è passato. Nessuno vi entra più. Ma tua sorella, da viva, attraversò quel confine. E vi restò, per scelta." },
-  { speaker: "Elia", text: "Allora scenderò. La riporterò a casa." },
-  { speaker: "", text: "Prima di partire, i tuoi compagni ti aspettano tra le rovine. Ma nessuno di loro è lì per la stessa ragione. Toma odia chi cerca di trattenere i morti. Iria non ricorda nemmeno perché ha smesso di suonare." },
+  { speaker: "", mood: "neutral", text: "Ogni anno, allo scoccare del solstizio, la campana di Nivea suona una sola volta per ogni figlio che morirà. Gli abitanti lo chiamano \u201cil risveglio\u201d: un addio anticipato perché nessuno muoia senza essere pianto." },
+  { speaker: "", mood: "tense", text: "Stasera però il bronzo ha tremato due volte. Il secondo rintocco non apparteneva a nessun vivo. Portava una voce che sette anni di neve avevano sepolto: Mara Venn. Tua sorella." },
+  { speaker: "Elia", mood: "sorrow", text: "Mara è caduta sette inverni fa. Ho ancora il freddo delle sue mani sulle mie. Perché la Torre chiama il suo nome adesso?" },
+  { speaker: "Mara", mood: "echo", text: "\u00ab…Elia. Non venire a cercarmi per salvarmi. Vieni prima che il Custode spenga anche l\u2019ultima candela…\u00bb" },
+  { speaker: "", mood: "neutral", text: "Oltre le mura sorge la Torre dei Rintocchi, archivio dei ricordi che Nivea ha scelto di dimenticare per non soffrire. Alla sua soglia ti attendono due compagni dal passo spezzato: Toma, scudo di ferro e rancore, e Iria, che porta un liuto dalle corde mutate." },
+  {
+    speaker: "Toma",
+    mood: "tense",
+    text: "Mio fratello è salito su quella scala dieci anni fa e non è mai sceso. Se entriamo è solo per spezzare l\u2019inganno del Custode, non per inseguire fantasmi. Dimmi la verità, Elia: sai cosa cerchi davvero?",
+    choice: {
+      options: [
+        {
+          label: "«Cerco mia sorella. Anche se ne restasse solo l'eco.»",
+          reply: [
+            { speaker: "Toma", mood: "tense", text: "Allora sei testarda quanto lui. Cammina davanti, ma non aspettarti che io pianga se la Torre ti divora." },
+            { speaker: "Iria", mood: "warm", text: "Non ascoltarlo, Elia. Chi cammina con un nome sulle labbra non è mai davvero solo." }
+          ]
+        },
+        {
+          label: "«Voglio sapere perché Nivea ha smesso di ricordare.»",
+          reply: [
+            { speaker: "Toma", mood: "resolve", text: "…Una risposta onesta. Forse allora abbiamo lo stesso nemico, ragazza." },
+            { speaker: "Iria", mood: "warm", text: "La mia musica ricorda ciò che la mia mente ha perso. Se entriamo insieme, forse ritroveremo entrambi la nota mancante." }
+          ]
+        }
+      ]
+    }
+  },
+  { speaker: "Elia", mood: "resolve", text: "La soglia si apre. Impugnate le armi: stanotte la Torre dovrà restituirci i nostri nomi." }
 ];
 
 export const INTERLUDE_BEATS = [
-  { speaker: "Toma", text: "Anche lui era un guardiano. Come mio fratello. È morto perché qualcuno come te ha voluto forzare le porte della torre. Io ti accompagno per fermare la tua follia, non per servirla." },
-  { speaker: "Elia", text: "Toma… tu non cammini per me. Cammini perché hai paura di dimenticare il suo volto. E l\u2019unico modo che conosci per non dimenticare è odiare." },
-  { speaker: "Toma", text: "…Non toccare ciò che non capisci, ragazza." },
-  { speaker: "Iria", text: "Io sento questa musica da sempre. È un lamento. Ma se la seguo, so che a un certo punto… smetto di ricordare. Per questo non ho mai voluto arrivare alla fine. Avevo paura di chi sarei stata senza la mia canzone." },
-  { speaker: "Elia", text: "Allora andiamo insieme, fino alla fine. Qualunque cosa troviamo. Anche se il finale è solo un addio." },
+  { speaker: "Toma", mood: "sorrow", text: "Quell\u2019Eco aveva la postura dei vecchi guardiani. Proprio come mio fratello. È morto perché qualcuno ha voluto forzare le porte per riportare indietro un\u2019ombra." },
+  { speaker: "Elia", mood: "tense", text: "Toma… tu non mi segui per fermarmi. Mi segui perché hai il terrore di dimenticare il suono della sua risata. E l\u2019unico scudo che conosci contro l\u2019oblio è la rabbia." },
+  { speaker: "Toma", mood: "tense", text: "…Non toccare ciò che brucia, Elia Venn. Non ancora." },
+  {
+    speaker: "Iria",
+    mood: "sorrow",
+    text: "Io invece sento una melodia salire dalle scale. È dolce, ma ogni volta che la seguo perdo un frammento di me. Avevo giurato di non arrivare mai in cima, per paura di scoprire chi sono senza la mia canzone.",
+    choice: {
+      options: [
+        {
+          label: "«Allora suona per noi adesso. Ti ricorderemo noi.»",
+          reply: [
+            { speaker: "Iria", mood: "warm", text: "…Grazie, Elia. Finché ascolterete, nessuna nota andrà perduta." }
+          ]
+        },
+        {
+          label: "«Anche il silenzio fa parte della musica, Iria.»",
+          reply: [
+            { speaker: "Iria", mood: "resolve", text: "È vero. È nella pausa tra due rintocchi che si capisce quanto vale la nota." }
+          ]
+        }
+      ]
+    }
+  },
+  { speaker: "Elia", mood: "resolve", text: "Saliamo. Qualunque verità ci aspetti alla vetta, la affronteremo svegli." }
 ];
 
 export const CUSTODE_INTRO = [
-  { speaker: "Il Custode del Rintocco", text: "Sei venuta fin qui per riportare una morta tra i vivi. Io ti ho chiamata per donarle qualcosa di più grande: un mondo dove la morte non esista più." },
-  { speaker: "Elia", text: "Un mondo senza morte è un mondo senza addii. E senza addii, che valore avrebbe l\u2019amore? Amare qualcuno è accettare di perderlo." },
-  { speaker: "Il Custode", text: "L\u2019amore è solo dolore che non hai ancora avuto il coraggio di dimenticare. Io posso toglierlo. Posso togliere la paura. Posso rendere Nivea eterna e serena. Nessuna campana suonerà mai più." },
-  { speaker: "Iria", text: "Se togli il dolore, togli anche ciò che ci rende vivi. Una canzone che non piange non è una canzone." },
-  { speaker: "Il Custode", text: "Allora dimostramelo. Sopravvivi al mio giudizio." },
+  { speaker: "Il Custode del Rintocco", mood: "echo", text: "Siete saliti fin qui portando ferite aperte come stendardi. Io avevo promesso a Nivea la pace: un mondo dove nessun padre pianga un figlio, dove nessuna campana debba più spezzare il silenzio." },
+  { speaker: "Mara", mood: "echo", text: "\u00abElia… non credergli. Ho visto cosa resta di chi accetta il suo dono: sorridono al vuoto, senza sapere più chi hanno amato.\u00bb" },
+  {
+    speaker: "Il Custode",
+    mood: "tense",
+    text: "Mara ha scelto di restare per tenere accesi i vostri rimpianti. Ma io posso liberarvi entrambi. Posso prendere il tuo dolore, Elia, e trasformarlo in neve immobile. Perché vuoi tenerti stretto ciò che ti lacera?",
+    choice: {
+      options: [
+        {
+          label: "«Perché amare qualcuno significa accettare il prezzo della sua assenza.»",
+          reply: [
+            { speaker: "Il Custode", mood: "tense", text: "Parole nobili. Vediamo se reggono al peso del giudizio finale." }
+          ]
+        },
+        {
+          label: "«Non hai il diritto di rubarci i nostri morti!»",
+          reply: [
+            { speaker: "Toma", mood: "resolve", text: "Diglielo, Elia! Il dolore è nostro, e ce lo riprenderemo tutto!" }
+          ]
+        }
+      ]
+    }
+  },
+  { speaker: "Iria", mood: "resolve", text: "Una canzone che non osa piangere non è mai stata viva." },
+  { speaker: "Il Custode", mood: "tense", text: "Allora dimostratemelo. Sopravvivete all\u2019ultimo rintocco!" }
 ];
 
 export const TOWER_BEATS_1 = [
-  { speaker: "Elia", text: "La porta della Torre si apre da sola. Dentro, la prima campana è rimasta a metà rintocco: qualcuno ha smesso di suonare prima che l'addio finisse." },
-  { speaker: "Iria", text: "Sento le voci di chi è passato di qui. Non gridano. Cantano sottovoce, per paura di essere dimenticati." },
+  { speaker: "Elia", mood: "neutral", text: "I battenti della Sala dei Nomi cedono con un sospiro di bronzo. Sulle pareti sono incisi migliaia di nomi, ma molti brillano appena, come braci sotto la cenere." },
+  { speaker: "Iria", mood: "echo", text: "Sento le voci di chi è passato di qui. Non gridano: mormorano il proprio nome sottovoce, per paura che la Torre lo dimentichi." }
 ];
 
 export const TOWER_BEATS_2 = [
-  { speaker: "Toma", text: "Quella donna cantava un numero. Nove. Poi si è fermata, come se le avessero tolto il nome di chi contava." },
-  { speaker: "Elia", text: "È questo che fa la torre? Toglie i nomi uno a uno, finché resta solo il suono di ciò che hai perduto." },
+  { speaker: "Toma", mood: "sorrow", text: "La Dimenticata contava fino a nove prima di spegnersi. Poi si è fermata, come se qualcuno avesse strappato l\u2019ultima pagina del suo libro." },
+  { speaker: "Elia", mood: "tense", text: "È così che lavora la Torre: non uccide. Svuota i nomi uno a uno, finché ti resta solo l\u2019abitudine del gesto." }
 ];
 
 export const TOWER_BEATS_3 = [
-  { speaker: "Toma", text: "La maestra dipingeva i ricordi per salvarli. E per cancellarli. Ha dipinto anche il volto di mio fratello. Non lo rivedrò mai più." },
-  { speaker: "Elia", text: "Allora la vetta è vicina. E chi la abita ha una domanda da farci. Lo sento: è la stessa che io ho paura di farmi." },
+  { speaker: "Toma", mood: "tense", text: "La Maestra dipingeva i volti per salvarli… e poi li copriva di bianco per non soffrire. Tra quelle tele c\u2019era anche mio fratello." },
+  { speaker: "Elia", mood: "resolve", text: "Siamo vicini alla Cripta. E sento il battito di Mara farsi più forte a ogni gradino." }
 ];
 
 export const TOWER_BEATS_4 = [
-  { speaker: "Elia", text: "La luce della vetta. E un suono che non sentivo da sette anni: il rintocco di Mara." },
-  { speaker: "Iria", text: "Allora il Custode ci sta aspettando. E non è solo: c'è qualcosa, lassù, che ha paura di noi." },
-  { speaker: "Toma", text: "Ha paura di ciò che siamo diventati salendo. Non siamo più tre persone che corrono dietro a una sorella morta. Siamo il nome che la torre non è riuscita a cancellare." },
+  { speaker: "Elia", mood: "warm", text: "L\u2019aria fredda della vetta. E lassù, sospeso tra le stelle, il rintocco di Mara." },
+  { speaker: "Iria", mood: "resolve", text: "Il Custode ci attende. Ma la mia melodia non trema più: ora ricordo ogni nota." },
+  { speaker: "Toma", mood: "resolve", text: "Non siamo più tre sconosciuti che fuggono dal passato. Siamo i nomi che la Torre non è riuscita a cancellare." }
 ];
 
 export const RENZO_BEATS = [
-  { speaker: "Renzo", text: "Chi passa? …Ah, vivi. Da cento anni nessuno vivo varca questa soglia. Io sono Renzo, ero il rintoccante della porta." },
-  { speaker: "Elia", text: "Perché sei rimasto qui?" },
-  { speaker: "Renzo", text: "Perché c'è una campana che non ho suonato. La notte che Sole cadde dal ponte, io ero di guardia. Sentii il rintocco chiamare il suo nome e vidi la paura negli occhi della città. Non suonai. Così il suo addio è rimasto sospeso, senza voce, per sempre." },
-  { speaker: "Toma", text: "Hai nascosto la sua morte per risparmiare il dolore. E hai condannato la sua memoria a non avere mai un suono." },
-  { speaker: "Renzo", text: "Sì. Il Custode promette di togliere ogni dolore. Ma io so la verità: un dolore a cui non dai un nome non se ne va. Bussa soltanto, in silenzio, per sempre." },
-  { speaker: "Elia", text: "Come si chiamava?" },
-  { speaker: "Renzo", text: "…Sole. Si chiamava Sole. E il suo nome, in questa torre, non è mai stato suonato." },
-  { speaker: "Elia", text: "Allora suoniamolo noi. Non serve una campana: un nome detto ad alta voce è un rintocco. Sole." },
-  { speaker: "Renzo", text: "Sole. …Grazie, ragazza. Cento anni di silenzio, e una sola parola mi libera. Prendi la mia veglia: io ho smesso di dimenticare. Tu non dovrai mai iniziare." },
+  { speaker: "Renzo", mood: "sorrow", text: "Chi bussa? …Ah, occhi vivi. Da cent\u2019anni nessuno varca questa soglia con il proprio nome intatto. Io ero Renzo, il rintoccante della porta." },
+  { speaker: "Elia", mood: "neutral", text: "Perché sei rimasto qui fuori al gelo?" },
+  { speaker: "Renzo", mood: "sorrow", text: "Perché c\u2019è una campana che non ho avuto il coraggio di suonare. La notte che Sole cadde dal ponte, vidi il terrore negli occhi di Nivea e tacqui. Così il suo addio rimase sospeso nel vento, senza voce." },
+  { speaker: "Toma", mood: "tense", text: "Hai nascosto la sua morte per risparmiare il pianto. E l\u2019hai condannata al silenzio." },
+  {
+    speaker: "Renzo",
+    mood: "sorrow",
+    text: "Sì. Un dolore a cui non dai un nome non guarisce: bussa soltanto dietro la porta, per sempre. Ma io ho quasi dimenticato come suonava la sua voce…",
+    choice: {
+      options: [
+        {
+          label: "Pronuncia ad alta voce il nome di Sole.",
+          reply: [
+            { speaker: "Elia", mood: "warm", text: "Non serve il bronzo, Renzo: un nome detto con amore è già un rintocco. Sole." },
+            { speaker: "Renzo", mood: "warm", text: "Sole… Sì! Cent\u2019anni di nebbia si sciolgono in una sillaba." }
+          ]
+        },
+        {
+          label: "Chiedi a Iria di suonare una nota per lei.",
+          reply: [
+            { speaker: "Iria", mood: "warm", text: "Questa corda vibra per Sole. Che la notte la ascolti." },
+            { speaker: "Renzo", mood: "warm", text: "Che suono limpido… Ora la riconosco." }
+          ]
+        }
+      ]
+    }
+  },
+  { speaker: "Renzo", mood: "resolve", text: "Prendi la mia Veglia Infinita, Elia Venn. Io ho smesso di dimenticare; voi non dovrete mai iniziare." }
 ];
 
 export const NINO_BEATS = [
-  { speaker: "Nino", text: "Ehi. Tu. Quella con la spada. Ti conosco? …No. Ma conosco la tua canzone." },
-  { speaker: "Iria", text: "La mia canzone?" },
-  { speaker: "Nino", text: "Mia madre la cantava quando avevo la febbre. Diceva che gliel'aveva insegnata una ragazza dagli occhi chiari, prima che la torre le portasse via il nome. Quella ragazza eri tu." },
-  { speaker: "Iria", text: "Non la ricordo. Non ricordo nulla di prima. Ho dimenticato persino perché suonavo." },
-  { speaker: "Nino", text: "Perché qualcuno ti ascoltava. Ti ho ascoltato io, salendo la scala. Non sai cantare il tuo nome, ma hai cantato il nome di mia madre nove volte. Il dolore che porti non è solo tuo: è di tutti quelli che ti hanno persa. Ti restituisco un pezzo di te: questa ninna nanna. Adesso la ricordi." },
-  { speaker: "Iria", text: "…Ninna nanna, che il nome non finisce… sì. La ricordo. Era per mia sorella. Per tutti quelli che dimentico." },
-  { speaker: "Nino", text: "Allora suonala in cima, dove la campana non suona più. E falla sentire a chi deve decidere." },
+  { speaker: "Nino", mood: "warm", text: "Ehi! Tu con il liuto! Non mi riconosci? …No, immagino di no. Ma io conosco la tua canzone a memoria." },
+  { speaker: "Iria", mood: "tense", text: "La mia canzone? Io non ricordo nemmeno chi me l\u2019abbia insegnata." },
+  { speaker: "Nino", mood: "warm", text: "Mia madre la cantava quando avevo la febbre. Diceva che gliel\u2019aveva donata una ragazza dagli occhi chiari prima di salire nella Torre. Quella ragazza eri tu, Iria." },
+  { speaker: "Iria", mood: "sorrow", text: "…Io? Ho lasciato così tanta luce alle mie spalle, e l\u2019ho dimenticata?" },
+  { speaker: "Nino", mood: "warm", text: "L\u2019hai seminata perché qualcun altro potesse ricordarla per te. Ecco il tuo verso perduto: \u00abNinna nanna, che il nome non finisce…\u00bb" },
+  { speaker: "Iria", mood: "resolve", text: "…Sì! Ora la sento tutta. Era per mia sorella. Suoniamola fino alla vetta!" }
 ];
 
 export const ARGO_BEATS = [
-  { speaker: "Argo", text: "Fermi. Questa è la Galleria delle Voci. Io sono Argo: dipingo i volti di chi è morto perché il Custode non li cancelli. Ma dipingo anche sopra chi non deve sapere." },
-  { speaker: "Elia", text: "Sopra? Cancelli i morti per proteggere i vivi?" },
-  { speaker: "Argo", text: "Il dolore è un peso che spezza. Io lo tolgo. Una pennellata, e nessuno piange più. Non è questa la misericordia?" },
-  { speaker: "Toma", text: "Io piango mio fratello da dieci anni. E sai cosa mi fa più male? Non il pianto. La paura di smettere." },
-  { speaker: "Argo", text: "…Ecco perché mi hai fermato. Ho dipinto cento volti e non ne ho mai amato uno da vivo. Tu ami ancora un morto. È una follia. Ma è l'unica cosa che non ho mai saputo dipingere." },
-  { speaker: "Elia", text: "Allora non dipingere il nostro. Portaci fino alla vetta. E se il Custode ti chiede perché, digli che abbiamo scelto il peso." },
-  { speaker: "Argo", text: "Il peso. Sì. Tienilo stretto, Elia Venn: è l'unica cosa che nessun rintocco potrà mai rubarti. Prendi questo nome scolpito nella pietra. Quando lo userai, ricorda di chi è." },
+  { speaker: "Argo", mood: "tense", text: "Fermi. Questa è la Galleria delle Voci. Io dipingo i volti di chi se n\u2019è andato perché il Custode non li rubi. Ma a volte… dipingo di bianco sopra chi soffre troppo." },
+  { speaker: "Elia", mood: "tense", text: "Cancelli i morti per proteggere i vivi? È la stessa bugia del Custode!" },
+  { speaker: "Argo", mood: "sorrow", text: "Una pennellata e nessuno piange più! Non è questa la pietà?" },
+  { speaker: "Toma", mood: "resolve", text: "Io porto mio fratello sulle spalle da dieci anni. Fa male ogni mattina. Ma sai cosa mi terrorizza davvero? Svegliarmi un giorno e non sentire più quel peso." },
+  { speaker: "Argo", mood: "warm", text: "…Ho dipinto cento volti, ma non avevo mai capito il colore dell\u2019amore. Tenete stretto il vostro peso. Prendete questo Nome Scolpito nella pietra: vi aprirà la strada." }
 ];
 
 export const ARALDO_BEATS = [
-  { speaker: "Araldo", text: "Fermi. Qui sotto non scende nessuno. Io custodisco la Cripta dei Debiti: i ricordi che nessuno osa rileggere. …Tu. Tu sei Toma." },
-  { speaker: "Toma", text: "Come conosci il mio nome?" },
-  { speaker: "Araldo", text: "Perché ero con tuo fratello, l'ultima notte. Ero la sua ombra. Quando le campane hanno cominciato a suonare per lui, ho voltato le spalle e ho corso. Da allora non ho più smesso. Correvo così forte che ho dimenticato il suo volto. Poi ho dimenticato il mio." },
-  { speaker: "Elia", text: "Hai scelto di dimenticarlo, per non portarne il peso." },
-  { speaker: "Araldo", text: "Sì. E ora il peso è la cosa più leggera che ho: l'ho perso insieme al suo nome. Non piango per lui, non piango per nessuno. Sono solo una porta che si è dimenticata di essere una porta." },
-  { speaker: "Toma", text: "…Per dieci anni ho cercato chi aveva abbandonato mio fratello. L'ho odiato, l'ho aspettato. E ora che ti vedo non sento niente. È peggio del pianto: è il vuoto che lascia il nome di chi se ne va." },
-  { speaker: "Araldo", text: "Allora fammi il favore che a lui non ho fatto: dimmi di restare. Anche se fa male. Anche se mi strappo." },
-  { speaker: "Toma", text: "Resta, Araldo. Io scelgo di ricordarti colpevole. È l'unico modo che ho per perdonarti." },
-  { speaker: "Araldo", text: "…Grazie. Prendi la Redenzione: un dono per tutti. Nessuno che sale da questa torre dovrebbe portare il suo peso da solo." },
+  { speaker: "Araldo", mood: "tense", text: "Nessuno scende nella Cripta dei Debiti senza pagare. …Aspetta. Quegli occhi… tu sei Toma." },
+  { speaker: "Toma", mood: "tense", text: "Come conosci il mio nome?" },
+  { speaker: "Araldo", mood: "sorrow", text: "Ero la spalla destra di tuo fratello, l\u2019ultima notte. Quando la campana suonò per lui, ebbi paura e corsi via. Corsi così forte da dimenticare il suo volto. Poi dimenticai il mio." },
+  { speaker: "Elia", mood: "sorrow", text: "Hai scelto l\u2019oblio per non reggere il rimorso." },
+  { speaker: "Toma", mood: "tense", text: "Per dieci anni ho cercato il vigliacco che lo aveva lasciato solo. E ora che ti ho davanti… non riesco nemmeno a odiarti. Vedo solo un uomo vuoto." },
+  { speaker: "Araldo", mood: "sorrow", text: "Allora dimmi di restare, Toma. Anche se fa male. Anche se devo ricordare la mia colpa." },
+  { speaker: "Toma", mood: "resolve", text: "Resta, Araldo. Scelgo di ricordarti colpevole, perché è l\u2019unico modo che ho per perdonarti davvero." },
+  { speaker: "Araldo", mood: "warm", text: "…Grazie. Prendi la Redenzione: nessuno che sale questa Torre dovrebbe portare il proprio debito da solo." }
 ];
 
 export const ADELE_BEATS = [
-  { speaker: "Adele", text: "Vieni, piccola. Che freddo porti. Io sono Adele: custodivo la lanterna della soglia, la voce che riportava i vivi a casa. Quando mia figlia si spense, la lanterna si spense con lei." },
-  { speaker: "Elia", text: "Perché continui ad accenderla, se non torna più?" },
-  { speaker: "Adele", text: "Perché le candele non tornano indietro. Ma il loro calore, sì. Chi accende una luce per chi se n'è andato sta dicendo una sola cosa: non eri una fiamma qualsiasi." },
-  { speaker: "Toma", text: "E la luce che accendiamo per chi amiamo, dove va?" },
-  { speaker: "Adele", text: "Resta nell'aria, come un nome. La torre ruba i nomi, ma non i calori: quelli li tengo io, in questa lanterna, perché siano più forti di ogni rintocco. Prendi un po' della mia fiamma, che la tua voce viaggi più a lungo." },
+  { speaker: "Adele", mood: "warm", text: "Avvicinati, piccola. Le tue mani sono ghiacciate. Io custodivo la lanterna della soglia, la fiamma che guidava i dispersi verso casa." },
+  { speaker: "Elia", mood: "sorrow", text: "Perché continui ad accenderla se tua figlia non può più vederla?" },
+  { speaker: "Adele", mood: "warm", text: "Le candele si consumano, ma il calore resta nell\u2019aria. Chi accende una luce per chi è partito sta dicendo al mondo: \u00abNon eri una fiamma qualunque\u00bb. Prendi un po\u2019 della mia brace." }
 ];
 
 export const CERA_BEATS = [
-  { speaker: "Cera", text: "Senti? La torre è stonata. Sono Cera: accordavo i rintocchi di Nivea. Quando il Custode ha cominciato a cancellare i nomi, ogni campana ha perso una nota. Ora suonano tutte la stessa: quella del vuoto." },
-  { speaker: "Iria", text: "E tu cosa senti, in noi?" },
-  { speaker: "Cera", text: "Tre note stonate, ma vive. Il dolore stona, la paura stona, il silenzio stona. Non posso togliervi la paura, ma posso allargare la vostra cassa: così le vostre voci terranno di più. A patto che sappiate cantare anche il vuoto." },
-  { speaker: "Elia", text: "Cantiamo il vuoto da sette anni. È la nostra unica armonia." },
-  { speaker: "Cera", text: "Allora siete già accordati. Prendete la mia cassa: quando il rintocco sarà troppo grande, vi terrà." },
+  { speaker: "Cera", mood: "neutral", text: "Ascolta. La Torre è stonata. Quando il Custode ha iniziato a cancellare i nomi, ogni campana ha perso la sua armonica." },
+  { speaker: "Iria", mood: "warm", text: "E cosa senti nella nostra musica?" },
+  { speaker: "Cera", mood: "resolve", text: "Tre note imperfette, ma vive! Il dolore stona, la paura stona, ma insieme fanno un accordo vero. Prendete la mia cassa armonica: vi terrà in piedi quando il bronzo tremerà." }
 ];
 
 export const NOTTURNO_BEATS = [
-  { speaker: "Notturno", text: "Chi entra nella cripta non esce come prima. Io sono Notturno, ultimo guardiano delle ore piccole. Quando suona l'ultima campana del giorno, qualcuno deve restare sveglio. Io resto sveglio da trent'anni. Non per ordine: per promessa." },
-  { speaker: "Elia", text: "Promessa a chi?" },
-  { speaker: "Notturno", text: "A un nome. Uno solo. Non lo dico ad alta voce, perché la torre ascolta e se lo mangia. Ma tu hai un nome, Elia Venn, e lo stai portando in cima, dove i nomi si cancellano." },
-  { speaker: "Toma", text: "E noi? Noi due, al suo fianco, contiamo qualcosa?" },
-  { speaker: "Notturno", text: "Contate il suono. Nessuna campana suona da sola: è l'insieme che fa il rintocco. Ti darò la nota che suona quando tutti dormono: l'ultimo suono che un nome fa prima di tacere. Usala con rispetto." },
+  { speaker: "Notturno", mood: "tense", text: "Io sono Notturno, guardiano delle ore piccole. Quando l\u2019ultima campana del giorno tace, qualcuno deve restare sveglio per custodire la notte." },
+  { speaker: "Elia", mood: "neutral", text: "Per chi vegli da trent\u2019anni?" },
+  { speaker: "Notturno", mood: "warm", text: "Per un solo nome che non pronuncio, affinché la Torre non lo divori. Prendi questo Rintocco della Mezzanotte, Elia Venn: usalo quando il silenzio sembrerà invincibile." }
 ];
 
 export const SIBILLA_BEATS = [
-  { speaker: "Sibilla", text: "Non fermarti per me. Io sono Sibilla, e le mie profezie sono già avvenute: il Custode aspetta, la torre ascolta, e il silenzio pesa. Ma prima che tu decida, ascolta una cosa che nessuna campana ti dirà." },
-  { speaker: "Elia", text: "Dimmi." },
-  { speaker: "Sibilla", text: "L'oblio non toglie il dolore: lo nasconde tra i ricordi degli altri. La memoria non lo guarisce: lo rende tuo, e quindi lo rende vivo. Qualunque cosa sceglierai, sceglila come se la campana avesse già suonato. Perché l'ha fatto: sette anni fa, per te." },
-  { speaker: "Elia", text: "…Come sai che era per me?" },
-  { speaker: "Sibilla", text: "Perché il secondo rintocco non annunciava solo un nome. Annunciava un vuoto che non aveva imparato a suonare: il tuo. Mara è morta sette anni fa. La campana non torna per i morti: torna per chi non li ha ancora salutati." },
-  { speaker: "Elia", text: "…Allora non ero pronta a piangere. E lui lo sapeva." },
-  { speaker: "Sibilla", text: "Il Custode sa solo cancellare. Tu sai un'altra cosa: la differenza tra tacere e smettere di suonare. Prendi questo respiro in più: lo userai quando il tuo nome si troverà davanti alla luce." },
+  { speaker: "Sibilla", mood: "echo", text: "Non fermarti per me. Le mie profezie sono già polvere: il Custode attende oltre l\u2019arco e la campana di Mara pulsa per l\u2019ultima volta." },
+  { speaker: "Elia", mood: "tense", text: "Dimmi solo la verità: posso ancora salvarla?" },
+  { speaker: "Sibilla", mood: "sorrow", text: "Mara è morta sette anni fa, Elia. Il secondo rintocco non chiedeva di riportarla indietro: chiamava te, perché tu non l\u2019avevi ancora salutata. La differenza tra tacere e smettere di suonare è tutta nelle tue mani." },
+  { speaker: "Elia", mood: "resolve", text: "…Allora la saluterò da sveglia. Senza scappare." }
 ];
 
 export const GIUDICE_MID = [
-  { speaker: "Il Giudice di Bronzo", text: "Eco del colpevole: la vostra paura ha un suono. L'ho udita nella voce con cui siete entrati. Nessuno mente davanti a una campana." },
-  { speaker: "Toma", text: "Allora suona, bronzo. Per chi ha tradito, per chi ha dimenticato, per chi ha scelto di restare. Suona per tutti noi: è l'unica verità che abbiamo." },
-  { speaker: "Il Giudice", text: "…La verità. Così piccola, nelle mani dei vivi. Eppure pesa più di me. Suonerò per voi, e sarà l'ultimo suono che mi chiederanno." },
+  { speaker: "Il Giudice di Bronzo", mood: "tense", text: "Eco dei vivi: la vostra paura risuona nel mio petto di metallo. Nessuno può mentire davanti a una campana!" },
+  { speaker: "Toma", mood: "resolve", text: "Allora suona, bronzo! Per chi ha sbagliato, per chi è caduto, per chi è rimasto a ricordare!" },
+  { speaker: "Il Giudice", mood: "echo", text: "…Così pesante, la verità nelle vostre mani. Sia fatto: vi concedo l\u2019ultimo rintocco." }
 ];
 
 export const DIMENTICATA_MID = [
-  { speaker: "La Dimenticata", text: "…Nove. Il numero di qualcuno. Aveva la voce come l'acqua. Ho contato fino a nove, poi mi hanno portato via la sua ombra. Canto ancora il numero, ma non so di chi sia." },
-  { speaker: "Iria", text: "Era tua sorella. Cantavi per lei, come io canto per la mia. Chiudi gli occhi: ricorda il suono, non il nome." },
-  { speaker: "La Dimenticata", text: "…Sì. Il suono. È lui il vero nome. Grazie. Ora posso cadere senza paura." },
+  { speaker: "La Dimenticata", mood: "sorrow", text: "…Nove. Contavo fino a nove, ma la sua ombra mi è scivolata dalle dita. Di chi era quel numero?" },
+  { speaker: "Iria", mood: "warm", text: "Era tua sorella. Chiudi gli occhi e ascolta il mio liuto: il suono ricorda ciò che le parole perdono." },
+  { speaker: "La Dimenticata", mood: "echo", text: "…Sì. La sua risata. Grazie… ora posso riposare." }
 ];
 
 export const VELMA_MID = [
-  { speaker: "La Maestra del Chiaroscuro", text: "Guardate. Ho ridipinto le mie ferite. È questo che fa l'arte: rendere bello anche il dolore. Perché rifiutate il mio dono?" },
-  { speaker: "Elia", text: "Perché un dolore ridipinto non è guarito. È solo nascosto. E prima o poi la tela si strappa." },
-  { speaker: "La Maestra", text: "Allora vi strapperò io. E vedremo cosa resta, quando il colore cade." },
+  { speaker: "La Maestra del Chiaroscuro", mood: "tense", text: "Guardate le mie tele! Ho trasformato ogni ferita in oro e velluto. Perché rifiutate una bellezza senza dolore?" },
+  { speaker: "Elia", mood: "resolve", text: "Perché una cicatrice ridipinta resta aperta sotto il colore. E prima o poi la tela si strappa!" }
 ];
 
 export const CUSTODE_MID = [
-  { speaker: "Il Custode", text: "Vedi? Io posso spezzare la vostra carne come spezzo i vostri ricordi. Eppure continuate a lottare per ciò che è morto. Perché?" },
-  { speaker: "Elia", text: "Perché ciò che è morto ha ancora una voce. E quella voce è ciò che siamo. Non la vita: il ricordo di aver vissuto." },
-  { speaker: "Il Custode", text: "Allora ti mostrerò l\u2019ultima verità: chi ama davvero la vita, non dovrebbe temere di perderla. E tu, Elia, ne sei terrorizzata." },
+  { speaker: "Il Custode", mood: "tense", text: "Siete spezzati, eppure combattete ancora per dei fantasmi! Cos\u2019è che vi tiene in piedi?" },
+  { speaker: "Elia", mood: "resolve", text: "Il ricordo di chi ha camminato con noi. Non siamo fatti solo di vita: siamo fatti di chi abbiamo amato!" },
+  { speaker: "Mara", mood: "echo", text: "\u00abForza, Elia! Spezza il sigillo! Restituisci i nomi a Nivea!\u00bb" }
 ];
 
 export const MID_BEATS = {
   dimenticata: DIMENTICATA_MID,
   velma: VELMA_MID,
   giudice: GIUDICE_MID,
-  custode: CUSTODE_MID,
+  custode: CUSTODE_MID
 };
 
-export const CHOICE_TEXT = "Il Custode è in ginocchio. Nei suoi occhi non c\u2019è odio: c\u2019è una stanchezza antica. Tende la mano e ti mostra la torre. Dentro, una luce pulsa: tutti i ricordi cancellati di Nivea. Anche il tuo. Anche il suo. Anche quello di Mara, che ha scelto di restare per non lasciarli spegnere. Sulle pareti, come un muro di nomi, brillano i volti che Argo non ha avuto il coraggio di dipingere sopra. Ora il silenzio è tuo.";
+export const CHOICE_TEXT = "Il Custode cade in ginocchio. Nei suoi occhi non c\u2019è odio, solo una stanchezza millenaria. Davanti a te pulsa il Cuore della Torre: migliaia di ricordi luminosi di Nivea, insieme all\u2019eco limpida di Mara Venn. Un solo gesto può spegnere per sempre il dolore della città… o restituirle ogni lacrima e ogni nome.";
 
 export const CHOICES = [
   { key: "oblivion", label: "Accetta il dono: cancella il dolore per sempre.", text: "Resta nell\u2019oblio." },
-  { key: "memory", label: "Rifiuta: riporta la memoria, anche se fa male.", text: "Accetta la memoria." },
+  { key: "memory", label: "Spezza il sigillo: riporta la memoria, anche se fa male.", text: "Accetta la memoria." }
 ];
 
 export const ENDINGS = {
   oblivion: {
     kicker: "fine · l\u2019oblio",
     title: "IL RINTOCCO TACE",
-    text: "La luce sale, dolce, e scioglie ogni peso. Elia sente il nome di Mara dissolversi sulla lingua, e con esso il vuoto che portava. Nivea sorride. Nessuno piange più. Nessuno suona più. Renzo torna a non ricordare perché attende alla porta. La Dimenticata smette di cantare il suo numero. Argo dipinge la parete di un bianco perfetto. Araldo smette di correre e di ricordare: torna solo una porta. Tutti sorridono. Tutti sono vuoti. Hanno ottenuto la pace. Hanno perso il nome di chi amavano. E il silenzio, infine, è perfetto."
+    text: "Una luce tiepida avvolge la vetta e scioglie ogni peso. Elia sente il nome di Mara dissolversi come neve al sole, e con esso la fitta al petto. A valle, Nivea sorride senza sapere perché. Renzo lascia la porta, Argo imbianca le sue tele, Araldo posa il suo fardello. Tutti hanno ottenuto la pace. Nessuno ricorda più chi ha amato. E il silenzio, infine, è perfetto."
   },
   memory: {
     kicker: "fine · la memoria",
     title: "IL PRIMO RINTOCCO",
-    text: "Elia spegne la luce della torre. Per un istante la valle trattiene il fiato — poi il dolore torna, vivo e insopportabile, e lei cade in ginocchio piangendo il nome di Mara. Ma quando si rialza, lo ricorda. Tutti ricordano. Nivea ricomincia a piangere i suoi morti e a suonare per i suoi vivi. Renzo suona per Sole, e questa volta lo sente tutta la città. La Dimenticata ricorda che nove era il nome di una sorella. Argo toglie la vernice dalla parete e dipinge per la prima volta un volto vivo. Araldo scende la scala e, per la prima volta, non corre. Toma sente riaffiorare il volto del fratello e, per la prima volta, sorride accanto al suo odore. Iria riprende la ninna nanna e questa volta la porta fino in fondo: il nome non finisce. La morte resta. Ma ora ogni rintocco è una promessa: qualcuno ha vissuto, qualcuno lo ricorda, qualcuno lo amerà per sempre."
+    text: "Elia colpisce il Cuore della Torre con la Lama del Ricordo. La valle trattiene il fiato — poi una tempesta di nomi, lacrime e risate torna a soffiare su Nivea. Elia cade in ginocchio stringendo il ricordo vivo di Mara, e per la prima volta riesce a dirle addio sorridendo. Toma rivede il volto di suo fratello; Iria suona fino all\u2019ultima nota la sua ninna nanna; Renzo suona la campana per Sole e tutta la città risponde. La morte resta. Ma ora ogni rintocco è una promessa: nessuno sarà mai più dimenticato."
   },
   defeat: {
     kicker: "fine · l\u2019eco",
     title: "NOMI CANCELLATI",
-    text: "Il corpo di Elia cade sulla neve della valle. Il Custode si china su di lei, gentile, e le toglie il nome. Poi il nome di Toma. Poi quello di Iria. Poi, uno a uno, il nome di Renzo, di Nino, di Argo, di Araldo. La torre assorbe le loro storie, e la città non saprà mai che tre persone hanno cercato di riportare la memoria tra i vivi. La campana, però, continua a suonare. Qualcosa, da allora, non riesce a tacere."
+    text: "Elia, Toma e Iria cadono sulla pietra gelida della vetta. Il Custode chiude loro gli occhi con gentilezza e ne raccoglie i nomi nel vento. La città non saprà mai chi ha tentato di risvegliarla. Eppure, nelle notti d\u2019inverno, la campana continua a vibrare da sola: un\u2019eco che rifiuta di tacere."
   }
 };
 

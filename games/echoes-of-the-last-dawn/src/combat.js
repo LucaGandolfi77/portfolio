@@ -137,9 +137,9 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
   function spawnCharacters() {
     scene.clearCharacters();
     const partySpawn = [
-      { key: "elia", x: -1.25, z: 1.7, cloth: 0x7a3030, accent: 0xd4af5a, skin: 0xe3c09b, accessory: "scarf" },
-      { key: "toma", x: 0, z: 2.0, cloth: 0x3b4a77, accent: 0x1b1f2a, skin: 0x8a6a4f, accessory: "hood" },
-      { key: "iria", x: 1.25, z: 1.7, cloth: 0x2f6b4a, accent: 0xe0b45f, skin: 0xdeb887, accessory: "hair" }
+      { key: "elia", x: -1.35, z: 1.75, cloth: 0x7a3030, accent: 0xd4af5a, skin: 0xe3c09b, accessory: "scarf" },
+      { key: "toma", x: 0, z: 2.05, cloth: 0x3b4a77, accent: 0x1b1f2a, skin: 0x8a6a4f, accessory: "hood" },
+      { key: "iria", x: 1.35, z: 1.75, cloth: 0x2f6b4a, accent: 0xe0b45f, skin: 0xdeb887, accessory: "hair" }
     ];
     for (const s of partySpawn) scene.addCharacter(s.key, { kind: "person", ...s });
     const FIG = {
@@ -151,10 +151,33 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
     };
     const cfg = FIG[enemyKey] || FIG.echo;
     scene.addCharacter("enemy", {
-      key: "enemy", kind: cfg.kind,
+      key: "enemy", enemyKey, kind: cfg.kind,
       x: 0, z: -2.3, cloth: cfg.cloth,
       accent: cfg.accent, skin: 0xb8c0d4
     });
+    updateActiveTurnRing();
+  }
+
+  function updateActiveTurnRing() {
+    if (state.phase !== "player") {
+      scene.setActiveTurn(null);
+      return;
+    }
+    const nextKey = PARTY_KEYS.find((k) => party[k].hp > 0 && !party[k].acted);
+    scene.setActiveTurn(nextKey || null);
+  }
+
+  function floatAt(charKey, text, cls = "dmg") {
+    const pos = scene.getPos(charKey);
+    pos.y += 1.9;
+    const pt = scene.projectToScreen(pos);
+    const el = document.createElement("div");
+    el.className = `float-num ${cls}`;
+    el.textContent = text;
+    el.style.left = `${pt.x}px`;
+    el.style.top = `${pt.y}px`;
+    $("game-screen").appendChild(el);
+    setTimeout(() => el.remove(), 950);
   }
 
   /* ---------- rendering ---------- */
@@ -308,29 +331,29 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
         state.enemyAtkDownDur = Math.max(state.enemyAtkDownDur, 2);
         state.enemyAtkDown = state.enemyAtkDownDur;
       }
-      DBG("runAction awaiting scene.play attack...");
-      await scene.play(key, "attack", 500);
-      DBG("runAction scene.play done, applying damage", dmg);
-      DBG("runAction CALL applyEnemyDamage");
+      scene.setActiveTurn(key);
+      scene.setBattleCamera("partyAttack", key, 0.85);
+      await scene.play(key, "attack", 520);
       applyEnemyDamage(dmg, true);
-      DBG("runAction RETURNED applyEnemyDamage, calling log");
+      scene.burst(scene.getPos("enemy"), enemy.accent);
+      scene.shake(0.14, 240);
+      floatAt("enemy", `-${dmg}`, state.atkUp > 0 ? "crit" : "dmg");
       log(`${p.name} ${L().colpisce}: ${dmg} ${L().danni}`, "strong");
-      DBG("runAction RETURNED log");
     } else if (skill.kind === "heal") {
-      DBG("runAction awaiting scene.play heal...");
-      await scene.play(key, "idle", 400);
+      scene.setActiveTurn(key);
+      scene.setBattleCamera("partyCast", key, 0.8);
+      await scene.play(key, "cast", 500);
       const amt = roll(skill.power);
       if (skill.all) {
         for (const k of PARTY_KEYS) {
           const t = party[k];
           if (t.hp <= 0) continue;
-          const wasDead = t.hp <= 0;
           t.hp = Math.min(t.maxHp, t.hp + amt);
-          if (wasDead) scene.resetPose(k);
+          scene.healGlow(k);
+          floatAt(k, `+${amt}`, "heal");
           updateHp(k);
         }
-        scene.healGlow(key);
-        DBG("runAction heal all +", amt);
+        scene.burst(scene.getPos(key), 0x6fb98b);
         log(`${p.name} ${L().redime}: ${L().tuttoIlParty} ${amt} ${L().PV}`, "good");
       } else {
         const target = lowestHp();
@@ -338,22 +361,27 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
         party[target].hp = Math.min(party[target].maxHp, party[target].hp + amt);
         if (wasDead) scene.resetPose(target);
         scene.healGlow(target);
+        scene.burst(scene.getPos(target), 0x6fb98b);
+        floatAt(target, `+${amt}`, "heal");
         updateHp(target);
-        DBG("runAction heal", target, "+", amt);
         log(`${p.name} ${L().suona}: ${party[target].name} ${L().recupera} ${amt} ${L().PV}`, "good");
       }
     } else if (skill.kind === "shield") {
-      DBG("runAction awaiting scene.play shield...");
-      await scene.play(key, "idle", 400);
+      scene.setActiveTurn(key);
+      scene.setBattleCamera("partyCast", key, 0.75);
+      await scene.play(key, "cast", 480);
       state.shield = Math.max(state.shield, skill.dur + 1);
-      DBG("runAction shield set", state.shield);
+      scene.burst(scene.getPos(key), 0x6d8fd1);
+      floatAt(key, "SCUDO!", "buff");
       log(`${p.name} ${L().alzaLoScudo}`, "good");
     } else if (skill.kind === "buff") {
-      DBG("runAction awaiting scene.play buff...");
-      await scene.play(key, "idle", 400);
+      scene.setActiveTurn(key);
+      scene.setBattleCamera("partyCast", key, 0.75);
+      await scene.play(key, "cast", 480);
       state.atkUpDur = Math.max(state.atkUpDur, skill.dur);
       state.atkUp = state.atkUpDur;
-      DBG("runAction buff atkUp=", state.atkUp);
+      scene.burst(scene.getPos(key), 0xf2d389);
+      floatAt(key, "RISONANZA!", "buff");
       log(`${p.name} ${L().destaLaRisonanza}`, "good");
     }
 
@@ -388,9 +416,11 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
     const allActed = PARTY_KEYS.every((k) => party[k].acted);
     DBG("nextStep allActed=", allActed);
     if (allActed) {
+      scene.setActiveTurn(null);
       beginEnemyTurn();
     } else {
       state.phase = "player";
+      updateActiveTurnRing();
       DBG("nextStep -> player phase, renderActions");
       renderActions();
     }
@@ -426,6 +456,8 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
     state.phase = "enemyParry";
     parry = { t: 0, dur: 900, pressed: false, done: false };
     showParry(true);
+    scene.setActiveTurn("enemy");
+    scene.setBattleCamera("enemyWindup", "enemy", 1.0);
     scene.play("enemy", "attack", 900);
     DBG("beginEnemyTurn phase->enemyParry, window open");
   }
@@ -453,11 +485,15 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
     DBG("resolveParry raw=", raw, "target=", target);
 
     if (perfect) {
-      scene.burst(scene.getPos("enemy"));
+      scene.setBattleCamera("parryCounter", "elia", 0.85);
+      scene.play("elia", "attack", 420);
+      scene.burst(scene.getPos("enemy"), 0xf2d389);
       scene.flash("enemy");
+      scene.shake(0.22, 320);
       const counter = Math.round(raw * 0.55);
       DBG("resolveParry counter=", counter);
       applyEnemyDamage(counter, true);
+      floatAt("enemy", `PARATA! -${counter}`, "crit");
       log(L().parataPerfetta, "good");
       if (counter > 0) log(`${L().contrattacco}: ${counter} ${L().danni}.`, "strong");
     } else {
@@ -476,6 +512,8 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
       } else {
         log(`${party[target].name} ${L().colpisce} ${dmg} ${L().danni}.`, "danger");
       }
+      scene.shake(0.15, 240);
+      floatAt(target, `-${dmg}`, "hit");
       DBG("resolveParry damageParty", target, dmg);
       damageParty(target, dmg);
     }
@@ -492,6 +530,7 @@ export function createCombat({ scene, enemyKey, onWin, onDefeat, onMidFight, bon
       if (!paused && !isVictory() && !isDefeat()) {
         showBanner(L().yourTurn);
         state.phase = "player";
+        updateActiveTurnRing();
         DBG("resolveParry -> player phase, renderActions");
         renderActions();
       }

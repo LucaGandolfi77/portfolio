@@ -1,4 +1,5 @@
 import { createScene } from "./scene.js";
+import { preloadAllModels } from "./assets3d.js";
 import SaveSys from "./save.js";
 import AudioSys from "./audio.js";
 import { createCombat } from "./combat.js";
@@ -116,7 +117,7 @@ function onKeyDown(e) {
     if (combat) combat.onPrimary();
     return;
   }
-  if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+  if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"].includes(e.code)) {
     e.preventDefault();
     keys.add(e.code);
   }
@@ -134,7 +135,8 @@ function getInput() {
   if (keys.has("KeyD") || keys.has("ArrowRight")) ix += 1;
   ix += touchInput.x;
   iz += touchInput.z;
-  return { x: ix, z: iz };
+  const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+  return { x: ix, z: iz, sprint };
 }
 
 function loop(now) {
@@ -200,7 +202,7 @@ async function startZone(index) {
   scene.clearCharacters();
   scene.addPlayer(zone.player);
   for (const f of zone.figures) {
-    if (f.kind === "npc") scene.addNpc(f.key, f.pos, f.type);
+    if (f.kind === "npc") scene.addNpc(f.key, f.pos, f.type, !!flags[f.key]);
     else scene.addEnemyFigure(f.type, f.pos);
   }
   scene.updatePlayer(0.001, { x: 0, z: 0 });
@@ -230,7 +232,7 @@ async function interactNpc(key) {
     gameState.flags[cfg.flag] = true;
     if (!gameState.npcMet.includes(cfg.flag)) gameState.npcMet.push(cfg.flag);
   }
-  scene.removeFigure(key);
+  scene.markNpcSpoken(key);
   AudioSys.bellToll(330);
   setExploring(true);
   saveGame();
@@ -356,8 +358,10 @@ function boot() {
   const container = $("three-container");
   scene = createScene(container);
   const note = $("load-note");
-  note.textContent = "";
-  note.style.display = "none";
+  preloadAllModels().then(() => {
+    note.textContent = "";
+    note.style.display = "none";
+  });
   scene.resize();
   scene.update(0);
   requestAnimationFrame(loop);
@@ -421,7 +425,8 @@ async function continueGame() {
   gameState = saved;
   playStartTime = Date.now();
   // Restore flags
-  flags = Object.assign({}, gameState.flags || {});
+  Object.keys(flags).forEach((k) => delete flags[k]);
+  Object.assign(flags, gameState.flags || {});
   AudioSys.setMuted(!!gameState.muted);
   $("mute-btn").textContent = AudioSys.isMuted() ? '🔇 Spenti' : '🔊 Suoni';
   showScreen("game-screen");
