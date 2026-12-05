@@ -11,7 +11,44 @@
   let currentView = 'menu'; // menu | game | empire
   let currentChapter = 0;
   let dialogueIdx = 0;
+  let replyQueue = [];
   let skipping = false;
+
+  // === VISUAL FX HELPERS ===
+  function spawnCoinFloat(text) {
+    const el = document.createElement('div');
+    el.className = 'coin-float';
+    el.textContent = text;
+    el.style.left = (40 + Math.random() * 20) + '%';
+    el.style.top = '45%';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  function spawnConfetti(count = 24) {
+    const colors = ['#FFD54F', '#4CAF50', '#2196F3', '#FF9500', '#E53935', '#CE93D8'];
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'confetti-piece';
+      p.style.left = (20 + Math.random() * 60) + 'vw';
+      p.style.top = (25 + Math.random() * 20) + 'vh';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', ((Math.random() - 0.5) * 220) + 'px');
+      p.style.setProperty('--dy', (-80 + Math.random() * 260) + 'px');
+      p.style.setProperty('--rot', ((Math.random() - 0.5) * 720) + 'deg');
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1400);
+    }
+  }
+
+  function setBackdrop(sceneKey) {
+    const url = (StoryData.scenes && StoryData.scenes[sceneKey]) || (StoryData.scenes && StoryData.scenes.kingdom);
+    if (!url) return;
+    const gb = $('game-backdrop');
+    if (gb) gb.style.backgroundImage = `url('${url}')`;
+    const sb = $('story-backdrop');
+    if (sb) sb.style.backgroundImage = `url('${url}')`;
+  }
 
   // === INIT ===
   Save.load();
@@ -57,6 +94,8 @@
     Empire.stopEmpire();
     $('menu-view').style.display = '';
     $('game-view').style.display = 'none';
+    const gb = $('game-backdrop');
+    if (gb) gb.style.opacity = '0';
 
     updateStreakDisplay();
 
@@ -274,9 +313,12 @@
     currentChapter = idx;
     currentView = 'game';
     $('menu-view').style.display = 'none';
-    $('game-view').style.display = '';
+    $('game-view').style.display = 'flex';
+    const gb = $('game-backdrop');
+    if (gb) gb.style.opacity = '.14';
 
     const ch = chapters[idx];
+    setBackdrop(ch.scene || 'kingdom');
     $('chapter-title').textContent = ch.icon + ' ' + ch.title;
     renderChapterBar();
     updateProgress();
@@ -286,6 +328,7 @@
 
     // Start dialogue
     dialogueIdx = 0;
+    replyQueue = [];
     showDialogue(ch);
   }
 
@@ -324,82 +367,162 @@
   }
 
   // === DIALOGUE ===
+  function renderStageCharacter(who, mood) {
+    const stage = $('story-stage');
+    if (!stage) return;
+    if (who === 'inflazion') {
+      stage.innerHTML = `<div class="story-dragon-sprite mood-${mood || 'fierce'}" role="img" aria-label="Drago Inflazion"></div>`;
+      return;
+    }
+    const charMeta = (StoryData.characters && StoryData.characters[who]) || {};
+    const src = (mood === 'happy' && charMeta.imgHappy) ? charMeta.imgHappy : (charMeta.img || '');
+    if (src) {
+      stage.innerHTML = `<img class="story-char-img speaking mood-${mood || 'normal'}" src="${src}" alt="${charMeta.name || who}"/>`;
+    } else {
+      stage.innerHTML = '';
+    }
+  }
+
   function showDialogue(ch) {
     const overlay = $('story-overlay');
-    const d = ch.dialogue[dialogueIdx];
+    const d = replyQueue.length > 0 ? replyQueue.shift() : ch.dialogue[dialogueIdx];
 
     if (!d) {
       overlay.classList.remove('on');
+      setBackdrop(ch.scene || 'kingdom');
       startMinigame(ch);
       return;
     }
 
     overlay.classList.add('on');
-    const portraits = { lia: '🧑‍🌾', bartolo: '👴', contabilia: '🧙', inflazion: '🐉', tizio: '🦹' };
-    $('story-portrait').textContent = portraits[d.who] || '💬';
-    $('story-speaker').textContent = d.who.charAt(0).toUpperCase() + d.who.slice(1);
+    setBackdrop(d.scene || ch.scene || 'kingdom');
+    renderStageCharacter(d.who, d.mood);
+
+    const charMeta = (StoryData.characters && StoryData.characters[d.who]) || {};
+    $('story-speaker').textContent = charMeta.name || (d.who.charAt(0).toUpperCase() + d.who.slice(1));
     $('story-speaker').className = 'speaker ' + d.who;
-    $('story-text').textContent = '';
+    const roleEl = $('story-role');
+    if (roleEl) roleEl.textContent = charMeta.role ? '• ' + charMeta.role : '';
     $('story-lesson').style.display = 'none';
 
+    const choicesEl = $('story-choices');
+    const textEl = $('story-text');
+
+    // Interactive choice beat
+    if (d.choices && d.choices.length > 0) {
+      textEl.textContent = d.prompt || d.text || '';
+      const img = $('story-stage').querySelector('.story-char-img');
+      if (img) img.classList.remove('speaking');
+      choicesEl.style.display = 'flex';
+      choicesEl.innerHTML = d.choices.map((c, idx) =>
+        `<button class="choice-btn" data-choice="${idx}">${c.label}</button>`
+      ).join('');
+      $('story-acts').innerHTML = `<button class="btn small ghost" id="story-skip">⏭️ Salta storia</button>`;
+
+      choicesEl.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.onclick = () => {
+          const choice = d.choices[+btn.dataset.choice];
+          if (choice.bonus > 0) {
+            Sounds.play('coin');
+            haptic([10, 30, 10]);
+            Save.addMoney(choice.bonus);
+            updateProgress();
+            spawnCoinFloat(`+€${choice.bonus}`);
+          } else {
+            Sounds.play('click');
+            haptic(15);
+          }
+          choicesEl.style.display = 'none';
+          dialogueIdx++;
+          if (choice.reply && choice.reply.length > 0) {
+            replyQueue = choice.reply.slice();
+          }
+          showDialogue(ch);
+        };
+      });
+
+      document.getElementById('story-skip').onclick = () => skipStory(ch);
+      return;
+    }
+
+    choicesEl.style.display = 'none';
+    textEl.textContent = '';
+
     // Typewriter effect with skip-on-tap
+    const lineText = d.text || '';
     let ti = 0;
     let typeComplete = false;
     const typeTimer = setInterval(() => {
-      if (ti < d.text.length) {
-        $('story-text').textContent += d.text[ti];
+      if (ti < lineText.length) {
+        textEl.textContent += lineText[ti];
         ti++;
       } else {
         clearInterval(typeTimer);
         typeComplete = true;
+        const img = $('story-stage').querySelector('.story-char-img');
+        if (img) img.classList.remove('speaking');
       }
-    }, 18);
+    }, 16);
 
     // Tap to complete typewriter instantly
-    $('story-text').onclick = () => {
+    textEl.onclick = () => {
       if (!typeComplete) {
         clearInterval(typeTimer);
-        $('story-text').textContent = d.text;
+        textEl.textContent = lineText;
         typeComplete = true;
+        const img = $('story-stage').querySelector('.story-char-img');
+        if (img) img.classList.remove('speaking');
       }
     };
 
-    const isLast = dialogueIdx >= ch.dialogue.length - 1;
+    const isLast = replyQueue.length === 0 && dialogueIdx >= ch.dialogue.length - 1;
     $('story-acts').innerHTML = `
       <button class="btn small ghost" id="story-skip">⏭️ Salta storia</button>
-      <button class="btn primary" id="story-next">${isLast ? '🎮 Gioca!' : '→ Prossimo'}</button>
+      <button class="btn primary" id="story-next">${isLast ? '🎮 Gioca!' : 'Avanti →'}</button>
     `;
 
     document.getElementById('story-next').onclick = () => {
       clearInterval(typeTimer);
       Sounds.play('click');
-      dialogueIdx++;
+      if (replyQueue.length === 0 && ch.dialogue[dialogueIdx] === d) {
+        dialogueIdx++;
+      } else if (replyQueue.length === 0 && ch.dialogue[dialogueIdx] && !ch.dialogue[dialogueIdx].choices) {
+        // advance if we just finished a normal beat
+        if (ch.dialogue[dialogueIdx] === d) dialogueIdx++;
+      }
       showDialogue(ch);
     };
 
     document.getElementById('story-skip').onclick = () => {
       clearInterval(typeTimer);
-      dialogueIdx = ch.dialogue.length;
-      skipping = true;
-      // Show lesson before skipping to minigame
-      if (ch.lesson) {
-        $('story-text').textContent = ch.lesson;
-        $('story-lesson').style.display = 'none';
-        $('story-speaker').textContent = 'Contabilia';
-        $('story-speaker').className = 'speaker contabilia';
-        $('story-portrait').textContent = '🧙';
-        $('story-acts').innerHTML = `<button class="btn primary" id="story-skip2">🎮 Inizia il minigioco!</button>`;
-        document.getElementById('story-skip2').onclick = () => {
-          $('story-overlay').classList.remove('on');
-          skipping = false;
-          startMinigame(ch);
-        };
-      } else {
+      skipStory(ch);
+    };
+  }
+
+  function skipStory(ch) {
+    replyQueue = [];
+    dialogueIdx = ch.dialogue.length;
+    skipping = true;
+    $('story-choices').style.display = 'none';
+    if (ch.lesson) {
+      setBackdrop(ch.scene || 'kingdom');
+      renderStageCharacter('contabilia', 'wise');
+      $('story-text').textContent = ch.lesson;
+      $('story-lesson').style.display = 'none';
+      $('story-speaker').textContent = 'Maga Contabilia';
+      $('story-speaker').className = 'speaker contabilia';
+      if ($('story-role')) $('story-role').textContent = '• Custode dei Conti';
+      $('story-acts').innerHTML = `<button class="btn primary" id="story-skip2">🎮 Inizia il minigioco!</button>`;
+      document.getElementById('story-skip2').onclick = () => {
         $('story-overlay').classList.remove('on');
         skipping = false;
         startMinigame(ch);
-      }
-    };
+      };
+    } else {
+      $('story-overlay').classList.remove('on');
+      skipping = false;
+      startMinigame(ch);
+    }
   }
 
   // === MINIGAME ===
@@ -409,11 +532,15 @@
       // Show lesson after minigame
       if (ch.lesson && !skipping) {
         $('story-overlay').classList.add('on');
-        $('story-portrait').textContent = '🧙';
-        $('story-speaker').textContent = 'Contabilia';
+        $('story-choices').style.display = 'none';
+        setBackdrop(ch.scene || 'kingdom');
+        renderStageCharacter('contabilia', passed ? 'happy' : 'worried');
+        $('story-speaker').textContent = 'Maga Contabilia';
         $('story-speaker').className = 'speaker contabilia';
+        if ($('story-role')) $('story-role').textContent = '• Custode dei Conti';
         $('story-text').textContent = ch.lesson;
         $('story-lesson').style.display = 'none';
+        if (passed) spawnConfetti(26);
         $('story-acts').innerHTML = `<button class="btn primary" id="lesson-ok">${passed ? '✅ Prossimo capitolo' : '🔄 Riprova'}</button>`;
         document.getElementById('lesson-ok').onclick = () => {
           $('story-overlay').classList.remove('on');
@@ -422,7 +549,9 @@
             haptic([10, 30, 10]);
             Save.completeChapter(currentChapter);
             const multiplier = Monetization.getMoneyMultiplier();
-            Save.addMoney(Math.round(score * multiplier));
+            const earned = Math.round(score * multiplier);
+            Save.addMoney(earned);
+            spawnCoinFloat(`+€${earned}`);
             updateProgress();
             renderChapterBar();
             Achievements.checkAndNotify();
@@ -459,7 +588,8 @@
   function startEmpireView() {
     currentView = 'empire';
     $('menu-view').style.display = 'none';
-    $('game-view').style.display = '';
+    $('game-view').style.display = 'flex';
+    setBackdrop('kingdom');
     $('chapter-title').textContent = '👑 Impero di Soldania';
     $('chbar').innerHTML = '<div class="chap on" style="background:var(--purple);border-color:var(--purple)"><span class="emoji">👑</span>IMPERO</div>';
     $('prog-bar').style.width = '100%';

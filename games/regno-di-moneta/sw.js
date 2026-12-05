@@ -29,7 +29,20 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
   './icons/apple-touch-icon.png',
-  './icons/icon-96.png'
+  './icons/icon-96.png',
+  './assets/chars/lia.png',
+  './assets/chars/lia_happy.png',
+  './assets/chars/bartolo.png',
+  './assets/chars/contabilia.png',
+  './assets/chars/tizio.png',
+  './assets/chars/inflazion.png',
+  './assets/chars/inflazion_sheet.png',
+  './assets/props/coin_spin.png',
+  './assets/envs/kingdom.png',
+  './assets/envs/market.png',
+  './assets/envs/forest.png',
+  './assets/envs/alley.png',
+  './assets/envs/citadel.png'
 ];
 
 // Install — precache app shell

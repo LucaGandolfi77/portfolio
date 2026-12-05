@@ -46,7 +46,9 @@ html,body{height:100%;overflow:hidden;touch-action:manipulation}
 body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);user-select:none;-webkit-user-select:none}
 
 /* === SHELL === */
-#app{width:100%;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:calc(8px+var(--safe-t)) 10px calc(8px+var(--safe-b));overflow:hidden}
+#app{position:relative;width:100%;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:calc(8px+var(--safe-t)) 10px calc(8px+var(--safe-b));overflow:hidden;background:var(--bg)}
+.game-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.14;pointer-events:none;transition:background-image .6s ease,opacity .4s ease;z-index:0}
+#menu-view,#game-view{position:relative;z-index:1}
 
 /* === HEADER === */
 .hdr{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-radius:16px;border:2px solid var(--line);margin-bottom:8px}
@@ -71,20 +73,47 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--green));border-radius:5px;transition:width .5s}
 .prog-pct{font-size:12px;font-weight:800;color:var(--gold);min-width:32px;text-align:right}
 
-/* === STORY OVERLAY === */
-#story-overlay{position:fixed;inset:0;z-index:100;display:none;background:rgba(45,32,19,.92);padding:16px;align-items:center;justify-content:center}
-#story-overlay.on{display:flex}
-.story-box{max-width:440px;width:100%;background:var(--card);border-radius:20px;padding:24px 20px;text-align:center;border:3px solid var(--gold);box-shadow:0 12px 40px rgba(0,0,0,.3)}
-.story-box .speaker{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+/* === STORY OVERLAY (DYNAMIC 3D STAGE) === */
+#story-overlay{position:fixed;inset:0;z-index:100;display:none;background:#140d06;flex-direction:column;align-items:center;justify-content:flex-end;padding:14px 14px calc(16px + var(--safe-b));overflow:hidden}
+#story-overlay.on{display:flex;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.story-backdrop{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:brightness(.72) saturate(1.1);transition:background-image .5s ease;animation:kenBurns 18s ease-in-out infinite alternate;z-index:0}
+.story-backdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,10,5,.25) 0%,rgba(15,10,5,.45) 55%,rgba(15,10,5,.92) 100%)}
+@keyframes kenBurns{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.08) translate(-1.5%,-1%)}}
+.story-stage{position:relative;z-index:1;flex:1;width:100%;max-width:460px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;padding-bottom:8px;min-height:180px}
+.story-char-img{max-height:240px;width:auto;object-fit:contain;filter:drop-shadow(0 14px 24px rgba(0,0,0,.55));transition:transform .25s ease,filter .25s ease;animation:charFloat 3.2s ease-in-out infinite}
+.story-char-img.speaking{animation:charTalk .35s ease-in-out infinite alternate}
+.story-char-img.mood-happy{filter:drop-shadow(0 0 22px rgba(255,193,7,.6)) drop-shadow(0 14px 24px rgba(0,0,0,.5));animation:charHappy .7s ease infinite alternate}
+.story-char-img.mood-worried{animation:charWorried .45s ease-in-out infinite}
+.story-char-img.mood-fierce{filter:drop-shadow(0 0 26px rgba(229,57,53,.75)) drop-shadow(0 14px 24px rgba(0,0,0,.6));animation:charFierce .6s ease-in-out infinite alternate}
+.story-char-img.mood-wise{filter:drop-shadow(0 0 22px rgba(156,39,176,.55)) drop-shadow(0 14px 24px rgba(0,0,0,.5))}
+.story-char-img.mood-scheming{transform:rotate(-2deg);filter:drop-shadow(0 0 18px rgba(255,111,0,.45)) drop-shadow(0 14px 24px rgba(0,0,0,.55))}
+@keyframes charFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes charTalk{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-6px) scale(1.025)}}
+@keyframes charHappy{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-10px) scale(1.04)}}
+@keyframes charWorried{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px) rotate(-1deg)}75%{transform:translateX(4px) rotate(1deg)}}
+@keyframes charFierce{0%{transform:scale(1) translateY(0)}100%{transform:scale(1.06) translateY(-6px)}}
+.story-dragon-sprite{width:210px;height:210px;background:url('assets/chars/inflazion_sheet.png') 0 0 / 1260px 210px no-repeat;animation:dragonFlyLarge .85s steps(6) infinite;filter:drop-shadow(0 0 28px rgba(255,87,34,.7))}
+@keyframes dragonFlyLarge{from{background-position:0 0}to{background-position:-1260px 0}}
+.story-box{position:relative;z-index:2;max-width:460px;width:100%;background:rgba(255,248,231,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px;padding:18px 18px 16px;text-align:left;border:3px solid var(--gold);box-shadow:0 14px 44px rgba(0,0,0,.45)}
+@media(prefers-color-scheme:dark){.story-box{background:rgba(45,32,19,.94)}}
+body.dark-mode .story-box{background:rgba(45,32,19,.94)}
+.story-box .speaker-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.story-box .speaker{font-size:13px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;padding:3px 10px;border-radius:8px;background:var(--card2)}
+.story-box .speaker-role{font-size:11px;font-weight:700;color:var(--dim)}
 .story-box .speaker.lia{color:var(--green)}
 .story-box .speaker.bartolo{color:var(--blue)}
 .story-box .speaker.contabilia{color:var(--purple)}
 .story-box .speaker.inflazion{color:var(--red)}
 .story-box .speaker.tizio{color:#FF6F00}
-.story-box .portrait{font-size:48px;margin-bottom:8px}
-.story-box .txt{font-size:15px;line-height:1.6;min-height:80px;color:#555;white-space:pre-wrap}
-.story-box .acts{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
-.story-box .lesson{margin-top:12px;padding:10px 14px;background:var(--card2);border-radius:12px;border:2px dashed var(--gold);font-size:13px;color:#6D5A2A;text-align:left;line-height:1.5}
+.story-box .portrait{display:none}
+.story-box .txt{font-size:15px;line-height:1.55;min-height:64px;color:var(--txt);white-space:pre-wrap;cursor:pointer}
+.story-box .acts{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap}
+.story-box .lesson{margin-top:10px;padding:10px 14px;background:var(--card2);border-radius:12px;border:2px dashed var(--gold);font-size:13px;color:var(--txt);text-align:left;line-height:1.5}
+.choice-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.choice-btn{appearance:none;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--gold);background:var(--card);color:var(--txt);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:transform .12s,background .15s,box-shadow .15s;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.choice-btn:hover{background:var(--card2);transform:translateY(-1px)}
+.choice-btn:active{transform:scale(.98)}
 
 /* === BUTTONS === */
 .btn{appearance:none;border:2px solid var(--line);background:var(--card);color:var(--txt);padding:12px 20px;border-radius:14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:all .12s;min-height:44px}
@@ -206,12 +235,17 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .modal-box .modal-txt{font-size:14px;color:#555;line-height:1.5;margin-bottom:16px}
 
 /* === MENU === */
-#menu-view{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px 0}
-#menu-view .menu-dragon{font-size:80px;animation:dragonBounce 1.5s ease infinite}
-#menu-view h1{font-size:28px;font-weight:800;line-height:1.2}
-#menu-view h1 span{color:var(--gold)}
-#menu-view .menu-sub{font-size:14px;color:var(--dim);max-width:300px;line-height:1.5}
-#menu-view .menu-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
+#menu-view{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:14px 12px;border-radius:22px;overflow:hidden;position:relative;background:linear-gradient(180deg,rgba(20,12,5,.35),rgba(20,12,5,.78)),url('assets/envs/kingdom.png') center/cover no-repeat;box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
+#menu-view .dragon-sprite{width:150px;height:150px;background:url('assets/chars/inflazion_sheet.png') 0 0 / 900px 150px no-repeat;animation:dragonFlyMenu .85s steps(6) infinite;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55));margin:-10px 0 -8px}
+@keyframes dragonFlyMenu{from{background-position:0 0}to{background-position:-900px 0}}
+.coin-sprite{width:24px;height:24px;display:inline-block;background:url('assets/props/coin_spin.png') 0 0 / 144px 24px no-repeat;animation:coinSpin .9s steps(6) infinite;vertical-align:middle}
+@keyframes coinSpin{from{background-position:0 0}to{background-position:-144px 0}}
+#menu-view h1{font-size:28px;font-weight:900;line-height:1.15;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.6)}
+#menu-view h1 span{color:#FFD54F}
+#menu-view .menu-sub{font-size:13.5px;color:rgba(255,248,231,.92);max-width:300px;line-height:1.45;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#menu-view .menu-actions{display:flex;flex-direction:column;gap:8px;width:100%;max-width:300px}
+.confetti-piece{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:999;animation:confettiFall 1.3s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes confettiFall{0%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.4)}}
 
 /* === CONTINUE BANNER === */
 .continue-banner{background:var(--card2);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
@@ -296,23 +330,24 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 </head>
 <body>
 <div id="app">
+  <div class="game-backdrop" id="game-backdrop"></div>
   <!-- MENU -->
   <div id="menu-view">
     <div class="menu-top">
       <div id="streak-display"></div>
       <button class="sound-toggle" id="btn-sound" title="Audio on/off">🔊</button>
     </div>
-    <div class="menu-dragon">🐉</div>
-    <h1>Il Regno di<br><span>Moneta</span> 💰</h1>
+    <div class="dragon-sprite" role="img" aria-label="Drago Inflazion"></div>
+    <h1>Il Regno di<br><span>Moneta</span> <span class="coin-sprite"></span></h1>
     <p class="menu-sub">Salva Soldania dal drago Inflazion imparando a gestire i soldi!</p>
     <div class="menu-actions" id="menu-actions"></div>
   </div>
 
   <!-- GAME (hidden until chapter selected) -->
-  <div id="game-view" style="display:none">
+  <div id="game-view" style="display:none;flex:1;flex-direction:column;overflow:hidden">
     <div class="hdr">
       <button class="back" id="btn-menu" title="Menu">🏠</button>
-      <div class="logo">💰</div>
+      <div class="logo"><span class="coin-sprite"></span></div>
       <div class="title" id="chapter-title">Capitolo 1</div>
       <div class="money" id="hdr-money">€0</div>
     </div>
@@ -327,10 +362,16 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 
 <!-- STORY OVERLAY -->
 <div id="story-overlay">
+  <div class="story-backdrop" id="story-backdrop"></div>
+  <div class="story-stage" id="story-stage"></div>
   <div class="story-box">
     <div class="portrait" id="story-portrait">🧑‍🌾</div>
-    <div class="speaker" id="story-speaker">Lia</div>
+    <div class="speaker-row">
+      <div class="speaker" id="story-speaker">Lia</div>
+      <div class="speaker-role" id="story-role"></div>
+    </div>
     <div class="txt" id="story-text"></div>
+    <div class="choice-list" id="story-choices" style="display:none"></div>
     <div class="lesson" id="story-lesson" style="display:none"></div>
     <div class="acts" id="story-acts"></div>
   </div>
