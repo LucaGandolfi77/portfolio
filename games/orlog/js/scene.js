@@ -13,7 +13,8 @@ const CAMERAS = {
   gameover: { pos: [0, 2.2, 5.6], look: [0, 1.1, -0.65], fov: 40 }
 };
 
-export function createScene(canvas) {
+export function createScene(canvas, { lite = false } = {}) {
+  if (lite) { return noopScene(); }
   if (!canvas) return noopScene();
   let renderer;
   try {
@@ -24,8 +25,8 @@ export function createScene(canvas) {
   }
 
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.shadowMap.enabled = !reduced;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -51,7 +52,7 @@ export function createScene(canvas) {
   scene.add(ambient);
   const windowLight = new THREE.DirectionalLight(0x8fb8e4, 1.15);
   windowLight.position.set(4.5, 5, -3.5);
-  windowLight.castShadow = !reduced;
+  windowLight.castShadow = false;
   windowLight.shadow.mapSize.set(1024, 1024);
   windowLight.shadow.camera.near = 0.5;
   windowLight.shadow.camera.far = 15;
@@ -159,8 +160,8 @@ export function createScene(canvas) {
   }
 
   if (!reduced) {
-    snow = makeParticles(220, 0x9fc5e8, 0.03, [-3, -2.4, 3, -0.8], [0.4, 2.7], [0.001, 0.005]);
-    embers = makeParticles(50, 0xff8b3c, 0.045, [-2.8, -1.9, -1.6, -1.2], [0.2, 1.4], [0.01, 0.025]);
+    snow = makeParticles(140, 0x9fc5e8, 0.03, [-3, -2.4, 3, -0.8], [0.4, 2.7], [0.001, 0.005]);
+    embers = makeParticles(32, 0xff8b3c, 0.045, [-2.8, -1.9, -1.6, -1.2], [0.2, 1.4], [0.01, 0.025]);
     scene.add(snow, embers);
   }
 
@@ -298,11 +299,14 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();
   }
 
-  function animate() {
+  let lastFrame = 0;
+  function animate(now = 0) {
     if (disposed) return;
     requestAnimationFrame(animate);
     if (paused) return;
     if (document.hidden) return;
+    if (now - lastFrame < 30) return;
+    lastFrame = now;
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     if (!reduced) {

@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 const APP = '/games/orlog/';
+const LITE = '/games/orlog/?scene=off';
 
 test.use({ reducedMotion: 'reduce' });
 
-async function boot(page) {
+async function boot(page, app = LITE) {
   await page.addInitScript(() => {
     try { localStorage.removeItem('orlog_tutorial_done_v1'); } catch (e) {}
   });
@@ -13,7 +14,7 @@ async function boot(page) {
   page.on('response', (response) => {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
   });
-  await page.goto(APP, { waitUntil: 'networkidle' });
+  await page.goto(app, { waitUntil: 'networkidle' });
   await expect(page.locator('#startScreen')).toHaveClass(/active/);
   return errors;
 }
@@ -21,9 +22,18 @@ async function boot(page) {
 test.describe.configure({ timeout: 60000 });
 
 test.describe('ORLOG — Cozy Longhouse', () => {
+  test('renders the 3D longhouse and guest portrait', async ({ page }) => {
+    const errors = await boot(page, APP);
+    await expect(page.locator('#world')).toBeVisible();
+    await expect.poll(async () => page.evaluate(() => Boolean(window.__ORLOG__?.scene?.ready))).toBe(true);
+    await page.click('#playBtn');
+    await page.click('#tutorialStart');
+    await expect(page.locator('#enemyPortrait')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('boots the longhouse, starts a duel and offers all 11 favors', async ({ page }) => {
     const errors = await boot(page);
-    await expect(page.locator('#world')).toBeVisible();
     await expect(page.locator('[data-mode]')).toHaveCount(6);
     await expect(page.locator('#langBtn')).toHaveText('EN');
     await expect(page.locator('#startSubtitle')).toContainText('COZY');

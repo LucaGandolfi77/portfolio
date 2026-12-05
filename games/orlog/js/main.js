@@ -26,7 +26,7 @@ const stored = load();
 const settings = { ...DEFAULT_SETTINGS, ...(stored.settings || {}) };
 let progress = normalizeProgress(stored.progress || emptyProgress());
 const audio = createAudio({ sound: settings.sound, haptics: settings.haptics });
-const scene = createScene($('world'));
+const scene = createScene($('world'), { lite: new URLSearchParams(location.search).get('scene') === 'off' });
 
 const state = {
   mode: settings.mode || 'classic',
