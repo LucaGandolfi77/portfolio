@@ -4,7 +4,7 @@
  */
 import {
   AI_ROLES, ALIENS, AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS,
-  DRONE_FORMATIONS, ENGINES, FACTIONS, GALAXY_GATES, GATE_WAVES,
+  DRONE_FORMATIONS, ENGINES, FACTIONS, GALAXY_GATES, GATE_WAVES, GATE_WAVE_SETS,
   LASERS, MAPS, ORES, PET_GEARS, PILOT_SKILLS, QUESTS, RECIPES,
   REDEEM_CODES, RIVAL_CALLSIGNS, ROCKETS, SHIELDS, SHIPS, SHIP_SKINS,
   SKYLAB, UPGRADE_COSTS, WORLD, xpForLevel,
@@ -125,6 +125,20 @@ export class GameEngine {
       mines: [],
       spaceball: null,
       dreadnought: null,
+      leviathan: null,
+      beacons: [],
+      beaconController: null,
+      extraEnergy: 20,
+      gateMaterializer: {
+        selectedGate: 'alpha',
+        parts: { alpha: 0, beta: 0, gamma: 0, delta: 0, epsilon: 0, zeta: 0, kronos: 0 },
+        built: { alpha: 1, beta: 0, gamma: 0, delta: 0, epsilon: 0, zeta: 0, kronos: 0 },
+        multiplier: 1,
+        lastSpins: [],
+      },
+      killStreak: 0,
+      streakTimer: 0,
+      streakBanner: null,
       gateId: 'alpha',
       logs: [{ msg: `Welcome aboard, ${callsign || 'Pilot'}!`, color: '#38bdf8' }],
       auction: this._createAuctionState(),
@@ -221,6 +235,8 @@ export class GameEngine {
       questProgress: s.questProgress,
       redeemedCodes: s.redeemedCodes,
       immortalMode: !!s.immortalMode,
+      extraEnergy: s.extraEnergy ?? 20,
+      gateMaterializer: s.gateMaterializer,
     });
   }
 
@@ -263,6 +279,14 @@ export class GameEngine {
       questProgress: { ...s.questProgress, ...(data.questProgress || {}) },
       redeemedCodes: data.redeemedCodes || {},
       immortalMode: !!data.immortalMode,
+      extraEnergy: data.extraEnergy ?? 20,
+      gateMaterializer: data.gateMaterializer ? {
+        selectedGate: data.gateMaterializer.selectedGate || 'alpha',
+        parts: { ...s.gateMaterializer.parts, ...(data.gateMaterializer.parts || {}) },
+        built: { ...s.gateMaterializer.built, ...(data.gateMaterializer.built || {}) },
+        multiplier: data.gateMaterializer.multiplier || 1,
+        lastSpins: data.gateMaterializer.lastSpins || [],
+      } : s.gateMaterializer,
     });
     const mapId = MAPS[data.mapId] ? data.mapId : FACTIONS[s.faction].home;
     s.mapId = mapId;
@@ -364,6 +388,7 @@ export class GameEngine {
   reclampPlayerVitals(full = false) {
     const st = this.getComputedStats();
     const p = this.state.player;
+    this.state.playerMaxHpHint = st.maxHp;
     if (full) {
       p.hp = st.maxHp;
       p.shield = st.maxShield;
@@ -406,6 +431,9 @@ export class GameEngine {
     s.mines = [];
     s.spaceball = null;
     s.dreadnought = null;
+    s.leviathan = null;
+    s.beacons = [];
+    s.beaconController = null;
     s.jumpTimer = 0;
     s.jumpTarget = null;
     s.jumpOrigin = null;
@@ -445,6 +473,22 @@ export class GameEngine {
 
     if (m.dreadnought) {
       this.spawnDreadnought(m.dreadnought);
+    }
+
+    if (m.leviathan) {
+      this.spawnLeviathan(m.leviathan);
+    }
+
+    if (m.beacons) {
+      s.beacons = m.beacons.map((b) => ({
+        id: b.id,
+        name: b.name,
+        x: b.x,
+        y: b.y,
+        owner: null,
+        progress: 0,
+        contesting: null,
+      }));
     }
 
     // Spawn faction AI pilots on non-gate, non-jackpot maps (Jackpot spawns its own 90 ships)
@@ -600,6 +644,45 @@ export class GameEngine {
     return this.state.dreadnought;
   }
 
+  spawnLeviathan(cfg) {
+    const segCount = cfg.segCount || 6;
+    const segments = [];
+    for (let i = 0; i < segCount; i++) {
+      segments.push({
+        id: `lev_seg_${i}`,
+        name: `Leviathan Segment ${i + 1}`,
+        x: cfg.x - (i + 1) * 58,
+        y: cfg.y,
+        angle: 0,
+        hp: cfg.segHp || 28000,
+        maxHp: cfg.segHp || 28000,
+        shield: 0,
+        maxShield: 0,
+        alive: true,
+        fireCd: 1.0 + i * 0.45,
+      });
+    }
+    this.state.leviathan = {
+      id: 'lev_head',
+      name: cfg.name || 'ECLIPSE LEVIATHAN',
+      x: cfg.x,
+      y: cfg.y,
+      homeX: cfg.x,
+      homeY: cfg.y,
+      angle: 0,
+      phase: 0,
+      hp: cfg.headHp || 220000,
+      maxHp: cfg.headHp || 220000,
+      shield: cfg.headShield || 65000,
+      maxShield: cfg.headShield || 65000,
+      alive: true,
+      fireCd: 1.2,
+      segments,
+    };
+    this.toast(`🐉 ${this.state.leviathan.name} emerged! Destroy its armored segments to weaken it!`);
+    return this.state.leviathan;
+  }
+
   spawnCubikonNest(x, y) {
     const cubi = this.spawnAlien('cubikon', x, y, {
       homeX: x,
@@ -725,7 +808,11 @@ export class GameEngine {
     s.redeemedCodes[code] = true;
     if (def.credits) s.credits += def.credits;
     if (def.uridium) s.uridium += def.uridium;
-    if (def.immortal) {
+    if (def.xp) {
+      this.addXp(def.xp);
+      this.toast(`⭐ Code ${code} redeemed! +1,000,000 EXP (Level ${s.level})`);
+      this.log(`Redeemed ${code}: +1,000,000 EXP → Level ${s.level}`, '#facc15');
+    } else if (def.immortal) {
       s.immortalMode = true;
       this.reclampPlayerVitals(true);
       this.toast('∞ IMMORTALITY MODE ACTIVATED — You can never die!');
@@ -929,6 +1016,16 @@ export class GameEngine {
         }
       } else {
         consider(dn.id, dn.x, dn.y, dn.name);
+      }
+    }
+
+    if (s.leviathan?.alive) {
+      const lv = s.leviathan;
+      const aliveSegs = lv.segments.filter((sg) => sg.alive);
+      if (aliveSegs.length > 0) {
+        for (const sg of aliveSegs) consider(sg.id, sg.x, sg.y, sg.name);
+      } else {
+        consider(lv.id, lv.x, lv.y, lv.name);
       }
     }
 
@@ -1254,11 +1351,98 @@ export class GameEngine {
     return true;
   }
 
+  enterBuiltGate(gateId) {
+    const s = this.state;
+    const g = GALAXY_GATES[gateId];
+    if (!g) return false;
+    const gm = s.gateMaterializer;
+    if ((gm.built[gateId] || 0) <= 0) {
+      this.toast(`Build ${g.name} first using the Gate Machine!`);
+      return false;
+    }
+    gm.built[gateId] -= 1;
+    return this.startGalaxyGate(gateId);
+  }
+
+  spinGateMachine(gateId = null, count = 1, useUridium = true) {
+    const s = this.state;
+    const gm = s.gateMaterializer;
+    const targetId = GALAXY_GATES[gateId] ? gateId : (gm.selectedGate || 'alpha');
+    gm.selectedGate = targetId;
+    const g = GALAXY_GATES[targetId];
+    const results = [];
+    let piecesGained = 0;
+    let gatesBuilt = 0;
+
+    for (let i = 0; i < count; i++) {
+      if (s.extraEnergy > 0) {
+        s.extraEnergy -= 1;
+      } else if (useUridium && this.spend(100, 'uridium')) {
+        // Paid 100 URI for spin
+      } else {
+        break;
+      }
+
+      const r = this.rng();
+      let label = '';
+      let kind = 'loot';
+      if (r < 0.52) {
+        const gain = gm.multiplier || 1;
+        gm.multiplier = 1;
+        gm.parts[targetId] = (gm.parts[targetId] || 0) + gain;
+        piecesGained += gain;
+        label = gain > 1 ? `🧩 +${gain} ${g.id.toUpperCase()} Parts (×${gain}!)` : `🧩 +1 ${g.id.toUpperCase()} Part`;
+        kind = 'part';
+        while (gm.parts[targetId] >= g.parts) {
+          gm.parts[targetId] -= g.parts;
+          gm.built[targetId] = (gm.built[targetId] || 0) + 1;
+          gatesBuilt += 1;
+          this.toast(`🌀 ${g.name} BUILT & READY TO ENTER!`);
+          this.log(`Built ${g.name} in Gate Materializer!`, '#facc15');
+          this.emit('levelUp', { level: s.level });
+        }
+      } else if (r < 0.64) {
+        gm.multiplier = Math.min(5, (gm.multiplier || 1) + 1);
+        s.ammo.ucb100 = (s.ammo.ucb100 || 0) + 250;
+        label = `⚡ Duplicate → ×${gm.multiplier} Mult + 250 UCB-100`;
+        kind = 'mult';
+      } else if (r < 0.76) {
+        s.ammo.rsb75 = (s.ammo.rsb75 || 0) + 35;
+        label = '🔥 +35 RSB-75 (×6)';
+      } else if (r < 0.86) {
+        s.ammo.ucb100 = (s.ammo.ucb100 || 0) + 120;
+        label = '💎 +120 UCB-100 (×4)';
+      } else if (r < 0.92) {
+        s.rockets.plt2021 = (s.rockets.plt2021 || 0) + 15;
+        label = '🚀 +15 PLT-2021 Rockets';
+      } else if (r < 0.97) {
+        s.logDisks += 2;
+        label = '💿 +2 Log-Disks';
+      } else {
+        s.uridium += 1500;
+        s.credits += 50000;
+        label = '🎰 JACKPOT! +1,500 URI & +50k CR';
+        kind = 'jackpot';
+      }
+      results.push({ label, kind });
+      gm.lastSpins.unshift({ label, kind });
+      if (gm.lastSpins.length > 8) gm.lastSpins.pop();
+    }
+
+    if (results.length > 0) {
+      this.emit('jackpotSpin', { count: results.length, gatesBuilt });
+    } else {
+      this.toast('Need Extra Energy or 100 Uridium to spin!');
+    }
+    return { spins: results.length, piecesGained, gatesBuilt, results };
+  }
+
   startGateWave(waveNum) {
     const s = this.state;
     s.gateWave = waveNum;
     const g = GALAXY_GATES[s.gateId] || GALAXY_GATES.alpha;
-    const def = GATE_WAVES.find((w) => w.wave === waveNum);
+    const waveList = GATE_WAVE_SETS[g.waveSet] || GATE_WAVES;
+    const def = waveList.find((w) => w.wave === waveNum);
     if (!def) return;
     for (const sp of def.spawns) {
       for (let i = 0; i < sp.count; i++) {
@@ -1271,6 +1455,9 @@ export class GameEngine {
         a.maxShield = a.shield;
         a.dmg = Math.round(a.dmg * (0.8 + g.scale * 0.25));
       }
+    }
+    if (def.spawnLeviathan) {
+      this.spawnLeviathan({ name: 'KRONOS LEVIATHAN', x: 1850, y: 1250, headHp: 260000, headShield: 80000, segCount: 6, segHp: 32000 });
     }
   }
 
@@ -1498,11 +1685,14 @@ export class GameEngine {
       const dn = s.dreadnought && s.dreadnought.alive ? s.dreadnought : null;
       const targetNode = dn ? dn.nodes.find((n) => n.alive && n.id === s.targetId) : null;
       const isDreadCore = dn && s.targetId === dn.id;
-      const targetAlien = (!isBall && !targetNode && !isDreadCore) ? s.aliens.find((a) => a.id === s.targetId) : null;
-      const targetPilot = (!isBall && !targetNode && !isDreadCore && !targetAlien) ? s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction)) : null;
-      const targetAst = (!isBall && !targetNode && !isDreadCore && !targetAlien && !targetPilot) ? s.asteroids.find((a) => a.id === s.targetId) : null;
-      const tgt = isBall ? s.spaceball : (targetNode || (isDreadCore ? dn : null) || targetAlien || targetPilot || targetAst);
-      const effRange = (targetNode || isDreadCore) ? st.maxRange + 130 : st.maxRange;
+      const lv = s.leviathan && s.leviathan.alive ? s.leviathan : null;
+      const targetLevSeg = lv ? lv.segments.find((sg) => sg.alive && sg.id === s.targetId) : null;
+      const isLevHead = lv && s.targetId === lv.id;
+      const targetAlien = (!isBall && !targetNode && !isDreadCore && !targetLevSeg && !isLevHead) ? s.aliens.find((a) => a.id === s.targetId) : null;
+      const targetPilot = (!isBall && !targetNode && !isDreadCore && !targetLevSeg && !isLevHead && !targetAlien) ? s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction)) : null;
+      const targetAst = (!isBall && !targetNode && !isDreadCore && !targetLevSeg && !isLevHead && !targetAlien && !targetPilot) ? s.asteroids.find((a) => a.id === s.targetId) : null;
+      const tgt = isBall ? s.spaceball : (targetNode || (isDreadCore ? dn : null) || targetLevSeg || (isLevHead ? lv : null) || targetAlien || targetPilot || targetAst);
+      const effRange = (targetNode || isDreadCore || targetLevSeg || isLevHead) ? st.maxRange + 130 : st.maxRange;
       if (!tgt) {
         s.targetId = null;
         s.autoFire = false;
@@ -1515,6 +1705,10 @@ export class GameEngine {
           this.fireLaserAtDreadNode(targetNode, st);
         } else if (isDreadCore) {
           this.fireLaserAtDreadCore(dn, st);
+        } else if (targetLevSeg) {
+          this.fireLaserAtLeviathan(targetLevSeg, st, false);
+        } else if (isLevHead) {
+          this.fireLaserAtLeviathan(lv, st, true);
         } else if (targetAst) {
           this.mineAsteroid(targetAst);
         } else if (targetPilot) {
@@ -1525,8 +1719,19 @@ export class GameEngine {
       }
     }
 
+    if (s.streakTimer > 0) {
+      s.streakTimer = Math.max(0, s.streakTimer - dt);
+      if (s.streakTimer === 0) s.killStreak = 0;
+    }
+    if (s.streakBanner) {
+      s.streakBanner.timer -= dt;
+      if (s.streakBanner.timer <= 0) s.streakBanner = null;
+    }
+
     s.droneAngle += dt * 1.4;
     this.updateDreadnought(dt);
+    this.updateLeviathan(dt);
+    this.updateBeacons(dt);
     this.updatePet(dt);
     this.updateMines(dt);
     this.updateCbs(dt);
@@ -1640,6 +1845,205 @@ export class GameEngine {
     const pveMult = isPve ? (1 + (s.skills.alienHunter || 0) * 0.12) : 1.0;
     const dmg = Math.round((st.baseLaserDmg * ammo.mult + s.drones * Math.round(DRONE_DEF.dmg * 0.6)) * pveMult);
     return { ammo, dmg };
+  }
+
+  _getSectorRewardMult() {
+    const s = this.state;
+    return s.beaconController && s.beaconController === s.faction ? 1.25 : 1.0;
+  }
+
+  registerKill(customTitle = null, customColor = '#facc15') {
+    const s = this.state;
+    s.killStreak = (s.killStreak || 0) + 1;
+    s.streakTimer = 12.0;
+    const bonusHonor = Math.min(5, s.killStreak - 1) * 40;
+    if (bonusHonor > 0) s.honor += bonusHonor;
+
+    let title = customTitle;
+    let color = customColor;
+    if (!title) {
+      if (s.killStreak === 2) { title = 'DOUBLE KILL'; color = '#38bdf8'; }
+      else if (s.killStreak === 3) { title = 'TRIPLE KILL'; color = '#4ade80'; }
+      else if (s.killStreak === 5) { title = 'RAMPAGE!'; color = '#facc15'; }
+      else if (s.killStreak === 8) { title = 'UNSTOPPABLE!'; color = '#fb923c'; }
+      else if (s.killStreak >= 12 && s.killStreak % 4 === 0) { title = 'GODLIKE!'; color = '#f43f5e'; }
+    }
+    if (title) {
+      s.streakBanner = {
+        title,
+        sub: `${s.killStreak}× STREAK${bonusHonor > 0 ? ` · +${bonusHonor} HONOR` : ''}`,
+        color,
+        timer: 2.6,
+      };
+      this.emit('streak', { count: s.killStreak, title });
+    }
+  }
+
+  fireLaserAtLeviathan(part, st, isHead) {
+    const s = this.state;
+    const p = s.player;
+    const { ammo, dmg } = this._consumeAmmoAndCalcDmg(st, true);
+    s.lasers.push({ x0: p.x, y0: p.y, x1: part.x, y1: part.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
+    this.damageLeviathanPart(part, dmg, isHead);
+  }
+
+  damageLeviathanPart(part, rawDmg, isHead = false) {
+    const s = this.state;
+    const lv = s.leviathan;
+    if (!lv || !lv.alive || !part.alive) return;
+    let eff = rawDmg;
+    if (isHead) {
+      const aliveSegs = lv.segments.filter((sg) => sg.alive).length;
+      if (aliveSegs > 0) eff = Math.round(rawDmg * 0.5);
+      if (lv.shield > 0) {
+        const abs = Math.min(lv.shield, Math.round(eff * 0.65));
+        lv.shield -= abs;
+        eff -= abs;
+      }
+      lv.hp -= eff;
+      this.emit('dmgNum', { x: lv.x, y: lv.y, amount: rawDmg, color: aliveSegs > 0 ? '#c084fc' : '#facc15' });
+      if (lv.hp <= 0) {
+        lv.hp = 0;
+        lv.alive = false;
+        for (const sg of lv.segments) sg.alive = false;
+        if (s.targetId === lv.id || s.targetId?.startsWith('lev_seg_')) {
+          s.targetId = null;
+          s.autoFire = false;
+        }
+        s.credits += 350000;
+        s.uridium += 3500;
+        s.logDisks += 10;
+        s.extraEnergy += 12;
+        this.addXp(55000);
+        this.emit('smartbomb', { x: lv.x, y: lv.y, radius: 420 });
+        this.registerKill('🐉 LEVIATHAN SLAYER!', '#c084fc');
+        this.toast(`🏆 ${lv.name} SLAIN! +350k CR · +3,500 URI · +12 Extra Energy!`);
+        this.log(`Slain ${lv.name} (+3,500 URI, +12 Energy)`, '#c084fc');
+      }
+    } else {
+      part.hp -= eff;
+      this.emit('dmgNum', { x: part.x, y: part.y, amount: rawDmg, color: '#38bdf8' });
+      if (part.hp <= 0) {
+        part.hp = 0;
+        part.alive = false;
+        if (s.targetId === part.id) s.targetId = null;
+        s.credits += 18000;
+        s.uridium += 180;
+        s.extraEnergy += 2;
+        s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: part.x, y: part.y, size: 20 });
+        this.emit('explosion', { x: part.x, y: part.y, size: 44 });
+        const rem = lv.segments.filter((sg) => sg.alive).length;
+        this.toast(rem === 0 ? `🔥 ALL SEGMENTS DESTROYED — ${lv.name} HEAD EXPOSED!` : `💥 ${part.name} destroyed! (${rem} left)`);
+      }
+    }
+  }
+
+  updateLeviathan(dt) {
+    const s = this.state;
+    const lv = s.leviathan;
+    const p = s.player;
+    if (!lv || !lv.alive) return;
+
+    lv.phase += dt * 0.55;
+    const targetX = lv.homeX + Math.sin(lv.phase) * 520;
+    const targetY = lv.homeY + Math.sin(lv.phase * 2) * 320;
+    const dx = targetX - lv.x;
+    const dy = targetY - lv.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 4) {
+      const spd = 72;
+      lv.angle = Math.atan2(dy, dx);
+      lv.x += (dx / d) * spd * dt;
+      lv.y += (dy / d) * spd * dt;
+    }
+
+    // Articulated kinematic spine chain: each segment follows the previous node smoothly
+    let leadX = lv.x;
+    let leadY = lv.y;
+    for (let i = 0; i < lv.segments.length; i++) {
+      const sg = lv.segments[i];
+      const sdx = leadX - sg.x;
+      const sdy = leadY - sg.y;
+      const sd = Math.hypot(sdx, sdy) || 1;
+      const desiredSpacing = 58;
+      sg.angle = Math.atan2(sdy, sdx);
+      if (sd > desiredSpacing) {
+        sg.x = leadX - (sdx / sd) * desiredSpacing;
+        sg.y = leadY - (sdy / sd) * desiredSpacing;
+      }
+      leadX = sg.x;
+      leadY = sg.y;
+
+      if (sg.alive && p.alive && !p.inPeaceZone && p.cloakTimer <= 0) {
+        sg.fireCd -= dt;
+        if (sg.fireCd <= 0 && dist(sg.x, sg.y, p.x, p.y) < 420) {
+          sg.fireCd = 2.4;
+          s.lasers.push({ x0: sg.x, y0: sg.y, x1: p.x, y1: p.y, color: '#38bdf8', life: 0.16, scale: 1.5 });
+          this.damagePlayer(240);
+        }
+      }
+    }
+
+    // Head plasma breath
+    if (p.alive && !p.inPeaceZone && p.cloakTimer <= 0) {
+      lv.fireCd -= dt;
+      if (lv.fireCd <= 0 && dist(lv.x, lv.y, p.x, p.y) < 520) {
+        lv.fireCd = 1.8;
+        s.lasers.push({ x0: lv.x, y0: lv.y, x1: p.x, y1: p.y, color: '#f43f5e', life: 0.22, scale: 2.6 });
+        this.damagePlayer(520);
+      }
+    }
+  }
+
+  updateBeacons(dt) {
+    const s = this.state;
+    if (!s.beacons || s.beacons.length === 0) {
+      s.beaconController = null;
+      return;
+    }
+    const p = s.player;
+    const ownedCounts = { mmo: 0, eic: 0, vru: 0 };
+
+    for (const b of s.beacons) {
+      const near = { mmo: 0, eic: 0, vru: 0 };
+      if (p.alive && dist(p.x, p.y, b.x, b.y) <= 220) near[s.faction]++;
+      for (const pl of s.pilots) {
+        if (dist(pl.x, pl.y, b.x, b.y) <= 220) near[pl.faction] = (near[pl.faction] || 0) + 1;
+      }
+      const entries = Object.entries(near).filter(([, c]) => c > 0).sort((a, c) => c[1] - a[1]);
+      if (entries.length === 1 || (entries.length > 1 && entries[0][1] > entries[1][1])) {
+        const capFac = entries[0][0];
+        b.contesting = capFac;
+        const rate = 22 * entries[0][1];
+        if (!b.owner || b.owner === capFac) {
+          b.progress = Math.min(100, b.progress + rate * dt);
+          if (b.progress >= 100 && b.owner !== capFac) {
+            b.owner = capFac;
+            this.log(`${capFac.toUpperCase()} captured ${b.name}!`, FACTIONS[capFac]?.color || '#38bdf8');
+            if (capFac === s.faction) {
+              s.credits += 15000;
+              s.uridium += 100;
+              this.toast(`🚩 Captured ${b.name}! (+15k CR, +100 URI)`);
+            }
+          }
+        } else {
+          b.progress = Math.max(0, b.progress - rate * dt);
+          if (b.progress <= 0) {
+            b.owner = null;
+          }
+        }
+      } else {
+        b.contesting = null;
+      }
+      if (b.owner) ownedCounts[b.owner] = (ownedCounts[b.owner] || 0) + 1;
+    }
+
+    let ctrl = null;
+    for (const [fac, cnt] of Object.entries(ownedCounts)) {
+      if (cnt >= 2) ctrl = fac;
+    }
+    s.beaconController = ctrl;
   }
 
   fireLaserAtDreadNode(node, st) {
@@ -1836,11 +2240,12 @@ export class GameEngine {
       }
       const def = ALIENS[alien.typeId] || ALIENS.streuner;
       const ship = this.getShipDef();
-      const bonus = ship.ability === 'reward+15' ? 1.15 : 1.0;
+      const bonus = (ship.ability === 'reward+15' ? 1.15 : 1.0) * this._getSectorRewardMult();
       s.credits += Math.round(def.credits * bonus);
       s.uridium += Math.round(def.uridium * bonus);
       s.honor += def.honor;
-      this.addXp(def.xp);
+      this.addXp(Math.round(def.xp * this._getSectorRewardMult()));
+      this.registerKill();
       s.questProgress.kill[def.id] = (s.questProgress.kill[def.id] || 0) + 1;
       this.checkQuests();
       this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
@@ -1898,12 +2303,14 @@ export class GameEngine {
         s.targetId = null;
         s.autoFire = false;
       }
-      s.credits += rival.credits;
-      s.uridium += rival.uridium;
+      const secBonus = this._getSectorRewardMult();
+      s.credits += Math.round(rival.credits * secBonus);
+      s.uridium += Math.round(rival.uridium * secBonus);
       s.honor += rival.honor;
       s.wanted = Math.min(5, s.wanted + 1);
       s.sectorControl[s.faction] = Math.min(80, (s.sectorControl[s.faction] || 33) + 6);
-      this.addXp(rival.xp);
+      this.addXp(Math.round(rival.xp * secBonus));
+      this.registerKill();
       this.emit('explosion', { x: rival.x, y: rival.y, size: 36 });
       this.toast(`Bounty! Destroyed ${rival.callsign} (+${rival.uridium} URI)`);
       this.log(`Destroyed ${rival.callsign} (+${rival.uridium} URI)`, '#4ade80');
@@ -1964,12 +2371,14 @@ export class GameEngine {
     if (box.kind === 'pirateBootyBox') {
       s.uridium += 25 + Math.floor(this.rng() * 35);
       s.credits += 2500;
+      s.extraEnergy += 2;
     } else if (box.kind === 'cargoBox') {
       s.credits += 1200;
       s.ores.prometium = (s.ores.prometium || 0) + 1;
     } else {
       s.credits += 600 + Math.floor(this.rng() * 900);
       if (this.rng() < 0.35) s.uridium += 8 + Math.floor(this.rng() * 12);
+      if (this.rng() < 0.5) s.extraEnergy += 1;
     }
     this.checkQuests();
     this.emit('pickup', { x: box.x, y: box.y });
@@ -1977,11 +2386,14 @@ export class GameEngine {
 
   addXp(amount) {
     const s = this.state;
+    const startLvl = s.level;
     s.xp += amount;
     while (s.xp >= xpForLevel(s.level)) {
       s.xp -= xpForLevel(s.level);
       s.level += 1;
       s.uridium += 50 * s.level;
+    }
+    if (s.level > startLvl) {
       this.emit('levelUp', { level: s.level });
       this.toast(`Level ${s.level}!`);
     }
@@ -2259,8 +2671,18 @@ export class GameEngine {
             this.damageAlien(nearAlien, Math.round(pl.dmg * 0.7), 'laser');
           }
         } else {
-          pl.x += Math.cos(pl.angle) * moveSpd * 0.55 * dt;
-          pl.y += Math.sin(pl.angle) * moveSpd * 0.55 * dt;
+          const targetBeacon = s.beacons?.find((b) => b.owner !== pl.faction);
+          if (targetBeacon) {
+            const bang = Math.atan2(targetBeacon.y - pl.y, targetBeacon.x - pl.x);
+            pl.angle = bang;
+            if (dist(pl.x, pl.y, targetBeacon.x, targetBeacon.y) > 95) {
+              pl.x += Math.cos(bang) * moveSpd * 0.72 * dt;
+              pl.y += Math.sin(bang) * moveSpd * 0.72 * dt;
+            }
+          } else {
+            pl.x += Math.cos(pl.angle) * moveSpd * 0.55 * dt;
+            pl.y += Math.sin(pl.angle) * moveSpd * 0.55 * dt;
+          }
         }
       }
 
@@ -2324,24 +2746,26 @@ export class GameEngine {
 
   updateEvents(dt) {
     const s = this.state;
-    if (s.mapId === 'gg-alpha' && s.aliens.length === 0 && s.gateWave > 0) {
-      if (s.gateWave < GATE_WAVES.length) {
+    if (s.mapId === 'gg-alpha' && s.aliens.length === 0 && !s.leviathan?.alive && s.gateWave > 0) {
+      const g = GALAXY_GATES[s.gateId] || GALAXY_GATES.alpha;
+      const waveList = GATE_WAVE_SETS[g.waveSet] || GATE_WAVES;
+      if (s.gateWave < waveList.length) {
         const nextWave = s.gateWave + 1;
         this.toast(`Wave ${s.gateWave} cleared!`);
         this.startGateWave(nextWave);
-      } else if (s.gateWave === GATE_WAVES.length) {
-        const g = GALAXY_GATES[s.gateId] || GALAXY_GATES.alpha;
+      } else if (s.gateWave === waveList.length) {
         s.gateWave = 0;
         s.credits += g.rewardCr;
         s.uridium += g.rewardUri;
         s.logDisks += g.disks;
+        s.extraEnergy += 8;
         if (g.unlockDesign && !s.ownedDroneDesigns.includes(g.unlockDesign)) {
           s.ownedDroneDesigns.push(g.unlockDesign);
           this.toast(`Unlocked ${g.unlockDesign.toUpperCase()} Drone Design!`);
         }
         s.questProgress.gate += 1;
         this.checkQuests();
-        this.toast(`${g.name} conquered! +${g.rewardUri} URI & +${g.disks} Log-Disks`);
+        this.toast(`${g.name} conquered! +${g.rewardUri} URI, +${g.disks} Disks & +8 Energy`);
       }
     }
 

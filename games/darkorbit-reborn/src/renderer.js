@@ -42,6 +42,9 @@ const MODEL_PATHS = {
   spaceball:    './assets/models/structures/spaceball.glb',
   dreadnought_titan: './assets/models/structures/dreadnought_titan.glb',
   dreadnought_node:  './assets/models/structures/dreadnought_node.glb',
+  leviathan_head:    './assets/models/aliens/leviathan_head.glb',
+  leviathan_segment: './assets/models/aliens/leviathan_segment.glb',
+  beacon:            './assets/models/structures/beacon.glb',
   planet_mars:  './assets/models/structures/planet_mars.glb',
   planet_earth: './assets/models/structures/planet_earth.glb',
   planet_venus: './assets/models/structures/planet_venus.glb',
@@ -70,6 +73,9 @@ export class SpaceRenderer {
     this.particles = [];
     this.shockwaves = [];
     this.vfxModels = [];
+    this.trails = new Map();
+    this.trailAccum = 0;
+    this.damageSparkAccum = 0;
     this.shake = 0;
     this.cineCam = false;
     this.mode2d = false;
@@ -502,6 +508,24 @@ export class SpaceRenderer {
       }
     }
 
+    if (state.leviathan?.alive) {
+      const lv = state.leviathan;
+      activeIds.add('lev_head');
+      this._syncEntity('lev_head', 'leviathan_head', lv.x, lv.y, lv.angle, 0, 1.95, dt, 1.25);
+      for (let i = 0; i < lv.segments.length; i++) {
+        const sg = lv.segments[i];
+        if (!sg.alive) continue;
+        activeIds.add(sg.id);
+        this._syncEntity(sg.id, 'leviathan_segment', sg.x, sg.y, sg.angle, 0, Math.max(1.05, 1.75 - i * 0.1), dt, 1.1);
+      }
+    }
+
+    for (const bc of state.beacons || []) {
+      activeIds.add(bc.id);
+      const bCol = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#94a3b8';
+      this._syncEntity(bc.id, 'beacon', bc.x, bc.y, 0, 0, 1.5, dt, 1.0, null, bCol);
+    }
+
     for (const mn of state.mines || []) {
       activeIds.add(mn.id);
       this._syncEntity(mn.id, 'mine_tactical', mn.x, mn.y, 0, 0, 1.0, dt, 1.4);
@@ -531,8 +555,11 @@ export class SpaceRenderer {
     }
 
     const dn = state.dreadnought?.alive ? state.dreadnought : null;
+    const lv = state.leviathan?.alive ? state.leviathan : null;
     const tgt = (dn && state.targetId === dn.id ? dn : null)
       || (dn ? dn.nodes.find((n) => n.alive && n.id === state.targetId) : null)
+      || (lv && state.targetId === lv.id ? lv : null)
+      || (lv ? lv.segments.find((sg) => sg.alive && sg.id === state.targetId) : null)
       || state.aliens.find((a) => a.id === state.targetId)
       || state.pilots.find((pl) => pl.id === state.targetId)
       || state.asteroids.find((a) => a.id === state.targetId);
@@ -555,6 +582,20 @@ export class SpaceRenderer {
 
     while (this.laserPool.length) {
       this.vfxGroup.remove(this.laserPool.pop());
+    }
+
+    // Update & render glowing thruster engine trails + low-HP hull smoke/sparks
+    this._updateTrailsAndSparks(state, dt, true);
+    for (const [, pts] of this.trails.entries()) {
+      if (pts.length < 2) continue;
+      const vecs = pts.map((pt) => new THREE.Vector3(pt.x * WORLD_SCALE, 0.08, pt.y * WORLD_SCALE));
+      const last = pts[pts.length - 1];
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(vecs),
+        new THREE.LineBasicMaterial({ color: last.color, transparent: true, opacity: last.boost ? 0.9 : 0.55 })
+      );
+      this.vfxGroup.add(line);
+      this.laserPool.push(line);
     }
     const fatLevel = state.skills?.fatLaser || 0;
     for (const l of state.lasers) {
@@ -734,6 +775,36 @@ export class SpaceRenderer {
       }
     }
 
+    if (state.leviathan?.alive) {
+      const lv = state.leviathan;
+      const aliveSegs = lv.segments.filter((sg) => sg.alive).length;
+      const sc = this._project(lv.x, lv.y, 2.8);
+      if (sc.visible) {
+        const bw = 126;
+        ctx.fillStyle = 'rgba(15,23,42,0.9)';
+        ctx.fillRect(sc.x - bw / 2, sc.y - 12, bw, 9);
+        ctx.fillStyle = aliveSegs === 0 ? '#f43f5e' : '#c084fc';
+        ctx.fillRect(sc.x - bw / 2, sc.y - 12, bw * Math.max(0, lv.hp / lv.maxHp), 6);
+        if (lv.maxShield > 0) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(sc.x - bw / 2, sc.y - 6, bw * Math.max(0, lv.shield / lv.maxShield), 3);
+        }
+        ctx.fillStyle = '#e879f9';
+        ctx.fillText(aliveSegs === 0 ? `🔥 ${lv.name} (EXPOSED)` : `🐉 ${lv.name} (${aliveSegs} SEGS)`, sc.x, sc.y - 17);
+      }
+      for (const sg of lv.segments) {
+        if (sg.alive) drawUnitHud(sg, sg.name, '#a855f7');
+      }
+    }
+
+    for (const bc of state.beacons || []) {
+      const sc = this._project(bc.x, bc.y, 2.6);
+      if (!sc.visible) continue;
+      const col = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#cbd5e1';
+      ctx.fillStyle = col;
+      ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
+    }
+
     if (state.targetId) {
       const ast = state.asteroids.find((x) => x.id === state.targetId);
       if (ast) {
@@ -891,6 +962,85 @@ export class SpaceRenderer {
       }
     }
 
+    // 2D Sector Control Beacons
+    for (const bc of state.beacons || []) {
+      const col = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#94a3b8';
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.25;
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(bc.x, bc.y, 220, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(bc.x, bc.y - 18);
+      ctx.lineTo(bc.x + 14, bc.y);
+      ctx.lineTo(bc.x, bc.y + 18);
+      ctx.lineTo(bc.x - 14, bc.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🚩 ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} ${Math.round(bc.progress)}%`, bc.x, bc.y - 24);
+    }
+
+    // 2D Articulated Space Leviathan
+    if (state.leviathan?.alive) {
+      const lv = state.leviathan;
+      for (let i = lv.segments.length - 1; i >= 0; i--) {
+        const sg = lv.segments[i];
+        if (!sg.alive) continue;
+        const r = Math.max(14, 24 - i * 1.6);
+        ctx.fillStyle = '#312e81';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(sg.x, sg.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(lv.x, lv.y);
+      ctx.rotate(lv.angle);
+      ctx.fillStyle = '#4c1d95';
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(36, 0);
+      ctx.lineTo(-16, -26);
+      ctx.lineTo(-28, 0);
+      ctx.lineTo(-16, 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(10, -9, 3.5, 0, Math.PI * 2);
+      ctx.arc(10, 9, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2D Glowing Thruster Trails
+    this._updateTrailsAndSparks(state, dt, false);
+    for (const [, pts] of this.trails.entries()) {
+      if (pts.length < 2) continue;
+      const last = pts[pts.length - 1];
+      ctx.strokeStyle = last.color;
+      ctx.lineWidth = last.boost ? 3.5 : 2;
+      ctx.globalAlpha = last.boost ? 0.65 : 0.35;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+        else ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
     // Asteroids, Boxes, Mines
     for (const ast of state.asteroids) {
       ctx.fillStyle = ORES[ast.ore]?.color || '#94a3b8';
@@ -1010,6 +1160,14 @@ export class SpaceRenderer {
       }
     }
 
+    if (state.leviathan?.alive) {
+      const lv = state.leviathan;
+      drawBars(lv, `🐉 ${lv.name}`, '#e879f9');
+      for (const sg of lv.segments) {
+        if (sg.alive) drawBars(sg, sg.name, '#a855f7');
+      }
+    }
+
     for (const pl of state.pilots) {
       const col = FACTIONS[pl.faction]?.color || '#fb923c';
       drawFlatShip(pl.x, pl.y, pl.angle, 15, '#1e293b', col);
@@ -1063,8 +1221,11 @@ export class SpaceRenderer {
 
     // Target reticle & waypoint
     const dn = state.dreadnought?.alive ? state.dreadnought : null;
+    const lv = state.leviathan?.alive ? state.leviathan : null;
     const tgt = (dn && state.targetId === dn.id ? dn : null)
       || (dn ? dn.nodes.find((n) => n.alive && n.id === state.targetId) : null)
+      || (lv && state.targetId === lv.id ? lv : null)
+      || (lv ? lv.segments.find((sg) => sg.alive && sg.id === state.targetId) : null)
       || state.aliens.find((a) => a.id === state.targetId)
       || state.pilots.find((pl) => pl.id === state.targetId)
       || state.asteroids.find((a) => a.id === state.targetId);
@@ -1124,6 +1285,56 @@ export class SpaceRenderer {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+  }
+
+  _updateTrailsAndSparks(state, dt, spawn3DParticles) {
+    this.trailAccum += dt;
+    this.damageSparkAccum += dt;
+    const shouldSample = this.trailAccum >= 0.04;
+    if (shouldSample) this.trailAccum = 0;
+    const shouldSpark = this.damageSparkAccum >= 0.14;
+    if (shouldSpark) this.damageSparkAccum = 0;
+
+    const aliveTrailIds = new Set();
+    const recordTrail = (id, x, y, ang, color, boost, moving) => {
+      aliveTrailIds.add(id);
+      let pts = this.trails.get(id);
+      if (!pts) { pts = []; this.trails.set(id, pts); }
+      if (shouldSample && moving) {
+        const tx = x - Math.cos(ang) * 18;
+        const ty = y - Math.sin(ang) * 18;
+        pts.push({ x: tx, y: ty, life: boost ? 0.55 : 0.35, color, boost });
+        if (pts.length > 14) pts.shift();
+      }
+      for (let i = pts.length - 1; i >= 0; i--) {
+        pts[i].life -= dt;
+        if (pts[i].life <= 0) pts.splice(i, 1);
+      }
+    };
+
+    const p = state.player;
+    if (p.alive) {
+      const boosting = p.boosting || state.afterburnerTimer > 0;
+      const moving = Math.hypot(p.vx || 0, p.vy || 0) > 12;
+      const col = state.afterburnerTimer > 0 ? '#facc15' : boosting ? '#38bdf8' : (FACTIONS[state.faction]?.color || '#38bdf8');
+      recordTrail('player', p.x, p.y, p.angle, col, boosting, moving);
+      // Low-HP Hull smoke & sparks (< 30% HP)
+      if (shouldSpark && spawn3DParticles && p.hp < (state.playerMaxHpHint || 4000) * 0.3) {
+        this._spawnBurst(p.x, p.y, Math.random() < 0.5 ? 0xf97316 : 0x64748b, 2);
+      }
+    }
+
+    for (const pl of state.pilots) {
+      const col = FACTIONS[pl.faction]?.color || '#fb923c';
+      recordTrail(pl.id, pl.x, pl.y, pl.angle, col, pl.cfg === 2, true);
+      if (shouldSpark && spawn3DParticles && pl.hp < pl.maxHp * 0.3) {
+        this._spawnBurst(pl.x, pl.y, Math.random() < 0.5 ? 0xf97316 : 0x64748b, 2);
+      }
+    }
+
+    for (const id of [...this.trails.keys()]) {
+      if (!aliveTrailIds.has(id)) this.trails.delete(id);
+    }
   }
 
   getTurntableCanvas() {

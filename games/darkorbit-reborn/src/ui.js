@@ -164,10 +164,13 @@ function updateHUD() {
   el('btnFire').classList.toggle('active', s.autoFire);
   el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
 
-  // Target Inspector (supports Dreadnought nodes/core, aliens, rival pilots)
+  // Target Inspector (supports Dreadnought, Leviathan, aliens, rival pilots)
   const dn = s.dreadnought?.alive ? s.dreadnought : null;
+  const lv = s.leviathan?.alive ? s.leviathan : null;
   const tgt = (dn ? dn.nodes.find((n) => n.alive && n.id === s.targetId) : null)
     || (dn && s.targetId === dn.id ? dn : null)
+    || (lv ? lv.segments.find((sg) => sg.alive && sg.id === s.targetId) : null)
+    || (lv && s.targetId === lv.id ? lv : null)
     || s.aliens.find((a) => a.id === s.targetId)
     || s.pilots.find((pl) => pl.id === s.targetId);
   const ti = el('targetInspector');
@@ -178,9 +181,13 @@ function updateHUD() {
       ? 'SHIELD GEN'
       : tgt.id === 'dread_core'
         ? (dn.shieldsDown ? 'VULNERABLE' : 'SHIELDED')
-        : tgt.isPilot
-          ? (tgt.faction === s.faction ? 'ALLY' : 'HOSTILE')
-          : 'ALIEN';
+        : tgt.id?.startsWith('lev_seg')
+          ? 'SEGMENT'
+          : tgt.id === 'lev_head'
+            ? 'LEVIATHAN'
+            : tgt.isPilot
+              ? (tgt.faction === s.faction ? 'ALLY' : 'HOSTILE')
+              : 'ALIEN';
     el('tgtHpBar').style.width = `${Math.max(0, Math.min(100, (tgt.hp / Math.max(1, tgt.maxHp)) * 100))}%`;
     el('tgtHpVal').textContent = formatCompact(tgt.hp);
     el('tgtShdBar').style.width = `${(tgt.maxShield || 0) > 0 ? Math.max(0, Math.min(100, (tgt.shield / tgt.maxShield) * 100)) : 0}%`;
@@ -220,6 +227,29 @@ function updateHUD() {
     wb.textContent = `⬡ WARP JUMP → ${destName} · ${s.jumpTimer.toFixed(1)}s`;
   } else {
     wb.classList.add('hidden');
+  }
+
+  const bb = el('beaconBar');
+  if (s.beacons && s.beacons.length > 0 && s.event?.type !== 'jackpot') {
+    bb.classList.remove('hidden');
+    const pills = s.beacons.map((b) => {
+      const col = b.owner ? (FACTIONS[b.owner]?.color || '#38bdf8') : '#94a3b8';
+      return `<span style="color:${col}">🚩 ${b.owner ? b.owner.toUpperCase() : '—'} ${Math.round(b.progress)}%</span>`;
+    }).join('');
+    const bonusTag = s.beaconController
+      ? `<span class="badge" style="color:${FACTIONS[s.beaconController]?.color || '#facc15'}">${s.beaconController.toUpperCase()} +25%</span>`
+      : '<span class="muted">CONTESTED</span>';
+    bb.innerHTML = `${pills} ${bonusTag}`;
+  } else {
+    bb.classList.add('hidden');
+  }
+
+  const sb = el('streakBanner');
+  if (s.streakBanner) {
+    sb.classList.remove('hidden');
+    sb.innerHTML = `<strong style="color:${s.streakBanner.color}">${s.streakBanner.title}</strong><small>${s.streakBanner.sub}</small>`;
+  } else {
+    sb.classList.add('hidden');
   }
 
   el('bhWarning').classList.toggle('hidden', !s.blackHoleWarn);
@@ -279,6 +309,18 @@ function drawMinimap(s, m) {
   if (s.dreadnought?.alive) {
     ctx.fillStyle = s.dreadnought.shieldsDown ? '#f43f5e' : '#facc15';
     ctx.fillRect(s.dreadnought.x * sx - 5, s.dreadnought.y * sy - 5, 10, 10);
+  }
+  if (s.leviathan?.alive) {
+    ctx.fillStyle = '#a855f7';
+    for (const sg of s.leviathan.segments) {
+      if (sg.alive) ctx.fillRect(sg.x * sx - 2, sg.y * sy - 2, 4, 4);
+    }
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(s.leviathan.x * sx - 4, s.leviathan.y * sy - 4, 8, 8);
+  }
+  for (const bc of s.beacons || []) {
+    ctx.fillStyle = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#cbd5e1';
+    ctx.fillRect(bc.x * sx - 3, bc.y * sy - 3, 6, 6);
   }
   for (const a of s.aliens) {
     if (a.typeId === 'cubikon' || a.typeId === 'battleray') {
@@ -485,6 +527,7 @@ function renderModalTab() {
       if (m.faction === 'mmo') return '#ef4444';
       if (m.faction === 'eic') return '#38bdf8';
       if (m.faction === 'vru') return '#22c55e';
+      if (m.leviathan) return '#e879f9';
       if (m.dreadnought) return '#facc15';
       if (m.id === '5-1' || m.id === '5-3') return '#f43f5e';
       if (m.blackHole || m.id === '???' || m.id === 'M-1') return '#c084fc';
@@ -497,7 +540,7 @@ function renderModalTab() {
       const cur = s.mapId === id;
       const locked = s.level < m.reqLevel;
       const col = nodeColor(m);
-      const badge = m.dreadnought ? ' TITAN' : (id === '5-1' || id === '5-3') ? ' ☠' : '';
+      const badge = m.leviathan ? ' 🐉' : m.dreadnought ? ' TITAN' : (id === '5-1' || id === '5-3') ? ' ☠' : '';
       return `<g class="starmap-node" data-jump-map="${id}">
         ${cur ? `<circle cx="${pos.x}" cy="${pos.y}" r="22" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4 3"/>` : ''}
         <circle class="node-core" cx="${pos.x}" cy="${pos.y}" r="14" fill="${locked ? '#1e293b' : '#0f172a'}" stroke="${col}" stroke-width="${cur ? 3 : 2}"/>
@@ -643,13 +686,63 @@ function renderModalTab() {
       </div>
     `;
   } else if (activeTab === 'events') {
+    const gm = s.gateMaterializer;
+    const selId = GALAXY_GATES[gm.selectedGate] ? gm.selectedGate : 'alpha';
+    const selGate = GALAXY_GATES[selId];
+    const curParts = gm.parts[selId] || 0;
+    const readyCount = gm.built[selId] || 0;
+    const pct = Math.min(100, Math.round((curParts / selGate.parts) * 100));
+
     body.innerHTML = `
+      <div class="gate-machine">
+        <div class="row-between">
+          <strong style="color:#facc15">🎰 GALAXY GATE MATERIALIZER</strong>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="badge">⚡ Energy: ${s.extraEnergy}</span>
+            <span class="badge" style="color:#e879f9">Mult ×${gm.multiplier}</span>
+          </div>
+        </div>
+        <div class="gate-selector">
+          ${Object.values(GALAXY_GATES).map((g) => {
+            const act = g.id === selId;
+            const rdy = gm.built[g.id] || 0;
+            const prt = gm.parts[g.id] || 0;
+            return `<button class="mini-btn ${act ? 'active' : ''}" data-select-gate="${g.id}" style="border-color:${act ? g.color : ''}">
+              ${g.id.toUpperCase()} (${prt}/${g.parts})${rdy > 0 ? ` · ✓${rdy}` : ''}
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="row-between">
+          <strong style="color:${selGate.color}">🌀 ${selGate.name} · ${curParts}/${selGate.parts} Parts</strong>
+          <span class="badge">${readyCount > 0 ? `✓ ${readyCount} READY` : 'NOT BUILT YET'}</span>
+        </div>
+        <div class="progress-bar" style="margin-top:0"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <p class="muted">Scale ${selGate.scale}× · Reward: +${selGate.rewardUri.toLocaleString()} URI · +${selGate.disks} Disks${selGate.unlockDesign ? ` · Unlocks ${selGate.unlockDesign.toUpperCase()}!` : ''}${selGate.waveSet === 'kronos' ? ' · Final Boss: Kronos Leviathan!' : ''}</p>
+        <div class="spin-actions">
+          <button class="mini-btn accent" data-spin-gate="1">🎰 Spin ×1 (${s.extraEnergy > 0 ? '1⚡' : '100 URI'})</button>
+          <button class="mini-btn accent" data-spin-gate="10">🎰 Spin ×10</button>
+          <button class="mini-btn accent" data-spin-gate="100">🎰 Spin ×100</button>
+          <button class="mini-btn ${readyCount > 0 ? 'active' : ''}" data-enter-gate="${selId}" ${readyCount > 0 ? '' : 'disabled'}>
+            ${readyCount > 0 ? `🌀 Enter ${selGate.id.toUpperCase()} (${readyCount})` : '🔒 Spin to Build'}
+          </button>
+        </div>
+        ${gm.lastSpins.length ? `<div class="spin-log">${gm.lastSpins.map((sp) => `<span class="spin-pill ${sp.kind}">${sp.label}</span>`).join('')}</div>` : '<p class="muted">Spin with Extra Energy (from Bonus Boxes & Bosses) or 100 Uridium to assemble Galaxy Gates!</p>'}
+      </div>
+
       <div class="grid-cards">
-        ${Object.values(GALAXY_GATES).map((g) => `<div class="item-card">
-          <strong>🌀 ${g.name}</strong>
-          <p>Scale ${g.scale}× · +${g.rewardUri} URI · +${g.disks} Disks${g.unlockDesign ? ' · Unlocks Havoc!' : ''}</p>
-          <button class="mini-btn accent" data-start-gate="${g.id}">${t('startEvent')}</button>
-        </div>`).join('')}
+        ${Object.values(GALAXY_GATES).map((g) => {
+          const rdy = gm.built[g.id] || 0;
+          const prt = gm.parts[g.id] || 0;
+          return `<div class="item-card">
+            <strong style="color:${g.color}">🌀 ${g.name}</strong>
+            <p>Parts: ${prt}/${g.parts} · Built: ${rdy} · Scale ${g.scale}×</p>
+            <p>+${g.rewardUri.toLocaleString()} URI · +${g.disks} Disks${g.unlockDesign ? ` · ${g.unlockDesign.toUpperCase()}` : ''}</p>
+            <div class="row-between">
+              <button class="mini-btn" data-select-gate="${g.id}">Select</button>
+              <button class="mini-btn ${rdy > 0 ? 'accent' : ''}" data-enter-gate="${g.id}" ${rdy > 0 ? '' : 'disabled'}>${rdy > 0 ? 'Enter Gate' : 'Locked'}</button>
+            </div>
+          </div>`;
+        }).join('')}
         <div class="item-card" style="border-color:rgba(250,204,21,0.45)">
           <strong style="color:#facc15">⚽ ${t('spaceball')}</strong>
           <p>${t('spaceballDesc')}</p>
@@ -744,6 +837,20 @@ function wireEvents() {
     if (btn.dataset.upSkill) engine.upgradeSkill(btn.dataset.upSkill);
     if (btn.dataset.buildCbs) engine.buildCbs();
     if (btn.dataset.upCbs) engine.upgradeCbsModule(btn.dataset.upCbs);
+    if (btn.dataset.selectGate) {
+      engine.state.gateMaterializer.selectedGate = btn.dataset.selectGate;
+    }
+    if (btn.dataset.spinGate) {
+      engine.spinGateMachine(engine.state.gateMaterializer.selectedGate, Number(btn.dataset.spinGate), true);
+      audio.handleEvents(engine.drainEvents());
+    }
+    if (btn.dataset.enterGate) {
+      if (engine.enterBuiltGate(btn.dataset.enterGate)) {
+        saveNow();
+        closeModal();
+        return;
+      }
+    }
     if (btn.dataset.startGate) {
       engine.startGalaxyGate(btn.dataset.startGate);
       closeModal();
@@ -827,6 +934,19 @@ function wireEvents() {
       }
       if (Math.hypot(s.dreadnought.x - wp.x, s.dreadnought.y - wp.y) < 130) {
         s.targetId = s.dreadnought.id;
+        s.autoFire = true;
+        return;
+      }
+    }
+    if (s.leviathan?.alive) {
+      const hitSeg = s.leviathan.segments.find((sg) => sg.alive && Math.hypot(sg.x - wp.x, sg.y - wp.y) < 52);
+      if (hitSeg) {
+        s.targetId = hitSeg.id;
+        s.autoFire = true;
+        return;
+      }
+      if (Math.hypot(s.leviathan.x - wp.x, s.leviathan.y - wp.y) < 68) {
+        s.targetId = s.leviathan.id;
         s.autoFire = true;
         return;
       }
@@ -953,6 +1073,7 @@ function loop(now) {
       s.autoFire
       || s.event?.type === 'jackpot'
       || (s.dreadnought?.alive && Math.hypot(s.player.x - s.dreadnought.x, s.player.y - s.dreadnought.y) < 820)
+      || (s.leviathan?.alive && Math.hypot(s.player.x - s.leviathan.x, s.player.y - s.leviathan.y) < 820)
       || s.aliens.some((a) => a.aggro)
     );
     audio.updateMusicIntensity(inCombat, dt);

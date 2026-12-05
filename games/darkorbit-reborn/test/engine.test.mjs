@@ -147,6 +147,12 @@ test('rival AI pilots, drone formations, skins, auction, and INFINITY redeem cod
   assert.ok(e.state.uridium >= 1_000_000_000);
   assert.equal(e.redeemCode('INFINITY').ok, false);
 
+  // Redeem EXP -> +1,000,000 EXP & automatic level-ups (one-time)
+  const expRes = e.redeemCode('exp');
+  assert.equal(expRes.ok, true);
+  assert.ok(e.state.level >= 20, 'EXP code grants 1,000,000 XP and levels pilot up past lvl 20');
+  assert.equal(e.redeemCode('EXP').ok, false);
+
   // Formations & Skins
   assert.equal(e.buyFormation('arrow'), true);
   assert.equal(e.state.droneFormation, 'arrow');
@@ -420,4 +426,70 @@ test('Quick Attack targets nearest hostile enemy pilot, NPC, or Dreadnought gene
   e.state.aliens = [farNpc];
   const hit2 = e.quickAttack();
   assert.equal(hit2.id, nearHostile.id, 'Locks nearest hostile enemy pilot over farther NPC');
+});
+
+test('Galaxy Gate Materializer spins pieces to build all 7 gates (Alpha..Kronos) and enters built gate', () => {
+  const e = new GameEngine(() => 0.25); // 0.25 always hits Gate Piece (< 0.52)
+  e.createPilot('Spinner', 'mmo');
+  e.redeemCode('INFINITY');
+
+  // Cannot enter unbuilt Kronos yet
+  assert.equal(e.enterBuiltGate('kronos'), false, 'Kronos locked until built in Materializer');
+
+  // Spin 45 times to assemble Kronos (45 parts required)
+  const spin = e.spinGateMachine('kronos', 45, true);
+  assert.equal(spin.spins, 45);
+  assert.equal(spin.gatesBuilt, 1, '45 parts build 1 Kronos Gate');
+  assert.equal(e.state.gateMaterializer.built.kronos, 1);
+
+  // Enter built Kronos gate -> decrements built count and launches wave 1
+  assert.equal(e.enterBuiltGate('kronos'), true);
+  assert.equal(e.state.gateMaterializer.built.kronos, 0);
+  assert.equal(e.state.gateId, 'kronos');
+  assert.equal(e.state.mapId, 'gg-alpha');
+
+  // Kronos Wave 5 spawns the articulated Kronos Leviathan boss!
+  e.startGateWave(5);
+  assert.ok(e.state.leviathan && e.state.leviathan.alive && e.state.leviathan.segments.length === 6);
+});
+
+test('Articulated Space Leviathan (W-1), Sector Control Beacons (1-2), and Kill Streaks', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Warlord', 'mmo');
+
+  // Sector 1-2 has 3 capturable beacons
+  e.buildMapEntities('1-2');
+  assert.equal(e.state.beacons.length, 3, 'Sector 1-2 spawns 3 Orbital Beacons');
+  e.state.pilots = []; // Isolate player capture
+  e.state.player.x = e.state.beacons[0].x;
+  e.state.player.y = e.state.beacons[0].y;
+  for (let i = 0; i < 60; i++) e.step(0.1, {});
+  assert.equal(e.state.beacons[0].owner, 'mmo', 'Player captures Alpha Beacon for MMO');
+
+  e.state.player.x = e.state.beacons[1].x;
+  e.state.player.y = e.state.beacons[1].y;
+  for (let i = 0; i < 60; i++) e.step(0.1, {});
+  assert.equal(e.state.beaconController, 'mmo', 'Holding 2/3 beacons grants MMO +25% sector control');
+
+  // Kill streaks trigger DOUBLE KILL & TRIPLE KILL banners
+  e.state.aliens = [];
+  const a1 = e.spawnAlien('streuner', 1200, 1200);
+  const a2 = e.spawnAlien('streuner', 1250, 1200);
+  e.damageAlien(a1, 99999, 'laser');
+  e.damageAlien(a2, 99999, 'laser');
+  assert.equal(e.state.killStreak, 2);
+  assert.equal(e.state.streakBanner?.title, 'DOUBLE KILL');
+
+  // Space Leviathan in W-1: destroying segments weakens head & drops loot, slaying head awards Leviathan Slayer
+  e.buildMapEntities('W-1');
+  const lv = e.state.leviathan;
+  assert.ok(lv && lv.segments.length === 6, 'W-1 spawns Articulated Space Leviathan with 6 segments');
+  const seg0 = lv.segments[0];
+  e.damageLeviathanPart(seg0, 999999, false);
+  assert.equal(seg0.alive, false, 'Destroying segment kills it independently');
+  const energyBefore = e.state.extraEnergy;
+  e.damageLeviathanPart(lv, 9999999, true);
+  assert.equal(lv.alive, false, 'Slaying Leviathan head defeats boss');
+  assert.ok(e.state.extraEnergy > energyBefore, 'Slaying Leviathan awards Extra Energy for Gate Machine');
+  assert.equal(e.state.streakBanner?.title, '🐉 LEVIATHAN SLAYER!');
 });

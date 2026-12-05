@@ -81,10 +81,13 @@ export const PET_GEARS = [
 ];
 
 export const GALAXY_GATES = {
-  alpha: { id: 'alpha', name: 'Galaxy Gate Alpha', scale: 1.0,  rewardCr: 80000,  rewardUri: 800,  disks: 3,  unlockDesign: null },
-  beta:  { id: 'beta',  name: 'Galaxy Gate Beta',  scale: 1.6,  rewardCr: 160000, rewardUri: 1600, disks: 6,  unlockDesign: null },
-  gamma: { id: 'gamma', name: 'Galaxy Gate Gamma', scale: 2.3,  rewardCr: 300000, rewardUri: 3000, disks: 10, unlockDesign: null },
-  zeta:  { id: 'zeta',  name: 'Galaxy Gate Zeta',  scale: 2.8,  rewardCr: 450000, rewardUri: 5000, disks: 15, unlockDesign: 'havoc' },
+  alpha:   { id: 'alpha',   name: 'Galaxy Gate Alpha',   parts: 34, scale: 1.0, rewardCr: 80000,  rewardUri: 800,  disks: 3,  unlockDesign: null,       waveSet: 'classic', color: '#38bdf8' },
+  beta:    { id: 'beta',    name: 'Galaxy Gate Beta',    parts: 48, scale: 1.6, rewardCr: 160000, rewardUri: 1600, disks: 6,  unlockDesign: null,       waveSet: 'classic', color: '#60a5fa' },
+  gamma:   { id: 'gamma',   name: 'Galaxy Gate Gamma',   parts: 82, scale: 2.3, rewardCr: 300000, rewardUri: 3000, disks: 10, unlockDesign: null,       waveSet: 'classic', color: '#818cf8' },
+  delta:   { id: 'delta',   name: 'Galaxy Gate Delta',   parts: 64, scale: 2.0, rewardCr: 260000, rewardUri: 2800, disks: 8,  unlockDesign: null,       waveSet: 'pirate',  color: '#f43f5e' },
+  epsilon: { id: 'epsilon', name: 'Galaxy Gate Epsilon', parts: 55, scale: 2.4, rewardCr: 360000, rewardUri: 3800, disks: 12, unlockDesign: 'hercules', waveSet: 'pirate',  color: '#22d3ee' },
+  zeta:    { id: 'zeta',    name: 'Galaxy Gate Zeta',    parts: 60, scale: 2.8, rewardCr: 450000, rewardUri: 5000, disks: 15, unlockDesign: 'havoc',    waveSet: 'classic', color: '#f97316' },
+  kronos:  { id: 'kronos',  name: 'Galaxy Gate Kronos',  parts: 45, scale: 3.2, rewardCr: 750000, rewardUri: 9000, disks: 25, unlockDesign: null,       waveSet: 'kronos',  color: '#facc15' },
 };
 
 export const AI_ROLES = ['ACE', 'HUNTER', 'SNIPER', 'TANK'];
@@ -118,6 +121,7 @@ export const AUCTION_ITEMS = [
 export const REDEEM_CODES = {
   INFINITY: { credits: 1_000_000_000, uridium: 1_000_000_000, label: 'INFINITY (1B Credits + 1B Uridium)' },
   IMMORTAL: { immortal: true, label: 'IMMORTAL (Never Die — Instant Full Restore at ≤1 HP)' },
+  EXP:      { xp: 1_000_000, label: 'EXP (+1,000,000 Experience)' },
 };
 
 export const RIVAL_CALLSIGNS = [
@@ -192,6 +196,11 @@ export const MAPS = {
     station: { x: 1800, y: 1300 },
     aliens: ['lordakia', 'saimon', 'mordon', 'devolarium'], alienCount: 18,
     cubikonSpots: [{ x: 920, y: 650 }, { x: 2680, y: 1950 }],
+    beacons: [
+      { id: 'b12_a', name: 'Alpha Beacon', x: 950,  y: 1300 },
+      { id: 'b12_b', name: 'Beta Beacon',  x: 2650, y: 1300 },
+      { id: 'b12_c', name: 'Gamma Beacon', x: 1800, y: 680  },
+    ],
     ores: ['prometium', 'endurium', 'terbium'], rockCount: 34,
     bgTint: 0x0c1026,
     portals: [
@@ -258,7 +267,22 @@ export const MAPS = {
     aliens: ['kristallon', 'annihilator'], alienCount: 10,
     ores: ['seprom', 'palladium'], rockCount: 24,
     bgTint: 0x1a0628,
-    portals: [{ id: 'p-v0-x9', x: 360, y: 2220, to: 'X-9', label: 'X-9' }],
+    portals: [
+      { id: 'p-v0-x9', x: 360,  y: 2220, to: 'X-9', label: 'X-9' },
+      { id: 'p-v0-w1', x: 3240, y: 380,  to: 'W-1', label: 'W-1 🐉' },
+    ],
+  },
+  'W-1': {
+    id: 'W-1', name: 'W-1 · Leviathan Abyss 🐉', reqLevel: 6, faction: null, planet: 'planet_nebula',
+    station: null,
+    leviathan: { name: 'ECLIPSE LEVIATHAN', x: 1850, y: 1250, headHp: 220000, headShield: 65000, segCount: 6, segHp: 28000 },
+    aliens: ['kristallin', 'barracuda'], alienCount: 8,
+    ores: ['seprom', 'palladium'], rockCount: 20,
+    bgTint: 0x12041f,
+    portals: [
+      { id: 'p-w1-v0', x: 360,  y: 2220, to: 'V-0', label: 'V-0' },
+      { id: 'p-w1-qq', x: 3240, y: 2220, to: '???', label: '???' },
+    ],
   },
   '4-4': {
     id: '4-4', name: '4-4 · Singularity', reqLevel: 5, faction: null, planet: 'planet_nebula',
@@ -266,6 +290,11 @@ export const MAPS = {
     blackHole: { x: 1800, y: 1300, horizon: 135, pull: 92000, falloff: 760, richRadius: 480 },
     aliens: ['sibelon', 'kristallin', 'kristallon'], alienCount: 16,
     cubikonSpots: [{ x: 750, y: 650 }, { x: 2850, y: 1950 }],
+    beacons: [
+      { id: 'b44_a', name: 'West Beacon',  x: 920,  y: 1300 },
+      { id: 'b44_b', name: 'East Beacon',  x: 2680, y: 1300 },
+      { id: 'b44_c', name: 'North Beacon', x: 1800, y: 480  },
+    ],
     ores: ['terbium', 'palladium'], rockCount: 36,
     bgTint: 0x160926,
     portals: [{ id: 'p-44-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
@@ -280,7 +309,10 @@ export const MAPS = {
     ],
     ores: ['terbium', 'palladium'], rockCount: 24,
     bgTint: 0x1b0b22,
-    portals: [{ id: 'p-qq-12', x: 360, y: 2220, to: '1-2', label: '1-2' }],
+    portals: [
+      { id: 'p-qq-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
+      { id: 'p-qq-w1', x: 3240, y: 380,  to: 'W-1', label: 'W-1 🐉' },
+    ],
   },
   'gg-alpha': {
     id: 'gg-alpha', name: 'Galaxy Gate Alpha', reqLevel: 4, faction: null, isGate: true, planet: 'planet_nebula',
@@ -326,6 +358,7 @@ export const STARMAP_LAYOUT = {
   '5-3': { x: 360, y: 35  },
   'X-9': { x: 480, y: 95  },
   'V-0': { x: 560, y: 185 },
+  'W-1': { x: 560, y: 270 },
   'M-1': { x: 210, y: 270 },
   '???': { x: 450, y: 245 },
 };
@@ -357,6 +390,24 @@ export const GATE_WAVES = [
   { wave: 4, spawns: [{ type: 'sibelon', count: 3 }, { type: 'kristallon', count: 2 }] },
   { wave: 5, spawns: [{ type: 'singularitas', count: 1 }, { type: 'kristallin', count: 2 }] },
 ];
+
+export const GATE_WAVE_SETS = {
+  classic: GATE_WAVES,
+  pirate: [
+    { wave: 1, spawns: [{ type: 'interceptor', count: 6 }] },
+    { wave: 2, spawns: [{ type: 'barracuda', count: 5 }, { type: 'interceptor', count: 3 }] },
+    { wave: 3, spawns: [{ type: 'saboteur', count: 4 }, { type: 'barracuda', count: 3 }] },
+    { wave: 4, spawns: [{ type: 'annihilator', count: 3 }, { type: 'saboteur', count: 2 }] },
+    { wave: 5, spawns: [{ type: 'battleray', count: 1 }, { type: 'annihilator', count: 2 }] },
+  ],
+  kronos: [
+    { wave: 1, spawns: [{ type: 'devolarium', count: 4 }, { type: 'saboteur', count: 3 }] },
+    { wave: 2, spawns: [{ type: 'kristallon', count: 3 }, { type: 'annihilator', count: 2 }] },
+    { wave: 3, spawns: [{ type: 'cubikon', count: 1 }, { type: 'protegit', count: 5 }] },
+    { wave: 4, spawns: [{ type: 'battleray', count: 1 }, { type: 'singularitas', count: 1 }] },
+    { wave: 5, spawns: [{ type: 'kristallin', count: 2 }], spawnLeviathan: true },
+  ],
+};
 
 export const UPGRADE_COSTS = {
   hull:   { credits: 6000, uridium: 30,  max: 10, bonusPerLvl: 0.08 },

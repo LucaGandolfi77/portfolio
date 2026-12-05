@@ -226,6 +226,17 @@ class SoundFX {
       } else if (ev.type === 'levelUp') {
         this.tone(440, 660, 0.12, 'triangle', 0.10, 0, 2800);
         this.tone(660, 880, 0.18, 'triangle', 0.10, 0.11, 2800);
+      } else if (ev.type === 'streak') {
+        const base = 523.25 + Math.min(4, (ev.count || 2) - 2) * 55;
+        this.tone(base, base * 1.25, 0.10, 'triangle', 0.11, 0, 3200);
+        this.tone(base * 1.25, base * 1.5, 0.12, 'triangle', 0.11, 0.08, 3400);
+        this.tone(base * 1.5, base * 2.0, 0.18, 'sine', 0.12, 0.17, 3800);
+      } else if (ev.type === 'jackpotSpin') {
+        this.tone(620, 930, 0.09, 'sine', 0.08, 0, 3200);
+        this.tone(930, 1240, 0.11, 'triangle', 0.09, 0.07, 3600);
+        if (ev.gatesBuilt > 0) {
+          this.tone(523, 1046, 0.22, 'triangle', 0.12, 0.15, 4000);
+        }
       }
     }
   }

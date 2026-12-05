@@ -185,6 +185,18 @@ export function runSelfTests() {
     assert(e.isInPeaceZone(3180, 420, 'eic') === false, 'EIC NOT protected at 1-1 portal');
   });
 
+  check('17. Gate Materializer, Space Leviathan (W-1), Beacons & Streaks', () => {
+    const e = new GameEngine(() => 0.25);
+    e.createPilot('Legend', 'mmo');
+    e.redeemCode('INFINITY');
+    const sp = e.spinGateMachine('kronos', 45, true);
+    assert(sp.gatesBuilt === 1 && e.enterBuiltGate('kronos'), 'Gate Materializer builds & enters Kronos');
+    e.buildMapEntities('W-1');
+    assert(e.state.leviathan && e.state.leviathan.segments.length === 6, 'W-1 spawns 6-segment Space Leviathan');
+    e.buildMapEntities('1-2');
+    assert(e.state.beacons.length === 3, '1-2 spawns 3 Sector Control Beacons');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };
