@@ -1,9 +1,9 @@
 # Petali & Parametri 🌸
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-05
 
 ## Stato del progetto
 
@@ -11,51 +11,46 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-Una storia d'amore tra una gatta e un fiore che esplora l'anima umana attraverso la filosofia e gli LLM.
+Una storia d'amore tra una gatta e un fiore per scoprire come funzionano gli LLM. In **italiano e inglese**.
 
-## Storia
+*A love story between a cat and a flower about how LLMs work. Italian and English.*
 
-Il poeta **Aurelio** è morto. La sua anima vive nel vecchio computer come modello linguistico. **Musa** 🐱 (la gattina) e **Primo** 🌼 (l'ultimo fiore) attraversano gli strati della sua anima per l'ultimo saluto. Tra loro nasce un amore impossibile e tenero.
+## Contenuto
 
-## 8 Capitoli
+8 capitoli, ognuno con dialogo, minigioco e Scheda del Sapere (pulsante 📚, con link alle fonti):
 
-1. 🌱 **Il Seme dei Dati** — Tokenizzazione, BPE → Tokenizza!
-2. 🌊 **Il Fiume delle Probabilità** — Inferenza, softmax → Prevedi il Token
-3. ✨ **La Danza dell'Attenzione** — Transformers, Q/K/V → Attenzione!
-4. 🌡️ **Il Termostato della Creatività** — Temperature, top-k, top-p → Il Termostato
-5. 🪟 **La Finestra dei Ricordi** — Context window, KV cache → La Finestra
-6. 🎯 **L'Arte della Domanda** — Prompt engineering → Prompt Master
-7. 🌀 **Il Giardino delle Allucinazioni** — Allucinazioni, RAG, RLHF, LoRA, MoE → Verità o Allucinazione?
-8. 💌 **L'Ultima Inferenza** — Finale poetico
+1. 🌱 Tokenizzazione — fondi le coppie con un vero BPE
+2. 🌊 Inferenza e softmax — prevedi il token
+3. ✨ Attention — a quale parola guardare
+4. 🌡️ Temperatura e top-p — softmax calcolata davvero
+5. 🪟 Context window — cosa tenere nel budget
+6. 🎯 Prompt engineering
+7. 🌀 Allucinazioni, RAG, RLHF, LoRA, MoE — vero o falso
+8. 💌 L'ultima inferenza
 
-## Giardino Infinito 🌷
+Dopo il finale: **Giardino Infinito**, poesie procedurali salvate in `localStorage`.
 
-Post-finale: genera poesie procedurali componendo prompt (tema + tono + metafora). Ogni poesia sblocca un fiore con rarità (comune/raro/epico/mitico). Giardino salvato in localStorage.
+La fotografia del settore è di **inizio 2025** e i punteggi dei minigiochi sono didattici.
 
-## Spiegazioni (Schede del Sapere)
+## Lingua
 
-Ogni capitolo include una scheda esaustiva con:
-- Vaswani et al. 2017 (Attention is All You Need)
-- GPT-3 175B, vocab ~100k, context 4K→1M+
-- Wei et al. 2022 (Chain-of-Thought)
-- InstructGPT/RLHF 2022, DPO
-- LoRA, MoE (Mixtral), RAG, multimodale, agenti
-- Modelli aperti: Llama 3, Qwen 2.5, Gemma 2, DeepSeek V3
-- Filosofia: Camera Cinese (Searle 1980), Test di Turing
+Pulsante IT/EN in ogni schermata. Scelta salvata in `pp_lang`; al primo avvio si usa la lingua del browser; `?lang=en` o `?lang=it` la forzano. Ogni testo è una coppia `T(italiano, inglese)`.
 
-## PWA
+## Grafica
 
-- Manifest + Service Worker (offline)
-- Installabile su iPhone
-- Icons: gatto + fiore flat design
+Gli sprite in `assets/` sono generati con Blender (da rilanciare dalla radice del repo, richiede `cwebp`):
 
-## Tecnologie
+```bash
+blender -b --factory-startup -P games/petali-parametri/blender/build_assets.py
+```
 
-- Vanilla JS, zero dipendenze
-- Mobile-first iPhone-optimized
-- Persistenza in localStorage
+## Test
+
+```bash
+node scripts/run-tests.mjs games/petali-parametri
+```

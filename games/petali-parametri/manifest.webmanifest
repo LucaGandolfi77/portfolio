@@ -1,7 +1,7 @@
 {
-  "name": "Petali & Parametri",
+  "name": "Petali & Parametri · Petals & Parameters",
   "short_name": "Petali",
-  "description": "Una storia d'amore tra una gatta e un fiore che esplora l'anima umana attraverso la filosofia e gli LLM",
+  "description": "Una storia d'amore per scoprire come funzionano gli LLM · A love story about how LLMs work (IT/EN)",
   "lang": "it",
   "start_url": "./index.html",
   "scope": "./",
