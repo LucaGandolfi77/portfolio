@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "scarlius";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["scarlius-v4"];
@@ -19,18 +19,27 @@ var CORE = [
   './js/phaser.min.js',
   './js/audio.js',
   './js/data.js',
+  './js/assets.js',
+  './js/preload.js',
   './js/main.js',
   './js/dialogue.js',
   './js/minigames.js',
   './js/rooms.js',
+  './assets/manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', function (event) {
+  var assets = fetch('./assets/manifest.json').then(function (res) {
+    return res.ok ? res.json() : [];
+  }).catch(function () { return []; });
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(CORE);
+    return Promise.all([
+      cache.addAll(CORE),
+      assets.then(function (list) { return list.length ? cache.addAll(list) : null; })
+    ]);
   }).then(function () { return self.skipWaiting(); }));
 });
 

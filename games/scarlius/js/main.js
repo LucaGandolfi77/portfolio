@@ -214,9 +214,9 @@
     SC.S.load();
     SC.lang = SC.S.lang || 'it';
 
-    this.cameras.main.fadeIn(400, 12, 7, 22);
-    this.time.delayedCall(420, function () {
-      s.scene.start('Room', { roomId: SC.S.room || 'sala' });
+    this.cameras.main.fadeIn(300, 12, 7, 22);
+    this.time.delayedCall(220, function () {
+      s.scene.start('Preload');
     });
   };
   SC.Boot = Boot;
@@ -236,7 +236,7 @@
   };
 
   function start() {
-    config.scene = [SC.Boot, SC.Room, SC.UI, SC.Dialogue, SC.Flair, SC.Basket, SC.Dj, SC.Finale];
+    config.scene = [SC.Boot, SC.Preload, SC.Room, SC.UI, SC.Dialogue, SC.Flair, SC.Basket, SC.Dj, SC.Finale];
     var game = new Phaser.Game(config);
     SC.game = game;
   }

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#0c0716" />
+<meta name="theme-color" content="#ff2e88" />
 <meta name="color-scheme" content="dark" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="description" content="Scarlius — Free Beer Party: avventura grafica punta-e-clicca notturna (Monkey Island style). Aiuta Thomas, Luca, Davide ed Ercole e attiva il leggendario Free Beer Party alla Playa. PWA ottimizzata per iPhone." />
+<meta name="description" content="Scarlius — La Notte di Fidenza: avventura grafica punta-e-clicca in un bar di Fidenza, con stanze e personaggi 3D Blender, cinque bicchieri, tre minigiochi e il leggendario Free Beer Party alla Playa del cortile. PWA offline IT/EN." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-<title>Scarlius — Free Beer Party</title>
+<title>Scarlius — La Notte di Fidenza</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;background:#0c0716;position:fixed;inset:0}
@@ -22,13 +22,18 @@
   }
   #game{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;background:#0c0716}
   #game canvas{max-width:100%;max-height:100%;margin:auto}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
 <body>
-<div id="game"></div>
+<h1 class="sr-only">Scarlius — La Notte di Fidenza</h1>
+<div id="game" aria-label="Scarlius, avventura grafica punta e clicca"></div>
+<div id="scarlius-transcript" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="js/phaser.min.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/data.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/preload.js"></script>
 <script src="js/main.js"></script>
 <script src="js/dialogue.js"></script>
 <script src="js/minigames.js"></script>
@@ -40,5 +45,6 @@
     });
   }
 </script>
+<noscript>Scarlius richiede JavaScript e WebGL per accendere le luci del bar.</noscript>
 </body>
 </html>

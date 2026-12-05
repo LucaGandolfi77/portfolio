@@ -1679,10 +1679,10 @@
       "id": "petali-parametri",
       "type": "game",
       "title": "Petali & Parametri",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-05",
+      "updated": "2026-12-03",
       "url": "games/petali-parametri/index.html",
       "dir": "games/petali-parametri",
       "source": "games/petali-parametri/version.json",
@@ -2198,11 +2198,11 @@
     {
       "id": "scarlius",
       "type": "game",
-      "title": "Scarlius — Free Beer Party",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "title": "Scarlius — La Notte di Fidenza",
+      "version": "0.2.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-05",
       "url": "games/scarlius/index.html",
       "dir": "games/scarlius",
       "source": "games/scarlius/version.json",
@@ -2319,10 +2319,10 @@
       "id": "sinibbio",
       "type": "game",
       "title": "SINIBBIO AR",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-05",
+      "updated": "2026-12-03",
       "url": "games/sinibbio/",
       "dir": "games/sinibbio",
       "source": "games/sinibbio/version.json",
@@ -2656,26 +2656,6 @@
       }
     },
     {
-      "id": "tramonto",
-      "type": "game",
-      "title": "Sunset Compass",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "games/tramonto/index.html",
-      "dir": "games/tramonto",
-      "source": "games/tramonto/version.json",
-      "readme": "games/tramonto/README.md",
-      "changelog": "games/tramonto/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/tramonto/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/tramonto/manifest.webmanifest",
-        "serviceWorker": "games/tramonto/sw.js"
-      }
-    },
-    {
       "id": "tripod-front-1899",
       "type": "game",
       "title": "Tripod Front 1899: Pocket Siege 3D",
@@ -2713,26 +2693,6 @@
       "pwa": {
         "manifest": "games/ultimo-colore/manifest.webmanifest",
         "serviceWorker": "games/ultimo-colore/sw.js"
-      }
-    },
-    {
-      "id": "ultimo-miglio",
-      "type": "game",
-      "title": "Ultimo Miglio",
-      "version": "0.1.0",
-      "status": "beta",
-      "statusLabel": "Beta",
-      "updated": "2026-12-05",
-      "url": "games/ultimo-miglio/",
-      "dir": "games/ultimo-miglio",
-      "source": "games/ultimo-miglio/version.json",
-      "readme": "games/ultimo-miglio/README.md",
-      "changelog": "games/ultimo-miglio/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/ultimo-miglio/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/ultimo-miglio/manifest.webmanifest",
-        "serviceWorker": "games/ultimo-miglio/sw.js"
       }
     },
     {
@@ -4806,6 +4766,26 @@
       "pwa": {
         "manifest": "projects/tiny-ai/manifest.webmanifest",
         "serviceWorker": "projects/tiny-ai/sw.js"
+      }
+    },
+    {
+      "id": "tramonto",
+      "type": "project",
+      "title": "Sunset Compass",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "projects/tramonto/index.html",
+      "dir": "projects/tramonto",
+      "source": "projects/tramonto/version.json",
+      "readme": "projects/tramonto/README.md",
+      "changelog": "projects/tramonto/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/tramonto/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/tramonto/manifest.webmanifest",
+        "serviceWorker": "projects/tramonto/sw.js"
       }
     },
     {

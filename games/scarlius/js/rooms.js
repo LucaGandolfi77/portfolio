@@ -41,9 +41,16 @@
     s.title = null;
     s.obj = null;
     var self = this;
+    s.invOpen = false;
     SC.on('ui', function () { self.refresh(); });
     SC.on('lang', function () { self.refresh(); });
+    SC.on('invOpen', function (open) {
+      s.invOpen = !!open;
+      if (s.title) s.title.setVisible(!s.invOpen);
+      if (s.obj) s.obj.setVisible(!s.invOpen);
+    });
     this.refresh();
+    this.time.delayedCall(80, function () { self.refresh(); });
   };
   UI.prototype.refresh = function () {
     var s = this;
@@ -54,13 +61,14 @@
     if (s.title) s.title.destroy();
     s.title = s.add.container(0, 0);
     var chip = s.add.graphics();
-    var w = Math.max(200, label.length * 17 + 70);
-    rr(chip, 0, 0, w, 56, 28); chip.fillStyle(0x0a0514, 0.8); chip.fillPath();
-    chip.lineStyle(2, 0xffffff, 0.18); rr(chip, 0, 0, w, 56, 28); chip.strokePath();
-    var ic = s.add.text(30, 28, meta.icon, { fontFamily: 'system-ui', fontSize: '26px' }).setOrigin(0.5);
-    var tx = s.add.text(60, 28, label, { fontFamily: 'system-ui', fontSize: '21px', fontWeight: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+    var w = Math.min(330, Math.max(170, label.length * 12 + 58));
+    rr(chip, 0, 0, w, 44, 22); chip.fillStyle(0x0a0514, 0.82); chip.fillPath();
+    chip.lineStyle(2, 0xffd166, 0.32); rr(chip, 0, 0, w, 44, 22); chip.strokePath();
+    var ic = s.add.text(24, 22, meta.icon, { fontFamily: 'system-ui', fontSize: '20px' }).setOrigin(0.5);
+    var tx = s.add.text(46, 22, label, { fontFamily: 'system-ui', fontSize: '17px', fontWeight: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
     s.title.add([chip, ic, tx]);
-    s.title.setPosition(18, 30);
+    s.title.setPosition(16, 22);
+    s.title.setVisible(!s.invOpen);
 
     var objTxt = SC.objText();
     if (s.obj) s.obj.destroy();
@@ -71,7 +79,9 @@
     g.lineStyle(2, PAL.gold, 0.55); rr(g, 0, 0, ow, 44, 22); g.strokePath();
     var t2 = s.add.text(ow / 2, 22, objTxt, { fontFamily: 'system-ui', fontSize: '16px', color: '#ffe9b0', align: 'center', wordWrap: { width: ow - 22 } }).setOrigin(0.5);
     s.obj.add([g, t2]);
-    s.obj.setPosition(W / 2 - ow / 2, 206);
+    s.obj.setPosition(W / 2 - ow / 2, H - 205);
+    var hideObjective = SC.S.room === 'playa' && SC.S.playaUnlocked;
+    s.obj.setVisible(!s.invOpen && !hideObjective);
   };
   UI.prototype.show = function (msg, opts) {
     var s = this;
@@ -84,7 +94,7 @@
     g.lineStyle(2, opts && opts.color || PAL.pink, 1); rr(g, 0, 0, tw, 56, 28); g.strokePath();
     var t = s.add.text(tw / 2, 28, text, { fontFamily: 'system-ui', fontSize: '20px', color: '#ffffff', align: 'center', wordWrap: { width: tw - 30 } }).setOrigin(0.5);
     c.add([g, t]);
-    c.setPosition(W / 2 - tw / 2, 1060);
+    c.setPosition(W / 2 - tw / 2, H - 300);
     c.setDepth(50);
     c.setAlpha(0);
     s.tweens.add({ targets: c, alpha: 1, duration: 140 });
@@ -161,7 +171,9 @@
     s.armed = null;
     s.closeInv();
 
-    if (roomId === 'sala') s.buildSala();
+    var bgKey = 'room_' + roomId + '_bg';
+    if (s.textures.exists(bgKey)) s.buildArtRoom(roomId);
+    else if (roomId === 'sala') s.buildSala();
     else if (roomId === 'bancone') s.buildBancone();
     else if (roomId === 'bagno') s.buildBagno();
     else if (roomId === 'playa') s.buildPlaya();
@@ -236,6 +248,167 @@
     return g;
   };
 
+  Room.prototype.addActor = function (key, x, footY, scale, flipX) {
+    var s = this;
+    scale = scale || 1.1;
+    var idle = 'char_' + key + '_idle_0';
+    if (!s.textures.exists(idle)) return null;
+    var sp = s.add.sprite(x, footY, idle).setOrigin(0.5, 1).setScale(scale).setDepth(12);
+    if (flipX) sp.setFlipX(true);
+    var anim = SC.anim(key, 'idle');
+    if (s.anims.exists(anim)) sp.play(anim);
+    s.actors[key] = sp;
+    s.deco.push(sp);
+    s.addShadow(x, footY - 10, 120 * scale);
+    return sp;
+  };
+
+  Room.prototype.playActor = function (key, clip) {
+    var s = this;
+    var sp = s.actors && s.actors[key];
+    if (!sp) return;
+    var anim = SC.anim(key, clip);
+    if (s.anims.exists(anim)) {
+      sp.play(anim, true);
+      if (clip === 'signature' || clip === 'react') {
+        sp.once('animationcomplete', function () {
+          var idle = SC.anim(key, 'idle');
+          if (s.anims.exists(idle)) sp.play(idle, true);
+        });
+      }
+    }
+  };
+
+  Room.prototype.addPropImage = function (key, x, y, size, depth) {
+    var s = this;
+    if (!s.textures.exists(key)) return null;
+    var im = s.add.image(x, y, key).setDisplaySize(size, size).setDepth(depth || 18);
+    s.deco.push(im);
+    return im;
+  };
+
+  Room.prototype.addActorShadow = function (x, y, w) {
+    var g = this.add.graphics();
+    g.fillStyle(0x000000, 0.32);
+    g.fillEllipse(x, y, w, w * 0.22);
+    this.deco.push(g);
+    return g;
+  };
+
+  Room.prototype.buildArtRoom = function (roomId) {
+    var s = this;
+    s.actors = {};
+    var bg = s.add.image(W / 2, H / 2, 'room_' + roomId + '_bg').setDisplaySize(W, H).setDepth(-20);
+    s.deco.push(bg);
+    var fg = null;
+    if (roomId !== 'sala' && s.textures.exists('room_' + roomId + '_fg')) {
+      fg = s.add.image(W / 2, H / 2, 'room_' + roomId + '_fg').setDisplaySize(W, H).setDepth(40);
+      s.deco.push(fg);
+    }
+    s.parallaxBg = bg;
+    s.parallaxFg = fg;
+
+    if (roomId === 'sala') s.decorateSala();
+    else if (roomId === 'bancone') s.decorateBancone();
+    else if (roomId === 'bagno') s.decorateBagno();
+    else if (roomId === 'playa') s.decoratePlaya();
+
+    s.input.off('pointermove', s.parallaxMove);
+    s.parallaxMove = function (p) {
+      var nx = (p.x / W - 0.5);
+      if (s.parallaxBg) s.parallaxBg.x = W / 2 + nx * 5;
+      if (s.parallaxFg) s.parallaxFg.x = W / 2 + nx * 14;
+    };
+    s.input.on('pointermove', s.parallaxMove);
+  };
+
+  Room.prototype.decorateSala = function () {
+    var s = this;
+    var th = s.addActor('thomas', 540, 1160, 1.12, true);
+    s.addZone(540, 930, 250, 480, function () { s.charHit('thomas'); }, 160);
+    var dav = s.addActor('davide', 150, 1180, 1.1, false);
+    s.addZone(150, 950, 240, 460, function () { s.charHit('davide'); }, 160);
+    if (SC.S.davideWake) s.playActor('davide', 'idle');
+
+    var gpos = [[150, 695], [245, 705], [560, 656], [660, 680], [380, 720]];
+    for (var gi = 0; gi < gpos.length; gi++) {
+      (function (i, pos) {
+        if (SC.S.glassesGiven || SC.S.collected[i]) return;
+        var gl = s.addPropImage('prop_glass', pos[0], pos[1], 72, 18);
+        var sp = s.add.image(pos[0], pos[1] - 58, 'sparkle').setScale(0.8).setDepth(19);
+        s.deco.push(sp);
+        s.tweens.add({ targets: sp, alpha: 0.25, yoyo: true, repeat: -1, duration: 550 });
+        if (gl) s.tweens.add({ targets: gl, angle: { from: -8, to: 8 }, yoyo: true, repeat: -1, duration: 900 });
+        s.addZone(pos[0], pos[1], 120, 120, function () {
+          if (SC.S.glassesGiven) return;
+          SC.S.collected[i] = true;
+          SC.S.glasses = SC.S.collected.filter(Boolean).length;
+          SC.S.save();
+          SC.emit('inv');
+          SC.emit('ui');
+          SC.sfx.pop();
+          if (gl) gl.destroy();
+          sp.destroy();
+          if (SC.S.glasses >= 5) SC.toast(SC.DATA.toast.glassDone, PAL.gold);
+          else SC.toast(SC.txt(SC.DATA.toast.glass) + ' (' + SC.S.glasses + '/5)', PAL.cyan);
+        }, 170);
+      })(gi, gpos[gi]);
+    }
+    // Davide's phone glow is part of his character render; add a small light halo.
+    var halo = s.add.circle(120, 870, 42, 0x3dfcff, 0.06).setDepth(4);
+    s.deco.push(halo);
+  };
+
+  Room.prototype.decorateBancone = function () {
+    var s = this;
+    s.addActor('luca', 360, 960, 1.15, false);
+    s.addZone(360, 820, 300, 420, function () { s.charHit('luca'); }, 160);
+    var halo = s.add.circle(360, 820, 170, 0x3dfcff, 0.055).setDepth(3);
+    s.deco.push(halo);
+    s.tweens.add({ targets: halo, alpha: 0.02, yoyo: true, repeat: -1, duration: 1100 });
+  };
+
+  Room.prototype.decorateBagno = function () {
+    var s = this;
+    var er = s.addActor('ercole', 240, 1010, 1.08, false);
+    if (er) er.setAlpha(0.82).setTint(0xbfe0e8);
+    s.addZone(240, 840, 340, 420, function () { s.charHit('ercole'); }, 150);
+    s.addZone(620, 500, 210, 210, function () { s.charHit('deck'); }, 150);
+    // Animated steam puffs.
+    for (var i = 0; i < 4; i++) {
+      var p = s.add.circle(150 + i * 38, 640 - i * 34, 34 + i * 6, 0xffffff, 0.06).setDepth(8);
+      s.deco.push(p);
+      s.tweens.add({ targets: p, y: p.y - 40, alpha: 0.01, yoyo: true, repeat: -1, duration: 1800 + i * 260, delay: i * 300 });
+    }
+  };
+
+  Room.prototype.decoratePlaya = function () {
+    var s = this;
+    s.addActor('ercole', 180, 1240, 0.98, false);
+    s.addActor('luca', 440, 1250, 1.0, true);
+    s.addActor('davide', 600, 1250, 1.0, false);
+    s.addActor('thomas', 315, 1255, 1.0, true);
+    s.addZone(180, 1080, 200, 240, function () { SC.openDialog('ercole_generic'); }, 160);
+    s.addZone(440, 1080, 190, 240, function () { SC.openDialog('luca_generic'); }, 160);
+    s.addZone(600, 1080, 190, 240, function () { SC.openDialog('davide_generic'); }, 160);
+    s.addZone(315, 1090, 180, 220, function () { SC.openDialog('thomas_generic'); }, 160);
+    s.playActor('ercole', 'signature');
+    s.playActor('luca', 'signature');
+    s.time.delayedCall(800, function () {
+      if (s.scene && s.scene.isActive()) {
+        s.playActor('davide', 'idle');
+        s.playActor('thomas', 'idle');
+      }
+    });
+    // String-light twinkles over the baked plate.
+    for (var i = 0; i < 7; i++) {
+      var tw = s.add.circle(80 + i * 92, 370 + (i % 3) * 20, 4, 0xffe9b0, 0.6).setDepth(35);
+      s.deco.push(tw);
+      s.tweens.add({ targets: tw, alpha: 0.1, yoyo: true, repeat: -1, duration: 700 + i * 90, delay: i * 120 });
+    }
+    s.addRestart();
+  };
+
   Room.prototype.buildSala = function () {
     var s = this;
     var g = s.add.graphics();
@@ -301,7 +474,7 @@
     th.setFlipX(true);
     s.addZone(540, 880, 200, 280, function () { s.charHit('thomas'); }, 150);
 
-    var gpos = [[180, 575], [560, 545], [300, 1160], [430, 980], [150, 770]];
+    var gpos = [[150, 695], [245, 705], [560, 656], [660, 680], [380, 720]];
     for (var gi = 0; gi < gpos.length; gi++) {
       (function (i, pos) {
         if (SC.S.glassesGiven || SC.S.collected[i]) return;
@@ -561,14 +734,14 @@
 
   Room.prototype.addRestart = function () {
     var s = this;
-    var x = W / 2, y = 620;
+    var x = W - 150, y = 62;
     var cont = s.add.container(0, 0, []);
-    var bg = s.add.rectangle(0, 0, 300, 70, 0x3ddc97, 1).setOrigin(0.5);
-    var lab = s.add.text(0, 0, SC.txt({ it: '↻ Ricomincia la notte', en: '↻ Restart the night' }), { fontFamily: 'system-ui', fontSize: '24px', fontWeight: 'bold', color: '#0c0716' }).setOrigin(0.5);
+    var bg = s.add.rectangle(0, 0, 270, 52, 0x0a0514, 0.88).setOrigin(0.5).setStrokeStyle(2, PAL.gold, 0.65);
+    var lab = s.add.text(0, 0, SC.txt({ it: '↻ Ricomincia la notte', en: '↻ Restart the night' }), { fontFamily: 'system-ui', fontSize: '18px', fontWeight: 'bold', color: '#ffe9b0' }).setOrigin(0.5);
     cont.add([bg, lab]);
     cont.setPosition(x, y);
-    cont.setSize(300, 70);
-    cont.setInteractive(new Phaser.Geom.Rectangle(-150, -35, 300, 70), Phaser.Geom.Rectangle.Contains);
+    cont.setSize(270, 52);
+    cont.setInteractive(new Phaser.Geom.Rectangle(-135, -26, 270, 52), Phaser.Geom.Rectangle.Contains);
     cont.on('pointerdown', function () {
       SC.sfx.stopBgm();
       SC.sfx.tap();
@@ -611,7 +784,7 @@
     var lc = s.add.rectangle(0, 0, 74, 46, 0x241743, 1).setStrokeStyle(2, 0xffffff, 0.4).setOrigin(0.5);
     s.langTxt = s.add.text(0, 0, (SC.lang === 'it' ? 'EN' : 'IT'), { fontFamily: 'system-ui', fontSize: '20px', fontWeight: 'bold', color: '#fff' }).setOrigin(0.5);
     s.langBtn.add([lc, s.langTxt]);
-    s.langBtn.setPosition(W - 52, 100);
+    s.langBtn.setPosition(52, 92);
     s.langBtn.setDepth(930);
     s.langBtn.setSize(74, 46);
     s.langBtn.setInteractive(new Phaser.Geom.Rectangle(-37, -23, 74, 46), Phaser.Geom.Rectangle.Contains);
@@ -629,7 +802,7 @@
     var mc = s.add.circle(0, 0, 24, 0x241743, 1).setStrokeStyle(2, 0xffffff, 0.4);
     s.muteTxt = s.add.text(0, 0, '🔊', { fontFamily: 'system-ui', fontSize: '22px' }).setOrigin(0.5);
     s.muteBtn.add([mc, s.muteTxt]);
-    s.muteBtn.setPosition(W - 52, 160);
+    s.muteBtn.setPosition(52, 144);
     s.muteBtn.setDepth(930);
     s.muteBtn.setSize(48, 48);
     s.muteBtn.setInteractive(new Phaser.Geom.Rectangle(-24, -24, 48, 48), Phaser.Geom.Rectangle.Contains);
@@ -723,6 +896,7 @@
     if (s.invOpen) s.closeInv();
     else {
       s.invOpen = true;
+      SC.emit('invOpen', true);
       s.renderInvList();
       s.sheet.setVisible(true);
       var panelH = 150;
@@ -747,7 +921,12 @@
             var cont = s.add.container(0, 0, []);
             var meta = SC.DATA.items[item.key];
             var cx = s.add.circle(0, 0, 34, 0x241743, 1).setStrokeStyle(3, PAL.gold, 0.9);
-            var icon = s.add.text(0, -2, meta.icon, { fontFamily: 'system-ui', fontSize: '34px' }).setOrigin(0.5);
+            var icon;
+            if (meta.iconKey && s.textures.exists(meta.iconKey)) {
+              icon = s.add.image(0, -2, meta.iconKey).setDisplaySize(62, 62);
+            } else {
+              icon = s.add.text(0, -2, meta.icon, { fontFamily: 'system-ui', fontSize: '34px' }).setOrigin(0.5);
+            }
             var nm = s.add.text(0, 46, meta.name[SC.lang], { fontFamily: 'system-ui', fontSize: '13px', color: '#fff', align: 'center', wordWrap: { width: per } }).setOrigin(0.5);
             cont.add([cx, icon, nm]);
             cont.setPosition(cxx, slotY + 30);
@@ -769,6 +948,7 @@
   Room.prototype.closeInv = function () {
     var s = this;
     s.invOpen = false;
+    SC.emit('invOpen', false);
     s.sheet.setVisible(false);
     s.sheet.removeAll(true);
   };
@@ -826,6 +1006,10 @@
     var s = this;
     SC.sfx.stopBgm();
     s.cameras.main.setBackgroundColor('#06030d');
+    if (s.textures.exists('room_playa_bg')) {
+      s.add.image(W / 2, H / 2, 'room_playa_bg').setDisplaySize(W, H).setDepth(-20);
+      s.add.rectangle(W / 2, H / 2, W, H, 0x06030d, 0.62).setDepth(-10);
+    }
     s.cards = [];
     var lines = [
       { c: PAL.pink, t: SC.txt({ it: 'ERCOLE ESCE DALLA DOCCIA.', en: 'ERCOLE STEPS OUT OF THE SHOWER.' }) },

@@ -52,15 +52,21 @@
     s.used = false;
 
     this.cameras.main.setBackgroundColor('#140a26');
-    var bg = this.add.graphics();
-    bg.fillGradientStyle(0x2a0f4a, 0x2a0f4a, 0x0c0514, 0x0c0514, 1);
-    bg.fillRect(0, 0, W, H);
+    if (this.textures.exists('room_bancone_bg')) {
+      this.add.image(W / 2, H / 2, 'room_bancone_bg').setDisplaySize(W, H).setDepth(-20);
+      this.add.rectangle(W / 2, H / 2, W, H, 0x0c0716, 0.62).setDepth(-10);
+    } else {
+      var bg = this.add.graphics();
+      bg.fillGradientStyle(0x2a0f4a, 0x2a0f4a, 0x0c0514, 0x0c0514, 1);
+      bg.fillRect(0, 0, W, H);
+    }
 
     banner(this, 0x3dfcff, SC.txt({ it: 'FLAIR MASTER TOUCH', en: 'FLAIR MASTER TOUCH' }), 120);
     this.add.text(W / 2, 168, SC.txt({ it: 'Tocca quando l\'anello coincide con il bersaglio dorato', en: 'Tap when the ring hits the golden target' }), { fontFamily: 'system-ui', fontSize: '22px', color: '#cfe9ff', align: 'center', wordWrap: { width: W - 160 } }).setOrigin(0.5, 0);
     addQuit(this);
 
-    this.add.text(W / 2, 250, '🍾', { fontFamily: 'system-ui', fontSize: '40px' }).setOrigin(0.5);
+    if (this.textures.exists('prop_bottle')) this.add.image(W / 2, 250, 'prop_bottle').setDisplaySize(86, 86);
+    else this.add.text(W / 2, 250, '🍾', { fontFamily: 'system-ui', fontSize: '40px' }).setOrigin(0.5);
     this.add.text(W / 2 + 160, 320, '🍸', { fontFamily: 'system-ui', fontSize: '46px' }).setOrigin(0.5);
     this.add.text(W / 2 - 170, 300, '🥃', { fontFamily: 'system-ui', fontSize: '38px' }).setOrigin(0.5);
 
@@ -194,9 +200,14 @@
     s.hintShown = false;
 
     this.cameras.main.setBackgroundColor('#0e1524');
-    var bg = this.add.graphics();
-    bg.fillGradientStyle(0x241a3a, 0x241a3a, 0x0c0716, 0x0c0716, 1);
-    bg.fillRect(0, 0, W, H);
+    if (this.textures.exists('room_sala_bg')) {
+      this.add.image(W / 2, H / 2, 'room_sala_bg').setDisplaySize(W, H).setDepth(-20);
+      this.add.rectangle(W / 2, H / 2, W, H, 0x071018, 0.7).setDepth(-10);
+    } else {
+      var bg = this.add.graphics();
+      bg.fillGradientStyle(0x241a3a, 0x241a3a, 0x0c0716, 0x0c0716, 1);
+      bg.fillRect(0, 0, W, H);
+    }
 
     banner(this, 0xffd166, SC.txt({ it: 'TRASH CAN BASKETBALL', en: 'TRASH CAN BASKETBALL' }), 110);
     this.add.text(W / 2, 156, SC.txt({ it: 'Trascina la pallina indietro e rilascia per tirare', en: 'Drag the ball back, then release to shoot' }), { fontFamily: 'system-ui', fontSize: '21px', color: '#e9f3ff', align: 'center', wordWrap: { width: W - 170 } }).setOrigin(0.5, 0);
@@ -217,7 +228,7 @@
     s.backdrop = this.add.graphics();
     s.aim = this.add.graphics();
     s.drawScene();
-    s.ball = this.add.image(s.anchor.x, s.anchor.y, 'ball').setScale(0.8);
+    s.ball = this.add.image(s.anchor.x, s.anchor.y, s.textures.exists('prop_ball') ? 'prop_ball' : 'ball').setDisplaySize(74, 74);
     s.ball.setDepth(5);
 
     s.streakPips = [];
@@ -409,9 +420,14 @@
     s.holdNeed = 1.1;
 
     this.cameras.main.setBackgroundColor('#07141a');
-    var bg = this.add.graphics();
-    bg.fillGradientStyle(0x0a2230, 0x0a2230, 0x0c0716, 0x0c0716, 1);
-    bg.fillRect(0, 0, W, H);
+    if (this.textures.exists('room_bagno_bg')) {
+      this.add.image(W / 2, H / 2, 'room_bagno_bg').setDisplaySize(W, H).setDepth(-20);
+      this.add.rectangle(W / 2, H / 2, W, H, 0x061018, 0.72).setDepth(-10);
+    } else {
+      var bg = this.add.graphics();
+      bg.fillGradientStyle(0x0a2230, 0x0a2230, 0x0c0716, 0x0c0716, 1);
+      bg.fillRect(0, 0, W, H);
+    }
 
     banner(this, 0x3ddc97, SC.txt({ it: 'DJ DECK SYNC', en: 'DJ DECK SYNC' }), 110);
     this.add.text(W / 2, 158, SC.txt({ it: 'Muovi lo slider finché le onde non diventano verdi', en: 'Move the slider until the waves turn green' }), { fontFamily: 'system-ui', fontSize: '22px', color: '#d5f7ea', align: 'center', wordWrap: { width: W - 180 } }).setOrigin(0.5, 0);
@@ -463,7 +479,7 @@
     for (var i = 0; i <= steps; i++) {
       var x = 40 + i * (W - 80) / steps;
       var y = yC + Math.sin(i * 0.4 + ph) * this.amp * (0.5 + f / 21);
-      pts.push(x); pts.push(y);
+      pts.push({ x: x, y: y });
     }
     return pts;
   };

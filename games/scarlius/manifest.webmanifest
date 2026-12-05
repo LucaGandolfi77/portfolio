@@ -1,7 +1,7 @@
 {
-  "name": "Scarlius — Free Beer Party",
+  "name": "Scarlius — La Notte di Fidenza",
   "short_name": "Scarlius",
-  "description": "Un'avventura grafica punta-e-clicca in una notte folle allo Scarlius. Racconta 5 bicchieri a Thomas, il cocktail di Luca, i canestri di Davide e sincronizza il DJ per il leggendario Free Beer Party alla Playa.",
+  "description": "Avventura grafica punta-e-clicca in una notte folle allo Scarlius, storico bar di Fidenza: stanze e personaggi Blender, 5 bicchieri, il cocktail di Luca, i canestri di Davide, il deck di Ercole e il leggendario Free Beer Party alla Playa del cortile. IT/EN, offline.",
   "lang": "it",
   "start_url": "./index.html",
   "scope": "./",
@@ -9,11 +9,34 @@
   "orientation": "portrait",
   "background_color": "#0c0716",
   "theme_color": "#ff2e88",
-  "categories": ["games", "entertainment"],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
