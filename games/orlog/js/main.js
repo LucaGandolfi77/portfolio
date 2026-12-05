@@ -128,7 +128,7 @@ function setupOpponent() {
   if (state.mode === 'endless') {
     const foe = endlessOpponent(state.stage + 1);
     bossId = foe.id;
-    enemyName = foe.name;
+    enemyName = t('game.wave', { n: state.stage + 1 }) + ' · ' + findBoss(foe.id).name;
     enemyHp = foe.hp;
     enemyTokens = foe.tokens;
   } else if (state.mode === 'tournament') {

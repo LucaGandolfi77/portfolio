@@ -23,6 +23,7 @@ export const STRINGS = {
       rulesResolve: '<b>Resolve</b>: ⚔️ melee, 🏹 ranged, 🛡️/🔰 block, 🪙 steal, ✨ gain. Reduce the guest to 0 HP.',
       hint: 'Tip: hover a favor to read its flavor. The fire is not in a hurry.'
     },
+    faces: { melee: 'Melee', block: 'Block', ranged: 'Ranged', shield: 'Shield', steal: 'Steal', token: 'Token' },
     modes: {
       classic: { name: 'Classic', desc: 'A friendly duel with a random guest' },
       campaign: { name: 'Campaign', desc: 'Ten guests, ten stories, stars to earn' },
@@ -287,6 +288,7 @@ export const STRINGS = {
       rulesResolve: '<b>Risolvi</b>: ⚔️ corpo a corpo, 🏹 distanza, 🛡️/🔰 blocco, 🪙 furto, ✨ guadagno. Porta l’ospite a 0 HP.',
       hint: 'Consiglio: passa su un favore per leggerne la descrizione. Il fuoco non ha fretta.'
     },
+    faces: { melee: 'Corpo a corpo', block: 'Blocco', ranged: 'A distanza', shield: 'Scudo', steal: 'Furto', token: 'Gettone' },
     modes: {
       classic: { name: 'Classica', desc: 'Un duello amichevole con un ospite casuale' },
       campaign: { name: 'Campagna', desc: 'Dieci ospiti, dieci storie, stelle da guadagnare' },

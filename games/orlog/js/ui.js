@@ -57,7 +57,8 @@ export function renderModes(active, onSelect) {
 export function renderDice(id, dice, locked, clickable, onToggle) {
   const holder = $(id);
   holder.innerHTML = dice.map((face, index) => {
-    const label = (FACES.find((item) => item.id === face) || {}).name || 'die';
+    const faceDef = FACES.find((item) => item.id === face);
+    const label = faceDef ? tx('faces.' + faceDef.id, faceDef.name) : 'die';
     return `<button class="dice ${locked && locked[index] ? 'locked' : ''}" data-die="${index}" ${clickable ? '' : 'disabled'} title="${label}" aria-label="${label}${locked && locked[index] ? ' · ' + t('game.locked') : ''}">${faceIcon(face)}</button>`;
   }).join('');
   if (clickable) holder.querySelectorAll('[data-die]').forEach((button) => button.addEventListener('click', () => onToggle(Number(button.dataset.die))));

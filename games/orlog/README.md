@@ -107,6 +107,8 @@ node --check games/orlog/js/main.js
 node --check games/orlog/js/scene.js
 ```
 
+Per una modalità leggera (o per i test automatici) aggiungi `?scene=off` all’URL: la UI resta completa e usa il fallback statico al posto della longhouse 3D.
+
 ## Privacy
 
 Tutto resta nel browser: nessun account, nessuna analytics, nessuna richiesta di rete dopo il primo caricamento. La longhouse, i boss e i dadi sono asset locali.
