@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "cdd";
-const __VERSIONED_APP_VERSION = "1.0.0";
+const __VERSIONED_APP_VERSION = "1.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["cdd-v1", "cdd-v2", "cdd-v3"];

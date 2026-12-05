@@ -21,10 +21,13 @@ const DICT = {
     'hub.close': 'CHIUDI',
     'hud.score': 'PUNTI',
     'hud.pause': 'PAUSA',
+    'ctrl.jump': 'SALTA',
     'btn.resume': 'RIPRENDI',
     'btn.restart': 'RIGIOCA',
     'btn.hub': 'TORNA ALLA CENA',
     'btn.close': 'CHIUDI',
+    'btn.reset': 'AZZERA PROGRESSI',
+    'btn.resetConfirm': 'CONFERMA AZZERAMENTO',
     'pause.title': 'PAUSA',
     'pause.sub': 'Il panettone può aspettare.',
     'results.title': 'PORTATA COMPLETATA',
@@ -32,9 +35,16 @@ const DICT = {
     'results.score': 'PUNTI',
     'results.medal': 'MEDAGLIA',
     'results.best': 'RECORD',
+    'results.nextMedal': 'Prossima medaglia',
+    'results.goldEarned': 'Medaglia d\'oro raggiunta!',
     'results.tables': 'TAVOLI SALTATI',
     'results.panettone': 'PANETTONI',
     'results.tickets': 'BIGLIETTI RIFFA',
+    'results.hits': 'COLPI A SEGNO',
+    'results.accuracy': 'PRECISIONE',
+    'results.tris': 'TRIS OTTENUTI',
+    'results.perfects': 'LOOK PERFETTI',
+    'results.maxCombo': 'COMBO MASSIMA',
     'results.unlock': 'Hai sbloccato il DJ SET!',
     'info.title': 'CENA DELLA DITTA 2026',
     'info.date': '19 DICEMBRE 2026',
@@ -43,25 +53,31 @@ const DICT = {
     'info.rules': 'REGOLAMENTO',
     'info.rule1': 'Non saltare sui tavoli.',
     'info.after': 'Dopo cena: DJ set & bar.',
+    'info.controls': 'COMANDI',
+    'info.controlsText': 'Touch / Mouse o tastiera: ← → / A D, SPAZIO, 1–4 / D F J K, P o ESC per la pausa.',
     'info.credits': 'Un gioco per la Cena della Ditta · Fidenza',
     'pagella.title': 'PAGELLA DELLA CENA',
     'pagella.total': 'PUNTEGGIO TOTALE',
     'pagella.medals': 'MEDAGLIERE',
     'pagella.tables': 'TAVOLI SALTATI',
+    'pagella.panettone': 'PANETTONI RACCOLTI',
+    'pagella.tickets': 'BIGLIETTI RIFFA',
     'pagella.seeYou': 'Ci vediamo il 19.12.2026 a Fidenza.',
     'outfit.title': 'MIGLIOR OUTFIT',
-    'outfit.sub': 'Scegli il look per la cena. Puoi cambiarlo quando vuoi.',
+    'outfit.sub': 'Scegli il look per la cena. Ogni outfit dà un bonus nel runner.',
     'outfit.choose': 'INDOSSA',
+    'outfit.worn': 'INDOSSATO',
     'toast.locked': 'Prima gioca gli altri 4 minigiochi.',
     'toast.record': 'Nuovo record!',
     'toast.djUnlocked': 'DJ SET sbloccato!',
+    'toast.reset': 'Progressi azzerati.',
     'game.runner.title': 'NON SALTARE SUI TAVOLI',
     'game.runner.sub': 'Schiva i tavoli. Salta solo gli ostacoli bassi.',
     'game.runner.rule': 'REGOLA #1: NON SALTARE SUI TAVOLI',
     'game.throw.title': 'USA & GETTA',
-    'game.throw.sub': 'Trascina verso il bersaglio e rilascia.',
+    'game.throw.sub': 'Trascina o tocca il bersaglio per lanciare.',
     'game.raffle.title': 'RIFFA',
-    'game.raffle.sub': 'Ferma i tre rulli. Fai tris.',
+    'game.raffle.sub': 'Ferma i tre rulli al momento giusto. Fai tris.',
     'game.outfit.title': 'MIGLIOR OUTFIT',
     'game.outfit.sub': 'Scegli il look giusto per la situazione.',
     'game.dj.title': 'DJ SET',
@@ -93,10 +109,13 @@ const DICT = {
     'hub.close': 'CLOSE',
     'hud.score': 'SCORE',
     'hud.pause': 'PAUSE',
+    'ctrl.jump': 'JUMP',
     'btn.resume': 'RESUME',
     'btn.restart': 'PLAY AGAIN',
     'btn.hub': 'BACK TO DINNER',
     'btn.close': 'CLOSE',
+    'btn.reset': 'RESET PROGRESS',
+    'btn.resetConfirm': 'CONFIRM RESET',
     'pause.title': 'PAUSED',
     'pause.sub': 'The panettone can wait.',
     'results.title': 'COURSE COMPLETE',
@@ -104,9 +123,16 @@ const DICT = {
     'results.score': 'SCORE',
     'results.medal': 'MEDAL',
     'results.best': 'BEST',
+    'results.nextMedal': 'Next medal',
+    'results.goldEarned': 'Gold medal earned!',
     'results.tables': 'TABLES JUMPED',
     'results.panettone': 'PANETTONI',
     'results.tickets': 'RAFFLE TICKETS',
+    'results.hits': 'TARGETS HIT',
+    'results.accuracy': 'ACCURACY',
+    'results.tris': 'THREE OF A KIND',
+    'results.perfects': 'PERFECT LOOKS',
+    'results.maxCombo': 'MAX COMBO',
     'results.unlock': 'You unlocked the DJ SET!',
     'info.title': 'COMPANY DINNER 2026',
     'info.date': '19 DECEMBER 2026',
@@ -115,25 +141,31 @@ const DICT = {
     'info.rules': 'HOUSE RULES',
     'info.rule1': 'Do not jump on the tables.',
     'info.after': 'After dinner: DJ set & bar.',
+    'info.controls': 'CONTROLS',
+    'info.controlsText': 'Touch / Mouse or keyboard: ← → / A D, SPACE, 1–4 / D F J K, P or ESC to pause.',
     'info.credits': 'A game for the Company Dinner · Fidenza',
     'pagella.title': 'DINNER REPORT CARD',
     'pagella.total': 'TOTAL SCORE',
     'pagella.medals': 'MEDAL TABLE',
     'pagella.tables': 'TABLES JUMPED',
+    'pagella.panettone': 'PANETTONI COLLECTED',
+    'pagella.tickets': 'RAFFLE TICKETS',
     'pagella.seeYou': 'See you on 19.12.2026 in Fidenza.',
     'outfit.title': 'BEST OUTFIT',
-    'outfit.sub': 'Choose your dinner look. You can change it any time.',
+    'outfit.sub': 'Choose your dinner look. Each outfit grants a runner perk.',
     'outfit.choose': 'WEAR IT',
+    'outfit.worn': 'WORN',
     'toast.locked': 'Play the other 4 minigames first.',
     'toast.record': 'New record!',
     'toast.djUnlocked': 'DJ SET unlocked!',
+    'toast.reset': 'Progress reset.',
     'game.runner.title': 'DO NOT JUMP ON THE TABLES',
     'game.runner.sub': 'Dodge the tables. Jump only over low obstacles.',
     'game.runner.rule': 'RULE #1: DO NOT JUMP ON THE TABLES',
     'game.throw.title': 'USE & THROW',
-    'game.throw.sub': 'Drag towards a target and release.',
+    'game.throw.sub': 'Drag or tap a target to throw.',
     'game.raffle.title': 'RAFFLE',
-    'game.raffle.sub': 'Stop the three reels. Get three of a kind.',
+    'game.raffle.sub': 'Stop the three reels on time. Get three of a kind.',
     'game.outfit.title': 'BEST OUTFIT',
     'game.outfit.sub': 'Pick the right look for the situation.',
     'game.dj.title': 'DJ SET',
@@ -160,10 +192,10 @@ export const UI = {
   el: {},
   init() {
     const ids = ['loading', 'loadingFill', 'loadingText', 'hub', 'gameHud', 'ghLabel', 'ghScore',
-      'ghTitle', 'ghSub', 'ghExtra', 'ghPause', 'runnerControls', 'djControls', 'actionBar',
-      'actionBtn', 'overlay', 'overlayPanel', 'toast', 'langBtn', 'muteBtn', 'infoBtn',
-      'outfitBtn', 'outfitLabel', 'pagellaBtn', 'ruleText', 'ruleLabel', 'hubTitle', 'hubSub',
-      'hubKicker', 'hubFooter', 'langLabel'];
+      'ghTitle', 'ghSub', 'ghExtra', 'ghPause', 'runnerControls', 'ctrlJump', 'ctrlThrow', 'djControls',
+      'actionBar', 'actionBtn', 'overlay', 'overlayPanel', 'toast', 'langBtn', 'muteBtn', 'infoBtn',
+      'outfitBtn', 'outfitLabel', 'outfitAvatar', 'pagellaBtn', 'ruleText', 'ruleLabel', 'hubTitle',
+      'hubSub', 'hubKicker', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus'];
     for (const id of ids) this.el[id] = document.getElementById(id);
     this.lang = Save.data.lang;
     this.applyLang(this.lang);
@@ -190,8 +222,6 @@ export const UI = {
       const desc = card.querySelector('[data-game-desc]');
       if (title) title.textContent = game.title[this.lang];
       if (desc) desc.textContent = game.desc[this.lang];
-      const lock = card.querySelector('[data-lock]');
-      if (lock) lock.textContent = this.t('hub.locked');
     }
     if (this.el.hubTitle) this.el.hubTitle.innerHTML = esc(this.t('hub.title')) + ' <em>2026</em>';
     if (this.el.hubSub) this.el.hubSub.textContent = this.t('hub.sub');
@@ -199,6 +229,7 @@ export const UI = {
     if (this.el.hubFooter) this.el.hubFooter.textContent = this.t('hub.footer');
     if (this.el.ruleLabel) this.el.ruleLabel.textContent = this.t('hub.ruleLabel');
     if (this.el.ruleText) this.el.ruleText.textContent = this.t('hub.rule');
+    if (this.el.ctrlJump) this.el.ctrlJump.textContent = this.t('ctrl.jump');
     this.updateHub();
     this.updateOutfitLabel();
   },
@@ -227,9 +258,11 @@ export const UI = {
     this.el.hub.classList.add('hidden');
   },
   updateHub() {
+    const basePlayed = Save.basePlayedCount();
     for (const game of GAMES) {
       const score = Save.data.scores[game.id] || 0;
       const medal = Save.data.medals[game.id] || 0;
+      const played = (Save.data.plays[game.id] || 0) > 0;
       const best = document.querySelector(`[data-best="${game.id}"]`);
       const medalEl = document.querySelector(`[data-medal="${game.id}"]`);
       const card = document.querySelector(`[data-game="${game.id}"]`);
@@ -238,9 +271,24 @@ export const UI = {
       if (card) {
         const locked = game.id === 'dj' && !Save.isDjUnlocked();
         card.classList.toggle('locked', locked);
+        card.classList.toggle('played', played && !locked);
         const lock = card.querySelector('[data-lock]');
-        if (lock) lock.classList.toggle('hidden', !locked);
+        if (lock) {
+          lock.classList.toggle('hidden', !locked);
+          lock.textContent = `${this.t('hub.locked')} · ${basePlayed}/4`;
+        }
       }
+    }
+    if (this.el.hubMedals) {
+      this.el.hubMedals.textContent = `🏅 ${Save.earnedMedalsCount()}/5`;
+    }
+    if (this.el.hubTotal) {
+      this.el.hubTotal.textContent = `${Save.total()} ${this.lang === 'en' ? 'PTS' : 'PT'}`;
+    }
+    if (this.el.hubDjStatus) {
+      this.el.hubDjStatus.textContent = Save.isDjUnlocked()
+        ? (this.lang === 'en' ? 'DJ SET READY ★' : 'DJ SET PRONTO ★')
+        : `DJ SET ${basePlayed}/4`;
     }
     if (this.el.pagellaBtn) {
       this.el.pagellaBtn.classList.toggle('hidden', !Save.allPlayed());
@@ -249,6 +297,9 @@ export const UI = {
   updateOutfitLabel() {
     if (this.el.outfitLabel) {
       this.el.outfitLabel.textContent = this.t('hub.outfit') + ': ' + OUTFITS[Save.data.outfit].label[this.lang].toUpperCase();
+    }
+    if (this.el.outfitAvatar) {
+      this.el.outfitAvatar.src = `./assets/generated/chars/player_${Save.data.outfit}_front.webp`;
     }
   },
   setMuted(muted) {
@@ -272,10 +323,17 @@ export const UI = {
     if (patch.sub !== undefined && this.el.ghSub) this.el.ghSub.textContent = patch.sub;
     if (patch.extra !== undefined && this.el.ghExtra) this.el.ghExtra.textContent = patch.extra;
   },
+  setRunnerPlates(count) {
+    if (!this.el.ctrlThrow) return;
+    const n = Math.max(0, Number(count) || 0);
+    this.el.ctrlThrow.classList.toggle('hidden', n <= 0);
+    this.el.ctrlThrow.textContent = `🍽 ${n}`;
+  },
   showControls(game) {
     this.el.runnerControls.classList.toggle('hidden', game !== 'runner');
     this.el.djControls.classList.toggle('hidden', game !== 'dj');
     this.el.actionBar.classList.toggle('hidden', game !== 'raffle');
+    if (this.el.ctrlJump) this.el.ctrlJump.textContent = this.t('ctrl.jump');
     if (this.el.actionBtn) {
       this.el.actionBtn.textContent = game === 'raffle' ? (this.lang === 'it' ? 'FERMA' : 'STOP') : '';
     }
@@ -285,6 +343,7 @@ export const UI = {
     this.el.runnerControls.classList.add('hidden');
     this.el.djControls.classList.add('hidden');
     this.el.actionBar.classList.add('hidden');
+    this.setRunnerPlates(0);
   },
   showOverlay(html, options = {}) {
     this.hideToast();
@@ -303,6 +362,9 @@ export const UI = {
   overlayVisible() {
     return this.el.overlay && !this.el.overlay.classList.contains('hidden');
   },
+  overlayKind() {
+    return (this.el.overlay && this.el.overlay.dataset.kind) || '';
+  },
   toast(text) {
     if (!this.el.toast) return;
     this.el.toast.textContent = text;
@@ -319,23 +381,43 @@ export const UI = {
   resultsHtml(result) {
     const medal = Save.medalLabel(result.medal);
     const lines = [];
+    if (result.best !== undefined) lines.push(`<div class="result-line"><span>${this.t('results.best')}</span><b>${Save.medalLabel(result.bestMedal || result.medal)} ${result.best}</b></div>`);
     if (result.tableViolations) lines.push(`<div class="result-line"><span>${this.t('results.tables')}</span><b>${result.tableViolations}</b></div>`);
     if (result.panettone) lines.push(`<div class="result-line"><span>${this.t('results.panettone')}</span><b>${result.panettone}</b></div>`);
     if (result.tickets) lines.push(`<div class="result-line"><span>${this.t('results.tickets')}</span><b>${result.tickets}</b></div>`);
+    if (result.hits !== undefined && result.thrown !== undefined) {
+      lines.push(`<div class="result-line"><span>${this.t('results.hits')}</span><b>${result.hits}/${result.thrown}</b></div>`);
+    }
+    if (result.accuracy !== undefined) {
+      lines.push(`<div class="result-line"><span>${this.t('results.accuracy')}</span><b>${result.accuracy}%</b></div>`);
+    }
+    if (result.tris !== undefined) {
+      lines.push(`<div class="result-line"><span>${this.t('results.tris')}</span><b>${result.tris}</b></div>`);
+    }
+    if (result.perfects !== undefined && result.id === 'outfit') {
+      lines.push(`<div class="result-line"><span>${this.t('results.perfects')}</span><b>${result.perfects}/8</b></div>`);
+    }
+    if (result.maxCombo) {
+      lines.push(`<div class="result-line"><span>${this.t('results.maxCombo')}</span><b>×${result.maxCombo}</b></div>`);
+    }
+    const nextHint = result.nextMedal
+      ? `<div class="result-next">${this.t('results.nextMedal')}: ${result.nextMedal.medal} <b>${result.nextMedal.target}</b></div>`
+      : `<div class="result-next result-next-gold">🥇 ${this.t('results.goldEarned')}</div>`;
     return `
       <div class="panel-kicker">${esc(result.title || this.t('results.title'))}</div>
       <div class="result-medal">${medal}</div>
       <div class="result-score">${result.score}<small>${this.t('results.score')}</small></div>
       ${result.record ? `<div class="record">${this.t('results.newRecord')}</div>` : ''}
+      ${nextHint}
       ${result.message ? `<p class="result-message">${esc(result.message)}</p>` : ''}
       <div class="result-lines">${lines.join('')}</div>
-      ${result.unlocked ? `<div class="unlock">${this.t('results.unlock')}</div>` : ''}
+      ${result.unlocked ? `<div class="unlock">★ ${this.t('results.unlock')} ★</div>` : ''}
       <div class="panel-actions">
         <button class="btn btn-red" data-action="retry">${this.t('btn.restart')}</button>
         <button class="btn btn-cream" data-action="hub">${this.t('btn.hub')}</button>
       </div>`;
   },
-  infoHtml() {
+  infoHtml(confirmReset = false) {
     return `
       <div class="panel-kicker">${this.t('info.date')} · ${this.t('info.place')}</div>
       <h2>${this.t('info.title')}</h2>
@@ -345,8 +427,15 @@ export const UI = {
         <li>${this.t('info.rule1')}</li>
         <li>${this.t('info.after')}</li>
       </ul>
+      <h3>${this.t('info.controls')}</h3>
+      <p class="panel-copy">${this.t('info.controlsText')}</p>
       <p class="panel-note">${this.t('info.credits')}</p>
-      <div class="panel-actions"><button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button></div>`;
+      <div class="panel-actions">
+        <button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button>
+        ${confirmReset
+          ? `<button class="btn btn-red" data-action="reset-confirm">${this.t('btn.resetConfirm')}</button>`
+          : `<button class="btn btn-ghost" data-action="reset-arm">${this.t('btn.reset')}</button>`}
+      </div>`;
   },
   pagellaHtml() {
     const rows = GAMES.map((game) => {
@@ -357,33 +446,40 @@ export const UI = {
     return `
       <div class="panel-kicker">${this.t('info.date')} · ${this.t('info.place')}</div>
       <h2>${this.t('pagella.title')}</h2>
+      <div class="pagella-rank">★ ${esc(Save.dinnerRank(this.lang))} ★</div>
       <div class="result-score">${Save.total()}<small>${this.t('pagella.total')}</small></div>
       <h3>${this.t('pagella.medals')}</h3>
       <div class="pagella-table">${rows}</div>
       <div class="result-line"><span>${this.t('pagella.tables')}</span><b>${Save.data.tableViolations}</b></div>
+      <div class="result-line"><span>${this.t('pagella.panettone')}</span><b>${Save.data.panettone}</b></div>
+      <div class="result-line"><span>${this.t('pagella.tickets')}</span><b>${Save.data.tickets}</b></div>
       <p class="panel-note">${this.t('pagella.seeYou')}</p>
       <div class="panel-actions"><button class="btn btn-cream" data-action="close">${this.t('btn.close')}</button></div>`;
   },
   pauseHtml() {
     return `
-      <div class="panel-kicker">CENA DELLA DITTA 2026</div>
+      <div class="panel-kicker">${this.t('info.title')}</div>
       <h2>${this.t('pause.title')}</h2>
       <p class="panel-copy">${this.t('pause.sub')}</p>
       <div class="panel-actions">
         <button class="btn btn-red" data-action="resume">${this.t('btn.resume')}</button>
+        <button class="btn btn-cream" data-action="retry">${this.t('btn.restart')}</button>
         <button class="btn btn-cream" data-action="hub">${this.t('btn.hub')}</button>
       </div>`;
   },
   outfitHtml() {
-    const cards = Object.values(OUTFITS).map((outfit) => `
-      <button class="outfit-card ${Save.data.outfit === outfit.id ? 'active' : ''}" data-outfit="${outfit.id}">
+    const cards = Object.values(OUTFITS).map((outfit) => {
+      const isCurrent = Save.data.outfit === outfit.id;
+      return `
+      <button class="outfit-card ${isCurrent ? 'active' : ''}" data-outfit="${outfit.id}">
         <img src="assets/generated/chars/player_${outfit.id}_front.webp" alt="">
         <strong>${outfit.label[this.lang]}</strong>
         <small>${outfit.desc[this.lang]}</small>
-        <span>${this.t('outfit.choose')}</span>
-      </button>`).join('');
+        <span>${isCurrent ? '✓ ' + this.t('outfit.worn') : this.t('outfit.choose')}</span>
+      </button>`;
+    }).join('');
     return `
-      <div class="panel-kicker">MIGLIOR OUTFIT</div>
+      <div class="panel-kicker">${this.t('outfit.title')}</div>
       <h2>${this.t('outfit.title')}</h2>
       <p class="panel-copy">${this.t('outfit.sub')}</p>
       <div class="outfit-grid">${cards}</div>

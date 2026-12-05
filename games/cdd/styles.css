@@ -91,7 +91,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
     clamp(16px, 4vw, 42px)
     calc(var(--bottom) + 26px);
   background:
-    linear-gradient(180deg, rgba(22, 13, 9, 0.86) 0%, rgba(22, 13, 9, 0.94) 44%, #160d09 100%);
+    linear-gradient(180deg, rgba(22, 13, 9, 0.82) 0%, rgba(22, 13, 9, 0.92) 48%, rgba(22, 13, 9, 0.97) 100%);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
 }
@@ -117,7 +117,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   text-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
 }
 .hub-brand h1 em { font-style: normal; color: var(--gold); font-size: 0.42em; letter-spacing: 0.1em; vertical-align: 0.45em; }
-.hub-sub { font-size: clamp(0.72rem, 2.6vw, 0.9rem); color: rgba(247, 236, 216, 0.65); letter-spacing: 0.06em; }
+.hub-sub { font-size: clamp(0.72rem, 2.6vw, 0.9rem); color: rgba(247, 236, 216, 0.68); letter-spacing: 0.06em; }
 .hub-tools { display: flex; gap: 8px; flex: none; padding-top: 4px; }
 .tool {
   width: 40px; height: 40px; border-radius: 12px;
@@ -134,7 +134,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
 
 .rule-banner {
   width: min(1020px, 100%);
-  margin: 16px auto 14px;
+  margin: 14px auto 10px;
   padding: 9px 14px;
   display: flex;
   align-items: center;
@@ -159,6 +159,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
 .rule-star { color: var(--gold-light); font-size: 0.72rem; opacity: 0.8; }
 .rule-label { font-size: 0.52rem; letter-spacing: 0.2em; color: var(--gold-light); font-weight: 800; white-space: nowrap; }
 .rule-text { font-family: var(--serif); font-size: clamp(0.82rem, 3.2vw, 1.05rem); letter-spacing: 0.08em; color: var(--cream); text-align: center; }
+
+.hub-summary {
+  width: min(1020px, 100%);
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--gold-light);
+  text-transform: uppercase;
+}
+.hub-dot { opacity: 0.45; }
 
 .menu-grid {
   width: min(1020px, 100%);
@@ -189,6 +204,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
   background: linear-gradient(180deg, var(--red), var(--red-dark));
 }
+.game-card.played { border-color: rgba(217, 164, 65, 0.6); }
 .game-card:hover { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.35); }
 .game-card:active { transform: scale(0.985); }
 .card-no {
@@ -211,7 +227,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
 }
 .card-body small { font-size: 0.64rem; line-height: 1.35; color: var(--ink-soft); }
 .card-meta { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
-.card-medal { font-size: 0.75rem; }
+.card-medal { font-size: 0.78rem; }
 .card-best { font-size: 0.58rem; letter-spacing: 0.1em; color: rgba(43, 26, 18, 0.55); text-transform: uppercase; }
 .card-best b { font-family: var(--serif); font-size: 0.76rem; color: var(--red); }
 .card-arrow { flex: none; font-size: 1rem; color: rgba(168, 29, 42, 0.65); }
@@ -223,13 +239,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
 .card-lock {
   position: absolute; inset: 0;
   display: grid; place-items: center;
-  background: rgba(22, 13, 9, 0.62);
-  color: var(--cream); font-size: 0.64rem; font-weight: 800;
-  letter-spacing: 0.18em; text-transform: uppercase;
+  background: rgba(22, 13, 9, 0.66);
+  color: var(--cream); font-size: 0.66rem; font-weight: 800;
+  letter-spacing: 0.16em; text-transform: uppercase;
   backdrop-filter: blur(2px);
 }
-.card.locked, .game-card.locked { filter: grayscale(0.4); }
-.game-card.locked { opacity: 0.78; }
+.card.locked, .game-card.locked { filter: grayscale(0.35); }
+.game-card.locked { opacity: 0.82; }
 
 .hub-foot {
   width: min(1020px, 100%);
@@ -241,7 +257,22 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   gap: 10px;
   padding-top: 14px;
   border-top: 1px solid rgba(217, 164, 65, 0.2);
-  font-size: 0.55rem; letter-spacing: 0.1em; color: rgba(247, 236, 216, 0.45); text-transform: uppercase;
+  font-size: 0.55rem; letter-spacing: 0.1em; color: rgba(247, 236, 216, 0.5); text-transform: uppercase;
+}
+.foot-outfit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--cream);
+}
+.outfit-avatar {
+  width: 24px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgba(247, 236, 216, 0.14);
+  border: 1px solid var(--line-gold);
+  padding: 1px;
 }
 .foot-btn {
   border: 1px solid var(--line-gold);
@@ -253,7 +284,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   transition: 0.16s ease;
 }
 .foot-btn:hover { border-color: var(--gold); color: var(--gold-light); }
-.foot-btn-gold { color: var(--gold-light); border-color: var(--gold); }
+.foot-btn-gold { color: var(--gold-light); border-color: var(--gold); background: rgba(217, 164, 65, 0.14); }
 .foot-link { color: var(--gold-light); text-decoration: none; letter-spacing: 0.1em; }
 .foot-link:hover { color: var(--cream); }
 
@@ -301,30 +332,38 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
 }
 .controls button {
   pointer-events: auto;
-  border: 1px solid rgba(217, 164, 65, 0.5);
+  border: 1px solid rgba(217, 164, 65, 0.55);
   background: rgba(247, 236, 216, 0.92);
   color: var(--ink);
   border-radius: 16px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
   font-weight: 800;
-  transition: transform 0.12s ease, background 0.12s ease;
+  transition: transform 0.1s ease, background 0.1s ease;
 }
-.controls button:active { transform: scale(0.93); background: var(--gold-light); }
-.runner-controls button { width: 68px; height: 62px; font-size: 1.25rem; }
+.controls button:active { transform: scale(0.92); background: var(--gold-light); }
+.runner-controls button { width: 66px; height: 60px; font-size: 1.2rem; }
 .runner-controls .ctrl-jump {
-  width: 112px; height: 62px; font-size: 0.72rem; letter-spacing: 0.14em;
+  width: 108px; height: 60px; font-size: 0.72rem; letter-spacing: 0.14em;
   background: linear-gradient(120deg, var(--red), var(--red-dark));
   color: var(--cream); border-color: var(--gold);
 }
+.runner-controls .ctrl-throw {
+  width: 78px; height: 60px; font-size: 0.82rem;
+  background: linear-gradient(120deg, var(--gold-light), var(--gold));
+  color: var(--ink); border-color: var(--cream);
+  animation: popIn 0.2s ease both;
+}
+@keyframes popIn { from { transform: scale(0.7); opacity: 0; } }
 .dj-controls { gap: 8px; }
 .dj-controls button {
-  width: min(20vw, 82px); height: 64px; font-size: 1.1rem;
-  background: rgba(22, 13, 9, 0.78); color: var(--cream);
+  width: min(20vw, 84px); height: 62px; font-size: 1.05rem;
+  background: rgba(22, 13, 9, 0.82); color: var(--cream);
+  border-width: 2px;
   border-color: var(--line-gold);
 }
 .dj-controls button:nth-child(1) { border-color: var(--gold); }
@@ -336,7 +375,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   bottom: calc(var(--bottom) + 18px);
   display: flex; justify-content: center;
 }
-#actionBtn { min-width: 180px; height: 58px; font-size: 0.9rem; letter-spacing: 0.18em; }
+#actionBtn { min-width: 184px; height: 56px; font-size: 0.9rem; letter-spacing: 0.18em; }
 
 /* ─── Buttons ─── */
 .btn {
@@ -352,6 +391,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
 .btn-cream { background: var(--paper); color: var(--ink); border-color: rgba(168, 29, 42, 0.35); }
 .btn-cream:hover { background: var(--cream); }
 .btn-green { background: linear-gradient(120deg, var(--green), var(--green-dark)); color: var(--cream); border-color: var(--line-gold); }
+.btn-ghost { background: transparent; color: var(--ink-soft); border-color: rgba(107, 75, 52, 0.35); }
+.btn-ghost:hover { border-color: var(--red); color: var(--red); }
 
 /* ─── Overlay / panels ─── */
 .overlay {
@@ -379,8 +420,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
 @keyframes panelIn { from { opacity: 0; transform: translateY(12px) scale(0.985); } }
 .panel-kicker { font-size: 0.52rem; font-weight: 800; letter-spacing: 0.2em; color: var(--red); text-transform: uppercase; margin-bottom: 8px; }
 .panel h2 { font-family: var(--serif); font-size: clamp(1.55rem, 6vw, 2.1rem); line-height: 1.05; letter-spacing: 0.03em; color: var(--ink); margin-bottom: 10px; }
-.panel h3 { font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--red); margin: 18px 0 8px; }
-.panel-copy { font-size: 0.78rem; line-height: 1.6; color: var(--ink-soft); }
+.panel h3 { font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--red); margin: 16px 0 8px; }
+.panel-copy { font-size: 0.78rem; line-height: 1.55; color: var(--ink-soft); }
 .panel-note { font-size: 0.6rem; letter-spacing: 0.1em; color: var(--ink-soft); margin-top: 16px; }
 .panel-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
 .rules-list { list-style: none; text-align: left; display: flex; flex-direction: column; gap: 7px; margin-top: 4px; }
@@ -390,13 +431,37 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
 .result-medal { font-size: 2.6rem; line-height: 1; margin: 4px 0 2px; }
 .result-score { font-family: var(--serif); font-size: 2.5rem; color: var(--red); line-height: 1; margin: 6px 0; }
 .result-score small { display: block; font-family: var(--sans); font-size: 0.5rem; letter-spacing: 0.2em; color: var(--ink-soft); margin-top: 4px; text-transform: uppercase; }
-.result-message { margin: 8px 0 0; font-family: var(--serif); font-size: 0.82rem; color: var(--ink); line-height: 1.35; }
-.record { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--red); color: var(--cream); font-size: 0.55rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 10px; }
-.result-lines { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 4px; }
-.result-line { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-bottom: 1px dashed rgba(168, 29, 42, 0.2); font-size: 0.68rem; color: var(--ink-soft); }
+.result-next {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(107, 75, 52, 0.1);
+  font-size: 0.62rem;
+  color: var(--ink-soft);
+}
+.result-next b { color: var(--ink); }
+.result-next-gold { background: rgba(217, 164, 65, 0.22); color: var(--ink); font-weight: 700; }
+.result-message { margin: 8px 0 0; font-family: var(--serif); font-size: 0.84rem; color: var(--ink); line-height: 1.35; }
+.record { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--red); color: var(--cream); font-size: 0.55rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 6px; }
+.result-lines { display: flex; flex-direction: column; gap: 5px; margin: 12px 0 4px; }
+.result-line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-bottom: 1px dashed rgba(168, 29, 42, 0.2); font-size: 0.68rem; color: var(--ink-soft); }
 .result-line b { font-family: var(--serif); color: var(--red); }
-.unlock { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: rgba(30, 90, 56, 0.12); color: var(--green); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; }
-.pagella-table { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 14px; }
+.unlock { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: rgba(30, 90, 56, 0.14); color: var(--green); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; }
+
+.pagella-rank {
+  display: inline-block;
+  margin: 2px 0 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, var(--red), var(--red-dark));
+  color: var(--gold-light);
+  border: 1px solid rgba(217, 164, 65, 0.6);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.pagella-table { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 12px; }
 .pagella-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-bottom: 1px dashed rgba(168, 29, 42, 0.18); font-size: 0.66rem; }
 .pagella-row b { font-family: var(--serif); color: var(--red); }
 
@@ -411,11 +476,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   transition: 0.16s ease;
 }
 .outfit-card:hover { border-color: var(--gold); background: rgba(255, 255, 255, 0.55); }
-.outfit-card.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.35); background: rgba(255, 255, 255, 0.6); }
+.outfit-card.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.4); background: rgba(255, 255, 255, 0.66); }
 .outfit-card img { width: 100%; height: 112px; object-fit: contain; }
-.outfit-card strong { font-family: var(--serif); font-size: 0.66rem; color: var(--ink); }
-.outfit-card small { font-size: 0.52rem; line-height: 1.35; color: var(--ink-soft); }
+.outfit-card strong { font-family: var(--serif); font-size: 0.68rem; color: var(--ink); }
+.outfit-card small { font-size: 0.54rem; line-height: 1.35; color: var(--ink-soft); }
 .outfit-card > span { margin-top: 4px; font-size: 0.48rem; font-weight: 800; letter-spacing: 0.1em; color: var(--red); }
+.outfit-card.active > span { color: var(--green); }
 
 /* ─── Toast ─── */
 .toast {
@@ -445,12 +511,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-light); ou
   .game-hud { top: calc(var(--top) + 8px); gap: 6px; padding: 7px 8px; }
   .gh-stat b { font-size: 1rem; }
   .gh-stat { min-width: 42px; }
-  #ghExtra { display: block; font-size: 0.46rem; max-width: 96px; white-space: normal; line-height: 1.12; text-align: right; }
+  #ghExtra { display: block; font-size: 0.46rem; max-width: 102px; white-space: normal; line-height: 1.12; text-align: right; }
   #ghTitle { font-size: 0.72rem; }
   #ghSub { font-size: 0.49rem; }
   .gh-pause { width: 28px; height: 28px; }
-  .runner-controls button { width: 60px; height: 58px; }
-  .runner-controls .ctrl-jump { width: 102px; height: 58px; }
+  .runner-controls button { width: 58px; height: 56px; }
+  .runner-controls .ctrl-jump { width: 98px; height: 56px; }
+  .runner-controls .ctrl-throw { width: 70px; height: 56px; }
   .outfit-card img { height: 90px; }
 }
 @media (max-width: 380px) {

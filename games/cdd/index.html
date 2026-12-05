@@ -51,6 +51,14 @@
       <span class="rule-star">✦</span>
     </div>
 
+    <div class="hub-summary" id="hubSummary">
+      <span id="hubMedals">🏅 0/5</span>
+      <span class="hub-dot">·</span>
+      <span id="hubTotal">0 PT</span>
+      <span class="hub-dot">·</span>
+      <span id="hubDjStatus">DJ SET 0/4</span>
+    </div>
+
     <main class="menu-grid">
       <button class="game-card" data-game="runner" type="button">
         <span class="card-no">01</span>
@@ -127,7 +135,10 @@
     <footer class="hub-foot">
       <a class="foot-link" href="../index.html#games">← Portfolio</a>
       <span id="hubFooter" data-i18n="hub.footer">Un gioco per la cena aziendale · Fidenza</span>
-      <span id="outfitLabel">OUTFIT: CLASSICO</span>
+      <span class="foot-outfit">
+        <img id="outfitAvatar" class="outfit-avatar" src="./assets/generated/chars/player_classic_front.webp" alt="" draggable="false">
+        <span id="outfitLabel">OUTFIT: CLASSICO</span>
+      </span>
       <button id="outfitBtn" class="foot-btn" type="button" data-i18n="hub.changeOutfit">CAMBIA OUTFIT</button>
       <button id="pagellaBtn" class="foot-btn foot-btn-gold hidden" type="button" data-i18n="hub.pagella">PAGELLA DELLA CENA</button>
     </footer>
@@ -153,6 +164,7 @@
   <div id="runnerControls" class="controls runner-controls hidden">
     <button id="ctrlLeft" type="button" aria-label="Corsia sinistra">◀</button>
     <button id="ctrlJump" class="ctrl-jump" type="button">SALTA</button>
+    <button id="ctrlThrow" class="ctrl-throw hidden" type="button" aria-label="Lancia piatto">🍽 0</button>
     <button id="ctrlRight" type="button" aria-label="Corsia destra">▶</button>
   </div>
 

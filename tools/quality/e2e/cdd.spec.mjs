@@ -36,11 +36,14 @@ test('hub shows five games, the rule, info and language toggle', async ({ page }
   await expect(page.locator('#ruleText')).toContainText('NON SALTARE SUI TAVOLI');
   await expect(page.locator('[data-game]')).toHaveCount(5);
   await expect(page.locator('[data-game="dj"]')).toHaveClass(/locked/);
+  await expect(page.locator('[data-game="dj"] [data-lock]')).toContainText('0/4');
+  await expect(page.locator('#hubSummary')).toContainText('0/5');
   await expect(page.locator('#outfitLabel')).toContainText('CLASSICO');
 
   await page.locator('#infoBtn').click();
   await expect(page.locator('#overlayPanel')).toContainText('19 DICEMBRE 2026');
   await expect(page.locator('#overlayPanel')).toContainText('Non saltare sui tavoli');
+  await expect(page.locator('#overlayPanel')).toContainText('COMANDI');
   await page.locator('[data-action="close"]').click();
 
   await page.locator('#langBtn').click();
@@ -71,12 +74,16 @@ test('runner starts, pauses, resumes and records a result', async ({ page }) => 
   await expect(page.locator('#ghExtra')).toContainText('🍞');
 
   await page.locator('#ctrlJump').click();
-  await page.locator('#ghPause').click();
+  await page.keyboard.press('KeyP');
   await expect(page.locator('#overlayPanel')).toContainText('PAUSA');
   await page.locator('[data-action="resume"]').click();
   await expect(page.locator('#overlay')).toBeHidden();
 
-  await finishAndBack(page, 700);
+  await page.evaluate(() => window.__cdd.finish(700));
+  await expect(page.locator('#overlayPanel')).toContainText('700');
+  await expect(page.locator('#overlayPanel')).toContainText('1200');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#hub')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -136,6 +143,7 @@ test('pagella unlocks when all five have been played', async ({ page }) => {
   await page.locator('#pagellaBtn').click();
   await expect(page.locator('#overlayPanel')).toContainText('PAGELLA DELLA CENA');
   await expect(page.locator('#overlayPanel')).toContainText('19 DICEMBRE 2026');
+  await expect(page.locator('.pagella-rank')).toBeVisible();
   await page.locator('[data-action="close"]').click();
   expect(errors).toEqual([]);
 });

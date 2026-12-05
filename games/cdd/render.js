@@ -45,7 +45,7 @@ export const Renderer = {
     ctx.save();
     ctx.globalAlpha = alpha;
     if (flip) {
-      ctx.translate(x + w / 2, y);
+      ctx.translate(x, y);
       ctx.scale(-1, 1);
       ctx.drawImage(img, -w / 2, 0, w, h);
     } else {
@@ -53,13 +53,25 @@ export const Renderer = {
     }
     ctx.restore();
   },
+  spriteFit(img, cx, cy, maxW, maxH, alpha = 1, anchorY = 0.5, flip = false) {
+    if (!img || !img.naturalWidth || !img.naturalHeight) return { w: 0, h: 0 };
+    const ratio = img.naturalWidth / img.naturalHeight;
+    let dw = maxW;
+    let dh = dw / ratio;
+    if (dh > maxH) {
+      dh = maxH;
+      dw = dh * ratio;
+    }
+    this.sprite(img, cx, cy - dh * anchorY, dw, dh, alpha, flip);
+    return { w: dw, h: dh };
+  },
   shadow(x, y, w, h, alpha = 0.35) {
     const { ctx } = this;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = '#1a0d08';
     ctx.beginPath();
-    ctx.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   },
@@ -81,12 +93,12 @@ export const Renderer = {
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 8;
     ctx.fillStyle = fill;
-    this.roundRect(x, y, w, h, Math.min(22, w * 0.05));
+    this.roundRect(x, y, w, h, Math.min(22, w * 0.06, h * 0.28));
     ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.lineWidth = 2;
     ctx.strokeStyle = stroke;
-    this.roundRect(x, y, w, h, Math.min(22, w * 0.05));
+    this.roundRect(x, y, w, h, Math.min(22, w * 0.06, h * 0.28));
     ctx.stroke();
     ctx.restore();
   },
@@ -100,11 +112,25 @@ export const Renderer = {
     ctx.fillText(text, x, y);
     ctx.restore();
   },
-  wrapText(text, x, y, maxWidth, lineHeight, size, color = '#2b1a12', align = 'center') {
+  outlinedText(text, x, y, size, color = '#f7ecd8', stroke = 'rgba(22,13,9,0.85)', align = 'center', weight = 800) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.font = `${weight} ${size}px Georgia, serif`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(3, size * 0.18);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = stroke;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  },
+  wrapText(text, x, y, maxWidth, lineHeight, size, color = '#2b1a12', align = 'center', font = 'Georgia, serif', weight = 600) {
     const { ctx } = this;
     ctx.save();
     ctx.fillStyle = color;
-    ctx.font = `600 ${size}px Georgia, serif`;
+    ctx.font = `${weight} ${size}px ${font}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'top';
     const words = String(text).split(' ');
@@ -124,15 +150,18 @@ export const Renderer = {
     ctx.restore();
     return yy + lineHeight;
   },
-  progress(x, y, w, pct, color = '#d9a441', back = 'rgba(43,26,18,0.25)') {
+  progress(x, y, w, pct, color = '#d9a441', back = 'rgba(43,26,18,0.25)', h = 8) {
     const { ctx } = this;
     ctx.save();
     ctx.fillStyle = back;
-    this.roundRect(x, y, w, 8, 4);
+    this.roundRect(x, y, w, h, h / 2);
     ctx.fill();
-    ctx.fillStyle = color;
-    this.roundRect(x, y, Math.max(0, w * Math.min(1, Math.max(0, pct))), 8, 4);
-    ctx.fill();
+    const fillW = Math.max(0, w * Math.min(1, Math.max(0, pct)));
+    if (fillW > 0.5) {
+      ctx.fillStyle = color;
+      this.roundRect(x, y, fillW, h, h / 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 };

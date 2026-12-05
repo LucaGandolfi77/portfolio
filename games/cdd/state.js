@@ -19,16 +19,16 @@ export const GAMES = [
       it: 'Lancia i piatti di carta verso i bersagli della trattoria. Dieci piatti, zero scuse.',
       en: 'Throw paper plates at the trattoria targets. Ten plates, no excuses.'
     },
-    thresholds: [400, 900, 1500]
+    thresholds: [500, 1100, 1800]
   },
   {
     id: 'raffle', no: '03', art: 'assets/generated/items/ticket.webp',
     title: { it: 'RIFFA', en: 'RAFFLE' },
     desc: {
-      it: 'Ferma i tre rulli e prova a fare tris. I premi sono improbabili, la gloria è eterna.',
-      en: 'Stop the three reels and try for three of a kind. The prizes are unlikely, the glory eternal.'
+      it: 'Ferma i tre rulli al momento giusto e fai tris. Premi improbabili, gloria eterna.',
+      en: 'Stop the three reels at the right moment for three of a kind. Unlikely prizes, eternal glory.'
     },
-    thresholds: [300, 700, 1100]
+    thresholds: [350, 750, 1200]
   },
   {
     id: 'outfit', no: '04', art: 'assets/generated/chars/player_elegant_front.webp',
@@ -37,7 +37,7 @@ export const GAMES = [
       it: 'Otto situazioni, tre look, una giuria spietata. Vesti bene la cena.',
       en: 'Eight situations, three looks, a ruthless jury. Dress for dinner.'
     },
-    thresholds: [300, 500, 700]
+    thresholds: [420, 620, 820]
   },
   {
     id: 'dj', no: '05', art: 'assets/generated/chars/dj.webp',
@@ -46,7 +46,7 @@ export const GAMES = [
       it: 'Il finale: segui il beat, riempi la pista e porta la cena fino in fondo.',
       en: 'The finale: follow the beat, fill the floor and take dinner all the way.'
     },
-    thresholds: [800, 2000, 3500]
+    thresholds: [1200, 2600, 4200]
   }
 ];
 
@@ -54,21 +54,25 @@ export const OUTFITS = {
   classic: {
     id: 'classic',
     label: { it: 'Classico', en: 'Classic' },
+    tag: { it: 'Caldo & Casual', en: 'Cozy & Casual' },
     desc: { it: 'Maglione a righe, berretto e sciarpa. Parte con uno scudo.', en: 'Striped sweater, beanie and scarf. Starts with a shield.' }
   },
   elegant: {
     id: 'elegant',
     label: { it: 'Elegante', en: 'Elegant' },
-    desc: { it: 'Giacca scura e farfallino rosso. +20% punti.', en: 'Dark suit and red bow tie. +20% points.' }
+    tag: { it: 'Gala & Stile', en: 'Gala & Sharp' },
+    desc: { it: 'Giacca scura e farfallino rosso. +20% punti nel runner.', en: 'Dark suit and red bow tie. +20% points in the runner.' }
   },
   sweater: {
     id: 'sweater',
     label: { it: 'Brutto Maglione', en: 'Ugly Sweater' },
+    tag: { it: 'Spirito Natalizio', en: 'Festive Chaos' },
     desc: { it: 'Verde, rosso, alberelli. Magnete per panettoni più largo.', en: 'Green, red, little trees. Wider panettone magnet.' }
   }
 };
 
 const MEDALS = ['—', '🥉', '🥈', '🥇'];
+const BASE_GAME_IDS = ['runner', 'throw', 'raffle', 'outfit'];
 
 function defaults() {
   return {
@@ -112,7 +116,6 @@ export const Save = {
   save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.data));
-      // Legacy record key used by the portfolio catalog.
       const total = GAMES.reduce((sum, g) => sum + (this.data.scores[g.id] || 0), 0);
       localStorage.setItem('cddHighScore', String(total));
     } catch (e) { /* noop */ }
@@ -126,21 +129,33 @@ export const Save = {
     }
     return medal;
   },
+  nextThreshold(id, score) {
+    const game = GAMES.find((g) => g.id === id);
+    if (!game) return null;
+    for (let i = 0; i < game.thresholds.length; i++) {
+      if (score < game.thresholds[i]) {
+        return { medal: MEDALS[i + 1], target: game.thresholds[i] };
+      }
+    }
+    return null;
+  },
   medalLabel(medal) { return MEDALS[medal] || MEDALS[0]; },
   record(id, score, extra = {}) {
     const game = GAMES.find((g) => g.id === id);
-    if (!game) return { best: 0, medal: 0, record: false };
-    const best = Math.max(this.data.scores[id] || 0, Math.floor(score));
-    const isRecord = best > (this.data.scores[id] || 0);
+    if (!game) return { best: 0, medal: 0, runMedal: 0, record: false };
+    const clean = Math.max(0, Math.floor(score));
+    const best = Math.max(this.data.scores[id] || 0, clean);
+    const isRecord = clean > (this.data.scores[id] || 0);
     this.data.scores[id] = best;
     this.data.plays[id] = (this.data.plays[id] || 0) + 1;
     this.data.tableViolations += Number(extra.tableViolations) || 0;
     this.data.panettone += Number(extra.panettone) || 0;
     this.data.tickets += Number(extra.tickets) || 0;
+    const runMedal = this.medalFor(id, clean);
     const medal = Math.max(this.data.medals[id] || 0, this.medalFor(id, best));
     this.data.medals[id] = medal;
     this.save();
-    return { best, medal, record: isRecord };
+    return { best, medal, runMedal, record: isRecord };
   },
   outfit() { return OUTFITS[this.data.outfit] || OUTFITS.classic; },
   setOutfit(id) {
@@ -148,17 +163,49 @@ export const Save = {
     this.data.outfit = id;
     this.save();
   },
+  basePlayedCount() {
+    return BASE_GAME_IDS.filter((id) => (this.data.plays[id] || 0) > 0).length;
+  },
   isDjUnlocked() {
-    return ['runner', 'throw', 'raffle', 'outfit'].every((id) => (this.data.plays[id] || 0) > 0);
+    return BASE_GAME_IDS.every((id) => (this.data.plays[id] || 0) > 0);
   },
   allPlayed() {
     return GAMES.every((g) => (this.data.plays[g.id] || 0) > 0);
   },
+  earnedMedalsCount() {
+    return GAMES.filter((g) => (this.data.medals[g.id] || 0) > 0).length;
+  },
+  goldMedalsCount() {
+    return GAMES.filter((g) => (this.data.medals[g.id] || 0) >= 3).length;
+  },
   total() {
     return GAMES.reduce((sum, g) => sum + (this.data.scores[g.id] || 0), 0);
   },
+  dinnerRank(lang = 'it') {
+    const total = this.total();
+    const golds = this.goldMedalsCount();
+    const violations = this.data.tableViolations || 0;
+    if (golds >= 5) {
+      return lang === 'en' ? 'LEGEND OF THE COMPANY DINNER' : 'LEGGENDA DELLA CENA AZIENDALE';
+    }
+    if (violations >= 3 && total < 4000) {
+      return lang === 'en' ? 'CHRONIC TABLE ACROBAT' : 'ACROBATA RECIDIVO DEI TAVOLI';
+    }
+    if (total >= 7000) {
+      return lang === 'en' ? 'EMPLOYEE OF THE YEAR' : "IMPIEGATO DELL'ANNO";
+    }
+    if (total >= 4500) {
+      return lang === 'en' ? 'SOUL OF THE TRATTORIA' : 'ANIMA DELLA TRATTORIA';
+    }
+    if (total >= 2500) {
+      return lang === 'en' ? 'PANETTONE SURVIVOR' : 'SOPRAVVISSUTO AL PANETTONE';
+    }
+    return lang === 'en' ? 'HONORABLE GUEST' : 'OSPITE ONORARIO';
+  },
   reset() {
+    const lang = this.data.lang;
     this.data = defaults();
+    this.data.lang = lang;
     this.save();
   }
 };

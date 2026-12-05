@@ -20,6 +20,14 @@ const FACTORY = {
   dj: createDj
 };
 
+const MUSIC_FOR_GAME = {
+  runner: 'runner',
+  throw: 'runner',
+  raffle: 'hub',
+  outfit: 'hub',
+  dj: 'dj'
+};
+
 let active = null;
 let currentId = null;
 let lastResult = null;
@@ -28,7 +36,9 @@ let gameOver = false;
 let last = performance.now();
 let hubTime = 0;
 let snow = [];
+let snowW = 0;
 let muted = false;
+let resetConfirm = false;
 
 function readMuted() {
   try { return localStorage.getItem('cddMuted') === '1'; } catch (e) { return false; }
@@ -38,9 +48,10 @@ function t(key) { return UI.t(key); }
 
 function apiFor(id) {
   return {
-    lang: UI.lang,
+    get lang() { return UI.lang; },
     t,
     hud(patch) { UI.setHud(patch); },
+    setRunnerPlates(count) { UI.setRunnerPlates(count); },
     end(result) { endGame(id, result); },
     toast(text) { UI.toast(text); }
   };
@@ -66,9 +77,11 @@ function openGame(id) {
     extra: ''
   });
   UI.showControls(id);
+  UI.setRunnerPlates(0);
   FX.clear();
   paused = false;
   gameOver = false;
+  lastResult = null;
   currentId = id;
   active = FACTORY[id](apiFor(id));
   active.start();
@@ -87,20 +100,26 @@ function endGame(id, result) {
   if (id !== currentId || gameOver) return;
   gameOver = true;
   const beforeLocked = !Save.isDjUnlocked();
-  const record = Save.record(id, result.score, {
+  const cleanScore = Math.max(0, Math.floor(result.score || 0));
+  const record = Save.record(id, cleanScore, {
     tableViolations: result.tableViolations,
     panettone: result.panettone,
     tickets: result.tickets
   });
   const unlocked = beforeLocked && Save.isDjUnlocked() && id !== 'dj';
+  const nextMedal = Save.nextThreshold(id, cleanScore);
   lastResult = { id, result };
   UI.hideGameHud();
   UI.showOverlay(UI.resultsHtml({
     ...result,
+    id,
     title: GAMES.find((g) => g.id === id).title[UI.lang],
-    score: Math.floor(result.score),
-    medal: record.medal,
+    score: cleanScore,
+    medal: record.runMedal,
+    bestMedal: record.medal,
+    best: record.best,
     record: record.record,
+    nextMedal,
     unlocked
   }), { kind: 'results' });
   UI.updateHub();
@@ -110,10 +129,13 @@ function quitToHub() {
   stopGame();
   UI.hideOverlay();
   UI.showHub();
+  Audio.resume();
   Audio.startMusic('hub');
   paused = false;
   gameOver = false;
   currentId = null;
+  lastResult = null;
+  resetConfirm = false;
   Audio.sfx('click');
 }
 
@@ -132,8 +154,8 @@ function resumeGame() {
 }
 
 function retryGame() {
-  if (!lastResult) return;
-  const id = lastResult.id;
+  const id = (lastResult && lastResult.id) || currentId;
+  if (!id) return;
   lastResult = null;
   openGame(id);
 }
@@ -142,14 +164,15 @@ function toggleLanguage() {
   const next = UI.lang === 'it' ? 'en' : 'it';
   UI.applyLang(next);
   if (currentId && active) {
-    // Restart the current HUD copy without losing the run.
     const game = GAMES.find((g) => g.id === currentId);
     if (game) {
       UI.setHud({
+        label: t('hud.score'),
         title: game.title[UI.lang],
         sub: game.desc[UI.lang]
       });
     }
+    UI.showControls(currentId);
   }
   Audio.sfx('click');
 }
@@ -161,17 +184,19 @@ function toggleMute() {
   UI.setMuted(muted);
   if (!muted) {
     Audio.unlock();
-    Audio.startMusic(currentId ? (currentId === 'dj' ? 'dj' : 'runner') : 'hub');
+    Audio.startMusic(currentId ? (MUSIC_FOR_GAME[currentId] || 'hub') : 'hub');
     Audio.sfx('click');
   }
 }
 
 function showInfo() {
-  UI.showOverlay(UI.infoHtml(), { kind: 'info' });
+  resetConfirm = false;
+  UI.showOverlay(UI.infoHtml(false), { kind: 'info' });
   Audio.sfx('click');
 }
 
 function showPagella() {
+  resetConfirm = false;
   UI.showOverlay(UI.pagellaHtml(), { kind: 'pagella' });
   Audio.sfx('click');
 }
@@ -179,6 +204,24 @@ function showPagella() {
 function showOutfit() {
   UI.showOverlay(UI.outfitHtml(), { kind: 'outfit' });
   Audio.sfx('click');
+}
+
+function bindInstantButton(container, handler) {
+  if (!container) return;
+  container.addEventListener('pointerdown', (event) => {
+    const btn = event.target.closest('button');
+    if (!btn) return;
+    event.preventDefault();
+    Audio.unlock();
+    handler(btn);
+  });
+  container.addEventListener('click', (event) => {
+    if (event.detail !== 0) return; // Already handled by pointerdown
+    const btn = event.target.closest('button');
+    if (!btn) return;
+    Audio.unlock();
+    handler(btn);
+  });
 }
 
 function bindUi() {
@@ -189,8 +232,9 @@ function bindUi() {
   document.getElementById('outfitBtn').addEventListener('click', showOutfit);
   document.getElementById('pagellaBtn').addEventListener('click', showPagella);
   document.getElementById('ghPause').addEventListener('click', pauseGame);
-  document.getElementById('actionBtn').addEventListener('click', () => {
-    if (active && !paused) active.action('stop');
+
+  bindInstantButton(document.getElementById('actionBar'), () => {
+    if (active && !paused && !gameOver) active.action('stop');
   });
 
   document.getElementById('hub').addEventListener('click', (event) => {
@@ -198,18 +242,18 @@ function bindUi() {
     if (card) openGame(card.getAttribute('data-game'));
   });
 
-  document.getElementById('runnerControls').addEventListener('click', (event) => {
-    const btn = event.target.closest('button');
-    if (!btn || !active || paused) return;
+  bindInstantButton(document.getElementById('runnerControls'), (btn) => {
+    if (!active || paused || gameOver) return;
     if (btn.id === 'ctrlLeft') active.action('left');
     else if (btn.id === 'ctrlRight') active.action('right');
     else if (btn.id === 'ctrlJump') active.action('jump');
+    else if (btn.id === 'ctrlThrow') active.action('throw');
   });
 
-  document.getElementById('djControls').addEventListener('click', (event) => {
-    const btn = event.target.closest('[data-lane]');
-    if (!btn || !active || paused) return;
-    active.action('lane' + btn.getAttribute('data-lane'));
+  bindInstantButton(document.getElementById('djControls'), (btn) => {
+    if (!active || paused || gameOver) return;
+    const lane = btn.getAttribute('data-lane');
+    if (lane !== null) active.action('lane' + lane);
   });
 
   document.getElementById('overlay').addEventListener('click', (event) => {
@@ -224,10 +268,26 @@ function bindUi() {
     }
     if (!actionBtn) return;
     const action = actionBtn.getAttribute('data-action');
-    if (action === 'close') UI.hideOverlay();
-    else if (action === 'resume') resumeGame();
-    else if (action === 'hub') quitToHub();
-    else if (action === 'retry') retryGame();
+    if (action === 'close') {
+      resetConfirm = false;
+      UI.hideOverlay();
+    } else if (action === 'resume') {
+      resumeGame();
+    } else if (action === 'hub') {
+      quitToHub();
+    } else if (action === 'retry') {
+      retryGame();
+    } else if (action === 'reset-arm') {
+      resetConfirm = true;
+      UI.showOverlay(UI.infoHtml(true), { kind: 'info' });
+    } else if (action === 'reset-confirm') {
+      Save.reset();
+      resetConfirm = false;
+      UI.updateHub();
+      UI.updateOutfitLabel();
+      UI.hideOverlay();
+      UI.toast(t('toast.reset'));
+    }
     Audio.sfx('click');
   });
 
@@ -238,19 +298,21 @@ function bindUi() {
 
   canvas.addEventListener('pointerdown', (event) => {
     Audio.unlock();
-    if (!active || paused) return;
+    if (!active || paused || gameOver) return;
     down = true;
     startX = event.clientX;
     startY = event.clientY;
     if (active.pointerDown) active.pointerDown(event.clientX, event.clientY);
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!active || paused || !down) return;
+    if (!active || paused || gameOver) return;
+    if (active.pointerHover) active.pointerHover(event.clientX, event.clientY);
+    if (!down) return;
     if (active.pointerMove) active.pointerMove(event.clientX, event.clientY);
   });
   canvas.addEventListener('pointerup', (event) => {
-    if (!active || paused) return;
-    if (active.pointerUp) {
+    if (!active || paused || gameOver) { down = false; return; }
+    if (down && active.pointerUp) {
       active.pointerUp(event.clientX, event.clientY, event.clientX - startX, event.clientY - startY);
     }
     down = false;
@@ -258,21 +320,34 @@ function bindUi() {
   canvas.addEventListener('pointercancel', () => { down = false; });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' || event.key === 'KeyP') {
+    if (event.key === 'Escape' || event.code === 'KeyP') {
       if (UI.overlayVisible()) {
-        if (paused) resumeGame();
-        else UI.hideOverlay();
-      } else if (active) {
+        const kind = UI.overlayKind();
+        if (paused || kind === 'pause') {
+          resumeGame();
+        } else if (kind === 'results') {
+          quitToHub();
+        } else {
+          resetConfirm = false;
+          UI.hideOverlay();
+        }
+      } else if (active && !gameOver) {
         pauseGame();
       }
       event.preventDefault();
       return;
     }
-    if (!active || paused) return;
+    if (!active || paused || gameOver) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(event.code)) {
       event.preventDefault();
     }
     active.key && active.key(event.code);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && active && !paused && !gameOver) {
+      pauseGame();
+    }
   });
 
   document.addEventListener('pointerdown', function unlock() {
@@ -280,6 +355,19 @@ function bindUi() {
     if (!active) Audio.startMusic('hub');
     document.removeEventListener('pointerdown', unlock);
   }, { once: true });
+}
+
+function initSnow(w, h) {
+  snowW = w;
+  snow = Array.from({ length: 44 }, (_, i) => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: i < 8 ? 10 + Math.random() * 14 : 1.1 + Math.random() * 2.5,
+    v: i < 8 ? 5 + Math.random() * 8 : 14 + Math.random() * 28,
+    p: Math.random() * 6.28,
+    bokeh: i < 8,
+    color: i % 3 === 0 ? '#d9a441' : i % 3 === 1 ? '#f7ecd8' : '#a81d2a'
+  }));
 }
 
 function drawHub(dt) {
@@ -293,21 +381,25 @@ function drawHub(dt) {
     Renderer.ctx.fillStyle = '#2a1710';
     Renderer.ctx.fillRect(0, 0, w, h);
   }
-  Renderer.vignette(0.16, 0.44);
+  Renderer.vignette(0.18, 0.46);
   const ctx = Renderer.ctx;
-  if (!snow.length) {
-    snow = Array.from({ length: 46 }, () => ({
-      x: Math.random() * w, y: Math.random() * h,
-      r: 1 + Math.random() * 2.6, v: 10 + Math.random() * 26, p: Math.random() * 6.28
-    }));
+  if (!snow.length || Math.abs(snowW - w) > 220) {
+    initSnow(w, h);
   }
   ctx.save();
   for (const s of snow) {
     s.y += s.v * dt;
-    s.x += Math.sin(hubTime + s.p) * 0.18;
-    if (s.y > h + 4) { s.y = -4; s.x = Math.random() * w; }
-    ctx.globalAlpha = 0.25 + Math.random() * 0.25;
-    ctx.fillStyle = '#f7ecd8';
+    s.x += Math.sin(hubTime * 0.9 + s.p) * (s.bokeh ? 6 : 14) * dt;
+    if (s.y > h + s.r + 6) { s.y = -s.r - 6; s.x = Math.random() * w; }
+    if (s.x < -s.r) s.x = w + s.r;
+    if (s.x > w + s.r) s.x = -s.r;
+    if (s.bokeh) {
+      ctx.globalAlpha = 0.08 + Math.sin(hubTime * 1.4 + s.p) * 0.04;
+      ctx.fillStyle = s.color;
+    } else {
+      ctx.globalAlpha = 0.28 + Math.sin(hubTime * 2.2 + s.p) * 0.16;
+      ctx.fillStyle = '#f7ecd8';
+    }
     ctx.beginPath();
     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
     ctx.fill();
@@ -349,7 +441,9 @@ function boot() {
   bindUi();
 
   Assets.onProgress((pct) => {
-    const text = UI.lang === 'it' ? (pct < 0.35 ? 'APPARECCHIAMO LA TAVOLA…' : pct < 0.72 ? 'SCALDATE LE SEDIE…' : 'APRIAMO IL PANETTONE…') : (pct < 0.35 ? 'SETTING THE TABLE…' : pct < 0.72 ? 'WARMING THE CHAIRS…' : 'OPENING THE PANETTONE…');
+    const text = UI.lang === 'it'
+      ? (pct < 0.35 ? 'APPARECCHIAMO LA TAVOLA…' : pct < 0.72 ? 'SCALDATE LE SEDIE…' : 'APRIAMO IL PANETTONE…')
+      : (pct < 0.35 ? 'SETTING THE TABLE…' : pct < 0.72 ? 'WARMING THE CHAIRS…' : 'OPENING THE PANETTONE…');
     UI.setLoading(pct, text);
   });
 
@@ -380,7 +474,7 @@ function boot() {
           if (active && currentId) endGame(currentId, { score, medalScore: score });
         }
       };
-    }, 250);
+    }, 220);
   });
 }
 
