@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-lcd="green">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c10">
+  <meta name="description" content="DUMB//PHONE — a tiny monochrome feature phone in your browser: T9 SMS, contacts, calls, Snake, clock/alarm, calculator, settings and a battery that actually drains. Offline PWA, no network.">
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/dumb-phone/">
+  <title>DUMB//PHONE — Classic Feature Phone</title>
+  <link rel="stylesheet" href="./css/app.css">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+  <a class="portfolio-link" href="../../projects.html">← Projects</a>
+  <h1 class="sr-only">DUMB//PHONE</h1>
+
+  <main class="stage">
+    <div class="phone" id="phone" data-screen="boot">
+      <div class="phone-top">
+        <span class="speaker" aria-hidden="true"></span>
+        <span class="brand">DUMB<b>//</b>PHONE</span>
+        <span class="led" id="led" aria-hidden="true"></span>
+      </div>
+
+      <section class="lcd" id="lcd" aria-label="Phone screen">
+        <div class="status" aria-hidden="true">
+          <span class="signal"><i></i><i></i><i></i><i></i></span>
+          <span class="alarm-icon" id="alarmIcon">◷</span>
+          <span class="battery" id="battery"><i id="batteryFill"></i><b id="batteryText">84</b></span>
+          <span class="clock" id="statusClock">00:00</span>
+        </div>
+        <div class="lcd-body" id="screen" aria-live="polite"></div>
+        <div class="softbar" aria-hidden="true">
+          <span id="softLeft">Power</span>
+          <span id="softCenter">OK</span>
+          <span id="softRight"></span>
+        </div>
+      </section>
+
+      <nav class="nav" aria-label="Phone navigation">
+        <button class="softkey" id="btnSoftLeft" type="button" aria-label="Left soft key">
+          <span class="soft-dot" aria-hidden="true"></span>
+          <span id="btnSoftLeftLabel">Menu</span>
+        </button>
+        <div class="dpad" aria-label="Direction pad">
+          <button class="dpad-btn up" id="btnUp" type="button" aria-label="Up">▲</button>
+          <button class="dpad-btn left" id="btnLeft" type="button" aria-label="Left">◀</button>
+          <button class="dpad-btn ok" id="btnCenter" type="button" aria-label="OK">OK</button>
+          <button class="dpad-btn right" id="btnRight" type="button" aria-label="Right">▶</button>
+          <button class="dpad-btn down" id="btnDown" type="button" aria-label="Down">▼</button>
+        </div>
+        <button class="softkey" id="btnSoftRight" type="button" aria-label="Right soft key">
+          <span id="btnSoftRightLabel">Back</span>
+          <span class="soft-dot" aria-hidden="true"></span>
+        </button>
+      </nav>
+
+      <div class="keypad" aria-label="Numeric keypad">
+        <button class="key" type="button" data-key="1"><b>1</b><small>.,?!</small></button>
+        <button class="key" type="button" data-key="2"><b>2</b><small>ABC</small></button>
+        <button class="key" type="button" data-key="3"><b>3</b><small>DEF</small></button>
+        <button class="key" type="button" data-key="4"><b>4</b><small>GHI</small></button>
+        <button class="key" type="button" data-key="5"><b>5</b><small>JKL</small></button>
+        <button class="key" type="button" data-key="6"><b>6</b><small>MNO</small></button>
+        <button class="key" type="button" data-key="7"><b>7</b><small>PQRS</small></button>
+        <button class="key" type="button" data-key="8"><b>8</b><small>TUV</small></button>
+        <button class="key" type="button" data-key="9"><b>9</b><small>WXYZ</small></button>
+        <button class="key" type="button" data-key="*"><b>*</b><small>SYM</small></button>
+        <button class="key" type="button" data-key="0"><b>0</b><small>SPACE</small></button>
+        <button class="key" type="button" data-key="#"><b>#</b><small>CAPS</small></button>
+      </div>
+
+      <div class="call-row">
+        <button class="call-key" id="btnCall" type="button" aria-label="Call">✆</button>
+        <span class="phone-mic" aria-hidden="true"></span>
+        <button class="end-key" id="btnEnd" type="button" aria-label="End or back">✕</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    }
+  </script>
+</body>
+</html>

@@ -3561,6 +3561,26 @@
       "pwa": null
     },
     {
+      "id": "dumb-phone",
+      "type": "project",
+      "title": "DUMB//PHONE — Classic Feature Phone",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-05",
+      "url": "projects/dumb-phone/index.html",
+      "dir": "projects/dumb-phone",
+      "source": "projects/dumb-phone/version.json",
+      "readme": "projects/dumb-phone/README.md",
+      "changelog": "projects/dumb-phone/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/dumb-phone/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/dumb-phone/manifest.webmanifest",
+        "serviceWorker": "projects/dumb-phone/sw.js"
+      }
+    },
+    {
       "id": "e-commerce-platform",
       "type": "project",
       "title": "E-Commerce Platform",

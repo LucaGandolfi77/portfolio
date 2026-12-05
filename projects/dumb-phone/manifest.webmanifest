@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "DUMB//PHONE — Classic Feature Phone",
+  "short_name": "DUMB//PHONE",
+  "description": "A tiny monochrome feature phone in your browser: T9 SMS, contacts, calls, Snake, clock, calculator and settings. Offline PWA.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#08090d",
+  "theme_color": "#0b0c10",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["entertainment", "utilities", "simulation"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
