@@ -2476,6 +2476,26 @@
       }
     },
     {
+      "id": "spoon-river",
+      "type": "game",
+      "title": "Spoon River: Voices on the Hill",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-05",
+      "url": "games/spoon-river/",
+      "dir": "games/spoon-river",
+      "source": "games/spoon-river/version.json",
+      "readme": "games/spoon-river/README.md",
+      "changelog": "games/spoon-river/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/spoon-river/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/spoon-river/manifest.webmanifest",
+        "serviceWorker": "games/spoon-river/sw.js"
+      }
+    },
+    {
       "id": "stanza9",
       "type": "game",
       "title": "STANZA 9 — L'albergo dei ricordi",

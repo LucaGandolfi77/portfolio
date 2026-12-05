@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141929">
+  <meta name="description" content="Walk with a glowing brass lantern among 23 Blender-sculpted tombs of Edgar Lee Masters' Spoon River Anthology (1915). Read authentic English poems, uncover linked lives, and light vigil candles. Offline 3D PWA.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Spoon River: Voices on the Hill</title>
+</head>
+<body>
+  <canvas id="view" aria-label="3D view of Oak Hill Cemetery in Spoon River"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <!-- Title Screen Overlay -->
+  <main id="title-screen" class="overlay">
+    <div class="title-card">
+      <p class="eyebrow">Edgar Lee Masters · 1915</p>
+      <h1>Spoon River</h1>
+      <p class="subtitle">Voices on the Hill</p>
+      <blockquote class="epigraph">
+        “All, all are sleeping, sleeping, sleeping on the hill.”
+      </blockquote>
+      <p class="lede">
+        Carry your brass lantern along the autumn paths of Oak Hill Cemetery. Approach twenty-three carved monuments—from Anne Rutledge beneath the weeds to George Gray’s marble boat with its furled sail—and hear the unvarnished English poems of Spoon River.
+      </p>
+      <p id="loading" class="loading-note">Carving monuments &amp; lighting the lantern…</p>
+      <div class="title-actions">
+        <button type="button" id="start-btn" class="btn primary big" disabled>Preparing the Hill…</button>
+      </div>
+      <p class="controls-hint">
+        Walk: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows / Click ground · Orbit: Drag · Read: <kbd>E</kbd> or Tap tomb · Map: <kbd>M</kbd>
+      </p>
+      <footer class="title-footer">
+        <a href="../../games.html">← Back to Games Archive</a>
+        <span>100% Offline 3D PWA · Blender &amp; Three.js</span>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Live In-Game HUD -->
+  <div id="hud" hidden>
+    <header class="hud-top">
+      <div class="hud-pill hud-brand">
+        <strong id="hud-district">The Hill Gate &amp; Old Row</strong>
+        <span id="hud-count">0 / 23 Voices</span>
+      </div>
+      <div class="hud-controls">
+        <button type="button" id="btn-map" class="hud-btn" title="Map &amp; Journal [M]">🗺 Map &amp; Journal</button>
+        <button type="button" id="btn-atmo" class="hud-btn" title="Switch Time of Day">🌆 Dusk</button>
+        <button type="button" id="btn-sound" class="hud-btn" aria-pressed="true" title="Toggle Ambient Audio">🔊 Sound</button>
+      </div>
+    </header>
+
+    <div id="guide-banner" class="guide-banner" hidden role="status">
+      <span class="guide-spark" aria-hidden="true">✦</span>
+      <span id="guide-label"></span>
+      <button type="button" id="guide-clear" aria-label="Stop lantern guide">✕</button>
+    </div>
+
+    <button type="button" id="prompt" class="tomb-prompt" hidden>
+      <span class="prompt-icon" aria-hidden="true">🕯</span>
+      <span class="prompt-text">
+        <strong id="prompt-name">The Hill</strong>
+        <small id="prompt-sub">Read Epitaph [E]</small>
+      </span>
+    </button>
+
+    <p id="toast" class="toast" hidden role="status" aria-live="polite"></p>
+  </div>
+
+  <!-- Mobile Virtual Thumbstick -->
+  <div id="stick" hidden aria-hidden="true"><div id="knob"></div></div>
+
+  <!-- Carved-Stone & Parchment Epitaph Reader -->
+  <div id="reader" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="reader-title">
+    <article class="reader-card">
+      <header class="reader-head">
+        <div>
+          <span id="reader-district" class="pill">Oak Hill</span>
+          <h2 id="reader-title">George Gray</h2>
+          <p id="reader-epithet" class="epithet">The Boat with a Furled Sail</p>
+        </div>
+        <button type="button" id="reader-close" class="icon-close" aria-label="Close epitaph">✕</button>
+      </header>
+
+      <div class="reader-scroll">
+        <div class="carved-plaque">
+          <span class="carved-label">Chiseled on the Stone</span>
+          <p id="reader-carved"></p>
+        </div>
+
+        <div class="voice-divider"><span>The Voice Beneath the Hill</span></div>
+
+        <div id="reader-poem" class="poem-body"></div>
+
+        <section class="connections-box" aria-label="Connected voices in Spoon River">
+          <h3>Echoes on the Hill</h3>
+          <div id="reader-links" class="voice-links"></div>
+        </section>
+      </div>
+
+      <footer class="reader-foot">
+        <button type="button" id="reader-candle" class="btn primary">🕯 Leave Candle &amp; Wildflowers</button>
+        <button type="button" id="reader-speak" class="btn">♪ Hear Voice</button>
+      </footer>
+    </article>
+  </div>
+
+  <!-- Map & Journal of Oak Hill -->
+  <div id="journal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="journal-title">
+    <div class="journal-card">
+      <header class="journal-head">
+        <div>
+          <h2 id="journal-title">Chronicle of Oak Hill</h2>
+          <p id="journal-progress" class="muted">0 of 23 Voices Heard</p>
+        </div>
+        <button type="button" id="journal-close" class="icon-close" aria-label="Close journal">✕</button>
+      </header>
+
+      <nav class="journal-tabs" role="tablist">
+        <button type="button" role="tab" data-jtab="map" aria-selected="true" class="active">Cemetery Map</button>
+        <button type="button" role="tab" data-jtab="voices" aria-selected="false">Threads &amp; Voices</button>
+      </nav>
+
+      <div id="jtab-map" class="jtab">
+        <div class="map-wrap">
+          <svg id="hill-map" viewBox="0 0 420 420" role="img" aria-label="Interactive map of Oak Hill Cemetery"></svg>
+        </div>
+        <div id="map-detail" class="map-detail"></div>
+      </div>
+
+      <div id="jtab-voices" class="jtab" hidden>
+        <section class="journal-scroll">
+          <h3 class="section-label">Interwoven Stories of Spoon River</h3>
+          <div id="threads-list" class="threads-list"></div>
+          <h3 class="section-label">All Monuments by District</h3>
+          <div id="voices-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
