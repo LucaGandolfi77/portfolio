@@ -55,3 +55,12 @@ export async function creaturePortrait(type, boss) {
   }
   return done.get(type);
 }
+
+const icons = new Map();
+export async function abilityPortrait(id) {
+  if (!icons.has(id)) {
+    const geo = (await geometries('abilities'))[id];
+    icons.set(id, geo ? shoot([geo], 128, 128, [0.35, 1, 0.8], 0.04, 0.84) : '');
+  }
+  return icons.get(id);
+}

@@ -13,6 +13,8 @@ import { createJuice } from './ui/juice.js';
 import { createGovernor } from './render/quality.js';
 import { unlock, setVolumes, suspend, play, music } from './audio/sound.js';
 import { CREW_COST, ACHIEVEMENTS } from './data/meta.js';
+import { ABILITIES, UNLOCK } from './data/abilities.js';
+import { abilityState } from './sim/abilities.js';
 import { DEFAULT_SAVE, migrate, bonuses, unlockCrew, applyRun, checkAchievements } from './meta/save.js';
 import { renderShipyard, renderBestiary, renderTrophies } from './ui/harbor.js';
 
@@ -68,6 +70,39 @@ function resize() {
 }
 addEventListener('resize', resize);
 
+/* ---------- ability buttons ---------- */
+function abilityIcon(id, img) {
+  import('./render/portraits.js').then(m => m.abilityPortrait(id)).then(url => { if (url) img.src = url; }).catch(err => console.warn('icon', err.message));
+}
+function buildAbilityBar() {
+  $('abilities').replaceChildren(...run.abilities.map((a, i) => {
+    const b = document.createElement('button'), img = document.createElement('img');
+    b.type = 'button';
+    b.className = 'ability';
+    img.alt = '';
+    abilityIcon(a.def.id, img);
+    b.append(img, document.createElement('i'), document.createElement('b'), document.createElement('small'));
+    /* react on touch down, so a second thumb works while the first one steers */
+    b.addEventListener('pointerdown', ev => { ev.preventDefault(); input.queueCast(i); });
+    b.addEventListener('click', ev => { if (ev.detail === 0) input.queueCast(i); });
+    return b;
+  }));
+}
+function updateAbilityBar() {
+  $('manabar').firstElementChild.style.width = `${(run.mana / run.maxMana) * 100}%`;
+  [...$('abilities').children].forEach((b, i) => {
+    const a = run.abilities[i], state = abilityState(run, i);
+    const total = a.def.cd * run.stats.cooldown;
+    b.dataset.state = state;
+    b.setAttribute('aria-label', t(`abilities.${a.def.id}.name`));
+    b.children[1].style.setProperty('--cd', state === 'cooldown' ? (a.cd / total).toFixed(3) : '0');
+    const mid = state === 'locked' ? `🔒${a.unlock}` : state === 'cooldown' ? String(Math.ceil(a.cd)) : '';
+    if (b.children[2].textContent !== mid) b.children[2].textContent = mid;
+    const cost = String(a.def.mana);
+    if (b.children[3].textContent !== cost) b.children[3].textContent = cost;
+  });
+}
+
 /* ---------- menu ---------- */
 function fmt(sec) { const s = Math.floor(sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 
@@ -116,6 +151,16 @@ function renderMenu() {
   $('crew-info').innerHTML = `<p><b>${c.name} “${c.title}”</b>${aboard(c.id) ? '' : ` · ${t('locked')}`}</p>
     <p>${WEAPONS[c.weapon] ? `${WEAPONS[c.weapon].icon} ${t(`weapons.${c.weapon}.name`)} · ` : ''}${t(`passives.${c.passive}`)}</p>
     ${ULTS[c.ult] ? `<p>✨ ${ult}: ${t(`ults.${c.ult}.desc`)}</p>` : ''}`;
+  $('crew-info').append(...ABILITIES[c.id].map((a, i) => {
+    const row = document.createElement('div'), img = document.createElement('img'), text = document.createElement('span'), name = document.createElement('b');
+    row.className = 'skill';
+    img.alt = '';
+    abilityIcon(a.id, img);
+    name.textContent = t(`abilities.${a.id}.name`);
+    text.append(name, ` · ${t('abilityAt', { n: UNLOCK[i] })} · ${a.mana} ${t('mana')} · ${a.cd}s`, document.createElement('br'), t(`abilities.${a.id}.desc`));
+    row.append(img, text);
+    return row;
+  }));
   if (!aboard(c.id)) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -172,6 +217,8 @@ async function start() {
   juice.clear();
   unlock();
   music(save.island);
+  buildAbilityBar();
+  updateAbilityBar();
   resize();
   $('ult').querySelector('span').textContent = run.crew.icon;
   for (const id of ['menu', 'end', 'pause', 'levelup']) $(id).hidden = true;
@@ -381,6 +428,7 @@ function frame(now) {
     announce();
     if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').hidden = true; }
     updateHud(false);
+    updateAbilityBar();
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').style.opacity = 0; }
   }
   const moving = mode === 'play' || mode === 'ending' || mode === 'attract' ? dt : 0;

@@ -4,6 +4,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-05
+
+Non ancora provata su dispositivi reali.
+
+### Added
+
+- Tre abilità ricaricabili per ogni personaggio (24 in tutto), con mana, tempi di ricarica e un modello Blender ciascuna; si sbloccano ai livelli 1, 3 e 6.
+- Pulsanti abilità, barra del mana e descrizione delle abilità nel menu.
+
+### Changed
+
+- L'Ultimate si lancia con Spazio o R (E ora lancia un'abilità).
+
 ## [0.9.0] - 2026-12-05
 
 Fase P5: rifinitura. Non ancora provata su dispositivi reali.

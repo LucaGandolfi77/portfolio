@@ -4,7 +4,7 @@ import { FX } from '../sim/run.js';
 import { ENEMIES, ENEMY_TYPES } from '../data/islands.js';
 import { play } from '../audio/sound.js';
 
-const SOUND = { [FX.pop]: 'pop', [FX.hit]: 'hit', [FX.blast]: 'blast', [FX.slam]: 'slam', [FX.levelup]: 'levelup', [FX.hurt]: 'hurt', [FX.quake]: 'blast', [FX.evolve]: 'evolve', [FX.shoot]: 'shoot', [FX.bolt]: 'bolt', [FX.ult]: 'ult', [FX.heal]: 'heal', [FX.warn]: 'warn' };
+const SOUND = { [FX.pop]: 'pop', [FX.hit]: 'hit', [FX.blast]: 'blast', [FX.slam]: 'slam', [FX.levelup]: 'levelup', [FX.hurt]: 'hurt', [FX.quake]: 'blast', [FX.evolve]: 'evolve', [FX.shoot]: 'shoot', [FX.bolt]: 'bolt', [FX.ult]: 'ult', [FX.heal]: 'heal', [FX.warn]: 'warn', [FX.cast]: 'cast' };
 const MAX = 48;
 
 export function createJuice(canvas, flashEl, settings) {

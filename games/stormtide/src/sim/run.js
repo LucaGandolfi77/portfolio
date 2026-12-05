@@ -5,10 +5,11 @@ import { createGrid } from './grid.js';
 import { ENEMIES, ENEMY_TYPES, ISLANDS } from '../data/islands.js';
 import { WEAPONS, RELICS, EVOLUTIONS, MAX_WEAPONS, MAX_RELICS, RELIC_MAX, FILLERS } from '../data/gear.js';
 import { crewById, ULTS } from '../data/crew.js';
+import { initAbilities, castAbility, updateAbilities, buffSum, ghosted } from './abilities.js';
 
 export const STEP = 1 / 60;
 export const CAP = { enemies: 640, shots: 400, gems: 700, fx: 320, zones: 96, allies: 16, hazards: 220, marks: 24 };
-export const FX = { pop: 0, hit: 1, blast: 2, slam: 3, levelup: 4, hurt: 5, quake: 6, evolve: 7, shoot: 8, bolt: 9, ult: 10, heal: 11, warn: 12 };
+export const FX = { pop: 0, hit: 1, blast: 2, slam: 3, levelup: 4, hurt: 5, quake: 6, evolve: 7, shoot: 8, bolt: 9, ult: 10, heal: 11, warn: 12, cast: 13 };
 export const SHOT = { ball: 0, storm: 1, cannon: 2, crescent: 3, pan: 4, harpoon: 5 };
 export const ZONE = { ink: 0, fire: 1, puddle: 2, mine: 3 };
 export const ALLY = { turret: 0, phantom: 1 };
@@ -73,6 +74,7 @@ export function createRun({ seed = 1, crew = 'marla', island = 'shoals', duratio
   };
   addWeapon(s, c.weapon);
   recalc(s);
+  initAbilities(s);
   return s;
 }
 
@@ -201,7 +203,7 @@ function weighted(s, mix) {
 export function hitEnemy(s, i, base, kx = 0, ky = 0) {
   const e = s.enemies;
   if (e.dead[i]) return;
-  let dmg = base * s.stats.might;
+  let dmg = base * s.stats.might * (1 + buffSum(s, 'might'));
   const crit = s.rng.next() < 0.05 + (s.crew.passive === 'stillCrit' && s.still > 0.4 ? 0.3 : 0);
   if (crit) dmg *= 2;
   if (crit && s.crew.passive === 'critPuddles' && s.puddleCd <= 0) {
@@ -416,8 +418,9 @@ function farthestEnemy(s, maxD) {
 
 /* ---------- weapons ---------- */
 
-function updateWeapons(s, dt) {
+function updateWeapons(s, step_) {
   const p = s.player, st = s.stats, e = s.enemies;
+  const dt = step_ * (1 + buffSum(s, 'haste'));
   for (const w of s.weapons) {
     const def = WEAPONS[w.id], L = wstat(w);
     if (def.kind === 'orbit') {
@@ -630,8 +633,12 @@ function mark(s, x, y, r, delay, damage) {
 
 function hurtPlayer(s, raw) {
   const p = s.player;
-  if (p.hurt > 0) return;
-  const dmg = Math.max(1, raw - s.stats.armor);
+  if (p.hurt > 0 || ghosted(s)) return;
+  let dmg = Math.max(1, raw - s.stats.armor);
+  /* a shield takes the blow first */
+  const soaked = Math.min(s.shield, dmg);
+  s.shield -= soaked;
+  dmg -= soaked;
   p.hp -= dmg;
   p.hurt = 0.5;
   emit(s, FX.hurt, p.x, p.y, dmg);
@@ -782,10 +789,7 @@ function updateEnemies(s, dt) {
       dx = p.x - e.x[i]; dy = p.y - e.y[i];
       const rr = r + PLAYER_R;
       if (dx * dx + dy * dy < rr * rr) {
-        const dmg = Math.max(1, def.damage * dmgScale - s.stats.armor);
-        p.hp -= dmg;
-        p.hurt = 0.5;
-        emit(s, FX.hurt, p.x, p.y, dmg);
+        hurtPlayer(s, def.damage * dmgScale);
       }
     }
   }
@@ -897,6 +901,13 @@ function updateUlt(s, dt) {
   if (u.t <= 0) s.ult = null;
 }
 
+/* what abilities are allowed to touch */
+const API = {
+  FX, emit, areaHit, hitEnemy,
+  defOf: type => DEFS[type],
+  shoot: (s, x, y, vx, vy, damage, pierce) => spawnShot(s, SHOT.ball, x, y, vx, vy, damage, pierce, 0.8),
+};
+
 /* ---------- level-up cards ---------- */
 
 export function makeOffer(s) {
@@ -973,8 +984,8 @@ export function step(s, input, dt = STEP) {
   s.still = p.moving ? 0 : s.still + dt;
   s.puddleCd -= dt;
   if (p.moving) { p.fx = mx / Math.max(len, 1e-4); p.fy = my / Math.max(len, 1e-4); }
-  p.x += mx * st.speed * dt;
-  p.y += my * st.speed * dt;
+  const speed = st.speed * (1 + buffSum(s, 'speed'));
+  if (!s.dash) { p.x += mx * speed * dt; p.y += my * speed * dt; }
   p.hurt -= dt;
   p.ultFlash = Math.max(0, p.ultFlash - dt);
   if (st.regen) p.hp = Math.min(p.maxHp, p.hp + st.regen * dt);
@@ -984,6 +995,8 @@ export function step(s, input, dt = STEP) {
   s.grid.clear();
   for (let i = 0; i < e.n; i++) s.grid.insert(i, e.x[i], e.y[i]);
   if (input?.ult && p.ult >= p.ultMax && !s.ult) ultimate(s);
+  if (input?.cast) for (let i = 0; i < 3; i++) if (input.cast & (1 << i)) castAbility(s, i, API);
+  updateAbilities(s, API, dt);
   updateEnemies(s, dt);
   updateWeapons(s, dt);
   updateShots(s, dt);

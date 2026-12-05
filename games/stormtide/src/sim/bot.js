@@ -1,6 +1,6 @@
 /* A simple autopilot: runs from crowds, grabs nearby gems, fires the ultimate
    when surrounded. Used by tests, by the attract-mode demo and by benchmarks. */
-const out = { x: 0, y: 0, ult: false };
+const out = { x: 0, y: 0, ult: false, cast: 0 };
 
 export function botInput(s) {
   const p = s.player, e = s.enemies, g = s.gems;
@@ -54,6 +54,12 @@ export function botInput(s) {
   const len = Math.hypot(fx, fy) || 1;
   out.x = fx / len; out.y = fy / len;
   out.ult = close >= 6;
+  /* abilities: whenever there is something worth hitting; heals and shields when hurt */
+  out.cast = 0;
+  s.abilities.forEach((a, i) => {
+    const save = a.def.heal || a.def.shield || a.def.ghost;
+    if (save ? p.hp < p.maxHp * 0.65 : seen >= 5 || s.boss) out.cast |= 1 << i;
+  });
   return out;
 }
 

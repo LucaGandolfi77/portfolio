@@ -111,6 +111,29 @@ button:disabled { opacity: 0.45; cursor: default; }
 .seg button { background: var(--card); border: 2px solid transparent; font-size: 0.85rem; }
 .seg button[aria-pressed="true"] { border-color: var(--gold); }
 
+/* ---------- abilities ---------- */
+#hpbar { bottom: calc(22px + env(safe-area-inset-bottom)); }
+#manabar { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); width: min(320px, 60vw); height: 9px; transform: translateX(-50%); border-radius: 8px; background: rgba(6, 25, 42, 0.75); overflow: hidden; }
+#manabar i { display: block; height: 100%; background: linear-gradient(90deg, #2f7dff, #6fd8ff); }
+.ability { position: absolute; width: 64px; height: 64px; border-radius: 50%; padding: 0; overflow: hidden; background: radial-gradient(circle at 50% 35%, #2a6a8a, #0b2a3f); border: 2px solid #6fd8ff; touch-action: manipulation; }
+.ability img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.ability i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(3, 14, 24, 0.82) calc(var(--cd, 0) * 1turn), transparent 0); }
+.ability b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.15rem; text-shadow: 0 2px 3px #000; }
+.ability small { position: absolute; left: 0; right: 0; bottom: 1px; font-size: 0.66rem; font-weight: 800; color: #bfeaff; text-shadow: 0 1px 2px #000; }
+.ability[data-state="locked"], .ability[data-state="mana"] { border-color: #5a6a7a; }
+.ability[data-state="locked"] img { filter: grayscale(1) brightness(0.4); }
+.ability[data-state="mana"] img { filter: grayscale(0.7) brightness(0.6) sepia(0.3) hue-rotate(180deg); }
+.ability[data-state="ready"] { box-shadow: 0 0 12px rgba(111, 216, 255, 0.8); }
+.ability:nth-child(1) { right: calc(120px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
+.ability:nth-child(2) { right: calc(100px + env(safe-area-inset-right)); bottom: calc(114px + env(safe-area-inset-bottom)); }
+.ability:nth-child(3) { right: calc(28px + env(safe-area-inset-right)); bottom: calc(138px + env(safe-area-inset-bottom)); }
+#hint { bottom: calc(220px + env(safe-area-inset-bottom)); margin: 0 20px; }
+#bossbar { bottom: calc(214px + env(safe-area-inset-bottom)); }
+.info .skill { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.info .skill img { width: 48px; height: 48px; flex: none; border-radius: 50%; background: #0b2a3f; }
+.info .skill span { font-size: 0.82rem; line-height: 1.25; }
+@media (max-height: 520px) { #bossbar { bottom: calc(40px + env(safe-area-inset-bottom)); width: 40vw; } }
+
 /* ---------- modals ---------- */
 .modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(4, 18, 30, 0.6); padding: 16px; z-index: 5; }
 .panel { background: linear-gradient(180deg, #10405c, #0b2a3f); border: 2px solid rgba(242, 193, 78, 0.6); border-radius: 20px; padding: 18px; width: min(560px, 100%); max-height: 100%; overflow-y: auto; text-align: center; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); }

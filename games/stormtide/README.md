@@ -1,7 +1,7 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.9.0`<br>
+**Versione:** `0.10.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-05
 
@@ -11,7 +11,7 @@ Fasi P0–P5 (suono, impatti, qualità automatica); porto con cantiere, bestiari
 
 ## Versione corrente
 
-`0.9.0`
+`0.10.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -45,6 +45,11 @@ Models (`BLENDER=/path/to/blender` if it is not on the PATH):
 ```bash
 node games/stormtide/scripts/build-models.mjs
 ```
+
+**Abilities:** every captain has three rechargeable abilities (24 in all), each with
+its own Blender model, a mana cost and a cooldown, unlocked at levels 1, 3 and 6. Aim
+is automatic. Keys Q, E, F (or 1, 2, 3), the Ultimate on Space or R; gamepad X, Y, B
+and A. Data in `src/data/abilities.js`, behaviour in `src/sim/abilities.js`.
 
 **P5:** synthesised shanty music and effects (no audio files), damage numbers,
 hit-stop, a hurt flash, four on/off settings and automatic quality. Measured on an

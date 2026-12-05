@@ -64,6 +64,7 @@ const SFX = {
   slam: t => { hiss(sfxBus, t, 0.6, 0.5, 600); tone(sfxBus, t, 90, 0.6, 'sine', 0.45, -55); },
   ult: t => [330, 440, 660, 880].forEach((f, i) => tone(sfxBus, t + i * 0.05, f, 0.25, 'sawtooth', 0.09)),
   hurt: t => { tone(sfxBus, t, 190, 0.18, 'sawtooth', 0.22, -110); hiss(sfxBus, t, 0.1, 0.2, 1200); },
+  cast: t => { tone(sfxBus, t, 300, 0.22, 'sawtooth', 0.1, 620); hiss(sfxBus, t, 0.18, 0.16, 3000, 'bandpass'); },
   heal: t => [523, 784].forEach((f, i) => tone(sfxBus, t + i * 0.07, f, 0.18, 'sine', 0.14)),
   levelup: t => [523, 659, 784, 1047].forEach((f, i) => tone(sfxBus, t + i * 0.07, f, 0.22, 'triangle', 0.16)),
   evolve: t => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(sfxBus, t + i * 0.08, f, 0.35, 'triangle', 0.15)),

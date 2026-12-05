@@ -2,7 +2,9 @@
 export function createInput(zone, stickEl, knobEl) {
   const keys = new Set();
   const state = { x: 0, y: 0, ult: false };
-  let pid = null, ox = 0, oy = 0, sx = 0, sy = 0, ultQueued = false;
+  let pid = null, ox = 0, oy = 0, sx = 0, sy = 0, ultQueued = false, casts = 0;
+  /* abilities are bits 1, 2 and 4 */
+  const CAST_KEYS = { KeyQ: 1, KeyE: 2, KeyF: 4, Digit1: 1, Digit2: 2, Digit3: 4 };
   const R = 56;
 
   zone.addEventListener('pointerdown', ev => {
@@ -37,7 +39,8 @@ export function createInput(zone, stickEl, knobEl) {
 
   addEventListener('keydown', ev => {
     keys.add(ev.code);
-    if (ev.code === 'Space' || ev.code === 'KeyE') { ultQueued = true; ev.preventDefault(); }
+    if (ev.code === 'Space' || ev.code === 'KeyR') { ultQueued = true; ev.preventDefault(); }
+    if (CAST_KEYS[ev.code] && !ev.repeat) casts |= CAST_KEYS[ev.code];
   });
   addEventListener('keyup', ev => keys.delete(ev.code));
   addEventListener('blur', () => keys.clear());
@@ -52,14 +55,17 @@ export function createInput(zone, stickEl, knobEl) {
     if (pad) {
       const gx = pad.axes[0] || 0, gy = pad.axes[1] || 0;
       if (Math.hypot(gx, gy) > 0.18) { x += gx; y += gy; }
-      if (pad.buttons[0]?.pressed || pad.buttons[2]?.pressed) ultQueued = true;
+      if (pad.buttons[0]?.pressed) ultQueued = true;
+      [2, 3, 1].forEach((b, i) => { if (pad.buttons[b]?.pressed) casts |= 1 << i; });
     }
     const len = Math.hypot(x, y);
     if (len > 1) { x /= len; y /= len; }
     state.x = x; state.y = y;
     state.ult = ultQueued;
     ultQueued = false;
+    state.cast = casts;
+    casts = 0;
     return state;
   }
-  return { read, queueUlt() { ultQueued = true; }, reset() { pid = null; sx = sy = 0; stickEl.hidden = true; keys.clear(); } };
+  return { read, queueUlt() { ultQueued = true; }, queueCast(i) { casts |= 1 << i; }, reset() { casts = 0; ultQueued = false; pid = null; sx = sy = 0; stickEl.hidden = true; keys.clear(); } };
 }
