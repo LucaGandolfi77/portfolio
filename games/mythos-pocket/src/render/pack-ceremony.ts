@@ -4,10 +4,13 @@ import { nativeBridge } from '../platform/native-bridge.ts';
 import { synthSfx } from '../audio/synth-sfx.ts';
 import { createCard3D, type Card3DInstance } from './card-3d.ts';
 import { createProceduralPackMesh } from './fallback-meshes.ts';
+import { cloneModelRoot } from './assets.ts';
 import type { SceneManager, SceneSubscriber } from './scene-manager.ts';
+import type { Sanctum } from './sanctum.ts';
 
 export class PackCeremonyController implements SceneSubscriber {
   private manager: SceneManager;
+  private sanctum?: Sanctum;
   private root = new THREE.Group();
   private unsub: () => void;
 
@@ -15,7 +18,10 @@ export class PackCeremonyController implements SceneSubscriber {
     group: THREE.Group;
     tearStrip: THREE.Mesh;
     tearBasePositions: Float32Array;
+    ownGeometry: boolean;
   } | null = null;
+
+  private tray: THREE.Object3D | null = null;
 
   private particles: THREE.Points | null = null;
   private particleVel: Float32Array | null = null;
@@ -32,8 +38,9 @@ export class PackCeremonyController implements SceneSubscriber {
   private onPullComplete?: () => void;
   private onCardShown?: (pull: PackPullCard, index: number, total: number) => void;
 
-  constructor(manager: SceneManager) {
+  constructor(manager: SceneManager, sanctum?: Sanctum) {
     this.manager = manager;
+    this.sanctum = sanctum;
     this.manager.scene.add(this.root);
     this.unsub = this.manager.subscribe(this);
   }
@@ -46,9 +53,48 @@ export class PackCeremonyController implements SceneSubscriber {
     this.revealIndex = -1;
     this.pulls = [];
 
-    this.packObj = createProceduralPackMesh(edition);
+    const modeled = this.createModeledPack(edition);
+    if (modeled) {
+      this.packObj = modeled;
+    } else {
+      const fallback = createProceduralPackMesh(edition);
+      fallback.group.position.set(0, 0.1, 0);
+      this.packObj = { ...fallback, ownGeometry: false };
+    }
     this.packObj.group.position.set(0, 0.1, 0);
+    this.packObj.group.scale.setScalar(0.7);
     this.root.add(this.packObj.group);
+
+    const tray = cloneModelRoot('props', 'pack_tray');
+    if (tray) {
+      tray.position.set(0, -0.52, 0.28);
+      tray.scale.setScalar(0.72);
+      this.tray = tray;
+      this.root.add(tray);
+    }
+  }
+
+  private createModeledPack(edition: PackEdition): {
+    group: THREE.Group;
+    tearStrip: THREE.Mesh;
+    tearBasePositions: Float32Array;
+    ownGeometry: boolean;
+  } | null {
+    const packRoot = cloneModelRoot('packs', `pack_${edition}`);
+    if (!packRoot) return null;
+    const strip = packRoot.getObjectByName(`pack_${edition}_strip`) as THREE.Mesh | undefined;
+    if (!strip || !strip.geometry) return null;
+    // The original GLB geometry stays cached; only this instance can curl.
+    strip.geometry = strip.geometry.clone();
+    const positions = strip.geometry.attributes.position.array as Float32Array;
+    const base = new Float32Array(positions.length);
+    base.set(positions);
+    return {
+      group: packRoot,
+      tearStrip: strip,
+      tearBasePositions: base,
+      ownGeometry: true,
+    };
   }
 
   setTearProgress(progress: number): void {
@@ -98,6 +144,7 @@ export class PackCeremonyController implements SceneSubscriber {
 
     nativeBridge.hapticImpact('heavy');
     synthSfx.playPackBurst();
+    this.sanctum?.react('hoot');
     this.spawnBurstParticles();
 
     if (this.packObj) {
@@ -122,13 +169,14 @@ export class PackCeremonyController implements SceneSubscriber {
 
     const pull = this.pulls[this.revealIndex];
     this.activeCard3D = createCard3D(pull.card, 'standard');
-    this.activeCard3D.group.position.set(0, 0.1, 0.4);
-    this.activeCard3D.group.scale.setScalar(0.75);
+    this.activeCard3D.group.position.set(0, 0.12, 0.4);
+    this.activeCard3D.group.scale.setScalar(0.58);
     this.root.add(this.activeCard3D.group);
 
     if (pull.card.rarity === 'mythic' || pull.card.rarity === 'gold') {
       nativeBridge.hapticImpact('success');
       synthSfx.playRarityChime(pull.card.rarity);
+      this.sanctum?.react('hop');
     } else {
       nativeBridge.hapticImpact('medium');
       synthSfx.playCardFlip();
@@ -181,7 +229,7 @@ export class PackCeremonyController implements SceneSubscriber {
 
     if (this.activeCard3D) {
       const s = this.activeCard3D.group.scale.x;
-      const targetScale = 1.05;
+      const targetScale = 0.82;
       if (s < targetScale) {
         const next = Math.min(targetScale, s + dt * 2.5);
         this.activeCard3D.group.scale.setScalar(next);
@@ -221,6 +269,13 @@ export class PackCeremonyController implements SceneSubscriber {
     if (this.activeCard3D) {
       this.activeCard3D.dispose();
       this.activeCard3D = null;
+    }
+    if (this.packObj?.ownGeometry) {
+      this.packObj.tearStrip.geometry.dispose();
+    }
+    if (this.tray) {
+      this.root.remove(this.tray);
+      this.tray = null;
     }
     while (this.root.children.length > 0) {
       this.root.remove(this.root.children[0]);

@@ -88,7 +88,7 @@ export function createBattleState(params: {
       },
     },
     staged: { player: [], ai: [] },
-    log: [{ turn: 1, text: `Turn 1 — ${chosenLocs[0]} revealed.` }],
+    log: [{ turn: 1, key: 'turnReveal', vars: { turn: 1, location: chosenLocs[0] } }],
     result: null,
   };
 
@@ -172,12 +172,12 @@ export function triggerSurge(state: BattleState, by: PlayerId): boolean {
   ps.hasSurged = true;
   if (by === 'player') {
     state.stakes = Math.min(8, state.stakes * 2) as 1 | 2 | 4 | 8;
-    state.log.push({ turn: state.turn, text: `You activated Surge Orb! Stakes now ${state.stakes} Seals.` });
+    state.log.push({ turn: state.turn, key: 'playerSurge', vars: { stakes: state.stakes } });
     return true;
   } else {
     state.pendingSurgeBy = 'ai';
     state.phase = 'awaiting_surge_response';
-    state.log.push({ turn: state.turn, text: `Rival activated Surge Orb! Accept ×2 or Retreat.` });
+    state.log.push({ turn: state.turn, key: 'rivalSurge' });
     return true;
   }
 }
@@ -191,7 +191,7 @@ export function respondToSurge(state: BattleState, accept: boolean): void {
   state.stakes = Math.min(8, state.stakes * 2) as 1 | 2 | 4 | 8;
   state.pendingSurgeBy = null;
   state.phase = 'planning';
-  state.log.push({ turn: state.turn, text: `Surge accepted! Stakes doubled to ${state.stakes} Seals.` });
+  state.log.push({ turn: state.turn, key: 'surgeAccepted', vars: { stakes: state.stakes } });
 }
 
 export function retreatMatch(state: BattleState, retreatingPlayer: PlayerId): void {
@@ -207,7 +207,8 @@ export function retreatMatch(state: BattleState, retreatingPlayer: PlayerId): vo
   };
   state.log.push({
     turn: state.turn,
-    text: `${retreatingPlayer === 'player' ? 'You' : 'Rival'} retreated. Stakes: ${seals} Seals.`,
+    key: 'retreat',
+    vars: { who: retreatingPlayer, seals },
   });
 }
 
@@ -282,6 +283,15 @@ export function resolveTurn(state: BattleState): void {
     if (!lane.cards[inst.owner].some((c) => c.uid === inst.uid)) continue;
 
     inst.revealed = true;
+    state.log.push({
+      turn: state.turn,
+      key: 'cardReveal',
+      vars: {
+        cardId: inst.def.id,
+        owner: inst.owner,
+        lane: inst.lane,
+      },
+    });
 
     if (lane.revealed) {
       if (lane.effectiveLocationId === 'peach_orchard' && !lane.firstPlayedThisTurn[inst.owner]) {
@@ -327,7 +337,7 @@ export function resolveTurn(state: BattleState): void {
   if (state.turn <= 3) {
     const revealLane = state.lanes[state.turn - 1];
     revealLane.revealed = true;
-    state.log.push({ turn: state.turn, text: `Turn ${state.turn} — ${revealLane.locationId} revealed.` });
+    state.log.push({ turn: state.turn, key: 'turnReveal', vars: { turn: state.turn, location: revealLane.effectiveLocationId } });
     if (revealLane.effectiveLocationId === 'library_alexandria') {
       drawCardFor(state, 'player', 1);
       drawCardFor(state, 'ai', 1);
@@ -368,6 +378,11 @@ function finalizeMatch(state: BattleState): void {
   };
   state.log.push({
     turn: state.turn,
-    text: `Match finished: ${winner === 'draw' ? 'Draw' : winner === 'player' ? 'Victory' : 'Defeat'} (${scores.playerLanesWon}-${scores.aiLanesWon}).`,
+    key: 'finished',
+    vars: {
+      winner,
+      playerLanes: scores.playerLanesWon,
+      aiLanes: scores.aiLanesWon,
+    },
   });
 }

@@ -42,18 +42,18 @@ export default defineConfig({
       },
       manifest: {
         id: './',
-        name: 'Mythos Pocket 3D — Pantheon Pack & Snap',
-        short_name: 'Mythos 3D',
+        name: 'Mythos Pocket — The Keeper’s Cabinet',
+        short_name: 'Mythos Pocket',
         description:
-          'Rip open 3D foil booster packs, tilt holographic & stencil-portal 3D diorama cards of 60 ancient gods across 4 mythologies, and clash in 3-minute 3-Location simultaneous duels.',
+          'Rip open 3D foil packs in a cozy cabinet of myths, inspect holographic & stencil-portal dioramas of 60 mythic figures, and duel across 3 locations in 3-minute rounds.',
         lang: 'en',
         dir: 'ltr',
         start_url: './',
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#090b16',
-        theme_color: '#f0b849',
+        background_color: '#17100b',
+        theme_color: '#e0b35a',
         categories: ['games', 'entertainment'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

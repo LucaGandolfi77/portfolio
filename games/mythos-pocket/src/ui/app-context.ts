@@ -2,6 +2,7 @@ import type { PlayerProfile } from '../core/collection.ts';
 import type { BattleState } from '../core/battle-state.ts';
 import type { AiPersonaId, CampaignStage } from '../data/campaign.ts';
 import type { SceneManager } from '../render/scene-manager.ts';
+import type { Sanctum } from '../render/sanctum.ts';
 import type { PackCeremonyController } from '../render/pack-ceremony.ts';
 import type { Board3DBackground } from '../render/board-3d.ts';
 
@@ -22,6 +23,7 @@ export interface AppContext {
   profile: PlayerProfile;
   activeTab: TabId;
   sceneManager: SceneManager;
+  sanctum: Sanctum;
   packCeremony: PackCeremonyController;
   board3D: Board3DBackground;
   match: ActiveMatchContext | null;

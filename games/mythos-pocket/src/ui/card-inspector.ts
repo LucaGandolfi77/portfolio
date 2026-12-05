@@ -1,4 +1,5 @@
 import { CARDS, CARD_MAP } from '../data/cards.ts';
+import { CARD_CODEX } from '../data/codex.ts';
 import { PANTHEON_LIST, PANTHEONS, type PantheonId } from '../data/pantheons.ts';
 import { craftCard, unlockOrEquipFlair } from '../core/collection.ts';
 import { CRAFT_COST, FLAIR_COST, type CardFlair } from '../core/pack-sim.ts';
@@ -7,6 +8,7 @@ import { nativeBridge } from '../platform/native-bridge.ts';
 import { getCardArtDataUrl } from '../render/card-art-gen.ts';
 import { createCard3D, type Card3DInstance } from '../render/card-3d.ts';
 import type { AppContext } from './app-context.ts';
+import { keeperMomentForTab, keeperPanel, keeperWhisper } from './keeper.ts';
 import { exportPullShowcasePng } from './share-card.ts';
 
 let pantheonFilter: PantheonId | 'all' = 'all';
@@ -51,6 +53,8 @@ export function renderBinderScreen(container: HTMLElement, ctx: AppContext): voi
           .join('')}
       </div>
     </div>
+
+    ${keeperPanel(keeperMomentForTab('binder', ctx))}
 
     <div class="card-grid">
       ${filtered
@@ -97,6 +101,7 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
   const card = CARD_MAP[cardId];
   if (!card) return;
   const lang = getLocale();
+  const codex = CARD_CODEX[cardId];
   const pal = PANTHEONS[card.pantheon];
   const ownedCount = ctx.profile.ownedCounts[cardId] ?? 0;
   const equippedFlair = ctx.profile.equippedFlair[cardId] ?? 'standard';
@@ -104,6 +109,8 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
 
   ctx.packCeremony.clearObjects();
   ctx.board3D.setVisible(false);
+  const previousMode = ctx.sceneManager.getMode();
+  ctx.sceneManager.setMode('card');
 
   let card3d: Card3DInstance | null = createCard3D(card, equippedFlair);
   card3d.group.position.set(0, 0.35, 0.9);
@@ -119,9 +126,12 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
   let stopGyro: (() => void) | null = null;
   let gyroEnabled = false;
 
+  const appEl = document.getElementById('app');
+  appEl?.classList.add('inspecting');
   const modal = document.createElement('div');
-  modal.className = 'modal-overlay';
-  modal.style.background = 'rgba(5, 7, 15, 0.42)';
+  modal.className = 'modal-overlay card-modal';
+  modal.style.background =
+    'linear-gradient(180deg, rgba(12, 8, 5, 0.08) 0%, rgba(12, 8, 5, 0.42) 56%, rgba(12, 8, 5, 0.94) 100%)';
 
   const renderModal = () => {
     const curFlair = ctx.profile.equippedFlair[cardId] ?? 'standard';
@@ -145,7 +155,26 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
           <div class="pill">${t('common.copies')}: ${curOwned}</div>
         </div>
         <p style="font-size:0.82rem;margin:6px 0">${card.abilityText[lang]}</p>
-        <p style="font-size:0.72rem;color:var(--muted);margin:0 0 8px;font-style:italic">${card.lore[lang]}</p>
+        ${
+          codex
+            ? `
+          <div class="codex">
+            <div class="codex-row">
+              <span>${t('binder.domain')}</span>
+              <strong>${codex.domain[lang]}</strong>
+            </div>
+            <div class="codex-row">
+              <span>${t('binder.symbol')}</span>
+              <strong>${codex.symbol[lang]}</strong>
+            </div>
+            <div class="codex-myth">
+              <span>${t('binder.myth')}</span>
+              <p>${codex.myth[lang]}</p>
+            </div>
+          </div>`
+            : `<p style="font-size:0.72rem;color:var(--muted);margin:0 0 8px;font-style:italic">${card.lore[lang]}</p>`
+        }
+        ${card.rarity === 'mythic' ? keeperWhisper('mythicPull') : ''}
 
         ${
           curOwned > 0
@@ -248,6 +277,8 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
         card3d = null;
       }
       modal.remove();
+      appEl?.classList.remove('inspecting');
+      ctx.sceneManager.setMode(previousMode);
       ctx.rerender();
     });
   };

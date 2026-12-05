@@ -6,6 +6,7 @@ import { renderBinderScreen } from './card-inspector.ts';
 import { renderDeckBuilderScreen } from './deck-builder.ts';
 import { renderBattleScreen } from './battle-hud.ts';
 import { renderPantheonScreen } from './pantheon-screen.ts';
+import { openKeeperTutorial } from './keeper.ts';
 
 const TABS: { id: TabId; icon: string; key: string }[] = [
   { id: 'packs', icon: '📦', key: 'tabs.packs' },
@@ -21,14 +22,18 @@ export function renderAppShell(root: HTMLElement, ctx: AppContext): void {
   root.innerHTML = `
     <header class="topbar">
       <div class="brand">
-        <span class="brand-title">${t('app.title')}</span>
-        <span class="brand-sub">${t('app.subtitle')}</span>
+        <span class="brand-mark" aria-hidden="true">◉</span>
+        <div>
+          <span class="brand-title">${t('app.title')}</span>
+          <span class="brand-sub">${t('app.subtitle')}</span>
+        </div>
       </div>
       <div class="hud-pills">
         <span class="pill">✨ ${ctx.profile.stardust}</span>
         <span class="pill">💎 ${ctx.profile.seals}</span>
-        <button class="icon-btn" id="soundToggleBtn" aria-label="Toggle Sound">${synthSfx.isMuted() ? '🔇' : '🔊'}</button>
-        <button class="icon-btn" id="langToggleBtn" aria-label="Toggle Language">${lang.toUpperCase()}</button>
+        <button class="icon-btn" id="soundToggleBtn" aria-label="${t('app.soundAria')}">${synthSfx.isMuted() ? '🔇' : '🔊'}</button>
+        <button class="icon-btn" id="langToggleBtn" aria-label="${t('app.langAria')}">${lang.toUpperCase()}</button>
+        <button class="icon-btn" id="helpBtn" aria-label="${t('app.keeperAria')}">?</button>
       </div>
     </header>
 
@@ -55,6 +60,10 @@ export function renderAppShell(root: HTMLElement, ctx: AppContext): void {
     renderAppShell(root, ctx);
   });
 
+  root.querySelector('#helpBtn')?.addEventListener('click', () => {
+    openKeeperTutorial(ctx, true);
+  });
+
   root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ctx.switchTab(btn.dataset.tab as TabId);
@@ -62,6 +71,8 @@ export function renderAppShell(root: HTMLElement, ctx: AppContext): void {
   });
 
   const body = root.querySelector<HTMLElement>('#screenBody')!;
+  ctx.sceneManager.setMode(ctx.activeTab === 'battle' && ctx.match ? 'battle' : ctx.activeTab === 'battle' ? 'packs' : ctx.activeTab);
+  ctx.sanctum.setVisible(!(ctx.activeTab === 'battle' && ctx.match));
   if (ctx.activeTab !== 'packs') {
     ctx.packCeremony.clearObjects();
   }

@@ -4,7 +4,6 @@ import {
 } from '../core/collection.ts';
 import {
   openBoosterPack,
-  PITY_THRESHOLD,
   type PackEdition,
   type PackPullCard,
 } from '../core/pack-sim.ts';
@@ -12,6 +11,7 @@ import { PANTHEON_LIST } from '../data/pantheons.ts';
 import { getLocale, t } from '../i18n/index.ts';
 import { getCardArtDataUrl } from '../render/card-art-gen.ts';
 import type { AppContext } from './app-context.ts';
+import { keeperMomentForTab, keeperPanel, keeperWhisper } from './keeper.ts';
 import { exportPullShowcasePng } from './share-card.ts';
 
 let selectedEdition: PackEdition = 'all';
@@ -56,7 +56,7 @@ export function renderPackScreen(container: HTMLElement, ctx: AppContext): void 
         </div>
         <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);margin-bottom:8px">
           <span>⏳ ${nextMs === 0 ? t('packs.hourglassFull') : `${t('packs.hourglass')}: ${formatMs(nextMs)}`}</span>
-          <span>✨ ${t('packs.pityLabel')}: ${t('packs.pityCounter', { count: `${ctx.profile.pityCounter}/${PITY_THRESHOLD}`.replace('/5', '') })}</span>
+          <span>✨ ${t('packs.pityLabel')}: ${t('packs.pityCounter', { count: ctx.profile.pityCounter })}</span>
         </div>
         <div class="chip-row" style="margin-bottom:0">
           ${editions
@@ -69,6 +69,7 @@ export function renderPackScreen(container: HTMLElement, ctx: AppContext): void 
       </div>
 
       <div class="interactive" style="margin-top:auto">
+        ${keeperPanel(keeperMomentForTab('packs', ctx))}
         ${
           ctx.profile.packsAvailable > 0
             ? `
@@ -95,6 +96,7 @@ export function renderPackScreen(container: HTMLElement, ctx: AppContext): void 
     const executeOpen = () => {
       if (ctx.profile.packsAvailable <= 0) return;
       ctx.profile.packsAvailable -= 1;
+      ctx.profile.packsOpened = (ctx.profile.packsOpened ?? 0) + 1;
       const result = openBoosterPack({
         edition: selectedEdition,
         ownedCounts: ctx.profile.ownedCounts,
@@ -178,6 +180,7 @@ export function renderPackScreen(container: HTMLElement, ctx: AppContext): void 
         <div style="font-size:0.75rem;color:var(--gold);font-weight:800">${currentPullIndex + 1} / ${lastPulls.length} · ${pull.card.rarity.toUpperCase()}</div>
         <div style="font-size:1.15rem;font-weight:800">${pull.card.name[lang]}</div>
         <div style="font-size:0.78rem;color:var(--muted)">${pull.card.abilityText[lang]}</div>
+        ${pull.card.rarity === 'mythic' ? keeperWhisper('mythicPull', currentPullIndex) : ''}
         <div style="margin-top:6px">
           ${
             pull.isNew
@@ -221,7 +224,7 @@ export function renderPackScreen(container: HTMLElement, ctx: AppContext): void 
             <img src="${getCardArtDataUrl(p.card)}" alt="${p.card.name[lang]}" />
             <div class="card-tile-meta">
               <div style="font-weight:700">${p.card.name[lang]}</div>
-              <div style="color:var(--gold)">${p.isNew ? t('packs.newBadge') : p.dustGained > 0 ? `+${p.dustGained} ✨` : '×2'}</div>
+              <div style="color:var(--gold)">${p.isNew ? t('packs.newBadge') : p.dustGained > 0 ? `+${p.dustGained} ✨` : t('packs.duplicateCount')}</div>
             </div>
           </button>`
           )

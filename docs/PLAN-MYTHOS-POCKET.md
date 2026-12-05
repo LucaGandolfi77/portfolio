@@ -1,5 +1,7 @@
 # MYTHOS POCKET 3D: Pantheon Pack & Snap — Developer Agent Blueprint
 
+> **Implemented in 0.2.0 beta — “The Keeper’s Cabinet”.** The blueprint below is the original 0.1.0 design brief and is kept for historical context. The current project uses the Blender pipeline in `games/mythos-pocket/blender/`, the assets listed in `games/mythos-pocket/README.md`, and the cozy cabinet direction described in the 0.2.0 changelog.
+
 > **Target Folder:** `games/mythos-pocket/` → published at `/portfolio/games/mythos-pocket/site/` (and native-ready for iOS/Android via Capacitor).
 > **Genre Inspiration (Mechanics Only):** Tactile 3D booster-pack opening, holographic tilt inspection & binder collecting (*Pokémon TCG Pocket* feel) fused with a 3-minute, 6-turn, 3-Location simultaneous lane battler (*Marvel Snap* pacing).
 > **Clean-Room IP Rule:** **Zero** references, names, terms, icons, or designs from *Pokémon*, *Nintendo*, *Marvel*, or *Second Dinner*. Every deity, relic, monster, and location comes 100% from **public-domain world mythology** (*Olympus*, *Asgard*, *Duat*, *Celestial Jade*) with original epithets, shaders, procedural art/3D meshes, and lore.

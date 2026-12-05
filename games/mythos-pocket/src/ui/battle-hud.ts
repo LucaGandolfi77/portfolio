@@ -21,6 +21,8 @@ import { getLocale, t } from '../i18n/index.ts';
 import { nativeBridge } from '../platform/native-bridge.ts';
 import { synthSfx } from '../audio/synth-sfx.ts';
 import type { AppContext } from './app-context.ts';
+import { renderChronicle } from './chronicle.ts';
+import { keeperWhisper, keeperMomentForTab, keeperPanel, rivalLine } from './keeper.ts';
 
 let selectedPersona: AiPersonaId = 'strategos';
 let selectedHandCardId: string | null = null;
@@ -33,6 +35,7 @@ export function resetBattleRewardFlag(): void {
 
 export function renderBattleScreen(container: HTMLElement, ctx: AppContext): void {
   const lang = getLocale();
+  ctx.sanctum.setVisible(!ctx.match);
 
   // If Draft in progress
   if (draftState && !ctx.match) {
@@ -107,13 +110,14 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
             )
             .join('')}
         </div>
+        <p class="rival-whisper">“${rivalLine(selectedPersona, 'intro', selectedPersona.length)}”</p>
         <button class="btn btn-primary" id="startQuickBtn" style="width:100%">⚔️ ${t('battle.startDuel')}</button>
       </div>
 
       <div class="panel">
-        <div style="font-weight:800;color:var(--cyan);margin-bottom:4px">🎲 ${t('battle.draftArena')}</div>
-        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">${t('battle.draftComplete')}</div>
-        <button class="btn btn-cyan" id="startDraftBtn" style="width:100%">${t('battle.draftArena')}</button>
+        <div style="font-weight:800;color:var(--jade);margin-bottom:4px">🎲 ${t('battle.draftArena')}</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">${t('battle.draftArenaDesc')}</div>
+        <button class="btn btn-jade" id="startDraftBtn" style="width:100%">${t('battle.draftArena')}</button>
       </div>
 
       <div class="panel">
@@ -121,6 +125,8 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
         <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">${t('battle.dailySeed', { date: today })} ${dailyDone ? '· ✓' : ''}</div>
         <button class="btn" id="startDailyBtn" style="width:100%">${t('battle.dailyOracle')}</button>
       </div>
+
+      ${keeperPanel(keeperMomentForTab('battle', ctx))}
     `;
 
     container.querySelectorAll<HTMLButtonElement>('[data-persona]').forEach((b) => {
@@ -165,7 +171,11 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
   // Active Battle HUD
   const match = ctx.match;
   const st = match.state;
+  ctx.sceneManager.setMode('battle');
   ctx.board3D.setVisible(true);
+  ctx.board3D.setLaneLocations(
+    st.lanes.map((lane) => ({ locationId: lane.effectiveLocationId, revealed: lane.revealed }))
+  );
   ctx.board3D.setSurgeLevel(st.stakes);
   container.className = 'screen-body';
 
@@ -199,23 +209,27 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
   const spent = st.staged.player.reduce((s, p) => s + (CARD_MAP[p.cardId]?.cost ?? 0), 0);
   const availEnergy = st.players.player.energy - spent;
   const nextStakes = Math.min(8, st.stakes * 2);
+  const anyAffordable = st.players.player.hand.some((card) => card.cost <= availEnergy);
 
   container.innerHTML = `
     <div class="panel" style="padding:8px 10px;margin-bottom:6px">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span style="font-weight:800;color:var(--gold)">${t('battle.turn', { t: st.turn })}</span>
         <span class="pill" style="background:rgba(29,78,216,0.35);border-color:var(--cyan)">⚡ ${availEnergy}/${st.players.player.energy}</span>
-        <span class="pill" style="background:rgba(124,58,237,0.35);border-color:var(--mythic)">💎 ${st.stakes} ${t('app.seals')}</span>
+        <span class="pill" style="background:rgba(124,58,237,0.35);border-color:var(--mythic)">💎 ${st.stakes} ${st.stakes === 1 ? t('common.seal') : t('common.seals')}</span>
       </div>
     </div>
+
+    ${st.players.player.hasSurged && st.phase === 'planning' ? keeperWhisper('playerSurge') : ''}
 
     ${
       st.phase === 'awaiting_surge_response'
         ? `
       <div class="panel" style="border-color:var(--mythic);text-align:center">
         <div style="font-weight:800;color:var(--mythic);margin-bottom:6px">${t('battle.surgeAccept')}</div>
+        ${keeperWhisper('rivalSurge')}
         <div style="display:flex;gap:8px">
-          <button class="btn btn-primary" id="acceptSurgeBtn" style="flex:1">✓ Accept (×2)</button>
+          <button class="btn btn-primary" id="acceptSurgeBtn" style="flex:1">✓ ${t('battle.acceptSurge')}</button>
           <button class="btn btn-danger" id="declineSurgeBtn" style="flex:1">${t('battle.retreat')}</button>
         </div>
       </div>`
@@ -248,9 +262,17 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="btn btn-primary" id="backHubBtn" style="flex:1">${t('battle.backToHub')}</button>
         </div>
+        ${keeperWhisper(st.result.winner === 'player' ? 'victory' : 'defeat', st.result.playerLanesWon)}
+        <p class="rival-whisper">“${rivalLine(
+          match.persona,
+          st.result.winner === 'player' ? 'playerWin' : 'playerLoss',
+          st.result.playerLanesWon + st.result.aiLanesWon
+        )}”</p>
       </div>`
         : ''
     }
+
+    <div class="panel chronicle-panel">${renderChronicle(st.log, st.phase !== 'finished', st.lanes.map((lane) => lane.effectiveLocationId))}</div>
 
     <div class="battle-lanes">
       ${st.lanes
@@ -270,7 +292,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
                   .map(
                     (c) => `
                   <div class="mini-card">
-                    <span>${c.def.name[lang].slice(0, 8)}</span>
+                    <span>${(c.displayName?.[lang] ?? c.def.name[lang]).slice(0, 14)}</span>
                     <span style="color:var(--gold)">${getCardCurrentPower(st, c)}⚔</span>
                   </div>`
                   )
@@ -289,6 +311,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
                 <div style="font-size:0.58rem;color:var(--muted)">
                   ${lane.revealed ? loc.description[lang] : ''}
                 </div>
+                ${lane.revealed ? `<div class="lane-flavor">${loc.flavor[lang]}</div>` : ''}
               </div>
 
               <div class="lane-slots">
@@ -296,7 +319,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
                   .map(
                     (c) => `
                   <div class="mini-card">
-                    <span>${c.def.name[lang].slice(0, 8)}</span>
+                    <span>${(c.displayName?.[lang] ?? c.def.name[lang]).slice(0, 14)}</span>
                     <span style="color:var(--success)">${getCardCurrentPower(st, c)}⚔</span>
                   </div>`
                   )
@@ -321,6 +344,7 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
     ${
       st.phase === 'planning'
         ? `
+      ${!anyAffordable && st.players.player.hand.length > 0 ? `<div class="battle-hint">${t('battle.noAffordable')}</div>` : ''}
       <div class="hand-strip">
         ${st.players.player.hand
           .map((card) => {
@@ -413,6 +437,8 @@ export function renderBattleScreen(container: HTMLElement, ctx: AppContext): voi
   container.querySelector('#backHubBtn')?.addEventListener('click', () => {
     ctx.match = null;
     ctx.board3D.setVisible(false);
+    ctx.sanctum.setVisible(true);
+    ctx.sceneManager.setMode('packs');
     renderBattleScreen(container, ctx);
   });
 }

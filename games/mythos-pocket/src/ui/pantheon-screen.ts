@@ -4,6 +4,7 @@ import { CAMPAIGN_STAGES } from '../data/campaign.ts';
 import { PANTHEONS } from '../data/pantheons.ts';
 import { getLocale, t } from '../i18n/index.ts';
 import type { AppContext } from './app-context.ts';
+import { keeperPanel } from './keeper.ts';
 
 export function renderPantheonScreen(container: HTMLElement, ctx: AppContext): void {
   const lang = getLocale();
@@ -19,6 +20,8 @@ export function renderPantheonScreen(container: HTMLElement, ctx: AppContext): v
       <div style="font-size:0.76rem;color:var(--muted)">${t('pantheon.subtitle')}</div>
       <div style="font-size:0.72rem;color:var(--cyan);margin-top:4px">${t('pantheon.rewardPack')} · ${t('pantheon.rewardDust')}</div>
     </div>
+
+    ${keeperPanel('idlePantheon')}
 
     ${CAMPAIGN_STAGES.map((stage) => {
       const pal = PANTHEONS[stage.pantheon];

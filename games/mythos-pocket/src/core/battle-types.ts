@@ -13,6 +13,8 @@ export interface CardInstance {
   revealed: boolean;
   turnPlayed: number;
   playOrder: number;
+  /** Display-only name for summoned tokens (Storm-Hammer, Shade, Hair-Clone…). */
+  displayName?: { en: string; it: string };
 }
 
 export interface LaneState {
@@ -57,7 +59,8 @@ export interface BattleResult {
 
 export interface BattleLogEntry {
   turn: number;
-  text: string;
+  key: string;
+  vars?: Record<string, string | number>;
 }
 
 export interface BattleState {

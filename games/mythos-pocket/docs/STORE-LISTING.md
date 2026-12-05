@@ -1,28 +1,31 @@
-# App Store & Google Play Store Listing — Mythos Pocket 3D
+# App Store & Google Play Store Listing — Mythos Pocket
 
 ## Bundle ID
 - `com.lucagandolfi.mythospocket` (Portrait)
 
 ## English (EN)
-**Title:** Mythos Pocket 3D: Pantheon Pack & Snap  
-**Subtitle:** 3D Foil Packs & 3-Minute God Duels  
-**Description:**  
-Rip open shimmering 3D foil booster packs with your thumb, tilt your device to inspect holographic and stencil-portal 3D diorama cards of 60 ancient deities, and clash across three shifting Mythic Locations in tense 3-minute simultaneous duels!
+**Title:** Mythos Pocket: The Keeper’s Cabinet
+**Subtitle:** A Cozy Cabinet of Myths & 3-Minute Duels
+**Description:**
+Step into a warm cabinet of myths at night: open wax-sealed foil packs in the candlelight, inspect holographic and stencil-portal 3D dioramas of 60 mythic figures, and clash across three shifting Mythic Locations in tense 3-minute duels. A small owl Keeper is waiting by the fire.
 
+- **A Cozy 3D Cabinet:** Blender-crafted walnut desk, brass lamp, candles, tea, rain-streaked window, fireplace and an animated owl familiar.
 - **4 Ancient Pantheons:** Olympus (Greek), Asgard (Norse), Duat (Egyptian), and Celestial Jade (Eastern folklore).
-- **Tactile 3D Pack Opening:** Swipe to tear the foil seal, feel haptic feedback, and uncover Bronze, Silver Foil, Gold Holo, and Mythic 3D Diorama cards.
+- **Tactile 3D Pack Opening:** Swipe the wax seal, curl the foil strip, feel haptic feedback, and uncover Bronze, Silver Foil, Gold Holo, and Mythic 3D Diorama cards.
+- **18 Location Dioramas:** Every Mythic Location is a miniature Blender diorama on the battle table.
 - **3-Minute Simultaneous Battles:** 6 brisk turns, 3 Mythic Locations, and the Pantheon Surge Orb (`1 → 2 → 4 → 8` Triumph Seals).
 - **4 Game Modes:** 16-stage Pantheon Road Campaign, Quick Duel vs. 3 AI personas, 12-pick Draft Arena, and Daily Oracle Duel.
+- **Keeper’s Codex:** Domain, symbol and a two-sentence myth for all 60 figures, plus a localized turn-by-turn Chronicle.
 
 ## Italiano (IT)
-**Titolo:** Mythos Pocket 3D: Pantheon Pack & Snap  
-**Sottotitolo:** Buste 3D & Duelli Mitologici  
-**Descrizione:**  
-Strappa buste 3D scintillanti con il pollice, inclina il telefono per ammirare carte olografiche e diorami 3D di 60 divinità antiche e sfida i rivali in duelli simultanei da 3 minuti su tre Luoghi Mitici!
+**Titolo:** Mythos Pocket: Il Gabinetto del Custode
+**Sottotitolo:** Un gabinetto cozy di miti e duelli da 3 minuti
+**Descrizione:**
+Entra in un caldo gabinetto di miti notturno: apri buste sigillate nella luce delle candele, inclina il telefono per ammirare carte olografiche e diorami 3D di 60 figure mitiche, e sfida i rivali in duelli simultanei da 3 minuti su tre Luoghi Mitici. Una piccola civetta Custode ti aspetta accanto al fuoco.
 
 ## Screenshot Checklist
-1. 3D Foil Booster Pack Swipe-to-Rip Ceremony
-2. Mythic 3D Stencil-Portal Diorama Card Tilt Inspector
-3. 12-Card Pantheon Deckbuilder & Ambrosia Curve
-4. 3-Location Simultaneous Battle Tabletop & Surge Orb
-5. Pantheon Road 16-Stage Campaign Map
+1. Cozy Cabinet & Animated Owl Keeper
+2. Wax-Sealed 3D Pack Rip Ceremony
+3. Mythic Shrine Diorama Card Inspector
+4. Three Location Dioramas & Surge Orb Battle Table
+5. Keeper’s Codex & Localized Chronicle

@@ -4,6 +4,7 @@ import { autoBuildDeck, validateDeck } from '../core/collection.ts';
 import { getLocale, t } from '../i18n/index.ts';
 import { getCardArtDataUrl } from '../render/card-art-gen.ts';
 import type { AppContext } from './app-context.ts';
+import { keeperPanel } from './keeper.ts';
 import { exportDecklistPng } from './share-card.ts';
 
 let selectedSlot = 0;
@@ -71,6 +72,8 @@ export function renderDeckBuilderScreen(container: HTMLElement, ctx: AppContext)
       </div>
     </div>
 
+    ${keeperPanel(validation.valid ? 'idleDecks' : 'deckInvalid')}
+
     <div class="chip-row">
       <button class="chip ${filterPantheon === 'all' ? 'active' : ''}" data-dp="all">${t('binder.filterAll')}</button>
       ${PANTHEON_LIST.map(
@@ -92,7 +95,7 @@ export function renderDeckBuilderScreen(container: HTMLElement, ctx: AppContext)
               <img src="${getCardArtDataUrl(card)}" alt="${card.name[lang]}" />
               <div class="card-tile-meta">
                 <div style="font-weight:700">${card.name[lang]}</div>
-                <div style="color:${inDeck ? 'var(--success)' : 'var(--muted)'}">${inDeck ? '✓ IN DECK' : card.abilityText[lang].slice(0, 22)}</div>
+                <div style="color:${inDeck ? 'var(--success)' : 'var(--muted)'}">${inDeck ? `✓ ${t('decks.inDeck')}` : card.abilityText[lang].slice(0, 22)}</div>
               </div>
             </button>
           `;

@@ -21,25 +21,25 @@ export async function exportPullShowcasePng(cards: CardDef[]): Promise<void> {
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
-  grad.addColorStop(0, '#0a0d1c');
-  grad.addColorStop(0.5, '#171d3b');
-  grad.addColorStop(1, '#070912');
+  grad.addColorStop(0, '#1b1109');
+  grad.addColorStop(0.5, '#3a2416');
+  grad.addColorStop(1, '#120b07');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1080, 1350);
 
-  ctx.strokeStyle = '#f0b849';
+  ctx.strokeStyle = '#e0b35a';
   ctx.lineWidth = 8;
   ctx.strokeRect(24, 24, 1032, 1302);
 
-  ctx.fillStyle = '#f0b849';
-  ctx.font = 'bold 44px system-ui, sans-serif';
+  ctx.fillStyle = '#f1e0bb';
+  ctx.font = 'bold 46px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('MYTHOS POCKET 3D', 540, 100);
+  ctx.fillText('MYTHOS POCKET', 540, 100);
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '26px system-ui, sans-serif';
+  ctx.fillStyle = '#c9b28e';
+  ctx.font = '26px Georgia, serif';
   ctx.fillText(
-    lang === 'it' ? 'Riepilogo Sbustamento Pantheon' : 'Pantheon Booster Pull Showcase',
+    lang === 'it' ? 'Apertura Buste del Pantheon' : 'Pantheon Booster Pull Showcase',
     540,
     148
   );
@@ -58,8 +58,8 @@ export async function exportPullShowcasePng(cards: CardDef[]): Promise<void> {
     const art = renderCardArtToCanvas(card, 300, 420);
     ctx.drawImage(art, pos.x, pos.y, pos.w, pos.h);
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.fillStyle = '#f1e0bb';
+    ctx.font = 'bold 24px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(card.name[lang], pos.x + pos.w / 2, pos.y + pos.h - 46);
 
@@ -72,7 +72,7 @@ export async function exportPullShowcasePng(cards: CardDef[]): Promise<void> {
     );
   });
 
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = '#c9b28e';
   ctx.font = '22px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('lucagandolfi77.github.io/portfolio/games/mythos-pocket/site/', 540, 1280);
@@ -81,8 +81,8 @@ export async function exportPullShowcasePng(cards: CardDef[]): Promise<void> {
   await nativeBridge.sharePng(
     blob,
     'mythos-pocket-pull.png',
-    'Mythos Pocket 3D — Pack Pull',
-    'My Pantheon Booster Pull in Mythos Pocket 3D!'
+    lang === 'it' ? 'Mythos Pocket — Apertura Busta' : 'Mythos Pocket — Pack Pull',
+    lang === 'it' ? 'La mia apertura del Pantheon in Mythos Pocket!' : 'My Pantheon Booster Pull in Mythos Pocket!'
   );
 }
 
@@ -94,19 +94,19 @@ export async function exportDecklistPng(deckIds: string[], deckName: string): Pr
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
-  grad.addColorStop(0, '#090b16');
-  grad.addColorStop(1, '#141b38');
+  grad.addColorStop(0, '#1b1109');
+  grad.addColorStop(1, '#3a2416');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1080, 1350);
 
-  ctx.strokeStyle = '#38bdf8';
+  ctx.strokeStyle = '#7fb7a3';
   ctx.lineWidth = 8;
   ctx.strokeRect(24, 24, 1032, 1302);
 
-  ctx.fillStyle = '#f0b849';
-  ctx.font = 'bold 42px system-ui, sans-serif';
+  ctx.fillStyle = '#f1e0bb';
+  ctx.font = 'bold 42px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`MYTHOS POCKET 3D — ${deckName}`, 540, 96);
+  ctx.fillText(`MYTHOS POCKET — ${deckName}`, 540, 96);
 
   const cards = deckIds.map((id) => CARD_MAP[id]).filter(Boolean);
   cards.slice(0, 12).forEach((card, i) => {
@@ -116,7 +116,7 @@ export async function exportDecklistPng(deckIds: string[], deckName: string): Pr
     const y = 150 + row * 276;
     const pal = PANTHEONS[card.pantheon];
 
-    ctx.fillStyle = '#11162c';
+    ctx.fillStyle = '#2b1c12';
     ctx.fillRect(x, y, 300, 248);
     ctx.strokeStyle = pal.accentHex;
     ctx.lineWidth = 3;
@@ -125,8 +125,8 @@ export async function exportDecklistPng(deckIds: string[], deckName: string): Pr
     const art = renderCardArtToCanvas(card, 160, 224);
     ctx.drawImage(art, x + 12, y + 12, 110, 154);
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.fillStyle = '#f1e0bb';
+    ctx.font = 'bold 22px Georgia, serif';
     ctx.textAlign = 'left';
     ctx.fillText(card.name[lang], x + 136, y + 48);
 
@@ -135,22 +135,22 @@ export async function exportDecklistPng(deckIds: string[], deckName: string): Pr
     ctx.fillText(`${card.cost} ⚡  |  ${card.power} ⚔`, x + 136, y + 84);
     ctx.fillText(pal.name[lang], x + 136, y + 118);
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '16px system-ui, sans-serif';
+    ctx.fillStyle = '#d8c3a0';
+    ctx.font = '16px Georgia, serif';
     ctx.fillText(card.abilityText[lang].slice(0, 32), x + 12, y + 200);
     ctx.fillText(card.abilityText[lang].slice(32, 64), x + 12, y + 224);
   });
 
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = '#c9b28e';
   ctx.font = '22px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('12-Card Pantheon Deck • Mythos Pocket 3D', 540, 1295);
+  ctx.fillText(`12-Card Pantheon Deck • Mythos Pocket`, 540, 1295);
 
   const blob = await canvasToBlob(canvas);
   await nativeBridge.sharePng(
     blob,
     'mythos-pocket-deck.png',
-    'Mythos Pocket 3D — Decklist',
-    'Check out my 12-card Pantheon Deck!'
+    lang === 'it' ? 'Mythos Pocket — Mazzo' : 'Mythos Pocket — Decklist',
+    lang === 'it' ? 'Guarda il mio mazzo del Pantheon da 12 carte!' : 'Check out my 12-card Pantheon Deck!'
   );
 }

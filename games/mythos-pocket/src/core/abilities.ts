@@ -35,7 +35,8 @@ export function createTokenInstance(
   owner: PlayerId,
   laneIndex: number,
   defId: string,
-  powerOverride?: number
+  powerOverride?: number,
+  displayName?: { en: string; it: string },
 ): CardInstance | null {
   const lane = state.lanes[laneIndex];
   if (lane.cards[owner].length >= 4) return null;
@@ -51,6 +52,7 @@ export function createTokenInstance(
     revealed: true,
     turnPlayed: state.turn,
     playOrder: state.nextPlayOrder++,
+    displayName,
   };
   lane.cards[owner].push(inst);
   return inst;
@@ -73,7 +75,9 @@ export function sacrificeCard(
     const otherLanes = [0, 1, 2].filter((l) => l !== card.lane);
     for (const targetLane of otherLanes) {
       if (state.lanes[targetLane].cards[card.owner].length < 4) {
-        createTokenInstance(state, card.owner, targetLane, 'dua_scarab', 2);
+        createTokenInstance(state, card.owner, targetLane, 'dua_scarab', 2, {
+          en: 'Scarab', it: 'Scarabeo',
+        });
         break;
       }
     }
@@ -224,7 +228,9 @@ function triggerSingleOnReveal(state: BattleState, card: CardInstance): void {
     }
     case 'thor_hammer_buff': {
       if (alliesHere.length < 4) {
-        createTokenInstance(state, owner, card.lane, 'asg_ymir_spawn', 3);
+        createTokenInstance(state, owner, card.lane, 'asg_ymir_spawn', 3, {
+          en: 'Storm-Hammer', it: 'Martello della Tempesta',
+        });
       }
       break;
     }
@@ -280,7 +286,9 @@ function triggerSingleOnReveal(state: BattleState, card: CardInstance): void {
     }
     case 'osiris_revive_token': {
       if (state.players[owner].sacrificedCount > 0 && alliesHere.length < 4) {
-        createTokenInstance(state, owner, card.lane, 'dua_sobek_cub', 3);
+        createTokenInstance(state, owner, card.lane, 'dua_sobek_cub', 3, {
+          en: 'Shade', it: 'Ombra',
+        });
       }
       break;
     }
@@ -309,7 +317,9 @@ function triggerSingleOnReveal(state: BattleState, card: CardInstance): void {
     }
     case 'fox_summon_illusion': {
       if (alliesHere.length < 4) {
-        createTokenInstance(state, owner, card.lane, 'jad_terracotta', 2);
+        createTokenInstance(state, owner, card.lane, 'jad_terracotta', 2, {
+          en: 'Illusion', it: 'Illusione',
+        });
       }
       break;
     }
@@ -323,7 +333,9 @@ function triggerSingleOnReveal(state: BattleState, card: CardInstance): void {
       for (const lIdx of [0, 1, 2]) {
         if (lIdx === card.lane) continue;
         if (state.lanes[lIdx].cards[owner].length < 4) {
-          createTokenInstance(state, owner, lIdx, 'jad_terracotta', 3);
+          createTokenInstance(state, owner, lIdx, 'jad_terracotta', 3, {
+            en: 'Hair-Clone', it: 'Clone di Capelli',
+          });
         }
       }
       break;

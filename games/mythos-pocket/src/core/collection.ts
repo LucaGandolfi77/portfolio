@@ -38,6 +38,8 @@ export interface PlayerProfile {
   activeDeckIndex: number;
   clearedStages: string[];
   dailyCompletedDates: string[];
+  tutorialSeen?: boolean;
+  packsOpened?: number;
 }
 
 export function createInitialProfile(now = Date.now()): PlayerProfile {
@@ -59,6 +61,8 @@ export function createInitialProfile(now = Date.now()): PlayerProfile {
     activeDeckIndex: 0,
     clearedStages: [],
     dailyCompletedDates: [],
+    tutorialSeen: false,
+    packsOpened: 0,
   };
 }
 
