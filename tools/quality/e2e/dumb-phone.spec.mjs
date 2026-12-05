@@ -125,7 +125,8 @@ test.describe('DUMB//PHONE', () => {
     await page.click('[data-key="0"]');
     await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'flashlight');
     await expect(page.locator('body')).toHaveClass(/torch-on/);
-    await page.click('[data-key="2"]');
+    await expect(page.locator('#torchOff')).toBeVisible();
+    await page.click('#torchOff');
     await expect(page.locator('body')).not.toHaveClass(/torch-on/);
     await expect(page.locator('#phone')).toHaveAttribute('data-screen', 'menu');
 

@@ -322,7 +322,11 @@ button:focus-visible { outline: 2px solid #9fe870; outline-offset: 2px; }
   background: #fff; pointer-events: none; padding-bottom: max(18px, env(safe-area-inset-bottom));
 }
 body.torch-on .torch-overlay { display: flex; }
-.torch-overlay span { color: #111; font-size: 11px; font-weight: 800; letter-spacing: .3px; background: #fff; padding: 6px 10px; border: 1px solid #ddd; border-radius: 999px; }
+.torch-off {
+  pointer-events: auto; cursor: pointer; color: #111; background: #fff;
+  border: 1px solid #ddd; border-radius: 999px; padding: 8px 12px;
+  font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .3px;
+}
 body.torch-on .portfolio-link { display: none; }
 body.torch-on .toast { display: none; }
 .charge-battery { width: 78%; height: 34px; border: 2px solid var(--lcd-ink); border-radius: 6px; padding: 3px; }

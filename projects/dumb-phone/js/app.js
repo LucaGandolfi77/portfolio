@@ -2110,6 +2110,8 @@ function wire() {
   $('btnDown').addEventListener('click', () => navigate('down'));
   $('btnLeft').addEventListener('click', () => navigate('left'));
   $('btnRight').addEventListener('click', () => navigate('right'));
+  const torchOff = $('torchOff');
+  if (torchOff) torchOff.addEventListener('click', () => { if (state.screen === 'flashlight') exitTorch(); });
   $('btnCall').addEventListener('click', () => {
     if (state.screen === 'call') {
       if (state.call?.status === 'incoming') answerCall();
