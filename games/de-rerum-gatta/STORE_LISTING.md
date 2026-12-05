@@ -14,79 +14,77 @@ Math, Physics & Cats
 ### Full Description (4000 chars)
 De Rerum Gatta is an educational puzzle/narrative game where you tend a secret garden where each flower represents a concept from mathematics or physics. To bloom a flower, read a story from a cat character, play a minigame that teaches the concept, and unlock an Erbario card with formulas, quotes, and practical applications.
 
-**18 MINIGAMES WITH REAL SCIENCE**
-Each minigame is based on actual mathematical and physical principles:
-- 🌸 Fibonacci Petals — Discover the golden spiral in nature
-- 🎵 Pythagorean Lyre — Explore musical harmonics and ratios
-- 🍎 Newton's Apples — Launch projectiles with real gravity
-- 🪐 Kepler's Orbits — Build elliptical planetary systems
-- 🐱 Schrödinger's Box — Quantum probability made playful
-- 🔢 Eratosthenes' Sieve — Find prime numbers step by step
-- ⏰ Einstein's Time Dilation — Experience special relativity
-- 📐 Archimedes' Lever — Move the world with fulcrums
-- 🔥 Mendeleev's Elements — Sort the periodic table
-- 🌊 Bernoulli's Fluids — Watch air pressure lift objects
-- ⚡ Ohm's Resistance — Build simple circuits
-- 🧬 Fibonacci's Rabbits — Understand population growth
-- 🎭 Euler's Paths — Draw without lifting your pen
-- 🌈 Newton's Prism — Split white light into colors
-- 📏 Thales' Shadow — Measure using similar triangles
-- 🌍 Galileo's Pendulum — Tune oscillation frequencies
-- 💫 Kepler's Planetary Motion — Calculate orbital periods
-- ⚛️ Einstein's E=mc² — Convert mass to energy
+**A COZY 3D DIORAMA**
+The menu and garden are an animated 3D diorama: a tree, bench, greenhouse, pond, fountain, gate, lanterns, four seasonal beds, flowers that open, cats sitting on cushions, fireflies, stars, and day/night light. 3D is optional: without WebGL the game falls back to a clean 2D card layout.
+
+**18 MINIGAMES**
+- 🌻 Fibonacci Petals — order 1, 1, 2, 3, 5, 8, 13, 21
+- 🎵 Pythagoras' Lyre — find the octave 2:1, fifth 3:2, fourth 4:3
+- ⚜️ The Geometric Garden — recognise triangles and circles
+- 🌿 The Violet of Calculus — derivative and integral as growth
+- 🌼 The Daisy of Data — calculate the mean
+- 🔔 Galileo's Swing — tap the pendulum at the centre
+- 🍎 Newton's Apples — catch apples in a parabola
+- 🪐 Kepler's Orbit — find the circular-orbit speed
+- 🌈 Maxwell's Prism — order the colours of the spectrum
+- 🧲 Faraday's Magnet — recognise ferromagnetic materials
+- 🎁 Schrödinger's Box — remember the awake kittens
+- 🌾 Eratosthenes' Sieve — sift the primes
+- 🎲 Pascal's Bet — probability with coin, die and cards
+- ❄️ Clausius' Icicle — entropy and the arrow of time
+- 🪷 Archimedes' Bath — float or sink
+- 🦋 Lorenz's Butterfly — chaos and initial conditions
+- 🌌 Leopardi's Hill — the series that converges to one
+- ⏳ Einstein's Journey — time dilation
 
 **A STORY OF LOVE AND SCIENCE**
-6 chapters weave a love story between physics and a poetess, told through 6 unlockable letters:
-- Prologue: The Secret Garden
-- Chapter I: First Bloom
-- Chapter II: The Lyre of Numbers
-- Chapter III: The Dance of Planets
-- Chapter IV: Light and Shadow
-- Epilogue: Letters to the Universe
+6 chapters weave a love story between a physicist and a poet, told through 6 unlockable letters:
+- Prologue: The Sleeping Garden
+- Chapter I: The Spring of Numbers
+- Chapter II: The Summer of Motion
+- Chapter III: The Autumn of Mysteries
+- Chapter IV: The Winter of Infinity
+- Epilogue: The Letter Never Sent
 
 **ERBARIO (HERBARIUM)**
-Each flower unlocks an Erbario card containing:
-- The mathematical/physical formula
-- A literary quote (Leopardi, Dante, Ovidi)
-- A practical real-world application
-- A philosophical reflection
-- A deep formal explanation
+Each flower unlocks a card with formula, literary quote, practical application, philosophical reflection and a formal deep-dive. Quotes are verified, attributed or explicitly marked as paraphrases; a note in the FAQ explains the sources.
 
-**WALK MODE**
-A meditative free-roam mode through your garden. No goals, no pressure — just the beauty of flowers and the company of cats.
+**WALK MODE & READING MODE**
+Walk Mode tells the whole story as a book, with no minigames. Reading Mode turns off 3D and uses the emoji portraits: no pressure, no timers.
 
-**12 CONSTELLATIONS**
-Light up the night sky by completing minigames. Each constellation tells a story from mythology and science.
+**7 CONSTELLATIONS**
+Bloom the flowers to light up the night sky: four seasonal constellations and three milestone ones (the Cat, the Letters, the Thoughts).
 
 **12 CALENDAR FLOWERS**
-Monthly flowers bloom according to the real calendar — like Animal Crossing, but with math!
+Monthly flowers bloom according to the real calendar — like Animal Crossing, but with math! Each flower stays with you.
 
-**FULL AUDIO EXPERIENCE**
-Procedural Web Audio API synthesis — purring, chimes, meows, and clicks. Zero audio files. Works offline.
+**PROCEDURAL AUDIO**
+Purring, rain, wind, birds, tea, pages and chimes with the Web Audio API. Zero audio files, fully offline.
 
 **PWA + OFFLINE**
-Full Progressive Web App with service worker. Play anywhere, anytime, no internet required.
+A complete installable Progressive Web App with service worker, cached 3D assets, local saves and a night mode.
 
 **PERFECT FOR**
-- Students 14-25 (liceo + university)
+- Students 14–25 (high school + university)
 - Curious adults who "hated math in school"
 - Educators looking for engaging teaching tools
 - Parents wanting educational screen time
 - Anyone who loves cats and knowledge
 
-Built with vanilla JavaScript — zero dependencies, 249KB total, runs everywhere.
+Built with vanilla HTML/CSS/JavaScript, a vendored Three.js for the diorama, and Blender-generated models. The game remains playable in 2D when 3D is unavailable.
 
 ### Keywords (100 chars, comma-separated)
 math,physics,education,puzzle,cats,science,learning,games,interactive,erbario,garden
 
 ### What's New (500 chars)
-Version 1.0 — Initial release
-- 18 minigames with real physics
-- 6 chapters of narrative
-- 18 Erbario cards
-- Walk Mode meditation
-- 12 constellations
-- Full Web Audio
+Version 0.2.0 — The Breathing Garden
+- Cozy 3D diorama for menu and garden
+- 18 Blender cats and 3D dialogue portraits
+- 18 interactive minigames
+- 18 flowers, 6 letters, 6 chapters
+- 12 calendar flowers, 7 constellations
+- Full dialogue and quotation revision
+- Procedural audio and 2D Reading Mode
 - Offline PWA
 
 ### Privacy Policy URL
@@ -109,81 +107,79 @@ Matematica, Fisica e Gatti
 18 minigiochi dove matematica e fisica incontrano i gatti. Un giardino segreto di conoscenza.
 
 ### Descrizione Completa (4000 caratteri)
-De Rerum Gatta e un gioco educativo puzzle/narrativo dove curi un giardino segreto dove ogni fiore rappresenta un concetto di matematica o fisica. Per far sbocciare un fiore, leggi una storia di un personaggio gatto, gioca un minigioco che insegna il concetto e sblocca una scheda Erbario con formule, citazioni e applicazioni pratiche.
+De Rerum Gatta è un gioco educativo puzzle/narrativo dove curi un giardino segreto in cui ogni fiore rappresenta un concetto di matematica o fisica. Per far sbocciare un fiore, leggi una storia di un personaggio gatto, gioca un minigioco che insegna il concetto e sblocca una scheda Erbario con formule, citazioni e applicazioni pratiche.
 
-**18 MINIGIOCHI CON SCIENZA REALE**
-Ogni minigioco si basa su principi matematici e fisici reali:
-- 🌸 Petali di Fibonacci — Scopri la spirale aurea in natura
-- 🎵 Lira Pitagorica — Esplora armoniche e rapporti musicali
-- 🍎 Le Mele di Newton — Lancia proiettili con gravita reale
-- 🪐 Le Orbite di Kepler — Costruisci sistemi planetari ellittici
-- 🐱 La Scatola di Schrödinger — Probabilita quantistica ludica
-- 🔢 il Crivello di Eratostene — Trova i numeri primo passo dopo passo
-- ⏰ La Dilatazione Temporale di Einstein — Sperimenta la relativita speciale
-- 📐 La Leva di Archimede — Muovi il mondo con i fulcri
-- 🔥 Gli Elementi di Mendeleev — Ordina la tavola periodica
-- 🊍 I Fluidi di Bernoulli — Guarda la pressione dell'aria sollevare oggetti
-- ⚡ La Resistenza di Ohm — Costruisci circuiti semplici
-- 🧬 I Conigli di Fibonacci — Comprendi la crescita della popolazione
-- 🎭 I Percorsi di Euler — Disegna senza sollevare la penna
-- 🌈 Il Prisma di Newton — Dividi la luce bianca nei colori
-- 📏 L'Ombra di Tales — Misura usando triangoli simili
-- 🌍 Il Pendolo di Galileo — Regola le frequenze di oscillazione
-- 💫 Il Moto Planetario di Kepler — Calcola i periodi orbitali
-- ⚛️ L'E=mc² di Einstein — Converti massa in energia
+**UN DIORAMA 3D COZY**
+Il menu e il giardino sono un diorama 3D animato: albero, panchina, serra, stagno, fontana, cancello, lanterne, quattro aiuole stagionali, fiori che si aprono, gatti che si siedono su cuscini, lucciole, stelle e luce che cambia dal giorno alla notte. Il 3D è opzionale: senza WebGL il gioco usa il layout 2D con le card.
+
+**18 MINIGIOCHI**
+- 🌻 I Petali di Fibonacci — ordina 1, 1, 2, 3, 5, 8, 13, 21
+- 🎵 La Lira di Pitagora — trova ottava 2:1, quinta 3:2, quarta 4:3
+- ⚜️ Il Giardino Geometrico — riconosci triangoli e cerchi
+- 🌿 La Violetta del Calcolo — derivata e integrale come crescita
+- 🌼 La Margherita dei Dati — calcola la media
+- 🔔 L'Altalena di Galilea — tocca il pendolo al centro
+- 🍎 Le Mele di Newton — cattura le mele in parabola
+- 🪐 L'Orbita di Keplero — trova la velocità dell'orbita
+- 🌈 Il Prisma di Maxwell — ordina i colori dello spettro
+- 🧲 La Calamita di Faraday — riconosci i materiali ferromagnetici
+- 🎁 La Scatola di Schrödinger — ricorda i gattini svegli
+- 🌾 Il Crivello di Eratostene — setaccia i numeri primi
+- 🎲 La Scommessa di Pascal — probabilità con moneta, dado e carte
+- ❄️ Il Ghiacciolo di Clausius — entropia e freccia del tempo
+- 🪷 La Vasca di Archimede — galleggia o affonda
+- 🦋 La Farfalla di Lorenz — caos e condizioni iniziali
+- 🌌 La Collina di Leopardi — la serie che converge a uno
+- ⏳ Il Viaggio di Einstein — dilatazione del tempo
 
 **UNA STORIA D'AMORE E SCIENZA**
-6 capitoli intrecciano una storia d'amore tra la fisica e una poetessa, raccontata attraverso 6 lettere sbloccabili:
-- Prologo: Il Giardino Segreto
-- Capitolo I: Primo Fiore
-- Capitolo II: La Lira dei Numeri
-- Capitolo III: La Danza dei Pianeti
-- Capitolo IV: Luce e Ombra
-- Epilogo: Lettere all'Universo
+6 capitoli intrecciano una storia d'amore tra una fisica e un poeta, raccontata attraverso 6 lettere sbloccabili:
+- Prologo: Il Giardino Addormentato
+- Capitolo I: La Primavera dei Numeri
+- Capitolo II: L'Estate del Movimento
+- Capitolo III: L'Autunno dei Misteri
+- Capitolo IV: L'Inverno dell'Infinito
+- Epilogo: La Lettera Mai Spedita
 
-**ERBARIO**
-Ogni fiore sblocca una scheda Erbario contenente:
-- La formula matematica/fisica
-- Una citazione letteraria (Leopardi, Dante, Ovidi)
-- Un'applicazione pratica nel mondo reale
-- Una riflessione filosofica
-- Una spiegazione formale approfondita
+**ERBARIO E CITAZIONI**
+Ogni fiore sblocca una scheda con formula, citazione letteraria, applicazione pratica, riflessione filosofica e approfondimento formale. Le citazioni sono verificate, attribuite o dichiarate come parafrasi; una nota nelle FAQ spiega le fonti.
 
-**MODALITA PASSEGGIATA**
-Una modalita meditativa di libera passeggiata nel giardino. Nessun obiettivo, nessuna pressione — solo la bellezza dei fiori e la compagnia dei gatti.
+**MODALITÀ PASSEGGIATA E LETTURA**
+La Passeggiata racconta la storia completa come un libro, senza minigiochi. La Vista lettura spegne il 3D e usa i ritratti emoji: nessuna pressione, nessun timer.
 
-**12 COSTELLAZIONI**
-Illumina il cielo notturno completando i minigiochi. Ogni costellazione racconta una storia di mitologia e scienza.
+**7 COSTELLAZIONI**
+Completa i fiori per accendere le stelle del cielo notturno: quattro costellazioni di stagione e tre di traguardo (Gatta, Lettere, Pensieri).
 
-**12 FIORI CALENDARIO**
-I fiori mensili sbocciano seguendo il calendario reale — come Animal Crossing, ma con la matematica!
+**12 FIORI DEL CALENDARIO**
+I fiori mensili sbocciano seguendo il calendario reale — come Animal Crossing, ma con la matematica! Ogni fiore resta con te.
 
-**ESPERIENZA AUDIO COMPLETA**
-Sintesi procedurale Web Audio API — ronzii, campanelli, miagolii e clic. Zero file audio. Funziona offline.
+**AUDIO PROCEDURALE**
+Fusa, pioggia, vento, uccellini, tè, carta e carillon con Web Audio API. Zero file audio, tutto funziona offline.
 
 **PWA + OFFLINE**
-Progressive Web App completa con service worker. Gioca ovunque, in qualsiasi momento, senza connessione Internet.
+Progressive Web App installabile: service worker, asset 3D in cache, salvataggi locali e modalità notte.
 
 **PERFETTO PER**
-- Studenti 14-25 (liceo + universita)
-- Adulti curiosi che "odiano la matematica"
+- Studenti 14–25 (liceo e università)
+- Adulti curiosi che «odiano la matematica»
 - Educatori in cerca di strumenti didattici coinvolgenti
 - Genitori che vogliono tempo schermo educativo
 - Chiunque ami i gatti e la conoscenza
 
-Costruito con vanilla JavaScript — zero dipendenze, 249KB totali, funziona ovunque.
+Costruito con HTML/CSS/JavaScript vanilla, Three.js vendorizzato per il diorama e modelli Blender generati da script. Il gioco resta giocabile in 2D se il 3D non è disponibile.
 
 ### Parole Chiave (100 caratteri, separate da virgole)
 matematica,fisica,educazione,puzzle,gatti,scienza,apprendimento,giochi,interattivo,erbario,giardino
 
 ### Novita (500 caratteri)
-Versione 1.0 — Rilascio iniziale
-- 18 minigiochi con fisica reale
-- 6 capitoli narrativi
-- 18 schede Erbario
-- Modalita Passeggiata meditativa
-- 12 costellazioni
-- Audio Web completo
+Versione 0.2.0 — Il Giardino che Respira
+- Diorama 3D cozy con menu e giardino animati
+- 18 gatti Blender e ritratti 3D nei dialoghi
+- 18 minigiochi interattivi
+- 18 fiori, 6 lettere, 6 capitoli
+- 12 fiori del calendario e 7 costellazioni
+- Revisione di tutte le battute e delle citazioni
+- Audio procedurale e modalità lettura 2D
 - PWA offline
 
 ### URL Informativa Privacy

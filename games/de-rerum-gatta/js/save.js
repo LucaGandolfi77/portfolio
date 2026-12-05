@@ -3,7 +3,7 @@
 
 const SaveSys = (() => {
   const KEY = 'dererumgatta_v1';
-  const DEF = { flowers: {}, letters: {}, notes: {}, calendar: {}, muted: false, seenIntro: false, walkDone: false, walkIdx: 0, night: false };
+  const DEF = { flowers: {}, letters: {}, notes: {}, calendar: {}, muted: false, seenIntro: false, walkDone: false, walkIdx: 0, night: false, readingMode: false };
 
   function load() {
     try {

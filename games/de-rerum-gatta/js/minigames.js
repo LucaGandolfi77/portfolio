@@ -70,8 +70,18 @@ const Minigames = (() => {
           p.disabled = true;
           idx++;
           renderNeed();
-          tips.textContent = n + ' = ' + (seq[idx - 2] ?? 0) + ' + ' + (seq[idx - 3] ?? 0);
-          if (idx === seq.length) { AudioSys.chime(); setTimeout(win, 450); }
+          if (idx >= 3) {
+            tips.textContent = seq[idx - 1] + ' = ' + seq[idx - 3] + ' + ' + seq[idx - 2] + '. Ogni petalo ricorda i due che lo precedono.';
+          } else if (idx === 2) {
+            tips.textContent = '1 + 1 = 2. La sequenza è cominciata.';
+          } else {
+            tips.textContent = 'La sequenza comincia con due uno: 1, 1, 2, 3, 5…';
+          }
+          if (idx === seq.length) {
+            tips.textContent = '21 = 13 + 8. Il girasole ha imparato a contare.';
+            AudioSys.chime();
+            setTimeout(win, 450);
+          }
         } else {
           AudioSys.wrong();
           shake(p);
@@ -156,12 +166,15 @@ const Minigames = (() => {
     ];
     let round = 0;
     let done = false;
-    // mescola la posizione della figura corretta per ogni round
-    rounds.forEach(r => {
-      const i = r.shapes.indexOf(r.correct);
-      const j = Math.floor(Math.random() * 3);
-      [r.shapes[i], r.shapes[j]] = [r.shapes[j], r.shapes[i]];
-    });
+    // Fisher–Yates: la figura corretta può finire in qualunque posizione.
+    function shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    rounds.forEach(r => { r.shapes = shuffle([...r.shapes]); });
 
     const box = mk('div', 'mg-box', el);
     const qEl = mk('div', 'mg-hint', box); qEl.textContent = rounds[0].q;
@@ -862,7 +875,7 @@ const Minigames = (() => {
     const L = 120, cx = 150, cy = 40;
     let theta = 0.9, omega = 0, hits = 0, wrongs = 0, raf = null, alive = true;
     const g = 980;
-    const zone = 0.12; // rad entro cui vale "centro"
+    const zone = 0.14; // rad entro cui vale "centro"
 
     function tick() {
       if (!alive) return;
@@ -870,7 +883,7 @@ const Minigames = (() => {
       const alpha = -(g / L) * Math.sin(theta);
       omega += alpha * dt;
       theta += omega * dt;
-      omega *= 0.997;
+      omega *= 0.9995; // appena un soffio di attrito: il pendolo resta paziente
       draw();
       raf = requestAnimationFrame(tick);
     }
@@ -1019,25 +1032,25 @@ const Minigames = (() => {
     after.textContent = 'Ora si sono addormentati davvero… o no? Trova i 3 gattini SVEGLI in ' + TRIES + ' osservazioni.';
     const grid = mk('div', 'mg-grid cards', box);
     const prog = mk('div', 'mg-tips', box);
-    let found = 0, tries = 0;
+    let found = 0, tries = 0, locked = false;
 
     for (let i = 0; i < N; i++) {
       const card = mk('button', 'mg-card-box', grid);
       card.textContent = '🎁';
       card.addEventListener('click', () => {
-        if (card.classList.contains('open')) return;
+        if (locked || card.classList.contains('open')) return;
         tries++;
         card.classList.add('open');
         card.textContent = states[i] ? '😺' : '😴';
         if (states[i]) {
           found++;
-          AudioSys.tone(700, 0.15, 'sine', 0.1);
+          AudioSys.tone(700 + found * 40, 0.15, 'sine', 0.1);
           prog.textContent = 'Svegli trovati: ' + found + ' / 3 (osservazioni: ' + tries + ')';
-          if (found >= AWAKE) { AudioSys.chime(); setTimeout(win, 400); }
+          if (found >= AWAKE) { locked = true; AudioSys.chime(); setTimeout(win, 400); }
         } else {
           AudioSys.wrong();
           prog.textContent = 'Addormentato! L\'osservazione ha deciso. Svegli trovati: ' + found + ' / 3 (osservazioni: ' + tries + ')';
-          if (tries >= TRIES) { setTimeout(lose, 400); }
+          if (tries >= TRIES) { locked = true; setTimeout(lose, 400); }
         }
       });
     }

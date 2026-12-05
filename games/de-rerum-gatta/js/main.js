@@ -13,6 +13,26 @@
     if (parent) parent.appendChild(n);
     return n;
   };
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const firstLine = s => String(s || '').split('\n').find(Boolean) || '';
+  const quoteKindLabel = kind => kind === 'verified'
+    ? 'citazione verificata'
+    : kind === 'paraphrase'
+      ? 'parafrasi dichiarata'
+      : kind === 'attributed'
+        ? 'attribuzione della tradizione'
+        : '';
+
+  /* Bridge to the optional 3D layer. Every call is safe when WebGL or the
+     module is unavailable: the rest of the game keeps working in 2D. */
+  function threeCall(name, ...args) {
+    const g = window.Garden3D;
+    if (!g || typeof g[name] !== 'function') return null;
+    try { return g[name](...args); }
+    catch (e) { console.warn('[garden3d]', name, e); return null; }
+  }
 
   /* ---------- stato ---------- */
   function save() { SaveSys.store(S); }
@@ -39,19 +59,79 @@
   function seasonBloomed(seasonId) {
     return FLOWERS.filter(f => f.season === seasonId).every(f => bloomed(f.id));
   }
+  function flowerState(f) {
+    return isFlowerLocked(f) ? 'locked' : (bloomed(f.id) ? 'fiore' : (isAvailable(f.id) ? 'germoglio' : 'seme'));
+  }
+  function allFlowerStates() {
+    const states = {};
+    FLOWERS.forEach(f => { states[f.id] = flowerState(f); });
+    return states;
+  }
+  function showLockedFlower(f) {
+    AudioSys.click();
+    threeCall('focusFlower', f.id);
+    _m.showPaywall({
+      title: 'Fiore Bloccato',
+      subtitle: 'Sblocca "' + f.name + '" con il Full Game',
+      features: [
+        {ic:'🌸',text:'18 fiori in 4 stagioni'},
+        {ic:'📕',text:'6 capitoli narrativi'},
+        {ic:'💌',text:'6 lettere d\'amore'},
+        {ic:'🌿',text:'Erbario completo'},
+        {ic:'🌌',text:'7 costellazioni nel cielo'},
+      ]
+    });
+  }
+  function showWaitingSeed(f) {
+    AudioSys.click();
+    threeCall('focusFlower', f.id);
+    showStory({
+      emoji: '🌰', from: 'La Gatta Filosofa',
+      text: 'Questo seme aspetta ancora. Prima fai sbocciare il fiore che lo precede: il giardino cresce in ordine, come una frase che non salta le parole.\n\nNon avere fretta. Il tempo, qui, è dalla nostra parte.'
+    }, 'garden');
+  }
 
   /* ---------- navigazione ---------- */
+  let ambienceTimer = null;
+
+  function stopAmbience() {
+    if (ambienceTimer) { clearInterval(ambienceTimer); ambienceTimer = null; }
+    AudioSys.rainStop();
+    AudioSys.windStop();
+  }
+
+  function startAmbience(screen) {
+    stopAmbience();
+    if (S.muted) return;
+    if (screen === 'screen-menu') {
+      AudioSys.rainStart();
+    } else if (screen === 'screen-garden') {
+      AudioSys.windStart();
+      ambienceTimer = setInterval(() => {
+        if (document.hidden || S.muted) return;
+        if (S.night) AudioSys.cricket();
+        else AudioSys.bird();
+      }, 9000 + Math.random() * 5000);
+    }
+  }
+
   function show(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
     $(id).classList.add('on');
     window.scrollTo(0, 0);
+    threeCall('setScreen', id);
+    startAmbience(id);
   }
 
   /* ---------- menu ---------- */
   function renderMenu() {
+    threeCall('setScreen', 'screen-menu');
+    threeCall('setNight', S.night);
     const actions = $('menu-actions');
     actions.innerHTML = '';
-    const btn = el('button', 'btn primary big', actions);
+
+    const primary = el('div', 'menu-primary', actions);
+    const btn = el('button', 'btn primary big', primary);
     btn.textContent = S.seenIntro ? '🌷 Torna nel giardino' : '🌷 Entra nel giardino';
     btn.addEventListener('click', () => {
       if (!S.seenIntro) {
@@ -61,47 +141,59 @@
         openGarden();
       }
     });
-    const walk = el('button', 'btn green', actions);
+    const guide = el('button', 'btn', primary);
+    guide.textContent = '🐾 Come si gioca';
+    guide.addEventListener('click', () => { AudioSys.click(); showStory(ONBOARDING, 'menu'); });
+    const walk = el('button', 'btn green', primary);
     walk.textContent = '🚶 Modalità Passeggiata';
     walk.addEventListener('click', () => showWalk());
-    const sub = el('button', 'btn', actions);
-    sub.textContent = '📖 La storia delle lettere';
-    sub.addEventListener('click', () => showLetters());
-    const chap = el('button', 'btn', actions);
-    chap.textContent = '📕 I Capitoli';
-    chap.addEventListener('click', () => showChapters());
-    const faq = el('button', 'btn', actions);
-    faq.textContent = '❓ Domande Frequenti (FAQ)';
-    faq.addEventListener('click', () => showFaq());
-    const lib = el('button', 'btn', actions);
-    lib.textContent = '📚 Biblioteca dei Versi (' + Object.keys(S.flowers).length + '/' + FLOWERS.length + ')';
-    lib.addEventListener('click', () => showLibrary());
-    const erb = el('button', 'btn', actions);
-    erb.textContent = '🌿 L\'Erbario (' + Object.keys(S.flowers).length + '/' + FLOWERS.length + ')';
-    erb.addEventListener('click', () => showErbario());
-    const quad = el('button', 'btn', actions);
-    quad.textContent = '🪶 Il Quaderno dei Pensieri';
-    quad.addEventListener('click', () => showQuaderno());
-    const sky = el('button', 'btn', actions);
-    sky.textContent = '🌌 Il Cielo (costellazioni)';
-    sky.addEventListener('click', () => showSky());
-    const cal = el('button', 'btn', actions);
-    cal.textContent = '📅 Il Calendario del Giardiniere';
-    cal.addEventListener('click', () => showCalendar());
-    const serra = el('button', 'btn', actions);
+
+    const bookLabel = el('div', 'menu-label', actions);
+    bookLabel.textContent = 'Il libro del giardino';
+    const secondary = el('div', 'menu-secondary', actions);
+    const addTile = (label, handler) => {
+      const b = el('button', 'btn menu-tile', secondary);
+      b.textContent = label;
+      b.addEventListener('click', () => { AudioSys.click(); handler(); });
+      return b;
+    };
+    addTile('📖 Lettere', showLetters);
+    addTile('📕 Capitoli', showChapters);
+    addTile('❓ FAQ', () => showFaq(() => { renderMenu(); show('screen-menu'); }));
+    addTile('📚 Versi ' + Object.keys(S.flowers).length + '/' + FLOWERS.length, showLibrary);
+    addTile('🌿 Erbario ' + Object.keys(S.flowers).length + '/' + FLOWERS.length, showErbario);
+    addTile('🪶 Quaderno', showQuaderno);
+    addTile('🌌 Cielo', showSky);
+    addTile('📅 Calendario', showCalendar);
     const serraCount = CALENDAR_FLOWERS.filter(f => calendarFlowerLit(f)).length;
-    serra.textContent = '🏡 La Serra (' + serraCount + '/' + CALENDAR_FLOWERS.length + ')';
-    serra.addEventListener('click', () => showSerra());
-    const night = el('button', 'btn small', actions);
-    night.textContent = S.night ? '☀️ Modalità giorno' : '🌙 Modalità notturna';
+    addTile('🏡 Serra ' + serraCount + '/' + CALENDAR_FLOWERS.length, showSerra);
+    const reading = addTile(S.readingMode ? '🌿 Vista 3D' : '🪶 Vista lettura', () => {
+      S.readingMode = !S.readingMode;
+      save();
+      document.body.classList.toggle('reading', !!S.readingMode);
+      threeCall(S.readingMode ? 'pause' : 'resume');
+      renderMenu();
+    });
+    reading.setAttribute('aria-pressed', S.readingMode ? 'true' : 'false');
+
+    const utility = el('div', 'menu-utility', actions);
+    const night = el('button', 'btn small', utility);
+    night.textContent = S.night ? '☀️ Giorno' : '🌙 Notte';
+    night.setAttribute('aria-label', S.night ? 'Passa alla modalità giorno' : 'Passa alla modalità notturna');
     night.addEventListener('click', () => {
       S.night = !S.night; save(); setNight(S.night); renderMenu();
     });
-    const mute = el('button', 'btn small', actions);
+    const mute = el('button', 'btn small', utility);
     mute.textContent = S.muted ? '🔇 Suoni spenti' : '🔊 Suoni accesi';
     mute.addEventListener('click', () => {
-      S.muted = !S.muted; AudioSys.setMuted(S.muted); save(); renderMenu();
+      S.muted = !S.muted;
+      AudioSys.setMuted(S.muted);
+      save();
+      if (!S.muted) startAmbience('screen-menu');
+      renderMenu();
     });
+
+
     // Full Game button
     if (_m && !_m.isFull()) {
       const fullBtn = el('button', 'btn full-game-btn', actions);
@@ -115,7 +207,7 @@
             {ic:'📕',text:'6 capitoli narrativi'},
             {ic:'💌',text:'6 lettere d\'amore'},
             {ic:'🌿',text:'Erbario completo'},
-            {ic:'🌌',text:'12 costellazioni'},
+            {ic:'🌌',text:'7 costellazioni nel cielo'},
           ],
           onPurchase: (tier) => {
             if (tier === 'full') {
@@ -131,10 +223,16 @@
   /* ---------- notte / giorno ---------- */
   function setNight(on) {
     document.body.classList.toggle('night', !!on);
+    const theme = document.querySelector('meta[name="theme-color"]');
+    if (theme) theme.setAttribute('content', on ? '#141428' : '#e8a0b4');
     ['sky-toggle', 'sky-toggle-2', 'sky-toggle-3', 'sky-toggle-4'].forEach(id => {
       const b = $(id);
-      if (b) b.textContent = on ? '☀️' : '🌙';
+      if (b) {
+        b.textContent = on ? '☀️' : '🌙';
+        b.setAttribute('aria-label', on ? 'Passa alla modalità giorno' : 'Passa alla modalità notturna');
+      }
     });
+    threeCall('setNight', !!on);
   }
 
   /* ---------- giardino ---------- */
@@ -158,43 +256,48 @@
       const b = el('button', 'season-tab' + (se.id === currentSeason ? ' on' : ''), tabs);
       b.innerHTML = '<span class="s-emoji">' + se.emoji + '</span><span class="s-name">' + se.name + '</span>';
       if (se.id === currentSeason) b.classList.add('on');
-      b.addEventListener('click', () => { currentSeason = se.id; renderGarden(); });
+      b.setAttribute('aria-pressed', se.id === currentSeason ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        AudioSys.click();
+        currentSeason = se.id;
+        threeCall('setSeason', se.id);
+        renderGarden();
+      });
     });
+    threeCall('setSeason', currentSeason);
 
     // fiori della stagione
     const beds = $('flower-beds');
     beds.innerHTML = '';
     const flowers = FLOWERS.filter(f => f.season === currentSeason);
+    const states = allFlowerStates();
     flowers.forEach(f => {
-      const locked = isFlowerLocked(f);
+      const locked = states[f.id] === 'locked';
+      const state = states[f.id];
       const card = el('button', 'flower-card' + (locked ? ' mono-locked' : ''), beds);
-      const state = locked ? 'locked' : (bloomed(f.id) ? 'fiore' : (isAvailable(f.id) ? 'germoglio' : 'seme'));
       card.classList.add('st-' + (locked ? 'seme' : state));
+      if (state === 'seme') card.classList.add('is-waiting');
       card.innerHTML = '<div class="f-emoji">' + (locked ? '🔒' : state === 'fiore' ? f.emoji : state === 'germoglio' ? '🌱' : '🌰') + '</div>' +
-        '<div class="f-name">' + f.name + '</div>' +
-        '<div class="f-cat">' + (locked ? '🔓 Full Game' : state === 'fiore' ? '🌸 in fiore' : state === 'germoglio' ? '🐾 da curare' : '🔒 chiuso') + '</div>';
+        '<div class="f-name">' + esc(f.name) + '</div>' +
+        '<div class="f-cat">' + (locked ? '🔓 Full Game' : state === 'fiore' ? '🌸 in fiore' : state === 'germoglio' ? '🐾 da curare' : '🌰 seme in attesa') + '</div>';
+      if (state === 'seme') {
+        card.title = 'Prima fai sbocciare il fiore precedente';
+        card.setAttribute('aria-disabled', 'true');
+      }
       if (locked) {
+        card.addEventListener('click', () => showLockedFlower(f));
+      } else if (state === 'seme') {
+        card.addEventListener('click', () => showWaitingSeed(f));
+      } else {
         card.addEventListener('click', () => {
           AudioSys.click();
-          _m.showPaywall({
-            title: 'Fiore Bloccato',
-            subtitle: 'Sblocca "' + f.name + '" con il Full Game',
-            features: [
-              {ic:'🌸',text:'18 fiori in 4 stagioni'},
-              {ic:'📕',text:'6 capitoli narrativi'},
-              {ic:'💌',text:'6 lettere d\'amore'},
-              {ic:'🌿',text:'Erbario completo'},
-            ]
-          });
-        });
-      } else if (state !== 'seme') {
-        card.addEventListener('click', () => {
-          AudioSys.click();
+          threeCall('focusFlower', f.id);
           if (state === 'fiore') showConcept(f.id);
           else openFlower(f);
         });
       }
     });
+    threeCall('setFlowers', states);
 
     // lettera della stagione
     const letterBtn = $('season-letter');
@@ -214,42 +317,105 @@
   }
 
   /* ---------- storia ---------- */
+  function closeStory() {
+    $('story-overlay').classList.remove('on');
+    threeCall('hidePortrait');
+  }
+
+  function afterStory(back) {
+    if (back === 'start' || back === 'garden') openGarden();
+    else if (back === 'menu' || back === 'walk-end') { renderMenu(); show('screen-menu'); }
+    else if (back === 'chapters') showChapters();
+    else if (back === 'letters') { /* stay on the letters screen */ }
+  }
+
+  function setStoryPostscript(text) {
+    const old = document.getElementById('story-postscript');
+    if (old) old.remove();
+    if (!text) return;
+    const txt = $('story-text');
+    const ps = el('div', 'letter-ps', txt.parentNode);
+    ps.id = 'story-postscript';
+    ps.textContent = text;
+    txt.insertAdjacentElement('afterend', ps);
+  }
+
   function showStory(story, back) {
     $('story-portrait').textContent = story.emoji || '🐱';
     $('story-speaker').textContent = story.from;
     $('story-text').textContent = story.text;
+    $('story-text').classList.remove('narrator');
+    $('story-step').textContent = '';
+    $('story-step').classList.remove('on');
+    setStoryPostscript(story.postscript || '');
     const acts = $('story-acts');
     acts.innerHTML = '';
     const ok = el('button', 'btn primary', acts);
     ok.textContent = 'Continua';
     ok.addEventListener('click', () => {
-      $('story-overlay').classList.remove('on');
-      if (back === 'start') openGarden();
-      else if (back === 'menu' || back === 'walk-end') { renderMenu(); show('screen-menu'); }
-      else if (back === 'chapters') showChapters();
+      closeStory();
+      afterStory(back);
     });
+    $('story-overlay').classList.add('on');
+    // The 3D portrait shows the Gatta reading the letters; dialogue beats
+    // override this with the cat of the current flower.
+    if (S.readingMode) threeCall('hidePortrait');
+    else if (story.from && story.from.indexOf('Gatta') !== -1) threeCall('showPortrait', 'gatta', 'reading');
+    else if (story.postscript || story.emoji === '💌') threeCall('showPortrait', 'gatta', 'reading');
+    else threeCall('showPortrait', 'gatta', 'reading');
+    if (story.emoji === '💌' || (story.from && story.from.indexOf('lettera') !== -1)) {
+      if (AudioSys.page) AudioSys.page(); else AudioSys.meow();
+    } else {
+      AudioSys.meow();
+    }
+  }
+
+  /* ---------- fiore: storia in battute → minigioco → vittoria ---------- */
+  function showFlowerStory(f) {
+    const beats = (f.beats && f.beats.length)
+      ? f.beats
+      : [{ who: 'cat', text: f.story || '', mood: 'wise' }];
+    let i = 0;
+
+    function render() {
+      const b = beats[i];
+      const narrator = b.who === 'narrator';
+      $('story-portrait').textContent = narrator ? '🌿' : f.catEmoji;
+      $('story-speaker').textContent = narrator ? 'Il giardino' : f.cat;
+      $('story-text').textContent = b.text;
+      $('story-text').classList.toggle('narrator', narrator);
+      setStoryPostscript('');
+      $('story-step').textContent = 'Battuta ' + (i + 1) + ' di ' + beats.length;
+      $('story-step').classList.add('on');
+      if (S.readingMode) threeCall('hidePortrait');
+      else threeCall('showPortrait', f.id, b.mood || 'idle');
+
+      const acts = $('story-acts');
+      acts.innerHTML = '';
+      if (i < beats.length - 1) {
+        const next = el('button', 'btn primary', acts);
+        next.textContent = 'Avanti →';
+        next.addEventListener('click', () => { i++; render(); AudioSys.click(); });
+        const skip = el('button', 'btn ghost', acts);
+        skip.textContent = '⏩ Salta al gioco';
+        skip.addEventListener('click', () => { closeStory(); startMinigame(f); });
+      } else {
+        const play = el('button', 'btn primary', acts);
+        play.textContent = '🌼 Innaffia il fiore: gioca!';
+        play.addEventListener('click', () => { closeStory(); startMinigame(f); });
+        const skip = el('button', 'btn ghost', acts);
+        skip.textContent = '⏩ Salta al gioco';
+        skip.addEventListener('click', () => { closeStory(); startMinigame(f); });
+      }
+    }
+
+    render();
     $('story-overlay').classList.add('on');
     AudioSys.meow();
   }
 
-  /* ---------- fiore: storia → minigioco → vittoria ---------- */
   function openFlower(f) {
-    showStory({ emoji: f.catEmoji, from: f.cat, text: f.story }, null);
-    // dopo la storia apriamo il minigioco
-    const acts = $('story-acts');
-    acts.innerHTML = '';
-    const play = el('button', 'btn primary', acts);
-    play.textContent = '🌼 Innaffia il fiore: gioca!';
-    play.addEventListener('click', () => {
-      $('story-overlay').classList.remove('on');
-      startMinigame(f);
-    });
-    const skip = el('button', 'btn ghost', acts);
-    skip.textContent = '⏩ Salta al gioco';
-    skip.addEventListener('click', () => {
-      $('story-overlay').classList.remove('on');
-      startMinigame(f);
-    });
+    showFlowerStory(f);
   }
 
   function startMinigame(f) {
@@ -263,16 +429,17 @@
     // A one-card briefing before the interaction: what to do, which idea is
     // behind it, and how to win. It is skippable by starting immediately.
     const intro = el('div', 'mg-intro', host);
-    intro.innerHTML = '<div class="mg-intro-emoji">' + (f.catEmoji || '🌼') + '</div>' +
-      '<div class="mg-intro-title">' + info.title + '</div>' +
-      '<p class="mg-intro-text">' + info.sub + '</p>' +
-      '<p class="mg-intro-topic"><b>Idea:</b> ' + f.concept + '</p>' +
+    intro.innerHTML = '<div class="mg-intro-emoji">' + esc(f.catEmoji || '🌼') + '</div>' +
+      '<div class="mg-intro-title">' + esc(info.title) + '</div>' +
+      '<p class="mg-intro-text">' + esc(info.sub) + '</p>' +
+      '<p class="mg-intro-topic"><b>Idea:</b> ' + esc(f.concept) + '</p>' +
       '<div class="mg-intro-actions"></div>';
     const actions = intro.querySelector('.mg-intro-actions');
     const begin = el('button', 'btn primary', actions);
     begin.textContent = 'Ho capito, giochiamo →';
     begin.addEventListener('click', () => {
       host.innerHTML = '';
+      threeCall('hidePortrait');
       Minigames.run(f.minigame, host,
         () => onMinigameWin(f),
         () => onMinigameLose(f)
@@ -281,23 +448,26 @@
     });
     const faq = el('button', 'btn', actions);
     faq.textContent = '❓ Rivedi la regola';
-    faq.addEventListener('click', () => showFaq());
+    faq.addEventListener('click', () => showFaq(() => startMinigame(f)));
   }
 
   function onMinigameWin(f) {
     AudioSys.purrStop();
     S.flowers[f.id] = true;
     save();
+    threeCall('bloom', f.id);
     $('btn-garden').style.display = 'none';
     const host = $('mg-host');
     host.innerHTML = '';
     const box = el('div', 'win-box', host);
     box.innerHTML = '<div class="win-emoji">' + f.emoji + '</div>' +
-      '<div class="win-title">' + f.name + ' è in fiore!</div>' +
-      '<div class="win-quote">«' + f.quote + '»</div>' +
-      '<div class="win-src">— ' + f.quoteSource + '</div>' +
-      '<div class="win-fact"><b>Nella vita vera:</b> ' + f.practical + '</div>' +
-      '<div class="win-philo"><b>Il Diario della Gatta:</b> ' + f.philosophy + '</div>';
+      '<div class="win-title">' + esc(f.name) + ' è in fiore!</div>' +
+      '<div class="win-closing">' + esc(f.closing || '') + '</div>' +
+      '<div class="win-quote">«' + esc(f.quote) + '»</div>' +
+      '<div class="win-src">— ' + esc(f.quoteSource) + '</div>' +
+      '<div class="win-fact"><b>Nella vita vera:</b> ' + esc(f.practical) + '</div>' +
+      '<div class="win-philo"><b>Il Diario della Gatta:</b> ' + esc(f.philosophy) + '</div>' +
+      '<div class="win-seed">🌱 ' + esc(f.seed || '') + '</div>';
     const acts = el('div', 'mg-acts', box);
     const cardBtn = el('button', 'btn primary', acts);
     cardBtn.textContent = '📗 Aggiungi all\'Erbario';
@@ -305,6 +475,7 @@
     const cont = el('button', 'btn', acts);
     cont.textContent = '🌷 Torna al giardino';
     cont.addEventListener('click', () => openGarden());
+    if (AudioSys.bloom) AudioSys.bloom();
     AudioSys.chime();
   }
 
@@ -316,7 +487,7 @@
     const box = el('div', 'win-box', host);
     box.innerHTML = '<div class="win-emoji">🐾</div>' +
       '<div class="win-title">La Gatta Filosofa fa le fusa</div>' +
-      '<div class="win-quote">«Non importa. La conoscenza è paziente: riprova quando vuoi.»</div>';
+      '<div class="win-quote">«Non importa. Il giardino non ha fretta: ogni errore è un passo, non una caduta. Riprova quando vuoi.»</div>';
     const acts = el('div', 'mg-acts', box);
     const retry = el('button', 'btn primary', acts);
     retry.textContent = '🔄 Riprova';
@@ -330,13 +501,16 @@
   /* ---------- scheda concetto (Erbario) ---------- */
   function showConcept(f) {
     $('concept-title').textContent = f.emoji + ' ' + f.name;
-    const deep = f.deep ? '<p class="c-deep"><b>📖 Approfondimento:</b> ' + f.deep + '</p>' : '';
+    const kind = quoteKindLabel(f.quoteKind);
+    const deep = f.deep ? '<p class="c-deep"><b>📖 Approfondimento:</b> ' + esc(f.deep) + '</p>' : '';
+    const closing = f.closing ? '<p class="c-catline">«' + esc(f.closing) + '»<br><span class="c-catname">— ' + esc(f.cat) + '</span></p>' : '';
     $('concept-body').innerHTML =
-      '<p class="c-cat">' + f.catEmoji + ' <b>' + f.cat + '</b> · ' + f.concept + '</p>' +
-      '<p class="c-term">' + f.formula + '</p>' +
-      '<p><b>Citazione:</b> <span class="c-quote">«' + f.quote + '»</span><br><span class="c-paper">— ' + f.quoteSource + '</span></p>' +
-      '<p><b>🌍 Nella vita vera:</b> ' + f.practical + '</p>' +
-      '<p><b>🪶 Filosofia:</b> ' + f.philosophy + '</p>' + deep;
+      '<p class="c-cat">' + esc(f.catEmoji) + ' <b>' + esc(f.cat) + '</b> · ' + esc(f.concept) + '</p>' +
+      '<p class="c-term">' + esc(f.formula) + '</p>' +
+      '<p><b>Citazione:</b> <span class="c-quote">«' + esc(f.quote) + '»</span><br><span class="c-paper">— ' + esc(f.quoteSource) + '</span>' +
+      (kind ? '<br><span class="c-kind">' + esc(kind) + '</span>' : '') + '</p>' +
+      '<p><b>🌍 Nella vita vera:</b> ' + esc(f.practical) + '</p>' +
+      '<p><b>🪶 Filosofia:</b> ' + esc(f.philosophy) + '</p>' + deep + closing;
     $('concept-overlay').classList.add('on');
     AudioSys.click();
   }
@@ -349,9 +523,10 @@
     FLOWERS.forEach(f => {
       if (!bloomed(f.id)) return;
       const card = el('div', 'lib-card', list);
+      const kind = quoteKindLabel(f.quoteKind);
       card.innerHTML = '<div class="lib-emoji">' + f.emoji + '</div>' +
-        '<div class="lib-q">«' + f.quote + '»</div>' +
-        '<div class="lib-src">— ' + f.quoteSource + '</div>';
+        '<div class="lib-q">«' + esc(f.quote) + '»</div>' +
+        '<div class="lib-src">— ' + esc(f.quoteSource) + (kind ? ' · ' + esc(kind) : '') + '</div>';
     });
     if (list.children.length === 0) {
       list.innerHTML = '<p class="empty">Fai sbocciare i fiori per raccogliere i versi. 📖</p>';
@@ -366,7 +541,7 @@
     FLOWERS.forEach(f => {
       if (!bloomed(f.id)) return;
       const card = el('button', 'erb-card', list);
-      card.innerHTML = '<div class="erb-emoji">' + f.emoji + '</div><div class="erb-name">' + f.name + '</div>';
+      card.innerHTML = '<div class="erb-emoji">' + f.emoji + '</div><div class="erb-name">' + esc(f.name) + '</div>';
       card.addEventListener('click', () => showConcept(f));
     });
     if (list.children.length === 0) {
@@ -655,9 +830,15 @@
   function walkEntry(step) {
     const s = STORY_PATH[step];
     if (!s) return null;
-    if (s.type === 'letter') return { emoji: LETTERS[s.key].emoji, from: LETTERS[s.key].from, text: LETTERS[s.key].text };
+    if (s.type === 'letter') {
+      const l = LETTERS[s.key];
+      if (!l) return null;
+      return { emoji: l.emoji, from: l.from, text: l.text + (l.postscript ? '\n\n' + l.postscript : '') };
+    }
     const f = FLOWERS.find(x => x.id === s.id);
-    return { emoji: f.catEmoji, from: f.cat + ' · ' + f.name, text: f.story + '\n\n«' + f.quote + '» — ' + f.quoteSource };
+    if (!f) return null;
+    const story = (f.beats || []).map(b => b.text).join('\n\n');
+    return { emoji: f.catEmoji, from: f.cat + ' · ' + f.name, text: story + '\n\n«' + f.quote + '» — ' + f.quoteSource };
   }
 
   function showWalk() {
@@ -666,13 +847,14 @@
     if (idx >= total) idx = total - 1;
     show('screen-walk');
     $('walk-progress').textContent = 'Passo ' + (idx + 1) + ' di ' + total;
-    const e = walkEntry(idx);
+    const e = walkEntry(idx) || { emoji: '🐾', from: 'Il giardino', text: 'Questa pagina è ancora da scrivere.' };
     $('walk-portrait').textContent = e.emoji;
     $('walk-speaker').textContent = e.from;
     $('walk-text').textContent = e.text;
     $('walk-prev').style.visibility = idx > 0 ? 'visible' : 'hidden';
-    $('walk-next').textContent = idx >= total - 1 ? '🏁 Concludi la passeggiata' : 'Avanti →';
-    if (idx >= total - 1) $('walk-next').classList.add('primary'); else $('walk-next').classList.remove('primary');
+    const last = idx >= total - 1;
+    $('walk-next').textContent = last ? '🏁 Concludi la passeggiata' : 'Avanti →';
+    $('walk-next').classList.toggle('primary', last);
   }
 
   /* ---------- capitoli ---------- */
@@ -691,9 +873,9 @@
       const done = chapterDone(ch);
       const locked = isChapterLocked(idx);
       const card = el('button', 'chapter-card' + (done ? ' done' : '') + (locked ? ' mono-locked' : ''), list);
-      card.innerHTML = '<div class="ch-emoji">' + (locked ? '🔒' : ch.emoji) + '</div>' +
-        '<div class="ch-body"><div class="ch-num">' + ch.num + (done ? ' ✅' : '') + '</div>' +
-        '<div class="ch-name">' + ch.name + '</div><div class="ch-desc">' + (locked ? '🔓 Full Game per sbloccare' : ch.desc) + '</div></div>';
+      card.innerHTML = '<div class="ch-emoji">' + (locked ? '🔒' : esc(ch.emoji)) + '</div>' +
+        '<div class="ch-body"><div class="ch-num">' + esc(ch.num) + (done ? ' ✅' : '') + '</div>' +
+        '<div class="ch-name">' + esc(ch.name) + '</div><div class="ch-desc">' + (locked ? '🔓 Full Game per sbloccare' : esc(ch.desc)) + '</div></div>';
       if (locked) {
         card.addEventListener('click', () => {
           AudioSys.click();
@@ -715,7 +897,10 @@
   }
 
   /* ---------- FAQ ---------- */
-  function showFaq() {
+  let faqReturn = null;
+
+  function showFaq(returnFn) {
+    faqReturn = typeof returnFn === 'function' ? returnFn : null;
     show('screen-faq');
     const list = $('faq-list');
     list.innerHTML = '';
@@ -728,6 +913,8 @@
       const refEl = el('div', 'faq-ref', card);
       refEl.textContent = f.ref;
     });
+    const note = el('div', 'faq-card citation-note', list);
+    note.innerHTML = '<div class="faq-q">📚 ' + esc(CITATION_NOTE.title) + '</div><div class="faq-a">' + esc(CITATION_NOTE.text) + '</div>';
   }
 
   /* ---------- lettere ---------- */
@@ -743,13 +930,22 @@
     list.forEach((l, i) => {
       const isFinale = l === LETTERS.finale;
       const isFree = i === 0;
-      const locked = !isFree && (!_m || !_m.isFull());
+      const locked = !isFree && !S.walkDone && !!_m && !_m.isFull();
       const unlocked = isFree || (S.walkDone ||
         (isFinale ? Object.keys(S.flowers).length >= FLOWERS.length
                   : seasonBloomed(SEASONS[i - 1] ? SEASONS[i - 1].id : '')));
+      const season = isFinale ? null : SEASONS[i - 1];
+      const hint = isFinale
+        ? 'Completa tutti i fiori per leggere'
+        : season ? 'Completa ' + season.name + ' per leggere' : 'Si sblocca con la stagione';
+      const preview = locked
+        ? '🔓 Full Game per leggere'
+        : unlocked
+          ? (l.place ? l.place + ' · ' : '') + firstLine(l.text) + '…'
+          : '🔒 ' + hint;
       const card = el('button', 'letter-card' + (unlocked && !locked ? '' : ' locked') + (locked ? ' mono-locked' : ''), wrap);
-      card.innerHTML = '<div class="letter-emoji">' + (locked ? '🔒' : l.emoji) + '</div><div class="letter-from">' + l.from + '</div>' +
-        '<div class="letter-preview">' + (locked ? '🔓 Full Game per leggere' : unlocked ? l.text.split('\n')[0] + '…' : '🔒 Si sblocca con la stagione') + '</div>';
+      card.innerHTML = '<div class="letter-emoji">' + (locked ? '🔒' : l.emoji) + '</div><div class="letter-from">' + esc(l.from) + '</div>' +
+        '<div class="letter-preview">' + esc(preview) + '</div>';
       if (locked) {
         card.addEventListener('click', () => {
           AudioSys.click();
@@ -761,6 +957,7 @@
               {ic:'📕',text:'6 capitoli narrativi'},
               {ic:'💌',text:'6 lettere d\'amore'},
               {ic:'🌿',text:'Erbario completo'},
+              {ic:'🌌',text:'7 costellazioni nel cielo'},
             ]
           });
         });
@@ -799,8 +996,8 @@
         const unlocked = new Date(now.getFullYear(), f.month, f.day) <= now;
         const card = el('button', 'serra-card' + (lit ? ' lit' : unlocked ? ' ready' : ' locked'), inner);
         card.innerHTML = '<div class="serra-emoji">' + (lit ? f.emoji : '🌱') + '</div>' +
-          '<div class="serra-name">' + f.name + '</div>' +
-          '<div class="serra-date">' + (lit ? '🌸 in fiore' : unlocked ? '📥 da raccogliere' : '🔒 ' + calendarDateStr(f)) + '</div>';
+          '<div class="serra-name">' + esc(f.name) + '</div>' +
+          '<div class="serra-date">' + (lit ? '🌸 in fiore' : unlocked ? '📥 da raccogliere' : '🔒 ' + esc(calendarDateStr(f))) + '</div>';
         if (!lit && !unlocked) {
           card.disabled = true;
         } else {
@@ -823,7 +1020,12 @@
   $('btn-back-quaderno').addEventListener('click', () => openGarden());
   $('btn-back-letters').addEventListener('click', () => openGarden());
   $('btn-back-chapters').addEventListener('click', () => openGarden());
-  $('btn-back-faq').addEventListener('click', () => openGarden());
+  $('btn-back-faq').addEventListener('click', () => {
+    const fn = faqReturn;
+    faqReturn = null;
+    if (fn) fn();
+    else openGarden();
+  });
   $('btn-back-walk').addEventListener('click', () => openGarden());
   $('btn-back-sky').addEventListener('click', () => openGarden());
   $('btn-back-calendar').addEventListener('click', () => openGarden());
@@ -831,17 +1033,15 @@
   $('cal-prev').addEventListener('click', () => { calMonth = (calMonth + 11) % 12; renderCalendar(); });
   $('cal-next').addEventListener('click', () => { calMonth = (calMonth + 1) % 12; renderCalendar(); });
   $('cal-flower-close').addEventListener('click', () => $('cal-flower-panel').classList.remove('on'));
-  $('sky-toggle').addEventListener('click', () => {
-    S.night = !S.night; save(); setNight(S.night);
-  });
-  $('sky-toggle-2').addEventListener('click', () => {
-    S.night = !S.night; save(); setNight(S.night);
-  });
-  $('sky-toggle-3').addEventListener('click', () => {
-    S.night = !S.night; save(); setNight(S.night);
-  });
-  $('sky-toggle-4').addEventListener('click', () => {
-    S.night = !S.night; save(); setNight(S.night);
+  ['sky-toggle', 'sky-toggle-2', 'sky-toggle-3', 'sky-toggle-4'].forEach(id => {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', () => {
+      S.night = !S.night;
+      save();
+      setNight(S.night);
+      AudioSys.click();
+    });
   });
   $('quad-export').addEventListener('click', () => exportQuaderno());
   $('walk-prev').addEventListener('click', () => {
@@ -850,18 +1050,55 @@
     S.walkIdx = idx; save(); showWalk();
   });
   $('walk-next').addEventListener('click', () => {
-    const idx = (S.walkIdx || 0) + 1;
-    if (idx >= STORY_PATH.length) {
-      S.walkDone = true; save();
-      showStory(LETTERS.finale, 'walk-end');
+    const idx = S.walkIdx || 0;
+    const last = idx >= STORY_PATH.length - 1;
+    if (last) {
+      S.walkDone = true;
+      save();
+      showStory({
+        emoji: '🐾', from: 'La Gatta Filosofa',
+        text: 'La passeggiata finisce qui, ma il giardino resta. Le lettere sono state lette, i fiori ricordano la tua voce.\n\nSe vuoi, torna a giocare: ogni fiore è una pagina che puoi rileggere. E se vuoi solo sederti, la panchina è sempre asciutta.'
+      }, 'walk-end');
       return;
     }
-    S.walkIdx = idx; save(); showWalk();
+    S.walkIdx = idx + 1;
+    save();
+    showWalk();
   });
+
+  /* ---------- bridge for the optional 3D layer ---------- */
+  function pickFlower(id) {
+    const f = FLOWERS.find(x => x.id === id);
+    if (!f) return;
+    const state = flowerState(f);
+    if (state === 'locked') showLockedFlower(f);
+    else if (state === 'seme') showWaitingSeed(f);
+    else if (state === 'fiore') { AudioSys.click(); threeCall('focusFlower', f.id); showConcept(f); }
+    else { AudioSys.click(); threeCall('focusFlower', f.id); openFlower(f); }
+  }
+
+  window.Dererum = {
+    state: () => ({
+      screen: document.querySelector('.screen.on')?.id || 'screen-menu',
+      season: currentSeason,
+      night: !!S.night,
+      readingMode: !!S.readingMode,
+      flowers: allFlowerStates(),
+    }),
+    pickFlower,
+    refresh3D: () => {
+      threeCall('setScreen', document.querySelector('.screen.on')?.id || 'screen-menu');
+      threeCall('setSeason', currentSeason);
+      threeCall('setFlowers', allFlowerStates());
+      threeCall('setNight', !!S.night);
+      if (S.readingMode) threeCall('pause'); else threeCall('resume');
+    },
+  };
 
   document.addEventListener('pointerdown', () => AudioSys.unlock(), { once: true });
 
   /* ---------- avvio ---------- */
+  document.body.classList.toggle('reading', !!S.readingMode);
   AudioSys.setMuted(S.muted);
   setNight(S.night);
   renderMenu();

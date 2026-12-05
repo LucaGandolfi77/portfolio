@@ -2,19 +2,24 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="theme-color" content="#e8a0b4"/>
+<meta name="color-scheme" content="light"/>
 <meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="De Rerum Gatta"/>
 <meta name="apple-touch-icon" href="icons/apple-touch-icon.png"/>
-<meta name="description" content="Un giardino segreto, due gatti innamorati e l'universo che fa le fusa. Impara matematica e fisica con minigiochi, citazioni letterarie e filosofia. PWA offline.">
+<meta name="description" content="Un giardino segreto, 18 gatti filosofi e l'universo che fa le fusa. Un diorama 3D cozy, 18 minigiochi, citazioni letterarie e filosofia. PWA offline.">
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>"/>
 <title>De Rerum Gatta 🌸🐈</title>
 <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
+<div id="menu-stage" class="scene-stage menu-stage" aria-hidden="true">
+  <div class="scene-loading" id="scene-loading">Il giardino si sta risvegliando…</div>
+</div>
 <div id="app">
 
   <!-- MENU -->
@@ -37,9 +42,10 @@
     <div class="purr-wrap">
       <div class="purr-name" id="purr-name">🐱 Fusa timide</div>
       <div class="purr-track"><div class="purr-fill" id="purr-bar" style="width:0%"></div></div>
-      <div class="purr-count" id="purr-count">0 / 8 fiori</div>
+      <div class="purr-count" id="purr-count">0 / 18 fiori</div>
     </div>
     <div class="season-tabs" id="season-tabs"></div>
+    <div class="scene-stage garden-stage" id="garden-stage" aria-hidden="true"></div>
     <div class="letter-bar">
       <button class="btn primary" id="season-letter" style="display:none">💌 Leggi la lettera della stagione</button>
       <button class="btn green" id="finale-letter" style="display:none">💖 L'ultima lettera</button>
@@ -203,11 +209,13 @@
 </div>
 
 <!-- STORIA -->
-<div id="story-overlay">
+<div id="story-overlay" role="dialog" aria-modal="true" aria-labelledby="story-speaker">
   <div class="story-box">
-    <div class="portrait" id="story-portrait">🐱</div>
+    <div class="portrait-stage" id="portrait-stage" aria-hidden="true"></div>
+    <div class="portrait" id="story-portrait" aria-hidden="true">🐱</div>
     <div class="speaker" id="story-speaker">La Gatta Filosofa</div>
-    <div class="txt" id="story-text"></div>
+    <div class="story-step" id="story-step"></div>
+    <div class="txt" id="story-text" aria-live="polite"></div>
     <div class="acts" id="story-acts"></div>
   </div>
 </div>
@@ -224,7 +232,10 @@
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/save.js"></script>
+<script src="monetization.js"></script>
 <script src="js/minigames.js"></script>
 <script src="js/main.js"></script>
+<script type="module" src="js/3d/index.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
 </body>
 </html>

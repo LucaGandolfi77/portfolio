@@ -1,9 +1,9 @@
 # De Rerum Gatta 🌸🐈
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
-**Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Versione:** `0.2.0`<br>
+**Stato:** Beta<br>
+**Ultimo aggiornamento:** 2026-12-05
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -61,22 +61,28 @@ Il gioco è questo: **curare il giardino per ricomporre una storia d'amore** —
 
 Ogni gatto incarna uno scienziato o un poeta, con carattere e vizi riconoscibili. Sono i tuoi maestri *e* i tuoi animali domestici: li accarezzi, li nutri, li guardi fare le fusa. L'affetto è parte del metodo.
 
-| Gatto | Ispirato a | Ruolo nel gioco | Carattere |
+| Gatto | Ispirato a | Fiore | Carattere |
 |---|---|---|---|
-| **La Gatta Filosofa** | Lucrezio, il Gatto di Schrödinger | Narratrice, guida, custode del giardino | Ironica, sapiente, un filo malinconica |
-| **Micio Newton** | Isaac Newton | Mela, gravità, leggi del moto | Distratto: gli cadono sempre le mele in testa |
-| **Felicetto Fibonacci** | Leonardo Fibonacci | Numeri, sequenze, spirali | Pignolo: conta tutto, anche i baffi |
-| **Gatta Galilea** | Galileo Galilei | Pendolo, metodo scientifico | Curiosa: dondola e osserva, non si fida |
-| **Micia Schrödinger** | Erwin Schrödinger | Quantistica, sovrapposizione | Dorme *e* gioca contemporaneamente |
-| **Micetto Pitagora** | Pitagora | Musica, armonie, rapporti | Sogna in accordi; miagola in scala |
-| **Gatto Einstein** | Albert Einstein | Relatività, tempo, E=mc² | Allunga il tempo delle pennichelle |
-| **Micio Maxwell** | James Clerk Maxwell | Luce, onde, elettromagnetismo | Fa brillare il pelo al buio |
-| **Gatta Eratostene** | Eratostene | Misure, ombre, la Terra | Mette le orecchie in verticale a mezzogiorno |
-| **Micio Euclide** | Euclide | Geometria, dimostrazioni | Traccia cerchi perfetti con la coda |
-| **Gatta Pascal** | Blaise Pascal | Probabilità, il cuore e la ragione | Scommette su tutto, anche sulle foglie |
-| **Micio Keplero** | Giovanni Keplero | Orbite, ellissi, stelle | Insegue la palla di lana in orbita |
+| **La Gatta Filosofa** | Lucrezio e il gatto di Schrödinger | Il Fiore dell'Infinito | Ironica, sapiente, un filo malinconica |
+| **Felicetto Fibonacci** | Leonardo Fibonacci | Il Girasole di Fibonacci | Pignolo: conta tutto, anche i baffi |
+| **Micetto Pitagora** | Pitagora | La Rosa di Pitagora | Sogna in accordi; miagola in scala |
+| **Micio Euclide** | Euclide | Il Giglio di Euclide | Traccia cerchi perfetti con la coda |
+| **Micetto Leibniz** | Gottfried Wilhelm Leibniz | La Violetta del Calcolo | Pensa in infinitesimi |
+| **Micia Gauss** | Carl Friedrich Gauss | La Margherita dei Dati | Annota tutto sul taccuino |
+| **Gatta Galilea** | Galileo Galilei | La Campanula di Galilea | Curiosa: dondola e misura |
+| **Micio Newton** | Isaac Newton | L'Albero di Newton | Distratto: le mele gli cadono in testa |
+| **Micio Keplero** | Giovanni Keplero | Il Cespuglio delle Stelle | Insegue la palla di lana in orbita |
+| **Micio Maxwell** | James Clerk Maxwell | L'Iris di Maxwell | Fa brillare il pelo al buio |
+| **Micio Faraday** | Michael Faraday | La Felce di Faraday | Pratico, con le zampe nel campo |
+| **Micia Schrödinger** | Erwin Schrödinger | L'Orchidea Quantica | Dorme *e* gioca insieme |
+| **Gatta Eratostene** | Eratostene | Il Cespuglio dei Primi | Paziente: setaccia i numeri |
+| **Gatta Pascal** | Blaise Pascal | Il Loto della Probabilità | Scommette su tutto, anche sulle foglie |
+| **Gatto Clausius** | Rudolf Clausius | Il Fiore di Ghiaccio | Malinconico, attento all'entropia |
+| **Gatto Archimede** | Archimede | Il Fiore di Archimede | Esuberante, sempre bagnato |
+| **Gatto Einstein** | Albert Einstein | Il Tulipano del Tempo | Allunga il tempo delle pennichelle |
+| **Micio Lorenz** | Edward Lorenz | Il Farfallone di Lorenz | Imprevedibile come il tempo |
 
-*(Versione MVP: 4-5 gatti; versione completa: 12.)*
+*18 gatti, uno per fiore. La Gatta Filosofa è anche la narratrice e vive sulla panchina del giardino.*
 
 ---
 
@@ -117,7 +123,7 @@ Ogni fiore ha cinque petali di contenuto: **concetto → minigioco → citazione
 ### 🌹 La Rosa di Pitagora — tutto è numero, tutto è armonia
 - **Concetto**: i numeri come essenza del mondo; i rapporti musicali 2:1 (ottava), 3:2 (quinta); le consonanze che ci emozionano.
 - **Minigioco — «La Lira del Gatto»**: accorda le corde di una lira giocattolo: tocca le corde per trovare i rapporti giusti e far cantare Micetto Pitagora in armonia.
-- **Citazione**: *«La matematica è la vita degli dèi.»* — Novalis (poeta *e* scienziato: il patrono delle due culture); *«La musica è l'armonia dei cieli.»*
+- **Citazione**: *«La matematica pura è religione.»* — Novalis, *Frammenti* (poeta *e* ingegnere minerario: il patrono delle due culture); e la suggestione pitagorica della *musica delle sfere*.
 - **Pratica**: la scala musicale, l'accordatura degli strumenti, perché certe melodie ci commuovono; costruisci un flauto di Pan con canne di lunghezza diversa.
 - **Filosofia**: l'armonia è matematica o matematica è armonia? L'emozione estetica come forma di conoscenza.
 
@@ -184,14 +190,14 @@ Ogni fiore ha cinque petali di contenuto: **concetto → minigioco → citazione
 ### ⏳ Il Tulipano del Tempo — l'orologio di Einstein
 - **Concetto**: relatività, tempo relativo, E=mc²; la luce come limite universale.
 - **Minigioco — «Il Viaggio»**: accompagna Gatto Einstein su una navicella velocissima: sulla Terra il tempo scorre diversamente; al ritorno trovi il giardino invecchiato (il paradosso dei gemelli, ma con i fiori).
-- **Citazione**: *«Il tempo è ciò che impedisce che tutto accada insieme.»* (attribuita a Einstein); e il controcanto proustiano: *«Il tempo ritrovato»* — la memoria come relatività del cuore.
+- **Citazione**: *«La distinzione tra passato, presente e futuro è solo un'illusione, anche se ostinata.»* — Albert Einstein, lettera alla famiglia Besso (1955); e il controcanto proustiano: *«Il tempo ritrovato»* — la memoria come relatività del cuore.
 - **Pratica**: i satelliti GPS correggono gli orologi usando la relatività — senza Einstein, ti perderesti per strada.
 - **Filosofia**: il tempo è un fiume o un'illusione? (Agostino: *«Se nessuno me lo chiede, lo so; se voglio spiegarlo, non lo so.»*)
 
-### 🌈 Il Girasole di Maxwell — la luce che abbraccia
+### 🌈 L'Iris di Maxwell — la luce che abbraccia
 - **Concetto**: elettromagnetismo, onde, spettro elettromagnetico, la velocità della luce.
 - **Minigioco — «Il Prisma Arcobaleno»**: scomponi la luce bianca nei colori; innaffia i fiori con i raggi giusti; scopri che le onde radio sono «luce invisibile».
-- **Citazione**: *«La luce è il primo amore del mondo.»* (dalla poesia di Emily Dickinson); e *«Ognuno sta solo sul cuor della terra trafitto da un raggio di sole.»* — Salvatore Quasimodo (la luce come condizione dell'esserci).
+- **Citazione**: *«La luce è sufficiente a se stessa.»* — Emily Dickinson, «Light is sufficient to itself» (J862); e *«Ognuno sta solo sul cuor della terra trafitto da un raggio di sole.»* — Salvatore Quasimodo (la luce come condizione dell'esserci).
 - **Pratica**: Wi-Fi, radio, forno a microonde, perché il cielo è azzurro e i tramonti rossi.
 - **Filosofia**: i nostri occhi vedono solo una fetta dello spettro: la realtà è più vasta dei sensi — metafora di ogni conoscenza.
 
@@ -223,10 +229,12 @@ Le citazioni non sono decorazione: sono **il metodo didattico**. Ogni concetto �
 - **Calvino** — *Lezioni americane* (Leggerezza, Esattezza), *Palomar* (l'osservazione), *Le cosmicomiche* (la fisica come favola)
 - **Goethe** — *La metamorfosi delle piante* (poeta e scienziato: l'Urpflanze, la pianta originaria)
 - **Primo Levi** — *Il sistema periodico* (chimico e scrittore: gli elementi come personaggi)
-- **Novalis** — (poeta e ingegnere minerario: «la matematica è la vita degli dèi»)
+- **Novalis** — poeta e ingegnere minerario: «La matematica pura è religione» (*Frammenti*)
 - **Montale, Ungaretti, Quasimodo, Pascoli, Saba** — il canone del Novecento italiano
 - **Emily Dickinson, John Keats** — *«Beauty is truth, truth beauty»* (l'equazione romantica!)
 - **Borges** — *La biblioteca di Babele*: «L'universo (che altri chiama la Biblioteca)» — il giardino come biblioteca dell'universo
+
+> **Nota sulle citazioni.** Dove possibile il testo è verificato sull'originale; dove la fonte è incerta, il gioco la segna come *attribuita* o *parafrasi* nella scheda dell'Erbario e nella Biblioteca dei Versi. Le traduzioni sono d'autore o di pubblico dominio; i testi del Novecento sono citati in forma breve per uso culturale. La nota completa è nelle FAQ.
 
 ---
 
@@ -278,19 +286,23 @@ La storia d'amore è il filo rosso: **non è un contorno, è la trama**. Ogni st
 
 Il finale è un **abbraccio tra le due culture**: le formule e i versi sono lo stesso alfabeto, e la Gatta Filosofa — che all'inizio era «solo un gatto» — si rivela per ciò che è: **la poesia che custodisce la scienza**.
 
+Il P.S. dell'ultima lettera chiarisce il mistero: le lettere sono di Lui; la Gatta ha soltanto tenuto la busta aperta, perché lui non riusciva a chiuderla. La storia d'amore non è un inganno: è una custodia.
+
 ---
 
-## 12. Specifica tecnica: una vera PWA offline
+## 12. Specifica tecnica: una PWA cozy, con un diorama 3D opzionale
 
-- **Cartella**: `games/de-rerum-gatta/` (nome provvisorio, vedi §15)
-- **Stack**: HTML/CSS/vanilla JavaScript, zero dipendenze, zero build — come gli altri giochi del catalogo
+- **Cartella**: `games/de-rerum-gatta/`
+- **Stack**: HTML/CSS/vanilla JavaScript per il gioco; **Three.js vendorizzato** e modelli GLB **solo per il diorama 3D**, con fallback automatico al layout 2D (emoji + card) quando WebGL o i modelli non sono disponibili.
+- **Blender**: tutti gli asset 3D sono generati in modo riproducibile da script headless in `blender/`; i GLB sono versionati in `models/`. Vedi `npm run build:models` e `npm run check:models`.
+- **3D**: la Gatta Filosofa e 17 gatti (uno per fiore, caricati lazy), il giardino con albero, panchina, serra, stagno, fontana, cancello, lanterne, 4 aiuole, 18 fiori bud/bloom, props cozy; clip `idle`, `purr`, `blink`, `happy`, `curious`, `sleep`, `sit`, più `stretch`, `walk`, `wave`, `reading` per la Gatta.
 - **Installabile**: `manifest.webmanifest` (nome, short_name, `display: standalone`, `orientation: portrait`, colore tema crema/rosa salvia) + icone 192/512/maskable + apple-touch-icon
-- **Offline totale**: `sw.js` con cache-first di tutti gli asset (nessuna risorsa esterna, nessun font CDN: si usa un font di sistema elegante)
-- **Salvataggi**: `localStorage` (giardino, Erbario, Biblioteca, Lettere, Purrometro, Quaderno dei pensieri)
-- **Suoni**: purring e carillon generati con **WebAudio** (oscillatori + rumore filtrato): nessun file audio, il gatto «fa le fusa» anche in aereo
-- **Mobile-first**: touch, safe-area, 100dvh, testi grandi, modalità di lettura
-- **Accessibilità**: citazioni leggibili anche da chi ha studiato (e da chi no), alternative testuali, contrasto alto
-- **Modalità**: Gioco / Passeggiata (solo storia e citazioni, come il pulsante ⏭️ di Quantum Forge)
+- **Offline totale**: `sw.js` con cache-first di tutti gli asset core (inclusi `vendor/three.js` e i GLB del giardino, dei fiori, della Gatta e dei props); i gatti delle altre stagioni vengono caricati e messi in cache on demand.
+- **Salvataggi**: `localStorage` (giardino, Erbario, Biblioteca, Lettere, Purrometro, Quaderno dei pensieri, modalità notte/lettura)
+- **Suoni**: purring, carillon, pioggia, vento, uccellini, tè e carta generati con **WebAudio** (oscillatori + rumore filtrato): nessun file audio, il giardino suona anche in aereo.
+- **Mobile-first**: touch, safe-area, 100dvh, testi grandi, modalità lettura, qualità 3D adattiva.
+- **Accessibilità**: la modalità lettura spegne il 3D e riporta i ritratti emoji; tutte le interazioni 3D hanno un equivalente testuale (le card dei fiori e i bottoni restano).
+- **Modalità**: Gioco / Passeggiata (solo storia e citazioni) / Lettura (2D).
 
 ---
 
@@ -298,22 +310,51 @@ Il finale è un **abbraccio tra le due culture**: le formule e i versi sono lo s
 
 ```
 games/de-rerum-gatta/
-├── index.html            ← la pagina-giardino (una sola, come le altre PWA)
-├── style.css             ← l'estetica: crema, salvia, rosa, lavanda
-├── manifest.webmanifest  ← installazione
-├── sw.js                 ← offline-first
-├── make_icons.py         ← genera le icone (solo stdlib Python)
+├── index.html              ← la pagina-giardino
+├── style.css               ← l'estetica: crema, salvia, rosa, lavanda
+├── manifest.webmanifest    ← installazione
+├── sw.js                   ← offline-first
+├── TEXT-AUDIT.md           ← revisione editoriale e tabella delle citazioni
+├── make_icons.py           ← genera le icone (solo stdlib Python)
+├── blender/                ← sorgenti Blender headless
+│   ├── common.py           ← primitive, materiali, rig, export
+│   ├── cat_common.py       ← un rig per 18 gatti, palette e accessori
+│   ├── build_gatta.py
+│   ├── build_cats.py
+│   ├── build_garden.py
+│   ├── build_flowers.py
+│   └── build_props.py
+├── models/
+│   ├── gatta.glb
+│   ├── garden.glb
+│   ├── flowers.glb
+│   ├── props.glb
+│   └── cats/*.glb          ← 17 gatti, caricati on demand
+├── vendor/
+│   └── three.js            ← bundle Three.js con GLTFLoader
+├── scripts/
+│   ├── build-models.mjs    ← rigenera e verifica i GLB
+│   └── sync-www.mjs        ← allinea www/ per Capacitor
+├── test/
+│   ├── data.test.mjs
+│   ├── text.test.mjs
+│   └── models.test.mjs
 ├── icons/
 │   ├── icon-192.png
 │   ├── icon-512.png
 │   ├── icon-maskable.png
 │   └── apple-touch-icon.png
 └── js/
-    ├── main.js           ← il ciclo di gioco, il giardino, le schermate
-    ├── data.js           ← fiori, gatti, stagioni, lettere, domande
-    ├── minigames.js      ← gli 8 minigiochi veri
-    ├── save.js           ← localStorage
-    └── audio.js          ← purring e carillon in WebAudio
+    ├── main.js             ← ciclo di gioco, schermate, bridge 3D
+    ├── data.js             ← fiori, gatti, stagioni, lettere, domande
+    ├── minigames.js        ← i 18 minigiochi veri
+    ├── save.js             ← localStorage
+    ├── audio.js            ← purring, pioggia, carillon in WebAudio
+    └── 3d/
+        ├── index.js        ← boot e API window.Garden3D
+        ├── garden.js       ← diorama, menu, stagioni, notte
+        ├── portrait.js     ← ritratto 3D nel dialogo
+        └── assets.js       ← GLTFLoader, materiali, animazioni
 ```
 
 ### Stato attuale: ✅ costruito e giocabile
@@ -339,6 +380,9 @@ Il gioco è implementato e funzionante:
   16. **La Farfalla di Lorenz** — caos deterministico in tre domande (effetto farfalla)
   17. **La Collina di Leopardi** — serie ½+¼+⅛+…: converge a 1, il paradosso di Zenone
   18. **Il Viaggio di Einstein** — regola la velocità finché γ = 10 (dilatazione del tempo)
+- **Il diorama 3D “Il Giardino che Respira”** 🏡: menu e giardino viventi in Three.js, con albero, panchina, serra, stagno, fontana, cancello, lanterne, 4 aiuole, fiori bud/bloom, particelle stagionali, giorno/notte, lucciole, stelle e una vista lettura 2D.
+- **18 gatti Blender** 🐈: un rig condiviso, palette e accessori unici (occhiali di Fibonacci, lira di Pitagora, bussola di Euclide, piuma di Leibniz, taccuino di Gauss, pendolo di Galilea, mela di Newton, stella di Keplero, prisma di Maxwell, magnete di Faraday, scatola di Schrödinger, cappello di Eratostene, dado di Pascal, ghiacciolo di Clausius, ninfea di Archimede, orologio di Einstein, farfalla di Lorenz). Si sbloccano con i fiori e si siedono su cuscini davanti alle aiuole.
+- **Ritratto 3D nel dialogo** 🎭: la Gatta e i 17 gatti recitano le battute in una nicchia cozy, con clip `idle`, `purr`, `blink`, `happy`, `curious`, `sleep`, `sit`, più `reading` per le lettere.
 - **Modalità Passeggiata 🚶**: la storia completa come libro da leggere, senza minigiochi (24 passi, prologo → epilogo); sblocca tutte le lettere
 - **I Capitoli 📕**: il romanzo del giardino in 6 capitoli (Prologo, I–IV, Epilogo) con stato di avanzamento
 - **Modalità notturna 🌙 + Il Cielo 🌌**: toggle notte/giorno (palette scura su tutte le schermate) e schermata del cielo con **7 costellazioni** a schede:
@@ -358,28 +402,30 @@ Il gioco è implementato e funzionante:
 
 ### Test
 
-I minigiochi e il flusso completo sono stati verificati con uno smoke test in Node
-(mock DOM): tutte le sequenze di vittoria dei 15 minigiochi DOM funzionano, il flusso
-prologo → giardino → minigioco → erbario → salvataggio persiste, la modalità
-Passeggiata si completa e sblocca le lettere, capitoli e FAQ si popolano, la
-modalità notturna si salva, le 7 costellazioni contano i traguardi (fiori, fusa,
-lettere, pensieri) e il Calendario raccoglie i fiori mensili con salvataggio.
-(I minigiochi canvas — pendolo, mele, orbita — richiedono interazione fisica reale.)
+I contenuti, i modelli e il flusso narrativo sono coperti da test Node:
+
+- `data.test.mjs` verifica 18 fiori, 18 gatti, 18 minigiochi, 4 stagioni, le 6 lettere, il percorso a 24 passi, le 7 costellazioni, i 12 fiori del calendario, le FAQ e la nota sulle citazioni.
+- `text.test.mjs` verifica le correzioni editoriali: niente citazioni apocrife, P.S. del finale coerente, battute del dialogo, viewport accessibile, correzione di Fibonacci/pendolo, fallback 3D e modalità lettura.
+- `models.test.mjs` ispeziona i GLB senza Blender: root, clip, skin, bud/bloom, budget; `npm run check:models` rigenera e verifica con Blender 5.3.
+- Playwright è stato usato per il giro completo mobile: menu → prologo → giardino → battute → minigioco → fioritura → gatta/cat 3D, giorno/notte, FAQ, lettura e nessun errore di console.
+- I minigiochi canvas (pendolo, mele, orbita) richiedono ancora interazione fisica reale per la verifica del tocco.
 
 ---
 
 ## 14. Roadmap
 
-**MVP (giocabile e installabile)**
-- 4 stagioni × 2 fiori: Fibonacci (petali), Galilea (pendolo), Newton (mele), Schrödinger (scatola)
-- La Gatta Filosofa come guida, Purrometro, salvataggi, PWA offline
-- La Biblioteca dei Versi con ~20 citazioni
+**Fatto in 0.2.0**
+- 3D cozy diorama con menu, giardino, stagioni, notte, particelle e modalità lettura.
+- 18 gatti Blender con rig condiviso, accessori e clip; 18 fiori bud/bloom; 4 aiuole; props.
+- Ritratto 3D nel dialogo, lettere lette dalla Gatta, fioritura animata e suono.
+- Revisione editoriale completa: battute, lettere, citazioni verificate/attribuite/parafrasi, nota sulle citazioni.
+- Bug fix: formula Fibonacci, damping del pendolo, walkEntry, FAQ return, viewport, sync www, catalogo.
 
-**v1**
-- Tutti i 12 gatti / 14 fiori; l'Officina del Giardiniere (esperimenti a casa); il Quaderno dei pensieri; modalità Passeggiata
-
-**v2**
-- Il Cielo con le costellazioni dei concetti; generazione procedurale del giardino; la storia completa con l'ultima lettera; integrazione nel catalogo (`assets/js/catalog-data.js`)
+**Prossimo**
+- Qualità 3D adattiva esplicita (Auto/Alta/Bassa/Off) e misura FPS in-app.
+- Più varianti di accessorio per i gatti e un editor di palette.
+- Localizzazione inglese dei testi e delle citazioni.
+- L'Officina del Giardiniere con esperimenti a casa e un diario stampabile.
 
 ---
 

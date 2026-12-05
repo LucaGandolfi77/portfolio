@@ -1,5 +1,23 @@
 # De Rerum Gatta — Analisi, Bug e Criticalità
 
+## ✅ Aggiornamento 0.2.0 (2026-12-05)
+
+Questa analisi è storica; nella versione **0.2.0 “Il Giardino che Respira”** sono stati corretti o superati:
+
+- **#1 `ch.letter`** — la costellazione delle Lettere usa ora `SEASONS.find(s => LETTERS[s.id] === l)` e non crasha.
+- **#2 `walkEntry`** — restituisce `null` se un fiore non esiste; la passeggiata ha un fallback.
+- **#3 Formula Fibonacci** — i tips usano `seq[idx-1] = seq[idx-3] + seq[idx-2]`, con casi speciali per i primi petali.
+- **#4/#5 Paywall e lettere** — la monetizzazione è rimasta invariata per scelta di prodotto; le lettere ora mostrano un suggerimento di avanzamento chiaro.
+- **#6 Fine passeggiata** — “Concludi” chiude il libro senza mostrare due volte la lettera finale.
+- **#7 Toggle notte** — un unico loop di listener, più `theme-color` e 3D sincronizzati.
+- **#8 `innerHTML`** — i campi editoriali passano da `esc()`; i testi narrativi usano `textContent`.
+- **#10 Pendolo** — damping ridotto a `0.9995` e zona centrale a `0.14` rad.
+- **#12 localStorage** — già protetto da `try/catch`; il save resta versionato.
+
+Aggiunte 0.2.0: diorama 3D Blender/Three.js con 18 gatti, 18 fiori bud/bloom, 4 aiuole, menu/garden/portrait, audio procedurale esteso, modalità lettura, revisione editoriale completa e test su dati, testi e GLB. Vedi `CHANGELOG.md` e `README.md`.
+
+---
+
 ## 🐱🌸 Panoramica del Progetto
 
 **De Rerum Gatta** è una PWA (Progressive Web App) installabile che insegna matematica e fisica attraverso un giardino fantastico popolato da gatti filosofici. Ogni fiore è un concetto scientifico che si "sboccia" dopo aver completato un minigioco. Il gioco ha 18 fiori in 4 stagioni, 18 minigiochi, una modalità Passeggiata narrativa, e un sistema di monetizzazione con unlock del Full Game.
