@@ -13,7 +13,9 @@ const ASSETS = [
   './js/app.mjs', './js/engine.mjs', './js/i18n.mjs', './js/rules.mjs', './js/rtp.mjs',
   './assets/backdrop.webp', './assets/shell.webp', './assets/star.webp', './assets/crab.webp',
   './assets/horse.webp', './assets/jelly.webp', './assets/puffer.webp', './assets/pearl.webp',
-  './icons/icon-192.png', './icons/icon-512.png'
+  './icons/icon-192.png', './icons/icon-512.png',
+  // linked by the version banner that the site build adds
+  '../../assets/css/version-badges.css'
 ];
 
 self.addEventListener('install', (event) => {
