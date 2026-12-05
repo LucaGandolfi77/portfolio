@@ -395,3 +395,29 @@ test('Ship Active Special Abilities (Vengeance Afterburner, Citadel Fortress, Go
   assert.equal(e.useShipAbility(), true);
   assert.ok(target.hp + target.shield < thp0, 'Goliath Venom Singularity blasts target');
 });
+
+test('Quick Attack targets nearest hostile enemy pilot, NPC, or Dreadnought generator and enables autofire', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('QuickDraw', 'mmo');
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
+  e.state.aliens = [];
+  e.state.pilots = [];
+
+  const farNpc = e.spawnAlien('streuner', 1800, 1200);
+  const ally = e.spawnRivalPilot('mmo', 'ace', 1240, 1200);
+  const nearHostile = e.spawnRivalPilot('eic', 'hunter', 1320, 1200);
+  const closerNpc = e.spawnAlien('lordakia', 1280, 1200);
+
+  // Should ignore closer ally (1240) and lock closest hostile NPC (1280)
+  const hit1 = e.quickAttack();
+  assert.equal(hit1.id, closerNpc.id, 'Locks closest hostile NPC and skips ally');
+  assert.equal(e.state.targetId, closerNpc.id);
+  assert.equal(e.state.autoFire, true);
+  assert.notEqual(hit1.id, ally.id);
+
+  // Remove closerNpc -> should lock nearHostile enemy pilot over farNpc
+  e.state.aliens = [farNpc];
+  const hit2 = e.quickAttack();
+  assert.equal(hit2.id, nearHostile.id, 'Locks nearest hostile enemy pilot over farther NPC');
+});

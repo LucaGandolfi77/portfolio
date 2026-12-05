@@ -892,6 +892,60 @@ export class GameEngine {
     return this.useRepairBot();
   }
 
+  quickAttack() {
+    const s = this.state;
+    const p = s.player;
+    if (!p.alive) return null;
+    const m = MAPS[s.mapId];
+    const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
+
+    let best = null;
+    let bestDist = Infinity;
+
+    const consider = (id, x, y, label) => {
+      const d = dist(p.x, p.y, x, y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = { id, label, dist: d };
+      }
+    };
+
+    for (const pl of s.pilots) {
+      if (!isFfa && pl.faction === s.faction) continue;
+      if (pl.cloakTimer > 0) continue;
+      if (this.isInPeaceZone(pl.x, pl.y, pl.faction, m)) continue;
+      consider(pl.id, pl.x, pl.y, pl.callsign);
+    }
+
+    for (const a of s.aliens) {
+      consider(a.id, a.x, a.y, a.name);
+    }
+
+    if (s.dreadnought?.alive) {
+      const dn = s.dreadnought;
+      if (!dn.shieldsDown) {
+        for (const nd of dn.nodes) {
+          if (nd.alive) consider(nd.id, nd.x, nd.y, nd.name);
+        }
+      } else {
+        consider(dn.id, dn.x, dn.y, dn.name);
+      }
+    }
+
+    if (!best) {
+      this.toast('🎯 No hostile targets nearby');
+      return null;
+    }
+
+    const changed = s.targetId !== best.id;
+    s.targetId = best.id;
+    s.autoFire = true;
+    if (changed) {
+      this.toast(`🎯 Locked: ${best.label}`);
+    }
+    return best;
+  }
+
   fireEmp(fromExt = false) {
     const s = this.state;
     const p = s.player;

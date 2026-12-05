@@ -162,6 +162,7 @@ function updateHUD() {
   el('btn2D').classList.toggle('active', renderer.mode2d);
   el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
+  el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
 
   // Target Inspector (supports Dreadnought nodes/core, aliens, rival pilots)
   const dn = s.dreadnought?.alive ? s.dreadnought : null;
@@ -797,6 +798,7 @@ function wireEvents() {
   });
 
   el('btnFire').onclick = () => { engine.state.autoFire = !engine.state.autoFire; };
+  el('btnQuickAttack').onclick = () => engine.quickAttack();
   el('btnRocket').onclick = () => engine.fireRocket();
   el('btnShield').onclick = () => engine.useInstantShield();
   el('btnBomb').onclick = () => engine.useSmartbomb();
@@ -873,6 +875,9 @@ function wireEvents() {
     if (document.activeElement?.tagName === 'INPUT') return;
     keys.add(e.code);
     if (!running || !engine.state) return;
+    if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat && !e.metaKey && !e.altKey) {
+      engine.quickAttack();
+    }
     if (e.code === 'Space') { e.preventDefault(); engine.fireRocket(); }
     if (e.code === 'KeyQ') engine.useCloak();
     if (e.code === 'KeyX') engine.fireEmp();
