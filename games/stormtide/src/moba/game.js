@@ -1,37 +1,23 @@
 /* Runs a Tide War on screen: HUD, shop, announcements, and the frame loop. The menu
    and the pause/end dialogs stay with main.js. */
 import { FX } from '../sim/run.js';
-import { abilityState } from '../sim/abilities.js';
-import { createMatch, step, buyItem, towersLeft, warReward, STEP } from './sim.js';
-import { ITEMS, SLOTS } from './data.js';
+import { createHeroHud } from '../ui/herohud.js';
+import { createMatch, step, towersLeft, warReward, STEP } from './sim.js';
+import { ITEMS } from './data.js';
 import { createWarView } from './view.js';
 
 const fmt = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 export function createWar({ $, t, input, quality, settings, sound, music, abilityIcon, onOver }) {
   const view = createWarView($('moba-view'), $('fxc'), quality);
-  let m = null, island = 'shoals', acc = 0, bannerT = 0, ended = 0, shopKey = '';
+  let m = null, island = 'shoals', acc = 0, bannerT = 0, ended = 0;
+  const hud = createHeroHud({ $, t, input, abilityIcon, sound });
   const war = { shopping: false };
 
   function banner(text, seconds) {
     $('banner').textContent = text;
     $('banner').hidden = false;
     bannerT = seconds;
-  }
-
-  function buildBar() {
-    $('abilities').replaceChildren(...m.player.ctx.abilities.slice(0, 3).map((a, i) => {
-      const b = document.createElement('button'), img = document.createElement('img');
-      b.type = 'button';
-      b.className = 'ability';
-      img.alt = '';
-      abilityIcon(a.def.id, img);
-      b.append(img, document.createElement('i'), document.createElement('b'), document.createElement('small'));
-      b.setAttribute('aria-label', t(`abilities.${a.def.id}.name`));
-      b.addEventListener('pointerdown', ev => { ev.preventDefault(); input.queueCast(i); });
-      b.addEventListener('click', ev => { if (ev.detail === 0) input.queueCast(i); });
-      return b;
-    }));
   }
 
   war.start = ({ crew, difficulty, island: where, auto }) => {
@@ -42,10 +28,7 @@ export function createWar({ $, t, input, quality, settings, sound, music, abilit
     acc = ended = 0;
     war.shopping = false;
     $('shop').hidden = true;
-    buildBar();
-    const ult = $('ult');
-    ult.querySelector('span').textContent = crew.icon;
-    ult.setAttribute('aria-label', t(`ults.${crew.ult}.name`));
+    hud.build(m.player, crew);
     war.resize();
     update();
     banner(t('war.goal'), 4);
@@ -55,60 +38,14 @@ export function createWar({ $, t, input, quality, settings, sound, music, abilit
   war.setPixelRatio = r => { view.setPixelRatio(r); war.resize(); };
 
   function update() {
-    const p = m.player, ctx = p.ctx;
+    const p = m.player;
     $('timer').textContent = fmt(m.t);
     $('timer').classList.remove('boss');
     $('kills').textContent = `⚔ ${p.kills}/${p.deaths}/${p.assists}`;
     $('gold').textContent = `🪙 ${Math.floor(p.gold)}`;
-    $('lvl').textContent = t('lv', { n: p.level });
-    $('xpbar').firstElementChild.style.width = `${Math.min(100, (p.xp / p.xpNext) * 100)}%`;
-    $('hpbar').firstElementChild.style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
-    $('manabar').firstElementChild.style.width = `${(ctx.mana / ctx.maxMana) * 100}%`;
     $('score-blue').textContent = `🏰 ${towersLeft(m, 0)} · ⚔ ${m.kills[0]}`;
     $('score-red').textContent = `${m.kills[1]} ⚔ · ${towersLeft(m, 1)} 🏰`;
-    [...$('abilities').children, $('ult')].forEach((b, i) => {
-      const a = ctx.abilities[i], state = p.dead ? 'cooldown' : abilityState(ctx, i);
-      b.dataset.state = state;
-      const left = state === 'cooldown' && a.cd > 0 ? a.cd / (a.def.cd * ctx.stats.cooldown) : 0;
-      if (i === 3) {
-        b.querySelector('circle').style.strokeDashoffset = String(283 * (state === 'locked' ? 1 : left));
-        b.classList.toggle('ready', state === 'ready');
-        const label = state === 'locked' ? `🔒${a.unlock}` : left > 0 ? String(Math.ceil(a.cd)) : '';
-        b.dataset.label = label;
-        return;
-      }
-      b.children[1].style.setProperty('--cd', left.toFixed(3));
-      const mid = state === 'locked' ? `🔒${a.unlock}` : left > 0 ? String(Math.ceil(a.cd)) : '';
-      if (b.children[2].textContent !== mid) b.children[2].textContent = mid;
-      const cost = String(a.def.mana);
-      if (b.children[3].textContent !== cost) b.children[3].textContent = cost;
-    });
-    /* a nudge when something can be bought */
-    $('shopbtn').classList.toggle('ready', p.items.length < SLOTS && ITEMS.some(i => i.cost <= p.gold));
-  }
-
-  function renderShop() {
-    const p = m.player;
-    const key = `${Math.floor(p.gold)}|${p.items.join()}|${t('war.shop')}`;
-    if (key === shopKey) return;
-    shopKey = key;
-    $('shop-gold').textContent = `🪙 ${Math.floor(p.gold)} · ${p.items.length}/${SLOTS}`;
-    $('shop-items').replaceChildren(...ITEMS.map(item => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.item = item.id;
-      b.disabled = p.gold < item.cost || p.items.length >= SLOTS;
-      const owned = p.items.filter(i => i === item.id).length;
-      b.innerHTML = `<span class="ico">${item.icon}</span><b>${t(`war.items.${item.id}.name`)}<small>${owned ? `×${owned}` : ''}</small></b><p>${t(`war.items.${item.id}.desc`)} · 🪙 ${item.cost}</p>`;
-      b.onclick = () => {
-        if (!buyItem(m, p, item.id)) return;
-        sound('gem');
-        update();
-        renderShop();
-        $('shop-items').querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
-      };
-      return b;
-    }));
+    hud.update(p);
   }
 
   war.openShop = on => {
@@ -116,7 +53,7 @@ export function createWar({ $, t, input, quality, settings, sound, music, abilit
     war.shopping = on;
     $('shop').hidden = !on;
     input.reset();
-    if (on) { shopKey = ''; renderShop(); $('shop-close').focus(); }
+    if (on) { hud.resetShop(); hud.renderShop(m, m.player, update); $('shop-close').focus(); }
   };
 
   war.items = () => m.player.items.map(id => [ITEMS.find(i => i.id === id).icon, t(`war.items.${id}.name`)]);

@@ -16,6 +16,7 @@ import { CREW_COST, ACHIEVEMENTS } from './data/meta.js';
 import { ABILITIES, UNLOCK } from './data/abilities.js';
 import { abilityState } from './sim/abilities.js';
 import { DEFAULT_SAVE, migrate, bonuses, unlockCrew, applyRun, applyWar, checkAchievements } from './meta/save.js';
+import STORY_TEXT from './story/text.js';
 import { renderShipyard, renderBestiary, renderTrophies } from './ui/harbor.js';
 
 const i18n = createI18n({ en, it });
@@ -28,7 +29,7 @@ const DEMO = params.has('demo');
 if (DEMO && params.get('crew')) save.crew = params.get('crew');
 if (DEMO && params.get('island')) save.island = params.get('island');
 if (!ISLANDS[save.island]) save.island = 'shoals';
-if (DEMO && params.get('mode') === 'war') save.mode = 'war';
+if (DEMO && ['war', 'story'].includes(params.get('mode'))) save.mode = params.get('mode');
 const persist = () => { if (!DEMO) store(SAVE, save); };
 /* the crew card being looked at: it may still be locked, the saved captain never is */
 let peek = save.crew, tab = 'sail', resetArmed = false;
@@ -44,6 +45,7 @@ function applySettings() {
   view?.setShake(save.settings.shake);
 }
 const warring = () => mode.startsWith('war');
+const telling = () => mode.startsWith('story');
 
 /* ---------- quality ---------- */
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -52,7 +54,7 @@ const quality = coarse || Math.min(innerWidth, innerHeight) < 600
   ? { tier: 'medium', pixelRatio: Math.min(dpr, 1.5), antialias: false, maxEnemies: 320 }
   : { tier: 'high', pixelRatio: Math.min(dpr, 2), antialias: true, maxEnemies: 400 };
 
-let war = null, view = null, run = null, mode = 'menu', last = 0, acc = 0, time = 0, hintT = 0;
+let tale = null, storyArmed = false, war = null, view = null, run = null, mode = 'menu', last = 0, acc = 0, time = 0, hintT = 0;
 const input = createInput($('zone'), $('stick'), $('knob'));
 
 async function ensureView() {
@@ -68,6 +70,7 @@ const governor = createGovernor(quality.pixelRatio);
 function resize() {
   juice.resize(innerWidth, innerHeight);
   if (warring()) war.resize();
+  if (telling()) tale.resize();
   if (!view) return;
   view.resize(innerWidth, innerHeight, run);
 }
@@ -108,6 +111,20 @@ function updateAbilityBar() {
 
 /* ---------- menu ---------- */
 function fmt(sec) { const s = Math.floor(sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+
+const words = () => STORY_TEXT[i18n.getLang()] || STORY_TEXT.en;
+
+function renderStory() {
+  const w = words(), p = save.story;
+  $('story-title').textContent = w.title;
+  $('story-about').textContent = w.about;
+  $('story-state').textContent = !p ? '' : p.done ? `★ ${w.done}` : `${w.chapter.replace('{n}', p.chapter)} · ${w.chapters[p.chapter - 1]}`;
+  $('story-reset').hidden = !p;
+  $('story-reset').textContent = storyArmed ? w.restartAsk : w.restart;
+  $('film-skip').textContent = w.skip;
+  $('film-next').textContent = $('dialog-next').textContent = w.next;
+  $('map-close').textContent = w.close;
+}
 
 function renderMenu() {
   i18n.apply();
@@ -198,11 +215,14 @@ function renderMenu() {
     b.onclick = () => { set(value); persist(); renderMenu(); };
     return b;
   }));
-  choices($('modes'), [['voyage', `🌊 ${t('war.survivors')}`], ['war', `🏰 ${t('war.title')}`]], save.mode, v => { save.mode = v; });
+  choices($('modes'), [['voyage', `🌊 ${t('war.survivors')}`], ['war', `🏰 ${t('war.title')}`], ['story', `📖 ${words().mode}`]], save.mode, v => { save.mode = v; storyArmed = false; });
   choices($('difficulty'), ['easy', 'normal', 'hard'].map(d => [d, t(`war.difficulty.${d}`)]), save.difficulty, v => { save.difficulty = v; });
-  const isWar = save.mode === 'war';
+  const isWar = save.mode === 'war', isStory = save.mode === 'story';
   $('voyage-block').hidden = isWar;
   $('war-block').hidden = !isWar;
+  $('story-block').hidden = !isStory;
+  $('crew-section').hidden = $('island-section').hidden = isStory;
+  renderStory();
   $('voyage').replaceChildren(...[[300, 'quick'], [600, 'full']].map(([sec, key]) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -211,7 +231,8 @@ function renderMenu() {
     b.onclick = () => { save.voyage = sec; persist(); renderMenu(); };
     return b;
   }));
-  $('play').disabled = !(DEMO || aboard(peek));
+  $('play').disabled = !(DEMO || isStory || aboard(peek));
+  $('play').textContent = isStory ? (save.story ? words().resume : words().newGame) : t('play');
   $('best').textContent = isWar ? t('war.record', { w: save.warWins, n: save.warRuns })
     : save.runs ? t('best', { t: fmt(save.bestTime), k: save.bestKills }) : t('noBest');
 }
@@ -226,9 +247,14 @@ $('reset').onclick = () => {
 
 /* ---------- run ---------- */
 function hudFor(isWar) {
-  $('hud').classList.toggle('war', isWar);
-  $('warbar').hidden = $('shopbtn').hidden = $('moba-view').hidden = !isWar;
-  $('view').hidden = isWar;
+  const isStory = isWar === 'story';
+  $('hud').classList.toggle('war', isWar === true);
+  $('hud').classList.toggle('story', isStory);
+  $('warbar').hidden = $('moba-view').hidden = isWar !== true;
+  $('story-view').hidden = $('mapbtn').hidden = $('goal').hidden = !isStory;
+  $('shopbtn').hidden = !isWar;
+  $('view').hidden = !!isWar;
+  if (!isStory) $('talkbtn').hidden = true;
   if (!isWar) { delete $('ult').dataset.label; delete $('ult').dataset.state; $('ult').setAttribute('aria-label', 'Ultimate'); }
 }
 
@@ -287,7 +313,29 @@ function showEnd(title, rows, earned) {
   $('again').focus();
 }
 
+async function startStory() {
+  if (!tale) {
+    const { createStoryGame } = await import('./story/game.js');
+    tale = createStoryGame({
+      $, t, lang: () => i18n.getLang(), input, quality, settings: () => save.settings, sound: play, music, abilityIcon,
+      onSave: p => { save.story = p; persist(); },
+      onEnd: () => toMenu(),
+    });
+  }
+  hudFor('story');
+  juice.clear();
+  unlock();
+  for (const id of ['menu', 'end', 'pause', 'levelup']) $(id).hidden = true;
+  $('bossbar').hidden = true;
+  $('hud').hidden = $('zone').hidden = false;
+  input.reset();
+  mode = 'story';
+  storyArmed = false;
+  tale.start({ progress: save.story, demo: DEMO });
+}
+
 async function start() {
+  if (save.mode === 'story') return startStory();
   if (save.mode === 'war') return startWar();
   await ensureView();
   hudFor(false);
@@ -325,6 +373,7 @@ function attract(seed = (Math.random() * 1e6) | 0) {
 
 function toMenu() {
   war?.stop();
+  tale?.stop();
   hudFor(false);
   $('banner').hidden = true;
   attract();
@@ -346,6 +395,16 @@ function gearList(el) {
 }
 
 function setPaused(on) {
+  if (mode === 'story' || mode === 'storypause') {
+    tale.openShop(false);
+    tale.openMap(false);
+    mode = on ? 'storypause' : 'story';
+    if (on) renderMenu();
+    $('pause').hidden = !on;
+    if (on) { $('pause-gear').replaceChildren(); $('resume').focus(); }
+    input.reset();
+    return;
+  }
   if (mode === 'war' || mode === 'warpause') {
     war.openShop(false);
     mode = on ? 'warpause' : 'war';
@@ -364,13 +423,27 @@ function setPaused(on) {
 }
 $('pausebtn').onclick = () => setPaused(true);
 $('resume').onclick = () => setPaused(false);
-$('quit').onclick = () => (warring() ? toMenu() : finish(true));
-$('shopbtn').onclick = () => war.openShop(true);
-$('shop-close').onclick = () => war.openShop(false);
+$('quit').onclick = () => (warring() || telling() ? toMenu() : finish(true));
+$('shopbtn').onclick = () => (telling() ? tale : war).openShop(true);
+$('shop-close').onclick = () => (telling() ? tale : war).openShop(false);
+$('mapbtn').onclick = () => tale.openMap(true);
+$('map-close').onclick = () => tale.openMap(false);
+$('talkbtn').onclick = () => tale.talk();
+$('dialog-next').onclick = () => tale.nextLine();
+$('film-next').onclick = () => tale.nextShot();
+$('film-skip').onclick = () => tale.skip();
+$('story-reset').onclick = () => {
+  if (storyArmed) { save.story = null; persist(); }
+  storyArmed = !storyArmed;
+  renderMenu();
+};
 $('again').onclick = () => start();
 $('tomenu').onclick = () => toMenu();
 $('ult').onclick = () => input.queueUlt();
 addEventListener('keydown', ev => {
+  if (mode === 'story' && tale.key(ev.code)) { ev.preventDefault(); return; }
+  if (mode === 'storypause' && (ev.code === 'Escape' || ev.code === 'KeyP')) { setPaused(false); return; }
+  if (mode === 'story' && (ev.code === 'Escape' || ev.code === 'KeyP')) { setPaused(true); return; }
   if (mode === 'war' && (ev.code === 'KeyB' || (war.shopping && ev.code === 'Escape'))) { war.openShop(!war.shopping); return; }
   if (ev.code === 'Escape' || ev.code === 'KeyP') { if (mode === 'play' || mode === 'war') setPaused(true); else if (mode === 'pause' || mode === 'warpause') setPaused(false); }
   if (mode === 'levelup' && /^Digit[1-3]$/.test(ev.code)) pick(Number(ev.code.slice(5)) - 1);
@@ -378,7 +451,7 @@ addEventListener('keydown', ev => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspend(); else unlock();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'play' || mode === 'war') && !DEMO) setPaused(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'play' || mode === 'war' || mode === 'story') && !DEMO) setPaused(true); });
 
 function cardInfo(c) {
   if (c.type === 'filler') return { icon: FILLERS[c.id].icon, name: t(`fillers.${c.id}.name`), desc: t(`fillers.${c.id}.desc`), tag: '' };
@@ -483,6 +556,11 @@ function frame(now) {
   const dt = Math.min(0.1, (now - (last || now)) / 1000);
   last = now;
   time += dt;
+  if (telling()) {
+    tale.frame(dt, time, mode === 'story');
+    if (mode === 'story') { const q = governor.sample(dt); if (q) tale.setPixelRatio(q.ratio); }
+    return;
+  }
   if (warring()) {
     war.frame(dt, time, mode === 'war');
     if (mode === 'war') {
@@ -535,11 +613,11 @@ i18n.onChange(renderMenu);
 renderMenu();
 registerSW('./sw.js');
 requestAnimationFrame(frame);
-if (DEMO) { if (save.mode === 'war') ensureView().then(start); else start(); }
+if (DEMO) { if (save.mode !== 'voyage') ensureView().then(start); else start(); }
 /* attract mode: the menu sits on top of a live island */
 else ensureView().then(() => {
   if (mode !== 'menu') return;
   attract(7);
 });
 
-window.__stormtide = { get war() { return war?.match; }, get run() { return run; }, get mode() { return mode; }, get quality() { return governor.level; }, FX };
+window.__stormtide = { get story() { return tale; }, get war() { return war?.match; }, get run() { return run; }, get mode() { return mode; }, get quality() { return governor.level; }, FX };

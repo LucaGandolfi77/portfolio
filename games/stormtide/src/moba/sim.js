@@ -13,7 +13,7 @@ import { heroAI } from './ai.js';
 export const STEP = 1 / 60;
 const POOL = 400;
 /* what the ability code calls an enemy "type": 0 soldier, 1 hero, 2 structure */
-const KIND = [{ radius: 0.45 }, { radius: 0.5 }, { radius: 1.5, boss: true }];
+const KIND = [{ radius: 0.45 }, { radius: 0.5 }, { radius: 1.5, boss: true }, { radius: 1.8, boss: true }];
 
 /* ---------- lanes ---------- */
 const lengths = LANES.map(l => l.slice(1).map((p, i) => Math.hypot(p[0] - l[i][0], p[1] - l[i][1])));
@@ -48,7 +48,7 @@ export function laneProject(lane, x, y) {
 const spawnPoint = team => [BASES[team][0] + (team ? -3.6 : 3.6), BASES[team][1] + (team ? 1.5 : 0.5)];
 
 /* ---------- units ---------- */
-function addUnit(m, kind, team, x, y, extra = {}) {
+export function addUnit(m, kind, team, x, y, extra = {}) {
   const def = UNITS[kind] || {};
   const u = {
     uid: m.nextUid++, kind, team, x, y, hp: def.hp, maxHp: def.hp, damage: def.damage, range: def.range, cooldown: def.cooldown,
@@ -59,7 +59,7 @@ function addUnit(m, kind, team, x, y, extra = {}) {
   return u;
 }
 
-function makeHero(m, crewId, team, lane, isPlayer) {
+export function makeHero(m, crewId, team, lane, isPlayer) {
   const base = HERO[crewId], crew = crewById(crewId);
   const [x, y] = spawnPoint(team);
   const u = addUnit(m, 'hero', team, x, y, {
@@ -86,7 +86,7 @@ function makeHero(m, crewId, team, lane, isPlayer) {
 export function createMatch({ seed = 1, crew = 'marla', difficulty = 'normal', auto = false } = {}) {
   const m = {
     rng: createRng(seed), t: 0, over: false, winner: -1, nextUid: 1, auto, difficulty: DIFFICULTY[difficulty] || DIFFICULTY.normal,
-    units: [], heroes: [], shots: [], fx: [], waveAt: WAVE.first, waves: 0, buf: new Int32Array(768),
+    units: [], heroes: [], shots: [], swings: [], fx: [], waveAt: WAVE.first, waves: 0, buf: new Int32Array(768),
     foes: [snapshot(), snapshot()], kills: [0, 0],
   };
   for (let team = 0; team < 2; team++) {
@@ -122,7 +122,7 @@ export function vulnerable(m, u) {
   return true;
 }
 
-function emit(m, type, x, y, a = 0, x2 = 0, y2 = 0) {
+export function emit(m, type, x, y, a = 0, x2 = 0, y2 = 0) {
   if (m.fx.length < 120) m.fx.push({ type, x, y, a, x2, y2 });
 }
 
@@ -146,7 +146,7 @@ export function damage(m, target, amount, source) {
   if (target.hp <= 0) kill(m, target, source);
 }
 
-function reward(m, hero, gold, xp) {
+export function reward(m, hero, gold, xp) {
   hero.gold += Math.round(gold);
   hero.xp += xp;
   while (hero.level < MAX_LEVEL && hero.xp >= hero.xpNext) {
@@ -162,6 +162,8 @@ function reward(m, hero, gold, xp) {
 function kill(m, u, source) {
   u.dead = true;
   u.hp = 0;
+  /* the story keeps its own books */
+  if (m.onKill) { emit(m, FX.pop, u.x, u.y, 1.6, u.team); m.onKill(u, source); return; }
   emit(m, u.kind === 'hero' || UNITS[u.kind]?.structure ? FX.slam : FX.pop, u.x, u.y, u.kind === 'keep' ? 8 : u.kind === 'tower' ? 3.5 : 1.6, u.team);
   const side = 1 - u.team;
   const near = m.heroes.filter(h => h.team === side && !h.dead && Math.hypot(h.x - u.x, h.y - u.y) < 11);
@@ -204,7 +206,7 @@ export function buyItem(m, hero, id) {
 }
 
 /* ---------- the ability bridge ---------- */
-function snapshot() {
+export function snapshot() {
   return {
     n: 0, x: new Float32Array(POOL), y: new Float32Array(POOL), stun: new Float32Array(POOL), slow: new Float32Array(POOL),
     slowK: new Float32Array(POOL), x0: new Float32Array(POOL), y0: new Float32Array(POOL), type: new Uint8Array(POOL), dead: new Uint8Array(POOL), uid: new Int32Array(POOL),
@@ -212,7 +214,7 @@ function snapshot() {
   };
 }
 /* foes[t] holds what team t can hit: the other team's living, vulnerable units */
-function takeSnapshots(m) {
+export function takeSnapshots(m) {
   for (let team = 0; team < 2; team++) {
     const f = m.foes[team];
     f.n = 0;
@@ -221,14 +223,14 @@ function takeSnapshots(m) {
       if (u.dead || u.team === team || f.n >= POOL || !vulnerable(m, u)) continue;
       const i = f.n++;
       f.x[i] = f.x0[i] = u.x; f.y[i] = f.y0[i] = u.y; f.stun[i] = f.slow[i] = f.slowK[i] = 0;
-      f.type[i] = u.kind === 'hero' ? 1 : UNITS[u.kind].structure ? 2 : 0;
+      f.type[i] = u.kind === 'hero' ? 1 : u.boss ? 3 : UNITS[u.kind]?.structure ? 2 : 0;
       f.dead[i] = 0; f.uid[i] = u.uid; f.unit[i] = u;
       f.grid.insert(i, u.x, u.y);
     }
   }
 }
 /* Only what the abilities changed goes back: units have moved since the snapshot. */
-function writeBack(m) {
+export function writeBack(m) {
   for (let team = 0; team < 2; team++) {
     const f = m.foes[team];
     for (let i = 0; i < f.n; i++) {
@@ -289,7 +291,7 @@ export function cast(m, hero, i) {
 }
 
 /* ---------- movement and attacks ---------- */
-function moveToward(u, x, y, speed, dt, stop = 0) {
+export function moveToward(u, x, y, speed, dt, stop = 0) {
   const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy);
   if (d <= stop || d < 1e-3) return false;
   const s = Math.min(speed * dt, d - stop);
@@ -309,12 +311,68 @@ export function nearestFoe(m, u, range, filter) {
   return best;
 }
 
-function attack(m, u, target, ranged) {
+/* Each captain attacks with their own weapon (the one they start with in Survivors).
+   `splash` and `jumps` deal a share of the blow to others nearby. */
+export const ATTACKS = {
+  anchor: { swing: 0.32, splash: 1.7, share: 0.45 },
+  crescent: { swing: 0.26, splash: 1.5, share: 0.45 },
+  pan: { swing: 0.42, splash: 1, share: 0.4 },
+  harpoon: { speed: 26, splash: 1.5, share: 0.45 },
+  spark: { jumps: 2, share: 0.5 },
+  ink: { speed: 13, splash: 1.7, share: 0.4, slow: 0.25 },
+  turret: { speed: 22, side: 0.9 },
+  wisps: { speed: 15 },
+};
+export const attackOf = u => crewById(u.crew).weapon;
+
+const others = (m, u, from, range, skip) => m.units.filter(o => !o.dead && o.team !== u.team && !skip.has(o) && !UNITS[o.kind]?.structure && Math.hypot(o.x - from.x, o.y - from.y) <= range + o.radius);
+
+/* the blow lands: the target, then whoever the weapon also catches */
+function strike(m, u, target, amount, style) {
+  const def = ATTACKS[style];
+  if (def.splash) {
+    for (const o of others(m, u, target, def.splash, new Set([target]))) {
+      damage(m, o, amount * def.share, u);
+      if (def.slow) { o.slow = Math.max(o.slow, 1.2); o.slowK = Math.max(o.slowK, def.slow); }
+    }
+  }
+  if (def.slow && !UNITS[target.kind]?.structure) { target.slow = Math.max(target.slow, 1.2); target.slowK = Math.max(target.slowK, def.slow); }
+  damage(m, target, amount, u);
+}
+
+function heroAttack(m, u, target) {
+  const style = attackOf(u), def = ATTACKS[style];
+  const amount = u.damage * (UNITS[target.kind]?.structure ? 0.9 : 1);
+  const dir = Math.atan2(target.y - u.y, target.x - u.x);
+  if (def.swing) {
+    m.swings.push({ style, owner: u, x: u.x, y: u.y, tx: target.x, ty: target.y, t: 0, dur: def.swing });
+    strike(m, u, target, amount, style);
+  } else if (def.jumps) {
+    let from = u, next = target, dealt = amount;
+    const hit = new Set();
+    for (let k = 0; next && k <= def.jumps; k++) {
+      emit(m, FX.bolt, from.x, from.y, 0, next.x, next.y);
+      hit.add(next);
+      damage(m, next, dealt, u);
+      from = next;
+      dealt = amount * def.share;
+      next = others(m, u, from, 3.2, hit)[0];
+    }
+  } else {
+    const side = def.side || 0;
+    const x = u.x - Math.sin(dir) * side, y = u.y + Math.cos(dir) * side;
+    if (side) m.swings.push({ style, owner: u, x, y, tx: target.x, ty: target.y, t: 0, dur: 0.6 });
+    m.shots.push({ x, y, h: side ? 0.6 : 0.9, speed: def.speed, target, damage: amount, source: u, team: u.team, style });
+  }
+}
+
+export function attack(m, u, target, ranged) {
   u.cd = u.cooldown;
   u.face = Math.atan2(target.x - u.x, target.y - u.y);
   u.swing = 0.2;
-  if (ranged) m.shots.push({ x: u.x, y: u.y, h: u.kind === 'tower' ? 3.4 : u.kind === 'keep' ? 4 : 0.8, speed: u.kind === 'hero' ? 18 : 14, target, damage: u.damage, source: u, team: u.team });
-  else damage(m, target, u.damage * (u.kind === 'hero' && UNITS[target.kind]?.structure ? 0.9 : 1), u);
+  if (u.kind === 'hero') heroAttack(m, u, target);
+  else if (ranged) m.shots.push({ x: u.x, y: u.y, h: u.kind === 'tower' ? 3.4 : u.kind === 'keep' ? 4 : 0.8, speed: 14, target, damage: u.damage, source: u, team: u.team });
+  else damage(m, target, u.damage, u);
 }
 
 function updateCreep(m, u, dt) {
@@ -352,7 +410,7 @@ function respawn(m, h) {
   h.target = null;
 }
 
-function updateHero(m, h, input, dt) {
+export function updateHero(m, h, input, dt) {
   const ctx = h.ctx;
   ctx.enemies = m.foes[h.team];
   ctx.grid = m.foes[h.team].grid;
@@ -384,7 +442,7 @@ function updateHero(m, h, input, dt) {
     }
   }
   /* the home fountain heals; the enemy's burns */
-  for (let team = 0; team < 2; team++) {
+  for (let team = 0; team < 2 && !m.story; team++) {
     if (Math.hypot(h.x - BASES[team][0], h.y - BASES[team][1]) > 6) continue;
     if (team === h.team) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.14 * dt); ctx.mana = Math.min(ctx.maxMana, ctx.mana + ctx.maxMana * 0.14 * dt); }
     else { h.hp -= 250 * dt; if (h.hp <= 0) kill(m, h, null); }
@@ -412,7 +470,7 @@ function spawnWave(m) {
 }
 
 /* soldiers and heroes do not stand inside each other or inside walls */
-function separate(m) {
+export function separate(m) {
   const list = m.units;
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
@@ -426,9 +484,24 @@ function separate(m) {
       const push = (UNITS[b.kind]?.structure ? 1 : 0.4) * (r - d) / d;
       a.x += dx * push; a.y += dy * push;
     }
-    a.x = Math.max(-HALF, Math.min(HALF, a.x));
-    a.y = Math.max(-HALF, Math.min(HALF, a.y));
+    const [w, h] = m.bounds || [HALF, HALF];
+    a.x = Math.max(-w, Math.min(w, a.x));
+    a.y = Math.max(-h, Math.min(h, a.y));
   }
+}
+
+/* projectiles fly and weapon swings play out */
+export function tickShots(m, dt) {
+  for (const s of m.shots) {
+    const t = s.target;
+    if (t.dead) { s.done = true; continue; }
+    const dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy);
+    if (d <= s.speed * dt + 0.2) { s.done = true; if (s.style) strike(m, s.source, t, s.damage, s.style); else damage(m, t, s.damage, s.source); continue; }
+    s.x += (dx / d) * s.speed * dt; s.y += (dy / d) * s.speed * dt;
+  }
+  m.shots = m.shots.filter(s => !s.done);
+  for (const w of m.swings) w.t += dt;
+  m.swings = m.swings.filter(w => w.t < w.dur);
 }
 
 /* `input` steers the player's hero: { x, y, cast } (bits 1, 2, 4 and 8 for the Ultimate) */
@@ -456,14 +529,7 @@ export function step(m, input, dt = STEP) {
     if (u.kind === 'melee' || u.kind === 'ranged') updateCreep(m, u, dt);
     else if (UNITS[u.kind]?.structure) updateStructure(m, u);
   }
-  for (const s of m.shots) {
-    const t = s.target;
-    if (t.dead) { s.done = true; continue; }
-    const dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy);
-    if (d <= s.speed * dt + 0.2) { s.done = true; damage(m, t, s.damage, s.source); continue; }
-    s.x += (dx / d) * s.speed * dt; s.y += (dy / d) * s.speed * dt;
-  }
-  m.shots = m.shots.filter(s => !s.done);
+  tickShots(m, dt);
   separate(m);
   /* fallen soldiers are forgotten; heroes and ruins stay */
   m.units = m.units.filter(u => !u.dead || u.kind === 'hero' || u.kind === 'tower' || u.kind === 'keep');

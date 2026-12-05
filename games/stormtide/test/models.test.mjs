@@ -22,6 +22,12 @@ test('the Tide War has both teams modelled', () => {
   for (const k of ['ruin', 'tree', 'rock', 'torch', 'shot']) assert.ok(roots.includes(k), k);
 });
 
+test('the story has its people and places', async () => {
+  const roots = Object.keys(inspect(new URL('story.glb', dir)).roots);
+  const { NPCS, LANDMARKS } = await import('../src/story/data.js');
+  for (const k of [...NPCS.filter(n => n.model).map(n => n.model), ...LANDMARKS.map(l => l.model), 'barrier', 'item', 'marker']) assert.ok(roots.includes(k), k);
+});
+
 test('decor and gear have the pieces the renderer asks for', () => {
   const decor = Object.keys(inspect(new URL('shoals.glb', dir)).roots);
   for (const k of ['palm_a', 'palm_b', 'rock_a', 'rock_b', 'coral_a', 'coral_b', 'wreck', 'barrel', 'chest', 'starfish', 'shells']) assert.ok(decor.includes(k), k);

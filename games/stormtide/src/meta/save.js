@@ -1,10 +1,11 @@
 /* The save file and everything that changes it. No DOM, so it can be tested in Node. */
 import { UPGRADES, CREW_COST, ACHIEVEMENTS } from '../data/meta.js';
 import { ENEMY_TYPES, ISLANDS } from '../data/islands.js';
+import { cleanProgress } from '../story/sim.js';
 
 export const DEFAULT_SAVE = {
   v: 2, crew: 'marla', island: 'shoals', voyage: 300, runs: 0, doubloons: 0, bestTime: 0, bestKills: 0, totalKills: 0,
-  mode: 'voyage', difficulty: 'normal', warRuns: 0, warWins: 0,
+  mode: 'voyage', story: null, difficulty: 'normal', warRuns: 0, warWins: 0,
   upgrades: {}, unlocked: [], bestiary: {}, wins: {}, winners: {}, achievements: {},
   settings: { sfx: true, music: true, numbers: true, shake: true },
 };
@@ -34,7 +35,8 @@ export function migrate(raw) {
   if (!s.unlocked.includes(s.crew)) s.crew = 'marla';
   if (!Object.hasOwn(ISLANDS, s.island)) s.island = 'shoals';
   if (s.voyage !== 600) s.voyage = 300;
-  if (s.mode !== 'war') s.mode = 'voyage';
+  if (s.mode !== 'war' && s.mode !== 'story') s.mode = 'voyage';
+  s.story = cleanProgress(raw?.story);
   if (!['easy', 'normal', 'hard'].includes(s.difficulty)) s.difficulty = 'normal';
   return s;
 }

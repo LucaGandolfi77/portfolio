@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "stormtide";
-const __VERSIONED_APP_VERSION = "0.11.0";
+const __VERSIONED_APP_VERSION = "0.12.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -18,7 +18,7 @@ const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './src/render/scene.js', './src/render/models.js', './src/render/assets.js', './src/ui/input.js', './src/ui/juice.js', './src/audio/sound.js', './src/render/quality.js',
   './models/crew_marla.glb', './models/enemies.glb', './models/bosses.glb', './models/shoals.glb',
   './models/fogbone.glb', './models/ember.glb', './models/frostmast.glb', './models/fortress.glb', './models/gear.glb', './models/abilities.glb', './models/ship.glb',
-  './src/render/effects.js', './src/moba/data.js', './src/moba/sim.js', './src/moba/ai.js', './src/moba/view.js', './src/moba/game.js', './models/moba.glb',
+  './src/render/effects.js', './src/render/weapons.js', './src/moba/data.js', './src/moba/sim.js', './src/moba/ai.js', './src/moba/view.js', './src/moba/game.js', './models/moba.glb', './models/story.glb', './src/render/fxkit.js', './src/ui/herohud.js', './src/story/data.js', './src/story/text.js', './src/story/sim.js', './src/story/view.js', './src/story/game.js',
   './vendor/three.js', '../_kit/i18n.js', '../_kit/pwa.js', '../_kit/storage.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

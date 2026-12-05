@@ -172,3 +172,35 @@ dl#end-stats dd { margin: 0; text-align: right; font-weight: 800; }
 #ult[data-state="locked"] span, #ult[data-state="cooldown"] span { opacity: 0.3; }
 .war #loadout, .war #bossbar { display: none; }
 .war #banner { top: 24%; font-size: clamp(1.1rem, 4.6vw, 1.8rem); }
+
+/* ---------- story ---------- */
+#story-view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+#story-block { max-width: 34em; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#story-reset { font-size: 0.8rem; opacity: 0.75; }
+#modes { flex-wrap: wrap; }
+#mapbtn { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(136px + env(safe-area-inset-top)); width: 52px; height: 52px; padding: 0; font-size: 1.5rem; background: rgba(6, 25, 42, 0.7); }
+#goal { position: absolute; top: calc(54px + env(safe-area-inset-top)); left: calc(156px + env(safe-area-inset-left)); right: calc(70px + env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-shadow: 0 2px 3px #000; font-size: 0.86rem; }
+#goal b { background: rgba(6, 25, 42, 0.72); border-left: 4px solid var(--gold); border-radius: 8px; padding: 4px 8px; }
+#goal small { background: rgba(6, 25, 42, 0.55); border-radius: 6px; padding: 1px 7px; }
+#hud #talkbtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(230px + env(safe-area-inset-bottom)); white-space: nowrap; }
+.story #loadout, .story #hint { display: none; }
+.story #banner { top: 26%; font-size: clamp(1.1rem, 4.6vw, 1.8rem); }
+.story #bossbar { bottom: auto; top: calc(150px + env(safe-area-inset-top)); }
+#film { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 18px calc(10vh + env(safe-area-inset-bottom)); text-align: center; transition: background 1.2s; }
+#film i { position: absolute; left: 0; right: 0; top: 0; height: 9vh; background: #000; }
+#film i + i { top: auto; bottom: 0; }
+#film p { margin: 0 0 8px; max-width: 34em; font-size: clamp(1.05rem, 4.4vw, 1.5rem); line-height: 1.4; font-weight: 600; text-shadow: 0 2px 4px #000, 0 0 12px #000; animation: rise 0.8s ease-out; position: relative; }
+#film .row { position: relative; z-index: 1; margin: 6px 0 0; }
+#film[data-mood="dusk"] { background: linear-gradient(rgba(255, 130, 60, 0.25), rgba(40, 20, 70, 0.45)); }
+#film[data-mood="storm"] { background: rgba(8, 16, 40, 0.55); }
+#film[data-mood="fog"] { background: radial-gradient(circle, rgba(190, 205, 205, 0.25), rgba(150, 170, 175, 0.75)); }
+#film[data-mood="sad"] { background: rgba(14, 28, 56, 0.5); backdrop-filter: saturate(0.35); }
+#film[data-mood="glory"] { background: radial-gradient(circle, rgba(255, 226, 122, 0.3), rgba(255, 160, 40, 0.15)); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+#dialog { position: fixed; inset: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: center; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); }
+#dialog > div { width: min(620px, 100%); background: linear-gradient(180deg, #10405c, #0b2a3f); border: 2px solid rgba(242, 193, 78, 0.7); border-radius: 18px; padding: 14px 16px; text-align: left; }
+#dialog b { color: var(--gold); }
+#dialog p { margin: 0.5em 0 0.8em; font-size: 1.05rem; line-height: 1.45; min-height: 3em; }
+#dialog button { float: right; padding: 0.5em 1.4em; font-size: 1rem; }
+#map-canvas { width: 100%; height: auto; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.3); margin-top: 8px; }
+#map-quests { list-style: none; padding: 0; text-align: left; font-size: 0.88rem; margin: 6px 0; }

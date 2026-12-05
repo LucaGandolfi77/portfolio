@@ -103,3 +103,20 @@ test('a won war pays doubloons and earns its trophy; texts exist in both languag
     for (const i of ITEMS) assert.ok(d.war.items[i.id].name && d.war.items[i.id].desc, `${lang} ${i.id}`);
   }
 });
+
+test('every captain attacks with their own weapon and it does damage', async () => {
+  const { ATTACKS, attackOf } = await import('../src/moba/sim.js');
+  for (const c of CREW) {
+    const m = createMatch({ crew: c.id }), me = m.player, foe = m.heroes.find(h => h.team === 1);
+    assert.ok(ATTACKS[attackOf(me)], c.id);
+    me.x = 0; me.y = 0; foe.x = 1.4; foe.y = 0; foe.stun = 9;
+    const hp = foe.hp;
+    let seen = false;
+    for (let k = 0; k < 90; k++) {
+      step(m, { x: 0, y: 0 });
+      seen ||= m.swings.some(w => w.owner === me) || m.shots.some(s => s.source === me && s.style) || attackOf(me) === 'spark';
+      m.fx.length = 0;
+    }
+    assert.ok(seen && foe.hp < hp, c.id);
+  }
+});

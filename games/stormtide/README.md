@@ -1,7 +1,7 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.11.0`<br>
+**Versione:** `0.12.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-05
 
@@ -11,7 +11,7 @@ Fasi P0–P5 (suono, impatti, qualità automatica); porto con cantiere, bestiari
 
 ## Versione corrente
 
-`0.11.0`
+`0.12.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -72,6 +72,13 @@ towers fall first and one fully broken lane opens the keep. The player picks a c
 gets levels, the three abilities plus the Ultimate, gold and six shop items; five bot
 captains fill the match, at three difficulties. Matches between bots last about 6–15
 minutes. Code in `src/moba/`, models in `blender/build_moba.py`.
+
+**Story, “The Last Tide”** (third mode): an intro film and eight chapters told on one
+open map of six lands (210 × 160 units) that open in order, with a linear main quest,
+eight side quests, companions who join, leave and are lost, dialogue, a world map, bosses
+and an ending. English and Italian; progress is saved. Data and script in
+`src/story/data.js` and `src/story/text.js`, rules in `src/story/sim.js`, models in
+`blender/build_story.py`. The films are played by the game engine (not pre-rendered video).
 
 ## Code
 

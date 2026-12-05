@@ -15,6 +15,7 @@
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
 <canvas id="moba-view" aria-hidden="true" hidden></canvas>
+<canvas id="story-view" aria-hidden="true" hidden></canvas>
 <div id="vignette" aria-hidden="true"></div>
 <canvas id="fxc" aria-hidden="true"></canvas>
 <div id="flash" aria-hidden="true"></div>
@@ -33,12 +34,18 @@
   </nav>
   <div id="tab-sail" class="tab">
   <div id="modes" class="seg"></div>
-  <section aria-labelledby="crew-title">
+  <div id="story-block" hidden>
+    <h2 id="story-title"></h2>
+    <p id="story-about" class="info"></p>
+    <p id="story-state" class="muted"></p>
+    <button type="button" id="story-reset"></button>
+  </div>
+  <section id="crew-section" aria-labelledby="crew-title">
     <h2 id="crew-title" data-i18n="crewTitle"></h2>
     <div id="crew" class="cards"></div>
     <div id="crew-info" class="info"></div>
   </section>
-  <section aria-labelledby="island-title">
+  <section id="island-section" aria-labelledby="island-title">
     <h2 id="island-title" data-i18n="islandTitle"></h2>
     <div id="islands" class="cards small"></div>
     <div id="voyage-block">
@@ -82,6 +89,9 @@
   <div id="loadout"></div>
   <div id="warbar" hidden><span id="score-blue"></span><span id="score-red"></span></div>
   <button type="button" id="shopbtn" hidden>🛒</button>
+  <button type="button" id="mapbtn" hidden>🗺️</button>
+  <div id="goal" hidden></div>
+  <button type="button" id="talkbtn" class="big" hidden></button>
   <div id="bossbar" hidden><b id="boss-name"></b><div><i></i></div></div>
   <p id="banner" hidden role="status"></p>
   <div id="hpbar"><i></i></div>
@@ -98,6 +108,24 @@
     <h2 id="lu-title" data-i18n="levelUp"></h2>
     <p class="muted" data-i18n="choose"></p>
     <div id="offer"></div>
+  </div>
+</div>
+
+<div id="film" hidden role="dialog" aria-modal="true" aria-labelledby="caption">
+  <i></i><i></i>
+  <p id="caption" aria-live="polite"></p>
+  <div class="row"><button type="button" id="film-skip"></button><button type="button" id="film-next" class="big"></button></div>
+</div>
+<div id="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialog-who">
+  <div><b id="dialog-who"></b><p id="dialog-text" aria-live="polite"></p><button type="button" id="dialog-next" class="big"></button></div>
+</div>
+<div id="storymap" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="map-title">
+  <div class="panel">
+    <h2 id="map-title"></h2>
+    <canvas id="map-canvas" width="840" height="640"></canvas>
+    <p id="map-info" class="muted"></p>
+    <ul id="map-quests"></ul>
+    <div class="row"><button type="button" id="map-close" class="big"></button></div>
   </div>
 </div>
 

@@ -4,6 +4,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-05
+
+Non ancora provata su dispositivi reali.
+
+### Added
+
+- Modalità Storia “L’ultima marea”: filmato introduttivo, otto capitoli, mappa aperta con sei terre che si sbloccano, otto missioni secondarie, compagni, dialoghi, mappa, boss e finale. In italiano e inglese, con salvataggio.
+- Modelli Blender per abitanti, case, faro, molo, ponte, mura, tesoro.
+
+### Changed
+
+- Nella Guerra delle Maree ogni capitano attacca con la propria arma invece che con un proiettile generico.
+
 ## [0.11.0] - 2026-12-05
 
 Non ancora provata su dispositivi reali. Partite provate solo con bot.
