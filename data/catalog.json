@@ -1436,6 +1436,23 @@
       }
     },
     {
+      "id": "l-ultimo-bagno",
+      "type": "game",
+      "title": "L'Ultimo Bagno",
+      "version": "1.0.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-06",
+      "url": "games/l-ultimo-bagno/",
+      "dir": "games/l-ultimo-bagno",
+      "source": "games/l-ultimo-bagno/package.json",
+      "readme": "games/l-ultimo-bagno/README.md",
+      "changelog": "games/l-ultimo-bagno/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/l-ultimo-bagno/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": null
+    },
+    {
       "id": "la-pittura-mai-finita",
       "type": "game",
       "title": "La Pittura Mai Finita",

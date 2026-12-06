@@ -1,0 +1,1350 @@
+{
+  "language": "it",
+  "title": "L'ULTIMO BAGNO",
+  "subtitle": "Una tragedia idraulica in sei atti",
+  "generatedFrom": "src/data/screenplay.json",
+  "duration": 550.055,
+  "captions": [
+    {
+      "start": 9.2,
+      "end": 10.065,
+      "speaker": "ARTURO",
+      "text": "Gino.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 10.865,
+      "end": 11.73,
+      "speaker": "GINO",
+      "text": "Dimmi.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 12.33,
+      "end": 13.905,
+      "speaker": "ARTURO",
+      "text": "Devo fare pipì.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 14.805,
+      "end": 16.025,
+      "speaker": "GINO",
+      "text": "Lo sapevo.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 16.425,
+      "end": 17.645,
+      "speaker": "ARTURO",
+      "text": "Da quanto?",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 18.345,
+      "end": 21.695,
+      "speaker": "GINO",
+      "text": "Da quando hai smesso di parlare delle tasse.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 22.095,
+      "end": 24.025,
+      "speaker": "ARTURO",
+      "text": "Ho bevuto sette bicchieri.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 24.425,
+      "end": 25.29,
+      "speaker": "GINO",
+      "text": "Sette?",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_03_dialogo"
+    },
+    {
+      "start": 26.19,
+      "end": 29.345,
+      "speaker": "ARTURO",
+      "text": "Forse otto. Il settimo era più piccolo.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 29.745,
+      "end": 32.03,
+      "speaker": "GINO",
+      "text": "Allora sono sette e mezzo.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 32.43,
+      "end": 34.005,
+      "speaker": "ARTURO",
+      "text": "Senti la fontanella?",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 34.705,
+      "end": 36.085,
+      "speaker": "GINO",
+      "text": "Sì. Scorre.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 36.485,
+      "end": 40.35,
+      "speaker": "ARTURO",
+      "text": "Tutta la notte. Senza chiedere il permesso a nessuno.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 41.15,
+      "end": 43.435,
+      "speaker": "ARTURO",
+      "text": "Non è questo il problema.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 45.035,
+      "end": 46.965,
+      "speaker": "GINO",
+      "text": "Qual è il problema?",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 47.365,
+      "end": 48.94,
+      "speaker": "ARTURO",
+      "text": "Devo fare pipì.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_04_dialogo"
+    },
+    {
+      "start": 52.34,
+      "end": 53.56,
+      "speaker": "ARTURO",
+      "text": "Un bar!",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_05_bar_scoperta"
+    },
+    {
+      "start": 62.34,
+      "end": 63.915,
+      "speaker": "ARTURO",
+      "text": "«Chiuso per apertura».",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_07_cartello"
+    },
+    {
+      "start": 64.315,
+      "end": 67.985,
+      "speaker": "GINO",
+      "text": "È coerente. Per aprire, bisogna prima essere chiusi.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_07_cartello"
+    },
+    {
+      "start": 69.085,
+      "end": 71.015,
+      "speaker": "ARTURO",
+      "text": "Ma sono già chiusi.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_08_chiuso_per_apertura"
+    },
+    {
+      "start": 71.415,
+      "end": 74.925,
+      "speaker": "GINO",
+      "text": "Si stanno preparando. L'apertura è una cosa seria.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_08_chiuso_per_apertura"
+    },
+    {
+      "start": 80.825,
+      "end": 82.045,
+      "speaker": "BARISTA",
+      "text": "È chiuso!",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_09_barista"
+    },
+    {
+      "start": 82.745,
+      "end": 85.03,
+      "speaker": "ARTURO",
+      "text": "Devo soltanto usare il bagno!",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_09_barista"
+    },
+    {
+      "start": 85.43,
+      "end": 87.36,
+      "speaker": "BARISTA",
+      "text": "Il bagno è chiuso.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_09_barista"
+    },
+    {
+      "start": 87.76,
+      "end": 92.495,
+      "speaker": "ARTURO",
+      "text": "Ma è un bagno! Non ha un orario, ha uno scopo!",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_09_barista"
+    },
+    {
+      "start": 92.895,
+      "end": 95.89,
+      "speaker": "BARISTA",
+      "text": "Anche i bagni hanno bisogno di riposo.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_09_barista"
+    },
+    {
+      "start": 96.29,
+      "end": 97.51,
+      "speaker": "GINO",
+      "text": "Ha ragione.",
+      "scene": "piazza",
+      "actId": "atto1",
+      "beatId": "a1_09_barista"
+    },
+    {
+      "start": 114.11,
+      "end": 118.295,
+      "speaker": "FOTOGRAFO",
+      "text": "Fermi! Il bacio! Il bacio spontaneo! Ancora più spontaneo!",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_03_sposi"
+    },
+    {
+      "start": 119.095,
+      "end": 124.025,
+      "speaker": "ARTURO",
+      "text": "Sono le due e mezza. Chi si sposa alle due e mezza?",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_03_sposi"
+    },
+    {
+      "start": 124.425,
+      "end": 128.29,
+      "speaker": "GINO",
+      "text": "Chi ha avuto fretta. O chi ha aspettato troppo.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_03_sposi"
+    },
+    {
+      "start": 128.69,
+      "end": 130.975,
+      "speaker": "ARTURO",
+      "text": "È una città troppo bella.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_03_sposi"
+    },
+    {
+      "start": 132.775,
+      "end": 136.09,
+      "speaker": "ARTURO",
+      "text": "Scusa, amico. C'è un bagno qui vicino?",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_04_ciclista"
+    },
+    {
+      "start": 136.49,
+      "end": 137.355,
+      "speaker": "CICLISTA",
+      "text": "Dipende.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_04_ciclista"
+    },
+    {
+      "start": 137.755,
+      "end": 138.975,
+      "speaker": "ARTURO",
+      "text": "Da cosa?",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_04_ciclista"
+    },
+    {
+      "start": 139.375,
+      "end": 142.015,
+      "speaker": "CICLISTA",
+      "text": "Da quanto sei disposto a spendere.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_04_ciclista"
+    },
+    {
+      "start": 142.415,
+      "end": 143.28,
+      "speaker": "ARTURO",
+      "text": "Quanto?",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_04_ciclista"
+    },
+    {
+      "start": 143.68,
+      "end": 146.835,
+      "speaker": "CICLISTA",
+      "text": "Non lo so. Non sono un bagno.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_04_ciclista"
+    },
+    {
+      "start": 156.635,
+      "end": 159.08,
+      "speaker": "ARTURO",
+      "text": "Gino, non ce la faccio.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 159.48,
+      "end": 161.765,
+      "speaker": "GINO",
+      "text": "Certo che ce la fai.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 162.165,
+      "end": 164.095,
+      "speaker": "ARTURO",
+      "text": "Come fai a saperlo?",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 164.495,
+      "end": 167.65,
+      "speaker": "GINO",
+      "text": "Non lo so. Ma lo dico sempre.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 168.75,
+      "end": 174,
+      "speaker": "ARTURO",
+      "text": "Guarda questa città. Muri. Portoni. Finestre accese dietro cui nessuno si affaccia.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 174.8,
+      "end": 179.57,
+      "speaker": "ARTURO",
+      "text": "Ho camminato per quarant'anni credendo che un metro quadrato senza testimoni esistesse.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 180.47,
+      "end": 186.82,
+      "speaker": "ARTURO",
+      "text": "Invece il mondo è una platea. E io sono in ritardo per il mio stesso bisogno.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 187.82,
+      "end": 190.265,
+      "speaker": "GINO",
+      "text": "Un altro vicolo. Poi basta.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_07_sconforto"
+    },
+    {
+      "start": 192.265,
+      "end": 195.42,
+      "speaker": "ARTURO",
+      "text": "Anche tu? Anche un cane mi giudica?",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_08_cane"
+    },
+    {
+      "start": 195.82,
+      "end": 198.62,
+      "speaker": "GINO",
+      "text": "Non ti giudica. Ti ha riconosciuto.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_08_cane"
+    },
+    {
+      "start": 199.02,
+      "end": 200.24,
+      "speaker": "ARTURO",
+      "text": "Da cosa?",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_08_cane"
+    },
+    {
+      "start": 200.64,
+      "end": 201.86,
+      "speaker": "GINO",
+      "text": "Dalla disperazione.",
+      "scene": "alley",
+      "actId": "atto2",
+      "beatId": "a2_08_cane"
+    },
+    {
+      "start": 215.01,
+      "end": 216.23,
+      "speaker": "ISTRUTTRICE",
+      "text": "Inspirate profondamente.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_03_yoga"
+    },
+    {
+      "start": 217.23,
+      "end": 218.095,
+      "speaker": "ISTRUTTRICE",
+      "text": "Trattenete.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_03_yoga"
+    },
+    {
+      "start": 218.995,
+      "end": 219.86,
+      "speaker": "ARTURO",
+      "text": "No.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_03_yoga"
+    },
+    {
+      "start": 220.36,
+      "end": 221.58,
+      "speaker": "GINO",
+      "text": "Che c'è?",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_03_yoga"
+    },
+    {
+      "start": 221.98,
+      "end": 227.265,
+      "speaker": "ARTURO",
+      "text": "Non posso più sentire questa parola. E c'è pure una fontanella qui accanto.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_03_yoga"
+    },
+    {
+      "start": 228.565,
+      "end": 229.785,
+      "speaker": "ISTRUTTRICE",
+      "text": "Trattenete ancora.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 230.485,
+      "end": 232.22,
+      "speaker": "ARTURO",
+      "text": "Signora, la prego.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 232.62,
+      "end": 234.905,
+      "speaker": "ISTRUTTRICE",
+      "text": "Il corpo è un tempio.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 235.305,
+      "end": 237.59,
+      "speaker": "ARTURO",
+      "text": "Il mio tempio è allagato.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 237.99,
+      "end": 239.21,
+      "speaker": "ISTRUTTRICE",
+      "text": "Cosa cerca?",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 239.61,
+      "end": 240.83,
+      "speaker": "ARTURO",
+      "text": "Un bagno.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 241.23,
+      "end": 243.87,
+      "speaker": "ISTRUTTRICE",
+      "text": "La risposta è dentro di te.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 244.27,
+      "end": 246.555,
+      "speaker": "ARTURO",
+      "text": "È proprio quello il problema.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_04_tempio"
+    },
+    {
+      "start": 247.955,
+      "end": 249.53,
+      "speaker": "GINO",
+      "text": "Possiamo rimanere qui?",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_05_gino_siede"
+    },
+    {
+      "start": 249.93,
+      "end": 250.795,
+      "speaker": "ARTURO",
+      "text": "Perché?",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_05_gino_siede"
+    },
+    {
+      "start": 251.195,
+      "end": 253.125,
+      "speaker": "GINO",
+      "text": "Mi sento in pace.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_05_gino_siede"
+    },
+    {
+      "start": 253.525,
+      "end": 255.81,
+      "speaker": "ARTURO",
+      "text": "Tu hai la vescica vuota.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_05_gino_siede"
+    },
+    {
+      "start": 256.21,
+      "end": 258.85,
+      "speaker": "GINO",
+      "text": "Non giudicare il mio percorso spirituale.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_05_gino_siede"
+    },
+    {
+      "start": 260.25,
+      "end": 261.47,
+      "speaker": "ISTRUTTRICE",
+      "text": "Lasciate andare.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_06_lasciate_andare"
+    },
+    {
+      "start": 262.47,
+      "end": 263.335,
+      "speaker": "ARTURO",
+      "text": "Finalmente!",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_06_lasciate_andare"
+    },
+    {
+      "start": 263.935,
+      "end": 266.22,
+      "speaker": "ISTRUTTRICE",
+      "text": "Lasciate andare i vostri pensieri.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_06_lasciate_andare"
+    },
+    {
+      "start": 266.62,
+      "end": 269.97,
+      "speaker": "ARTURO",
+      "text": "Io vorrei lasciare andare qualcosa di più concreto.",
+      "scene": "park",
+      "actId": "atto3",
+      "beatId": "a3_06_lasciate_andare"
+    },
+    {
+      "start": 277.67,
+      "end": 280.31,
+      "speaker": "ARTURO",
+      "text": "In campagna non ci sarà nessuno.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_01_natura_vuota"
+    },
+    {
+      "start": 280.71,
+      "end": 282.64,
+      "speaker": "GINO",
+      "text": "La natura è vuota.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_01_natura_vuota"
+    },
+    {
+      "start": 283.04,
+      "end": 283.905,
+      "speaker": "ARTURO",
+      "text": "Esatto.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_01_natura_vuota"
+    },
+    {
+      "start": 284.305,
+      "end": 287.62,
+      "speaker": "GINO",
+      "text": "Piena di cose, ma vuota. Come un'attesa.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_01_natura_vuota"
+    },
+    {
+      "start": 288.02,
+      "end": 289.24,
+      "speaker": "ARTURO",
+      "text": "Non iniziare.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_01_natura_vuota"
+    },
+    {
+      "start": 291.14,
+      "end": 293.07,
+      "speaker": "ARTURO",
+      "text": "Ma cosa fanno qui?",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_02_astronomi"
+    },
+    {
+      "start": 293.47,
+      "end": 295.045,
+      "speaker": "GINO",
+      "text": "Guardano le stelle.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_02_astronomi"
+    },
+    {
+      "start": 295.445,
+      "end": 296.665,
+      "speaker": "ARTURO",
+      "text": "Di notte?",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_02_astronomi"
+    },
+    {
+      "start": 297.065,
+      "end": 298.995,
+      "speaker": "GINO",
+      "text": "È il momento migliore.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_02_astronomi"
+    },
+    {
+      "start": 299.395,
+      "end": 302.035,
+      "speaker": "ARTURO",
+      "text": "Anche le stelle potrebbero guardare altrove.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_02_astronomi"
+    },
+    {
+      "start": 302.735,
+      "end": 306.955,
+      "speaker": "GINO",
+      "text": "Guardano da milioni di anni. Non smetteranno stasera per te.",
+      "scene": "road",
+      "actId": "atto4",
+      "beatId": "a4_02_astronomi"
+    },
+    {
+      "start": 316.855,
+      "end": 319.3,
+      "speaker": "ARTURO",
+      "text": "Buonasera. C'è qualcuno nei dintorni?",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 319.7,
+      "end": 320.565,
+      "speaker": "PASTORE",
+      "text": "Diciassette.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 320.965,
+      "end": 321.83,
+      "speaker": "ARTURO",
+      "text": "Cosa?",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 322.23,
+      "end": 323.095,
+      "speaker": "PASTORE",
+      "text": "Pecore.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 323.495,
+      "end": 326.135,
+      "speaker": "ARTURO",
+      "text": "Cercavo un posto dove stare solo.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 326.535,
+      "end": 327.4,
+      "speaker": "PASTORE",
+      "text": "Anch'io.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 327.8,
+      "end": 329.73,
+      "speaker": "ARTURO",
+      "text": "Ma lei è qui.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 330.13,
+      "end": 331.705,
+      "speaker": "PASTORE",
+      "text": "È il problema.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_05_pastore"
+    },
+    {
+      "start": 332.455,
+      "end": 334.385,
+      "speaker": "ARTURO",
+      "text": "Posso andare dietro quell'albero?",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 334.785,
+      "end": 335.65,
+      "speaker": "PASTORE",
+      "text": "No.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 336.05,
+      "end": 336.915,
+      "speaker": "ARTURO",
+      "text": "Perché?",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 337.315,
+      "end": 340.31,
+      "speaker": "PASTORE",
+      "text": "La ventunesima pecora non è ancora arrivata.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 340.71,
+      "end": 342.285,
+      "speaker": "ARTURO",
+      "text": "Ma sono diciassette!",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 342.685,
+      "end": 344.42,
+      "speaker": "PASTORE",
+      "text": "Appunto. Mancano quattro.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 344.82,
+      "end": 345.685,
+      "speaker": "GINO",
+      "text": "Interessante.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 346.085,
+      "end": 347.66,
+      "speaker": "ARTURO",
+      "text": "Non è interessante!",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_06_ventunesima_pecora"
+    },
+    {
+      "start": 349.76,
+      "end": 350.98,
+      "speaker": "ARTURO",
+      "text": "Ti prego.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_07_pecora"
+    },
+    {
+      "start": 351.78,
+      "end": 353,
+      "speaker": "PASTORE",
+      "text": "È curiosa.",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_07_pecora"
+    },
+    {
+      "start": 353.7,
+      "end": 356.145,
+      "speaker": "ARTURO",
+      "text": "Anch'io, ma non faccio domande!",
+      "scene": "countryside",
+      "actId": "atto4",
+      "beatId": "a4_07_pecora"
+    },
+    {
+      "start": 371.545,
+      "end": 372.41,
+      "speaker": "ARTURO",
+      "text": "Ecco.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 372.81,
+      "end": 374.03,
+      "speaker": "GINO",
+      "text": "Ecco cosa?",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 374.43,
+      "end": 375.65,
+      "speaker": "ARTURO",
+      "text": "Il posto.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 376.05,
+      "end": 377.625,
+      "speaker": "GINO",
+      "text": "Non c'è nessuno.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 378.025,
+      "end": 379.245,
+      "speaker": "ARTURO",
+      "text": "Lo vedo.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 379.645,
+      "end": 381.22,
+      "speaker": "GINO",
+      "text": "Non sento nessuno.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 381.62,
+      "end": 382.84,
+      "speaker": "ARTURO",
+      "text": "Lo sento.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 383.24,
+      "end": 384.815,
+      "speaker": "GINO",
+      "text": "Non vedo nessuno.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_03_nessuno"
+    },
+    {
+      "start": 385.565,
+      "end": 386.43,
+      "speaker": "ARTURO",
+      "text": "Gino.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_04_sfortuna"
+    },
+    {
+      "start": 386.83,
+      "end": 387.695,
+      "speaker": "GINO",
+      "text": "Sì?",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_04_sfortuna"
+    },
+    {
+      "start": 388.095,
+      "end": 391.605,
+      "speaker": "ARTURO",
+      "text": "Non dire che non c'è nessuno. Porta sfortuna.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_04_sfortuna"
+    },
+    {
+      "start": 395.305,
+      "end": 397.91,
+      "speaker": "ARTURO",
+      "text": "Un albero. Un sasso. Nessuno.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_05_solo"
+    },
+    {
+      "start": 398.91,
+      "end": 403.68,
+      "speaker": "ARTURO",
+      "text": "Si attraversa una vita intera per scoprire che bastava un metro d'ombra.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_05_solo"
+    },
+    {
+      "start": 404.78,
+      "end": 407.775,
+      "speaker": "ARTURO",
+      "text": "Finalmente il mondo ha smesso di guardare.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_05_solo"
+    },
+    {
+      "start": 410.075,
+      "end": 410.94,
+      "speaker": "REGISTA",
+      "text": "Ehi!",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 411.74,
+      "end": 414.185,
+      "speaker": "REGISTA",
+      "text": "Perfetto! Abbiamo trovato la location!",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 414.785,
+      "end": 415.65,
+      "speaker": "ARTURO",
+      "text": "No.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 416.15,
+      "end": 417.885,
+      "speaker": "REGISTA",
+      "text": "Sì! Proprio qui!",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 418.385,
+      "end": 420.28,
+      "speaker": "ARTURO",
+      "text": "No, no, no.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 420.78,
+      "end": 423.775,
+      "speaker": "REGISTA",
+      "text": "È perfetta per la scena dell'uomo solo!",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 424.175,
+      "end": 426.46,
+      "speaker": "ARTURO",
+      "text": "Io non sono una comparsa.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 426.86,
+      "end": 428.79,
+      "speaker": "REGISTA",
+      "text": "Allora è il protagonista.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 429.19,
+      "end": 430.41,
+      "speaker": "ARTURO",
+      "text": "Portami via.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 430.81,
+      "end": 431.675,
+      "speaker": "GINO",
+      "text": "Dove?",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 432.075,
+      "end": 433.65,
+      "speaker": "ARTURO",
+      "text": "Non lo so.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 434.05,
+      "end": 435.27,
+      "speaker": "GINO",
+      "text": "Allora restiamo.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_06_troupe"
+    },
+    {
+      "start": 437.67,
+      "end": 440.31,
+      "speaker": "ARTURO",
+      "text": "VOGLIO UN MINUTO SENZA ESSERI UMANI!",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_07_urlo"
+    },
+    {
+      "start": 442.91,
+      "end": 444.645,
+      "speaker": "REGISTA",
+      "text": "Bellissimo. Lo riprendiamo.",
+      "scene": "hill",
+      "actId": "atto5",
+      "beatId": "a5_07_urlo"
+    },
+    {
+      "start": 457.445,
+      "end": 459.02,
+      "speaker": "GINO",
+      "text": "Come ti senti?",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 459.42,
+      "end": 464.35,
+      "speaker": "ARTURO",
+      "text": "Non lo so. Come uno che ha attraversato la notte per niente.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 464.75,
+      "end": 466.325,
+      "speaker": "GINO",
+      "text": "Hai ancora bisogno?",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 466.725,
+      "end": 470.59,
+      "speaker": "ARTURO",
+      "text": "Credo di no. O forse mi ci sono abituato.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 470.99,
+      "end": 473.275,
+      "speaker": "GINO",
+      "text": "L'abitudine è una grande sordina.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 474.275,
+      "end": 475.85,
+      "speaker": "GINO",
+      "text": "Allora è finita.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 476.25,
+      "end": 477.115,
+      "speaker": "ARTURO",
+      "text": "Sì.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 478.015,
+      "end": 479.235,
+      "speaker": "GINO",
+      "text": "Possiamo tornare.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 479.635,
+      "end": 480.5,
+      "speaker": "ARTURO",
+      "text": "Certo.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_02_seduti"
+    },
+    {
+      "start": 483.9,
+      "end": 484.765,
+      "speaker": "ARTURO",
+      "text": "Gino.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_03_tre_passi"
+    },
+    {
+      "start": 485.165,
+      "end": 486.03,
+      "speaker": "GINO",
+      "text": "Dimmi.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_03_tre_passi"
+    },
+    {
+      "start": 486.43,
+      "end": 487.65,
+      "speaker": "ARTURO",
+      "text": "Adesso devo.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_03_tre_passi"
+    },
+    {
+      "start": 488.05,
+      "end": 488.915,
+      "speaker": "GINO",
+      "text": "Ah.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_03_tre_passi"
+    },
+    {
+      "start": 489.515,
+      "end": 490.38,
+      "speaker": "ARTURO",
+      "text": "Già.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_03_tre_passi"
+    },
+    {
+      "start": 490.78,
+      "end": 492.355,
+      "speaker": "GINO",
+      "text": "E dove andiamo?",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_03_tre_passi"
+    },
+    {
+      "start": 508.755,
+      "end": 509.62,
+      "speaker": "ARTURO",
+      "text": "Gino?",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_07_nero"
+    },
+    {
+      "start": 510.62,
+      "end": 511.485,
+      "speaker": "GINO",
+      "text": "Sì?",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_07_nero"
+    },
+    {
+      "start": 511.885,
+      "end": 514.525,
+      "speaker": "ARTURO",
+      "text": "Mi sa che devo di nuovo.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_07_nero"
+    },
+    {
+      "start": 519.725,
+      "end": 520.59,
+      "speaker": "GINO",
+      "text": "Aspettiamo.",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_07_nero"
+    },
+    {
+      "start": 543.955,
+      "end": 546.24,
+      "speaker": "ARTURO",
+      "text": "Anche voi siete ancora qui?",
+      "scene": "hillDawn",
+      "actId": "atto6",
+      "beatId": "a6_09_sguardo"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "l-ultimo-bagno",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "L'ULTIMO BAGNO — Una tragedia idraulica in sei atti. Cortometraggio animato low-poly per browser.",
+  "scripts": {
+    "predev": "npm run captions",
+    "dev": "vite",
+    "prebuild": "npm run captions",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "captions": "tsx scripts/export-captions.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "tsx scripts/smoke.ts",
+    "blender": "blender -b --factory-startup --python blender/build_assets.py -- public/assets/models && blender -b --factory-startup --python blender/build_characters.py -- public/assets/models && blender -b --factory-startup --python blender/build_environments.py -- public/assets/models && blender -b --factory-startup --python blender/scenes/build_piazza.py -- public/assets/models && blender -b --factory-startup --python blender/scenes/build_alley.py -- public/assets/models && blender -b --factory-startup --python blender/scenes/build_park.py -- public/assets/models && blender -b --factory-startup --python blender/scenes/build_road.py -- public/assets/models && blender -b --factory-startup --python blender/scenes/build_countryside.py -- public/assets/models && blender -b --factory-startup --python blender/scenes/build_hill.py -- public/assets/models",
+    "check": "npm run typecheck && npm run test && npm run build"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "dist",
+    "publishAt": "games/l-ultimo-bagno"
+  },
+  "versioning": {
+    "id": "l-ultimo-bagno",
+    "type": "game",
+    "status": "beta",
+    "releaseDate": "2026-12-06"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.187.0",
+    "playwright-core": "^1.65.0",
+    "tsx": "^4.20.6",
+    "typescript": "5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
+  }
+}
