@@ -35,6 +35,11 @@ export const LOOKS = [
   { id: 'invert', name: 'Negative', icon: '◒', group: 'color', shader: 'invert', gradient: 'linear-gradient(135deg,#0ea5e9,#f8fafc)', note: 'Inverted negative' },
 
   { id: 'dream', name: 'Dream', icon: '☁️', group: 'mood', shader: 'dream', gradient: 'linear-gradient(135deg,#c4b5fd,#fbcfe8)', note: 'Soft glow and haze' },
+  { id: 'sorbet', name: 'Sorbet', icon: '🍧', group: 'mood', shader: 'sorbet', gradient: 'linear-gradient(135deg,#ffbfd3,#7fd6c8)', note: 'Pastel pink and mint split tone', fresh: true },
+  { id: 'lagoon', name: 'Lagoon', icon: '🏝️', group: 'mood', shader: 'lagoon', gradient: 'linear-gradient(135deg,#1fb3c4,#ffb36b)', note: 'Teal shadows, warm skin', fresh: true },
+  { id: 'duopop', name: 'Duo Pop', icon: '🎆', group: 'color', shader: 'duopop', gradient: 'linear-gradient(135deg,#2a1470,#ff5c9e,#ffeb9e)', note: 'Two-ink poster duotone', fresh: true },
+  { id: 'nightvision', name: 'Night Scope', icon: '🔭', group: 'mood', shader: 'nightvision', gradient: 'linear-gradient(135deg,#0b3d16,#3dff6a)', note: 'Green phosphor with scan lines', fresh: true },
+  { id: 'prism', name: 'Prism', icon: '🌈', group: 'art', shader: 'prism', gradient: 'linear-gradient(135deg,#ff6b6b,#ffd93d,#6bcbff,#b06bff)', note: 'Rainbow light leak and split', fresh: true },
   { id: 'noir', name: 'Noir', icon: '🎬', group: 'mood', shader: 'noir', gradient: 'linear-gradient(135deg,#f8fafc,#0f172a)', note: 'Grain, hard light, dark edges' }
 ];
 

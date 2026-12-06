@@ -5,18 +5,42 @@
 
 export const CATEGORIES = [
   { id: 'basic', label: 'BASIC', emoji: '✖️' },
+  { id: 'props3d', label: '3D', emoji: '🧊' },
+  { id: 'faces', label: 'EXPRESSIONS', emoji: '😆' },
+  { id: 'comic', label: 'COMIC', emoji: '🤪' },
+  { id: 'scenes', label: 'SCENES', emoji: '🪐' },
   { id: 'classic', label: 'CLASSICS', emoji: '🎈' },
   { id: 'animals', label: 'ANIMALS', emoji: '🐾' },
   { id: 'monsters', label: 'MONSTERS', emoji: '👽' },
   { id: 'psychedelic', label: 'PSYCHEDELIC', emoji: '🌀' },
   { id: 'reactive', label: 'REACTIVE', emoji: '✨' },
   { id: 'hands', label: 'HANDS', emoji: '✋' },
-  { id: 'portrait', label: 'PORTRAIT', emoji: '🫧' },
-  { id: 'retro', label: 'RETRO', emoji: '📼' }
+  { id: 'retro', label: 'RETRO', emoji: '📼' },
+  { id: 'play', label: 'PLAY', emoji: '🎮' }
 ];
 
 export const LENSES = [
-  { id: 'none', name: 'None', emoji: '🚫', category: 'basic', kind: 'none' },
+  { id: 'none', name: 'No effect', emoji: '○', category: 'basic', kind: 'none' },
+
+  { id: 'partycone', name: 'Party Cone', emoji: '🥳', category: 'props3d', kind: 'prop3d', fresh: true, thumb: 'assets/thumbs/partyCone.png', params: { prop: 'partyCone' }, hint: 'Tilt your head — the hat follows' },
+  { id: 'hexshades', name: 'Hex Shades', emoji: '🕶️', category: 'props3d', kind: 'prop3d', fresh: true, thumb: 'assets/thumbs/popShades.png', params: { prop: 'popShades' }, hint: 'Turn your head to see the 3D frame' },
+  { id: 'helmet', name: 'Space Helmet', emoji: '🧑‍🚀', category: 'props3d', kind: 'prop3d', fresh: true, thumb: 'assets/thumbs/astroHelmet.png', params: { prop: 'astroHelmet' }, hint: 'Ground control is listening' },
+  { id: 'quack', name: 'Quack Bill', emoji: '🦆', category: 'props3d', kind: 'prop3d', fresh: true, thumb: 'assets/thumbs/quackBill.png', params: { prop: 'quackBill' }, hint: 'Open your mouth to quack' },
+  { id: 'gems', name: 'Gem Orbit', emoji: '💎', category: 'props3d', kind: 'prop3d', fresh: true, thumb: 'assets/thumbs/orbitGems.png', params: { prop: 'orbitGems' }, hint: 'Gems circle behind your head' },
+
+  { id: 'bloom', name: 'Smile Bloom', emoji: '🌸', category: 'faces', kind: 'fun', fresh: true, params: { fun: 'bloom' }, hint: 'Smile to make flowers' },
+  { id: 'bubble', name: 'Bubble Pop', emoji: '🫧', category: 'faces', kind: 'fun', fresh: true, params: { fun: 'bubble' }, hint: 'Keep your mouth open to blow' },
+  { id: 'wink', name: 'Wink Hearts', emoji: '😉', category: 'faces', kind: 'fun', fresh: true, params: { fun: 'wink' }, hint: 'Wink to send a heart' },
+  { id: 'storm', name: 'Brainstorm', emoji: '⛈️', category: 'faces', kind: 'fun', fresh: true, params: { fun: 'storm' }, hint: 'Raise your eyebrows for thunder' },
+  { id: 'snow', name: 'Snow Cap', emoji: '❄️', category: 'faces', kind: 'fun', fresh: true, params: { fun: 'snow' }, hint: 'Shake your head to clear the snow' },
+
+  { id: 'bobble', name: 'Bobblehead', emoji: '🎎', category: 'comic', kind: 'fun', fresh: true, params: { fun: 'bobble' }, hint: 'Nod and tilt to wobble' },
+  { id: 'nose', name: 'Long Nose', emoji: '👃', category: 'comic', kind: 'fun', fresh: true, params: { fun: 'nose' }, hint: 'Open your mouth to boing' },
+  { id: 'jelly', name: 'Jelly Face', emoji: '🍮', category: 'comic', kind: 'fun', fresh: true, params: { fun: 'jelly' }, hint: 'Move fast to jiggle' },
+
+  { id: 'space', name: 'Space Trip', emoji: '🪐', category: 'scenes', kind: 'portrait', tracking: 'portrait', fresh: true, params: { portrait: 'space' }, hint: 'Background swapped on this device' },
+  { id: 'comicpop', name: 'Comic Pop', emoji: '💥', category: 'scenes', kind: 'portrait', tracking: 'portrait', fresh: true, params: { portrait: 'comic' }, hint: 'You are the cover star' },
+  { id: 'echo', name: 'Ghost Echo', emoji: '👻', category: 'scenes', kind: 'portrait', tracking: 'portrait', fresh: true, params: { portrait: 'echo' }, hint: 'Move around to leave echoes' },
 
   { id: 'giant', name: 'Giant eyes', emoji: '👁️', category: 'classic', kind: 'warp', params: { eyes: 2.1 } },
   { id: 'stretch', name: 'Funhouse', emoji: '↔️', category: 'classic', kind: 'warp', params: { stretchX: 1.42 } },
@@ -53,12 +77,15 @@ export const LENSES = [
   { id: 'nails', name: 'Nail Art', emoji: '💅', category: 'hands', kind: 'hands', tracking: 'hands', params: { hand: 'nails' } },
   { id: 'puppet', name: 'Puppet', emoji: '🎭', category: 'hands', kind: 'hands', tracking: 'hands', params: { hand: 'puppet' } },
 
-  { id: 'aura', name: 'Aura', emoji: '✨', category: 'portrait', kind: 'portrait', tracking: 'portrait', params: { portrait: 'aura' } },
-  { id: 'softfocus', name: 'Soft focus', emoji: '🌫️', category: 'portrait', kind: 'portrait', tracking: 'portrait', params: { portrait: 'blur' } },
+  { id: 'aura', name: 'Aura', emoji: '✨', category: 'scenes', kind: 'portrait', tracking: 'portrait', params: { portrait: 'aura' } },
+  { id: 'softfocus', name: 'Soft focus', emoji: '🌫️', category: 'scenes', kind: 'portrait', tracking: 'portrait', params: { portrait: 'blur' } },
 
   { id: 'crt', name: 'CRT / VHS', emoji: '📼', category: 'retro', kind: 'warp', params: { crt: true, filter: 'saturate(1.25) contrast(1.1)' } },
   { id: 'polaroid', name: 'Polaroid', emoji: '🧾', category: 'retro', kind: 'warp', params: { polaroid: true, filter: 'sepia(.35) contrast(.9) brightness(1.08) saturate(.7)' } },
-  { id: 'bit8', name: '8-bit', emoji: '👾', category: 'retro', kind: 'warp', params: { bit8: true, pixel: 16, filter: 'saturate(1.5) contrast(1.15)' } }
+  { id: 'bit8', name: '8-bit', emoji: '👾', category: 'retro', kind: 'warp', params: { bit8: true, pixel: 16, filter: 'saturate(1.5) contrast(1.15)' } },
+
+  { id: 'scan', name: 'Style Scan', emoji: '🔬', category: 'play', kind: 'mode', mode: 'scan', hint: 'Live face telemetry and palette' },
+  { id: 'snack', name: 'Snack Attack', emoji: '🍎', category: 'play', kind: 'mode', mode: 'play', hint: 'Catch falling fruit with your mouth' }
 ];
 
 export const STICKERS = [
@@ -86,6 +113,35 @@ export function clampOffset(dx, dy) {
 
 export function findLens(id) {
   return LENSES.find((lens) => lens.id === id) || LENSES[0];
+}
+
+/** Carousel order: category order, then registry order. */
+export function carouselLenses() {
+  const order = CATEGORIES.map((category) => category.id);
+  return LENSES.slice().sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+}
+
+/** The tracking a lens (or the hand-game mode) runs: face, hands, portrait or none. */
+export function trackingFor(lens, { stickers = 0, handGame = false } = {}) {
+  if (handGame) return 'hands';
+  if (!lens || lens.kind === 'none') return stickers ? 'face' : 'none';
+  if (lens.tracking === 'hands') return 'hands';
+  if (lens.tracking === 'portrait') return 'portrait';
+  return 'face';
+}
+
+/**
+ * The model packs an effect needs. Effects that share a pack share one
+ * download and one detector instance (see js/models.js).
+ */
+export function packsFor(lens, options = {}) {
+  const tracking = trackingFor(lens, options);
+  const packs = [];
+  if (tracking === 'face') packs.push('face');
+  if (tracking === 'hands') packs.push('hands');
+  if (tracking === 'portrait') packs.push('segment');
+  if (!options.handGame && lens && lens.kind === 'prop3d') packs.push('props');
+  return packs;
 }
 
 export function lensesFor(category) {
