@@ -1,12 +1,18 @@
 {
   "id": "./",
-  "name": "WebGL Diagnostics — Tamagotchi",
-  "short_name": "webgl-diagnostics",
+  "name": "GPU Lab — WebGL Diagnostics & Benchmark",
+  "short_name": "GPU Lab",
+  "description": "Diagnostica WebGL/WebGL2/WebGPU, benchmark GPU reale e showcase 3D modellato in Blender. Tutto in locale.",
+  "lang": "it",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#05060f",
+  "theme_color": "#05060f",
+  "categories": ["utilities", "developer", "graphics"],
   "icons": [
     {
       "src": "../../assets/icon-192.png",

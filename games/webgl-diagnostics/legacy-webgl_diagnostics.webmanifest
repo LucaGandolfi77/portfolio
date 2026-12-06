@@ -1,12 +1,12 @@
 {
   "id": "./legacy-webgl_diagnostics.html",
-  "name": "WebGL Diagnostics — Tamagotchi",
-  "short_name": "WebGL Diagnostics ",
-  "description": "Legacy URL for WebGL Diagnostics — Tamagotchi — opens the full game.",
+  "name": "GPU Lab — WebGL Diagnostics",
+  "short_name": "GPU Lab",
+  "description": "Legacy URL for WebGL Diagnostics — opens the GPU Lab diagnostics and benchmark.",
   "start_url": "./legacy-webgl_diagnostics.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b1f",
-  "theme_color": "#080b1f",
+  "background_color": "#05060f",
+  "theme_color": "#05060f",
   "icons": []
 }
