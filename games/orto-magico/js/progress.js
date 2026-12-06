@@ -2,6 +2,7 @@
 
 import { SEEDS } from './config.js';
 import { dailySeed } from './modes.js';
+import { CHAPTERS } from './story.js';
 
 const STORIES = {
   lettuce: 'Cresce in silenzio, ma sa quando essere raccolta.',
@@ -39,16 +40,28 @@ export function collectionCount(state = {}) {
   return Object.keys(state.collection || {}).length;
 }
 
+/** Giorno precedente nel formato di dailySeed (YYYYMMDD). */
+export function previousDayKey(key) {
+  const value = Number(key) || 0;
+  const year = Math.floor(value / 10000);
+  const month = Math.floor(value / 100) % 100;
+  const day = value % 100;
+  return dailySeed(new Date(year, month - 1, day - 1));
+}
+
 export function updateStreak(state, today = dailySeed()) {
-  const last = state.streak && state.streak.last;
+  const streak = state.streak || { count: 0, last: '' };
+  if (String(streak.last) === String(today)) return { ...state, streak: { ...streak, last: today } };
+  const continues = String(streak.last) === String(previousDayKey(today));
   return {
     ...state,
-    streak: { last: today, count: last === today ? state.streak.count : state.streak.count + 1 }
+    streak: { last: today, count: continues ? (streak.count || 0) + 1 : 1 }
   };
 }
 
 export function shareText(state = {}) {
-  return `🌿 Orto Magico — ${state.totalHarvests || 0} raccolti · ${state.level || 1} livello · ${collectionCount(state)}/${Object.keys(SEEDS).length} varietà · ${state.coins || 0} monete`;
+  const chapters = (state.story?.completed || []).length;
+  return `🌿 Orto Magico — ${state.totalHarvests || 0} raccolti · ${state.level || 1} livello · ${collectionCount(state)}/${Object.keys(SEEDS).length} varietà · 📜 ${chapters}/${CHAPTERS.length} capitoli · ${state.coins || 0} monete`;
 }
 
 export function bestHarvest(state = {}) { return state.bestHarvest || 0; }

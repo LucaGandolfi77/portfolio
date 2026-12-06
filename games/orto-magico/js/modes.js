@@ -30,15 +30,33 @@ export function weatherForDate(date = new Date()) {
 }
 
 export function timeAttackConfig() {
-  return { duration: 60, goal: 6, reward: 150 };
+  return { duration: 60, goal: 6, reward: { coins: 150, gems: 3 } };
 }
 
 export function dailyConfig(date = new Date()) {
-  return { seed: dailySeed(date), season: seasonForDate(date), weather: weatherForDate(date), goal: 5 };
+  return {
+    seed: dailySeed(date),
+    season: seasonForDate(date),
+    weather: weatherForDate(date),
+    goal: 5,
+    reward: { coins: 120, gems: 2 }
+  };
+}
+
+export function greenhouseConfig() {
+  return { goal: 2, reward: { coins: 180, gems: 4 } };
 }
 
 export function greenhouseSeeds() {
   return Object.values(SEEDS).filter((seed) => seed.mutant);
+}
+
+/** Ricompensa della sfida legata alla modalità, se esiste. */
+export function challengeReward(id, date = new Date()) {
+  if (id === 'time') return timeAttackConfig().reward;
+  if (id === 'daily') return dailyConfig(date).reward;
+  if (id === 'greenhouse') return greenhouseConfig().reward;
+  return null;
 }
 
 export function modeEnv(state = {}, date = new Date()) {
@@ -61,6 +79,23 @@ export function modeLabel(id) {
 export function modeGoal(id, date = new Date()) {
   if (id === 'time') return timeAttackConfig().goal;
   if (id === 'daily') return dailyConfig(date).goal;
-  if (id === 'greenhouse') return greenhouseSeeds().length;
+  if (id === 'greenhouse') return greenhouseConfig().goal;
+  return null;
+}
+
+/** Descrizione breve della sfida, per la UI. */
+export function modeBrief(id, date = new Date()) {
+  if (id === 'time') {
+    const config = timeAttackConfig();
+    return { goal: config.goal, reward: config.reward, label: `Raccogli ${config.goal} piante in ${config.duration}s` };
+  }
+  if (id === 'daily') {
+    const config = dailyConfig(date);
+    return { goal: config.goal, reward: config.reward, label: `Oggi: ${config.goal} raccolti` };
+  }
+  if (id === 'greenhouse') {
+    const config = greenhouseConfig();
+    return { goal: config.goal, reward: config.reward, label: `${config.goal} frutti mutanti in serra` };
+  }
   return null;
 }
