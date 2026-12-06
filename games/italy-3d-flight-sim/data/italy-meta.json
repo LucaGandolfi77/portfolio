@@ -1,17 +1,15 @@
 {
-  "bbox": {
-    "minLon": 4.5,
-    "maxLon": 20.5,
-    "minLat": 35,
-    "maxLat": 48
-  },
-  "width": 1024,
-  "height": 1024,
-  "zoom": 9,
-  "minElevation": -200,
-  "maxElevation": 4393,
+  "projection": "Lambert conformal conic, standard parallels 37° and 45°, origin 42°N 12.5°E (see js/projection.js)",
+  "metresPerUnit": 30,
+  "cols": 1321,
+  "rows": 1621,
+  "cell": 27.5,
+  "width": 36300,
+  "depth": 44550,
+  "minElevation": 0,
+  "maxElevation": 4645,
   "sources": [
-    "Natural Earth 50m (public domain)",
-    "Mapzen Terrarium / SRTM (public domain)"
+    "Mapzen Terrarium / SRTM (public domain)",
+    "Natural Earth 10m (public domain)"
   ]
 }

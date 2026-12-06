@@ -2,15 +2,14 @@
 import { test, eq, ok, near, summary } from '../../_kit/test-harness.js';
 import { readFileSync } from 'node:fs';
 import { AIRPORTS, PLANES } from '../js/config.js';
-import { initGeo, geoToWorld, terrainHeight } from '../js/geo.js';
+import './load-geo.mjs';
+import { geoToWorld, terrainHeight } from '../js/geo.js';
 import { createFlight, stepFlight, setStateModel, relaunch, flightModelFor } from '../js/flight.js';
 import { airDensity, attitudeFromQuat, quatFromAttitude, performance, stallAlpha, engineThrust } from '../js/flight-model.js';
 import { FlightGame } from '../js/game.js';
 
 const base = new URL('../data/', import.meta.url);
-const heightBuf = readFileSync(new URL('italy-height.bin', base));
 const json = name => JSON.parse(readFileSync(new URL(name, base), 'utf8'));
-initGeo(new DataView(new Uint8Array(heightBuf).buffer), json('italy-meta.json'), json('italy-vector.json'));
 
 let passed = 0, total = 0;
 const run = (name, fn) => { total++; if (test(name, fn)) passed++; };

@@ -1,21 +1,18 @@
 import { test, eq, ok, near, summary } from '../../_kit/test-harness.js';
-import { readFileSync } from 'node:fs';
-import { AIRPORTS, MISSIONS, PLANES, STR, TOURS, WORLD } from '../js/config.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { AIRPORTS, MISSIONS, PLANES, RELIEF_EXAGGERATION, STR, TOURS, WORLD } from '../js/config.js';
 import { initLandmarks, landmarksData } from '../js/landmarks.js';
-import { geoToWorld, worldToGeo, elevationAt, terrainHeight, initGeo, insideItaly } from '../js/geo.js';
+import { meta, vectors, heights } from './load-geo.mjs';
+import { geoToWorld, worldToGeo, elevationAt, terrainHeight, insideItaly } from '../js/geo.js';
 import { airportPosition, createFlight, headingDegrees, landingCheck, stepFlight, runwayDirection } from '../js/flight.js';
 import { createTraffic, stepTraffic } from '../js/traffic.js';
 import { FlightGame } from '../js/game.js';
 
 const base = new URL('../data/', import.meta.url);
-const heightBuf = readFileSync(new URL('italy-height.bin', base));
-const meta = JSON.parse(readFileSync(new URL('italy-meta.json', base), 'utf8'));
-const vectors = JSON.parse(readFileSync(new URL('italy-vector.json', base), 'utf8'));
 const imagery = JSON.parse(readFileSync(new URL('imagery-manifest.json', base), 'utf8'));
 const buildings = JSON.parse(readFileSync(new URL('buildings.json', base), 'utf8'));
 const landmarks = JSON.parse(readFileSync(new URL('landmarks.json', base), 'utf8'));
 initLandmarks(landmarks);
-initGeo(new DataView(new Uint8Array(heightBuf).buffer), meta, vectors);
 
 let passed = 0, total = 0;
 const run = (name, fn) => { total++; if (test(name, fn)) passed++; };
@@ -24,22 +21,25 @@ const rome = AIRPORTS.find(a => a.code === 'FCO');
 const plane = PLANES[0];
 
 run('geodata files have the expected shape', () => {
-  eq(meta.width, 1024); eq(meta.height, 1024);
-  eq(heightBuf.length, 1024 * 1024 * 2);
+  eq(heights.length, meta.cols * meta.rows);
+  near((meta.cols - 1) * meta.cell, WORLD.width, 1e-6);
+  near((meta.rows - 1) * meta.cell, WORLD.depth, 1e-6);
   ok(meta.maxElevation > 4000 && meta.maxElevation < 6000);
-  ok(meta.minElevation < 0);
+  ok(vectors.borders.vatican.length === 1 && vectors.borders.sanMarino.length === 1);
   ok(vectors.coastline.length >= 3);
   ok(vectors.cities.length > 20);
   ok(vectors.urban.length > 20);
   ok(vectors.lakes.length >= 1 && vectors.rivers.length >= 1);
 });
 
-run('satellite imagery manifest covers Italy with attribution', () => {
-  ok(imagery.tiles.length > 300);
+run('satellite imagery pyramid covers the whole map with attribution', () => {
+  const { detail } = imagery;
   ok(/EOX/i.test(imagery.attribution) && /CC BY 4.0/.test(imagery.attribution));
-  ok(imagery.tiles.every(t => t.path.startsWith('./data/imagery/') && t.u1 > t.u0 && t.v1 > t.v0));
-  const us = imagery.tiles.flatMap(t => [t.u0, t.u1]);
-  ok(Math.min(...us) < 0.02 && Math.max(...us) > 0.98);
+  ok(detail.cols * detail.tilePx * detail.unitsPerPx >= WORLD.width);
+  ok(detail.rows * detail.tilePx * detail.unitsPerPx >= WORLD.depth);
+  const files = JSON.parse(readFileSync(new URL('imagery-list.json', base), 'utf8'));
+  eq(files.length, detail.cols * detail.rows + 1);
+  for (const f of files) ok(existsSync(new URL(f.replace('./data/', ''), base)), f);
 });
 
 run('real OSM buildings exist with footprint rings and heights', () => {
@@ -53,14 +53,17 @@ run('real OSM buildings exist with footprint rings and heights', () => {
   }
 });
 
-run('map is ten times wider and longer, with relief a third as tall', () => {
-  ok(WORLD.width >= 1760 * 10 && WORLD.depth >= 1430 * 10, `${WORLD.width} x ${WORLD.depth}`);
-  near(WORLD.elevScale, 0.05 / 3, 1e-9);
+run('map is at true scale, with relief slightly raised by one constant', () => {
+  near(WORLD.metresPerUnit, 30);
+  near(WORLD.elevScale, RELIEF_EXAGGERATION / 30, 1e-12);
+  ok(RELIEF_EXAGGERATION >= 1 && RELIEF_EXAGGERATION <= 1.3, 'exaggeration should stay "slight"');
+  ok(WORLD.width > 1000e3 / 30 && WORLD.depth > 1200e3 / 30, `${WORLD.width} x ${WORLD.depth}`);
   let peak = 0;
   for (let x = -WORLD.width / 2; x <= WORLD.width / 2; x += 40) {
     for (let z = -WORLD.depth / 2; z <= WORLD.depth / 2; z += 40) peak = Math.max(peak, terrainHeight(x, z));
   }
-  ok(peak > 40 && peak < 75, `peak ${peak.toFixed(1)}`);
+  /* The Alps reach 4000+ m after smoothing: at 1/30 unit per metre and 1.2x that is about 160 units. */
+  ok(peak > 120 && peak < 200, `peak ${peak.toFixed(1)}`);
 });
 
 run('real landmarks cover Italy and tours reference them', () => {
@@ -73,7 +76,7 @@ run('real landmarks cover Italy and tours reference them', () => {
     const p = geoToWorld(l.lon, l.lat);
     ok(terrainHeight(p.x, p.z) > 0.5 || ['stacks', 'square'].includes(l.kind) || l.id === 'stromboli', `${l.id} is in the sea`);
   }
-  ok(landmarks.landmarks.every(l => l.lon > WORLD.minLon && l.lon < WORLD.maxLon && l.lat > WORLD.minLat && l.lat < WORLD.maxLat));
+  ok(landmarks.landmarks.every(l => { const p = geoToWorld(l.lon, l.lat); return Math.abs(p.x) < WORLD.width / 2 && Math.abs(p.z) < WORLD.depth / 2; }));
   ok(TOURS.length >= 10);
   for (const tour of TOURS) ok(tour.stops.every(id => ids.has(id)), `bad stop in ${tour.id}`);
   eq(landmarksData().landmarks[0].code, 'COL');
@@ -118,7 +121,7 @@ run('real elevation sampling finds mountains and sea', () => {
 run('real cities are inside Italy and sorted by population', () => {
   ok(insideItaly(12.5, 41.9), 'Rome should be inside Italy');
   ok(!insideItaly(10.3, 36.9), 'Tunisia should be outside Italy');
-  eq(vectors.cities[0].name, 'Rome');
+  eq(vectors.cities[0].name, 'Roma');
   ok(vectors.cities.every((c, i, arr) => i === 0 || arr[i - 1].pop >= c.pop));
 });
 

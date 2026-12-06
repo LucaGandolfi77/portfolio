@@ -468,6 +468,7 @@ export function createWorld(scene, quality = 'high') {
   function setLook(mode, imagery = null) {
     ground.setPalette(mode);
     ground.setImagery(imagery);
+    ground.setTint(mode === 'happy' ? 0.3 : mode === 'natural' ? 0.45 : 0);
     rivers.color.set(PALETTES[mode].shallow);
     terrain.setHappy(mode === 'happy');
     happy.visible = mode === 'happy';

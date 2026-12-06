@@ -59,12 +59,12 @@
       </div>
       <small id="apStatus" class="ap-status"></small>
     </div>
-    <div class="credit">Imagery: EOX Sentinel‑2 cloudless 2016 (CC BY 4.0) · Buildings: © OpenStreetMap contributors · Towns: GeoNames (CC BY 4.0)</div>
+    <div class="credit">Imagery: EOX Sentinel‑2 cloudless 2016 (CC BY 4.0) · Elevation: SRTM · Borders: Natural Earth · Buildings: © OpenStreetMap contributors · Towns: GeoNames (CC BY 4.0)</div>
     <div class="hud-bottom">
       <div class="left-spacer"></div>
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
       <div class="bottom-right">
-        <div class="minimap-wrap"><canvas id="minimap" width="160" height="130" aria-label="Map of Italy"></canvas><span id="hudStep"></span></div>
+        <div class="minimap-wrap"><canvas id="minimap" width="120" height="147" aria-label="Map of Italy"></canvas><span id="hudStep"></span></div>
         <div class="throttle-box">
           <span data-i18n="throttle">THROTTLE</span>
           <button id="thrDown" type="button" aria-label="Throttle down">−</button>
@@ -96,8 +96,9 @@
         <button id="btnModel" type="button"><span data-i18n="flightModel">FLIGHT MODEL</span>: <b id="modelVal">REALISTIC</b></button>
         <button id="btnStart" type="button"><span data-i18n="start">START</span>: <b id="startVal">IN THE AIR</b></button>
         <button id="btnHowto" class="text-btn" type="button"><span data-i18n="howto">HOW TO PLAY</span></button>
+        <button id="btnCredits" class="text-btn" type="button"><span data-i18n="credits">CREDITS</span></button>
         <button id="btnSound" class="text-btn" type="button">SOUND: ON</button>
-        <div class="data-note"><span data-i18n="data">REAL DATA</span> · <span data-i18n="dataHint">Natural Earth + SRTM</span></div>
+        <div class="data-note"><span data-i18n="data">REAL DATA</span> · <span data-i18n="dataHint">Natural Earth + SRTM + Sentinel-2</span></div>
       </div>
     </section>
     <section class="screen hidden" data-screen="hangar">
@@ -127,6 +128,20 @@
           <li data-i18n="howto9">T speeds up time ×2, ×4, ×8 on long flights.</li>
         </ol>
         <div class="tip" data-i18n="landHere">Line up with the runway, slow down and touch down</div>
+      </div>
+    </section>
+    <section class="screen hidden" data-screen="credits">
+      <div class="panel">
+        <div class="panel-head"><h2 data-i18n="credits">CREDITS</h2><button class="back-btn" data-back type="button">← <span data-i18n="back">BACK</span></button></div>
+        <ul class="credits-list">
+          <li><b>Elevation</b> — SRTM via Mapzen Terrarium tiles, public domain (<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Open Data</a>).</li>
+          <li><b>Satellite imagery</b> — EOxCloudless Sentinel‑2 2016 by EOX IT Services GmbH, CC BY 4.0 (<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">cloudless.eox.at</a>). Contains modified Copernicus Sentinel data 2016.</li>
+          <li><b>Coasts, borders, lakes, rivers, urban areas</b> — Natural Earth, public domain (<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">naturalearthdata.com</a>).</li>
+          <li><b>Towns and populations</b> — GeoNames cities15000, CC BY 4.0 (<a href="https://www.geonames.org/" target="_blank" rel="noopener">geonames.org</a>).</li>
+          <li><b>Buildings</b> — © OpenStreetMap contributors, ODbL (<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a>).</li>
+          <li><b>Map</b> — Lambert conformal conic projection, 1 unit = 30 m on the ground; relief drawn 1.2× taller than true scale.</li>
+          <li><b>Aircraft</b> — modelled in Blender for this game.</li>
+        </ul>
       </div>
     </section>
     <section class="screen hidden" data-screen="pause">

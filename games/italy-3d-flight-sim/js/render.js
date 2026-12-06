@@ -150,6 +150,7 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
       cloud.position.z = wrapAround(cloud.position.z, focus.z, CLOUD_SPAN);
     }
     world.ground.uniforms.seaTime.value = time % 1000;
+    if (imageryTexture && !happyMode && !mapMode && imageryOn) imageryTexture.update(focus.x, focus.z);
     const overview = !!s && game.view === 'overview';
     world.terrain.setOverview(overview);
     if (!overview) world.terrain.update(focus.x, focus.z, quality === 'low' ? 1 : 2);
@@ -262,6 +263,7 @@ export function createRenderer(canvas, quality = 'high', initialTexture = null, 
 
   function applyVisual() {
     const satellite = !happyMode && !mapMode && imageryOn ? imageryTexture : null;
+    world.ground.setOverview(imageryTexture ? imageryTexture.overview : null);
     world.setLook(happyMode ? 'happy' : mapMode ? 'map' : 'natural', satellite);
     scene.background.set(happyMode ? '#8fdcf5' : '#8cc3e8');
     scene.fog.color.set(happyMode ? '#c4ecf7' : '#a9c9dc');

@@ -2,7 +2,8 @@
 import { test, eq, ok, near, summary } from '../../_kit/test-harness.js';
 import { readFileSync } from 'node:fs';
 import { AIRPORTS, MISSIONS, PLANES, WORLD } from '../js/config.js';
-import { initGeo, geoToWorld, isWater, terrainHeight } from '../js/geo.js';
+import './load-geo.mjs';
+import { geoToWorld, isWater, terrainHeight } from '../js/geo.js';
 import { COAST, coastDistance, waterLevel } from '../js/coast.js';
 import { airfields } from '../js/airfields.js';
 import { COLS, ROWS, CHUNK, SEGMENTS, chunkData, chunkDistance, chunkLevel, chunkOrigin, isOpenWater } from '../js/terrain-grid.js';
@@ -10,9 +11,7 @@ import { createFlight, stepFlight } from '../js/flight.js';
 import { createAutopilot, stepAutopilot } from '../js/autopilot.js';
 
 const base = new URL('../data/', import.meta.url);
-const heightBuf = readFileSync(new URL('italy-height.bin', base));
 const json = name => JSON.parse(readFileSync(new URL(name, base), 'utf8'));
-initGeo(new DataView(new Uint8Array(heightBuf).buffer), json('italy-meta.json'), json('italy-vector.json'));
 
 let passed = 0, total = 0;
 const run = (name, fn) => { total++; if (test(name, fn)) passed++; };

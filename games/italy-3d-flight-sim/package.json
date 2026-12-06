@@ -1,24 +1,25 @@
 {
   "name": "italy-3d-flight-sim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Large offline 3D flight simulator over real Italy: SRTM terrain, lakes, rivers, cities, airports and 11 Blender-modelled aircraft.",
   "scripts": {
     "build": "node build.mjs",
     "preview": "node preview.mjs",
-    "data": "node data/build-geodata.mjs",
+    "data": "node data/build-terrain.mjs",
+    "data:vectors": "node data/build-vectors.mjs",
     "data:imagery": "node data/build-imagery.mjs",
     "data:buildings": "node data/build-buildings.mjs",
     "data:cities": "node data/build-cities.mjs",
     "models": "blender -b --factory-startup --python blender/build_planes.py",
-    "test": "node test/logic-test.mjs && node test/flight-model-test.mjs && node test/airfield-test.mjs && node test/world-test.mjs && node test/model-test.mjs",
+    "test": "node test/logic-test.mjs && node test/flight-model-test.mjs && node test/airfield-test.mjs && node test/world-test.mjs && node test/geography-test.mjs && node test/model-test.mjs",
     "check": "for f in js/*.js build.mjs preview.mjs sw.js data/*.mjs; do node --check \"$f\" || exit 1; done"
   },
   "versioning": {
     "id": "italy-3d-flight-sim",
     "type": "game",
     "status": "alpha",
-    "releaseDate": "2026-12-03"
+    "releaseDate": "2026-12-06"
   }
 }

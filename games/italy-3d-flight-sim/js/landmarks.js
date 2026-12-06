@@ -219,7 +219,7 @@ export function createLandmarks(group) {
   for (const lm of data.landmarks) {
     const p = geoToWorld(lm.lon, lm.lat);
     const base = terrainHeight(p.x, p.z);
-    /* Summits stand at the same third of their real height as the rest of the relief. */
+    /* Summits stand at the same scale as the rest of the relief. */
     const rise = lm.kind === 'volcano' || lm.kind === 'peak' ? Math.max(6, lm.height * WORLD.elevScale - base) : 0;
     const top = rise || landmarkHeight(lm);
     const node = modelFor(lm.kind, lm.height, colors[made.length % colors.length], rise);

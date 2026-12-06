@@ -1,10 +1,17 @@
 /* Italy 3D Flight Sim — aircraft, real airports, missions and bilingual strings */
 
+import { CHUNK_UNITS, MAP_CHUNKS, METRES_PER_UNIT } from './projection.js';
+
+/* Mountains are drawn this many times taller than true scale (1 unit of height = 1 unit of
+ * ground distance = 30 m). 1 is exact; 1.2 is the "slightly raised" look. Change it here only. */
+export const RELIEF_EXAGGERATION = 1.2;
+
 export const WORLD = {
-  width: 52800, depth: 42900,
-  minLon: 4.5, maxLon: 20.5, minLat: 35.0, maxLat: 48.0,
+  width: MAP_CHUNKS.cols * CHUNK_UNITS, depth: MAP_CHUNKS.rows * CHUNK_UNITS,
+  /* Metres of ground in one world unit, see js/projection.js. */
+  metresPerUnit: METRES_PER_UNIT,
   /* World units of height per metre of real elevation. */
-  elevScale: 0.05 / 3, maxAlt: 3000, grid: 1024
+  elevScale: RELIEF_EXAGGERATION / METRES_PER_UNIT, maxAlt: 3000
 };
 
 export const loc = (value, lang = 'en') =>
@@ -159,7 +166,7 @@ export const TOURS = [
 export const STR = {
   en: {
     title: 'ITALY 3D FLIGHT SIM', subtitle: 'Real terrain, real cities, real flight',
-    freeFlight: 'FREE FLIGHT', missions: 'MISSIONS', hangar: 'HANGAR', howto: 'HOW TO PLAY', back: 'BACK',
+    freeFlight: 'FREE FLIGHT', missions: 'MISSIONS', hangar: 'HANGAR', howto: 'HOW TO PLAY', credits: 'CREDITS', back: 'BACK',
     play: 'PLAY', select: 'SELECT', selected: 'SELECTED', speed: 'SPEED', agility: 'AGILITY', range: 'RANGE',
     airspeed: 'IAS', altitude: 'ALT', fuel: 'FUEL', heading: 'HDG', next: 'NEXT', distance: 'DIST', km: 'km',
     view: 'VIEW', pause: 'PAUSE', throttle: 'THROTTLE', boost: 'BOOST', steer: 'STEER', pitch: 'PITCH',
@@ -200,7 +207,7 @@ export const STR = {
   },
   it: {
     title: 'ITALY 3D FLIGHT SIM', subtitle: 'Terreno reale, città reali, volo reale',
-    freeFlight: 'VOLO LIBERO', missions: 'MISSIONI', hangar: 'HANGAR', howto: 'COME SI GIOCA', back: 'INDIETRO',
+    freeFlight: 'VOLO LIBERO', missions: 'MISSIONI', hangar: 'HANGAR', howto: 'COME SI GIOCA', credits: 'CREDITI', back: 'INDIETRO',
     play: 'GIOCA', select: 'SCEGLI', selected: 'SELEZIONATO', speed: 'VELOCITÀ', agility: 'AGILITÀ', range: 'AUTONOMIA',
     airspeed: 'VELOCITÀ', altitude: 'QUOTA', fuel: 'CARBURANTE', heading: 'ROTTA', next: 'PROSSIMA', distance: 'DIST', km: 'km',
     view: 'VEDUTA', pause: 'PAUSA', throttle: 'MANETTA', boost: 'BOOST', steer: 'STERZO', pitch: 'SALITA',

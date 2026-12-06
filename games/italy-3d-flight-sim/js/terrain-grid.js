@@ -5,12 +5,13 @@
  */
 
 import { WORLD } from './config.js';
+import { MAP_CHUNKS } from './projection.js';
 import { airfields } from './airfields.js';
 import { coastDistance, waterLevel } from './coast.js';
 import { terrainHeight } from './geo.js';
 
-export const COLS = 64;
-export const ROWS = 52;
+export const COLS = MAP_CHUNKS.cols;
+export const ROWS = MAP_CHUNKS.rows;
 export const CHUNK = { width: WORLD.width / COLS, depth: WORLD.depth / ROWS };
 /* Quads per side: near, middle, far. */
 export const SEGMENTS = { high: [64, 28, 12], low: [44, 20, 10] };

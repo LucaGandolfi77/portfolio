@@ -48,7 +48,7 @@ body { color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont,
 .left-spacer { flex: 0 0 132px; }
 .bottom-right { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .minimap-wrap { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(6,22,40,.85); backdrop-filter: blur(6px); pointer-events: auto; }
-.minimap-wrap canvas { display: block; width: 160px; height: 130px; }
+.minimap-wrap canvas { display: block; width: 120px; height: 147px; }
 .minimap-wrap span { position: absolute; left: 6px; bottom: 4px; font-size: 10px; font-weight: 800; color: var(--gold); }
 .throttle-box { pointer-events: auto; display: flex; align-items: center; gap: 6px; background: rgba(6,22,40,.85); border: 1px solid var(--line); border-radius: 12px; padding: 7px 9px; backdrop-filter: blur(6px); }
 .throttle-box > span { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; }
@@ -120,7 +120,7 @@ body { color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont,
   .readout b { font-size: 15px; }
   .left-spacer { flex-basis: 0; }
   #thrBar { width: 66px; }
-  .minimap-wrap canvas { width: 124px; height: 100px; }
+  .minimap-wrap canvas { width: 88px; height: 108px; }
 }
 @media (max-height: 560px) {
   .sim-panel { top: calc(var(--safe-top) + 58px); width: 226px; display: grid; grid-template-columns: 92px 1fr; align-items: start; }
@@ -129,3 +129,6 @@ body { color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont,
   .ap-status { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+.credits-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; display: grid; gap: 8px; }
+.credits-list a { color: var(--gold); }

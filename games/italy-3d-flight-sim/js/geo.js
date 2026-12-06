@@ -1,30 +1,34 @@
 /* Italy 3D Flight Sim — geographic coordinate and elevation helpers (pure) */
 
 import { WORLD } from './config.js';
+import { geoFromWorld, worldFromGeo } from './projection.js';
 import { initAirfields, airfieldPads, flattenHeight } from './airfields.js';
 import { initCoast, coastDistance, waterLevel, shoreHeight } from './coast.js';
 
-let heightData = null;
+let heights = null;
 let meta = null;
 let vectors = null;
+let smoothed = null;
 
-export function initGeo(heightBuffer, metaJson, vectorJson) {
-  heightData = heightBuffer;
+/* `heightGrid` is the Int16Array from decodeHeights: metres on a grid laid over the map
+ * in world units, `meta.cell` apart, from the north-west corner. */
+export function initGeo(heightGrid, metaJson, vectorJson) {
+  heights = heightGrid;
   meta = metaJson;
   vectors = vectorJson;
-  const w = meta.width, h = meta.height;
+  const w = meta.cols, h = meta.rows;
+  const at = (x, y) => heights[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
   const smooth = new Float32Array(w * h);
-  const at = (x, y) => heightData.getInt16((Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))) * 2, true);
-  const kernel = [1, 4, 6, 4, 1];
+  const kernel = [1, 4, 1];
   /* Only land samples are averaged, so the sea floor does not drown the coast. */
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       let sum = 0, weight = 0;
-      for (let ky = -2; ky <= 2; ky++) {
-        for (let kx = -2; kx <= 2; kx++) {
+      for (let ky = -1; ky <= 1; ky++) {
+        for (let kx = -1; kx <= 1; kx++) {
           const e = at(x + kx, y + ky);
           if (e <= 0) continue;
-          const k = kernel[kx + 2] * kernel[ky + 2];
+          const k = kernel[kx + 1] * kernel[ky + 1];
           sum += e * k;
           weight += k;
         }
@@ -39,47 +43,44 @@ export function initGeo(heightBuffer, metaJson, vectorJson) {
 
 /* Lakes in data-grid coordinates, each at the level of its lowest shores. */
 function lakeShapes() {
-  const { bbox, width, height } = meta;
   return (vectors?.lakes || []).map(ring => {
-    const grid = ring.map(([lon, lat]) => [
-      (lon - bbox.minLon) / (bbox.maxLon - bbox.minLon) * (width - 1),
-      (bbox.maxLat - lat) / (bbox.maxLat - bbox.minLat) * (height - 1)
-    ]);
+    const grid = ring.map(([lon, lat]) => {
+      const p = geoToWorld(lon, lat);
+      return [(p.x + WORLD.width / 2) / meta.cell, (p.z + WORLD.depth / 2) / meta.cell];
+    });
     const shores = ring.map(([lon, lat]) => elevationAt(lon, lat) * WORLD.elevScale).sort((a, b) => a - b);
     return { ring: grid, level: Math.max(1, shores[Math.floor(shores.length * 0.2)]) };
   });
 }
 
-let smoothed = null;
+export const geoToWorld = worldFromGeo;
+export const worldToGeo = geoFromWorld;
 
-export function geoToWorld(lon, lat) {
-  return {
-    x: (lon - WORLD.minLon) / (WORLD.maxLon - WORLD.minLon) * WORLD.width - WORLD.width / 2,
-    z: -(lat - WORLD.minLat) / (WORLD.maxLat - WORLD.minLat) * WORLD.depth + WORLD.depth / 2
-  };
+/* Catmull–Rom weights for four neighbouring samples. */
+function cubic(a, b, c, d, t) {
+  return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
 
-export function worldToGeo(x, z) {
-  return {
-    lon: WORLD.minLon + (x + WORLD.width / 2) / WORLD.width * (WORLD.maxLon - WORLD.minLon),
-    lat: WORLD.minLat - (z - WORLD.depth / 2) / WORLD.depth * (WORLD.maxLat - WORLD.minLat)
+/* Elevation in metres at a world position, smoothly interpolated. */
+export function elevationAtWorld(x, z) {
+  if (!smoothed) return 0;
+  const { cols, rows, cell } = meta;
+  const gx = Math.max(0, Math.min(cols - 1.001, (x + WORLD.width / 2) / cell));
+  const gy = Math.max(0, Math.min(rows - 1.001, (z + WORLD.depth / 2) / cell));
+  const x1 = Math.floor(gx), y1 = Math.floor(gy);
+  const tx = gx - x1, ty = gy - y1;
+  const xa = Math.max(0, x1 - 1), xc = x1 + 1, xd = Math.min(cols - 1, x1 + 2);
+  const column = y => {
+    const o = Math.max(0, Math.min(rows - 1, y)) * cols;
+    return cubic(smoothed[o + xa], smoothed[o + x1], smoothed[o + xc], smoothed[o + xd], tx);
   };
+  const v = cubic(column(y1 - 1), column(y1), column(y1 + 1), column(y1 + 2), ty);
+  return v > 0 ? v : 0;
 }
 
 export function elevationAt(lon, lat) {
-  if (!heightData || !meta) return 0;
-  const gx = (lon - meta.bbox.minLon) / (meta.bbox.maxLon - meta.bbox.minLon) * (meta.width - 1);
-  const gy = (meta.bbox.maxLat - lat) / (meta.bbox.maxLat - meta.bbox.minLat) * (meta.height - 1);
-  const x0 = Math.max(0, Math.min(meta.width - 2, Math.floor(gx)));
-  const y0 = Math.max(0, Math.min(meta.height - 2, Math.floor(gy)));
-  const tx = Math.max(0, Math.min(1, gx - x0));
-  const ty = Math.max(0, Math.min(1, gy - y0));
-  const at = (x, y) => smoothed
-    ? smoothed[y * meta.width + x]
-    : heightData.getInt16((y * meta.width + x) * 2, true);
-  const a = at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx;
-  const b = at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx;
-  return a * (1 - ty) + b * ty;
+  const p = geoToWorld(lon, lat);
+  return elevationAtWorld(p.x, p.z);
 }
 
 /* Height of the ground, or of the water surface. */
@@ -92,10 +93,9 @@ const EDGE_FADE = 1500;
 
 /* Elevation from the data and the shore profile, before the airfields are levelled. */
 export function naturalHeight(x, z) {
-  const { lon, lat } = worldToGeo(x, z);
   const edge = Math.min(WORLD.width / 2 - Math.abs(x), WORLD.depth / 2 - Math.abs(z));
   const t = Math.max(0, Math.min(1, edge / EDGE_FADE));
-  const relief = elevationAt(lon, lat) * WORLD.elevScale * t * t * (3 - 2 * t);
+  const relief = elevationAtWorld(x, z) * WORLD.elevScale * t * t * (3 - 2 * t);
   return shoreHeight(coastDistance(x, z), waterLevel(x, z), relief);
 }
 

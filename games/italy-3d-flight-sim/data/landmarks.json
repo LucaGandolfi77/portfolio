@@ -7,7 +7,7 @@
     {"id": "pisa", "code": "PIS", "kind": "leaning", "lon": 10.3966, "lat": 43.723, "height": 56, "name": {"en": "Leaning Tower", "it": "Torre di Pisa"}},
     {"id": "sanmarco", "code": "SMZ", "kind": "square", "lon": 12.3388, "lat": 45.4342, "height": 98, "name": {"en": "St Mark's Square", "it": "Piazza San Marco"}},
     {"id": "duomofi", "code": "DFI", "kind": "duomo", "lon": 11.256, "lat": 43.7731, "height": 90, "name": {"en": "Florence Cathedral", "it": "Duomo di Firenze"}},
-    {"id": "vesuvio", "code": "VES", "kind": "volcano", "lon": 14.448, "lat": 40.749, "height": 1281, "name": {"en": "Mount Vesuvius", "it": "Vesuvio"}},
+    {"id": "vesuvio", "code": "VES", "kind": "volcano", "lon": 14.426, "lat": 40.821, "height": 1281, "name": {"en": "Mount Vesuvius", "it": "Vesuvio"}},
     {"id": "arena", "code": "ARN", "kind": "arena", "lon": 10.9969, "lat": 45.4384, "height": 44, "name": {"en": "Verona Arena", "it": "Arena di Verona"}},
     {"id": "duomopa", "code": "DPL", "kind": "duomo", "lon": 13.3615, "lat": 38.1157, "height": 70, "name": {"en": "Palermo Cathedral", "it": "Duomo di Palermo"}},
     {"id": "asinelli", "code": "ASI", "kind": "tower", "lon": 11.3506, "lat": 44.4939, "height": 97, "name": {"en": "Asinelli Tower", "it": "Torre Asinelli"}},

@@ -17,6 +17,15 @@ import * as COCKPIT from './cockpit-audio.js';
 import { loadImagery } from './imagery.js';
 import { initBuildingsData } from './buildings.js';
 import { loadModels } from './models.js';
+import { decodeHeights } from './height-codec.js';
+
+/* The elevation grid is gzip-compressed (see height-codec.js) and unpacked by the browser. */
+async function loadHeights(url, meta) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('elevation grid: HTTP ' + res.status);
+  const bytes = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  return decodeHeights(bytes, meta.cols, meta.rows);
+}
 
 const SAVE_KEY = 'italy3dFlightSim.save.v1';
 const DEFAULTS = {
@@ -256,6 +265,7 @@ $('btnStart').addEventListener('click', () => {
 $('btnMissions').addEventListener('click', () => showScreen('missions'));
 $('btnHangar').addEventListener('click', () => showScreen('hangar'));
 $('btnHowto').addEventListener('click', () => showScreen('howto'));
+$('btnCredits').addEventListener('click', () => showScreen('credits'));
 document.querySelectorAll('[data-back]').forEach(el => el.addEventListener('click', () => showScreen('menu')));
 $('hangarList').addEventListener('click', e => {
   const card = e.target.closest('[data-plane]');
@@ -284,13 +294,6 @@ $('btnImagery').addEventListener('click', async () => {
   if (!view3d) return;
   if (save.imagery) {
     view3d.setHappy(false);
-    if (!imageryTexture) {
-      $('loadStatus').textContent = 'satellite imagery 0%';
-      $('loading').classList.remove('hidden');
-      imageryTexture = await loadImagery(p => { $('loadStatus').textContent = `satellite imagery ${Math.round(p * 100)}%`; }).catch(() => null);
-      $('loading').classList.add('hidden');
-      view3d.setImageryTexture(imageryTexture);
-    }
     view3d.setImagery(true);
     view3d.setMapMode(false);
   } else view3d.setImagery(false);
@@ -352,30 +355,55 @@ $('btnNext').addEventListener('click', () => {
 $('btnResultMenu').addEventListener('click', () => { game.quit(); showScreen('menu'); refreshUI(); lastMode = game.mode; });
 
 /* ---------- minimap ---------- */
+/* The map under the plane never changes, so it is drawn once. */
+let mapLayer = null;
+function buildMapLayer() {
+  const w = minimap.width, h = minimap.height;
+  const layer = document.createElement('canvas');
+  layer.width = w; layer.height = h;
+  const c = layer.getContext('2d');
+  c.fillStyle = '#0a2540'; c.fillRect(0, 0, w, h);
+  const v = vectorData();
+  if (!v) return layer;
+  const sx = x => (x + WORLD.width / 2) / WORLD.width * (w - 6) + 3;
+  const sy = z => (z + WORLD.depth / 2) / WORLD.depth * (h - 6) + 3;
+  for (const ring of v.coastline) {
+    const pts = worldPolygon(ring);
+    c.beginPath();
+    pts.forEach((p, i) => { if (i === 0) c.moveTo(sx(p.x), sy(p.z)); else c.lineTo(sx(p.x), sy(p.z)); });
+    c.closePath();
+    c.fillStyle = 'rgba(74,138,103,0.92)'; c.fill();
+    c.strokeStyle = 'rgba(169,227,184,0.8)'; c.lineWidth = 0.6; c.stroke();
+  }
+  /* Vatican City and San Marino are enclaves: marked on top in a different colour. */
+  for (const ring of [...(v.borders?.vatican || []), ...(v.borders?.sanMarino || [])]) {
+    const pts = worldPolygon(ring);
+    c.beginPath();
+    pts.forEach((p, i) => { if (i === 0) c.moveTo(sx(p.x), sy(p.z)); else c.lineTo(sx(p.x), sy(p.z)); });
+    c.closePath();
+    c.fillStyle = '#f08a8a'; c.fill();
+  }
+  for (const city of v.cities) {
+    if (city.rank > 2) continue;
+    const p = geoToWorld(city.lon, city.lat);
+    c.fillStyle = city.rank < 2 ? '#ffffff' : 'rgba(255,255,255,0.55)';
+    c.fillRect(sx(p.x) - (city.rank < 2 ? 1 : 0.5), sy(p.z) - (city.rank < 2 ? 1 : 0.5), city.rank < 2 ? 2 : 1, city.rank < 2 ? 2 : 1);
+  }
+  for (const a of AIRPORTS) {
+    const p = geoToWorld(a.lon, a.lat);
+    c.fillStyle = '#ffd166'; c.fillRect(sx(p.x) - 1, sy(p.z) - 1, 2, 2);
+  }
+  return layer;
+}
+
 function drawMinimap() {
   const w = minimap.width, h = minimap.height;
-  const v = vectorData();
+  if (!mapLayer) mapLayer = buildMapLayer();
   mctx.clearRect(0, 0, w, h);
-  mctx.fillStyle = '#0a2540'; mctx.fillRect(0, 0, w, h);
-  const sx = x => (x + WORLD.width / 2) / WORLD.width * (w - 12) + 6;
-  const sy = z => (z + WORLD.depth / 2) / WORLD.depth * (h - 12) + 6;
-  if (v) {
-    for (const ring of v.coastline) {
-      const pts = worldPolygon(ring);
-      mctx.beginPath();
-      pts.forEach((p, i) => { if (i === 0) mctx.moveTo(sx(p.x), sy(p.z)); else mctx.lineTo(sx(p.x), sy(p.z)); });
-      mctx.closePath();
-      mctx.fillStyle = 'rgba(74,138,103,0.92)'; mctx.fill();
-      mctx.strokeStyle = 'rgba(169,227,184,0.8)'; mctx.lineWidth = 0.6; mctx.stroke();
-    }
-    for (const a of AIRPORTS) {
-      const p = geoToWorld(a.lon, a.lat);
-      mctx.fillStyle = '#ffd166'; mctx.fillRect(sx(p.x) - 1, sy(p.z) - 1, 2, 2);
-    }
-  }
+  mctx.drawImage(mapLayer, 0, 0);
   if (game.state) {
     mctx.fillStyle = '#fff';
-    mctx.beginPath(); mctx.arc(sx(game.state.x), sy(game.state.z), 3, 0, Math.PI * 2); mctx.fill();
+    mctx.beginPath(); mctx.arc((game.state.x + WORLD.width / 2) / WORLD.width * (w - 6) + 3, (game.state.z + WORLD.depth / 2) / WORLD.depth * (h - 6) + 3, 3, 0, Math.PI * 2); mctx.fill();
   }
 }
 
@@ -483,13 +511,13 @@ function draw() {
 async function boot() {
   try {
     $('loadStatus').textContent = 'elevation grid';
-    const [heightBuf, meta, vectors] = await Promise.all([
-      fetch('./data/italy-height.bin').then(r => r.arrayBuffer()),
+    const [meta, vectors] = await Promise.all([
       fetch('./data/italy-meta.json').then(r => r.json()),
       fetch('./data/italy-vector.json').then(r => r.json()),
       loadModels(PLANES.map(p => p.id))
     ]);
-    initGeo(new DataView(heightBuf), meta, vectors);
+    const heights = await loadHeights('./data/italy-height.dem', meta);
+    initGeo(heights, meta, vectors);
     $('loadStatus').textContent = 'landmarks';
     const landmarks = await fetch('./data/landmarks.json').then(r => r.json()).catch(() => ({ landmarks: [] }));
     initLandmarks(landmarks);
@@ -499,13 +527,13 @@ async function boot() {
     initBuildingsData(buildings);
     const lowEnd = (navigator.hardwareConcurrency || 8) <= 4;
     if (lowEnd && save.quality === 'high') { game.setQuality('low'); save.quality = 'low'; }
-    if (save.visual === 'satellite') {
-      $('loadStatus').textContent = 'satellite imagery 0%';
-      imageryTexture = await loadImagery(p => { $('loadStatus').textContent = `satellite imagery ${Math.round(p * 100)}%`; }).catch(() => null);
-    }
+    $('loadStatus').textContent = 'satellite overview';
+    imageryTexture = await loadImagery(() => {}, game.quality).catch(() => null);
     $('loadStatus').textContent = '3D scene';
     view3d = createRenderer(canvas, game.quality, imageryTexture, save.visual);
     view3d.addLandmarks();
+    /* `?debug` exposes the game for the browser checks. */
+    if (location.search.includes('debug')) Object.assign(window, { __game: game, __view: view3d, __geo: { geoToWorld, terrainHeight } });
     view3d.setTimeMode(save.timeMode);
     view3d.setWeather(save.weather);
     view3d.setHappy(save.visual === 'happy');

@@ -2,7 +2,8 @@
 import { test, eq, ok, near, summary } from '../../_kit/test-harness.js';
 import { readFileSync } from 'node:fs';
 import { AIRPORTS, PLANES } from '../js/config.js';
-import { initGeo, geoToWorld, terrainHeight, distanceKm } from '../js/geo.js';
+import './load-geo.mjs';
+import { geoToWorld, terrainHeight, distanceKm } from '../js/geo.js';
 import { RUNWAY, GLIDE_SLOPE, airfield, airfields, runwayCoords, runwayAt, approachGuidance, gradeLanding, threshold } from '../js/airfields.js';
 import { createFlight, stepFlight, cycleFlaps, toggleGear } from '../js/flight.js';
 import { CRUISE_MOTION, GROUND_MOTION, initRealState, motionFactor, performance } from '../js/flight-model.js';
@@ -10,9 +11,7 @@ import { createAutopilot, stepAutopilot } from '../js/autopilot.js';
 import { FlightGame } from '../js/game.js';
 
 const base = new URL('../data/', import.meta.url);
-const heightBuf = readFileSync(new URL('italy-height.bin', base));
 const json = name => JSON.parse(readFileSync(new URL(name, base), 'utf8'));
-initGeo(new DataView(new Uint8Array(heightBuf).buffer), json('italy-meta.json'), json('italy-vector.json'));
 const landmarks = json('landmarks.json').landmarks;
 
 let passed = 0, total = 0;

@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "italy-3d-flight-sim";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -14,9 +14,9 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
-  './data/italy-height.bin', './data/italy-meta.json', './data/italy-vector.json',
+  './data/italy-height.dem', './data/italy-meta.json', './data/italy-vector.json',
   './data/imagery-manifest.json', './data/imagery-list.json', './data/buildings.json', './data/landmarks.json',
-  './js/config.js', './js/geo.js', './js/flight.js', './js/flight-model.js', './js/airfields.js', './js/coast.js', './js/terrain-grid.js', './js/terrain-material.js', './js/autopilot.js', './js/instruments.js', './js/cockpit-audio.js', './js/terrain.js', './js/planes.js',
+  './js/config.js', './js/projection.js', './js/height-codec.js', './js/geo.js', './js/flight.js', './js/flight-model.js', './js/airfields.js', './js/coast.js', './js/terrain-grid.js', './js/terrain-material.js', './js/autopilot.js', './js/instruments.js', './js/cockpit-audio.js', './js/terrain.js', './js/planes.js',
   './js/render.js', './js/traffic.js', './js/game.js', './js/main.js',
   './js/imagery.js', './js/buildings.js', './js/landmarks.js', './js/models.js',
   ...['cessna', 'stol', 'jet', 'airliner', 'heli', 'cub', 'concorde', 'f35', 'interceptor', 'starfighter', 'cruiser'].map(id => `./models/${id}.glb`),

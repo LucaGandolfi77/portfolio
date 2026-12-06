@@ -1,39 +1,33 @@
-/* Italy 3D Flight Sim — every Italian town over 15,000 people, and the detailed urban areas.
-   Run: node data/build-cities.mjs   (after build-geodata.mjs, which it updates)
-   Sources: GeoNames cities15000 (CC BY 4.0) and Natural Earth 10m urban areas (public domain).
-   Only `cities` and `urban` in italy-vector.json change. */
+/* Italy 3D Flight Sim — Italian towns over 15,000 people, ranked.
+   Run: node data/build-cities.mjs   (after build-terrain.mjs; set GEO_CACHE to reuse downloads)
+   Source: GeoNames cities15000 (CC BY 4.0). Only `cities` in italy-vector.json changes.
+   rank 0: national capital · 1: regional capital · 2: provincial capital · 3: other town. */
 
 import { readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import zlib from 'node:zlib';
+import { OUT, cached, round } from './geo-cache.mjs';
+import { geoFromWorld } from '../js/projection.js';
+import { CHUNK_UNITS, MAP_CHUNKS } from '../js/projection.js';
 
-const OUT = dirname(fileURLToPath(import.meta.url));
 const GEONAMES = 'https://download.geonames.org/export/dump/cities15000.zip';
-const URBAN = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_urban_areas.geojson';
-const BBOX = { minLon: 4.5, maxLon: 20.5, minLat: 35.0, maxLat: 48.0 };
 const COUNTRIES = new Set(['IT', 'SM', 'VA']);
 /* Populated places only: no quarters of a larger city (PPLX) or abandoned ones. */
 const KINDS = new Set(['PPL', 'PPLA', 'PPLA2', 'PPLA3', 'PPLA4', 'PPLC', 'PPLS', 'PPLG']);
+/* GeoNames uses English names for a few big cities; the game shows the Italian ones. */
+const ITALIAN = {
+  Rome: 'Roma', Milan: 'Milano', Naples: 'Napoli', Turin: 'Torino', Genoa: 'Genova', Florence: 'Firenze',
+  Padua: 'Padova', Venice: 'Venezia', Mantua: 'Mantova', Syracuse: 'Siracusa', Leghorn: 'Livorno',
+  'Vatican City': 'Città del Vaticano'
+};
+/* GeoNames lists the lagoon city and its mainland district apart; the game treats them as one. */
+const MERGE = { Mestre: 'Venice' };
+/* Districts of Rome and Naples that GeoNames lists as separate places. */
+const DROP = new Set(['Acilia-Castel Fusano-Ostia Antica', 'Lido di Ostia', 'Fuorigrotta', 'Pianura', 'Ostia Antica']);
 
-const round = n => Math.round(n * 10000) / 10000;
+const rows = (zlibUnzip(await cached('geonames/cities15000.zip', GEONAMES))).split('\n').map(line => line.split('\t'));
 
-async function download(url) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(res.status);
-      return Buffer.from(await res.arrayBuffer());
-    } catch (e) {
-      if (attempt === 2) throw e;
-      await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
-    }
-  }
-}
-
-/* The one file inside a zip archive. */
-function unzip(buffer) {
-  /* Sizes come from the central directory: the local header may leave them blank. */
+function zlibUnzip(buffer) {
   const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (end < 0) throw new Error('not a zip file');
   const central = buffer.readUInt32LE(end + 16);
@@ -45,65 +39,36 @@ function unzip(buffer) {
   return (method === 8 ? zlib.inflateRawSync(data) : data).toString('utf8');
 }
 
-function insideRing(lon, lat, ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
+const W = MAP_CHUNKS.cols * CHUNK_UNITS, D = MAP_CHUNKS.rows * CHUNK_UNITS;
+let box = [1e9, -1e9, 1e9, -1e9];
+for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) {
+  const g = geoFromWorld(-W / 2 + W * i / 40, -D / 2 + D * j / 40);
+  box = [Math.min(box[0], g.lon), Math.max(box[1], g.lon), Math.min(box[2], g.lat), Math.max(box[3], g.lat)];
 }
 
-/* Drops points closer than `step` degrees to the last kept one. */
-function simplify(ring, step = 0.003) {
-  const out = [ring[0]];
-  for (const p of ring.slice(1, -1)) {
-    const last = out[out.length - 1];
-    if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= step) out.push(p);
-  }
-  out.push(ring[ring.length - 1]);
-  return out.map(([lon, lat]) => [round(lon), round(lat)]);
-}
-
-const vectorPath = join(OUT, 'italy-vector.json');
-const vector = JSON.parse(await readFile(vectorPath, 'utf8'));
-const inBox = (lon, lat) => lon >= BBOX.minLon && lon <= BBOX.maxLon && lat >= BBOX.minLat && lat <= BBOX.maxLat;
-const inItaly = (lon, lat) => vector.coastline.some(ring => insideRing(lon, lat, ring));
-
-console.log('Downloading GeoNames cities…');
-const rows = unzip(await download(GEONAMES)).split('\n').map(line => line.split('\t'));
 const cities = [];
+const byName = new Map();
 for (const row of rows) {
   if (row.length < 15 || !COUNTRIES.has(row[8]) || !KINDS.has(row[7])) continue;
   const lat = +row[4], lon = +row[5], pop = +row[14];
-  if (!inBox(lon, lat) || !pop) continue;
-  cities.push({ name: row[1], lon: round(lon), lat: round(lat), pop });
+  if (DROP.has(row[1])) continue;
+  if (!pop || lon < box[0] || lon > box[1] || lat < box[2] || lat > box[3]) continue;
+  const rank = row[7] === 'PPLC' && row[8] === 'IT' ? 0 : row[7] === 'PPLA' ? 1 : row[7] === 'PPLA2' ? 2 : 3;
+  const city = { name: row[1], lon: round(lon), lat: round(lat), pop, rank };
+  cities.push(city);
+  byName.set(city.name, city);
 }
+for (const [part, whole] of Object.entries(MERGE)) {
+  const a = byName.get(part), b = byName.get(whole);
+  if (a && b) { b.pop += a.pop; cities.splice(cities.indexOf(a), 1); }
+}
+for (const c of cities) c.name = ITALIAN[c.name] || c.name;
 cities.sort((a, b) => b.pop - a.pop);
 
-console.log('Downloading Natural Earth 10m urban areas…');
-const urbanJson = JSON.parse((await download(URBAN)).toString('utf8'));
-const urban = [];
-for (const f of urbanJson.features) {
-  const g = f.geometry || {};
-  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
-  for (const poly of polys) {
-    const ring = poly[0];
-    if (!ring || ring.length < 4) continue;
-    const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cy = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-    if (!inBox(cx, cy) || !inItaly(cx, cy)) continue;
-    /* Population: the towns inside the area, or the nearest one for a small area. */
-    let pop = cities.filter(c => insideRing(c.lon, c.lat, ring)).reduce((s, c) => s + c.pop, 0);
-    if (!pop) {
-      const near = cities.map(c => ({ c, d: Math.hypot(c.lon - cx, c.lat - cy) })).sort((a, b) => a.d - b.d)[0];
-      pop = near && near.d < 0.06 ? near.c.pop : Math.round((f.properties.area_sqkm || 5) * 1500);
-    }
-    urban.push({ ring: simplify(ring), pop });
-  }
-}
-
+const vectorPath = join(OUT, 'italy-vector.json');
+const vector = JSON.parse(await readFile(vectorPath, 'utf8'));
 vector.cities = cities;
-vector.urban = urban;
-vector.cityAttribution = 'Cities: GeoNames (CC BY 4.0) · Urban areas: Natural Earth';
+vector.cityAttribution = 'Cities: GeoNames (CC BY 4.0) · Urban areas and borders: Natural Earth (public domain)';
 await writeFile(vectorPath, JSON.stringify(vector));
-console.log(`Cities: ${cities.length} towns, ${urban.length} urban areas`);
+const count = r => cities.filter(c => c.rank === r).length;
+console.log(`Cities: ${cities.length} (capital ${count(0)}, regional ${count(1)}, provincial ${count(2)}, other ${count(3)})`);

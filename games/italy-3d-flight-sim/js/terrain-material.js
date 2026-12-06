@@ -35,17 +35,20 @@ function coastTexture() {
   return texture;
 }
 
-const mercator = lat => (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2;
+/* Heights in the shader below were tuned for the old scale: 1 unit per 60 m. */
+const OLD_ELEV_SCALE = 0.05 / 3;
 
 const PARS = `
 uniform sampler2D coastMap;
 uniform sampler2D imageryMap;
+uniform sampler2D detailMap;
+uniform vec4 detailRect;
 uniform float useImagery;
+uniform float tint;
+uniform float heightScale;
 uniform float seaTime;
 uniform vec2 worldSize;
 uniform vec2 coastSize;
-uniform vec4 geoRange;
-uniform vec2 mercRange;
 uniform vec3 cDeep, cShallow, cFoam, cWet, cSand, cGrass, cField, cForest, cRock, cSnow;
 varying vec3 vWorld;
 varying vec3 vSlope;
@@ -62,16 +65,21 @@ vec3 groundColor() {
   vec2 t = clamp(p / worldSize + 0.5, 0.0, 1.0);
   float shore = texture2D(coastMap, (t * (coastSize - 1.0) + 0.5) / coastSize).r * 255.0 - 128.0;
   shore += (vnoise(p * 0.045) - 0.5) * 9.0 + (vnoise(p * 0.013) - 0.5) * 8.0;
-  float h = vWorld.y;
+  float h = vWorld.y / heightScale;
 
-  vec3 satellite = vec3(0.0);
-  if (useImagery > 0.5) {
-    float lat = geoRange.z + (1.0 - t.y) * (geoRange.w - geoRange.z);
-    float rad = radians(lat);
-    float merc = (1.0 - log(tan(rad) + 1.0 / cos(rad)) / 3.14159265) * 0.5;
-    float v = (merc - mercRange.x) / (mercRange.y - mercRange.x);
-    satellite = texture2D(imageryMap, vec2(t.x, 1.0 - v)).rgb;
+  /* Overview of the whole map, with the detail window painted over it near the aircraft. */
+  vec3 overview = texture2D(imageryMap, vec2(t.x, 1.0 - t.y)).rgb;
+  vec3 satellite = overview;
+  if (useImagery > 0.5 && detailRect.z > 0.0) {
+    vec2 d = (p - detailRect.xy) / detailRect.z;
+    float edge = min(min(d.x, 1.0 - d.x), min(d.y, 1.0 - d.y));
+    if (edge > 0.0) satellite = mix(overview, texture2D(detailMap, vec2(d.x, 1.0 - d.y)).rgb, smoothstep(0.0, 0.06, edge));
   }
+  /* Past the edge of the map there is no imagery: fade to deep water instead of smearing the border. */
+  vec2 raw = p / worldSize + 0.5;
+  float beyond = clamp(max(max(-raw.x, raw.x - 1.0), max(-raw.y, raw.y - 1.0)) * worldSize.x / 600.0, 0.0, 1.0);
+  satellite = mix(satellite * 1.25, vec3(0.07, 0.2, 0.33), beyond);
+  overview = mix(overview, vec3(0.07, 0.2, 0.33), beyond);
 
   if (shore < 0.0) {
     float depth = smoothstep(2.0, 105.0, -shore);
@@ -98,6 +106,8 @@ vec3 groundColor() {
   float crag = vnoise(p * 0.085) - 0.5;
   ground = mix(ground, cSnow, smoothstep(44.0, 49.0, h + (rough - 0.5) * 9.0 + crag * 7.0));
   ground *= 0.93 + 0.14 * vnoise(p * 0.14);
+  /* Colours follow the real ground (woods, farmland, bare rock, snow) a little in the stylised looks. */
+  ground = mix(ground, overview * 1.15, tint);
   if (useImagery > 0.5) ground = satellite;
 
   /* Beach: wet at the water's edge, dry above, breaking up into the vegetation. */
@@ -122,8 +132,10 @@ export function createTerrainMaterial() {
     seaTime: { value: 0 },
     worldSize: { value: new THREE.Vector2(WORLD.width, WORLD.depth) },
     coastSize: { value: new THREE.Vector2(cols, rows) },
-    geoRange: { value: new THREE.Vector4(WORLD.minLon, WORLD.maxLon, WORLD.minLat, WORLD.maxLat) },
-    mercRange: { value: new THREE.Vector2(mercator(WORLD.maxLat), mercator(WORLD.minLat)) }
+    detailMap: { value: null },
+    detailRect: { value: new THREE.Vector4(0, 0, 0, 0) },
+    tint: { value: 0 },
+    heightScale: { value: WORLD.elevScale / OLD_ELEV_SCALE }
   };
   const colorKey = name => 'c' + name[0].toUpperCase() + name.slice(1);
   for (const [name, value] of Object.entries(PALETTES.happy)) uniforms[colorKey(name)] = { value: new THREE.Color(value) };
@@ -146,9 +158,13 @@ export function createTerrainMaterial() {
     setPalette(name) {
       for (const [key, value] of Object.entries(PALETTES[name] || PALETTES.happy)) uniforms[colorKey(key)].value.set(value);
     },
-    setImagery(texture) {
-      uniforms.imageryMap.value = texture;
-      uniforms.useImagery.value = texture ? 1 : 0;
+    /* The overview of the whole map: always loaded, it tints the stylised looks. */
+    setOverview(texture) { uniforms.imageryMap.value = texture; },
+    setTint(value) { uniforms.tint.value = uniforms.imageryMap.value ? value : 0; },
+    /* Full satellite look: `imagery` is the object from loadImagery, or null. */
+    setImagery(imagery) {
+      uniforms.useImagery.value = imagery ? 1 : 0;
+      if (imagery) { uniforms.detailMap.value = imagery.texture; uniforms.detailRect.value = imagery.rect; }
     }
   };
 }
