@@ -582,7 +582,7 @@ const PROJECTS_DATA = [
   {
     "id": "cabriolo-5am",
     "title": "Cabriolo, 5:00",
-    "description": "Fidenza, estate 2021. Visual novel interattiva: Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle 5 di mattina per vedere l'alba, ascoltare musica e sentirsi immortali. 5 capitoli, 5 minigiochi, 4 finali multipli. PWA offline.",
+    "description": "Fidenza, estate 2021. Visual novel interattiva: Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle cinque di mattina per aspettare l'alba; cinque anni dopo, Luca ci torna da solo. Fondali 3D renderizzati in Blender, musica generativa, prologo, 5 capitoli, 5 minigiochi, 4 finali. PWA offline.",
     "href": "projects/cabriolo-5am/index.html",
     "emoji": "🌄",
     "badge": "Story / PWA",

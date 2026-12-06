@@ -3,103 +3,133 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-  <meta name="theme-color" content="#e8963c"/>
-  <meta name="description" content="Fidenza, estate 2021. Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle 5 di mattina per vedere l'alba, ascoltare musica e sentirsi immortali."/>
+  <meta name="theme-color" content="#1a0e2e"/>
+  <meta name="description" content="Fidenza, estate 2021. Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle cinque di mattina per aspettare l'alba. Cinque anni dopo, Luca ci torna da solo, nel giorno più corto dell'anno."/>
   <title>Cabriolo, 5:00</title>
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/cabriolo-5am/index.html"/>
   <link rel="manifest" href="manifest.json"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link rel="preload" as="image" href="assets/scene/summer-far-port.webp" media="(max-aspect-ratio: 9/10)"/>
+  <link rel="preload" as="image" href="assets/scene/summer-far-land.webp" media="(min-aspect-ratio: 9/10)"/>
   <link rel="stylesheet" href="style.css"/>
-  <style>.screen{padding-top:var(--site-top-bar-height,36px)}</style>
 </head>
 <body>
 
-  <!-- ===== SKY CANVAS (background) ===== -->
+  <!-- Il fondale: cielo, collina renderizzata in Blender, nebbia, particelle -->
   <canvas id="sky-canvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
 
-  <!-- ===== SCREEN: TITLE ===== -->
-  <section id="title-screen" class="screen active" aria-label="Schermata iniziale">
+  <!-- ===== TITOLO ===== -->
+  <section id="title-screen" class="screen active" aria-labelledby="title-h">
     <div class="title-content">
-      <div class="title-glow" aria-hidden="true"></div>
-      <h1 class="title-main">Cabriolo, <span class="title-time">5:00</span></h1>
-      <p class="title-sub">Fidenza, estate 2021</p>
-      <p class="title-tagline">L'alba è nostra.</p>
-      <div class="title-actions">
-        <button id="btn-start" class="btn-primary">Inizia la prima alba</button>
-        <button id="btn-continue" class="btn-secondary" style="display:none">Continua</button>
-        <button id="btn-gallery" class="btn-secondary">Finali sbloccati</button>
+      <div class="title-head">
+        <h1 class="title-main" id="title-h">Cabriolo, <span class="title-time">5:00</span></h1>
+        <p class="title-sub">Fidenza, estate 2021</p>
+        <p class="title-tagline">L'alba era nostra.</p>
       </div>
-      <div class="title-footer">
-        <span>LUCA · THOMAS · VALENTINA</span>
+      <div class="title-bottom">
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary" type="button" data-autofocus>Sali alle cinque</button>
+        <button id="btn-continue" class="btn-secondary" type="button" hidden>Continua da dove eri</button>
+        <button id="btn-gallery" class="btn-secondary" type="button">Finali</button>
+      </div>
+      <p class="title-footer">LUCA · THOMAS · VALENTINA</p>
+      <p class="title-note">Con le cuffie è meglio. La musica parte al primo tocco.</p>
       </div>
     </div>
   </section>
 
-  <!-- ===== SCREEN: CHAPTER INTRO ===== -->
-  <section id="chapter-screen" class="screen" aria-label="Introduzione capitolo">
+  <!-- ===== INTRODUZIONE DI CAPITOLO ===== -->
+  <section id="chapter-screen" class="screen" aria-live="polite" aria-label="Introduzione del capitolo">
     <div class="chapter-content">
-      <div class="chapter-number" id="chapter-number"></div>
+      <p class="chapter-number" id="chapter-number"></p>
       <h2 class="chapter-title" id="chapter-title"></h2>
       <p class="chapter-subtitle" id="chapter-subtitle"></p>
       <p class="chapter-song" id="chapter-song"></p>
+      <p class="chapter-hint">tocca per continuare</p>
     </div>
   </section>
 
-  <!-- ===== SCREEN: DIALOGUE ===== -->
-  <section id="dialogue-screen" class="screen" aria-label="Dialogo">
-    <div class="dialogue-box">
-      <div class="dialogue-speaker" id="dialogue-speaker"></div>
-      <div class="dialogue-text" id="dialogue-text"></div>
+  <!-- ===== DIALOGO ===== -->
+  <section id="dialogue-screen" class="screen" aria-label="Racconto">
+    <div class="dialogue-box" id="dialogue-box">
+      <div class="dialogue-speaker" id="dialogue-speaker" hidden></div>
+      <div class="dialogue-text" id="dialogue-text" aria-live="polite"></div>
       <div class="dialogue-choices" id="dialogue-choices"></div>
-      <button id="dialogue-next" class="btn-next" style="display:none">Continua ▸</button>
-    </div>
-    <div class="stat-bar" aria-label="Stato emotivo">
-      <span class="stat" id="stat-luce" title="Luce">☀️</span>
-      <span class="stat" id="stat-malinconia" title="Malinconia">🌧️</span>
-      <span class="stat" id="stat-legame" title="Legame">🧵</span>
-    </div>
-  </section>
-
-  <!-- ===== SCREEN: MINIGAME ===== -->
-  <section id="minigame-screen" class="screen" aria-label="Minigioco">
-    <div class="minigame-hud">
-      <div class="minigame-title" id="minigame-title"></div>
-      <div class="minigame-score" id="minigame-score">0</div>
-      <button id="minigame-skip" class="btn-skip">Salta ▸</button>
-    </div>
-    <canvas id="minigame-canvas"></canvas>
-    <div class="minigame-instruction" id="minigame-instruction"></div>
-  </section>
-
-  <!-- ===== SCREEN: ENDING ===== -->
-  <section id="ending-screen" class="screen" aria-label="Finale">
-    <div class="ending-content">
-      <div class="ending-glow" aria-hidden="true"></div>
-      <div class="ending-label" id="ending-label"></div>
-      <h2 class="ending-title" id="ending-title"></h2>
-      <p class="ending-text" id="ending-text"></p>
-      <div class="ending-footer">
-        <button id="btn-replay" class="btn-primary">Ricomincia</button>
-        <button id="btn-home" class="btn-secondary">Torna all'inizio</button>
+      <div class="dialogue-foot">
+        <div class="stat-bar" aria-label="Quello che senti">
+          <span class="stat" id="stat-luce" title="Luce"><i aria-hidden="true">☀</i><b>0</b></span>
+          <span class="stat" id="stat-legame" title="Legame"><i aria-hidden="true">∞</i><b>0</b></span>
+          <span class="stat" id="stat-malinconia" title="Malinconia"><i aria-hidden="true">☂</i><b>0</b></span>
+        </div>
+        <button id="dialogue-next" class="btn-next" type="button" hidden>Continua <span aria-hidden="true">▸</span></button>
       </div>
     </div>
   </section>
 
-  <!-- ===== SCREEN: GALLERY ===== -->
-  <section id="gallery-screen" class="screen" aria-label="Gallery finali">
-    <div class="gallery-content">
-      <h2 class="gallery-title">Le 5:00 che hai vissuto</h2>
-      <div class="gallery-grid" id="gallery-grid"></div>
-      <button id="btn-gallery-back" class="btn-secondary">Indietro</button>
+  <!-- ===== MINIGIOCO ===== -->
+  <section id="minigame-screen" class="screen" aria-labelledby="minigame-title">
+    <div class="minigame-hud">
+      <h2 class="minigame-title" id="minigame-title"></h2>
+      <div class="minigame-score" id="minigame-score" aria-live="polite">0</div>
+      <button id="minigame-skip" class="btn-skip" type="button">Salta <span aria-hidden="true">▸</span></button>
+    </div>
+    <canvas id="minigame-canvas" aria-label="Area di gioco"></canvas>
+    <div id="minigame-words" class="minigame-words" hidden></div>
+    <p class="minigame-instruction" id="minigame-instruction"></p>
+    <p class="minigame-result" id="minigame-result" hidden></p>
+  </section>
+
+  <!-- ===== FINALE ===== -->
+  <section id="ending-screen" class="screen" aria-labelledby="ending-title">
+    <div class="ending-scroll" id="ending-scroll">
+      <div class="ending-content">
+        <p class="ending-label" id="ending-label"></p>
+        <h2 class="ending-title" id="ending-title"></h2>
+        <div class="ending-text" id="ending-text"></div>
+        <div class="ending-footer">
+          <button id="btn-coda" class="btn-primary" type="button">L'ultima pagina <span aria-hidden="true">▸</span></button>
+          <button id="btn-replay" class="btn-secondary" type="button">Ricomincia</button>
+          <button id="btn-home" class="btn-secondary" type="button">Torna all'inizio</button>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ===== AUDIO TOGGLE ===== -->
-  <button id="audio-toggle" class="audio-toggle" aria-label="Mute/Unmute music" title="Musica">♪</button>
+  <!-- ===== FINE ===== -->
+  <section id="end-screen" class="screen" aria-labelledby="end-title">
+    <div class="end-content">
+      <h2 class="end-title" id="end-title">Cabriolo, <span class="title-time">7:51</span></h2>
+      <p class="end-line">Grazie per essere salito fin quassù.</p>
+      <p class="end-count" id="end-count"></p>
+      <div class="title-actions">
+        <button id="btn-end-gallery" class="btn-primary" type="button" data-autofocus>Finali</button>
+        <button id="btn-end-home" class="btn-secondary" type="button">Torna all'inizio</button>
+      </div>
+    </div>
+  </section>
 
-  <!-- ===== SCRIPTS ===== -->
+  <!-- ===== GALLERIA ===== -->
+  <section id="gallery-screen" class="screen" aria-labelledby="gallery-title">
+    <div class="gallery-content">
+      <h2 class="gallery-title" id="gallery-title">Le albe che hai vissuto</h2>
+      <div class="gallery-grid" id="gallery-grid"></div>
+      <button id="btn-gallery-back" class="btn-secondary" type="button">Indietro</button>
+    </div>
+  </section>
+
+  <div id="veil" class="veil" aria-hidden="true"></div>
+
+  <!-- ===== IMPOSTAZIONI ===== -->
+  <div class="corner-controls">
+    <button id="fx-toggle" class="round-btn" type="button" aria-label="Effetti">✦</button>
+    <button id="audio-toggle" class="round-btn" type="button" aria-label="Musica" aria-pressed="true">♪</button>
+  </div>
+
   <script src="js/audio.js"></script>
+  <script src="js/scene.js"></script>
   <script src="js/story.js"></script>
   <script src="js/minigames.js"></script>
   <script src="js/game.js"></script>
