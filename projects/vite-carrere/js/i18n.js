@@ -29,7 +29,7 @@ var I18n = (function () {
     it: {
       // Title screen
       titleSub: "Le molte vite di Emmanuel Carrère",
-      titleDesc: "Un viaggio attraverso le sue opere,<br>le sue citazioni e una storia strappalacrime.",
+      titleDesc: "Un viaggio attraverso le sue opere,<br>le sue citazioni e una storia che commuove.",
       titleStart: "Apri il libro",
 
       // Map
@@ -37,6 +37,14 @@ var I18n = (function () {
       mapChapters: "capitoli",
       mapFinale: "📖 Apri il finale",
       mapQuaderno: "📓 Il Quaderno",
+      mapAchievements: "🏆 Obiettivi",
+      achEarned: "ottenuti",
+      achLabel: "OBIETTIVO RAGGIUNTO",
+      mgHowTo: "❓ Istruzioni",
+      mgSkip: "⏭ Salta questo gioco",
+      mgHowToTitle: "Come si gioca:",
+      langAria: "Cambia lingua",
+      themeAria: "Cambia tema",
 
       // Chapter
       chBack: "← Mappa",
@@ -91,7 +99,7 @@ var I18n = (function () {
       inst_fragments: "I frammenti del testo devono essere riordinati. Toccalli partendo da quello con cui inizia la frase.",
       inst_gentle: "Un gioco senza punteggio: parole di luce cadono lentamente, sfiorale per trattenerle un istante.",
       inst_breathing: "Segui il cerchio e armonizza il respiro: inspira, trattieni, espira. Cinque cicli.",
-      inst_listing: "Le parole appaiono brevemente e svaniscono. Alla fine, scegli la parola che ti ha toccato di più.",
+      inst_listening: "Le parole appaiono brevemente e svaniscono. Alla fine, scegli la parola che ti ha toccato di più.",
 
       // Puzzle minigame
       puzzleMoves: "Mosse:",
@@ -99,6 +107,9 @@ var I18n = (function () {
       // Spot diff
       diffRound: "Ronda",
       diffFound: "Trovati:",
+      diffOriginal: "Originale",
+      diffScene: "Scena",
+      diffHint: "Un oggetto è cambiato: trovalo nella scena.",
 
       // Swipe
       swipeLeft: "← Finzione",
@@ -107,7 +118,7 @@ var I18n = (function () {
       // Tower
       towerTitle: "La verità sotto le bugie",
       towerHint: "Rimuovi le bugie dall'alto in basso, nell'ordine in cui sono state costruite.",
-      towerTruth: "Non era nient'altro.",
+      towerTruth: "Non c'era nient'altro.",
       towerRemoved: "— rimosso",
 
       // Fragments
@@ -137,7 +148,7 @@ var I18n = (function () {
     en: {
       // Title screen
       titleSub: "The Many Lives of Emmanuel Carrère",
-      titleDesc: "A journey through his works,<br>his quotes, and a heartbreaking story.",
+      titleDesc: "A journey through his works,<br>his quotes, and a moving story.",
       titleStart: "Open the book",
 
       // Map
@@ -145,6 +156,14 @@ var I18n = (function () {
       mapChapters: "chapters",
       mapFinale: "📖 Open the finale",
       mapQuaderno: "📓 The Notebook",
+      mapAchievements: "🏆 Achievements",
+      achEarned: "earned",
+      achLabel: "ACHIEVEMENT UNLOCKED",
+      mgHowTo: "❓ How to play",
+      mgSkip: "⏭ Skip this game",
+      mgHowToTitle: "How to play:",
+      langAria: "Change language",
+      themeAria: "Toggle theme",
 
       // Chapter
       chBack: "← Map",
@@ -199,7 +218,7 @@ var I18n = (function () {
       inst_fragments: "The text fragments must be reordered. Tap them starting from the one that begins the sentence.",
       inst_gentle: "A scoreless game: words of light fall gently, touch them to hold them for a moment.",
       inst_breathing: "Follow the circle and harmonize your breath: inhale, hold, exhale. Five cycles.",
-      inst_listing: "Words appear briefly and fade. At the end, choose the word that touched you the most.",
+      inst_listening: "Words appear briefly and fade. At the end, choose the word that touched you the most.",
 
       // Puzzle minigame
       puzzleMoves: "Moves:",
@@ -207,6 +226,9 @@ var I18n = (function () {
       // Spot diff
       diffRound: "Round",
       diffFound: "Found:",
+      diffOriginal: "Original",
+      diffScene: "Scene",
+      diffHint: "One object has changed: find it in the scene.",
 
       // Swipe
       swipeLeft: "← Fiction",
@@ -215,7 +237,7 @@ var I18n = (function () {
       // Tower
       towerTitle: "The truth beneath the lies",
       towerHint: "Remove the lies from top to bottom, in the order they were built.",
-      towerTruth: "He was nothing else.",
+      towerTruth: "There was nothing else.",
       towerRemoved: "— removed",
 
       // Fragments

@@ -11,7 +11,7 @@ const DATA = (function () {
       subtitle: "Le origini sepolte",
       color: "#8b5e3c",
       narrative: [
-        "Parigi, 2001. Emmanuel Carrère prende un treno notturno in Russia, verso una cittadina dimenticata chiamata Kotelnitch. Dorme in una cuccetta, fa l'amore con sua moglie, osserva i paesaggi passare nel buio.",
+        "Parigi, 2001. Emmanuel Carrère prende un treno notturno in Russia, verso una cittadina dimenticata chiamata Kotelnitch. Dorme in una cuccetta, osserva i paesaggi passare nel buio.",
         "Ma il vero viaggio non è geografico. È nel passato. La madre di Emmanuel, Hélène Carrère d'Encausse, è una delle più grandi storiche di Francia, perpetua segretaria dell'Académie française. Ha trascorso la vita a studiare l'Impero russo. Ma una cosa non ha mai raccontato: le proprie origini.",
         "Il nonno di Emmanuel era un principe georgiano. A Parigi negli anni Venti faceva il tassista, e sul suo taxi leggeva filosofia. Quando gli chiedevano se fosse libero, rispondeva di no, perché doveva finire il capitolo.",
         "Nel settembre del 1944, arrestato da uomini con le mitragliatrici, il nonno è salito su una Citroën e nessuno lo ha più rivisto. La famiglia ha cancellato tutto. Il cognome russo è stato francizzato. Le origini sono state sepolte sotto un silenzio di decenni.",
@@ -25,7 +25,7 @@ const DATA = (function () {
       minigame: {
         type: "puzzle",
         title: "La foto strappata",
-        description: "Ricostruisci la foto di famiglia: tocca due tessere per scambiarle.",
+        description: "Sposta le tessere vicine allo spazio vuoto per ricomporre la foto di famiglia.",
         rows: 3,
         cols: 3
       }
@@ -45,7 +45,7 @@ const DATA = (function () {
         "Carrère ha scritto questo romanzo a ventotto anni, e vi ha messo la paura più profonda di ogni scrittore: la possibilità che la propria percezione del mondo sia un'illusione."
       ],
       quote: {
-        text: "«Che ne diresti se mi tagliassi i baffi?» Agnès, che sfogliava una rivista sul divano, diede in una risata leggera, poi rispose: «Sarebbe una buona idea».",
+        text: "Che ne diresti se mi tagliassi i baffi? Agnès, che sfogliava una rivista sul divano, diede in una risata leggera, poi rispose: «Sarebbe una buona idea».",
         source: "I baffi",
         page: "p. 11"
       },
@@ -64,16 +64,16 @@ const DATA = (function () {
       subtitle: "Reality e finzione",
       color: "#4a3f6b",
       narrative: [
-        "Nel 1993, Emmanuel Carrère pubblica una biografia di Philip K. Dick, lo scrittore di fantascienza paranoico e geniale che si credeva seguito dal FBI e che credeva che i suoi romanzi fossero documentari.",
+        "Nel 1993, Emmanuel Carrère pubblica una biografia di Philip K. Dick, lo scrittore di fantascienza paranoico e geniale che si credeva seguito dall'FBI e che credeva che i suoi romanzi fossero documentari.",
         "Per un anno, Carrère ha vissuto nell'universo di Dick: le sue visioni, le sue ossessioni, la sua certezza di essere un uomo-computer in un mondo controllato da forze invisibili. Ha letto tutto, ha studiato tutto, ha respirato ogni pagina.",
         "Ma nel mezzo di quel lavoro, qualcosa di strano accade: la vita di Dick e quella di Carrère cominciano a sovrapporsi. Entrambi scrivono di verità nascoste. Entrambi cercano di capire cosa sia reale.",
         "La frase che apre il libro è un avvertimento: «Io sono vivo, voi siete morti». È ciò che Dick credeva di dire ai suoi lettori, ma potrebbe essere la voce di ogni scrittore che si avventura nei territori pericolosi della verità.",
-        "Carrère ha detto di questo libro che è la porta attraverso cui è entrato nel modo di scrivere che lo avrebbe reso famoso: la zona grigia tra finzione e realtà."
+        "Carrère ha detto che questo libro è la porta attraverso cui è entrato nel modo di scrivere che lo avrebbe reso famoso: la zona grigia tra finzione e realtà."
       ],
       quote: {
-        text: "Come lui, anche io o Philip Dick abbiamo aderito a una fede o avuto una crisi mistica. Il mistero è che il punto d'origine sia quello: testimoniare una fede e scriverne.",
-        source: "Il Regno (intervista Repubblica)",
-        page: "16 marzo 2015"
+        text: "Molti sostengono di ricordare una vita passata, ma io sostengo di ricordare un'altra, diversissima, vita presente.",
+        source: "Philip K. Dick, discorso di Metz (24 settembre 1977) — epigrafe di Io sono vivo, voi siete morti",
+        page: ""
       },
       minigame: {
         type: "swipe",
@@ -81,11 +81,11 @@ const DATA = (function () {
         description: "Sfoglia le carte: swipe a destra se è vero, a sinistra se è inventato.",
         cards: [
           { text: "Carrère ha vissuto con la famiglia Romand il giorno dell'omicidio", real: false },
-          { text: "Philip K. Dick credeva di essere monitorato dal FBI", real: true },
-          { text: "Carrère ha finito il libro su Dick il giorno prima di leggere del caso Romand", real: true },
+          { text: "Philip K. Dick credeva di essere monitorato dall'FBI", real: true },
+          { text: "Carrère stava scrivendo la biografia di Dick quando scoppiò il caso Romand", real: true },
           { text: "Il nonno di Carrère era un medico in Russia", real: false },
-          { text: "La madre di Carrère è stata segretaria dell'Académie française", real: true },
-          { text: "Dick ha scritto il Copia contrattuale ispirandosi a Carrère", real: false },
+          { text: "La madre di Carrère è stata segretaria perpetua dell'Académie française", real: true },
+          { text: "Dick ha scritto Un oscuro scrutare ispirandosi a Carrère", real: false },
           { text: "Carrère ha scritto I baffi ispirandosi a Dick", real: false },
           { text: "Philip K. Dick è morto nel 1982", real: true }
         ]
@@ -101,7 +101,7 @@ const DATA = (function () {
       narrative: [
         "La mattina del 9 gennaio 1993, Jean-Claude Romand uccide sua moglie, i suoi figli, i suoi genitori, poi tenta di uccidersi. L'inchiesta rivela che non è mai stato medico. Non era niente. Mentiva da diciotto anni, e quella menzogna non copriva nulla.",
         "Carrère legge la notizia di mercoledì, su Libération. Il sabato prima era a una riunione all'asilo con suo figlio Gabriel, di cinque anni — la stessa età di Antoine Romand, il figlio che Romand ha ucciso prima di pranzo dai suoceri.",
-        "Per anni, Carrère è ossessionato da questa storia. Va a Process, in Svizzera, dove Romand viveva. Si siede in tribunale. Gli scrive una lettera. Romand risponde.",
+        "Per anni, Carrère è ossessionato da questa storia. Va a Prévessin-Moëns, in Francia vicino a Ginevra, dove Romand viveva. Si siede in tribunale. Gli scrive una lettera. Romand risponde.",
         "Nella lettera, Carrère scrive: «Desidero farle capire che a spingermi verso di lei non è una curiosità malsana o il gusto del sensazionale. Ai miei occhi, ciò che lei ha fatto non è il gesto di un comune criminale, né di un pazzo, ma di un uomo spinto agli estremi da forze che non controlla.»",
         "E poi la frase finale: «Ho pensato che scrivere questa storia non poteva essere altro che un crimine o una preghiera.» Perché raccontare una vita tanto terribile è un atto di compassione — o di violenza? Carrère sceglie la compassione."
       ],
@@ -134,8 +134,8 @@ const DATA = (function () {
       color: "#5c7a5c",
       narrative: [
         "«In un certo periodo della mia vita sono stato cristiano.» Così Carrère apre Il Regno. Non è una dichiarazione di fede. È una dichiarazione di curiosità.",
-        "Per anni, Carrère ha studiato le origini del cristianesimo. Non per convertire nessuno. Per capire come una piccola setta ebraica sia diventata la religione più grande del mondo.",
-        "La risposta, secondo Carrère, è una sola: la letteratura. I Vangeli non sono documenti giuridici. Sono storie. Luca, il medico macedone, ha scritto non dottrina ma narrazione. Ha trasformato un'esperienza di fede in un racconto immortale.",
+        "Per anni, Carrère ha studiato le origini del cristianesimo. Non per convertire nessuno. Per capire come una piccola setta ebraica sia diventata la religione più diffusa del mondo.",
+        "La risposta, secondo Carrère, è una sola: la letteratura. I Vangeli non sono documenti giuridici. Sono storie. Luca, il medico, ha scritto non dottrina ma narrazione. Ha trasformato un'esperienza di fede in un racconto immortale.",
         "E poi c'è la madre di Emmanuel. Nell'intervista a Repubblica, Carrère ha detto: «Mia madre sapeva che questa dimensione esisteva. Questo regno interiore è l'unico veramente desiderabile, il tesoro per cui il Vangelo consiglia di rinunciare a tutte le ricchezze.»",
         "Il Regno non è un libro sulla Chiesa. È un libro sulla forza delle storie: come possiamo credere, o non credere, eppure essere trasformati da ciò che leggiamo."
       ],
@@ -149,17 +149,19 @@ const DATA = (function () {
         title: "I frammenti del Vangelo",
         description: "Trascina i frammenti nell'ordine giusto per ricostruire l'incipit di Luca.",
         fragments: [
-          "Poiché molti hanno cercato di riordinare",
-          "una narrazione degli avvenimenti",
-          "che si sono compiuti tra di noi,",
+          "Poiché molti hanno posto mano",
+          "a stendere un racconto",
+          "degli avvenimenti successi tra di noi,",
           "come ce li hanno trasmessi coloro",
-          "che ne furono testimoni oculari",
-          "e ministeri della parola,",
-          "ho deciso anch'io di annotare",
-          "per te, illustre Teofilo,",
-          "tutto accuratamente,",
-          "affinché tu possa conoscere",
-          "la solidità degli insegnamenti",
+          "che ne furono testimoni fin da principio",
+          "e divennero ministri della parola,",
+          "così ho deciso anch'io",
+          "di fare ricerche accurate",
+          "su ogni circostanza fin dagli inizi",
+          "e di scriverne per te un resoconto ordinato,",
+          "illustre Teofilo,",
+          "perché ti possa rendere conto",
+          "della solidità degli insegnamenti",
           "che hai ricevuto."
         ]
       }
@@ -175,8 +177,9 @@ const DATA = (function () {
         "La notte che precedette l'onda, Emmanuel e Hélène hanno parlato di separarsi. Non era complicato: non abitavano sotto lo stesso tetto, non avevano figli in comune, potevano persino immaginare di restare amici. Però era triste.",
         "Erano in Sri Lanka, in vacanza. Nei giorni prima, Emmanuel aveva scritto nel suo taccuino: «Mi è preziosa. Talmente preziosa. Vorrei che un giorno fosse vecchia, che la sua carne fosse vecchia e floscia, e continuare ad amarla.»",
         "Il 26 dicembre 2004, l'onda arriva. Emmanuel e Hélène sopravvivono. I loro amici Jérôme e Delphine perdono Juliette, la loro bambina di quattro anni.",
-        "E poi c'è Étienne. Étienne era la sorella di Hélène. Aveva trentatré anni, era giudice, stava combattendo un caso contro la tratta degli esseri umani. Nello stesso periodo, le è stato diagnosticato un tumore. È morta qualche mese dopo l'onda.",
-        "Carrère racconta queste vite che non sono la sua con una lentezza che lacrima. Non giudica, non spiega. Osserva. E nell'osservare, ama."
+        "E poi c'è Juliette. Juliette è la sorella di Hélène: trentatré anni, giudice al tribunale di Vienne, moglie di Patrice e madre di tre bambine. Pochi mesi dopo lo tsunami, un cancro se la porta via.",
+        "Accanto a lei c'è Étienne, suo collega e migliore amico, anche lui giudice e anche lui segnato dal cancro. È Étienne a raccontare a Carrère la vita di Juliette, il suo lavoro contro il sovraindebitamento, la sua battaglia. Ed è da quel racconto che nasce questo libro.",
+        "Carrère racconta queste vite che non sono la sua con una lentezza che commuove. Non giudica, non spiega. Osserva. E nell'osservare, ama."
       ],
       quote: {
         text: "Mi è preziosa. Talmente preziosa. Vorrei che un giorno fosse vecchia, che la sua carne fosse vecchia e floscia, e continuare ad amarla.",
@@ -231,7 +234,7 @@ const DATA = (function () {
         "Ascolta le vittime: la ragazza del Bataclan che ha detto «è assurdo, morirò a un concerto di rednecks californiani che mi è costato trenta euro e settanta». L'avvocato che dice: «Dopo tutti questi anni ci siamo affezionati. È come una famiglia».",
         "Ascolta gli imputati: Salah Abdeslam che dice «Tutto quel che dite su noi jihadisti è come se leggeste l'ultima pagina di un libro. Il libro dovreste leggerlo dall'inizio.»",
         "Carrère ascolta per un anno. Non giudica — almeno non nel modo in cui ci si aspetta. Vuole capire come un essere umano possa diventare quello. Non è comprensione per il terrorismo. È comprensione per la storia che ha portato a quel punto.",
-        "E alla fine, il superite del Bataclan Pierre-Sylvain dice la frase più bella: «Mi aspetto che quel che ci è accaduto diventi un racconto collettivo.» Scrivere, insieme, ciò che è successo. Per non dimenticare."
+        "E alla fine, il superstite del Bataclan Pierre-Sylvain dice la frase più bella: «Mi aspetto che quel che ci è accaduto diventi un racconto collettivo.» Scrivere, insieme, ciò che è successo. Per non dimenticare."
       ],
       quote: {
         text: "Mi aspetto che quel che ci è accaduto diventi un racconto collettivo.",

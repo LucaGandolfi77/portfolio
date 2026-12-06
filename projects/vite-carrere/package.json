@@ -1,6 +1,6 @@
 {
   "name": "vite-carrere",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "VITE — Le molte vite di Emmanuel Carrère. Un viaggio interattivo attraverso le sue opere.",
   "private": true,
   "author": "Portfolio",
@@ -26,6 +26,6 @@
     "id": "vite-carrere",
     "type": "project",
     "status": "alpha",
-    "releaseDate": "2026-12-03"
+    "releaseDate": "2026-12-06"
   }
 }

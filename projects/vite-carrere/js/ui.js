@@ -4,17 +4,38 @@ var UI = (function () {
 
   var audioCtx = null;
   var typewriterTimer = null;
-  var typewriterCallback = null;
+  var typewriterEl = null;
+  var typewriterFull = "";
+  var finaleTimer = null;
+  var initialized = false;
 
   function init() {
-    Engine.on("stateChange", render);
-    Engine.on("narrativeAdvance", renderNarrative);
-    Engine.on("narrativeComplete", showMinigameOrQuote);
-    Engine.on("quoteCollected", showQuotePopup);
-    Engine.on("minigameComplete", onMinigameComplete);
-    Engine.on("achievementEarned", showAchievementPopup);
-    setupButtons();
+    if (!initialized) {
+      initialized = true;
+      Engine.on("stateChange", render);
+      Engine.on("narrativeAdvance", renderNarrative);
+      Engine.on("narrativeComplete", showMinigameOrQuote);
+      Engine.on("quoteCollected", showQuotePopup);
+      Engine.on("minigameComplete", onMinigameComplete);
+      Engine.on("achievementEarned", showAchievementPopup);
+      setupButtons();
+    }
     render();
+  }
+
+  function finishTypewriter() {
+    if (!typewriterTimer) return false;
+    clearInterval(typewriterTimer);
+    typewriterTimer = null;
+    if (typewriterEl) {
+      typewriterEl.textContent = typewriterFull;
+      typewriterEl.classList.add("done");
+    }
+    return true;
+  }
+
+  function sourceLine(quote) {
+    return quote.source + (quote.page ? ", " + quote.page : "");
   }
 
   function initAudio() {
@@ -61,8 +82,23 @@ var UI = (function () {
     document.addEventListener("click", initAudio, { once: true });
   }
 
+  function syncStatic() {
+    var installTitle = document.getElementById("install-title");
+    if (installTitle) installTitle.textContent = I18n.t("installTitle");
+    var installDesc = document.getElementById("install-desc");
+    if (installDesc) installDesc.textContent = I18n.t("installDesc");
+    var installBtn = document.getElementById("install-btn");
+    if (installBtn) installBtn.textContent = I18n.t("installBtn");
+    var theme = document.getElementById("theme-toggle");
+    if (theme) theme.setAttribute("aria-label", I18n.t("themeAria"));
+    var lang = document.getElementById("lang-toggle");
+    if (lang) lang.setAttribute("aria-label", I18n.t("langAria"));
+  }
+
   function render() {
     var s = Engine.getState();
+    if (typeof Minigames !== "undefined") Minigames.cancel();
+    syncStatic();
     hideAll();
     switch (s.screen) {
       case "title": showTitle(); break;
@@ -79,11 +115,19 @@ var UI = (function () {
       var el = document.getElementById(id);
       if (el) el.classList.add("hidden");
     });
+    if (finaleTimer) { clearInterval(finaleTimer); finaleTimer = null; }
   }
 
   function showTitle() {
     var el = document.getElementById("title-screen");
-    if (el) el.classList.remove("hidden");
+    if (!el) return;
+    var sub = el.querySelector(".title-sub");
+    if (sub) sub.textContent = I18n.t("titleSub");
+    var desc = el.querySelector(".title-desc");
+    if (desc) desc.innerHTML = I18n.t("titleDesc");
+    var start = el.querySelector("#title-start");
+    if (start) start.textContent = I18n.t("titleStart");
+    el.classList.remove("hidden");
   }
 
   function showMap() {
@@ -100,9 +144,12 @@ var UI = (function () {
       var done = s.completedChapters.includes(i);
       var cls = "map-chapter" + (done ? " done" : "") + (unlocked ? "" : " locked");
       html += '<button class="' + cls + '" data-chapter="' + i + '" ' + (unlocked ? '' : 'disabled') + '>';
+      html += '<img class="mc-emblem" src="assets/emblem-' + c.id + '.webp" alt="" loading="lazy">';
+      html += '<span class="mc-text">';
       html += '<div class="mc-year">' + c.year + '</div>';
       html += '<div class="mc-title">' + c.title + '</div>';
       html += '<div class="mc-book">' + c.book + '</div>';
+      html += '</span>';
       if (done) html += '<div class="mc-check">✓</div>';
       if (!unlocked) html += '<div class="mc-lock">🔒</div>';
       html += '</button>';
@@ -112,7 +159,7 @@ var UI = (function () {
       html += '<button class="map-finale-btn" id="go-finale">' + I18n.t("mapFinale") + '</button>';
     }
     html += '<button class="map-quaderno-btn" id="go-quaderno">' + I18n.t("mapQuaderno") + ' (' + s.collectedQuotes.length + '/' + ch.CHAPTERS.length + ')</button>';
-    html += '<button class="map-ach-btn" id="go-achievements">🏆 ' + (I18n.get() === "it" ? "Obiettivi" : "Achievements") + ' (' + s.achievements.length + '/15)</button>';
+    html += '<button class="map-ach-btn" id="go-achievements">' + I18n.t("mapAchievements") + ' (' + s.achievements.length + '/' + Engine.getAchievements().length + ')</button>';
     el.innerHTML = html;
     el.classList.remove("hidden");
 
@@ -135,10 +182,12 @@ var UI = (function () {
     if (!el) return;
     var ch = I18n.chapterLang().CHAPTERS[s.currentChapter];
     if (!ch) return;
+    if (typeof Minigames !== "undefined") Minigames.cancel();
 
     var html = '<div class="ch-header">';
     html += '<button class="ch-back" id="ch-back">' + I18n.t("chBack") + '</button>';
-    html += '<div class="ch-book-info"><span class="ch-year">' + ch.year + '</span> · ' + ch.book + '</div>';
+    html += '<div class="ch-book-info"><img class="ch-emblem" src="assets/emblem-' + ch.id + '.webp" alt="">';
+    html += '<span><span class="ch-year">' + ch.year + '</span> · ' + ch.book + '</span></div>';
     html += '</div>';
     html += '<h2 class="ch-title">' + ch.title + '</h2>';
     html += '<div class="ch-subtitle">' + ch.subtitle + '</div>';
@@ -154,15 +203,17 @@ var UI = (function () {
     el.classList.remove("hidden");
 
     el.querySelector("#ch-back").addEventListener("click", function () {
-      if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
+      finishTypewriter();
+      if (typeof Minigames !== "undefined") Minigames.cancel();
       Engine.finishChapter();
     });
     el.querySelector("#ch-advance").addEventListener("click", function () {
       playPageTurn();
+      if (finishTypewriter()) return;
       Engine.advanceNarrative();
     });
     el.querySelector("#skip-btn").addEventListener("click", function () {
-      if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
+      finishTypewriter();
       Engine.skipNarrative();
     });
 
@@ -179,9 +230,11 @@ var UI = (function () {
 
     if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
 
-    var text = ch.narrative[s.narrativeIndex];
+    var text = ch.narrative[s.narrativeIndex] || "";
     el.innerHTML = '<p class="narrative-text"></p>';
     var p = el.querySelector(".narrative-text");
+    typewriterEl = p;
+    typewriterFull = text;
     var i = 0;
     typewriterTimer = setInterval(function () {
       if (i < text.length) {
@@ -190,6 +243,7 @@ var UI = (function () {
       } else {
         clearInterval(typewriterTimer);
         typewriterTimer = null;
+        p.classList.add("done");
       }
     }, 22);
 
@@ -221,9 +275,7 @@ var UI = (function () {
     quoteEl.classList.remove("hidden");
     quoteEl.innerHTML = '<div class="quote-box">';
     quoteEl.innerHTML += '<div class="quote-text">"' + ch.quote.text + '"</div>';
-    quoteEl.innerHTML += '<div class="quote-source">— ' + ch.quote.source;
-    if (ch.quote.page) quoteEl.innerHTML += ', ' + ch.quote.page;
-    quoteEl.innerHTML += '</div>';
+    quoteEl.innerHTML += '<div class="quote-source">— ' + sourceLine(ch.quote) + '</div>';
     quoteEl.innerHTML += '</div>';
     quoteEl.innerHTML += '<button class="quote-continue" id="quote-start-mg">' + I18n.t("quoteContinue") + '</button>';
     quoteEl.classList.remove("hidden");
@@ -242,9 +294,7 @@ var UI = (function () {
     if (!quoteEl) return;
     quoteEl.innerHTML = '<div class="quote-box">';
     quoteEl.innerHTML += '<div class="quote-text">"' + ch.quote.text + '"</div>';
-    quoteEl.innerHTML += '<div class="quote-source">— ' + ch.quote.source;
-    if (ch.quote.page) quoteEl.innerHTML += ', ' + ch.quote.page;
-    quoteEl.innerHTML += '</div>';
+    quoteEl.innerHTML += '<div class="quote-source">— ' + sourceLine(ch.quote) + '</div>';
     quoteEl.innerHTML += '</div>';
     quoteEl.innerHTML += '<button class="quote-continue" id="quote-done">' + I18n.t("quoteBackMap") + '</button>';
     quoteEl.classList.remove("hidden");
@@ -329,11 +379,13 @@ var UI = (function () {
 
     var linesEl = el.querySelector("#finale-lines");
     var lineIdx = 0;
-    var typeInterval = setInterval(function () {
+    finaleTimer = setInterval(function () {
       if (lineIdx >= f.lines.length) {
-        clearInterval(typeInterval);
+        clearInterval(finaleTimer);
+        finaleTimer = null;
         setTimeout(function () {
-          el.querySelector("#finale-moral").classList.remove("hidden");
+          var moral = el.querySelector("#finale-moral");
+          if (moral) moral.classList.remove("hidden");
           playFinale();
         }, 800);
         return;
@@ -345,29 +397,27 @@ var UI = (function () {
       lineIdx++;
     }, 1500);
 
-    setTimeout(function () {
-      var shareBtn = el.querySelector("#finale-share");
-      if (shareBtn) {
-        shareBtn.addEventListener("click", function () {
-          if (navigator.share) {
-            navigator.share({ title: I18n.t("shareBookTitle"), text: f.shareText }).catch(function () { });
-          } else if (navigator.clipboard) {
-            navigator.clipboard.writeText(f.shareText).then(function () {
-              var popup = document.getElementById("quote-popup");
-              if (popup) {
-                popup.innerHTML = '<div class="qp-inner">' + I18n.t("copied") + '</div>';
-                popup.classList.add("show");
-                setTimeout(function () { popup.classList.remove("show"); }, 2000);
-              }
-            });
-          }
-        });
-      }
-      var restartBtn = el.querySelector("#finale-restart");
-      if (restartBtn) {
-        restartBtn.addEventListener("click", function () { Engine.reset(); });
-      }
-    }, f.lines.length * 1500 + 1000);
+    var shareBtn = el.querySelector("#finale-share");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", function () {
+        if (navigator.share) {
+          navigator.share({ title: I18n.t("shareBookTitle"), text: f.shareText }).catch(function () { });
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(f.shareText).then(function () {
+            var popup = document.getElementById("quote-popup");
+            if (popup) {
+              popup.innerHTML = '<div class="qp-inner">' + I18n.t("copied") + '</div>';
+              popup.classList.add("show");
+              setTimeout(function () { popup.classList.remove("show"); }, 2000);
+            }
+          }).catch(function () { });
+        }
+      });
+    }
+    var restartBtn = el.querySelector("#finale-restart");
+    if (restartBtn) {
+      restartBtn.addEventListener("click", function () { Engine.reset(); });
+    }
   }
 
   function showAchievements() {
@@ -377,9 +427,9 @@ var UI = (function () {
     var earned = achievements.filter(function (a) { return a.earned; }).length;
     var html = '<div class="ach-header">';
     html += '<button class="ach-back" id="ach-back">' + I18n.t("chBack") + '</button>';
-    html += '<h2 class="ach-title">🏆 ' + (I18n.get() === "it" ? "Obiettivi" : "Achievements") + '</h2>';
+    html += '<h2 class="ach-title">' + I18n.t("mapAchievements") + '</h2>';
     html += '</div>';
-    html += '<div class="ach-progress">' + earned + '/' + achievements.length + (I18n.get() === "it" ? " ottenuti" : " earned") + '</div>';
+    html += '<div class="ach-progress">' + earned + '/' + achievements.length + ' ' + I18n.t("achEarned") + '</div>';
     html += '<div class="ach-grid">';
     achievements.forEach(function (a) {
       html += '<div class="ach-card' + (a.earned ? '' : ' locked') + '">';
@@ -402,7 +452,7 @@ var UI = (function () {
     var a = achievements.find(function (x) { return x.id === ids[0]; });
     if (!a) return;
     popup.innerHTML = '<div class="achievement-icon">' + a.icon + '</div>' +
-      '<div class="achievement-label">' + (I18n.get() === "it" ? "OBIETTIVO RAGGIUNTO" : "ACHIEVEMENT UNLOCKED") + '</div>' +
+      '<div class="achievement-label">' + I18n.t("achLabel") + '</div>' +
       '<div class="achievement-title">' + a.title + '</div>' +
       '<div class="achievement-desc">' + a.desc + '</div>';
     popup.classList.add("show");
