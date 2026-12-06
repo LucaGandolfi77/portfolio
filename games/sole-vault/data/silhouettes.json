@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "about": "Profile curves for every silhouette, read by src/render/shoe.js and blender/common.py. Shoe length is 1. u runs heel (0) to toe (1). W is the half width of the upper footprint, H the upper height above the midsole top. Sole: heel/toe thickness, toe spring, flare (extra half width), outsole thickness.",
+  "types": {
+    "court_hi": {
+      "label": "High-top court",
+      "W": [[0, 0.115], [0.2, 0.14], [0.45, 0.15], [0.68, 0.172], [0.86, 0.162], [1, 0.12]],
+      "H": [[0, 0.40], [0.3, 0.40], [0.4, 0.27], [0.6, 0.19], [0.8, 0.13], [1, 0.075]],
+      "opening": [0.03, 0.31], "laces": [0.39, 0.72, 7], "tongue": 0.022, "collarPad": 0.03,
+      "sole": { "heel": 0.075, "toe": 0.05, "spring": 0.035, "flare": 0.016, "outsole": 0.02, "lugs": false, "cup": true },
+      "panels": ["toe", "heel", "mudguard", "eyestay", "ankle"], "toeCap": false, "foxing": false
+    },
+    "court_mid": {
+      "label": "Mid-top court",
+      "W": [[0, 0.115], [0.2, 0.14], [0.45, 0.15], [0.68, 0.172], [0.86, 0.162], [1, 0.12]],
+      "H": [[0, 0.31], [0.3, 0.31], [0.4, 0.24], [0.6, 0.18], [0.8, 0.13], [1, 0.075]],
+      "opening": [0.03, 0.33], "laces": [0.39, 0.72, 6], "tongue": 0.02, "collarPad": 0.035,
+      "sole": { "heel": 0.08, "toe": 0.05, "spring": 0.035, "flare": 0.018, "outsole": 0.02, "lugs": false, "cup": true },
+      "panels": ["toe", "heel", "mudguard", "eyestay", "ankle"], "toeCap": false, "foxing": false
+    },
+    "court_lo": {
+      "label": "Low court",
+      "W": [[0, 0.115], [0.2, 0.14], [0.45, 0.15], [0.68, 0.172], [0.86, 0.162], [1, 0.12]],
+      "H": [[0, 0.21], [0.32, 0.21], [0.42, 0.19], [0.6, 0.16], [0.8, 0.12], [1, 0.072]],
+      "opening": [0.04, 0.36], "laces": [0.4, 0.72, 6], "tongue": 0.02, "collarPad": 0.025,
+      "sole": { "heel": 0.07, "toe": 0.048, "spring": 0.03, "flare": 0.014, "outsole": 0.018, "lugs": false, "cup": true },
+      "panels": ["toe", "heel", "mudguard", "eyestay"], "toeCap": false, "foxing": false
+    },
+    "runner_retro": {
+      "label": "Retro runner",
+      "W": [[0, 0.105], [0.2, 0.13], [0.45, 0.14], [0.68, 0.16], [0.86, 0.15], [1, 0.11]],
+      "H": [[0, 0.2], [0.3, 0.2], [0.42, 0.18], [0.6, 0.15], [0.8, 0.11], [1, 0.065]],
+      "opening": [0.05, 0.36], "laces": [0.38, 0.72, 6], "tongue": 0.03, "collarPad": 0.02,
+      "sole": { "heel": 0.1, "toe": 0.045, "spring": 0.05, "flare": 0.018, "outsole": 0.016, "lugs": false, "cup": false },
+      "panels": ["toe", "heel", "eyestay", "quarter"], "toeCap": false, "foxing": false
+    },
+    "runner_tech": {
+      "label": "Tech runner",
+      "W": [[0, 0.11], [0.2, 0.13], [0.45, 0.14], [0.68, 0.16], [0.86, 0.15], [1, 0.1]],
+      "H": [[0, 0.2], [0.3, 0.19], [0.42, 0.17], [0.6, 0.14], [0.8, 0.1], [1, 0.06]],
+      "opening": [0.05, 0.35], "laces": [0.38, 0.7, 6], "tongue": 0.018, "collarPad": 0.03,
+      "sole": { "heel": 0.15, "toe": 0.08, "spring": 0.08, "flare": 0.032, "outsole": 0.014, "lugs": false, "cup": false },
+      "panels": ["heel", "eyestay", "quarter"], "toeCap": false, "foxing": false
+    },
+    "sock_knit": {
+      "label": "Knit sock runner",
+      "W": [[0, 0.11], [0.2, 0.13], [0.45, 0.14], [0.68, 0.155], [0.86, 0.145], [1, 0.1]],
+      "H": [[0, 0.27], [0.28, 0.27], [0.4, 0.2], [0.6, 0.15], [0.8, 0.1], [1, 0.06]],
+      "opening": [0.07, 0.32], "laces": [0.4, 0.66, 4], "tongue": 0.0, "collarPad": 0.012,
+      "sole": { "heel": 0.1, "toe": 0.06, "spring": 0.05, "flare": 0.02, "outsole": 0.012, "lugs": false, "cup": false },
+      "panels": ["heel"], "toeCap": false, "foxing": false
+    },
+    "skate_puffy": {
+      "label": "Puffy skate",
+      "W": [[0, 0.125], [0.2, 0.15], [0.45, 0.16], [0.68, 0.182], [0.86, 0.175], [1, 0.13]],
+      "H": [[0, 0.27], [0.3, 0.27], [0.4, 0.25], [0.6, 0.19], [0.8, 0.14], [1, 0.08]],
+      "opening": [0.04, 0.34], "laces": [0.4, 0.7, 6], "tongue": 0.055, "collarPad": 0.045,
+      "sole": { "heel": 0.065, "toe": 0.055, "spring": 0.02, "flare": 0.02, "outsole": 0.02, "lugs": false, "cup": true },
+      "panels": ["toe", "heel", "mudguard", "eyestay", "quarter"], "toeCap": false, "foxing": false
+    },
+    "skate_vulc": {
+      "label": "Vulcanised skate",
+      "W": [[0, 0.11], [0.2, 0.135], [0.45, 0.145], [0.68, 0.165], [0.86, 0.158], [1, 0.115]],
+      "H": [[0, 0.2], [0.32, 0.2], [0.42, 0.18], [0.6, 0.15], [0.8, 0.11], [1, 0.065]],
+      "opening": [0.05, 0.37], "laces": [0.4, 0.73, 6], "tongue": 0.02, "collarPad": 0.02,
+      "sole": { "heel": 0.045, "toe": 0.04, "spring": 0.015, "flare": 0.01, "outsole": 0.014, "lugs": false, "cup": true },
+      "panels": ["toe", "heel", "quarter"], "toeCap": true, "foxing": true
+    },
+    "canvas_hi": {
+      "label": "Canvas high",
+      "W": [[0, 0.105], [0.2, 0.13], [0.45, 0.14], [0.68, 0.158], [0.86, 0.15], [1, 0.11]],
+      "H": [[0, 0.4], [0.3, 0.4], [0.4, 0.26], [0.6, 0.16], [0.8, 0.11], [1, 0.06]],
+      "opening": [0.03, 0.32], "laces": [0.38, 0.74, 8], "tongue": 0.012, "collarPad": 0.008,
+      "sole": { "heel": 0.05, "toe": 0.045, "spring": 0.015, "flare": 0.008, "outsole": 0.012, "lugs": false, "cup": true },
+      "panels": [], "toeCap": true, "foxing": true
+    },
+    "canvas_lo": {
+      "label": "Canvas low",
+      "W": [[0, 0.105], [0.2, 0.13], [0.45, 0.14], [0.68, 0.158], [0.86, 0.15], [1, 0.11]],
+      "H": [[0, 0.18], [0.32, 0.18], [0.42, 0.17], [0.6, 0.14], [0.8, 0.1], [1, 0.06]],
+      "opening": [0.05, 0.4], "laces": [0.42, 0.72, 5], "tongue": 0.01, "collarPad": 0.006,
+      "sole": { "heel": 0.05, "toe": 0.045, "spring": 0.015, "flare": 0.008, "outsole": 0.012, "lugs": false, "cup": true },
+      "panels": [], "toeCap": true, "foxing": true
+    },
+    "terrace": {
+      "label": "Terrace low",
+      "W": [[0, 0.1], [0.2, 0.125], [0.45, 0.133], [0.68, 0.15], [0.86, 0.14], [1, 0.1]],
+      "H": [[0, 0.18], [0.3, 0.18], [0.42, 0.165], [0.6, 0.13], [0.8, 0.095], [1, 0.055]],
+      "opening": [0.05, 0.37], "laces": [0.4, 0.7, 6], "tongue": 0.02, "collarPad": 0.012,
+      "sole": { "heel": 0.042, "toe": 0.032, "spring": 0.03, "flare": 0.006, "outsole": 0.016, "lugs": false, "cup": true },
+      "panels": ["toe", "heel", "eyestay"], "toeCap": false, "foxing": false
+    },
+    "chunky": {
+      "label": "Chunky Y2K",
+      "W": [[0, 0.125], [0.2, 0.15], [0.45, 0.158], [0.68, 0.178], [0.86, 0.168], [1, 0.125]],
+      "H": [[0, 0.23], [0.3, 0.23], [0.42, 0.2], [0.6, 0.17], [0.8, 0.13], [1, 0.08]],
+      "opening": [0.05, 0.35], "laces": [0.38, 0.7, 6], "tongue": 0.035, "collarPad": 0.035,
+      "sole": { "heel": 0.14, "toe": 0.1, "spring": 0.04, "flare": 0.04, "outsole": 0.02, "lugs": false, "cup": false },
+      "panels": ["toe", "heel", "mudguard", "eyestay", "quarter"], "toeCap": false, "foxing": false
+    },
+    "trail": {
+      "label": "Trail / gorp",
+      "W": [[0, 0.115], [0.2, 0.135], [0.45, 0.145], [0.68, 0.165], [0.86, 0.157], [1, 0.115]],
+      "H": [[0, 0.24], [0.3, 0.23], [0.42, 0.2], [0.6, 0.16], [0.8, 0.115], [1, 0.07]],
+      "opening": [0.05, 0.34], "laces": [0.38, 0.68, 5], "tongue": 0.03, "collarPad": 0.03,
+      "sole": { "heel": 0.11, "toe": 0.06, "spring": 0.06, "flare": 0.025, "outsole": 0.024, "lugs": true, "cup": false },
+      "panels": ["toe", "heel", "mudguard", "quarter"], "toeCap": false, "foxing": false
+    }
+  }
+}

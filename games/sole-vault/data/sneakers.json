@@ -1,0 +1,2108 @@
+{
+ "version": 1,
+ "about": "SOLE // VAULT catalogue. Every brand, designer, collaborator, model and colourway here is invented for the game.",
+ "currency": "$",
+ "league": {
+  "name": "Continental Hoops League",
+  "short": "CHL"
+ },
+ "brands": {
+  "HAL": {
+   "name": "Halcyon Athletic",
+   "founded": 1971,
+   "home": "Port Avery",
+   "mark": "ring",
+   "scene": "1980s court basketball",
+   "about": "A gym-floor brand that grew up on wooden courts and pivot circles."
+  },
+  "TMP": {
+   "name": "Tempo Running Co.",
+   "founded": 1976,
+   "home": "Calder Falls",
+   "mark": "tridot",
+   "scene": "running, from jogging boom to tech foam",
+   "about": "Started by three club runners who resoled their own trainers in a garage."
+  },
+  "GRD": {
+   "name": "Gridlock",
+   "founded": 1996,
+   "home": "Eastbank",
+   "mark": "hash",
+   "scene": "2000s skate",
+   "about": "Skate brand built on fat tongues, double stitching and video parts filmed on handicams."
+  },
+  "PLS": {
+   "name": "Plimsoll & Sons",
+   "founded": 1931,
+   "home": "Wexmoor",
+   "mark": "hourglass",
+   "scene": "classic canvas",
+   "about": "Rubber-and-canvas makers since the deck shoe era, still vulcanising in a brick kiln."
+  },
+  "ALG": {
+   "name": "Aldergate",
+   "founded": 1962,
+   "home": "Northmere",
+   "mark": "crescent",
+   "scene": "terrace culture",
+   "about": "Indoor trainers that travelled to away games in holdalls and came back famous."
+  },
+  "MNL": {
+   "name": "Monolith",
+   "founded": 2011,
+   "home": "Lune City",
+   "mark": "bar",
+   "scene": "2010s collab and hype era",
+   "about": "A minimal label that sold out by queueing, raffles and one very cryptic poster."
+  },
+  "KTF": {
+   "name": "Kitefly",
+   "founded": 1994,
+   "home": "Orbital Bay",
+   "mark": "diamond",
+   "scene": "Y2K tech",
+   "about": "Translucent panels, bubble pods and catalogues printed on chrome paper."
+  },
+  "NSC": {
+   "name": "Northscree",
+   "founded": 1988,
+   "home": "High Tarn",
+   "mark": "peak",
+   "scene": "trail and gorpcore",
+   "about": "Mountain gear that walked down into the city wearing a fleece."
+  }
+ },
+ "collabs": {
+  "heavy-rotation": {
+   "name": "Heavy Rotation",
+   "kind": "record shop",
+   "home": "Port Avery"
+  },
+  "stoop-sons": {
+   "name": "Stoop & Sons",
+   "kind": "corner boutique",
+   "home": "Eastbank"
+  },
+  "atelier-nocturne": {
+   "name": "Atelier Nocturne",
+   "kind": "fashion house",
+   "home": "Lune City"
+  },
+  "kagero-supply": {
+   "name": "Kagero Supply",
+   "kind": "street-style boutique",
+   "home": "Kagero Lane"
+  },
+  "field-office": {
+   "name": "Field Office",
+   "kind": "outdoor design studio",
+   "home": "High Tarn"
+  }
+ },
+ "designers": {
+  "brandvold": {
+   "name": "Theo Brandvold",
+   "role": "Halcyon court line, 1979–1994"
+  },
+  "achterberg": {
+   "name": "Dolores Achterberg",
+   "role": "Tempo running lab founder"
+  },
+  "velloso": {
+   "name": "Mara Velloso",
+   "role": "Gridlock team-rider designer"
+  },
+  "castellane": {
+   "name": "Ruben Castellane",
+   "role": "Plimsoll & Sons pattern cutter"
+  },
+  "dray": {
+   "name": "Calum Dray",
+   "role": "Aldergate archive and reissues"
+  },
+  "hanamori": {
+   "name": "Yuki Hanamori",
+   "role": "Monolith creative director"
+  },
+  "okafor": {
+   "name": "Ines Okafor-Lind",
+   "role": "Kitefly tooling and translucent compounds"
+  },
+  "seth": {
+   "name": "Priya Seth-Arden",
+   "role": "Northscree footwear lead"
+  },
+  "marchetti": {
+   "name": "Jules Marchetti",
+   "role": "Tempo foam programme"
+  },
+  "nwosu": {
+   "name": "Ada Nwosu",
+   "role": "Halcyon special projects"
+  }
+ },
+ "synergies": [
+  "Basketball",
+  "Skate",
+  "Runner",
+  "Luxury",
+  "Avant-Garde"
+ ],
+ "rarities": [
+  {
+   "id": "GR",
+   "name": "GR",
+   "long": "General Release",
+   "finish": "matte",
+   "dupPoints": 1,
+   "color": "#9aa0a6"
+  },
+  {
+   "id": "QS",
+   "name": "QS",
+   "long": "Quickstrike",
+   "finish": "spot-uv",
+   "dupPoints": 2,
+   "color": "#4fb3ff"
+  },
+  {
+   "id": "T0",
+   "name": "TIER ZERO",
+   "long": "Boutique only",
+   "finish": "emboss-foil",
+   "dupPoints": 3,
+   "color": "#c0c7d1"
+  },
+  {
+   "id": "COLLAB",
+   "name": "COLLAB",
+   "long": "Dual-branded",
+   "finish": "prism-holo",
+   "dupPoints": 5,
+   "color": "#ff5fd2"
+  },
+  {
+   "id": "SAMPLE",
+   "name": "SAMPLE",
+   "long": "Prototype",
+   "finish": "blueprint",
+   "dupPoints": 5,
+   "color": "#3d7bff"
+  },
+  {
+   "id": "FNF",
+   "name": "F&F",
+   "long": "Friends & Family",
+   "finish": "gold-full-art",
+   "dupPoints": 8,
+   "color": "#e3b341"
+  },
+  {
+   "id": "GRAIL",
+   "name": "1-OF-1 GRAIL",
+   "long": "One of one",
+   "finish": "grail",
+   "dupPoints": 12,
+   "color": "#ffffff"
+  }
+ ],
+ "packs": [
+  {
+   "id": "heritage",
+   "name": "Heritage Court",
+   "tag": "80s court & retro running",
+   "colors": [
+    "#1d2b55",
+    "#c8a24a",
+    "#f4f1ea"
+   ]
+  },
+  {
+   "id": "street",
+   "name": "Curb & Concrete",
+   "tag": "skate, canvas & terrace",
+   "colors": [
+    "#232323",
+    "#e85d75",
+    "#f1ede3"
+   ]
+  },
+  {
+   "id": "hype",
+   "name": "Hype Lab",
+   "tag": "collabs, raffles & queues",
+   "colors": [
+    "#101014",
+    "#d7ff3a",
+    "#fbfaf7"
+   ]
+  },
+  {
+   "id": "tech",
+   "name": "Summit Tech",
+   "tag": "tech runners, Y2K & gorp",
+   "colors": [
+    "#0d1f2d",
+    "#1ff2ff",
+    "#e6eef7"
+   ]
+  }
+ ],
+ "dropTables": {
+  "about": "Weights per slot, summed per table (any scale). Five cards per pack: slots 1-3 base, slot 4 QS or better, slot 5 hit.",
+  "base": {
+   "GR": 7000,
+   "QS": 2200,
+   "T0": 600,
+   "COLLAB": 120,
+   "SAMPLE": 50,
+   "FNF": 25,
+   "GRAIL": 5
+  },
+  "qsPlus": {
+   "QS": 7000,
+   "T0": 2000,
+   "COLLAB": 600,
+   "SAMPLE": 250,
+   "FNF": 120,
+   "GRAIL": 30
+  },
+  "hit": {
+   "QS": 5500,
+   "T0": 2800,
+   "COLLAB": 1000,
+   "SAMPLE": 400,
+   "FNF": 240,
+   "GRAIL": 60
+  },
+  "packSlots": [
+   "base",
+   "base",
+   "base",
+   "qsPlus",
+   "hit"
+  ],
+  "themeShare": 0.85,
+  "godPack": {
+   "chance": 0.005,
+   "table": {
+    "COLLAB": 60,
+    "SAMPLE": 30,
+    "GRAIL": 10
+   }
+  }
+ },
+ "crates": [
+  {
+   "id": "cardboard",
+   "name": "Orange Shoebox",
+   "about": "Three cards, one QS or better guaranteed.",
+   "slots": [
+    "base",
+    "base",
+    "qsPlus"
+   ],
+   "silicaChance": 0.01
+  },
+  {
+   "id": "acrylic",
+   "name": "Acrylic Drop-Front",
+   "about": "Three cards, one Collab or better guaranteed.",
+   "slots": [
+    "base",
+    "qsPlus",
+    {
+     "COLLAB": 70,
+     "SAMPLE": 15,
+     "FNF": 10,
+     "GRAIL": 5
+    }
+   ]
+  },
+  {
+   "id": "flight",
+   "name": "Aluminium Flight Case",
+   "about": "Three cards, one Sample or F&F guaranteed.",
+   "slots": [
+    "qsPlus",
+    "qsPlus",
+    {
+     "SAMPLE": 60,
+     "FNF": 40
+    }
+   ],
+   "combo": [
+    1,
+    9,
+    8
+   ]
+  },
+  {
+   "id": "vault",
+   "name": "Backdoor Vault",
+   "about": "Event crate. High chance of a Grail.",
+   "slots": [
+    "qsPlus",
+    "hit",
+    {
+     "GRAIL": 65,
+     "FNF": 25,
+     "SAMPLE": 10
+    }
+   ]
+  }
+ ],
+ "progression": {
+  "xpPerLevel": 100,
+  "xp": {
+   "rip": 12,
+   "crate": 10,
+   "raffle": 6,
+   "battleWin": 30,
+   "battleLoss": 10,
+   "mission": 20
+  },
+  "milestones": {
+   "2": "cardboard",
+   "3": "cardboard",
+   "4": "acrylic",
+   "5": "cardboard",
+   "6": "flight",
+   "7": "acrylic",
+   "8": "vault"
+  },
+  "cycle": [
+   "cardboard",
+   "acrylic",
+   "cardboard",
+   "flight",
+   "cardboard",
+   "acrylic",
+   "cardboard",
+   "vault"
+  ]
+ },
+ "economy": {
+  "maxCharges": 2,
+  "rechargeHours": 12,
+  "startTokens": 1,
+  "startTickets": 2
+ },
+ "missions": [
+  {
+   "id": "rip2",
+   "text": "Rip 2 packs",
+   "event": "rip",
+   "goal": 2,
+   "reward": {
+    "tokens": 1
+   }
+  },
+  {
+   "id": "inspect3",
+   "text": "Inspect 3 shoes in 3D",
+   "event": "inspect",
+   "goal": 3,
+   "reward": {
+    "tickets": 1
+   }
+  },
+  {
+   "id": "battle1",
+   "text": "Win a Drip Battle",
+   "event": "battleWin",
+   "goal": 1,
+   "reward": {
+    "tokens": 1
+   }
+  },
+  {
+   "id": "battle2",
+   "text": "Play 2 Drip Battles",
+   "event": "battle",
+   "goal": 2,
+   "reward": {
+    "tickets": 1
+   }
+  },
+  {
+   "id": "raffle1",
+   "text": "Make a Raffle Pick",
+   "event": "raffle",
+   "goal": 1,
+   "reward": {
+    "tokens": 1
+   }
+  },
+  {
+   "id": "wall4",
+   "text": "Place 4 shoes on your Wall",
+   "event": "wallPlace",
+   "goal": 4,
+   "reward": {
+    "tickets": 1
+   }
+  },
+  {
+   "id": "hit1",
+   "text": "Pull a QS or better",
+   "event": "pullQS",
+   "goal": 1,
+   "reward": {
+    "tickets": 1
+   }
+  },
+  {
+   "id": "flair1",
+   "text": "Apply a flair",
+   "event": "flair",
+   "goal": 1,
+   "reward": {
+    "tokens": 1
+   }
+  },
+  {
+   "id": "archive1",
+   "text": "Read an Archive entry",
+   "event": "archive",
+   "goal": 1,
+   "reward": {
+    "tickets": 1
+   }
+  }
+ ],
+ "flair": [
+  {
+   "id": "icy",
+   "name": "Icy Sole Sparkle",
+   "cost": 6,
+   "about": "Turns the outsole translucent with a frosty glint."
+  },
+  {
+   "id": "sail",
+   "name": "Sail Lace Swap",
+   "cost": 3,
+   "about": "Swaps the laces for off-white sail laces."
+  },
+  {
+   "id": "deadstock",
+   "name": "Deadstock Tag",
+   "cost": 4,
+   "about": "Hangs an unworn swing tag from the eyelets."
+  },
+  {
+   "id": "patina",
+   "name": "Vintage Yellowing Patina",
+   "cost": 5,
+   "about": "Ages the midsole to a warm cream, like a pair kept in the loft."
+  }
+ ],
+ "arenas": [
+  {
+   "id": "runway",
+   "name": "Atelier Runway",
+   "about": "A fashion-week tent at midnight.",
+   "buffs": {
+    "Luxury": 0.15,
+    "Avant-Garde": 0.15
+   },
+   "colors": [
+    "#141018",
+    "#f2e9ff"
+   ]
+  },
+  {
+   "id": "kagero",
+   "name": "Kagero Lane",
+   "about": "A street-style district of back alleys and tiny shops.",
+   "buffs": {
+    "Skate": 0.15,
+    "Avant-Garde": 0.1
+   },
+   "colors": [
+    "#10141c",
+    "#ff4f8b"
+   ]
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern Row",
+   "about": "A downtown strip of boutiques and late queues.",
+   "buffs": {
+    "Basketball": 0.15,
+    "Runner": 0.1
+   },
+   "colors": [
+    "#16120c",
+    "#ffb347"
+   ]
+  }
+ ],
+ "opponents": [
+  {
+   "day": 1,
+   "name": "Pim Lacelord",
+   "arena": "lantern",
+   "style": "Basketball",
+   "skill": 0.35,
+   "line": "Heat check. Show me the boards."
+  },
+  {
+   "day": 2,
+   "name": "Mika Kicksune",
+   "arena": "kagero",
+   "style": "Skate",
+   "skill": 0.5,
+   "line": "Scuffs are a feature."
+  },
+  {
+   "day": 3,
+   "name": "Old Man Ferris",
+   "arena": "lantern",
+   "style": "Runner",
+   "skill": 0.6,
+   "line": "I queued for these before you were born."
+  },
+  {
+   "day": 4,
+   "name": "Juno Overcast",
+   "arena": "runway",
+   "style": "Avant-Garde",
+   "skill": 0.7,
+   "line": "Fit check. Don't blink."
+  },
+  {
+   "day": 5,
+   "name": "The Curator",
+   "arena": "runway",
+   "style": "Luxury",
+   "skill": 0.85,
+   "line": "Every pair here has a provenance."
+  }
+ ],
+ "collectors": [
+  "sole_searcher",
+  "kerbside.kid",
+  "boxfresh_bea",
+  "midsole.mo",
+  "tunnel_vision",
+  "lace_theory",
+  "queue_cat",
+  "deadstock_dee",
+  "grailwatch",
+  "tongue_puff"
+ ],
+ "sneakers": [
+  {
+   "sku": "HAL-COUR84-001",
+   "name": "Courtline 84",
+   "colourway": "Morning Gym",
+   "brand": "HAL",
+   "theme": "heritage",
+   "rarity": "GR",
+   "silhouette": "court_hi",
+   "year": 1984,
+   "retail": 65,
+   "designer": "brandvold",
+   "synergy": "Basketball",
+   "colors": {
+    "upper": "#f4f1ea",
+    "overlay": "#1d2b55",
+    "midsole": "#f2efe6",
+    "outsole": "#e9e4d8",
+    "laces": "#f4f1ea",
+    "accent": "#c8a24a",
+    "lining": "#1d2b55"
+   },
+   "materials": {
+    "upper": "tumbled",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 49,
+    "heritage": 62,
+    "comfort": 44,
+    "craft": 54
+   },
+   "lore": "The first Halcyon high-top, cut for dusty wooden gyms. The round pivot pod under the forefoot became the house signature."
+  },
+  {
+   "sku": "HAL-PIVO85-001",
+   "name": "Pivot Low",
+   "colourway": "Chalk Line",
+   "brand": "HAL",
+   "theme": "heritage",
+   "rarity": "GR",
+   "silhouette": "court_lo",
+   "year": 1985,
+   "retail": 55,
+   "designer": "brandvold",
+   "synergy": "Basketball",
+   "colors": {
+    "upper": "#f6f4ee",
+    "overlay": "#2f6b4f",
+    "midsole": "#f3f0e8",
+    "outsole": "#d9d2c3",
+    "laces": "#f6f4ee",
+    "accent": "#2f6b4f",
+    "lining": "#efe9dc"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 51,
+    "heritage": 57,
+    "comfort": 45,
+    "craft": 50
+   },
+   "lore": "A low cut for guards who hated ankle straps. Coaches called it the chalk-line shoe because it never left marks on the boards."
+  },
+  {
+   "sku": "TMP-PACE82-001",
+   "name": "Pacer 82",
+   "colourway": "Track Brick",
+   "brand": "TMP",
+   "theme": "heritage",
+   "rarity": "GR",
+   "silhouette": "runner_retro",
+   "year": 1982,
+   "retail": 48,
+   "designer": "achterberg",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#b5452f",
+    "overlay": "#9da3a8",
+    "midsole": "#efe7d6",
+    "outsole": "#3b3b3b",
+    "laces": "#efe7d6",
+    "accent": "#efe7d6",
+    "lining": "#d9d3c4"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "suede",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 51,
+    "heritage": 53,
+    "comfort": 60,
+    "craft": 48
+   },
+   "lore": "Tempo's breakout jogger: nylon mesh, a suede saddle and a wedge heel that made Sunday runners feel quick."
+  },
+  {
+   "sku": "TMP-LONG87-001",
+   "name": "Longway",
+   "colourway": "Harbour Mist",
+   "brand": "TMP",
+   "theme": "heritage",
+   "rarity": "GR",
+   "silhouette": "runner_retro",
+   "year": 1987,
+   "retail": 59,
+   "designer": "achterberg",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#b9c0c4",
+    "overlay": "#6f7a83",
+    "midsole": "#ece9e2",
+    "outsole": "#555b60",
+    "laces": "#e8e6e1",
+    "accent": "#3a7ca5",
+    "lining": "#cfd4d6"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "suede",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 52,
+    "heritage": 63,
+    "comfort": 63,
+    "craft": 44
+   },
+   "lore": "Built for the marathon boom, with a heel counter you could set a watch by. Still the quiet pick of people who actually run."
+  },
+  {
+   "sku": "HAL-COUR85-002",
+   "name": "Courtline 84",
+   "colourway": "Glare",
+   "brand": "HAL",
+   "theme": "heritage",
+   "rarity": "QS",
+   "silhouette": "court_hi",
+   "year": 1985,
+   "retail": 72,
+   "designer": "brandvold",
+   "synergy": "Basketball",
+   "colors": {
+    "upper": "#3b2f7a",
+    "overlay": "#d8dde3",
+    "midsole": "#f0ede6",
+    "outsole": "#2a2550",
+    "laces": "#d8dde3",
+    "accent": "#d8dde3",
+    "lining": "#3b2f7a"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "patent",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 58,
+    "heritage": 66,
+    "comfort": 59,
+    "craft": 63
+   },
+   "lore": "Reflective side panels made it the brightest shoe on the floor. Too bright, said the Continental Hoops League, which fined the team every night it was worn on television.",
+   "banned": true
+  },
+  {
+   "sku": "TMP-AERO89-001",
+   "name": "Aerolite",
+   "colourway": "Signal Flare",
+   "brand": "TMP",
+   "theme": "heritage",
+   "rarity": "QS",
+   "silhouette": "runner_retro",
+   "year": 1989,
+   "retail": 85,
+   "designer": "marchetti",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#f3efe7",
+    "overlay": "#ff6a2b",
+    "midsole": "#f3efe7",
+    "outsole": "#2e2e2e",
+    "laces": "#f3efe7",
+    "accent": "#ff6a2b",
+    "lining": "#e7e1d5"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "suede",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 50,
+    "heritage": 71,
+    "comfort": 70,
+    "craft": 53
+   },
+   "lore": "The first Tempo with a cut-away foam window in the heel, so you could see the cushioning working. Orange so nobody missed it."
+  },
+  {
+   "sku": "HAL-SKYR88-001",
+   "name": "Skyrise Mid",
+   "colourway": "Night Shift",
+   "brand": "HAL",
+   "theme": "heritage",
+   "rarity": "T0",
+   "silhouette": "court_mid",
+   "year": 1988,
+   "retail": 95,
+   "designer": "nwosu",
+   "synergy": "Basketball",
+   "colors": {
+    "upper": "#141414",
+    "overlay": "#141414",
+    "midsole": "#f0ece2",
+    "outsole": "#141414",
+    "laces": "#141414",
+    "accent": "#d4af37",
+    "lining": "#2a2a2a"
+   },
+   "materials": {
+    "upper": "patent",
+    "overlay": "patent",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 61,
+    "heritage": 80,
+    "comfort": 62,
+    "craft": 58
+   },
+   "lore": "Patent leather on a court shoe, sold only through a handful of boutique counters. It looked like a tuxedo and played like a tank."
+  },
+  {
+   "sku": "HAL-COUR19-003",
+   "name": "Courtline 84 × Heavy Rotation",
+   "colourway": "Side B",
+   "brand": "HAL",
+   "theme": "heritage",
+   "rarity": "COLLAB",
+   "silhouette": "court_hi",
+   "year": 2019,
+   "retail": 140,
+   "designer": "nwosu",
+   "synergy": "Basketball",
+   "colors": {
+    "upper": "#1b1b1f",
+    "overlay": "#c63d2f",
+    "midsole": "#e9e3d3",
+    "outsole": "#e9e3d3",
+    "laces": "#e9e3d3",
+    "accent": "#e7c14b",
+    "lining": "#c63d2f"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 72,
+    "heritage": 74,
+    "comfort": 67,
+    "craft": 77
+   },
+   "lore": "A record shop that never sold shoes turned the Courtline into a 12-inch sleeve: vinyl-black suede, label-red overlays and a run-out groove on the insole.",
+   "collab": "heavy-rotation"
+  },
+  {
+   "sku": "TMP-PACE81-002",
+   "name": "Pacer Proto",
+   "colourway": "PX-0",
+   "brand": "TMP",
+   "theme": "heritage",
+   "rarity": "SAMPLE",
+   "silhouette": "runner_retro",
+   "year": 1981,
+   "retail": 0,
+   "designer": "achterberg",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#d9d1bf",
+    "overlay": "#a99e86",
+    "midsole": "#d9d1bf",
+    "outsole": "#6b6457",
+    "laces": "#f1ece0",
+    "accent": "#1d6fd8",
+    "lining": "#d9d1bf"
+   },
+   "materials": {
+    "upper": "canvas",
+    "overlay": "suede",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 59,
+    "heritage": 77,
+    "comfort": 74,
+    "craft": 76
+   },
+   "lore": "The handmade test pair that became the Pacer. Pen marks on the toe still show where Dolores Achterberg moved the flex grooves."
+  },
+  {
+   "sku": "HAL-SKYR91-002",
+   "name": "Skyrise Mid",
+   "colourway": "Locker 23",
+   "brand": "HAL",
+   "theme": "heritage",
+   "rarity": "FNF",
+   "silhouette": "court_mid",
+   "year": 1991,
+   "retail": 0,
+   "designer": "nwosu",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#f7f3e8",
+    "overlay": "#c9a227",
+    "midsole": "#f7f3e8",
+    "outsole": "#c9a227",
+    "laces": "#f7f3e8",
+    "accent": "#c9a227",
+    "lining": "#2a2a2a"
+   },
+   "materials": {
+    "upper": "tumbled",
+    "overlay": "patent",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 77,
+    "heritage": 70,
+    "comfort": 68,
+    "craft": 84
+   },
+   "lore": "Twenty-three pairs for the staff who worked the night the league title came home. Gold eyelets, a locker number on each tongue."
+  },
+  {
+   "sku": "HAL-COUR84-004",
+   "name": "Courtline 84",
+   "colourway": "Tunnel Light",
+   "brand": "HAL",
+   "theme": "heritage",
+   "rarity": "GRAIL",
+   "silhouette": "court_hi",
+   "year": 1984,
+   "retail": 0,
+   "designer": "brandvold",
+   "synergy": "Basketball",
+   "colors": {
+    "upper": "#ffffff",
+    "overlay": "#8b1e2d",
+    "midsole": "#f4efe3",
+    "outsole": "#8b1e2d",
+    "laces": "#ffffff",
+    "accent": "#e7c14b",
+    "lining": "#8b1e2d"
+   },
+   "materials": {
+    "upper": "tumbled",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 83,
+    "heritage": 99,
+    "comfort": 85,
+    "craft": 77
+   },
+   "lore": "The only pair worn out of the players' tunnel on opening night, then locked in a cupboard for forty years. One of one.",
+   "diorama": "tunnel"
+  },
+  {
+   "sku": "GRD-KERB01-001",
+   "name": "Kerb",
+   "colourway": "Grip Tape",
+   "brand": "GRD",
+   "theme": "street",
+   "rarity": "GR",
+   "silhouette": "skate_vulc",
+   "year": 2001,
+   "retail": 52,
+   "designer": "velloso",
+   "synergy": "Skate",
+   "colors": {
+    "upper": "#232323",
+    "overlay": "#5a5a5a",
+    "midsole": "#f1ede3",
+    "outsole": "#f1ede3",
+    "laces": "#f1ede3",
+    "accent": "#c7c2b5",
+    "lining": "#3a3a3a"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "suede",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 48,
+    "heritage": 53,
+    "comfort": 48,
+    "craft": 55
+   },
+   "lore": "Thin sole, sticky rubber, a toe cap made to be destroyed by grip tape. The Kerb is how most people met Gridlock."
+  },
+  {
+   "sku": "PLS-DECK58-001",
+   "name": "Deckhand Hi",
+   "colourway": "Ship Canvas",
+   "brand": "PLS",
+   "theme": "street",
+   "rarity": "GR",
+   "silhouette": "canvas_hi",
+   "year": 1958,
+   "retail": 38,
+   "designer": "castellane",
+   "synergy": "Skate",
+   "colors": {
+    "upper": "#ebe2cf",
+    "overlay": "#ebe2cf",
+    "midsole": "#f4efe4",
+    "outsole": "#f4efe4",
+    "laces": "#f4efe4",
+    "accent": "#1f3b70",
+    "lining": "#ebe2cf"
+   },
+   "materials": {
+    "upper": "canvas",
+    "overlay": "canvas",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 48,
+    "heritage": 63,
+    "comfort": 57,
+    "craft": 54
+   },
+   "lore": "A deck shoe that went inland. Unbleached canvas, a navy foxing line and a rubber toe that gets better with scuffs."
+  },
+  {
+   "sku": "PLS-DECK62-002",
+   "name": "Deckhand Lo",
+   "colourway": "Paper Boat",
+   "brand": "PLS",
+   "theme": "street",
+   "rarity": "GR",
+   "silhouette": "canvas_lo",
+   "year": 1962,
+   "retail": 34,
+   "designer": "castellane",
+   "synergy": "Skate",
+   "colors": {
+    "upper": "#f1f1ec",
+    "overlay": "#f1f1ec",
+    "midsole": "#f6f4ef",
+    "outsole": "#f6f4ef",
+    "laces": "#f6f4ef",
+    "accent": "#c43b3b",
+    "lining": "#f1f1ec"
+   },
+   "materials": {
+    "upper": "canvas",
+    "overlay": "canvas",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 46,
+    "heritage": 53,
+    "comfort": 48,
+    "craft": 61
+   },
+   "lore": "The low version, folded into every summer since. Red foxing, white everything else, no explanation needed."
+  },
+  {
+   "sku": "ALG-TERR83-001",
+   "name": "Terrace Lo",
+   "colourway": "Away Day",
+   "brand": "ALG",
+   "theme": "street",
+   "rarity": "GR",
+   "silhouette": "terrace",
+   "year": 1983,
+   "retail": 45,
+   "designer": "dray",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#2a4c8a",
+    "overlay": "#f2ede0",
+    "midsole": "#c98b4a",
+    "outsole": "#b9773b",
+    "laces": "#f2ede0",
+    "accent": "#f2ede0",
+    "lining": "#2a4c8a"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "leather",
+    "sole": "gum"
+   },
+   "stats": {
+    "hype": 45,
+    "heritage": 57,
+    "comfort": 61,
+    "craft": 49
+   },
+   "lore": "An indoor trainer bought on a ferry trip and worn home through three countries. Blue suede, gum sole, a T-toe overlay."
+  },
+  {
+   "sku": "GRD-PUFF03-001",
+   "name": "Puffer Pro",
+   "colourway": "Ollie Burn",
+   "brand": "GRD",
+   "theme": "street",
+   "rarity": "QS",
+   "silhouette": "skate_puffy",
+   "year": 2003,
+   "retail": 78,
+   "designer": "velloso",
+   "synergy": "Skate",
+   "colors": {
+    "upper": "#e6dccb",
+    "overlay": "#7a3b2a",
+    "midsole": "#f3eee3",
+    "outsole": "#2b2b2b",
+    "laces": "#e6dccb",
+    "accent": "#7a3b2a",
+    "lining": "#c8b89a"
+   },
+   "materials": {
+    "upper": "nubuck",
+    "overlay": "suede",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 58,
+    "heritage": 56,
+    "comfort": 64,
+    "craft": 69
+   },
+   "lore": "Tongue like a pillow, collar like a life vest. The burn marks on the ollie area are printed: a joke from the team that became the colourway."
+  },
+  {
+   "sku": "ALG-TERR86-002",
+   "name": "Terrace Lo",
+   "colourway": "Ferry Fog",
+   "brand": "ALG",
+   "theme": "street",
+   "rarity": "QS",
+   "silhouette": "terrace",
+   "year": 1986,
+   "retail": 58,
+   "designer": "dray",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#9aa1a6",
+    "overlay": "#e9e4d6",
+    "midsole": "#c98b4a",
+    "outsole": "#b9773b",
+    "laces": "#e9e4d6",
+    "accent": "#13294b",
+    "lining": "#9aa1a6"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "leather",
+    "sole": "gum"
+   },
+   "stats": {
+    "hype": 60,
+    "heritage": 71,
+    "comfort": 71,
+    "craft": 62
+   },
+   "lore": "Grey suede for grey mornings at the port. Released in small numbers to shops near the ferry terminals."
+  },
+  {
+   "sku": "GRD-PUFF04-002",
+   "name": "Puffer Pro",
+   "colourway": "Kerb Ice",
+   "brand": "GRD",
+   "theme": "street",
+   "rarity": "T0",
+   "silhouette": "skate_puffy",
+   "year": 2004,
+   "retail": 110,
+   "designer": "velloso",
+   "synergy": "Skate",
+   "colors": {
+    "upper": "#f5f5f2",
+    "overlay": "#9cc7e6",
+    "midsole": "#f5f5f2",
+    "outsole": "#bfe3f5",
+    "laces": "#f5f5f2",
+    "accent": "#3a8fc7",
+    "lining": "#e9f2f7"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "suede",
+    "sole": "icy"
+   },
+   "stats": {
+    "hype": 59,
+    "heritage": 67,
+    "comfort": 68,
+    "craft": 74
+   },
+   "lore": "White leather on an icy translucent outsole, sold only through skate shops that filmed their own videos.",
+   "icy": true
+  },
+  {
+   "sku": "GRD-PUFF05-003",
+   "name": "Puffer Pro × Stoop & Sons",
+   "colourway": "Bodega Cat",
+   "brand": "GRD",
+   "theme": "street",
+   "rarity": "COLLAB",
+   "silhouette": "skate_puffy",
+   "year": 2005,
+   "retail": 150,
+   "designer": "velloso",
+   "synergy": "Skate",
+   "colors": {
+    "upper": "#f0e6d2",
+    "overlay": "#4a4a4a",
+    "midsole": "#f0e6d2",
+    "outsole": "#1f6f4a",
+    "laces": "#e3a63b",
+    "accent": "#e3a63b",
+    "lining": "#1f6f4a"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "suede",
+    "sole": "gum"
+   },
+   "stats": {
+    "hype": 71,
+    "heritage": 73,
+    "comfort": 71,
+    "craft": 76
+   },
+   "lore": "A corner boutique asked for a shoe that smelled like its shop. They got sesame suede, green lining and a cat embroidered under the tongue.",
+   "collab": "stoop-sons"
+  },
+  {
+   "sku": "PLS-DECK57-003",
+   "name": "Deckhand",
+   "colourway": "Proof 3",
+   "brand": "PLS",
+   "theme": "street",
+   "rarity": "SAMPLE",
+   "silhouette": "canvas_hi",
+   "year": 1957,
+   "retail": 0,
+   "designer": "castellane",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#d8cdb5",
+    "overlay": "#d8cdb5",
+    "midsole": "#e9e1d0",
+    "outsole": "#e9e1d0",
+    "laces": "#e9e1d0",
+    "accent": "#7a6a4f",
+    "lining": "#d8cdb5"
+   },
+   "materials": {
+    "upper": "canvas",
+    "overlay": "canvas",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 68,
+    "heritage": 64,
+    "comfort": 62,
+    "craft": 77
+   },
+   "lore": "The third proof off the last. Chalk measurements on the canvas, a hand-poured toe cap, and a pencilled 'not yet' on the heel."
+  },
+  {
+   "sku": "ALG-TERR90-003",
+   "name": "Terrace",
+   "colourway": "Matchday Programme",
+   "brand": "ALG",
+   "theme": "street",
+   "rarity": "FNF",
+   "silhouette": "terrace",
+   "year": 1990,
+   "retail": 0,
+   "designer": "dray",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#e9dfc7",
+    "overlay": "#7a1f2b",
+    "midsole": "#c98b4a",
+    "outsole": "#b9773b",
+    "laces": "#e9dfc7",
+    "accent": "#d4af37",
+    "lining": "#7a1f2b"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "leather",
+    "sole": "gum"
+   },
+   "stats": {
+    "hype": 75,
+    "heritage": 71,
+    "comfort": 70,
+    "craft": 79
+   },
+   "lore": "Printed with the fixture list of a season nobody at the factory will stop talking about. Given away, never sold."
+  },
+  {
+   "sku": "GRD-KERB05-002",
+   "name": "Kerb",
+   "colourway": "Last Train Queue",
+   "brand": "GRD",
+   "theme": "street",
+   "rarity": "GRAIL",
+   "silhouette": "skate_vulc",
+   "year": 2005,
+   "retail": 0,
+   "designer": "velloso",
+   "synergy": "Skate",
+   "colors": {
+    "upper": "#1c2340",
+    "overlay": "#e85d75",
+    "midsole": "#f3efe5",
+    "outsole": "#f3efe5",
+    "laces": "#e85d75",
+    "accent": "#f7c548",
+    "lining": "#1c2340"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "suede",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 89,
+    "heritage": 85,
+    "comfort": 83,
+    "craft": 85
+   },
+   "lore": "Handed to the person who waited longest outside the shop on release night, after the last train had gone. One of one.",
+   "diorama": "queue"
+  },
+  {
+   "sku": "MNL-SLAB14-001",
+   "name": "Slab Low",
+   "colourway": "Gallery Wall",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "GR",
+   "silhouette": "court_lo",
+   "year": 2014,
+   "retail": 180,
+   "designer": "hanamori",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#fbfaf7",
+    "overlay": "#fbfaf7",
+    "midsole": "#fbfaf7",
+    "outsole": "#fbfaf7",
+    "laces": "#fbfaf7",
+    "accent": "#c8a24a",
+    "lining": "#e8e4dc"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 50,
+    "heritage": 48,
+    "comfort": 39,
+    "craft": 67
+   },
+   "lore": "Plain white leather, stitched cup sole, a gold serial number on the heel. Minimal enough to start an argument."
+  },
+  {
+   "sku": "MNL-TREA15-001",
+   "name": "Tread Runner",
+   "colourway": "Concrete Haze",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "GR",
+   "silhouette": "sock_knit",
+   "year": 2015,
+   "retail": 160,
+   "designer": "hanamori",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#8e8b86",
+    "overlay": "#5e5b57",
+    "midsole": "#e2ded6",
+    "outsole": "#3a3a3a",
+    "laces": "#5e5b57",
+    "accent": "#d9d4ca",
+    "lining": "#5e5b57"
+   },
+   "materials": {
+    "upper": "knit",
+    "overlay": "knit",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 53,
+    "heritage": 37,
+    "comfort": 45,
+    "craft": 49
+   },
+   "lore": "A sock with a sole. The knit was meant to look like poured concrete; the first batch looked like porridge and was quietly burned."
+  },
+  {
+   "sku": "MNL-SLAB16-002",
+   "name": "Slab Hi",
+   "colourway": "Studio Black",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "GR",
+   "silhouette": "court_hi",
+   "year": 2016,
+   "retail": 210,
+   "designer": "hanamori",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#17171a",
+    "overlay": "#17171a",
+    "midsole": "#efebe3",
+    "outsole": "#efebe3",
+    "laces": "#17171a",
+    "accent": "#bdbdbd",
+    "lining": "#17171a"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 60,
+    "heritage": 48,
+    "comfort": 38,
+    "craft": 62
+   },
+   "lore": "The high-top Slab in black leather with a cream cup sole. Studio staff wore them so often the name stuck."
+  },
+  {
+   "sku": "MNL-TREA17-002",
+   "name": "Tread Runner",
+   "colourway": "Static",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "GR",
+   "silhouette": "sock_knit",
+   "year": 2017,
+   "retail": 165,
+   "designer": "hanamori",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#d6d6d6",
+    "overlay": "#4a4a4a",
+    "midsole": "#f2f2f2",
+    "outsole": "#9a9a9a",
+    "laces": "#4a4a4a",
+    "accent": "#ff3b3b",
+    "lining": "#4a4a4a"
+   },
+   "materials": {
+    "upper": "knit",
+    "overlay": "knit",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 57,
+    "heritage": 38,
+    "comfort": 42,
+    "craft": 54
+   },
+   "lore": "Black-and-white knit that wobbles like a badly tuned TV. One red thread runs heel to toe."
+  },
+  {
+   "sku": "MNL-SLAB16-003",
+   "name": "Slab Low",
+   "colourway": "Neon Receipt",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "QS",
+   "silhouette": "court_lo",
+   "year": 2016,
+   "retail": 220,
+   "designer": "hanamori",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#fbfaf7",
+    "overlay": "#d7ff3a",
+    "midsole": "#fbfaf7",
+    "outsole": "#fbfaf7",
+    "laces": "#d7ff3a",
+    "accent": "#d7ff3a",
+    "lining": "#fbfaf7"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "patent",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 63,
+    "heritage": 47,
+    "comfort": 49,
+    "craft": 61
+   },
+   "lore": "Printed with an itemised receipt along the medial side. Released by raffle only; the receipt lists the shoe itself."
+  },
+  {
+   "sku": "MNL-OVER18-001",
+   "name": "Overcast",
+   "colourway": "Fog Machine",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "QS",
+   "silhouette": "chunky",
+   "year": 2018,
+   "retail": 240,
+   "designer": "hanamori",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#cfcfd4",
+    "overlay": "#9b9ba3",
+    "midsole": "#f1f0ec",
+    "outsole": "#7c7c84",
+    "laces": "#cfcfd4",
+    "accent": "#b7a6ff",
+    "lining": "#cfcfd4"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "suede",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 73,
+    "heritage": 50,
+    "comfort": 58,
+    "craft": 65
+   },
+   "lore": "Five layers of grey, a lilac pull tab and a sole you could stand a coffee on. Launched in a room filled with stage smoke."
+  },
+  {
+   "sku": "MNL-SLAB19-004",
+   "name": "Slab",
+   "colourway": "Marble Stair",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "T0",
+   "silhouette": "court_lo",
+   "year": 2019,
+   "retail": 320,
+   "designer": "hanamori",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#f2f0eb",
+    "overlay": "#9a958c",
+    "midsole": "#f2f0eb",
+    "outsole": "#f2f0eb",
+    "laces": "#f2f0eb",
+    "accent": "#c8a24a",
+    "lining": "#e5e1d8"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 70,
+    "heritage": 62,
+    "comfort": 66,
+    "craft": 73
+   },
+   "lore": "Leather printed with grey veining, a cup sole cast to look like a museum step. Three boutiques, one weekend."
+  },
+  {
+   "sku": "MNL-OVER20-002",
+   "name": "Overcast × Atelier Nocturne",
+   "colourway": "Velours",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "COLLAB",
+   "silhouette": "chunky",
+   "year": 2020,
+   "retail": 450,
+   "designer": "hanamori",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#3a1c3f",
+    "overlay": "#6e3b74",
+    "midsole": "#efe6dc",
+    "outsole": "#2b1430",
+    "laces": "#efe6dc",
+    "accent": "#d4af37",
+    "lining": "#3a1c3f"
+   },
+   "materials": {
+    "upper": "suede",
+    "overlay": "patent",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 80,
+    "heritage": 53,
+    "comfort": 65,
+    "craft": 80
+   },
+   "lore": "A couture house dressed the Overcast for its evening show: plum suede, lacquered overlays and a tag stitched in by hand.",
+   "collab": "atelier-nocturne"
+  },
+  {
+   "sku": "MNL-TREA15-003",
+   "name": "Tread Runner",
+   "colourway": "Pattern 0",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "SAMPLE",
+   "silhouette": "sock_knit",
+   "year": 2015,
+   "retail": 0,
+   "designer": "hanamori",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#e8e6e1",
+    "overlay": "#bdb9b0",
+    "midsole": "#e8e6e1",
+    "outsole": "#9e9a92",
+    "laces": "#bdb9b0",
+    "accent": "#2d7ff9",
+    "lining": "#e8e6e1"
+   },
+   "materials": {
+    "upper": "knit",
+    "overlay": "knit",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 61,
+    "heritage": 50,
+    "comfort": 69,
+    "craft": 78
+   },
+   "lore": "The first knit test from the machine, before anyone picked a colour. A blue guideline thread was never removed."
+  },
+  {
+   "sku": "MNL-SLAB21-005",
+   "name": "Slab × Kagero Supply",
+   "colourway": "Lantern",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "FNF",
+   "silhouette": "court_lo",
+   "year": 2021,
+   "retail": 0,
+   "designer": "hanamori",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#f4e9d4",
+    "overlay": "#d6492e",
+    "midsole": "#f4e9d4",
+    "outsole": "#d6492e",
+    "laces": "#f4e9d4",
+    "accent": "#d4af37",
+    "lining": "#d6492e"
+   },
+   "materials": {
+    "upper": "leather",
+    "overlay": "suede",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 84,
+    "heritage": 74,
+    "comfort": 65,
+    "craft": 85
+   },
+   "lore": "Given to the staff and friends of a Kagero Lane boutique on its tenth birthday. Paper-lantern red, gold foil inside.",
+   "collab": "kagero-supply"
+  },
+  {
+   "sku": "MNL-OVER22-003",
+   "name": "Overcast",
+   "colourway": "Rooftop Show",
+   "brand": "MNL",
+   "theme": "hype",
+   "rarity": "GRAIL",
+   "silhouette": "chunky",
+   "year": 2022,
+   "retail": 0,
+   "designer": "hanamori",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#101014",
+    "overlay": "#e9e9ee",
+    "midsole": "#e9e9ee",
+    "outsole": "#101014",
+    "laces": "#e9e9ee",
+    "accent": "#7cf0ff",
+    "lining": "#101014"
+   },
+   "materials": {
+    "upper": "patent",
+    "overlay": "leather",
+    "sole": "icy"
+   },
+   "stats": {
+    "hype": 94,
+    "heritage": 79,
+    "comfort": 86,
+    "craft": 81
+   },
+   "lore": "Worn once, down a rooftop runway at night, then sealed in a box signed by the whole team. One of one.",
+   "diorama": "rooftop",
+   "icy": true
+  },
+  {
+   "sku": "TMP-VECT11-001",
+   "name": "Vectra",
+   "colourway": "Lab Coat",
+   "brand": "TMP",
+   "theme": "tech",
+   "rarity": "GR",
+   "silhouette": "runner_tech",
+   "year": 2011,
+   "retail": 130,
+   "designer": "marchetti",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#f4f6f6",
+    "overlay": "#c9d1d3",
+    "midsole": "#f4f6f6",
+    "outsole": "#2d3436",
+    "laces": "#f4f6f6",
+    "accent": "#00a8a8",
+    "lining": "#c9d1d3"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "mesh",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 40,
+    "heritage": 44,
+    "comfort": 54,
+    "craft": 45
+   },
+   "lore": "Tempo's foam lab put everything it knew into one rocker sole and painted the shoe the colour of the lab coats."
+  },
+  {
+   "sku": "KTF-HYPE99-001",
+   "name": "Hyperwave",
+   "colourway": "Dial-Up",
+   "brand": "KTF",
+   "theme": "tech",
+   "rarity": "GR",
+   "silhouette": "chunky",
+   "year": 1999,
+   "retail": 110,
+   "designer": "okafor",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#c8ccd6",
+    "overlay": "#2c3e91",
+    "midsole": "#eef0f4",
+    "outsole": "#5b6270",
+    "laces": "#eef0f4",
+    "accent": "#7bdff2",
+    "lining": "#c8ccd6"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "leather",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 55,
+    "heritage": 40,
+    "comfort": 54,
+    "craft": 57
+   },
+   "lore": "Silver mesh, cobalt waves and a bubble pod in the heel. The catalogue described it as 'connected'."
+  },
+  {
+   "sku": "NSC-SCRE13-001",
+   "name": "Scree Trail",
+   "colourway": "Moss Bank",
+   "brand": "NSC",
+   "theme": "tech",
+   "rarity": "GR",
+   "silhouette": "trail",
+   "year": 2013,
+   "retail": 120,
+   "designer": "seth",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#4f6b3a",
+    "overlay": "#2e3a24",
+    "midsole": "#e3dccb",
+    "outsole": "#3a3a3a",
+    "laces": "#c99a3b",
+    "accent": "#c99a3b",
+    "lining": "#2e3a24"
+   },
+   "materials": {
+    "upper": "ripstop",
+    "overlay": "suede",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 42,
+    "heritage": 54,
+    "comfort": 62,
+    "craft": 49
+   },
+   "lore": "Speed laces, a rock plate and lugs deep enough to keep the mountain. It went from trail races to train platforms in a decade."
+  },
+  {
+   "sku": "NSC-SCRE16-002",
+   "name": "Scree Trail",
+   "colourway": "Shale",
+   "brand": "NSC",
+   "theme": "tech",
+   "rarity": "GR",
+   "silhouette": "trail",
+   "year": 2016,
+   "retail": 125,
+   "designer": "seth",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#6d6e70",
+    "overlay": "#3d3e40",
+    "midsole": "#d7d4cc",
+    "outsole": "#2a2a2a",
+    "laces": "#ff7a3d",
+    "accent": "#ff7a3d",
+    "lining": "#3d3e40"
+   },
+   "materials": {
+    "upper": "ripstop",
+    "overlay": "suede",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 46,
+    "heritage": 45,
+    "comfort": 65,
+    "craft": 44
+   },
+   "lore": "Slate grey with an orange pull cord. Owners swear it hides mud better than any shoe ever made."
+  },
+  {
+   "sku": "KTF-HYPE00-002",
+   "name": "Hyperwave",
+   "colourway": "Pager Blue",
+   "brand": "KTF",
+   "theme": "tech",
+   "rarity": "QS",
+   "silhouette": "chunky",
+   "year": 2000,
+   "retail": 140,
+   "designer": "okafor",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#e6eef7",
+    "overlay": "#2f80ed",
+    "midsole": "#e6eef7",
+    "outsole": "#9cc3f0",
+    "laces": "#e6eef7",
+    "accent": "#2f80ed",
+    "lining": "#e6eef7"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "patent",
+    "sole": "icy"
+   },
+   "stats": {
+    "hype": 74,
+    "heritage": 51,
+    "comfort": 55,
+    "craft": 58
+   },
+   "lore": "The Y2K favourite: pale ice upper, glossy blue waves and a see-through outsole that glowed under club lights.",
+   "icy": true
+  },
+  {
+   "sku": "TMP-VECT19-002",
+   "name": "Vectra",
+   "colourway": "Night Run",
+   "brand": "TMP",
+   "theme": "tech",
+   "rarity": "QS",
+   "silhouette": "runner_tech",
+   "year": 2019,
+   "retail": 160,
+   "designer": "marchetti",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#1e2229",
+    "overlay": "#3a404a",
+    "midsole": "#e9ecef",
+    "outsole": "#1e2229",
+    "laces": "#c8d0d8",
+    "accent": "#ff2d55",
+    "lining": "#3a404a"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "mesh",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 48,
+    "heritage": 57,
+    "comfort": 62,
+    "craft": 63
+   },
+   "lore": "Charcoal mesh with a reflective weave that lights up in headlights. Limited to running clubs that met after dark."
+  },
+  {
+   "sku": "NSC-CIRQ20-001",
+   "name": "Cirque",
+   "colourway": "Whiteout",
+   "brand": "NSC",
+   "theme": "tech",
+   "rarity": "T0",
+   "silhouette": "trail",
+   "year": 2020,
+   "retail": 210,
+   "designer": "seth",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#f2f4f5",
+    "overlay": "#d5dde2",
+    "midsole": "#f2f4f5",
+    "outsole": "#cfe8f5",
+    "laces": "#f2f4f5",
+    "accent": "#9bd3f0",
+    "lining": "#d5dde2"
+   },
+   "materials": {
+    "upper": "ripstop",
+    "overlay": "leather",
+    "sole": "icy"
+   },
+   "stats": {
+    "hype": 78,
+    "heritage": 49,
+    "comfort": 62,
+    "craft": 69
+   },
+   "lore": "A winter trail shoe in total white with an icy lugged sole. Sold at two mountain shops and one gallery.",
+   "icy": true
+  },
+  {
+   "sku": "KTF-HYPE22-003",
+   "name": "Hyperwave × Field Office",
+   "colourway": "Signal Lost",
+   "brand": "KTF",
+   "theme": "tech",
+   "rarity": "COLLAB",
+   "silhouette": "chunky",
+   "year": 2022,
+   "retail": 260,
+   "designer": "okafor",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#3d4a3a",
+    "overlay": "#c5b48a",
+    "midsole": "#e8e2d0",
+    "outsole": "#3d4a3a",
+    "laces": "#ff6f00",
+    "accent": "#ff6f00",
+    "lining": "#c5b48a"
+   },
+   "materials": {
+    "upper": "ripstop",
+    "overlay": "suede",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 76,
+    "heritage": 51,
+    "comfort": 70,
+    "craft": 72
+   },
+   "lore": "A design studio that makes tents rebuilt the Hyperwave in olive ripstop with a tide-chart printed on the sockliner.",
+   "collab": "field-office"
+  },
+  {
+   "sku": "KTF-HYPE98-004",
+   "name": "Hyperwave",
+   "colourway": "Proto-2K",
+   "brand": "KTF",
+   "theme": "tech",
+   "rarity": "SAMPLE",
+   "silhouette": "chunky",
+   "year": 1998,
+   "retail": 0,
+   "designer": "okafor",
+   "synergy": "Avant-Garde",
+   "colors": {
+    "upper": "#dadada",
+    "overlay": "#b0b0b0",
+    "midsole": "#ececec",
+    "outsole": "#a0a0a0",
+    "laces": "#ececec",
+    "accent": "#ff00aa",
+    "lining": "#dadada"
+   },
+   "materials": {
+    "upper": "mesh",
+    "overlay": "leather",
+    "sole": "foam"
+   },
+   "stats": {
+    "hype": 75,
+    "heritage": 61,
+    "comfort": 61,
+    "craft": 81
+   },
+   "lore": "The grey mock-up for the Hyperwave tooling. Magenta marker shows the waves that were later cut by half."
+  },
+  {
+   "sku": "NSC-CIRQ23-002",
+   "name": "Cirque",
+   "colourway": "Basecamp Gold",
+   "brand": "NSC",
+   "theme": "tech",
+   "rarity": "FNF",
+   "silhouette": "trail",
+   "year": 2023,
+   "retail": 0,
+   "designer": "seth",
+   "synergy": "Luxury",
+   "colors": {
+    "upper": "#c9a227",
+    "overlay": "#6b5a2b",
+    "midsole": "#f1ead6",
+    "outsole": "#3a3220",
+    "laces": "#f1ead6",
+    "accent": "#f1ead6",
+    "lining": "#6b5a2b"
+   },
+   "materials": {
+    "upper": "nubuck",
+    "overlay": "leather",
+    "sole": "rubber"
+   },
+   "stats": {
+    "hype": 81,
+    "heritage": 67,
+    "comfort": 71,
+    "craft": 90
+   },
+   "lore": "Made for the crew that rebuilt the High Tarn refuge. Gold nubuck that looks better with every scratch."
+  },
+  {
+   "sku": "TMP-VECT26-003",
+   "name": "Vectra",
+   "colourway": "Neon Meridian",
+   "brand": "TMP",
+   "theme": "tech",
+   "rarity": "GRAIL",
+   "silhouette": "runner_tech",
+   "year": 2026,
+   "retail": 0,
+   "designer": "marchetti",
+   "synergy": "Runner",
+   "colors": {
+    "upper": "#0d0f1a",
+    "overlay": "#ff2bd6",
+    "midsole": "#e9f6ff",
+    "outsole": "#0d0f1a",
+    "laces": "#ff2bd6",
+    "accent": "#1ff2ff",
+    "lining": "#0d0f1a"
+   },
+   "materials": {
+    "upper": "knit",
+    "overlay": "patent",
+    "sole": "icy"
+   },
+   "stats": {
+    "hype": 76,
+    "heritage": 82,
+    "comfort": 99,
+    "craft": 89
+   },
+   "lore": "A one-off made for the opening of a city that does not exist yet. Magenta, cyan and an icy sole lit from inside.",
+   "diorama": "city",
+   "icy": true
+  }
+ ]
+}

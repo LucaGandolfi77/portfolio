@@ -1,0 +1,68 @@
+{
+  "crates": {
+    "acrylic": {
+      "bytes": 11056,
+      "file": "models/crates/acrylic.glb",
+      "tris": 84
+    },
+    "cardboard": {
+      "bytes": 8276,
+      "file": "models/crates/cardboard.glb",
+      "tris": 60
+    },
+    "flight": {
+      "bytes": 14124,
+      "file": "models/crates/flight.glb",
+      "tris": 108
+    },
+    "vault": {
+      "bytes": 9740,
+      "file": "models/crates/vault.glb",
+      "tris": 72
+    }
+  },
+  "shoes": {
+    "GRD-PUFF03-001": {
+      "bytes": 38972,
+      "file": "models/shoes/GRD-PUFF03-001.glb",
+      "tris": 1578
+    },
+    "HAL-COUR84-001": {
+      "bytes": 39584,
+      "file": "models/shoes/HAL-COUR84-001.glb",
+      "tris": 1606
+    },
+    "KTF-HYPE00-002": {
+      "bytes": 39104,
+      "file": "models/shoes/KTF-HYPE00-002.glb",
+      "tris": 1578
+    },
+    "MNL-OVER18-001": {
+      "bytes": 38936,
+      "file": "models/shoes/MNL-OVER18-001.glb",
+      "tris": 1578
+    },
+    "NSC-SCRE13-001": {
+      "bytes": 37912,
+      "file": "models/shoes/NSC-SCRE13-001.glb",
+      "tris": 1542
+    },
+    "PLS-DECK58-001": {
+      "bytes": 33212,
+      "file": "models/shoes/PLS-DECK58-001.glb",
+      "tris": 1354
+    },
+    "TMP-PACE82-001": {
+      "bytes": 35436,
+      "file": "models/shoes/TMP-PACE82-001.glb",
+      "tris": 1434
+    },
+    "TMP-VECT19-002": {
+      "bytes": 32908,
+      "file": "models/shoes/TMP-VECT19-002.glb",
+      "tris": 1314
+    }
+  },
+  "textures": {},
+  "version": 1
+}

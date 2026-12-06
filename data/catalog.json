@@ -2513,6 +2513,26 @@
       }
     },
     {
+      "id": "sole-vault",
+      "type": "game",
+      "title": "SOLE // VAULT",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-06",
+      "url": "games/sole-vault/",
+      "dir": "games/sole-vault",
+      "source": "games/sole-vault/version.json",
+      "readme": "games/sole-vault/README.md",
+      "changelog": "games/sole-vault/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/sole-vault/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/sole-vault/manifest.webmanifest",
+        "serviceWorker": "games/sole-vault/sw.js"
+      }
+    },
+    {
       "id": "space-invaders",
       "type": "game",
       "title": "Space Invaders",
