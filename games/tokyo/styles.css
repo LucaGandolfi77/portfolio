@@ -1,1 +1,26 @@
-/* Tokyo Dice — local tweaks */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #000; color: #fff; }
+body {
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 28px; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  overflow: hidden; user-select: none; -webkit-user-select: none;
+}
+h1 { font-size: clamp(2rem, 8vw, 3rem); letter-spacing: .12em; }
+.dice { display: flex; gap: clamp(16px, 6vw, 36px); }
+.die {
+  width: clamp(84px, 24vw, 120px); aspect-ratio: 1; border-radius: 18px;
+  background: #fff; color: #111; display: grid; place-items: center;
+  font-size: clamp(2.6rem, 11vw, 4rem); font-weight: 800;
+}
+.die.spinning { animation: spin .6s ease-in-out infinite; }
+@keyframes spin { 50% { transform: rotate(180deg) scale(1.1); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .die.spinning { animation: none; } }
+button {
+  font: inherit; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  background: #fff; color: #000; border: 0; border-radius: 999px; padding: 16px 48px; font-size: 1.15rem; cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: not-allowed; }
+.result { min-height: 3.2rem; font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 700; text-align: center; }
+.result.word { font-size: clamp(2.4rem, 12vw, 4rem); font-weight: 900; letter-spacing: .1em; }
