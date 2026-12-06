@@ -14,7 +14,7 @@ export function colourStory(looks, season) {
   for (const l of looks) for (const c of [l.colour, l.colour2]) counts[c] = (counts[c] || 0) + 1;
   const tones = Object.keys(counts).length;
   let score = 100;
-  if (tones > 3) score -= (tones - 3) * 11;
+  if (tones > 3) score -= (tones - 3) * 14;
   if (tones === 1) score -= 6;
   const moodHits = Object.entries(counts).reduce((n, [c, k]) => n + k * (COLOUR[c].moods.some(m => S.moods.includes(m)) ? 1 : 0), 0);
   const offHits = Object.entries(counts).reduce((n, [c, k]) => n + k * (COLOUR[c].moods.some(m => S.offMoods.includes(m)) && !COLOUR[c].moods.some(m => S.moods.includes(m)) ? 1 : 0), 0);
@@ -32,8 +32,8 @@ export function silhouette(looks, stats) {
   const n = looks.length;
   if (!n) return { score: 0, peak: -1 };
   const st = stats.map(s => s.statement);
-  let score = 50;
-  score += Math.min(st[0], 3) * 6 + (stats[0].coat ? 6 : 0);                 // the opening
+  let score = 34;
+  score += Math.min(st[0], 3) * 5 + (stats[0].coat ? 6 : 0);                 // the opening
   const mid = st.slice(1, n - 1);
   const peakMid = mid.length ? Math.max(...mid) : 0;
   const peak = st.indexOf(Math.max(...st));
@@ -48,7 +48,10 @@ export function silhouette(looks, stats) {
   const tagCount = {};
   for (const s of stats) for (const t of s.tags) tagCount[t] = (tagCount[t] || 0) + 1;
   const shared = Object.values(tagCount).filter(k => k >= Math.ceil(n / 2)).length;
-  score += Math.min(shared, 3) * 3;
+  score += shared >= 3 ? 9 : shared === 2 ? 4 : shared === 1 ? -4 : -14;
+  // a material story: a collection reads as one when its main cloths repeat
+  const cloths = new Set(looks.map(l => l.fabric)).size;
+  score -= Math.max(0, cloths - Math.max(2, Math.ceil(n / 2))) * 7;
   return { score: clamp(Math.round(score)), peak, finaleBridal: last.bridal };
 }
 
@@ -59,22 +62,22 @@ export function seasonal(looks, stats, season) {
   let score = 100;
   stats.forEach((s, i) => {
     const off = Math.abs(s.weight - S.targetWeight) - S.tolerance;
-    if (off > 0) score -= off * 9;
+    if (off > 0) score -= off * 15;
     const f = FABRIC[looks[i].fabric];
     if (season === 'FW' && s.lightest <= 1 && !s.coat && !s.avantGarde) {
-      score -= 12;
+      score -= 16;
       issues.push({ look: i, kind: 'sheer-in-winter', fabric: f.weight <= 1 ? looks[i].fabric : looks[i].fabric2 });
     }
     if (season === 'SS' && s.heaviest >= 5 && !s.avantGarde) {
-      score -= 12;
+      score -= 16;
       issues.push({ look: i, kind: 'fur-in-summer', fabric: f.weight >= 5 ? looks[i].fabric : looks[i].fabric2 });
     }
     if (season === 'HC' && s.craft < 3) {
-      score -= 7;
+      score -= 12;
       issues.push({ look: i, kind: 'thin-craft' });
     }
     if (season === 'CR' && s.statement >= 4 && s.weight > 4) {
-      score -= 6;
+      score -= 10;
       issues.push({ look: i, kind: 'too-heavy-for-resort' });
     }
   });

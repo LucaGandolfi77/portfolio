@@ -25,7 +25,8 @@ button { cursor: pointer; }
 .brand span { color: var(--red); }
 .kpis { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); min-width: 0; }
 .kpi { border-right: var(--rule); padding: 5px 10px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.kpi b { font: 10px/1 var(--mono); letter-spacing: 0.16em; color: var(--grey); text-transform: uppercase; }
+.kpi b { font: 10px/1 var(--mono); letter-spacing: 0.16em; color: var(--grey); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi b i { font-style: normal; }
 .kpi span { font: 600 17px/1.15 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi .delta { color: var(--red); font-size: 11px; }
 #menu-btn { border: 0; border-left: var(--rule); padding: 0 16px; font: 12px/1 var(--mono); letter-spacing: 0.2em; background: var(--paper); }
@@ -194,6 +195,7 @@ body.screen-show #stage-wrap { border-right: 0; }
   .kpi { padding: 4px 6px; }
   .kpi span { font-size: 13px; }
   .kpi b { font-size: 8.5px; letter-spacing: 0.08em; }
+  .kpi b .wide { display: none; }
   #menu-btn { padding: 0 10px; font-size: 11px; }
   .caption { bottom: calc(64px + var(--safe-b)); }
 }

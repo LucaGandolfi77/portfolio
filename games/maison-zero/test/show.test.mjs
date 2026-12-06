@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLook, lookStats } from '../src/logic/data.js';
+import { blankLook, lookStats, GARMENTS, FABRICS, COLOURS, FITS, SLOTS } from '../src/logic/data.js';
 import { newGame, currentEvent, ensureDraft, applyShow, wardrobe, capsuleDrop, capsuleAvailable, revealCollar, addLook, removeLook } from '../src/logic/season.js';
 import { evaluateShow } from '../src/logic/scoring.js';
 import { colourOfYear, splitToeUnlocked, upcycled, editorPerfectEligible, pureCraftsmanship, ANONYMITY } from '../src/logic/eggs.js';
@@ -193,4 +193,26 @@ test('saves: round trip, v1 migration, newer versions refused, junk tolerated', 
   store.setItem(SAVE_KEY, '{nope');
   assert.equal(load(store), null);
   assert.equal(eventAt(m.n).season, 'CR');
+});
+
+test('balance: chance does not make a collection, and standing still loses ground', () => {
+  const r = (() => { let x = 12345; return () => (x = (x * 16807) % 2147483647) / 2147483647; })();
+  const pick = a => a[Math.floor(r() * a.length)];
+  let total = 0;
+  for (let k = 0; k < 200; k++) {
+    const looks = Array.from({ length: 5 }, () => ({
+      ...Object.fromEntries(SLOTS.map(sl => [sl, pick(GARMENTS.filter(g => g.slot === sl && !g.secret)).id])),
+      fabric: pick(FABRICS).id, fabric2: pick(FABRICS).id, colour: pick(COLOURS).id, colour2: pick(COLOURS).id, fit: pick(FITS).id, tweak: 'none'
+    }));
+    total += evaluateShow({ state: newGame('X', k), event: eventAt(1), looks, setup: { venue: 'warehouse', lights: 'cold', track: 'techno' }, seating: [] }).coherence;
+  }
+  assert.ok(total / 200 < 65, `random collections average ${total / 200}`);
+  const s = newGame('X', 5);
+  assert.ok(evaluateShow({ state: s, event: currentEvent(s), looks: strongFW(), setup: { venue: 'warehouse', lights: 'noir', track: 'drone' }, seating: [] }).coherence >= 80);
+  // the default draft, shown again and again, slowly loses prestige
+  for (let k = 0; k < 9; k++) {
+    const e = currentEvent(s), d = ensureDraft(s);
+    applyShow(s, evaluateShow({ state: s, event: e, looks: d.looks, setup: d.setup, seating: d.seating }), d.looks, d.setup);
+  }
+  assert.ok(s.prestige < 40, `prestige ${s.prestige}`);
 });

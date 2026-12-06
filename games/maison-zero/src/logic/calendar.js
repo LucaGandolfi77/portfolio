@@ -20,7 +20,7 @@ export const SEASONS = {
   HC: {
     id: 'HC', name: 'Haute Couture', short: 'HC', targetWeight: 2.8, tolerance: 2.2,
     moods: ['bridal', 'metal', 'dark', 'neutral', 'vivid'], offMoods: [], couture: true,
-    costX: 2.2, ordersX: 0.25, prestigeX: 1.8, weather: ['hushed salon light', 'gilded afternoon', 'candle-warm evening'],
+    costX: 2.2, ordersX: 0.25, prestigeX: 1.4, weather: ['hushed salon light', 'gilded afternoon', 'candle-warm evening'],
     brief: 'By invitation only. No commercial constraints: maximum craft, hand-beading, sculptural silhouettes. Enormous cost, large prestige.'
   },
   CR: {

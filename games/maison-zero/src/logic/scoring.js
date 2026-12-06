@@ -52,7 +52,7 @@ export function evaluateShow(input) {
     editor: editorPerfectEligible(looks, stats, seating)
   };
 
-  let critic = 1.6 + coh.total * 0.052 + Math.min(1, craftAvg / 6) * 1.1 + staging.score * 1.4 + novelty
+  let critic = 0.9 + coh.total * 0.062 + Math.min(1, craftAvg / 6) * 1.1 + staging.score * 1.4 + novelty
     + Math.min(1, avantAvg / 8) * (season === 'HC' ? 0.4 : 0.6) * (anonymity ? 1.3 : 1);
   if (season === 'HC') critic += Math.min(1, craftAvg / 7) * 0.6 - 0.3;
   if (eggs.pureCraft) critic += 0.6;
@@ -70,16 +70,18 @@ export function evaluateShow(input) {
   const bestLook = stats.map((s, i) => ({ i, v: s.statement * 1.4 + s.craft * 0.6 + (bad.has(i) ? -5 : 0) })).sort((a, b) => b.v - a.v)[0]?.i ?? null;
 
   // KPIs
-  const prestigeGain = ((critic - 5.5) * 3 + (editor - 6) * 1.2) * S.prestigeX + drama.prestige + (crisisFx?.prestige || 0) + (eggs.pureCraft ? 4 : 0);
+  // the bar rises with the house: a 7 lifts a newcomer and barely holds a house at the top
+  const bar = 4.5 + (state.prestige ?? 40) / 30;
+  const prestigeGain = ((critic - bar) * 3 + (editor - bar) * 1.0) * S.prestigeX + drama.prestige + (crisisFx?.prestige || 0) + (eggs.pureCraft ? 4 : 0);
   const avantShare = stats.filter(s => s.avantGarde).length / (stats.length || 1);
   const hypeGain = seatEval.buzz * 0.7 + staging.score * 4 + avantAvg * 0.4 + drama.hype + (crisisFx?.hype || 0)
     + (seating.includes('popstar') ? 3 : 0) + (eggs.coty ? 14 : 0) + (setup.rain ? 2 : 0) + (critic >= 8 ? 4 : critic < 4.5 ? -4 : 0);
   const hype = clamp((state.hype ?? 30) * HYPE_COOL + hypeGain);   // hype cools between seasons
-  const prestige = clamp((state.prestige ?? 40) + prestigeGain);
+  const prestige = clamp((state.prestige ?? 40) + Math.max(-12, Math.min(12, prestigeGain)));   // one show moves a house, it does not make it
 
   const buyerBoost = seating.includes('buyer') ? 1 + avantShare * 0.35 : 1;
   const investorBoost = seating.includes('investor') && coh.total >= 65 ? 1.1 : 1;
-  const ordersPerLook = stats.map(s => s.commercial * 11000 * (0.5 + hype / 100) * (0.55 + prestige / 120));
+  const ordersPerLook = stats.map(s => s.commercial * 14000 * (0.6 + hype / 250) * (0.6 + prestige / 250));
   const orders = Math.round(ordersPerLook.reduce((a, b) => a + b, 0) * S.ordersX * buyerBoost * investorBoost * (0.75 + critic / 20) / 100) * 100;
   const production = Math.round(stats.reduce((n, s) => n + s.cost, 0) * 4 * S.costX);
   const overhead = 60000 + 9000 * looks.length;   // casting, hair and make-up, PR, invitations

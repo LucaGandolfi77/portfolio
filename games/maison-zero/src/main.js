@@ -71,7 +71,7 @@ const app = {
       <div class="kpi"><b>Prestige</b><span>${Math.round(s.prestige)} ${d('prestigeDelta')}</span></div>
       <div class="kpi"><b>Hype</b><span>${Math.round(s.hype)} ${d('hypeDelta')}</span></div>
       <div class="kpi"><b>Cash</b><span>${money(s.cash)}</span></div>
-      <div class="kpi"><b>Archive // ${esc(e.code)}</b><span>${s.archive}</span></div>`;
+      <div class="kpi"><b>Archive<i class="wide"> // ${esc(e.code)}</i></b><span>${s.archive}</span></div>`;
   }
 };
 window.__maison = app;   // for the browser tests
