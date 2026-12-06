@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>My Life — Comic Biography</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/light-theme.css">
+  <script src="../../assets/js/theme-bootstrap.js"></script>
   <style>
-    :root{--bg-900:#0a1628;--bg-800:#1a2940;--accent:#00d4ff;--muted:#64c8ff;--card-bg:rgba(26,41,64,0.6);--glass:rgba(10,22,40,0.95);}
+    :root{--bg-900: var(--c-bg);--bg-800: var(--c-bg-2);--accent: var(--c-accent);--muted: var(--c-muted);--card-bg: color-mix(in srgb, var(--c-surface) 75%, transparent);--glass: color-mix(in srgb, var(--c-bg) 94%, transparent);}
     html,body{height:100%;margin:0;font-family:'Inter',system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(135deg,var(--bg-900),var(--bg-800));color:#fff}
     .container{max-width:1100px;margin:36px auto;padding:20px}
     .hero{background:var(--card-bg);padding:30px;border-radius:14px;border:1px solid rgba(100,200,255,0.06);}
@@ -248,5 +251,6 @@
     // kick off
     loadGallery();
   </script>
+  <script src="../../top_buttons.js"></script>
 </body>
 </html>

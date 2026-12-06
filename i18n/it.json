@@ -11,10 +11,10 @@
     "a2s": "Giochi fatti per le persone",
     "a3": "Cabinet",
     "a3s": "Libri, musica e vita",
-    "s1s": "esperimenti e giochi",
-    "s2s": "anni imparando costruendo",
-    "s3s": "mentalità da integrazione",
-    "s4s": "comunicazione professionale",
+    "s1s": "app, prototipi e giochi pubblicati",
+    "s2s": "anni a costruire prodotti 0→1",
+    "s3s": "mentalità da inventore full-stack",
+    "s4s": "comunicazione tecnica e founder",
     "workEyebrow": "LAVORI SCELTI",
     "workTitle": "Un piccolo mazzo di esperimenti seri",
     "workIndex": "Apri l'indice completo dei progetti",
@@ -143,7 +143,10 @@
       "heading": "La mia vita a fumetti",
       "lead": "Una timeline illustrata e giocosa della mia vita. Le immagini compariranno qui — le caricherò nella cartella assets/life_comic/."
     },
-    "back": "Torna al portfolio"
+    "back": "Torna al portfolio",
+    "instructions": {
+      "upload": "Carica o sfoglia i capitoli del fumetto"
+    }
   },
   "books": {
     "page": {
@@ -379,6 +382,11 @@
       "heading": "Trailer",
       "lead": "Scegli un trailer dalla lista e verrà riprodotto nel player.",
       "search": "Cerca trailer..."
+    },
+    "page": {
+      "title": "Film — Luca Gandolfi",
+      "heading": "Film",
+      "lead": "Film preferiti, trailer e appunti di cinema."
     }
   },
   "page": {
@@ -467,6 +475,11 @@
       "hint": "Puoi incollare un URL pubblico (da Suno o altro) o caricare un file locale.",
       "loadUrl": "Carica URL",
       "clear": "Pulisci"
+    },
+    "page": {
+      "title": "Musica — Luca Gandolfi",
+      "heading": "Musica",
+      "lead": "Playlist, registrazioni al pianoforte e brani preferiti."
     }
   },
   "highlights": {
@@ -1201,5 +1214,124 @@
     "touch": "Modalità touch",
     "touchHint": "Trascina per muovere il mirino",
     "unsupported": "Questo browser non supporta il tracciamento camera."
+  },
+  "projects_page": {
+    "title": "Archivio Progetti | Luca Gandolfi",
+    "eyebrow": "Archivio progetti",
+    "heading": "Indice dei progetti",
+    "subtitle": "Strumenti, esperimenti, sistemi visivi, AI nel browser, audio, computer vision e progetti creativi.",
+    "browse": "Esplora i progetti",
+    "search_label": "Cerca progetti",
+    "search_placeholder": "Prova AI, camera, audio, canvas...",
+    "categories_aria": "Categorie progetti",
+    "games_link": "Archivio Giochi →"
+  },
+  "games_page": {
+    "title": "Archivio Giochi | Luca Gandolfi",
+    "eyebrow": "Arcade browser / indice completo",
+    "heading": "Giochi",
+    "subtitle": "Trova un gioco veloce in solitaria, un esperimento multiplayer locale, un gioco da tavolo, una simulazione o un prototipo.",
+    "browse": "Esplora i giochi",
+    "search_label": "Cerca giochi",
+    "search_placeholder": "Prova carte, puzzle, multiplayer...",
+    "categories_aria": "Categorie giochi",
+    "projects_link": "Archivio Progetti →",
+    "open_arcade": "Apri Arcade Lab",
+    "play_quotesmith": "Gioca a QuoteSmith"
+  },
+  "catalog": {
+    "back_portfolio": "← Portfolio",
+    "sort_label": "Ordina",
+    "sort_featured": "In evidenza",
+    "sort_alpha": "Alfabetico",
+    "favorites_only": "Solo preferiti",
+    "showing_favorites": "Mostro i preferiti",
+    "clear_filters": "Azzera filtri",
+    "empty": "Nessun risultato. Rimuovi un filtro o prova un’altra ricerca.",
+    "showing": "Mostrati {visible} di {total} {type}",
+    "types": {
+      "projects": "progetti",
+      "games": "giochi"
+    },
+    "categories": {
+      "all": "Tutti",
+      "ai": "AI",
+      "audio": "Audio",
+      "computer-vision": "Visione",
+      "creative": "Creativo",
+      "data": "Dati",
+      "engineering": "Ingegneria",
+      "tools": "Strumenti",
+      "games": "Giochi",
+      "quiz": "Quiz",
+      "arcade": "Arcade",
+      "action": "Azione e Arcade",
+      "multiplayer": "Multiplayer",
+      "cards": "Carte",
+      "party": "Party e Multiplayer",
+      "strategy": "Carte e Strategia",
+      "puzzle": "Puzzle e Quiz",
+      "story": "Storia",
+      "simulation": "Simulazione",
+      "accessibility": "Accessibilità",
+      "educational": "Educativo",
+      "more": "Altro"
+    }
+  },
+  "piano": {
+    "page": {
+      "title": "Piano Studio — Luca Gandolfi",
+      "heading": "Piano Studio",
+      "lead": "Metronomo, spartiti e strumenti per esercitarsi."
+    }
+  },
+  "blog": {
+    "heading": "Blog",
+    "lead": "Articoli su sviluppo web, AI e programmazione.",
+    "back": "← Torna al Portfolio",
+    "howto": "Come leggere",
+    "empty": "Nessun articolo disponibile al momento."
+  },
+  "ventures": {
+    "nav": "Costruisci con me",
+    "eyebrow": "VENTURE LAB · COSTRUISCI CON ME",
+    "title": "Dallo schizzo su tovagliolo al prodotto live",
+    "lead": "Collaboro con founder, team e brand ambiziosi per trasformare idee AI, web e hardware in prodotti reali che la gente usa e condivide.",
+    "c1Tag": "01 · Sprint 1–2 Settimane",
+    "c1Title": "Prototipo AI & Web 0→1",
+    "c1Desc": "Trasforma un’idea grezza in un prodotto AI o web cliccabile e live, pronto per utenti, demo o investitori.",
+    "c1Cta": "Configura Sprint AI →",
+    "c2Tag": "02 · Prodotto Creativo",
+    "c2Title": "Esperienza Brand & Tool Interattivo",
+    "c2Desc": "Esperienze web memorabili, demo computer-vision e tool giocabili progettati per fermare lo scroll.",
+    "c2Cta": "Configura Build Creativa →",
+    "c3Tag": "03 · HW → Cloud",
+    "c3Title": "Sistemi Embedded + AI",
+    "c3Desc": "Collega STM32, FreeRTOS, CAN/sensori e dashboard browser in tempo reale via WebBluetooth, WebSerial o WebRTC.",
+    "c3Cta": "Configura Sprint HW+Web →"
+  },
+  "blueprint": {
+    "nav": "Blueprint",
+    "eyebrow": "STUDIO PITCH INTERATTIVO",
+    "title": "Genera il blueprint del tuo progetto",
+    "lead": "Scegli cosa costruire, la fase e lo stile creativo — ottieni architettura, tempi di sprint e un brief pronto da inviare.",
+    "q1": "01. Cosa costruiamo?",
+    "q2": "02. Fase attuale",
+    "q3": "03. Energia creativa",
+    "tAi": "Prodotto AI",
+    "tHw": "Hardware + Web",
+    "tInteractive": "Tool Virale / Interattivo",
+    "tGame": "Gioco / Playable",
+    "sNapkin": "Idea su Tovagliolo",
+    "sProto": "Prototipo Funzionante",
+    "sScale": "Scaling / Advisory",
+    "vCrisp": "Essenziale Executive",
+    "vBold": "Forte e Memorabile",
+    "vChaos": "Caos Controllato",
+    "rStack": "Architettura Consigliata",
+    "rDeliv": "Risultato dello Sprint",
+    "rTwist": "Tocco Creativo Distintivo",
+    "sendCta": "Invia questo blueprint a Luca →",
+    "copyCta": "Copia brief"
   }
 }

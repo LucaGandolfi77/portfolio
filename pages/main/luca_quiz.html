@@ -5,11 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-i18n="quiz.luca.title">Quanto conosci Luca Gandolfi?</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/light-theme.css">
+  <script src="../../assets/js/theme-bootstrap.js"></script>
     <style>
         :root {
-            --bg-900: #0a1628;
-            --bg-800: #1a2940;
-            --accent: #00d4ff;
+            --bg-900: var(--c-bg);
+            --bg-800: var(--c-bg-2);
+            --accent: var(--c-accent);
             --text-main: #ffffff;
         }
         body {
@@ -129,7 +132,7 @@
             font-size: 1.8rem;
             font-weight: 800;
             margin-bottom: 10px;
-            color: #fff;
+            color: var(--c-fg);
         }
         .level-desc {
             font-size: 1.1rem;
@@ -164,5 +167,6 @@
     <meta http-equiv="refresh" content="1;url=../../projects/quizzes/../../pages/main/luca_quiz.html" />
 
     <script src="../../assets/js/quiz-enhance.js"></script>
+  <script src="../../top_buttons.js"></script>
 </body>
 </html>

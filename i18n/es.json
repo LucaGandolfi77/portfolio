@@ -11,10 +11,10 @@
     "a2s": "Juegos hechos para personas",
     "a3": "Gabinete",
     "a3s": "Libros, música y vida",
-    "s1s": "experimentos y juegos",
-    "s2s": "años aprendiendo construyendo",
-    "s3s": "mentalidad de integración",
-    "s4s": "comunicación profesional",
+    "s1s": "shipped apps, prototypes & games",
+    "s2s": "years building 0→1 products",
+    "s3s": "full-stack invention mindset",
+    "s4s": "founder & technical communication",
     "workEyebrow": "TRABAJO SELECCIONADO",
     "workTitle": "Una pequeña baraja de experimentos serios",
     "workIndex": "Abrir el índice completo de proyectos",
@@ -143,7 +143,10 @@
       "heading": "Mi vida en cómics",
       "lead": "Una línea de tiempo ilustrada y divertida de mi vida. Las imágenes aparecerán aquí — las subiré a la carpeta assets/life_comic/."
     },
-    "back": "Volver al portfolio"
+    "back": "Volver al portfolio",
+    "instructions": {
+      "upload": "Subir o explorar capítulos"
+    }
   },
   "books": {
     "page": {
@@ -259,6 +262,11 @@
       "heading": "Tráilers",
       "lead": "Selecciona un tráiler de la lista y se reproducirá en el reproductor.",
       "search": "Buscar tráilers..."
+    },
+    "page": {
+      "title": "Películas — Luca Gandolfi",
+      "heading": "Películas",
+      "lead": "Películas favoritas, tráilers y notas de cine."
     }
   },
   "page": {
@@ -347,6 +355,11 @@
       "hint": "Puedes pegar una URL de audio pública (de Suno u otro servidor) o subir un archivo local.",
       "loadUrl": "Cargar URL",
       "clear": "Limpiar"
+    },
+    "page": {
+      "title": "Música — Luca Gandolfi",
+      "heading": "Música",
+      "lead": "Playlists, grabaciones de piano y canciones favoritas."
     }
   },
   "highlights": {
@@ -1024,5 +1037,181 @@
     "advanced": "Avanzado",
     "intermediate": "Intermedio",
     "beginner": "Principiante"
+  },
+  "projects_page": {
+    "title": "Archivo de Proyectos | Luca Gandolfi",
+    "eyebrow": "Archivo de proyectos",
+    "heading": "Índice de proyectos",
+    "subtitle": "Herramientas, experimentos, sistemas visuales, IA en el navegador, audio y visión por computadora.",
+    "browse": "Explorar proyectos",
+    "search_label": "Buscar proyectos",
+    "search_placeholder": "Prueba IA, cámara, audio, canvas...",
+    "categories_aria": "Categorías de proyectos",
+    "games_link": "Archivo de Juegos →"
+  },
+  "games_page": {
+    "title": "Archivo de Juegos | Luca Gandolfi",
+    "eyebrow": "Arcade web / índice completo",
+    "heading": "Juegos",
+    "subtitle": "Encuentra un juego rápido, un multijugador local, un juego de mesa, una simulación o un prototipo.",
+    "browse": "Explorar juegos",
+    "search_label": "Buscar juegos",
+    "search_placeholder": "Prueba cartas, puzle, multijugador...",
+    "categories_aria": "Categorías de juegos",
+    "projects_link": "Archivo de Proyectos →",
+    "open_arcade": "Abrir Arcade Lab",
+    "play_quotesmith": "Jugar a QuoteSmith"
+  },
+  "catalog": {
+    "back_portfolio": "← Portfolio",
+    "sort_label": "Ordenar",
+    "sort_featured": "Destacados",
+    "sort_alpha": "Alfabético",
+    "favorites_only": "Solo favoritos",
+    "showing_favorites": "Mostrando favoritos",
+    "clear_filters": "Limpiar filtros",
+    "empty": "Sin resultados. Quita un filtro o prueba otra búsqueda.",
+    "showing": "Mostrando {visible} de {total} {type}",
+    "types": {
+      "projects": "proyectos",
+      "games": "juegos"
+    },
+    "categories": {
+      "all": "Todos",
+      "ai": "IA",
+      "audio": "Audio",
+      "computer-vision": "Visión",
+      "creative": "Creativo",
+      "data": "Datos",
+      "engineering": "Ingeniería",
+      "tools": "Herramientas",
+      "games": "Juegos",
+      "quiz": "Quiz",
+      "arcade": "Arcade",
+      "action": "Acción y Arcade",
+      "multiplayer": "Multijugador",
+      "cards": "Cartas",
+      "party": "Fiesta y Multijugador",
+      "strategy": "Cartas y Estrategia",
+      "puzzle": "Puzle y Quiz",
+      "story": "Historia",
+      "simulation": "Simulación",
+      "accessibility": "Accesibilidad",
+      "educational": "Educativo",
+      "more": "Más"
+    }
+  },
+  "piano": {
+    "page": {
+      "title": "Estudio de Piano — Luca Gandolfi",
+      "heading": "Estudio de Piano",
+      "lead": "Metrónomo, partituras y herramientas de práctica."
+    }
+  },
+  "blog": {
+    "heading": "Blog",
+    "lead": "Artículos sobre desarrollo web, IA y programación.",
+    "back": "← Volver al Portfolio",
+    "howto": "Cómo leer",
+    "empty": "Aún no hay artículos."
+  },
+  "kinect": {
+    "accuracy": "Accuracy",
+    "best": "Best",
+    "busy": "Camera is busy. Close other apps and retry.",
+    "camera": "Camera",
+    "cameraStep": "Camera",
+    "chaotic": "Chaotic",
+    "classic": "Classic",
+    "close": "Close",
+    "combo": "Combo",
+    "difficulty": "Difficulty",
+    "error": "Something went wrong",
+    "generic": "Unexpected error. Try again.",
+    "gesture": "Gesture Combo",
+    "gestureHint": "Match the gesture to collect the orb",
+    "high": "High",
+    "hintGesture": "Match the gesture to collect the orb",
+    "hintNoHands": "Show your hand to the camera",
+    "hits": "Hits",
+    "input": "Input",
+    "insecure": "A secure connection (HTTPS) is required for the camera.",
+    "loading": "Loading",
+    "low": "Low",
+    "maxCombo": "Max combo",
+    "mirror": "Mirror",
+    "misses": "Misses",
+    "mode": "Mode",
+    "model": "Hand model",
+    "modelError": "The hand model could not be loaded. Check your connection.",
+    "normal": "Normal",
+    "notfound": "No camera found on this device.",
+    "offlineText": "Reconnect to load the hand model, or play in Touch mode.",
+    "offlineTitle": "You are offline",
+    "orientation": "Rotate your device for a wider view",
+    "over": "Game over",
+    "pause": "Paused",
+    "permission": "Camera permission denied. Allow it in your browser settings.",
+    "play": "PLAY",
+    "quality": "Quality",
+    "ready": "Ready",
+    "relaxed": "Relaxed",
+    "restart": "Restart",
+    "resume": "Resume",
+    "retry": "Retry",
+    "score": "Score",
+    "sensitivity": "Sensitivity",
+    "settings": "Settings",
+    "sound": "Sound",
+    "start": "Start",
+    "subtitle": "Catch the light with your hands",
+    "time": "Time Attack",
+    "timeLeft": "Time",
+    "title": "Kinetic",
+    "touch": "Touch mode",
+    "touchHint": "Drag to move the reticle",
+    "unsupported": "This browser does not support camera tracking."
+  },
+  "ventures": {
+    "nav": "Build With Me",
+    "eyebrow": "VENTURE LAB · BUILD WITH ME",
+    "title": "From napkin sketch to live product",
+    "lead": "I partner with founders, teams, and bold brands to turn ambitious AI, web, and hardware ideas into working products people actually use and share.",
+    "c1Tag": "01 · 1–2 Week Sprint",
+    "c1Title": "0→1 AI & Web Prototype",
+    "c1Desc": "Turn a raw concept into a live, clickable, local-first AI or web product ready for users, demos, or investor pitches.",
+    "c1Cta": "Configure AI Sprint →",
+    "c2Tag": "02 · Creative Product",
+    "c2Title": "Interactive Brand & Launch Tool",
+    "c2Desc": "Unforgettable interactive web experiences, computer-vision demos, and playable tools engineered to stop the scroll.",
+    "c2Cta": "Configure Creative Build →",
+    "c3Tag": "03 · HW → Cloud",
+    "c3Title": "Embedded + AI Systems",
+    "c3Desc": "Bridge STM32, FreeRTOS, CAN/sensors, and real-time browser control panels via WebBluetooth, WebSerial, or WebRTC.",
+    "c3Cta": "Configure HW+Web Sprint →"
+  },
+  "blueprint": {
+    "nav": "Blueprint",
+    "eyebrow": "INTERACTIVE PITCH STUDIO",
+    "title": "Build your instant project blueprint",
+    "lead": "Pick what we’re building, your stage, and the creative vibe — get a tailored architecture, sprint timeline, and a ready-to-send brief.",
+    "q1": "01. What are we building?",
+    "q2": "02. Current stage",
+    "q3": "03. Creative energy",
+    "tAi": "AI Product",
+    "tHw": "Hardware + Web",
+    "tInteractive": "Viral / Interactive Tool",
+    "tGame": "Playable / Game",
+    "sNapkin": "Napkin Idea",
+    "sProto": "Working Prototype",
+    "sScale": "Scaling / Advisory",
+    "vCrisp": "Executive Crisp",
+    "vBold": "Bold & Memorable",
+    "vChaos": "Controlled Chaos",
+    "rStack": "Suggested Architecture",
+    "rDeliv": "Sprint Deliverable",
+    "rTwist": "Signature Creative Twist",
+    "sendCta": "Send this blueprint to Luca →",
+    "copyCta": "Copy brief"
   }
 }

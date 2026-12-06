@@ -11,6 +11,15 @@
   };
   const labels = { all: 'All', ai: 'AI', audio: 'Audio', 'computer-vision': 'Vision', creative: 'Creative', data: 'Data', engineering: 'Engineering', tools: 'Tools', games: 'Games', quiz: 'Quiz', arcade: 'Arcade', action: 'Action', multiplayer: 'Multiplayer', cards: 'Cards', party: 'Party', strategy: 'Strategy', puzzle: 'Puzzle', story: 'Story', simulation: 'Simulation', accessibility: 'Accessibility', educational: 'Educational' };
 
+  function tr(key, fallback) {
+    const t = root.translations && root.translations.catalog;
+    if (!t) return fallback;
+    const parts = key.split('.');
+    let v = t;
+    for (const p of parts) { if (v && typeof v === 'object' && p in v) v = v[p]; else return fallback; }
+    return typeof v === 'string' ? v : fallback;
+  }
+
   /* The arcade has many small categories: on its filter bar they are
      gathered into a few families (the cards keep their own category). */
   const FAMILIES = {
@@ -197,7 +206,7 @@
     // negli altri cataloghi (es. games) i quiz sono giochi veri e restano card singole.
     if ((rootEl.dataset.catalog || '') !== 'projects') {
       const view = shelves();
-      grid.innerHTML = view.html || '<div class="catalog-empty">No matching items. Clear a filter or try another search.</div>';
+      grid.innerHTML = view.html || `<div class="catalog-empty">${escapeHtml(tr('empty', 'No matching items. Clear a filter or try another search.'))}</div>`;
       const status = rootEl.querySelector('[data-catalog-status]');
       if (status) status.textContent = view.status;
       const archive = grid.querySelector('.catalog-archive:not([data-forced])');
@@ -240,7 +249,7 @@
       : withMeta(entry.item, card(entry.item, i))).join('')
       : (archivedMatched.length
         ? ''
-        : '<div class="catalog-empty">No matching items. Clear a filter or try another search.</div>');
+        : `<div class="catalog-empty">${escapeHtml(tr('empty', 'No matching items. Clear a filter or try another search.'))}</div>`);
     if (archivedMatched.length) {
       const forced = Boolean(state.query || state.favoritesOnly);
       html += `<details class="catalog-archive"${forced || state.archiveOpen ? ' open' : ''}${forced ? ' data-forced' : ''}>
@@ -255,7 +264,11 @@
     const visibleCount = restMatched.length + childrenMatched.length + (hubMatched ? 1 : 0);
     const totalCount = rest.length + children.length + (hub ? 1 : 0);
     const status = rootEl.querySelector('[data-catalog-status]');
-    if (status) status.textContent = `Showing ${visibleCount} of ${totalCount} ${rootEl.dataset.catalog}`;
+    const catName = tr(`types.${rootEl.dataset.catalog}`, rootEl.dataset.catalog);
+    if (status) status.textContent = tr('showing', 'Showing {visible} of {total} {type}')
+      .replace('{visible}', visibleCount)
+      .replace('{total}', totalCount)
+      .replace('{type}', catName);
     bindFavorites(rootEl);
   }
   function renderFilters() {
@@ -263,9 +276,9 @@
     const fam = families();
     const present = new Set(getItems().map(familyOf));
     const used = fam ? fam.filter(([id]) => present.has(id)).map(([id]) => id) : [...present];
-    const name = (id) => (fam && fam.find(([f]) => f === id)?.[1]) || labels[id] || id;
+    const name = (id) => tr(`categories.${id}`, (fam && fam.find(([f]) => f === id)?.[1]) || labels[id] || id);
     const filters = rootEl.querySelector('[data-catalog-filters]');
-    filters.innerHTML = ['all', ...used].map((category) => `<button class="catalog-filter" type="button" data-category="${category}" aria-pressed="${state.category === category}">${name(category)}</button>`).join('');
+    filters.innerHTML = ['all', ...used].map((category) => `<button class="catalog-filter" type="button" data-category="${category}" aria-pressed="${state.category === category}">${escapeHtml(name(category))}</button>`).join('');
     filters.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => { state.category = button.dataset.category; renderFilters(); render(); }));
   }
   function init() {
@@ -274,10 +287,17 @@
     const sort = rootEl.querySelector('[data-catalog-sort]');
     const favorites = rootEl.querySelector('[data-catalog-favorites]');
     const clear = rootEl.querySelector('[data-catalog-clear]');
+    const updateFavText = () => {
+      if (!favorites) return;
+      favorites.textContent = state.favoritesOnly
+        ? tr('showing_favorites', 'Showing favorites')
+        : tr('favorites_only', 'Favorites only');
+    };
     search?.addEventListener('input', () => { state.query = search.value.trim().toLowerCase(); render(); });
     sort?.addEventListener('change', () => { state.sort = sort.value; render(); });
-    favorites?.addEventListener('click', () => { state.favoritesOnly = !state.favoritesOnly; favorites.setAttribute('aria-pressed', String(state.favoritesOnly)); favorites.textContent = state.favoritesOnly ? 'Showing favorites' : 'Favorites only'; render(); });
-    clear?.addEventListener('click', () => { state.query = ''; state.category = 'all'; state.sort = 'featured'; state.favoritesOnly = false; if (search) search.value = ''; if (sort) sort.value = 'featured'; if (favorites) { favorites.setAttribute('aria-pressed', 'false'); favorites.textContent = 'Favorites only'; } state.archiveOpen = false; renderFilters(); render(); });
+    favorites?.addEventListener('click', () => { state.favoritesOnly = !state.favoritesOnly; favorites.setAttribute('aria-pressed', String(state.favoritesOnly)); updateFavText(); render(); });
+    clear?.addEventListener('click', () => { state.query = ''; state.category = 'all'; state.sort = 'featured'; state.favoritesOnly = false; if (search) search.value = ''; if (sort) sort.value = 'featured'; if (favorites) { favorites.setAttribute('aria-pressed', 'false'); updateFavText(); } state.archiveOpen = false; renderFilters(); render(); });
+    root.addEventListener('portfolio:langchange', () => { updateFavText(); renderFilters(); render(); });
     renderFilters(); render();
   }
   root.Catalog = { init, render };

@@ -29,14 +29,17 @@
   
   <title>Blog — Luca Gandolfi | Articoli su Web Development e Programmazione</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/light-theme.css">
+  <script src="../../assets/js/theme-bootstrap.js"></script>
   <style>
     :root {
-      --bg-900: #0a1628;
+      --bg-900: var(--c-bg);
       --bg-800: #111d33;
       --bg-700: #1a2940;
-      --accent: #00d4ff;
+      --accent: var(--c-accent);
       --accent-dim: rgba(0,212,255,0.15);
-      --muted: #64c8ff;
+      --muted: var(--c-muted);
       --card-bg: rgba(26,41,64,0.55);
       --glass: rgba(10,22,40,0.92);
       --border: rgba(100,200,255,0.08);
@@ -1147,5 +1150,6 @@ First Mate Luca</code></pre>
       renderPosts(allPosts);
     })();
   </script>
+  <script src="../../top_buttons.js"></script>
 </body>
 </html>

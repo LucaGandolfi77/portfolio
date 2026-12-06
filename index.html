@@ -86,6 +86,7 @@
     <link href="./assets/css/light-theme.css" rel="stylesheet" />
     <link href="./assets/css/home-components.css" rel="stylesheet" />
     <link href="./assets/css/style-engine.css" rel="stylesheet" />
+    <link href="./assets/css/entrepreneur-layer.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
     <!-- Stile e tema PRIMA del primo paint.
          Stile: ?style=<nome> nell'URL, poi la scelta salvata, poi "classic".
@@ -306,6 +307,14 @@
                 <span class="icon">🛒</span>
                 <span data-i18n="nav.shop">Shop</span>
             </a>
+            <a class="nav-link" href="#ventures">
+                <span class="icon">⚡</span>
+                <span data-i18n="ventures.nav">Build With Me</span>
+            </a>
+            <a class="nav-link" href="#blueprint">
+                <span class="icon">🧭</span>
+                <span data-i18n="blueprint.nav">Blueprint</span>
+            </a>
             <a class="nav-link" href="#testimonials">
                 <span class="icon">💬</span>
                 <span data-i18n="nav.testimonials">Testimonials</span>
@@ -391,10 +400,10 @@
             </div>
         </section>
         <section class="proof-strip" aria-label="Professional snapshot">
-            <div><strong>50+</strong><span data-i18n="home.s1s">experiments and games</span></div>
-            <div><strong>10+</strong><span data-i18n="home.s2s">years learning by building</span></div>
-            <div><strong>HW / SW</strong><span data-i18n="home.s3s">integration mindset</span></div>
-            <div><strong>IT / EN</strong><span data-i18n="home.s4s">professional communication</span></div>
+            <div><strong>250+</strong><span data-i18n="home.s1s">shipped apps, prototypes &amp; games</span></div>
+            <div><strong>10+</strong><span data-i18n="home.s2s">years building 0→1 products</span></div>
+            <div><strong>HW / AI / Web</strong><span data-i18n="home.s3s">full-stack invention mindset</span></div>
+            <div><strong>IT / EN</strong><span data-i18n="home.s4s">founder &amp; technical communication</span></div>
         </section>
         <section class="section showcase-section" data-section="" id="selected-work" aria-labelledby="selected-work-title">
             <div class="section-heading-row">
@@ -920,6 +929,101 @@
             </div>
 
         </div>
+        <!-- Venture Lab / Productized Offers -->
+        <section class="section visible" data-section="" id="ventures" aria-labelledby="ventures-title">
+            <p class="eyebrow" data-i18n="ventures.eyebrow">VENTURE LAB · BUILD WITH ME</p>
+            <h2 class="section-title" id="ventures-title" data-i18n="ventures.title">From napkin sketch to live product</h2>
+            <p class="section-lead" data-i18n="ventures.lead">I partner with founders, teams, and bold brands to turn ambitious AI, web, and hardware ideas into working products people actually use and share.</p>
+            <div class="ventures-grid">
+                <article class="venture-card">
+                    <span class="venture-card__tag" data-i18n="ventures.c1Tag">01 · 1–2 Week Sprint</span>
+                    <h3 data-i18n="ventures.c1Title">0→1 AI &amp; Web Prototype</h3>
+                    <p data-i18n="ventures.c1Desc">Turn a raw concept into a live, clickable, local-first AI or web product ready for users, demos, or investor pitches.</p>
+                    <div class="venture-card__meta"><span>WebGPU / AI</span><span>FastAPI / JS</span><span>Live URL</span></div>
+                    <div class="venture-card__cta">
+                        <a class="btn btn-ghost" href="#blueprint" data-bp-preset="ai" data-i18n="ventures.c1Cta">Configure AI Sprint →</a>
+                    </div>
+                </article>
+                <article class="venture-card">
+                    <span class="venture-card__tag" data-i18n="ventures.c2Tag">02 · Creative Product</span>
+                    <h3 data-i18n="ventures.c2Title">Interactive Brand &amp; Launch Tool</h3>
+                    <p data-i18n="ventures.c2Desc">Unforgettable interactive web experiences, computer-vision demos, and playable tools engineered to stop the scroll.</p>
+                    <div class="venture-card__meta"><span>Canvas / 3D</span><span>Vision / Audio</span><span>High Shareability</span></div>
+                    <div class="venture-card__cta">
+                        <a class="btn btn-ghost" href="#blueprint" data-bp-preset="interactive" data-i18n="ventures.c2Cta">Configure Creative Build →</a>
+                    </div>
+                </article>
+                <article class="venture-card">
+                    <span class="venture-card__tag" data-i18n="ventures.c3Tag">03 · HW → Cloud</span>
+                    <h3 data-i18n="ventures.c3Title">Embedded + AI Systems</h3>
+                    <p data-i18n="ventures.c3Desc">Bridge STM32, FreeRTOS, CAN/sensors, and real-time browser control panels via WebBluetooth, WebSerial, or WebRTC.</p>
+                    <div class="venture-card__meta"><span>Embedded C/C++</span><span>FreeRTOS</span><span>Web Control</span></div>
+                    <div class="venture-card__cta">
+                        <a class="btn btn-ghost" href="#blueprint" data-bp-preset="hardware" data-i18n="ventures.c3Cta">Configure HW+Web Sprint →</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+        <!-- Interactive Project Blueprint Generator -->
+        <section class="section visible" data-section="" id="blueprint" aria-labelledby="blueprint-title">
+            <p class="eyebrow" data-i18n="blueprint.eyebrow">INTERACTIVE PITCH STUDIO</p>
+            <h2 class="section-title" id="blueprint-title" data-i18n="blueprint.title">Build your instant project blueprint</h2>
+            <p class="section-lead" data-i18n="blueprint.lead">Pick what we’re building, your stage, and the creative vibe — get a tailored architecture, sprint timeline, and a ready-to-send brief.</p>
+            <div class="blueprint-shell">
+                <div class="blueprint-controls">
+                    <div class="blueprint-group">
+                        <span class="blueprint-group__label" data-i18n="blueprint.q1">01. What are we building?</span>
+                        <div class="blueprint-pills">
+                            <button type="button" class="bp-pill" data-bp-group="type" data-bp-value="ai" aria-pressed="true" data-i18n="blueprint.tAi">AI Product</button>
+                            <button type="button" class="bp-pill" data-bp-group="type" data-bp-value="hardware" aria-pressed="false" data-i18n="blueprint.tHw">Hardware + Web</button>
+                            <button type="button" class="bp-pill" data-bp-group="type" data-bp-value="interactive" aria-pressed="false" data-i18n="blueprint.tInteractive">Viral / Interactive Tool</button>
+                            <button type="button" class="bp-pill" data-bp-group="type" data-bp-value="game" aria-pressed="false" data-i18n="blueprint.tGame">Playable / Game</button>
+                        </div>
+                    </div>
+                    <div class="blueprint-group">
+                        <span class="blueprint-group__label" data-i18n="blueprint.q2">02. Current stage</span>
+                        <div class="blueprint-pills">
+                            <button type="button" class="bp-pill" data-bp-group="stage" data-bp-value="napkin" aria-pressed="true" data-i18n="blueprint.sNapkin">Napkin Idea</button>
+                            <button type="button" class="bp-pill" data-bp-group="stage" data-bp-value="prototype" aria-pressed="false" data-i18n="blueprint.sProto">Working Prototype</button>
+                            <button type="button" class="bp-pill" data-bp-group="stage" data-bp-value="scale" aria-pressed="false" data-i18n="blueprint.sScale">Scaling / Advisory</button>
+                        </div>
+                    </div>
+                    <div class="blueprint-group">
+                        <span class="blueprint-group__label" data-i18n="blueprint.q3">03. Creative energy</span>
+                        <div class="blueprint-pills">
+                            <button type="button" class="bp-pill" data-bp-group="vibe" data-bp-value="crisp" aria-pressed="false" data-i18n="blueprint.vCrisp">Executive Crisp</button>
+                            <button type="button" class="bp-pill" data-bp-group="vibe" data-bp-value="bold" aria-pressed="true" data-i18n="blueprint.vBold">Bold &amp; Memorable</button>
+                            <button type="button" class="bp-pill" data-bp-group="vibe" data-bp-value="chaos" aria-pressed="false" data-i18n="blueprint.vChaos">Controlled Chaos</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="blueprint-output" aria-live="polite">
+                    <div class="blueprint-output__head">
+                        <span class="blueprint-output__code" data-bp-out="code">BP-01 / AI PRODUCT</span>
+                        <span class="blueprint-output__eta" data-bp-out="eta">7–10 days · 0→1 Spike</span>
+                    </div>
+                    <h3 class="blueprint-output__title" data-bp-out="title">Local-First AI Product Sprint</h3>
+                    <div class="blueprint-output__rows">
+                        <div class="blueprint-row">
+                            <strong data-i18n="blueprint.rStack">Suggested Architecture</strong>
+                            <span data-bp-out="stack"></span>
+                        </div>
+                        <div class="blueprint-row">
+                            <strong data-i18n="blueprint.rDeliv">Sprint Deliverable</strong>
+                            <span data-bp-out="deliverable"></span>
+                        </div>
+                        <div class="blueprint-row">
+                            <strong data-i18n="blueprint.rTwist">Signature Creative Twist</strong>
+                            <span data-bp-out="twist"></span>
+                        </div>
+                    </div>
+                    <div class="blueprint-actions">
+                        <a class="btn btn-primary" data-bp-mail href="mailto:luca.gandolfi7@hotmail.com" data-i18n="blueprint.sendCta">Send this blueprint to Luca →</a>
+                        <button type="button" class="btn btn-ghost" data-bp-copy data-i18n="blueprint.copyCta">Copy brief</button>
+                    </div>
+                </div>
+            </div>
+        </section>
         <!-- A compact final invitation for people who reached the end. -->
         <section class="closing-cta section visible dot-host" data-section="" aria-labelledby="closing-title">
             <div class="dot-scene" data-dot-scene="cube" aria-hidden="true"></div>
@@ -1172,6 +1276,7 @@
     <script defer src="./assets/js/cookies.js"></script>
     <script defer src="./assets/js/style-engine.js"></script>
     <script defer src="./assets/js/reference-scene.js"></script>
+    <script defer src="./assets/js/entrepreneur-layer.js"></script>
 </body>
 
 </html>

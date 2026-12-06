@@ -26,19 +26,35 @@ if (!document.getElementById('site-top-bar')) {
 
     const style = document.createElement('style');
     style.textContent = `
-      #site-top-bar { position: fixed; top: 0; left: 0; right: 0; height: ${BAR_HEIGHT}px; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: linear-gradient(135deg, rgba(179,232,54,0.12), rgba(124,191,31,0.06)); color: #b3e836; z-index: 9999; box-shadow: 0 1px 12px rgba(179,232,54,0.1), 0 0 0 1px rgba(179,232,54,0.05) inset; backdrop-filter: blur(12px); border-bottom: 1px solid rgba(179,232,54,0.15); }
+      #site-top-bar { position: fixed; top: 0; left: 0; right: 0; height: ${BAR_HEIGHT}px; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: color-mix(in srgb, var(--c-bg, #0a0d0b) 84%, var(--c-accent, #b3e836) 16%); color: var(--c-accent, #b3e836); z-index: 9999; box-shadow: 0 1px 12px color-mix(in srgb, var(--c-accent, #b3e836) 12%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid color-mix(in srgb, var(--c-accent, #b3e836) 22%, transparent); }
       #site-top-bar .site-top-left, #site-top-bar .site-top-right { display:flex; align-items:center; gap:8px; }
-      #site-top-bar .tb { padding: 8px 14px; border-radius: 10px; font-weight:700; border: 1px solid rgba(179,232,54,0.15); cursor: pointer; background: rgba(179,232,54,0.06); color: #b3e836; transition: all 0.3s ease; backdrop-filter: blur(4px); }
-      #site-top-bar .tb:hover { background: rgba(179,232,54,0.15); border-color: rgba(179,232,54,0.3); box-shadow: 0 0 10px rgba(179,232,54,0.2); }
+      #site-top-bar .tb { padding: 5px 11px; border-radius: var(--radius-s, 8px); font-weight:700; font-size: 13px; line-height: 1.2; border: 1px solid color-mix(in srgb, var(--c-accent, #b3e836) 24%, transparent); cursor: pointer; background: color-mix(in srgb, var(--c-accent, #b3e836) 10%, transparent); color: var(--c-accent, #b3e836); transition: all 0.2s ease; backdrop-filter: blur(4px); }
+      #site-top-bar .tb:hover { background: color-mix(in srgb, var(--c-accent, #b3e836) 20%, transparent); border-color: color-mix(in srgb, var(--c-accent, #b3e836) 45%, transparent); }
       body { --site-top-bar-height: ${BAR_HEIGHT}px; }
-      #site-top-bar::after { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,#b3e836,#7cbf1f,#b3e836,transparent); background-size:200% 100%; animation:topbar-shimmer 3s linear infinite; opacity:0.7; }
+      #site-top-bar::after { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--c-accent, #b3e836),var(--c-accent-strong, #7cbf1f),var(--c-accent, #b3e836),transparent); background-size:200% 100%; animation:topbar-shimmer 3s linear infinite; opacity:0.75; }
       @keyframes topbar-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
-      [data-theme="light"] #site-top-bar { background: linear-gradient(135deg, rgba(75,125,28,0.1), rgba(124,191,31,0.05)); color: #4b7d1c; border-bottom-color: rgba(75,125,28,0.15); box-shadow: 0 1px 12px rgba(75,125,28,0.08), 0 0 0 1px rgba(75,125,28,0.04) inset; }
-      [data-theme="light"] #site-top-bar .tb { background: rgba(75,125,28,0.06); color: #4b7d1c; border-color: rgba(75,125,28,0.12); }
-      [data-theme="light"] #site-top-bar .tb:hover { background: rgba(75,125,28,0.15); border-color: rgba(75,125,28,0.3); color: #38601a; box-shadow: 0 0 10px rgba(75,125,28,0.15); }
-      [data-theme="light"] #site-top-bar::after { background: linear-gradient(90deg, transparent, #4b7d1c, #38601a, #4b7d1c, transparent); }
-      [data-theme="light"] #site-top-bar select { background: rgba(75,125,28,0.06); border-color: rgba(75,125,28,0.12); color: #4b7d1c; }
+      [data-theme="light"] #site-top-bar { background: color-mix(in srgb, var(--c-bg, #f6f7f3) 90%, var(--c-accent, #3d6a10) 10%); color: var(--c-accent, #3d6a10); border-bottom-color: color-mix(in srgb, var(--c-accent, #3d6a10) 20%, transparent); }
+      [data-theme="light"] #site-top-bar .tb { background: color-mix(in srgb, var(--c-accent, #3d6a10) 8%, transparent); color: var(--c-accent, #3d6a10); border-color: color-mix(in srgb, var(--c-accent, #3d6a10) 20%, transparent); }
+      [data-theme="light"] #site-top-bar .tb:hover { background: color-mix(in srgb, var(--c-accent, #3d6a10) 16%, transparent); border-color: color-mix(in srgb, var(--c-accent, #3d6a10) 40%, transparent); }
+      [data-theme="light"] #site-top-bar select { background: color-mix(in srgb, var(--c-surface, #ffffff) 85%, transparent); border-color: color-mix(in srgb, var(--c-accent, #3d6a10) 22%, transparent); color: var(--c-accent, #3d6a10); }
     `;
+
+    // Sync saved theme if theme-bootstrap.js was not loaded in <head>
+    try {
+      const savedStyle = localStorage.getItem('portfolio-style');
+      const fixedLight = savedStyle === 'business' || savedStyle === 'newspaper' || savedStyle === 'fashion';
+      const fixedDark = savedStyle === 'glass' || savedStyle === 'terminal' || savedStyle === 'arcade';
+      if (!document.documentElement.hasAttribute('data-style') && savedStyle && savedStyle !== 'classic' && savedStyle !== 'desktop') {
+        document.documentElement.setAttribute('data-style', savedStyle);
+      }
+      if (fixedLight) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else if (fixedDark) {
+        document.documentElement.removeAttribute('data-theme');
+      } else if (localStorage.getItem('theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    } catch (e) {}
 
     // Create a fresh exit button (don't reuse existing DOM nodes to avoid leftover event listeners)
     if (document.getElementById('siteExitBtn')) {
@@ -117,13 +133,22 @@ if (!document.getElementById('site-top-bar')) {
       return false;
     }
 
+    function resolveKey(obj, key) {
+      if (!obj || !key) return null;
+      const parts = key.split('.');
+      let value = obj;
+      for (const p of parts) {
+        if (value && typeof value === 'object' && p in value) value = value[p];
+        else return null;
+      }
+      return value;
+    }
+
     function applyTranslations() {
       if (!window.translations) return;
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
-        const parts = key.split('.');
-        let value = window.translations;
-        for (const p of parts) { if (value && typeof value === 'object') value = value[p]; else { value = null; break; } }
+        const value = resolveKey(window.translations, key);
         if (value === null || value === undefined) return;
 
         // Special handling for common attributes
@@ -146,9 +171,56 @@ if (!document.getElementById('site-top-bar')) {
         // fallback: set textContent
         el.textContent = value;
       });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const value = resolveKey(window.translations, el.getAttribute('data-i18n-placeholder'));
+        if (value !== null && value !== undefined) el.setAttribute('placeholder', value);
+      });
+      document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+        const value = resolveKey(window.translations, el.getAttribute('data-i18n-aria-label'));
+        if (value !== null && value !== undefined) el.setAttribute('aria-label', value);
+      });
+      try {
+        window.dispatchEvent(new CustomEvent('portfolio:langchange', {
+          detail: { lang: getLang(), translations: window.translations }
+        }));
+      } catch (e) {}
     }
 
-    function updateLangUI(){ const v = getLang() || 'en'; try { langSelect.value = v; } catch(e){} loadTranslations(v); }
+    function updateLangUI() {
+      const v = getLang() || 'en';
+      try { langSelect.value = v; } catch(e){}
+      document.documentElement.setAttribute('lang', v);
+      document.documentElement.setAttribute('dir', (v === 'ar' || v === 'he') ? 'rtl' : 'ltr');
+      loadTranslations(v);
+    }
+
+    // Theme toggle button for Classic style (hidden when a fixed-theme style is active)
+    const activeStyle = document.documentElement.getAttribute('data-style');
+    if (!activeStyle || activeStyle === 'classic') {
+      const themeBtn = document.createElement('button');
+      themeBtn.id = 'siteThemeToggle';
+      themeBtn.className = 'tb';
+      themeBtn.type = 'button';
+      const syncThemeBtn = () => {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        themeBtn.textContent = isLight ? '🌙' : '☀️';
+        themeBtn.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+        themeBtn.title = isLight ? 'Dark theme' : 'Light theme';
+      };
+      themeBtn.addEventListener('click', () => {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        if (isLight) {
+          document.documentElement.removeAttribute('data-theme');
+          try { localStorage.setItem('theme', 'dark'); } catch (e) {}
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+          try { localStorage.setItem('theme', 'light'); } catch (e) {}
+        }
+        syncThemeBtn();
+      });
+      syncThemeBtn();
+      right.appendChild(themeBtn);
+    }
 
     left.appendChild(exitBtn);
     right.appendChild(langSelect);

@@ -11,27 +11,31 @@
     <meta property="og:description" content="Explore books, categories, and favorite readings from Luca Gandolfi.">
     <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/pages/main/books.html">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/light-theme.css">
+  <script src="../../assets/js/theme-bootstrap.js"></script>
     <style>
-        :root{--paper-bg:#f5ead0;--accent:#8b5e34;--muted:#7b5a3c;--glass:rgba(255,255,255,0.6)}
-        html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--paper-bg);color:#2b2b2b}
+        :root{--paper-bg:#f5ead0;--accent:#8b5e34;--muted:#7b5a3c;--glass:rgba(255,255,255,0.6);--ink:#2b2b2b;--card-surface:rgba(255,255,255,0.85);--wrap-surface:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.55));--acc-title:#3a2b22;--acc-preview:#6b5b4a;--card-border:rgba(0,0,0,0.06)}
+        :root:not([data-theme="light"]){--paper-bg:var(--c-bg);--accent:var(--c-accent);--muted:var(--c-muted);--glass:var(--c-surface);--ink:var(--c-fg);--card-surface:color-mix(in srgb,var(--c-surface) 92%,transparent);--wrap-surface:color-mix(in srgb,var(--c-bg-2) 88%,transparent);--acc-title:var(--c-fg);--acc-preview:var(--c-muted);--card-border:var(--c-line)}
+        html,body{height:100%;margin:0;font-family:var(--f-body,Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif);background:var(--paper-bg);color:var(--ink)}
         /* subtle paper texture using SVG data URI */
         body::before{
             content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.02) 0.6px, transparent 0.6px);
             background-size:100% 24px, 6px 6px;opacity:0.6;
         }
-        .wrap{position:relative;z-index:1;max-width:1000px;margin:36px auto;padding:28px;background:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.55));border-radius:12px;box-shadow:0 10px 30px rgba(16,16,16,0.08)}
+        .wrap{position:relative;z-index:1;max-width:1000px;margin:36px auto;padding:28px;background:var(--wrap-surface);border:1px solid var(--card-border);border-radius:var(--radius-m,12px);box-shadow:0 10px 30px rgba(0,0,0,0.12)}
         a.back{display:inline-flex;align-items:center;gap:8px;color:var(--accent);text-decoration:none;margin-bottom:12px;font-weight:600}
         h1{margin:6px 0 10px;font-size:2rem;color:var(--accent)}
         p.lead{margin-bottom:18px;color:var(--muted)}
 
         /* Accordion */
         .accordion{display:grid;gap:12px}
-        .acc-item{border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,0.06);background:rgba(255,255,255,0.85)}
+        .acc-item{border-radius:10px;overflow:hidden;border:1px solid var(--card-border);background:var(--card-surface)}
         .acc-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer}
         .acc-header button{all:unset;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer}
-        .acc-title{font-weight:700;color:#3a2b22}
-        .acc-preview{color:#6b5b4a;font-size:0.95rem}
-        .caret{transition:transform 0.25s ease;color:#7a5a3b}
+        .acc-title{font-weight:700;color:var(--acc-title)}
+        .acc-preview{color:var(--acc-preview);font-size:0.95rem}
+        .caret{transition:transform 0.25s ease;color:var(--accent)}
         .acc-content{padding:0 16px;max-height:0;overflow:hidden;transition:max-height 0.35s ease;padding-bottom:0}
         .acc-content.open{padding:12px 16px 18px}
         .book-list{display:grid;gap:8px}

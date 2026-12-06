@@ -101,3 +101,136 @@ h1, h2, h3, .title, .section-title {
 .style-deco {
   display: none;
 }
+
+/* --- Token palette per gli stili della home (propagati anche alle sottopagine).
+   Desktop (LucaOS) resta isolato in assets/css/styles/desktop.css. --- */
+:root[data-style="business"] {
+  --c-bg: #f8fafc;
+  --c-bg-2: #eef2f7;
+  --c-surface: #ffffff;
+  --c-fg: #0f172a;
+  --c-fg-soft: #1e293b;
+  --c-muted: #475569;
+  --c-accent: #1e3a5f;
+  --c-accent-strong: #1d4ed8;
+  --c-accent-soft: #1d4ed8;
+  --c-on-accent: #ffffff;
+  --c-line: #cbd5e1;
+  --f-display: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --m-dur: 0.22s;
+  --m-ease: ease-out;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 12px;
+  --radius-pill: 8px;
+}
+
+:root[data-style="glass"] {
+  --c-bg: #0a0d18;
+  --c-bg-2: #0d1222;
+  --c-surface: #1a2033;
+  --c-fg: #f2f5fb;
+  --c-fg-soft: #d6dceb;
+  --c-muted: #aab3c8;
+  --c-accent: #c6f25a;
+  --c-accent-strong: #22d3ee;
+  --c-accent-soft: #d9f99d;
+  --c-on-accent: #0a0d18;
+  --c-line: color-mix(in srgb, #ffffff 16%, transparent);
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --m-dur: 0.42s;
+  --m-ease: cubic-bezier(.34, 1.56, .64, 1);
+  --radius-s: 14px;
+  --radius-m: 22px;
+  --radius-l: 28px;
+}
+
+:root[data-style="terminal"] {
+  --c-bg: #050805;
+  --c-bg-2: #070b07;
+  --c-surface: #0b120b;
+  --c-fg: #c9f7b0;
+  --c-fg-soft: #b3e0a0;
+  --c-muted: #86b673;
+  --c-accent: #b3e836;
+  --c-accent-strong: #7cbf1f;
+  --c-accent-soft: #d4f78a;
+  --c-on-accent: #050805;
+  --c-line: #1d3a1a;
+  --f-display: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --m-dur: 0.16s;
+  --m-ease: linear;
+  --radius-s: 2px;
+  --radius-m: 2px;
+  --radius-l: 2px;
+  --radius-pill: 2px;
+}
+
+:root[data-style="arcade"] {
+  --c-bg: #1b1036;
+  --c-bg-2: #160c2e;
+  --c-surface: #2a1a52;
+  --c-fg: #fff6e0;
+  --c-fg-soft: #efe3ff;
+  --c-muted: #cdbcf2;
+  --c-accent: #ffd23f;
+  --c-accent-strong: #ff5d8f;
+  --c-accent-soft: #7cf7d4;
+  --c-on-accent: #1b1036;
+  --c-line: #000000;
+  --f-display: "Press Start 2P", ui-monospace, monospace;
+  --f-body: "VT323", ui-monospace, monospace;
+  --m-dur: 0.3s;
+  --m-ease: steps(4, end);
+  --radius-s: 0px;
+  --radius-m: 0px;
+  --radius-l: 0px;
+  --radius-pill: 0px;
+}
+
+:root[data-style="newspaper"] {
+  --c-bg: #f3efe6;
+  --c-bg-2: #ece6d9;
+  --c-surface: #faf7f0;
+  --c-fg: #1c1a17;
+  --c-fg-soft: #2e2a25;
+  --c-muted: #5d574d;
+  --c-accent: #8a1c1c;
+  --c-accent-strong: #6d1414;
+  --c-accent-soft: #8a1c1c;
+  --c-on-accent: #faf7f0;
+  --c-line: #1c1a17;
+  --f-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --f-body: "Source Serif 4", Georgia, serif;
+  --m-dur: 0.7s;
+  --m-ease: cubic-bezier(.16, 1, .3, 1);
+  --radius-s: 0px;
+  --radius-m: 0px;
+  --radius-l: 0px;
+  --radius-pill: 0px;
+}
+
+:root[data-style="fashion"] {
+  --c-bg: #fbf8f6;
+  --c-bg-2: #f5efec;
+  --c-surface: #ffffff;
+  --c-fg: #0b0b0b;
+  --c-fg-soft: #1f1d1e;
+  --c-muted: #5d5559;
+  --c-accent: #be185d;
+  --c-accent-strong: #9d174d;
+  --c-accent-soft: #be185d;
+  --c-on-accent: #ffffff;
+  --c-line: #0b0b0b;
+  --f-display: "Bodoni Moda", Didot, "Bodoni 72", Georgia, serif;
+  --f-body: "Jost", Futura, "Century Gothic", system-ui, sans-serif;
+  --m-dur: 0.9s;
+  --m-ease: cubic-bezier(.22, 1, .36, 1);
+  --radius-s: 0px;
+  --radius-m: 0px;
+  --radius-l: 0px;
+  --radius-pill: 0px;
+}
