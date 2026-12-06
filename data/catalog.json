@@ -325,10 +325,10 @@
       "id": "arrowmatic",
       "type": "game",
       "title": "Arrowmatic",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-07",
       "url": "games/arrowmatic/index.html",
       "dir": "games/arrowmatic",
       "source": "games/arrowmatic/package.json",
@@ -1273,6 +1273,26 @@
       "pwa": {
         "manifest": "games/goose/manifest.webmanifest",
         "serviceWorker": "games/goose/sw.js"
+      }
+    },
+    {
+      "id": "grimm-cenere-e-briciole",
+      "type": "game",
+      "title": "GRIMM: Cenere e Briciole",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-06",
+      "url": "games/grimm-cenere-e-briciole/index.html",
+      "dir": "games/grimm-cenere-e-briciole",
+      "source": "games/grimm-cenere-e-briciole/version.json",
+      "readme": "games/grimm-cenere-e-briciole/README.md",
+      "changelog": "games/grimm-cenere-e-briciole/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/grimm-cenere-e-briciole/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/grimm-cenere-e-briciole/manifest.webmanifest",
+        "serviceWorker": "games/grimm-cenere-e-briciole/sw.js"
       }
     },
     {
@@ -3270,6 +3290,26 @@
       "pwa": {
         "manifest": "projects/alcohol-tracker/manifest.webmanifest",
         "serviceWorker": "projects/alcohol-tracker/sw.js"
+      }
+    },
+    {
+      "id": "anna-karenina-film",
+      "type": "project",
+      "title": "NEVE E FERRO",
+      "version": "1.1.0",
+      "status": "final-cut",
+      "statusLabel": "Final cut",
+      "updated": "2026-12-06",
+      "url": "projects/anna-karenina-film/",
+      "dir": "projects/anna-karenina-film",
+      "source": "projects/anna-karenina-film/package.json",
+      "readme": "projects/anna-karenina-film/README.md",
+      "changelog": "projects/anna-karenina-film/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/anna-karenina-film/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "projects/anna-karenina-film/public/manifest.webmanifest",
+        "serviceWorker": null
       }
     },
     {
