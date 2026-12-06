@@ -2,7 +2,7 @@
 <html lang="en" data-skin="lab">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070d1a">
 <meta name="color-scheme" content="dark light">
 <meta name="description" content="Tiny AI — verified small language models running in your browser with WebGPU and WASM, liquid-glass interface.">
@@ -23,13 +23,15 @@
   data-back="../../projects.html" data-home="../../index.html"
   data-languages="en,it" data-heading="div"></header>
 
+<div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app">
   <header class="topbar glass">
     <div class="brand"><div class="logo">🤖</div><div><b data-i18n="title">TINY AI</b><small data-i18n="tagline">Real models, in your browser</small></div></div>
     <div class="top-actions">
+      <button class="btn ghost conv-toggle" id="convBtn" aria-controls="sidebar" aria-expanded="false" data-i18n-aria="conversations" aria-label="Conversations">💬</button>
       <button class="btn ghost" id="newChatBtn">＋ <span data-i18n="newChat">New chat</span></button>
       <button class="btn ghost" id="langBtn" data-i18n="lang">IT / EN</button>
-      <button class="btn ghost" id="themeBtn" data-i18n="theme">Theme</button>
+      <button class="btn ghost" id="themeBtn" aria-pressed="true" data-i18n="theme">Theme</button>
       <button class="btn primary" id="settingsBtn">⚙ <span data-i18n="settings">Settings</span></button>
     </div>
   </header>
@@ -46,16 +48,16 @@
   </div>
 
   <main class="main">
-    <aside class="sidebar glass" id="sidebar">
+    <aside class="sidebar glass" id="sidebar" aria-label="Conversations">
       <h3 data-i18n="conversations">Conversations</h3>
       <div id="convList"></div>
     </aside>
 
     <section class="chat">
-      <div class="chat-area" id="chatArea"></div>
+      <div class="chat-area" id="chatArea" role="log" aria-live="polite" tabindex="0"></div>
       <div class="typing-row hidden" id="typingRow"><span class="typing" id="typing"></span></div>
       <div class="input-bar glass">
-        <textarea id="prompt" rows="1" data-i18n-placeholder="typeMessage" placeholder="Type a message…"></textarea>
+        <textarea id="prompt" rows="1" aria-label="Message" enterkeyhint="send" data-i18n-placeholder="typeMessage" placeholder="Type a message…"></textarea>
         <button class="send-btn" id="sendBtn" data-i18n="send">Send</button>
       </div>
       <button class="btn ghost clear-chat" id="clearChatBtn" data-i18n="clearChat">Clear chat</button>
@@ -63,9 +65,9 @@
   </main>
 </div>
 
-<div class="sheet-backdrop" id="settingsSheet">
-  <aside class="settings-sheet glass" role="dialog" aria-modal="true" aria-label="Settings">
-    <div class="sheet-head"><h2 data-i18n="settings">Settings</h2><button class="btn ico" id="sheetClose">✕</button></div>
+<div class="sheet-backdrop" id="settingsSheet" aria-hidden="true">
+  <aside class="settings-sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h2 id="sheetTitle" data-i18n="settings">Settings</h2><button class="btn ico" id="sheetClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
     <div class="sheet-body">
       <section>
         <h3 data-i18n="preset">Preset</h3><div class="chips" id="presetBtns"></div>
@@ -89,7 +91,7 @@
       </section>
       <section>
         <h3 data-i18n="apiKey">API key (OpenRouter)</h3>
-        <div class="key-row"><input type="password" id="apiKey" placeholder="sk-or-v1-…"><button class="btn ico" id="keyToggle" title="Show">👁</button></div>
+        <div class="key-row"><input type="password" id="apiKey" placeholder="sk-or-v1-…"><button class="btn ico" id="keyToggle" title="Show" aria-label="Show key">👁</button></div>
       </section>
       <section>
         <label class="check"><input type="checkbox" id="showAdvanced"> <span data-i18n="advanced">Advanced</span></label>
@@ -103,7 +105,7 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div class="modal hidden" id="dlg" role="dialog" aria-modal="true">
+<div class="modal hidden" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
   <div class="glass modal-box"><h2 id="dlgTitle"></h2><div id="dlgBody"></div><div class="modal-actions" id="dlgActions"></div></div>
 </div>
 <script type="module" src="js/main.js"></script>

@@ -13,7 +13,7 @@ globalThis.localStorage = {
 globalThis.window = { addEventListener() {}, dispatchEvent() {}, isSecureContext: true };
 globalThis.document = { documentElement: { lang: '' }, querySelectorAll: () => [] };
 
-const { MODELS, BACKENDS, TIERS, PRESETS, STR, DEFAULT_SETTINGS } = await import(join(ROOT, 'js/config.js'));
+const { MODELS, BACKENDS, TIERS, PRESETS, STR, DEFAULT_SETTINGS, LIB_VERSIONS } = await import(join(ROOT, 'js/config.js'));
 const caps = await import(join(ROOT, 'js/capabilities.js'));
 const md = await import(join(ROOT, 'js/markdown.js'));
 const storage = await import(join(ROOT, 'js/storage.js'));
@@ -114,6 +114,30 @@ run('EN/IT dictionaries aligned', () => {
 });
 run('default model is in the verified list', () => {
   ok(MODELS.transformersjs.some(m => m.id === DEFAULT_SETTINGS.model));
+});
+run('library versions are pinned (no floating @4 / esm.run)', () => {
+  const src = readFileSync(join(ROOT, 'js/config.js'), 'utf8');
+  ok(/transformers@\$\{LIB_VERSIONS/.test(src) && /web-llm@\$\{LIB_VERSIONS/.test(src));
+  ['transformers','webllm'].forEach(n => ok(!/esm\.run|transformers@4['`]/.test(readFileSync(join(ROOT, 'js/backends', n + '.js'), 'utf8'))));
+  ok(/^\d+\.\d+\.\d+$/.test(LIB_VERSIONS.transformers) && /^\d+\.\d+\.\d+$/.test(LIB_VERSIONS.webllm));
+});
+run('OpenRouter catalogue has free ids and no removed models', () => {
+  ok(MODELS.openrouter.length >= 3);
+  MODELS.openrouter.forEach(m => ok(m.id.endsWith(':free'), m.id));
+  ok(!MODELS.openrouter.some(m => /deepseek-v3-0324|llama-3.2-1b|phi-4-mini/.test(m.id)));
+});
+run('new 2026-12 models are present', () => {
+  ok(MODELS.transformersjs.some(m => m.id.includes('LFM3-1.7B')));
+  ok(MODELS.transformersjs.some(m => m.id.includes('granite-4.0-350m')));
+  ok(MODELS.webgpu.some(m => m.id.includes('gemma-4-E2B')));
+});
+run('light/dark tokens, focus ring and fallbacks exist in CSS', () => {
+  const css = readFileSync(join(ROOT, 'css/app.css'), 'utf8');
+  ['[data-theme="light"]', ':focus-visible', '@supports not', 'prefers-reduced-motion', 'prefers-reduced-transparency', 'backdrop-filter'].forEach(k => ok(css.includes(k), k));
+});
+run('viewport allows zoom', () => {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  ok(!/user-scalable=no|maximum-scale/.test(html));
 });
 run('modules, backends and SW assets exist', () => {
   ['config','i18n','storage','capabilities','verify','markdown','glass','ui','main'].forEach(n =>
