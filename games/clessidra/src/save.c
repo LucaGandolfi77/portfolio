@@ -11,7 +11,7 @@ const char sram_tag[] __attribute__((used, aligned(4))) = "SRAM_V113";
 static u16 sum(const Save *s) {
 	const u8 *p = (const u8 *)s;
 	u16 c = 0x1D3A;
-	for (unsigned i = 0; i < sizeof(Save) - sizeof(u16); ++i) c = (u16)(c * 31 + p[i]);
+	for (unsigned i = 0; i < __builtin_offsetof(Save, checksum); ++i) /* never the checksum itself */ c = (u16)(c * 31 + p[i]);
 	return c;
 }
 

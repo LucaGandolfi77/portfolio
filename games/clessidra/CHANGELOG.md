@@ -21,6 +21,13 @@
 - Gli attacchi veloci dei nuovi nemici lasciano almeno 14 frame tra un colpo e l'altro, così ogni colpo si può parare.
 - Il salvataggio ha un formato nuovo (64 flag): le partite della 0.1.0 non si caricano.
 - Fine dell'Atto I: il cartello ora annuncia l'Atto II.
+- Boss più corti: La Gola 1100 PV, il Cantore di Bruno 1000, il Rovescio 1600.
+
+### Fixed
+
+- Il controllo del salvataggio includeva sé stesso: ogni salvataggio risultava rovinato e il titolo non mostrava "Continua".
+- Un personaggio che compare in scena sopra Tessa non la blocca più sul posto (Bruno di vetro dopo la Notte).
+- Dopo l'Atto II il cursore della mappa va sul Monte, che porta alle Pendici.
 
 ### Removed
 
