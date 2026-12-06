@@ -1,6 +1,6 @@
 {
   "name": "italy-3d-flight-sim",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Large offline 3D flight simulator over real Italy: SRTM terrain, lakes, rivers, cities, airports and 11 Blender-modelled aircraft.",

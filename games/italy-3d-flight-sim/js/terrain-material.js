@@ -43,6 +43,8 @@ uniform sampler2D coastMap;
 uniform sampler2D imageryMap;
 uniform sampler2D detailMap;
 uniform vec4 detailRect;
+uniform sampler2D fineMap;
+uniform vec4 fineRect;
 uniform float useImagery;
 uniform float tint;
 uniform float heightScale;
@@ -74,6 +76,15 @@ vec3 groundColor() {
     vec2 d = (p - detailRect.xy) / detailRect.z;
     float edge = min(min(d.x, 1.0 - d.x), min(d.y, 1.0 - d.y));
     if (edge > 0.0) satellite = mix(overview, texture2D(detailMap, vec2(d.x, 1.0 - d.y)).rgb, smoothstep(0.0, 0.06, edge));
+  }
+  /* The 60 m tiles, where there are any (alpha 0 elsewhere), over the 240 m ones. */
+  if (useImagery > 0.5 && fineRect.z > 0.0) {
+    vec2 f = (p - fineRect.xy) / fineRect.z;
+    float fedge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+    if (fedge > 0.0) {
+      vec4 fine = texture2D(fineMap, vec2(f.x, 1.0 - f.y));
+      satellite = mix(satellite, fine.rgb, fine.a * smoothstep(0.0, 0.06, fedge));
+    }
   }
   /* Past the edge of the map there is no imagery: fade to deep water instead of smearing the border. */
   vec2 raw = p / worldSize + 0.5;
@@ -134,6 +145,8 @@ export function createTerrainMaterial() {
     coastSize: { value: new THREE.Vector2(cols, rows) },
     detailMap: { value: null },
     detailRect: { value: new THREE.Vector4(0, 0, 0, 0) },
+    fineMap: { value: null },
+    fineRect: { value: new THREE.Vector4(0, 0, 0, 0) },
     tint: { value: 0 },
     heightScale: { value: WORLD.elevScale / OLD_ELEV_SCALE }
   };
@@ -164,7 +177,10 @@ export function createTerrainMaterial() {
     /* Full satellite look: `imagery` is the object from loadImagery, or null. */
     setImagery(imagery) {
       uniforms.useImagery.value = imagery ? 1 : 0;
-      if (imagery) { uniforms.detailMap.value = imagery.texture; uniforms.detailRect.value = imagery.rect; }
+      if (imagery) {
+        uniforms.detailMap.value = imagery.texture; uniforms.detailRect.value = imagery.rect;
+        uniforms.fineMap.value = imagery.fineTexture; uniforms.fineRect.value = imagery.fineRect;
+      }
     }
   };
 }

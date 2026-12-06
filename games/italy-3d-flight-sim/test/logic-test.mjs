@@ -40,6 +40,14 @@ run('satellite imagery pyramid covers the whole map with attribution', () => {
   const files = JSON.parse(readFileSync(new URL('imagery-list.json', base), 'utf8'));
   eq(files.length, detail.cols * detail.rows + 1);
   for (const f of files) ok(existsSync(new URL(f.replace('./data/', ''), base)), f);
+  /* The 60 m layer exists only over land, is not precached, and every listed tile is on disk. */
+  const { fine } = imagery;
+  ok(fine.unitsPerPx <= 2 && fine.tiles.length > 300 && fine.tiles.length < fine.cols * fine.rows);
+  for (const key of fine.tiles) {
+    ok(existsSync(new URL(`sat/f_${key}.jpg`, base)), key);
+    ok(!files.some(f => f.includes(`f_${key}.jpg`)), 'fine tile in the precache list');
+  }
+  ok(fine.cols * fine.tilePx * fine.unitsPerPx >= WORLD.width && fine.rows * fine.tilePx * fine.unitsPerPx >= WORLD.depth);
 });
 
 run('real OSM buildings exist with footprint rings and heights', () => {

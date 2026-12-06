@@ -1,5 +1,6 @@
 /* Headless checks that the map is geographically true: real distances, real places, real mountains. */
 import { test, eq, ok, near, summary } from '../../_kit/test-harness.js';
+import { readFileSync } from 'node:fs';
 import { meta, vectors } from './load-geo.mjs';
 import { WORLD, AIRPORTS } from '../js/config.js';
 import { geoToWorld, worldToGeo, distanceKm, elevationAt, isWater, terrainHeight, insideItaly } from '../js/geo.js';
@@ -127,6 +128,20 @@ run('airports sit on land at their real positions and distances', () => {
   const km = Math.hypot(fco.x - mxp.x, fco.z - mxp.z) * 30 / 1000, real = distanceKm(find('FCO'), find('MXP'));
   ok(Math.abs(km / real - 1) < 0.01 && real > 500 && real < 520, `MXP–FCO ${km.toFixed(0)} km in the world, ${real.toFixed(0)} km real`);
   for (const a of AIRPORTS) { const p = geoToWorld(a.lon, a.lat); ok(!isWater(p.x, p.z), a.code); }
+});
+
+run('the 60 m satellite layer covers Italian land and not the open sea', () => {
+  const { fine } = JSON.parse(readFileSync(new URL('../data/imagery-manifest.json', import.meta.url), 'utf8'));
+  const has = (lon, lat) => {
+    const p = geoToWorld(lon, lat), size = fine.tilePx * fine.unitsPerPx;
+    return fine.tiles.includes(`${Math.floor((p.x + WORLD.width / 2) / size)}_${Math.floor((p.z + WORLD.depth / 2) / size)}`);
+  };
+  for (const [name, lon, lat] of [['Roma', 12.5, 41.9], ['Etna', 15.0, 37.75], ['Aosta', 7.32, 45.74], ['Cagliari', 9.11, 39.22],
+    ['Venezia', 12.33, 45.44], ['Bari', 16.87, 41.12], ['Lecce', 18.17, 40.35], ['Bolzano', 11.35, 46.5], ['Trapani', 12.5, 38.02]]) {
+    ok(has(lon, lat), name);
+  }
+  ok(!has(11.5, 39.5), 'open Tyrrhenian sea');
+  ok(!has(17.5, 38.3), 'open Ionian sea');
 });
 
 summary(passed, total);
