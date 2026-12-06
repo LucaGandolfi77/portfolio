@@ -10,6 +10,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+## [0.2.1] - 2026-12-06
+
+### Changed
+
+- I brawler in partita sono ora più piccoli (scala modello `0.8`) con testa più grande (`HEAD_SCALE = 1.22`) per un look più chibi e cartoonesco.
+- Anelli di squadra, ombre e barre vita ridimensionati per seguire i nuovi modelli.
+- I proiettili sono il **15% più lenti** (`PROJECTILE_SPEED_SCALE = 0.85`) ma mantengono la gittata originale; anche i lanci ad arco durano il 15% in più.
+- Test aggiunto per verificare velocità e gittata dei proiettili.
+
+### Fixed
+
+- Le barre vita non restano più sospese sopra la testa dopo il ridimensionamento.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

@@ -1,17 +1,17 @@
 # Brawl Arena
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.2.1`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-06
 
 ## Stato del progetto
 
-Remake 3D in alpha: arene, sei brawler, abilità e power-up possono cambiare tra le versioni 0.x.
+Remake 3D in alpha: arene, sei brawler, abilità e power-up possono cambiare tra le versioni 0.x. La 0.2.1 rende i brawler più piccoli e chibi in partita e rallenta i proiettili del 15%.
 
 ## Versione corrente
 
-`0.2.0`
+`0.2.1`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->

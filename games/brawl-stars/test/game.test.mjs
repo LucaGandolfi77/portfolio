@@ -55,6 +55,16 @@ test('shooting consumes ammo and creates a projectile; reload restores it', () =
   assert.ok(p.ammo >= p.maxAmmo - 1, 'at least one ammo reloaded');
 });
 
+test('projectiles are 15% slower while keeping their reach', () => {
+  const g = createGame('training', 'rocco');
+  const p = g.player;
+  assert.equal(tryAttack(g, p, 1, 0), true);
+  const shot = g.projectiles[0];
+  const expected = BRAWLERS.rocco.attack.speed * 0.85;
+  assert.ok(Math.abs(shot.speed - expected) < 1e-9);
+  assert.ok(Math.abs(shot.life - BRAWLERS.rocco.attack.range / expected) < 1e-9);
+});
+
 test('damage respects shields and a dead brawler respawns in gem grab', () => {
   const g = createGame('gemgrab', 'rocco');
   const enemy = g.actors.find((a) => a.team === 1);

@@ -11,6 +11,7 @@ const RESPAWN_TIME = 5;
 const GEM_TARGET = 10;
 const GEM_COUNTDOWN = 15;
 const TAU = Math.PI * 2;
+const PROJECTILE_SPEED_SCALE = 0.85;
 
 const dist2 = (ax, az, bx, bz) => (ax - bx) ** 2 + (az - bz) ** 2;
 const dist = (ax, az, bx, bz) => Math.sqrt(dist2(ax, az, bx, bz));
@@ -305,11 +306,12 @@ function spawnProjectile(game, owner, opts) {
   const b = byId(owner.brawler);
   const ang = opts.angle;
   const dir = { x: Math.cos(ang), z: Math.sin(ang) };
+  const speed = Math.max(0.1, opts.speed) * PROJECTILE_SPEED_SCALE;
   const p = {
     id: `p${game.nextId++}`, ownerId: owner.id, team: owner.team, brawler: b.id,
     x: owner.x + dir.x * 0.55, z: owner.z + dir.z * 0.55,
-    vx: dir.x, vz: dir.z, speed: opts.speed, damage: opts.damage, radius: opts.radius,
-    life: opts.range / Math.max(0.1, opts.speed), maxLife: opts.range / Math.max(0.1, opts.speed),
+    vx: dir.x, vz: dir.z, speed, damage: opts.damage, radius: opts.radius,
+    life: opts.range / speed, maxLife: opts.range / speed,
     type: opts.type, color: opts.color, pierce: !!opts.pierce, bounce: opts.bounce || 0,
     explodeRadius: opts.explodeRadius || 0, support: !!opts.support, heal: opts.heal || 0,
     slow: opts.slow || 0, slowTime: opts.slowTime || 0, phase: !!opts.phase,
@@ -319,7 +321,7 @@ function spawnProjectile(game, owner, opts) {
     p.startX = p.x; p.startZ = p.z;
     p.targetX = opts.targetX ?? owner.x + dir.x * opts.range;
     p.targetZ = opts.targetZ ?? owner.z + dir.z * opts.range;
-    p.duration = Math.max(0.45, opts.range / 10);
+    p.duration = Math.max(0.45, (opts.range / 10) / PROJECTILE_SPEED_SCALE);
     p.arc = 2.1;
     p.life = p.duration;
   }

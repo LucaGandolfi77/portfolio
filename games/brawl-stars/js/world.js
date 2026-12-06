@@ -13,6 +13,8 @@ const load = (url) => {
 };
 
 const LOOPS = new Set(['idle', 'run', 'victory']);
+const ACTOR_SCALE = 0.8;
+const HEAD_SCALE = 1.22;
 const TEAM_COLORS = [0x3a8ee8, 0xe85a4a];
 const teamColor = (team) => team === 0 ? TEAM_COLORS[0] : TEAM_COLORS[1];
 const gradient = (() => {
@@ -57,7 +59,7 @@ function makeBar() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.minFilter = THREE.LinearFilter;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-  sprite.scale.set(1.55, 0.24, 1);
+  sprite.scale.set(1.34, 0.21, 1);
   sprite.renderOrder = 20;
   return { canvas, ctx, tex, sprite, last: -1 };
 }
@@ -212,31 +214,34 @@ export async function createWorld(canvas) {
 
   function makeActorView(actor) {
     const root = cloneSkeleton(brawlersGltf.scene);
+    root.scale.setScalar(ACTOR_SCALE);
     const bodyName = 'Brawler_' + actor.brawler[0].toUpperCase() + actor.brawler.slice(1);
     root.traverse((o) => {
       if (o.isMesh && o.name.startsWith('Brawler_')) {
         o.visible = o.name === bodyName || o.name.startsWith(bodyName + '_');
       }
+      // Chibi proportions: keep the body small but let the head keep its size.
+      if (o.isBone && o.name === 'head') o.scale.setScalar(HEAD_SCALE);
     });
     toonify(root, teamColor(actor.team));
     const group = new THREE.Group();
     group.add(root);
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.43, 0.58, 28),
+      new THREE.RingGeometry(0.34, 0.47, 28),
       new THREE.MeshBasicMaterial({ color: actor.dummy ? 0x888888 : teamColor(actor.team), transparent: true, opacity: 0.82, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.018;
     group.add(ring);
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.42, 20),
+      new THREE.CircleGeometry(0.34, 20),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.24, depthWrite: false })
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.008;
     group.add(shadow);
     const bar = makeBar();
-    bar.sprite.position.y = 2.18;
+    bar.sprite.position.y = 1.84;
     group.add(bar.sprite);
     actorRoot.add(group);
     const mixer = new THREE.AnimationMixer(root);
@@ -386,7 +391,7 @@ export async function createWorld(canvas) {
         const pct = a.hp / a.maxHp;
         const col = a.dummy ? '#a8a8b8' : a.team === 0 ? '#4de08a' : '#ff6a6a';
         paintBar(view.bar, pct, col, a.dummy ? 'TARGET' : '');
-        view.bar.sprite.position.y = 2.18;
+        view.bar.sprite.position.y = 1.84;
         const hidden = a.invis > 0 || (a.team !== game.player.team && inBush(a.x, a.z, game.arena));
         view.group.visible = !hidden;
       }
