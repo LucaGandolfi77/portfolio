@@ -1,0 +1,36 @@
+{
+  "name": "self-non-self",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "description": "SELF / NON-SELF — a 13-minute animated film about the last immune cell of a dying body, drawn live in TypeScript and lit by Blender-painted anatomical plates. Ten chapters, procedural score, bilingual, offline PWA.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4174",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "icons": "node scripts/gen-icons.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "dist",
+    "publishAt": "projects/self-non-self"
+  },
+  "versioning": {
+    "id": "self-non-self",
+    "type": "film",
+    "status": "stable",
+    "releaseDate": "2026-12-06"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

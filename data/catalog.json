@@ -4626,6 +4626,26 @@
       }
     },
     {
+      "id": "self-non-self",
+      "type": "project",
+      "title": "SELF / NON-SELF — A Requiem for the Body’s Last Witness",
+      "version": "1.1.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-06",
+      "url": "projects/self-non-self/",
+      "dir": "projects/self-non-self",
+      "source": "projects/self-non-self/package.json",
+      "readme": "projects/self-non-self/README.md",
+      "changelog": "projects/self-non-self/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/self-non-self/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "projects/self-non-self/public/manifest.webmanifest",
+        "serviceWorker": "projects/self-non-self/public/sw.js"
+      }
+    },
+    {
       "id": "serie-a-simulator",
       "type": "project",
       "title": "Serie A Simulator",
