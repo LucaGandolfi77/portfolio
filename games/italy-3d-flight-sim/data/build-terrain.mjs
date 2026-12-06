@@ -2,7 +2,7 @@
    Run: node data/build-terrain.mjs   (set GEO_CACHE to reuse downloads)
    Sources, all downloaded once into the cache:
    - Mapzen Terrarium tiles, zoom 9: SRTM elevation (public domain) via AWS Open Data.
-   - Natural Earth 10m admin-0 countries (public domain): coast and the borders of Italy, Vatican City and San Marino.
+   - Natural Earth 10m lakes and admin-0 countries (public domain): lakes, coast and the borders of Italy, Vatican City and San Marino.
    Writes italy-height.dem (compressed grid), italy-meta.json and, in italy-vector.json, `coastline` and `borders`. */
 
 import { readFile, writeFile } from 'node:fs/promises';
@@ -138,7 +138,11 @@ const vectorPath = join(OUT, 'italy-vector.json');
 const vector = JSON.parse(await readFile(vectorPath, 'utf8'));
 vector.coastline = shape(find('Italy'), 0.0012);
 vector.borders = { vatican: shape(find('Vatican'), 0.00005), sanMarino: shape(find('San Marino'), 0.0002) };
+/* Lakes: Natural Earth 10m, the larger ones (about 3 km² and up) inside the map. */
+const lakeData = JSON.parse((await cached('ne/ne_10m_lakes.geojson', NE + 'ne_10m_lakes.geojson')).toString('utf8'));
+const area = ring => Math.abs(ring.reduce((sum, p, i) => { const q = ring[(i + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+vector.lakes = lakeData.features.flatMap(f => shape(f, 0.0008).filter(r => area(r) > 0.0003 && r.every(inside)));
 await writeFile(vectorPath, JSON.stringify(vector));
 
-console.log(`Grid ${COLS}×${ROWS}, ${max} m max; ${vector.coastline.length} coast rings, ${vector.coastline.reduce((s, r) => s + r.length, 0)} points.`);
+console.log(`Grid ${COLS}×${ROWS}, ${max} m max; ${vector.lakes.length} lakes, ${vector.coastline.length} coast rings, ${vector.coastline.reduce((s, r) => s + r.length, 0)} points.`);
 console.log(`Cache: ${CACHE}`);

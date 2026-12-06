@@ -85,6 +85,11 @@ run('seas and islands are where they should be', () => {
     const p = geoToWorld(lon, lat);
     ok(!isWater(p.x, p.z), name);
   }
+  /* The lakes Natural Earth maps at 10m (it has no Como, Iseo or Trasimeno). */
+  for (const [name, lon, lat] of [['Garda', 10.7, 45.62], ['Maggiore', 8.6, 45.95], ['Bolsena', 11.93, 42.6]]) {
+    const p = geoToWorld(lon, lat);
+    ok(isWater(p.x, p.z), name);
+  }
 });
 
 run('borders: Vatican City and San Marino are enclaves inside Italy', () => {

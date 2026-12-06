@@ -18,6 +18,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Elevation rebuilt from SRTM (Mapzen Terrarium, zoom 9) on a 825 m grid in the game's projection, stored as a compressed `italy-height.dem` (1.1 MB); `RELIEF_EXAGGERATION` (1.2) in `js/config.js` is the one constant that raises the mountains.
 - Satellite imagery (EOX Sentinel-2, CC BY 4.0) reprojected into a streamed pyramid: a 1024 px overview that tints the ground in every look, and 512 px detail tiles painted into a window that follows the aircraft (1024² on LOW, 2048² on HIGH).
 - Italian town list with ranks (national, regional and provincial capitals) from GeoNames, Italian names, Natural Earth 10m coast and the borders of Vatican City and San Marino, shown on the minimap.
+- Lakes Garda, Maggiore and Bolsena (Natural Earth 10m); Como, Iseo and Trasimeno are not in that dataset.
 - Credits screen in the menu, with every data source and licence.
 - Data scripts: `build-terrain.mjs`, `build-imagery.mjs`, `build-cities.mjs`, `build-vectors.mjs`, sharing a download cache (`GEO_CACHE`).
 
