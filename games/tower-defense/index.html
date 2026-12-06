@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tower Defense">
-  <meta name="description" content="Tower Defense: cinque modalità, sette torri e nemici sempre più pericolosi. Un gioco installabile e completamente offline.">
+  <meta name="description" content="Tower Defense: nove modalità, tra cui Pharma con torri-farmaco e patogeni, e nemici sempre più pericolosi. Un gioco installabile e completamente offline.">
   <title>Tower Defense — Luca Gandolfi</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -67,6 +67,8 @@
           </div>
         </div>
 
+        <div class="resist-box hidden" id="resistBox" aria-live="off"></div>
+        <div class="ability-bar hidden" id="abilityBar"></div>
         <div class="upgrade" id="upgradePanel" hidden></div>
 
         <div class="status-chip hidden" id="offlineChip">⚡ <span data-i18n="status.offline">Offline</span></div>
@@ -84,6 +86,9 @@
             <p class="menu-sub" data-i18n="menu.subtitle"></p>
             <h2 class="section-title" data-i18n="menu.modes">MODALITÀ DI GIOCO</h2>
             <div class="mode-grid" id="modeGrid"></div>
+            <h2 class="section-title pharma-title" data-i18n="menu.pharma">PHARMA · LABORATORIO</h2>
+            <div class="mode-grid pharma-grid" id="pharmaGrid"></div>
+            <p class="disclaimer" data-i18n="pharma.disclaimer"></p>
             <div class="menu-bottom">
               <div class="records">
                 <h3 data-i18n="menu.records">RECORD PERSONALI</h3>
@@ -130,12 +135,18 @@
               <li data-i18n="howto.p2"></li>
               <li data-i18n="howto.p3"></li>
             </ol>
+            <ol start="4"><li data-i18n="howto.p4"></li></ol>
             <p class="keys" data-i18n="howto.keys"></p>
+            <p class="keys" data-i18n="howto.keysPharma"></p>
+            <h3 class="guide-title" data-i18n="howto.guide">Guida ai patogeni</h3>
+            <div class="guide" id="pathogenGuide"></div>
+            <p class="disclaimer" data-i18n="pharma.disclaimer"></p>
             <button class="btn primary" id="howtoCloseBtn" type="button" data-i18n="howto.close">Ho capito</button>
           </div>
         </div>
       </div>
 
+      <p class="hint disclaimer-live hidden" id="pharmaNote" data-i18n="pharma.noteShort"></p>
       <p class="hint">💡 <span data-i18n="howto.keys"></span></p>
     </main>
   </div>

@@ -1,21 +1,44 @@
 /* Collegamento tra logica di gioco e DOM */
 
-import { TOWERS, TOWER_ORDER, MODES, MODE_ORDER, upgradeCost, sellValue, maxLevel, TARGETING } from './config.js';
+import { TOWERS, ENEMIES, towerOrderFor, MODES, MODE_ORDER, PHARMA_MODE_ORDER, upgradeCost, sellValue, maxLevel, TARGETING } from './config.js';
+import {
+  ATLAS, SPRITE_NAMES, KINDS, DRUG_CLASSES, DRUG_COLORS, DRUG_ICONS, ABILITIES, ABILITY_ORDER, AFFINITY, PHARMA_UNLOCKS
+} from './pharma-data.js';
+import { isPharma } from './pharma.js';
 import { state, getModeRecord, getRecords } from './state.js';
 import { t, getLang, setLang, onLangChange, formatTime } from './i18n.js';
 import {
   startGame, startNextWave, setSpeed, togglePause, abandonToMenu,
-  selectTowerType, upgradeTower, sellTower, setTargeting, clearSelection
+  selectTowerType, upgradeTower, sellTower, setTargeting, clearSelection, useAbility
 } from './engine.js';
 import { isSoundOn, toggleSound } from './audio.js';
 
 const $ = id => document.getElementById(id);
 
-const MODE_ICONS = { campaign: '🛡️', endless: '♾️', challenge: '⏱️', hardcore: '💀', sandbox: '🧪' };
+const MODE_ICONS = {
+  campaign: '🛡️', endless: '♾️', challenge: '⏱️', hardcore: '💀', sandbox: '🧪',
+  pharma_blood: '🩸', pharma_lung: '🫁', pharma_gut: '🦠', pharma_epidemic: '☣️'
+};
 const MODE_TINTS = {
   campaign: 'rgba(56,189,248,.22)', endless: 'rgba(167,139,250,.22)',
-  challenge: 'rgba(251,191,36,.2)', hardcore: 'rgba(248,113,113,.22)', sandbox: 'rgba(74,222,128,.18)'
+  challenge: 'rgba(251,191,36,.2)', hardcore: 'rgba(248,113,113,.22)', sandbox: 'rgba(74,222,128,.18)',
+  pharma_blood: 'rgba(251,113,133,.24)', pharma_lung: 'rgba(94,234,212,.2)',
+  pharma_gut: 'rgba(251,191,36,.2)', pharma_epidemic: 'rgba(192,132,252,.24)'
 };
+const ALL_MODES = MODE_ORDER.concat(PHARMA_MODE_ORDER);
+
+/* Icona sprite dall'atlante Blender (CSS background sull'atlante). */
+function spriteIcon(name, cls) {
+  const idx = SPRITE_NAMES.indexOf(name);
+  if (idx < 0) return '';
+  const x = (idx % ATLAS.cols) / (ATLAS.cols - 1) * 100;
+  const y = Math.floor(idx / ATLAS.cols) / (ATLAS.rows - 1) * 100;
+  return '<span class="sprite-icon ' + (cls || '') + '" style="background-position:' + x.toFixed(2) + '% ' + y.toFixed(2) + '%"></span>';
+}
+
+let currentScreen = 'menu';
+let lastResistSig = '';
+let lastAbilitySig = '';
 
 let deferredPrompt = null;
 let waitingWorker = null;
@@ -48,20 +71,23 @@ function applyTranslations() {
   renderRecords();
   renderShop(true);
   renderUpgrade(true);
+  renderGuide();
+  lastResistSig = '';
+  lastAbilitySig = '';
   lastHudSig = '';
 }
 
 /* ---------------- Render ---------------- */
 
 function renderShop(force) {
-  const sig = [state.money, state.wave, state.selectedTowerType, state.mode,
+  const sig = [state.money, state.wave, state.selectedTowerType, state.mode, state.mapId,
     state.modeConfig.unlimitedMoney, getLang()].join('|');
   if (!force && sig === lastShopSig) return;
   lastShopSig = sig;
 
   const shop = $('shop');
   shop.innerHTML = '';
-  TOWER_ORDER.forEach((key, idx) => {
+  towerOrderFor(state.modeConfig).forEach((key, idx) => {
     const def = TOWERS[key];
     const unlocked = isUnlocked(def);
     const affordable = state.modeConfig.unlimitedMoney || state.money >= def.cost;
@@ -74,7 +100,7 @@ function renderShop(force) {
     btn.innerHTML =
       '<span class="key">' + (idx + 1) + '</span>' +
       (unlocked ? '' : '<span class="lock">🔒</span>') +
-      '<span class="glyph" style="color:' + def.color + '">' + def.glyph + '</span>' +
+      (def.sprite ? spriteIcon(def.sprite, 'tower-sprite') : '<span class="glyph" style="color:' + def.color + '">' + def.glyph + '</span>') +
       '<span class="cost">' + def.cost + '</span>';
     btn.addEventListener('click', () => selectTowerType(key));
     shop.appendChild(btn);
@@ -94,10 +120,9 @@ function renderSpeeds() {
   });
 }
 
-function renderModes() {
-  const grid = $('modeGrid');
+function renderModeGrid(grid, order) {
   grid.innerHTML = '';
-  MODE_ORDER.forEach(id => {
+  order.forEach(id => {
     const mode = MODES[id];
     const rec = getModeRecord(id);
     const card = document.createElement('div');
@@ -112,20 +137,29 @@ function renderModes() {
       '<span class="mode-desc">' + t('mode.' + id + '.desc') + '</span>' +
       (recText ? '<span class="mode-rec">' + recText + '</span>' : '') +
       '<span class="mode-start">' + t('menu.start') + '</span>';
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('data-mode', mode.id);
     card.addEventListener('click', () => startGame(id));
+    card.addEventListener('keydown', e => { if (e.key === 'Enter') startGame(id); });
     grid.appendChild(card);
   });
+}
+
+function renderModes() {
+  renderModeGrid($('modeGrid'), MODE_ORDER);
+  renderModeGrid($('pharmaGrid'), PHARMA_MODE_ORDER);
 }
 
 function renderRecords() {
   const box = $('recordsList');
   const all = getRecords();
-  const hasAny = MODE_ORDER.some(id => all[id]);
+  const hasAny = ALL_MODES.some(id => all[id]);
   if (!hasAny) {
     box.innerHTML = '<p class="records-empty">' + t('menu.noRecord') + '</p>';
     return;
   }
-  box.innerHTML = MODE_ORDER.filter(id => all[id]).map(id => {
+  box.innerHTML = ALL_MODES.filter(id => all[id]).map(id => {
     const r = all[id];
     const extra = r.bestTimeMs ? ' · ' + t('menu.bestTime', { time: formatTime(r.bestTimeMs) }) : '';
     return '<div class="records-row">' +
@@ -134,6 +168,16 @@ function renderRecords() {
       '<span class="val">' + t('menu.best', { wave: r.bestWave || 0, score: (r.bestScore || 0).toLocaleString() }) + extra + '</span>' +
       '</div>';
   }).join('');
+}
+
+function effectRow(type) {
+  const row = AFFINITY[type];
+  if (!row) return '';
+  return '<div class="effect-row" title="' + t('upgrade.effect') + '">' + KINDS.map(k => {
+    const v = row[k];
+    return '<span class="eff ' + (v > 1 ? 'good' : v > 0 ? 'mid' : 'none') + '"><i>' + t('kind.' + k) + '</i><b>' +
+      (v > 0 ? '×' + v : '✕') + '</b></span>';
+  }).join('') + '</div>';
 }
 
 function renderUpgrade(force) {
@@ -148,6 +192,7 @@ function renderUpgrade(force) {
   panel.hidden = false;
 
   const def = TOWERS[tower.type];
+  const isZone = tower.kind === 'zone';
   const dps = tower.kind === 'beam'
     ? Math.round(tower.damage)
     : tower.rate > 0 ? Math.round(tower.damage * 1000 / tower.rate) : Math.round(tower.damage);
@@ -156,16 +201,18 @@ function renderUpgrade(force) {
   panel.innerHTML =
     '<div class="upgrade-head"><h3>' + t('upgrade.title') + '</h3>' +
     '<button class="upgrade-close" type="button" aria-label="' + t('common.close') + '">✕</button></div>' +
-    '<div class="upgrade-name" style="color:' + def.color + '">' + def.glyph + ' ' + t('tower.' + tower.type + '.name') + ' · ' + t('common.level', { n: tower.level }) + '</div>' +
+    '<div class="upgrade-name" style="color:' + def.color + '">' + (def.pharma ? '' : def.glyph + ' ') + t('tower.' + tower.type + '.name') + ' · ' + t('common.level', { n: tower.level }) + '</div>' +
+    (def.pharma ? '<p class="upgrade-desc">' + t('tower.' + tower.type + '.desc') + '</p>' + effectRow(tower.type) : '') +
     '<div class="upgrade-stats">' +
-      '<div><span>' + t('upgrade.damage') + '</span><b>' + Math.round(tower.damage) + '</b></div>' +
+      '<div><span>' + (isZone ? t('upgrade.vuln') : t('upgrade.damage')) + '</span><b>' +
+        (isZone ? '+' + Math.round((def.vulnBase + def.vulnPerLevel * (tower.level - 1)) * 100) + '%' : Math.round(tower.damage)) + '</b></div>' +
       '<div><span>' + t('upgrade.range') + '</span><b>' + Math.round(tower.range) + '</b></div>' +
-      '<div><span>' + t('upgrade.rate') + '</span><b>' + (tower.rate > 0 ? (tower.rate / 1000).toFixed(2) + 's' : '∞') + '</b></div>' +
-      '<div><span>' + t('upgrade.dps') + '</span><b>' + dps + '</b></div>' +
+      '<div><span>' + t('upgrade.rate') + '</span><b>' + (isZone ? '—' : tower.rate > 0 ? (tower.rate / 1000).toFixed(2) + 's' : '∞') + '</b></div>' +
+      '<div><span>' + t('upgrade.dps') + '</span><b>' + (isZone ? '—' : dps) + '</b></div>' +
     '</div>' +
-    '<div class="target-row">' + TARGETING.map(strategy =>
+    (isZone ? '' : '<div class="target-row">') + (isZone ? '' : TARGETING.map(strategy =>
       '<button type="button" data-target="' + strategy + '" class="' + (tower.targeting === strategy ? 'active' : '') + '">' +
-      t('target.' + strategy) + '</button>').join('') + '</div>' +
+      t('target.' + strategy) + '</button>').join('')) + (isZone ? '' : '</div>') +
     '<div class="upgrade-actions">' +
       '<button class="btn-up" type="button" ' + (maxed || state.money < cost ? 'disabled' : '') + '>' +
         (maxed ? t('upgrade.max') : t('upgrade.button') + ' · ' + cost) + '</button>' +
@@ -206,11 +253,75 @@ function updateHUD() {
   }
   renderShop();
   renderUpgrade();
+  renderPharmaHud();
+}
+
+/* ---------------- HUD Pharma: resistenze e abilità ---------------- */
+
+function renderPharmaHud() {
+  const on = isPharma(state.modeConfig) && (currentScreen === 'game' || currentScreen === 'pause');
+  const box = $('resistBox');
+  const bar = $('abilityBar');
+  box.classList.toggle('hidden', !on);
+  bar.classList.toggle('hidden', !on);
+  if (!on) return;
+
+  const rsig = DRUG_CLASSES.map(c => Math.round(state.resist[c] * 100)).join(',') + getLang();
+  if (rsig !== lastResistSig) {
+    lastResistSig = rsig;
+    box.innerHTML = '<div class="resist-title">' + t('resist.title') + '</div>' + DRUG_CLASSES.map(c => {
+      const pct = Math.round(state.resist[c] * 100);
+      return '<div class="resist-row' + (pct >= 35 ? ' hot' : '') + '" title="' + t('resist.hint') + '">' +
+        '<span class="rname">' + DRUG_ICONS[c] + '<em>' + t('drug.' + c) + '</em></span>' +
+        '<span class="rbar"><i style="width:' + Math.min(100, pct / 0.7) + '%;background:' + DRUG_COLORS[c] + '"></i></span>' +
+        '<b>' + pct + '%</b></div>';
+    }).join('');
+  }
+
+  const asig = ABILITY_ORDER.map(id => {
+    const cd = state.abilities[id] ? state.abilities[id].cd : 0;
+    return Math.ceil(cd / 250);
+  }).join(',') + getLang();
+  if (asig !== lastAbilitySig) {
+    lastAbilitySig = asig;
+    bar.innerHTML = ABILITY_ORDER.map(id => {
+      const def = ABILITIES[id];
+      const cd = state.abilities[id] ? state.abilities[id].cd : 0;
+      const ready = cd <= 0;
+      const frac = ready ? 1 : 1 - cd / def.cooldown;
+      return '<button type="button" class="ability-btn' + (ready ? ' ready' : '') + '" data-ability="' + id + '"' +
+        ' style="--tint:' + def.color + ';--p:' + (frac * 100).toFixed(0) + '%"' +
+        ' title="' + t('ability.' + id + '.name') + ' — ' + t('ability.' + id + '.desc') + '"' +
+        ' aria-label="' + t('ability.' + id + '.name') + '">' +
+        spriteIcon(def.sprite, 'ability-sprite') +
+        '<span class="akey">' + def.key.toUpperCase() + '</span>' +
+        (ready ? '' : '<span class="acd">' + Math.ceil(cd / 1000) + '</span>') + '</button>';
+    }).join('');
+    bar.querySelectorAll('[data-ability]').forEach(b => {
+      b.addEventListener('click', () => useAbility(b.getAttribute('data-ability')));
+    });
+  }
+}
+
+function renderGuide() {
+  const box = $('pathogenGuide');
+  if (!box) return;
+  box.innerHTML = PHARMA_UNLOCKS.map(u => u.key).concat(['rx_boss_mdr', 'rx_boss_variant']).map(key => {
+    const def = ENEMIES[key];
+    return '<div class="guide-row">' + spriteIcon(def.sprite, 'guide-sprite') +
+      '<div><b>' + t('enemy.' + key + '.name') + '</b> <em>' + t('kind.' + def.kind) + '</em><br>' +
+      '<span>' + t('enemy.' + key + '.desc') + '</span></div></div>';
+  }).join('');
 }
 
 /* ---------------- Schermate e messaggi ---------------- */
 
 function showScreen(name) {
+  currentScreen = name;
+  const inPharma = isPharma(state.modeConfig) && (name === 'game' || name === 'pause');
+  const note = $('pharmaNote');
+  if (note) note.classList.toggle('hidden', !(inPharma || name === 'menu'));
+  $('board').classList.toggle('is-pharma', inPharma);
   const overlays = {
     menu: 'menuOverlay', pause: 'pauseOverlay', gameover: 'endOverlay',
     victory: 'endOverlay', howto: 'howtoOverlay'
@@ -243,7 +354,10 @@ function toast(text, kind) {
 function showEnd(data) {
   $('endTitle').textContent = data.victory ? t('over.victory') : t('over.title');
   $('endIcon').textContent = data.victory ? '🏆' : '💀';
-  $('endSub').textContent = data.victory ? t('over.complete') : t('over.defeat');
+  const cap = MODES[data.mode] && MODES[data.mode].waveCap;
+  $('endSub').textContent = data.victory
+    ? (MODES[data.mode] && MODES[data.mode].theme === 'pharma' ? t('over.completeN', { n: cap }) : t('over.complete'))
+    : t('over.defeat');
   $('newRecord').classList.toggle('hidden', !(data.isNewScore || data.isNewWave));
   $('endStats').innerHTML =
     '<div class="end-stat"><span>' + t('over.score') + '</span><b>' + data.score.toLocaleString() + '</b></div>' +
@@ -308,6 +422,21 @@ export function initUI() {
   window.addEventListener('td:screen', e => showScreen(e.detail.screen));
   window.addEventListener('td:end', e => showEnd(e.detail));
   window.addEventListener('td:selection', () => { lastShopSig = ''; lastUpgradeSig = ''; renderShop(true); renderUpgrade(true); });
+  window.addEventListener('td:mutation', () => {
+    if (!state.seenTips.mutation) { state.seenTips.mutation = true; toast(t('tip.mutation'), 'info'); }
+  });
+  window.addEventListener('td:ability', () => { lastAbilitySig = ''; });
+  window.addEventListener('td:wave', () => {
+    if (!isPharma(state.modeConfig)) return;
+    const fresh = [];
+    state.spawnQueue.forEach(key => {
+      if (!state.seenTips['e_' + key] && fresh.indexOf(key) === -1) fresh.push(key);
+    });
+    fresh.slice(0, 2).forEach(key => {
+      state.seenTips['e_' + key] = true;
+      toast(t('msg.newEnemy', { name: t('enemy.' + key + '.name') }), 'info');
+    });
+  });
   window.addEventListener('td:sound', e => { $('soundBtn').textContent = e.detail.on ? '🔊' : '🔇'; });
   window.addEventListener('td:hud', () => { lastShopSig = ''; lastUpgradeSig = ''; renderShop(true); renderUpgrade(true); });
   window.addEventListener('td:sw-update', e => {

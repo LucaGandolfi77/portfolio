@@ -499,3 +499,114 @@ canvas {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------------- Modalità Pharma ---------------- */
+.sprite-icon {
+  display: block;
+  width: clamp(30px, 4.4vw, 44px);
+  aspect-ratio: 1;
+  background-image: url("assets/pharma-atlas.png");
+  background-size: 600% 400%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.tower-btn .tower-sprite { width: clamp(30px, 4.6vw, 46px); margin-top: -6px; margin-bottom: -4px; }
+
+.pharma-title { margin-top: 14px; color: #5eead4; }
+.pharma-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.disclaimer {
+  margin: 10px 0 0; padding: 8px 12px; border-radius: 10px;
+  background: rgba(94,234,212,.06); border: 1px solid rgba(94,234,212,.22);
+  color: #99f6e4; font-size: clamp(9px, 1.1vw, 11px); line-height: 1.5; text-align: center;
+}
+.disclaimer-live { color: #99f6e4; opacity: .85; }
+
+.resist-box {
+  position: absolute; z-index: 9; pointer-events: none;
+  top: clamp(42px, 6vw, 64px); left: clamp(6px, 1vw, 12px);
+  width: clamp(104px, 15vw, 168px);
+  padding: 6px 8px; border-radius: 10px;
+  background: rgba(8, 16, 28, .72); border: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+.resist-title { font-size: 8px; font-weight: 800; letter-spacing: .12em; color: var(--muted); margin-bottom: 4px; }
+.resist-row { display: flex; align-items: center; gap: 5px; font-size: clamp(9px, 1vw, 11px); margin-top: 3px; }
+.resist-row .rname { display: flex; align-items: center; gap: 3px; min-width: 0; flex: 0 0 auto; }
+.resist-row .rname em { font-style: normal; color: var(--muted); font-size: 9px; }
+.resist-row .rbar { flex: 1; height: 5px; border-radius: 3px; background: rgba(148,163,184,.2); overflow: hidden; }
+.resist-row .rbar i { display: block; height: 100%; border-radius: 3px; transition: width .2s; }
+.resist-row b { min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.resist-row.hot b { color: #fca5a5; }
+
+.ability-bar {
+  position: absolute; z-index: 10;
+  left: clamp(4px, .8vw, 10px); top: 50%; transform: translateY(-38%);
+  display: flex; flex-direction: column; gap: clamp(4px, .7vw, 8px);
+}
+.ability-btn {
+  position: relative; width: clamp(34px, 4.6vw, 48px); aspect-ratio: 1; padding: 0;
+  display: grid; place-items: center; cursor: pointer;
+  border-radius: 12px; color: var(--ink);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--tint) 45%, #0b1424) var(--p), rgba(10,18,32,.85) var(--p));
+  overflow: hidden;
+}
+.ability-btn.ready { border-color: var(--tint); box-shadow: 0 0 14px color-mix(in srgb, var(--tint) 55%, transparent); animation: pulse 1.6s ease-in-out infinite; }
+.ability-btn .ability-sprite { width: 100%; }
+.ability-btn .akey { position: absolute; top: 2px; left: 4px; font: 800 8px/1 var(--font); color: var(--muted); }
+.ability-btn .acd { position: absolute; bottom: 2px; right: 4px; font: 800 11px/1 var(--font); color: #fff; text-shadow: 0 1px 3px #000; }
+
+.upgrade-desc { margin: 0 0 8px; font-size: 10px; line-height: 1.45; color: var(--muted); }
+.effect-row { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 8px; }
+.effect-row .eff {
+  display: flex; flex-direction: column; align-items: center; min-width: 38px; padding: 3px 4px;
+  border-radius: 6px; font-size: 8px; background: rgba(148,163,184,.1); border: 1px solid var(--line);
+}
+.effect-row .eff i { font-style: normal; color: var(--muted); }
+.effect-row .eff b { font-size: 11px; }
+.effect-row .eff.good { border-color: rgba(74,222,128,.5); } .effect-row .eff.good b { color: #86efac; }
+.effect-row .eff.mid b { color: #fde68a; }
+.effect-row .eff.none b { color: #f87171; }
+
+.guide-title { margin: 6px 0 4px; font-size: 11px; letter-spacing: .12em; color: var(--accent); text-align: left; }
+.guide { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; max-height: 190px; overflow: auto; text-align: left; }
+.guide-row { display: flex; gap: 8px; align-items: center; font-size: 10px; line-height: 1.35; color: var(--muted); }
+.guide-row b { color: var(--ink); }
+.guide-row em { font-style: normal; color: #5eead4; font-size: 9px; }
+.guide-sprite { width: 40px; flex: 0 0 40px; }
+.howto-modal { max-height: calc(100% - 12px); overflow: auto; }
+.howto-modal ol[start] { margin-top: 0; }
+
+@media (max-width: 900px), (max-height: 600px) {
+  .ability-bar { left: auto; right: 6px; top: clamp(40px, 6.5vw, 56px); transform: none; flex-direction: row; }
+  .resist-row .rname em, .resist-title { display: none; }
+  .resist-box { width: 96px; padding: 4px 6px; }
+}
+@media (max-width: 800px) {
+  .pharma-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .resist-row .rname em { display: none; }
+  .resist-title { display: none; }
+  .resist-box { width: 92px; padding: 4px 6px; }
+  .ability-btn { width: 32px; border-radius: 9px; }
+}
+
+.board .upgrade { max-height: calc(100% - 56px); overflow: auto; }
+@media (max-width: 560px), (max-height: 520px) {
+  .upgrade-desc { display: none; }
+  .effect-row { gap: 2px; margin-bottom: 5px; }
+  .effect-row .eff { min-width: 0; flex: 1; padding: 2px; }
+  .upgrade-stats { margin-bottom: 6px; }
+  .upgrade { padding: 8px; }
+}
+.menu-modal { max-height: calc(100% - 12px); overflow: auto; }
+@media (max-width: 560px) {
+  .upgrade-head h3, .effect-row .eff i { display: none; }
+  .upgrade-head { margin-bottom: 2px; justify-content: flex-end; }
+  .upgrade-name { font-size: 13px; margin-bottom: 4px; }
+  .upgrade-stats { font-size: 9px; gap: 2px 8px; }
+  .target-row { margin-bottom: 5px; }
+  .upgrade-actions button { padding: 6px 4px; font-size: 10px; }
+}

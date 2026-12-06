@@ -1,10 +1,11 @@
 /* Input unificato mouse/touch tramite Pointer Events + scorciatoie */
 
-import { VIEW_W, VIEW_H, TOWER_ORDER } from './config.js';
+import { VIEW_W, VIEW_H, towerOrderFor } from './config.js';
+import { ABILITIES, ABILITY_ORDER } from './pharma-data.js';
 import { state } from './state.js';
 import {
   selectTowerType, clearSelection, placeTower, selectTowerAt,
-  startNextWave, togglePause, setSpeed, upgradeTower, sellTower
+  startNextWave, togglePause, setSpeed, upgradeTower, sellTower, useAbility
 } from './engine.js';
 import { unlockAudio, toggleSound } from './audio.js';
 import { t } from './i18n.js';
@@ -55,8 +56,13 @@ export function initInput(canvas) {
     const key = event.key;
 
     if (key >= '1' && key <= '7') {
-      const type = TOWER_ORDER[Number(key) - 1];
+      const type = towerOrderFor(state.modeConfig)[Number(key) - 1];
       if (type && state.running && !state.paused) selectTowerType(type);
+      return;
+    }
+    const abilityId = ABILITY_ORDER.find(id => ABILITIES[id].key === String(key).toLowerCase());
+    if (abilityId && !event.metaKey && !event.ctrlKey) {
+      if (state.running && !state.paused) useAbility(abilityId);
       return;
     }
     if (key === ' ' || key === 'Spacebar') {

@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "tower-defense";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["tower-defense-v1"];
@@ -26,7 +26,10 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './icon-512-maskable.png',
+  './assets/pharma-atlas.png',
   './js/config.js',
+  './js/pharma-data.js',
+  './js/pharma.js',
   './js/i18n.js',
   './js/state.js',
   './js/entities.js',
