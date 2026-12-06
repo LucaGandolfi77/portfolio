@@ -2293,6 +2293,26 @@
       }
     },
     {
+      "id": "seta-e-silicio-pwa",
+      "type": "game",
+      "title": "SETA E SILICIO — I fili che il tempo non spezza",
+      "version": "1.1.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-06",
+      "url": "games/seta-e-silicio-pwa/",
+      "dir": "games/seta-e-silicio-pwa",
+      "source": "games/seta-e-silicio-pwa/package.json",
+      "readme": "games/seta-e-silicio-pwa/README.md",
+      "changelog": "games/seta-e-silicio-pwa/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/seta-e-silicio-pwa/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/seta-e-silicio-pwa/public/manifest.webmanifest",
+        "serviceWorker": "games/seta-e-silicio-pwa/public/sw.js"
+      }
+    },
+    {
       "id": "shake-me",
       "type": "game",
       "title": "Shake Me",
