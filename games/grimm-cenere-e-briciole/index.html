@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0c0b0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="GRIMM: Cenere e Briciole - Action-RPG Soulslike 2D ispirato alle favole oscure dei Fratelli Grimm." />
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/grimm-cenere-e-briciole/" />
+  <title>GRIMM: Cenere e Briciole</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/fonts.css" />
+  <link rel="stylesheet" href="css/tailwind.css" />
+  <link rel="stylesheet" href="css/grimm.css" />
+</head>
+<body class="relative overflow-hidden">
+
+  <!-- CANVAS DI GIOCO -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD DI GIOCO -->
+  <div id="hud" class="hidden pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-5">
+    <!-- Top Bar: Barre Stato + Briciole + Controlli Rapidi -->
+    <div class="flex items-start justify-between gap-2">
+      <!-- Sinistra: HP, Vigore, Fiala -->
+      <div class="flex flex-col gap-2 w-52 sm:w-72">
+        <!-- Nome / Livello -->
+        <div class="flex items-center justify-between text-xs sm:text-sm font-cinzel tracking-wider text-[#e8dec8]/90 drop-shadow">
+          <span>CAPPUCCETTO DI CENERE</span>
+          <span id="hudLevel" class="text-[#c9a24b]">LV. 1</span>
+        </div>
+
+        <!-- Barra HP -->
+        <div class="relative h-3.5 sm:h-4 w-full bg-[#120d10]/90 border border-[#c9a24b]/50 rounded-sm overflow-hidden shadow-lg">
+          <div id="hpBarGhost" class="absolute inset-y-0 left-0 bg-[#e8a87c]/70 transition-all duration-500" style="width: 100%;"></div>
+          <div id="hpBar" class="absolute inset-y-0 left-0 bg-gradient-to-r from-[#7a1219] via-[#a81c24] to-[#c92a34] transition-all duration-150" style="width: 100%;"></div>
+          <span id="hpText" class="absolute inset-0 flex items-center justify-center text-[10px] sm:text-xs font-cinzel font-bold text-white/90 drop-shadow">100 / 100</span>
+        </div>
+
+        <!-- Barra Vigore -->
+        <div class="relative h-2.5 sm:h-3 w-11/12 bg-[#0d120f]/90 border border-[#c9a24b]/40 rounded-sm overflow-hidden shadow">
+          <div id="staminaBar" class="absolute inset-y-0 left-0 bg-gradient-to-r from-[#2c5c34] via-[#488c50] to-[#74b566] transition-all duration-75" style="width: 100%;"></div>
+        </div>
+
+        <!-- Fiala di Miele Amaro + Area corrente -->
+        <div class="flex items-center gap-3 mt-1 flex-wrap">
+          <div class="flex items-center gap-1.5 bg-[#121015]/85 border border-[#c9a24b]/50 px-2.5 py-1 rounded shadow">
+            <span class="text-amber-400 text-sm">🍯</span>
+            <span class="font-cinzel text-xs text-[#e8dec8]">MIELE:</span>
+            <span id="flaskCount" class="font-cinzel font-bold text-sm text-[#f0c869]">3</span>
+            <span class="text-[10px] text-[#e8dec8]/60 hidden sm:inline">[E]</span>
+          </div>
+          <div id="zoneBadge" class="text-[11px] sm:text-xs font-cinzel tracking-widest text-[#c9a24b]/90 bg-black/50 px-2.5 py-1 rounded border border-[#c9a24b]/25">
+            RADURA DELLA LANTERNA
+          </div>
+        </div>
+      </div>
+
+      <!-- Destra: Briciole + Pulsanti Utility -->
+      <div class="flex flex-col items-end gap-2">
+        <div class="flex items-center gap-2 bg-[#121015]/85 border border-[#c9a24b]/55 px-3 py-1.5 rounded shadow-lg">
+          <span class="text-[#f0c869] text-sm">✦</span>
+          <span id="crumbsCount" class="font-cinzel font-bold text-base sm:text-lg text-[#f0d58c] tracking-wider">0</span>
+          <span class="text-[10px] font-cinzel text-[#e8dec8]/60 hidden sm:inline">BRICIOLE</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button id="btnToggleTouch" title="Attiva/Disattiva Controlli Touch" class="grimm-btn px-2.5 py-1.5 rounded text-xs font-cinzel flex items-center gap-1">
+            <span>🎮</span><span class="hidden sm:inline">Touch</span>
+          </button>
+          <button id="btnMute" title="Audio On/Off" class="grimm-btn px-2.5 py-1.5 rounded text-xs font-cinzel">🔊</button>
+          <button id="btnMenu" title="Torna al Titolo" class="grimm-btn px-2.5 py-1.5 rounded text-xs font-cinzel">☰</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Centro-Basso: Prompt Interazione + Barra Boss -->
+    <div class="flex flex-col items-center gap-3 mb-2 sm:mb-4">
+      <!-- Prompt Interazione -->
+      <div id="interactPrompt" class="hidden bg-[#0e0c12]/90 border border-[#c9a24b]/70 px-4 py-1.5 rounded-full shadow-xl font-cinzel text-xs sm:text-sm text-[#f0d58c] tracking-widest animate-pulse">
+        [F] INTERAGISCI
+      </div>
+
+      <!-- Barra Boss -->
+      <div id="bossHud" class="hidden w-full max-w-2xl px-2">
+        <div class="flex items-center justify-between mb-1">
+          <span id="bossName" class="font-cinzel text-sm sm:text-base font-bold tracking-[0.2em] text-[#e8dec8] drop-shadow">
+            IL GRANDE LUPO NERO
+          </span>
+          <span id="bossPhaseTag" class="font-cinzel text-[10px] sm:text-xs text-[#c9a24b] tracking-widest">
+            FASE I
+          </span>
+        </div>
+        <div class="relative h-4 sm:h-5 w-full bg-[#120a0c]/95 border border-[#c9a24b]/70 rounded-sm overflow-hidden shadow-2xl">
+          <div id="bossHpGhost" class="absolute inset-y-0 left-0 bg-[#d98a5b]/70 transition-all duration-500" style="width: 100%;"></div>
+          <div id="bossHpBar" class="absolute inset-y-0 left-0 bg-gradient-to-r from-[#5c0b12] via-[#991520] to-[#cc212e] transition-all duration-100" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANNER STILE DARK SOULS -->
+  <div id="soulsBanner" class="hidden pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center py-8 bg-gradient-to-r from-transparent via-black/85 to-transparent border-y border-[#c9a24b]/30">
+    <h2 id="soulsBannerText" class="font-cinzel text-3xl sm:text-5xl md:text-6xl font-bold tracking-[0.25em] text-center drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)]">
+      SEI MORTO
+    </h2>
+  </div>
+
+  <!-- CONTROLLI TOUCH VIRTUALI -->
+  <div id="touchControls" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Joystick Sinistro -->
+    <div id="joystickZone" class="pointer-events-auto fixed bottom-6 left-6 w-36 h-36 rounded-full bg-black/35 border border-[#c9a24b]/35 flex items-center justify-center">
+      <div id="joystickKnob" class="w-14 h-14 rounded-full bg-[#c9a24b]/40 border-2 border-[#e8dec8]/70 shadow-lg"></div>
+    </div>
+
+    <!-- Pulsanti Azione Destri -->
+    <div class="pointer-events-auto fixed bottom-5 right-5 grid grid-cols-3 gap-2.5 items-center">
+      <button data-action="interact" class="touch-btn w-12 h-12 rounded-full font-cinzel text-xs font-bold flex items-center justify-center">F</button>
+      <button data-action="flask" class="touch-btn w-12 h-12 rounded-full font-cinzel text-base flex items-center justify-center">🍯</button>
+      <button data-action="parry" class="touch-btn w-12 h-12 rounded-full font-cinzel text-xs font-bold flex items-center justify-center">PARA</button>
+
+      <button data-action="dodge" class="touch-btn w-14 h-14 rounded-full font-cinzel text-xs font-bold flex items-center justify-center">SCHIVA</button>
+      <button data-action="heavy" class="touch-btn w-14 h-14 rounded-full font-cinzel text-xs font-bold flex items-center justify-center text-amber-300">PES.</button>
+      <button data-action="light" class="touch-btn w-16 h-16 rounded-full font-cinzel text-xs font-bold flex items-center justify-center border-[#a81c24] bg-[#a81c24]/45">ATT.</button>
+    </div>
+  </div>
+
+  <!-- MENU DELLA LANTERNA -->
+  <div id="lanternModal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="grimm-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg p-5 sm:p-7 flex flex-col gap-5">
+      <div class="flex items-center justify-between border-b border-[#c9a24b]/30 pb-3 gap-3">
+        <div>
+          <h2 class="font-cinzel text-xl sm:text-2xl font-bold text-[#f0d58c] tracking-widest">LA LANTERNA DI CENERE</h2>
+          <p class="text-sm italic text-[#e8dec8]/70">La fiamma calda scaccia le ombre della Foresta Nera. Salute e Fiale sono state ripristinate.</p>
+        </div>
+        <button id="btnCloseLantern" class="grimm-btn px-3 py-1.5 rounded font-cinzel text-xs">CHIUDI</button>
+      </div>
+
+      <!-- Statistiche e Level Up -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-black/40 border border-[#c9a24b]/25 rounded p-4 flex flex-col gap-3">
+          <div class="flex justify-between items-center font-cinzel text-sm border-b border-[#c9a24b]/20 pb-2">
+            <span class="text-[#c9a24b]">ASCENSIONE</span>
+            <span id="lanternCrumbs" class="text-[#f0d58c]">✦ 0 Briciole</span>
+          </div>
+          <div class="text-xs text-[#e8dec8]/80 flex justify-between">
+            <span>Livello Attuale: <strong id="lanternLevel" class="text-white">1</strong></span>
+            <span>Costo Prossimo: <strong id="lanternCost" class="text-[#f0c869]">50</strong> ✦</span>
+          </div>
+
+          <!-- Vitalità -->
+          <div class="flex items-center justify-between bg-white/5 p-2 rounded">
+            <div>
+              <div class="font-cinzel text-xs text-[#e8dec8]">VITALITÀ (<span id="statVit">1</span>)</div>
+              <div class="text-[11px] text-[#e8dec8]/60">+20 HP Massimi</div>
+            </div>
+            <button id="btnUpVit" class="grimm-btn px-3 py-1 rounded font-cinzel text-xs">+ POTENZIA</button>
+          </div>
+
+          <!-- Vigore -->
+          <div class="flex items-center justify-between bg-white/5 p-2 rounded">
+            <div>
+              <div class="font-cinzel text-xs text-[#e8dec8]">VIGORE (<span id="statEnd">1</span>)</div>
+              <div class="text-[11px] text-[#e8dec8]/60">+18 Vigore Massimo</div>
+            </div>
+            <button id="btnUpEnd" class="grimm-btn px-3 py-1 rounded font-cinzel text-xs">+ POTENZIA</button>
+          </div>
+
+          <!-- Forza -->
+          <div class="flex items-center justify-between bg-white/5 p-2 rounded">
+            <div>
+              <div class="font-cinzel text-xs text-[#e8dec8]">FORZA (<span id="statStr">1</span>)</div>
+              <div class="text-[11px] text-[#e8dec8]/60">+6 Danno Arma</div>
+            </div>
+            <button id="btnUpStr" class="grimm-btn px-3 py-1 rounded font-cinzel text-xs">+ POTENZIA</button>
+          </div>
+        </div>
+
+        <!-- Frammenti di Lore -->
+        <div class="bg-black/40 border border-[#c9a24b]/25 rounded p-4 flex flex-col gap-2.5 max-h-64 overflow-y-auto">
+          <div class="font-cinzel text-sm text-[#c9a24b] border-b border-[#c9a24b]/20 pb-2">
+            PAGINE STRAPPATE (LORE)
+          </div>
+          <div id="loreContainer" class="flex flex-col gap-3 text-sm leading-relaxed text-[#e8dec8]/85">
+            <!-- Popolato da JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button id="btnLeaveLantern" class="grimm-btn px-6 py-2.5 rounded font-cinzel text-sm tracking-widest text-[#f0d58c]">
+          TORNA NELLA FORESTA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE GENERICO (PAUSA / VITTORIA) -->
+  <div id="gameModal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="grimm-panel w-full max-w-lg rounded-lg p-5 sm:p-7 flex flex-col gap-4">
+      <h2 id="gmTitle" class="font-cinzel text-xl sm:text-2xl font-bold text-[#f0d58c] tracking-widest"></h2>
+      <div id="gmBody" class="text-sm sm:text-base text-[#e8dec8]/85 leading-relaxed italic"></div>
+      <div id="gmButtons" class="flex flex-col gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- SCHERMATA INIZIALE (TITOLO) -->
+  <div id="titleScreen" class="fixed inset-0 z-50 bg-[#09080b]/95 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="grimm-panel max-w-2xl w-full rounded-xl p-6 sm:p-10 text-center flex flex-col items-center gap-5 relative overflow-hidden">
+      <img class="title-art" src="assets/title.webp" alt="" width="1200" height="620" />
+      <!-- Decorazione superiore -->
+      <div class="text-xs font-cinzel tracking-[0.4em] text-[#c9a24b]/80 uppercase">
+        Una Fiaba Oscura Soulslike
+      </div>
+
+      <h1 class="font-cinzel text-4xl sm:text-6xl font-black tracking-[0.15em] text-[#e8dec8] drop-shadow-[0_4px_20px_rgba(168,28,36,0.5)]">
+        GRIMM
+        <span class="block text-lg sm:text-2xl font-medium tracking-[0.35em] text-[#c9a24b] mt-1">
+          CENERE E BRICIOLE
+        </span>
+      </h1>
+
+      <p class="text-base sm:text-lg italic text-[#e8dec8]/75 max-w-lg leading-relaxed">
+        "Non lasciare il sentiero, piccina. Le briciole sono state mangiate dai corvi, e nella Capanna di Marzapane il Lupo attende ancora la sua cena."
+      </p>
+
+      <!-- Pulsanti Principali -->
+      <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md mt-2">
+        <button id="btnContinue" class="hidden flex-1 grimm-btn py-3 px-6 rounded font-cinzel text-sm sm:text-base tracking-widest text-[#f0d58c] border-[#c9a24b]">
+          CONTINUA FAVOLA
+        </button>
+        <button id="btnNewGame" class="flex-1 grimm-btn py-3 px-6 rounded font-cinzel text-sm sm:text-base tracking-widest">
+          NUOVA FAVOLA
+        </button>
+      </div>
+
+      <!-- Legenda Comandi -->
+      <div class="w-full mt-3 bg-black/45 border border-[#c9a24b]/25 rounded-lg p-4 text-left">
+        <div class="font-cinzel text-xs tracking-widest text-[#c9a24b] mb-2.5 text-center">
+          COMANDI DELLA FORESTA NERA
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-y-2 gap-x-4 text-xs sm:text-sm text-[#e8dec8]/85">
+          <div><strong class="text-[#f0d58c] font-cinzel">WASD / Frecce</strong>: Muovi</div>
+          <div><strong class="text-[#f0d58c] font-cinzel">Click SX / J</strong>: Attacco Leggero</div>
+          <div><strong class="text-[#f0d58c] font-cinzel">Click DX / K</strong>: Attacco Pesante</div>
+          <div><strong class="text-[#f0d58c] font-cinzel">Spazio / Shift</strong>: Schivata</div>
+          <div><strong class="text-[#f0d58c] font-cinzel">Q / L</strong>: Parata / Deflessione</div>
+          <div><strong class="text-[#f0d58c] font-cinzel">E</strong>: Fiala di Miele Amaro</div>
+          <div class="col-span-2 sm:col-span-3 text-center pt-1 border-t border-[#c9a24b]/15 text-[#e8dec8]/70">
+            <strong class="text-[#f0d58c] font-cinzel">F</strong>: Interagisci (Lanterna, Nebbia del Boss, Briciole) • Supporto Touch attivo su mobile
+          </div>
+        </div>
+      </div>
+
+      <div class="text-[10px] font-cinzel tracking-[0.3em] text-[#c9a24b]/60 uppercase">
+        Ispirato alle fiabe dei Fratelli Grimm · v0.1
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed left-1/2 top-[88px] -translate-x-1/2 z-[60] bg-[#0e0c12]/95 border border-[#c9a24b]/45 text-[#e8dec8] px-4 py-2 rounded font-cinzel text-xs tracking-wider"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
