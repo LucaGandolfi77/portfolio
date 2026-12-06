@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "solar-system-tracker";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -12,6 +12,8 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './index.html',
   './manifest.webmanifest',
+  './assets/vendor/three.module.js',
+  './assets/vendor/OrbitControls.js',
   '../../top_buttons.js'
 ];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(u => c.add(u)))).then(() => self.skipWaiting())));
