@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeAutoMove, AUTO } from '../js/auto.js';
+import { computeAutoMove, AUTO, rarestPick } from '../js/auto.js';
 
 function player(over = {}) {
   return { x: 200, y: 300, hp: 100, maxHp: 100, r: 13, ...over };
@@ -41,7 +41,7 @@ test('backs away only when an enemy is really close', () => {
   assert.equal(result.fleeing, true);
 });
 
-test('does not chase enemies outside weapon range', () => {
+test('outside weapon range it walks to the map centre', () => {
   const P = player();
   const result = computeAutoMove({
     player: P,
@@ -49,7 +49,55 @@ test('does not chase enemies outside weapon range', () => {
     width: 390,
     height: 844,
   });
-  assert.equal(result.move, null, 'enemies come to the player; the AI should wait and shoot');
+  assert.ok(result.move);
+  assert.ok(result.move.y > 0, 'the centre is below the player');
+});
+
+test('outside weapon range it gathers XP gems and coins first', () => {
+  const P = player();
+  const result = computeAutoMove({
+    player: P,
+    enemies: [deadZoneEnemy(P, 900)],
+    drops: [{ x: P.x + 100, y: P.y, type: 'gem' }],
+    width: 390,
+    height: 844,
+  });
+  assert.ok(result.move);
+  assert.ok(result.move.x > 0.9);
+});
+
+test('picks the nearest of gem and coin', () => {
+  const P = player();
+  const result = computeAutoMove({
+    player: P,
+    drops: [
+      { x: P.x + 200, y: P.y, type: 'gem' },
+      { x: P.x - 80, y: P.y, type: 'coin' },
+    ],
+    width: 390,
+    height: 844,
+  });
+  assert.ok(result.move);
+  assert.ok(result.move.x < 0, 'the coin is closer');
+});
+
+test('an explicit weapon range decides whether to engage', () => {
+  const P = player();
+  const foe = deadZoneEnemy(P, 300);
+  const short = computeAutoMove({ player: P, enemies: [foe], width: 390, height: 844, range: 200 });
+  assert.ok(short.move, 'out of a short range: gather or recentre');
+  const long = computeAutoMove({ player: P, enemies: [foe], width: 390, height: 844, range: 500 });
+  assert.equal(long.move, null, 'inside a long range: stand and shoot');
+});
+
+test('with nothing to fight or collect, drifts to the centre and stops there', () => {
+  const P = player({ x: 100, y: 200 });
+  const result = computeAutoMove({ player: P, width: 390, height: 844 });
+  assert.ok(result.move);
+  assert.ok(result.move.x > 0 && result.move.y > 0);
+
+  const still = player({ x: 195, y: 422 });
+  assert.equal(computeAutoMove({ player: still, width: 390, height: 844 }).move, null);
 });
 
 test('uses hysteresis between panic and release distance', () => {
@@ -86,7 +134,8 @@ test('dodges incoming bullets but ignores bullets already moving away', () => {
     width: 390,
     height: 844,
   });
-  assert.equal(outgoing.move, null);
+  const idle = computeAutoMove({ player: P, width: 390, height: 844 });
+  assert.deepEqual(outgoing.move, idle.move, 'a bullet flying away should not trigger a dodge');
 });
 
 test('never moves outward near the left edge', () => {
@@ -169,4 +218,23 @@ test('exposes tunable thresholds', () => {
   assert.equal(typeof AUTO.panic, 'number');
   assert.ok(AUTO.release > AUTO.panic);
   assert.ok(AUTO.edge > AUTO.hardEdge);
+});
+
+test('rarestPick prefers legendary > epic > rare > common', () => {
+  const common = { id: 'a', r: 'comune' };
+  const rare = { id: 'b', r: 'raro' };
+  const epic = { id: 'c', r: 'epico' };
+  const legendary = { id: 'd', r: 'leggendaria' };
+  assert.equal(rarestPick([common, rare, epic]), epic);
+  assert.equal(rarestPick([legendary, epic, rare]), legendary);
+  assert.equal(rarestPick([common]), common);
+  assert.equal(rarestPick([]), null);
+  assert.equal(rarestPick([{ id: 'x' }, { id: 'y', r: 'raro' }]).id, 'y');
+});
+
+test('rarestPick keeps the offered order on a tie', () => {
+  const first = { id: 'first', r: 'raro' };
+  const second = { id: 'second', r: 'raro' };
+  assert.equal(rarestPick([first, second]), first);
+  assert.equal(rarestPick([second, first]), second);
 });

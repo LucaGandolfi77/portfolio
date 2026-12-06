@@ -4,6 +4,7 @@ import { G, SV, save, resetSave, exportSave, importSave } from './state.js';
 import { WEAPONS, HEROES, ACCS, META_UPG, MAXLVL, DRAFT, AUTO_PRICE, DAILY_REWARDS } from './data.js';
 import { AU } from './audio.js';
 import { t, getLang, setLang, applyI18n } from './i18n.js';
+import { rarestPick } from './auto.js';
 import { dailyState, claimDaily, missionList, claimMission, achievementList, checkAchievements, refreshDaily } from './progression.js';
 
 const $ = id => document.getElementById(id);
@@ -74,6 +75,11 @@ export function openDraft() {
     if (!picks.includes(d)) picks.push(d);
     if (pool.every(x => picks.includes(x))) break;
   }
+  /* Auto mode: take the rarest offer by itself. Manual mode keeps the draft. */
+  if (SV.auto.on && picks.length) {
+    applyDraft(rarestPick(picks));
+    return;
+  }
   const box = $('draftCards');
   box.innerHTML = '';
   picks.forEach(d => {
@@ -82,15 +88,7 @@ export function openDraft() {
     button.className = 'dcard' + (d.lego ? ' lego' : '');
     button.style.setProperty('--cc', d.cc);
     button.innerHTML = `<span class="ic">${d.ic}</span><span class="nm">${d.nm}</span><span class="ds">${d.ds}</span><span class="rar">${d.r}</span>`;
-    button.onclick = () => {
-      d.f(G.P);
-      AU.draft();
-      if (d.lego) AU.lego();
-      $('draft').classList.remove('on');
-      G.paused = false;
-      G.floats.push({ x: G.P.x, y: G.P.y - 30, txt: d.ic + ' ' + d.nm, life: 1.2, col: '#fff' });
-      draftDone();
-    };
+    button.onclick = () => applyDraft(d);
     box.appendChild(button);
   });
   const reroll = $('draftReroll');
@@ -100,6 +98,17 @@ export function openDraft() {
   reroll.onclick = () => { if (G.P.rerolls > 0) { G.P.rerolls--; openDraft(); } };
   $('draft').classList.add('on');
   AU.lvl();
+}
+
+function applyDraft(d) {
+  d.f(G.P);
+  AU.draft();
+  if (d.lego) AU.lego();
+  $('draft').classList.remove('on');
+  G.paused = false;
+  G.floats.push({ x: G.P.x, y: G.P.y - 30, txt: d.ic + ' ' + d.nm, life: 1.2, col: '#fff' });
+  if (SV.auto.on) banner('AUTO ✦ ' + d.ic + ' ' + d.nm, d.cc);
+  draftDone();
 }
 
 export function releaseJoy() {

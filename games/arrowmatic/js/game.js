@@ -123,6 +123,7 @@ function autoBrain() {
     width: G.W,
     height: G.H,
     fleeing: !!P._autoFlee,
+    range: (P.wd.range || 340) * P.rangeMul,
   });
   P._autoFlee = result.fleeing;
   return result.move;

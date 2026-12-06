@@ -12,7 +12,31 @@ export const AUTO = {
   danger: 100,
   edge: 76,
   hardEdge: 32,
+  /* default weapon reach when the game does not pass one */
+  range: 260,
+  /* stop drifting to the centre when this close */
+  centerSnap: 14,
+  /* rarity order used when auto mode picks a level-up upgrade */
+  rarity: { comune: 0, raro: 1, epico: 2, leggendaria: 3 },
 };
+
+/**
+ * Pick the rarest upgrade of a draft offer (ties keep the offered order).
+ * Used by auto mode so the player never has to open the draft screen.
+ */
+export function rarestPick(picks) {
+  let best = null;
+  let bestRank = -1;
+  for (const pick of picks || []) {
+    if (!pick) continue;
+    const rank = AUTO.rarity[pick.r] ?? 0;
+    if (rank > bestRank) {
+      best = pick;
+      bestRank = rank;
+    }
+  }
+  return best;
+}
 
 function normalize(x, y) {
   const length = Math.hypot(x, y);
@@ -34,10 +58,13 @@ function nearestEnemy(player, enemies) {
 }
 
 function nearestDrop(player, drops, type = null) {
+  const wanted = Array.isArray(type) ? type : null;
   let best = null;
   let bestDistance = Infinity;
   for (const drop of drops) {
-    if (!drop || (type && drop.type !== type)) continue;
+    if (!drop) continue;
+    if (wanted && !wanted.includes(drop.type)) continue;
+    if (!wanted && type && drop.type !== type) continue;
     const distance = Math.hypot(drop.x - player.x, drop.y - player.y);
     if (distance < bestDistance) {
       bestDistance = distance;
@@ -45,6 +72,21 @@ function nearestDrop(player, drops, type = null) {
     }
   }
   return best ? { drop: best, distance: bestDistance } : null;
+}
+
+/* XP gems first, then coins: the nearest of the two, else drift to the centre. */
+function gatherOrCenter(player, drops, width, height) {
+  const loot = nearestDrop(player, drops, ['gem', 'coin']);
+  if (loot && loot.distance > 20) {
+    return { x: (loot.drop.x - player.x) / loot.distance, y: (loot.drop.y - player.y) / loot.distance };
+  }
+  const cx = width / 2 - player.x;
+  const cy = height / 2 - player.y;
+  const centerDistance = Math.hypot(cx, cy);
+  if (centerDistance > AUTO.centerSnap) {
+    return { x: cx / centerDistance, y: cy / centerDistance };
+  }
+  return { x: 0, y: 0 };
 }
 
 function incomingBulletDanger(player, bullets) {
@@ -97,6 +139,7 @@ export function computeAutoMove({
   width,
   height,
   fleeing = false,
+  range = AUTO.range,
 }) {
   const foes = enemies.filter((enemy) => enemy && !enemy.dead);
   let nextFlee = fleeing;
@@ -106,25 +149,27 @@ export function computeAutoMove({
 
   if (!foes.length) {
     nextFlee = false;
-    if (!danger) {
-      const drop = nearestDrop(player, drops);
-      if (drop && drop.distance > 20) {
-        x = (drop.drop.x - player.x) / drop.distance;
-        y = (drop.drop.y - player.y) / drop.distance;
-      }
-    } else {
+    if (danger) {
       x = danger.x;
       y = danger.y;
+    } else {
+      const goal = gatherOrCenter(player, drops, width, height);
+      x = goal.x;
+      y = goal.y;
     }
     return { move: applyEdges(player, width, height, x, y), fleeing: nextFlee };
   }
 
   const target = nearestEnemy(player, foes);
+  const targetSurface = target
+    ? Math.hypot(target.x - player.x, target.y - player.y) - (target.r || 0)
+    : Infinity;
+  const inRange = targetSurface <= range;
 
   if (danger) {
     x = danger.x;
     y = danger.y;
-  } else if (target) {
+  } else if (target && inRange) {
     const dx = target.x - player.x;
     const dy = target.y - player.y;
     const distance = Math.hypot(dx, dy) || 1;
@@ -138,6 +183,12 @@ export function computeAutoMove({
       y = -dy / distance;
     }
     // Otherwise stay still: the enemy is in the shooting dead zone.
+  } else {
+    // Nothing to shoot: collect XP gems / coins, or return to the centre.
+    nextFlee = false;
+    const goal = gatherOrCenter(player, drops, width, height);
+    x = goal.x;
+    y = goal.y;
   }
 
   // Survival exception: go for a nearby heart when badly hurt.
