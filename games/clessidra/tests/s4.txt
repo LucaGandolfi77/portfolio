@@ -1,0 +1,17 @@
+L battle1
+t A
+w 10
+p s4_a
+t A
+w 16
+p s4_ring
+w 6
+t A
+w 4
+p s4_hit
+w 40
+p s4_after
+w 60
+p s4_enemy1
+w 30
+p s4_enemy2

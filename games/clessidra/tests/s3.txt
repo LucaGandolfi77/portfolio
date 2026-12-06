@@ -1,0 +1,14 @@
+L beach
+n 2 40
+w 30
+h v 74
+h > 200
+w 30
+p s3_a
+n 7 40
+w 120
+p s3_b
+n 3 40
+w 90
+p s3_c
+S battle1

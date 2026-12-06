@@ -1,0 +1,64 @@
+L bosswon
+n 1 40
+p e01
+n 1 40
+p e02
+n 1 40
+p e03
+n 1 40
+p e04
+n 1 40
+p e05
+n 1 40
+p e06
+n 1 40
+p e07
+n 1 40
+p e08
+n 1 40
+p e09
+n 1 40
+p e10
+n 1 40
+p e11
+n 1 40
+p e12
+n 1 40
+p e13
+n 1 40
+p e14
+n 1 40
+p e15
+n 1 40
+p e16
+n 1 40
+p e17
+n 1 40
+p e18
+n 1 40
+p e19
+n 1 40
+p e20
+n 1 40
+p e21
+n 1 40
+p e22
+n 1 40
+p e23
+n 1 40
+p e24
+n 1 40
+p e25
+n 1 40
+p e26
+n 1 40
+p e27
+n 1 40
+p e28
+n 1 40
+p e29
+n 1 40
+p e30
+w 120
+p s13_after
+S act1done

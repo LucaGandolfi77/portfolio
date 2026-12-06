@@ -779,6 +779,23 @@
       }
     },
     {
+      "id": "clessidra",
+      "type": "game",
+      "title": "Clessidra — La Ventinovesima Carovana",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-06",
+      "url": "games/clessidra/",
+      "dir": "games/clessidra",
+      "source": "games/clessidra/version.json",
+      "readme": "games/clessidra/README.md",
+      "changelog": "games/clessidra/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/clessidra/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
       "id": "coloring-book",
       "type": "game",
       "title": "Coloring Book",

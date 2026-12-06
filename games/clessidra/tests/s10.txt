@@ -1,0 +1,30 @@
+L ninibattle
+U @cmd_h != -1 1500
+w 4
+t v
+t v
+w 4
+p s10_menu
+t A
+w 20
+p s10_aim
+h < 3
+w 2
+p s10_aim2
+t A
+w 30
+p s10_shot
+w 30
+t A
+w 30
+p s10_shot2
+t B
+w 60
+p s10_after
+I fight.inc
+w 30
+p s10_end
+n 14 40
+w 60
+p s10_nini
+S nini

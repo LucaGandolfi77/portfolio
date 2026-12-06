@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clessidra — La Ventinovesima Carovana (Game Boy Advance)</title>
+<meta name="description" content="Gioco di ruolo originale per Game Boy Advance: battaglie a turni reattive, mira sui punti deboli, una carovana contro una clessidra che trasforma le persone in vetro.">
+<style>
+  :root { color-scheme: dark; --ink: #120c1a; --panel: #1c1530; --gold: #f2c14e; --text: #ece6f5; --dim: #a89fbd; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 18px 60px; }
+  header { display: grid; gap: 18px; grid-template-columns: minmax(0, 480px) 1fr; align-items: center; }
+  h1 { color: var(--gold); font-size: 2rem; margin: 0 0 4px; letter-spacing: .04em; }
+  h2 { color: var(--gold); font-size: 1.2rem; margin: 36px 0 10px; }
+  .sub { color: var(--dim); margin: 0 0 14px; }
+  img.px { image-rendering: pixelated; width: 100%; height: auto; display: block; border-radius: 6px; background: #000; }
+  .btn { display: inline-block; background: var(--gold); color: #1b1300; font-weight: 700; padding: 10px 16px; border-radius: 8px; text-decoration: none; margin: 4px 8px 4px 0; }
+  .btn.alt { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  figure { margin: 0; background: var(--panel); border-radius: 8px; padding: 8px; }
+  figcaption { color: var(--dim); font-size: .85rem; padding: 6px 2px 0; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border-radius: 8px; overflow: hidden; }
+  td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid #2c2348; vertical-align: top; }
+  th { color: var(--gold); width: 28%; }
+  kbd { background: #2c2348; border-radius: 4px; padding: 0 5px; font-size: .9em; }
+  .note { color: var(--dim); font-size: .9rem; }
+  @media (max-width: 720px) { header { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img class="px" src="screens/01-titolo.png" alt="Schermata del titolo: la Clessidra sul Monte Rovescio sopra il Mare Fermo" width="480" height="320">
+    <div>
+      <h1>CLESSIDRA</h1>
+      <p class="sub">La Ventinovesima Carovana · Game Boy Advance · v0.1.0 alpha · italiano</p>
+      <p>Ogni anno la Clessidra sul Monte Rovescio si capovolge e accende un numero: chi ha quell'età, o di più, diventa di vetro. Quest'anno è 29. Tessa, Bruno e Ninì attraversano il Mare Fermo per fermarla, e scoprono contro chi stanno davvero combattendo.</p>
+      <a class="btn" href="clessidra.gba" download>Scarica la ROM (.gba, 571 KB)</a>
+      <a class="btn alt" href="https://github.com/LucaGandolfi77/portfolio/tree/main/games/clessidra">Codice sorgente</a>
+      <p class="note">Si apre con qualsiasi emulatore GBA (per esempio mGBA) o su una console con flash cart. Contiene l'Atto I completo, dal prologo al boss.</p>
+    </div>
+  </header>
+
+  <h2>Schermate dall'emulatore</h2>
+  <div class="grid">
+    <figure><img class="px" src="screens/02-aurelio.png" alt="La piazza dei Cantori: Mastro Aurelio è diventato di vetro" loading="lazy" width="480" height="320"><figcaption>La Notte del Capovolgimento: Mastro Aurelio è di vetro.</figcaption></figure>
+    <figure><img class="px" src="screens/03-anello.png" alt="Battaglia: l'anello si chiude sul tasto A" loading="lazy" width="480" height="320"><figcaption>Attacco a tempo: premi quando l'anello si chiude.</figcaption></figure>
+    <figure><img class="px" src="screens/04-parata.png" alt="Battaglia col boss: due parate consecutive" loading="lazy" width="480" height="320"><figcaption>Turno nemico: schiva, para, salta. Para tutto e contrattacchi.</figcaption></figure>
+    <figure><img class="px" src="screens/05-mira.png" alt="Mira libera su un punto debole di un Mantice" loading="lazy" width="480" height="320"><figcaption>Mira libera sui punti deboli: la Crepa si riempie.</figcaption></figure>
+    <figure><img class="px" src="screens/06-mappa.png" alt="Mappa del mondo sul Mare Fermo" loading="lazy" width="480" height="320"><figcaption>La mappa del Mare Fermo.</figcaption></figure>
+    <figure><img class="px" src="screens/07-bivacco.png" alt="Il bivacco con Tessa e Bruno attorno al fuoco" loading="lazy" width="480" height="320"><figcaption>Il bivacco: riposo, salvataggio, legami.</figcaption></figure>
+    <figure><img class="px" src="screens/08-boss.png" alt="Il Sagrestano di Sabbia con la sua campana" loading="lazy" width="480" height="320"><figcaption>Il Sagrestano di Sabbia.</figcaption></figure>
+    <figure><img class="px" src="screens/09-fine-atto.png" alt="Fine dell'Atto I" loading="lazy" width="480" height="320"><figcaption>Fine dell'Atto I.</figcaption></figure>
+  </div>
+
+  <h2>Comandi</h2>
+  <table>
+    <tr><th>Campo</th><td>Croce muove · <kbd>A</kbd> parla, apre, colpisce per primo · <kbd>B</kbd> corre · <kbd>START</kbd> gruppo</td></tr>
+    <tr><th>Mappa</th><td><kbd>A</kbd> entra · <kbd>SELECT</kbd> bivacco · <kbd>START</kbd> gruppo</td></tr>
+    <tr><th>Tuo turno</th><td>Attacco, Tecnica, Mira, Oggetto, Fuga · premi il tasto quando l'anello si chiude (Perfetto +50%)</td></tr>
+    <tr><th>Turno nemico</th><td><kbd>A</kbd> schiva · <kbd>B</kbd> para (+1 Fiato) · <kbd>Su</kbd> salta le onde azzurre · i segnali rossi non si parano</td></tr>
+    <tr><th>Mira</th><td>Croce sposta il mirino (<kbd>R</kbd> tenuto = preciso) · <kbd>A</kbd> tira (1 Fiato) · <kbd>B</kbd> finisce</td></tr>
+  </table>
+
+  <h2>Come è fatto</h2>
+  <p>Scritto in C per l'ARM7 del GBA con devkitARM, senza librerie di terze parti nella ROM. Personaggi, nemici, tile e scenari sono modellati e resi in Blender da script, poi ridotti alla palette e ai limiti del GBA. Musica ed effetti usano i canali sonori originali della console. Mondo, storia, personaggi e musica sono originali.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,143 @@
+L aftertut
+h > 60
+n 2 40
+h > 90
+n 2 40
+h > 60
+# a crab may have caught us on the way
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle != 1
+U @cmd_h != -1 1500
+w 4
+t A
+w 6
+t A
+U @dbg_ring == 1 200
+t A
+U @dbg_hit == 2 400
+t B
+U @dbg_hit == 2 40
+t B
+U @dbg_hit == 2 40
+t B
+}
+Q @dbg_battle == 0
+U @dbg_battle == 0 600
+n 4 40
+}
+U @dbg_battle == 0 1500
+n 3 40
+w 20
+h > 60
+r @py 2
+t A
+w 20
+p s6_b
+n 14 40
+w 40
+p s6_c
+S bruno
