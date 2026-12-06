@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "mannequins": {
+    "classic": {
+      "src": "models/mannequins/mannequin_classic.glb"
+    }
+  },
+  "garments": {
+    "opera": {
+      "src": "models/garments/coat_opera.glb",
+      "anchor": "anchor_outerwear"
+    },
+    "platform": {
+      "src": "models/garments/boot_platform.glb",
+      "anchor": "anchor_footwear"
+    },
+    "hat": {
+      "src": "models/garments/hat_wide.glb",
+      "anchor": "anchor_head"
+    },
+    "collar": {
+      "src": "models/garments/collar_brass.glb",
+      "anchor": "anchor_torso"
+    }
+  },
+  "textures": {
+    "boucle": {
+      "normal": "textures/boucle_n.png"
+    },
+    "twill": {
+      "normal": "textures/twill_n.png"
+    },
+    "basket": {
+      "normal": "textures/basket_n.png"
+    }
+  }
+}

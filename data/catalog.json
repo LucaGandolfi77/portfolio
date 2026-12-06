@@ -1436,6 +1436,26 @@
       }
     },
     {
+      "id": "maison-zero",
+      "type": "game",
+      "title": "MAISON // ZERO",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-06",
+      "url": "games/maison-zero/",
+      "dir": "games/maison-zero",
+      "source": "games/maison-zero/version.json",
+      "readme": "games/maison-zero/README.md",
+      "changelog": "games/maison-zero/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/maison-zero/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/maison-zero/manifest.webmanifest",
+        "serviceWorker": "games/maison-zero/sw.js"
+      }
+    },
+    {
       "id": "mani-doliva",
       "type": "game",
       "title": "Mani d'Oliva",
