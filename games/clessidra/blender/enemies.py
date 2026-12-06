@@ -259,22 +259,276 @@ def sexton(cracked=False):
     return pose
 
 
+# ---------------------------------------------------------------- Acts II and III
+
+def lucerna():
+    """Lucerna: a moth whose body is a caravan lantern still burning."""
+    root = empty("root")
+    glass = toon("bff4ff", 0.4)
+    frame = toon("4a3a2a")
+    body = empty("body", (0, 0, 1.0), root)
+    ball((0, 0, 0), (0.28, 0.28, 0.4), glass).parent = body
+    ball((0, 0, 0), (0.17, 0.17, 0.24), toon("ffd070", 1.0)).parent = body
+    tube((0, 0, 0.38), (0, 0, 0.5), 0.2, 0.12, frame).parent = body
+    tube((0, 0, -0.38), (0, 0, -0.48), 0.2, 0.14, frame).parent = body
+    for side in (-1, 1):
+        tube((0.08 * side, -0.1, 0.5), (0.25 * side, -0.35, 0.85), 0.015, 0.01, frame).parent = body
+        ball((0.25 * side, -0.35, 0.86), 0.04, toon("ffd070", 1.0)).parent = body
+    wings = []
+    for side in (-1, 1):
+        for up in (0, 1):
+            piv = empty(f"w{side}{up}", (0.2 * side, 0.05, 0.12 - 0.3 * up), body)
+            w = ball((0.45 * side, 0.1, 0.15 - 0.1 * up), (0.5, 0.05, 0.32 - 0.08 * up),
+                     toon("e8d8b0" if up == 0 else "c8b890", 0.3))
+            w.parent = piv
+            ball((0.5 * side, 0.08, 0.15 - 0.1 * up), (0.12, 0.06, 0.1), toon("8a5a2a")).parent = piv
+            wings.append((piv, side, up))
+
+    def pose(p):
+        flap = {"idle0": 10, "idle1": -25, "windup": 45, "strike": -40, "hurt": 5}[p]
+        for piv, side, up in wings:
+            piv.rotation_euler = (0, R(flap * side * (1 if up == 0 else 0.7)), 0)
+        body.location = (0, -0.35 if p == "strike" else 0, 1.0 + {"idle1": 0.1, "windup": 0.25, "hurt": -0.1}.get(p, 0))
+        body.rotation_euler = (R({"strike": 30, "windup": -20, "hurt": -25}.get(p, 0)), 0, 0)
+    return pose
+
+
+def risucchio():
+    """Risucchio: a sand worm with a ring of glass teeth, rising from a whirl."""
+    root = empty("root")
+    sand = toon("c8a060")
+    dark = toon("8a6a38")
+    mound = ball((0, 0, 0.0), (0.9, 0.9, 0.25), dark)
+    mound.parent = root
+    segs = []
+    for i in range(5):
+        sg = ball((0, 0, 0), (0.36 - i * 0.02, 0.36 - i * 0.02, 0.24), sand if i % 2 == 0 else dark)
+        sg.parent = root
+        segs.append(sg)
+    head = empty("head", (0, 0, 1.4), root)
+    ball((0, 0, 0), (0.4, 0.4, 0.3), sand).parent = head
+    ball((0, -0.3, 0.0), (0.26, 0.1, 0.22), toon("1a0c06", 1.0)).parent = head
+    for i in range(8):
+        a = i / 8 * math.tau
+        tube((math.cos(a) * 0.24, -0.36, math.sin(a) * 0.2), (math.cos(a) * 0.12, -0.44, math.sin(a) * 0.1),
+             0.05, 0.0, toon("d8f8ff", 0.5), verts=4, smooth=False).parent = head
+    ball((0, -0.32, 0.0), 0.06, toon("ffd070", 1.0)).parent = head
+
+    def pose(p):
+        rise = {"idle0": 1.0, "idle1": 0.92, "windup": 1.15, "strike": 0.9, "hurt": 0.8}[p]
+        lean = {"windup": -18, "strike": 38, "hurt": -15}.get(p, 0)
+        for i, sg in enumerate(segs):
+            t = (i + 1) / 6
+            sg.location = (0, -math.sin(R(lean)) * t * 1.3 * rise, t * 1.3 * rise)
+        head.location = (0, -math.sin(R(lean)) * 1.4 * rise, 1.45 * rise)
+        head.rotation_euler = (R(lean), 0, 0)
+    return pose
+
+
+def bilancia():
+    """Bilancia: a golem of salt blocks holding up the Council's scales."""
+    root = empty("root")
+    salt = toon("ece8dc")
+    salt_d = toon("c8c4b4")
+    bronze = toon("b07a2a", 0.1)
+    for i, (x, z, s) in enumerate(((0, 0.45, 0.45), (0, 1.15, 0.4), (-0.12, 1.7, 0.28))):
+        box((x, 0, z), (s, s * 0.8, s * 0.8), salt if i % 2 == 0 else salt_d, rot=(0, 0, R(8 * i)), bevel=0.05)
+    for side in (-1, 1):
+        box((0.3 * side, 0, 0.1), (0.15, 0.2, 0.15), salt_d, bevel=0.03)
+    ball((0.0, -0.3, 1.75), (0.06, 0.04, 0.06), toon("7ff8ff", 1.0))
+    arms = empty("arms", (0, 0, 1.4), root)
+    for side in (-1, 1):
+        tube((0.45 * side, 0, 0), (0.45 * side, -0.1, 0.8), 0.1, 0.08, salt_d).parent = arms
+    beam = empty("beam", (0, -0.1, 0.85), arms)
+    tube((-0.9, 0, 0), (0.9, 0, 0), 0.05, 0.05, bronze).parent = beam
+    ball((0, 0, 0), 0.12, toon("ffd070", 0.6)).parent = beam
+    for side in (-1, 1):
+        tube((0.85 * side, 0, 0), (0.85 * side, 0, -0.45), 0.012, 0.012, bronze).parent = beam
+        tube((0.85 * side, 0, -0.45), (0.85 * side, 0, -0.55), 0.28, 0.2, bronze, verts=16).parent = beam
+        ball((0.85 * side, 0, -0.42), (0.18, 0.18, 0.08), salt).parent = beam
+
+    def pose(p):
+        arms.rotation_euler = (R({"windup": -35, "strike": 40, "hurt": 15}.get(p, 0)), 0, 0)
+        beam.rotation_euler = (0, R({"idle0": 8, "idle1": -8, "windup": 20, "strike": -25, "hurt": 15}[p]), 0)
+        root.location = (0, -0.25 if p == "strike" else 0, 0)
+        root.rotation_euler = (R(-8 if p == "hurt" else 0), 0, 0)
+    return pose
+
+
+def ingranaggio():
+    """Ingranaggio: a bronze wheel with a glass eye, one of the Hourglass's keepers."""
+    root = empty("root")
+    bronze = toon("b07a2a", 0.15)
+    dark = toon("5a3a1a")
+    wheel = empty("wheel", (0, 0, 0.75), root)
+    torus((0, 0, 0), 0.6, 0.12, bronze, rot=(R(90), 0, 0)).parent = wheel
+    for i in range(10):
+        a = i / 10 * math.tau
+        box((math.cos(a) * 0.75, 0, math.sin(a) * 0.75), (0.08, 0.1, 0.08), bronze, rot=(0, -a, 0)).parent = wheel
+    for i in range(4):
+        a = i / 4 * math.tau
+        tube((0, 0, 0), (math.cos(a) * 0.55, 0, math.sin(a) * 0.55), 0.05, 0.05, dark).parent = wheel
+    dome = ball((0, -0.05, 0.75), (0.3, 0.3, 0.3), toon("bff4ff", 0.45))
+    dome.parent = root
+    ball((0, -0.3, 0.75), (0.1, 0.05, 0.1), toon("ff6a3a", 1.0)).parent = root
+    arms = []
+    for side in (-1, 1):
+        piv = empty(f"a{side}", (0.4 * side, -0.1, 1.2), root)
+        tube((0, 0, 0), (0.4 * side, -0.3, 0.3), 0.06, 0.05, dark).parent = piv
+        ball((0.42 * side, -0.32, 0.32), 0.12, bronze).parent = piv
+        arms.append((piv, side))
+
+    def pose(p):
+        wheel.rotation_euler = (0, R({"idle0": 0, "idle1": 18, "windup": -30, "strike": 60, "hurt": 10}[p]), 0)
+        for piv, side in arms:
+            piv.rotation_euler = (R({"windup": -60, "strike": 50, "hurt": 30}.get(p, 0)), 0, R(10 * side))
+        root.location = (0, -0.35 if p == "strike" else 0, 0.05 if p == "idle1" else 0)
+    return pose
+
+
+def eco():
+    """Eco: what is left of a voice, a glass ghost that sings one note."""
+    root = empty("root")
+    glass = toon("c8f4ff", 0.5)
+    body = empty("body", (0, 0, 1.0), root)
+    tube((0, 0, -0.9), (0, 0, 0.3), 0.05, 0.42, glass, verts=18).parent = body
+    ball((0, 0, 0.45), (0.38, 0.36, 0.4), glass).parent = body
+    for side in (-1, 1):
+        ball((0.13 * side, -0.32, 0.5), (0.05, 0.03, 0.08), toon("1a1420", 1.0)).parent = body
+    mouth = ball((0, -0.33, 0.3), (0.09, 0.03, 0.12), toon("ffe9a8", 1.0))
+    mouth.parent = body
+    arms = []
+    for side in (-1, 1):
+        piv = empty(f"a{side}", (0.3 * side, 0, 0.15), body)
+        tube((0, 0, 0), (0.45 * side, -0.2, -0.3), 0.08, 0.03, glass).parent = piv
+        arms.append((piv, side))
+    notes = []
+    for i in range(3):
+        n = ball((0.3 * i - 0.3, -0.6, 1.75 + 0.15 * (i % 2)), 0.06, toon("ffe9a8", 1.0))
+        n.parent = root
+        notes.append(n)
+
+    def pose(p):
+        body.location = (0, -0.3 if p == "strike" else 0, 1.0 + {"idle1": 0.1, "windup": 0.2, "hurt": -0.05}.get(p, 0))
+        mouth.scale = (0.09, 0.03, {"windup": 0.2, "strike": 0.22}.get(p, 0.12))
+        for piv, side in arms:
+            piv.rotation_euler = (R({"windup": -90, "strike": -40, "hurt": 40}.get(p, 0)), R(15 * side), 0)
+        for n in notes:
+            n.hide_render = p in ("hurt",)
+    return pose
+
+
+def gola(spent=False):
+    """La Gola: the mouth of sand that sank the Lanterna; the ship's lantern still burns in its throat."""
+    root = empty("root")
+    sand = toon("c8a060")
+    dark = toon("8a6a38")
+    ball((0, 0.2, 0.0), (2.0, 1.6, 0.5), dark).parent = root
+    head = empty("head", (0, 0, 1.2), root)
+    ball((0, 0.2, 0.0), (1.4, 1.2, 1.25), sand).parent = head
+    ball((0, -0.35, 0.0), (0.95, 0.9, 0.85), toon("1a0c06", 1.0)).parent = head
+    for ring, (r, z) in enumerate(((0.95, 0.0), (0.7, 0.05))):
+        for i in range(14):
+            a = i / 14 * math.tau
+            x, y = math.cos(a) * r, math.sin(a) * r * 0.9
+            tube((x, -0.95 - ring * 0.1, y + z), (x * 0.7, -1.15 - ring * 0.1, (y + z) * 0.7), 0.1, 0.0,
+                 toon("d8f8ff", 0.5), verts=4, smooth=False).parent = head
+    lamp = empty("lamp", (0, -1.05, 0.15), head)
+    tube((0, 0, 0.5), (0, 0, 0.1), 0.02, 0.02, toon("4a3a2a")).parent = lamp
+    ball((0, 0, -0.05), (0.18, 0.18, 0.24), toon("bff4ff", 0.4) if not spent else toon("6a8a90")).parent = lamp
+    if not spent:
+        ball((0, 0, -0.05), (0.12, 0.12, 0.16), toon("ffd070", 1.0)).parent = lamp
+        ball((0, 0, -0.05), (0.3, 0.3, 0.34), toon("ffb040", 0.6)).parent = lamp
+    else:
+        box((0.05, -0.15, -0.05), (0.02, 0.02, 0.15), toon("1a1420", 1.0), rot=(0, R(30), 0)).parent = lamp
+    for i in range(8):
+        a = i * 2.39
+        ball((math.cos(a) * 1.9, math.sin(a) * 1.4, 0.2 + (i % 3) * 0.15), 0.12 + 0.05 * (i % 3), dark).parent = root
+    for side in (-1, 1):
+        ball((0.75 * side, -0.55, 1.0), (0.12, 0.06, 0.1), toon("7ff8ff", 1.0)).parent = head
+
+    def pose(p):
+        head.location = (0, -0.4 if p == "strike" else 0,
+                         1.2 + {"idle1": -0.08, "windup": 0.35, "strike": -0.05, "hurt": -0.15}.get(p, 0))
+        head.rotation_euler = (R({"windup": -18, "strike": 22, "hurt": -10}.get(p, 0)), 0, 0)
+        sc = {"windup": 1.15, "strike": 0.95, "idle1": 1.03}.get(p, 1.0)
+        head.scale = (sc, sc, sc)
+    return pose
+
+
+def rovescio(cracked=False):
+    """Il Rovescio: the mechanism that turns the Hourglass, bronze arms and two bulbs of glass."""
+    root = empty("root")
+    bronze = toon("b07a2a", 0.15)
+    dark = toon("5a3a1a")
+    glass = toon("bff4ff", 0.35)
+    core = empty("core", (0, 0, 1.9), root)
+    ball((0, 0, 0.8), (0.75, 0.75, 0.8), glass).parent = core
+    ball((0, 0, -0.8), (0.75, 0.75, 0.8), glass).parent = core
+    ball((0, 0, 0.55), (0.73, 0.73, 0.42), toon("e8c060", 0.4)).parent = core
+    ball((0, 0, -1.25), (0.66, 0.66, 0.3), toon("e8c060", 0.4)).parent = core
+    tube((0, 0, 0.15), (0, 0, -1.1), 0.04, 0.02, toon("fff0a0", 1.0)).parent = core
+    ball((0, -0.2, 0.0), (0.16, 0.1, 0.16), toon("ff6a3a", 1.0)).parent = core
+    for z in (1.65, -1.65):
+        box((0, 0, z), (0.95, 0.95, 0.08), bronze, bevel=0.03).parent = core
+    for i in range(4):
+        a = i / 4 * math.tau + 0.78
+        tube((math.cos(a) * 0.85, math.sin(a) * 0.85, -1.65), (math.cos(a) * 0.85, math.sin(a) * 0.85, 1.65),
+             0.06, 0.06, bronze).parent = core
+    if cracked:
+        for (x, z, rot) in ((-0.3, 0.9, 30), (0.25, -0.7, -40), (0.4, 0.6, 70), (-0.2, -0.95, -15)):
+            box((x, -0.72, z), (0.025, 0.02, 0.3), toon("1a1420", 1.0), rot=(0, R(rot), 0)).parent = core
+        for i in range(6):
+            ball((0.2 * i - 0.5, -0.4, -1.8 - 0.1 * (i % 2)), 0.08, toon("e8c060", 0.4)).parent = root
+    arms = []
+    for side in (-1, 1):
+        piv = empty(f"arm{side}", (1.0 * side, 0, 2.6), core)
+        piv.location = (1.0 * side, 0, 0.7)
+        tube((0, 0, 0), (0.7 * side, -0.4, -1.1), 0.1, 0.08, dark).parent = piv
+        tube((0.7 * side, -0.4, -1.1), (0.75 * side, -0.6, -1.9), 0.04, 0.04, bronze).parent = piv
+        ball((0.75 * side, -0.6, -2.0), (0.3, 0.12, 0.3), bronze).parent = piv
+        arms.append((piv, side))
+
+    def pose(p):
+        core.location = (0, -0.3 if p == "strike" else 0, 1.9 + {"idle1": 0.08, "windup": 0.2}.get(p, 0))
+        core.rotation_euler = (R({"hurt": -8, "strike": 10}.get(p, 0)), R({"idle1": 4, "windup": -8}.get(p, 0)), 0)
+        for piv, side in arms:
+            piv.rotation_euler = (R({"windup": -70, "strike": 45, "hurt": 25, "idle1": -10}.get(p, 0)), 0,
+                                  R({"windup": 20, "strike": -10}.get(p, 0) * side))
+    return pose
+
+
 ENEMIES = {
     "crab": (crab, 3.0, 0.6),
     "bird": (bellows_bird, 3.2, 1.0),
     "lizard": (glass_lizard, 3.3, 0.5),
     "singer": (lost_singer, 3.0, 1.1),
+    "lucerna": (lucerna, 3.0, 1.0),
+    "risucchio": (risucchio, 3.4, 0.9),
+    "bilancia": (bilancia, 3.6, 1.15),
+    "ingranaggio": (ingranaggio, 3.0, 0.9),
+    "eco": (eco, 3.0, 1.0),
+}
+
+BOSSES = {
+    "sexton": (lambda: sexton(False), (0, -0.2, 1.75), 4.9),
+    "sexton2": (lambda: sexton(True), (0, -0.2, 1.75), 4.9),
+    "gola": (lambda: gola(False), (0, -0.3, 1.2), 4.6),
+    "gola2": (lambda: gola(True), (0, -0.3, 1.2), 4.6),
+    "rovescio": (lambda: rovescio(False), (0, -0.2, 1.9), 5.2),
+    "rovescio2": (lambda: rovescio(True), (0, -0.2, 1.9), 5.2),
 }
 
 
 def main():
-    names = argv() or list(ENEMIES) + ["sexton", "sexton2"]
+    names = argv() or list(ENEMIES) + list(BOSSES)
     for name in names:
         reset()
         sun()
-        if name.startswith("sexton"):
-            pose = sexton(cracked=name == "sexton2")
-            ortho_cam(target=(0, -0.2, 1.75), dist=30, elev=12, azim=55, scale=4.9)
+        if name in BOSSES:
+            build, target, scale = BOSSES[name]
+            pose = build()
+            ortho_cam(target=target, dist=30, elev=12, azim=55, scale=scale)
             for p in POSES:
                 pose(p)
                 bpy.context.view_layer.update()

@@ -6,7 +6,7 @@ Save S;
 /* emulators and flash carts look for this tag to give the cartridge SRAM */
 const char sram_tag[] __attribute__((used, aligned(4))) = "SRAM_V113";
 
-#define MAGIC 0x43534531u /* "CSE1" */
+#define MAGIC 0x43534532u /* "CSE2": Acts II and III, 64 flags */
 
 static u16 sum(const Save *s) {
 	const u8 *p = (const u8 *)s;

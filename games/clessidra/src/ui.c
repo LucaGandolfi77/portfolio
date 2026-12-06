@@ -12,15 +12,24 @@ static const struct { const char *name; int gfx; } WHO[] = {
 	{"Il Sagrestano", -1},
 	{"Voce", -1},
 	{"Carovaniere", -1},
+	{"Ottavio", G_PT_OTTAVIO},
+	{"Bruno, di vetro", G_PT_BRUNO_GLASS},
+	{"La Fondatrice", -1},
+	{"Registro del Consiglio", -1},
+	{"Cantore di Bruno", -1},
 };
 
 void ui_reset_sprites(void) { obj_begin(); }
+
+/* read by the emulator test scripts: 1 while a dialogue, narration or choice waits for a key */
+volatile int dbg_dialog, dbg_menu;
 
 void dialog(int who, const char *text) {
 	int base = obj_count();
 	const char *name = who >= 0 ? WHO[who].name : 0;
 	int gfx = who >= 0 ? WHO[who].gfx : -1;
 	if (gfx >= 0) spr_load(gfx, PORTRAIT_SLOT);
+	dbg_dialog = 1;
 	const char *page = text;
 	while (*page) {
 		int shown = 0, done = 0, consumed = 0, drawn = -1;
@@ -59,6 +68,7 @@ void dialog(int who, const char *text) {
 	}
 	txt_fill(0, 96, 240, 64, C_CLEAR);
 	obj_trunc(base);
+	dbg_dialog = 0;
 	frame();
 }
 
@@ -84,6 +94,8 @@ void narrate(const char *text) {
 int menu_choice(int x, int y, int w, const char *const *items, int n, int start) {
 	int sel = start;
 	int h = n * 12 + 8;
+	dbg_dialog = 1;
+	dbg_menu = 1;
 	for (;;) {
 		txt_box(x, y, w, h);
 		for (int i = 0; i < n; ++i) {
@@ -93,8 +105,8 @@ int menu_choice(int x, int y, int w, const char *const *items, int n, int start)
 		frame();
 		if (key_rep & KEY_UP) { sel = (sel + n - 1) % n; sfx(SFX_MOVE); }
 		if (key_rep & KEY_DOWN) { sel = (sel + 1) % n; sfx(SFX_MOVE); }
-		if (key_hit & KEY_A) { sfx(SFX_OK); txt_fill(x, y, w, h, C_CLEAR); return sel; }
-		if (key_hit & KEY_B) { sfx(SFX_CANCEL); txt_fill(x, y, w, h, C_CLEAR); return -1; }
+		if (key_hit & KEY_A) { sfx(SFX_OK); txt_fill(x, y, w, h, C_CLEAR); dbg_dialog = dbg_menu = 0; return sel; }
+		if (key_hit & KEY_B) { sfx(SFX_CANCEL); txt_fill(x, y, w, h, C_CLEAR); dbg_dialog = dbg_menu = 0; return -1; }
 	}
 }
 

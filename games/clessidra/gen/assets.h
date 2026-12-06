@@ -54,12 +54,25 @@ extern const uint8_t gfx_f_aurelio_u2[512];
 extern const uint8_t gfx_f_aurelio_s0[512];
 extern const uint8_t gfx_f_aurelio_s1[512];
 extern const uint8_t gfx_f_aurelio_s2[512];
+extern const uint8_t gfx_f_ottavio_d0[512];
+extern const uint8_t gfx_f_ottavio_d1[512];
+extern const uint8_t gfx_f_ottavio_d2[512];
+extern const uint8_t gfx_f_ottavio_u0[512];
+extern const uint8_t gfx_f_ottavio_u1[512];
+extern const uint8_t gfx_f_ottavio_u2[512];
+extern const uint8_t gfx_f_ottavio_s0[512];
+extern const uint8_t gfx_f_ottavio_s1[512];
+extern const uint8_t gfx_f_ottavio_s2[512];
 extern const uint8_t gfx_f_aurelio_glass[512];
+extern const uint8_t gfx_f_bruno_glass[512];
 extern const uint8_t gfx_p_chest[256];
 extern const uint8_t gfx_p_chest_open[256];
 extern const uint8_t gfx_p_flask[256];
 extern const uint8_t gfx_p_lantern[512];
 extern const uint8_t gfx_p_bellpost[512];
+extern const uint8_t gfx_p_door[512];
+extern const uint8_t gfx_p_door_open[512];
+extern const uint8_t gfx_p_voicejar[256];
 extern const uint8_t gfx_b_tessa_idle0[1024];
 extern const uint8_t gfx_b_tessa_idle1[1024];
 extern const uint8_t gfx_b_tessa_windup[1024];
@@ -87,6 +100,15 @@ extern const uint8_t gfx_b_nini_dodge[1024];
 extern const uint8_t gfx_b_nini_parry[1024];
 extern const uint8_t gfx_b_nini_cast[1024];
 extern const uint8_t gfx_b_nini_ko[1024];
+extern const uint8_t gfx_b_ottavio_idle0[1024];
+extern const uint8_t gfx_b_ottavio_idle1[1024];
+extern const uint8_t gfx_b_ottavio_windup[1024];
+extern const uint8_t gfx_b_ottavio_strike[1024];
+extern const uint8_t gfx_b_ottavio_hurt[1024];
+extern const uint8_t gfx_b_ottavio_dodge[1024];
+extern const uint8_t gfx_b_ottavio_parry[1024];
+extern const uint8_t gfx_b_ottavio_cast[1024];
+extern const uint8_t gfx_b_ottavio_ko[1024];
 extern const uint8_t gfx_e_crab_idle0[4096];
 extern const uint8_t gfx_e_crab_idle1[4096];
 extern const uint8_t gfx_e_crab_windup[4096];
@@ -119,27 +141,104 @@ extern const uint8_t gfx_e_singer_hurt[4096];
 extern const uint8_t gfx_fe_singer0[1024];
 extern const uint8_t gfx_fe_singer1[1024];
 extern const uint8_t gfx_i_singer[256];
+extern const uint8_t gfx_e_lucerna_idle0[4096];
+extern const uint8_t gfx_e_lucerna_idle1[4096];
+extern const uint8_t gfx_e_lucerna_windup[4096];
+extern const uint8_t gfx_e_lucerna_strike[4096];
+extern const uint8_t gfx_e_lucerna_hurt[4096];
+extern const uint8_t gfx_fe_lucerna0[1024];
+extern const uint8_t gfx_fe_lucerna1[1024];
+extern const uint8_t gfx_i_lucerna[256];
+extern const uint8_t gfx_e_risucchio_idle0[4096];
+extern const uint8_t gfx_e_risucchio_idle1[4096];
+extern const uint8_t gfx_e_risucchio_windup[4096];
+extern const uint8_t gfx_e_risucchio_strike[4096];
+extern const uint8_t gfx_e_risucchio_hurt[4096];
+extern const uint8_t gfx_fe_risucchio0[1024];
+extern const uint8_t gfx_fe_risucchio1[1024];
+extern const uint8_t gfx_i_risucchio[256];
+extern const uint8_t gfx_e_bilancia_idle0[4096];
+extern const uint8_t gfx_e_bilancia_idle1[4096];
+extern const uint8_t gfx_e_bilancia_windup[4096];
+extern const uint8_t gfx_e_bilancia_strike[4096];
+extern const uint8_t gfx_e_bilancia_hurt[4096];
+extern const uint8_t gfx_fe_bilancia0[1024];
+extern const uint8_t gfx_fe_bilancia1[1024];
+extern const uint8_t gfx_i_bilancia[256];
+extern const uint8_t gfx_e_ingranaggio_idle0[4096];
+extern const uint8_t gfx_e_ingranaggio_idle1[4096];
+extern const uint8_t gfx_e_ingranaggio_windup[4096];
+extern const uint8_t gfx_e_ingranaggio_strike[4096];
+extern const uint8_t gfx_e_ingranaggio_hurt[4096];
+extern const uint8_t gfx_fe_ingranaggio0[1024];
+extern const uint8_t gfx_fe_ingranaggio1[1024];
+extern const uint8_t gfx_i_ingranaggio[256];
+extern const uint8_t gfx_e_eco_idle0[4096];
+extern const uint8_t gfx_e_eco_idle1[4096];
+extern const uint8_t gfx_e_eco_windup[4096];
+extern const uint8_t gfx_e_eco_strike[4096];
+extern const uint8_t gfx_e_eco_hurt[4096];
+extern const uint8_t gfx_fe_eco0[1024];
+extern const uint8_t gfx_fe_eco1[1024];
+extern const uint8_t gfx_i_eco[256];
 extern const uint8_t gfx_x_sexton_idle0[16384];
 extern const uint8_t gfx_x_sexton_idle1[16384];
 extern const uint8_t gfx_x_sexton_windup[16384];
 extern const uint8_t gfx_x_sexton_strike[16384];
 extern const uint8_t gfx_x_sexton_hurt[16384];
+extern const uint8_t gfx_x_gola_idle0[16384];
+extern const uint8_t gfx_x_gola_idle1[16384];
+extern const uint8_t gfx_x_gola_windup[16384];
+extern const uint8_t gfx_x_gola_strike[16384];
+extern const uint8_t gfx_x_gola_hurt[16384];
+extern const uint8_t gfx_x_brunosand_idle0[16384];
+extern const uint8_t gfx_x_brunosand_idle1[16384];
+extern const uint8_t gfx_x_brunosand_windup[16384];
+extern const uint8_t gfx_x_brunosand_strike[16384];
+extern const uint8_t gfx_x_brunosand_hurt[16384];
+extern const uint8_t gfx_x_rovescio_idle0[16384];
+extern const uint8_t gfx_x_rovescio_idle1[16384];
+extern const uint8_t gfx_x_rovescio_windup[16384];
+extern const uint8_t gfx_x_rovescio_strike[16384];
+extern const uint8_t gfx_x_rovescio_hurt[16384];
 extern const uint8_t gfx_x_sexton2_idle0[16384];
 extern const uint8_t gfx_x_sexton2_idle1[16384];
 extern const uint8_t gfx_x_sexton2_windup[16384];
 extern const uint8_t gfx_x_sexton2_strike[16384];
 extern const uint8_t gfx_x_sexton2_hurt[16384];
+extern const uint8_t gfx_x_gola2_idle0[16384];
+extern const uint8_t gfx_x_gola2_idle1[16384];
+extern const uint8_t gfx_x_gola2_windup[16384];
+extern const uint8_t gfx_x_gola2_strike[16384];
+extern const uint8_t gfx_x_gola2_hurt[16384];
+extern const uint8_t gfx_x_rovescio2_idle0[16384];
+extern const uint8_t gfx_x_rovescio2_idle1[16384];
+extern const uint8_t gfx_x_rovescio2_windup[16384];
+extern const uint8_t gfx_x_rovescio2_strike[16384];
+extern const uint8_t gfx_x_rovescio2_hurt[16384];
 extern const uint8_t gfx_fe_sexton0[4096];
 extern const uint8_t gfx_fe_sexton1[4096];
 extern const uint8_t gfx_i_sexton[256];
+extern const uint8_t gfx_fe_gola0[4096];
+extern const uint8_t gfx_fe_gola1[4096];
+extern const uint8_t gfx_i_gola[256];
+extern const uint8_t gfx_fe_brunosand0[4096];
+extern const uint8_t gfx_fe_brunosand1[4096];
+extern const uint8_t gfx_i_brunosand[256];
+extern const uint8_t gfx_fe_rovescio0[4096];
+extern const uint8_t gfx_fe_rovescio1[4096];
+extern const uint8_t gfx_i_rovescio[256];
 extern const uint8_t gfx_pt_tessa[4096];
 extern const uint8_t gfx_pt_bruno[4096];
 extern const uint8_t gfx_pt_nini[4096];
+extern const uint8_t gfx_pt_ottavio[4096];
 extern const uint8_t gfx_pt_aurelio[4096];
 extern const uint8_t gfx_pt_aurelio_glass[4096];
+extern const uint8_t gfx_pt_bruno_glass[4096];
 extern const uint8_t gfx_i_tessa[256];
 extern const uint8_t gfx_i_bruno[256];
 extern const uint8_t gfx_i_nini[256];
+extern const uint8_t gfx_i_ottavio[256];
 extern const uint8_t gfx_u_ring[1024];
 extern const uint8_t gfx_u_reticle[256];
 extern const uint8_t gfx_u_btn_a[256];
@@ -200,12 +299,25 @@ enum {
   G_F_AURELIO_S0,
   G_F_AURELIO_S1,
   G_F_AURELIO_S2,
+  G_F_OTTAVIO_D0,
+  G_F_OTTAVIO_D1,
+  G_F_OTTAVIO_D2,
+  G_F_OTTAVIO_U0,
+  G_F_OTTAVIO_U1,
+  G_F_OTTAVIO_U2,
+  G_F_OTTAVIO_S0,
+  G_F_OTTAVIO_S1,
+  G_F_OTTAVIO_S2,
   G_F_AURELIO_GLASS,
+  G_F_BRUNO_GLASS,
   G_P_CHEST,
   G_P_CHEST_OPEN,
   G_P_FLASK,
   G_P_LANTERN,
   G_P_BELLPOST,
+  G_P_DOOR,
+  G_P_DOOR_OPEN,
+  G_P_VOICEJAR,
   G_B_TESSA_IDLE0,
   G_B_TESSA_IDLE1,
   G_B_TESSA_WINDUP,
@@ -233,6 +345,15 @@ enum {
   G_B_NINI_PARRY,
   G_B_NINI_CAST,
   G_B_NINI_KO,
+  G_B_OTTAVIO_IDLE0,
+  G_B_OTTAVIO_IDLE1,
+  G_B_OTTAVIO_WINDUP,
+  G_B_OTTAVIO_STRIKE,
+  G_B_OTTAVIO_HURT,
+  G_B_OTTAVIO_DODGE,
+  G_B_OTTAVIO_PARRY,
+  G_B_OTTAVIO_CAST,
+  G_B_OTTAVIO_KO,
   G_E_CRAB_IDLE0,
   G_E_CRAB_IDLE1,
   G_E_CRAB_WINDUP,
@@ -265,27 +386,104 @@ enum {
   G_FE_SINGER0,
   G_FE_SINGER1,
   G_I_SINGER,
+  G_E_LUCERNA_IDLE0,
+  G_E_LUCERNA_IDLE1,
+  G_E_LUCERNA_WINDUP,
+  G_E_LUCERNA_STRIKE,
+  G_E_LUCERNA_HURT,
+  G_FE_LUCERNA0,
+  G_FE_LUCERNA1,
+  G_I_LUCERNA,
+  G_E_RISUCCHIO_IDLE0,
+  G_E_RISUCCHIO_IDLE1,
+  G_E_RISUCCHIO_WINDUP,
+  G_E_RISUCCHIO_STRIKE,
+  G_E_RISUCCHIO_HURT,
+  G_FE_RISUCCHIO0,
+  G_FE_RISUCCHIO1,
+  G_I_RISUCCHIO,
+  G_E_BILANCIA_IDLE0,
+  G_E_BILANCIA_IDLE1,
+  G_E_BILANCIA_WINDUP,
+  G_E_BILANCIA_STRIKE,
+  G_E_BILANCIA_HURT,
+  G_FE_BILANCIA0,
+  G_FE_BILANCIA1,
+  G_I_BILANCIA,
+  G_E_INGRANAGGIO_IDLE0,
+  G_E_INGRANAGGIO_IDLE1,
+  G_E_INGRANAGGIO_WINDUP,
+  G_E_INGRANAGGIO_STRIKE,
+  G_E_INGRANAGGIO_HURT,
+  G_FE_INGRANAGGIO0,
+  G_FE_INGRANAGGIO1,
+  G_I_INGRANAGGIO,
+  G_E_ECO_IDLE0,
+  G_E_ECO_IDLE1,
+  G_E_ECO_WINDUP,
+  G_E_ECO_STRIKE,
+  G_E_ECO_HURT,
+  G_FE_ECO0,
+  G_FE_ECO1,
+  G_I_ECO,
   G_X_SEXTON_IDLE0,
   G_X_SEXTON_IDLE1,
   G_X_SEXTON_WINDUP,
   G_X_SEXTON_STRIKE,
   G_X_SEXTON_HURT,
+  G_X_GOLA_IDLE0,
+  G_X_GOLA_IDLE1,
+  G_X_GOLA_WINDUP,
+  G_X_GOLA_STRIKE,
+  G_X_GOLA_HURT,
+  G_X_BRUNOSAND_IDLE0,
+  G_X_BRUNOSAND_IDLE1,
+  G_X_BRUNOSAND_WINDUP,
+  G_X_BRUNOSAND_STRIKE,
+  G_X_BRUNOSAND_HURT,
+  G_X_ROVESCIO_IDLE0,
+  G_X_ROVESCIO_IDLE1,
+  G_X_ROVESCIO_WINDUP,
+  G_X_ROVESCIO_STRIKE,
+  G_X_ROVESCIO_HURT,
   G_X_SEXTON2_IDLE0,
   G_X_SEXTON2_IDLE1,
   G_X_SEXTON2_WINDUP,
   G_X_SEXTON2_STRIKE,
   G_X_SEXTON2_HURT,
+  G_X_GOLA2_IDLE0,
+  G_X_GOLA2_IDLE1,
+  G_X_GOLA2_WINDUP,
+  G_X_GOLA2_STRIKE,
+  G_X_GOLA2_HURT,
+  G_X_ROVESCIO2_IDLE0,
+  G_X_ROVESCIO2_IDLE1,
+  G_X_ROVESCIO2_WINDUP,
+  G_X_ROVESCIO2_STRIKE,
+  G_X_ROVESCIO2_HURT,
   G_FE_SEXTON0,
   G_FE_SEXTON1,
   G_I_SEXTON,
+  G_FE_GOLA0,
+  G_FE_GOLA1,
+  G_I_GOLA,
+  G_FE_BRUNOSAND0,
+  G_FE_BRUNOSAND1,
+  G_I_BRUNOSAND,
+  G_FE_ROVESCIO0,
+  G_FE_ROVESCIO1,
+  G_I_ROVESCIO,
   G_PT_TESSA,
   G_PT_BRUNO,
   G_PT_NINI,
+  G_PT_OTTAVIO,
   G_PT_AURELIO,
   G_PT_AURELIO_GLASS,
+  G_PT_BRUNO_GLASS,
   G_I_TESSA,
   G_I_BRUNO,
   G_I_NINI,
+  G_I_OTTAVIO,
   G_U_RING,
   G_U_RETICLE,
   G_U_BTN_A,
@@ -303,9 +501,9 @@ enum {
   G_COUNT };
 extern const SpriteGfx GFX[G_COUNT];
 extern const uint16_t ts_pal[240];
-extern const uint8_t ts_tiles[5696];
-extern const uint16_t ts_meta[92];
-#define TS_NTILES 89
+extern const uint8_t ts_tiles[8256];
+extern const uint16_t ts_meta[132];
+#define TS_NTILES 129
 #define MT_VOID 0
 #define MT_SAND 1
 #define MT_SAND2 2
@@ -329,7 +527,17 @@ extern const uint16_t ts_meta[92];
 #define MT_BELLSHARD 20
 #define MT_PATH 21
 #define MT_FLOWERS 22
-#define MT_COUNT 23
+#define MT_SALT 23
+#define MT_BRINE 24
+#define MT_DUNE 25
+#define MT_OBSFLOOR 26
+#define MT_GLASSWALL 27
+#define MT_GEAR 28
+#define MT_SHELF 29
+#define MT_SANDFALL 30
+#define MT_MAW 31
+#define MT_SCREE 32
+#define MT_COUNT 33
 extern const uint16_t bg_title_pal[240];
 extern const uint8_t bg_title_tiles[19264];
 extern const uint16_t bg_title_map[510];
@@ -360,5 +568,30 @@ extern const uint8_t bg_belfry_tiles[23360];
 extern const uint16_t bg_belfry_map[420];
 #define BG_BELFRY_NTILES 365
 #define BG_BELFRY_ROWS 14
+extern const uint16_t bg_dunes_pal[240];
+extern const uint8_t bg_dunes_tiles[21184];
+extern const uint16_t bg_dunes_map[420];
+#define BG_DUNES_NTILES 331
+#define BG_DUNES_ROWS 14
+extern const uint16_t bg_salt_pal[240];
+extern const uint8_t bg_salt_tiles[24128];
+extern const uint16_t bg_salt_map[420];
+#define BG_SALT_NTILES 377
+#define BG_SALT_ROWS 14
+extern const uint16_t bg_maw_pal[240];
+extern const uint8_t bg_maw_tiles[24832];
+extern const uint16_t bg_maw_map[420];
+#define BG_MAW_NTILES 388
+#define BG_MAW_ROWS 14
+extern const uint16_t bg_slope_pal[240];
+extern const uint8_t bg_slope_tiles[25152];
+extern const uint16_t bg_slope_map[420];
+#define BG_SLOPE_NTILES 393
+#define BG_SLOPE_ROWS 14
+extern const uint16_t bg_archive_pal[240];
+extern const uint8_t bg_archive_tiles[23616];
+extern const uint16_t bg_archive_map[420];
+#define BG_ARCHIVE_NTILES 369
+#define BG_ARCHIVE_ROWS 14
 
 #endif

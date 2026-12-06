@@ -48,6 +48,27 @@ static const u8 t_camp_b[] = {53, 6, 48, 6, 48, 6, 53, 6, 50, 6, 46, 6, 48, 6, 5
 static const u8 t_win_m[] = {67, 2, 72, 2, 76, 2, 79, 4, 76, 2, 79, 10, 0, 40, END};
 static const u8 t_win_b[] = {48, 2, 52, 2, 55, 2, 55, 4, 52, 2, 48, 10, 0, 40, END};
 
+/* "Diari" - the dunes and the slope (B minor, walking pace) */
+static const u8 t_dunes_m[] = {71, 2, 74, 2, 78, 4, 76, 2, 74, 2, 73, 4, 71, 2, 73, 2, 74, 2, 76, 2, 78, 4, 74, 4,
+	79, 2, 78, 2, 76, 2, 74, 2, 73, 4, 69, 4, 71, 8, 0, 4, END};
+static const u8 t_dunes_b[] = {47, 4, 54, 4, 43, 4, 50, 4, 45, 4, 52, 4, 42, 4, 49, 4, 47, 4, 54, 4, 43, 4, 50, 4,
+	45, 4, 42, 4, 47, 8, END};
+static const u8 t_dunes_d[] = {1, 4, 3, 2, 3, 2, 2, 4, 3, 4, END};
+/* "Voci" - the archive (E dorian, slow, no drums) */
+static const u8 t_arch_m[] = {64, 4, 67, 2, 71, 2, 69, 4, 67, 2, 66, 2, 64, 4, 0, 2, 62, 2, 64, 2, 66, 2, 67, 4,
+	71, 4, 73, 2, 71, 2, 69, 2, 67, 2, 66, 8, 0, 4, END};
+static const u8 t_arch_b[] = {40, 8, 45, 8, 38, 8, 40, 8, 43, 8, 45, 8, 40, 16, END};
+/* "Il Rovescio" - the final battle (D minor, uneven bars) */
+static const u8 t_final_m[] = {74, 2, 77, 1, 81, 2, 80, 2, 81, 1, 74, 2, 77, 1, 82, 2, 81, 2, 79, 1,
+	77, 2, 76, 1, 74, 2, 73, 2, 74, 1, 86, 2, 84, 1, 82, 2, 81, 2, 79, 1, 77, 2, 76, 1, 77, 2, 79, 2, 81, 1, END};
+static const u8 t_final_b[] = {38, 2, 50, 1, 38, 2, 50, 2, 38, 1, 34, 2, 46, 1, 34, 2, 46, 2, 34, 1,
+	36, 2, 48, 1, 36, 2, 48, 2, 36, 1, 33, 2, 45, 1, 33, 2, 45, 2, 33, 1, END};
+static const u8 t_final_d[] = {1, 2, 3, 1, 2, 2, 3, 2, 3, 1, END};
+/* "Rispondete" - Bruno's lament (F minor, very slow) */
+static const u8 t_lament_m[] = {65, 4, 68, 2, 72, 2, 70, 4, 68, 2, 67, 2, 65, 6, 0, 2, 63, 2, 65, 2, 67, 2, 68, 4,
+	72, 2, 70, 2, 68, 2, 67, 2, 65, 8, 0, 4, END};
+static const u8 t_lament_b[] = {41, 8, 37, 8, 39, 8, 36, 8, 41, 8, 44, 8, 36, 8, 41, 8, END};
+
 typedef struct { const u8 *m, *b, *d; u8 tick; u8 loop; } Track;
 static const Track tracks[MUS_COUNT] = {
 	{0, 0, 0, 1, 0},
@@ -58,6 +79,10 @@ static const Track tracks[MUS_COUNT] = {
 	{t_camp_m, t_camp_b, 0, 9, 1},
 	{t_win_m, t_win_b, 0, 5, 0},
 	{t_reeds_m, t_reeds_b, t_reeds_d, 7, 1},
+	{t_dunes_m, t_dunes_b, t_dunes_d, 8, 1},
+	{t_arch_m, t_arch_b, 0, 11, 1},
+	{t_final_m, t_final_b, t_final_d, 5, 1},
+	{t_lament_m, t_lament_b, 0, 12, 1},
 };
 
 typedef struct { const u8 *data; int pos; int left; } Chan;

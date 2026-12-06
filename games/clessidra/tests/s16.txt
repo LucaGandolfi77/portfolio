@@ -1,0 +1,48 @@
+# Act II from the test mode (L+R+SELECT+Up on "Nuova partita": the Dunes at level 10)
+w 120
+d LRs^
+t A
+u
+w 90
+p s16_intro
+I talk.inc
+I fight2.inc
+G @py x 14
+I fight2.inc
+G @py y 6
+I fight2.inc
+G @py x 13
+G @py y 4
+G @py x 12
+t ^
+w 10
+t A
+w 60
+p s16_ottavio
+I talk1.inc
+I talk1.inc
+I talk1.inc
+p s16_ottavio2
+I talk.inc
+I fight2.inc
+G @py x 14
+t ^
+w 4
+t A
+w 20
+p s16_lente
+I talk.inc
+I fight2.inc
+G @py x 13
+G @py y 6
+G @py x 14
+I fight2.inc
+G @py y 19
+I fight2.inc
+G @py x 12
+G @py y 21
+w 120
+p s16_map_salt
+t A
+w 120
+S salt

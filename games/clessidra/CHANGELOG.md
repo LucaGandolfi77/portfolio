@@ -1,5 +1,31 @@
 # Changelog — Clessidra
 
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Atto II "Il Mare che ricorda": Dune dei Diari con l'osservatorio e le statue della Dodicesima, Saline Bianche con la stazione del Consiglio, Bocca della Gola.
+- Atto III "L'Archivio delle Voci": Pendici del Monte e Archivio delle Voci, fino ai titoli di coda.
+- Ottavio Remi, cartografo per metà di vetro: Inchiostro, Rilievo (mappa il nemico: +25% danno e punti deboli visibili), Tratteggio, Bussola, Punta secca, Cartografia, albero di 7 nodi. Prende il posto di Bruno nel gruppo.
+- Tre boss nuovi: La Gola (lanterna da spegnere con la Mira, onde doppie, richiami), il Cantore di Bruno e il Rovescio, boss finale col collo di vetro da incrinare.
+- Cinque nemici nuovi: Lucerna, Risucchio, Bilancia, Ingranaggio, Eco.
+- La Notte di Bruno, la Campana di Bruno (Vetrino unico), le scelte Speranza/Rancore e due finali: rompere la Clessidra o lasciare che Ninì resti, con epiloghi diversi secondo la Speranza.
+- Vetrini Lente d'Osservatorio e Cristallo di sale; scene di legame con Ottavio al bivacco.
+- Grafica Blender nuova: Ottavio, Bruno di vetro e di sabbia, cinque nemici, due boss in due stati, dieci tile, porte e barattoli di voci, cinque arene e la mappa allargata.
+- Quattro brani originali: Diari, Voci, Il Rovescio, Rispondete.
+- Prove automatiche `tests/s15.txt` … `tests/s23.txt`: passaggio all'Atto II, tutto l'Atto II e l'Atto III con entrambi i finali.
+
+### Changed
+
+- Sulla mappa il cursore va da solo sulla meta appena aperta e ignora una direzione ancora premuta all'uscita da una zona.
+- Gli attacchi veloci dei nuovi nemici lasciano almeno 14 frame tra un colpo e l'altro, così ogni colpo si può parare.
+- Il salvataggio ha un formato nuovo (64 flag): le partite della 0.1.0 non si caricano.
+- Fine dell'Atto I: il cartello ora annuncia l'Atto II.
+
+### Removed
+
+- Fiasco, il quinto personaggio previsto dal piano: con tre posti in squadra non aveva spazio.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

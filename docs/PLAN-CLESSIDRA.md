@@ -48,8 +48,9 @@ Il gioco comincia nella Notte del Capovolgimento: **Tessa**, soffiatrice di 24 a
 | **Tessa Arcà** | 24 | Soffiatrice di vetro | **Calore** (0–100) | Danno e scudi |
 | **Bruno Valdisasso** | 28 | Campanaro | **Rintocchi** (accordi di 3 note) | Supporto e controllo |
 | **Ninì** | 15 (dice) | Lettrice di sabbia, clandestina | **Granelli** e **Tempo in prestito** | Tempo, cure, turni extra |
-| *Ottavio Remi* (Atto II) | 41 (!) | Cartografo della Dodicesima Carovana | **Inchiostro di vetro** (mappa i punti deboli) | Analisi, danno mirato |
-| *Fiasco* (Atto II) | ? | Bestiola di vetro soffiato, viva | **Calco** (copia le mosse dei nemici) | Jolly |
+| **Ottavio Remi** (dall'Atto II) | 41 (!) | Cartografo della Dodicesima Carovana, per metà di vetro | **Inchiostro** (0–3) e **Mappatura** (+25% danno, punti deboli visibili) | Analisi, danno mirato |
+
+*Fiasco* (la bestiola di vetro che copiava le mosse) è stato tolto nella 0.2: con tre posti in squadra e Ottavio che prende quello di Bruno, un quinto personaggio non aveva spazio. Ottavio occupa lo stesso posto di Bruno nel gruppo (slot 1), quindi salvataggi, menu e battaglia restano a tre eroi.
 
 ### 2.1 Meccaniche di classe (davvero diverse)
 
@@ -144,14 +145,16 @@ Scottato (danno per turno, da Tessa Fusa), Scudo di vetro (assorbe danno), Assor
 - **Colpo di scena 1:** sconfitto, il Sagrestano si sbriciola e dalla sua campana esce la voce di **Aurelio**, la stessa parola: *«Ascolta»*. I Cantori non scompaiono: la loro sabbia diventa le creature del Mare Fermo. **I nemici che stanno combattendo sono i loro cari.**
 - **Colpo di scena 2:** Ninì ammette di non avere un'età: è nata dalla sabbia, la Clessidra non la vede.
 
-### Atto II — Il Mare che ricorda (prossima fase)
-- Ottavio Remi, cartografo della Dodicesima Carovana, vivo a 41 anni: per metà di vetro, ha scoperto che lontano da Vetraria il Capovolgimento non arriva.
-- Si scopre che il **Consiglio di Vetraria** sa da sempre cosa fa la Clessidra: è una **diga**. La sua sabbia trattiene il Mare Fermo, che altrimenti inghiottirebbe l'isola. Le carovane servono a tenere viva una speranza che non costa nulla al Consiglio.
-- **Perdita:** durante il viaggio Bruno compie 29 anni (lo si scopre al bivacco se il Legame è alto). Alla Notte successiva si fa vetro proteggendo Ninì. La sua campana resta al gruppo come Vetrino unico.
+### Atto II — Il Mare che ricorda (giocabile in 0.2)
+- **Dune dei Diari.** Statue della Dodicesima Carovana e un osservatorio. Ottavio Remi, cartografo, vivo a 41 anni: il Capovolgimento lo ha preso solo a metà perché era sotto la lente dell'osservatorio. Spiega che vicino al Monte **il tempo corre**: un giorno sulle Dune è una settimana a Vetraria, vicino alla Gola un mese. La prossima Notte arriverà fra poche settimane, col numero 28.
+- **Saline Bianche.** Una stazione del Consiglio di Vetraria chiusa da una serratura a tre campane: la apre Bruno con una scala. I registri dicono che la Clessidra è una **diga**: trattiene il Mare Fermo prendendo voci, e il Consiglio manda le carovane a nutrirla. Scelta: *dirlo a tutti* (Speranza) o *far pagare il Consiglio* (Rancore). Una pagina strappata parla del "seme" della Clessidra. Bruno compie 29 anni sul sale.
+- **Bocca della Gola.** Boss **La Gola** (la bocca di sabbia che ha affondato la *Lanterna*; la lanterna della nave brilla nella sua gola ed è il punto da incrinare). Vinta, arriva la Notte: numero 28. Bruno, 29 anni, diventa vetro; la sua ultima parola è *«Rispondete»*. Lascia la **Campana di Bruno**, Vetrino unico. All'alba arriva Ottavio, che prende il suo posto nel gruppo.
 
-### Atto III — Il Monte Rovescio (finali)
-- Dentro la Clessidra: un archivio di voci. Chi la gira è un meccanismo costruito dai fondatori, alimentato dai Cantori.
-- **Scelta finale:** *rompere la Clessidra* (il Mare Fermo invade Vetraria, ma la sabbia dei Cantori torna libera e i soffiatori possono "ridare forma" alle voci) **oppure** *prenderne il posto* (Ninì, che non ha età, diventa la nuova Clessidra e ferma il conto per sempre: nessuno viene più preso, ma Ninì resta sola sul Monte). Speranza/Rancore cambiano gli epiloghi.
+### Atto III — L'Archivio delle Voci (giocabile in 0.2)
+- **Pendici del Monte.** Il **Cantore di Bruno**: la sua voce impastata di sabbia, che attacca con le sue note. Sconfitto, Bruno parla un'ultima volta, libero.
+- **Archivio delle Voci.** Scaffali di barattoli con le voci dei Cantori, anno per anno (c'è anche quella di Aurelio). La voce della fondatrice Agata racconta che il Mare è fatto di tempo, che la Clessidra lo calma ricordando al posto delle persone, e che per scegliere le hanno dato un **seme**: sua figlia, che ogni Capovolgimento rinasce dalla sabbia. È Ninì.
+- **Il Rovescio** (boss finale): il meccanismo che gira la Clessidra, con il collo di vetro da incrinare.
+- **Scelta finale:** *rompere la Clessidra* (le voci tornano libere, nessuno diventa più vetro, il Mare si sveglia e Ninì diventa una ragazza che invecchia) **oppure** *lasciare che Ninì resti* (diventa l'occhio della Clessidra: il numero si ferma al suo, quindici, e nessuno viene più preso, ma lei resta sul Monte). La Speranza accumulata (scelte al bivacco e nella storia) cambia l'epilogo di Vetraria in entrambi i finali.
 
 ---
 
@@ -164,6 +167,19 @@ Scottato (danno per turno, da Tessa Fusa), Scudo di vetro (assorbe danno), Assor
 | **Fuso** (lucertola di vetro rovente) | Morso rosso (solo schivata), poi coda | Coda incrinata |
 | **Cantore Perduto** (raro, Relitto) | Canta: 4 impatti a ritmo di valzer, poi 1 lento | Bocca |
 | **Sagrestano di Sabbia** (boss) | Fase 1: *Tre Rintocchi* (3 impatti regolari), *Battacchio* (rosso). Fase 2 (<50% PV): *Rintocco lungo* (onda, salto), *Contrattempo* (ritmo sincopato), evoca Scheggioni | Battacchio della campana; la campana si incrina a 3 colpi mirati e toglie l'attacco a onda |
+
+### Nemici degli Atti II e III
+
+| Nemico | Schema | Punto debole |
+|---|---|---|
+| **Lucerna** (falena-lanterna) | *Fiamma di falena* (2 colpi), *Abbaglio* (rosso) | Il vetro della lanterna |
+| **Risucchio** (verme di sabbia) | *Spire* (3 colpi), *Risucchio* (onda) | La bocca dentata; il cumulo è corazzato |
+| **Bilancia** (golem di sale) | *Piatti* (2 colpi lenti), *Sentenza* (rossa) | Gemma nascosta (Lettura, Rilievo o Lente) |
+| **La Gola** (boss, Atto II) | *Morso*, *Mareggiata* (onde doppie), *Inghiottire* (rosso); fase 2 evoca Risucchi | La lanterna nella gola: 3 colpi di Mira la spengono e la Gola barcolla |
+| **Ingranaggio** (custode di bronzo) | *Denti* (4 colpi regolari), *Carica a molla* (rossa) | L'occhio di vetro |
+| **Eco** (spettro di voce) | *Coro* (3 colpi), *Nota sola* (onda) | La testa |
+| **Cantore di Bruno** (boss) | *Grave, media, acuta* (3 colpi), *Accordo spezzato* (onda), *Campana a morto* (rossa); fase 2 evoca Echi | Il volto |
+| **Il Rovescio** (boss finale) | *Lancette*, *Capovolta* (onda), *Sabbia che cade* (6 colpi), *L'ultimo numero* (rosso); fase 2 evoca Ingranaggi | Il collo di vetro: 3 colpi di Mira lo incrinano |
 
 ---
 
@@ -190,7 +206,7 @@ Scottato (danno per turno, da Tessa Fusa), Scudo di vetro (assorbe danno), Assor
 | **F5 — Crescita** | Livelli, attributi, albero, Vetrini e Riflessi | Menu completo |
 | **F6 — Boss e Atto I** | Sagrestano a due fasi, scene, colpi di scena, schermata finale dell'Atto I | Copione dall'inizio al boss in emulatore |
 | **F7 — Portfolio** | README, CHANGELOG, versione 0.1.0, catalogo, pagina web con emulatore (se approvato) | `versions:check` |
-| **F8+ — Atti II e III** | Ottavio, Fiasco, Consiglio, la perdita di Bruno, il Monte, i finali | — |
+| **F8 — Atti II e III** (0.2) | Ottavio, Consiglio, la perdita di Bruno, il Monte, l'Archivio, i due finali | Copioni s15–s23 in emulatore fino ai titoli di coda |
 
 ## 10. Rischi
 

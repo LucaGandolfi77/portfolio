@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import bpy  # noqa: E402
-from common import ART, ball, box, clear_objects, lin, ortho_cam, render, reset, sun, toon, tube  # noqa: E402
+from common import ART, argv, ball, box, clear_objects, lin, ortho_cam, render, reset, sun, toon, torus, tube  # noqa: E402
 
 R = math.radians
 
@@ -264,6 +264,89 @@ def void():
     ground("1a1420", "1a1420", 4, 1)
 
 
+# ---------------------------------------------------------------- Acts II and III
+
+@tile
+def salt():
+    ground("eeeae0", "dcd8cc", 7, 2)
+    for i in range(3):
+        a = i * 2.1
+        box((math.cos(a) * 0.18, math.sin(a) * 0.18, 0.005), (0.3, 0.006, 0.004), toon("b8b4a8"), rot=(0, 0, a + 0.6))
+    scatter(3, lambda x, y, r: tube((x, y, 0), (x, y, 0.05), 0.03, 0, toon("ffffff", 0.5), verts=4,
+                                    smooth=False), 41)
+
+
+@tile
+def brine():
+    ground("8ab8c0", "7aa8b4", 12, 2, ripples=True)
+    scatter(3, lambda x, y, r: ball((x, y, 0), (0.07, 0.03, 0.01), toon("e8fbff", 0.6)), 43)
+
+
+@tile
+def dune():
+    ground("d8b27a", "c49e66", 26, 1, ripples=True)
+    scatter(2, lambda x, y, r: pebble(x, y, r, "a88a5a"), 45)
+
+
+@tile
+def obsfloor():
+    ground("6a5a7a", "5a4c6a", 6, 1)
+    for i in range(4):
+        a = i / 4 * math.tau
+        box((math.cos(a) * 0.22, math.sin(a) * 0.22, 0.004), (0.12, 0.012, 0.004), toon("d8c070", 0.3),
+            rot=(0, 0, a))
+    ball((0, 0, 0), (0.1, 0.1, 0.01), toon("d8c070", 0.4))
+
+
+@tile
+def glasswall():
+    ground("7ab8c8", "6aa8b8", 6, 1)
+    for j in range(3):
+        for i in range(2):
+            off = 0.25 if j % 2 else 0
+            box((-0.25 + i * 0.5 + off - 0.12, -0.33 + j * 0.33, 0.12), (0.22, 0.14, 0.12), toon("a8f0ff", 0.4),
+                bevel=0.03)
+
+
+@tile
+def gear():
+    ground("4a3a30", "3e3028", 8, 1)
+    torus((0, 0, 0.02), 0.3, 0.06, toon("b07a2a", 0.15))
+    for i in range(8):
+        a = i / 8 * math.tau
+        box((math.cos(a) * 0.38, math.sin(a) * 0.38, 0.02), (0.05, 0.04, 0.02), toon("b07a2a", 0.15),
+            rot=(0, 0, a))
+    ball((0, 0, 0.02), (0.08, 0.08, 0.03), toon("ffd070", 0.5))
+
+
+@tile
+def shelf():
+    ground("3a2a20", "32241a", 8, 1)
+    for j in range(2):
+        box((0, -0.22 + j * 0.44, 0.05), (0.5, 0.12, 0.05), toon("6b4428"))
+        for i in range(4):
+            col = ["9ff0ff", "ffd070", "c8b0ff", "a8f0c8"][(i + j) % 4]
+            ball((-0.36 + i * 0.24, -0.22 + j * 0.44, 0.18), (0.08, 0.08, 0.1), toon(col, 0.6))
+
+
+@tile
+def sandfall():
+    ground("c8a060", "e8c888", 30, 2, ripples=True)
+    scatter(4, lambda x, y, r: ball((x, y, 0), (0.02, 0.12, 0.01), toon("fff0c0", 0.5)), 47)
+
+
+@tile
+def maw():
+    ground("3a2a1a", "2a1e12", 10, 3, ripples=True)
+    scatter(5, lambda x, y, r: shard(x, y, r, 1.2, "d8f8ff"), 49)
+
+
+@tile
+def scree():
+    ground("8a7a6e", "7a6a5e", 10, 3)
+    scatter(5, lambda x, y, r: pebble(x, y, r, "5a4e44"), 51)
+
+
 PROPS = {}
 
 
@@ -315,14 +398,44 @@ def flask():
     tube((0, 0, 0.5), (0, 0, 0.56), 0.065, 0.065, toon("8a5a2a"))
 
 
+@prop((64, 128))
+def door():
+    """The sealed door of the Council station: salt blocks with a bronze bell-lock."""
+    box((0, 0, 0.7), (0.42, 0.14, 0.7), toon("e8e4d8"), bevel=0.04)
+    box((0, -0.15, 0.6), (0.28, 0.02, 0.55), toon("8a8478"))
+    tube((0, -0.2, 1.05), (0, -0.2, 0.8), 0.06, 0.16, toon("c08a32", 0.15), verts=14)
+    ball((0, -0.2, 0.75), 0.05, toon("ffd070", 0.6))
+
+
+@prop((64, 128))
+def door_open():
+    box((-0.34, 0, 0.7), (0.08, 0.14, 0.7), toon("e8e4d8"), bevel=0.04)
+    box((0.34, 0, 0.7), (0.08, 0.14, 0.7), toon("e8e4d8"), bevel=0.04)
+    box((0, 0, 1.35), (0.42, 0.14, 0.06), toon("e8e4d8"))
+    box((0, 0.05, 0.62), (0.26, 0.02, 0.62), toon("1a1420", 1.0))
+
+
+@prop((64, 64))
+def voicejar():
+    ball((0, 0, 0.22), (0.2, 0.2, 0.24), toon("bff4ff", 0.45))
+    ball((0, 0, 0.2), (0.11, 0.11, 0.11), toon("ffe9a8", 1.0))
+    tube((0, 0, 0.42), (0, 0, 0.52), 0.08, 0.07, toon("bff4ff", 0.45))
+    tube((0, 0, 0.52), (0, 0, 0.57), 0.09, 0.09, toon("6b4428"))
+
+
 def main():
+    only = set(argv())
     for name, fn in TILES.items():
+        if only and name not in only:
+            continue
         reset()
         sun(rot=(R(35), R(-20), R(-30)), energy=3.0)
         fn()
         ortho_cam(target=(0, 0, 0), dist=10, elev=90, azim=0, scale=1.0)
         render(os.path.join(ART, "tiles", f"{name}.png"), 64, 64)
     for name, (fn, size) in PROPS.items():
+        if only and name not in only:
+            continue
         reset()
         sun()
         fn()

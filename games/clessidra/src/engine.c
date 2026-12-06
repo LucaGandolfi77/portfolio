@@ -421,9 +421,11 @@ void wait_frames(int n) {
 	while (n-- > 0) frame();
 }
 
+extern volatile int dbg_dialog;
 int wait_key(u16 mask) {
+	dbg_dialog = 1;
 	for (;;) {
 		frame();
-		if (key_hit & mask) return key_hit & mask;
+		if (key_hit & mask) { dbg_dialog = 0; return key_hit & mask; }
 	}
 }

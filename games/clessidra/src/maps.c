@@ -1,7 +1,9 @@
-/* CLESSIDRA - Act I field maps and what stands on them.
+/* CLESSIDRA - field maps and what stands on them.
  * Legend:  . sand  , ripples  : shards  ~ still sea  = still sea (stones)  # rock  _ planks  H hull
  *          * glass crystal  g grass  Y reeds  m mud  w water  o cobbles  ^ roof  | wall  f floor
  *          r rubble  R ruin wall  b broken bell  p path  + glass flowers  (space) void
+ *          S salt  B brine  d dune  O observatory floor  G glass wall  k gears  L shelf of voices
+ *          F falling sand  M the Maw  x scree
  */
 #include "field.h"
 
@@ -113,6 +115,136 @@ static const char *const gap[] = {
 	"########..pppp..########",
 };
 
+static const char *const dunes[] = {
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~",
+	"~~dddd~~~~GGGGGG~~~~dddd~~",
+	"~dd..dd~~GGOOOOGG~~dd..dd~",
+	"~d....d,,GOOOOOOG,,d....d~",
+	"~d.,....,GOOOOOOG,.....,d~",
+	"~dd....,.GGGOOGGG.....ddd~",
+	"~~d.......,.....,......d~~",
+	"~~d..##...........,....d~~",
+	"~dd..#....dd...........d~~",
+	"~d.......dddd....##....dd~",
+	"~d..,.....dd......#.....d~",
+	"~d....................,.d~",
+	"~dd...,....##.........ddd~",
+	"~~d.......##....dd......d~",
+	"~~d.,..........dddd.....d~",
+	"~dd.............dd....,dd~",
+	"~d....dd...............d~~",
+	"~d...dddd......,.......d~~",
+	"~dd...dd...............dd~",
+	"~~dddd......pp....ddddd~~~",
+	"~~~~~~ddd...pp..ddd~~~~~~~",
+	"~~~~~~~~~~~~pp~~~~~~~~~~~~",
+};
+
+static const char *const salt[] = {
+	"############################",
+	"#SSSSSSSS^^^^^^^^^^SSSSSSSS#",
+	"#SBBBSSSS||||||||||SSSBBBSS#",
+	"#SBBBSSSS||||||||||SSSBBBSS#",
+	"#SSSSSSSSSSSSooSSSSSSSSSSSS#",
+	"#SSSBBSSSSSSSooSSSSSSBBBSSS#",
+	"#SSSBBSSSSSSSSSSSSSSSBBBSSS#",
+	"#SSSSSSSSBBBBSSSSSSSSSSSSSS#",
+	"#SSBBBSSSBBBBSSSSSBBSSSSSSS#",
+	"#SSBBBSSSSSSSSSSSSBBSSSBBSS#",
+	"#SSSSSSSSSSSSSSSSSSSSSSBBSS#",
+	"#SSSSSSBBBSSSSSSBBBSSSSSSSS#",
+	"#SBBSSSBBBSSSSSSBBBSSSSBBSS#",
+	"#SBBSSSSSSSSSSSSSSSSSSSBBSS#",
+	"#SSSSSSSSSSSSSSSSSSSSSSSSSS#",
+	"#SSSSBBBSSSSSSSSSSSSBBBSSSS#",
+	"#SSSSBBBSSSSSSSSSSSSBBBSSSS#",
+	"##SSSSSSSSSSSppSSSSSSSSSSS##",
+	"###SSSSSSSSSSppSSSSSSSSSS###",
+	"#############pp#############",
+};
+
+static const char *const maw[] = {
+	"########################",
+	"###MMMMMMMMMMMMMMMMMM###",
+	"##MMMMMMMMMMMMMMMMMMMM##",
+	"##MMMMMMMMMMMMMMMMMMMM##",
+	"##xxxMMMMMMMMMMMMMMxxx##",
+	"#xxxxxxxxxxxxxxxxxxxxxx#",
+	"#xxx..xxxxxxxxxxxx..xxx#",
+	"#x....,..........,....x#",
+	"#x..HH.....xx.....##..x#",
+	"#x.HH__...........#...x#",
+	"#x.H___H.....,........x#",
+	"#x..HHH.......xx......x#",
+	"#x.........,...x......x#",
+	"#xx...##..............x#",
+	"#x....#.........##....x#",
+	"#x..,.........,.......x#",
+	"#x......xx............x#",
+	"#xx....xxxx......,...xx#",
+	"##x..............,...x##",
+	"###xx......pp.......x###",
+	"#####xxx...pp...xxx#####",
+	"###########pp###########",
+};
+
+static const char *const slope[] = {
+	"#########xx###########",
+	"#########xx###########",
+	"########FxxF##########",
+	"#######F....F#########",
+	"######FF....FF########",
+	"#####xx......xx#######",
+	"####xx........xx######",
+	"###xx..rr..rr..xx#####",
+	"##xx............xx####",
+	"##x.....F....F...x####",
+	"##x..............xx###",
+	"#xx..##.......##..x###",
+	"#x...#....xx...#..xx##",
+	"#x...FF........FF..x##",
+	"#x.................x##",
+	"#xx..xx....r....xx.xx#",
+	"##x...x.........x...x#",
+	"##x......FFFF.......x#",
+	"##xx.....F..F......xx#",
+	"###x...............x##",
+	"###x..rr......rr..x###",
+	"###xx............xx###",
+	"####x....xxxx....x####",
+	"####xx..........xx####",
+	"#####x....pp....x#####",
+	"######xxx.pp.xxx######",
+	"##########pp##########",
+};
+
+static const char *const archive[] = {
+	"GGGGGGGGGGGGGGGGGGGG",
+	"GGGGGGGkkkkkkGGGGGGG",
+	"GGGGGGkkkkkkkkGGGGGG",
+	"GGGGGkkkkkkkkkkGGGGG",
+	"GLLLGkkkkkkkkkkGLLLG",
+	"GOOOOOOOOkkOOOOOOOOG",
+	"GOLLLOOOOOOOOOOLLLOG",
+	"GOOOOOOOOOOOOOOOOOOG",
+	"GLLLOOLLLOOLLLOOLLLG",
+	"GOOOOOOOOOOOOOOOOOOG",
+	"GOLLLOOOOOOOOOOLLLOG",
+	"GOOOOOOLLOOLLOOOOOOG",
+	"GLLLOOOOOOOOOOOOLLLG",
+	"GOOOOOOOOOOOOOOOOOOG",
+	"GOOLLLOOOOOOOOLLLOOG",
+	"GOOOOOOOOOOOOOOOOOOG",
+	"GLLLOOLLLOOLLLOOLLLG",
+	"GOOOOOOOOOOOOOOOOOOG",
+	"GOLLLOOOOOOOOOOLLLOG",
+	"GOOOOOOOOOOOOOOOOOOG",
+	"GLLLOOOOOkkOOOOOLLLG",
+	"GGGGGGOOOOOOOOGGGGGG",
+	"GGGGGGGGOOOOGGGGGGGG",
+	"GGGGGGGGGOOGGGGGGGGG",
+};
+
 #define N(a) ((int)(sizeof(a) / sizeof(a[0])))
 
 /* entity lists: type, x, y, id, a, b, w, h */
@@ -181,9 +313,88 @@ static const Ent ents_gap[] = {
 	{ENT_CHEST, 21, 18, CH_GAP_SGUARDO, IT_VETRINO, VT_SGUARDO, 1, 1},
 	{ENT_CHEST, 21, 9, CH_GAP_CENERE, IT_VETRINO, VT_CENERE, 1, 1},
 	{ENT_LANTERN, 15, 9, 4, 0, 0, 1, 1},
-	{ENT_BOSS, 12, 3, FOE_BOSS, GRP_BOSS, 0, 1, 1},
+	{ENT_BOSS, 12, 3, FOE_BOSS, GRP_BOSS, EV_GAP_BOSS, 1, 1},
 	{ENT_TRIGGER, 9, 6, 1, 0, EV_GAP_BOSS, 6, 2},
 	{ENT_EXIT, 10, 21, 4, 0, DEST_WORLDMAP, 4, 1},
+	{ENT_END, 0, 0, 0, 0, 0, 0, 0},
+};
+
+static const Ent ents_dunes[] = {
+	{ENT_TRIGGER, 10, 18, 0, 0, EV_DUNES_ENTER, 6, 2},
+	{ENT_NPC, 12, 3, 0, G_F_OTTAVIO_D0, EV_OTTAVIO, 1, 1},
+	{ENT_CHEST, 14, 3, CH_DUNES_LENTE, IT_VETRINO, VT_LENTE, 1, 1},
+	{ENT_CHEST, 3, 3, CH_DUNES_FLASK, IT_FLASK_SHARD, 0, 1, 1},
+	{ENT_LANTERN, 21, 17, 5, 0, 0, 1, 1},
+	{ENT_FOE, 6, 10, FOE_DUNES_A, GRP_LUCERNA, 0, 1, 1},
+	{ENT_FOE, 19, 10, FOE_DUNES_B, GRP_LUCERNA2, 0, 1, 1},
+	{ENT_FOE, 14, 16, FOE_DUNES_C, GRP_RISUCCHIO, 0, 1, 1},
+	{ENT_STATUE, 4, 11, 1, 0, TX_TWELFTH_A, 1, 1},
+	{ENT_STATUE, 20, 14, 2, 0, TX_TWELFTH_B, 1, 1},
+	{ENT_STATUE, 9, 17, 3, 0, TX_TWELFTH_C, 1, 1},
+	{ENT_EXIT, 12, 21, 4, 0, DEST_WORLDMAP, 2, 1},
+	{ENT_END, 0, 0, 0, 0, 0, 0, 0},
+};
+
+static const Ent ents_salt[] = {
+	{ENT_TRIGGER, 11, 16, 1, 0, EV_SALT_ENTER, 6, 2},
+	{ENT_NPC, 13, 3, 0, G_P_DOOR, EV_DOOR, 1, 1},
+	{ENT_CHEST, 2, 14, CH_SALT_SALE, IT_SALT, 0, 1, 1},
+	{ENT_CHEST, 25, 6, CH_SALT_VT, IT_VETRINO, VT_SALE, 1, 1},
+	{ENT_LANTERN, 16, 5, 6, 0, 0, 1, 1},
+	{ENT_STATUE, 8, 13, 2, 0, TX_SALT_WORKER, 1, 1},
+	{ENT_FOE, 6, 10, FOE_SALT_A, GRP_BILANCIA, 0, 1, 1},
+	{ENT_FOE, 20, 10, FOE_SALT_B, GRP_RIS2, 0, 1, 1},
+	{ENT_FOE, 14, 13, FOE_SALT_C, GRP_BIL_LUC, 0, 1, 1},
+	{ENT_EXIT, 13, 19, 3, 0, DEST_WORLDMAP, 2, 1},
+	{ENT_END, 0, 0, 0, 0, 0, 0, 0},
+};
+
+static const Ent ents_maw[] = {
+	{ENT_TRIGGER, 10, 18, 0, 0, EV_MAW_ENTER, 4, 2},
+	{ENT_TRIGGER, 5, 6, 2, 0, EV_MAW_BOSS, 14, 1},
+	{ENT_NPC, 11, 6, 1, G_F_BRUNO_GLASS, EV_BRUNO_GLASS, 1, 1},
+	{ENT_CHEST, 5, 10, CH_MAW_FLASK, IT_FLASK_SHARD, 0, 1, 1},
+	{ENT_LANTERN, 19, 12, 7, 0, 0, 1, 1},
+	{ENT_STATUE, 8, 12, 3, 0, TX_LANTERNA, 1, 1},
+	{ENT_FOE, 5, 15, FOE_MAW_A, GRP_RISUCCHIO, 0, 1, 1},
+	{ENT_FOE, 17, 12, FOE_MAW_B, GRP_RIS_LUC, 0, 1, 1},
+	{ENT_EXIT, 11, 21, 4, 0, DEST_WORLDMAP, 2, 1},
+	{ENT_BOSS, 11, 4, FOE_BOSS2, GRP_GOLA, EV_MAW_BOSS, 1, 1},
+	{ENT_END, 0, 0, 0, 0, 0, 0, 0},
+};
+
+static const Ent ents_slope[] = {
+	{ENT_TRIGGER, 8, 23, 0, 0, EV_SLOPE_ENTER, 6, 2},
+	{ENT_TRIGGER, 4, 6, 1, 0, EV_CANTORE, 12, 1},
+	{ENT_LANTERN, 3, 14, 8, 0, 0, 1, 1},
+	{ENT_CHEST, 18, 16, CH_SLOPE_SALE, IT_SALT, 0, 1, 1},
+	{ENT_CHEST, 2, 8, CH_SLOPE_FLASK, IT_FLASK_SHARD, 0, 1, 1},
+	{ENT_STATUE, 16, 9, 2, 0, TX_SLOPE_CLIMBER, 1, 1},
+	{ENT_FOE, 5, 19, FOE_SLOPE_A, GRP_INGR, 0, 1, 1},
+	{ENT_FOE, 14, 15, FOE_SLOPE_B, GRP_ECO, 0, 1, 1},
+	{ENT_FOE, 9, 9, FOE_SLOPE_C, GRP_ECO_INGR, 0, 1, 1},
+	{ENT_EXIT, 9, 0, 3, 0, DEST_ZONE(Z_ARCHIVE), 2, 1},
+	{ENT_EXIT, 10, 26, 4, 0, DEST_WORLDMAP, 2, 1},
+	{ENT_BOSS, 9, 3, FOE_BOSS2, GRP_CANTORE, EV_CANTORE, 1, 1},
+	{ENT_END, 0, 0, 0, 0, 0, 0, 0},
+};
+
+static const Ent ents_archive[] = {
+	{ENT_TRIGGER, 8, 21, 0, 0, EV_ARCHIVE_ENTER, 4, 2},
+	{ENT_NPC, 9, 12, 0, G_P_VOICEJAR, EV_FOUNDERS, 1, 1},
+	{ENT_TRIGGER, 1, 13, 1, 0, EV_FOUNDERS, 18, 1},
+	{ENT_TRIGGER, 5, 4, 2, 0, EV_ROVESCIO, 10, 1},
+	{ENT_STATUE, 2, 7, 3, G_P_VOICEJAR, TX_JAR_A, 1, 1},
+	{ENT_STATUE, 17, 9, 4, G_P_VOICEJAR, TX_JAR_B, 1, 1},
+	{ENT_STATUE, 5, 15, 5, G_P_VOICEJAR, TX_JAR_C, 1, 1},
+	{ENT_STATUE, 14, 17, 6, G_P_VOICEJAR, TX_JAR_AURELIO, 1, 1},
+	{ENT_LANTERN, 12, 19, 9, 0, 0, 1, 1},
+	{ENT_CHEST, 18, 19, CH_ARCH_FLASK, IT_FLASK_SHARD, 0, 1, 1},
+	{ENT_FOE, 4, 9, FOE_ARCH_A, GRP_ECO, 0, 1, 1},
+	{ENT_FOE, 15, 13, FOE_ARCH_B, GRP_INGR2, 0, 1, 1},
+	{ENT_FOE, 10, 17, FOE_ARCH_C, GRP_ECO_INGR, 0, 1, 1},
+	{ENT_EXIT, 9, 23, 7, 0, DEST_WORLDMAP, 2, 1},
+	{ENT_BOSS, 9, 2, FOE_BOSS2, GRP_ROVESCIO, EV_ROVESCIO, 1, 1},
 	{ENT_END, 0, 0, 0, 0, 0, 0, 0},
 };
 
@@ -193,6 +404,11 @@ const ZoneDef ZONES[Z_COUNT] = {
 	{"Canneto Sonoro", reeds, 28, N(reeds), ents_reeds, AR_REEDS, MUS_REEDS, 14, 21},
 	{"Relitto della Diciottesima", wreck, 20, N(wreck), ents_wreck, AR_BEACH, MUS_FIELD, 9, 12},
 	{"Varco delle Campane", gap, 24, N(gap), ents_gap, AR_BELFRY, MUS_FIELD, 11, 19},
+	{"Dune dei Diari", dunes, 26, N(dunes), ents_dunes, AR_DUNES, MUS_DUNES, 12, 19},
+	{"Saline Bianche", salt, 28, N(salt), ents_salt, AR_SALT, MUS_FIELD, 13, 17},
+	{"Bocca della Gola", maw, 24, N(maw), ents_maw, AR_MAW, MUS_REEDS, 11, 19},
+	{"Pendici del Monte", slope, 22, N(slope), ents_slope, AR_SLOPE, MUS_DUNES, 10, 24},
+	{"Archivio delle Voci", archive, 20, N(archive), ents_archive, AR_ARCHIVE, MUS_ARCHIVE, 9, 22},
 };
 
 const Group GROUPS[GRP_COUNT] = {
@@ -206,4 +422,18 @@ const Group GROUPS[GRP_COUNT] = {
 	{2, {EN_CRAB, EN_LIZARD}},
 	{1, {EN_SINGER}},
 	{1, {EN_SEXTON}},
+	{1, {EN_LUCERNA}},
+	{2, {EN_LUCERNA, EN_LUCERNA}},
+	{1, {EN_RISUCCHIO}},
+	{2, {EN_RISUCCHIO, EN_RISUCCHIO}},
+	{2, {EN_RISUCCHIO, EN_LUCERNA}},
+	{1, {EN_BILANCIA}},
+	{2, {EN_BILANCIA, EN_LUCERNA}},
+	{1, {EN_GOLA}},
+	{1, {EN_INGRANAGGIO}},
+	{1, {EN_ECO}},
+	{2, {EN_ECO, EN_INGRANAGGIO}},
+	{3, {EN_ECO, EN_INGRANAGGIO, EN_ECO}},
+	{1, {EN_CANTORE}},
+	{1, {EN_ROVESCIO}},
 };

@@ -5,7 +5,8 @@
 #include "sound.h"
 
 /* ---------------------------------------------------------------- heroes */
-enum { H_TESSA, H_BRUNO, H_NINI, H_COUNT };
+enum { H_TESSA, H_BRUNO, H_NINI, H_COUNT };      /* party slots */
+enum { ID_TESSA, ID_BRUNO, ID_NINI, ID_OTTAVIO, ID_COUNT }; /* who stands in a slot: slot 1 is Ottavio after Act II */
 enum { ST_HP, ST_ATK, ST_DEF, ST_AGI, ST_LUCK, ST_COUNT };
 
 /* Bruno's notes */
@@ -41,11 +42,11 @@ typedef struct {
 	u8 age;
 	u8 base[ST_COUNT];   /* level 1 */
 	u8 grow[ST_COUNT];   /* per level, x10 */
-	u8 portrait, icon;   /* GFX ids */
-	u8 battle_base;      /* first battle pose GFX id */
-	u8 field_base;       /* first field GFX id */
+	u16 portrait, icon;  /* GFX ids */
+	u16 battle_base;     /* first battle pose GFX id */
+	u16 field_base;      /* first field GFX id */
 } HeroDef;
-extern const HeroDef HERO[H_COUNT];
+extern const HeroDef HERO_DEFS[ID_COUNT];
 
 /* battle poses, same order as the converter */
 enum { P_IDLE0, P_IDLE1, P_WINDUP, P_STRIKE, P_HURT, P_DODGE, P_PARRY, P_CAST, P_KO };
@@ -60,6 +61,8 @@ enum {
 	SK_GRAVE, SK_MEDIO, SK_ACUTO, SK_MARTELLO, SK_CARILLON,
 	/* Nini */
 	SK_LETTURA, SK_SABBIA, SK_RIAVVOLGI, SK_CAPOVOLGI, SK_PRESTITO, SK_CLESSIDRINA,
+	/* Ottavio */
+	SK_RILIEVO, SK_TRATTEGGIO, SK_BUSSOLA, SK_PUNTA, SK_CARTOGRAFIA,
 	SK_COUNT
 };
 typedef struct {
@@ -67,7 +70,7 @@ typedef struct {
 	const char *desc;
 	u8 owner;
 	u8 cost;        /* Fiato */
-	u8 grains;      /* Granelli cost (Nini) */
+	u8 grains;      /* Granelli cost (Nini) or Inchiostro cost (Ottavio) */
 	u8 target;
 	u8 power;       /* % of ATK per hit */
 	u8 hits;
@@ -89,13 +92,14 @@ typedef struct {
 	const char *name;
 	const char *desc;
 } TreeNode;
-enum { PS_NONE, PS_POLMONI, PS_MANI, PS_RICOTTURA, PS_ORECCHIO, PS_SPALLE, PS_GRANELLO, PS_PASSO };
-extern const TreeNode TREE[H_COUNT][TREE_NODES];
+enum { PS_NONE, PS_POLMONI, PS_MANI, PS_RICOTTURA, PS_ORECCHIO, PS_SPALLE, PS_GRANELLO, PS_PASSO, PS_LENTE,
+	PS_MEMORIA };
+extern const TreeNode TREE_DEFS[ID_COUNT][TREE_NODES];
 
 /* ---------------------------------------------------------------- Vetrini */
 enum {
 	VT_ULTIMO_FIATO, VT_TEMPRATO, VT_ECO, VT_RUBATO, VT_SGUARDO, VT_CENERE, VT_PASSO, VT_COCCIO, VT_CANTANTE,
-	VT_DIARIO, VT_COUNT
+	VT_DIARIO, VT_LENTE, VT_SALE, VT_CAMPANA, VT_COUNT
 };
 typedef struct {
 	const char *name;
@@ -119,24 +123,33 @@ typedef struct {
 enum { Z_NORMAL, Z_WEAK, Z_ARMOR };
 typedef struct { s8 x, y, w, h; u8 type; u8 hidden; } Zone;
 
-enum { EN_CRAB, EN_BIRD, EN_LIZARD, EN_SINGER, EN_SEXTON, EN_COUNT };
+enum { EN_CRAB, EN_BIRD, EN_LIZARD, EN_SINGER, EN_SEXTON,
+	EN_LUCERNA, EN_RISUCCHIO, EN_BILANCIA, EN_GOLA, EN_INGRANAGGIO, EN_ECO, EN_CANTORE, EN_ROVESCIO, EN_COUNT };
 typedef struct {
 	const char *name;
 	u16 hp;
 	u8 atk, def, agi;
 	u16 exp;
 	u8 crepa;       /* break gauge size */
-	u8 gfx;         /* first pose GFX */
-	u8 icon;
+	u16 gfx;        /* first pose GFX */
+	u16 icon;
+	u16 fgfx;       /* field sprite (two frames) */
 	u8 size;        /* 64 or 128 */
 	Zone zones[3];
 	u8 pattern[6];  /* indexes into ATTACK, 0xFF ends */
 	u8 pattern2[6]; /* phase 2 (boss) */
+	u16 crack_gfx;  /* boss: poses once the crack zone breaks (0 none) */
+	s8 crack_zone;  /* zone that cracks after three shards, -1 none */
+	u8 minion;      /* what the summon attack calls */
+	const char *phase_line, *crack_line;
 } EnemyDef;
 extern const EnemyDef ENEMY[EN_COUNT];
 extern const AttackDef ATTACK[];
 enum { AT_CHELA, AT_PIZZICO, AT_PICCHIATA, AT_RAFFICA, AT_CODA, AT_MORSO, AT_VALZER, AT_LAMENTO, AT_TRE, AT_BATTACCHIO,
-	AT_LUNGO, AT_CONTRATTEMPO, AT_EVOCA, AT_COUNT };
+	AT_LUNGO, AT_CONTRATTEMPO, AT_EVOCA,
+	AT_FALENA, AT_ABBAGLIO, AT_RISUCCHIO, AT_SPIRE, AT_PIATTI, AT_SENTENZA, AT_MORSO_GOLA, AT_INGHIOTTIRE,
+	AT_MAREGGIATA, AT_DENTI, AT_CARICA, AT_NOTA, AT_CORO, AT_SABBIA_GMA, AT_ACCORDO_ROTTO, AT_MORTO, AT_SCALA,
+	AT_CAPOVOLTA, AT_LANCETTE, AT_CADUTA, AT_ULTIMO, AT_COUNT };
 
 /* ---------------------------------------------------------------- items */
 enum { IT_AMPOLLA, IT_SALE, IT_COUNT };
@@ -146,7 +159,13 @@ enum { IT_AMPOLLA, IT_SALE, IT_COUNT };
 enum {
 	F_PROLOGUE_DONE, F_BEACH_INTRO, F_TUTORIAL_FIGHT, F_BRUNO_JOINED, F_BEACH_FIGHT2, F_REEDS_INTRO, F_NINI_JOINED,
 	F_AIM_TUTORIAL, F_WRECK_DIARY, F_SINGER_BEATEN, F_GAP_INTRO, F_BOSS_BEATEN, F_ACT1_DONE, F_CAMP_SEEN,
-	F_FIRST_LANTERN, F_REEDS_FIGHT, F_COUNT
+	F_FIRST_LANTERN, F_REEDS_FIGHT,
+	/* Act II */
+	F_DUNES_INTRO, F_OTTAVIO_MET, F_SALT_INTRO, F_COUNCIL_TRUTH, F_DOOR_OPEN, F_BRUNO_BIRTHDAY, F_MAW_INTRO,
+	F_GOLA_BEATEN, F_BRUNO_LOST, F_ACT2_DONE,
+	/* Act III */
+	F_SLOPE_INTRO, F_BRUNO_CANTORE, F_ARCHIVE_INTRO, F_FOUNDERS_HEARD, F_ROVESCIO_BEATEN, F_END_BREAK, F_END_STAY,
+	F_GAME_DONE, F_COUNT
 };
 
 typedef struct {
@@ -157,7 +176,7 @@ typedef struct {
 	u8 flask_max;
 	u32 vetrini_owned;     /* bit per Vetrino */
 	u8 vt_wins[VT_COUNT];  /* battles won while equipped (4 = learned) */
-	u32 flags;
+	u32 flags[2];
 	u32 chests;            /* opened chests, bit per chest id */
 	u32 beaten;            /* field enemies beaten since last rest, bit per id */
 	u8 bond[H_COUNT];      /* bond with Tessa (Bruno, Nini) */
@@ -165,13 +184,19 @@ typedef struct {
 	u8 zone, lantern;      /* where to respawn */
 	u8 easy_timing;
 	u8 hope;               /* hidden value for later acts */
+	u16 map_seen;          /* world map nodes already shown open */
 	u16 play_minutes;
 	u16 checksum;
 } Save;
 extern Save S;
 
-static inline int flag(int f) { return (S.flags >> f) & 1; }
-static inline void set_flag(int f) { S.flags |= 1u << f; }
+static inline int flag(int f) { return (S.flags[f >> 5] >> (f & 31)) & 1; }
+static inline void set_flag(int f) { S.flags[f >> 5] |= 1u << (f & 31); }
+
+/* who stands in party slot h, and that character's data */
+static inline int who(int h) { return h == H_BRUNO && flag(F_BRUNO_LOST) ? ID_OTTAVIO : h; }
+#define hd(h) (&HERO_DEFS[who(h)])
+#define tree_of(h) (TREE_DEFS[who(h)])
 
 /* hero helpers (stats with level, allocation, Vetrini) */
 int hero_stat(int h, int st);
@@ -193,17 +218,19 @@ int menu_choice(int x, int y, int w, const char *const *items, int n, int start)
 void toast(const char *text);
 void ui_reset_sprites(void);
 #define WHO_NONE (-1)
-enum { W_TESSA = 0, W_BRUNO, W_NINI, W_AURELIO, W_AURELIO_GLASS, W_SEXTON, W_VOICE, W_CAROVANA };
+enum { W_TESSA = 0, W_BRUNO, W_NINI, W_AURELIO, W_AURELIO_GLASS, W_SEXTON, W_VOICE, W_CAROVANA, W_OTTAVIO,
+	W_BRUNO_GLASS, W_FOUNDER, W_RECORDS, W_CANTORE };
 
 /* battle.c */
 enum { BR_WIN, BR_LOSE, BR_FLEE };
 int battle(const u8 *enemies, int n, int arena, int boss, int first_strike);
-enum { AR_BEACH, AR_REEDS, AR_BELFRY };
+enum { AR_BEACH, AR_REEDS, AR_BELFRY, AR_DUNES, AR_SALT, AR_MAW, AR_SLOPE, AR_ARCHIVE };
 
 /* field.c */
-enum { Z_PLAZA, Z_BEACH, Z_REEDS, Z_WRECK, Z_GAP, Z_COUNT };
+enum { Z_PLAZA, Z_BEACH, Z_REEDS, Z_WRECK, Z_GAP, Z_DUNES, Z_SALT, Z_MAW, Z_SLOPE, Z_ARCHIVE, Z_COUNT };
 int field_run(int zone, int entry);  /* returns next destination */
 enum { DEST_WORLDMAP = 100, DEST_TITLE };
+#define DEST_ZONE(z) (200 + (z))        /* straight into another zone */
 
 /* world.c */
 int worldmap(void);
@@ -217,6 +244,7 @@ void show_levelups(void);
 void prologue(void);
 void story_event(int id);
 void act1_ending(void);
+void ottavio_takes_slot(void);
 
 /* save.c */
 int save_write(void);

@@ -143,7 +143,12 @@ int main(int argc, char **argv) {
 	char line[256];
 	int shots = 0, skipping = 0;
 	while (fgets(line, sizeof line, sc)) {
-		if (skipping) { if (line[0] == '}') skipping = 0; continue; }
+		/* Q ... } blocks nest: count the Q lines met while skipping */
+		if (skipping) {
+			if (line[0] == 'Q' && line[1] == ' ') ++skipping;
+			else if (line[0] == '}') --skipping;
+			continue;
+		}
 		char cmd[8] = "", a[64] = "", b[64] = "", c[64] = "", d[64] = "";
 		char *hash = strchr(line, '#');
 		if (hash) *hash = 0;

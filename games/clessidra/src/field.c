@@ -59,13 +59,24 @@ static int meta_of(char c) {
 	case 'b': return MT_BELLSHARD;
 	case 'p': return MT_PATH;
 	case '+': return MT_FLOWERS;
+	case 'S': return MT_SALT;
+	case 'B': return MT_BRINE;
+	case 'd': return MT_DUNE;
+	case 'O': return MT_OBSFLOOR;
+	case 'G': return MT_GLASSWALL;
+	case 'k': return MT_GEAR;
+	case 'L': return MT_SHELF;
+	case 'F': return MT_SANDFALL;
+	case 'M': return MT_MAW;
+	case 'x': return MT_SCREE;
 	default: return MT_VOID;
 	}
 }
 
 static int solid_char(char c) {
 	switch (c) {
-	case '.': case ',': case ':': case '_': case 'g': case 'm': case 'o': case 'f': case 'p': case '+': return 0;
+	case '.': case ',': case ':': case '_': case 'g': case 'm': case 'o': case 'f': case 'p': case '+':
+	case 'S': case 'O': case 'k': case 'x': return 0;
 	default: return 1;
 	}
 }
@@ -75,23 +86,31 @@ static char map_at(int mx, int my) {
 	return Zc->rows[my][mx];
 }
 
+static int obj_hit(const Obj *o, int x, int y) {
+	int t = o->e->type;
+	if (!o->alive || o->hidden || t == ENT_FOE || t == ENT_TRIGGER || t == ENT_EXIT) return 0;
+	int ox = o->x >> FP, oy = o->y >> FP;
+	int hw = t == ENT_BOSS ? 22 : 7, hh = t == ENT_BOSS ? 14 : 10;
+	return x >= ox - hw && x <= ox + hw && y >= oy - hh && y <= oy + 3;
+}
+
+static const s8 box_x[4] = {-5, 4, -5, 4}, box_y[4] = {-5, -5, 0, 0};
+
+/* an object that already overlaps the player (one shown in a scene on top of her) never traps her */
 static int obj_blocks(int x, int y) {
 	for (int i = 0; i < nobj; ++i) {
-		Obj *o = &objs[i];
-		if (!o->alive || o->hidden) continue;
-		int t = o->e->type;
-		if (t == ENT_FOE || t == ENT_TRIGGER || t == ENT_EXIT) continue;
-		int ox = o->x >> FP, oy = o->y >> FP;
-		int hw = t == ENT_BOSS ? 22 : 7, hh = t == ENT_BOSS ? 14 : 10;
-		if (x >= ox - hw && x <= ox + hw && y >= oy - hh && y <= oy + 3) return 1;
+		if (!obj_hit(&objs[i], x, y)) continue;
+		int inside = 0;
+		for (int k = 0; k < 4 && !inside; ++k)
+			inside = obj_hit(&objs[i], (px >> FP) + box_x[k], (py >> FP) + box_y[k]);
+		if (!inside) return 1;
 	}
 	return 0;
 }
 
 static int blocked(int x, int y) {
-	static const s8 cx[4] = {-5, 4, -5, 4}, cy[4] = {-5, -5, 0, 0};
 	for (int k = 0; k < 4; ++k) {
-		int X = x + cx[k], Y = y + cy[k];
+		int X = x + box_x[k], Y = y + box_y[k];
 		if (X < 0 || Y < 0) return 1;
 		if (solid_char(map_at(X >> 4, Y >> 4))) return 1;
 		if (obj_blocks(X, Y)) return 1;
@@ -106,14 +125,19 @@ static void draw_map(void) {
 }
 
 /* ---------------------------------------------------------------- objects */
-static int foe_gfx_of(int group) {
-	switch (GROUPS[group].e[0]) {
-	case EN_BIRD: return G_FE_BIRD0;
-	case EN_LIZARD: return G_FE_LIZARD0;
-	case EN_SINGER: return G_FE_SINGER0;
-	case EN_SEXTON: return G_FE_SEXTON0;
-	default: return G_FE_CRAB0;
+static int foe_gfx_of(int group) { return ENEMY[GROUPS[group].e[0]].fgfx; }
+
+static int hide_f1;
+void field_hide_follower(int on) { hide_f1 = on; }
+
+int boss_beaten(int ev) {
+	switch (ev) {
+	case EV_GAP_BOSS: return flag(F_BOSS_BEATEN);
+	case EV_MAW_BOSS: return flag(F_GOLA_BEATEN);
+	case EV_CANTORE: return flag(F_BRUNO_CANTORE);
+	case EV_ROVESCIO: return flag(F_ROVESCIO_BEATEN);
 	}
+	return 0;
 }
 
 static void spawn(void) {
@@ -129,7 +153,7 @@ static void spawn(void) {
 		o->loaded = -1;
 		switch (e->type) {
 		case ENT_NPC: o->gfx = e->a; break;
-		case ENT_STATUE: o->gfx = G_F_AURELIO_GLASS; break;
+		case ENT_STATUE: o->gfx = e->a ? e->a : G_F_AURELIO_GLASS; break;
 		case ENT_CHEST: o->gfx = (S.chests >> e->id & 1) ? G_P_CHEST_OPEN : G_P_CHEST; break;
 		case ENT_LANTERN: o->gfx = G_P_LANTERN; break;
 		case ENT_FOE:
@@ -139,7 +163,7 @@ static void spawn(void) {
 		case ENT_BOSS:
 			o->gfx = foe_gfx_of(e->a);
 			o->y += 8 << FP;
-			if (flag(F_BOSS_BEATEN)) o->alive = 0;
+			if (boss_beaten(e->b)) o->alive = 0;
 			break;
 		default: o->gfx = -1; break;
 		}
@@ -150,6 +174,10 @@ static void spawn(void) {
 		if (zone_id == Z_BEACH && e->type == ENT_NPC && e->id == 6 && flag(F_BRUNO_JOINED)) o->hidden = 1;
 		/* the beach crabs stay buried until the tutorial fight is over */
 		if (zone_id == Z_BEACH && e->type == ENT_FOE && !flag(F_TUTORIAL_FIGHT)) o->alive = 0;
+		/* Act II: Ottavio leaves his observatory once he joins; Bruno stays at the Maw, in glass */
+		if (zone_id == Z_DUNES && e->type == ENT_NPC && e->id == 0 && flag(F_BRUNO_LOST)) o->hidden = 1;
+		if (zone_id == Z_SALT && e->type == ENT_NPC && e->id == 0 && flag(F_DOOR_OPEN)) o->gfx = G_P_DOOR_OPEN;
+		if (zone_id == Z_MAW && e->type == ENT_NPC && e->id == 1 && !flag(F_BRUNO_LOST)) o->hidden = 1;
 		++nobj;
 	}
 }
@@ -167,6 +195,12 @@ void field_wake_foes(void) {
 		if (objs[i].e->type == ENT_FOE && !(S.beaten >> objs[i].e->id & 1)) objs[i].alive = 1;
 }
 
+void field_show_npc(int ent_id) {
+	for (int i = 0; i < nobj; ++i)
+		if (objs[i].e->type == ENT_NPC && objs[i].e->id == ent_id) objs[i].hidden = 0;
+	draw_field();
+}
+
 void field_hide_npc(int ent_id) {
 	for (int i = 0; i < nobj; ++i)
 		if (objs[i].e->type == ENT_NPC && objs[i].e->id == ent_id) objs[i].hidden = 1;
@@ -174,13 +208,14 @@ void field_hide_npc(int ent_id) {
 }
 
 void field_player_face(int dir) { pdir = dir; }
+void field_goto(int dest) { pending_dest = dest; }
 
 /* ---------------------------------------------------------------- drawing */
 typedef struct { s16 x, y, gfx, slot; u16 flags; s32 key; } DrawItem;
 
 static int hero_gfx(int h, int dir, int fr) {
 	int d = dir == 0 ? 0 : dir == 1 ? 1 : 2;
-	return HERO[h].field_base + d * 3 + fr;
+	return hd(h)->field_base + d * 3 + fr;
 }
 
 static void draw_field(void) {
@@ -190,6 +225,7 @@ static void draw_field(void) {
 	static const u8 walk[4] = {1, 0, 2, 0};
 	int fr = pmove ? walk[(g_frame >> 3) & 3] : 0;
 	for (int k = 0; k < S.party_n && k < 3; ++k) {
+		if (k == 1 && hide_f1) continue;
 		s32 x, y;
 		int d;
 		if (k == 0) { x = px; y = py; d = pdir; }
@@ -249,7 +285,7 @@ static void camera(void) {
 
 static void refresh_all(void) {
 	for (int i = 0; i < nobj; ++i)
-		if (objs[i].e->type == ENT_BOSS && flag(F_BOSS_BEATEN)) objs[i].alive = 0;
+		if (objs[i].e->type == ENT_BOSS && boss_beaten(objs[i].e->b)) objs[i].alive = 0;
 	txt_clear();
 	draw_map();
 	for (int k = 0; k < 3; ++k) ploaded[k] = -1;
@@ -279,7 +315,7 @@ static void place_at_lantern(const Obj *o) {
 /* ---------------------------------------------------------------- battles from the field */
 int field_battle(int group, int first_strike, int foe_id) {
 	const Group *G = &GROUPS[group];
-	int r = battle(G->e, G->n, Zc->arena, G->e[0] == EN_SEXTON, first_strike);
+	int r = battle(G->e, G->n, Zc->arena, ENEMY[G->e[0]].size == 128, first_strike);
 	if (r == BR_WIN && foe_id >= 0) S.beaten |= 1u << foe_id;
 	if (r == BR_WIN) S.bond_talked = 0;
 	if (r == BR_LOSE) {
@@ -291,7 +327,7 @@ int field_battle(int group, int first_strike, int foe_id) {
 		dialog(W_TESSA, "...La sabbia mi ha risputata. Siamo di nuovo alla luce della lanterna.");
 		for (int i = 0; i < nobj; ++i)
 			if (objs[i].e->type == ENT_LANTERN) place_at_lantern(&objs[i]);
-		if (zone_id != Z_GAP || !flag(F_BOSS_BEATEN)) {
+		{
 			for (int i = 0; i < nobj; ++i)
 				if (objs[i].e->type == ENT_FOE) objs[i].alive = !(S.beaten >> objs[i].e->id & 1);
 		}
@@ -378,7 +414,7 @@ static void interact(void) {
 			give(o->e);
 			return;
 		case ENT_LANTERN: lantern(o); return;
-		case ENT_BOSS: story_event(EV_GAP_BOSS); refresh_all(); return;
+		case ENT_BOSS: story_event(o->e->b); refresh_all(); return;
 		default: break;
 		}
 	}
@@ -535,7 +571,13 @@ int field_run(int zone, int entry) {
 			frame();
 			return d;
 		}
-		if (pending_dest >= 0) return pending_dest;
+		if (pending_dest >= 0) {
+			obj_begin();
+			txt_clear();
+			bg_hide();
+			frame();
+			return pending_dest;
+		}
 		draw_field();
 		frame();
 	}
@@ -548,6 +590,16 @@ const char *statue_text(int id) {
 	case TX_STATUE_MAMMA: return "Un uomo di vetro, girato verso il mare. Canta: \"...mamma?...\"";
 	case TX_STATUE_OLDCARAVAN: return "Vetro vecchio, incrostato di sabbia. Sul mantello c'è un numero: 7. La Settima Carovana. Non canta più.";
 	case TX_STATUE_SAILOR: return "Un marinaio di vetro, aggrappato a una cima che non c'è più. Canta: \"...tenete la rotta...\"";
+	case TX_TWELFTH_A: return "Una donna di vetro con il bastone da capocarovana. Sulla fibbia: Lisa Ferro, Dodicesima. Canta: \"...ancora dieci passi...\"";
+	case TX_TWELFTH_B: return "Due ragazzi di vetro, schiena contro schiena. Cantano insieme, sfasati di un soffio: \"...non lasciarmi...\"";
+	case TX_TWELFTH_C: return "Un vecchio di vetro seduto su una cassa di mappe vuota. Canta: \"...Ottavio, corri...\"";
+	case TX_SALT_WORKER: return "Un salinaro di vetro con il rastrello alzato. Il sale gli copre i piedi. Non canta: il sale gli ha chiuso la bocca.";
+	case TX_LANTERNA: return "Un carovaniere della Lanterna. Vetro nuovo, ancora lucido. Canta: \"...tenetevi alla corda...\"";
+	case TX_SLOPE_CLIMBER: return "Uno scalatore di vetro aggrappato alla roccia, più in alto di chiunque altro. Canta: \"...si vede la cima...\"";
+	case TX_JAR_A: return "Un barattolo di vetro. Dentro, una voce di bambino: \"...posso tenere il cane?...\" Sull'etichetta: anno 41.";
+	case TX_JAR_B: return "Un barattolo. Una donna ride, poi dice: \"...domani, te lo prometto...\" Sull'etichetta: anno 87.";
+	case TX_JAR_C: return "Un barattolo. Un uomo fischia la nota delle canne del Canneto: un La, un po' calante.";
+	case TX_JAR_AURELIO: return "Un barattolo con l'etichetta di quest'anno. Dentro, una voce che Tessa conosce bene: \"...Ascolta...\"";
 	}
 	return "";
 }

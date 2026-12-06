@@ -63,8 +63,9 @@ static int title(void) {
 			rnd_seed(seed * 2654435761u + 1);
 			if (sel == n - 1) { S.easy_timing ^= 1; continue; }
 			int cont = has_save && sel == 1;
-			/* hidden test mode for the boss: hold L+R+SELECT on "Nuova partita" */
-			if (!cont && (key_held & (KEY_L | KEY_R | KEY_SELECT)) == (KEY_L | KEY_R | KEY_SELECT)) return 2;
+			/* hidden test modes: hold L+R+SELECT on "Nuova partita" (with Up: Act II, with Down: Act III) */
+			if (!cont && (key_held & (KEY_L | KEY_R | KEY_SELECT)) == (KEY_L | KEY_R | KEY_SELECT))
+				return key_held & KEY_UP ? 3 : key_held & KEY_DOWN ? 4 : 2;
 			fade_out(2);
 			txt_clear();
 			bg_hide();
@@ -74,21 +75,32 @@ static int title(void) {
 	}
 }
 
-static void test_mode(void) {
+static void test_mode(int act) {
 	int easy = S.easy_timing;
 	new_game();
 	S.easy_timing = easy;
 	S.party_n = 3;
-	S.flags = (1u << F_PROLOGUE_DONE) | (1u << F_BEACH_INTRO) | (1u << F_TUTORIAL_FIGHT) | (1u << F_BRUNO_JOINED) |
-		(1u << F_REEDS_INTRO) | (1u << F_NINI_JOINED) | (1u << F_AIM_TUTORIAL) | (1u << F_FIRST_LANTERN);
+	static const u8 act1[] = {F_PROLOGUE_DONE, F_BEACH_INTRO, F_TUTORIAL_FIGHT, F_BRUNO_JOINED, F_REEDS_INTRO,
+		F_NINI_JOINED, F_AIM_TUTORIAL, F_FIRST_LANTERN};
+	static const u8 act2[] = {F_GAP_INTRO, F_BOSS_BEATEN, F_ACT1_DONE, F_CAMP_SEEN, F_WRECK_DIARY};
+	static const u8 act3[] = {F_DUNES_INTRO, F_OTTAVIO_MET, F_SALT_INTRO, F_COUNCIL_TRUTH, F_DOOR_OPEN,
+		F_BRUNO_BIRTHDAY, F_MAW_INTRO, F_GOLA_BEATEN, F_BRUNO_LOST, F_ACT2_DONE};
+	for (unsigned i = 0; i < sizeof(act1); ++i) set_flag(act1[i]);
+	if (act >= 2)
+		for (unsigned i = 0; i < sizeof(act2); ++i) set_flag(act2[i]);
+	if (act >= 3)
+		for (unsigned i = 0; i < sizeof(act3); ++i) set_flag(act3[i]);
+	int lv = act == 1 ? 6 : act == 2 ? 10 : 14;
 	for (int h = 0; h < H_COUNT; ++h) {
+		hero_init(h);
 		Hero *H = &S.hero[h];
-		H->level = 6;
-		H->skill_points = 5;
-		H->attr_points = 15;
+		H->level = lv;
+		H->skill_points = lv - 1;
+		H->attr_points = (lv - 1) * 3;
 		H->hp = hero_maxhp(h);
 	}
-	S.vetrini_owned = 0x3FF;
+	S.vetrini_owned = act == 1 ? 0x3FF : 0x7FF;
+	S.flask_max = S.items[IT_AMPOLLA] = 3 + act;
 }
 
 int main(void) {
@@ -98,9 +110,9 @@ int main(void) {
 		int t = title();
 		int zone;
 		int entry = 0;
-		if (t == 2) {
-			test_mode();
-			zone = Z_GAP;
+		if (t >= 2) {
+			test_mode(t - 1);
+			zone = t == 2 ? Z_GAP : t == 3 ? Z_DUNES : Z_SLOPE;
 		} else if (t == 1 && save_read()) {
 			zone = S.zone;
 			entry = 1;
@@ -119,6 +131,7 @@ int main(void) {
 			start_frame = g_frame - (g_frame - start_frame) % 3600;
 			if (dest == DEST_TITLE) break;
 			if (zone == Z_PLAZA) { zone = Z_BEACH; continue; }
+			if (dest >= DEST_ZONE(0)) { zone = dest - DEST_ZONE(0); continue; }
 			zone = worldmap();
 		}
 	}

@@ -30,6 +30,14 @@ CAST = {
     "aurelio_glass": dict(skin="9fe8f0", hair="dff8ff", style="bald", tunic="7fd0e8", apron="5fb8d8",
                           pants="6fc0e0", boots="5fb0d0", beard=True, beard_col="e8ffff", prop=None, height=0.98,
                           glass=True),
+    "ottavio": dict(skin="d8a07a", hair="6a5a4a", style="short", tunic="2a3a6a", apron=None, pants="3a3446",
+                    boots="3a2a20", beard=True, beard_col="8a7a6a", prop="spyglass", height=1.05, half_glass=True),
+    "bruno_glass": dict(skin="9fe8f0", hair="dff8ff", style="short", tunic="7fd0e8", apron=None, pants="6fc0e0",
+                        boots="5fb0d0", beard=True, beard_col="e8ffff", prop="mallet", back="bell", height=1.12,
+                        wide=1.22, glass=True),
+    "bruno_sand": dict(skin="c8a060", hair="9a7440", style="short", tunic="b89050", apron=None, pants="9a7440",
+                       boots="7a5a30", beard=True, beard_col="8a6a38", prop="mallet", back="bell", height=1.12,
+                       wide=1.22, eyes="7ff8ff", cheek="a88050"),
     "carovaniere": dict(skin="b97a55", hair="3a2a1e", style="short", tunic="2f5f9a", apron=None, pants="3a3a4a",
                         boots="3a2a20", hood="2a4a7a", prop=None, height=1.0),
 }
@@ -48,9 +56,11 @@ class Figure:
         skin, hair = M(s["skin"]), M(s["hair"])
         # legs
         self.hips = []
+        G = toon("9fe8f0", 0.35)
+        half = s.get("half_glass")
         for side in (-1, 1):
             hip = empty(f"hip{side}", (0.15 * side * w, 0, 0.55 * k), root)
-            tube((0, 0, 0), (0, 0, -0.42 * k), 0.12 * w, 0.10 * w, M(s["pants"]))
+            tube((0, 0, 0), (0, 0, -0.42 * k), 0.12 * w, 0.10 * w, G if half and side < 0 else M(s["pants"]))
             leg = bpy.context.object
             leg.parent = hip
             leg.location = (0, 0, -0.21 * k)
@@ -84,16 +94,20 @@ class Figure:
         h = ball((0, 0, hz), (0.44, 0.42, 0.42), skin)
         h.parent = self.head
         for side in (-1, 1):
-            eye = ball((0.15 * side, -0.385, hz + 0.02), (0.055, 0.03, 0.085), toon("1a1420", 1.0))
+            eye = ball((0.15 * side, -0.385, hz + 0.02), (0.055, 0.03, 0.085), toon(s.get("eyes", "1a1420"), 1.0))
             eye.parent = self.head
             shine = ball((0.15 * side + 0.02, -0.41, hz + 0.05), (0.02, 0.01, 0.02), toon("ffffff", 1.0))
             shine.parent = self.head
             ear = ball((0.43 * side, 0.0, hz), (0.07, 0.08, 0.1), skin)
             ear.parent = self.head
-        cheek_col = "e88a7a" if not s.get("glass") else "c8f8ff"
+        cheek_col = s.get("cheek") or ("e88a7a" if not s.get("glass") else "c8f8ff")
         for side in (-1, 1):
             c = ball((0.24 * side, -0.35, hz - 0.1), (0.06, 0.02, 0.035), toon(cheek_col, 0.0))
             c.parent = self.head
+        if half:
+            for (x, z, r) in ((-0.3, 0.05, 0.16), (-0.36, 0.25, 0.12), (-0.22, -0.12, 0.1)):
+                patch = ball((x, -0.3, hz + z), (r, 0.12, r), G)
+                patch.parent = self.head
         mouth = ball((0, -0.405, hz - 0.17), (0.06, 0.02, 0.02), toon("6a2a2a", 1.0))
         mouth.parent = self.head
         style = s.get("style")
@@ -136,10 +150,10 @@ class Figure:
         self.shoulders = []
         for side in (-1, 1):
             sh = empty(f"sh{side}", (0.36 * side * w, 0, 0.56 * k), self.torso)
-            a = tube((0, 0, 0), (0, 0, -0.42 * k), 0.09 * w, 0.075 * w, M(s["tunic"]))
+            a = tube((0, 0, 0), (0, 0, -0.42 * k), 0.09 * w, 0.075 * w, G if half and side < 0 else M(s["tunic"]))
             a.parent = sh
             a.location = (0, 0, -0.2 * k)
-            hand = ball((0, 0, -0.45 * k), 0.09 * w, skin)
+            hand = ball((0, 0, -0.45 * k), 0.09 * w, G if half and side < 0 else skin)
             hand.parent = sh
             self.shoulders.append(sh)
         self.prop = None
@@ -155,6 +169,11 @@ class Figure:
             self.prop = empty("prop", (0, 0, -0.45 * k), hand_r)
             tube((0, 0, 0.1), (0, -0.05, -0.6), 0.035, 0.035, toon("6b4428")).parent = self.prop
             tube((-0.18, -0.05, -0.62), (0.18, -0.05, -0.62), 0.12, 0.12, toon("a07a3a", 0.1)).parent = self.prop
+        elif p == "spyglass":
+            self.prop = empty("prop", (0, 0, -0.45 * k), hand_r)
+            tube((0, 0.15, 0.05), (0, -0.55, -0.1), 0.07, 0.05, toon("c8a040", 0.2)).parent = self.prop
+            torus((0, -0.2, -0.03), 0.075, 0.02, toon("6b4428")).parent = self.prop
+            ball((0, -0.57, -0.1), (0.05, 0.02, 0.05), toon("bff4ff", 0.6)).parent = self.prop
         elif p == "hourglass":
             self.prop = empty("prop", (0, 0, -0.45 * k), hand_r)
             tube((0, -0.12, -0.02), (0, -0.12, -0.17), 0.12, 0.02, toon("bff4ff", 0.35)).parent = self.prop
@@ -223,12 +242,26 @@ def main():
         reset()
         sun()
         fig = Figure(name, CAST[name])
-        if name in ("tessa", "bruno", "nini", "carovaniere", "aurelio"):
+        if name in ("tessa", "bruno", "nini", "carovaniere", "aurelio", "ottavio"):
             field_frames(fig, name, ART)
-        if name in ("tessa", "bruno", "nini"):
+        if name in ("tessa", "bruno", "nini", "ottavio"):
             battle_frames(fig, name, ART)
-        if name in ("tessa", "bruno", "nini", "aurelio", "aurelio_glass"):
+        if name in ("tessa", "bruno", "nini", "aurelio", "aurelio_glass", "ottavio", "bruno_glass"):
             portrait(fig, name, ART)
+        if name == "bruno_glass":
+            ortho_cam(target=(0, 0, 1.05), dist=20, elev=28, azim=0, scale=2.9)
+            fig.pose(arm_r=-150, arm_l=-20, head=-12, spread=12, prop=40)
+            render(os.path.join(ART, "field", "bruno_glass_d0.png"), 64, 128)
+        if name == "bruno_sand":
+            # Act III mini-boss: Bruno's sand, put back together by the Still Sea, as a 128x128 enemy
+            for i in range(14):
+                a = i * 2.39
+                ball((math.cos(a) * 0.9, math.sin(a) * 0.6, 0.15 + (i % 5) * 0.12), 0.05 + 0.03 * (i % 3),
+                     toon("9a7440"))
+            ortho_cam(target=(0, 0, 1.15), dist=20, elev=12, azim=58, scale=2.5)
+            for pose in ("idle0", "idle1", "windup", "strike", "hurt"):
+                fig.pose(**BATTLE[pose])
+                render(os.path.join(ART, "boss", f"brunosand_{pose}.png"), 512, 512)
         if name == "aurelio_glass":
             # the singing glass statue on the plaza, seen from the field camera, standing frame only
             ortho_cam(target=(0, 0, 1.05), dist=20, elev=28, azim=0, scale=2.9)

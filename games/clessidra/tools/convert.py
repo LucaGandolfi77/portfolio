@@ -24,11 +24,13 @@ ART = os.path.join(GAME, "art")
 GEN = os.path.join(GAME, "gen")
 PREV = os.path.join(GAME, "build", "preview")
 
-PARTY = ["tessa", "bruno", "nini"]
+PARTY = ["tessa", "bruno", "nini", "ottavio"]
 POSES = ["idle0", "idle1", "windup", "strike", "hurt", "dodge", "parry", "cast", "ko"]
 EPOSES = ["idle0", "idle1", "windup", "strike", "hurt"]
-ENEMIES = ["crab", "bird", "lizard", "singer"]
-WALKERS = ["tessa", "bruno", "nini", "carovaniere", "aurelio"]
+ENEMIES = ["crab", "bird", "lizard", "singer", "lucerna", "risucchio", "bilancia", "ingranaggio", "eco"]
+BOSSES = ["sexton", "gola", "brunosand", "rovescio"]
+BOSS_CRACKED = ["sexton2", "gola2", "rovescio2"]
+WALKERS = ["tessa", "bruno", "nini", "carovaniere", "aurelio", "ottavio"]
 
 # fixed interface colours for OBJ indices 240..255 and BG palbank 15 (text layer)
 UI = [
@@ -191,9 +193,10 @@ def build_sprites(out):
             for i in range(3):
                 jobs.append((f"f_{c}_{d}{i}", f"field/{c}_{d}{i}.png", 4, True))
     jobs.append(("f_aurelio_glass", "field/aurelio_glass_d0.png", 4, True))
+    jobs.append(("f_bruno_glass", "field/bruno_glass_d0.png", 4, True))
     for p in ("chest", "chest_open", "flask"):
         jobs.append((f"p_{p}", f"props/{p}.png", 4, True))
-    for p in ("lantern", "bellpost"):
+    for p in ("lantern", "bellpost", "door", "door_open", "voicejar"):
         jobs.append((f"p_{p}", f"props/{p}.png", 4, True))
     for c in PARTY:
         for p in POSES:
@@ -204,13 +207,14 @@ def build_sprites(out):
         jobs.append((f"fe_{e}0", f"enemy/{e}_idle0.png", 8, True))
         jobs.append((f"fe_{e}1", f"enemy/{e}_idle1.png", 8, True))
         jobs.append((f"i_{e}", f"enemy/{e}_idle0.png", 16, True))
-    for b in ("sexton", "sexton2"):
+    for b in BOSSES + BOSS_CRACKED:
         for p in EPOSES:
             jobs.append((f"x_{b}_{p}", f"boss/{b}_{p}.png", 4, True))
-    jobs.append(("fe_sexton0", "boss/sexton_idle0.png", 8, True))
-    jobs.append(("fe_sexton1", "boss/sexton_idle1.png", 8, True))
-    jobs.append(("i_sexton", "boss/sexton_idle0.png", 32, True))
-    for c in PARTY + ["aurelio", "aurelio_glass"]:
+    for b in BOSSES:
+        jobs.append((f"fe_{b}0", f"boss/{b}_idle0.png", 8, True))
+        jobs.append((f"fe_{b}1", f"boss/{b}_idle1.png", 8, True))
+        jobs.append((f"i_{b}", f"boss/{b}_idle0.png", 32, True))
+    for c in PARTY + ["aurelio", "aurelio_glass", "bruno_glass"]:
         jobs.append((f"pt_{c}", f"portrait/{c}.png", 4, True))
     for c in PARTY:
         jobs.append((f"i_{c}", f"portrait/{c}.png", 16, True))
@@ -312,7 +316,8 @@ def build_backdrop(out, name, rel, f, rows):
 
 TILESET = ["void", "sand", "sand2", "shards", "stillsea", "stillsea2", "rock", "plank", "hull", "crystal",
            "grass", "reeds", "mud", "water", "cobble", "roof", "wall", "floor", "rubble", "ruin", "bellshard",
-           "path", "flowers"]
+           "path", "flowers", "salt", "brine", "dune", "obsfloor", "glasswall", "gear", "shelf", "sandfall", "maw",
+           "scree"]
 
 
 def build_tileset(out):
@@ -381,7 +386,7 @@ def main():
     build_backdrop(out, "title", "scenes/title.png", 2, 17)
     build_backdrop(out, "worldmap", "scenes/worldmap.png", 2, 17)
     build_backdrop(out, "camp", "scenes/camp.png", 2, 14)
-    for a in ("beach", "reeds", "belfry"):
+    for a in ("beach", "reeds", "belfry", "dunes", "salt", "maw", "slope", "archive"):
         build_backdrop(out, a, f"scenes/arena_{a}.png", 2, 14)
     out.write()
     print(f"assets: {out.bytes / 1024:.0f} KiB")

@@ -21,8 +21,8 @@ static int switch_hero(void) {
 
 static void portrait(void) {
 	obj_begin();
-	spr_load(HERO[cur_hero].portrait, SLOT_PORTRAIT);
-	obj_spr(172, 18, HERO[cur_hero].portrait, SLOT_PORTRAIT, 0, OBJ_PRIO(0));
+	spr_load(hd(cur_hero)->portrait, SLOT_PORTRAIT);
+	obj_spr(172, 18, hd(cur_hero)->portrait, SLOT_PORTRAIT, 0, OBJ_PRIO(0));
 }
 
 /* ---------------------------------------------------------------- stats */
@@ -32,10 +32,10 @@ static void stats_screen(void) {
 		Hero *H = &S.hero[cur_hero];
 		header("Stato");
 		portrait();
-		int x = txt_draw(8, 20, HERO[cur_hero].name, C_WHITE);
-		txt_draw(x + 6, 20, HERO[cur_hero].job, C_LGREY);
+		int x = txt_draw(8, 20, hd(cur_hero)->name, C_WHITE);
+		txt_draw(x + 6, 20, hd(cur_hero)->job, C_LGREY);
 		x = txt_draw(8, 31, "Età", C_LGREY);
-		txt_drawn(x + 4, 31, HERO[cur_hero].age, C_WHITE);
+		txt_drawn(x + 4, 31, hd(cur_hero)->age, C_WHITE);
 		x = txt_draw(48, 31, "Livello", C_LGREY);
 		txt_drawn(x + 4, 31, H->level, C_WHITE);
 		x = txt_draw(8, 42, "Esp.", C_LGREY);
@@ -86,10 +86,10 @@ static void tree_screen(void) {
 	int sel = 0;
 	for (;;) {
 		Hero *H = &S.hero[cur_hero];
-		const TreeNode *T = TREE[cur_hero];
+		const TreeNode *T = tree_of(cur_hero);
 		header("Abilità");
 		obj_begin();
-		int x = txt_draw(8, 18, HERO[cur_hero].name, C_WHITE);
+		int x = txt_draw(8, 18, hd(cur_hero)->name, C_WHITE);
 		x = txt_draw(x + 8, 18, "Punti abilità:", C_LGREY);
 		txt_drawn(x + 4, 18, H->skill_points, H->skill_points ? C_YELLOW : C_GREY);
 		for (int i = 0; i < TREE_NODES; ++i)
@@ -149,7 +149,7 @@ static void vetrini_screen(void) {
 		Hero *H = &S.hero[cur_hero];
 		header("Vetrini");
 		obj_begin();
-		txt_draw(8, 18, HERO[cur_hero].name, C_WHITE);
+		txt_draw(8, 18, hd(cur_hero)->name, C_WHITE);
 		for (int k = 0; k < 3; ++k) {
 			int y = 30 + k * 11;
 			int v = H->vetrini[k];
@@ -170,7 +170,7 @@ static void vetrini_screen(void) {
 			int o = owner_of(v);
 			int col = (mode == 1 && i == sel) ? C_YELLOW : C_WHITE;
 			txt_draw(18, y, VETRINO[v].name, col);
-			if (o >= 0) txt_draw(130, y, HERO[o].name, C_LGREY);
+			if (o >= 0) txt_draw(130, y, hd(o)->name, C_LGREY);
 			if (S.vt_wins[v] >= 4) txt_draw(170, y, "`", C_GOLD);
 			if (mode == 1 && i == sel) txt_draw(8, y, "}", C_GOLD);
 		}
@@ -215,7 +215,7 @@ static void riflessi_screen(void) {
 		Hero *H = &S.hero[cur_hero];
 		header("Riflessi");
 		obj_begin();
-		int x = txt_draw(8, 18, HERO[cur_hero].name, C_WHITE);
+		int x = txt_draw(8, 18, hd(cur_hero)->name, C_WHITE);
 		x = txt_draw(x + 8, 18, "Lume:", C_LGREY);
 		x = txt_drawn(x + 4, 18, hero_lume_used(cur_hero), C_WHITE);
 		x = txt_draw(x + 2, 18, "/", C_LGREY);
@@ -283,7 +283,7 @@ void party_menu(void) {
 		for (int h = 0; h < S.party_n; ++h) {
 			Hero *H = &S.hero[h];
 			int y = 40 + h * 30;
-			txt_draw(100, y, HERO[h].name, C_WHITE);
+			txt_draw(100, y, hd(h)->name, C_WHITE);
 			int x = txt_draw(100, y + 10, "Lv", C_LGREY);
 			txt_drawn(x + 3, y + 10, H->level, C_WHITE);
 			txt_bar(140, y + 11, 50, 5, H->hp, hero_maxhp(h), C_GREEN);

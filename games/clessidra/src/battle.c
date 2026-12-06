@@ -26,7 +26,7 @@ typedef struct {
 	s16 hp, maxhp;
 	s16 crepa;
 	u8 broken, deaf, sanded, burn;
-	u8 pat, phase, revealed, bell_hits, cracked;
+	u8 pat, phase, revealed, bell_hits, cracked, mapped;
 	s16 x, y, ox, oy;
 	u8 pose, loaded_pose;
 	u16 slot;
@@ -117,9 +117,8 @@ static int hero_cy(int h) { return HY[h] + hb[h].oy + 16; }
 
 static int foe_gfx(int i) {
 	const EnemyDef *E = &ENEMY[foe[i].def];
-	int g = E->gfx + foe[i].pose;
-	if (foe[i].def == EN_SEXTON && foe[i].cracked) g += 5;
-	return g;
+	if (foe[i].cracked && E->crack_gfx) return E->crack_gfx + foe[i].pose;
+	return E->gfx + foe[i].pose;
 }
 
 static int hero_agi(int h) { return hero_stat(h, ST_AGI); }
@@ -173,23 +172,27 @@ static void draw_panel(void) {
 		Hero *H = &S.hero[h];
 		int y = 115 + h * 15;
 		int col = H->hp > 0 ? C_WHITE : C_GREY;
-		txt_draw(4, y, HERO[h].name, col);
+		txt_draw(4, y, hd(h)->name, col);
 		int mh = hero_maxhp(h);
 		txt_bar(34, y + 1, 44, 5, H->hp, mh, H->hp * 4 < mh ? C_RED : C_GREEN);
 		txt_drawn(80, y - 1, H->hp > 0 ? H->hp : 0, col);
 		/* Fiato pips */
 		for (int k = 0; k < 9; ++k) txt_fill(34 + k * 5, y + 8, 4, 3, k < H->fiato ? C_CYAN : C_NAVY2);
 		/* class gauge */
-		if (h == H_TESSA) {
+		int id = who(h);
+		if (id == ID_TESSA) {
 			txt_bar(102, y + 1, 40, 5, H->heat, 100, H->heat >= 100 ? C_YELLOW : H->heat >= 50 ? C_ORANGE : C_DRED);
 			txt_draw(102, y + 6, H->heat >= 100 ? "INCAND." : H->heat >= 50 ? "Fusa" : "Calore", C_ORANGE);
-		} else if (h == H_BRUNO) {
+		} else if (id == ID_BRUNO) {
 			for (int k = 0; k < 3; ++k) {
 				int n = H->notes[2 - k];
 				const char *s = n == NOTE_LOW ? "G" : n == NOTE_MID ? "M" : n == NOTE_HIGH ? "A" : "-";
 				txt_draw(104 + k * 10, y + 2, s, n ? C_GOLD : C_GREY);
 			}
 			txt_draw(134, y + 2, "~", C_GOLD);
+		} else if (id == ID_OTTAVIO) {
+			for (int k = 0; k < 3; ++k) txt_fill(104 + k * 8, y + 2, 5, 6, k < H->grains ? C_VIOLET : C_NAVY2);
+			txt_draw(130, y + 2, "inch.", C_VIOLET);
 		} else {
 			for (int k = 0; k < 3; ++k) txt_draw(104 + k * 8, y + 2, "@", k < H->grains ? C_GOLD : C_NAVY2);
 			if (H->debt) txt_draw(130, y + 2, "debito", C_VIOLET);
@@ -243,7 +246,7 @@ static void draw_pops(void) {
 static void ensure_loaded(void) {
 	for (int h = 0; h < S.party_n; ++h)
 		if (hb[h].pose != hb[h].loaded_pose) {
-			spr_load(HERO[h].battle_base + hb[h].pose, SLOT_HERO(h));
+			spr_load(hd(h)->battle_base + hb[h].pose, SLOT_HERO(h));
 			hb[h].loaded_pose = hb[h].pose;
 		}
 	for (int i = 0; i < nfoes; ++i) {
@@ -292,7 +295,7 @@ static void draw(void) {
 	for (int h = 0; h < S.party_n; ++h) {
 		if (!hb[h].in) continue;
 		int fl = 0;
-		obj_spr(HX[h] + hb[h].ox, HY[h] + hb[h].oy, HERO[h].battle_base + hb[h].pose, SLOT_HERO(h), fl, OBJ_PRIO(1));
+		obj_spr(HX[h] + hb[h].ox, HY[h] + hb[h].oy, hd(h)->battle_base + hb[h].pose, SLOT_HERO(h), fl, OBJ_PRIO(1));
 	}
 	for (int i = 0; i < nfoes; ++i) {
 		if (!foe[i].alive && !foe[i].flash) continue;
@@ -346,6 +349,7 @@ static int hit_foe(int h, int i, int power, int mult, int crepa, int zone_type) 
 	int atk = hero_stat(h, ST_ATK);
 	int d = roll(atk * power / 100) * mult / 100 - E->def / 2;
 	if (F->broken) d = d * 3 / 2;
+	if (F->mapped) d = d * 5 / 4;
 	int crit = rndr(100) < hero_stat(h, ST_LUCK);
 	if (crit) d = d * 3 / 2;
 	if (zone_type == Z_WEAK && hero_has_effect(h, VT_SGUARDO)) d = d * 5 / 4;
@@ -473,7 +477,7 @@ static int pick_ally(int dead_ok) {
 	for (;;) {
 		nextras = 0;
 		extra(hero_cx(sel) - 4, HY[sel] - 8, G_U_CURSOR, SLOT_CURSOR);
-		set_banner(HERO[sel].name, 2);
+		set_banner(hd(sel)->name, 2);
 		draw();
 		if (key_rep & (KEY_DOWN | KEY_RIGHT)) { sel = (sel + 1) % S.party_n; sfx(SFX_MOVE); }
 		if (key_rep & (KEY_UP | KEY_LEFT)) { sel = (sel + S.party_n - 1) % S.party_n; sfx(SFX_MOVE); }
@@ -611,13 +615,13 @@ static void do_skill(int h, int sk, int target) {
 			if (incand) mult *= 2;
 			if (tgt >= 0) {
 				extra(tx - 8, ty - 8, G_U_SPARK0, SLOT_SPARK);
-				hit_foe(h, tgt, K->power, mult, 3 + K->crepa, Z_NORMAL);
+				hit_foe(h, tgt, K->power, mult, 3 + K->crepa, sk == SK_PUNTA ? Z_WEAK : Z_NORMAL);
 				if (fusa && foe[tgt].alive) foe[tgt].burn = 3;
 			} else {
 				for (int j = 0; j < nfoes; ++j)
 					if (foe[j].alive) hit_foe(h, j, K->power, mult, 3 + K->crepa, Z_NORMAL);
 			}
-			if (h == H_BRUNO && sk == SK_ACUTO && tgt >= 0 && foe[tgt].alive && rndr(100) < (r == 2 ? 50 : 25)) {
+			if (sk == SK_ACUTO && tgt >= 0 && foe[tgt].alive && rndr(100) < (r == 2 ? 50 : 25)) {
 				foe[tgt].deaf = 1;
 				pop(tx, ty + 10, "Assordato", C_VIOLET);
 			}
@@ -676,6 +680,12 @@ static void do_skill(int h, int sk, int target) {
 			H->debt = 1;
 			pop(hero_cx(h), hero_cy(h) - 18, "Tempo in prestito", C_VIOLET);
 			break;
+		case SK_BUSSOLA:
+			for (int a = 0; a < S.party_n; ++a)
+				if (S.hero[a].hp > 0) gain_fiato(a, 1);
+			alarm = q == 2 ? 2 : 1;
+			pop(hero_cx(h), hero_cy(h) - 18, "La rotta è chiara", C_CYAN);
+			break;
 		case SK_CLESSIDRINA:
 			for (int a = 0; a < S.party_n; ++a)
 				if (S.hero[a].hp > 0) { heal(a, hero_maxhp(a) * 25 * pct / 10000); gain_fiato(a, 1); }
@@ -694,7 +704,18 @@ static void do_skill(int h, int sk, int target) {
 			add_heat(K->heat);
 		}
 	}
-	if (h == H_BRUNO) {
+	if (who(h) == ID_OTTAVIO) {
+		if (sk == SK_RILIEVO && target >= 0 && foe[target].alive) {
+			foe[target].mapped = 3;
+			foe[target].revealed = 1;
+			pop(foe_cx(target), foe_cy(target) + 8, "Mappato", C_VIOLET);
+			if (H->grains < 3) ++H->grains;
+		}
+		if (sk == SK_CARTOGRAFIA)
+			for (int j = 0; j < nfoes; ++j)
+				if (foe[j].alive) { foe[j].mapped = 3; foe[j].revealed = 1; }
+	}
+	if (who(h) == ID_BRUNO) {
 		if (sk == SK_MEDIO) {
 			int best = -1;
 			for (int a = 0; a < S.party_n; ++a)
@@ -741,8 +762,8 @@ static int free_aim(int h) {
 			for (int z = 0; z < 3; ++z) {
 				const Zone *Z = &E->zones[z];
 				if (Z->type != Z_WEAK || !Z->w) continue;
-				if (Z->hidden && !foe[i].revealed) continue;
-				if (foe[i].def == EN_SEXTON && z == 0 && foe[i].cracked) continue;
+				if (Z->hidden && !foe[i].revealed && !hero_has_effect(h, VT_LENTE)) continue;
+				if (z == E->crack_zone && foe[i].cracked) continue;
 				if ((g_frame >> 3) & 1) extra(foe[i].x + Z->x + Z->w / 2 - 4, foe[i].y + Z->y + Z->h / 2 - 4,
 					G_U_CURSOR, SLOT_CURSOR);
 			}
@@ -786,23 +807,27 @@ static int free_aim(int h) {
 					if (lx < w / 6 || lx > w * 5 / 6 || ly < w / 8) continue;
 					type = Z_NORMAL;
 				}
-				if (F->def == EN_SEXTON && zi == 0 && F->cracked) type = Z_NORMAL;
+				if (zi >= 0 && zi == E->crack_zone && F->cracked) type = Z_NORMAL;
 				hit = 1;
 				int mult = type == Z_WEAK ? 250 : type == Z_ARMOR ? 30 : 100;
 				if (hero_has_effect(h, VT_COCCIO)) mult = mult * 3 / 2;
+				if (who(h) == ID_OTTAVIO && hero_has_passive(h, PS_LENTE)) mult = mult * 3 / 2;
+				if (type == Z_WEAK && who(h) == ID_OTTAVIO && H->grains < 3) { ++H->grains; panel_dirty = 1; }
 				int crepa = type == Z_WEAK ? 25 : type == Z_ARMOR ? 0 : 6;
 				extra(aim_x - 8, aim_y - 8, G_U_SPARK1, SLOT_SPARK + 8);
 				if (type == Z_WEAK) pop(aim_x, aim_y - 24, "Punto debole!", C_YELLOW);
 				if (type == Z_ARMOR) { pop(aim_x, aim_y - 24, "Corazzato", C_GREY); sfx(SFX_PARRY); }
 				hit_foe(h, i, 50, mult, crepa, type);
-				if (F->def == EN_SEXTON && zi == 0 && type == Z_WEAK && !F->cracked) {
+				if (E->crack_gfx && zi == E->crack_zone && type == Z_WEAK && !F->cracked && F->alive) {
 					if (++F->bell_hits >= 3) {
 						F->cracked = 1;
 						F->loaded_pose = 0xFF;
 						sfx(SFX_BREAK);
 						g_shake = 20;
-						set_banner("La campana si incrina!", 90);
+						set_banner(E->crack_line, 90);
 						flash();
+						/* outside Act I a cracked boss also reels for a turn */
+						if (F->def != EN_SEXTON) { F->broken = 1; F->crepa = 0; }
 					}
 				}
 			}
@@ -824,7 +849,7 @@ static const char *const CMDS[] = {"Attacco", "Tecnica", "Mira", "Oggetto", "Fug
 static int skill_menu(int h, int *sk_out) {
 	int list[8], n = 0;
 	for (int i = 0; i < TREE_NODES; ++i)
-		if (TREE[h][i].skill && (S.hero[h].tree >> i & 1)) list[n++] = TREE[h][i].skill;
+		if (tree_of(h)[i].skill && (S.hero[h].tree >> i & 1)) list[n++] = tree_of(h)[i].skill;
 	int sel = 0;
 	menu_open = 1;
 	txt_fill(0, 20, 240, 92, C_CLEAR);
@@ -839,7 +864,10 @@ static int skill_menu(int h, int *sk_out) {
 			char b[8];
 			txt_draw(150, 26 + i * 11, fmt_int(b, K->cost), C_CYAN);
 			txt_draw(158, 26 + i * 11, "@", C_CYAN);
-			if (K->grains) { txt_drawn(172, 26 + i * 11, K->grains, C_GOLD); txt_draw(180, 26 + i * 11, "granelli", C_GOLD); }
+			if (K->grains) {
+				txt_drawn(172, 26 + i * 11, K->grains, C_GOLD);
+				txt_draw(180, 26 + i * 11, who(h) == ID_OTTAVIO ? "inchiostro" : "granelli", C_GOLD);
+			}
 			int kx = 212;
 			for (const char *c = K->keys; *c; ++c) {
 				char s[2] = {*c, 0};
@@ -914,7 +942,7 @@ static int hero_turn(int h) {
 	Hero *H = &S.hero[h];
 	static int last_target;
 	int sel = 0;
-	set_banner(HERO[h].name, 9999);
+	set_banner(hd(h)->name, 9999);
 	hb[h].pose = P_IDLE1;
 	for (;;) {
 		cmd_h = h;
@@ -980,25 +1008,25 @@ static int hero_turn(int h) {
 
 /* ---------------------------------------------------------------- enemy turn */
 static void summon(int boss_i) {
+	int kind = ENEMY[foe[boss_i].def].minion;
 	for (int i = 1; i < MAX_FOES; ++i)
 		if (!foe[i].alive) {
 			Foe *F = &foe[i];
 			memzero(F, sizeof(*F));
-			F->def = EN_CRAB;
+			F->def = kind;
 			F->alive = 1;
-			F->hp = F->maxhp = ENEMY[EN_CRAB].hp;
+			F->hp = F->maxhp = ENEMY[kind].hp;
 			F->x = 104 + (i == 1 ? -30 : 10);
 			F->y = 44;
 			F->slot = 608;
 			F->loaded_pose = 0xFF;
 			F->ct = 0;
 			if (i >= nfoes) nfoes = i + 1;
-			spr_load(ENEMY[EN_CRAB].icon, SLOT_ICON(3 + i));
-			pop(F->x + 32, F->y, "Uno Scheggione!", C_YELLOW);
+			spr_load(ENEMY[kind].icon, SLOT_ICON(3 + i));
+			pop(F->x + 32, F->y, ENEMY[kind].name, C_YELLOW);
 			step(30);
 			return;
 		}
-	(void)boss_i;
 }
 
 static int pick_target(void) {
@@ -1041,6 +1069,7 @@ static void enemy_turn(int i) {
 		if (F->hp <= 0) { F->hp = 0; foe_die(i, -1); step(20); return; }
 	}
 	if (F->sanded) --F->sanded;
+	if (F->mapped) --F->mapped;
 	if (F->broken) {
 		--F->broken;
 		set_banner("Infranto: perde il turno", 50);
@@ -1054,10 +1083,10 @@ static void enemy_turn(int i) {
 		return;
 	}
 	/* boss phase */
-	if (F->def == EN_SEXTON && !F->phase && F->hp * 2 < F->maxhp) {
+	if (E->phase_line && !F->phase && F->hp * 2 < F->maxhp) {
 		F->phase = 1;
 		F->pat = 0;
-		set_banner("Il Sagrestano suona più forte!", 80);
+		set_banner(E->phase_line, 80);
 		sfx(SFX_BELL);
 		g_shake = 30;
 		step(80);
@@ -1071,7 +1100,7 @@ static void enemy_turn(int i) {
 		int free = 0;
 		for (int k = 1; k < MAX_FOES; ++k)
 			if (!foe[k].alive) free = 1;
-		if (foes_alive() >= 2 || !free) at = AT_CONTRATTEMPO;
+		if (foes_alive() >= 2 || !free) at = F->def == EN_SEXTON ? AT_CONTRATTEMPO : E->pattern[0];
 		else {
 			set_banner(ATTACK[at].name, 60);
 			F->pose = P_WINDUP;
@@ -1148,7 +1177,7 @@ static void enemy_turn(int i) {
 				else if ((press_k & KEY_A) && dt >= -2 && dt <= w_dodge) ok = 1;
 			}
 			if (big) g_shake = 6;
-			if (F->def == EN_SEXTON) sfx(SFX_BELL);
+			if (F->def == EN_SEXTON || F->def == EN_CANTORE) sfx(SFX_BELL);
 			if (ok == 2) {
 				++parried;
 				sfx(SFX_PARRY);
@@ -1157,6 +1186,13 @@ static void enemy_turn(int i) {
 				gain_fiato(t, 1);
 				if (hero_has_effect(t, VT_ECO)) heal(t, hero_maxhp(t) / 20);
 				if (t == H_NINI && hero_has_passive(H_NINI, PS_GRANELLO) && S.hero[t].grains < 3) ++S.hero[t].grains;
+				if (who(t) == ID_OTTAVIO && S.hero[t].grains < 3) ++S.hero[t].grains;
+				if (hero_has_effect(t, VT_CAMPANA)) {
+					int best = -1;
+					for (int a = 0; a < S.party_n; ++a)
+						if (a != t && S.hero[a].hp > 0 && (best < 0 || S.hero[a].fiato < S.hero[best].fiato)) best = a;
+					if (best >= 0) gain_fiato(best, 1);
+				}
 			} else if (ok == 1) {
 				pop(hero_cx(t), hero_cy(t) - 20, "Schivata", C_WHITE);
 			} else if (ok == 3) {
@@ -1173,12 +1209,13 @@ static void enemy_turn(int i) {
 			}
 			press_f = -1000;
 			press_k = 0;
-			++hitn;
+			if (++hitn >= A->nhits) dbg_atk = -1;
 			if (!party_alive()) break;
 		}
 		draw();
 	}
 	dbg_hit = -1000;
+	dbg_atk = -1;
 	nextras = 0;
 	/* counterattack */
 	if (S.hero[t].hp > 0 && A->nhits > 0 && ((A->type == ATK_NORMAL && parried == A->nhits) ||
@@ -1235,7 +1272,7 @@ static void victory(void) {
 			H->skill_points += 1;
 			++lv;
 		}
-		int x = txt_draw(40, y, HERO[h].name, C_WHITE);
+		int x = txt_draw(40, y, hd(h)->name, C_WHITE);
 		x = txt_draw(x + 4, y, "+", C_LGREY);
 		x = txt_draw(x, y, fmt_int(n, gain), C_LGREY);
 		txt_draw(x + 2, y, "esp", C_LGREY);
@@ -1289,9 +1326,14 @@ int battle(const u8 *enemies, int n, int arena, int boss, int first_strike) {
 	switch (arena) {
 	case AR_REEDS: bg_image(bg_reeds_tiles, BG_REEDS_NTILES, bg_reeds_map, BG_REEDS_ROWS, bg_reeds_pal); break;
 	case AR_BELFRY: bg_image(bg_belfry_tiles, BG_BELFRY_NTILES, bg_belfry_map, BG_BELFRY_ROWS, bg_belfry_pal); break;
+	case AR_DUNES: bg_image(bg_dunes_tiles, BG_DUNES_NTILES, bg_dunes_map, BG_DUNES_ROWS, bg_dunes_pal); break;
+	case AR_SALT: bg_image(bg_salt_tiles, BG_SALT_NTILES, bg_salt_map, BG_SALT_ROWS, bg_salt_pal); break;
+	case AR_MAW: bg_image(bg_maw_tiles, BG_MAW_NTILES, bg_maw_map, BG_MAW_ROWS, bg_maw_pal); break;
+	case AR_SLOPE: bg_image(bg_slope_tiles, BG_SLOPE_NTILES, bg_slope_map, BG_SLOPE_ROWS, bg_slope_pal); break;
+	case AR_ARCHIVE: bg_image(bg_archive_tiles, BG_ARCHIVE_NTILES, bg_archive_map, BG_ARCHIVE_ROWS, bg_archive_pal); break;
 	default: bg_image(bg_beach_tiles, BG_BEACH_NTILES, bg_beach_map, BG_BEACH_ROWS, bg_beach_pal); break;
 	}
-	music_play(boss ? MUS_BOSS : MUS_BATTLE);
+	music_play(boss == 2 ? MUS_FINAL : boss ? MUS_BOSS : MUS_BATTLE);
 	/* heroes */
 	for (int h = 0; h < S.party_n; ++h) {
 		Hero *H = &S.hero[h];
@@ -1302,11 +1344,11 @@ int battle(const u8 *enemies, int n, int arena, int boss, int first_strike) {
 		H->fiato = 2 + (hero_has_effect(h, VT_ULTIMO_FIATO) ? 1 : 0) + (hero_has_passive(h, PS_POLMONI) ? 1 : 0);
 		H->heat = 0;
 		H->notes[0] = H->notes[1] = H->notes[2] = 0;
-		H->grains = h == H_NINI ? 1 : 0;
+		H->grains = h == H_NINI ? 1 : (who(h) == ID_OTTAVIO && hero_has_passive(h, PS_MEMORIA)) ? 1 : 0;
 		H->debt = 0;
 		H->last_hit = 0;
 		H->shield = 0;
-		spr_load(HERO[h].icon, SLOT_ICON(h));
+		spr_load(hd(h)->icon, SLOT_ICON(h));
 	}
 	/* foes */
 	nfoes = n;

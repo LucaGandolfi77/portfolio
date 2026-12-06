@@ -146,6 +146,30 @@ def worldmap():
     mountain((14, 31, -1), 10, 14, "7a6a5a")
     tube((1, 28, 0.8), (7, 33, 2.5), 2.0, 1.7, toon("b0a898"), verts=8)
     tube((5, 30, 0.5), (5, 30, 4.0), 1.6, 0.9, toon("c08a32", 0.1))
+    # the dunes of the diaries, right: tall dunes, the observatory and the statues of the Twelfth
+    for i, (x, y, sx) in enumerate(((30, 16, 6), (38, 22, 7), (44, 14, 5), (33, 27, 5))):
+        dune(x, y, sx, sx * 0.6, 2.2 + i % 2, "e0bc80")
+    tube((36, 20, 0), (36, 20, 7.5), 1.4, 1.0, toon("9a8a7a"), verts=8)
+    ball((36, 20, 7.6), (1.5, 1.5, 1.1), toon("b07a2a", 0.1))
+    for i in range(7):
+        x, y = 29 + i * 1.6, 11 + (i % 2) * 1.2
+        tube((x, y, 0.5), (x, y, 2.1), 0.35, 0.25, toon("bff4ff", 0.4), verts=6)
+    # the white salt flats, upper right, with the Council station
+    box((44, 41, 0.05), (11, 7, 0.1), toon("f0ece0", 0.15), rot=(0, 0, R(-8)))
+    for i in range(9):
+        box((37 + (i % 3) * 5.5, 37 + (i // 3) * 3.6, 0.1), (2.0, 1.2, 0.08), toon("9ac8d0", 0.2), rot=(0, 0, R(-8)))
+    box((50, 45, 1.6), (2.6, 2.0, 1.6), toon("d8d0c0"))
+    box((50, 45, 3.5), (2.8, 2.2, 0.3), toon("7a5a3a"))
+    # the Maw: a sinking whirl ringed with glass teeth, upper left
+    ball((-27, 42, -0.6), (9, 7, 0.9), toon("a8844a"))
+    ball((-27, 42, -0.2), (6.5, 5, 0.6), toon("7a5a30"))
+    ball((-27, 42, 0.0), (3.5, 2.8, 0.5), toon("2a1a10", 1.0))
+    for i in range(18):
+        a = i / 18 * math.tau
+        x, y = -27 + math.cos(a) * 4.6, 42 + math.sin(a) * 3.6
+        tube((x, y, 0), (x * 0.98 - 27 * 0.02, y, 1.6), 0.4, 0, toon("d8f8ff", 0.5), verts=4, smooth=False)
+    for i in range(3):
+        tube((-36 + i * 2, 49, 0), (-35 + i * 2, 50, 3 + i), 0.12, 0.08, toon("4a3018"))
     # the far mountain and the hourglass
     mountain((2, 52, -2), 16, 16, "6a4a3a")
     hourglass((2, 52, 13.6), 2.6, 0.9)
@@ -206,6 +230,86 @@ def belfry_props():
     tube((5, 6, 0), (5.5, 6.5, 1.4), 1.6, 1.0, toon("b07a2a", 0.1), verts=12)
 
 
+def dunes_props():
+    rnd = random.Random(13)
+    for i in range(10):
+        dune(rnd.uniform(-26, 26), rnd.uniform(12, 40), rnd.uniform(5, 10), rnd.uniform(3, 5), rnd.uniform(1.5, 3.5),
+             rnd.choice(["e0bc80", "d4ae72"]))
+    tube((-9, 18, 0), (-9, 18, 8), 1.6, 1.2, toon("9a8a7a"), verts=8)
+    ball((-9, 18, 8.1), (1.7, 1.7, 1.3), toon("b07a2a", 0.1))
+    tube((-9, 16.4, 8.6), (-6, 14, 10.5), 0.25, 0.18, toon("5a3a1a"))
+    for i in range(5):
+        x = 3 + i * 2.2
+        tube((x, 10 + (i % 2), 0), (x, 10 + (i % 2), 1.6), 0.35, 0.3, toon("bff4ff", 0.4), verts=6)
+        ball((x, 10 + (i % 2), 1.9), 0.3, toon("bff4ff", 0.4))
+    for i in range(30):
+        box((rnd.uniform(-18, 18), rnd.uniform(2, 14), 0.05), (0.4, 0.3, 0.02), toon("f4ead0"),
+            rot=(0, 0, rnd.uniform(0, 3)))
+
+
+def salt_props():
+    rnd = random.Random(17)
+    for i in range(16):
+        box((rnd.uniform(-22, 22), rnd.uniform(4, 34), 0.03), (rnd.uniform(1.5, 3.5), rnd.uniform(0.8, 1.6), 0.03),
+            toon("9ac8d0", 0.25), rot=(0, 0, rnd.uniform(-0.2, 0.2)))
+    for i in range(24):
+        x, y = rnd.uniform(-20, 20), rnd.uniform(3, 30)
+        tube((x, y, 0), (x, y, rnd.uniform(0.4, 1.4)), rnd.uniform(0.3, 0.6), 0, toon("ffffff", 0.2), verts=5)
+    box((7, 24, 2.5), (5, 3, 2.5), toon("d8d0c0"))
+    box((7, 24, 5.3), (5.4, 3.4, 0.4), toon("7a5a3a"))
+    box((7, 20.9, 1.6), (1.1, 0.1, 1.6), toon("b07a2a", 0.15))
+    tube((7, 24, 5.6), (7, 24, 8.4), 0.1, 0.1, toon("5a3a1a"))
+    ball((7, 24, 8.6), 0.4, toon("b07a2a", 0.2))
+
+
+def maw_props():
+    rnd = random.Random(19)
+    ball((0, 26, -2.5), (16, 12, 3.2), toon("7a5a30"))
+    ball((0, 24, -1.0), (8, 6, 1.6), toon("2a1a10", 1.0))
+    for i in range(26):
+        a = i / 26 * math.pi
+        x, y = math.cos(a) * 11, 26 + math.sin(a) * 9
+        tube((x, y, 0), (x * 0.95, y - 0.5, rnd.uniform(2.0, 4.0)), 0.7, 0, toon("d8f8ff", 0.5), verts=4, smooth=False)
+    box((-12, 14, 0.8), (4, 1.4, 1.2), toon("5a3a20"), rot=(R(20), R(-10), R(40)))
+    tube((-11, 15, 0.5), (-14, 17, 6), 0.25, 0.18, toon("4a3018"))
+    for i in range(40):
+        ball((rnd.uniform(-20, 20), rnd.uniform(2, 20), 0), rnd.uniform(0.2, 0.6), toon("a8844a"))
+
+
+def slope_props():
+    rnd = random.Random(23)
+    mountain((0, 40, -1), 30, 26, "6a4a3a")
+    hourglass((0, 40, 24.5), 2.2, 1.0)
+    for i in range(30):
+        box((rnd.uniform(-20, 20), rnd.uniform(4, 24), rnd.uniform(0, 1)), (rnd.uniform(0.4, 1.6),) * 3,
+            toon(rnd.choice(["7a5a42", "8a6a4a", "6a4a3a"])), rot=(rnd.uniform(0, 1), 0, rnd.uniform(0, 3)))
+    for i in range(10):
+        x = rnd.uniform(-14, 14)
+        tube((x, 30, 18), (x + rnd.uniform(-1, 1), 12, 0), 0.4, 0.8, toon("e8c060", 0.5), verts=6)
+    for i in range(40):
+        ball((rnd.uniform(-30, 30), 60, rnd.uniform(10, 40)), 0.25, toon("fff4d0", 1.0), seg=6)
+
+
+def archive_props():
+    rnd = random.Random(29)
+    for side in (-1, 1):
+        for row in range(4):
+            y = 6 + row * 6
+            box((side * 9, y, 3.5), (1.2, 2.6, 3.5), toon("5a3a22"))
+            for sh in range(4):
+                box((side * 8.3, y, 0.9 + sh * 1.8), (0.9, 2.6, 0.06), toon("7a5a32"))
+                for j in range(4):
+                    ball((side * 8.2, y - 1.8 + j * 1.2, 1.35 + sh * 1.8), (0.32, 0.32, 0.42),
+                         toon(rnd.choice(["bff4ff", "9fd8e8", "ffe9a8"]), rnd.choice([0.3, 0.6, 1.0])))
+    hourglass((0, 34, 0), 3.4, 1.0)
+    for i in range(8):
+        a = i / 8 * math.tau
+        torus((math.cos(a) * 6, 30 + math.sin(a) * 2, 8 + math.sin(a) * 4), 1.4, 0.2, toon("b07a2a", 0.15),
+              rot=(R(90), 0, a))
+    for i in range(60):
+        ball((rnd.uniform(-14, 14), rnd.uniform(4, 30), rnd.uniform(4, 14)), 0.08, toon("ffe9a8", 1.0), seg=6)
+
+
 def camp():
     reset()
     sky("0a0a2a", "3a2a5a", 1.0)
@@ -239,6 +343,11 @@ ALL = {
     "beach": lambda: arena("beach", "dcb87a", "cca86a", "6a9ac8", "f0d8a8", beach_props),
     "reeds": lambda: arena("reeds", "7a8a4a", "6a7a3e", "8ab0a8", "e8e0b0", reeds_props),
     "belfry": lambda: arena("belfry", "8a8278", "7a7268", "4a3a6a", "d88a5a", belfry_props),
+    "dunes": lambda: arena("dunes", "e0bc80", "d4ae72", "4a8ac8", "f8e0b0", dunes_props),
+    "salt": lambda: arena("salt", "f4f0e6", "e6e0d2", "7ab0d8", "f0f4f4", salt_props),
+    "maw": lambda: arena("maw", "a8844a", "967440", "2a1a3a", "b8603a", maw_props),
+    "slope": lambda: arena("slope", "7a5a42", "6a4c38", "1a1030", "8a4a6a", slope_props),
+    "archive": lambda: arena("archive", "3a2a22", "32241e", "0a0814", "2a1a2a", archive_props),
 }
 
 for n in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or list(ALL):

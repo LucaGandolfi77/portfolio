@@ -1,0 +1,24 @@
+# the Maw: La Gola, then Bruno's Night and Ottavio
+L maw
+p s18_maw
+I talk.inc
+I fight2.inc
+G @py y 12
+I fight2.inc
+G @py y 7
+I fight2.inc
+G @py y 6
+w 60
+p s18_gola
+I talk.inc
+I fight2.inc
+U @dbg_battle == 1 900
+w 100
+p s18_battle
+I fight2.inc
+I fight2.inc
+I fight2.inc
+I fight2.inc
+w 60
+p s18_won
+S golawon
