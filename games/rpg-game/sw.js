@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "rpg-game";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["pf-rpg-game-shell-v2"];
@@ -13,6 +13,10 @@ const ASSETS = [
   './icons/icon-192.png', './icons/icon-512.png',
   '../../projects/_shared/tokens.css', '../../projects/_shared/base.css', '../../projects/_shared/shell.css', '../../projects/_shared/shell.js',
   './css/app.css',
+  './assets/bg-grove.webp', './assets/bg-dunes.webp', './assets/bg-crypt.webp',
+  './assets/player.webp', './assets/slime.webp', './assets/boar.webp', './assets/scorpion.webp',
+  './assets/bandit.webp', './assets/sentry.webp', './assets/wraith.webp',
+  './assets/npc-elder.webp', './assets/npc-merchant.webp', './assets/npc-cartographer.webp',
   './js/config.js', './js/i18n.js', './js/storage.js', './js/glass.js',
   './js/audio.js', './js/input.js', './js/render.js', './js/ui.js', './js/main.js',
   './js/core/entities.js', './js/core/progression.js', './js/core/combat.js'

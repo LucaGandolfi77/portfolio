@@ -12,8 +12,10 @@ export const ZONES = [
     id:'grove', en:'Emerald Grove', it:'Bosco Smeraldo',
     sky:'#071a18', ground:'#0f2a24', grid:'rgba(94,240,168,.07)', accent:'#5ef0a8',
     enemies:[
-      { id:'slime', en:'Slime', it:'Melma', hp:22, damage:5, speed:46, xp:12, gold:6, size:14, color:'#5ef0a8' },
-      { id:'boar', en:'Boar', it:'Cinghiale', hp:36, damage:8, speed:62, xp:20, gold:10, size:17, color:'#ff9d6b' }
+      { id:'slime', en:'Slime', it:'Melma', hp:22, damage:5, speed:46, xp:12, gold:6, size:14, color:'#5ef0a8',
+        range:30, windup:.55, attackCd:1.5, aggro:170 },
+      { id:'boar', en:'Boar', it:'Cinghiale', hp:36, damage:8, speed:62, xp:20, gold:10, size:17, color:'#ff9d6b',
+        range:36, windup:.4, attackCd:1.2, aggro:230 }
     ],
     npcs:[
       { id:'elder', name:'Elder', x:180, y:130,
@@ -29,8 +31,10 @@ export const ZONES = [
     id:'dunes', en:'Sunlit Dunes', it:'Dune Assolate',
     sky:'#1b1207', ground:'#2c2010', grid:'rgba(255,209,102,.07)', accent:'#ffd166',
     enemies:[
-      { id:'scorpion', en:'Scorpion', it:'Scorpione', hp:42, damage:10, speed:70, xp:26, gold:14, size:16, color:'#ffd166' },
-      { id:'bandit', en:'Bandit', it:'Bandito', hp:54, damage:13, speed:58, xp:34, gold:20, size:18, color:'#ff8d5f' }
+      { id:'scorpion', en:'Scorpion', it:'Scorpione', hp:42, damage:10, speed:70, xp:26, gold:14, size:16, color:'#ffd166',
+        range:36, windup:.35, attackCd:1.1, aggro:200 },
+      { id:'bandit', en:'Bandit', it:'Bandito', hp:54, damage:13, speed:58, xp:34, gold:20, size:18, color:'#ff8d5f',
+        range:40, windup:.3, attackCd:.95, aggro:250 }
     ],
     npcs:[
       { id:'cartographer', name:'Cartographer', x:150, y:140,
@@ -46,8 +50,10 @@ export const ZONES = [
     id:'crypt', en:'Ancient Crypt', it:'Cripta Antica',
     sky:'#0b0a1b', ground:'#151330', grid:'rgba(178,141,255,.08)', accent:'#b28dff',
     enemies:[
-      { id:'sentry', en:'Sentry', it:'Sentinella', hp:70, damage:16, speed:52, xp:48, gold:28, size:19, color:'#b28dff' },
-      { id:'wraith', en:'Wraith', it:'Spettro', hp:58, damage:20, speed:84, xp:60, gold:34, size:17, color:'#9be7ff' }
+      { id:'sentry', en:'Sentry', it:'Sentinella', hp:70, damage:16, speed:52, xp:48, gold:28, size:19, color:'#b28dff',
+        range:44, windup:.6, attackCd:1.6, aggro:190 },
+      { id:'wraith', en:'Wraith', it:'Spettro', hp:58, damage:20, speed:84, xp:60, gold:34, size:17, color:'#9be7ff',
+        range:36, windup:.28, attackCd:.9, aggro:260 }
     ],
     npcs:[],
     portals:[{ x:120, y:490, to:'dunes', en:'To the Dunes', it:'Verso le Dune' }]
@@ -99,7 +105,10 @@ export const STR = {
     pauseTitle:'In pausa', settingsTitle:'Impostazioni', sound:'Suono', vibration:'Vibrazione',
     motion:'Effetti ridotti', showFps:'Mostra FPS', back:'Indietro', start:'Inizia',
     dead:'Sei sconfitto', retry:'Riprova', enemyRemaining:'Nemici',
-    helpText:'Muoviti con WASD o con il joystick a sinistra. Tocca ATTACCA per colpire: tre colpi ravvicinati formano una combo. Usa le skill con 1-4 o i pulsanti in basso. E o il pulsante IPC parla con gli NPC; TAB schiva. Le portal ti portano in altre zone.',
+    claim:'Riscatta', sell:'Vendi', noEffect:'Già al massimo', wave:'Ondata', elite:'Elite',
+    respawn:'Sei tornato in gioco!', respawnLost:'Sei tornato in gioco e hai perso {gold} oro.',
+    shieldOn:'Scudo attivo', drop:'Oggetto raccolto', questClaimed:'Ricompensa riscossa!',
+    helpText:'Muoviti con WASD o con il joystick a sinistra. ATTACCA con Spazio: tre colpi ravvicinati formano una combo con danni crescenti. Le skill 1-4 costano mana, che si rigenera nel tempo: Scudo riduce i danni, Scatto ti rende invulnerabile, Curazione recupera vita. TAB schiva, con un breve recupero. E parla con gli NPC: il mercante vende, l’anziano racconta. I portali cambiano zona. Se cadi torni in gioco a metà vita senza perdere i progressi (solo un po’ d’oro). I nemici élite brillano d’oro e danno ricompense triplicate.',
     shopText:'Compra pozioni ed equipaggiamento con l’oro raccolto.',
     emptyInv:'Inventario vuoto', emptyQuest:'Nessuna quest attiva', confirmReset:'Cancella la partita e ricominciare?',
     ok:'OK', cancel:'Annulla', fps:'FPS', mute:'Muto', on:'Attivo', off:'Disattivo'
@@ -116,7 +125,10 @@ export const STR = {
     pauseTitle:'Paused', settingsTitle:'Settings', sound:'Sound', vibration:'Vibration',
     motion:'Reduced motion', showFps:'Show FPS', back:'Back', start:'Start',
     dead:'You were defeated', retry:'Retry', enemyRemaining:'Enemies',
-    helpText:'Move with WASD or the left joystick. Tap ATTACK to strike: three quick hits build a combo. Use skills with 1-4 or the bottom buttons. E or the IPC button talks to NPCs; TAB dodges. Portals lead to other zones.',
+    claim:'Claim', sell:'Sell', noEffect:'Already at maximum', wave:'Wave', elite:'Elite',
+    respawn:'Back in the fight!', respawnLost:'Back in the fight, {gold} gold lost.',
+    shieldOn:'Shield up', drop:'Item collected', questClaimed:'Reward claimed!',
+    helpText:'Move with WASD or the left joystick. ATTACK with Space: three quick hits build a combo with growing damage. Skills 1-4 cost mana, which regenerates over time: Shield reduces damage, Dash makes you invulnerable, Heal restores health. TAB dodges, with a short recovery. E talks to NPCs: the merchant sells, the elder shares lore. Portals change zone. If you fall you respawn at half health and keep your progress (only a little gold is lost). Elite enemies glow gold and give triple rewards.',
     shopText:'Buy potions and gear with the gold you collect.',
     emptyInv:'Empty inventory', emptyQuest:'No active quests', confirmReset:'Delete your save and start over?',
     ok:'OK', cancel:'Cancel', fps:'FPS', mute:'Mute', on:'On', off:'Off'

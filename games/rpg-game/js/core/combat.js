@@ -13,9 +13,26 @@ export function meleeDamage(state, combo) {
 
 export function inRange(a, b, range) { return distance(a, b) <= range; }
 
-export function damageTaken(state, amount, invulnerable) {
+export function damageTaken(state, amount, invulnerable, shielded = false) {
   if (invulnerable) return 0;
-  return Math.max(1, Math.round(amount - stats(state).defense * 0.8));
+  const raw = Math.max(1, amount - stats(state).defense * 0.8);
+  /* the Shield skill absorbs 60% of incoming damage */
+  return Math.max(1, Math.round(raw * (shielded ? 0.4 : 1)));
+}
+
+/* Direction of the closest enemy in front, or the facing direction when none. */
+export function aimAt(origin, enemies, facing, range = 320) {
+  let best = null, bd = range;
+  enemies.forEach(e => {
+    if (!e.alive) return;
+    if ((e.x - origin.x) * facing < -12) return;
+    const d = distance(origin, e);
+    if (d < bd) { bd = d; best = e; }
+  });
+  if (!best) return { x: facing, y: 0 };
+  const dx = best.x - origin.x, dy = best.y - origin.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return { x: dx / len, y: dy / len };
 }
 
 export function canCast(state, skill) {

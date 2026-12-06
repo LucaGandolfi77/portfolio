@@ -1,5 +1,5 @@
 /* RPG Adventure — glass HUD, inventory, quests, shop and dialogs */
-import { ITEMS, SKILLS, QUESTS, ZONES } from './config.js';
+import { ITEMS, SKILLS, QUESTS, ZONES, LEVEL_XP } from './config.js';
 import { t, getLang, applyStatic } from './i18n.js';
 import { getItem, stats } from './core/progression.js';
 
@@ -21,7 +21,7 @@ export function anyModalOpen() { return !!document.querySelector('.modal.on'); }
 export function renderHUD(state, zone) {
   $('hpFill').style.width = Math.max(0, state.hp / state.maxHp * 100) + '%';
   $('manaFill').style.width = Math.max(0, state.mana / state.maxMana * 100) + '%';
-  const need = 60 + (state.level - 1) * 45;
+  const need = LEVEL_XP(state.level);
   $('xpFill').style.width = Math.min(100, state.xp / need * 100) + '%';
   $('hpText').textContent = Math.ceil(state.hp) + '/' + state.maxHp;
   $('manaText').textContent = Math.ceil(state.mana) + '/' + state.maxMana;
@@ -41,7 +41,8 @@ export function buildSkillBar() {
   const lang = getLang();
   $('skillBar').innerHTML = SKILLS.map((s, i) =>
     `<button class="skill" data-act="skill${i}" title="${esc(s[lang])}">
-       <span class="num">${i + 1}</span><span>${s.icon}</span><span class="cd hidden"></span>
+       <span class="num">${i + 1}</span><span>${s.icon}</span>
+       <span class="cost">${s.mana}</span><span class="cd hidden"></span>
      </button>`).join('');
   $('skillBar').querySelectorAll('[data-act]').forEach(b => {
     b.addEventListener('pointerdown', e => {
@@ -74,18 +75,25 @@ export function renderInventory(state) {
   }).join('') + `<div class="equip-slot"><b>⚔️</b>${t('attack')}<br><span>${st.attack}</span></div>
     <div class="equip-slot"><b>🛡️</b>${t('defense')}<br><span>${st.defense}</span></div>`;
   if (!state.inventory.length) { $('invList').innerHTML = `<p>${t('emptyInv')}</p>`; return; }
+  const effIcon = { heal: '❤️', mana: '💧', attack: '⚔️', defense: '🛡️' };
   $('invList').innerHTML = state.inventory.map((slot, i) => {
     const item = getItem(slot.itemId);
+    const eff = item.effect ? `${effIcon[item.effect.type] || ''} +${item.effect.value}` : '';
+    const value = Math.max(1, Math.floor((item.price || 0) / 2));
     return `<div class="inv-item"><span class="ico">${item.icon}</span>
-      <span class="nm">${esc(item[lang])}</span><span class="qty">×${slot.quantity}</span>
+      <span class="nm">${esc(item[lang])}</span>
+      ${eff ? `<span class="eff">${eff}</span>` : ''}
+      <span class="qty">×${slot.quantity}</span>
       <span class="row">
         ${item.type === 'consumable' ? `<button data-use="${i}">${t('use')}</button>` : ''}
         ${item.slot ? `<button data-equip="${i}">${t('equip')}</button>` : ''}
+        <button data-sell="${i}">${t('sell')} ${value}🪙</button>
         <button data-drop="${i}">${t('drop')}</button>
       </span></div>`;
   }).join('');
   $('invList').querySelectorAll('[data-use]').forEach(b => b.onclick = () => H.use(+b.dataset.use));
   $('invList').querySelectorAll('[data-equip]').forEach(b => b.onclick = () => H.equip(+b.dataset.equip));
+  $('invList').querySelectorAll('[data-sell]').forEach(b => b.onclick = () => H.sell(+b.dataset.sell));
   $('invList').querySelectorAll('[data-drop]').forEach(b => b.onclick = () => H.drop(+b.dataset.drop));
 }
 
@@ -98,7 +106,7 @@ export function renderQuests(state) {
       <b>${esc(q[lang])}</b> — ${done ? '✅' : esc(q[lang + 'Desc'])}
       <div class="qbar"><i style="width:${Math.min(100, cur / q.goal * 100)}%"></i></div>
       <small>${cur} / ${q.goal} · 🪙 ${q.reward}</small>
-      ${cur >= q.goal && !done ? `<button class="tbtn big wide" data-claim="${q.id}">${t('ok')}</button>` : ''}
+      ${cur >= q.goal && !done ? `<button class="tbtn big wide" data-claim="${q.id}">${t('claim')}</button>` : ''}
     </div>`;
   });
   $('questList').innerHTML = rows.join('') || `<p>${t('emptyQuest')}</p>`;
@@ -146,12 +154,18 @@ export function initUI(handlers) {
     if (b.dataset.close === 'pauseModal') H.pause(false);
   });
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
-    if (e.target === m) { closeModal(m.id); if (m.id === 'pauseModal') H.pause(false); }
+    /* the death screen stays until the player retries */
+    if (e.target !== m || m.id === 'deathModal') return;
+    closeModal(m.id);
+    if (m.id === 'pauseModal') H.pause(false);
   }));
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     const open = document.querySelector('.modal.on');
-    if (open) { closeModal(open.id); if (open.id === 'pauseModal') H.pause(false); }
+    if (open && open.id !== 'deathModal') {
+      closeModal(open.id);
+      if (open.id === 'pauseModal') H.pause(false);
+    }
   });
   window.addEventListener('rpg:langchange', () => {
     applyStatic(document);

@@ -4,6 +4,11 @@ export class Sfx {
   constructor(prefs) {
     this.prefs = prefs;
     this.ctx = null;
+    this.active = false;
+    /* browsers refuse vibration/audio before the first gesture */
+    const unlock = () => { this.active = true; };
+    addEventListener('pointerdown', unlock, { once: true });
+    addEventListener('keydown', unlock, { once: true });
   }
   ensure() {
     if (!this.prefs.sound) return null;
@@ -47,5 +52,10 @@ export class Sfx {
   level() { [440, 550, 660].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.04), i * 90)); }
   quest() { [520, 780].forEach((f, i) => setTimeout(() => this.tone(f, 0.24, 'sine', 0.04), i * 120)); }
   click() { this.tone(420, 0.05, 'square', 0.02); }
-  vibrate(ms) { if (this.prefs.vibration && navigator.vibrate) navigator.vibrate(ms); }
+  vibrate(ms) {
+    if (!this.active || !this.prefs.vibration || !navigator.vibrate) return;
+    const activation = navigator.userActivation;
+    if (activation && !activation.isActive) return;
+    navigator.vibrate(ms);
+  }
 }
