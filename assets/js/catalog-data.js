@@ -68,6 +68,7 @@
     ['silent-journal', 'Silent Journal', 'Private journal with AES-256 local encryption, no server, no account needed.', 'projects/silent-journal/index.html', '📓', 'tools', ['Privacy', 'Offline']],
     ['silent-voice-reader', 'Silent Voice Reader', 'Silent vocal reading tool with local voice synthesis, privacy-first approach.', 'projects/silent-voice-reader/index.html', '🗣️', 'accessibility', ['Accessibility', 'Privacy']],
     ['solar-system-tracker', 'Solar System Tracker 3D', 'Real-time 3D solar system with JPL orbital elements and Kepler\'s equation.', 'projects/solar-system-tracker/index.html', '🪐', 'simulation', ['3D', 'Space']],
+    ['tramonto', 'Sunset Compass', 'Scopri quando il sole scende sotto l\'orizzonte con GPS + bussola + camera AR. Countdown, compass mode, ostacoli tap, ghost tracker 12h, golden hour, blue hour. NOAA algorithm, PWA installabile.', 'projects/tramonto/index.html', '🌅', 'tools', ['PWA', 'GPS', 'Compass', 'Camera', 'iPhone'], true],
     ['soundscape-studio', 'Soundscape Studio', 'Ambient sound generator with mixer, equalizer, timer, and offline presets.', 'projects/soundscape-studio/index.html', '🎧', 'audio', ['Audio', 'PWA', 'Offline']],
     ['verso-il-17', 'Verso il 17', 'Countdown diary for Monza Precision Team\'s world roller skating championship.', 'verso-il-17/index.html', '⛸️', 'story', ['Story', 'PWA']],
     ['countdown-to-san-dunen', 'Countdown to San Dunén', 'Goliardic countdown to October 9, San Donnino patron of Fidenza: 31 boxes with a unique ritual each, and an 8-stage bicycle route from Zheng to the Duomo.', 'projects/countdown-to-san-dunen/index.html', '🚲', 'story', ['Story', 'PWA', 'iPhone']],
@@ -136,7 +137,6 @@
     ['agente-zero', 'Agente Zero', 'Sei Agente Zero, numero 0 in maglia rossa e bianca: scorri il dito e fai canestro. Carriera di 36 missioni in sei posti (vento, canestro che si muove, difensori), 60 secondi, gara da tre, sfida Z-E-R-O, sfida del giorno e la modalità satirica 18+ Bomba Zero, dove dopo ogni canestro si beve un drink inventato e si tira ubriachi. Fisica del ferro, spogliatoio, medaglie, italiano e inglese. PWA offline.', 'games/agente-zero/', '🏀', 'action', ['18+', 'Sport', 'PWA', 'Offline', 'iPhone'], true],
     ['seba', 'Seba', 'Un barista da taschino da accudire: fa i turni al bancone, vola in 14 città tra rave e after, beve, fuma, combina figuracce e paga il conto il giorno dopo. Sei minigiochi (cocktail, consolle, pista, accendino nel vento, la strada di casa, figuracce), guardaroba, cartoline e medaglie. Disegnato in SVG, musica sintetizzata. Satira 18+, PWA offline.', 'games/seba/', '🍹', 'simulation', ['18+', 'Simulation', 'PWA', 'Offline', 'iPhone'], true],
     ['esposta', 'Esposta', 'Dalla camera oscura all\'agenzia digitale: impara fotografia, social media e marketing attraverso l\'archivio di Nonna Olga. 12 capitoli in 3 atti, 12 minigiochi veri, casi reali (Oreo, Taffo, Ferragni, Nike...), citazioni accademiche (Barthes, Sontag, Cialdini, Kotler, Ogilvy) e L\'Agenzia Infinita. PWA installabile.', 'games/esposta/index.html', '📸', 'educational', ['PWA', 'Story', 'Photography', 'iPhone'], true],
-    ['tramonto', 'Sunset Compass', 'Scopri quando il sole scende sotto l\'orizzonte con GPS + bussola + camera AR. Countdown, compass mode, ostacoli tap, ghost tracker 12h, golden hour, blue hour. NOAA algorithm, PWA installabile.', 'games/tramonto/index.html', '🌅', 'tools', ['PWA', 'GPS', 'Compass', 'Camera', 'iPhone'], true],
     ['de-rerum-gatta', 'De Rerum Gatta', 'Il Giardino che Respira: un diorama 3D cozy, 18 gatti filosofi, 18 minigiochi e una storia d\'amore tra scienza e poesia. Fiori da far sbocciare, citazioni verificate, erbario, 7 costellazioni, calendario e PWA offline.', 'games/de-rerum-gatta/index.html', '🐈', 'story', ['PWA', 'Story', 'Math', 'Physics', '3D', 'Offline', 'iPhone'], true],
     ['zero-assoluto', 'Zero Assoluto', 'Duello a carte matematico: ogni carta è una funzione che porta la vita avversaria esattamente a zero (in negativo si viene bloccati!). Dalle sottrazioni ai limiti, integrali, esponenziali, logaritmi, fattoriali, numeri complessi e infinito — con schede-spiegazione in stile universitario. Scegli la vita da 0 a 10000, 5 boss con citazioni letterarie, deck building, duello 2P locale, diario filosofico esportabile. PWA offline.', 'games/zero-assoluto/index.html', '⚔️', 'story', ['PWA', 'Math', 'Cards', 'Offline', 'iPhone', '2P'], true],
     ['coverage-galaxy', 'Coverage Galaxy', 'PWA gamificata per imparare unit testing embedded aerospace: stub, coverage (statement/branch/MC/DC), triage, anomaly reporting. 9 pianeti con workflow a 13 step, simulazione deterministica, badge, progressione, glossario. React+TypeScript+Vite+Tailwind.', 'games/coverage-galaxy/site/index.html', '🛰️', 'educational', ['PWA', 'React', 'TypeScript', 'Testing', 'Offline'], true],
@@ -167,7 +167,7 @@
     ['mustang-pwa', 'Mustang PWA', "Shooter aereo verticale della Seconda Guerra Mondiale: due fronti, 64 missioni, modalità endless, quattro armi, quattro abilità, boss e nemici low-poly. Campagna, difficoltà ACE+ e PWA offline in portrait.", 'games/mustang-pwa/', '✈️', 'arcade', ['Shooter', 'PWA', 'Offline', 'iPhone'], false],
     ['shotmind', 'Shotmind', 'A drinking-word deduction game: six guesses, one hidden word.', 'games/shotmind/index.html', '+', 'arcade', ['Arcade', 'PWA'], false],
     ['cdd', 'Cena della Ditta 2026', 'Cinque minigiochi per sopravvivere alla cena aziendale. Regola #1: non saltare sui tavoli.', 'games/cdd/index.html', '🎄', 'party', ['Party', 'Christmas', 'Arcade', 'PWA'], false],
-    ['brawl-stars', 'Brawl Stars Map', 'Action arena and map experiment.', 'games/brawl-stars/index.html', '★', 'arcade', ['Action'], false],
+    ['brawl-stars', 'Brawl Arena — 3v3', 'Remake 3D in stile brawler competitivo con sei personaggi originali modellati in Blender: Rocco, Vex, Lumen, Mara, Pip e Nyx, ognuno con attacco, super, gadget e star power unici. Gem Grab 3v3, Showdown a sei e Training, power-up in arena, bot con ruoli e PWA offline.', 'games/brawl-stars/index.html', '★', 'arcade', ['3D', 'Blender', 'Three.js', 'PWA', 'Offline', 'iPhone'], true],
     ['tower-defense', 'Tower Defense', 'Five modes, seven towers and endless waves in an offline-ready strategy PWA.', 'games/tower-defense/index.html', '🛡️', 'strategy', ['Strategy', 'PWA', 'Offline'], false],
     ['forza4', 'Forza 4', 'Connect four pieces before your opponent.', 'games/forza4/index.html', '4', 'strategy', ['Board'], false],
     ['snake', 'Snake', 'Classic arcade snake with increasing speed.', 'games/snake/index.html', '●', 'arcade', ['Retro'], false],
@@ -262,7 +262,7 @@
 
   /* The shelves of the arcade. Showcase: shown first, in this order. */
   const showcase = [
-    'weight-guesser', 'la-pittura-mai-finita', 'bros-saga-pwa', 'ultimo-colore', 'bar-blu',
+    'weight-guesser', 'brawl-stars', 'la-pittura-mai-finita', 'bros-saga-pwa', 'ultimo-colore', 'bar-blu',
     'shake-me', 'agente-zero', 'italy-3d-flight-sim', 'piano-fall',
     'esposta', 'mani-doliva'
   ];
@@ -274,7 +274,7 @@
     'watermelon-classic', 'watermelon-fall', 'watermelon', 'scalpel', 'slot-machine', 'yatzee-solo',
     'csi-fidenza-dlc01', 'csi-fidenza-dlc02',
     /* names that belong to commercial games or brands */
-    'animal-crossing', 'brawl-stars', 'clash-royale', 'geometry-dash', 'flappy-bird',
+    'animal-crossing', 'clash-royale', 'geometry-dash', 'flappy-bird',
     'space-invaders', 'tetris', 'pokemon', 'pokemon-game', 'pokedex', 'pokedex-game',
     'pokopia-clone', 'taboo', 'guess-who', 'uno-online', 'battleship',
     /* classics and small experiments */
