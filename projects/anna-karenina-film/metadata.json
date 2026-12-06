@@ -1,0 +1,17 @@
+{
+  "id": "anna-karenina-film",
+  "title": "NEVE E FERRO",
+  "type": "film",
+  "version": "1.1.0",
+  "status": "final-cut",
+  "releaseDate": "2026-12-06",
+  "durationSeconds": 1500,
+  "language": "it",
+  "subtitles": ["it"],
+  "aiDisclosure": {
+    "generatedVisuals": false,
+    "generatedVoice": false,
+    "generatedMusic": false,
+    "notes": "Grafica procedurale SVG/Canvas, props 3D renderizzati in Blender, musica e suoni sintetizzati in Web Audio. Nessun contenuto generato da AI."
+  }
+}

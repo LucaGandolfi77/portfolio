@@ -30,6 +30,15 @@ const PROJECTS_DATA = [
     "badgeColor": "#e7bb68"
   },
   {
+    "id": "anna-karenina-film",
+    "title": "NEVE E FERRO",
+    "description": "Film animato di 25 minuti ispirato ad Anna Karenina di Tolstoj: 12 sequenze, 79 inquadrature, dialoghi italiani, colonna sonora e sound design originali, props 3D renderizzati in Blender. PWA offline.",
+    "href": "projects/anna-karenina-film/",
+    "emoji": "❄️",
+    "badge": "Creative",
+    "badgeColor": "#9fc6d8"
+  },
+  {
     "id": "atlas",
     "title": "Atlas — Weather & Distance",
     "description": "Interactive weather map, 7-day forecast and GPS distance calculator. EN/IT, local-first.",
