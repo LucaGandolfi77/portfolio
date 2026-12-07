@@ -484,7 +484,7 @@ function nuovo(canvas, effetti) {
   T.chiudiContorno = () => { T.contorno = null; };
   T.contornoScaduto = () => {
     if (!T.contorno) return false;
-    return performance.now() - T.contorno.aperta > T.contorno.finestraMs;
+    return performance.now() - T.contorno.aperto > T.contorno.finestraMs;
   };
 
   /* ── il ciclo degli effetti ────────────────────────────── */
@@ -533,7 +533,7 @@ function nuovo(canvas, effetti) {
 
     /* il contorno da tracciare: è un trattino, va fatto per bene */
     if (T.contorno) {
-      const trascorsi = t - T.contorno.aperta;
+      const trascorsi = t - T.contorno.aperto;
       const rimasto = Math.max(0, 1 - trascorsi / T.contorno.finestraMs);
       const { da, a } = T.contorno;
       const x1 = da[0] * T.W;
@@ -560,6 +560,13 @@ function nuovo(canvas, effetti) {
       c.stroke();
       c.setLineDash([]);
 
+      /* punti di inizio e fine della parata */
+      c.fillStyle = rimasto < 0.34 ? '#d24a34' : '#e0c18a';
+      c.beginPath();
+      c.arc(0, 0, Math.max(4, 5 * T.dpr), 0, Math.PI * 2);
+      c.arc(lung, 0, Math.max(3, 3.5 * T.dpr), 0, Math.PI * 2);
+      c.fill();
+
       /* il tempo che scorre, scritto lungo la riga */
       c.fillStyle = rimasto < 0.34 ? '#d24a34' : '#e0c18a';
       c.fillRect(0, lat * 0.55, lung * rimasto, Math.max(2, 3 * T.dpr));
@@ -573,6 +580,11 @@ function nuovo(canvas, effetti) {
         c.lineTo(x2, y2);
         c.stroke();
       }
+    }
+
+    /* anteprima dal vivo del tratto mentre il dito si muove */
+    if (T._tratto && T._tratto.punti.length > 0) {
+      disegnaTratto(c, T._tratto);
     }
 
     /* il lampo: quando copri il volto */
@@ -618,7 +630,6 @@ function nuovo(canvas, effetti) {
     if (T._raf) cancelAnimationFrame(T._raf);
     T._raf = 0;
   };
-  T.colpo = () => { T.scuotimento = 1; };
 
   /* ── input ─────────────────────────────────────────────── */
   const norm = (ev) => {
