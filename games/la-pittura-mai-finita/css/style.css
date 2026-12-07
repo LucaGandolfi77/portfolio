@@ -308,6 +308,8 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: var(--ra
 .mossa .costo { font: 500 10px/1 var(--sans); letter-spacing: .08em; color: var(--tenue); }
 .mossa .glifo { font-size: 19px; color: var(--ocra); line-height: 1; }
 .mossa.pericolo .glifo { color: var(--rosso); }
+.mossa.attiva { background: #29221c; color: var(--testo-alto); box-shadow: inset 0 2px 0 var(--ocra); }
+.mossa.attiva .costo { color: var(--ocra); }
 .mossa[disabled] { color: #7a6e5f; }
 .mossa[disabled] .glifo { color: #5c5348; }
 .mossa.solo-tasto { background: #241d18; }

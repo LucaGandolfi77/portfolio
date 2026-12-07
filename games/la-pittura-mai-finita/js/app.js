@@ -329,6 +329,7 @@ function iniziaTela(idNemico) {
     clock: () => performance.now(),
     rng,
   });
+  C.scegli('traccia');
   s.fase = 'combattimento';
   s.frammento = idNemico;
   S.scrivi(s);
@@ -345,16 +346,28 @@ function iniziaTela(idNemico) {
 
 function onTratto(tratto) {
   if (!C || C.finito) return;
-  if (!C.mossa && !C.attacco) { istruzione('scegli prima cosa stai facendo'); return; }
+  if (C.stordito > 0) return;
+  if (C.attacco && !C.attacco.parabile) {
+    istruzione('non si può parare: premi Chiedi');
+    toast('Questo attacco non si para: usa Chiedi.', 2200);
+    return;
+  }
+  if (!C.mossa && !C.attacco) C.scegli('traccia');
 
   const evento = C.punto(tratto);
 
   if (evento.tipo === 'parata') {
     tela.chiudiContorno();
     const esito = evento.esito;
-    if (esito.riuscita) A.parata(); else A.errore();
+    if (esito.riuscita) {
+      A.parata();
+      avviso(esito.ripresa ? 'Parata! +1 ricordo' : 'Parata!', 1400);
+    } else {
+      A.errore();
+      avviso(`Parata fallita: ${esito.motivo}`, 1800, true);
+      tela.colpo();
+    }
     if (esito.testo) toast(esito.testo, 3000);
-    if (!esito.riuscita) tela.colpo();
     const misura = C.misura(tratto, tela);
     const r = C.applica(misura, tela);
     if (r && r.vittoria) return fineCombattimento(true);
@@ -389,8 +402,14 @@ function fineTurno() {
       tela.mostraContorno(da, a, { finestraMs: C.bonusFinestra });
       istruzione('TRACCIA LA RIGA');
     } else if (C.attacco) {
-      istruzione('non si può parare: usa Chiedi, o brucia');
+      istruzione('non si può parare: premi Chiedi');
       A.errore();
+    } else if (!C.finito && C.stordito > 0) {
+      istruzione('sei stordito: salti un turno…');
+      setTimeout(() => { if (C && !C.finito && C.stordito > 0) fineTurno(); }, 1100);
+    } else if (!C.finito && !C.mossa) {
+      C.scegli('traccia');
+      istruzione(C.nemico.tutorial ? 'traccia sopra la macchia: impari a sporcarti' : 'traccia sopra il ritratto');
     }
     aggiornaHud();
     disegnaMenu();
@@ -457,6 +476,9 @@ function disegnaMenu() {
     b.type = 'button';
     b.className = 'mossa';
     if (m.pericolo) b.classList.add('pericolo');
+    const attiva = C.mossa === m.id && !m.bloccata;
+    if (attiva) b.classList.add('attiva');
+    b.setAttribute('aria-pressed', String(attiva));
     const g = document.createElement('span');
     g.className = 'glifo';
     g.textContent = m.glifo;
@@ -485,7 +507,7 @@ function scegliMossa(m) {
     return fineTurno();
   }
   if (m.id === 'inchiostro') {
-    apriSceltaSchede(C.nemico, 2, (ids) => {
+    apriSceltaSchede(S.carica(), 2, (ids) => {
       const r = C.scegliMemorie(ids);
       if (!r.ok) { toast(r.motivo, 2200); disegnaMenu(); return; }
       A.brucia();
@@ -1021,19 +1043,28 @@ async function avvia() {
   $('#scena-texto').addEventListener('click', () => {
     A.tick();
     if (!scenaCorrente) return;
-    if (battutaCorrente >= scenaCorrente.battute.length - 1) avanti();
-    else { battutaCorrente++; mostraBattuta(); }
+    if (battutaCorrente >= scenaCorrente.battute.length - 1) {
+      if (!(scenaCorrente.scelte || []).length) avanti();
+    } else {
+      battutaCorrente++;
+      mostraBattuta();
+    }
   });
 
   document.addEventListener('keydown', (e) => {
+    const overlayAperto = ['#overlay-impostazioni', '#overlay-schede'].some((id) => {
+      const el = $(id);
+      return el && !el.hidden;
+    });
     if (e.key === 'Escape') {
       for (const id of ['#overlay-impostazioni', '#overlay-schede']) {
         const el = $(id);
         if (el && !el.hidden) { el.hidden = true; return; }
       }
     }
+    if (overlayAperto) return;
     if (e.key === ' ' || e.key === 'Enter') {
-      if (vistaCorrente === 'scena') { e.preventDefault(); $('#btn-scena-avanti').click(); }
+      if (vistaCorrente === 'scena' && !$('#btn-scena-avanti').hidden) { e.preventDefault(); $('#btn-scena-avanti').click(); }
       else if (vistaCorrente === 'atto') { e.preventDefault(); prosegui(); }
     }
   });
