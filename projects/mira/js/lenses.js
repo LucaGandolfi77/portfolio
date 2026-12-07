@@ -1,7 +1,11 @@
 /**
- * lenses.js — registry dati delle lenti e degli sticker di Face Lab.
- * Aggiungere una lente = aggiungere un entry: UI e test si generano da qui.
+ * lenses.js — MIRA's effect registry. Every effect lives here: face lenses,
+ * 3D props, scenes, hand effects, colour filters and stickers. Exactly one
+ * effect is active at a time; the carousel, the browser and the tests are
+ * generated from this list.
  */
+
+import { LOOKS } from './looks.js';
 
 export const CATEGORIES = [
   { id: 'basic', label: 'BASIC', emoji: '✖️' },
@@ -9,6 +13,8 @@ export const CATEGORIES = [
   { id: 'faces', label: 'EXPRESSIONS', emoji: '😆' },
   { id: 'comic', label: 'COMIC', emoji: '🤪' },
   { id: 'scenes', label: 'SCENES', emoji: '🪐' },
+  { id: 'filters', label: 'FILTERS', emoji: '🎨' },
+  { id: 'stickers', label: 'STICKERS', emoji: '👑' },
   { id: 'classic', label: 'CLASSICS', emoji: '🎈' },
   { id: 'animals', label: 'ANIMALS', emoji: '🐾' },
   { id: 'monsters', label: 'MONSTERS', emoji: '👽' },
@@ -106,6 +112,32 @@ export const STICKERS = [
   { id: 'flowers', emoji: '🌸', name: 'Flowers' }
 ];
 
+/** Colour filters, one effect each (the "Original" look is "No effect"). */
+const FILTER_LENSES = LOOKS.filter((look) => look.id !== 'none').map((look) => ({
+  id: look.id,
+  name: look.name,
+  emoji: look.icon,
+  category: 'filters',
+  kind: 'filter',
+  fresh: !!look.fresh,
+  gradient: look.gradient,
+  hint: look.note,
+  params: { look: look.id }
+}));
+
+/** Face stickers, one effect each; they follow the face and can be dragged. */
+const STICKER_LENSES = STICKERS.map((sticker) => ({
+  id: sticker.id,
+  name: sticker.name,
+  emoji: sticker.emoji,
+  category: 'stickers',
+  kind: 'sticker',
+  hint: 'Drag the sticker to move it',
+  params: { sticker: sticker.id }
+}));
+
+LENSES.push(...FILTER_LENSES, ...STICKER_LENSES);
+
 /** Offset normalizzato rispetto al volto, limitato per evitare sticker fuori schermo. */
 export function clampOffset(dx, dy) {
   return { dx: Math.max(-0.6, Math.min(0.6, Number(dx) || 0)), dy: Math.max(-0.6, Math.min(0.6, Number(dy) || 0)) };
@@ -115,16 +147,21 @@ export function findLens(id) {
   return LENSES.find((lens) => lens.id === id) || LENSES[0];
 }
 
+/** The colour-filter look an effect runs ('none' unless it is a filter). */
+export function lookOf(lens) {
+  return lens && lens.kind === 'filter' ? lens.params.look : 'none';
+}
+
 /** Carousel order: category order, then registry order. */
 export function carouselLenses() {
   const order = CATEGORIES.map((category) => category.id);
   return LENSES.slice().sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 }
 
-/** The tracking a lens (or the hand-game mode) runs: face, hands, portrait or none. */
-export function trackingFor(lens, { stickers = 0, handGame = false } = {}) {
+/** The tracking an effect (or the hand-game mode) runs: face, hands, portrait or none. */
+export function trackingFor(lens, { handGame = false } = {}) {
   if (handGame) return 'hands';
-  if (!lens || lens.kind === 'none') return stickers ? 'face' : 'none';
+  if (!lens || lens.kind === 'none' || lens.kind === 'filter') return 'none';
   if (lens.tracking === 'hands') return 'hands';
   if (lens.tracking === 'portrait') return 'portrait';
   return 'face';

@@ -123,6 +123,14 @@
         <div class="puppet-row" id="puppetRow"><div class="puppet-cast" id="puppetCast" aria-label="Puppet characters"></div></div>
       </div>
       <div id="portraitTray" class="portrait-tray"><b id="portraitStatus">Portrait model not loaded</b></div>
+      <div id="filterTray" class="filter-tray">
+        <div class="tray-head"><b id="filterTrayName">Filter</b><span id="filterTrayNote"></span></div>
+        <div class="look-controls">
+          <label for="lookIntensity">Intensity <output id="lookIntensityVal">100%</output></label>
+          <input id="lookIntensity" type="range" min="0" max="100" value="100">
+          <button class="glass-btn small" id="btnCompare" type="button">Hold to compare</button>
+        </div>
+      </div>
     </section>
 
     <div class="effect-label" aria-live="polite"><b id="effectName">No effect</b><small id="effectMeta"></small></div>
@@ -136,7 +144,7 @@
 
     <div class="dock-row">
       <button class="glass round" id="btnGallery" type="button" aria-label="Open your photos"><img id="galleryThumb" alt="" hidden><svg><use href="#i-gallery" /></svg></button>
-      <button class="glass chip" id="btnFilters" type="button" aria-label="Colour filters"><svg><use href="#i-palette" /></svg><span id="filterName">Original</span></button>
+      <button class="glass chip" id="btnFilters" type="button" aria-label="Browse colour filters"><svg><use href="#i-palette" /></svg><span id="filterName">Filters</span></button>
       <button class="glass round" id="btnBrowse" type="button" aria-label="Browse all effects"><svg><use href="#i-browse" /></svg></button>
     </div>
   </footer>
@@ -150,28 +158,12 @@
       <div class="sheet-grip" aria-hidden="true"></div>
       <div class="sheet-head">
         <h2 id="browserTitle">Effects</h2>
-        <div class="seg" role="tablist" aria-label="Browser sections">
-          <button class="seg-btn on" type="button" role="tab" data-tab="effects" aria-selected="true">Effects</button>
-          <button class="seg-btn" type="button" role="tab" data-tab="filters" aria-selected="false">Filters</button>
-          <button class="seg-btn" type="button" role="tab" data-tab="stickers" aria-selected="false">Stickers</button>
-        </div>
+        <p class="sheet-sub">One effect at a time — filters and stickers included.</p>
         <button class="glass round small" type="button" data-close="browser" aria-label="Close"><svg><use href="#i-close" /></svg></button>
       </div>
-      <div class="sheet-body" data-panel="effects">
+      <div class="sheet-body">
         <div class="cat-row" id="catRow"></div>
         <div class="fx-grid" id="fxGrid"></div>
-      </div>
-      <div class="sheet-body" data-panel="filters" hidden>
-        <div class="look-grid" id="lookGrid"></div>
-        <div class="look-controls">
-          <label for="lookIntensity">Intensity <output id="lookIntensityVal">100%</output></label>
-          <input id="lookIntensity" type="range" min="0" max="100" value="100">
-          <button class="glass-btn small" id="btnCompare" type="button">Hold to compare</button>
-        </div>
-      </div>
-      <div class="sheet-body" data-panel="stickers" hidden>
-        <p class="sheet-note">Stickers stick to your face and stack on any effect. Drag them on screen to move.</p>
-        <div class="sticker-grid" id="stickerTray"></div>
       </div>
     </div>
   </section>
@@ -305,7 +297,7 @@
   <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
     <div class="modalcard glass">
       <h2 id="shareTitle">Share this effect</h2>
-      <p>Send this link. MIRA opens with the same effect, filter and stickers — no account involved.</p>
+      <p>Send this link. MIRA opens with the same effect — no account involved.</p>
       <input id="shareInput" class="share-input" type="text" readonly aria-label="Effect link">
       <div class="modal-row">
         <button class="glass-btn accent" id="btnCopyShare" type="button">Copy</button>

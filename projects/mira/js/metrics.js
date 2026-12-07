@@ -76,7 +76,14 @@ export function classifyEmotion(scores) {
   return { emotion, confidence: clamp01(best) };
 }
 
-export function poseFromLandmarks(lm, matrix) {
+/**
+ * Head pose in radians.
+ * - roll comes from the eye line in raw image space (positive = the head
+ *   tilts clockwise in the camera image), so it is exact and needs no model;
+ * - yaw and pitch come from MediaPipe's facial transformation matrix
+ *   (column-major, R = Rz·Ry·Rx), with a landmark estimate as fallback.
+ */
+export function poseFromLandmarks(lm, matrix, aspect = 1) {
   if (!lm || !lm.length) return { yaw: 0, pitch: 0, roll: 0 };
   let yaw = Math.asin(clamp01((lm[1].x - (lm[FACE_LEFT].x + lm[FACE_RIGHT].x) / 2) /
     (mathMax1(Math.hypot(lm[FACE_RIGHT].x - lm[FACE_LEFT].x, lm[FACE_RIGHT].y - lm[FACE_LEFT].y)) * 0.7)) * 2 - 1);
@@ -84,17 +91,17 @@ export function poseFromLandmarks(lm, matrix) {
   const noseEye = lm[1].y - eyeY;
   const mouthNoseY = lm[13].y - lm[1].y;
   let pitch = Math.asin(clamp((noseEye / mathMax1(mouthNoseY) - 0.62) / 0.5, -1, 1));
-  let roll = Math.atan2(lm[263].y - lm[33].y, lm[263].x - lm[33].x);
+  // landmarks are normalised per axis: scale x by the frame aspect (w/h)
+  const roll = Math.atan2(lm[263].y - lm[33].y, (lm[263].x - lm[33].x) * aspect);
   if (matrix && matrix.length >= 11) {
-    yaw = Math.atan2(matrix[1], matrix[0]);
-    pitch = Math.asin(clamp(-matrix[2], -1, 1));
-    roll = Math.atan2(matrix[6], matrix[10]);
+    yaw = Math.asin(clamp(-matrix[2], -1, 1));
+    pitch = Math.atan2(matrix[6], matrix[10]);
   }
   return { yaw, pitch, roll };
 }
 
 /** Calcola tutte le metriche da landmark, blendshape e matrice (coordinate raw). */
-export function faceMetrics(lm, categories, matrix) {
+export function faceMetrics(lm, categories, matrix, aspect = 1) {
   if (!lm || !lm.length) {
     return { blink: 0, smile: 0, brow: 0, jawOpen: 0, mNose: 0, pose: { yaw: 0, pitch: 0, roll: 0 }, emotion: 'neutral', earL: 0, earR: 0 };
   }
@@ -114,7 +121,7 @@ export function faceMetrics(lm, categories, matrix) {
     browDown: Math.max(b('browDownLeft'), b('browDownRight')),
     frown: Math.max(b('mouthFrownLeft'), b('mouthFrownRight'))
   });
-  return { blink, smile, brow, jawOpen, mNose, pose: poseFromLandmarks(lm, matrix), emotion, earL, earR };
+  return { blink, smile, brow, jawOpen, mNose, pose: poseFromLandmarks(lm, matrix, aspect), emotion, earL, earR };
 }
 
 /** Box normalizzato del volto con margine, rispettando lo specchio. */
@@ -160,4 +167,86 @@ export function chainOf(index) {
 export function lmToScreen(lm, index, layout, mirror = mirrorEnabled) {
   const x = mirror ? 1 - lm[index].x : lm[index].x;
   return { x: layout.offX + x * layout.drawW, y: layout.offY + lm[index].y * layout.drawH };
+}
+
+/**
+ * Screen-space frame of a face: everything an overlay needs to sit on the
+ * face and turn with it. Mirror-aware (uses lmToScreen).
+ *   x, y    centre between the eyes (landmark 168, nose bridge)
+ *   angle   rotation of the eye line on screen (0 = level)
+ *   ux, uy  unit vector towards the screen-right side of the face
+ *   vx, vy  unit vector pointing down the face (chin side)
+ *   W       face width in px (cheek to cheek, 234 ↔ 454)
+ *   at(a,b) screen point at a·W along u and b·W along v from the centre
+ */
+export function faceFrame(lm, layout, mirror = mirrorEnabled) {
+  if (!lm || !lm[454]) return null;
+  const P = (i) => lmToScreen(lm, i, layout, mirror);
+  const e1 = P(mirror ? 263 : 33);
+  const e2 = P(mirror ? 33 : 263);
+  const angle = Math.atan2(e2.y - e1.y, e2.x - e1.x);
+  const ux = Math.cos(angle), uy = Math.sin(angle);
+  const vx = -uy, vy = ux;
+  const l = P(234), r = P(454);
+  const W = Math.max(8, Math.hypot(l.x - r.x, l.y - r.y));
+  const c = P(168);
+  const top = P(10), chin = P(152);
+  const H = Math.max(8, Math.hypot(top.x - chin.x, top.y - chin.y));
+  return {
+    x: c.x, y: c.y, angle, ux, uy, vx, vy, W, H,
+    at(a, b) { return { x: c.x + (a * ux + b * vx) * W, y: c.y + (a * uy + b * vy) * W }; },
+    P
+  };
+}
+
+/**
+ * One-Euro filter for a landmark array: removes jitter when the face is still
+ * and follows quickly when it moves (Casiez et al. 2012). Pure and tiny.
+ */
+export class LandmarkFilter {
+  constructor({ minCutoff = 1.0, beta = 6, dCutoff = 1.0 } = {}) {
+    Object.assign(this, { minCutoff, beta, dCutoff });
+    this.reset();
+  }
+
+  reset() { this.prev = null; this.speed = 0; this.t = 0; }
+
+  static alpha(cutoff, dt) {
+    const tau = 1 / (2 * Math.PI * cutoff);
+    return 1 / (1 + tau / dt);
+  }
+
+  /** lm: [{x,y,z}], t: seconds. Returns a new filtered array. */
+  filter(lm, t) {
+    if (!lm || !lm.length) { this.reset(); return lm; }
+    if (!this.prev || this.prev.length !== lm.length * 3 || t <= this.t) {
+      this.prev = new Float64Array(lm.length * 3);
+      this.speed = 0;
+      lm.forEach((p, i) => { this.prev[i * 3] = p.x; this.prev[i * 3 + 1] = p.y; this.prev[i * 3 + 2] = p.z || 0; });
+      this.t = t;
+      return lm.map((p) => ({ x: p.x, y: p.y, z: p.z || 0 }));
+    }
+    const dt = Math.min(0.5, Math.max(1e-3, t - this.t));
+    this.t = t;
+    const ad = LandmarkFilter.alpha(this.dCutoff, dt);
+    // One speed for the whole face (scaled by its size) keeps the shape rigid.
+    let speed = 0;
+    for (let i = 0; i < lm.length; i += 1) {
+      speed += Math.hypot(lm[i].x - this.prev[i * 3], lm[i].y - this.prev[i * 3 + 1]);
+    }
+    speed /= lm.length * dt;
+    this.speed += ad * (speed - this.speed);
+    const size = Math.max(1e-3, Math.hypot(lm[234].x - lm[454].x, lm[234].y - lm[454].y));
+    const a = LandmarkFilter.alpha(this.minCutoff + this.beta * (this.speed / size), dt);
+    const out = new Array(lm.length);
+    for (let i = 0; i < lm.length; i += 1) {
+      const src = lm[i];
+      const j = i * 3;
+      this.prev[j] += a * (src.x - this.prev[j]);
+      this.prev[j + 1] += a * (src.y - this.prev[j + 1]);
+      this.prev[j + 2] += a * ((src.z || 0) - this.prev[j + 2]);
+      out[i] = { x: this.prev[j], y: this.prev[j + 1], z: this.prev[j + 2] };
+    }
+    return out;
+  }
 }

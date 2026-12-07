@@ -105,20 +105,24 @@ test.describe('MIRA', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await openCamera(page);
 
-    // A swipe on the viewfinder changes the colour filter. It runs before any
-    // tracking starts: software-rendered headless Chromium blocks input for
-    // a second per frame once a face model runs, which no real swipe survives.
+    // A swipe on the viewfinder moves the one effect carousel. It runs
+    // before any tracking starts: software-rendered headless Chromium blocks
+    // input for a second per frame once a face model runs.
     const box = await page.locator('#touch').boundingBox();
     await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4, { steps: 2 });
     await page.mouse.up();
+    await expect(page.locator('#stackTitle')).not.toHaveText('No effect');
+    await settled(page);
+
+    // Colour filters are effects: picking one replaces the current effect.
+    await page.click('#btnFilters');
+    await expect(page.locator('#browser')).toBeVisible();
+    await expect(page.locator('.cat-pill.on')).toContainText('FILTERS');
+    await page.locator('.fx-tile', { hasText: 'Van Gogh' }).click();
+    await expect(page.locator('#browser')).toBeHidden();
     await expect(page.locator('#stackTitle')).toHaveText('Van Gogh');
-    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4, { steps: 2 });
-    await page.mouse.up();
-    await expect(page.locator('#stackTitle')).toHaveText('Clean camera');
 
     await page.click('#btnBrowse');
     await expect(page.locator('#browser')).toBeVisible();
@@ -127,12 +131,7 @@ test.describe('MIRA', () => {
     await expect(page.locator('#browser')).toBeHidden();
     await settled(page);
     await expect(page.locator('#stackTitle')).toHaveText('Doggo');
-
-    await page.click('#btnFilters');
-    await page.locator('.look-card', { hasText: 'Van Gogh' }).click();
-    await expect(page.locator('#stackTitle')).toHaveText('Doggo + Van Gogh');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#browser')).toBeHidden();
+    await expect(page.locator('#btnFilters')).not.toHaveClass(/\bon\b/);
     await expect(page.locator('body')).toHaveAttribute('data-faces', /[1-9]/, { timeout: 30000 });
     const painted = await page.evaluate(() => {
       const canvas = document.querySelector('#fxCanvas');
@@ -199,22 +198,31 @@ test.describe('MIRA', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a shared link restores the stack and asks before downloading', async ({ page }, testInfo) => {
+  test('a shared link restores the effect and asks before downloading', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'vision-mobile', 'Covered on desktop.');
     test.setTimeout(120000);
+    // A 0.6.0 link stacked lens + look + stickers; it opens as one effect.
     await page.goto(APP + '?lens=cat&look=cyber&stickers=crown&intensity=0.4');
     await page.evaluate(() => caches.delete('mira-models-v1'));
     await page.reload();
     await page.click('#btnStart');
-    await expect(page.locator('#stackTitle')).toHaveText('Kitty + Cyberpunk');
+    await expect(page.locator('#stackTitle')).toHaveText('Kitty');
     await expect(page.locator('#loadPill')).toBeVisible();
     await expect(page.locator('#loadCancel')).toHaveText('Download');
     await page.click('#loadCancel');
     await settled(page);
     await page.click('#stackPill');
     await expect(page.locator('#shareInput')).toHaveValue(/lens=cat/);
-    await expect(page.locator('#shareInput')).toHaveValue(/look=cyber/);
-    await expect(page.locator('#shareInput')).toHaveValue(/stickers=crown/);
+    await expect(page.locator('#shareInput')).not.toHaveValue(/look=|stickers=/);
+    await page.keyboard.press('Escape');
+
+    // Without a lens the look wins, without either the first sticker.
+    await page.goto(APP + '?look=cyber&stickers=crown');
+    await page.click('#btnStart');
+    await expect(page.locator('#stackTitle')).toHaveText('Cyberpunk');
+    await page.goto(APP + '?stickers=crown,glasses');
+    await page.click('#btnStart');
+    await expect(page.locator('#stackTitle')).toHaveText('Crown');
   });
 
   test('phone layout: full-screen camera, controls inside the safe viewport', async ({ page }) => {

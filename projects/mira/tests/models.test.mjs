@@ -66,7 +66,8 @@ test('packs expand dependencies once and pick the SIMD runtime', () => {
 test('every lens maps to known packs; no effect needs nothing', () => {
   for (const lens of LENSES) for (const id of packsFor(lens)) assert.ok(PACKS[id], lens.id + ' -> ' + id);
   assert.deepEqual(packsFor(findLens('none')), []);
-  assert.deepEqual(packsFor(findLens('none'), { stickers: 1 }), ['face']);
+  assert.deepEqual(packsFor(findLens('vangogh')), [], 'colour filters need no model');
+  assert.deepEqual(packsFor(findLens('crown')), ['face'], 'stickers need the face model');
   assert.deepEqual(packsFor(findLens('quack')), ['face', 'props']);
   assert.deepEqual(packsFor(findLens('bloom')), ['face']);
   assert.deepEqual(packsFor(findLens('space')), ['segment']);

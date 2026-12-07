@@ -75,5 +75,7 @@ test('carousel lists every effect once, starting with no effect', () => {
   assert.equal(trackingFor(findLens('none')), 'none');
   assert.equal(trackingFor(findLens('echo')), 'portrait');
   assert.equal(trackingFor(findLens('hexshades')), 'face');
+  assert.equal(trackingFor(findLens('vangogh')), 'none');
+  assert.equal(trackingFor(findLens('crown')), 'face');
   assert.ok(LENSES.filter((l) => l.fresh).length >= 16);
 });

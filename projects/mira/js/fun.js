@@ -10,7 +10,7 @@
  * The pure helpers at the top are covered by tests/fun.test.mjs.
  */
 
-import { lmToScreen, faceBox, boxToScreen, EYE_L, EYE_R } from './metrics.js';
+import { lmToScreen, faceFrame, EYE_L, EYE_R } from './metrics.js';
 
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -175,13 +175,17 @@ export class FunFX {
 
   /** Face effects: called each frame with screen-space helpers. */
   drawFace(ctx, id, { lm, layout, metrics, orig, dt, time, reduced }) {
-    const P = (i) => lmToScreen(lm, i, layout);
-    const left = P(234), right = P(454);
-    const W = Math.hypot(left.x - right.x, left.y - right.y) || 100;
-    const ctxArgs = { ctx, lm, layout, metrics, orig, dt, time, P, W, reduced };
-    // head motion (used by several effects)
-    const roll = metrics.pose ? metrics.pose.roll : 0;
-    const rollSpeed = this.lastRoll == null ? 0 : (roll - this.lastRoll) / Math.max(dt, 1 / 120);
+    const F = faceFrame(lm, layout);
+    if (!F) return;
+    const P = F.P;
+    const W = F.W;
+    const ctxArgs = { ctx, lm, layout, metrics, orig, dt, time, P, W, F, reduced };
+    // head motion (used by several effects), measured on screen
+    const roll = F.angle;
+    let dRoll = this.lastRoll == null ? 0 : roll - this.lastRoll;
+    if (dRoll > Math.PI) dRoll -= Math.PI * 2;
+    if (dRoll < -Math.PI) dRoll += Math.PI * 2;
+    const rollSpeed = dRoll / Math.max(dt, 1 / 120);
     this.lastRoll = roll;
     const nose = P(1);
     const noseSpeed = this.lastNose ? Math.hypot(nose.x - this.lastNose.x, nose.y - this.lastNose.y) / Math.max(dt, 1 / 120) / W : 0;
@@ -257,7 +261,7 @@ export class FunFX {
     }
   }
 
-  bubbleGum({ ctx, metrics, dt, P, W }) {
+  bubbleGum({ ctx, metrics, dt, P, W, F }) {
     const top = P(13), bottom = P(14);
     const mouth = { x: (top.x + bottom.x) / 2, y: (top.y + bottom.y) / 2 };
     const step = stepBubble(this.bubble, metrics.jawOpen || 0, dt, W * 0.62);
@@ -272,7 +276,7 @@ export class FunFX {
     }
     if (this.bubble > 2) {
       const r = this.bubble;
-      const cx = mouth.x, cy = mouth.y + r * 0.55;
+      const cx = mouth.x + F.vx * r * 0.55, cy = mouth.y + F.vy * r * 0.55;
       const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
       g.addColorStop(0, 'rgba(255,214,234,.95)');
       g.addColorStop(0.6, 'rgba(255,128,186,.82)');
@@ -291,7 +295,8 @@ export class FunFX {
       this.pop -= dt;
       const scale = 1 + (0.45 - this.pop) * 1.2;
       ctx.save();
-      ctx.translate(mouth.x, mouth.y - W * 0.1);
+      ctx.translate(mouth.x - F.vx * W * 0.1, mouth.y - F.vy * W * 0.1);
+      ctx.rotate(F.angle);
       ctx.scale(scale, scale);
       ctx.fillStyle = '#ffe14d';
       ctx.strokeStyle = '#1a1a2e';
@@ -338,12 +343,12 @@ export class FunFX {
     }
   }
 
-  brainstorm({ ctx, metrics, dt, P, W, reduced }) {
+  brainstorm({ ctx, metrics, dt, P, W, F, reduced }) {
     const brow = metrics.brow || 0;
     if (brow > 0.45) this.storm = Math.min(1, this.storm + dt * 3);
     else this.storm = Math.max(0, this.storm - dt * 0.8);
     const top = P(10);
-    const cx = top.x, cy = top.y - W * 0.55;
+    const cx = top.x - F.vx * W * 0.55, cy = top.y - F.vy * W * 0.55;
     const w = W * (0.9 + this.storm * 0.35);
     if (this.storm > 0.2) {
       // rain onto the head
@@ -368,7 +373,11 @@ export class FunFX {
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     }
     const bob = Math.sin(performance.now() / 600) * W * 0.02;
-    cloud(ctx, cx, cy + bob, w, this.storm);
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+    ctx.rotate(F.angle * 0.6);
+    cloud(ctx, 0, 0, w, this.storm);
+    ctx.restore();
   }
 
   snowCap({ ctx, dt, P, W, layout, rollSpeed, reduced }) {
@@ -447,41 +456,56 @@ export class FunFX {
     }
   }
 
-  /** Copy a feathered ellipse of the face from `orig` into this.temp. */
-  faceCutout(orig, box, feather = 0.72) {
+  /**
+   * Copy an upright, feathered oval of the face from `orig` into this.temp,
+   * in the face's own frame (so a tilted head is cut out straight).
+   * Returns { canvas, w, h, cx, cy } with w, h in CSS pixels and (cx, cy) the
+   * screen centre of the cut.
+   */
+  faceCutout(orig, F, feather = 0.72) {
     const t = this.temp;
-    const w = Math.max(8, Math.round(box.w));
-    const h = Math.max(8, Math.round(box.h));
-    if (t.width !== w || t.height !== h) { t.width = w; t.height = h; }
+    const top = F.P(10), chin = F.P(152);
+    const cx = (top.x + chin.x) / 2, cy = (top.y + chin.y) / 2;
+    const w = F.W * 1.25;
+    const h = Math.max(F.H * 1.35, w * 1.1);
+    const pw = Math.max(8, Math.round(Math.min(w, 420)));
+    const ph = Math.max(8, Math.round(pw * h / w));
+    if (t.width !== pw || t.height !== ph) { t.width = pw; t.height = ph; }
     const c = t.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'source-over';
-    c.clearRect(0, 0, w, h);
-    c.drawImage(orig, box.x, box.y, box.w, box.h, 0, 0, w, h);
+    c.clearRect(0, 0, pw, ph);
+    c.setTransform(pw / w, 0, 0, ph / h, pw / 2, ph / 2);
+    c.rotate(-F.angle);
+    c.translate(-cx, -cy);
+    c.drawImage(orig, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'destination-in';
     c.save();
-    c.translate(w / 2, h / 2);
-    c.scale(1, h / w);
-    const g = c.createRadialGradient(0, 0, (w / 2) * feather, 0, 0, w / 2);
+    c.translate(pw / 2, ph / 2);
+    c.scale(1, ph / pw);
+    const g = c.createRadialGradient(0, 0, (pw / 2) * feather, 0, 0, pw / 2);
     g.addColorStop(0, 'rgba(0,0,0,1)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g;
-    c.fillRect(-w / 2, -w / 2, w, w);
+    c.fillRect(-pw / 2, -pw / 2, pw, pw);
     c.restore();
     c.globalCompositeOperation = 'source-over';
-    return t;
+    return { canvas: t, w, h, cx, cy };
   }
 
-  bobblehead({ ctx, lm, layout, orig, dt, P, rollSpeed }) {
-    const box = boxToScreen(faceBox(lm), layout);
+  bobblehead({ ctx, orig, dt, P, F, rollSpeed }) {
     const chin = P(152);
     stepSpring(this.spring, clamp(-rollSpeed * 0.05, -0.5, 0.5), dt);
-    const cut = this.faceCutout(orig, { x: box.x, y: box.y, w: box.w, h: box.h });
+    const cut = this.faceCutout(orig, F);
+    // pivot at the chin, in the face frame
+    const lx = (cut.cx - chin.x) * F.ux + (cut.cy - chin.y) * F.uy;
+    const ly = (cut.cx - chin.x) * F.vx + (cut.cy - chin.y) * F.vy;
     ctx.save();
     ctx.translate(chin.x, chin.y);
-    ctx.rotate(this.spring.x + Math.sin(performance.now() / 380) * 0.035);
+    ctx.rotate(F.angle + this.spring.x + Math.sin(performance.now() / 380) * 0.035);
     ctx.scale(1.38, 1.38);
-    ctx.translate(-chin.x, -chin.y);
-    ctx.drawImage(cut, box.x, box.y, box.w, box.h);
+    ctx.drawImage(cut.canvas, lx - cut.w / 2, ly - cut.h / 2, cut.w, cut.h);
     ctx.restore();
   }
 
@@ -520,19 +544,22 @@ export class FunFX {
     void tip;
   }
 
-  jellyFace({ ctx, lm, layout, orig, dt, noseSpeed, time }) {
-    const box = boxToScreen(faceBox(lm), layout);
+  jellyFace({ ctx, orig, F, noseSpeed, time }) {
     this.jelly = this.jelly * 0.92 + clamp(noseSpeed, 0, 4) * 0.08;
-    const amp = box.w * (0.015 + clamp(this.jelly, 0, 2.5) * 0.045);
-    const cut = this.faceCutout(orig, box, 0.8);
+    const cut = this.faceCutout(orig, F, 0.8);
+    const amp = cut.w * (0.015 + clamp(this.jelly, 0, 2.5) * 0.045);
     const slices = 36;
-    const sh = box.h / slices;
+    const sh = cut.h / slices;
+    const ph = cut.canvas.height / slices;
+    ctx.save();
+    ctx.translate(cut.cx, cut.cy);
+    ctx.rotate(F.angle);
     for (let i = 0; i < slices; i += 1) {
       const offset = Math.sin(i * 0.5 + time * 9) * amp;
-      ctx.drawImage(cut, 0, (i * cut.height) / slices, cut.width, cut.height / slices + 1,
-        box.x + offset, box.y + i * sh, box.w, sh + 1);
+      ctx.drawImage(cut.canvas, 0, i * ph, cut.canvas.width, ph + 1,
+        -cut.w / 2 + offset, -cut.h / 2 + i * sh, cut.w, sh + 1);
     }
-    void dt;
+    ctx.restore();
   }
 
   /* ── scenes (selfie mask) ──────────────────────────────────────────── */

@@ -10,21 +10,21 @@
  */
 
 import {
-  M68, CHAINS, faceMetrics, faceBox, boxToScreen, lmToScreen, setMirror
+  M68, CHAINS, faceMetrics, faceBox, boxToScreen, lmToScreen, setMirror, faceFrame, LandmarkFilter
 } from './metrics.js';
 import {
-  CATEGORIES, LENSES, STICKERS, findLens, findSticker, carouselLenses, packsFor, trackingFor
+  CATEGORIES, LENSES, findLens, carouselLenses, packsFor, trackingFor, lookOf
 } from './lenses.js';
 import { applyLens, reactionOf, lensFilter } from './effects.js';
 import { drawStickers, hitSticker, dragSticker, normalizeOffsets } from './props.js';
 import { ReactionSystem } from './reactions.js';
-import { LOOKS, findLook, nextLook } from './looks.js';
+import { findLook } from './looks.js';
 import { LookEngine } from './look-engine.js';
 import { SnackAttack } from './game.js';
 import {
   SKIN_POINTS, HAIR_POINTS, averageColor, classifySeason, smileScore, smileLabel, describePose
 } from './scan.js';
-import { parseRecipe, recipeUrl, stackTitle } from './stack.js';
+import { parseRecipe, recipeUrl, stackTitle, effectFrom } from './stack.js';
 import { ModelManager, PACKS, FILES, formatBytes } from './models.js';
 import { createFace, createHands, createSegmenter } from './vision.js';
 import { PropRenderer, propPose } from './mesh3d.js';
@@ -53,11 +53,12 @@ const ITEMS = carouselLenses();
 const FUN_SOURCE = new Set(['bobble', 'nose', 'jelly']);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const FACE_GRACE_MS = 260;
+const TEST_HOOKS = typeof window !== 'undefined' && (window.__MIRA_TEST__ || /[?&]debug=1\b/.test(location.search));
+
 const S = {
   lens: 'none',
-  look: 'none',
   lookIntensity: 1,
-  stickers: new Set(),
   offsets: {},
   mirror: true,
   facing: 'user',
@@ -85,6 +86,9 @@ const S = {
   fps: 0,
   fpsAt: 0,
   lastLM: null,
+  faceList: [],
+  faceLostAt: 0,
+  metricsOverride: null,
   lastMetrics: null,
   lastBS: null,
   lastMatrix: null,
@@ -232,7 +236,28 @@ function showError(message) {
   $('err').classList.add('on');
 }
 
+/**
+ * True when the video has a decoded frame with a size. While the camera is
+ * switching the element briefly reports 0 x 0, and a 0 x 0 frame puts the
+ * MediaPipe graphs into a permanent error state ("ROI width and height must
+ * be > 0"), so tracking never came back after a flip. Detectors only run on
+ * frames that pass this check.
+ */
+function videoFrameReady() {
+  return !S.switchingCamera && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0;
+}
+
 async function startCamera(silent = false) {
+  S.switchingCamera = true;
+  try {
+    return await openCameraStream(silent);
+  } finally {
+    S.switchingCamera = false;
+    S.lastDetect = 0;
+  }
+}
+
+async function openCameraStream(silent) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     if (!silent) showError('This browser does not expose a camera API. MIRA needs HTTPS or localhost, plus a browser with getUserMedia support.');
     return false;
@@ -291,8 +316,8 @@ async function flipCamera() {
     return;
   }
   saveSettings();
-  if (props3d) props3d.reset();
-  funfx.reset();
+  applyMirror();
+  resetTracking();
   showHint(S.facing === 'user' ? 'Front camera' : 'Rear camera', { ms: 1200 });
 }
 
@@ -331,7 +356,7 @@ function updatePortraitMask(mask) {
 }
 
 function segmentPortrait(now) {
-  if (!S.portraitReady || portraitBusy || !video.readyState) return;
+  if (!S.portraitReady || portraitBusy || !videoFrameReady()) return;
   if (now - S.lastPortrait < 1000 / 10) return;
   S.lastPortrait = now;
   portraitBusy = true;
@@ -360,8 +385,8 @@ function initLookEngine() {
     }
     S.lookReady = true;
     lookCanvas.classList.add('ready');
-    lookEngine.setStyle(S.look, false);
-    lookEngine.setIntensity(S.lookIntensity);
+    lookEngine.setStyle(lookOf(findLens(S.lens)), false);
+    lookEngine.setIntensity(findLens(S.lens).kind === 'filter' ? S.lookIntensity : 1);
     return true;
   } catch (error) {
     console.error('[MIRA] WebGL look engine failed', error);
@@ -383,7 +408,7 @@ function drawSourceToOrig() {
   const L = layout();
   octx.save();
   octx.filter = lensFilter(findLens(S.lens));
-  if (S.mirror) {
+  if (viewMirrored()) {
     octx.translate(orig.width, 0);
     octx.scale(-1, 1);
   }
@@ -724,10 +749,10 @@ function handleGameEvents(events) {
       let anchor = null;
       if (S.gameInput === 'hand' && S.lastHands && S.lastHands.length) {
         const hand = primaryHand(S.lastHands).hand;
-        const tip = handPoint(hand, 8, S.mirror);
+        const tip = handPoint(hand, 8, viewMirrored());
         if (tip) anchor = { cx: L.offX + tip.x * L.drawW, cy: L.offY + tip.y * L.drawH };
       } else if (S.lastLM) {
-        const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, S.mirror);
+        const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, viewMirrored());
         anchor = { cx: L.offX + mouth.x * L.drawW, cy: L.offY + mouth.y * L.drawH };
       }
       if (anchor) reactions.spawn('sparkles', { ...anchor, w: L.drawW * 0.12, h: L.drawH * 0.12 }, 4);
@@ -763,10 +788,10 @@ function drawGame(ctx) {
   let target = null;
   if (S.gameInput === 'hand' && S.lastHands && S.lastHands.length) {
     const hand = primaryHand(S.lastHands).hand;
-    const tip = handPoint(hand, 8, S.mirror);
+    const tip = handPoint(hand, 8, viewMirrored());
     if (tip) target = { x: L.offX + tip.x * L.drawW, y: L.offY + tip.y * L.drawH, r: L.drawW * 0.06 };
   } else if (S.gameInput !== 'hand' && S.lastLM) {
-    const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, S.mirror);
+    const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, viewMirrored());
     if (mouth) target = { x: L.offX + mouth.x * L.drawW, y: L.offY + mouth.y * L.drawH, r: L.drawW * 0.075 };
   }
   if (target) {
@@ -835,7 +860,7 @@ function updateAirDraw() {
     S.lastAirTip = null;
     return;
   }
-  const tipScreen = handLandmarkToScreen(hand, 8, layout(), S.mirror);
+  const tipScreen = handLandmarkToScreen(hand, 8, layout(), viewMirrored());
   if (!tipScreen) return;
   const tip = { x: tipScreen.x / Math.max(1, innerWidth), y: tipScreen.y / Math.max(1, innerHeight) };
   const pinching = isPinching(hand);
@@ -861,13 +886,13 @@ function drawHandSkeleton(ctx, hand, primary = false) {
   ctx.shadowColor = ctx.strokeStyle;
   ctx.shadowBlur = 7;
   for (const [a, b] of HAND_CONNECTIONS) {
-    const pa = handLandmarkToScreen(hand, a, L, S.mirror);
-    const pb = handLandmarkToScreen(hand, b, L, S.mirror);
+    const pa = handLandmarkToScreen(hand, a, L, viewMirrored());
+    const pb = handLandmarkToScreen(hand, b, L, viewMirrored());
     if (!pa || !pb) continue;
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   for (const index of [0, 4, 8, 12, 16, 20]) {
-    const point = handLandmarkToScreen(hand, index, L, S.mirror);
+    const point = handLandmarkToScreen(hand, index, L, viewMirrored());
     if (!point) continue;
     ctx.fillStyle = primary ? 'rgba(238,240,255,.8)' : 'rgba(178,141,255,.45)';
     ctx.beginPath(); ctx.arc(point.x, point.y, primary ? 2.6 : 1.8, 0, Math.PI * 2); ctx.fill();
@@ -897,7 +922,7 @@ function drawPuppetLens(ctx) {
   for (let index = 0; index < Math.min(2, hands.length); index += 1) {
     const lm = hands[index];
     const screen = lm.map((_, i) => {
-      const mapped = handLandmarkToScreen(lm, i, L, S.mirror);
+      const mapped = handLandmarkToScreen(lm, i, L, viewMirrored());
       mapped.z = (lm[i].z || 0) * L.drawW;
       return mapped;
     });
@@ -932,7 +957,7 @@ function drawNails(ctx) {
       label,
       facing: handFacing(lm, [{ categoryName: label }]),
       points: lm.map((point, i) => {
-        const mapped = handLandmarkToScreen(lm, i, L, S.mirror);
+        const mapped = handLandmarkToScreen(lm, i, L, viewMirrored());
         mapped.z = (point.z || 0) * L.drawW;
         return mapped;
       })
@@ -982,30 +1007,84 @@ function drawAuraBackground(ctx, w, h) {
   ctx.restore();
 }
 
-function ingest(result) {
-  const faces = (result && result.faceLandmarks) || [];
+const lmFilters = [new LandmarkFilter(), new LandmarkFilter()];
+let faceSlots = []; // previous centre/size per filter slot
+let primarySlot = 0;
+
+function faceSize(lm) { return Math.hypot(lm[234].x - lm[454].x, lm[234].y - lm[454].y); }
+
+function clearFaces() {
+  S.lastLM = null;
+  S.lastMetrics = null;
+  S.lastBS = null;
+  S.lastMatrix = null;
+  S.faceList = [];
+  faceSlots = [];
+  lmFilters.forEach((filter) => filter.reset());
+  if (props3d) props3d.reset();
+}
+
+/**
+ * Take a FaceLandmarker result. Each face keeps its own One-Euro filter slot
+ * (matched to the nearest face of the previous frame), so two faces never
+ * swap smoothing state. The primary face (used by stateful effects) is the
+ * biggest, with hysteresis so it does not flicker between similar faces.
+ * A face lost for less than FACE_GRACE_MS keeps its last pose (no blink).
+ */
+function ingest(result, now = performance.now()) {
+  const faces = ((result && result.faceLandmarks) || []).slice(0, 2);
   S.faces = faces.length;
   if (!faces.length) {
-    S.lastLM = null;
-    S.lastMetrics = null;
-    S.lastBS = null;
-    S.lastMatrix = null;
+    if (!S.faceLostAt) S.faceLostAt = now;
+    if (now - S.faceLostAt > FACE_GRACE_MS) clearFaces();
     return;
   }
-  const sizes = faces.map((lm) => Math.hypot(lm[234].x - lm[454].x, lm[234].y - lm[454].y));
-  let primary = 0;
-  for (let i = 1; i < sizes.length; i += 1) if (sizes[i] > sizes[primary]) primary = i;
-  const lm = faces[primary];
-  const categories = result.faceBlendshapes && result.faceBlendshapes[primary]
-    ? result.faceBlendshapes[primary].categories : null;
-  const matrix = result.facialTransformationMatrixes && result.facialTransformationMatrixes[primary]
-    ? result.facialTransformationMatrixes[primary].data : null;
-  const metrics = faceMetrics(lm, categories, matrix);
-  S.lastLM = lm;
-  S.lastBS = categories;
-  S.lastMetrics = metrics;
-  S.lastMatrix = matrix;
-  if (metrics.blink > 0.55 && performance.now() - S.lastBlink > 350) {
+  S.faceLostAt = 0;
+  const centres = faces.map((lm) => ({ x: (lm[234].x + lm[454].x) / 2, y: (lm[234].y + lm[454].y) / 2, size: faceSize(lm) }));
+  // greedy nearest-slot matching
+  const slotOf = new Array(faces.length).fill(-1);
+  const used = new Set();
+  centres.forEach((c, i) => {
+    let best = -1, bestD = Infinity;
+    faceSlots.forEach((prev, slot) => {
+      if (!prev || used.has(slot)) return;
+      const d = Math.hypot(prev.x - c.x, prev.y - c.y);
+      if (d < bestD && d < Math.max(prev.size, c.size) * 1.5) { best = slot; bestD = d; }
+    });
+    if (best >= 0) { slotOf[i] = best; used.add(best); }
+  });
+  slotOf.forEach((slot, i) => {
+    if (slot >= 0) return;
+    const free = [0, 1].find((n) => !used.has(n));
+    slotOf[i] = free; used.add(free);
+    lmFilters[free].reset();
+  });
+  const nextSlots = [];
+  slotOf.forEach((slot, i) => { nextSlots[slot] = centres[i]; });
+  [0, 1].forEach((slot) => { if (!used.has(slot)) lmFilters[slot].reset(); });
+  faceSlots = nextSlots;
+
+  let biggest = 0;
+  for (let i = 1; i < faces.length; i += 1) if (centres[i].size > centres[biggest].size) biggest = i;
+  const keep = slotOf.indexOf(primarySlot);
+  const primary = keep >= 0 && centres[keep].size >= centres[biggest].size * 0.85 ? keep : biggest;
+  primarySlot = slotOf[primary];
+
+  const t = now / 1000;
+  S.faceList = faces.map((raw, i) => {
+    const categories = result.faceBlendshapes && result.faceBlendshapes[i] ? result.faceBlendshapes[i].categories : null;
+    const matrix = result.facialTransformationMatrixes && result.facialTransformationMatrixes[i]
+      ? result.facialTransformationMatrixes[i].data : null;
+    const metrics = faceMetrics(raw, categories, matrix, VW && VH ? VW / VH : 1);
+    if (S.metricsOverride) Object.assign(metrics, S.metricsOverride);
+    return { lm: lmFilters[slotOf[i]].filter(raw, t), raw, metrics, matrix, categories, primary: i === primary };
+  });
+  const main = S.faceList[primary];
+  S.lastLM = main.lm;
+  S.lastBS = main.categories;
+  S.lastMetrics = main.metrics;
+  S.lastMatrix = main.matrix;
+  if (main.metrics.blink > 0.55 && performance.now() - S.lastBlink > 350) {
     S.blinkCount += 1;
     S.lastBlink = performance.now();
   }
@@ -1153,8 +1232,8 @@ function saveNeural() {
 
 function readSettings() {
   const saved = loadJSON(SETTINGS_KEY, {});
-  S.lens = findLens(saved.lens || 'none').id;
-  S.look = findLook(saved.look || 'none').id;
+  // 0.6.0 stored a lens, a look and stickers; keep the one effect that wins.
+  S.lens = effectFrom({ lens: saved.lens, look: saved.look, stickers: saved.stickers });
   S.lookIntensity = Math.max(0, Math.min(1, Number(saved.lookIntensity ?? 1)));
   S.mirror = saved.mirror !== false;
   S.facing = saved.facing === 'environment' ? 'environment' : 'user';
@@ -1167,7 +1246,6 @@ function readSettings() {
   S.nailPreset = PRESETS.some((preset) => preset.id === saved.nailPreset) ? saved.nailPreset : 'neon';
   S.puppetCharacter = CHARACTERS.some((character) => character.id === saved.puppetCharacter) ? saved.puppetCharacter : 'sock';
   S.gameInput = saved.gameInput === 'hand' ? 'hand' : 'mouth';
-  S.stickers = new Set(Array.isArray(saved.stickers) ? saved.stickers.filter((id) => findSticker(id)) : []);
   S.offsets = normalizeOffsets(saved.offsets);
 
   const params = new URLSearchParams(location.search);
@@ -1175,20 +1253,17 @@ function readSettings() {
   if (recipeKeys.some((key) => params.has(key))) {
     const recipe = parseRecipe(params);
     S.lens = recipe.lens;
-    S.look = recipe.look;
     S.lookIntensity = recipe.intensity;
     S.mirror = recipe.mirror;
-    S.stickers = new Set(recipe.stickers);
   }
   const lens = findLens(S.lens);
   if (CATEGORIES.some((c) => c.id === lens.category) && lens.id !== 'none') S.browserCategory = lens.category;
-  setMirror(S.mirror);
+  setMirror(viewMirrored());
 }
 
 function saveSettings() {
   saveJSON(SETTINGS_KEY, {
     lens: S.lens,
-    look: S.look,
     lookIntensity: S.lookIntensity,
     mirror: S.mirror,
     facing: S.facing,
@@ -1201,13 +1276,12 @@ function saveSettings() {
     nailPreset: S.nailPreset,
     puppetCharacter: S.puppetCharacter,
     gameInput: S.gameInput,
-    stickers: [...S.stickers],
     offsets: S.offsets
   });
 }
 
 function currentRecipe() {
-  return { lens: S.lens, look: S.look, intensity: S.lookIntensity, stickers: [...S.stickers], mirror: S.mirror };
+  return { lens: S.lens, intensity: S.lookIntensity, mirror: S.mirror };
 }
 
 function shareUrl() {
@@ -1258,10 +1332,19 @@ function setZoom(value, announce = true) {
   if (announce && S.zoom <= 1.01) pill.hidden = true;
 }
 
+/**
+ * The view is mirrored only for the front camera (and only if the user keeps
+ * "Mirror selfie view" on). The rear camera always shows the scene as it is.
+ */
+function viewMirrored() {
+  return S.mirror && S.facing !== 'environment';
+}
+
 function applyMirror() {
-  video.classList.toggle('mirrored', S.mirror);
-  lookCanvas.classList.toggle('mirrored', S.mirror);
-  setMirror(S.mirror);
+  const mirrored = viewMirrored();
+  video.classList.toggle('mirrored', mirrored);
+  lookCanvas.classList.toggle('mirrored', mirrored);
+  setMirror(mirrored);
   $('chkMirror').checked = S.mirror;
 }
 
@@ -1333,7 +1416,7 @@ function instantiate(id, files) {
 }
 
 function currentPacks(lens = findLens(S.lens)) {
-  return packsFor(lens, { stickers: S.stickers.size, handGame: isHandGame() });
+  return packsFor(lens, { handGame: isHandGame() });
 }
 
 function packLabel(ids) {
@@ -1472,7 +1555,7 @@ function onLoadButton() {
 function refreshBadges() {
   [...$('carousel').children].forEach((button) => {
     const lens = findLens(button.dataset.id);
-    const missing = models.missingBytes(packsFor(lens, { stickers: S.stickers.size })) > 0;
+    const missing = models.missingBytes(packsFor(lens)) > 0;
     const badge = button.querySelector('.badge');
     if (badge) badge.hidden = !missing;
   });
@@ -1500,11 +1583,11 @@ function renderPackList() {
 /* ── look engine and tracking ────────────────────────────────── */
 
 function trackingNow() {
-  return trackingFor(findLens(S.lens), { stickers: S.stickers.size, handGame: isHandGame() });
+  return trackingFor(findLens(S.lens), { handGame: isHandGame() });
 }
 
 function trackingOf(lens = findLens(S.lens)) {
-  return trackingFor(lens, { stickers: S.stickers.size });
+  return trackingFor(lens);
 }
 
 function modeOf(lens = findLens(S.lens)) {
@@ -1567,9 +1650,9 @@ function markCenter(index) {
 
 function updateEffectLabel(lens = findLens(S.lens)) {
   $('effectName').textContent = lens.name;
-  const bytes = models.missingBytes(packsFor(lens, { stickers: S.stickers.size }));
+  const bytes = models.missingBytes(packsFor(lens));
   const meta = $('effectMeta');
-  if (lens.id === 'none') meta.textContent = S.look !== 'none' ? 'Filter: ' + findLook(S.look).name : 'Swipe to pick an effect';
+  if (lens.id === 'none') meta.textContent = 'Swipe to pick an effect';
   else if (bytes > 0) meta.textContent = '↓ ' + formatBytes(bytes) + ' on first use';
   else meta.textContent = lens.hint || '';
 }
@@ -1613,6 +1696,10 @@ function buildCarousel() {
       button.appendChild(img);
     } else {
       button.append(lens.emoji);
+    }
+    if (lens.kind === 'filter') {
+      button.classList.add('filter');
+      button.style.setProperty('--fx-swatch', lens.gradient);
     }
     const badge = document.createElement('span');
     badge.className = 'badge';
@@ -1718,6 +1805,7 @@ function buildBrowserCategories() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'cat-pill' + (category.id === S.browserCategory ? ' on' : '');
+    button.dataset.category = category.id;
     button.textContent = category.emoji + ' ' + category.label;
     button.setAttribute('aria-pressed', category.id === S.browserCategory ? 'true' : 'false');
     button.addEventListener('click', () => {
@@ -1732,19 +1820,22 @@ function buildBrowserCategories() {
 function buildBrowserGrid() {
   const holder = $('fxGrid');
   holder.innerHTML = '';
-  LENSES.filter((lens) => lens.category === S.browserCategory).forEach((lens) => {
+  const list = [findLens('none'), ...LENSES.filter((lens) => lens.category === S.browserCategory)];
+  list.forEach((lens) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'fx-tile' + (lens.id === S.lens ? ' on' : '');
+    button.className = 'fx-tile' + (lens.id === S.lens ? ' on' : '') + (lens.kind === 'filter' ? ' filter' : '') + (lens.id === 'none' ? ' none' : '');
+    button.dataset.id = lens.id;
     button.setAttribute('aria-pressed', lens.id === S.lens ? 'true' : 'false');
     const face = document.createElement('span');
     face.className = 'fx-face';
+    if (lens.kind === 'filter') face.style.setProperty('--fx-swatch', lens.gradient);
     if (lens.thumb) {
       const img = document.createElement('img');
       img.src = lens.thumb;
       img.alt = '';
       face.appendChild(img);
-    } else face.textContent = lens.emoji;
+    } else face.textContent = lens.id === 'none' ? '' : lens.emoji;
     const name = document.createElement('span');
     name.textContent = lens.name;
     const meta = document.createElement('small');
@@ -1759,72 +1850,15 @@ function buildBrowserGrid() {
   });
 }
 
-function buildLooks() {
-  const holder = $('lookGrid');
-  holder.innerHTML = '';
-  LOOKS.forEach((look) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'look-card' + (look.id === S.look ? ' on' : '');
-    button.setAttribute('aria-pressed', look.id === S.look ? 'true' : 'false');
-    button.style.setProperty('--look-gradient', look.gradient);
-    button.title = look.note;
-    const thumb = document.createElement('span');
-    thumb.className = 'look-thumb';
-    thumb.textContent = look.icon;
-    const name = document.createElement('span');
-    name.className = 'look-name';
-    name.textContent = look.name;
-    button.append(thumb, name);
-    button.addEventListener('click', () => setLook(look.id, true));
-    holder.appendChild(button);
-  });
-}
-
-function buildStickerTray() {
-  const holder = $('stickerTray');
-  holder.innerHTML = '';
-  STICKERS.forEach((sticker) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'sticker' + (S.stickers.has(sticker.id) ? ' on' : '');
-    button.title = sticker.name;
-    button.setAttribute('aria-label', sticker.name);
-    button.setAttribute('aria-pressed', S.stickers.has(sticker.id) ? 'true' : 'false');
-    button.textContent = sticker.emoji;
-    button.addEventListener('click', () => {
-      if (S.stickers.has(sticker.id)) S.stickers.delete(sticker.id);
-      else S.stickers.add(sticker.id);
-      button.classList.toggle('on', S.stickers.has(sticker.id));
-      button.setAttribute('aria-pressed', S.stickers.has(sticker.id) ? 'true' : 'false');
-      updateStackUI();
-      saveSettings();
-      ensureEffect({ auto: true });
-    });
-    holder.appendChild(button);
-  });
-}
-
-function setBrowserTab(tab) {
-  S.browserTab = tab;
-  document.querySelectorAll('#browser [data-tab]').forEach((button) => {
-    const on = button.dataset.tab === tab;
-    button.classList.toggle('on', on);
-    button.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
-  document.querySelectorAll('#browser [data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab; });
-  $('browserTitle').textContent = tab === 'filters' ? 'Colour filters' : tab === 'stickers' ? 'Stickers' : 'Effects';
-}
-
-function openBrowser(tab = 'effects') {
+function openBrowser(category) {
   const lens = findLens(S.lens);
-  if (lens.id !== 'none' && CATEGORIES.some((c) => c.id === lens.category)) S.browserCategory = lens.category;
+  if (category) S.browserCategory = category;
+  else if (lens.id !== 'none' && CATEGORIES.some((c) => c.id === lens.category)) S.browserCategory = lens.category;
   buildBrowserCategories();
   buildBrowserGrid();
-  buildLooks();
-  buildStickerTray();
-  setBrowserTab(tab);
   openSheet('browser');
+  const pill = $('catRow').querySelector('.cat-pill.on');
+  if (pill && pill.scrollIntoView) pill.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 /* ── sheets and modals ───────────────────────────────────────── */
@@ -1860,7 +1894,9 @@ function updateHandTray() {
   const lensId = findLens(S.lens).id;
   const nails = lensId === 'nails';
   const puppet = lensId === 'puppet';
-  $('tray').classList.toggle('on', hands);
+  const filter = findLens(S.lens).kind === 'filter';
+  $('tray').classList.toggle('on', hands || filter);
+  $('filterTray').classList.toggle('on', filter);
   $('handTray').classList.toggle('on', hands);
   $('handTray').classList.toggle('nails', nails);
   $('handTray').classList.toggle('puppet', puppet);
@@ -1884,10 +1920,12 @@ function updatePortraitTray() { /* status lives in the load pill and the hint */
 /* ── selection ───────────────────────────────────────────────── */
 
 function updateStackUI() {
+  const lens = findLens(S.lens);
   const title = stackTitle(currentRecipe());
   $('stackTitle').textContent = title;
   $('stackPill').title = 'Share this effect link: ' + title;
-  $('filterName').textContent = findLook(S.look).name;
+  $('filterName').textContent = lens.kind === 'filter' ? lens.name : 'Filters';
+  $('btnFilters').classList.toggle('on', lens.kind === 'filter');
   updateEffectLabel();
 }
 
@@ -1896,78 +1934,105 @@ function updateModeUI() {
   $('scanPanel').classList.toggle('on', mode === 'scan' && S.running);
   $('gamePanel').classList.toggle('on', mode === 'play' && S.running);
   document.body.dataset.mode = mode;
-  if (mode !== 'play' && S.game && S.game.running) S.game.running = false;
   if (mode === 'play') { ensureGame(); updateGameHud(); updateGameInputUI(); }
 }
 
 function resetTracking() {
-  S.lastLM = null;
-  S.lastMetrics = null;
-  S.lastMatrix = null;
+  clearFaces();
+  S.faces = 0;
+  S.faceLostAt = 0;
   S.lastHands = null;
   S.lastHandedness = null;
   S.lastAirTip = null;
-  S.faces = 0;
   if (S.airActive) air.end();
   S.airActive = false;
   S.lastDetect = 0;
   funfx.reset();
+}
+
+/**
+ * Remove and release everything the previous effect left behind: colour
+ * filter, CSS filter, particles, trails, 3D pose, drawings, rigs, the game,
+ * the scan result, the portrait mask, sticker drags and any hint. Called on
+ * every effect change, so exactly one effect is ever on screen.
+ */
+function teardownEffect(previous, next) {
+  if (previous.kind === 'filter' && next.kind !== 'filter' && S.lookReady) lookEngine.setStyle('none', false);
+  video.style.filter = 'none';
+  lookCanvas.style.filter = 'none';
+  fctx.clearRect(0, 0, innerWidth, innerHeight);
+  hctx.clearRect(0, 0, innerWidth, innerHeight);
+  reactions.clear();
+  funfx.reset();
   if (props3d) props3d.reset();
+  if (S.airActive) air.end();
+  S.airActive = false;
+  air.clear();
+  S.lastAirTip = null;
+  S.puppetRigs = [];
+  S.puppetGestures = [];
+  nailRenderer.clear();
+  if (S.game) { S.game.running = false; S.game = null; }
+  S.palette = null;
+  $('paletteResult').innerHTML = '';
+  $('btnStyleCard').disabled = true;
+  portraitMask = null;
+  portraitMaskW = 0;
+  portraitMaskH = 0;
+  S.portraitCoverage = 0;
+  maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+  portraitCtx.clearRect(0, 0, portraitCanvas.width, portraitCanvas.height);
+  personCtx.clearRect(0, 0, personCanvas.width, personCanvas.height);
+  stickerDrag.end();
+  showHint('');
+}
+
+/** Apply the parts of the new effect that are not drawn per frame. */
+function setupEffect(lens) {
+  if (S.lookReady) {
+    lookEngine.setStyle(lookOf(lens), lens.kind === 'filter');
+    lookEngine.setIntensity(lens.kind === 'filter' ? S.lookIntensity : 1);
+    lookEngine.setSplit(1);
+  }
+  updateLensFilter();
 }
 
 function selectLens(id, { auto = true, fromCarousel = false } = {}) {
+  const previous = findLens(S.lens);
+  const next = findLens(id);
   const previousTracking = trackingNow();
-  if (S.airActive) { air.end(); S.airActive = false; }
-  S.lens = findLens(id).id;
-  const lens = findLens(S.lens);
+  if (previous.id !== next.id) teardownEffect(previous, next);
+  S.lens = next.id;
   if (previousTracking !== trackingNow()) resetTracking();
-  else funfx.reset();
-  updateLensFilter();
+  setupEffect(next);
   updateStackUI();
   updateHandTray();
+  updateFilterTray();
   updateModeUI();
   saveSettings();
   if (!fromCarousel) scrollToIndex(indexOfLens(S.lens), true);
   else markCenter(indexOfLens(S.lens));
-  const missing = currentPacks(lens).filter((packId) => !packReady(packId));
-  if (!missing.length && lens.hint && S.running) showHint(lens.hint);
+  const missing = currentPacks(next).filter((packId) => !packReady(packId));
+  if (!missing.length && next.hint && S.running && next.id !== 'none') showHint(next.hint);
   ensureEffect({ auto });
 }
 
-function setLens(id, announce = false) { selectLens(id, { auto: true }); if (announce) showHint(findLens(id).name); }
-
-function setLook(id, announce = false) {
-  S.look = findLook(id).id;
-  if (S.lookReady) lookEngine.setStyle(S.look, true);
-  [...$('lookGrid').children].forEach((child, index) => {
-    const on = LOOKS[index] && LOOKS[index].id === S.look;
-    child.classList.toggle('on', on);
-    child.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-  updateStackUI();
-  saveSettings();
-  if (announce) showHint(findLook(S.look).icon + ' ' + findLook(S.look).name, { big: true, ms: 1200 });
-  if (announce && !S.lookReady) toast('Colour filters need WebGL, which this browser does not offer', 'warn');
+function updateFilterTray() {
+  const lens = findLens(S.lens);
+  if (lens.kind !== 'filter') return;
+  $('filterTrayName').textContent = lens.emoji + ' ' + lens.name;
+  $('filterTrayNote').textContent = lens.hint || '';
+  $('lookIntensity').value = String(Math.round(S.lookIntensity * 100));
+  $('lookIntensityVal').textContent = Math.round(S.lookIntensity * 100) + '%';
 }
 
 function setIntensity(value, announce = false) {
   S.lookIntensity = Math.max(0, Math.min(1, Number(value) / 100));
   $('lookIntensity').value = String(Math.round(S.lookIntensity * 100));
   $('lookIntensityVal').textContent = Math.round(S.lookIntensity * 100) + '%';
-  if (S.lookReady) lookEngine.setIntensity(S.lookIntensity);
+  if (S.lookReady && findLens(S.lens).kind === 'filter') lookEngine.setIntensity(S.lookIntensity);
   saveSettings();
   if (announce) toast('Filter intensity ' + Math.round(S.lookIntensity * 100) + '%');
-}
-
-function clearStack() {
-  S.look = 'none';
-  S.lookIntensity = 1;
-  S.stickers.clear();
-  if (S.lookReady) { lookEngine.setStyle('none', true); lookEngine.setIntensity(1); }
-  setIntensity(100);
-  buildStickerTray();
-  buildLooks();
-  selectLens('none');
 }
 
 /* ── capture: timer, flash, preview, save and share ──────────── */
@@ -2011,7 +2076,7 @@ function composeCanvas(scale = 1.5) {
   const k = canvas.width / innerWidth;
   ctx.save();
   ctx.filter = lensFilter(findLens(S.lens));
-  if (S.mirror) {
+  if (viewMirrored()) {
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
   }
@@ -2236,7 +2301,7 @@ function drawPersonCutout() {
   personCtx.globalCompositeOperation = 'source-over';
   personCtx.clearRect(0, 0, w, h);
   personCtx.save();
-  if (S.mirror) { personCtx.translate(w, 0); personCtx.scale(-1, 1); }
+  if (viewMirrored()) { personCtx.translate(w, 0); personCtx.scale(-1, 1); }
   personCtx.drawImage(video, L.offX * k, L.offY * k, L.drawW * k, L.drawH * k);
   personCtx.globalCompositeOperation = 'destination-in';
   personCtx.drawImage(maskCanvas, L.offX * k, L.offY * k, L.drawW * k, L.drawH * k);
@@ -2263,7 +2328,7 @@ function drawPortraitOverlay(ctx, now) {
       const k = bw / Math.max(1, innerWidth);
       blurCtx.clearRect(0, 0, bw, bh);
       blurCtx.save();
-      if (S.mirror) { blurCtx.translate(bw, 0); blurCtx.scale(-1, 1); }
+      if (viewMirrored()) { blurCtx.translate(bw, 0); blurCtx.scale(-1, 1); }
       blurCtx.drawImage(video, L.offX * k, L.offY * k, L.drawW * k, L.drawH * k);
       blurCtx.restore();
       p.drawImage(blurCanvas, 0, 0, w, h);
@@ -2277,7 +2342,7 @@ function drawPortraitOverlay(ctx, now) {
     p.globalAlpha = mode === 'comic' ? 0.95 : 0.5;
     p.shadowColor = mode === 'comic' ? '#ffffff' : '#7de9ff';
     p.shadowBlur = Math.max(10, w * (mode === 'comic' ? 0.02 : 0.035));
-    if (S.mirror) { p.translate(w, 0); p.scale(-1, 1); }
+    if (viewMirrored()) { p.translate(w, 0); p.scale(-1, 1); }
     p.drawImage(maskCanvas, L.offX, L.offY, L.drawW, L.drawH);
     p.restore();
   } else {
@@ -2287,14 +2352,14 @@ function drawPortraitOverlay(ctx, now) {
     p.globalAlpha = 0.55;
     p.shadowColor = '#3ee6ff';
     p.shadowBlur = Math.max(12, w * 0.045);
-    if (S.mirror) { p.translate(w, 0); p.scale(-1, 1); }
+    if (viewMirrored()) { p.translate(w, 0); p.scale(-1, 1); }
     p.drawImage(maskCanvas, L.offX, L.offY, L.drawW, L.drawH);
     p.restore();
   }
 
   p.save();
   p.globalCompositeOperation = 'destination-out';
-  if (S.mirror) { p.translate(w, 0); p.scale(-1, 1); }
+  if (viewMirrored()) { p.translate(w, 0); p.scale(-1, 1); }
   p.drawImage(maskCanvas, L.offX, L.offY, L.drawW, L.drawH);
   p.restore();
 
@@ -2305,16 +2370,19 @@ function drawPortraitOverlay(ctx, now) {
 
 function drawProp(ctx, lens, now) {
   if (!props3d || !props3d.ready || !S.lastLM || !S.lastMatrix) return;
-  const pose = propPose(S.lastLM, layout(), S.lastMatrix, S.mirror, props3d.faceWidth);
+  const pose = propPose(S.lastLM, layout(), S.lastMatrix, viewMirrored(), props3d.faceWidth);
   if (!pose) return;
   props3d.track(pose);
   const dpr = Math.min(devicePixelRatio || 1, 1.5);
   const canvas = props3d.render(lens.params.prop, {
-    w: innerWidth, h: innerHeight, dpr, mirror: S.mirror, time: now / 1000,
+    w: innerWidth, h: innerHeight, dpr, mirror: viewMirrored(), time: now / 1000,
     jaw: S.lastMetrics ? S.lastMetrics.jawOpen : 0
   });
   if (canvas) ctx.drawImage(canvas, 0, 0, innerWidth, innerHeight);
 }
+
+/** Effects drawn on every tracked face (no per-face state). */
+const PER_FACE_KINDS = new Set(['warp', 'overlay', 'sticker']);
 
 function renderOverlay(now, dt) {
   fctx.clearRect(0, 0, innerWidth, innerHeight);
@@ -2322,32 +2390,47 @@ function renderOverlay(now, dt) {
   const lens = findLens(S.lens);
   const handGame = isHandGame();
   const tracking = trackingNow();
-  if (tracking === 'face' && needsSource(lens)) drawSourceToOrig();
+  const L = layout();
+  const face = tracking === 'face' && S.lastLM;
+  if (face && needsSource(lens)) drawSourceToOrig();
 
-  if (tracking === 'face' && S.lastLM && lens.kind !== 'none' && lens.kind !== 'fun' && lens.kind !== 'prop3d' && lens.kind !== 'mode') {
-    try {
-      applyLens(fctx, orig, region, S.lastLM, layout(), lens, S.lastMetrics, now);
-    } catch (error) { /* one effect must never break the loop */ }
+  if (face && PER_FACE_KINDS.has(lens.kind)) {
+    for (const item of S.faceList) {
+      try {
+        if (lens.kind === 'sticker') drawStickers(fctx, item.lm, L, new Set([lens.params.sticker]), S.offsets);
+        else applyLens(fctx, orig, region, item.lm, L, lens, item.metrics, now);
+      } catch (error) { /* one effect must never break the loop */ }
+    }
   }
-  if (tracking === 'face' && S.lastLM && lens.kind === 'fun') {
-    try {
-      funfx.drawFace(fctx, lens.params.fun, {
-        lm: S.lastLM, layout: layout(), metrics: S.lastMetrics, orig, dt, time: now / 1000, reduced: reducedMotion()
-      });
-    } catch (error) { /* keep the loop alive */ }
-  } else if (lens.kind === 'fun') {
-    funfx.drawParticles(fctx, dt);
+  if (lens.kind === 'fun') {
+    if (face) {
+      try {
+        funfx.drawFace(fctx, lens.params.fun, {
+          lm: S.lastLM, layout: L, metrics: S.lastMetrics, orig, dt, time: now / 1000, reduced: reducedMotion()
+        });
+      } catch (error) { /* keep the loop alive */ }
+    } else funfx.drawParticles(fctx, dt);
   }
-  if (tracking === 'face' && lens.kind === 'prop3d') {
+  if (face && lens.kind === 'prop3d') {
     try { drawProp(fctx, lens, now); } catch (error) { /* keep the loop alive */ }
   }
-  if (tracking === 'face' && S.lastLM) {
-    drawStickers(fctx, S.lastLM, layout(), S.stickers, S.offsets);
-    const box = boxToScreen(faceBox(S.lastLM), layout());
-    reactions.update(S.lastMetrics, reactionOf(lens), box, S.lastMetrics.pose.roll);
-    reactions.drawTiltRainbow(fctx, box, S.lastMetrics.pose.roll);
+  if (lens.kind === 'reaction') {
+    if (face) {
+      const F = faceFrame(S.lastLM, L);
+      const reaction = reactionOf(lens);
+      const mouth = F.at(0, ((F.P(13).x - F.x) * F.vx + (F.P(13).y - F.y) * F.vy) / F.W + 0.04);
+      const anchor = reaction === 'fire'
+        ? { cx: mouth.x, cy: mouth.y, w: F.W * 0.35, h: F.W * 0.12 }
+        : reaction === 'sparkles' ? { cx: F.x, cy: F.y, w: F.W * 1.1, h: F.W * 0.3 }
+          : { cx: F.x, cy: F.y, w: F.W, h: F.H };
+      reactions.update(S.lastMetrics, reaction, anchor, S.lastMetrics.pose.roll);
+      if (reaction === 'rainbow') {
+        const head = F.at(0, -0.35);
+        reactions.drawTiltRainbow(fctx, { cx: head.x, cy: head.y, w: F.W }, F.angle, F.angle);
+      }
+    }
+    reactions.draw(fctx);
   }
-  reactions.draw(fctx);
 
   if (tracking === 'hands') {
     if (lens.id === 'nails' && !handGame) drawNails(fctx);
@@ -2356,50 +2439,58 @@ function renderOverlay(now, dt) {
   } else if (tracking === 'portrait') {
     drawPortraitOverlay(fctx, now);
   }
-  if (tracking === 'face' && modeOf() === 'scan' && S.lastLM) drawMesh(fctx, S.lastLM);
+  if (face && modeOf() === 'scan') drawMesh(fctx, S.lastLM);
   if (S.game && S.game.running) drawGame(fctx);
+  // the sparkle burst of a caught fruit lives in the reaction system too
+  if (lens.kind !== 'reaction' && S.game) reactions.draw(fctx);
 }
 
 /* ── gestures and sticker dragging ───────────────────────────── */
 
+const stickerDrag = {
+  id: null, x: 0, y: 0,
+  end() {
+    if (!this.id) return;
+    this.id = null;
+    $('touch').classList.remove('dragging');
+    saveSettings();
+  }
+};
+
 function bindGestures() {
   const touch = $('touch');
-  let dragging = null, startX = 0, startY = 0;
   new GestureLayer(touch, {
     claim: (event) => {
-      if (!S.lastLM || !S.stickers.size) return false;
-      const id = hitSticker(event.clientX, event.clientY, S.lastLM, layout(), S.stickers, S.offsets);
-      if (!id) return false;
-      dragging = id;
-      startX = event.clientX;
-      startY = event.clientY;
+      const lens = findLens(S.lens);
+      if (lens.kind !== 'sticker' || !S.faceList.length) return false;
+      const item = S.faceList.find((f) => hitSticker(event.clientX, event.clientY, f.lm, layout(), [lens.params.sticker], S.offsets));
+      if (!item) return false;
+      stickerDrag.id = lens.params.sticker;
+      stickerDrag.lm = item.lm;
+      stickerDrag.x = event.clientX;
+      stickerDrag.y = event.clientY;
       try { touch.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
       touch.classList.add('dragging');
       return true;
     },
     swipe: (dir) => {
-      if (dir === 'left' || dir === 'right') setLook(nextLook(S.look, dir === 'left' ? 1 : -1).id, true);
-      else if (dir === 'up') openBrowser('effects');
+      if (dir === 'left' || dir === 'right') stepEffect(dir === 'left' ? 1 : -1);
+      else if (dir === 'up') openBrowser();
     },
     doubleTap: () => { if (S.running) flipCamera(); },
     zoom: (value) => setZoom(value),
     zoomValue: () => S.zoom
   });
   touch.addEventListener('pointermove', (event) => {
-    if (!dragging || !S.lastLM) return;
-    const box = boxToScreen(faceBox(S.lastLM), layout());
-    dragSticker(S.offsets, dragging, event.clientX - startX, event.clientY - startY, box);
-    startX = event.clientX;
-    startY = event.clientY;
+    if (!stickerDrag.id || !S.lastLM) return;
+    const F = faceFrame(S.lastLM, layout());
+    if (!F) return;
+    dragSticker(S.offsets, stickerDrag.id, event.clientX - stickerDrag.x, event.clientY - stickerDrag.y, F);
+    stickerDrag.x = event.clientX;
+    stickerDrag.y = event.clientY;
   });
-  const end = () => {
-    if (!dragging) return;
-    dragging = null;
-    touch.classList.remove('dragging');
-    saveSettings();
-  };
-  touch.addEventListener('pointerup', end);
-  touch.addEventListener('pointercancel', end);
+  touch.addEventListener('pointerup', () => stickerDrag.end());
+  touch.addEventListener('pointercancel', () => stickerDrag.end());
   touch.addEventListener('wheel', (event) => {
     if (!event.ctrlKey) return;
     event.preventDefault();
@@ -2470,11 +2561,8 @@ function bindUI() {
   }
 
   $('btnGallery').addEventListener('click', openGallery);
-  $('btnBrowse').addEventListener('click', () => openBrowser('effects'));
+  $('btnBrowse').addEventListener('click', () => openBrowser());
   $('btnFilters').addEventListener('click', () => openBrowser('filters'));
-  document.querySelectorAll('#browser [data-tab]').forEach((button) => {
-    button.addEventListener('click', () => setBrowserTab(button.dataset.tab));
-  });
   $('stackPill').addEventListener('click', openShare);
   $('btnShare').addEventListener('click', () => { closeSheet('menuSheet'); openShare(); });
   $('btnCopyShare').addEventListener('click', async () => {
@@ -2533,8 +2621,6 @@ function bindUI() {
     if (sheet || $('start').classList.contains('on')) return;
     if (event.key === 'ArrowLeft') stepEffect(-1);
     else if (event.key === 'ArrowRight') stepEffect(1);
-    else if (event.key === 'ArrowUp') setLook(nextLook(S.look, -1).id, true);
-    else if (event.key === 'ArrowDown') setLook(nextLook(S.look, 1).id, true);
     else if (event.key === ' ' || event.key === 'Enter') {
       if (target && target.tagName === 'BUTTON' && target.id !== 'btnShutter') return;
       if (target && target.id === 'btnShutter') return;
@@ -2573,7 +2659,7 @@ async function startAll() {
   // A restored or shared effect never downloads on its own: if its models
   // are not on this device yet, the pill asks first.
   ensureEffect({ auto: false });
-  if (findLens(S.lens).id === 'none') showHint('Swipe the effects · swipe the screen for filters', { ms: 2600 });
+  if (findLens(S.lens).id === 'none') showHint('Swipe to change effect · one effect at a time', { ms: 2600 });
   requestAnimationFrame(loop);
 }
 
@@ -2589,7 +2675,7 @@ function loop(now) {
   const handGame = isHandGame();
   const tracking = trackingNow();
   if (tracking === 'hands') {
-    if (S.handReady && now - S.lastDetect >= 1000 / 30) {
+    if (S.handReady && videoFrameReady() && now - S.lastDetect >= 1000 / 30) {
       S.lastDetect = now;
       try {
         ingestHands(handLandmarker.detectForVideo(video, now));
@@ -2599,10 +2685,10 @@ function loop(now) {
   } else if (tracking === 'portrait') {
     segmentPortrait(now);
   } else if (tracking === 'face') {
-    if (S.modelReady && now - S.lastDetect >= 1000 / 30) {
+    if (S.modelReady && videoFrameReady() && now - S.lastDetect >= 1000 / 30) {
       S.lastDetect = now;
       try {
-        ingest(faceLandmarker.detectForVideo(video, now));
+        ingest(faceLandmarker.detectForVideo(video, now), now);
       } catch (error) { /* skip this frame */ }
     }
   } else if (S.lastLM) {
@@ -2613,12 +2699,12 @@ function loop(now) {
     if (S.gameInput === 'hand') {
       if (S.lastHands && S.lastHands.length) {
         const hand = primaryHand(S.lastHands).hand;
-        const tip = handPoint(hand, 8, S.mirror);
+        const tip = handPoint(hand, 8, viewMirrored());
         const events = S.game.update(dt, tip, isPinching(hand) ? 1 : 0);
         if (events.length) handleGameEvents(events);
       }
     } else if (S.lastLM && S.lastMetrics) {
-      const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, S.mirror);
+      const mouth = SnackAttack.mouthFromLandmarks(S.lastLM, viewMirrored());
       const events = S.game.update(dt, mouth, S.lastMetrics.jawOpen);
       if (events.length) handleGameEvents(events);
     }
@@ -2655,8 +2741,6 @@ buildHandColors();
 buildNailPresets();
 buildPuppetCast();
 nailDesign.applyPreset(S.nailPreset);
-buildLooks();
-buildStickerTray();
 buildNeuralStyles();
 setIntensity(Math.round(S.lookIntensity * 100));
 syncToolRail();
@@ -2668,3 +2752,75 @@ updateStackUI();
 renderGallery();
 scrollToIndex(indexOfLens(S.lens), false);
 models.probe().then(() => { refreshBadges(); updateEffectLabel(); });
+
+/* ── test hooks (only with ?debug=1 or window.__MIRA_TEST__) ─────── */
+
+if (TEST_HOOKS) {
+  const painted = (canvas) => {
+    try {
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let n = 0;
+      for (let i = 3; i < data.length; i += 16) if (data[i] > 8) n += 1;
+      return n;
+    } catch (error) { return -1; }
+  };
+  window.__mira = {
+    /** Everything an effect could leave behind, in one snapshot. */
+    state() {
+      const lens = findLens(S.lens);
+      return {
+        effect: lens.id,
+        kind: lens.kind,
+        tracking: trackingNow(),
+        look: S.lookReady ? lookEngine.style : 'none',
+        lookFading: !!(S.lookReady && lookEngine.previous),
+        lookIntensity: S.lookReady ? lookEngine.intensity : 1,
+        videoFilter: video.style.filter || 'none',
+        lookCanvasFilter: lookCanvas.style.filter || 'none',
+        funParticles: funfx.particles.length,
+        flakes: funfx.flakes.length,
+        echoFrames: funfx.echo.length,
+        bubble: funfx.bubble,
+        reactionParticles: reactions.particles.length,
+        propPose: !!(props3d && props3d.pose),
+        airStrokes: air.strokes.length + (air.current ? 1 : 0),
+        puppetRigs: S.puppetRigs.length,
+        game: !!S.game,
+        gameRunning: !!(S.game && S.game.running),
+        palette: !!S.palette,
+        paletteHtml: $('paletteResult').innerHTML.length,
+        portraitMask: !!portraitMask,
+        trays: {
+          tray: $('tray').classList.contains('on'),
+          hand: $('handTray').classList.contains('on'),
+          filter: $('filterTray').classList.contains('on'),
+          scan: $('scanPanel').classList.contains('on'),
+          game: $('gamePanel').classList.contains('on')
+        },
+        faces: S.faces,
+        faceList: S.faceList.length,
+        stickerDragging: !!stickerDrag.id
+      };
+    },
+    painted() { return { fx: painted(fx), hand: painted(handCanvas) }; },
+    layout,
+    mirrored: viewMirrored,
+    /** Screen points of the primary face (filtered landmarks). */
+    face() {
+      if (!S.lastLM) return null;
+      const F = faceFrame(S.lastLM, layout());
+      const pick = [1, 10, 33, 152, 168, 234, 263, 454];
+      return {
+        frame: { x: F.x, y: F.y, angle: F.angle, W: F.W, H: F.H },
+        points: Object.fromEntries(pick.map((i) => [i, F.P(i)])),
+        pose: S.lastMetrics && S.lastMetrics.pose,
+        matrix: S.lastMatrix ? Array.from(S.lastMatrix) : null,
+        faces: S.faceList.map((f) => { const G = faceFrame(f.lm, layout()); return { x: G.x, y: G.y, W: G.W, angle: G.angle, primary: f.primary }; })
+      };
+    },
+    /** Force expression values (smile, jawOpen, brow, earL, earR, blink…) to exercise reactive effects. */
+    setMetrics(values) { S.metricsOverride = values || null; },
+    select(id) { selectLens(id, { auto: true }); },
+    loading() { return !!S.load; }
+  };
+}

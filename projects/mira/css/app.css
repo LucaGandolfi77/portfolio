@@ -251,6 +251,7 @@ a { color: var(--acc); }
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .7);
 }
 .fx-item .badge svg { width: 11px; height: 11px; stroke-width: 3; }
+.fx-item.filter { font-size: 22px; background: var(--fx-swatch); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 1.5px rgba(255, 255, 255, .55), 0 6px 16px rgba(0, 0, 0, .28); }
 .fx-item .fresh { position: absolute; left: 3px; top: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
 #btnShutter {
   position: absolute; left: 50%; top: 50%; width: var(--shutter); height: var(--shutter);
@@ -280,8 +281,8 @@ a { color: var(--acc); }
 /* ── contextual tray (hands, portrait) ───────────────────────────────── */
 .tray { width: min(96vw, 560px); padding: 10px 12px; border-radius: 22px; display: none; flex-direction: column; gap: 8px; margin-bottom: 2px; }
 .tray.on { display: flex; }
-.hand-tray, .portrait-tray { display: none; flex-direction: column; gap: 8px; }
-.hand-tray.on, .portrait-tray.on { display: flex; }
+.hand-tray, .portrait-tray, .filter-tray { display: none; flex-direction: column; gap: 8px; }
+.hand-tray.on, .portrait-tray.on, .filter-tray.on { display: flex; }
 .tray-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .tray-head b, .portrait-tray b { font-size: 12.5px; }
 .tray-head span { font-size: 11px; color: var(--dim); }
@@ -344,6 +345,7 @@ a { color: var(--acc); }
 .sheet-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sheet-head h2 { font-size: 19px; font-weight: 850; margin-right: auto; }
 .sheet-body { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 6px; min-height: 0; }
+.sheet-sub { flex-basis: 100%; order: 3; font-size: 12px; color: var(--dim); margin-top: -4px; }
 .sheet-note { font-size: 12.5px; color: var(--dim); line-height: 1.45; }
 .cat-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; flex: none; }
 .cat-row::-webkit-scrollbar { display: none; }
@@ -359,17 +361,12 @@ a { color: var(--acc); }
 .fx-tile span { font-size: 11.5px; font-weight: 750; text-align: center; line-height: 1.2; }
 .fx-tile small { font-size: 10px; color: var(--faint); font-weight: 650; }
 .fx-tile.on { box-shadow: inset 0 0 0 2px var(--acc); background: rgba(125, 233, 255, .1); }
-.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
-.look-card { display: flex; flex-direction: column; gap: 5px; align-items: stretch; padding: 6px; border-radius: 18px; text-align: left; box-shadow: inset 0 0 0 1px var(--line); }
-.look-thumb { height: 58px; border-radius: 13px; background: var(--look-gradient); display: grid; place-items: center; font-size: 22px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
-.look-name { font-size: 12px; font-weight: 800; padding: 0 3px; }
-.look-card.on { box-shadow: inset 0 0 0 2px var(--acc); }
+.fx-tile.filter .fx-face { font-size: 22px; background: var(--fx-swatch); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(255, 255, 255, .45); }
+.fx-tile.none .fx-face::after { content: ""; width: 40%; height: 40%; border-radius: 50%; border: 2.5px solid currentColor; opacity: .8; }
+#btnFilters.on { box-shadow: inset 0 1px 0 var(--edge-hi), inset 0 0 0 1.5px var(--acc); }
 .look-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .look-controls label { font-size: 12.5px; font-weight: 750; color: var(--dim); }
 .look-controls input { flex: 1; min-width: 140px; accent-color: var(--acc); }
-.sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
-.sticker { height: 56px; border-radius: 16px; font-size: 28px; box-shadow: inset 0 0 0 1px var(--line); }
-.sticker.on { box-shadow: inset 0 0 0 2px var(--pink); background: rgba(255, 122, 182, .14); }
 .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; overflow-y: auto; }
 .gallery-item { border-radius: 16px; overflow: hidden; position: relative; aspect-ratio: 3 / 4; box-shadow: inset 0 0 0 1px var(--line); }
 .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }

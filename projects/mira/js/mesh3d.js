@@ -170,7 +170,7 @@ export class PropRenderer {
    * Smooth the pose a little so props do not shimmer with landmark jitter.
    * target: { ax, ay, s, R (Float32Array 9) }
    */
-  track(target, smoothing = 0.45) {
+  track(target, smoothing = 0.3) {
     if (!this.pose) { this.pose = { ax: target.ax, ay: target.ay, s: target.s, R: Float32Array.from(target.R) }; return this.pose; }
     const p = this.pose;
     const k = 1 - smoothing;

@@ -4,6 +4,30 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
+### Changed
+
+- **One effect at a time.** The 24 colour filters and the 15 stickers are now effects in the same carousel and browser (FILTERS and STICKERS categories), next to "No effect". A photo carries exactly one effect; nothing from the previous effect is combined with the next.
+- **Full teardown on every change.** Switching effect clears the filter shader, the CSS filter on the video, particles, trails, the 3D pose, Air Draw strokes, puppet rigs, the game, the palette result, the portrait mask, sticker drags and hints. Model packs still load only when an effect needs them.
+- **Face-anchored overlays.** Classic lenses, animals, monsters, emoji, retro effects, stickers, Bobblehead, Jelly, Brainstorm, Bubble and Rainbow are drawn in a face frame: they move, rotate and scale with the head and mirror with the view. Before, they were screen-aligned and sized from the screen height. Measured with a posed test camera, the overlay centre error on a 20° head tilt drops from 11–14 % to 0.5–1.6 % of the face height.
+- **Steadier tracking**: a light landmark filter removes jitter without lagging behind real movement; effects without per-face state draw on up to two faces.
+- Swiping the viewfinder now moves the effect carousel; the Filters button opens the browser on FILTERS.
+- Shared links carry one effect. Links from 0.6.0 (`?lens=…&look=…&stickers=…`) still open: the lens wins, then the look, then the first sticker.
+
+### Fixed
+
+- Face tracking stopped for good after flipping the camera: the 0 × 0 frame during the switch put the MediaPipe graph into a permanent error state. Detectors now skip frames until the new stream has a size.
+- The rear camera was mirrored like the front one.
+- "Giant eyes" painted a miniature of the whole frame inside each eye.
+- The rainbow appeared on unrelated effects, including Hex Shades.
+- Head pose had yaw, pitch and roll swapped, and on 16:9 video the roll was distorted (a real 20° read as about 32°).
+- "Fire mouth" started from the centre of the face instead of the mouth.
+
+### Tests
+
+- New end-to-end suite `tools/quality/e2e/mira-effects.spec.mjs` with a controllable fake camera (the repository portrait, posed by the test): teardown after each effect family, anchoring thresholds for position, tilt and scale, rear-camera mirroring and two faces.
+
 ## [0.6.0] - 2026-12-06
 
 ### Added
