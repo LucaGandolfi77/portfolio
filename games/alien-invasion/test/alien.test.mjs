@@ -136,3 +136,18 @@ test('Campaign chapters, Power-Ups, EXP Tree, and Evolutionary Tree', () => {
   assert.equal(sim.chapter.id, 2);
   assert.ok(sim.enemies.some((e) => e.kind === 'CryoWarden'), 'Chapter 2 should spawn CryoWarden boss');
 });
+
+test('Low poly art: model weight budget, no neon glow, reduced motion respected', () => {
+  let total = 0;
+  for (const f of ['alien.glb', 'humans.glb', 'props.glb']) {
+    total += fs.statSync(path.join(ROOT, 'models', f)).size;
+  }
+  assert.ok(total < 450 * 1024, `models too heavy: ${total} bytes`);
+
+  const renderer = fs.readFileSync(path.join(ROOT, 'js/renderer.js'), 'utf8');
+  assert.ok(!/wireframe|GridHelper|ACESFilmic/.test(renderer), 'neon-era effects must be gone');
+  assert.ok(/prefers-reduced-motion/.test(renderer), 'renderer must honour reduced motion');
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  assert.ok(/prefers-reduced-motion/.test(css), 'css must honour reduced motion');
+  assert.ok(!/#00ff9d|#00e5ff/i.test(css), 'neon colours must be gone from css');
+});
