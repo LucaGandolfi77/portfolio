@@ -1,0 +1,19 @@
+{
+  "name": "Alien Invasion — Symbiote RPG",
+  "short_name": "Alien Invasion",
+  "description": "Mobile 3D Action-Idle RPG PWA with Blender graphics. Evolve your symbiote, devour the station crew, unlock sectors, and defeat the Exo-Mech Boss.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050711",
+  "theme_color": "#050711",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "id": "./"
+}
