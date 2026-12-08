@@ -1076,6 +1076,26 @@
       }
     },
     {
+      "id": "duat",
+      "type": "game",
+      "title": "DUAT // THE TWELVE GATES",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-08",
+      "url": "games/duat/",
+      "dir": "games/duat",
+      "source": "games/duat/version.json",
+      "readme": "games/duat/README.md",
+      "changelog": "games/duat/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/duat/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/duat/manifest.json",
+        "serviceWorker": "games/duat/sw.js"
+      }
+    },
+    {
       "id": "echoes-last-dawn",
       "type": "game",
       "title": "Echoes of the Last Dawn",
