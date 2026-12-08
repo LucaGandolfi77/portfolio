@@ -81,9 +81,11 @@ export function createViewmodel(camera, assets) {
       } else if (s === 'dead') {
         ry = -1.2; ly = -1.2;
       }
-      right.position.set(rx + bx, ry + by, rz);
+      /* narrow (portrait) screens: pull the hands toward the centre so both stay in view */
+      const sx = Math.min(1, Math.max(0.42, camera.aspect));
+      right.position.set(rx * sx + bx, ry + by, rz);
       right.rotation.set(rrx, rry, rrz);
-      left.position.set(lx + bx, ly + by, lz);
+      left.position.set(lx * sx + bx, ly + by, lz);
       left.rotation.set(lrx, lry, lrz);
       flaskHand.position.set(-0.05, fy, -0.45);
       flaskHand.rotation.set(-0.4, 0, 0);

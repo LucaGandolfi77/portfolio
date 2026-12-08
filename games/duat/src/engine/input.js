@@ -100,7 +100,7 @@ export function createInput(canvas, touchRoot) {
     const act = b.dataset.act;
     b.addEventListener('pointerdown', e => {
       e.preventDefault();
-      b.setPointerCapture(e.pointerId);
+      try { b.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       if (act === 'attack') push('light');
       else if (act === 'heavy') push('heavy');
       else if (act === 'parry') { state.guard = true; push('parry'); }

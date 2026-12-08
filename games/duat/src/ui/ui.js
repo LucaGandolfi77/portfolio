@@ -34,7 +34,7 @@ export function createUI() {
     get busy() { return dlgOpen || panelOpen; },
     get dialogueOpen() { return dlgOpen; },
     get panelOpen() { return panelOpen; },
-    showHud(v) { dom.hud.hidden = !v; },
+    showHud(v) { dom.hud.hidden = !v; document.body.classList.toggle('in-play', !!v); },
 
     hud(p, state, tierName) {
       set('hp', Math.round((p.hp / p.d.maxHp) * 1000), v => { dom.hp.style.transform = `scaleX(${v / 1000})`; dom.hpLag.style.transform = `scaleX(${v / 1000})`; });

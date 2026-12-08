@@ -83,6 +83,11 @@ button.lapis { background: linear-gradient(180deg, #3a62c2, var(--lapis)); color
 
 /* ---------- touch ---------- */
 #touch { position: fixed; inset: 0; pointer-events: none; }
+body:not(.in-play) #touch { display: none; }
+@media (max-width: 440px) {
+  #touch-buttons { transform: scale(.8); transform-origin: right bottom; }
+  #stick-base { left: 22px; }
+}
 #stick-zone { position: absolute; left: 0; bottom: 0; width: 45%; height: 60%; pointer-events: auto; }
 #look-zone { position: absolute; right: 0; top: 0; width: 55%; height: 100%; pointer-events: auto; }
 #stick-base { position: absolute; left: 60px; bottom: calc(60px + var(--safe-b)); width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(255, 240, 200, .6); background: rgba(31, 63, 143, .18); }

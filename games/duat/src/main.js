@@ -50,7 +50,8 @@ async function boot() {
     }
   });
 
-  window.duat = Object.assign(game.hooks, { assets, renderer });
+  /* debug handle; step(dt) advances one frame when the page is in the background */
+  window.duat = Object.assign(game.hooks, { assets, renderer, step(dt = 1 / 60) { game.frame(dt); renderer.render(); } });
 
   let last = performance.now();
   function loop(now) {
