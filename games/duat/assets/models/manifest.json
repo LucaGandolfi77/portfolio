@@ -2,7 +2,7 @@
   "about": "Every model the game can load. Each id has a procedural fallback in src/engine/fallbacks.js, so a missing or broken .glb never stops the game. Replace a file (same name) or drop a .glb on the page to hot-swap it. Built by blender/*.py, checked by scripts/budgets.mjs.",
   "models": {
     "khopesh_gold":          { "path": "weapons/khopesh_gold.glb",           "category": "weapons",      "tris": 900 },
-    "ankh_buckler":          { "path": "weapons/ankh_buckler.glb",           "category": "weapons",      "tris": 900 },
+    "ankh_buckler":          { "path": "weapons/ankh_buckler.glb",           "category": "weapons",      "tris": 1200 },
     "papyrus_book":          { "path": "weapons/papyrus_book.glb",           "category": "weapons",      "tris": 700 },
 
     "jackal_sentinel":       { "path": "enemies/jackal_sentinel.glb",        "category": "enemies",      "tris": 2400 },
@@ -21,7 +21,7 @@
     "osiris_throne":         { "path": "npcs/osiris_throne.glb",             "category": "npcs",         "tris": 4500 },
 
     "solar_brazier":         { "path": "architecture/solar_brazier.glb",     "category": "architecture", "tris": 1200 },
-    "column_lotus":          { "path": "architecture/column_lotus.glb",      "category": "architecture", "tris": 700 },
+    "column_lotus":          { "path": "architecture/column_lotus.glb",      "category": "architecture", "tris": 900 },
     "column_broken":         { "path": "architecture/column_broken.glb",     "category": "architecture", "tris": 600 },
     "obelisk":               { "path": "architecture/obelisk.glb",           "category": "architecture", "tris": 300 },
     "gate_pylon":            { "path": "architecture/gate_pylon.glb",        "category": "architecture", "tris": 1200 },

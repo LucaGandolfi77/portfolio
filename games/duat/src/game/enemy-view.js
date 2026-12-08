@@ -85,14 +85,14 @@ export function animateEnemy(rec, dt, time, player) {
       else if (a.kind === 'pulse') { if (rig.body) { rig.body.position.y += 0.8 * k; rig.body.rotation.x = -0.25 * k; } }
       else { if (rig.jaw) rig.jaw.rotation.x = 0.7 * k + tremble; if (rig.head) rig.head.rotation.x = -0.3 * k; if (rig.body) rig.body.position.z -= 0.4 * k; }
     } else if (kind === 'ulyses') {
-      if (rig.armR) rig.armR.rotation.x = -2.6 * k; if (rig.armL) rig.armL.rotation.x = -2.6 * k;
+      if (rig.armR) rig.armR.rotation.x = 2.6 * k; if (rig.armL) rig.armL.rotation.x = 2.6 * k;
       if (rig.flame) rig.flame.scale.setScalar(1 + 0.15 * k);
     } else if (a.kind === 'slam') {
-      if (rig.armR) rig.armR.rotation.x = -2.8 * k + tremble;
-      if (rig.armL) rig.armL.rotation.x = -2.8 * k;
+      if (rig.armR) rig.armR.rotation.x = 2.8 * k + tremble;
+      if (rig.armL) rig.armL.rotation.x = 2.8 * k;
       if (rig.body) rig.body.rotation.x = -0.15 * k;
     } else {
-      if (rig.armR) { rig.armR.rotation.x = -2.2 * k + tremble; rig.armR.rotation.z = (a.arc > 2 ? -0.9 : 0) * k; }
+      if (rig.armR) { rig.armR.rotation.x = 2.2 * k + tremble; rig.armR.rotation.z = (a.arc > 2 ? -0.9 : 0) * k; }
       if (rig.body) rig.body.rotation.x = -0.1 * k;
       if (rig.body) rig.body.position.y -= 0.12 * k;
     }
@@ -124,25 +124,25 @@ export function animateEnemy(rec, dt, time, player) {
       else if (a.kind === 'pulse') { if (rig.body) rig.body.position.y += 0.8 * (1 - k); }
       else { if (rig.jaw) rig.jaw.rotation.x = 0.7 * (1 - k); }
     } else if (kind === 'ulyses') {
-      if (rig.armR) rig.armR.rotation.x = -2.6 + 3 * k;
+      if (rig.armR) rig.armR.rotation.x = 2.6 - 3 * k;
     } else if (a.kind === 'slam') {
-      if (rig.armR) rig.armR.rotation.x = -2.8 + 3.6 * k;
-      if (rig.armL) rig.armL.rotation.x = -2.8 + 3.6 * k;
+      if (rig.armR) rig.armR.rotation.x = 2.8 - 3.6 * k;
+      if (rig.armL) rig.armL.rotation.x = 2.8 - 3.6 * k;
       if (e.def.id === 'ushabti_warden' || a.name === 'flail spin') v.rotation.y = e.yaw + k * Math.PI * 2;
     } else if (rig.armR) {
-      rig.armR.rotation.x = -2.2 + 3.2 * k;
+      rig.armR.rotation.x = 2.2 - 3.2 * k;
       rig.armR.rotation.z = a.arc > 2 ? -0.9 + 1.8 * k : 0;
     }
   }
   if (s === 'recover' && a) {
     const k = 1 - ease(clamp01(t / a.recover));
-    if (rig.armR && kind !== 'ammit_herald') rig.armR.rotation.x = 1.0 * k;
+    if (rig.armR && kind !== 'ammit_herald') rig.armR.rotation.x = -1.0 * k;
   }
   if (s === 'stagger') {
     const k = Math.sin(clamp01(t / e.staggerDur) * Math.PI);
     if (rig.body) { rig.body.rotation.x = -0.35 * k; rig.body.position.z -= 0.2 * k; }
     if (rig.head) rig.head.rotation.x = -0.4 * k;
-    if (rig.armR) rig.armR.rotation.x = -0.8 * k;
+    if (rig.armR) rig.armR.rotation.x = 0.8 * k;
     tellK = 0;
     if (tl && e.parried) { tl.material.color.setHex(0xffffff); tl.material.opacity = 0.5 + 0.4 * Math.sin(time * 20); tl.scale.setScalar(1.8); }
   }
