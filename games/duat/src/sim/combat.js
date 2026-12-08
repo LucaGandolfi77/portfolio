@@ -445,7 +445,7 @@ function enemyStrike(e, a, p, world, ev) {
   ev.push({ type: 'enemy-strike', target: e, attack: a });
   if (a.kind === 'slam' || a.kind === 'pulse') {
     const d = dist(e, p);
-    if (d <= a.range + e.radius + p.radius && (a.kind !== 'pulse' || d >= (a.inner ?? 0))) hitPlayer(p, dmg, e, ev, a.kind === 'slam' ? e : null, a.kind === 'pulse');
+    if (d <= a.range + e.radius + p.radius && (a.kind !== 'pulse' || d >= (a.inner ?? 0))) hitPlayer(p, dmg, e, ev, a.kind === 'slam' ? e : null, a.kind === 'pulse' || !!a.unparryable);
     return;
   }
   if (a.kind === 'beam') {

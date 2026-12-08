@@ -3,7 +3,7 @@
    gated with `if` conditions; their effects are returned for the game to apply. Pure logic. */
 import { tier } from './heart.js';
 
-/* cond: { flag, notFlag, item, notItem, tier, minAltars, boss, notBoss, secret, notSecret } */
+/* cond: { flag, notFlag, item, notItem, tier, notTier, minAltars, boss, notBoss, secret, notSecret, amulet, equipped, at } */
 export function check(cond, ctx) {
   if (!cond) return true;
   const { state, secrets = {} } = ctx;
@@ -19,6 +19,8 @@ export function check(cond, ctx) {
   if (cond.secret && !secrets[cond.secret]) return false;
   if (cond.notSecret && secrets[cond.notSecret]) return false;
   if (cond.amulet && !state.amulets.includes(cond.amulet)) return false;
+  if (cond.equipped && !state.equipped.includes(cond.equipped)) return false;
+  if (cond.at && ctx.at !== cond.at) return false;
   return true;
 }
 

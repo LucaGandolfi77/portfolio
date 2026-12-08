@@ -1,0 +1,716 @@
+{
+  "title": "DUAT // THE TWELVE GATES",
+  "about": "All words, lore, amulets, enemies and dialogue trees of the game. Original writing; the souls are Egyptianized from Dante's Divine Comedy and the guide from Bulgakov's Behemoth, both in the public domain.",
+
+  "zones": {
+    "isfet": {
+      "name": "The Sunken Colonnade of Isfet",
+      "dante": "Inferno",
+      "card": "THE SUNKEN COLONNADE OF ISFET",
+      "lore": "Before creation there was Isfet: the noise, the grab, the lie. When the sun-god set the world in order he swept the leftovers into a sunken hall and paved it with light. It is very beautiful. Everything in it is trying to get out."
+    },
+    "truths": {
+      "name": "The Terraces of Two Truths",
+      "dante": "Purgatorio",
+      "card": "THE TERRACES OF TWO TRUTHS",
+      "lore": "White marble climbs toward noon in six terraces. On each, altars wait with a sentence folded inside them: I have not. Say it, mean it, and the stone gets lighter. So, oddly, do you."
+    },
+    "scales": {
+      "name": "The Hall of the Golden Scales",
+      "dante": "Paradiso",
+      "card": "THE HALL OF THE GOLDEN SCALES",
+      "lore": "At the end of the twelfth gate the light stops arriving from the sky and starts arriving from everything. Osiris sits enthroned. Beside him a beam of gold waits for two things: your heart, and the truth."
+    }
+  },
+
+  "items": {
+    "clay_scarab": { "name": "Clay Heart Scarab", "text": "A heart scarab of river clay, cheap and honest. The ferryman accepts them." },
+    "lotus_spirit": { "name": "Jar of Pure Lotus Spirit", "text": "A sealed jar that smells of blue lotus and something much stronger. Somebody hid it very carefully. Somebody else would very much like it." },
+    "isfet_scroll": { "name": "Scroll of Isfet", "text": "Chaos before creation, written in a hand that refuses to stay on the line. Teaches the Isfet Flame." },
+    "papyrus": { "name": "Book of the Dead", "text": "Your own spells on papyrus. In the left hand it guards poorly but speaks the Utterance of Ra." }
+  },
+
+  "spells": {
+    "isfet_flame": { "name": "Isfet Flame", "text": "Hurls a ball of pre-creation fire. Strong, fast, and every cast makes your heart heavier.", "chaos": true },
+    "ra_utterance": { "name": "Utterance of Ra", "text": "Speaks one true word of the sun: a burst of light around you that staggers and burns. Needs the Book of the Dead in the left hand. Grows with Ma'at.", "chaos": false, "needs": "papyrus" }
+  },
+
+  "amulets": {
+    "shen_ring": { "name": "Shen Ring", "cost": 400, "effect": { "hp": 0.12 }, "text": "A loop of gold rope with no ends. Holds a little more of you together." },
+    "tyet_of_isis": { "name": "Tyet of Isis", "cost": 450, "effect": { "flask": 0.3 }, "text": "A knot of red jasper. Canopic Flasks heal more." },
+    "eye_of_horus": { "name": "Eye of Horus", "cost": 500, "effect": { "lockDamage": 0.15 }, "text": "Whatever you look at steadily, you strike harder." },
+    "djed_pillar": { "name": "Djed Pillar", "cost": 650, "effect": { "guard": 0.35 }, "text": "The backbone of Osiris. Guarding costs less stamina." },
+    "was_sceptre": { "name": "Was Sceptre", "cost": 700, "effect": { "heavy": 0.25 }, "text": "A forked staff of dominion. Heavy attacks hit harder." },
+    "khepri_scarab": { "name": "Scarab of Khepri", "cost": 800, "effect": { "stamRegen": 0.3 }, "text": "The beetle that rolls the morning sun. Stamina returns faster." },
+    "primus": { "name": "Amulet of the Primus", "cost": null, "effect": { "damage": 0.18 }, "text": "Won from Behemoth at Senet. It belonged, he says, to the first player who ever beat him, 'a scribe with terrible handwriting and perfect timing'. All solar damage is stronger." },
+    "herald_fang": { "name": "Herald's Fang", "cost": null, "effect": { "damage": 0.08, "hp": 0.05 }, "text": "A tooth of Ammit's Herald, still warm. A little more bite, a little more life." },
+    "pillar_shard": { "name": "Shard of the Sun Pillar", "cost": null, "effect": { "parry": 0.06 }, "text": "A splinter of Uly-Ses' prison. It remembers how to say no to the sun: the Golden Parry window is wider." },
+    "feather_amulet": { "name": "Feather of Ma'at", "cost": null, "effect": { "heart": -2 }, "text": "Given by the forty-second altar. Your heart is judged as if it were a little lighter, because you told the truth forty-two times in a row." },
+    "heart_scarab_30b": { "name": "Lapis Heart Scarab", "cost": null, "effect": { "spell30b": true }, "text": "A scarab of deep lapis with Spell 30B cut into its belly: a plea to your own heart not to testify against you. Wear it to the Weighing and see what happens." }
+  },
+
+  "enemies": {
+    "jackal_sentinel": {
+      "name": "Jackal Sentinel", "model": "jackal_sentinel", "hp": 110, "poise": 28, "radius": 0.5, "speed": 3.4, "turn": 5, "aggro": 13, "leash": 26, "cooldown": 1.3, "ka": 70,
+      "attacks": [
+        { "name": "thrust", "windup": 0.55, "active": 0.14, "recover": 0.55, "dmg": 18, "range": 2.0, "arc": 0.9, "lunge": 1.2, "combo": 0.3 },
+        { "name": "sweep", "windup": 0.75, "active": 0.16, "recover": 0.7, "dmg": 22, "range": 1.9, "arc": 2.4 }
+      ],
+      "text": "Gatekeepers with a jackal's patience and a glaive's opinion. They crouch before they lunge."
+    },
+    "anubis_guardian": {
+      "name": "Guardian of Anubis", "model": "anubis_guardian", "hp": 340, "poise": 70, "radius": 0.75, "speed": 2.8, "turn": 3.5, "aggro": 15, "leash": 30, "cooldown": 1.6, "ka": 260, "armor": 0.9, "parryStagger": 1.4,
+      "attacks": [
+        { "name": "cleave", "windup": 1.0, "active": 0.18, "recover": 0.9, "dmg": 38, "range": 2.6, "arc": 1.2, "lunge": 0.8 },
+        { "name": "double sweep", "windup": 0.7, "active": 0.2, "recover": 0.8, "dmg": 26, "range": 2.4, "arc": 2.6, "combo": 0.5 },
+        { "name": "stomp", "kind": "slam", "windup": 1.1, "active": 0.15, "recover": 1.0, "dmg": 30, "range": 2.2, "unparryable": true, "weight": 0.6 }
+      ],
+      "text": "Black and gold, three heads taller than anyone. They do not chase far; they do not need to."
+    },
+    "ushabti_warden": {
+      "name": "Ushabti Warden", "model": "ushabti_warden", "hp": 170, "poise": 45, "radius": 0.55, "speed": 2.6, "turn": 4, "aggro": 12, "leash": 22, "cooldown": 1.4, "ka": 120,
+      "attacks": [
+        { "name": "hoe chop", "windup": 0.65, "active": 0.14, "recover": 0.6, "dmg": 24, "range": 2.0, "arc": 1.0, "lunge": 0.6 },
+        { "name": "flail spin", "kind": "slam", "windup": 0.9, "active": 0.4, "recover": 0.8, "dmg": 20, "range": 1.9, "unparryable": true, "weight": 0.7 }
+      ],
+      "text": "Faience servants made to do the afterlife's chores for their masters. Nobody ever told them to stop."
+    },
+    "wandering_shade": {
+      "name": "Wandering Ba", "model": "wandering_shade", "hp": 40, "poise": 10, "radius": 0.45, "speed": 1.4, "turn": 3, "aggro": 0, "leash": 10, "cooldown": 9, "ka": 15, "passive": true,
+      "attacks": [],
+      "text": "A human-headed bird of light, lost on its way somewhere. It means no harm. Harming it weighs on the heart."
+    },
+    "kharon": {
+      "name": "Khar-On, Ferryman of Gold", "model": "kharon_skiff", "hp": 300, "poise": 60, "radius": 0.7, "speed": 3.0, "turn": 4, "aggro": 30, "leash": 40, "cooldown": 1.2, "ka": 300, "yields": true, "duel": true,
+      "attacks": [
+        { "name": "oar sweep", "windup": 0.8, "active": 0.18, "recover": 0.7, "dmg": 24, "range": 3.0, "arc": 2.2 },
+        { "name": "oar jab", "windup": 0.5, "active": 0.12, "recover": 0.55, "dmg": 18, "range": 3.2, "arc": 0.7, "lunge": 1.5, "combo": 0.35 }
+      ],
+      "text": "He fights the way he rows: in long, patient strokes, and always toward the far bank."
+    },
+    "ammit_herald": {
+      "name": "Ammit's Herald", "model": "ammit_herald", "hp": 950, "poise": 140, "radius": 1.4, "speed": 3.4, "turn": 2.6, "aggro": 40, "leash": 60, "cooldown": 1.5, "ka": 1500, "boss": true, "parryStagger": 2.0, "keep": 1.2, "drop": "herald_fang",
+      "attacks": [
+        { "name": "bite", "windup": 0.8, "active": 0.2, "recover": 0.8, "dmg": 34, "range": 2.4, "arc": 1.0, "lunge": 3.0, "track": 2.0 },
+        { "name": "tail sweep", "kind": "slam", "windup": 1.0, "active": 0.25, "recover": 0.9, "dmg": 30, "range": 3.2, "unparryable": true },
+        { "name": "double snap", "windup": 0.55, "active": 0.15, "recover": 0.5, "dmg": 24, "range": 2.2, "arc": 1.4, "combo": 0.6, "phase": 2 },
+        { "name": "devourer's quake", "kind": "pulse", "windup": 1.2, "active": 0.2, "recover": 1.0, "dmg": 32, "range": 5.5, "phase": 2, "weight": 0.7 }
+      ],
+      "text": "Crocodile jaw, lion's mane, hippopotamus bulk: a voice sent ahead of the Devourer to announce that she is hungry."
+    },
+    "ulyses": {
+      "name": "Uly-Ses, Pillar of Sun", "model": "ulyses_pillar", "hp": 1100, "poise": 999, "radius": 1.6, "speed": 0, "turn": 1.8, "aggro": 30, "leash": 60, "cooldown": 1.2, "ka": 2400, "boss": true, "static": true, "parryStagger": 2.2, "drop": "pillar_shard", "optional": true,
+      "attacks": [
+        { "name": "sun beam", "kind": "beam", "windup": 1.1, "active": 0.2, "recover": 0.8, "dmg": 40, "range": 26, "minRange": 3, "width": 1.0, "track": 1.2 },
+        { "name": "counsel volley", "kind": "volley", "windup": 0.8, "active": 0.1, "recover": 0.7, "dmg": 22, "range": 24, "minRange": 2, "count": 3, "spread": 0.3, "speed": 12 },
+        { "name": "five-word volley", "kind": "volley", "windup": 0.7, "active": 0.1, "recover": 0.6, "dmg": 20, "range": 24, "minRange": 2, "count": 5, "spread": 0.26, "speed": 13, "phase": 2 },
+        { "name": "solar pulse", "kind": "pulse", "windup": 0.9, "active": 0.2, "recover": 0.9, "dmg": 30, "range": 5.5, "weight": 2 },
+        { "name": "oar of light", "windup": 0.5, "active": 0.15, "recover": 0.6, "dmg": 28, "range": 2.4, "arc": 1.6, "weight": 1.5 }
+      ],
+      "text": "A navigator who talked his crew over the edge of the world, set inside a column of liquid sunlight that cannot stop shining."
+    }
+  },
+
+  "confessions": [
+    "I have not done wrong to any person.",
+    "I have not mistreated an animal.",
+    "I have not stolen what was set apart for the gods.",
+    "I have not told a lie in a hall of truth.",
+    "I have not taken food from the mouth of a child.",
+    "I have not caused another to weep.",
+    "I have not killed in anger.",
+    "I have not given orders to kill.",
+    "I have not added weight to the scale of the market.",
+    "I have not stolen land with a moved boundary stone.",
+    "I have not dammed water that belonged to others.",
+    "I have not put out a fire that should burn.",
+    "I have not driven cattle from a temple's field.",
+    "I have not turned away a stranger at noon.",
+    "I have not cursed a god in secret.",
+    "I have not eavesdropped to do harm.",
+    "I have not slandered a servant to their master.",
+    "I have not been deaf to words of truth.",
+    "I have not stirred up a quarrel for my own amusement.",
+    "I have not made anyone afraid on purpose.",
+    "I have not let my temper be the master of my mouth.",
+    "I have not spoken more than was needed when silence would have healed.",
+    "I have not been greedy for what was not mine.",
+    "I have not puffed up my name above my deeds.",
+    "I have not cheated the poor of their wages.",
+    "I have not stolen the offerings of the dead.",
+    "I have not fished with bait made from the sacred.",
+    "I have not been the cause of anyone's hunger.",
+    "I have not stopped the flow of a feast for the gods.",
+    "I have not acted with deceit toward a friend.",
+    "I have not been impatient with the old.",
+    "I have not laughed at the grieving.",
+    "I have not judged in haste.",
+    "I have not made my heart hard against good counsel.",
+    "I have not gone about with a heavy hand.",
+    "I have not been a man of noise when the hall asked for quiet.",
+    "I have not polluted the river.",
+    "I have not taken more than my share of the sun.",
+    "I have not despised the god of my town.",
+    "I have not made a false oath to save my skin.",
+    "I have not taken what the night left unguarded.",
+    "I have not forgotten that I am mortal."
+  ],
+
+  "behemoth": {
+    "name": "Behemoth",
+    "interrupted": "I am not bothering anyone, I am merely fixing the Solar Brazier.",
+    "deathMocks": [
+      "Back already? I had barely got comfortable on your corpse's reputation.",
+      "Dead again. You make it look so effortless, which is the only thing you make look effortless.",
+      "The jackals send their regards. They also sent you, rather quickly.",
+      "I have kept a tally of your deaths on the side of this obelisk. I am running out of obelisk.",
+      "In my professional opinion, the pointy end goes toward the enemy.",
+      "Do you know what I admire about you? Your stubbornness. Do you know what I do not admire? Everything else, at the moment.",
+      "Some souls cross the Duat in a day. You seem to be aiming for a dynasty.",
+      "You died beautifully. Nobody saw it except me, and I have decided to remember it differently.",
+      "The brazier is warm, the flasks are full, and your dignity is still lying wherever you dropped it.",
+      "Ammit will be so disappointed if you arrive at the scales this tenderised.",
+      "Rest. Drink. Think, if it would not be too much of a novelty.",
+      "Again? Splendid. Repetition is the mother of learning and the grandmother of comedy."
+    ],
+    "restLines": [
+      "The sun takes your fatigue and gives it to the sand. The sand doesn't mind; it has seen worse.",
+      "Every horror you killed is getting up again, yawning. Don't take it personally. The Duat dislikes empty rooms.",
+      "Your flasks are full. I sniffed them. Purely for quality control.",
+      "Sit. The brazier remembers you now. That's more than most people manage.",
+      "I fixed the brazier while you were gone. It was not broken. That is the best time to fix things.",
+      "Rest is the only spell in the Duat that never weighs on the heart."
+    ],
+    "senet": {
+      "offer": "Three times in a row. You keep returning like a tide with no sense of dignity. Very well: a game. Senet. If you win, I give you something that belonged to a better player than either of us. If you lose, you never mention this.",
+      "win": "You... threw the sticks with intent. Fine. FINE. Take the Amulet of the Primus. It belonged to the first person who ever beat me, a scribe with terrible handwriting and perfect timing. Now it belongs to the second. I will be in a mood for a hundred years.",
+      "lose": "And that is why they paint me on tomb walls and not you. Come back when you can count to five without moving your lips.",
+      "again": "Another game? I could play Senet against myself all day. I usually do; I'm the only opponent worth the effort.",
+      "quit": "Conceding to a cat. Write it on your sarcophagus."
+    },
+    "lotus": "Do you know what is wrong with the living? They water everything down. Their wine, their oaths, their prayers, even their grief: one drop of truth in a jug of convenience, and they call it a drink. But this. This is a pure, unadulterated spirit. Like a soul before it learns manners. Like the first light on the river, before anyone has had the chance to sell it. I propose a toast: to the only honest thing in the Duat, which is about to be inside a cat.\n\n... There. Hold your flasks to the brazier. They will carry more now, and heal more, forever. I may have been generous. Do not spread it around; I have a reputation for spite to maintain.",
+    "shop": "Amulets. Each one blessed, polished, and only slightly stolen. Prices are in Ka, and they are non-negotiable, like gravity and my opinion of you."
+  },
+
+  "npcs": {
+    "behemoth": {
+      "name": "Behemoth",
+      "entry": [
+        { "if": { "at": "b1", "notFlag": "met_b1" }, "node": "fixing" },
+        { "if": { "at": "b2", "notFlag": "met_b2" }, "node": "b2_first" },
+        { "if": { "at": "b3", "notFlag": "met_b3" }, "node": "b3_first" },
+        { "if": { "at": "b4", "notFlag": "met_b4" }, "node": "b4_first" },
+        { "node": "hub" }
+      ],
+      "nodes": {
+        "fixing": {
+          "text": "I am not bothering anyone, I am merely fixing the Solar Brazier.",
+          "choices": [
+            { "label": "Who are you?", "next": "who" },
+            { "label": "Fixing it? It's on fire.", "next": "fire" }
+          ]
+        },
+        "fire": {
+          "text": "Precisely. A brazier that is on fire is a brazier that works, and a brazier that works is the most suspicious object in the entire Duat. I was checking it for honesty. It passed. Barely.",
+          "next": "who"
+        },
+        "who": {
+          "text": "Behemoth. Cat by profession and by conviction. Bastet lends me to the recently deceased the way a temple lends out a donkey: grudgingly, and with a list of complaints already prepared. You are a Ba. You died this morning, which is the best time for it. The queues are shorter.",
+          "next": "rules"
+        },
+        "rules": {
+          "text": "Here are the rules, since nobody else will bother. Rest at a Solar Brazier and you are remembered: the light refills your flasks and wakes every small horror you killed, because the Duat hates an empty room. The Ka you take from the fallen can be spent here to make you sturdier. And at the end of all this, Osiris will put your heart on a scale against a feather.",
+          "choices": [
+            { "label": "A feather?", "next": "feather" },
+            { "label": "Lead the way.", "next": "lead" }
+          ]
+        },
+        "feather": {
+          "text": "The Feather of Ma'at. It weighs exactly what the truth weighs, which is nothing to the honest and a great deal to everyone else. Every cruelty, every spell of chaos, every harmless soul you cut down lands in your chest like a pebble. Confess, be kind, or at least be clever.",
+          "next": "lead"
+        },
+        "lead": {
+          "text": "I never lead. I precede. There is a scarab of clay under the palm by the water; the ferryman will want it. And try not to die before lunch. I have a reputation.",
+          "set": "met_b1"
+        },
+        "b2_first": {
+          "text": "You crossed the gold and stood before Min-Os, and he did not eat you. I had a small wager on the opposite outcome, so your survival is, in a sense, expensive for me. Congratulations anyway.",
+          "next": "b2_lore"
+        },
+        "b2_lore": {
+          "text": "Ahead are the sarcophagi of people who were very sure of themselves, and at the bottom, in salt, the coldest sin there is. Past that, a herald with a crocodile's manners guards the stairs up. Rest here. Buy something shiny. Talk to me; I am told I am delightful in small doses and transformative in large ones.",
+          "set": "met_b2"
+        },
+        "b3_first": {
+          "text": "Marble. Stairs. Forty-two altars, each with an accusation folded inside it like a letter. Here you say what you have not done, and the stone decides whether you mean it. I find the whole arrangement very restful. I have done everything.",
+          "next": "b3_tip"
+        },
+        "b3_tip": {
+          "text": "Speak at seven altars and the upper gate opens. Speak at all forty-two and someone very old will notice. On the eastern terrace a man stands inside a pillar of sunlight because he talked his friends off the edge of the world. He is optional. So, frankly, are you.",
+          "set": "met_b3"
+        },
+        "b4_first": {
+          "text": "The Hall of the Golden Scales. Look at the ceiling. No, don't, you'll walk into a guardian. At the far end Osiris sits, green as a good harvest, and beside him the scales. I will be honest because it costs me nothing now: I do not know what your heart weighs. Nobody does until it is on the pan. Not even you. Especially not you.",
+          "next": "b4_ready"
+        },
+        "b4_ready": {
+          "text": {
+            "light": "Light as you are, you might find the Weighing rather dull. Dull is good. Dull is the Field of Reeds.",
+            "clouded": "You could still lighten it. There are altars behind you and honesty in front of you. Either will do. Both would be showing off.",
+            "heavy": "If I were you, and thank every god that I am not, I would go back to the Terraces and say some true things out loud before anyone puts you on a pan."
+          },
+          "set": "met_b4"
+        },
+        "hub": {
+          "text": {
+            "light": "Your heart is so light today I could balance it on a whisker. Suspicious. What do you want?",
+            "clouded": "The Ba returns. Do you want sunlight on your bones, a trinket, or simply my company? The last one is free and worth more than the others.",
+            "heavy": "You clank when you walk. That is your heart, I'm afraid. Sit down, have a flask, and think about your choices."
+          },
+          "choices": [
+            { "label": "Show me your amulets.", "action": "shop" },
+            { "label": "Any advice?", "next": "advice_b1", "if": { "at": "b1" } },
+            { "label": "Any advice?", "next": "advice_b2", "if": { "at": "b2" } },
+            { "label": "Any advice?", "next": "advice_b3", "if": { "at": "b3" } },
+            { "label": "Any advice?", "next": "advice_b4", "if": { "at": "b4" } },
+            { "label": "What do you think of me?", "next": "opinion" },
+            { "label": "Another game of Senet?", "action": "senet", "if": { "at": "b2", "flag": "senet_played" } },
+            { "label": "I found a jar of Pure Lotus Spirit...", "next": "lotus", "if": { "item": "lotus_spirit" } },
+            { "label": "Goodbye.", "end": true }
+          ]
+        },
+        "advice_b1": {
+          "text": "Jackal sentinels crouch before they lunge. When the blade flashes, raise your buckler at the very last breath and the sun will do the rest. People call that a Golden Parry. I call it paying attention. Then strike while they reel: a riposte hurts three times as much and is three times as satisfying."
+        },
+        "advice_b2": {
+          "text": "Ammit's Herald bites forward and sweeps with its tail. The tail cannot be parried, only dodged; roll toward it, not away, and you'll come out behind it with time to be rude. When the floor starts to tremble, leave. That's not advice, that's physics."
+        },
+        "advice_b3": {
+          "text": "Ushabti swing their flails in a circle, which is unparryable and, frankly, unattractive. Step back, then step in. As for Uly-Ses: he shines brightest at a distance. Get close, and he'll pulse; dodge through the pulse. Never stand in a straight line with a man who sold sunsets."
+        },
+        "advice_b4": {
+          "text": "The guardians here are Anubis's own. Big, slow, proud. When one lifts a foot, it's going to stomp, and you cannot parry a floor. Beyond them, the throne. Whatever happens at the scales, remember: it is only the truth. It has never killed anyone who wasn't already lying down."
+        },
+        "opinion": {
+          "text": {
+            "light": "I think you are walking toward the light with your eyes open, which is unusual and slightly irritating. Carry on.",
+            "clouded": "I think you are a perfectly ordinary soul: a bit of gold, a bit of sand, and a great deal of 'I was going to'. That's not an insult. That's a population.",
+            "heavy": "I think the scale is going to make a noise when you step near it. I think you should not let it. There is still time; there is always slightly less of it than you think."
+          }
+        },
+        "lotus": {
+          "text": "Is that... Pure Lotus Spirit? Give it here. No. Give it here slowly, the way one hands a crown to a king.",
+          "choices": [
+            { "label": "Give him the jar.", "action": "giveLotus" },
+            { "label": "Keep it.", "end": true }
+          ]
+        },
+        "senet_offer": {
+          "text": "Three times in a row. You keep returning like a tide with no sense of dignity. Very well: a game. Senet. If you win, I give you something that belonged to a better player than either of us. If you lose, you never mention this.",
+          "choices": [
+            { "label": "Throw the sticks.", "action": "senet" },
+            { "label": "Not now.", "end": true }
+          ]
+        }
+      }
+    },
+
+    "kharon": {
+      "name": "Khar-On",
+      "entry": [
+        { "if": { "flag": "ferried" }, "node": "after" },
+        { "if": { "flag": "kharon_yielded" }, "node": "yield" },
+        { "if": { "flag": "met_kharon" }, "node": "ask" },
+        { "node": "meet" }
+      ],
+      "nodes": {
+        "meet": {
+          "text": "Another Ba with wet feet and a dry mouth. This is the river of molten gold. It is very beautiful and it will strip you down to the idea of a skeleton in the time it takes to say 'beautiful'. I ferry. I am paid. Both of those things were true before your gods were carved.",
+          "set": "met_kharon",
+          "next": "fare"
+        },
+        "fare": {
+          "text": "The fare is a heart scarab. Clay will do; I am not proud, only punctual. Or fight me on the bank for the privilege, and when you lose, come back with the scarab.",
+          "choices": [
+            { "label": "Give him the clay scarab.", "next": "paid", "if": { "item": "clay_scarab" } },
+            { "label": "Offer the lapis scarab.", "next": "refuse30b", "if": { "item": "heart_scarab_30b" } },
+            { "label": "I'll fight you for passage.", "next": "duel" },
+            { "label": "I'll come back.", "end": true }
+          ]
+        },
+        "ask": {
+          "text": "Back again. Scarab, or sword?",
+          "next": "fare"
+        },
+        "refuse30b": {
+          "text": "Put that away. That one has a spell on it with your name in the margin. I do not carry other people's luck; it unbalances the boat.",
+          "next": "fare"
+        },
+        "paid": {
+          "text": "Fair. Sit in the middle. Do not trail your fingers in the gold; you'll want them later for pointing at things.",
+          "take": "clay_scarab",
+          "deed": "honestFare",
+          "action": "ferry"
+        },
+        "duel": {
+          "text": "Good. I get so few conversations.",
+          "action": "duel"
+        },
+        "yield": {
+          "text": "Enough. Enough! You have made your point, and several holes in my oar. Get in. I take payment in respect as well, though the exchange rate is poor.",
+          "action": "ferry"
+        },
+        "after": {
+          "text": "I don't do return trips. Nobody has ever asked for one. Behind you is the Colonnade; go and be judged."
+        }
+      }
+    },
+
+    "minos": {
+      "name": "Min-Os",
+      "entry": [
+        { "if": { "flag": "judged" }, "node": "after" },
+        { "node": "judge" }
+      ],
+      "nodes": {
+        "judge": {
+          "text": {
+            "light": "Stand still. Let the tail count. ... One coil. Barely. You belong near the light, little Ba, though you seem to have taken the scenic route to it.",
+            "clouded": "Stand still. Let the tail count. ... Three coils. The middle gates for you: enough sun to see by, enough sand to sting.",
+            "heavy": "Stand still. Let the tail count. ... Seven coils, and it wants an eighth. Your heart drags at your ribs like an anchor in the mud. Go in. Walk carefully."
+          },
+          "choices": [
+            { "label": "What do the coils mean?", "next": "coils" },
+            { "label": "Can a heart be lightened?", "next": "lighten" },
+            { "label": "Let me pass.", "next": "pass" }
+          ]
+        },
+        "coils": {
+          "text": "Each coil is a gate. The tail goes round once for every gate a soul must walk through before it can be weighed honestly. It is not a punishment. It is a distance. Some of you live very far from yourselves.",
+          "next": "judge2"
+        },
+        "lighten": {
+          "text": "By saying true things where stone can hear them. On the Terraces above there are forty-two altars. Mercy helps. Chaos does not. That is all the law I am permitted to give away for free.",
+          "next": "judge2"
+        },
+        "judge2": {
+          "text": "Anything else? The tail is getting cramp.",
+          "choices": [
+            { "label": "What do the coils mean?", "next": "coils" },
+            { "label": "Can a heart be lightened?", "next": "lighten" },
+            { "label": "Let me pass.", "next": "pass" }
+          ]
+        },
+        "pass": {
+          "text": "Then take this: a papyrus with your own spells written on it. Every soul is given one; almost none read it. In your left hand it will not stop a blade as well as a buckler, but it will speak the Utterance of Ra. Change hands at any brazier. Pass.",
+          "set": "judged",
+          "give": "papyrus",
+          "learn": "ra_utterance",
+          "action": "openGate:gate_minos",
+          "next": "bc"
+        },
+        "bc": {
+          "speaker": "Behemoth",
+          "text": "He has judged every soul since the first one tripped over the threshold, and he still counts on his tail. I count on my claws. Both methods are reliable; only one of us is honest about why."
+        },
+        "after": {
+          "text": "Judged is judged. Go on. The tail needs its rest."
+        }
+      }
+    },
+
+    "lovers": {
+      "name": "Pa-Hotep & Fran-Seshet",
+      "entry": [
+        { "if": { "flag": "lovers_done" }, "node": "after" },
+        { "node": "meet" }
+      ],
+      "nodes": {
+        "meet": {
+          "speaker": "Pa-Hotep",
+          "text": "Don't come closer; the storm will take your eyes. We can't see either. We've stopped minding.",
+          "next": "fran1"
+        },
+        "fran1": {
+          "speaker": "Fran-Seshet",
+          "text": "We were scribes in the same office. Every day we copied the same story: a love poem about two people who should not have loved each other. One afternoon we stopped copying and started reading. That was the day. We have been in this golden wind ever since, holding the scroll between us.",
+          "choices": [
+            { "label": "Is the wind a punishment?", "next": "wind" },
+            { "label": "May I see the scroll?", "next": "scroll" }
+          ]
+        },
+        "wind": {
+          "speaker": "Pa-Hotep",
+          "text": "It is the same wind that blew through us when we were alive. The gods didn't invent it. They only stopped it from ending.",
+          "next": "scroll"
+        },
+        "scroll": {
+          "speaker": "Fran-Seshet",
+          "text": "Here. It is only the first page; we never reached the second.\n\n'Your name is a boat I cannot stop rowing.\nThe river is a lie I tell the reeds.\nIf the gods weigh this, let them weigh it gently:\nit was only the afternoon, and we were only reading.'",
+          "choices": [
+            { "label": "Let them keep the scroll.", "next": "keep" },
+            { "label": "Take the scroll. It's worth a fortune in Ka.", "next": "steal" }
+          ]
+        },
+        "keep": {
+          "speaker": "Pa-Hotep",
+          "text": "Thank you. We would have let you take it, you know. That is rather the problem with us.",
+          "set": "lovers_done",
+          "deed": "mercy",
+          "next": "bc"
+        },
+        "steal": {
+          "speaker": "Fran-Seshet",
+          "text": "Oh. Well. Perhaps someone will finish it.",
+          "set": "lovers_done",
+          "deed": "stealScroll",
+          "ka": 400,
+          "next": "bc_steal"
+        },
+        "bc": {
+          "speaker": "Behemoth",
+          "text": "Lust, the priests call it, because they have a word for everything they could not afford. Two scribes who read the wrong poem at the right moment. I have seen far worse sins committed with far less literature."
+        },
+        "bc_steal": {
+          "speaker": "Behemoth",
+          "text": "You robbed two blind lovers of their only page. I want you to know that I will be telling this story at parties. Unflatteringly. With gestures."
+        },
+        "after": {
+          "speaker": "Pa-Hotep",
+          "text": "Is someone there? The wind sounds different when somebody listens."
+        }
+      }
+    },
+
+    "farinata": {
+      "name": "Fari-Nata",
+      "entry": [
+        { "if": { "flag": "farinata_done" }, "node": "after" },
+        { "node": "meet" }
+      ],
+      "nodes": {
+        "meet": {
+          "text": "So. Another one walks past my tomb without bowing. Who were your fathers? ... No, never mind, you'd lie. Everyone here lies except me, which is why they buried me in alabaster: so the world could see straight through to my opinions.",
+          "choices": [
+            { "label": "Why are you in a sarcophagus?", "next": "why" },
+            { "label": "What was your heresy?", "next": "heresy" }
+          ]
+        },
+        "heresy": {
+          "text": "Heresy is a disagreement that lost. Mine lost to the entire afterlife. Still, I hold my head up. It is the only part of me they left out of the box.",
+          "next": "why"
+        },
+        "why": {
+          "text": "I told the priests the soul ends with the body. No Duat, no scales, no feather. I said it on the temple steps in a loud voice, and then I died and woke up waist-deep in proof that I was wrong. It is very embarrassing. I have decided to remain defiant about it.",
+          "next": "offer"
+        },
+        "offer": {
+          "text": "Here. Take this. A scroll of Isfet, the chaos before creation. It burns. The gods hate it because it works without asking them. Every time you use it, your heart will remember. Most people find that a fair price.",
+          "choices": [
+            { "label": "Take the scroll of Isfet.", "next": "take" },
+            { "label": "Refuse it.", "next": "refuse" }
+          ]
+        },
+        "take": {
+          "text": "Good. Now at least one of us will cause some trouble. Press F, or the Spell button, and think of every priest who ever told you to wait your turn.",
+          "set": "farinata_done",
+          "give": "isfet_scroll",
+          "learn": "isfet_flame",
+          "deed": "takeIsfetScroll",
+          "next": "bc"
+        },
+        "refuse": {
+          "text": "Coward. Or wise. From in here they look exactly the same.",
+          "set": "farinata_done",
+          "next": "bc"
+        },
+        "bc": {
+          "speaker": "Behemoth",
+          "text": "Fari-Nata. Too proud to sit up, too proud to lie down, so the gods let him do neither. Heresy is a lonely sin; you need a whole crowd to disagree with. Notice that he still gives directions to a Duat he doesn't believe in."
+        },
+        "after": {
+          "text": "Still here. Still right, in all the ways that matter to me."
+        }
+      }
+    },
+
+    "ugonebu": {
+      "name": "Ugo-Nebu",
+      "entry": [
+        { "if": { "flag": "ugo_done" }, "node": "after" },
+        { "node": "meet" }
+      ],
+      "nodes": {
+        "meet": {
+          "text": "Mm. Don't look. Don't watch me eat. This is the funerary mask of Vizier Rag-Heru. Solid gold. When the Nile failed, he sealed me and my sons in a granary and told the Pharaoh we had stolen the grain. We had not. ... We had not.",
+          "choices": [
+            { "label": "What happened to your sons?", "next": "sons" },
+            { "label": "Why gnaw the mask?", "next": "mask" }
+          ]
+        },
+        "sons": {
+          "text": "Don't. The salt keeps that part. The salt keeps everything; that is what salt is for. I will tell you only that I was the last one to stop talking.",
+          "next": "mask"
+        },
+        "mask": {
+          "text": "Because his face is here and he is not. Because gold does not bleed, so I may chew forever. Because if I stop, I will have to think about what I would rather be doing, and there is nothing I would rather be doing.",
+          "choices": [
+            { "label": "Put the mask down. Let it go.", "next": "mercy" },
+            { "label": "He deserved it. Keep chewing.", "next": "cruel" },
+            { "label": "Say nothing and leave.", "next": "leave" }
+          ]
+        },
+        "mercy": {
+          "text": "...Let it go. Ha. You say it as if it were a stone and not a tooth. ... I'll hold it a while instead of biting it. Holding is different. Go on, little light.",
+          "set": "ugo_done",
+          "deed": "mercy",
+          "next": "bc"
+        },
+        "cruel": {
+          "text": "Yes. Yes, he did. Thank you. Thank you. (He bites down. Somewhere in your chest, something settles a little lower.)",
+          "set": "ugo_done",
+          "deed": "cruelWords",
+          "next": "bc"
+        },
+        "leave": {
+          "text": "Go, then. Everyone does.",
+          "set": "ugo_done",
+          "next": "bc"
+        },
+        "bc": {
+          "speaker": "Behemoth",
+          "text": "Treachery: the deepest of the old sins and the coldest. They keep it in salt so it won't spoil. He was betrayed, and now he betrays himself forever, one mouthful at a time. If you want a lesson from him, here it is: revenge is the only meal that leaves you hungrier."
+        },
+        "after": {
+          "text": "Mm."
+        }
+      }
+    },
+
+    "ulyses": {
+      "name": "Uly-Ses",
+      "entry": [
+        { "if": { "boss": "ulyses" }, "node": "defeated" },
+        { "if": { "flag": "met_ulyses" }, "node": "challenge" },
+        { "node": "meet" }
+      ],
+      "nodes": {
+        "meet": {
+          "text": "Ah, a traveller! Come closer, closer, I'll tell you about the edge of the world. I sailed there, you know. Past the last temple, past the last star the priests had a name for. My crew wanted to turn back. I gave them a speech. It was a very good speech. I am still inside it.",
+          "set": "met_ulyses",
+          "choices": [
+            { "label": "Where is your crew?", "next": "crew" },
+            { "label": "Why are you in a pillar?", "next": "pillar" }
+          ]
+        },
+        "crew": {
+          "text": "Following me, as they always did. Into the light at the end of the sea. It was beautiful. It was the last beautiful thing. I persuaded them with eleven words, and I have had eternity to count them.",
+          "next": "pillar"
+        },
+        "pillar": {
+          "text": "This is what a clever tongue becomes when the gods are tired of it: a column of sunlight that cannot stop shining. I burn whoever comes near. Not out of malice. Out of habit. ... Would you like to find out whether you are faster than a habit?",
+          "choices": [
+            { "label": "Fight Uly-Ses.", "action": "boss:ulyses" },
+            { "label": "Not today.", "end": true }
+          ]
+        },
+        "challenge": {
+          "text": "Back to be persuaded? Come, come. The sea is right here.",
+          "choices": [
+            { "label": "Fight Uly-Ses.", "action": "boss:ulyses" },
+            { "label": "Leave.", "end": true }
+          ]
+        },
+        "defeated": {
+          "text": "Ahh. Dark. Dark, finally, a little. Thank you, traveller. Take this shard; it remembers how to say no to the sun. Better than I ever did.",
+          "next": "bc"
+        },
+        "bc": {
+          "speaker": "Behemoth",
+          "text": "Fraudulent counsel. He talked good people into a beautiful death and called it adventure, so the gods made him a lighthouse that sinks ships. I admire the craftsmanship of the punishment, if not the man."
+        }
+      }
+    },
+
+    "osiris": {
+      "name": "Osiris",
+      "entry": [
+        { "node": "throne" }
+      ],
+      "nodes": {
+        "throne": {
+          "text": "Ba of the morning. You have walked the sun's long throat and arrived at noon. Behind you the twelve gates close. Before you, the scales. Lay down your sword. Nobody has ever needed one here, and very few have believed it.",
+          "choices": [
+            { "label": "Tell me about the scales.", "next": "scales" },
+            { "label": "I am ready to be weighed.", "next": "ready" },
+            { "label": "Not yet.", "end": true }
+          ]
+        },
+        "scales": {
+          "text": "On the left pan, your heart. On the right, the Feather of Ma'at. Anubis reads the beam; Thoth writes down what it says. If the heart is heavier, Ammit eats it, and you begin again in the dark. If they balance, you walk into the Field of Reeds, where the barley is taller than a man and nobody is ever in a hurry.",
+          "choices": [
+            { "label": "I am ready.", "next": "ready" },
+            { "label": "Not yet.", "end": true }
+          ]
+        },
+        "ready": {
+          "text": {
+            "light": "Then come. It will be quick, and it will be kind.",
+            "clouded": "Then come. Whatever it says, it will say it truly.",
+            "heavy": "Then come. I will not look away, and neither should you."
+          },
+          "choices": [
+            { "label": "Place my heart on the scale.", "action": "weigh" },
+            { "label": "Speak the words cut into the lapis scarab.", "action": "weigh", "if": { "equipped": "heart_scarab_30b" } }
+          ]
+        }
+      }
+    }
+  },
+
+  "endings": {
+    "aaru": {
+      "title": "THE FIELD OF REEDS",
+      "text": "The beam trembles, and holds: level as a horizon at noon.\n\nThoth lowers his pen. Anubis takes your hand. The far wall of the hall is not a wall at all but a field of barley taller than a man, gold on gold, with a river through it the colour of lapis.\n\nNobody in the Field of Reeds is ever in a hurry. You will learn this slowly, which is the point.",
+      "behemoth": "Well. You were lighter than a feather and heavier than my expectations. Go on, then. I'll stay here and fix the brazier. Someone has to."
+    },
+    "devoured": {
+      "title": "THE DEVOURER'S SUPPER",
+      "text": "The left pan sinks, and keeps sinking.\n\nAmmit is not cruel. She is hungry, and hunger is honest. There is a sound like a door closing in a warm house, and then sunlight on your face.\n\nYou wake on the riverbank at dawn with sand in your hair and the faint taste of a second chance. The Duat is patient. It will weigh you again.",
+      "behemoth": "Again, then. Don't look at me like that; I tried to warn you in at least eleven sarcastic ways. I'll warm up the brazier."
+    },
+    "secret": {
+      "title": "SPELL 30B: THE HEART THAT KEPT SILENT",
+      "text": "You speak the words cut into the lapis scarab:\n\n'Heart of my mother, heart of all my shapes, do not stand up against me. Do not bear witness before the keeper of the balance.'\n\nOn the left pan, your heart says nothing at all. The beam settles perfectly level, more level than any honest heart has ever managed. Thoth's pen hesitates over the papyrus. Anubis glances at Osiris. Osiris, very slowly, begins to laugh.\n\nThe gate to the Field of Reeds opens anyway. Some say the gods admire a good loophole. Others say the scarab was always part of the law.",
+      "behemoth": "A clever ending. Not an honest one, but a clever one. You and I are going to get along famously. Come and sit on my obelisk; I'll teach you to mock the newly dead."
+    }
+  },
+
+  "pickups": {
+    "clay_scarab": "You find a Clay Heart Scarab half-buried under the palm.",
+    "lotus_spirit": "Behind the sphinx, wrapped in linen, a sealed jar: Pure Lotus Spirit. It sloshes meaningfully.",
+    "heart_scarab_30b": "In a hidden niche, a scarab of deep lapis with writing cut into its belly. Spell 30B. Equip it at a brazier before the Weighing.",
+    "flask_shard": "A shard of a canopic jar, still glowing. Your flasks will hold one more draught."
+  },
+
+  "tutorial": [
+    "Click the view to capture the mouse. WASD to move, mouse to look.",
+    "Left click to strike; Shift + click for a heavy blow. Right click to parry: tap it just before a blow lands.",
+    "Space to dodge through attacks. Q to lock on. R to drink a Canopic Flask. E to talk or interact."
+  ],
+  "tutorialTouch": [
+    "Left thumb moves, right thumb looks.",
+    "Attack to strike, Heavy for a slow blow, Parry just before a hit lands, Dodge through attacks.",
+    "Talk near people and braziers, Lock to focus an enemy, Flask to heal."
+  ],
+
+  "inscriptions": {
+    "riverbank": "Here the Ba wakes. Here the sun begins its night journey through the twelve gates. Walk with it.",
+    "colonnade": "Isfet does not rage. It glitters. Mind the wind.",
+    "sarcophagi": "Those who were certain are kept where everyone can see them.",
+    "herald": "Beyond this gate, the Herald of the Devourer announces the appetite of the scales.",
+    "terraces": "Speak what you have not done. The stone listens.",
+    "pillar": "He sold the sea a sunset. The sun kept the receipt.",
+    "hall": "Here all light arrives from within."
+  }
+}
