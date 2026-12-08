@@ -8,6 +8,11 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - Visuale in terza persona (tasto V o bottone 3P, ricordata tra le partite): il Ba con ali d’oro ripiegate, modello Blender, khopesh e scudo nelle mani, animazioni di passo, attacchi, parata, capriola, fiasca, incantesimo e morte; la camera sopra la spalla si avvicina quando un muro o una colonna è in mezzo.
 
+- Terza persona libera: il Ba si gira dove cammina; guarda la camera solo con aggancio, guardia e incantesimi.
+- Effetti di combattimento: archi di luce dei fendenti, polvere sui colpi pesanti e sugli schianti, hit-stop, rallentatore e onda di sole sulla Parata d’Oro, Ka che scorre dal nemico caduto al giocatore.
+- Post-processing: bloom vero su oro, fiamme e sole, raggi di luce dal sole nello schermo; regolati dalla qualità automatica (spenti su Bassa).
+- Riflessi: il fiume d’oro fuso specchia cielo, barca e mura; il pavimento d’oro della Sala riflette trono e bilancia; caustiche del fiume su colonne e muri vicini.
+
 ### Fixed
 
 - Le armi in prima persona sparivano dopo il primo cambio di zona.

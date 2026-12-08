@@ -29,6 +29,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
   avatar.visible = false;
   let third = storage.getItem?.('duat.view') === 'third';
   let camDist = 3.2;
+  let freezeT = 0, slowT = 0, slowK = 1;   // hit-stop and the Golden Parry's slow motion
   { const b = document.getElementById('view-btn'); if (b) b.textContent = third ? '1P' : '3P'; }
   const rng = createRng((Date.now() & 0xffff) + 1);
   const ev = [];
@@ -79,6 +80,8 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     renderer.setLook(zone.look);
     view = buildZoneView(zone, assets, renderer);
     scene.add(view.root);
+    renderer.water = view.mirror || null;
+    renderer.reflectHide = [vm.root];
     vm.setLeft(state.leftHand); avatar.setLeft(state.leftHand);
     for (const g of zone.gates) { gateAnim[g.id] = open[g.id] ? 1 : 0; setGateView(g.id, gateAnim[g.id]); }
     for (const pk of zone.pickups) if (state.pickups.includes(pk.id)) view.pickups[pk.id].visible = false;
@@ -610,12 +613,21 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
           fx.spray(x.target.x, x.target.y + 1.3, x.target.z, x.how === 'riposte' ? 30 : 12);
           fx.flash(x.target.x, x.target.y + 1.3, x.target.z, x.how === 'riposte' ? 0xffffff : 0xffd36a, x.how === 'riposte' ? 3.5 : 1.4, 0.25);
           shake = Math.max(shake, x.how === 'riposte' ? 0.25 : 0.08);
+          freezeT = Math.max(freezeT, x.how === 'riposte' ? 0.13 : x.how === 'heavy' ? 0.08 : 0.045);
+          if (x.how === 'heavy' || x.how === 'riposte') fx.dust(x.target.x, x.target.y, x.target.z, 5, 1.2);
           if (x.how === 'riposte') ui.toast('Riposte!', 1);
           break;
         case 'kill': onKill(x.target); break;
         case 'yield': onYield(x.target); break;
+        case 'strike': {
+          const k = x.kind === 'light' ? 'light' : x.kind;
+          fx.slash(p.x, p.y + (k === 'heavy' ? 1.05 : 1.15), p.z, p.yaw, k, x.combo % 2 ? -1 : 1);
+          break;
+        }
         case 'parry':
           audio.parry(); ui.flash('go'); shake = 0.15;
+          slowT = 0.45; slowK = 0.3;
+          fx.ring(p.x, p.y, p.z, 5, 0xffe6a0, 0.55);
           fx.flash(p.x + Math.sin(p.yaw) * 1.2, p.y + 1.4, p.z + Math.cos(p.yaw) * 1.2, 0xfff0b0, 5, 0.45);
           fx.spray(p.x + Math.sin(p.yaw) * 1.2, p.y + 1.4, p.z + Math.cos(p.yaw) * 1.2, 30, 7);
           break;
@@ -633,6 +645,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         case 'telegraph': audio.telegraph(!!x.target.def.boss); break;
         case 'enemy-strike':
           if (x.attack.kind === 'slam' || x.attack.kind === 'pulse') { fx.ring(x.target.x, x.target.y, x.target.z, x.attack.range + x.target.radius, x.attack.kind === 'pulse' ? 0xffd060 : 0xff9a3a, 0.45); shake = Math.max(shake, 0.12); }
+          if (x.attack.kind === 'slam') fx.dust(x.target.x + Math.sin(x.target.yaw) * 1.6, x.target.y, x.target.z + Math.cos(x.target.yaw) * 1.6, 8, 1.6);
           break;
         case 'beam': fx.sunBeam(x.x0, p.y + 1.3, x.z0, x.x1, x.z1); audio.spell(false); break;
         case 'phase': audio.roar(); ui.toast(`${x.target.def.name} burns brighter!`, 2); break;
@@ -647,6 +660,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
   function onKill(e) {
     state.ka += e.def.ka;
     fx.flash(e.x, e.y + 1.2, e.z, 0xffe9a0, 3, 0.6);
+    fx.kaMotes(e.x, e.y + 1.2, e.z, e.def.boss ? 40 : Math.min(18, 6 + Math.round(e.def.ka / 20)), p);
     if (e.def.passive) { deed('killPassive'); return; }
     if (e.def.boss) {
       if (!state.bosses.includes(e.kind)) state.bosses.push(e.kind);
@@ -675,6 +689,8 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
 
   /* ------------------------------------------------------------------ frame */
   function frame(dt) {
+    if (freezeT > 0) { freezeT -= dt; dt *= 0.04; }
+    else if (slowT > 0) { slowT -= dt; dt *= slowK; }
     time += dt;
     if (mode === 'weighing') {
       weighing?.update(dt);
@@ -701,8 +717,8 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         pitch += (Math.atan2(dy, dist(p, p.lock)) - pitch) * Math.min(1, dt * 6);
       }
     }
-    p.yaw = yaw;
     p.guardHeld = input.state.guard && !busy;
+    faceBody(dt, busy);
 
     /* actions */
     input.drain(a => {
@@ -831,6 +847,20 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     }
   }
 
+  /* First person, lock-on, guard and spells: the body faces the camera. Free third person: the Ba
+     turns toward where it walks, and may still steer the start of a swing. */
+  function faceBody(dt, busy) {
+    const s = p.state;
+    if (!third || p.lock || p.guardHeld || s === 'guard' || s === 'parry' || s === 'spell') { p.yaw = yaw; return; }
+    const mx = busy ? 0 : input.state.moveX, my = busy ? 0 : input.state.moveY;
+    if (!mx && !my) return;
+    const want = Math.atan2(Math.sin(yaw) * my - Math.cos(yaw) * mx, Math.cos(yaw) * my + Math.sin(yaw) * mx);
+    let rate = 0;
+    if (s === 'idle' || s === 'flask') rate = 11;
+    else if ((s === 'light' || s === 'heavy' || s === 'riposte') && p.t < 0.12) rate = 30;
+    if (rate) p.yaw += Math.max(-rate * dt, Math.min(rate * dt, wrap(want - p.yaw)));
+  }
+
   function setView(on) {
     third = on;
     try { storage.setItem?.('duat.view', on ? 'third' : 'first'); } catch { /* private mode */ }
@@ -880,7 +910,6 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     for (const r of enemies) animateEnemy(r, dt, time, p);
     for (const id of Object.keys(view.cats)) idleCat(view.cats[id], id);
     for (const c of view.perches) idleCat(c);
-    if (view.river) view.river.userData.uniforms.uTime.value = time;
     for (const b of Object.values(view.braziers)) {
       const f = b.userData.rig.flame;
       if (f) { f.scale.y = 1 + Math.sin(time * 9 + b.position.x) * 0.12; f.rotation.y += dt * 2; }
@@ -974,6 +1003,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     setYaw(v) { yaw = v; }, setPitch(v) { pitch = v; },
     get quality() { return quality.level; },
     get view() { return third ? 'third' : 'first'; }, setView,
+    fx,
   };
 
   showTitle();

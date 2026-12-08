@@ -1,6 +1,9 @@
 /* Renderer, sky, sun and atmosphere: ACES Filmic, a strong warm sun with golden shadows,
    an environment map baked from the sky for the gold leaf, cheap god-rays and drifting gold dust. */
 import * as T from '../../vendor/three.js';
+import { createPost } from './post.js';
+import { createMirror } from './water.js';
+import { CAUSTICS } from './materials.js';
 
 export const ZONE_LOOKS = {
   isfet:  { zenith: 0x4f8fdc, horizon: 0xffe2a8, fog: 0xf0d29a, fogNear: 45, fogFar: 230, sun: 0xfff0c8, sunI: 1.75, hemiSky: 0xbfd8ff, hemiGround: 0xc98f4c, hemiI: 0.5, exposure: 0.9, sunDir: [0.45, 0.8, 0.35], dust: 0xffd27a },
@@ -54,6 +57,9 @@ export function createRenderer(canvas, level) {
   scene.add(bounce, bounce.target);
   scene.fog = new T.Fog(0xffffff, 40, 200);
 
+  const post = createPost(renderer, scene, camera);
+  const mirror = createMirror(renderer);
+  let mirrorScale = 0.5;
   const pmrem = new T.PMREMGenerator(renderer);
   let envRT = null;
   const sunDir = new T.Vector3();
@@ -97,8 +103,10 @@ export function createRenderer(canvas, level) {
   scene.add(rays);
 
   const api = {
-    renderer, scene, camera, sun, hemi, sky, dust, rays, sunDir,
+    renderer, scene, camera, sun, hemi, sky, dust, rays, sunDir, post,
     look: null,
+    water: null,         // the zone's reflective surface, if any
+    reflectHide: [],     // objects kept out of reflections (first-person hands)
     setLook(id) {
       const L = ZONE_LOOKS[id];
       api.look = L;
@@ -142,6 +150,10 @@ export function createRenderer(canvas, level) {
       }
       dustGeo.setDrawRange(0, q.dust);
       rays.visible = q.rays;
+      post.setLevel(q.post ?? 0, q.msaa ?? 0);
+      mirrorScale = q.mirror ?? 0;
+      mirror.setScale(mirrorScale);
+      rayMat.opacity = (q.post ?? 0) >= 2 ? 0.05 : 0.09;
       api.resize();
     },
     resize() {
@@ -159,9 +171,20 @@ export function createRenderer(canvas, level) {
       bounce.target.position.set(x, y, z);
       sky.position.set(x, 0, z);
       dustU.uTime.value = time;
+      CAUSTICS.uCTime.value = time;
       dustU.uCam.value.set(x, y, z);
     },
-    render() { renderer.render(scene, camera); },
+    render() {
+      const w = api.water;
+      if (w && w.parent) {
+        const u = w.userData.uniforms, L = api.look;
+        u.uTime.value = dustU.uTime.value;
+        u.uSunDir.value.copy(sunDir);
+        if (L) { u.uSunCol.value.setHex(L.sun); u.uSky.value.setHex(L.zenith); u.uHorizon.value.setHex(L.horizon); }
+        mirror.render(w, scene, camera, api.reflectHide);
+      }
+      post.render(sunDir);
+    },
   };
   api.resize();
   void level;

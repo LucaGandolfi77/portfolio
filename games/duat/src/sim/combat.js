@@ -136,6 +136,7 @@ function riposteTarget(p, enemies) {
 /* Hits every enemy inside the swing arc. */
 function strike(p, a, enemies, ev, riposte = false) {
   const fwdYaw = p.yaw;
+  ev.push({ type: 'strike', kind: p.state, combo: p.combo });
   for (const e of enemies) {
     if (!e.alive) continue;
     if (riposte && e !== p.target) continue;

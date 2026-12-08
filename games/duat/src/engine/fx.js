@@ -123,9 +123,126 @@ export function createFx(scene) {
     }
   }
 
+  /* sword arcs: a crescent of light along the swing, bright at the leading edge */
+  const arcTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 32;
+    const g = c.getContext('2d');
+    const h = g.createLinearGradient(0, 0, 128, 0);
+    h.addColorStop(0, 'rgba(255,220,140,0)'); h.addColorStop(0.75, 'rgba(255,236,180,0.55)'); h.addColorStop(1, 'rgba(255,255,240,1)');
+    g.fillStyle = h; g.fillRect(0, 0, 128, 32);
+    const v = g.createLinearGradient(0, 0, 0, 32);
+    v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(0.55, 'rgba(0,0,0,0.2)'); v.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = v; g.fillRect(0, 0, 128, 32);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  })();
+  const arcGeo = (() => {
+    const seg = 24, a0 = -1.25, a1 = 1.25, r0 = 1.0, r1 = 2.35;
+    const posA = [], uv = [], idx = [];
+    for (let i = 0; i <= seg; i++) {
+      const u = i / seg, a = a0 + (a1 - a0) * u;
+      posA.push(Math.sin(a) * r0, 0, Math.cos(a) * r0, Math.sin(a) * r1, 0, Math.cos(a) * r1);
+      uv.push(u, 0, u, 1);
+      if (i < seg) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(posA, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    return g;
+  })();
+  const arcs = Array.from({ length: 4 }, () => {
+    const holder = new T.Group();
+    const m = new T.Mesh(arcGeo, new T.MeshBasicMaterial({ map: arcTex, color: 0xffe2a0, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+    holder.add(m);
+    holder.visible = false;
+    holder.userData = { t: 0, life: 0, spin: 0, mesh: m };
+    group.add(holder);
+    return holder;
+  });
+  /* kind: 'light' (diagonal, side = ±1), 'heavy' (vertical), 'riposte' (wide and white) */
+  function slash(x, y, z, yaw, kind = 'light', side = 1) {
+    const h = arcs.find(a => !a.visible) || arcs[0];
+    h.visible = true; h.position.set(x, y, z);
+    h.rotation.set(0, yaw, 0);
+    const m = h.userData.mesh;
+    m.rotation.set(0, 0, 0);
+    if (kind === 'heavy') m.rotation.set(0, 0, Math.PI / 2);
+    else m.rotation.set(0, 0, side * 0.45);
+    m.scale.setScalar(kind === 'riposte' ? 1.25 : kind === 'heavy' ? 1.1 : 0.9);
+    m.material.color.setHex(kind === 'riposte' ? 0xffffff : 0xffe2a0);
+    h.userData.t = 0; h.userData.life = kind === 'heavy' ? 0.24 : 0.17; h.userData.spin = (kind === 'heavy' ? 1 : -side) * 1.2;
+  }
+
+  /* sand kicked up by heavy blows and slams: soft sprites, normal blending */
+  const dustMat = () => new T.SpriteMaterial({ map: glowTexture(), color: 0xd9bf8c, transparent: true, opacity: 0, depthWrite: false });
+  const dusts = Array.from({ length: 24 }, () => {
+    const s = new T.Sprite(dustMat());
+    s.visible = false; s.userData = { t: 0, life: 1, size: 1, vx: 0, vz: 0 };
+    group.add(s);
+    return s;
+  });
+  function dust(x, y, z, n = 6, spread = 1) {
+    for (let k = 0; k < n; k++) {
+      const s = dusts.find(d => !d.visible) || dusts[k % dusts.length];
+      const a = Math.random() * Math.PI * 2;
+      s.visible = true; s.position.set(x + Math.cos(a) * 0.3 * spread, y + 0.25, z + Math.sin(a) * 0.3 * spread);
+      Object.assign(s.userData, { t: 0, life: 0.7 + Math.random() * 0.5, size: (0.8 + Math.random() * 0.8) * spread, vx: Math.cos(a) * 1.4 * spread, vz: Math.sin(a) * 1.4 * spread });
+    }
+  }
+
+  /* Ka: motes of light that rise from a fallen enemy and stream into the player */
+  const motes = Array.from({ length: 40 }, () => {
+    const s = glowSprite(0xffd86a, 0.35, 0);
+    s.visible = false;
+    s.userData = { t: 0, life: 1, x0: 0, y0: 0, z0: 0, ox: 0, oz: 0 };
+    group.add(s);
+    return s;
+  });
+  let moteTarget = null;
+  function kaMotes(x, y, z, n, target) {
+    moteTarget = target;
+    for (let k = 0; k < n; k++) {
+      const s = motes.find(m => !m.visible) || motes[k % motes.length];
+      s.visible = true;
+      Object.assign(s.userData, { t: -k * 0.03, life: 0.9 + Math.random() * 0.3, x0: x, y0: y, z0: z, ox: (Math.random() - 0.5) * 2.4, oz: (Math.random() - 0.5) * 2.4 });
+      s.position.set(x, y, z);
+    }
+  }
+
   return {
-    group, flash, spray, sunBeam, ring, syncProjectiles, markers,
+    group, flash, spray, sunBeam, ring, syncProjectiles, markers, slash, dust, kaMotes,
     update(dt) {
+      for (const h of arcs) {
+        if (!h.visible) continue;
+        const u = h.userData;
+        u.t += dt;
+        const k = u.t / u.life;
+        if (k >= 1) { h.visible = false; continue; }
+        h.userData.mesh.rotation.y = u.spin * (k - 0.5);
+        h.userData.mesh.material.opacity = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - k) * 1.6;
+      }
+      for (const s of dusts) {
+        if (!s.visible) continue;
+        const u = s.userData;
+        u.t += dt;
+        const k = u.t / u.life;
+        if (k >= 1) { s.visible = false; continue; }
+        s.position.x += u.vx * dt * (1 - k); s.position.z += u.vz * dt * (1 - k); s.position.y += dt * 0.5;
+        s.scale.setScalar(u.size * (0.5 + k));
+        s.material.opacity = 0.55 * (1 - k);
+      }
+      for (const s of motes) {
+        if (!s.visible) continue;
+        const u = s.userData;
+        u.t += dt;
+        if (u.t < 0) continue;
+        const k = Math.min(1, u.t / u.life);
+        const tx = moteTarget ? moteTarget.x : u.x0, ty = moteTarget ? moteTarget.y + 1.2 : u.y0, tz = moteTarget ? moteTarget.z : u.z0;
+        const e = k * k * (3 - 2 * k), lift = Math.sin(k * Math.PI) * 1.6;
+        s.position.set(u.x0 + u.ox * Math.sin(k * Math.PI) + (tx - u.x0) * e, u.y0 + lift + (ty - u.y0) * e, u.z0 + u.oz * Math.sin(k * Math.PI) + (tz - u.z0) * e);
+        s.material.opacity = Math.min(1, k * 4) * (k < 0.9 ? 1 : (1 - k) * 10);
+        if (k >= 1) s.visible = false;
+      }
       for (const s of flashes) {
         if (!s.visible) continue;
         const u = s.userData;

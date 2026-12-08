@@ -1,7 +1,8 @@
 /* Builds the look of a zone from its data: floors, terraces and stairs, walls, the molten-gold river,
    instanced architecture, braziers, souls, pickups, gates and light shafts. */
 import * as T from '../../vendor/three.js';
-import { mat, PALETTE as C } from '../engine/materials.js';
+import { createWater } from '../engine/water.js';
+import { mat, PALETTE as C, withCaustics, CAUSTICS } from '../engine/materials.js';
 import { glowSprite } from '../engine/fx.js';
 
 const texCache = new Map();
@@ -40,30 +41,15 @@ function groundMaterial(kind, sx, sz) {
   tex.needsUpdate = true;
   tex.repeat.set(sx / 6, sz / 6);
   const props = kind === 'gold' ? { roughness: 0.35, metalness: 0.65 } : kind === 'marble' ? { roughness: 0.4, metalness: 0 } : { roughness: 0.95, metalness: 0 };
-  return new T.MeshStandardMaterial({ map: tex, ...props });
+  return withCaustics(new T.MeshStandardMaterial({ map: tex, ...props }));
 }
 
-/* the river of molten gold: a flowing emissive shader */
+/* the river of molten gold: liquid metal that glows from within and mirrors the sky */
 function riverMesh(zone) {
   const r = zone.river;
-  const w = zone.bounds.maxX - zone.bounds.minX + 4, d = r.maxZ - r.minZ;
-  const u = { uTime: { value: 0 } };
-  const m = new T.Mesh(new T.PlaneGeometry(w, d, 1, 1), new T.ShaderMaterial({
-    uniforms: u,
-    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float uTime; varying vec2 vUv; varying vec3 vW;
-      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
-      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-      void main(){ vec2 p = vW.xz * 0.35 + vec2(uTime * 0.6, 0.0); float v = n(p) * 0.6 + n(p * 2.3 - uTime * 0.3) * 0.4;
-        vec3 col = mix(vec3(1.0, 0.55, 0.1), vec3(1.6, 1.25, 0.55), smoothstep(0.35, 0.8, v));
-        col += vec3(1.2, 1.0, 0.6) * pow(v, 6.0) * 2.0; gl_FragColor = vec4(col, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  }));
-  m.rotation.x = -Math.PI / 2;
+  const m = createWater({ width: zone.bounds.maxX - zone.bounds.minX + 4, depth: r.maxZ - r.minZ, y: 0.05,
+    deep: [1.0, 0.45, 0.06], shallow: [1.5, 1.1, 0.45], tint: [1.0, 0.72, 0.32], glow: 1.2, ripple: 0.07, mirror: 0.35, scale: 0.35 });
   m.position.set((zone.bounds.minX + zone.bounds.maxX) / 2, 0.05, (r.minZ + r.maxZ) / 2);
-  m.userData.uniforms = u;
   return m;
 }
 
@@ -132,7 +118,16 @@ export function buildZoneView(zone, assets, renderer) {
     }
   }
 
-  if (zone.river) { out.river = riverMesh(zone); root.add(out.river); }
+  CAUSTICS.uCOn.value = zone.river ? 1 : 0;
+  if (zone.river) { CAUSTICS.uCBand.value.set(zone.river.minZ, zone.river.maxZ); out.river = riverMesh(zone); root.add(out.river); out.mirror = out.river; }
+  /* the Hall's polished gold floor mirrors the throne and the scales */
+  if (zone.ground === 'gold') {
+    const f = zone.floors[0];
+    const sheen = createWater({ width: f.maxX - f.minX, depth: f.maxZ - f.minZ, y: 0.012, tint: [0.95, 0.72, 0.35], glow: 0.9, ripple: 0.004, scale: 0.8, overlay: true });
+    sheen.position.set((f.minX + f.maxX) / 2, 0.012, (f.minZ + f.maxZ) / 2);
+    root.add(sheen);
+    out.mirror = sheen;
+  }
 
   /* static set pieces: instanced per model; scales and altars are live holders */
   const groups = new Map();
