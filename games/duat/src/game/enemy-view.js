@@ -97,11 +97,11 @@ export function animateEnemy(rec, dt, time, player) {
       if (rig.body) rig.body.position.y -= 0.12 * k;
     }
     /* ground warning */
-    const m = (a.kind === 'slam' || a.kind === 'pulse' || a.kind === 'beam') ? marker(rec) : null;
+    const m = (a.kind === 'slam' || a.kind === 'pulse' || a.kind === 'beam' || a.kind === 'sweep') ? marker(rec) : null;
     if (m) {
       m.visible = true;
       m.material.opacity = 0.15 + 0.35 * k;
-      if (a.kind === 'beam') {
+      if (a.kind === 'beam' || a.kind === 'sweep') {
         const dx = e.tx - e.x, dz = e.tz - e.z, L = a.range + e.radius;
         const len = Math.hypot(dx, dz) || 1;
         m.position.set(e.x + dx / len * L / 2, player.y + 0.06, e.z + dz / len * L / 2);
@@ -153,6 +153,21 @@ export function animateEnemy(rec, dt, time, player) {
     v.visible = k < 1;
   }
   if (s === 'flee' && rig.body) rig.body.position.y += 0.3;
+  if (s === 'feint') {
+    const k = Math.sin(clamp01(t / 0.32) * Math.PI);
+    if (rig.body) { rig.body.rotation.x = -0.25 * k; rig.body.position.z -= 0.25 * k; }
+    if (rig.armR) rig.armR.rotation.x = 1.4 * (1 - k);
+  }
+  if (s === 'roar') {
+    const k = Math.sin(clamp01(t / 1.5) * Math.PI);
+    if (rig.jaw) rig.jaw.rotation.x = 0.9 * k;
+    if (rig.head) rig.head.rotation.x = -0.5 * k;
+    if (rig.body) { rig.body.position.y += 0.5 * k; rig.body.rotation.x = -0.2 * k; }
+    if (rig.armR) rig.armR.rotation.x = 2.4 * k;
+    if (rig.armL) rig.armL.rotation.x = 2.4 * k;
+    if (rig.flame) rig.flame.scale.setScalar(1 + 0.4 * k);
+    v.position.x += Math.sin(time * 50) * 0.04 * k;
+  }
 
   if (tl && s !== 'stagger') {
     tl.material.color.setHex(tellK > 0.85 ? 0xfff2c0 : 0xff8a2a);

@@ -8,7 +8,7 @@ import { createWeighing } from './weighing.js';
 import { createViewmodel } from '../engine/viewmodel.js';
 import { createAvatar } from './avatar.js';
 import { createFx, glowSprite } from '../engine/fx.js';
-import { createPlayer, setDerived, press, updatePlayer, createEnemy, updateEnemy, updateProjectiles, pickLockTarget, wrap, angleTo, dist } from '../sim/combat.js';
+import { createPlayer, setDerived, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, updateProjectiles, pickLockTarget, wrap, angleTo, dist } from '../sim/combat.js';
 import { derive, STAT_KEYS, STAT_INFO, levelOf, levelCost, levelUp } from '../sim/stats.js';
 import { addDeed, tier, weigh } from '../sim/heart.js';
 import { entryNode, textOf, choicesOf } from '../sim/dialogue.js';
@@ -648,7 +648,13 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
           if (x.attack.kind === 'slam') fx.dust(x.target.x + Math.sin(x.target.yaw) * 1.6, x.target.y, x.target.z + Math.cos(x.target.yaw) * 1.6, 8, 1.6);
           break;
         case 'beam': fx.sunBeam(x.x0, p.y + 1.3, x.z0, x.x1, x.z1); audio.spell(false); break;
-        case 'phase': audio.roar(); ui.toast(`${x.target.def.name} burns brighter!`, 2); break;
+        case 'phase':
+          audio.roar(); ui.toast(`${x.target.def.name} burns brighter!`, 2);
+          fx.flash(x.target.x, x.target.y + 2, x.target.z, 0xff7a2a, 6, 0.8, 1.2);
+          shake = Math.max(shake, 0.3);
+          break;
+        case 'summon': summon(x.target, x.kind, x.n); break;
+        case 'feint': audio.dodge(); break;
         case 'alert': break;
         case 'fizzle': fx.flash(x.x, x.y, x.z, x.kind === 'isfet' ? 0xff6a2a : 0xffe070, 1.5, 0.25); break;
         case 'poise-break': ui.toast('Staggered! Strike now.', 1); break;
@@ -673,6 +679,23 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
       if (bossFight === rec) bossFight = null;
       if (e.kind === 'ulyses') { freeUlyses(); enemies = enemies.filter(r => r !== rec); setTimeout(() => talk('ulyses'), 1800); }
       persist();
+    }
+  }
+
+  /* the Herald's second phase calls jackals out of the dark at its flanks */
+  function summon(src, type, n) {
+    const def = W.enemies[type];
+    if (!def) return;
+    for (let i = 0; i < n; i++) {
+      const a = src.yaw + (i % 2 ? 1 : -1) * (1.6 + i * 0.3);
+      const x = src.x + Math.sin(a) * (src.radius + 2.2), z = src.z + Math.cos(a) * (src.radius + 2.2);
+      const e = createEnemy({ ...def, leash: 99 }, x, z, src.yaw);
+      e.y = groundY(x, z); e.aggro = true; e.state = 'chase'; e.cd = 1.2 + i * 0.6;
+      const v = createEnemyView(assets, def, fx);
+      view.root.add(v);
+      enemies.push({ e, v, spawn: { x, z }, summoned: true });
+      fx.flash(x, e.y + 1, z, 0xff8a3a, 3, 0.5, 0.6);
+      fx.dust(x, e.y, z, 8, 1.4);
     }
   }
 
@@ -740,6 +763,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
       const wz = Math.cos(yaw) * my + Math.sin(yaw) * mx;
       const list = enemiesSim();
       updatePlayer(p, sdt, mode === 'dead' ? 0 : wx, mode === 'dead' ? 0 : wz, world, list, ev);
+      coordinateEnemies(list, p, world);
       for (const r of enemies) {
         if (r.dormant) continue;
         updateEnemy(r.e, sdt, p, world, rng, ev);

@@ -13,6 +13,9 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Post-processing: bloom vero su oro, fiamme e sole, raggi di luce dal sole nello schermo; regolati dalla qualità automatica (spenti su Bassa).
 - Riflessi: il fiume d’oro fuso specchia cielo, barca e mura; il pavimento d’oro della Sala riflette trono e bilancia; caustiche del fiume su colonne e muri vicini.
 - Geroglifici e dettaglio: segni incisi e dipinti (forme originali, non un testo reale) su colonne, obelischi, piloni e altare; un registro dipinto corre lungo i muri dei templi; occlusione ambientale cotta in Blender nei colori dei vertici di tutti i modelli d’architettura e dei personaggi.
+- Nemici più furbi: in gruppo attaccano a turno, mentre gli altri aspettano su un anello largo e girano verso le spalle del giocatore; caricano a volte trattenendo il colpo per punire parate e schivate anticipate, fingono un attacco e lo seguono subito con quello vero, e puniscono chi beve dalla fiasca vicino a loro.
+- Seconda fase dei boss: il Messaggero di Ammit ruggisce (respinge il giocatore), chiama due sciacalli dai fianchi e aggiunge un balzo da lontano; Uly-Ses aggiunge il «Mezzogiorno che spazza», un raggio che ruota sull’arena e non si para né si blocca: va schivato.
+- Un terzo sciacallo nella Colonnata di Isfet, per un primo branco.
 
 ### Fixed
 

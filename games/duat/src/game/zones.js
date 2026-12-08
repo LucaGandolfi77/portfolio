@@ -68,7 +68,7 @@ function isfet() {
       { id: 'ugonebu', model: 'ugonebu_tomb', x: 8, z: 128, yaw: -PI / 2, range: 4.2, perch: { x: 10, y: 2.75, z: 132, yaw: -2.4 } },
     ],
     enemies: [
-      { type: 'jackal_sentinel', x: 0, z: 62, yaw: PI }, { type: 'jackal_sentinel', x: -2.5, z: 76, yaw: PI },
+      { type: 'jackal_sentinel', x: 0, z: 62, yaw: PI }, { type: 'jackal_sentinel', x: -2.5, z: 76, yaw: PI }, { type: 'jackal_sentinel', x: 2.5, z: 78, yaw: PI },
       { type: 'jackal_sentinel', x: 3, z: 86, yaw: PI }, { type: 'wandering_shade', x: 7.5, z: 66 },
       { type: 'wandering_shade', x: -7, z: 82 }, { type: 'jackal_sentinel', x: 5, z: 106, yaw: PI },
       { type: 'anubis_guardian', x: 0, z: 118, yaw: PI }, { type: 'jackal_sentinel', x: -4, z: 127, yaw: PI },

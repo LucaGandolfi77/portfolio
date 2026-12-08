@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, addCircle, addBox, addFloor, groundAt, move, blocked } from '../src/sim/world.js';
-import { P, createPlayer, press, updatePlayer, createEnemy, updateEnemy, hitPlayer, pickLockTarget, updateProjectiles, setDerived } from '../src/sim/combat.js';
+import { P, createPlayer, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, dist, hitPlayer, pickLockTarget, updateProjectiles, setDerived } from '../src/sim/combat.js';
 import { derive, baseStats, levelUp, levelCost, levelOf } from '../src/sim/stats.js';
 import { createRng } from '../src/sim/rng.js';
 import { createGovernor } from '../src/sim/quality.js';
@@ -202,4 +202,63 @@ test('the quality governor steps down on slow frames and back up on fast ones', 
   assert.equal(g.level, 2);
   for (let i = 0; i < 2000; i++) g.sample(1 / 120);
   assert.ok(g.level < 2);
+});
+
+test('a pack takes turns: only one enemy presses the attack, the others wait on a ring', () => {
+  const { world, p, ev, rng } = setup();
+  const pack = [0, 1, 2].map(i => createEnemy({ ...SWORDSMAN, id: 'pack' }, -2 + i * 2, 3, Math.PI));
+  let both = 0, maxD = 0;
+  run(6, () => {
+    p.hp = p.d.maxHp;
+    coordinateEnemies(pack, p);
+    for (const e of pack) updateEnemy(e, DT, p, world, rng, ev);
+    if (pack.filter(e => e.state === 'windup' || e.state === 'active').length > 1) both++;
+    for (const e of pack) if (!e.token) maxD = Math.max(maxD, dist(e, p));
+  });
+  assert.equal(both, 0);
+  assert.ok(pack.some(e => !e.token));
+  assert.ok(maxD > 3.5);
+});
+
+test('held wind-ups and feints happen, and a feint is followed by a real attack', () => {
+  const { world, p, ev, rng } = setup();
+  const e = createEnemy({ ...SWORDSMAN, delay: 0.5, feint: 0.5 }, 0, 1.8, Math.PI);
+  let feints = 0, holds = 0, strikes = 0;
+  run(20, () => {
+    p.hp = p.d.maxHp;
+    updateEnemy(e, DT, p, world, rng, ev);
+    if (e.state === 'windup' && e.t < DT * 1.5 && e.hold > 0) holds++;
+    for (const x of ev) { if (x.type === 'feint') feints++; if (x.type === 'enemy-strike') strikes++; }
+    ev.length = 0;
+  });
+  assert.ok(feints > 0 && holds > 0 && strikes > 0);
+});
+
+test('a boss roars into its second phase and calls for help', () => {
+  const { world, p, ev, rng } = setup();
+  const e = createEnemy({ ...SWORDSMAN, boss: true, summon: { type: 'dummy', n: 2 } }, 0, 2.5, Math.PI);
+  e.state = 'chase'; e.hp = e.maxHp * 0.4;
+  updateEnemy(e, DT, p, world, rng, ev);
+  assert.equal(e.phase, 2);
+  assert.equal(e.state, 'roar');
+  assert.ok(ev.some(x => x.type === 'summon' && x.n === 2));
+  run(1.6, () => updateEnemy(e, DT, p, world, rng, ev));
+  assert.ok(p.hp < p.d.maxHp);
+  assert.equal(e.state === 'roar', false);
+});
+
+test('a sweeping beam cannot be parried but can be dodged', () => {
+  const SUN = { ...SWORDSMAN, boss: true, static: true, attacks: [{ name: 'sweep', kind: 'sweep', windup: 0.3, active: 1.0, recover: 0.5, dmg: 30, range: 20, width: 0.8, spanA: 1.0 }] };
+  const { world, p, ev, rng } = setup();
+  const e = createEnemy(SUN, 0, 8, Math.PI);
+  e.phase = 2;
+  p.guardHeld = false;
+  run(3, () => { if (e.state === 'active' && p.state !== 'parry') press(p, 'parry'); updatePlayer(p, DT, 0, 0, world, [e], ev); updateEnemy(e, DT, p, world, rng, ev); });
+  assert.ok(p.hp < p.d.maxHp, 'parry does not stop it');
+  assert.ok(ev.some(x => x.type === 'beam' && x.sweep));
+  /* the same sweep, dodged as it crosses: no harm */
+  const b = setup(), e2 = createEnemy(SUN, 0, 8, Math.PI);
+  e2.phase = 2;
+  run(3, () => { b.p.iframes = e2.state === 'active'; b.p.state = 'dodge'; updateEnemy(e2, DT, b.p, b.world, b.rng, b.ev); });
+  assert.equal(b.p.hp, b.p.d.maxHp);
 });
