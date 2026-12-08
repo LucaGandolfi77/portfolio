@@ -214,10 +214,10 @@ function devourEnemy(sim, e) {
     p.cargoCount += addWeight;
     p.cargoMeat += meatGain;
     p.cargoDna += dnaGain;
-    sim.events.onPopup?.(e.x, e.z, `+${meatGain}🥩` + (dnaGain ? ` +${dnaGain}🧬` : ''), '#00ff9d');
+    sim.events.onPopup?.(e.x, e.z, `+${meatGain}🥩` + (dnaGain ? ` +${dnaGain}🧬` : ''), '#fff3d6');
   } else {
     sim.pickups.push({ id: nextId++, x: e.x, z: e.z, meat: meatGain, dna: dnaGain, age: 0 });
-    sim.events.onPopup?.(e.x, e.z, 'CARGO FULL!', '#f59e0b');
+    sim.events.onPopup?.(e.x, e.z, 'CARGO FULL!', '#ffd86b');
   }
 
   sim.save.totalDevoured += 1;
@@ -410,7 +410,7 @@ export function stepSim(sim, inputVec, dt) {
           const cfg = ENEMY_TYPES[target.kind];
           sim.save.meat += cfg.meat;
           sim.save.dna += cfg.dna;
-          sim.events.onPopup?.(target.x, target.z, `🛸 +${cfg.meat}🥩`, '#00e5ff');
+          sim.events.onPopup?.(target.x, target.z, `🛸 +${cfg.meat}🥩`, '#ffffff');
           sim.respawnQueue.push({ zone: target.zone, timer: 5.5 });
           dr.targetId = null;
         }

@@ -27,12 +27,12 @@ async function boot() {
     },
     onDevour: (e) => {
       sfx.devour();
-      renderer.spawnBurst(e.x, e.z, e.kind === 'BossMech' ? 0xffaa00 : 0x00ff9d, e.kind === 'BossMech' ? 24 : 9);
+      renderer.spawnBurst(e.x, e.z, e.kind === 'BossMech' ? 0xffc233 : 0x62d6b0, e.kind === 'BossMech' ? 24 : 9);
     },
     onDeposit: (m, d) => {
       sfx.deposit();
       writeSave(save);
-      if (m > 0 || d > 0) ui?.spawnPopup(0, 0, `+${m}🥩` + (d ? ` +${d}🧬` : ''), '#00e5ff');
+      if (m > 0 || d > 0) ui?.spawnPopup(0, 0, `+${m}🥩` + (d ? ` +${d}🧬` : ''), '#ffffff');
     },
     onLevelUp: (lvl) => {
       sfx.levelUp();
@@ -51,7 +51,7 @@ async function boot() {
     },
     onDash: () => {
       sfx.dash();
-      renderer.spawnBurst(sim.player.x, sim.player.z, 0x00e5ff, 8);
+      renderer.spawnBurst(sim.player.x, sim.player.z, 0x7cc8ff, 8);
     },
     onEnemyShoot: () => sfx.shoot(),
     onPlayerHit: () => {

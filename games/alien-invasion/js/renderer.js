@@ -2,29 +2,153 @@ import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { BIOPOD_POS, getChapter } from './world_map.js';
 
+const BG = 0x2b2a5c;          // dusky violet space
+const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Soft low poly look: flat shaded Lambert materials, no bloom/glow, warm directional light.
+function toLambert(root) {
+  const cache = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.material;
+    let m = cache.get(src);
+    if (!m) {
+      const transparent = src.transparent || src.opacity < 1;
+      m = new THREE.MeshLambertMaterial({
+        color: src.color.clone(),
+        emissive: src.emissive ? src.emissive.clone() : new THREE.Color(0),
+        emissiveIntensity: src.emissiveIntensity ?? 1,
+        transparent,
+        opacity: src.opacity,
+        depthWrite: !transparent
+      });
+      cache.set(src, m);
+    }
+    o.material = m;
+  });
+}
+
+function makeStarfield(minX, maxX) {
+  const geo = new THREE.TetrahedronGeometry(0.22, 0);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xfff1c9 });
+  const count = 140;
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < count; i++) {
+    e.set(rnd() * 6, rnd() * 6, rnd() * 6);
+    q.setFromEuler(e);
+    const sc = 0.5 + rnd() * 1.3;
+    m.compose(
+      new THREE.Vector3(minX - 50 + rnd() * (maxX - minX + 100), -6 - rnd() * 24, (rnd() - 0.5) * 120),
+      q,
+      new THREE.Vector3(sc, sc, sc)
+    );
+    inst.setMatrixAt(i, m);
+  }
+  return inst;
+}
+
+function lowPolyBody(radius, color, detail = 1) {
+  return new THREE.Mesh(
+    new THREE.IcosahedronGeometry(radius, detail),
+    new THREE.MeshLambertMaterial({ color, flatShading: true })
+  );
+}
+
+// Planets, asteroids and puffy clouds floating below/around the station (few polygons, flat colours).
+function makeSpaceScenery(minX, maxX) {
+  const g = new THREE.Group();
+  const planets = [
+    { x: minX - 26, z: -34, y: -22, r: 12, c: 0xff9a76, ring: 0xffe0a8 },
+    { x: (minX + maxX) * 0.5 + 10, z: 52, y: -34, r: 16, c: 0x7fd6c4, ring: 0xfff0c8 },
+    { x: maxX + 30, z: -30, y: -26, r: 10, c: 0xc79bff, ring: null },
+    { x: (minX + maxX) * 0.25, z: -60, y: -40, r: 18, c: 0xffc86b, ring: 0xff9a76 }
+  ];
+  for (const p of planets) {
+    const body = lowPolyBody(p.r, p.c, 1);
+    body.position.set(p.x, p.y, p.z);
+    g.add(body);
+    if (p.ring) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(p.r * 1.55, p.r * 0.06, 3, 14),
+        new THREE.MeshLambertMaterial({ color: p.ring, flatShading: true })
+      );
+      ring.rotation.x = Math.PI / 2 + 0.35;
+      ring.position.copy(body.position);
+      g.add(ring);
+    }
+  }
+  const rockMat = new THREE.MeshLambertMaterial({ color: 0xb59ad6, flatShading: true });
+  const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 34; i++) {
+    const rock = new THREE.Mesh(rockGeo, rockMat);
+    const side = rnd() < 0.5 ? -1 : 1;
+    rock.position.set(minX - 20 + rnd() * (maxX - minX + 40), -4 - rnd() * 14, side * (24 + rnd() * 30));
+    const sc = 0.7 + rnd() * 2.6;
+    rock.scale.set(sc, sc * (0.6 + rnd() * 0.5), sc * (0.8 + rnd() * 0.4));
+    rock.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
+    g.add(rock);
+  }
+  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xfff3ef, flatShading: true });
+  const puff = new THREE.IcosahedronGeometry(1, 0);
+  for (let i = 0; i < 9; i++) {
+    const cloud = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const m = new THREE.Mesh(puff, cloudMat);
+      m.position.set(k * 1.7 - 2.5, (k % 2) * 0.5, (rnd() - 0.5) * 1.2);
+      m.scale.setScalar(1.3 + rnd() * 0.9);
+      cloud.add(m);
+    }
+    const side = i % 2 ? 1 : -1;
+    cloud.position.set(minX + (i / 9) * (maxX - minX), -8 - rnd() * 4, side * (27 + rnd() * 10));
+    cloud.scale.setScalar(1.2 + rnd());
+    g.add(cloud);
+  }
+  g.add(makeStarfield(minX, maxX));
+  return g;
+}
+
+function makeFloorTexture(base, alt) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  x.fillStyle = hex(base); x.fillRect(0, 0, 64, 64);
+  x.fillStyle = hex(alt); x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.NearestFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export async function createRenderer(canvas, initialChapterId = 1) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  let pixelRatio = maxPixelRatio;
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMapping = THREE.NoToneMapping;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050711);
-  scene.fog = new THREE.FogExp2(0x050711, 0.014);
+  scene.background = new THREE.Color(BG);
+  scene.fog = new THREE.Fog(BG, 55, 150);
 
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 140);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 200);
   camera.position.set(0, 15, 12);
 
-  const hemi = new THREE.HemisphereLight(0x88ccff, 0x0b1020, 1.15);
-  scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xeef6ff, 1.45);
-  dir.position.set(14, 24, 16);
+  // Warm sky / cool ground fill + one soft directional "sun"
+  scene.add(new THREE.HemisphereLight(0xfff0e0, 0x8a7cc8, 1.55));
+  const dir = new THREE.DirectionalLight(0xffe9c8, 1.35);
+  dir.position.set(-14, 24, 16);
   scene.add(dir);
-  const rim = new THREE.DirectionalLight(0x00ff9d, 0.55);
-  rim.position.set(-16, 10, -14);
-  scene.add(rim);
 
   const loader = new GLTFLoader();
   const [alienGltf, humansGltf, propsGltf] = await Promise.all([
@@ -33,8 +157,21 @@ export async function createRenderer(canvas, initialChapterId = 1) {
     loader.loadAsync('./models/props.glb')
   ]);
 
+  [alienGltf, humansGltf, propsGltf].forEach((g) => toLambert(g.scene));
+
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
+
+  // Soft blob shadow shared by every character (cheap, readable on any floor)
+  const shadowGeo = new THREE.CircleGeometry(1, 8);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1d1840, transparent: true, opacity: 0.28, depthWrite: false });
+  function makeShadow(r) {
+    const m = new THREE.Mesh(shadowGeo, shadowMat);
+    m.scale.setScalar(r);
+    m.position.y = 0.03;
+    return m;
+  }
 
   const podSrc = propsGltf.scene.getObjectByName('BioPod');
   const bioPod = podSrc.clone();
@@ -44,7 +181,7 @@ export async function createRenderer(canvas, initialChapterId = 1) {
   const podCore = bioPod.getObjectByName('PodCore');
 
   const gateMeshes = new Map();
-  const beamMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
 
   function buildWorld(chapter) {
     while (worldGroup.children.length > 0) {
@@ -57,24 +194,40 @@ export async function createRenderer(canvas, initialChapterId = 1) {
     const depth = b.maxZ - b.minZ + 12;
     const cx = (b.minX + b.maxX) / 2;
 
+    // Floating platform: checker top + faceted slab underneath
+    const tex = makeFloorTexture(chapter.floorColor, chapter.gridColor);
+    tex.repeat.set(width / 4, depth / 4);
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(width, depth),
-      new THREE.MeshStandardMaterial({ color: chapter.floorColor, roughness: 0.78, metalness: 0.25 })
+      new THREE.MeshLambertMaterial({ map: tex })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(cx, 0, 0);
     worldGroup.add(floor);
 
-    const grid = new THREE.GridHelper(width, Math.floor(width / 2), chapter.gridColor, 0x0f1d33);
-    grid.position.set(cx, 0.015, 0);
-    worldGroup.add(grid);
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(width + 1.2, 1.6, depth + 1.2),
+      new THREE.MeshLambertMaterial({ color: chapter.accentColor, flatShading: true })
+    );
+    slab.position.set(cx, -0.85, 0);
+    worldGroup.add(slab);
+    const keel = new THREE.Mesh(
+      new THREE.CylinderGeometry(depth * 0.5, depth * 0.12, 5, 6),
+      new THREE.MeshLambertMaterial({ color: chapter.accentColor, flatShading: true })
+    );
+    keel.rotation.z = Math.PI;
+    keel.scale.x = width / depth * 0.9;
+    keel.position.set(cx, -3.8, 0);
+    worldGroup.add(keel);
 
-    const colors = [chapter.accentColor, 0x00ff9d, 0xff2e63];
+    worldGroup.add(makeSpaceScenery(b.minX, b.maxX));
+
+    const colors = [0xffd86b, 0xff8fb1, 0x8fe3ff];
     chapter.sectors.forEach((sec, idx) => {
       const sw = sec.maxX - sec.minX;
       const strip = new THREE.Mesh(
-        new THREE.PlaneGeometry(sw - 1, 0.35),
-        new THREE.MeshBasicMaterial({ color: colors[idx % colors.length], transparent: true, opacity: 0.40 })
+        new THREE.PlaneGeometry(sw - 1, 0.45),
+        new THREE.MeshBasicMaterial({ color: colors[idx % colors.length], transparent: true, opacity: 0.75 })
       );
       strip.rotation.x = -Math.PI / 2;
       strip.position.set((sec.minX + sec.maxX) / 2, 0.02, -b.maxZ + 0.5);
@@ -107,6 +260,7 @@ export async function createRenderer(canvas, initialChapterId = 1) {
   // Player Alien
   const alien = alienGltf.scene.getObjectByName('AlienRoot').clone();
   scene.add(alien);
+  alien.add(makeShadow(0.95));
   const alienParts = {
     bioSac: alien.getObjectByName('BioSac'),
     jawL: alien.getObjectByName('Jaw_L'),
@@ -118,22 +272,23 @@ export async function createRenderer(canvas, initialChapterId = 1) {
 
   // Shield Bubble
   const shieldMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.15, 20, 14),
-    new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.22, wireframe: true })
+    new THREE.IcosahedronGeometry(1.15, 1),
+    new THREE.MeshLambertMaterial({ color: 0x7cc8ff, emissive: 0x2a5a8a, transparent: true, opacity: 0.38, flatShading: true, depthWrite: false })
   );
   shieldMesh.position.y = 0.65;
   shieldMesh.visible = false;
   alien.add(shieldMesh);
 
   // Attack Radius Ring
-  const ringGeo = new THREE.RingGeometry(0.96, 1.0, 48);
+  const ringGeo = new THREE.RingGeometry(0.955, 1.0, 24);
   ringGeo.rotateX(-Math.PI / 2);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ff9d, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
   const radiusRing = new THREE.Mesh(ringGeo, ringMat);
   radiusRing.position.y = 0.05;
   scene.add(radiusRing);
 
   const droneMesh = alienGltf.scene.getObjectByName('DroneRoot').clone();
+  droneMesh.add(makeShadow(0.35));
   droneMesh.visible = false;
   scene.add(droneMesh);
 
@@ -155,14 +310,15 @@ export async function createRenderer(canvas, initialChapterId = 1) {
 
   const projGroup = new THREE.Group();
   scene.add(projGroup);
-  const projGeo = new THREE.SphereGeometry(0.18, 8, 6);
-  const projMat = new THREE.MeshBasicMaterial({ color: 0xff3b6b });
-  const bossProjMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+  // Candy-coloured faceted shots: coral = crew, sunny orange = boss (also different size)
+  const projGeo = new THREE.IcosahedronGeometry(0.21, 0);
+  const projMat = new THREE.MeshLambertMaterial({ color: 0xff5a6e, emissive: 0x8a1630, flatShading: true });
+  const bossProjMat = new THREE.MeshLambertMaterial({ color: 0xffa21f, emissive: 0x8a4a00, flatShading: true });
 
   const tentacleGroup = new THREE.Group();
   scene.add(tentacleGroup);
-  const segGeo = new THREE.SphereGeometry(0.11, 6, 6);
-  const segMat = new THREE.MeshBasicMaterial({ color: 0x00ff9d });
+  const segGeo = new THREE.IcosahedronGeometry(0.13, 0);
+  const segMat = new THREE.MeshLambertMaterial({ color: 0x62d6b0, emissive: 0x1f6a55, flatShading: true });
   const tentaclePool = [];
   for (let i = 0; i < 8; i++) {
     const segs = [];
@@ -175,17 +331,37 @@ export async function createRenderer(canvas, initialChapterId = 1) {
     tentaclePool.push(segs);
   }
 
+  // Burst = polygon shards (no glow). Materials are cached per colour; count capped for phones.
   const particles = [];
-  const partGeo = new THREE.SphereGeometry(0.12, 6, 6);
+  const MAX_PARTICLES = 90;
+  let particleScale = REDUCED_MOTION ? 0.4 : 1;
+  const partGeo = new THREE.TetrahedronGeometry(0.2, 0);
+  const shardMats = new Map();
+  function shardMat(color) {
+    let m = shardMats.get(color);
+    if (!m) { m = new THREE.MeshLambertMaterial({ color, flatShading: true }); shardMats.set(color, m); }
+    return m;
+  }
+  const SOFT = { 0x00ff9d: 0x62d6b0, 0x00e5ff: 0x7cc8ff, 0xffaa00: 0xffc233, 0xff3b6b: 0xff6f91 };
 
-  function spawnBurst(x, z, color = 0x00ff9d, count = 10) {
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
+  function spawnBurst(x, z, color = 0x62d6b0, count = 10) {
+    color = SOFT[color] || color;
+    const n = Math.max(2, Math.round(count * particleScale));
+    for (let i = 0; i < n; i++) {
+      if (particles.length >= MAX_PARTICLES) {
+        const old = particles.shift();
+        scene.remove(old.mesh);
+      }
+      const m = new THREE.Mesh(partGeo, shardMat(i % 3 === 0 ? 0xfff3d6 : color));
       m.position.set(x, 0.7, z);
+      m.scale.setScalar(0.6 + Math.random() * 0.9);
       const ang = Math.random() * Math.PI * 2;
       const spd = 2.0 + Math.random() * 4.5;
       scene.add(m);
-      particles.push({ mesh: m, vx: Math.cos(ang) * spd, vy: 2.5 + Math.random() * 3, vz: Math.sin(ang) * spd, life: 0.45 });
+      particles.push({
+        mesh: m, base: m.scale.x, vx: Math.cos(ang) * spd, vy: 2.5 + Math.random() * 3, vz: Math.sin(ang) * spd,
+        sx: (Math.random() - 0.5) * 12, sy: (Math.random() - 0.5) * 12, life: 0.55
+      });
     }
   }
 
@@ -212,11 +388,25 @@ export async function createRenderer(canvas, initialChapterId = 1) {
     };
   }
 
+  // Adaptive quality: if frames stay slow, drop the pixel ratio (and burst size) step by step.
+  let slowTime = 0;
+  function adapt(dt) {
+    if (dt > 0.032) slowTime += dt; else slowTime = Math.max(0, slowTime - dt * 0.5);
+    if (slowTime > 2 && pixelRatio > 0.8) {
+      pixelRatio = Math.max(0.8, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      particleScale = Math.max(0.3, particleScale * 0.7);
+      slowTime = 0;
+    }
+  }
+
   function render(sim, dt) {
+    adapt(dt);
     const p = sim.player;
     const st = sim.stats;
 
-    if (podRing) podRing.rotation.z += dt * 0.9;
+    if (podRing && !REDUCED_MOTION) podRing.rotation.z += dt * 0.9;
     if (podCore) {
       podCore.position.y = 2.1 + Math.sin(sim.time * 2.5) * 0.14;
       podCore.rotation.y += dt * 1.2;
@@ -232,7 +422,7 @@ export async function createRenderer(canvas, initialChapterId = 1) {
     alien.scale.setScalar(st.scale);
 
     shieldMesh.visible = sim.activePowerups.shield > 0;
-    shieldMesh.rotation.y += dt * 2.0;
+    if (!REDUCED_MOTION) shieldMesh.rotation.y += dt * 2.0;
 
     if (alienParts.spinesT2) alienParts.spinesT2.visible = st.evo.tier >= 2;
     if (alienParts.spinesT3) alienParts.spinesT3.visible = st.evo.tier >= 3;
@@ -259,9 +449,9 @@ export async function createRenderer(canvas, initialChapterId = 1) {
     const effRadius = st.radius + (sim.activePowerups.magnet > 0 ? 4.0 : 0);
     radiusRing.position.set(p.x, 0.06, p.z);
     radiusRing.scale.setScalar(effRadius);
-    ringMat.color.setHex(sim.activePowerups.frenzy > 0 ? 0xff3b6b : st.ringColor);
-    segMat.color.setHex(sim.activePowerups.frenzy > 0 ? 0xff3b6b : st.ringColor);
-    ringMat.opacity = 0.28 + Math.sin(sim.time * 3.2) * 0.08 + (sim.tethers.length > 0 ? 0.14 : 0);
+    ringMat.color.setHex(sim.activePowerups.frenzy > 0 ? 0xff6f91 : st.ringColor);
+    segMat.color.setHex(sim.activePowerups.frenzy > 0 ? 0xff6f91 : st.ringColor);
+    ringMat.opacity = 0.5 + (REDUCED_MOTION ? 0 : Math.sin(sim.time * 3.2) * 0.08) + (sim.tethers.length > 0 ? 0.14 : 0);
 
     droneMesh.visible = st.droneLevel > 0;
     if (droneMesh.visible) {
@@ -279,8 +469,10 @@ export async function createRenderer(canvas, initialChapterId = 1) {
         if (e.kind === 'CryoWarden') mesh.scale.setScalar(1.15);
         if (e.kind === 'OmegaSentinel') mesh.scale.setScalar(1.3);
         scene.add(mesh);
-        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), new THREE.MeshBasicMaterial({ color: 0x111111 }));
-        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.09), new THREE.MeshBasicMaterial({ color: 0xff2e63 }));
+        const boss = e.kind === 'BossMech' || e.kind === 'CryoWarden' || e.kind === 'OmegaSentinel';
+        mesh.add(makeShadow(boss ? 1.5 : 0.62));
+        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), new THREE.MeshBasicMaterial({ color: 0x3b2a5c }));
+        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.09), new THREE.MeshBasicMaterial({ color: 0xff6f91 }));
         hpFill.position.z = 0.01;
         const barGroup = new THREE.Group();
         barGroup.add(hpBg, hpFill);
@@ -332,13 +524,14 @@ export async function createRenderer(canvas, initialChapterId = 1) {
       if (!g) {
         g = new THREE.Group();
         const orb = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.38, 0),
-          new THREE.MeshBasicMaterial({ color: pw.color })
+          new THREE.OctahedronGeometry(0.4, 0),
+          new THREE.MeshLambertMaterial({ color: pw.color, emissive: pw.color, emissiveIntensity: 0.25, flatShading: true })
         );
         const halo = new THREE.Mesh(
-          new THREE.TorusGeometry(0.55, 0.05, 8, 24),
-          new THREE.MeshBasicMaterial({ color: pw.color, transparent: true, opacity: 0.7 })
+          new THREE.TorusGeometry(0.58, 0.06, 3, 8),
+          new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })
         );
+        g.add(makeShadow(0.4).translateY(-0.6));
         halo.rotation.x = Math.PI / 2;
         g.add(orb, halo);
         scene.add(g);
@@ -401,12 +594,14 @@ export async function createRenderer(canvas, initialChapterId = 1) {
       pt.mesh.position.x += pt.vx * dt;
       pt.mesh.position.y = Math.max(0.1, pt.mesh.position.y + pt.vy * dt);
       pt.mesh.position.z += pt.vz * dt;
-      pt.mesh.material.opacity = pt.life / 0.45;
+      const k = Math.max(0, pt.life / 0.55);
+      pt.mesh.scale.setScalar(pt.base * k);
+      if (!REDUCED_MOTION) { pt.mesh.rotation.x += pt.sx * dt; pt.mesh.rotation.y += pt.sy * dt; }
     }
 
     shake = Math.max(0, shake - dt * 1.4);
-    const sx = (Math.random() - 0.5) * shake;
-    const sz = (Math.random() - 0.5) * shake;
+    const sx = REDUCED_MOTION ? 0 : (Math.random() - 0.5) * shake;
+    const sz = REDUCED_MOTION ? 0 : (Math.random() - 0.5) * shake;
     const targetCamX = p.x + sx;
     const targetCamZ = p.z + 11.8 + sz;
     camera.position.x += (targetCamX - camera.position.x) * Math.min(1, 7 * dt);

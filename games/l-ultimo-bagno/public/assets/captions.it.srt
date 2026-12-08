@@ -1,0 +1,596 @@
+1
+00:00:09,200 --> 00:00:10,065
+ARTURO: Gino.
+
+2
+00:00:10,865 --> 00:00:11,730
+GINO: Dimmi.
+
+3
+00:00:12,330 --> 00:00:13,905
+ARTURO: Devo fare pipì.
+
+4
+00:00:14,805 --> 00:00:16,025
+GINO: Lo sapevo.
+
+5
+00:00:16,425 --> 00:00:17,645
+ARTURO: Da quanto?
+
+6
+00:00:18,345 --> 00:00:21,695
+GINO: Da quando hai smesso di parlare delle tasse.
+
+7
+00:00:22,095 --> 00:00:24,025
+ARTURO: Ho bevuto sette bicchieri.
+
+8
+00:00:24,425 --> 00:00:25,290
+GINO: Sette?
+
+9
+00:00:26,190 --> 00:00:29,345
+ARTURO: Forse otto. Il settimo era più piccolo.
+
+10
+00:00:29,745 --> 00:00:32,030
+GINO: Allora sono sette e mezzo.
+
+11
+00:00:32,430 --> 00:00:34,005
+ARTURO: Senti la fontanella?
+
+12
+00:00:34,705 --> 00:00:36,085
+GINO: Sì. Scorre.
+
+13
+00:00:36,485 --> 00:00:40,350
+ARTURO: Tutta la notte. Senza chiedere il permesso a nessuno.
+
+14
+00:00:41,150 --> 00:00:43,435
+ARTURO: Non è questo il problema.
+
+15
+00:00:45,035 --> 00:00:46,965
+GINO: Qual è il problema?
+
+16
+00:00:47,365 --> 00:00:48,940
+ARTURO: Devo fare pipì.
+
+17
+00:00:52,340 --> 00:00:53,560
+ARTURO: Un bar!
+
+18
+00:01:02,340 --> 00:01:03,915
+ARTURO: «Chiuso per apertura».
+
+19
+00:01:04,315 --> 00:01:07,985
+GINO: È coerente. Per aprire, bisogna prima essere chiusi.
+
+20
+00:01:09,085 --> 00:01:11,015
+ARTURO: Ma sono già chiusi.
+
+21
+00:01:11,415 --> 00:01:14,925
+GINO: Si stanno preparando. L'apertura è una cosa seria.
+
+22
+00:01:20,825 --> 00:01:22,045
+BARISTA: È chiuso!
+
+23
+00:01:22,745 --> 00:01:25,030
+ARTURO: Devo soltanto usare il bagno!
+
+24
+00:01:25,430 --> 00:01:27,360
+BARISTA: Il bagno è chiuso.
+
+25
+00:01:27,760 --> 00:01:32,495
+ARTURO: Ma è un bagno! Non ha un orario, ha uno scopo!
+
+26
+00:01:32,895 --> 00:01:35,890
+BARISTA: Anche i bagni hanno bisogno di riposo.
+
+27
+00:01:36,290 --> 00:01:37,510
+GINO: Ha ragione.
+
+28
+00:01:54,110 --> 00:01:58,295
+FOTOGRAFO: Fermi! Il bacio! Il bacio spontaneo! Ancora più spontaneo!
+
+29
+00:01:59,095 --> 00:02:04,025
+ARTURO: Sono le due e mezza. Chi si sposa alle due e mezza?
+
+30
+00:02:04,425 --> 00:02:08,290
+GINO: Chi ha avuto fretta. O chi ha aspettato troppo.
+
+31
+00:02:08,690 --> 00:02:10,975
+ARTURO: È una città troppo bella.
+
+32
+00:02:12,775 --> 00:02:16,090
+ARTURO: Scusa, amico. C'è un bagno qui vicino?
+
+33
+00:02:16,490 --> 00:02:17,355
+CICLISTA: Dipende.
+
+34
+00:02:17,755 --> 00:02:18,975
+ARTURO: Da cosa?
+
+35
+00:02:19,375 --> 00:02:22,015
+CICLISTA: Da quanto sei disposto a spendere.
+
+36
+00:02:22,415 --> 00:02:23,280
+ARTURO: Quanto?
+
+37
+00:02:23,680 --> 00:02:26,835
+CICLISTA: Non lo so. Non sono un bagno.
+
+38
+00:02:36,635 --> 00:02:39,080
+ARTURO: Gino, non ce la faccio.
+
+39
+00:02:39,480 --> 00:02:41,765
+GINO: Certo che ce la fai.
+
+40
+00:02:42,165 --> 00:02:44,095
+ARTURO: Come fai a saperlo?
+
+41
+00:02:44,495 --> 00:02:47,650
+GINO: Non lo so. Ma lo dico sempre.
+
+42
+00:02:48,750 --> 00:02:54,000
+ARTURO: Guarda questa città. Muri. Portoni. Finestre accese dietro cui nessuno si affaccia.
+
+43
+00:02:54,800 --> 00:02:59,570
+ARTURO: Ho camminato per quarant'anni credendo che un metro quadrato senza testimoni esistesse.
+
+44
+00:03:00,470 --> 00:03:06,820
+ARTURO: Invece il mondo è una platea. E io sono in ritardo per il mio stesso bisogno.
+
+45
+00:03:07,820 --> 00:03:10,265
+GINO: Un altro vicolo. Poi basta.
+
+46
+00:03:12,265 --> 00:03:15,420
+ARTURO: Anche tu? Anche un cane mi giudica?
+
+47
+00:03:15,820 --> 00:03:18,620
+GINO: Non ti giudica. Ti ha riconosciuto.
+
+48
+00:03:19,020 --> 00:03:20,240
+ARTURO: Da cosa?
+
+49
+00:03:20,640 --> 00:03:21,860
+GINO: Dalla disperazione.
+
+50
+00:03:35,010 --> 00:03:36,230
+ISTRUTTRICE: Inspirate profondamente.
+
+51
+00:03:37,230 --> 00:03:38,095
+ISTRUTTRICE: Trattenete.
+
+52
+00:03:38,995 --> 00:03:39,860
+ARTURO: No.
+
+53
+00:03:40,360 --> 00:03:41,580
+GINO: Che c'è?
+
+54
+00:03:41,980 --> 00:03:47,265
+ARTURO: Non posso più sentire questa parola. E c'è pure una fontanella qui accanto.
+
+55
+00:03:48,565 --> 00:03:49,785
+ISTRUTTRICE: Trattenete ancora.
+
+56
+00:03:50,485 --> 00:03:52,220
+ARTURO: Signora, la prego.
+
+57
+00:03:52,620 --> 00:03:54,905
+ISTRUTTRICE: Il corpo è un tempio.
+
+58
+00:03:55,305 --> 00:03:57,590
+ARTURO: Il mio tempio è allagato.
+
+59
+00:03:57,990 --> 00:03:59,210
+ISTRUTTRICE: Cosa cerca?
+
+60
+00:03:59,610 --> 00:04:00,830
+ARTURO: Un bagno.
+
+61
+00:04:01,230 --> 00:04:03,870
+ISTRUTTRICE: La risposta è dentro di te.
+
+62
+00:04:04,270 --> 00:04:06,555
+ARTURO: È proprio quello il problema.
+
+63
+00:04:07,955 --> 00:04:09,530
+GINO: Possiamo rimanere qui?
+
+64
+00:04:09,930 --> 00:04:10,795
+ARTURO: Perché?
+
+65
+00:04:11,195 --> 00:04:13,125
+GINO: Mi sento in pace.
+
+66
+00:04:13,525 --> 00:04:15,810
+ARTURO: Tu hai la vescica vuota.
+
+67
+00:04:16,210 --> 00:04:18,850
+GINO: Non giudicare il mio percorso spirituale.
+
+68
+00:04:20,250 --> 00:04:21,470
+ISTRUTTRICE: Lasciate andare.
+
+69
+00:04:22,470 --> 00:04:23,335
+ARTURO: Finalmente!
+
+70
+00:04:23,935 --> 00:04:26,220
+ISTRUTTRICE: Lasciate andare i vostri pensieri.
+
+71
+00:04:26,620 --> 00:04:29,970
+ARTURO: Io vorrei lasciare andare qualcosa di più concreto.
+
+72
+00:04:37,670 --> 00:04:40,310
+ARTURO: In campagna non ci sarà nessuno.
+
+73
+00:04:40,710 --> 00:04:42,640
+GINO: La natura è vuota.
+
+74
+00:04:43,040 --> 00:04:43,905
+ARTURO: Esatto.
+
+75
+00:04:44,305 --> 00:04:47,620
+GINO: Piena di cose, ma vuota. Come un'attesa.
+
+76
+00:04:48,020 --> 00:04:49,240
+ARTURO: Non iniziare.
+
+77
+00:04:51,140 --> 00:04:53,070
+ARTURO: Ma cosa fanno qui?
+
+78
+00:04:53,470 --> 00:04:55,045
+GINO: Guardano le stelle.
+
+79
+00:04:55,445 --> 00:04:56,665
+ARTURO: Di notte?
+
+80
+00:04:57,065 --> 00:04:58,995
+GINO: È il momento migliore.
+
+81
+00:04:59,395 --> 00:05:02,035
+ARTURO: Anche le stelle potrebbero guardare altrove.
+
+82
+00:05:02,735 --> 00:05:06,955
+GINO: Guardano da milioni di anni. Non smetteranno stasera per te.
+
+83
+00:05:16,855 --> 00:05:19,300
+ARTURO: Buonasera. C'è qualcuno nei dintorni?
+
+84
+00:05:19,700 --> 00:05:20,565
+PASTORE: Diciassette.
+
+85
+00:05:20,965 --> 00:05:21,830
+ARTURO: Cosa?
+
+86
+00:05:22,230 --> 00:05:23,095
+PASTORE: Pecore.
+
+87
+00:05:23,495 --> 00:05:26,135
+ARTURO: Cercavo un posto dove stare solo.
+
+88
+00:05:26,535 --> 00:05:27,400
+PASTORE: Anch'io.
+
+89
+00:05:27,800 --> 00:05:29,730
+ARTURO: Ma lei è qui.
+
+90
+00:05:30,130 --> 00:05:31,705
+PASTORE: È il problema.
+
+91
+00:05:32,455 --> 00:05:34,385
+ARTURO: Posso andare dietro quell'albero?
+
+92
+00:05:34,785 --> 00:05:35,650
+PASTORE: No.
+
+93
+00:05:36,050 --> 00:05:36,915
+ARTURO: Perché?
+
+94
+00:05:37,315 --> 00:05:40,310
+PASTORE: La ventunesima pecora non è ancora arrivata.
+
+95
+00:05:40,710 --> 00:05:42,285
+ARTURO: Ma sono diciassette!
+
+96
+00:05:42,685 --> 00:05:44,420
+PASTORE: Appunto. Mancano quattro.
+
+97
+00:05:44,820 --> 00:05:45,685
+GINO: Interessante.
+
+98
+00:05:46,085 --> 00:05:47,660
+ARTURO: Non è interessante!
+
+99
+00:05:49,760 --> 00:05:50,980
+ARTURO: Ti prego.
+
+100
+00:05:51,780 --> 00:05:53,000
+PASTORE: È curiosa.
+
+101
+00:05:53,700 --> 00:05:56,145
+ARTURO: Anch'io, ma non faccio domande!
+
+102
+00:06:11,545 --> 00:06:12,410
+ARTURO: Ecco.
+
+103
+00:06:12,810 --> 00:06:14,030
+GINO: Ecco cosa?
+
+104
+00:06:14,430 --> 00:06:15,650
+ARTURO: Il posto.
+
+105
+00:06:16,050 --> 00:06:17,625
+GINO: Non c'è nessuno.
+
+106
+00:06:18,025 --> 00:06:19,245
+ARTURO: Lo vedo.
+
+107
+00:06:19,645 --> 00:06:21,220
+GINO: Non sento nessuno.
+
+108
+00:06:21,620 --> 00:06:22,840
+ARTURO: Lo sento.
+
+109
+00:06:23,240 --> 00:06:24,815
+GINO: Non vedo nessuno.
+
+110
+00:06:25,565 --> 00:06:26,430
+ARTURO: Gino.
+
+111
+00:06:26,830 --> 00:06:27,695
+GINO: Sì?
+
+112
+00:06:28,095 --> 00:06:31,605
+ARTURO: Non dire che non c'è nessuno. Porta sfortuna.
+
+113
+00:06:35,305 --> 00:06:37,910
+ARTURO: Un albero. Un sasso. Nessuno.
+
+114
+00:06:38,910 --> 00:06:43,680
+ARTURO: Si attraversa una vita intera per scoprire che bastava un metro d'ombra.
+
+115
+00:06:44,780 --> 00:06:47,775
+ARTURO: Finalmente il mondo ha smesso di guardare.
+
+116
+00:06:50,075 --> 00:06:50,940
+REGISTA: Ehi!
+
+117
+00:06:51,740 --> 00:06:54,185
+REGISTA: Perfetto! Abbiamo trovato la location!
+
+118
+00:06:54,785 --> 00:06:55,650
+ARTURO: No.
+
+119
+00:06:56,150 --> 00:06:57,885
+REGISTA: Sì! Proprio qui!
+
+120
+00:06:58,385 --> 00:07:00,280
+ARTURO: No, no, no.
+
+121
+00:07:00,780 --> 00:07:03,775
+REGISTA: È perfetta per la scena dell'uomo solo!
+
+122
+00:07:04,175 --> 00:07:06,460
+ARTURO: Io non sono una comparsa.
+
+123
+00:07:06,860 --> 00:07:08,790
+REGISTA: Allora è il protagonista.
+
+124
+00:07:09,190 --> 00:07:10,410
+ARTURO: Portami via.
+
+125
+00:07:10,810 --> 00:07:11,675
+GINO: Dove?
+
+126
+00:07:12,075 --> 00:07:13,650
+ARTURO: Non lo so.
+
+127
+00:07:14,050 --> 00:07:15,270
+GINO: Allora restiamo.
+
+128
+00:07:17,670 --> 00:07:20,310
+ARTURO: VOGLIO UN MINUTO SENZA ESSERI UMANI!
+
+129
+00:07:22,910 --> 00:07:24,645
+REGISTA: Bellissimo. Lo riprendiamo.
+
+130
+00:07:37,445 --> 00:07:39,020
+GINO: Come ti senti?
+
+131
+00:07:39,420 --> 00:07:44,350
+ARTURO: Non lo so. Come uno che ha attraversato la notte per niente.
+
+132
+00:07:44,750 --> 00:07:46,325
+GINO: Hai ancora bisogno?
+
+133
+00:07:46,725 --> 00:07:50,590
+ARTURO: Credo di no. O forse mi ci sono abituato.
+
+134
+00:07:50,990 --> 00:07:53,275
+GINO: L'abitudine è una grande sordina.
+
+135
+00:07:54,275 --> 00:07:55,850
+GINO: Allora è finita.
+
+136
+00:07:56,250 --> 00:07:57,115
+ARTURO: Sì.
+
+137
+00:07:58,015 --> 00:07:59,235
+GINO: Possiamo tornare.
+
+138
+00:07:59,635 --> 00:08:00,500
+ARTURO: Certo.
+
+139
+00:08:03,900 --> 00:08:04,765
+ARTURO: Gino.
+
+140
+00:08:05,165 --> 00:08:06,030
+GINO: Dimmi.
+
+141
+00:08:06,430 --> 00:08:07,650
+ARTURO: Adesso devo.
+
+142
+00:08:08,050 --> 00:08:08,915
+GINO: Ah.
+
+143
+00:08:09,515 --> 00:08:10,380
+ARTURO: Già.
+
+144
+00:08:10,780 --> 00:08:12,355
+GINO: E dove andiamo?
+
+145
+00:08:28,755 --> 00:08:29,620
+ARTURO: Gino?
+
+146
+00:08:30,620 --> 00:08:31,485
+GINO: Sì?
+
+147
+00:08:31,885 --> 00:08:34,525
+ARTURO: Mi sa che devo di nuovo.
+
+148
+00:08:39,725 --> 00:08:40,590
+GINO: Aspettiamo.
+
+149
+00:09:03,955 --> 00:09:06,240
+ARTURO: Anche voi siete ancora qui?
+

@@ -1,7 +1,7 @@
 # Italy 3D Flight Sim
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-06
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -28,7 +28,7 @@ Open <https://lucagandolfi77.github.io/portfolio/games/italy-3d-flight-sim/> and
 - **Sea and beaches**: the shoreline comes from the elevation data, with shallows, surf, wet and dry sand, deep water and level lakes; Natural Earth rivers run across the land.
 - **Streamed terrain**: the ground is built in chunks, fine near the aircraft, coarse far away and not drawn past the fog, with trees (and flowers in happy mode) grown only nearby. The overview camera shows one coarse mesh of the whole map.
 - **Happy mode by default**: sunny semi-real look with vivid green terrain, fields, flower meadows, pastel buildings, turquoise water with moving swell and surf, birds, a rainbow and boost confetti. Switch to SATELLITE or MAP MODE in the pause menu at any time.
-- **Real imagery**: EOX Sentinel‑2 cloudless 2016 (CC BY 4.0), reprojected and bundled offline. A small overview tints the ground in every look; in SATELLITE mode 512 px detail tiles stream into a window that follows the aircraft, so memory stays flat anywhere on the map.
+- **Real imagery**: EOX Sentinel‑2 cloudless 2016 (CC BY 4.0), reprojected and bundled offline. A small overview tints the ground in every look; in SATELLITE mode 512 px tiles at 240 m per pixel (whole map) and at 60 m per pixel (Italian land) stream into windows that follow the aircraft, so memory stays flat anywhere on the map.
 - **Real places**: OSM building footprints for major Italian cities are extruded into 3D; 362 other urban areas (Natural Earth 10m) use instanced buildings, and every town over 15 000 people (594, from GeoNames, including all regional and most provincial capitals) gets its houses and a name tag. Vatican City and San Marino are marked on the minimap.
 - **15 airfields** at their real positions, with level ground, numbered runways at approximate real headings, edge lights, tower and working PAPI lamps.
 - **Two flight models**: *realistic* (default) for the seven fixed-wing aircraft, or *arcade*. Switch in the menu or while paused. The helicopter and starships are always arcade.
@@ -50,7 +50,7 @@ Open <https://lucagandolfi77.github.io/portfolio/games/italy-3d-flight-sim/> and
 
 The same list is in the game: menu → CREDITS.
 
-Regenerate with `npm run data:vectors` (lakes, rivers, urban areas), `npm run data` (elevation, coast, borders), `npm run data:cities` and `npm run data:imagery` (needs Playwright; set `PLAYWRIGHT_MODULE` if it is not in `tools/quality`), and `npm run data:buildings`. Set `GEO_CACHE` to a folder to keep the downloads (Terrarium tiles ≈ 80 MB, EOX tiles ≈ 8 MB). Generated files in `data/` are committed so CI/deploy never need network access. The full offline cache is roughly 20–30 MB.
+Regenerate with `npm run data:vectors` (lakes, rivers, urban areas), `npm run data` (elevation, coast, borders), `npm run data:cities` and `npm run data:imagery` (needs Playwright; set `PLAYWRIGHT_MODULE` if it is not in `tools/quality`), and `npm run data:buildings`. Set `GEO_CACHE` to a folder to keep the downloads (Terrarium tiles ≈ 80 MB, EOX zoom 9 ≈ 8 MB, zoom 11 ≈ 35 MB). Generated files in `data/` are committed so CI/deploy never need network access. The full offline cache is roughly 20–30 MB.
 
 ## Build and test
 
