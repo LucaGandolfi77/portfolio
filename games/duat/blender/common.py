@@ -19,9 +19,9 @@ TAU = math.tau
 KINDS = ["stone", "gold", "glaze", "cloth", "glow"]
 
 PAL = {
-    "alabaster": "#f4ead8", "limestone": "#e2cfa6", "sandstone": "#d8b27a", "sand": "#e6c88f",
-    "gold": "#f2c14e", "golddeep": "#c99a2e", "lapis": "#2747a0", "faience": "#2fb5a5", "black": "#1a1612",
-    "red": "#b5452b", "green": "#4f9a62", "white": "#fbf8f0", "bronze": "#b07a3a", "salt": "#eef4f6",
+    "alabaster": "#efe6d5", "limestone": "#e2cfa6", "sandstone": "#d8b27a", "sand": "#e6c88f",
+    "gold": "#e5b84b", "golddeep": "#c99a2e", "lapis": "#16386b", "faience": "#1e9b96", "black": "#1a1612",
+    "red": "#b5452b", "green": "#4f9a62", "white": "#f2eadb", "bronze": "#b07a3a", "salt": "#eef4f6",
     "sun": "#ffd56a", "ink": "#2a1d0e", "wood": "#6b4a26", "skin": "#b5763e", "jackal": "#2b2622",
 }
 
@@ -64,7 +64,7 @@ def material(kind):
     attr.layer_name = "Col"
     bsdf = nodes["Principled BSDF"]
     m.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = {"stone": 0.85, "gold": 0.3, "glaze": 0.3, "cloth": 0.95, "glow": 1.0}[kind]
+    bsdf.inputs["Roughness"].default_value = {"stone": 0.85, "gold": 0.3, "glaze": 0.22, "cloth": 0.95, "glow": 1.0}[kind]
     bsdf.inputs["Metallic"].default_value = 1.0 if kind == "gold" else 0.0
     if kind == "glow":
         m.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Emission Color"])
@@ -226,7 +226,18 @@ def node(name, parent=None, origin=(0, 0, 0)):
     return e
 
 
-def export(rel_path):
+def rescale(k):
+    """Uniform scale baked into the data (meshes and node offsets), so every node keeps scale 1."""
+    m = Matrix.Scale(k, 4)
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH":
+            o.data.transform(m)
+        o.location = o.location * k
+
+
+def export(rel_path, scale=1.0):
+    if scale != 1.0:
+        rescale(scale)
     out = os.path.join(out_dir(), rel_path)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     for o in bpy.context.scene.objects:

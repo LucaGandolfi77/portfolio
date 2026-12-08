@@ -2,7 +2,7 @@
    procedural stand-ins when a file is missing or broken, and hot-swaps models while the game runs
    (every placed instance is rebuilt from the new template). */
 import * as T from '../../vendor/three.js';
-import { FALLBACKS } from './fallbacks.js';
+import { FALLBACKS, FALLBACK_SCALE } from './fallbacks.js';
 import { vertexMaterial } from './materials.js';
 
 const ROOT = new URL('../../assets/models/', import.meta.url);
@@ -52,7 +52,9 @@ export class AssetManager {
     if (obj) { this.templates.set(id, obj); this.sources.set(id, 'glb'); return; }
     const make = FALLBACKS[id];
     if (!make) throw new Error(`no model or fallback for ${id}`);
-    this.templates.set(id, make());
+    let model = make();
+    if (FALLBACK_SCALE[id]) { const g = new T.Group(); g.add(model); g.scale.setScalar(FALLBACK_SCALE[id]); model = g; }
+    this.templates.set(id, model);
     this.sources.set(id, 'fallback');
   }
 

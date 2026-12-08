@@ -59,7 +59,7 @@
       "text": "Gatekeepers with a jackal's patience and a glaive's opinion. They crouch before they lunge."
     },
     "anubis_guardian": {
-      "name": "Guardian of Anubis", "model": "anubis_guardian", "hp": 340, "poise": 70, "radius": 0.75, "speed": 2.8, "turn": 3.5, "aggro": 15, "leash": 30, "cooldown": 1.6, "ka": 260, "armor": 0.9, "parryStagger": 1.4,
+      "name": "Guardian of Anubis", "model": "anubis_guardian", "hp": 340, "poise": 70, "radius": 0.6, "speed": 2.8, "turn": 3.5, "aggro": 15, "leash": 30, "cooldown": 1.6, "ka": 260, "armor": 0.9, "parryStagger": 1.4,
       "attacks": [
         { "name": "cleave", "windup": 1.0, "active": 0.18, "recover": 0.9, "dmg": 38, "range": 2.6, "arc": 1.2, "lunge": 0.8 },
         { "name": "double sweep", "windup": 0.7, "active": 0.2, "recover": 0.8, "dmg": 26, "range": 2.4, "arc": 2.6, "combo": 0.5 },

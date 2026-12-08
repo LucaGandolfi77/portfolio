@@ -155,7 +155,7 @@ def papyrus_book():
 @model("enemies")
 def jackal_sentinel():
     humanoid("jackal_sentinel", 2.15, "jackal", "white", jackal_head, glaive(1.5))
-    export("enemies/jackal_sentinel.glb")
+    export("enemies/jackal_sentinel.glb", scale=0.83)
 
 
 @model("enemies")
@@ -172,7 +172,7 @@ def anubis_guardian():
         p.torus((x + 0.081 * s, y + 0.1 * s, z + 0.02), 0.22 * s, 0.025 * s, "lapis", kind="glaze", seg=6, sides=4, axis="x")
         p.build(hand)
     humanoid("anubis_guardian", 2.8, "#141110", "gold", head, glaive(2.1), wide=1.15, kilt_kind="gold", left_fn=shield)
-    export("enemies/anubis_guardian.glb")
+    export("enemies/anubis_guardian.glb", scale=0.72)
 
 
 @model("enemies")
@@ -380,7 +380,7 @@ def behemoth_cat():
     for i in range(len(pts) - 1):
         tail.tube(pts[i], pts[i + 1], 0.055 - i * 0.006, fur, r2=0.05 - i * 0.006, sides=8)
     tail.build(bo)
-    export("npcs/behemoth_cat.glb")
+    export("npcs/behemoth_cat.glb", scale=0.46)
 
 
 @model("npcs")

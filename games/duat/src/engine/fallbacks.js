@@ -449,6 +449,9 @@ function sphinx() {
   return g;
 }
 
+/* real-world heights (metres) the Blender models are scaled to: jackal 2.0, Anubis 2.3, Behemoth 0.9 */
+export const FALLBACK_SCALE = { jackal_sentinel: 0.83, anubis_guardian: 0.72, behemoth_cat: 0.46 };
+
 export const FALLBACKS = {
   khopesh_gold: khopesh, ankh_buckler: buckler, papyrus_book: papyrus,
   jackal_sentinel: jackalSentinel, anubis_guardian: anubisGuardian, ushabti_warden: ushabti, wandering_shade: shade,

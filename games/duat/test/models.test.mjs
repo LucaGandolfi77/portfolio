@@ -44,3 +44,31 @@ test('animated models carry the nodes the game drives', () => {
     for (const n of nodes) assert.ok(names.includes(n), `${id} lacks node ${n}`);
   }
 });
+
+/* height above the origin, walking node translations (scale is always applied; a few posed nodes keep a small rotation) */
+function height(file) {
+  const data = fs.readFileSync(file);
+  const g = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString('utf8'));
+  let lo = Infinity, hi = -Infinity;
+  const walk = (i, y) => {
+    const n = g.nodes[i];
+    assert.ok(!n.scale && !n.matrix, `${file.pathname}: node ${n.name} keeps a scale`);
+    const ny = y + (n.translation?.[1] ?? 0);
+    if (n.mesh !== undefined) for (const p of g.meshes[n.mesh].primitives) {
+      const a = g.accessors[p.attributes.POSITION];
+      lo = Math.min(lo, ny + a.min[1]); hi = Math.max(hi, ny + a.max[1]);
+    }
+    for (const c of n.children ?? []) walk(c, ny);
+  };
+  for (const i of g.scenes[0].nodes) walk(i, 0);
+  return { lo, hi };
+}
+
+test('models stand on their origin at real-world heights, scale applied', () => {
+  const H = { jackal_sentinel: [1.8, 2.2], anubis_guardian: [2.1, 2.4], behemoth_cat: [0.6, 1.0], column_lotus: [6, 10], ushabti_warden: [1.8, 2.5] };
+  for (const [id, m] of Object.entries(manifest.models)) {
+    const { lo, hi } = height(new URL(m.path, root));
+    if (m.category !== 'weapons' && id !== 'kharon_skiff' && id !== 'heart_scarab') assert.ok(Math.abs(lo) < 0.12, `${id} floats or sinks: ${lo}`);
+    if (H[id]) assert.ok(hi >= H[id][0] && hi <= H[id][1], `${id} is ${hi.toFixed(2)} m tall`);
+  }
+});

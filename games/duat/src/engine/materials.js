@@ -5,7 +5,7 @@ import * as T from '../../vendor/three.js';
 export const KINDS = {
   stone: { roughness: 0.84, metalness: 0 },
   gold: { roughness: 0.28, metalness: 1 },
-  glaze: { roughness: 0.32, metalness: 0.05 },
+  glaze: { roughness: 0.22, metalness: 0.05 },
   cloth: { roughness: 0.95, metalness: 0 },
 };
 
@@ -35,7 +35,7 @@ export function mat(kind, color, extra) {
 }
 
 export const PALETTE = {
-  alabaster: 0xf4ead8, limestone: 0xe2cfa6, sandstone: 0xd8b27a, sand: 0xe6c88f, gold: 0xf2c14e,
-  lapis: 0x2747a0, faience: 0x2fb5a5, black: 0x1a1612, red: 0xb5452b, green: 0x4f9a62, white: 0xfbf8f0,
+  alabaster: 0xefe6d5, limestone: 0xe2cfa6, sandstone: 0xd8b27a, sand: 0xe6c88f, gold: 0xe5b84b,
+  lapis: 0x16386b, faience: 0x1e9b96, black: 0x1a1612, red: 0xb5452b, green: 0x4f9a62, white: 0xf2eadb,
   bronze: 0xb07a3a, salt: 0xeef4f6, sun: 0xffd56a, ink: 0x2a1d0e,
 };

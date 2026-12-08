@@ -4,6 +4,11 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+### Changed
+
+- Proporzioni reali: Sentinella sciacallo 2,0 m, Guardiano di Anubi 2,3 m, Behemoth 0,9 m; scala applicata nei modelli.
+- Palette PBR più fedele: oro #E5B84B, alabastro #EFE6D5 (niente bianco puro), lapislazzuli #16386B, turchese #1E9B96.
+
 ## [0.1.0] - 2026-12-08
 
 Prima versione. Provata nel browser su desktop e in viewport mobile; non ancora provata su dispositivi reali.
