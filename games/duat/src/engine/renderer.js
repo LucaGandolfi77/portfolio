@@ -3,9 +3,9 @@
 import * as T from '../../vendor/three.js';
 
 export const ZONE_LOOKS = {
-  isfet:  { zenith: 0x4f8fdc, horizon: 0xffe2a8, fog: 0xf0d29a, fogNear: 30, fogFar: 170, sun: 0xfff0c8, sunI: 3.4, hemiSky: 0xbfd8ff, hemiGround: 0xd9a35c, hemiI: 1.25, exposure: 1.05, sunDir: [0.45, 0.8, 0.35], dust: 0xffd27a },
-  truths: { zenith: 0x6aa5e8, horizon: 0xfff3d6, fog: 0xf7ecd6, fogNear: 45, fogFar: 220, sun: 0xfff7e2, sunI: 3.2, hemiSky: 0xd6e8ff, hemiGround: 0xeadcc0, hemiI: 1.35, exposure: 1.0, sunDir: [-0.3, 0.85, 0.42], dust: 0xfff1c0 },
-  scales: { zenith: 0x3f7fd6, horizon: 0xffd98a, fog: 0xf4cf86, fogNear: 35, fogFar: 180, sun: 0xffe3a0, sunI: 3.8, hemiSky: 0xc4d6ff, hemiGround: 0xe0a849, hemiI: 1.2, exposure: 1.08, sunDir: [0.05, 0.9, 0.42], dust: 0xffcc55 },
+  isfet:  { zenith: 0x4f8fdc, horizon: 0xffe2a8, fog: 0xf0d29a, fogNear: 45, fogFar: 230, sun: 0xfff0c8, sunI: 1.75, hemiSky: 0xbfd8ff, hemiGround: 0xc98f4c, hemiI: 0.5, exposure: 0.9, sunDir: [0.45, 0.8, 0.35], dust: 0xffd27a },
+  truths: { zenith: 0x6aa5e8, horizon: 0xfff3d6, fog: 0xf7ecd6, fogNear: 55, fogFar: 260, sun: 0xfff7e2, sunI: 1.75, hemiSky: 0xd6e8ff, hemiGround: 0xd8c4a0, hemiI: 0.5, exposure: 0.9, sunDir: [-0.3, 0.85, 0.42], dust: 0xfff1c0 },
+  scales: { zenith: 0x3f7fd6, horizon: 0xffd98a, fog: 0xf4cf86, fogNear: 45, fogFar: 220, sun: 0xffe3a0, sunI: 1.75, hemiSky: 0xc4d6ff, hemiGround: 0xc8903a, hemiI: 0.5, exposure: 0.9, sunDir: [0.05, 0.9, 0.42], dust: 0xffcc55 },
 };
 
 const skyVert = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
@@ -25,7 +25,7 @@ export function createRenderer(canvas, level) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = T.PCFShadowMap;
 
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(72, 1, 0.05, 420);
@@ -50,7 +50,7 @@ export function createRenderer(canvas, level) {
   const hemi = new T.HemisphereLight(0xffffff, 0xffffff, 1);
   scene.add(hemi);
   /* warm bounce from the sand, no shadows: the "golden shadows" */
-  const bounce = new T.DirectionalLight(0xffb85a, 0.55);
+  const bounce = new T.DirectionalLight(0xffb85a, 0.35);
   scene.add(bounce, bounce.target);
   scene.fog = new T.Fog(0xffffff, 40, 200);
 
@@ -91,7 +91,7 @@ export function createRenderer(canvas, level) {
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, 64, 256);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   })();
-  const rayMat = new T.MeshBasicMaterial({ map: rayTex, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+  const rayMat = new T.MeshBasicMaterial({ map: rayTex, transparent: true, opacity: 0.09, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
   const rayGeo = new T.PlaneGeometry(2.6, 26);
   const rays = new T.Group();
   scene.add(rays);
@@ -116,7 +116,7 @@ export function createRenderer(canvas, level) {
       if (envRT) envRT.dispose();
       envRT = pmrem.fromScene(envScene, 0.02, 0.1, 1000);
       scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.85;
+      scene.environmentIntensity = 0.4;
       scene.background = null;
     },
     /* shafts of light at the given points (world positions of gaps between columns) */

@@ -12,6 +12,7 @@ export function createViewmodel(camera, assets) {
   camera.add(root);
   const right = new T.Group(), left = new T.Group(), flaskHand = new T.Group();
   root.add(right, left, flaskHand);
+  right.scale.setScalar(0.62); left.scale.setScalar(0.55); flaskHand.scale.setScalar(0.7);
 
   let khopesh = null, shield = null, book = null, jar = null, side = 'buckler';
   function build() {

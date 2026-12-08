@@ -398,7 +398,7 @@ export function updateEnemy(e, dt, p, world, rng, ev) {
         ev.push({ type: 'telegraph', target: e, attack: a });
         break;
       }
-      const want = (def.keep ?? 1.6) + e.radius + p.radius;
+      const want = (def.keep ?? 2.0) + e.radius + p.radius;
       if (def.static) break;
       if (d > want) {
         move(world, e, Math.sin(face) * speedOf(e) * dt, Math.cos(face) * speedOf(e) * dt);
