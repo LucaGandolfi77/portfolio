@@ -235,7 +235,45 @@ def rescale(k):
         o.location = o.location * k
 
 
-def export(rel_path, scale=1.0):
+def bake_ao(strength=0.55, samples=24):
+    """Ambient occlusion from Cycles, multiplied into the "Col" colours (not on glowing faces),
+    so creases, undersides and carved signs read in the flat sun light without any texture."""
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    if not meshes:
+        return
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = samples
+    sc.cycles.device = "CPU"
+    sc.render.bake.target = "VERTEX_COLORS"
+    for o in meshes:
+        attrs = o.data.color_attributes
+        attrs.new("AO", "BYTE_COLOR", "CORNER")
+        attrs.active_color = attrs["AO"]
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.bake(type="AO")
+    glow = KINDS.index("glow")
+    for o in meshes:
+        attrs = o.data.color_attributes
+        ao, col = attrs["AO"].data, attrs["Col"].data
+        for poly in o.data.polygons:
+            if poly.material_index == glow:
+                continue
+            for li in poly.loop_indices:
+                k = 1 - strength + strength * ao[li].color[0]
+                c = col[li].color
+                col[li].color = (c[0] * k, c[1] * k, c[2] * k, c[3])
+        attrs.remove(attrs["AO"])
+        attrs.active_color = attrs["Col"]
+        attrs.render_color_index = attrs.find("Col")
+        o.select_set(False)
+
+
+def export(rel_path, scale=1.0, ao=True):
+    """ao: bake ambient occlusion into the colours first (weapons skip it: seen up close, they want clean metal)."""
+    if ao:
+        bake_ao()
     if scale != 1.0:
         rescale(scale)
     out = os.path.join(out_dir(), rel_path)

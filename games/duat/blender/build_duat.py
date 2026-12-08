@@ -6,11 +6,13 @@ All shapes are original: built from primitives in the palette of the Duat (alaba
 gold leaf, lapis, turquoise faience, sand). Coordinates follow three.js (y up, front +z).
 """
 import math
+import random
 import sys
 import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 from common import Part, node, reset, export, TAU  # noqa: E402
+from mathutils import Matrix  # noqa: E402
 
 MODELS = {}
 
@@ -89,6 +91,41 @@ def glaive(length, blade_color="gold"):
     return make
 
 
+# ------------------------------------------------------------------ hieroglyphs
+# Original sign-like shapes (not a real text): carved and painted columns of small signs, the way
+# temple walls carry registers of writing. place(u, v) -> (x, y, z, yaw) on the surface.
+
+GLYPH_COLORS = ("ink", "lapis", "red", "faience", "golddeep")
+
+
+def glyph_field(p, place, cols, rows, cell, seed, depth=0.012):
+    rng = random.Random(seed)
+    for c in range(cols):
+        for r in range(rows):
+            x, y, z, yaw = place((c + 0.5) / cols, (r + 0.5) / rows)
+            rot = Matrix.Rotation(yaw, 4, "Z")
+            col = rng.choice(GLYPH_COLORS)
+            kind = rng.choice(("bar", "sq", "disc", "reed", "wave", "eye", "bar", "sq"))
+            s = cell
+            def at(dx, dy):
+                return (x + math.cos(yaw) * dx, y + dy, z - math.sin(yaw) * dx)
+            if kind == "bar":
+                p.box(at(0, 0), (s * 0.22, s * 0.8, depth), col, kind="glaze", rot=rot)
+            elif kind == "sq":
+                p.box(at(0, 0), (s * 0.55, s * 0.45, depth), col, kind="glaze", rot=rot)
+            elif kind == "disc":
+                p.box(at(0, 0), (s * 0.5, s * 0.5, depth), "gold" if col == "golddeep" else col, kind="gold" if col == "golddeep" else "glaze", rot=rot)
+            elif kind == "reed":
+                p.box(at(-s * 0.12, 0), (s * 0.12, s * 0.85, depth), col, kind="glaze", rot=rot)
+                p.box(at(s * 0.12, s * 0.25), (s * 0.3, s * 0.12, depth), col, kind="glaze", rot=rot)
+            elif kind == "wave":
+                for k in (-1, 0, 1):
+                    p.box(at(0, k * s * 0.22), (s * 0.7, s * 0.08, depth), "lapis", kind="glaze", rot=rot)
+            else:  # eye
+                p.box(at(0, 0), (s * 0.7, s * 0.22, depth), col, kind="glaze", rot=rot)
+                p.box(at(s * 0.05, -s * 0.22), (s * 0.08, s * 0.25, depth), col, kind="glaze", rot=rot)
+
+
 # ------------------------------------------------------------------ weapons
 
 @model("weapons")
@@ -112,7 +149,7 @@ def khopesh_gold():
         prev = c
     p.box((0.0, 0.32, 0.009), (0.02, 0.22, 0.004), "lapis", kind="glaze")
     p.build(root)
-    export("weapons/khopesh_gold.glb")
+    export("weapons/khopesh_gold.glb", ao=False)
 
 
 @model("weapons")
@@ -131,7 +168,7 @@ def ankh_buckler():
         a = TAU * i / 12
         p.ball((math.cos(a) * 0.235, math.sin(a) * 0.235, 0.012), 0.012, "faience", kind="glaze", seg=6, rings=4)
     p.build(root)
-    export("weapons/ankh_buckler.glb")
+    export("weapons/ankh_buckler.glb", ao=False)
 
 
 @model("weapons")
@@ -147,7 +184,7 @@ def papyrus_book():
         p.box((-0.02 + (0.24 - w) * 0.3, 0.08 - i * 0.04, 0.006), (w, 0.012, 0.004), c, kind="cloth")
     p.box((0.1, 0.0, 0.007), (0.05, 0.07, 0.004), "lapis", kind="glaze")
     p.build(root)
-    export("weapons/papyrus_book.glb")
+    export("weapons/papyrus_book.glb", ao=False)
 
 
 # ------------------------------------------------------------------ enemies
@@ -696,6 +733,12 @@ def column_lotus():
     p.cyl((0, 6.56, 0), 0.92, 0.12, "gold", kind="gold", sides=14)
     p.box((0, 6.85, 0), (1.6, 0.45, 1.6), "limestone")
     p.box((0, 6.85, 0.81), (1.2, 0.2, 0.02), "lapis", kind="glaze")
+    for side in (0, math.pi):
+        def place(u, v, side=side):
+            a = side + (u - 0.5) * 0.5
+            r = 0.6 - (1.6 + v * 3.2) * 0.0105
+            return (math.sin(a) * r, 1.6 + (1 - v) * 3.2 * 0.92 + 0.1, math.cos(a) * r, a)
+        glyph_field(p, place, 2, 7, 0.32, f"col{side}")
     p.build(root)
     export("architecture/column_lotus.glb")
 
@@ -722,8 +765,13 @@ def obelisk():
     p.box((0, 0.25, 0), (1.5, 0.5, 1.5), "sandstone", bevel=0.03)
     p.tube((0, 0.5, 0), (0, 6.5, 0), 0.62, "limestone", r2=0.42, sides=4, smooth=False)
     p.tube((0, 6.5, 0), (0, 7.3, 0), 0.42, "gold", kind="gold", r2=0.001, sides=4, smooth=False)
-    for i in range(6):
-        p.box((0, 1.4 + i * 0.75, 0.56 - i * 0.025), (0.12, 0.35, 0.02), "lapis", kind="glaze")
+    for f in range(4):
+        a = f * math.pi / 2
+        def place(u, v, a=a):
+            y = 1.2 + (1 - v) * 4.6
+            d = (0.62 - (y - 0.5) / 6.0 * 0.2) * 0.707 + 0.006
+            return (math.sin(a) * d, y, math.cos(a) * d, a)
+        glyph_field(p, place, 1, 9, 0.34, f"ob{f}")
     p.build(root)
     export("architecture/obelisk.glb")
 
@@ -740,6 +788,11 @@ def gate_pylon():
         p.ball((s * 4.2, 6.5, 1.56), (0.5, 0.5, 0.05), "sun", kind="glow", seg=12, rings=8)
         for x in (-0.6, 0.6):
             p.box((s * 4.2 + x, 3.5, 1.7), (0.3, 7, 0.1), "faience", kind="glaze")
+        def place(u, v, s=s):
+            y = 0.9 + (1 - v) * 4.6
+            front = (2.6 - 0.5 * y / 9) * 0.7071 + 0.012   # the battered face leans back as it rises
+            return (s * 4.2 + (-1.05, -0.25, 0.25, 1.05)[min(3, int(u * 4))], y, front, 0)
+        glyph_field(p, place, 4, 7, 0.42, f"py{s}", depth=0.03)
     p.box((0, 7.6, 0), (4.6, 1.4, 3), "sandstone", bevel=0.05)
     p.box((0, 7.6, 1.52), (2.2, 0.7, 0.05), "gold", kind="gold")
     for x in (-1, 1):
@@ -774,8 +827,7 @@ def confession_altar():
     p.box((0, 0.45, 0), (1.0, 0.9, 0.7), "alabaster", kind="glaze", bevel=0.03)
     p.box((0, 0.96, 0), (1.15, 0.12, 0.85), "gold", kind="gold", bevel=0.02)
     p.box((0, 0.5, 0.36), (0.7, 0.5, 0.02), "limestone")
-    for i in range(4):
-        p.box((-0.24 + i * 0.16, 0.55, 0.375), (0.05, 0.3, 0.01), "lapis", kind="glaze")
+    glyph_field(p, lambda u, v: (-0.27 + u * 0.54, 0.35 + (1 - v) * 0.36, 0.375, 0), 4, 2, 0.13, "altar", depth=0.008)
     # the feather of Ma'at standing on the altar
     p.tube((0.0, 1.02, -0.2), (0.06, 1.62, -0.2), 0.012, "gold", kind="gold", sides=4)
     p.ball((0.04, 1.35, -0.2), (0.09, 0.27, 0.015), "white", kind="cloth", seg=8, rings=8)

@@ -53,6 +53,53 @@ function riverMesh(zone) {
   return m;
 }
 
+/* A painted register of signs for the temple walls (original shapes, not a real text): drawn once
+   on a canvas, repeated along every wall. */
+let glyphTex = null;
+function glyphTexture() {
+  if (glyphTex) return glyphTex;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+  const g = c.getContext('2d');
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#e3cf9f'; g.fillRect(0, 0, 1024, 256);
+  g.fillStyle = '#2747a0'; g.fillRect(0, 0, 1024, 14); g.fillRect(0, 242, 1024, 14);
+  g.fillStyle = '#c99a2e'; g.fillRect(0, 14, 1024, 5); g.fillRect(0, 237, 1024, 5);
+  const ink = ['#2a1d0e', '#2747a0', '#b5452b', '#1e9b96', '#2a1d0e'];
+  for (let col = 0; col < 32; col++) {
+    const x0 = col * 32 + 4;
+    g.fillStyle = 'rgba(42,29,14,0.35)'; g.fillRect(col * 32, 24, 1, 208);
+    for (let row = 0; row < 4; row++) {
+      const y0 = 30 + row * 50, k = Math.floor(rnd() * 7);
+      g.fillStyle = ink[Math.floor(rnd() * ink.length)];
+      g.strokeStyle = g.fillStyle; g.lineWidth = 3;
+      g.beginPath();
+      if (k === 0) { g.arc(x0 + 12, y0 + 18, 10, 0, Math.PI * 2); g.fill(); }
+      else if (k === 1) { g.fillRect(x0 + 9, y0 + 2, 6, 38); g.fillRect(x0 + 2, y0 + 8, 20, 5); }
+      else if (k === 2) { for (let i = 0; i < 3; i++) { g.moveTo(x0, y0 + 10 + i * 9); for (let t = 0; t <= 24; t += 4) g.lineTo(x0 + t, y0 + 10 + i * 9 + (t % 8 ? -3 : 3)); } g.stroke(); }
+      else if (k === 3) { g.ellipse(x0 + 12, y0 + 20, 12, 6, 0, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(x0 + 12, y0 + 20, 3, 0, Math.PI * 2); g.fill(); g.fillRect(x0 + 8, y0 + 26, 3, 12); }
+      else if (k === 4) { g.moveTo(x0 + 2, y0 + 38); g.lineTo(x0 + 12, y0 + 4); g.lineTo(x0 + 22, y0 + 38); g.closePath(); g.fill(); }
+      else if (k === 5) { g.ellipse(x0 + 12, y0 + 12, 7, 9, 0, 0, Math.PI * 2); g.stroke(); g.fillRect(x0 + 10, y0 + 20, 4, 20); g.fillRect(x0 + 3, y0 + 22, 18, 4); }
+      else { g.fillRect(x0 + 2, y0 + 6, 20, 14); g.clearRect(x0 + 6, y0 + 10, 12, 6); g.fillStyle = '#e3cf9f'; g.fillRect(x0 + 6, y0 + 10, 12, 6); }
+    }
+  }
+  glyphTex = new T.CanvasTexture(c);
+  glyphTex.colorSpace = T.SRGBColorSpace;
+  glyphTex.wrapS = T.RepeatWrapping;
+  glyphTex.anisotropy = 4;
+  return glyphTex;
+}
+function glyphBand(w, y, h) {
+  const long = Math.max(w.sx, w.sz);
+  const t = glyphTexture().clone();
+  t.needsUpdate = true;
+  t.repeat.set(Math.max(1, Math.round(long / 5)), 1);
+  const m = new T.Mesh(new T.BoxGeometry(w.sx + 0.03, h, w.sz + 0.03), withCaustics(new T.MeshStandardMaterial({ map: t, roughness: 0.8 })));
+  m.position.set(w.x, y, w.z);
+  m.receiveShadow = true;
+  return m;
+}
+
 /* A gate (pylon with two golden leaves) that the game can open. */
 function gateView(assets, g, y = 0) {
   const h = assets.instance('gate_pylon');
@@ -115,7 +162,8 @@ export function buildZoneView(zone, assets, renderer) {
       const band = new T.Mesh(new T.BoxGeometry(w.sx + 0.04, 0.35, w.sz + 0.04), bandMat);
       band.position.set(w.x, height * 0.7, w.z);
       root.add(band);
-    }
+      if (Math.max(w.sx, w.sz) > 3) root.add(glyphBand(w, height * 0.7 - 1.05, 1.6));
+    } else if (Math.max(w.sx, w.sz) > 3) root.add(glyphBand(w, 1.2, 1.5));
   }
 
   CAUSTICS.uCOn.value = zone.river ? 1 : 0;

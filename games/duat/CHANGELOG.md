@@ -12,6 +12,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Effetti di combattimento: archi di luce dei fendenti, polvere sui colpi pesanti e sugli schianti, hit-stop, rallentatore e onda di sole sulla Parata d’Oro, Ka che scorre dal nemico caduto al giocatore.
 - Post-processing: bloom vero su oro, fiamme e sole, raggi di luce dal sole nello schermo; regolati dalla qualità automatica (spenti su Bassa).
 - Riflessi: il fiume d’oro fuso specchia cielo, barca e mura; il pavimento d’oro della Sala riflette trono e bilancia; caustiche del fiume su colonne e muri vicini.
+- Geroglifici e dettaglio: segni incisi e dipinti (forme originali, non un testo reale) su colonne, obelischi, piloni e altare; un registro dipinto corre lungo i muri dei templi; occlusione ambientale cotta in Blender nei colori dei vertici di tutti i modelli d’architettura e dei personaggi.
 
 ### Fixed
 
