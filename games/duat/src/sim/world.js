@@ -86,7 +86,7 @@ export function spawnProjectile(w, x, y, z, vx, vz, opts) {
   const p = w.projectiles.find(q => !q.on);
   if (!p) return null;
   p.on = true; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vz = vz;
-  p.r = opts.r ?? 0.45; p.dmg = opts.dmg; p.life = opts.life ?? 3; p.owner = opts.owner; p.kind = opts.kind; p.src = opts.src || null;
+  p.r = opts.r ?? 0.45; p.dmg = opts.dmg; p.life = opts.life ?? 3; p.owner = opts.owner; p.kind = opts.kind; p.src = opts.src || null; p.poise = opts.poise ?? null;
   return p;
 }
 

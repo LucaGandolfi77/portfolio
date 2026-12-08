@@ -8,7 +8,7 @@ import { createWeighing } from './weighing.js';
 import { createViewmodel } from '../engine/viewmodel.js';
 import { createAvatar } from './avatar.js';
 import { createFx, glowSprite } from '../engine/fx.js';
-import { createPlayer, setDerived, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, updateProjectiles, pickLockTarget, wrap, angleTo, dist } from '../sim/combat.js';
+import { createPlayer, setDerived, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, updateProjectiles, pickLockTarget, WEAPONS, wrap, angleTo, dist } from '../sim/combat.js';
 import { derive, STAT_KEYS, STAT_INFO, levelOf, levelCost, levelUp } from '../sim/stats.js';
 import { addDeed, tier, weigh } from '../sim/heart.js';
 import { entryNode, textOf, choicesOf } from '../sim/dialogue.js';
@@ -83,6 +83,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     renderer.water = view.mirror || null;
     renderer.reflectHide = [vm.root];
     vm.setLeft(state.leftHand); avatar.setLeft(state.leftHand);
+    vm.setWeapon(state.weapon); avatar.setWeapon(state.weapon);
     for (const g of zone.gates) { gateAnim[g.id] = open[g.id] ? 1 : 0; setGateView(g.id, gateAnim[g.id]); }
     for (const pk of zone.pickups) if (state.pickups.includes(pk.id)) view.pickups[pk.id].visible = false;
     for (const a of zone.altars || []) setAltar(a.i, state.altars.includes(a.i));
@@ -95,6 +96,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     if (!p) p = createPlayer(dd, sp.x, sp.z, sp.yaw);
     else { setDerived(p, dd, true); p.x = sp.x; p.z = sp.z; p.state = 'idle'; p.t = 0; p.lock = null; }
     p.spell = state.spell;
+    p.weapon = state.weapon;
     p.y = 0;
     yaw = sp.yaw; pitch = 0;
     p.yaw = yaw;
@@ -195,7 +197,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
 
   /* NG+: keep growth, start the story again */
   function newCycle() {
-    const keep = { stats: state.stats, ka: state.ka, amulets: state.amulets, ng: state.ng + 1, flaskLevel: state.flaskLevel, extraFlasks: state.extraFlasks };
+    const keep = { stats: state.stats, ka: state.ka, amulets: state.amulets, ng: state.ng + 1, flaskLevel: state.flaskLevel, extraFlasks: state.extraFlasks, weapons: state.weapons, weapon: state.weapon };
     state = { ...newState(), ...keep, equipped: state.equipped.filter(a => keep.amulets.includes(a)) };
     if (secrets.lotusGiven) state.flaskLevel = Math.max(1, state.flaskLevel);
     p = null;
@@ -417,7 +419,11 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     const hasBook = state.items.includes('papyrus');
     const spells = state.spells.filter(s => s !== 'ra_utterance' || state.leftHand === 'papyrus');
     ui.panel('EQUIPMENT',
-      el('p', { class: 'muted', text: `Right hand: Golden Khopesh. Amulets worn: ${state.equipped.length}/${max}.` }),
+      el('p', { class: 'muted', text: `Amulets worn: ${state.equipped.length}/${max}.` }),
+      el('div', { class: 'row' },
+        el('span', { text: 'Right hand:' }),
+        ...state.weapons.map(w => el('button', { type: 'button', class: state.weapon === w ? 'lapis' : '', title: W.weapons[w]?.text || '', on: { click: () => { state.weapon = w; apply(); } } }, WEAPONS[w].name))),
+      state.weapon === 'twin' ? el('p', { class: 'muted', text: 'The twin blades fill both hands: no buckler, a narrower Golden Parry, and blocking lets some of each blow through.' }) : null,
       el('div', { class: 'row' },
         el('span', { text: 'Left hand:' }),
         el('button', { type: 'button', class: state.leftHand !== 'papyrus' ? 'lapis' : '', on: { click: () => { state.leftHand = 'buckler'; if (state.spell === 'ra_utterance') state.spell = state.spells.includes('isfet_flame') ? 'isfet_flame' : null; apply(); } } }, 'Ankh Mirror-Buckler'),
@@ -427,12 +433,18 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         ...(spells.length ? spells.map(s => el('button', { type: 'button', class: state.spell === s ? 'lapis' : '', on: { click: () => { state.spell = s; apply(); } } }, W.spells[s].name)) : [el('span', { class: 'muted', text: 'none learned' })])),
       el('div', { class: 'items' }, ...(rows.length ? rows : [el('p', { class: 'muted', text: 'No amulets yet. Behemoth sells some; others are earned.' })])),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'secondary', on: { click: () => brazierPanel(b, 'The brazier hums approvingly.') } }, 'Back')));
-    function apply() { vm.setLeft(state.leftHand); avatar.setLeft(state.leftHand); p.spell = state.spell; setDerived(p, d()); persist(); equipPanel(b); }
+    function apply() {
+      vm.setLeft(state.leftHand); avatar.setLeft(state.leftHand);
+      vm.setWeapon(state.weapon); avatar.setWeapon(state.weapon);
+      p.spell = state.spell; p.weapon = state.weapon;
+      setDerived(p, d()); persist(); equipPanel(b);
+    }
   }
 
   function shopPanel() {
     unlockForUi();
     const forSale = Object.entries(amulets).filter(([id, a]) => a.cost && !state.amulets.includes(id));
+    const blades = Object.entries(W.weapons).filter(([id, w]) => w.cost && !state.weapons.includes(id));
     ui.panel("BEHEMOTH'S AMULETS",
       el('p', { class: 'muted', text: W.behemoth.shop }),
       el('p', {}, `Ka: ${state.ka}`),
@@ -441,6 +453,13 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         el('button', { type: 'button', disabled: state.ka < a.cost, on: { click: () => {
           state.ka -= a.cost; state.amulets.push(id); audio.pickup(); audio.purr(0.8); persist(); shopPanel();
         } } }, 'Buy'))) : [el('p', { text: 'Sold out. You have bought everything I was willing to admit I had.' })])),
+      blades.length ? el('p', { class: 'muted', text: W.behemoth.blades }) : null,
+      el('div', { class: 'items' }, ...blades.map(([id, w]) => el('div', { class: 'item' },
+        el('span', {}, el('b', { text: `${WEAPONS[id].name} · ${w.cost} Ka` }), el('small', { text: w.text })),
+        el('button', { type: 'button', disabled: state.ka < w.cost, on: { click: () => {
+          state.ka -= w.cost; state.weapons.push(id); audio.pickup(); audio.purr(0.8); persist();
+          ui.toast(`${WEAPONS[id].name}: choose it under Equipment at a brazier.`, 3); shopPanel();
+        } } }, 'Buy')))),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'secondary', on: { click: () => closeUi() } }, 'Done')));
   }
 
@@ -620,10 +639,12 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         case 'kill': onKill(x.target); break;
         case 'yield': onYield(x.target); break;
         case 'strike': {
-          const k = x.kind === 'light' ? 'light' : x.kind;
-          fx.slash(p.x, p.y + (k === 'heavy' ? 1.05 : 1.15), p.z, p.yaw, k, x.combo % 2 ? -1 : 1);
+          const k = x.whirl ? 'riposte' : x.thrust ? 'heavy' : x.kind;
+          fx.slash(p.x, p.y + (k === 'heavy' ? 1.05 : 1.15), p.z, p.yaw + (x.whirl ? Math.PI : 0), k, x.combo % 2 ? -1 : 1);
+          if (x.whirl) fx.slash(p.x, p.y + 1.1, p.z, p.yaw, 'riposte', -1);
           break;
         }
+        case 'shot': audio.swing(x.n > 1); break;
         case 'parry':
           audio.parry(); ui.flash('go'); shake = 0.15;
           slowT = 0.45; slowK = 0.3;
@@ -656,7 +677,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         case 'summon': summon(x.target, x.kind, x.n); break;
         case 'feint': audio.dodge(); break;
         case 'alert': break;
-        case 'fizzle': fx.flash(x.x, x.y, x.z, x.kind === 'isfet' ? 0xff6a2a : 0xffe070, 1.5, 0.25); break;
+        case 'fizzle': fx.flash(x.x, x.y, x.z, x.kind === 'isfet' || x.kind === 'fire_arrow' ? 0xff6a2a : 0xffe070, x.kind === 'arrow' ? 0.8 : 1.5, 0.25); break;
         case 'poise-break': ui.toast('Staggered! Strike now.', 1); break;
       }
     }
@@ -671,6 +692,10 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     if (e.def.boss) {
       if (!state.bosses.includes(e.kind)) state.bosses.push(e.kind);
       if (e.def.drop && !state.amulets.includes(e.def.drop)) state.amulets.push(e.def.drop);
+      if (e.def.weapon && !state.weapons.includes(e.def.weapon)) {
+        state.weapons.push(e.def.weapon);
+        setTimeout(() => ui.toast(`Received: ${WEAPONS[e.def.weapon].name}. Choose it under Equipment at a brazier.`, 4), 4200);
+      }
       audio.fanfare();
       ui.flash('go');
       ui.zoneCard(e.kind === 'ulyses' ? 'THE PILLAR GROWS DIM' : 'THE HERALD FALLS SILENT');

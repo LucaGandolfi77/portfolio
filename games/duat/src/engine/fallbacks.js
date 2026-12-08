@@ -40,6 +40,22 @@ function khopesh() {
   hook.rotation.z = Math.PI * 0.05;
   return g;
 }
+function glaiveWaset() {
+  const g = new T.Group();
+  cyl(0.022, 0.022, 1.84, mat('stone', 0x5a3a1c), 0, 0.14, 0, g, 8);
+  box(0.12, 0.05, 0.05, gold(), 0.05, 1.12, 0, g);
+  const hook = ring(0.22, 0.03, gold(), 0.06, 1.33, 0, g, Math.PI);
+  hook.rotation.z = -Math.PI / 2;
+  return g;
+}
+function bowSekhmet() {
+  const g = new T.Group();
+  const arc = ring(0.66, 0.018, gold(), -0.58, 0, 0, g, 1.05);
+  arc.rotation.z = -0.525;
+  box(0.006, 1.24, 0.006, mat('cloth', 0xf2eadb), -0.03, 0, 0, g);
+  ball(0.05, glaze(0xb5452b), 0.04, 0, 0, g, 10);
+  return g;
+}
 function buckler() {
   const g = new T.Group();
   const disc = cyl(0.26, 0.26, 0.04, gold(), 0, 0, 0, g, 20);
@@ -479,7 +495,7 @@ function baPlayer() {
 export const FALLBACK_SCALE = { jackal_sentinel: 0.83, anubis_guardian: 0.72, behemoth_cat: 0.46 };
 
 export const FALLBACKS = {
-  khopesh_gold: khopesh, ankh_buckler: buckler, papyrus_book: papyrus,
+  khopesh_gold: khopesh, glaive_waset: glaiveWaset, bow_sekhmet: bowSekhmet, ankh_buckler: buckler, papyrus_book: papyrus,
   jackal_sentinel: jackalSentinel, anubis_guardian: anubisGuardian, ushabti_warden: ushabti, wandering_shade: shade,
   ammit_herald: ammitHerald, ulyses_pillar: ulysesPillar,
   ba_player: baPlayer, behemoth_cat: behemoth, kharon_skiff: kharon, minos_judge: minos, lovers_scribes: lovers,

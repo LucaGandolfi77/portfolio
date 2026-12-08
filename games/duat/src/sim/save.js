@@ -12,7 +12,7 @@ export function newState() {
     zone: 'isfet', brazier: 'b1',
     stats: baseStats(), ka: 0, heart: START_WEIGHT, deeds: {},
     flaskLevel: 0, extraFlasks: 0,
-    items: [], amulets: [], equipped: [], leftHand: 'buckler', spell: null, spells: [],
+    items: [], amulets: [], equipped: [], leftHand: 'buckler', weapon: 'khopesh', weapons: ['khopesh'], spell: null, spells: [],
     flags: {}, bosses: [], altars: [], pickups: [],
     drop: null, deaths: 0, playTime: 0, ng: 0,
   };

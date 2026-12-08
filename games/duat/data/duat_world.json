@@ -35,6 +35,12 @@
     "ra_utterance": { "name": "Utterance of Ra", "text": "Speaks one true word of the sun: a burst of light around you that staggers and burns. Needs the Book of the Dead in the left hand. Grows with Ma'at.", "chaos": false, "needs": "papyrus" }
   },
 
+  "weapons": {
+    "khopesh": { "cost": null, "text": "The sickle-sword you woke up holding. Quick, honest, and it goes with the buckler." },
+    "glaive": { "cost": 900, "text": "A crescent blade on a was-sceptre shaft. Slow, but it reaches: a thrust, then a wide sweep; the heavy blow is a long overhead cleave." },
+    "twin": { "cost": 1100, "text": "Two light khopeshes of the war god. Four quick cuts and a whirling heavy; a roll cuts any swing short. No hand left for a shield." },
+    "bow": { "cost": null, "text": "A composite bow of gold and red, warm to the touch. Light: an arrow. Heavy: three burning arrows in a fan. A leap backward looses one more." }
+  },
   "amulets": {
     "shen_ring": { "name": "Shen Ring", "cost": 400, "effect": { "hp": 0.12 }, "text": "A loop of gold rope with no ends. Holds a little more of you together." },
     "tyet_of_isis": { "name": "Tyet of Isis", "cost": 450, "effect": { "flask": 0.3 }, "text": "A knot of red jasper. Canopic Flasks heal more." },
@@ -100,7 +106,7 @@
       "text": "Crocodile jaw, lion's mane, hippopotamus bulk: a voice sent ahead of the Devourer to announce that she is hungry."
     },
     "ulyses": {
-      "name": "Uly-Ses, Pillar of Sun", "model": "ulyses_pillar", "hp": 1100, "poise": 999, "radius": 1.6, "speed": 0, "turn": 1.8, "aggro": 30, "leash": 60, "cooldown": 1.2, "ka": 2400, "boss": true, "static": true, "parryStagger": 2.2, "drop": "pillar_shard", "optional": true,
+      "name": "Uly-Ses, Pillar of Sun", "model": "ulyses_pillar", "hp": 1100, "poise": 999, "radius": 1.6, "speed": 0, "turn": 1.8, "aggro": 30, "leash": 60, "cooldown": 1.2, "ka": 2400, "boss": true, "static": true, "parryStagger": 2.2, "drop": "pillar_shard", "optional": true, "weapon": "bow",
       "attacks": [
         { "name": "sun beam", "kind": "beam", "windup": 1.1, "active": 0.2, "recover": 0.8, "dmg": 40, "range": 26, "minRange": 3, "width": 1.0, "track": 1.2 },
         { "name": "counsel volley", "kind": "volley", "windup": 0.8, "active": 0.1, "recover": 0.7, "dmg": 22, "range": 24, "minRange": 2, "count": 3, "spread": 0.3, "speed": 12 },
@@ -191,6 +197,7 @@
       "quit": "Conceding to a cat. Write it on your sarcophagus."
     },
     "lotus": "Do you know what is wrong with the living? They water everything down. Their wine, their oaths, their prayers, even their grief: one drop of truth in a jug of convenience, and they call it a drink. But this. This is a pure, unadulterated spirit. Like a soul before it learns manners. Like the first light on the river, before anyone has had the chance to sell it. I propose a toast: to the only honest thing in the Duat, which is about to be inside a cat.\n\n... There. Hold your flasks to the brazier. They will carry more now, and heal more, forever. I may have been generous. Do not spread it around; I have a reputation for spite to maintain.",
+    "blades": "And for the discerning soul, blades. I keep them under the counter, because cats do not trust anything longer than a tail.",
     "shop": "Amulets. Each one blessed, polished, and only slightly stolen. Prices are in Ka, and they are non-negotiable, like gravity and my opinion of you."
   },
 

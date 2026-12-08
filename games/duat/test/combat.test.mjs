@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, addCircle, addBox, addFloor, groundAt, move, blocked } from '../src/sim/world.js';
-import { P, createPlayer, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, dist, hitPlayer, pickLockTarget, updateProjectiles, setDerived } from '../src/sim/combat.js';
+import { P, createPlayer, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, dist, WEAPONS, hitPlayer, pickLockTarget, updateProjectiles, setDerived } from '../src/sim/combat.js';
 import { derive, baseStats, levelUp, levelCost, levelOf } from '../src/sim/stats.js';
 import { createRng } from '../src/sim/rng.js';
 import { createGovernor } from '../src/sim/quality.js';
@@ -261,4 +261,93 @@ test('a sweeping beam cannot be parried but can be dodged', () => {
   e2.phase = 2;
   run(3, () => { b.p.iframes = e2.state === 'active'; b.p.state = 'dodge'; updateEnemy(e2, DT, b.p, b.world, b.rng, b.ev); });
   assert.equal(b.p.hp, b.p.d.maxHp);
+});
+
+const swingAll = (p, world, enemies, ev, action, n) => {
+  const seen = [];
+  for (let i = 0; i < n; i++) {
+    press(p, action);
+    run(0.12, () => updatePlayer(p, DT, 0, 0, world, enemies, ev));
+    seen.push(p.combo);
+    run(0.6, () => updatePlayer(p, DT, 0, 0, world, enemies, ev));
+  }
+  return seen;
+};
+
+test('each weapon has its own light chain, and the twins chain four blows', () => {
+  for (const [id, w] of Object.entries(WEAPONS)) {
+    const { world, p, ev } = setup();
+    p.weapon = id; p.stamina = 1e4; p.d.maxStamina = 1e4;
+    let combos = [];
+    for (let i = 0; i < w.light.length + 1; i++) {
+      press(p, 'light');
+      ev.length = 0;
+      for (let k = 0; k < 200 && !ev.some(x => x.type === 'swing'); k++) updatePlayer(p, DT, 0, 0, world, [], ev);
+      combos.push(p.combo);
+      const a = w.light[p.combo];
+      run(a.windup + a.active + a.recover * 0.6, () => updatePlayer(p, DT, 0, 0, world, [], ev));
+    }
+    assert.deepEqual(combos, [...w.light.map((_, i) => i), 0], id);
+  }
+});
+
+test('the glaive reaches farther than the khopesh', () => {
+  for (const [id, far] of [['khopesh', false], ['glaive', true]]) {
+    const { world, p, ev } = setup();
+    p.weapon = id;
+    const e = createEnemy(SWORDSMAN, 0, 4.2, Math.PI);
+    press(p, 'light');
+    run(0.5, () => updatePlayer(p, DT, 0, 0, world, [e], ev));
+    assert.equal(e.hp < e.maxHp, far, id);
+  }
+});
+
+test('heavy at the end of a roll becomes a leaping attack that covers ground', () => {
+  const { world, p, ev } = setup();
+  press(p, 'dodge');
+  run(0.3, () => updatePlayer(p, DT, 0, 1, world, [], ev));
+  press(p, 'heavy');
+  let leapt = false;
+  const z0 = p.z;
+  run(0.6, () => { updatePlayer(p, DT, 0, 0, world, [], ev); if (p.state === 'leap') leapt = true; });
+  assert.ok(leapt);
+  assert.ok(p.z - z0 > 2.5);
+});
+
+test('a dodge can pull a blow early in its wind-up; the twins cancel right after the hit', () => {
+  const { world, p, ev } = setup();
+  p.weapon = 'glaive';
+  press(p, 'heavy');
+  run(0.12, () => updatePlayer(p, DT, 0, 0, world, [], ev));
+  assert.equal(p.state, 'heavy');
+  press(p, 'dodge');
+  updatePlayer(p, DT, 0, 0, world, [], ev);
+  assert.equal(p.state, 'dodge');
+  const b = setup();
+  b.p.weapon = 'twin';
+  press(b.p, 'light');
+  const a = WEAPONS.twin.light[0];
+  run(a.windup + a.active + 0.03, () => updatePlayer(b.p, DT, 0, 0, b.world, [], b.ev));
+  press(b.p, 'dodge');
+  updatePlayer(b.p, DT, 0, 0, b.world, [], b.ev);
+  assert.equal(b.p.state, 'dodge');
+});
+
+test('the bow looses arrows (three on a heavy) that hurt enemies at range', () => {
+  const { world, p, ev } = setup();
+  p.weapon = 'bow';
+  const e = createEnemy(SWORDSMAN, 0, 12, Math.PI);
+  press(p, 'heavy');
+  run(0.7, () => { updatePlayer(p, DT, 0, 0, world, [e], ev); });
+  assert.equal(world.projectiles.filter(q => q.on && q.owner === 'player').length, 3);
+  run(1, () => updateProjectiles(world, DT, p, [e], ev));
+  assert.ok(e.hp < e.maxHp);
+});
+
+test('the twin blades leave no hand for the buckler', () => {
+  const s = state();
+  const withShield = derive(s);
+  const twin = derive({ ...s, weapon: 'twin' });
+  assert.ok(twin.parryWindow < withShield.parryWindow);
+  assert.ok(twin.guardChip > 0 && withShield.guardChip === 0);
 });

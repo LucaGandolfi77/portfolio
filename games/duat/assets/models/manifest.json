@@ -4,6 +4,8 @@
     "khopesh_gold":          { "path": "weapons/khopesh_gold.glb",           "category": "weapons",      "tris": 900 },
     "ankh_buckler":          { "path": "weapons/ankh_buckler.glb",           "category": "weapons",      "tris": 1200 },
     "papyrus_book":          { "path": "weapons/papyrus_book.glb",           "category": "weapons",      "tris": 700 },
+    "glaive_waset":          { "path": "weapons/glaive_waset.glb",           "category": "weapons",      "tris": 900 },
+    "bow_sekhmet":           { "path": "weapons/bow_sekhmet.glb",            "category": "weapons",      "tris": 900 },
 
     "jackal_sentinel":       { "path": "enemies/jackal_sentinel.glb",        "category": "enemies",      "tris": 2400 },
     "anubis_guardian":       { "path": "enemies/anubis_guardian.glb",        "category": "enemies",      "tris": 2800 },

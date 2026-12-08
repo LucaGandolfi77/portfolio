@@ -19,6 +19,47 @@ export const P = {
   parryCost: 6,
 };
 
+/* The weapons of the right hand. `light` is the combo chain (one entry per blow), `cancel` is how
+   far into the recovery a dodge may cut it short (0 = as soon as the blow has landed), `shield`
+   false means the left hand is busy (no buckler: a narrower parry, a guard that leaks). */
+const LEAP = { windup: 0.2, active: 0.14, recover: 0.42, stam: 22, dmg: 40, range: 2.9, arc: 1.5, poise: 40, step: 3.2, leap: true };
+export const WEAPONS = {
+  khopesh: {
+    name: 'Golden Khopesh', model: 'khopesh_gold', cancel: 0.35, shield: true,
+    light: [P.light, P.light, { ...P.light, windup: 0.16, dmg: 30, poise: 20, arc: 1.6, recover: 0.36 }],
+    heavy: P.heavy, leap: LEAP,
+  },
+  glaive: {
+    name: 'Glaive of Waset', model: 'glaive_waset', cancel: 0.5, shield: true,
+    light: [
+      { windup: 0.22, active: 0.12, recover: 0.42, stam: 17, dmg: 30, range: 3.9, arc: 0.7, poise: 20, step: 1.0, thrust: true },
+      { windup: 0.26, active: 0.14, recover: 0.5, stam: 20, dmg: 33, range: 3.7, arc: 2.5, poise: 24, step: 0.6 },
+    ],
+    heavy: { windup: 0.62, active: 0.14, recover: 0.6, stam: 36, dmg: 74, range: 4.3, arc: 1.2, poise: 62, step: 1.6 },
+    leap: { ...LEAP, dmg: 52, range: 3.8, arc: 1.0, step: 3.8, thrust: true },
+  },
+  twin: {
+    name: 'Twin Khopesh of Montu', model: 'khopesh_gold', cancel: 0, shield: false, twin: true,
+    light: [
+      { windup: 0.09, active: 0.08, recover: 0.22, stam: 9, dmg: 15, range: 2.5, arc: 1.6, poise: 8, step: 1.1 },
+      { windup: 0.08, active: 0.08, recover: 0.22, stam: 9, dmg: 15, range: 2.5, arc: 1.6, poise: 8, step: 1.1 },
+      { windup: 0.09, active: 0.08, recover: 0.24, stam: 9, dmg: 16, range: 2.5, arc: 1.6, poise: 8, step: 1.1 },
+      { windup: 0.14, active: 0.1, recover: 0.34, stam: 12, dmg: 24, range: 2.6, arc: 2.2, poise: 16, step: 1.4 },
+    ],
+    heavy: { windup: 0.34, active: 0.3, recover: 0.42, stam: 30, dmg: 42, range: 2.7, arc: 7, poise: 30, step: 0.8, whirl: true },
+    leap: { ...LEAP, windup: 0.16, dmg: 34 },
+  },
+  bow: {
+    name: 'Bow of Sekhmet', model: 'bow_sekhmet', cancel: 0.2, shield: true, ranged: true,
+    light: [{ windup: 0.2, active: 0.05, recover: 0.3, stam: 10, dmg: 20, range: 0, arc: 0, poise: 12, step: 0, shot: 1 }],
+    heavy: { windup: 0.6, active: 0.05, recover: 0.42, stam: 28, dmg: 24, range: 0, arc: 0, poise: 20, step: 0, shot: 3 },
+    leap: { ...LEAP, windup: 0.16, dmg: 24, step: -3.0, shot: 1, range: 0 },
+  },
+};
+export const weaponOf = p => WEAPONS[p.weapon] || WEAPONS.khopesh;
+/* the move a player is in (or about to be in) */
+export const moveOf = p => (p.state === 'riposte' ? P.riposte : p.move || P[p.state]);
+
 const TAU = Math.PI * 2;
 export const wrap = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 export const angleTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
@@ -35,6 +76,7 @@ export function createPlayer(d, x = 0, z = 0, yaw = 0) {
     iframes: false, guardHeld: false, spentAt: -10, clock: 0,
     buffer: null, bufferT: 0, lock: null, spell: null,
     vx: 0, vz: 0, dodgeX: 0, dodgeZ: 1, target: null, lastHurt: -10,
+    weapon: 'khopesh', move: null, lastDodge: -10,
   };
 }
 
@@ -54,6 +96,7 @@ export function press(p, action) {
 
 const busy = p => !(p.state === 'idle' || p.state === 'guard');
 const attackLen = a => a.windup + a.active + a.recover;
+const ATTACKS = new Set(['light', 'heavy', 'riposte', 'leap']);
 
 function spend(p, n) {
   p.stamina -= n;
@@ -63,12 +106,16 @@ function spend(p, n) {
 function canStart(p, action) {
   if (p.state === 'dead') return false;
   if (!busy(p)) return true;
-  /* cancel the end of an attack's recovery into a dodge or the next swing */
-  const a = P[p.state];
-  if (a && (p.state === 'light' || p.state === 'heavy' || p.state === 'riposte')) {
-    const late = p.t > a.windup + a.active + a.recover * (action === 'dodge' ? 0.35 : 0.55);
-    return late;
+  /* cancel the end of an attack's recovery into a dodge or the next swing; a dodge may also pull
+     a blow during the first half of its wind-up (the stamina is lost) */
+  if (ATTACKS.has(p.state)) {
+    const a = moveOf(p);
+    if (action === 'dodge' && p.t < a.windup * 0.5) return true;
+    const w = weaponOf(p);
+    return p.t > a.windup + a.active + a.recover * (action === 'dodge' ? w.cancel : 0.55);
   }
+  /* a heavy pressed at the end of a roll becomes a leaping attack */
+  if (p.state === 'dodge' && action === 'heavy' && p.t > P.dodge.dur * 0.45) return true;
   if (p.state === 'parry' && action === 'dodge' && p.t > p.d.parryWindow) return true;
   return false;
 }
@@ -91,7 +138,7 @@ function start(p, action, enemies, ev) {
     spend(p, P.dodge.stam);
     const mx = p.vx, mz = p.vz, len = Math.hypot(mx, mz);
     if (len > 0.1) { p.dodgeX = mx / len; p.dodgeZ = mz / len; } else { p.dodgeX = -Math.sin(p.yaw); p.dodgeZ = -Math.cos(p.yaw); }
-    p.state = 'dodge'; p.t = 0;
+    p.state = 'dodge'; p.t = 0; p.lastDodge = p.clock; p.move = null;
     ev.push({ type: 'dodge' });
     return true;
   }
@@ -113,9 +160,18 @@ function start(p, action, enemies, ev) {
         return true;
       }
     }
-    const a = P[action];
+    const w = weaponOf(p);
+    if (action === 'heavy' && (p.state === 'dodge' || p.clock - p.lastDodge < P.dodge.dur + 0.22)) {
+      spend(p, w.leap.stam);
+      p.combo = 0; p.move = w.leap;
+      p.state = 'leap'; p.t = 0; p.hitDone = false; p.iframes = false;
+      ev.push({ type: 'swing', heavy: true, combo: 0, leap: true });
+      return true;
+    }
+    p.combo = p.state === 'light' ? (p.combo + 1) % w.light.length : 0;
+    const a = action === 'light' ? w.light[p.combo] : w.heavy;
     spend(p, a.stam);
-    p.combo = p.state === 'light' ? (p.combo + 1) % 3 : 0;
+    p.move = a;
     p.state = action; p.t = 0; p.hitDone = false;
     ev.push({ type: 'swing', heavy: action === 'heavy', combo: p.combo });
     return true;
@@ -134,9 +190,20 @@ function riposteTarget(p, enemies) {
 }
 
 /* Hits every enemy inside the swing arc. */
-function strike(p, a, enemies, ev, riposte = false) {
+function strike(p, a, enemies, ev, riposte = false, world = null) {
   const fwdYaw = p.yaw;
-  ev.push({ type: 'strike', kind: p.state, combo: p.combo });
+  if (a.shot) {
+    /* arrows: one, or a fan of burning ones */
+    for (let i = 0; i < a.shot; i++) {
+      const ang = fwdYaw + (i - (a.shot - 1) / 2) * 0.16;
+      const sx = Math.sin(ang), sz = Math.cos(ang);
+      spawnProjectile(world, p.x + sx * 0.7, p.y + 1.35, p.z + sz * 0.7, sx * 30, sz * 30,
+        { dmg: a.dmg * p.d.damage * (p.state === 'heavy' ? p.d.heavyBonus : 1), owner: 'player', kind: a.shot > 1 ? 'fire_arrow' : 'arrow', r: 0.3, life: 1.4, poise: a.poise });
+    }
+    ev.push({ type: 'shot', n: a.shot });
+    return;
+  }
+  ev.push({ type: 'strike', kind: p.state === 'leap' ? 'heavy' : p.state, combo: p.combo, weapon: p.weapon, whirl: !!a.whirl, thrust: !!a.thrust });
   for (const e of enemies) {
     if (!e.alive) continue;
     if (riposte && e !== p.target) continue;
@@ -145,10 +212,10 @@ function strike(p, a, enemies, ev, riposte = false) {
     const off = Math.abs(wrap(angleTo(p, e) - fwdYaw));
     if (off > a.arc / 2 + Math.atan2(e.radius, Math.max(d, 0.1)) && !(riposte && e === p.target)) continue;
     let dmg = a.dmg * p.d.damage;
-    if (p.state === 'heavy') dmg *= p.d.heavyBonus;
+    if (p.state === 'heavy' || p.state === 'leap') dmg *= p.d.heavyBonus;
     if (p.lock === e) dmg *= p.d.lockBonus;
     if (riposte) dmg *= P.riposte.mult;
-    damageEnemy(e, dmg, a.poise, ev, riposte ? 'riposte' : p.state);
+    damageEnemy(e, dmg, a.poise, ev, riposte ? 'riposte' : p.state === 'leap' ? 'heavy' : p.state);
   }
 }
 
@@ -182,7 +249,7 @@ export function updatePlayer(p, dt, mx, mz, world, enemies, ev) {
   if (p.state === 'dead') return;
 
   /* stamina */
-  const regenOk = p.clock - p.spentAt > P.regenDelay && !['light', 'heavy', 'riposte', 'dodge', 'spell'].includes(p.state);
+  const regenOk = p.clock - p.spentAt > P.regenDelay && !['light', 'heavy', 'riposte', 'leap', 'dodge', 'spell'].includes(p.state);
   if (regenOk) p.stamina = Math.min(p.d.maxStamina, p.stamina + p.d.staminaRegen * (p.state === 'guard' ? 0.35 : 1) * dt);
 
   /* queued action */
@@ -205,19 +272,25 @@ export function updatePlayer(p, dt, mx, mz, world, enemies, ev) {
       speed = P.guardWalk;
       if (p.t > p.d.parryWindow + 0.12) { p.state = p.guardHeld ? 'guard' : 'idle'; p.t = 0; }
       break;
-    case 'light': case 'heavy': case 'riposte': {
-      const a = P[p.state];
-      speed = P.attackWalk;
-      if (p.t < a.windup + a.active && p.t > a.windup * 0.4) {
-        /* step into the swing, unless already touching the target */
-        const near = p.lock && p.lock.alive && dist(p, p.lock) < p.lock.radius + 1.3;
-        if (!near) move(world, p, Math.sin(p.yaw) * a.step * dt / (a.windup + a.active), Math.cos(p.yaw) * a.step * dt / (a.windup + a.active), p.radius);
+    case 'light': case 'heavy': case 'riposte': case 'leap': {
+      const a = moveOf(p);
+      speed = a.shot ? P.guardWalk : P.attackWalk;
+      const from = p.state === 'leap' ? 0 : a.windup * 0.4;
+      if (a.step && p.t < a.windup + a.active && p.t > from) {
+        /* step into the swing, unless already touching the target (a bow's leap hops back) */
+        const near = a.step > 0 && p.lock && p.lock.alive && dist(p, p.lock) < p.lock.radius + 1.3;
+        const span = a.windup + a.active - from;
+        if (!near) move(world, p, Math.sin(p.yaw) * a.step * dt / span, Math.cos(p.yaw) * a.step * dt / span, p.radius);
       }
-      if (!p.hitDone && p.t >= a.windup) {
+      if (a.whirl && p.t >= a.windup && p.t < a.windup + a.active) {
+        /* the whirl hits twice: at the start and at the end of the turn */
+        if (!p.hitDone) { p.hitDone = true; strike(p, a, enemies, ev, false, world); p.whirl2 = false; }
+        else if (!p.whirl2 && p.t >= a.windup + a.active * 0.8) { p.whirl2 = true; strike(p, { ...a, dmg: a.dmg * 0.6, poise: a.poise * 0.5 }, enemies, ev, false, world); }
+      } else if (!p.hitDone && p.t >= a.windup) {
         p.hitDone = true;
-        strike(p, a, enemies, ev, p.state === 'riposte');
+        strike(p, a, enemies, ev, p.state === 'riposte', world);
       }
-      if (p.t >= attackLen(a)) { p.state = 'idle'; p.t = 0; p.target = null; }
+      if (p.t >= attackLen(a)) { p.state = 'idle'; p.t = 0; p.target = null; p.move = null; }
       break;
     }
     case 'dodge': {
@@ -602,7 +675,7 @@ export function updateProjectiles(world, dt, p, enemies, ev) {
     } else {
       for (const e of enemies) {
         if (!e.alive || Math.hypot(q.x - e.x, q.z - e.z) > q.r + e.radius) continue;
-        damageEnemy(e, q.dmg, 30, ev, q.kind);
+        damageEnemy(e, q.dmg, q.poise ?? 30, ev, q.kind);
         q.on = false;
         ev.push({ type: 'fizzle', x: q.x, y: q.y, z: q.z, kind: q.kind });
         break;

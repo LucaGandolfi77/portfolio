@@ -187,6 +187,57 @@ def papyrus_book():
     export("weapons/papyrus_book.glb", ao=False)
 
 
+@model("weapons")
+def glaive_waset():
+    """A long glaive on a was-sceptre shaft: forked foot, angled head, a crescent blade on top."""
+    root = node("glaive_waset")
+    p = Part("glaive")
+    p.tube((0, -0.78, 0), (0, 1.06, 0), 0.022, "wood", r2=0.02, sides=8)
+    for y in (-0.62, -0.08, 0.0, 0.08, 0.9):
+        p.cyl((0, y, 0), 0.03, 0.02, "gold", kind="gold", sides=8)
+    for sx in (-1, 1):
+        p.tube((0, -0.78, 0), (0.055 * sx, -0.9, 0), 0.016, "gold", kind="gold", r2=0.012, sides=6)
+    # the was head, tilted like the animal-headed sceptre
+    p.tube((0, 1.04, 0), (0.12, 1.16, 0), 0.034, "gold", kind="gold", r2=0.026, sides=8)
+    p.box((0.05, 1.12, 0.0), (0.07, 0.05, 0.05), "lapis", kind="glaze", bevel=0.006)
+    # crescent blade rising from the head
+    prev = None
+    for i in range(11):
+        a = math.radians(-80 + i * 16)
+        c = (0.06 + math.cos(a) * 0.2, 1.33 + math.sin(a) * 0.24, 0)
+        w = 0.055 - abs(i - 5) * 0.006
+        if prev:
+            p.tube(prev, c, w * 0.5, "gold", kind="gold", r2=w * 0.45, sides=4, smooth=False)
+        prev = c
+    p.tube((0.12, 1.16, 0), (0.06, 1.33, 0), 0.014, "gold", kind="gold", sides=6)
+    p.box((0.2, 1.33, 0.006), (0.02, 0.22, 0.004), "faience", kind="glaze")
+    p.build(root)
+    export("weapons/glaive_waset.glb", ao=False)
+
+
+@model("weapons")
+def bow_sekhmet():
+    """A recurved composite bow of gold and red, with Sekhmet's sun disc at the grip."""
+    root = node("bow_sekhmet")
+    p = Part("bow")
+    tips = []
+    for sy in (-1, 1):
+        prev = (0, 0, 0)
+        for i in range(1, 10):
+            t = i / 9
+            c = (0.1 * math.sin(t * math.pi * 0.85) - 0.05 * t ** 4, sy * 0.66 * t, 0)
+            r = 0.022 - 0.012 * t
+            p.tube(prev, c, r * 1.05, "red" if i in (3, 6) else "gold", kind="glaze" if i in (3, 6) else "gold", r2=r, sides=6)
+            prev = c
+        tips.append(prev)
+    p.tube(tips[0], tips[1], 0.004, "white", kind="cloth", sides=4)
+    p.cyl((0.0, 0, 0), 0.03, 0.14, "#5a2a1a", kind="cloth", sides=8)
+    p.tube((0.03, 0.0, 0.0), (0.045, 0.0, 0.0), 0.05, "red", kind="glaze", sides=14)
+    p.torus((0.045, 0, 0), 0.05, 0.008, "gold", kind="gold", seg=14, sides=4, axis="x")
+    p.build(root)
+    export("weapons/bow_sekhmet.glb", ao=False)
+
+
 # ------------------------------------------------------------------ enemies
 
 @model("enemies")

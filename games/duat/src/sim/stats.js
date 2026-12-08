@@ -30,7 +30,8 @@ export function derive(state, amuletDefs = {}) {
   const eq = new Set(state.equipped || []);
   const fx = {};
   for (const id of eq) for (const [k, v] of Object.entries(amuletDefs[id]?.effect || {})) fx[k] = (fx[k] || 0) + v;
-  const buckler = state.leftHand !== 'papyrus';
+  /* the twin blades leave no hand for the buckler */
+  const buckler = state.leftHand !== 'papyrus' && state.weapon !== 'twin';
   return {
     maxHp: Math.round((100 + 14 * (s.vitality - 1)) * (1 + (fx.hp || 0))),
     maxStamina: 80 + 7 * (s.endurance - 1),

@@ -42,6 +42,8 @@ const ASSETS = [
   './assets/models/npcs/osiris_throne.glb',
   './assets/models/npcs/ugonebu_tomb.glb',
   './assets/models/weapons/ankh_buckler.glb',
+  './assets/models/weapons/bow_sekhmet.glb',
+  './assets/models/weapons/glaive_waset.glb',
   './assets/models/weapons/khopesh_gold.glb',
   './assets/models/weapons/papyrus_book.glb',
   './data/duat_world.json',

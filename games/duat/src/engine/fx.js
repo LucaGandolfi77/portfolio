@@ -118,8 +118,8 @@ export function createFx(scene) {
       s.visible = q.on;
       if (!q.on) continue;
       s.position.set(q.x, q.y, q.z);
-      s.material.color.setHex(q.kind === 'isfet' ? 0xff5a2a : 0xffe070);
-      s.scale.setScalar(q.kind === 'isfet' ? 1.4 : 1.1);
+      s.material.color.setHex(q.kind === 'isfet' || q.kind === 'fire_arrow' ? 0xff5a2a : q.kind === 'arrow' ? 0xfff0c0 : 0xffe070);
+      s.scale.setScalar(q.kind === 'isfet' ? 1.4 : q.kind === 'arrow' ? 0.45 : q.kind === 'fire_arrow' ? 0.7 : 1.1);
     }
   }
 

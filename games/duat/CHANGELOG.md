@@ -16,6 +16,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Nemici più furbi: in gruppo attaccano a turno, mentre gli altri aspettano su un anello largo e girano verso le spalle del giocatore; caricano a volte trattenendo il colpo per punire parate e schivate anticipate, fingono un attacco e lo seguono subito con quello vero, e puniscono chi beve dalla fiasca vicino a loro.
 - Seconda fase dei boss: il Messaggero di Ammit ruggisce (respinge il giocatore), chiama due sciacalli dai fianchi e aggiunge un balzo da lontano; Uly-Ses aggiunge il «Mezzogiorno che spazza», un raggio che ruota sull’arena e non si para né si blocca: va schivato.
 - Un terzo sciacallo nella Colonnata di Isfet, per un primo branco.
+- Nuove armi, scelte al braciere in Equipaggiamento: Glaive di Waset (lenta, lunga portata, affondo e spazzata), Khopesh gemelle di Montu (catena di quattro colpi, pesante a vortice, cancellazione in schivata subito dopo il colpo, niente scudo), vendute da Behemoth; Arco di Sekhmet (frecce, ventaglio di tre frecce infuocate col pesante), ricompensa di Uly-Ses. Modelli Blender per glaive e arco.
+- Moveset: attacco in balzo (pesante alla fine di una capriola) per ogni arma, e la schivata può annullare un colpo nella prima metà della carica.
 
 ### Fixed
 

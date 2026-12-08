@@ -50,9 +50,17 @@ original. The game borrows the genre and the mood, not any existing game.
 | Lock-on | Q | Lock |
 | Spell (papyrus) | F | Spell |
 | First / third person | V | 3P button |
+| Leap attack | Shift+LMB right after a dodge | Heavy after Dodge |
 
 A parry at the right moment is a **Golden Parry**: a solar flash, the enemy staggers,
 and your next attack is a riposte.
+
+**Weapons** (chosen at a brazier under Equipment): the Golden Khopesh you start with; the
+**Glaive of Waset** (slow, long reach, thrust then sweep) and the **Twin Khopesh of
+Montu** (four quick cuts, a whirling heavy, no shield), sold by Behemoth; the **Bow of
+Sekhmet** (arrows, a fan of three burning ones on heavy), Uly-Ses' reward. Every weapon has
+a leap attack (heavy at the end of a roll), and a dodge can pull a blow early in its
+wind-up.
 
 ## Structure
 
