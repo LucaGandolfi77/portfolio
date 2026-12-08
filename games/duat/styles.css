@@ -79,6 +79,11 @@ button.lapis { background: linear-gradient(180deg, #3a62c2, var(--lapis)); color
 #boss-name { margin: 0 0 4px; letter-spacing: .14em; }
 .boss-bar { height: 10px; }
 .boss-bar i { background: linear-gradient(180deg, #ffe08a, var(--gold-deep)); }
+/* layers: touch controls < HUD (its buttons must stay tappable) < dialogue, panels, Senet */
+#touch { z-index: 1; }
+#hud { z-index: 2; }
+#dialogue, #panel, #senet { z-index: 10; }
+#view-btn { position: absolute; right: 64px; top: calc(10px + var(--safe-t)); pointer-events: auto; min-height: 40px; min-width: 44px; padding: 4px 8px; opacity: .85; font-size: .8rem; }
 #pause-btn { position: absolute; right: 12px; top: calc(10px + var(--safe-t)); pointer-events: auto; min-height: 40px; min-width: 40px; padding: 4px 10px; opacity: .85; }
 
 /* ---------- touch ---------- */

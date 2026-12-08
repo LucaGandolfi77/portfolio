@@ -16,6 +16,7 @@ const REQUIRED = {
   ammit_herald: ['body', 'head', 'armR', 'jaw', 'tail'],
   ulyses_pillar: ['figure', 'armR', 'armL', 'flame'],
   behemoth_cat: ['body', 'head', 'armR', 'armL', 'tail', 'flame'],
+  ba_player: ['body', 'head', 'armR', 'armL', 'hand', 'handL', 'legR', 'legL'],
   kharon_skiff: ['body', 'head', 'armR'],
   minos_judge: ['body', 'head', 'armR', 'armL', 'tail'],
   osiris_throne: ['body', 'head', 'armR', 'armL'],
@@ -65,7 +66,7 @@ function height(file) {
 }
 
 test('models stand on their origin at real-world heights, scale applied', () => {
-  const H = { jackal_sentinel: [1.8, 2.2], anubis_guardian: [2.1, 2.4], behemoth_cat: [0.6, 1.0], column_lotus: [6, 10], ushabti_warden: [1.8, 2.5] };
+  const H = { jackal_sentinel: [1.8, 2.2], anubis_guardian: [2.1, 2.4], behemoth_cat: [0.6, 1.0], ba_player: [1.65, 1.85], column_lotus: [6, 10], ushabti_warden: [1.8, 2.5] };
   for (const [id, m] of Object.entries(manifest.models)) {
     const { lo, hi } = height(new URL(m.path, root));
     if (m.category !== 'weapons' && id !== 'kharon_skiff' && id !== 'heart_scarab') assert.ok(Math.abs(lo) < 0.12, `${id} floats or sinks: ${lo}`);

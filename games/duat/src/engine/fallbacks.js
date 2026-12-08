@@ -450,13 +450,39 @@ function sphinx() {
 }
 
 /* real-world heights (metres) the Blender models are scaled to: jackal 2.0, Anubis 2.3, Behemoth 0.9 */
+/* the player seen in third person: hand / handL carry the weapon models */
+function baPlayer() {
+  const g = new T.Group();
+  const skin = mat('stone', 0xb5763e), linen = mat('cloth', C.white), wig = mat('stone', 0x14110e);
+  const body = node('body', g, 0, 0.95, 0);
+  cyl(0.24, 0.3, 0.32, linen, 0, -0.16, 0, body, 12);
+  cyl(0.2, 0.17, 0.42, skin, 0, 0.27, 0, body, 12);
+  cyl(0.24, 0.2, 0.08, gold(), 0, 0.44, 0, body, 16);
+  for (const s of [-1, 1]) { const w = cone(0.12, 0.62, gold(), s * 0.15, 0.15, -0.22, body, 4); w.rotation.x = Math.PI; w.rotation.z = s * -0.15; }
+  const head = node('head', body, 0, 0.53, 0);
+  ball(0.11, skin, 0, 0.13, 0.02, head, 12).scale.set(0.9, 1.1, 1);
+  ball(0.125, wig, 0, 0.18, -0.02, head, 12);
+  ring(0.118, 0.012, gold(), 0, 0.22, 0, head).rotation.x = Math.PI / 2;
+  for (const [s, nm] of [[-1, 'armR'], [1, 'armL']]) {
+    const arm = node(nm, body, s * 0.25, 0.43, 0);
+    cyl(0.05, 0.04, 0.5, skin, s * 0.02, -0.25, 0.04, arm, 8);
+    node(nm === 'armR' ? 'hand' : 'handL', arm, s * 0.03, -0.52, 0.08);
+  }
+  for (const [s, nm] of [[-1, 'legR'], [1, 'legL']]) {
+    const leg = node(nm, g, s * 0.1, 0.9, 0);
+    cyl(0.07, 0.045, 0.84, skin, 0, -0.43, 0, leg, 8);
+    box(0.09, 0.05, 0.22, mat('cloth', 0xc9a26a), 0, -0.87, 0.05, leg);
+  }
+  return g;
+}
+
 export const FALLBACK_SCALE = { jackal_sentinel: 0.83, anubis_guardian: 0.72, behemoth_cat: 0.46 };
 
 export const FALLBACKS = {
   khopesh_gold: khopesh, ankh_buckler: buckler, papyrus_book: papyrus,
   jackal_sentinel: jackalSentinel, anubis_guardian: anubisGuardian, ushabti_warden: ushabti, wandering_shade: shade,
   ammit_herald: ammitHerald, ulyses_pillar: ulysesPillar,
-  behemoth_cat: behemoth, kharon_skiff: kharon, minos_judge: minos, lovers_scribes: lovers,
+  ba_player: baPlayer, behemoth_cat: behemoth, kharon_skiff: kharon, minos_judge: minos, lovers_scribes: lovers,
   farinata_sarcophagus: farinata, ugonebu_tomb: ugonebu, osiris_throne: osiris,
   solar_brazier: brazier, column_lotus: columnLotus, column_broken: columnBroken, obelisk, gate_pylon: pylon,
   wall_block: wallBlock, confession_altar: altar, golden_scales: scales, canopic_jar: canopic, heart_scarab: scarab,

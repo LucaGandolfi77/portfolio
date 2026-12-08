@@ -6,6 +6,7 @@ import { buildZoneView } from './zone-view.js';
 import { createEnemyView, animateEnemy } from './enemy-view.js';
 import { createWeighing } from './weighing.js';
 import { createViewmodel } from '../engine/viewmodel.js';
+import { createAvatar } from './avatar.js';
 import { createFx, glowSprite } from '../engine/fx.js';
 import { createPlayer, setDerived, press, updatePlayer, createEnemy, updateEnemy, updateProjectiles, pickLockTarget, wrap, angleTo, dist } from '../sim/combat.js';
 import { derive, STAT_KEYS, STAT_INFO, levelOf, levelCost, levelUp } from '../sim/stats.js';
@@ -13,6 +14,7 @@ import { addDeed, tier, weigh } from '../sim/heart.js';
 import { entryNode, textOf, choicesOf } from '../sim/dialogue.js';
 import { newState, loadGame, saveGame, clearGame, loadSecrets, saveSecrets } from '../sim/save.js';
 import { createRng } from '../sim/rng.js';
+import { groundAt } from '../sim/world.js';
 import { el } from '../ui/ui.js';
 import { playSenet } from '../ui/senet-ui.js';
 
@@ -23,6 +25,11 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
   const { scene, camera } = renderer;
   const fx = createFx(scene);
   const vm = createViewmodel(camera, assets);
+  const avatar = createAvatar(scene, assets);
+  avatar.visible = false;
+  let third = storage.getItem?.('duat.view') === 'third';
+  let camDist = 3.2;
+  { const b = document.getElementById('view-btn'); if (b) b.textContent = third ? '1P' : '3P'; }
   const rng = createRng((Date.now() & 0xffff) + 1);
   const ev = [];
 
@@ -72,7 +79,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     renderer.setLook(zone.look);
     view = buildZoneView(zone, assets, renderer);
     scene.add(view.root);
-    vm.setLeft(state.leftHand);
+    vm.setLeft(state.leftHand); avatar.setLeft(state.leftHand);
     for (const g of zone.gates) { gateAnim[g.id] = open[g.id] ? 1 : 0; setGateView(g.id, gateAnim[g.id]); }
     for (const pk of zone.pickups) if (state.pickups.includes(pk.id)) view.pickups[pk.id].visible = false;
     for (const a of zone.altars || []) setAltar(a.i, state.altars.includes(a.i));
@@ -417,7 +424,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         ...(spells.length ? spells.map(s => el('button', { type: 'button', class: state.spell === s ? 'lapis' : '', on: { click: () => { state.spell = s; apply(); } } }, W.spells[s].name)) : [el('span', { class: 'muted', text: 'none learned' })])),
       el('div', { class: 'items' }, ...(rows.length ? rows : [el('p', { class: 'muted', text: 'No amulets yet. Behemoth sells some; others are earned.' })])),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'secondary', on: { click: () => brazierPanel(b, 'The brazier hums approvingly.') } }, 'Back')));
-    function apply() { vm.setLeft(state.leftHand); p.spell = state.spell; setDerived(p, d()); persist(); equipPanel(b); }
+    function apply() { vm.setLeft(state.leftHand); avatar.setLeft(state.leftHand); p.spell = state.spell; setDerived(p, d()); persist(); equipPanel(b); }
   }
 
   function shopPanel() {
@@ -551,6 +558,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     unlockForUi();
     const dd = d();
     const verdict = weigh(state.heart, { spell30b: dd.spell30b, adjust: dd.heartAdjust });
+    avatar.visible = false;
     weighing = createWeighing({ scene, camera, audio, view, zone, verdict, fx });
     weighing.onDone = () => endingPanel(verdict.outcome);
   }
@@ -702,6 +710,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
       if (a === 'interact') { if (current) { current.fn(); } return; }
       if (a === 'lock') { p.lock = p.lock ? pickLockTarget(p, enemiesAlive(), p.lock) : pickLockTarget(p, enemiesAlive()); if (!p.lock) ui.toast('Nothing to lock on to.', 1); return; }
       if (a === 'pause') { pausePanel(); return; }
+      if (a === 'view') { setView(!third); return; }
       if (a === 'unlocked') { if (!releasing) pausePanel(); return; }
       if (a === 'touch-on') return;
       press(p, a);
@@ -755,6 +764,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     fx.syncProjectiles(world.projectiles);
     fx.update(dt);
     vm.update(p, dt, (input.state.moveX || input.state.moveY) && p.state === 'idle');
+    if (third) avatar.update(p, dt);
     ui.hud(p, state, tierName());
     ui.boss(bossFight && bossFight.e.alive ? bossFight.e : null);
     lockMarker();
@@ -821,16 +831,48 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     }
   }
 
+  function setView(on) {
+    third = on;
+    try { storage.setItem?.('duat.view', on ? 'third' : 'first'); } catch { /* private mode */ }
+    const b = document.getElementById('view-btn');
+    if (b) b.textContent = on ? '1P' : '3P';
+    ui.toast(on ? 'Third-person view' : 'First-person view', 1.2);
+  }
+
+  /* how far the camera can back away from (px, pz) along -(fx, fz) before a wall or column */
+  function camRoom(px, pz, fx, fz, want) {
+    const cl = world.circles, bx = world.boxes;
+    for (let s = 0.3; s <= want; s += 0.15) {
+      const x = px - fx * s, z = pz - fz * s;
+      for (let i = 0; i < cl.length; i++) { const c = cl[i]; if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + 0.25) ** 2) return Math.max(0.6, s - 0.3); }
+      for (let i = 0; i < bx.length; i++) { const b = bx[i]; if (!b.off && x > b.minX - 0.25 && x < b.maxX + 0.25 && z > b.minZ - 0.25 && z < b.maxZ + 0.25) return Math.max(0.6, s - 0.3); }
+    }
+    return want;
+  }
+
   function updateCamera(dt) {
     shake = Math.max(0, shake - dt * 1.5);
     const bob = p.state === 'idle' && (input.state.moveX || input.state.moveY) ? Math.sin(time * 9) * 0.035 : 0;
     const deadDrop = p.state === 'dead' ? Math.min(1.1, p.t * 1.5) : 0;
     const dodgeDip = p.state === 'dodge' ? Math.sin(Math.min(1, p.t / 0.46) * Math.PI) * 0.35 : 0;
-    camera.position.set(
-      p.x + (Math.random() - 0.5) * shake * 0.3,
-      p.y + EYE + bob - deadDrop - dodgeDip + (Math.random() - 0.5) * shake * 0.3,
-      p.z + (Math.random() - 0.5) * shake * 0.3);
-    camera.rotation.set(pitch, yaw + Math.PI, p.state === 'dead' ? Math.min(0.5, p.t * 0.6) : 0);
+    const jx = (Math.random() - 0.5) * shake * 0.3, jy = (Math.random() - 0.5) * shake * 0.3, jz = (Math.random() - 0.5) * shake * 0.3;
+    vm.root.visible = !third;
+    avatar.visible = third;
+    if (third) {
+      /* over the right shoulder, pulled in when a wall or a column is in the way */
+      const cp = Math.cos(pitch), fx = Math.sin(yaw) * cp, fy = Math.sin(pitch), fz = Math.cos(yaw) * cp;
+      const sh = 0.55, px = p.x - Math.cos(yaw) * sh, pz = p.z + Math.sin(yaw) * sh, py = p.y + 1.6 - deadDrop * 0.6;
+      const h = Math.hypot(fx, fz) || 1;
+      const room = camRoom(px, pz, fx / h, fz / h, 3.4 * h) / h;
+      camDist = room < camDist ? room : camDist + (room - camDist) * Math.min(1, dt * 3);
+      const cx = px - fx * camDist, cz = pz - fz * camDist;
+      const cy = Math.max(groundAt(world, cx, cz) + 0.35, py - fy * camDist);
+      camera.position.set(cx + jx, cy + jy, cz + jz);
+      camera.rotation.set(pitch, yaw + Math.PI, 0);
+    } else {
+      camera.position.set(p.x + jx, p.y + EYE + bob - deadDrop - dodgeDip + jy, p.z + jz);
+      camera.rotation.set(pitch, yaw + Math.PI, p.state === 'dead' ? Math.min(0.5, p.t * 0.6) : 0);
+    }
     renderer.follow(p.x, p.y, p.z, time);
   }
 
@@ -931,6 +973,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     closeUi,
     setYaw(v) { yaw = v; }, setPitch(v) { pitch = v; },
     get quality() { return quality.level; },
+    get view() { return third ? 'third' : 'first'; }, setView,
   };
 
   showTitle();

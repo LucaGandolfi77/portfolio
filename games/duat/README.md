@@ -49,6 +49,7 @@ original. The game borrows the genre and the mood, not any existing game.
 | Interact / talk | E | Use |
 | Lock-on | Q | Lock |
 | Spell (papyrus) | F | Spell |
+| First / third person | V | 3P button |
 
 A parry at the right moment is a **Golden Parry**: a solar flash, the enemy staggers,
 and your next attack is a riposte.

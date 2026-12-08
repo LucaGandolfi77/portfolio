@@ -4,6 +4,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+### Added
+
+- Visuale in terza persona (tasto V o bottone 3P, ricordata tra le partite): il Ba con ali d’oro ripiegate, modello Blender, khopesh e scudo nelle mani, animazioni di passo, attacchi, parata, capriola, fiasca, incantesimo e morte; la camera sopra la spalla si avvicina quando un muro o una colonna è in mezzo.
+
+### Fixed
+
+- Le armi in prima persona sparivano dopo il primo cambio di zona.
+- Il bottone di pausa nell’HUD non faceva nulla; su mobile era anche coperto dai comandi touch.
+
 ### Changed
 
 - Proporzioni reali: Sentinella sciacallo 2,0 m, Guardiano di Anubi 2,3 m, Behemoth 0,9 m; scala applicata nei modelli.

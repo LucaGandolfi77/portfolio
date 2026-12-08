@@ -21,6 +21,7 @@ export function createViewmodel(camera, assets) {
     shield = assets.instance('ankh_buckler');
     book = assets.instance('papyrus_book');
     jar = assets.instance('canopic_jar');
+    for (const h of [khopesh, shield, book, jar]) h.userData.persist = true;
     khopesh.scale.setScalar(1.15);
     jar.scale.setScalar(0.55);
     right.add(khopesh); left.add(shield, book); flaskHand.add(jar);

@@ -12,6 +12,7 @@
     "ammit_herald":          { "path": "enemies/ammit_herald.glb",           "category": "enemies",      "tris": 5000 },
     "ulyses_pillar":         { "path": "enemies/ulyses_pillar.glb",          "category": "enemies",      "tris": 4000 },
 
+    "ba_player":             { "path": "npcs/ba_player.glb",                 "category": "npcs",         "tris": 3500 },
     "behemoth_cat":          { "path": "npcs/behemoth_cat.glb",              "category": "npcs",         "tris": 4500 },
     "kharon_skiff":          { "path": "npcs/kharon_skiff.glb",              "category": "npcs",         "tris": 3500 },
     "minos_judge":           { "path": "npcs/minos_judge.glb",               "category": "npcs",         "tris": 3500 },

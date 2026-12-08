@@ -11,7 +11,7 @@ export function createInput(canvas, touchRoot) {
   const push = a => { if (state.enabled) queue.push(a); };
 
   /* ------------------------------------------------ keyboard and mouse */
-  const KEYMAP = { Space: 'dodge', KeyE: 'interact', KeyQ: 'lock', KeyR: 'flask', KeyF: 'spell', Escape: 'pause', KeyP: 'pause' };
+  const KEYMAP = { Space: 'dodge', KeyE: 'interact', KeyQ: 'lock', KeyR: 'flask', KeyF: 'spell', Escape: 'pause', KeyP: 'pause', KeyV: 'view' };
   addEventListener('keydown', e => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     if (e.repeat) return;
@@ -109,6 +109,11 @@ export function createInput(canvas, touchRoot) {
     const up = () => { if (act === 'parry') state.guard = false; };
     b.addEventListener('pointerup', up);
     b.addEventListener('pointercancel', up);
+  }
+
+  /* HUD buttons (pause, camera view) */
+  for (const [id, act] of [['pause-btn', 'pause'], ['view-btn', 'view']]) {
+    document.getElementById(id)?.addEventListener('click', e => { e.stopPropagation(); push(act); });
   }
 
   return {

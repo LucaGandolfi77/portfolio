@@ -136,9 +136,13 @@ export class AssetManager {
     holder.removeFromParent();
   }
 
+  /* drops every zone model; holders marked userData.persist (hands, the player's body) stay */
   releaseAll() {
-    for (const set of this.holders.values()) for (const h of set) h.removeFromParent();
-    this.holders.clear();
+    for (const set of this.holders.values()) for (const h of [...set]) {
+      if (h.userData.persist) continue;
+      h.removeFromParent();
+      set.delete(h);
+    }
   }
 
   /* Hot swap: `source` is a URL or an ArrayBuffer of a .glb. Returns true on success. */

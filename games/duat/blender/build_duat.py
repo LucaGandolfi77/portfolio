@@ -384,6 +384,62 @@ def behemoth_cat():
 
 
 @model("npcs")
+def ba_player():
+    """The player in third person: a Ba, a human soul with folded golden wings, 1.75 m tall.
+    hand / handL are anchors: the game hangs the khopesh, buckler or papyrus glbs on them."""
+    root = node("ba_player")
+    skin, wig, linen = "skin", "#14110e", "#f2eadb"
+    body = Part("body", (0, 0.95, 0))
+    body.lathe([(0.15, 0.9), (0.24, 0.95), (0.27, 1.12), (0.25, 1.12)], linen, kind="cloth", sides=12)
+    body.lathe([(0.25, 0.62), (0.31, 0.66), (0.26, 0.95), (0.16, 0.97)], linen, kind="cloth", sides=12)
+    body.box((0, 0.78, 0.28), (0.1, 0.3, 0.02), "gold", kind="gold")
+    body.torus((0, 0.95, 0), 0.25, 0.025, "gold", kind="gold", seg=14, sides=4)
+    body.lathe([(0.17, 1.1), (0.21, 1.25), (0.22, 1.38), (0.09, 1.48)], skin, sides=12)
+    body.lathe([(0.24, 1.36), (0.25, 1.41), (0.1, 1.48)], "gold", kind="gold", sides=16)
+    body.torus((0, 1.39, 0), 0.22, 0.016, "lapis", kind="glaze", seg=16, sides=4)
+    body.torus((0, 1.34, 0), 0.2, 0.014, "faience", kind="glaze", seg=16, sides=4)
+    # folded wings on the back: rows of golden feathers, lapis tips
+    for x in (-1, 1):
+        for k in range(5):
+            y0 = 1.38 - k * 0.12
+            body.wedge((x * (0.1 + k * 0.012), y0, -0.2), (x * (0.2 + k * 0.03), y0 - 0.32, -0.27), 0.07, "gold" if k % 2 == 0 else "golddeep", kind="gold", sides=4)
+        body.wedge((x * 0.17, 0.82, -0.26), (x * 0.22, 0.6, -0.27), 0.05, "lapis", kind="glaze", sides=4)
+    bo = body.build(root)
+    head = Part("head", (0, 1.48, 0))
+    head.tube((0, 1.44, 0), (0, 1.55, 0.01), 0.055, skin, sides=8)
+    head.ball((0, 1.64, 0.02), (0.1, 0.12, 0.11), skin, seg=12, rings=8)
+    head.ball((0, 1.6, 0.115), (0.022, 0.03, 0.02), skin, seg=6, rings=4)
+    head.ball((0, 1.68, -0.01), (0.125, 0.12, 0.125), wig, seg=12, rings=8)
+    head.box((0, 1.56, -0.06), (0.25, 0.2, 0.1), wig)
+    head.torus((0, 1.7, 0.0), 0.118, 0.012, "gold", kind="gold", seg=16, sides=4)
+    head.ball((0, 1.71, 0.12), 0.018, "faience", kind="glaze", seg=6, rings=4)
+    for x in (-1, 1):
+        head.box((x * 0.04, 1.65, 0.105), (0.035, 0.012, 0.01), "ink", kind="stone")
+    head.build(bo)
+    for side, nm in ((-1, "armR"), (1, "armL")):
+        sh = (side * 0.25, 1.38, 0)
+        arm = Part(nm, sh)
+        arm.ball(sh, 0.07, skin, seg=8, rings=6)
+        arm.tube(sh, (side * 0.27, 1.12, 0.02), 0.052, skin, r2=0.045, sides=8)
+        arm.tube((side * 0.27, 1.12, 0.02), (side * 0.28, 0.9, 0.06), 0.045, skin, r2=0.038, sides=8)
+        arm.cyl((side * 0.27, 1.22, 0.01), 0.058, 0.05, "gold", kind="gold", sides=8)
+        arm.cyl((side * 0.28, 0.94, 0.05), 0.05, 0.04, "gold", kind="gold", sides=8)
+        arm.ball((side * 0.28, 0.87, 0.07), 0.045, skin, seg=8, rings=6)
+        ao = arm.build(bo)
+        node("hand" if nm == "armR" else "handL", ao, (side * 0.28, 0.86, 0.08))
+    for side, nm in ((-1, "legR"), (1, "legL")):
+        hip = (side * 0.1, 0.9, 0)
+        leg = Part(nm, hip)
+        leg.tube(hip, (side * 0.11, 0.48, 0.01), 0.075, skin, r2=0.055, sides=8)
+        leg.tube((side * 0.11, 0.48, 0.01), (side * 0.11, 0.08, -0.01), 0.055, skin, r2=0.04, sides=8)
+        leg.cyl((side * 0.11, 0.12, -0.01), 0.048, 0.04, "gold", kind="gold", sides=8)
+        leg.box((side * 0.11, 0.03, 0.05), (0.09, 0.05, 0.22), "#c9a26a", kind="cloth")
+        leg.box((side * 0.11, 0.065, 0.06), (0.03, 0.02, 0.12), "gold", kind="gold")
+        leg.build(root)
+    export("npcs/ba_player.glb")
+
+
+@model("npcs")
 def kharon_skiff():
     """A solar skiff of gold with a gilded skeleton at the oar."""
     root = node("kharon_skiff")
