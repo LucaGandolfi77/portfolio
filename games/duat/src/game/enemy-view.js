@@ -75,6 +75,7 @@ export function animateEnemy(rec, dt, time, player) {
     if (rig.body) rig.body.position.y += Math.sin(time * 2 + e.uid) * 0.12;
   }
   if (rig.tail) rig.tail.rotation.y += Math.sin(time * 2 + e.uid) * 0.25;
+  if (kind === 'apep' && rig.head) { rig.head.rotation.y += Math.sin(time * 1.7) * 0.18; rig.head.rotation.z += Math.sin(time * 1.1) * 0.08; }
 
   if (s === 'windup' && a) {
     const k = ease(clamp01(t / a.windup));
@@ -84,6 +85,12 @@ export function animateEnemy(rec, dt, time, player) {
       if (a.name === 'tail sweep') { if (rig.tail) rig.tail.rotation.y += -1.2 * k; if (rig.body) rig.body.rotation.y = 0.5 * k; }
       else if (a.kind === 'pulse') { if (rig.body) { rig.body.position.y += 0.8 * k; rig.body.rotation.x = -0.25 * k; } }
       else { if (rig.jaw) rig.jaw.rotation.x = 0.7 * k + tremble; if (rig.head) rig.head.rotation.x = -0.3 * k; if (rig.body) rig.body.position.z -= 0.4 * k; }
+    } else if (kind === 'apep') {
+      /* the serpent rears back to strike, lifts its coils to lash, opens wide to spit */
+      if (a.kind === 'slam') { if (rig.tail) rig.tail.rotation.y += -1.4 * k; if (rig.body) rig.body.rotation.y = 0.6 * k; }
+      else if (a.kind === 'pulse' || a.kind === 'sweep') { if (rig.body) rig.body.position.y += 0.7 * k; if (rig.head) rig.head.rotation.x = -0.5 * k; if (rig.jaw) rig.jaw.rotation.x = 0.5 * k; }
+      else if (a.kind === 'volley') { if (rig.head) rig.head.rotation.x = -0.35 * k; if (rig.jaw) rig.jaw.rotation.x = 0.8 * k + tremble; }
+      else { if (rig.head) { rig.head.rotation.x = -0.6 * k; rig.head.position.z -= 0.5 * k; } if (rig.jaw) rig.jaw.rotation.x = 0.6 * k + tremble; if (rig.body) rig.body.position.y += 0.3 * k; }
     } else if (kind === 'ulyses') {
       if (rig.armR) rig.armR.rotation.x = 2.6 * k; if (rig.armL) rig.armL.rotation.x = 2.6 * k;
       if (rig.flame) rig.flame.scale.setScalar(1 + 0.15 * k);
@@ -123,6 +130,11 @@ export function animateEnemy(rec, dt, time, player) {
       if (a.name === 'tail sweep') { if (rig.tail) rig.tail.rotation.y += -1.2 + 3 * k; if (rig.body) rig.body.rotation.y = 0.5 - 1.2 * k; }
       else if (a.kind === 'pulse') { if (rig.body) rig.body.position.y += 0.8 * (1 - k); }
       else { if (rig.jaw) rig.jaw.rotation.x = 0.7 * (1 - k); }
+    } else if (kind === 'apep') {
+      if (a.kind === 'slam') { if (rig.tail) rig.tail.rotation.y += -1.4 + 3.2 * k; if (rig.body) rig.body.rotation.y = 0.6 - 1.3 * k; }
+      else if (a.kind === 'pulse') { if (rig.body) rig.body.position.y += 0.7 * (1 - k); }
+      else if (a.kind === 'sweep') { if (rig.body) rig.body.position.y += 0.7; if (rig.jaw) rig.jaw.rotation.x = 0.6; }
+      else if (a.kind !== 'volley') { if (rig.head) { rig.head.rotation.x = -0.6 + 1.0 * k; rig.head.position.z += 0.6 * k; } if (rig.jaw) rig.jaw.rotation.x = 0.6 * (1 - k); }
     } else if (kind === 'ulyses') {
       if (rig.armR) rig.armR.rotation.x = 2.6 - 3 * k;
     } else if (a.kind === 'slam') {

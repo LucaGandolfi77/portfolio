@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, addCircle, addBox, addFloor, groundAt, move, blocked } from '../src/sim/world.js';
-import { P, createPlayer, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, dist, WEAPONS, hitPlayer, pickLockTarget, updateProjectiles, setDerived } from '../src/sim/combat.js';
+import { P, createPlayer, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, dist, WEAPONS, ngDef, updateHazards, GEYSER, hitPlayer, pickLockTarget, updateProjectiles, setDerived } from '../src/sim/combat.js';
 import { derive, baseStats, levelUp, levelCost, levelOf } from '../src/sim/stats.js';
 import { createRng } from '../src/sim/rng.js';
 import { createGovernor } from '../src/sim/quality.js';
@@ -350,4 +350,50 @@ test('the twin blades leave no hand for the buckler', () => {
   const twin = derive({ ...s, weapon: 'twin' });
   assert.ok(twin.parryWindow < withShield.parryWindow);
   assert.ok(twin.guardChip > 0 && withShield.guardChip === 0);
+});
+
+test('flame geysers warn, then burn whoever stands in them, unless they are rolling', () => {
+  const { world, p, ev } = setup();
+  const h = { x: 0, z: 0, r: 1.6, period: 3, offset: 0 };
+  const e = createEnemy(SWORDSMAN, 0.8, 0.5, 0);
+  let warned = -1, burst = -1;
+  for (let t = 0.5; t < 3.4; t += DT) {
+    updateHazards([h], t, DT, p, [e], ev);
+    if (warned < 0 && ev.some(x => x.type === 'geyser-warn')) warned = t;
+    if (burst < 0 && ev.some(x => x.type === 'geyser')) burst = t;
+  }
+  assert.ok(warned > 0 && burst > warned && burst - warned >= GEYSER.warn - 0.05);
+  assert.equal(p.hp, p.d.maxHp - GEYSER.dmg);
+  assert.ok(e.hp < e.maxHp);
+  const b = setup();
+  b.p.iframes = true;
+  for (let t = 2.9; t < 3.3; t += DT) updateHazards([{ ...h }], t, DT, b.p, [], b.ev);
+  assert.equal(b.p.hp, b.p.d.maxHp);
+});
+
+test('New Game+ makes enemies tougher and bosses call more help', () => {
+  const herald = { ...SWORDSMAN, boss: true, summon: { type: 'dummy', n: 2 } };
+  const ng1 = ngDef(herald, 1), ng3 = ngDef(herald, 3);
+  assert.ok(ng1.hp > herald.hp && ng3.hp > ng1.hp);
+  assert.ok(ng1.attacks[0].dmg > herald.attacks[0].dmg);
+  assert.ok(ng1.attacks[0].windup < herald.attacks[0].windup);
+  assert.equal(ng1.summon.n, 3);
+  assert.equal(ngDef(herald, 0), herald);
+  const shade = { ...SWORDSMAN, passive: true };
+  assert.equal(ngDef(shade, 2), shade);
+});
+
+test('the Lake of Fire: a causeway runs from shore to shore, and the lake stops you', async () => {
+  const { ZONES, buildWorld, LAKE } = await import('../src/game/zones.js');
+  const z = ZONES.fire;
+  const world = buildWorld(z, { gate_apep_in: true, gate_apep_out: true });
+  const p = createPlayer(derive(state()), 0, -2, 0);
+  for (let i = 0; i < 2000 && p.z < 115; i++) move(world, p, 0, 0.1, p.radius);
+  assert.ok(p.z > 114, `walked the causeway to ${p.z}`);
+  const q = createPlayer(derive(state()), 0, 30, 0);
+  for (let i = 0; i < 200; i++) move(world, q, 0.1, 0, q.radius);
+  assert.ok(q.x < LAKE.causeway, `stopped at the lake edge: ${q.x}`);
+  /* the barque is in reach of the causeway */
+  const ra = z.npcs.find(n => n.id === 'ra');
+  assert.ok(Math.hypot(ra.x - LAKE.causeway, 0) < ra.range);
 });

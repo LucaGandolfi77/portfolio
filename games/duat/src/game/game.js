@@ -8,7 +8,7 @@ import { createWeighing } from './weighing.js';
 import { createViewmodel } from '../engine/viewmodel.js';
 import { createAvatar } from './avatar.js';
 import { createFx, glowSprite } from '../engine/fx.js';
-import { createPlayer, setDerived, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, updateProjectiles, pickLockTarget, WEAPONS, wrap, angleTo, dist } from '../sim/combat.js';
+import { createPlayer, setDerived, press, updatePlayer, createEnemy, updateEnemy, coordinateEnemies, updateProjectiles, pickLockTarget, WEAPONS, ngDef, updateHazards, wrap, angleTo, dist } from '../sim/combat.js';
 import { derive, STAT_KEYS, STAT_INFO, levelOf, levelCost, levelUp } from '../sim/stats.js';
 import { addDeed, tier, weigh } from '../sim/heart.js';
 import { entryNode, textOf, choicesOf } from '../sim/dialogue.js';
@@ -109,17 +109,21 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
   function spawnEnemies() {
     for (const r of enemies) if (!r.npcView) r.v.removeFromParent();
     enemies = enemies.filter(r => r.npcView && r.e.alive);
-    for (const s of zone.enemies) {
-      const def = W.enemies[s.type];
+    const ng = state.ng || 0;
+    const spawns = ng ? [...zone.enemies, ...(zone.ngEnemies || [])] : zone.enemies;
+    spawns.forEach((s, i) => {
+      /* New Game+ remix: every third jackal comes back as a guardian of Anubis */
+      const type = ng && s.type === 'jackal_sentinel' && i % 3 === 2 ? 'anubis_guardian' : s.type;
+      const def = ngDef(W.enemies[type], ng);
       const e = createEnemy(def, s.x, s.z, s.yaw ?? 0);
       const v = createEnemyView(assets, def, fx);
       view.root.add(v);
       enemies.push({ e, v, spawn: s });
-    }
+    });
     /* the zone boss (not the optional one, which waits to be challenged) */
     const bd = zone.boss;
     if (bd && !bd.optional && !state.bosses.includes(bd.type)) {
-      const def = W.enemies[bd.type];
+      const def = ngDef(W.enemies[bd.type], ng);
       const e = createEnemy(def, bd.x, bd.z, bd.yaw);
       const v = createEnemyView(assets, def, fx);
       view.root.add(v);
@@ -291,6 +295,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     else if (kind === 'openGate') { state.flags[arg] = true; audio.sistrum(); }
     else if (kind === 'boss') startOptionalBoss(arg);
     else if (kind === 'weigh') startWeighing();
+    else if (kind === 'barque') boardBarque();
     void npcId; void at;
   }
 
@@ -303,8 +308,21 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     ui.toast('Khar-On poles you across the river of gold.');
   }
 
+  /* the barque of Ra carries the Ba across the last of the night to the Hall */
+  function boardBarque() {
+    state.flags.barque = true;
+    ui.flash('go');
+    audio.sistrum();
+    audio.fanfare();
+    state.flags.lit_b4 = true;
+    state.brazier = 'b4';
+    loadZone('scales', 'b4');
+    persist();
+    ui.toast('The barque of Ra carries you through the last hour of the night.', 4);
+  }
+
   function startDuel() {
-    const def = W.enemies.kharon;
+    const def = ngDef(W.enemies.kharon, state.ng || 0);
     const h = view.npcs.kharon;
     const body = h.userData.rig.body;
     body.getWorldPosition(tmpV);
@@ -319,7 +337,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
   function startOptionalBoss(id) {
     if (id !== 'ulyses') return;
     const bd = zone.boss;
-    const def = W.enemies.ulyses;
+    const def = ngDef(W.enemies.ulyses, state.ng || 0);
     const h = view.npcs.ulyses;
     const e = createEnemy(def, bd.x, bd.z, bd.yaw);
     e.y = groundY(bd.x, bd.z);
@@ -373,7 +391,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     persist();
     audio.brazier();
     ui.flash('go');
-    brazierPanel(b, first ? 'The Solar Brazier takes your light and gives it back doubled. Your journey is remembered here.' : rng.pick(W.behemoth.restLines));
+    brazierPanel(b, first ? 'The Solar Brazier takes your light and gives it back doubled. Your journey is remembered here.' : rng.pick(state.ng && rng.next() < 0.5 ? W.behemoth.ngRestLines : W.behemoth.restLines));
   }
 
   function brazierPanel(b, msg) {
@@ -507,6 +525,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     view.pickups[pk.id].visible = false;
     audio.pickup();
     if (pk.id === 'heart_scarab_30b') { state.amulets.push('heart_scarab_30b'); secrets.scarabFound = true; }
+    else if (amulets[pk.id]) { if (!state.amulets.includes(pk.id)) state.amulets.push(pk.id); }
     else state.items.push(pk.id);
     persist();
     line('Found', W.pickups[pk.id]);
@@ -563,7 +582,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
 
   function talkLine(at) {
     audio.chuckle();
-    line('Behemoth', rng.pick(W.behemoth.deathMocks));
+    line('Behemoth', rng.pick(state.ng && rng.next() < 0.6 ? W.behemoth.ngDeathMocks : W.behemoth.deathMocks));
     void at;
   }
 
@@ -645,6 +664,16 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
           break;
         }
         case 'shot': audio.swing(x.n > 1); break;
+        case 'geyser-warn': fx.ring(x.h.x, groundY(x.h.x, x.h.z), x.h.z, x.h.r, 0xff6a1a, 1.0); view.vents?.[zone.hazards.indexOf(x.h)]?.userData.warn(); break;
+        case 'geyser': {
+          const y = groundY(x.h.x, x.h.z);
+          fx.flash(x.h.x, y + 1.5, x.h.z, 0xff7a2a, 4, 0.5, 0.6);
+          fx.spray(x.h.x, y + 0.4, x.h.z, 26, 9);
+          fx.dust(x.h.x, y, x.h.z, 4, 1.2);
+          if (Math.hypot(p.x - x.h.x, p.z - x.h.z) < 9) { audio.clash(0.5); shake = Math.max(shake, 0.06); }
+          view.vents?.[zone.hazards.indexOf(x.h)]?.userData.burst();
+          break;
+        }
         case 'parry':
           audio.parry(); ui.flash('go'); shake = 0.15;
           slowT = 0.45; slowK = 0.3;
@@ -668,7 +697,11 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
           if (x.attack.kind === 'slam' || x.attack.kind === 'pulse') { fx.ring(x.target.x, x.target.y, x.target.z, x.attack.range + x.target.radius, x.attack.kind === 'pulse' ? 0xffd060 : 0xff9a3a, 0.45); shake = Math.max(shake, 0.12); }
           if (x.attack.kind === 'slam') fx.dust(x.target.x + Math.sin(x.target.yaw) * 1.6, x.target.y, x.target.z + Math.cos(x.target.yaw) * 1.6, 8, 1.6);
           break;
-        case 'beam': fx.sunBeam(x.x0, p.y + 1.3, x.z0, x.x1, x.z1); audio.spell(false); break;
+        case 'beam':
+          /* Apep's eclipse is a beam of night, violet-black; Uly-Ses' is sunlight */
+          fx.sunBeam(x.x0, p.y + 1.3, x.z0, x.x1, x.z1, x.target?.kind === 'apep' ? 0x6a3aff : undefined);
+          if (!x.sweep || time % 0.3 < 0.07) audio.spell(false);
+          break;
         case 'phase':
           audio.roar(); ui.toast(`${x.target.def.name} burns brighter!`, 2);
           fx.flash(x.target.x, x.target.y + 2, x.target.z, 0xff7a2a, 6, 0.8, 1.2);
@@ -698,7 +731,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
       }
       audio.fanfare();
       ui.flash('go');
-      ui.zoneCard(e.kind === 'ulyses' ? 'THE PILLAR GROWS DIM' : 'THE HERALD FALLS SILENT');
+      ui.zoneCard({ ulyses: 'THE PILLAR GROWS DIM', apep: 'THE SERPENT SINKS' }[e.kind] || 'THE HERALD FALLS SILENT');
       ui.toast(`+${e.def.ka} Ka. Received: ${amulets[e.def.drop]?.name}`, 4);
       const rec = enemies.find(r => r.e === e);
       if (bossFight === rec) bossFight = null;
@@ -709,8 +742,8 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
 
   /* the Herald's second phase calls jackals out of the dark at its flanks */
   function summon(src, type, n) {
-    const def = W.enemies[type];
-    if (!def) return;
+    if (!W.enemies[type]) return;
+    const def = ngDef(W.enemies[type], state.ng || 0);
     for (let i = 0; i < n; i++) {
       const a = src.yaw + (i % 2 ? 1 : -1) * (1.6 + i * 0.3);
       const x = src.x + Math.sin(a) * (src.radius + 2.2), z = src.z + Math.cos(a) * (src.radius + 2.2);
@@ -794,6 +827,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
         updateEnemy(r.e, sdt, p, world, rng, ev);
         if (r.duel && r.e.alive) { r.e.x = Math.max(-8, Math.min(8, r.e.x + Math.max(-2 * sdt, Math.min(2 * sdt, p.x - r.e.x)))); }
       }
+      if (zone.hazards) updateHazards(zone.hazards, p.clock, sdt, p, list, ev);
       updateProjectiles(world, sdt, p, list, ev);
       handleEvents();
       bossLogic();
@@ -877,7 +911,7 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
     if (zone.exit && p.z > zone.exit.z && mode === 'play') {
       const next = zone.exit.to;
       ui.flash('go');
-      const first = { truths: 'b3', scales: 'b4' }[next];
+      const first = { truths: 'b3', fire: 'b5', scales: 'b4' }[next];
       state.flags[`lit_${first}`] = true;
       state.brazier = first;
       loadZone(next, first);
@@ -966,6 +1000,9 @@ export function createGame({ W, assets, renderer, audio, input, ui, storage, can
       b.userData.glow.material.opacity = 0.75 + Math.sin(time * 7) * 0.1;
     }
     for (const id of Object.keys(view.pickups)) { const h = view.pickups[id]; h.rotation.y += dt * 1.5; }
+    for (const v of view.vents || []) v.userData.update(dt);
+    const ra = view.npcs.ra;
+    if (ra) { ra.position.y = -0.2 + Math.sin(time * 0.9) * 0.05; ra.rotation.z = Math.sin(time * 0.7) * 0.015; }
     if (dropView) dropView.material.opacity = 0.7 + Math.sin(time * 4) * 0.25;
     const ul = view.npcs.ulyses;
     if (ul && !state.bosses.includes('ulyses')) { const f = ul.userData.rig.flame; if (f) f.scale.setScalar(1 + Math.sin(time * 3) * 0.04); }

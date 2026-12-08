@@ -8,6 +8,7 @@ import { CAUSTICS } from './materials.js';
 export const ZONE_LOOKS = {
   isfet:  { zenith: 0x4f8fdc, horizon: 0xffe2a8, fog: 0xf0d29a, fogNear: 45, fogFar: 230, sun: 0xfff0c8, sunI: 1.75, hemiSky: 0xbfd8ff, hemiGround: 0xc98f4c, hemiI: 0.5, exposure: 0.9, sunDir: [0.45, 0.8, 0.35], dust: 0xffd27a },
   truths: { zenith: 0x6aa5e8, horizon: 0xfff3d6, fog: 0xf7ecd6, fogNear: 55, fogFar: 260, sun: 0xfff7e2, sunI: 1.75, hemiSky: 0xd6e8ff, hemiGround: 0xd8c4a0, hemiI: 0.5, exposure: 0.9, sunDir: [-0.3, 0.85, 0.42], dust: 0xfff1c0 },
+  fire:   { zenith: 0x3a3f8a, horizon: 0xffa25a, fog: 0xd98a5a, fogNear: 40, fogFar: 210, sun: 0xffc08a, sunI: 1.5, hemiSky: 0xa89ad8, hemiGround: 0xc0582a, hemiI: 0.55, exposure: 0.92, sunDir: [0.1, 0.32, 0.95], dust: 0xff9a4a },
   scales: { zenith: 0x3f7fd6, horizon: 0xffd98a, fog: 0xf4cf86, fogNear: 45, fogFar: 220, sun: 0xffe3a0, sunI: 1.75, hemiSky: 0xc4d6ff, hemiGround: 0xc8903a, hemiI: 0.5, exposure: 0.9, sunDir: [0.05, 0.9, 0.42], dust: 0xffcc55 },
 };
 

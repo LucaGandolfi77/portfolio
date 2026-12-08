@@ -8,6 +8,7 @@
     "bow_sekhmet":           { "path": "weapons/bow_sekhmet.glb",            "category": "weapons",      "tris": 900 },
 
     "jackal_sentinel":       { "path": "enemies/jackal_sentinel.glb",        "category": "enemies",      "tris": 2400 },
+    "apep_serpent":          { "path": "enemies/apep_serpent.glb",           "category": "enemies",      "tris": 4200 },
     "anubis_guardian":       { "path": "enemies/anubis_guardian.glb",        "category": "enemies",      "tris": 2800 },
     "ushabti_warden":        { "path": "enemies/ushabti_warden.glb",         "category": "enemies",      "tris": 2000 },
     "wandering_shade":       { "path": "enemies/wandering_shade.glb",        "category": "enemies",      "tris": 1200 },
@@ -22,6 +23,7 @@
     "farinata_sarcophagus":  { "path": "npcs/farinata_sarcophagus.glb",      "category": "npcs",         "tris": 2500 },
     "ugonebu_tomb":          { "path": "npcs/ugonebu_tomb.glb",              "category": "npcs",         "tris": 2500 },
     "osiris_throne":         { "path": "npcs/osiris_throne.glb",             "category": "npcs",         "tris": 4500 },
+    "ra_barque":             { "path": "npcs/ra_barque.glb",                 "category": "npcs",         "tris": 3200 },
 
     "solar_brazier":         { "path": "architecture/solar_brazier.glb",     "category": "architecture", "tris": 1200 },
     "column_lotus":          { "path": "architecture/column_lotus.glb",      "category": "architecture", "tris": 1400 },

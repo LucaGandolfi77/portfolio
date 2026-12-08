@@ -15,6 +15,10 @@
       "card": "THE TERRACES OF TWO TRUTHS",
       "lore": "White marble climbs toward noon in six terraces. On each, altars wait with a sentence folded inside them: I have not. Say it, mean it, and the stone gets lighter. So, oddly, do you."
     },
+    "fire": {
+      "name": "The Lake of Fire", "dante": "Purgatorio XXVII", "card": "THE LAKE OF FIRE",
+      "lore": "Between the last confession and the first light there is a lake that burns without smoke. It does not punish: it purifies, which is the same heat with better manners. A causeway crosses it. Something long lies coiled across the causeway, waiting for the sun."
+    },
     "scales": {
       "name": "The Hall of the Golden Scales",
       "dante": "Paradiso",
@@ -52,7 +56,9 @@
     "herald_fang": { "name": "Herald's Fang", "cost": null, "effect": { "damage": 0.08, "hp": 0.05 }, "text": "A tooth of Ammit's Herald, still warm. A little more bite, a little more life." },
     "pillar_shard": { "name": "Shard of the Sun Pillar", "cost": null, "effect": { "parry": 0.06 }, "text": "A splinter of Uly-Ses' prison. It remembers how to say no to the sun: the Golden Parry window is wider." },
     "feather_amulet": { "name": "Feather of Ma'at", "cost": null, "effect": { "heart": -2 }, "text": "Given by the forty-second altar. Your heart is judged as if it were a little lighter, because you told the truth forty-two times in a row." },
-    "heart_scarab_30b": { "name": "Lapis Heart Scarab", "cost": null, "effect": { "spell30b": true }, "text": "A scarab of deep lapis with Spell 30B cut into its belly: a plea to your own heart not to testify against you. Wear it to the Weighing and see what happens." }
+    "heart_scarab_30b": { "name": "Lapis Heart Scarab", "cost": null, "effect": { "spell30b": true }, "text": "A scarab of deep lapis with Spell 30B cut into its belly: a plea to your own heart not to testify against you. Wear it to the Weighing and see what happens." },
+    "ember_ankh": { "name": "Ember Ankh", "cost": null, "effect": { "stamRegen": 0.15, "hp": 0.05 }, "text": "An ankh fired in the lake until it learned to hold heat. It hums in your hand. Stamina returns faster, and there is a little more of you." },
+    "apep_scale": { "name": "Scale of Apep", "cost": null, "effect": { "damage": 0.1, "guard": 0.15 }, "text": "A scale of the night serpent, black with a gold rim, cold even here. Every night the sun cuts the serpent down and every night it grows back. Some of that stubbornness rubs off: harder blows, a firmer guard." }
   },
 
   "enemies": {
@@ -93,6 +99,18 @@
         { "name": "oar jab", "windup": 0.5, "active": 0.12, "recover": 0.55, "dmg": 18, "range": 3.2, "arc": 0.7, "lunge": 1.5, "combo": 0.35 }
       ],
       "text": "He fights the way he rows: in long, patient strokes, and always toward the far bank."
+    },
+    "apep": {
+      "name": "Apep, Coil of Night", "model": "apep_serpent", "hp": 1450, "poise": 170, "radius": 1.9, "speed": 2.3, "turn": 2.2, "aggro": 40, "leash": 60, "cooldown": 1.35, "ka": 3200, "boss": true, "parryStagger": 1.8, "keep": 2.2, "drop": "apep_scale", "summon": { "type": "ushabti_warden", "n": 2 },
+      "attacks": [
+        { "name": "strike", "windup": 0.75, "active": 0.2, "recover": 0.85, "dmg": 36, "range": 3.4, "arc": 1.0, "lunge": 2.6, "track": 2.4 },
+        { "name": "coil lash", "kind": "slam", "windup": 1.0, "active": 0.25, "recover": 0.9, "dmg": 32, "range": 4.2, "unparryable": true },
+        { "name": "venom spit", "kind": "volley", "windup": 0.8, "active": 0.1, "recover": 0.7, "dmg": 22, "range": 20, "minRange": 4, "count": 3, "spread": 0.26, "speed": 13, "projectile": "venom" },
+        { "name": "double strike", "windup": 0.5, "active": 0.15, "recover": 0.55, "dmg": 26, "range": 3.2, "arc": 1.2, "lunge": 1.6, "combo": 0.6, "phase": 2 },
+        { "name": "night tide", "kind": "pulse", "windup": 1.1, "active": 0.2, "recover": 1.0, "dmg": 34, "range": 6.5, "phase": 2, "weight": 0.8 },
+        { "name": "eclipse", "kind": "sweep", "windup": 1.0, "active": 1.4, "recover": 1.0, "dmg": 30, "range": 18, "minRange": 3.5, "width": 0.9, "spanA": 1.1, "track": 1.6, "phase": 2, "weight": 1.1 }
+      ],
+      "text": "The serpent of the night: every evening it lies across the sun's road and drinks the river so the barque runs aground. Every evening it is cut down. It has never once taken the hint."
     },
     "ammit_herald": {
       "name": "Ammit's Herald", "model": "ammit_herald", "hp": 950, "poise": 140, "radius": 1.4, "speed": 3.4, "turn": 2.6, "aggro": 40, "leash": 60, "cooldown": 1.5, "ka": 1500, "boss": true, "parryStagger": 2.0, "keep": 1.2, "drop": "herald_fang", "summon": { "type": "jackal_sentinel", "n": 2 },
@@ -197,6 +215,17 @@
       "quit": "Conceding to a cat. Write it on your sarcophagus."
     },
     "lotus": "Do you know what is wrong with the living? They water everything down. Their wine, their oaths, their prayers, even their grief: one drop of truth in a jug of convenience, and they call it a drink. But this. This is a pure, unadulterated spirit. Like a soul before it learns manners. Like the first light on the river, before anyone has had the chance to sell it. I propose a toast: to the only honest thing in the Duat, which is about to be inside a cat.\n\n... There. Hold your flasks to the brazier. They will carry more now, and heal more, forever. I may have been generous. Do not spread it around; I have a reputation for spite to maintain.",
+    "ngDeathMocks": [
+      "Again? We did this already. All of it. You died here last time too, in exactly that undignified posture.",
+      "A second lap and you still lead with your face. Admirable consistency.",
+      "The guardians remember you. They have been practising. You, apparently, have not.",
+      "I had money on you this cycle. Metaphorical money. I am a cat."
+    ],
+    "ngRestLines": [
+      "Round we go. The sun does this every night and never complains, so neither will you.",
+      "Everything is harder the second time, except my opinion of you, which was already very hard.",
+      "The Duat has rearranged the furniture for you. More jackals. Bigger jackals. You're welcome."
+    ],
     "blades": "And for the discerning soul, blades. I keep them under the counter, because cats do not trust anything longer than a tail.",
     "shop": "Amulets. Each one blessed, polished, and only slightly stolen. Prices are in Ka, and they are non-negotiable, like gravity and my opinion of you."
   },
@@ -205,9 +234,14 @@
     "behemoth": {
       "name": "Behemoth",
       "entry": [
+        { "if": { "at": "b1", "notFlag": "met_b1", "ng": true }, "node": "ng_b1" },
+        { "if": { "at": "b3", "notFlag": "met_b3", "ng": true }, "node": "ng_b3" },
+        { "if": { "at": "b5", "notFlag": "met_b5", "ng": true }, "node": "ng_b5" },
+        { "if": { "at": "b4", "notFlag": "met_b4", "ng": true }, "node": "ng_b4" },
         { "if": { "at": "b1", "notFlag": "met_b1" }, "node": "fixing" },
         { "if": { "at": "b2", "notFlag": "met_b2" }, "node": "b2_first" },
         { "if": { "at": "b3", "notFlag": "met_b3" }, "node": "b3_first" },
+        { "if": { "at": "b5", "notFlag": "met_b5" }, "node": "b5_first" },
         { "if": { "at": "b4", "notFlag": "met_b4" }, "node": "b4_first" },
         { "node": "hub" }
       ],
@@ -270,6 +304,38 @@
           },
           "set": "met_b4"
         },
+        "b5_first": {
+          "text": "Don't touch the water. I know, I know, you've touched every other thing in the Duat. This lake burns the lie out of whatever falls in; the trouble is that most things are mostly lie, so there is very little left to climb out. The causeway is safe, except where it isn't: when the stones glow, step aside. The fire comes up a moment later, punctual as a tax collector.",
+          "next": "b5_tip"
+        },
+        "b5_tip": {
+          "text": "On the island lies Apep. Every night he coils across the sun's road, and every night he is cut to pieces and doesn't learn. You and he will get on. Beyond him the barque of Ra is moored, waiting for a passenger with good timing. It sails to the Hall.",
+          "set": "met_b5"
+        },
+        "advice_b5": {
+          "text": "Fire geysers: watch the stones, not your feet. Enemies are as flammable as you are, so lead them over a glowing stone and let the lake do the work. As for the serpent: he spits from afar, he lashes the ground close in, and you can parry neither. When the sun goes out of his eyes, roll through the dark beam. Do not stand and admire it. It is not admiring you."
+        },
+        "ng_b1": {
+          "text": {
+            "light": "You again. Lighter, wiser and back at the start, which is the Duat's idea of a joke. The guardians have been told about you. They have trained. They have new friends. I, as ever, have the brazier.",
+            "clouded": "Round two. Everything you killed has got up, had a stretch, and brought a cousin. You kept your strength, I see. Keep your wits too; you'll need them more than last time, and you barely had enough then.",
+            "heavy": "Back to the river with a heart like a millstone and a sword arm to match. The Duat is harder this cycle. It is a kindness: it's trying to make you work it off."
+          },
+          "set": "met_b1",
+          "next": "hub"
+        },
+        "ng_b3": {
+          "text": "The altars are the same forty-two. The ushabti are not. They have been promoted. Speak your truths quickly; the stone listens no slower, but the floor is fuller.",
+          "set": "met_b3"
+        },
+        "ng_b5": {
+          "text": "The lake runs hotter this cycle and the serpent woke up hungrier. He has learnt nothing, of course. He has only got larger, which in his family is the same thing.",
+          "set": "met_b5"
+        },
+        "ng_b4": {
+          "text": "Second Weighing. The scales have no memory, which is the only mercy in this place. Whatever your heart weighed last time, it weighs what it weighs now. Go and find out.",
+          "set": "met_b4"
+        },
         "hub": {
           "text": {
             "light": "Your heart is so light today I could balance it on a whisker. Suspicious. What do you want?",
@@ -282,6 +348,7 @@
             { "label": "Any advice?", "next": "advice_b2", "if": { "at": "b2" } },
             { "label": "Any advice?", "next": "advice_b3", "if": { "at": "b3" } },
             { "label": "Any advice?", "next": "advice_b4", "if": { "at": "b4" } },
+            { "label": "Any advice?", "next": "advice_b5", "if": { "at": "b5" } },
             { "label": "What do you think of me?", "next": "opinion" },
             { "label": "Another game of Senet?", "action": "senet", "if": { "at": "b2", "flag": "senet_played" } },
             { "label": "I found a jar of Pure Lotus Spirit...", "next": "lotus", "if": { "item": "lotus_spirit" } },
@@ -641,6 +708,31 @@
       }
     },
 
+    "ra": {
+      "name": "The Barque of Ra",
+      "entry": [{ "if": { "flag": "met_ra" }, "node": "again" }, { "node": "meet" }],
+      "nodes": {
+        "meet": {
+          "speaker": "Ra, the Night Sun",
+          "text": "Ram-headed and very tired, the sun sits in his shrine with his eyes half shut. 'So you are the one who cut the serpent. Every night someone has to. Usually it is my crew, and my crew is three gods, a cat-headed knife and a navigator who is mostly a hymn. They are grateful. I am grateful. The serpent will be back tomorrow; he is grateful for nothing.'",
+          "set": "met_ra",
+          "next": "offer"
+        },
+        "offer": {
+          "speaker": "Ra, the Night Sun",
+          "text": {
+            "light": "'Your heart is light. You will be no trouble to the hull. Come aboard: the Hall is at the end of the twelfth hour, and we are nearly there.'",
+            "clouded": "'Your heart sits low in you, like a boat with something in the bilge. That is not my business; it is the scales'. Come aboard. I carry everyone to the Hall. What happens there is between you and the feather.'",
+            "heavy": "'Your heart is heavy enough to sink a smaller boat. Luckily this one carries the sun. Come aboard, if you are ready to be weighed. If not, the altars are behind you. They never close.'"
+          },
+          "choices": [
+            { "label": "Take me to the Hall.", "action": "barque" },
+            { "label": "Not yet.", "end": true }
+          ]
+        },
+        "again": { "speaker": "Ra, the Night Sun", "next": "offer", "text": "'Still here? The night does not wait, but I do. It is the one privilege of being the sun.'" }
+      }
+    },
     "osiris": {
       "name": "Osiris",
       "entry": [
@@ -696,6 +788,7 @@
   },
 
   "pickups": {
+    "ember_ankh": "Half-sunk in the warm ash of the island, an ankh glowing like a coal: the Ember Ankh. It is warm, not hot, as if it had decided you were a friend.",
     "clay_scarab": "You find a Clay Heart Scarab half-buried under the palm.",
     "lotus_spirit": "Behind the sphinx, wrapped in linen, a sealed jar: Pure Lotus Spirit. It sloshes meaningfully.",
     "heart_scarab_30b": "In a hidden niche, a scarab of deep lapis with writing cut into its belly. Spell 30B. Equip it at a brazier before the Weighing.",
@@ -714,6 +807,8 @@
   ],
 
   "inscriptions": {
+    "lake": "The lake burns what is false and leaves what is true. Walk the causeway. Step aside when the stones speak.",
+    "apep": "Every night the serpent drinks the river. Every night the sun goes on. Both have been doing it for a very long time.",
     "riverbank": "Here the Ba wakes. Here the sun begins its night journey through the twelve gates. Walk with it.",
     "colonnade": "Isfet does not rage. It glitters. Mind the wind.",
     "sarcophagi": "Those who were certain are kept where everyone can see them.",

@@ -19,14 +19,21 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 ## The game
 
 A sunlit first-person soulslike through the Egyptian afterlife that retells Dante's
-journey. You are a Ba crossing three realms toward the Hall of the Golden Scales, where
+journey. You are a Ba crossing four realms toward the Hall of the Golden Scales, where
 Osiris weighs your heart against the feather of Ma'at.
 
 - **The Sunken Colonnade of Isfet**: flooded lotus columns, jackal sentinels and
   wandering shades; boss **Ammit's Herald**.
 - **The Terraces of Two Truths**: 42 altars of the Negative Confession; optional boss
   **Uly-Ses, Pillar of Sun**.
+- **The Lake of Fire** (Dante's wall of fire): a causeway over a burning lake, flame
+  geysers that burn enemies as well as you; boss **Apep, Coil of Night**; the barque of
+  Ra carries you on.
 - **The Hall of the Golden Scales**: Osiris and the Weighing, a physics-driven balance.
+
+After an ending, **New Game+** starts the journey again with your growth: tougher and
+more numerous enemies (some jackals come back as guardians of Anubis), bosses with a
+bigger escort, and Behemoth with new things to say about it.
 
 Your guide is **Behemoth**, a sarcastic black cat with a golden pectoral, who mocks
 your deaths, comments on every sinner and sells amulets for Ka. The souls you meet,

@@ -16,6 +16,12 @@ function groundTexture(kind) {
     for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,240,200,0.25)' : 'rgba(170,120,60,0.18)'; g.fillRect(rnd() * 256, rnd() * 256, 2, 2); }
     g.strokeStyle = 'rgba(160,110,50,0.18)'; g.lineWidth = 3;
     for (let y = 8; y < 256; y += 22) { g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + Math.sin(x / 20 + y) * 4); g.stroke(); }
+  } else if (kind === 'basalt') {
+    g.fillStyle = '#4a3a34'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2200; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(120,90,70,0.35)' : 'rgba(20,12,10,0.3)'; g.fillRect(rnd() * 256, rnd() * 256, 2, 2); }
+    g.strokeStyle = 'rgba(255,120,40,0.35)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 10; i++) { g.beginPath(); let x = rnd() * 256, y = rnd() * 256; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(30,20,16,0.7)'; g.lineWidth = 3; g.strokeRect(1, 1, 254, 254); g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
   } else if (kind === 'marble') {
     g.fillStyle = '#f3ede2'; g.fillRect(0, 0, 256, 256);
     g.strokeStyle = 'rgba(180,170,150,0.35)'; g.lineWidth = 1.5;
@@ -40,7 +46,7 @@ function groundMaterial(kind, sx, sz) {
   const tex = groundTexture(kind).clone();
   tex.needsUpdate = true;
   tex.repeat.set(sx / 6, sz / 6);
-  const props = kind === 'gold' ? { roughness: 0.35, metalness: 0.65 } : kind === 'marble' ? { roughness: 0.4, metalness: 0 } : { roughness: 0.95, metalness: 0 };
+  const props = kind === 'gold' ? { roughness: 0.35, metalness: 0.65 } : kind === 'marble' ? { roughness: 0.4, metalness: 0 } : kind === 'basalt' ? { roughness: 0.75, metalness: 0.05 } : { roughness: 0.95, metalness: 0 };
   return withCaustics(new T.MeshStandardMaterial({ map: tex, ...props }));
 }
 
@@ -51,6 +57,40 @@ function riverMesh(zone) {
     deep: [1.0, 0.45, 0.06], shallow: [1.5, 1.1, 0.45], tint: [1.0, 0.72, 0.32], glow: 1.2, ripple: 0.07, mirror: 0.35, scale: 0.35 });
   m.position.set((zone.bounds.minX + zone.bounds.maxX) / 2, 0.05, (r.minZ + r.maxZ) / 2);
   return m;
+}
+
+/* the Lake of Fire: the same liquid, hotter and redder, under the causeway */
+function lakeMesh(zone) {
+  const l = zone.lake;
+  const m = createWater({ width: l.maxX - l.minX + 4, depth: l.maxZ - l.minZ, y: -0.25,
+    deep: [1.25, 0.22, 0.03], shallow: [1.9, 0.75, 0.12], tint: [1.0, 0.45, 0.18], glow: 1.7, ripple: 0.09, mirror: 0.3, scale: 0.28 });
+  m.position.set((l.minX + l.maxX) / 2, -0.25, (l.minZ + l.maxZ) / 2);
+  return m;
+}
+
+/* a geyser vent: a dark ring of stone with embers that brighten before the fire comes up */
+function ventView(h) {
+  const g = new T.Group();
+  g.position.set(h.x, 0.015, h.z);
+  const ring = new T.Mesh(new T.RingGeometry(h.r * 0.55, h.r, 24), new T.MeshStandardMaterial({ color: 0x2a1a14, roughness: 0.9, emissive: 0xff5a1a, emissiveIntensity: 0.15 }));
+  ring.rotation.x = -Math.PI / 2;
+  const core = new T.Mesh(new T.CircleGeometry(h.r * 0.55, 20), new T.MeshBasicMaterial({ color: 0xff6a1a }));
+  core.rotation.x = -Math.PI / 2;
+  const glow = glowSprite(0xff7a2a, h.r * 2.6, 0.4);
+  glow.position.y = 0.3; glow.userData.keep = true;
+  g.add(ring, core, glow);
+  let warm = 0;
+  g.userData.warn = () => { warm = 1; };
+  g.userData.burst = () => { warm = 2; };
+  g.userData.update = dt => {
+    warm = Math.max(0, warm - dt * (warm > 1 ? 2.5 : 0.2));
+    const k = Math.min(1, warm);
+    ring.material.emissiveIntensity = 0.15 + 1.6 * k;
+    core.material.color.setRGB(1, 0.35 + 0.4 * k, 0.1 + 0.2 * k);
+    glow.material.opacity = 0.35 + 0.6 * k;
+    glow.scale.setScalar(h.r * (2.6 + 2 * k));
+  };
+  return g;
 }
 
 /* A painted register of signs for the temple walls (original shapes, not a real text): drawn once
@@ -143,7 +183,7 @@ export function buildZoneView(zone, assets, renderer) {
   root.add(desert);
 
   /* walls: limestone blocks with a lapis band and a gold cap */
-  const wallMat = mat('stone', zone.ground === 'marble' ? C.alabaster : C.limestone);
+  const wallMat = mat('stone', zone.ground === 'marble' ? C.alabaster : zone.ground === 'basalt' ? 0x8a6a52 : C.limestone);
   const capMat = mat('gold', C.gold);
   const bandMat = mat('glaze', C.lapis);
   const wallH = zone.id === 'truths' ? 4 : zone.id === 'scales' ? 9 : 5;
@@ -166,7 +206,9 @@ export function buildZoneView(zone, assets, renderer) {
     } else if (Math.max(w.sx, w.sz) > 3) root.add(glyphBand(w, 1.2, 1.5));
   }
 
-  CAUSTICS.uCOn.value = zone.river ? 1 : 0;
+  CAUSTICS.uCOn.value = zone.river || zone.lake ? 1 : 0;
+  if (zone.lake) { CAUSTICS.uCBand.value.set(zone.lake.minZ, zone.lake.maxZ); out.river = lakeMesh(zone); root.add(out.river); out.mirror = out.river; }
+  out.vents = (zone.hazards || []).map(h => { const v = ventView(h); root.add(v); return v; });
   if (zone.river) { CAUSTICS.uCBand.value.set(zone.river.minZ, zone.river.maxZ); out.river = riverMesh(zone); root.add(out.river); out.mirror = out.river; }
   /* the Hall's polished gold floor mirrors the throne and the scales */
   if (zone.ground === 'gold') {
@@ -231,6 +273,7 @@ export function buildZoneView(zone, assets, renderer) {
     if (!n.model) continue;
     const h = assets.instance(n.model);
     h.position.set(n.x, n.y ?? 0, n.z); h.rotation.y = n.yaw;
+    if (n.id === 'ra') { const glow = glowSprite(0xffb43a, 6, 0.85); glow.position.y = 2.75; glow.userData.keep = true; h.add(glow); }
     if (n.id === 'ulyses') {
       h.position.y = zone.floors.find(f => n.x >= f.minX && n.x <= f.maxX && n.z >= f.minZ && n.z <= f.maxZ && f.y1 === f.y0)?.y0 ?? 0;
       const glow = glowSprite(0xffd060, 10, 0.7); glow.position.y = 5; glow.userData.keep = true; h.add(glow);

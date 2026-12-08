@@ -141,3 +141,19 @@ test('saves and secrets round-trip through storage', () => {
   store.setItem('duat.save.v1', '{broken');
   assert.equal(loadGame(store), null);
 });
+
+test('the fourth realm: Lake of Fire data, Ra and Apep, and New Game+ greetings', () => {
+  assert.ok(W.zones.fire && W.npcs.ra && W.enemies.apep);
+  assert.ok(W.amulets[W.enemies.apep.drop] && W.amulets.ember_ankh && W.pickups.ember_ankh);
+  assert.ok(W.inscriptions.lake && W.inscriptions.apep);
+  assert.equal(W.weapons.bow.cost, null);
+  assert.equal(W.enemies.ulyses.weapon, 'bow');
+  /* Behemoth greets a new cycle differently, and only in a new cycle */
+  const first = { ...ctx(), at: 'b5' };
+  assert.equal(entryNode(W.npcs.behemoth, first), 'b5_first');
+  assert.equal(entryNode(W.npcs.behemoth, { ...ctx({ ng: 1 }), at: 'b5' }), 'ng_b5');
+  assert.equal(entryNode(W.npcs.behemoth, ctx({ ng: 1 })), 'ng_b1');
+  assert.equal(entryNode(W.npcs.behemoth, ctx()), 'fixing');
+  assert.ok(check({ notNg: true }, ctx()) && !check({ ng: true }, ctx()));
+  assert.ok(W.behemoth.ngDeathMocks.length >= 3 && W.behemoth.ngRestLines.length >= 3);
+});

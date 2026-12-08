@@ -69,7 +69,9 @@ export function createFx(scene) {
   group.add(beam);
   let beamT = 0;
   const up = new T.Vector3(0, 1, 0), dir = new T.Vector3();
-  function sunBeam(x0, y, z0, x1, z1) {
+  const beamGold = beamMat.color.getHex();
+  function sunBeam(x0, y, z0, x1, z1, color = beamGold) {
+    beamMat.color.setHex(color);
     dir.set(x1 - x0, 0, z1 - z0);
     const len = dir.length();
     dir.normalize();
@@ -118,7 +120,7 @@ export function createFx(scene) {
       s.visible = q.on;
       if (!q.on) continue;
       s.position.set(q.x, q.y, q.z);
-      s.material.color.setHex(q.kind === 'isfet' || q.kind === 'fire_arrow' ? 0xff5a2a : q.kind === 'arrow' ? 0xfff0c0 : 0xffe070);
+      s.material.color.setHex(q.kind === 'isfet' || q.kind === 'fire_arrow' ? 0xff5a2a : q.kind === 'arrow' ? 0xfff0c0 : q.kind === 'venom' ? 0x8aff6a : 0xffe070);
       s.scale.setScalar(q.kind === 'isfet' ? 1.4 : q.kind === 'arrow' ? 0.45 : q.kind === 'fire_arrow' ? 0.7 : 1.1);
     }
   }

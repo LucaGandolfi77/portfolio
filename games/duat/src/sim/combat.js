@@ -608,7 +608,7 @@ function sweepBeam(e, a, p, world, ev, dt) {
   e.yaw = ang;
   const L = a.range + e.radius, ux = Math.sin(ang), uz = Math.cos(ang);
   e.beamT -= dt;
-  if (e.beamT <= 0) { e.beamT = 0.06; ev.push({ type: 'beam', x0: e.x, z0: e.z, x1: e.x + ux * L, z1: e.z + uz * L, sweep: true }); }
+  if (e.beamT <= 0) { e.beamT = 0.06; ev.push({ type: 'beam', x0: e.x, z0: e.z, x1: e.x + ux * L, z1: e.z + uz * L, sweep: true, target: e }); }
   if (e.hitDone) return;
   const t = Math.max(0, Math.min(L, (p.x - e.x) * ux + (p.z - e.z) * uz));
   const off = Math.hypot(p.x - (e.x + ux * t), p.z - (e.z + uz * t));
@@ -657,6 +657,48 @@ function enemyStrike(e, a, p, world, ev) {
   if (off > (a.arc ?? 1.4) / 2 + 0.25) return;
   if (Math.abs(e.y - p.y) > 2.2) return;
   hitPlayer(p, dmg, e, ev, e, !!a.unparryable);
+}
+
+/* ------------------------------------------------------------------ New Game+ */
+
+/* The same enemy, harder in each new cycle: more life and poise, heavier and quicker blows, more
+   feints and held wind-ups, a bigger escort for bosses that summon. Passive souls stay as they are. */
+export function ngDef(def, ng) {
+  if (!ng || def.passive) return def;
+  const k = Math.min(3, 1 + 0.45 * ng), dk = Math.min(2, 1 + 0.22 * ng);
+  return {
+    ...def,
+    hp: Math.round(def.hp * k), poise: Math.round(def.poise * (1 + 0.2 * Math.min(ng, 3))), ka: Math.round(def.ka * (1 + 0.5 * ng)),
+    cooldown: def.cooldown * Math.max(0.7, 1 - 0.1 * ng), speed: def.speed * (1 + 0.06 * Math.min(ng, 3)),
+    delay: Math.min(0.55, (def.delay ?? 0.22) + 0.08 * ng), feint: Math.min(0.4, (def.feint ?? 0.12) + 0.05 * ng),
+    summon: def.summon ? { ...def.summon, n: def.summon.n + Math.min(ng, 2) } : def.summon,
+    attacks: def.attacks.map(a => ({ ...a, dmg: Math.round(a.dmg * dk), windup: a.windup * Math.max(0.8, 1 - 0.06 * ng) })),
+  };
+}
+
+/* ------------------------------------------------------------------ hazards */
+
+/* Flame geysers: each glows for a second (warning), then erupts for a moment, hurting the player
+   (dodge i-frames save you; parry and guard do not) and burning any enemy standing in it. */
+export const GEYSER = { warn: 1.0, burst: 0.35, dmg: 26, enemyDmg: 40 };
+export function updateHazards(hazards, clock, dt, p, enemies, ev) {
+  for (const h of hazards) {
+    const ph = ((clock + h.offset) % h.period + h.period) % h.period;
+    const prev = ph - dt;
+    if (ph >= h.period - GEYSER.warn && prev < h.period - GEYSER.warn) ev.push({ type: 'geyser-warn', h });
+    if (ph < dt) { h.hit = new Set(); ev.push({ type: 'geyser', h }); }
+    if (ph >= GEYSER.burst || !h.hit) continue;
+    if (!h.hit.has(p) && p.state !== 'dead' && Math.hypot(p.x - h.x, p.z - h.z) < h.r + p.radius * 0.5) {
+      h.hit.add(p);
+      if (p.iframes) ev.push({ type: 'dodged' });
+      else hurt(p, GEYSER.dmg, ev);
+    }
+    for (const e of enemies) {
+      if (!e.alive || h.hit.has(e) || e.def.boss || Math.hypot(e.x - h.x, e.z - h.z) > h.r + e.radius * 0.5) continue;
+      h.hit.add(e);
+      damageEnemy(e, GEYSER.enemyDmg, 30, ev, 'fire');
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ projectiles */

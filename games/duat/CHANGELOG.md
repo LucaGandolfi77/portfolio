@@ -18,6 +18,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Un terzo sciacallo nella Colonnata di Isfet, per un primo branco.
 - Nuove armi, scelte al braciere in Equipaggiamento: Glaive di Waset (lenta, lunga portata, affondo e spazzata), Khopesh gemelle di Montu (catena di quattro colpi, pesante a vortice, cancellazione in schivata subito dopo il colpo, niente scudo), vendute da Behemoth; Arco di Sekhmet (frecce, ventaglio di tre frecce infuocate col pesante), ricompensa di Uly-Ses. Modelli Blender per glaive e arco.
 - Moveset: attacco in balzo (pesante alla fine di una capriola) per ogni arma, e la schivata può annullare un colpo nella prima metà della carica.
+- Quarto regno, il Lago di Fuoco (il muro di fuoco del Purgatorio XXVII), tra le Terrazze e la Sala: una strada rialzata su un lago che brucia, geyser di fiamma annunciati che bruciano anche i nemici, l’isola di Apep, Spira della Notte (boss con morso, frustata di spire, sputo di veleno; in seconda fase marea notturna, eclissi che spazza l’arena e due ushabti evocati), la barca di Ra che porta alla Sala. Modelli Blender per Apep e per la barca, luce del tramonto, terreno di basalto, Ankh di Brace e Scaglia di Apep come amuleti.
+- New Game+ più duro: nemici con più vita, colpi più pesanti e rapidi, più finte e cariche trattenute; nemici in più in ogni regno, uno sciacallo su tre torna come guardiano di Anubis, i boss chiamano più rinforzi; nuove battute di Behemoth al primo braciere di ogni regno, alle morti e al riposo.
 
 ### Fixed
 

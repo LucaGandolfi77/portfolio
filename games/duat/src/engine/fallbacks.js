@@ -179,6 +179,32 @@ function ammitHerald() {
   const armR = node('armR', body, -0.7, 1.4, 0.6); void armR;
   return g;
 }
+function apepSerpent() {
+  /* the serpent of night: coils on the ground, a neck rising to a broad head */
+  const g = new T.Group();
+  const body = node('body', g);
+  const dark = glaze(0x1d2240);
+  for (let i = 0; i < 3; i++) { const t = ring(1.9 - i * 0.5, 0.42 - i * 0.07, dark, 0, 0.4 + i * 0.25, -0.4, body); t.rotation.x = Math.PI / 2; }
+  const neck = cyl(0.32, 0.38, 2.4, dark, 0, 1.6, 0.35, body, 10); neck.rotation.x = 0.3;
+  const head = node('head', body, 0, 2.8, 0.8);
+  box(0.62, 0.3, 0.95, dark, 0, 0.1, 0.5, head);
+  ball(0.09, glow(0xff5a1a), -0.22, 0.24, 0.3, head, 6); ball(0.09, glow(0xff5a1a), 0.22, 0.24, 0.3, head, 6);
+  const jaw = node('jaw', head, 0, -0.05, 0.05);
+  box(0.56, 0.14, 0.9, glaze(0x2f6f73), 0, -0.1, 0.45, jaw);
+  const tail = node('tail', body, 2.0, 0.4, -0.4);
+  const t1 = cone(0.4, 2.0, dark, 0, 0, -0.9, tail, 8); t1.rotation.x = -Math.PI / 2;
+  return g;
+}
+function raBarque() {
+  const g = new T.Group();
+  const hull = box(1.6, 0.6, 7, stone(0xd8b25a), 0, 0.45, 0, g);
+  void hull;
+  for (const z of [-3.4, 3.4]) { const end = cone(0.3, 1.2, gold(), 0, 1.0, z, g, 8); end.rotation.x = z > 0 ? 0.5 : -0.5; }
+  box(0.9, 1.0, 1.3, glaze(C.white), 0, 1.25, -0.2, g);
+  box(1.7, 0.08, 2.0, glaze(C.faience), 0, 2.12, -0.2, g);
+  const sun = cyl(0.48, 0.48, 0.08, glow(0xffb43a), 0, 2.75, -0.2, g, 24); sun.rotation.x = Math.PI / 2;
+  return g;
+}
 function ulysesPillar() {
   const g = new T.Group();
   const pillar = cyl(1.2, 1.4, 9, mat('glow', 0xffcf55, { transparent: true, opacity: 0.55, depthWrite: false }), 0, 4.5, 0, g, 18);
@@ -497,7 +523,7 @@ export const FALLBACK_SCALE = { jackal_sentinel: 0.83, anubis_guardian: 0.72, be
 export const FALLBACKS = {
   khopesh_gold: khopesh, glaive_waset: glaiveWaset, bow_sekhmet: bowSekhmet, ankh_buckler: buckler, papyrus_book: papyrus,
   jackal_sentinel: jackalSentinel, anubis_guardian: anubisGuardian, ushabti_warden: ushabti, wandering_shade: shade,
-  ammit_herald: ammitHerald, ulyses_pillar: ulysesPillar,
+  ammit_herald: ammitHerald, ulyses_pillar: ulysesPillar, apep_serpent: apepSerpent, ra_barque: raBarque,
   ba_player: baPlayer, behemoth_cat: behemoth, kharon_skiff: kharon, minos_judge: minos, lovers_scribes: lovers,
   farinata_sarcophagus: farinata, ugonebu_tomb: ugonebu, osiris_throne: osiris,
   solar_brazier: brazier, column_lotus: columnLotus, column_broken: columnBroken, obelisk, gate_pylon: pylon,

@@ -384,6 +384,103 @@ def ammit_herald():
 
 
 @model("enemies")
+def apep_serpent():
+    """Apep, the serpent of the night that attacks the sun's barque: coils on the ground, a neck
+    rising to a broad flat head. Lapis-black scales, gold bands, a faience belly."""
+    root = node("apep_serpent")
+    dark, belly = "#1d2240", "#2f6f73"
+    body = Part("body")
+    # two and a half coils, spiralling inward and upward
+    prev = None
+    n = 36
+    for i in range(n + 1):
+        t = i / n
+        a = t * TAU * 2.4
+        r = 2.0 - 1.15 * t
+        c = (math.cos(a) * r, 0.42 + 0.35 * t, math.sin(a) * r - 0.4)
+        rad = 0.46 - 0.12 * t
+        if prev:
+            band = i % 4 == 0
+            body.tube(prev, c, rad + (0.02 if band else 0), "gold" if band else dark, kind="gold" if band else "glaze", r2=rad, sides=10)
+            if not band and i % 2:
+                body.ball((c[0], c[1] - rad * 0.55, c[2]), (rad * 0.8, rad * 0.4, rad * 0.8), belly, kind="glaze", seg=8, rings=4)
+        prev = c
+    # the neck: from the heart of the coil up and forward
+    neck = [prev, (0.0, 1.3, 0.0), (0.0, 2.1, 0.35), (0.0, 2.75, 0.75)]
+    for i in range(len(neck) - 1):
+        r = 0.38 - i * 0.03
+        body.tube(neck[i], neck[i + 1], r + 0.02, dark, kind="glaze", r2=r, sides=10)
+        body.torus(neck[i + 1], r + 0.01, 0.05, "gold", kind="gold", seg=14, sides=4, axis="y")
+    # a hood of scales behind the head
+    for i in range(9):
+        a = math.pi * (0.15 + 0.7 * i / 8)
+        body.wedge((0, 2.7, 0.62), (math.cos(a) * 0.75, 2.7 + math.sin(a) * 0.55, 0.5), 0.16, dark if i % 2 else "lapis", kind="glaze", sides=4)
+    bo = body.build(root)
+    head = Part("head", (0, 2.8, 0.8))
+    head.box((0, 2.9, 1.3), (0.62, 0.3, 0.95), dark, kind="glaze", bevel=0.08)
+    head.ball((0, 2.92, 0.95), (0.42, 0.24, 0.32), dark, kind="glaze")
+    head.box((0, 3.06, 1.3), (0.4, 0.04, 0.8), "gold", kind="gold")
+    for x in (-1, 1):
+        head.ball((x * 0.22, 3.04, 1.1), 0.09, "#ff5a1a", kind="glow", seg=8, rings=6)
+        head.wedge((x * 0.2, 2.78, 1.66), (x * 0.2, 2.55, 1.7), 0.05, "white", sides=4)
+    ho = head.build(bo)
+    jaw = Part("jaw", (0, 2.75, 0.85))
+    jaw.box((0, 2.7, 1.3), (0.56, 0.14, 0.9), belly, kind="glaze", bevel=0.04)
+    jaw.box((0, 2.78, 1.3), (0.46, 0.02, 0.8), "#a0302a", kind="cloth")
+    jaw.tube((0, 2.78, 1.6), (0, 2.76, 2.05), 0.03, "#a0302a", kind="cloth", r2=0.01, sides=4)
+    jaw.build(ho)
+    tail = Part("tail", (2.0, 0.42, -0.4))
+    pts = [(2.0, 0.42, -0.4), (2.1, 0.35, -1.3), (1.6, 0.3, -2.0), (0.9, 0.25, -2.4)]
+    for i in range(len(pts) - 1):
+        r = 0.4 - i * 0.1
+        tail.tube(pts[i], pts[i + 1], r, dark, kind="glaze", r2=r - 0.09, sides=8)
+    tail.build(bo)
+    export("enemies/apep_serpent.glb")
+
+
+@model("npcs")
+def ra_barque():
+    """The barque of the sun: a papyrus hull with raised ends, a shrine amidships under a canopy,
+    the sun disc on top and a steering oar at the stern."""
+    root = node("ra_barque")
+    p = Part("barque")
+    hull = []
+    for i in range(15):
+        t = i / 14
+        z = -3.6 + 7.2 * t
+        y = 0.6 + 1.3 * (2 * t - 1) ** 6
+        w = 0.95 * (1 - (2 * t - 1) ** 2) + 0.12
+        hull.append((z, y, w))
+    for i in range(len(hull) - 1):
+        z0, y0, w0 = hull[i]
+        z1, y1, w1 = hull[i + 1]
+        for x in (-1, 0, 1):
+            p.tube((x * w0 * 0.55, y0 - 0.12 * (1 - abs(x)), z0), (x * w1 * 0.55, y1 - 0.12 * (1 - abs(x)), z1), 0.2 * (w0 + 0.3), "gold" if x == 0 else "#d8b25a", kind="gold" if x == 0 else "stone", r2=0.2 * (w1 + 0.3), sides=8)
+    for z in (-3.2, 3.2):
+        p.cone((0, 1.55 if z > 0 else 1.6, z * 1.05), 0.16, 0.5, "faience", kind="glaze", sides=8)
+    p.box((0, 0.62, 0), (1.3, 0.08, 5.0), "#b8863a")
+    # shrine and canopy
+    p.box((0, 1.15, -0.2), (0.9, 1.0, 1.3), "white", kind="glaze", bevel=0.03)
+    p.box((0, 1.15, 0.47), (0.5, 0.7, 0.02), "lapis", kind="glaze")
+    for x in (-0.75, 0.75):
+        for z in (-1.1, 0.7):
+            p.cyl((x, 1.35, z), 0.05, 1.5, "gold", kind="gold", sides=6)
+    p.box((0, 2.12, -0.2), (1.7, 0.08, 2.0), "faience", kind="glaze")
+    for i in range(8):
+        p.box((-0.75 + i * 0.214, 2.04, 0.82), (0.1, 0.1, 0.04), "red" if i % 2 else "lapis", kind="glaze")
+    # the sun disc held by a serpent ring
+    p.tube((0, 2.75, -0.2), (0, 2.75, -0.12), 0.48, "#ffb43a", kind="glow", sides=24)
+    p.torus((0, 2.75, -0.16), 0.52, 0.05, "gold", kind="gold", seg=24, sides=4, axis="z")
+    p.cyl((0, 2.25, -0.2), 0.06, 0.25, "gold", kind="gold", sides=6)
+    # steering oar
+    p.tube((0.5, 1.6, -2.6), (0.75, 0.4, -3.7), 0.05, "wood", sides=6)
+    p.box((0.78, 0.38, -3.8), (0.06, 0.6, 0.35), "wood")
+    p.cyl((0.5, 1.2, -2.6), 0.05, 0.9, "gold", kind="gold", sides=6)
+    p.build(root)
+    export("npcs/ra_barque.glb")
+
+
+@model("enemies")
 def ulyses_pillar():
     root = node("ulyses_pillar")
     base = Part("base")
