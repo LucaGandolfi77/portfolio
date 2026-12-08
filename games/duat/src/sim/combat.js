@@ -1,0 +1,526 @@
+/* The fighting: the player's state machine (stamina, i-frames, Golden Parry, guard, flasks,
+   spells), enemy AI with telegraphed attacks, and hit resolution. Pure logic: positions are
+   plain numbers on the ground plane, and everything that should make a sound or a flash is
+   pushed to an `ev` array the game reads after each step. Yaw 0 faces +Z. */
+import { move, spawnProjectile, blocked } from './world.js';
+
+export const P = {
+  radius: 0.42,
+  walk: 4.7, guardWalk: 2.1, attackWalk: 0.9, lockWalk: 4.0,
+  light: { windup: 0.13, active: 0.1, recover: 0.3, stam: 13, dmg: 24, range: 2.7, arc: 1.35, poise: 14, step: 1.4 },
+  heavy: { windup: 0.46, active: 0.12, recover: 0.5, stam: 30, dmg: 54, range: 3.0, arc: 1.1, poise: 42, step: 2.2 },
+  riposte: { windup: 0.12, active: 0.1, recover: 0.45, stam: 0, dmg: 30, range: 3.2, arc: 1.6, poise: 0, step: 1.0, mult: 3.2 },
+  dodge: { dur: 0.46, iFrom: 0.02, iTo: 0.34, speed: 10.5, stam: 18 },
+  hitstun: 0.36, guardBreak: 1.0,
+  flask: { dur: 1.05, at: 0.55 },
+  spell: { dur: 0.62, at: 0.28, stam: 26 },
+  regenDelay: 0.6,
+  buffer: 0.28,
+  parryCost: 6,
+};
+
+const TAU = Math.PI * 2;
+export const wrap = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
+export const angleTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const turnToward = (cur, target, max) => cur + Math.max(-max, Math.min(max, wrap(target - cur)));
+
+/* ------------------------------------------------------------------ player */
+
+export function createPlayer(d, x = 0, z = 0, yaw = 0) {
+  return {
+    kind: 'player', x, z, y: 0, yaw, radius: P.radius,
+    hp: d.maxHp, stamina: d.maxStamina, flasks: d.maxFlasks,
+    d, state: 'idle', t: 0, combo: 0, hitDone: false,
+    iframes: false, guardHeld: false, spentAt: -10, clock: 0,
+    buffer: null, bufferT: 0, lock: null, spell: null,
+    vx: 0, vz: 0, dodgeX: 0, dodgeZ: 1, target: null, lastHurt: -10,
+  };
+}
+
+export function setDerived(p, d, refill = false) {
+  p.d = d;
+  if (refill) { p.hp = d.maxHp; p.stamina = d.maxStamina; p.flasks = d.maxFlasks; }
+  p.hp = Math.min(p.hp, d.maxHp);
+  p.stamina = Math.min(p.stamina, d.maxStamina);
+}
+
+/* Queue an action: 'light', 'heavy', 'parry', 'dodge', 'flask', 'spell'. Buffered for a moment
+   so a press during recovery is not lost. */
+export function press(p, action) {
+  p.buffer = action;
+  p.bufferT = P.buffer;
+}
+
+const busy = p => !(p.state === 'idle' || p.state === 'guard');
+const attackLen = a => a.windup + a.active + a.recover;
+
+function spend(p, n) {
+  p.stamina -= n;
+  p.spentAt = p.clock;
+}
+
+function canStart(p, action) {
+  if (p.state === 'dead') return false;
+  if (!busy(p)) return true;
+  /* cancel the end of an attack's recovery into a dodge or the next swing */
+  const a = P[p.state];
+  if (a && (p.state === 'light' || p.state === 'heavy' || p.state === 'riposte')) {
+    const late = p.t > a.windup + a.active + a.recover * (action === 'dodge' ? 0.35 : 0.55);
+    return late;
+  }
+  if (p.state === 'parry' && action === 'dodge' && p.t > p.d.parryWindow) return true;
+  return false;
+}
+
+function start(p, action, enemies, ev) {
+  if (action === 'flask') {
+    if (p.flasks <= 0) { ev.push({ type: 'empty-flask' }); return true; }
+    p.state = 'flask'; p.t = 0; p.hitDone = false;
+    return true;
+  }
+  if (action === 'spell') {
+    if (!p.spell) { ev.push({ type: 'no-spell' }); return true; }
+    if (p.stamina <= 0) return false;
+    spend(p, P.spell.stam);
+    p.state = 'spell'; p.t = 0; p.hitDone = false;
+    return true;
+  }
+  if (action === 'dodge') {
+    if (p.stamina <= 0) return false;
+    spend(p, P.dodge.stam);
+    const mx = p.vx, mz = p.vz, len = Math.hypot(mx, mz);
+    if (len > 0.1) { p.dodgeX = mx / len; p.dodgeZ = mz / len; } else { p.dodgeX = -Math.sin(p.yaw); p.dodgeZ = -Math.cos(p.yaw); }
+    p.state = 'dodge'; p.t = 0;
+    ev.push({ type: 'dodge' });
+    return true;
+  }
+  if (action === 'parry') {
+    spend(p, P.parryCost);
+    p.state = 'parry'; p.t = 0;
+    ev.push({ type: 'parry-raise' });
+    return true;
+  }
+  if (action === 'light' || action === 'heavy') {
+    if (p.stamina <= 0) return false;
+    /* a light blow on a staggered enemy in front of you becomes a riposte */
+    if (action === 'light') {
+      const r = riposteTarget(p, enemies);
+      if (r) {
+        p.state = 'riposte'; p.t = 0; p.hitDone = false; p.target = r;
+        p.yaw = angleTo(p, r);
+        ev.push({ type: 'riposte-start' });
+        return true;
+      }
+    }
+    const a = P[action];
+    spend(p, a.stam);
+    p.combo = p.state === 'light' ? (p.combo + 1) % 3 : 0;
+    p.state = action; p.t = 0; p.hitDone = false;
+    ev.push({ type: 'swing', heavy: action === 'heavy', combo: p.combo });
+    return true;
+  }
+  return false;
+}
+
+function riposteTarget(p, enemies) {
+  let best = null, bd = 3.4;
+  for (const e of enemies) {
+    if (!e.alive || e.state !== 'stagger' || !e.parried) continue;
+    const d = dist(p, e) - e.radius;
+    if (d < bd && Math.abs(wrap(angleTo(p, e) - p.yaw)) < 1.2) { best = e; bd = d; }
+  }
+  return best;
+}
+
+/* Hits every enemy inside the swing arc. */
+function strike(p, a, enemies, ev, riposte = false) {
+  const fwdYaw = p.yaw;
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    if (riposte && e !== p.target) continue;
+    const d = dist(p, e);
+    if (d > a.range + e.radius) continue;
+    const off = Math.abs(wrap(angleTo(p, e) - fwdYaw));
+    if (off > a.arc / 2 + Math.atan2(e.radius, Math.max(d, 0.1)) && !(riposte && e === p.target)) continue;
+    let dmg = a.dmg * p.d.damage;
+    if (p.state === 'heavy') dmg *= p.d.heavyBonus;
+    if (p.lock === e) dmg *= p.d.lockBonus;
+    if (riposte) dmg *= P.riposte.mult;
+    damageEnemy(e, dmg, a.poise, ev, riposte ? 'riposte' : p.state);
+  }
+}
+
+export function damageEnemy(e, dmg, poise, ev, how = 'hit') {
+  if (!e.alive) return;
+  dmg = Math.round(dmg * (e.def.armor ?? 1));
+  e.hp -= dmg;
+  e.aggro = true;
+  ev.push({ type: 'hit', target: e, dmg, how });
+  if (e.hp <= 0) {
+    if (e.def.yields) { e.hp = 1; e.alive = false; e.state = 'yield'; e.t = 0; ev.push({ type: 'yield', target: e }); return; }
+    e.hp = 0; e.alive = false; e.state = 'dead'; e.t = 0;
+    ev.push({ type: 'kill', target: e });
+    return;
+  }
+  if (e.def.passive) { e.state = 'flee'; e.t = 0; return; }
+  e.poise -= poise;
+  if (e.poise <= 0 && e.state !== 'stagger') {
+    e.poise = e.def.poise;
+    e.state = 'stagger'; e.t = 0; e.staggerDur = e.def.boss ? 0.8 : 1.0; e.parried = how === 'heavy';
+    ev.push({ type: 'poise-break', target: e });
+  }
+}
+
+/* Move input is world-space (mx, mz), length ≤ 1. */
+export function updatePlayer(p, dt, mx, mz, world, enemies, ev) {
+  p.clock += dt;
+  p.t += dt;
+  if (p.bufferT > 0) p.bufferT -= dt; else p.buffer = null;
+  p.vx = mx; p.vz = mz;
+  if (p.state === 'dead') return;
+
+  /* stamina */
+  const regenOk = p.clock - p.spentAt > P.regenDelay && !['light', 'heavy', 'riposte', 'dodge', 'spell'].includes(p.state);
+  if (regenOk) p.stamina = Math.min(p.d.maxStamina, p.stamina + p.d.staminaRegen * (p.state === 'guard' ? 0.35 : 1) * dt);
+
+  /* queued action */
+  if (p.buffer && canStart(p, p.buffer)) {
+    const a = p.buffer;
+    if (start(p, a, enemies, ev)) { p.buffer = null; p.bufferT = 0; }
+  }
+
+  let speed = 0;
+  switch (p.state) {
+    case 'idle':
+      speed = p.lock ? P.lockWalk : P.walk;
+      if (p.guardHeld) { p.state = 'guard'; p.t = 0; }
+      break;
+    case 'guard':
+      speed = P.guardWalk;
+      if (!p.guardHeld) { p.state = 'idle'; p.t = 0; }
+      break;
+    case 'parry':
+      speed = P.guardWalk;
+      if (p.t > p.d.parryWindow + 0.12) { p.state = p.guardHeld ? 'guard' : 'idle'; p.t = 0; }
+      break;
+    case 'light': case 'heavy': case 'riposte': {
+      const a = P[p.state];
+      speed = P.attackWalk;
+      if (p.t < a.windup + a.active && p.t > a.windup * 0.4) {
+        /* step into the swing, unless already touching the target */
+        const near = p.lock && p.lock.alive && dist(p, p.lock) < p.lock.radius + 1.3;
+        if (!near) move(world, p, Math.sin(p.yaw) * a.step * dt / (a.windup + a.active), Math.cos(p.yaw) * a.step * dt / (a.windup + a.active), p.radius);
+      }
+      if (!p.hitDone && p.t >= a.windup) {
+        p.hitDone = true;
+        strike(p, a, enemies, ev, p.state === 'riposte');
+      }
+      if (p.t >= attackLen(a)) { p.state = 'idle'; p.t = 0; p.target = null; }
+      break;
+    }
+    case 'dodge': {
+      const D = P.dodge;
+      p.iframes = p.t >= D.iFrom && p.t <= D.iTo;
+      const k = 1 - Math.min(1, p.t / D.dur);
+      move(world, p, p.dodgeX * D.speed * k * 1.6 * dt, p.dodgeZ * D.speed * k * 1.6 * dt, p.radius);
+      if (p.t >= D.dur) { p.state = 'idle'; p.t = 0; p.iframes = false; }
+      break;
+    }
+    case 'flask':
+      speed = P.guardWalk * 0.8;
+      if (!p.hitDone && p.t >= P.flask.at) {
+        p.hitDone = true;
+        p.flasks--;
+        p.hp = Math.min(p.d.maxHp, p.hp + p.d.flaskHeal);
+        ev.push({ type: 'heal', amount: p.d.flaskHeal });
+      }
+      if (p.t >= P.flask.dur) { p.state = 'idle'; p.t = 0; }
+      break;
+    case 'spell':
+      speed = P.attackWalk;
+      if (!p.hitDone && p.t >= P.spell.at) { p.hitDone = true; castSpell(p, world, enemies, ev); }
+      if (p.t >= P.spell.dur) { p.state = 'idle'; p.t = 0; }
+      break;
+    case 'hitstun':
+      if (p.t >= (p.stunDur || P.hitstun)) { p.state = p.guardHeld ? 'guard' : 'idle'; p.t = 0; }
+      break;
+  }
+  if (p.state !== 'dodge') p.iframes = false;
+  if (speed > 0 && (mx || mz)) move(world, p, mx * speed * dt, mz * speed * dt, p.radius);
+  else p.y = p.y; // height kept by move(); stationary players stay put
+}
+
+function castSpell(p, world, enemies, ev) {
+  if (p.spell === 'isfet_flame') {
+    const sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
+    spawnProjectile(world, p.x + sx * 0.8, p.y + 1.3, p.z + sz * 0.8, sx * 17, sz * 17,
+      { dmg: 44 * p.d.damage, owner: 'player', kind: 'isfet', r: 0.5, life: 2.2 });
+    ev.push({ type: 'chaos-spell' });
+  } else if (p.spell === 'ra_utterance') {
+    const R = 4.2;
+    for (const e of enemies) {
+      if (!e.alive || dist(p, e) > R + e.radius) continue;
+      damageEnemy(e, 26 * p.d.spellPower, 55, ev, 'utterance');
+    }
+    ev.push({ type: 'utterance', radius: R });
+  }
+}
+
+/* An enemy blow (or projectile) reaches the player. Returns 'dodged' | 'parry' | 'block' | 'hurt' | 'none'. */
+export function hitPlayer(p, dmg, src, ev, attacker = null, unparryable = false) {
+  if (p.state === 'dead') return 'none';
+  if (p.iframes) { ev.push({ type: 'dodged' }); return 'dodged'; }
+  const front = Math.abs(wrap(angleTo(p, src) - p.yaw)) < 1.15;
+  if (front && p.state === 'parry' && p.t <= p.d.parryWindow && !unparryable) {
+    p.stamina = Math.min(p.d.maxStamina, p.stamina + 12);
+    if (attacker && attacker.alive) {
+      attacker.state = 'stagger'; attacker.t = 0; attacker.parried = true;
+      attacker.staggerDur = attacker.def.parryStagger ?? 1.6;
+      attacker.poise = attacker.def.poise;
+      damageEnemy(attacker, 8 * p.d.spellPower, 0, ev, 'flash');
+    }
+    ev.push({ type: 'parry', target: attacker });
+    return 'parry';
+  }
+  if (front && (p.state === 'guard' || p.state === 'parry')) {
+    spend(p, dmg * p.d.guardCost);
+    if (p.stamina < 0) {
+      p.stamina = 0;
+      p.state = 'hitstun'; p.t = 0; p.stunDur = P.guardBreak;
+      hurt(p, dmg * 0.5, ev);
+      ev.push({ type: 'guard-break' });
+      return 'hurt';
+    }
+    if (p.d.guardChip) hurt(p, dmg * p.d.guardChip, ev, false);
+    ev.push({ type: 'block' });
+    return 'block';
+  }
+  hurt(p, dmg, ev);
+  return 'hurt';
+}
+
+function hurt(p, dmg, ev, stagger = true) {
+  dmg = Math.round(dmg);
+  if (dmg <= 0) return;
+  p.hp -= dmg;
+  p.lastHurt = p.clock;
+  ev.push({ type: 'hurt', dmg });
+  if (p.hp <= 0) {
+    p.hp = 0; p.state = 'dead'; p.t = 0; p.iframes = false;
+    ev.push({ type: 'death' });
+    return;
+  }
+  if (stagger && dmg >= 10 && p.state !== 'dodge') { p.state = 'hitstun'; p.t = 0; p.stunDur = P.hitstun; }
+}
+
+/* ------------------------------------------------------------------ enemies */
+
+let nextId = 1;
+export function createEnemy(def, x, z, yaw = 0) {
+  return {
+    uid: nextId++, kind: def.id, def, x, z, y: 0, yaw, radius: def.radius,
+    hp: def.hp, maxHp: def.hp, poise: def.poise, alive: true, aggro: false,
+    state: 'idle', t: 0, cd: 0.8, attack: null, hitDone: false, staggerDur: 1,
+    parried: false, home: { x, z, yaw }, wander: { x, z }, phase: 1, tx: 0, tz: 0, strafe: 1,
+  };
+}
+
+function chooseAttack(e, d, rng) {
+  const list = e.def.attacks.filter(a => (a.phase ?? 1) <= e.phase && d <= a.range + 1.5 && d >= (a.minRange ?? 0));
+  if (!list.length) return null;
+  let total = 0;
+  for (const a of list) total += a.weight ?? 1;
+  let r = rng.next() * total;
+  for (const a of list) { r -= a.weight ?? 1; if (r <= 0) return a; }
+  return list[0];
+}
+
+const speedOf = e => e.def.speed * (e.phase > 1 ? 1.2 : 1);
+const windOf = (e, a) => a.windup * (e.phase > 1 ? 0.85 : 1);
+
+export function updateEnemy(e, dt, p, world, rng, ev) {
+  e.t += dt;
+  if (!e.alive) return;
+  const d = dist(e, p);
+  const face = angleTo(e, p);
+  const def = e.def;
+
+  if (def.boss && e.phase === 1 && e.hp < e.maxHp * 0.5) {
+    e.phase = 2;
+    ev.push({ type: 'phase', target: e });
+  }
+
+  if (def.passive) {
+    /* passive souls drift around their spot and shy away from the living */
+    if (e.state === 'flee' && e.t < 2) {
+      const a = face + Math.PI;
+      move(world, e, Math.sin(a) * def.speed * 1.6 * dt, Math.cos(a) * def.speed * 1.6 * dt);
+      e.yaw = a;
+      return;
+    }
+    const wd = Math.hypot(e.wander.x - e.x, e.wander.z - e.z);
+    if (wd < 0.4 || e.t > 6) {
+      e.wander.x = e.home.x + rng.range(-3, 3);
+      e.wander.z = e.home.z + rng.range(-3, 3);
+      e.t = 0;
+    }
+    const a = Math.atan2(e.wander.x - e.x, e.wander.z - e.z);
+    e.yaw = turnToward(e.yaw, a, 2 * dt);
+    move(world, e, Math.sin(e.yaw) * def.speed * 0.4 * dt, Math.cos(e.yaw) * def.speed * 0.4 * dt);
+    return;
+  }
+
+  switch (e.state) {
+    case 'idle': {
+      e.yaw = turnToward(e.yaw, e.home.yaw, dt);
+      if (p.state !== 'dead' && (d < def.aggro || e.aggro)) { e.state = 'chase'; e.t = 0; e.aggro = true; ev.push({ type: 'alert', target: e }); }
+      break;
+    }
+    case 'return': {
+      const hd = Math.hypot(e.home.x - e.x, e.home.z - e.z);
+      const a = Math.atan2(e.home.x - e.x, e.home.z - e.z);
+      e.yaw = turnToward(e.yaw, a, 4 * dt);
+      move(world, e, Math.sin(a) * speedOf(e) * dt, Math.cos(a) * speedOf(e) * dt);
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.25 * dt);
+      if (hd < 0.6) { e.state = 'idle'; e.t = 0; e.aggro = false; }
+      break;
+    }
+    case 'chase': {
+      if (p.state === 'dead') { e.state = 'return'; e.t = 0; break; }
+      if (!def.boss && Math.hypot(e.home.x - e.x, e.home.z - e.z) > def.leash) { e.state = 'return'; e.t = 0; e.aggro = false; break; }
+      e.cd -= dt;
+      e.yaw = turnToward(e.yaw, face, def.turn * dt);
+      const a = e.cd <= 0 ? chooseAttack(e, d - e.radius - p.radius, rng) : null;
+      if (a) {
+        e.attack = a; e.state = 'windup'; e.t = 0; e.hitDone = false;
+        e.tx = p.x; e.tz = p.z;
+        ev.push({ type: 'telegraph', target: e, attack: a });
+        break;
+      }
+      const want = (def.keep ?? 1.6) + e.radius + p.radius;
+      if (def.static) break;
+      if (d > want) {
+        move(world, e, Math.sin(face) * speedOf(e) * dt, Math.cos(face) * speedOf(e) * dt);
+      } else {
+        /* circle the player while the attack cools down */
+        if (rng.next() < dt * 0.4) e.strafe = -e.strafe;
+        const s = face + (Math.PI / 2) * e.strafe;
+        move(world, e, Math.sin(s) * speedOf(e) * 0.35 * dt, Math.cos(s) * speedOf(e) * 0.35 * dt);
+      }
+      break;
+    }
+    case 'windup': {
+      const a = e.attack;
+      e.yaw = turnToward(e.yaw, face, (a.track ?? 2.5) * dt);
+      if (a.kind === 'beam' || a.kind === 'volley') { e.tx = p.x; e.tz = p.z; }
+      if (e.t >= windOf(e, a)) { e.state = 'active'; e.t = 0; e.hitDone = false; }
+      break;
+    }
+    case 'active': {
+      const a = e.attack;
+      if (a.lunge) move(world, e, Math.sin(e.yaw) * a.lunge / a.active * dt, Math.cos(e.yaw) * a.lunge / a.active * dt);
+      if (!e.hitDone && e.t >= Math.min(a.active, a.hitAt ?? 0)) {
+        e.hitDone = true;
+        enemyStrike(e, a, p, world, ev);
+      }
+      if (e.t >= a.active) { e.state = 'recover'; e.t = 0; }
+      break;
+    }
+    case 'recover':
+      if (e.t >= e.attack.recover) {
+        e.state = 'chase'; e.t = 0;
+        e.cd = def.cooldown * (0.6 + rng.next() * 0.8) * (e.phase > 1 ? 0.7 : 1);
+        if (e.attack.combo && rng.next() < e.attack.combo) e.cd = 0;
+      }
+      break;
+    case 'stagger':
+      if (e.t >= e.staggerDur) { e.state = 'chase'; e.t = 0; e.parried = false; e.cd = 0.3; }
+      break;
+  }
+}
+
+function enemyStrike(e, a, p, world, ev) {
+  const dmg = a.dmg * (e.phase > 1 ? 1.15 : 1);
+  ev.push({ type: 'enemy-strike', target: e, attack: a });
+  if (a.kind === 'slam' || a.kind === 'pulse') {
+    const d = dist(e, p);
+    if (d <= a.range + e.radius + p.radius && (a.kind !== 'pulse' || d >= (a.inner ?? 0))) hitPlayer(p, dmg, e, ev, a.kind === 'slam' ? e : null, a.kind === 'pulse');
+    return;
+  }
+  if (a.kind === 'beam') {
+    /* a straight line toward where the player stood at the end of the wind-up */
+    const ax = e.x, az = e.z;
+    const dx = e.tx - ax, dz = e.tz - az, len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len, uz = dz / len, L = a.range + e.radius;
+    const t = Math.max(0, Math.min(L, (p.x - ax) * ux + (p.z - az) * uz));
+    const off = Math.hypot(p.x - (ax + ux * t), p.z - (az + uz * t));
+    ev.push({ type: 'beam', x0: ax, z0: az, x1: ax + ux * L, z1: az + uz * L });
+    if (off <= (a.width ?? 1) + p.radius && !blocked(world, ax, az, p.x, p.z)) hitPlayer(p, dmg, e, ev, null, false);
+    return;
+  }
+  if (a.kind === 'volley') {
+    const n = a.count ?? 3, spread = a.spread ?? 0.35;
+    const base = Math.atan2(e.tx - e.x, e.tz - e.z);
+    for (let i = 0; i < n; i++) {
+      const ang = base + (i - (n - 1) / 2) * spread;
+      spawnProjectile(world, e.x + Math.sin(ang) * (e.radius + 0.3), e.y + 1.4, e.z + Math.cos(ang) * (e.radius + 0.3),
+        Math.sin(ang) * (a.speed ?? 11), Math.cos(ang) * (a.speed ?? 11), { dmg, owner: 'enemy', kind: a.projectile ?? 'sun', r: 0.45, life: 3, src: e });
+    }
+    return;
+  }
+  /* melee arc */
+  const d = dist(e, p);
+  if (d > a.range + e.radius + p.radius) return;
+  const off = Math.abs(wrap(angleTo(e, p) - e.yaw));
+  if (off > (a.arc ?? 1.4) / 2 + 0.25) return;
+  if (Math.abs(e.y - p.y) > 2.2) return;
+  hitPlayer(p, dmg, e, ev, e, !!a.unparryable);
+}
+
+/* ------------------------------------------------------------------ projectiles */
+
+export function updateProjectiles(world, dt, p, enemies, ev) {
+  for (const q of world.projectiles) {
+    if (!q.on) continue;
+    q.life -= dt;
+    q.x += q.vx * dt; q.z += q.vz * dt;
+    if (q.life <= 0 || blockedPoint(world, q.x, q.z)) { q.on = false; ev.push({ type: 'fizzle', x: q.x, y: q.y, z: q.z, kind: q.kind }); continue; }
+    if (q.owner === 'enemy') {
+      if (Math.hypot(q.x - p.x, q.z - p.z) < q.r + p.radius) {
+        const r = hitPlayer(p, q.dmg, { x: q.x - q.vx, z: q.z - q.vz }, ev, null, false);
+        if (r !== 'dodged') q.on = false;
+      }
+    } else {
+      for (const e of enemies) {
+        if (!e.alive || Math.hypot(q.x - e.x, q.z - e.z) > q.r + e.radius) continue;
+        damageEnemy(e, q.dmg, 30, ev, q.kind);
+        q.on = false;
+        ev.push({ type: 'fizzle', x: q.x, y: q.y, z: q.z, kind: q.kind });
+        break;
+      }
+    }
+  }
+}
+
+function blockedPoint(world, x, z) {
+  for (const b of world.boxes) if (!b.off && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return true;
+  return false;
+}
+
+/* ------------------------------------------------------------------ lock-on */
+
+/* The enemy closest to the centre of view (and not too far), skipping `skip`. */
+export function pickLockTarget(p, enemies, skip = null, maxDist = 22) {
+  let best = null, score = Infinity;
+  for (const e of enemies) {
+    if (!e.alive || e === skip || e.def.passive) continue;
+    const d = dist(p, e);
+    if (d > maxDist) continue;
+    const off = Math.abs(wrap(angleTo(p, e) - p.yaw));
+    if (off > 1.1) continue;
+    const s = off * 8 + d;
+    if (s < score) { score = s; best = e; }
+  }
+  return best;
+}
