@@ -3,6 +3,7 @@ import { World, SCORE_WIN, BEACON_PPS } from './world.js';
 import { RNG } from './rng.js';
 import { makeBrain, CAPTAINS } from './ai.js';
 import { TIER_ALT, ARENA } from './data.js';
+import { resetIds } from './ship.js';
 
 const BEACON_R = 450, BEACON_DY = 380, CAPTURE_RATE = 0.045, TIME_LIMIT = 900;
 
@@ -163,5 +164,6 @@ export function createConvoy(opts = {}) {
 }
 
 export function createMatch(mode, opts = {}) {
+  resetIds();
   return mode === 'domination' ? createDomination(opts) : createConvoy({ ...opts, kind: mode === 'intercept' ? 'intercept' : 'escort' });
 }

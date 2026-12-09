@@ -49,6 +49,21 @@ test('turning circles: dread > cruiser > skiff', () => {
   assert.ok(r.dread > r.cruiser && r.cruiser > r.skiff, JSON.stringify(r));
 });
 
+test('pressing against a climb levels the ship off, the next press resumes toward the next tier', () => {
+  const w = new World(1); const s = mk(w, 'cruiser', 0, 0, 0);
+  setTier(s, 1); run(w, 4);
+  assert.ok(s.y > TIER_ALT[1] + 20 && s.y < TIER_ALT[2] - 100 && s.vy > 5, 'mid-climb');
+  setTier(s, -1);
+  assert.ok(s.altHold != null && s.tierCmd === 1, 'levelled off instead of diving to the lower tier');
+  const y0 = s.y; run(w, 15);
+  assert.ok(Math.abs(s.vy) < 1 && Math.abs(s.y - y0) < 90, `flies parallel to the clouds (dy=${(s.y - y0).toFixed(1)}, vy=${s.vy.toFixed(2)})`);
+  setTier(s, 1); assert.equal(s.altHold, null); assert.equal(s.tierCmd, 2); run(w, 40); assert.ok(Math.abs(s.y - TIER_ALT[2]) < 6);
+  // and the other way round: diving, then up levels off
+  setTier(s, -1); run(w, 4); const y1 = s.y; assert.ok(s.vy < -5);
+  setTier(s, 1); assert.ok(s.altHold != null); run(w, 15); assert.ok(Math.abs(s.vy) < 1 && s.y < y1 && s.y > TIER_ALT[1]);
+  setTier(s, -1); assert.equal(s.tierCmd, 1);
+});
+
 test('altitude tiers and boiler leak', () => {
   const w = new World(1); const s = mk(w, 'cruiser', 0, 0, 0);
   setTier(s, 1); run(w, 40); assert.ok(Math.abs(s.y - TIER_ALT[2]) < 6); assert.equal(s.tier, 2);

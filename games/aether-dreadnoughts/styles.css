@@ -1,7 +1,7 @@
 :root{--ink:#1b1410;--brass:#c9a24a;--brass-d:#7d5f22;--parch:#e8d9b0;--parch-d:#c9b57f;--copper:#b5683a;--verd:#3f9b88;--red:#a3262a;--aether:#63d6ff;
   --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
   --serif:Georgia,'Palatino Linotype','Book Antiqua',serif}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--parch);font-family:var(--serif)}
 #view,#hud{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -75,7 +75,9 @@ button{font-family:var(--serif);cursor:pointer}
 #toast.on{opacity:1}
 
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none;touch-action:none}
-#touch>*{pointer-events:auto;touch-action:none;user-select:none}
+#touch,#touch *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#touch>*{pointer-events:auto;touch-action:none}
+button{touch-action:manipulation}
 .t-rudder{position:absolute;left:calc(14px + var(--safe-l));bottom:calc(14px + var(--safe-b));width:min(30vw,220px);height:56px;border-radius:32px;background:rgba(27,20,16,.62);border:2px solid var(--brass);display:flex;align-items:flex-end;justify-content:center}
 .t-rudder span,.t-lever span{position:absolute;bottom:-1px;font-size:.62rem;color:var(--parch-d);pointer-events:none}
 .t-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2d27a,#9b7424);border:2px solid #5a4416;transition:left .12s}

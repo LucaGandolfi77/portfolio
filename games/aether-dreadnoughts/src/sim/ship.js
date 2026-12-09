@@ -2,6 +2,8 @@
 import { CLASSES, THROTTLE, TIER_ALT, ARENA, CLOUD_TOP, REDLINE, FIRE_DPS, stats } from './data.js';
 
 let nextId = 1;
+/* Ship ids feed the AI's per-ship variation, so a match must start from the same id so that one seed always plays out the same. */
+export function resetIds() { nextId = 1; }
 export const MIN_Y = CLOUD_TOP + 70;
 export const MAX_Y = 1150;
 
@@ -15,7 +17,7 @@ export function createShip(o) {
     L: c.L, W: c.W, H: c.H,
     x: o.x, z: o.z, y: TIER_ALT[tier], h: o.h || 0,
     speed: 0, yawRate: 0, rudder: 0, rudderCmd: 0, roll: 0, pitch: 0, vy: 0,
-    throttleIdx: o.throttle ?? 1, tier, tierCmd: tier,
+    throttleIdx: o.throttle ?? 1, tier, tierCmd: tier, altHold: null,
     hp: c.hp, maxHp: c.hp, alive: true, sinkT: 0,
     fireT: [0, 0], leak: 0, stall: 0, rudderJam: 0, rudderOff: 0, turretOff: [0, 0, 0],
     pressure: 0, lastFire: -99, vent: 0, ventCd: 0, redline: false, overdrive: 0, odCd: 0,
@@ -37,9 +39,29 @@ export function throttleF(s) { return THROTTLE[s.throttleIdx].f; }
 export function setThrottle(s, delta) {
   s.throttleIdx = Math.max(0, Math.min(5, s.throttleIdx + delta));
 }
+/* Altitude command. Pressing against a climb or dive in progress levels the ship off at its current height (flies parallel to the
+ * clouds); the next press from that level heads for the next tier in that direction. */
 export function setTier(s, delta) {
   if (s.leak > 0 && delta > 0) return;           // a leaking boiler cannot climb
-  s.tierCmd = Math.max(0, Math.min(2, s.tierCmd + delta));
+  const dir = Math.sign(delta);
+  if (!dir) return;
+  if (s.altHold != null) {                       // levelled off between tiers: go to the next tier that way
+    const y = s.altHold; s.altHold = null;
+    let t = dir > 0 ? 2 : 0;
+    for (let i = 0; i < TIER_ALT.length; i++) {
+      if (dir > 0 && TIER_ALT[i] > y + 12) { t = i; break; }
+      if (dir < 0 && TIER_ALT[TIER_ALT.length - 1 - i] < y - 12) { t = TIER_ALT.length - 1 - i; break; }
+    }
+    s.tierCmd = t;
+    return;
+  }
+  const diff = TIER_ALT[s.tierCmd] - s.y;
+  if (Math.abs(diff) > 12 && Math.sign(diff) === -dir) {   // against the manoeuvre in progress: level off here
+    s.altHold = s.y; s.vy *= 0.3;                // stop the climb or dive quickly, no long overshoot
+    s.tierCmd = s.y < (TIER_ALT[0] + TIER_ALT[1]) / 2 ? 0 : s.y < (TIER_ALT[1] + TIER_ALT[2]) / 2 ? 1 : 2;
+    return;
+  }
+  s.tierCmd = Math.max(0, Math.min(2, s.tierCmd + dir * Math.max(1, Math.abs(delta))));
 }
 
 export function maxSpeed(s) {
@@ -142,7 +164,7 @@ export function stepShip(w, s, dt) {
   s.roll += (rollTarget - s.roll) * (1 - Math.exp(-dt / 0.35));
 
   // --- altitude tiers
-  const ty = TIER_ALT[s.tierCmd];
+  const ty = s.altHold != null ? s.altHold : TIER_ALT[s.tierCmd];
   let vyT = Math.max(-c.climb, Math.min(c.climb, (ty - s.y) * 0.9));
   if (s.leak > 0) vyT = Math.min(vyT * 0.4, 0) - 16 * s.leak;
   s.vy += (vyT - s.vy) * (1 - Math.exp(-dt / 0.8));

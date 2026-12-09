@@ -167,6 +167,24 @@ for (const mode of ['escort', 'intercept']) {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + 8);
   await page.waitForTimeout(2500);
   ok('throttle lever drives the ship', await page.evaluate(() => __aether.world.player.throttleIdx === 5 && __aether.world.player.speed > 1));
+  // iOS long-press: no text selection / callout on the controls
+  ok('touch controls cannot be selected as text', await page.evaluate(() => {
+    const els = [...document.querySelectorAll('#touch, #touch *')];
+    const css = els.every(e => { const c = getComputedStyle(e); return (c.userSelect || c.webkitUserSelect) === 'none'; });
+    const ev = new Event('selectstart', { cancelable: true, bubbles: true }); document.querySelector('.t-rudder span').dispatchEvent(ev);
+    const cm = new Event('contextmenu', { cancelable: true, bubbles: true }); document.getElementById('t-up').dispatchEvent(cm);
+    return css && ev.defaultPrevented && cm.defaultPrevented;
+  }));
+  // altitude buttons: up climbs; down while climbing levels off between tiers
+  const up = await page.locator('#t-up').boundingBox(), dn = await page.locator('#t-dn').boundingBox();
+  await page.touchscreen.tap(up.x + up.width / 2, up.y + up.height / 2);
+  await page.waitForFunction(() => __aether.world.player.y > 520, null, { timeout: 30000 }).catch(() => {});
+  const climbing = await page.evaluate(() => { const p = __aether.world.player; return { tierCmd: p.tierCmd, vy: p.vy, y: p.y }; });
+  ok('climb button sends the ship up', climbing.tierCmd === 2 && climbing.vy > 0, JSON.stringify(climbing));
+  await page.touchscreen.tap(dn.x + dn.width / 2, dn.y + dn.height / 2);
+  await page.waitForFunction(() => Math.abs(__aether.world.player.vy) < 2, null, { timeout: 20000 }).catch(() => {});
+  const level = await page.evaluate(() => { const p = __aether.world.player; return { hold: p.altHold, vy: p.vy, y: p.y, pitch: p.pitch }; });
+  ok('dive button while climbing levels the ship off', level.hold != null && Math.abs(level.vy) < 2 && level.y > 460 && level.y < 900, JSON.stringify(level));
   const f = await page.locator('[data-f="0"]').boundingBox();
   await page.touchscreen.tap(f.x + 10, f.y + 10);
   await shot(page, '10-mobile'); await ctx.close();

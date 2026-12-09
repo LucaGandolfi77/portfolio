@@ -16,7 +16,7 @@ import { UI } from './ui/ui.js';
 import { Controls } from './ui/input.js';
 import { Touch } from './ui/touch.js';
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 

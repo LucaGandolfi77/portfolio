@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-09
+
+### Added
+- Altitude: pressing the opposite button during a climb or dive levels the ship off at its current height (it flies parallel to the clouds);
+  the next press heads for the next tier in that direction. Works for the touch buttons and R/F / arrow keys.
+
+### Fixed
+- iOS (Safari and Chrome): a long press on the touch controls no longer selects text or opens the callout / magnifier.
+- Ship ids now restart with every match, so one seed always plays out identically (they used to depend on earlier matches in the session).
+
 ## [0.1.1] - 2026-12-09
 
 ### Added

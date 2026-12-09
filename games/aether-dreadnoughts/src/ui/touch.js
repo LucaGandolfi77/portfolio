@@ -15,6 +15,9 @@ export class Touch {
       </div>`;
     const $ = id => root.querySelector(id);
     this.rudder = $('#t-rudder'); this.knob = $('#t-rknob'); this.lever = $('#t-lever'); this.handle = $('#t-handle');
+    // iOS (Safari and Chrome are both WebKit): a long press must not start a text selection, callout or magnifier
+    for (const ev of ['contextmenu', 'selectstart', 'dragstart']) root.addEventListener(ev, e => e.preventDefault());
+    root.addEventListener('touchstart', e => { if (e.target !== root) e.preventDefault(); }, { passive: false });
     this.bind();
   }
   show(on) { this.root.hidden = !on; }
