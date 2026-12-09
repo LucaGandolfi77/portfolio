@@ -4,10 +4,16 @@ A Victorian steampunk / Tesla-punk sky-naval combat game (3D PWA, English, offli
 A genre-level homage to naval-combat games (heavy inertia, broadsides, armour angling, citadel hits); every name, ship and asset is original.
 
 ## Play
+- **Campaign: The Aether War** – eight missions through all five theaters and both bosses; two bonus objectives each (three stars), first-clear rewards that unlock liveries, figureheads and ships.
+- **Training Flight** – a calm sky, a moored target and a coach that follows what you actually do (throttle, rudder, altitude, aiming, HE/AP, venting). Skippable.
 - **Sky Domination** – 5v5 against AI captains. Hold beacons A/B/C to 1,000 points or sink the enemy fleet.
 - **Colossus Hunt** – you and four allies against the Brass Leviathan, a 40,000 hp steam fortress with Aether Pulses, drone waves and two enrage phases; hit its glowing core with AP.
+- **Carrier Siege** – the Halcyon Matriarch, a flying hangar. Its Aegis field turns 70% of every shell aside while three or more drones fly: clear the swarm, then crack the hull.
 - **Convoy Raid: Escort / Intercept** – solo, through a canyon of floating rocks, around a gold-bullion zeppelin.
-- **Drydock** – interactive 3D scene: spend Brass Sovereigns and Aether XP on ships, Boiler / Turret / Tesla-coil upgrades and brass figureheads (saved in `localStorage`).
+- **Drydock** – interactive 3D scene: spend Brass Sovereigns and Aether XP on ships, Boiler / Turret / Tesla-coil upgrades, brass figureheads and six liveries (saved in `localStorage`).
+- **Replay** – every match can be watched again from any of three cameras at up to 8×. Replays are re-simulated from the recorded commands (the sim is deterministic), kept in memory until you reload.
+- **Captains** – AI captains have personalities (Brawler, Sniper, Skirmisher, Guardian, Opportunist) that change range, altitude, target choice and when they run.
+- **Music and ambience** – generative score and a wind/weather bed per theater; the music heats up with the fight. Sound, Music and Graphics (Auto, Battery saver 30 fps, Low–Ultra) are separate switches; `F3` shows frame rate.
 
 Controls (press **H** in game): `W/S` telegraph (6 steps), `A/D` `Q/E` rudder, `R/F` altitude tiers, mouse look + click/Space fire (hold it and the camera rides the shell),
 `Shift` spyglass, `1/2/3` HE · AP · torpedoes/Tesla Arc, `C` damage control, `V` vent, `G` class ability, `B` overdrive, `M` mute, `F9` hot-reload models.
@@ -39,7 +45,7 @@ Pick one on the menu; it applies to every mode and pays a bonus on the harder on
 src/sim/      physics, ballistics, armour, boiler, AI, modes: pure JS, fixed 1/60 step, seeded RNG, no DOM (tested in Node)
 src/render/   three.js stage, GLSL cloud sea + sky, particles, ship views, AssetManager, camera rig, quality scaler
 src/ui/       HUD canvas, minimap, DOM screens, keyboard/mouse and touch input
-src/audio/    Web Audio synthesis (no sample files)
+src/audio/    Web Audio synthesis (no sample files): effects, engine, generative music (music.js is pure and tested)
 assets/models/{airships,turrets,islands}/*.glb   built by blender/*.py
 blender/      headless Blender scripts (common.py = PBR palette + hardpoint helpers)
 scripts/      build-models.mjs (build + budgets), gen-sw.mjs (service-worker asset list), e2e.mjs (Playwright)

@@ -1,6 +1,6 @@
 /* Visual twin of a simulated ship: model + hardpoint turrets, propellers, chimney glow, team pennant. */
 import * as T from '../../vendor/three.js';
-import { CLASSES } from '../sim/data.js';
+import { CLASSES, SKINS } from '../sim/data.js';
 import { TURRET_FOR, node, nodes } from './assets.js';
 import { MATS as M } from './materials.js';
 import { makeFigurehead } from './figureheads.js';
@@ -47,8 +47,26 @@ export class ShipView {
     const flag = new T.Mesh(new T.PlaneGeometry(4, 1.8), new T.MeshBasicMaterial({ color: TEAM_COLOR[this.sim.team], side: T.DoubleSide }));
     flag.position.set(0, 1.8, -2.1); flag.rotation.y = Math.PI / 2; mast.add(flag); this.flag = flag;
     g.add(mast);
+    this.applySkin();
     this.version = this.assets.version;
   }
+
+  /* Liveries tint the hull wood, the gasbag canvas and the trim; materials are cloned so other ships keep their colours. */
+  applySkin() {
+    const k = SKINS.find(s => s.id === this.opts.skin);
+    if (!k || (!k.hull && !k.canvas && !k.trim)) return;
+    const slot = m => (m === M.mahogany || m.name === 'mahogany') ? 'hull' : (m === M.canvas || m.name === 'canvas') ? 'canvas' : (m === M.verdigris || m.name === 'verdigris') ? 'trim' : null;
+    const cache = new Map();
+    this.model.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const sl = slot(o.material);
+      if (!sl || !k[sl]) return;
+      let m = cache.get(o.material);
+      if (!m) { m = o.material.clone(); m.color.setHex(k[sl]); cache.set(o.material, m); }
+      o.material = m;
+    });
+  }
+  setSkin(id) { if (this.opts.skin === id) return; this.opts = { ...this.opts, skin: id }; this.rebuild(); }
 
   setFigurehead(id) {
     if (this.fig) { this.fig.parent && this.fig.parent.remove(this.fig); this.fig = null; }

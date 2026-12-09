@@ -1,7 +1,9 @@
+import { SCENES, barNotes, midiFreq, secondsPerBeat } from './music.js';
+
 /* Procedural Web Audio: no sample files. Pneumatic hiss, cannon boom, Tesla snap, piston chug and propeller hum that follow the
  * throttle, a steam whistle at Redline and a deep ship's bell for citadel hits. */
 export class Audio {
-  constructor() { this.ctx = null; this.muted = false; this.vol = 0.8; this.engine = null; this.pos = null; }
+  constructor() { this.ctx = null; this.muted = false; this.vol = 0.8; this.engine = null; this.pos = null; this.musicOn = true; this.scene = 'sunset'; this.bar = 0; this.nextBar = 0; this.intensity = 0; this.target = 0; this.amb = null; this.thunderAt = 0; }
 
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -13,6 +15,96 @@ export class Audio {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf;
     this.buildEngine();
+    this.musicBus = c.createGain(); this.musicBus.gain.value = this.musicOn ? 0.55 : 0; this.musicBus.connect(this.bus);
+    this.nextBar = c.currentTime + 0.3;
+    this.buildAmbience();
+  }
+
+  setMusic(on) { this.musicOn = on; if (this.musicBus) this.musicBus.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.3); }
+  /* Pick the theater's score and ambience; `quiet` plays them softer (menu). */
+  setScene(id) {
+    if (!SCENES[id]) id = 'sunset';
+    if (id === this.scene && this.amb) return;
+    this.scene = id; this.bar = 0;
+    if (this.ctx) { this.nextBar = Math.max(this.nextBar, this.ctx.currentTime + 0.5); this.buildAmbience(); }
+  }
+  setIntensity(x) { this.target = Math.max(0, Math.min(1, x)); }
+
+  /* Schedule bars a second or two ahead of the clock. Called every frame. */
+  pump() {
+    const c = this.ctx; if (!c || !this.musicBus) return;
+    this.intensity += (this.target - this.intensity) * 0.02;
+    const sc = SCENES[this.scene];
+    let guard = 0;
+    while (this.nextBar < c.currentTime + 1.6 && guard++ < 4) {
+      const spb = secondsPerBeat(sc, this.intensity);
+      if (this.musicOn) for (const n of barNotes(this.scene, this.bar, this.intensity)) this.voice(n, this.nextBar + n.b * spb, n.d * spb, sc);
+      this.nextBar += sc.beats * spb; this.bar++;
+    }
+    if (this.scene === 'thunderhead' && c.currentTime > this.thunderAt) {          // distant thunder rolls in the storm
+      this.thunderAt = c.currentTime + 6 + Math.random() * 9;
+      this.burst(2.6, 420, 50, 0.16 * (0.5 + this.intensity * 0.5), 'lowpass', 0.5, 0.05);
+    }
+  }
+
+  /* One note of the score. */
+  voice(n, t, dur, sc) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f = midiFreq(n.m);
+    const out = this.musicBus;
+    if (n.v === 'kick') {
+      o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.18);
+      g.gain.setValueAtTime(n.g, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    } else if (n.v === 'tick') {
+      o.type = 'square'; o.frequency.setValueAtTime(1800, t); g.gain.setValueAtTime(n.g * 0.4, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    } else if (n.v === 'pad') {
+      const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = sc.pad === 'dark' ? 500 : sc.pad === 'air' ? 2200 : 1100; fl.connect(g);
+      o.type = sc.pad === 'warm' ? 'sawtooth' : sc.pad === 'dark' ? 'sawtooth' : 'triangle'; o.frequency.value = f; o.detune.value = (n.m % 3 - 1) * 6;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(n.g, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(fl); g.connect(out); o.start(t); o.stop(t + dur + 0.1); return;
+    } else if (n.v === 'bass') {
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(n.g, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    } else if (n.v === 'bell') {
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(n.g, t); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, 3.2));
+      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2.76;
+      g2.gain.setValueAtTime(n.g * 0.25, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.8); o2.connect(g2); g2.connect(out); o2.start(t); o2.stop(t + 0.9);
+    } else if (n.v === 'gear') {
+      o.type = 'square'; o.frequency.value = f;
+      const fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f * 2; fl.Q.value = 3; fl.connect(g);
+      g.gain.setValueAtTime(n.g * 0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(fl); g.connect(out); o.start(t); o.stop(t + 0.3); return;
+    } else {                                                                         // pluck
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(n.g, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      dur = 0.9;
+    }
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + Math.max(0.1, dur) + 0.1);
+  }
+
+  /* Wind and theater colour: a quiet bed that crossfades when the theater changes. */
+  buildAmbience() {
+    const c = this.ctx; if (!c) return;
+    if (this.amb) { const old = this.amb; old.g.gain.setTargetAtTime(0, c.currentTime, 0.6); setTimeout(() => { for (const n of old.nodes) { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch (e) { /* already stopped */ } } }, 3000); }
+    const g = c.createGain(); g.gain.value = 0; g.connect(this.bus); g.gain.setTargetAtTime(1, c.currentTime, 1.2);
+    const nodes = [g], id = this.scene;
+    const noise = (freq, q, gain, type = 'bandpass') => {
+      const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true;
+      const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const v = c.createGain(); v.gain.value = gain; s.connect(f); f.connect(v); v.connect(g); s.start(); nodes.push(s, f, v); return { f, v };
+    };
+    const lfo = (target, rate, depth) => { const o = c.createOscillator(), d = c.createGain(); o.frequency.value = rate; d.gain.value = depth; o.connect(d); d.connect(target); o.start(); nodes.push(o, d); };
+    const drone = (freq, gain, type = 'sine') => { const o = c.createOscillator(), v = c.createGain(); o.type = type; o.frequency.value = freq; v.gain.value = gain; o.connect(v); v.connect(g); o.start(); nodes.push(o, v); return o; };
+    const wind = noise(id === 'thunderhead' ? 500 : 700, 0.6, id === 'thunderhead' ? 0.06 : 0.035); lfo(wind.f.frequency, 0.07, 260);
+    if (id === 'thunderhead') { const rain = noise(5200, 0.4, 0.025, 'highpass'); lfo(rain.v.gain, 0.2, 0.01); }
+    else if (id === 'maelstrom') { drone(55, 0.05, 'sawtooth'); const w2 = noise(300, 2, 0.05); lfo(w2.f.frequency, 0.16, 180); }
+    else if (id === 'midnight') {                                                    // crickets: a high tone chopped at 9 Hz
+      const co = c.createOscillator(), cv = c.createGain(); co.frequency.value = 4300; cv.gain.value = 0; co.connect(cv); cv.connect(g); co.start(); nodes.push(co, cv);
+      lfo(cv.gain, 9, 0.006); drone(110, 0.018, 'sine');
+    }
+    else if (id === 'ring') { drone(392, 0.012, 'sine'); drone(394.5, 0.012, 'sine'); drone(784, 0.006, 'sine'); }
+    else drone(98, 0.012, 'sine');
+    this.amb = { g, nodes, id };
   }
 
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : this.vol; }
@@ -45,6 +137,7 @@ export class Audio {
   /* called every frame with the player's ship (or null) */
   update(s, playing) {
     const e = this.engine, c = this.ctx; if (!e) return;
+    this.pump();
     const t = c.currentTime;
     if (!s || !playing || !s.alive) { e.chugG.gain.setTargetAtTime(0, t, 0.1); e.propG.gain.setTargetAtTime(0, t, 0.1); e.whG.gain.setTargetAtTime(0, t, 0.05); e.nG.gain.setTargetAtTime(0, t, 0.2); return; }
     const f = Math.abs(s.speed) / s.st.maxSpeed, stalled = s.stall > 0;
@@ -103,6 +196,8 @@ export class Audio {
       case 'strike': this.burst(1.8, 3000, 90, 0.8 * near, 'lowpass', 0.5); this.boom(true, near); this.tone(55, 1.2, 'sine', 0.6 * near, 0.01, 30); break;
       case 'warn': this.tone(e.k === 'bolt' ? 1400 : 300, 0.5, 'triangle', 0.08 * near, 0.02, e.k === 'bolt' ? 2200 : 180); break;
       case 'dc': this.tone(300, 0.25, 'square', 0.1, 0.005, 600); break;
+      case 'aegis': this.tone(e.on ? 330 : 660, 0.9, 'sine', 0.12 * near, 0.05, e.on ? 660 : 160); break;
+      case 'phase': this.boom(true, 1); this.tone(70, 1.6, 'sawtooth', 0.2, 0.05, 30); break;
       case 'util': this.hiss(0.5, 0.2); break;
       case 'captured': this.ribbon(); break;
       case 'fire': this.burst(0.5, 2000, 400, 0.15 * near); break;

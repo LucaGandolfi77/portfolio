@@ -6,12 +6,34 @@ export const LEVELS = [
   { pr: 1.5, oct: 5, fx: 1.0, mist: true }
 ];
 
+/* Profiles: Auto adapts to the frame time; Saver is the lowest level capped at 30 fps for battery and heat; the rest pin one level. */
+export const PROFILES = ['auto', 'saver', 'low', 'medium', 'high', 'ultra'];
+export const PROFILE_NAMES = { auto: 'Auto', saver: 'Battery saver', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+
+/* The level Auto starts from, given what the device reports (all optional). Phones and small-memory devices start lower and climb if they can. */
+export function pickStart({ touch = false, memory = 0, cores = 0, reduced = false } = {}) {
+  let lvl = touch ? 1 : 2;
+  if (memory && memory <= 2) lvl = 0;
+  else if (memory && memory <= 4) lvl = Math.min(lvl, 1);
+  if (cores && cores <= 2) lvl = Math.min(lvl, 0);
+  if (reduced) lvl = Math.min(lvl, 1);
+  return lvl;
+}
+
 export class Quality {
   constructor(start = 2) {
-    this.level = start; this.ema = 16.6; this.slow = 0; this.fast = 0; this.cool = 0; this.locked = false;
+    this.profile = 'auto'; this.fpsCap = 0; this.level = start; this.ema = 16.6; this.slow = 0; this.fast = 0; this.cool = 0; this.locked = false;
     this.cap = Math.min(window.devicePixelRatio || 1, 2);
   }
   get q() { return LEVELS[this.level]; }
+  /* Apply a profile; `start` is the level Auto goes back to. */
+  setProfile(p, start = 2) {
+    if (!PROFILES.includes(p)) p = 'auto';
+    this.profile = p; this.fpsCap = p === 'saver' ? 30 : 0;
+    if (p === 'auto') { this.locked = false; this.level = Math.min(this.level, start); }
+    else { this.locked = true; this.level = p === 'saver' ? 0 : ['low', 'medium', 'high', 'ultra'].indexOf(p); }
+  }
+  next(start = 2) { this.setProfile(PROFILES[(PROFILES.indexOf(this.profile) + 1) % PROFILES.length], start); }
   get pixelRatio() { return Math.max(0.5, Math.min(this.cap, this.q.pr * this.cap)); }
   /* returns true when the level changed */
   tick(ms) {

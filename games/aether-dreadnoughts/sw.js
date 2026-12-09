@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "aether-dreadnoughts";
-const __VERSIONED_APP_VERSION = "0.4.0";
+const __VERSIONED_APP_VERSION = "0.5.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -13,6 +13,7 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './',
   './assets/models/airships/battlecruiser_tempest.glb',
+  './assets/models/airships/carrier_halcyon.glb',
   './assets/models/airships/cruiser_tesla.glb',
   './assets/models/airships/dreadnought_sovereign.glb',
   './assets/models/airships/frigate_gale.glb',
@@ -34,6 +35,7 @@ const ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './src/audio/audio.js',
+  './src/audio/music.js',
   './src/main.js',
   './src/render/assets.js',
   './src/render/camera.js',
@@ -50,12 +52,15 @@ const ASSETS = [
   './src/save.js',
   './src/sim/ai.js',
   './src/sim/ballistics.js',
+  './src/sim/campaign.js',
   './src/sim/combat.js',
   './src/sim/data.js',
   './src/sim/modes.js',
+  './src/sim/replay.js',
   './src/sim/rng.js',
   './src/sim/ship.js',
   './src/sim/theaters.js',
+  './src/sim/tutorial.js',
   './src/sim/world.js',
   './src/ui/hud.js',
   './src/ui/input.js',

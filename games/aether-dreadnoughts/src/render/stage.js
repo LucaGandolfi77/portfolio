@@ -105,9 +105,10 @@ export class Stage {
   }
 
   addShip(s) {
-    const v = new ShipView(this.assets, s); v.acc = [0, 0, 0, 0, 0];
+    const v = new ShipView(this.assets, s, { skin: s.isPlayer && !this.noSkin ? this.skin : null }); v.acc = [0, 0, 0, 0, 0];
     if (s.cls === 'zeppelin') this.dressZeppelin(v);
     if (s.cls === 'colossus') this.dressColossus(v);
+    if (s.cls === 'carrier') this.dressCarrier(v);
     this.views.set(s.id, v); this.worldGroup.add(v.group);
     return v;
   }
@@ -118,6 +119,15 @@ export class Stage {
     const core = mk(16, 0.5), halo = mk(46, 0.14);
     core.position.set(0, -36.6, 0); halo.position.copy(core.position); v.group.add(core, halo);
     v.coreGlow = [core, halo];
+  }
+
+  /* The Matriarch's Aegis: a faint ribbed dome that fades in while three or more drones fly. */
+  dressCarrier(v) {
+    const m = new T.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
+    const dome = new T.Mesh(new T.SphereGeometry(1, 20, 14), m);
+    const wire = new T.LineSegments(new T.WireframeGeometry(new T.IcosahedronGeometry(1, 2)), new T.LineBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+    const g = new T.Group(); g.add(dome, wire); g.scale.set(86, 78, 178); g.position.set(0, 14, 0); g.visible = false; v.group.add(g);
+    v.aegis = { g, m, wm: wire.material };
   }
 
   dressZeppelin(v) {
@@ -180,6 +190,7 @@ export class Stage {
       if (!v.group.visible) continue;
       if (!s.alive && s.y < CLOUD_TOP - 100) { v.group.visible = false; continue; }
       v.update(s, this.time, dt);
+      if (v.aegis) { const a = v.aegis, on = s.alive && s.aegis > 0; a.m.opacity += ((on ? 0.1 : 0) - a.m.opacity) * Math.min(1, dt * 3); a.wm.opacity = a.m.opacity * 3.2; a.g.visible = a.m.opacity > 0.008; a.g.rotation.y += dt * 0.1; }
       if (v.coreGlow) { const k = 1 + 0.18 * Math.sin(this.time * 3.2), hot = 1 - s.hp / s.maxHp; v.coreGlow[0].scale.setScalar(k); v.coreGlow[1].scale.setScalar(1 + 0.3 * Math.sin(this.time * 1.7) + hot * 0.4); v.coreGlow[0].material.color.setHex(hot > 0.66 ? 0xff5a3a : hot > 0.33 ? 0xff9a40 : 0xffc860); }
       v.group.updateMatrixWorld(true);
       this.fx.ship(v, s, dt, this.time);

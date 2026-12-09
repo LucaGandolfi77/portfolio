@@ -7,13 +7,27 @@ import { setThrottle } from './ship.js';
 export const CAPTAINS = ['Cdr. Ashgrove', 'Capt. Vesper', 'Lt. Calloway', 'Cdr. Thorne', 'Capt. Marlowe', 'Adm. Pemberton',
   'Capt. Fenwick', 'Lt. Hawthorne', 'Capt. Brasswick', 'Cdr. Ironsides', 'Capt. Lovelace', 'Cdr. Tinsley'];
 
+/* Captain personalities. `aggr`/`caution` pick a band (so the old tuning still applies), `range` scales the preferred engagement
+ * distance, `tier` biases altitude (1 = take the high ground when the enemy is far, -1 = hug the clouds), `flip` how often the
+ * ship changes the side it presents, `guard` how much it favours enemies that threaten wounded friends, `focus` how long it sticks to a target. */
+export const PERSONALITIES = {
+  brawler: { id: 'brawler', name: 'Brawler', aggr: [0.75, 0.95], range: 0.55, angle: [0.45, 0.7], tier: 0, flip: 1, guard: 0, focus: 0.8, retreat: 0.15, ap: 1.15 },
+  sniper: { id: 'sniper', name: 'Sniper', aggr: [0.15, 0.4], range: 1.0, angle: [0.35, 0.5], tier: 1, flip: 1.3, guard: 0, focus: 0.75, retreat: 0.4, ap: 0.8 },
+  skirmisher: { id: 'skirmisher', name: 'Skirmisher', aggr: [0.5, 0.75], range: 0.75, angle: [0.55, 0.7], tier: -1, flip: 0.45, guard: 0, focus: 1, retreat: 0.3, ap: 1 },
+  guardian: { id: 'guardian', name: 'Guardian', aggr: [0.35, 0.6], range: 0.8, angle: [0.4, 0.6], tier: 0, flip: 1, guard: 0.5, focus: 0.9, retreat: 0.25, ap: 1 },
+  opportunist: { id: 'opportunist', name: 'Opportunist', aggr: [0.45, 0.8], range: 0.85, angle: [0.4, 0.65], tier: 0, flip: 0.8, guard: 0, focus: 0.55, retreat: 0.3, ap: 1 }
+};
+export const PERSONALITY_ORDER = ['brawler', 'sniper', 'skirmisher', 'guardian', 'opportunist'];
+
 export function makeBrain(rng, kind = 'captain', over = {}) {
-  const aggr = over.aggr ?? rng.range(0.15, 0.95);
+  const pk = over.personality && PERSONALITIES[over.personality] ? over.personality : PERSONALITY_ORDER[rng.int(PERSONALITY_ORDER.length)];
+  const P = PERSONALITIES[pk];
+  const aggr = over.aggr ?? rng.range(P.aggr[0], P.aggr[1]);
   return {
-    type: kind, aggr, caution: over.caution ?? 1 - aggr * 0.8,
-    side: rng.sign(), angle: rng.range(0.35, 0.7), skill: over.skill ?? rng.range(0.55, 0.9),
+    type: kind, aggr, caution: over.caution ?? 1 - aggr * 0.8, persona: pk, P,
+    side: rng.sign(), angle: rng.range(P.angle[0], P.angle[1]), skill: over.skill ?? rng.range(0.55, 0.9),
     raider: !!over.raider, role: over.role || 'fleet',
-    t: rng.range(0, 0.25), target: 0, retreat: false, retreatHp: 0.2 + 0.3 * (1 - aggr),
+    t: rng.range(0, 0.25), target: 0, retreat: false, retreatHp: (0.2 + 0.3 * (1 - aggr)) * (P.retreat / 0.3),
     desired: 0, dest: { x: 0, z: 0 }, ex: 0, ez: 0, tierT: 0, flip: rng.range(4, 9), phase: rng.range(0, 6), dcT: 0, noContactT: 0, name: ''
   };
 }
@@ -27,7 +41,12 @@ function scoreTargets(w, s, b) {
     let sc = d * (e.hp / e.maxHp < 0.35 ? 0.65 : 1);
     if (e.cls === 'zeppelin') sc *= b.raider || w.mode.hunt ? 0.35 : 1.4;
     if (e.cls === 'colossus') sc *= 0.6;                      // the objective: worth a detour
-    if (e.id === b.target) sc *= 0.85;                        // some stickiness
+    if (e.cls === 'carrier') sc *= e.aegis > 0 ? 3 : 0.6;     // shells bounce off the Aegis: clear the drones first
+    if (e.id === b.target) sc *= 1 - 0.15 * b.P.focus * 1.3;  // some stickiness (opportunists switch the easiest)
+    if (b.P.guard) {                                          // guardians go for whoever threatens a wounded friend
+      for (let j = 0; j < w.ships.length; j++) { const a = w.ships[j]; if (a !== s && a.alive && a.team === s.team && a.hp / a.maxHp < 0.55 && Math.hypot(a.x - e.x, a.z - e.z) < 1300) { sc *= 1 - b.P.guard; break; } }
+    }
+    if (b.P.id === 'opportunist' && e.hp / e.maxHp < 0.5) sc *= 0.6;
     if (sc < bs) { bs = sc; best = e; }
   }
   return best;
@@ -119,6 +138,8 @@ function plan(w, s, b) {
   if (b.tierT <= 0) {
     let tier = 1;
     if (b.retreat) tier = 0;
+    else if (tgt && b.P.tier > 0 && Math.hypot(tgt.x - s.x, tgt.z - s.z) > gunRange(s) * 0.55) tier = 2;
+    else if (tgt && b.P.tier < 0 && (c.knots >= 28 || b.aggr > 0.6)) tier = 0;
     else if (tgt && (c.knots >= 38 || b.aggr > 0.5)) tier = tgt.tier;
     else if (tgt && b.caution > 0.55 && Math.hypot(tgt.x - s.x, tgt.z - s.z) > gunRange(s) * 0.6) tier = 2;
     else if (!tgt && s.cls === 'skiff' && b.noContactT > 4) tier = 0;
@@ -144,7 +165,7 @@ export function think(w, s, dt) {
   if (b.type === 'cargo') return cargo(w, s, b, dt);
   b.t -= dt; b.tierT -= dt; b.flip -= dt;
   if (b.t <= 0) { b.t = 0.25; plan(w, s, b); }
-  if (b.flip <= 0) { b.flip = 5 + (s.id % 5); b.side = -b.side; }
+  if (b.flip <= 0) { b.flip = (5 + (s.id % 5)) * b.P.flip; b.side = -b.side; }
   const c = CLASSES[s.cls];
   const tgt = b.target ? w.byId(b.target) : null;
   const R = gunRange(s);
@@ -156,7 +177,7 @@ export function think(w, s, dt) {
     const bearing = Math.atan2(dx, dz);
     if (d < R * 1.08 && !b.retreat) {
       engaged = true;
-      let pr = R * (0.5 + 0.4 * b.caution - 0.15 * b.aggr);
+      let pr = R * (0.5 + 0.4 * b.caution - 0.15 * b.aggr) * b.P.range / 0.8;
       if ((s.cls === 'cruiser' || s.cls === 'battlecruiser') && b.aggr > 0.45) pr = Math.min(pr, s.cls === 'cruiser' ? 620 : 760);
       if (s.cls === 'skiff') pr = Math.min(pr, 1500);
       if (d > pr + 150) { desired = bearing + b.side * b.angle; idx = 5; }
@@ -175,7 +196,7 @@ export function think(w, s, dt) {
       const clear = !losBlocked(w, s.x, s.y, s.z, tgt.x, tgt.y, tgt.z);
       if (clear && d < R && c.barrels) {
         const rel = Math.abs(Math.sin(angDiff(tgt.h, bearing)));
-        const useAP = rel > 0.65 && d < R * 0.8 && tgt.cls !== 'skiff';
+        const useAP = rel > 0.65 / b.P.ap && d < R * 0.8 && tgt.cls !== 'skiff';
         s.want[useAP ? 1 : 0] = true;
       }
       if (c.special && clear) {

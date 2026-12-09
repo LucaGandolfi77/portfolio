@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
+### Added
+- **Campaign: The Aether War**: eight missions (Sky Domination, Escort, Intercept and both bosses across the five theaters) with scenario rosters, two bonus objectives each (up to three stars), a one-time first-clear reward and unlocks (liveries, figureheads, ships). Missions open in order; progress is saved.
+- **Training Flight**: a safe, moored-target sandbox with a nine-step coach (touch and keyboard wording) that advances on what the player does; first completion pays a small purse. The menu highlights it for new captains.
+- **Carrier Siege** and the **Halcyon Matriarch** (new `carrier_halcyon.glb`): drones launch continuously; while three or more fly, an Aegis dome (shown in the sky) turns 70% of damage aside. Enrages at half hull. HUD shows Aegis state and drone count; the AI clears drones before the hull.
+- **AI personalities**: Brawler, Sniper, Skirmisher, Guardian, Opportunist. They differ in preferred range, altitude, how often they change the side they present, target choice, AP use and when they retreat. The target panel shows a captain's personality.
+- **Liveries**: six ship skins (hull, canvas and trim tints), bought in the Drydock or unlocked by the campaign.
+- **Replay**: re-simulation from the recorded player commands (run-length encoded; the sim is deterministic). Watch from the result screen or the menu with pause, 1–8× speed and three cameras.
+- **Music and ambience** per theater: a generative score (key, mode, tempo and timbre per theater) that adds bass and drums as the fight heats up, plus wind, rain, drone or cricket beds. Separate Music switch.
+- **Graphics profiles**: Auto, Battery saver (lowest level, 30 fps), Low, Medium, High, Ultra, saved. Auto starts lower on phones and small-memory devices. The game now pauses when the tab is hidden. `F3` / `?fps=1` shows a frame-rate meter.
+- Tests for all of the above (including an exact-match replay test) and e2e coverage.
+
+### Changed
+- Boss matches share one set-up (`bossSetup`); the Leviathan's allied roster without a player now ends with a Dreadnought.
+- Result-screen secondary buttons are readable on the parchment panel.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

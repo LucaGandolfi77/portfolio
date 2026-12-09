@@ -35,7 +35,7 @@ export class World {
     this.map = new Map();
     this._vis = 0;
     this.teamName = ['Crown Fleet', 'Iron Syndicate'];
-    this.theater = THEATERS.sunset; this.hazards = []; this.hzT = 5; this.windV = null; this.vortex = null; this.orbiters = [];
+    this.hook = null; this.theater = THEATERS.sunset; this.hazards = []; this.hzT = 5; this.windV = null; this.vortex = null; this.orbiters = [];
   }
 
   /* Drift current (solar wind / vortex) at a point; fills and returns `out`. */
@@ -59,7 +59,8 @@ export class World {
   }
 
   damage(s, amt, att, kind) {
-    if (!s.alive || amt <= 0) return;
+    if (!s.alive || amt <= 0 || s.invulnerable) return;
+    if (s.aegis > 0 && kind !== 'pulse') amt *= 1 - s.aegis;                  // the Halcyon Matriarch's Aegis field
     s.hp -= amt;
     if (att) { att.stat.dmg += amt; s.lastHitBy = att.id; s.lastHitT = this.time; }
     if (s.hp <= 0) this.kill(s, att || this.byId(s.lastHitBy));
@@ -135,6 +136,7 @@ export class World {
   step(dt = DT) {
     if (this.autoClear) this.events.length = 0;
     if (this.result) { this.time += dt; return; }
+    if (this.hook) { this.hook(this); if (this.result) { this.time += dt; return; } }   // replay recording / playback of the player's commands
     this.time += dt;
     stepTheater(this, dt);
     const ships = this.ships;

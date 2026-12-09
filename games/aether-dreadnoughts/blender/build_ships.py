@@ -36,6 +36,12 @@ SHIPS = {
                                turrets=[120, 70, 20, -30, -80, -130], prop=11, hull=0.4, belt=12, ports=24, boats=3, torp=False, coil=None,
                                bridge=(-8, 0.2, 3), barb=9.0, casemates=0, rig=9, seams=12, boss=True, gatling=[(0.4, 60), (-0.4, 60)],
                                wf=[.7, .86, .95, 1, 1, 1, 1, 1, .96, .82, .5, .16], kf=[.62, .78, .9, .97, 1, 1, 1, 1, .92, .74, .5, .24]),
+    "carrier_halcyon": dict(L=300, W=100, H=58,
+                            envs=[(0, 0.5, 0.24, 0.2, 0.46), (0.36, 0.44, 0.12, 0.15, 0.4, 0.02), (-0.36, 0.44, 0.12, 0.15, 0.4, 0.02)],
+                            bands=12, chimneys=[(0.46, -70, 0.5), (-0.46, -70, 0.5)],
+                            turrets=[95, 40, -40, -95], prop=9, hull=0.4, belt=10, ports=22, boats=4, torp=False, coil=None,
+                            bridge=(-20, 0.2, 3), barb=8.0, casemates=0, rig=8, seams=12, carrier=True, gatling=[(0.38, 70), (-0.38, 70)],
+                            wf=[.7, .88, .97, 1, 1, 1, 1, 1, .97, .85, .55, .2], kf=[.62, .8, .92, .98, 1, 1, 1, 1, .94, .78, .52, .26]),
     "monitor_bastion": dict(L=170, W=46, H=42, envs=[(0.3, 0.44, 0.13, 0.16, 0.46), (-0.3, 0.44, 0.13, 0.16, 0.46)], bands=9,
                             chimneys=[(0.08, -36, 0.5), (-0.08, -36, 0.5)], turrets=[60, 30], prop=7, hull=0.4, belt=10, ports=6, boats=0,
                             torp=False, coil=None, bridge=(-14, 0.22, 3), barb=8.2, casemates=0, rig=6, seams=8, bridge_clear=14.0,
@@ -365,6 +371,25 @@ def build(name, c):
             for zz in (-L * 0.46, -L * 0.41):
                 P.cyl((s * W * 0.18, deck + 1.0, zz), (s * W * 0.18, deck + H * 0.55, zz), W * 0.032, "iron", 10, W * 0.04)
                 P.cyl((s * W * 0.18, deck + H * 0.55 - 0.3, zz), (s * W * 0.18, deck + H * 0.55 + 0.9, zz), W * 0.042, "brass", 10, W * 0.05)
+    if c.get("carrier"):
+        # hangar blocks on both flanks with glowing door strips, a landing pad amidships and four Aegis pylons
+        for s in (-1, 1):
+            P.box((s * W * 0.34, deck + H * 0.05, L * 0.02), (W * 0.2, H * 0.12, L * 0.34), "iron")
+            P.box((s * W * 0.34, deck + H * 0.115, L * 0.02), (W * 0.22, 0.7, L * 0.36), "brass")
+            for k in range(5):
+                P.box((s * W * 0.445, deck + H * 0.05, L * 0.02 + (k - 2) * L * 0.065), (0.5, H * 0.09, L * 0.045), "glass")
+                P.box((s * W * 0.447, deck + H * 0.015, L * 0.02 + (k - 2) * L * 0.065), (0.4, 0.4, L * 0.04), "lamp")
+        P.cyl((0, deck + 0.4, 0), (0, deck + 1.0, 0), W * 0.12, "iron", 28)
+        P.torus((0, deck + 1.05, 0), W * 0.12, 0.35, "brass", axis=(0, 1, 0), segs=32, sides=5)
+        P.torus((0, deck + 1.05, 0), W * 0.06, 0.25, "lamp", axis=(0, 1, 0), segs=24, sides=4)
+        for a_ in range(8):
+            P.ellipsoid((W * 0.12 * math.cos(a_ * TAU / 8), deck + 1.3, W * 0.12 * math.sin(a_ * TAU / 8)), (0.4, 0.4, 0.4), "lamp", lat=4, lon=6)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                px, pz = sx * W * 0.3, sz * L * 0.3
+                P.cyl((px, deck + 0.5, pz), (px, deck + H * 0.42, pz), 0.9, "iron", 8, 0.6)
+                P.cyl((px, deck + H * 0.3, pz), (px, deck + H * 0.32, pz), 1.6, "brass", 10)
+                P.ellipsoid((px, deck + H * 0.46, pz), (2.4, 2.4, 2.4), "glow", lat=6, lon=10)
     P.build(parent=r, name="hull")
 
     # hardpoints

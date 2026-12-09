@@ -3,9 +3,12 @@ import * as T from '../vendor/three.js';
 import { AssetManager } from './render/assets.js';
 import { Stage } from './render/stage.js';
 import { CameraRig } from './render/camera.js';
-import { Quality } from './render/quality.js';
+import { Quality, pickStart, PROFILE_NAMES } from './render/quality.js';
 import { ShipView } from './render/shipview.js';
 import { createMatch } from './sim/modes.js';
+import { Tutorial, STEPS } from './sim/tutorial.js';
+import { Recorder, Replayer } from './sim/replay.js';
+import { MISSIONS, missionOptions, evaluate } from './sim/campaign.js';
 import { THEATERS } from './sim/theaters.js';
 import { createShip } from './sim/ship.js';
 import { CLASSES, DT, CLOUD_TOP, stats } from './sim/data.js';
@@ -17,16 +20,19 @@ import { UI } from './ui/ui.js';
 import { Controls } from './ui/input.js';
 import { Touch } from './ui/touch.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 
+const START = pickStart({ touch: isTouch, memory: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches });
 const app = {
-  version: VERSION, state: 'boot', world: null, save: new Save(), audio: new Audio(), assets: new AssetManager(), quality: new Quality(isTouch ? 1 : 2),
-  aim: { target: null, dist: 0 }, ev: {}, mode: null, acc: 0, last: 0, endT: 0, prevRedline: false, dock: null, ribbonT: 0, over: false, t: 0
+  version: VERSION, state: 'boot', world: null, save: new Save(), audio: new Audio(), assets: new AssetManager(), quality: new Quality(START), start: START,
+  aim: { target: null, dist: 0 }, ev: {}, mode: null, acc: 0, last: 0, endT: 0, prevRedline: false, dock: null, ribbonT: 0, over: false, t: 0,
+  mission: null, tut: null, rec: null, lastRec: null, replay: null, replaySpeed: 1, rpCam: 0, rpYaw: 0.6, rpPitch: 0.2, skip: 0, showFps: false
 };
 window.__aether = app;       // handy for tests and debugging
-app.audio.muted = !!app.save.d.mute;
+app.audio.muted = !!app.save.d.mute; app.audio.musicOn = app.save.d.music !== false;
+app.quality.setProfile(app.save.d.quality, START);
 
 async function boot() {
   const msg = $('loading-msg');
@@ -54,12 +60,23 @@ async function boot() {
   addEventListener('resize', () => { app.stage.resize(); app.hud.resize(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   app.assets.listeners.add(() => { /* views rebuild themselves when assets.version changes */ });
+  const wake = () => { app.audio.start(); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); };
+  addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  addEventListener('keydown', e => { if (e.key === 'F3') { app.showFps = !app.showFps; $('fps').hidden = !app.showFps; } if (app.state === 'replay') replayKey(e); });
+  const rcv = $('view'); let rdown = null;
+  rcv.addEventListener('pointerdown', e => { if (app.state === 'replay') rdown = { x: e.clientX, y: e.clientY }; });
+  rcv.addEventListener('pointermove', e => { if (rdown && app.state === 'replay') { app.rpYaw -= (e.clientX - rdown.x) * 0.008; app.rpPitch = Math.max(-0.1, Math.min(1.2, app.rpPitch + (e.clientY - rdown.y) * 0.006)); rdown.x = e.clientX; rdown.y = e.clientY; } });
+  addEventListener('pointerup', () => { rdown = null; });
+  rcv.addEventListener('wheel', e => { if (app.state === 'replay') app.rpDist = Math.max(120, Math.min(5000, (app.rpDist || 700) * (1 + e.deltaY * 0.001))); }, { passive: true });
   attract();
   $('loading').hidden = true;
   requestAnimationFrame(frame);
   const u = new URLSearchParams(location.search);
   if (u.has('theater') && THEATERS[u.get('theater')]) { app.save.d.theater = u.get('theater'); attract(); }
-  if (u.has('mode')) setTimeout(() => app.startMatch(u.get('mode')), 200);
+  if (u.has('fps')) { app.showFps = true; $('fps').hidden = false; }
+  if (u.has('mission') && MISSIONS.some(m => m.id === u.get('mission'))) { const m = MISSIONS.find(m => m.id === u.get('mission')); setTimeout(() => app.startMatch(m.mode, m), 200); }
+  else if (u.has('mode')) setTimeout(() => app.startMatch(u.get('mode')), 200);
   if (u.has('dock')) setTimeout(() => app.enterDock(), 200);
 }
 
@@ -70,21 +87,27 @@ function attract() {
   app.world.autoClear = false;
   app.stage.setWorld(app.world); app.stage.worldGroup.visible = true; app.stage.exitDock();
   app.stage.setTheater(app.world.theater.id, app.world.theater.storm ?? 0.2);
-  app.touch.show(false); app.controls.enabled = false;
+  app.audio.setScene(app.world.theater.id); app.audio.setIntensity(0.08);
+  app.touch.show(false); app.controls.enabled = false; app.tut = null; app.mission = null; app.replay = null; app.ui.coach(null); app.ui.replayBar(false);
   app.ui.menu();
 }
 
 app.preview = () => attract();
 
-app.startMatch = function (mode) {
+app.startMatch = function (mode, mission = null) {
   app.audio.start(); app.audio.ui();
   const d = app.save.d;
-  app.mode = mode;
+  app.mode = mode; app.mission = mission; app.replay = null; app.ui.replayBar(false);
   app.stage.exitDock(); app.stage.worldGroup.visible = true;
-  app.world = createMatch(mode, { seed: (Math.random() * 1e6) | 0, playerClass: d.ship, up: d.up, figurehead: d.head, skill: 0.8, theater: d.theater });
+  const opts = mission ? missionOptions(mission, app.save) : { playerClass: d.ship, up: d.up, figurehead: d.head, theater: d.theater };
+  opts.seed = (Math.random() * 1e6) | 0; opts.skill = opts.skill ?? 0.8; opts.up = { ...opts.up };
+  app.world = createMatch(mode, JSON.parse(JSON.stringify(opts)));
   app.world.autoClear = false;
+  app.rec = mode === 'training' ? null : new Recorder(JSON.parse(JSON.stringify(opts)), mode, d.skin).attach(app.world);
+  app.tut = mode === 'training' ? new Tutorial(isTouch) : null;
   const th = app.world.theater;
-  app.stage.setTheater(th.id, th.storm ?? Math.random() * 0.6);
+  app.stage.skin = d.skin; app.stage.setTheater(th.id, th.storm ?? Math.random() * 0.6);
+  app.audio.setScene(th.id);
   app.stage.setWorld(app.world);
   const p = app.world.player;
   app.rig.ready = false; app.rig.yaw = p.h; app.rig.pitch = 0.16; app.rig.zoom = 1;
@@ -93,7 +116,10 @@ app.startMatch = function (mode) {
   $('ribbons').innerHTML = ''; $('feed').innerHTML = '';
   app.touch.show(isTouch); app.touch.configure(p.cls);
   app.hud.msgs.length = 0;
-  app.hud.message(mode === 'domination' ? 'SKY DOMINATION: capture beacons A, B and C' : mode === 'colossus' ? 'COLOSSUS HUNT: sink the Brass Leviathan: AP shells through the glowing core' : mode === 'escort' ? 'ESCORT: keep the Bullion Zeppelin alive' : 'INTERCEPT: sink the Bullion Zeppelin', '#ffd24a', 4);
+  const TXT = { domination: 'SKY DOMINATION: capture beacons A, B and C', colossus: 'COLOSSUS HUNT: sink the Brass Leviathan: AP shells through the glowing core', carrier: 'CARRIER SIEGE: sink the drones to drop the Aegis, then the Matriarch', escort: 'ESCORT: keep the Bullion Zeppelin alive', intercept: 'INTERCEPT: sink the Bullion Zeppelin', training: 'TRAINING FLIGHT: follow the coach at the top of the screen' };
+  app.ui.coach(app.tut);
+  app.hud.message(mission ? `MISSION ${mission.n}: ${mission.title.toUpperCase()}` : TXT[mode], '#ffd24a', 4);
+  if (mission) app.hud.message(TXT[mode], '#ffe9b0', 5);
   if (th.id !== 'sunset') app.hud.message(`${th.name.toUpperCase()}: ${th.hint}`, '#ffd9a0', 6);
   if (!isTouch && !document.pointerLockElement) app.ui.toast('Click the view to capture the mouse · H for controls');
 };
@@ -108,10 +134,11 @@ app.resume = function () { app.ui.close(); app.state = 'play'; app.controls.enab
 app.quitToMenu = function () { app.ui.close(); app.audio.update(null, false); app.touch.show(false); attract(); };
 app.toggleMute = function () { app.audio.setMuted(!app.audio.muted); app.save.d.mute = app.audio.muted; app.save.commit(); app.ui.toast(app.audio.muted ? 'Sound off' : 'Sound on'); };
 app.cycleQuality = function () {
-  const q = app.quality;
-  if (!q.locked) { q.locked = true; q.level = 0; } else if (q.level >= 3) { q.locked = false; q.level = 2; } else q.level++;
+  app.quality.next(START); app.save.setQuality(app.quality.profile);
   app.stage.applyQuality(); app.hud.resize();
 };
+app.qualityName = () => PROFILE_NAMES[app.quality.profile] + (app.quality.profile === 'auto' ? ` (${['Low', 'Medium', 'High', 'Ultra'][app.quality.level]})` : '');
+app.toggleMusic = function () { const on = !app.audio.musicOn; app.audio.start(); app.audio.setMusic(on); app.save.d.music = on; app.save.commit(); };
 
 // ---------------- drydock ----------------
 app.enterDock = function () {
@@ -140,7 +167,7 @@ app.dockShow = function (cls) {
   const sc = c.L / 190 * 1.0 + 0.1; st.dock && st.dock.scale.setScalar(sc);
   sim.y = 300 + 4 * sc + c.H * 0.4 + 4;
   app.dockDist = c.L * 2.1; sim.aim.x = 0; sim.aim.z = 2000; sim.aim.y = sim.y;
-  const view = new ShipView(app.assets, sim, { figurehead: d.head });
+  const view = new ShipView(app.assets, sim, { figurehead: d.head, skin: d.skin });
   st.scene.add(view.group);
   const spots = [], pips = [];
   const mk = (obj, cat, r) => { const m = new T.Mesh(new T.SphereGeometry(r, 8, 6), new T.MeshBasicMaterial({ visible: false })); m.userData.cat = cat; obj.add(m); spots.push(m); return m; };
@@ -246,8 +273,9 @@ function onEvents(w) {
       case 'crash': if (e.id === p.id) app.hud.message('Collision with an island!', '#ff9e6a'); break;
       case 'captured': app.hud.message(`Beacon ${e.name} captured by ${w.teamName[e.team]}`, e.team === p.team ? '#7fd0ff' : '#ff8a80'); app.ui.feed(`Beacon ${e.name}: ${w.teamName[e.team]}`); break;
       case 'lost': app.ui.feed(`Beacon ${e.name} neutralised`); break;
-      case 'wave': app.hud.message(e.n ? `Raider wave ${e.n} incoming!` : 'Drones launched from the Leviathan!', '#ff8a80', 3); break;
-      case 'phase': app.hud.message(`THE LEVIATHAN ROARS: phase ${e.n}`, '#ff6a4a', 4); break;
+      case 'wave': app.hud.message(e.n ? `Raider wave ${e.n} incoming!` : `Drones launched from the ${w.boss ? w.boss.name : 'Leviathan'}!`, '#ff8a80', 3); break;
+      case 'phase': app.hud.message(w.boss && w.boss.cls === 'carrier' ? 'THE MATRIARCH SCRAMBLES HER HEAVY WING: phase 2' : `THE LEVIATHAN ROARS: phase ${e.n}`, '#ff6a4a', 4); break;
+      case 'aegis': app.hud.message(e.on ? 'AEGIS UP: sink drones to drop the shield' : 'AEGIS DOWN: strike the hull!', e.on ? '#7fd0ff' : '#ffd24a', 3); break;
       case 'dc': if (e.id === p.id) app.hud.message('Damage-control crew at work', '#a0e0a0'); break;
       case 'module': if (e.id === p.id) app.hud.message(e.what === 'rudder' ? 'RUDDER DISABLED: press C' : 'TURRET DISABLED: press C', '#ff9e6a'); break;
       case 'archit': if (e.id === p.id) app.hud.message('Tesla arc: steering disrupted!', '#7fd0ff'); break;
@@ -271,13 +299,16 @@ function frame(now) {
   const w = app.world, st = app.stage, state = app.state;
   if (!w) return;
   const p = w.player;
-  const run = state === 'play' || state === 'menu';
+  const run = state === 'play' || state === 'menu' || state === 'replay';
+  const sdt = state === 'replay' ? dt * app.replaySpeed : dt;
   if (run) {
-    app.acc += dt;
+    app.acc += sdt;
     let n = 0;
     if (state === 'play' && p) { app.controls.apply(p); computeAim(w, p, app.rig); }
-    while (app.acc >= DT && n < 6) { w.step(DT); app.acc -= DT; n++; }
-    if (n === 6) app.acc = 0;
+    const cap = state === 'replay' ? 24 : 6;
+    while (app.acc >= DT && n < cap) { w.step(DT); app.acc -= DT; n++; }
+    if (n === cap) app.acc = 0;
+    if (state === 'replay') replayTick(w);
   }
   if (state === 'dock') dockFrame(dt);
   else {
@@ -291,11 +322,14 @@ function frame(now) {
       for (const s of w.ships) { if (!s.alive) continue; const d = Math.hypot(s.x, s.z); if (d < bd) { bd = d; f = s; } }
       if (f) { app.rig.orbit(dt, f.x, f.y + 20, f.z, 420 + 60 * Math.sin(app.t * 0.1), app.t * 0.12, 0.18); }
     }
-    st.sync(w, run ? dt : 0, state === 'menu' ? -1 : p ? p.team : -1);
+    if (state === 'replay') replayCamera(dt, w, p);
+    st.sync(w, run ? sdt : 0, state === 'menu' || state === 'replay' ? -1 : p ? p.team : -1);
     onEvents(w); w.events.length = 0;
   }
   if (state === 'play' && p) {
     app.audio.update(p, true); app.touch.sync(p);
+    app.audio.setIntensity(combatIntensity(w, p));
+    if (app.tut && app.tut.update(w, p)) { app.audio.ribbon(); app.ui.coach(app.tut); }
     if (w.result && !app.over) { app.over = true; app.endT = 0; }
     if (!w.result && !p.alive) { app.endT += dt; if (app.endT > 3.5 && w.mode.id === 'domination') { w.result = { winner: 1, reason: 'Your flagship was downed' }; app.over = true; app.endT = 0; } }
     if (app.over) {
@@ -303,19 +337,75 @@ function frame(now) {
       if (app.endT > 2.8) { finish(w); }
     }
   } else if (state !== 'play') app.audio.update(null, false);
+  if (app.quality.fpsCap === 30 && (app.skip ^= 1) && state !== 'dock') { app.fpsMs = ms; return; }       // Battery saver: draw every other frame
   st.render();
+  if (app.showFps) { app.fpsAcc = (app.fpsAcc || 0) * 0.9 + ms * 0.1; $('fps').textContent = `${Math.round(1000 / Math.max(1, app.fpsAcc))} fps · ${app.qualityName()} · ${app.stage.renderer.info.render.calls} draws`; }
   if (state === 'play' || state === 'pause') app.hud.draw({ world: w, t: app.t, dt: state === 'play' ? dt : 0, spy: app.rig.spy, rig: app.rig, proj: app.projFn, aim: app.aim, sel: app.controls.sel, touch: isTouch });
   else app.hud.ctx.clearRect(0, 0, app.hud.w, app.hud.h);
 }
 
+/* 0..1: how hot the fight is, for the music. */
+function combatIntensity(w, p) {
+  let near = 1e9;
+  for (const e of w.ships) if (e.alive && e.team !== p.team && w.isSpotted(p.team, e)) near = Math.min(near, Math.hypot(e.x - p.x, e.z - p.z));
+  let k = near < 3200 ? Math.max(0, 1 - near / 3200) : 0;
+  if (w.boss && w.boss.alive) k = Math.max(k, 0.45 + 0.5 * (1 - w.boss.hp / w.boss.maxHp));
+  if (w.mode.id === 'training') k = 0.12;
+  return k;
+}
+
 function finish(w) {
-  app.state = 'result'; app.controls.enabled = false; app.touch.show(false);
+  app.state = 'result'; app.controls.enabled = false; app.touch.show(false); app.ui.coach(null);
   if (document.pointerLockElement) document.exitPointerLock();
   app.rig.setSpy(false); if (app.chase) stopChase();
-  const reward = w.reward(); app.save.award(reward, w);
   const win = w.result.winner === (w.player ? w.player.team : 0);
-  win ? app.audio.win() : app.audio.lose();
-  app.ui.result(w, reward);
+  win ? app.audio.win() : app.audio.lose(); app.audio.setIntensity(0);
+  const d = app.save.d;
+  if (w.mode.id === 'training') {                                  // the first completed flight pays a small purse; nothing else is recorded
+    const first = win && !d.tut;
+    const reward = { sov: first ? 150 : 0, xp: first ? 60 : 0 };
+    if (win) { d.tut = true; d.sov += reward.sov; d.xp += reward.xp; app.save.commit(); }
+    app.ui.result(w, reward, { training: true, first });
+    return;
+  }
+  const reward = w.reward(); app.save.award(reward, w);
+  if (app.rec) { app.lastRec = app.rec.finish(w); app.rec = null; }
+  let camp = null;
+  if (app.mission) { const ev = evaluate(app.mission, w); const grant = app.save.completeMission(app.mission, ev.stars); camp = { m: app.mission, ev, grant }; }
+  app.ui.result(w, reward, camp);
+}
+
+// ---------------- replay: the match is re-simulated from its recorded commands ----------------
+app.startReplay = function () {
+  const rec = app.lastRec; if (!rec) return;
+  app.audio.start(); app.ui.hideAll(); app.stage.exitDock(); app.stage.worldGroup.visible = true;
+  app.mission = null; app.tut = null;
+  app.world = createMatch(rec.mode, JSON.parse(JSON.stringify(rec.opts)));
+  app.world.autoClear = false; app.replay = new Replayer(rec).attach(app.world);
+  const th = app.world.theater;
+  app.stage.skin = rec.skin; app.stage.setTheater(th.id, th.storm ?? 0.3); app.audio.setScene(th.id);
+  app.stage.setWorld(app.world);
+  app.replayEnded = false; app.state = 'replay'; app.controls.enabled = false; app.touch.show(false); app.acc = 0; app.replaySpeed = 1; app.rpCam = 0; app.rpYaw = app.world.player.h + Math.PI * 0.8; app.rpPitch = 0.22; app.rpDist = 0;
+  $('ribbons').innerHTML = ''; $('feed').innerHTML = ''; app.hud.msgs.length = 0;
+  app.ui.replayBar(true);
+};
+function replayTick(w) {
+  if (w.result && !app.replayEnded) { app.replayEnded = true; app.ui.replayBar(true, true); }
+}
+function replayCamera(dt, w, p) {
+  const ships = w.ships; let f = p;
+  if (app.rpCam === 1) { let bd = 1e18; f = null; for (const s of ships) { if (!s.alive || (p && s.team === p.team)) continue; const d = p ? Math.hypot(s.x - p.x, s.z - p.z) : 0; const k = s.cls === 'colossus' || s.cls === 'carrier' ? -1 : d; if (k < bd) { bd = k; f = s; } } f = f || p; }
+  if (app.rpCam === 2) { app.rig.orbit(dt, 0, 420, 0, app.rpDist || 4200, app.rpYaw + app.t * 0.03, Math.max(0.3, app.rpPitch)); return; }
+  if (!f) return;
+  const L = CLASSES[f.cls].L;
+  app.rig.orbit(dt, f.x, f.y + 20, f.z, app.rpDist || L * 3.2 + 260, app.rpYaw + app.t * 0.02, app.rpPitch);
+}
+app.exitReplay = function () { app.replayEnded = false; app.ui.replayBar(false); app.world.hook = null; app.replay = null; attract(); };
+function replayKey(e) {
+  if (e.key === 'Escape') app.exitReplay();
+  else if (e.key === ' ') { app.replaySpeed = app.replaySpeed ? 0 : 1; app.ui.replayBar(true, app.replayEnded); e.preventDefault(); }
+  else if (e.key === 'c') { app.rpCam = (app.rpCam + 1) % 3; app.rpDist = 0; app.ui.replayBar(true, app.replayEnded); }
+  else if ('1234'.includes(e.key) && e.key.length === 1) { app.replaySpeed = [1, 2, 4, 8][+e.key - 1]; app.ui.replayBar(true, app.replayEnded); }
 }
 
 function dockFrame(dt) {

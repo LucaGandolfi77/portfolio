@@ -149,6 +149,23 @@ export const CLASSES = {
     pd: true, boss: true, turretScale: 1.9,
     cost: { sov: 0, xp: 0 }
   },
+  carrier: {
+    id: 'carrier', name: 'Halcyon Matriarch', klass: 'Carrier Class', role: 'Boss',
+    blurb: 'A 300 m flying hangar under three gasbags. Its Aegis field turns most shells aside while three or more drones fly: swat the swarm, then strike the hull.',
+    model: 'carrier_halcyon', knots: 14, hp: 20000,
+    L: 300, W: 100, H: 58,
+    accel: 0.035, yawLag: 3.8, maxTurn: 0.09, rudderTime: 8, climb: 12,
+    detect: 4000, range: 2700,
+    armor: { belt: 110, end: 70, deck: 70 },
+    barrels: 2, turrets: [{ z: 95, arc: 270, dir: 0 }, { z: 40, arc: 270, dir: 0 }, { z: -40, arc: 270, dir: 180 }, { z: -95, arc: 270, dir: 180 }],
+    reload: 11.0, shellSpeed: 560, spread: 0.0042,
+    he: { dmg: 340, fireCh: 0.4 }, ap: { dmg: 850, pen: 140 },
+    guns: { he: 'Thermite Carrier Rail', ap: 'AP Carrier Rail' },
+    special: null, utility: [],
+    look: { hull: 0.4, prop: 9, chim: [[0.46, -70], [-0.46, -70]], bridge: -20, tesla: null, gat: [[0.38, 70], [-0.38, 70]] },
+    pd: true, boss: true, turretScale: 1.7,
+    cost: { sov: 0, xp: 0 }
+  },
   zeppelin: {
     id: 'zeppelin', name: 'Bullion Zeppelin', klass: 'Treasury Class', role: 'Cargo',
     blurb: 'Gold-bullion cargo airship. Slow, huge and lightly armed.',
@@ -190,6 +207,8 @@ export const MODES = {
   domination: { id: 'domination', name: 'Sky Domination', blurb: '5v5. Hold the three Aether Beacons to 1,000 points, or break the enemy fleet.' },
   escort: { id: 'escort', name: 'Convoy Raid: Escort', blurb: 'Guard a gold-bullion zeppelin through the Rock Canyon against raider waves.' },
   intercept: { id: 'intercept', name: 'Convoy Raid: Intercept', blurb: 'Hunt the bullion zeppelin before it clears the canyon.' },
+  carrier: { id: 'carrier', name: 'Carrier Siege', blurb: 'Besiege the Halcyon Matriarch. Its Aegis field holds while three drones fly: break the swarm, then the hull.' },
+  training: { id: 'training', name: 'Training Flight', hidden: true, blurb: 'A calm flight over the clouds that teaches the controls.' },
   colossus: { id: 'colossus', name: 'Colossus Hunt', blurb: 'Five ships against the Brass Leviathan: six turrets, drone swarms, a ring-shaped Aether pulse. Put AP through its glowing core.' }
 };
 
@@ -206,3 +225,13 @@ export function stats(cls, up) {
     rangeMul: 1 + 0.08 * u.tesla
   };
 }
+
+/* Ship liveries: tints for the hull wood, the gasbag canvas and the trim (verdigris fins, rudder). The default keeps the model's own colours. */
+export const SKINS = [
+  { id: 'crown', name: 'Crown Standard', cost: 0, hull: null, canvas: null, trim: null },
+  { id: 'verdigris', name: 'Verdigris Corsair', cost: 450, hull: 0x1f5a54, canvas: 0xe6dcc0, trim: 0xd3a43c },
+  { id: 'midnight', name: 'Midnight Navy', cost: 600, hull: 0x1a2342, canvas: 0x9aa6bd, trim: 0x63d6ff },
+  { id: 'ivory', name: 'Ivory & Gold', cost: 800, hull: 0xe9e2cf, canvas: 0xfff7e0, trim: 0xd3a43c },
+  { id: 'ember', name: 'Ember Forge', cost: 900, hull: 0x1c1512, canvas: 0xe8873a, trim: 0xc0693a },
+  { id: 'aurora', name: 'Aurora Silk', cost: 1200, hull: 0x3b2a6b, canvas: 0xb6f0d6, trim: 0xff9ad5 }
+];

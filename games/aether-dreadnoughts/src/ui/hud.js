@@ -294,7 +294,7 @@ export class Hud {
   targetPanel(W, H, u, aim, p) {
     const e = aim.target, x = W / 2 - 110 * u, y = 62 * u, w = 220 * u, h = 52 * u;
     this.panel(x, y, w, h, 6);
-    this.label(`${e.name}  •  ${CLASSES[e.cls].klass}`, W / 2, y + 14 * u, 11 * u);
+    this.label(`${e.name}  •  ${e.brain && e.brain.P && !e.brain.drone && CLASSES[e.cls].role !== 'Boss' ? e.brain.P.name : CLASSES[e.cls].klass}`, W / 2, y + 14 * u, 11 * u);
     this.bar(x + 10, y + 26 * u, w - 20, 8 * u, e.hp / e.maxHp, e.team === p.team ? GREEN : RED);
     const dAlt = Math.round(e.y - p.y);
     this.label(`${Math.round(aim.dist)} m   ${dAlt >= 0 ? '+' : ''}${dAlt} m ${dAlt > 60 ? '▲' : dAlt < -60 ? '▼' : '='}   ${(aim.dist / CLASSES[p.cls].shellSpeed * 1.1).toFixed(1)} s`, W / 2, y + 43 * u, 10.5 * u);
@@ -310,6 +310,14 @@ export class Hud {
       this.label(`${Math.floor(s0)}`, x + 22, y + 28 * u, 13 * u, TEAM[0], 'left'); this.label(`${Math.floor(s1)}`, x + mw - 22, y + 28 * u, 13 * u, TEAM[1], 'right');
       w.beacons.forEach((b, i) => { const bx = x + mw / 2 + (i - 1) * 26; c.fillStyle = b.owner >= 0 ? TEAM[b.owner] : '#b59a55'; c.beginPath(); c.arc(bx, y + 17 * u, 10 * u, 0, 6.3); c.fill(); this.label(b.name, bx, y + 17 * u, 11 * u, '#fff'); if (b.owner < 0 && b.progress) { c.strokeStyle = TEAM[b.progress > 0 ? 0 : 1]; c.lineWidth = 3; c.beginPath(); c.arc(bx, y + 17 * u, 12 * u, -1.57, -1.57 + 6.28 * Math.abs(b.progress)); c.stroke(); } });
       this.label(`${p5(w.teamAlive(0))} v ${p5(w.teamAlive(1))}`, x + mw / 2, y + 36 * u, 10 * u);
+    } else if (mode === 'carrier') {
+      const b = w.boss, f = Math.max(0, b.hp / b.maxHp), drones = Math.max(0, w.teamAlive(1) - 1);
+      this.label('SIEGE THE HALCYON MATRIARCH', x + mw / 2, y + 11 * u, 11 * u);
+      this.bar(x + 14, y + 20 * u, mw - 28, 9 * u, f, b.aegis > 0 ? '#5aa9d8' : '#d8503c');
+      this.label(b.alive ? (b.aegis > 0 ? `AEGIS UP: ${drones} drones (sink ${Math.max(1, drones - 2)} to drop it)  ·  hull ${Math.round(f * 100)}%` : `AEGIS DOWN: strike the hull!  ·  ${Math.round(f * 100)}%`) : 'THE MATRIARCH IS DOWN', x + mw / 2, y + 38 * u, 10 * u, b.alive ? (b.aegis > 0 ? '#2d6f99' : '#a3262a') : '#3d8f4f');
+    } else if (mode === 'training') {
+      this.label('TRAINING FLIGHT', x + mw / 2, y + 16 * u, 12 * u);
+      this.label(w.target.alive ? 'Follow the coach: sink the Target Skiff' : 'TARGET SUNK', x + mw / 2, y + 34 * u, 10 * u, w.target.alive ? INK : '#3d8f4f');
     } else if (mode === 'colossus') {
       const b = w.boss, f = Math.max(0, b.hp / b.maxHp);
       this.label('SLAY THE BRASS LEVIATHAN', x + mw / 2, y + 11 * u, 11 * u);
