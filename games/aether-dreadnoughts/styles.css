@@ -76,7 +76,7 @@ button{font-family:var(--serif);cursor:pointer}
 
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none;touch-action:none}
 #touch>*{pointer-events:auto;touch-action:none;user-select:none}
-.t-rudder{position:absolute;left:calc(14px + var(--safe-l));bottom:calc(14px + var(--safe-b));width:min(34vw,240px);height:64px;border-radius:32px;background:rgba(27,20,16,.62);border:2px solid var(--brass);display:flex;align-items:flex-end;justify-content:center}
+.t-rudder{position:absolute;left:calc(14px + var(--safe-l));bottom:calc(14px + var(--safe-b));width:min(30vw,220px);height:56px;border-radius:32px;background:rgba(27,20,16,.62);border:2px solid var(--brass);display:flex;align-items:flex-end;justify-content:center}
 .t-rudder span,.t-lever span{position:absolute;bottom:-1px;font-size:.62rem;color:var(--parch-d);pointer-events:none}
 .t-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2d27a,#9b7424);border:2px solid #5a4416;transition:left .12s}
 .t-lever{position:absolute;right:calc(14px + var(--safe-r));bottom:calc(14px + var(--safe-b));width:54px;height:min(44vh,230px);border-radius:14px;background:rgba(27,20,16,.62);border:2px solid var(--brass)}
@@ -85,7 +85,7 @@ button{font-family:var(--serif);cursor:pointer}
 .t-handle{position:absolute;left:3px;right:3px;height:22px;bottom:23.5%;margin-bottom:-11px;border-radius:6px;background:linear-gradient(#f2d27a,#9b7424);border:2px solid #5a4416}
 .t-alt{position:absolute;right:calc(84px + var(--safe-r));bottom:calc(16px + var(--safe-b));display:flex;flex-direction:column;gap:8px}
 .t-alt button,.t-fire button{background:rgba(27,20,16,.7);color:var(--parch);border:2px solid var(--brass);border-radius:50%;width:52px;height:52px;font-size:1.1rem}
-.t-fire{position:absolute;right:calc(150px + var(--safe-r));bottom:calc(14px + var(--safe-b));width:210px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center}
+.t-fire{position:absolute;right:calc(160px + var(--safe-r));bottom:calc(14px + var(--safe-b));width:210px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center}
 .t-fire .big{width:62px;height:62px;font-weight:700;font-size:1.2rem;line-height:1}.t-fire .big small{display:block;font-size:.5rem;font-weight:400}.t-fire .sp{border-color:#63d6ff}
 .t-fire .small{width:42px;height:42px;font-size:.9rem}
 @media (max-height:480px){.t-lever{height:44vh}.t-fire .big{width:54px;height:54px}}

@@ -105,6 +105,7 @@ export function stepShip(w, s, dt) {
   if (s.vent > 0) { s.vent -= dt; s.pressure -= 36 * dt; }
   if (t - s.lastFire > 2.5 && s.overdrive <= 0) s.pressure -= (2.2 + 0.02 * s.pressure) * s.st.coolMul * dt;
   if (s.pressure < 0) s.pressure = 0;
+  if (s.pressure >= 100 && s.stall <= 0) addPressure(w, s, 0);
   s.redline = s.pressure >= REDLINE && s.pressure < 100;
 
   // --- fires

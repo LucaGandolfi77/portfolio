@@ -22,7 +22,7 @@ const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in wind
 
 const app = {
   version: VERSION, state: 'boot', world: null, save: new Save(), audio: new Audio(), assets: new AssetManager(), quality: new Quality(isTouch ? 1 : 2),
-  aim: { target: null, dist: 0 }, mode: null, acc: 0, last: 0, endT: 0, prevRedline: false, dock: null, ribbonT: 0, over: false, t: 0
+  aim: { target: null, dist: 0 }, ev: {}, mode: null, acc: 0, last: 0, endT: 0, prevRedline: false, dock: null, ribbonT: 0, over: false, t: 0
 };
 window.__aether = app;       // handy for tests and debugging
 app.audio.muted = !!app.save.d.mute;
@@ -87,7 +87,7 @@ app.startMatch = function (mode) {
   app.controls.sel = 1; app.controls.rudderLock = 0; app.controls.enabled = true; app.controls.fireHeld = false;
   app.ui.hideAll(); app.state = 'play'; app.endT = 0; app.over = false; app.acc = 0; app.prevRedline = false;
   $('ribbons').innerHTML = ''; $('feed').innerHTML = '';
-  app.touch.show(isTouch);
+  app.touch.show(isTouch); app.touch.configure(p.cls);
   app.hud.msgs.length = 0;
   app.hud.message(mode === 'domination' ? 'SKY DOMINATION: capture beacons A, B and C' : mode === 'escort' ? 'ESCORT: keep the Bullion Zeppelin alive' : 'INTERCEPT: sink the Bullion Zeppelin', '#ffd24a', 4);
   if (!isTouch && !document.pointerLockElement) app.ui.toast('Click the view to capture the mouse · H for controls');
@@ -187,6 +187,7 @@ function computeAim(w, p, rig) {
   let t = 2600;
   if (best) { t = bt; info.target = best; } else if (fy < -0.01) t = Math.max(500, Math.min(t, (CLOUD_TOP - oy) / fy));
   p.aim.x = ox + fx * t; p.aim.y = oy + fy * t; p.aim.z = oz + fz * t; p.aim.id = best ? best.id : 0;
+  if (best) p.aim.y = Math.max(best.y - best.H * 0.3, Math.min(best.y + best.H * 0.4, p.aim.y));   // light vertical aim assist on a locked hull
   info.dist = Math.hypot(p.aim.x - p.x, p.aim.z - p.z, (p.aim.y - p.y) * 0.5);
   if (best) info.dist = Math.hypot(best.x - p.x, best.z - p.z, best.y - p.y);
 }
@@ -199,6 +200,7 @@ function onEvents(w) {
     const e = ev[i];
     if (e.x !== undefined) { const d = Math.hypot(e.x - cam.x, e.z - cam.z, e.y - cam.y); app.audio.event(e, Math.max(0, 1 - d / 4200), p && e.id === p.id); }
     else app.audio.event(e, 1, false);
+    if (e.owner === (p && p.id) || e.id === (p && p.id)) { const k = e.t + (e.kind ? ':' + e.kind : '') + (e.owner === p.id ? '>' : '<'); app.ev[k] = (app.ev[k] || 0) + 1; }
     if (!p) continue;
     switch (e.t) {
       case 'hit':

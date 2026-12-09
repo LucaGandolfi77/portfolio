@@ -18,6 +18,10 @@ export class Touch {
     this.bind();
   }
   show(on) { this.root.hidden = !on; }
+  configure(cls) {
+    const has = { sp: cls !== 'dread' && cls !== 'zeppelin', b: cls === 'skiff' };
+    this.root.querySelector('.sp').hidden = !has.sp; this.root.querySelector('#t-b').hidden = !has.b;
+  }
   bind() {
     const r = this.rudder, ctl = this.ctl;
     const setR = e => { const b = r.getBoundingClientRect(); const v = Math.max(-1, Math.min(1, ((e.clientX - b.left) / b.width - 0.5) * 2.2)); ctl.touchRudder = v; this.knob.style.left = `${50 + v * 40}%`; };

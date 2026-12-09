@@ -1,0 +1,49 @@
+# AETHER // DREADNOUGHTS
+
+A Victorian steampunk / Tesla-punk sky-naval combat game (3D PWA, English, offline-first). Brass-and-iron airships fight above a sea of clouds.
+A genre-level homage to naval-combat games (heavy inertia, broadsides, armour angling, citadel hits); every name, ship and asset is original.
+
+## Play
+- **Sky Domination** – 5v5 against AI captains. Hold beacons A/B/C to 1,000 points or sink the enemy fleet.
+- **Convoy Raid: Escort / Intercept** – solo, through a canyon of floating rocks, around a gold-bullion zeppelin.
+- **Drydock** – interactive 3D scene: spend Brass Sovereigns and Aether XP on ships, Boiler / Turret / Tesla-coil upgrades and brass figureheads (saved in `localStorage`).
+
+Controls (press **H** in game): `W/S` telegraph (6 steps), `A/D` `Q/E` rudder, `R/F` altitude tiers, mouse look + click/Space fire,
+`Shift` spyglass, `1/2/3` HE · AP · torpedoes/Tesla Arc, `C` damage control, `V` vent, `G` class ability, `B` overdrive, `M` mute, `F9` hot-reload models.
+Touch: virtual rudder, throttle lever, altitude buttons, fire buttons, spyglass.
+
+## Ship classes
+| Class | Speed | Notes |
+|---|---|---|
+| Aether Skiff "Hornet" | 45 kn | flak, Sky-Torpedoes (fly along an altitude band), Steam-Cloud Shroud, Boiler Overdrive |
+| Tesla Cruiser "Volta" | 34 kn | incendiary flak, AP brass, chaining Tesla Arc (jams steering), Aether Radar |
+| Sky-Dreadnought "Sovereign" | 24 kn | triple 400mm Steam-Rail cannons, Gatling point defence, Emergency Hull Patching |
+
+## Layout
+```
+src/sim/      physics, ballistics, armour, boiler, AI, modes: pure JS, fixed 1/60 step, seeded RNG, no DOM (tested in Node)
+src/render/   three.js stage, GLSL cloud sea + sky, particles, ship views, AssetManager, camera rig, quality scaler
+src/ui/       HUD canvas, minimap, DOM screens, keyboard/mouse and touch input
+src/audio/    Web Audio synthesis (no sample files)
+assets/models/{airships,turrets,islands}/*.glb   built by blender/*.py
+blender/      headless Blender scripts (common.py = PBR palette + hardpoint helpers)
+scripts/      build-models.mjs (build + budgets), gen-sw.mjs (service-worker asset list), e2e.mjs (Playwright)
+test/         node --test suites
+```
+
+### Models and hardpoints
+`AssetManager` loads `skiff_corsair`, `cruiser_tesla`, `dreadnought_sovereign`, turrets (`turret_flak/twin/triple`, `tesla_coil`, `gatling`) and islands
+(`island_a/b/c`). Every model has a **procedural fallback**, so the game runs with no glb at all. Hardpoint nodes inside the ship models:
+`mount_turret_N`, `mount_tesla_1`, `mount_gatling_N`, `chimney_N`, `figurehead_1`, `propeller_left`, `propeller_right` (the game spins the propeller empties).
+Overwrite a glb and press **F9** (or call `__aether.assets.reload()`) to hot-swap it.
+
+```bash
+node games/aether-dreadnoughts/scripts/build-models.mjs     # Blender (set BLENDER=...) + triangle/size/hardpoint budgets
+node games/aether-dreadnoughts/scripts/build-models.mjs --check   # budgets only
+node games/aether-dreadnoughts/scripts/gen-sw.mjs          # refresh sw.js ASSETS after adding files
+node --test games/aether-dreadnoughts/test/*.test.mjs
+PLAYWRIGHT=/path/to/playwright/index.mjs node games/aether-dreadnoughts/scripts/e2e.mjs
+```
+
+## Offline
+Everything is same-origin and precached by `sw.js` (cache `aether-dreadnoughts--<version>--<build>`); no CDN. three.js is vendored in `vendor/`.

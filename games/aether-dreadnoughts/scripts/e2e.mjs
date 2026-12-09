@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+/* Browser checks with Playwright (headless Chromium + SwiftShader WebGL): boot, sail, shoot, citadel, redline, spyglass,
+ * a full match, the drydock, convoy modes, offline reload and a mobile viewport. Screenshots go to $OUT (default /tmp/aether-e2e).
+ *   PLAYWRIGHT=/path/to/playwright/index.mjs node games/aether-dreadnoughts/scripts/e2e.mjs
+ * Playwright is not a dependency of this repo's game; tools/quality/node_modules has it. */
+import { createServer } from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const pw = process.env.PLAYWRIGHT || path.join(root, 'tools/quality/node_modules/playwright/index.mjs');
+const { chromium } = await import(pw);
+const OUT = process.env.OUT || '/tmp/aether-e2e';
+fs.mkdirSync(OUT, { recursive: true });
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.glb': 'model/gltf-binary' };
+const srv = createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(root, p);
+  if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+}).listen(0);
+const port = srv.address().port;
+const URL0 = `http://localhost:${port}/games/aether-dreadnoughts/index.html`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+const ok = (name, cond, extra = '') => { results.push([name, !!cond]); console.log(`${cond ? 'PASS' : 'FAIL'}  ${name} ${extra}`); };
+const RICH = { v: 1, sov: 9000, xp: 5000, owned: { skiff: true, cruiser: true, dread: true }, up: { boiler: 1, turrets: 1, tesla: 1 }, heads: { none: true, eagle: true }, head: 'eagle', ship: 'dread', rec: { matches: 0, wins: 0, kills: 0, damage: 0, citadels: 0, bestScore: 0 }, mute: true };
+
+async function open(ctxOpts = {}, query = '') {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...ctxOpts });
+  await ctx.addInitScript(s => { if (!localStorage.getItem('aether-dreadnoughts:v1')) localStorage.setItem('aether-dreadnoughts:v1', s); }, JSON.stringify(RICH));
+  const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(URL0 + query); await page.waitForFunction(() => window.__aether && window.__aether.state, null, { timeout: 30000 });
+  return { ctx, page, errors };
+}
+const shot = (page, n) => page.screenshot({ path: path.join(OUT, n + '.png') });
+
+// 1. boot + menu
+{
+  const { ctx, page, errors } = await open();
+  await page.waitForTimeout(1500); await shot(page, '01-menu');
+  ok('boots to the menu with all 11 .glb models', await page.evaluate(() => __aether.state === 'menu' && __aether.assets.glbCount() === 11));
+  ok('no page errors on boot', errors.length === 0, errors.join('|'));
+
+  // 2. sail
+  await page.evaluate(() => __aether.startMatch('domination')); await page.waitForTimeout(800);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('w');
+  await page.keyboard.down('d'); await page.waitForTimeout(2500); await page.keyboard.up('d');
+  const sail = await page.evaluate(() => { const p = __aether.world.player; return { speed: p.speed, h: p.h, rudder: p.rudder, roll: p.roll, cls: p.cls }; });
+  ok('sails: speed up, rudder shifted, ship banked', sail.speed > 3 && sail.h < 0 && sail.rudder > 0.2 && sail.roll > 0, JSON.stringify(sail));
+  await shot(page, '02-sail');
+
+  // 3. shoot and hit: put an enemy broadside ahead
+  const setup = () => page.evaluate(() => {
+    const w = __aether.world, p = w.player, e = w.ships.find(s => s.team === 1 && s.cls === 'cruiser') || w.ships.find(s => s.team === 1);
+    p.x = 0; p.z = 0; p.y = 460; p.h = 0; p.speed = 0; p.throttleIdx = 1; p.rudder = p.rudderCmd = 0;
+    e.x = 700; e.z = 900; e.y = 460; e.h = Math.PI / 2; e.speed = 0; e.throttleIdx = 1; e.hp = e.maxHp; e.brain = null;
+    for (const s of w.ships) if (s !== p && s !== e) { s.x = 3000; s.z = -3000 - s.id * 50; s.brain = null; }
+    w.islands.length = 0; w.updateVisibility(); __aether.rig.yaw = Math.atan2(e.x - p.x, e.z - p.z); __aether.rig.pitch = 0.0;
+    return e.id;
+  });
+  const eid = await setup(); await page.waitForTimeout(600);
+  await page.keyboard.press('2');
+  const before = await page.evaluate(() => __aether.state);
+  for (let i = 0; i < 4; i++) {
+    await page.evaluate(() => { const w = __aether.world, p = w.player, e = w.ships.find(s => s.team === 1 && s.alive && s.speed === 0); if (e) { __aether.rig.yaw = Math.atan2(e.x - p.x, e.z - p.z); p.reload[0] = 0; } });
+    await page.keyboard.down(' '); await page.waitForTimeout(300); await page.keyboard.up(' '); await page.waitForTimeout(1800);
+  }
+  await shot(page, '03-broadside');
+  const evs = await page.evaluate(() => JSON.stringify(__aether.ev));
+  ok('fires shells and scores hits', /hit:/.test(evs) && /shot/.test(evs), evs);
+  await ctx.close();
+}
+
+// 4. citadel, redline, spyglass, full match, result
+{
+  const { ctx, page, errors } = await open();
+  await page.evaluate(() => __aether.startMatch('domination')); await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const w = __aether.world, p = w.player, e = w.ships.find(s => s.team === 1);
+    p.x = -1500; p.z = -300; p.y = 460; p.h = 0; p.speed = 0; p.throttleIdx = 1; p.ord = 'ap';
+    e.x = -1500 + 600; e.z = -300 + 500; e.y = 460; e.h = Math.PI / 2; e.speed = 0; e.throttleIdx = 1; e.brain = null; e.hp = e.maxHp = 99999;
+    for (const s of w.ships) if (s !== p && s !== e) { s.x = 3000; s.z = 3000; s.brain = null; }
+    w.islands.length = 0; w.updateVisibility(); window.__e = e;
+  });
+  await page.keyboard.press('2'); await page.keyboard.down('Shift'); await page.waitForTimeout(700);
+  let hits = 0;
+  for (let i = 0; i < 10 && !hits; i++) {
+    await page.evaluate(() => { const w = __aether.world, p = w.player, e = window.__e; __aether.rig.yaw = Math.atan2(e.x - p.x, e.z - p.z); __aether.rig.pitch = 0; p.reload[0] = 0; p.pressure = 0; p.stall = 0; });
+    await page.keyboard.down(' '); await page.waitForTimeout(250); await page.keyboard.up(' '); await page.waitForTimeout(1500);
+    if (i === 1) await shot(page, '04-spyglass');
+    hits = await page.evaluate(() => (__aether.ev['hit:citadel>'] || 0));
+  }
+  await page.keyboard.up('Shift');
+  const ev = await page.evaluate(() => JSON.stringify(__aether.ev));
+  ok('AP shell lands an Aether Core (citadel) hit', hits > 0, ev);
+  await shot(page, '05-citadel');
+  await page.evaluate(() => { const p = __aether.world.player; p.pressure = 85; p.lastFire = __aether.world.time; });
+  await page.waitForTimeout(600); await shot(page, '06-redline');
+  ok('Redline engages at 80-99%', await page.evaluate(() => __aether.world.player.redline));
+  await page.evaluate(() => { const p = __aether.world.player; p.pressure = 100.5; p.stall = 0; p.lastFire = __aether.world.time; });
+  await page.waitForTimeout(500);
+  ok('Valve blowout stalls the engine at 100%', await page.evaluate(() => __aether.world.player.stall > 0));
+  // full match to the result screen
+  await page.evaluate(() => { const w = __aether.world; w.score[0] = 1000; w.ships.forEach(s => { if (s.team === 1) s.x = -4000; }); });
+  await page.waitForFunction(() => __aether.state === 'result', null, { timeout: 30000 }).catch(() => {});
+  ok('match ends in victory and shows the result screen', await page.evaluate(() => __aether.state === 'result' && !!document.querySelector('#overlay h2')));
+  await shot(page, '07-result');
+  ok('rewards were saved', await page.evaluate(() => JSON.parse(localStorage.getItem('aether-dreadnoughts:v1')).rec.matches === 1));
+  ok('no page errors in combat', errors.length === 0, errors.join('|'));
+  await ctx.close();
+}
+
+// 5. whole match played by AI, driven in page, rendered normally
+{
+  const { ctx, page } = await open();
+  await page.evaluate(() => __aether.startMatch('domination')); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const w = __aether.world; let n = 0; w.player.brain = null; while (!w.result && n++ < 60 * 1200) { w.step(); w.events.length = 0; } return { res: w.result, t: w.time }; });
+  ok('a full 5v5 Sky Domination match runs to completion', !!r.res, JSON.stringify(r));
+  await ctx.close();
+}
+
+// 6. drydock + persistence
+{
+  const { ctx, page } = await open({}, '?dock=1');
+  await page.waitForTimeout(1500);
+  const sov = await page.evaluate(() => JSON.parse(localStorage.getItem('aether-dreadnoughts:v1')).sov);
+  await page.click('[data-buy=boiler]'); await page.waitForTimeout(300);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('aether-dreadnoughts:v1')));
+  ok('drydock upgrade spends sovereigns and persists', after.sov < sov && after.up.boiler === 2, `${sov} -> ${after.sov}`);
+  await page.mouse.click(640, 330); await page.waitForTimeout(400);
+  await shot(page, '08-drydock');
+  await ctx.close();
+}
+
+// 7. convoy modes
+for (const mode of ['escort', 'intercept']) {
+  const { ctx, page, errors } = await open();
+  await page.evaluate(m => __aether.startMatch(m), mode); await page.waitForTimeout(2500);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('w');
+  await page.waitForTimeout(2500); await shot(page, '09-' + mode);
+  ok(`${mode} mode runs`, await page.evaluate(() => __aether.state === 'play' && !!__aether.world.cargo), errors.join('|'));
+  const end = await page.evaluate(() => { const w = __aether.world; let n = 0; w.player.brain = null; w.player.speed = 0; while (!w.result && n++ < 60 * 800) { w.step(); w.events.length = 0; } return w.result; });
+  ok(`${mode} mode resolves`, !!end, JSON.stringify(end));
+  await ctx.close();
+}
+
+// 8. offline reload
+{
+  const { ctx, page } = await open();
+  await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 15000 });
+  await page.waitForTimeout(4000);
+  await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => window.__aether && window.__aether.state, null, { timeout: 20000 }).catch(() => {});
+  ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 11));
+  await ctx.close();
+}
+
+// 9. mobile viewport with touch controls
+{
+  const { ctx, page } = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  await page.evaluate(() => __aether.startMatch('domination')); await page.waitForTimeout(1500);
+  ok('touch controls are shown on mobile', await page.evaluate(() => !document.getElementById('touch').hidden));
+  const box = await page.locator('#t-lever').boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + 8); await page.waitForTimeout(300);
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + 8);
+  await page.waitForTimeout(2500);
+  ok('throttle lever drives the ship', await page.evaluate(() => __aether.world.player.throttleIdx === 5 && __aether.world.player.speed > 1));
+  const f = await page.locator('[data-f="0"]').boundingBox();
+  await page.touchscreen.tap(f.x + 10, f.y + 10);
+  await shot(page, '10-mobile'); await ctx.close();
+}
+
+console.log(`\n${results.filter(r => r[1]).length}/${results.length} passed; screenshots in ${OUT}`);
+await browser.close(); srv.close();
+process.exit(results.every(r => r[1]) ? 0 : 1);

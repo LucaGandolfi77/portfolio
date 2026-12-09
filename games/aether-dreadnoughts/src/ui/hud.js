@@ -242,7 +242,7 @@ export class Hud {
     const u = Math.max(0.62, Math.min(1.25, Math.min(W / 1280, H / 720)));
     const touch = st.touch;
     // minimap
-    const R = 96 * u;
+    const R = (touch ? 58 : 96) * u;
     this.minimap(R + 18, R + 18 + 4, R, w, p, t);
     // score / objective
     this.scoreBar(W, u, st, w);
@@ -260,10 +260,10 @@ export class Hud {
       this.ordnance(W - 290 * u - 14, H - 60 * u - 70 * u, 290 * u, p, st.sel, 56 * u);
       this.utilities(W - 290 * u - 14, H - 56 * u - 10, p, 50 * u);
     } else {
-      const sz = 0.85;
-      this.boiler(W * 0.5 - 70, H - 66, 52, p, t); this.rudder(W * 0.5 + 40, H - 58, 44, p);
-      this.silhouette(14, H - 140, 86, 128, p, t); this.altitude(W - 70, 70, 58, 150, p);
-      this.telegraph(W * 0.5 + 100, H - 140, 70, 128, p);
+      // compact touch layout: the thumbs own the bottom of the screen
+      this.boiler(W / 2 - 46, 118, 36, p, t); this.rudder(W / 2 + 34, 114, 30, p);
+      this.silhouette(10, 2 * R + 34, 64, 92, p, t); this.altitude(W - 160, 70, 52, 132, p);
+      this.ordnance(W / 2 - 150, 58, 300, p, st.sel, 40);
     }
     // ephemeral messages
     for (let i = this.msgs.length - 1; i >= 0; i--) {
