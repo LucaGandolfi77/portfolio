@@ -13,20 +13,44 @@ import math
 def gun_turret(name, barrels, size, length):
     r = root(name)
     b = Piece(name + "_base")
-    b.cyl((0, 0, 0), (0, size * 0.42, 0), size * 0.62, "iron", 12)
-    b.cyl((0, size * 0.42, 0), (0, size * 0.5, 0), size * 0.66, "brass", 12)
-    b.box((0, size * 0.78, size * 0.1), (size * (0.5 + 0.28 * barrels), size * 0.5, size * 0.95), "iron", taper=0.8)
-    b.box((0, size * 1.06, size * 0.1), (size * (0.54 + 0.28 * barrels), size * 0.06, size * 0.99), "brass", taper=0.8)
+    # rotating barbette skirt and roller ring
+    b.cyl((0, 0, 0), (0, size * 0.42, 0), size * 0.62, "iron", 18, size * 0.6)
+    b.torus((0, size * 0.1, 0), size * 0.62, size * 0.05, "brass", axis=(0, 1, 0), segs=20, sides=4)
+    b.cyl((0, size * 0.42, 0), (0, size * 0.5, 0), size * 0.68, "brass", 18, size * 0.64)
+    # armoured house: sloped front, chamfered roof, side plates with rivets
+    wd = size * (0.5 + 0.28 * barrels)
+    b.box((0, size * 0.78, size * 0.1), (wd, size * 0.5, size * 0.95), "iron", taper=0.8)
+    b.box((0, size * 1.04, size * 0.08), (wd * 0.92, size * 0.08, size * 0.82), "iron", taper=0.82)
+    b.box((0, size * 1.1, size * 0.1), (wd * 0.96, size * 0.05, size * 0.96), "brass", taper=0.8)
+    for sd in (-1, 1):
+        b.box((sd * wd * 0.505, size * 0.78, size * 0.08), (size * 0.05, size * 0.4, size * 0.7), "brass")
+        for i in range(4):
+            for dy in (-1, 1):
+                b.box((sd * wd * 0.53, size * 0.78 + dy * size * 0.17, size * (-0.2 + i * 0.2)), (size * 0.05, size * 0.05, size * 0.05), "brass")
+    # sighting hood, rangefinder, roof hatch, vent
+    b.box((0, size * 1.22, -size * 0.12), (size * 0.34, size * 0.18, size * 0.3), "iron")
+    b.box((0, size * 1.24, -size * 0.12 + size * 0.16), (size * 0.24, size * 0.05, size * 0.02), "lamp")
+    b.cyl((-wd * 0.52, size * 1.18, -size * 0.28), (wd * 0.52, size * 1.18, -size * 0.28), size * 0.04, "brass", 6)
+    for sd in (-1, 1):
+        b.ellipsoid((sd * wd * 0.54, size * 1.18, -size * 0.28), (size * 0.07, size * 0.07, size * 0.07), "glass", lat=4, lon=6)
+    b.cyl((wd * 0.25, size * 1.1, -size * 0.3), (wd * 0.25, size * 1.18, -size * 0.3), size * 0.1, "brass", 8)
+    b.cyl((-wd * 0.3, size * 1.1, -size * 0.35), (-wd * 0.3, size * 1.3, -size * 0.35), size * 0.045, "iron", 6, size * 0.06)
     b.cyl((0, size * 0.5, -size * 0.45), (0, size * 0.62, -size * 0.45), size * 0.1, "glow", 6)
     b.build(parent=r, name="base")
     pivot = empty("barrels", (0, size * 0.8, size * 0.55), r)
     g = Piece(name + "_gun")
     for k in range(barrels):
         x = (k - (barrels - 1) / 2) * size * 0.34
-        g.cyl((x, 0, 0), (x, 0, length), size * 0.085, "iron", 8, size * 0.075)
-        g.cyl((x, 0, length * 0.55), (x, 0, length * 0.66), size * 0.12, "brass", 8)
-        g.cyl((x, 0, length), (x, 0, length + size * 0.12), size * 0.1, "brass", 8, size * 0.09)
+        g.cyl((x, 0, 0), (x, 0, length), size * 0.085, "iron", 12, size * 0.072)
+        g.cyl((x, 0, length * 0.12), (x, 0, length * 0.28), size * 0.115, "brass", 12)
+        g.cyl((x, 0, length * 0.55), (x, 0, length * 0.66), size * 0.12, "brass", 12)
+        g.cyl((x, 0, length * 0.8), (x, 0, length * 0.84), size * 0.095, "brass", 12)
+        g.cyl((x, 0, length * 0.96), (x, 0, length + size * 0.16), size * 0.115, "brass", 10, size * 0.1)
+        g.cyl((x, 0, length + size * 0.16), (x, 0, length + size * 0.17), size * 0.05, "iron", 8)
+    for sd in (-1, 1):
+        g.cyl((sd * size * (0.15 + 0.17 * barrels), 0, size * 0.05), (sd * size * (0.27 + 0.17 * barrels), 0, size * 0.05), size * 0.17, "brass", 10)
     g.box((0, 0, 0), (size * (0.3 + 0.3 * barrels), size * 0.34, size * 0.4), "brass")
+    g.box((0, size * 0.18, -size * 0.1), (size * (0.2 + 0.3 * barrels), size * 0.05, size * 0.2), "iron")
     g.build(parent=pivot, name="barrels_mesh")
     return r
 
@@ -34,11 +58,15 @@ def gun_turret(name, barrels, size, length):
 def tesla_coil():
     r = root("tesla_coil")
     p = Piece("tesla_base")
-    p.cyl((0, 0, 0), (0, 1.0, 0), 3.2, "iron", 12)
+    p.cyl((0, 0, 0), (0, 1.0, 0), 3.2, "iron", 18)
     p.cyl((0, 1.0, 0), (0, 9.0, 0), 1.2, "copper", 10, 0.8)
-    for i in range(5):
-        y = 2.0 + i * 1.4
-        p.torus((0, y, 0), 1.9 - i * 0.22, 0.22, "copper" if i % 2 else "brass", axis=(0, 1, 0), segs=16, sides=5)
+    for i in range(8):
+        y = 1.8 + i * 0.95
+        p.torus((0, y, 0), 1.95 - i * 0.14, 0.2, "copper" if i % 2 else "brass", axis=(0, 1, 0), segs=22, sides=5)
+    p.cyl((0, 0.9, 0), (0, 1.5, 0), 3.5, "brass", 18, 3.3)
+    for k in range(6):
+        a = k / 6 * TAU
+        p.cyl((math.cos(a) * 3.0, 1.0, math.sin(a) * 3.0), (math.cos(a) * 3.3, 0.2, math.sin(a) * 3.3), 0.22, "iron", 5)
     p.ellipsoid((0, 10.2, 0), (1.9, 1.5, 1.9), "brass", lat=7, lon=12)
     p.ellipsoid((0, 10.2, 0), (1.2, 1.0, 1.2), "glow", lat=6, lon=10)
     for k in range(4):

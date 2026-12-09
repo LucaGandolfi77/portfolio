@@ -32,7 +32,7 @@ async function open(ctxOpts = {}, query = '') {
   await ctx.addInitScript(s => { if (!localStorage.getItem('aether-dreadnoughts:v1')) localStorage.setItem('aether-dreadnoughts:v1', s); }, JSON.stringify(RICH));
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(URL0 + query); await page.waitForFunction(() => window.__aether && window.__aether.state, null, { timeout: 30000 });
+  await page.goto(URL0 + query); await page.waitForFunction(() => window.__aether && window.__aether.rig && window.__aether.state !== 'boot', null, { timeout: 30000 });
   return { ctx, page, errors };
 }
 const shot = (page, n) => page.screenshot({ path: path.join(OUT, n + '.png') });
@@ -47,7 +47,7 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, n + '.png') });
   // 2. sail
   await page.evaluate(() => __aether.startMatch('domination')); await page.waitForTimeout(800);
   for (let i = 0; i < 4; i++) await page.keyboard.press('w');
-  await page.keyboard.down('d'); await page.waitForTimeout(2500); await page.keyboard.up('d');
+  await page.keyboard.down('d'); await page.waitForFunction(() => __aether.world.player.rudder > 0.25 && __aether.world.player.speed > 3, null, { timeout: 20000 }).catch(() => {}); await page.keyboard.up('d');   // sim time, not wall time: SwiftShader frame rate varies
   const sail = await page.evaluate(() => { const p = __aether.world.player; return { speed: p.speed, h: p.h, rudder: p.rudder, roll: p.roll, cls: p.cls }; });
   ok('sails: speed up, rudder shifted, ship banked', sail.speed > 3 && sail.h < 0 && sail.rudder > 0.2 && sail.roll > 0, JSON.stringify(sail));
   await shot(page, '02-sail');
@@ -152,7 +152,7 @@ for (const mode of ['escort', 'intercept']) {
   const { ctx, page } = await open();
   await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 15000 });
   await page.waitForTimeout(4000);
-  await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => window.__aether && window.__aether.state, null, { timeout: 20000 }).catch(() => {});
+  await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => window.__aether && window.__aether.rig && window.__aether.state !== 'boot', null, { timeout: 20000 }).catch(() => {});
   ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 11));
   await ctx.close();
 }

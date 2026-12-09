@@ -12,16 +12,16 @@ import bpy
 from common import Piece, empty, root, propeller, export, reset, out_dir, TAU
 
 SHIPS = {
-    "skiff_corsair": dict(L=70, W=18, H=20, bag=(0.40, 0.47, 0.2, 0.46), bands=7, chimneys=[(0.5, -6, 0.42)],
+    "skiff_corsair": dict(L=70, W=18, H=20, bag=(0.44, 0.30, 0.16, 0.46), bands=7, chimneys=[(0.5, -6, 0.42)],
                           turrets=[22, -20], prop=3.6, hull=0.32, belt=6, ports=9, boats=1, torp=True, coil=None,
-                          bridge=(6, 0.16, 1), barb=3.0, casemates=0, rig=4),
-    "cruiser_tesla": dict(L=120, W=26, H=30, bag=(0.40, 0.47, 0.2, 0.44), bands=10, chimneys=[(0.5, 10, 0.44), (-0.5, 10, 0.44)],
+                          bridge=(6, 0.16, 1), barb=3.0, casemates=0, rig=4, seams=8),
+    "cruiser_tesla": dict(L=120, W=26, H=30, bag=(0.44, 0.30, 0.16, 0.44), bands=10, chimneys=[(0.5, 10, 0.44), (-0.5, 10, 0.44)],
                           turrets=[38, -30, 6], prop=5.5, hull=0.34, belt=8, ports=14, boats=2, torp=False, coil=(0, 0.6, -10),
-                          bridge=(24, 0.2, 2), barb=4.0, casemates=0, rig=6),
-    "dreadnought_sovereign": dict(L=190, W=40, H=48, bag=(0.41, 0.48, 0.19, 0.45), bands=14,
+                          bridge=(24, 0.2, 2), barb=4.0, casemates=0, rig=6, seams=10),
+    "dreadnought_sovereign": dict(L=190, W=40, H=48, bag=(0.44, 0.30, 0.16, 0.45), bands=14,
                                   chimneys=[(0.5, 20, 0.5), (-0.5, 20, 0.5), (0.5, -18, 0.5), (-0.5, -18, 0.5)],
                                   turrets=[58, -52], prop=8, hull=0.36, belt=9, ports=22, boats=3, torp=False, coil=None,
-                                  bridge=(0, 0.3, 3), barb=6.5, casemates=5, rig=8, gatling=[(0.44, 20), (-0.44, 20)]),
+                                  bridge=(0, 0.34, 3), barb=6.5, casemates=5, rig=8, seams=12, gatling=[(0.44, 20), (-0.44, 20)]),
 }
 
 ZS = [-.50, -.47, -.42, -.34, -.22, -.08, .06, .20, .31, .40, .46, .50]
@@ -55,7 +55,7 @@ def build(name, c):
 
     P = Piece(name + "_body")
     st = [(z * L, hw * w, deck + sheer(z * L), keel * k) for z, w, k in zip(ZS, WF, KF)]
-    P.hull(st, "mahogany", q=7)
+    P.hull(st, "mahogany", q=7, low_mat="copper")
 
     # --- planked deck, bulwark, rail
     for j in range(8):
@@ -86,19 +86,50 @@ def build(name, c):
             z0, w0, y0, _ = st[i]
             P.cyl((s * w0 * 0.955, y0 + 0.2, z0), (s * w0 * 0.955, y0 + 0.8 + H * 0.01 + 0.2, z0), 0.1, "brass", 4)
 
-    # --- iron belt (plated, riveted)
-    belt_y = (deck + keel) / 2 + H * 0.02
-    bd = abs(keel - deck) * 0.4
+    # --- iron belt: plates that follow the hull curve, with brass rivets
+    def prof(z):
+        u = z / L
+        hwz, yt, yb = hw * lerp_tab(WF, u), deck + sheer(z), keel * lerp_tab(KF, u)
+        return Piece.ring(hwz, yt, yb, z, 7, 2.3), hwz, yt - 0.36 * (yt - yb), yt - 0.36 * (yt - yb) - yb
+
+    def side_pt(z, idx, out=0.0):
+        rg, hwz, ym, dep = prof(z)
+        x, y, _ = rg[idx]
+        nx, ny = x / hwz, (y - ym) / dep
+        ln = math.hypot(nx, ny) or 1.0
+        return (x + nx / ln * out, y + ny / ln * out, z)
+
+    off = 0.45 + W * 0.012
     n = c["belt"]
-    z0, z1 = -L * 0.30, L * 0.30
+    z0, z1 = -L * 0.32, L * 0.32
     seg = (z1 - z0) / n
     for i in range(n):
-        zc = z0 + seg * (i + 0.5)
-        for s in (-1, 1):
-            P.box((s * (half(zc) * 0.99 + 0.2), belt_y, zc), (1.0 + W * 0.014, bd, seg * 0.94), "iron")
-            for dy in (-bd * 0.32, bd * 0.32):
-                for dz in (-seg * 0.34, seg * 0.34):
-                    P.box((s * (half(zc) * 0.99 + 0.2 + 0.55 + W * 0.007), belt_y + dy, zc + dz), (0.3, 0.3, 0.3), "brass")
+        za, zb = z0 + seg * i + seg * 0.012, z0 + seg * (i + 1) - seg * 0.012
+        zz = (za, (za + zb) / 2, zb)
+        for sgn in (-1, 1):
+            outer = [side_pt(z, rr, off) for z in zz for rr in (1, 2, 3, 4)]
+            inner = [side_pt(z, rr, 0.0) for z in zz for rr in (1, 2, 3, 4)]
+            verts = [(-sgn * x, y, z) for x, y, z in outer + inner]
+            faces = []
+            for si in range(2):
+                for rr in range(3):
+                    a_ = si * 4 + rr
+                    faces.append((a_, a_ + 1, a_ + 5, a_ + 4))
+                    faces.append((12 + a_, 12 + a_ + 1, 12 + a_ + 5, 12 + a_ + 4))
+            for si in range(2):
+                for rr in (0, 3):
+                    a_ = si * 4 + rr
+                    faces.append((a_, a_ + 4, 12 + a_ + 4, 12 + a_))
+            for si in (0, 2):
+                for rr in range(3):
+                    a_ = si * 4 + rr
+                    faces.append((a_, a_ + 1, 12 + a_ + 1, 12 + a_))
+            P._emit("iron", verts, faces)
+            for si in (0, 2):
+                for rr in (1, 2):
+                    ox, oy, oz = verts[si * 4 + rr]
+                    P.box((ox + (-sgn) * 0.06, oy, oz + (0.35 if si == 0 else -0.35)), (0.34, 0.34, 0.34), "brass")
+    belt_y = side_pt(0, 2)[1]
     # portholes
     for i in range(c["ports"]):
         z = -L * 0.34 + i * (L * 0.68 / max(1, c["ports"] - 1))
@@ -112,18 +143,18 @@ def build(name, c):
     for i in range(c["casemates"]):
         z = -L * 0.26 + i * (L * 0.52 / max(1, c["casemates"] - 1))
         for s in (-1, 1):
-            xs = half(z) * 0.99 + 0.7 + W * 0.014
-            P.cyl((s * xs, belt_y + bd * 0.05, z), (s * (xs + 2.4), belt_y + bd * 0.05, z), 0.5, "iron", 6, 0.4)
-            P.cyl((s * (xs + 2.0), belt_y + bd * 0.05, z), (s * (xs + 2.7), belt_y + bd * 0.05, z), 0.6, "brass", 6, 0.52)
+            xs = abs(side_pt(z, 2, off)[0]) + 0.3
+            P.cyl((s * xs, belt_y, z), (s * (xs + 2.4), belt_y, z), 0.5, "iron", 6, 0.4)
+            P.cyl((s * (xs + 2.0), belt_y, z), (s * (xs + 2.7), belt_y, z), 0.6, "brass", 6, 0.52)
 
     # --- keel, stern: rudder, elevators, gallery windows, lanterns
     P.box((0, keel * 0.97, -L * 0.08), (0.7, 1.1, L * 0.62), "iron", taper=0.8)
     for z in (-L * 0.3, L * 0.1):
         P.box((0, keel * 0.97 - 0.5, z), (0.4, 0.9, 1.4), "brass")
     zs = -L * 0.5
-    P.prism([(0, deck - H * 0.26, zs + 4), (0, deck - H * 0.26, zs - 3.4), (0, deck + H * 0.17, zs - 4.6), (0, deck + H * 0.17, zs + 3)], 0.5, "verdigris")
+    P.prism([(0, deck - H * 0.2, zs + 4), (0, deck - H * 0.2, zs - 2.6), (0, deck + H * 0.04, zs - 3.4), (0, deck + H * 0.075, zs + 1)], 0.45, "verdigris")
     for s in (-1, 1):
-        P.prism([(s * hw * 0.15, deck - H * 0.08, zs + 4), (s * hw * 0.9, deck - H * 0.08, zs + 3), (s * hw * 1.05, deck - H * 0.08, zs - 3.2), (s * hw * 0.15, deck - H * 0.08, zs - 3.8)], 0.4, "verdigris")
+        P.prism([(s * hw * 0.15, deck - H * 0.08, zs + 4), (s * hw * 0.7, deck - H * 0.08, zs + 3), (s * hw * 0.85, deck - H * 0.08, zs - 2.4), (s * hw * 0.15, deck - H * 0.08, zs - 3.8)], 0.3, "verdigris")
     for k in range(-2, 3):
         P.box((k * hw * 0.26, deck - H * 0.07, zs - 0.15), (hw * 0.16, H * 0.07, 0.3), "lamp")
     for s in (-1, 1):
@@ -140,15 +171,16 @@ def build(name, c):
     # --- sponsons + chimneys
     for cx, cz, ch in c["chimneys"]:
         sx = cx * W
-        P.box((sx * 0.86, deck + 0.4, cz), (W * 0.12, 1.2, L * 0.085), "iron", taper=0.9)
-        P.box((sx * 0.86, deck + 1.1, cz), (W * 0.13, 0.2, L * 0.09), "brass")
+        P.box((sx * 0.86, deck + 0.4, cz), (W * 0.16, 1.2, L * 0.1), "iron", taper=0.9)
+        P.box((sx * 0.86, deck + 1.1, cz), (W * 0.17, 0.2, L * 0.105), "brass")
         for dz in (-L * 0.025, L * 0.025):
             P.cyl((sx * 0.66, deck - H * 0.09, cz + dz), (sx * 0.9, deck + 0.1, cz + dz), 0.25, "brass", 5)
-        P.cyl((sx, deck + 1.1, cz), (sx, ch * H, cz), W * 0.034, "iron", 10, W * 0.04)
-        P.cyl((sx, deck + 0.9, cz), (sx, deck + 2.3, cz), W * 0.05, "copper", 10, W * 0.045)
-        P.cyl((sx, ch * H * 0.62, cz), (sx, ch * H * 0.62 + 0.5, cz), W * 0.046, "brass", 10)
-        P.cyl((sx, ch * H - 0.2, cz), (sx, ch * H + 0.9, cz), W * 0.05, "brass", 10, W * 0.058)
-        P.cyl((sx, ch * H + 0.85, cz), (sx, ch * H + 0.9, cz), W * 0.045, "iron", 10)
+        P.cyl((sx, deck + 1.1, cz), (sx, ch * H, cz), W * 0.05, "iron", 12, W * 0.056)
+        P.cyl((sx, deck + 0.9, cz), (sx, deck + 2.3, cz), W * 0.07, "copper", 12, W * 0.06)
+        P.cyl((sx, ch * H * 0.62, cz), (sx, ch * H * 0.62 + 0.5, cz), W * 0.062, "brass", 12)
+        P.cyl((sx, ch * H * 0.3, cz), (sx, ch * H * 0.3 + 0.4, cz), W * 0.06, "brass", 12)
+        P.cyl((sx, ch * H - 0.2, cz), (sx, ch * H + 0.9, cz), W * 0.062, "brass", 12, W * 0.078)
+        P.cyl((sx, ch * H + 0.85, cz), (sx, ch * H + 0.9, cz), W * 0.065, "iron", 12)
         P.cyl((sx, deck + 2.0, cz), (sx * 0.8, ch * H * 0.4, cz + 0.5), 0.1, "copper", 4)
 
     # --- envelope with bands, ribs, fins
@@ -159,12 +191,26 @@ def build(name, c):
         t = -0.84 + i * (1.62 / max(1, c["bands"] - 1))
         kk = k(t) * 1.012
         P.band((0, cy_, t * rz), rx * kk, ry * kk, 0.32 + W * 0.011, "brass", 26, 4)
+    # meridian seams and brass nose / tail caps
+    ns = c["seams"]
+    for j in range(ns):
+        a = j / ns * TAU
+        prev = None
+        for i in range(15):
+            t = -0.9 + i * 1.8 / 14
+            kk = k(t) * 1.006
+            pt_ = (rx * kk * math.cos(a), cy_ + ry * kk * math.sin(a), t * rz)
+            if prev:
+                P.cyl(prev, pt_, 0.1 + W * 0.002, "seam", 4, caps=False)
+            prev = pt_
+    P.ellipsoid((0, cy_, rz * 0.985), (rx * 0.2, ry * 0.2, rz * 0.035), "brass", lat=6, lon=10)
+    P.ellipsoid((0, cy_, -rz * 0.985), (rx * 0.12, ry * 0.12, rz * 0.04), "brass", lat=6, lon=10)
     # cradle straps under the belly
     for t in (-0.45, -0.1, 0.25):
         kk = k(t)
         P.band((0, cy_, t * rz), rx * kk * 1.02, ry * kk * 1.02, 0.18, "rope", 26, 4)
     # tail fins
-    for dx, dy, span in ((0.0, 1.0, 0.62 * ry), (1.0, 0.12, 0.58 * rx), (-1.0, 0.12, 0.58 * rx)):
+    for dx, dy, span in ((0.0, 1.0, 0.62 * ry), (1.0, 0.12, 0.8 * rx), (-1.0, 0.12, 0.8 * rx)):
         ln = math.hypot(dx, dy)
         dx, dy = dx / ln, dy / ln
 
@@ -185,31 +231,37 @@ def build(name, c):
                 zp = (-0.62 + (i - 1) * (1.24 / max(1, c["rig"] - 1))) * rz
                 P.cyl((s * half(zp) * 0.95, deck + 1.0, zp), (s * rx * k(t) * 0.76, cy_ - ry * k(t) * 0.64, z), 0.08, "rope", 3)
 
-    # --- bridge
+    # --- bridge: tiers fit in the gap between the deck and the envelope belly
     bzp, bh, tiers = c["bridge"]
+    top = deck + H * bh
+    clear = max(0.0, cy_ - ry * k(bzp / rz) - top - 0.5)
     P.box((0, deck + H * bh * 0.5, bzp), (W * 0.26, H * bh, L * 0.1), "iron", taper=0.82)
-    P.box((0, deck + H * bh + 0.3, bzp), (W * 0.31, 0.6, L * 0.118), "verdigris", taper=0.84)
+    P.box((0, top + 0.3, bzp), (W * 0.31, 0.6, L * 0.118), "verdigris", taper=0.84)
     for dxw in (-1, 0, 1):
         P.box((dxw * W * 0.075, deck + H * bh * 0.66, bzp + L * 0.05 * 0.86), (W * 0.055, H * bh * 0.2, 0.25), "lamp")
-    for s in (-1, 1):
+    for sd in (-1, 1):
         for dzw in (-1, 1):
-            P.box((s * W * 0.131, deck + H * bh * 0.6, bzp + dzw * L * 0.02), (0.25, H * bh * 0.22, L * 0.03), "lamp")
-    P.box((0, deck + H * bh + 1.3, bzp), (W * 0.2, 1.4, L * 0.07), "iron")
-    P.box((0, deck + H * bh + 2.05, bzp), (W * 0.22, 0.2, L * 0.078), "brass")
-    P.cyl((W * 0.07, deck + H * bh + 0.8, bzp - L * 0.03), (W * 0.07, deck + H * bh + 3.2, bzp - L * 0.03), 0.18, "iron", 5)
-    if tiers >= 2:
-        P.box((0, deck + H * bh + 3.4, bzp), (W * 0.15, 2.6, L * 0.05), "iron", taper=0.85)
-        P.box((0, deck + H * bh + 4.9, bzp), (W * 0.17, 0.4, L * 0.058), "verdigris")
-        P.box((0, deck + H * bh + 3.6, bzp + L * 0.024), (W * 0.09, 0.9, 0.2), "lamp")
-    if tiers >= 3:
-        P.box((0, deck + H * bh + 6.0, bzp), (W * 0.1, 2.2, L * 0.032), "iron")
-        P.cyl((0, deck + H * bh + 5.2, bzp), (0, deck + H * bh + 10.5, bzp), 0.22, "brass", 5, 0.1)
-        for dzw in (-1, 1):
-            P.cyl((W * 0.05, deck + H * bh + 3.6, bzp + dzw * L * 0.05), (W * 0.05, deck + H * bh + 4.4, bzp + dzw * L * 0.05 + dzw * 1.2), 0.5, "brass", 8)
-    # searchlight
-    P.cyl((-W * 0.09, deck + H * bh + 0.6, bzp + L * 0.02), (-W * 0.09, deck + H * bh + 1.2, bzp + L * 0.02), 0.4, "iron", 6)
-    P.cyl((-W * 0.09, deck + H * bh + 1.2, bzp + L * 0.02), (-W * 0.09, deck + H * bh + 1.3, bzp + L * 0.045), 0.6, "brass", 8, 0.75)
-    P.cyl((-W * 0.09, deck + H * bh + 1.3, bzp + L * 0.045), (-W * 0.09, deck + H * bh + 1.34, bzp + L * 0.047), 0.5, "lamp", 8)
+            P.box((sd * W * 0.131, deck + H * bh * 0.6, bzp + dzw * L * 0.02), (0.25, H * bh * 0.22, L * 0.03), "lamp")
+        for zq in (-0.03, 0.0, 0.03):
+            P.box((sd * W * 0.131, deck + H * bh * 0.25, bzp + zq * L), (0.2, 0.5, 0.5), "brass")
+    h2 = min(2.6, clear * 0.5)
+    if h2 > 0.8:
+        P.box((0, top + 0.6 + h2 / 2, bzp), (W * 0.2, h2, L * 0.07), "iron")
+        P.box((0, top + 0.6 + h2 + 0.1, bzp), (W * 0.22, 0.2, L * 0.078), "brass")
+        P.box((0, top + 0.6 + h2 * 0.6, bzp + L * 0.035), (W * 0.14, h2 * 0.35, 0.2), "lamp")
+        top2 = top + 0.8 + h2
+        if tiers >= 2 and clear > h2 + 2:
+            h3 = min(2.2, (clear - h2) * 0.5)
+            P.box((0, top2 + h3 / 2, bzp), (W * 0.15, h3, L * 0.05), "iron", taper=0.85)
+            P.box((0, top2 + h3 + 0.2, bzp), (W * 0.17, 0.4, L * 0.058), "verdigris")
+            P.box((0, top2 + h3 * 0.6, bzp + L * 0.024), (W * 0.09, h3 * 0.4, 0.2), "lamp")
+            if tiers >= 3 and clear > h2 + h3 + 2:
+                P.cyl((0, top2 + h3 + 0.4, bzp), (0, min(top2 + h3 + 4.0, cy_ - ry * k(bzp / rz) - 0.2), bzp), 0.2, "brass", 5, 0.1)
+    # funnel-side vents and searchlight
+    P.cyl((W * 0.07, top + 0.6, bzp - L * 0.03), (W * 0.07, top + 0.6 + max(0.8, h2 * 0.9), bzp - L * 0.03), 0.18, "iron", 5)
+    P.cyl((-W * 0.09, top + 0.6, bzp + L * 0.02), (-W * 0.09, top + 1.2, bzp + L * 0.02), 0.4, "iron", 6)
+    P.cyl((-W * 0.09, top + 1.2, bzp + L * 0.02), (-W * 0.09, top + 1.3, bzp + L * 0.045), 0.6, "brass", 8, 0.75)
+    P.cyl((-W * 0.09, top + 1.3, bzp + L * 0.045), (-W * 0.09, top + 1.34, bzp + L * 0.047), 0.5, "lamp", 8)
 
     # --- barbettes, tesla pedestal
     for z in c["turrets"]:

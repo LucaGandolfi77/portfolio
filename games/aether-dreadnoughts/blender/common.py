@@ -35,6 +35,7 @@ PALETTE = {
     "lamp":      ("ffd98a", 0.0, 0.3, 3.0),
     "glass":     ("2a4a58", 0.3, 0.12, 0.35),
     "rope":      ("7a6034", 0.0, 0.95, 0.0),
+    "seam":      ("a08a5e", 0.0, 0.9, 0.0),
 }
 
 
@@ -91,7 +92,8 @@ class Piece:
 
     def _emit(self, mat, verts, faces, smooth=False):
         bm = self.bm.setdefault(mat, bmesh.new())
-        vs = [bm.verts.new(at(*v)) for v in verts]
+        used = sorted({i for f in faces for i in f})
+        vs = {i: bm.verts.new(at(*verts[i])) for i in used}
         made = []
         for f in faces:
             try:
@@ -204,32 +206,40 @@ class Piece:
                 faces.append((p + j, q + j, q + (j + 1) % sides, p + (j + 1) % sides))
         self._emit(mat, verts, faces, False)
 
-    def hull(self, stations, mat, q=6, p=2.3, smooth=True):
-        """Rounded hull. stations: (z, half_width, y_top, y_bottom). Cross-section: tumblehome top, full bilge, round keel.
-        Returns the ring of (x, y, z) per station so rails / belts can follow the surface."""
+    @staticmethod
+    def ring(hw, yt, yb, z, q=7, p=2.3):
+        """Cross-section of the hull at station z (game axes): tumblehome top, full bilge, round keel. 2q+3 points, left to right."""
+        ym = yt - 0.36 * (yt - yb)
+        ring = [(-hw * 0.95, yt, z)]
+        for k in range(q + 1):
+            f = k / q * math.pi / 2
+            ring.append((-hw * math.cos(f) ** (2 / p), ym - (ym - yb) * math.sin(f) ** (2 / p), z))
+        for k in range(q - 1, -1, -1):
+            f = k / q * math.pi / 2
+            ring.append((hw * math.cos(f) ** (2 / p), ym - (ym - yb) * math.sin(f) ** (2 / p), z))
+        ring.append((hw * 0.95, yt, z))
+        return ring
+
+    def hull(self, stations, mat, q=7, p=2.3, smooth=True, low_mat=None):
+        """Rounded hull. stations: (z, half_width, y_top, y_bottom). With low_mat the keel region is sheathed in that material.
+        Returns the ring of (x, y, z) per station."""
         rings, verts, ids = [], [], []
         for z, hw, yt, yb in stations:
-            ym = yt - 0.36 * (yt - yb)
-            ring = [(-hw * 0.95, yt, z)]
-            for k in range(q + 1):
-                f = k / q * math.pi / 2
-                ring.append((-hw * math.cos(f) ** (2 / p), ym - (ym - yb) * math.sin(f) ** (2 / p), z))
-            for k in range(q - 1, -1, -1):
-                f = k / q * math.pi / 2
-                ring.append((hw * math.cos(f) ** (2 / p), ym - (ym - yb) * math.sin(f) ** (2 / p), z))
-            ring.append((hw * 0.95, yt, z))
+            ring = Piece.ring(hw, yt, yb, z, q, p)
             ids.append(len(verts))
             verts.extend(ring)
             rings.append(ring)
         n = len(rings[0])
-        faces = []
+        up, low = [], []
         for k in range(len(stations) - 1):
             a, b = ids[k], ids[k + 1]
             for i in range(n):
-                faces.append((a + i, a + (i + 1) % n, b + (i + 1) % n, b + i))
-        faces.append(tuple(range(ids[0] + n - 1, ids[0] - 1, -1)))
-        faces.append(tuple(range(ids[-1], ids[-1] + n)))
-        self._emit(mat, verts, faces, smooth)
+                f = (a + i, a + (i + 1) % n, b + (i + 1) % n, b + i)
+                (low if low_mat and q - 1 <= i <= q + 3 else up).append(f)
+        caps = [tuple(range(ids[0] + n - 1, ids[0] - 1, -1)), tuple(range(ids[-1], ids[-1] + n))]
+        self._emit(mat, verts, up + caps, smooth)
+        if low:
+            self._emit(low_mat, verts, low, smooth)
         return rings
 
     def envelope(self, c, rx, ry, rz, mat, rings=18, sides=24, tail=0.7, nose=0.52, smooth=True):

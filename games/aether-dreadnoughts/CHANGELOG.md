@@ -12,7 +12,7 @@
 - Airships rebuilt with far more detail: rounded hull with tumblehome and sheer, planked deck, bulwark and brass rail, riveted iron belt,
   portholes, a lathe-built envelope with brass bands, cradle straps and tail fins, rigging, sponsons with flared chimneys, tiered bridges,
   barbettes, lifeboats and shrouded propeller pods (about 10-14k triangles per ship, up from 2-4k).
-- Model budgets raised accordingly (`scripts/budgets.mjs`); iron is a little lighter so it no longer reads as black.
+- Model budgets (ships and turrets) raised accordingly (`scripts/budgets.mjs`); iron is a little lighter so it no longer reads as black.
 
 ## [0.1.0] - 2026-12-09
 
