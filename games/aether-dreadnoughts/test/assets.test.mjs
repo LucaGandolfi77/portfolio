@@ -13,7 +13,7 @@ test('glb models are within budget and carry the hardpoint nodes', () => {
 
 test('service worker precaches only files that exist, with a versioned scoped cache', () => {
   const sw = read('sw.js');
-  assert.match(sw, /__BUILD_ID__/); assert.match(sw, /aether-dreadnoughts--/);
+  assert.match(sw, /__BUILD_ID__/); assert.match(sw, /__VERSIONED_APP_ID = "aether-dreadnoughts"/);
   const list = [...sw.matchAll(/'(\.\/[^']*)'/g)].map(m => m[1]).filter(p => p !== './');
   assert.ok(list.length > 30);
   for (const p of list) assert.ok(fs.existsSync(new URL(p, dir)), `missing ${p}`);
