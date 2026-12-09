@@ -164,7 +164,7 @@ test('replay: the recorded commands reproduce the match exactly', () => {
 });
 
 test('music: deterministic scores for every theater that follow the fight', () => {
-  assert.deepEqual(Object.keys(SCENES), ['sunset', 'thunderhead', 'maelstrom', 'midnight', 'ring']);
+  assert.deepEqual(Object.keys(SCENES), ['sunset', 'thunderhead', 'maelstrom', 'midnight', 'bluewater', 'squall', 'fogbank', 'moonstrait', 'ring']);
   assert.equal(hash(3, 4, 5), hash(3, 4, 5)); assert.ok(hash(1, 2, 3) >= 0 && hash(1, 2, 3) < 1);
   assert.ok(Math.abs(midiFreq(69) - 440) < 1e-9);
   for (const id of Object.keys(SCENES)) {

@@ -13,7 +13,11 @@ export function makeMaterials() {
     glow: new T.MeshStandardMaterial({ color: 0x63d6ff, emissive: 0x63d6ff, emissiveIntensity: 3.2, roughness: 0.3 }),
     rock: std(0x5e5448, 0, 0.95),
     grass: std(0x5b8a3c, 0, 0.9),
-    ore: std(0xb8764a, 0.6, 0.5)
+    ore: std(0xb8764a, 0.6, 0.5),
+    // Naval Command (hullgrey and band are tinted per team by ShipView)
+    hullgrey: std(0x707c88, 0.15, 0.62), navy: std(0x9aa4ae, 0.1, 0.7), navydark: std(0x4d5660, 0.2, 0.7), deck: std(0x6b6256, 0, 0.85),
+    band: std(0xd9d9d0, 0, 0.7), gunmetal: std(0x2c3036, 0.8, 0.4)
   };
 }
 export const MATS = makeMaterials();
+for (const k of Object.keys(MATS)) MATS[k].name = k;

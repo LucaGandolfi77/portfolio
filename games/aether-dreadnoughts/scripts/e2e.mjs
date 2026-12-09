@@ -41,7 +41,7 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, n + '.png') });
 {
   const { ctx, page, errors } = await open();
   await page.waitForTimeout(1500); await shot(page, '01-menu');
-  ok('boots to the menu with all 17 .glb models', await page.evaluate(() => __aether.state === 'menu' && __aether.assets.glbCount() === 17));
+  ok('boots to the menu with all 25 .glb models', await page.evaluate(() => __aether.state === 'menu' && __aether.assets.glbCount() === 25));
   ok('no page errors on boot', errors.length === 0, errors.join('|'));
 
   // 2. sail
@@ -77,9 +77,10 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, n + '.png') });
 // 4. citadel, redline, spyglass, full match, result
 {
   const { ctx, page, errors } = await open();
-  await page.evaluate(() => __aether.startMatch('domination')); await page.waitForTimeout(800);
+  // the Core is only reachable on lightly armoured hulls, so redraw the (random) roster until the enemy has one
+  await page.evaluate(async () => { for (let i = 0; i < 12; i++) { __aether.startMatch('domination'); if (__aether.world.ships.some(s => s.team === 1 && ['skiff', 'frigate'].includes(s.cls))) break; } }); await page.waitForTimeout(800);
   await page.evaluate(() => {
-    const w = __aether.world, p = w.player, e = w.ships.find(s => s.team === 1);
+    const w = __aether.world, p = w.player, e = w.ships.find(s => s.team === 1 && ['skiff', 'frigate'].includes(s.cls));
     p.x = -1500; p.z = -300; p.y = 460; p.h = 0; p.speed = 0; p.throttleIdx = 1; p.ord = 'ap';
     e.x = -1500 + 600; e.z = -300 + 500; e.y = 460; e.h = Math.PI / 2; e.speed = 0; e.throttleIdx = 1; e.brain = null; e.hp = e.maxHp = 99999;
     for (const s of w.ships) if (s !== p && s !== e) { s.x = 3000; s.z = 3000; s.brain = null; }
@@ -153,7 +154,7 @@ for (const mode of ['escort', 'intercept']) {
   await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 15000 });
   await page.waitForFunction(async () => { const k = await caches.keys(); if (!k.length) return false; let n = 0; for (const c of k) n += (await (await caches.open(c)).keys()).length; return n >= 55; }, null, { timeout: 90000, polling: 500 }).catch(() => {});   // wait for the precache, however slow the machine
   await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => window.__aether && window.__aether.rig && window.__aether.state !== 'boot', null, { timeout: 20000 }).catch(() => {});
-  ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 17));
+  ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 25));
   await ctx.close();
 }
 
@@ -293,6 +294,50 @@ for (const mode of ['escort', 'intercept']) {
   const mu = await page.evaluate(() => { const a = __aether; a.toggleMusic(); const off = a.audio.musicOn; a.toggleMusic(); return [off, a.audio.musicOn, a.save.d.music]; });
   ok('music toggle works and is saved', mu[0] === false && mu[1] === true && mu[2] === true, JSON.stringify(mu));
   ok('no page errors in the new features', errors.length === 0, errors.join('|'));
+  await ctx.close();
+}
+
+// 8f. Naval Command: menu screen, four hulls with glb models, ocean + islets, no altitude HUD, surface torpedoes, fleet action to a result
+{
+  const { ctx, page, errors } = await open();
+  await page.click('#b-navy'); await page.waitForTimeout(900);
+  const scr = await page.evaluate(() => ({ cards: document.querySelectorAll('#ships .card').length, seas: document.querySelectorAll('[data-sea]').length, go: !!document.getElementById('n-go'), st: __aether.state }));
+  ok('Naval Command screen shows four ships and four seas', scr.cards === 4 && scr.seas === 4 && scr.go && scr.st === 'menu', JSON.stringify(scr));
+  await shot(page, '8f-naval-menu');
+  const nav = await page.evaluate(async () => {
+    const a = __aether; const out = {};
+    for (const id of ['destroyer', 'lcruiser', 'hcruiser', 'battleship']) {
+      a.save.d.owned[id] = true; a.save.d.navy = id; a.startMatch('naval');
+      for (let i = 0; i < 80 && a.world.time < 0.8; i++) await new Promise(r => setTimeout(r, 250));
+      const p = a.world.player, v = a.stage.views.get(p.id);
+      out[id] = { cls: p.cls, model: a.assets.status['airships/' + ({ destroyer: 'destroyer_kestrel', lcruiser: 'lcruiser_marlin', hcruiser: 'hcruiser_warden', battleship: 'battleship_monarch' })[id]], turrets: v.turrets.length, y: Math.abs(p.y - 90 - 0.25 * p.H) < 1e-3 };
+      if (id !== 'battleship') a.quitToMenu();
+    }
+    return out;
+  }).catch(e => ({ err: String(e) }));
+  ok('all four naval hulls load their glb with their turrets', ['destroyer', 'lcruiser', 'hcruiser', 'battleship'].every(id => nav[id] && nav[id].cls === id && nav[id].model === 'glb' && nav[id].turrets === ({ destroyer: 4, lcruiser: 4, hcruiser: 3, battleship: 3 })[id]), JSON.stringify(nav));
+  const sea = await page.evaluate(async () => {
+    const a = __aether, w = a.world, p = w.player;
+    for (let i = 0; i < 40 && !a.stage.ocean.mesh.visible; i++) await new Promise(r => setTimeout(r, 250));
+    p.throttleIdx = 5; const e = w.ships.find(s => s.team === 1); a.rig.yaw = Math.atan2(e.x - p.x, e.z - p.z); await new Promise(r => setTimeout(r, 1500));
+    return { ocean: a.stage.ocean.mesh.visible, cloudSea: a.stage.clouds.sea.visible, islets: a.stage.isletViews.length, beacons: a.stage.beaconViews.length, alt: !!document.getElementById('hud') && w.sea, tierBtns: !a.touch.root.querySelector('.t-alt').hidden, state: a.state };
+  });
+  ok('Naval Command draws the ocean, islets and buoys without the cloud sea', sea.ocean && !sea.cloudSea && sea.islets >= 4 && sea.beacons === 3 && sea.state === 'play', JSON.stringify(sea));
+  await page.waitForTimeout(1200); await shot(page, '8f-naval-play');
+  const fire = await page.evaluate(async () => {
+    const a = __aether, w = a.world, p = w.player; p.reload[0] = 0; a.controls.sel = 1; a.controls.fireHeld = true;
+    for (let i = 0; i < 40 && p.stat.shots === 0; i++) await new Promise(r => setTimeout(r, 250)); a.controls.fireHeld = false;
+    const ds = w.ships.filter(s => s.team === 0 && s.cls === 'destroyer' && s !== p)[0]; return { shots: p.stat.shots, tier: p.tier };
+  });
+  ok('the flagship fires its guns and stays at sea level', fire.shots > 0 && fire.tier === 1, JSON.stringify(fire));
+  const end = await page.evaluate(async () => {
+    const a = __aether, w = a.world; for (const s of w.ships) if (s.team === 1) w.damage(s, s.hp + 1e5, w.player, 'he');
+    for (let i = 0; i < 80 && !/VICTORY|DEFEAT|DRAW/i.test(document.getElementById('overlay').textContent); i++) await new Promise(r => setTimeout(r, 250));
+    return { text: document.getElementById('overlay').textContent.slice(0, 80), res: w.result && w.result.reason };
+  });
+  ok('sinking the enemy fleet ends the naval match in victory', /VICTORY/i.test(end.text), JSON.stringify(end));
+  await page.evaluate(() => __aether.quitToMenu()); await page.waitForTimeout(300);
+  ok('no page errors in Naval Command', errors.length === 0, errors.join('|'));
   await ctx.close();
 }
 

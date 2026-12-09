@@ -166,6 +166,77 @@ export const CLASSES = {
     pd: true, boss: true, turretScale: 1.7,
     cost: { sov: 0, xp: 0 }
   },
+  /* ---- Naval Command: sea-level fleets with 1940s hulls (original designs). No altitude: `naval` pins a ship to the waterline. ---- */
+  destroyer: {
+    id: 'destroyer', name: 'Kestrel Destroyer', klass: 'Kestrel Class', role: 'Destroyer', naval: true,
+    blurb: 'Fast and fragile. Four 5-inch guns, a spread of torpedoes, a smoke generator and flank speed.',
+    model: 'destroyer_kestrel', knots: 38, hp: 3800,
+    L: 108, W: 13, H: 26,
+    accel: 0.16, yawLag: 0.45, maxTurn: 0.5, rudderTime: 1.5, climb: 0,
+    detect: 2600, range: 2500,
+    armor: { belt: 5, end: 4, deck: 4 },
+    barrels: 1, turrets: [{ z: 37, arc: 290, dir: 0 }, { z: 23, arc: 290, dir: 0 }, { z: -25, arc: 290, dir: 180 }, { z: -38, arc: 290, dir: 180 }],
+    reload: 3.0, shellSpeed: 700, spread: 0.0048,
+    he: { dmg: 125, fireCh: 0.3 }, ap: { dmg: 170, pen: 46 },
+    guns: { he: '5-inch HE', ap: '5-inch AP' },
+    special: { name: 'Torpedo Salvo', key: 3, kind: 'torp', cd: 15, dmg: 2600, speed: 58, life: 30, count: 3 },
+    utility: [{ id: 'shroud', key: 'G', name: 'Smoke Generator', cd: 36, dur: 16 },
+              { id: 'overdrive', key: 'B', name: 'Flank Speed', cd: 28, dur: 7 }],
+    look: { naval: true }, turretRate: 1.6,
+    cost: { sov: 0, xp: 0 }
+  },
+  lcruiser: {
+    id: 'lcruiser', name: 'Marlin Light Cruiser', klass: 'Marlin Class', role: 'Light Cruiser', naval: true,
+    blurb: 'Rapid-firing twin 6-inch turrets, a pair of torpedo tubes, radar and flank speed.',
+    model: 'lcruiser_marlin', knots: 33, hp: 8200,
+    L: 152, W: 16, H: 34,
+    accel: 0.12, yawLag: 0.8, maxTurn: 0.36, rudderTime: 2.4, climb: 0,
+    detect: 3000, range: 3000,
+    armor: { belt: 24, end: 14, deck: 16 },
+    barrels: 2, turrets: [{ z: 54, arc: 290, dir: 0 }, { z: 36, arc: 290, dir: 0 }, { z: -34, arc: 290, dir: 180 }, { z: -52, arc: 290, dir: 180 }],
+    reload: 4.4, shellSpeed: 680, spread: 0.0046,
+    he: { dmg: 190, fireCh: 0.32 }, ap: { dmg: 340, pen: 66 },
+    guns: { he: '6-inch HE', ap: '6-inch AP' },
+    special: { name: 'Torpedo Tubes', key: 3, kind: 'torp', cd: 19, dmg: 2400, speed: 56, life: 30, count: 2 },
+    utility: [{ id: 'radar', key: 'G', name: 'Radar Sweep', cd: 48, dur: 10 },
+              { id: 'overdrive', key: 'B', name: 'Flank Speed', cd: 34, dur: 6 }],
+    look: { naval: true }, turretRate: 1.3,
+    cost: { sov: 800, xp: 250 }
+  },
+  hcruiser: {
+    id: 'hcruiser', name: 'Warden Heavy Cruiser', klass: 'Warden Class', role: 'Heavy Cruiser', naval: true,
+    blurb: 'Three triple 8-inch turrets with real armour. Radar, and a damage-control party to put out fires.',
+    model: 'hcruiser_warden', knots: 31, hp: 13500,
+    L: 188, W: 20, H: 40,
+    accel: 0.095, yawLag: 1.1, maxTurn: 0.28, rudderTime: 3.2, climb: 0,
+    detect: 3400, range: 3400,
+    armor: { belt: 44, end: 24, deck: 28 },
+    barrels: 3, turrets: [{ z: 64, arc: 290, dir: 0 }, { z: 44, arc: 290, dir: 0 }, { z: -56, arc: 290, dir: 180 }],
+    reload: 6.4, shellSpeed: 660, spread: 0.0042,
+    he: { dmg: 310, fireCh: 0.36 }, ap: { dmg: 640, pen: 100 },
+    guns: { he: '8-inch HE', ap: '8-inch AP' },
+    special: null,
+    utility: [{ id: 'radar', key: 'G', name: 'Radar Sweep', cd: 50, dur: 10 }],
+    look: { naval: true }, turretRate: 0.95,
+    cost: { sov: 1800, xp: 700 }
+  },
+  battleship: {
+    id: 'battleship', name: 'Monarch Battleship', klass: 'Monarch Class', role: 'Battleship', naval: true,
+    blurb: 'Three triple 16-inch turrets behind a thick belt, a secondary battery that shreds torpedoes, and a damage-control party.',
+    model: 'battleship_monarch', knots: 27, hp: 33000,
+    L: 252, W: 33, H: 52,
+    accel: 0.05, yawLag: 1.9, maxTurn: 0.17, rudderTime: 4.6, climb: 0,
+    detect: 3900, range: 4100,
+    armor: { belt: 125, end: 68, deck: 78 },
+    barrels: 3, turrets: [{ z: 88, arc: 290, dir: 0 }, { z: 58, arc: 290, dir: 0 }, { z: -82, arc: 290, dir: 180 }],
+    reload: 11.5, shellSpeed: 640, spread: 0.0036,
+    he: { dmg: 540, fireCh: 0.4 }, ap: { dmg: 1500, pen: 180 },
+    guns: { he: '16-inch HE', ap: '16-inch AP' },
+    special: null,
+    utility: [{ id: 'patch', key: 'G', name: 'Damage Control Party', cd: 52, dur: 7 }],
+    look: { naval: true }, pd: true, turretScale: 1.0, turretRate: 0.6,
+    cost: { sov: 3800, xp: 1700 }
+  },
   zeppelin: {
     id: 'zeppelin', name: 'Bullion Zeppelin', klass: 'Treasury Class', role: 'Cargo',
     blurb: 'Gold-bullion cargo airship. Slow, huge and lightly armed.',
@@ -183,6 +254,9 @@ export const CLASSES = {
 };
 
 export const PLAYABLE = ['skiff', 'frigate', 'cruiser', 'battlecruiser', 'dread', 'monitor'];
+export const NAVAL = ['destroyer', 'lcruiser', 'hcruiser', 'battleship'];     // Naval Command fleet (sea level, no altitude)
+export const SEA_Y = CLOUD_TOP;                                              // the waterline of every naval ship
+export const SEA_LIFT = 0.25;                                               // a naval ship's origin sits SEA_LIFT * H above the waterline
 
 export const FIRE_DPS = 0.0048;       // fraction of max HP per second per fire
 export const FIRE_TIME = 9;
@@ -190,9 +264,9 @@ export const CITADEL_MULT = 3;
 export const REDLINE = 80;
 
 export const UPGRADES = {
-  boiler: { id: 'boiler', name: 'Boiler', desc: 'Slower pressure build, faster cooling, +speed.', max: 3, cost: [300, 650, 1200] },
-  turrets: { id: 'turrets', name: 'Turrets', desc: 'Faster reload and heavier shells.', max: 3, cost: [350, 700, 1300] },
-  tesla: { id: 'tesla', name: 'Tesla Coils', desc: 'Longer, harder Tesla Arc; stronger torpedoes.', max: 3, cost: [300, 650, 1200] }
+  boiler: { id: 'boiler', name: 'Boiler', desc: 'Slower pressure build, faster cooling, +speed.', max: 3, cost: [300, 650, 1200], nav: { name: 'Engines', desc: '+3.5% top speed per level.', spot: 'funnels' } },
+  turrets: { id: 'turrets', name: 'Turrets', desc: 'Faster reload and heavier shells.', max: 3, cost: [350, 700, 1300], nav: { name: 'Gunnery', desc: 'Faster reload and heavier shells.', spot: 'turrets' } },
+  tesla: { id: 'tesla', name: 'Tesla Coils', desc: 'Longer, harder Tesla Arc; stronger torpedoes.', max: 3, cost: [300, 650, 1200], nav: { name: 'Fire Control', desc: '+8% gun range and +15% torpedo damage per level.', spot: 'bridge' } }
 };
 
 export const FIGUREHEADS = [
@@ -207,6 +281,7 @@ export const MODES = {
   domination: { id: 'domination', name: 'Sky Domination', blurb: '5v5. Hold the three Aether Beacons to 1,000 points, or break the enemy fleet.' },
   escort: { id: 'escort', name: 'Convoy Raid: Escort', blurb: 'Guard a gold-bullion zeppelin through the Rock Canyon against raider waves.' },
   intercept: { id: 'intercept', name: 'Convoy Raid: Intercept', blurb: 'Hunt the bullion zeppelin before it clears the canyon.' },
+  naval: { id: 'naval', name: 'Naval Command', hidden: true, blurb: '5v5 fleet action at sea. Hold the three Anchorage buoys to 1,000 points or sink the enemy fleet. No altitude: only steam, steel and torpedoes.' },
   carrier: { id: 'carrier', name: 'Carrier Siege', blurb: 'Besiege the Halcyon Matriarch. Its Aegis field holds while three drones fly: break the swarm, then the hull.' },
   training: { id: 'training', name: 'Training Flight', hidden: true, blurb: 'A calm flight over the clouds that teaches the controls.' },
   colossus: { id: 'colossus', name: 'Colossus Hunt', blurb: 'Five ships against the Brass Leviathan: six turrets, drone swarms, a ring-shaped Aether pulse. Put AP through its glowing core.' }
@@ -216,7 +291,7 @@ export function stats(cls, up) {
   const c = CLASSES[cls];
   const u = up || { boiler: 0, turrets: 0, tesla: 0 };
   return {
-    maxSpeed: c.knots * KN * (1 + 0.02 * u.boiler),
+    maxSpeed: c.knots * KN * (1 + (c.naval ? 0.035 : 0.02) * u.boiler),
     reload: c.reload * (1 - 0.06 * u.turrets),
     dmgMul: 1 + 0.05 * u.turrets,
     pressureMul: 1 - 0.1 * u.boiler,

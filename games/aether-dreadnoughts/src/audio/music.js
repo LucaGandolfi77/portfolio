@@ -6,6 +6,10 @@ export const SCENES = {
   thunderhead: { name: 'Thunderhead Gauntlet', root: 45, scale: [0, 1, 3, 5, 7, 8, 10], bpm: 54, beats: 4, lead: 'pluck', pad: 'dark', prog: [[0, 2, 4], [0, 3, 5], [5, 0, 2], [4, 6, 1]], density: 0.35, oct: 0 },
   maelstrom: { name: 'Maelstrom of Gears', root: 48, scale: [0, 2, 3, 5, 7, 8, 11], bpm: 84, beats: 6, lead: 'gear', pad: 'dark', prog: [[0, 2, 4], [5, 0, 2], [3, 5, 0], [4, 6, 1]], density: 0.85, oct: 1 },
   midnight: { name: 'Midnight Lantern', root: 53, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 48, beats: 4, lead: 'bell', pad: 'air', prog: [[0, 2, 4], [1, 3, 5], [4, 6, 1], [0, 2, 6]], density: 0.4, oct: 1 },
+  bluewater: { name: 'Blue Water', root: 45, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 72, beats: 4, lead: 'pluck', pad: 'warm', prog: [[0, 2, 4], [3, 5, 0], [4, 6, 1], [0, 2, 5]], density: 0.5, oct: 1 },
+  squall: { name: 'Iron Squall', root: 43, scale: [0, 1, 3, 5, 7, 8, 10], bpm: 66, beats: 4, lead: 'pluck', pad: 'dark', prog: [[0, 2, 4], [0, 3, 5], [5, 0, 2], [3, 5, 0]], density: 0.45, oct: 0 },
+  fogbank: { name: 'Channel Fog', root: 47, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 44, beats: 4, lead: 'bell', pad: 'air', prog: [[0, 2, 4], [5, 0, 2], [3, 5, 0], [4, 6, 1]], density: 0.28, oct: 1 },
+  moonstrait: { name: 'Moonlit Strait', root: 51, scale: [0, 2, 3, 5, 7, 9, 10], bpm: 52, beats: 4, lead: 'bell', pad: 'air', prog: [[0, 2, 4], [1, 3, 5], [3, 5, 0], [4, 6, 1]], density: 0.38, oct: 1 },
   ring: { name: 'Orbital Ring', root: 52, scale: [0, 2, 4, 5, 7, 9, 10], bpm: 56, beats: 4, lead: 'bell', pad: 'air', prog: [[0, 3, 4], [5, 1, 2], [3, 6, 0], [4, 0, 2]], density: 0.5, oct: 2 }
 };
 

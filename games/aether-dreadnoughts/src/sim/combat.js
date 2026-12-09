@@ -1,5 +1,5 @@
 /* Weapons, projectiles, armour resolution, damage control and special abilities. */
-import { CLASSES, TIER_RANGE, CITADEL_MULT, FIRE_TIME, ARENA, CLOUD_TOP } from './data.js';
+import { CLASSES, TIER_RANGE, CITADEL_MULT, FIRE_TIME, ARENA, CLOUD_TOP, SEA_Y } from './data.js';
 import { solveAim, aim, segmentHull, hull, insideHull, angDiff } from './ballistics.js';
 import { addPressure, ventNow } from './ship.js';
 
@@ -38,7 +38,7 @@ export function fireGuns(w, s, ord) {
     for (let b = 0; b < c.barrels; b++) {
       const sh = freeShell(w);
       if (!sh) break;
-      const sp = c.spread * c.shellSpeed;
+      const sp = c.spread * c.shellSpeed * (w.theater.spreadMul || 1);
       sh.alive = true; sh.x = ox; sh.y = oy; sh.z = oz;
       sh.vx = aim.vx + w.rng.normal() * sp; sh.vy = aim.vy + w.rng.normal() * sp * 0.6; sh.vz = aim.vz + w.rng.normal() * sp;
       sh.owner = s.id; sh.team = s.team; sh.ord = ord; sh.age = 0;
@@ -65,7 +65,7 @@ export function fireSpecial(w, s) {
       for (let i = 0; i < w.torps.length; i++) if (!w.torps[i].alive) { tp = w.torps[i]; break; }
       if (!tp) break;
       const off = (k - (sp.count - 1) / 2) * 0.024;
-      tp.alive = true; tp.x = s.x + Math.sin(s.h) * s.L * 0.4; tp.z = s.z + Math.cos(s.h) * s.L * 0.4; tp.y = s.y;
+      tp.alive = true; tp.x = s.x + Math.sin(s.h) * s.L * 0.4; tp.z = s.z + Math.cos(s.h) * s.L * 0.4; tp.y = c.naval ? SEA_Y + 1.5 : s.y;
       tp.h = s.h + off; tp.speed = sp.speed; tp.life = sp.life; tp.arm = 0.7;
       tp.owner = s.id; tp.team = s.team; tp.dmg = sp.dmg * s.st.specialMul;
     }

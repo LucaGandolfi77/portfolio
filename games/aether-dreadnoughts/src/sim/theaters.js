@@ -38,6 +38,31 @@ export const THEATERS = {
 };
 export const THEATER_ORDER = ['sunset', 'thunderhead', 'maelstrom', 'midnight', 'ring'];
 
+/* Seas of Naval Command. `swell` drives hull motion and the ocean shader, `spreadMul` widens the gunnery of a pitching deck. */
+Object.assign(THEATERS, {
+  bluewater: {
+    id: 'bluewater', name: 'Blue Water', short: 'Day', reward: 1, naval: true,
+    blurb: 'A bright open sea with a long swell and sharp visibility. The honest test of gunnery.', hint: 'Clear day. Long range, no tricks.',
+    gravity: 40, detect: 1, storm: 0.1, swell: 0.4
+  },
+  squall: {
+    id: 'squall', name: 'Iron Squall', short: 'Storm', reward: 1.15, naval: true,
+    blurb: 'A gale under a black sky. Rain closes the horizon and heavy seas pitch the decks: every salvo scatters wider.', hint: 'Detection down 20%; guns spread 35% wider.',
+    gravity: 40, detect: 0.8, storm: 0.9, swell: 1, spreadMul: 1.35
+  },
+  fogbank: {
+    id: 'fogbank', name: 'Channel Fog', short: 'Fog', reward: 1.25, naval: true,
+    blurb: 'A fog bank on a flat grey sea. Ships appear at a fraction of their range: radar and a steady nerve decide who fires first.', hint: 'Detection nearly halved. Radar sweeps matter.',
+    gravity: 40, detect: 0.5, storm: 0.45, swell: 0.2, fog: true
+  },
+  moonstrait: {
+    id: 'moonstrait', name: 'Moonlit Strait', short: 'Night', reward: 1.2, naval: true,
+    blurb: 'A moonlit night: hulls are seen at half range, except near a lit buoy or by the flash of their own guns.', hint: 'Detection halved. Buoys light the ships around them for their owner.',
+    gravity: 40, detect: 0.55, night: true, storm: 0.1, swell: 0.5
+  }
+});
+export const NAVAL_THEATER_ORDER = ['bluewater', 'squall', 'fogbank', 'moonstrait'];
+
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /* Give a freshly built world its theater: gravity, current field, orbiting islands. Call once after the islands exist. */

@@ -83,6 +83,31 @@ export class Hud {
     // heel
     c.save(); c.translate(cx, cy + r * 0.62); c.rotate(-s.roll); c.strokeStyle = BRASS_D; c.lineWidth = 2; c.beginPath(); c.moveTo(-r * 0.4, 0); c.lineTo(r * 0.4, 0); c.stroke(); c.restore();
   }
+  /* Naval Command: a rotating compass card with a lubber line and the heading in degrees (turning right raises it). */
+  compass(cx, cy, r, s) {
+    const c = this.ctx; this.bezel(cx, cy, r);
+    const hdg = (((-s.h * 180 / Math.PI) % 360) + 360) % 360;
+    c.save(); c.beginPath(); c.arc(cx, cy, r * 0.86, 0, 6.3); c.clip(); c.translate(cx, cy); c.rotate(-hdg * Math.PI / 180);
+    c.strokeStyle = INK; c.lineWidth = 1.2;
+    for (let d = 0; d < 360; d += 10) { const a = d * Math.PI / 180 - Math.PI / 2, r1 = r * (d % 30 ? 0.7 : 0.62), r2 = r * 0.8; c.beginPath(); c.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); c.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); c.stroke(); }
+    [['N', 0, RED], ['E', 90, INK], ['S', 180, INK], ['W', 270, INK]].forEach(([n, d, col]) => { const a = d * Math.PI / 180 - Math.PI / 2; this.label(n, Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.2, col); });
+    c.restore();
+    c.fillStyle = RED; c.beginPath(); c.moveTo(cx, cy - r * 0.9); c.lineTo(cx - r * 0.07, cy - r * 0.76); c.lineTo(cx + r * 0.07, cy - r * 0.76); c.closePath(); c.fill();
+    this.label(String(Math.round(hdg) % 360).padStart(3, '0') + '°', cx, cy + r * 0.1, r * 0.3);
+    this.label('HEADING', cx, cy + r * 0.38, r * 0.15);
+  }
+  /* Naval Command replaces the altitude gauge: sea state, visibility, flooding. */
+  seaPanel(x, y, w, h, s, world) {
+    const c = this.ctx; this.panel(x, y, w, h);
+    const th = world.theater, cx = x + w / 2, sea = Math.round(1 + (th.swell ?? 0.4) * 5);
+    this.label('SEA', cx, y + 14, 11, RED);
+    this.label(th.short || th.name, cx, y + 30, 11);
+    this.label(`State ${sea}`, cx, y + 50, 11);
+    this.label(`Sight ${Math.round(th.detect * 100)}%`, cx, y + 66, 10);
+    const fl = s.leak > 0, fire = s.fireT[0] > 0 || s.fireT[1] > 0;
+    this.label(fl ? 'FLOODING' : 'HULL SOUND', cx, y + h - 34, 10, fl ? RED : '#3d6f4a');
+    this.label(fire ? 'FIRE ABOARD' : 'NO FIRES', cx, y + h - 18, 10, fire ? '#d8561c' : '#3d6f4a');
+  }
   altitude(x, y, w, h, s) {
     const c = this.ctx; this.panel(x, y, w, h);
     const top = y + 18, bot = y + h - 30, span = bot - top;
@@ -144,7 +169,7 @@ export class Hud {
   }
   utilities(x, y, s, size = 44) {
     const c = this.ctx, k = CLASSES[s.cls];
-    const items = [{ key: 'C', name: 'CREW', f: 1 - Math.max(0, s.dcCd) / 28 }, { key: 'V', name: 'VENT', f: 1 - Math.max(0, s.ventCd) / 4 }];
+    const items = [{ key: 'C', name: 'CREW', f: 1 - Math.max(0, s.dcCd) / 28 }, ...(CLASSES[s.cls].naval ? [] : [{ key: 'V', name: 'VENT', f: 1 - Math.max(0, s.ventCd) / 4 }])];
     if (k.utility[0]) items.push({ key: 'G', name: k.utility[0].name.split(' ').pop().toUpperCase(), f: 1 - Math.max(0, s.utilCd) / k.utility[0].cd });
     if (k.utility[1]) items.push({ key: 'B', name: 'BOOST', f: 1 - Math.max(0, s.odCdT) / k.utility[1].cd });
     items.forEach((it, i) => {
@@ -233,13 +258,13 @@ export class Hud {
         c.beginPath(); c.moveTo(b.x, b.y - 9); c.lineTo(b.x + 7, b.y); c.lineTo(b.x, b.y + 9); c.lineTo(b.x - 7, b.y); c.closePath(); c.stroke();
         c.strokeStyle = 'rgba(255,255,255,.5)'; c.strokeRect(ax - 14, ay - 9, 28, 18);
       }
-      const dAlt = Math.round(e.y - p.y);
+      const dAlt = Math.round(e.y - p.y), nav = !!CLASSES[p.cls].naval;
       this.label(`FLIGHT ${t.toFixed(1)} s`, cx, cy + R + 22, 15, '#ffd24a');
-      this.label(`RANGE ${Math.round(aimInfo.dist)} m`, cx - R * 0.55, cy + R + 22, 13, PARCH);
-      this.label(`ΔALT ${dAlt >= 0 ? '+' : ''}${dAlt} m ${dAlt > 60 ? '▲' : dAlt < -60 ? '▼' : '='}`, cx + R * 0.55, cy + R + 22, 13, Math.abs(dAlt) > 60 ? '#ff9e6a' : PARCH);
+      this.label(`RANGE ${Math.round(aimInfo.dist)} m`, nav ? cx + R * 0.55 : cx - R * 0.55, cy + R + 22, 13, PARCH);
+      if (!nav) this.label(`ΔALT ${dAlt >= 0 ? '+' : ''}${dAlt} m ${dAlt > 60 ? '▲' : dAlt < -60 ? '▼' : '='}`, cx + R * 0.55, cy + R + 22, 13, Math.abs(dAlt) > 60 ? '#ff9e6a' : PARCH);
       // vertical altitude-delta ruler at the right edge of the lens
-      const rx = cx + R * 0.86, rh = R * 0.6; c.strokeStyle = PARCH; c.lineWidth = 1.5; c.beginPath(); c.moveTo(rx, cy - rh); c.lineTo(rx, cy + rh); c.stroke();
-      const my = cy - Math.max(-1, Math.min(1, dAlt / 400)) * rh; c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(rx - 10, my); c.lineTo(rx, my - 5); c.lineTo(rx, my + 5); c.closePath(); c.fill();
+      if (!nav) { const rx = cx + R * 0.86, rh = R * 0.6; c.strokeStyle = PARCH; c.lineWidth = 1.5; c.beginPath(); c.moveTo(rx, cy - rh); c.lineTo(rx, cy + rh); c.stroke();
+      const my = cy - Math.max(-1, Math.min(1, dAlt / 400)) * rh; c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(rx - 10, my); c.lineTo(rx, my - 5); c.lineTo(rx, my + 5); c.closePath(); c.fill(); }
     } else this.label(`${Math.round(aimInfo.dist)} m`, cx, cy + R + 22, 14, PARCH);
   }
 
@@ -250,7 +275,7 @@ export class Hud {
     const w = st.world, p = w && w.player;
     if (!p) return;
     const u = Math.max(0.62, Math.min(1.25, Math.min(W / 1280, H / 720)));
-    const touch = st.touch;
+    const touch = st.touch, nav = !!CLASSES[p.cls].naval;
     // minimap
     const R = (touch ? 58 : 96) * u;
     this.minimap(R + 18, R + 18 + 4, R, w, p, t);
@@ -264,15 +289,19 @@ export class Hud {
     if (!touch) {
       this.telegraph(cx0, cy0 - 6 * u, 98 * u, ch + 6 * u, p);
       this.rudder(cx0 + 98 * u + 70 * u, cy0 + ch * 0.5, 58 * u, p);
-      this.boiler(cx0 + 98 * u + 70 * u * 3 + 6 * u, cy0 + ch * 0.5, 68 * u, p, t);
-      this.altitude(cx0 + cw - 86 * u, cy0 - 6 * u, 86 * u, ch + 6 * u, p);
+      if (nav) { this.compass(cx0 + 98 * u + 70 * u * 3 + 6 * u, cy0 + ch * 0.5, 68 * u, p); this.seaPanel(cx0 + cw - 86 * u, cy0 - 6 * u, 86 * u, ch + 6 * u, p, w); }
+      else {
+        this.boiler(cx0 + 98 * u + 70 * u * 3 + 6 * u, cy0 + ch * 0.5, 68 * u, p, t);
+        this.altitude(cx0 + cw - 86 * u, cy0 - 6 * u, 86 * u, ch + 6 * u, p);
+      }
       this.silhouette(18, H - 190 * u - 10, 140 * u, 190 * u, p, t);
       this.ordnance(W - 290 * u - 14, H - 60 * u - 70 * u, 290 * u, p, st.sel, 56 * u);
       this.utilities(W - 290 * u - 14, H - 56 * u - 10, p, 50 * u);
     } else {
       // compact touch layout: the thumbs own the bottom of the screen
-      this.boiler(W / 2 - 46, 118, 36, p, t); this.rudder(W / 2 + 34, 114, 30, p);
-      this.silhouette(10, 2 * R + 34, 64, 92, p, t); this.altitude(W - 160, 70, 52, 132, p);
+      if (nav) this.compass(W / 2 - 46, 118, 36, p); else this.boiler(W / 2 - 46, 118, 36, p, t);
+      this.rudder(W / 2 + 34, 114, 30, p);
+      this.silhouette(10, 2 * R + 34, 64, 92, p, t); if (!nav) this.altitude(W - 160, 70, 52, 132, p);
     }
     // ephemeral messages
     for (let i = this.msgs.length - 1; i >= 0; i--) {
@@ -296,8 +325,9 @@ export class Hud {
     this.panel(x, y, w, h, 6);
     this.label(`${e.name}  •  ${e.brain && e.brain.P && !e.brain.drone && CLASSES[e.cls].role !== 'Boss' ? e.brain.P.name : CLASSES[e.cls].klass}`, W / 2, y + 14 * u, 11 * u);
     this.bar(x + 10, y + 26 * u, w - 20, 8 * u, e.hp / e.maxHp, e.team === p.team ? GREEN : RED);
-    const dAlt = Math.round(e.y - p.y);
-    this.label(`${Math.round(aim.dist)} m   ${dAlt >= 0 ? '+' : ''}${dAlt} m ${dAlt > 60 ? '▲' : dAlt < -60 ? '▼' : '='}   ${(aim.dist / CLASSES[p.cls].shellSpeed * 1.1).toFixed(1)} s`, W / 2, y + 43 * u, 10.5 * u);
+    const dAlt = Math.round(e.y - p.y), fl = (aim.dist / CLASSES[p.cls].shellSpeed * 1.1).toFixed(1);
+    this.label(CLASSES[p.cls].naval ? `${Math.round(aim.dist)} m   bearing ${String(Math.round(((Math.atan2(e.x - p.x, e.z - p.z) * -180 / Math.PI) % 360 + 360) % 360)).padStart(3, '0')}°   ${fl} s`
+      : `${Math.round(aim.dist)} m   ${dAlt >= 0 ? '+' : ''}${dAlt} m ${dAlt > 60 ? '▲' : dAlt < -60 ? '▼' : '='}   ${fl} s`, W / 2, y + 43 * u, 10.5 * u);
   }
 
   scoreBar(W, u, st, w) {

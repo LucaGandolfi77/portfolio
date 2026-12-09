@@ -1,4 +1,5 @@
-"""Builds turrets/*.glb: turret_flak (1 barrel), turret_twin, turret_triple (400mm Steam-Rail), tesla_coil, gatling.
+"""Builds turrets/*.glb: turret_flak (1 barrel), turret_twin, turret_triple (400mm Steam-Rail), tesla_coil, gatling,
+and the naval mounts turret_n1 (5-inch single), turret_n2 (6-inch twin), turret_n3 (8-inch triple), turret_n4 (16-inch triple).
 Origin = the pivot on the mount; barrels point +Z and live in a child empty `barrels` that the game pitches.
 Run: blender -b --factory-startup -P games/aether-dreadnoughts/blender/build_turrets.py -- <out dir>
 """
@@ -93,10 +94,47 @@ def gatling():
     return r
 
 
+def naval_turret(name, barrels, size, length, open_shield=False):
+    """A 1940s gun mount: round barbette ring, sloped armoured house, roof hatches, rangefinder ears, trunnioned barrels.
+    Origin = deck pivot; barrels point +Z and live in the child empty `barrels`."""
+    r = root(name)
+    b = Piece(name + "_base")
+    wd = size * (0.95 + 0.48 * barrels) if not open_shield else size * 1.3
+    b.cyl((0, 0, 0), (0, size * 0.28, 0), size * 0.95, "navydark", 18)
+    b.cyl((0, size * 0.27, 0), (0, size * 0.34, 0), size * 1.0, "gunmetal", 18)
+    if open_shield:
+        b.box((0, size * 0.78, size * 0.02), (wd, size * 0.9, size * 0.28), "navy", taper=0.9)          # gun shield
+        b.box((0, size * 0.62, -size * 0.28), (wd * 0.8, size * 0.5, size * 0.6), "navydark")
+    else:
+        b.box((0, size * 0.78, -size * 0.1), (wd, size * 0.85, size * 1.7), "navy", taper=0.78)
+        b.box((0, size * 1.24, -size * 0.12), (wd * 0.94, size * 0.1, size * 1.55), "navydark", taper=0.8)
+        for sd in (-1, 1):
+            b.box((sd * wd * 0.5, size * 0.78, -size * 0.1), (size * 0.05, size * 0.5, size * 1.2), "gunmetal")
+        b.cyl((-wd * 0.62, size * 0.98, -size * 0.55), (wd * 0.62, size * 0.98, -size * 0.55), size * 0.07, "gunmetal", 6)    # rangefinder
+        for sd in (-1, 1):
+            b.ellipsoid((sd * wd * 0.66, size * 0.98, -size * 0.55), (size * 0.1, size * 0.1, size * 0.1), "glass", lat=4, lon=6)
+        b.box((wd * 0.2, size * 1.34, -size * 0.5), (size * 0.34, size * 0.1, size * 0.34), "gunmetal")
+    b.build(parent=r, name="base")
+    pivot = empty("barrels", (0, size * 0.85, size * 0.62), r)
+    g = Piece(name + "_gun")
+    sp = size * (0.52 if barrels > 1 else 0)
+    for k in range(barrels):
+        x = (k - (barrels - 1) / 2) * sp
+        g.cyl((x, 0, -size * 0.2), (x, 0, size * 0.45), size * 0.2, "navydark", 10, size * 0.17)        # mantlet sleeve
+        g.cyl((x, 0, size * 0.2), (x, 0, length), size * 0.105, "gunmetal", 10, size * 0.075)
+        g.cyl((x, 0, length * 0.55), (x, 0, length * 0.6), size * 0.12, "gunmetal", 10)
+        g.cyl((x, 0, length * 0.97), (x, 0, length * 1.03), size * 0.085, "gunmetal", 8)
+    g.box((0, 0, 0), (sp * (barrels - 1) + size * 0.62, size * 0.36, size * 0.5), "navydark")
+    g.build(parent=pivot, name="barrels_mesh")
+    return r
+
+
 reset()
 out = os.path.join(out_dir(), "turrets")
 for name, fn in (("turret_flak", lambda: gun_turret("turret_flak", 1, 3.0, 6.0)), ("turret_twin", lambda: gun_turret("turret_twin", 2, 4.4, 9.0)),
-                 ("turret_triple", lambda: gun_turret("turret_triple", 3, 7.0, 16.0)), ("turret_quad", lambda: gun_turret("turret_quad", 4, 8.5, 19.0)), ("tesla_coil", tesla_coil), ("gatling", gatling)):
+                 ("turret_triple", lambda: gun_turret("turret_triple", 3, 7.0, 16.0)), ("turret_quad", lambda: gun_turret("turret_quad", 4, 8.5, 19.0)), ("tesla_coil", tesla_coil), ("gatling", gatling),
+                 ("turret_n1", lambda: naval_turret("turret_n1", 1, 2.4, 6.0, True)), ("turret_n2", lambda: naval_turret("turret_n2", 2, 3.4, 8.8)),
+                 ("turret_n3", lambda: naval_turret("turret_n3", 3, 4.8, 12.5)), ("turret_n4", lambda: naval_turret("turret_n4", 3, 7.2, 19.0))):
     reset()
     fn()
     export(out, name + ".glb")

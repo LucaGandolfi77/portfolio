@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "aether-dreadnoughts";
-const __VERSIONED_APP_VERSION = "0.5.0";
+const __VERSIONED_APP_VERSION = "0.6.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -13,10 +13,14 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './',
   './assets/models/airships/battlecruiser_tempest.glb',
+  './assets/models/airships/battleship_monarch.glb',
   './assets/models/airships/carrier_halcyon.glb',
   './assets/models/airships/cruiser_tesla.glb',
+  './assets/models/airships/destroyer_kestrel.glb',
   './assets/models/airships/dreadnought_sovereign.glb',
   './assets/models/airships/frigate_gale.glb',
+  './assets/models/airships/hcruiser_warden.glb',
+  './assets/models/airships/lcruiser_marlin.glb',
   './assets/models/airships/leviathan_colossus.glb',
   './assets/models/airships/monitor_bastion.glb',
   './assets/models/airships/skiff_corsair.glb',
@@ -26,6 +30,10 @@ const ASSETS = [
   './assets/models/turrets/gatling.glb',
   './assets/models/turrets/tesla_coil.glb',
   './assets/models/turrets/turret_flak.glb',
+  './assets/models/turrets/turret_n1.glb',
+  './assets/models/turrets/turret_n2.glb',
+  './assets/models/turrets/turret_n3.glb',
+  './assets/models/turrets/turret_n4.glb',
   './assets/models/turrets/turret_quad.glb',
   './assets/models/turrets/turret_triple.glb',
   './assets/models/turrets/turret_twin.glb',
@@ -43,6 +51,7 @@ const ASSETS = [
   './src/render/figureheads.js',
   './src/render/fx.js',
   './src/render/materials.js',
+  './src/render/ocean.js',
   './src/render/particles.js',
   './src/render/quality.js',
   './src/render/shipview.js',

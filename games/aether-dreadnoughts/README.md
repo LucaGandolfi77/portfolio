@@ -10,6 +10,7 @@ A genre-level homage to naval-combat games (heavy inertia, broadsides, armour an
 - **Colossus Hunt** – you and four allies against the Brass Leviathan, a 40,000 hp steam fortress with Aether Pulses, drone waves and two enrage phases; hit its glowing core with AP.
 - **Carrier Siege** – the Halcyon Matriarch, a flying hangar. Its Aegis field turns 70% of every shell aside while three or more drones fly: clear the swarm, then crack the hull.
 - **Convoy Raid: Escort / Intercept** – solo, through a canyon of floating rocks, around a gold-bullion zeppelin.
+- **Naval Command** – sea-level fleet action, no altitude: four 1940s-style warships (Kestrel destroyer, Marlin light cruiser, Warden heavy cruiser, Monarch battleship), four seas (Blue Water, Iron Squall, Channel Fog, Moonlit Strait), surface torpedoes, buoys to hold. Same rules as Sky Domination.
 - **Drydock** – interactive 3D scene: spend Brass Sovereigns and Aether XP on ships, Boiler / Turret / Tesla-coil upgrades, brass figureheads and six liveries (saved in `localStorage`).
 - **Replay** – every match can be watched again from any of three cameras at up to 8×. Replays are re-simulated from the recorded commands (the sim is deterministic), kept in memory until you reload.
 - **Captains** – AI captains have personalities (Brawler, Sniper, Skirmisher, Guardian, Opportunist) that change range, altitude, target choice and when they run.
@@ -40,6 +41,16 @@ Pick one on the menu; it applies to every mode and pays a bonus on the harder on
 | Sky-Dreadnought "Sovereign" | 24 kn | triple 400mm Steam-Rail cannons, Gatling point defence, Emergency Hull Patching |
 | Siege Monitor "Bastion" | 16 kn | armoured citadel on twin gasbags, two forward quad-barrel turrets, longest reach, Gatling point defence, hull patching |
 
+## Naval ships
+| Ship | Speed | Notes |
+|---|---|---|
+| Kestrel destroyer | 38 kn | four 5-inch singles, three-torpedo salvos, smoke generator, flank speed |
+| Marlin light cruiser | 33 kn | four twin 6-inch, torpedo tubes, radar, flank speed |
+| Warden heavy cruiser | 31 kn | three triple 8-inch, radar, damage-control party |
+| Monarch battleship | 27 kn | three triple 16-inch, thick belt, secondary battery point defence, damage control |
+
+Seas: Blue Water (clear), Iron Squall (rain, heavy swell, scattered fire), Channel Fog (detection ×0.5, +25% pay), Moonlit Strait (night, +20% pay).
+
 ## Layout
 ```
 src/sim/      physics, ballistics, armour, boiler, AI, modes: pure JS, fixed 1/60 step, seeded RNG, no DOM (tested in Node)
@@ -53,7 +64,7 @@ test/         node --test suites
 ```
 
 ### Models and hardpoints
-`AssetManager` loads `skiff_corsair`, `cruiser_tesla`, `dreadnought_sovereign`, turrets (`turret_flak/twin/triple`, `tesla_coil`, `gatling`) and islands
+`AssetManager` loads `skiff_corsair`, `cruiser_tesla`, `dreadnought_sovereign`, the four naval hulls (`destroyer_kestrel`, `lcruiser_marlin`, `hcruiser_warden`, `battleship_monarch`, with `turret_n1..n4`), turrets (`turret_flak/twin/triple`, `tesla_coil`, `gatling`) and islands
 (`island_a/b/c`). Every model has a **procedural fallback**, so the game runs with no glb at all. Hardpoint nodes inside the ship models:
 `mount_turret_N`, `mount_tesla_1`, `mount_gatling_N`, `chimney_N`, `figurehead_1`, `propeller_left`, `propeller_right` (the game spins the propeller empties).
 Overwrite a glb and press **F9** (or call `__aether.assets.reload()`) to hot-swap it.

@@ -36,6 +36,13 @@ PALETTE = {
     "glass":     ("2a4a58", 0.3, 0.12, 0.35),
     "rope":      ("7a6034", 0.0, 0.95, 0.0),
     "seam":      ("a08a5e", 0.0, 0.9, 0.0),
+    # Naval Command (1940s-style grey fleet); `hullgrey` and `band` are tinted per team by the game
+    "hullgrey":  ("707c88", 0.15, 0.62, 0.0),
+    "navy":      ("9aa4ae", 0.1, 0.7, 0.0),
+    "navydark":  ("4d5660", 0.2, 0.7, 0.0),
+    "deck":      ("6b6256", 0.0, 0.85, 0.0),
+    "band":      ("d9d9d0", 0.0, 0.7, 0.0),
+    "gunmetal":  ("2c3036", 0.8, 0.4, 0.0),
 }
 
 

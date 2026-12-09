@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+### Added
+- **Naval Command**: a fleet action at sea level with no altitude at all. Four original 1940s-style warships: the Kestrel destroyer (4 single 5-inch guns, surface torpedoes, smoke, flank speed), the Marlin light cruiser (4 twin 6-inch, torpedo tubes, radar), the Warden heavy cruiser (3 triple 8-inch, radar, damage control) and the Monarch battleship (3 triple 16-inch behind a thick belt, secondary battery for point defence, damage control). New Blender models (`build_naval.py`, four ships and four gun turrets) with the usual hardpoints and a procedural fallback.
+- Four seas: Blue Water, Iron Squall (rain, rolling swell, wide shell spread), Channel Fog (short sight, bonus pay) and Moonlit Strait (night). Each has its own sky, water colours, music and ambience; Squall adds thunder.
+- A new GLSL ocean: swell normals, sky reflection, sun glint, whitecaps and fog; ships heave, pitch and roll on it (render only), leave a wake and bow wave, and shell splashes are water columns. Torpedoes run on the surface with a bubble trail. Low rocky islets and Anchorage buoys replace floating rocks and beacons.
+- A Naval screen on the menu (ships, seas, buy and select), naval names for the Drydock upgrades (Engines, Gunnery, Fire Control), and a Naval flagship and sea saved separately from the sky ones.
+- Naval HUD: compass card, sea-state and damage panel instead of the altitude gauge and boiler; bearing readout in the target panel; the altitude buttons and vent are hidden.
+- Tests for the naval classes, fixed water level, determinism, seas, surface torpedoes, saves and replay, plus an end-to-end block.
+
+### Changed
+- Shell spread can be scaled per theater (`spreadMul`); the AI plans torpedo shots from the torpedo's real range.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

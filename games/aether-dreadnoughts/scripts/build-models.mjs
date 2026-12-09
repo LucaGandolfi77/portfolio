@@ -9,7 +9,7 @@ import { check } from './budgets.mjs';
 const dir = fileURLToPath(new URL('../', import.meta.url));
 const blender = process.env.BLENDER || 'blender';
 if (!process.argv.includes('--check')) {
-  for (const script of ['build_ships.py', 'build_turrets.py', 'build_islands.py']) {
+  for (const script of ['build_ships.py', 'build_turrets.py', 'build_islands.py', 'build_naval.py']) {
     execFileSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', path.join(dir, 'blender', script), '--', path.join(dir, 'assets/models')], { stdio: ['ignore', 'ignore', 'inherit'] });
   }
 }

@@ -135,7 +135,7 @@ function plan(w, s, b) {
     b.ex = w.rng.normal() * e; b.ez = w.rng.normal() * e;
   }
   // altitude
-  if (b.tierT <= 0) {
+  if (b.tierT <= 0 && !c.naval) {
     let tier = 1;
     if (b.retreat) tier = 0;
     else if (tgt && b.P.tier > 0 && Math.hypot(tgt.x - s.x, tgt.z - s.z) > gunRange(s) * 0.55) tier = 2;
@@ -183,7 +183,8 @@ export function think(w, s, dt) {
       if (d > pr + 150) { desired = bearing + b.side * b.angle; idx = 5; }
       else if (d < pr - 250) { desired = bearing + Math.PI - b.side * 0.6; idx = 4; }
       else { desired = bearing + b.side * 1.25; idx = 4; }
-      if (c.special && c.special.kind === 'torp' && d < 2300 && s.reload[2] <= 0 && Math.abs(tgt.y - s.y) < 150) { desired = bearing; idx = 5; }
+      const torpR = c.special && c.special.kind === 'torp' ? (c.naval ? c.special.speed * c.special.life * 0.8 : 2300) : 0;      // surface torpedoes run a shorter course
+      if (torpR && d < torpR && s.reload[2] <= 0 && Math.abs(tgt.y - s.y) < 150) { desired = bearing; idx = 5; }
       if (b.caution > 0.7) idx = Math.min(idx, 4);
       // fire control with lead
       let t = d / (c.shellSpeed * 0.85), px = tgt.x, py = tgt.y, pz = tgt.z;
@@ -201,7 +202,7 @@ export function think(w, s, dt) {
       }
       if (c.special && clear) {
         if (c.special.kind === 'arc') { if (d < c.special.range * s.st.rangeMul) s.want[2] = true; }
-        else if (c.special.kind === 'torp' && d < 2300 && Math.abs(tgt.y - s.y) < 90) {
+        else if (c.special.kind === 'torp' && d < torpR && Math.abs(tgt.y - s.y) < 90) {
           const tt = d / c.special.speed;
           const ta = Math.atan2(tgt.x + tvx * tt - s.x, tgt.z + tvz * tt - s.z);
           if (Math.abs(angDiff(ta, s.h)) < 0.045) s.want[2] = true;

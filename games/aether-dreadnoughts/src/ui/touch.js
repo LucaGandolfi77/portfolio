@@ -26,6 +26,7 @@ export class Touch {
     const c = CLASSES[cls] || {};
     const has = { sp: !!c.special, b: !!(c.utility && c.utility[1] && c.utility[1].id === 'overdrive') };
     this.root.querySelector('.sp').hidden = !has.sp; this.root.querySelector('#t-b').hidden = !has.b;
+    this.root.querySelector('.t-alt').hidden = !!c.naval; this.root.querySelector('#t-v').hidden = !!c.naval;       // the sea has no altitude and no boiler to vent
   }
   bind() {
     const r = this.rudder, ctl = this.ctl;

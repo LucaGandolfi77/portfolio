@@ -1,6 +1,6 @@
 /* Effects: steam plumes, fire, Tesla plasma, muzzle flashes, explosions. Reacts to sim events; no per-frame allocation. */
 import * as T from '../../vendor/three.js';
-import { CLOUD_TOP } from '../sim/data.js';
+import { CLOUD_TOP, SEA_Y } from '../sim/data.js';
 
 const _p = new T.Vector3();
 const rnd = () => Math.random() - 0.5;
@@ -39,7 +39,13 @@ export class Fx {
         this.shake = Math.max(this.shake, k === 'citadel' ? 0.9 : 0.25);
         break;
       }
-      case 'splash': this.burst(e.x, e.y, e.z, 8, 40, 1.4, 20, 60, 0.95, 0.8, 0.65, 0.5, false, 1, 10); break;
+      case 'splash':
+        if (world && world.sea) {                                                    // a shell striking the sea: a white column that rises and collapses
+          this.burst(e.x, SEA_Y + 6, e.z, 16, 26, 1.7, 9, 26, 0.94, 0.97, 1, 0.62, false, 0.9, -22);
+          this.burst(e.x, SEA_Y + 2, e.z, 8, 64, 1.9, 14, 46, 0.9, 0.94, 1, 0.34, false, 1.3, 2);
+          for (let i = 0; i < 6; i++) this.soft.emit(e.x, SEA_Y + 14 + i * 7, e.z, rnd() * 5, 18 + i * 3, rnd() * 5, 1.5, 11, 22, 0.97, 0.99, 1, 0.6, 0.8, -18);
+        } else this.burst(e.x, e.y, e.z, 8, 40, 1.4, 20, 60, 0.95, 0.8, 0.65, 0.5, false, 1, 10);
+        break;
       case 'rock': this.burst(e.x, e.y, e.z, 10, 60, 0.6, 12, 2, 0.6, 0.5, 0.35, 1, true); this.burst(e.x, e.y, e.z, 6, 20, 2, 18, 50, 0.4, 0.34, 0.3, 0.6, false); break;
       case 'downed': this.boom(e.x, e.y, e.z, 4); this.shake = Math.max(this.shake, 1.2); break;
       case 'crash': this.boom(e.x, e.y, e.z, 1.2); this.shake = Math.max(this.shake, 0.7); break;
@@ -127,7 +133,17 @@ export class Fx {
         acc[2] += dt * 18 * k;
         while (acc[2] >= 1) { acc[2] -= 1; this.puff(s.x + sx * s.L * 0.05 + rnd() * 6, s.y - s.H * 0.38, s.z + sz * s.L * 0.05 + rnd() * 6, rnd() * 8, -16, rnd() * 8, 1.6, 6, 22, 0.95, 0.55); }
       }
-      if (s.tier === 0 && thr > 0.1) {
+      if (v.naval) {                                                                   // bow wave and a lingering stern wake of foam
+        const wd = s.W * 0.55;
+        acc[3] += dt * (1.5 + 14 * thr) * k;
+        while (acc[3] >= 1) {
+          acc[3] -= 1;
+          const sk = Math.random() - 0.5;
+          this.soft.emit(s.x - sx * s.L * 0.44 + sz * sk * wd, SEA_Y + 1.1, s.z - sz * s.L * 0.44 - sx * sk * wd, sx * drift * 0.2, 0.4, sz * drift * 0.2, 7 + 5 * thr, wd * 0.9, wd * 2.7, 0.94, 0.98, 1, 0.3 + 0.28 * thr, 0.25);
+          if (thr > 0.25) this.soft.emit(s.x + sx * s.L * 0.46 + sz * (sk > 0 ? 1 : -1) * s.W * 0.4, SEA_Y + 1.6, s.z + sz * s.L * 0.46 - sx * (sk > 0 ? 1 : -1) * s.W * 0.4, sz * (sk > 0 ? 7 : -7), 0.8, -sx * (sk > 0 ? 7 : -7), 2.2, wd * 0.5, wd * 1.4, 0.97, 0.99, 1, 0.42 * thr, 0.8);
+        }
+      }
+      if (s.tier === 0 && thr > 0.1 && !v.naval) {
         acc[3] += dt * 10 * thr * k;
         while (acc[3] >= 1) { acc[3] -= 1; this.soft.emit(s.x - sx * s.L * 0.4 + rnd() * s.W, s.y - s.H * 0.4, s.z - sz * s.L * 0.4 + rnd() * s.W, rnd() * 4, 1, rnd() * 4, 2.8, 24, 70, 0.95, 0.86, 0.78, 0.22, 0.3); }
       }

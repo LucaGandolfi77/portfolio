@@ -41,7 +41,7 @@ export class Audio {
       if (this.musicOn) for (const n of barNotes(this.scene, this.bar, this.intensity)) this.voice(n, this.nextBar + n.b * spb, n.d * spb, sc);
       this.nextBar += sc.beats * spb; this.bar++;
     }
-    if (this.scene === 'thunderhead' && c.currentTime > this.thunderAt) {          // distant thunder rolls in the storm
+    if ((this.scene === 'thunderhead' || this.scene === 'squall') && c.currentTime > this.thunderAt) {          // distant thunder rolls in the storm
       this.thunderAt = c.currentTime + 6 + Math.random() * 9;
       this.burst(2.6, 420, 50, 0.16 * (0.5 + this.intensity * 0.5), 'lowpass', 0.5, 0.05);
     }
@@ -95,8 +95,14 @@ export class Audio {
     };
     const lfo = (target, rate, depth) => { const o = c.createOscillator(), d = c.createGain(); o.frequency.value = rate; d.gain.value = depth; o.connect(d); d.connect(target); o.start(); nodes.push(o, d); };
     const drone = (freq, gain, type = 'sine') => { const o = c.createOscillator(), v = c.createGain(); o.type = type; o.frequency.value = freq; v.gain.value = gain; o.connect(v); v.connect(g); o.start(); nodes.push(o, v); return o; };
-    const wind = noise(id === 'thunderhead' ? 500 : 700, 0.6, id === 'thunderhead' ? 0.06 : 0.035); lfo(wind.f.frequency, 0.07, 260);
-    if (id === 'thunderhead') { const rain = noise(5200, 0.4, 0.025, 'highpass'); lfo(rain.v.gain, 0.2, 0.01); }
+    const stormy = id === 'thunderhead' || id === 'squall';
+    const wind = noise(stormy ? 500 : 700, 0.6, stormy ? 0.06 : 0.035); lfo(wind.f.frequency, 0.07, 260);
+    if (id === 'bluewater' || id === 'squall' || id === 'fogbank' || id === 'moonstrait') {         // the sea: surf swelling on a slow cycle
+      const surf = noise(id === 'squall' ? 650 : 420, 0.5, id === 'squall' ? 0.08 : id === 'fogbank' ? 0.03 : 0.05, 'lowpass'); lfo(surf.v.gain, id === 'squall' ? 0.17 : 0.1, id === 'squall' ? 0.05 : 0.03);
+      if (id === 'squall') { const rain = noise(5200, 0.4, 0.03, 'highpass'); lfo(rain.v.gain, 0.2, 0.012); }
+      else if (id === 'fogbank') { drone(58, 0.02, 'sine'); drone(87, 0.008, 'sine'); }                // a distant foghorn drone
+      else drone(id === 'moonstrait' ? 98 : 73, 0.01, 'sine');
+    } else if (id === 'thunderhead') { const rain = noise(5200, 0.4, 0.025, 'highpass'); lfo(rain.v.gain, 0.2, 0.01); }
     else if (id === 'maelstrom') { drone(55, 0.05, 'sawtooth'); const w2 = noise(300, 2, 0.05); lfo(w2.f.frequency, 0.16, 180); }
     else if (id === 'midnight') {                                                    // crickets: a high tone chopped at 9 Hz
       const co = c.createOscillator(), cv = c.createGain(); co.frequency.value = 4300; cv.gain.value = 0; co.connect(cv); cv.connect(g); co.start(); nodes.push(co, cv);

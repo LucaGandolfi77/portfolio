@@ -1,19 +1,20 @@
 /* Visual twin of a simulated ship: model + hardpoint turrets, propellers, chimney glow, team pennant. */
 import * as T from '../../vendor/three.js';
-import { CLASSES, SKINS } from '../sim/data.js';
+import { CLASSES, SKINS, SEA_LIFT } from '../sim/data.js';
 import { TURRET_FOR, node, nodes } from './assets.js';
 import { MATS as M } from './materials.js';
 import { makeFigurehead } from './figureheads.js';
 
 const TEAM_COLOR = [0x4fd0ff, 0xd8343c];
+const NAVY_HULL = [0x6a8095, 0x86706a], NAVY_BAND = [0x3f9ee0, 0xd8343c];      // naval paint by team: blue-grey / warm grey hulls, blue / red funnel bands
 const _v = new T.Vector3();
 
 export class ShipView {
   constructor(assets, ship, opts = {}) {
-    this.assets = assets; this.sim = ship; this.cls = ship.cls; this.opts = opts;
+    this.assets = assets; this.sim = ship; this.cls = ship.cls; this.opts = opts; this.naval = !!CLASSES[ship.cls].naval;
     this.group = new T.Group();
     this.kick = [0, 0, 0]; this.turrets = []; this.props = []; this.chimneys = []; this.glows = [];
-    this.version = -1; this.coil = null; this.gatlings = []; this.pdAng = 0; this.fade = 1;
+    this.version = -1; this.coil = null; this.gatlings = []; this.pdAng = 0; this.fade = 1; this.swell = 0.4;
     this.rebuild();
   }
 
@@ -22,11 +23,12 @@ export class ShipView {
     for (let i = g.children.length - 1; i >= 0; i--) g.remove(g.children[i]);
     this.turrets.length = 0; this.props.length = 0; this.chimneys.length = 0; this.glows.length = 0; this.gatlings.length = 0; this.coil = null;
     const model = this.assets.ship(this.cls);
-    this.model = model; g.add(model);
     const c = CLASSES[this.cls];
+    this.model = model; g.add(model);
+    if (c.naval) model.position.y = -SEA_LIFT * c.H;                   // naval models are built with the waterline at y = 0
     const tname = TURRET_FOR[this.cls];
     nodes(model, 'mount_turret_').forEach((m, i) => {
-      const t = this.assets.turret(tname); t.scale.setScalar(1.3 * (c.turretScale || 1)); m.add(t);
+      const t = this.assets.turret(tname); t.scale.setScalar((c.naval ? 1 : 1.3) * (c.turretScale || 1)); m.add(t);
       const tu = c.turrets[i] || { dir: 0, arc: 270 };
       const pivot = node(t, 'barrels');
       this.turrets.push({ root: t, pivot, yaw: tu.dir * Math.PI / 180, dir: tu.dir * Math.PI / 180, arc: tu.arc * Math.PI / 180, kick: 0, restZ: pivot ? pivot.position.z : 0 });
@@ -40,9 +42,9 @@ export class ShipView {
       glow.scale.setScalar(c.W * 0.07); ch.add(glow); this.glows.push(glow); this.chimneys.push(ch);
     });
     const fh = node(model, 'figurehead_1');
-    this.figHost = fh; this.setFigurehead(this.opts.figurehead || this.sim.figurehead);
+    this.figHost = c.naval ? null : fh; this.setFigurehead(this.opts.figurehead || this.sim.figurehead);
     // team pennant on a mast at the stern
-    const mast = new T.Group(); mast.position.set(0, c.H * 0.6, -c.L * 0.44);
+    const mast = new T.Group(); mast.position.set(0, c.naval ? c.H * (0.22 - SEA_LIFT) : c.H * 0.6, -c.L * (c.naval ? 0.47 : 0.44));
     mast.add(new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 5, 5), M.iron));
     const flag = new T.Mesh(new T.PlaneGeometry(4, 1.8), new T.MeshBasicMaterial({ color: TEAM_COLOR[this.sim.team], side: T.DoubleSide }));
     flag.position.set(0, 1.8, -2.1); flag.rotation.y = Math.PI / 2; mast.add(flag); this.flag = flag;
@@ -53,6 +55,18 @@ export class ShipView {
 
   /* Liveries tint the hull wood, the gasbag canvas and the trim; materials are cloned so other ships keep their colours. */
   applySkin() {
+    if (CLASSES[this.cls].naval) {                                   // fleets are told apart by hull tone and funnel band
+      const cache = new Map(), team = this.sim.team ? 1 : 0;
+      this.model.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const nm = o.material.name, col = nm === 'hullgrey' ? NAVY_HULL[team] : nm === 'band' ? NAVY_BAND[team] : null;
+        if (col === null) return;
+        let m = cache.get(o.material);
+        if (!m) { m = o.material.clone(); m.color.setHex(col); cache.set(o.material, m); }
+        o.material = m;
+      });
+      return;
+    }
     const k = SKINS.find(s => s.id === this.opts.skin);
     if (!k || (!k.hull && !k.canvas && !k.trim)) return;
     const slot = m => (m === M.mahogany || m.name === 'mahogany') ? 'hull' : (m === M.canvas || m.name === 'canvas') ? 'canvas' : (m === M.verdigris || m.name === 'verdigris') ? 'trim' : null;
@@ -80,7 +94,11 @@ export class ShipView {
   update(s, t, dt) {
     const g = this.group;
     g.position.set(s.x, s.y, s.z);
-    g.rotation.set(-s.pitch, s.h, s.roll, 'YXZ');
+    if (this.naval) {                                                // the swell lifts, pitches and rolls the hull
+      const sw = this.swell, ph = s.id * 1.7;
+      g.position.y += Math.sin(t * 0.8 + ph) * 0.45 * sw * (1 + s.H / 60);
+      g.rotation.set(-s.pitch + Math.sin(t * 0.7 + ph) * 0.012 * sw, s.h, s.roll + Math.sin(t * 0.55 + ph * 1.3) * 0.032 * sw, 'YXZ');
+    } else g.rotation.set(-s.pitch, s.h, s.roll, 'YXZ');
     if (this.assets.version !== this.version) this.rebuild();
     const spin = (s.stall > 0 ? 0.3 : 4 + 30 * Math.abs(s.speed) / s.st.maxSpeed) * dt;
     for (let i = 0; i < this.props.length; i++) this.props[i].rotation.z += spin * (i ? -1 : 1);
@@ -97,7 +115,7 @@ export class ShipView {
         else want = tu.dir + Math.sign(d) * tu.arc / 2;
       }
       let dd = want - tu.yaw; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
-      const rate = 1.8 * dt; tu.yaw += Math.max(-rate, Math.min(rate, dd));
+      const rate = (CLASSES[this.cls].turretRate || 1.8) * dt; tu.yaw += Math.max(-rate, Math.min(rate, dd));
       tu.root.rotation.y = tu.yaw;
       if (tu.pivot) {
         const dist = Math.hypot(s.aim.x - s.x, s.aim.z - s.z);

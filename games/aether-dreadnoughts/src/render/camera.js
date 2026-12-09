@@ -1,5 +1,5 @@
 /* Camera rig: third-person orbit (heavy, smoothed) and the brass spyglass (narrow FOV from the bow). */
-import { CLOUD_TOP } from '../sim/data.js';
+import { CLOUD_TOP, CLASSES } from '../sim/data.js';
 
 export class CameraRig {
   constructor(camera) {
@@ -34,7 +34,7 @@ export class CameraRig {
       tx = s.x + Math.sin(this.yaw) * off; tz = s.z + Math.cos(this.yaw) * off; ty = s.y + s.H * 0.55;
     } else {
       const dist = (s.L * 1.35 + 60) * this.zoom;
-      tx = s.x - this.dx * dist; ty = s.y + s.H * 0.4 - this.dy * dist + s.H * 0.5; tz = s.z - this.dz * dist;
+      tx = s.x - this.dx * dist; ty = s.y + s.H * 0.4 - this.dy * dist + s.H * 0.5 + (CLASSES[s.cls].naval ? s.H * 1.1 + 6 : 0); tz = s.z - this.dz * dist;
     }
     if (ty < CLOUD_TOP + 14) ty = CLOUD_TOP + 14;
     if (!this.ready) { this.px = tx; this.py = ty; this.pz = tz; this.ready = true; }

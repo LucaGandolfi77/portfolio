@@ -11,7 +11,7 @@ import { Recorder, Replayer } from './sim/replay.js';
 import { MISSIONS, missionOptions, evaluate } from './sim/campaign.js';
 import { THEATERS } from './sim/theaters.js';
 import { createShip } from './sim/ship.js';
-import { CLASSES, DT, CLOUD_TOP, stats } from './sim/data.js';
+import { CLASSES, NAVAL, DT, CLOUD_TOP, stats } from './sim/data.js';
 import { gunRange } from './sim/combat.js';
 import { Save } from './save.js';
 import { Audio } from './audio/audio.js';
@@ -20,7 +20,7 @@ import { UI } from './ui/ui.js';
 import { Controls } from './ui/input.js';
 import { Touch } from './ui/touch.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 
@@ -73,7 +73,7 @@ async function boot() {
   $('loading').hidden = true;
   requestAnimationFrame(frame);
   const u = new URLSearchParams(location.search);
-  if (u.has('theater') && THEATERS[u.get('theater')]) { app.save.d.theater = u.get('theater'); attract(); }
+  if (u.has('theater') && THEATERS[u.get('theater')]) { const tid = u.get('theater'); if (THEATERS[tid].naval) { app.save.d.seaTheater = tid; app.menuScreen = 'navy'; } else app.save.d.theater = tid; attract(); }
   if (u.has('fps')) { app.showFps = true; $('fps').hidden = false; }
   if (u.has('mission') && MISSIONS.some(m => m.id === u.get('mission'))) { const m = MISSIONS.find(m => m.id === u.get('mission')); setTimeout(() => app.startMatch(m.mode, m), 200); }
   else if (u.has('mode')) setTimeout(() => app.startMatch(u.get('mode')), 200);
@@ -83,13 +83,14 @@ async function boot() {
 // ---------------- state helpers ----------------
 function attract() {
   app.state = 'menu';
-  app.world = createMatch('domination', { seed: (Math.random() * 1e6) | 0, playerClass: null, theater: app.save.d.theater });
+  const sea = app.menuScreen === 'navy';
+  app.world = createMatch(sea ? 'naval' : 'domination', { seed: (Math.random() * 1e6) | 0, playerClass: null, theater: sea ? app.save.d.seaTheater : app.save.d.theater });
   app.world.autoClear = false;
   app.stage.setWorld(app.world); app.stage.worldGroup.visible = true; app.stage.exitDock();
   app.stage.setTheater(app.world.theater.id, app.world.theater.storm ?? 0.2);
   app.audio.setScene(app.world.theater.id); app.audio.setIntensity(0.08);
   app.touch.show(false); app.controls.enabled = false; app.tut = null; app.mission = null; app.replay = null; app.ui.coach(null); app.ui.replayBar(false);
-  app.ui.menu();
+  if (sea) app.ui.navy(); else app.ui.menu();
 }
 
 app.preview = () => attract();
@@ -99,7 +100,8 @@ app.startMatch = function (mode, mission = null) {
   const d = app.save.d;
   app.mode = mode; app.mission = mission; app.replay = null; app.ui.replayBar(false);
   app.stage.exitDock(); app.stage.worldGroup.visible = true;
-  const opts = mission ? missionOptions(mission, app.save) : { playerClass: d.ship, up: d.up, figurehead: d.head, theater: d.theater };
+  const sea = mode === 'naval';
+  const opts = mission ? missionOptions(mission, app.save) : { playerClass: sea ? d.navy : d.ship, up: d.up, figurehead: d.head, theater: sea ? d.seaTheater : d.theater };
   opts.seed = (Math.random() * 1e6) | 0; opts.skill = opts.skill ?? 0.8; opts.up = { ...opts.up };
   app.world = createMatch(mode, JSON.parse(JSON.stringify(opts)));
   app.world.autoClear = false;
@@ -116,11 +118,11 @@ app.startMatch = function (mode, mission = null) {
   $('ribbons').innerHTML = ''; $('feed').innerHTML = '';
   app.touch.show(isTouch); app.touch.configure(p.cls);
   app.hud.msgs.length = 0;
-  const TXT = { domination: 'SKY DOMINATION: capture beacons A, B and C', colossus: 'COLOSSUS HUNT: sink the Brass Leviathan: AP shells through the glowing core', carrier: 'CARRIER SIEGE: sink the drones to drop the Aegis, then the Matriarch', escort: 'ESCORT: keep the Bullion Zeppelin alive', intercept: 'INTERCEPT: sink the Bullion Zeppelin', training: 'TRAINING FLIGHT: follow the coach at the top of the screen' };
+  const TXT = { naval: 'NAVAL COMMAND: hold the three Anchorage buoys A, B and C, or sink the enemy fleet', domination: 'SKY DOMINATION: capture beacons A, B and C', colossus: 'COLOSSUS HUNT: sink the Brass Leviathan: AP shells through the glowing core', carrier: 'CARRIER SIEGE: sink the drones to drop the Aegis, then the Matriarch', escort: 'ESCORT: keep the Bullion Zeppelin alive', intercept: 'INTERCEPT: sink the Bullion Zeppelin', training: 'TRAINING FLIGHT: follow the coach at the top of the screen' };
   app.ui.coach(app.tut);
   app.hud.message(mission ? `MISSION ${mission.n}: ${mission.title.toUpperCase()}` : TXT[mode], '#ffd24a', 4);
   if (mission) app.hud.message(TXT[mode], '#ffe9b0', 5);
-  if (th.id !== 'sunset') app.hud.message(`${th.name.toUpperCase()}: ${th.hint}`, '#ffd9a0', 6);
+  if (th.id !== 'sunset' && th.id !== 'bluewater') app.hud.message(`${th.name.toUpperCase()}: ${th.hint}`, '#ffd9a0', 6);
   if (!isTouch && !document.pointerLockElement) app.ui.toast('Click the view to capture the mouse · H for controls');
 };
 
@@ -141,9 +143,9 @@ app.qualityName = () => PROFILE_NAMES[app.quality.profile] + (app.quality.profil
 app.toggleMusic = function () { const on = !app.audio.musicOn; app.audio.start(); app.audio.setMusic(on); app.save.d.music = on; app.save.commit(); };
 
 // ---------------- drydock ----------------
-app.enterDock = function () {
+app.enterDock = function (cls) {
   app.audio.start(); app.state = 'dock'; app.controls.enabled = false;
-  app.ui.dockCls = app.save.d.ship; app.ui.dockSel = 'boiler';
+  app.ui.dockCls = cls || app.save.d.ship; app.ui.dockSel = 'boiler';
   app.stage.worldGroup.visible = false; app.stage.enterDock();
   app.dockYaw = 0.6; app.dockPitch = 0.22; app.dockPulse = 0;
   app.dockShow(app.ui.dockCls);
@@ -157,7 +159,7 @@ app.enterDock = function () {
     cv.addEventListener('wheel', e => { if (app.state === 'dock') { app.dockDist = Math.max(60, Math.min(900, app.dockDist * (1 + e.deltaY * 0.001))); } }, { passive: true });
   }
 };
-app.exitDock = function () { app.stage.exitDock(); app.dock = null; attract(); };
+app.exitDock = function () { app.stage.exitDock(); app.dock = null; app.menuScreen = NAVAL.includes(app.ui.dockCls) ? 'navy' : 'main'; attract(); };
 
 app.dockShow = function (cls) {
   const st = app.stage, d = app.save.d;
@@ -165,9 +167,10 @@ app.dockShow = function (cls) {
   const c = CLASSES[cls];
   const sim = createShip({ cls, team: 0, x: 0, z: 0, h: 0, up: d.up, figurehead: d.head });
   const sc = c.L / 190 * 1.0 + 0.1; st.dock && st.dock.scale.setScalar(sc);
-  sim.y = 300 + 4 * sc + c.H * 0.4 + 4;
+  sim.y = c.naval ? 300 + 4 * sc + c.H * 0.37 + 3 : 300 + 4 * sc + c.H * 0.4 + 4;     // naval hulls stand with the waterline on the gantry
   app.dockDist = c.L * 2.1; sim.aim.x = 0; sim.aim.z = 2000; sim.aim.y = sim.y;
   const view = new ShipView(app.assets, sim, { figurehead: d.head, skin: d.skin });
+  view.swell = 0;
   st.scene.add(view.group);
   const spots = [], pips = [];
   const mk = (obj, cat, r) => { const m = new T.Mesh(new T.SphereGeometry(r, 8, 6), new T.MeshBasicMaterial({ visible: false })); m.userData.cat = cat; obj.add(m); spots.push(m); return m; };
@@ -216,9 +219,11 @@ function computeAim(w, p, rig) {
     const perp2 = vx * vx + vy * vy + vz * vz - t * t, rad = Math.max(e.L * 0.55, 70) + 30;
     if (perp2 < rad * rad) { const sc = perp2 / (rad * rad); if (sc < bs) { bs = sc; best = e; bt = t; } }
   }
-  let t = 2600;
-  if (best) { t = bt; info.target = best; } else if (fy < -0.01) t = Math.max(500, Math.min(t, (CLOUD_TOP - oy) / fy));
+  const sea = !!CLASSES[p.cls].naval;
+  let t = sea ? gunRange(p) : 2600;
+  if (best) { t = bt; info.target = best; } else if (fy < -0.01) t = Math.max(sea ? 150 : 500, Math.min(t, (CLOUD_TOP - oy) / fy));
   p.aim.x = ox + fx * t; p.aim.y = oy + fy * t; p.aim.z = oz + fz * t; p.aim.id = best ? best.id : 0;
+  if (sea && !best) p.aim.y = Math.min(p.aim.y, CLOUD_TOP + 4);        // aiming over the horizon: shells fall at the end of their range, not in the sky
   if (best) p.aim.y = Math.max(best.y - best.H * 0.3, Math.min(best.y + best.H * 0.4, p.aim.y));   // light vertical aim assist on a locked hull
   info.dist = Math.hypot(p.aim.x - p.x, p.aim.z - p.z, (p.aim.y - p.y) * 0.5);
   if (best) info.dist = Math.hypot(best.x - p.x, best.z - p.z, best.y - p.y);
@@ -261,7 +266,7 @@ function onEvents(w) {
         if (e.id === p.id) { app.rig.shake = Math.max(app.rig.shake, e.kind === 'citadel' ? 12 : 3); if (e.kind === 'citadel') app.hud.message('AETHER CORE HIT!', '#ff5a4a', 3); }
         break;
       case 'fire': if (e.owner === p.id) app.ui.ribbon('fire'); if (e.id === p.id) app.hud.message('FIRE ON BOARD: press C', '#ffb347'); break;
-      case 'torphit': if (e.owner === p.id) app.ui.ribbon('torp'); if (e.id === p.id) app.hud.message('SKY-TORPEDO HIT: boiler leak', '#ff6a4a', 3); break;
+      case 'torphit': if (e.owner === p.id) app.ui.ribbon('torp'); if (e.id === p.id) app.hud.message(app.world.sea ? 'TORPEDO HIT: flooding, speed reduced' : 'SKY-TORPEDO HIT: boiler leak', '#ff6a4a', 3); break;
       case 'arc': if (e.id === p.id && e.count >= 2) app.ui.ribbon('arc'); break;
       case 'downed': {
         const k = w.byId(e.owner), v = w.byId(e.id);

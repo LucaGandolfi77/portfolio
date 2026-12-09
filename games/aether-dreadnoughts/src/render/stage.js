@@ -1,7 +1,8 @@
 /* The three.js stage: sky, cloud sea, islands with waterfalls, beacons, ship views, projectiles, particles. */
 import * as T from '../../vendor/three.js';
-import { CLOUD_TOP } from '../sim/data.js';
+import { CLOUD_TOP, SEA_Y } from '../sim/data.js';
 import { makeSky, makeCloudSea, applySkyLook, applySeaLook } from './sky.js';
+import { makeOcean, applyOceanLook, makeIslet } from './ocean.js';
 import { LOOKS } from './themes.js';
 import { Particles } from './particles.js';
 import { Fx } from './fx.js';
@@ -23,6 +24,7 @@ export class Stage {
     const sunDir = new T.Vector3(-0.55, 0.16, 0.8).normalize();
     this.sky = makeSky(sunDir); this.scene.add(this.sky.mesh);
     this.clouds = makeCloudSea(); this.scene.add(this.clouds.sea, this.clouds.mist);
+    this.ocean = makeOcean(); this.ocean.mesh.visible = false; this.scene.add(this.ocean.mesh); this.naval = false; this.isletViews = [];
     this.sun = new T.DirectionalLight(0xffc88a, 3.2); this.sun.position.copy(sunDir).multiplyScalar(1000); this.scene.add(this.sun);
     this.hemi = new T.HemisphereLight(0xb7c6e8, 0xd88a50, 1.2); this.scene.add(this.hemi);
     this.scene.fog = new T.FogExp2(0xe9a560, 0.000085);
@@ -61,6 +63,9 @@ export class Stage {
     applySkyLook(this.sky.uniforms, L); applySeaLook(this.clouds.uniforms, L);
     this.sky.uniforms.uStorm.value = this.clouds.uniforms.uStorm.value = storm;
     this.scene.fog.color.setHex(L.fog[0]); this.scene.fog.density = L.fog[1];
+    this.naval = !!L.ocean;                                           // a sea theater swaps the cloud sea for the ocean
+    this.clouds.sea.visible = !this.naval; this.clouds.mist.visible = !this.naval && this.quality.q.mist; this.ocean.mesh.visible = this.naval;
+    if (this.naval) applyOceanLook(this.ocean.uniforms, L, L.fog[0], L.fog[1], (this.world && this.world.theater && this.world.theater.swell) ?? 0.4);
     const li = L.light, sd = this.sky.uniforms.uSun.value;
     this.sun.color.setHex(li.sun); this.sun.intensity = li.sunI; this.sun.position.copy(sd).multiplyScalar(1000);
     this.hemi.color.setHex(li.hemiSky); this.hemi.groundColor.setHex(li.hemiGnd); this.hemi.intensity = li.hemiI;
@@ -81,7 +86,7 @@ export class Stage {
 
   applyQuality() {
     const q = this.quality.q;
-    this.clouds.uniforms.uOct.value = q.oct; this.clouds.mist.visible = q.mist; this.fx.k = q.fx;
+    this.clouds.uniforms.uOct.value = q.oct; this.clouds.mist.visible = q.mist && !this.naval; this.ocean.uniforms.uOct.value = Math.min(4, q.oct); this.fx.k = q.fx;
     this.resize();
   }
 
@@ -90,12 +95,14 @@ export class Stage {
     this.views.clear();
     for (const o of this.islandViews) this.worldGroup.remove(o.group);
     for (const b of this.beaconViews) this.worldGroup.remove(b.group);
-    this.islandViews.length = 0; this.beaconViews.length = 0;
+    for (const o of this.isletViews) this.worldGroup.remove(o.group);
+    this.islandViews.length = 0; this.beaconViews.length = 0; this.isletViews.length = 0;
   }
 
   setWorld(w) {
     this.clearWorld();
-    for (const o of w.islands) this.addIsland(o);
+    this.world = w; this.sea = !!w.sea;
+    for (const o of w.islands) this.sea ? this.addIslet(o) : this.addIsland(o);
     for (const b of w.beacons) this.addBeacon(b);
     for (const s of w.ships) this.addShip(s);
     this.world = w;
@@ -138,6 +145,12 @@ export class Stage {
     }
   }
 
+  /* Naval Command: a low rocky islet standing in the water. */
+  addIslet(o) {
+    const v = makeIslet(o, M.rock, M.grass); v.o = o; v.acc = 0;
+    this.worldGroup.add(v.group); this.isletViews.push(v);
+  }
+
   addIsland(o) {
     const g = new T.Group();
     const m = this.assets.island(o.kind);
@@ -161,16 +174,23 @@ export class Stage {
   addBeacon(b) {
     const g = new T.Group(); g.position.set(b.x, b.y, b.z);
     const mat = new T.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
-    const pillar = new T.Mesh(new T.CylinderGeometry(20, 46, 900, 16, 1, true), mat); pillar.position.y = 300; g.add(pillar);
-    const crystal = new T.Mesh(new T.OctahedronGeometry(34, 0), new T.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffc860, emissiveIntensity: 2.2, metalness: 0.3, roughness: 0.2 })); g.add(crystal);
+    const sea = this.sea;
+    const pillar = new T.Mesh(new T.CylinderGeometry(sea ? 12 : 20, sea ? 30 : 46, sea ? 360 : 900, 16, 1, true), mat); pillar.position.y = sea ? 150 : 300; g.add(pillar);
+    const crystal = new T.Mesh(new T.OctahedronGeometry(sea ? 15 : 34, 0), new T.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffc860, emissiveIntensity: 2.2, metalness: 0.3, roughness: 0.2 })); g.add(crystal);
+    if (sea) {                                                                      // the anchorage buoy: a striped can with a lantern on a mast
+      const can = new T.Mesh(new T.CylinderGeometry(9, 13, 20, 12), new T.MeshStandardMaterial({ color: 0xc8342c, roughness: 0.6 })); can.position.y = -14; g.add(can);
+      const stripe = new T.Mesh(new T.CylinderGeometry(11, 11.6, 5, 12), new T.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.6 })); stripe.position.y = -12; g.add(stripe);
+      const mast = new T.Mesh(new T.CylinderGeometry(0.8, 1.2, 22, 6), M.iron); mast.position.y = 6; g.add(mast);
+    }
     const ringMat = new T.MeshStandardMaterial({ color: 0xd3a43c, metalness: 1, roughness: 0.28, emissive: 0x402a08 });
     const r1 = new T.Mesh(new T.TorusGeometry(b.r * 0.2, 5, 8, 40), ringMat), r2 = new T.Mesh(new T.TorusGeometry(b.r * 0.34, 4, 8, 48), ringMat);
     r1.rotation.x = Math.PI / 2; r2.rotation.x = Math.PI / 2; g.add(r1, r2);
+    if (sea) { r1.position.y = r2.position.y = SEA_Y + 2 - b.y; }
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
     const cx = cv.getContext('2d'); cx.fillStyle = '#e8d9b0'; cx.font = 'bold 96px Georgia,serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.shadowColor = '#000'; cx.shadowBlur = 12; cx.fillText(b.name, 64, 70);
     const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), depthWrite: false, transparent: true })); sp.scale.set(130, 130, 1); sp.position.y = 150; g.add(sp);
     this.worldGroup.add(g);
-    this.beaconViews.push({ group: g, b, mat, crystal, r1, r2 });
+    this.beaconViews.push({ group: g, b, mat, crystal, r1, r2, baseY: sea ? 20 : 0, amp: sea ? 2.5 : 6 });
   }
 
   /* One simulation frame -> scene. viewTeam < 0 shows everything. */
@@ -188,7 +208,8 @@ export class Stage {
       v.group.visible = viewTeam < 0 || s.team === viewTeam || w.isSpotted(viewTeam, s) || (!s.alive && s.y > CLOUD_TOP - 40 && w.isSpotted(viewTeam, s));
       if (s.cls === 'zeppelin') v.group.visible = v.group.visible || s.team === viewTeam;
       if (!v.group.visible) continue;
-      if (!s.alive && s.y < CLOUD_TOP - 100) { v.group.visible = false; continue; }
+      if (!s.alive && s.y < (v.naval ? CLOUD_TOP - s.H : CLOUD_TOP - 100)) { v.group.visible = false; continue; }
+      if (v.naval) v.swell = w.theater.swell ?? 0.4;
       v.update(s, this.time, dt);
       if (v.aegis) { const a = v.aegis, on = s.alive && s.aegis > 0; a.m.opacity += ((on ? 0.1 : 0) - a.m.opacity) * Math.min(1, dt * 3); a.wm.opacity = a.m.opacity * 3.2; a.g.visible = a.m.opacity > 0.008; a.g.rotation.y += dt * 0.1; }
       if (v.coreGlow) { const k = 1 + 0.18 * Math.sin(this.time * 3.2), hot = 1 - s.hp / s.maxHp; v.coreGlow[0].scale.setScalar(k); v.coreGlow[1].scale.setScalar(1 + 0.3 * Math.sin(this.time * 1.7) + hot * 0.4); v.coreGlow[0].material.color.setHex(hot > 0.66 ? 0xff5a3a : hot > 0.33 ? 0xff9a40 : 0xffc860); }
@@ -208,12 +229,23 @@ export class Stage {
     n = 0;
     for (let i = 0; i < w.torps.length; i++) {
       const tp = w.torps[i]; if (!tp.alive) continue;
+      if (w.sea) {                                                                      // a surface torpedo: a slim brass cigar trailing bubbles
+        _o.position.set(tp.x, tp.y, tp.z); _o.rotation.set(0, tp.h, 0); _o.scale.set(0.5, 0.5, 3.2); _o.updateMatrix();
+        this.torpMesh.setMatrixAt(n, _o.matrix); _o.scale.setScalar(0.5); _o.updateMatrix(); this.torpGlow.setMatrixAt(n, _o.matrix); n++;
+        this.soft.emit(tp.x - Math.sin(tp.h) * 8 + rnd2() * 3, SEA_Y + 1.2, tp.z - Math.cos(tp.h) * 8 + rnd2() * 3, rnd2() * 2, 0.5, rnd2() * 2, 5, 3, 9, 0.95, 0.98, 1, 0.5, 0.2);
+        continue;
+      }
       _o.position.set(tp.x, tp.y, tp.z); _o.rotation.set(0, tp.time || this.time * 3, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
       this.torpMesh.setMatrixAt(n, _o.matrix);
       _o.scale.setScalar(1 + 0.4 * Math.sin(this.time * 18 + i)); _o.updateMatrix(); this.torpGlow.setMatrixAt(n, _o.matrix); n++;
       this.add.emit(tp.x, tp.y, tp.z, rnd2(), rnd2(), rnd2(), 0.7, 6, 1, 1, 0.5, 0.15, 0.8, 1);
     }
     this.torpMesh.count = this.torpGlow.count = n; this.torpMesh.instanceMatrix.needsUpdate = true; this.torpGlow.instanceMatrix.needsUpdate = true;
+    if (this.naval) {
+      const o = this.ocean, cp = this.camera.position;
+      o.uniforms.uTime.value = this.time; o.uniforms.uCam.value.copy(cp); o.uniforms.uSwell.value = w.theater.swell ?? 0.4; o.mesh.position.set(cp.x, SEA_Y, cp.z);
+      for (const iv of this.isletViews) iv.foam.material.opacity = 0.3 + 0.18 * Math.sin(this.time * 0.9 + iv.o.seed);
+    }
     // islands: waterfall mist (and orbiting rocks follow their simulation position)
     for (const iv of this.islandViews) {
       if (w.orbiters.length) iv.group.position.set(iv.o.x, iv.o.top, iv.o.z);
@@ -226,7 +258,7 @@ export class Stage {
       const b = bv.b, col = b.owner >= 0 ? BEACON_COL[b.owner] : BEACON_COL[2];
       bv.mat.color.setHex(col); bv.crystal.material.color.setHex(col); bv.crystal.material.emissive.setHex(col);
       bv.crystal.rotation.y += dt; bv.r1.rotation.z += dt * 0.6; bv.r2.rotation.z -= dt * 0.4;
-      bv.crystal.position.y = Math.sin(this.time * 1.5) * 6;
+      bv.crystal.position.y = bv.baseY + Math.sin(this.time * 1.5) * bv.amp;
     }
     // smoke clouds keep puffing while alive
     for (const sm of w.smokes) {

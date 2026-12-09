@@ -2,7 +2,7 @@
 import { World, SCORE_WIN, BEACON_PPS } from './world.js';
 import { RNG } from './rng.js';
 import { makeBrain, CAPTAINS } from './ai.js';
-import { TIER_ALT, ARENA } from './data.js';
+import { TIER_ALT, ARENA, SEA_Y } from './data.js';
 import { resetIds } from './ship.js';
 import { applyTheater } from './theaters.js';
 
@@ -17,9 +17,14 @@ function weightedClass(rng) {
   return r < 0.2 ? 'skiff' : r < 0.36 ? 'frigate' : r < 0.6 ? 'cruiser' : r < 0.76 ? 'battlecruiser' : r < 0.92 ? 'dread' : 'monitor';
 }
 
+function weightedNaval(rng) {
+  const r = rng.next();
+  return r < 0.3 ? 'destroyer' : r < 0.6 ? 'lcruiser' : r < 0.86 ? 'hcruiser' : 'battleship';
+}
+
 function spawnTeam(w, team, count, classes, z, heading, opts) {
   for (let i = 0; i < count; i++) {
-    const cls = classes[i] || weightedClass(w.rng);
+    const cls = classes[i] || (w.sea ? weightedNaval(w.rng) : weightedClass(w.rng));
     const x = (i - (count - 1) / 2) * 560 + w.rng.range(-80, 80);
     const brain = makeBrain(w.rng, 'captain', opts);
     const s = w.addShip({ cls, team, x, z: z + w.rng.range(-120, 120), h: heading, tier: 1, name: CAPTAINS[(i + team * 5) % CAPTAINS.length], brain, throttle: 3 });
@@ -27,19 +32,28 @@ function spawnTeam(w, team, count, classes, z, heading, opts) {
   }
 }
 
+/* Naval Command is Domination on the sea (`opts.sea`): sea-level hulls, low rocky islets that block line of sight and scrape keels,
+ * and three Anchorage buoys at the waterline. The scoring is the same, so one set of rules serves both. */
 export function createDomination(opts = {}) {
-  const w = new World(opts.seed ?? 7);
+  const w = new World(opts.seed ?? (opts.sea ? 9 : 7));
   const rng = w.rng;
-  w.beacons = [
+  const sea = w.sea = !!opts.sea;
+  if (sea) w.teamName = ['Meridian Fleet', 'Corsair Navy'];
+  w.beacons = sea ? [
+    { name: 'A', x: -1900, z: 140, y: SEA_Y + 26, progress: 0, owner: -1, r: BEACON_R },
+    { name: 'B', x: 0, z: -60, y: SEA_Y + 26, progress: 0, owner: -1, r: BEACON_R },
+    { name: 'C', x: 1900, z: -120, y: SEA_Y + 26, progress: 0, owner: -1, r: BEACON_R }
+  ] : [
     { name: 'A', x: -1800, z: 100, y: 460, progress: 0, owner: -1, r: BEACON_R },
     { name: 'B', x: 0, z: 0, y: 520, progress: 0, owner: -1, r: BEACON_R },
     { name: 'C', x: 1800, z: -100, y: 460, progress: 0, owner: -1, r: BEACON_R }
   ];
   let tries = 0;
-  while (w.islands.length < 12 && tries++ < 600) {
-    const x = rng.range(-ARENA * 0.8, ARENA * 0.8), z = rng.range(-2100, 2100), r = rng.range(150, 330);
-    if (w.beacons.some(b => Math.hypot(b.x - x, b.z - z) < b.r + r + 280)) continue;
-    if (w.islands.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 520)) continue;
+  while (w.islands.length < (sea ? 10 : 12) && tries++ < 600) {
+    const x = rng.range(-ARENA * 0.8, ARENA * 0.8), z = rng.range(-2100, 2100), r = sea ? rng.range(90, 230) : rng.range(150, 330);
+    if (w.beacons.some(b => Math.hypot(b.x - x, b.z - z) < b.r + r + (sea ? 380 : 280))) continue;
+    if (w.islands.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + (sea ? 700 : 520))) continue;
+    if (sea) { addIsland(w, x, z, r, SEA_Y - 60, SEA_Y + rng.range(55, 95)); continue; }
     const top = rng.range(430, 820), thick = rng.range(180, 420);
     addIsland(w, x, z, r, top - thick, top);
   }
@@ -304,7 +318,7 @@ export function createTraining(opts = {}) {
 
 export function createMatch(mode, opts = {}) {
   resetIds();
-  const w = mode === 'domination' ? createDomination(opts) : mode === 'colossus' ? createColossus(opts) : mode === 'carrier' ? createCarrier(opts) : mode === 'training' ? createTraining(opts) : createConvoy({ ...opts, kind: mode === 'intercept' ? 'intercept' : 'escort' });
+  const w = mode === 'domination' ? createDomination(opts) : mode === 'naval' ? createDomination({ ...opts, sea: true }) : mode === 'colossus' ? createColossus(opts) : mode === 'carrier' ? createCarrier(opts) : mode === 'training' ? createTraining(opts) : createConvoy({ ...opts, kind: mode === 'intercept' ? 'intercept' : 'escort' });
   applyTheater(w, opts.theater, mode);
   return w;
 }

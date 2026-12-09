@@ -1,5 +1,5 @@
 /* Ship state and movement: throttle telegraph, gradual rudder, banking, altitude tiers, boiler pressure, damage-control timers. */
-import { CLASSES, THROTTLE, TIER_ALT, ARENA, CLOUD_TOP, REDLINE, FIRE_DPS, stats } from './data.js';
+import { CLASSES, THROTTLE, TIER_ALT, ARENA, CLOUD_TOP, REDLINE, FIRE_DPS, SEA_Y, SEA_LIFT, stats } from './data.js';
 
 let nextId = 1;
 const _cur = { x: 0, z: 0 };
@@ -16,7 +16,7 @@ export function createShip(o) {
     id: nextId++, cls: o.cls, team: o.team, name: o.name || c.name, isPlayer: !!o.isPlayer, brain: o.brain || null,
     figurehead: o.figurehead || 'none', st, up: o.up || { boiler: 0, turrets: 0, tesla: 0 },
     L: c.L, W: c.W, H: c.H,
-    x: o.x, z: o.z, y: TIER_ALT[tier], h: o.h || 0,
+    x: o.x, z: o.z, y: c.naval ? SEA_Y + SEA_LIFT * c.H : TIER_ALT[tier], h: o.h || 0,
     speed: 0, yawRate: 0, rudder: 0, rudderCmd: 0, roll: 0, pitch: 0, vy: 0,
     throttleIdx: o.throttle ?? 1, tier, tierCmd: tier, altHold: null,
     hp: c.hp, maxHp: c.hp, alive: true, sinkT: 0,
@@ -43,6 +43,7 @@ export function setThrottle(s, delta) {
 /* Altitude command. Pressing against a climb or dive in progress levels the ship off at its current height (flies parallel to the
  * clouds); the next press from that level heads for the next tier in that direction. */
 export function setTier(s, delta) {
+  if (CLASSES[s.cls].naval) return;               // ships of the sea have no altitude
   if (s.leak > 0 && delta > 0) return;           // a leaking boiler cannot climb
   const dir = Math.sign(delta);
   if (!dir) return;
@@ -75,6 +76,7 @@ export function maxSpeed(s) {
 
 /* Boiler: salvos and overdrive build pressure; 80-99 is Redline; 100 blows the valve. */
 export function addPressure(w, s, amount) {
+  if (CLASSES[s.cls].naval) return;               // steam plants of the fleet do not blow their valves
   s.pressure += amount * s.st.pressureMul;
   s.lastFire = w.time;
   if (s.pressure >= 100 && s.stall <= 0) {
@@ -98,6 +100,14 @@ export function stepShip(w, s, dt) {
   const c = CLASSES[s.cls];
   if (!s.alive) {
     s.sinkT += dt;
+    if (c.naval) {                                 // a stricken ship settles by the head or stern, heels over and slips under
+      s.y -= (1.6 + s.sinkT * 0.9) * dt;
+      s.speed *= 1 - 0.14 * dt;
+      s.x += Math.sin(s.h) * s.speed * dt; s.z += Math.cos(s.h) * s.speed * dt;
+      s.pitch += ((s.id % 3 ? 0.16 : -0.1) * Math.min(1, s.sinkT / 6) - s.pitch) * 0.4 * dt;
+      s.roll += ((s.id % 2 ? 1 : -1) * 0.55 * Math.min(1, s.sinkT / 8) - s.roll) * 0.3 * dt;
+      return;
+    }
     s.y -= (30 + s.sinkT * 70) * dt;
     s.speed *= 1 - 0.3 * dt;
     s.x += Math.sin(s.h) * s.speed * dt; s.z += Math.cos(s.h) * s.speed * dt;
@@ -164,6 +174,11 @@ export function stepShip(w, s, dt) {
   const rollTarget = Math.max(-0.5, Math.min(0.5, s.yawRate * s.speed * s.heel));
   s.roll += (rollTarget - s.roll) * (1 - Math.exp(-dt / 0.35));
 
+  if (c.naval) {
+    // --- the sea: no altitude (the swell is added by the renderer); the bow lifts a little under way
+    s.y = SEA_Y + SEA_LIFT * c.H; s.vy = 0; s.tier = 1; s.tierCmd = 1; s.altHold = null;
+    s.pitch += (0.025 * Math.max(0, s.speed) / (s.st.maxSpeed + 1) - s.pitch) * (1 - Math.exp(-dt / 0.8));
+  } else {
   // --- altitude tiers
   const ty = s.altHold != null ? s.altHold : TIER_ALT[s.tierCmd];
   let vyT = Math.max(-c.climb, Math.min(c.climb, (ty - s.y) * 0.9));
@@ -175,6 +190,7 @@ export function stepShip(w, s, dt) {
   // tier follows actual altitude (for detection and range)
   s.tier = s.y < (TIER_ALT[0] + TIER_ALT[1]) / 2 ? 0 : s.y < (TIER_ALT[1] + TIER_ALT[2]) / 2 ? 1 : 2;
   s.pitch += (Math.max(-0.35, Math.min(0.35, s.vy / (Math.abs(s.speed) + 40))) - s.pitch) * (1 - Math.exp(-dt / 0.5));
+  }
 
   // --- integrate
   s.x += Math.sin(s.h) * s.speed * dt;

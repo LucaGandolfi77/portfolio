@@ -6,7 +6,34 @@ import { CLASSES } from '../sim/data.js';
 const empty = (name, x, y, z, parent) => { const o = new T.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
 const mesh = (g, m, x, y, z, parent) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); parent.add(o); return o; };
 
+/* Naval Command stand-in: a grey slab hull with a raked bow, tiered bridge, raked funnels and mounts. Waterline is y = 0. */
+function fallbackNaval(cls) {
+  const c = CLASSES[cls], { L, W, H } = c;
+  const r = new T.Group(); r.name = 'fallback_' + cls;
+  const F = H * 0.24, D = H * 0.18;
+  const hull = mesh(new T.BoxGeometry(W, F + D, L * 0.82), M.hullgrey, 0, (F - D) / 2, -L * 0.07, r); hull.name = 'hull';
+  const bow = mesh(new T.ConeGeometry(W * 0.72, L * 0.2, 4), M.hullgrey, 0, (F - D) / 2, L * 0.34, r);
+  bow.rotation.set(Math.PI / 2, Math.PI / 4, 0); bow.scale.set(1, 1, (F + D) / (W * 1.0));
+  mesh(new T.BoxGeometry(W * 0.94, 0.3, L * 0.97), M.deck, 0, F + 0.05, 0, r);
+  const tiers = [[0.62, 0.3, 0.1], [0.46, 0.22, 0.07], [0.3, 0.16, 0.05]];
+  let y = F;
+  tiers.forEach(([w, h, l]) => { mesh(new T.BoxGeometry(W * w, H * h, L * l), M.navy, 0, y + H * h / 2, L * 0.1, r); y += H * h; });
+  const n = c.turrets.length, chim = n >= 4 && c.id !== 'destroyer' ? 2 : 2;
+  for (let i = 0; i < chim; i++) {
+    const z = -L * (0.02 + i * 0.12), h = H * 0.3;
+    mesh(new T.CylinderGeometry(W * 0.09, W * 0.11, h, 10), M.navy, 0, F + h / 2, z, r);
+    mesh(new T.CylinderGeometry(W * 0.1, W * 0.1, h * 0.2, 10), M.band, 0, F + h * 0.78, z, r);
+    empty('chimney_' + (i + 1), 0, F + h * 1.02, z, r);
+  }
+  mesh(new T.CylinderGeometry(0.2, 0.3, H * 0.5, 6), M.navydark, 0, y + H * 0.25, L * 0.1, r);
+  c.turrets.forEach((t, i) => empty('mount_turret_' + (i + 1), 0, F + 0.4 + (i === 1 ? 2 : 0), t.z, r));
+  empty('figurehead_1', 0, F + 0.6, L * 0.5, r);
+  for (const [nm, s] of [['propeller_left', 1], ['propeller_right', -1]]) empty(nm, s * W * 0.25, -D * 0.8, -L * 0.5, r);
+  return r;
+}
+
 export function fallbackShip(cls) {
+  if (CLASSES[cls].naval) return fallbackNaval(cls);
   const c = CLASSES[cls], { L, W, H } = c;
   const r = new T.Group(); r.name = 'fallback_' + cls;
   const deck = -0.06 * H, keel = -0.4 * H, look = c.look || { hull: 0.34, prop: 5.5, chim: [[0.5, 0]], bridge: 0, tesla: null, gat: [] }, hw = W * look.hull;
@@ -54,9 +81,9 @@ export function fallbackTurret(name) {
     empty('arc_tip', 0, 11.9, 0, r);
     return r;
   }
-  const n = { turret_flak: 1, turret_twin: 2, turret_triple: 3, turret_quad: 4, gatling: 6 }[name] || 1;
-  const size = { turret_flak: 3, turret_twin: 4.4, turret_triple: 7, turret_quad: 8.5, gatling: 1.6 }[name] || 3;
-  const len = { turret_flak: 6, turret_twin: 9, turret_triple: 16, turret_quad: 19, gatling: 4 }[name] || 6;
+  const n = { turret_flak: 1, turret_twin: 2, turret_triple: 3, turret_quad: 4, gatling: 6, turret_n1: 1, turret_n2: 2, turret_n3: 3, turret_n4: 3 }[name] || 1;
+  const size = { turret_flak: 3, turret_twin: 4.4, turret_triple: 7, turret_quad: 8.5, gatling: 1.6, turret_n1: 2.4, turret_n2: 3.4, turret_n3: 4.8, turret_n4: 7.2 }[name] || 3;
+  const len = { turret_flak: 6, turret_twin: 9, turret_triple: 16, turret_quad: 19, gatling: 4, turret_n1: 6, turret_n2: 8.8, turret_n3: 12.5, turret_n4: 19 }[name] || 6;
   mesh(new T.CylinderGeometry(size * 0.62, size * 0.62, size * 0.5, 12), M.iron, 0, size * 0.25, 0, r);
   mesh(new T.BoxGeometry(size * (0.5 + 0.28 * Math.min(n, 3)), size * 0.5, size * 0.95), M.iron, 0, size * 0.78, size * 0.1, r);
   const piv = empty('barrels', 0, size * 0.8, size * 0.55, r);

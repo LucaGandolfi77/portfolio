@@ -1,8 +1,8 @@
 /* DOM screens: main menu, drydock panel, pause / result / help overlays, ribbons and kill feed. */
-import { CLASSES, PLAYABLE, UPGRADES, FIGUREHEADS, MODES, SKINS, KN } from '../sim/data.js';
+import { CLASSES, PLAYABLE, NAVAL, UPGRADES, FIGUREHEADS, MODES, SKINS, KN } from '../sim/data.js';
 import { MISSIONS, isOpen } from '../sim/campaign.js';
 import { STEPS } from '../sim/tutorial.js';
-import { THEATERS, THEATER_ORDER } from '../sim/theaters.js';
+import { THEATERS, THEATER_ORDER, NAVAL_THEATER_ORDER } from '../sim/theaters.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -34,7 +34,7 @@ export class UI {
   // ---------- main menu ----------
   menu() {
     const a = this.app, d = a.save.d, m = $('menu');
-    this.hideAll(); m.hidden = false;
+    this.hideAll(); m.hidden = false; a.menuScreen = 'main';
     const glb = a.assets.glbCount(), tot = a.assets.paths().length, r = d.rec;
     m.innerHTML = `
       <h1>AETHER <b>//</b> DREADNOUGHTS</h1>
@@ -43,6 +43,7 @@ export class UI {
       <div class="hero">
         <button class="brass-btn" id="b-camp">Campaign: The Aether War<small>${MISSIONS.length} missions, bonus objectives and unlocks</small></button>
         <button class="brass-btn ${d.tut ? 'ghost' : 'pulse'}" id="b-train">Training Flight<small>${d.tut ? 'Practise the controls on a calm sky' : 'New captain? Start here (2 minutes)'}</small></button>
+        <button class="brass-btn" id="b-navy">Naval Command<small>Fleet action at sea: 1940s warships, no altitude</small></button>
       </div>
       <div class="cards" id="ships">${PLAYABLE.map(id => this.shipCard(id)).join('')}</div>
       <div class="theaters" id="theaters" role="radiogroup" aria-label="Theater">${THEATER_ORDER.map(id => { const t = THEATERS[id]; return `<button class="chip ${d.theater === id ? 'on' : ''}" data-theater="${id}" role="radio" aria-checked="${d.theater === id}">${esc(t.name)}</button>`; }).join('')}</div>
@@ -68,8 +69,35 @@ export class UI {
     $('b-dock').onclick = () => a.enterDock(); $('b-help').onclick = () => this.help(); $('b-snd').onclick = () => { a.toggleMute(); this.menu(); };
     $('b-q').onclick = () => { a.cycleQuality(); this.menu(); };
     $('b-mus').onclick = () => { a.toggleMusic(); this.menu(); };
-    $('b-camp').onclick = () => this.campaign(); $('b-train').onclick = () => a.startMatch('training');
+    $('b-camp').onclick = () => this.campaign(); $('b-train').onclick = () => a.startMatch('training'); $('b-navy').onclick = () => { a.audio.ui(); a.menuScreen = 'navy'; a.preview(); };
     const rp = $('b-replay'); if (rp) rp.onclick = () => a.startReplay();
+  }
+
+  // ---------- Naval Command: choose a hull and a sea ----------
+  navy() {
+    const a = this.app, d = a.save.d, m = $('menu');
+    this.hideAll(); m.hidden = false; a.menuScreen = 'navy';
+    const th = THEATERS[d.seaTheater];
+    m.innerHTML = `
+      <h1>NAVAL <b>//</b> COMMAND</h1>
+      <p class="tag">${esc(MODES.naval.blurb)} Fire control and damage control as in the airships, but on the surface: 1940s-style hulls, long shells and torpedoes. All ships and designs are original.</p>
+      <div class="purse"><span>⚖ ${d.sov} Brass Sovereigns</span><span>⚛ ${d.xp} Aether XP</span><span>${d.rec.wins}/${d.rec.matches} wins</span></div>
+      <div class="cards" id="ships">${NAVAL.map(id => this.shipCard(id)).join('')}</div>
+      <div class="theaters" id="theaters" role="radiogroup" aria-label="Sea">${NAVAL_THEATER_ORDER.map(id => { const t = THEATERS[id]; return `<button class="chip ${d.seaTheater === id ? 'on' : ''}" data-sea="${id}" role="radio" aria-checked="${d.seaTheater === id}">${esc(t.name)}</button>`; }).join('')}</div>
+      <p class="tag theater-blurb"><b>${esc(th.name)}</b>: ${esc(th.blurb)}${th.reward > 1 ? ` <i>Rewards +${Math.round((th.reward - 1) * 100)}%.</i>` : ''}</p>
+      <div class="hero">
+        <button class="brass-btn" id="n-go">Set sail: Fleet Action<small>5v5, hold the three Anchorage buoys</small></button>
+        <button class="brass-btn ghost" id="n-dock">Drydock &amp; Upgrades<small>Engines, gunnery and fire control</small></button>
+      </div>
+      <div class="row"><button class="brass-btn ghost" id="n-back">← Main menu</button></div>`;
+    m.querySelectorAll('[data-sea]').forEach(b => b.onclick = () => { if (a.save.setSeaTheater(b.dataset.sea)) { a.audio.ui(); a.preview(); } });
+    m.querySelectorAll('[data-ship]').forEach(b => b.onclick = () => {
+      const id = b.dataset.ship;
+      if (a.save.select(id)) { a.audio.ui(); this.navy(); }
+      else if (a.save.canBuyShip(id)) { a.save.buyShip(id); a.save.select(id); a.audio.ribbon(); this.toast('Commissioned!'); this.navy(); }
+      else this.toast('Not enough Sovereigns or XP');
+    });
+    $('n-go').onclick = () => a.startMatch('naval'); $('n-dock').onclick = () => a.enterDock(d.navy); $('n-back').onclick = () => { a.audio.ui(); a.menuScreen = 'main'; a.preview(); };
   }
 
   // ---------- campaign ----------
@@ -120,17 +148,18 @@ export class UI {
     });
   }
   shipCard(id) {
-    const c = CLASSES[id], d = this.app.save.d, owned = d.owned[id], on = d.ship === id;
+    const c = CLASSES[id], d = this.app.save.d, owned = d.owned[id], on = (c.naval ? d.navy : d.ship) === id;
     return `<button class="card ${on ? 'on' : ''}" data-ship="${id}"><h3>${esc(c.name)} <small style="display:inline">${esc(c.klass)}</small></h3>
       <small>${esc(c.role)} · ${c.knots} kn · ${c.hp} hull</small><small>${esc(c.blurb)}</small>
-      ${owned ? (on ? '<small><b>★ Flagship</b></small>' : '<small>Click to select</small>') : `<small class="lock">Locked: ${c.cost.sov} ⚖ + ${c.cost.xp} ⚛ (Drydock)</small>`}</button>`;
+      ${owned ? (on ? '<small><b>★ Flagship</b></small>' : '<small>Click to select</small>') : `<small class="lock">Locked: ${c.cost.sov} ⚖ + ${c.cost.xp} ⚛ (${c.naval ? 'click to commission' : 'Drydock'})</small>`}</button>`;
   }
 
   // ---------- drydock ----------
   dock() {
     const a = this.app, d = a.save.d, c = CLASSES[this.dockCls], owned = d.owned[this.dockCls];
     const el = $('dock'); this.hideAll(); el.hidden = false;
-    const hotspot = { boiler: 'chimneys', turrets: 'turrets', tesla: 'coils' };
+    const nv = !!c.naval, isFlag = (nv ? d.navy : d.ship) === this.dockCls;
+    const hotspot = nv ? { boiler: 'funnels', turrets: 'turrets', tesla: 'bridge' } : { boiler: 'chimneys', turrets: 'turrets', tesla: 'coils' };
     el.innerHTML = `
       <div class="dock-top"><button class="brass-btn" id="d-back">← Back</button><div class="purse"><span>⚖ ${d.sov}</span><span>⚛ ${d.xp}</span></div></div>
       <div class="panel parch">
@@ -138,18 +167,18 @@ export class UI {
         <div class="stat"><span>Speed</span><b>${c.knots} kn</b></div><div class="stat"><span>Hull</span><b>${c.hp}</b></div>
         <div class="stat"><span>Armour belt</span><b>${c.armor.belt} mm</b></div><div class="stat"><span>Guns</span><b>${c.turrets.length} × ${c.barrels}</b></div>
         <div class="stat"><span>Reload</span><b>${c.reload}s</b></div><div class="stat"><span>Range</span><b>${c.range} m</b></div>
-        ${owned ? `<button class="brass-btn" id="d-sel" style="margin-top:8px;width:100%" ${d.ship === this.dockCls ? 'disabled' : ''}>${d.ship === this.dockCls ? '★ Flagship' : 'Make flagship'}</button>`
+        ${owned ? `<button class="brass-btn" id="d-sel" style="margin-top:8px;width:100%" ${isFlag ? 'disabled' : ''}>${isFlag ? '★ Flagship' : 'Make flagship'}</button>`
           : `<button class="brass-btn" id="d-buy" style="margin-top:8px;width:100%" ${a.save.canBuyShip(this.dockCls) ? '' : 'disabled'}>Commission: ${c.cost.sov} ⚖ + ${c.cost.xp} ⚛</button>`}
         ${Object.values(UPGRADES).map(u => { const lv = d.up[u.id], cost = a.save.upgradeCost(u.id); return `<div class="up-row ${this.dockSel === u.id ? 'sel' : ''}" data-up="${u.id}">
-          <h4><span>${esc(u.name)}</span><span class="pips">${pips(lv, u.max)}</span></h4><p>${esc(u.desc)} <i>(click the ${hotspot[u.id]} in the 3D view)</i></p>
+          <h4><span>${esc(nv ? u.nav.name : u.name)}</span><span class="pips">${pips(lv, u.max)}</span></h4><p>${esc(nv ? u.nav.desc : u.desc)} <i>(click the ${hotspot[u.id]} in the 3D view)</i></p>
           <button class="brass-btn" data-buy="${u.id}" style="padding:6px 12px;min-height:34px" ${cost === null || d.sov < cost ? 'disabled' : ''}>${cost === null ? 'Maxed' : 'Upgrade: ' + cost + ' ⚖'}</button></div>`; }).join('')}
         <h4 style="margin-top:10px">Liveries</h4>
         <div class="row" style="justify-content:flex-start;margin-top:6px">${SKINS.map(k => `<button class="brass-btn ${d.skin === k.id ? '' : 'ghost'}" data-skin="${k.id}" style="padding:5px 10px;min-height:32px;font-size:.8rem">${esc(k.name)}${d.skins[k.id] ? (d.skin === k.id ? ' ✓' : '') : ' · ' + k.cost + '⚖'}</button>`).join('')}</div>
         <h4 style="margin-top:10px">Brass figureheads</h4>
         <div class="row" style="justify-content:flex-start;margin-top:6px">${FIGUREHEADS.map(f => `<button class="brass-btn ${d.head === f.id ? '' : 'ghost'}" data-head="${f.id}" style="padding:5px 10px;min-height:32px;font-size:.8rem">${esc(f.name)}${d.heads[f.id] ? (d.head === f.id ? ' ✓' : '') : ' · ' + f.cost + '⚖'}</button>`).join('')}</div>
       </div>
-      <div class="tabs">${PLAYABLE.map(id => `<button class="brass-btn ${id === this.dockCls ? '' : 'ghost'}" data-cls="${id}">${esc(CLASSES[id].name)}${d.owned[id] ? '' : ' 🔒'}</button>`).join('')}</div>
-      <div class="hint">Drag to orbit · wheel to zoom · click a chimney, turret or Tesla coil to pick its upgrade</div>`;
+      <div class="tabs">${[...PLAYABLE, ...NAVAL].map(id => `<button class="brass-btn ${id === this.dockCls ? '' : 'ghost'}" data-cls="${id}">${esc(CLASSES[id].name)}${d.owned[id] ? '' : ' 🔒'}</button>`).join('')}</div>
+      <div class="hint">Drag to orbit · wheel to zoom · click a ${nv ? 'funnel, turret or the bridge' : 'chimney, turret or Tesla coil'} to pick its upgrade</div>`;
     $('d-back').onclick = () => a.exitDock();
     el.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => { this.dockCls = b.dataset.cls; a.audio.ui(); a.dockShow(this.dockCls); this.dock(); });
     const sel = $('d-sel'); if (sel) sel.onclick = () => { a.save.select(this.dockCls); a.audio.ui(); this.dock(); };
