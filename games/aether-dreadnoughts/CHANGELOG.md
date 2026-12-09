@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+### Added
+- **Colossus Hunt**, a new boss mode: you and four allied ships against the **Brass Leviathan**, a 330 m, 40,000 hp twin-gasbag steam fortress with six triple turrets, point defence and a glowing Aether Core under the keel (the citadel: AP shells that reach it deal citadel damage).
+  - Every 28 s it charges an **Aether Pulse**: a red ring that follows it, 820 m across, warned 2.6 s ahead on the sky and the minimap. It hits at any altitude, jams rudders and surges boilers, and spares its own side.
+  - It enrages at 66% and 33% hull: faster, quicker reload, shorter pulse timer, and it launches waves of drone raiders.
+  - The HUD shows its hull bar with phase marks, allies and drones left.
+  - Bonus +700 Sovereigns and +350 XP for sinking it; the AI fleet alone can win about two matches in three.
+- New model `leviathan_colossus.glb` (≈32k triangles), with a pulsing core glow that reddens as it is hurt. Blender envelopes accept an optional lengthwise offset so gasbags can sit in tandem.
+- Tests for the boss mode (setup, pulse, phases, win/lose, AI fleet in every theater) and an e2e block for it.
+
+## [0.3.0] - 2026-12-09
+
+### Added
+- **Theaters**: five battle environments, picked on the main menu (the menu background previews the choice) and combined with every mode:
+  - **Golden Sunset**: the classic.
+  - **Thunderhead Gauntlet**: permanent Tesla storm. Lightning hunts ships in the stratosphere and, more weakly, the mid tier; a glowing column and a minimap ring warn 1.8 s ahead, bolts jam the rudder, Tesla-coil ships drink the bolt and get their Arc back, and the AI stays low and runs from columns.
+  - **Maelstrom of Gears**: a clockwork whirlpool with a calm golden eye. A drift current sweeps every hull and shell round and slightly inward; in Sky Domination the islands orbit the eye like cogs.
+  - **Midnight Lantern**: night with stars, moon and aurora. Detection is cut to 55%; a captured beacon lights enemy ships around it for its owner.
+  - **Orbital Ring**: a ringed planet, aurora and thin air. Gravity is 40%, so shells fly long and flat; a solar wind pushes ships sideways and meteors fall with a 2.4 s warning.
+- Harder theaters pay more (+20% to +30% Sovereigns and XP).
+- Sky shader rebuilt around a per-theater palette with stars, moon, aurora and a ray-traced ringed planet; the cloud sea gained palette uniforms and a vortex swirl. The reflection environment is rebuilt for each theater.
+- `?theater=<id>` URL parameter for testing; the choice is saved.
+
+### Changed
+- AI aim and the spyglass lead solution use the world's gravity.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

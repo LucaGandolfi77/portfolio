@@ -41,7 +41,7 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, n + '.png') });
 {
   const { ctx, page, errors } = await open();
   await page.waitForTimeout(1500); await shot(page, '01-menu');
-  ok('boots to the menu with all 15 .glb models', await page.evaluate(() => __aether.state === 'menu' && __aether.assets.glbCount() === 15));
+  ok('boots to the menu with all 16 .glb models', await page.evaluate(() => __aether.state === 'menu' && __aether.assets.glbCount() === 16));
   ok('no page errors on boot', errors.length === 0, errors.join('|'));
 
   // 2. sail
@@ -153,7 +153,7 @@ for (const mode of ['escort', 'intercept']) {
   await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 15000 });
   await page.waitForTimeout(4000);
   await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => window.__aether && window.__aether.rig && window.__aether.state !== 'boot', null, { timeout: 20000 }).catch(() => {});
-  ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 15));
+  ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 16));
   await ctx.close();
 }
 
@@ -178,6 +178,49 @@ for (const mode of ['escort', 'intercept']) {
   ok('all six classes start, fire and load their glb', res.every(r => r.cls === r.id && r.shots > 0 && r.model === 'glb' && r.turrets === r.want), JSON.stringify(res.map(r => [r.id, r.shots, r.model, r.turrets])));
   ok('touch buttons follow the class (special weapon / overdrive)', res.every(r => r.special === exp[r.id][0] && r.od === exp[r.id][1]), JSON.stringify(res.map(r => [r.id, r.special, r.od])));
   ok('no page errors across classes', errors.length === 0, errors.join('|'));
+  await ctx.close();
+}
+
+// 8c. theaters: each one starts, restyles the stage, runs its hazards and stays error-free
+{
+  const { ctx, page, errors } = await open();
+  const res = [];
+  for (const id of ['thunderhead', 'maelstrom', 'midnight', 'ring']) {
+    const r = await page.evaluate(async id => {
+      const a = __aether; a.save.d.theater = id; a.startMatch('domination'); await new Promise(r => setTimeout(r, 600));
+      const w = a.world, p = w.player; let hz = 0;
+      if (w.theater.hazard) { w.hzT = 99; w.hazards.push({ k: w.theater.hazard.kind, x: p.x + 300, z: p.z + 600, t: 0, T: 4, r: w.theater.hazard.r, dmg: 0.05, ax: 1, az: 0 }); await new Promise(r => setTimeout(r, 700)); hz = a.stage.hzViews.length; }
+      await new Promise(r => setTimeout(r, 500));
+      const U = a.stage.sky.uniforms, out = { id, th: w.theater.id, stage: a.stage.theaterId, grav: w.gravity, stars: U.uStars.value, planet: U.uPlanet.value, vortex: a.stage.clouds.uniforms.uVortex.value.z, hz, orb: w.orbiters.length, state: a.state };
+      a.quitToMenu(); return out;
+    }, id);
+    res.push(r);
+  }
+  const R = Object.fromEntries(res.map(r => [r.id, r]));
+  ok('every theater starts and restyles the stage', res.every(r => r.th === r.id && r.stage === r.id && r.state === 'play'), JSON.stringify(res.map(r => [r.id, r.stage])));
+  ok('thunderhead/ring spawn hazard views; ring has low gravity and a planet; midnight has stars', R.thunderhead.hz > 0 && R.ring.hz > 0 && R.ring.grav < 20 && R.ring.planet === 1 && R.midnight.stars === 1, JSON.stringify([R.thunderhead.hz, R.ring.grav, R.ring.planet, R.midnight.stars]));
+  ok('maelstrom shows the vortex and orbiting islands', R.maelstrom.vortex === 1 && R.maelstrom.orb >= 2, JSON.stringify([R.maelstrom.vortex, R.maelstrom.orb]));
+  await page.evaluate(() => { __aether.save.d.theater = 'sunset'; });
+  ok('no page errors across theaters', errors.length === 0, errors.join('|'));
+  await ctx.close();
+}
+
+// 8d. Colossus Hunt: the boss spawns with its model and glowing core, enrages, and its death ends the match in victory
+{
+  const { ctx, page, errors } = await open();
+  const r = await page.evaluate(async () => {
+    const a = __aether; a.save.d.theater = 'sunset'; a.startMatch('colossus'); await new Promise(r => setTimeout(r, 900));
+    const w = a.world, b = w.boss, v = a.stage.views.get(b.id);
+    const out = { mode: w.mode.id, model: a.assets.status['airships/leviathan_colossus'], core: !!(v && v.coreGlow), turrets: v ? v.turrets.length : -1, hud: true };
+    b.hp = b.maxHp * 0.6; await new Promise(r => setTimeout(r, 500)); out.drones = w.ships.filter(s => s.team === 1 && s !== b).length;
+    w.damage(b, b.hp + 10, w.player, 'he'); for (let i = 0; i < 60 && !/VICTORY/.test(document.getElementById('overlay').textContent); i++) await new Promise(r => setTimeout(r, 250));
+    out.res = w.result && w.result.reason; out.overlay = document.getElementById('overlay').textContent;
+    return out;
+  });
+  ok('colossus starts with its glb, a glowing core and six turrets', r.mode === 'colossus' && r.model === 'glb' && r.core && r.turrets === 6, JSON.stringify(r));
+  ok('enraged boss launches drones', r.drones >= 2, String(r.drones));
+  ok('sinking the Leviathan ends the match in victory', r.res === 'The Brass Leviathan is down' && /VICTORY/.test(r.overlay), r.res + ' / ' + r.overlay.slice(0, 40));
+  ok('no page errors in Colossus Hunt', errors.length === 0, errors.join('|'));
   await ctx.close();
 }
 

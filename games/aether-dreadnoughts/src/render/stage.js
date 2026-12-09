@@ -1,7 +1,8 @@
 /* The three.js stage: sky, cloud sea, islands with waterfalls, beacons, ship views, projectiles, particles. */
 import * as T from '../../vendor/three.js';
 import { CLOUD_TOP } from '../sim/data.js';
-import { makeSky, makeCloudSea } from './sky.js';
+import { makeSky, makeCloudSea, applySkyLook, applySeaLook } from './sky.js';
+import { LOOKS } from './themes.js';
 import { Particles } from './particles.js';
 import { Fx } from './fx.js';
 import { ShipView } from './shipview.js';
@@ -37,6 +38,8 @@ export class Stage {
     this.torpGlow = new T.InstancedMesh(new T.IcosahedronGeometry(2, 0), new T.MeshBasicMaterial({ color: 0xff7a30 }), 40);
     this.torpGlow.frustumCulled = false; this.torpGlow.count = 0; this.worldGroup.add(this.torpGlow);
     this.dock = null; this.env = null; this.flashT = 0; this.nextFlash = 6;
+    this.theaterId = 'sunset'; this.look = LOOKS.sunset; this.hzViews = []; this.envRT = null;
+    this.hazardGroup = new T.Group(); this.scene.add(this.hazardGroup);
     this.resize();
     this.buildEnv();
     this.applyQuality();
@@ -45,10 +48,25 @@ export class Stage {
   buildEnv() {
     try {
       const pm = new T.PMREMGenerator(this.renderer);
-      const es = new T.Scene(); const sk = makeSky(new T.Vector3(-0.55, 0.16, 0.8).normalize()); sk.mesh.scale.setScalar(0.5); es.add(sk.mesh);
+      const es = new T.Scene(); const sk = makeSky(new T.Vector3(-0.55, 0.16, 0.8).normalize()); applySkyLook(sk.uniforms, this.look); sk.uniforms.uStorm.value = this.sky.uniforms.uStorm.value; sk.mesh.scale.setScalar(0.5); es.add(sk.mesh);
       const rt = pm.fromScene(es, 0, 1, 20000);
-      this.scene.environment = rt.texture; this.scene.environmentIntensity = 1.1; pm.dispose();
+      if (this.envRT) this.envRT.dispose();
+      this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = this.look.light.env; pm.dispose();
     } catch (e) { /* metals fall back to the lights only */ }
+  }
+
+  /* Re-skin the whole stage for a theater: sky, cloud sea, fog, lights, exposure, reflections. `storm` overrides the haze (0..1). */
+  setTheater(id, storm) {
+    const L = LOOKS[id] || LOOKS.sunset; this.theaterId = L === LOOKS[id] ? id : 'sunset'; this.look = L;
+    applySkyLook(this.sky.uniforms, L); applySeaLook(this.clouds.uniforms, L);
+    this.sky.uniforms.uStorm.value = this.clouds.uniforms.uStorm.value = storm;
+    this.scene.fog.color.setHex(L.fog[0]); this.scene.fog.density = L.fog[1];
+    const li = L.light, sd = this.sky.uniforms.uSun.value;
+    this.sun.color.setHex(li.sun); this.sun.intensity = li.sunI; this.sun.position.copy(sd).multiplyScalar(1000);
+    this.hemi.color.setHex(li.hemiSky); this.hemi.groundColor.setHex(li.hemiGnd); this.hemi.intensity = li.hemiI;
+    this.renderer.toneMappingExposure = li.expo;
+    this.buildEnv();
+    this.nextFlash = id === 'thunderhead' ? 1.5 : 6;
   }
 
   resize() {
@@ -81,13 +99,25 @@ export class Stage {
     for (const b of w.beacons) this.addBeacon(b);
     for (const s of w.ships) this.addShip(s);
     this.world = w;
+    const v = w.vortex, U = this.clouds.uniforms.uVortex.value;
+    if (v) U.set(v.x, v.z, 1, v.eye); else U.set(0, 0, 0, 300);
+    for (const hv of this.hzViews) hv.group.visible = false;
   }
 
   addShip(s) {
     const v = new ShipView(this.assets, s); v.acc = [0, 0, 0, 0, 0];
     if (s.cls === 'zeppelin') this.dressZeppelin(v);
+    if (s.cls === 'colossus') this.dressColossus(v);
     this.views.set(s.id, v); this.worldGroup.add(v.group);
     return v;
+  }
+
+  /* The Leviathan's Aether Core: a pulsing halo round the glowing weak point under the keel, visible from afar. */
+  dressColossus(v) {
+    const mk = (r, o) => new T.Mesh(new T.SphereGeometry(r, 16, 12), new T.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending }));
+    const core = mk(16, 0.5), halo = mk(46, 0.14);
+    core.position.set(0, -36.6, 0); halo.position.copy(core.position); v.group.add(core, halo);
+    v.coreGlow = [core, halo];
   }
 
   dressZeppelin(v) {
@@ -139,7 +169,7 @@ export class Stage {
     const U = this.clouds.uniforms, S = this.sky.uniforms;
     U.uTime.value = this.time; S.uTime.value = this.time; U.uCam.value.copy(this.camera.position);
     this.nextFlash -= dt;
-    if (this.nextFlash < 0 && S.uStorm.value > 0.3) { this.flashT = 0.35; this.nextFlash = 4 + Math.random() * 10; }
+    if (this.nextFlash < 0 && S.uStorm.value > 0.3) { this.flashT = 0.35; this.nextFlash = (this.theaterId === 'thunderhead' ? 1.2 : 4) + Math.random() * (this.theaterId === 'thunderhead' ? 4 : 10); }
     this.flashT = Math.max(0, this.flashT - dt); S.uFlash.value = this.flashT > 0 ? Math.random() * this.flashT * 2 : 0;
     // ships
     for (const s of w.ships) {
@@ -150,6 +180,7 @@ export class Stage {
       if (!v.group.visible) continue;
       if (!s.alive && s.y < CLOUD_TOP - 100) { v.group.visible = false; continue; }
       v.update(s, this.time, dt);
+      if (v.coreGlow) { const k = 1 + 0.18 * Math.sin(this.time * 3.2), hot = 1 - s.hp / s.maxHp; v.coreGlow[0].scale.setScalar(k); v.coreGlow[1].scale.setScalar(1 + 0.3 * Math.sin(this.time * 1.7) + hot * 0.4); v.coreGlow[0].material.color.setHex(hot > 0.66 ? 0xff5a3a : hot > 0.33 ? 0xff9a40 : 0xffc860); }
       v.group.updateMatrixWorld(true);
       this.fx.ship(v, s, dt, this.time);
     }
@@ -172,11 +203,13 @@ export class Stage {
       this.add.emit(tp.x, tp.y, tp.z, rnd2(), rnd2(), rnd2(), 0.7, 6, 1, 1, 0.5, 0.15, 0.8, 1);
     }
     this.torpMesh.count = this.torpGlow.count = n; this.torpMesh.instanceMatrix.needsUpdate = true; this.torpGlow.instanceMatrix.needsUpdate = true;
-    // islands: waterfall mist
+    // islands: waterfall mist (and orbiting rocks follow their simulation position)
     for (const iv of this.islandViews) {
+      if (w.orbiters.length) iv.group.position.set(iv.o.x, iv.o.top, iv.o.z);
       iv.acc += dt * 2 * this.fx.k;
       if (iv.acc >= 1) { iv.acc = 0; const o = iv.o; this.fx.puff(o.x + Math.cos(iv.a) * o.r * 0.78, CLOUD_TOP + 20, o.z + Math.sin(iv.a) * o.r * 0.78, 0, 8, 0, 3, 40, 110, 0.95, 0.3); }
     }
+    this.hazards(w);
     // beacons
     for (const bv of this.beaconViews) {
       const b = bv.b, col = b.owner >= 0 ? BEACON_COL[b.owner] : BEACON_COL[2];
@@ -191,8 +224,42 @@ export class Stage {
       while (sm.acc >= 1) { sm.acc -= 1; const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * sm.r * 0.8; this.soft.emit(sm.x + Math.cos(a) * d, sm.y + rnd2() * 30, sm.z + Math.sin(a) * d, rnd2() * 4, 3, rnd2() * 4, 5, 90, 150, 0.84, 0.82, 0.8, 0.45 * Math.min(1, sm.life / 5), 0.1); }
     }
     // fx
-    for (const e of w.events) this.fx.handle(e, this.views, w);
+    for (const e of w.events) { this.fx.handle(e, this.views, w); if (e.t === 'strike' && e.k === 'bolt') this.flashT = 0.45; }
     this.soft.update(dt); this.add.update(dt);
+  }
+
+  /* Warning columns and falling meteors for the simulation's pending hazards. */
+  makeHazardView() {
+    const g = new T.Group();
+    const mk = c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.2, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+    const col = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 28, 1, true), mk(0xb8c8ff));
+    const ring = new T.Mesh(new T.RingGeometry(0.86, 1, 56), mk(0xb8c8ff)); ring.rotation.x = -Math.PI / 2; ring.position.y = 8;
+    const core = new T.Mesh(new T.RingGeometry(0.4, 0.46, 40), mk(0xffffff)); core.rotation.x = -Math.PI / 2; core.position.y = 9;
+    const rock = new T.Mesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: 0x3a2418, emissive: 0xff5a1a, emissiveIntensity: 2.4, roughness: 0.9, flatShading: true }));
+    g.add(col, ring, core, rock); this.hazardGroup.add(g);
+    return { group: g, col, ring, core, rock };
+  }
+
+  hazards(w) {
+    const hz = w.hazards;
+    while (this.hzViews.length < hz.length) this.hzViews.push(this.makeHazardView());
+    for (let i = 0; i < this.hzViews.length; i++) {
+      const v = this.hzViews[i], h = hz[i];
+      if (!h) { v.group.visible = false; continue; }
+      const p = Math.min(1, h.t / h.T), meteor = h.k === 'meteor', pulse = h.k === 'pulse', c = meteor ? 0xff7a30 : pulse ? 0xff4a2a : 0xb8c8ff;
+      v.group.visible = true; v.group.position.set(h.x, pulse ? h.y - 20 : CLOUD_TOP, h.z); v.col.visible = !pulse;
+      v.col.scale.set(h.r, 1700, h.r); v.col.position.y = 850; v.ring.scale.set(h.r, h.r, 1); v.core.scale.set(h.r * (1.05 - 0.9 * p), h.r * (1.05 - 0.9 * p), 1);
+      for (const m of [v.col, v.ring, v.core]) m.material.color.setHex(m === v.core ? 0xffffff : c);
+      const flick = Math.sin(this.time * (12 + 26 * p)) * 0.5 + 0.5;
+      v.col.material.opacity = 0.06 + 0.2 * p + 0.1 * flick * p; v.ring.material.opacity = 0.45 + 0.4 * flick; v.core.material.opacity = 0.3 + 0.6 * p;
+      v.rock.visible = meteor;
+      if (meteor) {
+        const k = 1 - p, y = 420 + 2800 * k, x = h.x + h.ax * 2100 * k, z = h.z + h.az * 2100 * k;
+        v.rock.position.set(x - h.x, y - CLOUD_TOP, z - h.z); v.rock.scale.setScalar(24 + 8 * p); v.rock.rotation.set(this.time * 2, this.time * 1.3, 0);
+        for (let j = 0; j < 4; j++) this.add.emit(x + rnd2() * 20, y + rnd2() * 20, z + rnd2() * 20, h.ax * 90, 220, h.az * 90, 0.9, 70, 6, 1, 0.5 + 0.3 * Math.random(), 0.15, 0.85, 0.4);
+        if (Math.random() < 0.5) this.soft.emit(x, y, z, h.ax * 60, 160, h.az * 60, 2.2, 40, 150, 0.25, 0.2, 0.18, 0.5, 0.3, 0);
+      }
+    }
   }
 
   render() { this.renderer.render(this.scene, this.camera); }

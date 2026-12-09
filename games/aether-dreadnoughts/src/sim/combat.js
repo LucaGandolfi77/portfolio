@@ -34,7 +34,7 @@ export function fireGuns(w, s, ord) {
     if (!turretCanFire(s, i, tx, tz)) continue;
     const tu = c.turrets[i];
     const ox = s.x + Math.sin(s.h) * tu.z, oz = s.z + Math.cos(s.h) * tu.z, oy = s.y + s.H * 0.3;
-    solveAim(ox, oy, oz, tx, ty, tz, c.shellSpeed);
+    solveAim(ox, oy, oz, tx, ty, tz, c.shellSpeed, w.gravity);
     for (let b = 0; b < c.barrels; b++) {
       const sh = freeShell(w);
       if (!sh) break;
@@ -150,14 +150,17 @@ export function processCommands(w, s) {
 }
 
 /* ---- projectiles ---- */
+const _cur = { x: 0, z: 0 };
 export function stepProjectiles(w, dt) {
-  const G = w.gravity;
+  const G = w.gravity, cur = (w.windV || w.vortex) ? _cur : null;
   for (let i = 0; i < w.shells.length; i++) {
     const sh = w.shells[i];
     if (!sh.alive) continue;
     sh.px = sh.x; sh.py = sh.y; sh.pz = sh.z;
     sh.vy -= G * dt;
+    if (cur) w.current(sh.x, sh.z, cur);
     sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.z += sh.vz * dt;
+    if (cur) { sh.x += cur.x * dt * 0.5; sh.z += cur.z * dt * 0.5; }
     sh.age += dt;
     if (sh.age > 14 || Math.abs(sh.x) > ARENA * 1.6 || Math.abs(sh.z) > ARENA * 1.6) { sh.alive = false; continue; }
     if (sh.y < CLOUD_TOP) { sh.alive = false; w.events.push({ t: 'splash', x: sh.x, y: CLOUD_TOP, z: sh.z }); continue; }

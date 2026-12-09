@@ -174,6 +174,16 @@ export class Hud {
       c.fillStyle = blocks ? 'rgba(105,78,52,.85)' : 'rgba(105,78,52,.3)'; c.strokeStyle = 'rgba(60,40,20,.8)';
       c.beginPath(); c.arc(px(o.x, o.z), py(o.x, o.z), Math.max(2, o.r * 0.85 * scale), 0, 6.3); c.fill(); c.stroke();
     }
+    if (w.vortex) {                                                    // the whirlpool: rim ring and calm eye
+      const vx = px(w.vortex.x, w.vortex.z), vy = py(w.vortex.x, w.vortex.z);
+      c.strokeStyle = 'rgba(150,60,170,.55)'; c.setLineDash([6, 5]); c.lineWidth = 2; c.beginPath(); c.arc(vx, vy, w.vortex.R * 0.55 * scale, 0, 6.3); c.stroke(); c.setLineDash([]);
+      c.fillStyle = 'rgba(255,200,90,.35)'; c.beginPath(); c.arc(vx, vy, w.vortex.eye * scale, 0, 6.3); c.fill();
+    }
+    for (const h of w.hazards) {                                       // pending lightning / meteor strikes
+      const hx = px(h.x, h.z), hy = py(h.x, h.z), k = h.t / h.T, hot = h.k === 'meteor' ? '255,120,50' : '120,150,255';
+      c.fillStyle = `rgba(${hot},${0.18 + 0.3 * k})`; c.strokeStyle = `rgba(${hot},.95)`; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(hx, hy, Math.max(4, h.r * scale), 0, 6.3); c.fill(); c.stroke();
+    }
     for (const sm of w.smokes) if (sm.life > 0) { c.fillStyle = 'rgba(120,120,120,.4)'; c.beginPath(); c.arc(px(sm.x, sm.z), py(sm.x, sm.z), sm.r * scale, 0, 6.3); c.fill(); }
     for (const b of w.beacons) {
       const bx = px(b.x, b.z), by = py(b.x, b.z);
@@ -214,7 +224,7 @@ export class Hud {
       const k = CLASSES[p.cls], ss = k.shellSpeed;
       let t = aimInfo.dist / (ss * 0.85), lx = e.x, ly = e.y, lz = e.z;
       const vx = Math.sin(e.h) * e.speed, vz = Math.cos(e.h) * e.speed;
-      for (let i = 0; i < 3; i++) { lx = e.x + vx * t; lz = e.z + vz * t; ly = e.y + e.vy * t * 0.5; t = solveAim(p.x, p.y + p.H * 0.3, p.z, lx, ly, lz, ss).t; }
+      for (let i = 0; i < 3; i++) { lx = e.x + vx * t; lz = e.z + vz * t; ly = e.y + e.vy * t * 0.5; t = solveAim(p.x, p.y + p.H * 0.3, p.z, lx, ly, lz, ss, w.gravity).t; }
       const a = proj(e.x, e.y, e.z); const ax = a.x, ay = a.y, aok = a.ok;
       const b = proj(lx, ly, lz);
       if (aok && b.ok) {
@@ -300,6 +310,12 @@ export class Hud {
       this.label(`${Math.floor(s0)}`, x + 22, y + 28 * u, 13 * u, TEAM[0], 'left'); this.label(`${Math.floor(s1)}`, x + mw - 22, y + 28 * u, 13 * u, TEAM[1], 'right');
       w.beacons.forEach((b, i) => { const bx = x + mw / 2 + (i - 1) * 26; c.fillStyle = b.owner >= 0 ? TEAM[b.owner] : '#b59a55'; c.beginPath(); c.arc(bx, y + 17 * u, 10 * u, 0, 6.3); c.fill(); this.label(b.name, bx, y + 17 * u, 11 * u, '#fff'); if (b.owner < 0 && b.progress) { c.strokeStyle = TEAM[b.progress > 0 ? 0 : 1]; c.lineWidth = 3; c.beginPath(); c.arc(bx, y + 17 * u, 12 * u, -1.57, -1.57 + 6.28 * Math.abs(b.progress)); c.stroke(); } });
       this.label(`${p5(w.teamAlive(0))} v ${p5(w.teamAlive(1))}`, x + mw / 2, y + 36 * u, 10 * u);
+    } else if (mode === 'colossus') {
+      const b = w.boss, f = Math.max(0, b.hp / b.maxHp);
+      this.label('SLAY THE BRASS LEVIATHAN', x + mw / 2, y + 11 * u, 11 * u);
+      this.bar(x + 14, y + 20 * u, mw - 28, 9 * u, f, '#d8503c');
+      [0.66, 0.33].forEach(t => { c.fillStyle = INK; c.fillRect(x + 14 + (mw - 28) * t - 1, y + 19 * u, 2, 11 * u); });
+      this.label(b.alive ? `Hull ${Math.round(f * 100)}%  ·  allies ${w.teamAlive(0)}  ·  drones ${Math.max(0, w.teamAlive(1) - 1)}` : 'THE LEVIATHAN IS DOWN', x + mw / 2, y + 38 * u, 10 * u, b.alive ? INK : '#3d8f4f');
     } else {
       const cg = w.cargo, f = Math.max(0, Math.min(1, (cg.z + 3000) / 6050));
       this.label(mode === 'escort' ? 'ESCORT THE BULLION ZEPPELIN' : 'INTERCEPT THE BULLION ZEPPELIN', x + mw / 2, y + 11 * u, 11 * u);

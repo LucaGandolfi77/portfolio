@@ -6,6 +6,7 @@ import { CameraRig } from './render/camera.js';
 import { Quality } from './render/quality.js';
 import { ShipView } from './render/shipview.js';
 import { createMatch } from './sim/modes.js';
+import { THEATERS } from './sim/theaters.js';
 import { createShip } from './sim/ship.js';
 import { CLASSES, DT, CLOUD_TOP, stats } from './sim/data.js';
 import { gunRange } from './sim/combat.js';
@@ -16,7 +17,7 @@ import { UI } from './ui/ui.js';
 import { Controls } from './ui/input.js';
 import { Touch } from './ui/touch.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.4.0';
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 
@@ -57,6 +58,7 @@ async function boot() {
   $('loading').hidden = true;
   requestAnimationFrame(frame);
   const u = new URLSearchParams(location.search);
+  if (u.has('theater') && THEATERS[u.get('theater')]) { app.save.d.theater = u.get('theater'); attract(); }
   if (u.has('mode')) setTimeout(() => app.startMatch(u.get('mode')), 200);
   if (u.has('dock')) setTimeout(() => app.enterDock(), 200);
 }
@@ -64,23 +66,25 @@ async function boot() {
 // ---------------- state helpers ----------------
 function attract() {
   app.state = 'menu';
-  app.world = createMatch('domination', { seed: (Math.random() * 1e6) | 0, playerClass: null });
+  app.world = createMatch('domination', { seed: (Math.random() * 1e6) | 0, playerClass: null, theater: app.save.d.theater });
   app.world.autoClear = false;
   app.stage.setWorld(app.world); app.stage.worldGroup.visible = true; app.stage.exitDock();
-  app.stage.sky.uniforms.uStorm.value = app.stage.clouds.uniforms.uStorm.value = 0.2;
+  app.stage.setTheater(app.world.theater.id, app.world.theater.storm ?? 0.2);
   app.touch.show(false); app.controls.enabled = false;
   app.ui.menu();
 }
+
+app.preview = () => attract();
 
 app.startMatch = function (mode) {
   app.audio.start(); app.audio.ui();
   const d = app.save.d;
   app.mode = mode;
   app.stage.exitDock(); app.stage.worldGroup.visible = true;
-  app.world = createMatch(mode, { seed: (Math.random() * 1e6) | 0, playerClass: d.ship, up: d.up, figurehead: d.head, skill: 0.8 });
+  app.world = createMatch(mode, { seed: (Math.random() * 1e6) | 0, playerClass: d.ship, up: d.up, figurehead: d.head, skill: 0.8, theater: d.theater });
   app.world.autoClear = false;
-  const storm = Math.random() * 0.6;
-  app.stage.sky.uniforms.uStorm.value = app.stage.clouds.uniforms.uStorm.value = storm;
+  const th = app.world.theater;
+  app.stage.setTheater(th.id, th.storm ?? Math.random() * 0.6);
   app.stage.setWorld(app.world);
   const p = app.world.player;
   app.rig.ready = false; app.rig.yaw = p.h; app.rig.pitch = 0.16; app.rig.zoom = 1;
@@ -89,7 +93,8 @@ app.startMatch = function (mode) {
   $('ribbons').innerHTML = ''; $('feed').innerHTML = '';
   app.touch.show(isTouch); app.touch.configure(p.cls);
   app.hud.msgs.length = 0;
-  app.hud.message(mode === 'domination' ? 'SKY DOMINATION: capture beacons A, B and C' : mode === 'escort' ? 'ESCORT: keep the Bullion Zeppelin alive' : 'INTERCEPT: sink the Bullion Zeppelin', '#ffd24a', 4);
+  app.hud.message(mode === 'domination' ? 'SKY DOMINATION: capture beacons A, B and C' : mode === 'colossus' ? 'COLOSSUS HUNT: sink the Brass Leviathan: AP shells through the glowing core' : mode === 'escort' ? 'ESCORT: keep the Bullion Zeppelin alive' : 'INTERCEPT: sink the Bullion Zeppelin', '#ffd24a', 4);
+  if (th.id !== 'sunset') app.hud.message(`${th.name.toUpperCase()}: ${th.hint}`, '#ffd9a0', 6);
   if (!isTouch && !document.pointerLockElement) app.ui.toast('Click the view to capture the mouse · H for controls');
 };
 
@@ -241,10 +246,14 @@ function onEvents(w) {
       case 'crash': if (e.id === p.id) app.hud.message('Collision with an island!', '#ff9e6a'); break;
       case 'captured': app.hud.message(`Beacon ${e.name} captured by ${w.teamName[e.team]}`, e.team === p.team ? '#7fd0ff' : '#ff8a80'); app.ui.feed(`Beacon ${e.name}: ${w.teamName[e.team]}`); break;
       case 'lost': app.ui.feed(`Beacon ${e.name} neutralised`); break;
-      case 'wave': app.hud.message(`Raider wave ${e.n} incoming!`, '#ff8a80', 3); break;
+      case 'wave': app.hud.message(e.n ? `Raider wave ${e.n} incoming!` : 'Drones launched from the Leviathan!', '#ff8a80', 3); break;
+      case 'phase': app.hud.message(`THE LEVIATHAN ROARS: phase ${e.n}`, '#ff6a4a', 4); break;
       case 'dc': if (e.id === p.id) app.hud.message('Damage-control crew at work', '#a0e0a0'); break;
       case 'module': if (e.id === p.id) app.hud.message(e.what === 'rudder' ? 'RUDDER DISABLED: press C' : 'TURRET DISABLED: press C', '#ff9e6a'); break;
       case 'archit': if (e.id === p.id) app.hud.message('Tesla arc: steering disrupted!', '#7fd0ff'); break;
+      case 'warn': { const d = Math.hypot(e.x - p.x, e.z - p.z); if (e.k === 'pulse' ? d < 1100 : d < 520 && (e.k === 'meteor' || p.y > 380)) app.hud.message(e.k === 'bolt' ? 'LIGHTNING! Clear the column or drop low' : e.k === 'pulse' ? 'AETHER PULSE: get clear of the ring!' : 'METEOR INBOUND: leave the ring', '#ffd24a', 1.6); break; }
+      case 'strike': { const d = Math.hypot(e.x - p.x, e.z - p.z); if (e.hits && d < e.r + p.W) { app.rig.shake = Math.max(app.rig.shake, 16); app.hud.message(e.k === 'bolt' ? 'STRUCK BY LIGHTNING: rudder jammed' : e.k === 'pulse' ? 'AETHER PULSE HIT: rudder jammed, boiler surging' : 'METEOR IMPACT!', '#ff6a4a', 2.5); } else if (d < 700) app.rig.shake = Math.max(app.rig.shake, 7); break; }
+      case 'absorb': if (e.id === p.id) app.hud.message('Tesla coil drank the bolt: Arc recharged!', '#7fd0ff', 3); break;
     }
   }
   if (p) {

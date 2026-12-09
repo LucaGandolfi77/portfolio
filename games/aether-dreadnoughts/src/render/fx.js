@@ -53,6 +53,29 @@ export class Fx {
       case 'dc': { const v = views.get(e.id); if (v) this.burst(v.sim.x, v.sim.y + 10, v.sim.z, 24, 70, 0.8, 10, 1, 0.5, 1, 0.6, 1, true); break; }
       case 'util': { const v = views.get(e.id); if (v && e.what === 'radar') this.burst(v.sim.x, v.sim.y + 20, v.sim.z, 30, 160, 1.2, 12, 2, 0.4, 1, 0.8, 1, true, 0.5); break; }
       case 'fire': { const v = views.get(e.id); if (v) this.burst(v.sim.x, v.sim.y + 8, v.sim.z, 10, 40, 0.8, 16, 4, 1, 0.5, 0.1, 1, true); break; }
+      case 'strike': {
+        if (e.k === 'bolt') {
+          for (let k = 0; k < 2; k++) {
+            const pts = []; const n = 9;
+            for (let i = 0; i <= n; i++) { const t = i / n, j = (1 - t) * 70 * (k + 1) * 0.6; pts.push(e.x + rnd() * j, e.y + (1750 - e.y) * (1 - t), e.z + rnd() * j); }
+            this.lightning(pts);
+            if (k === 0) for (let i = 0; i + 5 < pts.length; i += 3) {                // a thick white core along the main stroke
+              const dx = pts[i + 3] - pts[i], dy = pts[i + 4] - pts[i + 1], dz = pts[i + 5] - pts[i + 2], n = 14;
+              for (let q = 0; q < n; q++) this.add.emit(pts[i] + dx * q / n, pts[i + 1] + dy * q / n, pts[i + 2] + dz * q / n, 0, 0, 0, 0.32, 34, 14, 0.85, 0.92, 1, 0.9, 0);
+            }
+          }
+          this.burst(e.x, e.y, e.z, 26, 150, 0.5, 30, 2, 0.8, 0.9, 1, 1, true, 2.5);
+          this.burst(e.x, CLOUD_TOP + 10, e.z, 12, 90, 1.4, 40, 120, 0.9, 0.9, 1, 0.5, false, 1.2, 6);
+        } else if (e.k === 'pulse') {                          // an expanding ring of Aether light
+          for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283, sp = e.r / 0.9; this.add.emit(e.x + Math.cos(a) * 60, e.y, e.z + Math.sin(a) * 60, Math.cos(a) * sp, 0, Math.sin(a) * sp, 0.9, 46, 14, 1, 0.42, 0.2, 0.9, 0.25); }
+          this.boom(e.x, e.y - 30, e.z, 4); this.burst(e.x, e.y, e.z, 30, 260, 1.2, 40, 160, 1, 0.55, 0.3, 0.5, false, 1);
+        } else {
+          this.boom(e.x, e.y, e.z, 5 + e.r / 60); this.burst(e.x, CLOUD_TOP + 20, e.z, 34, 200, 2.6, 60, 260, 0.95, 0.75, 0.6, 0.6, false, 0.8, 8);
+          this.burst(e.x, e.y, e.z, 40, 260, 0.9, 20, 1, 1, 0.6, 0.15, 1, true, 1.6);
+        }
+        this.shake = Math.max(this.shake, e.hits ? 1 : 0.4); break;
+      }
+      case 'absorb': { const v = views.get(e.id); if (v) this.burst(v.sim.x, v.sim.y + v.sim.H, v.sim.z, 40, 160, 0.7, 18, 1, 0.5, 0.8, 1, 1, true, 2); break; }
     }
   }
 

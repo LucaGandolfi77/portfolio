@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "aether-dreadnoughts";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.4.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -16,6 +16,7 @@ const ASSETS = [
   './assets/models/airships/cruiser_tesla.glb',
   './assets/models/airships/dreadnought_sovereign.glb',
   './assets/models/airships/frigate_gale.glb',
+  './assets/models/airships/leviathan_colossus.glb',
   './assets/models/airships/monitor_bastion.glb',
   './assets/models/airships/skiff_corsair.glb',
   './assets/models/islands/island_a.glb',
@@ -45,6 +46,7 @@ const ASSETS = [
   './src/render/shipview.js',
   './src/render/sky.js',
   './src/render/stage.js',
+  './src/render/themes.js',
   './src/save.js',
   './src/sim/ai.js',
   './src/sim/ballistics.js',
@@ -53,6 +55,7 @@ const ASSETS = [
   './src/sim/modes.js',
   './src/sim/rng.js',
   './src/sim/ship.js',
+  './src/sim/theaters.js',
   './src/sim/world.js',
   './src/ui/hud.js',
   './src/ui/input.js',

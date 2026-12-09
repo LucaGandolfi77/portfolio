@@ -4,6 +4,7 @@ import { RNG } from './rng.js';
 import { makeBrain, CAPTAINS } from './ai.js';
 import { TIER_ALT, ARENA } from './data.js';
 import { resetIds } from './ship.js';
+import { applyTheater } from './theaters.js';
 
 const BEACON_R = 450, BEACON_DY = 380, CAPTURE_RATE = 0.045, TIME_LIMIT = 900;
 
@@ -163,7 +164,80 @@ export function createConvoy(opts = {}) {
   return w;
 }
 
+/* Colossus Hunt: five ships against the Brass Leviathan. Drone waves, three phases, a ring-shaped Aether pulse. */
+export function createColossus(opts = {}) {
+  const w = new World(opts.seed ?? 13);
+  const rng = w.rng;
+  let tries = 0;
+  while (w.islands.length < 9 && tries++ < 600) {
+    const x = rng.range(-ARENA * 0.75, ARENA * 0.75), z = rng.range(-1900, 1900), r = rng.range(150, 320);
+    if (Math.hypot(x, z) < 700) continue;                                         // keep the centre of the arena open for the fight
+    if (w.islands.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 520)) continue;
+    const top = rng.range(430, 820), thick = rng.range(180, 420);
+    addIsland(w, x, z, r, top - thick, top);
+  }
+  const mates = ['cruiser', 'frigate', 'battlecruiser', 'skiff'];
+  const pc = opts.playerClass;
+  const mineClasses = pc ? mates.slice(0, 4) : ['cruiser', 'frigate', 'battlecruiser', 'dread', 'skiff'];
+  mineClasses.forEach((cls, i) => {
+    const b = makeBrain(rng, 'captain', { skill: opts.skill, aggr: 0.45 });
+    const s = w.addShip({ cls, team: 0, x: (i - 1.5) * 420 + (pc ? 300 : 0), z: -2700 + rng.range(-100, 100), h: 0, tier: 1, name: CAPTAINS[i], brain: b, throttle: 3 });
+    b.name = s.name; s.speed = s.st.maxSpeed * 0.4;
+  });
+  if (pc) w.addShip({ cls: pc, team: 0, x: -300, z: -2750, h: 0, tier: 1, up: opts.up, figurehead: opts.figurehead, isPlayer: true, name: 'You', throttle: 3 });
+  const bb = makeBrain(rng, 'captain', { aggr: 0.55, skill: 0.85 });
+  const boss = w.addShip({ cls: 'colossus', team: 1, x: 0, z: 2300, h: Math.PI, tier: 1, name: 'Brass Leviathan', brain: bb, throttle: 3 });
+  bb.name = boss.name; boss.speed = boss.st.maxSpeed * 0.3; w.boss = boss;
+  const addDrone = (cls, n) => {
+    const a = rng.range(0, 6.283);
+    const b = makeBrain(rng, 'captain', { aggr: 0.8, skill: opts.skill });
+    const s = w.addShip({ cls, team: 1, x: boss.x + Math.cos(a) * 520, z: boss.z + Math.sin(a) * 520, h: Math.PI, tier: 1, brain: b, name: CAPTAINS[(rng.int(CAPTAINS.length) + n) % CAPTAINS.length], throttle: 4 });
+    b.name = s.name; s.speed = s.st.maxSpeed * 0.5; b.drone = true;
+    return s;
+  };
+  const PHASES = [{ at: 0.66, pulse: 20, wave: ['cruiser', 'skiff'], rl: 0.88 }, { at: 0.33, pulse: 13, wave: ['battlecruiser', 'frigate', 'skiff'], rl: 0.8 }];
+  let nextWave = 25, nextPulse = 20, phase = 0, pulseEvery = 28;
+  const live = () => { let n = 0; for (const s of w.ships) if (s.alive && s.team === 1 && s !== boss) n++; return n; };
+  w.mode = {
+    id: 'colossus', boss, bonus: { sov: 700, xp: 350 }, drones: addDrone,
+    goal(w, s, b, out) {
+      if (!boss.alive) return false;
+      if (s === boss) {                                        // lumber round the centre, angling to whoever is closest
+        const a = Math.atan2(boss.z, boss.x) + 0.55;
+        out.x = Math.cos(a) * 1300; out.z = Math.sin(a) * 1300; return true;
+      }
+      if (s.team === 1) { let best = null, bd = 1e18; for (const e of w.ships) { if (!e.alive || e.team === 1) continue; const d = Math.hypot(e.x - s.x, e.z - s.z); if (d < bd) { bd = d; best = e; } } if (!best) return false; out.x = best.x; out.z = best.z; return true; }
+      out.x = boss.x + b.side * 500; out.z = boss.z - 1250; return true;
+    },
+    update(w, dt) {
+      if (!boss.alive) return;
+      const hpf = boss.hp / boss.maxHp;
+      if (phase < PHASES.length && hpf < PHASES[phase].at) {
+        const P = PHASES[phase++];
+        pulseEvery = P.pulse; boss.st.reload *= P.rl; boss.st.maxSpeed *= 1.12;
+        P.wave.forEach(c => addDrone(c, phase));
+        w.events.push({ t: 'phase', n: phase + 1 });
+      }
+      nextWave -= dt;
+      if (nextWave <= 0) { nextWave = 44 - phase * 6; if (live() < 3 + phase * 2) { addDrone('skiff', 0); addDrone(phase ? 'frigate' : 'skiff', 1); w.events.push({ t: 'wave', n: 0 }); } }
+      nextPulse -= dt;
+      if (nextPulse <= 0) { nextPulse = pulseEvery; w.hazards.push({ k: 'pulse', x: boss.x, y: boss.y, z: boss.z, t: 0, T: 2.6, r: 820, dmg: 0.05, team: 1, follow: boss.id, ax: 0, az: 0 }); w.events.push({ t: 'warn', k: 'pulse', x: boss.x, y: 330, z: boss.z }); }
+    },
+    check(w) {
+      const p = w.player;
+      if (!boss.alive) return { winner: 0, reason: 'The Brass Leviathan is down' };
+      if (p && !p.alive) return { winner: 1, reason: 'Your flagship was downed' };
+      if (!w.teamAlive(0)) return { winner: 1, reason: 'The fleet is lost' };
+      if (w.time > 1200) return { winner: 1, reason: 'The Leviathan endures' };
+      return null;
+    }
+  };
+  return w;
+}
+
 export function createMatch(mode, opts = {}) {
   resetIds();
-  return mode === 'domination' ? createDomination(opts) : createConvoy({ ...opts, kind: mode === 'intercept' ? 'intercept' : 'escort' });
+  const w = mode === 'domination' ? createDomination(opts) : mode === 'colossus' ? createColossus(opts) : createConvoy({ ...opts, kind: mode === 'intercept' ? 'intercept' : 'escort' });
+  applyTheater(w, opts.theater, mode);
+  return w;
 }

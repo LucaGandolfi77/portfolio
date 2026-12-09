@@ -2,6 +2,7 @@
 import { CLASSES, THROTTLE, TIER_ALT, ARENA, CLOUD_TOP, REDLINE, FIRE_DPS, stats } from './data.js';
 
 let nextId = 1;
+const _cur = { x: 0, z: 0 };
 /* Ship ids feed the AI's per-ship variation, so a match must start from the same id so that one seed always plays out the same. */
 export function resetIds() { nextId = 1; }
 export const MIN_Y = CLOUD_TOP + 70;
@@ -178,6 +179,7 @@ export function stepShip(w, s, dt) {
   // --- integrate
   s.x += Math.sin(s.h) * s.speed * dt;
   s.z += Math.cos(s.h) * s.speed * dt;
+  if (w.windV || w.vortex) { w.current(s.x, s.z, _cur); s.x += _cur.x * dt; s.z += _cur.z * dt; }
 
   // --- arena edge
   if (Math.abs(s.x) > ARENA || Math.abs(s.z) > ARENA) {

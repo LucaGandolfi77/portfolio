@@ -33,6 +33,11 @@ button{font-family:var(--serif);cursor:pointer}
 .card.on{border-color:#ffb347;box-shadow:0 0 18px rgba(255,170,60,.45)}
 .card h3{font-size:1rem;color:var(--brass)}.card small{display:block;color:var(--parch-d);margin-top:4px;line-height:1.35}
 .card .lock{color:#ff9e6a;font-weight:700}
+.theaters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(820px,100%)}
+.chip{background:rgba(27,20,16,.82);color:var(--parch);border:2px solid var(--brass-d);border-radius:20px;padding:6px 14px;font-weight:700;font-size:.85rem;letter-spacing:.03em;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--brass)}
+.chip.on{background:linear-gradient(#e7c264,#b38a2e 55%,#8c6a22);color:#24160a;border-color:#5a4416;box-shadow:0 0 14px rgba(255,170,60,.4)}
+.theater-blurb{margin-top:-4px;min-height:3.2em}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;width:min(820px,100%)}
 .modes button{text-align:left;padding:12px 14px;min-height:76px}
 .modes button small{display:block;font-weight:400;margin-top:4px;font-size:.78rem;line-height:1.3}

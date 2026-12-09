@@ -1,5 +1,6 @@
 /* DOM screens: main menu, drydock panel, pause / result / help overlays, ribbons and kill feed. */
 import { CLASSES, PLAYABLE, UPGRADES, FIGUREHEADS, MODES, KN } from '../sim/data.js';
+import { THEATERS, THEATER_ORDER } from '../sim/theaters.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,6 +39,8 @@ export class UI {
       <p class="tag">Brass airships duel above a sea of clouds. Heavy inertia, broadsides, armour angling and Aether Core hits: a Victorian steampunk sky-navy. Single player against AI captains.</p>
       <div class="purse"><span>⚖ ${d.sov} Brass Sovereigns</span><span>⚛ ${d.xp} Aether XP</span><span>${r.wins}/${r.matches} wins</span></div>
       <div class="cards" id="ships">${PLAYABLE.map(id => this.shipCard(id)).join('')}</div>
+      <div class="theaters" id="theaters" role="radiogroup" aria-label="Theater">${THEATER_ORDER.map(id => { const t = THEATERS[id]; return `<button class="chip ${d.theater === id ? 'on' : ''}" data-theater="${id}" role="radio" aria-checked="${d.theater === id}">${esc(t.name)}</button>`; }).join('')}</div>
+      <p class="tag theater-blurb"><b>${esc(THEATERS[d.theater].name)}</b>: ${esc(THEATERS[d.theater].blurb)}${THEATERS[d.theater].reward > 1 ? ` <i>Rewards +${Math.round((THEATERS[d.theater].reward - 1) * 100)}%.</i>` : ''}</p>
       <div class="modes">
         ${Object.values(MODES).map(md => `<button class="brass-btn" data-mode="${md.id}">${esc(md.name)}<small>${esc(md.blurb)}</small></button>`).join('')}
       </div>
@@ -50,6 +53,7 @@ export class UI {
       <p class="fine">Models: ${glb}/${tot} Blender .glb loaded${glb < tot ? ' (procedural stand-ins for the rest)' : ''} &middot; v${esc(a.version)} &middot; works offline</p>
       <a class="fine" href="../../index.html" style="color:var(--parch-d)">← Portfolio</a>`;
     m.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => a.startMatch(b.dataset.mode));
+    m.querySelectorAll('[data-theater]').forEach(b => b.onclick = () => { if (a.save.setTheater(b.dataset.theater)) { a.audio.ui(); a.preview(); } });
     m.querySelectorAll('[data-ship]').forEach(b => b.onclick = () => { if (a.save.select(b.dataset.ship)) { a.audio.ui(); this.menu(); } else this.toast('Locked: buy it in the Drydock'); });
     $('b-dock').onclick = () => a.enterDock(); $('b-help').onclick = () => this.help(); $('b-snd').onclick = () => { a.toggleMute(); this.menu(); };
     $('b-q').onclick = () => { a.cycleQuality(); this.menu(); };

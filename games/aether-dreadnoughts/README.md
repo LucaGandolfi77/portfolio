@@ -5,12 +5,24 @@ A genre-level homage to naval-combat games (heavy inertia, broadsides, armour an
 
 ## Play
 - **Sky Domination** – 5v5 against AI captains. Hold beacons A/B/C to 1,000 points or sink the enemy fleet.
+- **Colossus Hunt** – you and four allies against the Brass Leviathan, a 40,000 hp steam fortress with Aether Pulses, drone waves and two enrage phases; hit its glowing core with AP.
 - **Convoy Raid: Escort / Intercept** – solo, through a canyon of floating rocks, around a gold-bullion zeppelin.
 - **Drydock** – interactive 3D scene: spend Brass Sovereigns and Aether XP on ships, Boiler / Turret / Tesla-coil upgrades and brass figureheads (saved in `localStorage`).
 
 Controls (press **H** in game): `W/S` telegraph (6 steps), `A/D` `Q/E` rudder, `R/F` altitude tiers, mouse look + click/Space fire (hold it and the camera rides the shell),
 `Shift` spyglass, `1/2/3` HE · AP · torpedoes/Tesla Arc, `C` damage control, `V` vent, `G` class ability, `B` overdrive, `M` mute, `F9` hot-reload models.
 Touch: virtual rudder, throttle lever, altitude buttons, fire buttons, spyglass.
+
+## Theaters
+Pick one on the menu; it applies to every mode and pays a bonus on the harder ones.
+
+| Theater | What changes |
+|---|---|
+| Golden Sunset | the classic cloud sea at dusk |
+| Thunderhead Gauntlet | permanent storm: telegraphed lightning hits the stratosphere, Tesla hulls drink it |
+| Maelstrom of Gears | whirlpool current round a calm eye, orbiting islands (Sky Domination) |
+| Midnight Lantern | night: detection ×0.55, beacons light ships around them for their owner |
+| Orbital Ring | ringed planet, gravity ×0.4 (long flat shells), solar wind, falling meteors |
 
 ## Ship classes
 | Class | Speed | Notes |

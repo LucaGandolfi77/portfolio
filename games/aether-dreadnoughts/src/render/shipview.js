@@ -26,7 +26,7 @@ export class ShipView {
     const c = CLASSES[this.cls];
     const tname = TURRET_FOR[this.cls];
     nodes(model, 'mount_turret_').forEach((m, i) => {
-      const t = this.assets.turret(tname); t.scale.setScalar(1.3); m.add(t);
+      const t = this.assets.turret(tname); t.scale.setScalar(1.3 * (c.turretScale || 1)); m.add(t);
       const tu = c.turrets[i] || { dir: 0, arc: 270 };
       const pivot = node(t, 'barrels');
       this.turrets.push({ root: t, pivot, yaw: tu.dir * Math.PI / 180, dir: tu.dir * Math.PI / 180, arc: tu.arc * Math.PI / 180, kick: 0, restZ: pivot ? pivot.position.z : 0 });

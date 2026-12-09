@@ -26,6 +26,7 @@ function scoreTargets(w, s, b) {
     const d = Math.hypot(e.x - s.x, e.z - s.z);
     let sc = d * (e.hp / e.maxHp < 0.35 ? 0.65 : 1);
     if (e.cls === 'zeppelin') sc *= b.raider || w.mode.hunt ? 0.35 : 1.4;
+    if (e.cls === 'colossus') sc *= 0.6;                      // the objective: worth a detour
     if (e.id === b.target) sc *= 0.85;                        // some stickiness
     if (sc < bs) { bs = sc; best = e; }
   }
@@ -122,6 +123,7 @@ function plan(w, s, b) {
     else if (tgt && b.caution > 0.55 && Math.hypot(tgt.x - s.x, tgt.z - s.z) > gunRange(s) * 0.6) tier = 2;
     else if (!tgt && s.cls === 'skiff' && b.noContactT > 4) tier = 0;
     if (b.hasDest && w.beacons.length && !tgt) tier = 1;
+    if (tier === 2 && w.theater.hazard && w.theater.hazard.kind === 'bolt') tier = 1;     // lightning hunts the stratosphere
     if (tier !== s.tierCmd) { s.tierCmd = tier; b.tierT = 3.5; }
   }
   // utilities
@@ -167,7 +169,7 @@ export function think(w, s, dt) {
       const tvx = Math.sin(tgt.h) * tgt.speed, tvz = Math.cos(tgt.h) * tgt.speed;
       for (let k = 0; k < 3; k++) {
         px = tgt.x + tvx * t + b.ex; pz = tgt.z + tvz * t + b.ez; py = tgt.y + tgt.vy * t * 0.5;
-        t = solveAim(s.x, s.y + s.H * 0.3, s.z, px, py, pz, c.shellSpeed).t;
+        t = solveAim(s.x, s.y + s.H * 0.3, s.z, px, py, pz, c.shellSpeed, w.gravity).t;
       }
       s.aim.x = px; s.aim.y = py; s.aim.z = pz; s.aim.id = tgt.id;
       const clear = !losBlocked(w, s.x, s.y, s.z, tgt.x, tgt.y, tgt.z);
@@ -201,6 +203,12 @@ export function think(w, s, dt) {
   if (Math.abs(s.x) > ARENA - 350 || Math.abs(s.z) > ARENA - 350) desired = Math.atan2(-s.x, -s.z);
   const av = avoid(w, s);
   if (av) { desired = s.h + av.sign * (0.5 + 1.4 * av.urg); if (av.urg > 0.6) idx = Math.min(idx, 3); }
+  for (let i = 0; i < w.hazards.length; i++) {                       // a warning column: run clear of it
+    const hz = w.hazards[i];
+    if ((hz.k === 'bolt' && s.y < 380) || hz.team === s.team) continue;
+    const dx = s.x - hz.x, dz = s.z - hz.z;
+    if (Math.hypot(dx, dz) < hz.r + 170 + s.L * 0.4 && hz.T - hz.t > 0.25) { desired = Math.atan2(dx, dz); idx = Math.max(idx, 4); break; }
+  }
   // scraping an island: peel away from it for a few seconds instead of pushing on toward the destination
   if (s.crashCd > 1.2 && !(b.unstick > 0)) {
     let bi = null, bd = 1e18;

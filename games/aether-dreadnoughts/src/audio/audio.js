@@ -100,6 +100,8 @@ export class Audio {
       case 'vent': this.hiss(1.4, 0.4); break;
       case 'downed': this.boom(true, near); this.burst(1.6, 900, 80, 0.5); break;
       case 'crash': this.boom(true, near); break;
+      case 'strike': this.burst(1.8, 3000, 90, 0.8 * near, 'lowpass', 0.5); this.boom(true, near); this.tone(55, 1.2, 'sine', 0.6 * near, 0.01, 30); break;
+      case 'warn': this.tone(e.k === 'bolt' ? 1400 : 300, 0.5, 'triangle', 0.08 * near, 0.02, e.k === 'bolt' ? 2200 : 180); break;
       case 'dc': this.tone(300, 0.25, 'square', 0.1, 0.005, 600); break;
       case 'util': this.hiss(0.5, 0.2); break;
       case 'captured': this.ribbon(); break;

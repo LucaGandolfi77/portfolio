@@ -28,6 +28,7 @@ export const BUDGETS = {
   'airships/dreadnought_sovereign.glb': { ...ship, triangles: 26000, names: [...ship.names, 'mount_turret_2', 'mount_gatling_1'] },
   'airships/frigate_gale.glb': { ...ship, triangles: 14000, names: [...ship.names, 'mount_turret_2', 'mount_turret_3'] },
   'airships/battlecruiser_tempest.glb': { ...ship, triangles: 22000, names: [...ship.names, 'mount_turret_4', 'mount_tesla_1'] },
+  'airships/leviathan_colossus.glb': { ...ship, bytes: 1500e3, triangles: 40000, names: [...ship.names, 'mount_turret_6', 'mount_gatling_2'] },
   'airships/monitor_bastion.glb': { ...ship, triangles: 24000, names: [...ship.names, 'mount_turret_2', 'mount_gatling_2'] },
   'turrets/turret_flak.glb': { bytes: 100e3, triangles: 1300, draws: 8, names: ['barrels'] },
   'turrets/turret_twin.glb': { bytes: 100e3, triangles: 1700, draws: 8, names: ['barrels'] },

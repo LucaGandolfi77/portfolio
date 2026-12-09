@@ -132,6 +132,23 @@ export const CLASSES = {
     pd: true,
     cost: { sov: 3400, xp: 1600 }
   },
+  colossus: {
+    id: 'colossus', name: 'Brass Leviathan', klass: 'Colossus Class', role: 'Boss',
+    blurb: 'A 330 m clockwork fortress on five gasbags. Six triple turrets, Gatling screens and a glowing Aether Core hanging under the keel: put armour-piercing shells through it.',
+    model: 'leviathan_colossus', knots: 12, hp: 40000,
+    L: 330, W: 84, H: 74,
+    accel: 0.03, yawLag: 4.2, maxTurn: 0.08, rudderTime: 9, climb: 10,
+    detect: 4300, range: 3000,
+    armor: { belt: 140, end: 90, deck: 80 },
+    barrels: 3, turrets: [{ z: 120, arc: 280, dir: 0 }, { z: 70, arc: 280, dir: 0 }, { z: 20, arc: 280, dir: 0 }, { z: -30, arc: 280, dir: 180 }, { z: -80, arc: 280, dir: 180 }, { z: -130, arc: 280, dir: 180 }],
+    reload: 10.0, shellSpeed: 580, spread: 0.0046,
+    he: { dmg: 520, fireCh: 0.4 }, ap: { dmg: 1200, pen: 150 },
+    guns: { he: 'Thermite Leviathan Rail', ap: 'AP Leviathan Rail' },
+    special: null, utility: [],
+    look: { hull: 0.4, prop: 10, chim: [[0.5, 30], [-0.5, 30], [0.5, -40], [-0.5, -40]], bridge: 0, tesla: null, gat: [[0.4, 60], [-0.4, 60]] },
+    pd: true, boss: true, turretScale: 1.9,
+    cost: { sov: 0, xp: 0 }
+  },
   zeppelin: {
     id: 'zeppelin', name: 'Bullion Zeppelin', klass: 'Treasury Class', role: 'Cargo',
     blurb: 'Gold-bullion cargo airship. Slow, huge and lightly armed.',
@@ -172,7 +189,8 @@ export const FIGUREHEADS = [
 export const MODES = {
   domination: { id: 'domination', name: 'Sky Domination', blurb: '5v5. Hold the three Aether Beacons to 1,000 points, or break the enemy fleet.' },
   escort: { id: 'escort', name: 'Convoy Raid: Escort', blurb: 'Guard a gold-bullion zeppelin through the Rock Canyon against raider waves.' },
-  intercept: { id: 'intercept', name: 'Convoy Raid: Intercept', blurb: 'Hunt the bullion zeppelin before it clears the canyon.' }
+  intercept: { id: 'intercept', name: 'Convoy Raid: Intercept', blurb: 'Hunt the bullion zeppelin before it clears the canyon.' },
+  colossus: { id: 'colossus', name: 'Colossus Hunt', blurb: 'Five ships against the Brass Leviathan: six turrets, drone swarms, a ring-shaped Aether pulse. Put AP through its glowing core.' }
 };
 
 export function stats(cls, up) {

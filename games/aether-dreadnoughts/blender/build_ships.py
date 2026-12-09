@@ -29,6 +29,13 @@ SHIPS = {
     "battlecruiser_tempest": dict(L=158, W=33, H=39, envs=[(0, 0.45, 0.28, 0.155, 0.46), (0.3, 0.34, 0.09, 0.085, 0.30), (-0.3, 0.34, 0.09, 0.085, 0.30)],
                                   bands=11, chimneys=[(0.5, -2, 0.5), (-0.5, -2, 0.5)], turrets=[52, 20, -20, -52], prop=6.4, hull=0.35,
                                   belt=9, ports=17, boats=2, torp=False, coil=(0, 0.6, -14), bridge=(2, 0.3, 3), barb=4.2, casemates=0, rig=7, seams=10),
+    "leviathan_colossus": dict(L=330, W=84, H=74,
+                               envs=[(0, 0.52, 0.27, 0.2, 0.46), (0.31, 0.4, 0.1, 0.11, 0.25, 0.2), (-0.31, 0.4, 0.1, 0.11, 0.25, 0.2),
+                                     (0.31, 0.4, 0.1, 0.11, 0.25, -0.22), (-0.31, 0.4, 0.1, 0.11, 0.25, -0.22)],
+                               bands=15, chimneys=[(0.5, 30, 0.5), (-0.5, 30, 0.5), (0.5, -62, 0.5), (-0.5, -62, 0.5)],
+                               turrets=[120, 70, 20, -30, -80, -130], prop=11, hull=0.4, belt=12, ports=24, boats=3, torp=False, coil=None,
+                               bridge=(-8, 0.2, 3), barb=9.0, casemates=0, rig=9, seams=12, boss=True, gatling=[(0.4, 60), (-0.4, 60)],
+                               wf=[.7, .86, .95, 1, 1, 1, 1, 1, .96, .82, .5, .16], kf=[.62, .78, .9, .97, 1, 1, 1, 1, .92, .74, .5, .24]),
     "monitor_bastion": dict(L=170, W=46, H=42, envs=[(0.3, 0.44, 0.13, 0.16, 0.46), (-0.3, 0.44, 0.13, 0.16, 0.46)], bands=9,
                             chimneys=[(0.08, -36, 0.5), (-0.08, -36, 0.5)], turrets=[60, 30], prop=7, hull=0.4, belt=10, ports=6, boats=0,
                             torp=False, coil=None, bridge=(-14, 0.22, 3), barb=8.2, casemates=0, rig=6, seams=8, bridge_clear=14.0,
@@ -202,16 +209,18 @@ def build(name, c):
     # --- envelopes (one, or several side by side) with bands, seams, caps, fins and rigging
     envs = c["envs"]
     ks = []
-    for ei, (ex, by, brx, bry, brz) in enumerate(envs):
+    for ei, ev in enumerate(envs):
+        ex, by, brx, bry, brz = ev[:5]
+        ezo = (ev[5] if len(ev) > 5 else 0.0) * L              # optional lengthwise offset: gasbags in tandem
         cx_, cy_, rx, ry, rz = ex * W, by * H, brx * W, bry * H, brz * L
         main = ei == 0
-        k = P.envelope((cx_, cy_, 0), rx, ry, rz, "canvas", rings=24 if main else 16, sides=28 if main else 20)
+        k = P.envelope((cx_, cy_, ezo), rx, ry, rz, "canvas", rings=24 if main else 16, sides=28 if main else 20)
         ks.append((k, cx_, cy_, rx, ry, rz))
         nb = c["bands"] if main else max(3, c["bands"] // 2)
         for i in range(nb):
             t = -0.84 + i * (1.62 / max(1, nb - 1))
             kk = k(t) * 1.012
-            P.band((cx_, cy_, t * rz), rx * kk, ry * kk, 0.32 + W * 0.011, "brass", 26 if main else 18, 4)
+            P.band((cx_, cy_, t * rz + ezo), rx * kk, ry * kk, 0.32 + W * 0.011, "brass", 26 if main else 18, 4)
         ns = c["seams"] if main else max(4, c["seams"] // 2)
         for j in range(ns):
             a_ = j / ns * TAU
@@ -219,15 +228,15 @@ def build(name, c):
             for i in range(15):
                 t = -0.9 + i * 1.8 / 14
                 kk = k(t) * 1.006
-                pt_ = (cx_ + rx * kk * math.cos(a_), cy_ + ry * kk * math.sin(a_), t * rz)
+                pt_ = (cx_ + rx * kk * math.cos(a_), cy_ + ry * kk * math.sin(a_), t * rz + ezo)
                 if prev:
                     P.cyl(prev, pt_, 0.1 + W * 0.002, "seam", 4, caps=False)
                 prev = pt_
-        P.ellipsoid((cx_, cy_, rz * 0.985), (rx * 0.2, ry * 0.2, rz * 0.035), "brass", lat=6, lon=10)
-        P.ellipsoid((cx_, cy_, -rz * 0.985), (rx * 0.12, ry * 0.12, rz * 0.04), "brass", lat=6, lon=10)
+        P.ellipsoid((cx_, cy_, rz * 0.985 + ezo), (rx * 0.2, ry * 0.2, rz * 0.035), "brass", lat=6, lon=10)
+        P.ellipsoid((cx_, cy_, -rz * 0.985 + ezo), (rx * 0.12, ry * 0.12, rz * 0.04), "brass", lat=6, lon=10)
         for t in (-0.45, -0.1, 0.25):
             kk = k(t)
-            P.band((cx_, cy_, t * rz), rx * kk * 1.02, ry * kk * 1.02, 0.18, "rope", 26 if main else 18, 4)
+            P.band((cx_, cy_, t * rz + ezo), rx * kk * 1.02, ry * kk * 1.02, 0.18, "rope", 26 if main else 18, 4)
         # tail fins: a cross on the main envelope, a single top fin on the others
         for dx, dy, span in (((0.0, 1.0, 0.62 * ry), (1.0, 0.12, 0.8 * rx), (-1.0, 0.12, 0.8 * rx)) if main else ((0.0, 1.0, 0.5 * ry),)):
             ln = math.hypot(dx, dy)
@@ -237,17 +246,17 @@ def build(name, c):
                 kk = max(0.02, k(t))
                 return 1.0 / math.sqrt((dx / (rx * kk)) ** 2 + (dy / (ry * kk)) ** 2)
             tf, tb = -0.52, -0.9
-            pt = lambda t, rr: (cx_ + dx * rr, cy_ + dy * rr, t * rz)
+            pt = lambda t, rr: (cx_ + dx * rr, cy_ + dy * rr, t * rz + ezo)
             P.prism([pt(tf, rad(tf)), pt(-0.7, rad(-0.7) + span), pt(-0.93, rad(-0.93) + span * 0.75), pt(tb, rad(tb))], 0.35, "verdigris")
         # rigging from the rail to the envelope (only the outer side of a flanking envelope)
         for s in ((-1, 1) if ex == 0 else (1 if ex > 0 else -1,)):
             for i in range(c["rig"]):
                 t = -0.62 + i * (1.24 / max(1, c["rig"] - 1))
-                z = t * rz
+                z = t * rz + ezo
                 kk = k(t)
                 P.cyl((s * half(z) * 0.95, deck + 1.0, z), (cx_ + s * rx * kk * 0.76, cy_ - ry * kk * 0.64, z), 0.12 + W * 0.003, "rope", 4)
                 if i:
-                    zp = (-0.62 + (i - 1) * (1.24 / max(1, c["rig"] - 1))) * rz
+                    zp = (-0.62 + (i - 1) * (1.24 / max(1, c["rig"] - 1))) * rz + ezo
                     P.cyl((s * half(zp) * 0.95, deck + 1.0, zp), (cx_ + s * rx * k(t) * 0.76, cy_ - ry * k(t) * 0.64, z), 0.08, "rope", 3)
     k, cx0, cy_, rx, ry, rz = ks[0]
     centered = envs[0][0] == 0
@@ -334,6 +343,28 @@ def build(name, c):
             for dz in (-1.2, 1.2):
                 P.cyl((s * xs * 0.97, deck + 0.8, z + dz), (s * (xs + 1.2), deck + 3.4, z + dz), 0.1, "brass", 4)
 
+    if c.get("boss"):
+        # the glowing Aether Core in a brass cage under the keel, bow mandibles, ribbed flanks and tail exhausts
+        cy0 = keel - 7.0
+        P.ellipsoid((0, cy0, 0), (9.5, 9.5, 9.5), "lamp", lat=10, lon=16)
+        for a_ in (0, 1, 2):
+            P.torus((0, cy0, 0), 12.0, 0.9, "brass", axis=(math.cos(a_ * 1.05), 0, math.sin(a_ * 1.05)), segs=28, sides=5)
+        P.torus((0, cy0, 0), 14.5, 1.1, "brass", axis=(0, 1, 0), segs=32, sides=5)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                P.cyl((sx * 6.0, keel * 0.95, sz * 14.0), (sx * 7.5, cy0 + 8.0, sz * 9.0), 0.8, "iron", 5)
+        for s in (-1, 1):
+            for dz in (0.0, 1.0):
+                P.prism([(s * W * 0.10, deck - H * 0.10, L * 0.46 + dz * 6), (s * W * (0.30 + dz * 0.04), deck - H * 0.20, L * 0.5 + 20 + dz * 8), (s * W * (0.34 + dz * 0.04), deck - H * 0.22, L * 0.5 + 34 + dz * 10), (s * W * 0.16, deck - H * 0.12, L * 0.5 + 4)], 1.4, "iron")
+        for i in range(11):
+            z = -L * 0.38 + i * L * 0.084
+            for s in (-1, 1):
+                xs = half(z) * 0.98
+                P.cyl((s * xs, deck - H * 0.1, z), (s * (xs + 1.4), keel * 0.78, z), 0.9, "brass", 5)
+        for s in (-1, 1):
+            for zz in (-L * 0.46, -L * 0.41):
+                P.cyl((s * W * 0.18, deck + 1.0, zz), (s * W * 0.18, deck + H * 0.55, zz), W * 0.032, "iron", 10, W * 0.04)
+                P.cyl((s * W * 0.18, deck + H * 0.55 - 0.3, zz), (s * W * 0.18, deck + H * 0.55 + 0.9, zz), W * 0.042, "brass", 10, W * 0.05)
     P.build(parent=r, name="hull")
 
     # hardpoints

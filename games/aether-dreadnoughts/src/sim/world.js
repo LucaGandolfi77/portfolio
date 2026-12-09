@@ -5,6 +5,7 @@ import { createShip, stepShip, separate } from './ship.js';
 import { stepProjectiles, processCommands, pointDefence } from './combat.js';
 import { losBlocked } from './ballistics.js';
 import { think } from './ai.js';
+import { THEATERS, currentAt, stepTheater } from './theaters.js';
 
 const SCORE_WIN = 1000;
 const BEACON_PPS = 1.0;
@@ -34,7 +35,11 @@ export class World {
     this.map = new Map();
     this._vis = 0;
     this.teamName = ['Crown Fleet', 'Iron Syndicate'];
+    this.theater = THEATERS.sunset; this.hazards = []; this.hzT = 5; this.windV = null; this.vortex = null; this.orbiters = [];
   }
+
+  /* Drift current (solar wind / vortex) at a point; fills and returns `out`. */
+  current(x, z, out) { return currentAt(this, x, z, out); }
 
   byId(id) { return this.map.get(id) || null; }
 
@@ -87,7 +92,7 @@ export class World {
 
   detectRange(e) {
     const c = CLASSES[e.cls];
-    let r = c.detect * TIER_DETECT[e.tier];
+    let r = c.detect * TIER_DETECT[e.tier] * this.theater.detect;
     if (e.shroudT > 0) r *= 0.4;
     else {
       for (let i = 0; i < this.smokes.length; i++) {
@@ -102,7 +107,7 @@ export class World {
   isSpotted(team, e) { return e.team === team || e.spotUntil[team] > this.time || !e.alive; }
 
   updateVisibility() {
-    const ships = this.ships;
+    const ships = this.ships, near = 620 * this.theater.detect, night = !!this.theater.night;
     for (let t = 0; t < 2; t++) {
       for (let i = 0; i < ships.length; i++) {
         const e = ships[i];
@@ -114,7 +119,13 @@ export class World {
           if (!a.alive || a.team !== t) continue;
           const d = Math.hypot(a.x - e.x, a.z - e.z, a.y - e.y);
           if (a.radarT > 0 && d < 3600) { seen = true; break; }
-          if (d < 620 || (d <= dr && !losBlocked(this, a.x, a.y, a.z, e.x, e.y, e.z))) seen = true;
+          if (d < near || (d <= dr && !losBlocked(this, a.x, a.y, a.z, e.x, e.y, e.z))) seen = true;
+        }
+        if (!seen && night) {                                     // by night a captured beacon lights the ships around it for its owner
+          for (let k = 0; k < this.beacons.length; k++) {
+            const b = this.beacons[k];
+            if (b.owner === t && Math.hypot(b.x - e.x, b.z - e.z) < b.r * 1.3) { seen = true; break; }
+          }
         }
         if (seen) e.spotUntil[t] = this.time + 2.5;
       }
@@ -125,6 +136,7 @@ export class World {
     if (this.autoClear) this.events.length = 0;
     if (this.result) { this.time += dt; return; }
     this.time += dt;
+    stepTheater(this, dt);
     const ships = this.ships;
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
@@ -160,9 +172,11 @@ export class World {
     if (!p) return { sov: 0, xp: 0 };
     const win = this.result && this.result.winner === p.team;
     const st = p.stat;
-    const sov = Math.round(st.dmg / 18 + st.kills * 70 + st.cit * 35 + (win ? 450 : 120));
-    const xp = Math.round(st.dmg / 40 + st.kills * 40 + st.cit * 20 + (win ? 260 : 70));
-    return { sov, xp };
+    const bo = win && this.mode && this.mode.bonus ? this.mode.bonus : { sov: 0, xp: 0 };
+    const sov = Math.round(st.dmg / 18 + st.kills * 70 + st.cit * 35 + (win ? 450 : 120) + bo.sov);
+    const xp = Math.round(st.dmg / 40 + st.kills * 40 + st.cit * 20 + (win ? 260 : 70) + bo.xp);
+    const k = this.theater.reward || 1;
+    return { sov: Math.round(sov * k), xp: Math.round(xp * k) };
   }
 }
 
