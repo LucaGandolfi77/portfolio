@@ -124,7 +124,7 @@ export class Hud {
     if (s.stall > 0) this.label('STALLED', 0, 0, 11, RED);
     c.restore();
     this.bar(x + 10, y + 10, w - 20, 8, s.hp / s.maxHp, s.hp / s.maxHp > 0.35 ? GREEN : RED);
-    this.label(`${Math.ceil(s.hp)} / ${s.maxHp}`, cx, y + 28, 10);
+    this.label(`${Math.ceil(s.hp)}`, cx, y + 28, 10, INK, 'center', 'bold', w - 12);
   }
   ordnance(x, y, w, s, sel, h = 52) {
     const c = this.ctx, k = CLASSES[s.cls];
@@ -263,7 +263,6 @@ export class Hud {
       // compact touch layout: the thumbs own the bottom of the screen
       this.boiler(W / 2 - 46, 118, 36, p, t); this.rudder(W / 2 + 34, 114, 30, p);
       this.silhouette(10, 2 * R + 34, 64, 92, p, t); this.altitude(W - 160, 70, 52, 132, p);
-      this.ordnance(W / 2 - 150, 58, 300, p, st.sel, 40);
     }
     // ephemeral messages
     for (let i = this.msgs.length - 1; i >= 0; i--) {
