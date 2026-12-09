@@ -8,7 +8,7 @@ A genre-level homage to naval-combat games (heavy inertia, broadsides, armour an
 - **Convoy Raid: Escort / Intercept** – solo, through a canyon of floating rocks, around a gold-bullion zeppelin.
 - **Drydock** – interactive 3D scene: spend Brass Sovereigns and Aether XP on ships, Boiler / Turret / Tesla-coil upgrades and brass figureheads (saved in `localStorage`).
 
-Controls (press **H** in game): `W/S` telegraph (6 steps), `A/D` `Q/E` rudder, `R/F` altitude tiers, mouse look + click/Space fire,
+Controls (press **H** in game): `W/S` telegraph (6 steps), `A/D` `Q/E` rudder, `R/F` altitude tiers, mouse look + click/Space fire (hold it and the camera rides the shell),
 `Shift` spyglass, `1/2/3` HE · AP · torpedoes/Tesla Arc, `C` damage control, `V` vent, `G` class ability, `B` overdrive, `M` mute, `F9` hot-reload models.
 Touch: virtual rudder, throttle lever, altitude buttons, fire buttons, spyglass.
 

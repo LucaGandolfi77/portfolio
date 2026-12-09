@@ -158,7 +158,7 @@ export class Stage {
     for (let i = 0; i < w.shells.length; i++) {
       const sh = w.shells[i]; if (!sh.alive) continue;
       _o.position.set(sh.x, sh.y, sh.z); _o.lookAt(sh.x + sh.vx, sh.y + sh.vy, sh.z + sh.vz);
-      const big = sh.pen > 100 ? 1.6 : sh.pen > 0 ? 1.1 : 1; _o.scale.set(big, big, big * (sh.pen > 0 ? 1.4 : 1)); _o.updateMatrix();
+      const big = (sh.pen > 100 ? 1.6 : sh.pen > 0 ? 1.1 : 1) * (sh === this.chaseShell ? 2.4 : 1); _o.scale.set(big, big, big * (sh.pen > 0 ? 1.4 : 1)); _o.updateMatrix();
       this.shellMesh.setMatrixAt(n++, _o.matrix);
       this.add.emit(sh.x, sh.y, sh.z, 0, 0, 0, 0.35, 7, 1, sh.pen > 0 ? 1 : 1, sh.pen > 0 ? 0.8 : 0.45, sh.pen > 0 ? 0.4 : 0.1, 0.8, 0);
     }

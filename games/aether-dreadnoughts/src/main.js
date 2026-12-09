@@ -16,7 +16,7 @@ import { UI } from './ui/ui.js';
 import { Controls } from './ui/input.js';
 import { Touch } from './ui/touch.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 
@@ -85,7 +85,7 @@ app.startMatch = function (mode) {
   const p = app.world.player;
   app.rig.ready = false; app.rig.yaw = p.h; app.rig.pitch = 0.16; app.rig.zoom = 1;
   app.controls.sel = 1; app.controls.rudderLock = 0; app.controls.enabled = true; app.controls.fireHeld = false;
-  app.ui.hideAll(); app.state = 'play'; app.endT = 0; app.over = false; app.acc = 0; app.prevRedline = false;
+  if (app.chase) stopChase(); app.ui.hideAll(); app.state = 'play'; app.endT = 0; app.over = false; app.acc = 0; app.prevRedline = false;
   $('ribbons').innerHTML = ''; $('feed').innerHTML = '';
   app.touch.show(isTouch); app.touch.configure(p.cls);
   app.hud.msgs.length = 0;
@@ -95,7 +95,7 @@ app.startMatch = function (mode) {
 
 function pauseGame(help) {
   if (app.state !== 'play') return;
-  app.state = 'pause'; app.controls.enabled = false; app.controls.fireHeld = false; app.rig.setSpy(false);
+  app.state = 'pause'; app.controls.enabled = false; app.controls.fireHeld = false; app.rig.setSpy(false); if (app.chase) stopChase();
   if (document.pointerLockElement) document.exitPointerLock();
   if (help) app.ui.help(true); else app.ui.pause();
 }
@@ -192,6 +192,26 @@ function computeAim(w, p, rig) {
   if (best) info.dist = Math.hypot(best.x - p.x, best.z - p.z, best.y - p.y);
 }
 
+// ---------------- shell camera: hold fire and the view rides the last salvo until it lands ----------------
+function fireIsHeld() { const c = app.controls; return c.fireHeld || (c.touchFire && (c.touchFire[0] || c.touchFire[1])); }
+function stopChase() { app.chase = null; app.rig.chase = null; app.stage.chaseShell = null; }
+function startChase(w, p) {
+  let best = null;
+  for (let i = 0; i < w.shells.length; i++) { const sh = w.shells[i]; if (sh.alive && sh.owner === p.id && (!best || sh.age < best.age)) best = sh; }
+  if (!best) return;
+  app.chase = { sh: best, age: best.age - 1e-6, over: false, hold: 0, t: { x: best.x, y: best.y, z: best.z, vx: best.vx, vy: best.vy, vz: best.vz } };
+  app.rig.chase = app.chase.t; app.stage.chaseShell = best;
+}
+function updateChase(dt, w, p) {
+  const c = app.chase; if (!c) return;
+  if (app.state !== 'play' || !p || !p.alive || !fireIsHeld()) { stopChase(); return; }
+  const sh = c.sh, t = c.t;
+  if (!c.over) {
+    if (sh.alive && sh.owner === p.id && sh.age >= c.age) { c.age = sh.age; t.x = sh.x; t.y = sh.y; t.z = sh.z; t.vx = sh.vx; t.vy = sh.vy; t.vz = sh.vz; }
+    else { c.over = true; c.hold = 1; app.stage.chaseShell = null; }
+  } else if ((c.hold -= dt) <= 0) stopChase();
+}
+
 // ---------------- events ----------------
 function onEvents(w) {
   const p = w.player, ev = w.events;
@@ -203,6 +223,7 @@ function onEvents(w) {
     if (e.owner === (p && p.id) || e.id === (p && p.id)) { const k = e.t + (e.kind ? ':' + e.kind : '') + (e.owner === p.id ? '>' : '<'); app.ev[k] = (app.ev[k] || 0) + 1; }
     if (!p) continue;
     switch (e.t) {
+      case 'shot': if (e.id === p.id && fireIsHeld() && (!app.chase || app.chase.over)) startChase(w, p); break;
       case 'hit':
         if (e.owner === p.id) { if (e.kind === 'citadel') app.ui.ribbon('core'); else if (e.kind !== 'ric' && e.kind !== 'shatter' && w.time - app.ribbonT > 0.5) { app.ui.ribbon('hit'); app.ribbonT = w.time; } if (e.kind === 'ric') app.hud.message('Ricochet!', '#bbb', 1.2); }
         if (e.id === p.id) { app.rig.shake = Math.max(app.rig.shake, e.kind === 'citadel' ? 12 : 3); if (e.kind === 'citadel') app.hud.message('AETHER CORE HIT!', '#ff5a4a', 3); }
@@ -253,6 +274,7 @@ function frame(now) {
   else {
     // camera
     if (state === 'play' && p) {
+      updateChase(dt, w, p);
       app.rig.update(dt, p);
       st.fx.shake > 0 && (app.rig.shake = Math.max(app.rig.shake, st.fx.shake * 6), st.fx.shake = 0);
     } else if (state === 'menu') {
@@ -280,7 +302,7 @@ function frame(now) {
 function finish(w) {
   app.state = 'result'; app.controls.enabled = false; app.touch.show(false);
   if (document.pointerLockElement) document.exitPointerLock();
-  app.rig.setSpy(false);
+  app.rig.setSpy(false); if (app.chase) stopChase();
   const reward = w.reward(); app.save.award(reward, w);
   const win = w.result.winner === (w.player ? w.player.team : 0);
   win ? app.audio.win() : app.audio.lose();

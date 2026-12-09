@@ -9,8 +9,11 @@ export class CameraRig {
     this.px = 0; this.py = 300; this.pz = -300; this.ready = false;
     this.dx = 0; this.dy = 0; this.dz = 1;          // look direction (also the aim ray)
     this.ox = 0; this.oy = 0; this.oz = 0;          // ray origin
+    this.chase = null; this.cw = 0;                  // shell-chase camera: target {x,y,z,vx,vy,vz}, blend weight 0..1
+    this.cx = 0; this.cy = 0; this.cz = 0;
   }
   look(dx, dy) {
+    if (this.chase) return;                          // the view belongs to the shell while it flies
     const k = this.spy ? 0.0009 : 0.0032;
     this.yaw -= dx * k;
     this.pitch = Math.max(this.spy ? -0.25 : -0.3, Math.min(this.spy ? 0.45 : 0.7, this.pitch - dy * k));
@@ -39,9 +42,35 @@ export class CameraRig {
     if (this.shake > 0.01) this.shake *= Math.max(0, 1 - dt * 5); else this.shake = 0;
     const sh = this.shake;
     cam.position.set(this.px + (Math.random() - 0.5) * sh, this.py + (Math.random() - 0.5) * sh, this.pz + (Math.random() - 0.5) * sh);
+    // the aim ray always comes from the normal camera, even while the chase camera is showing the shell
+    this.ox = cam.position.x; this.oy = cam.position.y; this.oz = cam.position.z;
+    const c = this.chase;
+    this.cw += ((c ? 1 : 0) - this.cw) * (1 - Math.exp(-dt * (c ? 9 : 4)));
+    if (this.cw < 0.004) this.cw = 0;
+    if (this.cw > 0) {
+      if (c) {
+        // behind and slightly above the shell, looking along its flight; after impact it stays on the explosion
+        const sp = Math.hypot(c.vx, c.vy, c.vz) || 1;
+        const ux = c.vx / sp, uy = c.vy / sp, uz = c.vz / sp;
+        const back = 34, up = 7;
+        const tx = c.x - ux * back, ty = c.y - uy * back + up, tz = c.z - uz * back;
+        if (!this.chased) { this.cx = tx; this.cy = ty; this.cz = tz; this.chased = true; }
+        const kk = 1 - Math.exp(-dt * 14);
+        this.cx += (tx - this.cx) * kk; this.cy += (ty - this.cy) * kk; this.cz += (tz - this.cz) * kk;
+        this.lx = c.x + ux * 30; this.ly = c.y + uy * 30; this.lz = c.z + uz * 30;
+      }
+      const w = this.cw * this.cw * (3 - 2 * this.cw);
+      const px = cam.position.x + (this.cx - cam.position.x) * w, py = cam.position.y + (Math.max(this.cy, CLOUD_TOP + 6) - cam.position.y) * w, pz = cam.position.z + (this.cz - cam.position.z) * w;
+      const lx = cam.position.x + this.dx * 100, ly = cam.position.y + this.dy * 100, lz = cam.position.z + this.dz * 100;
+      cam.position.set(px, py, pz);
+      cam.lookAt(lx + (this.lx - lx) * w, ly + (this.ly - ly) * w, lz + (this.lz - lz) * w);
+      const f = this.fov + (54 - this.fov) * w;
+      if (Math.abs(cam.fov - f) > 0.01) { cam.fov = f; cam.updateProjectionMatrix(); }
+      return;
+    }
+    this.chased = false;
     cam.lookAt(cam.position.x + this.dx * 100, cam.position.y + this.dy * 100, cam.position.z + this.dz * 100);
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
-    this.ox = cam.position.x; this.oy = cam.position.y; this.oz = cam.position.z;
   }
   /* A fixed showcase camera (menu / drydock): orbit around a point. */
   orbit(dt, cx, cy, cz, dist, yaw, pitch) {

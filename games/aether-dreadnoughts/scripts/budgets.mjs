@@ -21,11 +21,11 @@ export function inspect(file) {
   return { bytes: data.length, roots, triangles, draws, names: gltf.nodes.map(n => n.name) };
 }
 
-const ship = { bytes: 400e3, triangles: 9000, draws: 12, names: ['mount_turret_1', 'propeller_left', 'propeller_right', 'chimney_1', 'figurehead_1'] };
+const ship = { bytes: 900e3, triangles: 9000, draws: 18, names: ['mount_turret_1', 'propeller_left', 'propeller_right', 'chimney_1', 'figurehead_1'] };
 export const BUDGETS = {
-  'airships/skiff_corsair.glb': { ...ship, triangles: 5000, names: [...ship.names, 'mount_turret_2'] },
-  'airships/cruiser_tesla.glb': { ...ship, triangles: 8000, names: [...ship.names, 'mount_turret_3', 'mount_tesla_1'] },
-  'airships/dreadnought_sovereign.glb': { ...ship, triangles: 12000, names: [...ship.names, 'mount_turret_2', 'mount_gatling_1'] },
+  'airships/skiff_corsair.glb': { ...ship, triangles: 10000, names: [...ship.names, 'mount_turret_2'] },
+  'airships/cruiser_tesla.glb': { ...ship, triangles: 16000, names: [...ship.names, 'mount_turret_3', 'mount_tesla_1'] },
+  'airships/dreadnought_sovereign.glb': { ...ship, triangles: 26000, names: [...ship.names, 'mount_turret_2', 'mount_gatling_1'] },
   'turrets/turret_flak.glb': { bytes: 100e3, triangles: 900, draws: 6, names: ['barrels'] },
   'turrets/turret_twin.glb': { bytes: 100e3, triangles: 1200, draws: 6, names: ['barrels'] },
   'turrets/turret_triple.glb': { bytes: 100e3, triangles: 1600, draws: 6, names: ['barrels'] },

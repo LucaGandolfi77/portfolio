@@ -118,7 +118,7 @@ export class UI {
         <tr><td>W / S</td><td>Engine telegraph: FULL ASTERN – STOP – 1/4 – 1/2 – 3/4 – FULL AHEAD</td></tr>
         <tr><td>A / D &middot; Q / E</td><td>Rudder (gradual, ships heel). Q/E lock the rudder in steps</td></tr>
         <tr><td>R / F &middot; ↑ / ↓</td><td>Altitude: Low Cloud-Skim (stealth) · Mid Cruise · High Stratosphere (range, exposed)</td></tr>
-        <tr><td>Mouse</td><td>Click to capture, move to look. Left click / Space: fire. Wheel: zoom. (Drag if no pointer lock)</td></tr>
+        <tr><td>Mouse</td><td>Click to capture, move to look. Left click / Space: fire (hold: the camera follows the shell). Wheel: zoom. (Drag if no pointer lock)</td></tr>
         <tr><td>Shift / Right-click</td><td>Brass spyglass: reticle, lead ticks, flight time, altitude delta</td></tr>
         <tr><td>1 / 2 / 3</td><td>HE thermite (fires) · AP (citadel x3, ricochets on angles) · Sky-torpedoes / Tesla Arc</td></tr>
         <tr><td>C</td><td>Damage-control crew: fires, leaks, turrets, rudder</td></tr>

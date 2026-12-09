@@ -20,7 +20,7 @@ TAU = math.tau
 
 PALETTE = {
     #  name        colour     metal rough emission
-    "iron":      ("2e2e33", 0.85, 0.55, 0.0),
+    "iron":      ("4a4c56", 0.7, 0.5, 0.0),
     "brass":     ("d3a43c", 1.0, 0.26, 0.0),
     "copper":    ("c0693a", 1.0, 0.34, 0.0),
     "verdigris": ("3f9b88", 0.45, 0.5, 0.0),
@@ -30,6 +30,11 @@ PALETTE = {
     "rock":      ("5e5448", 0.0, 0.95, 0.0),
     "grass":     ("5b8a3c", 0.0, 0.9, 0.0),
     "ore":       ("b8764a", 0.6, 0.5, 0.0),
+    "teak":      ("a8743f", 0.0, 0.6, 0.0),
+    "teak2":     ("8d5c30", 0.0, 0.62, 0.0),
+    "lamp":      ("ffd98a", 0.0, 0.3, 3.0),
+    "glass":     ("2a4a58", 0.3, 0.12, 0.35),
+    "rope":      ("7a6034", 0.0, 0.95, 0.0),
 }
 
 
@@ -197,6 +202,73 @@ class Piece:
             for j in range(sides):
                 p, q = i * sides, ((i + 1) % segs) * sides
                 faces.append((p + j, q + j, q + (j + 1) % sides, p + (j + 1) % sides))
+        self._emit(mat, verts, faces, False)
+
+    def hull(self, stations, mat, q=6, p=2.3, smooth=True):
+        """Rounded hull. stations: (z, half_width, y_top, y_bottom). Cross-section: tumblehome top, full bilge, round keel.
+        Returns the ring of (x, y, z) per station so rails / belts can follow the surface."""
+        rings, verts, ids = [], [], []
+        for z, hw, yt, yb in stations:
+            ym = yt - 0.36 * (yt - yb)
+            ring = [(-hw * 0.95, yt, z)]
+            for k in range(q + 1):
+                f = k / q * math.pi / 2
+                ring.append((-hw * math.cos(f) ** (2 / p), ym - (ym - yb) * math.sin(f) ** (2 / p), z))
+            for k in range(q - 1, -1, -1):
+                f = k / q * math.pi / 2
+                ring.append((hw * math.cos(f) ** (2 / p), ym - (ym - yb) * math.sin(f) ** (2 / p), z))
+            ring.append((hw * 0.95, yt, z))
+            ids.append(len(verts))
+            verts.extend(ring)
+            rings.append(ring)
+        n = len(rings[0])
+        faces = []
+        for k in range(len(stations) - 1):
+            a, b = ids[k], ids[k + 1]
+            for i in range(n):
+                faces.append((a + i, a + (i + 1) % n, b + (i + 1) % n, b + i))
+        faces.append(tuple(range(ids[0] + n - 1, ids[0] - 1, -1)))
+        faces.append(tuple(range(ids[-1], ids[-1] + n)))
+        self._emit(mat, verts, faces, smooth)
+        return rings
+
+    def envelope(self, c, rx, ry, rz, mat, rings=18, sides=24, tail=0.7, nose=0.52, smooth=True):
+        """Airship envelope: lathe along z with a blunt nose and a long tapered tail. Returns the radius factor function."""
+        def k(t):
+            return max(0.0, 1 - t * t) ** (nose if t > 0 else tail)
+        verts = [(c[0], c[1], c[2] - rz)]
+        for i in range(1, rings):
+            t = -math.cos(math.pi * i / rings)
+            kk = k(t)
+            for j in range(sides):
+                a = j / sides * TAU
+                verts.append((c[0] + rx * kk * math.cos(a), c[1] + ry * kk * math.sin(a), c[2] + rz * t))
+        verts.append((c[0], c[1], c[2] + rz))
+        faces = []
+        for j in range(sides):
+            faces.append((0, 1 + (j + 1) % sides, 1 + j))
+        for i in range(rings - 2):
+            for j in range(sides):
+                a = 1 + i * sides + j
+                b = 1 + i * sides + (j + 1) % sides
+                faces.append((a, b, b + sides, a + sides))
+        last = len(verts) - 1
+        for j in range(sides):
+            faces.append((last, last - sides + j, last - sides + (j + 1) % sides))
+        self._emit(mat, verts, faces, smooth)
+        return k
+
+    def prism(self, pts, thick, mat):
+        """A flat plate: coplanar polygon `pts` extruded +-thick/2 along its normal."""
+        a, b, c = (Vector(p) for p in pts[:3])
+        n = (b - a).cross(c - a).normalized() * (thick / 2)
+        top = [tuple(Vector(p) + n) for p in pts]
+        bot = [tuple(Vector(p) - n) for p in pts]
+        m = len(pts)
+        verts = top + bot
+        faces = [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))]
+        for i in range(m):
+            faces.append((i, (i + 1) % m, m + (i + 1) % m, m + i))
         self._emit(mat, verts, faces, False)
 
     def tri(self, pts, mat):
