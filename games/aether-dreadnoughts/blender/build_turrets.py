@@ -96,7 +96,7 @@ def gatling():
 reset()
 out = os.path.join(out_dir(), "turrets")
 for name, fn in (("turret_flak", lambda: gun_turret("turret_flak", 1, 3.0, 6.0)), ("turret_twin", lambda: gun_turret("turret_twin", 2, 4.4, 9.0)),
-                 ("turret_triple", lambda: gun_turret("turret_triple", 3, 7.0, 16.0)), ("tesla_coil", tesla_coil), ("gatling", gatling)):
+                 ("turret_triple", lambda: gun_turret("turret_triple", 3, 7.0, 16.0)), ("turret_quad", lambda: gun_turret("turret_quad", 4, 8.5, 19.0)), ("tesla_coil", tesla_coil), ("gatling", gatling)):
     reset()
     fn()
     export(out, name + ".glb")

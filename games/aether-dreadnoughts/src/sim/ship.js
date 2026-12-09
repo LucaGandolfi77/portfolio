@@ -200,7 +200,7 @@ export function stepShip(w, s, dt) {
         w.damage(s, s.maxHp * 0.03 * hit + 20, null, 'crash');
         w.events.push({ t: 'crash', id: s.id, x: s.x, y: s.y, z: s.z });
       }
-      s.speed *= 0.5;
+      if ((Math.sin(s.h) * nx + Math.cos(s.h) * nz) * s.speed < 0) s.speed *= 0.5;      // only the way into the rock is blocked
     }
   }
 }

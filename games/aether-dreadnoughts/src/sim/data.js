@@ -41,7 +41,26 @@ export const CLASSES = {
     special: { name: 'Sky-Torpedoes', key: 3, kind: 'torp', cd: 13, dmg: 2400, speed: 112, life: 21, count: 2 },
     utility: [{ id: 'shroud', key: 'G', name: 'Steam-Cloud Shroud', cd: 38, dur: 14 },
               { id: 'overdrive', key: 'B', name: 'Boiler Overdrive', cd: 26, dur: 6 }],
+    look: { hull: 0.32, prop: 3.6, chim: [[0.5, -6]], bridge: 6, tesla: null, gat: [] },
     cost: { sov: 0, xp: 0 }
+  },
+  frigate: {
+    id: 'frigate', name: 'Gale Frigate', klass: 'Harrier Class', role: 'Light Cruiser',
+    blurb: 'Quick and well-gunned. Three single-barrel flak turrets, sky-torpedoes, Aether Radar, boiler overdrive.',
+    model: 'frigate_gale', knots: 40, hp: 4300,
+    L: 96, W: 22, H: 26,
+    accel: 0.13, yawLag: 0.8, maxTurn: 0.46, rudderTime: 2.3, climb: 52,
+    detect: 2300, range: 2200,
+    armor: { belt: 14, end: 8, deck: 10 },
+    barrels: 1, turrets: [{ z: 34, arc: 280, dir: 0 }, { z: -32, arc: 280, dir: 180 }, { z: -4, arc: 220, dir: 0 }],
+    reload: 3.4, shellSpeed: 620, spread: 0.0052,
+    he: { dmg: 175, fireCh: 0.3 }, ap: { dmg: 290, pen: 55 },
+    guns: { he: 'Gale Flak', ap: 'Gale Armor-Piercing' },
+    special: { name: 'Sky-Torpedoes', key: 3, kind: 'torp', cd: 16, dmg: 2100, speed: 105, life: 22, count: 2 },
+    utility: [{ id: 'radar', key: 'G', name: 'Aether Radar', cd: 45, dur: 9 },
+              { id: 'overdrive', key: 'B', name: 'Boiler Overdrive', cd: 32, dur: 5 }],
+    look: { hull: 0.29, prop: 4.4, chim: [[0.5, -14], [-0.5, -14]], bridge: 18, tesla: null, gat: [] },
+    cost: { sov: 500, xp: 150 }
   },
   cruiser: {
     id: 'cruiser', name: 'Tesla Cruiser', klass: 'Volta Class', role: 'Cruiser',
@@ -57,7 +76,25 @@ export const CLASSES = {
     guns: { he: 'Incendiary Flak', ap: 'Armor-Piercing Brass' },
     special: { name: 'Tesla Arc Projector', key: 3, kind: 'arc', cd: 9, dmg: 430, range: 700, chain: 3, chainRange: 420, jam: 5 },
     utility: [{ id: 'radar', key: 'G', name: 'Aether Radar', cd: 50, dur: 10 }],
+    look: { hull: 0.34, prop: 5.5, chim: [[0.5, 10], [-0.5, 10]], bridge: 24, tesla: [0, 0.6, -10], gat: [] },
     cost: { sov: 900, xp: 350 }
+  },
+  battlecruiser: {
+    id: 'battlecruiser', name: 'Storm Battlecruiser', klass: 'Tempest Class', role: 'Battlecruiser',
+    blurb: 'Four twin turrets and a Storm Coil Array. Faster than a dreadnought, heavier than a cruiser.',
+    model: 'battlecruiser_tempest', knots: 29, hp: 11500,
+    L: 158, W: 33, H: 39,
+    accel: 0.075, yawLag: 1.7, maxTurn: 0.25, rudderTime: 4.2, climb: 34,
+    detect: 3000, range: 2800,
+    armor: { belt: 55, end: 26, deck: 30 },
+    barrels: 2, turrets: [{ z: 52, arc: 280, dir: 0 }, { z: 20, arc: 210, dir: 0 }, { z: -20, arc: 210, dir: 180 }, { z: -52, arc: 280, dir: 180 }],
+    reload: 6.4, shellSpeed: 580, spread: 0.0044,
+    he: { dmg: 390, fireCh: 0.36 }, ap: { dmg: 940, pen: 118 },
+    guns: { he: 'Storm Thermite', ap: 'Storm Armor-Piercing' },
+    special: { name: 'Storm Coil Array', key: 3, kind: 'arc', cd: 11, dmg: 620, range: 820, chain: 4, chainRange: 460, jam: 6 },
+    utility: [{ id: 'radar', key: 'G', name: 'Aether Radar', cd: 48, dur: 10 }],
+    look: { hull: 0.35, prop: 6.4, chim: [[0.5, -2], [-0.5, -2]], bridge: 2, tesla: [0, 0.6, -14], gat: [] },
+    cost: { sov: 1700, xp: 700 }
   },
   dread: {
     id: 'dread', name: 'Sky-Dreadnought', klass: 'Sovereign Class', role: 'Battleship',
@@ -73,7 +110,27 @@ export const CLASSES = {
     guns: { he: 'Thermite Steam-Rail', ap: 'AP Steam-Rail' },
     special: null,
     utility: [{ id: 'patch', key: 'G', name: 'Emergency Hull Patching', cd: 55, dur: 6 }],
+    look: { hull: 0.36, prop: 8, chim: [[0.5, 20], [-0.5, 20], [0.5, -18], [-0.5, -18]], bridge: 0, tesla: null, gat: [[0.44, 20], [-0.44, 20]] },
+    pd: true,
     cost: { sov: 2600, xp: 1100 }
+  },
+  monitor: {
+    id: 'monitor', name: 'Siege Monitor', klass: 'Bastion Class', role: 'Siege Ship',
+    blurb: 'Armoured citadel on twin gasbags. Two forward quad-barrel turrets, the longest reach in the fleet, Gatling point defence and hull patching. Barely turns.',
+    model: 'monitor_bastion', knots: 16, hp: 21000,
+    L: 170, W: 46, H: 42,
+    accel: 0.04, yawLag: 3.2, maxTurn: 0.11, rudderTime: 7, climb: 18,
+    detect: 3200, range: 3300,
+    armor: { belt: 130, end: 60, deck: 70 },
+    barrels: 4, turrets: [{ z: 60, arc: 200, dir: 0 }, { z: 30, arc: 200, dir: 0 }],
+    reload: 12.5, shellSpeed: 540, spread: 0.0034,
+    he: { dmg: 700, fireCh: 0.42 }, ap: { dmg: 1700, pen: 190 },
+    guns: { he: 'Thermite Siege Rail', ap: 'AP Siege Rail' },
+    special: null,
+    utility: [{ id: 'patch', key: 'G', name: 'Emergency Hull Patching', cd: 50, dur: 7 }],
+    look: { hull: 0.4, prop: 7, chim: [[0.08, -36], [-0.08, -36]], bridge: -14, tesla: null, gat: [[0.34, -52], [-0.34, -52]] },
+    pd: true,
+    cost: { sov: 3400, xp: 1600 }
   },
   zeppelin: {
     id: 'zeppelin', name: 'Bullion Zeppelin', klass: 'Treasury Class', role: 'Cargo',
@@ -91,7 +148,7 @@ export const CLASSES = {
   }
 };
 
-export const PLAYABLE = ['skiff', 'cruiser', 'dread'];
+export const PLAYABLE = ['skiff', 'frigate', 'cruiser', 'battlecruiser', 'dread', 'monitor'];
 
 export const FIRE_DPS = 0.0048;       // fraction of max HP per second per fire
 export const FIRE_TIME = 9;

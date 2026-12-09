@@ -1,6 +1,6 @@
 /* AssetManager: hot-swappable .glb models with procedural fallbacks.
- *   assets/models/airships/{skiff_corsair,cruiser_tesla,dreadnought_sovereign}.glb
- *   assets/models/turrets/{turret_flak,turret_twin,turret_triple,tesla_coil,gatling}.glb
+ *   assets/models/airships/{skiff_corsair,frigate_gale,cruiser_tesla,battlecruiser_tempest,dreadnought_sovereign,monitor_bastion}.glb
+ *   assets/models/turrets/{turret_flak,turret_twin,turret_triple,turret_quad,tesla_coil,gatling}.glb
  *   assets/models/islands/{island_a,island_b,island_c}.glb
  * Drop a new file over an old one and call assets.reload() (or press F9 in game): ships are rebuilt in place.
  * Hardpoint nodes: mount_turret_N, mount_tesla_1, mount_gatling_N, chimney_N, figurehead_1, propeller_left, propeller_right. */
@@ -10,11 +10,11 @@ import { MATS } from './materials.js';
 
 const BASE = new URL('../../assets/models/', import.meta.url).href;
 export const MANIFEST = {
-  ship: { skiff: 'airships/skiff_corsair', cruiser: 'airships/cruiser_tesla', dread: 'airships/dreadnought_sovereign', zeppelin: 'airships/dreadnought_sovereign' },
-  turret: { turret_flak: 'turrets/turret_flak', turret_twin: 'turrets/turret_twin', turret_triple: 'turrets/turret_triple', tesla_coil: 'turrets/tesla_coil', gatling: 'turrets/gatling' },
+  ship: { skiff: 'airships/skiff_corsair', frigate: 'airships/frigate_gale', cruiser: 'airships/cruiser_tesla', battlecruiser: 'airships/battlecruiser_tempest', dread: 'airships/dreadnought_sovereign', monitor: 'airships/monitor_bastion', zeppelin: 'airships/dreadnought_sovereign' },
+  turret: { turret_flak: 'turrets/turret_flak', turret_twin: 'turrets/turret_twin', turret_triple: 'turrets/turret_triple', turret_quad: 'turrets/turret_quad', tesla_coil: 'turrets/tesla_coil', gatling: 'turrets/gatling' },
   island: { 0: 'islands/island_a', 1: 'islands/island_b', 2: 'islands/island_c' }
 };
-export const TURRET_FOR = { skiff: 'turret_flak', cruiser: 'turret_twin', dread: 'turret_triple', zeppelin: 'turret_flak' };
+export const TURRET_FOR = { skiff: 'turret_flak', frigate: 'turret_flak', cruiser: 'turret_twin', battlecruiser: 'turret_twin', dread: 'turret_triple', monitor: 'turret_quad', zeppelin: 'turret_flak' };
 
 export class AssetManager {
   constructor() {

@@ -13,7 +13,7 @@ function addIsland(w, x, z, r, bottom, top, kind) {
 
 function weightedClass(rng) {
   const r = rng.next();
-  return r < 0.34 ? 'skiff' : r < 0.78 ? 'cruiser' : 'dread';
+  return r < 0.2 ? 'skiff' : r < 0.36 ? 'frigate' : r < 0.6 ? 'cruiser' : r < 0.76 ? 'battlecruiser' : r < 0.92 ? 'dread' : 'monitor';
 }
 
 function spawnTeam(w, team, count, classes, z, heading, opts) {

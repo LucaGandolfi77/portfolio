@@ -12,16 +12,28 @@ import bpy
 from common import Piece, empty, root, propeller, export, reset, out_dir, TAU
 
 SHIPS = {
-    "skiff_corsair": dict(L=70, W=18, H=20, bag=(0.44, 0.30, 0.16, 0.46), bands=7, chimneys=[(0.5, -6, 0.42)],
+    "skiff_corsair": dict(L=70, W=18, H=20, envs=[(0, 0.44, 0.30, 0.16, 0.46)], bands=7, chimneys=[(0.5, -6, 0.42)],
                           turrets=[22, -20], prop=3.6, hull=0.32, belt=6, ports=9, boats=1, torp=True, coil=None,
                           bridge=(6, 0.16, 1), barb=3.0, casemates=0, rig=4, seams=8),
-    "cruiser_tesla": dict(L=120, W=26, H=30, bag=(0.44, 0.30, 0.16, 0.44), bands=10, chimneys=[(0.5, 10, 0.44), (-0.5, 10, 0.44)],
+    "cruiser_tesla": dict(L=120, W=26, H=30, envs=[(0, 0.44, 0.30, 0.16, 0.44)], bands=10, chimneys=[(0.5, 10, 0.44), (-0.5, 10, 0.44)],
                           turrets=[38, -30, 6], prop=5.5, hull=0.34, belt=8, ports=14, boats=2, torp=False, coil=(0, 0.6, -10),
                           bridge=(24, 0.2, 2), barb=4.0, casemates=0, rig=6, seams=10),
-    "dreadnought_sovereign": dict(L=190, W=40, H=48, bag=(0.44, 0.30, 0.16, 0.45), bands=14,
+    "dreadnought_sovereign": dict(L=190, W=40, H=48, envs=[(0, 0.44, 0.30, 0.16, 0.45)], bands=14,
                                   chimneys=[(0.5, 20, 0.5), (-0.5, 20, 0.5), (0.5, -18, 0.5), (-0.5, -18, 0.5)],
                                   turrets=[58, -52], prop=8, hull=0.36, belt=9, ports=22, boats=3, torp=False, coil=None,
                                   bridge=(0, 0.34, 3), barb=6.5, casemates=5, rig=8, seams=12, gatling=[(0.44, 20), (-0.44, 20)]),
+    "frigate_gale": dict(L=96, W=22, H=26, envs=[(0, 0.44, 0.27, 0.165, 0.47)], bands=8, chimneys=[(0.5, -14, 0.46), (-0.5, -14, 0.46)],
+                         turrets=[34, -32, -4], prop=4.4, hull=0.29, belt=7, ports=11, boats=1, torp=True, coil=None,
+                         bridge=(18, 0.2, 2), barb=3.2, casemates=0, rig=5, seams=8,
+                         wf=[.62, .78, .9, .97, 1, 1, 1, .94, .82, .56, .3, .08], kf=[.55, .7, .84, .94, 1, 1, 1, .95, .78, .52, .3, .14]),
+    "battlecruiser_tempest": dict(L=158, W=33, H=39, envs=[(0, 0.45, 0.28, 0.155, 0.46), (0.3, 0.34, 0.09, 0.085, 0.30), (-0.3, 0.34, 0.09, 0.085, 0.30)],
+                                  bands=11, chimneys=[(0.5, -2, 0.5), (-0.5, -2, 0.5)], turrets=[52, 20, -20, -52], prop=6.4, hull=0.35,
+                                  belt=9, ports=17, boats=2, torp=False, coil=(0, 0.6, -14), bridge=(2, 0.3, 3), barb=4.2, casemates=0, rig=7, seams=10),
+    "monitor_bastion": dict(L=170, W=46, H=42, envs=[(0.3, 0.44, 0.13, 0.16, 0.46), (-0.3, 0.44, 0.13, 0.16, 0.46)], bands=9,
+                            chimneys=[(0.08, -36, 0.5), (-0.08, -36, 0.5)], turrets=[60, 30], prop=7, hull=0.4, belt=10, ports=6, boats=0,
+                            torp=False, coil=None, bridge=(-14, 0.22, 3), barb=8.2, casemates=0, rig=6, seams=8, bridge_clear=14.0,
+                            case=(-14, 0.28, 0.55, 0.2), gatling=[(0.34, -52), (-0.34, -52)],
+                            wf=[.8, .9, .96, 1, 1, 1, 1, 1, .98, .9, .62, .22], kf=[.7, .82, .92, .98, 1, 1, 1, 1, .92, .75, .5, .25]),
 }
 
 ZS = [-.50, -.47, -.42, -.34, -.22, -.08, .06, .20, .31, .40, .46, .50]
@@ -50,11 +62,13 @@ def build(name, c):
         k = max(0.0, (abs(u) - 0.3) / 0.2)
         return H * ((0.10 if u > 0 else 0.035) * k * k)
 
+    WFt, KFt = c.get("wf", WF), c.get("kf", KF)
+
     def half(z):
-        return hw * lerp_tab(WF, z / L)
+        return hw * lerp_tab(WFt, z / L)
 
     P = Piece(name + "_body")
-    st = [(z * L, hw * w, deck + sheer(z * L), keel * k) for z, w, k in zip(ZS, WF, KF)]
+    st = [(z * L, hw * w, deck + sheer(z * L), keel * k) for z, w, k in zip(ZS, WFt, KFt)]
     P.hull(st, "mahogany", q=7, low_mat="copper")
 
     # --- planked deck, bulwark, rail
@@ -89,7 +103,7 @@ def build(name, c):
     # --- iron belt: plates that follow the hull curve, with brass rivets
     def prof(z):
         u = z / L
-        hwz, yt, yb = hw * lerp_tab(WF, u), deck + sheer(z), keel * lerp_tab(KF, u)
+        hwz, yt, yb = hw * lerp_tab(WFt, u), deck + sheer(z), keel * lerp_tab(KFt, u)
         return Piece.ring(hwz, yt, yb, z, 7, 2.3), hwz, yt - 0.36 * (yt - yb), yt - 0.36 * (yt - yb) - yb
 
     def side_pt(z, idx, out=0.0):
@@ -171,10 +185,12 @@ def build(name, c):
     # --- sponsons + chimneys
     for cx, cz, ch in c["chimneys"]:
         sx = cx * W
-        P.box((sx * 0.86, deck + 0.4, cz), (W * 0.16, 1.2, L * 0.1), "iron", taper=0.9)
-        P.box((sx * 0.86, deck + 1.1, cz), (W * 0.17, 0.2, L * 0.105), "brass")
-        for dz in (-L * 0.025, L * 0.025):
-            P.cyl((sx * 0.66, deck - H * 0.09, cz + dz), (sx * 0.9, deck + 0.1, cz + dz), 0.25, "brass", 5)
+        outboard = abs(cx) >= 0.4
+        P.box((sx * 0.86, deck + 0.4, cz), (W * 0.16, 1.2, L * 0.1), "iron", taper=0.9) if outboard else None
+        if outboard:
+            P.box((sx * 0.86, deck + 1.1, cz), (W * 0.17, 0.2, L * 0.105), "brass")
+            for dz in (-L * 0.025, L * 0.025):
+                P.cyl((sx * 0.66, deck - H * 0.09, cz + dz), (sx * 0.9, deck + 0.1, cz + dz), 0.25, "brass", 5)
         P.cyl((sx, deck + 1.1, cz), (sx, ch * H, cz), W * 0.05, "iron", 12, W * 0.056)
         P.cyl((sx, deck + 0.9, cz), (sx, deck + 2.3, cz), W * 0.07, "copper", 12, W * 0.06)
         P.cyl((sx, ch * H * 0.62, cz), (sx, ch * H * 0.62 + 0.5, cz), W * 0.062, "brass", 12)
@@ -183,67 +199,86 @@ def build(name, c):
         P.cyl((sx, ch * H + 0.85, cz), (sx, ch * H + 0.9, cz), W * 0.065, "iron", 12)
         P.cyl((sx, deck + 2.0, cz), (sx * 0.8, ch * H * 0.4, cz + 0.5), 0.1, "copper", 4)
 
-    # --- envelope with bands, ribs, fins
-    by, brx, bry, brz = c["bag"]
-    cy_, rx, ry, rz = by * H, brx * W, bry * H, brz * L
-    k = P.envelope((0, cy_, 0), rx, ry, rz, "canvas", rings=24, sides=28)
-    for i in range(c["bands"]):
-        t = -0.84 + i * (1.62 / max(1, c["bands"] - 1))
-        kk = k(t) * 1.012
-        P.band((0, cy_, t * rz), rx * kk, ry * kk, 0.32 + W * 0.011, "brass", 26, 4)
-    # meridian seams and brass nose / tail caps
-    ns = c["seams"]
-    for j in range(ns):
-        a = j / ns * TAU
-        prev = None
-        for i in range(15):
-            t = -0.9 + i * 1.8 / 14
-            kk = k(t) * 1.006
-            pt_ = (rx * kk * math.cos(a), cy_ + ry * kk * math.sin(a), t * rz)
-            if prev:
-                P.cyl(prev, pt_, 0.1 + W * 0.002, "seam", 4, caps=False)
-            prev = pt_
-    P.ellipsoid((0, cy_, rz * 0.985), (rx * 0.2, ry * 0.2, rz * 0.035), "brass", lat=6, lon=10)
-    P.ellipsoid((0, cy_, -rz * 0.985), (rx * 0.12, ry * 0.12, rz * 0.04), "brass", lat=6, lon=10)
-    # cradle straps under the belly
-    for t in (-0.45, -0.1, 0.25):
-        kk = k(t)
-        P.band((0, cy_, t * rz), rx * kk * 1.02, ry * kk * 1.02, 0.18, "rope", 26, 4)
-    # tail fins
-    for dx, dy, span in ((0.0, 1.0, 0.62 * ry), (1.0, 0.12, 0.8 * rx), (-1.0, 0.12, 0.8 * rx)):
-        ln = math.hypot(dx, dy)
-        dx, dy = dx / ln, dy / ln
-
-        def rad(t):
-            kk = max(0.02, k(t))
-            return 1.0 / math.sqrt((dx / (rx * kk)) ** 2 + (dy / (ry * kk)) ** 2)
-        tf, tb = -0.52, -0.9
-        pt = lambda t, rr: (dx * rr, cy_ + dy * rr, t * rz)
-        P.prism([pt(tf, rad(tf)), pt(-0.7, rad(-0.7) + span), pt(-0.93, rad(-0.93) + span * 0.75), pt(tb, rad(tb))], 0.35, "verdigris")
-    # rigging from rail to envelope
-    for s in (-1, 1):
-        for i in range(c["rig"]):
-            t = -0.62 + i * (1.24 / max(1, c["rig"] - 1))
-            z = t * rz
+    # --- envelopes (one, or several side by side) with bands, seams, caps, fins and rigging
+    envs = c["envs"]
+    ks = []
+    for ei, (ex, by, brx, bry, brz) in enumerate(envs):
+        cx_, cy_, rx, ry, rz = ex * W, by * H, brx * W, bry * H, brz * L
+        main = ei == 0
+        k = P.envelope((cx_, cy_, 0), rx, ry, rz, "canvas", rings=24 if main else 16, sides=28 if main else 20)
+        ks.append((k, cx_, cy_, rx, ry, rz))
+        nb = c["bands"] if main else max(3, c["bands"] // 2)
+        for i in range(nb):
+            t = -0.84 + i * (1.62 / max(1, nb - 1))
+            kk = k(t) * 1.012
+            P.band((cx_, cy_, t * rz), rx * kk, ry * kk, 0.32 + W * 0.011, "brass", 26 if main else 18, 4)
+        ns = c["seams"] if main else max(4, c["seams"] // 2)
+        for j in range(ns):
+            a_ = j / ns * TAU
+            prev = None
+            for i in range(15):
+                t = -0.9 + i * 1.8 / 14
+                kk = k(t) * 1.006
+                pt_ = (cx_ + rx * kk * math.cos(a_), cy_ + ry * kk * math.sin(a_), t * rz)
+                if prev:
+                    P.cyl(prev, pt_, 0.1 + W * 0.002, "seam", 4, caps=False)
+                prev = pt_
+        P.ellipsoid((cx_, cy_, rz * 0.985), (rx * 0.2, ry * 0.2, rz * 0.035), "brass", lat=6, lon=10)
+        P.ellipsoid((cx_, cy_, -rz * 0.985), (rx * 0.12, ry * 0.12, rz * 0.04), "brass", lat=6, lon=10)
+        for t in (-0.45, -0.1, 0.25):
             kk = k(t)
-            P.cyl((s * half(z) * 0.95, deck + 1.0, z), (s * rx * kk * 0.76, cy_ - ry * kk * 0.64, z), 0.12 + W * 0.003, "rope", 4)
-            if i:
-                zp = (-0.62 + (i - 1) * (1.24 / max(1, c["rig"] - 1))) * rz
-                P.cyl((s * half(zp) * 0.95, deck + 1.0, zp), (s * rx * k(t) * 0.76, cy_ - ry * k(t) * 0.64, z), 0.08, "rope", 3)
+            P.band((cx_, cy_, t * rz), rx * kk * 1.02, ry * kk * 1.02, 0.18, "rope", 26 if main else 18, 4)
+        # tail fins: a cross on the main envelope, a single top fin on the others
+        for dx, dy, span in (((0.0, 1.0, 0.62 * ry), (1.0, 0.12, 0.8 * rx), (-1.0, 0.12, 0.8 * rx)) if main else ((0.0, 1.0, 0.5 * ry),)):
+            ln = math.hypot(dx, dy)
+            dx, dy = dx / ln, dy / ln
 
+            def rad(t):
+                kk = max(0.02, k(t))
+                return 1.0 / math.sqrt((dx / (rx * kk)) ** 2 + (dy / (ry * kk)) ** 2)
+            tf, tb = -0.52, -0.9
+            pt = lambda t, rr: (cx_ + dx * rr, cy_ + dy * rr, t * rz)
+            P.prism([pt(tf, rad(tf)), pt(-0.7, rad(-0.7) + span), pt(-0.93, rad(-0.93) + span * 0.75), pt(tb, rad(tb))], 0.35, "verdigris")
+        # rigging from the rail to the envelope (only the outer side of a flanking envelope)
+        for s in ((-1, 1) if ex == 0 else (1 if ex > 0 else -1,)):
+            for i in range(c["rig"]):
+                t = -0.62 + i * (1.24 / max(1, c["rig"] - 1))
+                z = t * rz
+                kk = k(t)
+                P.cyl((s * half(z) * 0.95, deck + 1.0, z), (cx_ + s * rx * kk * 0.76, cy_ - ry * kk * 0.64, z), 0.12 + W * 0.003, "rope", 4)
+                if i:
+                    zp = (-0.62 + (i - 1) * (1.24 / max(1, c["rig"] - 1))) * rz
+                    P.cyl((s * half(zp) * 0.95, deck + 1.0, zp), (cx_ + s * rx * k(t) * 0.76, cy_ - ry * k(t) * 0.64, z), 0.08, "rope", 3)
+    k, cx0, cy_, rx, ry, rz = ks[0]
+    centered = envs[0][0] == 0
+
+    by0 = deck
+    if c.get("case"):
+        zc, lf, wfr, hf = c["case"]
+        chh = H * hf
+        P.box((0, deck + chh / 2, zc), (W * wfr, chh, L * lf), "iron", taper=0.8)
+        P.box((0, deck + chh + 0.3, zc), (W * wfr * 1.04, 0.6, L * lf * 1.04), "verdigris", taper=0.8)
+        for sd in (-1, 1):
+            for i in range(7):
+                P.box((sd * W * wfr * 0.5, deck + chh * 0.6, zc - L * lf * 0.42 + i * L * lf * 0.14), (0.3, chh * 0.2, L * lf * 0.06), "lamp")
+            for i in range(9):
+                P.box((sd * (W * wfr * 0.5 + 0.1), deck + chh * 0.2, zc - L * lf * 0.45 + i * L * lf * 0.11), (0.3, 0.4, 0.4), "brass")
+        for i in range(-2, 3):
+            P.box((i * W * wfr * 0.18, deck + chh * 0.6, zc + L * lf * 0.5 * 0.9), (W * wfr * 0.1, chh * 0.2, 0.3), "lamp")
+        by0 = deck + chh + 0.6
     # --- bridge: tiers fit in the gap between the deck and the envelope belly
     bzp, bh, tiers = c["bridge"]
-    top = deck + H * bh
-    clear = max(0.0, cy_ - ry * k(bzp / rz) - top - 0.5)
-    P.box((0, deck + H * bh * 0.5, bzp), (W * 0.26, H * bh, L * 0.1), "iron", taper=0.82)
+    top = by0 + H * bh
+    clear = max(0.0, cy_ - ry * k(bzp / rz) - top - 0.5) if centered else c.get("bridge_clear", 14.0)
+    P.box((0, by0 + H * bh * 0.5, bzp), (W * 0.26, H * bh, L * 0.1), "iron", taper=0.82)
     P.box((0, top + 0.3, bzp), (W * 0.31, 0.6, L * 0.118), "verdigris", taper=0.84)
     for dxw in (-1, 0, 1):
-        P.box((dxw * W * 0.075, deck + H * bh * 0.66, bzp + L * 0.05 * 0.86), (W * 0.055, H * bh * 0.2, 0.25), "lamp")
+        P.box((dxw * W * 0.075, by0 + H * bh * 0.66, bzp + L * 0.05 * 0.86), (W * 0.055, H * bh * 0.2, 0.25), "lamp")
     for sd in (-1, 1):
         for dzw in (-1, 1):
-            P.box((sd * W * 0.131, deck + H * bh * 0.6, bzp + dzw * L * 0.02), (0.25, H * bh * 0.22, L * 0.03), "lamp")
+            P.box((sd * W * 0.131, by0 + H * bh * 0.6, bzp + dzw * L * 0.02), (0.25, H * bh * 0.22, L * 0.03), "lamp")
         for zq in (-0.03, 0.0, 0.03):
-            P.box((sd * W * 0.131, deck + H * bh * 0.25, bzp + zq * L), (0.2, 0.5, 0.5), "brass")
+            P.box((sd * W * 0.131, by0 + H * bh * 0.25, bzp + zq * L), (0.2, 0.5, 0.5), "brass")
     h2 = min(2.6, clear * 0.5)
     if h2 > 0.8:
         P.box((0, top + 0.6 + h2 / 2, bzp), (W * 0.2, h2, L * 0.07), "iron")
@@ -256,7 +291,7 @@ def build(name, c):
             P.box((0, top2 + h3 + 0.2, bzp), (W * 0.17, 0.4, L * 0.058), "verdigris")
             P.box((0, top2 + h3 * 0.6, bzp + L * 0.024), (W * 0.09, h3 * 0.4, 0.2), "lamp")
             if tiers >= 3 and clear > h2 + h3 + 2:
-                P.cyl((0, top2 + h3 + 0.4, bzp), (0, min(top2 + h3 + 4.0, cy_ - ry * k(bzp / rz) - 0.2), bzp), 0.2, "brass", 5, 0.1)
+                P.cyl((0, top2 + h3 + 0.4, bzp), (0, top2 + h3 + 4.0 if not centered else min(top2 + h3 + 4.0, cy_ - ry * k(bzp / rz) - 0.2), bzp), 0.2, "brass", 5, 0.1)
     # funnel-side vents and searchlight
     P.cyl((W * 0.07, top + 0.6, bzp - L * 0.03), (W * 0.07, top + 0.6 + max(0.8, h2 * 0.9), bzp - L * 0.03), 0.18, "iron", 5)
     P.cyl((-W * 0.09, top + 0.6, bzp + L * 0.02), (-W * 0.09, top + 1.2, bzp + L * 0.02), 0.4, "iron", 6)

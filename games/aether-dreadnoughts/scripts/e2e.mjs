@@ -41,7 +41,7 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, n + '.png') });
 {
   const { ctx, page, errors } = await open();
   await page.waitForTimeout(1500); await shot(page, '01-menu');
-  ok('boots to the menu with all 11 .glb models', await page.evaluate(() => __aether.state === 'menu' && __aether.assets.glbCount() === 11));
+  ok('boots to the menu with all 15 .glb models', await page.evaluate(() => __aether.state === 'menu' && __aether.assets.glbCount() === 15));
   ok('no page errors on boot', errors.length === 0, errors.join('|'));
 
   // 2. sail
@@ -153,7 +153,31 @@ for (const mode of ['escort', 'intercept']) {
   await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 15000 });
   await page.waitForTimeout(4000);
   await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => window.__aether && window.__aether.rig && window.__aether.state !== 'boot', null, { timeout: 20000 }).catch(() => {});
-  ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 11));
+  ok('reloads offline from the service-worker cache', await page.evaluate(() => !!window.__aether && __aether.assets.glbCount() === 15));
+  await ctx.close();
+}
+
+// 8b. every playable class starts, builds its model with the right hardpoints, fires and shows the right touch buttons
+{
+  const { ctx, page, errors } = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const res = [];
+  for (const id of ['skiff', 'frigate', 'cruiser', 'battlecruiser', 'dread', 'monitor']) {
+    const r = await page.evaluate(async id => {
+      const a = __aether; a.save.d.ship = id; a.startMatch('domination'); await new Promise(r => setTimeout(r, 700));
+      const p = a.world.player, v = a.stage.views.get ? a.stage.views.get(p.id) : null;
+      a.rig.yaw = p.h; a.rig.pitch = 0; p.reload[0] = 0; a.controls.sel = 1; a.controls.fireHeld = true;       // aim dead ahead (computeAim follows the camera); controls.apply() rewrites p.want every frame
+      await new Promise(r => setTimeout(r, 500)); a.controls.fireHeld = false;
+      const shells = a.world.shells.filter(s => s.alive && s.owner === p.id).length + p.stat.shots;
+      const vis = id => !a.touch.root.querySelector(id).hidden;
+      return { id, cls: p.cls, shots: shells, turrets: v ? v.turrets.length : -1, want: a.world.player && Object.keys(a.world.player).length ? p.cls && ({ skiff: 2, frigate: 3, cruiser: 3, battlecruiser: 4, dread: 2, monitor: 2 })[id] : 0, special: vis('.sp'), od: vis('#t-b'), model: a.assets.status[({ skiff: 'airships/skiff_corsair', frigate: 'airships/frigate_gale', cruiser: 'airships/cruiser_tesla', battlecruiser: 'airships/battlecruiser_tempest', dread: 'airships/dreadnought_sovereign', monitor: 'airships/monitor_bastion' })[id]] };
+    }, id);
+    res.push(r);
+    await page.evaluate(() => __aether.quitToMenu());
+  }
+  const exp = { skiff: [true, true], frigate: [true, true], cruiser: [true, false], battlecruiser: [true, false], dread: [false, false], monitor: [false, false] };
+  ok('all six classes start, fire and load their glb', res.every(r => r.cls === r.id && r.shots > 0 && r.model === 'glb' && r.turrets === r.want), JSON.stringify(res.map(r => [r.id, r.shots, r.model, r.turrets])));
+  ok('touch buttons follow the class (special weapon / overdrive)', res.every(r => r.special === exp[r.id][0] && r.od === exp[r.id][1]), JSON.stringify(res.map(r => [r.id, r.special, r.od])));
+  ok('no page errors across classes', errors.length === 0, errors.join('|'));
   await ctx.close();
 }
 

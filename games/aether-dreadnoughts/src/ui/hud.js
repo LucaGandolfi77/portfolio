@@ -186,7 +186,7 @@ export class Hud {
       const friend = s.team === p.team; if (!friend && !w.isSpotted(p.team, s)) continue;
       const sx = px(s.x, s.z), sy = py(s.x, s.z);
       c.save(); c.translate(sx, sy); c.rotate(p.h - s.h);
-      c.fillStyle = TEAM[s.team]; c.strokeStyle = INK; c.lineWidth = 1; const sz = s.cls === 'dread' ? 7 : s.cls === 'cruiser' ? 6 : 5;
+      c.fillStyle = TEAM[s.team]; c.strokeStyle = INK; c.lineWidth = 1; const sz = 4 + s.L / 60;
       c.beginPath(); c.moveTo(0, -sz); c.lineTo(sz * 0.7, sz * 0.8); c.lineTo(-sz * 0.7, sz * 0.8); c.closePath(); c.fill(); c.stroke(); c.restore();
       const dy = s.y - p.y;
       if (Math.abs(dy) > 120) this.label(dy > 0 ? '▲' : '▼', sx + 9, sy, 8, TEAM[s.team]);

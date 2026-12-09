@@ -16,8 +16,11 @@ Touch: virtual rudder, throttle lever, altitude buttons, fire buttons, spyglass.
 | Class | Speed | Notes |
 |---|---|---|
 | Aether Skiff "Hornet" | 45 kn | flak, Sky-Torpedoes (fly along an altitude band), Steam-Cloud Shroud, Boiler Overdrive |
+| Gale Frigate "Harrier" | 40 kn | three single-barrel flak turrets, Sky-Torpedoes, Aether Radar, Boiler Overdrive |
 | Tesla Cruiser "Volta" | 34 kn | incendiary flak, AP brass, chaining Tesla Arc (jams steering), Aether Radar |
+| Storm Battlecruiser "Tempest" | 29 kn | four twin turrets, Storm Coil Array (4-ship Tesla chain), Aether Radar |
 | Sky-Dreadnought "Sovereign" | 24 kn | triple 400mm Steam-Rail cannons, Gatling point defence, Emergency Hull Patching |
+| Siege Monitor "Bastion" | 16 kn | armoured citadel on twin gasbags, two forward quad-barrel turrets, longest reach, Gatling point defence, hull patching |
 
 ## Layout
 ```

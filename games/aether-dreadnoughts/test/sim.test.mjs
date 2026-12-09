@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../src/sim/world.js';
 import { createMatch } from '../src/sim/modes.js';
-import { CLASSES, TIER_ALT, THROTTLE, DT, GRAVITY } from '../src/sim/data.js';
+import { CLASSES, PLAYABLE, TIER_ALT, THROTTLE, DT, GRAVITY } from '../src/sim/data.js';
 import { setThrottle, setTier, addPressure, maxSpeed, ventNow } from '../src/sim/ship.js';
 import { solveAim } from '../src/sim/ballistics.js';
 import { fireGuns, fireSpecial, useDC, stepProjectiles } from '../src/sim/combat.js';
@@ -189,4 +189,46 @@ test('class stats match the design brief', () => {
   assert.equal(CLASSES.skiff.knots, 45); assert.equal(CLASSES.cruiser.knots, 34); assert.equal(CLASSES.dread.knots, 24);
   assert.equal(CLASSES.dread.barrels, 3);
   assert.ok(CLASSES.dread.hp > CLASSES.cruiser.hp * 2 && CLASSES.dread.armor.belt > CLASSES.cruiser.armor.belt);
+});
+
+test('the six playable classes form a ladder and each one works', () => {
+  const ids = PLAYABLE;
+  assert.deepEqual(ids, ['skiff', 'frigate', 'cruiser', 'battlecruiser', 'dread', 'monitor']);
+  for (let i = 1; i < ids.length; i++) {
+    const a = CLASSES[ids[i - 1]], b = CLASSES[ids[i]];
+    assert.ok(b.hp > a.hp && b.W * b.L > a.W * a.L && b.armor.belt > a.armor.belt, `${ids[i]} is heavier than ${ids[i - 1]}`);
+    assert.ok(b.cost.sov > a.cost.sov && b.cost.xp > a.cost.xp, `${ids[i]} costs more than ${ids[i - 1]}`);
+  }
+  assert.ok(CLASSES.frigate.knots < CLASSES.skiff.knots && CLASSES.frigate.knots > CLASSES.cruiser.knots);
+  assert.ok(CLASSES.battlecruiser.knots < CLASSES.cruiser.knots && CLASSES.battlecruiser.knots > CLASSES.dread.knots);
+  assert.ok(CLASSES.monitor.knots < CLASSES.dread.knots && CLASSES.monitor.range > CLASSES.dread.range);
+  for (const id of ids) {
+    const c = CLASSES[id];
+    const w = new World(5); const s = mk(w, id, 0, 0, 0, 0); s.aim = { x: 0, y: 460, z: 1400, id: 0 };
+    s.reload[0] = 0;
+    const n = fireGuns(w, s, 'he');
+    assert.ok(n >= c.barrels, `${id} fires a salvo (${n})`);
+    s.throttleIdx = 5; run(w, 60 / Math.max(1, c.knots / 24) + 30);
+    assert.ok(Math.abs(s.speed - s.st.maxSpeed) < s.st.maxSpeed * 0.05, `${id} reaches its top speed`);
+  }
+  // special weapons and point defence follow the class data
+  const w = new World(6); const bc = mk(w, 'battlecruiser', 0, 0, 0), t = mk(w, 'cruiser', 1, 0, 400);
+  const t2 = mk(w, 'cruiser', 1, 120, 520), t3 = mk(w, 'cruiser', 1, -140, 560); mk(w, 'cruiser', 1, 20, 640); w.updateVisibility(); w.autoClear = false;
+  assert.ok(fireSpecial(w, bc)); const arc = w.events.find(e => e.t === 'arc'); assert.ok(arc && arc.count >= 4, 'Storm Coil Array chains up to 4 ships'); assert.ok(t.rudderJam > 0 && t3.rudderJam > 0 && t2.rudderJam > 0);
+  const w2 = new World(6); const mon = mk(w2, 'monitor', 0, 0, 0); const tp = w2.torps[0];
+  Object.assign(tp, { alive: true, x: 0, y: mon.y, z: 200, h: Math.PI, speed: 0, life: 9, arm: 0, owner: 99, team: 1, dmg: 10 });
+  run(w2, 4); assert.ok(!tp.alive, 'the monitor Gatlings shoot down the torpedo');
+});
+
+test('AI fleets use every class and none gets stuck scraping an island', () => {
+  const seen = new Set(); let worst = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const w = createMatch('domination', { seed, playerClass: null });
+    w.ships.forEach(s => seen.add(s.cls));
+    const per = {}; let n = 0;
+    while (!w.result && n++ < 60 * 1000) { w.step(); for (const e of w.events) if (e.t === 'crash') per[e.id] = (per[e.id] || 0) + 1; }
+    worst = Math.max(worst, ...Object.values(per), 0);
+  }
+  assert.ok(['skiff', 'frigate', 'cruiser', 'battlecruiser', 'dread', 'monitor'].every(c => seen.has(c)), [...seen].join());
+  assert.ok(worst <= 10, `a single ship crashed ${worst} times`);
 });

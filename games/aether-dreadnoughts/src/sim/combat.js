@@ -268,9 +268,9 @@ function resolveShell(w, sh, e) {
   w.events.push(ev);
 }
 
-/* Dread Gatling point-defence: shreds torpedoes and chips nearby enemies. */
+/* Gatling point-defence (classes with `pd`): shreds torpedoes and chips nearby enemies. */
 export function pointDefence(w, s, dt) {
-  if (s.cls !== 'dread' || !s.alive) return;
+  if (!CLASSES[s.cls].pd || !s.alive) return;
   let fired = false;
   for (let i = 0; i < w.torps.length; i++) {
     const tp = w.torps[i];

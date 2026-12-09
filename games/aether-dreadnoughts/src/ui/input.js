@@ -1,5 +1,6 @@
 /* Keyboard + mouse controls (touch lives in touch.js). Turns input into commands on the player's ship. */
 import { setThrottle, setTier } from '../sim/ship.js';
+import { CLASSES } from '../sim/data.js';
 
 export class Controls {
   constructor(canvas, rig, hooks) {
@@ -32,7 +33,7 @@ export class Controls {
     else if (k === 'r' || k === 'ArrowUp') { setTier(p, 1); e.preventDefault(); } else if (k === 'f' || k === 'ArrowDown') { setTier(p, -1); e.preventDefault(); }
     else if (k === 'q') this.rudderLock = Math.max(-1, this.rudderLock - 0.34); else if (k === 'e') this.rudderLock = Math.min(1, this.rudderLock + 0.34);
     else if (k === '1' || k === '2') { this.sel = +k; p.ord = k === '1' ? 'he' : 'ap'; }
-    else if (k === '3') { if (p.cls !== 'dread') this.sel = 3; }
+    else if (k === '3') { if (CLASSES[p.cls].special) this.sel = 3; }
     else if (k === 'c') p.wantDC = true; else if (k === 'v') p.wantVent = true; else if (k === 'g') p.wantUtil = true; else if (k === 'b') p.wantOD = true;
     else if (k === 'Shift') this.rig.setSpy(true);
     else if (k === ' ') { this.fireHeld = true; e.preventDefault(); }
@@ -62,7 +63,7 @@ export class Controls {
     const slot = this.sel;
     p.want[0] = p.want[1] = p.want[2] = false;
     if (this.fireHeld) {
-      if (slot === 3 && p.cls !== 'dread') p.want[2] = true; else p.want[slot === 2 ? 1 : 0] = true;
+      if (slot === 3 && CLASSES[p.cls].special) p.want[2] = true; else p.want[slot === 2 ? 1 : 0] = true;
     }
     if (this.touchFire) { for (let i = 0; i < 3; i++) if (this.touchFire[i]) p.want[i] = true; }
   }

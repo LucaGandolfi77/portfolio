@@ -44,8 +44,10 @@ button{font-family:var(--serif);cursor:pointer}
 #dock .dock-top{position:absolute;left:12px;right:12px;top:calc(10px + var(--safe-t));display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;pointer-events:none}
 #dock .dock-top>*{pointer-events:auto}
 #dock .panel{position:absolute;right:calc(12px + var(--safe-r));top:calc(62px + var(--safe-t));width:min(340px,46vw);max-height:calc(100% - 90px - var(--safe-t) - var(--safe-b));overflow:auto;padding:12px}
-#dock .tabs{position:absolute;left:calc(12px + var(--safe-l));bottom:calc(14px + var(--safe-b));display:flex;gap:8px;flex-wrap:wrap}
-#dock .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(70px + var(--safe-b));color:var(--parch);background:rgba(20,12,6,.7);padding:6px 14px;border-radius:20px;font-size:.8rem;pointer-events:none;text-align:center}
+#dock .tabs{position:absolute;left:calc(12px + var(--safe-l));right:calc(min(340px,46vw) + 24px + var(--safe-r));bottom:calc(14px + var(--safe-b));display:flex;gap:6px;flex-wrap:wrap}
+#dock .tabs .brass-btn{padding:6px 10px;min-height:34px;font-size:.78rem}
+#dock .hint{position:absolute;left:calc(12px + var(--safe-l));max-width:calc(100% - min(340px,46vw) - 48px);bottom:calc(14px + 76px + var(--safe-b));color:var(--parch);background:rgba(20,12,6,.7);padding:6px 14px;border-radius:20px;font-size:.8rem;pointer-events:none;text-align:left}
+@media (max-height:480px){#dock .hint{display:none}}
 .up-row{padding:8px;border:1px solid var(--brass-d);border-radius:8px;margin-top:8px;background:rgba(255,255,255,.25)}
 .up-row.sel{outline:3px solid #e08a1e}
 .up-row h4{display:flex;justify-content:space-between;gap:8px}

@@ -9,7 +9,7 @@ const mesh = (g, m, x, y, z, parent) => { const o = new T.Mesh(g, m); o.position
 export function fallbackShip(cls) {
   const c = CLASSES[cls], { L, W, H } = c;
   const r = new T.Group(); r.name = 'fallback_' + cls;
-  const deck = -0.06 * H, keel = -0.4 * H, hw = W * (cls === 'dread' ? 0.36 : cls === 'cruiser' ? 0.34 : 0.32);
+  const deck = -0.06 * H, keel = -0.4 * H, look = c.look || { hull: 0.34, prop: 5.5, chim: [[0.5, 0]], bridge: 0, tesla: null, gat: [] }, hw = W * look.hull;
   const hull = mesh(new T.BoxGeometry(hw * 2, Math.abs(keel - deck), L * 0.85), M.mahogany, 0, (deck + keel) / 2, -L * 0.07, r);
   hull.name = 'hull';
   const bow = mesh(new T.ConeGeometry(hw * 1.2, L * 0.16, 4), M.mahogany, 0, (deck + keel) / 2, L * 0.43, r);
@@ -22,9 +22,9 @@ export function fallbackShip(cls) {
     const band = mesh(new T.TorusGeometry(1, 0.012, 5, 22), M.brass, 0, H * 0.4, t * L * 0.46, r);
     band.scale.set(W * 0.47 * k, H * 0.2 * k, 1);
   }
-  mesh(new T.BoxGeometry(W * 0.26, H * 0.18, L * 0.1), M.iron, 0, deck + H * 0.09, cls === 'cruiser' ? 24 : cls === 'dread' ? 0 : 6, r);
+  mesh(new T.BoxGeometry(W * 0.26, H * 0.18, L * 0.1), M.iron, 0, deck + H * 0.09, look.bridge, r);
   mesh(new T.BoxGeometry(0.6, H * 0.4, L * 0.1), M.verdigris, 0, H * 0.2, -L * 0.47, r);
-  const chim = cls === 'skiff' ? [[0.5, -6]] : cls === 'cruiser' ? [[0.5, 10], [-0.5, 10]] : [[0.5, 20], [-0.5, 20], [0.5, -18], [-0.5, -18]];
+  const chim = look.chim;
   chim.forEach(([cx, cz], i) => {
     mesh(new T.CylinderGeometry(W * 0.04, W * 0.036, H * 0.45, 8), M.iron, cx * W, deck + H * 0.22, cz, r);
     mesh(new T.CylinderGeometry(W * 0.052, W * 0.05, 0.9, 8), M.brass, cx * W, H * 0.44, cz, r);
@@ -32,10 +32,10 @@ export function fallbackShip(cls) {
   });
   const tz = c.turrets.map(t => t.z);
   tz.forEach((z, i) => empty('mount_turret_' + (i + 1), 0, deck + 0.3, z, r));
-  if (cls === 'cruiser') empty('mount_tesla_1', 0, H * 0.6, -10, r);
-  if (cls === 'dread') { empty('mount_gatling_1', W * 0.44, deck + 0.3, 20, r); empty('mount_gatling_2', -W * 0.44, deck + 0.3, 20, r); }
+  if (look.tesla) empty('mount_tesla_1', look.tesla[0] * W, look.tesla[1] * H, look.tesla[2], r);
+  look.gat.forEach(([gx, gz], i) => empty('mount_gatling_' + (i + 1), gx * W, deck + 0.3, gz, r));
   empty('figurehead_1', 0, deck + H * 0.1 + 1, L * 0.5 - 1, r);
-  const pr = cls === 'skiff' ? 3.6 : cls === 'cruiser' ? 5.5 : 8;
+  const pr = look.prop;
   for (const [n, s] of [['propeller_left', 1], ['propeller_right', -1]]) {
     const p = empty(n, s * hw * 1.18, keel * 0.38, -L * 0.5 + 1.5, r);
     for (let k = 0; k < 4; k++) { const b = mesh(new T.BoxGeometry(pr * 0.3, pr, 0.15), M.brass, 0, 0, 0, p); b.geometry.translate(0, pr * 0.5, 0); b.rotation.z = k * Math.PI / 2; }
@@ -54,9 +54,9 @@ export function fallbackTurret(name) {
     empty('arc_tip', 0, 11.9, 0, r);
     return r;
   }
-  const n = { turret_flak: 1, turret_twin: 2, turret_triple: 3, gatling: 6 }[name] || 1;
-  const size = { turret_flak: 3, turret_twin: 4.4, turret_triple: 7, gatling: 1.6 }[name] || 3;
-  const len = { turret_flak: 6, turret_twin: 9, turret_triple: 16, gatling: 4 }[name] || 6;
+  const n = { turret_flak: 1, turret_twin: 2, turret_triple: 3, turret_quad: 4, gatling: 6 }[name] || 1;
+  const size = { turret_flak: 3, turret_twin: 4.4, turret_triple: 7, turret_quad: 8.5, gatling: 1.6 }[name] || 3;
+  const len = { turret_flak: 6, turret_twin: 9, turret_triple: 16, turret_quad: 19, gatling: 4 }[name] || 6;
   mesh(new T.CylinderGeometry(size * 0.62, size * 0.62, size * 0.5, 12), M.iron, 0, size * 0.25, 0, r);
   mesh(new T.BoxGeometry(size * (0.5 + 0.28 * Math.min(n, 3)), size * 0.5, size * 0.95), M.iron, 0, size * 0.78, size * 0.1, r);
   const piv = empty('barrels', 0, size * 0.8, size * 0.55, r);

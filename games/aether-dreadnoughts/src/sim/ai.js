@@ -36,7 +36,8 @@ function scoreTargets(w, s, b) {
 function avoid(w, s) {
   const sn = Math.sin(s.h), cs = Math.cos(s.h);
   let worst = 0, sign = 0;
-  const look = Math.abs(s.speed) * 4.2 + s.L;
+  const c = CLASSES[s.cls];
+  const look = Math.abs(s.speed) * (4.2 + c.yawLag + c.rudderTime * 0.4) + s.L;       // slow-turning hulls need to see further
   for (let i = 0; i < w.islands.length; i++) {
     const o = w.islands[i];
     if (s.y + s.H * 0.6 < o.bottom - 50 || s.y - s.H * 0.5 > o.top + 50) continue;
@@ -117,7 +118,7 @@ function plan(w, s, b) {
   if (b.tierT <= 0) {
     let tier = 1;
     if (b.retreat) tier = 0;
-    else if (tgt && (s.cls === 'skiff' || b.aggr > 0.5)) tier = tgt.tier;
+    else if (tgt && (c.knots >= 38 || b.aggr > 0.5)) tier = tgt.tier;
     else if (tgt && b.caution > 0.55 && Math.hypot(tgt.x - s.x, tgt.z - s.z) > gunRange(s) * 0.6) tier = 2;
     else if (!tgt && s.cls === 'skiff' && b.noContactT > 4) tier = 0;
     if (b.hasDest && w.beacons.length && !tgt) tier = 1;
@@ -154,12 +155,12 @@ export function think(w, s, dt) {
     if (d < R * 1.08 && !b.retreat) {
       engaged = true;
       let pr = R * (0.5 + 0.4 * b.caution - 0.15 * b.aggr);
-      if (s.cls === 'cruiser' && b.aggr > 0.45) pr = Math.min(pr, 620);
+      if ((s.cls === 'cruiser' || s.cls === 'battlecruiser') && b.aggr > 0.45) pr = Math.min(pr, s.cls === 'cruiser' ? 620 : 760);
       if (s.cls === 'skiff') pr = Math.min(pr, 1500);
       if (d > pr + 150) { desired = bearing + b.side * b.angle; idx = 5; }
       else if (d < pr - 250) { desired = bearing + Math.PI - b.side * 0.6; idx = 4; }
       else { desired = bearing + b.side * 1.25; idx = 4; }
-      if (s.cls === 'skiff' && d < 2300 && s.reload[2] <= 0 && Math.abs(tgt.y - s.y) < 150) { desired = bearing; idx = 5; }
+      if (c.special && c.special.kind === 'torp' && d < 2300 && s.reload[2] <= 0 && Math.abs(tgt.y - s.y) < 150) { desired = bearing; idx = 5; }
       if (b.caution > 0.7) idx = Math.min(idx, 4);
       // fire control with lead
       let t = d / (c.shellSpeed * 0.85), px = tgt.x, py = tgt.y, pz = tgt.z;
@@ -200,6 +201,16 @@ export function think(w, s, dt) {
   if (Math.abs(s.x) > ARENA - 350 || Math.abs(s.z) > ARENA - 350) desired = Math.atan2(-s.x, -s.z);
   const av = avoid(w, s);
   if (av) { desired = s.h + av.sign * (0.5 + 1.4 * av.urg); if (av.urg > 0.6) idx = Math.min(idx, 3); }
+  // scraping an island: peel away from it for a few seconds instead of pushing on toward the destination
+  if (s.crashCd > 1.2 && !(b.unstick > 0)) {
+    let bi = null, bd = 1e18;
+    for (let i = 0; i < w.islands.length; i++) { const o = w.islands[i], d = Math.hypot(o.x - s.x, o.z - s.z) - o.r; if (d < bd) { bd = d; bi = o; } }
+    if (bi) { b.unstick = 7; b.escape = Math.atan2(s.x - bi.x, s.z - bi.z) + (s.id % 2 ? 0.55 : -0.55); }
+  }
+  if (b.unstick > 0) {                                  // first back off (a stopped hull cannot steer), then turn away
+    b.unstick -= dt;
+    if (b.unstick > 4) { desired = s.h; idx = 0; } else { desired = b.escape; idx = Math.min(idx, 3); }
+  }
   const err = steerTo(s, desired);
   if (Math.abs(err) > 1.4 && c.knots < 30) idx = Math.min(idx, 3);
   setThrottleIdx(s, idx);

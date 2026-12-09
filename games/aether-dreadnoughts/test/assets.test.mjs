@@ -33,3 +33,18 @@ test('html is mobile-friendly and uses relative paths', () => {
   assert.ok(!/(src|href)="\//.test(html));
   const m = JSON.parse(read('manifest.webmanifest')); assert.equal(m.start_url, './index.html'); assert.equal(m.scope, './');
 });
+
+test('every playable class has a glb with its hardpoints (turrets, coil, Gatlings, chimneys)', async () => {
+  const { CLASSES, PLAYABLE } = await import('../src/sim/data.js');
+  const { inspect } = await import('../scripts/budgets.mjs');
+  const { MANIFEST, TURRET_FOR } = await import('../src/render/assets.js').catch(() => ({ MANIFEST: null, TURRET_FOR: null }));
+  for (const id of PLAYABLE) {
+    const c = CLASSES[id];
+    const info = inspect(new URL(`assets/models/airships/${c.model}.glb`, dir));
+    for (let i = 1; i <= c.turrets.length; i++) assert.ok(info.names.includes(`mount_turret_${i}`), `${id}: mount_turret_${i}`);
+    assert.ok(!info.names.includes(`mount_turret_${c.turrets.length + 1}`), `${id}: no surplus turret mounts`);
+    if (c.special && c.special.kind === 'arc') assert.ok(info.names.includes('mount_tesla_1'), `${id}: tesla mount`);
+    if (c.pd) assert.ok(info.names.includes('mount_gatling_1'), `${id}: gatling mount`);
+    assert.ok(info.names.includes('chimney_1') && info.names.includes('figurehead_1') && info.names.includes('propeller_left'), id);
+  }
+});

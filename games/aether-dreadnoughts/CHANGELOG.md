@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+### Added
+- Three new playable ship classes (six in all), each with its own Blender model:
+  - **Gale Frigate** (Harrier Class, 40 kn): three single-barrel flak turrets, Sky-Torpedoes, Aether Radar, Boiler Overdrive.
+  - **Storm Battlecruiser** (Tempest Class, 29 kn): four twin turrets, Storm Coil Array (4-ship Tesla chain), Aether Radar; main envelope plus two flank envelopes.
+  - **Siege Monitor** (Bastion Class, 16 kn): armoured citadel on twin gasbags, two forward quad-barrel turrets, the longest reach, Gatling point defence, hull patching.
+- New `turret_quad` model; class data gained `pd` (Gatling point defence) and `look` (fallback model layout), and `scripts/budgets.mjs` covers the new glb files.
+- Drydock: the class tabs and the menu cards scale to six ships (compact tabs, hint moved clear of the panel).
+- AI fleets draw from all six classes.
+
+### Fixed
+- AI ships no longer scrape an island for minutes: a hull that touches a rock backs off (a stopped hull cannot steer) and then turns away, slow-turning ships look further ahead,
+  and collisions only block the speed component pointing into the rock. Crashes over eight 5v5 test matches fell from dozens per ship to a handful.
+
 ## [0.1.2] - 2026-12-09
 
 ### Added

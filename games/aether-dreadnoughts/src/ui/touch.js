@@ -1,5 +1,6 @@
 /* Touch controls: virtual rudder, throttle lever, altitude buttons, fire buttons, spyglass. Drag the open sky to look around. */
 import { setThrottle, setTier } from '../sim/ship.js';
+import { CLASSES } from '../sim/data.js';
 
 export class Touch {
   constructor(root, rig, controls, getPlayer) {
@@ -22,7 +23,8 @@ export class Touch {
   }
   show(on) { this.root.hidden = !on; }
   configure(cls) {
-    const has = { sp: cls !== 'dread' && cls !== 'zeppelin', b: cls === 'skiff' };
+    const c = CLASSES[cls] || {};
+    const has = { sp: !!c.special, b: !!(c.utility && c.utility[1] && c.utility[1].id === 'overdrive') };
     this.root.querySelector('.sp').hidden = !has.sp; this.root.querySelector('#t-b').hidden = !has.b;
   }
   bind() {
