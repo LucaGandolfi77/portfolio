@@ -1,0 +1,133 @@
+/* Static game data: ship classes, ordnance, tiers, upgrades, figureheads. Pure data, no rendering. */
+
+export const KN = 1.5;                       // metres per second per knot (stylised scale)
+export const DT = 1 / 60;                    // fixed simulation step
+export const GRAVITY = 40;                   // shell gravity, m/s^2 (stylised)
+export const ARENA = 3400;                   // half-size of the square arena
+export const CLOUD_TOP = 90;                 // y of the cloud sea surface
+export const TIER_ALT = [170, 460, 900];     // Low Cloud-Skim, Mid Cruise, High Stratosphere
+export const TIER_NAMES = ['LOW CLOUD-SKIM', 'MID CRUISE', 'HIGH STRATOSPHERE'];
+export const TIER_DETECT = [0.6, 1.0, 1.25]; // detectability by tier (stealth vs exposure)
+export const TIER_RANGE = [0.9, 1.0, 1.18];  // gun range by tier (high = longer reach)
+
+export const THROTTLE = [
+  { id: 0, name: 'FULL ASTERN', f: -0.35 },
+  { id: 1, name: 'STOP', f: 0 },
+  { id: 2, name: '1/4', f: 0.25 },
+  { id: 3, name: '1/2', f: 0.5 },
+  { id: 4, name: '3/4', f: 0.75 },
+  { id: 5, name: 'FULL AHEAD', f: 1 }
+];
+
+/* Ordnance slots: 1 HE thermite, 2 AP, 3 special (torpedo / arc). */
+export const ORDNANCE = {
+  he: { id: 'he', key: 1, name: 'HE Thermite', fire: 0.34, pen: 0, ricochet: false },
+  ap: { id: 'ap', key: 2, name: 'AP Brass', fire: 0, pen: 1, ricochet: true }
+};
+
+export const CLASSES = {
+  skiff: {
+    id: 'skiff', name: 'Aether Skiff', klass: 'Hornet Class', role: 'Destroyer',
+    blurb: 'Fast and fragile. Clockwork flak, sky-torpedoes, steam shroud, boiler overdrive.',
+    model: 'skiff_corsair', knots: 45, hp: 2400,
+    L: 70, W: 18, H: 20,
+    accel: 0.16, yawLag: 0.5, maxTurn: 0.62, rudderTime: 1.6, climb: 65,
+    detect: 1900, range: 1900,
+    armor: { belt: 6, end: 5, deck: 5 },
+    barrels: 1, turrets: [{ z: 22, arc: 280, dir: 0 }, { z: -20, arc: 280, dir: 180 }],
+    reload: 2.6, shellSpeed: 640, spread: 0.0055,
+    he: { dmg: 120, fireCh: 0.28 }, ap: { dmg: 160, pen: 38 },
+    guns: { he: 'Clockwork Flak', ap: 'Clockwork Flak AP' },
+    special: { name: 'Sky-Torpedoes', key: 3, kind: 'torp', cd: 13, dmg: 2400, speed: 112, life: 21, count: 2 },
+    utility: [{ id: 'shroud', key: 'G', name: 'Steam-Cloud Shroud', cd: 38, dur: 14 },
+              { id: 'overdrive', key: 'B', name: 'Boiler Overdrive', cd: 26, dur: 6 }],
+    cost: { sov: 0, xp: 0 }
+  },
+  cruiser: {
+    id: 'cruiser', name: 'Tesla Cruiser', klass: 'Volta Class', role: 'Cruiser',
+    blurb: 'Mid-range brawler. Incendiary flak, AP brass, Tesla Arc, Aether Radar.',
+    model: 'cruiser_tesla', knots: 34, hp: 7200,
+    L: 120, W: 26, H: 30,
+    accel: 0.10, yawLag: 1.1, maxTurn: 0.34, rudderTime: 3.2, climb: 42,
+    detect: 2700, range: 2500,
+    armor: { belt: 28, end: 14, deck: 18 },
+    barrels: 2, turrets: [{ z: 38, arc: 280, dir: 0 }, { z: -30, arc: 280, dir: 180 }, { z: 6, arc: 200, dir: 180 }],
+    reload: 5.0, shellSpeed: 600, spread: 0.0048,
+    he: { dmg: 260, fireCh: 0.34 }, ap: { dmg: 520, pen: 80 },
+    guns: { he: 'Incendiary Flak', ap: 'Armor-Piercing Brass' },
+    special: { name: 'Tesla Arc Projector', key: 3, kind: 'arc', cd: 9, dmg: 430, range: 700, chain: 3, chainRange: 420, jam: 5 },
+    utility: [{ id: 'radar', key: 'G', name: 'Aether Radar', cd: 50, dur: 10 }],
+    cost: { sov: 900, xp: 350 }
+  },
+  dread: {
+    id: 'dread', name: 'Sky-Dreadnought', klass: 'Sovereign Class', role: 'Battleship',
+    blurb: 'Huge HP, thick belt, slow circle. Triple 400mm Steam-Rail Cannons, Gatling PD, hull patching.',
+    model: 'dreadnought_sovereign', knots: 24, hp: 17000,
+    L: 190, W: 40, H: 48,
+    accel: 0.055, yawLag: 2.4, maxTurn: 0.16, rudderTime: 5.5, climb: 26,
+    detect: 3300, range: 3000,
+    armor: { belt: 90, end: 40, deck: 45 },
+    barrels: 3, turrets: [{ z: 58, arc: 270, dir: 0 }, { z: -52, arc: 270, dir: 180 }],
+    reload: 9.0, shellSpeed: 560, spread: 0.0040,
+    he: { dmg: 640, fireCh: 0.4 }, ap: { dmg: 1550, pen: 150 },
+    guns: { he: 'Thermite Steam-Rail', ap: 'AP Steam-Rail' },
+    special: null,
+    utility: [{ id: 'patch', key: 'G', name: 'Emergency Hull Patching', cd: 55, dur: 6 }],
+    cost: { sov: 2600, xp: 1100 }
+  },
+  zeppelin: {
+    id: 'zeppelin', name: 'Bullion Zeppelin', klass: 'Treasury Class', role: 'Cargo',
+    blurb: 'Gold-bullion cargo airship. Slow, huge and lightly armed.',
+    model: 'dreadnought_sovereign', knots: 17, hp: 13000,
+    L: 240, W: 56, H: 64,
+    accel: 0.06, yawLag: 3.0, maxTurn: 0.12, rudderTime: 6, climb: 20,
+    detect: 2600, range: 0,
+    armor: { belt: 30, end: 20, deck: 25 },
+    barrels: 0, turrets: [],
+    reload: 99, shellSpeed: 500, spread: 0.01,
+    he: { dmg: 0, fireCh: 0 }, ap: { dmg: 0, pen: 0 },
+    guns: { he: '-', ap: '-' }, special: null, utility: [],
+    cost: { sov: 0, xp: 0 }
+  }
+};
+
+export const PLAYABLE = ['skiff', 'cruiser', 'dread'];
+
+export const FIRE_DPS = 0.0048;       // fraction of max HP per second per fire
+export const FIRE_TIME = 9;
+export const CITADEL_MULT = 3;
+export const REDLINE = 80;
+
+export const UPGRADES = {
+  boiler: { id: 'boiler', name: 'Boiler', desc: 'Slower pressure build, faster cooling, +speed.', max: 3, cost: [300, 650, 1200] },
+  turrets: { id: 'turrets', name: 'Turrets', desc: 'Faster reload and heavier shells.', max: 3, cost: [350, 700, 1300] },
+  tesla: { id: 'tesla', name: 'Tesla Coils', desc: 'Longer, harder Tesla Arc; stronger torpedoes.', max: 3, cost: [300, 650, 1200] }
+};
+
+export const FIGUREHEADS = [
+  { id: 'none', name: 'Bare Prow', cost: 0 },
+  { id: 'eagle', name: 'Brass Eagle', cost: 250 },
+  { id: 'serpent', name: 'Copper Serpent', cost: 400 },
+  { id: 'valkyrie', name: 'Valkyrie', cost: 600 },
+  { id: 'owl', name: 'Clockwork Owl', cost: 500 }
+];
+
+export const MODES = {
+  domination: { id: 'domination', name: 'Sky Domination', blurb: '5v5. Hold the three Aether Beacons to 1,000 points, or break the enemy fleet.' },
+  escort: { id: 'escort', name: 'Convoy Raid: Escort', blurb: 'Guard a gold-bullion zeppelin through the Rock Canyon against raider waves.' },
+  intercept: { id: 'intercept', name: 'Convoy Raid: Intercept', blurb: 'Hunt the bullion zeppelin before it clears the canyon.' }
+};
+
+export function stats(cls, up) {
+  const c = CLASSES[cls];
+  const u = up || { boiler: 0, turrets: 0, tesla: 0 };
+  return {
+    maxSpeed: c.knots * KN * (1 + 0.02 * u.boiler),
+    reload: c.reload * (1 - 0.06 * u.turrets),
+    dmgMul: 1 + 0.05 * u.turrets,
+    pressureMul: 1 - 0.1 * u.boiler,
+    coolMul: 1 + 0.15 * u.boiler,
+    specialMul: 1 + 0.15 * u.tesla,
+    rangeMul: 1 + 0.08 * u.tesla
+  };
+}
