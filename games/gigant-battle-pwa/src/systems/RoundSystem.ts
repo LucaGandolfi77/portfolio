@@ -37,7 +37,7 @@ export class RoundSystem {
     this.phase = 'intro';
     this.phaseTime = 0;
     this.announced = false;
-    return { banner: `ROUND ${this.round}`, sound: 'round' };
+    return { banner: `ROUND ${this.round}`, sound: 'round', type: 'roundEnd' };
   }
 
   update(dt: number, player: Fighter, enemy: Fighter): RoundEvent | null {

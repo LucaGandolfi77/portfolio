@@ -140,7 +140,12 @@ describe('AI and rounds', () => {
       const ev = r.update(1 / 60, p, e);
       expect(ev?.banner).toBe('K.O.');
       expect(r.wins[0]).toBe(round + 1);
-      for (let i = 0; i < 160; i++) r.update(1 / 60, p, e);
+      for (let i = 0; i < 160; i++) {
+        const rev = r.update(1 / 60, p, e);
+        if (rev?.type === 'roundEnd') {
+          expect(rev.banner).toBe(`ROUND ${round + 2}`);
+        }
+      }
       p.reset(100, 1);
       e.reset(200, -1);
       for (let i = 0; i < 90; i++) r.update(1 / 60, p, e);
