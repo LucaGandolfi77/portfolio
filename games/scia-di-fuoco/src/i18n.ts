@@ -38,7 +38,6 @@ export const STRINGS = {
     victory: 'VITTORIA', defeat: 'SCONFITTA', draw: 'PAREGGIO',
     damage: 'Danni inflitti', sunk: 'Navi affondate', fleet: 'Punteggio flotte', earned: 'Dobloni guadagnati',
     again: 'Rivincita', harbour: 'Porto',
-    rotate: 'Ruota il telefono in orizzontale',
     blue: 'Noi', red: 'Loro',
   },
   en: {
@@ -77,7 +76,6 @@ export const STRINGS = {
     victory: 'VICTORY', defeat: 'DEFEAT', draw: 'DRAW',
     damage: 'Damage dealt', sunk: 'Ships sunk', fleet: 'Fleet score', earned: 'Doubloons earned',
     again: 'Rematch', harbour: 'Harbour',
-    rotate: 'Turn your phone sideways',
     blue: 'Us', red: 'Them',
   },
 };

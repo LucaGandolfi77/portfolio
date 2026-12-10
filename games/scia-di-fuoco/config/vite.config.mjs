@@ -22,7 +22,7 @@ export default defineConfig({
   build: {
     outDir: path.join(root, 'site'),
     emptyOutDir: true,
-    target: 'es2022',
+    target: ['es2022', 'safari15'],
     modulePreload: { polyfill: false },
     chunkSizeWarningLimit: 700,
     // Stable file names: the built site is committed, and the service worker versions it by content.

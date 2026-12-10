@@ -1,4 +1,4 @@
-// Browser check of the built game on a phone-sized landscape screen: boot, sail, steer with two
+// Browser check of the built game on phone-sized screens, landscape and portrait: boot, sail, steer with two
 // thumbs at once, shoot, lock and launch, flares, a whole match, upgrades, offline reload, and the
 // procedural fallback. Run `npm run build` first.
 //   node games/scia-di-fuoco/scripts/e2e.mjs [screenshot-dir]
@@ -215,7 +215,7 @@ await context.setOffline(false);
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.slice(0, 5).join(' | ')}` : ''}`);
 await context.close();
 
-// ---------------------------------------------------------------- fallback geometry and portrait
+// ---------------------------------------------------------------- fallback geometry
 const other = await browser.newContext({ ...phone, serviceWorkers: 'block' });
 const p2 = await other.newPage();
 await p2.route('**/*.glb', (r) => r.fulfill({ status: 404 }));
@@ -225,15 +225,78 @@ check((await p2.evaluate(() => window.__sdf.placeholders.length)) === 6, 'missin
 await p2.tap('#sail');
 await p2.waitForTimeout(2000);
 await p2.screenshot({ path: path.join(SHOTS, '12-fallback.png'), scale: 'css' });
-// leave fullscreen, or the window cannot be resized
-await p2.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : null));
-await p2.waitForTimeout(300);
-await p2.setViewportSize({ width: 390, height: 844 });
-check(await p2.isVisible('#rotate'), 'portrait asks to rotate the phone');
-await p2.setViewportSize({ width: 667, height: 345 });
-await p2.waitForTimeout(800);
-await p2.screenshot({ path: path.join(SHOTS, '13-small-phone.png'), scale: 'css' });
 await other.close();
+
+// ---------------------------------------------------------------- portrait: menu and battle, from small to large
+// Every control must be on screen, at least 40 px, and none may cover another.
+const layout = () => {
+  const ids = ['pause', 'radar', 'scoreboard', 'status', 'rudder-port', 'rudder-starboard', 'fire', 'weapon-cannon', 'weapon-missile', 'flare', 'zoom'];
+  const rects = ids.map((id) => ({ id, r: document.getElementById(id).getBoundingClientRect() }));
+  document.querySelectorAll('[data-gear]').forEach((el) => rects.push({ id: `gear${el.dataset.gear}`, r: el.getBoundingClientRect() }));
+  const bad = [];
+  for (const { id, r } of rects) {
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push(`${id} off screen`);
+  }
+  // round buttons are compared as circles, the rest as rectangles
+  const round = (id) => ['rudder-port', 'rudder-starboard', 'fire', 'weapon-cannon', 'weapon-missile', 'flare', 'zoom', 'radar'].includes(id);
+  for (let i = 0; i < rects.length; i++) {
+    for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i].r;
+      const b = rects[j].r;
+      let hit = a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      if (hit && round(rects[i].id) && round(rects[j].id)) {
+        hit = Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2) < (a.width + b.width) / 2 - 1;
+      }
+      if (hit) bad.push(`${rects[i].id} over ${rects[j].id}`);
+    }
+  }
+  return bad;
+};
+const sizes = [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]];
+for (const [width, height] of sizes) {
+  const ctx = await browser.newContext({ ...phone, viewport: { width, height }, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => check(false, `page error at ${width}x${height}: ${e.message}`));
+  await p.goto(`${BASE}?seed=5`);
+  await p.waitForFunction(() => document.body.dataset.screen === 'menu');
+  await p.waitForTimeout(600);
+  await p.screenshot({ path: path.join(SHOTS, `20-portrait-menu-${width}.png`), scale: 'css' });
+  const sail = await p.locator('#sail').boundingBox();
+  check(sail.y + sail.height <= height && sail.x >= 0, `${width}x${height}: SALPA is on screen`);
+  await p.tap('#sail');
+  await p.waitForTimeout(1800);
+  await p.screenshot({ path: path.join(SHOTS, `21-portrait-battle-${width}.png`), scale: 'css' });
+  const bad = await p.evaluate(layout);
+  check(bad.length === 0, `${width}x${height}: controls fit without overlapping${bad.length ? ` (${bad.join(', ')})` : ''}`);
+  if (width === 390) {
+    check((await p.evaluate(() => window.__sdf.stage.camera.fov)) > 70, 'portrait widens the field of view');
+    await p.tap('#weapon-missile');
+    await p.tap('[data-gear="4"]');
+    await p.waitForTimeout(1500);
+    check((await p.evaluate(() => window.__sdf.world.ships[0].speed)) > 2, 'portrait: the telegraph drives the ship');
+    // turn the phone in the middle of the battle
+    await p.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : null));
+    await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.waitForTimeout(900);
+    const turned = await p.evaluate(() => ({ screen: document.body.dataset.screen, aspect: window.__sdf.stage.camera.aspect, w: document.getElementById('view').width, h: document.getElementById('view').height }));
+    check(turned.screen === 'battle' && turned.aspect > 2 && turned.w > turned.h, 'rotating mid-battle re-lays out the game');
+    const after = await p.evaluate(layout);
+    check(after.length === 0, `landscape after rotating: controls fit${after.length ? ` (${after.join(', ')})` : ''}`);
+  }
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------- small phone, landscape
+const small = await browser.newContext({ ...phone, viewport: { width: 667, height: 345 }, serviceWorkers: 'block' });
+const p3 = await small.newPage();
+await p3.goto(BASE);
+await p3.waitForFunction(() => document.body.dataset.screen === 'menu');
+await p3.tap('#sail');
+await p3.waitForTimeout(800);
+await p3.screenshot({ path: path.join(SHOTS, '13-small-phone.png'), scale: 'css' });
+check((await p3.evaluate(layout)).length === 0, 'small landscape phone: controls fit');
+await small.close();
 
 await browser.close();
 server.close();

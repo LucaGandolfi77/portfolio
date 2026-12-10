@@ -58,7 +58,7 @@ test('service worker, manifest and version agree', () => {
     assert.ok(read(file).includes('__BUILD_ID__'), file);
   }
   const manifest = JSON.parse(read('site/manifest.json'));
-  assert.equal(manifest.orientation, 'landscape');
+  assert.equal(manifest.orientation, 'any');
   for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(GAME, 'site', icon.src)));
 });
 

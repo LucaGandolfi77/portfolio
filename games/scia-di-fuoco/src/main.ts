@@ -153,13 +153,14 @@ async function boot(): Promise<void> {
   });
 
   async function goFullscreen(): Promise<void> {
-    // Best effort: both calls are refused on some browsers (iOS Safari among them).
+    // Best effort: refused on some browsers (iPhone Safari among them).
     try {
       if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement) await document.documentElement.requestFullscreen?.();
-      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
     } catch { /* not allowed */ }
   }
 
+  // Any touch brings the sound back if the system stopped it.
+  document.addEventListener('pointerup', () => { if (!paused && inBattle) sound.unlock(); });
   $('sail').addEventListener('click', () => { sound.unlock(); void goFullscreen(); startBattle(); });
   $('again').addEventListener('click', () => { sound.unlock(); startBattle(); });
   $('to-harbour').addEventListener('click', toHarbour);
@@ -174,6 +175,13 @@ async function boot(): Promise<void> {
     clearEvents(world);
     endBattle();
   });
+  // iOS Safari ignores touch-action for pinches: two thumbs in battle must not zoom the page.
+  // The menus stay zoomable.
+  document.addEventListener('gesturestart', (e) => {
+    if (document.body.dataset.screen === 'battle') e.preventDefault();
+  });
+  // Turning the phone moves every button, so let go of whatever was held.
+  matchMedia('(orientation: portrait)').addEventListener('change', () => controls.release());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && inBattle && !paused) setPaused(true);
   });

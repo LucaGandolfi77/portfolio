@@ -71,6 +71,9 @@ export class Stage {
       this.scene.add(model);
     }
     window.addEventListener('resize', () => this.resize());
+    // iOS can report the old size while the phone is still turning, so measure again afterwards.
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 300));
+    window.visualViewport?.addEventListener('resize', () => this.resize());
     this.resize();
   }
 
@@ -191,8 +194,9 @@ export class Stage {
       this.camera.position.x += (Math.random() - 0.5) * rig.shake;
       this.camera.position.y += (Math.random() - 0.5) * rig.shake;
     }
-    // narrow screens get the same horizontal view
-    const base = rig.zoom ? 16 : this.camera.aspect < 1.6 ? 58 : 50;
+    // The field of view is vertical, so narrow and tall screens need more of it to see the sides.
+    const aspect = this.camera.aspect;
+    const base = aspect < 1 ? (rig.zoom ? 28 : 74) : rig.zoom ? 16 : aspect < 1.6 ? 58 : 50;
     if (Math.abs(this.camera.fov - base) > 0.05) {
       this.camera.fov += (base - this.camera.fov) * (1 - Math.exp(-dt * 10));
       this.camera.updateProjectionMatrix();

@@ -1,7 +1,7 @@
 {
   "name": "scia-di-fuoco",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Scia di Fuoco / Firewake: mobile-first PWA of modern naval combat, 3v3 against bots.",
   "scripts": {

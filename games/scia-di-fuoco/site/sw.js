@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "scia-di-fuoco";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -11,16 +11,16 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 // Draco decoder, icons) in place of the marker below, each with a content hash.
 const CACHE = __VERSIONED_CACHE_NAME;
 const FILES = [
-  {"revision":"873878f7655f9343d992b48e61fa2bef","url":"assets/index.css"},
-  {"revision":"df3b99085436bb2250ea56bba9805f6f","url":"assets/index.js"},
-  {"revision":"9748ed18171d53f0f5b54066e791a2cf","url":"assets/three.js"},
+  {"revision":"978068f1fc5eadee5837ff4e110bf908","url":"assets/index.css"},
+  {"revision":"b8b2755b91e3fd130832be262c76af69","url":"assets/index.js"},
+  {"revision":"79ac01290862c05c8f7e46305b4eb8f5","url":"assets/three.js"},
   {"revision":"279c1ac3a88b5620490d0b9835ab222f","url":"draco/draco_decoder.wasm"},
   {"revision":"7a48a3fdc5785631621f4b20cd0937dc","url":"draco/draco_wasm_wrapper.js"},
   {"revision":"74dec693891e3cf417ecfab135e6acb5","url":"icons/icon-192.png"},
   {"revision":"931f420cb5d3cda9f3e6f536c7c443c3","url":"icons/icon-512.png"},
   {"revision":"b0ee1f1fba2593d49d73cdf529102fc3","url":"icons/icon-maskable.png"},
-  {"revision":"e2e5956639da1b152acafa83ca0dd222","url":"index.html"},
-  {"revision":"f451f1694f941d0846276b7cde2e8c6c","url":"manifest.json"},
+  {"revision":"ef2812510dcbda9b89c30340fa3e01b8","url":"index.html"},
+  {"revision":"dd239e1b73c53c5cadd8a4f4cabbe3f8","url":"manifest.json"},
   {"revision":"f037166a755eb67992d3e5f26d958583","url":"models/destroyer_kaldra.glb"},
   {"revision":"bf4459b6c3d4d38becd310507b7bbb49","url":"models/frigate_venturo.glb"},
   {"revision":"f40e412a484208d2c569463ec087da33","url":"models/island_a.glb"},

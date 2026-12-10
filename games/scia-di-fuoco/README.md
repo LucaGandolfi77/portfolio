@@ -1,7 +1,7 @@
 # Scia di Fuoco · Firewake
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Prototype<br>
 **Ultimo aggiornamento:** 2026-12-10
 
@@ -11,10 +11,11 @@ Prototipo giocabile. Non è ancora stato provato su un telefono vero.
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 <!-- versioning:end -->
 
-PWA mobile-first di combattimento navale moderno: 3 contro 3 contro i bot, offline, italiano e inglese.
+PWA mobile-first di combattimento navale moderno: 3 contro 3 contro i bot, in verticale o in orizzontale,
+offline, italiano e inglese.
 Navi, nomi, interfaccia e grafica sono originali; il genere è l'unico riferimento.
 
 - Gioca: `games/scia-di-fuoco/` (porta a `site/`, la build committata)
@@ -197,5 +198,5 @@ segnaposto con gli stessi nomi dei nodi: il gioco parte sempre. Per provarlo: `?
 - Misurato in Chromium su Mac con viewport da telefono; i 60 fps su un telefono di fascia media
   sono l'obiettivo, non ancora verificato su un dispositivo vero.
 - Un solo scenario (quattro isole), solo contro i bot.
-- Su iOS la vibrazione non è disponibile e il blocco dell'orientamento è ignorato (compare
-  l'avviso di ruotare il telefono).
+- Su iOS la vibrazione non è disponibile e Safari su iPhone non va a schermo intero: per giocare
+  senza barre, «Condividi → Aggiungi alla schermata Home».
