@@ -352,4 +352,16 @@ describe('super smash brawl mechanics', () => {
     expect(heart.dead).toBe(true);
     expect(p.hp).toBe(88);
   });
+
+  it('triggers shield break dizzy stun when blocking depletes shield', () => {
+    const f = mk('player', 100);
+    f.state = 'block';
+    f.shieldHp = 10;
+    const dealt = f.takeHit(20, 200, 150);
+    expect(dealt).toBeGreaterThan(0);
+    expect(f.lastHitBlocked).toBe(true);
+    expect(f.justShieldBroke).toBe(true);
+    expect(f.dizzy).toBeGreaterThan(1.0);
+    expect(f.stun).toBeGreaterThan(1.0);
+  });
 });
