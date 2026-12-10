@@ -89,11 +89,6 @@
   /* ---- raccolta "Quiz": tutti i quiz in un'unica card ---- */
   const QUIZ_GROUP = { category: 'quiz', hubId: 'quiz-lab', title: 'Quiz & Personality', icon: '🎯' };
 
-  function groupBadges(children) {
-    const freq = {};
-    children.forEach((c) => (c.badges || []).forEach((b) => { freq[b] = (freq[b] || 0) + 1; }));
-    return Object.keys(freq).sort((a, b) => freq[b] - freq[a]).slice(0, 3);
-  }
   function groupItem(item, favorite) {
     const desc = String(item.description || '');
     const short = desc.length > 110 ? desc.slice(0, 110).replace(/\s+\S*$/, '') + '…' : desc;
@@ -111,7 +106,6 @@
     </div>`;
   }
   function groupCard({ hub, children }, index) {
-    const badges = groupBadges(children).map((b) => `<span class="catalog-badge">${escapeHtml(b)}</span>`).join('');
     const hubLink = hub ? `<a class="catalog-group__hub" href="${escapeHtml(resolveHref(hub))}">🧪 ${escapeHtml(hub.title)} — apri la collezione →</a>` : '';
     const hubMeta = hub || getItems().find((item) => item.id === QUIZ_GROUP.hubId) || null;
     return `<div class="catalog-card catalog-card--group" data-card-id="quiz-collection">
@@ -121,7 +115,6 @@
       </div>
       <h3 class="catalog-card__title">${escapeHtml(QUIZ_GROUP.title)} <span class="catalog-group__count">${children.length}</span></h3>
       <p class="catalog-card__description">Tutti i quiz in un’unica card: personalità, cultura, demenziali e test seri. Scegli un quiz qui sotto o apri il lab completo.</p>
-      <div class="catalog-badges">${badges}</div>
       ${hubMeta ? `<div class="catalog-card__version">${versionBadges(hubMeta)}</div>` : ''}
       <div class="catalog-group__grid">${children.map((c) => groupItem(c, isFavorite(c))).join('')}</div>
       <div class="catalog-card__footer">
@@ -132,12 +125,10 @@
   }
   function card(item, index) {
     const favorite = isFavorite(item);
-    const badges = (item.badges || []).slice(0, 3).map((badge) => `<span class="catalog-badge">${escapeHtml(badge)}</span>`).join('');
     return `<a class="catalog-card ${favorite ? 'is-favorite' : ''}" href="${escapeHtml(resolveHref(item))}" data-card-id="${escapeHtml(item.id)}">
       <div class="catalog-card__header"><span class="catalog-card__icon" aria-hidden="true">${escapeHtml(item.icon || '◈')}</span><span class="catalog-card__index">${String(index + 1).padStart(2, '0')}</span></div>
       <h3 class="catalog-card__title">${escapeHtml(item.title)}</h3>
       <p class="catalog-card__description">${escapeHtml(item.description)}</p>
-      <div class="catalog-badges">${badges}</div>
       <div class="catalog-card__version">${versionBadges(item)}</div>
       <div class="catalog-card__footer"><span class="catalog-card__meta">${escapeHtml(labels[item.category] || item.category)} · Open →</span><button class="catalog-card__favorite" type="button" aria-label="${favorite ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${favorite}" data-favorite-id="${escapeHtml(item.id)}">${favorite ? '★' : '☆'}</button></div>
     </a>`;

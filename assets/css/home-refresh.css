@@ -361,10 +361,8 @@
 .home-more-games[open] > summary::before { content: '▾'; }
 .home-more-games > .catalog-grid { margin-top: 16px; }
 #gamesFeaturedGrid .catalog-card__description {
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
 }
 
 @media (prefers-reduced-motion: reduce) {

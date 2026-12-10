@@ -35,7 +35,6 @@
       <div class="catalog-card__header"><span class="catalog-card__icon" aria-hidden="true">${escapeHtml(item.icon || item.emoji || '◈')}</span><span class="catalog-card__index">${String(index + 1).padStart(2, '0')}</span></div>
       <h3 class="catalog-card__title">${escapeHtml(item.title)}</h3>
       <p class="catalog-card__description">${escapeHtml(item.description)}</p>
-      <div class="catalog-badges">${(item.badges || [item.badge]).filter(Boolean).slice(0, 3).map((badge) => `<span class="catalog-badge">${escapeHtml(badge)}</span>`).join('')}</div>
       ${versionLine(item)}
       <div class="catalog-card__footer"><span class="catalog-card__meta">${escapeHtml(labels[item.category] || item.category || 'Project')} · Open →</span></div>
     </a>${mergedLink(item)}${changelogLink(item)}</div>`).join('');

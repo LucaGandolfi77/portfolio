@@ -111,7 +111,18 @@
 .catalog-card__icon { color: var(--c-accent); font-size: 1.85rem; line-height: 1; }
 .catalog-card__index { color: var(--c-muted); font-size: .72rem; font-weight: 800; letter-spacing: .08em; }
 .catalog-card__title { margin: 18px 0 7px; font-size: 1.08rem; }
-.catalog-card__description { margin: 0; color: var(--catalog-muted); font-size: .88rem; line-height: 1.5; }
+.catalog-card__description {
+  margin: 0;
+  color: var(--catalog-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+  /* every catalog card (games and projects) shows at most 3 lines */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .catalog-card__footer { margin-top: auto; padding-top: 15px; }
 .catalog-card__meta { color: var(--c-fg-soft); font-size: .76rem; }
 .catalog-card__favorite {
@@ -124,8 +135,7 @@
   cursor: pointer;
 }
 .catalog-card__favorite:hover, .catalog-card__favorite[aria-pressed="true"] { border-color: var(--c-accent-soft); color: var(--c-accent-soft); }
-.catalog-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
-.catalog-badge { padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--c-accent-soft) 20%, transparent); border-radius: 999px; color: var(--c-muted); font-size: .68rem; }
+
 .catalog-empty { padding: 32px 18px; border: 1px dashed var(--catalog-line); border-radius: 10px; color: var(--catalog-muted); text-align: center; }
 .catalog-hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
 
@@ -239,7 +249,7 @@
 .catalog-showcase { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .catalog-showcase .catalog-card { border-color: color-mix(in srgb, var(--c-accent) 48%, transparent); }
 .catalog-showcase .catalog-card__icon { font-size: 2.5rem; }
-.catalog-showcase .catalog-card__description { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.catalog-showcase .catalog-card__description { -webkit-line-clamp: 3; line-clamp: 3; }
 .catalog-stack { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .catalog-stack > .catalog-card { flex: 1; }
 .catalog-addons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--catalog-muted, var(--c-muted)); font-size: .76rem; }
