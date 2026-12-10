@@ -2350,6 +2350,26 @@
       }
     },
     {
+      "id": "scia-di-fuoco",
+      "type": "game",
+      "title": "Scia di Fuoco",
+      "version": "0.1.0",
+      "status": "prototype",
+      "statusLabel": "Prototype",
+      "updated": "2026-12-10",
+      "url": "games/scia-di-fuoco/site/index.html",
+      "dir": "games/scia-di-fuoco",
+      "source": "games/scia-di-fuoco/package.json",
+      "readme": "games/scia-di-fuoco/README.md",
+      "changelog": "games/scia-di-fuoco/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/scia-di-fuoco/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/scia-di-fuoco/public/manifest.json",
+        "serviceWorker": "games/scia-di-fuoco/site/sw.js"
+      }
+    },
+    {
       "id": "scopa",
       "type": "game",
       "title": "Scopa P2P",

@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.1.0 — 2026-12-10
+Tutte le modifiche rilevanti sono documentate in questo file.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-10
 
 Primo prototipo.
+
+### Added
 
 - Battaglia 3 contro 3 contro i bot, con riepilogo, dobloni e cinque potenziamenti.
 - Due classi di nave (cacciatorpediniere Kaldra, fregata Venturo) e quattro isole generate con Blender,

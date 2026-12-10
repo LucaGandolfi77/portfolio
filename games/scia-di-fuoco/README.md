@@ -1,5 +1,19 @@
 # Scia di Fuoco · Firewake
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Prototype<br>
+**Ultimo aggiornamento:** 2026-12-10
+
+## Stato del progetto
+
+Prototipo giocabile. Non è ancora stato provato su un telefono vero.
+
+## Versione corrente
+
+`0.1.0`
+<!-- versioning:end -->
+
 PWA mobile-first di combattimento navale moderno: 3 contro 3 contro i bot, offline, italiano e inglese.
 Navi, nomi, interfaccia e grafica sono originali; il genere è l'unico riferimento.
 
