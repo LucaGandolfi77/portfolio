@@ -8,6 +8,7 @@ import { Fighter } from '../entities/Fighter';
 import { Projectile } from '../entities/Projectile';
 import { StageItem } from '../entities/StageItem';
 import { FIGHTER_H, VIEW_W } from './constants';
+import { emptyInput } from './types';
 import { InputManager } from '../input/InputManager';
 import { assetLoader, type ItemSpriteKind } from '../render/AssetLoader';
 import { Renderer } from '../render/Renderer';
@@ -273,8 +274,8 @@ export class Game {
   private step(dt: number) {
     if (this.mode !== 'fight' || this.paused || !this.player || !this.enemy) return;
     const p = this.player, e = this.enemy;
-    const pin = this.input.frame();
-    const ein = this.ai.decide(dt, e, p);
+    const pin = this.round.fighting ? this.input.frame() : emptyInput();
+    const ein = this.round.fighting ? this.ai.decide(dt, e, p) : emptyInput();
 
     if (!this.combat.frozen) {
       p.update(dt, pin);
@@ -344,6 +345,16 @@ export class Game {
     const ev = this.round.update(dt, p, e);
     if (ev?.banner) this.ui.banner(ev.banner);
     if (ev?.sound && ev.type !== 'fight') this.audio.play(ev.sound);
+    if (ev?.type === 'roundEnd') {
+      p.reset(130, 1);
+      e.reset(350, -1);
+      this.projectiles = [];
+      this.assists = [];
+      this.items = [];
+      this.combat.reset();
+      this.ai.reset();
+      this.input.clear();
+    }
     if (ev?.type === 'matchEnd') this.finishMatch(ev.winner === 'player');
     this.audio.update(dt);
   }
