@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c99a2e">
+<meta name="description" content="DUAT // THE TWELVE GATES: a sunlit first-person soulslike through an Egyptian afterlife that retells Dante, guided by a sarcastic black cat. Offline PWA.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>DUAT // THE TWELVE GATES</title>
+</head>
+<body>
+<canvas id="view" aria-label="The Duat, seen through the eyes of your Ba"></canvas>
+<div id="glare" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<!-- Title -->
+<main id="title" class="screen">
+  <div class="title-card">
+    <p class="eyebrow">A journey through the Duat</p>
+    <h1>DUAT <span>// THE TWELVE GATES</span></h1>
+    <p class="tagline">Your heart will be weighed at noon. A cat will be judging you sooner.</p>
+    <div class="title-buttons">
+      <button type="button" id="btn-continue" hidden>Continue the journey</button>
+      <button type="button" id="btn-new">New journey</button>
+    </div>
+    <details class="controls-help">
+      <summary>Controls</summary>
+      <dl>
+        <dt>Move / look</dt><dd>WASD, mouse (click the view to capture it)</dd>
+        <dt>Light / heavy attack</dt><dd>Left click / Shift + left click</dd>
+        <dt>Parry and guard</dt><dd>Right click (tap it just before a blow lands for a Golden Parry)</dd>
+        <dt>Dodge</dt><dd>Space (heavy right after it: leap attack)</dd>
+        <dt>Interact, talk</dt><dd>E</dd>
+        <dt>Lock on</dt><dd>Q</dd>
+        <dt>Canopic Flask</dt><dd>R</dd>
+        <dt>Spell</dt><dd>F</dd>
+        <dt>First / third person</dt><dd>V, or the 3P button</dd>
+        <dt>Pause</dt><dd>Esc or P</dd>
+        <dt>Touch</dt><dd>Left thumb moves, right thumb looks, buttons fight</dd>
+      </dl>
+    </details>
+    <label class="quality">Graphics
+      <select id="quality-select">
+        <option value="auto" selected>Auto</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+    </label>
+    <p class="fineprint">An original game. Dante and Bulgakov lent the souls and the cat; the Egyptians lent everything else.</p>
+  </div>
+</main>
+
+<!-- HUD -->
+<section id="hud" hidden aria-live="off">
+  <div id="bars">
+    <div class="bar hp"><i id="hp-fill"></i><b id="hp-lag"></b></div>
+    <div class="bar st"><i id="st-fill"></i></div>
+  </div>
+  <div id="belt">
+    <span id="flasks" title="Canopic Flasks">⚱ <b>3</b></span>
+    <span id="ka" title="Ka (Solar Essence)">☀ <b>0</b></span>
+    <span id="heart" title="Heart Weight">♥ <b>light</b></span>
+  </div>
+  <div id="zone-name" aria-live="polite"></div>
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="lock-mark" aria-hidden="true"></div>
+  <div id="prompt" aria-live="polite"></div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="boss" hidden><p id="boss-name"></p><div class="bar boss-bar"><i id="boss-fill"></i></div></div>
+  <button type="button" id="view-btn" aria-label="Switch first or third person view">3P</button>
+  <button type="button" id="pause-btn" aria-label="Pause">II</button>
+</section>
+
+<!-- Touch controls -->
+<section id="touch" hidden>
+  <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+  <div id="look-zone"></div>
+  <div id="touch-buttons">
+    <button type="button" data-act="attack" class="big">Attack</button>
+    <button type="button" data-act="parry">Parry</button>
+    <button type="button" data-act="dodge">Dodge</button>
+    <button type="button" data-act="flask">Flask</button>
+    <button type="button" data-act="interact" class="small">Talk</button>
+    <button type="button" data-act="lock" class="small">Lock</button>
+    <button type="button" data-act="spell" class="small">Spell</button>
+    <button type="button" data-act="heavy" class="small">Heavy</button>
+  </div>
+</section>
+
+<!-- Dialogue -->
+<section id="dialogue" hidden role="dialog" aria-labelledby="dlg-name">
+  <p id="dlg-name"></p>
+  <p id="dlg-text"></p>
+  <div id="dlg-choices"></div>
+</section>
+
+<!-- Generic panel: brazier, shop, pause, death, endings -->
+<section id="panel" hidden role="dialog" aria-labelledby="panel-title">
+  <h2 id="panel-title"></h2>
+  <div id="panel-body"></div>
+</section>
+
+<!-- Senet -->
+<section id="senet" hidden role="dialog" aria-labelledby="senet-title">
+  <h2 id="senet-title">Senet with Behemoth</h2>
+  <p id="senet-status"></p>
+  <div id="senet-board"></div>
+  <div class="senet-row">
+    <span id="senet-sticks"></span>
+    <button type="button" id="senet-throw">Throw the sticks</button>
+    <button type="button" id="senet-quit">Concede</button>
+  </div>
+</section>
+
+<noscript>DUAT needs JavaScript and WebGL.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

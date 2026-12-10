@@ -93,7 +93,7 @@ export function createUI(sim, renderer, saveFn) {
     toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2600);
   }
 
-  function spawnPopup(wx, wz, text, color = '#fff3d6') {
+  function spawnPopup(wx, wz, text, color = '#00ff9d') {
     const pt = renderer.projectToScreen(wx, 1.4, wz);
     if (pt.x < 0 || pt.x > window.innerWidth || pt.y < 0 || pt.y > window.innerHeight) return;
     const node = document.createElement('div');
@@ -141,7 +141,7 @@ export function createUI(sim, renderer, saveFn) {
         card.className = 'upg-card';
         card.innerHTML = `
           <div class="upg-info">
-            <div class="upg-title">${u.icon} ${u.name[lang]} <small style="color:#7a5cc7">Lv.${lv}/${u.maxLevel}</small></div>
+            <div class="upg-title">${u.icon} ${u.name[lang]} <small style="color:#00e5ff">Lv.${lv}/${u.maxLevel}</small></div>
             <div class="upg-desc">${u.desc[lang]}</div>
           </div>
           <button class="upg-btn" type="button" ${canBuy ? '' : 'disabled'}>
@@ -171,7 +171,7 @@ export function createUI(sim, renderer, saveFn) {
         card.className = `upg-card ${rank > 0 ? 'unlocked' : ''}`;
         card.innerHTML = `
           <div class="upg-info">
-            <div class="upg-title">${node.icon} ${node.name[lang]} <small style="color:#7a5cc7">${rank}/${node.maxRank}</small></div>
+            <div class="upg-title">${node.icon} ${node.name[lang]} <small style="color:#c084fc">${rank}/${node.maxRank}</small></div>
             <div class="upg-desc">${node.desc[lang]}</div>
           </div>
           <button class="upg-btn" type="button" ${canBuy ? '' : 'disabled'}>

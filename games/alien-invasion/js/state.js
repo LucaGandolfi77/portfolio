@@ -107,7 +107,7 @@ export function computeStats(save) {
   let maxHp = 110 + u.armor * 45 + (save.level - 1) * 20;
   let regen = 3.5 + u.armor * 1.5;
   let droneMult = 1.0;
-  let ringColor = 0xffffff;
+  let ringColor = 0x00ff9d;
 
   // EXP Tree modifiers
   const xpMult = 1 + (xt.xp_surge || 0) * 0.20;
@@ -118,11 +118,11 @@ export function computeStats(save) {
   const vampHeal = (xt.vampiric_maw || 0) * 8;
 
   // Evolutionary Tree modifiers
-  if (et.pred_fangs) { dps *= 1.30; radius += 1.0; ringColor = 0xff6f91; }
-  if (et.pred_apex)  { dps *= 1.40; tentacles += 1; ringColor = 0xff4f7b; }
-  if (et.titan_shell) { maxHp += 120; regen += 4; ringColor = 0x7cc8ff; }
+  if (et.pred_fangs) { dps *= 1.30; radius += 1.0; ringColor = 0xff3b6b; }
+  if (et.pred_apex)  { dps *= 1.40; tentacles += 1; ringColor = 0xff2e63; }
+  if (et.titan_shell) { maxHp += 120; regen += 4; ringColor = 0x00e5ff; }
   if (et.titan_behemoth) { maxHp += 250; capacity += 18; }
-  if (et.hive_wings) { speed += 1.6; radius += 1.2; ringColor = 0xc9a6ff; }
+  if (et.hive_wings) { speed += 1.6; radius += 1.2; ringColor = 0xc084fc; }
   if (et.hive_overmind) { tentacles += 1; droneMult = 2.0; }
 
   return {

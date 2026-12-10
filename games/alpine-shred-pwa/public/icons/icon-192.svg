@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b2d5c"/>
+      <stop offset="65%" stop-color="#1e78c8"/>
+      <stop offset="100%" stop-color="#87d8ff"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6b2b"/>
+      <stop offset="100%" stop-color="#ff2e63"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="38" fill="url(#sky)"/>
+  <circle cx="144" cy="48" r="18" fill="#ffe794"/>
+  <polygon points="10,162 76,66 138,162" fill="#e9f6ff"/>
+  <polygon points="76,66 106,162 138,162" fill="#b7d9f2"/>
+  <polygon points="82,162 138,84 188,162" fill="#ffffff"/>
+  <polygon points="138,84 164,162 188,162" fill="#9bc5e8"/>
+  <path d="M22,158 Q74,116 118,128 T176,108" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="118" cy="100" r="9" fill="#0d1b2a"/>
+  <path d="M110,108 L126,118 L114,126 Z" fill="#00e5ff"/>
+</svg>

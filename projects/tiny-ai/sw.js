@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "tiny-local-ai";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["pf-tiny-ai-shell-v1"];
@@ -26,9 +26,6 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  const u = new URL(e.request.url);
-  /* Pinned library builds on jsDelivr are immutable: cache them so the app shell works offline. */
-  const pinnedLib = u.hostname === 'cdn.jsdelivr.net' && /@\d+\.\d+\.\d+/.test(u.pathname);
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).then(r => {
       const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r;
@@ -36,7 +33,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
-    if (r && r.ok && (u.origin === self.location.origin || pinnedLib)) {
+    if (r && r.ok && new URL(e.request.url).origin === self.location.origin) {
       const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c));
     }
     return r;

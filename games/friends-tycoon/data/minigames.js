@@ -69,16 +69,16 @@ const MINIGAMES = {
     blurb:'Chi perde paga il giro. Il dado decide: raddoppi o perdi tutto.'
   },
 
-  /* 🎤 karaoke → reazione: la nota perfetta */
+  /* 🎤 karaoke → rhythm: colpisci le note a ritmo! */
   karaoke: {
-    type:'catch', target:65,
+    type:'rhythm', pads:['🎤','🎵','🎶','⭐'],
     name:'Nota Perfetta', emoji:'🎤',
-    blurb:'Ferma la freccia sulla nota giusta. L\'aplomb del pubblico ne dipende.',
+    blurb:'Colpisci i pad musicali appena si illuminano! Il pubblico impazzisce.',
     tiers:[
-      { at:85, label:'NOTA PERFETTA', emoji:'🎵', mul:1.5 },
-      { at:55, label:'DISCRETO', emoji:'🎤', mul:1.1 },
-      { at:30, label:'STONATO', emoji:'🐸', mul:0.9 },
-      { at:0, label:'IL MICROFONO URLA', emoji:'📢', mul:0.7 }
+      { at:80, label:'STAR DEL KARAOKE', emoji:'🌟', mul:1.55 },
+      { at:60, label:'APPLAUSI CALDI', emoji:'🎤', mul:1.2 },
+      { at:35, label:'STONATO MA SIMPATICO', emoji:'🐸', mul:0.95 },
+      { at:0, label:'IL MICROFONO FISCHIA', emoji:'📢', mul:0.75 }
     ]
   },
 
@@ -95,16 +95,16 @@ const MINIGAMES = {
     ]
   },
 
-  /* 🪩 discoteca → reazione: sul beat */
+  /* 🪩 discoteca → rhythm: DJ console beat! */
   discoteca: {
-    type:'catch', target:50,
-    name:'Sul Beat', emoji:'🪩',
-    blurb:'Ferma la freccia a tempo di musica. Il dj vi osserva.',
+    type:'rhythm', pads:['🪩','🎧','⚡','🔥'],
+    name:'Sul Beat del DJ', emoji:'🪩',
+    blurb:'Tieni il ritmo sulla console del DJ! Più note prendi, più esplode la pista.',
     tiers:[
-      { at:85, label:'DJ FUSO', emoji:'🕺', mul:1.4 },
-      { at:55, label:'A RITMO', emoji:'🪩', mul:1.1 },
-      { at:30, label:'RITMO DA CLIPS', emoji:'🥶', mul:0.9 },
-      { at:0, label:'PIEDI SINCRONI', emoji:'👞', mul:0.7 }
+      { at:80, label:'PISTA IN FIAMME', emoji:'🕺', mul:1.55 },
+      { at:60, label:'A RITMO', emoji:'🪩', mul:1.2 },
+      { at:35, label:'PASSI TIMIDI', emoji:'🥶', mul:0.95 },
+      { at:0, label:'PIEDI SINCRONI', emoji:'👞', mul:0.75 }
     ]
   },
 
@@ -115,16 +115,16 @@ const MINIGAMES = {
     blurb:'Ricorda l\'ordine: prima il fuoco, poi la carne, poi il resto.'
   },
 
-  /* 🏊 piscina → reazione: il tuffo perfetto */
+  /* 🏊 piscina → pour: carica il tuffo perfetto! */
   piscina: {
-    type:'catch', target:30,
+    type:'pour', target:76,
     name:'Tuffo Perfetto', emoji:'🏊',
-    blurb:'Ferma la freccia nell\'acqua: un tuffo che spruzza poco e impressiona tanto.',
+    blurb:'Tieni premuto per prendere la rincorsa e rilascia nella zona dorata!',
     tiers:[
-      { at:85, label:'TUFFO DA OLIMPIADI', emoji:'🏅', mul:1.5 },
-      { at:60, label:'SPLASH PERFETTO', emoji:'💦', mul:1.1 },
-      { at:35, label:'TUFFO DEL CORAGGIO', emoji:'🤿', mul:0.9 },
-      { at:0, label:'BOMBA', emoji:'💥', mul:0.7 }
+      { at:82, label:'TUFFO DA OLIMPIADI', emoji:'🏅', mul:1.55 },
+      { at:58, label:'SPLASH PERFETTO', emoji:'💦', mul:1.2 },
+      { at:35, label:'TUFFO DEL CORAGGIO', emoji:'🤿', mul:0.95 },
+      { at:0, label:'PANCIONE EPICO', emoji:'💥', mul:0.75 }
     ]
   },
 
@@ -175,16 +175,16 @@ const MINIGAMES = {
     stakeNote:'La posta parte da €30 e raddoppia ad ogni vittoria.'
   },
 
-  /* 🎸 concerto → reazione: l'assolo epico */
+  /* 🎸 concerto → pour: carica l'assolo epico! */
   concerto: {
-    type:'catch', target:40,
+    type:'pour', target:82,
     name:'Assolo Epico', emoji:'🎸',
-    blurb:'Ferma la freccia sul massimo del furore chitarristico.',
+    blurb:'Carica il volume dell\'amplificatore fino alla zona d\'oro senza farlo esplodere!',
     tiers:[
-      { at:85, label:'ASSOLO EPICO', emoji:'🤘', mul:1.5 },
-      { at:55, label:'POGO DECENTE', emoji:'🎸', mul:1.1 },
-      { at:30, label:'CHITARRA SMORDA', emoji:'🪕', mul:0.9 },
-      { at:0, label:'IL BASSISTA SCAPPA', emoji:'🏃', mul:0.7 }
+      { at:82, label:'ASSOLO LEGGENDARIO', emoji:'🤘', mul:1.55 },
+      { at:58, label:'POGO DECENTE', emoji:'🎸', mul:1.2 },
+      { at:35, label:'CHITARRA TIMIDA', emoji:'🪕', mul:0.95 },
+      { at:0, label:'AMPLI ESPLOSO', emoji:'💥', mul:0.75 }
     ]
   },
 

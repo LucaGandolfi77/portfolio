@@ -59,17 +59,6 @@ html, body {
   margin-bottom: 20px;
   letter-spacing: 4px;
 }
-.title-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 210px;
-  object-fit: cover;
-  object-position: center 58%;
-  margin: 0 auto 20px;
-  border: 1px solid var(--gold-light);
-  box-shadow: 0 10px 28px rgba(31, 36, 48, .16);
-}
 .title-ornament.bottom { margin-top: 20px; margin-bottom: 0; }
 .title-main {
   font-family: var(--serif);
@@ -144,25 +133,12 @@ html, body {
   border: 1px solid var(--gold-light);
   background: var(--paper);
   text-align: left;
-  padding: 12px 46px 12px 14px;
+  padding: 16px 18px;
   cursor: pointer;
   font-family: var(--serif);
   position: relative;
   transition: all .3s;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
 }
-.mc-emblem {
-  width: 52px;
-  height: 52px;
-  flex: none;
-  border-radius: 50%;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
-}
-.mc-text { flex: 1; min-width: 0; }
-.map-chapter.locked .mc-emblem { filter: grayscale(.75); }
 .map-chapter:hover:not(.locked) {
   border-color: var(--gold);
   background: var(--paper-dark);
@@ -256,12 +232,7 @@ html, body {
   font-size: 11px;
   color: var(--ink-dim);
   font-style: italic;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: right;
 }
-.ch-emblem { width: 34px; height: 34px; flex: none; border-radius: 50%; }
 .ch-year {
   color: var(--gold);
   font-style: normal;
@@ -294,7 +265,6 @@ html, body {
   animation: blink 1s step-end infinite;
   color: var(--gold);
 }
-.narrative-text.done::after { display: none; }
 @keyframes blink { 50% { opacity: 0; } }
 .ch-advance {
   appearance: none;
@@ -423,7 +393,6 @@ html, body {
   background: var(--gold-light);
   color: var(--paper);
 }
-.puzzle-tile:disabled { cursor: default; }
 
 /* Swipe */
 .swipe-container { text-align: center; }
@@ -439,8 +408,6 @@ html, body {
   transition: transform .25s, opacity .25s;
 }
 .swipe-card.swiping { transform: translateX(40px); opacity: 0; }
-.swipe-card.good { border-color: #4a8a5a; box-shadow: inset 0 0 0 1px #4a8a5a; }
-.swipe-card.bad { border-color: var(--red-accent); box-shadow: inset 0 0 0 1px var(--red-accent); }
 .swipe-text { font-size: 15px; line-height: 1.6; font-style: italic; }
 .swipe-actions { display: flex; gap: 12px; }
 .swipe-btn {
@@ -969,19 +936,8 @@ html, body {
   transition: all .2s;
 }
 .diff-obj:hover { border-color: var(--gold); }
-.diff-hint { font-size: 12px; color: var(--ink-dim); font-style: italic; text-align: center; }
+.diff-hint { font-size: 12px; color: var(--ink-dim); font-style: italic; }
 .diff-found { text-align: center; font-size: 12px; color: var(--gold); }
-.diff-label {
-  font-size: 10px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-  text-align: center;
-  margin: 10px 0 6px;
-}
-.diff-reference .diff-obj { opacity: .55; cursor: default; }
-.diff-target .diff-obj.found { border-color: #4a8a5a; background: rgba(74,138,90,.18); }
-.diff-target .diff-obj.wrong { border-color: var(--red-accent); animation: shake .4s ease; }
 
 /* ─── SPLASH SCREEN ─── */
 .splash-screen {
@@ -1196,20 +1152,9 @@ html, body {
   border-color: var(--gold);
 }
 
-/* ─── FOCUS ─── */
-button:focus-visible, a:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-
 /* ─── RESPONSIVE ─── */
 @media (min-width: 600px) {
   .screen { max-width: 520px; margin: 0 auto; }
-}
-@media (max-height: 720px) {
-  .title-frame { padding: 26px 22px; }
-  .title-art { max-height: 132px; }
-  .title-main { font-size: clamp(30px, 8vw, 44px); }
 }
 
 /* ─── REDUCED MOTION ─── */

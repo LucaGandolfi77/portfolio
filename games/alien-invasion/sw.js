@@ -1,4 +1,4 @@
-const CACHE = 'alien-invasion--1.2.0';
+const CACHE = 'alien-invasion--1.1.0';
 const ASSETS = [
   './',
   './index.html',

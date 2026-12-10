@@ -84,3 +84,41 @@ test('saves are clamped and migrated', () => {
   assert.equal(s.level, 1 + 1 + 50 - 2);
   assert.equal(C.normalizeSave({ dropped: { x: 'a', y: 1 } }).dropped, null);
 });
+
+test('weapons, combo scaling and relic save normalization', () => {
+  assert.ok(C.attackDamage(1, false, 'axe', 2) > C.attackDamage(1, false, 'axe', 0));
+  assert.ok(C.attackDamage(1, false, 'bell', 0) > C.attackDamage(1, false, 'shears', 0));
+  const s = C.normalizeSave({ weapon: 'shears', unlockedWeapons: ['axe', 'shears'], relic: 'wolf_tooth', unlockedRelics: ['none', 'wolf_tooth'] });
+  assert.equal(s.weapon, 'shears');
+  assert.equal(s.relic, 'wolf_tooth');
+  const invalid = C.normalizeSave({ weapon: 'bell', unlockedWeapons: ['axe'], relic: 'fake' });
+  assert.equal(invalid.weapon, 'axe');
+  assert.equal(invalid.relic, 'none');
+});
+
+test('biome 2 furnace corridor, arena and ng+ save normalization', () => {
+  const arena = { x: 0, y: -640, radius: 370 };
+  const furnaceArena = { x: 0, y: -2120, radius: 370 };
+  const p = { x: 0, y: -1200, radius: 15 };
+  C.resolveSpace(p, { arena, furnaceArena, bossDefeated: true, blockFurnaceGate: true, player: p });
+  assert.equal(p.y, -1200);
+  const s = C.normalizeSave({ witchDefeated: true, ngPlus: 2, emberDust: 3, baitStone: 4, bestiary: { wolf: 1, fake: 5 } });
+  assert.equal(s.witchDefeated, true);
+  assert.equal(s.ngPlus, 2);
+  assert.equal(s.emberDust, 3);
+  assert.equal(s.baitStone, 4);
+  assert.equal(s.bestiary.wolf, 1);
+  assert.equal(s.bestiary.fake, undefined);
+});
+
+test('v1.0 honey shards, shortcut and achievements save normalization', () => {
+  const s = C.normalizeSave({
+    honeyShards: ['shard_forest', 42],
+    shortcutOpen: true,
+    achievements: ['first_parry', 'invalid_ach']
+  });
+  assert.deepEqual(s.honeyShards, ['shard_forest']);
+  assert.equal(s.shortcutOpen, true);
+  assert.deepEqual(s.achievements, ['first_parry']);
+  assert.ok(C.ACHIEVEMENTS.wolf_slayer);
+});

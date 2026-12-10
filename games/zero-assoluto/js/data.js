@@ -375,7 +375,7 @@ const CARDS = [
   { id: 'dado', name: 'Dado del Duello', emoji: '🎲', cost: 2, type: 'fn', fn: x => x - (1 + Math.floor(Math.random() * 6)),
     desc: 'x → x − 1d6 (1–6)', lesson: 'Lancia un dado: sottrai 1, 2, 3, 4, 5 o 6. Il valore atteso è 3,5: in media perdi 3 o 4.',
     formal: 'X ~ Uniforme{1,…,6}: E[X]=3,5; Var[X]=35/12≈2,92.', unlock: null },
-  { id: 'mediadadi', name: 'Media dei Dadi', emoji: '🎲', cost: 3, type: 'fn', fn: x => x - Math.floor((2 + Math.floor(Math.random() * 6) + 1 + Math.floor(Math.random() * 6)) / 2),
+  { id: 'mediadadi', name: 'Media dei Dadi', emoji: '🎲', cost: 3, type: 'fn', fn: x => x - Math.floor(((1 + Math.floor(Math.random() * 6)) + (1 + Math.floor(Math.random() * 6))) / 2),
     desc: 'x → x − ⌊media di 2d6⌋ (1–6)', lesson: 'Due dadi, media: i risultati estremi (1 e 6) diventano rari, i centrali frequenti. È la legge dei grandi numeri in miniatura.',
     formal: 'Media di due uniformi discrete: tende alla distribuzione triangolare; E≈3,5, varianza minore.', unlock: null },
   { id: 'variabile', name: 'Variabile Casuale', emoji: '🎰', cost: 3, type: 'fn', fn: x => x - (1 + Math.floor(Math.random() * 10)),

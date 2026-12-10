@@ -59,28 +59,7 @@ export function createEnemy(typeKey, wave, mode) {
     slowFactor: 1,
     angle: 0,
     hitFlash: 0,
-    healPulse: 0,
-    /* Pharma */
-    kind: def.kind || '',
-    sprite: def.sprite || '',
-    sizeMul: def.sizeMul || 1,
-    spin: !!def.spin,
-    spinOffset: Math.random() * 6.28,
-    resist: def.resists ? Object.assign({}, def.resists) : {},
-    exposure: {},
-    adaptAt: def.adaptAt || 0,
-    aura: def.aura || null,
-    divide: def.divide ? { every: def.divide.every, max: def.divide.max } : null,
-    divideT: def.divide ? def.divide.every * (0.8 + Math.random() * 0.4) : 0,
-    gen: 0,
-    travel: 0,
-    germinate: def.germinate || null,
-    germinateAt: def.germinateAt || 0,
-    shed: def.shed || null,
-    shedT: def.shed ? def.shed.every : 0,
-    guard: 0,
-    vuln: 0,
-    zone: false
+    healPulse: 0
   };
 }
 
@@ -107,10 +86,6 @@ export function createTower(typeKey, x, y) {
     chains: def.chains || 0,
     slowFactor: def.slowFactor || 1,
     slowTime: def.slowTime || 0,
-    pharma: !!def.pharma,
-    drug: def.drug || null,
-    sprite: def.sprite || '',
-    zoneVuln: 0,
     level: 1,
     cooldown: 0,
     angle: -Math.PI / 2,

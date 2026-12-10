@@ -40,42 +40,71 @@ function maxActivityDuration(){
   return 4;
 }
 
-/* Avanza di uno slot. Al cambio giorno: stipendi, recupero, affitti, umori. */
-function advanceTime(){
+/* Avanza di uno slot. Al cambio giorno: stipendi, recupero, affitti, sponsor, umori. */
+function advanceTime(silent){
   G.slotIndex++;
+  let dayInfo = null;
   if (G.slotIndex > 3){
     G.slotIndex = 0;
     G.dayIndex++;
     if (G.dayIndex > 6){ G.dayIndex = 0; G.week++; }
-    dailySettle();
+    dayInfo = dailySettle(silent);
   }
   G.lastSeen = Date.now();
   autosave();
-  if (typeof UI !== 'undefined' && UI.refreshUI) UI.refreshUI();
+  if (!silent && typeof UI !== 'undefined' && UI.refreshUI) UI.refreshUI();
+  return dayInfo;
 }
 
-function dailySettle(){
+/* Salta rapidamente al prossimo slot in cui gli amici sono liberi! */
+function skipToFreeSlot(){
+  let guard = 0;
+  let totalDay = null;
+  while (guard < 4 && !G.friends.some(friendAvailable)){
+    const d = advanceTime(true);
+    if (d) totalDay = d;
+    guard++;
+  }
+  if (guard === 0) advanceTime(false);
+  else {
+    audio.click();
+    toast(`⏭️ Passato a ${slotLabel()}!`);
+    if (typeof UI !== 'undefined' && UI.refreshUI) UI.refreshUI();
+  }
+  return totalDay;
+}
+
+function dailySettle(silent){
+  let salary = 0;
+  const before = G.money;
   if (isWeekday()){
     economy.paySalaries();
+    salary = G.money - before;
   }
-  const recExtra = G.friends.reduce((s, f) => s + (hasPower(f, 'recover') ? (getCharacter(f.id).power.val || 0) : 0), 0);
+  const spEnergy = typeof sponsorBonus === 'function' ? sponsorBonus('dailyEnergy') : 0;
+  const recExtra = spEnergy + G.friends.reduce((s, f) => s + (hasPower(f, 'recover') ? (getCharacter(f.id).power.val || 0) : 0), 0);
   for (const f of G.friends){
     charRecoverEnergy(f, recExtra);
     charDriftMood(f);
   }
+  let rent = 0;
   for (const h of G.houses){
     const def = getHouse(h.id);
     if (def){
       const inc = Math.round(houseValue(h, def) * BALANCE.passivePerHouse);
       if (inc > 0){
         G.money += inc;
-        toast(`🏡 Affitto dalla ${def.name}: +€${inc}`);
+        rent += inc;
+        if (!silent) toast(`🏡 Affitto dalla ${def.name}: +€${inc}`);
       }
     }
   }
+  const sponsorPaid = economy.paySponsors ? economy.paySponsors() : 0;
+  if (sponsorPaid > 0 && !silent) toast(`🤝 Incasso Sponsor: +€${fmt(sponsorPaid)}`);
   tickFriendships();
   checkMissions();
   autosave();
+  return { salary, rent, sponsorPaid };
 }
 
 function charRecoverEnergy(f, extra){

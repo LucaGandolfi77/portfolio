@@ -1,33 +1,8 @@
 /* Rendering Canvas: tutto in coordinate logiche 960x600 */
 
-import { VIEW_W, VIEW_H, PATH, PATH_WIDTH, PATH_LENGTH, TOWERS, PHARMA_MAPS } from './config.js';
+import { VIEW_W, VIEW_H, PATH, PATH_WIDTH, TOWERS } from './config.js';
 import { state } from './state.js';
 import { canPlace } from './entities.js';
-import { SPRITE_NAMES, ATLAS, DRUG_COLORS } from './pharma-data.js';
-
-/* ---------------- Atlante sprite Pharma (modellato e renderizzato con Blender) ---------------- */
-
-const atlas = new Image();
-let atlasReady = false;
-atlas.onload = () => { atlasReady = true; };
-atlas.src = ATLAS.src;
-
-function drawSprite(ctx, name, cx, cy, size, rotation) {
-  const idx = SPRITE_NAMES.indexOf(name);
-  if (idx < 0 || !atlasReady) return false;
-  const sx = (idx % ATLAS.cols) * ATLAS.cell;
-  const sy = Math.floor(idx / ATLAS.cols) * ATLAS.cell;
-  if (rotation) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rotation);
-    ctx.drawImage(atlas, sx, sy, ATLAS.cell, ATLAS.cell, -size / 2, -size / 2, size, size);
-    ctx.restore();
-  } else {
-    ctx.drawImage(atlas, sx, sy, ATLAS.cell, ATLAS.cell, cx - size / 2, cy - size / 2, size, size);
-  }
-  return true;
-}
 
 let dpr = 1;
 
@@ -51,197 +26,6 @@ function rr(ctx, x, y, w, h, r) {
     ctx.arcTo(x, y + h, x, y, radius);
     ctx.arcTo(x, y, x + w, y, radius);
     ctx.closePath();
-  }
-}
-
-
-/* ---------------- Sfondo Pharma: tessuto e vaso, disegnati una volta per mappa ---------------- */
-
-let bgCache = null;
-let bgKey = '';
-let pathCum = null;
-let pathCumFor = null;
-
-function seeded(seed) {
-  let x = seed >>> 0;
-  return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
-}
-
-function buildPharmaBackground() {
-  const map = PHARMA_MAPS[state.mapId];
-  const c = document.createElement('canvas');
-  c.width = Math.round(VIEW_W * dpr);
-  c.height = Math.round(VIEW_H * dpr);
-  const g = c.getContext('2d');
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const grad = g.createLinearGradient(0, 0, VIEW_W, VIEW_H);
-  grad.addColorStop(0, map.tissue[0]);
-  grad.addColorStop(0.5, map.tissue[1]);
-  grad.addColorStop(1, map.tissue[2]);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, VIEW_W, VIEW_H);
-
-  /* Cellule del tessuto: cerchi tenui con nucleo */
-  const rnd = seeded(map.id.charCodeAt(0) * 977);
-  for (let i = 0; i < 110; i++) {
-    const x = rnd() * VIEW_W, y = rnd() * VIEW_H, r = 14 + rnd() * 34;
-    g.fillStyle = 'rgba(255,255,255,' + (0.012 + rnd() * 0.022).toFixed(3) + ')';
-    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.03)';
-    g.lineWidth = 1.5;
-    g.stroke();
-    g.fillStyle = 'rgba(0,0,0,0.12)';
-    g.beginPath(); g.arc(x + r * 0.1, y - r * 0.1, r * 0.32, 0, Math.PI * 2); g.fill();
-  }
-  const glow = g.createRadialGradient(VIEW_W * 0.5, VIEW_H * 0.45, 20, VIEW_W * 0.5, VIEW_H * 0.45, VIEW_W * 0.6);
-  glow.addColorStop(0, map.glow);
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = glow;
-  g.fillRect(0, 0, VIEW_W, VIEW_H);
-
-  /* Vaso: parete, lume interno */
-  const trace = () => {
-    g.beginPath();
-    g.moveTo(PATH[0].x, PATH[0].y);
-    for (let i = 1; i < PATH.length; i++) g.lineTo(PATH[i].x, PATH[i].y);
-  };
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-  trace(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = PATH_WIDTH + 26; g.stroke();
-  trace(); g.strokeStyle = map.wall; g.lineWidth = PATH_WIDTH + 12; g.stroke();
-  trace(); g.strokeStyle = map.lumen; g.lineWidth = PATH_WIDTH + 4; g.stroke();
-  trace(); g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = PATH_WIDTH - 12; g.stroke();
-  return c;
-}
-
-function pathPoint(dist) {
-  if (pathCumFor !== PATH) {
-    pathCum = [0];
-    for (let i = 1; i < PATH.length; i++) {
-      pathCum.push(pathCum[i - 1] + Math.hypot(PATH[i].x - PATH[i - 1].x, PATH[i].y - PATH[i - 1].y));
-    }
-    pathCumFor = PATH;
-  }
-  const total = pathCum[pathCum.length - 1];
-  let d = ((dist % total) + total) % total;
-  let i = 1;
-  while (i < pathCum.length - 1 && pathCum[i] < d) i++;
-  const seg = pathCum[i] - pathCum[i - 1] || 1;
-  const t = (d - pathCum[i - 1]) / seg;
-  return {
-    x: PATH[i - 1].x + (PATH[i].x - PATH[i - 1].x) * t,
-    y: PATH[i - 1].y + (PATH[i].y - PATH[i - 1].y) * t,
-    a: Math.atan2(PATH[i].y - PATH[i - 1].y, PATH[i].x - PATH[i - 1].x)
-  };
-}
-
-function drawPharmaBackground(ctx, time) {
-  const key = state.mapId + '|' + dpr;
-  if (bgKey !== key) { bgCache = buildPharmaBackground(); bgKey = key; }
-  ctx.drawImage(bgCache, 0, 0, VIEW_W, VIEW_H);
-
-  /* Globuli rossi che scorrono lungo il vaso (decorazione, nessun costo di gioco) */
-  const total = PATH_LENGTH || 1;
-  ctx.globalAlpha = 0.5;
-  for (let i = 0; i < 14; i++) {
-    const p = pathPoint(time * 0.012 + i * total / 14);
-    const off = ((i * 37) % 21 - 10);
-    const px = p.x - Math.sin(p.a) * off;
-    const py = p.y + Math.cos(p.a) * off;
-    drawSprite(ctx, 'd_rbc', px, py, 22, time * 0.0007 + i);
-  }
-  ctx.globalAlpha = 1;
-
-  /* Entrata e uscita */
-  const start = PATH[0];
-  const end = PATH[PATH.length - 1];
-  ctx.fillStyle = 'rgba(248,113,113,0.9)';
-  ctx.beginPath(); ctx.arc(Math.max(14, start.x + 8), start.y, 7, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(74,222,128,0.9)';
-  ctx.beginPath(); ctx.arc(Math.min(VIEW_W - 14, end.x - 8), Math.min(VIEW_H - 14, end.y), 7, 0, Math.PI * 2); ctx.fill();
-}
-
-function drawPharmaTower(ctx, tower, time) {
-  const size = 62 + Math.min(tower.level, 8) * 0.9;
-  ctx.save();
-  if (tower.kind === 'zone') {
-    const pulse = 0.5 + 0.5 * Math.sin(time * 0.003 + tower.x);
-    const g = ctx.createRadialGradient(tower.x, tower.y, 10, tower.x, tower.y, tower.range);
-    g.addColorStop(0, 'rgba(192,132,252,0.20)');
-    g.addColorStop(1, 'rgba(192,132,252,0.03)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(tower.x, tower.y, tower.range, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(216,180,254,' + (0.25 + pulse * 0.25).toFixed(2) + ')';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 8]);
-    ctx.lineDashOffset = -time * 0.02;
-    ctx.beginPath(); ctx.arc(tower.x, tower.y, tower.range, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  if (tower.flash > 0) {
-    ctx.fillStyle = tower.color;
-    ctx.globalAlpha = Math.min(0.35, tower.flash / 300);
-    ctx.beginPath(); ctx.arc(tower.x, tower.y, 28, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-  const drawn = drawSprite(ctx, tower.sprite, tower.x, tower.y - size * 0.13, size, 0);
-  if (!drawn) {
-    ctx.fillStyle = tower.color;
-    ctx.beginPath(); ctx.arc(tower.x, tower.y, 16, 0, Math.PI * 2); ctx.fill();
-  }
-  /* Indicatore di mira */
-  if (tower.kind !== 'zone') {
-    ctx.translate(tower.x, tower.y);
-    ctx.rotate(tower.angle);
-    ctx.fillStyle = tower.color;
-    ctx.beginPath();
-    ctx.moveTo(25, 0); ctx.lineTo(19, -4); ctx.lineTo(19, 4); ctx.closePath();
-    ctx.fill();
-    ctx.rotate(-tower.angle);
-    ctx.translate(-tower.x, -tower.y);
-  }
-  const pips = Math.min(tower.level, 8);
-  for (let i = 0; i < pips; i++) {
-    ctx.fillStyle = '#fde68a';
-    ctx.fillRect(tower.x - 15 + i * 4, tower.y + 22, 2.6, 2.6);
-  }
-  ctx.restore();
-}
-
-function drawPharmaEnemy(ctx, e, time) {
-  const size = e.radius * 4.2 * (e.sizeMul || 1);
-  const rot = e.spin ? time * 0.0013 + e.spinOffset : e.angle + Math.sin(time * 0.006 + e.spinOffset) * 0.12;
-
-  if (e.vuln > 0 || e.zone) {
-    ctx.strokeStyle = 'rgba(232,121,249,0.65)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 5, 0, Math.PI * 2); ctx.stroke();
-  }
-  if (e.guard > 0) {
-    ctx.strokeStyle = 'rgba(251,191,36,0.55)';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 9, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  if (e.hitFlash > 0) {
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 2, 0, Math.PI * 2); ctx.fill();
-  }
-  if (!drawSprite(ctx, e.sprite, e.x, e.y, size, rot)) {
-    ctx.fillStyle = e.color;
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2); ctx.fill();
-  }
-  /* Resistenze acquisite: puntini colorati per classe di farmaco */
-  let n = 0;
-  for (const drug in e.resist) {
-    if (!e.resist[drug]) continue;
-    ctx.fillStyle = DRUG_COLORS[drug];
-    ctx.beginPath();
-    ctx.arc(e.x - 6 + n * 7, e.y + e.radius + 5, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    n++;
   }
 }
 
@@ -327,7 +111,6 @@ function drawPath(ctx, time) {
 }
 
 function drawTower(ctx, tower, time) {
-  if (tower.pharma) { drawPharmaTower(ctx, tower, time); return; }
   const def = TOWERS[tower.type];
   const size = 17 + tower.level * 0.5;
 
@@ -444,8 +227,7 @@ function drawEnemy(ctx, e, time) {
     ctx.stroke();
   }
 
-  if (e.sprite) drawPharmaEnemy(ctx, e, time);
-  else drawEnemyShape(ctx, e);
+  drawEnemyShape(ctx, e);
 
   if (e.shield > 0) {
     ctx.strokeStyle = 'rgba(147,197,253,0.85)';
@@ -489,12 +271,8 @@ export function draw(ctx, time) {
     ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake);
   }
 
-  if (s.modeConfig.theme === 'pharma') {
-    drawPharmaBackground(ctx, time);
-  } else {
-    drawBackground(ctx, time);
-    drawPath(ctx, time);
-  }
+  drawBackground(ctx, time);
+  drawPath(ctx, time);
 
   /* Portata torre selezionata */
   if (s.selectedTower) {

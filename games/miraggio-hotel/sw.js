@@ -16,6 +16,10 @@ var CORE = [
   './',
   './index.html',
   './js/data.js',
+  './js/gfx.js',
+  './js/audio.js',
+  './js/story-data.js',
+  './js/story.js',
   './js/core.js',
   './manifest.webmanifest',
   './icon.svg'

@@ -21,7 +21,7 @@ def setup_eevee(samples=16, transparent=True):
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs["Color"].default_value = (0.38, 0.42, 0.52, 1.0)
+        bg.inputs["Color"].default_value = (0.42, 0.46, 0.56, 1.0)
         bg.inputs["Strength"].default_value = 0.85
     return scene
 
@@ -31,7 +31,6 @@ def hex_to_rgba(hex_str, alpha=1.0):
     r = int(h[0:2], 16) / 255.0
     g = int(h[2:4], 16) / 255.0
     b = int(h[4:6], 16) / 255.0
-    # sRGB to linear approximation for Blender shader
     return (r ** 2.2, g ** 2.2, b ** 2.2, alpha)
 
 
@@ -49,6 +48,83 @@ def make_mat(name, hex_color, roughness=0.45, metallic=0.0, emission=0.0, alpha=
     if alpha < 1.0:
         bsdf.inputs["Alpha"].default_value = alpha
     return mat
+
+
+def make_toon_mat(name, hex_color, emission=0.0, metallic=0.0):
+    """Vibrant stepped cel-shading material in Blender EEVEE for Guilty Gear / Smash Brawl readability."""
+    if emission > 0.35 or metallic > 0.5:
+        return make_mat(name, hex_color, roughness=0.22, metallic=metallic, emission=emission)
+
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    emit_out = nt.nodes.new("ShaderNodeEmission")
+    diff = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    s2rgb = nt.nodes.new("ShaderNodeShaderToRGB")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = 'RGBA'
+    mix.blend_type = 'MULTIPLY'
+    mix.inputs["Factor"].default_value = 1.0
+
+    rgba = hex_to_rgba(hex_color, 1.0)
+    # Slightly darker shadow band, crisp midtone, bright highlight band
+    ramp.color_ramp.interpolation = 'CONSTANT'
+    e0 = ramp.color_ramp.elements[0]
+    e0.position = 0.0
+    e0.color = (0.48, 0.46, 0.56, 1.0)
+    e1 = ramp.color_ramp.elements[1]
+    e1.position = 0.34
+    e1.color = (0.95, 0.95, 0.98, 1.0)
+    e2 = ramp.color_ramp.elements.new(0.76)
+    e2.color = (1.28, 1.25, 1.22, 1.0)
+
+    diff.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    mix.inputs[6].default_value = rgba  # A
+    emit_out.inputs["Strength"].default_value = 1.05 + emission
+
+    nt.links.new(diff.outputs["BSDF"], s2rgb.inputs["Shader"])
+    nt.links.new(s2rgb.outputs["Color"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], mix.inputs[7])  # B
+    nt.links.new(mix.outputs[2], emit_out.inputs["Color"])
+    nt.links.new(emit_out.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
+
+def get_outline_mat():
+    mat = bpy.data.materials.get("InkOutline")
+    if mat:
+        return mat
+    mat = bpy.data.materials.new(name="InkOutline")
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (0.012, 0.014, 0.025, 1.0)
+    em.inputs["Strength"].default_value = 1.0
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
+
+def add_ink_outline(obj, thickness=0.026):
+    """Inverted-hull 3D ink outline using backface-culled flipped Solidify modifier."""
+    if obj.type != 'MESH':
+        return
+    outline_mat = get_outline_mat()
+    if len(obj.data.materials) == 0:
+        return
+    obj.data.materials.append(outline_mat)
+    mod = obj.modifiers.new(name="InkOutline", type='SOLIDIFY')
+    mod.thickness = thickness
+    mod.offset = 1.0
+    mod.use_flip_normals = True
+    mod.material_offset = 1
+    mod.use_rim = False
 
 
 def add_three_point_lights(key_energy=450.0, fill_energy=220.0, rim_energy=350.0, rim_color=(0.75, 0.9, 1.0)):
@@ -117,15 +193,18 @@ def save_rgba_array(arr, out_path):
     bpy.data.images.remove(out_img)
 
 
-def pack_grid(frames, cols=4, rows=4):
+def pack_grid(frames, cols=5, rows=4):
     """Pack list of (h, w, 4) float32 RGBA arrays into a grid (row 0 at top in image coords)."""
     fh, fw, _ = frames[0].shape
     sheet = np.zeros((rows * fh, cols * fw, 4), dtype=np.float32)
     for idx, frame in enumerate(frames):
         r = idx // cols
         c = idx % cols
-        # Blender image origin is bottom-left, so row 0 goes to top: (rows - 1 - r)
         y0 = (rows - 1 - r) * fh
         x0 = c * fw
         sheet[y0:y0 + fh, x0:x0 + fw, :] = frame
     return sheet
+
+
+def pack_strip(frames):
+    return pack_grid(frames, cols=len(frames), rows=1)

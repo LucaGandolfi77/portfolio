@@ -6,12 +6,12 @@ var DATA_EN = (function () {
     {
       id: "kotelnitch",
       title: "The Train to Kotelnitch",
-      book: "My Life as a Russian Novel",
+      book: "Life: A Novel",
       year: 2007,
       subtitle: "The buried origins",
       color: "#8b5e3c",
       narrative: [
-        "Paris, 2001. Emmanuel Carrère boards a night train in Russia, heading toward a forgotten town called Kotelnitch. He sleeps in a berth, watches the landscapes pass in the darkness.",
+        "Paris, 2001. Emmanuel Carrère boards a night train in Russia, heading toward a forgotten town called Kotelnitch. He sleeps in a berth, makes love to his wife, watches the landscapes pass in the darkness.",
         "But the real journey is not geographic. It is into the past. Emmanuel's mother, Hélène Carrère d'Encausse, is one of France's greatest historians, perpetual secretary of the Académie française. She spent her life studying the Russian Empire. But one thing she never told: her own origins.",
         "Emmanuel's grandfather was a Georgian prince. In Paris in the twenties he drove a taxi, and on his taxi he read philosophy. When people asked if he was free, he said no, because he had to finish the chapter.",
         "In September 1944, arrested by men with machine guns, the grandfather got into a Citroën and was never seen again. The family erased everything. The Russian surname was francized. The origins were buried under decades of silence.",
@@ -19,13 +19,13 @@ var DATA_EN = (function () {
       ],
       quote: {
         text: "My grandfather was a true Russian intellectual, who felt superbly above daily realities. For him, reading a book was like arguing with the author. He approved of him or insulted him, filling the margins with feverish annotations.",
-        source: "My Life as a Russian Novel",
+        source: "Life: A Novel",
         page: "p. 41"
       },
       minigame: {
         type: "puzzle",
         title: "The torn photo",
-        description: "Slide the tiles next to the empty space to rebuild the family photo.",
+        description: "Reassemble the family photo: tap two tiles to swap them.",
         rows: 3,
         cols: 3
       }
@@ -45,7 +45,7 @@ var DATA_EN = (function () {
         "Carrère wrote this novel at twenty-eight, and put into it the deepest fear of every writer: the possibility that one's perception of the world is an illusion."
       ],
       quote: {
-        text: "What would you think if I shaved off my moustache? Agnès, who was flipping through a magazine on the sofa, gave a light laugh, then replied: \"That would be a good idea.\"",
+        text: "\"What would you think if I shaved off my moustache?\" Agnès, who was flipping through a magazine on the sofa, gave a light laugh, then replied: \"That would be a good idea.\"",
         source: "The Moustache",
         page: "p. 11"
       },
@@ -58,8 +58,8 @@ var DATA_EN = (function () {
     },
     {
       id: "dick",
-      title: "I Am Alive and You Are Dead",
-      book: "I Am Alive and You Are Dead",
+      title: "I Am Alive, You Are Dead",
+      book: "I Am Alive, You Are Dead",
       year: 1993,
       subtitle: "Reality and fiction",
       color: "#4a3f6b",
@@ -68,12 +68,12 @@ var DATA_EN = (function () {
         "For a year, Carrère lived in Dick's universe: his visions, his obsessions, his certainty of being a man-computer in a world controlled by invisible forces. He read everything, studied everything, breathed every page.",
         "But in the middle of that work, something strange happens: Dick's life and Carrère's begin to overlap. Both write about hidden truths. Both try to understand what is real.",
         "The phrase that opens the book is a warning: \"I am alive, you are dead.\" It is what Dick believed he was telling his readers, but it could be the voice of every writer who ventures into the dangerous territories of truth.",
-        "Carrère said that this book is the door through which he entered the way of writing that would make him famous: the gray zone between fiction and reality."
+        "Carrère said of this book that it is the door through which he entered the way of writing that would make him famous: the gray zone between fiction and reality."
       ],
       quote: {
-        text: "Many claim to remember a past life, but I claim to remember a very different present one.",
-        source: "Philip K. Dick, Metz speech (24 September 1977) — epigraph of I Am Alive and You Are Dead",
-        page: ""
+        text: "Like him, both I and Philip Dick adhered to a faith or had a mystical crisis. The mystery is that the starting point is this: to witness a faith and write about it.",
+        source: "The Kingdom (Repubblica interview)",
+        page: "March 16, 2015"
       },
       minigame: {
         type: "swipe",
@@ -82,9 +82,9 @@ var DATA_EN = (function () {
         cards: [
           { text: "Carrère lived with the Romand family on the day of the murder", real: false },
           { text: "Philip K. Dick believed he was being monitored by the FBI", real: true },
-          { text: "Carrère was writing Dick's biography when the Romand case broke", real: true },
+          { text: "Carrère finished the book on Dick the day before reading about the Romand case", real: true },
           { text: "Carrère's grandfather was a doctor in Russia", real: false },
-          { text: "Carrère's mother was perpetual secretary of the Académie française", real: true },
+          { text: "Carrère's mother was secretary of the Académie française", real: true },
           { text: "Dick wrote A Scanner Darkly inspired by Carrère", real: false },
           { text: "Carrère wrote The Moustache inspired by Dick", real: false },
           { text: "Philip K. Dick died in 1982", real: true }
@@ -101,7 +101,7 @@ var DATA_EN = (function () {
       narrative: [
         "On the morning of January 9, 1993, Jean-Claude Romand kills his wife, his children, his parents, then tries to kill himself. The investigation reveals that he was never a doctor. He was nothing. He had been lying for eighteen years, and that lie covered nothing.",
         "Carrère reads the news on Wednesday, in Libération. The Saturday before he was at a meeting at his son's kindergarten with his son Gabriel, five years old — the same age as Antoine Romand, the son that Romand killed before lunch at his in-laws'.",
-        "For years, Carrère is obsessed with this story. He goes to Prévessin-Moëns, in France near Geneva, where Romand lived. He sits in court. He writes him a letter. Romand replies.",
+        "For years, Carrère is obsessed with this story. He goes to Process, in Switzerland, where Romand lived. He sits in court. He writes him a letter. Romand replies.",
         "In the letter, Carrère writes: \"I wish to make you understand that what drives me toward you is not unhealthy curiosity or the taste for the sensational. In my eyes, what you did is not the act of a common criminal, nor of a madman, but of a man pushed to extremes by forces he cannot control.\"",
         "And then the final phrase: \"I thought that writing this story could only be a crime or a prayer.\" Because telling such a terrible life is an act of compassion — or of violence? Carrère chooses compassion."
       ],
@@ -134,8 +134,8 @@ var DATA_EN = (function () {
       color: "#5c7a5c",
       narrative: [
         "\"At a certain period of my life I was a Christian.\" So Carrère opens The Kingdom. It is not a declaration of faith. It is a declaration of curiosity.",
-        "For years, Carrère studied the origins of Christianity. Not to convert anyone. To understand how a small Jewish sect became the world's most widespread religion.",
-        "The answer, according to Carrère, is one: literature. The Gospels are not legal documents. They are stories. Luke, the physician, wrote not doctrine but narrative. He transformed an experience of faith into an immortal tale.",
+        "For years, Carrère studied the origins of Christianity. Not to convert anyone. To understand how a small Jewish sect became the world's greatest religion.",
+        "The answer, according to Carrère, is one: literature. The Gospels are not legal documents. They are stories. Luke, the Macedonian doctor, wrote not doctrine but narrative. He transformed an experience of faith into an immortal tale.",
         "And then there is Emmanuel's mother. In the Repubblica interview, Carrère said: \"My mother knew that this dimension existed. This inner kingdom is the only truly desirable one, the treasure for which the Gospel advises giving up all riches.\"",
         "The Kingdom is not a book about the Church. It is a book about the power of stories: how we can believe, or not believe, and yet be transformed by what we read."
       ],
@@ -149,27 +149,25 @@ var DATA_EN = (function () {
         title: "The fragments of the Gospel",
         description: "Drag the fragments in the right order to reconstruct Luke's opening.",
         fragments: [
-          "Since many have undertaken",
-          "to set down an orderly account",
-          "of the events that have been fulfilled among us,",
+          "Since many have undertaken to compile",
+          "a narrative of the events",
+          "that have been fulfilled among us,",
           "just as they were handed on to us",
-          "by those who from the beginning",
-          "were eyewitnesses and servants of the word,",
-          "I too decided,",
-          "after investigating everything carefully",
-          "from the very first,",
-          "to write an orderly account for you,",
-          "most excellent Theophilus,",
-          "so that you may know the truth",
-          "concerning the things",
-          "about which you have been instructed."
+          "by those who were eyewitnesses",
+          "and ministers of the word,",
+          "I too have decided, after investigating",
+          "everything carefully",
+          "for you, most excellent Theophilus,",
+          "to write an orderly account",
+          "so that you may know the certainty",
+          "of the things you have been taught."
         ]
       }
     },
     {
       id: "vite",
-      title: "Lives Other Than My Own",
-      book: "Lives Other Than My Own",
+      title: "Lives That Are Not Mine",
+      book: "Lives That Are Not Mine",
       year: 2009,
       subtitle: "The emotional heart",
       color: "#3a5c6b",
@@ -177,13 +175,12 @@ var DATA_EN = (function () {
         "The night before the wave, Emmanuel and Hélène talked about separating. It wasn't complicated: they didn't live under the same roof, they had no children in common, they could even imagine staying friends. But it was sad.",
         "They were in Sri Lanka, on vacation. In the days before, Emmanuel had written in his notebook: \"She is precious to me. So precious. I would like her to be old one day, her flesh old and flabby, and to continue loving her.\"",
         "On December 26, 2004, the wave arrives. Emmanuel and Hélène survive. Their friends Jérôme and Delphine lose Juliette, their four-year-old daughter.",
-        "Then there is Juliette. Juliette is Hélène's sister: thirty-three years old, a judge at the Vienne court, Patrice's wife and mother of three little girls. A few months after the tsunami, cancer takes her away.",
-        "Beside her is Étienne, her colleague and best friend, a judge too and marked by cancer too. It is Étienne who tells Carrère about Juliette's life, her work against over-indebtedness, her fight. And from that story this book was born.",
-        "Carrère tells these lives that are not his with a moving slowness. He does not judge, he does not explain. He observes. And in observing, he loves."
+        "And then there is Étienne. Étienne was Hélène's sister. She was thirty-three, a judge, fighting a case against human trafficking. In the same period, she was diagnosed with a tumor. She died a few months after the wave.",
+        "Carrère tells these lives that are not his with a slowness that brings tears. He does not judge, he does not explain. He observes. And in observing, he loves."
       ],
       quote: {
         text: "She is precious to me. So precious. I would like her to be old one day, her flesh old and flabby, and to continue loving her.",
-        source: "Lives Other Than My Own",
+        source: "Lives That Are Not Mine",
         page: "p. 12"
       },
       minigame: {
@@ -225,7 +222,7 @@ var DATA_EN = (function () {
     {
       id: "v13",
       title: "V13",
-      book: "V13: Chronicle of a Trial",
+      book: "V13",
       year: 2022,
       subtitle: "Listening as civilization",
       color: "#4a3a5c",

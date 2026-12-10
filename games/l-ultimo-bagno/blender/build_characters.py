@@ -203,6 +203,108 @@ def build_char_head(target):
 
 
 # ---------------------------------------------------------------------------
+# 1b. Sculpted Hair Models (anatomical hairline: high forehead, clear eyes!)
+# ---------------------------------------------------------------------------
+def _bm_sculpted_hair(back_drop=-0.08, crown_lift=0.238, segs=20, rings=7):
+    """Build a contoured hair shell whose front hairline stays high above the
+    eyebrows (y >= 0.135 at +Z) while wrapping cleanly around temples & nape."""
+    bm = bmesh.new()
+    # Profile of head outer radius + ~0.018 hair thickness
+    ring_verts = []
+    for r_idx in range(rings):
+        t = r_idx / (rings - 1)  # 0 = hairline bottom edge, 1 = near top crown
+        ring = []
+        for s in range(segs):
+            a = 2.0 * math.pi * s / segs
+            cx, cz = math.cos(a), math.sin(a)  # cz = +1 is front (+Z), -1 is back (-Z)
+            # Anatomical hairline height at t = 0:
+            # Front (+Z): y = 0.138 (well above brows at 0.082 & eyes at 0.030)
+            # Sides (X):  y = 0.045 (just above ears)
+            # Back (-Z):  y = back_drop (-0.08 nape)
+            front_w = max(0.0, cz)
+            back_w = max(0.0, -cz)
+            y_bot = 0.045 + front_w * 0.095 + back_w * (back_drop - 0.045)
+            # Subtle natural side-part wave on the forehead
+            if cz > 0.3:
+                y_bot += 0.014 * math.sin(cx * 3.0 + 0.6) * front_w
+
+            y = y_bot + (crown_lift - y_bot) * (t ** 0.82)
+            # Radial envelope matching char_head.glb + hair volume (~0.022)
+            # Smooth dome curve peaking around y = 0.04..0.11 and closing at crown_lift
+            u = max(-1.0, min(1.0, (y - 0.03) / (crown_lift - 0.03)))
+            rad_factor = math.sqrt(max(0.02, 1.0 - max(0.0, u) ** 2.1))
+            if y < 0.03:
+                # Taper gently toward nape below ear level
+                rad_factor *= max(0.72, 1.0 + (y - 0.03) * 1.4)
+
+            rx = 0.222 * rad_factor
+            rz = 0.228 * rad_factor
+            # Slightly fuller volume at top/back, sleeker at front hairline
+            z_shift = -0.012 - (1.0 - t) * 0.004
+            x = cx * rx
+            z = cz * rz + z_shift
+            ring.append(bm.verts.new(G(x, y, z)))
+        ring_verts.append(ring)
+
+    for r_idx in range(rings - 1):
+        r1, r2 = ring_verts[r_idx], ring_verts[r_idx + 1]
+        for s in range(segs):
+            ns = (s + 1) % segs
+            bm.faces.new((r1[s], r1[ns], r2[ns], r2[s]))
+
+    # Cap top crown cleanly
+    top_center = bm.verts.new(G(0.0, crown_lift + 0.008, -0.012))
+    top_ring = ring_verts[-1]
+    for s in range(segs):
+        ns = (s + 1) % segs
+        bm.faces.new((top_ring[s], top_ring[ns], top_center))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def build_hair_short(target):
+    reset()
+    hair = mat("mat_hair", "#2b2420", rough=0.92, metal=0.0)
+    make_mesh("hair_cap", _bm_sculpted_hair(back_drop=-0.075, crown_lift=0.242), hair, smooth=True)
+    # Subtle sculpted sideburns just in front of ears (never near eyes)
+    for s in (-1, 1):
+        make_mesh(
+            f"sideburn_{s}",
+            bm_box(0.028, 0.075, 0.042, bevel=0.008),
+            hair,
+            loc=(s * 0.205, 0.025, 0.055),
+            smooth=True,
+        )
+    export_glb(target)
+
+
+def build_hair_bun(target):
+    reset()
+    hair = mat("mat_hair", "#2e2620", rough=0.90, metal=0.0)
+    make_mesh("hair_cap", _bm_sculpted_hair(back_drop=-0.055, crown_lift=0.238), hair, smooth=True)
+    make_mesh("hair_bun", bm_sphere(0.088, 0.082, 0.088, 12, 8), hair, loc=(0, 0.115, -0.235), smooth=True)
+    export_glb(target)
+
+
+def build_hair_long(target):
+    reset()
+    hair = mat("mat_hair", "#3a2e25", rough=0.92, metal=0.0)
+    make_mesh("hair_cap", _bm_sculpted_hair(back_drop=-0.11, crown_lift=0.240), hair, smooth=True)
+    # Flowing sculpted back hair volume behind shoulders/ears (clear of face)
+    make_mesh("hair_back", bm_sphere(0.185, 0.22, 0.115, 12, 8), hair, loc=(0, -0.10, -0.155), smooth=True)
+    for s in (-1, 1):
+        make_mesh(
+            f"hair_lock_{s}",
+            bm_sphere(0.055, 0.18, 0.065, 8, 6),
+            hair,
+            loc=(s * 0.175, -0.075, -0.065),
+            smooth=True,
+        )
+    export_glb(target)
+
+
+# ---------------------------------------------------------------------------
 # 2. Tailored Jacket Torso (y=0 at pelvis -> y=0.62 at neck)
 # ---------------------------------------------------------------------------
 def build_char_torso_jacket(target):
@@ -482,6 +584,9 @@ def main():
     os.makedirs(dest, exist_ok=True)
     builders = [
         ("char_head.glb", build_char_head),
+        ("char_hair_short.glb", build_hair_short),
+        ("char_hair_bun.glb", build_hair_bun),
+        ("char_hair_long.glb", build_hair_long),
         ("char_torso_jacket.glb", build_char_torso_jacket),
         ("char_torso_coat.glb", build_char_torso_coat),
         ("char_torso_dress.glb", build_char_torso_dress),

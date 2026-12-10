@@ -1,0 +1,41 @@
+{
+  "about": "Every model the game can load. Each id has a procedural fallback in src/engine/fallbacks.js, so a missing or broken .glb never stops the game. Replace a file (same name) or drop a .glb on the page to hot-swap it. Built by blender/*.py, checked by scripts/budgets.mjs.",
+  "models": {
+    "khopesh_gold":          { "path": "weapons/khopesh_gold.glb",           "category": "weapons",      "tris": 900 },
+    "ankh_buckler":          { "path": "weapons/ankh_buckler.glb",           "category": "weapons",      "tris": 1200 },
+    "papyrus_book":          { "path": "weapons/papyrus_book.glb",           "category": "weapons",      "tris": 700 },
+    "glaive_waset":          { "path": "weapons/glaive_waset.glb",           "category": "weapons",      "tris": 900 },
+    "bow_sekhmet":           { "path": "weapons/bow_sekhmet.glb",            "category": "weapons",      "tris": 900 },
+
+    "jackal_sentinel":       { "path": "enemies/jackal_sentinel.glb",        "category": "enemies",      "tris": 2400 },
+    "apep_serpent":          { "path": "enemies/apep_serpent.glb",           "category": "enemies",      "tris": 4200 },
+    "anubis_guardian":       { "path": "enemies/anubis_guardian.glb",        "category": "enemies",      "tris": 2800 },
+    "ushabti_warden":        { "path": "enemies/ushabti_warden.glb",         "category": "enemies",      "tris": 2000 },
+    "wandering_shade":       { "path": "enemies/wandering_shade.glb",        "category": "enemies",      "tris": 1200 },
+    "ammit_herald":          { "path": "enemies/ammit_herald.glb",           "category": "enemies",      "tris": 5000 },
+    "ulyses_pillar":         { "path": "enemies/ulyses_pillar.glb",          "category": "enemies",      "tris": 4000 },
+
+    "ba_player":             { "path": "npcs/ba_player.glb",                 "category": "npcs",         "tris": 3500 },
+    "behemoth_cat":          { "path": "npcs/behemoth_cat.glb",              "category": "npcs",         "tris": 4500 },
+    "kharon_skiff":          { "path": "npcs/kharon_skiff.glb",              "category": "npcs",         "tris": 3500 },
+    "minos_judge":           { "path": "npcs/minos_judge.glb",               "category": "npcs",         "tris": 3500 },
+    "lovers_scribes":        { "path": "npcs/lovers_scribes.glb",            "category": "npcs",         "tris": 3000 },
+    "farinata_sarcophagus":  { "path": "npcs/farinata_sarcophagus.glb",      "category": "npcs",         "tris": 2500 },
+    "ugonebu_tomb":          { "path": "npcs/ugonebu_tomb.glb",              "category": "npcs",         "tris": 2500 },
+    "osiris_throne":         { "path": "npcs/osiris_throne.glb",             "category": "npcs",         "tris": 4500 },
+    "ra_barque":             { "path": "npcs/ra_barque.glb",                 "category": "npcs",         "tris": 3200 },
+
+    "solar_brazier":         { "path": "architecture/solar_brazier.glb",     "category": "architecture", "tris": 1200 },
+    "column_lotus":          { "path": "architecture/column_lotus.glb",      "category": "architecture", "tris": 1400 },
+    "column_broken":         { "path": "architecture/column_broken.glb",     "category": "architecture", "tris": 600 },
+    "obelisk":               { "path": "architecture/obelisk.glb",           "category": "architecture", "tris": 900 },
+    "gate_pylon":            { "path": "architecture/gate_pylon.glb",        "category": "architecture", "tris": 2400 },
+    "wall_block":            { "path": "architecture/wall_block.glb",        "category": "architecture", "tris": 200 },
+    "confession_altar":      { "path": "architecture/confession_altar.glb",  "category": "architecture", "tris": 700 },
+    "golden_scales":         { "path": "architecture/golden_scales.glb",     "category": "architecture", "tris": 3000 },
+    "canopic_jar":           { "path": "architecture/canopic_jar.glb",       "category": "architecture", "tris": 500 },
+    "heart_scarab":          { "path": "architecture/heart_scarab.glb",      "category": "architecture", "tris": 500 },
+    "palm_tree":             { "path": "architecture/palm_tree.glb",         "category": "architecture", "tris": 700 },
+    "sphinx_statue":         { "path": "architecture/sphinx_statue.glb",     "category": "architecture", "tris": 1800 }
+  }
+}

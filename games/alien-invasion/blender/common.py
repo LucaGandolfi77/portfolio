@@ -1,4 +1,4 @@
-"""Shared Blender 5.3 helpers for Alien Invasion PWA 3D assets (soft low poly style).
+"""Shared Blender 5.3 helpers for Alien Invasion PWA 3D assets.
 
 Game coordinates: x right, y up, z towards camera.
 G(x, y, z) maps to Blender Z-up (x, -z, y) so glTF export_yup=True restores game space.
@@ -31,7 +31,7 @@ def hexrgb(h, a=1.0):
 _mats = {}
 
 
-def mat(name, color, rough=0.95, metal=0.0, emit=None, emit_strength=2.0, alpha=1.0):
+def mat(name, color, rough=0.55, metal=0.1, emit=None, emit_strength=2.0, alpha=1.0):
     key = (name, color, rough, metal, emit, emit_strength, alpha)
     if key in _mats:
         return _mats[key]
@@ -68,7 +68,7 @@ def make_empty(name, loc=(0, 0, 0), parent=None):
     return obj
 
 
-def make_mesh(name, bm, material=None, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, smooth=False):
+def make_mesh(name, bm, material=None, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, smooth=True):
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -86,18 +86,9 @@ def make_mesh(name, bm, material=None, loc=(0, 0, 0), rot=(0, 0, 0), parent=None
     return obj
 
 
-def bm_sphere(rx=1.0, ry=1.0, rz=1.0, segs=8, rings=5):
-    """Faceted low poly blob (UV sphere with few segments)."""
+def bm_sphere(rx=1.0, ry=1.0, rz=1.0, segs=16, rings=10):
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=min(segs, 9), v_segments=min(rings, 6), radius=1.0)
-    bmesh.ops.scale(bm, vec=(rx, rz, ry), verts=bm.verts)
-    return bm
-
-
-def bm_ico(rx=1.0, ry=1.0, rz=1.0, subdiv=1):
-    """Icosphere blob: even triangles, the classic low poly gem look."""
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
+    bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=rings, radius=1.0)
     bmesh.ops.scale(bm, vec=(rx, rz, ry), verts=bm.verts)
     return bm
 
@@ -107,18 +98,18 @@ def bm_box(wx, hy, dz, bevel=0.0):
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(wx, dz, hy), verts=bm.verts)
     if bevel > 0:
-        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=1, affect='EDGES')
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect='EDGES')
     return bm
 
 
-def bm_cyl(r_top, r_bot, height, segs=6):
+def bm_cyl(r_top, r_bot, height, segs=14):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs,
                           radius1=r_bot, radius2=r_top, depth=height)
     return bm
 
 
-def bm_torus(major_r=1.0, minor_r=0.1, major_segs=12, minor_segs=4):
+def bm_torus(major_r=1.0, minor_r=0.1, major_segs=28, minor_segs=10):
     bm = bmesh.new()
     for i in range(major_segs):
         theta = 2.0 * math.pi * i / major_segs

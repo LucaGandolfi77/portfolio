@@ -23,5 +23,11 @@ const MISSIONS = [
   { id:'eventi_speciali', title:'Maestri degli eventi', text:'Organizza 15 attività in totale.',
     check:(g)=>(g.stats.activities>=15), reward:{ money:600, rep:30, xp:50 } },
   { id:'impero', title:'Impero del Divertimento', text:'Possiedi 4 proprietà.',
-    check:(g)=>(g.houses.length>=4), reward:{ money:1500, rep:60, xp:100 } }
+    check:(g)=>(g.houses.length>=4), reward:{ money:1500, rep:60, xp:100 } },
+  { id:'prima_fever', title:'Serata Leggendaria!', text:'Riempi la barra Hype fino al 100% e scatena una Fever.',
+    check:(g)=>((g.stats.fevers||0)>=1), reward:{ money:350, rep:20, xp:35 } },
+  { id:'primo_sponsor', title:'Sponsor Ufficiale', text:'Firma il tuo primo contratto sponsor nel tab Upgrade.',
+    check:(g)=>(Array.isArray(g.sponsors) && g.sponsors.length>=1), reward:{ money:400, rep:25, xp:30 } },
+  { id:'combo_coppia', title:'Intesa Perfetta', text:'Attiva almeno una Combo di Coppia portando gli amici giusti insieme.',
+    check:(g)=>((g.stats.combos||0)>=1), reward:{ money:250, rep:15, xp:25 } }
 ];

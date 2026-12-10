@@ -1,499 +1,533 @@
 /* =============================================
    Cabriolo, 5:00 — game.js
-   Il motore: atti, scene, scelte, minigiochi, finali, coda, salvataggio.
+   Engine: scene, dialogue, stats, save, endings
    ============================================= */
 "use strict";
 
 const CabrioloGame = (() => {
-  const SAVE_KEY = "cabriolo-5am-save-v2";
-  const OLD_SAVE_KEY = "cabriolo-5am-save";
+  const SAVE_KEY = "cabriolo-5am-save";
   const ENDINGS_KEY = "cabriolo-5am-endings";
+
+  let state = {
+    chapter: 0,
+    scene: 0,
+    stats: { luce: 0, malinconia: 0, legame: 0 },
+    sceneOverride: null,
+    minigameScores: {},
+    endingsUnlocked: []
+  };
+
   const story = CABRIOLO_STORY;
-  const ACTS = [story.prologue, ...story.chapters];
-  // Il minigioco riuscito rafforza un sentimento.
-  const MG_STAT = { salita: "luce", playlist: "legame", sassolini: "legame", foglie: "malinconia", parole: "luce" };
-  const STAT_LABEL = { luce: "luce", legame: "legame", malinconia: "malinconia" };
-  const SPEAKER_CLASS = { Luca: "sp-luca", Thomas: "sp-thomas", Valentina: "sp-valentina" };
 
+  // DOM refs
   const $ = (id) => document.getElementById(id);
-  const reduced = () => document.documentElement.dataset.fx === "still";
 
-  let state = fresh();
-  let endingsUnlocked = [];
-  let advanceLock = false;
-  let revealDone = true;
-  let introTimer = 0;
-
-  function fresh() {
-    return { phase: "story", act: 0, scene: 0, branch: null, stats: { luce: 0, malinconia: 0, legame: 0 }, mg: {}, ending: null };
-  }
-
-  // ===================== AVVIO =====================
   function init() {
-    CabrioloScene.init($("sky-canvas"));
-    CabrioloMinigames.init($("minigame-canvas"), $("minigame-words"));
-    CabrioloScene.set({ season: "summer", people: 3, weather: "mist", dawn: [0.18, 0.18] });
-    CabrioloScene.setProgress(0.22, true);
+    // canvas
+    const skyCanvas = $("sky-canvas");
+    const skyCtx = skyCanvas.getContext("2d");
+    function resizeSky() {
+      skyCanvas.width = window.innerWidth;
+      skyCanvas.height = window.innerHeight;
+    }
+    resizeSky();
+    window.addEventListener("resize", resizeSky);
 
+    // draw initial sky
+    drawSky(skyCtx, skyCanvas.width, skyCanvas.height, 0, "summer");
+
+    // load saved progress
     loadSave();
     loadEndings();
-    try { localStorage.removeItem(OLD_SAVE_KEY); } catch (e) { /* privato */ }
-    $("btn-continue").hidden = !(state.act > 0 || state.scene > 0 || state.phase !== "story");
 
+    // show continue if progress exists
+    if (state.chapter > 0 || state.scene > 0) {
+      $("btn-continue").style.display = "";
+    }
+
+    // button bindings
     $("btn-start").addEventListener("click", startGame);
     $("btn-continue").addEventListener("click", continueGame);
     $("btn-gallery").addEventListener("click", showGallery);
-    $("btn-gallery-back").addEventListener("click", goHome);
-    $("dialogue-next").addEventListener("click", advance);
-    $("dialogue-box").addEventListener("click", (e) => {
-      if (e.target.closest("button")) return;
-      if ($("dialogue-next").hidden) return;
-      advance();
-    });
-    $("chapter-screen").addEventListener("click", () => endIntro());
-    $("minigame-skip").addEventListener("click", () => CabrioloMinigames.skip());
-    $("btn-coda").addEventListener("click", startCoda);
+    $("btn-gallery-back").addEventListener("click", () => showScreen("title-screen"));
+    $("dialogue-next").addEventListener("click", nextScene);
+    $("minigame-skip").addEventListener("click", skipMinigame);
     $("btn-replay").addEventListener("click", startGame);
-    $("btn-home").addEventListener("click", goHome);
-    $("btn-end-home").addEventListener("click", goHome);
-    $("btn-end-gallery").addEventListener("click", showGallery);
+    $("btn-home").addEventListener("click", () => showScreen("title-screen"));
     $("audio-toggle").addEventListener("click", toggleAudio);
-    $("fx-toggle").addEventListener("click", toggleFx);
-    syncAudioButton();
-    syncFxButton();
 
-    document.addEventListener("keydown", onKey);
-    // la musica parte al primo gesto, come vogliono i browser
-    const unlock = () => { CabrioloAudio.start(); CabrioloAudio.setMood("title", { season: "summer", weather: "mist", dawn: 0.2 }); };
-    window.addEventListener("pointerdown", unlock, { once: true });
-    window.addEventListener("keydown", unlock, { once: true });
-  }
-
-  function onKey(e) {
-    const active = document.querySelector(".screen.active")?.id;
-    if (active === "dialogue-screen") {
-      const choices = $("dialogue-choices").querySelectorAll("button");
-      if (choices.length && /^[1-9]$/.test(e.key)) {
-        const b = choices[+e.key - 1];
-        if (b) { e.preventDefault(); b.click(); }
-        return;
-      }
-      if ((e.key === " " || e.key === "Enter") && !$("dialogue-next").hidden && !e.target.closest("button:not(#dialogue-next)")) {
-        e.preventDefault();
-        advance();
-      }
-    } else if (active === "chapter-screen" && (e.key === " " || e.key === "Enter")) {
-      e.preventDefault();
-      endIntro();
+    // audio toggle state
+    if (CabrioloAudio.isMuted()) {
+      $("audio-toggle").classList.add("muted");
+      $("audio-toggle").textContent = "♪̸";
     }
   }
 
-  // ===================== SCHERMI E TRANSIZIONI =====================
   function showScreen(id) {
-    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
-    const scr = $(id);
-    const focusable = scr.querySelector("[data-autofocus]") || scr.querySelector("button:not([hidden])");
-    if (focusable && id !== "dialogue-screen") focusable.focus({ preventScroll: true });
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    $(id).classList.add("active");
   }
 
-  // un velo che si chiude e si riapre: nero tra le scene, chiaro quando sorge il sole
-  function veil(color, fn) {
-    const v = $("veil");
-    if (reduced()) { fn(); return; }
-    v.style.background = color === "light" ? "radial-gradient(circle at 60% 45%, #fff3dc, #f2c48d 60%, #c98a6a)" : "#05060f";
-    v.classList.add("on");
-    setTimeout(() => { fn(); setTimeout(() => v.classList.remove("on"), 60); }, 650);
+  // ===================== SKY =====================
+  function drawSky(ctx, w, h, progress, palette) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    if (palette === "autumn") {
+      grad.addColorStop(0, lerpColor("#1a1018", "#2a1828", progress));
+      grad.addColorStop(0.4, lerpColor("#1a1018", "#c07845", progress));
+      grad.addColorStop(1, lerpColor("#1a1018", "#e8b87a", progress));
+    } else {
+      grad.addColorStop(0, lerpColor("#1a0e2e", "#4a8ab5", progress));
+      grad.addColorStop(0.4, lerpColor("#1a0e2e", "#e8963c", progress));
+      grad.addColorStop(1, lerpColor("#1a0e2e", "#f5d49c", progress));
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // stars (fading with progress)
+    if (progress < 0.5) {
+      const starAlpha = 0.6 - progress * 1.2;
+      ctx.fillStyle = `rgba(255,255,255,${Math.max(0, starAlpha)})`;
+      for (let i = 0; i < 40; i++) {
+        const sx = (i * 137.5 + 50) % w;
+        const sy = (i * 97.3 + 20) % (h * 0.5);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1 + (i % 3) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // sun
+    const sunY = h * (0.85 - progress * 0.45);
+    ctx.fillStyle = palette === "autumn" ? "#e8b87a" : "#f5d49c";
+    ctx.globalAlpha = 0.3 + progress * 0.7;
+    ctx.beginPath();
+    ctx.arc(w / 2, sunY, 15 + progress * 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // hills silhouette
+    ctx.fillStyle = palette === "autumn" ? "#2a1a18" : "#1a3a2a";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.65);
+    ctx.quadraticCurveTo(w * 0.3, h * 0.55, w * 0.5, h * 0.58);
+    ctx.quadraticCurveTo(w * 0.7, h * 0.62, w, h * 0.6);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
   }
 
-  function goHome() {
-    CabrioloMinigames.stop();
-    clearTimeout(introTimer);
-    document.body.className = "";
-    CabrioloScene.set({ season: "summer", people: 3, weather: "mist", dawn: [0.18, 0.18] });
-    CabrioloScene.setProgress(0.22);
-    CabrioloAudio.setMood("title", { season: "summer", weather: "mist", dawn: 0.2 });
-    $("btn-continue").hidden = !(state.act > 0 || state.scene > 0 || state.phase !== "story");
-    showScreen("title-screen");
-  }
-
-  // ===================== PARTITA =====================
+  // ===================== START / CONTINUE =====================
   function startGame() {
     CabrioloAudio.start();
-    state = fresh();
+    state = {
+      chapter: 0,
+      scene: 0,
+      stats: { luce: 0, malinconia: 0, legame: 0 },
+      sceneOverride: null,
+      minigameScores: {},
+      endingsUnlocked: state.endingsUnlocked || []
+    };
     save();
-    veil("dark", () => showIntro(ACTS[0]));
+    showChapterIntro(0);
   }
 
   function continueGame() {
     CabrioloAudio.start();
-    veil("dark", () => {
-      if (state.phase === "ending" && state.ending) showEnding(story.endings.find((e) => e.id === state.ending));
-      else if (state.phase === "coda") { applyScene(story.coda); showScene(); }
-      else if (state.phase === "minigame") { applyScene(ACTS[state.act]); startMinigame(); }
-      else showIntro(ACTS[state.act], true);
-    });
+    showChapterIntro(state.chapter);
   }
 
-  function currentAct() {
-    return state.phase === "coda" ? story.coda : ACTS[state.act];
-  }
+  // ===================== CHAPTER INTRO =====================
+  function showChapterIntro(chIdx) {
+    const ch = story.chapters[chIdx];
+    if (!ch) {
+      resolveEnding();
+      return;
+    }
+    state.chapter = chIdx;
+    state.scene = 0;
+    state.sceneOverride = null;
 
-  function applyScene(act) {
-    const sc = act.scene;
-    document.body.className = `season-${sc.season} weather-${sc.weather}`;
-    CabrioloScene.set(sc);
-    CabrioloAudio.setMood(sc.season === "winter" ? "winter" : sc.season, { season: sc.season, weather: sc.weather, dawn: sc.dawn[0] });
-    // prepara il fondale successivo mentre si legge
-    const next = state.phase === "story" ? ACTS[state.act + 1] : null;
-    if (next) CabrioloScene.preload(next.scene);
-  }
+    // set palette
+    if (ch.palette === "autumn") {
+      document.body.classList.add("autumn");
+    } else {
+      document.body.classList.remove("autumn");
+    }
 
-  function showIntro(act, resume) {
-    applyScene(act);
-    $("chapter-number").textContent = act.label;
-    $("chapter-title").textContent = act.title;
-    $("chapter-subtitle").textContent = act.subtitle;
-    $("chapter-song").textContent = act.song;
+    CabrioloAudio.setMood(chIdx + 1);
+
+    $("chapter-number").textContent = `Capitolo ${ch.id}`;
+    $("chapter-title").textContent = ch.title;
+    $("chapter-subtitle").textContent = ch.subtitle;
+    $("chapter-song").textContent = ch.song;
+
     showScreen("chapter-screen");
-    if (!resume) { state.scene = 0; state.branch = null; }
-    clearTimeout(introTimer);
-    introTimer = setTimeout(endIntro, reduced() ? 6000 : 4200);
-  }
 
-  function endIntro() {
-    if (!$("chapter-screen").classList.contains("active")) return;
-    clearTimeout(introTimer);
-    showScene();
+    // animate sky
+    const skyCanvas = $("sky-canvas");
+    const skyCtx = skyCanvas.getContext("2d");
+    let t = 0;
+    function animateIntro() {
+      t += 0.008;
+      if (t > 1) t = 1;
+      drawSky(skyCtx, skyCanvas.width, skyCanvas.height, t * 0.3, ch.palette);
+      if (t < 1) requestAnimationFrame(animateIntro);
+    }
+    animateIntro();
+
+    // auto-advance to first scene
+    setTimeout(() => {
+      showScene();
+    }, 2500);
   }
 
   // ===================== SCENE =====================
-  function sceneAt() {
-    const act = currentAct();
-    const base = act.scenes[state.scene];
-    if (!base) return null;
-    if (state.branch) {
-      const ch = base.choices?.[state.branch.choice];
-      const sub = ch?.then?.[state.branch.pos];
-      if (sub) return sub;
-      // il ramo è finito: si torna al filo principale
-      state.branch = null;
-      state.scene++;
-      return sceneAt();
-    }
-    return base;
-  }
-
-  function updateDawn() {
-    const act = currentAct();
-    const [a, b] = act.scene.dawn;
-    const n = Math.max(1, act.scenes.length - 1);
-    const p = a + (b - a) * Math.min(1, state.scene / n);
-    CabrioloScene.setProgress(p);
-    CabrioloAudio.setDawn(p);
-  }
-
   function showScene() {
-    const sc = sceneAt();
-    if (!sc) { endOfAct(); return; }
-    save();
-    updateDawn();
-    showScreen("dialogue-screen");
-    if (sc.sfx) CabrioloAudio.sfx(sc.sfx);
-    if (sc.sfx === "play") CabrioloScene.flash(0.12);
-    const box = $("dialogue-box");
-    box.classList.remove("enter");
-    void box.offsetWidth;
-    box.classList.add("enter");
+    const ch = story.chapters[state.chapter];
+    if (!ch) return;
 
-    const speaker = $("dialogue-speaker");
-    speaker.textContent = sc.type === "dialogue" ? sc.speaker : "";
-    speaker.className = "dialogue-speaker " + (SPEAKER_CLASS[sc.speaker] || "");
-    speaker.hidden = sc.type !== "dialogue";
-    box.classList.toggle("is-choice", sc.type === "choice");
-    renderText(sc.text, sc.type === "choice");
-    const choicesEl = $("dialogue-choices");
-    choicesEl.innerHTML = "";
-    if (sc.type === "choice") {
-      $("dialogue-next").hidden = true;
-      sc.choices.forEach((c, i) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "choice-btn";
-        btn.innerHTML = `<span class="choice-key" aria-hidden="true">${i + 1}</span><span>${escapeHtml(c.text)}</span>`;
-        btn.addEventListener("click", () => choose(i));
-        btn.style.setProperty("--d", `${0.15 + i * 0.12}s`);
-        choicesEl.appendChild(btn);
+    // check if we have an override (from choices)
+    let sceneIdx = state.sceneOverride || state.scene;
+    state.sceneOverride = null;
+
+    if (sceneIdx >= ch.scenes.length) {
+      // end of chapter — check if there's a minigame
+      if (ch.minigame && !state.minigameScores[ch.minigame]) {
+        startMinigame(ch.minigame, ch.title);
+      } else {
+        // next chapter
+        showChapterIntro(state.chapter + 1);
+      }
+      return;
+    }
+
+    const scene = ch.scenes[sceneIdx];
+    state.scene = sceneIdx;
+
+    if (scene.type === "narration") {
+      showNarration(scene.text, () => {
+        state.scene++;
+        save();
+        showScene();
       });
-      choicesEl.querySelector("button")?.focus({ preventScroll: true });
+    } else if (scene.type === "dialogue") {
+      showDialogue(scene.speaker, scene.text, scene.choices, () => {
+        state.scene++;
+        save();
+        showScene();
+      });
+    } else if (scene.type === "choice") {
+      showChoice(scene.text, scene.choices);
+    }
+  }
+
+  // ===================== NARRATION =====================
+  function showNarration(text, onDone) {
+    showScreen("dialogue-screen");
+    $("dialogue-speaker").textContent = "";
+    $("dialogue-text").innerHTML = formatText(text);
+    $("dialogue-choices").innerHTML = "";
+    $("dialogue-next").style.display = "";
+    $("dialogue-next").onclick = () => {
+      $("dialogue-next").style.display = "none";
+      onDone();
+    };
+    updateStats();
+  }
+
+  // ===================== DIALOGUE =====================
+  function showDialogue(speaker, text, choices, onDone) {
+    showScreen("dialogue-screen");
+    $("dialogue-speaker").textContent = speaker;
+    $("dialogue-text").innerHTML = formatText(text);
+    $("dialogue-choices").innerHTML = "";
+
+    if (choices && choices.length) {
+      $("dialogue-next").style.display = "none";
+      choices.forEach((c, i) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = c.text;
+        btn.addEventListener("click", () => {
+          applyEffect(c.effect);
+          $("dialogue-choices").innerHTML = "";
+          if (c.next) {
+            state.sceneOverride = findSceneIndex(c.next);
+          }
+          onDone();
+        });
+        $("dialogue-choices").appendChild(btn);
+      });
     } else {
-      $("dialogue-next").hidden = false;
-      $("dialogue-next").focus({ preventScroll: true });
+      $("dialogue-next").style.display = "";
+      $("dialogue-next").onclick = () => {
+        $("dialogue-next").style.display = "none";
+        onDone();
+      };
     }
     updateStats();
   }
 
-  function renderText(text, isQuestion) {
-    const el = $("dialogue-text");
-    const paras = text.split(/\n\n/);
-    el.innerHTML = paras.map((p, i) => {
-      const cls = p.trim() === "* * *" ? "sep" : "";
-      const body = cls ? "• • •" : escapeHtml(p).replace(/\n/g, "<br>");
-      return `<p class="${cls}" style="--d:${(i * 0.55).toFixed(2)}s">${body}</p>`;
-    }).join("");
-    el.classList.toggle("question", !!isQuestion);
-    el.classList.remove("revealed");
-    el.scrollTop = 0;
-    revealDone = reduced() || paras.length === 1;
-    if (!revealDone) {
-      setTimeout(() => { revealDone = true; }, paras.length * 550 + 400);
-    }
-  }
-
-  function advance() {
-    if (advanceLock) return;
-    // il primo tocco mostra subito tutto il testo, il secondo va avanti
-    if (!revealDone) {
-      $("dialogue-text").classList.add("revealed");
-      revealDone = true;
-      return;
-    }
-    advanceLock = true;
-    setTimeout(() => (advanceLock = false), 220);
-    if (state.branch) state.branch.pos++;
-    else state.scene++;
-    showScene();
-  }
-
-  function choose(i) {
-    const act = currentAct();
-    const base = act.scenes[state.scene];
-    const c = base.choices[i];
-    applyEffect(c.effect);
+  // ===================== CHOICE =====================
+  function showChoice(text, choices) {
+    showScreen("dialogue-screen");
+    $("dialogue-speaker").textContent = "";
+    $("dialogue-text").textContent = text;
     $("dialogue-choices").innerHTML = "";
-    if (c.then && c.then.length) state.branch = { choice: i, pos: 0 };
-    else state.scene++;
-    showScene();
+    $("dialogue-next").style.display = "none";
+
+    choices.forEach((c) => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn";
+      btn.textContent = c.text;
+      btn.addEventListener("click", () => {
+        applyEffect(c.effect);
+        $("dialogue-choices").innerHTML = "";
+        if (c.next) {
+          state.sceneOverride = findSceneIndex(c.next);
+        } else {
+          state.scene++;
+        }
+        save();
+        showScene();
+      });
+      $("dialogue-choices").appendChild(btn);
+    });
+    updateStats();
+  }
+
+  // ===================== HELPERS =====================
+  function findSceneIndex(id) {
+    const ch = story.chapters[state.chapter];
+    if (!ch) return 0;
+    const idx = ch.scenes.findIndex(s => s.id === id);
+    return idx >= 0 ? idx : 0;
   }
 
   function applyEffect(effect) {
     if (!effect) return;
-    const gained = [];
     for (const [k, v] of Object.entries(effect)) {
-      if (state.stats[k] !== undefined) { state.stats[k] += v; gained.push(k); }
+      if (state.stats[k] !== undefined) {
+        state.stats[k] += v;
+      }
     }
-    updateStats(gained);
+    updateStats();
+    animateStatPop();
   }
 
-  function updateStats(pop = []) {
+  function updateStats() {
     const s = state.stats;
-    for (const k of ["luce", "malinconia", "legame"]) {
-      const el = $("stat-" + k);
-      el.querySelector("b").textContent = Math.max(0, s[k]);
-      el.setAttribute("aria-label", `${STAT_LABEL[k]}: ${s[k]}`);
-      if (pop.includes(k)) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
-    }
+    $("stat-luce").textContent = "☀️ " + Math.max(0, s.luce);
+    $("stat-malinconia").textContent = "🌧️ " + Math.max(0, s.malinconia);
+    $("stat-legame").textContent = "🧵 " + Math.max(0, s.legame);
   }
 
-  function endOfAct() {
-    const act = currentAct();
-    if (state.phase === "coda") { finishCoda(); return; }
-    if (act.minigame && state.mg[act.minigame] === undefined) {
-      state.phase = "minigame";
-      save();
-      startMinigame();
-      return;
-    }
-    nextAct();
+  function animateStatPop() {
+    document.querySelectorAll(".stat").forEach(el => {
+      el.classList.remove("pop");
+      void el.offsetWidth; // reflow
+      el.classList.add("pop");
+    });
   }
 
-  function nextAct() {
-    state.phase = "story";
-    state.act++;
-    state.scene = 0;
-    state.branch = null;
-    save();
-    if (state.act >= ACTS.length) { veil("light", resolveEnding); return; }
-    veil("dark", () => showIntro(ACTS[state.act]));
+  function formatText(text) {
+    return text
+      .replace(/\n\n/g, "<br><br>")
+      .replace(/\n/g, "<br>")
+      .replace(/\* \* \*/g, "<em>• • •</em>");
   }
 
-  // ===================== MINIGIOCHI =====================
-  function startMinigame() {
-    const act = ACTS[state.act];
-    const id = act.minigame;
-    CabrioloScene.setProgress(act.scene.dawn[1]);
-    $("minigame-title").textContent = CabrioloMinigames.title(id);
-    $("minigame-instruction").textContent = CabrioloMinigames.instruction(id);
-    $("minigame-result").hidden = true;
+  // ===================== MINIGAME =====================
+  function startMinigame(gameId, chapterTitle) {
     showScreen("minigame-screen");
-    // un attimo per leggere le istruzioni prima che parta
-    setTimeout(() => {
-      CabrioloMinigames.start(id, (score, success) => {
-        state.mg[id] = score;
-        const stat = MG_STAT[id];
-        const res = $("minigame-result");
-        if (success && stat) {
-          state.stats[stat] += 1;
-          res.textContent = `+1 ${STAT_LABEL[stat]}`;
-          res.hidden = false;
-          CabrioloScene.flash(0.18);
-        }
-        save();
-        setTimeout(nextAct, success ? 900 : 100);
-      });
-    }, 350);
+    $("minigame-title").textContent = chapterTitle + " — Minigioco";
+    $("minigame-score").textContent = "0";
+    $("minigame-instruction").textContent = getMinigameInstruction(gameId);
+
+    const canvas = $("minigame-canvas");
+    CabrioloMinigames.init(canvas);
+    CabrioloMinigames.start(gameId, (finalScore) => {
+      state.minigameScores[gameId] = finalScore;
+      save();
+      // next chapter
+      showChapterIntro(state.chapter + 1);
+    });
   }
 
-  // ===================== FINALI =====================
+  function skipMinigame() {
+    CabrioloMinigames.skip();
+  }
+
+  function getMinigameInstruction(id) {
+    const map = {
+      salita: "Tocca per camminare — schiva i sassi sulla stradina",
+      playlist: "Tocca le note quando arrivano sulla linea — il sole sale con te",
+      sassolini: "Tocca per lanciare e tenere a galla il sassolino",
+      lucciole: "Trascina la cestina per raccogliere lucciole e foglie",
+      parole: "Tocca le parole per metterle nel posto giusto"
+    };
+    return map[id] || "";
+  }
+
+  // ===================== ENDING =====================
   function resolveEnding() {
     const s = state.stats;
-    const secret = story.endings.find((e) => e.secret);
-    const others = story.endings.filter((e) => !e.secret).map((e) => e.id);
-    let ending;
-    if (secret && others.every((id) => endingsUnlocked.includes(id)) && s.legame >= 4) {
-      ending = secret;
-    } else {
-      // il sentimento più forte; a parità vince la malinconia, poi il legame
-      const order = ["malinconia", "legame", "luce"];
-      let best = order[0];
-      for (const k of order) if (s[k] > s[best]) best = k;
-      ending = story.endings.find((e) => e.stat === best);
+    let best = null;
+    let bestScore = -1;
+
+    for (const ending of story.endings) {
+      const r = ending.req;
+      if (r.secret) {
+        // secret ending: need high stats on all
+        if (s.luce >= r.luce && s.malinconia <= r.malinconia && s.legame >= r.legame) {
+          best = ending;
+          break;
+        }
+        continue;
+      }
+      let match = true;
+      if (r.luce !== undefined && s.luce < r.luce) match = false;
+      if (r.malinconia !== undefined && s.malinconia < r.malinconia) match = false;
+      if (r.legame !== undefined && s.legame < r.legame) match = false;
+      if (match) {
+        const score = s.luce + s.legame - s.malinconia;
+        if (score > bestScore) {
+          bestScore = score;
+          best = ending;
+        }
+      }
     }
-    if (!endingsUnlocked.includes(ending.id)) {
-      endingsUnlocked.push(ending.id);
+
+    // fallback: pick by dominant stat
+    if (!best) {
+      if (s.luce >= s.legame && s.luce >= s.malinconia) {
+        best = story.endings.find(e => e.id === "orizzonte");
+      } else if (s.legame >= s.luce && s.legame >= s.malinconia) {
+        best = story.endings.find(e => e.id === "radio");
+      } else {
+        best = story.endings.find(e => e.id === "ogni5");
+      }
+    }
+
+    // unlock ending
+    if (!state.endingsUnlocked.includes(best.id)) {
+      state.endingsUnlocked.push(best.id);
       saveEndings();
     }
-    state.phase = "ending";
-    state.ending = ending.id;
-    save();
-    showEnding(ending);
+
+    showEnding(best);
   }
 
   function showEnding(ending) {
-    document.body.className = `season-${ending.scene.season} weather-${ending.scene.weather} is-ending`;
-    CabrioloScene.set(ending.scene);
-    CabrioloScene.setProgress(ending.scene.dawn[1]);
-    CabrioloAudio.setMood(ending.scene.season === "summer" ? "summer" : "autumn", { season: ending.scene.season, weather: ending.scene.weather, dawn: 0.9 });
-    CabrioloAudio.playMotif();
-    CabrioloScene.preload(story.coda.scene);
     $("ending-label").textContent = ending.label;
     $("ending-title").textContent = ending.name;
-    const el = $("ending-text");
-    el.innerHTML = ending.text.split(/\n\n/).map((p, i) => {
-      const sep = p.trim() === "* * *";
-      return `<p class="${sep ? "sep" : ""}" style="--d:${(0.4 + i * 0.35).toFixed(2)}s">${sep ? "• • •" : escapeHtml(p).replace(/\n/g, "<br>")}</p>`;
-    }).join("");
-    el.scrollTop = 0;
+    $("ending-text").innerHTML = formatText(ending.text);
     showScreen("ending-screen");
-    $("ending-scroll").scrollTop = 0;
+
+    // sky animation
+    const skyCanvas = $("sky-canvas");
+    const skyCtx = skyCanvas.getContext("2d");
+    let t = 0;
+    const palette = state.stats.malinconia > state.stats.luce ? "autumn" : "summer";
+    function animateEnding() {
+      t += 0.005;
+      if (t > 1) t = 1;
+      drawSky(skyCtx, skyCanvas.width, skyCanvas.height, t, palette);
+      if (t < 1) requestAnimationFrame(animateEnding);
+    }
+    animateEnding();
   }
 
-  function startCoda() {
-    state.phase = "coda";
-    state.scene = 0;
-    state.branch = null;
-    save();
-    veil("dark", () => showIntro(story.coda, true));
-  }
-
-  function finishCoda() {
-    CabrioloAudio.playMotif();
-    CabrioloScene.flash(0.35);
-    // la storia è finita: il prossimo «Continua» non ha più niente da riprendere
-    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* privato */ }
-    state = fresh();
-    $("end-count").textContent = `${endingsUnlocked.length} finali su ${story.endings.length}`;
-    showScreen("end-screen");
-  }
-
-  // ===================== GALLERIA =====================
+  // ===================== GALLERY =====================
   function showGallery() {
+    showScreen("gallery-screen");
     const grid = $("gallery-grid");
     grid.innerHTML = "";
-    story.endings.forEach((ending) => {
-      const unlocked = endingsUnlocked.includes(ending.id);
-      const card = document.createElement("article");
+
+    story.endings.forEach(ending => {
+      const unlocked = state.endingsUnlocked.includes(ending.id);
+      const card = document.createElement("div");
       card.className = "gallery-card" + (unlocked ? "" : " locked");
-      const hint = ending.secret
-        ? "Vedi gli altri tre finali, poi torna sulla collina tenendo stretto il legame."
-        : { luce: "Scegli spesso la luce.", legame: "Scegli spesso gli altri.", malinconia: "Lascia spazio al silenzio." }[ending.stat];
       card.innerHTML = `
-        <h3 class="gallery-card-name">${unlocked ? escapeHtml(ending.name) : '<span class="lock-icon" aria-hidden="true">🔒</span> Ancora buio'}</h3>
-        <p class="gallery-card-desc">${unlocked ? escapeHtml(ending.desc) : escapeHtml(hint)}</p>`;
+        <div class="gallery-card-name">
+          ${unlocked ? ending.name : '<span class="lock-icon">🔒</span>???'}</div>
+        <div class="gallery-card-desc">
+          ${unlocked ? ending.desc : "Completa la storia per sbloccare questo finale."}
+        </div>
+      `;
       grid.appendChild(card);
     });
-    showScreen("gallery-screen");
   }
 
-  // ===================== IMPOSTAZIONI =====================
+  // ===================== AUDIO =====================
   function toggleAudio() {
     CabrioloAudio.start();
-    CabrioloAudio.toggleMute();
-    syncAudioButton();
+    const muted = CabrioloAudio.toggleMute();
+    const btn = $("audio-toggle");
+    btn.classList.toggle("muted", muted);
+    btn.textContent = muted ? "♪̸" : "♪";
   }
 
-  function syncAudioButton() {
-    const m = CabrioloAudio.isMuted();
-    const b = $("audio-toggle");
-    b.classList.toggle("muted", m);
-    b.setAttribute("aria-pressed", String(!m));
-    b.setAttribute("aria-label", m ? "Attiva la musica" : "Spegni la musica");
-    b.title = m ? "Musica spenta" : "Musica accesa";
-  }
-
-  function toggleFx() {
-    CabrioloScene.cycleFx();
-    syncFxButton();
-  }
-
-  function syncFxButton() {
-    const mode = CabrioloScene.fxMode;
-    const b = $("fx-toggle");
-    const text = { auto: "Effetti automatici", leggeri: "Effetti leggeri", fermi: "Immagini ferme" }[mode];
-    b.setAttribute("aria-label", text + " — tocca per cambiare");
-    b.title = text;
-    b.dataset.mode = mode;
-  }
-
-  // ===================== SALVATAGGIO =====================
+  // ===================== SAVE =====================
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* privato */ }
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        chapter: state.chapter,
+        scene: state.scene,
+        stats: state.stats,
+        minigameScores: state.minigameScores
+      }));
+    } catch (e) { /* ignore */ }
   }
 
   function loadSave() {
     try {
-      const d = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (d && typeof d.act === "number") {
-        state = Object.assign(fresh(), d);
-        state.stats = Object.assign({ luce: 0, malinconia: 0, legame: 0 }, d.stats);
-        if (state.act >= ACTS.length && state.phase === "story") state.act = ACTS.length - 1;
+      const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (data) {
+        state.chapter = data.chapter || 0;
+        state.scene = data.scene || 0;
+        state.stats = data.stats || { luce: 0, malinconia: 0, legame: 0 };
+        state.minigameScores = data.minigameScores || {};
       }
-    } catch (e) { state = fresh(); }
+    } catch (e) { /* ignore */ }
   }
 
   function saveEndings() {
-    try { localStorage.setItem(ENDINGS_KEY, JSON.stringify(endingsUnlocked)); } catch (e) { /* privato */ }
+    try {
+      localStorage.setItem(ENDINGS_KEY, JSON.stringify(state.endingsUnlocked));
+    } catch (e) { /* ignore */ }
   }
 
   function loadEndings() {
     try {
-      const d = JSON.parse(localStorage.getItem(ENDINGS_KEY));
-      if (Array.isArray(d)) endingsUnlocked = d.filter((id) => story.endings.some((e) => e.id === id));
-    } catch (e) { /* niente */ }
+      const data = JSON.parse(localStorage.getItem(ENDINGS_KEY));
+      if (Array.isArray(data)) {
+        state.endingsUnlocked = data;
+      }
+    } catch (e) { /* ignore */ }
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // ===================== UTILS =====================
+  function lerpColor(a, b, t) {
+    const ah = parseInt(a.slice(1), 16);
+    const bh = parseInt(b.slice(1), 16);
+    const ar = (ah >> 16) & 0xff, ag = (ah >> 8) & 0xff, ab = ah & 0xff;
+    const br = (bh >> 16) & 0xff, bg = (bh >> 8) & 0xff, bb = bh & 0xff;
+    const rr = Math.round(ar + (br - ar) * t);
+    const rg = Math.round(ag + (bg - ag) * t);
+    const rb = Math.round(ab + (bb - ab) * t);
+    return `rgb(${rr},${rg},${rb})`;
   }
 
-  // per i test automatici
-  function debugState() { return JSON.parse(JSON.stringify({ state, endingsUnlocked, scene: CabrioloScene.state() })); }
-
-  return { init, debugState };
+  return { init };
 })();
 
+// ===================== BOOT =====================
 document.addEventListener("DOMContentLoaded", () => {
   CabrioloGame.init();
-  window.__cabriolo = CabrioloGame;
+
+  // register SW
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }

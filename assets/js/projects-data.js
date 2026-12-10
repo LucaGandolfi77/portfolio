@@ -194,8 +194,8 @@ const PROJECTS_DATA = [
   {
     "id": "fruit-eater",
     "title": "Fruit Eater",
-    "description": "Catch falling fruits with your mouth using AI!",
-    "href": "projects/mesh-camera2/index.html",
+    "description": "Catch falling fruits with your mouth using FaceMesh AI, in 2D Emoji or 3D Blender mode!",
+    "href": "projects/fruit-eater/index.html",
     "emoji": "🍎",
     "badge": "Game / AI",
     "badgeColor": "#00d4ff"
@@ -591,7 +591,7 @@ const PROJECTS_DATA = [
   {
     "id": "cabriolo-5am",
     "title": "Cabriolo, 5:00",
-    "description": "Fidenza, estate 2021. Visual novel interattiva: Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle cinque di mattina per aspettare l'alba; cinque anni dopo, Luca ci torna da solo. Fondali 3D renderizzati in Blender, musica generativa, prologo, 5 capitoli, 5 minigiochi, 4 finali. PWA offline.",
+    "description": "Fidenza, estate 2021. Visual novel interattiva: Luca, Thomas e Valentina salgono sulla collina di Cabriolo alle 5 di mattina per vedere l'alba, ascoltare musica e sentirsi immortali. 5 capitoli, 5 minigiochi, 4 finali multipli. PWA offline.",
     "href": "projects/cabriolo-5am/index.html",
     "emoji": "🌄",
     "badge": "Story / PWA",

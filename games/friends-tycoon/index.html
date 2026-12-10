@@ -6,31 +6,34 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Friends Tycoon">
-<meta name="theme-color" content="#ff5d8f">
-<title>FRIENDS TYCOON — Impero del Divertimento</title>
+<meta name="theme-color" content="#090716">
+<title>FRIENDS TYCOON — Impero del Divertimento 3D</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../_kit/a11y.css"><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 <div id="app">
+  <div class="liquid-bg"></div>
   <header id="topbar">
     <div class="res" id="res-money">💰 €0</div>
     <div class="res" id="res-happy">❤️ 0</div>
     <div class="res" id="res-rep">⭐ 0</div>
     <div class="res" id="res-energy">⚡ 0</div>
-    <div class="date" id="res-date">LUN</div>
+    <button class="date" id="res-date" title="Tocca per avanzare di 1 slot">LUN</button>
+    <button class="top-ico" id="btn-mute" title="Audio on/off">🔊</button>
+    <button class="top-ico" id="btn-menu" title="Statistiche e salvataggio">⚙️</button>
   </header>
 
   <main id="view"></main>
 
   <nav id="tabbar">
-    <button class="tab" data-view="home">🏠 Casa</button>
+    <button class="tab active" data-view="home">🏠 Casa</button>
     <button class="tab" data-view="friends">👥 Amici</button>
     <button class="tab" data-view="cars">🚗 Auto</button>
     <button class="tab" data-view="events">🎉 Eventi</button>
-    <button class="tab" data-view="shop">🛒 Upgrade</button>
-    <button class="tab" data-view="cal">📅 Calendario</button>
+    <button class="tab" data-view="shop">🛒 Impero</button>
+    <button class="tab" data-view="cal">📅 Agenda</button>
   </nav>
 
   <div id="ticker" class="ticker"></div>
@@ -47,6 +50,7 @@
 <script src="data/randomevents.js"></script>
 <script src="data/missions.js"></script>
 <script src="data/scenes.js"></script>
+<script src="data/extras.js"></script>
 <script src="js/state.js"></script>
 <script src="js/time.js"></script>
 <script src="js/audio.js"></script>
@@ -56,7 +60,7 @@
 <script src="js/economy.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/minigame.js"></script>
-<script src="js/render3d.js"></script>
+<script type="module" src="js/render3d_three.js"></script>
 <script src="js/charscene.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>

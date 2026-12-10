@@ -1,0 +1,29 @@
+{
+  "name": "scia-di-fuoco",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Scia di Fuoco / Firewake: mobile-first PWA of modern naval combat, 3v3 against bots.",
+  "scripts": {
+    "dev": "vite -c config/vite.config.mjs",
+    "build": "tsc -p tsconfig.json && vite build -c config/vite.config.mjs && node config/finish-build.mjs",
+    "preview": "vite preview -c config/vite.config.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "versioning": {
+    "id": "scia-di-fuoco",
+    "type": "game",
+    "status": "prototype",
+    "releaseDate": "2026-12-10"
+  }
+}

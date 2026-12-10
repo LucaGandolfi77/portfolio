@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="description" content="SINIBBIO AR — mostri sul tavolo con la fotocamera, sconfiggili ripetendo le parole giuste al microfono. Piccoli patagarrri da schiacciare, e il terribile SINIBBIO REALE da battere con due parole unite.">
+<meta name="description" content="SINIBBIO AR — disegna mostri sul tavolo con la fotocamera, sconfiggili ripetendo le parole giuste al microfono. Piccoli patagarrri da schiacciare, e il terribile SINIBBIO REALE da battere con due parole unite.">
 <meta name="theme-color" content="#0a0f1e">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>SINIBBIO AR — mostri sul tavolo, parole al microfono</title>
@@ -19,7 +20,7 @@
   .hidden{display:none !important}
 
   #hud{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
-    padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;pointer-events:none}
+    padding:calc(env(safe-area-inset-top,0px)+8px) 10px;pointer-events:none}
   #hud>*{pointer-events:auto}
   .chip{background:rgba(8,14,30,.82);border:1px solid rgba(124,92,255,.5);border-radius:99px;padding:7px 13px;font-weight:800;font-size:13px;backdrop-filter:blur(6px)}
   .chip b{color:var(--gold)}
@@ -27,7 +28,7 @@
   .hbtn:active{transform:scale(.93)}
   #hud .spacer{flex:1}
 
-  #intro{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;text-align:center;padding:20px;gap:12px;
+  #intro{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px;
     background:radial-gradient(120% 90% at 50% 0%,#241b4d 0%,#0a0f1e 70%)}
   #intro h1{margin:0;font-size:clamp(44px,13vw,80px);font-weight:900;letter-spacing:.04em;line-height:.95;
     background:linear-gradient(180deg,#fff 15%,#7c5cff 60%,#ffd54a);-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -40,41 +41,16 @@
   .btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid rgba(255,255,255,.18);color:#fff}
   #intro .note{font-size:11px;color:#6b7f9e;max-width:400px;line-height:1.55}
 
-  #intro>*{flex-shrink:0}
-  #hero{display:block;width:min(640px,100%);max-height:38vh;object-fit:cover;object-position:50% 30%;border-radius:20px;border:1px solid rgba(124,92,255,.45);box-shadow:0 18px 50px rgba(0,0,0,.5)}
-  #howto{width:min(520px,100%);text-align:left;font-size:13px;line-height:1.55;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:0 14px}
-  #howto summary{cursor:pointer;font-weight:800;color:var(--ink);padding:12px 0}
-  .beast{display:flex;gap:10px;align-items:center;margin:0 0 10px}
-  .beast b{color:var(--ink)}
-  .portrait{flex:0 0 auto;width:76px;height:76px;background-size:800% 100%;background-repeat:no-repeat;animation:flap .9s steps(8) infinite;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
-  @keyframes flap{from{background-position-x:0}to{background-position-x:114.2857%}}
-  .p-sini{background-image:url(assets/sinibbio.webp)}
-  .p-reale{background-image:url(assets/reale.webp)}
-  .p-pata{background-image:url(assets/patagarro.webp)}
-  #wPortrait{width:min(150px,22vh);height:min(150px,22vh);margin:0 auto}
-  #pauseOverlay{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(4,7,16,.82);backdrop-filter:blur(4px)}
-  #pauseOverlay h2{margin:0;font-size:30px}
-  .wopt:focus-visible,.btn:focus-visible,.mini:focus-visible,.hbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-  @media (max-width:520px){ #hud{gap:5px} .chip{padding:5px 9px;font-size:12px} #hud .spacer{flex-basis:100%;height:0} }
-  @media (max-height:500px){
-    #wPortrait,#micPhase .mic{display:none}
-    #wordCard{padding-top:10px} #wordCard h3{font-size:14px;margin:0} #wordCard .hint{margin-bottom:6px}
-    .wopts{gap:6px} .wopt{padding:9px} .mini-row{margin-top:8px}
-    #toasts{top:auto;bottom:8px} #wordOverlay:not(.hidden)~#toasts{display:none}
-  }
-  @media (prefers-reduced-motion:reduce){ .portrait,#micPhase .mic{animation:none} }
-
   /* overlay parole */
   #wordOverlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,7,16,.55);backdrop-filter:blur(3px)}
   #wordCard{width:100%;max-width:620px;background:rgba(8,14,30,.96);border:1px solid rgba(124,92,255,.4);border-radius:24px 24px 0 0;
-    padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:100dvh;overflow-y:auto;text-align:center}
+    padding:20px 16px calc(env(safe-area-inset-bottom,0px)+20px);text-align:center}
   #wordCard h3{margin:0 0 6px;font-size:17px}
   #wordCard .hint{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.5}
   .wopts{display:flex;flex-direction:column;gap:10px}
   .wopt{width:100%;padding:16px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.02em}
   .wopt:hover{border-color:var(--accent)}
   .wopt.wrong{border-color:var(--danger);animation:shake .4s}
-  .wopt:disabled{opacity:.4;text-decoration:line-through;cursor:default}
   .wopt.correct{border-color:var(--good);background:rgba(74,222,128,.16)}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
   #micPhase{display:none}
@@ -85,7 +61,7 @@
   .mini-row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
   .mini{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;padding:11px 18px;border-radius:99px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
   .mini:active{transform:scale(.95)}
-  #toasts{position:fixed;top:calc(env(safe-area-inset-top,0px) + 112px);left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(480px,92vw)}
+  #toasts{position:fixed;top:calc(env(safe-area-inset-top,0px)+70px);left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(480px,92vw)}
   .toast{background:rgba(8,14,30,.95);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:10px 16px;font-size:13.5px;line-height:1.45;animation:tin .25s}
   .toast.t-good{border-color:var(--good)} .toast.t-bad{border-color:var(--danger)} .toast.t-gold{border-color:var(--gold)}
   @keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
@@ -98,37 +74,31 @@
   <canvas id="cv"></canvas>
 
   <div id="hud" class="hidden">
-    <span class="chip" title="Punti">👾 <b id="score">0</b></span>
-    <span class="chip" title="SINIBBIO distrutti">💀 <b id="kills">0</b></span>
-    <span class="chip" title="Patagarrri schiacciati">🦇 <b id="patas">0</b></span>
+    <span class="chip">👾 <b id="score">0</b></span>
+    <span class="chip">💀 <b id="kills">0</b></span>
+    <span class="chip">🐸 <b id="patas">0</b></span>
     <span class="chip" id="comboChip" style="display:none">🔥 <b id="comboVal">x1</b></span>
-    <span class="chip" title="Record">🏆 <b id="best">0</b></span>
+    <span class="chip">🏆 <b id="best">0</b></span>
     <div class="spacer"></div>
-    <button class="hbtn" id="btnPause" title="Pausa (Esc)" aria-label="Pausa">⏸</button>
-    <button class="hbtn" id="btnCam" title="Cambia fotocamera" aria-label="Cambia fotocamera">🔄</button>
-    <button class="hbtn" id="btnMute" title="Audio" aria-label="Audio">🔊</button>
+    <button class="hbtn" id="btnCam" title="Cambia fotocamera">🔄</button>
+    <button class="hbtn" id="btnMute" title="Audio">🔊</button>
   </div>
 
   <div id="intro">
     <h1 id="title" style="cursor:pointer" title="Clicca 5 volte…">SINIBBIO</h1>
-    <img id="hero" src="assets/keyart.webp" width="1376" height="768" alt="Sinibbio, alto e viola con la bombetta, e Patagarro, accovacciato su un tetto">
-    <p class="sub">Tocca un <b>SINIBBIO</b>, indovina la parola e <b>ripetila al microfono</b>. I <b>patagarrri</b> basta schiacciarli.</p>
+    <p class="sub">I mostri compaiono sul <b>tavolo</b> davanti a te e <b>restano attaccati al punto</b> dove sono comparsi (l'ancora è agganciata ai bordi della scena): inclina pure il telefono, non scappano.
+      Tocca un <b>SINIBBIO</b> → scegli la parola giusta → <b>ripetila al microfono</b> per distruggerlo.
+      I <b>patagarrri</b> bastano da schiacciare. E ogni tanto… arriva il <b>SINIBBIO REALE</b>: servono <b>due parole unite</b>.</p>
     <button class="btn" id="btnStart">▶ Avvia fotocamera e gioca</button>
     <button class="btn ghost" id="btnNoCam">🎧 Gioca senza fotocamera</button>
-    <details id="howto"><summary>Come si gioca · il bestiario</summary>
-      <div class="beast"><div class="portrait p-sini" role="img" aria-label="SINIBBIO"></div><div><b>SINIBBIO</b> — toccalo, indovina la parola giusta tra 3 e dilla ad alta voce. +10, con la combo fino a +50.</div></div>
-      <div class="beast"><div class="portrait p-reale" role="img" aria-label="SINIBBIO REALE"></div><div><b>SINIBBIO REALE</b> — rosso, con corona e corna. Servono due parole unite. +50, con la combo fino a +250.</div></div>
-      <div class="beast"><div class="portrait p-pata" role="img" aria-label="Patagarro"></div><div><b>Patagarrro</b> — basta toccarlo. +5.</div></div>
-      <p>★ Le parole d'oro valgono +15. I mostri scappano dopo 20 secondi (il tempo si ferma mentre rispondi). Sbagliare parola azzera la combo.</p>
-    </details>
     <p class="note" id="introNote">Servono permessi: fotocamera, microfono e (su iPhone) sensore di movimento.
-      Il riconoscimento vocale dipende dal browser: se non ti sente, usa il tasto "L'ho detta!".
-      Il riconoscimento vocale del browser può inviare l'audio ai server del suo fornitore.</p>
+      Il riconoscimento vocale funziona su Chrome/Android; su Safari iPhone, al microfono si affianca il tasto "L'ho detta!".
+      Le parole sono inventate: il gioco le ascolta con grammatica JSGF, risultati intermedi e doppia lingua (it-IT / en-US).
+      Su iPhone il gioco parte a schermo intero: la barra del browser si nasconde.</p>
   </div>
 
   <div id="wordOverlay" class="hidden">
     <div id="wordCard">
-      <div id="wPortrait" class="portrait p-sini" aria-hidden="true"></div>
       <h3 id="wTitle">SINIBBIO</h3>
       <div class="hint" id="wHint"></div>
       <div id="choicePhase">
@@ -139,24 +109,15 @@
         <div class="say" id="sayWord"></div>
         <div class="heard" id="heardTxt"></div>
         <div class="mini-row">
-          <button class="mini" id="btnHear">🔈 Ascolta</button>
           <button class="mini" id="btnRetryMic">🔁 Riprova</button>
           <button class="mini" id="btnManual">✅ L'ho detta!</button>
           <button class="mini" id="btnCancel">✕ Annulla</button>
         </div>
       </div>
-      <div class="mini-row" id="choiceCancelRow"><button class="mini" id="btnClose">✕ Chiudi (Esc)</button></div>
     </div>
   </div>
 
-  <div id="pauseOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="Pausa">
-    <h2>Pausa</h2>
-    <p class="sub" id="pauseStats"></p>
-    <button class="btn" id="btnResume">▶ Riprendi</button>
-    <button class="btn ghost" id="btnMenu">⟲ Torna al menu</button>
-  </div>
-
-  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="toasts"></div>
   <noscript><div style="position:fixed;inset:0;background:#0a0f1e;color:#ff5c7a;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:16px;z-index:99;">SINIBBIO richiede JavaScript. Anche i mostri richiedono JavaScript. I mostri sono esigenti.</div></noscript>
 
 <script>
@@ -188,7 +149,7 @@ const AU=(()=>{ let ac=null,on=true;
 })();
 
 /* ---------------- parole ---------------- */
-const WORDS=['finkure','liskato','losen','tosen','laskolaien','pesnotolen','kasmaion','tokozon','plekfa','falation','falakolaten','kolaten','drefgolding','strasspaper','nadorano','turmelan','weightlighter','schiverrrr'];
+const WORDS=['finkure','liskato','losen','tosen','laskolaien','pesnotolen','kasmaion','tokozon','plekfa','falation','falakolaten','kolaten','drefgolding','strasspaper','nadorano','turmelan','tosen','weightlighter','schiverrrr'];
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function pickOptions(target, words){
   // 3 opzioni uniche che includono il target (target può essere "w1 w2")
@@ -201,11 +162,12 @@ function pickPair(){
   return w[0]+' '+w[1];
 }
 function pickPairOptions(pair){
+  const base=pair.split(' ');
   const others=[];
   while(others.length<2){
     const a=pick(WORDS), b=pick(WORDS);
     const p=a+' '+b;
-    if(a!==b && p!==pair && !others.includes(p)) others.push(p);
+    if(p!==pair && !others.includes(p) && !(a===base[0]&&b===base[1])) others.push(p);
   }
   return shuffle([pair, others[0], others[1]]);
 }
@@ -271,7 +233,6 @@ function matchPair(spoken, pair){
 }
 
 /* ---------------- stato ---------------- */
-const ESCAPE=20; // secondi prima che un mostro scappi
 const G={
   running:false, camOn:false, facing:'environment', muted:false,
   score:0, kills:0, patas:0, combo:0, best:0,
@@ -281,9 +242,9 @@ const G={
   smO:{gamma:0,beta:0},
   overlay:null, // mostro attualmente in sfida
   rec:null, recWatch:null, recLangIdx:0, recTries:0,
-  jager:null, flash:0, paused:false
+  jager:null, flash:0
 };
-(function(){ try{ G.best=Number(localStorage.getItem('sinibbio.best')||0); G.muted=localStorage.getItem('sinibbio.muted')==='1'; }catch(e){} })();
+(function(){ try{ G.best=Number(localStorage.getItem('sinibbio.best')||0); }catch(e){} })();
 function saveBest(){ if(G.score>G.best){ G.best=G.score; try{ localStorage.setItem('sinibbio.best',String(G.best)); }catch(e){} } }
 
 /* ---------------- fotocamera ---------------- */
@@ -295,18 +256,12 @@ async function startCam(){
       audio:false
     });
     const v=$('cam');
-    stopCam();
     v.srcObject=stream;
     await v.play().catch(()=>{});
     v.style.transform = G.facing==='user' ? 'scaleX(-1)' : 'none';
     G.camOn=true;
     return true;
   }catch(e){ console.warn('cam err',e); return false; }
-}
-function stopCam(){
-  const v=$('cam');
-  if(v.srcObject) v.srcObject.getTracks().forEach(t=>t.stop());
-  v.srcObject=null; G.camOn=false;
 }
 async function toggleCam(){
   AU.ensure(); AU.click();
@@ -482,25 +437,8 @@ function snapToEdge(sx,sy){
   return gridToScreen(ex/en, ey/en);
 }
 
-/* ---------------- grafica (render Blender: tools/blender/sinibbio_assets.py) ---------------- */
-function loadImg(src){ const i=new Image(); i.src=src; return i; }
-const ART={
-  sini:loadImg('assets/sinibbio.webp'), reale:loadImg('assets/reale.webp'), pata:loadImg('assets/patagarro.webp'),
-  wide:loadImg('assets/street-wide.webp'), tall:loadImg('assets/street-tall.webp'), token:loadImg('assets/token.webp')
-};
-const FRAMES=8;
-const ready=img=>img.complete && img.naturalWidth>0;
-/* lato del riquadro disegnato, proporzionato allo schermo */
-function spriteSize(m){
-  const small=Math.min(innerWidth,innerHeight);
-  if(m.pata) return clamp(small*0.24, 80, 120);
-  return m.reale? clamp(small*0.82, 250, 400) : clamp(m.r/47*small*0.58, 180, 290);
-}
-function hitRadius(m){ return spriteSize(m)*(m.pata? .4 : .34); }
-
 /* ---------------- mostri ---------------- */
 function spawnMonster(reale){
-  reale=!!reale;
   const W=innerWidth, H=innerHeight;
   const base=G.orient.ok?{gamma:G.smO.gamma,beta:G.smO.beta}:null;
   const zone = chance(0.32) ? 'sky' : 'table';
@@ -508,9 +446,6 @@ function spawnMonster(reale){
   let y= zone==='sky'? rnd(H*0.08, H*0.27) : rnd(H*0.34, H*0.74);
   // aggancio ai bordi reali della scena (Sobel + convoluzione)
   if(zone==='table' && G.camOn){ updateEdgeMap(); const sn=snapToEdge(x,y); if(sn){ x=sn.x; y=sn.y; } }
-  const D=spriteSize({reale, r:47}), mx=Math.min(D*0.42, W/2);
-  x=clamp(x, mx, W-mx);
-  y=clamp(y, 100+D*0.36, Math.max(100+D*0.36, H-D*0.45-40));
   const m={
     reale:!!reale, zone,
     x, y,
@@ -529,7 +464,7 @@ function spawnPatagarrri(){
   const W=innerWidth, H=innerHeight;
   const zone = chance(0.25) ? 'sky' : 'table';
   let x=rnd(W*0.1,W*0.9);
-  let y= zone==='sky'? Math.max(140,rnd(H*0.1,H*0.26)) : rnd(H*0.45,H*0.8);
+  let y= zone==='sky'? rnd(H*0.1,H*0.26) : rnd(H*0.45,H*0.8);
   if(zone==='table' && G.camOn){ updateEdgeMap(); const sn=snapToEdge(x,y); if(sn){ x=sn.x; y=sn.y; } }
   G.monsters.push({
     pata:true, reale:false, zone,
@@ -562,10 +497,9 @@ function killPata(m){
   if(m.dead) return; m.dead=true;
   disposeAnchor(m);
   G.patas++; G.score+=5;
-  boom(m.x,m.y,'#b98cff',16,false);
-  saveBest();
+  boom(m.x,m.y,'#4ade80',14,false);
   AU.pop();
-  floater(m.x,m.y-18,'+5','#d9c6ff');
+  floater(m.x,m.y-18,'+5','#4ade80');
   refreshHud();
 }
 function spawnPataBonus(){ if(chance(.4)&&G.monsters.filter(x=>x.pata&&!x.dead).length<10) spawnPatagarrri(); }
@@ -580,41 +514,297 @@ function updateParts(dt){
   for(let i=G.floaters.length-1;i>=0;i--){ const f=G.floaters[i]; f.life-=dt; f.y-=34*dt; if(f.life<=0) G.floaters.splice(i,1); }
 }
 
-/* ---------------- disegno mostri ---------------- */
-function drawSprite(ctx,img,cx,cy,D,ph,fps){
-  if(!ready(img)){ ctx.beginPath(); ctx.arc(cx,cy,D*0.25,0,6.29); ctx.fillStyle='#6e4d98'; ctx.fill(); return; }
-  const f=Math.floor(G.time*fps+ph*FRAMES)%FRAMES, side=img.naturalHeight;
-  ctx.drawImage(img, f*side, 0, side, side, cx-D/2, cy-D/2, D, D);
-}
-function drawMonster(ctx,m){
+/* ---------------- disegno mostri (caotico procedurale) ----------------
+   Ogni mostro ha un SEED: la sua forma è diversa e "sbagliata" in modo
+   deterministico — corpi a rigonfiamenti, occhi extra, tentacoli,
+   denti storti, glitch. Difficile capire dove inizia e dove finisce. */
+function prand(seed,k){ const x=Math.sin(seed*12.9898+k*78.233)*43758.5453; return x-Math.floor(x); }
+
+function drawSinibbio(ctx,m){
+  if(m.reale){ drawReal(ctx,m); return; }
   const p=screenPos(m);
-  const D=spriteSize(m)*p.s;
-  const pop=Math.min(1, 0.3+m.t*2.5);           // comparsa
-  const bob=Math.sin(G.time*(m.pata?5:1.8)+m.ph)*(m.pata?6:4);
-  if(m.zone==='table'){
-    ctx.beginPath(); ctx.ellipse(p.x,p.y+D*0.4,D*0.22,D*0.045,0,0,6.29);
-    ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fill();
+  const s=m.r*p.s;
+  const seed=m.seed||1234;
+  const ph=m.ph;
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  if(m.zone==='sky'){
+    const gl=ctx.createRadialGradient(0,0,s*0.1,0,0,s*1.5);
+    gl.addColorStop(0,'rgba(255,255,255,.15)'); gl.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(0,0,s*1.5,0,6.29); ctx.fill();
+    ctx.translate(0,Math.sin(G.time*1.6+ph)*3); // galleggia piano, l'ancora resta ferma
+  } else {
+    ctx.beginPath(); ctx.ellipse(0,s*1.15,s*0.9,s*0.2,0,0,6.29);
+    ctx.fillStyle='rgba(0,0,0,.38)'; ctx.fill();
   }
-  const col=m.reale? '255,70,100' : '150,110,255';
-  const gl=ctx.createRadialGradient(p.x,p.y,D*0.05,p.x,p.y,D*0.5);
-  gl.addColorStop(0,'rgba('+col+','+(m.pata?'.55':'.30')+')'); gl.addColorStop(1,'rgba('+col+',0)');
-  ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(p.x,p.y,D*0.5,0,6.29); ctx.fill();
-  drawSprite(ctx, m.pata?ART.pata:m.reale?ART.reale:ART.sini, p.x, p.y+bob, D*pop, m.ph, m.pata?14:m.reale?7:9);
-  if(!m.pata) drawLabel(ctx,m,p,D);
+  const wob=Math.sin(G.time*2.2+ph)*.05+Math.sin(G.time*5.1+ph*2.7)*.035;
+  const br=1+Math.sin(G.time*2.8+ph)*.025;
+  ctx.rotate(wob); ctx.scale(br,2-br);
+
+  /* — corpo: blob di tanti rigonfiamenti disuguali — */
+  const BODY='#8b5cf6', OUT='#5b21b6', DARK='#6d28d9';
+  for(let i=0;i<9;i++){
+    const a=prand(seed,i*3+1)*6.28;
+    const ox=Math.cos(a)*s*prand(seed,i*3+2)*0.55;
+    const oy=Math.sin(a)*s*prand(seed,i*3+2)*0.5;
+    const r=s*(0.5+prand(seed,i*3+3)*0.42);
+    ctx.beginPath(); ctx.ellipse(ox,oy,r*1.1,r,prand(seed,i*7)*3.14,0,6.29);
+    ctx.fillStyle=BODY; ctx.fill(); ctx.strokeStyle=OUT; ctx.lineWidth=2.5; ctx.stroke();
+  }
+  /* — aculei dorsali: triangoli sparsi, disuguali, storti — */
+  ctx.fillStyle=DARK;
+  for(let i=0;i<6;i++){
+    const a=-2.6+prand(seed,40+i)*2.4;
+    const len=s*(0.28+prand(seed,50+i)*0.5);
+    const base=0.35+prand(seed,60+i)*0.5;
+    const bx=Math.cos(a)*s*base, by=Math.sin(a)*s*base;
+    ctx.beginPath();
+    ctx.moveTo(bx-Math.sin(a)*s*0.07, by+Math.cos(a)*s*0.07);
+    ctx.lineTo(bx+Math.cos(a)*len, by+Math.sin(a)*len);
+    ctx.lineTo(bx+Math.sin(a)*s*0.07, by-Math.cos(a)*s*0.07);
+    ctx.closePath(); ctx.fill();
+  }
+  /* — tentacoli: 3 bracci ondulati, ognuno col suo ritmo — */
+  ctx.strokeStyle='#7c3aed'; ctx.lineWidth=s*0.09; ctx.lineCap='round';
+  for(let i=0;i<3;i++){
+    const a=0.9+prand(seed,70+i)*1.6;
+    const len=s*(0.9+prand(seed,80+i)*0.9);
+    const wav=Math.sin(G.time*(2.2+i*0.9)+ph+i*2)*s*0.12;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*s*0.4, Math.sin(a)*s*0.5);
+    ctx.quadraticCurveTo(Math.cos(a)*s*0.6+wav, Math.sin(a)*len*0.5, Math.cos(a)*len, Math.sin(a)*len+wav);
+    ctx.stroke();
+    ctx.fillStyle=DARK;
+    ctx.beginPath(); ctx.arc(Math.cos(a)*len, Math.sin(a)*len+wav, s*0.07, 0, 6.29); ctx.fill();
+  }
+  /* — occhi: 2 disuguali + 1 extra su peduncolo — */
+  eye(ctx,-s*0.3,-s*0.18,s*0.17,'#fff');
+  ctx.save(); ctx.translate(s*0.34,-s*0.1); ctx.rotate(0.6+Math.sin(G.time*2+ph)*0.2);
+  eye(ctx,0,0,s*0.13,'#fff'); ctx.restore();
+  const stalk=Math.sin(G.time*3.1+ph)*s*0.05;
+  ctx.strokeStyle=DARK; ctx.lineWidth=s*0.05;
+  ctx.beginPath(); ctx.moveTo(s*0.05,-s*0.5); ctx.quadraticCurveTo(s*0.16,-s*0.75+stalk, s*0.3,-s*0.68+stalk); ctx.stroke();
+  ctx.beginPath(); ctx.arc(s*0.3,-s*0.68+stalk, s*0.075, 0, 6.29); ctx.fillStyle='#fda4af'; ctx.fill();
+  ctx.fillStyle='#7f1d1d'; ctx.beginPath(); ctx.arc(s*0.3,-s*0.68+stalk, s*0.03, 0, 6.29); ctx.fill();
+  /* — bocca: crepa a zigzag con denti storti — */
+  ctx.fillStyle='#2e1065';
+  ctx.beginPath();
+  ctx.moveTo(-s*0.4,s*0.28);
+  let mx=-s*0.4;
+  for(let i=0;i<5;i++){
+    mx+=s*0.16*(0.7+prand(seed,90+i)*0.6);
+    ctx.lineTo(mx, s*0.28+prand(seed,100+i)*s*0.22*(i%2?1:-1));
+  }
+  ctx.lineTo(s*0.4,s*0.3); ctx.lineTo(s*0.3,s*0.5); ctx.lineTo(-s*0.3,s*0.52);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#fef3c7';
+  ctx.beginPath(); ctx.moveTo(-s*0.1,s*0.34); ctx.lineTo(-s*0.02,s*0.62); ctx.lineTo(s*0.07,s*0.36); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(s*0.22,s*0.32); ctx.lineTo(s*0.3,s*0.52); ctx.lineTo(s*0.37,s*0.31); ctx.closePath(); ctx.fill();
+  /* — macchie — */
+  ctx.fillStyle='rgba(109,40,217,.5)';
+  for(let i=0;i<4;i++){
+    const a=prand(seed,120+i)*6.28;
+    ctx.save(); ctx.translate(Math.cos(a)*s*0.5,Math.sin(a)*s*0.45); ctx.rotate(prand(seed,130+i)*3);
+    ctx.beginPath(); ctx.ellipse(0,0,s*0.16,s*0.1,0,0,6.29); ctx.fill();
+    ctx.restore();
+  }
+  /* — branchie sul fianco — */
+  ctx.strokeStyle='rgba(91,33,182,.8)'; ctx.lineWidth=2;
+  for(let i=0;i<4;i++){
+    const yy=-s*0.15+i*s*0.14;
+    ctx.beginPath(); ctx.moveTo(s*0.72,yy);
+    ctx.quadraticCurveTo(s*0.8+Math.sin(G.time*4+i)*s*0.04,yy+s*0.05,s*0.72,yy+s*0.1);
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawLabel(ctx,m,p,s);
 }
-/* nome + barra del tempo rimasto prima della fuga */
-function drawLabel(ctx,m,p,D){
-  ctx.font='900 '+(m.reale? 16:13)+'px Inter,sans-serif';
+
+function drawReal(ctx,m){
+  const p=screenPos(m);
+  const s=m.r*p.s;
+  const seed=m.seed||777;
+  const ph=m.ph;
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  if(m.zone==='sky'){
+    const gl=ctx.createRadialGradient(0,0,s*0.1,0,0,s*1.8);
+    gl.addColorStop(0,'rgba(255,92,122,.25)'); gl.addColorStop(1,'rgba(255,92,122,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(0,0,s*1.8,0,6.29); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.ellipse(0,s*1.25,s*1.05,s*0.22,0,0,6.29);
+    ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fill();
+  }
+  const wob=Math.sin(G.time*2+ph)*.06+Math.sin(G.time*7.3+ph)*.04;
+  const br=1+Math.sin(G.time*2.2+ph)*.03;
+  ctx.rotate(wob); ctx.scale(br,2-br);
+  const P=13;
+  /* silhouette: stella irregolare a 13 punte, ogni punta diversa */
+  const g=ctx.createRadialGradient(0,0,s*0.1,0,0,s*1.15);
+  g.addColorStop(0,'#ff8fa3'); g.addColorStop(.55,'#dc2f4e'); g.addColorStop(1,'#5f0f1f');
+  ctx.beginPath();
+  for(let i=0;i<=P;i++){
+    const a=i/P*6.28;
+    const rr=s*(i%2? (0.9+prand(seed,i)*0.5) : (1.05+prand(seed,i+40)*0.4));
+    const ox=Math.cos(a)*rr, oy=Math.sin(a)*rr;
+    if(i===0) ctx.moveTo(ox,oy); else ctx.lineTo(ox,oy);
+  }
+  ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+  ctx.strokeStyle='#2b040b'; ctx.lineWidth=4; ctx.stroke();
+  /* glitch: ogni tanto il contorno slitta in ciano */
+  const gl2=Math.sin(G.time*1.9+ph);
+  if(gl2>0.55){
+    ctx.save();
+    ctx.translate(3*Math.sin(G.time*23),-2);
+    ctx.beginPath();
+    for(let i=0;i<=P;i++){
+      const a=i/P*6.28;
+      const rr=s*(i%2?(0.9+prand(seed,i)*0.5):(1.05+prand(seed,i+40)*0.4));
+      const ox=Math.cos(a)*rr, oy=Math.sin(a)*rr;
+      if(i===0) ctx.moveTo(ox,oy); else ctx.lineTo(ox,oy);
+    }
+    ctx.closePath();
+    ctx.strokeStyle='rgba(34,211,238,'+((gl2-0.55)*1.6).toFixed(2)+')'; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
+  }
+  /* corona di corna curve, tutte diverse */
+  ctx.fillStyle='#fecaca';
+  for(let i=0;i<6;i++){
+    const a=-2.9+i*0.95+prand(seed,80+i)*0.4;
+    const len=s*(0.9+prand(seed,90+i)*0.8);
+    const bx=Math.cos(a)*s*0.85, by=Math.sin(a)*s*0.7;
+    ctx.save(); ctx.translate(bx,by); ctx.rotate(a+1.57+Math.sin(G.time*2+i)*0.06);
+    ctx.beginPath();
+    ctx.moveTo(-s*0.09,0); ctx.quadraticCurveTo(-s*0.05,-len*0.5, s*0.12,-len);
+    ctx.quadraticCurveTo(-s*0.02,-len*0.55, s*0.09,0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  /* occhi: 3, uno su peduncolo, tutti che luccicano */
+  for(let i=0;i<3;i++){
+    const ex=i===0?-s*0.34:i===1?s*0.34:s*0.05;
+    const ey=i===2?-s*0.78:s*0.02;
+    ctx.save(); ctx.translate(ex,ey);
+    ctx.shadowColor='#ffd54a'; ctx.shadowBlur=14+6*Math.sin(G.time*5+i);
+    ctx.beginPath(); ctx.arc(0,0,s*(i===2?0.08:0.14),0,6.29); ctx.fillStyle='#ffd54a'; ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#3d0a10';
+    ctx.beginPath(); ctx.arc(Math.sin(G.time*1.3+i*2)*s*0.04,Math.cos(G.time*1.7+i)*s*0.04,s*0.055,0,6.29); ctx.fill();
+    ctx.restore();
+  }
+  /* bocca: doppia fila di denti */
+  ctx.fillStyle='#2b040b';
+  ctx.beginPath();
+  ctx.moveTo(-s*0.5,s*0.3);
+  ctx.quadraticCurveTo(0,s*0.85,s*0.5,s*0.3);
+  ctx.quadraticCurveTo(0,s*0.42,-s*0.5,s*0.3);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#fff';
+  for(let i=0;i<5;i++){
+    const bx=-s*0.42+i*s*0.21;
+    const h=s*(0.16+prand(seed,110+i)*0.2);
+    ctx.beginPath(); ctx.moveTo(bx-s*0.08,s*0.28); ctx.lineTo(bx,s*0.28+h); ctx.lineTo(bx+s*0.08,s*0.28); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle='#fecaca';
+  for(let i=0;i<4;i++){
+    const bx=-s*0.33+i*s*0.22+s*0.02;
+    const h=s*(0.1+prand(seed,120+i)*0.14);
+    ctx.beginPath(); ctx.moveTo(bx-s*0.06,s*0.4); ctx.lineTo(bx,s*0.4-h); ctx.lineTo(bx+s*0.06,s*0.4); ctx.closePath(); ctx.fill();
+  }
+  /* artigli */
+  ctx.strokeStyle='#fecaca'; ctx.lineWidth=s*0.1; ctx.lineCap='round';
+  for(let i=0;i<4;i++){
+    const a=0.5+i*0.5;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a)*s*0.8,Math.sin(a)*s*0.75);
+    ctx.lineTo(Math.cos(a)*s*1.25,Math.sin(a)*s*1.15); ctx.stroke();
+  }
+  /* tendril infuocati */
+  for(let i=0;i<4;i++){
+    const a=1.6+prand(seed,130+i)*1.4;
+    const len=s*(1.1+prand(seed,140+i)*0.8);
+    const wav=Math.sin(G.time*(2+i*0.8)+ph+i*2)*s*0.14;
+    const gr=ctx.createLinearGradient(0,0,Math.cos(a)*len,Math.sin(a)*len);
+    gr.addColorStop(0,'#ff8fa3'); gr.addColorStop(1,'#7f1d1d');
+    ctx.strokeStyle=gr; ctx.lineWidth=s*0.11;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*s*0.7,Math.sin(a)*s*0.7);
+    ctx.quadraticCurveTo(Math.cos(a)*s*1.1+wav,Math.sin(a)*len*0.55,Math.cos(a)*len,Math.sin(a)*len-wav);
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawLabel(ctx,m,p,s);
+}
+
+function drawLabel(ctx,m,p,s){
+  ctx.font='900 '+(m.reale? 17:13)+'px Inter,sans-serif';
   ctx.textAlign='center';
-  const tw=ctx.measureText(m.label).width, y=p.y+D*0.42, h=m.reale?32:28;
-  ctx.fillStyle='rgba(4,7,16,.78)';
-  rr(ctx, p.x-tw/2-10, y, tw+20, h, 12); ctx.fill();
+  const tw=ctx.measureText(m.label).width;
+  ctx.fillStyle='rgba(4,7,16,.75)';
+  rr(ctx, p.x-tw/2-8, p.y+s*1.4, tw+16, m.reale?30:24, 12); ctx.fill();
   ctx.fillStyle= m.reale? '#ffd54a':'#d8c7ff';
-  ctx.fillText(m.label, p.x, y+(m.reale?19:17));
-  const left=clamp(1-m.t/ESCAPE,0,1);
-  ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fillRect(p.x-tw/2, y+h-7, tw, 3);
-  ctx.fillStyle=left<.3? '#ff5c7a':'#4ade80'; ctx.fillRect(p.x-tw/2, y+h-7, tw*left, 3);
+  ctx.fillText(m.label, p.x, p.y+s*1.4+(m.reale?21:18));
   ctx.textAlign='left';
+}
+function eye(ctx,x,y,r,color){
+  ctx.beginPath(); ctx.arc(x,y,r,0,6.29);
+  ctx.fillStyle=color; ctx.fill();
+  ctx.fillStyle='#0a0f1e';
+  ctx.beginPath(); ctx.arc(x+r*0.28,y,r*0.5,0,6.29); ctx.fill();
+}
+function drawPata(ctx,m){
+  const p=screenPos(m);
+  const seed=m.seed||42;
+  const ph=m.ph;
+  if(m.zone==='sky'){
+    const y=Math.sin(G.time*3+ph)*4;
+    ctx.save(); ctx.translate(p.x,p.y+y);
+    const flap=Math.sin(G.time*13+ph)*0.6;
+    /* ali asimmetriche: una grande, una piccola */
+    ctx.fillStyle='#86efac';
+    ctx.save(); ctx.rotate(-0.35+flap*0.8); ctx.beginPath(); ctx.ellipse(-9,0,11,5,0,0,6.29); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.rotate(0.35-flap*0.55); ctx.beginPath(); ctx.ellipse(10,2,8,4,0,0,6.29); ctx.fill(); ctx.restore();
+    /* corpo blob */
+    ctx.beginPath(); ctx.arc(0,0,11,0,6.29); ctx.fillStyle='#4ade80'; ctx.fill();
+    ctx.strokeStyle='#166534'; ctx.lineWidth=2; ctx.stroke();
+    /* ciuffo storto */
+    ctx.fillStyle='#166534';
+    ctx.beginPath(); ctx.moveTo(-3,-9); ctx.lineTo(-5,-16); ctx.lineTo(0,-10); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(4,-9); ctx.lineTo(7,-15); ctx.lineTo(1,-10); ctx.closePath(); ctx.fill();
+    /* occhi diversi: uno bianco, uno nero */
+    eye(ctx,3,-3,4.5,'#fff');
+    ctx.fillStyle='#166534'; ctx.beginPath(); ctx.arc(-4,-2,2.2,0,6.29); ctx.fill();
+    ctx.restore();
+    return;
+  }
+  const hop=Math.abs(Math.sin(G.time*6+ph))*6;
+  ctx.save();
+  ctx.translate(p.x,p.y-hop);
+  /* ombra */
+  ctx.beginPath(); ctx.ellipse(0,14,11,4,0,0,6.29); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fill();
+  /* zampe a zigzag */
+  ctx.strokeStyle='#166534'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-5,4); ctx.lineTo(-8,9); ctx.lineTo(-4,12); ctx.lineTo(-9,16); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5,4); ctx.lineTo(8,9); ctx.lineTo(4,12); ctx.lineTo(9,16); ctx.stroke();
+  /* corpo: due rigonfiamenti disuguali */
+  ctx.beginPath(); ctx.ellipse(-2,0,9,8,0,0,6.29); ctx.fillStyle='#4ade80'; ctx.fill(); ctx.strokeStyle='#166534'; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(5,-5,7,0,6.29); ctx.fillStyle='#86efac'; ctx.fill(); ctx.strokeStyle='#166534'; ctx.stroke();
+  /* ala storta */
+  ctx.fillStyle='#86efac';
+  ctx.save(); ctx.translate(-8,-1); ctx.rotate(-0.5+Math.sin(G.time*9+ph)*0.2);
+  ctx.beginPath(); ctx.ellipse(0,0,10,4.5,0,0,6.29); ctx.fill(); ctx.restore();
+  /* occhi: uno normale, uno a croce */
+  eye(ctx,3,-5,4,'#fff');
+  ctx.strokeStyle='#166534';
+  ctx.beginPath(); ctx.moveTo(-5,-7); ctx.lineTo(-2,-4); ctx.moveTo(-2,-7); ctx.lineTo(-5,-4); ctx.stroke();
+  /* becco storto a zigzag */
+  ctx.fillStyle='#a3e635';
+  ctx.beginPath(); ctx.moveTo(11,-6); ctx.lineTo(17,-3); ctx.lineTo(13,-2); ctx.lineTo(18,1); ctx.lineTo(10,-1); ctx.closePath(); ctx.fill();
+  /* coda a zigzag */
+  ctx.strokeStyle='#166534'; ctx.lineWidth=2;
+  for(let i=0;i<3;i++){
+    ctx.beginPath(); ctx.moveTo(-8+i,6); ctx.lineTo(-13-i*2,1+i*3); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /* ---------------- cielo ---------------- */
@@ -624,36 +814,30 @@ function initSky(){
   for(let i=0;i<5;i++) G.clouds.push({x:rnd(0,W), y:rnd(H*0.04,H*0.26), s:rnd(0.6,1.3), sp:rnd(6,16)});
 }
 function drawSky(){
-  const W=innerWidth, H=innerHeight;
+  const W=innerWidth, H=innerHeight, ty=H*0.30;
   for(const c of G.clouds){
-    ctx.fillStyle=G.camOn? 'rgba(255,255,255,.20)':'rgba(150,170,230,.10)';
+    ctx.fillStyle='rgba(255,255,255,.20)';
     ctx.beginPath(); ctx.arc(c.x,c.y,18*c.s,0,6.29); ctx.fill();
     ctx.beginPath(); ctx.arc(c.x+16*c.s,c.y+4*c.s,14*c.s,0,6.29); ctx.fill();
     ctx.beginPath(); ctx.arc(c.x-16*c.s,c.y+5*c.s,12*c.s,0,6.29); ctx.fill();
   }
-  // pipistrelli lontani
-  ctx.strokeStyle=G.camOn? 'rgba(255,255,255,.35)':'rgba(5,5,15,.8)'; ctx.lineWidth=2;
+  // uccelli lontani
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=2;
   for(let i=0;i<3;i++){
-    const bx=((G.time*22+i*300)%(W+80))-40, by=H*0.14+((i*47)%36), w=Math.sin(G.time*9+i)*2;
-    ctx.beginPath(); ctx.arc(bx-6,by+w,6,Math.PI*1.15,Math.PI*1.85); ctx.stroke();
-    ctx.beginPath(); ctx.arc(bx+6,by+w,6,Math.PI*1.15,Math.PI*1.85); ctx.stroke();
+    const bx=((G.time*22+i*300)%(W+80))-40, by=H*0.05+((i*47)%36);
+    ctx.beginPath(); ctx.arc(bx-6,by,5,Math.PI*1.15,Math.PI*1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx+6,by,5,Math.PI*1.15,Math.PI*1.85); ctx.stroke();
   }
-}
-/* senza fotocamera: la strada notturna, con una leggera parallasse */
-function drawStreet(){
-  const W=innerWidth, H=innerHeight, img=W>H? ART.wide:ART.tall;
-  if(!ready(img)) return;
-  const k=Math.max(W/img.naturalWidth, H/img.naturalHeight)*1.04;
-  const w=img.naturalWidth*k, h=img.naturalHeight*k;
-  const dx=G.orient.ok? clamp(-G.smO.gamma*0.5,-W*0.02,W*0.02):0;
-  ctx.drawImage(img, (W-w)/2+dx, (H-h)/2, w, h);
+  ctx.strokeStyle='rgba(124,92,255,.35)'; ctx.font='700 12px Inter,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('CIELO — i mostri lontani vivono qui', W/2, 16);
+  ctx.textAlign='left';
 }
 
 /* ---------------- parole d'oro ---------------- */
 function spawnToken(){
   const W=innerWidth,H=innerHeight;
   if(G.tokens.length>=2) return;
-  G.tokens.push({ x:rnd(W*0.15,W*0.85), y:rnd(Math.max(130,H*0.18),Math.max(160,H*0.6)), zone: chance(.5)?'sky':'table', t:0, ph:rnd(0,6.28) });
+  G.tokens.push({ x:rnd(W*0.15,W*0.85), y:rnd(H*0.1,H*0.6), zone: chance(.5)?'sky':'table', t:0, ph:rnd(0,6.28) });
 }
 function drawToken(t){
   const base=G.orient.ok?{gamma:G.smO.gamma,beta:G.smO.beta}:null;
@@ -661,8 +845,11 @@ function drawToken(t){
   const y=p.y+Math.sin(G.time*4+t.ph)*5;
   ctx.save(); ctx.translate(p.x,y);
   ctx.shadowColor='#ffd54a'; ctx.shadowBlur=16+8*Math.sin(G.time*5+t.ph);
-  if(ready(ART.token)){ ctx.scale(0.75+0.25*Math.abs(Math.cos(G.time*1.6+t.ph)),1); ctx.drawImage(ART.token,-29,-29,58,58); }
-  else { ctx.fillStyle='#ffd54a'; ctx.beginPath(); ctx.arc(0,0,22,0,6.29); ctx.fill(); }
+  rr(ctx,-17,-23,34,46,11); ctx.fillStyle='#ffd54a'; ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#7a4a00'; ctx.font='900 17px Inter,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('★',0,4);
+  ctx.textAlign='left';
   ctx.restore();
 }
 function tapToken(t){
@@ -679,9 +866,9 @@ function tapToken(t){
 function triggerJagerbomb(){
   if(G.jager) return;
   G.jager={ t:0, splashed:false };
-  G.flash=G.running?0.35:0;
+  G.flash=0.35;
   AU.cheers();
-  toast(G.running? '🍸 JAGERBOMB! Uno shottino di Jägermeister e Red Bull. Bomba in arrivo…' : '🍸 JAGERBOMB pronta: cadrà appena inizi a giocare.','t-gold');
+  toast('🍸 JAGERBOMB! Un shottino di Jägermeister e Red Bull. Bomba in arrivo…','t-gold',4);
 }
 function updateJager(dt){
   const j=G.jager; if(!j) return;
@@ -750,12 +937,12 @@ function render(){
   ctx.clearRect(0,0,innerWidth,innerHeight);
   const shx=G.shake>0? rnd(-G.shake,G.shake):0, shy=G.shake>0? rnd(-G.shake,G.shake):0;
   ctx.save(); ctx.translate(shx,shy);
-  if(!G.camOn) drawStreet();
+  // cielo (nuvole + uccelli)
   drawSky();
-  if(G.camOn) drawTable();
-  // mostri (i REALI dietro, i patagarrri davanti)
-  const order=G.monsters.filter(m=>!m.dead).sort((a,b)=>(a.pata?1:0)-(b.pata?1:0));
-  for(const m of order) drawMonster(ctx,m);
+  // tavolo (griglia prospettica)
+  drawTable();
+  // mostri
+  for(const m of G.monsters){ if(m.dead) continue; if(m.pata) drawPata(ctx,m); else drawSinibbio(ctx,m); }
   // parole d'oro
   for(const t of G.tokens) drawToken(t);
   // JAGERBOMB (easter egg)
@@ -768,7 +955,8 @@ function render(){
   for(const f of G.floaters){ ctx.globalAlpha=clamp(f.life/1,0,1); ctx.fillStyle=f.color; ctx.fillText(f.txt,f.x,f.y); }
   ctx.globalAlpha=1; ctx.textAlign='left';
   ctx.restore();
-  if(G.flash>0){ ctx.fillStyle='rgba(255,255,255,'+G.flash.toFixed(3)+')'; ctx.fillRect(0,0,innerWidth,innerHeight); }
+  if(G.flash>0){ ctx.fillStyle='rgba(255,255,255,'+G.flash.toFixed(3)+')'; ctx.fillRect(0,0,innerWidth,innerHeight); G.flash=Math.max(0,G.flash-0.05); }
+  if(G.shake>0) G.shake=Math.max(0,G.shake-30);
 }
 function drawTable(){
   const W=innerWidth,H=innerHeight;
@@ -782,36 +970,34 @@ function drawTable(){
     const yy=ty+((j/6)*(H-ty));
     ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(W,yy); ctx.stroke();
   }
+  ctx.fillStyle='rgba(124,92,255,.35)'; ctx.font='700 12px Inter,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('TABELLO VIRTUALE — i mostri vivono qui (e in cielo sopra di te)', W/2, ty-10);
+  ctx.textAlign='left';
 }
 
 function update(dt){
-  if(G.paused) return;
   G.time+=dt;
-  G.shake=Math.max(0,G.shake-30*dt);
-  G.flash=Math.max(0,G.flash-1.8*dt);
-  // mentre rispondi il mondo aspetta: nessuno scappa, nessuno arriva
-  if(G.overlay){ updateParts(dt); return; }
   for(const c of G.clouds){ c.x+=c.sp*dt; if(c.x>innerWidth+80) c.x=-80; }
   G.tokenT-=dt;
   if(G.tokenT<=0){ G.tokenT=rnd(12,20); spawnToken(); }
   for(let i=G.tokens.length-1;i>=0;i--){ G.tokens[i].t+=dt; if(G.tokens[i].t>18) G.tokens.splice(i,1); }
   if(G.jager) updateJager(dt);
-  const bigAlive=()=>G.monsters.some(m=>!m.pata&&!m.dead);
-  // SINIBBIO REALE: ogni 2-3 minuti, appena il campo è libero
+  // SINIBBIO: uno ogni 5-15 secondi
+  G.spawnT-=dt;
+  if(G.spawnT<=0 && G.monsters.filter(m=>!m.pata&&!m.dead).length<1){
+    G.spawnT= rnd(30,60);
+    spawnMonster(false);
+  }
+  // SINIBBIO REALE: uno ogni 2-3 minuti (max 2 vivi alla volta)
   G.realeT-=dt;
   if(G.realeT>0 && G.realeT<4 && !G.realeWarn){
     G.realeWarn=true;
-    toast('⚠️ Il SINIBBIO REALE si avvicina… prepara parole lunghe!','t-bad');
+    toast('⚠️ Il SINIBBIO REALE si avvicina… prepara parole lunghe!','t-bad',3);
   }
-  if(G.realeT<=0 && !bigAlive()){
+  if(G.realeT<=0 && G.monsters.filter(m=>!m.pata&&!m.dead).length<1){
     G.realeT= rnd(120,180);
     G.realeWarn=false;
     spawnMonster(true);
-  }
-  // SINIBBIO: 5-15 secondi dopo che il precedente è sparito
-  if(!bigAlive()){
-    G.spawnT-=dt;
-    if(G.spawnT<=0){ G.spawnT=rnd(5,15); spawnMonster(false); }
   }
   // patagarrri: ogni 5-20 secondi
   G.pataT-=dt;
@@ -829,44 +1015,39 @@ function update(dt){
     }
     // i mostri scappano dopo 20s
     m.t+=dt;
-    if(m.t>ESCAPE){ m.dead=true; disposeAnchor(m); floater(m.x,m.y,'è scappato!','#9fb8d8'); continue; }
+    if(m.t>20){ m.dead=true; disposeAnchor(m); floater(m.x,m.y,'è scappato!','#9fb8d8'); continue; }
     // ancora DOM aggiornata: il mostro resta legato al suo punto
     updateAnchor(m);
   }
-  G.monsters=G.monsters.filter(m=>!m.dead);
   updateParts(dt);
 }
 
 /* ---------------- sfida vocale ---------------- */
 function openWord(m){
-  if(G.overlay||G.paused||m.dead) return;
+  if(G.overlay) return;
   G.overlay=m;
   $('wTitle').textContent = m.reale? 'SINIBBIO REALE' : 'SINIBBIO';
-  $('wPortrait').className = 'portrait '+(m.reale? 'p-reale':'p-sini');
-  $('choiceCancelRow').style.display='flex';
   $('wHint').textContent = m.reale
-    ? 'Il REALE vuole due parole: indovina la coppia giusta, poi dille insieme.'
-    : 'Indovina la parola giusta, poi ripetila ad alta voce al microfono.';
+    ? 'Il REALE richiede parole più lunghe: scegli la coppia giusta e ripeti entrambe le parole insieme.'
+    : 'Scegli la parola giusta, poi ripetila ad alta voce al microfono.';
   $('choicePhase').style.display='block';
   $('micPhase').style.display='none';
   const box=$('wopts'); box.innerHTML='';
-  shuffle(m.opts).forEach((w,i)=>{
+  shuffle(m.opts).forEach(w=>{
     const b=document.createElement('button');
     b.className='wopt';
     b.textContent=w;
-    b.setAttribute('aria-keyshortcuts',String(i+1));
     b.onclick=()=>chooseWord(w,b);
     box.appendChild(b);
   });
   $('wordOverlay').classList.remove('hidden');
-  const first=box.querySelector('button'); if(first && matchMedia('(pointer:fine)').matches) first.focus();
   AU.click();
 }
 function chooseWord(word,btn){
   const m=G.overlay; if(!m) return;
   if(word!==m.target){
     btn.classList.add('wrong');
-    btn.disabled=true;   // la stessa parola sbagliata non si ripete
+    setTimeout(()=>btn.classList.remove('wrong'),450);
     G.combo=0; refreshHud();
     AU.fail();
     toast('Sbagliato! Il SINIBBIO ride. La combo è andata. Riprova.','t-bad');
@@ -875,8 +1056,6 @@ function chooseWord(word,btn){
   // parola giusta → fase microfono
   btn.classList.add('correct');
   setTimeout(()=>{
-    if(G.overlay!==m) return;
-    $('choiceCancelRow').style.display='none';
     $('choicePhase').style.display='none';
     $('micPhase').style.display='block';
     $('sayWord').textContent = m.target;
@@ -964,7 +1143,6 @@ function listen(m){
 }
 function onWordOk(m){
   stopRec();
-  if(m.dead){ closeOverlay(); return; }
   AU.ok();
   G.combo = Math.min(5, G.combo+1);
   toast('PAROLA PERFETTA! '+m.target+' → SINIBBIO distrutto! (combo x'+G.combo+')','t-good');
@@ -982,53 +1160,17 @@ function onWordFail(m, spoken){
     $('heardTxt').textContent='Quasi! Riprova a dire "'+m.target+'" (ho sentito: "'+spoken+'")';
   }
 }
-function closeOverlay(){ stopRec(); if(window.speechSynthesis) speechSynthesis.cancel(); G.recTries=0; G.overlay=null; $('wordOverlay').classList.add('hidden'); }
+function closeOverlay(){ stopRec(); G.overlay=null; $('wordOverlay').classList.add('hidden'); }
 $('btnRetryMic').addEventListener('click',()=>{ if(G.overlay){ AU.click(); G.recTries=0; G.recLangIdx=1-(G.recLangIdx||0); $('heardTxt').textContent='🎙 In ascolto… ('+(LANG_CYCLE[G.recLangIdx]||'it-IT')+')'; listen(G.overlay); } });
 $('btnManual').addEventListener('click',()=>{ if(G.overlay){ stopRec(); onWordOk(G.overlay); } });
-function cancelWord(){ AU.click(); closeOverlay(); toast('Il SINIBBIO ti osserva. Aspetta.','t-gold'); }
-$('btnCancel').addEventListener('click',cancelWord);
-$('btnClose').addEventListener('click',cancelWord);
-/* pronuncia di esempio: il microfono resta spento mentre parla il telefono */
-$('btnHear').addEventListener('click',()=>{
-  const m=G.overlay; if(!m) return;
-  if(!window.speechSynthesis){ toast('Sintesi vocale non disponibile qui','t-bad'); return; }
-  stopRec(); speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(m.target);
-  u.lang='it-IT'; u.rate=0.8;
-  u.onend=()=>{ if(G.overlay===m){ G.recTries=0; listen(m); } };
-  $('heardTxt').textContent='🔈 Ascolta bene…';
-  speechSynthesis.speak(u);
-});
-
-/* ---------------- pausa ---------------- */
-function setPaused(p){
-  if(!G.running || G.paused===p) return;
-  G.paused=p;
-  if(p){
-    closeOverlay();
-    $('pauseStats').textContent='Punti '+G.score+' · Record '+G.best+' · SINIBBIO '+G.kills+' · patagarrri '+G.patas;
-  }
-  $('pauseOverlay').classList.toggle('hidden',!p);
-  if(p) $('btnResume').focus();
-}
-$('btnPause').addEventListener('click',()=>{ AU.click(); setPaused(true); });
-$('btnResume').addEventListener('click',()=>{ AU.click(); setPaused(false); });
-$('btnMenu').addEventListener('click',()=>location.reload());
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) setPaused(true); });
-window.addEventListener('keydown',(e)=>{
-  if(!G.running) return;
-  if(e.key==='Escape'){ if(G.overlay) cancelWord(); else setPaused(!G.paused); return; }
-  if(G.overlay && /^[123]$/.test(e.key) && $('choicePhase').style.display!=='none'){
-    const b=$('wopts').children[Number(e.key)-1]; if(b) b.click();
-  }
-});
+$('btnCancel').addEventListener('click',()=>{ AU.click(); closeOverlay(); toast('Il SINIBBIO ti osserva. Tornerà.','t-gold'); });
 
 /* ---------------- input ---------------- */
 cv.addEventListener('pointerdown',(e)=>{
-  if(!G.running||G.paused) return;
+  if(!G.running) return;
   AU.ensure();
   const x=e.clientX, y=e.clientY;
-  // hit test: parole d'oro, poi mostri
+  // hit test: parole d'oro, poi gabbiano, poi mostri
   for(const t of G.tokens){
     const p=anchor({x:t.x,y:t.y}, G.orient.ok?{gamma:G.smO.gamma,beta:G.smO.beta}:null, t.zone);
     if(Math.hypot(x-p.x, y-(p.y+Math.sin(G.time*4+t.ph)*5)) < 34){ tapToken(t); return; }
@@ -1037,9 +1179,11 @@ cv.addEventListener('pointerdown',(e)=>{
   for(const m of G.monsters){
     if(m.dead) continue;
     const sp=screenPos(m);
-    // i patagarrri stanno davanti: a parità di tocco vincono loro
-    const d=Math.hypot(x-sp.x,y-sp.y)/(hitRadius(m)*sp.s) - (m.pata? 1:0);
-    if(d<(m.pata? 0:1) && d<bd){ bd=d; best=m; }
+    const hop=m.pata? Math.abs(Math.sin(G.time*6+m.ph))*6 : 0;
+    const p={x:sp.x, y:sp.y-hop};
+    const rr = m.pata? 24 : (m.r*sp.s+14);
+    const d=Math.hypot(x-p.x,y-p.y);
+    if(d<rr && d<bd){ bd=d; best=m; }
   }
   if(best) tapMonster(best);
 });
@@ -1061,7 +1205,6 @@ function toast(txt,cls){
 
 /* ---------------- avvio ---------------- */
 function startGame(withCam){
-  if(G.running) return;
   AU.ensure();
   $('intro').classList.add('hidden');
   $('hud').classList.remove('hidden');
@@ -1070,11 +1213,10 @@ function startGame(withCam){
   enableOrient();
   ARLIB.reset();
   edgeMap=null;
-  G.spawnT=rnd(2,4);        // primo SINIBBIO presto
+  G.spawnT=rnd(10,15);      // primo SINIBBIO presto
   G.realeT=rnd(120,180);  // primo REALE tra 2 e 3 minuti
   G.pataT=rnd(2,10);       // primi patagarrri presto
-  if(withCam && !G.camOn) startCam();
-  refreshHud();
+  if(withCam) startCam();
   resize();
   let last=performance.now();
   (function loop(ts){
@@ -1097,18 +1239,13 @@ $('btnStart').addEventListener('click', async ()=>{
   $('btnStart').disabled=true;
   await enableOrient();
   const ok=await startCam();
-  if(!ok) toast('Fotocamera non disponibile: si gioca sul tavolo virtuale','t-bad');
-  startGame(false);
+  if(!ok && !navigator.mediaDevices) toast('Fotocamera non disponibile: si gioca senza AR','t-bad');
+  startGame(true);
 });
 $('btnNoCam').addEventListener('click', ()=>{ goFullscreen(); startGame(false); toast('Modalità senza fotocamera: i mostri vivono sul tavolo virtuale','t-good'); });
 $('btnCam').addEventListener('click', toggleCam);
-function applyMute(){ AU.setOn(!G.muted); $('btnMute').textContent=G.muted?'🔇':'🔊'; $('btnMute').setAttribute('aria-pressed',String(G.muted)); }
-$('btnMute').addEventListener('click', ()=>{ G.muted=!G.muted; try{ localStorage.setItem('sinibbio.muted',G.muted?'1':'0'); }catch(e){} applyMute(); });
-applyMute();
-window.addEventListener('resize', ()=>{
-  resize();
-  for(const m of G.monsters){ m.x=clamp(m.x,40,innerWidth-40); m.y=clamp(m.y,110,innerHeight-80); }
-});
+$('btnMute').addEventListener('click', ()=>{ G.muted=!G.muted; AU.setOn(!G.muted); $('btnMute').textContent=G.muted?'🔇':'🔊'; });
+window.addEventListener('resize', resize);
 resize();
 
 (function(){
@@ -1120,7 +1257,7 @@ resize();
     tapT=now; taps++;
     if(taps>=5){ taps=0; triggerJagerbomb(); }
   });
-  // tastiera: j-a-g-e-r
+  // tastiera: s-k-r-e-e
   const seq=['j','a','g','e','r']; let si=0;
   window.addEventListener('keydown',(e)=>{
     const k=(e.key||'').toLowerCase();
@@ -1130,7 +1267,7 @@ resize();
 })();
 
 /* API di test */
-window.SINIBBIO={ G, spawnMonster, spawnPatagarrri, killMonster, killPata, matchWord, matchPair, pickOptions, pickPairOptions, pickPair, WORDS, norm, phon, lev, openWord, chooseWord, onWordOk, startGame, render, update, rr, triggerJagerbomb, updateJager, drawJager, spawnToken, tapToken, setPaused, closeOverlay, spriteSize, ART, WORDS_UNIQUE:()=>new Set(WORDS).size===WORDS.length };
+window.SINIBBIO={ G, spawnMonster, spawnPatagarrri, killMonster, killPata, matchWord, matchPair, pickOptions, pickPairOptions, pickPair, WORDS, norm, phon, lev, openWord, chooseWord, onWordOk, startGame, render, update, rr, triggerJagerbomb, updateJager, drawJager, spawnToken, tapToken };
 </script>
 <script src="../miraggio-pass/js/bridge.js"></script>
 <script type="module">

@@ -8,26 +8,10 @@ import { render as md } from './markdown.js';
 const $ = id => document.getElementById(id);
 let H = {};
 
-export function toast(msg, ms = 2200) {
+export function toast(msg) {
   const el = $('toast'); el.textContent = msg;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), ms);
-}
-
-/* ---- focus management for the dialog and the settings sheet ---- */
-const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select,textarea,[href],[tabindex]:not([tabindex="-1"])';
-let lastFocus = null;
-function trap(container, e) {
-  if (e.key !== 'Tab') return;
-  const items = [...container.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null);
-  if (!items.length) return;
-  const first = items[0], last = items[items.length - 1];
-  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-}
-export function closeDialog() {
-  const d = $('dlg'); if (d.classList.contains('hidden')) return;
-  d.classList.add('hidden'); lastFocus?.focus?.();
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 2200);
 }
 export function dialog(title, html, actions) {
   $('dlgTitle').textContent = title; $('dlgBody').innerHTML = html;
@@ -35,12 +19,10 @@ export function dialog(title, html, actions) {
   (actions || [{ label: t('ok') }]).forEach(a => {
     const b = document.createElement('button');
     b.className = 'btn ' + (a.primary ? 'primary' : 'ghost');
-    b.textContent = a.label; b.onclick = () => { closeDialog(); a.fn?.(); };
+    b.textContent = a.label; b.onclick = () => { $('dlg').classList.add('hidden'); a.fn?.(); };
     bar.appendChild(b);
   });
-  lastFocus = document.activeElement;
   $('dlg').classList.remove('hidden');
-  (bar.querySelector('.primary') || bar.querySelector('button'))?.focus();
 }
 export function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
 
@@ -48,7 +30,7 @@ export function renderBackends(active) {
   const box = $('backendList'); if (!box) return;
   const lang = getLang();
   box.innerHTML = BACKENDS.filter(b => profile.settings.showAdvanced || !b.advanced).map(b =>
-    `<button class="chip ${b.id === active ? 'active' : ''}" aria-pressed="${b.id === active}" data-backend="${b.id}">${b.icon} ${b[lang]}</button>`).join('');
+    `<button class="chip ${b.id === active ? 'active' : ''}" data-backend="${b.id}">${b.icon} ${b[lang]}</button>`).join('');
   box.querySelectorAll('[data-backend]').forEach(x => x.onclick = () => H.setBackend(x.dataset.backend));
 }
 
@@ -59,7 +41,7 @@ export function renderModels(backend, modelId, caps) {
   box.innerHTML = list.map(m => {
     const tier = TIERS[m.tier] || TIERS.small;
     const disabled = !H.fits(m, caps);
-    return `<button class="model-row ${m.id === modelId ? 'active' : ''} ${disabled ? 'disabled' : ''}" aria-pressed="${m.id === modelId}"
+    return `<button class="model-row ${m.id === modelId ? 'active' : ''} ${disabled ? 'disabled' : ''}"
       data-model="${esc(m.id)}" ${disabled ? 'disabled' : ''}>
       <span class="dot" style="background:${tier.color}"></span>
       <span class="minfo"><b>${esc(m.label)}</b><small>${esc(formatSize(m.size))} · ${esc(tier[lang])}</small></span>
@@ -73,8 +55,8 @@ export function renderConversations(activeId) {
   box.innerHTML = profile.conversations.map(c =>
     `<div class="conv-row ${c.id === activeId ? 'active' : ''}" data-id="${c.id}">
       <button class="conv-open">💬 <span>${esc(c.title)}</span></button>
-      <button class="conv-del" title="${t('delete')}" aria-label="${t('delete')}">✕</button></div>`).join('');
-  box.querySelectorAll('.conv-open').forEach(b => b.onclick = () => { H.selectConv(b.parentElement.dataset.id); toggleSidebar(false); });
+      <button class="conv-del" title="${t('delete')}">✕</button></div>`).join('');
+  box.querySelectorAll('.conv-open').forEach(b => b.onclick = () => H.selectConv(b.parentElement.dataset.id));
   box.querySelectorAll('.conv-del').forEach(b => b.onclick = () => H.deleteConv(b.parentElement.dataset.id));
 }
 
@@ -113,13 +95,6 @@ export function finishStreaming(meta) {
   el.querySelector('.caret')?.remove();
   if (meta) el.querySelector('.bubble').insertAdjacentHTML('beforeend', `<small class="meta">${esc(meta)}</small>`);
 }
-export function appendError(text) {
-  const area = $('chatArea');
-  const el = document.createElement('div');
-  el.className = 'msg system'; el.setAttribute('role', 'alert');
-  el.innerHTML = `<div class="bubble">${esc(text)}</div>`;
-  area.appendChild(el); area.scrollTop = area.scrollHeight;
-}
 export function removeStreaming() { $('streamingMsg')?.remove(); }
 
 export function typing(text) {
@@ -141,28 +116,14 @@ export function renderCapabilities(caps) {
   box.innerHTML = vals.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 }
 
-export function toggleSidebar(force) {
-  const sb = $('sidebar');
-  const on = force ?? !sb.classList.contains('open');
-  sb.classList.toggle('open', on);
-  $('convBtn').setAttribute('aria-expanded', String(on));
-}
-export function showSheet(open) {
-  const sheet = $('settingsSheet');
-  const was = sheet.classList.contains('open');
-  sheet.classList.toggle('open', !!open);
-  sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-  if (open && !was) { lastFocus = document.activeElement; $('sheetClose').focus(); }
-  if (!open && was) { lastFocus?.focus?.(); }
-}
+export function showSheet(open) { $('settingsSheet').classList.toggle('open', !!open); }
 
 export function initUI(handlers) {
   H = handlers;
   applyStatic(document);
   $('sendBtn').onclick = H.send;
   $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); H.send(); } });
-  $('newChatBtn').onclick = () => { H.newChat(); toggleSidebar(false); };
-  $('convBtn').onclick = () => toggleSidebar();
+  $('newChatBtn').onclick = H.newChat;
   $('clearChatBtn').onclick = H.clearChat;
   $('settingsBtn').onclick = () => showSheet(true);
   $('sheetClose').onclick = () => showSheet(false);
@@ -180,17 +141,11 @@ export function initUI(handlers) {
   $('presetBtns').innerHTML = PRESETS.map(p => `<button class="chip" data-preset="${p.id}">${p[getLang()]}</button>`).join('');
   $('presetBtns').querySelectorAll('[data-preset]').forEach(b => b.onclick = () => H.preset(b.dataset.preset));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeDialog(); showSheet(false); }
-    if (!$('dlg').classList.contains('hidden')) trap($('dlg'), e);
-    else if ($('settingsSheet').classList.contains('open')) trap($('settingsSheet'), e);
+    if (e.key === 'Escape') { $('dlg').classList.add('hidden'); showSheet(false); }
   });
-  $('settingsSheet').addEventListener('click', e => { if (e.target === $('settingsSheet')) showSheet(false); });
-  $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDialog(); });
-  /* auto-grow the prompt box */
-  $('prompt').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 150) + 'px'; });
   window.addEventListener('tinyai:langchange', () => { applyStatic(document); H.renderAll(); });
 }
 
 export const ui = { initUI, toast, dialog, esc, renderBackends, renderModels, renderConversations,
   renderMessages, appendStreaming, finishStreaming, removeStreaming, typing, hideTyping,
-  renderCapabilities, showSheet, appendError, closeDialog };
+  renderCapabilities, showSheet };

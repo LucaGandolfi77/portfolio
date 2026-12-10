@@ -28,6 +28,7 @@ from mathutils import Matrix, Vector
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 GAME = os.path.join(ROOT, "games", "grimm-cenere-e-briciole")
 OUT = os.path.join(GAME, "assets")
+MODELS = os.path.join(OUT, "models")
 ICONS = os.path.join(GAME, "icons")
 TAU = math.pi * 2
 COL = None
@@ -641,6 +642,380 @@ def icon(size, name):
         st.restore()
 
 
+# ───────────────────────── 3D GLB models (2.5D / 3D mode) ─────────────────────────
+
+def add_nla_clip(obj, name, frames):
+    """Push a named keyframe action as an NLA strip so glTF exports multiple clips."""
+    if not obj.animation_data:
+        obj.animation_data_create()
+    act = bpy.data.actions.new(name)
+    obj.animation_data.action = act
+    for f, loc_z, rot_x, rot_y, rot_z in frames:
+        obj.location.z = loc_z
+        obj.rotation_euler = (rot_x, rot_y, rot_z)
+        obj.keyframe_insert(data_path="location", index=2, frame=f)
+        obj.keyframe_insert(data_path="rotation_euler", frame=f)
+    track = obj.animation_data.nla_tracks.new()
+    track.name = name
+    strip = track.strips.new(name, int(frames[0][0]), act)
+    strip.action_frame_start = frames[0][0]
+    strip.action_frame_end = frames[-1][0]
+    obj.animation_data.action = None
+    obj.location.z = 0.0
+    obj.rotation_euler = (0.0, 0.0, 0.0)
+
+
+def player3d():
+    root = empty("player", (0, 0, 0))
+    cloak = m("#1d2a22", 0.85)
+    cloak2 = m("#2c3e32", 0.8)
+    red = m("#8a1620", 0.55)
+    red2 = m("#b02330", 0.5)
+    pale = m("#e8c8a8", 0.6)
+    dark = m("#120d10", 0.85)
+    # boots
+    for s in (-1, 1):
+        box("boot", (0.04, s * 0.13, 0.1), (0.14, 0.08, 0.1), dark, root)
+    # flowing cloak skirt & torso
+    cone("skirt", (0, 0, 0.48), 0.38, 0.22, 0.78, cloak, root, segments=20)
+    cone("torso", (0.02, 0, 0.92), 0.24, 0.18, 0.36, cloak2, root, segments=18)
+    # crimson capelet & hood
+    cone("capelet", (-0.02, 0, 1.02), 0.34, 0.2, 0.26, red, root, segments=20)
+    ball("shoulders", (0.02, 0, 1.12), (0.26, 0.3, 0.13), red2, root, sub=2)
+    ball("head", (0.08, 0, 1.3), (0.15, 0.14, 0.16), pale, root, sub=2)
+    ball("face_shadow", (0.13, 0, 1.32), (0.12, 0.13, 0.13), flat("#1d070b"), root, sub=2)
+    cone("hood", (-0.02, 0, 1.36), 0.24, 0.05, 0.38, red, root, segments=20,
+         rot=Matrix.Rotation(math.radians(-18), 4, "Y"))
+    ball("hood_rim", (0.05, 0, 1.3), (0.21, 0.21, 0.18), red2, root, sub=2)
+    # arms & gothic axe
+    for s in (-1, 1):
+        tube("arm", [Vector((0.02, s * 0.22, 1.06)), Vector((0.2, s * 0.24, 0.9)), Vector((0.36, s * 0.12, 0.86))],
+             [0.055, 0.045, 0.035], cloak2, root)
+    tube("axe_handle", [Vector((0.26, -0.04, 0.78)), Vector((0.68, 0.04, 1.04))], [0.028, 0.024], wood(), root)
+    box("axe_head", (0.62, 0.03, 1.08), (0.12, 0.025, 0.15), steel(), root,
+        rot=Matrix.Rotation(math.radians(22), 4, "Y"))
+    # warm belt lantern charm
+    ball("charm", (-0.1, -0.22, 0.74), 0.045, ember(), root, sub=2)
+    add_nla_clip(root, "idle", [(1, 0.0, 0.0, 0.0, 0.0), (16, 0.03, 0.0, 0.02, 0.0), (32, 0.0, 0.0, 0.0, 0.0)])
+    add_nla_clip(root, "walk", [(1, 0.0, 0.0, 0.08, 0.0), (7, 0.09, 0.05, 0.12, 0.0), (13, 0.0, -0.05, 0.08, 0.0), (19, 0.09, 0.0, 0.12, 0.0), (25, 0.0, 0.0, 0.08, 0.0)])
+    add_nla_clip(root, "attack", [(1, 0.0, 0.0, 0.0, -0.4), (6, 0.06, 0.0, 0.18, 0.75), (14, 0.0, 0.0, 0.0, 0.0)])
+    add_nla_clip(root, "dodge", [(1, 0.0, 0.0, 0.0, 0.0), (9, 0.32, 0.0, 3.14, 0.0), (18, 0.0, 0.0, 6.28, 0.0)])
+
+
+def hound3d():
+    root = empty("hound", (0, 0, 0))
+    dark = m("#241f2c", 0.75)
+    darker = m("#15121b", 0.8)
+    red = m("#ff2a36", 0.2, emit="#ff2a36", strength=3.4)
+    ball("body", (0, 0, 0.44), (0.44, 0.2, 0.18), dark, root, sub=3)
+    ball("haunch", (-0.32, 0, 0.42), (0.22, 0.18, 0.18), darker, root, sub=2)
+    ball("chest", (0.24, 0, 0.48), (0.24, 0.2, 0.2), dark, root, sub=2)
+    ball("head", (0.46, 0, 0.58), (0.18, 0.15, 0.14), dark, root, sub=2)
+    ball("snout", (0.62, 0, 0.54), (0.13, 0.08, 0.07), darker, root, sub=2)
+    for s in (-1, 1):
+        cone("ear", (0.4, s * 0.1, 0.74), 0.055, 0.005, 0.18, dark, root, segments=10)
+        ball("eye", (0.55, s * 0.065, 0.62), (0.028, 0.018, 0.022), red, root, sub=2)
+        for k, lx in enumerate((0.26, -0.32)):
+            tube("leg", [Vector((lx, s * 0.14, 0.38)), Vector((lx - 0.04, s * 0.16, 0.2)), Vector((lx + 0.03, s * 0.16, 0.02))],
+                 [0.06, 0.045, 0.035], darker, root)
+    for i in range(5):
+        cone("spike", (-0.22 + i * 0.13, 0, 0.64), 0.045, 0.002, 0.16, darker, root, segments=8,
+             rot=Matrix.Rotation(math.radians(-15), 4, "Y"))
+    tube("tail", [Vector((-0.48, 0, 0.46)), Vector((-0.68, 0.06, 0.58)), Vector((-0.8, 0.12, 0.44))],
+         [0.055, 0.035, 0.01], darker, root)
+
+
+def puppet3d():
+    root = empty("puppet", (0, 0, 0))
+    w = m("#6a4a2c", 0.7)
+    w2 = m("#8a6438", 0.65)
+    string = m("#d8c8a8", 0.8)
+    dark = m("#120d10", 0.9)
+    # legs
+    for s in (-1, 1):
+        tube("leg", [Vector((0, s * 0.1, 0.52)), Vector((0.04, s * 0.12, 0.26)), Vector((0.02, s * 0.12, 0.02))],
+             [0.048, 0.04, 0.035], w2, root)
+    # torso & head
+    box("torso", (0, 0, 0.74), (0.13, 0.16, 0.22), w, root)
+    ball("head", (0.04, 0, 1.1), (0.16, 0.15, 0.18), w2, root, sub=3)
+    for s in (-1, 1):
+        ball("eye", (0.16, s * 0.055, 1.12), (0.03, 0.022, 0.026), dark, root, sub=2)
+        tube("arm", [Vector((0, s * 0.18, 0.92)), Vector((0.14, s * 0.24, 0.74)), Vector((0.26, s * 0.22, 0.6))],
+             [0.045, 0.035, 0.028], w2, root)
+    # control cross & taut strings
+    box("cross_a", (0, 0, 1.62), (0.42, 0.03, 0.025), w, root)
+    box("cross_b", (0, 0, 1.62), (0.03, 0.36, 0.025), w, root)
+    for tx, ty, tz in ((0.04, 0, 1.24), (0.18, 0.22, 0.74), (0.18, -0.22, 0.74), (0.02, 0.12, 0.26), (0.02, -0.12, 0.26)):
+        tube("string", [Vector((tx * 0.6, ty * 0.5, 1.6)), Vector((tx, ty, tz))], [0.007, 0.007], string, root, res=1)
+
+
+def crow3d():
+    root = empty("crow", (0, 0, 0))
+    black = m("#15181c", 0.7)
+    black2 = m("#232a30", 0.7)
+    red = m("#ff2a36", 0.2, emit="#ff2a36", strength=3.4)
+    goldm = m("#b08a4a", 0.35, metallic=0.5)
+    z0 = 0.68
+    ball("body", (0, 0, z0), (0.26, 0.15, 0.13), black, root, sub=3)
+    ball("head", (0.25, 0, z0 + 0.08), (0.11, 0.1, 0.1), black2, root, sub=2)
+    cone("beak", (0.39, 0, z0 + 0.07), 0.05, 0.002, 0.16, goldm, root, segments=10,
+         rot=Matrix.Rotation(math.radians(90), 4, "Y"))
+    for s in (-1, 1):
+        ball("wing", (-0.02, s * 0.32, z0 + 0.04), (0.18, 0.34, 0.035), black2, root, sub=2,
+             rot=Matrix.Rotation(math.radians(s * 12), 4, "X"))
+        for k in range(3):
+            cone("feather", (-0.1 - k * 0.06, s * (0.48 + k * 0.06), z0 + 0.05), 0.035, 0.002, 0.22, black, root, segments=6,
+                 rot=Matrix.Rotation(math.radians(s * 90), 4, "X"))
+        ball("eye", (0.31, s * 0.055, z0 + 0.11), (0.024, 0.016, 0.02), red, root, sub=2)
+    for k in range(4):
+        cone("tail", (-0.3, (k - 1.5) * 0.05, z0 - 0.02), 0.03, 0.002, 0.24, black, root, segments=6,
+             rot=Matrix.Rotation(math.radians(-85), 4, "Y"))
+
+
+def wolf3d():
+    root = empty("wolf", (0, 0, 0))
+    dark = m("#141218", 0.8)
+    dark2 = m("#221e28", 0.75)
+    red = m("#ff2a36", 0.2, emit="#ff2a36", strength=3.8)
+    fang = m("#e8dec8", 0.4)
+    ball("body", (0, 0, 0.68), (0.64, 0.34, 0.28), dark, root, sub=3)
+    ball("shoulder", (0.36, 0, 0.78), (0.34, 0.34, 0.3), dark2, root, sub=2)
+    ball("head", (0.72, 0, 0.94), (0.28, 0.23, 0.22), dark, root, sub=3)
+    ball("snout", (0.98, 0, 0.88), (0.22, 0.13, 0.11), dark2, root, sub=2)
+    box("jaw", (0.96, 0, 0.75), (0.16, 0.09, 0.035), dark2, root,
+        rot=Matrix.Rotation(math.radians(10), 4, "Y"))
+    for s in (-1, 1):
+        cone("ear", (0.64, s * 0.16, 1.22), 0.085, 0.005, 0.24, dark, root, segments=10)
+        ball("eye", (0.84, s * 0.09, 1.0), (0.04, 0.024, 0.034), red, root, sub=2)
+        cone("tooth", (1.04, s * 0.055, 0.8), 0.025, 0.002, 0.1, fang, root, segments=6,
+             rot=Matrix.Rotation(math.radians(180), 4, "Y"))
+        for k, lx in enumerate((0.38, -0.45)):
+            tube("leg", [Vector((lx, s * 0.24, 0.6)), Vector((lx - 0.04, s * 0.28, 0.3)), Vector((lx + 0.05, s * 0.28, 0.03))],
+                 [0.1, 0.075, 0.055], dark2, root)
+    for i in range(7):
+        cone("mane", (0.15 + i * 0.09, 0, 1.06 + (i % 2) * 0.05), 0.07, 0.002, 0.26, dark2, root, segments=6,
+             rot=Matrix.Rotation(math.radians(-22), 4, "Y"))
+    tube("tail", [Vector((-0.62, 0, 0.72)), Vector((-0.9, 0.1, 0.88)), Vector((-1.12, 0.18, 0.62))],
+         [0.11, 0.075, 0.02], dark2, root)
+    add_nla_clip(root, "idle", [(1, 0.0, 0.0, 0.0, 0.0), (18, 0.04, 0.0, -0.04, 0.0), (36, 0.0, 0.0, 0.0, 0.0)])
+    add_nla_clip(root, "lunge", [(1, 0.0, 0.0, -0.15, 0.0), (8, 0.45, 0.0, 0.25, 0.0), (18, 0.0, 0.0, 0.0, 0.0)])
+
+
+def tree3d():
+    root = empty("tree", (0, 0, 0))
+    dark = m("#0d1712", 0.9)
+    mid = m("#16281c", 0.85)
+    light = m("#213827", 0.8)
+    trunk = m("#2a1c12", 0.85)
+    cone("trunk", (0, 0, 1.1), 0.2, 0.08, 2.2, trunk, root, segments=12)
+    tiers = ((1.05, 1.3, 1.1, dark), (0.86, 1.9, 1.0, mid), (0.64, 2.5, 0.9, mid), (0.42, 3.05, 0.75, light))
+    for i, (rad, z, h, mat_t) in enumerate(tiers):
+        cone("bough_%d" % i, (0, 0, z), rad, 0.06, h, mat_t, root, segments=12,
+             rot=Matrix.Rotation(i * 0.4, 4, "Z"))
+
+
+def lantern3d():
+    root = empty("lantern", (0, 0, 0))
+    stone_m = m("#7c756c", 0.85)
+    iron = m("#2a282e", 0.5, metallic=0.65)
+    flame = m("#ffd166", 0.15, emit="#ffb45a", strength=6.0)
+    cone("base", (0, 0, 0.1), 0.48, 0.4, 0.2, stone_m, root, segments=16)
+    cone("ring", (0, 0, 0.25), 0.34, 0.28, 0.1, m("#5e5850", 0.9), root, segments=16)
+    cone("post", (0, 0, 0.8), 0.07, 0.055, 1.1, iron, root, segments=12)
+    for i in range(4):
+        a = i / 4 * TAU
+        box("cage", (math.cos(a) * 0.15, math.sin(a) * 0.15, 1.48), (0.022, 0.022, 0.22), iron, root)
+    ball("glow", (0, 0, 1.48), (0.12, 0.12, 0.14), flame, root, sub=3)
+    cone("cap", (0, 0, 1.76), 0.22, 0.03, 0.16, iron, root, segments=8)
+    ball("finial", (0, 0, 1.88), 0.045, iron, root, sub=2)
+
+
+def hut3d():
+    root = empty("hut", (0, 0, 0))
+    cake = m("#8a5a32", 0.7)
+    wall_m = m("#6e4424", 0.75)
+    icing = m("#f0e6d2", 0.6)
+    candy = m("#c92a34", 0.35)
+    green = m("#4a8a4a", 0.4)
+    warm = m("#ffb45a", 0.2, emit="#ffb45a", strength=3.5)
+    door_m = m("#382014", 0.8)
+    box("walls", (0, 0, 0.55), (0.85, 0.78, 0.55), wall_m, root)
+    box("roof_l", (-0.52, 0, 1.32), (0.68, 0.94, 0.06), cake, root, rot=Matrix.Rotation(math.radians(-30), 4, "Y"))
+    box("roof_r", (0.52, 0, 1.32), (0.68, 0.94, 0.06), cake, root, rot=Matrix.Rotation(math.radians(30), 4, "Y"))
+    tube("ridge", [Vector((0, -0.94, 1.66)), Vector((0, 0.94, 1.66))], [0.07, 0.07], icing, root)
+    for y in (-0.92, 0.92):
+        tube("eave", [Vector((-1.08, y, 0.98)), Vector((0, y, 1.66)), Vector((1.08, y, 0.98))], [0.06, 0.06, 0.06], icing, root)
+    rnd = random.Random(3)
+    for i in range(16):
+        x = rnd.uniform(-0.88, 0.88)
+        y = rnd.uniform(-0.82, 0.82)
+        z = 1.66 - abs(x) * 0.58 + 0.04
+        ball("candy", (x, y, z), rnd.uniform(0.035, 0.065), rnd.choice((candy, green, warm)), root, sub=2)
+    box("chimney", (0.48, 0.42, 1.72), (0.14, 0.14, 0.34), m("#5a3a26", 0.75), root)
+    # front windows & door (+Y faces south toward player in Three.js after GLTF export: Blender -Y -> Three +Z)
+    box("door", (0.25, -0.8, 0.38), (0.18, 0.04, 0.38), door_m, root)
+    box("win_l", (-0.36, -0.8, 0.58), (0.18, 0.04, 0.18), warm, root)
+    box("win_r", (-0.86, 0, 0.58), (0.04, 0.18, 0.18), warm, root)
+
+
+def fern3d():
+    fern()
+
+
+def stone3d():
+    stone()
+
+
+def briar3d():
+    briar()
+
+
+def weapon_axe3d():
+    root = empty("weapon_axe", (0, 0, 0))
+    tube("handle", [Vector((0, 0, 0)), Vector((0.46, 0.04, 0.28))], [0.028, 0.024], wood(), root)
+    box("head", (0.4, 0.03, 0.32), (0.12, 0.025, 0.16), steel(), root,
+        rot=Matrix.Rotation(math.radians(22), 4, "Y"))
+
+
+def weapon_shears3d():
+    root = empty("weapon_shears", (0, 0, 0))
+    iron = m("#2c2a32", 0.4, metallic=0.8)
+    blade = m("#dce4ec", 0.22, metallic=0.92)
+    for s in (-1, 1):
+        box("blade_%d" % s, (0.34, s * 0.03, 0.14), (0.28, 0.014, 0.045), blade, root,
+            rot=Matrix.Rotation(math.radians(s * 9), 4, "Z") @ Matrix.Rotation(math.radians(-18), 4, "Y"))
+        tube("ring_%d" % s, [Vector((0, s * 0.06, 0)), Vector((-0.06, s * 0.08, -0.02))], [0.035, 0.03], iron, root)
+    ball("pivot", (0.14, 0, 0.06), 0.028, gold(), root, sub=2)
+
+
+def weapon_bell3d():
+    root = empty("weapon_bell", (0, 0, 0))
+    bronze = m("#c9a24b", 0.32, metallic=0.85, emit="#3d2808", strength=0.35)
+    tube("staff", [Vector((-0.08, 0, -0.05)), Vector((0.46, 0.02, 0.32))], [0.03, 0.026], wood(), root)
+    cone("bell_body", (0.48, 0.02, 0.24), 0.15, 0.07, 0.24, bronze, root, segments=16,
+         rot=Matrix.Rotation(math.radians(16), 4, "Y"))
+    ball("clapper", (0.46, 0.02, 0.12), 0.045, steel(), root, sub=2)
+
+
+def witch3d():
+    root = empty("witch", (0, 0, 0))
+    robe = m("#221226", 0.85)
+    robe2 = m("#381a34", 0.75)
+    skin = m("#c8b8a8", 0.65)
+    ember_m = m("#ff6a28", 0.2, emit="#ff5518", strength=4.2)
+    iron = m("#2a2428", 0.5, metallic=0.7)
+    cone("robe", (0, 0, 0.65), 0.48, 0.2, 1.3, robe, root, segments=20)
+    cone("shawl", (-0.04, 0, 1.18), 0.36, 0.18, 0.36, robe2, root, segments=18)
+    ball("head", (0.06, 0, 1.48), (0.16, 0.15, 0.18), skin, root, sub=2)
+    for s in (-1, 1):
+        ball("eye", (0.19, s * 0.055, 1.5), (0.025, 0.018, 0.022), ember_m, root, sub=2)
+        tube("arm", [Vector((0.02, s * 0.22, 1.24)), Vector((0.24, s * 0.22, 1.08)), Vector((0.42, s * 0.14, 1.12))],
+             [0.05, 0.04, 0.03], robe2, root)
+    cone("hat_brim", (0.04, 0, 1.62), 0.38, 0.34, 0.05, robe, root, segments=20)
+    cone("hat_cone", (0.0, 0, 1.92), 0.2, 0.02, 0.58, robe, root, segments=18,
+         rot=Matrix.Rotation(math.radians(-14), 4, "Y"))
+    tube("staff", [Vector((0.38, -0.18, 0.02)), Vector((0.46, -0.16, 1.55))], [0.035, 0.025], iron, root)
+    ball("staff_orb", (0.46, -0.16, 1.68), 0.11, ember_m, root, sub=3)
+
+
+def cinder3d():
+    root = empty("cinder", (0, 0, 0))
+    core = m("#ff6a28", 0.2, emit="#ff5518", strength=4.5)
+    char = m("#1c1416", 0.85)
+    ball("core", (0, 0, 0.72), 0.24, core, root, sub=3)
+    for i in range(6):
+        a = i / 6 * TAU
+        cone("shard_%d" % i, (math.cos(a) * 0.3, math.sin(a) * 0.3, 0.72 + (i % 2) * 0.12),
+             0.08, 0.01, 0.28, char, root, segments=6,
+             rot=Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.radians(35), 4, "Y"))
+
+
+def woodcutter3d():
+    root = empty("woodcutter", (0, 0, 0))
+    coat = m("#3d2d22", 0.85)
+    pants = m("#221b18", 0.9)
+    skin = m("#d8b89a", 0.65)
+    cloth = m("#e8dec8", 0.8)
+    for s in (-1, 1):
+        box("boot", (0, s * 0.14, 0.16), (0.14, 0.09, 0.16), pants, root)
+    cone("coat", (0, 0, 0.68), 0.36, 0.24, 0.9, coat, root, segments=16)
+    ball("head", (0.04, 0, 1.32), (0.16, 0.15, 0.18), skin, root, sub=2)
+    box("blindfold", (0.11, 0, 1.34), (0.12, 0.16, 0.045), cloth, root)
+    cone("beard", (0.14, 0, 1.18), 0.11, 0.02, 0.22, cloth, root, segments=10,
+         rot=Matrix.Rotation(math.radians(165), 4, "Y"))
+    tube("axe_rest", [Vector((0.28, -0.22, 0.02)), Vector((0.24, -0.22, 1.05))], [0.03, 0.028], wood(), root)
+    box("axe_blade", (0.28, -0.22, 0.96), (0.14, 0.025, 0.16), steel(), root)
+
+
+def brazier3d():
+    root = empty("brazier", (0, 0, 0))
+    iron = m("#222026", 0.5, metallic=0.75)
+    coal = m("#ff5518", 0.25, emit="#ff4410", strength=4.5)
+    for i in range(3):
+        a = i / 3 * TAU
+        tube("leg_%d" % i, [Vector((math.cos(a) * 0.42, math.sin(a) * 0.42, 0.0)),
+                            Vector((math.cos(a) * 0.24, math.sin(a) * 0.24, 0.72))], [0.04, 0.03], iron, root)
+    cone("bowl", (0, 0, 0.78), 0.22, 0.44, 0.24, iron, root, segments=14)
+    ball("coals", (0, 0, 0.88), (0.34, 0.34, 0.14), coal, root, sub=2)
+
+
+def export_glb(name, builder):
+    setup_collection()
+    builder()
+    bpy.context.view_layer.update()
+    # Convert curves to meshes so tube() geometry exports cleanly to GLB
+    for ob in list(COL.objects):
+        if ob.type == "CURVE":
+            bpy.ops.object.select_all(action="DESELECT")
+            ob.select_set(True)
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in COL.objects:
+        ob.select_set(True)
+    os.makedirs(MODELS, exist_ok=True)
+    path = os.path.join(MODELS, name + ".glb")
+    bpy.ops.export_scene.gltf(
+        filepath=path,
+        export_format="GLB",
+        use_selection=True,
+        export_materials="EXPORT",
+        export_yup=True,
+        export_animations=True,
+        export_nla_strips=True,
+    )
+    print("wrote", path)
+    setup_collection()
+    purge()
+
+
+MODELS_3D = {
+    "player": player3d,
+    "hound": hound3d,
+    "puppet": puppet3d,
+    "crow": crow3d,
+    "wolf": wolf3d,
+    "tree": tree3d,
+    "lantern": lantern3d,
+    "hut": hut3d,
+    "fern": fern3d,
+    "stone": stone3d,
+    "briar": briar3d,
+    "weapon_axe": weapon_axe3d,
+    "weapon_shears": weapon_shears3d,
+    "weapon_bell": weapon_bell3d,
+    "witch": witch3d,
+    "cinder": cinder3d,
+    "woodcutter": woodcutter3d,
+    "brazier": brazier3d,
+}
+
+
+def export_all_glb():
+    for name, fn in MODELS_3D.items():
+        export_glb(name, fn)
+
+
 TARGETS = {
     "player": lambda: sprite("player", 320, 1.4, player),
     "hound": lambda: sprite("hound", 256, 1.4, hound),
@@ -655,7 +1030,8 @@ TARGETS = {
     "briar": lambda: sprite("briar", 160, 2.0, briar),
     "title": title,
     "icon-512": lambda: icon(512, "icon-512.png"),
-    "icon-192": lambda: icon(192, "icon-192.png")
+    "icon-192": lambda: icon(192, "icon-192.png"),
+    "glb": export_all_glb,
 }
 
 
@@ -677,4 +1053,5 @@ def main(args=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    main(argv)

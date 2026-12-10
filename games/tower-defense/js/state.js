@@ -1,7 +1,6 @@
 /* Stato di gioco condiviso e persistenza locale */
 
-import { MODES, setMap } from './config.js';
-import { DRUG_CLASSES, MAP_IDS, ABILITIES, ABILITY_ORDER } from './pharma-data.js';
+import { MODES } from './config.js';
 
 export const state = {
   mode: 'campaign',
@@ -39,17 +38,7 @@ export const state = {
   hoverInside: false,
 
   modeConfig: MODES.campaign,
-  lastWaveBonus: 0,
-
-  /* Modalità Pharma */
-  mapId: 'classic',
-  resist: { antibiotic: 0, antiviral: 0, antifungal: 0 },
-  abilities: {},
-  hasteUntil: 0,
-  feverUntil: 0,
-  mutations: 0,
-  divisions: 0,
-  seenTips: {}
+  lastWaveBonus: 0
 };
 
 export function resetState(modeId) {
@@ -82,23 +71,6 @@ export function resetState(modeId) {
   state.speed = 1;
   state.shake = 0;
   state.lastWaveBonus = 0;
-
-  /* Mappa e meccaniche Pharma (le altre modalità usano il percorso classico) */
-  let mapId = 'classic';
-  if (mode.theme === 'pharma') {
-    mapId = mode.map === 'random' ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)] : mode.map;
-  }
-  state.mapId = mapId;
-  setMap(mapId);
-  state.resist = {};
-  DRUG_CLASSES.forEach(c => { state.resist[c] = 0; });
-  state.abilities = {};
-  ABILITY_ORDER.forEach(id => { state.abilities[id] = { cd: ABILITIES[id].cooldown * 0.4 }; });
-  state.hasteUntil = 0;
-  state.feverUntil = 0;
-  state.mutations = 0;
-  state.divisions = 0;
-  state.seenTips = {};
 }
 
 export function addFloater(x, y, text, color, size) {

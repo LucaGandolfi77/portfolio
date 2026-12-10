@@ -1,10 +1,6 @@
 /* Motore di gioco: simulazione, ondate, combattimento */
 
-import { TOWERS, ENEMIES, PATH, VIEW_W, VIEW_H, upgradeCost, maxLevel, towerOrderFor } from './config.js';
-import {
-  isPharma, buildPharmaWave, pharmaTick, canTarget, affinity, resistanceFactor, registerExposure
-} from './pharma.js';
-import { ABILITIES } from './pharma-data.js';
+import { TOWERS, ENEMIES, PATH, VIEW_W, VIEW_H, upgradeCost, maxLevel } from './config.js';
 import { state, resetState, addFloater, addParticles, saveRecord } from './state.js';
 import { createEnemy, createTower, buildWave, spawnInterval, canPlace } from './entities.js';
 import { t } from './i18n.js';
@@ -26,7 +22,7 @@ export function startNextWave() {
   if (!s.running || s.isWaveActive || s.gameOver || s.victory) return;
 
   s.wave++;
-  s.spawnQueue = isPharma(s.modeConfig) ? buildPharmaWave(s.wave, s.modeConfig) : buildWave(s.wave, s.modeConfig);
+  s.spawnQueue = buildWave(s.wave, s.modeConfig);
   s.waveTotal = s.spawnQueue.length;
   s.spawnTimer = 260;
   s.isWaveActive = true;
@@ -37,7 +33,7 @@ export function startNextWave() {
     kind: hasBoss ? 'danger' : 'info'
   });
 
-  towerOrderFor(s.modeConfig).forEach(key => {
+  Object.keys(TOWERS).forEach(key => {
     if (TOWERS[key].unlockWave === s.wave && (s.wave > 0)) {
       emit('td:toast', { text: t('msg.unlocked', { name: t('tower.' + key + '.name') }), kind: 'success' });
     }
@@ -200,17 +196,6 @@ function killEnemy(enemy, tower) {
 
 function dealDamage(enemy, amount, tower) {
   if (!enemy || enemy.dead) return;
-  if (tower && tower.pharma) {
-    const aff = affinity(tower.type, enemy.kind);
-    if (aff <= 0) return;
-    const eff = amount * aff;
-    registerExposure(tower, enemy, eff);
-    const factor = resistanceFactor(tower, enemy);
-    amount = eff * factor;
-    if (factor < 0.5 && Math.random() < 0.06) {
-      addFloater(enemy.x, enemy.y - enemy.radius - 6, '🛡', '#fca5a5', 11);
-    }
-  }
   let dmg = amount * (1 - (enemy.armor || 0));
   if (enemy.shield > 0) {
     const absorbed = Math.min(enemy.shield, dmg);
@@ -257,7 +242,6 @@ function pickTarget(tower) {
     if (e.dead) continue;
     const dist = Math.hypot(e.x - tower.x, e.y - tower.y);
     if (dist > tower.range) continue;
-    if (tower.pharma && !canTarget(tower, e)) continue;
     let score;
     if (tower.targeting === 'first') score = e.pathIdx * 10000 - dist;
     else if (tower.targeting === 'strong') score = e.hp;
@@ -333,7 +317,7 @@ function hitProjectile(p) {
     play('explode');
   } else {
     dealDamage(target, p.damage, p.tower);
-    if (p.kind === 'slow' && !target.dead && (!p.tower.pharma || affinity(p.tower.type, target.kind) > 0)) {
+    if (p.kind === 'slow' && !target.dead) {
       target.slowUntil = state.elapsed + p.slowTime;
       target.slowFactor = p.slowFactor;
       addParticles(target.x, target.y, p.color, 5, 60);
@@ -365,7 +349,6 @@ export function update(rawDt) {
     if (e.dead) continue;
     const slow = e.slowUntil > s.elapsed ? e.slowFactor : 1;
     let remaining = e.speed * slow * dt / 1000;
-    e.travel += remaining;
     let guard = 0;
     while (remaining > 0 && guard++ < 8) {
       const target = PATH[e.pathIdx + 1];
@@ -403,20 +386,16 @@ export function update(rawDt) {
     }
   }
 
-  if (isPharma(s.modeConfig)) pharmaTick(dt, s.modeConfig, tip => emit('td:toast', { text: t(tip), kind: 'info' }));
-  const haste = s.hasteUntil > s.elapsed ? ABILITIES.booster.haste : 1;
-
   /* Torri */
   for (const tower of s.towers) {
-    if (tower.kind === 'zone') { if (tower.flash > 0) tower.flash -= dt; continue; }
-    if (tower.cooldown > 0) tower.cooldown -= dt * haste;
+    if (tower.cooldown > 0) tower.cooldown -= dt;
     if (tower.flash > 0) tower.flash -= dt;
     const target = pickTarget(tower);
     if (!target) continue;
     tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
 
     if (tower.kind === 'beam') {
-      dealDamage(target, tower.damage * haste * dt / 1000, tower);
+      dealDamage(target, tower.damage * dt / 1000, tower);
       s.beams.push({
         x1: tower.x, y1: tower.y, x2: target.x, y2: target.y,
         color: tower.color, life: 70, maxLife: 70, width: 5
@@ -437,7 +416,6 @@ export function update(rawDt) {
       let bestDist = 170;
       for (const e of s.enemies) {
         if (e.dead) continue;
-        if (p.tower.pharma && !canTarget(p.tower, e)) continue;
         const d = Math.hypot(e.x - p.x, e.y - p.y);
         if (d < bestDist) { bestDist = d; replacement = e; }
       }
@@ -499,51 +477,6 @@ export function update(rawDt) {
     emit('td:hud');
     if (s.modeConfig.waveCap && s.wave >= s.modeConfig.waveCap) endGame(true);
   }
-}
-
-/* ---------------- Abilità speciali (Pharma) ---------------- */
-
-export function useAbility(id) {
-  const s = state;
-  const def = ABILITIES[id];
-  if (!def || !isPharma(s.modeConfig)) return false;
-  if (!s.running || s.paused || s.gameOver || s.victory) return false;
-  const slot = s.abilities[id];
-  if (!slot) return false;
-  if (slot.cd > 0) {
-    emit('td:toast', { text: t('msg.abilityWait', { s: Math.ceil(slot.cd / 1000) }), kind: 'danger' });
-    play('error');
-    return false;
-  }
-
-  if (id === 'washout') {
-    Object.keys(s.resist).forEach(k => { s.resist[k] = 0; });
-    addFloater(VIEW_W / 2, VIEW_H / 2, '↺ 0%', '#7dd3fc', 28);
-  } else if (id === 'inflam') {
-    s.feverUntil = s.elapsed + def.duration;
-    for (const e of s.enemies) {
-      if (e.dead) continue;
-      const cur = e.slowUntil > s.elapsed ? e.slowFactor : 1;
-      e.slowFactor = Math.min(cur, def.slow);
-      e.slowUntil = Math.max(e.slowUntil, s.elapsed + def.duration);
-    }
-  } else if (id === 'booster') {
-    s.hasteUntil = s.elapsed + def.duration;
-    s.towers.forEach(tw => addParticles(tw.x, tw.y, def.color, 8, 90));
-  } else if (id === 'autoclave') {
-    for (const e of s.enemies.slice()) {
-      if (e.dead) continue;
-      dealDamage(e, e.maxHp * (e.boss ? def.bossFrac : def.frac), null);
-      addParticles(e.x, e.y, '#e2e8f0', 6, 80);
-    }
-    s.shake = Math.max(s.shake, 8);
-  }
-  slot.cd = def.cooldown;
-  addParticles(VIEW_W / 2, VIEW_H / 2, def.color, 26, 220);
-  play(id === 'autoclave' ? 'explode' : 'upgrade');
-  emit('td:toast', { text: t('ability.' + id + '.used'), kind: 'success' });
-  emit('td:ability', { id });
-  return true;
 }
 
 /* ---------------- Fine partita ---------------- */

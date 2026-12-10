@@ -15,6 +15,9 @@ export type BlenderModelName =
   | 'stray_cat'
   // Characters & animals
   | 'char_head'
+  | 'char_hair_short'
+  | 'char_hair_bun'
+  | 'char_hair_long'
   | 'char_torso_jacket'
   | 'char_torso_coat'
   | 'char_torso_dress'
@@ -55,6 +58,9 @@ const MODEL_NAMES: BlenderModelName[] = [
   'cypress',
   'stray_cat',
   'char_head',
+  'char_hair_short',
+  'char_hair_bun',
+  'char_hair_long',
   'char_torso_jacket',
   'char_torso_coat',
   'char_torso_dress',

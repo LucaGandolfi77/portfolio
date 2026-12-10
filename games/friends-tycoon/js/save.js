@@ -6,6 +6,16 @@ const save = {
   _sanitize(){
     const known = new Set((typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).map(c => c.id));
     if (Array.isArray(G.friends)) G.friends = G.friends.filter(f => f && f.id && known.has(f.id));
+    if (typeof G.hype !== 'number') G.hype = 0;
+    if (typeof G.fever !== 'number') G.fever = 0;
+    if (typeof G.streak !== 'number') G.streak = 0;
+    if (!G.roomTheme) G.roomTheme = 'pastello';
+    if (!Array.isArray(G.unlockedThemes)) G.unlockedThemes = ['pastello'];
+    if (!Array.isArray(G.sponsors)) G.sponsors = [];
+    if (!G.stats) G.stats = { activities:0, festa6:0, mare:0, events:0, moneyEarned:0, invites:0, combos:0, fevers:0, dilemmas:0 };
+    if (G.stats.combos == null) G.stats.combos = 0;
+    if (G.stats.fevers == null) G.stats.fevers = 0;
+    if (G.stats.dilemmas == null) G.stats.dilemmas = 0;
   },
   _snapshot(){
     const s = JSON.parse(JSON.stringify(G));

@@ -37,7 +37,7 @@ export class RoundSystem {
     this.phase = 'intro';
     this.phaseTime = 0;
     this.announced = false;
-    return { banner: `ROUND ${this.round}`, sound: 'round' };
+    return { banner: `ROUND ${this.round}`, sound: 'round', type: 'roundEnd' };
   }
 
   update(dt: number, player: Fighter, enemy: Fighter): RoundEvent | null {
@@ -45,7 +45,7 @@ export class RoundSystem {
     if (this.phase === 'intro') {
       if (this.phaseTime > 0.5 && !this.announced) {
         this.announced = true;
-        return { banner: 'FIGHT!', sound: 'fight', type: 'fight' };
+        return { banner: 'BRAWL!', sound: 'fight', type: 'fight' };
       }
       if (this.phaseTime > 1.25) { this.phase = 'fight'; this.phaseTime = 0; }
       return null;

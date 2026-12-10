@@ -1,9 +1,9 @@
 # 🤖 Tiny AI
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.1.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-06
+**Ultimo aggiornamento:** 2026-12-03
 
 ## Stato del progetto
 
@@ -11,23 +11,12 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.1.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
 Chat con modelli linguistici piccoli che girano **davvero nel browser**: Transformers.js (ONNX, WebGPU → WASM), WebLLM, OpenRouter e backend avanzati. Interfaccia liquid glass, EN/IT, PWA offline, nessun dato inviato a terzi tranne le chiamate esplicite all'API cloud.
-
-## Aggiornamento modelli (2026-12-06)
-
-Controllato contro API Hugging Face, npm e OpenRouter:
-
-- Librerie: `@huggingface/transformers` 4.3.2 e `@mlc-ai/web-llm` 0.2.89 (ultime stabili, fissate).
-- ✅ I 15 ID ONNX e i 9 ID WebLLM precedenti esistono ancora.
-- ➕ ONNX: LFM3 1.7B (licenza LFM Open License, "other"), Granite 4.0 350M/1B e MNN Pocket 0.3B (Apache-2.0). WebLLM: LFM2.5, Qwen3.5, Gemma 4 E2B.
-- ❌ OpenRouter: i 6 ID precedenti non erano più gratuiti/presenti → sostituiti con quelli attuali.
-- Le dimensioni di LFM3/Granite sono quelle dei file q4f16 su Hugging Face; quelle WebLLM sono stime.
-- Provato davvero nel browser: TinyStories 3M (Transformers.js, WASM). Gli altri modelli non sono stati scaricati.
 
 ## Verifica modelli (2026-11-24)
 

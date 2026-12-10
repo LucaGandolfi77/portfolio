@@ -8,6 +8,7 @@ import { Fighter } from '../entities/Fighter';
 import { Projectile } from '../entities/Projectile';
 import { StageItem } from '../entities/StageItem';
 import { FIGHTER_H, VIEW_W } from './constants';
+import { emptyInput } from './types';
 import { InputManager } from '../input/InputManager';
 import { assetLoader, type ItemSpriteKind } from '../render/AssetLoader';
 import { Renderer } from '../render/Renderer';
@@ -179,7 +180,16 @@ export class Game {
     const chapter = this.storyActive ? this.story.chapter : null;
     const foe = chapter ? FIGHTER_BY_ID[chapter.fighterId] ?? FIGHTERS[0] : this.opponentFor(this.arcadeSeed);
     const profile = chapter ? ENEMY_BY_ID[chapter.enemyType] ?? ENEMY_BY_ID.grunt : enemyForStage(this.arcadeSeed);
-    const stage = chapter ? STAGE_BY_ID[chapter.stageId] ?? STAGES[0] : STAGES[this.arcadeSeed % STAGES.length];
+    const baseStage = chapter ? STAGE_BY_ID[chapter.stageId] ?? STAGES[0] : STAGES[this.arcadeSeed % STAGES.length];
+    // Clone platforms & animate the highest platform gently (Smash Brawl style!)
+    const dynamicPlatforms = baseStage.platforms.map((pl, idx) => ({
+      ...pl,
+      baseX: pl.x,
+      moveAmp: idx === baseStage.platforms.length - 1 ? 26 : 0,
+      moveSpeed: 0.95,
+      dx: 0
+    }));
+    const stage: StageDef = { ...baseStage, platforms: dynamicPlatforms };
     this.currentStage = stage;
     this.currentEnemy = profile;
 
@@ -195,6 +205,7 @@ export class Game {
     this.projectiles = [];
     this.assists = [];
     this.items = [];
+    this.renderer.vfx.reset();
     this.itemTimer = 5;
     this.smashBallTimer = 11;
     this.round.reset();
@@ -204,6 +215,7 @@ export class Game {
     this.input.clear();
     this.ui.hide();
     this.ui.showHudNames(this.player, this.enemy, `${foe.name} · ${profile.name}`);
+    this.ui.showVsSplash(this.player, this.enemy, stage.name);
     this.touch.show();
     this.audio.startMusic();
     this.mode = 'fight';
@@ -267,32 +279,73 @@ export class Game {
     if (!def) return;
     const x = f.centerX - f.facing * 48;
     this.assists.push(new Assist(def, f.team, x, 190, f.facing, 8 + def.stats.power));
+    this.renderer.vfx.addPortal(x, 190, def.colors.accent);
+    this.renderer.burst(x, 190, def.colors.accent, 10);
     this.audio.play('assist');
   }
 
   private step(dt: number) {
     if (this.mode !== 'fight' || this.paused || !this.player || !this.enemy) return;
     const p = this.player, e = this.enemy;
-    const pin = this.input.frame();
-    const ein = this.ai.decide(dt, e, p);
+    const pin = this.round.fighting ? this.input.frame() : emptyInput();
+    const ein = this.round.fighting ? this.ai.decide(dt, e, p) : emptyInput();
+
+    // Animate moving platforms smoothly
+    for (const pl of this.currentStage.platforms) {
+      if (pl.moveAmp && pl.baseX !== undefined) {
+        const nextX = pl.baseX + Math.sin(this.time * (pl.moveSpeed ?? 0.9)) * pl.moveAmp;
+        pl.dx = nextX - pl.x;
+        pl.x = nextX;
+      } else {
+        pl.dx = 0;
+      }
+    }
 
     if (!this.combat.frozen) {
       p.update(dt, pin);
       e.update(dt, ein);
     }
     for (const f of [p, e]) {
+      if (f.justLanded) {
+        f.justLanded = false;
+        this.renderer.dustPuff(f.centerX, f.y + FIGHTER_H, 6, this.currentStage.accent);
+      }
       if (f.justDoubleJumped) {
         f.justDoubleJumped = false;
         this.renderer.ringPuff(f.centerX, f.y + FIGHTER_H);
+        this.renderer.vfx.addAfterimage(f.def.id, f.centerX, f.centerY, f.facing, 'jump', 0, '#7fe4ff', undefined, false);
         this.audio.play('menu');
+      }
+      if (f.hitbox && f.attack && !f.justSlashed) {
+        f.justSlashed = true;
+        this.renderer.vfx.addSlash(f.centerX, f.centerY - 2, f.facing, f.attack.kind, f.def);
+      }
+      // Afterimages during dodge or Final Smash aura!
+      f.afterimageTimer -= dt;
+      if ((f.state === 'dodge' || f.hasFinalSmash || f.finalSmashTimer > 0) && f.afterimageTimer <= 0 && f.state !== 'ko') {
+        f.afterimageTimer = f.state === 'dodge' ? 0.045 : 0.09;
+        const tint = f.hasFinalSmash ? '#ffe066' : f.def.colors.accent;
+        this.renderer.vfx.addAfterimage(f.def.id, f.centerX, f.y + FIGHTER_H - 20, f.facing, f.state, Math.floor(f.walkPhase) % 4, tint, f.attack?.kind, f.onGround);
       }
       if (f.pendingFinalSmash) {
         f.pendingFinalSmash = false;
-        this.ui.banner(`FINAL SMASH · ${f.def.name}!`);
+        this.ui.showFinalSmashCutIn(f);
+        this.renderer.vfx.triggerFinalSmash(f.def, f.centerX, f.centerY, f.facing);
         this.audio.play('special');
-        this.renderer.addShake(11);
-        this.renderer.burst(f.centerX, f.centerY, f.def.colors.accent, 28);
+        this.renderer.addShake(13);
+        this.renderer.burst(f.centerX, f.centerY, f.def.colors.accent, 30);
       }
+      if (f.justKO) {
+        f.justKO = false;
+        this.renderer.vfx.triggerKO(f.centerX, f.centerY, f.def.colors.accent, f.def.id, f.starKO);
+        this.renderer.addShake(12);
+        this.renderer.burst(f.centerX, f.centerY, '#ffe066', 28);
+      }
+    }
+    // Winner celebrates with animated Blender Victory pose during K.O. phase!
+    if (this.round.phase === 'ko' && this.round.lastWinner) {
+      const champ = this.round.lastWinner === 'player' ? p : e;
+      if (champ.alive && champ.onGround && !champ.attack) champ.state = 'victory';
     }
     if (p.pendingAssist !== null) { this.spawnAssist(p, p.pendingAssist); p.pendingAssist = null; }
     if (e.pendingAssist !== null) { this.spawnAssist(e, e.pendingAssist); e.pendingAssist = null; }
@@ -331,7 +384,19 @@ export class Game {
     const combatCb = {
       onSound: (n: string) => this.audio.play(n),
       onShake: (a: number) => this.renderer.addShake(a),
-      onHit: (ev: { x: number; y: number; heavy: boolean }) => this.renderer.burst(ev.x, ev.y, ev.heavy ? '#f4c542' : '#ffffff', ev.heavy ? 12 : 6),
+      onHit: (ev: { target: string; damage: number; x: number; y: number; heavy: boolean; blocked?: boolean; shieldBreak?: boolean }) => {
+        this.renderer.burst(ev.x, ev.y, ev.blocked ? '#7fe4ff' : ev.heavy ? '#f4c542' : '#ffffff', ev.heavy ? 14 : 7);
+        this.renderer.vfx.addDamagePopup(ev.x, ev.y, ev.damage, ev.heavy, ev.blocked);
+        this.ui.triggerHudHit(ev.target === 'player' ? 'player' : 'enemy');
+        if (ev.shieldBreak) {
+          this.ui.banner('SHIELD BREAK!');
+          this.renderer.vfx.addTextPopup(ev.x, ev.y - 10, 'SHIELD BREAK!', '#ff5c7a');
+          this.renderer.vfx.triggerCritical(ev.x, ev.y, '#ff5c7a', 0.25);
+          this.renderer.burst(ev.x, ev.y, '#7fe4ff', 22);
+        } else if (ev.heavy && !ev.blocked) {
+          this.renderer.vfx.triggerCritical(ev.x, ev.y, '#ffe066', 0.14);
+        }
+      },
       onBanner: (t: string) => this.ui.banner(t),
       onBurst: (x: number, y: number, c: string, n?: number) => this.renderer.burst(x, y, c, n)
     };
@@ -344,6 +409,17 @@ export class Game {
     const ev = this.round.update(dt, p, e);
     if (ev?.banner) this.ui.banner(ev.banner);
     if (ev?.sound && ev.type !== 'fight') this.audio.play(ev.sound);
+    if (ev?.type === 'roundEnd') {
+      p.reset(130, 1);
+      e.reset(350, -1);
+      this.projectiles = [];
+      this.assists = [];
+      this.items = [];
+      this.renderer.vfx.reset();
+      this.combat.reset();
+      this.ai.reset();
+      this.input.clear();
+    }
     if (ev?.type === 'matchEnd') this.finishMatch(ev.winner === 'player');
     this.audio.update(dt);
   }

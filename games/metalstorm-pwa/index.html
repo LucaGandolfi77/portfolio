@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#07111a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AEROSTRIKE" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+    <title>AEROSTRIKE — Mobile 3D Aerial Combat PWA</title>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Portrait Orientation Guard (Mandatory Landscape Mobile Experience) -->
+    <div id="rotate-overlay" role="dialog" aria-live="polite">
+      <div class="rotate-card">
+        <div class="rotate-icon">⟳</div>
+        <h2>ROTATE TO LANDSCAPE</h2>
+        <p>AEROSTRIKE is engineered for dual-thumb landscape combat at 60 FPS.</p>
+      </div>
+    </div>
+
+    <!-- HANGAR / MAIN MENU -->
+    <section id="menu-screen" class="overlay-screen">
+      <div class="hangar-panel">
+        <header class="hangar-header">
+          <div>
+            <div class="eyebrow">4v4 TACTICAL DOGFIGHT PWA • CANYON ARCHIPELAGO</div>
+            <h1 class="game-title">AEROSTRIKE</h1>
+            <div id="asset-mode-badge" class="asset-badge">INITIALIZING...</div>
+          </div>
+          <div class="pilot-summary">
+            <div id="pilot-rank" class="rank-pill">RANK 1</div>
+            <div id="pilot-credits" class="credits-pill">300 CR</div>
+            <div id="pilot-career" class="career-sub">0W / 0M • 0 KILLS</div>
+          </div>
+        </header>
+
+        <div id="upgrade-grid" class="upgrade-grid"></div>
+
+        <footer class="hangar-footer">
+          <div class="options-row">
+            <label class="toggle-opt"><input id="opt-autolevel" type="checkbox" checked /> Auto-Level</label>
+            <label class="toggle-opt"><input id="opt-invert" type="checkbox" /> Invert Pitch</label>
+            <label class="toggle-opt"><input id="opt-mute" type="checkbox" /> Mute Audio</label>
+          </div>
+          <div class="cta-row">
+            <button id="btn-install-pwa" class="btn-secondary hidden">INSTALL PWA</button>
+            <button id="btn-start-match" class="btn-primary">LAUNCH SORTIE (4v4)</button>
+          </div>
+        </footer>
+        <div class="controls-hint">
+          Touch: Left thumb Joystick + AB/BRK • Right thumb Gun / Missile / Flare / Hold Target for Track-Cam &nbsp;|&nbsp;
+          Desktop: WASD + Shift (AB) + C (Brake) + Space (Gun) + F (Missile) + X (Flare) + Tab (Target) + V (Track-Cam)
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-FLIGHT AVIONICS HUD -->
+    <section id="hud-root" class="hud-root hidden">
+      <!-- TOP BAR: Team Score, Timer, HP, Kill Feed, Heading-Up Radar -->
+      <div class="hud-top">
+        <div class="hud-top-left">
+          <button id="btn-hud-menu" class="hud-mini-btn" aria-label="Hangar Menu">MENU</button>
+          <div class="hp-panel">
+            <div class="hp-label">AIRFRAME <span id="hp-text">100 / 100</span></div>
+            <div class="hp-bar"><div id="hp-fill" class="hp-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="scoreboard-pill">
+          <span class="team-tag blue">BLUE <strong id="score-blue">00</strong></span>
+          <span id="match-timer" class="match-timer">04:00</span>
+          <span class="team-tag red"><strong id="score-red">00</strong> RED</span>
+        </div>
+
+        <div class="hud-top-right">
+          <div id="kill-feed" class="kill-feed"></div>
+          <div class="radar-wrap">
+            <canvas id="radar-canvas" width="112" height="112"></canvas>
+            <span class="radar-label">HDG-UP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER AVIONICS: Reticle, Horizon, Speed/Alt Tapes, RWR, Dynamic 2D Markers -->
+      <div class="hud-center-layer">
+        <div id="horizon-line" class="horizon-line"></div>
+
+        <div class="boresight-reticle">
+          <div class="reticle-ring"></div>
+          <div class="reticle-dot"></div>
+        </div>
+
+        <div id="rwr-chevron" class="rwr-chevron hidden">
+          <div class="rwr-arrow-head">▲</div>
+        </div>
+
+        <div id="rwr-banner" class="rwr-banner hidden">INCOMING MISSILE</div>
+        <div id="status-toast" class="status-toast"></div>
+
+        <!-- Compact Speed & Altitude Digital Readouts -->
+        <div class="telemetry-left">
+          <div class="tel-label">SPD KTS</div>
+          <div id="hud-speed" class="tel-val">305</div>
+          <div id="corner-badge" class="corner-badge">CORNER</div>
+        </div>
+
+        <div class="telemetry-right">
+          <div class="tel-label">ALT M</div>
+          <div id="hud-alt" class="tel-val">180</div>
+          <div class="heat-wrap">
+            <span>GUN</span>
+            <div class="heat-bar"><div id="heat-fill" class="heat-fill"></div></div>
+          </div>
+        </div>
+
+        <!-- World-Projected Markers -->
+        <div id="target-box" class="target-box hidden">
+          <div class="target-diamond"></div>
+          <div class="target-meta">
+            <span id="target-name">BANDIT-1</span>
+            <span id="target-dist">450M</span>
+          </div>
+          <div class="target-hp-bar"><div id="target-hp-fill" class="target-hp-fill"></div></div>
+        </div>
+
+        <div id="lock-ring" class="lock-ring hidden">
+          <span id="lock-text" class="lock-text">LOCK</span>
+        </div>
+
+        <div id="lead-indicator" class="lead-indicator hidden"></div>
+        <div id="offscreen-arrow" class="offscreen-arrow hidden">▲</div>
+      </div>
+
+      <!-- LEFT THUMB ZONE: Floating Virtual Joystick + Afterburner / Airbrake -->
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <div class="left-throttle-cluster">
+        <div class="ab-gauge" aria-label="Afterburner Fuel">
+          <div id="ab-fill" class="ab-fill"></div>
+        </div>
+        <div class="throttle-btns">
+          <button id="btn-afterburner" class="ctrl-btn ab-btn">AB<span>BOOST</span></button>
+          <button id="btn-airbrake" class="ctrl-btn brk-btn">BRK<span>TURN</span></button>
+        </div>
+      </div>
+
+      <!-- RIGHT THUMB ZONE: Cannon, Missile, Flare, Target Cycle / Track-Cam -->
+      <div class="right-combat-cluster">
+        <button id="btn-target" class="ctrl-btn tgt-btn">TGT<span>HOLD CAM</span></button>
+        <button id="btn-flare" class="ctrl-btn flare-btn">FLR<span id="flare-count">3</span></button>
+        <button id="btn-missile" class="ctrl-btn msl-btn">MSL<span id="missile-count">4</span></button>
+        <button id="btn-cannon" class="ctrl-btn gun-btn">GUN<span>FIRE</span></button>
+      </div>
+    </section>
+
+    <!-- END-OF-MATCH SCOREBOARD -->
+    <section id="end-screen" class="overlay-screen hidden">
+      <div class="end-panel">
+        <h2 id="end-title" class="end-title victory">AIR SUPERIORITY — VICTORY</h2>
+        <div id="end-score" class="end-score">BLUE 15 — 09 RED</div>
+        <div id="end-rewards" class="end-rewards">+340 CR | +380 XP</div>
+
+        <div class="table-scroll">
+          <table class="scoreboard-table">
+            <thead>
+              <tr>
+                <th>PILOT</th>
+                <th>TEAM</th>
+                <th>KILLS</th>
+                <th>ASSISTS</th>
+                <th>DEATHS</th>
+                <th>DAMAGE</th>
+              </tr>
+            </thead>
+            <tbody id="scoreboard-body"></tbody>
+          </table>
+        </div>
+
+        <div class="cta-row">
+          <button id="btn-return-hangar" class="btn-secondary">HANGAR & UPGRADES</button>
+          <button id="btn-play-again" class="btn-primary">FLY AGAIN</button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

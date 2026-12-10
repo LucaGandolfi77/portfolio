@@ -1,47 +1,43 @@
-/* Tiny AI — Transformers.js backend (ONNX, WebGPU → WASM fallback) with streaming and stop */
-import { MODELS, TRANSFORMERS_URL } from '../config.js';
-import { t } from '../i18n.js';
+/* Tiny AI — Transformers.js backend (ONNX, WebGPU → WASM fallback) */
+import { MODELS } from '../config.js';
 
-let pipe = null, pipeModel = null, stopper = null;
-const UNSUPPORTED = new Set(['bart', 't5', 'blenderbot']); /* encoder-decoder: not text-generation */
+let pipe = null, pipeModel = null;
+const UNSUPPORTED = new Set(['gpt_neo','gpt_neox','bart','t5','blenderbot']);
 
-function dtypeOrder(dev) {
-  /* WebGPU prefers fp16-activations quantisation; WASM prefers plain q4. */
-  return dev === 'webgpu' ? ['q4f16', 'q4', 'fp16', 'q8'] : ['q4', 'q4f16', 'q8', 'fp16'];
-}
-
-export async function generate({ messages, modelId, maxTokens, temperature, system, device, onProgress, onToken, signal }) {
-  const lib = await import(/* @vite-ignore */ TRANSFORMERS_URL);
-  const { pipeline, env, TextStreamer, InterruptableStoppingCriteria } = lib;
+export async function generate({ messages, modelId, maxTokens, device, onProgress, signal }) {
+  const lib = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4');
+  const { pipeline, env } = lib;
   env.allowLocalModels = false;
 
+  const want = device || 'auto';
   const hasGpu = typeof navigator !== 'undefined' && !!navigator.gpu;
-  const devices = hasGpu && (device || 'auto') !== 'wasm' ? ['webgpu', 'wasm'] : ['wasm'];
+  const devices = hasGpu && want !== 'wasm' ? ['webgpu', 'wasm'] : ['wasm'];
+  /* q2f16 added for newer repos (e.g. gemma-4 E2B QAT), q8f16 as last resort. */
+  const dtypes = ['q4', 'q4f16', 'fp16', 'q2f16', 'q8f16'];
 
   if (!pipe || pipeModel !== modelId) {
     const meta = MODELS.transformersjs.find(m => m.id === modelId);
-    onProgress?.(t('loadingModel', { name: meta?.label || modelId }));
+    onProgress?.(`Caricamento ${meta?.label || modelId}…`);
     let lastError = null;
 
     try {
       const cfg = await fetch(`https://huggingface.co/${modelId}/resolve/main/config.json`, { signal });
       if (cfg.ok) {
         const type = (await cfg.json()).model_type;
-        if (UNSUPPORTED.has(type)) throw new Error(t('archUnsupported', { type }));
+        if (UNSUPPORTED.has(type)) throw new Error(`Architettura ${type} non supportata`);
       }
-    } catch (e) { if (e.name === 'AbortError' || /Architectur|Architecture|architettura/i.test(e.message)) throw e; }
+    } catch (e) { if (/non supportata/.test(e.message)) throw e; }
 
     for (const dev of devices) {
-      for (const dtype of dtypeOrder(dev)) {
-        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      for (const dtype of dtypes) {
         try {
-          onProgress?.(`${dev} · ${dtype}`);
+          onProgress?.(`${dev} · ${dtype} — download in corso…`);
           pipe = await pipeline('text-generation', modelId, {
             dtype, device: dev,
             progress_callback: r => {
               if (r.status === 'progress' && typeof r.progress === 'number') {
-                onProgress?.(t('downloading', { file: (r.file || '').split('/').pop(), pct: Math.round(r.progress) }));
-              }
+                onProgress?.(`Download ${r.file || ''} ${Math.round(r.progress)}%`);
+              } else if (r.status === 'ready') onProgress?.('Modello pronto');
             }
           });
           pipeModel = modelId;
@@ -55,36 +51,19 @@ export async function generate({ messages, modelId, maxTokens, temperature, syst
       }
       if (pipe) break;
     }
-    if (!pipe) throw new Error(lastError?.message || t('modelError'));
+    if (!pipe) throw new Error(lastError?.message || 'Impossibile caricare il modello');
   }
 
-  /* Prompt: chat template when the tokenizer has one, otherwise plain text. */
-  const chat = system ? [{ role: 'system', content: system }, ...messages] : messages;
+  /* Prompt construction: use chat template when available, else plain text. */
+  let input = messages;
   const tok = pipe.tokenizer;
-  const hasTemplate = tok && typeof tok.chat_template === 'string' && tok.chat_template.length > 0;
-  const input = hasTemplate ? chat : chat.map(m => m.content).join('\n') + '\n';
-
-  onProgress?.(t('generating'));
-  stopper = InterruptableStoppingCriteria ? new InterruptableStoppingCriteria() : null;
-  signal?.addEventListener('abort', () => stopper?.interrupt(), { once: true });
-  let full = '';
-  const streamer = TextStreamer ? new TextStreamer(tok, {
-    skip_prompt: true, skip_special_tokens: true,
-    callback_function: piece => { full += piece; onToken?.(piece, full); }
-  }) : undefined;
-
-  const opts = { max_new_tokens: maxTokens, return_full_text: false, streamer };
-  if (stopper) opts.stopping_criteria = stopper;
-  if (temperature > 0) { opts.do_sample = true; opts.temperature = temperature; opts.top_p = 0.95; } else opts.do_sample = false;
-  const out = await pipe(input, opts);
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-
-  let text = full;
-  if (!text) {
-    const g = Array.isArray(out) && out[0] ? out[0].generated_text : out;
-    text = Array.isArray(g) ? (g[g.length - 1]?.content ?? '') : String(g ?? '');
+  if (!tok || typeof tok.chat_template !== 'string' || !tok.chat_template.length) {
+    input = messages.map(m => m.content).join('\n') + '\n';
   }
+  onProgress?.('Generazione…');
+  const out = await pipe(input, { max_new_tokens: maxTokens, return_full_text: false });
+  const text = Array.isArray(out) && out[0] ? (out[0].generated_text ?? String(out[0])) : String(out);
   return String(text).trim();
 }
 
-export function clear() { pipe = null; pipeModel = null; stopper = null; }
+export function clear() { pipe = null; pipeModel = null; }

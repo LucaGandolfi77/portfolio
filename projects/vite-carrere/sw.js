@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "vite-carrere";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["vite-carrere-v2"];
@@ -21,8 +21,6 @@ const ASSETS = [
   "./index.html",
   "./style.css",
   "./js/data.js",
-  "./js/data.en.js",
-  "./js/i18n.js",
   "./js/engine.js",
   "./js/minigames.js",
   "./js/ui.js",
@@ -31,15 +29,6 @@ const ASSETS = [
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
   "./icons/icon.svg",
-  "./assets/hero-book.webp",
-  "./assets/emblem-kotelnitch.webp",
-  "./assets/emblem-baffi.webp",
-  "./assets/emblem-dick.webp",
-  "./assets/emblem-avversario.webp",
-  "./assets/emblem-regno.webp",
-  "./assets/emblem-vite.webp",
-  "./assets/emblem-yoga.webp",
-  "./assets/emblem-v13.webp",
   "./privacy.html",
   "./robots.txt"
 ];

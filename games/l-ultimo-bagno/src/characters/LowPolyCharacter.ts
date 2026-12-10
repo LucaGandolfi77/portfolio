@@ -235,40 +235,52 @@ function addHeadAccessories(
   const hairColor = options.hair;
 
   if (options.hairStyle !== 'bald') {
-    const hairRadius = 0.248;
-    const hair = new THREE.Mesh(
-      new THREE.SphereGeometry(hairRadius, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      material(hairColor, { roughness: 0.95 }),
-    );
-    hair.position.set(0, 0.045, -0.014);
-    hair.scale.set(1.02, 0.98, 1.05);
-    hair.castShadow = true;
-    headGroup.add(hair);
-  }
+    const hairMat = material(hairColor, { roughness: 0.92 });
+    const hairModelName =
+      options.hairStyle === 'bun'
+        ? 'char_hair_bun'
+        : options.hairStyle === 'long'
+          ? 'char_hair_long'
+          : 'char_hair_short';
+    const glbHair = cloneBlenderModel(hairModelName, { mat_hair: hairMat });
+    if (glbHair) {
+      headGroup.add(glbHair);
+    } else {
+      const hairRadius = 0.236;
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(hairRadius, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.42),
+        hairMat,
+      );
+      hair.position.set(0, 0.08, -0.015);
+      hair.scale.set(1.02, 0.96, 1.04);
+      hair.castShadow = true;
+      headGroup.add(hair);
 
-  if (options.hairStyle === 'bun') {
-    const bun = facetedSphere(0.09, hairColor, 0, [1, 0.9, 1]);
-    bun.position.set(0, 0.13, -0.23);
-    headGroup.add(bun);
-  }
+      if (options.hairStyle === 'bun') {
+        const bun = facetedSphere(0.09, hairColor, 0, [1, 0.9, 1]);
+        bun.position.set(0, 0.13, -0.23);
+        headGroup.add(bun);
+      }
 
-  if (options.hairStyle === 'long') {
-    const back = box(0.3, 0.36, 0.12, hairColor, { roughness: 0.95 });
-    back.position.set(0, -0.07, -0.16);
-    headGroup.add(back);
+      if (options.hairStyle === 'long') {
+        const back = box(0.3, 0.36, 0.12, hairColor, { roughness: 0.95 });
+        back.position.set(0, -0.07, -0.16);
+        headGroup.add(back);
+      }
+    }
   }
 
   const eyeWhiteColor = 0x141518;
-  const eyeL = facetedSphere(0.026, eyeWhiteColor, 1, [1, 0.85, 0.65], { roughness: 0.35 });
+  const eyeL = facetedSphere(0.025, eyeWhiteColor, 1, [1, 0.88, 0.65], { roughness: 0.32 });
   const eyeR = eyeL.clone();
-  eyeL.position.set(-0.072, 0.03, 0.214);
-  eyeR.position.set(0.072, 0.03, 0.214);
+  eyeL.position.set(-0.070, 0.028, 0.205);
+  eyeR.position.set(0.070, 0.028, 0.205);
   headGroup.add(eyeL, eyeR);
 
-  const browL = box(0.07, 0.015, 0.018, hairColor);
-  const browR = box(0.07, 0.015, 0.018, hairColor);
-  browL.position.set(-0.072, 0.088, 0.218);
-  browR.position.set(0.072, 0.088, 0.218);
+  const browL = box(0.068, 0.015, 0.018, hairColor);
+  const browR = box(0.068, 0.015, 0.018, hairColor);
+  browL.position.set(-0.070, 0.080, 0.206);
+  browR.position.set(0.070, 0.080, 0.206);
   headGroup.add(browL, browR);
 
   if (!usingBlenderHead) {

@@ -50,6 +50,16 @@ export class Fighter {
   pendingFinalSmash = false;
   finalSmashTimer = 0;
   shieldHp = 100;
+  dizzy = 0;
+  scaleX = 1;
+  scaleY = 1;
+  justLanded = false;
+  justSlashed = false;
+  lastHitBlocked = false;
+  justShieldBroke = false;
+  justKO = false;
+  starKO = false;
+  afterimageTimer = 0;
 
   constructor(def: FighterDef, id: string, team: 'player' | 'enemy', x: number, facing: number, assists: [string, string], platforms: Platform[] = PLATFORMS) {
     this.def = def;
@@ -91,6 +101,16 @@ export class Fighter {
     this.pendingFinalSmash = false;
     this.finalSmashTimer = 0;
     this.shieldHp = 100;
+    this.dizzy = 0;
+    this.scaleX = 1;
+    this.scaleY = 1;
+    this.justLanded = false;
+    this.justSlashed = false;
+    this.lastHitBlocked = false;
+    this.justShieldBroke = false;
+    this.justKO = false;
+    this.starKO = false;
+    this.afterimageTimer = 0;
   }
 
   get centerX() { return this.x + FIGHTER_W / 2; }
@@ -141,9 +161,12 @@ export class Fighter {
     this.attack = a;
     this.attackTime = 0;
     this.specialSpawned = false;
+    this.justSlashed = false;
     this.hitTargets.clear();
     this.state = 'attack';
     this.stateTime = 0;
+    this.scaleX = 1.14;
+    this.scaleY = 0.90;
     this.vx *= 0.3;
   }
 
@@ -155,6 +178,9 @@ export class Fighter {
     this.comboWindow = Math.max(0, this.comboWindow - dt);
     this.dropThrough = Math.max(0, this.dropThrough - dt);
     this.finalSmashTimer = Math.max(0, this.finalSmashTimer - dt);
+    this.dizzy = Math.max(0, this.dizzy - dt);
+    this.scaleX += (1 - this.scaleX) * Math.min(1, dt * 14);
+    this.scaleY += (1 - this.scaleY) * Math.min(1, dt * 14);
     if (this.state !== 'block') this.shieldHp = Math.min(100, this.shieldHp + dt * 16);
     if (this.comboTimer <= 0) this.combo = 0;
     for (let i = 0; i < 2; i++) this.assistCooldowns[i] = Math.max(0, this.assistCooldowns[i] - dt);
@@ -212,11 +238,15 @@ export class Fighter {
             this.vy = JUMP_V;
             this.onGround = false;
             this.state = 'jump';
+            this.scaleX = 0.80;
+            this.scaleY = 1.26;
           } else if (this.airJumps > 0) {
             this.airJumps -= 1;
             this.vy = JUMP_V * 0.9;
             this.justDoubleJumped = true;
             this.state = 'jump';
+            this.scaleX = 0.82;
+            this.scaleY = 1.24;
           }
         }
         if (canAct && this.pressed(input.down, this.prev.down) && this.y + FIGHTER_H < GROUND_Y - 4) {
@@ -265,14 +295,20 @@ export class Fighter {
       if (!landed && this.dropThrough <= 0) {
         for (const p of this.platforms) {
           if (this.x + FIGHTER_W < p.x || this.x > p.x + p.w) continue;
-          if (prevBottom <= p.y + 1 && this.y + FIGHTER_H >= p.y) {
+          if (prevBottom <= p.y + 2 && this.y + FIGHTER_H >= p.y) {
             this.y = p.y - FIGHTER_H;
+            if (p.dx) this.x = Math.max(WALL_L, Math.min(WALL_R - FIGHTER_W, this.x + p.dx));
             landed = true;
             break;
           }
         }
       }
       if (landed) {
+        if (!this.onGround && this.vy > 110) {
+          this.justLanded = true;
+          this.scaleX = 1.25;
+          this.scaleY = 0.78;
+        }
         this.vy = 0;
         this.airJumps = 1;
         if (!this.onGround && this.state === 'fall') this.state = 'idle';
@@ -284,17 +320,39 @@ export class Fighter {
 
   takeHit(damage: number, kb: number, fromX: number, launch = 0): number {
     if (this.invuln > 0 || this.state === 'ko') return 0;
+    this.lastHitBlocked = false;
+    this.justShieldBroke = false;
     const blocking = this.state === 'block' && this.shieldHp > 0;
     const defFactor = 1 - (this.def.stats.defense + this.defenseBonus - 5) * 0.024;
     let dealt = Math.max(1, Math.round(damage * Math.max(0.55, defFactor)));
     if (blocking) {
-      this.shieldHp = Math.max(0, this.shieldHp - dealt * 2.4);
+      this.shieldHp = Math.max(0, this.shieldHp - dealt * 2.8);
+      this.lastHitBlocked = true;
       dealt = Math.max(1, Math.round(dealt * 0.25));
       this.hp = Math.max(0, this.hp - dealt);
       this.flash = 0.5;
       this.invuln = 0.08;
+      this.scaleX = 1.15;
+      this.scaleY = 0.88;
       const dir = fromX <= this.x ? 1 : -1;
       this.vx = dir * kb * 0.22;
+      if (this.shieldHp <= 0) {
+        // Brawl Shield Break!
+        this.justShieldBroke = true;
+        this.shieldHp = 100;
+        this.dizzy = 1.8;
+        this.stun = 1.8;
+        this.state = 'hurt';
+        this.vy = -210;
+        this.onGround = false;
+      }
+      if (this.hp <= 0) {
+        this.state = 'ko';
+        this.justKO = true;
+        this.starKO = Math.random() < 0.5;
+        this.vy = -180;
+        this.onGround = false;
+      }
       return dealt;
     }
     this.hp = Math.max(0, this.hp - dealt);
@@ -306,11 +364,15 @@ export class Fighter {
     this.comboWindow = 0;
     this.state = 'hurt';
     this.stateTime = 0;
+    this.scaleX = 0.84;
+    this.scaleY = 1.18;
     const dir = fromX <= this.x ? 1 : -1;
     this.vx = dir * kb * (1 - this.knockbackResist);
     if (launch < 0 && this.onGround) { this.vy = launch; this.onGround = false; }
     if (this.hp <= 0) {
       this.state = 'ko';
+      this.justKO = true;
+      this.starKO = Math.random() < 0.5;
       this.vy = -180;
       this.onGround = false;
     }

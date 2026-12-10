@@ -2,8 +2,8 @@ export const POWERUP_TYPES = [
   {
     id: 'frenzy',
     icon: '🔥',
-    color: 0xff6f91,
-    hex: '#ff6f91',
+    color: 0xff3b6b,
+    hex: '#ff3b6b',
     duration: 10,
     name: { en: 'Bio-Frenzy', it: 'Bio-Frenesia' },
     desc: { en: '2x Tentacle DPS & +35% Speed', it: '2x Danno Tentacoli & +35% Velocità' }
@@ -11,8 +11,8 @@ export const POWERUP_TYPES = [
   {
     id: 'shield',
     icon: '🛡️',
-    color: 0x7cc8ff,
-    hex: '#7cc8ff',
+    color: 0x00e5ff,
+    hex: '#00e5ff',
     duration: 12,
     name: { en: 'Chitin Shield', it: 'Scudo Chitina' },
     desc: { en: 'Blocks 75% incoming damage', it: 'Blocca il 75% dei danni' }
@@ -20,8 +20,8 @@ export const POWERUP_TYPES = [
   {
     id: 'magnet',
     icon: '🧲',
-    color: 0xb58cff,
-    hex: '#b58cff',
+    color: 0xc084fc,
+    hex: '#c084fc',
     duration: 12,
     name: { en: 'Void Magnet', it: 'Magnete Vuoto' },
     desc: { en: '+4m Hunt Radius & Vacuum Pickups', it: '+4m Raggio & Risucchio Risorse' }
@@ -29,8 +29,8 @@ export const POWERUP_TYPES = [
   {
     id: 'double',
     icon: '💎',
-    color: 0xffc233,
-    hex: '#ffc233',
+    color: 0xf59e0b,
+    hex: '#f59e0b',
     duration: 14,
     name: { en: '2x Biomass', it: '2x Biomassa' },
     desc: { en: 'Double Meat & DNA from kills', it: 'Carne e DNA raddoppiati' }
@@ -41,9 +41,9 @@ export const CAMPAIGN_CHAPTERS = [
   {
     id: 1,
     unlockLevel: 1,
-    floorColor: 0xa9a2ee,
-    gridColor: 0xbab4f8,
-    accentColor: 0x5b4f94,
+    floorColor: 0x0b1222,
+    gridColor: 0x16324f,
+    accentColor: 0x00e5ff,
     name: { en: 'Ch.1: Orbital Station Alpha', it: 'Cap.1: Stazione Orbitale Alpha' },
     subtitle: { en: 'Cargo Bay · Bio-Reactor · Command Deck', it: 'Baia Carico · Bio-Reattore · Ponte Comando' },
     bossKind: 'BossMech',
@@ -94,9 +94,9 @@ export const CAMPAIGN_CHAPTERS = [
   {
     id: 2,
     unlockLevel: 4,
-    floorColor: 0x8fd0ee,
-    gridColor: 0xa4dcf6,
-    accentColor: 0x3f6f95,
+    floorColor: 0x0b1824,
+    gridColor: 0x184e68,
+    accentColor: 0x38bdf8,
     name: { en: 'Ch.2: Cryo-Mining Colony', it: 'Cap.2: Colonia Mineraria Cryo' },
     subtitle: { en: 'Frozen Vaults · Thermal Core · Drill Rig', it: 'Caveau Ghiacciati · Nucleo Termico · Trivella' },
     bossKind: 'CryoWarden',
@@ -141,9 +141,9 @@ export const CAMPAIGN_CHAPTERS = [
   {
     id: 3,
     unlockLevel: 6,
-    floorColor: 0xe9a4cf,
-    gridColor: 0xf3b8dc,
-    accentColor: 0x8a4f7f,
+    floorColor: 0x160b1c,
+    gridColor: 0x4b1d52,
+    accentColor: 0xc084fc,
     name: { en: 'Ch.3: Xeno-Research Citadel', it: 'Cap.3: Cittadella Xeno-Ricerca' },
     subtitle: { en: 'Containment Wing · Gene Spire · Omega Reactor', it: 'Ala Contenimento · Guglia Genica · Reattore Omega' },
     bossKind: 'OmegaSentinel',

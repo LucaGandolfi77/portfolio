@@ -11,10 +11,6 @@
     <meta name="theme-color" content="#ffd700" />
     <title>Battlelands Royale 3D</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="src/map.js"></script>
-    <script src="src/logic.js"></script>
-    <script src="src/characters.js"></script>
-    <script src="src/effects.js"></script>
     <style>
       :root {
         --ui-size: 130px;
@@ -456,11 +452,6 @@
         top: -12px; left: 50%; transform: translateX(-50%);
         font-size: 12px;
       }
-      .hit-flash {
-        position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0;
-        box-shadow: inset 0 0 110px 36px rgba(255, 28, 28, 0.75);
-        background: radial-gradient(ellipse at center, rgba(255,0,0,0) 55%, rgba(255,0,0,0.22) 100%);
-      }
     </style>
   <link rel="stylesheet" href="../_kit/a11y.css"></head>
   <body>
@@ -590,7 +581,6 @@
     </div>
     
     <!-- Death Vignette Effect -->
-    <div class="hit-flash" id="hitFlash"></div>
     <div class="death-vignette" id="deathVignette"></div>
     
     <!-- Game Over Screen -->
@@ -766,21 +756,9 @@
       const startBtn = document.getElementById('startBtn');
       let gameStarted = false;
       if (startBtn) {
-        // The Blender-built characters are fetched while the menu is open.
-        const modelsReady = (typeof BattleChars !== 'undefined') ? BattleChars.load('models/characters.json') : Promise.reject(new Error('src/characters.js missing'));
-        startBtn.addEventListener('click', async () => {
+        startBtn.addEventListener('click', () => {
           if (gameStarted) return;
           gameStarted = true;
-          startBtn.disabled = true;
-          try {
-            await Promise.race([modelsReady, new Promise((_, rej) => setTimeout(() => rej(new Error('models timeout')), 15000))]);
-          } catch (err) {
-            console.error(err);
-            gameStarted = false;
-            startBtn.disabled = false;
-            alert('Impossibile caricare i modelli dei personaggi. Controlla la connessione e riprova.');
-            return;
-          }
           // Apply orientation lock if supported
           if (selectedOrientation !== 'auto' && screen.orientation && typeof screen.orientation.lock === 'function') {
             screen.orientation.lock(selectedOrientation === 'landscape' ? 'landscape-primary' : 'portrait-primary')
@@ -1059,14 +1037,14 @@
       const buildings = [];
       const houseRoofs = []; // Track roofs for visibility toggling
       
-      function createBuilding(x, z, w, d, h, index) {
+      function createBuilding(x, z, w, d, h) {
         const group = new THREE.Group();
         const wallThickness = 0.3;
         const doorWidth = 2.0;
         const doorHeight = 2.5;
         
         // Determine door position (random side: 0=front, 1=back, 2=left, 3=right)
-        const doorSide = BattleMap.pickDoorSide(index, Math.random);
+        const doorSide = Math.floor(Math.random() * 4);
         
         // Wall material with different inside/outside
         const wallInnerMaterial = new THREE.MeshStandardMaterial({ color: 0xf5f5dc, roughness: 0.8 }); // Beige inside
@@ -1259,9 +1237,37 @@
           walls: [] // Wall collision segments
         };
         
-        // Wall rectangles for collisions (door gap left open) - shared with the tests, see src/logic.js
-        buildingData.walls = BattleLogic.buildWalls(x, z, w, d, doorSide, doorWidth, wallThickness);
-
+        // Calculate wall collision segments (excluding door area)
+        const wt = wallThickness;
+        if (doorSide === 0) {
+          // Front has door - left segment, right segment
+          buildingData.walls.push({ x1: x - w/2, z1: z - d/2 - wt/2, x2: x - doorWidth/2, z2: z - d/2 + wt/2 });
+          buildingData.walls.push({ x1: x + doorWidth/2, z1: z - d/2 - wt/2, x2: x + w/2, z2: z - d/2 + wt/2 });
+        } else {
+          buildingData.walls.push({ x1: x - w/2, z1: z - d/2 - wt/2, x2: x + w/2, z2: z - d/2 + wt/2 });
+        }
+        
+        if (doorSide === 1) {
+          buildingData.walls.push({ x1: x - w/2, z1: z + d/2 - wt/2, x2: x - doorWidth/2, z2: z + d/2 + wt/2 });
+          buildingData.walls.push({ x1: x + doorWidth/2, z1: z + d/2 - wt/2, x2: x + w/2, z2: z + d/2 + wt/2 });
+        } else {
+          buildingData.walls.push({ x1: x - w/2, z1: z + d/2 - wt/2, x2: x + w/2, z2: z + d/2 + wt/2 });
+        }
+        
+        if (doorSide === 2) {
+          buildingData.walls.push({ x1: x - w/2 - wt/2, z1: z - d/2, x2: x - w/2 + wt/2, z2: z - doorWidth/2 });
+          buildingData.walls.push({ x1: x - w/2 - wt/2, z1: z + doorWidth/2, x2: x - w/2 + wt/2, z2: z + d/2 });
+        } else {
+          buildingData.walls.push({ x1: x - w/2 - wt/2, z1: z - d/2, x2: x - w/2 + wt/2, z2: z + d/2 });
+        }
+        
+        if (doorSide === 3) {
+          buildingData.walls.push({ x1: x + w/2 - wt/2, z1: z - d/2, x2: x + w/2 + wt/2, z2: z - doorWidth/2 });
+          buildingData.walls.push({ x1: x + w/2 - wt/2, z1: z + doorWidth/2, x2: x + w/2 + wt/2, z2: z + d/2 });
+        } else {
+          buildingData.walls.push({ x1: x + w/2 - wt/2, z1: z - d/2, x2: x + w/2 + wt/2, z2: z + d/2 });
+        }
+        
         buildings.push(buildingData);
         houseRoofs.push({ roof, x, z, w, d });
         return group;
@@ -1278,6 +1284,41 @@
         return null;
       }
       
+      // Check wall collision for player/entity
+      function checkWallCollision(x, z, radius) {
+        for (const b of buildings) {
+          for (const wall of b.walls) {
+            // Expand wall by radius for collision
+            const minX = Math.min(wall.x1, wall.x2) - radius;
+            const maxX = Math.max(wall.x1, wall.x2) + radius;
+            const minZ = Math.min(wall.z1, wall.z2) - radius;
+            const maxZ = Math.max(wall.z1, wall.z2) + radius;
+            
+            if (x > minX && x < maxX && z > minZ && z < maxZ) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+      
+      // Check bullet collision with walls
+      function checkBulletWallCollision(x, z) {
+        for (const b of buildings) {
+          for (const wall of b.walls) {
+            const minX = Math.min(wall.x1, wall.x2);
+            const maxX = Math.max(wall.x1, wall.x2);
+            const minZ = Math.min(wall.z1, wall.z2);
+            const maxZ = Math.max(wall.z1, wall.z2);
+            
+            if (x > minX && x < maxX && z > minZ && z < maxZ) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
       // Create various buildings - MAPPA ISPIRATA A BATTLELANDS ROYALE
       // Materiali colorati per edifici
       const orangeBuildingMat = new THREE.MeshLambertMaterial({ color: 0xff6600 });
@@ -1316,27 +1357,83 @@
       createRoad(60, -95, 60, 95, 6);
       
       // === QUARTIERE NORD-OVEST (area residenziale arancione) ===
-      BattleMap.BUILDINGS.forEach((b, i) => createBuilding(b[0], b[1], b[2], b[3], b[4], i));
+      createBuilding(-80, -80, 8, 6, 4);
+      createBuilding(-70, -75, 6, 5, 3);
+      createBuilding(-85, -70, 5, 5, 3);
+      createBuilding(-75, -45, 7, 6, 4);
+      createBuilding(-85, -40, 6, 5, 3);
+      createBuilding(-70, -35, 5, 5, 3);
+      createBuilding(-45, -80, 8, 7, 4);
+      createBuilding(-35, -75, 6, 5, 3);
+      createBuilding(-50, -45, 7, 6, 4);
+      createBuilding(-40, -40, 5, 5, 3);
       
       // === QUARTIERE NORD-EST (area industriale grigia) ===
+      createBuilding(40, -80, 10, 8, 5);
+      createBuilding(55, -75, 8, 6, 4);
+      createBuilding(70, -85, 6, 6, 3);
+      createBuilding(85, -75, 7, 5, 4);
+      createBuilding(45, -45, 9, 7, 5);
+      createBuilding(60, -40, 6, 6, 3);
+      createBuilding(75, -50, 8, 5, 4);
+      createBuilding(85, -35, 5, 5, 3);
       
       // === CENTRO CITTÀ (zona commerciale mista) ===
       // Piazza centrale
+      createBuilding(-10, -10, 12, 10, 7);
+      createBuilding(10, -8, 8, 8, 6);
+      createBuilding(-8, 10, 10, 8, 6);
+      createBuilding(8, 12, 6, 6, 5);
       
       // Edifici attorno al centro
+      createBuilding(-35, -10, 8, 6, 5);
+      createBuilding(-30, 5, 6, 5, 4);
+      createBuilding(35, -8, 7, 7, 5);
+      createBuilding(30, 8, 6, 5, 4);
+      createBuilding(-8, -35, 8, 6, 5);
+      createBuilding(8, -30, 6, 6, 4);
+      createBuilding(-10, 35, 7, 6, 5);
+      createBuilding(5, 40, 5, 5, 4);
       
       // === QUARTIERE SUD-OVEST (area residenziale blu) ===
+      createBuilding(-80, 40, 7, 6, 4);
+      createBuilding(-70, 45, 5, 5, 3);
+      createBuilding(-85, 50, 6, 6, 4);
+      createBuilding(-75, 70, 8, 6, 4);
+      createBuilding(-85, 80, 6, 5, 3);
+      createBuilding(-65, 75, 5, 5, 3);
+      createBuilding(-45, 45, 7, 7, 4);
+      createBuilding(-35, 50, 6, 5, 3);
+      createBuilding(-50, 75, 8, 6, 4);
+      createBuilding(-40, 85, 6, 6, 3);
       
       // === QUARTIERE SUD-EST (area mista gialla/arancione) ===
+      createBuilding(40, 40, 9, 7, 5);
+      createBuilding(55, 45, 6, 6, 4);
+      createBuilding(70, 50, 7, 5, 4);
+      createBuilding(85, 40, 5, 5, 3);
+      createBuilding(45, 70, 8, 7, 5);
+      createBuilding(60, 75, 6, 6, 4);
+      createBuilding(75, 80, 7, 5, 4);
+      createBuilding(85, 85, 6, 6, 3);
+      createBuilding(50, 85, 5, 5, 3);
       
       // === EDIFICI LUNGO LE STRADE ===
       // Strada verticale sinistra
+      createBuilding(-50, -10, 5, 4, 3);
+      createBuilding(-50, 10, 5, 4, 3);
       
       // Strada verticale destra
+      createBuilding(50, -10, 5, 4, 3);
+      createBuilding(50, 10, 5, 4, 3);
       
       // Strada orizzontale superiore
+      createBuilding(-10, -50, 4, 5, 3);
+      createBuilding(10, -50, 4, 5, 3);
       
       // Strada orizzontale inferiore
+      createBuilding(-10, 50, 4, 5, 3);
+      createBuilding(10, 50, 4, 5, 3);
 
       // Rocce decorative
       const rockMaterial = new THREE.MeshLambertMaterial({ color: 0x757575 });
@@ -1351,6 +1448,14 @@
         scene.add(rock);
       }
       
+      // Aggiungi rocce sparse
+      const rockCount = isLowEnd ? 15 : 40;
+      for (let i = 0; i < rockCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 15 + Math.random() * 55;
+        createRock(Math.cos(angle) * dist, Math.sin(angle) * dist, 0.5 + Math.random() * 1.5);
+      }
+
       // Trees (optimized geometry) - PIÙ ALBERI!
       function createTree(x, z) {
         const group = new THREE.Group();
@@ -1386,23 +1491,55 @@
         return false;
       }
       
-      // Trees and rocks come from src/map.js: they never crowd a house, and they block movement and bullets.
-      const scenery = BattleMap.scenery(Math.random, isLowEnd);
-      for (const t of scenery.trees) { createTree(t.x, t.z); trees.push(t); }
-      const rockColliders = scenery.rocks;
-      for (const r of rockColliders) createRock(r.x, r.z, r.scale);
-
-      // ===== COLLISION WORLD + NAVIGATION (src/logic.js, the same code the tests run) =====
-      const ENTITY_R = BattleLogic.ENTITY_R;
-      const world = BattleLogic.createWorld({
-        bound: WORLD_SIZE / 2 - 2,
-        walls: buildings.reduce((all, b) => all.concat(b.walls), []),
-        circles: [
-          ...trees.map(t => ({ x: t.x, z: t.z, r: t.radius, br: t.radius * 0.5 })),
-          ...rockColliders.map(r => ({ x: r.x, z: r.z, r: r.r, br: r.r * 0.8 })),
-        ],
-      });
-      const nav = BattleLogic.createNav(world);
+      // Foresta bordo NORD
+      for (let i = 0; i < (isLowEnd ? 15 : 35); i++) {
+        const x = -90 + Math.random() * 180;
+        const z = -85 - Math.random() * 10;
+        if (!isOnRoad(x, z)) trees.push(createTree(x, z));
+      }
+      
+      // Foresta bordo SUD
+      for (let i = 0; i < (isLowEnd ? 15 : 35); i++) {
+        const x = -90 + Math.random() * 180;
+        const z = 85 + Math.random() * 10;
+        if (!isOnRoad(x, z)) trees.push(createTree(x, z));
+      }
+      
+      // Foresta bordo OVEST
+      for (let i = 0; i < (isLowEnd ? 12 : 30); i++) {
+        const x = -85 - Math.random() * 10;
+        const z = -80 + Math.random() * 160;
+        if (!isOnRoad(x, z)) trees.push(createTree(x, z));
+      }
+      
+      // Foresta bordo EST
+      for (let i = 0; i < (isLowEnd ? 12 : 30); i++) {
+        const x = 85 + Math.random() * 10;
+        const z = -80 + Math.random() * 160;
+        if (!isOnRoad(x, z)) trees.push(createTree(x, z));
+      }
+      
+      // Alberi sparsi negli angoli (zone verdi come nell'immagine)
+      // Angolo NE (zona con alberi)
+      for (let i = 0; i < (isLowEnd ? 5 : 12); i++) {
+        const x = 70 + Math.random() * 20;
+        const z = -70 - Math.random() * 20;
+        if (!isOnRoad(x, z)) trees.push(createTree(x, z));
+      }
+      
+      // Angolo SE (zona con alberi)
+      for (let i = 0; i < (isLowEnd ? 5 : 12); i++) {
+        const x = 70 + Math.random() * 20;
+        const z = 70 + Math.random() * 20;
+        if (!isOnRoad(x, z)) trees.push(createTree(x, z));
+      }
+      
+      // Alberi sparsi nel centro (pochi)
+      for (let i = 0; i < (isLowEnd ? 8 : 20); i++) {
+        const x = -50 + Math.random() * 100;
+        const z = -50 + Math.random() * 100;
+        if (!isOnRoad(x, z) && Math.random() > 0.3) trees.push(createTree(x, z));
+      }
 
       // Bushes (optimized with shared geometry) - PIÙ CESPUGLI!
       const sharedBushGeo = new THREE.SphereGeometry(1.2, 4, 3);
@@ -1701,7 +1838,6 @@
         ammo: Infinity,
         shootCooldown: 0,
         aimTimer: 0,  // Timer per delay sparo (0.5s)
-        vx: 0, vz: 0, aimHold: 0, rig: null, dying: false, deathTimer: 0, r: BattleLogic.ENTITY_R,
         mesh: null,
       };
 
@@ -1718,7 +1854,6 @@
         `;
         // Update weapon chip in status bar
         weaponChipEl.textContent = `${w.emoji} ${w.name} | ${ammoText}`;
-        if (player.rig) player.rig.setWeapon(player.weaponKey);
       }
       updateWeaponUI();
 
@@ -1750,49 +1885,114 @@
         specular: 0xffffcc
       });
       
-      // Characters are Blender-built rigs (models/characters.json, see blender/build_characters.py).
-      function createCharacter(color, isPlayer = false, skinData = null, variant = 'gunner') {
-        const golden = !!(skinData && skinData.isGolden);
-        const bare = !!(skinData && (skinData.hasBasketballHat || skinData.hasWings));
-        const rig = BattleChars.createRig({
-          variant: isPlayer ? (bare ? 'bare' : 'player') : variant,
-          team: color, golden, goldMaterial: goldenMat, shadows: !isLowEnd,
-        });
-        const group = rig.group;
-        group.userData.rig = rig;
-        if (isPlayer && skinData) {
-          const torso = rig.parts.torso;   // torso-local y = world y - 1 (the pivot sits at the waist)
-          if (skinData.hasBasketballHat) {
-            const ball = new THREE.Mesh(charBasketballHatGeo, basketballMat);
-            ball.position.set(0, 1.55, 0);
-            ball.castShadow = !isLowEnd;
-            torso.add(ball);
+      function createCharacter(color, isPlayer = false, skinData = null) {
+        const group = new THREE.Group();
+        
+        // Check for special skins
+        const isGolden = skinData && skinData.isGolden;
+        const hasWings = skinData && skinData.hasWings;
+        const hasBasketballHat = skinData && skinData.hasBasketballHat;
+        
+        // Use golden material for golden skin, otherwise normal
+        const bodyMat = isGolden ? goldenMat : new THREE.MeshLambertMaterial({ color });
+
+        // Body (cylinder + spheres to simulate capsule)
+        const body = new THREE.Mesh(charBodyGeo, bodyMat);
+        body.position.y = 1;
+        body.castShadow = !isLowEnd;
+        group.add(body);
+        
+        // Body top sphere
+        const bodyTop = new THREE.Mesh(charBodyTopGeo, bodyMat);
+        bodyTop.position.y = 1.5;
+        bodyTop.castShadow = !isLowEnd;
+        group.add(bodyTop);
+        
+        // Body bottom sphere
+        const bodyBottom = new THREE.Mesh(charBodyTopGeo, bodyMat);
+        bodyBottom.position.y = 0.5;
+        bodyBottom.castShadow = !isLowEnd;
+        group.add(bodyBottom);
+
+        // Head
+        const head = new THREE.Mesh(charHeadGeo, headMat);
+        head.position.y = 2;
+        head.castShadow = !isLowEnd;
+        group.add(head);
+
+        // Eyes (skip on low-end for performance)
+        if (!isLowEnd) {
+          const leftEye = new THREE.Mesh(charEyeGeo, eyeMat);
+          leftEye.position.set(-0.15, 2.05, 0.35);
+          group.add(leftEye);
+          const rightEye = new THREE.Mesh(charEyeGeo, eyeMat);
+          rightEye.position.set(0.15, 2.05, 0.35);
+          group.add(rightEye);
+        }
+
+        // Gun
+        const gun = new THREE.Mesh(charGunGeo, gunMat);
+        gun.position.set(0.5, 1.2, 0.3);
+        group.add(gun);
+
+        if (isPlayer) {
+          // Special skins features
+          if (hasBasketballHat) {
+            // Basketball hat (orange sphere on head)
+            const basketballHat = new THREE.Mesh(charBasketballHatGeo, basketballMat);
+            basketballHat.position.y = 2.5;
+            basketballHat.castShadow = !isLowEnd;
+            group.add(basketballHat);
+            
+            // Basketball lines (black stripes)
             const lineGeo = new THREE.TorusGeometry(0.38, 0.02, 4, 16);
             const lineMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
             const line1 = new THREE.Mesh(lineGeo, lineMat);
-            line1.position.set(0, 1.55, 0); line1.rotation.x = Math.PI / 2; torso.add(line1);
+            line1.position.y = 2.5;
+            line1.rotation.x = Math.PI / 2;
+            group.add(line1);
             const line2 = new THREE.Mesh(lineGeo, lineMat);
-            line2.position.set(0, 1.55, 0); line2.rotation.z = Math.PI / 2; torso.add(line2);
+            line2.position.y = 2.5;
+            line2.rotation.z = Math.PI / 2;
+            group.add(line2);
+          } else {
+            // Normal hat for player
+            const hat = new THREE.Mesh(charHatGeo, hatMat);
+            hat.position.y = 2.4;
+            group.add(hat);
           }
-          if (skinData.hasWings) {
+          
+          // Angel wings
+          if (hasWings) {
+            // Left wing
             const leftWing = new THREE.Mesh(charWingGeo, wingMat);
-            leftWing.position.set(-0.8, 0.3, -0.35); leftWing.rotation.y = -Math.PI / 6; leftWing.rotation.z = Math.PI / 8;
-            torso.add(leftWing);
+            leftWing.position.set(-0.8, 1.3, -0.2);
+            leftWing.rotation.y = -Math.PI / 6;
+            leftWing.rotation.z = Math.PI / 8;
+            group.add(leftWing);
+            
+            // Right wing
             const rightWing = new THREE.Mesh(charWingGeo, wingMat);
-            rightWing.position.set(0.8, 0.3, -0.35); rightWing.rotation.y = Math.PI / 6; rightWing.rotation.z = -Math.PI / 8;
-            torso.add(rightWing);
-            const halo = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.05, 8, 16), new THREE.MeshBasicMaterial({ color: 0xffff00 }));
-            halo.position.set(0, 1.92, 0); halo.rotation.x = Math.PI / 2;
-            torso.add(halo);
+            rightWing.position.set(0.8, 1.3, -0.2);
+            rightWing.rotation.y = Math.PI / 6;
+            rightWing.rotation.z = -Math.PI / 8;
+            group.add(rightWing);
+            
+            // Halo above head
+            const haloGeo = new THREE.TorusGeometry(0.35, 0.05, 8, 16);
+            const haloMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            const halo = new THREE.Mesh(haloGeo, haloMat);
+            halo.position.y = 2.9;
+            halo.rotation.x = Math.PI / 2;
+            group.add(halo);
           }
         }
+
         return group;
       }
 
       // Use selected skin color for player
       player.mesh = createCharacter(selectedSkin.color, true, selectedSkin.special);
-      player.rig = player.mesh.userData.rig;
-      player.rig.setWeapon(player.weaponKey);
       player.mesh.position.set(0, 1, 0);
       scene.add(player.mesh);
 
@@ -1843,54 +2043,43 @@
       // Track footstep timing
       let playerFootstepTimer = 0;
       let playerLeftFoot = true;
+      const enemyFootsteps = new Map(); // Track per-enemy
 
       // ===== ENEMIES =====
       const enemies = [];
       const enemyColors = [0xe53935, 0x8e24aa, 0x43a047, 0xfb8c00, 0x6d4c41];
 
-      // Spawn on a free spot that is connected to the rest of the island (no pockets between trees and rocks)
-      function findSpawn() {
-        for (let i = 0; i < 80; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const dist = 25 + Math.random() * 40;
-          const x = Math.cos(angle) * dist, z = Math.sin(angle) * dist;
-          if (nav.isFree(x, z) && !world.blocked(x, z, 1.2) && nav.findPath(x, z, 0, 0, 4000)) return { x, z };
-        }
-        return { x: 30, z: 0 };
-      }
-      function createHpBar() {
-        const g = new THREE.Group();
-        const bg = new THREE.Mesh(hpBarGeo, hpBarBgMat);
-        const fg = new THREE.Mesh(hpBarGeo, new THREE.MeshBasicMaterial({ color: 0x66ff66, depthTest: false }));
-        bg.renderOrder = 997; fg.renderOrder = 998;
-        bg.scale.set(1.06, 1.5, 1);
-        fg.position.z = 0.01;
-        g.add(bg); g.add(fg);
-        g.userData.fg = fg;
-        g.visible = false;
-        scene.add(g);
-        return g;
-      }
-      const hpBarGeo = new THREE.PlaneGeometry(1.6, 0.2);
-      const hpBarBgMat = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.7, depthTest: false });
       function spawnEnemy() {
-        const spot = findSpawn();
-        const type = BattleLogic.ai.pickType(Math.random);
-        const enemy = BattleLogic.ai.createEnemy(type, spot.x, spot.z, Math.random);
-        enemy.mesh = createCharacter(enemyColors[Math.floor(Math.random() * enemyColors.length)], false, null, type);
-        enemy.rig = enemy.mesh.userData.rig;
-        enemy.rig.setWeapon('fists');
-        enemy.hpBar = createHpBar();
-        enemy.hpBarT = 0;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 25 + Math.random() * 40;  // Spawn più lontano per mappa grande
+        const enemy = {
+          x: Math.cos(angle) * dist,
+          z: Math.sin(angle) * dist,
+          hp: 50,
+          speed: 0.08 + Math.random() * 0.04,
+          angle: Math.random() * Math.PI * 2,
+          mesh: createCharacter(enemyColors[Math.floor(Math.random() * enemyColors.length)]),
+          shootCooldown: 0,
+          state: 'searchWeapon', // Start searching for weapons
+          weaponKey: 'fists', // Start unarmed
+          ammo: Infinity,
+          targetPickup: null, // Target pickup to collect
+          targetEnemy: null, // Target enemy to attack
+        };
         enemy.mesh.position.set(enemy.x, 1, enemy.z);
         scene.add(enemy.mesh);
         enemies.push(enemy);
       }
+
       for (let i = 0; i < 18; i++) spawnEnemy();  // Molti più nemici per mappa enorme
-      // ===== BULLETS: glowing tracers, swept collisions (src/logic.js stepBullet), pooled visuals (src/effects.js) =====
+
+      // ===== BULLETS (bigger, optimized) =====
       const bullets = [];
-      const fx = BattleFx.create(scene, { lowEnd: isLowEnd });
-      const HIT_R_ENEMY = 0.85, HIT_R_PLAYER = 0.75;   // body radius used for bullets (a bit generous)
+      const bulletGeo = new THREE.SphereGeometry(0.35, 4, 3); // Bigger bullet, less polygons
+      const rocketGeo = new THREE.CylinderGeometry(0.2, 0.4, 0.8, 4); // Bigger rocket
+      const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffeb3b });
+      const enemyBulletMat = new THREE.MeshBasicMaterial({ color: 0xff5722 });
+      const rocketMat = new THREE.MeshBasicMaterial({ color: 0xff6600 });
 
       // ===== AIM LINE (dotted trajectory) =====
       const aimLineDots = [];
@@ -1935,44 +2124,53 @@
       function doPunch() {
         const punchX = player.x + Math.sin(player.angle) * 2;
         const punchZ = player.z + Math.cos(player.angle) * 2;
-        player.rig.punch();
+        
         // Create punch effect
         const punchMesh = new THREE.Mesh(punchGeo, punchMat.clone());
         punchMesh.position.set(punchX, 1.5, punchZ);
         punchMesh.scale.set(0.3, 0.3, 0.3);
         scene.add(punchMesh);
         punchEffects.push({ mesh: punchMesh, life: 10, x: punchX, z: punchZ });
-        // A punch only lands if no wall is between the fist and the target
+        
+        // Check if punch hits enemies
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
-          if (Math.hypot(punchX - e.x, punchZ - e.z) < WEAPONS.fists.range && world.lineOfSight(player.x, player.z, e.x, e.z)) {
-            damageEnemy(e, WEAPONS.fists.damage, player.x, player.z, Math.sin(player.angle), Math.cos(player.angle));
+          if (Math.hypot(punchX - e.x, punchZ - e.z) < WEAPONS.fists.range) {
+            e.hp -= WEAPONS.fists.damage;
           }
         }
       }
 
-      function shoot(shooter, x, z, angle, isEnemy = false, weaponKey = 'assaultRifle') {
+      function shoot(x, z, angle, isEnemy = false, weaponKey = 'assaultRifle') {
         const weapon = WEAPONS[weaponKey] || WEAPONS.assaultRifle;
         const bulletsToShoot = weapon.bulletsPerShot || 1;
-        const isRocket = !!weapon.explosive;
-        if (shooter.rig) shooter.rig.shoot();
+        
         for (let i = 0; i < bulletsToShoot; i++) {
           const spreadAngle = angle + (Math.random() - 0.5) * (weapon.spread || 0) * 2;
           const speed = weapon.bulletSpeed || 0.8;
           const damage = weapon.damage + Math.floor(Math.random() * ((weapon.damageMax || weapon.damage) - weapon.damage + 1));
-          const dx = Math.sin(spreadAngle), dz = Math.cos(spreadAngle);
-          // Bullets leave from the muzzle, one unit ahead - unless a wall is in between: then they start at the
-          // shooter and are stopped by the first swept test, so nothing is ever fired through a wall.
-          const blockedMuzzle = world.segmentHit(x, z, x + dx, z + dz, 0.1) >= 0;
+          
+          const isRocket = weapon.explosive;
+          const geo = isRocket ? rocketGeo : bulletGeo;
+          const mat = isEnemy ? enemyBulletMat : (isRocket ? rocketMat : bulletMat);
+          
           const bullet = {
-            x: blockedMuzzle ? x : x + dx, z: blockedMuzzle ? z : z + dz,
-            vx: dx * speed * 60, vz: dz * speed * 60,        // units per second (60 fps equivalent of the old per-frame speed)
-            life: weapon.range * 5 / 60,                      // seconds: same travel distance as before
-            radius: isRocket ? 0.25 : 0.12,
-            damage, isEnemy, explosive: weapon.explosive, owner: shooter,
-            vis: fx.bulletVisual(isRocket ? 'rocket' : 'tracer', isEnemy, speed),
+            x: x + Math.sin(spreadAngle) * 1,
+            z: z + Math.cos(spreadAngle) * 1,
+            vx: Math.sin(spreadAngle) * speed,
+            vz: Math.cos(spreadAngle) * speed,
+            life: Math.floor(weapon.range * 5),
+            damage,
+            isEnemy,
+            explosive: weapon.explosive,
+            mesh: new THREE.Mesh(geo, mat),
           };
-          fx.bulletUpdate(bullet.vis, bullet.x, bullet.z, bullet.vx, bullet.vz, 0);
+          if (isRocket) {
+            bullet.mesh.rotation.x = Math.PI / 2;
+            bullet.mesh.rotation.z = -spreadAngle;
+          }
+          bullet.mesh.position.set(bullet.x, 1.5, bullet.z);
+          scene.add(bullet.mesh);
           bullets.push(bullet);
         }
       }
@@ -2001,7 +2199,6 @@
       }
 
       function createPickup(x, z, pickupType, weaponKey = null) {
-        ({ x, z } = world.resolve(x, z, 0.9));      // never inside a wall, tree or rock
         const group = new THREE.Group();
         let color, emoji, type, value;
 
@@ -2058,9 +2255,8 @@
       for (let i = 0; i < 50; i++) {
         const angle = Math.random() * Math.PI * 2;
         const dist = 5 + Math.random() * 60;  // Distanza maggiore
-        let x = Math.cos(angle) * dist;
-        let z = Math.sin(angle) * dist;
-        ({ x, z } = world.resolve(x, z, 1.2));      // slide off walls, trees and rocks
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
         const rand = Math.random();
         if (rand < 0.5) {
           // 50% weapons
@@ -2204,100 +2400,73 @@
       // ===== UTILITY =====
       const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-      // ===== COMBAT: damage, hit reactions, deaths =====
-      const hitFlashEl = document.getElementById('hitFlash');
-      const corpses = [];
-      let camShake = 0;
-      // true when the shot came from in front of the target (it is knocked backwards), false from behind
-      const hitFromFront = (target, dirx, dirz) => (Math.sin(target.angle) * dirx + Math.cos(target.angle) * dirz) < 0;
-
-      function damageEnemy(e, dmg, srcX, srcZ, dirx, dirz) {
-        if (e.hp <= 0) return;
-        e.hp -= dmg;
-        e.hpBarT = 2.4;
-        if (e.hp > 0) {
-          e.rig.hit(hitFromFront(e, dirx, dirz));
-          BattleLogic.ai.onHurt(e, srcX, srcZ, dmg, aiCtx);
-        } else {
-          e.rig.flash(0xffffff, 0.15);
-        }
-      }
-
-      function damagePlayer(dmg, srcX, srcZ, dirx, dirz) {
-        if (player.hp <= 0) return;
-        if (player.shield > 0) player.shield = Math.max(0, player.shield - dmg);
-        else player.hp = Math.max(0, player.hp - dmg);
-        if (player.hp > 0) player.rig.hit(hitFromFront(player, dirx, dirz));
-        else player.rig.flash(0xffffff, 0.2);
-        // feedback: red screen edge, camera kick, a short buzz on phones
-        camShake = Math.min(1.1, camShake + 0.35 + dmg * 0.02);
-        if (hitFlashEl && hitFlashEl.animate) hitFlashEl.animate([{ opacity: Math.min(1, 0.55 + dmg * 0.03) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
-        if (navigator.vibrate && player.shield <= 0 && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(25); } catch (e) {} }
-      }
-
-      function killEnemy(e, index) {
-        enemies.splice(index, 1);
-        e.mesh.rotation.y = e.angle;
-        e.rig.die();
-        e.hpBar.visible = false;
-        corpses.push({ group: e.mesh, rig: e.rig, hpBar: e.hpBar, t: 0 });
-        // Drop weapon if armed
-        if (e.weaponKey !== 'fists') {
-          createPickup(e.x, e.z, 'weapon', e.weaponKey);
-        }
-        // Additional drops
-        const dropRand = Math.random();
-        if (dropRand < 0.3) {
-          createPickup(e.x + 1, e.z, 'health');
-        } else if (dropRand < 0.5) {
-          createPickup(e.x - 1, e.z, 'shield');
-        }
-      }
-
-      function explode(b, x, z) {
-        const R = 3.6;
-        fx.explosion(x, z, R);
-        const falloff = (d) => Math.max(0.35, 1 - d / R);
-        for (let j = enemies.length - 1; j >= 0; j--) {
-          const e = enemies[j];
-          if (e === b.owner) continue;
-          const d = Math.hypot(e.x - x, e.z - z);
-          if (d < R && (d < 1.2 || world.lineOfSight(x, z, e.x, e.z))) {
-            const dl = d || 1;
-            damageEnemy(e, b.damage * falloff(d), x, z, (e.x - x) / dl, (e.z - z) / dl);
+      // Returns collision info with push direction for smooth sliding
+      function checkCollisionWithPush(x, z, radius) {
+        let pushX = 0, pushZ = 0;
+        let collided = false;
+        
+        // Building walls
+        for (const b of buildings) {
+          for (const wall of b.walls) {
+            const minX = Math.min(wall.x1, wall.x2) - radius;
+            const maxX = Math.max(wall.x1, wall.x2) + radius;
+            const minZ = Math.min(wall.z1, wall.z2) - radius;
+            const maxZ = Math.max(wall.z1, wall.z2) + radius;
+            
+            if (x > minX && x < maxX && z > minZ && z < maxZ) {
+              collided = true;
+              // Calculate push direction
+              const wallCenterX = (wall.x1 + wall.x2) / 2;
+              const wallCenterZ = (wall.z1 + wall.z2) / 2;
+              const wallWidth = Math.abs(wall.x2 - wall.x1);
+              const wallDepth = Math.abs(wall.z2 - wall.z1);
+              
+              // Push perpendicular to wall
+              if (wallWidth > wallDepth) {
+                // Horizontal wall - push in Z
+                pushZ += (z > wallCenterZ) ? (maxZ - z + 0.1) : (minZ - z - 0.1);
+              } else {
+                // Vertical wall - push in X
+                pushX += (x > wallCenterX) ? (maxX - x + 0.1) : (minX - x - 0.1);
+              }
+            }
           }
         }
-        if (b.isEnemy) {
-          const d = Math.hypot(player.x - x, player.z - z);
-          if (d < R && (d < 1.2 || world.lineOfSight(x, z, player.x, player.z))) {
-            const dl = d || 1;
-            damagePlayer(b.damage * falloff(d), x, z, (player.x - x) / dl, (player.z - z) / dl);
+        // Trees
+        for (const t of trees) {
+          const dist = Math.hypot(x - t.x, z - t.z);
+          const minDist = t.radius + radius;
+          if (dist < minDist) {
+            collided = true;
+            const pushDist = minDist - dist + 0.1;
+            const angle = Math.atan2(z - t.z, x - t.x);
+            pushX += Math.cos(angle) * pushDist;
+            pushZ += Math.sin(angle) * pushDist;
           }
         }
-        const dp = Math.hypot(player.x - x, player.z - z);
-        if (dp < 14) camShake = Math.min(1.2, camShake + 0.8 * (1 - dp / 14));
+        return { collided, pushX, pushZ };
       }
 
-      // ===== ENEMY AI context (logic lives in src/logic.js) =====
-      const aiCtx = {
-        world, nav, rng: Math.random, time: 0, pathBudget: 3, weapons: WEAPONS,
-        player, enemies, bullets, pickups, zone,
-        shoot(e, angle, weaponKey) { shoot(e, e.x, e.z, angle, true, weaponKey); },
-        collect(e, p) {
-          if (p.type === 'weapon') {
-            e.weaponKey = p.weaponKey;
-            e.ammo = WEAPONS[e.weaponKey].ammo;
-            e.rig.setWeapon(e.weaponKey);
-          } else if (p.type === 'health') {
-            e.hp = Math.min(e.maxHp, e.hp + p.value);
-          } else if (p.type === 'shield') {
-            e.hp = Math.min(e.maxHp, e.hp + 10);
-          }
-          scene.remove(p.mesh);
-          const k = pickups.indexOf(p);
-          if (k >= 0) pickups.splice(k, 1);
-        },
-      };
+      function checkCollision(x, z, radius) {
+        // Building walls
+        if (checkWallCollision(x, z, radius)) return true;
+        // Trees
+        for (const t of trees) {
+          if (Math.hypot(x - t.x, z - t.z) < t.radius + radius) return true;
+        }
+        return false;
+      }
+      
+      // Check if a point collides with obstacles (for bullets)
+      function checkBulletCollision(x, z) {
+        // Building walls
+        if (checkBulletWallCollision(x, z)) return true;
+        // Trees (thinner hit for bullets)
+        for (const t of trees) {
+          if (Math.hypot(x - t.x, z - t.z) < t.radius * 0.5) return true;
+        }
+        return false;
+      }
 
       // ===== GAME LOOP =====
       let lastTime = performance.now();
@@ -2310,10 +2479,9 @@
         if (zone.timeToShrink > 0) {
           zone.timeToShrink -= dt;
         } else if (zone.currentRadius > zone.targetRadius) {
-          zone.currentRadius -= zone.shrinkSpeed * 60 * dt;
-          const zk = 1 - Math.pow(1 - 0.001, 60 * dt);
-          zone.currentX += (zone.targetX - zone.currentX) * zk;
-          zone.currentZ += (zone.targetZ - zone.currentZ) * zk;
+          zone.currentRadius -= zone.shrinkSpeed;
+          zone.currentX += (zone.targetX - zone.currentX) * 0.001;
+          zone.currentZ += (zone.targetZ - zone.currentZ) * 0.001;
         }
         updateZoneVisual();
         
@@ -2336,28 +2504,48 @@
           }
         }
         const inputLen = Math.hypot(moveX, moveY);
-        const touchAimingNow = aimInput.active && Math.hypot(aimInput.x, aimInput.y) > 0.3;
-        let moveAngle = player.angle;
-        player.vx = 0; player.vz = 0;
         if (inputLen > 0.1) {
           // INVERTED Y axis for movement stick (removed negative sign)
-          moveAngle = Math.atan2(moveX, moveY);
-          // Speed is per second now (it used to be per frame), so 30 fps phones and 120 Hz screens play the same.
-          const step = player.speed * 60 * dt;
-          const np = world.move(player.x, player.z, Math.sin(moveAngle) * step, Math.cos(moveAngle) * step, ENTITY_R);
-          player.vx = (np.x - player.x) / dt;
-          player.vz = (np.z - player.z) / dt;
-          player.x = np.x;
-          player.z = np.z;
-          // Create player footprints
-          playerFootstepTimer += dt;
-          if (playerFootstepTimer >= 0.2) { // Every 0.2 seconds while moving
-            createFootprint(player.x, player.z, player.angle, playerLeftFoot);
-            playerLeftFoot = !playerLeftFoot;
-            playerFootstepTimer = 0;
+          const moveAngle = Math.atan2(moveX, moveY);
+          let newX = player.x + Math.sin(moveAngle) * player.speed;
+          let newZ = player.z + Math.cos(moveAngle) * player.speed;
+
+          // Check boundaries (island)
+          const distFromCenter = Math.hypot(newX, newZ);
+          if (distFromCenter < WORLD_SIZE / 2 - 2) {
+            const collision = checkCollisionWithPush(newX, newZ, 0.6);
+            if (collision.collided) {
+              // Apply push to slide along obstacles
+              newX += collision.pushX;
+              newZ += collision.pushZ;
+              // Verify new position is valid
+              if (checkCollision(newX, newZ, 0.5)) {
+                // Still colliding, try moving only on one axis
+                const axisX = player.x + Math.sin(moveAngle) * player.speed;
+                const axisZ = player.z + Math.cos(moveAngle) * player.speed;
+                if (!checkCollision(axisX, player.z, 0.5)) {
+                  newX = axisX;
+                  newZ = player.z;
+                } else if (!checkCollision(player.x, axisZ, 0.5)) {
+                  newX = player.x;
+                  newZ = axisZ;
+                } else {
+                  newX = player.x;
+                  newZ = player.z;
+                }
+              }
+            }
+            player.x = newX;
+            player.z = newZ;
+            
+            // Create player footprints
+            playerFootstepTimer += dt;
+            if (playerFootstepTimer >= 0.2) { // Every 0.2 seconds while moving
+              createFootprint(player.x, player.z, player.angle, playerLeftFoot);
+              playerLeftFoot = !playerLeftFoot;
+              playerFootstepTimer = 0;
+            }
           }
-          // Not aiming: face the way we run
-          if (!touchAimingNow && !mouseAim.active) player.angle = BattleLogic.turnToward(player.angle, moveAngle, 14 * dt);
         }
 
         // Player aiming & shooting (touch aimStick or desktop mouse + click/Space)
@@ -2368,15 +2556,16 @@
             player.angle = Math.atan2(aimHit.x - player.x, aimHit.z - player.z);
           }
         }
+
         const desktopShooting = !touchAiming && (mouseAim.shooting || keys.Space);
         if (touchAiming || desktopShooting) {
-          player.aimHold = 0.7;
           if (touchAiming) {
             // INVERTED Y axis for aim stick (same as movement)
             player.angle = Math.atan2(aimInput.x, aimInput.y);
             // Incrementa il timer di mira
             player.aimTimer += dt;
           }
+          
           // Spara solo dopo 0.5 secondi di mira su touch, immediato su PC
           const AIM_DELAY = 0.5;
           if (desktopShooting || player.aimTimer >= AIM_DELAY) {
@@ -2386,26 +2575,24 @@
                 // Punch animation instead of bullet
                 doPunch();
               } else {
-                shoot(player, player.x, player.z, player.angle, false, player.weaponKey);
+                shoot(player.x, player.z, player.angle, false, player.weaponKey);
                 if (player.ammo !== Infinity) {
                   player.ammo--;
                   updateWeaponUI();
                 }
               }
-              player.shootCooldown = weapon.fireRate / 1000;   // seconds
+              player.shootCooldown = weapon.fireRate / 16; // Convert ms to frames
             }
           }
         } else {
           // Reset aim timer quando si smette di mirare
           player.aimTimer = 0;
-          if (player.aimHold > 0) player.aimHold -= dt;
         }
-        if (player.shootCooldown > 0) player.shootCooldown -= dt;
+        if (player.shootCooldown > 0) player.shootCooldown--;
 
         // Update player mesh
         player.mesh.position.set(player.x, 1, player.z);
         player.mesh.rotation.y = player.angle;
-        player.rig.update(dt, { speed: Math.hypot(player.vx, player.vz), aiming: player.aimHold > 0 });
         
         // Check if player is inside a building and toggle roof visibility
         const insideBuilding = isInsideBuilding(player.x, player.z);
@@ -2501,77 +2688,230 @@
           pickupProgress.style.strokeDashoffset = 283;
         }
 
-        // Update enemies (AI: src/logic.js)
-        aiCtx.time = gameTime;
-        aiCtx.pathBudget = 3;
+        // Update enemies
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
+          const distToPlayer = Math.hypot(e.x - player.x, e.z - player.z);
+          
           // Zone damage for enemies
           const enemyDistFromZone = Math.hypot(e.x - zone.currentX, e.z - zone.currentZ);
           if (enemyDistFromZone > zone.currentRadius) {
             e.hp -= zone.damage * dt * 2;
           }
-          if (e.hp <= 0) { killEnemy(e, i); continue; }
-          BattleLogic.ai.update(e, dt, aiCtx);
-          e.mesh.position.set(e.x, 1, e.z);
-          e.mesh.rotation.y = e.angle;
-          // animation (far away characters are not on screen: skip them)
-          const dPl = Math.hypot(e.x - player.x, e.z - player.z);
-          if (dPl < 70 || (frames + i) % 4 === 0) e.rig.update(dt * (dPl < 70 ? 1 : 4), { speed: Math.hypot(e.vx, e.vz), aiming: e.aiming });
-          // Create enemy footprints
-          if (e.moving) {
-            e.fsTimer = (e.fsTimer || 0) + dt;
-            if (e.fsTimer >= 0.25) { // Every 0.25 seconds while moving
-              createFootprint(e.x, e.z, e.angle, !!e.fsLeft);
-              e.fsLeft = !e.fsLeft;
-              e.fsTimer = 0;
+
+          // Find nearest weapon pickup if unarmed
+          let nearestWeaponDist = Infinity;
+          let nearestWeapon = null;
+          if (e.weaponKey === 'fists') {
+            for (const p of pickups) {
+              if (p.type === 'weapon') {
+                const d = Math.hypot(e.x - p.x, e.z - p.z);
+                if (d < nearestWeaponDist) {
+                  nearestWeaponDist = d;
+                  nearestWeapon = p;
+                }
+              }
             }
           }
-          // health bar, shown for a moment after a hit
-          if (e.hpBarT > 0) {
-            e.hpBarT -= dt;
-            const bar = e.hpBar;
-            bar.visible = e.hpBarT > 0 && e.hp > 0;
-            if (bar.visible) {
-              const ratio = Math.max(0, e.hp / e.maxHp);
-              const fg = bar.userData.fg;
-              fg.scale.x = Math.max(0.001, ratio);
-              fg.position.x = -0.8 * (1 - ratio);
-              fg.material.color.setHex(ratio > 0.5 ? 0x66ff66 : ratio > 0.25 ? 0xffd54f : 0xff5252);
-              bar.position.set(e.x, 4.1, e.z);
-              bar.quaternion.copy(camera.quaternion);
+          
+          // Find nearest target (player or other enemy)
+          let nearestTargetDist = distToPlayer;
+          let targetX = player.x;
+          let targetZ = player.z;
+          let targetIsPlayer = true;
+          
+          // Check other enemies as potential targets
+          for (let j = 0; j < enemies.length; j++) {
+            if (i !== j) {
+              const other = enemies[j];
+              const d = Math.hypot(e.x - other.x, e.z - other.z);
+              if (d < nearestTargetDist && d < 20) {
+                // 30% chance to target another enemy instead of player
+                if (Math.random() < 0.3 || distToPlayer > 25) {
+                  nearestTargetDist = d;
+                  targetX = other.x;
+                  targetZ = other.z;
+                  targetIsPlayer = false;
+                }
+              }
+            }
+          }
+
+          // AI State Machine
+          if (e.weaponKey === 'fists' && nearestWeapon) {
+            // UNARMED: Search for weapons
+            e.state = 'searchWeapon';
+            const angleToWeapon = Math.atan2(nearestWeapon.x - e.x, nearestWeapon.z - e.z);
+            e.angle = angleToWeapon;
+            
+            const newX = e.x + Math.sin(e.angle) * e.speed * 1.2; // Move faster when searching
+            const newZ = e.z + Math.cos(e.angle) * e.speed * 1.2;
+            if (!checkCollision(newX, newZ, 0.5)) {
+              e.x = newX;
+              e.z = newZ;
+            }
+            
+            // Check if close enough to pick up weapon
+            if (nearestWeaponDist < 1.5) {
+              e.weaponKey = nearestWeapon.weaponKey;
+              e.ammo = WEAPONS[e.weaponKey].ammo;
+              scene.remove(nearestWeapon.mesh);
+              pickups.splice(pickups.indexOf(nearestWeapon), 1);
+              e.state = 'combat';
+            }
+          } else if (e.weaponKey !== 'fists' && nearestTargetDist < 25) {
+            // ARMED: Combat mode - chase and shoot
+            e.state = 'combat';
+            const angleToTarget = Math.atan2(targetX - e.x, targetZ - e.z);
+            e.angle = angleToTarget;
+            
+            if (nearestTargetDist > 8) {
+              const newX = e.x + Math.sin(e.angle) * e.speed;
+              const newZ = e.z + Math.cos(e.angle) * e.speed;
+              if (!checkCollision(newX, newZ, 0.5)) {
+                e.x = newX;
+                e.z = newZ;
+              }
+            }
+            
+            // Shoot at target
+            if (e.shootCooldown <= 0 && nearestTargetDist < 20 && e.ammo > 0) {
+              shoot(e.x, e.z, e.angle, true, e.weaponKey);
+              if (e.ammo !== Infinity) e.ammo--;
+              const weapon = WEAPONS[e.weaponKey];
+              e.shootCooldown = (weapon.fireRate / 16) + Math.random() * 10;
+            }
+          } else {
+            // WANDER: No weapon nearby and no target in range
+            e.state = 'wander';
+            if (Math.random() < 0.01) {
+              e.angle = Math.random() * Math.PI * 2;
+            }
+            const newX = e.x + Math.sin(e.angle) * e.speed * 0.5;
+            const newZ = e.z + Math.cos(e.angle) * e.speed * 0.5;
+            const distFromCenter = Math.hypot(newX, newZ);
+            if (distFromCenter < WORLD_SIZE / 2 - 3 && !checkCollision(newX, newZ, 0.5)) {
+              e.x = newX;
+              e.z = newZ;
+            } else {
+              e.angle += Math.PI;
+            }
+          }
+
+          if (e.shootCooldown > 0) e.shootCooldown--;
+          e.mesh.position.set(e.x, 1, e.z);
+          e.mesh.rotation.y = e.angle;
+          
+          // Create enemy footprints
+          if (!enemyFootsteps.has(i)) {
+            enemyFootsteps.set(i, { timer: 0, leftFoot: true, lastX: e.x, lastZ: e.z });
+          }
+          const efs = enemyFootsteps.get(i);
+          const enemyMoved = Math.hypot(e.x - efs.lastX, e.z - efs.lastZ) > 0.1;
+          if (enemyMoved) {
+            efs.timer += dt;
+            if (efs.timer >= 0.25) { // Every 0.25 seconds while moving
+              createFootprint(e.x, e.z, e.angle, efs.leftFoot);
+              efs.leftFoot = !efs.leftFoot;
+              efs.timer = 0;
+            }
+            efs.lastX = e.x;
+            efs.lastZ = e.z;
+          }
+
+          // Check if dead
+          if (e.hp <= 0) {
+            scene.remove(e.mesh);
+            enemyFootsteps.delete(i); // Clean up footstep tracking
+            enemies.splice(i, 1);
+            // Drop weapon if armed
+            if (e.weaponKey !== 'fists') {
+              createPickup(e.x, e.z, 'weapon', e.weaponKey);
+            }
+            // Additional drops
+            const dropRand = Math.random();
+            if (dropRand < 0.3) {
+              createPickup(e.x + 1, e.z, 'health');
+            } else if (dropRand < 0.5) {
+              createPickup(e.x - 1, e.z, 'shield');
             }
           }
         }
 
-        // Update bullets: swept against walls, trees, rocks and bodies, so nothing tunnels
-        const enemyTargets = [];
-        for (const e of enemies) enemyTargets.push({ x: e.x, z: e.z, r: HIT_R_ENEMY, ref: e });
-        const allTargets = player.hp > 0 ? [{ x: player.x, z: player.z, r: HIT_R_PLAYER, ref: player }].concat(enemyTargets) : enemyTargets;
+        // Update bullets
         for (let i = bullets.length - 1; i >= 0; i--) {
           const b = bullets[i];
-          const res = BattleLogic.stepBullet(world, b, dt, b.isEnemy ? allTargets : enemyTargets);
-          if (res.type === 'fly') {
-            fx.bulletUpdate(b.vis, b.x, b.z, b.vx, b.vz, dt);
+          b.x += b.vx;
+          b.z += b.vz;
+          b.life--;
+          b.mesh.position.set(b.x, 1.5, b.z);
+
+          let removed = false;
+          
+          // Check collision with walls and obstacles
+          if (checkBulletCollision(b.x, b.z)) {
+            scene.remove(b.mesh);
+            bullets.splice(i, 1);
+            removed = true;
             continue;
           }
-          const sp = Math.hypot(b.vx, b.vz) || 1;
-          const dx = b.vx / sp, dz = b.vz / sp;
-          if (res.type === 'wall') {
-            if (b.explosive) explode(b, res.x, res.z); else fx.impactWall(res.x, res.z, dx, dz);
-          } else if (res.type === 'target') {
-            const t = res.target.ref;
-            if (b.explosive) explode(b, res.x, res.z);
-            else {
-              fx.impactBody(res.x, res.z, dx, dz, t === player ? 0xff3b30 : 0xffa726);
-              if (t === player) damagePlayer(b.damage || 10, b.x - dx, b.z - dz, dx, dz);
-              else damageEnemy(t, b.damage || 10, b.owner && b.owner.x != null ? b.owner.x : b.x - dx * 8, b.owner && b.owner.z != null ? b.owner.z : b.z - dz * 8, dx, dz);
+
+          // Check collisions with enemies (from player bullets)
+          if (!b.isEnemy) {
+            let hitAny = false;
+            for (let j = enemies.length - 1; j >= 0; j--) {
+              const e = enemies[j];
+              const hitRadius = b.explosive ? 3 : 1;
+              if (Math.hypot(b.x - e.x, b.z - e.z) < hitRadius) {
+                e.hp -= b.damage;
+                hitAny = true;
+                if (!b.explosive) {
+                  scene.remove(b.mesh);
+                  bullets.splice(i, 1);
+                  removed = true;
+                  break;
+                }
+              }
             }
-          } else if (b.explosive) {
-            explode(b, res.x, res.z);
+            if (!removed && b.explosive && hitAny) {
+              scene.remove(b.mesh);
+              bullets.splice(i, 1);
+              removed = true;
+            }
+          } else {
+            // Enemy bullets can hit player AND other enemies
+            // Check player
+            if (Math.hypot(b.x - player.x, b.z - player.z) < 1) {
+              const dmg = b.damage || 10;
+              if (player.shield > 0) {
+                player.shield = Math.max(0, player.shield - dmg);
+              } else {
+                player.hp = Math.max(0, player.hp - dmg);
+              }
+              scene.remove(b.mesh);
+              bullets.splice(i, 1);
+              removed = true;
+            }
+            
+            // Check other enemies (friendly fire)
+            if (!removed) {
+              for (let j = enemies.length - 1; j >= 0; j--) {
+                const e = enemies[j];
+                if (Math.hypot(b.x - e.x, b.z - e.z) < 1) {
+                  e.hp -= b.damage || 10;
+                  scene.remove(b.mesh);
+                  bullets.splice(i, 1);
+                  removed = true;
+                  break;
+                }
+              }
+            }
           }
-          fx.bulletRelease(b.vis);
-          bullets.splice(i, 1);
+
+          if (!removed && (b.life <= 0 || Math.hypot(b.x, b.z) > WORLD_SIZE)) {
+            scene.remove(b.mesh);
+            bullets.splice(i, 1);
+          }
         }
 
         // Update punch effects
@@ -2594,11 +2934,6 @@
         camera.position.z = player.z + 32;
         camera.position.y = 45;
         camera.lookAt(player.x, 0, player.z);
-        if (camShake > 0.01) {
-          camera.position.x += (Math.random() - 0.5) * camShake * 0.9;
-          camera.position.y += (Math.random() - 0.5) * camShake * 0.5;
-          camShake *= Math.exp(-dt * 7);
-        }
 
         // Update HUD
         hpEl.textContent = `❤️ ${Math.round(player.hp)}`;
@@ -2761,19 +3096,6 @@
         }
       }
       
-      // Things that keep moving when the logic is not running: effects, corpses, the player's fall
-      function visualsUpdate(dt) {
-        fx.update(dt);
-        for (let i = corpses.length - 1; i >= 0; i--) {
-          const c = corpses[i];
-          c.t += dt;
-          c.rig.update(dt, { speed: 0, aiming: false });
-          if (c.t > 2.2) c.group.position.y -= dt * 2.2;      // sink into the ground
-          if (c.t > 3.2) { scene.remove(c.group); scene.remove(c.hpBar); c.rig.dispose(); corpses.splice(i, 1); }
-        }
-        if (player.dying) player.rig.update(dt, { speed: 0, aiming: false });
-      }
-
       function animate(time) {
         requestAnimationFrame(animate);
         const dt = Math.min((time - lastTime) / 1000, 0.1);
@@ -2802,12 +3124,9 @@
             update(dt);
             checkGameEnd(); // Controlla vittoria/sconfitta
           } else if (!tutorialPaused && gameState === 'playing') {
-            // Player just died: let the fall animation play before the game over screen
-            if (!player.dying) { player.dying = true; player.deathTimer = 0; player.rig.die(); camShake = 0.9; }
-            player.deathTimer += dt;
-            if (player.deathTimer > 1.0) checkGameEnd();
+            // Player just died
+            checkGameEnd();
           }
-          if (!tutorialPaused) visualsUpdate(dt);
           renderStats.updateTime = performance.now() - updateStart;
           
           const renderStart = performance.now();
@@ -2839,11 +3158,6 @@
         }
         camera.lookAt(0, 0, 0);
       });
-
-      // Debug handle for manual checks and screenshots: open the page with ?debug=1
-      if (/[?&]debug=1/.test(location.search)) {
-        window.__battlelands = { player, enemies, bullets, pickups, zone, world, nav, fx, WEAPONS, camera, scene, damageEnemy, damagePlayer, spawnEnemy };
-      }
 
       animate(performance.now());
       

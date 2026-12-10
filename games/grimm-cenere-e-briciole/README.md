@@ -1,13 +1,13 @@
 # 🐺 GRIMM: Cenere e Briciole
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
-**Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-06
+**Versione:** `1.0.0`<br>
+**Stato:** Release<br>
+**Ultimo aggiornamento:** 2026-12-08
 
 ## Stato del progetto
 
-Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+Versione `1.0.0` completa con modalità **2.5D Diorama**, **3D Profonda** e **2D Classica**, due biomi e due boss, armeria, NPC, minimappa, imprese, 3 slot di salvataggio e localizzazione IT/EN.
 
 ## Versione corrente
 

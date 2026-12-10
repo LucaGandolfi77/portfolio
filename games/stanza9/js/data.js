@@ -28,7 +28,8 @@
       davide:   { name: 'Davide',   short: 'Davide',   role: 'corriere · fratello di Giulia', emoji: '📦', skin: '#eab98a', hair: '#241a12', hairStyle: 1, top: '#e0a12b', gender: 'm' },
       emma:     { name: 'Emma',     short: 'Emma',     role: 'sviluppatrice · ex di Miraggio', emoji: '💾', skin: '#f7d2ae', hair: '#c95b8a', hairStyle: 2, top: '#7a5ac9', gender: 'f', acc: 'hat' },
       gabriele: { name: 'Prof. Ferri', short: 'prof.', role: 'archivista · ex professore', emoji: '📚', skin: '#e5c39a', hair: '#cfd4da', hairStyle: 1, top: '#5d6a4a', gender: 'm', acc: 'glasses' },
-      giorgio:  { name: 'Giorgio',  short: 'Giorgio',  role: 'ex proprietario dell’Hotel Meridia', emoji: '🗝️', skin: '#e5c39a', hair: '#c9ccd1', hairStyle: 0, top: '#4a5a6a', gender: 'm' }
+      giorgio:  { name: 'Giorgio',  short: 'Giorgio',  role: 'ex proprietario dell’Hotel Meridia', emoji: '🗝️', skin: '#e5c39a', hair: '#c9ccd1', hairStyle: 0, top: '#4a5a6a', gender: 'm' },
+      me:       { name: 'Tu',       short: 'Tu',       role: 'l’archivista', emoji: '🧭' }
     },
 
     /* ---------------- OGGETTI ---------------- */
@@ -41,7 +42,7 @@
       scheda:    { name: 'Scheda di memoria', emoji: '💿', desc: 'Dalla videocamera di Emma. Recuperata dalla scatola.' },
       portatile: { name: 'Portatile di Giulia', emoji: '💻', desc: 'Annerito, ancora acceso quel giorno. Emma dice che l’hard disk si può salvare.' },
       chiave:    { name: 'Chiave dell’Hotel', emoji: '🗝️', desc: 'Giorgio l’ha tenuta per dieci anni. «Aprite. Io non posso più.»' },
-      lettera:   { name: 'La tua lettera', emoji: '💌', desc: 'Scritta da Giulia per te, nella scatola. Non l’hai ancora letta.' }
+      lettera:   { name: 'La tua lettera', emoji: '💌', desc: 'Scritta da Giulia per te, il 10 luglio 2015: «Non sentirti in colpa per il biglietto. Qualcuno doveva restare intero per raccontarci.»' }
     },
 
     /* ---------------- LUOGHI ---------------- */
@@ -171,6 +172,13 @@
           { from: 'gruppo', text: 'il meridia chiude i conti stasera? ditemelo voi. io alle 23 devo ricaricare le macchine.' },
           { from: 'giulia', text: 'ciao. non rispondere a nessuno prima di averli guardati in faccia. te lo chiedo io.' }
         ],
+        chatPrompt: {
+          id: 'ch1_reply',
+          opts: [
+            { t: '«Sono appena sceso dal treno. Passo a trovarvi tutti, uno per uno.»', reply: [{ from: 'sofia', text: 'ti aspetto in clinica. non fare tardi.' }, { from: 'mattia', text: 'il bar è aperto fino a tardi. vediamo se hai ancora il coraggio di entrare.' }], fx: { trust: { sofia: 3, mattia: 2 } } },
+            { t: '«Non sono tornato per fare pace con il passato. Voglio solo capire cosa è successo.»', reply: [{ from: 'davide', text: 'finalmente qualcuno che non usa parole belle.' }, { from: 'emma', text: 'se vuoi capire, passa anche da noi domani.' }], fx: { trust: { davide: 3, emma: 2 } } }
+          ]
+        },
         beats: [
           { cond: { scene: ['mattia_1', 'sofia_1', 'gabriele_1'] }, do: { flag: ['day1_ok'], obj: 'La notte ti aspetta. Domani si torna in giro: <b>Davide</b> e <b>Emma</b>.', toast: 'Hai rivisto i primi. La città ti guarda.' } }
         ]
@@ -205,6 +213,13 @@
           { from: 'gruppo', text: 'ma chi la manda? emma, è un tuo script?' },
           { from: 'emma', text: 'no. giuro. è l’archivio. lei aveva programmato qualcosa nel 2015 e nessuno lo sapeva.' }
         ],
+        chatPrompt: {
+          id: 'ch3_reply',
+          opts: [
+            { t: '«Non è uno script che parla da solo: aveva preparato sei lettere, una per ciascuno.»', reply: [{ from: 'emma', text: 'le avevamo viste nella Stanza 9... ma io pensavo fossero solo un oggetto digitale.' }, { from: 'gabriele', text: 'Giulia non lasciava mai nulla al caso. Parliamone di persona, oggi.' }], fx: { trust: { emma: 3, gabriele: 3 } } },
+            { t: '«Smettetela di litigare in chat. Oggi ognuno tira fuori quello che sa.»', reply: [{ from: 'mattia', text: 'va bene. passa al bar quando vuoi.' }], fx: { trust: { mattia: 3 } } }
+          ]
+        },
         beats: [
           { cond: { scene: ['mattia_2', 'sofia_2', 'gabriele_2'] }, do: { flag: ['day3_ok'], obj: 'Stasera, nella Stanza 9, la scatola potrebbe aprirsi. Parlane con gli altri.', toast: 'Tre ricordi in più. La notte comincia a prendere forma.' } }
         ]
@@ -251,14 +266,21 @@
           '«La catena l’ho messa io», dice appena ti siedi. «Nel 2013, per non far entrare i ragazzi. Poi i ragazzi siete diventati voi. E quando è successo, non ho avuto il coraggio di dire che la porta da cui Giulia non è uscita l’avevo chiusa io.»',
           'Oggi è il giorno delle scelte. Emma ti mostrerà cosa ha trovato nell’hard disk. Mattia, Sofia e Davide ti chiederanno, ognuno a modo suo, che cosa si fa adesso.'
         ],
-        objective: 'Parla con <b>Giorgio</b> (piazza), <b>Emma</b> (soffitta) e almeno uno tra <b>Mattia</b>, <b>Sofia</b>, <b>Davide</b>.',
+        objective: 'Parla con <b>Giorgio</b> (piazza), <b>Emma</b> (soffitta), il <b>prof. Ferri</b> (archivio) e almeno uno tra <b>Mattia</b>, <b>Sofia</b>, <b>Davide</b>.',
         chat: [
           { from: 'sistema', text: '04:31 — Messaggio inoltrato dall’archivio Miraggio.' },
           { from: 'giulia', text: 'V. — Emma, se stai pensando di ricostruirmi: non farlo. Non per me. Io non sono nei server, sono nella scatola e nei vostri ricordi. Ma se vuoi salvare qualcosa, salva le chat. Salva le foto. Salva la stanza. Quella sì che può vivere senza di me.' },
           { from: 'emma', text: 'non lo so. non lo so.' }
         ],
+        chatPrompt: {
+          id: 'ch6_reply',
+          opts: [
+            { t: '«Emma, non sei sola a decidere. Passo da te adesso.»', reply: [{ from: 'emma', text: 'la porta è aperta. porta un caffè, se passi da Mattia.' }], fx: { trust: { emma: 4 } } },
+            { t: '«Giulia ha ragione: ciò che resta è quello che facciamo noi domani.»', reply: [{ from: 'sofia', text: 'domani alle 23. ci sarò anch’io.' }, { from: 'davide', text: 'anch’io.' }], fx: { trust: { sofia: 3, davide: 3 } } }
+          ]
+        },
         beats: [
-          { cond: { scene: ['giorgio_1', 'emma_4'], anyScene: ['mattia_4', 'sofia_4', 'davide_4'] }, do: { flag: ['day6_ok'], obj: 'Domani, l’ultima notte. La porta dell’Hotel è aperta.', chat: [{ from: 'gruppo', text: 'domani alle 23 al meridia. chi c’è c’è.' }], toast: 'Hai la chiave. Domani si apre la porta.' } }
+          { cond: { scene: ['giorgio_1', 'emma_4'], anyScene: ['mattia_4', 'sofia_4', 'davide_4', 'gabriele_4'] }, do: { flag: ['day6_ok'], obj: 'Domani, l’ultima notte. La porta dell’Hotel è aperta.', chat: [{ from: 'gruppo', text: 'domani alle 23 al meridia. chi c’è c’è.' }], toast: 'Hai la chiave. Domani si apre la porta.' } }
         ]
       },
       {
@@ -289,9 +311,38 @@
           '«Dieci anni. E ti presenti per quel messaggio, non per noi.» Alza gli occhi. «Lo so, sembro uno stronzo. È che l’ultima volta che ho rivisto tutti insieme è stato al funerale, e Giulia non c’era, perché Giulia era nella bara. Quindi: perché sei qui?»'
         ],
         opts: [
-          { t: '«Perché il messaggio diceva “vieni TU”. E perché a te nessuno ha mai chiesto scusa.»', to: null, fx: { trust: { mattia: 6 }, flag: ['mattia_1_ok'], toast: 'Mattia si blocca per un secondo.' } },
-          { t: '«Non lo so. Forse per capire perché non ci siamo più parlati.»', to: null, fx: { trust: { mattia: 3 }, flag: ['mattia_1_ok'] } },
-          { t: '«Senti, il messaggio era di Giulia. Tu che ne pensi?»', to: null, fx: { trust: { mattia: 2 }, flag: ['mattia_1_ok'] } }
+          { t: '«Perché il messaggio diceva “vieni TU”. E perché a te nessuno ha mai chiesto scusa.»', to: 'mattia_1_scusa', fx: { trust: { mattia: 8 }, flag: ['mattia_1_ok'] } },
+          { t: '«Non lo so. Forse per capire perché non ci siamo più parlati.»', to: 'mattia_1_capire', fx: { trust: { mattia: 5 }, flag: ['mattia_1_ok'] } },
+          { t: '«Senti, il messaggio era di Giulia. Tu che ne pensi?»', to: 'mattia_1_giulia', fx: { trust: { mattia: 4 }, flag: ['mattia_1_ok'] } }
+        ]
+      },
+      mattia_1_scusa: {
+        ch: 'mattia', day: 1, sub: true, icon: '🍺', title: 'Al bancone',
+        text: [
+          'Mattia si blocca per un secondo, il panno fermo dentro al bicchiere. Abbassa lo sguardo sul legno rigato.',
+          '«Nessuno doveva chiedermi scusa. Io ero quello grande, quello che aveva sempre la chiave della cantina e una battuta pronta.» Posa il bicchiere con delicatezza. «Solo che poi sono rimasto qui, dietro a questo bancone, mentre voi sparivate tutti. Se torni davvero, non sparire dopodomani.»'
+        ],
+        opts: [
+          { t: '«Stavolta resto fino alla fine. Te lo prometto.»', to: null, fx: { trust: { mattia: 5 }, toast: 'Mattia annuisce appena.' } },
+          { t: '«Non prometto niente che non posso mantenere, ma ci sono adesso.»', to: null, fx: { trust: { mattia: 3 } } }
+        ]
+      },
+      mattia_1_capire: {
+        ch: 'mattia', day: 1, sub: true, icon: '🍺', title: 'Al bancone',
+        text: [
+          '«Non ci siamo più parlati perché ogni volta che ci incrociavamo ci vedevamo addosso il fumo di quella notte.» Mattia indica la porta. «Torna fra un paio di giorni, quando il bar è vuoto. Ho una cosa che devo togliermi dallo stomaco.»'
+        ],
+        opts: [
+          { t: '«Ci sarò, Mattia.»', to: null, fx: { trust: { mattia: 4 } } }
+        ]
+      },
+      mattia_1_giulia: {
+        ch: 'mattia', day: 1, sub: true, icon: '🍺', title: 'Al bancone',
+        text: [
+          '«Penso che è uno scherzo di cattivo gusto, o un vecchio bot di Emma.» Ma la voce gli trema appena. «Però… il modo in cui ha scritto “Vieni TU”. Quello era proprio suo.»'
+        ],
+        opts: [
+          { t: '«Lo scopriremo insieme.»', to: null, fx: { trust: { mattia: 4 } } }
         ]
       },
       mattia_2: {
@@ -302,9 +353,9 @@
           '«Quella notte… c’era una radio a pile nella Stanza 9. Di Giorgio, lasciata lì da quando aveva chiuso. L’ho accesa io, per ballare. Faceva scintille ogni volta che la spostavi.» Abbassa la voce. «L’ho spenta. Ho spento la radio. Ma la scintilla era già partita, e io non l’ho detto a nessuno. Per dieci anni ho pensato: se non l’avessi accesa…»'
         ],
         opts: [
-          { t: '«Una scintilla non è una colpa. La colpa sarebbe stata non dirlo, e adesso l’hai detto.»', to: null, fx: { trust: { mattia: 7 }, frag: 'fr2', item: 'accendino', toast: '🔥 Ricordo ritrovato: la radio.' } },
-          { t: '«Perché non l’hai mai detto?»', to: null, fx: { trust: { mattia: 4 }, frag: 'fr2', item: 'accendino', toast: '🔥 Ricordo ritrovato: la radio.' } },
-          { t: '«Tieni. Lo so che bevi da allora. Non per la radio, vero?»', to: null, fx: { trust: { mattia: 5 }, frag: 'fr2', item: 'accendino', toast: '🔥 Ricordo ritrovato: la radio.' } }
+          { t: '«Una scintilla non è una colpa. La colpa sarebbe stata non dirlo, e adesso l’hai detto.»', to: null, fx: { trust: { mattia: 12 }, frag: 'fr2', item: 'accendino', toast: '🔥 Ricordo ritrovato: la radio.' } },
+          { t: '«Perché non l’hai mai detto?»', to: null, fx: { trust: { mattia: 7 }, frag: 'fr2', item: 'accendino', toast: '🔥 Ricordo ritrovato: la radio.' } },
+          { t: '«Tieni. Lo so che bevi da allora. Non per la radio, vero?»', to: null, fx: { trust: { mattia: 9 }, frag: 'fr2', item: 'accendino', toast: '🔥 Ricordo ritrovato: la radio.' } }
         ]
       },
       mattia_3: {
@@ -312,11 +363,21 @@
         need: { done: 'mattia_2' },
         text: [
           'Il bar è chiuso. Mattia ha spento l’insegna e ha messo due bicchieri d’acqua sul bancone. «Niente alcol stasera. Ho deciso.»',
-          '«Quando è uscito il fumo, ho contato. Erano le tre di notte, eravamo in cortile, e io contavo le persone: Sofia, Emma, Davide, il ragazzo del piano di sotto… sette? Otto? E poi ho capito: mancava Giulia. Sono rientrato fin sulla scala, ma il fumo era già nero. Qualcuno mi ha tirato indietro. Non so chi. Non ho mai saputo chi.»'
+          '«Quando è uscito il fumo, ho contato. Erano le tre di notte, eravamo in cortile, e io contavo le persone: Sofia, Emma, Davide… mancava una persona. Tu eri al mare, quindi dovevamo essere in cinque. E invece eravamo in quattro: mancava Giulia. Sono rientrato fin sulla scala, ma il fumo era già nero. Qualcuno mi ha tirato indietro per la giacca. Non ho mai saputo chi.»'
         ],
         opts: [
-          { t: '«Sei rientrato a prenderla. Questo è quello che conta, Mattia.»', to: null, fx: { trust: { mattia: 8 }, frag: 'fr7', flag: ['mattia_clean'], toast: '🕯️ Ricordo ritrovato: il conteggio.' } },
-          { t: '«E se fossi stato tu a tirarmi indietro, quella notte, non mi diresti mai di saperlo.»', to: null, fx: { trust: { mattia: 6 }, frag: 'fr7', toast: '🕯️ Ricordo ritrovato: il conteggio.' } }
+          { t: '«Sei rientrato a prenderla. Questo è quello che conta, Mattia.»', to: 'mattia_3_b', fx: { trust: { mattia: 12 }, frag: 'fr7', flag: ['mattia_clean'], toast: '🕯️ Ricordo ritrovato: il conteggio.' } },
+          { t: '«Chi ti ha tirato indietro ti ha salvato la vita. Hai mai pensato che potesse essere stato Giorgio?»', to: 'mattia_3_b', fx: { trust: { mattia: 10 }, frag: 'fr7', toast: '🕯️ Ricordo ritrovato: il conteggio.' } }
+        ]
+      },
+      mattia_3_b: {
+        ch: 'mattia', day: 5, sub: true, icon: '🕯️', title: 'Il conteggio',
+        text: [
+          'Mattia stringe il bicchiere d’acqua. «Aveva le mani forti e un cappotto pesante, nonostante fosse luglio. Per anni ho pensato fosse un pompiere, ma i pompieri non erano ancora arrivati.»',
+          'Alza gli occhi verso di te. «Se domani troviamo chi c’era davanti a quella porta… non voglio rabbia. Voglio solo guardare in faccia la verità.»'
+        ],
+        opts: [
+          { t: '«Ci saremo tutti, domani. E non sarai solo.»', to: null, fx: { trust: { mattia: 4 } } }
         ]
       },
       mattia_4: {
@@ -327,9 +388,9 @@
           '«Domani apriamo l’albergo. Io ci sarò. Ma prima voglio sentirtelo dire: che cosa cerchi lì dentro, dopo dieci anni?»'
         ],
         opts: [
-          { t: '«Cerco una risposta che non sia una condanna per nessuno. Vieni con me?»', to: null, fx: { trust: { mattia: 9 }, flag: ['alleato_mattia'], toast: '❤️ Mattia è con te.' } },
-          { t: '«Cerco Giulia. O quello che resta del posto dove stava.»', to: null, fx: { trust: { mattia: 6 }, flag: ['alleato_mattia'] } },
-          { t: '«Non lo so. Ma so che non voglio più che finisca come dieci anni fa: ognuno da solo.»', to: null, fx: { trust: { mattia: 8 }, flag: ['alleato_mattia'] } }
+          { t: '«Cerco una risposta che non sia una condanna per nessuno. Vieni con me?»', to: null, fx: { trust: { mattia: 15 }, flag: ['alleato_mattia'], toast: '❤️ Mattia è un tuo alleato.' } },
+          { t: '«Cerco Giulia. O quello che resta del posto dove stava.»', to: null, fx: { trust: { mattia: 10 }, flag: ['alleato_mattia'] } },
+          { t: '«Non lo so. Ma so che non voglio più che finisca come dieci anni fa: ognuno da solo.»', to: null, fx: { trust: { mattia: 13 }, flag: ['alleato_mattia'] } }
         ]
       },
 
@@ -341,9 +402,19 @@
           '«Devo finire il turno, poi ho quello di notte. Siediti. Dieci anni fa, in questo stesso posto, mi hai detto che saresti tornato a trovarmi. Poi è successo quello che è successo, e nessuno è più tornato. Nemmeno tu.» Ora ti guarda. «Perché adesso sì?»'
         ],
         opts: [
-          { t: '«Perché ho letto il messaggio e ho pensato a te. A come eravamo, non a come siamo finiti.»', to: null, fx: { trust: { sofia: 6 }, flag: ['sofia_1_ok'] } },
-          { t: '«Non lo so, Sofia. Ho paura di sapere.»', to: null, fx: { trust: { sofia: 3 }, flag: ['sofia_1_ok'] } },
-          { t: '«Tu che cosa ricordi di quella notte?»', to: null, fx: { trust: { sofia: 2 }, flag: ['sofia_1_ok'] } }
+          { t: '«Perché ho letto il messaggio e ho pensato a te. A come eravamo, non a come siamo finiti.»', to: 'sofia_1_b', fx: { trust: { sofia: 8 }, flag: ['sofia_1_ok'] } },
+          { t: '«Non lo so, Sofia. Ho paura di sapere.»', to: 'sofia_1_b', fx: { trust: { sofia: 5 }, flag: ['sofia_1_ok'] } },
+          { t: '«Tu che cosa ricordi di quella notte?»', to: null, fx: { trust: { sofia: 4 }, flag: ['sofia_1_ok'] } }
+        ]
+      },
+      sofia_1_b: {
+        ch: 'sofia', day: 1, sub: true, icon: '🩺', title: 'Il turno',
+        text: [
+          'Sofia appoggia la penna sul modulo e sospira. «Sai perché faccio così tanti turni di notte? Perché alle tre del mattino qui dentro c’è sempre qualcuno che ha bisogno adesso. Non dieci anni fa.»',
+          '«Se resti in città per tutta la settimana… ripassa quando ho finito il giro. Ti farò vedere una cosa che non ho mai mostrato a nessuno.»'
+        ],
+        opts: [
+          { t: '«Ripasserò. Promesso.»', to: null, fx: { trust: { sofia: 4 } } }
         ]
       },
       sofia_2: {
@@ -354,8 +425,18 @@
           '«Quella notte litigammo. Io volevo andare via — l’albergo era pericoloso, lo dicevo da settimane. Giulia disse: “per questo è nostro”. Mi girai. Fu l’ultima cosa che le dissi: “fai la scema, io vado”. E invece sono rimasta. Sono rimasta fino al fumo.» Sfoglia il diario fino all’ultima pagina, strappata. «Quello che c’era scritto qui, quella notte, non l’ho mai detto a nessuno.»'
         ],
         opts: [
-          { t: '«Leggimelo. Anche se fa male. Stavolta lo leggiamo insieme.»', to: null, fx: { trust: { sofia: 8 }, frag: 'fr3', item: 'diario', toast: '📖 Ricordo ritrovato: la lite.' } },
-          { t: '«Non devi dirmelo se non sei pronta. Ma tienilo: la pagina strappata la troviamo noi.»', to: null, fx: { trust: { sofia: 6 }, frag: 'fr3', item: 'diario', toast: '📖 Ricordo ritrovato: la lite.' } }
+          { t: '«Leggimelo. Anche se fa male. Stavolta lo leggiamo insieme.»', to: 'sofia_2_b', fx: { trust: { sofia: 10 }, frag: 'fr3', item: 'diario', toast: '📖 Ricordo ritrovato: la lite.' } },
+          { t: '«Non devi dirmelo se non sei pronta. Ma tienilo: la pagina strappata la troviamo noi.»', to: null, fx: { trust: { sofia: 8 }, frag: 'fr3', item: 'diario', toast: '📖 Ricordo ritrovato: la lite.' } }
+        ]
+      },
+      sofia_2_b: {
+        ch: 'sofia', day: 3, sub: true, icon: '📖', title: 'La pagina strappata',
+        text: [
+          'Sofia chiude gli occhi e recita a memoria, senza guardare il quaderno: «“Se domani litighiamo ancora, ricordati che io resto solo perché ci sei tu. E se succede qualcosa, giuro che ti porto fuori io.”»',
+          '«L’ho strappata il giorno del funerale. Perché non sono riuscita a mantenere nessuna delle due promesse.»'
+        ],
+        opts: [
+          { t: '«L’hai ricordata per dieci anni. Non l’hai mai davvero strappata, Sofia.»', to: null, fx: { trust: { sofia: 5 } } }
         ]
       },
       sofia_3: {
@@ -366,8 +447,8 @@
           '«Fui io a chiamare i vigili del fuoco. Da una cabina, perché il mio cellulare era scarico — ed era una scusa, volevo che non si vedesse il numero. Dissi solo: “c’è un incendio al Meridia, c’è ancora qualcuno dentro”. Poi riattaccai. E per dieci anni ho ripetuto a me stessa che se avessi dato il mio nome, se fossi scesa prima…»'
         ],
         opts: [
-          { t: '«Hai chiamato i soccorsi. Senza di te, forse non sarebbe rimasto nulla da salvare.»', to: null, fx: { trust: { sofia: 8 }, frag: 'fr8', flag: ['sofia_parla'], toast: '📞 Ricordo ritrovato: la chiamata.' } },
-          { t: '«Chiamasti da una cabina perché avevi paura. È umano. Ora possiamo dirlo ad alta voce.»', to: null, fx: { trust: { sofia: 7 }, frag: 'fr8', toast: '📞 Ricordo ritrovato: la chiamata.' } }
+          { t: '«Hai chiamato i soccorsi. Senza di te, forse non sarebbe rimasto nulla da salvare.»', to: null, fx: { trust: { sofia: 12 }, frag: 'fr8', flag: ['sofia_parla'], toast: '📞 Ricordo ritrovato: la chiamata.' } },
+          { t: '«Chiamasti da una cabina perché avevi paura. È umano. Ora possiamo dirlo ad alta voce.»', to: null, fx: { trust: { sofia: 10 }, frag: 'fr8', toast: '📞 Ricordo ritrovato: la chiamata.' } }
         ]
       },
       sofia_4: {
@@ -378,8 +459,8 @@
           '«Ho chiamato mia madre. Le ho detto che torno a cena domenica. Non lo faccio dal 2016.» Sorride, appena. «Domani all’albergo porto il diario. Se qualcuno vorrà leggere la pagina che ho strappato, la rileggeremo insieme. È l’unico modo che conosco per chiudere un turno: passare le consegne.»'
         ],
         opts: [
-          { t: '«Passa le consegne, allora. La notte è nostra, adesso.»', to: null, fx: { trust: { sofia: 9 }, flag: ['alleato_sofia'], toast: '❤️ Sofia è con te.' } },
-          { t: '«Tua madre ti aspetta da dieci anni. Vacci, Sofia.»', to: null, fx: { trust: { sofia: 7 }, flag: ['alleato_sofia'] } }
+          { t: '«Passa le consegne, allora. La notte è nostra, adesso.»', to: null, fx: { trust: { sofia: 15 }, flag: ['alleato_sofia'], toast: '❤️ Sofia è una tua alleata.' } },
+          { t: '«Tua madre ti aspetta da dieci anni. Vacci, Sofia.»', to: null, fx: { trust: { sofia: 11 }, flag: ['alleato_sofia'] } }
         ]
       },
 
@@ -391,9 +472,19 @@
           '«Eri il più silenzioso della Stanza 9. Giulia diceva che eri il suo archivista: quello che ricordava per tutti.» Sorride. «Poi lei non c’è più, e tu hai smesso di ricordare. La città intera ha smesso, in realtà. Sapete che l’Hotel Meridia non risulta nemmeno più nelle mappe turistiche? Come se non fosse mai esistito.»'
         ],
         opts: [
-          { t: '«Professore, lei perché non ha mai smesso di ricordare?»', to: null, fx: { trust: { gabriele: 6 }, flag: ['gabriele_1_ok'] } },
-          { t: '«Esiste ancora qualcosa dell’albergo? Documenti, registri?»', to: null, fx: { trust: { gabriele: 4 }, flag: ['gabriele_1_ok'] } },
-          { t: '«Qualcuno in città sa cosa successe davvero?»', to: null, fx: { trust: { gabriele: 3 }, flag: ['gabriele_1_ok'] } }
+          { t: '«Professore, lei perché non ha mai smesso di ricordare?»', to: 'gabriele_1_b', fx: { trust: { gabriele: 8 }, flag: ['gabriele_1_ok'] } },
+          { t: '«Esiste ancora qualcosa dell’albergo? Documenti, registri?»', to: 'gabriele_1_b', fx: { trust: { gabriele: 6 }, flag: ['gabriele_1_ok'] } },
+          { t: '«Qualcuno in città sa cosa successe davvero?»', to: null, fx: { trust: { gabriele: 5 }, flag: ['gabriele_1_ok'] } }
+        ]
+      },
+      gabriele_1_b: {
+        ch: 'gabriele', day: 1, sub: true, icon: '📚', title: 'L’archivista',
+        text: [
+          '«Perché quando ero il vostro professore di storia, Giulia mi fece una domanda che non ho mai dimenticato: “prof, chi decide quali rovine meritano una targa e quali vanno spazzate via?”.»',
+          'Posando la tazza, abbassa la voce: «Ho tenuto da parte i registri del comune prima che finissero al macero. Passa tra un paio di giorni, quando sarai pronto a leggerli.»'
+        ],
+        opts: [
+          { t: '«Grazie, professore. Tornerò.»', to: null, fx: { trust: { gabriele: 4 } } }
         ]
       },
       gabriele_2: {
@@ -404,8 +495,8 @@
           '«Cerca la data: 12 marzo 2013.» Lo apri. C’è una sola riga, scritta con calligrafia frettolosa: «catena e lucchetto al cancello posteriore. Chiave dispersa». Il professore ti guarda sopra gli occhiali. «Il cancello posteriore era la seconda uscita della Stanza 9. Quella da cui si scappava, quando si entrava di nascosto. Nel 2013 qualcuno l’ha chiuso. E nessuno, nel 2015, lo sapeva.»'
         ],
         opts: [
-          { t: '«Quindi quella notte l’uscita di sicurezza era chiusa. E nessuno lo ha mai detto in aula.»', to: null, fx: { trust: { gabriele: 8 }, frag: 'fr5', item: 'registro', toast: '🗂️ Ricordo ritrovato: la catena.' } },
-          { t: '«Perché l’inchiesta non l’ha mai scoperto?»', to: null, fx: { trust: { gabriele: 7 }, frag: 'fr5', item: 'registro', toast: '🗂️ Ricordo ritrovato: la catena.' } }
+          { t: '«Quindi quella notte l’uscita di sicurezza era chiusa. E nessuno lo ha mai detto in aula.»', to: null, fx: { trust: { gabriele: 12 }, frag: 'fr5', item: 'registro', toast: '🗂️ Ricordo ritrovato: la catena.' } },
+          { t: '«Perché l’inchiesta non l’ha mai scoperto?»', to: null, fx: { trust: { gabriele: 10 }, frag: 'fr5', item: 'registro', toast: '🗂️ Ricordo ritrovato: la catena.' } }
         ]
       },
       gabriele_3: {
@@ -417,9 +508,21 @@
           '«Quella notte la fece un fotografo dilettante, un ragazzo di passaggio. Non disse nulla a nessuno. Me la portò nel 2016, prima di andarsene. Disse: “lì dentro c’era qualcuno che aspettava qualcun altro”.»'
         ],
         opts: [
-          { t: '«Professore, lei crede che la città sapesse e abbia scelto di non sapere?»', to: null, fx: { trust: { gabriele: 8 }, frag: 'fr1', toast: '📷 Ricordo ritrovato: la luce alla finestra.' } },
-          { t: '«“Qualcuno che aspettava qualcun altro”. Chi aspettava Giulia?»', to: null, fx: { trust: { gabriele: 7 }, frag: 'fr1', toast: '📷 Ricordo ritrovato: la luce alla finestra.' } },
-          { t: '«Tenga le foto. Domani le porto all’albergo, se vuole.»', to: null, fx: { trust: { gabriele: 9 }, frag: 'fr1', toast: '📷 Ricordo ritrovato: la luce alla finestra.' } }
+          { t: '«Professore, lei crede che la città sapesse e abbia scelto di non sapere?»', to: null, fx: { trust: { gabriele: 12 }, frag: 'fr1', toast: '📷 Ricordo ritrovato: la luce alla finestra.' } },
+          { t: '«“Qualcuno che aspettava qualcun altro”. Chi aspettava Giulia?»', to: null, fx: { trust: { gabriele: 10 }, frag: 'fr1', toast: '📷 Ricordo ritrovato: la luce alla finestra.' } },
+          { t: '«Tenga le foto. Domani le porto all’albergo, se vuole.»', to: null, fx: { trust: { gabriele: 14 }, frag: 'fr1', toast: '📷 Ricordo ritrovato: la luce alla finestra.' } }
+        ]
+      },
+      gabriele_4: {
+        ch: 'gabriele', day: 6, icon: '📜', title: 'La memoria del paese',
+        need: { done: 'gabriele_3', trust: { gabriele: 35 } },
+        text: [
+          'Il prof. Ferri ha rilegato tutte le foto e il registro in una cartella di cartone spessa. Sul dorso ha scritto a mano: «STANZA 9 — 2015/2025».',
+          '«Ho parlato con il sindaco stamattina. Gli ho detto che se l’Hotel Meridia riapre domani, anche solo per una sera, io consegnerò l’archivio pubblico. Non per fare processi: per restituire un nome a quello che è stato.» Ti guarda con gli occhi lucidi. «Tu che cosa ne pensi, archivista?»'
+        ],
+        opts: [
+          { t: '«Penso che Giulia sarebbe fiera di lei, professore. Domani portiamo tutto al Meridia.»', to: null, fx: { trust: { gabriele: 15 }, flag: ['alleato_gabriele'], toast: '❤️ Il prof. Ferri è un tuo alleato.' } },
+          { t: '«Prima ascoltiamo cosa vogliono gli altri. La storia è nostra, non del comune.»', to: null, fx: { trust: { gabriele: 10 }, flag: ['alleato_gabriele'] } }
         ]
       },
 
@@ -431,9 +534,19 @@
           '«Mia sorella è morta che io avevo dodici anni. Tu eri in vacanza, quell’estate, vero? A Rimini. Mentre lei bruciava, tu eri a Rimini.» Pausa. «Scusa. Non è colpa tua. È che da dieci anni sono arrabbiato con tutti quelli che c’erano, e tu sei l’unico che non c’era. Per questo il messaggio era per te, probabilmente. Sei l’unico che può guardarli senza odio.»'
         ],
         opts: [
-          { t: '«E tu? Tu puoi guardarli senza odio?»', to: null, fx: { trust: { davide: 6 }, flag: ['davide_1_ok'] } },
-          { t: '«Non ero a Rimini per scelta. Ma hai ragione: non c’ero. Per questo sono qui.»', to: null, fx: { trust: { davide: 5 }, flag: ['davide_1_ok'] } },
-          { t: '«Cosa ricordi di quella notte, Davide?»', to: null, fx: { trust: { davide: 3 }, flag: ['davide_1_ok'] } }
+          { t: '«E tu? Tu puoi guardarli senza odio?»', to: 'davide_1_b', fx: { trust: { davide: 8 }, flag: ['davide_1_ok'] } },
+          { t: '«Non ero a Rimini per scelta. Ma hai ragione: non c’ero. Per questo sono qui.»', to: 'davide_1_b', fx: { trust: { davide: 7 }, flag: ['davide_1_ok'] } },
+          { t: '«Cosa ricordi di quella notte, Davide?»', to: null, fx: { trust: { davide: 5 }, flag: ['davide_1_ok'] } }
+        ]
+      },
+      davide_1_b: {
+        ch: 'davide', day: 2, sub: true, icon: '📦', title: 'La rimessa',
+        text: [
+          'Davide si pulisce le mani sullo straccio unto. «Io ci provo, a non odiarli. Solo che ogni volta che vedo Mattia al bar o Sofia in camice penso: voi siete cresciuti. Lei è rimasta a diciotto anni.»',
+          '«Se vuoi davvero capire, torna quando ho finito le consegne. Ho ancora le sue cose nel retro.»'
+        ],
+        opts: [
+          { t: '«Tornerò, Davide. Non me ne vado prima di aver capito.»', to: null, fx: { trust: { davide: 5 } } }
         ]
       },
       davide_2: {
@@ -444,8 +557,8 @@
           '«Quella notte dormivo nella camera 10. Giulia mi aveva promesso: “ti sveglio io, promesso”. E mi svegliò. Mi tirò giù dal letto, mi spinse verso la finestra sul cortile, mi fece scendere dalla grondaia. Poi disse: “la scatola delle lettere è rimasta su. Aspettami”. Io la aspettai. Aspettai per ore, in cortile, finché non arrivarono i pompieri. Non l’ho più vista. Per anni ho pensato: se non fossi stato lì, se non avessi dormito…»'
         ],
         opts: [
-          { t: '«Lei è tornata per la scatola. Perché dentro c’erano le lettere per tutti voi. Non è colpa tua se amava troppo.»', to: null, fx: { trust: { davide: 8 }, frag: 'fr4', toast: '🌙 Ricordo ritrovato: la promessa.' } },
-          { t: '«La grondaia. Sei sceso dalla grondaia. Quanto è durata l’attesa, Davide?»', to: null, fx: { trust: { davide: 7 }, frag: 'fr4', toast: '🌙 Ricordo ritrovato: la promessa.' } }
+          { t: '«Lei è tornata per la scatola. Perché dentro c’erano le lettere per tutti voi. Non è colpa tua se amava troppo.»', to: null, fx: { trust: { davide: 12 }, frag: 'fr4', toast: '🌙 Ricordo ritrovato: la promessa.' } },
+          { t: '«La grondaia. Sei sceso dalla grondaia. Quanto è durata l’attesa, Davide?»', to: null, fx: { trust: { davide: 10 }, frag: 'fr4', toast: '🌙 Ricordo ritrovato: la promessa.' } }
         ]
       },
       davide_3: {
@@ -453,13 +566,13 @@
         need: { done: 'davide_2' },
         text: [
           'Davide ha passato la notte a guardare la felpa. Stavolta è lui a parlare, senza che tu chieda.',
-          '«Quando il fumo è diventato nero, ho visto una cosa che non ho mai detto a nessuno. L’ho vista alla finestra della camera 9: Giulia. Teneva in braccio la scatola. L’ha spinta fuori, oltre il davanzale, ed è caduta in cortile con un tonfo. Poi si è voltata verso l’interno. E il fumo l’ha coperta.»',
+          '«Quando il fumo è diventato nero, ho visto una cosa che non ho mai detto a nessuno. L’ho vista alla finestra della camera 9: Giulia. Aveva infilato la videocamera di Emma dentro la scatola di latta, per proteggerla. L’ha spinta fuori, oltre il davanzale, ed è caduta in cortile con un tonfo. Poi si è voltata verso l’interno. E il fumo l’ha coperta.»',
           'Tira fuori un portatile annerito. «Questo è il suo. L’hanno trovato nella camera 9, tra le macerie. Era ancora acceso. Emma dice che l’hard disk… si può salvare.»'
         ],
         opts: [
-          { t: '«La scatola è caduta in cortile. Allora esiste ancora. Dobbiamo trovarla.»', to: null, fx: { trust: { davide: 9 }, frag: 'fr10', item: 'portatile', toast: '💻 Ricordo ritrovato: la finestra. Portatile di Giulia.' } },
-          { t: '«Vuoi che lo dia a Emma? Solo lei può salvare quello che c’è dentro.»', to: null, fx: { trust: { davide: 7 }, frag: 'fr10', item: 'portatile', toast: '💻 Ricordo ritrovato: la finestra.' } },
-          { t: '«Eri solo un bambino, Davide. Hai fatto tutto quello che potevi.»', to: null, fx: { trust: { davide: 6 }, frag: 'fr10', item: 'portatile', toast: '💻 Ricordo ritrovato: la finestra.' } }
+          { t: '«La scatola è caduta in cortile. Allora esiste ancora, con tutto dentro. Dobbiamo trovarla.»', to: null, fx: { trust: { davide: 13 }, frag: 'fr10', item: 'portatile', toast: '💻 Ricordo ritrovato: la finestra. Portatile di Giulia.' } },
+          { t: '«Vuoi che lo dia a Emma? Solo lei può salvare quello che c’è dentro.»', to: null, fx: { trust: { davide: 10 }, frag: 'fr10', item: 'portatile', toast: '💻 Ricordo ritrovato: la finestra.' } },
+          { t: '«Eri solo un bambino, Davide. Hai fatto tutto quello che potevi.»', to: null, fx: { trust: { davide: 9 }, frag: 'fr10', item: 'portatile', toast: '💻 Ricordo ritrovato: la finestra.' } }
         ]
       },
       davide_4: {
@@ -467,11 +580,11 @@
         need: { done: 'davide_3', trust: { davide: 40 } },
         text: [
           'Davide ha lavato il furgone. Non l’aveva mai fatto di domenica.',
-          '«Domani apro io la porta dell’albergo. Giorgio mi ha dato la chiave? No. Me l’ha data a te. Ha detto: “il ragazzo che non c’era deve aprire la porta a quelli che c’erano”. Che poi… è una cosa che avrebbe detto Giulia.» Sorride, la prima volta. «Ci sei, domani?»'
+          '«Domani apro io la porta dell’albergo. Giorgio mi ha dato la chiave? No. L’ha data a te. Ha detto: “il ragazzo che non c’era deve aprire la porta a quelli che c’erano”. Che poi… è una cosa che avrebbe detto Giulia.» Sorride, la prima volta. «Ci sei, domani?»'
         ],
         opts: [
-          { t: '«Ci sono. E stavolta nessuno aspetta da solo in cortile.»', to: null, fx: { trust: { davide: 9 }, flag: ['alleato_davide'], toast: '❤️ Davide è con te.' } },
-          { t: '«Apri tu la porta. Io entro per ultimo, come dieci anni fa. Stavolta è giusto così.»', to: null, fx: { trust: { davide: 8 }, flag: ['alleato_davide'] } }
+          { t: '«Ci sono. E stavolta nessuno aspetta da solo in cortile.»', to: null, fx: { trust: { davide: 15 }, flag: ['alleato_davide'], toast: '❤️ Davide è un tuo alleato.' } },
+          { t: '«Apri tu la porta. Io entro per ultimo, come dieci anni fa. Stavolta è giusto così.»', to: null, fx: { trust: { davide: 12 }, flag: ['alleato_davide'] } }
         ]
       },
 
@@ -480,12 +593,22 @@
         ch: 'emma', day: 2, icon: '💾', title: 'Il server',
         text: [
           'Emma ti accoglie in un appartamento pieno di monitor. Uno schermo mostra una stanza virtuale: la Stanza 9, con la sua avatar seduta vicino alla finestra.',
-          '«L’ho trovata per caso. Lavoravo al recupero dei vecchi server di Miraggio — il comune li ha comprati a peso, pensavano fossero rottami. E invece… la Stanza 9 era ancora lì. Tutta. I mobili, le chat, le foto. E il suo account, che risponde ancora alle parole chiave che lei aveva programmato.» Si toglie gli occhiali. «Non è Giulia. Lo so. Ma è la cosa più vicina a Giulia che esista al mondo, e tra sei giorni la spegnono.»'
+          '«L’ho trovata per caso. Lavoravo al recupero dei vecchi server di Miraggio — il comune li ha comprati a peso, pensavano fossero rottami. E invece… la Stanza 9 era ancora lì. Tutta. I mobili, le chat, le foto. E il suo account, che risponde ancora alle parole chiave che lei aveva programmato.» Si toglie gli occhiali. «Non è Giulia. Lo so. Ma è la cosa più vicina a Giulia che esista al mondo, e tra cinque giorni la spegneranno.»'
         ],
         opts: [
-          { t: '«Cosa risponde, il suo account?»', to: null, fx: { trust: { emma: 6 }, flag: ['emma_1_ok'] } },
-          { t: '«Non è Giulia, Emma. Ma è il suo ultimo regalo. E possiamo salvarlo.»', to: null, fx: { trust: { emma: 7 }, flag: ['emma_1_ok'] } },
-          { t: '«Perché stai cercando da sola? Perché non l’hai detto agli altri?»', to: null, fx: { trust: { emma: 5 }, flag: ['emma_1_ok'] } }
+          { t: '«Cosa risponde, il suo account?»', to: 'emma_1_b', fx: { trust: { emma: 8 }, flag: ['emma_1_ok'] } },
+          { t: '«Non è Giulia, Emma. Ma è il suo ultimo regalo. E possiamo salvarlo.»', to: 'emma_1_b', fx: { trust: { emma: 10 }, flag: ['emma_1_ok'] } },
+          { t: '«Perché stai cercando da sola? Perché non l’hai detto agli altri?»', to: null, fx: { trust: { emma: 7 }, flag: ['emma_1_ok'] } }
+        ]
+      },
+      emma_1_b: {
+        ch: 'emma', day: 2, sub: true, icon: '💾', title: 'Il server',
+        text: [
+          'Emma gira uno dei monitor verso di te. Sul terminale scorrono righe di log del 2015: `if (users_online >= 5) unlock_box();`.',
+          '«Vedi? Giulia aveva scritto uno script prima di quella notte. Voleva che la stanza si aprisse davvero solo quando ci fossimo tornati tutti. Entra dal telefono appena puoi — ti sta aspettando.»'
+        ],
+        opts: [
+          { t: '«Entro subito nella Stanza 9.»', to: null, fx: { trust: { emma: 4 } } }
         ]
       },
       emma_2: {
@@ -494,11 +617,11 @@
         text: [
           'Emma ha recuperato la videocamera di suo padre dal solaio. «Quella notte l’avevo portata. Dovevamo fare un documentario sull’estate, lo avevamo promesso a Giulia: “quest’anno è l’ultimo, lo filmiamo”.»',
           'La scheda di memoria è mezza bruciata, ma Emma è riuscita a leggerne un frammento: pochi secondi, ripresi dalla finestra della camera 9. Si vede il cortile, la notte, e si sente la voce di Giulia che dice: <i>«se questa estate finisce, non voglio che finisca nei ricordi. Voglio che finisca in un posto dove si può tornare.»</i>',
-          '«Il frammento finisce lì. La telecamera l’ho ritrovata nella scatola — la scatola delle lettere. Qualcuno l’aveva rimessa dentro, quella notte.»'
+          '«Il frammento finisce lì. La telecamera l’ho ritrovata dentro la scatola di latta — la scatola delle lettere. Giulia ce l’aveva infilata dentro prima di lanciarla dalla finestra, per salvarla dal fuoco.»'
         ],
         opts: [
-          { t: '«“Un posto dove si può tornare”. Emma, la Stanza 9 era quel posto.»', to: null, fx: { trust: { emma: 8 }, frag: 'fr6', item: 'scheda', toast: '📼 Ricordo ritrovato: il fumo sotto la porta.' } },
-          { t: '«Mostralo agli altri. Questa volta il documentario lo finiamo.»', to: null, fx: { trust: { emma: 7 }, frag: 'fr6', item: 'scheda', toast: '📼 Ricordo ritrovato: il fumo sotto la porta.' } }
+          { t: '«“Un posto dove si può tornare”. Emma, la Stanza 9 era quel posto.»', to: null, fx: { trust: { emma: 12 }, frag: 'fr6', item: 'scheda', toast: '📼 Ricordo ritrovato: il fumo sotto la porta.' } },
+          { t: '«Mostralo agli altri. Questa volta il documentario lo finiamo.»', to: null, fx: { trust: { emma: 10 }, frag: 'fr6', item: 'scheda', toast: '📼 Ricordo ritrovato: il fumo sotto la porta.' } }
         ]
       },
       emma_3: {
@@ -506,12 +629,12 @@
         need: { done: 'emma_2' },
         text: [
           'Emma ha lavorato tutta la notte. Quando arrivi, i monitor mostrano file recuperati dal portatile di Giulia.',
-          '«La webcam era accesa. Il portatile registrava in automatico, in loop. Ho recuperato un’ora, quella dell’1:30 alle 2:30.» Esita. «Giulia sapeva. Sapeva dell’albergo, della catena… forse sapeva anche dell’incendio. Nella registrazione parla da sola, davanti alla telecamera, come se scrivesse una lettera a qualcuno che non c’è.»',
+          '«La webcam era accesa. Il portatile registrava in automatico, in loop. Ho recuperato un’ora, quella dall’1:30 alle 2:30.» Esita. «Giulia sapeva che l’albergo era pericoloso… eppure parlava davanti alla telecamera come se stesse registrando un messaggio per il futuro, per qualcuno che non c’era quella notte.»',
           '«Non te la faccio vedere. Non ancora. Prima devo sapere una cosa: se dentro quel file c’è il suo addio, voi cosa ci farete?»'
         ],
         opts: [
-          { t: '«Lo ascolteremo insieme. Tutti. È quello che avrebbe voluto.»', to: null, fx: { trust: { emma: 9 }, toast: 'Emma annuisce. «Allora lo salvo.»' } },
-          { t: '«Forse non siamo pronti. Forse non lo saremo mai.»', to: null, fx: { trust: { emma: 4 } } }
+          { t: '«Lo ascolteremo insieme. Tutti. È quello che avrebbe voluto.»', to: null, fx: { trust: { emma: 13 }, toast: 'Emma annuisce. «Allora lo salvo.»' } },
+          { t: '«Forse non siamo pronti. Forse non lo saremo mai.»', to: null, fx: { trust: { emma: 6 } } }
         ]
       },
       emma_4: {
@@ -522,9 +645,19 @@
           '«Ho tutto. Le chat, le foto, l’audio, la sua voce. Con i modelli di oggi potrei… costruire qualcosa che le somiglia. Che risponde come lei. Che ricorda come lei.» Si morde il labbro. «Lo so che è sbagliato. Lo so che non è lei. Ma quando spegneranno il server, sarà l’unica cosa che resta. Dimmi tu cosa faccio. Sei l’unico che non c’era: puoi dirlo senza il peso di averla persa.»'
         ],
         opts: [
-          { t: '«Non costruire un fantasma, Emma. Costruisci un archivio vivo: la Stanza 9 come museo, chat e foto che chi vuole può visitare. Lei vive lì, non in una voce sintetica.»', to: null, fx: { trust: { emma: 10 }, flag: ['emma_archivio'], toast: 'Emma guarda lo schermo nero. «Un archivio vivo.»' } },
-          { t: '«FallO. Fallo, se ti aiuta a dirle addio. Ma promettimi che alla fine la spegni tu.»', to: null, fx: { trust: { emma: 6 }, flag: ['emma_ai'], toast: 'Emma annuisce, lentamente.' } },
-          { t: '«Non lo so. Ma so che la scelta non può essere solo tua. Dillo agli altri.»', to: null, fx: { trust: { emma: 7 }, flag: ['emma_archivio'] } }
+          { t: '«Non costruire un fantasma, Emma. Costruisci un archivio vivo: la Stanza 9 come museo, chat e foto che chi vuole può visitare. Lei vive lì, non in una voce sintetica.»', to: 'emma_4_b', fx: { trust: { emma: 15 }, flag: ['emma_archivio'], toast: 'Emma guarda lo schermo nero. «Un archivio vivo.»' } },
+          { t: '«Fallo. Fallo, se ti aiuta a dirle addio. Ma promettimi che alla fine la spegni tu.»', to: 'emma_4_b', fx: { trust: { emma: 10 }, flag: ['emma_ai'], toast: 'Emma annuisce, lentamente.' } },
+          { t: '«Non lo so. Ma so che la scelta non può essere solo tua. Dillo agli altri.»', to: 'emma_4_b', fx: { trust: { emma: 11 }, flag: ['emma_archivio'] } }
+        ]
+      },
+      emma_4_b: {
+        ch: 'emma', day: 6, sub: true, icon: '🤖', title: 'La domanda',
+        text: [
+          'Emma chiude il terminale con un clic secco. Le spalle le si abbassano, come se avesse posato un peso che portava da settimane.',
+          '«Grazie per non avermi lasciata sola davanti a questo schermo. Domani porto il portatile all’albergo. Sceglieremo insieme.»'
+        ],
+        opts: [
+          { t: '«A domani, Emma.»', to: null, fx: { trust: { emma: 3 } } }
         ]
       },
 
@@ -538,9 +671,19 @@
           'Tira fuori una chiave ossidata. «L’ho ritrovata l’anno scorso, ripulendo il giardino. La tenevo per restituirla a qualcuno. Credo che quel qualcuno sia tu.»'
         ],
         opts: [
-          { t: '«Giorgio, lei non ha acceso l’incendio. Ma ha chiuso una porta. E non l’ha mai detto.»', to: null, fx: { frag: 'fr9', item: 'chiave', flag: ['open_hotel'], trust: { giorgio: 0 }, toast: '🗝️ Chiave dell’Hotel ottenuta. Ricordo: il lucchetto.' } },
-          { t: '«Perché non l’ha detto all’inchiesta?»', to: null, fx: { frag: 'fr9', item: 'chiave', flag: ['open_hotel'], trust: { giorgio: 0 }, toast: '🗝️ Chiave dell’Hotel ottenuta.' } },
-          { t: '«Lei ha tenuto questa chiave per dieci anni. Domani apriamo noi la porta. Vuole esserci?»', to: null, fx: { frag: 'fr9', item: 'chiave', flag: ['open_hotel', 'giorgio_viene'], trust: { giorgio: 0 }, toast: '🗝️ Chiave dell’Hotel ottenuta. Giorgio tace a lungo. Poi annuisce.' } }
+          { t: '«Giorgio, lei non ha acceso l’incendio. Ma ha chiuso una porta. E non l’ha mai detto.»', to: 'giorgio_1_b', fx: { frag: 'fr9', item: 'chiave', flag: ['open_hotel'], trust: { giorgio: 10 }, toast: '🗝️ Chiave dell’Hotel ottenuta. Ricordo: il lucchetto.' } },
+          { t: '«Perché non l’ha detto all’inchiesta?»', to: 'giorgio_1_b', fx: { frag: 'fr9', item: 'chiave', flag: ['open_hotel'], trust: { giorgio: 10 }, toast: '🗝️ Chiave dell’Hotel ottenuta.' } },
+          { t: '«Lei ha tenuto questa chiave per dieci anni. Domani apriamo noi la porta. Vuole esserci?»', to: 'giorgio_1_b', fx: { frag: 'fr9', item: 'chiave', flag: ['open_hotel', 'giorgio_viene'], trust: { giorgio: 20 }, toast: '🗝️ Chiave dell’Hotel ottenuta. Giorgio tace a lungo. Poi annuisce.' } }
+        ]
+      },
+      giorgio_1_b: {
+        ch: 'giorgio', day: 5, sub: true, icon: '🗝️', title: 'Il proprietario',
+        text: [
+          'Giorgio ti posa la chiave fredda nel palmo. «Avevo settant’anni e troppa paura della prigione, della vergogna, degli sguardi del paese. Così ho taciuto, e ho pagato dieci anni di silenzio comunque.»',
+          '«Quella porta, domani sera, dev’essere aperta da chi non ha avuto paura di tornare.»'
+        ],
+        opts: [
+          { t: '«La apriremo insieme, Giorgio.»', to: null, fx: { trust: { giorgio: 5 } } }
         ]
       },
 
@@ -554,7 +697,7 @@
         ],
         opts: [
           { t: '«Ciao, Giulia. Sono tornato.»', to: null, fx: { toast: 'La lampada a forma di luna si accende da sola.' } },
-          { t: '«Cosa mi stai aspettando a dirmi?»', to: null, fx: {} }
+          { t: '«Cosa aspetti a dirmi?»', to: null, fx: {} }
         ]
       },
       st9_2: {
@@ -574,12 +717,23 @@
         ch: 'giulia', day: 6, icon: '📦', title: 'La scatola',
         need: { frag: 9 },
         text: [
-          'Nella Stanza 9, al centro, c’è adesso una scatola di latta annerita. Non è un oggetto della stanza: è reale. Emma l’ha portata qui, recuperata dal cortile dell’albergo dieci anni fa, senza mai aprirla.',
-          'Dentro ci sono sette buste, una per ciascuno di voi, scritte a mano. Sulla tua c’è scritto: <i>«per l’archivista — apri per ultimo»</i>.',
+          'Nella Stanza 9, al centro, c’è adesso una scatola di latta annerita. Non è un oggetto della stanza: è reale. Emma l’ha portata qui, recuperata dal cortile dell’albergo dieci anni fa, senza mai aprirla del tutto.',
+          'Dentro ci sono sei buste, una per ciascuno di voi, scritte a mano. Sulla tua c’è scritto: <i>«per l’archivista — apri per ultimo»</i>.',
           'L’avatar di Giulia scrive: <i>«Le lettere le ho scritte il 10 luglio, due giorni prima. Non sapevo cosa sarebbe successo. Ma sapevo che una stanza dove si sta bene, prima o poi, va chiusa. E ho voluto lasciarvi le chiavi.»</i>'
         ],
         opts: [
-          { t: '«Domani le consegniamo. Ognuno la sua.»', to: null, fx: { item: 'scatola', toast: '📦 La scatola delle lettere è con te.' } }
+          { t: '«Apri la tua busta adesso.»', to: 'st9_3_b', fx: { item: 'scatola', toast: '📦 La scatola delle lettere è con te.' } },
+          { t: '«Domani le consegniamo. Ognuno la sua.»', to: null, fx: { item: 'scatola', flag: ['lettera_presa'], toast: '📦 La scatola delle lettere è con te.' } }
+        ]
+      },
+      st9_3_b: {
+        ch: 'giulia', day: 6, sub: true, icon: '💌', title: 'La tua lettera',
+        text: [
+          'Apri la busta con le mani che tremano appena. La grafia di Giulia è identica a quella sui quaderni di scuola:',
+          '<i>«Se stai leggendo questa lettera mentre sei lontano, non sentirti in colpa per quel biglietto del treno. Qualcuno doveva restare intero per raccontarci quando saremmo diventati grandi. Se invece sei qui con gli altri, allora la Stanza 9 ha funzionato. Non tenerci fermi in questa estate: portaci fuori.»</i>'
+        ],
+        opts: [
+          { t: '«Porterò tutti fuori, Giulia. Promesso.»', to: null, fx: { item: 'lettera', toast: '💌 Hai letto la tua lettera.' } }
         ]
       },
 

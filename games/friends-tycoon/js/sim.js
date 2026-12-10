@@ -87,6 +87,44 @@ const sim = {
       if (fv > 0){ happyPower += fv; messages.push('🥘 La salsa segreta è entrata in gioco: piatto da applausi.'); }
     }
 
+    /* preferenze & antipatie dei personaggi */
+    let prefMul = 1.0;
+    const fans = [], grumps = [];
+    for (const p of participants){
+      const base = getCharacter(p.id);
+      if (!base) continue;
+      if (base.preferences && base.preferences.indexOf(activity.id) !== -1){ prefMul += 0.14; fans.push(base.name); }
+      else if (base.dislikes && base.dislikes.indexOf(activity.id) !== -1){ prefMul -= 0.06; grumps.push(base.name); }
+    }
+    prefMul = clamp(prefMul, 0.75, 1.85);
+    if (fans.length) messages.push(`😍 Adorano questa serata: ${fans.join(', ')} (+${Math.round((fans.length*14))}% ❤️)!`);
+    if (grumps.length) messages.push(`😒 Un po' scettici: ${grumps.join(', ')}, ma partecipano lo stesso.`);
+
+    /* combo di coppia (Synergies!) */
+    const combos = typeof activeSynergies === 'function' ? activeSynergies(activity, participants) : [];
+    let comboHappyMul = 1, comboRepMul = 1, comboEnergyMul = 1, comboMoneyBonus = 0;
+    for (const syn of combos){
+      if (syn.happyMul) comboHappyMul *= syn.happyMul;
+      if (syn.repMul) comboRepMul *= syn.repMul;
+      if (syn.energyMul) comboEnergyMul *= syn.energyMul;
+      if (syn.moneyBonus) comboMoneyBonus += syn.moneyBonus;
+      G.stats.combos = (G.stats.combos || 0) + 1;
+      messages.push(`${syn.emoji} COMBO "${syn.name}": ${syn.desc}`);
+    }
+
+    /* bonus sponsor */
+    const isPartyAct = ['aperitivo', 'festa', 'karaoke', 'discoteca'].indexOf(activity.id) !== -1;
+    let sponsorHappyMul = 1 + (typeof sponsorBonus === 'function' ? sponsorBonus('megaHappy') : 0) + (isPartyAct && typeof sponsorBonus === 'function' ? sponsorBonus('partyHappy') : 0);
+    let sponsorRepMul = 1 + (typeof sponsorBonus === 'function' ? sponsorBonus('repBoost') : 0);
+
+    /* Fever Mode (Serata Leggendaria!) */
+    const feverUsed = G.fever > 0;
+    const feverMul = feverUsed ? 1.8 : 1.0;
+    if (feverUsed){
+      G.fever = Math.max(0, G.fever - 1);
+      messages.push('🔥 SERATA LEGGENDARIA ATTIVA! Ricompense moltiplicate ×1.8!');
+    }
+
     /* skill richiesta mancante → qualità dimezzata */
     let missingChef = false;
     if (activity.requiresSkill && skillBonusCount(activity.requiresSkill[0], participants) === 0){
@@ -96,10 +134,10 @@ const sim = {
     }
 
     let happy = Math.max(0, Math.round(
-      (activity.output.happy + houseBon + happyBonus) * happyMul * happyPower + (G.rep * 0.02)
+      (activity.output.happy + houseBon + happyBonus) * happyMul * happyPower * prefMul * comboHappyMul * sponsorHappyMul * feverMul + (G.rep * 0.02)
     ));
-    const money = activity.output.money;
-    let rep = Math.max(0, Math.round(activity.output.rep * repMul * repPower + (n / 2)));
+    const money = (activity.output.money || 0) + comboMoneyBonus;
+    let rep = Math.max(0, Math.round(activity.output.rep * repMul * repPower * comboRepMul * sponsorRepMul * feverMul + (n / 2)));
 
     /* bonus del minigioco (mods passati da MINIGAME.play) */
     let minigame = null;
@@ -123,7 +161,7 @@ const sim = {
     if (activity.id === 'mare') G.stats.mare++;
 
     /* energia per partecipante */
-    const energyP = Math.max(0, 1 - powerVal(participants, 'energy'));
+    const energyP = Math.max(0, 1 - powerVal(participants, 'energy')) * comboEnergyMul;
     const friendP = 1 + powerVal(participants, 'friendship');
     for (const p of participants){
       let ec = activity.energyCost;
@@ -137,6 +175,13 @@ const sim = {
       }
     }
 
+    /* Hype & Fever buildup */
+    let triggeredFever = false;
+    if (!feverUsed){
+      const hypeGain = 18 + n * 4 + combos.length * 10 + (hasSponsor('festival_nazionale') ? 10 : 0);
+      triggeredFever = typeof addHype === 'function' ? addHype(hypeGain) : false;
+    }
+
     /* evento casuale */
     const event = this.rollEvent(activity, participants, happyMul);
     let eventEffects = { money:0, happy:0, rep:0 };
@@ -148,14 +193,28 @@ const sim = {
       G.rep = Math.max(0, G.rep + eventEffects.rep);
     }
 
+    /* Dilemma interattivo (28% di probabilità se non c'è già evento o dopo attività ricche) */
+    let dilemma = null;
+    if (typeof DILEMMAS !== 'undefined' && DILEMMAS.length && !event && chance(0.32)){
+      dilemma = pick(DILEMMAS);
+    }
+
+    /* Avanza automaticamente il tempo di 1 slot per un ritmo vivo! */
+    const daySummary = typeof advanceTime === 'function' ? advanceTime(true) : null;
+
     G.lastSeen = Date.now();
     checkMissions();
     autosave();
+
+    if (typeof R3D !== 'undefined' && R3D.celebrate){
+      R3D.celebrate(feverUsed || combos.length ? 1.5 : 1.0);
+    }
 
     return {
       ok:true, activity, participants, n,
       cost: totalCost, taxiUsed, discount: reason,
       happy, money, rep, houseBon,
+      combos, feverUsed, triggeredFever, dilemma, daySummary,
       event, eventEffects,
       minigame,
       messages, missingChef

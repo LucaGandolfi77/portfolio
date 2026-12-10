@@ -15,11 +15,12 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="css/tailwind.css" />
-  <link rel="stylesheet" href="css/grimm.css" />
+  <link rel="stylesheet" href="css/grimm.css?v=1.0" />
 </head>
 <body class="relative overflow-hidden">
 
   <!-- CANVAS DI GIOCO -->
+  <canvas id="gameCanvas3d" class="hidden"></canvas>
   <canvas id="gameCanvas"></canvas>
 
   <!-- HUD DI GIOCO -->
@@ -54,8 +55,21 @@
             <span id="flaskCount" class="font-cinzel font-bold text-sm text-[#f0c869]">3</span>
             <span class="text-[10px] text-[#e8dec8]/60 hidden sm:inline">[E]</span>
           </div>
+          <div class="flex items-center gap-1.5 bg-[#121015]/85 border border-[#ff6a28]/45 px-2 py-1 rounded shadow" title="Polvere di Brace [1]">
+            <span class="text-xs">🔥</span>
+            <span id="emberDustCount" class="font-cinzel font-bold text-xs text-[#ff9e5e]">1</span>
+            <span class="text-[10px] text-[#e8dec8]/60 hidden sm:inline">[1]</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-[#121015]/85 border border-[#c9a24b]/40 px-2 py-1 rounded shadow" title="Pietra d'Esca [2]">
+            <span class="text-xs">🪨</span>
+            <span id="baitStoneCount" class="font-cinzel font-bold text-xs text-[#e8dec8]">1</span>
+            <span class="text-[10px] text-[#e8dec8]/60 hidden sm:inline">[2]</span>
+          </div>
           <div id="zoneBadge" class="text-[11px] sm:text-xs font-cinzel tracking-widest text-[#c9a24b]/90 bg-black/50 px-2.5 py-1 rounded border border-[#c9a24b]/25">
             RADURA DELLA LANTERNA
+          </div>
+          <div id="ngPlusBadge" class="hidden text-[10px] font-cinzel tracking-widest text-[#ff6a28] bg-black/60 px-2 py-1 rounded border border-[#ff6a28]/40">
+            NG+1
           </div>
         </div>
       </div>
@@ -69,12 +83,18 @@
         </div>
 
         <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button id="btnViewMode" title="Visuale (2.5D / 3D / 2D) [V]" class="grimm-btn px-2.5 py-1.5 rounded text-xs font-cinzel text-[#f0d58c] border-[#c9a24b]/70">2.5D</button>
+          <button id="btnMinimap" title="Minimappa [M]" class="grimm-btn px-2 py-1.5 rounded text-xs font-cinzel">🗺️</button>
+          <button id="btnSettings" title="Impostazioni e Imprese" class="grimm-btn px-2 py-1.5 rounded text-xs font-cinzel">⚙️</button>
           <button id="btnToggleTouch" title="Attiva/Disattiva Controlli Touch" class="grimm-btn px-2.5 py-1.5 rounded text-xs font-cinzel flex items-center gap-1">
             <span>🎮</span><span class="hidden sm:inline">Touch</span>
           </button>
           <button id="btnMute" title="Audio On/Off" class="grimm-btn px-2.5 py-1.5 rounded text-xs font-cinzel">🔊</button>
           <button id="btnMenu" title="Torna al Titolo" class="grimm-btn px-2.5 py-1.5 rounded text-xs font-cinzel">☰</button>
         </div>
+
+        <!-- Minimappa Gotica -->
+        <canvas id="minimapCanvas" width="110" height="165" class="mt-1 rounded border border-[#c9a24b]/45 bg-[#09080c]/80 shadow-xl"></canvas>
       </div>
     </div>
 
@@ -191,10 +211,60 @@
         </div>
       </div>
 
+      <!-- Armeria e Reliquie -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-black/40 border border-[#c9a24b]/25 rounded p-4 flex flex-col gap-2">
+          <div class="font-cinzel text-sm text-[#c9a24b] border-b border-[#c9a24b]/20 pb-2">ARMI DELLA FORESTA</div>
+          <div id="weaponsContainer" class="flex flex-col gap-2"></div>
+        </div>
+        <div class="bg-black/40 border border-[#c9a24b]/25 rounded p-4 flex flex-col gap-2">
+          <div class="font-cinzel text-sm text-[#c9a24b] border-b border-[#c9a24b]/20 pb-2">RELIQUIE</div>
+          <div id="relicsContainer" class="flex flex-col gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Bestiario -->
+      <div class="bg-black/40 border border-[#c9a24b]/25 rounded p-4 flex flex-col gap-2 max-h-48 overflow-y-auto">
+        <div class="font-cinzel text-sm text-[#c9a24b] border-b border-[#c9a24b]/20 pb-2">BESTIARIO DELLA FORESTA</div>
+        <div id="bestiaryContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
       <div class="flex justify-end pt-2">
         <button id="btnLeaveLantern" class="grimm-btn px-6 py-2.5 rounded font-cinzel text-sm tracking-widest text-[#f0d58c]">
           TORNA NELLA FORESTA
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE IMPOSTAZIONI & IMPRESE -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-[55] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="grimm-panel w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg p-5 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-[#c9a24b]/30 pb-2.5">
+        <h2 id="settingsTitle" class="font-cinzel text-lg sm:text-xl font-bold text-[#f0d58c] tracking-widest">IMPOSTAZIONI &amp; IMPRESE</h2>
+        <button id="btnCloseSettings" class="grimm-btn px-3 py-1 rounded font-cinzel text-xs">CHIUDI</button>
+      </div>
+      <div class="flex flex-col gap-3 text-xs sm:text-sm">
+        <label class="flex items-center justify-between gap-3">
+          <span class="font-cinzel text-[#e8dec8]">Volume Musica</span>
+          <input id="optMusicVol" type="range" min="0" max="100" value="70" class="w-36 accent-[#c9a24b]" />
+        </label>
+        <label class="flex items-center justify-between gap-3">
+          <span class="font-cinzel text-[#e8dec8]">Volume Effetti (SFX)</span>
+          <input id="optSfxVol" type="range" min="0" max="100" value="85" class="w-36 accent-[#c9a24b]" />
+        </label>
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-cinzel text-[#e8dec8]">Qualità Grafica 3D</span>
+          <button id="btnQuality" class="grimm-btn px-3 py-1 rounded font-cinzel text-xs text-[#f0d58c]">ALTA</button>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-cinzel text-[#e8dec8]">Lingua / Language</span>
+          <button id="btnLang" class="grimm-btn px-3 py-1 rounded font-cinzel text-xs text-[#f0d58c]">IT</button>
+        </div>
+      </div>
+      <div class="border-t border-[#c9a24b]/25 pt-3">
+        <div class="font-cinzel text-xs text-[#c9a24b] mb-2">IMPRESE DELLA FORESTA</div>
+        <div id="achievementsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
       </div>
     </div>
   </div>
@@ -228,6 +298,26 @@
         "Non lasciare il sentiero, piccina. Le briciole sono state mangiate dai corvi, e nella Capanna di Marzapane il Lupo attende ancora la sua cena."
       </p>
 
+      <!-- Slot Salvataggio & Lingua -->
+      <div class="flex items-center justify-between gap-2 w-full max-w-md">
+        <div id="saveSlots" class="grid grid-cols-3 gap-1.5 flex-1">
+          <button type="button" data-slot="1" class="grimm-btn primary py-1 px-2 rounded font-cinzel text-[11px]">Favola I</button>
+          <button type="button" data-slot="2" class="grimm-btn py-1 px-2 rounded font-cinzel text-[11px]">Favola II</button>
+          <button type="button" data-slot="3" class="grimm-btn py-1 px-2 rounded font-cinzel text-[11px]">Favola III</button>
+        </div>
+        <button id="btnTitleSettings" title="Impostazioni &amp; Lingua" class="grimm-btn py-1 px-2.5 rounded font-cinzel text-xs">⚙️</button>
+      </div>
+
+      <!-- Selettore Modalità Grafica -->
+      <div class="flex flex-col items-center gap-1.5 w-full max-w-md">
+        <span class="text-[10px] font-cinzel tracking-[0.25em] text-[#c9a24b]/80 uppercase">Modalità Grafica (Blender)</span>
+        <div id="titleViewModes" class="grid grid-cols-3 gap-2 w-full">
+          <button type="button" data-view="2.5d" class="grimm-btn primary py-1.5 px-2 rounded font-cinzel text-xs tracking-wider">2.5D Diorama</button>
+          <button type="button" data-view="3d" class="grimm-btn py-1.5 px-2 rounded font-cinzel text-xs tracking-wider">3D Profonda</button>
+          <button type="button" data-view="2d" class="grimm-btn py-1.5 px-2 rounded font-cinzel text-xs tracking-wider">2D Classica</button>
+        </div>
+      </div>
+
       <!-- Pulsanti Principali -->
       <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md mt-2">
         <button id="btnContinue" class="hidden flex-1 grimm-btn py-3 px-6 rounded font-cinzel text-sm sm:text-base tracking-widest text-[#f0d58c] border-[#c9a24b]">
@@ -235,6 +325,9 @@
         </button>
         <button id="btnNewGame" class="flex-1 grimm-btn py-3 px-6 rounded font-cinzel text-sm sm:text-base tracking-widest">
           NUOVA FAVOLA
+        </button>
+        <button id="btnBossRush" class="hidden flex-1 grimm-btn py-3 px-4 rounded font-cinzel text-sm tracking-widest text-[#ff8844] border-[#ff6a28]/60">
+          SFIDA DEI GUARDIANI
         </button>
       </div>
 
@@ -251,13 +344,13 @@
           <div><strong class="text-[#f0d58c] font-cinzel">Q / L</strong>: Parata / Deflessione</div>
           <div><strong class="text-[#f0d58c] font-cinzel">E</strong>: Fiala di Miele Amaro</div>
           <div class="col-span-2 sm:col-span-3 text-center pt-1 border-t border-[#c9a24b]/15 text-[#e8dec8]/70">
-            <strong class="text-[#f0d58c] font-cinzel">F</strong>: Interagisci (Lanterna, Nebbia del Boss, Briciole) • Supporto Touch attivo su mobile
+            <strong class="text-[#f0d58c] font-cinzel">F</strong>: Interagisci • <strong class="text-[#f0d58c] font-cinzel">Tab</strong>: Lock-On • <strong class="text-[#f0d58c] font-cinzel">1/2</strong>: Brace/Esca • <strong class="text-[#f0d58c] font-cinzel">V</strong>: Visuale • Gamepad attivo
           </div>
         </div>
       </div>
 
       <div class="text-[10px] font-cinzel tracking-[0.3em] text-[#c9a24b]/60 uppercase">
-        Ispirato alle fiabe dei Fratelli Grimm · v0.1
+        Ispirato alle fiabe dei Fratelli Grimm · v1.0
       </div>
     </div>
   </div>
@@ -265,7 +358,8 @@
   <!-- TOAST -->
   <div id="toast" class="hidden fixed left-1/2 top-[88px] -translate-x-1/2 z-[60] bg-[#0e0c12]/95 border border-[#c9a24b]/45 text-[#e8dec8] px-4 py-2 rounded font-cinzel text-xs tracking-wider"></div>
 
-  <script src="js/core.js"></script>
-  <script src="js/game.js"></script>
+  <script type="module" src="js/renderer3d.js?v=1.0"></script>
+  <script defer src="js/core.js?v=1.0"></script>
+  <script defer src="js/game.js?v=1.0"></script>
 </body>
 </html>

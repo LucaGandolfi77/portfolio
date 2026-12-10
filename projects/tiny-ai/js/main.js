@@ -34,13 +34,7 @@ function renderAll() {
   $('systemPrompt').value = profile.settings.system || '';
   $('apiKey').value = profile.apiKey;
   $('showAdvanced').checked = !!profile.settings.showAdvanced;
-  applyTheme();
-}
-function applyTheme() {
-  const th = profile.settings.theme === 'light' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = th; document.body.dataset.theme = th;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', th === 'light' ? '#e8f0fb' : '#070d1a');
-  $('themeBtn')?.setAttribute('aria-pressed', String(th === 'dark'));
+  document.body.dataset.theme = profile.settings.theme || 'dark';
 }
 function uiFits(model) { return fitsDevice(model, caps); }
 
@@ -92,18 +86,10 @@ async function send() {
     };
     switch (profile.settings.backend) {
       case 'transformersjs':
-        out = await transformers.generate({
-          ...common, device: profile.settings.device, temperature: profile.settings.temperature,
-          onProgress: m => ui.typing(m),
-          onToken: (_d, full) => { ui.hideTyping(); ui.appendStreaming(full); }
-        });
+        out = await transformers.generate({ ...common, device: profile.settings.device, onProgress: m => ui.typing(m) });
         break;
       case 'webgpu':
-        out = await webllm.generate({
-          ...common, temperature: profile.settings.temperature,
-          onProgress: m => ui.typing(m),
-          onToken: (_d, full) => { ui.hideTyping(); ui.appendStreaming(full); }
-        });
+        out = await webllm.generate({ ...common, onProgress: m => ui.typing(m) });
         break;
       case 'openrouter': {
         ui.hideTyping();
@@ -129,7 +115,7 @@ async function send() {
   } catch (e) {
     ui.hideTyping(); ui.removeStreaming();
     if (e.name === 'AbortError') ui.toast(t('stop'));
-    else { ui.renderMessages(activeConversation().messages); ui.toast(t('errorsPrefix') + ': ' + (e.message || e), 6000); ui.appendError(t('errorsPrefix') + ': ' + (e.message || e)); }
+    else { pushMessage('system', t('errors') + ': ' + (e.message || e)); ui.renderMessages(activeConversation().messages); }
   } finally {
     busy = false; abort = null;
     $('sendBtn').textContent = t('send');
@@ -138,10 +124,10 @@ async function send() {
 }
 
 async function verify() {
-  ui.dialog(t('verify'), `<p>${t('verifyHint')}</p>`, [
+  ui.dialog(t('verify'), `<p>Verifica gli ID dei modelli contro Hugging Face / WebLLM.</p>`, [
     { label: t('cancel') },
     { label: t('verify'), primary: true, fn: async () => {
-      ui.typing(t('verifying'));
+      ui.typing('Verifica…');
       const res = await verifyAll(profile.settings.backend, { signal: AbortSignal.timeout?.(30000) });
       ui.hideTyping();
       const rows = res.map(r =>
@@ -177,7 +163,7 @@ ui.initUI({
   clearChat: () => { clearMessages(); renderAll(); },
   setBackend, setModel, preset,
   lang: () => setLang(getLang() === 'en' ? 'it' : 'en'),
-  theme: () => { setSettings({ theme: (profile.settings.theme === 'dark' ? 'light' : 'dark') }); applyTheme(); },
+  theme: () => { setSettings({ theme: (profile.settings.theme === 'dark' ? 'light' : 'dark') }); document.body.dataset.theme = profile.settings.theme; },
   advanced: v => { setSettings({ showAdvanced: v }); ui.renderBackends(profile.settings.backend); },
   temperature: v => setSettings({ temperature: v }),
   maxTokens: v => setSettings({ maxTokens: v }),

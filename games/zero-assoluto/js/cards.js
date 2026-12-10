@@ -16,6 +16,9 @@ const CardEngine = (() => {
      - value: nuovo valore (solo se ok)
      - message: messaggio da mostrare */
   function applyFn(card, life, maxLife) {
+    if (card.id === 'i' || card.id === 'infinito2') {
+      return { ok: true, value: life, draw: 1, message: life + ' → ' + life + ' (peschi 1 carta)' };
+    }
     let v = card.fn(life);
     if (v === null) {
       return { ok: false, blocked: true, message: 'Carta bloccata: la funzione non è applicabile a questo valore.' };
@@ -53,7 +56,7 @@ const CardEngine = (() => {
       case 'furto': return { type: 'steal', message: '⚡ +3 energia a te, −3 all\'avversario.' };
       case 'rubacarta': return { type: 'draw2', message: '🃏 Peschi 2 carte extra.' };
       case 'scudo': return { type: 'shield', message: '🛡️ Il prossimo colpo subito è dimezzato.' };
-      case 'coniugato': return { type: 'shield', message: '🛡️ Coniugato: la parte immaginaria sparisce, il prossimo colpo è annullato (scudo).' };
+      case 'coniugato': return { type: 'fullShield', message: '🛡️ Coniugato: la parte immaginaria sparisce, il prossimo colpo è annullato!' };
       case 'specchio': return { type: 'mirror', message: '🪞 L\'ultima carta avversaria si applica a lui!' };
       case 'scambio': return { type: 'swap', message: '🔁 Scambio di vita!' };
       case 'cura': return { type: 'heal', message: '💚 +50 alla tua vita.' };

@@ -89,6 +89,8 @@ ui.initUI({
     document.getElementById('btnDeleteSave').textContent = t('reset');
     ui.toast(t('reset'));
   },
+  selectTable: idx => { window.__pinDebug?.selectTable?.(idx); },
+  selectMode: modeId => { window.__pinDebug?.setMode?.(modeId); },
   renderAll: () => {}
 });
 

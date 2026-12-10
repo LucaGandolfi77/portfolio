@@ -76,6 +76,11 @@
     min-height: 100%; display: flex; flex-direction: column;
   }
   .cover .logo { font-size: 56px; text-align: center; margin: 6px 0 10px; text-shadow: 0 0 30px rgba(120,200,255,.5); }
+  .cover .cover-art {
+    display: block; width: 100%; max-width: 440px; height: auto; margin: 4px auto 14px;
+    border-radius: 18px; border: 1px solid rgba(139, 233, 253, .28);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .55), 0 0 28px rgba(120, 200, 255, .16);
+  }
   .cover h1 { text-align: center; font-size: 34px; letter-spacing: 1px; background: linear-gradient(90deg,#8be9fd,#c9a7ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .cover .tag { text-align: center; color: #9fb3d6; font-size: 14px; margin-top: 8px; line-height: 1.5; }
   .cover .box {
@@ -272,7 +277,7 @@
 
 <!-- Avvio -->
 <div class="screen on" id="scrStart"><div class="cover">
-  <div class="logo">🛎️</div>
+  <img class="cover-art" src="assets/cover_hotel.png" alt="Stanza 9 — Hotel Meridia" />
   <h1>STANZA 9</h1>
   <div class="tag">L'albergo dei ricordi · un'estate in una città che ha scelto di dimenticare</div>
   <div class="box" id="introText"></div>

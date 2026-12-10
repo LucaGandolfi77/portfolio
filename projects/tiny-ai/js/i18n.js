@@ -24,7 +24,6 @@ export function t(key, vars) {
 }
 export function applyStatic(root) {
   root.querySelectorAll?.('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
-  root.querySelectorAll?.('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   root.querySelectorAll?.('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
 }
 window.addEventListener('project:langchange', e => { if (e.detail?.lang) setLang(e.detail.lang); });

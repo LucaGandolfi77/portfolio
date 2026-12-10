@@ -12,33 +12,43 @@ const Q = {
 };
 // adroni: chiave = quark ordinati; carica totale = somma cariche (deve dare numero intero)
 const HADRONS = {
+  uuu:{sym:'Δ⁺⁺', name:'Delta++',   em:'🔥', charge:+2, fact:'uuu — barione Δ⁺⁺ (spin 3/2) con tre quark up.'},
   uud:{sym:'p⁺',  name:'Protone',   em:'🟥', charge:+1, fact:'uud — il cuore di ogni atomo. Massa 938.3 MeV.'},
-  udd:{sym:'n⁰',  name:'Neutrone',  em:'🟦', charge:0,  fact:'udd — si trasforma in protone per decadimento beta (15 min).'},
-  uds:{sym:'Λ⁰',  name:'Lambda',    em:'🟨', charge:0,  fact:'uds — un "iperone" con un quark strano (s).'},
-  uus:{sym:'Σ⁺',  name:'Sigma+',    em:'🟠', charge:+1, fact:'uus — barione con stranezza +1.'},
-  dds:{sym:'Σ⁻',  name:'Sigma−',    em:'🟣', charge:-1, fact:'dds — barione con carica negativa.'},
-  sss:{sym:'Ω⁻',  name:'Omega−',    em:'⭐', charge:-1, fact:'sss — tre quark strange: previsto da Gell-Mann nel 1962, trovato nel 1964.'},
+  udd:{sym:'n⁰',  name:'Neutrone',  em:'🟦', charge:0,  fact:'udd — si trasforma in protone per decadimento beta (~15 min).'},
+  ddd:{sym:'Δ⁻',  name:'Delta−',    em:'❄️', charge:-1, fact:'ddd — barione Δ⁻ (spin 3/2) con tre quark down.'},
+  uus:{sym:'Σ⁺',  name:'Sigma+',    em:'🟠', charge:+1, fact:'uus — barione con stranezza −1 (contiene un quark strange).'},
+  uds:{sym:'Λ⁰',  name:'Lambda',    em:'🟨', charge:0,  fact:'uds — un "iperone" neutro con un quark strange (s), stranezza −1.'},
+  dds:{sym:'Σ⁻',  name:'Sigma−',    em:'🟣', charge:-1, fact:'dds — barione con carica negativa e stranezza −1.'},
+  uss:{sym:'Ξ⁰',  name:'Xi0',       em:'🌟', charge:0,  fact:'uss — iperone "cascata" neutro con due quark strange (stranezza −2).'},
+  dss:{sym:'Ξ⁻',  name:'Xi−',       em:'💫', charge:-1, fact:'dss — iperone "cascata" carico con due quark strange (stranezza −2).'},
+  sss:{sym:'Ω⁻',  name:'Omega−',    em:'⭐', charge:-1, fact:'sss — tre quark strange (stranezza −3): previsto da Gell-Mann nel 1962, trovato nel 1964.'},
 };
 const MESONS = {
-  'u,ū':{sym:'π⁺', name:'Pione+',  em:'🍎', charge:+1, fact:'u + anti-u — mesone neutro (miscela).'},
+  'u,ū':{sym:'π⁰', name:'Pione0',  em:'🍑', charge:0,  fact:'u + anti-u — mesone neutro (componente dello stato π⁰).'},
   'd,ū':{sym:'π⁻', name:'Pione−',  em:'🍏', charge:-1, fact:'d + anti-u — antiparticella del π⁺.'},
   'u,d̄':{sym:'π⁺', name:'Pione+',  em:'🍎', charge:+1, fact:'u + anti-d — mesone più leggero, media la forza nucleare.'},
-  'd,d̄':{sym:'π⁰', name:'Pione0',  em:'🍑', charge:0,  fact:'d + anti-d — mesone neutro.'},
-  'u,s̄':{sym:'K⁺', name:'Kaone+',  em:'🥝', charge:+1, fact:'u + anti-s — contiene stranezza.'},
-  's,ū':{sym:'K⁻', name:'Kaone−',  em:'🫐', charge:-1, fact:'s + anti-u — antiparticella del K⁺.'},
+  'd,d̄':{sym:'π⁰', name:'Pione0',  em:'🍑', charge:0,  fact:'d + anti-d — mesone neutro (componente dello stato π⁰).'},
+  'u,s̄':{sym:'K⁺', name:'Kaone+',  em:'🥝', charge:+1, fact:'u + anti-s — contiene un antiquark strange (stranezza +1).'},
+  's,ū':{sym:'K⁻', name:'Kaone−',  em:'🫐', charge:-1, fact:'s + anti-u — antiparticella del K⁺ (stranezza −1).'},
+  'd,s̄':{sym:'K⁰', name:'Kaone0',  em:'🍈', charge:0,  fact:'d + anti-s — kaone neutro (stranezza +1).'},
+  's,d̄':{sym:'K̄⁰', name:'Anti-Kaone0',em:'🍇', charge:0,fact:'s + anti-d — antiparticella del K⁰ (stranezza −1).'},
+  's,s̄':{sym:'φ',  name:'Phi',     em:'💠', charge:0,  fact:'s + anti-s — mesone composto da quark strange e anti-strange.'},
   'c,c̄':{sym:'J/ψ',name:'J/Psi',   em:'🔮', charge:0,  fact:'c + anti-c — charm-anticharm, scoperto nel 1974.'},
 };
 // nuclei: chiave "p,n" (protoni, neutroni)
 const NUCLEI = {
   '1,0':{sym:'¹H',  name:'Protone',   em:'🟥', fact:'Un solo protone. L\'idrogeno più leggero.'},
   '1,1':{sym:'²H',  name:'Deuterio',  em:'🟠', fact:'Protone + neutrone legati dalla forza forte. "Acqua pesante".'},
-  '1,2':{sym:'³H',  name:'Trizio',    em:'🟡', fact:'Radioattivo: decade in ¹He con emissione beta.'},
+  '1,2':{sym:'³H',  name:'Trizio',    em:'🟡', fact:'Radioattivo: decade in ³He con emissione beta.'},
   '2,1':{sym:'³He', name:'Elio-3',    em:'🔵', fact:'2 protoni + 1 neutrone. Raro sulla Terra.'},
   '2,2':{sym:'⁴He', name:'Elio-4 (α)',em:'⚪', fact:'Particella alfa. Legame fortissimo: 28.3 MeV di energia di legame.'},
   '3,3':{sym:'⁶Li', name:'Litio-6',   em:'🟩', fact:'3 p + 3 n. Usato nelle batterie e in fusione.'},
   '3,4':{sym:'⁷Li', name:'Litio-7',   em:'🟢', fact:'L\'isotopo più comune del litio.'},
+  '4,5':{sym:'⁹Be', name:'Berillio-9',em:'💎', fact:'4 p + 5 n. L\'unico isotopo stabile del berillio.'},
   '6,6':{sym:'¹²C', name:'Carbonio-12',em:'⚫', fact:'6 p + 6 n. La base della chimica organica! Energia di legame 92.2 MeV.'},
   '8,8':{sym:'¹⁶O', name:'Ossigeno-16',em:'🔵', fact:'8 p + 8 n. L\'aria che respiri.'},
+  '10,10':{sym:'²⁰Ne', name:'Neon-20',em:'✨', fact:'10 p + 10 n. L\'isotopo più comune del neon.'},
+  '26,30':{sym:'⁵⁶Fe', name:'Ferro-56',em:'🪙', fact:'26 p + 30 n. Uno dei nuclei con maggiore energia di legame per nucleone.'},
 };
 // atomi: chiave "Z,e" (protoni=elettroni per neutralità)
 const ATOMS = {
@@ -73,7 +83,7 @@ const SM = {
   vt:{type:'neutrino', em:'👻', name:'Neutrino τ',mass:'<1 eV',    charge:'0',   force:'SOLO debole',      fact:'Compagno del tau.'},
   // BOSONI (portatori di forza) + Higgs
   g:{type:'bosone', em:'🕸️', name:'Gluone',     mass:'0',         charge:'0',   force:'forte',           fact:'8 gluoni incollano i quark con la carica di colore. Il "collante" del nucleo.'},
-  gam:{type:'bosone', em:'⚡', name:'Fotone',    mass:'0',         charge:'0',   force:'elettromagnetica', fact:'La luce! Mediato l\'attrazione tra cariche opposte.'},
+  gam:{type:'bosone', em:'⚡', name:'Fotone',    mass:'0',         charge:'0',   force:'elettromagnetica', fact:'La luce! Media l\'attrazione tra cariche opposte.'},
   w:{type:'bosone', em:'🌊', name:'Bosone W±',  mass:'80.4 GeV',  charge:'±1',  force:'debole',          fact:'Cambia il sapore dei quark: n → p nel decadimento beta.'},
   z:{type:'bosone', em:'🌫️', name:'Bosone Z⁰',  mass:'91.2 GeV',  charge:'0',   force:'debole',          fact:'Media le interazioni deboli neutre (neutrini).'},
   h:{type:'higgs', em:'✨', name:'Bosone di Higgs', mass:'125 GeV',charge:'0',  force:'dà la massa',      fact:'La "scintilla" del campo di Higgs. Trovato al CERN nel 2012.'},
@@ -99,7 +109,6 @@ function mesonOf(flavors){
   // flavors: array di 2: un quark e un antiquark → chiave 'quark,antiquark'
   if(flavors.length!==2)return null;
   const [a,b]=flavors;
-  const isAnti=x=>mapAnti[Object.keys(mapAnti).find(k=>mapAnti[k]===x)]===x; // vero se è un antiquark
   const antiList='ū d̄ s̄ c̄ t̄ b̄'.split(' ');
   const aIsAnti=antiList.indexOf(a)>=0, bIsAnti=antiList.indexOf(b)>=0;
   // deve esserci esattamente un quark e un antiquark
@@ -117,8 +126,12 @@ function chargeOf(f){
 }
 const mapAnti={u:'ū',d:'d̄',s:'s̄',c:'c̄',t:'t̄',b:'b̄'};
 function hadronOf(flavors){
+  const order={u:0,d:1,s:2,c:3,b:4,t:5};
   const b=baryonOf(flavors);
-  if(b)return {kind:'barione',...b,charge:chargeSum(flavors)};
+  if(b){
+    const key=[...flavors].sort((x,y)=>(order[x]??9)-(order[y]??9)).join('');
+    return {kind:'barione',key,...b,charge:chargeSum(flavors)};
+  }
   const m=mesonOf(flavors);
   if(m)return {kind:'mesone',...m};
   return null;
@@ -138,4 +151,4 @@ function atomOf(p,n,e){
 function fusionOk(n){
   return n===4; // 4 protoni → elio
 }
-const FUSION_FACT='4 protoni → ¹He + 2 positroni + 2 neutrini + 26.7 MeV. E=mc²: il difetto di massa è 0.0287 u.';
+const FUSION_FACT='4 protoni → ⁴He + 2 positroni + 2 neutrini + 26.7 MeV. E=mc²: il difetto di massa è 0.0287 u.';

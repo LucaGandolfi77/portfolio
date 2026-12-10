@@ -823,7 +823,7 @@ charInfo: {
       gigi: { likes: ["clap", "heart"], trophy: "🍹 Shaker del sorriso", s1: "Gigi ha un cocktail chiamato \"Hotel Colazione\": segreto assoluto, lo serve solo a chi sorride prima delle 9.", s2: "Una volta un ospite ha chiesto \"lo Spritz più buono del mondo\". Gigi ha chiuso il bar e ha preparato la ricetta per 3 giorni.", starLines: { gold: "Lo Spritz del sorriso è pronto. Il tuo nome è sul menu.", diamond: "La ricetta segreta? Il tuo sorriso. Senza di te il bar chiude." } },
       stella: { likes: ["heart", "wave"], trophy: "🔭 Telescopio dei desideri", s1: "Stella ha chiamato una stella \"Caffè\". Così, quando la vede, si sente meno in colpa a prenderne un altro.", s2: "Sostiene che l'universo sia una palla di gomma che rimbalza. \"La prova? Il tempo vola.\"", starLines: { gold: "La stella \"Caffè\" ha fatto la spremuta per te. Bevila!", diamond: "L'universo ti ha scelto. Sei la stella che tutti osservano." } },
       tino: { likes: ["clap", "laugh"], trophy: "🕊️ Piuma di Tino", s1: "Tino una volta ha volato 40 km per una patatina. Dice che ne valeva la pena. La patatina conferma.", s2: "Il suo canto ufficiale è \"Squaw-squaw, che bella la vita\". È in radio ogni mattina alle 6.", starLines: { gold: "Tino ha scritto una canzone per te. La suona ogni mattina.", diamond: "Il gabbiano capo ti ha incoronato. Il volo più bello è quello verso di te." } },
-sergio: { likes: ["clap", "heart"], trophy: "🍳 Padella della felicità", s1: "Sergio ha una ricetta che non scrive da nessuna parte: \"Paura in padella\". Il trucco è non averne.", s2: "Il suo assistente in cucina è una pentola che lui chiama \"Vice Chef\". La pentola non si è ancora dimessa.", starLines: { gold: "Sergio ha cucinato per te. Il sapore? Paura zero, allegria massima.", diamond: "La Padella della Felicità ha brilliato. Sei il cuoco finale." } },
+sergio: { likes: ["clap", "heart"], trophy: "🍳 Padella della felicità", s1: "Sergio ha una ricetta che non scrive da nessuna parte: \"Paura in padella\". Il trucco è non averne.", s2: "Il suo assistente in cucina è una pentola che lui chiama \"Vice Chef\". La pentola non si è ancora dimessa.", starLines: { gold: "Sergio ha cucinato per te. Il sapore? Paura zero, allegria massima.", diamond: "La Padella della Felicità brilla. Sei il cuoco finale." } },
       ombra: { likes: ["heart", "wave"], trophy: "🗿 Sigillo della Società", s1: "Ombra ha visto tutto. Tutto. Anche quello che non dovrebbe. Il Sotterraneo è solo l'inizio.", s2: "La chiave oscura non si trova nel mondo. Si trova nella mente di chi ha il coraggio di cercarla.", starLines: { gold: "Ombra ti ha rivelato il segreto più grande. Ora sei uno di loro.", diamond: "Il Sigillo della Società brilla. Sei il leader ombra." } },
       veil: { likes: ["clap", "heart"], trophy: "🧙 Mantello Ombra", s1: "Veil scambia segreti come altri scambiano fiori. Ogni oggetto ha un prezzo.", s2: "Il mercato ombra non ha regole, solo accordi. E Veil tiene sempre la sua parte.", starLines: { gold: "Veil ti ha mostrato il mercato segreto. Il prezzo? Solo la fiducia.", diamond: "Il Mantello Ombra brilla. Sei il mercante finale." } },
       erica: { likes: ["wave", "laugh"], trophy: "🗺️ Mappa Segreta", s1: "Erica ha trovato un indizio che nessuno ha mai visto. La mappa porta al Sotterraneo.", s2: "La missione segreta è cambiata. Erica dice che \"il tempo stringe\". Ma il tempo non è mai stato il suo amico.", starLines: { gold: "Erica ti ha dato la mappa completa. Il Sotterraneo ti aspetta.", diamond: "La Mappa Segreta è completa. Sei il cacciatore finale." } },
@@ -1561,145 +1561,149 @@ badges: [
       // NPC Story Arcs — Sogno, Paura, Talento, Relazioni, Segreto Hotel
       npcArcs: {
         lola: {
-          sogno: { text: "Sogno di aprire un salone di bellezza tutto mio, dove ogni cliente esce con un sorriso nuovo.", emoji: "🌟", diary: "Lola ha svelato il suo Sogno: un salone di bellezza tutto suo." },
-          paura: { text: "Ho paura di dimenticare i volti delle persone che ho aiutato. Un receptionist senza memoria è un receptionist perduto.", emoji: "🌙", diary: "Lola ha rivelato la sua Paura: dimenticare i volti dei clienti." },
-          talento: { text: "Il mio talento segreto? So riconoscere un bugiardo dal modo in cui stringe la mano. È un'arte, davvero.", emoji: "⭐", diary: "Lola ha rivelato il suo Talento: leggere le mani dei bugiardi." },
-          relazioni: { text: "Pino è l'unico che capisce davvero il ritmo dell'hotel. E Max conosce ogni segreto della discoteca.", emoji: "💕", diary: "Lola ha rivelato le sue Relazioni: Pino e Max sono i suoi alleati." },
-          segreto: { text: "Il Miraggio non è un hotel: è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Lola ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Sogno un piccolo albergo per emoji stanche: letti a forma di 😴, cuscini a forma di 🥹. Il Miraggio è già quasi così. *ding* Annoto: manca il servizio sveglia gentile.", emoji: "🌟", diary: "Lola ha svelato il suo Sogno: un albergo per emoji stanche." },
+          paura: { text: "A volte, nel Registro, una pagina si schiarisce da sola, come se un nome stesse svanendo. Ho paura che un giorno qualcuno si cancelli e io non ricordi nemmeno chi era. Una receptionist che dimentica è solo una signora con una penna.", emoji: "🌙", diary: "Lola ha rivelato la sua Paura: le pagine del Registro che si cancellano." },
+          talento: { text: "Capisco chi siete dalla stretta della penna al check-in. Chi scrive “sono solo di passaggio” la stringe fortissimo. Quasi tutti. Sempre. Annoto.", emoji: "⭐", diary: "Lola ha rivelato il suo Talento: leggere le persone dalla stretta della penna." },
+          relazioni: { text: "Pino aspetta da vent'anni e io gli tengo il divano: stessa luce, stesso cuscino. Max suona forte perché ha paura del silenzio, e io faccio finta di non accorgermene. Annoto. E voglio bene.", emoji: "💕", diary: "Lola ha rivelato le sue Relazioni: Pino e Max." },
+          segreto: { text: "Il Registro non elenca chi arriva: elenca chi è aspettato. Ogni nome lo scrive il pensiero di qualcuno. Il tuo c'era già, io ho solo girato pagina. E il Miraggio ha il mio battito: quando sfarfalla, mi tremano le mani.", emoji: "🌑", diary: "Lola ha rivelato il suo frammento del Segreto: il Registro elenca chi è aspettato." }
         },
         pino: {
-          sogno: { text: "Voglio che il lobby diventi il cuore pulsante dell'hotel, dove la musica e le persone si fondono in un'unica melodia.", emoji: "🌟", diary: "Pino ha svelato il suo Sogno: un lobby come centro musicale." },
-          paura: { text: "Ho paura che la valigia che aspettavo non arrivi mai. È arrivata vuota la prima volta... non succederà di nuovo.", emoji: "🌙", diary: "Pino ha rivelato la sua Paura: la valigia che non arriva." },
-          talento: { text: "Posso cucinare 47 piatti diversi con solo 3 ingredienti base. La cucina è come la musica: bastano poche note per creare un capolavoro.", emoji: "⭐", diary: "Pino ha rivelato il suo Talento: cucinare con pochi ingredienti." },
-          relazioni: { text: "Sergio è il cuoco che mi ha insegnato tutto. Lola mi tiene compagnia nelle lunghe notti al desk.", emoji: "💕", diary: "Pino ha rivelato le sue Relazioni: Sergio e Lola." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Pino ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Vorrei che arrivasse la valigia, aprirla e trovarci dentro un viaggio. Anche piccolo. Anche solo fino a Rimini. Eh.", emoji: "🌟", diary: "Pino ha svelato il suo Sogno: aprire la valigia e trovarci un viaggio." },
+          paura: { text: "Ho paura che la valigia arrivi e sia vuota. Peggio: che arrivi piena e io non abbia il coraggio di aprirla. Eh.", emoji: "🌙", diary: "Pino ha rivelato la sua Paura: aprire la valigia." },
+          talento: { text: "So aspettare. È un talento, ci vogliono muscoli. Ho il record di attesa del Miraggio, vent'anni, e non ho mai chiesto il rimborso.", emoji: "⭐", diary: "Pino ha rivelato il suo Talento: saper aspettare." },
+          relazioni: { text: "Lola mi tiene il divano. Ugo e io siamo fratelli di panchina: lui dorme, io aspetto. Se ci pensi è la stessa cosa, fatta con meno ansia. Eh.", emoji: "💕", diary: "Pino ha rivelato le sue Relazioni: Lola e Ugo." },
+          segreto: { text: "Dentro la valigia c'è la Pianta del Miraggio. L'ho disegnata io a otto anni, sul retro di un biglietto d'autobus, immaginando un albergo dove arrivasse un amico che mi capiva. L'albergo è nato. L'amico, pare, sei tu. Dire che aspettavo una valigia era più facile.", emoji: "🌑", diary: "Pino ha rivelato il suo frammento del Segreto: il Miraggio nasce da un suo disegno di bambino." }
         },
         leo: {
-          sogno: { text: "Sogno di comporre una sinfonia che faccia piangere chi la ascolta. Non di gioia, non di dolore... di verità.", emoji: "🌟", diary: "Leo ha svelato il suo Sogno: una sinfonia della verità." },
-          paura: { text: "Ho paura di perdere l'udito. Senza musica, sono solo un uomo nel silenzio. Il silenzio è il mio nemico.", emoji: "🌙", diary: "Leo ha rivelato la sua Paura: perdere l'udito." },
-          talento: { text: "Posso identificare qualsiasi strumento dal primo accordo. Ho le orecchie assolute... e un'anima che vibra.", emoji: "⭐", diary: "Leo ha rivelato il suo Talento: orecchie assolute." },
-          relazioni: { text: "Guest2 è la mia fonte d'ispirazione. Quando suona, il gioco diventa magia.", emoji: "💕", diary: "Leo ha rivelato le sue Relazioni: Guest2 è la sua musa." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Leo ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Voglio finire il mio gioco: un'avventura dove ogni livello è una stanza del Miraggio. Mi manca solo l'ultimo livello. Nel codice c'è scritto “TODO: boss finale”.", emoji: "🌟", diary: "Leo ha svelato il suo Sogno: finire il gioco sul Miraggio." },
+          paura: { text: "Ho paura del game over vero, quello senza “riprova”. Quando spengono i cabinati c'è un secondo di schermo nero... e io, in quel secondo, non ho più nessun livello da giocare.", emoji: "🌙", diary: "Leo ha rivelato la sua Paura: il game over senza “riprova”." },
+          talento: { text: "Leggo i pattern: nemici, ospiti, persone. Dopo tre mosse so cosa farai. Con te ho sbagliato quattro volte. Segno di ottimo design.", emoji: "⭐", diary: "Leo ha rivelato il suo Talento: leggere i pattern." },
+          relazioni: { text: "Bibi è il mio boss secondario preferito: ogni giorno prova a battere il mio record e ogni giorno giura di averlo già battuto. Tino invece bara a Whack-a-Tino. Da gabbiano.", emoji: "💕", diary: "Leo ha rivelato le sue Relazioni: Bibi e Tino." },
+          segreto: { text: "Il gioco che sviluppo è la mappa del Miraggio: stanza per stanza, bug compresi. L'ultimo livello non riesco a disegnarlo: ci sarebbe solo la porta d'uscita, e qui nessuno ha mai voluto uscire. Finché non sei arrivato tu.", emoji: "🌑", diary: "Leo ha rivelato il suo frammento del Segreto: il suo gioco è la mappa del Miraggio." }
         },
         guest2: {
-          sogno: { text: "Voglio che la sala giochi diventi un luogo dove i bambini dimenticano il tempo e trovano solo gioia pura.", emoji: "🌟", diary: "Guest2 ha svelato il suo Sogno: una sala giochi senza tempo." },
-          paura: { text: "Ho paura di essere dimenticato. Se nessuno mi ricorda, esisto davvero? La memoria è fragile come un giocattolo rotto.", emoji: "🌙", diary: "Guest2 ha rivelato la sua Paura: essere dimenticato." },
-          talento: { text: "So costruire labirinti con i tavoli da biliardo. Nessuno è mai riuscito a trovare l'uscita... e nessuno ha mai smesso di provare.", emoji: "⭐", diary: "Guest2 ha rivelato il suo Talento: costruire labirinti." },
-          relazioni: { text: "Leo mi ispira con la sua musica. Max conosce tutti i segreti del locale. Siamo una squadra.", emoji: "💕", diary: "Guest2 ha rivelato le sue Relazioni: Leo e Max." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Guest2 ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Voglio un teatro tutto mio, con un sipario che fa “fwoosh” e un pubblico che resta fino ai titoli di coda. Anche se i titoli di coda sono il mio nome ripetuto quaranta volte.", emoji: "🌟", diary: "Bibi ha svelato il suo Sogno: un teatro tutto suo." },
+          paura: { text: "Ho paura che a un certo punto smettano di guardarmi. Non di ridere: di guardarmi. Meglio uno sguardo confuso che nessuno sguardo. Per questo li colleziono.", emoji: "🌙", diary: "Bibi ha rivelato la sua Paura: che smettano di guardarla." },
+          talento: { text: "So rendere epico qualsiasi gesto. Sedermi, sbadigliare, cercare le chiavi: se lo faccio io, parte la colonna sonora. Sipario!", emoji: "⭐", diary: "Bibi ha rivelato il suo Talento: rendere epico ogni gesto." },
+          relazioni: { text: "Leo finge di essere il mio rivale ed è il mio primo spettatore. Max mi manda sempre il jingle giusto all'ingresso. Sono circondata da gente che mi guarda. Ecco, ora piango. Sipario.", emoji: "💕", diary: "Bibi ha rivelato le sue Relazioni: Leo e Max." },
+          segreto: { text: "Il mio vero record non sono le 47 emote: è che qui, ogni volta che qualcuno ride con me, una crepa del Miraggio si richiude. Le risate condivise sono la malta delle pareti. Io sono, ufficialmente, un cantiere molto rumoroso.", emoji: "🌑", diary: "Bibi ha rivelato il suo frammento del Segreto: le risate condivise tengono su l'hotel." }
         },
         rigo: {
-          sogno: { text: "Voglio che la piscina diventi un'oasi di pace, dove ogni onda porta con sé un sogno.", emoji: "🌟", diary: "Rigo ha svelato il suo Sogno: una piscina come oasi." },
-          paura: { text: "Ho paura dell'acqua profonda. Non dell'acqua in sé... ma di ciò che si nasconde sotto la superficie.", emoji: "🌙", diary: "Rigo ha rivelato la sua Paura: l'acqua profonda." },
-          talento: { text: "Posso nuotare sott'acqua per 10 minuti senza respirare. I polmoni di un nuotatore sono un mistero.", emoji: "⭐", diary: "Rigo ha rivelato il suo Talento: apnea record." },
-          relazioni: { text: "Stella mi ha insegnato a nuotare all'alba. Nina conosce i segreti del giardino.", emoji: "💕", diary: "Rigo ha rivelato le sue Relazioni: Stella e Nina." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Rigo ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Vorrei che la piscina fosse un posto dove nessuno ha paura di tuffarsi. Né del primo tuffo, né del secondo dopo una figuraccia.", emoji: "🌟", diary: "Rigo ha svelato il suo Sogno: una piscina senza paura del tuffo." },
+          paura: { text: "Ho paura del fondo. Non dell'acqua: del fondo. C'è un punto in cui l'azzurro diventa un'altra cosa. Regola n.1 del bagnino: non guardare mai troppo quel punto.", emoji: "🌙", diary: "Rigo ha rivelato la sua Paura: il fondo della piscina." },
+          talento: { text: "Trattengo il fiato dieci minuti, ma solo quando ho ragione. Quando sbaglio, quaranta secondi. È una media onesta. Fischio!", emoji: "⭐", diary: "Rigo ha rivelato il suo Talento: apnea (solo quando ha ragione)." },
+          relazioni: { text: "Stella mi ha insegnato a nuotare all'alba, quando la piscina è vuota e nessuno ride. Nina mi regala la menta per l'acqua e non me l'ha mai chiesta indietro. Questa è amicizia. Regola n.2.", emoji: "💕", diary: "Rigo ha rivelato le sue Relazioni: Stella e Nina." },
+          segreto: { text: "Sotto la piscina non c'è il fondo: c'è una porta. Dall'altra parte ci sono altri Miraggi, versioni dell'hotel che non abbiamo vissuto. Non ho paura dell'acqua profonda: ho paura che qualcuno ci passi e torni diverso, ma con lo stesso sorriso.", emoji: "🌑", diary: "Rigo ha rivelato il suo frammento del Segreto: sotto la piscina c'è una porta verso altri Miraggi." }
         },
         max: {
-          sogno: { text: "Sogno di trasformare la discoteca in un luogo dove il tempo si ferma e ogni battito è un ricordo eterno.", emoji: "🌟", diary: "Max ha svelato il suo Sogno: una discoteca senza tempo." },
-          paura: { text: "Ho paura del silenzio assoluto. Senza basso, senza ritmo, senza folla... la discoteca è solo una stanza vuota.", emoji: "🌙", diary: "Max ha rivelato la sua Paura: il silenzio della discoteca." },
-          talento: { text: "Posso mixare due canzoni apparentemente impossibili. Il segreto? Ascoltare ciò che gli altri non sentono.", emoji: "⭐", diary: "Max ha rivelato il suo Talento: mixare suoni impossibili." },
-          relazioni: { text: "Lola conosce i segreti del hotel. Guest2 è la mia musa. Il Bar è il nostro cuore pulsante.", emoji: "💕", diary: "Max ha rivelato le sue Relazioni: Lola, Guest2, e il Bar." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Max ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Vorrei una canzone lunga esattamente come una notte d'estate: quando finisce, ti accorgi che è già mattina e nessuno ha guardato l'ora.", emoji: "🌟", diary: "Max ha svelato il suo Sogno: una canzone lunga una notte d'estate." },
+          paura: { text: "Ho paura del silenzio. Non di quello bello: di quello dopo l'ultima canzone, con le luci accese e le sedie in mezzo alla pista. Quando qui c'è silenzio, il Miraggio sembra “chiuso”.", emoji: "🌙", diary: "Max ha rivelato la sua Paura: il silenzio dopo l'ultima canzone." },
+          talento: { text: "Faccio incontrare due canzoni che non dovrebbero conoscersi. Ci vogliono orecchio e un po' di cattiva educazione. Drop!", emoji: "⭐", diary: "Max ha rivelato il suo Talento: far incontrare canzoni impossibili." },
+          relazioni: { text: "Gigi mi manda su il drink prima che io lo chieda. Bibi entra col jingle che le ho fatto: quattordici secondi, due unicorni, un pianoforte. Lola finge di lamentarsi del volume: significa che le piaccio.", emoji: "💕", diary: "Max ha rivelato le sue Relazioni: Gigi, Bibi e Lola." },
+          segreto: { text: "Il tasto dei confetti non è un effetto: è l'interruttore del Miraggio. Finché c'è musica, l'hotel resta acceso. Se per una notte mi azzittissi, le stanze si spegnerebbero una a una. Ecco perché non prendo mai ferie.", emoji: "🌑", diary: "Max ha rivelato il suo frammento del Segreto: la musica tiene acceso il Miraggio." }
         },
         nina: {
-          sogno: { text: "Voglio che il giardino fiorisca in un luogo dove la natura e l'amore si baciano sotto le stelle.", emoji: "🌟", diary: "Nina ha svelato il suo Sogno: un giardino sotto le stelle." },
-          paura: { text: "Ho paura che le piante non mi parlino più. Cresciamo insieme da così tanto tempo... il silenzio è un tradimento.", emoji: "🌙", diary: "Nina ha rivelato la sua Paura: le piante che smettono di parlare." },
-          talento: { text: "So far crescere fiori in qualsiasi terreno. Persino sul cemento. La vita trova un modo, sempre.", emoji: "⭐", diary: "Nina ha rivelato il suo Talento: far crescere fiori ovunque." },
-          relazioni: { text: "Rigo mi ha insegnato a nuotare all'alba. Guest1 è il mio compagno nel giardino segreto.", emoji: "💕", diary: "Nina ha rivelato le sue Relazioni: Rigo e Guest1." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Nina ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Voglio un giardino dove ci sia un abbraccio a ogni angolo: una panchina-abbraccio, un'aiuola-abbraccio, un cespuglio-abbraccio (il cespuglio è timido, ma ci lavoriamo).", emoji: "🌟", diary: "Nina ha svelato il suo Sogno: un giardino con un abbraccio a ogni angolo." },
+          paura: { text: "Ho paura che un giorno le piante smettano di rispondermi. Sono nove anni che parlo e ascoltano. Se un mattino tacessero, sentirei il silenzio più rumoroso del mondo.", emoji: "🌙", diary: "Nina ha rivelato la sua Paura: le piante che smettono di rispondere." },
+          talento: { text: "Faccio fiorire cose dove non dovrebbero: davanti al cemento, in un vaso crepato, perfino in una giornata storta. Basta un po' d'acqua e nessuna fretta.", emoji: "⭐", diary: "Nina ha rivelato il suo Talento: far fiorire tutto, perfino le giornate storte." },
+          relazioni: { text: "Ugo dorme sotto il mio albero preferito e il giardino lo sa: quando russa, cresce più veloce. Rigo mi porta l'acqua dalla piscina e finge di essere in servizio.", emoji: "💕", diary: "Nina ha rivelato le sue Relazioni: Ugo e Rigo." },
+          segreto: { text: "Mario non è né un fiore né un pomodoro: è un orecchio. Le piante non mi rispondevano, ripetevano i sogni di Ugo. Il giardino cresce coi suoi sogni, e finché lui dorme le radici tengono il Miraggio attaccato al mondo.", emoji: "🌑", diary: "Nina ha rivelato il suo frammento del Segreto: il giardino cresce coi sogni di Ugo." }
         },
         guest1: {
-          sogno: { text: "Voglio che il giardino sia un luogo dove i segreti si seppelliscono e le storie crescono come rose.", emoji: "🌟", diary: "Guest1 ha svelato il suo Sogno: un giardino di segreti." },
-          paura: { text: "Ho paura di essere sepolto vivo nel giardino. Le radici sono forti, e il terreno non perdona.", emoji: "🌙", diary: "Guest1 ha rivelato la sua Paura: essere sepolto nel giardino." },
-          talento: { text: "So trovare il percorso nascosto nel giardino in meno di un minuto. La natura mi ha dato la mappa.", emoji: "⭐", diary: "Guest1 ha rivelato il suo Talento: trovare percorsi nascosti." },
-          relazioni: { text: "Nina è la guardiana del giardino. Ugo è il mio compagno silenzioso. Siamo una squadra.", emoji: "💕", diary: "Guest1 ha rivelato le sue Relazioni: Nina e Ugo." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Guest1 ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Sogno... zzz... una porta. Di legno, con un numero civico, in una via vera con un fornaio all'angolo. E sopra c'è scritto Miraggio. Poi mi sveglio. Poi la sogno di nuovo.", emoji: "🌟", diary: "Ugo ha svelato il suo Sogno: una porta con un numero civico." },
+          paura: { text: "Ho paura di svegliarmi e scoprire che il giardino non c'è. Che sia stato tutto un sogno. È un incubo con le margherite: bruttissimo. ...zzz.", emoji: "🌙", diary: "Ugo ha rivelato la sua Paura: svegliarsi senza il giardino." },
+          talento: { text: "Dormo con intenzione. Non è pigrizia, è un lavoro a tempo pieno. Ho vinto un concorso di sonno e il premio era un pisolino: l'ho onorato.", emoji: "⭐", diary: "Ugo ha rivelato il suo Talento: dormire con intenzione." },
+          relazioni: { text: "Nina mi mette un cuscino nuovo a ogni stagione e dice che è per le piante. Pino viene a sedersi accanto a me e non dice niente. È il miglior club del mondo: si entra in silenzio.", emoji: "💕", diary: "Ugo ha rivelato le sue Relazioni: Nina e Pino." },
+          segreto: { text: "Dormo per tenere fermo il giardino: le radici si agganciano ai miei sogni e il Miraggio resta qui. Il sogno è sempre quello: una porta con un numero civico, in una via vera. Se il Miraggio diventasse reale, potrei fare una pausa. Ma non dirlo a Nina: si offenderebbe per Mario.", emoji: "🌑", diary: "Ugo ha rivelato il suo frammento del Segreto: il suo sonno ancora il giardino." }
         },
         gigi: {
-          sogno: { text: "Voglio che il bar sia il luogo dove ogni bevanda racconta una storia e ogni brindisi è un nuovo inizio.", emoji: "🌟", diary: "Gigi ha svelato il suo Sogno: un bar che racconta storie." },
-          paura: { text: "Ho paura di rimanere senza spiriti. Un bar senza bevande è come un cuore senza sangue.", emoji: "🌙", diary: "Gigi ha rivelato la sua Paura: rimanere senza spiriti." },
-          talento: { text: "So creare cocktail che cambiano colore al primo sorso. È chimica, è arte, è magia in un bicchiere.", emoji: "⭐", diary: "Gigi ha rivelato il suo Talento: cocktail mutaforma." },
-          relazioni: { text: "Max conosce i segreti della discoteca. Il Terrazza è dove si scambiano le notizie.", emoji: "💕", diary: "Gigi ha rivelato le sue Relazioni: Max e il Terrazza." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Gigi ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Un bar dove ogni bicchiere ha una storia e chi lo beve se la porta a casa. Il menù sarebbe un libro. Il conto, un racconto.", emoji: "🌟", diary: "Gigi ha svelato il suo Sogno: un bar dove ogni bicchiere ha una storia." },
+          paura: { text: "Ho paura che il bancone smetta di ascoltare. Il bancone ascolta, sai? Se un giorno servissi bicchieri senza storie, quel giorno chiudo. Cioè: spengo il neon e piango nelle olive.", emoji: "🌙", diary: "Gigi ha rivelato la sua Paura: che il bancone smetta di ascoltare." },
+          talento: { text: "Capisco da come entri cosa ti serve: uno Spritz, un abbraccio o una patatina in silenzio. Il drink arriva prima che tu parli. Spritzettino?", emoji: "⭐", diary: "Gigi ha rivelato il suo Talento: capire cosa serve prima che lo si chieda." },
+          relazioni: { text: "Max è il mio fornitore ufficiale di ritmo, io il suo fornitore ufficiale di ghiaccio. Sergio dice che gli rubo le olive: io le prendo in prestito, a tempo indeterminato.", emoji: "💕", diary: "Gigi ha rivelato le sue Relazioni: Max e Sergio." },
+          segreto: { text: "Lo Spritz del Miraggio non ha ricetta: sa di quello che ti manca. Il bancone raccoglie ogni storia raccontata davanti a un bicchiere e la manda in cucina, dove Sergio la trasforma nel sapore dell'hotel. Io servo, ma sono un postino di racconti.", emoji: "🌑", diary: "Gigi ha rivelato il suo frammento del Segreto: il bancone raccoglie le storie e le passa alla cucina." }
         },
         stella: {
-          sogno: { text: "Voglio che la terrazza sia il luogo dove il cielo e la terra si abbracciano, e ogni tramonto è un nuovo capitolo.", emoji: "🌟", diary: "Stella ha svelato il suo Sogno: una terrazza tra cielo e terra." },
-          paura: { text: "Ho paura di perdere l'equilibrio. La terrazza è alta, e il vento non perdona chi sbaglia passo.", emoji: "🌙", diary: "Stella ha rivelato la sua Paura: perdere l'equilibrio." },
-          talento: { text: "Posso camminare sul filo senza cadere. L'equilibrio non è un talento... è una filosofia di vita.", emoji: "⭐", diary: "Stella ha rivelato il suo Talento: camminare sul filo." },
-          relazioni: { text: "Rigo mi ha insegnato a nuotare. Tino conosce i segreti della terrazza.", emoji: "💕", diary: "Stella ha rivelato le sue Relazioni: Rigo e Tino." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Stella ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Vorrei dare un nome a ogni stella visibile da qui e raccontare a ognuna una storia diversa. Ne mancano quattro miliardi. Procedo con calma.", emoji: "🌟", diary: "Stella ha svelato il suo Sogno: dare un nome e una storia a ogni stella." },
+          paura: { text: "Ho paura che una stella, un giorno, smetta di rispondermi. Una in particolare: l'ho chiamata Caffè perché mi tiene sveglia. Se si spegne, non so più dove guardare.", emoji: "🌙", diary: "Stella ha rivelato la sua Paura: che la stella Caffè si spenga." },
+          talento: { text: "Cammino sul bordo della terrazza a occhi chiusi, perché so a memoria dov'è ogni stella. Talento inutile, ma elegante. Fascinante.", emoji: "⭐", diary: "Stella ha rivelato il suo Talento: orientarsi a occhi chiusi con le stelle." },
+          relazioni: { text: "Rigo è l'unico allievo che ha imparato la rana a trent'anni: ne vado fiera e non lo ammetterò mai. Tino mi porta notizie e patatine. Le notizie sono quasi sempre inventate.", emoji: "💕", diary: "Stella ha rivelato le sue Relazioni: Rigo e Tino." },
+          segreto: { text: "La stella “Caffè” non è una stella: è il faro del Miraggio. La sua luce guida fin qui chi si è perso. Si sta affievolendo perché io ho smesso di raccontarle chi è arrivato. Avevo paura di scoprire quanti ne ha salvati.", emoji: "🌑", diary: "Stella ha rivelato il suo frammento del Segreto: la stella Caffè è il faro del Miraggio." }
         },
         tino: {
-          sogno: { text: "Voglio che ogni volo di Tino lasci una scia di vapore dorato nel cielo della terrazza, come un segno che il cielo e il mare si abbracciano.", emoji: "🌟", diary: "Tino ha svelato il suo Sogno: un volo di vapore dorato tra cielo e mare." },
-          paura: { text: "Ho paura di essere solo sulla terrazza. Il vento è freddo, e le stelle non rispondono.", emoji: "🌙", diary: "Tino ha rivelato la sua Paura: essere solo sulla terrazza." },
-          talento: { text: "So prevedere il tempo guardando le nuvole. Il cielo è la mia bussola, e il vento è il mio messaggio.", emoji: "⭐", diary: "Tino ha rivelato il suo Talento: prevedere il tempo dalle nuvole." },
-          relazioni: { text: "Stella è la mia compagna sulla terrazza. Max conosce i segreti della discoteca.", emoji: "💕", diary: "Tino ha rivelato le sue Relazioni: Stella e Max." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Tino ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Un giorno un gabbiano capo avrà un monumento. In piazza. Con patatine di bronzo. Io sono pronto a posare. Squaw.", emoji: "🌟", diary: "Tino ha svelato il suo Sogno: un monumento con patatine di bronzo." },
+          paura: { text: "Squaw... ho paura che la terrazza si svuoti. Un gabbiano capo senza nessuno da controllare è solo un gabbiano con un cappellino.", emoji: "🌙", diary: "Tino ha rivelato la sua Paura: restare senza nessuno da controllare." },
+          talento: { text: "Prevedo il tempo guardando le nuvole e prevedo i guai guardando Leo. Il secondo metodo è più preciso.", emoji: "⭐", diary: "Tino ha rivelato il suo Talento: prevedere il tempo (e i guai)." },
+          relazioni: { text: "Stella mi lascia il posto migliore sulla ringhiera e io le porto notizie. Sergio dice che rubo le patatine: io le ispeziono. Con Leo ho un contenzioso aperto su Whack-a-Tino.", emoji: "💕", diary: "Tino ha rivelato le sue Relazioni: Stella, Sergio e Leo." },
+          segreto: { text: "Il Professore dei misteri sono io. Li ho inventati per far parlare la gente: chi cerca indizi racconta storie, e le storie tengono su il tetto. Sono il manutentore dei misteri e, ovviamente, il sospettato numero uno. Squaw.", emoji: "🌑", diary: "Tino ha rivelato il suo frammento del Segreto: è lui a inventare i misteri per far raccontare storie." }
         },
         sergio: {
-          sogno: { text: "Voglio che la cucina sia il cuore dell'hotel, dove ogni piatto è un abbraccio e ogni aroma è un ricordo.", emoji: "🌟", diary: "Sergio ha svelato il suo Sogno: una cucina come cuore." },
-          paura: { text: "Ho paura di perdere la mia ricetta segreta. È l'unica cosa che mi definisce. Senza di essa, sono nulla.", emoji: "🌙", diary: "Sergio ha rivelato la sua Paura: perdere la ricetta segreta." },
-          talento: { text: "Posso assaggiare un piatto e ricostruire la ricetta completa. Il gusto è linguaggio, e io ne sono fluentemente parlante.", emoji: "⭐", diary: "Sergio ha rivelato il suo Talento: ricostruire ricette dal gusto." },
-          relazioni: { text: "Pino è il mio ragazzo al desk. Lola conosce i volti di tutti. La cucina è il nostro regno.", emoji: "💕", diary: "Sergio ha rivelato le sue Relazioni: Pino e Lola." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Sergio ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Una tavola lunga come il corridoio, con tutti seduti e nessuno che guarda il telefono, perché la pasta si fredda.", emoji: "🌟", diary: "Sergio ha svelato il suo Sogno: una tavola lunga quanto il corridoio." },
+          paura: { text: "Ho paura di dimenticare il sapore della cucina di mia nonna. Il profumo ce l'ho, il nome del piatto ce l'ho, ma il sapore, quando lo cerco, scappa. Mamma mia, che paura.", emoji: "🌙", diary: "Sergio ha rivelato la sua Paura: dimenticare il sapore della nonna." },
+          talento: { text: "Assaggio e ricostruisco la ricetta. Anche la tua, se ne hai una nascosta in un ricordo. Dammi un boccone di quel giorno e ti dico cosa c'era dentro.", emoji: "⭐", diary: "Sergio ha rivelato il suo Talento: ricostruire una ricetta dal sapore." },
+          relazioni: { text: "Gigi mi ruba le olive, ed è per questo che gli voglio bene. Tino ruba le patatine, ed è per questo che lo caccio. Pino mangia tutto in silenzio, come un monaco: il miglior cliente.", emoji: "💕", diary: "Sergio ha rivelato le sue Relazioni: Gigi, Tino e Pino." },
+          segreto: { text: "La ricetta di mia nonna non ha ingredienti: ha una persona seduta davanti al piatto. Il gusto di casa non sta nella pentola, sta in chi mangia. Per questo la salsa segreta finisce sempre: la rifaccio per ognuno. Il Miraggio ha il sapore di chi lo abita.", emoji: "🌑", diary: "Sergio ha rivelato il suo frammento del Segreto: il sapore di casa è in chi mangia." }
         },
         ombra: {
-          sogno: { text: "Sogno di portare la luce dove c'è solo ombra. La Società Segreta è solo l'inizio. Il vero potere è nella conoscenza.", emoji: "🌟", diary: "Ombra ha svelato il suo Sogno: portare luce nell'ombra." },
-          paura: { text: "Ho paura che la Società Segreta sia l'unico luogo dove sono accettato. Se scompare l'ombra, chi sono?", emoji: "🌙", diary: "Ombra ha rivelato la sua Paura: essere accettato solo nell'ombra." },
-          talento: { text: "So aprire ogni serratura, decifrare ogni codice, trovare ogni percorso nascosto. L'ombra mi ha dato occhi per vedere ciò che è invisibile.", emoji: "⭐", diary: "Ombra ha rivelato il suo Talento: aprire ogni serratura." },
-          relazioni: { text: "Veil è la mia guardiana del mercato. Erica è la mia agente d'intelligence. Insieme, siamo invincibili.", emoji: "💕", diary: "Ombra ha rivelato le sue Relazioni: Veil e Erica." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Ombra ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Sogno di portare luce in un posto senza finestre. Sì, il Sotterraneo ha “atmosfera”, ma servirebbe almeno una lampada. Forse due. Una con il paralume.", emoji: "🌟", diary: "Ombra ha svelato il suo Sogno: una lampada con paralume per il Sotterraneo." },
+          paura: { text: "Temo che la Società sia l'unico posto dove sono accettato... Scusa, è uscito troppo drammatico. Lo ripeto più leggero: ho paura di restare solo.", emoji: "🌙", diary: "Ombra ha rivelato la sua Paura: restare solo." },
+          talento: { text: "So aprire ogni serratura e leggere ogni scritta nascosta. Il segreto è non cercare la chiave: cercare chi l'ha dimenticata.", emoji: "⭐", diary: "Ombra ha rivelato il suo Talento: aprire ogni serratura." },
+          relazioni: { text: "Veil gestisce il mercato e io fingo di non dover pagare. Erica scopre ogni cosa e io fingo di non essere sorpreso. È un lavoro di squadra basato sulla finzione.", emoji: "💕", diary: "Ombra ha rivelato le sue Relazioni: Veil ed Erica." },
+          segreto: { text: "La Società Segreta non è un complotto: è il sistema immunitario del Miraggio. Quando una verità rischia di far crollare l'hotel, la custodiamo al sicuro, nel Sotterraneo. Siamo tre ospiti che provarono ad andarsene e tornarono diversi. Teniamo l'Archivio dei Ritorni.", emoji: "🌑", diary: "Ombra ha rivelato il suo frammento del Segreto: la Società custodisce l'Archivio dei Ritorni." }
         },
         veil: {
-          sogno: { text: "Voglio che il mercato ombroso diventi un luogo dove chiunque trovi ciò che cerca, anche se non sapeva di cercarlo.", emoji: "🌟", diary: "Veil ha svelato il suo Sogno: un mercato per chi cerca ciò che non sa." },
-          paura: { text: "Ho paura di perdere il mio posto nel mercato. Senza il mercato ombroso, sono solo un\'ombra senza forma.", emoji: "🌙", diary: "Veil ha rivelato la sua Paura: perdere il mercato." },
-          talento: { text: "So valutare qualsiasi oggetto al primo sguardo. Il valore non è nel prezzo, ma nella storia che racconta.", emoji: "⭐", diary: "Veil ha rivelato il suo Talento: valutare oggetti istantaneamente." },
-          relazioni: { text: "Ombra è il leader. Erica è la mia agente. Il mercato è il nostro cuore.", emoji: "💕", diary: "Veil ha rivelato le sue Relazioni: Ombra e Erica." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Veil ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Un mercato dove ognuno trovi ciò che cerca anche se non sapeva di cercarlo. E dove nessuno paghi più del dovuto. Per un mercante è quasi una bestemmia.", emoji: "🌟", diary: "Veil ha svelato il suo Sogno: un mercato dove tutti trovano ciò che non sapevano di cercare." },
+          paura: { text: "Ho paura di scoprire che il mio prezzo più alto sono io. Tutti hanno qualcuno che li valuta; io ho solo la mia bilancia. Affare chiuso. Anzi no.", emoji: "🌙", diary: "Veil ha rivelato la sua Paura: di non avere nessuno che la valuti." },
+          talento: { text: "Stimo ogni oggetto al primo sguardo: valore, storia e quanto verrà rimpianto. Su di te, però, la bilancia ha fatto un rumore strano.", emoji: "⭐", diary: "Veil ha rivelato il suo Talento: stimare qualsiasi oggetto al primo sguardo." },
+          relazioni: { text: "Ombra è il capo, ma contratta come un bambino coi biscotti. Erica mi porta informazioni e io le restituisco il resto. Lola mi fa lo sconto sul Registro, perché sa.", emoji: "💕", diary: "Veil ha rivelato le sue Relazioni: Ombra, Erica e Lola." },
+          segreto: { text: "Il mercato non vende niente: scambia. Ogni Chiave Oscura è un segreto affidato a me da chi non voleva portarselo dietro. Ne custodisco migliaia. Il mio è il più piccolo: ero un ospite che se ne andò e tornò con un pezzo in meno. Qui lo cerco ancora.", emoji: "🌑", diary: "Veil ha rivelato il suo frammento del Segreto: il mercato custodisce i segreti degli altri." }
         },
         erica: {
-          sogno: { text: "Voglio completare ogni missione della Società Segreta. Non per il potere, ma per la verità che cercavo da sempre.", emoji: "🌟", diary: "Erica ha svelato il suo Sogno: completare ogni missione per la verità." },
-          paura: { text: "Ho paura di fallire una missione. Un errore nella Società Segreta non è perdonato. È pericoloso.", emoji: "🌙", diary: "Erica ha rivelato la sua Paura: fallire una missione." },
-          talento: { text: "So infiltrarmi ovunque, trovare informazioni dove non sembrano esistere. La mia mente è la mia arma più potente.", emoji: "⭐", diary: "Erica ha rivelato il suo Talento: infiltrarsi ovunque." },
-          relazioni: { text: "Ombra è il mio leader. Veil è la mia mentore. La Società è la mia famiglia.", emoji: "💕", diary: "Erica ha rivelato le sue Relazioni: Ombra e Veil." },
-          segreto: { text: "Il Miraggio è un portale. Le stanze si collegano a vite diverse. Ogni ospite che parte... non torna mai nello stesso modo.", emoji: "🌑", diary: "Erica ha rivelato il Segreto dell'Hotel: il Miraggio è un portale." }
+          sogno: { text: "Chiudere l'ultimo fascicolo. Non per la gloria: per poter dire una volta, ad alta voce, “tutto torna”.", emoji: "🌟", diary: "Erica ha svelato il suo Sogno: chiudere l'ultimo fascicolo." },
+          paura: { text: "Fallire una missione. Non per la punizione: per le facce di chi contava su di me. Quelle me le ricordo tutte.", emoji: "🌙", diary: "Erica ha rivelato la sua Paura: deludere chi conta su di lei." },
+          talento: { text: "Entro ovunque, anche in una conversazione già iniziata. Tutti pensano sia magia: è buona educazione e un paio di scarpe silenziose.", emoji: "⭐", diary: "Erica ha rivelato il suo Talento: infiltrarsi ovunque." },
+          relazioni: { text: "Ombra mi ha dato un nome in codice e un caffè. Veil mi insegna a valutare le persone: con te ho smesso di applicarlo. Rapporto: non funziona.", emoji: "💕", diary: "Erica ha rivelato le sue Relazioni: Ombra e Veil." },
+          segreto: { text: "La mappa porta al piano meno uno del Registro: le fondamenta del Miraggio. Lì c'è la prima stanza dell'hotel, quella dove Pino bambino ha disegnato la porta. Io fui la prima ospite a crederci. Rapporto chiuso: la porta si apre solo da fuori.", emoji: "🌑", diary: "Erica ha rivelato il suo frammento del Segreto: le fondamenta del Miraggio sono la prima stanza." }
         }
       },
 
-      // NPC Connections — inter-NPC relationships
+      // NPC Connections — inter-NPC relationships (grafo: un anello di amicizie con due rami)
       npcConnections: {
-        lola:  { connectedTo: ['pino', 'max'], hint: "Lola e Pino condividono il segreto della valigia. Max conosce ogni segreto della discoteca." },
-        pino:  { connectedTo: ['lola', 'sergio'], hint: "Pino e Sergio sono il duo della cucina e del desk. Lola è il loro punto d'incontro." },
-        leo:   { connectedTo: ['guest2', 'max'], hint: "La musica di Leo risuona nella discoteca di Max. Guest2 è la sua musa." },
-        guest2:{ connectedTo: ['leo', 'max'], hint: "Guest2 e Leo creano magia insieme. Max è il re del locale." },
-        rigo:  { connectedTo: ['stella', 'nina'], hint: "Rigo nuota all'alba con Stella. Nina conosce i segreti del giardino." },
-        max:   { connectedTo: ['lola', 'guest2'], hint: "Max conosce i segreti di tutti. Lola e Guest2 sono i suoi informatori." },
-        nina:  { connectedTo: ['rigo', 'guest1'], hint: "Nina e Rigo crescono insieme nel giardino. Guest1 è il suo compagno segreto." },
-        guest1:{ connectedTo: ['nina', 'guest1'], hint: "Guest1 e Nina custodiscono il giardino. Ugo è il silenzioso compagno." },
-        gigi:  { connectedTo: ['max', 'stella'], hint: "Gigi serve il Bar, Max conosce la discoteca. Stella è la voce della terrazza." },
-        stella:{ connectedTo: ['rigo', 'tino'], hint: "Stella e Tino sono la coppia della terrazza. Rigo le ha insegnato a nuotare." },
-        tino:  { connectedTo: ['stella', 'max'], hint: "Tino prevede il tempo per Stella. Max conosce i segreti del locale." },
-        sergio:{ connectedTo: ['pino', 'lola'], hint: "Sergio e Pino sono inseparabili in cucina. Lola è il volto del desk." },
-        ombra: { connectedTo: ['veil', 'erica'], hint: "Ombra guida la Società. Veil e Erica sono le sue braccia destre." },
-        veil:  { connectedTo: ['ombra', 'erica'], hint: "Veil gestisce il mercato per Ombra. Erica è la sua agente." },
-        erica: { connectedTo: ['ombra', 'veil'], hint: "Erica serve la Società. Ombra è il suo leader, Veil la sua mentore." }
+        lola:  { connectedTo: ['pino', 'max'], hint: "Lola tiene il divano a Pino da vent'anni e sopporta il volume di Max perché, in fondo, le fa compagnia." },
+        pino:  { connectedTo: ['lola', 'guest1'], hint: "Pino aspetta, Ugo dorme: due modi diversi di non muoversi dal divano. Lola fa da arbitro." },
+        leo:   { connectedTo: ['guest2', 'tino'], hint: "Leo e Bibi si sfidano ogni giorno al record; Tino bara a Whack-a-Tino e Leo lo sa." },
+        guest2:{ connectedTo: ['leo', 'max'], hint: "Bibi entra sempre col jingle di Max e si fa sfidare da Leo: ha sempre il pubblico che sogna." },
+        rigo:  { connectedTo: ['nina', 'stella'], hint: "Nina porta la menta a Rigo; Stella gli ha insegnato a nuotare, all'alba, a rana." },
+        max:   { connectedTo: ['lola', 'gigi'], hint: "Max suona, Gigi serve ghiaccio a tempo di basso. Lola protesta sul volume, ma batte il piede." },
+        nina:  { connectedTo: ['guest1', 'rigo'], hint: "Nina mette cuscini sotto Ugo e riceve acqua da Rigo: il giardino è una piccola cooperativa." },
+        guest1:{ connectedTo: ['nina', 'pino'], hint: "Ugo e Pino si siedono insieme in silenzio: è il club più esclusivo dell'hotel." },
+        gigi:  { connectedTo: ['max', 'sergio'], hint: "Gigi ruba le olive a Sergio e porta il ghiaccio a Max: un commercio equo, più o meno." },
+        stella:{ connectedTo: ['rigo', 'tino'], hint: "Stella ha una ringhiera con due soci: Tino, che porta notizie, e Rigo, che porta il caffè." },
+        tino:  { connectedTo: ['stella', 'sergio'], hint: "Tino ispeziona le patatine di Sergio e le notizie di Stella: una carriera in due direzioni." },
+        sergio:{ connectedTo: ['gigi', 'tino'], hint: "Sergio caccia Tino e perdona Gigi, e non ammette di volere bene a nessuno dei due." },
+        ombra: { connectedTo: ['veil', 'erica'], hint: "Ombra guida la Società. Veil tiene il mercato, Erica le mappe: sono i tre che tornarono." },
+        veil:  { connectedTo: ['ombra', 'erica'], hint: "Veil scambia segreti per Ombra; Erica gli porta le informazioni e si prende il resto." },
+        erica: { connectedTo: ['ombra', 'veil'], hint: "Erica è la più giovane della Società: Ombra le ha dato un nome in codice, Veil la bilancia." }
       },
 
       // NPC Inter-Dialogue — what NPCs say about each other
       npcDialogue: {
-        lola_pino: "Lola sussurra: 'Pino, la valigia è tornata... stavolta con un messaggio.'",
-        pino_lola: "Pino risponde: 'Lola, hai visto i volti dei clienti? Ho paura di dimenticarli.'",
-        leo_guest2: "Leo dice: 'Guest2, la tua musica mi ispira ogni giorno. Senza di te, il gioco è solo silenzio.'",
-        guest2_leo: "Guest2 risponde: 'Leo, le tue note trasformano il gioco in magia. Sei il mio compositore.'",
-        max_lola: "Max dice: 'Lola, conosco ogni segreto della discoteca. Tu conosci l'hotel. Insieme siamo invincibili.'",
-        nina_guest1: "Nina dice: 'Guest1, le radici del giardino crescono con noi. Sei il mio compagno più fedele.'",
-        rigo_stella: "Rigo dice: 'Stella, mi hai insegnato a nuotare all'alba. L'acqua non ha segreti per te.'",
-        gigi_max: "Gigi dice: 'Max, il tuo ritmo riempie il Bar di vita. Sei il cuore pulsante di questo luogo.'",
-        ombra_veil: "Ombra dice: 'Veil, il mercato è il nostro regno. Senza di te, l'ombra non ha forma.'",
-        erica_ombra: "Erica dice: 'Ombra, ogni missione mi avvicina alla verità. Sei il mio faro nell'oscurità.'",
-        sergio_pino: "Sergio dice: 'Pino, la tua cucina è un capolavoro. Il desk e la cucina sono un solo cuore.'",
-        stella_tino: "Stella dice: 'Tino, il cielo è la nostra bussola. Insieme, la terrazza è il nostro regno.'"
+        lola_pino: "Lola a Pino: «Il divano è pronto, stessa luce, stesso cuscino. Se arriva la valigia ti avviso con un *ding*.» — Pino: «Eh.»",
+        lola_max: "Lola a Max: «Abbassa di due tacche.» Max: «Due tacche e un drop?» Lola: «…Una tacca e un drop. Annoto.»",
+        pino_guest1: "Pino a Ugo: «Dormi o aspetti?» Ugo: «…zzz… entrambe.» Pino: «Eh. Fratello.»",
+        leo_guest2: "Leo a Bibi: «Il mio record è ancora lì.» Bibi: «Il tuo record è un cartello, il mio è un'emozione. Sipario!»",
+        leo_tino: "Leo a Tino: «Hai di nuovo toccato il gabbiano d'oro?» Tino: «Io ispeziono. Squaw.»",
+        guest2_max: "Bibi a Max: «Il mio jingle, grazie.» Max: «Quattordici secondi, due unicorni, un pianoforte.» Bibi: «Drammatico. Perfetto.»",
+        nina_guest1: "Nina a Ugo: «Sotto la quercia, cuscino nuovo.» Ugo: «…zzz… grazie, Mario.» Nina: «Mario sono io? No, Mario è il fiore.»",
+        nina_rigo: "Nina a Rigo: «Menta fresca per l'acqua.» Rigo: «Fischio! Accettata. Regola n.2: la menta si rispetta.»",
+        rigo_stella: "Rigo a Stella: «Rana perfetta, stamattina.» Stella: «Ipotesi: stavi galleggiando.» Rigo: «…Galleggiando con stile.»",
+        stella_tino: "Stella a Tino: «Notizie?» Tino: «Squaw! Una cometa col gelato.» Stella: «Falsa. Ma la prendo.»",
+        tino_sergio: "Tino a Sergio: «Ispezione patatine.» Sergio: «Fuori dalla mia cucina!» Tino: «Squaw! Ne ho prese solo due.»",
+        sergio_gigi: "Sergio a Gigi: «Le mie olive.» Gigi: «Prestito a tempo indeterminato.» Sergio: «Mamma mia, quanta faccia tosta!»",
+        gigi_max: "Gigi a Max: «Il tuo ritmo riempie il Bar.» Max: «E il tuo ghiaccio tiene il tempo, Spritzettino.» Gigi: «Offre la casa… forse.»",
+        ombra_veil: "Ombra a Veil: «Il mercato?» Veil: «Aperto. Il tuo credito, meno.» Ombra: «…Annoto. Anzi, no, questo è il lavoro di Lola.»",
+        erica_ombra: "Erica a Ombra: «Rapporto: il Sotterraneo ha bisogno di una lampada.» Ombra: «…Ne parlavo giusto ieri. Con il paralume.»",
+        veil_erica: "Veil a Erica: «Valutazione: sei sottopagata.» Erica: «Rapporto: lo so. Affare?» Veil: «Affare. Con sconto del 3%.»"
       },
 
       // Room Builder Templates

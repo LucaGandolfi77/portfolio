@@ -1,4 +1,4 @@
-/* Service Worker — GPU Lab · WebGL Diagnostics (legacy flat URL) */
+/* Service Worker — WebGL Diagnostics — Tamagotchi (legacy flat URL) */
 const CACHE = 'webgl_diagnostics-legacy-v1';
 const ASSETS = ['./legacy-webgl_diagnostics.html', './legacy-webgl_diagnostics.webmanifest'];
 

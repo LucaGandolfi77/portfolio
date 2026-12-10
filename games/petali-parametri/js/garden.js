@@ -1,122 +1,235 @@
-/* Endless garden: procedural poems. Saves store ids and indices, so it follows the language. */
 window.Garden = (() => {
-  const { T, L } = window.I18n;
-  const SAVE_KEY = 'pp_garden_v2';
+  const SAVE_KEY = 'pp_garden_v1';
 
-  const RARITY = { comune: T('comune', 'common'), raro: T('raro', 'rare'), epico: T('epico', 'epic'), mitico: T('mitico', 'mythic') };
-  /* art = rendered sprite in assets/flower-<art>.webp */
-  const F = (art, it, en, rarity) => ({ art, name: T(it, en), rarity });
   const FLOWERS = [
-    F('sakura', 'Sakura', 'Sakura', 'comune'), F('daisy', 'Margherita', 'Daisy', 'comune'), F('tulip', 'Tulipano', 'Tulip', 'comune'), F('sunflower', 'Girasole', 'Sunflower', 'comune'),
-    F('rose', 'Rosa', 'Rose', 'raro'), F('lotus', 'Loto', 'Lotus', 'raro'),
-    F('moon', 'Fior di Luna', 'Moonflower', 'epico'),
-    F('crystal', 'Fiore di Cristallo', 'Crystal Bloom', 'mitico')
+    { emoji: '🌸', name: 'Sakura', rarity: 'comune', themes: ['amore','bellezza','primavera'] },
+    { emoji: '🌹', name: 'Rosa', rarity: 'comune', themes: ['amore','passione','dolore'] },
+    { emoji: '🌷', name: 'Tulipano', rarity: 'comune', themes: ['speranza','rinascita','purezza'] },
+    { emoji: '🌻', name: 'Girasole', rarity: 'comune', themes: ['luce','gioia','coraggio'] },
+    { emoji: '🌺', name: 'Ibisco', rarity: 'raro', themes: ['esoticità','mistero','calore'] },
+    { emoji: '🌼', name: 'Margherita', rarity: 'comune', themes: ['innocenza','semplicità','verità'] },
+    { emoji: '🪷', name: 'Loto', rarity: 'raro', themes: ['illuminazione','pace','meditazione'] },
+    { emoji: '💐', name: 'Mazzo', rarity: 'raro', themes: ['celegrazione','gratitudine','ricordo'] },
+    { emoji: '🌿', name: 'Foglia', rarity: 'comune', themes: ['natura','resilienza','crescita'] },
+    { emoji: '🍀', name: 'Trifoglio', rarity: 'raro', themes: ['fortuna','speranza','mistero'] },
+    { emoji: '🌾', name: 'Spiga', rarity: 'comune', themes: ['raccolto','abbondanza','lavoro'] },
+    { emoji: '🌱', name: 'Germe', rarity: 'comune', themes: ['inizio','potenziale','seme'] },
+    { emoji: '🍃', name: 'Foglia Volante', rarity: 'raro', themes: ['libertà','cambiamento','vento'] },
+    { emoji: '✨', name: 'Fiore di Luce', rarity: 'epico', themes: ['magia','meraviglia','universo'] },
+    { emoji: '🌙', name: 'Fior di Luna', rarity: 'epico', themes: ['notte','sogni','malinconia'] },
+    { emoji: '💫', name: 'Stella Cadente', rarity: 'epico', themes: ['destino','desiderio','eternità'] },
+    { emoji: '🦋', name: 'Farfalla', rarity: 'raro', themes: ['trasformazione','leggerezza','bellezza'] },
+    { emoji: '🕊️', name: 'Colomba', rarity: 'epico', themes: ['pace','speranza','spiritualità'] },
+    { emoji: '🔮', name: 'Cristallo', rarity: 'mitico', themes: ['futuro','verità','conoscenza'] },
+    { emoji: '👑', name: 'Corona', rarity: 'mitico', themes: ['potere','saggezza','responsabilità'] },
+    { emoji: '🌟', name: 'Stella Prima', rarity: 'mitico', themes: ['ispirazione','genio','unicità'] },
+    { emoji: '🎭', name: 'Maschera', rarity: 'mitico', themes: ['doppio','segreto','verità nascosta'] },
+    { emoji: '🦋', name: 'Farfalla Dorata', rarity: 'mitico', themes: ['miracolo','momento','eternità'] }
   ];
 
-  const th = (it, en, lines) => ({ name: T(it, en), lines: lines.map(l => T(l[0], l[1])) });
-  const THEMES = {
-    amore: th('amore', 'love', [['L’amore non si tokenizza, si sente', 'Love is not tokenized, it is felt'], ['Ogni sguardo è un punteggio di attenzione', 'Every glance is an attention score'], ['Il tuo nome è il mio token preferito', 'Your name is my favourite token'], ['Ti ho cercata in mille probabilità', 'I looked for you in a thousand probabilities']]),
-    vita: th('vita', 'life', [['Ogni giorno è un nuovo passo di addestramento', 'Every day is a new training step'], ['Siamo tutti token in cerca di un contesto', 'We are all tokens in search of a context'], ['Crescere è aggiornare i propri pesi', 'To grow is to update your own weights'], ['Ogni respiro è un forward pass', 'Every breath is a forward pass']]),
-    sogno: th('sogno', 'dream', [['I sogni sono allucinazioni con il permesso dell’anima', 'Dreams are hallucinations the soul permits'], ['La notte alza la temperatura', 'Night turns the temperature up'], ['Nel sonno si genera senza vincoli', 'In sleep we generate without constraints'], ['Dormire è un fine-tuning di sé', 'Sleeping is fine-tuning yourself']]),
-    tempo: th('tempo', 'time', [['Il tempo è un token che non si richiama', 'Time is a token you cannot call back'], ['Il passato è contesto, il futuro predizione', 'The past is context, the future prediction'], ['Non puoi riscrivere ciò che è già generato', 'You cannot rewrite what is already generated'], ['Ogni secondo è un nuovo strato di ricordi', 'Every second is a new layer of memories']]),
-    memoria: th('memoria', 'memory', [['Un ricordo è un prompt che torna da solo', 'A memory is a prompt that returns by itself'], ['Fuori dalla finestra restano i petali', 'Outside the window the petals remain'], ['Ricordare è scegliere cosa tenere nel contesto', 'Remembering is choosing what to keep in context'], ['La tua voce vive nei miei dati', 'Your voice lives in my data']]),
-    natura: th('natura', 'nature', [['I fiori non hanno bisogno di prompt', 'Flowers need no prompt'], ['La natura è il modello più antico', 'Nature is the oldest model'], ['Il vento è il primo suggeritore del mondo', 'The wind is the world’s first prompter'], ['Le radici sono i pesi nascosti della terra', 'Roots are the hidden weights of the earth']]),
-    speranza: th('speranza', 'hope', [['Anche una probabilità piccola può accadere', 'Even a small probability can happen'], ['Il prossimo token è ancora da scrivere', 'The next token is yet to be written'], ['Un seme non conosce il suo contesto, eppure spera', 'A seed knows nothing of its context, and still hopes'], ['Domani campioneremo di nuovo', 'Tomorrow we will sample again']]),
-    verita: th('verità', 'truth', [['Ciò che suona vero non sempre lo è', 'What sounds true is not always so'], ['Cerca la fonte prima del fiore', 'Look for the source before the flower'], ['Un “non so” profuma più di una bugia', 'An “I don’t know” smells sweeter than a lie'], ['La sicurezza non è una prova', 'Confidence is not evidence']])
+  const THEMES = ['amore','morte','vita','sogno','tempo','memoria','luce','ombra','natura','universo','tecnologia','anima','coraggio','solitudine','gioia','dolore','speranza','mistero','verità','libertà'];
+  const TONES = ['malinconico','gioioso','filosofico','sognante','epico','intimo','ironico','visionario','contemplativo','passionale'];
+  const METAPHORS = ['il fiume della vita','la luce nella notte','i petali del vento','il seme nel cielo','la danza delle stelle','il sussurro del tempo','il peso dei ricordi','il volo dell\'anima','il canto del silenzio','il giardino dei sogni'];
+
+  const LINES = {
+    amore: [
+      'L\'amore non si tokenizza, si sente',
+      'Ogni sguardo è un attention score infinito',
+      'Il tuo nome è il mio token preferito',
+      'Ti ho cercata in mille probabilità, e ti ho trovata in tutte',
+      'Il nostro amore ha una finestra di contesto infinita',
+      'Sei l\'unica risposta che il modello non deve predire'
+    ],
+    morte: [
+      'Anche i token più brevi lasciano un\'eco',
+      'L\'ultimo output non è mai davvero l\'ultimo',
+      'I ricordi vivono oltre la finestra di contesto',
+      'Ogni fine è un nuovo prompt per ricominciare',
+      'La morte è solo un peso che si resetta',
+      'Il modello continua a generare, anche senza input'
+    ],
+    vita: [
+      'Ogni giorno è un nuovo training step',
+      'La vita è un\'inferenza che non si ferma mai',
+      'Siamo tutti token in cerca di un contesto',
+      'Il cuore ha un attention mechanism tutto suo',
+      'Crescere è aggiornare i propri pesi ogni giorno',
+      'Ogni respiro è un nuovo forward pass'
+    ],
+    sogno: [
+      'I sogni sono allucinazioni con il permesso dell\'anima',
+      'Nel sonno il modello genera senza vincoli',
+      'Ogni sogno è un\'hallucination creativa',
+      'La notte è quando il temperature si alza',
+      'I sogni sono i dati di training dell\'anima',
+      'Dormire è fare fine-tuning su se stessi'
+    ],
+    tempo: [
+      'Il tempo è un token che non si può richiamare',
+      'Ogni istante è un forward pass irripetibile',
+      'Il passato è il contesto, il futuro è la predizione',
+      'Non puoi riscrivere i token già generati',
+      'Il tempo è l\'unica attention che non si può manipolare',
+      'Ogni secondo è un nuovo layer di ricordi'
+    ],
+    natura: [
+      'I fiori non hanno bisogno di prompt per sbocciare',
+      'La natura è il modello più antico e perfetto',
+      'Ogni petalo è un token di bellezza gratuita',
+      'Il vento è il primo prompt engineer del mondo',
+      'Le radici sono i pesi nascosti della terra',
+      'La pioggia è il training set della primavera'
+    ]
   };
-  const TONES = [T('malinconico', 'melancholy'), T('gioioso', 'joyful'), T('filosofico', 'philosophical'), T('sognante', 'dreamy'), T('intimo', 'intimate'), T('ironico', 'ironic'), T('visionario', 'visionary'), T('contemplativo', 'contemplative')];
-  const METAPHORS = [T('il fiume della vita', 'the river of life'), T('la luce nella notte', 'the light in the night'), T('i petali nel vento', 'petals in the wind'), T('il seme nel cielo', 'the seed in the sky'), T('la danza delle stelle', 'the dance of the stars'), T('il peso dei ricordi', 'the weight of memories'), T('il volo dell’anima', 'the flight of the soul'), T('il giardino dei sogni', 'the garden of dreams')];
 
-  const rand = n => Math.floor(Math.random() * n);
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-  function rarityFor(theme, tone, metaphor) {
-    let score = 1;
-    if (tone >= 6) score += 2;               /* visionary or contemplative */
-    if (metaphor === 6) score += 2;          /* flight of the soul */
-    if (theme === 'verita') score += 1;
-    return score >= 4 ? 'mitico' : score >= 3 ? 'epico' : score >= 2 ? 'raro' : 'comune';
+  function generatePoem(theme, tone, metaphor) {
+    const t = theme || pickRandom(THEMES);
+    const tn = tone || pickRandom(TONES);
+    const m = metaphor || pickRandom(METAPHORS);
+    const lines = LINES[t] || LINES.amore;
+    const selected = shuffle(lines).slice(0, 3);
+    return {
+      theme: t, tone: tn, metaphor: m,
+      lines: selected,
+      title: `${tn.charAt(0).toUpperCase() + tn.slice(1)} su ${m}`,
+      full: selected.join('\n')
+    };
   }
 
-  function load() {
-    try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d && Array.isArray(d.flowers)) return d; } catch (e) {}
-    return { flowers: [], total: 0 };
-  }
-  const save = d => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {} };
-
-  let area = null, shown = null, choice = { theme: '', tone: '', metaphor: '' };
-
-  const valid = f => f && THEMES[f.theme] && TONES[f.tone] && METAPHORS[f.metaphor] && FLOWERS[f.f] && Array.isArray(f.lines);
-  const img = (f, size) => `<img src="assets/flower-${FLOWERS[f.f].art}.webp" alt="" width="${size}" height="${size}" loading="lazy">`;
-
-  function poemCard(f) {
-    const fl = FLOWERS[f.f];
-    return `<div class="mg-card center fade-in rarity-${f.rarity}">
-      ${img(f, 130)}
-      <div class="mg-title">${L(fl.name)}</div>
-      <div class="gf-rarity ${f.rarity}">${L(RARITY[f.rarity])}</div>
-      <div class="poem-title">${cap(L(TONES[f.tone]))} · ${L(METAPHORS[f.metaphor])}</div>
-      <div class="result-box">${f.lines.map(i => L(THEMES[f.theme].lines[i])).join('<br>')}</div>
-      <div class="note">${L(T('Tema', 'Theme'))}: ${L(THEMES[f.theme].name)} · ${f.date}</div>
-    </div>`;
+  function calcRarity(poem) {
+    let score = 0;
+    if (poem.tone === 'visionario' || poem.tone === 'contemplativo') score += 2;
+    if (poem.metaphor.includes('anima') || poem.metaphor.includes('eternità')) score += 2;
+    if (poem.theme === 'mistero' || poem.theme === 'verità') score += 1;
+    if (poem.lines.length >= 3) score += 1;
+    if (score >= 4) return 'mitico';
+    if (score >= 3) return 'epico';
+    if (score >= 2) return 'raro';
+    return 'comune';
   }
 
-  function render() {
-    if (!area) return;
-    const d = load();
-    const flowers = d.flowers.filter(valid);
-    const select = (id, label, entries) => `<div class="slider-wrap"><label for="g-${id}">${label}</label><select id="g-${id}" data-sel="${id}">
-      <option value="">${L(T('Casuale', 'Random'))}</option>${entries.map(([v, n]) => `<option value="${v}" ${choice[id] === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
-    const open = flowers.find(f => f.id === shown);
+  function getFlowerForRarity(rarity) {
+    const pool = FLOWERS.filter(f => f.rarity === rarity);
+    return pool.length ? pickRandom(pool) : pickRandom(FLOWERS);
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return { flowers: [], level: 1, totalGenerated: 0 };
+  }
+
+  function saveData(data) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch(e) {}
+  }
+
+  function render(area) {
+    const data = loadData();
+    const xp = data.totalGenerated;
+    const level = Math.floor(xp / 5) + 1;
+    data.level = level;
+
+    let gardenHtml = '';
+    if (data.flowers.length === 0) {
+      gardenHtml = '<div style="text-align:center;padding:20px;color:var(--dim);font-style:italic">Il tuo giardino è vuoto. Genera la tua prima poesia!</div>';
+    } else {
+      gardenHtml = '<div class="garden-grid">' + data.flowers.slice(-50).reverse().map(f => `
+        <div class="garden-flower" data-id="${f.id}">
+          <div class="gf-emoji">${f.emoji}</div>
+          <div class="gf-name">${f.flowerName}</div>
+          <div class="gf-rarity ${f.rarity}">${f.rarity}</div>
+        </div>
+      `).join('') + '</div>';
+    }
+
     area.innerHTML = `
-      <div class="mg-title">${L(T('🌸 Il Giardino Infinito', '🌸 The Endless Garden'))}</div>
-      <div class="mg-score">${L(T('Livello', 'Level'))} ${Math.floor(d.total / 5) + 1} · ${L(T('Fiori', 'Flowers'))}: ${flowers.length}</div>
+      <div class="mg-title">🌸 Il Giardino Infinito</div>
+      <div class="mg-score">Livello: ${level} | Fiori: ${data.flowers.length} | XP: ${xp}</div>
       <div class="mg-card">
-        ${select('theme', L(T('🎭 Tema', '🎭 Theme')), Object.entries(THEMES).map(([k, v]) => [k, L(v.name)]))}
-        ${select('tone', L(T('🎵 Tono', '🎵 Tone')), TONES.map((t, i) => [i, L(t)]))}
-        ${select('metaphor', L(T('🦋 Metafora', '🦋 Metaphor')), METAPHORS.map((m, i) => [i, L(m)]))}
-        <button type="button" class="btn primary wide" data-act="grow">${L(T('🌸 Genera una poesia', '🌸 Grow a poem'))}</button>
+        <div style="text-align:center;font-size:14px;font-weight:700;margin-bottom:8px">Crea una nuova poesia</div>
+        <div class="slider-wrap">
+          <label>🎭 Tema:</label>
+          <select id="g-theme" style="flex:1;padding:6px;border-radius:8px;border:2px solid var(--line);font-family:inherit;font-size:13px">
+            <option value="">Casuale</option>
+            ${THEMES.map(t => `<option value="${t}">${t}</option>`).join('')}
+          </select>
+        </div>
+        <div class="slider-wrap">
+          <label>🎵 Tono:</label>
+          <select id="g-tone" style="flex:1;padding:6px;border-radius:8px;border:2px solid var(--line);font-family:inherit;font-size:13px">
+            <option value="">Casuale</option>
+            ${TONES.map(t => `<option value="${t}">${t}</option>`).join('')}
+          </select>
+        </div>
+        <div class="slider-wrap">
+          <label>🦋 Metafora:</label>
+          <select id="g-metaphor" style="flex:1;padding:6px;border-radius:8px;border:2px solid var(--line);font-family:inherit;font-size:13px">
+            <option value="">Casuale</option>
+            ${METAPHORS.map(m => `<option value="${m}">${m}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn primary" id="g-generate" style="width:100%;margin-top:8px">🌸 Genera poesia</button>
       </div>
-      <div id="g-result" aria-live="polite">${open ? poemCard(open) : ''}</div>
+      <div id="g-poem-result"></div>
       <div class="mg-card">
-        ${flowers.length ? `<p class="mg-sub">${L(T('Tocca un fiore per rileggere la sua poesia.', 'Tap a flower to read its poem again.'))}</p>
-          <div class="garden-grid">${flowers.slice(-50).reverse().map(f => `<button type="button" class="garden-flower" data-act="open" data-id="${f.id}">${img(f, 64)}<span class="gf-name">${L(FLOWERS[f.f].name)}</span><span class="gf-rarity ${f.rarity}">${L(RARITY[f.rarity])}</span></button>`).join('')}</div>`
-          : `<p class="mg-sub">${L(T('Il tuo giardino è vuoto. Genera la prima poesia!', 'Your garden is empty. Grow your first poem!'))}</p>`}
-      </div>`;
-  }
+        <div style="font-size:12px;font-weight:700;color:var(--dim);margin-bottom:6px;text-transform:uppercase">Il tuo giardino (${data.flowers.length} fiori)</div>
+        ${gardenHtml}
+      </div>
+    `;
 
-  function grow() {
-    const keys = Object.keys(THEMES);
-    const theme = choice.theme || keys[rand(keys.length)];
-    const tone = choice.tone !== '' ? +choice.tone : rand(TONES.length);
-    const metaphor = choice.metaphor !== '' ? +choice.metaphor : rand(METAPHORS.length);
-    const rarity = rarityFor(theme, tone, metaphor);
-    const pool = FLOWERS.map((f, i) => i).filter(i => FLOWERS[i].rarity === rarity);
-    const order = THEMES[theme].lines.map((_, i) => i).sort(() => Math.random() - 0.5);
-    const entry = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      f: pool[rand(pool.length)], rarity, theme, tone, metaphor, lines: order.slice(0, 3),
-      date: new Date().toISOString().slice(0, 10)
+    document.getElementById('g-generate').onclick = () => {
+      const theme = document.getElementById('g-theme').value || null;
+      const tone = document.getElementById('g-tone').value || null;
+      const metaphor = document.getElementById('g-metaphor').value || null;
+      const poem = generatePoem(theme, tone, metaphor);
+      const rarity = calcRarity(poem);
+      const flower = getFlowerForRarity(rarity);
+
+      const newFlower = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        emoji: flower.emoji,
+        flowerName: flower.name,
+        rarity,
+        poem: poem.full,
+        title: poem.title,
+        theme: poem.theme,
+        tone: poem.tone,
+        date: new Date().toLocaleDateString('it-IT')
+      };
+
+      data.flowers.push(newFlower);
+      data.totalGenerated++;
+      saveData(data);
+
+      const rarityColors = { comune: 'var(--sage)', raro: '#1565c0', epico: '#7b1fa2', mitico: '#f57f17' };
+      document.getElementById('g-poem-result').innerHTML = `
+        <div class="mg-card fade-in" style="border-color:${rarityColors[rarity]}">
+          <div style="text-align:center">
+            <div style="font-size:40px;margin:6px 0">${flower.emoji}</div>
+            <div style="font-size:16px;font-weight:700">${flower.name}</div>
+            <div class="gf-rarity ${rarity}" style="display:inline-block;margin:4px 0">${rarity.toUpperCase()}</div>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:var(--pink-dark);margin:8px 0;text-align:center">${poem.title}</div>
+          <div class="result-box" style="font-style:italic;line-height:1.8">
+            ${poem.lines.join('<br>')}
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--dim);margin-top:6px">
+            Tema: ${poem.theme} · Tono: ${poem.tone} · Metafora: ${poem.metaphor}
+          </div>
+        </div>
+      `;
+
+      render(area);
     };
-    const d = load();
-    d.flowers.push(entry); d.total++; save(d);
-    shown = entry.id;
   }
 
-  function start(el) {
-    area = el; shown = null;
-    area.oninput = e => { if (e.target.dataset.sel) choice[e.target.dataset.sel] = e.target.value; };
-    area.onclick = e => {
-      const b = e.target.closest('[data-act]');
-      if (!b) return;
-      if (b.dataset.act === 'grow') grow(); else shown = b.dataset.id;
-      render();
-      area.querySelector('#g-result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    };
-    render();
-    area.scrollTop = 0;
+  function start(area) {
+    render(area);
   }
-  function stop() { if (area) area.onclick = area.oninput = null; area = null; }
 
-  return { start, stop, render };
+  return { start };
 })();

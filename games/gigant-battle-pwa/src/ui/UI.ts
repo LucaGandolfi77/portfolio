@@ -3,6 +3,7 @@ import type { Fighter } from '../entities/Fighter';
 import type { Progression } from '../systems/Progression';
 import type { RoundSystem } from '../systems/RoundSystem';
 import { spriteFactory } from '../render/SpriteFactory';
+import { FINAL_SMASH_NAMES } from '../render/VFXSystem';
 
 export interface UICallbacks {
   onArcade: () => void;
@@ -42,6 +43,14 @@ export class UI {
   private comboEl!: HTMLElement;
   private assistEl!: HTMLElement;
   private bannerEl!: HTMLElement;
+  private vsEl!: HTMLElement;
+  private cutinEl!: HTMLElement;
+  private pSide!: HTMLElement;
+  private eSide!: HTMLElement;
+  private vsTimer = 0;
+  private cutinTimer = 0;
+  private pHitTimer = 0;
+  private eHitTimer = 0;
 
   constructor(container: HTMLElement, private cb: UICallbacks) {
     this.root = document.createElement('div');
@@ -61,16 +70,21 @@ export class UI {
       </div>
       <div class="combo" id="hud-combo"></div>
       <div class="assist-hud" id="hud-assists"></div>
-      <div class="banner" id="hud-banner"></div>`;
+      <div class="banner" id="hud-banner"></div>
+      <div class="vs-splash" id="hud-vs"></div>
+      <div class="fs-cutin" id="hud-cutin"></div>`;
     container.appendChild(this.hudRoot);
     const q = (s: string) => this.hudRoot.querySelector(s) as HTMLElement;
     this.pName = q('#hud-pname'); this.eName = q('#hud-ename');
     this.pPort = q('#hud-pport') as HTMLImageElement; this.ePort = q('#hud-eport') as HTMLImageElement;
+    this.pSide = this.hudRoot.querySelector('.hp-side:not(.enemy)') as HTMLElement;
+    this.eSide = this.hudRoot.querySelector('.hp-side.enemy') as HTMLElement;
     this.pFill = q('#hud-pfill'); this.eFill = q('#hud-efill');
     this.pLag = q('#hud-plag'); this.eLag = q('#hud-elag');
     this.pEnergy = q('#hud-penergy'); this.eEnergy = q('#hud-eenergy');
     this.timerEl = q('#hud-timer'); this.dots = q('#hud-dots');
     this.comboEl = q('#hud-combo'); this.assistEl = q('#hud-assists'); this.bannerEl = q('#hud-banner');
+    this.vsEl = q('#hud-vs'); this.cutinEl = q('#hud-cutin');
   }
 
   hide() { this.current = 'none'; this.root.classList.add('hidden'); }
@@ -332,7 +346,8 @@ export class UI {
 
     if (player.combo > 1) {
       this.comboEl.textContent = `${player.combo} HIT COMBO`;
-      this.comboTimer = 0.9;
+      this.comboEl.classList.toggle('flame', player.combo >= 5);
+      this.comboTimer = 0.95;
     }
     this.comboTimer = Math.max(0, this.comboTimer - dt);
     this.comboEl.classList.toggle('on', this.comboTimer > 0);
@@ -341,10 +356,71 @@ export class UI {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) this.bannerEl.classList.remove('show');
     }
+    if (this.vsTimer > 0) {
+      this.vsTimer -= dt;
+      if (this.vsTimer <= 0) this.vsEl.classList.remove('show');
+    }
+    if (this.cutinTimer > 0) {
+      this.cutinTimer -= dt;
+      if (this.cutinTimer <= 0) this.cutinEl.classList.remove('show');
+    }
+    if (this.pHitTimer > 0) {
+      this.pHitTimer -= dt;
+      if (this.pHitTimer <= 0) this.pSide.classList.remove('damaged');
+    }
+    if (this.eHitTimer > 0) {
+      this.eHitTimer -= dt;
+      if (this.eHitTimer <= 0) this.eSide.classList.remove('damaged');
+    }
+  }
+
+  triggerHudHit(team: 'player' | 'enemy') {
+    if (team === 'player') {
+      this.pSide.classList.add('damaged');
+      this.pHitTimer = 0.24;
+    } else {
+      this.eSide.classList.add('damaged');
+      this.eHitTimer = 0.24;
+    }
+  }
+
+  showVsSplash(player: Fighter, enemy: Fighter, stageName: string) {
+    const supHtml = (ids: [string, string]) =>
+      ids.map((id) => `<img class="vs-sup" src="./assets/portraits/${id}.png" alt="" />`).join('');
+    this.vsEl.innerHTML = `
+      <div class="vs-card left" style="--c:${player.def.colors.body}">
+        <img class="vs-port" src="./assets/portraits/${player.def.id}.png" alt="" />
+        <div class="vs-info"><b>${player.def.name}</b><div class="vs-sups">${supHtml(player.assists)}</div></div>
+      </div>
+      <div class="vs-badge"><span>VS</span><small>${stageName}</small></div>
+      <div class="vs-card right" style="--c:${enemy.def.colors.body}">
+        <div class="vs-info" style="text-align:right"><b>${enemy.def.name}</b><div class="vs-sups right">${supHtml(enemy.assists)}</div></div>
+        <img class="vs-port" src="./assets/portraits/${enemy.def.id}.png" alt="" />
+      </div>`;
+    this.vsEl.classList.add('show');
+    this.vsTimer = 1.25;
+  }
+
+  showFinalSmashCutIn(fighter: Fighter) {
+    const moveName = FINAL_SMASH_NAMES[fighter.def.id] ?? 'ULTIMATE FINAL SMASH!';
+    this.cutinEl.style.setProperty('--accent', fighter.def.colors.accent);
+    this.cutinEl.style.setProperty('--body', fighter.def.colors.body);
+    this.cutinEl.innerHTML = `
+      <div class="fs-ribbon">
+        <img class="fs-port" src="./assets/portraits/${fighter.def.id}.png" alt="" />
+        <div class="fs-text">
+          <div class="fs-tag">FINAL SMASH</div>
+          <div class="fs-name">${moveName}</div>
+        </div>
+      </div>`;
+    this.cutinEl.classList.add('show');
+    this.cutinTimer = 1.15;
   }
 
   banner(text: string) {
     this.bannerEl.textContent = text;
+    this.bannerEl.classList.remove('show');
+    void this.bannerEl.offsetWidth;
     this.bannerEl.classList.add('show');
     this.bannerTimer = 1.1;
   }

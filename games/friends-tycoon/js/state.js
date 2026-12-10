@@ -19,16 +19,22 @@ function mulberry32(a){
 }
 
 const G = {
-  version: 1,
+  version: 2,
   money: 0, happy: 0, rep: 0,
   dayIndex: 0, slotIndex: 2,   // inizio: LUN sera
   week: 1,
+  hype: 0,              // 0..100 -> a 100 attiva FEVER!
+  fever: 0,             // numero di attività in modalità SERATA LEGGENDARIA
+  streak: 0,            // attività consecutive divertenti
+  roomTheme: 'pastello',
+  unlockedThemes: ['pastello'],
+  sponsors: [],         // sponsor sbloccati e attivi
   friends: [],          // istanze personaggio
   houses: [],           // [{id, ownedRooms:{roomId:level}, since}]
   mainHouse: 0,         // indice in houses
   vehicles: [],         // [vehicleId]
   missions: [],         // missioni completate
-  stats: { activities:0, festa6:0, mare:0, events:0, moneyEarned:0, invites:0 },
+  stats: { activities:0, festa6:0, mare:0, events:0, moneyEarned:0, invites:0, combos:0, fevers:0, dilemmas:0 },
   lastSeen: null,       // timestamp per idle
   rng: null,
   toast: null
@@ -82,6 +88,10 @@ function houseComfort(houseEntry, houseDef){
     const lv = houseEntry.ownedRooms[roomId];
     const def = getUpgrade(roomId);
     if (def && def.levels[lv]) cf += def.levels[lv].comfort||0;
+  }
+  if (typeof THEME_ITEMS !== 'undefined'){
+    const th = THEME_ITEMS.find(t => t.id === G.roomTheme);
+    if (th) cf += th.comfort || 0;
   }
   return cf;
 }
@@ -138,12 +148,16 @@ function newGame(seed){
   G.money = BALANCE.startMoney;
   G.happy = 0; G.rep = 0;
   G.dayIndex = 0; G.slotIndex = 2; G.week = 1;
+  G.hype = 0; G.fever = 0; G.streak = 0;
+  G.roomTheme = 'pastello';
+  G.unlockedThemes = ['pastello'];
+  G.sponsors = [];
   G.friends = [];
   G.houses = [{ id: BALANCE.startHouse, ownedRooms: { divano:0, cucina:0, tv:0, bagno:0 }, since: 0 }];
   G.mainHouse = 0;
   G.vehicles = BALANCE.startCars.slice();
   G.missions = [];
-  G.stats = { activities:0, festa6:0, mare:0, events:0, moneyEarned:0, invites:0 };
+  G.stats = { activities:0, festa6:0, mare:0, events:0, moneyEarned:0, invites:0, combos:0, fevers:0, dilemmas:0 };
   G.lastSeen = Date.now();
   G.rng = seed != null ? mulberry32(seed) : null;
 
@@ -151,6 +165,42 @@ function newGame(seed){
     G.friends.push(makeFriend(getCharacter(id)));
   }
   linkFriendships();
+}
+
+/* ---- Hype & Fever Mode ---- */
+function addHype(amt){
+  if (G.fever > 0) return false;
+  G.hype = clamp((G.hype || 0) + amt, 0, 100);
+  if (G.hype >= 100){
+    G.hype = 0;
+    G.fever = 2;
+    G.stats.fevers = (G.stats.fevers || 0) + 1;
+    if (typeof toast === 'function') toast('🔥 SERATA LEGGENDARIA! Le prossime 2 attività valgono ×1.8 ❤️ e ⭐!');
+    if (typeof audio !== 'undefined' && audio.fever) audio.fever();
+    if (typeof R3D !== 'undefined' && R3D.celebrate) R3D.celebrate(1.8);
+    return true;
+  }
+  return false;
+}
+
+/* ---- Sponsor helpers ---- */
+function hasSponsor(id){ return Array.isArray(G.sponsors) && G.sponsors.indexOf(id) !== -1; }
+function sponsorBonus(perkType){
+  if (typeof SPONSORS === 'undefined' || !Array.isArray(G.sponsors)) return 0;
+  return SPONSORS.filter(s => G.sponsors.indexOf(s.id) !== -1 && s.perkType === perkType)
+    .reduce((acc, s) => acc + (s.perkVal || 0), 0);
+}
+
+/* ---- Active Synergies for selected participants ---- */
+function activeSynergies(activity, participants){
+  if (typeof SYNERGIES === 'undefined') return [];
+  const ids = new Set(participants.map(p => p.id));
+  return SYNERGIES.filter(syn => {
+    if (!syn.pair.every(id => ids.has(id))) return false;
+    if (syn.acts && activity && syn.acts.indexOf(activity.id) === -1) return false;
+    if (syn.cats && activity && syn.cats.indexOf(activity.category) === -1) return false;
+    return true;
+  });
 }
 
 /* ---- sblocco progressivo dei personaggi ---- */

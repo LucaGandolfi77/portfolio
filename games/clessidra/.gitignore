@@ -1,4 +1,0 @@
-# Blender renders: rebuilt by `make assets`, converted into gen/ (which is committed)
-art/
-# headless test runner binary
-tools/shot/shot

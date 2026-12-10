@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0c2340" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ALPINE SHRED" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+    <title>ALPINE SHRED — Slopestyle &amp; Freeride 3D</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Alpine Shred 3D Viewport"></canvas>
+
+      <!-- Portrait Orientation Guard -->
+      <div id="rotate-overlay" role="alert" aria-live="polite">
+        <div class="rotate-card">
+          <div class="rotate-icon" aria-hidden="true">📱↻</div>
+          <h2>ROTATE TO LANDSCAPE</h2>
+          <p>Alpine Shred is tuned for wide dual-thumb landscape carving.</p>
+          <button id="btn-force-play" class="btn-ghost" type="button">Play Anyway</button>
+        </div>
+      </div>
+
+      <!-- HUD Layer -->
+      <div id="hud" class="hidden">
+        <!-- Top-Left Telemetry -->
+        <div class="hud-top-left">
+          <div class="score-panel glass-panel">
+            <div class="metric-label">SCORE</div>
+            <div id="hud-score" class="metric-value">0</div>
+            <div class="run-meta">
+              <span id="hud-mode-badge" class="badge">SLOPESTYLE</span>
+              <span id="hud-zone" class="zone-label">OPEN PISTE</span>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-track">
+                <div id="hud-progress-fill" class="progress-fill"></div>
+              </div>
+              <span id="hud-distance" class="distance-text">2,500m LEFT</span>
+            </div>
+          </div>
+          <div class="speed-pill glass-panel">
+            <span id="hud-speed" class="speed-num">0</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+        </div>
+
+        <!-- Center-Top Contextual Rail Balance Meter -->
+        <div id="rail-balance-wrap" class="rail-balance-wrap hidden" aria-hidden="true">
+          <div class="rail-label">RAIL BALANCE</div>
+          <svg class="balance-svg" viewBox="0 0 220 56" width="220" height="56">
+            <path
+              d="M 20 46 Q 110 2 200 46"
+              fill="none"
+              stroke="rgba(255,255,255,0.22)"
+              stroke-width="8"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 76 23 Q 110 14 144 23"
+              fill="none"
+              stroke="#00f0ff"
+              stroke-width="8"
+              stroke-linecap="round"
+            />
+            <circle id="rail-balance-dot" cx="110" cy="24" r="9" fill="#ff6b2b" stroke="#ffffff" stroke-width="2.5" />
+          </svg>
+        </div>
+
+        <!-- Top-Right Boost & Quick Actions -->
+        <div class="hud-top-right">
+          <div class="boost-meter glass-panel">
+            <div class="boost-header">
+              <span class="metric-label">ADRENALINE</span>
+              <span id="hud-boost-pct" class="boost-pct">0%</span>
+            </div>
+            <div class="boost-track">
+              <div id="hud-boost-fill" class="boost-fill"></div>
+            </div>
+          </div>
+          <div class="quick-actions">
+            <button id="btn-lighting" class="icon-btn" type="button" title="Cycle Lighting">☀️</button>
+            <button id="btn-camera" class="icon-btn" type="button" title="Toggle Camera">🎥</button>
+            <button id="btn-audio" class="icon-btn" type="button" title="Toggle Audio">🔊</button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause">⏸</button>
+          </div>
+        </div>
+
+        <!-- Pooled Floating Trick Popups -->
+        <div id="popup-layer" class="popup-layer" aria-hidden="true"></div>
+
+        <!-- Bottom-Center Active Combo Banner -->
+        <div id="combo-banner" class="combo-banner hidden">
+          <div class="combo-tricks-row">
+            <span id="combo-text" class="combo-text">360 + INDY GRAB</span>
+            <span id="combo-mult" class="combo-mult">x2</span>
+          </div>
+          <div id="combo-points" class="combo-points">+1,200 PTS</div>
+        </div>
+
+        <!-- Dual-Thumb Touch Controls -->
+        <div id="touch-layer" class="touch-layer">
+          <!-- Left Thumb Zone: Floating Virtual Joystick -->
+          <div id="left-zone" class="left-touch-zone">
+            <div id="joystick-base" class="joystick-base">
+              <div class="joy-label joy-up">TUCK</div>
+              <div class="joy-label joy-down">BRAKE</div>
+              <div class="joy-label joy-left">◀</div>
+              <div class="joy-label joy-right">▶</div>
+              <div id="joystick-knob" class="joystick-knob"></div>
+            </div>
+          </div>
+
+          <!-- Right Thumb Zone: Grabs, Boost & Charge Jump -->
+          <div id="right-zone" class="right-touch-zone">
+            <div id="grab-cluster" class="grab-cluster">
+              <button class="trick-btn" data-grab="indy" type="button">
+                <span class="trick-key">J</span>
+                <span class="trick-name">INDY</span>
+              </button>
+              <button class="trick-btn" data-grab="method" type="button">
+                <span class="trick-key">K</span>
+                <span class="trick-name">METHOD</span>
+              </button>
+              <button class="trick-btn" data-grab="tail" type="button">
+                <span class="trick-key">L</span>
+                <span class="trick-name">TAIL / JPN</span>
+              </button>
+            </div>
+            <div class="primary-action-row">
+              <button id="btn-boost" class="boost-btn" type="button" aria-label="Adrenaline Boost">
+                <span>BOOST</span>
+              </button>
+              <button id="btn-jump" class="jump-btn" type="button" aria-label="Hold to Crouch, Release to Ollie">
+                <svg class="jump-ring" viewBox="0 0 100 100">
+                  <circle class="jump-ring-bg" cx="50" cy="50" r="44" />
+                  <circle id="jump-charge-ring" class="jump-ring-fg" cx="50" cy="50" r="44" />
+                </svg>
+                <span class="jump-text">OLLIE</span>
+                <span class="jump-sub">HOLD</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start / Main Menu Modal -->
+      <div id="menu-overlay" class="modal-overlay">
+        <div class="modal-card menu-card">
+          <div class="brand-header">
+            <div class="brand-kicker">WEBGL 60 FPS ALPINE PARK</div>
+            <h1>ALPINE SHRED</h1>
+            <p class="brand-sub">Carve powder, launch big air kickers, lock into spline rails &amp; stomp massive combos.</p>
+          </div>
+
+          <div class="menu-grid">
+            <div class="menu-section">
+              <label class="section-title">MODE</label>
+              <div class="segmented" id="mode-select">
+                <button class="seg-btn active" data-mode="slopestyle" type="button">
+                  <strong>Slopestyle</strong>
+                  <small>2,500m Medals</small>
+                </button>
+                <button class="seg-btn" data-mode="endless" type="button">
+                  <strong>Endless</strong>
+                  <small>Freeride Peak</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <label class="section-title">GEAR</label>
+              <div class="segmented" id="gear-select">
+                <button class="seg-btn active" data-gear="snowboard" type="button">
+                  <strong>Snowboard</strong>
+                  <small>+Spin / Wide Carve</small>
+                </button>
+                <button class="seg-btn" data-gear="skis" type="button">
+                  <strong>Twin-Tip Skis</strong>
+                  <small>+Top Speed / Slalom</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <label class="section-title">LIGHTING</label>
+              <div class="segmented segmented-3" id="lighting-select">
+                <button class="seg-btn active" data-lighting="noon" type="button">Noon</button>
+                <button class="seg-btn" data-lighting="sunset" type="button">Sunset</button>
+                <button class="seg-btn" data-lighting="night" type="button">Night Park</button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <label class="section-title">GRAPHICS</label>
+              <div class="segmented segmented-3" id="quality-select">
+                <button class="seg-btn" data-quality="low" type="button">Low</button>
+                <button class="seg-btn active" data-quality="medium" type="button">Medium</button>
+                <button class="seg-btn" data-quality="high" type="button">High</button>
+              </div>
+            </div>
+
+            <div class="menu-section menu-section-wide">
+              <label class="section-title">RIDER KIT (UNLOCK BY SCORING)</label>
+              <div class="skin-row" id="skin-select"></div>
+            </div>
+          </div>
+
+          <div class="stats-strip">
+            <div><span>BEST RUN</span><strong id="stat-best-score">0</strong></div>
+            <div><span>BEST COMBO</span><strong id="stat-best-combo">0</strong></div>
+            <div><span>BEST MEDAL</span><strong id="stat-best-medal">NONE</strong></div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-start-run" class="btn-primary" type="button">DROP IN</button>
+          </div>
+          <div class="controls-hint">
+            Mobile: Left thumb carve/spin/balance • Right thumb hold OLLIE &amp; GRABS | Desktop: WASD/Arrows + Space + J/K/L + Shift
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause / Run Complete Overlay -->
+      <div id="result-overlay" class="modal-overlay hidden">
+        <div class="modal-card result-card">
+          <div id="result-kicker" class="brand-kicker">RUN COMPLETE</div>
+          <h2 id="result-title">GOLD MEDAL!</h2>
+          <div id="result-medal-badge" class="medal-badge">🥇</div>
+          <div class="result-stats">
+            <div class="r-stat"><span>TOTAL SCORE</span><strong id="res-score">0</strong></div>
+            <div class="r-stat"><span>BEST COMBO</span><strong id="res-combo">0</strong></div>
+            <div class="r-stat"><span>TOP SPEED</span><strong id="res-speed">0 km/h</strong></div>
+            <div class="r-stat"><span>DISTANCE</span><strong id="res-dist">0 m</strong></div>
+          </div>
+          <div id="res-unlock-note" class="unlock-note hidden"></div>
+          <div class="result-actions">
+            <button id="btn-resume" class="btn-secondary hidden" type="button">RESUME</button>
+            <button id="btn-retry" class="btn-primary" type="button">RIDE AGAIN</button>
+            <button id="btn-menu" class="btn-ghost" type="button">LODGE MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

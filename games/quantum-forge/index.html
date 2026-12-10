@@ -4,9 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#05070f" />
-<link rel="icon" href="data:,">
+<link rel="icon" href="icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="description" content="QUANTUM FORGE — impara la fisica delle particelle giocando: combina quark (up/down/strange) con i colori giusti per forgiare protoni, neutroni, mesoni; costruisci nuclei e atomi; fondi idrogeno in elio con E=mc². Ricette precise e leggi di conservazione vere." />
 <title>QUANTUM FORGE — La Fabbrica della Materia</title>
 <style>
@@ -115,6 +115,26 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rec .nm{flex:1;font-weight:700}
 .rec .ch{color:var(--dim);font-size:11px}
 .rec.lock{opacity:.4}
+/* nucleus & atom counters */
+.counter-grid{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.counter-card{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.counter-card .c-lbl{font-size:12px;font-weight:700;min-width:68px}
+.counter-card .c-val{font-size:18px;font-weight:800;min-width:26px;text-align:center;font-family:ui-monospace,Menlo,monospace;color:var(--gold)}
+.counter-card .c-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:18px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.counter-card .c-btn:active{transform:scale(.93)}
+.chamber{min-height:92px;border:2px dashed rgba(110,140,255,.32);border-radius:16px;background:rgba(0,0,0,.22);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:12px;transition:all .2s}
+.chamber.hover{border-color:var(--cyan);background:rgba(62,230,255,.08)}
+.p-dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.p-dot.p{background:radial-gradient(circle at 35% 35%,#ff8a95,#e63946)}
+.p-dot.n{background:radial-gradient(circle at 35% 35%,#7ef0ff,#0ea5e9)}
+.p-dot.e{width:16px;height:16px;background:radial-gradient(circle at 35% 35%,#a7ffcb,#10b981);font-size:9px}
+.sprite3d{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55))}
+.sprite3d.lg{width:46px;height:46px}
+.sprite3d.xl{width:76px;height:76px}
+.fstar-img{width:84px;height:84px;object-fit:contain;animation:starPulse 1.6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,190,60,.55))}
+.tile .sprite3d{width:28px;height:28px;margin-bottom:1px}
+.qitem .sprite3d{width:34px;height:34px;margin-bottom:2px}
+.story-hero{width:64px;height:64px;object-fit:contain;margin:0 auto 8px;display:block;filter:drop-shadow(0 0 16px rgba(62,230,255,.35))}
 footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
 @media(max-width:560px){
   .tile{width:56px;height:56px}.tile .sym{font-size:20px}
@@ -128,7 +148,7 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
 <body>
 <div id="wrap">
   <header>
-    <div class="logo">⚛️ QUANTUM FORGE <small>LA FABBRICA DELLA MATERIA</small></div>
+    <div class="logo"><img src="assets/atom.png" alt="" class="sprite3d" style="vertical-align:middle;margin-right:6px">QUANTUM FORGE <small>LA FABBRICA DELLA MATERIA</small></div>
     <div style="flex:1"></div>
     <div class="prog"><i id="progBar"></i></div>
     <span class="pct" id="progPct">0%</span>
@@ -138,6 +158,7 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
   <!-- STORIA -->
   <div id="story">
     <div class="storybox">
+      <img id="storyImg" class="story-hero" src="assets/atom.png" alt="">
       <div class="who" id="storyWho">—</div>
       <div class="txt" id="storyTxt"></div>
       <div class="acts">
@@ -170,9 +191,10 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
     <!-- CH3: nucleo -->
     <div class="mini" id="miniNucleus">
       <div class="qrow" id="nuclTiles"></div>
-      <div class="forge-wrap" style="min-height:120px">
-        <h3>⚛️ FORGIA DEL NUCLEO — aggiungi protoni (p) e neutroni (n) finché è stabile</h3>
-        <div class="slots" id="nuclSlots"></div>
+      <div class="forge-wrap" style="min-height:140px">
+        <h3>⚛️ FORGIA DEL NUCLEO — aggiungi protoni (p) e neutroni (n)</h3>
+        <div class="counter-grid" id="nuclCounters"></div>
+        <div class="chamber" id="nuclChamber"></div>
         <div class="forge-act">
           <button class="btn primary" id="btnNucl">⚛️ FORMA IL NUCLEO</button>
           <button class="btn ghost" id="btnNuclClear">✕ Svuota</button>
@@ -183,9 +205,10 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
     <!-- CH4: atomo -->
     <div class="mini" id="miniAtom">
       <div class="qrow" id="atomTiles"></div>
-      <div class="forge-wrap" style="min-height:120px">
+      <div class="forge-wrap" style="min-height:140px">
         <h3>🌀 OFFICINA DEGLI ATOMI — protoni + neutroni + elettroni → atomo neutro</h3>
-        <div class="slots" id="atomSlots"></div>
+        <div class="counter-grid" id="atomCounters"></div>
+        <div class="chamber" id="atomChamber"></div>
         <div class="forge-act">
           <button class="btn primary" id="btnAtom">🪐 ASSEMBLA L'ATOMO</button>
           <button class="btn ghost" id="btnAtomClear">✕ Svuota</button>
@@ -195,8 +218,8 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
 
     <!-- CH5: fusione -->
     <div class="mini" id="miniFusion">
-      <div class="fusion-anim">
-        <div class="fstar">☀️</div>
+      <div class="fusion-anim" id="fusionChamber">
+        <img src="assets/fusion-star.png" alt="Fusione stellare" class="fstar-img">
         <div class="energy" id="fusionEnergy"></div>
       </div>
       <div class="qrow" id="fusionTiles"></div>
@@ -204,7 +227,6 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
         <button class="btn primary" id="btnFusion">🔥 FONDI!</button>
         <button class="btn ghost" id="btnFusionClear">✕ Svuota</button>
       </div>
-      <div id="result"></div>
     </div>
 
     <!-- CH6: Modello Standard -->
@@ -222,14 +244,14 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
       <div class="forge-act">
         <button class="btn primary" id="btnSMdone">✅ Ho capito il Modello Standard!</button>
       </div>
-      <div id="result"></div>
     </div>
 
     <!-- CH7: Higgs -->
     <div class="mini" id="miniHiggs">
       <div class="fusion-anim" style="height:150px">
         <div style="text-align:center">
-          <div style="font-size:30px">🌌 CAMPO DI HIGGS</div>
+          <img src="assets/boson-higgs.png" alt="Campo di Higgs" class="sprite3d lg" style="margin-bottom:4px">
+          <div style="font-size:20px;font-weight:800;letter-spacing:1px">CAMPO DI HIGGS</div>
           <div style="font-size:12px;color:var(--dim);margin-top:4px">Trascina una particella nel campo per vedere quanta massa prende</div>
         </div>
         <div class="energy" id="higgsMass"></div>
@@ -242,7 +264,6 @@ footer{display:flex;gap:8px;justify-content:center;padding:4px 0;flex-wrap:wrap}
       <div class="forge-act">
         <button class="btn primary" id="btnHiggsDone">✅ Ho capito il bosone di Higgs!</button>
       </div>
-      <div id="result"></div>
     </div>
 
     <!-- CH8: quiz -->
@@ -340,9 +361,11 @@ function playStory(c){
   $('story').classList.add('on');
   showStoryLine();
 }
+const CHAPTER_HERO={1:'assets/proton.png',2:'assets/meson.png',3:'assets/nucleus.png',4:'assets/atom.png',5:'assets/fusion-star.png',6:'assets/boson-gluon.png',7:'assets/boson-higgs.png',8:'assets/atom.png'};
 function showStoryLine(){
   const s=storyLines[storyIdx];
   if(!s){$('story').classList.remove('on');beginChapter(chapter);return;}
+  $('storyImg').src=CHAPTER_HERO[chapter]||'assets/atom.png';
   $('storyWho').textContent=s.who;
   $('storyTxt').textContent=s.txt;
   $('storyNext').textContent=(storyIdx===storyLines.length-1)?(chapter>=8?'Inizia il quiz ⚡':'Inizia il minigioco ⚡'):'Continua ▶';
@@ -380,6 +403,7 @@ function setupChapter(c){
   // nascondi tutto
   ['miniNucleus','miniAtom','miniFusion','miniQuiz','miniSM','miniHiggs'].forEach(id=>$(id).classList.remove('on'));
   $('forgeArea').style.display='none';
+  $('result').style.display='none';
   // goal
   const g={
     1:'🔥 Forgia un <b>PROTONE (uud)</b> e un <b>NEUTRONE (udd)</b>',
@@ -417,18 +441,33 @@ function addFound(k){
   if(!foundSet.has(k)){foundSet.add(k);S.found=[...foundSet];save();}
   updateProgress();
 }
+const MESON_BOOK=[
+  {k:'m:π⁺',em:'🍎',nm:'Pione+',sym:'π⁺',ch:'u+anti-d'},
+  {k:'m:π⁻',em:'🍏',nm:'Pione−',sym:'π⁻',ch:'d+anti-u'},
+  {k:'m:π⁰',em:'🍑',nm:'Pione0',sym:'π⁰',ch:'u+anti-u / d+anti-d'},
+  {k:'m:K⁺',em:'🥝',nm:'Kaone+',sym:'K⁺',ch:'u+anti-s'},
+  {k:'m:K⁻',em:'🫐',nm:'Kaone−',sym:'K⁻',ch:'s+anti-u'},
+  {k:'m:K⁰',em:'🍈',nm:'Kaone0',sym:'K⁰',ch:'d+anti-s'},
+  {k:'m:K̄⁰',em:'🍇',nm:'Anti-Kaone0',sym:'K̄⁰',ch:'s+anti-d'},
+  {k:'m:φ',em:'💠',nm:'Phi',sym:'φ',ch:'s+anti-s'},
+  {k:'m:J/ψ',em:'🔮',nm:'J/Psi',sym:'J/ψ',ch:'c+anti-c'},
+];
 function updateProgress(){
-  const total=Object.keys(HADRONS).length+3+Object.keys(NUCLEI).length+Object.keys(ATOMS).length+1;
+  const total=Object.keys(HADRONS).length+MESON_BOOK.length+Object.keys(NUCLEI).length+Object.keys(ATOMS).length+1+Object.keys(SM).length+1;
   const pct=Math.min(100,Math.round(foundSet.size/total*100));
   $('progBar').style.width=pct+'%';
   $('progPct').textContent=pct+'%';
+}
+function iconHtml(em,cls='sprite3d'){
+  if(typeof em==='string'&&em.endsWith('.png'))return `<img src="${em}" alt="" class="${cls}">`;
+  return em||'⚛️';
 }
 function showResult(html,err,em,fact){
   const r=$('result');
   r.style.display='flex';
   r.className=err?'err':'';
   r.innerHTML=`
-    <div class="big">${em||'⚛️'}</div>
+    <div class="big">${iconHtml(em,'sprite3d lg')}</div>
     <div style="flex:1">
       <div class="nm">${html}</div>
       ${fact?`<div class="fact">${fact}</div>`:''}
@@ -462,20 +501,18 @@ function renderChapters(){
 function renderBook(){
   const list=$('bookList');list.innerHTML='';
   const items=[];
-  Object.keys(HADRONS).forEach(k=>items.push({k:'b:'+k,em:HADRONS[k].em,nm:HADRONS[k].name,sym:HADRONS[k].sym,ch:'carica '+HADRONS[k].charge}));
-  items.push({k:'m:π⁺',em:'🍎',nm:'Pione+',sym:'π⁺',ch:'u+anti-d'});
-  items.push({k:'m:K⁺',em:'🥝',nm:'Kaone+',sym:'K⁺',ch:'u+anti-s'});
-  items.push({k:'m:J/ψ',em:'🔮',nm:'J/Psi',sym:'J/ψ',ch:'c+anti-c'});
+  Object.keys(HADRONS).forEach(k=>items.push({k:'b:'+k,em:HADRONS[k].em,nm:HADRONS[k].name,sym:HADRONS[k].sym,ch:'carica '+(HADRONS[k].charge>=0?'+':'')+HADRONS[k].charge}));
+  MESON_BOOK.forEach(m=>items.push(m));
   Object.keys(NUCLEI).forEach(k=>items.push({k:'n:'+k,em:NUCLEI[k].em,nm:NUCLEI[k].name,sym:NUCLEI[k].sym,ch:k.replace(',','p+')+'n'}));
   Object.keys(ATOMS).forEach(k=>items.push({k:'a:'+k,em:ATOMS[k].em,nm:ATOMS[k].name,sym:ATOMS[k].sym,ch:ATOMS[k].shell}));
-  items.push({k:'f:He',em:'☀️',nm:'Fusione',sym:'4p→He',ch:'26.7 MeV'});
+  items.push({k:'f:He',em:'☀️',nm:'Fusione',sym:'4p→⁴He',ch:'26.7 MeV'});
   Object.keys(SM).forEach(k=>items.push({k:'sm:'+k,em:SM[k].em,nm:SM[k].name,sym:SM[k].type,ch:SM[k].mass}));
   items.push({k:'higgs:bosone',em:'✨',nm:'Bosone di Higgs',sym:'H⁰',ch:'125 GeV'});
   items.forEach(it=>{
     const found=foundSet.has(it.k);
     const d=document.createElement('div');
     d.className='rec'+(found?'':' lock');
-    d.innerHTML=`<div class="em">${it.em}</div><div class="nm">${it.nm}</div><div class="ch">${it.sym} · ${it.ch}</div>${found?'✅':'🔒'}`;
+    d.innerHTML=`<div class="em">${iconHtml(it.em)}</div><div class="nm">${it.nm}</div><div class="ch">${it.sym} · ${it.ch}</div>${found?'✅':'🔒'}`;
     list.appendChild(d);
   });
 }

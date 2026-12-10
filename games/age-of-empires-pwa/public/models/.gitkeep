@@ -1,0 +1,2 @@
+# Place exported Blender .glb assets here (see blender/generate_medieval_pack.py).
+# When .glb files are absent, AssetManager automatically generates stylized low-poly procedural meshes.
