@@ -1,8 +1,8 @@
 {
   "id": "alien-invasion",
-  "name": "Alien Invasion",
+  "name": "Alien Invasion — Symbiote RPG",
   "type": "game",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "status": "alpha",
-  "releaseDate": "2026-12-06"
+  "releaseDate": "2026-12-03"
 }

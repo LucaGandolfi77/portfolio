@@ -3,6 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
 const useHttps = process.env.VITE_HTTPS === 'true';
+const APP_VERSION = process.env.npm_package_version || '0.1.0';
 
 export default defineConfig({
   base: './',
@@ -46,6 +47,7 @@ export default defineConfig({
         ]
       },
       workbox: {
+        cacheId: `age-of-empires-pwa-${APP_VERSION}`,
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ktx2,glb,wasm,ogg,mp3}'],
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
         runtimeCaching: [

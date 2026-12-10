@@ -1,7 +1,7 @@
 {
   "name": "l-ultimo-bagno",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "L'ULTIMO BAGNO — Una tragedia idraulica in sei atti. Cortometraggio animato low-poly per browser.",
   "scripts": {
@@ -28,7 +28,7 @@
     "id": "l-ultimo-bagno",
     "type": "game",
     "status": "beta",
-    "releaseDate": "2026-12-06"
+    "releaseDate": "2026-12-03"
   },
   "dependencies": {
     "three": "^0.187.0"

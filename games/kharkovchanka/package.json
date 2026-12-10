@@ -1,7 +1,7 @@
 {
   "name": "kharkovchanka",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Kharkovchanka: The Long White Silence — Cozy & thrilling pixel-art Antarctic expedition PWA with Blender-rendered cruiser sprites, crevasse radar, warm cabin sanctuary, and deep philosophical story.",
   "scripts": {
@@ -33,7 +33,7 @@
   "versioning": {
     "id": "kharkovchanka",
     "type": "game",
-    "status": "live",
-    "releaseDate": "2026-12-04"
+    "status": "alpha",
+    "releaseDate": "2026-12-03"
   }
 }

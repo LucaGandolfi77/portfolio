@@ -9,3 +9,11 @@
   - **Signature Props & Nature**: wrought-iron street lamp, Italian *nasone* drinking fountain, sculpted park bench, vintage Vespa scooter, closed-bar bistro set, 35mm cinema camera on tripod, equatorial brass telescope, Beckettian gnarled solitary tree, Tuscan cypress, and nocturnal stray cat.
 - Upgraded all six acts with GLB models, volumetric lamp light cones, wet cobblestone puddles, and drifting atmospheric motes.
 - Reworked screenplay dialogues and added Beckettian cinematographic monologues across Acts I–VI (149 synced Italian subtitles, ~9:10 runtime).
+
+## [0.1.0] - 2026-12-03
+
+### Added
+
+### Changed
+
+### Fixed

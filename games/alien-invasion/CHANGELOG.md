@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.1.0] - 2026-12-03
+
+### Added
+
+### Changed
+
+### Fixed
+
 ## [Unreleased]
 
 ## [1.2.0] - 2026-12-07

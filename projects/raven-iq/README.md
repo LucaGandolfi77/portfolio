@@ -1,5 +1,21 @@
 # Raven's Progressive Matrices — Fluid IQ Assessment
 
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Beta<br>
+**Ultimo aggiornamento:** 2026-12-03
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
 An offline-first Progressive Web App in English for estimating abstract fluid intelligence (*g*<sub>f</sub>) using 3×3 geometric matrices inspired by Raven's Standard and Advanced Progressive Matrices (SPM / APM).
 
 ## Features
