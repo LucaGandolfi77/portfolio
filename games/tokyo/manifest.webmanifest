@@ -1,13 +1,13 @@
 {
-  "name": "Tokyo",
-  "short_name": "Tokyo",
-  "description": "Two dice, black screen: TOKYO, TROKYO and LASEN.",
+  "name": "Tokyo Dice",
+  "short_name": "TOKYO",
+  "description": "A deeper, offline-ready version of Tokyo Dice.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#080b1f",
+  "theme_color": "#080b1f",
   "icons": [
     {
       "src": "./icons/icon-192.png",

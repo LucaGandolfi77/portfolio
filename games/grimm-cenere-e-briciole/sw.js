@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "grimm-cenere-e-briciole";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "1.0.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -19,7 +19,11 @@ const ASSETS = [
   "./css/tailwind.css",
   "./css/grimm.css",
   "./js/core.js",
+  "./js/renderer3d.js",
   "./js/game.js",
+  "../_vendor/three.module.js",
+  "../_vendor/three-addons/GLTFLoader.js",
+  "../_vendor/three-addons/BufferGeometryUtils.js",
   "./fonts/cinzel-latin-400-normal.woff2",
   "./fonts/cinzel-latin-600-normal.woff2",
   "./fonts/cinzel-latin-700-normal.woff2",
@@ -40,7 +44,25 @@ const ASSETS = [
   "./assets/hut.webp",
   "./assets/fern.webp",
   "./assets/stone.webp",
-  "./assets/briar.webp"
+  "./assets/briar.webp",
+  "./assets/models/player.glb",
+  "./assets/models/hound.glb",
+  "./assets/models/puppet.glb",
+  "./assets/models/crow.glb",
+  "./assets/models/wolf.glb",
+  "./assets/models/tree.glb",
+  "./assets/models/lantern.glb",
+  "./assets/models/hut.glb",
+  "./assets/models/fern.glb",
+  "./assets/models/stone.glb",
+  "./assets/models/briar.glb",
+  "./assets/models/weapon_axe.glb",
+  "./assets/models/weapon_shears.glb",
+  "./assets/models/weapon_bell.glb",
+  "./assets/models/witch.glb",
+  "./assets/models/cinder.glb",
+  "./assets/models/woodcutter.glb",
+  "./assets/models/brazier.glb"
 ];
 
 const OFFLINE_PAGE = `<!DOCTYPE html>

@@ -15,6 +15,7 @@
   /* ===================================================================== */
   /* 1. CANVAS, UI E DATI                                                  */
   /* ===================================================================== */
+  const canvas3d = $('gameCanvas3d');
   const canvas = $('gameCanvas');
   const ctx = canvas.getContext('2d');
   let width = window.innerWidth;
@@ -27,6 +28,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
+    if (window.Grimm3D) window.Grimm3D.resize(width, height);
   }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
@@ -40,7 +42,17 @@
     soulsBannerText: $('soulsBannerText'), lanternModal: $('lanternModal'), lanternCrumbs: $('lanternCrumbs'),
     lanternLevel: $('lanternLevel'), lanternCost: $('lanternCost'), statVit: $('statVit'), statEnd: $('statEnd'),
     statStr: $('statStr'), btnUpVit: $('btnUpVit'), btnUpEnd: $('btnUpEnd'), btnUpStr: $('btnUpStr'),
-    loreContainer: $('loreContainer'), touchControls: $('touchControls'), btnToggleTouch: $('btnToggleTouch'),
+    loreContainer: $('loreContainer'), weaponsContainer: $('weaponsContainer'), relicsContainer: $('relicsContainer'),
+    bestiaryContainer: $('bestiaryContainer'),
+    emberDustCount: $('emberDustCount'), baitStoneCount: $('baitStoneCount'), ngPlusBadge: $('ngPlusBadge'),
+    btnBossRush: $('btnBossRush'),
+    minimapCanvas: $('minimapCanvas'), btnMinimap: $('btnMinimap'),
+    btnSettings: $('btnSettings'), btnTitleSettings: $('btnTitleSettings'),
+    settingsModal: $('settingsModal'), btnCloseSettings: $('btnCloseSettings'),
+    optMusicVol: $('optMusicVol'), optSfxVol: $('optSfxVol'), btnQuality: $('btnQuality'), btnLang: $('btnLang'),
+    achievementsContainer: $('achievementsContainer'), saveSlots: $('saveSlots'),
+    touchControls: $('touchControls'), btnToggleTouch: $('btnToggleTouch'),
+    btnViewMode: $('btnViewMode'), titleViewModes: $('titleViewModes'),
     btnMute: $('btnMute'), btnMenu: $('btnMenu'), toast: $('toast'),
     gameModal: $('gameModal'), gmTitle: $('gmTitle'), gmBody: $('gmBody'), gmButtons: $('gmButtons')
   };
@@ -48,6 +60,15 @@
   const SAVE_KEY = 'grimm_cenere_briciole_save_v2';
   const LEGACY_SAVE_KEY = 'grimm_cenere_briciole_save_v1';
   const MUTE_KEY = 'grimm_muted';
+  const VIEW_KEY = 'grimm_view_mode';
+  const SETTINGS_KEY = 'grimm_settings_v1';
+  const SLOT_KEY = 'grimm_active_slot';
+  let viewMode = '2.5d';
+  let activeSlot = Number(lsGet(SLOT_KEY)) || 1;
+  const settings = Object.assign({ musicVol: 0.7, sfxVol: 0.85, highQuality: true, lang: 'it', minimap: true },
+    (() => { try { return JSON.parse(lsGet(SETTINGS_KEY) || '{}'); } catch (e) { return {}; } })());
+  function saveSettings() { lsSet(SETTINGS_KEY, JSON.stringify(settings)); }
+  function getSaveKey(slot) { const s = slot || activeSlot; return s === 1 ? SAVE_KEY : `${SAVE_KEY}_s${s}`; }
 
   /* localStorage puo lanciare in modalita privata / sandbox */
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -116,7 +137,7 @@
       lsSet(MUTE_KEY, m ? '1' : '0');
       if (this.droneGain && this.ctx) this.droneGain.gain.setTargetAtTime(m ? 0 : this.droneLevel(), this.ctx.currentTime, 0.2);
     }
-    droneLevel() { return this.tension ? 0.075 : 0.035; }
+    droneLevel() { return (this.tension ? 0.075 : 0.035) * settings.musicVol; }
     startDrone() {
       if (!this.ctx || this.droneNode) return;
       const osc = this.ctx.createOscillator();
@@ -137,6 +158,51 @@
       const now = this.ctx.currentTime;
       this.droneFilter.frequency.setTargetAtTime(on ? 320 : 140, now, 0.6);
       this.droneGain.gain.setTargetAtTime(this.muted ? 0 : this.droneLevel(), now, 0.6);
+    }
+    updateMusic(dt, zone, bossActive) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      this.musicTimer = (this.musicTimer || 0) - dt;
+      if (this.musicTimer > 0) return;
+      const step = (this.musicStep = ((this.musicStep || 0) + 1) % 8);
+      const now = this.ctx.currentTime;
+      if (bossActive) {
+        this.musicTimer = 0.28;
+        const notes = [110, 130.81, 146.83, 138.59, 110, 164.81, 155.56, 130.81];
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(notes[step], now);
+        g.gain.setValueAtTime(0.055 * settings.musicVol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.27);
+      } else if (zone === 'clearing') {
+        this.musicTimer = 0.72;
+        const notes = [440, 523.25, 659.25, 587.33, 440, 523.25, 493.88, 392];
+        if (step % 2 === 0 || step === 3) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(notes[step], now);
+          g.gain.setValueAtTime(0.025 * settings.musicVol, now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.9);
+        }
+      } else {
+        this.musicTimer = 0.85;
+        const notes = [146.83, 174.61, 164.81, 130.81, 146.83, 196, 174.61, 138.59];
+        if (step % 2 === 0) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(notes[step], now);
+          g.gain.setValueAtTime(0.022 * settings.musicVol, now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
+          osc.connect(g); g.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.95);
+        }
+      }
     }
     _noise(dur, gainValue, filterType, f0, f1) {
       if (this.muted || !this.ctx) return;
@@ -234,9 +300,14 @@
   /* 4. MONDO                                                              */
   /* ===================================================================== */
   const LANTERN_POS = { x: 0, y: 920 };
+  const WOODCUTTER_POS = { x: -115, y: 900 };
+  const RETURN_POS = { x: 115, y: 900 };
   const FOG_GATE = { x: 0, y: -250, width: 150 };
   const ARENA_CENTER = { x: 0, y: -640, radius: 370 };
   const HUT_POS = { x: 0, y: -1010 };
+  const SHORTCUT_POS = { x: 148, y: -1150 };
+  const FURNACE_GATE = { x: 0, y: -1750, width: 150 };
+  const FURNACE_ARENA = { x: 0, y: -2120, radius: 370 };
 
   const worldTrees = [];
   const worldDecor = [];
@@ -273,6 +344,11 @@
   const game = {
     running: false, paused: false, time: 0, hitStop: 0, shake: 0,
     bossFightActive: false, bossDefeated: false, victoryShown: false,
+    witchFightActive: false, witchDefeated: false, bossRush: false,
+    bossDamagedPlayer: false, shortcutOpen: false,
+    ngPlus: 0, woodcutterQuest: 0, bestiary: {}, achievements: [],
+    honeyShards: [], destructibles: [], emberVents: [],
+    lockedTarget: null,
     camera: { x: 0, y: 920 },
     droppedCrumbs: null,
     particles: [], bloodstains: [], projectiles: [], afterimages: [], shockwaves: [], floatingTexts: []
@@ -281,6 +357,8 @@
   const player = {
     x: 0, y: 980, radius: 15, angle: -Math.PI / 2,
     level: 1, vit: 1, end: 1, str: 1, crumbs: 0,
+    weapon: 'axe', unlockedWeapons: ['axe'], relic: 'none', unlockedRelics: ['none'],
+    emberDust: 1, baitStone: 1, emberBuff: 0,
     hp: 100, maxHp: 100, stamina: 100, maxStamina: 100, staminaRegenDelay: 0,
     flasks: 3, maxFlasks: 3,
     state: 'idle', stateTimer: 0, comboStep: 0, comboWindow: 0, attackHitDone: false,
@@ -289,10 +367,12 @@
 
   let enemies = [];
   let boss = null;
+  let witchBoss = null;
 
   function recalcPlayerStats(fullHeal) {
     player.maxHp = C.maxHp(player.vit);
     player.maxStamina = C.maxStamina(player.end);
+    player.maxFlasks = 3 + game.honeyShards.filter((s) => s.collected).length;
     if (fullHeal) {
       player.hp = player.maxHp;
       player.stamina = player.maxStamina;
@@ -303,79 +383,161 @@
     }
   }
 
-  const getAttackDamage = (heavy) => C.attackDamage(player.str, heavy);
+  function unlockAchievement(id) {
+    if (!C.ACHIEVEMENTS[id] || game.achievements.includes(id)) return;
+    game.achievements.push(id);
+    const a = C.ACHIEVEMENTS[id];
+    toast((settings.lang === 'en' ? 'Feat: ' : 'Impresa: ') + (settings.lang === 'en' ? a.en : a.it));
+    saveGame();
+  }
+
+  const getAttackDamage = (heavy) => C.attackDamage(player.str, heavy, player.weapon, Math.max(0, player.comboStep - 1));
   const getLevelCost = () => C.levelCost(player.level);
 
   /* ===================================================================== */
   /* 6. NEMICI E BOSS                                                      */
   /* ===================================================================== */
   function createEnemy(type, x, y) {
+    const mult = 1 + game.ngPlus * 0.45;
     const configs = {
       hound: { name: "Segugio d'Ombra", hp: 55, speed: 150, dmg: 16, radius: 14, range: 65, crumbs: 35, color: '#2b2633' },
       puppet: { name: 'Marionetta di Legno', hp: 85, speed: 95, dmg: 24, radius: 17, range: 52, crumbs: 50, color: '#4d3a2c' },
-      crow: { name: 'Corvo delle Spine', hp: 48, speed: 115, dmg: 14, radius: 13, range: 190, crumbs: 45, color: '#1b2226' }
+      crow: { name: 'Corvo delle Spine', hp: 48, speed: 115, dmg: 14, radius: 13, range: 190, crumbs: 45, color: '#1b2226' },
+      cinder: { name: 'Spirito della Brace', hp: 72, speed: 125, dmg: 20, radius: 14, range: 200, crumbs: 65, color: '#ff6a28' }
     };
     const c = configs[type];
+    const scaledHp = Math.round(c.hp * mult);
     return {
-      type, ...c, maxHp: c.hp, x, y, spawnX: x, spawnY: y, angle: Math.PI / 2,
+      type, ...c, hp: scaledHp, maxHp: scaledHp, dmg: Math.round(c.dmg * mult), crumbs: Math.round(c.crumbs * mult),
+      x, y, spawnX: x, spawnY: y, angle: Math.PI / 2,
       state: 'idle', stateTimer: 0, cooldown: 0.6, hitDone: false, flashTimer: 0, targetDir: { x: 0, y: 1 }
     };
   }
 
   function spawnEnemies() {
-    enemies = [
-      createEnemy('hound', -70, 560), createEnemy('puppet', 85, 410), createEnemy('hound', -90, 220),
-      createEnemy('crow', 100, 120), createEnemy('puppet', -40, -20), createEnemy('crow', 80, -140)
-    ];
+    const mult = 1 + game.ngPlus * 0.45;
+    if (game.bossRush) {
+      enemies = [];
+      game.destructibles = [];
+      game.emberVents = [];
+    } else {
+      enemies = [
+        createEnemy('hound', -70, 560), createEnemy('puppet', 85, 410), createEnemy('hound', -90, 220),
+        createEnemy('crow', 100, 120), createEnemy('puppet', -40, -20), createEnemy('crow', 80, -140),
+        createEnemy('cinder', -80, -1240), createEnemy('puppet', 75, -1420), createEnemy('cinder', 65, -1600)
+      ];
+      game.destructibles = [
+        { x: -155, y: 740, broken: false, crumbs: 20 },
+        { x: 165, y: 520, broken: false, crumbs: 22 },
+        { x: -160, y: 150, broken: false, crumbs: 25 },
+        { x: 140, y: -80, broken: false, crumbs: 28 },
+        { x: -135, y: -1320, broken: false, crumbs: 35 },
+        { x: 130, y: -1580, broken: false, crumbs: 40 }
+      ];
+      game.emberVents = [
+        { x: 0, y: -1320, timer: 0, phase: 'idle' },
+        { x: -45, y: -1560, timer: 1.8, phase: 'idle' }
+      ];
+    }
+    if (!game.honeyShards.length) {
+      game.honeyShards = [
+        { id: 'shard_forest', x: -175, y: 310, collected: false },
+        { id: 'shard_furnace', x: 145, y: -1460, collected: false }
+      ];
+    }
     if (!game.bossDefeated) {
+      const wHp = Math.round(480 * mult);
       boss = {
-        name: 'IL GRANDE LUPO NERO', x: 0, y: -740, radius: 34, hp: 480, maxHp: 480, phase: 1,
-        state: 'idle', stateTimer: 0, cooldown: 1.0, dashCount: 0, angle: Math.PI / 2,
-        targetDir: { x: 0, y: 1 }, hitDone: false, flashTimer: 0, crumbsReward: 500
+        type: 'wolf', name: 'IL GRANDE LUPO NERO', x: 0, y: -740, radius: 34, hp: wHp, maxHp: wHp, phase: 1,
+        dmgMult: mult, state: 'idle', stateTimer: 0, cooldown: 1.0, dashCount: 0, angle: Math.PI / 2,
+        targetDir: { x: 0, y: 1 }, hitDone: false, flashTimer: 0, crumbsReward: Math.round(500 * mult)
       };
     } else {
       boss = null;
+    }
+    if (!game.witchDefeated) {
+      const wtHp = Math.round(620 * mult);
+      witchBoss = {
+        type: 'witch', name: 'LA STREGA DEL FORNO', x: 0, y: -2220, radius: 30, hp: wtHp, maxHp: wtHp, phase: 1,
+        dmgMult: mult, state: 'idle', stateTimer: 0, cooldown: 1.1, angle: Math.PI / 2,
+        targetDir: { x: 0, y: 1 }, hitDone: false, flashTimer: 0, crumbsReward: Math.round(800 * mult)
+      };
+    } else {
+      witchBoss = null;
     }
   }
 
   function resolveWalkable(entity) {
     return C.resolveSpace(entity, {
-      arena: ARENA_CENTER, gateY: FOG_GATE.y, bossDefeated: game.bossDefeated,
-      bossFightActive: game.bossFightActive, blockGate: true, player, trees: worldTrees
+      arena: ARENA_CENTER, furnaceArena: FURNACE_ARENA, gateY: FOG_GATE.y,
+      bossDefeated: game.bossDefeated, bossFightActive: game.bossFightActive, blockGate: true,
+      witchDefeated: game.witchDefeated, witchFightActive: game.witchFightActive, blockFurnaceGate: true,
+      player, trees: worldTrees
     });
   }
 
-  /* ===================================================================== */
-  /* 7. SALVATAGGIO                                                        */
-  /* ===================================================================== */
   function saveGame() {
     try {
       const data = {
-        v: 2, level: player.level, vit: player.vit, end: player.end, str: player.str,
-        crumbs: player.crumbs, bossDefeated: game.bossDefeated, dropped: game.droppedCrumbs
+        v: 5, level: player.level, vit: player.vit, end: player.end, str: player.str,
+        crumbs: player.crumbs, bossDefeated: game.bossDefeated, witchDefeated: game.witchDefeated,
+        ngPlus: game.ngPlus, woodcutterQuest: game.woodcutterQuest,
+        emberDust: player.emberDust, baitStone: player.baitStone, bestiary: game.bestiary,
+        honeyShards: game.honeyShards.filter((s) => s.collected).map((s) => s.id),
+        shortcutOpen: game.shortcutOpen, achievements: game.achievements,
+        dropped: game.droppedCrumbs,
+        weapon: player.weapon, unlockedWeapons: player.unlockedWeapons,
+        relic: player.relic, unlockedRelics: player.unlockedRelics
       };
-      lsSet(SAVE_KEY, JSON.stringify(data));
+      lsSet(getSaveKey(), JSON.stringify(data));
     } catch (e) { /* storage pieno o bloccato */ }
   }
 
   function loadGame() {
     try {
-      const raw = lsGet(SAVE_KEY) || lsGet(LEGACY_SAVE_KEY);
+      const raw = lsGet(getSaveKey()) || (activeSlot === 1 ? lsGet(LEGACY_SAVE_KEY) : null);
       if (!raw) return false;
       const data = C.normalizeSave(JSON.parse(raw));
       player.level = data.level; player.vit = data.vit; player.end = data.end; player.str = data.str;
       player.crumbs = data.crumbs;
+      player.weapon = data.weapon; player.unlockedWeapons = data.unlockedWeapons;
+      player.relic = data.relic; player.unlockedRelics = data.unlockedRelics;
+      player.emberDust = data.emberDust; player.baitStone = data.baitStone;
       game.bossDefeated = data.bossDefeated;
+      game.witchDefeated = data.witchDefeated;
+      game.ngPlus = data.ngPlus;
+      game.woodcutterQuest = data.woodcutterQuest;
+      game.bestiary = data.bestiary || {};
+      game.shortcutOpen = data.shortcutOpen;
+      game.achievements = data.achievements || [];
+      game.honeyShards = [
+        { id: 'shard_forest', x: -175, y: 310, collected: data.honeyShards.includes('shard_forest') },
+        { id: 'shard_furnace', x: 145, y: -1460, collected: data.honeyShards.includes('shard_furnace') }
+      ];
       game.droppedCrumbs = data.dropped;
       recalcPlayerStats(true);
       return true;
     } catch (e) { return false; }
   }
 
-  function resetNewGame() {
-    player.level = 1; player.vit = 1; player.end = 1; player.str = 1; player.crumbs = 0;
+  function resetNewGame(keepNgPlus) {
+    if (!keepNgPlus) {
+      player.level = 1; player.vit = 1; player.end = 1; player.str = 1; player.crumbs = 0;
+      player.weapon = 'axe'; player.unlockedWeapons = ['axe'];
+      player.relic = 'none'; player.unlockedRelics = ['none'];
+      game.ngPlus = 0; game.bestiary = {}; game.woodcutterQuest = 0;
+      game.achievements = []; game.shortcutOpen = false;
+      game.honeyShards = [
+        { id: 'shard_forest', x: -175, y: 310, collected: false },
+        { id: 'shard_furnace', x: 145, y: -1460, collected: false }
+      ];
+      player.emberDust = 1; player.baitStone = 1;
+    }
+    player.emberBuff = 0;
     player.comboStep = 0; player.comboWindow = 0; player.state = 'idle';
-    game.bossDefeated = false; game.bossFightActive = false; game.droppedCrumbs = null;
+    game.bossDefeated = false; game.bossFightActive = false;
+    game.witchDefeated = false; game.witchFightActive = false;
+    game.droppedCrumbs = null; game.lockedTarget = null; game.bossRush = false;
     game.victoryShown = false; game.particles.length = 0; game.bloodstains.length = 0;
     game.projectiles.length = 0; game.afterimages.length = 0; game.shockwaves.length = 0; game.floatingTexts.length = 0;
     recalcPlayerStats(true);
@@ -391,7 +553,7 @@
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
     keys[k] = true;
     if (!game.running || game.paused) return;
     if (k === 'j') triggerLightAttack();
@@ -399,7 +561,12 @@
     if (k === ' ' || k === 'shift') triggerDodge();
     if (k === 'q' || k === 'l') triggerParry();
     if (k === 'e') triggerHeal();
+    if (k === '1') triggerEmberDust();
+    if (k === '2') triggerBaitStone();
     if (k === 'f') triggerInteract();
+    if (k === 'tab') toggleLockOn();
+    if (k === 'v') cycleViewMode();
+    if (k === 'm') toggleMinimap();
     if (k === 'escape') pauseGame();
   });
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -409,6 +576,7 @@
     if (!game.running || game.paused) return;
     sound.init();
     if (e.button === 0) triggerLightAttack();
+    if (e.button === 1) { e.preventDefault(); toggleLockOn(); }
     if (e.button === 2) triggerHeavyAttack();
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -474,6 +642,8 @@
     if (keys['s'] || keys['arrowdown']) my += 1;
     if (keys['a'] || keys['arrowleft']) mx -= 1;
     if (keys['d'] || keys['arrowright']) mx += 1;
+    if (keys['gp_x']) mx += keys['gp_x'];
+    if (keys['gp_y']) my += keys['gp_y'];
     if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
@@ -485,6 +655,7 @@
     let best = null, bd = range;
     const list = enemies.filter((e) => e.state !== 'dead');
     if (boss && game.bossFightActive && boss.state !== 'dead') list.push(boss);
+    if (witchBoss && game.witchFightActive && witchBoss.state !== 'dead') list.push(witchBoss);
     for (const t of list) {
       const d = Math.hypot(t.x - player.x, t.y - player.y);
       if (d < bd) { bd = d; best = t; }
@@ -492,7 +663,30 @@
     return best;
   }
 
+  function toggleLockOn() {
+    if (game.lockedTarget && game.lockedTarget.state !== 'dead') {
+      game.lockedTarget = null;
+      return;
+    }
+    const target = nearestTarget(380);
+    if (target) {
+      game.lockedTarget = target;
+      toast('Bersaglio agganciato');
+    } else {
+      game.lockedTarget = null;
+    }
+  }
+
   function aim() {
+    if (game.lockedTarget) {
+      if (game.lockedTarget.state === 'dead' ||
+          Math.hypot(game.lockedTarget.x - player.x, game.lockedTarget.y - player.y) > 480) {
+        game.lockedTarget = null;
+      } else {
+        player.angle = Math.atan2(game.lockedTarget.y - player.y, game.lockedTarget.x - player.x);
+        return;
+      }
+    }
     if (joystick.active && Math.hypot(joystick.dx, joystick.dy) > 0.2) {
       player.angle = Math.atan2(joystick.dy, joystick.dx);
       return;
@@ -501,6 +695,13 @@
       const target = nearestTarget(180);
       if (target) player.angle = Math.atan2(target.y - player.y, target.x - player.x);
       return;
+    }
+    if (viewMode !== '2d' && window.Grimm3D && window.Grimm3D.ready) {
+      const hit = window.Grimm3D.screenToWorld(mouse.x, mouse.y);
+      if (hit) {
+        player.angle = Math.atan2(hit.y - player.y, hit.x - player.x);
+        return;
+      }
     }
     player.angle = Math.atan2(mouse.y - height / 2 + game.camera.y - player.y, mouse.x - width / 2 + game.camera.x - player.x);
   }
@@ -518,22 +719,24 @@
   function triggerLightAttack() {
     if (player.state === 'dead' || player.state === 'dodge' || player.state === 'heal') return;
     if (player.state === 'attack' && player.stateTimer > 0.12) return;
-    if (!spendStamina(16)) return;
+    const w = C.WEAPONS[player.weapon] || C.WEAPONS.axe;
+    if (!spendStamina(Math.round(16 * w.staminaMult))) return;
     aim();
     player.comboStep = player.comboWindow > 0 ? (player.comboStep % 3) + 1 : 1;
     player.comboWindow = 0.7;
     player.state = 'attack';
-    player.stateTimer = 0.28;
+    player.stateTimer = player.weapon === 'shears' ? 0.23 : 0.28;
     player.attackHitDone = false;
     sound.playSwing(false);
   }
 
   function triggerHeavyAttack() {
     if (player.state !== 'idle') return;
-    if (!spendStamina(32)) return;
+    const w = C.WEAPONS[player.weapon] || C.WEAPONS.axe;
+    if (!spendStamina(Math.round(32 * w.staminaMult))) return;
     aim();
     player.state = 'heavy';
-    player.stateTimer = 0.52;
+    player.stateTimer = player.weapon === 'bell' ? 0.58 : 0.52;
     player.attackHitDone = false;
     sound.playSwing(true);
   }
@@ -578,6 +781,34 @@
     sound.playLantern();
   }
 
+  function triggerEmberDust() {
+    if (player.state === 'dead') return;
+    if (player.emberDust <= 0) { toast('Polvere di Brace esaurita'); return; }
+    player.emberDust--;
+    player.emberBuff = 15;
+    spawnParticles(player.x, player.y, '#ff6a28', 22, 130);
+    addFloatingText(player.x, player.y - 26, 'LAMA INFUOCATA!', '#ff8844');
+    sound.playLantern();
+  }
+
+  function triggerBaitStone() {
+    if (player.state === 'dead') return;
+    if (player.baitStone <= 0) { toast("Pietra d'Esca esaurita"); return; }
+    player.baitStone--;
+    const tx = player.x + Math.cos(player.angle) * 90;
+    const ty = player.y + Math.sin(player.angle) * 90;
+    game.shockwaves.push({ x: tx, y: ty, r: 8, maxR: 130, speed: 320, hit: true });
+    spawnParticles(tx, ty, '#e8dec8', 18, 120);
+    for (const e of enemies) {
+      if (e.state !== 'dead' && Math.hypot(e.x - tx, e.y - ty) < 145) {
+        e.state = 'stunned';
+        e.stateTimer = 2.0;
+      }
+    }
+    addFloatingText(tx, ty - 20, 'STORDITI!', '#f0d58c');
+    sound.playParry();
+  }
+
   function triggerInteract() {
     if (player.state === 'dead') return;
     if (game.droppedCrumbs) {
@@ -592,17 +823,112 @@
         return;
       }
     }
+    if (Math.hypot(player.x - WOODCUTTER_POS.x, player.y - WOODCUTTER_POS.y) < 70) { openWoodcutterMenu(); return; }
     if (Math.hypot(player.x - LANTERN_POS.x, player.y - LANTERN_POS.y) < 75) { openLanternMenu(); return; }
+    for (const s of game.honeyShards) {
+      if (!s.collected && Math.hypot(player.x - s.x, player.y - s.y) < 55) {
+        s.collected = true;
+        recalcPlayerStats(false);
+        player.flasks = player.maxFlasks;
+        spawnParticles(s.x, s.y, '#ffd166', 24, 130);
+        showBanner('SCHEGGIA DI MIELE', '#f0d58c');
+        toast(`Fiale Massime: ${player.maxFlasks}`);
+        sound.playLantern();
+        saveGame();
+        return;
+      }
+    }
+    if (game.bossDefeated && Math.hypot(player.x - SHORTCUT_POS.x, player.y - SHORTCUT_POS.y) < 65) {
+      if (!game.shortcutOpen) {
+        game.shortcutOpen = true;
+        toast('Scorciatoia sbloccata verso la Lanterna!');
+        sound.playLantern();
+        saveGame();
+      }
+      player.x = RETURN_POS.x;
+      player.y = RETURN_POS.y + 40;
+      toast('Teletrasportato alla Radura');
+      return;
+    }
+    if (game.shortcutOpen && Math.hypot(player.x - RETURN_POS.x, player.y - RETURN_POS.y) < 65) {
+      player.x = SHORTCUT_POS.x - 40;
+      player.y = SHORTCUT_POS.y;
+      toast('Teletrasportato alla Fornace');
+      return;
+    }
     if (!game.bossDefeated && !game.bossFightActive &&
         Math.abs(player.x - FOG_GATE.x) < 85 && Math.abs(player.y - FOG_GATE.y) < 55) {
       enterBossArena();
+      return;
     }
+    if (game.bossDefeated && !game.witchDefeated && !game.witchFightActive &&
+        Math.abs(player.x - FURNACE_GATE.x) < 85 && Math.abs(player.y - FURNACE_GATE.y) < 55) {
+      enterFurnaceArena();
+    }
+  }
+
+  function enterFurnaceArena() {
+    player.x = 0;
+    player.y = -1820;
+    game.witchFightActive = true;
+    game.bossDamagedPlayer = false;
+    game.victoryShown = false;
+    ui.bossHud.classList.remove('hidden');
+    if (witchBoss) {
+      ui.bossName.textContent = witchBoss.name;
+      ui.bossPhaseTag.textContent = 'FASE I';
+      ui.bossPhaseTag.style.color = '#ff8844';
+      ui.bossHpBar.style.width = '100%';
+      ui.bossHpGhost.style.width = '100%';
+    }
+    sound.playBossRoar();
+    sound.setTension(true);
+    game.shake = 10;
+  }
+
+  function openWoodcutterMenu() {
+    game.paused = true;
+    if (game.woodcutterQuest === 0) {
+      game.woodcutterQuest = 1;
+      saveGame();
+    }
+    let body = '';
+    const btns = [];
+    if (game.bossDefeated && game.woodcutterQuest < 2) {
+      game.woodcutterQuest = 2;
+      player.crumbs += 120;
+      player.emberDust += 2;
+      saveGame();
+      body = '<p>"Hai abbattuto il Grande Lupo Nero! La strada oltre la Capanna ora porta alla <strong class="text-[#ff8844]">Fornace della Strega</strong>."</p>' +
+        '<p class="mt-2 text-[#f0d58c]">Ricompensa ricevuta: +120 Briciole e +2 Polvere di Brace.</p>';
+    } else if (!game.bossDefeated) {
+      body = '<p>"La mia vista se n\'è andata, ma sento ancora l\'ululato a nord della Capanna. Abbatti il Lupo e tornerò a forgiare braci per te."</p>';
+    } else {
+      body = '<p>"La Strega del Forno brucia ancora le anime nella Fornace a nord. Prendi ciò che ti serve."</p>';
+    }
+    btns.push({
+      label: `COMPRA POLVERE DI BRACE (✦ 40) — Hai: ${player.emberDust}`,
+      action: () => {
+        if (player.crumbs < 40) { toast('Briciole insufficienti'); return; }
+        player.crumbs -= 40; player.emberDust++; saveGame(); sound.playLantern(); openWoodcutterMenu();
+      }
+    });
+    btns.push({
+      label: `COMPRA PIETRA D'ESCA (✦ 30) — Hai: ${player.baitStone}`,
+      action: () => {
+        if (player.crumbs < 30) { toast('Briciole insufficienti'); return; }
+        player.crumbs -= 30; player.baitStone++; saveGame(); sound.playLantern(); openWoodcutterMenu();
+      }
+    });
+    btns.push({ label: 'CONGEDATI', primary: true, action: () => { ui.gameModal.classList.add('hidden'); game.paused = false; } });
+    showGameModal('IL TAGLIALEGNA CIECO', body, btns);
   }
 
   function enterBossArena() {
     player.x = 0;
     player.y = -320;
     game.bossFightActive = true;
+    game.bossDamagedPlayer = false;
     game.victoryShown = false;
     ui.bossHud.classList.remove('hidden');
     if (boss) {
@@ -716,6 +1042,92 @@
         <div class="font-cinzel text-xs text-[#f0d58c] mb-0.5">${entry.title}</div>
         <p class="italic text-xs sm:text-sm text-[#e8dec8]/80">${entry.text}</p>
       </div>`).join('');
+    renderArmoryUI();
+  }
+
+  function renderArmoryUI() {
+    if (ui.weaponsContainer) {
+      ui.weaponsContainer.innerHTML = '';
+      Object.values(C.WEAPONS).forEach((w) => {
+        const owned = player.unlockedWeapons.includes(w.id);
+        const equipped = player.weapon === w.id;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-white/5 p-2 rounded';
+        row.innerHTML = `<div><div class="font-cinzel text-xs ${equipped ? 'text-[#f0d58c]' : 'text-[#e8dec8]'}">${w.name}</div><div class="text-[11px] text-[#e8dec8]/65">${w.desc}</div></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'grimm-btn px-2.5 py-1 rounded font-cinzel text-[11px] shrink-0' + (equipped ? ' primary' : '');
+        if (equipped) {
+          btn.textContent = 'IN USO';
+          btn.disabled = true;
+        } else if (owned) {
+          btn.textContent = 'EQUIPAGGIA';
+          btn.onclick = () => { player.weapon = w.id; sound.playLantern(); saveGame(); updateLanternUI(); };
+        } else {
+          btn.textContent = `✦ ${w.cost}`;
+          btn.disabled = player.crumbs < w.cost;
+          btn.onclick = () => {
+            if (player.crumbs < w.cost) return;
+            player.crumbs -= w.cost;
+            player.unlockedWeapons.push(w.id);
+            player.weapon = w.id;
+            sound.playLantern();
+            toast('Arma forgiata: ' + w.name);
+            saveGame();
+            updateLanternUI();
+          };
+        }
+        row.appendChild(btn);
+        ui.weaponsContainer.appendChild(row);
+      });
+    }
+    if (ui.relicsContainer) {
+      ui.relicsContainer.innerHTML = '';
+      Object.values(C.RELICS).forEach((r) => {
+        if (r.id === 'none') return;
+        const owned = player.unlockedRelics.includes(r.id);
+        const equipped = player.relic === r.id;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-white/5 p-2 rounded';
+        row.innerHTML = `<div><div class="font-cinzel text-xs ${equipped ? 'text-[#f0d58c]' : 'text-[#e8dec8]'}">${r.name}</div><div class="text-[11px] text-[#e8dec8]/65">${r.desc}</div></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'grimm-btn px-2.5 py-1 rounded font-cinzel text-[11px] shrink-0' + (equipped ? ' primary' : '');
+        if (equipped) {
+          btn.textContent = 'ATTIVA';
+          btn.onclick = () => { player.relic = 'none'; saveGame(); updateLanternUI(); };
+        } else if (owned) {
+          btn.textContent = 'EQUIPAGGIA';
+          btn.onclick = () => { player.relic = r.id; sound.playLantern(); saveGame(); updateLanternUI(); };
+        } else {
+          btn.textContent = `✦ ${r.cost}`;
+          btn.disabled = player.crumbs < r.cost;
+          btn.onclick = () => {
+            if (player.crumbs < r.cost) return;
+            player.crumbs -= r.cost;
+            player.unlockedRelics.push(r.id);
+            player.relic = r.id;
+            sound.playLantern();
+            toast('Reliquia ottenuta: ' + r.name);
+            saveGame();
+            updateLanternUI();
+          };
+        }
+        row.appendChild(btn);
+        ui.relicsContainer.appendChild(row);
+      });
+    }
+    if (ui.bestiaryContainer) {
+      ui.bestiaryContainer.innerHTML = Object.values(C.BESTIARY).map((b) => {
+        const kills = game.bestiary[b.id] || 0;
+        const known = kills > 0;
+        return `<div class="bg-white/5 p-2 rounded border border-[#c9a24b]/15">
+          <div class="flex justify-between font-cinzel text-[#f0d58c]">
+            <span>${known ? b.name : '???'}</span>
+            <span class="text-[#c9a24b]">${known ? '×' + kills : '0'}</span>
+          </div>
+          <div class="text-[11px] text-[#e8dec8]/65 mt-0.5">${known ? b.desc : 'Sconfiggi questa creatura per sbloccare la voce.'}</div>
+        </div>`;
+      }).join('');
+    }
   }
 
   function levelUpStat(stat) {
@@ -749,7 +1161,11 @@
         game.shake = 7;
         spawnParticles(player.x + Math.cos(player.angle) * 18, player.y + Math.sin(player.angle) * 18, '#fff0b3', 24, 190);
         addFloatingText(player.x, player.y - 28, 'DEFLESSO!', '#f0d58c');
-        if (attacker && attacker !== boss) { attacker.state = 'stunned'; attacker.stateTimer = 1.3; }
+        if (player.relic === 'wolf_tooth') {
+          player.stamina = Math.min(player.maxStamina, player.stamina + 28);
+          addFloatingText(player.x, player.y - 44, '+28 VIGORE', '#74b566');
+        }
+        if (attacker && attacker !== boss) { attacker.state = 'stunned'; attacker.stateTimer = 1.6; }
         return;
       }
       amount = Math.round(amount * 0.35);
@@ -760,6 +1176,7 @@
       sound.playHit(true);
     }
     player.hp = Math.max(0, player.hp - amount);
+    if (game.bossFightActive || game.witchFightActive) game.bossDamagedPlayer = true;
     player.invulnTimer = 0.4;
     game.shake = 9;
     spawnParticles(player.x, player.y, '#a81c24', 16, 150);
@@ -795,20 +1212,53 @@
     spawnEnemies();
   }
 
-  function showVictory() {
+  function showVictory(isWitch) {
     if (game.victoryShown) return;
     game.victoryShown = true;
-    showBanner('BESTIA ABBATTUTA', '#f0d58c');
+    showBanner(isWitch ? 'FORNACE SPENTA' : 'BESTIA ABBATTUTA', '#f0d58c');
+    if (!isWitch && !game.bossRush) {
+      setTimeout(() => {
+        showGameModal('IL GRANDE LUPO È CADUTO',
+          '<p>Il Lupo giace come giaceva la nonna: con gli occhi aperti e niente dentro.</p>' +
+          '<p class="mt-2 text-[#ff8844]">Oltre la Capanna di Marzapane si è aperto il passaggio verso <strong>La Fornace della Strega</strong>!</p>' +
+          '<p class="mt-2 text-[#c9a24b]">Puoi proseguire a nord per affrontare la Strega del Forno, oppure tornare dal Taglialegna Cieco alla Lanterna.</p>',
+          [
+            { label: 'PROSEGUI NELLA FORESTA', primary: true, action: () => { ui.gameModal.classList.add('hidden'); game.paused = false; } },
+            { label: 'TORNA AL TITOLO', action: toTitle }
+          ]);
+      }, 1800);
+      return;
+    }
     setTimeout(() => {
-      showGameModal('LA FAVOLA SI CHIUDE',
-        '<p>Il Lupo giace come giaceva la nonna: con gli occhi aperti e niente dentro.</p>' +
-        '<p class="mt-2">La Capanna di Marzapane non crolla. Le favole non finiscono: cambiano bambino.</p>' +
-        '<p class="mt-2 text-[#c9a24b]">E il cappuccio di cenere, per la prima volta, non aveva freddo.</p>',
-        [
-          { label: 'RICOMINCIA LA FAVOLA', primary: true, action: () => { resetNewGame(); startGame(false); } },
-          { label: 'TORNA AL TITOLO', action: toTitle }
-        ]);
-    }, 2000);
+      const hasThird = game.woodcutterQuest >= 2;
+      const btns = [
+        { label: 'FINALE I: SPEGNI LA FORNACE (Cenere Quieta)', primary: true, action: () => showEndingDetail(1) },
+        { label: 'FINALE II: RIACCENDI LE BRACI (Signora del Forno)', action: () => showEndingDetail(2) }
+      ];
+      if (hasThird) {
+        btns.push({ label: 'FINALE III: SPEZZA IL PATTO (Oltre la Fiaba)', action: () => showEndingDetail(3) });
+      }
+      showGameModal(game.bossRush ? 'SFIDA DEI GUARDIANI COMPIUTA' : 'SCEGLI IL DESTINO DELLA FORESTA',
+        '<p>Le braci della Strega tremano davanti a te. Il fuoco della Fornace attende una sola parola.</p>' +
+        (hasThird ? '<p class="mt-2 text-[#f0d58c]">Il patto del Taglialegna Cieco ti offre una terza via.</p>' : ''),
+        btns);
+    }, 1800);
+  }
+
+  function showEndingDetail(endingId) {
+    const texts = {
+      1: { title: 'FINALE I — CENERE QUIETA', body: '<p>Soffi sulle ultime braci. La Foresta Nera si addormenta sotto una neve silenziosa, e la Lanterna resta accesa come unico faro.</p>' },
+      2: { title: 'FINALE II — SIGNORA DEL FORNO', body: '<p>Raccolta la fiamma della Strega nel tuo cappuccio, la Fornace torna a ruggire. Un nuovo guardiano veglia sulla Capanna di Marzapane.</p>' },
+      3: { title: 'FINALE III — OLTRE LA FIABA', body: '<p>Spezzi la Lanterna e il Forno insieme al Taglialegna. Per la prima volta, le ombre dei Fratelli Grimm si dissolvono all\'alba.</p>' }
+    };
+    const e = texts[endingId] || texts[1];
+    showGameModal(e.title,
+      e.body + '<p class="mt-2 text-[#c9a24b]">Puoi iniziare una <strong>Favola Oscura II (New Game+)</strong> conservando livello, armi e reliquie.</p>',
+      [
+        { label: `FAVOLA OSCURA II (NG+${game.ngPlus + 1})`, primary: true, action: () => { game.ngPlus++; unlockAchievement('ng_plus'); resetNewGame(true); startGame(true); } },
+        { label: 'NUOVA FAVOLA (DA ZERO)', action: () => { resetNewGame(false); startGame(false); } },
+        { label: 'TORNA AL TITOLO', action: toTitle }
+      ]);
   }
 
   /* ===================================================================== */
@@ -817,11 +1267,17 @@
   function update(dt) {
     if (!game.running || game.paused) return;
     game.time += dt;
+    if (player.emberBuff > 0) player.emberBuff = Math.max(0, player.emberBuff - dt);
+    pollGamepad();
+    const zone = player.y > 680 ? 'clearing' : 'forest';
+    sound.updateMusic(dt, zone, game.bossFightActive || game.witchFightActive);
     if (game.hitStop > 0) { game.hitStop -= dt; return; }
     if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 28);
     updatePlayer(dt);
     updateEnemies(dt);
     updateBoss(dt);
+    updateWitchBoss(dt);
+    updateHazards(dt);
     updateProjectiles(dt);
     updateEffects(dt);
     updateCamera(dt);
@@ -874,12 +1330,28 @@
   }
 
   function performPlayerHitCheck(isHeavy) {
+    const w = C.WEAPONS[player.weapon] || C.WEAPONS.axe;
     const finisher = !isHeavy && player.comboStep === 3;
-    const range = isHeavy ? 72 : (finisher ? 74 : 58);
-    const arc = isHeavy ? 1.55 : (finisher ? 1.9 : 1.25);
-    const dmg = Math.round(getAttackDamage(isHeavy) * (finisher ? 1.45 : 1));
+    const range = isHeavy ? w.range + 12 : (finisher ? w.range + 14 : w.range);
+    const arc = isHeavy ? w.arc + 0.25 : (finisher ? w.arc + 0.55 : w.arc);
+    let baseDmg = Math.round(getAttackDamage(isHeavy) * (finisher ? 1.25 : 1));
+    if (player.emberBuff > 0) baseDmg = Math.round(baseDmg * 1.35);
+    if (player.weapon === 'bell' && isHeavy) {
+      game.shockwaves.push({ x: player.x + Math.cos(player.angle) * 28, y: player.y + Math.sin(player.angle) * 28, r: 10, maxR: 88, speed: 260, hit: true });
+    }
+    for (const cr of game.destructibles) {
+      if (cr.broken) continue;
+      if (Math.hypot(cr.x - player.x, cr.y - player.y) <= range + 22) {
+        cr.broken = true;
+        player.crumbs += cr.crumbs;
+        spawnParticles(cr.x, cr.y, '#c9a24b', 14, 130);
+        addFloatingText(cr.x, cr.y - 20, `+${cr.crumbs} ✦`, '#f0d58c');
+        sound.playHit(false);
+      }
+    }
     const targets = enemies.slice();
     if (boss && game.bossFightActive && boss.state !== 'dead') targets.push(boss);
+    if (witchBoss && game.witchFightActive && witchBoss.state !== 'dead') targets.push(witchBoss);
     for (const t of targets) {
       if (t.state === 'dead') continue;
       const dx = t.x - player.x, dy = t.y - player.y;
@@ -890,20 +1362,47 @@
       while (diff < -Math.PI) diff += TAU;
       if (Math.abs(diff) > arc) continue;
 
+      const isRiposte = t.state === 'stunned' && dist < 78;
+      const dmg = isRiposte ? Math.round(baseDmg * w.riposteMult) : baseDmg;
       t.hp -= dmg;
-      t.flashTimer = 0.15;
-      sound.playHit(isHeavy);
-      game.hitStop = isHeavy ? 0.065 : 0.03;
-      game.shake = isHeavy ? 8 : 4;
-      spawnParticles(t.x, t.y, '#a81c24', isHeavy ? 20 : 12, 160);
+      t.flashTimer = 0.16;
+      if (isRiposte) {
+        t.state = 'chase';
+        sound.playParry();
+        game.hitStop = 0.11;
+        game.shake = 12;
+        spawnParticles(t.x, t.y, '#ffe599', 28, 210);
+        addFloatingText(t.x, t.y - 42, 'COLPO CRITICO!', '#ffe599');
+        addFloatingText(t.x, t.y - 22, `-${dmg}`, '#ff4455');
+        unlockAchievement('first_parry');
+        if (player.relic === 'mirror_shard') {
+          player.hp = Math.min(player.maxHp, player.hp + 10);
+          addFloatingText(player.x, player.y - 26, '+10 HP', '#74b566');
+        }
+      } else {
+        sound.playHit(isHeavy);
+        game.hitStop = isHeavy ? 0.065 : 0.03;
+        game.shake = isHeavy ? 8 : 4;
+        spawnParticles(t.x, t.y, '#a81c24', isHeavy ? 20 : 12, 160);
+        addFloatingText(t.x, t.y - 25, `${dmg}`, isHeavy ? '#f0c869' : '#e8dec8');
+        if (isHeavy && t !== boss) { t.state = 'stunned'; t.stateTimer = 0.65; }
+      }
       addBloodstain(t.x, t.y);
-      addFloatingText(t.x, t.y - 25, `${dmg}`, isHeavy ? '#f0c869' : '#e8dec8');
-      if (isHeavy && t !== boss) { t.state = 'stunned'; t.stateTimer = 0.6; }
 
       if (t.hp <= 0) {
         t.hp = 0;
         t.state = 'dead';
-        player.crumbs += t.crumbs || t.crumbsReward || 30;
+        if (game.lockedTarget === t) game.lockedTarget = null;
+        if (t.type) game.bestiary[t.type] = (game.bestiary[t.type] || 0) + 1;
+        if (Object.keys(C.BESTIARY).every((k) => (game.bestiary[k] || 0) > 0)) {
+          unlockAchievement('full_bestiary');
+        }
+        const baseCrumbs = t.crumbs || t.crumbsReward || 30;
+        const gained = player.relic === 'gold_crumb' ? Math.round(baseCrumbs * 1.3) : baseCrumbs;
+        player.crumbs += gained;
+        if (player.relic === 'mirror_shard' && !isRiposte) {
+          player.hp = Math.min(player.maxHp, player.hp + 10);
+        }
         spawnParticles(t.x, t.y, '#f0c869', 22, 140);
         if (t === boss) {
           game.bossDefeated = true;
@@ -911,8 +1410,25 @@
           ui.bossHud.classList.add('hidden');
           sound.setTension(false);
           sound.playLantern();
+          unlockAchievement('wolf_slayer');
+          if (!game.bossDamagedPlayer) unlockAchievement('no_hit_boss');
           saveGame();
-          showVictory();
+          if (game.bossRush && witchBoss && witchBoss.state !== 'dead') {
+            toast('Prossimo Guardiano: La Strega del Forno!');
+            setTimeout(() => { if (game.running) enterFurnaceArena(); }, 1600);
+          } else {
+            showVictory(false);
+          }
+        } else if (t === witchBoss) {
+          game.witchDefeated = true;
+          game.witchFightActive = false;
+          ui.bossHud.classList.add('hidden');
+          sound.setTension(false);
+          sound.playLantern();
+          unlockAchievement('witch_slayer');
+          if (!game.bossDamagedPlayer) unlockAchievement('no_hit_boss');
+          saveGame();
+          showVictory(true);
         }
       }
     }
@@ -950,8 +1466,9 @@
         if (e.stateTimer <= 0) {
           e.state = 'attack';
           e.stateTimer = 0.25;
-          if (e.type === 'crow') {
-            game.projectiles.push({ x: e.x, y: e.y, vx: e.targetDir.x * 260, vy: e.targetDir.y * 260, dmg: e.dmg, radius: 6, life: 1.5 });
+          if (e.type === 'crow' || e.type === 'cinder') {
+            const spd = e.type === 'cinder' ? 300 : 260;
+            game.projectiles.push({ x: e.x, y: e.y, vx: e.targetDir.x * spd, vy: e.targetDir.y * spd, dmg: e.dmg, radius: 6, life: 1.5 });
             e.hitDone = true;
           }
         }
@@ -1056,6 +1573,126 @@
     resolveWalkable(boss);
   }
 
+  function updateWitchBoss(dt) {
+    if (!witchBoss || !game.witchFightActive || witchBoss.state === 'dead') return;
+    if (witchBoss.flashTimer > 0) witchBoss.flashTimer -= dt;
+    if (witchBoss.cooldown > 0) witchBoss.cooldown -= dt;
+
+    if (witchBoss.phase === 1 && witchBoss.hp <= witchBoss.maxHp * 0.5) {
+      witchBoss.phase = 2;
+      witchBoss.state = 'nova';
+      witchBoss.stateTimer = 0.85;
+      ui.bossPhaseTag.textContent = 'FASE II — FORNO INFERNALE';
+      ui.bossPhaseTag.style.color = '#ff4455';
+      sound.playBossRoar();
+      game.shake = 12;
+      game.shockwaves.push({ x: witchBoss.x, y: witchBoss.y, r: 20, maxR: 260, dmg: 28, hit: false });
+      enemies.push(createEnemy('cinder', witchBoss.x - 110, witchBoss.y + 80));
+      return;
+    }
+
+    const dx = player.x - witchBoss.x, dy = player.y - witchBoss.y;
+    const dist = Math.hypot(dx, dy);
+    witchBoss.angle = Math.atan2(dy, dx);
+
+    if (witchBoss.state === 'stunned') {
+      witchBoss.stateTimer -= dt;
+      if (witchBoss.stateTimer <= 0) witchBoss.state = 'chase';
+      return;
+    }
+
+    if (witchBoss.state === 'idle' || witchBoss.state === 'chase') {
+      const speed = witchBoss.phase === 2 ? 110 : 82;
+      if (dist > 170) {
+        witchBoss.x += Math.cos(witchBoss.angle) * speed * dt;
+        witchBoss.y += Math.sin(witchBoss.angle) * speed * dt;
+      } else if (dist < 110) {
+        witchBoss.x -= Math.cos(witchBoss.angle) * speed * 0.8 * dt;
+        witchBoss.y -= Math.sin(witchBoss.angle) * speed * 0.8 * dt;
+      }
+      if (witchBoss.cooldown <= 0 && player.state !== 'dead') {
+        witchBoss.state = 'windup';
+        witchBoss.stateTimer = witchBoss.phase === 2 ? 0.45 : 0.6;
+        witchBoss.attackKind = Math.random() < 0.35 ? 'nova' : 'volley';
+      }
+    } else if (witchBoss.state === 'windup') {
+      witchBoss.stateTimer -= dt;
+      if (witchBoss.stateTimer <= 0) {
+        if (witchBoss.attackKind === 'nova') {
+          witchBoss.state = 'nova';
+          witchBoss.stateTimer = 0.55;
+          game.shockwaves.push({ x: witchBoss.x, y: witchBoss.y, r: 16, maxR: 220, dmg: 26, hit: false });
+          sound.playBossRoar();
+        } else {
+          witchBoss.state = 'chase';
+          witchBoss.cooldown = witchBoss.phase === 2 ? 1.05 : 1.45;
+          const count = witchBoss.phase === 2 ? 3 : 2;
+          for (let i = 0; i < count; i++) {
+            const spread = (i - (count - 1) / 2) * 0.28;
+            const a = witchBoss.angle + spread;
+            game.projectiles.push({
+              x: witchBoss.x, y: witchBoss.y,
+              vx: Math.cos(a) * 300, vy: Math.sin(a) * 300,
+              dmg: Math.round(20 * witchBoss.dmgMult), radius: 8, life: 1.8
+            });
+          }
+          sound.playSwing(true);
+        }
+      }
+    } else if (witchBoss.state === 'nova') {
+      witchBoss.stateTimer -= dt;
+      if (witchBoss.stateTimer <= 0) { witchBoss.state = 'chase'; witchBoss.cooldown = 1.3; }
+    }
+    resolveWalkable(witchBoss);
+  }
+
+  let prevPadButtons = [];
+  function pollGamepad() {
+    if (!navigator.getGamepads) return;
+    const pads = navigator.getGamepads();
+    const gp = pads && pads[0];
+    if (!gp) return;
+    const ax = Math.abs(gp.axes[0] || 0) > 0.2 ? gp.axes[0] : 0;
+    const ay = Math.abs(gp.axes[1] || 0) > 0.2 ? gp.axes[1] : 0;
+    keys['gp_x'] = ax; keys['gp_y'] = ay;
+    const rx = gp.axes[2] || 0, ry = gp.axes[3] || 0;
+    if (Math.hypot(rx, ry) > 0.35 && !game.lockedTarget) {
+      player.angle = Math.atan2(ry, rx);
+    }
+    const pressed = (idx) => gp.buttons[idx] && gp.buttons[idx].pressed && !prevPadButtons[idx];
+    if (pressed(0)) triggerDodge();
+    if (pressed(2)) triggerLightAttack();
+    if (pressed(3)) triggerHeavyAttack();
+    if (pressed(4)) triggerParry();
+    if (pressed(5) || pressed(11)) toggleLockOn();
+    if (pressed(1)) triggerInteract();
+    if (pressed(12)) triggerHeal();
+    prevPadButtons = gp.buttons.map((b) => !!b.pressed);
+  }
+
+  function updateHazards(dt) {
+    // Ember vents in Furnace
+    for (const v of game.emberVents) {
+      v.timer = (v.timer + dt) % 4.0;
+      v.phase = v.timer > 3.1 ? 'erupt' : (v.timer > 2.2 ? 'warn' : 'idle');
+      if (v.phase === 'erupt' && Math.hypot(player.x - v.x, player.y - v.y) < 34) {
+        damagePlayer(14);
+      }
+    }
+    // Briar slow
+    let inBriar = false;
+    for (const d of worldDecor) {
+      if (d.type === 'briar' && Math.hypot(player.x - d.x, player.y - d.y) < d.size + 8) {
+        inBriar = true;
+        break;
+      }
+    }
+    if (inBriar && player.state === 'idle' && (player.vx || player.vy)) {
+      player.x -= (player.vx || 0) * dt * 0.32;
+      player.y -= (player.vy || 0) * dt * 0.32;
+    }
+  }
+
   function updateProjectiles(dt) {
     for (let i = game.projectiles.length - 1; i >= 0; i--) {
       const p = game.projectiles[i];
@@ -1100,8 +1737,14 @@
 
   function updateCamera(dt) {
     const k = 1 - Math.exp(-7 * dt);
-    game.camera.x += (player.x - game.camera.x) * k;
-    game.camera.y += (player.y - game.camera.y) * k;
+    let tx = player.x;
+    let ty = player.y;
+    if (game.lockedTarget && game.lockedTarget.state !== 'dead') {
+      tx = C.lerp(player.x, game.lockedTarget.x, 0.22);
+      ty = C.lerp(player.y, game.lockedTarget.y, 0.22);
+    }
+    game.camera.x += (tx - game.camera.x) * k;
+    game.camera.y += (ty - game.camera.y) * k;
   }
 
   function updateHUD() {
@@ -1111,26 +1754,47 @@
     ui.hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
     ui.staminaBar.style.width = `${(player.stamina / player.maxStamina) * 100}%`;
     ui.flaskCount.textContent = player.flasks;
+    if (ui.emberDustCount) ui.emberDustCount.textContent = player.emberDust;
+    if (ui.baitStoneCount) ui.baitStoneCount.textContent = player.baitStone;
     ui.crumbsCount.textContent = player.crumbs;
     ui.hudLevel.textContent = `LV. ${player.level}`;
+    if (ui.ngPlusBadge) {
+      ui.ngPlusBadge.classList.toggle('hidden', game.ngPlus <= 0);
+      ui.ngPlusBadge.textContent = `NG+${game.ngPlus}`;
+    }
 
     if (player.y > 680) ui.zoneBadge.textContent = 'RADURA DELLA LANTERNA';
     else if (player.y > -250) ui.zoneBadge.textContent = 'IL SENTIERO DEI ROVI';
-    else ui.zoneBadge.textContent = 'CAPANNA DI MARZAPANE';
+    else if (player.y > -1000) ui.zoneBadge.textContent = 'CAPANNA DI MARZAPANE';
+    else ui.zoneBadge.textContent = 'LA FORNACE DELLA STREGA';
 
     if (boss && game.bossFightActive) {
       const bPct = Math.max(0, (boss.hp / boss.maxHp) * 100);
       ui.bossHpBar.style.width = `${bPct}%`;
       ui.bossHpGhost.style.width = `${bPct}%`;
+    } else if (witchBoss && game.witchFightActive) {
+      const wPct = Math.max(0, (witchBoss.hp / witchBoss.maxHp) * 100);
+      ui.bossHpBar.style.width = `${wPct}%`;
+      ui.bossHpGhost.style.width = `${wPct}%`;
     }
 
     let prompt = '';
     if (game.droppedCrumbs && Math.hypot(player.x - game.droppedCrumbs.x, player.y - game.droppedCrumbs.y) < 65) {
       prompt = `[F] RECUPERA ${game.droppedCrumbs.amount} BRICIOLE`;
+    } else if (Math.hypot(player.x - WOODCUTTER_POS.x, player.y - WOODCUTTER_POS.y) < 70) {
+      prompt = '[F] PARLA COL TAGLIALEGNA CIECO';
     } else if (Math.hypot(player.x - LANTERN_POS.x, player.y - LANTERN_POS.y) < 75) {
       prompt = '[F] RIPOSA ALLA LANTERNA';
+    } else if (game.honeyShards.some((s) => !s.collected && Math.hypot(player.x - s.x, player.y - s.y) < 55)) {
+      prompt = '[F] RACCOGLI SCHEGGIA DI MIELE';
+    } else if (game.bossDefeated && Math.hypot(player.x - SHORTCUT_POS.x, player.y - SHORTCUT_POS.y) < 65) {
+      prompt = game.shortcutOpen ? '[F] TORNA ALLA RADURA' : '[F] APRI SCORCIATOIA';
+    } else if (game.shortcutOpen && Math.hypot(player.x - RETURN_POS.x, player.y - RETURN_POS.y) < 65) {
+      prompt = '[F] VAI ALLA FORNACE';
     } else if (!game.bossDefeated && !game.bossFightActive && Math.abs(player.x - FOG_GATE.x) < 85 && Math.abs(player.y - FOG_GATE.y) < 55) {
       prompt = '[F] ATTRAVERSA LA NEBBIA';
+    } else if (game.bossDefeated && !game.witchDefeated && !game.witchFightActive && Math.abs(player.x - FURNACE_GATE.x) < 85 && Math.abs(player.y - FURNACE_GATE.y) < 55) {
+      prompt = '[F] ENTRA NELLA FORNACE';
     }
     if (prompt) { ui.interactPrompt.textContent = prompt; ui.interactPrompt.classList.remove('hidden'); }
     else ui.interactPrompt.classList.add('hidden');
@@ -1141,6 +1805,47 @@
   /* ===================================================================== */
   function render() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (viewMode !== '2d' && window.Grimm3D && !window.Grimm3D.failed) {
+      window.Grimm3D.render({
+        time: game.time,
+        camera: game.camera,
+        shake: game.shake,
+        player,
+        enemies,
+        boss,
+        witchBoss,
+        trees: worldTrees,
+        decor: worldDecor,
+        lanternPos: LANTERN_POS,
+        woodcutterPos: WOODCUTTER_POS,
+        shortcutPos: SHORTCUT_POS,
+        returnPos: RETURN_POS,
+        shortcutOpen: game.shortcutOpen,
+        honeyShards: game.honeyShards,
+        destructibles: game.destructibles,
+        emberVents: game.emberVents,
+        hutPos: HUT_POS,
+        fogGate: FOG_GATE,
+        bossDefeated: game.bossDefeated,
+        bossFightActive: game.bossFightActive,
+        witchDefeated: game.witchDefeated,
+        witchFightActive: game.witchFightActive,
+        droppedCrumbs: game.droppedCrumbs,
+        lockedTarget: game.lockedTarget,
+        shockwaves: game.shockwaves,
+        projectiles: game.projectiles,
+        afterimages: game.afterimages,
+        particles: game.particles
+      });
+      if (window.Grimm3D.ready) {
+        ctx.clearRect(0, 0, width, height);
+        render3DOverlay();
+        drawMinimap();
+        return;
+      }
+    }
+
     ctx.fillStyle = '#0a0c0b';
     ctx.fillRect(0, 0, width, height);
 
@@ -1157,6 +1862,15 @@
     drawDroppedCrumbs();
 
     drawTreesBehind();
+    if (game.lockedTarget && game.lockedTarget.state !== 'dead') {
+      ctx.save();
+      ctx.strokeStyle = '#f0c869';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(game.lockedTarget.x, game.lockedTarget.y, game.lockedTarget.radius + 12, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
     drawAfterimages();
     drawShockwaves();
     drawEnemies();
@@ -1171,6 +1885,52 @@
 
     ctx.restore();
     drawAtmosphereOverlay();
+    drawMinimap();
+  }
+
+  function drawMinimap() {
+    const mc = ui.minimapCanvas;
+    if (!mc || !settings.minimap || !game.running) return;
+    const mctx = mc.getContext('2d');
+    const mw = mc.width, mh = mc.height;
+    mctx.clearRect(0, 0, mw, mh);
+    const mapX = (wx) => mw / 2 + wx * 0.11;
+    const mapY = (wy) => (wy + 2550) * (mh / 3750);
+    // Corridor & arenas
+    mctx.fillStyle = 'rgba(40, 52, 42, 0.7)';
+    mctx.fillRect(mapX(-210), mapY(-250), 420 * 0.11, 1400 * (mh / 3750));
+    mctx.fillStyle = 'rgba(55, 36, 36, 0.7)';
+    mctx.fillRect(mapX(-175), mapY(-1750), 350 * 0.11, 750 * (mh / 3750));
+    mctx.beginPath(); mctx.arc(mapX(0), mapY(-640), 370 * 0.11, 0, TAU); mctx.fill();
+    mctx.beginPath(); mctx.arc(mapX(0), mapY(-2120), 370 * 0.11, 0, TAU); mctx.fill();
+    // Lantern & Shards & Crumbs
+    mctx.fillStyle = '#ffb45a';
+    mctx.beginPath(); mctx.arc(mapX(LANTERN_POS.x), mapY(LANTERN_POS.y), 3.5, 0, TAU); mctx.fill();
+    for (const s of game.honeyShards) {
+      if (s.collected) continue;
+      mctx.fillStyle = '#ffd166';
+      mctx.fillRect(mapX(s.x) - 2, mapY(s.y) - 2, 4, 4);
+    }
+    if (game.droppedCrumbs) {
+      mctx.fillStyle = '#fff0a0';
+      mctx.beginPath(); mctx.arc(mapX(game.droppedCrumbs.x), mapY(game.droppedCrumbs.y), 3, 0, TAU); mctx.fill();
+    }
+    // Enemies
+    mctx.fillStyle = '#e64952';
+    for (const e of enemies) {
+      if (e.state === 'dead') continue;
+      mctx.fillRect(mapX(e.x) - 1.5, mapY(e.y) - 1.5, 3, 3);
+    }
+    // Player
+    mctx.fillStyle = '#ffffff';
+    mctx.beginPath(); mctx.arc(mapX(player.x), mapY(player.y), 3.5, 0, TAU); mctx.fill();
+  }
+
+  function toggleMinimap() {
+    settings.minimap = !settings.minimap;
+    saveSettings();
+    if (ui.minimapCanvas) ui.minimapCanvas.classList.toggle('hidden', !settings.minimap);
+    toast(settings.minimap ? 'Minimappa attivata' : 'Minimappa nascosta');
   }
 
   function drawWorldGround() {
@@ -1382,6 +2142,27 @@
       ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
+    drawCrumbsCompass();
+  }
+
+  function drawCrumbsCompass() {
+    if (!game.droppedCrumbs) return;
+    const dx = game.droppedCrumbs.x - player.x;
+    const dy = game.droppedCrumbs.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 160) return;
+    const a = Math.atan2(dy, dx);
+    const r = Math.min(width, height) * 0.34;
+    const cx = width / 2 + Math.cos(a) * r;
+    const cy = height / 2 + Math.sin(a) * r;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = 'rgba(240, 200, 105, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(10, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawFloatingTexts() {
@@ -1393,6 +2174,27 @@
       ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.globalAlpha = 1;
+    drawCrumbsCompass();
+  }
+
+  function drawCrumbsCompass() {
+    if (!game.droppedCrumbs) return;
+    const dx = game.droppedCrumbs.x - player.x;
+    const dy = game.droppedCrumbs.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 160) return;
+    const a = Math.atan2(dy, dx);
+    const r = Math.min(width, height) * 0.34;
+    const cx = width / 2 + Math.cos(a) * r;
+    const cy = height / 2 + Math.sin(a) * r;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = 'rgba(240, 200, 105, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(10, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawAtmosphereOverlay() {
@@ -1407,6 +2209,57 @@
     vig.addColorStop(1, 'rgba(6, 5, 8, 0.72)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
+  }
+
+  function render3DOverlay() {
+    const g3d = window.Grimm3D;
+    // Projected enemy HP bars
+    for (const e of enemies) {
+      if (e.state === 'dead' || e.hp >= e.maxHp) continue;
+      const pos = g3d.worldToScreen(e.x, 58, e.y, width, height);
+      if (!pos || !pos.visible) continue;
+      const bw = 42;
+      const bx = pos.x - bw / 2;
+      const by = pos.y;
+      ctx.fillStyle = 'rgba(10, 8, 12, 0.8)';
+      ctx.fillRect(bx, by, bw, 5);
+      ctx.fillStyle = '#c92a34';
+      ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (e.hp / e.maxHp)), 3);
+    }
+    // Projected floating combat texts
+    ctx.font = 'bold 15px Cinzel, serif';
+    ctx.textAlign = 'center';
+    for (const ft of game.floatingTexts) {
+      const pos = g3d.worldToScreen(ft.x, 48, ft.y, width, height);
+      if (!pos || !pos.visible) continue;
+      ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+      ctx.fillText(ft.text, pos.x + 1, pos.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, pos.x, pos.y);
+    }
+    ctx.globalAlpha = 1;
+    drawCrumbsCompass();
+  }
+
+  function drawCrumbsCompass() {
+    if (!game.droppedCrumbs) return;
+    const dx = game.droppedCrumbs.x - player.x;
+    const dy = game.droppedCrumbs.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 160) return;
+    const a = Math.atan2(dy, dx);
+    const r = Math.min(width, height) * 0.34;
+    const cx = width / 2 + Math.cos(a) * r;
+    const cy = height / 2 + Math.sin(a) * r;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = 'rgba(240, 200, 105, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(10, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   /* ===================================================================== */
@@ -1444,10 +2297,62 @@
     if (lsGet(SAVE_KEY) || lsGet(LEGACY_SAVE_KEY)) ui.btnContinue.classList.remove('hidden');
   }
 
-  if (lsGet(SAVE_KEY) || lsGet(LEGACY_SAVE_KEY)) ui.btnContinue.classList.remove('hidden');
+  function setViewMode(mode, announce) {
+    if (!['2.5d', '3d', '2d'].includes(mode)) mode = '2.5d';
+    viewMode = mode;
+    lsSet(VIEW_KEY, mode);
+    const use3d = mode !== '2d' && window.Grimm3D && !window.Grimm3D.failed;
+    if (canvas3d) canvas3d.classList.toggle('hidden', !use3d);
+    canvas.classList.toggle('overlay-3d', use3d);
+    if (use3d) {
+      window.Grimm3D.init();
+      window.Grimm3D.setMode(mode);
+      window.Grimm3D.resize(width, height);
+    }
+    if (ui.btnViewMode) {
+      ui.btnViewMode.textContent = mode.toUpperCase();
+    }
+    if (ui.titleViewModes) {
+      ui.titleViewModes.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.classList.toggle('primary', btn.dataset.view === mode);
+      });
+    }
+    if (announce) {
+      const label = mode === '2.5d' ? '2.5D Diorama' : mode === '3d' ? '3D Profonda' : '2D Classica';
+      toast('Visuale: ' + label);
+    }
+  }
+
+  function cycleViewMode() {
+    const order = ['2.5d', '3d', '2d'];
+    const next = order[(order.indexOf(viewMode) + 1) % order.length];
+    setViewMode(next, true);
+  }
+
+  if (lsGet(SAVE_KEY) || lsGet(LEGACY_SAVE_KEY)) {
+    ui.btnContinue.classList.remove('hidden');
+    if (ui.btnBossRush) ui.btnBossRush.classList.remove('hidden');
+  }
   ui.btnContinue.addEventListener('click', () => startGame(true));
   ui.btnNewGame.addEventListener('click', () => startGame(false));
+  if (ui.btnBossRush) {
+    ui.btnBossRush.addEventListener('click', () => {
+      startGame(true);
+      game.bossRush = true;
+      game.bossDefeated = false;
+      game.witchDefeated = false;
+      spawnEnemies();
+      enterBossArena();
+      showBanner('SFIDA DEI GUARDIANI', '#ff8844');
+    });
+  }
   ui.btnToggleTouch.addEventListener('click', () => ui.touchControls.classList.toggle('hidden'));
+  if (ui.btnViewMode) ui.btnViewMode.addEventListener('click', cycleViewMode);
+  if (ui.titleViewModes) {
+    ui.titleViewModes.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => setViewMode(btn.dataset.view, false));
+    });
+  }
   ui.btnMute.addEventListener('click', () => {
     sound.init();
     sound.setMuted(!sound.muted);
@@ -1467,9 +2372,98 @@
     requestAnimationFrame(gameLoop);
   }
 
+  function renderAchievements() {
+    if (!ui.achievementsContainer) return;
+    const isEn = settings.lang === 'en';
+    ui.achievementsContainer.innerHTML = Object.values(C.ACHIEVEMENTS).map((a) => {
+      const done = game.achievements.includes(a.id);
+      return `<div class="p-2 rounded border ${done ? 'border-[#c9a24b]/60 bg-[#c9a24b]/10' : 'border-white/10 bg-white/5 opacity-60'}">
+        <div class="font-cinzel ${done ? 'text-[#f0d58c]' : 'text-[#e8dec8]'}">${done ? '★ ' : '☆ '}${isEn ? a.en : a.it}</div>
+        <div class="text-[11px] text-[#e8dec8]/70 mt-0.5">${isEn ? a.descEn : a.descIt}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function applyLanguage() {
+    const isEn = settings.lang === 'en';
+    if (ui.btnLang) ui.btnLang.textContent = isEn ? 'EN' : 'IT';
+    if (ui.btnContinue) ui.btnContinue.textContent = isEn ? 'CONTINUE TALE' : 'CONTINUA FAVOLA';
+    if (ui.btnNewGame) ui.btnNewGame.textContent = isEn ? 'NEW TALE' : 'NUOVA FAVOLA';
+    if (ui.btnBossRush) ui.btnBossRush.textContent = isEn ? 'GUARDIAN RUSH' : 'SFIDA DEI GUARDIANI';
+    if (ui.btnQuality) ui.btnQuality.textContent = settings.highQuality ? (isEn ? 'HIGH' : 'ALTA') : (isEn ? 'FAST' : 'PRESTAZIONI');
+  }
+
+  function openSettingsModal() {
+    if (game.running) game.paused = true;
+    if (ui.optMusicVol) ui.optMusicVol.value = Math.round(settings.musicVol * 100);
+    if (ui.optSfxVol) ui.optSfxVol.value = Math.round(settings.sfxVol * 100);
+    applyLanguage();
+    renderAchievements();
+    if (ui.settingsModal) ui.settingsModal.classList.remove('hidden');
+  }
+
+  function selectSlot(slot) {
+    activeSlot = slot;
+    lsSet(SLOT_KEY, String(slot));
+    if (ui.saveSlots) {
+      ui.saveSlots.querySelectorAll('[data-slot]').forEach((b) => {
+        b.classList.toggle('primary', Number(b.dataset.slot) === slot);
+      });
+    }
+    const hasSave = !!(lsGet(getSaveKey(slot)) || (slot === 1 && lsGet(LEGACY_SAVE_KEY)));
+    ui.btnContinue.classList.toggle('hidden', !hasSave);
+    if (ui.btnBossRush) ui.btnBossRush.classList.toggle('hidden', !hasSave);
+  }
+
+  if (ui.btnMinimap) ui.btnMinimap.addEventListener('click', toggleMinimap);
+  if (ui.minimapCanvas) ui.minimapCanvas.classList.toggle('hidden', !settings.minimap);
+  if (ui.btnSettings) ui.btnSettings.addEventListener('click', openSettingsModal);
+  if (ui.btnTitleSettings) ui.btnTitleSettings.addEventListener('click', openSettingsModal);
+  if (ui.btnCloseSettings) {
+    ui.btnCloseSettings.addEventListener('click', () => {
+      ui.settingsModal.classList.add('hidden');
+      if (game.running) game.paused = false;
+    });
+  }
+  if (ui.optMusicVol) {
+    ui.optMusicVol.addEventListener('input', (e) => {
+      settings.musicVol = Number(e.target.value) / 100;
+      saveSettings();
+      if (sound.droneGain && sound.ctx) sound.droneGain.gain.setTargetAtTime(sound.muted ? 0 : sound.droneLevel(), sound.ctx.currentTime, 0.1);
+    });
+  }
+  if (ui.optSfxVol) {
+    ui.optSfxVol.addEventListener('input', (e) => { settings.sfxVol = Number(e.target.value) / 100; saveSettings(); });
+  }
+  if (ui.btnQuality) {
+    ui.btnQuality.addEventListener('click', () => {
+      settings.highQuality = !settings.highQuality;
+      saveSettings();
+      if (window.Grimm3D) window.Grimm3D.setQuality(settings.highQuality);
+      applyLanguage();
+    });
+  }
+  if (ui.btnLang) {
+    ui.btnLang.addEventListener('click', () => {
+      settings.lang = settings.lang === 'it' ? 'en' : 'it';
+      saveSettings();
+      applyLanguage();
+      renderAchievements();
+    });
+  }
+  if (ui.saveSlots) {
+    ui.saveSlots.querySelectorAll('[data-slot]').forEach((b) => {
+      b.addEventListener('click', () => selectSlot(Number(b.dataset.slot)));
+    });
+  }
+
   loadArt();
   generateWorld();
   ui.btnMute.textContent = sound.muted ? '🔇' : '🔊';
+  selectSlot(activeSlot);
+  applyLanguage();
+  setViewMode(lsGet(VIEW_KEY) || '2.5d', false);
+  if (window.Grimm3D) window.Grimm3D.setQuality(settings.highQuality);
 
   if (location.search.indexOf('debug') >= 0) {
     window.__grimm = {

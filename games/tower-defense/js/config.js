@@ -1,9 +1,5 @@
 /* Tower Defense — configurazione centrale (nessuna dipendenza esterna) */
 
-import {
-  PHARMA_TOWERS, PHARMA_ENEMIES, PHARMA_MODES, PHARMA_MODE_ORDER, PHARMA_TOWER_ORDER, PHARMA_MAPS, MAP_IDS
-} from './pharma-data.js';
-
 export const VIEW_W = 960;
 export const VIEW_H = 600;
 export const PATH_WIDTH = 46;
@@ -21,39 +17,10 @@ export const PATH_NORM = [
   { x: 1.02, y: 0.82 }
 ];
 
-function toPixels(norm) {
-  return norm.map(p => ({ x: p.x * VIEW_W, y: p.y * VIEW_H }));
-}
-
-/* PATH è un binding "live": setMap() lo sostituisce e tutti i moduli vedono la nuova mappa. */
-export let PATH = toPixels(PATH_NORM);
-export let PATH_LENGTH = 0;
-export let currentMapId = 'classic';
-
-function measure(path) {
-  let total = 0;
-  for (let i = 0; i < path.length - 1; i++) total += Math.hypot(path[i + 1].x - path[i].x, path[i + 1].y - path[i].y);
-  return total;
-}
-PATH_LENGTH = measure(PATH);
-
-export function setMap(id) {
-  const def = PHARMA_MAPS[id];
-  currentMapId = def ? id : 'classic';
-  PATH = toPixels(def ? def.path : PATH_NORM);
-  PATH_LENGTH = measure(PATH);
-  return PATH;
-}
-
-export { PHARMA_MAPS, MAP_IDS };
+export const PATH = PATH_NORM.map(p => ({ x: p.x * VIEW_W, y: p.y * VIEW_H }));
 
 /*Torri */
 export const TOWER_ORDER = ['basic', 'sniper', 'rapid', 'frost', 'cannon', 'laser', 'tesla'];
-export { PHARMA_TOWER_ORDER };
-
-export function towerOrderFor(mode) {
-  return mode && mode.theme === 'pharma' ? PHARMA_TOWER_ORDER : TOWER_ORDER;
-}
 
 export const TOWERS = {
   basic: {
@@ -93,8 +60,6 @@ export const TOWERS = {
   }
 };
 
-Object.assign(TOWERS, PHARMA_TOWERS);
-
 /* Nemici */
 export const ENEMIES = {
   normal:  { hp: 24,  speed: 54,  reward: 8,   radius: 11, color: '#ef4444', shape: 'circle',   cost: 1, armor: 0 },
@@ -107,8 +72,6 @@ export const ENEMIES = {
   medic:   { hp: 48,  speed: 46,  reward: 28,  radius: 11, color: '#34d399', shape: 'cross',    cost: 5, armor: 0, heal: 7 },
   boss:    { hp: 540, speed: 25,  reward: 145, radius: 23, color: '#dc2626', shape: 'circle',   cost: 0, armor: 0.22, boss: true }
 };
-
-Object.assign(ENEMIES, PHARMA_ENEMIES);
 
 export const ENEMY_UNLOCKS = [
   { key: 'normal', wave: 1 }, { key: 'fast', wave: 2 }, { key: 'scout', wave: 3 },
@@ -145,10 +108,7 @@ export const MODES = {
   }
 };
 
-Object.assign(MODES, PHARMA_MODES);
-
 export const MODE_ORDER = ['campaign', 'endless', 'challenge', 'hardcore', 'sandbox'];
-export { PHARMA_MODE_ORDER };
 
 export const TARGETING = ['close', 'first', 'strong'];
 

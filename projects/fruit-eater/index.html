@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fruit Eater - FaceMesh Game (2D / 3D)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        video, #output_canvas, #three_canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #output_canvas {
+            z-index: 2;
+        }
+
+        #three_canvas {
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .mirrored {
+            transform: scaleX(-1);
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #00d4ff;
+            font-size: 1.2rem;
+            z-index: 40;
+            background: rgba(0, 0, 0, 0.78);
+            padding: 20px 26px;
+            border-radius: 14px;
+            text-align: center;
+            border: 1px solid rgba(0, 212, 255, 0.35);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            width: max-content;
+            max-width: calc(100vw - 24px);
+        }
+
+        .btn {
+            background: rgba(20, 24, 38, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 22px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            font-weight: 700;
+            transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn.active-3d {
+            background: rgba(0, 212, 255, 0.28);
+            border-color: #00d4ff;
+            color: #e6fbff;
+        }
+
+        .info-text {
+            position: absolute;
+            top: 18px;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.94);
+            font-size: 1rem;
+            font-weight: 600;
+            z-index: 30;
+            pointer-events: none;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+        }
+
+        .hud-scores {
+            position: absolute;
+            top: 48px;
+            right: 20px;
+            z-index: 30;
+            text-align: right;
+            pointer-events: none;
+        }
+
+        #score-board {
+            color: #ffd700;
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        #best-board {
+            margin-top: 4px;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-shadow: 1px 1px 0 #000;
+        }
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+    <div class="container" id="container">
+        <div id="loading">Loading FaceMesh &amp; 3D Fruits...</div>
+        <div class="info-text">Catch the fruits with your mouth! 🍎</div>
+        <div class="hud-scores">
+            <div id="score-board">0</div>
+            <div id="best-board">BEST 0</div>
+        </div>
+        <video id="input_video" playsinline webkit-playsinline muted autoplay></video>
+        <canvas id="output_canvas"></canvas>
+        <canvas id="three_canvas"></canvas>
+
+        <div class="controls">
+            <button class="btn" id="restart-btn" type="button">Restart</button>
+            <button class="btn" id="camera-btn" type="button">Switch Camera</button>
+            <button class="btn active-3d" id="mode-btn" type="button">Mode: 3D</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from '../../games/_vendor/three.module.js';
+        import { GLTFLoader } from '../../games/_vendor/three-addons/GLTFLoader.js';
+
+        const videoElement = document.getElementById('input_video');
+        const canvasElement = document.getElementById('output_canvas');
+        const canvasCtx = canvasElement.getContext('2d');
+        const threeCanvas = document.getElementById('three_canvas');
+        const loading = document.getElementById('loading');
+        const scoreElement = document.getElementById('score-board');
+        const bestElement = document.getElementById('best-board');
+        const modeBtn = document.getElementById('mode-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const cameraBtn = document.getElementById('camera-btn');
+
+        const BEST_KEY = 'fruit_eater_best';
+        let bestScore = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+        bestElement.textContent = `BEST ${bestScore}`;
+
+        let faceMesh;
+        let camera;
+        let isFrontCamera = true;
+        let is3DMode = true;
+        let modelsReady = false;
+
+        // Game State
+        let score = 0;
+        let fruits = [];
+        let popups = [];
+
+        const FRUIT_TYPES = [
+            { name: 'apple', emoji: '🍎' },
+            { name: 'banana', emoji: '🍌' },
+            { name: 'grapes', emoji: '🍇' },
+            { name: 'orange', emoji: '🍊' },
+            { name: 'strawberry', emoji: '🍓' },
+            { name: 'cherry', emoji: '🍒' },
+            { name: 'peach', emoji: '🍑' },
+            { name: 'pineapple', emoji: '🍍' },
+            { name: 'kiwi', emoji: '🥝' },
+            { name: 'watermelon', emoji: '🍉' }
+        ];
+
+        // Three.js 3D Overlay Setup
+        let renderer = null;
+        let scene = null;
+        let threeCamera = null;
+        const fruitTemplates = new Map();
+        const CAMERA_Z = 10;
+        const CAMERA_FOV = 45;
+
+        function initThree() {
+            try {
+                renderer = new THREE.WebGLRenderer({
+                    canvas: threeCanvas,
+                    alpha: true,
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.outputColorSpace = THREE.SRGBColorSpace;
+                renderer.setClearColor(0x000000, 0);
+
+                scene = new THREE.Scene();
+                threeCamera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 50);
+                threeCamera.position.set(0, 0, CAMERA_Z);
+
+                const hemi = new THREE.HemisphereLight(0xffffff, 0x334466, 1.35);
+                scene.add(hemi);
+
+                const keyLight = new THREE.DirectionalLight(0xfff5e6, 1.65);
+                keyLight.position.set(4, 6, 8);
+                scene.add(keyLight);
+
+                const rimLight = new THREE.DirectionalLight(0x70d6ff, 0.85);
+                rimLight.position.set(-5, -3, 4);
+                scene.add(rimLight);
+
+                const loader = new GLTFLoader();
+                loader.load(
+                    './models/fruits.glb',
+                    (gltf) => {
+                        for (const def of FRUIT_TYPES) {
+                            const node = gltf.scene.getObjectByName(def.name);
+                            if (node) {
+                                fruitTemplates.set(def.name, node);
+                            }
+                        }
+                        modelsReady = fruitTemplates.size > 0;
+                        // Attach 3D meshes to any fruits already on screen
+                        for (const f of fruits) {
+                            if (!f.mesh) f.attachMesh();
+                        }
+                        syncModeUI();
+                    },
+                    undefined,
+                    (err) => {
+                        console.warn('3D fruits.glb load failed, falling back to 2D emoji mode:', err);
+                        is3DMode = false;
+                        modelsReady = false;
+                        syncModeUI();
+                    }
+                );
+            } catch (err) {
+                console.warn('WebGL unavailable, using 2D emoji mode:', err);
+                is3DMode = false;
+                modelsReady = false;
+                syncModeUI();
+            }
+        }
+
+        function syncThreeViewport(width, height) {
+            if (!renderer || !threeCamera || !width || !height) return;
+            if (threeCanvas.width !== width || threeCanvas.height !== height) {
+                renderer.setSize(width, height, false);
+                threeCamera.aspect = width / height;
+                threeCamera.updateProjectionMatrix();
+            }
+        }
+
+        function syncModeUI() {
+            if (is3DMode && modelsReady) {
+                modeBtn.textContent = 'Mode: 3D';
+                modeBtn.classList.add('active-3d');
+                threeCanvas.style.display = 'block';
+            } else {
+                modeBtn.textContent = modelsReady ? 'Mode: 2D' : 'Mode: 2D (No WebGL)';
+                modeBtn.classList.remove('active-3d');
+                threeCanvas.style.display = 'none';
+            }
+            for (const f of fruits) {
+                if (f.mesh) f.mesh.visible = is3DMode && modelsReady;
+            }
+        }
+
+        class Fruit {
+            constructor(width) {
+                const def = FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
+                this.type = def.name;
+                this.emoji = def.emoji;
+                this.x = Math.random() * Math.max(60, width - 60) + 30;
+                this.y = -50;
+                this.size = 54;
+                this.speed = Math.random() * 4 + 3; // Speed between 3 and 7
+                this.eaten = false;
+                this.points = 10;
+                this.zOffset = (Math.random() - 0.5) * 0.5;
+                this.rotX = Math.random() * Math.PI * 2;
+                this.rotY = Math.random() * Math.PI * 2;
+                this.rotZ = Math.random() * Math.PI * 2;
+                this.spinX = (Math.random() - 0.5) * 0.06;
+                this.spinY = (Math.random() - 0.5) * 0.08 + 0.02;
+                this.spinZ = (Math.random() - 0.5) * 0.04;
+                this.mesh = null;
+                this.attachMesh();
+            }
+
+            attachMesh() {
+                if (!scene || !modelsReady) return;
+                const template = fruitTemplates.get(this.type);
+                if (!template) return;
+                this.mesh = template.clone(true);
+                this.mesh.visible = is3DMode && modelsReady;
+                scene.add(this.mesh);
+            }
+
+            disposeMesh() {
+                if (this.mesh && scene) {
+                    scene.remove(this.mesh);
+                    this.mesh = null;
+                }
+            }
+
+            update(width, height) {
+                this.y += this.speed;
+                this.rotX += this.spinX;
+                this.rotY += this.spinY;
+                this.rotZ += this.spinZ;
+
+                if (this.mesh && is3DMode && modelsReady && width > 0 && height > 0) {
+                    const visibleH = 2 * Math.tan((CAMERA_FOV * Math.PI) / 360) * CAMERA_Z;
+                    const visibleW = visibleH * (width / height);
+                    const worldX = (this.x / width - 0.5) * visibleW;
+                    const worldY = -(this.y / height - 0.5) * visibleH;
+                    const scale = visibleH * (74 / height);
+
+                    this.mesh.position.set(worldX, worldY, this.zOffset);
+                    this.mesh.rotation.set(this.rotX, this.rotY, this.rotZ);
+                    this.mesh.scale.setScalar(scale);
+                }
+            }
+
+            draw2D(ctx) {
+                ctx.font = `${this.size}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.emoji, this.x, this.y);
+            }
+        }
+
+        function restartGame() {
+            score = 0;
+            for (const f of fruits) f.disposeMesh();
+            fruits = [];
+            popups = [];
+            scoreElement.textContent = score;
+        }
+
+        function toggleCamera() {
+            isFrontCamera = !isFrontCamera;
+            loading.style.display = 'block';
+            loading.textContent = 'Switching Camera...';
+            startCamera();
+        }
+
+        function toggleMode() {
+            if (!modelsReady) return;
+            is3DMode = !is3DMode;
+            syncModeUI();
+        }
+
+        restartBtn.addEventListener('click', restartGame);
+        cameraBtn.addEventListener('click', toggleCamera);
+        modeBtn.addEventListener('click', toggleMode);
+
+        function onResults(results) {
+            loading.style.display = 'none';
+
+            const w = videoElement.videoWidth;
+            const h = videoElement.videoHeight;
+            if (!w || !h) return;
+
+            if (canvasElement.width !== w || canvasElement.height !== h) {
+                canvasElement.width = w;
+                canvasElement.height = h;
+            }
+            syncThreeViewport(w, h);
+
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, w, h);
+
+            // Draw video frame
+            canvasCtx.drawImage(results.image, 0, 0, w, h);
+
+            // Spawn fruits
+            if (Math.random() < 0.025) {
+                fruits.push(new Fruit(w));
+            }
+
+            let mouthCenter = null;
+
+            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                const landmarks = results.multiFaceLandmarks[0];
+
+                // Draw minimal face mesh for feedback
+                drawConnectors(canvasCtx, landmarks, FACEMESH_LIPS, { color: '#FF3030', lineWidth: 2 });
+                drawConnectors(canvasCtx, landmarks, FACEMESH_FACE_OVAL, { color: '#E0E0E0', lineWidth: 1 });
+
+                // Calculate Mouth Center (Upper lip 13, Lower lip 14)
+                const upperLip = landmarks[13];
+                const lowerLip = landmarks[14];
+                const x = ((upperLip.x + lowerLip.x) / 2) * w;
+                const y = ((upperLip.y + lowerLip.y) / 2) * h;
+                mouthCenter = { x, y };
+
+                // Visual indicator for mouth
+                canvasCtx.beginPath();
+                canvasCtx.arc(x, y, 10, 0, 2 * Math.PI);
+                canvasCtx.fillStyle = 'rgba(255, 255, 0, 0.55)';
+                canvasCtx.fill();
+            }
+
+            // Update and Draw Fruits
+            for (let i = fruits.length - 1; i >= 0; i--) {
+                const f = fruits[i];
+                f.update(w, h);
+
+                if (!(is3DMode && modelsReady && f.mesh)) {
+                    f.draw2D(canvasCtx);
+                }
+
+                // Collision Detection
+                if (mouthCenter && !f.eaten) {
+                    const dx = f.x - mouthCenter.x;
+                    const dy = f.y - mouthCenter.y;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (dist < 62) {
+                        f.eaten = true;
+                        score += f.points;
+                        scoreElement.textContent = score;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestElement.textContent = `BEST ${bestScore}`;
+                            localStorage.setItem(BEST_KEY, String(bestScore));
+                        }
+                        popups.push({
+                            x: f.x,
+                            y: f.y - 20,
+                            text: `+${f.points}`,
+                            alpha: 1,
+                            vy: 2.2,
+                            fadeRate: 0.015
+                        });
+                    }
+                }
+
+                if (f.y > h + 60 || f.eaten) {
+                    f.disposeMesh();
+                    fruits.splice(i, 1);
+                }
+            }
+
+            canvasCtx.restore();
+
+            // Render 3D fruits layer
+            if (renderer && scene && threeCamera && is3DMode && modelsReady) {
+                renderer.render(scene, threeCamera);
+            } else if (renderer) {
+                renderer.clear();
+            }
+
+            // Update and draw score popups
+            const isMirrored = canvasElement.classList.contains('mirrored');
+            for (let p = popups.length - 1; p >= 0; p--) {
+                const pop = popups[p];
+                pop.y -= pop.vy;
+                pop.alpha -= pop.fadeRate;
+
+                if (pop.alpha <= 0) {
+                    popups.splice(p, 1);
+                    continue;
+                }
+
+                canvasCtx.save();
+                if (isMirrored) {
+                    canvasCtx.translate(w, 0);
+                    canvasCtx.scale(-1, 1);
+                }
+                canvasCtx.globalAlpha = Math.max(0, pop.alpha);
+                canvasCtx.font = 'bold 42px Arial';
+                canvasCtx.fillStyle = '#00ff66';
+                canvasCtx.textAlign = 'center';
+                canvasCtx.textBaseline = 'middle';
+                canvasCtx.shadowColor = 'rgba(0,0,0,0.65)';
+                canvasCtx.shadowOffsetX = 2;
+                canvasCtx.shadowOffsetY = 2;
+                canvasCtx.shadowBlur = 4;
+                const drawX = isMirrored ? w - pop.x : pop.x;
+                canvasCtx.fillText(pop.text, drawX, pop.y);
+                canvasCtx.restore();
+            }
+        }
+
+        async function setupFaceMesh() {
+            faceMesh = new FaceMesh({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+            });
+            faceMesh.setOptions({
+                maxNumFaces: 1,
+                refineLandmarks: true,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            faceMesh.onResults(onResults);
+        }
+
+        function startCamera() {
+            if (camera) {
+                camera.stop();
+            }
+
+            const mirrorTargets = [videoElement, canvasElement, threeCanvas];
+            for (const el of mirrorTargets) {
+                el.classList.toggle('mirrored', isFrontCamera);
+            }
+
+            camera = new Camera(videoElement, {
+                onFrame: async () => {
+                    await faceMesh.send({ image: videoElement });
+                },
+                width: 1280,
+                height: 720,
+                facingMode: isFrontCamera ? 'user' : 'environment'
+            });
+            camera.start();
+        }
+
+        initThree();
+        setupFaceMesh().then(() => {
+            startCamera();
+        });
+    </script>
+    <script src="../../top_buttons.js"></script>
+    <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});</script>
+</body>
+</html>

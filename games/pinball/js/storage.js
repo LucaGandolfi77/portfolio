@@ -51,6 +51,6 @@ export function recordChallenge(profile, entry) {
 }
 export function objectives(profile) {
   const played = Object.values(profile.played).filter(n => n > 0).length;
-  const values = { games10:profile.games, score100k:profile.bestOverall, tables4:played };
+  const values = { games10:profile.games, score100k:profile.bestOverall, tables4:played, tablesAll:played };
   return OBJECTIVES.map(o => ({ ...o, current:values[o.id] || 0, done:(values[o.id] || 0) >= o.goal }));
 }

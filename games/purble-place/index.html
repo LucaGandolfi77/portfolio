@@ -36,6 +36,16 @@
           <button class="diff-btn" data-diff="advanced" data-i18n="diff.advanced" type="button">Esperto</button>
         </div>
 
+        <button id="btn-rush-toggle" class="btn btn-pill btn-rush" type="button" aria-pressed="false" title="Time Rush">
+          <span aria-hidden="true">⚡</span>
+          <span data-i18n="rush.toggle">Time Rush</span>
+        </button>
+
+        <button id="btn-unlocks" class="btn btn-pill btn-ghost" type="button" title="Unlocks">
+          <span aria-hidden="true">🎁</span>
+          <span id="unlocks-badge">0/0</span>
+        </button>
+
         <button id="btn-tutorial" class="btn btn-icon" type="button" title="Tutorial" aria-label="Tutorial">?</button>
         <button id="btn-sound" class="btn btn-icon" type="button" title="Sound" aria-label="Sound">🔊</button>
         <button id="btn-lang" class="btn btn-pill btn-lang" type="button" aria-label="Language">IT</button>
@@ -57,6 +67,10 @@
               <span class="stat-label" data-i18n="town.stars">Stelle Totali</span>
               <span id="total-stars" class="stat-value">★ 0</span>
             </div>
+            <button id="town-unlocks-chip" class="stat-chip stat-chip-btn" type="button">
+              <span class="stat-label" data-i18n="unlocks.title">Sblocchi 3D</span>
+              <span id="town-unlocks-val" class="stat-value">🎁 0/0</span>
+            </button>
           </div>
         </div>
 
@@ -65,7 +79,7 @@
           <article class="house-card house-cakes" data-game="cakes">
             <div class="house-illustration" aria-hidden="true">
               <div class="house-roof"></div>
-              <div class="house-icon">🎂</div>
+              <img src="assets/3d/house_cakes.png" class="house-3d-img" alt="" />
             </div>
             <div class="house-body">
               <div class="house-header">
@@ -84,7 +98,7 @@
           <article class="house-card house-shop" data-game="shop">
             <div class="house-illustration" aria-hidden="true">
               <div class="house-roof"></div>
-              <div class="house-icon">🎭</div>
+              <img src="assets/3d/house_shop.png" class="house-3d-img" alt="" />
             </div>
             <div class="house-body">
               <div class="house-header">
@@ -103,7 +117,7 @@
           <article class="house-card house-pairs" data-game="pairs">
             <div class="house-illustration" aria-hidden="true">
               <div class="house-roof"></div>
-              <div class="house-icon">🃏</div>
+              <img src="assets/3d/house_pairs.png" class="house-3d-img" alt="" />
             </div>
             <div class="house-body">
               <div class="house-header">
@@ -114,6 +128,25 @@
               <div class="house-meta">
                 <span id="best-pairs" class="best-score">Record: 0</span>
                 <button class="btn btn-primary play-game-btn" data-game="pairs" type="button" data-i18n="action.play">Gioca</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Time Rush Blitz Card -->
+          <article class="house-card house-rush" data-game="rush">
+            <div class="house-illustration" aria-hidden="true">
+              <div class="house-roof"></div>
+              <img src="assets/3d/house_rush.png" class="house-3d-img" alt="" />
+            </div>
+            <div class="house-body">
+              <div class="house-header">
+                <h3 data-i18n="rush.title">Time Rush Blitz</h3>
+                <span class="house-tag rush-tag" data-i18n="rush.tag">Sfida Arcade</span>
+              </div>
+              <p data-i18n="rush.desc">75 secondi non-stop tra torte, Purble Shop lampo e coppie! Accumula combo e secondi bonus.</p>
+              <div class="house-meta">
+                <span id="best-rush" class="best-score">Record: 0</span>
+                <button class="btn btn-rush-play play-game-btn" data-game="rush" type="button" data-i18n="action.play">Gioca</button>
               </div>
             </div>
           </article>
@@ -264,6 +297,38 @@
         </div>
 
         <div id="pairs-grid" class="pairs-grid"></div>
+      </section>
+
+      <!-- ==================== TIME RUSH BLITZ ==================== -->
+      <section id="view-rush" class="view" aria-label="Time Rush Blitz">
+        <div class="hud-bar rush-hud">
+          <div class="hud-item">
+            <span class="hud-label" data-i18n="hud.score">Punti</span>
+            <span id="rush-score" class="hud-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label" data-i18n="hud.time">Tempo</span>
+            <span id="rush-time" class="hud-value">75s</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label" data-i18n="rush.combo">Combo</span>
+            <span id="rush-combo" class="hud-value">x1</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label" data-i18n="rush.cleared">Sfide</span>
+            <span id="rush-cleared" class="hud-value">0</span>
+          </div>
+        </div>
+
+        <div class="rush-timer-bar-wrap">
+          <div id="rush-timer-bar" class="rush-timer-bar" style="width: 100%"></div>
+        </div>
+
+        <div id="rush-feedback" class="feedback-banner" role="status" aria-live="polite">
+          <span data-i18n="rush.prompt">Veloce! Completa più sfide possibili prima che scada il tempo!</span>
+        </div>
+
+        <div id="rush-stage" class="rush-stage"></div>
       </section>
     </main>
   </div>

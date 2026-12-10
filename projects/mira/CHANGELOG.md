@@ -4,32 +4,6 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-06
-
-### Added
-
-- **New camera shell**: full-screen viewfinder, swipeable effect carousel around a centred shutter (drag the shutter to scroll, tap to shoot), side rail with camera flip, flash (torch where supported, screen flash otherwise), 3 s / 10 s timer and grid.
-- **Liquid-glass UI**: translucent controls with blur, thin luminous edges and highlights, press and focus states; light, dark and automatic themes; solid fallbacks when `backdrop-filter` is missing or reduced transparency / higher contrast is requested; reduced motion respected; phone safe areas.
-- **Capture preview**: after each shot a preview sheet with save, Web Share (where the browser can share files) and delete; local gallery of the last 12 shots.
-- **Quick gestures** on the viewfinder: swipe left/right for the next colour filter, swipe up for the effect browser, double tap to flip the camera, pinch to zoom (1×–4×).
-- **3D props** built by a headless Blender script (`blender/build_props.py`): Party Cone, Hex Shades, Astro Helmet, Quack (the lower bill opens with your mouth) and Orbit Gems. A custom WebGL renderer follows head rotation from the face matrix and hides what sits behind the head.
-- **Expression effects**: Bloom (smile to grow flowers), Bubble (puff your cheeks, POP!), Wink (hearts and blush on a wink), Storm Mood (frown for rain and lightning), Snow Cap (snow piles up; shake your head to clear it).
-- **Comic distortions**: Bobblehead, Big Nose, Jelly Face.
-- **Scenes**: Deep Space and Comic Pop background replacement, Ghost Echo trails, plus Aura and Soft Focus moved here.
-- **Five colour filters**: Sorbet, Lagoon, Duo Pop, Night Scope, Prism (25 looks in total).
-- **On-demand model packs** (`js/models.js`, `js/vision.js`): nothing heavy downloads when the app opens or the camera starts. AI engine, face, hand, portrait and 3D-prop packs download only when a selected effect needs them, with a progress ring and Cancel; files are cached in `mira-models-v1` for reuse and offline use and shared between effects. A restored or shared effect asks before downloading. Studio lists the packs and can delete them.
-- Tests for model packs, gestures and the new effects; rewritten MIRA end-to-end test that checks network requests.
-
-### Changed
-
-- The MediaPipe runtime and models are no longer precached by the service worker; it only keeps the app shell.
-- Lens categories reorganised (3D props, faces, comic, scenes, play); "None" is now "No effect".
-
-### Fixed
-
-- Tapping a far effect in the carousel no longer selects (and downloads) the effects it slides past.
-- Swipes are timed from the input event, so a busy frame does not turn a quick swipe into a slow one.
-
 ## [0.5.0] - 2026-12-04
 
 ### Added

@@ -1,9 +1,9 @@
 # MIRA — One camera, every lens
 
 <!-- versioning:start -->
-**Versione:** `0.6.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-06
+**Ultimo aggiornamento:** 2026-12-04
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.6.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -22,15 +22,10 @@ MIRA is the camera hub of the portfolio: **one private viewfinder, stackable len
 
 ## What you can do
 
-- **Camera first** (0.6.0): full-screen viewfinder, effect carousel around a centred shutter, flip / flash / timer / grid rail, capture preview with save and Web Share, quick gestures (swipe for filters, swipe up for the browser, double tap to flip, pinch to zoom) and a liquid-glass UI with light, dark and auto themes.
-- **3D props** built by `blender/build_props.py` (headless Blender): Party Cone, Hex Shades, Astro Helmet, Quack (bill opens with your mouth) and Orbit Gems, drawn by a small WebGL renderer that follows head rotation.
-- **Expression and comic effects**: Bloom, Bubble, Wink, Storm Mood, Snow Cap, Bobblehead, Big Nose and Jelly Face.
-- **Scenes**: Deep Space, Comic Pop, Ghost Echo, Aura and Soft Focus (person segmentation).
-
 - **30 face lenses** from FACE//LAB: classic warps, animals, monsters, psychedelic, reactive and retro, plus **15 draggable stickers**.
 - **HANDS lenses**: **Air Draw** from Air Canvas (index-finger drawing, pinch-to-lift, six colours, brush size, undo and clear), **Nail Art AR** (six presets, back-of-hand detector and the original nail renderer) and **Puppet** from Virtual Puppeteer (12 characters, pinch to talk, peace to switch). They share the same lazy-loaded 7.5 MB hand model; Air Draw strokes, nail art and puppets are part of the captured frame.
 - **PORTRAIT lenses** from Aura Camera: **Aura** paints an aurora halo outside the person, **Soft Focus** blurs the background while keeping the subject sharp. Both use the local 244 KB selfie segmenter; person and background are composited on-device.
-- **25 full-frame looks** from RAVE and Camera Tracker plus five new colour filters: Van Gogh, Picasso, Monet, Hokusai, Warhol, Klimt, Matisse, pencil sketch, cyberpunk, watercolour, mono, sepia, punch, vignette, thermal, colour splash, negative, dream, Sorbet, Lagoon, Duo Pop, Night Scope, Prism and noir.
+- **20 full-frame looks** from RAVE and Camera Tracker: Van Gogh, Picasso, Monet, Hokusai, Warhol, Klimt, Matisse, pencil sketch, cyberpunk, watercolour, mono, sepia, punch, vignette, thermal, colour splash, negative, dream and noir.
 - **Lens stacking**: choose a face lens and an art look at the same time. The look is a WebGL pass, the lens is a 2D AR overlay, and the shutter captures the composite.
 - **Share a stack**: the current lens, look, intensity and stickers are encoded in the URL. Send the link; the receiver gets the same stack.
 - **Scan mode**: live 478-point face telemetry (blink, smile, brow, jaw, pose, emotion), a playful smile score, and a seasonal palette sampled from skin and hair (Armochromy's idea, on-device).
@@ -68,14 +63,7 @@ projects/mira/
 │  ├─ look-engine.js   # WebGL pass, crossfade, intensity, before/after
 │  ├─ scan.js          # pure palette + smile logic (Vision Lab / Armochromy)
 │  ├─ game.js          # pure Snack Attack simulation
-│  ├─ stack.js         # recipe URL encode/decode
-│  ├─ models.js        # on-demand model packs: download, progress, cancel, cache
-│  ├─ vision.js        # MediaPipe detectors built from cached bytes
-│  ├─ mesh3d.js        # WebGL renderer for the 3D props
-│  ├─ fun.js           # expression, comic and scene effects
-│  └─ gestures.js      # swipe, tap, double tap, pinch
-├─ blender/build_props.py  # headless Blender: props3d.json + thumbnails
-├─ assets/             # props3d.json, thumbs/
+│  └─ stack.js         # recipe URL encode/decode
 ├─ tests/              # pure Node tests
 ├─ shared kit          # projects/_vision (mediapipe, models, hands, neural)
 ├─ manifest.webmanifest / icon.svg / sw.js
@@ -91,26 +79,17 @@ MediaPipe Tasks Vision, its WASM, the face model and the hand/pose/object models
 
 ## Model packs
 
-Nothing heavy downloads when MIRA opens or the camera starts. Each effect declares the packs it needs (`lenses.js → packsFor`) and `js/models.js` downloads a pack only when such an effect is selected:
+MIRA loads model packs only when a lens needs them:
 
-| Pack | Files | Size | Used by |
+| Pack | Model | Size | Source |
 |---|---|---:|---|
-| AI engine | MediaPipe Tasks Vision bundle + WASM (SIMD or plain) | ~9.7 MB | every tracked effect |
-| Face | `face_landmarker.task` | 3.6 MB | face lenses, 3D props, expressions, comic, scan, game |
-| Hands | `hand_landmarker.task` | 7.5 MB | Air Draw, Nail Art, Puppet, Hand game |
-| Portrait | `selfie_segmenter.tflite` | 244 KB | Aura, Soft Focus, Deep Space, Comic Pop, Ghost Echo |
-| 3D props | `assets/props3d.json` | 118 KB | the five 3D props |
-| Neural (optional) | five fast-neural-style `.onnx` | ~6.6 MB each | Studio neural render |
+| Face | `face_landmarker.task` | 3.6 MB | `projects/_vision/models/` |
+| Hands | `hand_landmarker.task` | 7.5 MB | `projects/_vision/models/` |
+| Pose | `pose_landmarker_lite.task` | 5.5 MB | `projects/_vision/models/` |
+| Portrait | `selfie_segmenter.tflite` | 244 KB | `projects/_vision/models/` |
+| Neural (optional) | five fast-neural-style `.onnx` | ~6.6 MB each | ONNX Model Zoo, cached on first render |
 
-The download shows a progress ring with Cancel (cancelling keeps files another effect still needs). Packs are cached in the `mira-models-v1` Cache Storage bucket, reused by every effect that shares them and available offline; Studio lists them and can delete them. A restored or shared effect whose packs are missing asks before downloading. No pack is uploaded.
-
-## 3D props
-
-```bash
-blender -b --factory-startup -P projects/mira/blender/build_props.py
-```
-
-The script models the props and a head occluder from primitives, writes `assets/props3d.json` (quantised vertices and indices) and renders `assets/thumbs/*.png`. Bump the `?v=` of the props file in `js/models.js` whenever it changes.
+The face model is loaded at startup. The shared hand model is loaded the first time a HANDS lens (Air Draw, Nail Art or Puppet) or Hand game mode is selected; the portrait model loads on the first PORTRAIT lens. Neural models load only when a style is chosen in Studio. All are cached after first use. No pack is uploaded; the service worker keeps them on this device.
 
 ## Privacy
 

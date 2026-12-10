@@ -1,0 +1,26 @@
+{
+  "name": "alpine-shred-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobile-first 60 FPS 3D downhill skiing and snowboarding trick PWA built with Three.js, TypeScript, and Vite PWA.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "dev:https": "VITE_HTTPS=true vite --host",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host",
+    "preview:https": "VITE_HTTPS=true vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "assets:blender": "blender --background --python blender/generate_alpine_assets.py"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "@vitejs/plugin-basic-ssl": "^1.2.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vite-plugin-pwa": "^0.21.1"
+  }
+}

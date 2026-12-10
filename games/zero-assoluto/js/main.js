@@ -60,6 +60,10 @@
     document.body.classList.toggle('night', !!on);
   }
 
+  function bossArt(b, cls) {
+    return '<img src="assets/boss-' + b.id + '.png" alt="' + b.name + '" class="' + (cls || 'boss-art') + '" onerror="this.outerHTML=\'<span class=boss-emoji>' + b.emoji + '</span>\'"/>';
+  }
+
   /* ---------- mappa boss ---------- */
   function showBossMap() {
     show('screen-bossmap');
@@ -70,11 +74,10 @@
       const done = S.beaten[b.id];
       const stars = S.stars[b.id] || 0;
       const card = el('button', 'boss-card' + (done ? ' done' : prev ? '' : ' locked'), list);
-      card.innerHTML = '<div class="boss-emoji">' + (prev ? b.emoji : '🔒') + '</div>' +
-        '<div class="boss-name">' + b.name + '</div>' +
-        '<div class="boss-life">vita: ' + b.life + '</div>' +
-        '<div class="boss-diff">' + b.diff + '</div>' +
-        (done ? '<div class="boss-stars">' + '⭐'.repeat(stars) + '</div>' : '');
+      card.innerHTML = (prev ? bossArt(b, 'boss-art') : '<div class="boss-emoji">🔒</div>') +
+        '<div class="boss-info"><div class="boss-name">' + b.name + '</div>' +
+        '<div class="boss-meta"><span class="boss-life">❤️ ' + b.life + '</span><span class="boss-diff">' + b.diff + '</span></div></div>' +
+        (done ? '<div class="boss-stars">' + '⭐'.repeat(stars) + '</div>' : '<div class="boss-go">' + (prev ? '›' : '') + '</div>');
       if (prev) {
         card.addEventListener('click', () => startBossSetup(b));
       }
@@ -92,15 +95,17 @@
     show('screen-setup');
     $('setup-title').textContent = b.emoji + ' ' + b.name;
     $('setup-quote').textContent = b.quote;
+    $('setup-player-label').textContent = 'La TUA vita';
     $('setup-enemy-label').textContent = 'Vita del boss (firma: ' + b.life + ')';
     $('setup-enemy').value = b.life;
     $('setup-enemy-val').textContent = b.life;
     $('setup-enemy-wrap').style.display = 'none';
     const customToggle = $('setup-custom-enemy');
+    customToggle.disabled = false;
     customToggle.checked = false;
     customToggle.onchange = () => {
       $('setup-enemy-wrap').style.display = customToggle.checked ? 'block' : 'none';
-      $('setup-enemy').value = customToggle.checked ? b.life : b.life;
+      $('setup-enemy').value = b.life;
       $('setup-enemy-val').textContent = b.life;
     };
     renderLifeSliders();
@@ -129,7 +134,7 @@
     ['player', 'enemy'].forEach(k => {
       const s = $('setup-' + k);
       const v = $('setup-' + k + '-val');
-      s.addEventListener('input', () => { v.textContent = s.value; });
+      s.oninput = () => { v.textContent = s.value; };
       // pulsanti rapidi
       const wrap = $('setup-' + k + '-quick');
       wrap.innerHTML = '';
@@ -159,9 +164,10 @@
     if (setupMode === 'pvp') {
       enemyDeck = deck.slice();
     } else {
-      // l'AI usa funzioni base; in difficoltà Difficile aggiunge carte campo
+      // l'AI usa funzioni base; in difficoltà Facile esclude le carte più brutali; in Difficile aggiunge carte campo
       const diff = currentBoss ? currentBoss.diff : 'medio';
-      const baseFn = CARDS.filter(c => c.type === 'fn' && c.unlock === null).map(c => c.id);
+      const brutalForEasy = new Set(['cerchio', 'derivata', 'mod7', 'mod2', 'mod10', 'div10', 'logaritmo', 'log10', 'log2', 'radice4', 'cubica', 'rif10000']);
+      const baseFn = CARDS.filter(c => c.type === 'fn' && c.unlock === null && (diff !== 'facile' || !brutalForEasy.has(c.id))).map(c => c.id);
       enemyDeck = baseFn.slice();
       if (diff === 'difficile') {
         const aiField = ['goccia', 'doppiagoccia', 'interesse', 'ricarica', 'paritacampo', 'zenocampo'];
@@ -176,11 +182,12 @@
       myCounters: {}, enemyCounters: {}, // contatori per carte incrementali
       deck, enemyDeck,
       turn: 'me',
-      freeze: false,       // l'avversario salta il prossimo turno
-      shield: false,       // il prossimo colpo subito è dimezzato
-      double: false,       // la prossima carta-fn si applica due volte
-      vampire: false,      // vampirismo attivo per questo turno
-      damageTaken: 0,      // riduzione subita in questo turno (per contrattacco)
+      freeze: { 1: false, 2: false },     // chi salta il prossimo turno
+      shield: { 1: false, 2: false },     // il prossimo colpo subito è dimezzato
+      fullShield: { 1: false, 2: false }, // il prossimo colpo subito è annullato (Coniugato)
+      double: { 1: false, 2: false },     // la prossima carta-fn si applica due volte
+      vampire: { 1: false, 2: false },    // vampirismo attivo per questo turno
+      damageTaken: { 1: 0, 2: 0 },        // riduzione subita dal giocatore (per contrattacco)
       lastEnemyCard: null, // ultima carta-fn giocata dall'avversario (per specchio/clonazione)
       lastMyCard: null,
       log: [],
@@ -194,13 +201,8 @@
     draw(G.enemyHand, 4, G.enemyDeck);
     show('screen-duel');
     AudioSys.click();
-    if (setupMode === 'pvp') {
-      G.pvpPlayer = 1;
-      renderDuel();
-    } else {
-      renderDuel();
-    }
     log('⚔️ Inizia il duello! La vita avversaria: ' + enemyLife + '. Portala ESATTAMENTE a 0.');
+    renderDuel();
   }
 
   function draw(hand, n, deck) {
@@ -220,39 +222,52 @@
   function endTurn() {
     if (G.over) return;
     if (G.turn === 'me') {
-      // fine turno del giocatore 1 / umano
-      G.vampire = false;
-      G.turn = 'enemy';
-      G.myEnergy = Math.min(10, G.myEnergy + 1);
       if (setupMode === 'pvp') {
-        // alterna tra giocatore 1 e 2
-        G.pvpPlayer = G.pvpPlayer === 1 ? 2 : 1;
-        if (G.pvpPlayer === 2) {
+        const cur = G.pvpPlayer;
+        const nxt = cur === 1 ? 2 : 1;
+        G.vampire[cur] = false;
+        G.damageTaken[cur] = 0;
+        if (G.freeze[nxt]) {
+          G.freeze[nxt] = false;
+          log('❄️ Giocatore ' + nxt + ' è congelato: salta il turno!');
+          if (cur === 1) { G.myEnergy = Math.min(10, G.myEnergy + 1); draw(G.myHand, 1, G.deck); }
+          else { G.enemyEnergy = Math.min(10, G.enemyEnergy + 1); draw(G.enemyHand, 1, G.enemyDeck); }
+          fieldPhase(cur);
+          if (G.over) return;
+          renderDuel();
+          return;
+        }
+        G.pvpPlayer = nxt;
+        if (nxt === 2) {
           G.enemyEnergy = Math.min(10, G.enemyEnergy + 1);
           draw(G.enemyHand, 1, G.enemyDeck);
           fieldPhase(2);
-          if (G.over) return;
         } else {
           G.myEnergy = Math.min(10, G.myEnergy + 1);
           draw(G.myHand, 1, G.deck);
-          G.damageTaken = 0;
           fieldPhase(1);
-          if (G.over) return;
         }
+        if (G.over) return;
         G.turn = 'me';
         renderDuel();
         return;
       }
-      if (!G.freeze) {
+      // fine turno del giocatore umano vs AI
+      G.vampire[1] = false;
+      G.damageTaken[1] = 0;
+      if (!G.freeze[2]) {
+        G.turn = 'enemy';
+        G.enemyEnergy = Math.min(10, G.enemyEnergy + 1);
         draw(G.enemyHand, 1, G.enemyDeck);
-        // campo dell'avversario (AI) si attiva
         fieldPhase(2);
         if (G.over) return;
         aiTurn();
       } else {
-        G.freeze = false;
+        G.freeze[2] = false;
         log('❄️ L\'avversario è congelato: salta il turno.');
         G.turn = 'me';
+        fieldPhase(1);
+        if (G.over) return;
         draw(G.myHand, 1, G.deck);
         G.myEnergy = Math.min(10, G.myEnergy + 1);
         renderDuel();
@@ -261,7 +276,6 @@
     } else {
       // inizio turno del giocatore 1 / umano
       G.turn = 'me';
-      G.damageTaken = 0;
       fieldPhase(1);
       if (G.over) return;
       draw(G.myHand, 1, G.deck);
@@ -289,17 +303,18 @@
   // attiva gli effetti delle carte campo di "chi" (1 = giocatore 1, 2 = giocatore 2)
   function fieldPhase(who) {
     if (G.over) return;
-    const isMe = (setupMode === 'pvp') ? (who === 1) : (who === 1);
+    const isMe = who === 1;
     const field = isMe ? G.myField : G.enemyField;
     const counters = isMe ? G.myCounters : G.enemyCounters;
     const targetKey = isMe ? 'enemyLife' : 'myLife';
     const ownKey = isMe ? 'myLife' : 'enemyLife';
-    const maxKey = isMe ? 'myMax' : 'enemyMax';
+    const ownMaxKey = isMe ? 'myMax' : 'enemyMax';
+    const targetMaxKey = isMe ? 'enemyMax' : 'myMax';
     const ctx = {
       fieldCount: G.myField.length + G.enemyField.length,
       ownFieldCount: field.length,
       oppFieldCount: (isMe ? G.enemyField : G.myField).length,
-      maxLife: G[maxKey],
+      maxLife: G[targetMaxKey],
     };
 
     for (const id of field.slice()) {
@@ -313,7 +328,7 @@
           AudioSys.blocked();
           continue;
         }
-        G[targetKey] = Math.max(0, Math.min(G[maxKey], res.value));
+        G[targetKey] = Math.max(0, Math.min(G[targetMaxKey], res.value));
         if (res.counter !== undefined) counters[id] = res.counter;
         log('💧 ' + card.name + ' [campo]: ' + res.message);
         AudioSys.hit();
@@ -328,7 +343,7 @@
           log('💣 ' + card.name + ' [campo]: campo avversario vuoto.');
         }
       } else if (res.type === 'heal') {
-        G[ownKey] = Math.min(G[maxKey], G[ownKey] + res.value);
+        G[ownKey] = Math.min(G[ownMaxKey], G[ownKey] + res.value);
         log('🌿 ' + card.name + ' [campo]: ' + res.message);
       } else if (res.type === 'energy') {
         if (isMe) G.myEnergy = Math.min(10, G.myEnergy + res.value);
@@ -363,11 +378,10 @@
       }
     }
 
-    const move = AI.chooseMove(G.enemyHand.map(cardById).filter(Boolean), G.myLife, G.myMax, diff);
+    const move = AI.chooseMove(G.enemyHand.map(cardById).filter(Boolean), G.myLife, G.myMax, diff, G.enemyEnergy);
     if (!move) {
       log('🤖 L\'avversario non ha mosse valide e passa.');
       G.turn = 'me';
-      G.damageTaken = 0;
       fieldPhase(1);
       if (G.over) return;
       draw(G.myHand, 1, G.deck);
@@ -378,14 +392,19 @@
     const card = move.card;
     const idx = G.enemyHand.indexOf(card.id);
     if (idx >= 0) G.enemyHand.splice(idx, 1);
+    G.enemyEnergy = Math.max(0, G.enemyEnergy - card.cost);
     G.lastEnemyCard = card;
     const res = CardEngine.applyFn(card, G.myLife, G.myMax);
     if (res.ok) {
       let newLife = res.value;
-      if (G.shield && newLife < G.myLife) {
+      if (G.fullShield[1] && newLife < G.myLife) {
+        newLife = G.myLife;
+        G.fullShield[1] = false;
+        log('🛡️ Coniugato complesso attivo: il colpo è annullato!');
+      } else if (G.shield[1] && newLife < G.myLife) {
         const reduction = Math.floor((G.myLife - newLife) / 2);
         newLife = G.myLife - reduction;
-        G.shield = false;
+        G.shield[1] = false;
         log('🛡️ Scudo attivo: il colpo è dimezzato.');
       }
       // Torre di Guardia: dimezza il danno subito
@@ -394,10 +413,10 @@
         newLife = G.myLife - reduction;
         log('🏰 Torre di Guardia: il colpo è dimezzato.');
       }
-      const dmg = G.myLife - newLife;
-      G.damageTaken += dmg;
+      const dmg = Math.max(0, G.myLife - newLife);
+      G.damageTaken[1] += dmg;
       G.myLife = Math.max(0, Math.min(G.myMax, newLife));
-      log('🤖 ' + card.name + ': ' + res.message);
+      log('🤖 ' + card.name + ': ' + (newLife !== res.value ? G.myLife + ' (protetto)' : res.message));
       AudioSys.hit();
       if (G.myLife <= 0) { endGame(false); return; }
     } else {
@@ -405,7 +424,6 @@
     }
     // dopo l'AI, il turno torna al giocatore
     G.turn = 'me';
-    G.damageTaken = 0;
     fieldPhase(1);
     if (G.over) return;
     draw(G.myHand, 1, G.deck);
@@ -427,10 +445,13 @@
     const idx = r.hand.indexOf(id);
     if (idx < 0) return;
 
+    const actIdx = r.p1 ? 1 : 2;
+    const defIdx = r.p1 ? 2 : 1;
+
     if (card.type === 'fn') {
-      const times = G.double ? 2 : 1;
+      const times = G.double[actIdx] ? 2 : 1;
       let life = r.targetLife;
-      let ok = true, lastMsg = '';
+      let ok = true, lastMsg = '', drawCount = 0;
       for (let t = 0; t < times; t++) {
         const res = CardEngine.applyFn(card, life, r.targetMax);
         if (!res.ok) {
@@ -443,28 +464,43 @@
         }
         life = res.value;
         lastMsg = res.message;
+        if (res.draw) drawCount += res.draw;
         if (res.zero) break;
       }
-      G.double = false;
-      // torre di guardia del difensore (in 2P e vs IA)
+      G.double[actIdx] = false;
+      // scudi e torre di guardia del difensore (in 2P e vs IA)
       const oldTarget = r.targetLife;
       if (life < oldTarget) {
-        const defenderHasTower = r.p1 ? G.enemyField.includes('torre') : G.myField.includes('torre');
-        if (defenderHasTower) {
-          const reduction = Math.floor((oldTarget - life) / 2);
-          life = oldTarget - reduction;
-          log('🏰 Torre di Guardia del difensore: il colpo è dimezzato.');
+        if (G.fullShield[defIdx]) {
+          life = oldTarget;
+          G.fullShield[defIdx] = false;
+          log('🛡️ Coniugato complesso del difensore: colpo annullato!');
+        } else {
+          if (G.shield[defIdx]) {
+            const reduction = Math.floor((oldTarget - life) / 2);
+            life = oldTarget - reduction;
+            G.shield[defIdx] = false;
+            log('🛡️ Scudo del difensore: il colpo è dimezzato.');
+          }
+          const defenderHasTower = r.p1 ? G.enemyField.includes('torre') : G.myField.includes('torre');
+          if (defenderHasTower) {
+            const reduction = Math.floor((oldTarget - life) / 2);
+            life = oldTarget - reduction;
+            log('🏰 Torre di Guardia del difensore: il colpo è dimezzato.');
+          }
         }
       }
       if (r.p1) { G.myEnergy -= card.cost; G.myHand.splice(idx, 1); G.lastMyCard = card; }
-      else { G.enemyEnergy -= card.cost; G.enemyHand.splice(idx, 1); }
+      else { G.enemyEnergy -= card.cost; G.enemyHand.splice(idx, 1); G.lastEnemyCard = card; }
+      if (drawCount > 0) draw(r.hand, drawCount, r.deck);
       if (r.p1) G.enemyLife = life; else G.myLife = life;
       G.moves++;
-      const dmg = oldTarget - life;
+      const dmg = Math.max(0, oldTarget - life);
+      G.damageTaken[defIdx] += dmg;
       log((r.p1 ? '👉 Tu' : '👉 Giocatore 2') + ' ' + card.name + (times > 1 ? ' ×2' : '') + ': ' + lastMsg);
       AudioSys.hit();
       // vampirismo: metà del danno inflitto cura chi ha giocato
-      if (G.vampire && dmg > 0) {
+      if (G.vampire[actIdx] && dmg > 0) {
         const heal = Math.floor(dmg / 2);
         if (r.p1) G.myLife = Math.min(G.myMax, G.myLife + heal);
         else G.enemyLife = Math.min(G.enemyMax, G.enemyLife + heal);
@@ -509,10 +545,10 @@
         log('✖️ Il colpo fallisce: nessun effetto.');
         break;
       case 'double':
-        G.double = true;
+        G.double[actIdx] = true;
         break;
       case 'freeze':
-        G.freeze = true;
+        G.freeze[defIdx] = true;
         break;
       case 'steal':
         if (r.p1) { G.myEnergy = Math.min(10, G.myEnergy + 3); G.enemyEnergy = Math.max(0, G.enemyEnergy - 3); }
@@ -522,7 +558,10 @@
         draw(r.hand, 2, r.deck);
         break;
       case 'shield':
-        G.shield = true;
+        G.shield[actIdx] = true;
+        break;
+      case 'fullShield':
+        G.fullShield[actIdx] = true;
         break;
       case 'mirror': {
         const last = r.p1 ? G.lastEnemyCard : G.lastMyCard;
@@ -579,7 +618,7 @@
         break;
       }
       case 'counter': {
-        const taken = G.damageTaken;
+        const taken = G.damageTaken[actIdx];
         if (taken > 0) {
           const reflected = Math.floor(taken / 2);
           const target = r.p1 ? 'enemyLife' : 'myLife';
@@ -588,12 +627,12 @@
           if (G.enemyLife <= 0) { endGame(true); return; }
           if (G.myLife <= 0) { endGame(false); return; }
         } else {
-          log('🪃 Nessun danno subito in questo turno: il contrattacco è vuoto.');
+          log('🪃 Nessun danno subito nel turno precedente: il contrattacco è vuoto.');
         }
         break;
       }
       case 'vampire':
-        G.vampire = true;
+        G.vampire[actIdx] = true;
         break;
       case 'cancel': {
         const oppField = r.p1 ? G.enemyField : G.myField;
@@ -754,14 +793,17 @@
     $('duel-my-energy').textContent = '⚡ ' + G.myEnergy;
     $('duel-enemy-energy').textContent = '⚡ ' + G.enemyEnergy;
     // turno
-    const who = setupMode === 'pvp' ? ('Giocatore ' + G.pvpPlayer) : 'Tu';
-    $('duel-turn').textContent = G.over ? '' : (G.turn === 'me' ? '🎯 Turno di ' + who : '🤖 Turno avversario');
+    const actIdx = r.p1 ? 1 : 2;
+    const defIdx = r.p1 ? 2 : 1;
+    const who = setupMode === 'pvp' ? ('Turno Giocatore ' + G.pvpPlayer) : 'Il tuo turno';
+    $('duel-turn').textContent = G.over ? '' : (G.turn === 'me' ? '🎯 ' + who : '🤖 Turno avversario');
     // stato
     const st = [];
-    if (G.double) st.push('×2 prossima carta');
-    if (G.shield) st.push('🛡️ scudo');
-    if (G.freeze) st.push('❄️ avversario congelato');
-    if (G.vampire) st.push('🧛 vampirismo');
+    if (G.double[actIdx]) st.push('×2 prossima carta');
+    if (G.fullShield[actIdx]) st.push('🛡️ coniugato (annulla)');
+    else if (G.shield[actIdx]) st.push('🛡️ scudo');
+    if (G.freeze[defIdx]) st.push('❄️ avversario congelato');
+    if (G.vampire[actIdx]) st.push('🧛 vampirismo');
     $('duel-status').textContent = st.join(' · ');
 
     // campi
@@ -795,11 +837,17 @@
     r.hand.forEach(id => {
       const c = cardById(id);
       if (!c) return;
-      const card = el('button', 'card' + (c.type === 'ability' ? ' ability' : c.type === 'field' ? ' field' : ''), hand);
-      card.innerHTML = '<div class="card-emoji">' + c.emoji + '</div>' +
+      const affordable = r.ownEnergy >= c.cost;
+      const card = el('button', 'card' + (c.type === 'ability' ? ' ability' : c.type === 'field' ? ' field' : '') + (affordable ? '' : ' unaffordable'), hand);
+      card.innerHTML = '<span class="card-info-btn" title="Scheda">ℹ️</span>' +
+        '<div class="card-emoji">' + c.emoji + '</div>' +
         '<div class="card-name">' + c.name + '</div>' +
         '<div class="card-cost">⚡' + c.cost + '</div>';
       card.title = c.lesson;
+      card.querySelector('.card-info-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        showCardSheet(c);
+      });
       card.addEventListener('click', () => {
         AudioSys.click();
         if (c.type === 'ability') showAbilityConfirm(c);
@@ -837,9 +885,6 @@
       $('abil-overlay').classList.remove('on');
       playCard(c.id);
     });
-    const no = el('button', 'btn', acts);
-    no.textContent = 'Annulla';
-    no.addEventListener('click', () => $('abil-overlay').classList.remove('on'));
     $('abil-overlay').classList.add('on');
   }
 
@@ -946,15 +991,23 @@
       // best score
       S.bestScore = Math.max(S.bestScore || 0, Object.keys(S.beaten).length);
       save();
-      const rewardName = b.reward ? cardById(b.reward).name : '';
-      showEnd(b.emoji, b.name + ' sconfitto!', b.meditazione, '⭐'.repeat(stars), first && rewardName ? '🎁 Carta sbloccata: ' + rewardName : '');
+      const rewards = [b.reward, b.reward2].filter(Boolean).map(rid => cardById(rid)?.name).filter(Boolean);
+      const unlockedCount = CARDS.filter(c => c.unlock === b.id).length;
+      const extraText = first && rewards.length
+        ? '🎁 Sbloccate ' + unlockedCount + ' carte (incl. ' + rewards.join(' + ') + ')'
+        : '';
+      showEnd(bossArt(b, 'end-boss-art'), b.name + ' sconfitto!', b.meditazione, '⭐'.repeat(stars), extraText);
     } else {
       showEnd('💀', 'Sei stato azzerato…', 'Ma lo zero è anche un nuovo inizio: riprova, Duellante.');
     }
   }
 
   function showEnd(emoji, title, text, stars, extra) {
-    $('end-emoji').textContent = emoji;
+    if (typeof emoji === 'string' && emoji.startsWith('<img')) {
+      $('end-emoji').innerHTML = emoji;
+    } else {
+      $('end-emoji').textContent = emoji;
+    }
     $('end-title').textContent = title;
     $('end-text').textContent = text;
     $('end-stars').textContent = stars || '';
@@ -1018,7 +1071,7 @@
       if (have) {
         card.addEventListener('click', () => showCardSheet(c));
       } else {
-        const b = BOSSES.find(x => x.reward === c.id);
+        const b = BOSSES.find(x => x.id === c.unlock);
         const t = el('div', 'card-locked-by', card);
         t.textContent = b ? 'Sconfiggi: ' + b.name : 'Carta base';
       }
@@ -1088,7 +1141,10 @@
   $('abil-cancel').addEventListener('click', () => $('abil-overlay').classList.remove('on'));
   $('diary-export').addEventListener('click', () => exportDiary());
   $('btn-back-bossmap').addEventListener('click', () => { show('screen-menu'); renderMenu(); });
-  $('btn-back-setup').addEventListener('click', () => showBossMap());
+  $('btn-back-setup').addEventListener('click', () => {
+    if (setupMode === 'pvp') { show('screen-menu'); renderMenu(); }
+    else showBossMap();
+  });
   $('btn-back-deck').addEventListener('click', () => { show('screen-menu'); renderMenu(); });
   $('btn-back-cards').addEventListener('click', () => { show('screen-menu'); renderMenu(); });
   $('btn-back-diary').addEventListener('click', () => { show('screen-menu'); renderMenu(); });

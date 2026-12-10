@@ -35,39 +35,26 @@ export function displacementMap(w, h, radius = 26, bezel = 18, scale = 24) {
   return canvas.toDataURL('image/png');
 }
 
-let seq = 0;
-function canRefract() {
-  if (!isChromium()) return false;
-  const mq = q => typeof matchMedia === 'function' && matchMedia(q).matches;
-  /* Skip the costly SVG refraction on phones/tablets and for reduced motion/transparency. */
-  return !(mq('(pointer: coarse)') || mq('(prefers-reduced-motion: reduce)') || mq('(prefers-reduced-transparency: reduce)'));
-}
-
-/* One filter per element: sharing a filter made every panel reuse the last map. */
 export function enable(el, radius = 26, bezel = 18) {
-  if (!el || !canRefract()) return false;
-  let holder = document.getElementById('lg-filters');
-  if (!holder) {
-    holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    holder.id = 'lg-filters'; holder.setAttribute('aria-hidden', 'true');
-    holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-    document.body.appendChild(holder);
+  if (!el || !isChromium()) return false;
+  if (!document.getElementById('lg-filter')) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.id = 'lg-filter'; svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    svg.innerHTML = `<filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage id="lg-map" x="0" y="0" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>`;
+    document.body.appendChild(svg);
   }
-  const id = 'lg-refract-' + (++seq);
-  holder.insertAdjacentHTML('beforeend', `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>`);
-  const filter = holder.querySelector('#' + id), map = filter.querySelector('feImage');
-  let timer = null, lastW = 0, lastH = 0;
+  let timer = null;
   const apply = () => {
     const r = el.getBoundingClientRect();
-    const w = Math.round(r.width), h = Math.round(r.height);
-    if (w < 2 || h < 2 || (w === lastW && h === lastH)) return;
-    lastW = w; lastH = h;
-    map.setAttribute('width', String(w)); map.setAttribute('height', String(h));
-    map.setAttribute('href', displacementMap(w, h, radius, bezel));
-    el.style.setProperty('--lg-filter', `url(#${id})`);
+    if (r.width < 2 || r.height < 2) return;
+    const map = document.getElementById('lg-map');
+    map.setAttribute('width', String(Math.round(r.width)));
+    map.setAttribute('height', String(Math.round(r.height)));
+    map.setAttribute('href', displacementMap(r.width, r.height, radius, bezel));
     el.classList.add('is-refracting');
   };
   apply();

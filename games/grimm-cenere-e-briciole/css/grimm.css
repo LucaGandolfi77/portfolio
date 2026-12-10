@@ -28,12 +28,33 @@ html, body {
 
 .font-cinzel { font-family: 'Cinzel', Georgia, serif; }
 
+#gameCanvas3d {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  background-color: #090b0c;
+  pointer-events: none;
+}
+
 #gameCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
   display: block;
   width: 100vw;
   height: 100vh;
   background-color: #0b0d0c;
   cursor: crosshair;
+}
+
+#gameCanvas.overlay-3d {
+  background-color: transparent;
+}
+
+#settingsModal {
+  z-index: 60;
 }
 
 /* Cornici gotiche */

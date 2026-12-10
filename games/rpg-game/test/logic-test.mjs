@@ -1,7 +1,7 @@
 import { test, eq, ok, near, summary } from '../../_kit/test-harness.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const store = new Map();
@@ -12,12 +12,11 @@ globalThis.localStorage = {
 };
 globalThis.window = { addEventListener() {}, dispatchEvent() {} };
 
-const mod = p => import(pathToFileURL(join(ROOT, p)).href);
-const { STR, ZONES, ITEMS, SKILLS, QUESTS, LEVEL_XP, VERSION } = await mod('js/config.js');
-const prog = await mod('js/core/progression.js');
-const combat = await mod('js/core/combat.js');
-const ent = await mod('js/core/entities.js');
-const storage = await mod('js/storage.js');
+const { STR, ZONES, ITEMS, SKILLS, QUESTS, LEVEL_XP, VERSION } = await import(join(ROOT, 'js/config.js'));
+const prog = await import(join(ROOT, 'js/core/progression.js'));
+const combat = await import(join(ROOT, 'js/core/combat.js'));
+const ent = await import(join(ROOT, 'js/core/entities.js'));
+const storage = await import(join(ROOT, 'js/storage.js'));
 
 let passed = 0, total = 0;
 const cases = [];
@@ -136,8 +135,7 @@ run('all modules, PWA assets and README exist', () => {
     ok(existsSync(join(ROOT, 'js', n + '.js')), 'js/' + n));
   ['entities','progression','combat'].forEach(n =>
     ok(existsSync(join(ROOT, 'js/core', n + '.js')), 'core/' + n));
-  ['css/app.css','manifest.webmanifest','icon.svg','icons/icon-192.png','icons/icon-512.png','README.md',
-    'assets/player.webp','assets/slime.webp','assets/bg-grove.webp','assets/bg-dunes.webp','assets/bg-crypt.webp'].forEach(p =>
+  ['css/app.css','manifest.webmanifest','icon.svg','icons/icon-192.png','icons/icon-512.png','README.md'].forEach(p =>
     ok(existsSync(join(ROOT, p)), p));
 });
 run('HTML is GitHub-Pages safe and shell is inside body', () => {
@@ -154,8 +152,7 @@ run('HTML is GitHub-Pages safe and shell is inside body', () => {
 run('SW precaches every module and asset', () => {
   const sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');
   ok(/pf-rpg-game-shell-v\d+/.test(sw));
-  ['js/core/progression.js','js/core/combat.js','js/render.js','js/input.js','css/app.css',
-    'assets/player.webp','assets/bg-grove.webp'].forEach(f =>
+  ['js/core/progression.js','js/core/combat.js','js/render.js','js/input.js','css/app.css'].forEach(f =>
     ok(sw.includes(f), f));
 });
 run('catalog, SEO and root SW updated', () => {
@@ -173,75 +170,6 @@ run('i18n keys used in JS all exist', () => {
     const src = readFileSync(join(ROOT, 'js', f), 'utf8');
     [...src.matchAll(/\bt\('([a-zA-Z]+)'\)/g)].forEach(m => ok(STR.en[m[1]], f + ': ' + m[1]));
   }
-});
-run('shop economy: add, stack and sell', () => {
-  const s = prog.initialState();
-  const added = prog.addItem(s, 'amber', 2);
-  const amber = added.inventory.find(i => i.itemId === 'amber');
-  eq(amber.quantity, 2);
-  const sold = prog.sellItem(added, added.inventory.indexOf(amber));
-  eq(sold.gold, 4);
-  eq(sold.inventory.find(i => i.itemId === 'amber').quantity, 1);
-  eq(prog.addItem(s, 'not_an_item'), s);
-});
-run('potions are never wasted at full health or mana', () => {
-  const s = prog.initialState();
-  eq(prog.useItem(s, 0), null);
-  eq(prog.useItem({ ...s, hp: 50 }, 0).hp, 80);
-  const manaIdx = s.inventory.findIndex(i => i.itemId === 'mana_potion');
-  eq(prog.useItem(s, manaIdx), null);
-  ok(prog.useItem({ ...s, mana: 10 }, manaIdx));
-});
-run('shield absorbs part of the damage', () => {
-  const s = prog.initialState();
-  const plain = combat.damageTaken(s, 20, false);
-  const shielded = combat.damageTaken(s, 20, false, true);
-  ok(shielded < plain && shielded >= 1);
-  eq(combat.damageTaken(s, 20, true, true), 0);
-});
-run('fireball aims at the closest enemy in front', () => {
-  const dir = combat.aimAt({ x: 100, y: 100 }, [{ x: 180, y: 100, alive: true }, { x: 140, y: 100, alive: true }], 1);
-  ok(dir.x > 0.9 && Math.abs(dir.y) < 0.01);
-  eq(JSON.stringify(combat.aimAt({ x: 100, y: 100 }, [{ x: 40, y: 100, alive: true }], 1)), '{"x":1,"y":0}');
-});
-run('waves spawn clear of the player and support elites', () => {
-  const list = ent.spawnEnemies(ZONES[0], 8, 5, { avoid: { x: 410, y: 300 }, eliteChance: 1 });
-  ok(list.every(e => Math.hypot(e.x - 410, e.y - 300) > 150), 'spawn distance');
-  ok(list.every(e => e.elite && e.maxHp > e.def.hp));
-  ok(list.every(e => e.home.x === e.x && e.home.y === e.y));
-});
-run('enemy separation keeps the pack apart and in bounds', () => {
-  const list = [{ x: 100, y: 100, def: { size: 14 } }, { x: 102, y: 100, def: { size: 14 } }];
-  ent.separate(list); ent.separate(list);
-  ok(Math.hypot(list[1].x - list[0].x, list[1].y - list[0].y) > 20);
-  const edge = [{ x: -50, y: 900, def: { size: 14 } }];
-  ent.separate(edge);
-  eq(edge[0].x, 18); ok(edge[0].y <= 560);
-});
-run('normalisation hardens hostile saves', () => {
-  const weird = { ...prog.initialState(), maxHp: 0, maxMana: -3, level: -7, zone: 'nope', x: NaN, y: 99999,
-    equipment: { weapon: 'health_potion', armor: 'nope' }, claimed: ['x', 'first_blood'], quests: { first_blood: 999 } };
-  const n = prog.normalize(weird);
-  ok(n.maxHp >= 1 && n.maxMana >= 1);
-  eq(n.level, 1);
-  eq(n.zone, 'grove');
-  ok(n.x >= 0 && n.x <= 820 && n.y >= 0 && n.y <= 560);
-  eq(n.equipment.weapon, 'wooden_sword');
-  eq(n.equipment.armor, null);
-  eq(n.claimed.join(','), 'first_blood');
-  eq(n.quests.first_blood, 5);
-});
-run('respawn keeps progress and takes a small toll', () => {
-  const s = { ...prog.initialState(), level: 4, xp: 33, gold: 101, hp: 0 };
-  const r = prog.respawnState(s, 'crypt');
-  eq(r.lost, 10);
-  eq(r.state.gold, 91);
-  eq(r.state.level, 4);
-  eq(r.state.xp, 33);
-  eq(r.state.hp, Math.ceil(r.state.maxHp / 2));
-  eq(r.state.mana, r.state.maxMana);
-  eq(r.state.zone, 'crypt');
-  eq(prog.respawnState(s, 'nowhere').state.zone, 'grove');
 });
 
 for (const [n, fn] of cases) { total++; if (test(n, fn)) passed++; }

@@ -1,9 +1,8 @@
 /* Tiny AI — OpenRouter backend with SSE streaming */
 import { OPENROUTER } from '../config.js';
-import { t } from '../i18n.js';
 
 export async function generate({ messages, modelId, maxTokens, apiKey, system, temperature, onToken, signal }) {
-  if (!apiKey) throw new Error(t('noKey'));
+  if (!apiKey) throw new Error('Inserisci una chiave API OpenRouter (gratis su openrouter.ai/keys)');
   const body = {
     model: modelId,
     messages: system ? [{ role: 'system', content: system }, ...messages] : messages,
@@ -25,7 +24,7 @@ export async function generate({ messages, modelId, maxTokens, apiKey, system, t
   }
   if (!res.body) {
     const data = await res.json();
-    return data.choices?.[0]?.message?.content || t('modelEmpty');
+    return data.choices?.[0]?.message?.content || 'No response';
   }
 
   const reader = res.body.getReader(), decoder = new TextDecoder();
@@ -47,5 +46,5 @@ export async function generate({ messages, modelId, maxTokens, apiKey, system, t
       } catch (e) { /* ignore malformed chunk */ }
     }
   }
-  return full || t('modelEmpty');
+  return full || 'No response';
 }

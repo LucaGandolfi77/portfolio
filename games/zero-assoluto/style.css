@@ -6,6 +6,10 @@
   --lavender: #b8a7d8; --cream: #23234a; --red: #e57373;
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
 }
+body.night {
+  --bg: #080814; --card: #121226; --card2: #191934; --line: #2c2c54;
+  --txt: #f0ecf8; --dim: #8c85b8; --cream: #15152e;
+}
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; touch-action: manipulation; }
 body {
@@ -25,13 +29,14 @@ body {
 .hdr { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--card); border-radius: 16px; border: 2px solid var(--line); margin-bottom: 8px; flex-shrink: 0; }
 .hdr .logo { font-size: 22px; flex-shrink: 0; }
 .hdr .title { font-size: 14px; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
-.hdr .back { font-size: 18px; width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.hdr .back { font-size: 18px; width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); color: var(--txt); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* MENU */
-#screen-menu { align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 16px 0; }
+#screen-menu { align-items: center; justify-content: safe center; gap: 8px; text-align: center; padding: 12px 0; }
 .menu-art { font-size: 72px; line-height: 1; animation: floaty 3s ease-in-out infinite; }
+.hero-3d { width: 112px; height: 112px; object-fit: contain; display: block; filter: drop-shadow(0 8px 24px rgba(212, 168, 83, .35)); }
 @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-#screen-menu h1 { font-size: 32px; font-weight: 700; line-height: 1.15; font-style: italic; }
+#screen-menu h1 { font-size: 30px; font-weight: 700; line-height: 1.15; font-style: italic; }
 #screen-menu h1 span { color: var(--gold-dark); }
 .menu-sub { font-size: 13px; color: var(--dim); max-width: 340px; line-height: 1.6; font-style: italic; }
 .menu-quote { font-size: 12px; color: var(--gold-dark); font-style: italic; max-width: 340px; line-height: 1.5; }
@@ -53,17 +58,21 @@ body {
 /* BOSS MAP */
 #boss-list { display: flex; flex-direction: column; gap: 10px; }
 .boss-card {
-  appearance: none; width: 100%; display: flex; gap: 12px; align-items: center; background: var(--card);
-  border: 2px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; text-align: left; font-family: inherit;
+  appearance: none; width: 100%; display: flex; gap: 12px; align-items: center; background: var(--card); color: var(--txt);
+  border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; cursor: pointer; text-align: left; font-family: inherit;
 }
 .boss-card:active { transform: scale(.98); }
 .boss-card.done { border-color: var(--gold); background: #2a2340; }
-.boss-card.locked { opacity: .4; pointer-events: none; }
-.boss-emoji { font-size: 34px; flex-shrink: 0; }
-.boss-name { font-size: 15px; font-weight: 700; flex: 1; }
+.boss-card.locked { opacity: .45; pointer-events: none; }
+.boss-art { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+.boss-emoji { font-size: 34px; width: 52px; text-align: center; flex-shrink: 0; }
+.boss-info { flex: 1; min-width: 0; }
+.boss-name { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.boss-meta { display: flex; gap: 10px; align-items: center; margin-top: 3px; flex-wrap: wrap; }
 .boss-life { font-size: 12px; color: var(--dim); }
 .boss-diff { font-size: 11px; color: var(--gold-dark); font-weight: 700; text-transform: uppercase; }
-.boss-stars { font-size: 14px; }
+.boss-stars { font-size: 14px; flex-shrink: 0; }
+.boss-go { font-size: 22px; color: var(--dim); flex-shrink: 0; }
 
 /* SETUP */
 #screen-setup { gap: 10px; }
@@ -78,19 +87,19 @@ body {
 .setup-note { font-size: 12px; color: var(--dim); font-style: italic; text-align: center; line-height: 1.6; }
 
 /* DUELLO */
-.duel-lifes { display: flex; gap: 10px; margin-bottom: 8px; }
-.life-box { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px; text-align: center; }
+.duel-lifes { display: flex; gap: 8px; margin-bottom: 6px; flex-shrink: 0; }
+.life-box { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 8px 10px; text-align: center; min-width: 0; }
 .life-box.enemy { border-color: #6b4a66; }
 .life-box.me { border-color: var(--sage); }
-.life-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
-.life-num { font-size: 30px; font-weight: 800; font-family: ui-monospace, Menlo, monospace; color: var(--txt); }
-.life-track { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; margin: 6px 0; }
+.life-label { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.life-num { font-size: 26px; font-weight: 800; font-family: ui-monospace, Menlo, monospace; color: var(--txt); }
+.life-track { height: 8px; background: var(--line); border-radius: 5px; overflow: hidden; margin: 4px 0; }
 .life-fill { height: 100%; border-radius: 5px; transition: width .5s; }
 .life-fill.enemy { background: linear-gradient(90deg, #8b3a5e, var(--pink)); }
 .life-fill.me { background: linear-gradient(90deg, var(--sage-dark), var(--gold)); }
 .life-energy { font-size: 12px; font-weight: 700; color: var(--gold-dark); }
 
-.duel-status { font-size: 12px; color: var(--gold-dark); text-align: center; min-height: 18px; font-weight: 700; margin-bottom: 6px; }
+.duel-status { font-size: 12px; color: var(--gold-dark); text-align: center; min-height: 16px; font-weight: 700; margin-bottom: 4px; flex-shrink: 0; }
 
 /* CAMPI (carte permanenti) */
 .field-row { display: flex; gap: 8px; margin-bottom: 6px; }
@@ -104,45 +113,54 @@ body {
 .field-empty { font-size: 10px; color: var(--dim); font-style: italic; }
 .duel-log {
   background: #0d0d22; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px;
-  min-height: 70px; max-height: 110px; overflow-y: auto; scrollbar-width: none; margin-bottom: 8px;
+  min-height: 60px; max-height: 96px; overflow-y: auto; scrollbar-width: none; margin-bottom: 8px; flex-shrink: 0;
 }
 .duel-log::-webkit-scrollbar { display: none; }
 .log-line { font-size: 11.5px; color: var(--dim); line-height: 1.5; }
-.duel-hand-label { font-size: 11px; color: var(--dim); font-weight: 700; margin-bottom: 6px; }
-.duel-hand { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; flex-shrink: 0; }
+.duel-hand-label { font-size: 11px; color: var(--dim); font-weight: 700; margin-bottom: 6px; flex-shrink: 0; }
+.duel-hand { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px 8px 2px; scrollbar-width: none; flex-shrink: 0; scroll-snap-type: x proximity; }
 .duel-hand::-webkit-scrollbar { display: none; }
-#btn-endturn { margin-top: 8px; }
+#btn-endturn { margin-top: auto; flex-shrink: 0; }
 
 /* CARTE */
 .card {
-  appearance: none; flex: none; width: 110px; min-height: 130px; background: linear-gradient(160deg, #23234a, #1a1a33);
-  border: 2px solid var(--lavender); border-radius: 14px; padding: 10px 8px; cursor: pointer; text-align: center;
+  position: relative; appearance: none; flex: none; width: 108px; min-height: 126px; background: linear-gradient(160deg, #23234a, #1a1a33);
+  color: var(--txt); border: 2px solid var(--lavender); border-radius: 14px; padding: 12px 8px 8px; cursor: pointer; text-align: center;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: all .12s; font-family: inherit;
+  scroll-snap-align: start;
 }
 .card:active { transform: scale(.94) rotate(-2deg); }
 .card.ability { border-color: var(--gold); background: linear-gradient(160deg, #2a2340, #1a1a33); }
 .card.field { border-color: var(--sage); background: linear-gradient(160deg, #1f3320, #1a1a33); }
-.card-emoji { font-size: 30px; }
-.card-name { font-size: 10px; font-weight: 700; line-height: 1.2; }
+.card.unaffordable { opacity: .48; filter: grayscale(.35); }
+.card-info-btn {
+  position: absolute; top: 4px; right: 5px; font-size: 12px; line-height: 1; opacity: .75; padding: 2px; cursor: pointer;
+}
+.card-emoji { font-size: 28px; }
+.card-name { font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--txt); }
 .card-cost { font-size: 12px; font-weight: 800; color: var(--gold-dark); }
 .big-card { width: 160px; min-height: 170px; margin: 0 auto 10px; }
 
 /* DECK */
-.deck-list { display: flex; flex-direction: column; gap: 6px; }
+.deck-list { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; }
 .deck-card {
-  appearance: none; width: 100%; display: flex; gap: 10px; align-items: center; background: var(--card);
+  appearance: none; width: 100%; display: flex; gap: 10px; align-items: center; background: var(--card); color: var(--txt);
   border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; cursor: pointer; text-align: left; font-family: inherit;
 }
 .deck-card .card-emoji { font-size: 24px; }
 .deck-card.in { border-color: var(--gold); background: #2a2340; }
-.deck-info { flex: 1; }
+.deck-info { flex: 1; min-width: 0; }
 .deck-tick { font-size: 20px; font-weight: 800; color: var(--gold-dark); }
-.deck-count { font-size: 13px; font-weight: 700; color: var(--gold-dark); text-align: center; margin: 10px 0 4px; }
+.deck-footer {
+  position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 4px; border-top: 1px solid var(--line);
+  margin-top: auto; display: flex; flex-direction: column; align-items: center; flex-shrink: 0;
+}
+.deck-count { font-size: 13px; font-weight: 700; color: var(--gold-dark); text-align: center; margin: 2px 0 4px; }
 .deck-saved { font-size: 13px; font-weight: 700; color: var(--sage-dark); text-align: center; min-height: 18px; margin-bottom: 6px; }
 
 /* RACCOLTA */
 .collection-card {
-  appearance: none; width: 100%; display: flex; gap: 10px; align-items: center; background: var(--card);
+  appearance: none; width: 100%; display: flex; gap: 10px; align-items: center; background: var(--card); color: var(--txt);
   border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 6px; cursor: pointer; text-align: left; font-family: inherit;
 }
 .collection-card .card-emoji { font-size: 26px; }
@@ -194,7 +212,8 @@ body {
 
 /* END */
 .end-box { text-align: center; }
-.end-emoji { font-size: 64px; animation: pop .5s ease; }
+.end-emoji { font-size: 64px; animation: pop .5s ease; display: flex; justify-content: center; }
+.end-boss-art { width: 96px; height: 96px; object-fit: contain; }
 .end-title { font-size: 20px; font-weight: 700; font-style: italic; margin: 6px 0; }
 .end-stars { font-size: 22px; margin: 4px 0; }
 .end-text { font-size: 13px; color: var(--dim); line-height: 1.6; margin-bottom: 8px; }

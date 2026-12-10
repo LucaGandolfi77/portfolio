@@ -316,65 +316,6 @@ void main() {
   gl_FragColor = vec4(mix(orig.rgb, vec3(l), u_intensity), 1.0);
 }`;
 
-
-const FRAG_SORBET = HEAD + `
-void main() {
-  vec4 orig = texture2D(u_tex, v_uv);
-  float l = dot(orig.rgb, vec3(0.299, 0.587, 0.114));
-  vec3 shadow = vec3(0.42, 0.74, 0.70);
-  vec3 light = vec3(1.0, 0.74, 0.82);
-  vec3 tone = mix(shadow, light, smoothstep(0.1, 0.9, l));
-  vec3 c = mix(orig.rgb, tone * (0.55 + l * 0.6), 0.55) + 0.04;
-  gl_FragColor = vec4(mix(orig.rgb, c, u_intensity), 1.0);
-}`;
-
-const FRAG_LAGOON = HEAD + `
-void main() {
-  vec4 orig = texture2D(u_tex, v_uv);
-  float l = dot(orig.rgb, vec3(0.299, 0.587, 0.114));
-  vec3 c = orig.rgb;
-  c = mix(c * vec3(0.78, 1.02, 1.12), c * vec3(1.14, 0.98, 0.82), smoothstep(0.25, 0.8, l));
-  c = (c - 0.5) * 1.12 + 0.5;
-  gl_FragColor = vec4(mix(orig.rgb, clamp(c, 0.0, 1.0), u_intensity), 1.0);
-}`;
-
-const FRAG_DUOPOP = HEAD + `
-void main() {
-  vec4 orig = texture2D(u_tex, v_uv);
-  float l = smoothstep(0.08, 0.92, dot(orig.rgb, vec3(0.299, 0.587, 0.114)));
-  vec3 c = mix(vec3(0.16, 0.08, 0.42), vec3(1.0, 0.36, 0.62), l);
-  c = mix(c, vec3(1.0, 0.92, 0.62), smoothstep(0.78, 1.0, l));
-  gl_FragColor = vec4(mix(orig.rgb, c, u_intensity), 1.0);
-}`;
-
-const FRAG_NIGHTVISION = HEAD + `
-float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
-void main() {
-  vec4 orig = texture2D(u_tex, v_uv);
-  float l = dot(orig.rgb, vec3(0.299, 0.587, 0.114));
-  l = pow(l, 0.7) * 1.25;
-  l += (hash(v_uv * u_resolution + u_time) - 0.5) * 0.12;
-  l *= 0.9 + 0.1 * sin(v_uv.y * u_resolution.y * 1.4);
-  float d = length(v_uv - 0.5);
-  l *= smoothstep(0.75, 0.3, d);
-  vec3 c = vec3(0.12, 1.0, 0.35) * l;
-  gl_FragColor = vec4(mix(orig.rgb, c, u_intensity), 1.0);
-}`;
-
-const FRAG_PRISM = HEAD + `
-vec3 hue(float h) {
-  return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-}
-void main() {
-  vec2 off = vec2(0.006, 0.0) * u_intensity;
-  vec4 orig = texture2D(u_tex, v_uv);
-  vec3 split = vec3(texture2D(u_tex, v_uv + off).r, orig.g, texture2D(u_tex, v_uv - off).b);
-  float l = dot(orig.rgb, vec3(0.299, 0.587, 0.114));
-  vec3 rainbow = hue(fract(v_uv.y * 0.8 + v_uv.x * 0.3 + u_time * 0.05));
-  vec3 c = mix(split, split * 0.55 + rainbow * 0.6 * l + 0.05, 0.5);
-  gl_FragColor = vec4(mix(orig.rgb, c, u_intensity), 1.0);
-}`;
-
 export const SHADERS = {
   none: FRAG_NONE,
   vangogh: FRAG_VANGOGH,
@@ -395,12 +336,7 @@ export const SHADERS = {
   colorsplash: FRAG_COLORSPLASH,
   vignette: FRAG_VIGNETTE,
   dream: FRAG_DREAM,
-  noir: FRAG_NOIR,
-  sorbet: FRAG_SORBET,
-  lagoon: FRAG_LAGOON,
-  duopop: FRAG_DUOPOP,
-  nightvision: FRAG_NIGHTVISION,
-  prism: FRAG_PRISM
+  noir: FRAG_NOIR
 };
 
 export const MIX_FRAG = `

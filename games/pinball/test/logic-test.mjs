@@ -12,7 +12,7 @@ globalThis.localStorage = {
 };
 globalThis.window = { addEventListener() {}, dispatchEvent() {}, devicePixelRatio:2 };
 
-const { STR, TABLES, PHYSICS, VERSION, OBJECTIVES } = await import(join(ROOT, 'js/config.js'));
+const { STR, TABLES, GAME_MODES, PHYSICS, VERSION, OBJECTIVES } = await import(join(ROOT, 'js/config.js'));
 const scoring = await import(join(ROOT, 'js/engine/scoring.js'));
 const physics = await import(join(ROOT, 'js/engine/physics.js'));
 const tables = await import(join(ROOT, 'js/engine/tables.js'));
@@ -26,18 +26,30 @@ run('i18n dictionaries aligned and complete', () => {
   eq(Object.keys(STR.en).sort().join(','), Object.keys(STR.it).sort().join(','));
   ok(Object.values(STR.en).every(v => typeof v === 'string' && v.length));
 });
-run('four distinctive tables are configured', () => {
-  eq(TABLES.length, 4);
-  eq(tables.count(), 4);
+run('twenty-four distinctive Blender 3D tables and six game modes are configured', () => {
+  eq(TABLES.length, 24);
+  eq(tables.count(), 24);
+  eq(GAME_MODES.length, 6);
   const ids = new Set(TABLES.map(t => t.id));
-  eq(ids.size, 4);
+  eq(ids.size, 24);
+  const cats = new Set(TABLES.map(t => t.category));
+  ['History', 'Books', 'Movies', 'TV Series', 'Giant'].forEach(c => ok(cats.has(c), 'category ' + c));
   TABLES.forEach(t => {
-    ok(t.name && t.tag && t.icon && t.features.length >= 4);
+    ok(t.name && t.tag && t.icon && t.board && t.features.length >= 4);
     ok(t.palette.bg.length === 3 && t.palette.accent);
     ok(t.bumpers.length >= 3 && t.targets.letters.length >= 3);
     ok(t.star && t.star.points > 0);
     ok(t.bankName && t.rageCount >= 0);
+    ok(t.ability && t.ability.type && t.ability.name);
   });
+  const giant1 = scoring.tableById('colossus');
+  const giant2 = scoring.tableById('olympus');
+  ok(giant1.giant && giant1.giant.hScale > 2 && giant1.bumpers.length >= 6);
+  ok(giant2.giant && giant2.giant.hScale >= 2.5 && giant2.bumpers.length >= 7 && giant2.cannon && giant2.boss);
+  ok(TABLES.some(t => t.cannon), 'has cannon tables');
+  ok(TABLES.some(t => t.wells && t.wells.length), 'has gravity well tables');
+  ok(TABLES.some(t => t.upperFlippers && t.upperFlippers.length), 'has upper flipper tables');
+  ok(TABLES.some(t => t.boss), 'has boss tables');
   ok(tables.featuresOf(TABLES[0]).includes('SKILL SHOT'));
   ok(tables.paletteOf(TABLES[1]).accent);
   eq(scoring.tableById('dragon').id, 'dragon');
@@ -86,11 +98,11 @@ run('profile starts empty and validates corrupt data', () => {
   const p = storage.initialProfile();
   eq(p.version, VERSION);
   eq(p.games, 0);
-  eq(Object.keys(p.scores).length, 4);
+  eq(Object.keys(p.scores).length, 24);
   eq(storage.normalizeProfile(null).games, 0);
   eq(storage.normalizeProfile({ version:99 }).games, 0);
   const bad = storage.normalizeProfile({ ...p, scores:null, played:null });
-  eq(Object.keys(bad.scores).length, 4);
+  eq(Object.keys(bad.scores).length, 24);
 });
 run('scores, games and objectives update', () => {
   let p = storage.initialProfile();
@@ -103,7 +115,7 @@ run('scores, games and objectives update', () => {
   eq(storage.objectives(p)[0].current, 1);
   p = storage.recordChallenge(p, { seed:42, score:12345, target:10000, won:true });
   eq(p.challenges.length, 1);
-  eq(OBJECTIVES.length, 3);
+  eq(OBJECTIVES.length, 4);
 });
 run('persistence helpers round-trip', () => {
   store.clear();
@@ -119,7 +131,14 @@ run('all modules, PWA assets and README exist', () => {
     ok(existsSync(join(ROOT, 'js', n + '.js')), 'js/' + n));
   ['core.js','physics.js','tables.js','scoring.js'].forEach(n =>
     ok(existsSync(join(ROOT, 'js/engine', n)), 'engine/' + n));
-  ['css/app.css','manifest.webmanifest','icon.svg','icons/icon-192.png','icons/icon-512.png','README.md'].forEach(p =>
+  ['css/app.css','manifest.webmanifest','icon.svg','icons/icon-192.png','icons/icon-512.png','README.md',
+   'assets/ball_chrome.png','assets/ball_gold.png','assets/ball_plasma.png','assets/ball_emerald.png',
+   'assets/bumper_neon.png','assets/bumper_gold.png','assets/bumper_magma.png','assets/bumper_sakura.png',
+   'assets/bumper_cyber.png','assets/bumper_ice.png','assets/flipper_3d.png','assets/star_3d.png',
+   'assets/portal_3d.png','assets/cannon_3d.png','assets/vortex_3d.png','assets/boss_3d.png',
+   'assets/board_space.webp','assets/board_rome.webp','assets/board_egypt.webp','assets/board_vikings.webp',
+   'assets/board_nautilus.webp','assets/board_gothic.webp','assets/board_cinema.webp',
+   'assets/board_jungle.webp','assets/board_cyber.webp','assets/board_olympus.webp'].forEach(p =>
     ok(existsSync(join(ROOT, p)), p));
 });
 run('engine was extracted and keeps its debug hook', () => {

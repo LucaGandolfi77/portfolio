@@ -12,6 +12,12 @@
   function freshState() {
     return {
       nick: '',
+      motto: 'In cerca di storie al Miraggio!',
+      respect: {},
+      respectDay: '',
+      respectLeft: 3,
+      freePlaced: [],
+      roomTheme: 'classic',
       coins: D.startCoins,
       earned: 0,
       room: 'atrio',
@@ -412,6 +418,7 @@ function adoptPet(speciesId) {
   const name = nameList[Math.floor(Math.random() * nameList.length)];
    st.pets.push({ species: speciesId, name, level: 1, happiness: 80, hunger: 20, tricks: ['wave'], color: sp.color, born: Date.now(), care: { feedCount: 0, playCount: 0, petCount: 0, totalTime: 0 }, evolutionStage: 'normal', parent1: null, parent2: null });
   toast('🐾 Adottato ' + sp.emoji + ' ' + name + '! Visita il Nido per curarlo.');
+  storyEvent('pet', { species: speciesId });
   renderPets(); save();
 }
 function getPet(i) { return st.pets[i]; }
@@ -471,7 +478,7 @@ function renderPets() {
        const canEvolve = pet.level >= 5 && pet.happiness >= 90 && pet.hunger >= 70 && pet.tricks.length >= 3 && care >= 5;
        html += '<span class="petc" title="' + pet.name + ' (' + sp.tier + ')' + (canEvolve ? ' ✨ Evolvibile' : '') + '">' + sp.emoji + ' ' + pet.name + evo + ' ❤' + Math.round(pet.happiness) + ' 🍖' + Math.round(pet.hunger) + '</span>';
      }
-     pc.innerHTML = html || '<span style="opacity:.5">🐾 Nessun animale</span>';
+     setChipLabel(pc, st.pets.length ? (st.pets.length + ' pet') : 'Nessun animale');
    }
 
 /* ==================== BREEDING / ALLEVAMENTO ==================== */
@@ -812,6 +819,7 @@ function findClue(mysteryId, clueId) {
   st.mystery.currentStep = st.mystery.cluesFound[mysteryId].length;
   save();
   showClueOverlay(clue, getMysteryProgress(mysteryId));
+  storyEvent('clue', { mysteryId, clueId });
   updateMysteryChip();
 }
 
@@ -842,6 +850,7 @@ function answerMystery(answer) {
   if (m.id === 'mystery_2') toast('🔐 Stanza Segreta sbloccata!');
   save();
   toast(m.emoji + ' Mistero risolto! + ' + m.rewardCoins + ' 🪙');
+  storyEvent('mystery', { id: m.id, solved: true });
   updateMysteryChip();
   renderMysterySheet();
 }
@@ -1260,7 +1269,7 @@ function updateSocietyChip() {
    if (!chip) return;
    if (st.society && st.society.keys > 0) {
      chip.style.display = '';
-     chip.textContent = '🗝️ ' + st.society.keys;
+     setChipLabel(chip, st.society.keys + ' chiavi');
    } else {
      chip.style.display = 'none';
    }
@@ -1279,7 +1288,7 @@ function updateSocietyChip() {
    });
    if (totalUnlocked > 0) {
      chip.style.display = '';
-     chip.textContent = '📖 ' + totalUnlocked + '/' + totalArcs;
+     setChipLabel(chip, totalUnlocked + '/' + totalArcs + ' archi');
    } else {
      chip.style.display = 'none';
    }
@@ -2848,6 +2857,278 @@ function drawWeather() {
 
   function room() { return D.rooms[st.room]; }
 
+  /* ---------- Habbo dynamics: grid, doors, themes, card, chat ---------- */
+  const TILE = 46;
+  const SITTABLE = new Set(['🪑', '🛋️', '🛏️', '🛁']);
+  const DRINK_ITEMS = new Set(['🍹', '🍕', '🥤', '🍩', '🍾']);
+  const ROOM_DOORS = {
+    atrio: [{ x: 668, y: 270, to: 'sala_giochi', label: '🕹️ Sala' }, { x: 350, y: 418, to: 'discoteca', label: '🪩 Disco' }],
+    sala_giochi: [{ x: 32, y: 270, to: 'atrio', label: '🏨 Atrio' }, { x: 668, y: 270, to: 'piscina', label: '🏊 Piscina' }, { x: 350, y: 418, to: 'giardino', label: '🌷 Giardino' }],
+    piscina: [{ x: 32, y: 270, to: 'sala_giochi', label: '🕹️ Sala' }, { x: 350, y: 418, to: 'bar', label: '🍹 Bar' }],
+    discoteca: [{ x: 350, y: 112, to: 'atrio', label: '🏨 Atrio' }, { x: 668, y: 270, to: 'giardino', label: '🌷 Giardino' }, { x: 350, y: 418, to: 'terrazza', label: '🌌 Terrazza' }],
+    giardino: [{ x: 32, y: 270, to: 'discoteca', label: '🪩 Disco' }, { x: 350, y: 112, to: 'sala_giochi', label: '🕹️ Sala' }, { x: 668, y: 270, to: 'bar', label: '🍹 Bar' }],
+    bar: [{ x: 32, y: 270, to: 'giardino', label: '🌷 Giardino' }, { x: 350, y: 112, to: 'piscina', label: '🏊 Piscina' }, { x: 668, y: 270, to: 'cucina', label: '🍳 Cucina' }],
+    terrazza: [{ x: 350, y: 112, to: 'discoteca', label: '🪩 Disco' }],
+    cucina: [{ x: 32, y: 270, to: 'bar', label: '🍹 Bar' }]
+  };
+  const ROOM_THEMES = {
+    classic: { name: 'Classico', emoji: '🏠', floor1: '#f5e6d3', floor2: '#ebd5bc', wall: '#ff9ebb' },
+    neon:    { name: 'Neon Club', emoji: '💜', floor1: '#231645', floor2: '#2d1c58', wall: '#6e35c9' },
+    zen:     { name: 'Giardino Zen', emoji: '🎋', floor1: '#d9efc8', floor2: '#c9e4b5', wall: '#6abf69' },
+    beach:   { name: 'Spiaggia', emoji: '🏖️', floor1: '#ffe9b8', floor2: '#ffd996', wall: '#4ecdc4' },
+    night:   { name: 'Notte Stellata', emoji: '🌌', floor1: '#1d2247', floor2: '#171b3b', wall: '#3b3f7d' },
+    vip:     { name: 'Oro VIP', emoji: '👑', floor1: '#fff1cc', floor2: '#ffe29a', wall: '#c78b1b' }
+  };
+  const NPC_MOTTOS = {
+    lola: 'Registro aggiornato dal 2012. Il tuo nome c’era già.',
+    pino: 'La mia valigia ha visto più continenti di me.',
+    leo: '9.999 punti a occhi chiusi. Zero lag.',
+    guest2: '47 emote al minuto. Il corno è a LED.',
+    rigo: 'Fischietto carico. Rispetta i fenicotteri.',
+    max: 'Il sabato sera qui dura tutta la settimana.',
+    nina: 'Mario il fiore è un pomodoro. Acqua e segreti.',
+    guest1: 'Ho sognato di dormire. Riposatissimo.',
+    gigi: 'Spritz, patatine e orecchie sempre aperte.',
+    stella: 'Ho chiamato una stella “Caffè”.',
+    tino: '40 km per una patatina. Squawk.',
+    sergio: 'Burro di allegria e fornelli a simpatia.',
+    ombra: 'Ogni porta chiusa ha una chiave nel buio.',
+    veil: 'Chiavi Oscure, affari chiari.',
+    erica: 'Osservo chi osserva il Miraggio.'
+  };
+  let hoverTile = null;
+  let banzaiTiles = {};
+  let roomParty = false;
+  let chatHistory = [];
+  let lastInputMs = performance.now();
+  let freePlaceMode = false;
+
+  function setChipLabel(el, txt) {
+    if (!el) return;
+    const sub = el.querySelector('small');
+    if (sub) sub.textContent = txt;
+    else el.textContent = txt;
+  }
+  function ensureRespectDay() {
+    const dk = dayKey();
+    if (st.respectDay !== dk) { st.respectDay = dk; st.respectLeft = 3; }
+  }
+  function pushChatLog(who, text, kind) {
+    chatHistory.push({ who, text, kind: kind || 'normal' });
+    if (chatHistory.length > 40) chatHistory.shift();
+    const list = $('chatLogList');
+    if (list) {
+      list.innerHTML = chatHistory.map(m =>
+        `<div class="cl-item ${m.kind}"><b>${escHtml(m.who)}:</b> ${escHtml(m.text)}</div>`
+      ).join('');
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+  function closeHabboCard() {
+    const el = $('habboCard');
+    if (el) el.classList.remove('on');
+  }
+  function giveRespect(botId) {
+    ensureRespectDay();
+    if (st.respectLeft <= 0) { toast('👍 Rispetto esaurito per oggi (torna domani!)'); return; }
+    st.respect = st.respect || {};
+    st.respect[botId] = (st.respect[botId] || 0) + 1;
+    st.respectLeft--;
+    addCoins(2); xpAdd(5);
+    if (window.MIRAGGIO_AUDIO) window.MIRAGGIO_AUDIO.sfx('respect');
+    const bp = roomBots.find(b => b.id === botId);
+    if (bp) {
+      bp.anim = 'heart'; bp.animT = performance.now() + 1600; bp.animStart = performance.now();
+      say(bp, '👍 Grazie per il rispetto, ' + (st.nick || 'ospite') + '! 💖', 3200);
+      spawnFx(bp.x, bp.y - 46, '👍', 20);
+    }
+    save();
+    openHabboCard(botId);
+  }
+  function openHabboCard(target) {
+    const card = $('habboCard');
+    if (!card) return;
+    const isSelf = target === 'player';
+    const b = !isSelf ? D.bots[target] : null;
+    if (!isSelf && !b) return;
+    ensureRespectDay();
+    const av = $('hcAv');
+    av.innerHTML = '';
+    const cv = document.createElement('canvas');
+    cv.width = 56; cv.height = 56;
+    const GFX = window.MIRAGGIO_GFX;
+    if (GFX && GFX.ready && GFX.ready.chars && GFX.drawPortrait(cv, isSelf ? st.outfit : b)) {
+      av.appendChild(cv);
+    } else {
+      av.textContent = isSelf ? '🧑' : (b.emoji || '🧑');
+    }
+    const badge = badgeFor();
+    $('hcName').textContent = isSelf ? (st.nick || 'Ospite') : b.name;
+    $('hcRole').textContent = isSelf ? (badge.icon + ' ' + badge.title + ' · Lv ' + (st.lvl || 0)) : (b.role || 'Ospite');
+    $('hcMotto').textContent = '“' + (isSelf ? (st.motto || 'In cerca di storie al Miraggio!') : (NPC_MOTTOS[target] || 'Ospite del Miraggio')) + '”';
+    const resp = isSelf
+      ? Object.values(st.respect || {}).reduce((a, v) => a + v, 0)
+      : ((st.respect && st.respect[target]) || 0);
+    const lv = isSelf ? (st.lvl || 0) : lvlOf(target);
+    $('hcMeta').innerHTML = isSelf
+      ? `<span>👍 Rispetto dato: ${resp}</span><span>🪙 ${st.coins}</span><span>🏨 ${room().name}</span>`
+      : `<span>❤️ Affinità Lv.${lv}/5</span><span>👍 Rispetto: ${resp}</span>`;
+    const act = $('hcActions');
+    act.innerHTML = '';
+    if (isSelf) {
+      const mBtn = document.createElement('button');
+      mBtn.className = 'hc-btn pri';
+      mBtn.textContent = '✏️ Cambia Motto';
+      mBtn.onclick = () => {
+        const box = $('hcMotto');
+        if (!box) return;
+        box.innerHTML = '<div style="display:flex;gap:6px"><input id="hcMottoIn" maxlength="60" style="flex:1;border:none;border-radius:6px;padding:4px 7px;font:inherit;color:#2b1e5e" /><button id="hcMottoSave" class="hc-btn pri" style="flex:none;min-width:44px;min-height:28px">OK</button></div>';
+        const inp = $('hcMottoIn');
+        inp.value = st.motto || '';
+        inp.focus();
+        $('hcMottoSave').onclick = () => {
+          const v = inp.value.trim();
+          if (v) { st.motto = v.slice(0, 60); save(); toast('✏️ Motto aggiornato!'); }
+          openHabboCard('player');
+        };
+      };
+      const sitBtn = document.createElement('button');
+      sitBtn.className = 'hc-btn sec';
+      sitBtn.textContent = player.sitting ? '🧍 Alzati' : '💃 Balla';
+      sitBtn.onclick = () => {
+        if (player.sitting) { player.sitting = null; toast('🧍 In piedi!'); }
+        else doEmote(D.emotes.find(e => e.id === 'dance') || D.emotes[0]);
+        closeHabboCard();
+      };
+      act.appendChild(mBtn); act.appendChild(sitBtn);
+    } else {
+      const tBtn = document.createElement('button');
+      tBtn.className = 'hc-btn pri';
+      tBtn.textContent = '💬 Parla';
+      tBtn.onclick = () => {
+        const bp = roomBots.find(x => x.id === target);
+        closeHabboCard();
+        if (bp) talkBot(bp);
+      };
+      const rBtn = document.createElement('button');
+      rBtn.className = 'hc-btn sec';
+      rBtn.textContent = `👍 Rispetto (${st.respectLeft})`;
+      rBtn.onclick = () => giveRespect(target);
+      const cBtn = document.createElement('button');
+      cBtn.className = 'hc-btn sec';
+      cBtn.textContent = '👕 Copia Look';
+      cBtn.onclick = () => {
+        if (b.top) st.outfit.top = b.top;
+        if (b.pants) st.outfit.pants = b.pants;
+        if (b.hair) st.outfit.hairColor = b.hair;
+        save(); toast('👕 Look ispirato a ' + b.name + '!');
+      };
+      act.appendChild(tBtn); act.appendChild(rBtn); act.appendChild(cBtn);
+    }
+    card.classList.add('on');
+  }
+
+  /* ---------- story & gfx helpers ---------- */
+  function storyEvent(type, payload) {
+    try {
+      if (window.MIRAGGIO_STORY && window.MIRAGGIO_STORY.isReady()) {
+        window.MIRAGGIO_STORY.onEvent(type, payload || {});
+        updateStoryChip();
+      }
+    } catch (e) {}
+  }
+  function updateStoryChip() {
+    const el = $('storyChip');
+    if (!el) return;
+    const S = window.MIRAGGIO_STORY;
+    if (S && S.isReady()) {
+      el.style.display = '';
+      el.textContent = S.chip() || '📖 Storia';
+    } else {
+      el.style.display = 'none';
+    }
+  }
+  function storyApi() {
+    return {
+      state: () => st,
+      save,
+      toast,
+      addCoins,
+      xp: xpAdd,
+      diary: logDiary,
+      fx: (e) => spawnFx(player.x, player.y - 46, e, 20),
+      say: (botId, text, ms) => {
+        const bp = roomBots.find(b => b.id === botId);
+        if (bp) say(bp, text, ms || 3800);
+      },
+      room: () => st.room,
+      roomBots: () => roomBots.map(b => b.id),
+      level: lvlOf,
+      addAffinity: (botId, n) => {
+        st.friends = st.friends || {};
+        st.friends[botId] = st.friends[botId] || { x: 0 };
+        const old = lvlOf(botId);
+        st.friends[botId].x += (n || 1);
+        const lv = lvlOf(botId);
+        if (lv > old) onLevelUp(botId, lv);
+        save();
+      },
+      botName: (id) => (D.bots[id] && D.bots[id].name) || id,
+      botInfo: (id) => D.bots[id],
+      nick: () => st.nick || 'Ospite',
+      timeOfDay: () => {
+        const h = dayTime * 24;
+        return (h < 6 || h >= 21) ? 'notte' : h < 12 ? 'mattina' : h < 18 ? 'giorno' : 'sera';
+      },
+      weather: () => (st.weather && st.weather.type) || 'clear',
+      season: () => {
+        const s = typeof getSeasonalEvent === 'function' ? getSeasonalEvent() : null;
+        return s ? s.id : 'normal';
+      },
+      enterRoom,
+      grantAcc: (id) => {
+        st.ownedAcc = st.ownedAcc || [];
+        if (!st.ownedAcc.includes(id)) st.ownedAcc.push(id);
+        st.outfit.acc = id;
+        equipDone();
+      },
+      hasTrophy: (botId) => !!(st.friends && st.friends[botId] && st.friends[botId].trophy),
+      isMysterySolved,
+      mysteryClues: () => Object.values((st.mystery && st.mystery.cluesFound) || {}).reduce((a, b) => a + (b ? b.length : 0), 0),
+      achievementCount: () => Object.keys(st.ach || {}).length,
+      stat: (name) => (st.stats && st.stats[name]) || 0,
+      emotesUsed: () => st.emotesUsed || [],
+      visitedRooms: () => Array.isArray(st.visitedRooms) ? st.visitedRooms : Object.keys(st.visitedRooms || {}),
+      pets: () => st.pets || [],
+      playerLevel: () => st.lvl || 0,
+      now: () => performance.now(),
+      drawPortrait: (botId, canvasEl) => {
+        const GFX = window.MIRAGGIO_GFX;
+        return !!(GFX && D.bots[botId] && GFX.drawPortrait(canvasEl, D.bots[botId]));
+      }
+    };
+  }
+  function playerAnimOf() {
+    if (player.anim) return player.anim === 'dive' ? 'jump' : player.anim;
+    if (player.sitting) return 'sit';
+    return player.moving ? 'walk' : 'idle';
+  }
+  function botAnimOf(bp) {
+    if (bp.anim && performance.now() < (bp.animT || 0)) return bp.anim === 'dive' ? 'jump' : bp.anim;
+    if (bp.sitting) return 'sit';
+    return bp.moving ? 'walk' : 'idle';
+  }
+  function drawChar(x, y, walk, face, o, scale, isPlayer, animName, actor) {
+    const GFX = window.MIRAGGIO_GFX;
+    if (GFX && GFX.ready && GFX.ready.chars) {
+      const startSec = actor && actor.animStart ? actor.animStart / 1000 : 0;
+      if (GFX.drawChar(ctx, x, y + 12, o, animName || 'idle', performance.now() / 1000, face, scale || 1, startSec)) {
+        return;
+      }
+    }
+    drawAv(x, y, walk, face, o, scale, isPlayer);
+  }
+
   /* ---------- audio minuscolo ---------- */
   let AC = null;
   function blip(freq, dur, type) {
@@ -2917,8 +3198,9 @@ const bld = $('builderChip');
          if (sc) {
            sc.style.display = (st.society && st.society.keys > 0) ? '' : 'none';
          }
-         // npc chip
+         // npc chip & story chip
          updateNPCChip();
+         updateStoryChip();
         // skip tutorial button
        const skipBtn = $('skipTutBtn');
        if (skipBtn) skipBtn.style.display = (!st.tutorial.completed && st.tutorial.step > 0) ? '' : 'none';
@@ -2928,7 +3210,7 @@ const bld = $('builderChip');
          const titles = st.titles || ['neo'];
          titleChip.style.display = titles.length > 1 ? '' : 'none';
          const td = st.title ? getTitleData(st.title) : null;
-         titleChip.textContent = td ? td.emoji + ' ' + td.name : '👑 Titolo';
+         setChipLabel(titleChip, td ? td.name : 'Scegli titolo');
        }
        const ev = activeEvent();
        const evEl = $('evChip');
@@ -2973,7 +3255,7 @@ const bld = $('builderChip');
         if (hud) hud.appendChild(scEl);
       } else {
         const avg = st.globalAvg || 0;
-        scEl.textContent = '⭐ ' + avg.toFixed(2);
+        setChipLabel(scEl, 'Media ⭐ ' + avg.toFixed(2));
       }
     } catch(e) {}
     // chip pet
@@ -3022,7 +3304,7 @@ const bld = $('builderChip');
         const hud = $('hud');
         if (hud) hud.appendChild(fwEl);
       } else {
-fwEl.textContent = canSpinWheel() ? '🎡 Ruota!' : '🎡 ⏳';
+setChipLabel(fwEl, canSpinWheel() ? 'Giro pronto!' : 'Già girata oggi');
        }
      } catch(e) {}
      // chip dimensioni
@@ -3040,7 +3322,7 @@ fwEl.textContent = canSpinWheel() ? '🎡 Ruota!' : '🎡 ⏳';
        } else {
          const dl = st.dimensions || { dark: false, neon: false, steam: false };
          const unlocked = [dl.dark, dl.neon, dl.steam].filter(Boolean).length;
-         dimEl.textContent = '🌀 ' + unlocked + '/3';
+         setChipLabel(dimEl, unlocked + '/3 sbloccate');
        }
       } catch(e) {}
       // chip manager
@@ -3058,7 +3340,7 @@ fwEl.textContent = canSpinWheel() ? '🎡 Ruota!' : '🎡 ⏳';
         } else {
           if (st.manager && st.manager.unlocked) {
             mgrEl.style.display = '';
-            mgrEl.textContent = '💰 ' + st.manager.budget + ' 🪙';
+            setChipLabel(mgrEl, st.manager.budget + ' 🪙');
           } else {
             mgrEl.style.display = 'none';
           }
@@ -3079,10 +3361,10 @@ fwEl.textContent = canSpinWheel() ? '🎡 Ruota!' : '🎡 ⏳';
         } else {
           if (st.breeding && st.breeding.eggs && st.breeding.eggs.length > 0) {
             breedEl.style.display = '';
-            breedEl.textContent = '🥚 ' + st.breeding.eggs.length + ' uova';
+            setChipLabel(breedEl, st.breeding.eggs.length + ' uova');
           } else if (st.pets.length >= 2) {
             breedEl.style.display = '';
-            breedEl.textContent = '🥚 Alleva';
+            setChipLabel(breedEl, 'Pronto');
           } else {
             breedEl.style.display = 'none';
           }
@@ -3142,7 +3424,7 @@ function enterRoom(id) {
        if (id === 'sotterraneo' && !canEnterSotterraneo()) return;
        st.room = id;
        st.px = st.py = -1;
-       if (id === 'camera') { openBuilder(); return; }
+       if (id === 'camera' && st.builder) st.builder.active = false;
        if (id === 'sotterraneo') { visitSotterraneo(); return; }
        // dimension rooms
  if (id.startsWith('atrio_') || id.startsWith('sala_giochi_') || id.startsWith('discoteca_') || id.startsWith('terrazza_')) {
@@ -3161,8 +3443,10 @@ function enterRoom(id) {
        document.querySelectorAll('.room').forEach(el => el.classList.toggle('here', el.dataset.room === id));
        missionHit('room', null);
        checkRoomVisit();
+       storyEvent('room', { room: id });
        checkMysteryClue();
        if (Object.keys(st.visitedRooms || {}).length >= 2) checkTutorial('room_change');
+       if (window.MIRAGGIO_AUDIO) { window.MIRAGGIO_AUDIO.setRoom(id); window.MIRAGGIO_AUDIO.sfx('door'); }
        toast(room().emoji + ' Benvenuto in: ' + room().name);
        updateHUD(); save();
      }, 200);
@@ -3171,12 +3455,16 @@ function enterRoom(id) {
     const r = room();
     player.x = r.w / 2;
     player.y = r.h - 60;
-    player.tx = null; player.moving = false; player.anim = null;
+    player.tx = null; player.moving = false; player.anim = null; player.sitting = null;
+    banzaiTiles = {}; roomParty = false;
     botPos = {};
-    roomBots = (r.bots || []).map((id, i) => {
-      const col = Math.floor(i / 2);
-      const x = 130 + ((i % 2) * (r.w - 260)) + (i % 2 ? 0 : 0);
-      const pos = { id, homeX: 150 + i * 110, homeY: 250 + (i % 2) * 60, x: 150 + i * 110, y: 250 + (i % 2) * 60, ph: 0, wander: 0, moving: false, dir: 1 };
+    const botList = (r.bots && r.bots.length)
+      ? r.bots
+      : (r.id === 'camera' && ((st.placed && st.placed.length) || (st.freePlaced && st.freePlaced.length)))
+        ? ['lola', 'guest2']
+        : [];
+    roomBots = botList.map((id, i) => {
+      const pos = { id, homeX: 150 + i * 130, homeY: 250 + (i % 2) * 60, x: 150 + i * 130, y: 250 + (i % 2) * 60, ph: 0, wander: 0, moving: false, dir: 1, sitting: null, handItem: null };
       botPos[id] = pos;
       return pos;
     });
@@ -3186,7 +3474,68 @@ function enterRoom(id) {
   }
 
   /* ---------- collisioni ---------- */
-  function solidList() { return (room().furniture || []).filter(f => !f.xl); }
+  function solidList() { return (room().furniture || []).filter(f => !f.xl && !SITTABLE.has(f.e)); }
+  const PATH_STEP = 23;
+  function findPath(x0, y0, x1, y1) {
+    const r = room();
+    const cols = Math.ceil(r.w / PATH_STEP), rows = Math.ceil(r.h / PATH_STEP);
+    const minRow = Math.floor((r.walkTop || 96) / PATH_STEP);
+    const sx = Math.max(0, Math.min(cols - 1, Math.floor(x0 / PATH_STEP)));
+    const sy = Math.max(minRow, Math.min(rows - 1, Math.floor(y0 / PATH_STEP)));
+    const gx = Math.max(0, Math.min(cols - 1, Math.floor(x1 / PATH_STEP)));
+    const gy = Math.max(minRow, Math.min(rows - 1, Math.floor(y1 / PATH_STEP)));
+    if (sx === gx && sy === gy) return [{ x: x1, y: y1 }];
+    const solids = solidList();
+    const blocked = new Uint8Array(cols * rows);
+    for (const f of solids) {
+      const rad = (f.s || 34) * 0.38;
+      const c0 = Math.max(0, Math.floor((f.x - rad) / PATH_STEP));
+      const c1 = Math.min(cols - 1, Math.floor((f.x + rad) / PATH_STEP));
+      const r0 = Math.max(minRow, Math.floor((f.y - rad) / PATH_STEP));
+      const r1 = Math.min(rows - 1, Math.floor((f.y + rad) / PATH_STEP));
+      for (let ry = r0; ry <= r1; ry++) for (let cx = c0; cx <= c1; cx++) blocked[ry * cols + cx] = 1;
+    }
+    blocked[sy * cols + sx] = 0;
+    blocked[gy * cols + gx] = 0;
+    const open = [[sx, sy, 0, Math.hypot(gx - sx, gy - sy)]];
+    const came = new Int32Array(cols * rows).fill(-1);
+    const gScore = new Float32Array(cols * rows).fill(1e9);
+    gScore[sy * cols + sx] = 0;
+    const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
+    let iter = 0;
+    while (open.length && iter++ < 900) {
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) if (open[i][3] < open[bi][3]) bi = i;
+      const cur = open.splice(bi, 1)[0];
+      const cx = cur[0], cy = cur[1], ci = cy * cols + cx;
+      if (cx === gx && cy === gy) {
+        const pts = [];
+        let k = ci;
+        while (k !== sy * cols + sx && k >= 0) {
+          const px = (k % cols) * PATH_STEP + PATH_STEP / 2;
+          const py = Math.floor(k / cols) * PATH_STEP + PATH_STEP / 2;
+          pts.push({ x: px, y: py });
+          k = came[k];
+        }
+        pts.reverse();
+        if (pts.length) pts[pts.length - 1] = { x: x1, y: y1 };
+        return pts;
+      }
+      for (const [dx, dy, cost] of dirs) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || nx >= cols || ny < minRow || ny >= rows) continue;
+        const ni = ny * cols + nx;
+        if (blocked[ni]) continue;
+        const ng = gScore[ci] + cost;
+        if (ng < gScore[ni]) {
+          gScore[ni] = ng;
+          came[ni] = ci;
+          open.push([nx, ny, ng, ng + Math.hypot(gx - nx, gy - ny)]);
+        }
+      }
+    }
+    return [{ x: x1, y: y1 }];
+  }
   function clampPt(x, y) {
     const r = room();
     const minY = r.walkTop || 40;
@@ -3228,15 +3577,34 @@ function enterRoom(id) {
       const d = Math.hypot(dx, dy);
       const sp = 210 * cam.s * dt;
       if (d < 4 || sp <= 0) {
-        const act = player._act; player._act = null;
-        player.tx = null; player.moving = false;
-        if (act) act();
+        if (player.path && player.path.length) {
+          const nxt = player.path.shift();
+          player.tx = nxt.x; player.ty = nxt.y;
+        } else {
+          const act = player._act; player._act = null;
+          player.tx = null; player.moving = false;
+          if (act) act();
+        }
       } else {
-        player.face = dx >= 0 ? 1 : -1;
+        const mw = player.moonwalk && performance.now() < player.moonwalk;
+        player.face = mw ? (dx >= 0 ? -1 : 1) : (dx >= 0 ? 1 : -1);
         player.moving = true;
+        if (room().id === 'discoteca') {
+          const tk = Math.floor(player.x / TILE) + ',' + Math.floor(player.y / TILE);
+          if (!banzaiTiles[tk]) {
+            banzaiTiles[tk] = st.outfit.top || '#ff5d9e';
+            const cnt = Object.keys(banzaiTiles).length;
+            if (cnt >= 8) {
+              banzaiTiles = {};
+              addCoins(3); spawnFx(player.x, player.y - 46, '🪩', 22);
+              toast('🪩 Banzai Combo! 8 tile accese (+3 🪙)');
+            }
+          }
+        }
         player.ph += dt * 11;
         const np = clampPt(player.x + (dx / d) * sp, player.y + (dy / d) * sp);
         player.x = np.x; player.y = np.y;
+        if (window.MIRAGGIO_AUDIO && Math.floor(player.ph) !== Math.floor(player.ph - dt * 11)) window.MIRAGGIO_AUDIO.sfx('step');
       }
     } else player.moving = false;
 
@@ -3245,15 +3613,34 @@ function enterRoom(id) {
     roomBots.forEach(bp => {
       const b = D.bots[bp.id];
       if (!b) return;
-      if (!bp.tx) {
-        if (Math.random() < 0.004) {
-          bp.tx = Math.max(120, Math.min(r.w - 120, bp.homeX + (Math.random() - 0.5) * 200));
-          bp.ty = Math.max(r.walkTop + 60, Math.min(r.h - 90, bp.homeY + (Math.random() - 0.5) * 130));
+      if (bp.sitting && performance.now() > (bp.sitUntil || 0)) bp.sitting = null;
+      if (bp.handItem && performance.now() > bp.handItem.until) bp.handItem = null;
+      if (!bp.tx && !bp.sitting) {
+        if (Math.random() < 0.0045) {
+          const seats = (r.furniture || []).filter(f => SITTABLE.has(f.e));
+          if (seats.length && Math.random() < 0.35) {
+            const s = seats[Math.floor(Math.random() * seats.length)];
+            bp.tx = s.x; bp.ty = s.y - 4; bp._sitTarget = s;
+          } else {
+            bp.tx = Math.max(90, Math.min(r.w - 90, bp.homeX + (Math.random() - 0.5) * 220));
+            bp.ty = Math.max((r.walkTop || 96) + 40, Math.min(r.h - 70, bp.homeY + (Math.random() - 0.5) * 140));
+          }
+        } else if (roomParty && !bp.anim && Math.random() < 0.012) {
+          bp.anim = 'dance'; bp.animT = performance.now() + 2200; bp.animStart = performance.now();
         }
-      } else {
+      } else if (bp.tx) {
         const dx = bp.tx - bp.x, dy = bp.ty - bp.y;
         const d = Math.hypot(dx, dy);
-        if (d < 6) { bp.tx = null; bp.moving = false; }
+        if (d < 6) {
+          bp.tx = null; bp.moving = false;
+          if (bp._sitTarget) {
+            bp.sitting = { x: bp._sitTarget.x, y: bp._sitTarget.y - 4 };
+            bp.sitUntil = performance.now() + 7000 + Math.random() * 5000;
+            bp._sitTarget = null;
+          } else if ((r.id === 'bar' || r.id === 'cucina') && !bp.handItem && Math.random() < 0.45) {
+            bp.handItem = { e: r.id === 'bar' ? '🍹' : '🍕', until: performance.now() + 25000 };
+          }
+        }
         else {
           const sp = 36 * dt;
           const np = clampPt(bp.x + (dx / d) * sp, bp.y + (dy / d) * sp);
@@ -3264,22 +3651,51 @@ function enterRoom(id) {
       }
     });
 
-    // animazioni giocatore
-    if (player.anim && performance.now() > player.animT) player.anim = null;
+    // animazioni giocatore & bot
+    const now = performance.now();
+    if (player.anim && now > player.animT) player.anim = null;
+    if (player.handItem && now > player.handItem.until) player.handItem = null;
+    if (roomParty && Math.random() < 0.06) {
+      const r2 = room();
+      spawnFx(60 + Math.random() * (r2.w - 120), 110 + Math.random() * (r2.h - 150), Math.random() < 0.5 ? '🎵' : '✨', 16);
+    }
+    roomBots.forEach(bp => { if (bp.anim && now > (bp.animT || 0)) bp.anim = null; });
 
     // aggiorna bolle
-    const now = performance.now();
     bubbles = bubbles.filter(b => now < b.t + b.dur);
     fx = fx.filter(f => now < f.t + f.life);
 
-    // ambient
+    // ambient (usa prima la linea contestuale di story.js)
     if (now - lastAmbient > D.ambientInterval) {
       lastAmbient = now;
       const candidates = roomBots.filter(bp => D.bots[bp.id] && !bubbles.some(b => b.owner === bp.id));
       if (candidates.length && Math.random() < 0.75) {
         const bp = candidates[Math.floor(Math.random() * candidates.length)];
+        const S = window.MIRAGGIO_STORY;
+        const sLine = S && S.isReady() ? S.ambientLine(bp.id) : null;
         const lines = D.bots[bp.id].ambient || D.bots[bp.id].greet;
-        say(bp, lines[Math.floor(Math.random() * lines.length)], 3600);
+        say(bp, sLine || lines[Math.floor(Math.random() * lines.length)], 3800);
+      }
+    }
+    // banter tra ospiti nella stessa stanza
+    if (now - (step._lastBanter || 0) > 32000) {
+      step._lastBanter = now;
+      const S = window.MIRAGGIO_STORY;
+      if (S && S.isReady() && roomBots.length >= 2 && Math.random() < 0.75) {
+        const lines = S.banter(st.room, roomBots.map(b => b.id));
+        if (lines && lines.length) {
+          lines.forEach((item, idx) => {
+            setTimeout(() => {
+              const bp = roomBots.find(b => b.id === item.bot);
+              if (bp) {
+                say(bp, item.text, 3800);
+                bp.anim = idx % 2 === 0 ? 'wave' : 'laugh';
+                bp.animT = performance.now() + 1400;
+                bp.animStart = performance.now();
+              }
+            }, item.delay || idx * 2400);
+          });
+        }
       }
     }
     // evento casuale divertente
@@ -3319,6 +3735,10 @@ function enterRoom(id) {
     const y = isBot ? who.y - 8 : player.y;
     const o = opts || {};
     const botDef = isBot ? D.bots[who.id] : null;
+    const whoName = isBot ? (botDef ? botDef.name : who.id) : (st.nick || 'Tu');
+    pushChatLog(whoName, txt, o.kind);
+    // Habbo scrolling chat: shift older bubbles upward gently
+    bubbles.forEach(b => { if (Math.abs(b.x - x) < 180) b.y -= 16; });
     bubbles.push({
       x, y, owner: who.id || 'player',
       lines: wrapLines(txt), t: performance.now(),
@@ -3341,7 +3761,10 @@ function enterRoom(id) {
   /* ---------- interazioni ---------- */
   function walkTo(x, y, act) {
     const p = clampPt(x, y);
-    player.tx = p.x; player.ty = p.y;
+    const pts = findPath(player.x, player.y, p.x, p.y);
+    const first = pts.shift() || p;
+    player.path = pts;
+    player.tx = first.x; player.ty = first.y;
     player._act = act;
     checkTutorial('move');
   }
@@ -3351,8 +3774,15 @@ function enterRoom(id) {
     bp.dir = (player.x <= bp.x) ? 1 : -1;
     player.face = bp.x >= player.x ? 1 : -1;
     const now = performance.now();
-    const line = b.greet[Math.floor(Math.random() * b.greet.length)];
-    say(bp, line, 3800);
+    bp.anim = 'wave'; bp.animT = now + 1400; bp.animStart = now;
+    const S = window.MIRAGGIO_STORY;
+    const openedStory = !!(S && S.isReady() && S.talk(bp.id));
+    if (!openedStory) {
+      const line = b.greet[Math.floor(Math.random() * b.greet.length)];
+      say(bp, line, 3800);
+      openHabboCard(bp.id);
+    }
+    storyEvent('talk', { bot: bp.id });
     if (st.room === 'sotterraneo') societyMissionHit('shadow_talk');
     const prevTalk = lastBotTalk[bp.id];
     const canCoin = prevTalk === undefined || now - prevTalk > 5000;
@@ -3373,7 +3803,8 @@ function enterRoom(id) {
     setAnim('wave', 1400);
   }
   function setAnim(anim, dur) {
-    player.anim = anim; player.animT = performance.now() + (dur || 1400);
+    const now = performance.now();
+    player.anim = anim; player.animT = now + (dur || 1400); player.animStart = now;
   }
   function spawnFx(x, y, e, size) {
     fx.push({ x, y, e, life: 1300, t: performance.now(), size: size || 18 });
@@ -3382,6 +3813,37 @@ function enterRoom(id) {
   function interactFurniture(f) {
     const key = st.room + ':' + f.e;
     const now = performance.now();
+    if (SITTABLE.has(f.e)) {
+      player.sitting = { x: f.x, y: f.y - 4, e: f.e };
+      player.x = f.x; player.y = f.y - 4;
+      if (window.MIRAGGIO_AUDIO) window.MIRAGGIO_AUDIO.sfx('sit');
+      toast('🪑 Seduto comodo! Tocca altrove per alzarti.');
+      blip(560, .07, 'sine');
+      return;
+    }
+    if (DRINK_ITEMS.has(f.e)) {
+      player.handItem = { e: f.e, until: now + 45000 };
+    }
+    if (f.e === '🎰') {
+      const roll = 1 + Math.floor(Math.random() * 6);
+      bubbles.push({ x: f.x, y: f.y - 24, owner: 'f' + key, lines: wrapLines('🎲 Holodice: ' + roll + '!'), t: now, dur: 3000, color: '#fff3d6', ink: '#6b3200', border: '#ff9f43' });
+      spawnFx(f.x, f.y - 40, '🎲', 20);
+      blip(740, .09, 'triangle');
+      return;
+    }
+    if (f.e === '🎛️' || f.e === '🎹') {
+      roomParty = !roomParty;
+      toast(roomParty ? '🎶 Party Mode attivato!' : '🎶 Party Mode disattivato.');
+      blip(660, .1, 'square');
+      return;
+    }
+    if (f.e === '🏊') {
+      setAnim('dive', 1600);
+      spawnFx(f.x, f.y, '💦', 26);
+      player.handItem = { e: '🛟', until: now + 30000 };
+      toast('🏊 Tuffo perfetto!');
+      return;
+    }
     const reply = D.furnitureReplies[f.e];
     if (!reply) return;
     const prevFurn = lastFurnTalk[key];
@@ -3401,7 +3863,11 @@ function enterRoom(id) {
     setAnim(e.anim, e.dur);
     say({ id: 'player', x: player.x, y: player.y }, e.txt, e.dur);
     const nearBot = roomBots.find(bp => Math.hypot(bp.x - player.x, bp.y - player.y) < 230) || null;
-    if (nearBot) affEmote(nearBot.id, e.id); else missionHit('emote', null);
+    if (nearBot) {
+      affEmote(nearBot.id, e.id);
+      nearBot.anim = e.anim; nearBot.animT = performance.now() + 1600; nearBot.animStart = performance.now();
+    } else missionHit('emote', null);
+    storyEvent('emote', { id: e.id, near: nearBot ? nearBot.id : null });
     const ejs = { wave: '👋', dance: '🎵', jump: '⭐', clap: '👏', heart: '💖', angry: '💢', laugh: '😂', dive: '💦' };
     for (let i = 0; i < 5; i++) setTimeout(() => spawnFx(player.x + (Math.random() - 0.5) * 40, player.y - 40, ejs[e.anim] || '✨', 15 + Math.random() * 9), i * 120);
     if (e.anim === 'dance') blip(660, .15, 'square');
@@ -3420,23 +3886,83 @@ function enterRoom(id) {
   function sendChat(txt) {
     txt = String(txt || '').trim();
     if (!txt) return;
-    say({ id: 'player' }, txt, 3600, { color: '#fffbe6', ink: '#5a3a00', border: '#ffd166' });
+    lastInputMs = performance.now();
+    // Habbo :commands
+    if (txt[0] === ':') {
+      const cmd = txt.slice(1).toLowerCase().split(/\s+/)[0];
+      const em = D.emotes.find(e => e.id === cmd);
+      if (em) { doEmote(em); closeComposer(); return; }
+      if (cmd === 'sit') {
+        player.sitting = { x: player.x, y: player.y, e: '🪑' };
+        say({ id: 'player' }, '🪑 *si siede comodo*', 2400);
+        closeComposer(); return;
+      }
+      if (cmd === 'sedie') { startMusicalChairs(); closeComposer(); return; }
+      if (cmd === 'dice') {
+        if (window.MIRAGGIO_AUDIO) window.MIRAGGIO_AUDIO.sfx('dice');
+        const roll = 1 + Math.floor(Math.random() * 6);
+        say({ id: 'player' }, '🎲 Dado Habbo: ' + roll + '!', 3200, { color: '#fff3d6', ink: '#6b3200', border: '#ff9f43' });
+        spawnFx(player.x, player.y - 50, '🎲', 22);
+        closeComposer(); return;
+      }
+      if (cmd === 'moonwalk') {
+        player.moonwalk = performance.now() + 5000;
+        say({ id: 'player' }, '🕺 Moonwalk attivo per 5s!', 2800);
+        closeComposer(); return;
+      }
+      if (cmd === 'drink') {
+        player.handItem = { e: '🍹', until: performance.now() + 45000 };
+        say({ id: 'player' }, '🍹 Alla salute del Miraggio!', 2800);
+        closeComposer(); return;
+      }
+      if (cmd === 'help') {
+        toast('Comandi: :dance :wave :sit :dice :moonwalk :drink · !urla · @nome');
+        closeComposer(); return;
+      }
+    }
+    const isShout = txt[0] === '!' && txt.length > 1;
+    const isWhisper = txt[0] === '@' && txt.length > 1;
+    const bubbleOpts = isShout
+      ? { color: '#fff1d0', ink: '#6e2c00', border: '#ff9f43', kind: 'shout' }
+      : isWhisper
+        ? { color: '#f4e8ff', ink: '#4a1b7a', border: '#b06aff', kind: 'whisper' }
+        : { color: '#fffbe6', ink: '#5a3a00', border: '#ffd166' };
+    const displayTxt = isShout ? txt.slice(1).trim().toUpperCase() : txt;
+    if (window.MIRAGGIO_AUDIO) window.MIRAGGIO_AUDIO.sfx('chat');
+    say({ id: 'player' }, displayTxt, isShout ? 4200 : 3600, bubbleOpts);
     broadcast(txt); // chat cross-tab
     const now = performance.now();
     const prevChat = lastChatCoin;
     if (prevChat === 0 || now - prevChat > 9000) { addCoins(1); spawnFx(player.x, player.y - 46, '🪙'); lastChatCoin = now; }
     const low = txt.toLowerCase();
-    const hit = D.chatTriggers.find(tr => tr.words.some(w => low.includes(w)));
     missionHit('chat', null);
-    if (hit && hit.words.some(w => w === 'ciao')) missionHit('chatWord', null);
-    if (hit) {
-      const responder = roomBots.filter(bp => D.bots[bp.id]).sort((a, b) =>
-        Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
-      if (responder) setTimeout(() => say(responder, hit.reply, 4000), 900);
-      else setTimeout(() => {
-        const rp = { id: 'player', x: player.x, y: player.y };
-        say(rp, '📣 L’eco del Miraggio risponde: “' + hit.reply + '”', 4200, { color: '#efe6ff', ink: '#5b3bd6', border: '#8b6cff' });
-      }, 700);
+    const nearestBot = roomBots.filter(bp => D.bots[bp.id]).sort((a, b) =>
+      Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+    const S = window.MIRAGGIO_STORY;
+    const sReply = S && S.isReady() ? S.chatReply(txt, nearestBot ? nearestBot.id : null) : null;
+    if (sReply && sReply.text) {
+      if (/ciao/i.test(low)) missionHit('chatWord', null);
+      const targetBp = roomBots.find(bp => bp.id === sReply.bot) || nearestBot;
+      if (targetBp) {
+        setTimeout(() => {
+          say(targetBp, sReply.text, 4400);
+          targetBp.anim = 'wave'; targetBp.animT = performance.now() + 1200; targetBp.animStart = performance.now();
+        }, 700);
+      } else {
+        setTimeout(() => {
+          say({ id: 'player', x: player.x, y: player.y }, '📣 L’eco del Miraggio risponde: “' + sReply.text + '”', 4400, { color: '#efe6ff', ink: '#5b3bd6', border: '#8b6cff' });
+        }, 700);
+      }
+    } else {
+      const hit = D.chatTriggers.find(tr => tr.words.some(w => low.includes(w)));
+      if (hit && hit.words.some(w => w === 'ciao')) missionHit('chatWord', null);
+      if (hit) {
+        if (nearestBot) setTimeout(() => say(nearestBot, hit.reply, 4000), 900);
+        else setTimeout(() => {
+          const rp = { id: 'player', x: player.x, y: player.y };
+          say(rp, '📣 L’eco del Miraggio risponde: “' + hit.reply + '”', 4200, { color: '#efe6ff', ink: '#5b3bd6', border: '#8b6cff' });
+        }, 700);
+      }
     }
     blip(700, .07, 'sine');
     closeComposer();
@@ -3451,6 +3977,47 @@ function enterRoom(id) {
     const dayG = Math.round(220 * (1 - dayTime * 0.5));
     const dayB = Math.round(180 * (1 - dayTime * 0.4));
     const nightFactor = dayTime < 0.3 || dayTime > 0.85 ? 0.3 : 0;
+    const GFX = window.MIRAGGIO_GFX;
+    const customTheme = (r.id === 'camera' && st.roomTheme && st.roomTheme !== 'classic') ? ROOM_THEMES[st.roomTheme] : null;
+    const plate = !customTheme && GFX && GFX.plate(r.id);
+    if (plate) {
+      ctx.drawImage(plate, 0, 0, r.w, r.h);
+      if (nightFactor > 0.05) {
+        ctx.fillStyle = `rgba(12,10,36,${nightFactor * 0.55})`;
+        ctx.fillRect(0, 0, r.w, r.h);
+        const lanterns = [{x:100},{x:300},{x:500},{x:650}];
+        lanterns.forEach(l => {
+          const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 500 + l.x);
+          ctx.fillStyle = `rgba(255,180,50,${0.12 + pulse * 0.14})`;
+          ctx.beginPath(); ctx.arc(l.x, 22, 16, 0, TAU); ctx.fill();
+        });
+      }
+      if (r.id === 'discoteca') {
+        Object.entries(banzaiTiles).forEach(([k, col]) => {
+          const [gx, gy] = k.split(',').map(Number);
+          ctx.fillStyle = col;
+          ctx.globalAlpha = 0.35 + 0.15 * Math.sin(performance.now() / 220 + gx);
+          ctx.fillRect(gx * TILE + 2, gy * TILE + 2, TILE - 4, TILE - 4);
+          ctx.globalAlpha = 1;
+        });
+      }
+      if (hoverTile && hoverTile.gy * TILE >= (r.walkTop || 96) - 20) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(hoverTile.gx * TILE + 2, hoverTile.gy * TILE + 2, TILE - 4, TILE - 4);
+      }
+      (ROOM_DOORS[r.id] || []).forEach(d => {
+        const pu = 0.5 + 0.5 * Math.sin(performance.now() / 360 + d.x);
+        ctx.fillStyle = `rgba(255,209,102,${0.25 + pu * 0.25})`;
+        ctx.beginPath(); ctx.ellipse(d.x, d.y, 24, 11, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.font = '700 10px system-ui,sans-serif';
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(d.label, d.x, d.y - 16);
+      });
+      return;
+    }
     const floor1T = r.floor1;
     const floor2T = r.floor2;
     for (let gy = 0; gy < Math.ceil(r.h / ts); gy++) {
@@ -3476,6 +4043,46 @@ function enterRoom(id) {
     // battiscopa
     ctx.fillStyle = wallNight ? 'rgba(255,200,100,.1)' : 'rgba(255,255,255,.18)';
     ctx.fillRect(0, r.h - 8, r.w, 8);
+    // tema personalizzato nella camera
+    if (customTheme) {
+      ctx.fillStyle = customTheme.wall;
+      ctx.fillRect(0, 0, r.w, 18);
+      for (let gy = 2; gy < Math.ceil(r.h / ts); gy++) {
+        for (let gx = 0; gx < Math.ceil(r.w / ts); gx++) {
+          ctx.fillStyle = (gx + gy) % 2 ? customTheme.floor2 : customTheme.floor1;
+          ctx.fillRect(gx * ts, gy * ts, ts, ts);
+        }
+      }
+    }
+    // banzai tiles in discoteca
+    if (r.id === 'discoteca') {
+      Object.entries(banzaiTiles).forEach(([k, col]) => {
+        const [gx, gy] = k.split(',').map(Number);
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.35 + 0.15 * Math.sin(performance.now() / 220 + gx);
+        ctx.fillRect(gx * TILE + 2, gy * TILE + 2, TILE - 4, TILE - 4);
+        ctx.globalAlpha = 1;
+      });
+    }
+    // hover tile cursor (Habbo style)
+    if (hoverTile && hoverTile.gy * TILE >= (r.walkTop || 96) - 20) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hoverTile.gx * TILE + 2, hoverTile.gy * TILE + 2, TILE - 4, TILE - 4);
+    }
+    // porte / zerbini tra stanze
+    (ROOM_DOORS[r.id] || []).forEach(d => {
+      const pu = 0.5 + 0.5 * Math.sin(performance.now() / 360 + d.x);
+      ctx.fillStyle = `rgba(255,209,102,${0.25 + pu * 0.25})`;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, 24, 11, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.font = '700 10px system-ui,sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(d.label, d.x, d.y - 16);
+    });
     // lanterne notturne
     if (wallNight) {
       const lanterns = [{x:100},{x:300},{x:500},{x:650}];
@@ -3498,28 +4105,140 @@ function enterRoom(id) {
     drawFloor();
     const r = room();
 
+    const GFX = window.MIRAGGIO_GFX;
+    const nowMs = performance.now();
+
     // mobili
-    (r.furniture || []).forEach(f => {
+    const drawFurn = (f) => {
+      const s = f.s || 34;
+      const sprite = GFX && GFX.hasProp(f.e);
       ctx.fillStyle = 'rgba(60,20,100,.12)';
       ctx.beginPath();
-      ctx.ellipse(f.x, f.y + (f.s || 34) * 0.36, (f.s || 34) * 0.4, (f.s || 34) * 0.13, 0, 0, TAU);
+      ctx.ellipse(f.x, f.y + s * (sprite ? 0.31 : 0.36), s * (sprite ? 0.44 : 0.4), s * 0.13, 0, 0, TAU);
       ctx.fill();
-      ctx.font = EMOJI(f.s || 34);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(f.e, f.x, f.y);
+      if (!(sprite && GFX.drawProp(ctx, f, nowMs))) {
+        ctx.font = EMOJI(s);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(f.e, f.x, f.y);
+      }
       if (f.xl) { // oggetto interattivo: piccolo luccichio
-        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 300 + f.x);
+        const pulse = 0.5 + 0.5 * Math.sin(nowMs / 300 + f.x);
         ctx.strokeStyle = 'rgba(255,209,102,' + (0.25 + pulse * 0.4) + ')';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(f.x, f.y - 4, (f.s || 34) * 0.42 + pulse * 2, 0, TAU);
+        ctx.arc(f.x, f.y - 4, s * 0.42 + pulse * 2, 0, TAU);
         ctx.stroke();
       }
-});
-     // gateway dimensionali
+    };
+
+    // bot
+    const drawBot = (bp) => {
+      const b = D.bots[bp.id];
+      if (!b) return;
+      const sr = (st.stars && st.stars[bp.id] && st.stars[bp.id].rating) || 0;
+      if (sr >= 2.0) {
+        const glow = sr >= 4.5 ? 20 : sr >= 3.5 ? 16 : 12;
+        const hue = 45;
+        const alpha = 0.15 + Math.sin(nowMs / 500 + bp.x) * 0.05;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const grad = ctx.createRadialGradient(bp.x, bp.y, 5, bp.x, bp.y, glow);
+        grad.addColorStop(0, 'hsla(' + hue + ', 100%, 70%, ' + alpha + ')');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, glow, 0, TAU); ctx.fill();
+        if (sr >= 4.5) {
+          for (let i = 0; i < 6; i++) {
+            const a = nowMs / 300 + i * Math.PI / 3;
+            const sx = bp.x + Math.cos(a) * (glow + 5 + Math.sin(nowMs / 200 + i) * 3);
+            const sy = bp.y + Math.sin(a) * (glow + 5 + Math.cos(nowMs / 200 + i) * 3);
+            ctx.fillStyle = 'rgba(255,215,0,' + (0.6 + Math.sin(nowMs / 150 + i) * 0.3) + ')';
+            ctx.beginPath(); ctx.arc(sx, sy, 2, 0, TAU); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+      const byDraw = bp.sitting ? bp.y - 6 : bp.y;
+      drawChar(bp.x, byDraw, bp.moving ? Math.floor(bp.ph) % 2 : 0, bp.dir, b, 1, false, botAnimOf(bp), bp);
+      if (bp.handItem) {
+        ctx.font = EMOJI(16); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(bp.handItem.e, bp.x + bp.dir * 15, byDraw - 6);
+      }
+    };
+
+    // giocatore
+    const drawPlayer = () => {
+      const pwalk = player.moving ? Math.floor(player.ph) % 2 : 0;
+      const pyDraw = player.sitting ? player.y - 6 : player.y;
+      drawChar(player.x, pyDraw, pwalk, player.face, st.outfit, 1, true, playerAnimOf(), player);
+      if (player.handItem) {
+        ctx.font = EMOJI(18);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(player.handItem.e, player.x + player.face * 16, pyDraw - 6);
+      }
+    };
+
+    // pet companioni
+    const drawPet = (pet, idx) => {
+      const sp = getSpecies(pet);
+      const px = pet.x, py = pet.y;
+      if (px === undefined || py === undefined) return;
+      const now = performance.now();
+      const bob = Math.sin(now / 400 + idx * 1.5) * 3;
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,.15)';
+      ctx.beginPath(); ctx.ellipse(px, py + 2, 10, 4, 0, 0, TAU); ctx.fill();
+      // emoji
+      ctx.font = '22px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(sp.emoji, px, py + bob);
+      // glow se tier raro+
+      if (sp.tier === 'raro' || sp.tier === 'epico' || sp.tier === 'leggendario') {
+        ctx.save();
+        ctx.globalAlpha = 0.3 + Math.sin(now / 300 + idx) * 0.15;
+        const grad = ctx.createRadialGradient(px, py + bob, 5, px, py + bob, 20);
+        grad.addColorStop(0, sp.glow);
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(px, py + bob, 20, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      // sparkles se felice
+      if (pet.happiness > 80 && Math.random() < 0.02) {
+        spawnFx(px + (Math.random() - 0.5) * 15, py + bob - 5, '✨', 10);
+      }
+      // hunger indicator
+      if (pet.hunger > 70) {
+        ctx.font = '10px system-ui';
+        ctx.fillStyle = '#ff4444';
+        ctx.textAlign = 'center';
+        ctx.fillText('🍖', px, py + bob - 16);
+      }
+    };
+
+
+    // marcatore del tocco (dove sta andando il giocatore)
+    if (player.tx !== null && player.moving) {
+      const pu = 0.5 + 0.5 * Math.sin(nowMs / 140);
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + pu * 0.3) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(player.tx, player.ty + 12, 9 + pu * 3, 4 + pu * 1.4, 0, 0, TAU); ctx.stroke();
+    }
+
+    // ordinamento in profondità: mobili, ospiti, giocatore e pet si coprono a vicenda
+    const items = [];
+    (r.furniture || []).forEach(f => items.push({ y: (GFX && GFX.hasProp(f.e)) ? GFX.propFoot(f) : f.y + (f.s || 34) * 0.36, fn: () => drawFurn(f) }));
+    roomBots.forEach(bp => items.push({ y: bp.y + 12, fn: () => drawBot(bp) }));
+    items.push({ y: player.y + 12, fn: drawPlayer });
+    st.pets.forEach((pet, idx) => { if (pet.y !== undefined) items.push({ y: pet.y + 2, fn: () => drawPet(pet, idx) }); });
+    items.sort((p, q) => p.y - q.y);
+    items.forEach(it => it.fn());
+
+     // gateway dimensionali (solo della stanza corrente, in coordinate mondo)
      const dimRooms = ['atrio_dark', 'atrio_neon', 'atrio_steam', 'sala_giochi_dark', 'sala_giochi_neon', 'sala_giochi_steam', 'discoteca_dark', 'discoteca_neon', 'discoteca_steam', 'terrazza_dark', 'terrazza_neon', 'terrazza_steam'];
      dimRooms.forEach(dr => {
+       if (!dr.startsWith(r.id + '_')) return;
        const drRoom = D.rooms[dr];
        if (!drRoom || drRoom.bots.length === 0) return;
        const portal = drRoom.furniture.find(f => f.e === '🌑' || f.e === '💜' || f.e === '⚙️');
@@ -3527,18 +4246,16 @@ function enterRoom(id) {
        const dim = dr.split('_').pop();
        const dimUnlock = dim === 'dark' ? st.dimensions.dark : dim === 'neon' ? st.dimensions.neon : st.dimensions.steam;
        if (!dimUnlock) return;
-       const sx = (portal.x - cam.ox) * cam.s;
-       const sy = (portal.y - cam.oy) * cam.s;
        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 500 + portal.x);
        ctx.save();
        ctx.globalAlpha = 0.3 + pulse * 0.3;
-       ctx.beginPath(); ctx.arc(sx, sy - 4 * cam.s, 20 * cam.s, 0, TAU);
+       ctx.beginPath(); ctx.arc(portal.x, portal.y - 4, 20, 0, TAU);
        ctx.fillStyle = dim === 'dark' ? 'rgba(100,0,200,0.4)' : dim === 'neon' ? 'rgba(255,0,255,0.4)' : 'rgba(255,165,0,0.4)';
        ctx.fill();
        ctx.globalAlpha = 0.8 + pulse * 0.2;
-       ctx.font = (36 * cam.s) + 'px serif';
+       ctx.font = '34px serif';
        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-       ctx.fillText(portal.e, sx, sy - 4 * cam.s);
+       ctx.fillText(portal.e, portal.x, portal.y - 4);
        ctx.restore();
      });
      if (r.id === 'camera') drawCameraExtras();
@@ -3596,79 +4313,8 @@ function enterRoom(id) {
       ctx.globalAlpha = 1;
     });
 
-    // bot
-    roomBots.forEach(bp => {
-      const b = D.bots[bp.id];
-      if (!b) return;
-      drawAv(bp.x, bp.y, bp.moving ? Math.floor(bp.ph) % 2 : 0, bp.dir, b, 1, false);
-      // stella aura
-      const sr = (st.stars && st.stars[bp.id] && st.stars[bp.id].rating) || 0;
-      if (sr >= 2.0) {
-        const now = performance.now();
-        const glow = sr >= 4.5 ? 20 : sr >= 3.5 ? 16 : 12;
-        const hue = sr >= 4.5 ? 45 : sr >= 3.5 ? 40 : 45;
-        const alpha = 0.15 + Math.sin(now / 500 + bp.x) * 0.05;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        const grad = ctx.createRadialGradient(bp.x, bp.y, 5, bp.x, bp.y, glow);
-        grad.addColorStop(0, 'hsla(' + hue + ', 100%, 70%, ' + alpha + ')');
-        grad.addColorStop(1, 'transparent');
-        ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(bp.x, bp.y, glow, 0, TAU); ctx.fill();
-        if (sr >= 4.5) {
-          for (let i = 0; i < 6; i++) {
-            const a = now / 300 + i * Math.PI / 3;
-            const sx = bp.x + Math.cos(a) * (glow + 5 + Math.sin(now / 200 + i) * 3);
-            const sy = bp.y + Math.sin(a) * (glow + 5 + Math.cos(now / 200 + i) * 3);
-            ctx.fillStyle = 'rgba(255,215,0,' + (0.6 + Math.sin(now / 150 + i) * 0.3) + ')';
-            ctx.beginPath(); ctx.arc(sx, sy, 2, 0, TAU); ctx.fill();
-          }
-        }
-        ctx.restore();
-      }
-    });
     // ghost NPCs
     drawGhosts();
-    // giocatore
-    const pwalk = player.moving ? Math.floor(player.ph) % 2 : 0;
-    drawAv(player.x, player.y, pwalk, player.face, st.outfit, 1, true);
-    // pet companioni
-    st.pets.forEach((pet, idx) => {
-      const sp = getSpecies(pet);
-      const px = pet.x, py = pet.y;
-      if (px === undefined || py === undefined) return;
-      const now = performance.now();
-      const bob = Math.sin(now / 400 + idx * 1.5) * 3;
-      // shadow
-      ctx.fillStyle = 'rgba(0,0,0,.15)';
-      ctx.beginPath(); ctx.ellipse(px, py + 2, 10, 4, 0, 0, TAU); ctx.fill();
-      // emoji
-      ctx.font = '22px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(sp.emoji, px, py + bob);
-      // glow se tier raro+
-      if (sp.tier === 'raro' || sp.tier === 'epico' || sp.tier === 'leggendario') {
-        ctx.save();
-        ctx.globalAlpha = 0.3 + Math.sin(now / 300 + idx) * 0.15;
-        const grad = ctx.createRadialGradient(px, py + bob, 5, px, py + bob, 20);
-        grad.addColorStop(0, sp.glow);
-        grad.addColorStop(1, 'transparent');
-        ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(px, py + bob, 20, 0, TAU); ctx.fill();
-        ctx.restore();
-      }
-      // sparkles se felice
-      if (pet.happiness > 80 && Math.random() < 0.02) {
-        spawnFx(px + (Math.random() - 0.5) * 15, py + bob - 5, '✨', 10);
-      }
-      // hunger indicator
-      if (pet.hunger > 70) {
-        ctx.font = '10px system-ui';
-        ctx.fillStyle = '#ff4444';
-        ctx.textAlign = 'center';
-        ctx.fillText('🍖', px, py + bob - 16);
-      }
-    });
 
     ctx.restore();
   }
@@ -3811,9 +4457,25 @@ function enterRoom(id) {
   }
 
   function drawScreen() {
+    const GFX = window.MIRAGGIO_GFX;
+    const ch = (GFX && GFX.ready && GFX.ready.chars) ? GFX.charHeight() : 0;
+    const botLabelOff = ch ? Math.max(46, ch - 6) : 46;
+    // stato giocatore (sta scrivendo / AFK)
+    const nowScreen = performance.now();
+    const isTyping = composer && composer.classList.contains('on');
+    const isAfk = !isTyping && (nowScreen - lastInputMs > 35000);
+    if (isTyping || isAfk) {
+      const ps = toS(player.x, player.y - (ch ? Math.max(48, ch - 4) : 48));
+      ctx.font = '900 12px system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,.88)';
+      ctx.beginPath(); rr(ps.x - 16, ps.y - 10, 32, 18, 9); ctx.fill();
+      ctx.fillStyle = '#5b3bd6';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(isTyping ? '💬…' : '💤', ps.x, ps.y - 0.5);
+    }
     // etichette bot
     roomBots.forEach(bp => {
-      const s = toS(bp.x, bp.y - 46);
+      const s = toS(bp.x, bp.y - botLabelOff);
       const nm = D.bots[bp.id] && D.bots[bp.id].name || bp.id;
       ctx.font = '900 12px system-ui,sans-serif';
       const w = ctx.measureText(nm).width + 14;
@@ -3967,12 +4629,32 @@ function enterRoom(id) {
   }
 
   /* ============================ INPUT ============================ */
+  canvas.addEventListener('pointermove', (e) => {
+    const w = toW(e.clientX, e.clientY);
+    const r = room();
+    if (!r || w.x < 0 || w.y < 0 || w.x > r.w || w.y > r.h) { hoverTile = null; return; }
+    hoverTile = { gx: Math.floor(w.x / TILE), gy: Math.floor(w.y / TILE) };
+  });
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    lastInputMs = performance.now();
+    if (window.MIRAGGIO_AUDIO) window.MIRAGGIO_AUDIO.unlock();
     const w = toW(e.clientX, e.clientY);
     const r = room();
     let target = null, best = 60;
-    if (w.x < 20 || w.y < 20 || w.x > r.w - 20 || w.y > r.h - 20) return;
+    if (w.x < 10 || w.y < 20 || w.x > r.w - 10 || w.y > r.h - 10) return;
+    player.sitting = null;
+    // porte Habbo (zerbini)
+    const door = (ROOM_DOORS[r.id] || []).find(d => Math.hypot(d.x - w.x, d.y - w.y) < 30);
+    if (door) {
+      walkTo(door.x, door.y, () => enterRoom(door.to));
+      return;
+    }
+    // tocco sul proprio avatar -> Scheda Ospite Habbo
+    if (Math.hypot(player.x - w.x, player.y - w.y) < 26) {
+      openHabboCard('player');
+      return;
+    }
     // builder mode
     if (st.builder && st.builder.active) {
       const slots = room().slots || [];
@@ -3999,8 +4681,35 @@ function enterRoom(id) {
       });
       if (done) return;
     }
-    // la tua camera: posiziona/rimuovi mobili
+    // la tua camera: posiziona/rimuovi mobili (slot o libero)
     if (st.room === 'camera' && !st.builder.active) {
+      st.freePlaced = st.freePlaced || [];
+      const hitFree = st.freePlaced.findIndex(p => Math.hypot(p.x - w.x, p.y - w.y) < 28);
+      if (hitFree >= 0) {
+        const fp = st.freePlaced[hitFree];
+        walkTo(fp.x, fp.y + 12, () => {
+          if (SITTABLE.has(fp.e) && !freePlaceMode) {
+            player.sitting = { x: fp.x, y: fp.y - 4, e: fp.e };
+            player.x = fp.x; player.y = fp.y - 4;
+            toast('🪑 Seduto su ' + fp.e);
+          } else {
+            st.freePlaced.splice(hitFree, 1);
+            st.shopItems.push(fp.e);
+            toast('📦 ' + fp.e + ' riposto nel magazzino');
+            save(); renderStash();
+          }
+        });
+        return;
+      }
+      if (freePlaceMode && st.shopItems.length && w.y >= (r.walkTop || 96)) {
+        const gx = Math.floor(w.x / TILE) * TILE + TILE / 2;
+        const gy = Math.floor(w.y / TILE) * TILE + TILE / 2;
+        const eItem = st.shopItems.shift();
+        st.freePlaced.push({ e: eItem, x: gx, y: gy, last: Date.now() });
+        toast('📍 Posizionato ' + eItem + ' sulla tile!');
+        save(); renderStash();
+        return;
+      }
       const slots = room().slots || [];
       let done = false;
       slots.forEach((sp, si) => {
@@ -4063,7 +4772,7 @@ function enterRoom(id) {
       const d = Math.hypot(f.x - w.x, f.y - w.y);
       if (d < fbest) { fbest = d; fur = f; }
     });
-    if (fur && D.furnitureReplies[fur.e]) {
+    if (fur && (D.furnitureReplies[fur.e] || SITTABLE.has(fur.e) || fur.e === '🏊')) {
       walkTo(fur.x + (fur.x < w.x ? -14 : 14), fur.y + 16, () => interactFurniture(fur));
       return;
     }
@@ -4151,12 +4860,13 @@ function renderRooms() {
     st.outfit[slot] = id;
     equipDone();
   }
-  function equipDone() { updateHUD(); save(); renderWardrobe(); draw(); }
+  function equipDone() { updateHUD(); save(); renderWardrobe(); paintWardrobePreview(); draw(); }
   function colorBtn(hex, on) {
     return '<button class="opt ' + (on ? 'on' : '') + '" data-hex="' + hex + '"><span class="sw" style="background:' + hex + '"></span>' +
       (ownedColor(hex) ? '' : '<small class="coin-tag">🪙12</small>') + '</button>';
   }
   function renderWardrobe() {
+    paintWardrobePreview();
     checkTutorial('wardrobe');
     $('coinLbl').textContent = '🪙 ' + st.coins;
     const body = $('wardBody');
@@ -4213,12 +4923,48 @@ function renderRooms() {
 
   /* ============================ start screen ============================ */
   const avprev = $('avprev');
+  let musicalChairs = null;
+  function startMusicalChairs() {
+    if (musicalChairs) { toast('🪑 Sedie Musicali già attive!'); return; }
+    const seats = (room().furniture || []).filter(f => SITTABLE.has(f.e));
+    if (!seats.length) { toast('🪑 Servono sedie o divani nella stanza!'); return; }
+    musicalChairs = { end: performance.now() + 12000 };
+    roomParty = true;
+    toast('🪑 Sedie Musicali! Siediti su una sedia entro 12s!');
+    const check = setInterval(() => {
+      if (!musicalChairs) { clearInterval(check); return; }
+      if (player.sitting) {
+        clearInterval(check);
+        musicalChairs = null;
+        addCoins(5); spawnFx(player.x, player.y - 46, '🏆', 22);
+        toast('🪑 Sedie Musicali vinte! +5 🪙');
+        return;
+      }
+      if (performance.now() >= musicalChairs.end) {
+        clearInterval(check);
+        musicalChairs = null;
+        toast('🪑 Tempo scaduto! Riprova con :sedie');
+      }
+    }, 300);
+  }
+  function paintWardrobePreview() {
+    const cv = $('wardrobePrev');
+    if (!cv) return;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+    const GFX = window.MIRAGGIO_GFX;
+    if (GFX && GFX.ready && GFX.ready.chars && GFX.drawChar(c, cv.width / 2, cv.height - 12, st.outfit, 'idle', 0, 1, 1.35, 0)) return;
+    c.font = '44px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('🧑', cv.width / 2, cv.height / 2);
+  }
   function paintPreview() {
     const c = avprev.getContext('2d');
     const W = avprev.width, H = avprev.height;
     c.clearRect(0, 0, W, H);
     const o = st.outfit;
     const cx = W / 2, cy = H / 2 + 18, sc = 1.5;
+    const GFX = window.MIRAGGIO_GFX;
+    if (GFX && GFX.ready && GFX.ready.chars && GFX.drawChar(c, cx, cy + 32, o, 'idle', 0, 1, 1.45, 0)) return;
     c.save();
     c.translate(cx, cy);
     c.scale(sc, sc);
@@ -4343,10 +5089,34 @@ function renderRooms() {
     $('dbChat').onclick = () => { const was = composer.classList.contains('on'); closeAllSheets(); if (!was) { openComposer(); $('dbChat').classList.add('on'); } };
     $('dbEmotes').onclick = () => { const el = $('sEmotes'); const was = el.classList.contains('on'); closeAllSheets(); if (!was) { el.classList.add('on'); renderEmotes(); $('dbEmotes').classList.add('on'); } };
     $('dbWardrobe').onclick = () => { const el = $('sWardrobe'); const was = el.classList.contains('on'); closeAllSheets(); if (!was) { el.classList.add('on'); renderWardrobe(); $('dbWardrobe').classList.add('on'); } };
+    if ($('menuChip')) $('menuChip').onclick = () => {
+      const el = $('sHotelMenu');
+      const was = el.classList.contains('on');
+      closeAllSheets();
+      if (!was) el.classList.add('on');
+    };
+    if ($('storyChip')) $('storyChip').onclick = () => {
+      const el = $('sStory');
+      const was = el.classList.contains('on');
+      closeAllSheets();
+      if (!was) {
+        el.classList.add('on');
+        if (window.MIRAGGIO_STORY && window.MIRAGGIO_STORY.isReady()) {
+          window.MIRAGGIO_STORY.renderQuestLog($('storyQuestBody'));
+        }
+      }
+    };
     document.querySelectorAll('.sheetwrap').forEach(sw => sw.addEventListener('click', e => { if (e.target === sw) { sw.classList.remove('on'); closeAllSheets(); } }));
     document.querySelectorAll('[data-close]').forEach(x => x.onclick = () => { $(x.dataset.close).classList.remove('on'); document.querySelectorAll('.db').forEach(b => b.classList.remove('on')); });
     // chat
     $('chatSend').onclick = () => sendChat($('chatInput').value);
+    if ($('chatLogBtn')) $('chatLogBtn').onclick = () => $('chatLog').classList.toggle('on');
+    if ($('chatLogClose')) $('chatLogClose').onclick = () => $('chatLog').classList.remove('on');
+    if ($('hcClose')) $('hcClose').onclick = closeHabboCard;
+    if ($('nameChip')) {
+      $('nameChip').style.cursor = 'pointer';
+      $('nameChip').onclick = () => openHabboCard('player');
+    }
     $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat($('chatInput').value); });
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) resize(); });
@@ -4375,6 +5145,17 @@ function renderRooms() {
     normalize();
     wireExtras();
     wireExtra2();
+    if (window.MIRAGGIO_GFX) {
+      window.MIRAGGIO_GFX.init().then(() => { try { paintPreview(); } catch (e) {} });
+      window.MIRAGGIO_GFX.preloadPlates(['atrio', 'sala_giochi', 'piscina', 'discoteca', 'giardino', 'bar', 'terrazza', 'cucina', 'stanza_segreta', 'camera']);
+    }
+    if (window.MIRAGGIO_AUDIO) {
+      window.MIRAGGIO_AUDIO.setEnabled(st.sound !== false);
+      window.MIRAGGIO_AUDIO.setRoom(st.room || 'atrio');
+    }
+    if (window.MIRAGGIO_STORY) {
+      window.MIRAGGIO_STORY.attach(storyApi());
+    }
     // PWA: manifest + service worker (solo su https/localhost)
     try {
       const link = document.createElement('link');
@@ -4466,6 +5247,7 @@ if (lv === 5 && !f.trophy) {
      if (lv >= 3 && !f.arcs.talento) unlockArc(botId, 'talento');
      if (lv >= 4 && !f.arcs.relazioni) unlockArc(botId, 'relazioni');
      if (lv === 5 && !f.arcs.segreto) checkHotelSecret();
+     storyEvent('level', { bot: botId, level: lv });
      save();
    }
    function unlockArc(botId, arcType) {
@@ -4769,6 +5551,7 @@ if (tb) tb.innerHTML = st.items.length
     logDiary('🎮 ' + gname + (earned > 0 ? ' → +' + earned + ' 🪙' : ' → riprovaci!'));
     toast(msg || (earned > 0 ? ('🎉 +' + earned + ' 🪙') : 'Riprova: la fortuna gira!'));
     renderGamesUI();
+    storyEvent('minigame', { id, score: earned, won: earned > 0 });
     save();
   }
   const EMO_POOL = ['🍒', '🍋', '⭐', '🔔', '💎', '🍩', '🍉', '🐸'];
@@ -5510,7 +6293,7 @@ if ($('societyChip')) $('societyChip').onclick = () => { const el = $('sSociety'
   function productionTick() {
     const now = Date.now();
     let gained = 0;
-    (st.placed || []).forEach(p => {
+    [...(st.placed || []), ...(st.freePlaced || [])].forEach(p => {
       const item = D.furnitureShop.find(f => f.e === p.e);
       if (!item || !item.prod) return;
       if (!p.last) p.last = now;
@@ -5595,6 +6378,7 @@ if ($('societyChip')) $('societyChip').onclick = () => { const el = $('sSociety'
     st.shopItems = st.shopItems || [];
     st.shopItems.push(f.e);
     toast('🛒 Comprato: ' + f.name);
+    storyEvent('purchase', { type: 'furniture', item: f });
     logDiary('🛒 Comprato: ' + f.name + ' (' + cost + ' 🪙)');
     coinSound();
     updateHUD(); save(); renderShop();
@@ -5641,7 +6425,22 @@ if ($('societyChip')) $('societyChip').onclick = () => { const el = $('sSociety'
         h += '<div style="display:flex;align-items:center;gap:9px;background:#faf8ff;border:1px solid #e7e0ff;border-radius:12px;padding:7px 10px;margin-bottom:6px"><span style="font-size:20px">' + e + '</span><div style="flex:1;font-size:.8rem;color:#3a2a8f"><b>' + (meta ? meta.name : e) + '</b> ×' + cnt + '</div><button class="mini" data-put="' + e + '">▶ posiziona</button></div>';
       });
     } else h += '<div style="color:#8a7fb8;font-size:.82rem;margin-bottom:8px">Magazzino vuoto. Compra al 🛒 Negozio mobili.</div>';
+    h += '<div class="gtitle">Modalità & Tema Stanza</div>';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">';
+    h += '<button class="mini" id="toggleFreePlace" style="background:' + (freePlaceMode ? '#3ddc97;color:#053b20' : '') + '">' + (freePlaceMode ? '📍 Posiziona ovunque: ON' : '📍 Posiziona ovunque: OFF') + '</button>';
+    h += '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">';
+    Object.entries(ROOM_THEMES).forEach(([tid, th]) => {
+      const on = (st.roomTheme || 'classic') === tid;
+      h += '<button class="mini" data-rtheme="' + tid + '" style="' + (on ? 'border:2px solid #5b3bd6;background:#efe9ff' : '') + '">' + th.emoji + ' ' + th.name + '</button>';
+    });
+    h += '</div>';
     h += '<div class="gtitle">Nella tua camera</div>';
+    if (st.freePlaced && st.freePlaced.length) {
+      st.freePlaced.forEach((fp, fi) => {
+        const meta = D.furnitureShop.find(f => f.e === fp.e);
+        h += '<div style="display:flex;align-items:center;gap:6px;background:#eef8ff;border:1px solid #b8dcff;border-radius:12px;padding:7px 10px;margin-bottom:6px"><span style="font-size:20px">' + fp.e + '</span><div style="flex:1;font-size:.78rem;color:#144a7a">' + (meta ? meta.name : fp.e) + ' · libera · produce 🪙</div><button class="mini" data-rotfree="' + fi + '">🔄</button><button class="mini" data-rmfree="' + fi + '">riponi</button></div>';
+      });
+    }
     if (st.placed.length) {
       st.placed.forEach(p => {
         const meta = D.furnitureShop.find(f => f.e === p.e);
@@ -5651,6 +6450,11 @@ if ($('societyChip')) $('societyChip').onclick = () => { const el = $('sSociety'
     b.innerHTML = h;
     b.querySelectorAll('[data-put]').forEach(btn => btn.onclick = () => { const e = btn.dataset.put; const i = st.shopItems.indexOf(e); if (i >= 0) { st.shopItems.splice(i, 1); const slot = firstFreeSlot(); if (slot < 0) { st.shopItems.push(e); toast('Camera piena'); return; } st.placed.push({ e, slot, last: Date.now() }); toast('Posizionato ' + e); save(); renderStash(); } });
     b.querySelectorAll('[data-rm]').forEach(btn => btn.onclick = () => removePlaced(parseInt(btn.dataset.rm, 10)));
+    b.querySelectorAll('[data-rotfree]').forEach(btn => btn.onclick = () => { const fp = st.freePlaced[parseInt(btn.dataset.rotfree, 10)]; if (fp) { fp.rot = fp.rot ? 0 : 1; save(); toast('🔄 Ruotato!'); } });
+    b.querySelectorAll('[data-rmfree]').forEach(btn => btn.onclick = () => { const idx = parseInt(btn.dataset.rmfree, 10); const fp = st.freePlaced.splice(idx, 1)[0]; if (fp) { st.shopItems.push(fp.e); save(); renderStash(); } });
+    const fpBtn = $('toggleFreePlace');
+    if (fpBtn) fpBtn.onclick = () => { freePlaceMode = !freePlaceMode; renderStash(); toast(freePlaceMode ? '📍 Tocca una tile nella camera per posizionare!' : '📍 Modalità slot'); };
+    b.querySelectorAll('[data-rtheme]').forEach(btn => btn.onclick = () => { st.roomTheme = btn.dataset.rtheme; save(); renderStash(); toast('🎨 Tema: ' + ROOM_THEMES[st.roomTheme].name); });
   }
   function drawCameraExtras() {
     const r = room();
@@ -5686,6 +6490,20 @@ if ($('societyChip')) $('societyChip').onclick = () => { const el = $('sSociety'
         }
       });
     } else {
+      const GFX = window.MIRAGGIO_GFX;
+      st.freePlaced = st.freePlaced || [];
+      st.freePlaced.forEach(fp => {
+        ctx.fillStyle = 'rgba(60,20,100,.12)';
+        ctx.beginPath(); ctx.ellipse(fp.x, fp.y + 12, 14, 4.5, 0, 0, TAU); ctx.fill();
+        ctx.save();
+        if (fp.rot) { ctx.translate(fp.x, fp.y); ctx.scale(-1, 1); ctx.translate(-fp.x, -fp.y); }
+        if (!(GFX && GFX.hasProp(fp.e) && GFX.drawProp(ctx, { e: fp.e, x: fp.x, y: fp.y, s: 44 }, now))) {
+          ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(fp.e, fp.x, fp.y);
+        }
+        ctx.restore();
+      });
       st.placed = st.placed || [];
       (r.slots || []).forEach((sp, si) => {
         const placed = st.placed.find(p => p.slot === si);
@@ -5918,7 +6736,7 @@ if ($('societyChip')) $('societyChip').onclick = () => { const el = $('sSociety'
 
   /* ============ WIRING EXTRA 2 ============ */
   function wireExtra2() {
-    $('soundBtn').onclick = () => { st.sound = st.sound === false ? true : false; save(); updateHUD(); toast(st.sound === false ? '🔇 Suoni disattivati' : '🔊 Suoni attivi'); };
+    $('soundBtn').onclick = () => { st.sound = st.sound === false ? true : false; if (window.MIRAGGIO_AUDIO) { window.MIRAGGIO_AUDIO.setEnabled(st.sound !== false); window.MIRAGGIO_AUDIO.unlock(); } save(); updateHUD(); toast(st.sound === false ? '🔇 Suoni disattivati' : '🔊 Suoni attivi'); };
     $('shopChip').onclick = () => { const el = $('sShop'); const was = el.classList.contains('on'); closeAllSheets(); if (!was) { el.classList.add('on'); renderShop(); } };
     $('stashChip').onclick = () => { const el = $('sStash'); const was = el.classList.contains('on'); closeAllSheets(); if (!was) { el.classList.add('on'); renderStash(); } };
     $('diaryCopy').onclick = () => { const t = (st.log || []).join('\n'); if (!t) return toast('Diario ancora vuoto'); copyText(t); };

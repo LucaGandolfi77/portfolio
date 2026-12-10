@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "sinibbio";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["sinibbio-pwa-v2"];
@@ -13,15 +13,6 @@ const __VERSIONED_LEGACY_PREFIXES = ["sinibbio-pwa-"];
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './index.html',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './assets/keyart.webp',
-  './assets/sinibbio.webp',
-  './assets/reale.webp',
-  './assets/patagarro.webp',
-  './assets/street-wide.webp',
-  './assets/street-tall.webp',
-  './assets/token.webp',
   '../../top_buttons.js',
   '../_kit/a11y.css',
   '../_kit/storage.js',

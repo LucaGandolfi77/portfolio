@@ -32,7 +32,14 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
+      if (response) return response;
+      return fetch(event.request).then((netRes) => {
+        if (netRes && netRes.status === 200 && url.pathname.includes("/assets/3d/")) {
+          const copy = netRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return netRes;
+      });
     })
   );
 });

@@ -28,6 +28,8 @@ const economy = {
     if (skillBonusCount('economista', participants) > 0){ c *= 0.92; if (reason) reason += ' + '; reason += 'Economista'; }
     if (activity.home && (activity.id === 'pizza' || activity.id === 'cena' || activity.id === 'grigliata')){
       if (skillBonusCount('chef', participants) > 0){ c *= 0.8; if (reason) reason += ' + '; reason += 'Chef'; }
+      const spFood = typeof sponsorBonus === 'function' ? sponsorBonus('foodDiscount') : 0;
+      if (spFood > 0){ c *= (1 - spFood); if (reason) reason += ' + '; reason += 'Sponsor'; }
     }
     if (activity.travel){
       if (skillBonusCount('gps_umano', participants) > 0){ c *= 0.75; if (reason) reason += ' + '; reason += 'GPS Umano'; }
@@ -113,7 +115,68 @@ const economy = {
     houseEntry.ownedRooms[roomId] = (ownedRoom(houseEntry, roomId) || 0) + 1;
     audio.buy();
     toast(`🛠️ ${getUpgrade(roomId).icon} Ora: "${next.label}"!`);
+    if (typeof R3D !== 'undefined' && R3D.celebrate) R3D.celebrate(0.8);
     autosave();
     return { ok:true };
+  },
+
+  switchHouse(idx){
+    if (idx < 0 || idx >= G.houses.length) return { ok:false };
+    G.mainHouse = idx;
+    const def = currentHouse();
+    toast(`🏠 Ora sei nella ${def ? def.name : 'casa'}!`);
+    audio.click();
+    autosave();
+    return { ok:true };
+  },
+
+  buyOrApplyTheme(themeId){
+    if (typeof THEME_ITEMS === 'undefined') return { ok:false, msg:'Tema non trovato.' };
+    const th = THEME_ITEMS.find(t => t.id === themeId);
+    if (!th) return { ok:false, msg:'Tema non trovato.' };
+    if (!Array.isArray(G.unlockedThemes)) G.unlockedThemes = ['pastello'];
+    if (G.unlockedThemes.indexOf(themeId) === -1){
+      if (G.money < th.price) return { ok:false, msg:`Servono €${fmt(th.price)}.` };
+      G.money -= th.price;
+      G.unlockedThemes.push(themeId);
+      audio.buy();
+      toast(`🎨 Nuovo stile sbloccato: ${th.name}!`);
+    } else {
+      audio.click();
+      toast(`🎨 Stile applicato: ${th.name}!`);
+    }
+    G.roomTheme = themeId;
+    if (typeof R3D !== 'undefined' && R3D.refreshTheme) R3D.refreshTheme();
+    autosave();
+    return { ok:true };
+  },
+
+  signSponsor(sponsorId){
+    if (typeof SPONSORS === 'undefined') return { ok:false, msg:'Sponsor non trovato.' };
+    const sp = SPONSORS.find(s => s.id === sponsorId);
+    if (!sp) return { ok:false, msg:'Sponsor non trovato.' };
+    if (hasSponsor(sponsorId)) return { ok:false, msg:'Già attivo!' };
+    if (G.rep < sp.repReq) return { ok:false, msg:`Servono ${sp.repReq} ⭐ reputazione.` };
+    G.sponsors.push(sponsorId);
+    audio.fanfare();
+    toast(`🤝 Contratto firmato con ${sp.name}! (+€${sp.dailyIncome}/giorno)`);
+    if (typeof R3D !== 'undefined' && R3D.celebrate) R3D.celebrate(1.1);
+    checkMissions();
+    autosave();
+    return { ok:true };
+  },
+
+  paySponsors(){
+    if (typeof SPONSORS === 'undefined' || !Array.isArray(G.sponsors)) return 0;
+    let total = 0;
+    for (const id of G.sponsors){
+      const sp = SPONSORS.find(s => s.id === id);
+      if (sp){ total += sp.dailyIncome; }
+    }
+    if (total > 0){
+      G.money += total;
+      G.stats.moneyEarned += total;
+    }
+    return total;
   }
 };

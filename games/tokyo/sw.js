@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "tokyo";
-const __VERSIONED_APP_VERSION = "0.2.0";
+const __VERSIONED_APP_VERSION = "0.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["tokyo-v1"];
@@ -12,10 +12,7 @@ const __VERSIONED_LEGACY_PREFIXES = ["tokyo-"];
 // (lucagandolfi77.github.io) and their caches must not be touched.
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS=['./', './index.html', './styles.css', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png', './icons/icon.svg',
-  './js/app.mjs', './js/rules.mjs',
-  // linked by the version banner that the site build adds
-  '../../assets/css/version-badges.css'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png', './icons/icon.svg', './js/config.js', './js/game.js', './js/main.js', '../../top_buttons.js', '../_kit/arcade.css', '../_kit/core.js', '../_kit/storage.js', '../_kit/i18n.js', '../_kit/audio.js', '../_kit/fx.js', '../_kit/pwa.js', '../_kit/progression.js', '../_kit/arcade.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x !== CACHE && x.replace(/-[^-]*$/, '') === CACHE.replace(/-[^-]*$/, '')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;

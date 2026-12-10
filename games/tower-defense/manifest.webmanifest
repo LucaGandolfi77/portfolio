@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Tower Defense — Luca Gandolfi",
   "short_name": "Tower Defense",
-  "description": "Nove modalità, tra cui Pharma con torri-farmaco e patogeni di fantasia. Un tower defense installabile e completamente offline.",
+  "description": "Cinque modalità, sette torri, nemici sempre più pericolosi. Un tower defense installabile e completamente offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

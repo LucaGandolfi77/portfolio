@@ -2,7 +2,7 @@
   "id": "grimm-cenere-e-briciole",
   "name": "GRIMM: Cenere e Briciole",
   "type": "game",
-  "version": "0.1.0",
-  "status": "alpha",
-  "releaseDate": "2026-12-06"
+  "version": "1.0.0",
+  "status": "release",
+  "releaseDate": "2026-12-08"
 }

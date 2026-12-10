@@ -2,7 +2,7 @@
   "id": "./",
   "name": "MIRA — One camera, every lens",
   "short_name": "MIRA",
-  "description": "A private camera with 3D props, expression effects, scenes, colour filters and hand lenses; models download only when an effect needs them.",
+  "description": "Stack face lenses, Air Draw hand tracking, WebGL art looks, on-device style scans and a mouth-controlled mini-game on one private camera.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

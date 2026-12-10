@@ -4,11 +4,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Added
-
-### Changed
-
-### Fixed
+- Modalità grafiche **2.5D Diorama** e **3D Profonda** in Three.js con 18 modelli `.glb` esportati da Blender e animazioni NLA (`THREE.AnimationMixer`), oltre alla **2D Classica** selezionabile con `V`.
+- Lock-on (`Tab` / click medio), Riposte critico dopo deflessione, 3 armi sbloccabili (`Accetta di Cenere`, `Forbici della Sarta`, `Campana di Ferro`) e 3 Reliquie.
+- Secondo bioma **La Fornace della Strega** con nemici **Spirito della Brace**, bracieri, bocche di brace, scorciatoia sbloccabile e Boss **La Strega del Forno** a due fasi.
+- NPC **Il Taglialegna Cieco** con missione e negozio consumabili (`Polvere di Brace [1]`, `Pietra d'Esca [2]`).
+- Esplorazione: 2 **Schegge di Miele** (fino a 5 fiale), casse distruttibili, rovi rallentanti e 3 finali alternativi.
+- Musica procedurale adattiva Web Audio, supporto Gamepad, Bestiario, Bussola delle briciole, Minimappa (`M`), Impostazioni (volumi, qualità 3D, IT/EN), 6 Imprese, 3 slot salvataggio, New Game+ e Boss Rush.
 
 ## [0.1.0] - 2026-12-06
 

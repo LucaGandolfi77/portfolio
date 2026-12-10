@@ -15,7 +15,16 @@ const ASSETS = [
   '../../projects/_shared/shell.css', '../../projects/_shared/shell.js',
   './css/app.css',
   './js/config.js', './js/i18n.js', './js/storage.js', './js/glass.js', './js/ui.js', './js/main.js',
-  './js/engine/core.js', './js/engine/physics.js', './js/engine/tables.js', './js/engine/scoring.js'
+  './js/engine/core.js', './js/engine/physics.js', './js/engine/tables.js', './js/engine/scoring.js',
+  './assets/ball_chrome.png', './assets/ball_gold.png', './assets/ball_plasma.png', './assets/ball_emerald.png',
+  './assets/bumper_neon.png', './assets/bumper_gold.png', './assets/bumper_magma.png', './assets/bumper_sakura.png',
+  './assets/bumper_cyber.png', './assets/bumper_ice.png',
+  './assets/flipper_3d.png', './assets/star_3d.png', './assets/portal_3d.png',
+  './assets/cannon_3d.png', './assets/vortex_3d.png', './assets/boss_3d.png',
+  './assets/board_space.webp', './assets/board_rome.webp', './assets/board_egypt.webp',
+  './assets/board_vikings.webp', './assets/board_nautilus.webp', './assets/board_gothic.webp',
+  './assets/board_cinema.webp', './assets/board_jungle.webp', './assets/board_cyber.webp',
+  './assets/board_olympus.webp'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

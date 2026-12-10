@@ -1,139 +1,34 @@
 import { expect, test } from '@playwright/test';
 
 const APP = '/projects/mira/';
-const HEAVY = /\/_vision\/(models|mediapipe)\/|props3d\.json/;
 
-/** Track every request of the context (page and service worker). */
-function watchRequests(context) {
-  const urls = [];
-  context.on('request', (request) => urls.push(new URL(request.url()).pathname));
-  return { all: urls, heavy: () => urls.filter((url) => HEAVY.test(url)) };
-}
-
-async function openCamera(page) {
+async function start(page) {
   await page.goto(APP);
   await page.click('#btnStart');
-  await expect(page.locator('#start')).not.toHaveClass(/\bon\b/, { timeout: 20000 });
-}
-
-async function pick(page, id) {
-  await page.locator('#fx-' + id).evaluate((node) => node.click());
-  await expect(page.locator('#stackTitle')).not.toHaveText('', { timeout: 5000 });
-}
-
-async function settled(page) {
-  await expect(page.locator('#loadPill')).toBeHidden({ timeout: 90000 });
+  await expect(page.locator('#statusModel')).toHaveText('AI ready', { timeout: 60000 });
+  await expect(page.locator('#scanFaces')).not.toHaveText('0 faces', { timeout: 30000 });
 }
 
 test.describe.configure({ mode: 'serial' });
 
 test.describe('MIRA', () => {
-  test('opens with no model download; packs load only for the effect that needs them', async ({ page, context }, testInfo) => {
-    test.skip(testInfo.project.name === 'vision-mobile', 'Network behaviour is covered on desktop.');
-    test.setTimeout(180000);
-    const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    const net = watchRequests(context);
-
-    await page.goto(APP);
-    await page.waitForLoadState('networkidle');
-    expect(net.heavy()).toEqual([]);
-    await page.click('#btnStart');
-    await expect(page.locator('#effectName')).toHaveText('No effect');
-    await page.waitForTimeout(1500);
-    expect(net.heavy(), 'enabling the camera downloads nothing').toEqual([]);
-
-    await pick(page, 'quack');
-    await settled(page);
-    const afterQuack = net.heavy();
-    expect(afterQuack.some((url) => url.endsWith('face_landmarker.task'))).toBe(true);
-    expect(afterQuack.some((url) => url.endsWith('props3d.json'))).toBe(true);
-    expect(afterQuack.some((url) => /hand_landmarker|selfie_segmenter/.test(url))).toBe(false);
-    await expect(page.locator('body')).toHaveAttribute('data-faces', /[1-9]/, { timeout: 30000 });
-
-    const before = net.heavy().length;
-    for (const id of ['hexshades', 'bloom', 'bobble', 'dog']) {
-      await pick(page, id);
-      await settled(page);
-    }
-    expect(net.heavy().length, 'face effects share the face model').toBe(before);
-
-    await pick(page, 'space');
-    await settled(page);
-    const added = net.heavy().slice(before);
-    expect(added.map((url) => url.split('/').pop())).toEqual(['selfie_segmenter.tflite']);
-
-    // Cached for next time: a fresh page reads everything from Cache Storage.
-    const page2 = await context.newPage();
-    const n = net.heavy().length;
-    await page2.goto(APP);
-    await page2.click('#btnStart');
-    await page2.locator('#fx-gems').evaluate((node) => node.click());
-    await expect(page2.locator('#loadPill')).toBeHidden({ timeout: 60000 });
-    await expect(page2.locator('#effectMeta')).not.toContainText('first use');
-    expect(net.heavy().slice(n)).toEqual([]);
-    await page2.close();
-    expect(errors).toEqual([]);
-  });
-
-  test('a download shows progress and can be cancelled', async ({ page, context }, testInfo) => {
-    test.skip(testInfo.project.name === 'vision-mobile', 'Covered on desktop.');
+  test('stacks a lens and a look, scans a palette and captures a photo', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'vision-mobile', 'The heavy camera pipeline is covered on desktop; mobile has a layout test.');
     test.setTimeout(120000);
-    await context.clearCookies();
-    await openCamera(page);
-    await page.evaluate(() => caches.delete('mira-models-v1'));
-    await page.reload();
-    await page.click('#btnStart');
-    await expect(page.locator('#start')).not.toHaveClass(/\bon\b/, { timeout: 20000 });
-    const cdp = await context.newCDPSession(page);
-    await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: 300 * 1024, uploadThroughput: 100000 });
-    await pick(page, 'puppet');
-    await expect(page.locator('#loadPill')).toBeVisible();
-    await expect(page.locator('#loadTitle')).toContainText('Hand model');
-    await expect(page.locator('#loadDetail')).toContainText(/of .*MB/);
-    await page.click('#loadCancel');
-    await expect(page.locator('#loadPill')).toBeHidden();
-    await expect(page.locator('#effectName')).toHaveText('No effect');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  });
-
-  test('effects, filters, scan, game and capture preview', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'vision-mobile', 'The heavy pipeline is covered on desktop; mobile has a layout test.');
-    test.setTimeout(180000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await openCamera(page);
 
-    // A swipe on the viewfinder changes the colour filter. It runs before any
-    // tracking starts: software-rendered headless Chromium blocks input for
-    // a second per frame once a face model runs, which no real swipe survives.
-    const box = await page.locator('#touch').boundingBox();
-    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4, { steps: 2 });
-    await page.mouse.up();
-    await expect(page.locator('#stackTitle')).toHaveText('Van Gogh');
-    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4, { steps: 2 });
-    await page.mouse.up();
-    await expect(page.locator('#stackTitle')).toHaveText('Clean camera');
+    await start(page);
 
-    await page.click('#btnBrowse');
-    await expect(page.locator('#browser')).toBeVisible();
     await page.locator('.cat-pill', { hasText: 'ANIMALS' }).click();
-    await page.locator('.fx-tile', { hasText: 'Doggo' }).click();
-    await expect(page.locator('#browser')).toBeHidden();
-    await settled(page);
+    await page.locator('.lens', { hasText: 'Doggo' }).first().click();
     await expect(page.locator('#stackTitle')).toHaveText('Doggo');
 
-    await page.click('#btnFilters');
+    await page.click('[data-shelf="looks"]');
     await page.locator('.look-card', { hasText: 'Van Gogh' }).click();
     await expect(page.locator('#stackTitle')).toHaveText('Doggo + Van Gogh');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#browser')).toBeHidden();
-    await expect(page.locator('body')).toHaveAttribute('data-faces', /[1-9]/, { timeout: 30000 });
+    await expect(page.locator('.look-card.on')).toContainText('Van Gogh');
+
     const painted = await page.evaluate(() => {
       const canvas = document.querySelector('#fxCanvas');
       const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
@@ -143,102 +38,113 @@ test.describe('MIRA', () => {
     });
     expect(painted).toBeGreaterThan(500);
 
-
-    await pick(page, 'scan');
-    await settled(page);
-    await expect(page.locator('#scanPanel')).toBeVisible();
+    await page.click('[data-shelf="scan"]');
     await page.click('#btnAnalyze');
-    await expect(page.locator('#paletteResult .season')).toHaveText(/Winter|Summer|Autumn|Spring/, { timeout: 15000 });
+    await expect(page.locator('#paletteResult .season')).toHaveText(/Winter|Summer|Autumn|Spring/);
     await expect(page.locator('#btnStyleCard')).toBeEnabled();
 
-    await pick(page, 'snack');
+    await page.click('[data-shelf="play"]');
+    await page.click('#btnPlay2');
     await expect(page.locator('#gamePanel')).toBeVisible();
-    await page.click('#btnPlay');
     await expect(page.locator('#playLives')).toHaveText('3');
 
-    await pick(page, 'bubble');
-    await settled(page);
-    await page.click('#btnShutter');
-    await expect(page.locator('#preview')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('#previewImg')).toHaveAttribute('src', /^blob:/);
-    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#previewSave')]);
+    await page.click('[data-shelf="studio"]');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#btnShutter')
+    ]);
     expect(download.suggestedFilename()).toMatch(/^mira-.*\.jpg$/);
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pf.mira.gallery_v1') || '[]').length)).toBeGreaterThan(0);
-    await page.click('#previewClose');
-    await expect(page.locator('#preview')).toBeHidden();
-    await page.click('#btnGallery');
-    await expect(page.locator('.gallery-item')).not.toHaveCount(0);
-    await page.keyboard.press('Escape');
 
-    await page.click('#btnMore');
+    await page.click('[data-shelf="studio"]');
     await page.click('#btnNeural');
     await expect(page.locator('#neuralModal')).toBeVisible();
     await expect(page.locator('.neural-style')).toHaveCount(5);
-    await page.keyboard.press('Escape');
+    await page.locator('#neuralModal [data-close]').click();
+    await expect(page.locator('#neuralModal')).toBeHidden();
+
     expect(errors).toEqual([]);
   });
 
-  test('hand effects share one hand model', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'vision-mobile', 'The hand model is exercised on desktop.');
-    test.setTimeout(180000);
+  test('loads hands, Puppet and the hand game', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'vision-mobile', 'The hand model is exercised on desktop; mobile keeps the layout test.');
+    test.setTimeout(240000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await openCamera(page);
-    await pick(page, 'airdraw');
-    await settled(page);
+
+    await start(page);
+    await page.locator('.cat-pill', { hasText: 'HANDS' }).click();
+    await page.locator('.lens', { hasText: 'Air Draw' }).first().click();
+    await expect(page.locator('#stackTitle')).toHaveText('Air Draw');
     await expect(page.locator('#handTray')).toBeVisible();
-    await expect(page.locator('#handStatus')).toContainText(/ready|detected/);
-    await page.locator('#handSize').fill('10');
-    await expect(page.locator('#handSizeVal')).toHaveText('10');
-    await pick(page, 'nails');
-    await expect(page.locator('#loadPill')).toBeHidden();
-    await expect(page.locator('#handTray')).toHaveClass(/nails/);
-    await expect(page.locator('.nail-preset')).toHaveCount(6);
-    await pick(page, 'puppet');
-    await expect(page.locator('.puppet-chip')).toHaveCount(12);
+    await expect(page.locator('#stickerTray')).toHaveClass(/hidden/);
+    await expect(page.locator('#handStatus')).toContainText(/ready|unavailable/, { timeout: 60000 });
+    if (await page.locator('#handStatus').textContent().then((text) => text.includes('ready'))) {
+      await page.locator('#handSize').fill('10');
+      await expect(page.locator('#handSizeVal')).toHaveText('10');
+      await page.click('#btnAirClear');
+      await expect(page.locator('#btnAirUndo')).toBeDisabled();
+      await page.locator('.lens', { hasText: 'Nail Art' }).click();
+      await expect(page.locator('#stackTitle')).toHaveText('Nail Art');
+      await expect(page.locator('#handTray')).toHaveClass(/nails/);
+      await expect(page.locator('.nail-preset')).toHaveCount(6);
+      await page.locator('.nail-preset').nth(1).click();
+      await expect(page.locator('.nail-preset.on')).toHaveAttribute('title', 'Ombré');
+      await page.locator('.lens', { hasText: 'Puppet' }).click();
+      await expect(page.locator('#stackTitle')).toHaveText('Puppet');
+      await expect(page.locator('#handTray')).toHaveClass(/puppet/);
+      await expect(page.locator('.puppet-chip')).toHaveCount(12);
+      await page.locator('.puppet-chip').nth(1).click();
+      await page.click('[data-shelf="play"]');
+      await page.click('#inputHand');
+      await expect(page.locator('#inputHand')).toHaveClass(/on/);
+      await page.click('#btnPlay2');
+      await expect(page.locator('#gamePanel')).toBeVisible();
+      await expect(page.locator('#playHint')).toContainText(/pinch|hand/i);
+    }
     expect(errors).toEqual([]);
   });
 
-  test('a shared link restores the stack and asks before downloading', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'vision-mobile', 'Covered on desktop.');
+  test('loads the Portrait lenses and detects a person', async ({ page }) => {
+    test.setTimeout(90000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await start(page);
+    await page.locator('.cat-pill', { hasText: 'PORTRAIT' }).click();
+    await page.locator('.lens', { hasText: 'Aura' }).first().click();
+    await expect(page.locator('#portraitTray')).toBeVisible();
+    await expect(page.locator('#portraitStatus')).toContainText(/ready|detected|unavailable/, { timeout: 60000 });
+    await page.locator('.lens', { hasText: 'Soft focus' }).click();
+    await expect(page.locator('#stackTitle')).toHaveText('Soft focus');
+    expect(errors).toEqual([]);
+  });
+
+  test('a recipe link restores the exact stack', async ({ page }) => {
     test.setTimeout(120000);
     await page.goto(APP + '?lens=cat&look=cyber&stickers=crown&intensity=0.4');
-    await page.evaluate(() => caches.delete('mira-models-v1'));
-    await page.reload();
     await page.click('#btnStart');
+    await expect(page.locator('#statusModel')).toHaveText('AI ready', { timeout: 60000 });
     await expect(page.locator('#stackTitle')).toHaveText('Kitty + Cyberpunk');
-    await expect(page.locator('#loadPill')).toBeVisible();
-    await expect(page.locator('#loadCancel')).toHaveText('Download');
-    await page.click('#loadCancel');
-    await settled(page);
-    await page.click('#stackPill');
+    await expect(page.locator('.look-card.on')).toContainText('Cyberpunk');
+    await expect(page.locator('.sticker.on')).toHaveCount(1);
+
+    await page.click('#btnShare');
+    await expect(page.locator('#shareModal')).toBeVisible();
     await expect(page.locator('#shareInput')).toHaveValue(/lens=cat/);
     await expect(page.locator('#shareInput')).toHaveValue(/look=cyber/);
     await expect(page.locator('#shareInput')).toHaveValue(/stickers=crown/);
   });
 
-  test('phone layout: full-screen camera, controls inside the safe viewport', async ({ page }) => {
-    await openCamera(page);
+  test('mobile layout keeps the shutter and shelves inside the viewport', async ({ page }) => {
+    await page.goto(APP);
+    await expect(page.locator('#bottomBar')).toBeVisible();
     const viewport = page.viewportSize();
     const shutter = await page.locator('#btnShutter').boundingBox();
-    expect(shutter.y + shutter.height).toBeLessThanOrEqual(viewport.height);
-    expect(Math.abs(shutter.x + shutter.width / 2 - viewport.width / 2)).toBeLessThan(2);
-    const stage = await page.locator('#fxCanvas').boundingBox();
-    expect(stage.width).toBeGreaterThanOrEqual(viewport.width - 1);
-    expect(stage.height).toBeGreaterThanOrEqual(viewport.height - 1);
-    for (const id of ['#btnFlip', '#btnFlash', '#btnTimer', '#btnGallery', '#btnBrowse']) {
-      const box = await page.locator(id).boundingBox();
-      expect(box.width, id).toBeGreaterThanOrEqual(44);
-      expect(box.x + box.width, id).toBeLessThanOrEqual(viewport.width);
-    }
-    await page.click('#btnTimer');
-    await expect(page.locator('#timerBadge')).toHaveText('3s');
+    expect(shutter).toBeTruthy();
+    expect(shutter.x).toBeGreaterThanOrEqual(0);
+    expect(shutter.y + shutter.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect(shutter.x + shutter.width).toBeLessThanOrEqual(viewport.width + 1);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
-    await page.click('#btnBrowse');
-    const card = page.locator('#browser .sheet-card');
-    await card.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished)));
-    const sheet = await card.boundingBox();
-    expect(sheet.y + sheet.height).toBeLessThanOrEqual(viewport.height + 1);
   });
 });

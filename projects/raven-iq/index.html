@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Raven's Progressive Matrices — Fluid IQ Assessment</title>
+  <meta name="description" content="Offline Progressive Web App for Raven's Progressive Matrices fluid intelligence assessment: 36 progressive 3x3 visual reasoning matrices, IQ score with 95% confidence interval, bell curve, cognitive domain profile, and procedural practice.">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Raven IQ">
+  <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/raven-iq/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" id="brand-home" aria-label="Raven Progressive Matrices Home">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Raven Matrices</span>
+          <span class="brand-sub">Fluid IQ · Offline PWA</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <a class="chip-btn" href="../../projects.html" aria-label="Back to Portfolio Projects">← Projects</a>
+        <button class="chip-btn accent hidden" id="btn-install" type="button">Install App</button>
+        <button class="chip-btn" id="btn-theme" type="button" aria-label="Toggle light or dark theme">Light Mode</button>
+      </div>
+    </header>
+
+    <!-- ==================== HOME VIEW ==================== -->
+    <main id="view-home">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Non-Verbal Psychometric Assessment</p>
+          <h1>Raven's Progressive Matrices</h1>
+          <p class="hero-lead">
+            Measure abstract fluid reasoning (<em>g<sub>f</sub></em>) across three progressively harder sets of 3×3 visual matrices. Every puzzle follows pure geometric and logical rules — completely language-free, colorblind-safe, and 100% offline.
+          </p>
+          <div class="hero-meta">
+            <span class="meta-pill">36 Progressive Matrices</span>
+            <span class="meta-pill">SD = 15 Norm Curve</span>
+            <span class="meta-pill">5 Cognitive Domains</span>
+            <span class="meta-pill">Unlimited Practice</span>
+          </div>
+        </div>
+        <div class="hero-preview" id="hero-preview" aria-label="Sample 3 by 3 Raven matrix preview"></div>
+      </section>
+
+      <section class="resume-banner hidden" id="resume-banner" aria-live="polite">
+        <div>
+          <strong id="resume-title">Unfinished Assessment Saved</strong>
+          <span id="resume-subtitle">Resume right where you left off.</span>
+        </div>
+        <div class="resume-actions">
+          <button class="btn btn-warm" id="btn-resume" type="button">Resume Session</button>
+          <button class="btn" id="btn-discard-session" type="button">Discard</button>
+        </div>
+      </section>
+
+      <section class="config-bar" aria-label="Assessment settings">
+        <div class="config-group">
+          <label class="config-label" for="age-group">Age Norm Reference:</label>
+          <select class="age-select" id="age-group">
+            <option value="under-18">Under 18</option>
+            <option value="18-29" selected>18 – 29 years</option>
+            <option value="30-44">30 – 44 years</option>
+            <option value="45-59">45 – 59 years</option>
+            <option value="60-plus">60+ years</option>
+          </select>
+        </div>
+        <span class="config-hint">Used only locally to calibrate age-adjusted standard scores (μ = 100, σ = 15).</span>
+      </section>
+
+      <section class="mode-grid" aria-label="Choose an assessment mode">
+        <article class="mode-card featured">
+          <span class="mode-tag">Recommended</span>
+          <h2>Standard Assessment</h2>
+          <p>The complete 3-set battery (Foundation, Relational, and Analytic Set Logic) for the narrowest 95% confidence interval and full domain profile.</p>
+          <div class="mode-specs">
+            <span>36 items</span>
+            <span>·</span>
+            <span>30 min</span>
+            <span>·</span>
+            <span>8 choices (A–H)</span>
+          </div>
+          <button class="btn btn-primary" data-start-mode="standard" type="button">Start Standard Test →</button>
+        </article>
+
+        <article class="mode-card">
+          <span class="mode-tag">Rapid</span>
+          <h2>Quick Screening</h2>
+          <p>A balanced stratified sample spanning all three difficulty sets and five reasoning rule families when you want a faster IQ estimate.</p>
+          <div class="mode-specs">
+            <span>18 items</span>
+            <span>·</span>
+            <span>15 min</span>
+            <span>·</span>
+            <span>8 choices (A–H)</span>
+          </div>
+          <button class="btn" data-start-mode="quick" type="button">Start Quick Screening →</button>
+        </article>
+
+        <article class="mode-card">
+          <span class="mode-tag">Untimed</span>
+          <h2>Practice &amp; Rule Explorer</h2>
+          <p>Fresh procedurally generated matrices with instant step-by-step rule explanations after every pick so you can master Latin squares, rotations, and XOR logic.</p>
+          <div class="mode-specs">
+            <span>12 fresh items</span>
+            <span>·</span>
+            <span>Untimed</span>
+            <span>·</span>
+            <span>Instant feedback</span>
+          </div>
+          <button class="btn" data-start-mode="practice" type="button">Launch Practice Mode →</button>
+        </article>
+      </section>
+
+      <section class="lower-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <h3>How Raven's Matrices Work</h3>
+          </div>
+          <ul class="rule-list">
+            <li><strong>Inspect Rows &amp; Columns:</strong> Each 3×3 grid obeys systematic visual laws horizontally, vertically, or both simultaneously.</li>
+            <li><strong>Five Core Rule Families:</strong> Pattern distribution (Latin squares), quantitative progression, spatial rotation, set-theoretic logic (OR / AND / XOR), and multi-rule synthesis.</li>
+            <li><strong>Keyboard Shortcuts:</strong> Press <code>A–H</code> or <code>1–8</code> to pick an option, <code>← / →</code> to navigate, and <code>F</code> to flag a matrix for review.</li>
+          </ul>
+          <p class="disclaimer">
+            Psychometric note: This PWA provides an educational, self-administered estimate of fluid intelligence inspired by Raven's Standard &amp; Advanced Progressive Matrices. It is not a substitute for a clinically proctored WAIS or Raven evaluation.
+          </p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h3>Local Assessment History</h3>
+            <button class="chip-btn hidden" id="btn-clear-history" type="button">Clear</button>
+          </div>
+          <div id="history-container"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- ==================== TEST VIEW ==================== -->
+    <section id="view-test" class="hidden" aria-label="Matrix assessment workspace">
+      <div class="test-header">
+        <div class="test-status">
+          <button class="chip-btn" id="btn-exit-test" type="button">← Home</button>
+          <span class="set-badge" id="test-set-badge">Set I · Foundation</span>
+          <span class="item-counter" id="test-counter">Item 1 / 36</span>
+        </div>
+        <div class="test-controls">
+          <span class="timer-pill" id="test-timer" aria-live="off">30:00</span>
+          <button class="chip-btn flag-btn" id="btn-flag" type="button" aria-pressed="false">⚑ Flag</button>
+        </div>
+      </div>
+
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="test-stage">
+        <div class="matrix-panel">
+          <div class="stage-label">
+            <span>3×3 Visual Matrix</span>
+            <span id="matrix-domain-hint">Find the missing tile (?)</span>
+          </div>
+          <div class="matrix-grid" id="matrix-grid" role="group" aria-label="3 by 3 visual reasoning matrix"></div>
+        </div>
+
+        <div class="options-panel">
+          <div class="stage-label">
+            <span>Select Missing Tile</span>
+            <span>Options A – H</span>
+          </div>
+          <div class="options-grid" id="options-grid" role="radiogroup" aria-label="Answer choices A through H"></div>
+          <div class="practice-feedback hidden" id="practice-feedback" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="test-footer">
+        <div class="nav-group">
+          <button class="btn" id="btn-prev" type="button">← Previous</button>
+          <button class="btn" id="btn-toggle-map" type="button" aria-expanded="false">Navigator</button>
+        </div>
+        <span class="kbd-hint">Keys: A–H / 1–8 select · ← / → move · F flag</span>
+        <div class="nav-group">
+          <button class="btn btn-primary" id="btn-next" type="button">Next →</button>
+          <button class="btn btn-warm" id="btn-finish" type="button">Submit Assessment</button>
+        </div>
+      </div>
+
+      <div class="qmap-drawer hidden" id="qmap-drawer">
+        <div class="stage-label">
+          <span>Question Navigator</span>
+          <span id="qmap-summary">0 of 36 answered</span>
+        </div>
+        <div class="qmap-grid" id="qmap-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== RESULTS VIEW ==================== -->
+    <section id="view-results" class="hidden" aria-label="Assessment results report">
+      <div class="results-hero">
+        <div class="iq-readout">
+          <span class="eyebrow">Estimated Fluid IQ (SD = 15)</span>
+          <div class="iq-number" id="res-iq">100</div>
+          <span class="band-pill" id="res-band">Average</span>
+          <p class="iq-summary" id="res-summary"></p>
+          <div class="stat-strip">
+            <div class="stat-box"><span>Percentile</span><strong id="res-percentile">—</strong></div>
+            <div class="stat-box"><span>95% Conf. Interval</span><strong id="res-ci">—</strong></div>
+            <div class="stat-box"><span>Raw Accuracy</span><strong id="res-raw">—</strong></div>
+            <div class="stat-box"><span>Elapsed / Avg</span><strong id="res-time">—</strong></div>
+          </div>
+        </div>
+        <div class="bell-card">
+          <div class="stage-label">
+            <span>Normal Population Curve</span>
+            <span id="res-zscore">z = 0.00</span>
+          </div>
+          <div id="res-bell-container"></div>
+        </div>
+      </div>
+
+      <div class="results-actions">
+        <button class="btn btn-primary" id="btn-download-png" type="button">Download Result Card (PNG)</button>
+        <button class="btn" id="btn-share-result" type="button">Share Report</button>
+        <button class="btn" id="btn-copy-summary" type="button">Copy Summary</button>
+        <button class="btn" id="btn-new-test" type="button">New Assessment</button>
+      </div>
+
+      <div class="analytics-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <h3>Cognitive Domain Profile</h3>
+          </div>
+          <div id="res-domains"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h3>Performance by Difficulty Set</h3>
+          </div>
+          <div class="set-cards" id="res-sets"></div>
+          <p class="disclaimer">
+            Estimates use difficulty-weighted scoring (IRT-inspired weighting) with age-group reference norms (<span id="res-age-norm">18 – 29 years</span>). For educational and personal insight only.
+          </p>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="review-controls">
+          <h3>Full Matrix Solution Review</h3>
+          <div class="filter-tabs" role="tablist" aria-label="Filter reviewed matrices">
+            <button class="tab-btn active" data-review-filter="all" type="button">All</button>
+            <button class="tab-btn" data-review-filter="wrong" type="button">Missed</button>
+            <button class="tab-btn" data-review-filter="correct" type="button">Correct</button>
+          </div>
+        </div>
+        <div class="review-strip" id="review-strip"></div>
+        <div class="review-detail" id="review-detail"></div>
+      </article>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

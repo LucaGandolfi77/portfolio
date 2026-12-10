@@ -51,5 +51,13 @@ const audio = {
     this.tone(1319, 0.3, 'square', 0.07, seq.length * 0.13);
   },
   happy(){ this.tone(523, 0.1, 'triangle', 0.08, 0, 784); this.tone(784, 0.16, 'triangle', 0.07, 0.1); },
-  success(){ this.tone(659, 0.12, 'square', 0.07); this.tone(880, 0.2, 'square', 0.07, 0.12); }
+  success(){ this.tone(659, 0.12, 'square', 0.07); this.tone(880, 0.2, 'square', 0.07, 0.12); },
+  squeak(){ this.tone(1280, 0.07, 'sine', 0.07, 0, 1780); this.tone(1520, 0.08, 'sine', 0.06, 0.08, 2050); },
+  combo(){ this.tone(587, 0.09, 'triangle', 0.08, 0); this.tone(880, 0.11, 'triangle', 0.08, 0.08); this.tone(1175, 0.18, 'triangle', 0.09, 0.16); },
+  fever(){
+    const notes = [523, 659, 784, 988, 1047, 1319];
+    notes.forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.09, i * 0.075));
+  },
+  pop(){ this.tone(420, 0.05, 'sine', 0.06, 0, 740); },
+  toggleMute(){ this.muted = !this.muted; return this.muted; }
 };

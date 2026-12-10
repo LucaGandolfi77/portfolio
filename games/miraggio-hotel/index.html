@@ -112,12 +112,46 @@
 
   /* compositore chat in alto (sotto la keyboard) */
   #composer{position:absolute;left:10px;right:10px;z-index:35;top:calc(env(safe-area-inset-top,0px) + 8px);
-    display:none;align-items:center;gap:8px;background:rgba(255,255,255,.97);border-radius:16px;padding:8px;
+    display:none;align-items:center;gap:6px;background:rgba(255,255,255,.97);border-radius:16px;padding:8px;
     box-shadow:0 10px 30px rgba(60,20,120,.35)}
   #composer.on{display:flex}
   #composer input{flex:1;border:none;outline:none;font:inherit;font-size:1rem;color:#2b1e5e;background:transparent;padding:6px 4px}
   #composer button{appearance:none;border:none;background:linear-gradient(135deg,#5b3bd6,#ff5d9e);color:#fff;border-radius:12px;
     width:44px;height:44px;font-size:19px;cursor:pointer;flex:none}
+  #composer button.sec{background:#efe9ff;color:#5b3bd6;font-size:16px}
+
+  /* Habbo Info Card (scheda ospite in basso a destra) */
+  #habboCard{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:45;width:min(280px,90vw);
+    background:rgba(36,24,78,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border:2px solid rgba(255,209,102,.65);border-radius:18px;padding:12px;color:#fff;
+    box-shadow:0 14px 36px rgba(10,4,30,.55);display:none;animation:hcIn .18s ease}
+  #habboCard.on{display:block}
+  @keyframes hcIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+  .hc-top{display:flex;gap:10px;align-items:center}
+  .hc-av{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.25);
+    display:grid;place-items:center;overflow:hidden;flex:none;font-size:28px}
+  .hc-av canvas{width:56px;height:56px}
+  .hc-name{font-weight:900;font-size:.98rem;color:#ffd166;line-height:1.15}
+  .hc-role{font-size:.72rem;opacity:.8}
+  .hc-motto{margin-top:8px;background:rgba(255,255,255,.1);border-radius:10px;padding:6px 9px;font-size:.76rem;font-style:italic;color:#f3ebff}
+  .hc-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:.72rem;font-weight:800;color:#d8ccff}
+  .hc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .hc-btn{flex:1;min-width:74px;min-height:36px;border:none;border-radius:10px;font:inherit;font-size:.74rem;font-weight:900;cursor:pointer;padding:6px 8px}
+  .hc-btn.pri{background:linear-gradient(135deg,#ffd166,#ff9f43);color:#3d2200}
+  .hc-btn.sec{background:rgba(255,255,255,.15);color:#fff}
+  .hc-close{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-weight:900;cursor:pointer}
+
+  /* Habbo Chat Log Drawer */
+  #chatLog{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:42;width:min(320px,88vw);max-height:44vh;
+    background:rgba(24,16,58,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1.5px solid rgba(255,255,255,.2);border-radius:16px;padding:10px;color:#fff;display:none;flex-direction:column;gap:6px;
+    box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  #chatLog.on{display:flex}
+  #chatLogList{overflow-y:auto;max-height:32vh;display:flex;flex-direction:column;gap:4px;font-size:.76rem}
+  .cl-item{background:rgba(255,255,255,.08);border-radius:8px;padding:4px 8px;line-height:1.3}
+  .cl-item b{color:#ffd166}
+  .cl-item.shout{border-left:3px solid #ff9f43;background:rgba(255,159,67,.16)}
+  .cl-item.whisper{border-left:3px solid #b06aff;font-style:italic;opacity:.9}
 
   /* notifiche */
   #toast{position:absolute;left:50%;transform:translateX(-50%) translateY(-8px);top:calc(env(safe-area-inset-top,0px) + 64px);z-index:60;
@@ -237,25 +271,39 @@ canvas#avprev{width:120px;height:150px}
   <span class="chip" id="nameChip">👤 —</span>
   <span class="chip" id="coinChip">🪙 <span class="coin" id="coins">0</span></span>
   <span class="chip" id="roomChip">🏨 —</span>
+  <button class="chip" id="storyChip" style="font-size:11px;background:rgba(255,209,102,.24);border-color:rgba(255,209,102,.48);color:#ffd166;cursor:pointer;display:none">📖 Storia</button>
   <span class="spacer"></span>
-  <span class="chip" id="badgeChip">🏅 —</span>
-  <span class="chip" id="titleChip" style="font-size:11px;background:rgba(184,134,11,.2);border-color:rgba(184,134,11,.4);color:#b8860b;cursor:pointer;display:none">👑 Titolo</span>
-  <button class="chip" id="photoChip" style="font-size:11px;background:rgba(255,93,158,.2);border-color:rgba(255,93,158,.4);color:#ff5d9e;cursor:pointer">📸 Foto</button>
-  <button class="chip" id="mysteryChip" style="font-size:11px;background:rgba(91,59,214,.2);border-color:rgba(91,59,214,.4);color:#5b3bd6;cursor:pointer;display:none">🔍 Mistero</button>
-  <button class="chip" id="seasonalChip" style="font-size:11px;background:rgba(255,209,102,.2);border-color:rgba(255,209,102,.4);color:#ffd166;cursor:pointer;display:none">🎆 Evento</button>
-  <button class="chip" id="builderChip" style="font-size:11px;background:rgba(91,59,214,.2);border-color:rgba(91,59,214,.4);color:#5b3bd6;cursor:pointer;display:none">🏗️ Builder</button>
-<button class="chip" id="societyChip" style="font-size:11px;background:rgba(155,89,182,.2);border-color:rgba(155,89,182,.4);color:#9b59b6;cursor:pointer;display:none">🗝️ Chiavi</button>
-    <button class="chip" id="npcChip" style="font-size:11px;background:rgba(255,215,0,.2);border-color:rgba(255,215,0,.4);color:#ffd166;cursor:pointer;display:none">📖 Storie</button>
-    <span class="chip" id="evChip" style="display:none">—</span>
-   <button class="chip" id="soundBtn" style="background:rgba(255,255,255,.14)">🔊</button>
-   <button class="chip" id="skipTutBtn" style="background:rgba(255,209,102,.2);border-color:rgba(255,209,102,.4);color:#ffd166;font-size:10px;display:none" onclick="skipTutorial()">🎓 Skip</button>
-   <button class="chip" id="shopChip" style="display:none">🛒 Negozio mobili</button>
-   <button class="chip" id="stashChip" style="display:none">📦 Magazzino</button>
-    <button class="chip" id="dimChip" style="font-size:11px;background:rgba(155,89,182,.2);border-color:rgba(155,89,182,.4);color:#9b59b6;cursor:pointer;display:none">🌀 Dimensioni</button>
-     <button class="chip" id="managerChip" style="font-size:11px;background:rgba(255,209,102,.2);border-color:rgba(255,209,102,.4);color:#ffd166;cursor:pointer;display:none">💰 Manager</button>
-     <button class="chip" id="breedChip" style="font-size:11px;background:rgba(255,209,102,.2);border-color:rgba(255,209,102,.4);color:#ffd166;cursor:pointer;display:none">🥚 Alleva</button>
-     <button class="chip" id="musicStudioChip" style="font-size:11px;background:rgba(91,59,214,.2);border-color:rgba(91,59,214,.4);color:#9b59b6;cursor:pointer;display:none">🎵 Studio</button>
-   </div>
+  <span class="chip" id="badgeChip" style="display:none">🏅 —</span>
+  <button class="chip" id="menuChip" style="font-size:11px;background:rgba(255,255,255,.18);cursor:pointer">🏨 Menu</button>
+  <button class="chip" id="soundBtn" style="background:rgba(255,255,255,.14)">🔊</button>
+  <button class="chip" id="skipTutBtn" style="background:rgba(255,209,102,.2);border-color:rgba(255,209,102,.4);color:#ffd166;font-size:10px;display:none" onclick="skipTutorial()">🎓 Skip</button>
+  <button class="chip" id="shopChip" style="display:none">🛒 Negozio</button>
+  <button class="chip" id="stashChip" style="display:none">📦 Magazzino</button>
+  <span class="chip" id="evChip" style="display:none">—</span>
+</div>
+
+<!-- Menu Hotel (raccoglie le funzioni extra senza affollare l'HUD) -->
+<div class="sheetwrap" id="sHotelMenu"><div class="sheet">
+  <div class="shead"><h3>🏨 Menu del Miraggio</h3><button class="x" data-close="sHotelMenu">✕</button></div>
+  <div id="hotelMenuGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0">
+    <button class="room" id="photoChip"><span class="re">📸</span><span><b>Photo Mode</b><small>Filtri & scatto</small></span></button>
+    <button class="room" id="fwChip"><span class="re">🎡</span><span><b>Ruota Fortuna</b><small>Giro giornaliero</small></span></button>
+    <button class="room" id="npcChip" style="display:none"><span class="re">📖</span><span><b>Storie NPC</b><small>Archi & segreti</small></span></button>
+    <button class="room" id="titleChip" style="display:none"><span class="re">👑</span><span><b>Titoli</b><small>Scegli titolo</small></span></button>
+    <button class="room" id="mysteryChip" style="display:none"><span class="re">🔍</span><span><b>Mistero</b><small>Indizi & casi</small></span></button>
+    <button class="room" id="seasonalChip" style="display:none"><span class="re">🎆</span><span><b>Evento</b><small>Stagionale</small></span></button>
+    <button class="room" id="builderChip" style="display:none"><span class="re">🏗️</span><span><b>Room Builder</b><small>Progetta stanza</small></span></button>
+    <button class="room" id="societyChip" style="display:none"><span class="re">🗝️</span><span><b>Società Segreta</b><small>Chiavi Oscure</small></span></button>
+    <button class="room" id="dimChip" style="display:none"><span class="re">🌀</span><span><b>Dimensioni</b><small>Portali</small></span></button>
+    <button class="room" id="managerChip" style="display:none"><span class="re">💰</span><span><b>Manager</b><small>Gestione hotel</small></span></button>
+    <button class="room" id="breedChip" style="display:none"><span class="re">🥚</span><span><b>Allevamento</b><small>Uova & ibridi</small></span></button>
+    <button class="room" id="musicStudioChip" style="display:none"><span class="re">🎵</span><span><b>Music Studio</b><small>Crea tracce</small></span></button>
+    <span class="room" id="scChip" style="cursor:default"><span class="re">⭐</span><span><b>Stelle</b><small>Hall of Fame</small></span></span>
+    <span class="room" id="pcChip" style="cursor:default"><span class="re">🐾</span><span><b>Pet</b><small>Compagni</small></span></span>
+    <span class="room" id="bcChip" style="cursor:default"><span class="re">📡</span><span><b>Live</b><small>Cross-tab chat</small></span></span>
+    <span class="room" id="fsChip" style="display:none;cursor:default"><span class="re">🎭</span><span><b>Fashion Show</b><small>Sfilata</small></span></span>
+  </div>
+</div></div>
 
 <!-- dock -->
 <div id="dock">
@@ -263,7 +311,7 @@ canvas#avprev{width:120px;height:150px}
     <button class="db on" id="dbRooms"><span class="ic">🗺️</span>Stanze</button>
     <button class="db" id="dbMissions"><span class="ic">📋</span>Missioni</button>
     <button class="db" id="dbStars"><span class="ic">⭐</span>Hall of Fame</button>
-    <button class="db" id="dbNest"><span class="ic">🏠</span>Nuida</button>
+    <button class="db" id="dbNest"><span class="ic">🏠</span>Nido</button>
     <button class="db" id="dbGames"><span class="ic">🎮</span>Giochi</button>
     <button class="db" id="dbEmotes"><span class="ic">😄</span>Emote</button>
     <button class="db" id="dbChat"><span class="ic">💬</span>Chat</button>
@@ -273,8 +321,34 @@ canvas#avprev{width:120px;height:150px}
 
 <!-- compositore chat (in alto, fuori dalla tastiera) -->
 <div id="composer">
-  <input id="chatInput" type="text" maxlength="90" autocomplete="off" placeholder="Scrivi qualcosa…" />
+  <button id="chatLogBtn" class="sec" aria-label="Cronologia chat" title="Cronologia chat (:help per comandi)">📜</button>
+  <input id="chatInput" type="text" maxlength="110" autocomplete="off" placeholder="Scrivi, !urla, @nome sussurra, o :help…" />
   <button id="chatSend" aria-label="Invia">➤</button>
+</div>
+
+<!-- Habbo Chat Log -->
+<div id="chatLog">
+  <div style="display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:.8rem;color:#ffd166">
+    <span>📜 Cronologia Chat</span>
+    <button id="chatLogClose" style="border:none;background:rgba(255,255,255,.15);color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:900">✕</button>
+  </div>
+  <div id="chatLogList"></div>
+  <div style="font-size:.66rem;opacity:.72">Comandi: :dance :wave :sit :laugh :angry :heart :jump :dice :moonwalk :drink · !urla · @nome</div>
+</div>
+
+<!-- Habbo Info Card -->
+<div id="habboCard">
+  <button class="hc-close" id="hcClose">✕</button>
+  <div class="hc-top">
+    <div class="hc-av" id="hcAv"></div>
+    <div>
+      <div class="hc-name" id="hcName">—</div>
+      <div class="hc-role" id="hcRole">—</div>
+    </div>
+  </div>
+  <div class="hc-motto" id="hcMotto">“—”</div>
+  <div class="hc-meta" id="hcMeta"></div>
+  <div class="hc-actions" id="hcActions"></div>
 </div>
 
 <!-- stanze -->
@@ -320,6 +394,7 @@ canvas#avprev{width:120px;height:150px}
 <!-- look -->
 <div class="sheetwrap" id="sWardrobe"><div class="sheet">
   <div class="shead"><h3>👕 Guardaroba</h3><span style="color:#b8860b;font-weight:900" id="coinLbl">🪙 0</span><button class="x" data-close="sWardrobe">✕</button></div>
+  <div style="display:flex;justify-content:center;margin-bottom:8px"><canvas id="wardrobePrev" width="96" height="120" style="border-radius:14px;background:rgba(91,59,214,.08);border:1.5px solid #e7e0ff"></canvas></div>
   <div id="wardBody"></div>
   <button class="mini" id="lookShot" style="width:100%;margin-top:12px;padding:12px">📸 Salva il tuo look come immagine</button>
 </div></div>
@@ -364,6 +439,12 @@ canvas#avprev{width:120px;height:150px}
    <div class="shead"><h3>🗝️ Società Segreta</h3><button class="x" data-close="sSociety">✕</button></div>
    <div id="societyBody" style="padding:12px"></div>
  </div></div>
+
+<!-- Storia Principale / Quest Log -->
+  <div class="sheetwrap" id="sStory"><div class="sheet">
+    <div class="shead"><h3>📖 Storia del Miraggio</h3><button class="x" data-close="sStory">✕</button></div>
+    <div id="storyQuestBody" style="padding:12px"></div>
+  </div></div>
 
 <!-- NPC Stories -->
   <div class="sheetwrap" id="sNPCStories"><div class="sheet">
@@ -494,6 +575,10 @@ canvas#avprev{width:120px;height:150px}
 </div>
 
 <script src="js/data.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/story-data.js"></script>
+<script src="js/story.js"></script>
 <script src="js/core.js"></script>
 </body>
 </html>

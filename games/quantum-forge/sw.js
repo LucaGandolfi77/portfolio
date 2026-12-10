@@ -21,7 +21,23 @@ const ASSETS = [
   '../../top_buttons.js',
   './js/data.js',
   './js/minigames.js',
-  './js/test.js'
+  './js/test.js',
+  './assets/atom.png',
+  './assets/boson-gluon.png',
+  './assets/boson-higgs.png',
+  './assets/boson-photon.png',
+  './assets/electron.png',
+  './assets/fusion-star.png',
+  './assets/meson.png',
+  './assets/neutron.png',
+  './assets/nucleus.png',
+  './assets/proton.png',
+  './assets/quark-b.png',
+  './assets/quark-c.png',
+  './assets/quark-d.png',
+  './assets/quark-s.png',
+  './assets/quark-t.png',
+  './assets/quark-u.png'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

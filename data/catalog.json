@@ -125,26 +125,6 @@
       }
     },
     {
-      "id": "acqua-pwa",
-      "type": "game",
-      "title": "ACQUA",
-      "version": "0.2.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-06",
-      "url": "games/acqua-pwa/index.html",
-      "dir": "games/acqua-pwa",
-      "source": "games/acqua-pwa/version.json",
-      "readme": "games/acqua-pwa/README.md",
-      "changelog": "games/acqua-pwa/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/acqua-pwa/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/acqua-pwa/manifest.json",
-        "serviceWorker": "games/acqua-pwa/sw.js"
-      }
-    },
-    {
       "id": "aetherstorm-dominion",
       "type": "game",
       "title": "Aetherstorm: Dominion",
@@ -239,6 +219,26 @@
       "pwa": {
         "manifest": "games/airhockey/manifest.webmanifest",
         "serviceWorker": "games/airhockey/sw.js"
+      }
+    },
+    {
+      "id": "alien-invasion",
+      "type": "game",
+      "title": "Alien Invasion — Symbiote RPG",
+      "version": "1.0.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-06",
+      "url": "games/alien-invasion/index.html",
+      "dir": "games/alien-invasion",
+      "source": "games/alien-invasion/version.json",
+      "readme": "games/alien-invasion/README.md",
+      "changelog": "games/alien-invasion/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/alien-invasion/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/alien-invasion/manifest.webmanifest",
+        "serviceWorker": "games/alien-invasion/sw.js"
       }
     },
     {
@@ -425,10 +425,10 @@
       "id": "battlelands",
       "type": "game",
       "title": "Battlelands Royale 3D",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "archived",
       "statusLabel": "Archived",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "games/battlelands-royale/index.html",
       "dir": "games/battlelands-royale",
       "source": "games/battlelands-royale/version.json",
@@ -797,23 +797,6 @@
         "manifest": "games/clash-royale/manifest.webmanifest",
         "serviceWorker": "games/clash-royale/sw.js"
       }
-    },
-    {
-      "id": "clessidra",
-      "type": "game",
-      "title": "Clessidra — La Ventinovesima Carovana",
-      "version": "0.2.0",
-      "status": "beta",
-      "statusLabel": "Beta",
-      "updated": "2026-12-06",
-      "url": "games/clessidra/",
-      "dir": "games/clessidra",
-      "source": "games/clessidra/version.json",
-      "readme": "games/clessidra/README.md",
-      "changelog": "games/clessidra/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/clessidra/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": null
     },
     {
       "id": "coloring-book",
@@ -1436,6 +1419,23 @@
       }
     },
     {
+      "id": "l-ultimo-bagno",
+      "type": "game",
+      "title": "L'Ultimo Bagno",
+      "version": "1.0.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-06",
+      "url": "games/l-ultimo-bagno/",
+      "dir": "games/l-ultimo-bagno",
+      "source": "games/l-ultimo-bagno/package.json",
+      "readme": "games/l-ultimo-bagno/README.md",
+      "changelog": "games/l-ultimo-bagno/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/l-ultimo-bagno/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": null
+    },
+    {
       "id": "la-pittura-mai-finita",
       "type": "game",
       "title": "La Pittura Mai Finita",
@@ -1456,26 +1456,6 @@
       }
     },
     {
-      "id": "maison-zero",
-      "type": "game",
-      "title": "MAISON // ZERO",
-      "version": "0.1.0",
-      "status": "beta",
-      "statusLabel": "Beta",
-      "updated": "2026-12-06",
-      "url": "games/maison-zero/",
-      "dir": "games/maison-zero",
-      "source": "games/maison-zero/version.json",
-      "readme": "games/maison-zero/README.md",
-      "changelog": "games/maison-zero/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/maison-zero/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/maison-zero/manifest.webmanifest",
-        "serviceWorker": "games/maison-zero/sw.js"
-      }
-    },
-    {
       "id": "mani-doliva",
       "type": "game",
       "title": "Mani d'Oliva",
@@ -1493,26 +1473,6 @@
       "pwa": {
         "manifest": "games/mani-doliva/manifest.webmanifest",
         "serviceWorker": "games/mani-doliva/sw.js"
-      }
-    },
-    {
-      "id": "marea-viva",
-      "type": "game",
-      "title": "Marea Viva",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-05",
-      "url": "games/marea-viva/",
-      "dir": "games/marea-viva",
-      "source": "games/marea-viva/version.json",
-      "readme": "games/marea-viva/README.md",
-      "changelog": "games/marea-viva/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/marea-viva/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/marea-viva/manifest.webmanifest",
-        "serviceWorker": "games/marea-viva/sw.js"
       }
     },
     {
@@ -1776,10 +1736,10 @@
       "id": "petali-parametri",
       "type": "game",
       "title": "Petali & Parametri",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-05",
+      "updated": "2026-12-03",
       "url": "games/petali-parametri/index.html",
       "dir": "games/petali-parametri",
       "source": "games/petali-parametri/version.json",
@@ -2216,10 +2176,10 @@
       "id": "rpg-game",
       "type": "game",
       "title": "RPG Adventure: Realm Quest",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "games/rpg-game/index.html",
       "dir": "games/rpg-game",
       "source": "games/rpg-game/version.json",
@@ -2353,26 +2313,6 @@
       }
     },
     {
-      "id": "seta-e-silicio-pwa",
-      "type": "game",
-      "title": "SETA E SILICIO — I fili che il tempo non spezza",
-      "version": "1.1.0",
-      "status": "stable",
-      "statusLabel": "Stable",
-      "updated": "2026-12-06",
-      "url": "games/seta-e-silicio-pwa/",
-      "dir": "games/seta-e-silicio-pwa",
-      "source": "games/seta-e-silicio-pwa/package.json",
-      "readme": "games/seta-e-silicio-pwa/README.md",
-      "changelog": "games/seta-e-silicio-pwa/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/seta-e-silicio-pwa/CHANGELOG.md",
-      "preRelease": false,
-      "pwa": {
-        "manifest": "games/seta-e-silicio-pwa/public/manifest.webmanifest",
-        "serviceWorker": "games/seta-e-silicio-pwa/public/sw.js"
-      }
-    },
-    {
       "id": "shake-me",
       "type": "game",
       "title": "Shake Me",
@@ -2436,10 +2376,10 @@
       "id": "sinibbio",
       "type": "game",
       "title": "SINIBBIO AR",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-05",
+      "updated": "2026-12-03",
       "url": "games/sinibbio/",
       "dir": "games/sinibbio",
       "source": "games/sinibbio/version.json",
@@ -2530,26 +2470,6 @@
       "pwa": {
         "manifest": "games/snake/manifest.webmanifest",
         "serviceWorker": "games/snake/sw.js"
-      }
-    },
-    {
-      "id": "sole-vault",
-      "type": "game",
-      "title": "SOLE // VAULT",
-      "version": "0.1.0",
-      "status": "alpha",
-      "statusLabel": "Alpha",
-      "updated": "2026-12-06",
-      "url": "games/sole-vault/",
-      "dir": "games/sole-vault",
-      "source": "games/sole-vault/version.json",
-      "readme": "games/sole-vault/README.md",
-      "changelog": "games/sole-vault/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/sole-vault/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/sole-vault/manifest.webmanifest",
-        "serviceWorker": "games/sole-vault/sw.js"
       }
     },
     {
@@ -2755,11 +2675,11 @@
     {
       "id": "tokyo",
       "type": "game",
-      "title": "Tokyo",
-      "version": "0.2.0",
+      "title": "Tokyo Dice",
+      "version": "0.1.0",
       "status": "archived",
       "statusLabel": "Archived",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "games/tokyo/index.html",
       "dir": "games/tokyo",
       "source": "games/tokyo/version.json",
@@ -2776,10 +2696,10 @@
       "id": "tower-defense",
       "type": "game",
       "title": "Tower Defense",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "games/tower-defense/index.html",
       "dir": "games/tower-defense",
       "source": "games/tower-defense/version.json",
@@ -2830,26 +2750,6 @@
       "pwa": {
         "manifest": "games/ultimo-colore/manifest.webmanifest",
         "serviceWorker": "games/ultimo-colore/sw.js"
-      }
-    },
-    {
-      "id": "ultimo-miglio",
-      "type": "game",
-      "title": "Ultimo Miglio",
-      "version": "0.1.0",
-      "status": "beta",
-      "statusLabel": "Beta",
-      "updated": "2026-12-05",
-      "url": "games/ultimo-miglio/",
-      "dir": "games/ultimo-miglio",
-      "source": "games/ultimo-miglio/version.json",
-      "readme": "games/ultimo-miglio/README.md",
-      "changelog": "games/ultimo-miglio/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/ultimo-miglio/CHANGELOG.md",
-      "preRelease": true,
-      "pwa": {
-        "manifest": "games/ultimo-miglio/manifest.webmanifest",
-        "serviceWorker": "games/ultimo-miglio/sw.js"
       }
     },
     {
@@ -3056,10 +2956,10 @@
       "id": "webgl-diagnostics",
       "type": "game",
       "title": "WebGL Diagnostics",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "games/webgl-diagnostics/index.html",
       "dir": "games/webgl-diagnostics",
       "source": "games/webgl-diagnostics/version.json",
@@ -3544,10 +3444,10 @@
       "id": "cabriolo-5am",
       "type": "project",
       "title": "Cabriolo, 5:00",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "projects/cabriolo-5am/index.html",
       "dir": "projects/cabriolo-5am",
       "source": "projects/cabriolo-5am/version.json",
@@ -3918,20 +3818,20 @@
       "id": "fruit-eater",
       "type": "project",
       "title": "Fruit Eater",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
-      "url": "projects/mesh-camera2/index.html",
-      "dir": "projects/mesh-camera2",
-      "source": "projects/mesh-camera2/version.json",
-      "readme": "projects/mesh-camera2/README.md",
-      "changelog": "projects/mesh-camera2/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/mesh-camera2/CHANGELOG.md",
+      "updated": "2026-12-06",
+      "url": "projects/fruit-eater/index.html",
+      "dir": "projects/fruit-eater",
+      "source": "projects/fruit-eater/version.json",
+      "readme": "projects/fruit-eater/README.md",
+      "changelog": "projects/fruit-eater/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/fruit-eater/CHANGELOG.md",
       "preRelease": true,
       "pwa": {
-        "manifest": "projects/mesh-camera2/manifest.webmanifest",
-        "serviceWorker": "projects/mesh-camera2/sw.js"
+        "manifest": "projects/fruit-eater/manifest.webmanifest",
+        "serviceWorker": "projects/fruit-eater/sw.js"
       }
     },
     {
@@ -4115,10 +4015,10 @@
       "id": "mira",
       "type": "project",
       "title": "MIRA — One camera, every lens",
-      "version": "0.6.0",
+      "version": "0.5.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-06",
+      "updated": "2026-12-04",
       "url": "projects/mira/index.html",
       "dir": "projects/mira",
       "source": "projects/mira/version.json",
@@ -4546,6 +4446,26 @@
       }
     },
     {
+      "id": "raven-iq",
+      "type": "project",
+      "title": "Raven's Progressive Matrices — Fluid IQ",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-10",
+      "url": "projects/raven-iq/index.html",
+      "dir": "projects/raven-iq",
+      "source": "projects/raven-iq/version.json",
+      "readme": "projects/raven-iq/README.md",
+      "changelog": "projects/raven-iq/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/raven-iq/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/raven-iq/manifest.webmanifest",
+        "serviceWorker": "projects/raven-iq/sw.js"
+      }
+    },
+    {
       "id": "road-to-paraguay",
       "type": "project",
       "title": "Road to Paraguay ✨",
@@ -4663,26 +4583,6 @@
       "pwa": {
         "manifest": "projects/seconds-distance/manifest.webmanifest",
         "serviceWorker": "projects/seconds-distance/sw.js"
-      }
-    },
-    {
-      "id": "self-non-self",
-      "type": "project",
-      "title": "SELF / NON-SELF — A Requiem for the Body’s Last Witness",
-      "version": "1.1.0",
-      "status": "stable",
-      "statusLabel": "Stable",
-      "updated": "2026-12-06",
-      "url": "projects/self-non-self/",
-      "dir": "projects/self-non-self",
-      "source": "projects/self-non-self/package.json",
-      "readme": "projects/self-non-self/README.md",
-      "changelog": "projects/self-non-self/CHANGELOG.md",
-      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/self-non-self/CHANGELOG.md",
-      "preRelease": false,
-      "pwa": {
-        "manifest": "projects/self-non-self/public/manifest.webmanifest",
-        "serviceWorker": "projects/self-non-self/public/sw.js"
       }
     },
     {
@@ -4949,10 +4849,10 @@
       "id": "tiny-local-ai",
       "type": "project",
       "title": "Tiny Local AI",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "projects/tiny-ai/index.html",
       "dir": "projects/tiny-ai",
       "source": "projects/tiny-ai/version.json",
@@ -5126,10 +5026,10 @@
       "id": "vite-carrere",
       "type": "project",
       "title": "VITE — Emmanuel Carrère",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-06",
+      "updated": "2026-12-03",
       "url": "projects/vite-carrere/index.html",
       "dir": "projects/vite-carrere",
       "source": "projects/vite-carrere/package.json",

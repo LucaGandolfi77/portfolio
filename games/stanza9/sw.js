@@ -20,7 +20,31 @@ const ASSETS = [
   '../_kit/meta-layer.js',
   '../miraggio-pass/js/bridge.js',
   './js/core.js',
-  './js/data.js'
+  './js/data.js',
+  './assets/cover_hotel.png',
+  './assets/props/fountain.png',
+  './assets/props/tree.png',
+  './assets/props/plant.png',
+  './assets/props/bike.png',
+  './assets/props/hotel_locked.png',
+  './assets/props/hotel_open.png',
+  './assets/props/bar_counter.png',
+  './assets/props/jukebox.png',
+  './assets/props/chair.png',
+  './assets/props/tv.png',
+  './assets/props/clinic_bed.png',
+  './assets/props/monitor.png',
+  './assets/props/bookshelf.png',
+  './assets/props/cabinet.png',
+  './assets/props/clock.png',
+  './assets/props/server_rack.png',
+  './assets/props/sofa.png',
+  './assets/props/van.png',
+  './assets/props/crates.png',
+  './assets/props/moon_lamp.png',
+  './assets/props/tin_box.png',
+  './assets/props/radio.png',
+  './assets/props/stanza_window.png'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

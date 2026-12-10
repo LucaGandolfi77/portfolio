@@ -20,6 +20,8 @@
       trust: { mattia: 0, sofia: 0, davide: 0, emma: 0, gabriele: 0, giorgio: 0 },
       chat: [],          // [{from, text}]
       chatSeen: 0,
+      chatPrompt: null,
+      chatDone: {},
       loc: 'piazza',
       px: 330, py: 300,
       obj: null,
@@ -82,14 +84,34 @@
     const names = { sistema: 'Sistema', gruppo: 'La Stanza 9' };
     st.chat.forEach((m, i) => {
       const row = document.createElement('div');
-      row.className = 'msg ' + (m.from === 'giulia' ? 'giulia' : m.from === 'sistema' ? 'sistema' : '');
+      row.className = 'msg ' + (m.from === 'giulia' ? 'giulia' : m.from === 'sistema' ? 'sistema' : m.from === 'me' ? 'me' : '');
       const ava = m.from === 'sistema' ? '' : '<div class="ava">' + (D.chars[m.from] ? D.chars[m.from].emoji : '💬') + '</div>';
       const who = names[m.from] || (D.chars[m.from] ? D.chars[m.from].short : '');
-      const bub = '<div class="bub">' + (m.from !== 'sistema' && m.from !== 'gruppo' ? '<b style="display:block;font-size:11px;color:#93a7c9">' + esc(who) + '</b>' : '') + esc(m.text) + '</div>';
+      const bub = '<div class="bub">' + (m.from !== 'sistema' && m.from !== 'gruppo' && m.from !== 'me' ? '<b style="display:block;font-size:11px;color:#93a7c9">' + esc(who) + '</b>' : '') + esc(m.text) + '</div>';
       row.innerHTML = ava + bub;
       wrap.appendChild(row);
       if (i === st.chat.length - 1) row.scrollIntoView({ block: 'nearest' });
     });
+    if (st.chatPrompt && st.chatPrompt.opts && st.chatPrompt.opts.length) {
+      const rr = document.createElement('div');
+      rr.className = 'replyrow';
+      st.chatPrompt.opts.forEach(o => {
+        const b = document.createElement('button');
+        b.className = 'reply';
+        b.textContent = o.t;
+        b.onclick = () => {
+          st.chat.push({ from: 'me', text: o.t });
+          (o.reply || []).forEach(r => st.chat.push(r));
+          st.chatDone[st.chatPrompt.id] = 1;
+          st.chatPrompt = null;
+          applyFx(o.fx);
+          renderChat();
+        };
+        rr.appendChild(b);
+      });
+      wrap.appendChild(rr);
+      rr.scrollIntoView({ block: 'nearest' });
+    }
     st.chatSeen = st.chat.length;
     updateHUD();
     saveGame();
@@ -190,6 +212,7 @@
     for (const id in D.scenes) {
       const s = D.scenes[id];
       if (s.ch !== charId) continue;
+      if (s.sub) continue;
       if (s.day > st.chapter) continue;
       if (hasF(id + '_done')) continue;
       if (id === 'finale' && st.loc !== 'hotel') continue;
@@ -208,8 +231,8 @@
     if (dlg) return;
     const ch = s.ch ? D.chars[s.ch] : null;
     dlg = { id: sceneId, scene: s, idx: 0, end: false };
-    // guadagno base fiducia (scena programmata di un amico)
-    if (s.day && s.ch && CORE_FRIENDS.indexOf(s.ch) >= 0 && !hasF(sceneId + '_done')) {
+    // guadagno base fiducia (scena programmata principale di un amico)
+    if (s.day && !s.sub && s.ch && CORE_FRIENDS.indexOf(s.ch) >= 0 && !hasF(sceneId + '_done')) {
       st.trust[s.ch] = Math.min(100, (st.trust[s.ch] || 0) + charBaseTrust(s.ch));
     }
     st.flags[sceneId + '_done'] = 1;
@@ -408,6 +431,7 @@
     $('ccBtn').onclick = () => {
       $('chapterCard').classList.remove('on');
       addChat(ch.chat || []);
+      if (ch.chatPrompt && !st.chatDone[ch.chatPrompt.id]) st.chatPrompt = ch.chatPrompt;
       evaluateBeats({ ch: n });
       updateHUD();
       saveGame();
@@ -442,6 +466,7 @@
     if (hasF('alleato_davide')) lines.push('📦 <b>Davide</b> ha spedito la felpa a se stesso, indirizzo sbagliato. Quando gli è tornata indietro, l’ha appesa in corridoio. «Così la vedo tutti i giorni», ha detto.');
     if (hasF('emma_archivio')) lines.push('💾 <b>Emma</b> ha chiamato il progetto «Meridia 2.0». Il comune le ha dato una stanza vera. Lei ci ha messo i server e una lampada a forma di luna.');
     if (hasF('emma_ai')) lines.push('💾 <b>Emma</b> ha costruito la sua voce, l’ha ascoltata una volta sola, poi l’ha spenta da sola. «Addio», ha detto. «Addio per davvero.»');
+    if (hasF('alleato_gabriele')) lines.push('📚 <b>Il prof. Ferri</b> ha inaugurato l’archivio civico con le fotografie dell’estate 2015. Sulla prima pagina ha scritto: «Per chi resta ad ascoltare».');
     if (hasF('giorgio_viene')) lines.push('🗝️ <b>Giorgio</b> è rimasto fino all’alba. Prima di andarsene ha lasciato la chiave sul bancone. Sotto, un biglietto: «per la prossima estate».');
     if (lines.length) ep.innerHTML = '— Dopo —<br>' + lines.join('<br>');
     body.appendChild(ep);
@@ -668,6 +693,56 @@
     day: null, gold: 'rgba(255,180,90,.10)', blue: 'rgba(140,190,255,.09)',
     dusk: 'rgba(255,120,70,.14)', night: 'rgba(10,16,60,.28)', dim: 'rgba(8,12,30,.22)'
   };
+
+  /* Sprite 3D renderizzati con Blender */
+  const PROP_FILES = {
+    fountain: 'assets/props/fountain.png',
+    tree: 'assets/props/tree.png',
+    plant: 'assets/props/plant.png',
+    bike: 'assets/props/bike.png',
+    hotel_locked: 'assets/props/hotel_locked.png',
+    hotel_open: 'assets/props/hotel_open.png',
+    bar_counter: 'assets/props/bar_counter.png',
+    jukebox: 'assets/props/jukebox.png',
+    chair: 'assets/props/chair.png',
+    tv: 'assets/props/tv.png',
+    clinic_bed: 'assets/props/clinic_bed.png',
+    monitor: 'assets/props/monitor.png',
+    bookshelf: 'assets/props/bookshelf.png',
+    cabinet: 'assets/props/cabinet.png',
+    clock: 'assets/props/clock.png',
+    server_rack: 'assets/props/server_rack.png',
+    sofa: 'assets/props/sofa.png',
+    van: 'assets/props/van.png',
+    crates: 'assets/props/crates.png',
+    moon_lamp: 'assets/props/moon_lamp.png',
+    tin_box: 'assets/props/tin_box.png',
+    radio: 'assets/props/radio.png',
+    stanza_window: 'assets/props/stanza_window.png'
+  };
+  const PROP_IMGS = {};
+  if (typeof Image !== 'undefined') {
+    Object.keys(PROP_FILES).forEach(k => {
+      const img = new Image();
+      img.onload = () => { if (loaded) draw(); };
+      img.src = PROP_FILES[k];
+      PROP_IMGS[k] = img;
+    });
+  }
+  const EMOJI_TO_PROP = {
+    '⛲': 'fountain', '🌳': 'tree', '🪴': 'plant', '🌱': 'plant', '🚲': 'bike',
+    '🪵': 'bar_counter', '🎵': 'jukebox', '🪑': 'chair', '📺': 'tv', '🛏️': 'clinic_bed',
+    '🖥️': 'monitor', '📚': 'bookshelf', '🗄️': 'cabinet', '🕰️': 'clock', '🛋️': 'sofa',
+    '🚚': 'van', '📦': 'crates', '🌙': 'moon_lamp', '💌': 'tin_box', '📻': 'radio',
+    '🪟': 'stanza_window'
+  };
+  function propKeyFor(roomId, f) {
+    if (f.prop) return f.prop;
+    if (roomId === 'soffitta' && f.e === '🖥️') return 'server_rack';
+    if (roomId === 'hotel' && f.e === '🕯️') return 'moon_lamp';
+    if (roomId === 'stanza9' && f.e === '🕯️') return 'moon_lamp';
+    return EMOJI_TO_PROP[f.e] || null;
+  }
   function rrect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -689,7 +764,7 @@
     ctx.translate(cam.ox, cam.oy);
     ctx.scale(cam.s, cam.s);
 
-    // pavimento a scacchi
+    // pavimento a scacchi con texture leggera per stanza
     const ts = 40;
     for (let gy = 0; gy < Math.ceil(r.h / ts); gy++) {
       for (let gx = 0; gx < Math.ceil(r.w / ts); gx++) {
@@ -697,15 +772,48 @@
         ctx.fillRect(gx * ts, gy * ts, ts, ts);
       }
     }
-    // muro/parete superiore
-    ctx.fillStyle = r.wall || '#887';
-    ctx.fillRect(0, 0, r.w, 18);
-    ctx.fillStyle = 'rgba(0,0,0,.12)';
-    ctx.fillRect(0, 18, r.w, 6);
+    if (r.id === 'stanza9') {
+      ctx.strokeStyle = 'rgba(139, 233, 253, 0.08)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= r.w; gx += ts) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, r.h); ctx.stroke(); }
+      for (let gy = 0; gy <= r.h; gy += ts) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(r.w, gy); ctx.stroke(); }
+    } else if (r.id === 'bar' || r.id === 'hotel' || r.id === 'archivio') {
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.07)';
+      ctx.lineWidth = 1;
+      for (let gy = 28; gy < r.h; gy += 20) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(r.w, gy); ctx.stroke(); }
+    }
 
-    // mood
+    // muro/parete superiore con profondità
+    const wg = ctx.createLinearGradient(0, 0, 0, 26);
+    wg.addColorStop(0, r.wall || '#887');
+    wg.addColorStop(1, 'rgba(0,0,0,0.32)');
+    ctx.fillStyle = r.wall || '#887';
+    ctx.fillRect(0, 0, r.w, 22);
+    ctx.fillStyle = wg;
+    ctx.fillRect(0, 0, r.w, 22);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(0, 22, r.w, 2);
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.fillRect(0, 24, r.w, 7);
+
+    // mood + luce ambientale
     const moodC = MOODS[r.mood];
     if (moodC) { ctx.fillStyle = moodC; ctx.fillRect(0, 0, r.w, r.h); }
+    const lightCfg = {
+      bar: { x: 140, y: 120, r: 240, c: 'rgba(255,190,100,0.16)' },
+      clinica: { x: 310, y: 180, r: 260, c: 'rgba(130,220,255,0.12)' },
+      archivio: { x: 300, y: 170, r: 230, c: 'rgba(255,205,130,0.14)' },
+      soffitta: { x: 100, y: 110, r: 220, c: 'rgba(120,220,255,0.18)' },
+      hotel: { x: 330, y: 140, r: 240, c: 'rgba(255,200,120,0.14)' },
+      stanza9: { x: 220, y: 140, r: 260, c: 'rgba(139,233,253,0.16)' }
+    }[r.id];
+    if (lightCfg) {
+      const lg = ctx.createRadialGradient(lightCfg.x, lightCfg.y, 12, lightCfg.x, lightCfg.y, lightCfg.r);
+      lg.addColorStop(0, lightCfg.c);
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, 0, r.w, r.h);
+    }
 
     // porte della piazza (vetrine)
     if (r.id === 'piazza') {
@@ -743,18 +851,39 @@
       ctx.fillText('🚪 verso la piazza', r.w / 2, y - 10);
     }
 
-    // mobili
+    // mobili (Blender 3D sprites con fallback emoji)
     const furn = (r.furniture || []).concat(dynFurniture(r));
     furn.forEach(f => {
-      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      const sz = f.s || 32;
+      ctx.fillStyle = 'rgba(0,0,0,.22)';
       ctx.beginPath();
-      ctx.ellipse(f.x, f.y + (f.s || 30) * 0.32, (f.s || 30) * 0.38, (f.s || 30) * 0.12, 0, 0, Math.PI * 2);
+      ctx.ellipse(f.x, f.y + sz * 0.34, sz * 0.42, sz * 0.14, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.font = EMOJI_FONT(f.s || 32);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(f.e, f.x, f.y);
+      const pk = propKeyFor(r.id, f);
+      const img = pk ? PROP_IMGS[pk] : null;
+      if (img && img.complete && img.naturalWidth > 0) {
+        const drawSz = Math.max(44, sz * 1.42);
+        ctx.drawImage(img, f.x - drawSz / 2, f.y - drawSz * 0.54, drawSz, drawSz);
+      } else {
+        ctx.font = EMOJI_FONT(sz);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(f.e, f.x, f.y);
+      }
     });
+
+    // pulviscolo / lucciole atmosferiche
+    if (r.id === 'stanza9' || r.id === 'hotel' || r.id === 'archivio' || r.id === 'piazza') {
+      const mt = performance.now() / 1400;
+      ctx.fillStyle = r.id === 'stanza9' ? 'rgba(139,233,253,0.45)' : 'rgba(255,220,150,0.32)';
+      for (let i = 0; i < 10; i++) {
+        const mx = ((i * 73 + Math.sin(mt + i) * 18) % r.w);
+        const my = ((i * 47 + Math.cos(mt * 0.8 + i * 2) * 14) % r.h);
+        ctx.beginPath();
+        ctx.arc(mx, my, r.id === 'stanza9' ? 1.8 : 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // hotspot con anello pulsante
     const tNow = performance.now() / 600;
@@ -830,19 +959,26 @@
   function drawSpecialDoor(dd) {
     if (!dd) return;
     const open = hasF(dd.req);
-    ctx.fillStyle = open ? 'rgba(40,70,110,.92)' : 'rgba(20,16,24,.94)';
-    rrect(dd.x - 80, dd.y - 12, 160, 88, 10);
+    ctx.fillStyle = open ? 'rgba(32,58,96,.92)' : 'rgba(20,16,24,.94)';
+    rrect(dd.x - 80, dd.y - 16, 160, 94, 12);
     ctx.fill();
-    ctx.strokeStyle = open ? 'rgba(139,233,253,.5)' : 'rgba(255,120,120,.25)';
+    ctx.strokeStyle = open ? 'rgba(139,233,253,.65)' : 'rgba(255,120,120,.28)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.font = EMOJI_FONT(open ? 34 : 30);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(open ? '🏨' : '🔒', dd.x, dd.y + 20);
+    const img = PROP_IMGS[open ? 'hotel_open' : 'hotel_locked'];
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, dd.x - 32, dd.y - 14, 64, 64);
+    } else {
+      ctx.font = EMOJI_FONT(open ? 34 : 30);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(open ? '🏨' : '🔒', dd.x, dd.y + 20);
+    }
     ctx.fillStyle = open ? '#c9f2ff' : '#b7a7a7';
     ctx.font = '700 12px system-ui,sans-serif';
-    ctx.fillText(dd.label, dd.x, dd.y + 56);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(dd.label, dd.x, dd.y + 58);
     if (!open) {
       ctx.font = '600 10px system-ui,sans-serif';
       ctx.fillText('chiuso a chiave — trova la chiave', dd.x, dd.y + 72);
@@ -1075,22 +1211,38 @@
         (fx.flag || []).forEach(f => sim.flags[f] = 1);
         if (fx.frag) (Array.isArray(fx.frag) ? fx.frag : [fx.frag]).forEach(f => { if (sim.frags.indexOf(f) < 0) sim.frags.push(f); });
         if (fx.item && sim.items.indexOf(fx.item) < 0) sim.items.push(fx.item);
-        if (fx.trust) for (const k in fx.trust) sim.trust[k] = (sim.trust[k] || 0) + fx.trust[k];
+        if (fx.trust) for (const k in fx.trust) sim.trust[k] = Math.min(100, (sim.trust[k] || 0) + fx.trust[k]);
+      };
+      const optScore = (o) => {
+        const fx = o.fx || {};
+        let sc = 0;
+        if (fx.frag) sc += 50;
+        if (fx.item) sc += 20;
+        if (fx.trust) for (const k in fx.trust) sc += fx.trust[k];
+        if (o.to && D.scenes[o.to]) sc += 10;
+        return sc;
       };
       const complete = (id) => {
         const s = D.scenes[id];
         if (!s) return;
         sim.flags[id + '_done'] = 1;
-        if (s.day && s.ch && CORE_FRIENDS.indexOf(s.ch) >= 0) sim.trust[s.ch] = Math.min(100, (sim.trust[s.ch] || 0) + 10);
-        (s.opts || []).forEach(o => { if (needOk2(o.need)) applyOpt(o); });
+        if (s.day && !s.sub && s.ch && CORE_FRIENDS.indexOf(s.ch) >= 0) sim.trust[s.ch] = Math.min(100, (sim.trust[s.ch] || 0) + 10);
+        const avail = (s.opts || []).filter(o => needOk2(o.need));
+        if (avail.length) {
+          avail.sort((a, b) => optScore(b) - optScore(a));
+          const best = avail[0];
+          applyOpt(best);
+          if (best.to && D.scenes[best.to] && !sim.flags[best.to + '_done']) complete(best.to);
+        }
       };
-      // completa tutte le scene possibili in ordine (con tutti i bisogni soddisfatti progressivamente)
+      // completa tutte le scene principali in ordine (scelta singola ottimale per scena)
       for (let day = 1; day <= 7; day++) {
         let changed = true;
         while (changed) {
           changed = false;
           Object.keys(D.scenes).forEach(id => {
             const s = D.scenes[id];
+            if (s.sub) return;
             if (s.day > day) return;
             if (sim.flags[id + '_done']) return;
             if (id === 'finale') return;

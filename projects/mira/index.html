@@ -1,12 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="auto">
+<html lang="en" data-skin="lab">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#06070d" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#eef2fb" media="(prefers-color-scheme: light)">
-  <meta name="color-scheme" content="dark light">
-  <meta name="description" content="MIRA — a full-screen camera with swipeable effects: 3D props, expression-reactive lenses, comic distortions, scene swaps, colour filters and hand tracking. Models download only when you pick an effect and everything runs on your device.">
+  <meta name="theme-color" content="#070812">
+  <meta name="description" content="MIRA — one camera, every lens. Stack Snapchat-style face lenses, Air Draw hand tracking, WebGL art looks, on-device style scans and a mouth-controlled mini-game. Everything stays on your device.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/mira/">
   <title>MIRA — One camera, every lens</title>
   <link rel="stylesheet" href="./css/app.css">
@@ -18,245 +16,201 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-  <a class="skip" href="#carousel">Skip to effects</a>
+  <a class="skip" href="#bottomBar">Skip to controls</a>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <defs>
-      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
-      <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" /></symbol>
-      <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 3L6 13h5l-1 8 7-10h-5z" /></symbol>
-      <symbol id="i-flash-off" viewBox="0 0 24 24"><path d="M13 3L6 13h5l-1 8 7-10h-5zM4 4l16 16" /></symbol>
-      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7" /><path d="M12 9v4l2.5 2M9.5 3h5" /></symbol>
-      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" /></symbol>
-      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="18" cy="12" r="1.3" /></symbol>
-      <symbol id="i-gallery" viewBox="0 0 24 24"><rect x="7" y="7" width="13" height="13" rx="3" /><path d="M4 16V7a3 3 0 0 1 3-3h9" /></symbol>
-      <symbol id="i-browse" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></symbol>
-      <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16c1.2 0 1.6-.9 1.2-1.8-.5-1 .1-2.2 1.3-2.2H17a3 3 0 0 0 3-3c0-5-3.6-9-8-9z" /><circle cx="8" cy="11" r="1" /><circle cx="11" cy="7.6" r="1" /><circle cx="15.3" cy="8.4" r="1" /></symbol>
-      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
-      <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" /></symbol>
-      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6" /></symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></symbol>
-      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
-      <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v18M9 7L4 12l5 5V7zM15 7l5 5-5 5V7z" /></symbol>
-      <symbol id="i-left" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" /></symbol>
-      <symbol id="i-right" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6" /></symbol>
-    </defs>
-  </svg>
-
-  <main id="stage" aria-label="Camera">
-    <video id="camera" playsinline muted autoplay aria-hidden="true"></video>
-    <canvas id="lookCanvas" aria-hidden="true"></canvas>
-    <canvas id="fxCanvas" role="img" aria-label="Live camera with the selected effect"></canvas>
-    <canvas id="handCanvas" aria-hidden="true"></canvas>
-    <div id="gridOverlay" aria-hidden="true"></div>
-    <div id="touch" aria-hidden="true"></div>
-    <div id="flashOverlay" aria-hidden="true"></div>
-  </main>
+  <video id="camera" playsinline muted autoplay aria-hidden="true"></video>
+  <canvas id="lookCanvas" aria-label="Camera view with the selected look" aria-hidden="true"></canvas>
+  <canvas id="fxCanvas" aria-label="Live camera with lenses and overlays"></canvas>
+  <canvas id="handCanvas" aria-hidden="true"></canvas>
+  <div id="gridOverlay" aria-hidden="true"></div>
+  <div id="viewfinder" aria-hidden="true"></div>
 
   <header id="topbar">
-    <a class="glass round" id="backBtn" href="../../projects.html" aria-label="Back to all projects" title="All projects"><svg><use href="#i-back" /></svg></a>
-    <button class="glass chip" id="stackPill" type="button" title="Share this effect link">
-      <span class="chip-dot" aria-hidden="true"></span><span id="stackTitle">No effect</span>
-    </button>
-    <span class="glass chip quiet" id="statusFps" aria-live="off">— fps</span>
+    <a class="icon-btn" id="backBtn" href="../../projects.html" aria-label="Back to all projects" title="All projects">←</a>
+    <div class="brand" aria-label="MIRA">MIRA<span>.</span></div>
+    <button class="stack-pill" id="stackPill" type="button" title="Copy this stack link">Clean camera</button>
+    <div class="spacer"></div>
+    <span class="pill" id="statusModel">on-device</span>
+    <span class="pill" id="statusFps">— FPS</span>
+    <button class="icon-btn" id="btnShare" type="button" aria-label="Share this lens stack" title="Share stack">↗</button>
+    <button class="icon-btn" id="btnAbout" type="button" aria-label="About MIRA and privacy" title="About">ⓘ</button>
   </header>
 
-  <nav id="rail" class="glass rail" aria-label="Camera controls">
-    <button class="rail-btn" id="btnFlip" type="button" aria-label="Switch camera" title="Switch camera (double-tap the screen)"><svg><use href="#i-flip" /></svg></button>
-    <button class="rail-btn" id="btnFlash" type="button" aria-label="Flash off" aria-pressed="false" title="Flash"><svg><use href="#i-flash-off" /></svg></button>
-    <button class="rail-btn" id="btnTimer" type="button" aria-label="Timer off" title="Self-timer"><svg><use href="#i-timer" /></svg><span class="rail-badge" id="timerBadge" hidden></span></button>
-    <button class="rail-btn" id="btnGrid" type="button" aria-label="Composition grid" aria-pressed="false" title="Grid"><svg><use href="#i-grid" /></svg></button>
-    <button class="rail-btn" id="btnMore" type="button" aria-label="More options" aria-haspopup="dialog" title="More"><svg><use href="#i-more" /></svg></button>
+  <nav id="rail" aria-label="Quick camera controls">
+    <button class="rail-btn on" id="btnMirror" type="button" title="Mirror" aria-label="Mirror selfie">🪞</button>
+    <button class="rail-btn" id="btnFlip" type="button" title="Switch camera" aria-label="Switch camera">📷</button>
+    <button class="rail-btn" id="btnGrid" type="button" title="Composition grid" aria-label="Composition grid">⊞</button>
+    <button class="rail-btn" id="btnTimer" type="button" title="3-second timer" aria-label="3-second timer">⏱</button>
+    <button class="rail-btn" id="btnGallery" type="button" title="Gallery" aria-label="Open gallery">🗂</button>
   </nav>
 
-  <div id="loadPill" class="glass load-pill" role="status" aria-live="polite" hidden>
-    <span class="load-ring" id="loadRing" aria-hidden="true"></span>
-    <span class="load-text"><b id="loadTitle">Downloading</b><small id="loadDetail">—</small></span>
-    <button class="glass-btn small" id="loadCancel" type="button">Cancel</button>
-  </div>
-
-  <div id="hint" class="glass hint" aria-live="polite"></div>
-  <div id="zoomPill" class="glass chip quiet zoom-pill" aria-live="polite" hidden>1.0×</div>
-
-  <aside id="scanPanel" class="glass hud" aria-label="Style scan">
-    <div class="scan-head"><span>Smile score</span><b id="scanScore">0</b></div>
+  <aside id="scanPanel" aria-label="Live face scan">
+    <div class="scan-head"><span>Scan</span><b id="scanScore">0</b><small>smile</small></div>
     <div class="metric"><span>Smile</span><i><b id="scanSmile"></b></i><em id="scanSmileVal">0%</em></div>
     <div class="metric"><span>Blink</span><i><b id="scanBlink"></b></i><em id="scanBlinkVal">0%</em></div>
     <div class="metric"><span>Brow</span><i><b id="scanBrow"></b></i><em id="scanBrowVal">0%</em></div>
     <div class="metric"><span>Jaw</span><i><b id="scanJaw"></b></i><em id="scanJawVal">0%</em></div>
     <div class="scan-foot">
-      <span id="scanEmotion">no face</span>
-      <span id="scanPose">—</span>
+      <span id="scanEmotion">😐 neutral</span>
+      <span id="scanPose">0° / 0° / 0°</span>
       <span id="scanFaces">0 faces</span>
     </div>
-    <div class="hud-actions">
-      <button class="glass-btn small" id="btnAnalyze" type="button">Find my palette</button>
-      <button class="glass-btn small" id="btnStyleCard" type="button" disabled>Save card</button>
-    </div>
-    <div id="paletteResult" class="palette-result"></div>
   </aside>
 
-  <section id="gamePanel" class="glass hud game" aria-label="Snack Attack">
-    <div class="game-top"><span>Snack Attack</span><b id="playScore">0</b></div>
+  <section id="gamePanel" aria-label="Snack Attack game">
+    <div class="game-top"><span>SNACK ATTACK</span><b id="playScore">0</b></div>
     <div class="game-row"><span>Best <b id="playBest">0</b></span><span>Lives <b id="playLives">3</b></span><span>Combo <b id="playCombo">0</b></span></div>
-    <p id="playHint">Open your mouth to catch the fruit.</p>
-    <div class="hud-actions">
-      <div class="seg" role="group" aria-label="Game input">
-        <button class="seg-btn on" id="inputMouth" type="button" aria-pressed="true">Mouth</button>
-        <button class="seg-btn" id="inputHand" type="button" aria-pressed="false">Hand</button>
-      </div>
-      <button class="glass-btn small accent" id="btnPlay" type="button">Start</button>
-    </div>
+    <p id="playHint">Open your mouth to catch the fruit. Keep your face in frame.</p>
+    <button class="primary small" id="btnPlay" type="button">Start game</button>
   </section>
 
-  <footer id="dock">
-    <section id="tray" class="glass tray" aria-label="Effect controls">
-      <div id="handTray" class="hand-tray">
-        <div class="tray-head"><b id="handStatus">Hand model not loaded</b><span id="handHint">Index finger draws · pinch to lift</span></div>
+  <div id="bottomBar">
+    <div class="stack-row">
+      <span id="stackTitle">Clean camera</span>
+      <button id="btnCopyStack" type="button">Copy link</button>
+      <button id="btnClearStack" type="button">Clear</button>
+    </div>
+
+    <div class="shelf-tabs" role="tablist" aria-label="MIRA shelves">
+      <button class="shelf-tab on" type="button" data-shelf="lens" role="tab" aria-selected="true">Lenses</button>
+      <button class="shelf-tab" type="button" data-shelf="looks" role="tab" aria-selected="false">Looks</button>
+      <button class="shelf-tab" type="button" data-shelf="scan" role="tab" aria-selected="false">Scan</button>
+      <button class="shelf-tab" type="button" data-shelf="play" role="tab" aria-selected="false">Play</button>
+      <button class="shelf-tab" type="button" data-shelf="studio" role="tab" aria-selected="false">Studio</button>
+    </div>
+
+    <section class="shelf on" id="shelfLens" data-shelf-panel="lens" aria-label="Lenses">
+      <div class="cat-row" id="lensCategories"></div>
+      <div class="carousel-row">
+        <button class="arrow" id="lensPrev" type="button" aria-label="Previous lens">‹</button>
+        <div id="lensCarousel"></div>
+        <button class="arrow" id="lensNext" type="button" aria-label="Next lens">›</button>
+      </div>
+      <div id="handTray" class="hand-tray" aria-label="Air Draw controls">
+        <div class="hand-head">
+          <b id="handStatus">Hand model not loaded</b>
+          <span id="handHint">Index finger draws · pinch to lift</span>
+        </div>
         <div class="hand-row">
           <div class="hand-colors" id="handColors" aria-label="Brush colour"></div>
           <label class="hand-size" for="handSize">Size <input id="handSize" type="range" min="2" max="16" step="1" value="6"><output id="handSizeVal">6</output></label>
-          <button class="glass-btn small" id="btnAirUndo" type="button">Undo</button>
-          <button class="glass-btn small" id="btnAirClear" type="button">Clear</button>
+          <button class="glass-btn" id="btnAirUndo" type="button">Undo</button>
+          <button class="glass-btn" id="btnAirClear" type="button">Clear</button>
         </div>
-        <div class="nail-row" id="nailRow"><div class="nail-presets" id="nailPresets" aria-label="Nail presets"></div></div>
-        <div class="puppet-row" id="puppetRow"><div class="puppet-cast" id="puppetCast" aria-label="Puppet characters"></div></div>
+        <div class="nail-row" id="nailRow">
+          <div class="nail-presets" id="nailPresets" aria-label="Nail presets"></div>
+          <span class="nail-hint">Show the back of your hand · one preset at a time</span>
+        </div>
+        <div class="puppet-row" id="puppetRow">
+          <div class="puppet-cast" id="puppetCast" aria-label="Puppet characters"></div>
+          <span class="nail-hint">Pinch to talk · peace to switch character</span>
+        </div>
       </div>
-      <div id="portraitTray" class="portrait-tray"><b id="portraitStatus">Portrait model not loaded</b></div>
+      <div id="portraitTray" class="portrait-tray" aria-label="Portrait controls">
+        <div class="hand-head">
+          <b id="portraitStatus">Portrait model not loaded</b>
+          <span>Aura and Soft Focus use the local selfie segmenter</span>
+        </div>
+      </div>
+      <div id="stickerTray" aria-label="Stickers"></div>
     </section>
 
-    <div class="effect-label" aria-live="polite"><b id="effectName">No effect</b><small id="effectMeta"></small></div>
-
-    <div class="carousel-wrap">
-      <button class="glass round nav-arrow" id="fxPrev" type="button" aria-label="Previous effect"><svg><use href="#i-left" /></svg></button>
-      <div id="carousel" role="listbox" aria-label="Effects" tabindex="0"></div>
-      <button id="btnShutter" type="button" aria-label="Take a photo"><span class="shutter-progress" id="shutterProgress"></span></button>
-      <button class="glass round nav-arrow" id="fxNext" type="button" aria-label="Next effect"><svg><use href="#i-right" /></svg></button>
-    </div>
-
-    <div class="dock-row">
-      <button class="glass round" id="btnGallery" type="button" aria-label="Open your photos"><img id="galleryThumb" alt="" hidden><svg><use href="#i-gallery" /></svg></button>
-      <button class="glass chip" id="btnFilters" type="button" aria-label="Colour filters"><svg><use href="#i-palette" /></svg><span id="filterName">Original</span></button>
-      <button class="glass round" id="btnBrowse" type="button" aria-label="Browse all effects"><svg><use href="#i-browse" /></svg></button>
-    </div>
-  </footer>
-
-  <div id="toasts" aria-live="polite"></div>
-  <div class="countdown" id="countdown" aria-live="assertive"></div>
-
-  <!-- effect browser -->
-  <section class="sheet" id="browser" role="dialog" aria-modal="true" aria-labelledby="browserTitle" hidden>
-    <div class="sheet-card glass">
-      <div class="sheet-grip" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2 id="browserTitle">Effects</h2>
-        <div class="seg" role="tablist" aria-label="Browser sections">
-          <button class="seg-btn on" type="button" role="tab" data-tab="effects" aria-selected="true">Effects</button>
-          <button class="seg-btn" type="button" role="tab" data-tab="filters" aria-selected="false">Filters</button>
-          <button class="seg-btn" type="button" role="tab" data-tab="stickers" aria-selected="false">Stickers</button>
-        </div>
-        <button class="glass round small" type="button" data-close="browser" aria-label="Close"><svg><use href="#i-close" /></svg></button>
-      </div>
-      <div class="sheet-body" data-panel="effects">
-        <div class="cat-row" id="catRow"></div>
-        <div class="fx-grid" id="fxGrid"></div>
-      </div>
-      <div class="sheet-body" data-panel="filters" hidden>
-        <div class="look-grid" id="lookGrid"></div>
-        <div class="look-controls">
-          <label for="lookIntensity">Intensity <output id="lookIntensityVal">100%</output></label>
+    <section class="shelf" id="shelfLooks" data-shelf-panel="looks" aria-label="Looks">
+      <div id="lookCarousel" class="look-carousel"></div>
+      <div class="look-controls">
+        <label for="lookIntensity">Intensity <span id="lookIntensityVal">100%</span>
           <input id="lookIntensity" type="range" min="0" max="100" value="100">
-          <button class="glass-btn small" id="btnCompare" type="button">Hold to compare</button>
-        </div>
+        </label>
+        <button class="glass-btn" id="btnCompare" type="button">Hold to compare</button>
       </div>
-      <div class="sheet-body" data-panel="stickers" hidden>
-        <p class="sheet-note">Stickers stick to your face and stack on any effect. Drag them on screen to move.</p>
-        <div class="sticker-grid" id="stickerTray"></div>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- capture preview -->
-  <section class="preview" id="preview" role="dialog" aria-modal="true" aria-label="Photo preview" hidden>
-    <img id="previewImg" alt="Your photo">
-    <div class="preview-top">
-      <button class="glass round" id="previewClose" type="button" aria-label="Discard and go back"><svg><use href="#i-close" /></svg></button>
-      <span class="glass chip quiet" id="previewMeta"></span>
-    </div>
-    <div class="preview-actions glass">
-      <button class="glass-btn" id="previewSave" type="button"><svg><use href="#i-save" /></svg><span>Save</span></button>
-      <button class="glass-btn accent" id="previewShare" type="button"><svg><use href="#i-share" /></svg><span>Share</span></button>
-      <button class="glass-btn" id="previewDelete" type="button" hidden><svg><use href="#i-trash" /></svg><span>Delete</span></button>
-    </div>
-  </section>
-
-  <!-- gallery -->
-  <section class="sheet" id="galleryModal" role="dialog" aria-modal="true" aria-labelledby="galleryTitle" hidden>
-    <div class="sheet-card glass">
-      <div class="sheet-grip" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2 id="galleryTitle">Your photos</h2>
-        <button class="glass round small" type="button" data-close="galleryModal" aria-label="Close"><svg><use href="#i-close" /></svg></button>
-      </div>
-      <p class="sheet-note">Saved in this browser only. Nothing is uploaded.</p>
-      <div class="gallery-grid" id="galleryGrid"></div>
-    </div>
-  </section>
-
-  <!-- more -->
-  <section class="sheet" id="menuSheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
-    <div class="sheet-card glass">
-      <div class="sheet-grip" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2 id="menuTitle">More</h2>
-        <button class="glass round small" type="button" data-close="menuSheet" aria-label="Close"><svg><use href="#i-close" /></svg></button>
-      </div>
-      <div class="menu-list">
-        <div class="menu-row">
-          <span>Theme</span>
-          <div class="seg" role="group" aria-label="Theme">
-            <button class="seg-btn" type="button" data-theme-set="auto">Auto</button>
-            <button class="seg-btn" type="button" data-theme-set="light">Light</button>
-            <button class="seg-btn" type="button" data-theme-set="dark">Dark</button>
-          </div>
+    <section class="shelf" id="shelfScan" data-shelf-panel="scan" aria-label="Style scan">
+      <div class="scan-card">
+        <div class="scan-card-head">
+          <div><b>Style Scan</b><small>skin + hair, on-device</small></div>
+          <button class="glass-btn" id="btnAnalyze" type="button">Analyze</button>
         </div>
-        <label class="menu-row" for="chkMirror"><span>Mirror selfie view</span><input class="toggle" id="chkMirror" type="checkbox" checked></label>
-        <button class="menu-row" id="btnShare" type="button"><span>Share this effect link</span><svg><use href="#i-link" /></svg></button>
-        <button class="menu-row" id="btnNeural" type="button"><span>Neural paint <small>optional ~6.6 MB style pack</small></span><span aria-hidden="true">›</span></button>
-        <div class="menu-row column">
-          <span>Downloaded models <small>kept on this device for offline use</small></span>
-          <ul class="pack-list" id="packList"></ul>
-          <button class="glass-btn small" id="btnClearModels" type="button">Remove downloaded models</button>
+        <div id="paletteResult" class="palette-result">
+          <p>Look at the camera and tap Analyze. MIRA reads a few pixels around the face — no photo leaves the device.</p>
         </div>
-        <button class="menu-row" id="btnAbout" type="button"><span>About MIRA and privacy</span><span aria-hidden="true">›</span></button>
+        <button class="primary small" id="btnStyleCard" type="button" disabled>Save style card</button>
+      </div>
+    </section>
+
+    <section class="shelf" id="shelfPlay" data-shelf-panel="play" aria-label="Snack Attack">
+      <div class="play-card">
+        <div><b>Snack Attack</b><small>mouth or hand · on-device</small></div>
+        <p>Fruit falls. Open your mouth under it — or switch to Hand and pinch. Missing three fruits ends the run.</p>
+        <div class="game-input" role="group" aria-label="Snack Attack input">
+          <button class="glass-btn on" id="inputMouth" type="button" aria-pressed="true">Mouth</button>
+          <button class="glass-btn" id="inputHand" type="button" aria-pressed="false">Hand</button>
+        </div>
+        <button class="primary small" id="btnPlay2" type="button">Start game</button>
+      </div>
+    </section>
+
+    <section class="shelf" id="shelfStudio" data-shelf-panel="studio" aria-label="Studio">
+      <div class="studio-grid">
+        <button class="glass-btn" id="btnSnap" type="button">📸 Capture</button>
+        <button class="glass-btn" id="btnGallery2" type="button">🗂 Gallery</button>
+        <button class="glass-btn" id="btnFlip2" type="button">📷 Flip</button>
+        <button class="glass-btn" id="btnNeural" type="button">🧠 Neural</button>
+        <label class="switch"><input id="chkMirror" type="checkbox" checked> Mirror</label>
+        <label class="switch"><input id="chkGrid" type="checkbox"> Grid</label>
+        <label class="switch"><input id="chkTimer" type="checkbox"> 3s timer</label>
       </div>
       <p class="receipt" id="privacyReceipt">Processing on this device. 0 uploads.</p>
       <p class="receipt" id="shotQuality">Last shot: — · camera —</p>
+    </section>
+
+    <div class="shutter-row">
+      <button class="mini-btn" id="btnGallerySmall" type="button" aria-label="Gallery">🗂</button>
+      <button id="btnShutter" type="button" aria-label="Take a photo"></button>
+      <button class="mini-btn" id="btnClear" type="button" aria-label="Clear lens and look" title="Clear lens and look">◌</button>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <section class="overlay on" id="start" aria-labelledby="startTitle">
+    <div class="hero">MIRA</div>
+    <h1 id="startTitle">One camera. Every lens.</h1>
+    <p class="lede">Stack a face lens, an art look and a mini-game on one private camera. The same on-device face engine powers all of them.</p>
+    <button class="primary" id="btnStart" type="button">Enable camera</button>
+    <p class="hint">🔒 No uploads · no account · no face templates stored</p>
+    <div class="chips">
+      <span>35 lenses</span><span>20 looks</span><span>style scan</span><span>Snack Attack</span>
     </div>
   </section>
 
-  <section class="overlay on" id="start" aria-labelledby="startTitle">
-    <div class="start-card glass">
-      <div class="hero" aria-hidden="true"><span>M</span>IRA</div>
-      <h1 id="startTitle">One camera. Every lens.</h1>
-      <p class="lede">Swipe through 3D props, expression effects, comic warps, scene swaps and colour filters. Snap, preview, save or share.</p>
-      <button class="glass-btn accent big" id="btnStart" type="button">Enable camera</button>
-      <p class="hint-line">No uploads · no account · models download only when you pick an effect that needs one.</p>
-    </div>
+  <section class="overlay" id="load" aria-live="polite">
+    <div class="spin" aria-hidden="true"></div>
+    <p id="loadMsg">Loading the on-device face model…</p>
   </section>
 
   <section class="overlay" id="err" aria-labelledby="errTitle">
-    <div class="start-card glass">
-      <h2 id="errTitle">Camera unavailable</h2>
-      <p id="errMsg">Allow camera access in your browser settings and try again.</p>
-      <button class="glass-btn accent" id="errRetry" type="button">Try again</button>
-    </div>
+    <h2 id="errTitle">⚠️ Camera unavailable</h2>
+    <p id="errMsg">Allow camera access in your browser settings and try again. On iPhone: Settings → Safari → Camera.</p>
+    <button class="primary" id="errRetry" type="button">Retry</button>
   </section>
 
-  <div class="modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" hidden>
-    <div class="modalcard glass">
+  <div class="countdown" id="countdown" aria-live="assertive"></div>
+
+  <div class="modal" id="galleryModal" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+    <div class="modalcard">
+      <h2 id="galleryTitle">🗂 Your gallery</h2>
+      <p class="modal-note">Stored in this browser only. Nothing is uploaded.</p>
+      <div class="gallery-grid" id="galleryGrid"></div>
+      <div class="modal-row"><button class="glass-btn" type="button" data-close="galleryModal">Close</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="modalcard">
       <h2 id="aboutTitle">About MIRA</h2>
-      <p>MIRA merges the portfolio's camera experiments into one app: FACE//LAB's lenses, RAVE's shaders, Camera Tracker's capture flow, Vision Lab's telemetry, Armochromy's palette, Fruit Eater's game, Air Canvas, Nail Art AR, Virtual Puppeteer, Aura Camera and Neural Style Studio — plus MIRA's own 3D props, expression effects, comic warps and scene swaps.</p>
+      <p>MIRA merges the portfolio's camera experiments into one app: FACE//LAB's lenses, RAVE's shaders, Camera Tracker's capture flow, Vision Lab's telemetry, Armochromy's palette, Fruit Eater's game, Air Canvas's fingertip drawing, Nail Art AR, Virtual Puppeteer and Aura Camera.</p>
+      <p class="modal-note">Merged from:</p>
       <div class="about-links">
         <a href="../face-lab/">FACE//LAB</a>
         <a href="../rave/">RAVE</a>
@@ -264,7 +218,7 @@
         <a href="../vision-lab/">Vision Lab</a>
         <a href="../smile_detection/">Smile Detection</a>
         <a href="../armochromy/">Armochromy</a>
-        <a href="../mesh-camera2/">Fruit Eater</a>
+        <a href="../fruit-eater/">Fruit Eater</a>
         <a href="../kinect-2/">Hand Tracker</a>
         <a href="../camera-compression/">Camera Compression</a>
         <a href="../air-canvas/">Air Canvas</a>
@@ -273,11 +227,12 @@
         <a href="../aura-camera/">Aura Camera</a>
         <a href="../neural-style-transfer/">Neural Style Studio</a>
       </div>
+      <p class="modal-note">Still separate by design: <a href="../camera-sentinel/">CAM//LAB</a> (privacy diagnostics), <a href="../face-compare/">Face Compare</a> (biometrics) and the camera games. Phase-2: shared face kit extraction.</p>
       <ul class="about-list">
-        <li><b>On-device:</b> MediaPipe runs locally. No frame is uploaded.</li>
-        <li><b>On demand:</b> opening MIRA downloads no model. The face (3.6 MB), hand (7.5 MB) and portrait (244 KB) models and the shared 9 MB engine download only when you pick an effect that needs them; you can cancel, and they stay cached for offline use.</li>
+        <li><b>On-device:</b> MediaPipe FaceLandmarker runs locally. No frame is uploaded.</li>
         <li><b>No face templates:</b> landmarks exist only in the current tab and are never saved.</li>
-        <li><b>Local photos:</b> snapshots live in this browser. Clear them any time.</li>
+        <li><b>Local gallery:</b> JPEG snapshots live in this browser. Clear them any time.</li>
+        <li><b>Model host:</b> the shared, vendored MediaPipe assets come from <code>projects/vision-lab</code>.</li>
       </ul>
       <div class="receipt" id="aboutReceipt">Processing on this device. 0 uploads.</div>
       <div class="modal-row">
@@ -287,28 +242,28 @@
     </div>
   </div>
 
-  <div class="modal" id="neuralModal" role="dialog" aria-modal="true" aria-labelledby="neuralTitle" hidden>
-    <div class="modalcard glass">
-      <h2 id="neuralTitle">Neural paint</h2>
-      <p class="sheet-note">Optional pack · first use downloads a ~6.6 MB ONNX model · inference runs on this device.</p>
+  <div class="modal" id="neuralModal" role="dialog" aria-modal="true" aria-labelledby="neuralTitle">
+    <div class="modalcard">
+      <h2 id="neuralTitle">🧠 Neural render</h2>
+      <p class="modal-note">Optional pack · first use downloads a ~6.6 MB ONNX model · all inference runs on this device.</p>
       <div class="neural-styles" id="neuralStyles"></div>
       <div class="neural-progress" id="neuralProgress"><i></i><span>Choose a style to start</span></div>
       <canvas class="neural-canvas" id="neuralCanvas" width="320" height="320" aria-label="Neural style result"></canvas>
       <div class="modal-row">
         <button class="glass-btn" id="btnNeuralDownload" type="button" disabled>Download PNG</button>
-        <button class="glass-btn" id="btnNeuralSave" type="button" disabled>Save to photos</button>
+        <button class="glass-btn" id="btnNeuralSave" type="button" disabled>Save to gallery</button>
         <button class="glass-btn" type="button" data-close="neuralModal">Close</button>
       </div>
     </div>
   </div>
 
-  <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
-    <div class="modalcard glass">
-      <h2 id="shareTitle">Share this effect</h2>
-      <p>Send this link. MIRA opens with the same effect, filter and stickers — no account involved.</p>
-      <input id="shareInput" class="share-input" type="text" readonly aria-label="Effect link">
+  <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modalcard">
+      <h2 id="shareTitle">Share this stack</h2>
+      <p>Send this link. MIRA opens with the same lens, look and stickers — no account involved.</p>
+      <input id="shareInput" class="share-input" type="text" readonly aria-label="Stack link">
       <div class="modal-row">
-        <button class="glass-btn accent" id="btnCopyShare" type="button">Copy</button>
+        <button class="glass-btn" id="btnCopyShare" type="button">Copy</button>
         <button class="glass-btn" type="button" data-close="shareModal">Close</button>
       </div>
     </div>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1b140d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+    <title>Chronicles of Empires — Mobile 3D RTS</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D WebGL Canvas + Crisp 2D Health Bars + Pooled Floating Text Layer -->
+      <div id="canvas-stage">
+        <div id="webgl-mount"></div>
+        <canvas id="hp-canvas"></canvas>
+        <div id="popup-layer"></div>
+        <div id="marquee-box"></div>
+      </div>
+
+      <!-- Top Resource & Status Bar -->
+      <header id="top-bar" class="hud-panel">
+        <div class="res-strip">
+          <div class="res-pill food" title="Food">🍖 <span id="res-food">220</span></div>
+          <div class="res-pill wood" title="Wood">🪵 <span id="res-wood">200</span></div>
+          <div class="res-pill gold" title="Gold">🪙 <span id="res-gold">100</span></div>
+          <div class="res-pill stone" title="Stone">🪨 <span id="res-stone">100</span></div>
+          <div class="res-pill pop" title="Population">👥 <span id="res-pop">4/5</span></div>
+        </div>
+        <div class="top-right-strip">
+          <div id="age-badge" class="age-badge">Dark Age</div>
+          <div id="match-timer" class="timer-badge">00:00</div>
+          <div id="perf-badge" class="perf-badge">60 FPS · 0 DC</div>
+          <button id="btn-pause" class="icon-btn" aria-label="Pause and Settings">⚙️</button>
+        </div>
+      </header>
+
+      <!-- Alert Toast Banner -->
+      <div id="alert-toast" class="alert-toast" role="status" aria-live="polite"></div>
+
+      <!-- Build Placement Floating Banner -->
+      <div id="build-mode-banner" class="build-banner">
+        <span id="build-banner-title">Place Building</span>
+        <button id="btn-confirm-build" class="banner-btn confirm">✓ Place</button>
+        <button id="btn-cancel-build" class="banner-btn cancel">✕ Cancel</button>
+      </div>
+
+      <!-- Left Quick-Access Thumb Cluster -->
+      <aside id="left-cluster">
+        <button id="btn-idle-vil" class="thumb-btn" title="Cycle Idle Villagers">
+          <span class="t-icon">🪓</span>
+          <span class="t-label">Idle</span>
+          <span id="idle-vil-count" class="t-badge">0</span>
+        </button>
+        <button id="btn-all-mil" class="thumb-btn" title="Select All Military">
+          <span class="t-icon">⚔️</span>
+          <span class="t-label">Army</span>
+          <span id="mil-count" class="t-badge">1</span>
+        </button>
+        <button id="btn-marquee" class="thumb-btn" title="Toggle Box Select">
+          <span class="t-icon">⬚</span>
+          <span class="t-label">Box</span>
+        </button>
+        <button id="btn-attack-move" class="thumb-btn" title="Attack-Move">
+          <span class="t-icon">🎯</span>
+          <span class="t-label">AtkMv</span>
+        </button>
+      </aside>
+
+      <!-- Bottom-Left Interactive 2D Minimap -->
+      <div id="minimap-shell" class="hud-panel">
+        <canvas id="minimap-canvas" width="144" height="144"></canvas>
+      </div>
+
+      <!-- Bottom-Right Contextual Command Panel -->
+      <section id="command-panel" class="hud-panel">
+        <div class="cmd-top-row">
+          <div id="selection-header" class="selection-header"></div>
+          <div id="selection-queue" class="selection-queue"></div>
+        </div>
+        <div id="command-grid" class="command-grid"></div>
+      </section>
+
+      <!-- Pause & Settings Modal -->
+      <div id="modal-settings" class="modal-backdrop">
+        <div class="modal-card">
+          <h2>⚔️ Chronicles of Empires</h2>
+          <p class="modal-subtitle">Classic Medieval Skirmish · Offline PWA</p>
+          <div class="setting-group">
+            <label>Graphics Quality Preset</label>
+            <div class="segmented">
+              <button data-quality="low">Low</button>
+              <button data-quality="medium">Medium</button>
+              <button data-quality="high">High</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <button id="btn-toggle-sound" class="modal-btn">🔊 Sound: ON</button>
+            <button id="btn-toggle-haptics" class="modal-btn">📳 Haptics: ON</button>
+          </div>
+          <div class="setting-actions">
+            <button id="btn-resume-play" class="modal-btn primary">▶ Resume Battle</button>
+            <button id="btn-resume-saved" class="modal-btn" style="display: none">📂 Load Saved Skirmish</button>
+            <button id="btn-save-now" class="modal-btn">💾 Save Skirmish</button>
+            <button id="btn-new-skirmish" class="modal-btn">🗺️ New Skirmish Map</button>
+            <button id="btn-surrender" class="modal-btn danger">🏳️ Surrender</button>
+          </div>
+          <p class="controls-hint">
+            Mobile: 1-finger drag pans · 2-finger pinch zooms · Double-tap unit selects all visible of type · Tap Box to drag-select.
+            Desktop: Right-click commands · Shift+Drag boxes · WASD pans · H jumps to Town Center.
+          </p>
+        </div>
+      </div>
+
+      <!-- Post-Match AoE Summary Modal -->
+      <div id="modal-summary" class="modal-backdrop">
+        <div class="modal-card summary-card">
+          <h2 id="summary-title" class="summary-title">VICTORY!</h2>
+          <div id="summary-body"></div>
+          <div class="setting-actions">
+            <button id="btn-play-again" class="modal-btn primary">⚔️ Play New Skirmish</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portrait Mode Blocker Overlay -->
+      <div id="portrait-blocker">
+        <div class="portrait-card">
+          <div class="rotate-icon">📱↻</div>
+          <h2>Rotate to Landscape</h2>
+          <p>Chronicles of Empires is designed for tactical landscape command on mobile screens.</p>
+          <button id="btn-dismiss-portrait" class="modal-btn">Continue Anyway</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

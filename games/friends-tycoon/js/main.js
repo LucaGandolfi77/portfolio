@@ -7,7 +7,7 @@ function boot(){
   const data = save.load();
   if (!data){
     newGame();
-    toast('🎮 Nuova partita: siete in 2, con €1.000 e una Stanza Studenti. Il divertimento non aspetta.');
+    toast('🎮 Nuova partita: siete in 4 nella Stanza Studenti con €1.000. Tocca gli amici nel 3D o organizza una serata!');
   }else{
     const away = idle.compute();
     if (away){
