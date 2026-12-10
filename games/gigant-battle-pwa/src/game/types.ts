@@ -29,7 +29,16 @@ export interface InputFrame {
   block: boolean;
 }
 
-export interface Platform { x: number; y: number; w: number; h: number }
+export interface Platform {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  baseX?: number;
+  moveAmp?: number;
+  moveSpeed?: number;
+  dx?: number;
+}
 
 export interface HitEvent {
   attacker: string;
@@ -39,6 +48,8 @@ export interface HitEvent {
   y: number;
   combo: number;
   heavy: boolean;
+  blocked?: boolean;
+  shieldBreak?: boolean;
 }
 
 export const emptyInput = (): InputFrame => ({

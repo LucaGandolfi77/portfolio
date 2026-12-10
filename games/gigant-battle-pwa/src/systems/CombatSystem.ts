@@ -41,12 +41,22 @@ export class CombatSystem {
       attacker.combo += 1;
       attacker.comboTimer = 1.4;
       attacker.addEnergy(heavy ? 6 : 3);
-      const ev: HitEvent = { attacker: attacker.id, target: target.id, damage: dealt, x: target.centerX, y: target.centerY, combo: attacker.combo, heavy };
+      const ev: HitEvent = {
+        attacker: attacker.id,
+        target: target.id,
+        damage: dealt,
+        x: target.centerX,
+        y: target.centerY,
+        combo: attacker.combo,
+        heavy,
+        blocked: target.lastHitBlocked,
+        shieldBreak: target.justShieldBroke
+      };
       events.push(ev);
       cb.onHit(ev);
-      cb.onShake(heavy ? 5 : 2.5);
-      cb.onSound(heavy ? 'heavy' : 'hit');
-      this.hitstop = heavy ? 0.075 : 0.045;
+      cb.onShake(target.justShieldBroke ? 9 : heavy ? 5 : 2.5);
+      cb.onSound(target.justShieldBroke ? 'special' : heavy ? 'heavy' : 'hit');
+      this.hitstop = target.justShieldBroke ? 0.14 : heavy ? 0.075 : 0.045;
     };
 
     // melee
