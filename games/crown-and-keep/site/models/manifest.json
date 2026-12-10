@@ -1,0 +1,338 @@
+{
+  "name": "Crown & Keep \u2014 Starter Medieval Pack",
+  "generator": "blender/generate_pack.py",
+  "blenderVersion": "5.3.0",
+  "atlas": {
+    "baseColor": "atlas_basecolor.png",
+    "orm": "atlas_orm.png",
+    "size": 512,
+    "packedChannels": "R=AO, G=Roughness, B=Metallic"
+  },
+  "teamColorMaterial": "M_Team",
+  "forwardAxis": "-Z after glTF conversion",
+  "origin": "ground center",
+  "assets": [
+    {
+      "key": "agebanner",
+      "file": "agebanner.glb",
+      "triangles": 48,
+      "category": "prop"
+    },
+    {
+      "key": "archer",
+      "file": "archer.glb",
+      "triangles": 424,
+      "category": "unit"
+    },
+    {
+      "key": "archery_complete",
+      "file": "archery_complete.glb",
+      "triangles": 810,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 3
+    },
+    {
+      "key": "archery_foundation",
+      "file": "archery_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 3
+    },
+    {
+      "key": "archery_rubble",
+      "file": "archery_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 3
+    },
+    {
+      "key": "archery_scaffold",
+      "file": "archery_scaffold.glb",
+      "triangles": 660,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 3
+    },
+    {
+      "key": "barracks_complete",
+      "file": "barracks_complete.glb",
+      "triangles": 978,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 3
+    },
+    {
+      "key": "barracks_foundation",
+      "file": "barracks_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 3
+    },
+    {
+      "key": "barracks_rubble",
+      "file": "barracks_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 3
+    },
+    {
+      "key": "barracks_scaffold",
+      "file": "barracks_scaffold.glb",
+      "triangles": 660,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 3
+    },
+    {
+      "key": "berry",
+      "file": "berry.glb",
+      "triangles": 296,
+      "category": "prop"
+    },
+    {
+      "key": "farm_complete",
+      "file": "farm_complete.glb",
+      "triangles": 1564,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 2
+    },
+    {
+      "key": "farm_foundation",
+      "file": "farm_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 2
+    },
+    {
+      "key": "farm_rubble",
+      "file": "farm_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 2
+    },
+    {
+      "key": "farm_scaffold",
+      "file": "farm_scaffold.glb",
+      "triangles": 660,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 2
+    },
+    {
+      "key": "gold",
+      "file": "gold.glb",
+      "triangles": 264,
+      "category": "prop"
+    },
+    {
+      "key": "house_complete",
+      "file": "house_complete.glb",
+      "triangles": 860,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 2
+    },
+    {
+      "key": "house_foundation",
+      "file": "house_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 2
+    },
+    {
+      "key": "house_rubble",
+      "file": "house_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 2
+    },
+    {
+      "key": "house_scaffold",
+      "file": "house_scaffold.glb",
+      "triangles": 660,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 2
+    },
+    {
+      "key": "lumbercamp_complete",
+      "file": "lumbercamp_complete.glb",
+      "triangles": 864,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 2
+    },
+    {
+      "key": "lumbercamp_foundation",
+      "file": "lumbercamp_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 2
+    },
+    {
+      "key": "lumbercamp_rubble",
+      "file": "lumbercamp_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 2
+    },
+    {
+      "key": "lumbercamp_scaffold",
+      "file": "lumbercamp_scaffold.glb",
+      "triangles": 660,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 2
+    },
+    {
+      "key": "militia",
+      "file": "militia.glb",
+      "triangles": 466,
+      "category": "unit"
+    },
+    {
+      "key": "miningcamp_complete",
+      "file": "miningcamp_complete.glb",
+      "triangles": 856,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 2
+    },
+    {
+      "key": "miningcamp_foundation",
+      "file": "miningcamp_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 2
+    },
+    {
+      "key": "miningcamp_rubble",
+      "file": "miningcamp_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 2
+    },
+    {
+      "key": "miningcamp_scaffold",
+      "file": "miningcamp_scaffold.glb",
+      "triangles": 660,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 2
+    },
+    {
+      "key": "scout",
+      "file": "scout.glb",
+      "triangles": 506,
+      "category": "unit"
+    },
+    {
+      "key": "spearman",
+      "file": "spearman.glb",
+      "triangles": 464,
+      "category": "unit"
+    },
+    {
+      "key": "stable_complete",
+      "file": "stable_complete.glb",
+      "triangles": 920,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 3
+    },
+    {
+      "key": "stable_foundation",
+      "file": "stable_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 3
+    },
+    {
+      "key": "stable_rubble",
+      "file": "stable_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 3
+    },
+    {
+      "key": "stable_scaffold",
+      "file": "stable_scaffold.glb",
+      "triangles": 660,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 3
+    },
+    {
+      "key": "stone",
+      "file": "stone.glb",
+      "triangles": 168,
+      "category": "prop"
+    },
+    {
+      "key": "towncenter_complete",
+      "file": "towncenter_complete.glb",
+      "triangles": 1610,
+      "category": "building",
+      "stage": "complete",
+      "footprint": 4
+    },
+    {
+      "key": "towncenter_foundation",
+      "file": "towncenter_foundation.glb",
+      "triangles": 264,
+      "category": "building",
+      "stage": "foundation",
+      "footprint": 4
+    },
+    {
+      "key": "towncenter_rubble",
+      "file": "towncenter_rubble.glb",
+      "triangles": 168,
+      "category": "building",
+      "stage": "rubble",
+      "footprint": 4
+    },
+    {
+      "key": "towncenter_scaffold",
+      "file": "towncenter_scaffold.glb",
+      "triangles": 816,
+      "category": "building",
+      "stage": "scaffold",
+      "footprint": 4
+    },
+    {
+      "key": "tree_oak",
+      "file": "tree_oak.glb",
+      "triangles": 204,
+      "category": "prop"
+    },
+    {
+      "key": "tree_pine",
+      "file": "tree_pine.glb",
+      "triangles": 174,
+      "category": "prop"
+    },
+    {
+      "key": "villager",
+      "file": "villager.glb",
+      "triangles": 448,
+      "category": "unit"
+    }
+  ]
+}

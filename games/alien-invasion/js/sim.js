@@ -448,7 +448,7 @@ export function stepSim(sim, inputVec, dt) {
         e.fireCd = cfg.fireRate;
         const speed = cfg.isBoss ? 12.0 : 9.5;
         if (cfg.isBoss) {
-          for (const spread of (-0.24, 0, 0.24)) {
+          for (const spread of [-0.24, 0, 0.24]) {
             const ang = Math.atan2(dx, dz) + spread;
             sim.projectiles.push({
               x: e.x, z: e.z,

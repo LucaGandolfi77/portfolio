@@ -1,0 +1,38 @@
+{
+  "name": "oak-and-iron",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OAK & IRON - RTS medievale mobile-first in Three.js: simulazione a passo fisso, pathfinding in Web Worker, asset low-poly Blender e PWA offline.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^5.7.3",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "dist",
+    "publishAt": "games/oak-and-iron",
+    "basePath": true
+  },
+  "versioning": {
+    "id": "oak-and-iron",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-10"
+  }
+}

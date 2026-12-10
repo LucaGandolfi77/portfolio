@@ -1,0 +1,11 @@
+# Subproject-local ignores
+node_modules
+dist
+*.local
+
+# Vite / PWA build byproducts
+dev-dist
+*.tsbuildinfo
+
+__pycache__/
+*.pyc

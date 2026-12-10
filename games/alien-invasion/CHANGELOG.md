@@ -12,6 +12,14 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-10
+
+### Fixed
+
+- Il boss andava in crash sparando: il ventaglio di tre proiettili iterava un numero (`(-0.24, 0, 0.24)`) invece di un array (`[-0.24, 0, 0.24]`).
+- Il service worker non si installava più: `Cache.addAll()` falliva su `./version.json`, che il build del portfolio esclude dalla pubblicazione. Rimosso dal precache e cache aggiornata a `alien-invasion--1.2.1`.
+- Aggiunto `<meta name="mobile-web-app-capable">` accanto al meta Apple deprecato.
+
 ## [1.2.0] - 2026-12-07
 
 Nuova grafica: dallo stile neon a un low poly morbido e simpatico. Regole di gioco e bilanciamento invariati.

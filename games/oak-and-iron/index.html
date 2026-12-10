@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#10130d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="OAK & IRON - RTS medievale mobile-first: economia, edifici, eta, combattimento a counter e nebbia di guerra. Prototipo PWA offline con asset low-poly Blender." />
+  <title>OAK &amp; IRON - RTS medievale</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="Campo di battaglia 3D"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hud hidden">
+    <header class="topbar">
+      <div class="res-group">
+        <span class="res food"><span class="ic">🍖</span><b id="r-food">200</b></span>
+        <span class="res wood"><span class="ic">🪵</span><b id="r-wood">200</b></span>
+        <span class="res gold"><span class="ic">🪙</span><b id="r-gold">100</b></span>
+        <span class="res stone"><span class="ic">🪨</span><b id="r-stone">100</b></span>
+        <span class="res pop"><span class="ic">👥</span><b id="r-pop">4/15</b></span>
+      </div>
+      <div class="age-group">
+        <span id="age-badge" class="age-badge">DARK AGE</span>
+        <span id="match-timer" class="timer">00:00</span>
+        <button id="btn-pause" class="icon-btn" aria-label="Pausa">❚❚</button>
+      </div>
+    </header>
+
+    <div class="left-cluster">
+      <button id="btn-idle-villager" class="square-btn" title="Contadino inattivo (cicla)">
+        <span class="ic">🧑‍🌾</span><span id="idle-count" class="badge">0</span>
+      </button>
+      <button id="btn-all-military" class="square-btn" title="Seleziona tutti i militari">
+        <span class="ic">⚔️</span>
+      </button>
+    </div>
+
+    <div class="mode-strip">
+      <button id="btn-attack-move" class="mode-btn">ATTACCA-MUOVI</button>
+      <button id="btn-marquee" class="mode-btn">RIQUADRO</button>
+      <button id="btn-stance" class="mode-btn hidden">DIFENSIVA</button>
+      <button id="btn-garrison" class="mode-btn hidden">GUARNIGIONE</button>
+      <button id="btn-cancel-mode" class="mode-btn hidden">ANNULLA</button>
+    </div>
+
+    <div class="bottom-panel">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="192" height="192" aria-label="Minimappa"></canvas>
+      </div>
+      <div id="selection-panel" class="selection-panel">
+        <div class="empty-hint">Tocca un'unità o un edificio</div>
+      </div>
+      <div id="command-panel" class="command-panel"></div>
+    </div>
+
+    <div id="banner" class="banner"></div>
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+    <div id="marquee" class="marquee hidden"></div>
+    <div id="placement-hint" class="placement-hint hidden"></div>
+  </div>
+
+  <!-- TITLE -->
+  <div id="title-screen" class="screen">
+    <div class="screen-card title-card">
+      <p class="kicker">Un RTS medievale mobile-first</p>
+      <h1 class="game-title">OAK <span>&amp;</span> IRON</h1>
+      <p class="subtitle">Quercia e Ferro</p>
+      <p class="blurb">Costruisci la tua radura, raccogli legno e pietra, avanza d'età e difendi il cuore del regno dalla marea scarlatta.</p>
+      <div class="title-actions">
+        <button id="btn-new-game" class="btn primary">NUOVA PARTITA</button>
+        <button id="btn-continue" class="btn hidden">CONTINUA</button>
+      </div>
+      <div class="quality-row">
+        <span>Qualità grafica</span>
+        <div class="segmented" id="quality-select">
+          <button data-quality="low">Bassa</button>
+          <button data-quality="medium" class="on">Media</button>
+          <button data-quality="high">Alta</button>
+        </div>
+      </div>
+      <div class="controls-help">
+        <div><b>Trascina</b> per muovere la mappa · <b>Pizzica</b> per lo zoom</div>
+        <div><b>Tocca</b> per selezionare · <b>Doppio tocco</b> per lo stesso tipo</div>
+        <div><b>Tocca un comando</b> poi il terreno, la risorsa o il nemico</div>
+      </div>
+      <p class="credit">Prototipo PWA · Three.js · asset low-poly Blender</p>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pause-screen" class="screen hidden">
+    <div class="screen-card">
+      <h2>PAUSA</h2>
+      <div class="stack">
+        <button id="btn-resume" class="btn primary">RIPRENDI</button>
+        <button id="btn-restart" class="btn">RICOMINCIA</button>
+        <button id="btn-quit" class="btn">TORNA AL TITOLO</button>
+      </div>
+      <div class="quality-row">
+        <span>Qualità grafica</span>
+        <div class="segmented" id="quality-select-pause">
+          <button data-quality="low">Bassa</button>
+          <button data-quality="medium" class="on">Media</button>
+          <button data-quality="high">Alta</button>
+        </div>
+      </div>
+      <div class="quality-row">
+        <span>Suono</span>
+        <button id="btn-mute" class="btn small">ATTIVO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- END -->
+  <div id="end-screen" class="screen hidden">
+    <div class="screen-card">
+      <p id="end-kicker" class="kicker">La radura resiste</p>
+      <h2 id="end-title">VITTORIA</h2>
+      <p id="end-text" class="blurb"></p>
+      <dl id="end-stats" class="stats-grid"></dl>
+      <div class="stack">
+        <button id="btn-replay" class="btn primary">NUOVA PARTITA</button>
+        <button id="btn-end-title" class="btn">TORNA AL TITOLO</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="portrait-overlay" class="portrait-overlay">
+    <div class="rotate-card">
+      <div class="rotate-glyph">⟳</div>
+      <p>Ruota il dispositivo in orizzontale per giocare.</p>
+    </div>
+  </div>
+
+  <div id="loading-screen" class="loading-screen">
+    <div class="loader-ring"></div>
+    <p>Affilando le asce…</p>
+  </div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

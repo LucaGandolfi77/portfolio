@@ -225,17 +225,17 @@
       "id": "alien-invasion",
       "type": "game",
       "title": "Alien Invasion — Symbiote RPG",
-      "version": "0.1.0",
+      "version": "1.2.1",
       "status": "alpha",
       "statusLabel": "Alpha",
-      "updated": "2026-12-03",
+      "updated": "2026-12-10",
       "url": "games/alien-invasion/index.html",
       "dir": "games/alien-invasion",
       "source": "games/alien-invasion/version.json",
       "readme": "games/alien-invasion/README.md",
       "changelog": "games/alien-invasion/CHANGELOG.md",
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/alien-invasion/CHANGELOG.md",
-      "preRelease": true,
+      "preRelease": false,
       "pwa": {
         "manifest": "games/alien-invasion/manifest.webmanifest",
         "serviceWorker": "games/alien-invasion/sw.js"
@@ -879,6 +879,26 @@
       }
     },
     {
+      "id": "crown-and-keep",
+      "type": "game",
+      "title": "Crown & Keep",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-10",
+      "url": "games/crown-and-keep/site/index.html",
+      "dir": "games/crown-and-keep",
+      "source": "games/crown-and-keep/package.json",
+      "readme": "games/crown-and-keep/README.md",
+      "changelog": "games/crown-and-keep/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/crown-and-keep/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/crown-and-keep/site/manifest.webmanifest",
+        "serviceWorker": "games/crown-and-keep/site/sw.js"
+      }
+    },
+    {
       "id": "csi-fidenza",
       "type": "game",
       "title": "CSI: Fidenza",
@@ -1496,6 +1516,23 @@
       }
     },
     {
+      "id": "medieval-skirmish",
+      "type": "game",
+      "title": "Medieval Skirmish",
+      "version": "0.1.0",
+      "status": "prototype",
+      "statusLabel": "Prototype",
+      "updated": "2026-12-10",
+      "url": "games/medieval-skirmish/",
+      "dir": "games/medieval-skirmish",
+      "source": "games/medieval-skirmish/package.json",
+      "readme": "games/medieval-skirmish/README.md",
+      "changelog": "games/medieval-skirmish/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/medieval-skirmish/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
       "id": "memory",
       "type": "game",
       "title": "Memory",
@@ -1689,6 +1726,23 @@
       "readme": "games/nori-nook-pwa/README.md",
       "changelog": "games/nori-nook-pwa/CHANGELOG.md",
       "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/nori-nook-pwa/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
+      "id": "oak-and-iron",
+      "type": "game",
+      "title": "OAK & IRON",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-10",
+      "url": "games/oak-and-iron/",
+      "dir": "games/oak-and-iron",
+      "source": "games/oak-and-iron/package.json",
+      "readme": "games/oak-and-iron/README.md",
+      "changelog": "games/oak-and-iron/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/oak-and-iron/CHANGELOG.md",
       "preRelease": true,
       "pwa": null
     },

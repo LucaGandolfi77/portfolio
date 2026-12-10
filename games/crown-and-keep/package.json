@@ -1,0 +1,39 @@
+{
+  "name": "crown-and-keep",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Crown & Keep — a mobile-first medieval RTS PWA with a fixed-step simulation, worker pathfinding, instanced Three.js rendering, GPU fog of war and Blender-authored low-poly assets.",
+  "scripts": {
+    "dev": "vite --host",
+    "dev:https": "vite --host --mode https",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host --port 4443",
+    "preview:https": "vite preview --host --port 4443 --mode https",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/gen-icons.mjs",
+    "blender": "blender --background --python blender/generate_pack.py -- --out public/models"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.186.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "typescript": "^5.9.2",
+    "vite": "^8.3.4",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "portfolio": {
+    "build": "build",
+    "out": "site",
+    "publishAt": "games/crown-and-keep/site"
+  },
+  "versioning": {
+    "id": "crown-and-keep",
+    "type": "game",
+    "status": "alpha",
+    "releaseDate": "2026-12-10"
+  }
+}

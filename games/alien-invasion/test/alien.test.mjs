@@ -51,6 +51,10 @@ test('PWA manifest, icons, and sw.js assets exist', () => {
     if (rel === './') continue;
     assert.ok(fs.existsSync(path.resolve(ROOT, rel)), `Missing SW asset ${rel}`);
   }
+  /* the site build excludes these from deployment: precaching them breaks install */
+  for (const excluded of ['./version.json', './metadata.json']) {
+    assert.ok(!matches.includes(excluded), `${excluded} must not be precached: it is not published`);
+  }
 });
 
 test('Simulation loop: dash, devour, deposit at Bio-Pod, and upgrades', () => {
@@ -106,6 +110,23 @@ test('Simulation loop: dash, devour, deposit at Bio-Pod, and upgrades', () => {
   save.upgrades.damage = 2;
   const nextStats = computeStats(save);
   assert.ok(nextStats.dps > 22, 'Upgrading damage should increase DPS');
+});
+
+test('Boss fires a three-shot spread without throwing', () => {
+  const save = createInitialState();
+  const sim = createSim(save, {});
+  switchChapter(sim, 2);
+  const boss = sim.enemies.find((e) => e.kind === 'CryoWarden');
+  assert.ok(boss, 'chapter 2 should spawn the CryoWarden boss');
+  boss.x = sim.player.x + 2;
+  boss.z = sim.player.z;
+  boss.fireCd = 0;
+  sim.projectiles.length = 0;
+  stepSim(sim, { x: 0, y: 0 }, 0.05);
+  const shots = sim.projectiles.filter((p) => p.isBoss);
+  assert.equal(shots.length, 3, 'the boss fires a spread of three');
+  const angles = shots.map((p) => Math.atan2(p.vx, p.vz)).sort((a, b) => a - b);
+  assert.ok(angles[1] - angles[0] > 0.2 && angles[2] - angles[1] > 0.2, 'the shots should fan out');
 });
 
 test('Campaign chapters, Power-Ups, EXP Tree, and Evolutionary Tree', () => {

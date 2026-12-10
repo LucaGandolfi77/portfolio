@@ -1,0 +1,36 @@
+{
+  "name": "medieval-skirmish",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Mobile-first offline RTS skirmish PWA (TypeScript + Three.js + Vite).",
+  "portfolio": {
+    "build": "build",
+    "out": "dist",
+    "publishAt": "games/medieval-skirmish"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "dev:https": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "@vitejs/plugin-basic-ssl": "^2.0.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.7",
+    "vite-plugin-pwa": "^1.0.3"
+  },
+  "versioning": {
+    "id": "medieval-skirmish",
+    "type": "game",
+    "status": "prototype",
+    "releaseDate": "2026-12-10"
+  }
+}

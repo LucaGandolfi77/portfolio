@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#17251f" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Crown & Keep" />
+    <meta
+      name="description"
+      content="Crown & Keep — a mobile-first medieval RTS PWA. Raise a kingdom, gather resources, advance through three Ages and out-command a skirmish AI."
+    />
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Crown &amp; Keep — Medieval RTS</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="scene" aria-label="Three-dimensional battlefield"></div>
+      <div id="fx-layer" aria-hidden="true"></div>
+      <div id="ui"></div>
+      <div id="boot">
+        <div class="boot-card">
+          <div class="boot-crest">♜</div>
+          <h1>Crown &amp; Keep</h1>
+          <p class="boot-status">Surveying the realm…</p>
+          <div class="boot-progress"><span></span></div>
+          <div class="boot-meta"><span>Medieval Real-Time Skirmish</span><span class="boot-percent">0%</span></div>
+        </div>
+      </div>
+      <div id="rotate-gate" role="dialog" aria-label="Rotate your device">
+        <div class="rotate-card">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="3" />
+            <path d="M26 50h12" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+            <path d="M50 20a14 14 0 0 1 4 10M54 22l-4 8-8-2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p>Turn your device sideways</p>
+          <span>Crown &amp; Keep is built for landscape play.</span>
+        </div>
+      </div>
+    </div>
+    <noscript>Crown &amp; Keep requires JavaScript and WebGL 2.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
