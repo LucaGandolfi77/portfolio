@@ -1,0 +1,3 @@
+# local build tooling
+node_modules
+.cert/
