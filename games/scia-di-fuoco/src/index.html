@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scia di Fuoco · Firewake</title>
+  <meta name="description" content="Battaglia navale moderna 3 contro 3 contro i bot: cannone con anticipo, missili guidati, flare e isole come copertura. PWA offline, italiano e inglese.">
+  <meta name="theme-color" content="#071a26">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+</head>
+<body data-screen="loading">
+  <canvas id="view"></canvas>
+
+  <section id="loading" class="screen">
+    <h1 data-i18n="title">SCIA DI FUOCO</h1>
+    <div class="load-track"><div id="load-fill"></div></div>
+    <p id="load-text" data-i18n="loading">Carico la flotta…</p>
+  </section>
+
+  <section id="menu" class="screen" data-panel="ships">
+    <header>
+      <div>
+        <h1 data-i18n="title">SCIA DI FUOCO</h1>
+        <p data-i18n="subtitle"></p>
+      </div>
+      <div class="wallet"><span data-i18n="coins"></span> <b>⬤ <span class="coin-total">0</span></b></div>
+    </header>
+    <div class="panel panel-ships">
+      <h2 data-i18n="chooseShip"></h2>
+      <div id="ship-list"></div>
+    </div>
+    <div class="panel panel-upgrades">
+      <h2 data-i18n="upgrades"></h2>
+      <div id="upgrade-list"></div>
+    </div>
+    <div class="panel panel-help">
+      <h2 data-i18n="howto"></h2>
+      <ul id="help-list"></ul>
+    </div>
+    <footer>
+      <nav>
+        <button type="button" data-panel="ships" data-i18n="chooseShip"></button>
+        <button type="button" data-panel="upgrades" data-i18n="upgrades"></button>
+        <button type="button" data-panel="help" data-i18n="howto"></button>
+      </nav>
+      <div class="toggles">
+        <button type="button" id="sound-toggle"></button>
+        <button type="button" id="haptics-toggle"></button>
+        <button type="button" id="lang-toggle" data-i18n="lang"></button>
+      </div>
+      <button type="button" id="sail" class="primary" data-i18n="sail">SALPA</button>
+    </footer>
+  </section>
+
+  <div id="hud">
+    <div id="aimpad"></div>
+    <div id="damage-flash"></div>
+    <div id="binoculars" hidden></div>
+    <div id="labels"></div>
+
+    <div id="crosshair" class="marker" hidden><i></i><span id="range"></span></div>
+    <div id="lead" class="marker" hidden><i></i></div>
+    <div id="lockbox" class="marker" hidden><i></i></div>
+    <div id="hitmarker">✕</div>
+
+    <div id="status">
+      <div class="hp"><div id="hp-fill"></div><span id="hp-text"></span></div>
+      <div id="speed"></div>
+    </div>
+    <div id="scoreboard">
+      <b id="score-blue" class="blue">0</b><span id="timer">5:00</span><b id="score-red" class="red">0</b>
+    </div>
+    <canvas id="radar" width="256" height="256" aria-hidden="true"></canvas>
+    <button type="button" id="pause" data-i18n-label="pause">❚❚</button>
+
+    <div id="warning" hidden data-i18n="missileWarning"></div>
+    <div id="lockhint" hidden></div>
+    <div id="toast" class="toast" role="status"></div>
+    <div id="spectate" hidden><span id="spectate-text"></span><button type="button" id="finish" data-i18n="finish"></button></div>
+
+    <div id="helm">
+      <div id="telegraph">
+        <button type="button" data-gear="4" data-i18n="gear.full"></button>
+        <button type="button" data-gear="3" data-i18n="gear.half"></button>
+        <button type="button" data-gear="2" data-i18n="gear.quarter"></button>
+        <button type="button" data-gear="1" data-i18n="gear.stop"></button>
+        <button type="button" data-gear="0" data-i18n="gear.astern"></button>
+      </div>
+      <div id="rudder">
+        <div class="rudder-gauge"><i id="rudder-needle"></i></div>
+        <button type="button" id="rudder-port" data-i18n-label="port">◀</button>
+        <button type="button" id="rudder-starboard" data-i18n-label="starboard">▶</button>
+      </div>
+    </div>
+
+    <div id="guns">
+      <button type="button" id="zoom" class="round" data-i18n-label="zoom">
+        <svg viewBox="0 0 24 24"><circle cx="6.5" cy="15" r="4.5"/><circle cx="17.5" cy="15" r="4.5"/><path d="M11 14h2M3 13l3-8h3l1 7M21 13l-3-8h-3l-1 7"/></svg>
+      </button>
+      <button type="button" id="flare" class="round reload" data-i18n-label="flare">
+        <svg viewBox="0 0 24 24"><path d="M12 21V11M12 11 4 5M12 11l8-6M12 11V3M12 15l-7-1M12 15l7-1"/></svg>
+        <small data-i18n="flare"></small>
+      </button>
+      <button type="button" id="weapon-cannon" class="round reload" data-i18n-label="cannon">
+        <svg viewBox="0 0 24 24"><path d="M3 17h12l-2-6H6zM13 12l8-5M2 20h16"/></svg>
+        <small data-i18n="cannon"></small>
+      </button>
+      <button type="button" id="weapon-missile" class="round reload" data-i18n-label="missile">
+        <svg viewBox="0 0 24 24"><path d="M5 19l3-7 8-8c2-1 4-1 4-1s0 2-1 4l-8 8zM8 12l-4 1 2-4 5 0M12 16l-1 4 4-2 0-5"/></svg>
+        <small data-i18n="missile"></small>
+      </button>
+      <button type="button" id="fire" class="round reload" data-i18n="fire">FUOCO</button>
+    </div>
+  </div>
+
+  <section id="pause-screen" class="screen">
+    <h2 data-i18n="pause"></h2>
+    <button type="button" id="resume" class="primary" data-i18n="resume"></button>
+    <button type="button" id="quit" data-i18n="quit"></button>
+  </section>
+
+  <section id="results" class="screen">
+    <h2 id="result-title"></h2>
+    <dl>
+      <div><dt data-i18n="damage"></dt><dd id="result-damage"></dd></div>
+      <div><dt data-i18n="sunk"></dt><dd id="result-sunk"></dd></div>
+      <div><dt data-i18n="fleet"></dt><dd id="result-fleet"></dd></div>
+      <div><dt data-i18n="earned"></dt><dd id="result-coins"></dd></div>
+      <div><dt data-i18n="coins"></dt><dd id="result-total"></dd></div>
+    </dl>
+    <div class="row">
+      <button type="button" id="to-harbour" data-i18n="harbour"></button>
+      <button type="button" id="again" class="primary" data-i18n="again"></button>
+    </div>
+  </section>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

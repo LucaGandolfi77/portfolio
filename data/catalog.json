@@ -1059,6 +1059,26 @@
       }
     },
     {
+      "id": "duat",
+      "type": "game",
+      "title": "DUAT // THE TWELVE GATES",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-08",
+      "url": "games/duat/",
+      "dir": "games/duat",
+      "source": "games/duat/version.json",
+      "readme": "games/duat/README.md",
+      "changelog": "games/duat/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/duat/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/duat/manifest.json",
+        "serviceWorker": "games/duat/sw.js"
+      }
+    },
+    {
       "id": "echoes-last-dawn",
       "type": "game",
       "title": "Echoes of the Last Dawn",
@@ -1322,7 +1342,7 @@
       "id": "italy-3d-flight-sim",
       "type": "game",
       "title": "Italy 3D Flight Sim",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "status": "alpha",
       "statusLabel": "Alpha",
       "updated": "2026-12-06",
@@ -2270,6 +2290,26 @@
       "pwa": {
         "manifest": "games/scarlius/manifest.webmanifest",
         "serviceWorker": "games/scarlius/sw.js"
+      }
+    },
+    {
+      "id": "scia-di-fuoco",
+      "type": "game",
+      "title": "Scia di Fuoco",
+      "version": "0.2.0",
+      "status": "prototype",
+      "statusLabel": "Prototype",
+      "updated": "2026-12-10",
+      "url": "games/scia-di-fuoco/site/index.html",
+      "dir": "games/scia-di-fuoco",
+      "source": "games/scia-di-fuoco/package.json",
+      "readme": "games/scia-di-fuoco/README.md",
+      "changelog": "games/scia-di-fuoco/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/scia-di-fuoco/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/scia-di-fuoco/public/manifest.json",
+        "serviceWorker": "games/scia-di-fuoco/site/sw.js"
       }
     },
     {
