@@ -1,4 +1,4 @@
-/* Pinball — 24 tables, 6 game modes, Blender 3D boards, abilities and EN/IT strings */
+/* Pinball — 24 uniquely laid-out tables, 6 game modes, Blender 3D boards, abilities and EN/IT strings */
 export const VERSION = 1;
 export const PHYSICS = Object.freeze({
   SUBSTEPS:4, GRAVITY:0.21, FRICTION:0.9955, WALL_REST:0.55,
@@ -28,12 +28,13 @@ export const TABLES = [
       wall: 'rgba(0,229,255,0.85)', soft: 'rgba(255,43,214,0.55)',
       flipper: '#ff2bd6', trail: '#00e5ff', accent: '#00e5ff'
     },
-    bumpers: [[0.30, 0.295, 0.062, '#ff2bd6'], [0.63, 0.27, 0.062, '#ff2bd6'], [0.465, 0.185, 0.062, '#57ff9a']],
-    targets: { letters: 'NEON', y: 0.47, r: 0.034 },
-    star: { x: 0.185, y: 0.20, r: 0.036, color: '#00e5ff', points: 750, trigger: 0, jackpotName: '', jackpot: 0 },
-    portals: { entry: [0.105, 0.68], exit: [0.72, 0.30], color: '#b78bff' },
-    spinner: { x: 0.46, y: 0.615, len: 0.115, color: '#b78bff' },
-    boosters: [{ x: 0.12, y: 0.44, r: 0.044, vx: 1.5, vy: -12, color: '#00e5ff' }],
+    // Classic triangle upper-center
+    bumpers: [[0.30, 0.28, 0.058, '#ff2bd6'], [0.62, 0.26, 0.058, '#ff2bd6'], [0.46, 0.17, 0.058, '#57ff9a']],
+    targets: { letters: 'NEON', y: 0.45, r: 0.032, layout: 'row', x0: 0.26, x1: 0.68 },
+    star: { x: 0.17, y: 0.21, r: 0.035, color: '#00e5ff', points: 750, trigger: 0, jackpotName: '', jackpot: 0 },
+    portals: { entry: [0.11, 0.68], exit: [0.74, 0.30], color: '#b78bff' },
+    spinner: { x: 0.46, y: 0.61, len: 0.115, color: '#b78bff' },
+    boosters: [{ x: 0.12, y: 0.44, r: 0.042, vx: 1.5, vy: -12, color: '#00e5ff' }],
     bankName: 'NEON JACKPOT', rageCount: 0, rageName: '', special: null
   },
   {
@@ -48,12 +49,13 @@ export const TABLES = [
       wall: 'rgba(255,140,50,0.85)', soft: 'rgba(255,200,80,0.5)',
       flipper: '#ff8a3d', trail: '#ff5b3d', accent: '#ffb84d'
     },
-    bumpers: [[0.30, 0.30, 0.062, '#b84dff'], [0.63, 0.28, 0.062, '#b84dff'], [0.465, 0.19, 0.062, '#57ff9a']],
-    targets: { letters: 'RUNE', y: 0.48, r: 0.034 },
-    star: { x: 0.82, y: 0.20, r: 0.036, color: '#ffd166', points: 1000, trigger: 5, jackpotName: 'FIREBALL', jackpot: 25000 },
-    portals: { entry: [0.12, 0.70], exit: [0.28, 0.30], color: '#ffb84d' },
-    spinner: { x: 0.5, y: 0.60, len: 0.13, color: '#ffd166' },
-    cannon: { x: 0.77, y: 0.59, r: 0.052 },
+    // Diagonal rising forge cluster on left + high-right star + V-shaped RUNE bank
+    bumpers: [[0.22, 0.34, 0.056, '#b84dff'], [0.40, 0.25, 0.056, '#ff8a3d'], [0.59, 0.19, 0.056, '#57ff9a']],
+    targets: { letters: 'RUNE', y: 0.48, r: 0.032, layout: 'v', x0: 0.22, x1: 0.66 },
+    star: { x: 0.77, y: 0.22, r: 0.035, color: '#ffd166', points: 1000, trigger: 5, jackpotName: 'FIREBALL', jackpot: 25000 },
+    portals: { entry: [0.13, 0.66], exit: [0.28, 0.19], color: '#ffb84d' },
+    spinner: { x: 0.45, y: 0.62, len: 0.125, color: '#ffd166' },
+    cannon: { x: 0.77, y: 0.58, r: 0.050 },
     bankName: 'DRAGON BONUS', rageCount: 6, rageName: 'POTION MADNESS', special: null
   },
   {
@@ -68,13 +70,14 @@ export const TABLES = [
       wall: 'rgba(255,140,180,0.8)', soft: 'rgba(120,200,255,0.45)',
       flipper: '#ff8fc2', trail: '#ffb3d1', accent: '#ffd6e8'
     },
-    bumpers: [[0.30, 0.28, 0.062, '#ff8fc2'], [0.63, 0.30, 0.062, '#7fd4ff'], [0.465, 0.18, 0.062, '#b8ffb0']],
-    targets: { letters: 'PETAL', y: 0.47, r: 0.032 },
-    star: { x: 0.18, y: 0.20, r: 0.036, color: '#ffd6e8', points: 1000, trigger: 4, jackpotName: 'MOONLIT', jackpot: 20000 },
-    portals: { entry: [0.12, 0.72], exit: [0.78, 0.28], color: '#ff9ec7' },
-    spinner: { x: 0.44, y: 0.60, len: 0.12, color: '#b8ffb0' },
+    // Inverted wide lotus triangle + arched PETAL bank + lower koi pond
+    bumpers: [[0.25, 0.21, 0.056, '#ff8fc2'], [0.69, 0.21, 0.056, '#7fd4ff'], [0.47, 0.32, 0.058, '#b8ffb0']],
+    targets: { letters: 'PETAL', y: 0.49, r: 0.030, layout: 'arc', x0: 0.19, x1: 0.75 },
+    star: { x: 0.47, y: 0.16, r: 0.034, color: '#ffd6e8', points: 1000, trigger: 4, jackpotName: 'MOONLIT', jackpot: 20000 },
+    portals: { entry: [0.12, 0.64], exit: [0.76, 0.36], color: '#ff9ec7' },
+    spinner: { x: 0.34, y: 0.61, len: 0.115, color: '#b8ffb0' },
     bankName: 'FULL BLOOM', rageCount: 8, rageName: 'FESTIVAL',
-    special: { type: 'koi', x: 0.5, y: 0.78, r: 0.055, bonus: 1500, jackpot: 15000, jackpotName: 'KOI SPLASH' }
+    special: { type: 'koi', x: 0.50, y: 0.76, r: 0.052, bonus: 1500, jackpot: 15000, jackpotName: 'KOI SPLASH' }
   },
   {
     id: 'arcade', name: 'NEON ARCADE', category: 'Retro', tag: 'Eat pellets, bust ghosts', icon: '👾',
@@ -88,13 +91,14 @@ export const TABLES = [
       wall: 'rgba(80,160,255,0.8)', soft: 'rgba(255,60,120,0.5)',
       flipper: '#ff4d6d', trail: '#ffd166', accent: '#ffd166'
     },
-    bumpers: [[0.30, 0.28, 0.062, '#ff4d6d'], [0.63, 0.28, 0.062, '#4dc9ff'], [0.465, 0.19, 0.062, '#ffd166']],
-    targets: { letters: 'PAC', y: 0.47, r: 0.036 },
-    star: { x: 0.5, y: 0.20, r: 0.034, color: '#ffd166', points: 800, trigger: 3, jackpotName: 'MEGA PELLET', jackpot: 18000 },
+    // Vertical arcade column of bumpers + high PAC bank + roaming Ghost mid-field
+    bumpers: [[0.24, 0.24, 0.056, '#ff4d6d'], [0.70, 0.24, 0.056, '#4dc9ff'], [0.47, 0.37, 0.056, '#ffd166']],
+    targets: { letters: 'PAC', y: 0.21, r: 0.034, layout: 'row', x0: 0.38, x1: 0.56 },
+    star: { x: 0.47, y: 0.13, r: 0.032, color: '#ffd166', points: 800, trigger: 3, jackpotName: 'MEGA PELLET', jackpot: 18000 },
     portals: null,
-    spinner: { x: 0.46, y: 0.62, len: 0.12, color: '#4dc9ff' },
+    spinner: { x: 0.60, y: 0.63, len: 0.12, color: '#4dc9ff' },
     bankName: 'PAC-MODE', rageCount: 6, rageName: 'ELECTRO',
-    special: { type: 'ghost', x: 0.5, y: 0.55, r: 0.05, range: 0.26, bonus: 8000, name: 'GHOST BUST' }
+    special: { type: 'ghost', x: 0.48, y: 0.54, r: 0.048, range: 0.24, bonus: 8000, name: 'GHOST BUST' }
   },
 
   /* ==================== HISTORY TABLES (5) ==================== */
@@ -110,13 +114,14 @@ export const TABLES = [
       wall: 'rgba(255,196,86,0.85)', soft: 'rgba(220,60,70,0.55)',
       flipper: '#e63946', trail: '#ffd166', accent: '#ffd166'
     },
-    bumpers: [[0.26, 0.28, 0.056, '#ffd166'], [0.66, 0.28, 0.056, '#ffd166'], [0.46, 0.17, 0.058, '#e63946'], [0.46, 0.35, 0.054, '#ff9f1c']],
-    targets: { letters: 'SPQR', y: 0.49, r: 0.034 },
-    star: { x: 0.18, y: 0.19, r: 0.036, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'CAESAR TRIUMPH', jackpot: 30000 },
-    portals: { entry: [0.11, 0.67], exit: [0.76, 0.24], color: '#ffd166' },
-    spinner: { x: 0.46, y: 0.62, len: 0.13, color: '#e63946' },
-    upperFlippers: [{ side: 1, x: 0.80, y: 0.54, len: 0.105 }],
-    boosters: [{ x: 0.12, y: 0.40, r: 0.044, vx: 2.0, vy: -12, color: '#ffd166' }],
+    // Colosseum 4-bumper diamond + slanted SPQR + right upper flipper
+    bumpers: [[0.23, 0.28, 0.052, '#ffd166'], [0.71, 0.28, 0.052, '#ffd166'], [0.47, 0.16, 0.054, '#e63946'], [0.47, 0.39, 0.052, '#ff9f1c']],
+    targets: { letters: 'SPQR', y: 0.51, r: 0.032, layout: 'diagL', x0: 0.20, x1: 0.62 },
+    star: { x: 0.16, y: 0.19, r: 0.034, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'CAESAR TRIUMPH', jackpot: 30000 },
+    portals: { entry: [0.11, 0.68], exit: [0.76, 0.19], color: '#ffd166' },
+    spinner: { x: 0.36, y: 0.63, len: 0.125, color: '#e63946' },
+    upperFlippers: [{ side: 1, x: 0.79, y: 0.55, len: 0.10 }],
+    boosters: [{ x: 0.12, y: 0.41, r: 0.042, vx: 2.0, vy: -12, color: '#ffd166' }],
     bankName: 'IMPERIUM JACKPOT', rageCount: 7, rageName: 'GLADIATOR FURY', special: null
   },
   {
@@ -131,14 +136,15 @@ export const TABLES = [
       wall: 'rgba(224,176,96,0.85)', soft: 'rgba(90,195,210,0.5)',
       flipper: '#f4a261', trail: '#72efdd', accent: '#f4d35e'
     },
-    bumpers: [[0.29, 0.27, 0.058, '#f4d35e'], [0.64, 0.27, 0.058, '#72efdd'], [0.465, 0.20, 0.06, '#f4a261']],
-    targets: { letters: 'CODEX', y: 0.46, r: 0.031 },
-    star: { x: 0.80, y: 0.19, r: 0.036, color: '#72efdd', points: 1100, trigger: 4, jackpotName: 'ORNITHOPTER', jackpot: 26000 },
-    portals: { entry: [0.11, 0.69], exit: [0.74, 0.31], color: '#72efdd' },
-    spinner: { x: 0.34, y: 0.61, len: 0.115, color: '#f4d35e' },
-    extraSpinner: { x: 0.62, y: 0.61, len: 0.115, color: '#72efdd' },
+    // Vitruvian horizontal trio + lower CODEX arc + dual spinners
+    bumpers: [[0.23, 0.24, 0.054, '#f4d35e'], [0.47, 0.24, 0.056, '#f4a261'], [0.71, 0.24, 0.054, '#72efdd']],
+    targets: { letters: 'CODEX', y: 0.44, r: 0.029, layout: 'arc', x0: 0.20, x1: 0.74 },
+    star: { x: 0.47, y: 0.14, r: 0.034, color: '#72efdd', points: 1100, trigger: 4, jackpotName: 'ORNITHOPTER', jackpot: 26000 },
+    portals: { entry: [0.12, 0.67], exit: [0.75, 0.35], color: '#72efdd' },
+    spinner: { x: 0.30, y: 0.62, len: 0.11, color: '#f4d35e' },
+    extraSpinner: { x: 0.64, y: 0.62, len: 0.11, color: '#72efdd' },
     bankName: 'CODEX COMPLETE', rageCount: 6, rageName: 'RENAISSANCE',
-    special: { type: 'ghost', x: 0.48, y: 0.54, r: 0.046, range: 0.25, bonus: 9000, name: 'PENDULUM' }
+    special: { type: 'ghost', x: 0.47, y: 0.54, r: 0.045, range: 0.23, bonus: 9000, name: 'PENDULUM' }
   },
   {
     id: 'egypt', name: "PHARAOH'S CURSE", category: 'History', tag: 'Awaken the pyramid, survive the sandstorm', icon: '🏺',
@@ -152,13 +158,14 @@ export const TABLES = [
       wall: 'rgba(255,195,65,0.88)', soft: 'rgba(40,165,245,0.58)',
       flipper: '#ffd166', trail: '#ff9f1c', accent: '#ffd166'
     },
-    bumpers: [[0.28, 0.26, 0.056, '#ffd166'], [0.65, 0.26, 0.056, '#38bdf8'], [0.465, 0.17, 0.058, '#ff9f1c']],
-    targets: { letters: 'SCARAB', y: 0.46, r: 0.028 },
-    star: { x: 0.18, y: 0.20, r: 0.036, color: '#ffd166', points: 1300, trigger: 4, jackpotName: 'SUN GOD RA', jackpot: 32000 },
-    portals: { entry: [0.11, 0.69], exit: [0.76, 0.27], color: '#38bdf8' },
-    spinner: { x: 0.46, y: 0.62, len: 0.125, color: '#ffd166' },
-    wells: [{ x: 0.465, y: 0.34, r: 0.095, strength: 0.34, color: '#ffd166' }],
-    cannon: { x: 0.77, y: 0.58, r: 0.052 },
+    // Pyramid apex bumpers + central vortex + left Tomb Cannon + high-mid SCARAB
+    bumpers: [[0.47, 0.16, 0.056, '#ff9f1c'], [0.24, 0.30, 0.054, '#ffd166'], [0.70, 0.30, 0.054, '#38bdf8']],
+    targets: { letters: 'SCARAB', y: 0.48, r: 0.027, layout: 'row', x0: 0.18, x1: 0.76 },
+    star: { x: 0.77, y: 0.18, r: 0.034, color: '#ffd166', points: 1300, trigger: 4, jackpotName: 'SUN GOD RA', jackpot: 32000 },
+    portals: { entry: [0.77, 0.66], exit: [0.17, 0.20], color: '#38bdf8' },
+    spinner: { x: 0.47, y: 0.63, len: 0.125, color: '#ffd166' },
+    wells: [{ x: 0.47, y: 0.34, r: 0.085, strength: 0.34, color: '#ffd166' }],
+    cannon: { x: 0.15, y: 0.57, r: 0.048 },
     bankName: 'PHARAOH TREASURE', rageCount: 6, rageName: 'SANDSTORM', special: null
   },
   {
@@ -173,13 +180,14 @@ export const TABLES = [
       wall: 'rgba(95,215,255,0.85)', soft: 'rgba(255,155,60,0.55)',
       flipper: '#38bdf8', trail: '#7dd3fc', accent: '#7dd3fc'
     },
-    bumpers: [[0.27, 0.28, 0.058, '#38bdf8'], [0.65, 0.28, 0.058, '#ff9f1c'], [0.46, 0.18, 0.060, '#e0f2fe'], [0.46, 0.35, 0.050, '#38bdf8']],
-    targets: { letters: 'ODIN', y: 0.48, r: 0.034 },
-    star: { x: 0.80, y: 0.19, r: 0.036, color: '#7dd3fc', points: 1200, trigger: 4, jackpotName: 'VALHALLA CALLS', jackpot: 30000 },
-    portals: { entry: [0.11, 0.68], exit: [0.75, 0.27], color: '#7dd3fc' },
-    spinner: { x: 0.46, y: 0.63, len: 0.125, color: '#ff9f1c' },
-    boosters: [{ x: 0.12, y: 0.44, r: 0.044, vx: 1.8, vy: -12.5, color: '#7dd3fc' }],
-    boss: { x: 0.47, y: 0.55, r: 0.050, hp: 5, range: 0.24, bonus: 18000, name: 'KRAKEN' },
+    // Asymmetric Norse shield wall on right + slanted ODIN on left + Kraken mid
+    bumpers: [[0.54, 0.18, 0.054, '#e0f2fe'], [0.73, 0.26, 0.054, '#ff9f1c'], [0.58, 0.35, 0.052, '#38bdf8'], [0.24, 0.22, 0.054, '#38bdf8']],
+    targets: { letters: 'ODIN', y: 0.44, r: 0.032, layout: 'diagR', x0: 0.22, x1: 0.66 },
+    star: { x: 0.76, y: 0.15, r: 0.032, color: '#7dd3fc', points: 1200, trigger: 4, jackpotName: 'VALHALLA CALLS', jackpot: 30000 },
+    portals: { entry: [0.12, 0.67], exit: [0.38, 0.15], color: '#7dd3fc' },
+    spinner: { x: 0.35, y: 0.62, len: 0.12, color: '#ff9f1c' },
+    boosters: [{ x: 0.76, y: 0.44, r: 0.042, vx: -1.8, vy: -12.5, color: '#7dd3fc' }],
+    boss: { x: 0.48, y: 0.55, r: 0.048, hp: 5, range: 0.22, bonus: 18000, name: 'KRAKEN' },
     bankName: 'RAGNAROK JACKPOT', rageCount: 6, rageName: 'BERSERKER', special: null
   },
   {
@@ -194,15 +202,16 @@ export const TABLES = [
       wall: 'rgba(210,225,255,0.85)', soft: 'rgba(255,195,70,0.58)',
       flipper: '#f8fafc', trail: '#38bdf8', accent: '#ffd166'
     },
-    bumpers: [[0.29, 0.27, 0.058, '#93c5fd'], [0.64, 0.27, 0.058, '#ffd166'], [0.465, 0.18, 0.060, '#f8fafc']],
-    targets: { letters: 'EAGLE', y: 0.47, r: 0.031 },
-    star: { x: 0.19, y: 0.20, r: 0.036, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'ONE GIANT LEAP', jackpot: 30000 },
-    portals: { entry: [0.11, 0.70], exit: [0.76, 0.28], color: '#93c5fd' },
-    spinner: { x: 0.46, y: 0.62, len: 0.125, color: '#ffd166' },
-    wells: [{ x: 0.465, y: 0.34, r: 0.09, strength: 0.32, color: '#93c5fd' }],
+    // Twin orbital bumpers flanking central lunar crater well + high EAGLE bank
+    bumpers: [[0.22, 0.29, 0.056, '#93c5fd'], [0.72, 0.29, 0.056, '#ffd166'], [0.47, 0.14, 0.054, '#f8fafc']],
+    targets: { letters: 'EAGLE', y: 0.49, r: 0.030, layout: 'v', x0: 0.22, x1: 0.72 },
+    star: { x: 0.16, y: 0.19, r: 0.033, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'ONE GIANT LEAP', jackpot: 30000 },
+    portals: { entry: [0.11, 0.69], exit: [0.75, 0.18], color: '#93c5fd' },
+    spinner: { x: 0.47, y: 0.62, len: 0.125, color: '#ffd166' },
+    wells: [{ x: 0.47, y: 0.32, r: 0.085, strength: 0.32, color: '#93c5fd' }],
     boosters: [
-      { x: 0.12, y: 0.42, r: 0.042, vx: 1.5, vy: -13, color: '#ffd166' },
-      { x: 0.78, y: 0.42, r: 0.042, vx: -1.5, vy: -13, color: '#38bdf8' }
+      { x: 0.12, y: 0.43, r: 0.040, vx: 1.6, vy: -13, color: '#ffd166' },
+      { x: 0.78, y: 0.43, r: 0.040, vx: -1.6, vy: -13, color: '#38bdf8' }
     ],
     bankName: 'EAGLE HAS LANDED', rageCount: 6, rageName: 'ORBITAL ×2', special: null
   },
@@ -220,13 +229,14 @@ export const TABLES = [
       wall: 'rgba(210,110,255,0.85)', soft: 'rgba(64,224,208,0.55)',
       flipper: '#ff66b3', trail: '#40e0d0', accent: '#ff99cc'
     },
-    bumpers: [[0.28, 0.30, 0.06, '#ff66b3'], [0.65, 0.26, 0.06, '#40e0d0'], [0.46, 0.18, 0.06, '#ffd166']],
-    targets: { letters: 'QUEEN', y: 0.47, r: 0.032 },
-    star: { x: 0.19, y: 0.21, r: 0.036, color: '#40e0d0', points: 1000, trigger: 4, jackpotName: 'MAD TEA PARTY', jackpot: 24000 },
-    portals: { entry: [0.11, 0.70], exit: [0.76, 0.28], color: '#40e0d0' },
-    spinner: { x: 0.45, y: 0.61, len: 0.125, color: '#ff66b3' },
+    // Topsy-turvy staggered bumpers + slanted QUEEN + Rabbit Hole center-top
+    bumpers: [[0.23, 0.36, 0.056, '#ff66b3'], [0.68, 0.24, 0.056, '#40e0d0'], [0.38, 0.17, 0.056, '#ffd166']],
+    targets: { letters: 'QUEEN', y: 0.45, r: 0.030, layout: 'diagL', x0: 0.24, x1: 0.74 },
+    star: { x: 0.17, y: 0.21, r: 0.034, color: '#40e0d0', points: 1000, trigger: 4, jackpotName: 'MAD TEA PARTY', jackpot: 24000 },
+    portals: { entry: [0.76, 0.64], exit: [0.54, 0.15], color: '#40e0d0' },
+    spinner: { x: 0.42, y: 0.63, len: 0.12, color: '#ff66b3' },
     bankName: 'OFF WITH THEIR HEADS!', rageCount: 6, rageName: 'WONDERLAND',
-    special: { type: 'ghost', x: 0.50, y: 0.54, r: 0.048, range: 0.27, bonus: 8500, name: 'CHESHIRE CAT' }
+    special: { type: 'ghost', x: 0.48, y: 0.55, r: 0.046, range: 0.24, bonus: 8500, name: 'CHESHIRE CAT' }
   },
   {
     id: 'sherlock', name: '221B BAKER STREET', category: 'Books', tag: 'Elementary deductions, catch Moriarty', icon: '🔍',
@@ -240,12 +250,13 @@ export const TABLES = [
       wall: 'rgba(130,200,230,0.8)', soft: 'rgba(230,180,90,0.55)',
       flipper: '#e09f3e', trail: '#8ecae6', accent: '#ffd166'
     },
-    bumpers: [[0.30, 0.29, 0.06, '#e09f3e'], [0.63, 0.29, 0.06, '#8ecae6'], [0.465, 0.19, 0.06, '#ffd166']],
-    targets: { letters: 'CLUE', y: 0.47, r: 0.034 },
-    star: { x: 0.80, y: 0.20, r: 0.036, color: '#ffd166', points: 1100, trigger: 4, jackpotName: 'ELEMENTARY!', jackpot: 25000 },
-    portals: { entry: [0.11, 0.68], exit: [0.30, 0.26], color: '#8ecae6' },
-    spinner: { x: 0.46, y: 0.62, len: 0.125, color: '#e09f3e' },
-    boss: { x: 0.48, y: 0.55, r: 0.048, hp: 5, range: 0.25, bonus: 16000, name: 'MORIARTY' },
+    // Mid-low CLUE bank above Moriarty + upper-left cluster + right secret passage
+    bumpers: [[0.24, 0.21, 0.056, '#e09f3e'], [0.47, 0.29, 0.056, '#8ecae6'], [0.70, 0.21, 0.056, '#ffd166']],
+    targets: { letters: 'CLUE', y: 0.42, r: 0.032, layout: 'row', x0: 0.24, x1: 0.68 },
+    star: { x: 0.47, y: 0.14, r: 0.033, color: '#ffd166', points: 1100, trigger: 4, jackpotName: 'ELEMENTARY!', jackpot: 25000 },
+    portals: { entry: [0.12, 0.66], exit: [0.76, 0.34], color: '#8ecae6' },
+    spinner: { x: 0.58, y: 0.62, len: 0.12, color: '#e09f3e' },
+    boss: { x: 0.47, y: 0.53, r: 0.046, hp: 5, range: 0.24, bonus: 16000, name: 'MORIARTY' },
     bankName: 'CASE SOLVED!', rageCount: 6, rageName: 'MIND PALACE', special: null
   },
   {
@@ -260,14 +271,15 @@ export const TABLES = [
       wall: 'rgba(45,225,210,0.85)', soft: 'rgba(240,175,65,0.58)',
       flipper: '#f4a261', trail: '#2ec4b6', accent: '#2ec4b6'
     },
-    bumpers: [[0.28, 0.27, 0.056, '#2ec4b6'], [0.64, 0.27, 0.056, '#f4a261'], [0.46, 0.18, 0.058, '#00e5ff']],
-    targets: { letters: 'NEMO', y: 0.47, r: 0.034 },
-    star: { x: 0.18, y: 0.20, r: 0.036, color: '#2ec4b6', points: 1200, trigger: 4, jackpotName: 'ABYSSAL DIVE', jackpot: 28000 },
-    portals: { entry: [0.11, 0.69], exit: [0.75, 0.28], color: '#2ec4b6' },
-    spinner: { x: 0.45, y: 0.62, len: 0.125, color: '#f4a261' },
-    wells: [{ x: 0.46, y: 0.34, r: 0.09, strength: 0.34, color: '#2ec4b6' }],
-    cannon: { x: 0.77, y: 0.58, r: 0.052 },
-    boss: { x: 0.48, y: 0.55, r: 0.050, hp: 5, range: 0.22, bonus: 17000, name: 'GIANT SQUID' },
+    // Left-flank Whirlpool Well + right-side bumper triad + arched NEMO + Torpedo Cannon
+    bumpers: [[0.54, 0.19, 0.054, '#00e5ff'], [0.72, 0.27, 0.054, '#f4a261'], [0.56, 0.36, 0.054, '#2ec4b6']],
+    targets: { letters: 'NEMO', y: 0.46, r: 0.032, layout: 'arc', x0: 0.22, x1: 0.70 },
+    star: { x: 0.18, y: 0.19, r: 0.034, color: '#2ec4b6', points: 1200, trigger: 4, jackpotName: 'ABYSSAL DIVE', jackpot: 28000 },
+    portals: { entry: [0.12, 0.67], exit: [0.74, 0.16], color: '#2ec4b6' },
+    spinner: { x: 0.34, y: 0.62, len: 0.12, color: '#f4a261' },
+    wells: [{ x: 0.26, y: 0.33, r: 0.082, strength: 0.34, color: '#2ec4b6' }],
+    cannon: { x: 0.76, y: 0.58, r: 0.048 },
+    boss: { x: 0.47, y: 0.55, r: 0.046, hp: 5, range: 0.20, bonus: 17000, name: 'GIANT SQUID' },
     bankName: 'CAPTAIN NEMO!', rageCount: 6, rageName: 'DEEP PRESSURE', special: null
   },
   {
@@ -282,13 +294,14 @@ export const TABLES = [
       wall: 'rgba(240,45,85,0.86)', soft: 'rgba(175,90,255,0.55)',
       flipper: '#e63946', trail: '#ff4d6d', accent: '#ff4d6d'
     },
-    bumpers: [[0.29, 0.28, 0.058, '#e63946'], [0.64, 0.28, 0.058, '#b78bff'], [0.465, 0.18, 0.060, '#ffd166']],
-    targets: { letters: 'FANG', y: 0.47, r: 0.034 },
-    star: { x: 0.80, y: 0.20, r: 0.036, color: '#ff4d6d', points: 1200, trigger: 4, jackpotName: 'MIDNIGHT BITE', jackpot: 28000 },
-    portals: { entry: [0.11, 0.69], exit: [0.75, 0.29], color: '#b78bff' },
-    spinner: { x: 0.46, y: 0.62, len: 0.125, color: '#e63946' },
-    cannon: { x: 0.15, y: 0.56, r: 0.052 },
-    boss: { x: 0.48, y: 0.55, r: 0.050, hp: 6, range: 0.24, bonus: 19000, name: 'DRACULA' },
+    // Gothic cathedral V-formation bumpers + slanted FANG + left Coffin Cannon
+    bumpers: [[0.24, 0.22, 0.056, '#e63946'], [0.47, 0.33, 0.058, '#ffd166'], [0.70, 0.22, 0.056, '#b78bff']],
+    targets: { letters: 'FANG', y: 0.46, r: 0.032, layout: 'diagR', x0: 0.26, x1: 0.72 },
+    star: { x: 0.47, y: 0.16, r: 0.034, color: '#ff4d6d', points: 1200, trigger: 4, jackpotName: 'MIDNIGHT BITE', jackpot: 28000 },
+    portals: { entry: [0.77, 0.66], exit: [0.16, 0.28], color: '#b78bff' },
+    spinner: { x: 0.56, y: 0.62, len: 0.12, color: '#e63946' },
+    cannon: { x: 0.15, y: 0.57, r: 0.048 },
+    boss: { x: 0.48, y: 0.55, r: 0.048, hp: 6, range: 0.22, bonus: 19000, name: 'DRACULA' },
     bankName: 'DAWN BREAKS!', rageCount: 6, rageName: 'CRIMSON STORM', special: null
   },
   {
@@ -303,15 +316,16 @@ export const TABLES = [
       wall: 'rgba(255,165,60,0.86)', soft: 'rgba(56,189,248,0.58)',
       flipper: '#fb923c', trail: '#38bdf8', accent: '#fbbf24'
     },
+    // 5-bumper wide desert ring + V-bank SPICE + Shai-Hulud boss
     bumpers: [
-      [0.24, 0.26, 0.050, '#fbbf24'], [0.68, 0.26, 0.050, '#fbbf24'],
-      [0.46, 0.16, 0.052, '#38bdf8'], [0.35, 0.34, 0.048, '#fb923c'], [0.57, 0.34, 0.048, '#fb923c']
+      [0.21, 0.25, 0.046, '#fbbf24'], [0.73, 0.25, 0.046, '#fbbf24'],
+      [0.47, 0.14, 0.048, '#38bdf8'], [0.34, 0.36, 0.046, '#fb923c'], [0.60, 0.36, 0.046, '#fb923c']
     ],
-    targets: { letters: 'SPICE', y: 0.48, r: 0.031 },
-    star: { x: 0.81, y: 0.18, r: 0.035, color: '#38bdf8', points: 1300, trigger: 4, jackpotName: 'KWISATZ HADERACH', jackpot: 35000 },
-    portals: { entry: [0.11, 0.69], exit: [0.76, 0.25], color: '#38bdf8' },
-    spinner: { x: 0.46, y: 0.63, len: 0.13, color: '#fbbf24' },
-    boss: { x: 0.48, y: 0.56, r: 0.054, hp: 6, range: 0.26, bonus: 22000, name: 'SHAI-HULUD' },
+    targets: { letters: 'SPICE', y: 0.49, r: 0.029, layout: 'v', x0: 0.20, x1: 0.74 },
+    star: { x: 0.47, y: 0.26, r: 0.032, color: '#38bdf8', points: 1300, trigger: 4, jackpotName: 'KWISATZ HADERACH', jackpot: 35000 },
+    portals: { entry: [0.11, 0.68], exit: [0.77, 0.17], color: '#38bdf8' },
+    spinner: { x: 0.47, y: 0.64, len: 0.125, color: '#fbbf24' },
+    boss: { x: 0.47, y: 0.56, r: 0.050, hp: 6, range: 0.24, bonus: 22000, name: 'SHAI-HULUD' },
     bankName: 'THE SPICE FLOWS!', rageCount: 7, rageName: 'DESERT POWER', special: null
   },
 
@@ -328,13 +342,14 @@ export const TABLES = [
       wall: 'rgba(255,200,70,0.85)', soft: 'rgba(255,60,120,0.55)',
       flipper: '#ff2e63', trail: '#ffd166', accent: '#ffd166'
     },
-    bumpers: [[0.28, 0.28, 0.06, '#ff2e63'], [0.64, 0.28, 0.06, '#08d9d6'], [0.46, 0.18, 0.062, '#ffd166']],
-    targets: { letters: 'ACTION', y: 0.47, r: 0.029 },
-    star: { x: 0.50, y: 0.36, r: 0.036, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'OSCAR WIN!', jackpot: 30000 },
-    portals: { entry: [0.11, 0.69], exit: [0.75, 0.28], color: '#ff2e63' },
-    spinner: { x: 0.46, y: 0.61, len: 0.13, color: '#08d9d6' },
-    upperFlippers: [{ side: -1, x: 0.14, y: 0.54, len: 0.105 }],
-    boosters: [{ x: 0.78, y: 0.41, r: 0.044, vx: -1.8, vy: -12, color: '#ffd166' }],
+    // Sunburst upper-right bumpers + central Oscar Star + left upper flipper
+    bumpers: [[0.27, 0.20, 0.056, '#ff2e63'], [0.66, 0.20, 0.056, '#08d9d6'], [0.47, 0.29, 0.058, '#ffd166']],
+    targets: { letters: 'ACTION', y: 0.46, r: 0.027, layout: 'arc', x0: 0.20, x1: 0.74 },
+    star: { x: 0.47, y: 0.15, r: 0.033, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'OSCAR WIN!', jackpot: 30000 },
+    portals: { entry: [0.12, 0.68], exit: [0.76, 0.33], color: '#ff2e63' },
+    spinner: { x: 0.56, y: 0.61, len: 0.125, color: '#08d9d6' },
+    upperFlippers: [{ side: -1, x: 0.14, y: 0.54, len: 0.10 }],
+    boosters: [{ x: 0.77, y: 0.43, r: 0.042, vx: -1.8, vy: -12, color: '#ffd166' }],
     bankName: 'BOX OFFICE HIT!', rageCount: 6, rageName: 'PREMIERE', special: null
   },
   {
@@ -349,13 +364,14 @@ export const TABLES = [
       wall: 'rgba(110,235,95,0.82)', soft: 'rgba(255,175,55,0.55)',
       flipper: '#ff9f1c', trail: '#57ff9a', accent: '#ffd166'
     },
-    bumpers: [[0.29, 0.29, 0.06, '#57ff9a'], [0.64, 0.27, 0.06, '#ff9f1c'], [0.465, 0.18, 0.062, '#ff4d5e']],
-    targets: { letters: 'DINO', y: 0.47, r: 0.034 },
-    star: { x: 0.19, y: 0.20, r: 0.036, color: '#ff9f1c', points: 1100, trigger: 4, jackpotName: 'T-REX STAMPEDE', jackpot: 28000 },
-    portals: { entry: [0.11, 0.70], exit: [0.76, 0.30], color: '#57ff9a' },
-    spinner: { x: 0.45, y: 0.62, len: 0.125, color: '#ff9f1c' },
-    boosters: [{ x: 0.12, y: 0.42, r: 0.044, vx: 1.8, vy: -12, color: '#57ff9a' }],
-    boss: { x: 0.48, y: 0.55, r: 0.052, hp: 5, range: 0.26, bonus: 18000, name: 'T-REX' },
+    // Paddock diagonal bumpers + high DINO row + T-Rex boss
+    bumpers: [[0.62, 0.19, 0.056, '#ff4d5e'], [0.74, 0.30, 0.056, '#ff9f1c'], [0.43, 0.28, 0.056, '#57ff9a']],
+    targets: { letters: 'DINO', y: 0.44, r: 0.032, layout: 'diagL', x0: 0.22, x1: 0.68 },
+    star: { x: 0.22, y: 0.21, r: 0.034, color: '#ff9f1c', points: 1100, trigger: 4, jackpotName: 'T-REX STAMPEDE', jackpot: 28000 },
+    portals: { entry: [0.12, 0.69], exit: [0.40, 0.15], color: '#57ff9a' },
+    spinner: { x: 0.38, y: 0.62, len: 0.12, color: '#ff9f1c' },
+    boosters: [{ x: 0.12, y: 0.41, r: 0.042, vx: 1.8, vy: -12, color: '#57ff9a' }],
+    boss: { x: 0.48, y: 0.55, r: 0.050, hp: 5, range: 0.24, bonus: 18000, name: 'T-REX' },
     bankName: 'LIFE FINDS A WAY', rageCount: 6, rageName: 'APEX PREDATOR', special: null
   },
   {
@@ -370,13 +386,14 @@ export const TABLES = [
       wall: 'rgba(35,255,115,0.85)', soft: 'rgba(0,229,255,0.55)',
       flipper: '#22c55e', trail: '#4ade80', accent: '#4ade80'
     },
-    bumpers: [[0.28, 0.28, 0.058, '#22c55e'], [0.64, 0.28, 0.058, '#00e5ff'], [0.46, 0.18, 0.060, '#4ade80']],
-    targets: { letters: 'NEO', y: 0.47, r: 0.036 },
-    star: { x: 0.19, y: 0.20, r: 0.036, color: '#4ade80', points: 1200, trigger: 4, jackpotName: 'THE ONE!', jackpot: 32000 },
-    portals: { entry: [0.11, 0.69], exit: [0.76, 0.27], color: '#4ade80' },
-    spinner: { x: 0.46, y: 0.62, len: 0.125, color: '#00e5ff' },
-    upperFlippers: [{ side: 1, x: 0.80, y: 0.53, len: 0.105 }],
-    boss: { x: 0.48, y: 0.55, r: 0.048, hp: 5, range: 0.25, bonus: 19000, name: 'SENTINEL' },
+    // Grid-aligned bumpers + high NEO targets + Sentinel mid + right upper flipper
+    bumpers: [[0.26, 0.28, 0.056, '#22c55e'], [0.66, 0.28, 0.056, '#00e5ff'], [0.46, 0.16, 0.056, '#4ade80']],
+    targets: { letters: 'NEO', y: 0.41, r: 0.034, layout: 'row', x0: 0.30, x1: 0.62 },
+    star: { x: 0.17, y: 0.19, r: 0.034, color: '#4ade80', points: 1200, trigger: 4, jackpotName: 'THE ONE!', jackpot: 32000 },
+    portals: { entry: [0.12, 0.67], exit: [0.76, 0.19], color: '#4ade80' },
+    spinner: { x: 0.40, y: 0.63, len: 0.12, color: '#00e5ff' },
+    upperFlippers: [{ side: 1, x: 0.79, y: 0.54, len: 0.10 }],
+    boss: { x: 0.46, y: 0.53, r: 0.046, hp: 5, range: 0.23, bonus: 19000, name: 'SENTINEL' },
     bankName: 'FREE YOUR MIND', rageCount: 6, rageName: 'CODE OVERDRIVE', special: null
   },
   {
@@ -391,14 +408,15 @@ export const TABLES = [
       wall: 'rgba(245,190,65,0.86)', soft: 'rgba(56,189,248,0.58)',
       flipper: '#f59e0b', trail: '#ffd166', accent: '#ffd166'
     },
-    bumpers: [[0.28, 0.28, 0.058, '#ffd166'], [0.64, 0.28, 0.058, '#38bdf8'], [0.46, 0.18, 0.060, '#ff4d5e']],
-    targets: { letters: 'GOLD', y: 0.47, r: 0.034 },
-    star: { x: 0.80, y: 0.20, r: 0.036, color: '#ffd166', points: 1300, trigger: 4, jackpotName: 'BLACK PEARL', jackpot: 30000 },
-    portals: { entry: [0.11, 0.68], exit: [0.75, 0.29], color: '#ffd166' },
+    // Maelstrom well center-left + twin upper-right bumpers + Broadside Cannon + upper flipper
+    bumpers: [[0.52, 0.17, 0.054, '#ff4d5e'], [0.71, 0.24, 0.054, '#38bdf8'], [0.24, 0.24, 0.054, '#ffd166']],
+    targets: { letters: 'GOLD', y: 0.47, r: 0.032, layout: 'diagR', x0: 0.24, x1: 0.66 },
+    star: { x: 0.76, y: 0.15, r: 0.032, color: '#ffd166', points: 1300, trigger: 4, jackpotName: 'BLACK PEARL', jackpot: 30000 },
+    portals: { entry: [0.76, 0.66], exit: [0.16, 0.35], color: '#ffd166' },
     spinner: { x: 0.46, y: 0.62, len: 0.125, color: '#38bdf8' },
-    wells: [{ x: 0.46, y: 0.34, r: 0.09, strength: 0.34, color: '#38bdf8' }],
-    cannon: { x: 0.15, y: 0.56, r: 0.052 },
-    upperFlippers: [{ side: 1, x: 0.80, y: 0.54, len: 0.105 }],
+    wells: [{ x: 0.44, y: 0.33, r: 0.082, strength: 0.34, color: '#38bdf8' }],
+    cannon: { x: 0.15, y: 0.57, r: 0.048 },
+    upperFlippers: [{ side: 1, x: 0.79, y: 0.53, len: 0.10 }],
     bankName: 'DEAD MANS CHEST', rageCount: 6, rageName: 'BROADSIDE ×2', special: null
   },
 
@@ -415,13 +433,14 @@ export const TABLES = [
       wall: 'rgba(255,50,90,0.85)', soft: 'rgba(60,150,255,0.55)',
       flipper: '#ff2a5f', trail: '#4cc9f0', accent: '#ff4d6d'
     },
-    bumpers: [[0.30, 0.29, 0.06, '#ff2a5f'], [0.63, 0.29, 0.06, '#4cc9f0'], [0.465, 0.18, 0.06, '#ff9f1c']],
-    targets: { letters: 'SIGNAL', y: 0.47, r: 0.028 },
-    star: { x: 0.80, y: 0.20, r: 0.036, color: '#ff4d6d', points: 1100, trigger: 4, jackpotName: 'CLOSE THE RIFT', jackpot: 27000 },
-    portals: { entry: [0.11, 0.68], exit: [0.74, 0.28], color: '#ff2a5f' },
-    spinner: { x: 0.46, y: 0.61, len: 0.125, color: '#4cc9f0' },
-    wells: [{ x: 0.465, y: 0.35, r: 0.088, strength: 0.32, color: '#ff2a5f' }],
-    boss: { x: 0.48, y: 0.54, r: 0.052, hp: 6, range: 0.25, bonus: 19000, name: 'DEMOGORGON' },
+    // Rift well on right + twin left bumpers + SIGNAL arc + Demogorgon
+    bumpers: [[0.23, 0.23, 0.056, '#ff2a5f'], [0.42, 0.17, 0.056, '#ff9f1c'], [0.29, 0.36, 0.054, '#4cc9f0']],
+    targets: { letters: 'SIGNAL', y: 0.47, r: 0.027, layout: 'arc', x0: 0.18, x1: 0.76 },
+    star: { x: 0.77, y: 0.19, r: 0.034, color: '#ff4d6d', points: 1100, trigger: 4, jackpotName: 'CLOSE THE RIFT', jackpot: 27000 },
+    portals: { entry: [0.12, 0.67], exit: [0.68, 0.15], color: '#ff2a5f' },
+    spinner: { x: 0.46, y: 0.63, len: 0.125, color: '#4cc9f0' },
+    wells: [{ x: 0.66, y: 0.33, r: 0.082, strength: 0.32, color: '#ff2a5f' }],
+    boss: { x: 0.48, y: 0.55, r: 0.048, hp: 6, range: 0.24, bonus: 19000, name: 'DEMOGORGON' },
     bankName: 'HAWKINS SAVED!', rageCount: 6, rageName: 'SYNTHWAVE ×2', special: null
   },
   {
@@ -436,14 +455,15 @@ export const TABLES = [
       wall: 'rgba(255,70,80,0.85)', soft: 'rgba(255,215,90,0.55)',
       flipper: '#ffd166', trail: '#ff4d5e', accent: '#ffd166'
     },
-    bumpers: [[0.29, 0.28, 0.06, '#ff4d5e'], [0.64, 0.28, 0.06, '#ffd166'], [0.465, 0.18, 0.06, '#00e5ff']],
-    targets: { letters: 'VAULT', y: 0.47, r: 0.031 },
-    star: { x: 0.19, y: 0.20, r: 0.036, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'GOLD FEVER!', jackpot: 32000 },
-    portals: { entry: [0.11, 0.69], exit: [0.76, 0.29], color: '#ffd166' },
-    spinner: { x: 0.46, y: 0.61, len: 0.125, color: '#ff4d5e' },
-    boosters: [{ x: 0.78, y: 0.43, r: 0.044, vx: -1.8, vy: -12, color: '#ff4d5e' }],
+    // Vault combination horizontal upper cluster + V-bank VAULT + Laser Drone
+    bumpers: [[0.25, 0.26, 0.056, '#ff4d5e'], [0.47, 0.17, 0.056, '#00e5ff'], [0.69, 0.26, 0.056, '#ffd166']],
+    targets: { letters: 'VAULT', y: 0.45, r: 0.030, layout: 'v', x0: 0.22, x1: 0.72 },
+    star: { x: 0.47, y: 0.30, r: 0.033, color: '#ffd166', points: 1200, trigger: 4, jackpotName: 'GOLD FEVER!', jackpot: 32000 },
+    portals: { entry: [0.12, 0.68], exit: [0.76, 0.18], color: '#ffd166' },
+    spinner: { x: 0.42, y: 0.63, len: 0.125, color: '#ff4d5e' },
+    boosters: [{ x: 0.77, y: 0.42, r: 0.042, vx: -1.8, vy: -12, color: '#ff4d5e' }],
     bankName: 'VAULT CRACKED!', rageCount: 6, rageName: 'BELLA CIAO ×2',
-    special: { type: 'ghost', x: 0.50, y: 0.55, r: 0.048, range: 0.26, bonus: 9000, name: 'LASER DRONE' }
+    special: { type: 'ghost', x: 0.48, y: 0.54, r: 0.046, range: 0.24, bonus: 9000, name: 'LASER DRONE' }
   },
   {
     id: 'timelord', name: 'CHRONO BOX: 1963', category: 'TV Series', tag: 'Bigger on the inside — rewind time itself', icon: '⏳',
@@ -457,13 +477,14 @@ export const TABLES = [
       wall: 'rgba(70,165,255,0.88)', soft: 'rgba(255,209,102,0.58)',
       flipper: '#3b82f6', trail: '#38bdf8', accent: '#60a5fa'
     },
-    bumpers: [[0.28, 0.28, 0.058, '#3b82f6'], [0.65, 0.28, 0.058, '#ffd166'], [0.465, 0.18, 0.060, '#00e5ff']],
-    targets: { letters: 'TIME', y: 0.47, r: 0.034 },
-    star: { x: 0.19, y: 0.20, r: 0.036, color: '#60a5fa', points: 1300, trigger: 4, jackpotName: 'REGENERATION!', jackpot: 32000 },
-    portals: { entry: [0.11, 0.69], exit: [0.76, 0.26], color: '#38bdf8' },
-    spinner: { x: 0.46, y: 0.62, len: 0.125, color: '#ffd166' },
-    wells: [{ x: 0.465, y: 0.34, r: 0.095, strength: 0.35, color: '#60a5fa' }],
-    boss: { x: 0.48, y: 0.55, r: 0.048, hp: 5, range: 0.24, bonus: 18000, name: 'DALEK DRONE' },
+    // Time-Vortex central well + wide corner bumpers + slanted TIME + Dalek Boss
+    bumpers: [[0.22, 0.25, 0.056, '#3b82f6'], [0.72, 0.25, 0.056, '#ffd166'], [0.47, 0.14, 0.054, '#00e5ff']],
+    targets: { letters: 'TIME', y: 0.45, r: 0.032, layout: 'diagL', x0: 0.24, x1: 0.68 },
+    star: { x: 0.16, y: 0.17, r: 0.032, color: '#60a5fa', points: 1300, trigger: 4, jackpotName: 'REGENERATION!', jackpot: 32000 },
+    portals: { entry: [0.12, 0.68], exit: [0.76, 0.17], color: '#38bdf8' },
+    spinner: { x: 0.48, y: 0.63, len: 0.125, color: '#ffd166' },
+    wells: [{ x: 0.47, y: 0.31, r: 0.085, strength: 0.35, color: '#60a5fa' }],
+    boss: { x: 0.47, y: 0.55, r: 0.046, hp: 5, range: 0.22, bonus: 18000, name: 'DALEK DRONE' },
     bankName: 'ALLONS-Y!', rageCount: 6, rageName: 'TIME VORTEX ×2', special: null
   },
   {
@@ -478,13 +499,14 @@ export const TABLES = [
       wall: 'rgba(245,158,66,0.86)', soft: 'rgba(120,225,255,0.52)',
       flipper: '#f97316', trail: '#ffd166', accent: '#fbbf24'
     },
-    bumpers: [[0.29, 0.28, 0.058, '#f97316'], [0.64, 0.28, 0.058, '#fbbf24'], [0.465, 0.18, 0.060, '#38bdf8']],
-    targets: { letters: 'MAZE', y: 0.47, r: 0.034 },
-    star: { x: 0.80, y: 0.20, r: 0.036, color: '#fbbf24', points: 1200, trigger: 4, jackpotName: 'CENTER OF MAZE', jackpot: 30000 },
-    portals: { entry: [0.11, 0.69], exit: [0.75, 0.28], color: '#f97316' },
-    spinner: { x: 0.34, y: 0.61, len: 0.115, color: '#fbbf24' },
-    extraSpinner: { x: 0.62, y: 0.61, len: 0.115, color: '#38bdf8' },
-    cannon: { x: 0.77, y: 0.56, r: 0.052 },
+    // Saloon triangle + high-center MAZE + Revolver Cannon + dual spinners
+    bumpers: [[0.26, 0.26, 0.056, '#f97316'], [0.68, 0.26, 0.056, '#fbbf24'], [0.47, 0.36, 0.056, '#38bdf8']],
+    targets: { letters: 'MAZE', y: 0.49, r: 0.032, layout: 'row', x0: 0.24, x1: 0.68 },
+    star: { x: 0.47, y: 0.16, r: 0.034, color: '#fbbf24', points: 1200, trigger: 4, jackpotName: 'CENTER OF MAZE', jackpot: 30000 },
+    portals: { entry: [0.12, 0.67], exit: [0.76, 0.18], color: '#f97316' },
+    spinner: { x: 0.30, y: 0.62, len: 0.11, color: '#fbbf24' },
+    extraSpinner: { x: 0.62, y: 0.62, len: 0.11, color: '#38bdf8' },
+    cannon: { x: 0.76, y: 0.56, r: 0.048 },
     bankName: 'AWAKENED HOST', rageCount: 6, rageName: 'QUICK DRAW ×2', special: null
   },
 
@@ -503,23 +525,23 @@ export const TABLES = [
       flipper: '#00e5ff', trail: '#ffd166', accent: '#00e5ff'
     },
     bumpers: [
-      [0.28, 0.18, 0.048, '#ff2bd6'], [0.65, 0.18, 0.048, '#00e5ff'], [0.465, 0.11, 0.052, '#ffd166'],
-      [0.26, 0.42, 0.048, '#57ff9a'], [0.67, 0.42, 0.048, '#b78bff'], [0.465, 0.34, 0.050, '#ff4d5e']
+      [0.26, 0.18, 0.046, '#ff2bd6'], [0.66, 0.18, 0.046, '#00e5ff'], [0.46, 0.11, 0.048, '#ffd166'],
+      [0.24, 0.41, 0.046, '#57ff9a'], [0.68, 0.41, 0.046, '#b78bff'], [0.46, 0.36, 0.046, '#ff4d5e']
     ],
-    targets: { letters: 'TITAN', y: 0.56, r: 0.026 },
-    star: { x: 0.465, y: 0.25, r: 0.030, color: '#ffd166', points: 1500, trigger: 4, jackpotName: 'COLOSSUS NOVA', jackpot: 50000 },
-    portals: { entry: [0.10, 0.72], exit: [0.78, 0.16], color: '#00e5ff' },
-    spinner: { x: 0.465, y: 0.66, len: 0.11, color: '#ffd166' },
-    wells: [{ x: 0.465, y: 0.48, r: 0.075, strength: 0.36, color: '#b78bff' }],
+    targets: { letters: 'TITAN', y: 0.57, r: 0.025, layout: 'arc', x0: 0.24, x1: 0.70 },
+    star: { x: 0.46, y: 0.24, r: 0.028, color: '#ffd166', points: 1500, trigger: 4, jackpotName: 'COLOSSUS NOVA', jackpot: 50000 },
+    portals: { entry: [0.11, 0.71], exit: [0.76, 0.15], color: '#00e5ff' },
+    spinner: { x: 0.46, y: 0.67, len: 0.11, color: '#ffd166' },
+    wells: [{ x: 0.46, y: 0.48, r: 0.072, strength: 0.36, color: '#b78bff' }],
     upperFlippers: [
-      { side: -1, x: 0.16, y: 0.52, len: 0.095 },
-      { side: 1,  x: 0.77, y: 0.52, len: 0.095 }
+      { side: -1, x: 0.16, y: 0.52, len: 0.092 },
+      { side: 1,  x: 0.76, y: 0.52, len: 0.092 }
     ],
     boosters: [
-      { x: 0.11, y: 0.64, r: 0.036, vx: 1.5, vy: -15, color: '#00e5ff' },
-      { x: 0.80, y: 0.34, r: 0.036, vx: -1.5, vy: -14, color: '#ff2bd6' }
+      { x: 0.12, y: 0.64, r: 0.035, vx: 1.5, vy: -15, color: '#00e5ff' },
+      { x: 0.79, y: 0.34, r: 0.035, vx: -1.5, vy: -14, color: '#ff2bd6' }
     ],
-    boss: { x: 0.47, y: 0.29, r: 0.040, hp: 6, range: 0.24, bonus: 25000, name: 'SENTINEL' },
+    boss: { x: 0.46, y: 0.29, r: 0.038, hp: 6, range: 0.22, bonus: 25000, name: 'SENTINEL' },
     bankName: 'TITAN AWAKENED!', rageCount: 7, rageName: 'HYPERDRIVE ×2', special: null
   },
   {
@@ -536,29 +558,29 @@ export const TABLES = [
       flipper: '#ffd166', trail: '#38bdf8', accent: '#ffd166'
     },
     bumpers: [
-      [0.26, 0.16, 0.046, '#ffd166'], [0.68, 0.16, 0.046, '#ffd166'], [0.47, 0.09, 0.050, '#38bdf8'],
-      [0.24, 0.36, 0.046, '#38bdf8'], [0.70, 0.36, 0.046, '#ff4d6d'], [0.47, 0.28, 0.048, '#ffd166'],
-      [0.47, 0.45, 0.044, '#57ff9a']
+      [0.24, 0.16, 0.044, '#ffd166'], [0.69, 0.16, 0.044, '#ffd166'], [0.47, 0.09, 0.046, '#38bdf8'],
+      [0.23, 0.36, 0.044, '#38bdf8'], [0.70, 0.36, 0.044, '#ff4d6d'], [0.47, 0.28, 0.046, '#ffd166'],
+      [0.47, 0.45, 0.042, '#57ff9a']
     ],
-    targets: { letters: 'OLYMPUS', y: 0.58, r: 0.022 },
-    star: { x: 0.47, y: 0.19, r: 0.030, color: '#ffd166', points: 1800, trigger: 4, jackpotName: 'WRATH OF ZEUS', jackpot: 60000 },
-    portals: { entry: [0.10, 0.75], exit: [0.79, 0.14], color: '#ffd166' },
-    spinner: { x: 0.34, y: 0.67, len: 0.095, color: '#ffd166' },
+    targets: { letters: 'OLYMPUS', y: 0.59, r: 0.021, layout: 'v', x0: 0.22, x1: 0.72 },
+    star: { x: 0.47, y: 0.18, r: 0.028, color: '#ffd166', points: 1800, trigger: 4, jackpotName: 'WRATH OF ZEUS', jackpot: 60000 },
+    portals: { entry: [0.11, 0.74], exit: [0.78, 0.13], color: '#ffd166' },
+    spinner: { x: 0.32, y: 0.67, len: 0.095, color: '#ffd166' },
     extraSpinner: { x: 0.61, y: 0.67, len: 0.095, color: '#38bdf8' },
     wells: [
-      { x: 0.25, y: 0.48, r: 0.068, strength: 0.34, color: '#38bdf8' },
-      { x: 0.69, y: 0.48, r: 0.068, strength: 0.34, color: '#ffd166' }
+      { x: 0.24, y: 0.48, r: 0.066, strength: 0.34, color: '#38bdf8' },
+      { x: 0.69, y: 0.48, r: 0.066, strength: 0.34, color: '#ffd166' }
     ],
-    cannon: { x: 0.79, y: 0.63, r: 0.044 },
+    cannon: { x: 0.76, y: 0.63, r: 0.042 },
     upperFlippers: [
-      { side: -1, x: 0.16, y: 0.53, len: 0.095 },
-      { side: 1,  x: 0.77, y: 0.53, len: 0.095 }
+      { side: -1, x: 0.16, y: 0.53, len: 0.092 },
+      { side: 1,  x: 0.76, y: 0.53, len: 0.092 }
     ],
     boosters: [
-      { x: 0.11, y: 0.65, r: 0.036, vx: 1.6, vy: -16, color: '#ffd166' },
-      { x: 0.80, y: 0.30, r: 0.036, vx: -1.6, vy: -15, color: '#38bdf8' }
+      { x: 0.12, y: 0.65, r: 0.035, vx: 1.6, vy: -16, color: '#ffd166' },
+      { x: 0.79, y: 0.29, r: 0.035, vx: -1.6, vy: -15, color: '#38bdf8' }
     ],
-    boss: { x: 0.47, y: 0.23, r: 0.042, hp: 7, range: 0.25, bonus: 35000, name: 'TITAN KRONOS' },
+    boss: { x: 0.47, y: 0.23, r: 0.040, hp: 7, range: 0.22, bonus: 35000, name: 'TITAN KRONOS' },
     bankName: 'GODS OF OLYMPUS!', rageCount: 7, rageName: 'THUNDERSTORM ×2', special: null
   }
 ];

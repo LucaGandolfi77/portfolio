@@ -17,6 +17,7 @@ const scoring = await import(join(ROOT, 'js/engine/scoring.js'));
 const physics = await import(join(ROOT, 'js/engine/physics.js'));
 const tables = await import(join(ROOT, 'js/engine/tables.js'));
 const storage = await import(join(ROOT, 'js/storage.js'));
+const { bootPinball } = await import(join(ROOT, 'js/engine/core.js'));
 
 let passed = 0, total = 0;
 const cases = [];
@@ -54,6 +55,66 @@ run('twenty-four distinctive Blender 3D tables and six game modes are configured
   ok(tables.paletteOf(TABLES[1]).accent);
   eq(scoring.tableById('dragon').id, 'dragon');
   eq(scoring.tableById('nope').id, TABLES[0].id);
+});
+run('all 24 tables have valid clearances and distinct layouts', () => {
+  const layoutSigs = new Set();
+  for (const t of TABLES) {
+    const aspect = t.giant ? (t.giant.hScale / t.giant.wScale) * (5 / 3) : (5 / 3);
+    // Check bumpers inside playfield & non-pinching
+    for (let i = 0; i < t.bumpers.length; i++) {
+      const [bx, by, br] = t.bumpers[i];
+      ok(bx - br >= 0.04 && bx + br <= 0.87, `${t.id} bumper ${i} x bounds`);
+      ok(by - br >= 0.04 && by + br <= 0.72, `${t.id} bumper ${i} y bounds`);
+      for (let j = i + 1; j < t.bumpers.length; j++) {
+        const [bx2, by2, br2] = t.bumpers[j];
+        const d = Math.hypot(bx - bx2, (by - by2) * aspect);
+        ok(d >= br + br2 + 0.042, `${t.id} bumper ${i}-${j} clearance (${d.toFixed(3)})`);
+      }
+    }
+    if (t.cannon) {
+      ok(t.cannon.x + t.cannon.r <= 0.87 && t.cannon.x - t.cannon.r >= 0.04, `${t.id} cannon x bounds`);
+    }
+    const sig = JSON.stringify([t.bumpers.map(b => [b[0], b[1]]), t.targets.y, t.targets.layout]);
+    layoutSigs.add(sig);
+  }
+  eq(layoutSigs.size, 24);
+});
+run('all 24 tables launch, score and never get stuck in 900-frame AUTO soak', () => {
+  const noop = () => {};
+  const grad = { addColorStop: noop };
+  const fakeCtx = new Proxy({}, {
+    get: (_, k) => k === 'canvas' ? {} : (k === 'createLinearGradient' || k === 'createRadialGradient' ? () => grad : noop)
+  });
+  const mkEl = () => ({
+    style: {}, classList: { add: noop, remove: noop, toggle: noop },
+    addEventListener: noop, appendChild: noop, setAttribute: noop,
+    getContext: () => fakeCtx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 420, height: 720 }),
+    clientWidth: 440, clientHeight: 740, textContent: '', innerHTML: '', children: []
+  });
+  const els = new Map();
+  globalThis.document = {
+    readyState: 'complete',
+    getElementById: id => { if (!els.has(id)) els.set(id, mkEl()); return els.get(id); },
+    createElement: () => mkEl(),
+    addEventListener: noop
+  };
+  globalThis.requestAnimationFrame = noop;
+  bootPinball();
+  const D = globalThis.window.__pinDebug;
+  ok(D, '__pinDebug initialized');
+  D.setAuto(true);
+  for (let i = 0; i < TABLES.length; i++) {
+    D.selectTable(i);
+    D.startGame();
+    let maxStuck = 0;
+    for (let f = 0; f < 900; f++) {
+      D.update();
+      for (const b of D.balls) maxStuck = Math.max(maxStuck, b.stuckFrames || 0);
+    }
+    ok(D.scoreVal > 0, `${TABLES[i].id} scored (${D.scoreVal})`);
+    ok(D.balls.length >= 1, `${TABLES[i].id} has active ball`);
+    ok(maxStuck <= 92, `${TABLES[i].id} never stayed stuck (maxStuck=${maxStuck})`);
+  }
 });
 run('physics constants are conservative and testable', () => {
   eq(PHYSICS.SUBSTEPS, 4);

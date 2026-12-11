@@ -306,22 +306,29 @@ export function bootPinball(options = {}) {
     // --- Pop bumpers ---
     bumpers = tab.bumpers.map(b => mkBumper(W * b[0], H * b[1], W * b[2], b[3]));
 
-    // --- Drop target bank ---
+    // --- Drop target bank (supports row, arc, v, diagL, diagR) ---
     const letters = tab.targets.letters.split('');
-    const txs = [];
-    for (let i = 0; i < letters.length; i++) {
-      const span = letters.length === 1 ? 0.5 : 0.25 + 0.46 * (i / (letters.length - 1));
-      txs.push(W * span);
-    }
-    targets = txs.map((tx, i) => ({
-      pos: new Vector(tx, H * tab.targets.y),
-      r: W * tab.targets.r,
-      up: true,
-      riseAt: 0,
-      letter: letters[i],
-      lit: false,
-      flash: 0
-    }));
+    const x0 = tab.targets.x0 !== undefined ? tab.targets.x0 : 0.25;
+    const x1 = tab.targets.x1 !== undefined ? tab.targets.x1 : 0.71;
+    const layout = tab.targets.layout || 'row';
+    targets = letters.map((ch, i) => {
+      const u = letters.length === 1 ? 0.5 : i / (letters.length - 1);
+      const tx = W * (x0 + (x1 - x0) * u);
+      let dy = 0;
+      if (layout === 'arc') dy = -Math.sin(u * Math.PI) * 0.045;
+      else if (layout === 'v') dy = Math.abs(u - 0.5) * -0.08;
+      else if (layout === 'diagL') dy = (u - 0.5) * 0.07;
+      else if (layout === 'diagR') dy = (0.5 - u) * 0.07;
+      return {
+        pos: new Vector(tx, H * (tab.targets.y + dy)),
+        r: W * tab.targets.r,
+        up: true,
+        riseAt: 0,
+        letter: ch,
+        lit: false,
+        flash: 0
+      };
+    });
 
     // --- Star / Orb ---
     star = { pos: new Vector(W * tab.star.x, H * tab.star.y), r: W * tab.star.r, flash: 0, color: tab.star.color, points: tab.star.points };
