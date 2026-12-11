@@ -212,6 +212,21 @@ export function runSelfTests() {
     assert(Math.abs(e.state.player.angle) < 0.35, 'Ship rotates to face attacked target even while moving');
   });
 
+  check('19. Battlegrounds (4-1..4-5), Ice Meteoroid (B-1), Radiation & Auto-Rocket', () => {
+    const e = new GameEngine(() => 0.4);
+    e.createPilot('DOVet', 'mmo');
+    e.buildMapEntities('4-1');
+    assert(e.state.boxes.length === 24, '4-1 PvP Battleground has 24 Bonus Boxes');
+    e.buildMapEntities('4-5');
+    assert(e.state.aliens.some((a) => a.typeId === 'mindfire'), '4-5 has Mindfire Behemoth');
+    e.buildMapEntities('B-1');
+    e.state.aliens = [];
+    const met = e.spawnAlien('ice_meteoroid', 1500, 1200);
+    e.damageAlien(met, 500, 'laser');
+    assert(e.state.aliens.filter((a) => a.typeId === 'icy').length === 4, 'Ice Meteoroid splits into Icy shards');
+    assert(e.triggerSectorEvent('invasion') === 'invasion', 'Emperor Kristallon invasion works');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

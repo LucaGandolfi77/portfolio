@@ -35,6 +35,10 @@ const MODEL_PATHS = {
   saboteur:     './assets/models/aliens/saboteur.glb',
   annihilator:  './assets/models/aliens/annihilator.glb',
   battleray:    './assets/models/aliens/battleray.glb',
+  uber_boss:          './assets/models/aliens/uber_boss.glb',
+  blacklight_invoke:  './assets/models/aliens/blacklight_invoke.glb',
+  ice_meteoroid:      './assets/models/aliens/ice_meteoroid.glb',
+  emperor_kristallon: './assets/models/aliens/emperor_kristallon.glb',
   portal:       './assets/models/structures/portal.glb',
   station:      './assets/models/structures/station.glb',
   blackhole:    './assets/models/structures/blackhole.glb',
@@ -137,6 +141,16 @@ export class SpaceRenderer {
     this.warpRing.visible = false;
     this.scene.add(this.warpRing);
 
+    const rngGeo = new THREE.RingGeometry(0.985, 1.0, 64);
+    rngGeo.rotateX(-Math.PI / 2);
+    this.rangeRing = new THREE.Mesh(
+      rngGeo,
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+    );
+    this.rangeRing.visible = false;
+    this.scene.add(this.rangeRing);
+
+    this.shieldFlash = 0;
     this.turntable = null;
     this.resize();
   }
@@ -336,6 +350,8 @@ export class SpaceRenderer {
         this._spawnBlenderVfx('emp_pulse', ev.x, ev.y, 1.0, 1.0);
       } else if (ev.type === 'instantShield') {
         this._spawnBurst(ev.x, ev.y, 0xfacc15, 14);
+      } else if (ev.type === 'shieldHit') {
+        this.shieldFlash = 0.28;
       } else if (ev.type === 'pulsar') {
         this.shake = 1.1;
         this._spawnShockwave(ev.x, ev.y, 0xc084fc, 38);
@@ -557,8 +573,17 @@ export class SpaceRenderer {
       this.reticle.visible = true;
       this.reticle.position.set(tgt.x * WORLD_SCALE, 0.05, tgt.y * WORLD_SCALE);
       this.reticle.rotation.z = timeNow * 2.2;
+      const effRange = (tgt.id === 'dread_core' || tgt.id?.startsWith('dread_node') || tgt.id === 'lev_head' || tgt.id?.startsWith('lev_seg'))
+        ? (state.playerRangeHint || 330) + 130
+        : (state.playerRangeHint || 330);
+      const inRange = Math.hypot(tgt.x - p.x, tgt.y - p.y) <= effRange;
+      this.rangeRing.visible = p.alive;
+      this.rangeRing.position.set(p.x * WORLD_SCALE, 0.04, p.y * WORLD_SCALE);
+      this.rangeRing.scale.setScalar(effRange * WORLD_SCALE);
+      this.rangeRing.material.color.setHex(inRange ? 0x4ade80 : 0xf59e0b);
     } else {
       this.reticle.visible = false;
+      this.rangeRing.visible = false;
     }
 
     if (state.waypoint) {
@@ -826,6 +851,18 @@ export class SpaceRenderer {
       ctx.fillText(d.txt, sc.x, sc.y);
     }
     ctx.globalAlpha = 1;
+    if (this.shieldFlash > 0) {
+      this.shieldFlash = Math.max(0, this.shieldFlash - dt);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${this.shieldFlash * 1.4})`;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, w, h);
+    }
+    if (state.inRadiation || (state.player?.alive && state.player.hp < (state.playerMaxHpHint || 4000) * 0.28)) {
+      const pulse = 0.22 + Math.sin(performance.now() * 0.008) * 0.14;
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse})`;
+      ctx.lineWidth = 16;
+      ctx.strokeRect(0, 0, w, h);
+    }
   }
 
   _render2D(state, m, dt, timeNow) {
@@ -1181,6 +1218,74 @@ export class SpaceRenderer {
         ctx.strokeStyle = '#7dd3fc';
         ctx.lineWidth = 1.2;
         ctx.strokeRect(-12, -12, 24, 24);
+      } else if (a.model === 'uber_boss') {
+        const r = Math.max(15, a.size * 0.56);
+        ctx.fillStyle = '#450a0a';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const rad = i % 2 === 0 ? r * 1.15 : r * 0.58;
+          if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (a.model === 'blacklight_invoke') {
+        const r = Math.max(15, a.size * 0.55);
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r * 1.2, 0);
+        ctx.lineTo(0, -r);
+        ctx.lineTo(-r * 1.2, 0);
+        ctx.lineTo(0, r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (a.model === 'ice_meteoroid') {
+        const r = Math.max(11, a.size * 0.52);
+        ctx.fillStyle = '#0284c7';
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          ctx.lineTo(Math.cos(ang) * r * (i % 2 === 0 ? 1.15 : 0.72), Math.sin(ang) * r * (i % 2 === 0 ? 1.15 : 0.72));
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (a.model === 'emperor_kristallon') {
+        const r = Math.max(24, a.size * 0.54);
+        ctx.fillStyle = '#4c1d95';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+          else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+        ctx.fill();
       } else if (['interceptor', 'barracuda', 'saboteur', 'annihilator', 'battleray'].includes(a.typeId)) {
         // Detailed obsidian/crimson pirate warship 2D silhouette
         const r = Math.max(12, a.size * 0.58);
@@ -1348,6 +1453,20 @@ export class SpaceRenderer {
       ctx.beginPath();
       ctx.arc(tgt.x, tgt.y, 24, 0, Math.PI * 2);
       ctx.stroke();
+
+      if (p.alive) {
+        const effRange = (tgt.id === 'dread_core' || tgt.id?.startsWith('dread_node') || tgt.id === 'lev_head' || tgt.id?.startsWith('lev_seg'))
+          ? (state.playerRangeHint || 330) + 130
+          : (state.playerRangeHint || 330);
+        const inRange = Math.hypot(tgt.x - p.x, tgt.y - p.y) <= effRange;
+        ctx.strokeStyle = inRange ? 'rgba(74,222,128,0.28)' : 'rgba(245,158,11,0.28)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, effRange, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
     if (state.waypoint) {
       ctx.strokeStyle = '#38bdf8';

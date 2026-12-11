@@ -184,6 +184,15 @@ html, body, #app {
   padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.82rem;
 }
 
+.portal-prompt {
+  position: fixed; bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px)); left: 50%; transform: translateX(-50%);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(56, 189, 248, 0.92));
+  color: #041224; border: 2px solid #e0f2fe; border-radius: 99px;
+  padding: 8px 18px; font-size: 0.84rem; font-weight: 800; letter-spacing: 0.04em;
+  cursor: pointer; pointer-events: auto; z-index: 16;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.7);
+}
+
 .joystick-zone {
   position: fixed; left: 16px; bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px));
   width: 96px; height: 96px; border-radius: 50%;

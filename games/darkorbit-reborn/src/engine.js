@@ -164,7 +164,13 @@ export class GameEngine {
       waypoint: null,
       targetId: null,
       autoFire: false,
+      autoRocket: false,
       autopilot: false,
+      inRadiation: false,
+      radiationTimer: 0,
+      radiationTick: 0,
+      nearbyPortal: null,
+      invasionTimer: 75,
       aliens: [],
       pilots: [],
       asteroids: [],
@@ -233,6 +239,7 @@ export class GameEngine {
       questProgress: s.questProgress,
       redeemedCodes: s.redeemedCodes,
       immortalMode: !!s.immortalMode,
+      autoRocket: !!s.autoRocket,
       extraEnergy: s.extraEnergy ?? 20,
       gateMaterializer: s.gateMaterializer,
     });
@@ -276,6 +283,7 @@ export class GameEngine {
       questProgress: { ...s.questProgress, ...(data.questProgress || {}) },
       redeemedCodes: data.redeemedCodes || {},
       immortalMode: !!data.immortalMode,
+      autoRocket: !!data.autoRocket,
       extraEnergy: data.extraEnergy ?? 20,
       gateMaterializer: data.gateMaterializer ? {
         selectedGate: data.gateMaterializer.selectedGate || 'alpha',
@@ -382,6 +390,7 @@ export class GameEngine {
     const st = this.getComputedStats();
     const p = this.state.player;
     this.state.playerMaxHpHint = st.maxHp;
+    this.state.playerRangeHint = st.maxRange;
     if (full) {
       p.hp = st.maxHp;
       p.shield = st.maxShield;
@@ -430,6 +439,11 @@ export class GameEngine {
     s.jumpTimer = 0;
     s.jumpTarget = null;
     s.jumpOrigin = null;
+    s.inRadiation = false;
+    s.radiationTimer = 0;
+    s.radiationTick = 0;
+    s.nearbyPortal = null;
+    s.invasionTimer = 75;
     s.targetId = null;
     s.waypoint = null;
     s.player.vx = 0;
@@ -472,6 +486,10 @@ export class GameEngine {
       this.spawnLeviathan(m.leviathan);
     }
 
+    if (m.mindfireSpot) {
+      this.spawnAlien('mindfire', m.mindfireSpot.x, m.mindfireSpot.y);
+    }
+
     if (m.beacons) {
       s.beacons = m.beacons.map((b) => ({
         id: b.id,
@@ -490,7 +508,8 @@ export class GameEngine {
     }
 
     if (!m.isGate && !m.isJackpot) {
-      for (let i = 0; i < 12; i++) {
+      const boxCount = m.pvpBoxes ? 24 : 12;
+      for (let i = 0; i < boxCount; i++) {
         this.spawnBonusBox();
       }
     }
@@ -956,6 +975,44 @@ export class GameEngine {
 
   repairAtStation() {
     return this.useRepairBot();
+  }
+
+  toggleAutoRocket() {
+    this.state.autoRocket = !this.state.autoRocket;
+    this.toast(this.state.autoRocket ? '🚀 Auto-Rocket CPU: ON' : '🚀 Auto-Rocket CPU: OFF');
+    return this.state.autoRocket;
+  }
+
+  triggerSectorEvent(kind = null) {
+    const s = this.state;
+    const m = MAPS[s.mapId];
+    if (!m || m.isGate || m.isJackpot) return null;
+    const pick = kind || (this.rng() < 0.55 ? 'invasion' : 'boxRain');
+    if (pick === 'invasion') {
+      const ex = 900 + this.rng() * 1800;
+      const ey = 650 + this.rng() * 1300;
+      this.spawnAlien('emperor_kristallon', ex, ey);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        this.spawnAlien('kristallin', ex + Math.cos(a) * 120, ey + Math.sin(a) * 120);
+      }
+      this.emit('pulsar', { x: ex, y: ey });
+      this.toast('👑 INVASION ALERT: Emperor Kristallon warped into the sector!');
+      this.log(`Invasion: Emperor Kristallon in ${s.mapId}!`, '#facc15');
+      return 'invasion';
+    }
+    for (let i = 0; i < 10; i++) {
+      s.boxes.push({
+        id: `box_${this.nextId++}`,
+        kind: 'pirateBootyBox',
+        x: 320 + this.rng() * (WORLD.WIDTH - 640),
+        y: 320 + this.rng() * (WORLD.HEIGHT - 640),
+        size: 20,
+      });
+    }
+    this.toast('🌠 BONUS BOX RAIN: 10 Golden Booty Boxes dropped in sector!');
+    this.log(`Bonus Box Rain in ${s.mapId}!`, '#38bdf8');
+    return 'boxRain';
   }
 
   quickAttack() {
@@ -1609,6 +1666,28 @@ export class GameEngine {
       p.x = clamp(p.x, 40, bounds.width - 40);
       p.y = clamp(p.y, 40, bounds.height - 40);
 
+      // Classic DarkOrbit Radiation Zone near map edges
+      const nearEdge = !m.isGate && !m.isJackpot && (
+        p.x < 85 || p.x > bounds.width - 85 || p.y < 85 || p.y > bounds.height - 85
+      );
+      if (nearEdge) {
+        s.inRadiation = true;
+        s.radiationTimer += dt;
+        s.radiationTick += dt;
+        if (s.radiationTick >= 1.0) {
+          s.radiationTick -= 1.0;
+          const radDmg = 350 * (1 + Math.floor(s.radiationTimer / 2));
+          this.damagePlayer(radDmg);
+        }
+      } else {
+        s.inRadiation = false;
+        s.radiationTimer = 0;
+        s.radiationTick = 0;
+      }
+
+      // Portal proximity check for HUD jump prompt
+      s.nearbyPortal = (m.portals || []).find((pt) => dist(p.x, p.y, pt.x, pt.y) <= 140) || null;
+
       // Auto-repair hull automatically when stationary & out of combat
       p.inPeaceZone = this.isInPeaceZone(p.x, p.y, s.faction, m);
       const isStopped = len <= 0.05 && !s.waypoint && Math.hypot(p.vx, p.vy) < 8;
@@ -1654,23 +1733,28 @@ export class GameEngine {
         while (aimDiff < -Math.PI) aimDiff += Math.PI * 2;
         p.angle += aimDiff * Math.min(1, dt * 18);
 
-        if (!p.inPeaceZone && dist(p.x, p.y, tgt.x, tgt.y) <= effRange && p.fireCd <= 0) {
-          p.fireCd = 1 / st.fireRate;
-          p.cloakTimer = 0;
-          if (isBall) {
-            this.hitSpaceball(s.faction, st.baseLaserDmg);
-          } else if (targetNode) {
-            this.fireLaserAtDreadNode(targetNode, st);
-          } else if (isDreadCore) {
-            this.fireLaserAtDreadCore(dn, st);
-          } else if (targetLevSeg) {
-            this.fireLaserAtLeviathan(targetLevSeg, st, false);
-          } else if (isLevHead) {
-            this.fireLaserAtLeviathan(lv, st, true);
-          } else if (targetPilot) {
-            this.fireLaserAtRival(targetPilot, st);
-          } else {
-            this.fireLaserAtAlien(targetAlien, st);
+        if (!p.inPeaceZone && dist(p.x, p.y, tgt.x, tgt.y) <= effRange) {
+          if (s.autoRocket && s.rocketCd <= 0) {
+            this.fireRocket();
+          }
+          if (p.fireCd <= 0) {
+            p.fireCd = 1 / st.fireRate;
+            p.cloakTimer = 0;
+            if (isBall) {
+              this.hitSpaceball(s.faction, st.baseLaserDmg);
+            } else if (targetNode) {
+              this.fireLaserAtDreadNode(targetNode, st);
+            } else if (isDreadCore) {
+              this.fireLaserAtDreadCore(dn, st);
+            } else if (targetLevSeg) {
+              this.fireLaserAtLeviathan(targetLevSeg, st, false);
+            } else if (isLevHead) {
+              this.fireLaserAtLeviathan(lv, st, true);
+            } else if (targetPilot) {
+              this.fireLaserAtRival(targetPilot, st);
+            } else {
+              this.fireLaserAtAlien(targetAlien, st);
+            }
           }
         }
       }
@@ -1703,6 +1787,15 @@ export class GameEngine {
     }
 
     this.updateEvents(dt);
+
+    // Dynamic Sector Invasions & Golden Box Rain in contested sectors
+    if (['1-2', '4-1', '4-2', '4-3', '4-4', '4-5'].includes(s.mapId)) {
+      s.invasionTimer = (s.invasionTimer ?? 75) - dt;
+      if (s.invasionTimer <= 0) {
+        s.invasionTimer = 95;
+        this.triggerSectorEvent();
+      }
+    }
 
     // 4-4 Pulsar & Void Archon
     if (s.mapId === '4-4') {
@@ -2086,6 +2179,28 @@ export class GameEngine {
     }
   }
 
+  _emitPlayerLasers(tx, ty, color, beamScale) {
+    const s = this.state;
+    const p = s.player;
+    const cfg = s.configs[s.activeConfig] || { lasers: ['lf1'] };
+    const count = cfg.lasers.length;
+    const perpX = -Math.sin(p.angle);
+    const perpY = Math.cos(p.angle);
+    const offsets = count >= 5 ? [-17, -8, 8, 17] : count >= 2 ? [-11, 11] : [0];
+    for (const off of offsets) {
+      s.lasers.push({
+        x0: p.x + perpX * off,
+        y0: p.y + perpY * off,
+        x1: tx,
+        y1: ty,
+        color,
+        life: 0.14,
+        scale: beamScale,
+        isPlayer: true,
+      });
+    }
+  }
+
   fireLaserAtAlien(alien, st) {
     const s = this.state;
     const p = s.player;
@@ -2096,7 +2211,7 @@ export class GameEngine {
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
     this.damageAlien(alien, dmg, 'laser', st.shieldBypass);
-    s.lasers.push({ x0: p.x, y0: p.y, x1: alien.x, y1: alien.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    this._emitPlayerLasers(alien.x, alien.y, ammo.color, st.beamScale);
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
 
@@ -2110,7 +2225,7 @@ export class GameEngine {
       p.shield = Math.min(st.maxShield, p.shield + drained);
     }
     this.damageRivalPilot(rival, dmg, 'laser', st.shieldBypass);
-    s.lasers.push({ x0: p.x, y0: p.y, x1: rival.x, y1: rival.y, color: ammo.color, life: 0.14, scale: st.beamScale, isPlayer: true });
+    this._emitPlayerLasers(rival.x, rival.y, ammo.color, st.beamScale);
     this.emit('laser', { color: ammo.color, ammoId: ammo.id, beamScale: st.beamScale });
   }
 
@@ -2158,6 +2273,17 @@ export class GameEngine {
       }
     }
 
+    // Ice Meteoroid splits into freezing Icy shards when damaged!
+    const aDef = ALIENS[alien.typeId];
+    if (aDef?.splitsIcy && alien.hp > 0 && !alien.icySpawned) {
+      alien.icySpawned = true;
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2;
+        this.spawnAlien('icy', alien.x + Math.cos(ang) * 85, alien.y + Math.sin(ang) * 85);
+      }
+      this.toast('❄️ Ice Meteoroid fractured into freezing Icy shards!');
+    }
+
     if (alien.hp <= 0) {
       const idx = s.aliens.indexOf(alien);
       if (idx >= 0) s.aliens.splice(idx, 1);
@@ -2185,12 +2311,22 @@ export class GameEngine {
 
       if (alien.typeId === 'cubikon' || alien.typeId === 'battleray') {
         s.logDisks += 2;
+        s.extraEnergy += 3;
         for (let k = 0; k < 3; k++) {
           const ang = (k / 3) * Math.PI * 2;
           s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: alien.x + Math.cos(ang) * 35, y: alien.y + Math.sin(ang) * 35, size: 20 });
         }
-        this.toast('Cubikon destroyed! 3 Booty Boxes dropped!');
+        this.toast('Cubikon destroyed! 3 Booty Boxes + 3 Energy dropped!');
         this.log('Cubikon hive destroyed! +420 URI', '#f472b6');
+      } else if (def.isUber || def.isBoss || def.splitsIcy) {
+        s.logDisks += def.isBoss ? 6 : 2;
+        s.extraEnergy += def.isBoss ? 8 : 3;
+        for (let k = 0; k < (def.isBoss ? 4 : 2); k++) {
+          const ang = (k / 4) * Math.PI * 2;
+          s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: alien.x + Math.cos(ang) * 38, y: alien.y + Math.sin(ang) * 38, size: 20 });
+        }
+        if (def.isBoss) this.registerKill(`👑 ${def.name} SLAIN!`, '#facc15');
+        this.toast(`${def.name} destroyed! +${def.isBoss ? 8 : 3} Extra Energy!`);
       } else if (this.rng() < 0.45) {
         s.boxes.push({ id: `box_${this.nextId++}`, kind: 'cargoBox', x: alien.x, y: alien.y, size: 20 });
       }
@@ -2419,9 +2555,19 @@ export class GameEngine {
         if (d <= a.range && a.fireCd <= 0) {
           a.fireCd = 1.15;
           a.attackAnim = 0.4;
-          s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f43f5e', life: 0.14 });
+          const beamCol = ALIENS[a.typeId]?.isBlacklight ? '#22d3ee' : ALIENS[a.typeId]?.splitsIcy ? '#7dd3fc' : '#f43f5e';
+          s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: beamCol, life: 0.14 });
           this.damagePlayer(a.dmg);
           if (ALIENS[a.typeId]?.slows) s.slowTimer = Math.max(s.slowTimer, 2.5);
+        }
+        // Blacklight / Emperor periodic dodgeable shockwave pulse (260 radius -> kite outside!)
+        if (ALIENS[a.typeId]?.shockwave) {
+          a.shockCd = Math.max(0, (a.shockCd ?? 6) - dt);
+          if (a.shockCd <= 0 && d <= 280) {
+            a.shockCd = 9.0;
+            this.emit('empPulse', { x: a.x, y: a.y, radius: 260 });
+            if (d <= 260) this.damagePlayer(450);
+          }
         }
       } else {
         a.x += Math.cos(a.angle) * a.speed * 0.35 * dt;

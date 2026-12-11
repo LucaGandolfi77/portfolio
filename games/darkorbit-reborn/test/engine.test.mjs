@@ -513,3 +513,59 @@ test('Ship faces target while attacking and player lasers slightly outrange alie
   const angToAlien = Math.atan2(alien.y - e.state.player.y, alien.x - e.state.player.x);
   assert.ok(Math.abs(e.state.player.angle - angToAlien) < 0.25, 'Ship points straight at attacked alien');
 });
+
+test('DarkOrbit Battlegrounds (4-1..4-3), Blacklight (4-5), Ice Meteoroid (B-1), Radiation, Auto-Rocket & Invasions', () => {
+  const e = new GameEngine(() => 0.4);
+  e.createPilot('DarkAce', 'mmo');
+  e.redeemCode('INFINITY');
+  e.state.level = 10;
+
+  // 4-1 Battleground has 24 Bonus Boxes (2x density) + interconnected portals
+  e.buildMapEntities('4-1');
+  assert.equal(e.state.boxes.length, 24, 'PvP Battlegrounds spawn 2x Bonus Boxes (24)');
+
+  // 4-5 Blacklight Rift spawns Mindfire Behemoth
+  e.buildMapEntities('4-5');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'mindfire'), '4-5 spawns Mindfire Behemoth');
+
+  // B-1 Ice Meteoroid splits into 4 Icy shards on damage
+  e.buildMapEntities('B-1');
+  e.state.aliens = [];
+  const met = e.spawnAlien('ice_meteoroid', 1600, 1200);
+  e.damageAlien(met, 500, 'laser');
+  assert.equal(e.state.aliens.filter((a) => a.typeId === 'icy').length, 4, 'Ice Meteoroid splits into 4 Icy shards');
+
+  // Radiation Zone damages ship near map border
+  e.state.player.x = 50;
+  e.state.player.y = 50;
+  const hpBeforeRad = e.state.player.hp + e.state.player.shield;
+  for (let i = 0; i < 12; i++) e.step(0.1, {});
+  assert.equal(e.state.inRadiation, true);
+  assert.ok(e.state.player.hp + e.state.player.shield < hpBeforeRad, 'Radiation Zone damages ship near borders');
+
+  // Auto-Rocket CPU + Twin/Quad Wingtip Lasers
+  e.buildMapEntities('1-2');
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
+  e.buyShip('goliath');
+  e.buyEquipment('lasers', 'lf3');
+  e.equipSlot('lasers', 'lf3');
+  assert.equal(e.toggleAutoRocket(), true);
+  e.state.aliens = [];
+  const tgt = e.spawnAlien('kristallon', 1420, 1200);
+  e.state.targetId = tgt.id;
+  e.state.autoFire = true;
+  e.step(0.05, {});
+  assert.ok(e.state.lasers.filter((l) => l.isPlayer).length >= 2, 'Twin wingtip laser bolts emitted');
+  assert.ok(e.state.projectiles.length >= 1, 'Auto-Rocket CPU fired rocket automatically');
+
+  // Dynamic Sector Invasion spawns Emperor Kristallon
+  assert.equal(e.triggerSectorEvent('invasion'), 'invasion');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), 'Invasion spawns Emperor Kristallon');
+
+  // Portal Proximity prompt detects nearby portal
+  e.state.player.x = 360;
+  e.state.player.y = 2220;
+  e.step(0.05, {});
+  assert.equal(e.state.nearbyPortal?.to, '1-1', 'Nearby portal detected for quick jump prompt');
+});

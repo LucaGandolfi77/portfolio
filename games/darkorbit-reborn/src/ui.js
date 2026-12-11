@@ -163,6 +163,7 @@ function updateHUD() {
   el('btn2D').classList.toggle('active', renderer.mode2d);
   el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
+  el('btnAutoRkt').classList.toggle('active', !!s.autoRocket);
   el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
 
   // Target Inspector (supports Dreadnought, Leviathan, aliens, rival pilots)
@@ -254,6 +255,14 @@ function updateHUD() {
   }
 
   el('bhWarning').classList.toggle('hidden', !s.blackHoleWarn);
+  el('radWarning').classList.toggle('hidden', !s.inRadiation);
+  const pp = el('portalPrompt');
+  if (s.nearbyPortal && s.jumpTimer <= 0) {
+    pp.classList.remove('hidden');
+    pp.textContent = `⬡ JUMP → ${s.nearbyPortal.label} [E]`;
+  } else {
+    pp.classList.add('hidden');
+  }
   el('deathModal').classList.toggle('hidden', p.alive);
 
   el('toastStack').innerHTML = engine.toasts.map((x) => `<div class="toast-item">${x.msg}</div>`).join('');
@@ -531,7 +540,10 @@ function renderModalTab() {
       if (m.faction === 'vru') return '#22c55e';
       if (m.leviathan) return '#e879f9';
       if (m.dreadnought) return '#facc15';
-      if (m.id === '5-1' || m.id === '5-3') return '#f43f5e';
+      if (m.id === '4-5') return '#22d3ee';
+      if (m.id === 'B-1') return '#bae6fd';
+      if (m.pvpBoxes) return '#fb923c';
+      if (m.id === '5-1' || m.id === '5-2' || m.id === '5-3') return '#f43f5e';
       if (m.blackHole || m.id === '???' || m.id === 'M-1') return '#c084fc';
       return '#7dd3fc';
     };
@@ -542,7 +554,12 @@ function renderModalTab() {
       const cur = s.mapId === id;
       const locked = s.level < m.reqLevel;
       const col = nodeColor(m);
-      const badge = m.leviathan ? ' 🐉' : m.dreadnought ? ' TITAN' : (id === '5-1' || id === '5-3') ? ' ☠' : '';
+      const badge = m.leviathan ? ' 🐉'
+        : m.dreadnought ? ' TITAN'
+          : id === '4-5' ? ' ⚡'
+            : id === 'B-1' ? ' ❄️'
+              : m.pvpBoxes ? ' ⚔️'
+                : (id === '5-1' || id === '5-2' || id === '5-3') ? ' ☠' : '';
       return `<g class="starmap-node" data-jump-map="${id}">
         ${cur ? `<circle cx="${pos.x}" cy="${pos.y}" r="22" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4 3"/>` : ''}
         <circle class="node-core" cx="${pos.x}" cy="${pos.y}" r="14" fill="${locked ? '#1e293b' : '#0f172a'}" stroke="${col}" stroke-width="${cur ? 3 : 2}"/>
@@ -890,6 +907,8 @@ function wireEvents() {
   el('btnFire').onclick = () => { engine.state.autoFire = !engine.state.autoFire; };
   el('btnQuickAttack').onclick = () => engine.quickAttack();
   el('btnRocket').onclick = () => engine.fireRocket();
+  el('btnAutoRkt').onclick = () => engine.toggleAutoRocket();
+  el('portalPrompt').onclick = () => engine.tryJumpPortal();
   el('btnShield').onclick = () => engine.useInstantShield();
   el('btnBomb').onclick = () => engine.useSmartbomb();
   el('btnCloak').onclick = () => engine.useCloak();
@@ -982,6 +1001,7 @@ function wireEvents() {
     if (e.code === 'KeyE' || e.code === 'KeyJ') engine.tryJumpPortal();
     if (e.code === 'KeyR') engine.useRepairBot();
     if (e.code === 'KeyT') engine.useShipAbility();
+    if (e.code === 'KeyU') engine.toggleAutoRocket();
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
     if (e.code === 'KeyK') renderer.cineCam = !renderer.cineCam;
     if (e.code === 'KeyM') paused ? closeModal() : openModal('starmap');
