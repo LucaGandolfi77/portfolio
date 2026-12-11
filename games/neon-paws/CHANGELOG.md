@@ -2,6 +2,35 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.1.0] - 2026-12-11
+
+### Added
+- **Look «cozy»**: palette calda e pastello, forme arrotondate (smussi su tutte le scatole), nebbia color tramonto, luci morbide, aloni luminosi sulle lanterne, ombra morbida sotto Pip e Dot, vignettatura calda e interfaccia rifatta (crema, rosa, prugna, caratteri arrotondati).
+- **Personaggi rifatti in Blender**: Pip più tondo e coccoloso (testa grande, occhioni lucidi, guanciotte rosa, coda morbida con punta chiara), Dot con occhi grandi e antenna a cuoricino, Tinker con visi dolci, guance rosa e arti più grossi, Ruggimiti come piccoli batuffoli buffi. I file `pip.glb` e `tinkers.glb` sono più leggeri (animazioni ottimizzate).
+- **Dettagli nei livelli**: fiori nelle fioriere, luci a festone sul tetto e nel vicolo, lanterne di carta rotonde, funghi luminosi nel Sotterraneo.
+- **Particelle** (nuovo `particles.js` + `fx.js`, 3 draw call): scintille, cuoricini, note musicali, nuvolette di polvere, coriandoli e polviscolo diverso per ogni capitolo (petali, lucciole, bokeh, spore, vento, stelle).
+- **Squash & stretch** (`juice.js`) su salti, atterraggi, miagolii, raccolte e regali; oggetti spinti che rimbalzano schiacciandosi.
+- **Segnali di interazione**: una stellina sopra ciò che il pulsante usa ora, brillii su ciò che si può ancora usare, icona diversa per ogni azione.
+- **Oggetti animati**: gli oggetti raccolti volano nella borsa di Dot, le porte scivolano verso l'alto con polvere e scintille, le paratoie cadono con un tonfo morbido.
+- **Musica generativa** (nuovo `score.js`, tutta sintetizzata): una ninna nanna diversa per ogni capitolo (carillon, campanelle, kalimba, pad caldo, basso morbido, shaker nel mercato, gocce luminose nel Sotterraneo) con riverbero, e un cursore **Musica** nelle impostazioni.
+- **Effetti sonori rifatti**: miagolio dolce (mai identico), passetti, salto e atterraggio morbidi, campanelle pentatoniche per raccolte e ricompense, «tock» e «clink» per gli oggetti spinti, fusa, ninna nanna del pisolino, graffi, porta che scivola, chiacchiericcio dei Tinker a marimba. Nuove didascalie sonore EN/IT.
+- Il pulsante di salto risponde sempre: senza rialzi è un saltello sul posto.
+- Pip ogni tanto si guarda intorno quando sta fermo.
+- Test: `particles`, `juice`, `score`, `interactions` (raggiungibilità di ogni oggetto in ogni capitolo, cono d'azione, saltello).
+
+### Changed
+- Colori dei vertici corretti (venivano convertiti due volte in lineare: tutto usciva scuro e saturo).
+- Il Sotterraneo non è più nero: grotta viola morbida con funghi luminosi.
+- Raggio e cono d'azione del pulsante più generosi, con memoria dell'ultimo bersaglio (niente sfarfallio tra due oggetti vicini).
+- Camminata da tastiera più vivace; miagolio con piccola pausa tra uno e l'altro.
+- Il sole delle ombre segue il gatto; la camera riparte sempre dietro al gatto dopo un cambio di capitolo, una raffica o una cattura.
+- Il viewport non blocca più lo zoom (`user-scalable=no` rimosso).
+- Colori del manifest e di `theme-color` caldi.
+
+### Fixed
+- La camera poteva restare dentro un muro all'arrivo in un nuovo capitolo.
+- Le ombre in tempo reale esistevano solo vicino all'origine del mondo.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

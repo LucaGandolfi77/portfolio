@@ -1,10 +1,10 @@
 /* What the context button would do right now: the nearest thing in front of the cat that the story allows. Pure. */
 import { dirOf } from './move.js';
 
-export const RANGE = 1.0, NPC_RANGE = 1.35, FACING = 1.25; // metres, radians (about 70 degrees each side)
+export const RANGE = 1.15, NPC_RANGE = 1.5, FACING = 1.45, STICKY = 0.25; // metres, radians (about 83 degrees each side), and how much closer a rival must be to steal the target
 
-/** level: from buildLevel. state: {knocked:Set, picked:Set, memories:Set}. allowed(kind, id): story gate (default: everything). */
-export function findInteraction(cat, level, state = {}, allowed = () => true) {
+/** level: from buildLevel. state: {knocked:Set, picked:Set, memories:Set}. allowed(kind, id): story gate (default: everything). prevId: last target, kept unless something is clearly closer (no flicker between two things). */
+export function findInteraction(cat, level, state = {}, allowed = () => true, prevId = null) {
   if (!cat.grounded || cat.jump) return null;
   const [dx, dz] = dirOf(cat.heading), knocked = state.knocked || new Set(), picked = state.picked || new Set();
   const cands = [], mems = state.memories || new Set();
@@ -19,7 +19,8 @@ export function findInteraction(cat, level, state = {}, allowed = () => true) {
     const vx = c.x - cat.x, vz = c.z - cat.z, d = Math.hypot(vx, vz);
     if (d > (c.range || RANGE) || Math.abs(c.y - cat.y) > 0.95 || !allowed(c.kind, c.id)) continue;
     if (d > 0.35) { const ang = Math.acos(Math.max(-1, Math.min(1, (vx * dx + vz * dz) / d))); if (ang > FACING) continue; }
-    if (d < bestD) { best = c; bestD = d; }
+    const eff = c.id === prevId ? d - STICKY : d;
+    if (eff < bestD) { best = c; bestD = eff; }
   }
   return best;
 }

@@ -46,7 +46,7 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBt
 
   function read() {
     let sx = s.sx, sy = s.sy;
-    if (s.keys.size) { sx = (s.keys.has('r') ? 1 : 0) - (s.keys.has('l') ? 1 : 0); sy = (s.keys.has('d') ? 1 : 0) - (s.keys.has('u') ? 1 : 0); const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; } if (!s.run && l) { sx *= 0.55; sy *= 0.55; } }
+    if (s.keys.size) { sx = (s.keys.has('r') ? 1 : 0) - (s.keys.has('l') ? 1 : 0); sy = (s.keys.has('d') ? 1 : 0) - (s.keys.has('u') ? 1 : 0); const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; } if (!s.run && l) { sx *= 0.64; sy *= 0.64; } }
     let lx = s.lookX, ly = s.lookY, jump = s.jump, meow = s.meow, pause = s.pause, act = s.act, uv = s.uv;
     s.lookX = s.lookY = 0; s.jump = s.meow = s.pause = s.act = s.uv = false;
     const gp = (navigator.getGamepads?.() || []).find(Boolean);

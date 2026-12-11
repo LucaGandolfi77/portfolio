@@ -35,7 +35,7 @@ let keymap = sanitize(settings.keys); const gov = createGovernor(); let curQ = '
 const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms));
 
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
-let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0;
+let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
 let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
 let fanView = [], fanT = 0, gustCool = 0, fin = null, finNpcs = [], achT = 1, fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 };
@@ -210,6 +210,7 @@ function updateNpcs(dt) {
     n.actor.update(dt);
   }
 }
+const ACT_ICO = { talk: '💬', pick: '🤲', knock: '🐾', nap: '💤', door: '🚪', memory: '✨', wake: '💡', use: '🔧', valve: '🔧', paint: '🎨', shop: '🛍️', breaker: '⚡', hatch: '🚀', scratch: '🐾' };
 const meowStartle = () => { for (const n of npcs) if (Math.hypot(cat.x - n.d.x, cat.z - n.d.z) < 6 && n.startle <= 0 && !(dlg && dlg.npc === n.id)) { n.actor.play('startled', { restart: true, fade: 0.08 }); n.startle = 1.3; } };
 
 /* ---- dialogue: Dot translates what a Tinker says, one line at a time ---- */
@@ -387,13 +388,16 @@ function frame(now) {
   }
   const [mx, mz] = camRelative(sx, sy, world.cam.yaw);
   const events = step(cat, { mx, mz, jump }, dt, WORLD);
-  if (inp.meow && cat.grounded && !cat.jump && !lock && !busy && !dlg) { actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); story.bump('meows'); punch(juPip, 0.94, 1.12); P.hearts(pfx.ps, cat.x, cat.y + 0.8, cat.z, { n: 2 }); P.notes(pfx.ps, cat.x, cat.y + 0.7, cat.z, { n: 1 }); }
+  meowCd -= dt;
+  if (inp.meow && meowCd <= 0 && cat.grounded && !cat.jump && !lock && !busy && !dlg) { meowCd = 0.6; idleT = 0; actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); story.bump('meows'); punch(juPip, 0.94, 1.12); P.hearts(pfx.ps, cat.x, cat.y + 0.8, cat.z, { n: 2 }); P.notes(pfx.ps, cat.x, cat.y + 0.7, cat.z, { n: 1 }); }
   for (const e of events) {
     if (e === 'jump') { sound.jump(); punch(juPip, 0.88, 1.2); P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 3, size: 0.16 }); }
     else if (e === 'hop') { sound.jump(); punch(juPip, 0.9, 1.16); P.sparkleBurst(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 4, size: 0.1, speed: 0.7, color: P.PALETTE.cream }); }
     else if (e === 'land') { sound.land(); punch(juPip, 1.22, 0.78); P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 6 }); }
   }
   if (cat.meowT > 0) { cat.meowT -= dt; if (cat.speed > 0.3 || cat.jump) cat.meowT = 0; }
+  // a quiet cat looks around now and then
+  if (cat.anim === 'idle' && !lock && !dlg && !busy && !(cat.meowT > 0)) { idleT += dt; if (idleT > 7 + (cat.x * 7 % 3)) { idleT = 0; actor.play('idle_look', { restart: true, fade: 0.25 }); cat.meowT = 3; } } else if (cat.anim !== 'idle') idleT = 0;
   if (!lock && !(cat.meowT > 0)) {
     const a = cat.anim, sp = a === 'walk' ? Math.max(0.6, cat.speed / 1.15) : a === 'trot' ? Math.max(0.7, cat.speed / 3) : 1;
     actor.play(a, { speed: sp, restart: a === 'jump_up' || a === 'land', fade: a === 'jump_up' ? 0.08 : 0.18 });
@@ -441,7 +445,7 @@ function frame(now) {
   for (const n of finNpcs) { n.k = Math.min(1, n.k + dt * 1.2); n.actor.root.scale.setScalar(Math.max(0.01, n.k)); n.actor.update(dt); }
   achT -= dt; if (achT <= 0) { achT = 0.7; checkAchievements(); }
   // things to do: the context button, triggers, knocked objects
-  hit = lock || busy || dlg ? null : findInteraction(cat, L, { knocked: story.knocked, picked: story.picked, memories: new Set(story.journal.found) }, story.allowed);
+  hit = lock || busy || dlg ? null : findInteraction(cat, L, { knocked: story.knocked, picked: story.picked, memories: new Set(story.journal.found) }, story.allowed, lastHit && lastHit.id);
   const act = $('btn-act'); act.classList.toggle('hidden', !hit && !dlg);
   markT -= dt; twT -= dt;
   if (hit && markT <= 0) { markT = 0.17; const up = hit.kind === 'talk' ? 2.05 : hit.kind === 'nap' ? 0.55 : hit.kind === 'knock' || hit.kind === 'pick' ? 0.55 : 1.1; P.marker(pfx.ps, hit.x, (hit.y || 0) + up, hit.z); }
@@ -450,7 +454,7 @@ function frame(now) {
   if (twT <= 0 && !busy) { twT = 0.35; const spots = [...L.pickups.filter((q) => !story.picked.has(q.id)), ...L.knocks.filter((q) => !story.knocked.has(q.id)), ...L.memories.filter((q) => !story.journal.found.includes(q.id)), ...L.interacts]; const near = spots.filter((q) => Math.hypot(q.x - cat.x, q.z - cat.z) < 6 && Math.abs(q.y - cat.y) < 3); if (near.length) { const q = near[Math.floor(Math.random() * near.length)]; P.twinkle(pfx.ps, q.x, q.y || 0, q.z, q.id && L.memories.includes(q) ? P.PALETTE.lilac : P.PALETTE.gold); } }
   P.ambient(pfx.ps, mood, cat.x, cat.y, cat.z, dt, curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1);
   if (dlg) $('act-label').textContent = t('ctx.next');
-  else if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); if (inp.act) doAct(hit); }
+  else if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); $('act-ico').textContent = ACT_ICO[hit.kind] || '✋'; if (inp.act) doAct(hit); }
   trigCool -= dt;
   if (!busy && trigCool <= 0) for (const tr of L.triggers) if (inTrigger(tr, cat.x, cat.z)) { const ev = story.trigger(tr.id); if (ev.length) { trigCool = 1.5; handle(ev, tr); } break; }
   for (let i = sims.length - 1; i >= 0; i--) { const s = sims[i]; stepKnock(s.k, dt, boxes); s.m.position.set(s.k.x, s.k.y, s.k.z); s.m.rotation.x += s.k.done ? 0 : dt * 6; if (s.k.hit) { s.k.hit = false; (s.id || '').startsWith('pot') ? sound.clink() : sound.tock(); punch(s.sq, 1.35, 0.65); P.dustPuff(pfx.ps, s.k.x, s.k.y - 0.15, s.k.z, { n: 4, size: 0.18 }); P.sparkleBurst(pfx.ps, s.k.x, s.k.y, s.k.z, { n: 4, size: 0.1, speed: 0.9 }); } stepJuice(s.sq, dt); applyJuice(s.sq, s.m); if (s.k.done) { s.m.rotation.x = Math.PI / 2; s.m.scale.set(1, 1, 1); sims.splice(i, 1); } }

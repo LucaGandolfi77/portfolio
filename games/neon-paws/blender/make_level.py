@@ -19,7 +19,7 @@ def rooftop():
     pipe_v('Gutter', 1.0, (0, 0.5, -18.2), 0.18, 'rust')
     # garden: planters and bushes
     for i, (x, z) in enumerate(((-6.5, 5), (-6.5, 3.4), (-4.2, 6.5), (-3, -1))):
-        solid(f'Planter{i}', (1.8, 0.5, 1.2), (x, 0.25, z), 'wood'); bush(f'Bush{i}', (x, 0.7, z))
+        solid(f'Planter{i}', (1.8, 0.5, 1.2), (x, 0.25, z), 'wood'); bush(f'Bush{i}', (x, 0.7, z)); flowers(f'Flowers{i}', x, z + 0.25, 1.8, 0.8, 0.5, i + 1, 7)
     # the stair of crates on the right, up to the shelf with pots
     solid('CrateA', (1.2, 0.6, 1.2), (5, 0.3, 4), 'wood'); solid('CrateB', (1.2, 1.2, 1.2), (5, 0.6, 2.7), 'wood'); solid('CrateC', (1.2, 1.7, 1.2), (6.4, 0.85, 2.7), 'wood')
     solid('Shelf', (2.6, 0.9, 0.8), (6.2, 0.45, -2), 'wood')
@@ -29,7 +29,9 @@ def rooftop():
     solid('Cushion', (1.4, 0.22, 1.2), (-6.2, 0.11, -9), 'cushion', is_solid=False); point('Nap1', (-6.2, 0, -9), 'checkpoint', {'id': 'nap1', 'what': 'nap'})
     solid('AC', (3.2, 1.4, 1.5), (0, 0.7, -9), 'metal'); solid('ACfan', (0.9, 0.12, 0.9), (0, 1.46, -9), 'dark', is_solid=False)
     neon_bar('Sign', (3.5, 0.25, 0.1), (3.5, 2.6, -13), 'pink'); solid('SignPost', (0.2, 2.6, 0.2), (1.8, 1.3, -13), 'metal', is_solid=False); solid('SignPost2', (0.2, 2.6, 0.2), (5.2, 1.3, -13), 'metal', is_solid=False)
-    for i, x in enumerate((-7, -4, -1, 2)): neon_bar(f'Lamp{i}', (0.12, 0.12, 0.12), (x, 2.2, 9.9), 'yellow')
+    for i, x in enumerate((-7, -4, -1, 2)): neon_ball(f'Lamp{i}', 0.1, (x, 2.2, 9.9), 'yellow')
+    string_lights('StringA', -8.6, 6, -8.6, -12, 2.5, 12, 0.35); string_lights('StringB', 8.6, 7, 8.6, -12, 2.5, 12, 0.35, ('pink', 'yellow', 'cyan'))
+    string_lights('StringC', -8.6, 9.8, 8.6, 9.8, 2.7, 14, 0.5)
     point('Spawn', (0, 0, 8), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 7), 'checkpoint', {'id': 'start'})
     point('Fall', (0, 0, -17.2), 'trigger', {'id': 'fall', 'sx': 3.0, 'sz': 1.4})
     light('LightPink', (3.5, 3.0, -12), '#ff3fa4', 14, 16); light('LightCyan', (-6, 3.0, 4), '#34e1ff', 10, 14)
@@ -62,6 +64,9 @@ def alley():
     point('Spawn', (0, 0, 6.5), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 5.5), 'checkpoint', {'id': 'start'})
     point('End', (0, 0, -31.2), 'trigger', {'id': 'end', 'sx': 3.0, 'sz': 1.2})
     for i in range(3): neon_bar(f'WallSign{i}', (0.08, 0.5, 1.2), (2.95 if i % 2 else -2.95, 2.4, -2 - i * 9), ('pink', 'cyan', 'yellow')[i])
+    for z in (0, -9, -18, -27): string_lights(f'AlleyStr{-z}', -2.9, z, 2.9, z, 3.9, 9, 0.5)
+    for i, z in enumerate((3, -6, -15, -24)):
+        x = -2.6 if i % 2 else 2.6; pot(f'AlleyPot{i}', (x, 0.18, z), {}); flowers(f'AlleyFl{i}', x, z, 0.3, 0.3, 0.36, i + 3, 4)
     light('LightPink', (2.4, 2.6, -2), '#ff3fa4', 10, 10); light('LightCyan', (-2.4, 2.6, -11), '#34e1ff', 10, 10); light('LightWarm', (0, 3.2, -26), '#ffb060', 14, 9)
     point('Fog', (0, 0, 0), 'fog', {'color': '#dba9b6', 'near': 10.0, 'far': 60.0})
     point('Music', (0, 0, 0), 'music', {'mood': 'alley'})
@@ -80,6 +85,7 @@ def market():
     # tunnel arch on the right wall: the way on (next chapter)
     neon_bar('ArchTop', (0.2, 0.2, 4.4), (14.9, 3.2, -8), 'yellow'); neon_bar('ArchL', (0.2, 3.2, 0.2), (14.9, 1.6, -10.1), 'yellow'); neon_bar('ArchR', (0.2, 3.2, 0.2), (14.9, 1.6, -5.9), 'yellow')
     point('Tunnel', (14.4, 0, -8), 'trigger', {'id': 'tunnel', 'sx': 0.8, 'sz': 1.9})
+    flowers('ShopFl', -8, -3, 3, 1.0, 1.1, 21, 8); flowers('FruitFl', 6, -9, 3, 1.0, 1.0, 22, 8); flowers('BenchFl', -3, 6, 3, 0.8, 0.6, 23, 6)
     # lanterns on cords
     for i, x in enumerate(range(-12, 13, 4)):
         for j, z in enumerate((-12, -4, 4, 12)): lantern(f'Lantern{i}_{j}', x, 3.4 + 0.15 * ((i + j) % 2), z, ('yellow', 'pink', 'cyan')[(i + j) % 3])
@@ -128,6 +134,8 @@ def undercroft():
     uv_lamp('UvHall', 0, 7, 3.5)
     deco('Cushion', (1.4, 0.22, 1.2), (-6, 0.11, 12), 'cushion'); point('Nap4', (-6, 0, 12), 'checkpoint', {'id': 'nap4', 'what': 'nap'})
     solid('ShelfL', (1.2, 1.1, 1.6), (-2.4, 0.55, -3.0 + 0.0), 'wood')
+    for i, (mx, mz, ms, mc) in enumerate(((-8, 12.5, 1.3, 'cap'), (-8.3, 8.5, 0.9, 'blue'), (8, 10.5, 1.2, 'gold'), (7.6, 13.5, 0.8, 'cap'), (-2.6, -2.0, 0.9, 'blue'), (2.6, -6.0, 1.1, 'cap'), (-2.6, -9.0, 0.8, 'gold'), (2.6, -10.0, 0.9, 'blue'), (-6, -20, 1.4, 'cap'), (5.5, -18, 1.1, 'gold'), (7, -26, 1.3, 'blue'), (-7, -29, 1.0, 'cap'))):
+        mushroom(f'Mush{i}', mx, mz, ms, mc)
     # the rust pit: two UV lamps, crates, the steps up to the exit ladder and the mite nests
     uv_lamp('UvPitA', -5, -23, 3.2); uv_lamp('UvPitB', 5, -27, 3.2)
     solid('CrateP1', (1.4, 0.8, 1.4), (1.5, 0.4, -21), 'wood'); solid('CrateP2', (1.4, 0.8, 1.4), (-1.5, 0.4, -24.5), 'wood'); solid('CrateP3', (1.2, 0.7, 1.2), (3.2, 0.35, -30), 'wood'); solid('CrateQ', (1.2, 1.0, 1.2), (7.5, 0.5, -31), 'wood')
@@ -218,4 +226,4 @@ def tower():
     point('Fog', (0, 0, 0), 'fog', {'color': '#bda7d9', 'near': 12.0, 'far': 46.0}); point('Music', (0, 0, 0), 'music', {'mood': 'tower'})
 
 {'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower}[CH]()
-export(f'../models/level-{CH}.glb')
+export(opt('--out', f'../models/level-{CH}.glb'))

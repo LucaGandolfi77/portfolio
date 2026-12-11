@@ -150,3 +150,5 @@ h1{color:#fff;font-weight:900;letter-spacing:0;text-shadow:0 3px 0 #e0568f,0 7px
 .card.wide h3,#settings h3{color:#9a4f86}
 @media (prefers-reduced-motion: reduce){.logo{animation:none}}
 body.reduce .logo{animation:none}
+/* the hint pill never runs under the book / pause buttons (portrait phones) */
+@media (max-width:640px){#hint{top:calc(env(safe-area-inset-top) + 64px);max-width:min(92vw,360px);font-size:13px}}

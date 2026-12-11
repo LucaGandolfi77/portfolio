@@ -43,7 +43,7 @@ test('tinkers.glb: one shared rig, four body variants, seven clips, tintable ver
   assert.deepEqual((j.animations || []).map((a) => a.name).sort(), ['idle', 'play_instrument', 'sit', 'startled', 'talk', 'walk', 'wave']);
   const variants = j.nodes.filter((n) => n.name?.startsWith('Tinker_') && n.mesh !== undefined).map((n) => n.name).sort(); assert.deepEqual(variants, ['Tinker_Barrel', 'Tinker_Boxy', 'Tinker_Elder', 'Tinker_Slim']);
   for (const n of j.nodes.filter((n) => variants.includes(n.name))) { assert.equal(n.skin, 0); const a = j.meshes[n.mesh].primitives[0].attributes; for (const k of ['POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0']) assert.ok(k in a, `${n.name} ${k}`); }
-  assert.ok(triangles(j) < 6000); assert.ok(g.size < 1024 * 1024, 'size ' + g.size);
+  assert.ok(triangles(j) < 7000, 'tris ' + triangles(j)); assert.ok(g.size < 600 * 1024, 'size ' + g.size);
 });
 test('pip.glb has a tintable Collar skinned to the neck', () => {
   const j = readGLB(here + 'pip.glb').json, n = j.nodes.find((x) => x.name === 'Collar'); assert.ok(n && n.skin === 0);

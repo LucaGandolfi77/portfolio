@@ -10,7 +10,7 @@ NEON = {c: mat('Neon_' + c, '#101010', 0.4, emit=h) for c, h in {'pink': '#ff9fc
 PAL = {  # (bottom, top) vertex colours: warm, soft, sunlit pastels
     'brick': ('#b9786f', '#eab3a2'), 'concrete': ('#b9aabf', '#efe3ef'), 'metal': ('#93a4bf', '#d7e3f4'), 'rust': ('#cc805c', '#f6bb90'),
     'wood': ('#b07a4e', '#eebd8a'), 'plant': ('#5fa65e', '#aee082'), 'terracotta': ('#cc6a44', '#f79b72'), 'cushion': ('#f070a6', '#ffbad6'),
-    'cloth': ('#7890dc', '#b2c6f8'), 'robot': ('#cfa982', '#f6dcb2'), 'dark': ('#75648a', '#a392b8'),
+    'cloth': ('#7890dc', '#b2c6f8'), 'rose': ('#f2709e', '#ffc2d8'), 'sun': ('#f2b52e', '#ffe58a'), 'lily': ('#f0e6f8', '#ffffff'), 'lilac': ('#a07ad8', '#d9c0ff'), 'cap': ('#e27a8e', '#ffb8c4'), 'stalk': ('#d8c8d8', '#fff0f4'), 'robot': ('#cfa982', '#f6dcb2'), 'dark': ('#75648a', '#a392b8'),
 }
 
 def solid(name, size, center, pal='concrete', extras=None, is_solid=True):
@@ -80,8 +80,33 @@ def stall(name, cx, cz, w, d, top, pal='wood', awning='pink'):
     for s in (-1, 1): deco(name + f'_pole{s}', (0.12, 2.6, 0.12), (cx + s * (w / 2 - 0.1), 1.3, cz - d / 2 + 0.1), 'metal')
     neon_bar(name + '_awning', (w + 0.4, 0.14, d + 0.9), (cx, 2.65, cz - 0.2), awning)
 
+def neon_ball(name, r, center, color='yellow', scale=(1, 1, 1), extras=None):
+    return sphere(name, r, center, NEON[color], scale=scale, extras=extras, seg=(10, 7))
+
 def lantern(name, x, y, z, color='yellow'):
-    neon_bar(name, (0.22, 0.3, 0.22), (x, y, z), color); deco(name + '_cord', (0.02, 0.8, 0.02), (x, y + 0.55, z), 'dark')
+    """A round paper lantern on a cord."""
+    neon_ball(name, 0.17, (x, y, z), color, (1, 1.15, 1)); deco(name + '_cord', (0.02, 0.8, 0.02), (x, y + 0.55, z), 'dark')
+
+def flowers(name, cx, cz, w, d, y, seed=1, n=6, kinds=('rose', 'sun', 'lily', 'lilac')):
+    """A little bed of flowers on top of a planter (decoration only)."""
+    import random
+    r = random.Random(seed)
+    for i in range(n):
+        x, z = cx + (r.random() - 0.5) * (w - 0.3), cz + (r.random() - 0.5) * (d - 0.3); h = 0.16 + r.random() * 0.16
+        pipe_v(f'{name}_s{i}', h, (x, y + h / 2, z), 0.012, 'plant')
+        o = sphere(f'{name}_f{i}', 0.065 + r.random() * 0.03, (x, y + h + 0.04, z), BASE, scale=(1, 0.7, 1), seg=(8, 5)); paint(o, kinds[(i + seed) % len(kinds)])
+
+def string_lights(name, x0, z0, x1, z1, y, n=9, sag=0.25, colors=('yellow', 'pink', 'cyan')):
+    """A swag of tiny glowing bulbs between two points (the glow halos make it sparkle)."""
+    for i in range(n):
+        t = i / (n - 1); x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t; yy = y - sag * 4 * t * (1 - t)
+        neon_ball(f'{name}_{i}', 0.07, (x, yy, z), colors[i % len(colors)])
+
+def mushroom(name, x, z, s=1.0, color='cap'):
+    """A soft mushroom; the cap is a gentle glow, so the cave feels like a nightlight."""
+    o = cyl(name + '_stalk', 0.07 * s, 0.35 * s, (x, 0.175 * s, z), BASE, seg=8, r2=0.05 * s); paint(o, 'stalk')
+    neon_ball(name + '_cap', 0.2 * s, (x, 0.38 * s, z), {'cap': 'pink', 'blue': 'cyan', 'gold': 'yellow'}.get(color, 'pink'), (1, 0.62, 1))
+
 
 def jukebox(name, cx, cz):
     solid(name, (1.2, 1.7, 0.7), (cx, 0.85, cz), 'rust'); neon_bar(name + '_screen', (0.8, 0.5, 0.04), (cx - 0.0, 1.2, cz - 0.37), 'cyan', {'for': 'jukebox_on'})
