@@ -154,10 +154,13 @@ export function scoreRosterForMatchday(roster, matchday) {
   };
 }
 
-export function scoreRosterSeason(roster) {
+export function scoreRosterSeason(roster, competitionFilter = 'all') {
   let grandTotal = 0;
   const byMatchday = [];
-  for (const md of FANTA_MATCHDAYS) {
+  const list = competitionFilter && competitionFilter !== 'all'
+    ? FANTA_MATCHDAYS.filter((m) => m.competition === competitionFilter)
+    : FANTA_MATCHDAYS;
+  for (const md of list) {
     const res = scoreRosterForMatchday(roster, md);
     grandTotal += res.total;
     byMatchday.push({ matchday: md, result: res });
@@ -183,6 +186,7 @@ export class FantaRollerEngine {
     this.athletes = [];   // up to 6 athlete IDs
     this.captainId = null;
     this.selectedMatchdayId = FANTA_MATCHDAYS[FANTA_MATCHDAYS.length - 1].id;
+    this.competitionFilter = 'all'; // 'all' | 'italian' | 'european' | 'world'
     this.friends = [];    // imported friend rosters [{ id, manager, teams, athletes, captainId }]
     if (persist) this.save();
   }
@@ -284,26 +288,17 @@ export class FantaRollerEngine {
     return true;
   }
 
-  /** Instant balanced Auto-Draft within 500 credits so new players can jump straight in! */
+  /** Instant balanced Auto-Draft within 500 credits shining across IT/EU/World! */
   autoDraft() {
-    this.teams = ['sincro_roller', 'roller_dreams']; // 135 + 104 = 239 cr
+    // 135 + 44 = 179 cr (Clubs) + 52+54+51+64+59+39 = 319 cr (Athletes) -> Total = 498 / 500 cr!
+    this.teams = ['sincro_roller', 'algarve_show'];
     this.athletes = [
-      'sr_mandala',    // 52
-      'mz_russo',      // 54
-      'pb_lamalfa',    // 44
-      'sr_sarti',      // 41
-      'mz_tambe',      // 41
-      'star_sousa',    // 43 -> athletes = 275? Wait 239+275=514 -> adjust!
-    ];
-    // Exact 496 cr balanced Championship Auto-Draft:
-    this.teams = ['sincro_roller', 'quimera']; // 135 + 72 = 207 cr
-    this.athletes = [
-      'sr_mandala',    // 52
-      'mz_russo',      // 54
-      'pb_lamalfa',    // 44
-      'star_artoni',   // 51
-      'sr_gatti',      // 42
-      'mz_magistrati', // 41 -> athletes = 284 -> Total = 491 cr <= 500!
+      'sr_mandala',
+      'mz_russo',
+      'pb_zanelli',
+      'star_sasso',
+      'star_fiori',
+      'pb_tosi',
     ];
     this.captainId = 'sr_mandala';
     this.save();
@@ -321,7 +316,7 @@ export class FantaRollerEngine {
     };
   }
 
-  getLeagueStandings() {
+  getLeagueStandings(competitionFilter = this.competitionFilter || 'all') {
     const entries = [
       this.getMyRoster(),
       ...this.friends.map((f) => ({ ...f, isFriend: true })),
@@ -329,7 +324,7 @@ export class FantaRollerEngine {
     ];
 
     const table = entries.map((entry) => {
-      const season = scoreRosterSeason(entry);
+      const season = scoreRosterSeason(entry, competitionFilter);
       const lastMd = season.byMatchday[season.byMatchday.length - 1];
       return {
         ...entry,

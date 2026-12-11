@@ -131,29 +131,34 @@
             <div id="fantaTeamMarket" class="fanta-market-list"></div>
 
             <div class="section-head tight">
-              <h3>2. Pattinatrici Reali Senior (Max 6)</h3>
+              <h3 id="fantaAthHeading">2. Pattinatrici Reali Senior (Max 6)</h3>
               <span class="muted-sm">Max 3/club · 1 Capitana ×1.5</span>
+            </div>
+            <div class="search-wrap">
+              <input id="inputFantaSearch" type="search" placeholder="🔍 Cerca pattinatrice (es. Fiori, Zanelli, Costa...)" autocomplete="off">
             </div>
             <div class="filter-chips" id="fantaFilterChips">
               <button type="button" class="fchip active" data-filter="all">Tutte</button>
               <button type="button" class="fchip" data-filter="sincro_roller">Sincro Roller</button>
               <button type="button" class="fchip" data-filter="monza_precision">Monza</button>
               <button type="button" class="fchip" data-filter="precision_bologna">Bologna</button>
-              <button type="button" class="fchip" data-filter="jolly">⭐ Stelle Solo</button>
+              <button type="button" class="fchip" data-filter="jolly">⭐ Stelle Solo/Libero</button>
             </div>
             <div id="fantaAthleteMarket" class="fanta-market-list"></div>
           </div>
 
-          <!-- SUB-TAB 2: GIORNATE & ROLLART -->
+          <!-- SUB-TAB 2: GIORNATE & ROLLART (Italiani / Europei / Mondiali) -->
           <div id="fanta-sub-matchdays" class="fanta-sub">
+            <div class="filter-chips" id="fantaCompFilterMd"></div>
             <div class="matchday-pills" id="fantaMatchdayPills"></div>
             <div id="fantaMatchdayDetail"></div>
           </div>
 
           <!-- SUB-TAB 3: LEGA & ROSTER IN PISTA -->
           <div id="fanta-sub-league" class="fanta-sub">
+            <div class="filter-chips" id="fantaCompFilterLeague"></div>
             <div class="standings-card" style="margin-bottom:12px">
-              <h3>Classifica Fanta-Lega (4 Giornate Reali)</h3>
+              <h3 id="fantaLeagueHeading">Classifica Fanta-Lega (9 Giornate IT/EU/World)</h3>
               <div id="fantaLeagueTable"></div>
             </div>
 
@@ -172,6 +177,7 @@
               <div class="preset-btns">
                 <button type="button" class="btn-secondary sm" data-preset="sincro_roller">🇮🇹 Sincro Roller (16)</button>
                 <button type="button" class="btn-secondary sm" data-preset="monza_precision">🇮🇹 Monza Precision (16)</button>
+                <button type="button" class="btn-secondary sm" data-preset="precision_bologna" style="grid-column:span 2">🇮🇹 Precision Skate Bologna (16)</button>
               </div>
             </div>
           </div>

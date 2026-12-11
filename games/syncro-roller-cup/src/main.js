@@ -10,6 +10,7 @@ import {
   FANTA_ATHLETE_SLOTS,
   FANTA_BONUS_TABLE,
   FANTA_BUDGET,
+  FANTA_COMPETITION_TYPES,
   FANTA_MATCHDAYS,
   FANTA_TEAMS,
   FANTA_TEAM_SLOTS,
@@ -32,6 +33,7 @@ class SyncroApp {
     this.activeTab = 'tour';
     this.fantaSubTab = 'market';
     this.fantaFilter = 'all';
+    this.fantaSearch = '';
     this.fantaToastTimer = null;
     this.inspectedSkaterId = null;
     this.rafId = null;
@@ -164,6 +166,11 @@ class SyncroApp {
         document.querySelectorAll('#fantaFilterChips .fchip').forEach((b) => b.classList.toggle('active', b === btn));
         this.renderFanta();
       });
+    });
+
+    $('inputFantaSearch').addEventListener('input', (e) => {
+      this.fantaSearch = String(e.target.value || '').trim().toLowerCase();
+      this.renderFanta();
     });
 
     $('btnFantaAuto').addEventListener('click', () => {
@@ -617,14 +624,27 @@ class SyncroApp {
       });
     });
 
-    // 3. Athlete Market (with club/role filter)
+    // 3. Athlete Market (with club/role filter + live search across all 71 real Senior skaters!)
     const amEl = $('fantaAthleteMarket');
     amEl.innerHTML = '';
+    const q = this.fantaSearch;
     const filtered = FANTA_ATHLETES.filter((a) => {
-      if (this.fantaFilter === 'all') return true;
-      if (this.fantaFilter === 'jolly') return a.role === 'jolly';
-      return a.clubId === this.fantaFilter;
+      if (this.fantaFilter === 'jolly' && a.role !== 'jolly') return false;
+      if (this.fantaFilter !== 'all' && this.fantaFilter !== 'jolly' && a.clubId !== this.fantaFilter) return false;
+      if (q) {
+        const clubObj = FANTA_TEAMS.find((t) => t.id === a.clubId);
+        const hay = `${a.name} ${a.specialty} ${a.nation} ${clubObj ? clubObj.name : ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
+    const headingEl = $('fantaAthHeading');
+    if (headingEl) {
+      headingEl.textContent = `2. Pattinatrici Reali (${filtered.length}/${FANTA_ATHLETES.length})`;
+    }
+    if (!filtered.length) {
+      amEl.innerHTML = `<div class="muted-sm" style="padding:10px;text-align:center">Nessuna pattinatrice trovata per "${q}".</div>`;
+    }
     for (const a of filtered) {
       const owned = f.athletes.includes(a.id);
       const isCap = f.captainId === a.id;
@@ -663,10 +683,42 @@ class SyncroApp {
       });
     });
 
-    // 4. Matchdays Sub-Tab (Real RollArt Results + Bonus/Malus Breakdown)
+    // 4. Matchdays Sub-Tab (Italiani / Europei / Mondiali filter + RollArt Breakdown)
+    const renderCompFilterBar = (containerId) => {
+      const bar = $(containerId);
+      if (!bar) return;
+      bar.innerHTML = '';
+      for (const ct of FANTA_COMPETITION_TYPES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `fchip${f.competitionFilter === ct.id ? ' active' : ''}`;
+        btn.textContent = ct.label;
+        btn.addEventListener('click', () => {
+          this.audio.playTap();
+          f.competitionFilter = ct.id;
+          // Auto-select first matching matchday if current isn't in the chosen championship
+          const visible = ct.id === 'all'
+            ? FANTA_MATCHDAYS
+            : FANTA_MATCHDAYS.filter((m) => m.competition === ct.id);
+          if (visible.length && !visible.some((m) => m.id === f.selectedMatchdayId)) {
+            f.selectedMatchdayId = visible[visible.length - 1].id;
+          }
+          f.save();
+          this.renderFanta();
+        });
+        bar.appendChild(btn);
+      }
+    };
+    renderCompFilterBar('fantaCompFilterMd');
+    renderCompFilterBar('fantaCompFilterLeague');
+
+    const visibleMatchdays = f.competitionFilter === 'all'
+      ? FANTA_MATCHDAYS
+      : FANTA_MATCHDAYS.filter((m) => m.competition === f.competitionFilter);
+
     const mdPills = $('fantaMatchdayPills');
     mdPills.innerHTML = '';
-    for (const md of FANTA_MATCHDAYS) {
+    for (const md of visibleMatchdays) {
       const active = f.selectedMatchdayId === md.id;
       const b = document.createElement('button');
       b.type = 'button';
@@ -681,7 +733,7 @@ class SyncroApp {
       mdPills.appendChild(b);
     }
 
-    const activeMd = FANTA_MATCHDAYS.find((m) => m.id === f.selectedMatchdayId) || FANTA_MATCHDAYS[0];
+    const activeMd = visibleMatchdays.find((m) => m.id === f.selectedMatchdayId) || visibleMatchdays[0] || FANTA_MATCHDAYS[0];
     const myRes = scoreRosterForMatchday(f.getMyRoster(), activeMd);
     const bonusMap = new Map(FANTA_BONUS_TABLE.map((b) => [b.id, b]));
     const fmtEvents = (evIds) => (evIds || []).map((id) => {
@@ -739,8 +791,13 @@ class SyncroApp {
       </div>
     `;
 
-    // 5. League Standings Sub-Tab
-    const table = f.getLeagueStandings();
+    // 5. League Standings Sub-Tab (filtered by All / Italiani / Europei / Mondiali)
+    const activeCt = FANTA_COMPETITION_TYPES.find((c) => c.id === f.competitionFilter) || FANTA_COMPETITION_TYPES[0];
+    const leagueHeading = $('fantaLeagueHeading');
+    if (leagueHeading) {
+      leagueHeading.textContent = `Classifica Fanta-Lega — ${activeCt.flag} ${activeCt.short} (${visibleMatchdays.length} Giornate)`;
+    }
+    const table = f.getLeagueStandings(f.competitionFilter);
     $('fantaLeagueTable').innerHTML = table.map((row, idx) => `
       <div class="stand-row${row.isMe ? ' me' : ''}">
         <span>#${idx + 1} ${row.isMe ? '⭐ ' : row.isFriend ? '🤝 ' : ''}${row.manager}</span>

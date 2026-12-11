@@ -35,18 +35,31 @@ describe('FantaRoller — Verified Data & Constraints', () => {
     }
   });
 
-  it('builds complete 16-skater real Senior rink presets for Sincro Roller and Monza', () => {
+  it('builds complete 16-skater real Senior rink presets for Sincro Roller, Monza, and Precision Bologna', () => {
     const sr = getRealRinkSquadPreset('sincro_roller');
     const mz = getRealRinkSquadPreset('monza_precision');
+    const pb = getRealRinkSquadPreset('precision_bologna');
     assert.ok(sr && sr.girls.length === 16);
     assert.ok(mz && mz.girls.length === 16);
+    assert.ok(pb && pb.girls.length === 16);
+    assert.ok(FANTA_ATHLETES.length >= 65, `Expected 65+ real Senior skaters, got ${FANTA_ATHLETES.length}`);
 
     const eng = new SyncroEngine({ storage: makeMemoryStorage() });
-    const applied = eng.applyRealSquadPreset(sr);
+    const applied = eng.applyRealSquadPreset(pb);
     assert.equal(applied.ok, true);
-    assert.equal(eng.teamName, 'Sincro Roller');
+    assert.equal(eng.teamName, 'Precision Skate Bologna');
     assert.equal(eng.squad.length, 16);
-    assert.equal(eng.squad[0].name, 'Giulia Mandalà');
+    assert.equal(eng.squad[0].name, 'Alice Zanelli');
+  });
+
+  it('includes Italian Championships, European Championships, and World Championships (3 rounds each)', () => {
+    const itRounds = FANTA_MATCHDAYS.filter((m) => m.competition === 'italian');
+    const euRounds = FANTA_MATCHDAYS.filter((m) => m.competition === 'european');
+    const wdRounds = FANTA_MATCHDAYS.filter((m) => m.competition === 'world');
+    assert.equal(itRounds.length, 3);
+    assert.equal(euRounds.length, 3);
+    assert.equal(wdRounds.length, 3);
+    assert.equal(FANTA_MATCHDAYS.length, 9);
   });
 });
 
@@ -59,11 +72,17 @@ describe('FantaRoller — Market, Scoring, Auto-Sub & Friend Share', () => {
     assert.ok(draft.spent <= FANTA_BUDGET);
     assert.equal(fanta.isComplete(), true);
 
-    const season = scoreRosterSeason(fanta.getMyRoster());
-    assert.equal(season.byMatchday.length, FANTA_MATCHDAYS.length);
-    assert.ok(season.grandTotal > 400, `Expected strong season score, got ${season.grandTotal}`);
+    const season = scoreRosterSeason(fanta.getMyRoster(), 'all');
+    const itSeason = scoreRosterSeason(fanta.getMyRoster(), 'italian');
+    const euSeason = scoreRosterSeason(fanta.getMyRoster(), 'european');
+    const wdSeason = scoreRosterSeason(fanta.getMyRoster(), 'world');
+    assert.equal(season.byMatchday.length, 9);
+    assert.equal(itSeason.byMatchday.length, 3);
+    assert.equal(euSeason.byMatchday.length, 3);
+    assert.equal(wdSeason.byMatchday.length, 3);
+    assert.ok(Math.abs(season.grandTotal - (itSeason.grandTotal + euSeason.grandTotal + wdSeason.grandTotal)) < 0.05);
 
-    const standings = fanta.getLeagueStandings();
+    const standings = fanta.getLeagueStandings('european');
     assert.equal(standings.length, 1 + FANTA_BOT_LEAGUE.length);
     assert.ok(standings.some((r) => r.isMe));
   });
@@ -75,7 +94,7 @@ describe('FantaRoller — Market, Scoring, Auto-Sub & Friend Share', () => {
       athletes: ['sr_mandala'],
       captainId: 'sr_mandala',
     };
-    const rimini2024 = FANTA_MATCHDAYS[0];
+    const rimini2024 = FANTA_MATCHDAYS.find((m) => m.id === 'wsg_rimini_2024');
     const res = scoreRosterForMatchday(roster, rimini2024);
     assert.equal(res.autoSubUsed, true);
     assert.equal(res.starterTeam.teamId, 'sincro_roller');

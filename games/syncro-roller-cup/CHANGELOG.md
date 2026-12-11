@@ -1,5 +1,10 @@
 # Changelog — Syncro Roller Cup
 
+## [1.2.0] - 2026-12-11
+- Expanded **FantaRoller** athlete database to **71 verified real Senior skaters** (full Senior rosters of *Sincro Roller Calderara*, *Monza Precision Team*, and *Precision Skate Bologna* + 13 Italian & European Solo Dance / Free Skating stars including *Gioia Fiori*, *Sira Bella Gallardo*, *Elna Francés*, *Benedetta Altezza*, *Letizia Ghiroldi*, *Rebecca Tarlazzi*, *Giada Luppi*, and *Asya Sofia Testoni*) plus **Precision Team Albinea** (10 real clubs total).
+- Added **Campionati Italiani FISR (2024 Conegliano, 2025 Montichiari, 2026 Reggio Emilia)** and **Campionati Europei World Skate Europe (2024 Reggio Emilia, 2025 Saragozza, 2026 Conegliano)** alongside World Championships (9 total matchdays) with dedicated championship filters for both Matchdays and League Standings.
+- Added instant skater search bar in the FantaRoller Market and a 3rd real 16-skater 3D rink preset for **Precision Skate Bologna**.
+
 ## [1.1.0] - 2026-12-11
 - Added **FantaRoller** 4th tab (Fantacalcio-style fantasy league for synchronized artistic roller skating) with verified 2024–2026 Senior World Skate & FISR data.
 - Included 9 real Precision Senior teams (*Sincro Roller, Monza Precision Team, Precision Skate Bologna, Roller Dreams, Dream Team, Quimera, Beijing E-Town, Algarve Show Team, Upar*), verified Senior rosters, and international Solo/Free Jolly stars (*Roberta Sasso, Madalena Costa, Natalia Baldizzone Morales, Caterina Artoni, Ema Sousa*).
