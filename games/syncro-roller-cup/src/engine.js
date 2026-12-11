@@ -80,6 +80,26 @@ export class SyncroEngine {
     if (persist) this.save();
   }
 
+  applyRealSquadPreset(preset) {
+    if (!preset || !Array.isArray(preset.girls) || preset.girls.length !== 16) {
+      return { ok: false, reason: 'Invalid 16-skater preset' };
+    }
+    this.teamName = preset.teamName || this.teamName;
+    this.squad = preset.girls.map((g, idx) => {
+      const prev = this.squad[idx] || {};
+      return {
+        ...g,
+        energy: prev.energy ?? 100,
+        morale: prev.morale ?? 92,
+        xp: prev.xp ?? 0,
+        level: prev.level ?? 1,
+      };
+    });
+    this.save();
+    this.emit('squadPreset', { teamName: this.teamName });
+    return { ok: true, teamName: this.teamName };
+  }
+
   getUpgradeBonus(stat) {
     let bonus = 0;
     for (const u of UPGRADES) {
@@ -862,6 +882,11 @@ export class SyncroEngine {
         upgrades: this.upgrades,
         squad: this.squad.map((g) => ({
           id: g.id,
+          num: g.num,
+          name: g.name,
+          shortName: g.shortName,
+          role: g.role,
+          trait: g.trait,
           drive: g.drive,
           balance: g.balance,
           sync: g.sync,
@@ -900,6 +925,10 @@ export class SyncroEngine {
           const saved = data.squad.find((x) => x.id === base.id) || {};
           return {
             ...base,
+            name: saved.name ?? base.name,
+            shortName: saved.shortName ?? base.shortName,
+            role: saved.role ?? base.role,
+            trait: saved.trait ?? base.trait,
             drive: saved.drive ?? base.drive,
             balance: saved.balance ?? base.balance,
             sync: saved.sync ?? base.sync,

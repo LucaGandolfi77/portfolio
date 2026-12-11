@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "syncro-roller-cup";
-const __VERSIONED_APP_VERSION = "1.0.0";
+const __VERSIONED_APP_VERSION = "1.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -15,6 +15,8 @@ const ASSETS = [
   './src/data.js',
   './src/formations.js',
   './src/engine.js',
+  './src/fantaroller-data.js',
+  './src/fantaroller.js',
   './src/renderer.js',
   './src/audio.js',
   './src/main.js',

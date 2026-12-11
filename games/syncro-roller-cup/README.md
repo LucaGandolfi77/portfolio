@@ -1,4 +1,4 @@
-# Syncro Roller Cup (v1.0.0)
+# Syncro Roller Cup (v1.1.0)
 
 **Syncro Roller Cup** is an iOS portrait-optimized Progressive Web App (PWA) for managing a **16-girl synchronized artistic roller skating team** on the road from Regional Open to the **World Skate Synchronized Roller World Cup**.
 

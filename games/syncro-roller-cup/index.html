@@ -84,6 +84,99 @@
           <div id="squadRoster" class="squad-roster"></div>
         </div>
 
+        <!-- TAB: FANTAROLLER (Real Teams & Skaters Fantasy League) -->
+        <div id="tab-fanta" class="tab-panel">
+          <div class="fanta-hero">
+            <div class="fanta-hero-top">
+              <div>
+                <div class="chip accent">FANTAROLLER 2024–2026</div>
+                <h2 class="fanta-title" id="fantaManagerName">Mia FantaSquadra</h2>
+              </div>
+              <div class="fanta-budget-box">
+                <span class="muted-sm">Crediti</span>
+                <strong id="fantaCredits">500 cr</strong>
+              </div>
+            </div>
+            <div class="fanta-progress-row">
+              <span id="fantaSlotSummary">Club 0/2 · Atlete 0/6</span>
+              <strong class="gold-txt" id="fantaSeasonTotal">0.0 pt</strong>
+            </div>
+            <div class="fanta-quick-actions">
+              <button type="button" class="btn-primary sm" id="btnFantaAuto">⚡ Auto-Draft</button>
+              <button type="button" class="btn-secondary sm" id="btnFantaShare">📤 Sfida Amico</button>
+              <button type="button" class="pill-btn" id="btnFantaRename">✎ Nome</button>
+            </div>
+            <div class="fanta-toast hidden" id="fantaToast"></div>
+          </div>
+
+          <!-- iOS Segmented Control -->
+          <div class="seg-control" id="fantaSegControl" role="tablist">
+            <button type="button" class="seg-btn active" data-sub="market">🛒 Mercato</button>
+            <button type="button" class="seg-btn" data-sub="matchdays">🏅 Giornate</button>
+            <button type="button" class="seg-btn" data-sub="league">🏆 Lega</button>
+          </div>
+
+          <!-- SUB-TAB 1: MERCATO -->
+          <div id="fanta-sub-market" class="fanta-sub active">
+            <div class="section-head tight">
+              <h3>La Tua Rosa</h3>
+              <button type="button" class="pill-btn" id="btnFantaSwap" style="font-size:10.5px;padding:4px 8px">⇄ Scambia Titolare/Riserva</button>
+            </div>
+            <div id="fantaMyLineup" class="fanta-lineup-card"></div>
+
+            <div class="section-head tight">
+              <h3>1. Squadre Sincro Senior (Max 2)</h3>
+              <span class="muted-sm">Titolare + Riserva</span>
+            </div>
+            <div id="fantaTeamMarket" class="fanta-market-list"></div>
+
+            <div class="section-head tight">
+              <h3>2. Pattinatrici Reali Senior (Max 6)</h3>
+              <span class="muted-sm">Max 3/club · 1 Capitana ×1.5</span>
+            </div>
+            <div class="filter-chips" id="fantaFilterChips">
+              <button type="button" class="fchip active" data-filter="all">Tutte</button>
+              <button type="button" class="fchip" data-filter="sincro_roller">Sincro Roller</button>
+              <button type="button" class="fchip" data-filter="monza_precision">Monza</button>
+              <button type="button" class="fchip" data-filter="precision_bologna">Bologna</button>
+              <button type="button" class="fchip" data-filter="jolly">⭐ Stelle Solo</button>
+            </div>
+            <div id="fantaAthleteMarket" class="fanta-market-list"></div>
+          </div>
+
+          <!-- SUB-TAB 2: GIORNATE & ROLLART -->
+          <div id="fanta-sub-matchdays" class="fanta-sub">
+            <div class="matchday-pills" id="fantaMatchdayPills"></div>
+            <div id="fantaMatchdayDetail"></div>
+          </div>
+
+          <!-- SUB-TAB 3: LEGA & ROSTER IN PISTA -->
+          <div id="fanta-sub-league" class="fanta-sub">
+            <div class="standings-card" style="margin-bottom:12px">
+              <h3>Classifica Fanta-Lega (4 Giornate Reali)</h3>
+              <div id="fantaLeagueTable"></div>
+            </div>
+
+            <div class="guide-card" style="margin-bottom:12px">
+              <h3>Sfida un Amico (Importa Rosa)</h3>
+              <p class="muted-sm" style="margin:0 0 8px">Incolla il link o il codice condiviso da un amico per aggiungerlo alla tua classifica!</p>
+              <div class="import-row">
+                <input id="inputFriendCode" type="text" placeholder="Incolla codice o link ?fanta=..." autocomplete="off">
+                <button type="button" class="btn-secondary sm" id="btnImportFriend">Aggiungi</button>
+              </div>
+            </div>
+
+            <div class="guide-card">
+              <h3>Schiera le 16 Reali sulla Pista 3D</h3>
+              <p class="muted-sm" style="margin:0 0 8px">Sostituisci la tua squadra del World Tour con i 16 nomi reali Senior:</p>
+              <div class="preset-btns">
+                <button type="button" class="btn-secondary sm" data-preset="sincro_roller">🇮🇹 Sincro Roller (16)</button>
+                <button type="button" class="btn-secondary sm" data-preset="monza_precision">🇮🇹 Monza Precision (16)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- TAB: LAB / UPGRADES -->
         <div id="tab-lab" class="tab-panel">
           <div class="section-head">
@@ -109,15 +202,19 @@
       <nav class="bottom-nav" aria-label="Hub Navigation">
         <button type="button" class="nav-tab active" data-tab="tour">
           <span class="nav-ico">🏆</span>
-          <span>World Tour</span>
+          <span>Tour</span>
         </button>
         <button type="button" class="nav-tab" data-tab="squad">
           <span class="nav-ico">⛸️</span>
-          <span>Squad (16)</span>
+          <span>Squad 16</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="fanta">
+          <span class="nav-ico">🃏</span>
+          <span>FantaRoller</span>
         </button>
         <button type="button" class="nav-tab" data-tab="lab">
           <span class="nav-ico">✨</span>
-          <span>Lab &amp; Guide</span>
+          <span>Lab</span>
         </button>
       </nav>
     </section>

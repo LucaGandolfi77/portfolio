@@ -607,8 +607,8 @@ html, body {
 /* Bottom Navigation Bar */
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 6px 10px calc(8px + var(--safe-bottom));
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 6px calc(8px + var(--safe-bottom));
   background: rgba(15, 11, 34, 0.96);
   border-top: 1px solid var(--border);
   flex-shrink: 0;
@@ -1406,5 +1406,277 @@ html, body {
 .drill-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+/* ============================================================================
+   FANTAROLLER TAB (iOS Fantasy Sports UI)
+   ============================================================================ */
+.fanta-hero {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(140deg, rgba(52, 24, 92, 0.95), rgba(20, 14, 44, 0.96));
+  border: 1px solid rgba(255, 203, 71, 0.35);
+  margin-bottom: 10px;
+}
+.fanta-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.fanta-title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+.fanta-budget-box {
+  text-align: right;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgba(255, 203, 71, 0.14);
+  border: 1px solid rgba(255, 203, 71, 0.42);
+}
+.fanta-budget-box strong {
+  display: block;
+  font-size: 16px;
+  color: var(--gold);
+}
+.fanta-progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #ddd8f7;
+}
+.fanta-quick-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.fanta-toast {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(52, 211, 153, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+.fanta-toast.err {
+  background: rgba(255, 77, 109, 0.18);
+  border-color: rgba(255, 77, 109, 0.45);
+  color: #fda4af;
+}
+
+.seg-control {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.seg-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 7px 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: linear-gradient(135deg, rgba(255, 203, 71, 0.22), rgba(244, 81, 151, 0.20));
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.fanta-sub { display: none; }
+.fanta-sub.active { display: block; }
+
+.fanta-lineup-card {
+  padding: 10px;
+  border-radius: 15px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.lineup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.lineup-row:last-child { margin-bottom: 0; }
+.lineup-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+}
+.lineup-pill.cap {
+  border-color: var(--gold);
+  background: rgba(255, 203, 71, 0.20);
+  color: var(--gold);
+}
+.lineup-pill.starter {
+  border-color: var(--cyan);
+  background: rgba(34, 227, 255, 0.14);
+}
+
+.filter-chips {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+.fchip {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fchip.active {
+  background: rgba(255, 203, 71, 0.20);
+  border-color: rgba(255, 203, 71, 0.55);
+  color: var(--gold);
+}
+
+.fanta-market-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.market-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.market-item.owned {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(22, 44, 48, 0.72);
+}
+.market-item img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.market-body {
+  flex: 1;
+  min-width: 0;
+}
+.market-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.market-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.market-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.price-tag {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--gold);
+}
+
+.matchday-pills {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.md-pill {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+}
+.md-pill.active {
+  border-color: var(--gold);
+  background: rgba(255, 203, 71, 0.15);
+}
+.md-pill strong {
+  display: block;
+  font-size: 11.5px;
+}
+.md-pill span {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.bonus-chip {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1.5px 5px;
+  border-radius: 5px;
+  margin-right: 3px;
+  background: rgba(52, 211, 153, 0.20);
+  color: #6ee7b7;
+}
+.bonus-chip.neg {
+  background: rgba(255, 77, 109, 0.22);
+  color: #fda4af;
+}
+
+.import-row {
+  display: flex;
+  gap: 6px;
+}
+.import-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 12px;
+}
+.preset-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }

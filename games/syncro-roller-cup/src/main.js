@@ -5,6 +5,17 @@
 
 import { COMPETITIONS, ELEMENTS, FIGURES, ROLE_META, UPGRADES } from './data.js';
 import { SyncroEngine } from './engine.js';
+import {
+  FANTA_ATHLETES,
+  FANTA_ATHLETE_SLOTS,
+  FANTA_BONUS_TABLE,
+  FANTA_BUDGET,
+  FANTA_MATCHDAYS,
+  FANTA_TEAMS,
+  FANTA_TEAM_SLOTS,
+  getRealRinkSquadPreset,
+} from './fantaroller-data.js';
+import { FantaRollerEngine, scoreRosterForMatchday, scoreRosterSeason } from './fantaroller.js';
 import { RinkRenderer } from './renderer.js';
 import { ArenaAudio } from './audio.js';
 
@@ -13,11 +24,15 @@ const $ = (id) => document.getElementById(id);
 class SyncroApp {
   constructor() {
     this.engine = new SyncroEngine();
+    this.fanta = new FantaRollerEngine();
     this.audio = new ArenaAudio();
     this.renderer = new RinkRenderer($('rinkCanvas'));
 
     this.activeView = 'view-hub';
     this.activeTab = 'tour';
+    this.fantaSubTab = 'market';
+    this.fantaFilter = 'all';
+    this.fantaToastTimer = null;
     this.inspectedSkaterId = null;
     this.rafId = null;
     this.lastFrame = 0;
@@ -26,8 +41,29 @@ class SyncroApp {
     this._bindEvents();
     this._wireEngineEvents();
     this._registerServiceWorker();
+    this._checkIncomingFriendLink();
     this.renderHub();
     this.showView('view-hub');
+  }
+
+  _checkIncomingFriendLink() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('fanta');
+      if (code) {
+        const res = this.fanta.importFriendCode(code);
+        if (res.ok) {
+          this.activeTab = 'fanta';
+          this.fantaSubTab = 'league';
+          document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'fanta'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-fanta'));
+          this._setFantaSubTab('league');
+          this._showFantaToast(`Sfida ricevuta! "${res.friend.manager}" aggiunto alla tua Lega!`);
+        }
+      }
+    } catch (_e) {
+      // ignore malformed query string
+    }
   }
 
   _registerServiceWorker() {
@@ -110,6 +146,106 @@ class SyncroApp {
     $('btnCloseSkater').addEventListener('click', () => this.closeSkaterModal());
     $('skaterModal').addEventListener('click', (e) => {
       if (e.target === $('skaterModal')) this.closeSkaterModal();
+    });
+
+    // FantaRoller Controls
+    document.querySelectorAll('#fantaSegControl .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playTap();
+        this._setFantaSubTab(btn.dataset.sub);
+        this.renderFanta();
+      });
+    });
+
+    document.querySelectorAll('#fantaFilterChips .fchip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playTap();
+        this.fantaFilter = btn.dataset.filter;
+        document.querySelectorAll('#fantaFilterChips .fchip').forEach((b) => b.classList.toggle('active', b === btn));
+        this.renderFanta();
+      });
+    });
+
+    $('btnFantaAuto').addEventListener('click', () => {
+      const res = this.fanta.autoDraft();
+      this.audio.playCoachSuccess('push', 3);
+      this._showFantaToast(`Auto-Draft completato! Spesi ${res.spent}/${FANTA_BUDGET} cr (${res.left} cr liberi).`);
+      this.renderFanta();
+    });
+
+    $('btnFantaSwap').addEventListener('click', () => {
+      if (this.fanta.swapStarterBench()) {
+        this.audio.playTap();
+        this._showFantaToast('Squadra Titolare e Riserva scambiate!');
+        this.renderFanta();
+      } else {
+        this._showFantaToast('Seleziona 2 squadre per scambiare Titolare e Riserva.', true);
+      }
+    });
+
+    $('btnFantaRename').addEventListener('click', () => {
+      const next = window.prompt('Nome della tua FantaSquadra:', this.fanta.managerName);
+      if (next && next.trim()) {
+        this.fanta.setManagerName(next.trim());
+        this.renderFanta();
+      }
+    });
+
+    $('btnFantaShare').addEventListener('click', async () => {
+      if (!this.fanta.isComplete()) {
+        this._showFantaToast('Completa prima la rosa (2 Club + 6 Atlete) o premi ⚡ Auto-Draft!', true);
+        return;
+      }
+      const code = this.fanta.encodeShareCode();
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const shareUrl = `${baseUrl}?fanta=${code}`;
+      const shareText = `Sfida la mia squadra "${this.fanta.managerName}" su FantaRoller!`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'FantaRoller — Syncro Roller Cup', text: shareText, url: shareUrl });
+          this._showFantaToast('Link FantaRoller condiviso!');
+          return;
+        } catch (_e) {
+          // fall back to clipboard
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          this._showFantaToast('Link sfida copiato negli appunti! Invialo su WhatsApp.');
+          return;
+        } catch (_e) {
+          // fall back to prompt
+        }
+      }
+      window.prompt('Copia questo link per sfidare gli amici:', shareUrl);
+    });
+
+    $('btnImportFriend').addEventListener('click', () => {
+      const input = $('inputFriendCode');
+      const res = this.fanta.importFriendCode(input.value);
+      if (res.ok) {
+        input.value = '';
+        this.audio.playCoachSuccess('balance', 2);
+        this._showFantaToast(`"${res.friend.manager}" aggiunto alla tua Classifica Lega!`);
+        this.renderFanta();
+      } else {
+        this.audio.playCoachWrong();
+        this._showFantaToast(res.reason, true);
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = getRealRinkSquadPreset(btn.dataset.preset);
+        if (!preset) return;
+        const res = this.engine.applyRealSquadPreset(preset);
+        if (res.ok) {
+          this.audio.playSyncPulse();
+          this._showFantaToast(`Roster reale "${res.teamName}" (16 atlete) schierato per il World Tour!`);
+          this.renderHub();
+        }
+      });
     });
 
     // Program Builder Buttons
@@ -368,6 +504,249 @@ class SyncroApp {
         }
       });
     });
+
+    // 4. Render FantaRoller Tab
+    this.renderFanta();
+  }
+
+  _setFantaSubTab(sub) {
+    this.fantaSubTab = sub;
+    document.querySelectorAll('#fantaSegControl .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.sub === sub);
+    });
+    document.querySelectorAll('.fanta-sub').forEach((p) => {
+      p.classList.toggle('active', p.id === `fanta-sub-${sub}`);
+    });
+  }
+
+  _showFantaToast(text, isErr = false) {
+    const el = $('fantaToast');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `fanta-toast${isErr ? ' err' : ''}`;
+    if (this.fantaToastTimer) clearTimeout(this.fantaToastTimer);
+    this.fantaToastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+  }
+
+  renderFanta() {
+    const f = this.fanta;
+    const season = scoreRosterSeason(f.getMyRoster());
+    $('fantaManagerName').textContent = f.managerName;
+    $('fantaCredits').textContent = `${f.getCreditsLeft()} cr`;
+    $('fantaSlotSummary').textContent = `Club ${f.teams.length}/${FANTA_TEAM_SLOTS} · Atlete ${f.athletes.length}/${FANTA_ATHLETE_SLOTS}`;
+    $('fantaSeasonTotal').textContent = `${season.grandTotal.toFixed(1)} pt`;
+
+    // 1. My Lineup Card
+    const lineupEl = $('fantaMyLineup');
+    const teamPills = f.teams.length
+      ? f.teams.map((tid, idx) => {
+          const t = FANTA_TEAMS.find((x) => x.id === tid);
+          return `<button type="button" class="lineup-pill${idx === 0 ? ' starter' : ''}" data-rm-team="${tid}">
+            ${idx === 0 ? '★ TIT:' : 'SUB:'} ${t.flag} ${t.name} ✕
+          </button>`;
+        }).join('')
+      : `<span class="muted-sm">Scegli 2 squadre Sincro (1 Titolare + 1 Riserva)</span>`;
+
+    const athPills = f.athletes.length
+      ? f.athletes.map((aid) => {
+          const a = FANTA_ATHLETES.find((x) => x.id === aid);
+          const isCap = f.captainId === aid;
+          return `<button type="button" class="lineup-pill${isCap ? ' cap' : ''}" data-cap="${aid}" title="Tocca per nominare Capitana">
+            ${isCap ? '👑 ' : ''}${a.flag} ${a.shortName}
+          </button>`;
+        }).join('')
+      : `<span class="muted-sm">Scegli 6 pattinatrici reali (tocca una per nominarla Capitana ×1.5)</span>`;
+
+    lineupEl.innerHTML = `
+      <div class="lineup-row">${teamPills}</div>
+      <div class="lineup-row">${athPills}</div>
+    `;
+    lineupEl.querySelectorAll('[data-rm-team]').forEach((b) => {
+      b.addEventListener('click', () => {
+        f.toggleTeam(b.dataset.rmTeam);
+        this.audio.playTap();
+        this.renderFanta();
+      });
+    });
+    lineupEl.querySelectorAll('[data-cap]').forEach((b) => {
+      b.addEventListener('click', () => {
+        f.setCaptain(b.dataset.cap);
+        this.audio.playCoachSuccess('balance', 1);
+        this._showFantaToast('👑 Nuova Capitana nominata (bonus ×1.5)!');
+        this.renderFanta();
+      });
+    });
+
+    // 2. Team Market
+    const tmEl = $('fantaTeamMarket');
+    tmEl.innerHTML = '';
+    for (const t of FANTA_TEAMS) {
+      const idx = f.teams.indexOf(t.id);
+      const owned = idx >= 0;
+      const canBuy = !owned && f.teams.length < FANTA_TEAM_SLOTS && f.getCreditsLeft() >= t.price;
+      const row = document.createElement('div');
+      row.className = `market-item${owned ? ' owned' : ''}`;
+      row.innerHTML = `
+        <img src="./assets/renders/${t.sprite}.png" alt="${t.name}">
+        <div class="market-body">
+          <div class="market-head">
+            <span>${t.flag} ${t.name}</span>
+            ${owned ? `<span class="tag-mini fresh">${idx === 0 ? 'TITOLARE' : 'RISERVA'}</span>` : ''}
+          </div>
+          <div class="market-sub">${t.honors}</div>
+        </div>
+        <div class="market-right">
+          <span class="price-tag">${t.price}cr</span>
+          <button type="button" class="${owned ? 'btn-danger' : 'btn-primary'} sm" data-buy-team="${t.id}" ${!owned && !canBuy ? 'disabled' : ''}>
+            ${owned ? 'Vendi' : 'Compra'}
+          </button>
+        </div>
+      `;
+      tmEl.appendChild(row);
+    }
+    tmEl.querySelectorAll('[data-buy-team]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const res = f.toggleTeam(b.dataset.buyTeam);
+        if (res.ok) {
+          this.audio.playTap();
+          this.renderFanta();
+        } else {
+          this.audio.playCoachWrong();
+          this._showFantaToast(res.reason, true);
+        }
+      });
+    });
+
+    // 3. Athlete Market (with club/role filter)
+    const amEl = $('fantaAthleteMarket');
+    amEl.innerHTML = '';
+    const filtered = FANTA_ATHLETES.filter((a) => {
+      if (this.fantaFilter === 'all') return true;
+      if (this.fantaFilter === 'jolly') return a.role === 'jolly';
+      return a.clubId === this.fantaFilter;
+    });
+    for (const a of filtered) {
+      const owned = f.athletes.includes(a.id);
+      const isCap = f.captainId === a.id;
+      const clubObj = FANTA_TEAMS.find((t) => t.id === a.clubId);
+      const clubLabel = clubObj ? clubObj.name : a.specialty;
+      const row = document.createElement('div');
+      row.className = `market-item${owned ? ' owned' : ''}`;
+      row.innerHTML = `
+        <img src="./assets/renders/${a.sprite}.png" alt="${a.name}">
+        <div class="market-body">
+          <div class="market-head">
+            <span>${a.flag} ${a.name}</span>
+            ${isCap ? `<span class="tag-mini push">👑 ×1.5</span>` : ''}
+          </div>
+          <div class="market-sub">${clubLabel} · ${a.role === 'jolly' ? 'Jolly Individuale' : a.role.toUpperCase()}</div>
+        </div>
+        <div class="market-right">
+          <span class="price-tag">${a.price}cr</span>
+          <button type="button" class="${owned ? 'btn-danger' : 'btn-secondary'} sm" data-buy-ath="${a.id}">
+            ${owned ? 'Vendi' : '+ Rosa'}
+          </button>
+        </div>
+      `;
+      amEl.appendChild(row);
+    }
+    amEl.querySelectorAll('[data-buy-ath]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const res = f.toggleAthlete(b.dataset.buyAth);
+        if (res.ok) {
+          this.audio.playTap();
+          this.renderFanta();
+        } else {
+          this.audio.playCoachWrong();
+          this._showFantaToast(res.reason, true);
+        }
+      });
+    });
+
+    // 4. Matchdays Sub-Tab (Real RollArt Results + Bonus/Malus Breakdown)
+    const mdPills = $('fantaMatchdayPills');
+    mdPills.innerHTML = '';
+    for (const md of FANTA_MATCHDAYS) {
+      const active = f.selectedMatchdayId === md.id;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `md-pill${active ? ' active' : ''}`;
+      b.innerHTML = `<strong>G${md.round} · ${md.name}</strong><span>${md.location} · ${md.date}</span>`;
+      b.addEventListener('click', () => {
+        this.audio.playTap();
+        f.selectedMatchdayId = md.id;
+        f.save();
+        this.renderFanta();
+      });
+      mdPills.appendChild(b);
+    }
+
+    const activeMd = FANTA_MATCHDAYS.find((m) => m.id === f.selectedMatchdayId) || FANTA_MATCHDAYS[0];
+    const myRes = scoreRosterForMatchday(f.getMyRoster(), activeMd);
+    const bonusMap = new Map(FANTA_BONUS_TABLE.map((b) => [b.id, b]));
+    const fmtEvents = (evIds) => (evIds || []).map((id) => {
+      const b = bonusMap.get(id);
+      if (!b) return '';
+      return `<span class="bonus-chip${b.pts < 0 ? ' neg' : ''}">${b.label.split(' ')[0]} ${b.pts > 0 ? '+' : ''}${b.pts}</span>`;
+    }).join('');
+
+    const officialRows = Object.entries(activeMd.teamResults)
+      .sort((a, b) => a[1].rank - b[1].rank)
+      .map(([tid, r]) => {
+        const tm = FANTA_TEAMS.find((t) => t.id === tid);
+        return `<div class="bd-row">
+          <span>#${r.rank} ${tm ? `${tm.flag} ${tm.name}` : tid} ${fmtEvents(r.events)}</span>
+          <strong>${r.score.toFixed(2)}</strong>
+        </div>`;
+      }).join('');
+
+    const athScoreRows = myRes.athleteRows.map((ar) => `
+      <div class="bd-row${ar.isCaptain ? ' bonus' : ''}">
+        <span>${ar.isCaptain ? '👑 ' : ''}${ar.flag} ${ar.name} ${fmtEvents(ar.events)}</span>
+        <strong>+${ar.pts.toFixed(1)}</strong>
+      </div>
+    `).join('');
+
+    $('fantaMatchdayDetail').innerHTML = `
+      <div class="score-breakdown">
+        <div class="preview-row" style="margin-bottom:6px">
+          <strong>Pagella ${f.managerName}</strong>
+          <strong class="gold-txt" style="font-size:18px">${myRes.total.toFixed(1)} pt</strong>
+        </div>
+        <p class="muted-sm" style="margin:0 0 8px">${activeMd.note}</p>
+        ${myRes.starterTeam
+          ? `<div class="bd-row bonus">
+               <span>${myRes.autoSubUsed ? '🔄 Sub Panchina: ' : '★ Club: '}${myRes.starterTeam.name} (#${myRes.starterTeam.rank}) ${fmtEvents(myRes.starterTeam.events)}</span>
+               <strong>+${myRes.starterTeam.pts.toFixed(1)}</strong>
+             </div>`
+          : `<div class="bd-row"><span class="muted-sm">Nessun club schierato in questa tappa (usa ⚡ Auto-Draft!)</span><strong>0.0</strong></div>`}
+        ${myRes.benchTeam
+          ? `<div class="bd-row"><span>🪑 Riserva (25%): ${myRes.benchTeam.name}</span><strong>+${myRes.benchTeam.pts.toFixed(1)}</strong></div>`
+          : ''}
+        ${athScoreRows}
+      </div>
+
+      <div class="score-breakdown">
+        <h3 style="margin:0 0 6px;font-size:13px">Risultati Ufficiali RollArt — ${activeMd.name}</h3>
+        ${officialRows}
+      </div>
+
+      <div class="guide-card">
+        <h3>Tabella Bonus &amp; Malus FantaRoller</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+          ${FANTA_BONUS_TABLE.map((b) => `<span class="bonus-chip${b.pts < 0 ? ' neg' : ''}">${b.label} (${b.pts > 0 ? '+' : ''}${b.pts})</span>`).join('')}
+        </div>
+      </div>
+    `;
+
+    // 5. League Standings Sub-Tab
+    const table = f.getLeagueStandings();
+    $('fantaLeagueTable').innerHTML = table.map((row, idx) => `
+      <div class="stand-row${row.isMe ? ' me' : ''}">
+        <span>#${idx + 1} ${row.isMe ? '⭐ ' : row.isFriend ? '🤝 ' : ''}${row.manager}</span>
+        <strong>${row.grandTotal.toFixed(1)} pt</strong>
+      </div>
+    `).join('');
   }
 
   openSkaterModal(skaterId) {
