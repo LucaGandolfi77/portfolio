@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0918">
+  <meta name="description" content="Manage a 16-girl synchronized roller skating team, choreograph figures and technical elements each round, check Push vs Balance live on the rink, and win the World Cup.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Syncro Roller">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Syncro Roller Cup — 16-Skater World Championship</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="phone-shell">
+    <!-- ================================================================ -->
+    <!-- VIEW 1: HUB (Tour / Squad 16 / Lab)                              -->
+    <!-- ================================================================ -->
+    <section id="view-hub" class="view active" aria-label="Team Hub">
+      <header class="top-bar">
+        <div class="brand-row">
+          <img class="brand-skate" src="./assets/renders/skate_emblem.png" alt="Quad roller skate emblem">
+          <div>
+            <h1 class="brand-title" id="hubTeamName">Stelle Syncro 16</h1>
+            <p class="brand-sub" id="hubSubtitle">Synchronized Roller · Road to World Cup</p>
+          </div>
+        </div>
+        <div class="top-pills">
+          <span class="pill gold" id="hubFunds">$250</span>
+          <button type="button" class="icon-btn" id="btnHubMute" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+        </div>
+      </header>
+
+      <div class="hub-scroll" id="hubScroll">
+        <!-- TAB: TOUR (ROAD TO WORLD CUP) -->
+        <div id="tab-tour" class="tab-panel active">
+          <div class="hero-card">
+            <img class="hero-bg" src="./assets/renders/hero_arena.png" alt="16 synchronized roller skaters in starburst formation">
+            <div class="hero-gradient"></div>
+            <div class="hero-content">
+              <div class="hero-badges">
+                <span class="chip accent" id="heroStageChip">Tier 1 / 5</span>
+                <span class="chip" id="heroOvrChip">OVR 81</span>
+                <span class="chip" id="heroEnergyChip">⚡ 100%</span>
+              </div>
+              <div class="hero-headline" id="heroHeadline">Road to the World Cup</div>
+              <div class="hero-sub">Coach all 16 girls · Pick Figures &amp; Elements · Call PUSH or BALANCE</div>
+            </div>
+          </div>
+
+          <div class="worldcup-banner hidden" id="worldCupChampionBanner">
+            <img src="./assets/renders/trophy_worldcup.png" alt="World Cup Trophy">
+            <div>
+              <strong>WORLD CUP CHAMPIONS!</strong>
+              <p>Your 16-girl squad conquered the World Skate Finals! Replay any tier to beat your record.</p>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h2>Championship Circuit</h2>
+            <span class="muted-sm">Medal to unlock next tier</span>
+          </div>
+          <div id="compList" class="comp-list"></div>
+        </div>
+
+        <!-- TAB: SQUAD 16 -->
+        <div id="tab-squad" class="tab-panel">
+          <div class="squad-banner">
+            <img src="./assets/renders/hero_skater.png" alt="Synchronized Roller Skater">
+            <div class="squad-banner-info">
+              <h2>16-Girl Syncro Squad</h2>
+              <p>4 Pivots · 4 Wings · 4 Anchors · 4 Sparks</p>
+              <div class="squad-metrics">
+                <span>AVG Energy: <strong id="squadAvgEnergy">100%</strong></span>
+                <span>Team OVR: <strong id="squadOvr">81</strong></span>
+              </div>
+              <button type="button" class="btn-secondary sm" id="btnRecoverAll">❄️ Ice-Bath Recovery ($100)</button>
+            </div>
+          </div>
+          <div id="squadRoster" class="squad-roster"></div>
+        </div>
+
+        <!-- TAB: LAB / UPGRADES -->
+        <div id="tab-lab" class="tab-panel">
+          <div class="section-head">
+            <h2>Skating Lab &amp; Coaching</h2>
+            <span class="muted-sm">Applies to all 16 girls</span>
+          </div>
+          <div id="upgradeList" class="upgrade-list"></div>
+
+          <div class="guide-card">
+            <h3>How to Win the World Cup</h3>
+            <ul>
+              <li><strong>1. Build Each Round:</strong> Pick a <em>Formation Figure</em> + <em>Technical Element</em> for each of the 3 rounds. Look for golden <strong>Synergy Combos</strong>!</li>
+              <li><strong>2. Check Your 16 Girls Live:</strong> Watch the rink and the 4×4 coach deck. Amber <strong>⚡ PUSH</strong> means she is lagging behind tempo. Cyan <strong>⚖️ BALANCE</strong> means her quad edge is wobbling.</li>
+              <li><strong>3. Call the Right Cue:</strong> Tap her (on the rink or grid) and press <strong>PUSH</strong> or <strong>BALANCE</strong>. Wrong calls cause deductions!</li>
+              <li><strong>4. Unleash Sync Pulse:</strong> Fill the ✨ meter to lock all 16 girls into golden unison for massive Judge GOE!</li>
+            </ul>
+            <button type="button" class="btn-danger sm" id="btnResetSeason">Reset Season Career</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom iOS Tab Bar -->
+      <nav class="bottom-nav" aria-label="Hub Navigation">
+        <button type="button" class="nav-tab active" data-tab="tour">
+          <span class="nav-ico">🏆</span>
+          <span>World Tour</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="squad">
+          <span class="nav-ico">⛸️</span>
+          <span>Squad (16)</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="lab">
+          <span class="nav-ico">✨</span>
+          <span>Lab &amp; Guide</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: ROUND PROGRAM BUILDER (Choose Figure + Element)          -->
+    <!-- ================================================================ -->
+    <section id="view-program" class="view" aria-label="Round Program Builder">
+      <header class="top-bar compact">
+        <button type="button" class="pill-btn" id="btnProgramBack">← Tour</button>
+        <div class="center-title">
+          <strong id="progCompName">Regional Open</strong>
+          <span id="progRoundTag">Round 1 of 3</span>
+        </div>
+        <span class="pill gold" id="progScorePill">0.0 pts</span>
+      </header>
+
+      <div class="program-targets" id="progTargets"></div>
+
+      <div class="program-scroll">
+        <div class="section-head tight">
+          <h3>1. Choose Formation Figure (16 Girls)</h3>
+          <span class="muted-sm">Fresh figure = +3 pts</span>
+        </div>
+        <div id="figureGrid" class="choice-grid"></div>
+
+        <div class="section-head tight">
+          <h3>2. Choose Technical Element</h3>
+          <span class="muted-sm">Pairs with figure</span>
+        </div>
+        <div id="elementGrid" class="choice-grid"></div>
+      </div>
+
+      <footer class="program-footer">
+        <div class="preview-strip" id="programPreview"></div>
+        <button type="button" class="btn-primary full" id="btnStartRound">
+          <span>SKATE ROUND 1</span>
+          <span class="arrow">→</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: LIVE RINK PERFORMANCE (Zero-Scroll iOS Portrait Arena)   -->
+    <!-- ================================================================ -->
+    <section id="view-live" class="view live-view" aria-label="Live Performance Arena">
+      <header class="live-hud">
+        <div class="hud-left">
+          <div class="hud-title" id="liveTitle">R1 · Pinwheel</div>
+          <div class="sync-bar-wrap">
+            <span class="sync-lbl">SYNC <strong id="liveSyncVal">92%</strong></span>
+            <div class="sync-bar"><div class="sync-fill" id="liveSyncFill" style="width:92%"></div></div>
+          </div>
+        </div>
+        <div class="hud-center">
+          <div class="live-clock" id="liveClock">22.0s</div>
+          <div class="live-combo" id="liveCombo">COMBO ×0</div>
+        </div>
+        <div class="hud-right">
+          <div class="live-goe" id="liveGoe">+0.0</div>
+          <div class="hud-btns">
+            <button type="button" class="icon-btn sm" id="btnLiveMute" aria-label="Mute">🔊</button>
+            <button type="button" class="icon-btn sm" id="btnLivePause" aria-label="Pause">⏸</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="rink-stage" id="rinkStage">
+        <canvas id="rinkCanvas"></canvas>
+      </div>
+
+      <!-- Live Selected Skater Check Strip + Coach Feed -->
+      <div class="coach-strip" id="coachStrip">
+        <div class="selected-diag" id="selectedDiag">
+          <span class="diag-num" id="diagNum">#01</span>
+          <span class="diag-name" id="diagName">Sofia</span>
+          <span class="diag-state steady" id="diagState">STEADY</span>
+        </div>
+        <div class="coach-msg" id="coachMsg">Check glowing girls — call PUSH or BALANCE!</div>
+      </div>
+
+      <!-- 4x4 Grid showing ALL 16 Girls simultaneously (zero scroll!) -->
+      <div class="deck-16" id="deck16" aria-label="16 Skaters Live Status Deck"></div>
+
+      <!-- Prime iPhone Thumb Zone: PUSH / SYNC PULSE / BALANCE -->
+      <footer class="coach-actions">
+        <button type="button" class="action-btn push" id="btnActionPush">
+          <img src="./assets/renders/badge_push.png" alt="Push icon">
+          <div class="action-txt">
+            <strong>PUSH</strong>
+            <small>Fix Lag / Speed</small>
+          </div>
+        </button>
+
+        <button type="button" class="pulse-btn" id="btnSyncPulse" disabled>
+          <div class="pulse-fill" id="pulseFill" style="height:25%"></div>
+          <span class="pulse-ico">✨</span>
+          <span class="pulse-pct" id="pulsePct">25%</span>
+        </button>
+
+        <button type="button" class="action-btn balance" id="btnActionBalance">
+          <img src="./assets/renders/badge_balance.png" alt="Balance icon">
+          <div class="action-txt">
+            <strong>BALANCE</strong>
+            <small>Fix Wobble / Edge</small>
+          </div>
+        </button>
+      </footer>
+
+      <!-- Pause Overlay -->
+      <div id="pauseModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <h3>Performance Paused</h3>
+          <p class="muted-sm">Check your breath and get back on the maple!</p>
+          <div class="modal-actions">
+            <button type="button" class="btn-primary full" id="btnResumeRound">Resume Skating</button>
+            <button type="button" class="btn-secondary full" id="btnQuitComp">Withdraw to Tour</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: ROUND JUDGES SCORECARD                                   -->
+    <!-- ================================================================ -->
+    <section id="view-round-result" class="view" aria-label="Round Judges Scorecard">
+      <div class="result-scroll">
+        <div class="result-header">
+          <span class="chip accent" id="resRoundChip">ROUND 1 COMPLETE</span>
+          <h2 id="resProgramTitle">4-Spoke Pinwheel · Tempo Surge</h2>
+          <div class="big-score" id="resRoundTotal">42.5</div>
+          <div class="muted-sm">Judge Panel Round Score</div>
+        </div>
+
+        <div class="score-breakdown" id="resBreakdown"></div>
+
+        <div class="coaching-stats" id="resCoachStats"></div>
+
+        <div class="standings-card">
+          <h3>Live Competition Standings</h3>
+          <div id="resStandings"></div>
+        </div>
+      </div>
+
+      <footer class="program-footer">
+        <button type="button" class="btn-primary full" id="btnNextRound">
+          <span id="btnNextRoundLabel">NEXT ROUND PROGRAM</span>
+          <span class="arrow">→</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 5: PODIUM & WORLD CUP CEREMONY                              -->
+    <!-- ================================================================ -->
+    <section id="view-podium" class="view" aria-label="Podium Ceremony">
+      <div class="podium-wrap">
+        <span class="chip accent" id="podiumEventChip">WORLD CUP FINALS</span>
+        <img class="podium-trophy" id="podiumImg" src="./assets/renders/trophy_worldcup.png" alt="Championship Trophy">
+        <h2 class="podium-headline" id="podiumHeadline">GOLD MEDAL!</h2>
+        <p class="podium-sub" id="podiumSub">Your 16 skaters electrified the arena!</p>
+
+        <div class="podium-stats">
+          <div class="pstat">
+            <span class="muted-sm">Final Score</span>
+            <strong id="podiumScore">188.4</strong>
+          </div>
+          <div class="pstat">
+            <span class="muted-sm">Prize Earned</span>
+            <strong class="gold-txt" id="podiumPrize">+$320</strong>
+          </div>
+        </div>
+
+        <div class="podium-rounds" id="podiumRounds"></div>
+
+        <div class="unlock-callout hidden" id="podiumUnlock"></div>
+
+        <button type="button" class="btn-primary full" id="btnPodiumDone">Return to World Tour →</button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SKATER DETAIL BOTTOM SHEET (From Squad 16 Tab)                   -->
+    <!-- ================================================================ -->
+    <div id="skaterModal" class="modal-backdrop hidden">
+      <div class="sheet-card">
+        <div class="sheet-top">
+          <img id="sheetSprite" src="./assets/renders/skater_gold.png" alt="Skater">
+          <div class="sheet-info">
+            <div class="sheet-name-row">
+              <span class="chip accent" id="sheetNum">#01</span>
+              <h3 id="sheetName">Sofia Conti</h3>
+            </div>
+            <div class="muted-sm" id="sheetRoleTrait">Captain · Pivot</div>
+            <div class="sheet-energy" id="sheetEnergy">Energy: 100% · Lv 1</div>
+          </div>
+          <button type="button" class="icon-btn sm" id="btnCloseSkater" aria-label="Close">✕</button>
+        </div>
+        <div class="sheet-stats" id="sheetStats"></div>
+        <p class="muted-sm" style="margin:8px 0 6px">Private Coaching Drill ($75 → +3 Stat):</p>
+        <div class="drill-grid" id="sheetDrills"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

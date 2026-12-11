@@ -1,0 +1,30 @@
+{
+  "name": "Syncro Roller Cup — 16-Skater World Championship",
+  "short_name": "Syncro Roller",
+  "description": "Manage a 16-girl synchronized roller skating squad, choreograph figures & technical elements each round, call Push or Balance cues live on the rink, and win the World Cup. Optimized for iOS portrait PWA.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0918",
+  "theme_color": "#0b0918",
+  "categories": ["games", "sports", "strategy"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
