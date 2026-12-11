@@ -569,3 +569,54 @@ test('DarkOrbit Battlegrounds (4-1..4-3), Blacklight (4-5), Ice Meteoroid (B-1),
   e.step(0.05, {});
   assert.equal(e.state.nearbyPortal?.to, '1-1', 'Nearby portal detected for quick jump prompt');
 });
+
+test('HST-2 Hellstorm 5-Salvo, Aegis Repair Pod, Spearhead JAMX, Magnetic Tractor Beam, X-3 maps & Ace Bounty', () => {
+  const e = new GameEngine(() => 0.45);
+  e.createPilot('Veteran', 'mmo');
+  e.redeemCode('INFINITY');
+  e.state.level = 10;
+
+  // Upper company sector 1-3 has MMO safe portals & Ace Bounty commander
+  e.buildMapEntities('1-3');
+  assert.equal(e.isInPeaceZone(360, 2220, 'mmo'), true, '1-3 MMO portal has No-Combat Zone');
+  assert.equal(e.isInPeaceZone(360, 2220, 'eic'), false, '1-3 MMO portal does NOT protect enemies');
+  const ace = e.state.pilots.find((pl) => pl.isAceBounty);
+  assert.ok(ace, 'High-Value Ace Bounty commander spawned');
+
+  // HST-2 Hellstorm 5-Salvo launches 5 curved missiles & auto-reloads
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
+  e.state.aliens = [];
+  const tgt = e.spawnAlien('kristallon', 1420, 1200);
+  e.state.targetId = tgt.id;
+  assert.equal(e.fireHellstorm(), true);
+  assert.equal(e.state.projectiles.length, 5, 'Hellstorm launches 5 missiles in a fan salvo');
+  assert.equal(e.state.launcherLoaded, 0);
+  for (let i = 0; i < 20; i++) e.step(0.1, {});
+  assert.ok(e.state.launcherLoaded >= 1, 'Hellstorm auto-loader reloads rockets');
+
+  // Aegis [T] Repair Pod heals player inside radius
+  assert.equal(e.buyShip('aegis'), true);
+  e.state.abilityCd = 0;
+  e.state.player.hp = 5000;
+  assert.equal(e.useShipAbility(), true);
+  assert.ok(e.state.repairPod, 'Aegis deploys 3D Repair Pod');
+  e.step(0.1, { moveX: 1, moveY: 0 }); // even while moving, Repair Pod heals!
+  assert.ok(e.state.player.hp > 5000, 'Repair Pod heals hull inside aura');
+
+  // Spearhead [T] JAMX strips enemy cloak & Instant Shield
+  assert.equal(e.buyShip('spearhead'), true);
+  e.state.abilityCd = 0;
+  const enemy = e.spawnRivalPilot('eic', 'ace', e.state.player.x + 120, e.state.player.y);
+  enemy.cloakTimer = 5;
+  enemy.invulnTimer = 4;
+  assert.equal(e.useShipAbility(), true);
+  assert.equal(enemy.cloakTimer, 0, 'Spearhead JAMX strips enemy cloak');
+  assert.equal(enemy.invulnTimer, 0, 'Spearhead JAMX cancels enemy Instant Shield');
+
+  // Magnetic Tractor Beam pulls nearby Bonus Box (< 145 units)
+  e.state.boxes = [{ id: 'box_tb', kind: 'bonusBox', x: e.state.player.x + 110, y: e.state.player.y, size: 20 }];
+  e.step(0.05, {});
+  assert.equal(e.state.tractorBeams.length, 1, 'Tractor beam engages on nearby box');
+  assert.ok(e.state.boxes[0].x < e.state.player.x + 110, 'Tractor beam pulls box toward ship');
+});

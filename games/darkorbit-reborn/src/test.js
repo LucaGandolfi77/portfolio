@@ -227,6 +227,23 @@ export function runSelfTests() {
     assert(e.triggerSectorEvent('invasion') === 'invasion', 'Emperor Kristallon invasion works');
   });
 
+  check('20. HST-2 Hellstorm 5-Salvo, Aegis Pod, Spearhead JAMX & Tractor Beam', () => {
+    const e = new GameEngine(() => 0.45);
+    e.createPilot('Elite', 'mmo');
+    e.redeemCode('INFINITY');
+    e.state.level = 10;
+    e.buildMapEntities('1-3');
+    e.state.player.x = 1200;
+    e.state.player.y = 1200;
+    e.state.aliens = [];
+    const t = e.spawnAlien('kristallon', 1420, 1200);
+    e.state.targetId = t.id;
+    assert(e.fireHellstorm() && e.state.projectiles.length === 5, 'HST-2 fires 5-missile salvo');
+    assert(e.buyShip('aegis') && e.useShipAbility() && e.state.repairPod, 'Aegis Repair Pod works');
+    e.state.abilityCd = 0;
+    assert(e.buyShip('spearhead') && e.useShipAbility(), 'Spearhead JAMX works');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

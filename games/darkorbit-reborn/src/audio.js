@@ -207,8 +207,11 @@ class SoundFX {
     for (const ev of events) {
       if (ev.type === 'laser') this.playLaser(ev.ammoId, ev.beamScale || 1.0);
       else if (ev.type === 'rocket') {
-        this.noise(0.18, 0.08);
-        this.tone(360, 110, 0.20, 'triangle', 0.09, 0, 1400);
+        const bursts = Math.min(5, ev.salvo || 1);
+        for (let i = 0; i < bursts; i++) {
+          this.tone(420 - i * 35, 110, 0.18, 'triangle', 0.08, i * 0.045, 1600);
+        }
+        this.noise(0.22, 0.09);
       } else if (ev.type === 'explosion') {
         this.noise(0.36, 0.17);
         this.tone(130, 36, 0.28, 'sine', 0.12, 0, 500);

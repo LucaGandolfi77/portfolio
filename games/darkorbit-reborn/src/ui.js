@@ -3,7 +3,7 @@
  */
 import {
   AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS, DRONE_FORMATIONS,
-  ENGINES, FACTIONS, GALAXY_GATES, LASERS, MAPS,
+  ENGINES, FACTIONS, GALAXY_GATES, LASERS, LAUNCHER_ROCKETS, MAPS,
   PET_GEARS, PILOT_SKILLS, QUESTS, ROCKETS, SHIELDS, SHIPS,
   SHIP_SKINS, SKYLAB, STARMAP_LAYOUT, UPGRADE_COSTS, rankForHonor,
 } from './data.js';
@@ -211,6 +211,8 @@ function updateHUD() {
   });
 
   el('valRockets').textContent = s.rockets[s.rocketId] || 0;
+  el('valHst').textContent = `${s.launcherLoaded}/${s.launcherMax}`;
+  el('btnHellstorm').classList.toggle('active', s.launcherLoaded >= s.launcherMax);
   el('valShieldCd').textContent = s.shieldCd > 0 ? `${Math.ceil(s.shieldCd)}s` : '';
   el('valBombCd').textContent = s.bombCd > 0 ? `${Math.ceil(s.bombCd)}s` : '';
   el('valEmpCd').textContent = s.empCd > 0 ? `${Math.ceil(s.empCd)}s` : '';
@@ -342,8 +344,28 @@ function drawMinimap(s, m) {
     }
   }
   for (const pl of s.pilots) {
-    ctx.fillStyle = pl.faction === s.faction ? '#4ade80' : '#fb923c';
-    ctx.fillRect(pl.x * sx - 1.5, pl.y * sy - 1.5, 3, 3);
+    if (pl.isAceBounty) {
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(pl.x * sx, pl.y * sy, 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(pl.x * sx - 2, pl.y * sy - 2, 4, 4);
+    } else {
+      ctx.fillStyle = pl.faction === s.faction ? '#4ade80' : '#fb923c';
+      ctx.fillRect(pl.x * sx - 1.5, pl.y * sy - 1.5, 3, 3);
+    }
+  }
+  if (s.waypoint) {
+    ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(s.player.x * sx, s.player.y * sy);
+    ctx.lineTo(s.waypoint.x * sx, s.waypoint.y * sy);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
   ctx.fillStyle = '#38bdf8';
   ctx.beginPath();
@@ -490,6 +512,17 @@ function renderModalTab() {
           <p>+${r.pack} · Owned: ${s.rockets[r.id] || 0}</p>
           <button class="mini-btn accent" data-buy-rkt="${r.id}">${t('buy')} (${r.cost} ${r.cur === 'uridium' ? 'URI' : 'CR'})</button>
         </div>`).join('')}
+        ${Object.values(LAUNCHER_ROCKETS).map((lr) => {
+          const act = s.launcherId === lr.id;
+          return `<div class="item-card">
+            <strong style="color:${lr.color}">🔥 ${lr.name}</strong>
+            <p>+${lr.pack} · Owned: ${s.launcherAmmo[lr.id] || 0}</p>
+            <div class="row-between">
+              <button class="mini-btn accent" data-buy-lrkt="${lr.id}">${t('buy')} (${lr.cost} URI)</button>
+              <button class="mini-btn ${act ? 'active' : ''}" data-sel-lrkt="${lr.id}">${act ? t('equipped') : t('equip')}</button>
+            </div>
+          </div>`;
+        }).join('')}
       </div>
       <strong>Boosters (1h)</strong>
       <div class="grid-cards">
@@ -864,6 +897,8 @@ function wireEvents() {
     if (btn.dataset.unequip) { const [k, idx] = btn.dataset.unequip.split(':'); engine.unequipSlot(k, Number(idx)); }
     if (btn.dataset.buyAmmo) engine.buyAmmo(btn.dataset.buyAmmo);
     if (btn.dataset.buyRkt) engine.buyRocketPack(btn.dataset.buyRkt);
+    if (btn.dataset.buyLrkt) engine.buyLauncherAmmo(btn.dataset.buyLrkt);
+    if (btn.dataset.selLrkt) engine.selectLauncherAmmo(btn.dataset.selLrkt);
     if (btn.dataset.buyBoost) engine.buyBooster(btn.dataset.buyBoost);
     if (btn.dataset.bid) engine.placeAuctionBid(btn.dataset.bid);
     if (btn.dataset.jumpMap) { if (engine.jumpToMap(btn.dataset.jumpMap)) { closeModal(); return; } }
@@ -907,6 +942,7 @@ function wireEvents() {
   el('btnFire').onclick = () => { engine.state.autoFire = !engine.state.autoFire; };
   el('btnQuickAttack').onclick = () => engine.quickAttack();
   el('btnRocket').onclick = () => engine.fireRocket();
+  el('btnHellstorm').onclick = () => engine.fireHellstorm();
   el('btnAutoRkt').onclick = () => engine.toggleAutoRocket();
   el('portalPrompt').onclick = () => engine.tryJumpPortal();
   el('btnShield').onclick = () => engine.useInstantShield();
@@ -995,6 +1031,7 @@ function wireEvents() {
       engine.quickAttack();
     }
     if (e.code === 'Space') { e.preventDefault(); engine.fireRocket(); }
+    if (e.code === 'KeyB') engine.fireHellstorm();
     if (e.code === 'KeyQ') engine.useCloak();
     if (e.code === 'KeyX') engine.fireEmp();
     if (e.code === 'KeyG') engine.dropMine('acm01');

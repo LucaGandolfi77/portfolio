@@ -5,7 +5,7 @@
 import {
   AI_ROLES, ALIENS, AMMO, AUCTION_ITEMS, BOOSTERS, DRONE_DEF, DRONE_DESIGNS,
   DRONE_FORMATIONS, ENGINES, FACTIONS, GALAXY_GATES, GATE_WAVES, GATE_WAVE_SETS,
-  LASERS, MAPS, PET_GEARS, PILOT_SKILLS, QUESTS,
+  LASERS, LAUNCHER_ROCKETS, MAPS, PET_GEARS, PILOT_SKILLS, QUESTS,
   REDEEM_CODES, RIVAL_CALLSIGNS, ROCKETS, SHIELDS, SHIPS, SHIP_SKINS,
   SKYLAB, UPGRADE_COSTS, WORLD, xpForLevel,
 } from './data.js';
@@ -81,6 +81,13 @@ export class GameEngine {
       rocketId: 'plt2026',
       rockets: { plt2026: 15, plt2021: 0 },
       rocketCd: 0,
+      launcherId: 'hstrm01',
+      launcherAmmo: { hstrm01: 40, sar02: 20 },
+      launcherLoaded: 5,
+      launcherMax: 5,
+      launcherReloadTimer: 0,
+      repairPod: null,
+      tractorBeams: [],
       cloakCd: 0,
       repairCd: 0,
       shieldCd: 0,
@@ -223,6 +230,8 @@ export class GameEngine {
       ammo: s.ammo,
       rocketId: s.rocketId,
       rockets: s.rockets,
+      launcherId: s.launcherId,
+      launcherAmmo: s.launcherAmmo,
       drones: s.drones,
       droneFormation: s.droneFormation,
       ownedFormations: s.ownedFormations,
@@ -267,6 +276,8 @@ export class GameEngine {
       ammo: { ...s.ammo, ...(data.ammo || {}) },
       rocketId: data.rocketId || 'plt2026',
       rockets: { ...s.rockets, ...(data.rockets || {}) },
+      launcherId: LAUNCHER_ROCKETS[data.launcherId] ? data.launcherId : 'hstrm01',
+      launcherAmmo: { ...s.launcherAmmo, ...(data.launcherAmmo || {}) },
       drones: clamp(data.drones || 0, 0, DRONE_DEF.max),
       droneFormation: data.droneFormation || 'standard',
       ownedFormations: data.ownedFormations || ['standard'],
@@ -434,6 +445,8 @@ export class GameEngine {
     s.spaceball = null;
     s.dreadnought = null;
     s.leviathan = null;
+    s.repairPod = null;
+    s.tractorBeams = [];
     s.beacons = [];
     s.beaconController = null;
     s.jumpTimer = 0;
@@ -536,6 +549,20 @@ export class GameEngine {
         const fac = factions[i % 3];
         this.spawnRivalPilot(fac, i % 2 === 0 ? 'hunter' : 'farmer');
       }
+    }
+    // Promote one hostile rival pilot to a High-Value Ace Bounty Commander
+    const hostile = this.state.pilots.find((pl) => pl.faction !== this.state.faction);
+    if (hostile) {
+      hostile.isAceBounty = true;
+      hostile.callsign = `☠ [ACE] ${hostile.callsign.split(' ').pop()}`;
+      hostile.hp = Math.round(hostile.hp * 1.65);
+      hostile.maxHp = hostile.hp;
+      hostile.shield = Math.round(hostile.shield * 1.65);
+      hostile.maxShield = hostile.shield;
+      hostile.credits = 75000;
+      hostile.uridium = 750;
+      hostile.xp = 12000;
+      hostile.honor = 3200;
     }
   }
 
@@ -925,6 +952,25 @@ export class GameEngine {
     if (ship.id === 'vengeance' || ship.id === 'piranha') {
       s.afterburnerTimer = 5.0;
       this.toast(`⚡ ${ship.activeName}! (+45% speed, 5s)`);
+    } else if (ship.id === 'aegis') {
+      s.repairPod = { x: p.x, y: p.y, faction: s.faction, life: 8.0, radius: 260 };
+      this.emit('pickup', { x: p.x, y: p.y });
+      this.toast('💚 Aegis Repair Pod deployed (8s AOE Hull & Shield Heal)!');
+    } else if (ship.id === 'spearhead') {
+      const radius = 440;
+      this.emit('empPulse', { x: p.x, y: p.y, radius });
+      let hit = 0;
+      for (const pl of s.pilots) {
+        if (pl.faction !== s.faction && dist(p.x, p.y, pl.x, pl.y) <= radius) {
+          pl.cloakTimer = 0;
+          pl.invulnTimer = 0;
+          pl.empStunTimer = 3.5;
+          pl.invulnCd = Math.max(pl.invulnCd, 10);
+          pl.bombCd = Math.max(pl.bombCd, 10);
+          hit++;
+        }
+      }
+      this.toast(`📡 JAMX Disruption! (${hit} hostiles stripped & scrambled)`);
     } else if (ship.id === 'citadel' || ship.id === 'bigboy') {
       s.fortifyTimer = 6.0;
       p.shield = Math.min(st.maxShield, p.shield + Math.round(st.maxShield * 0.35));
@@ -1212,17 +1258,82 @@ export class GameEngine {
     s.rockets[s.rocketId] = count - 1;
     s.rocketCd = def.cd;
     p.cloakTimer = 0;
+    const baseAng = Math.atan2(target.y - p.y, target.x - p.x);
     s.projectiles.push({
       id: `rkt_${this.nextId++}`,
       x: p.x,
       y: p.y,
+      vx: Math.cos(baseAng) * 260,
+      vy: Math.sin(baseAng) * 260,
       targetId: target.id,
-      speed: 260,
+      speed: 270,
       dmg: def.dmg,
+      shieldDrain: 0,
       color: def.color,
       life: 3.5,
+      trail: [],
     });
     this.emit('rocket', { x: p.x, y: p.y });
+    return true;
+  }
+
+  selectLauncherAmmo(id) {
+    if (!LAUNCHER_ROCKETS[id]) return false;
+    this.state.launcherId = id;
+    return true;
+  }
+
+  buyLauncherAmmo(id) {
+    const def = LAUNCHER_ROCKETS[id];
+    if (!def || !this.spend(def.cost, def.cur)) return false;
+    this.state.launcherAmmo[id] = (this.state.launcherAmmo[id] || 0) + def.pack;
+    return true;
+  }
+
+  fireHellstorm() {
+    const s = this.state;
+    const p = s.player;
+    if (!p.alive || s.launcherLoaded <= 0) return false;
+    const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
+    const dn = s.dreadnought?.alive ? s.dreadnought : null;
+    const lv = s.leviathan?.alive ? s.leviathan : null;
+    const target = (dn && s.targetId === dn.id ? dn : null)
+      || (dn ? dn.nodes.find((n) => n.alive && n.id === s.targetId) : null)
+      || (lv && s.targetId === lv.id ? lv : null)
+      || (lv ? lv.segments.find((sg) => sg.alive && sg.id === s.targetId) : null)
+      || s.aliens.find((a) => a.id === s.targetId)
+      || s.pilots.find((pl) => pl.id === s.targetId && (isFfa || pl.faction !== s.faction));
+    if (!target) return false;
+    if (dist(p.x, p.y, target.x, target.y) > 540) return false;
+
+    const def = LAUNCHER_ROCKETS[s.launcherId] || LAUNCHER_ROCKETS.hstrm01;
+    const count = s.launcherLoaded;
+    s.launcherLoaded = 0;
+    s.launcherReloadTimer = 0;
+    p.cloakTimer = 0;
+
+    const baseAng = Math.atan2(target.y - p.y, target.x - p.x);
+    for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) / 2) * 0.34;
+      const launchAng = baseAng + spread;
+      s.projectiles.push({
+        id: `hst_${this.nextId++}`,
+        x: p.x,
+        y: p.y,
+        vx: Math.cos(launchAng) * 240,
+        vy: Math.sin(launchAng) * 240,
+        targetId: target.id,
+        speed: 310,
+        dmg: def.dmg,
+        shieldDrain: def.shieldDrain || 0,
+        isHellstorm: true,
+        color: def.color,
+        life: 4.0,
+        trail: [],
+      });
+    }
+    this.emit('rocket', { x: p.x, y: p.y, salvo: count });
+    this.toast(`🔥 HST-2 Hellstorm! ${count}× ${def.name.split(' ')[0]} salvo!`);
     return true;
   }
 
@@ -1549,6 +1660,32 @@ export class GameEngine {
     s.slowTimer = Math.max(0, s.slowTimer - dt);
     p.fireCd = Math.max(0, p.fireCd - dt);
 
+    // HST-2 Hellstorm 5-rocket auto-loader
+    if (p.alive && s.launcherLoaded < s.launcherMax && (s.launcherAmmo[s.launcherId] || 0) > 0) {
+      s.launcherReloadTimer += dt;
+      if (s.launcherReloadTimer >= 1.2) {
+        s.launcherReloadTimer -= 1.2;
+        s.launcherAmmo[s.launcherId] -= 1;
+        s.launcherLoaded += 1;
+      }
+    }
+
+    // Aegis Repair Pod Buoy AOE healing
+    if (s.repairPod) {
+      s.repairPod.life -= dt;
+      if (p.alive && dist(p.x, p.y, s.repairPod.x, s.repairPod.y) <= s.repairPod.radius) {
+        p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.09 * dt);
+        p.shield = Math.min(st.maxShield, p.shield + st.maxShield * 0.09 * dt);
+      }
+      for (const pl of s.pilots) {
+        if (pl.faction === s.repairPod.faction && dist(pl.x, pl.y, s.repairPod.x, s.repairPod.y) <= s.repairPod.radius) {
+          pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.09 * dt);
+          pl.shield = Math.min(pl.maxShield, pl.shield + pl.maxShield * 0.09 * dt);
+        }
+      }
+      if (s.repairPod.life <= 0) s.repairPod = null;
+    }
+
     // 3-second Portal Jump countdown
     if (s.jumpTimer > 0 && s.jumpTarget && s.jumpOrigin) {
       if (!p.alive || dist(p.x, p.y, s.jumpOrigin.x, s.jumpOrigin.y) > 190) {
@@ -1699,12 +1836,21 @@ export class GameEngine {
       }
     }
 
+    // Magnetic Tractor Beam pulls nearby Bonus Boxes smoothly into your ship!
+    s.tractorBeams = [];
     for (let i = s.boxes.length - 1; i >= 0; i--) {
       const b = s.boxes[i];
-      if (p.alive && dist(p.x, p.y, b.x, b.y) < 42) {
+      if (!p.alive) continue;
+      const bd = dist(p.x, p.y, b.x, b.y);
+      if (bd < 42) {
         s.boxes.splice(i, 1);
         this.collectBox(b);
         if (!m.isGate && !m.isJackpot) this.spawnBonusBox();
+      } else if (bd < 145) {
+        const pull = Math.min(bd, 280 * dt);
+        b.x += ((p.x - b.x) / bd) * pull;
+        b.y += ((p.y - b.y) / bd) * pull;
+        s.tractorBeams.push({ x0: p.x, y0: p.y, x1: b.x, y1: b.y });
       }
     }
 
@@ -1736,6 +1882,9 @@ export class GameEngine {
         if (!p.inPeaceZone && dist(p.x, p.y, tgt.x, tgt.y) <= effRange) {
           if (s.autoRocket && s.rocketCd <= 0) {
             this.fireRocket();
+          }
+          if (s.autoRocket && s.launcherLoaded >= s.launcherMax) {
+            this.fireHellstorm();
           }
           if (p.fireCd <= 0) {
             p.fireCd = 1 / st.fireRate;
@@ -2373,10 +2522,18 @@ export class GameEngine {
       s.wanted = Math.min(5, s.wanted + 1);
       s.sectorControl[s.faction] = Math.min(80, (s.sectorControl[s.faction] || 33) + 6);
       this.addXp(Math.round(rival.xp * secBonus));
-      this.registerKill();
+      if (rival.isAceBounty) {
+        s.logDisks += 3;
+        s.extraEnergy += 5;
+        this.registerKill('🎯 ACE BOUNTY CLAIMED!', '#facc15');
+        this.toast(`🏆 ACE BOUNTY! ${rival.callsign} (+75k CR · +750 URI · +5 Energy)`);
+        this.log(`Claimed Ace Bounty: ${rival.callsign} (+750 URI)`, '#facc15');
+      } else {
+        this.registerKill();
+        this.toast(`Bounty! Destroyed ${rival.callsign} (+${rival.uridium} URI)`);
+        this.log(`Destroyed ${rival.callsign} (+${rival.uridium} URI)`, '#4ade80');
+      }
       this.emit('explosion', { x: rival.x, y: rival.y, size: 36 });
-      this.toast(`Bounty! Destroyed ${rival.callsign} (+${rival.uridium} URI)`);
-      this.log(`Destroyed ${rival.callsign} (+${rival.uridium} URI)`, '#4ade80');
 
       const m = MAPS[s.mapId];
       if (!m.isGate && !m.isJackpot) {
@@ -2795,10 +2952,17 @@ export class GameEngine {
 
   updateProjectiles(dt) {
     const s = this.state;
+    const dn = s.dreadnought?.alive ? s.dreadnought : null;
+    const lv = s.leviathan?.alive ? s.leviathan : null;
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       const pr = s.projectiles[i];
       pr.life -= dt;
-      const tgt = s.aliens.find((a) => a.id === pr.targetId) || s.pilots.find((pl) => pl.id === pr.targetId);
+      const tgt = (dn && pr.targetId === dn.id ? dn : null)
+        || (dn ? dn.nodes.find((n) => n.alive && n.id === pr.targetId) : null)
+        || (lv && pr.targetId === lv.id ? lv : null)
+        || (lv ? lv.segments.find((sg) => sg.alive && sg.id === pr.targetId) : null)
+        || s.aliens.find((a) => a.id === pr.targetId)
+        || s.pilots.find((pl) => pl.id === pr.targetId);
       if (!tgt || pr.life <= 0) {
         s.projectiles.splice(i, 1);
         continue;
@@ -2806,13 +2970,35 @@ export class GameEngine {
       const dx = tgt.x - pr.x;
       const dy = tgt.y - pr.y;
       const d = Math.hypot(dx, dy);
-      if (d < 24) {
-        if (tgt.isPilot) this.damageRivalPilot(tgt, pr.dmg, 'rocket');
+      if (d < 28) {
+        if (pr.shieldDrain > 0 && tgt.shield > 0) {
+          const drained = Math.min(tgt.shield, pr.shieldDrain);
+          tgt.shield -= drained;
+          const st = this.getComputedStats();
+          s.player.shield = Math.min(st.maxShield, s.player.shield + Math.round(drained * 0.45));
+        }
+        if (dn && tgt.id === dn.id) this.fireLaserAtDreadCore(dn, this.getComputedStats());
+        else if (dn && tgt.id?.startsWith('dread_node')) this.damageDreadNode(tgt, pr.dmg);
+        else if (lv && tgt.id === lv.id) this.damageLeviathanPart(lv, pr.dmg, true);
+        else if (lv && tgt.id?.startsWith('lev_seg')) this.damageLeviathanPart(tgt, pr.dmg, false);
+        else if (tgt.isPilot) this.damageRivalPilot(tgt, pr.dmg, 'rocket');
         else this.damageAlien(tgt, pr.dmg, 'rocket');
         s.projectiles.splice(i, 1);
       } else {
-        pr.x += (dx / d) * pr.speed * dt;
-        pr.y += (dy / d) * pr.speed * dt;
+        // Curved homing missile steering for dramatic Hellstorm arcs!
+        const desiredVx = (dx / d) * pr.speed;
+        const desiredVy = (dy / d) * pr.speed;
+        const turn = Math.min(1, dt * (pr.isHellstorm ? 5.2 : 8.0));
+        pr.vx = (pr.vx ?? desiredVx) + (desiredVx - (pr.vx ?? desiredVx)) * turn;
+        pr.vy = (pr.vy ?? desiredVy) + (desiredVy - (pr.vy ?? desiredVy)) * turn;
+        const spd = Math.hypot(pr.vx, pr.vy) || 1;
+        pr.vx = (pr.vx / spd) * pr.speed;
+        pr.vy = (pr.vy / spd) * pr.speed;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        if (!pr.trail) pr.trail = [];
+        pr.trail.push({ x: pr.x, y: pr.y });
+        if (pr.trail.length > 8) pr.trail.shift();
       }
     }
   }

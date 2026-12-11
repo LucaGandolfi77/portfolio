@@ -15,7 +15,9 @@ const MODEL_PATHS = {
   vengeance:    './assets/models/ships/vengeance.glb',
   bigboy:       './assets/models/ships/bigboy.glb',
   hecate:       './assets/models/ships/hecate.glb',
+  spearhead:    './assets/models/ships/spearhead.glb',
   goliath:      './assets/models/ships/goliath.glb',
+  aegis:        './assets/models/ships/aegis.glb',
   citadel:      './assets/models/ships/citadel.glb',
   drone_iris:   './assets/models/ships/drone_iris.glb',
   pet10:        './assets/models/ships/pet10.glb',
@@ -60,6 +62,7 @@ const MODEL_PATHS = {
   smart_bomb:         './assets/models/vfx/smart_bomb.glb',
   emp_pulse:          './assets/models/vfx/emp_pulse.glb',
   mine_tactical:      './assets/models/vfx/mine_tactical.glb',
+  repair_pod:         './assets/models/vfx/repair_pod.glb',
 };
 
 export class SpaceRenderer {
@@ -543,6 +546,11 @@ export class SpaceRenderer {
       this._syncEntity(mn.id, 'mine_tactical', mn.x, mn.y, 0, 0, 1.0, dt, 1.4);
     }
 
+    if (state.repairPod) {
+      activeIds.add('repair_pod');
+      this._syncEntity('repair_pod', 'repair_pod', state.repairPod.x, state.repairPod.y, 0, 0, 1.35, dt, 1.2);
+    }
+
     for (const a of state.aliens) {
       activeIds.add(a.id);
       this._syncEntity(a.id, a.model, a.x, a.y, a.angle, 0, a.size / 22, dt, a.attackAnim > 0 ? 2.4 : 1.0);
@@ -651,14 +659,35 @@ export class SpaceRenderer {
       }
     }
 
+    // Magnetic Tractor Beams pulling Bonus Boxes
+    for (const tb of state.tractorBeams || []) {
+      const v0 = new THREE.Vector3(tb.x0 * WORLD_SCALE, 0.2, tb.y0 * WORLD_SCALE);
+      const v1 = new THREE.Vector3(tb.x1 * WORLD_SCALE, 0.2, tb.y1 * WORLD_SCALE);
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([v0, v1]),
+        new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.75 })
+      );
+      this.vfxGroup.add(line);
+      this.laserPool.push(line);
+    }
+
     for (const pr of state.projectiles) {
       const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.28, 6, 6),
+        new THREE.SphereGeometry(pr.isHellstorm ? 0.32 : 0.28, 6, 6),
         new THREE.MeshBasicMaterial({ color: pr.color })
       );
       dot.position.set(pr.x * WORLD_SCALE, 0.3, pr.y * WORLD_SCALE);
       this.vfxGroup.add(dot);
       this.laserPool.push(dot);
+      if (pr.trail && pr.trail.length >= 2) {
+        const vecs = pr.trail.map((pt) => new THREE.Vector3(pt.x * WORLD_SCALE, 0.28, pt.y * WORLD_SCALE));
+        const tLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(vecs),
+          new THREE.LineBasicMaterial({ color: pr.color, transparent: true, opacity: 0.72 })
+        );
+        this.vfxGroup.add(tLine);
+        this.laserPool.push(tLine);
+      }
     }
 
     for (let i = this.vfxModels.length - 1; i >= 0; i--) {
@@ -768,7 +797,7 @@ export class SpaceRenderer {
       drawUnitHud(a, a.name, '#cbd5e1');
     }
     for (const pl of state.pilots) {
-      const col = pl.faction === state.faction ? '#4ade80' : '#fb923c';
+      const col = pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c');
       drawUnitHud(pl, pl.callsign, col);
     }
 
@@ -1086,6 +1115,30 @@ export class SpaceRenderer {
       ctx.arc(mn.x, mn.y, 7, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (state.repairPod) {
+      const rp = state.repairPod;
+      ctx.strokeStyle = 'rgba(74,222,128,0.45)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const tb of state.tractorBeams || []) {
+      ctx.strokeStyle = 'rgba(34,211,238,0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(tb.x0, tb.y0);
+      ctx.lineTo(tb.x1, tb.y1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     // Detailed multi-layer 2D ship vector renderer per ship class
     const drawDetailed2DShip = (x, y, ang, size, fill, stroke, shipId = 'phoenix', boosting = false) => {
@@ -1136,6 +1189,38 @@ export class SpaceRenderer {
         ctx.lineTo(-size * 0.72, -size * 0.32);
         ctx.lineTo(-size * 0.92, -size * 0.82);
         ctx.lineTo(size * 0.3, -size * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (shipId === 'aegis') {
+        // Broad support cruiser with forward medical shield prongs + emerald heal core
+        ctx.beginPath();
+        ctx.moveTo(size * 1.12, 0);
+        ctx.lineTo(size * 0.45, -size * 0.42);
+        ctx.lineTo(size * 0.95, -size * 0.78);
+        ctx.lineTo(-size * 0.78, -size * 0.88);
+        ctx.lineTo(-size * 0.65, 0);
+        ctx.lineTo(-size * 0.78, size * 0.88);
+        ctx.lineTo(size * 0.95, size * 0.78);
+        ctx.lineTo(size * 0.45, size * 0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(-size * 0.25, 0, size * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shipId === 'spearhead') {
+        // Razor-thin elongated recon needle with swept back stealth blades
+        ctx.beginPath();
+        ctx.moveTo(size * 1.38, 0);
+        ctx.lineTo(size * 0.1, -size * 0.26);
+        ctx.lineTo(-size * 0.55, -size * 0.92);
+        ctx.lineTo(-size * 0.92, -size * 0.45);
+        ctx.lineTo(-size * 0.65, 0);
+        ctx.lineTo(-size * 0.92, size * 0.45);
+        ctx.lineTo(-size * 0.55, size * 0.92);
+        ctx.lineTo(size * 0.1, size * 0.26);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -1495,11 +1580,23 @@ export class SpaceRenderer {
       }
     }
 
-    // Rockets
+    // Rockets & Curved Hellstorm Salvo Trails
     for (const pr of state.projectiles) {
+      if (pr.trail && pr.trail.length >= 2) {
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = pr.isHellstorm ? 2.4 : 1.8;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        for (let i = 0; i < pr.trail.length; i++) {
+          if (i === 0) ctx.moveTo(pr.trail[i].x, pr.trail[i].y);
+          else ctx.lineTo(pr.trail[i].x, pr.trail[i].y);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
       ctx.fillStyle = pr.color;
       ctx.beginPath();
-      ctx.arc(pr.x, pr.y, 4, 0, Math.PI * 2);
+      ctx.arc(pr.x, pr.y, pr.isHellstorm ? 4.5 : 4, 0, Math.PI * 2);
       ctx.fill();
     }
 

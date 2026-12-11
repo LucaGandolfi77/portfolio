@@ -22,7 +22,9 @@ export const SHIPS = [
   { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', activeName: 'Lightning (+45% SPD)', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
   { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, activeName: 'Fortify', descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
   { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', activeName: 'Particle Beam', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
-  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15', activeName: 'Venom Singularity', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
+  { id: 'spearhead', name: 'Spearhead', hp: 20000,  speed: 144, cargo: 240,  laserSlots: 4, genSlots: 6, cost: 12000,  cur: 'uridium', level: 6, model: 'spearhead', ability: 'speed+10',   activeName: 'JAMX Disruption', descEn: 'Ultra-fast stealth recon (JAMX breaks enemy shields/cloaks).', descIt: 'Ricognitore stealth ultra-veloce (JAMX disattiva scudi/occultamento).' },
+  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15',  activeName: 'Venom Singularity', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
+  { id: 'aegis',     name: 'Aegis',     hp: 46000,  speed: 104, cargo: 520,  laserSlots: 5, genSlots: 8, cost: 22000,  cur: 'uridium', level: 7, model: 'aegis',     ability: 'alienRes35', activeName: 'Repair Pod Buoy', descEn: 'Support cruiser (deploys 3D orbital Repair Buoy).', descIt: 'Incrociatore di supporto (schiera Boa di Riparazione 3D).' },
   { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', activeName: 'Fortress Shield', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
 ];
 
@@ -59,6 +61,11 @@ export const AMMO = [
 export const ROCKETS = {
   plt2026: { id: 'plt2026', name: 'PLT-2026', dmg: 1200, cd: 3.5, pack: 25, cost: 2500, cur: 'credits', color: '#f59e0b' },
   plt2021: { id: 'plt2021', name: 'PLT-2021', dmg: 2600, cd: 3.5, pack: 20, cost: 300,  cur: 'uridium', color: '#f43f5e' },
+};
+
+export const LAUNCHER_ROCKETS = {
+  hstrm01: { id: 'hstrm01', name: 'HSTRM-01 (5× Salvo)', dmg: 950,  shieldDrain: 0,    pack: 25, cost: 350, cur: 'uridium', color: '#fb923c' },
+  sar02:   { id: 'sar02',   name: 'SAR-02 (5× Shield)',  dmg: 450,  shieldDrain: 1100, pack: 25, cost: 300, cur: 'uridium', color: '#38bdf8' },
 };
 
 export const DRONE_DESIGNS = {
@@ -165,7 +172,19 @@ export const MAPS = {
     bgTint: 0x1a0b0e,
     portals: [
       { id: 'p-11-12', x: 3180, y: 420,  to: '1-2', label: '1-2' },
+      { id: 'p-11-13', x: 1800, y: 420,  to: '1-3', label: '1-3' },
       { id: 'p-11-41', x: 3180, y: 2180, to: '4-1', label: '4-1 ⚔️' },
+    ],
+  },
+  '1-3': {
+    id: '1-3', name: '1-3 · Mars Upper Sector', reqLevel: 2, faction: 'mmo', planet: 'planet_mars',
+    station: null,
+    aliens: ['saimon', 'mordon', 'devolarium', 'sibelon'], alienCount: 16,
+    bgTint: 0x1e0d12,
+    portals: [
+      { id: 'p-13-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
+      { id: 'p-13-12', x: 3240, y: 420,  to: '1-2', label: '1-2' },
+      { id: 'p-13-41', x: 3240, y: 2220, to: '4-1', label: '4-1 ⚔️' },
     ],
   },
   '2-1': {
@@ -175,7 +194,19 @@ export const MAPS = {
     bgTint: 0x091628,
     portals: [
       { id: 'p-21-12', x: 3180, y: 420,  to: '1-2', label: '1-2' },
+      { id: 'p-21-23', x: 1800, y: 420,  to: '2-3', label: '2-3' },
       { id: 'p-21-42', x: 3180, y: 2180, to: '4-2', label: '4-2 ⚔️' },
+    ],
+  },
+  '2-3': {
+    id: '2-3', name: '2-3 · Earth Upper Sector', reqLevel: 2, faction: 'eic', planet: 'planet_earth',
+    station: null,
+    aliens: ['saimon', 'mordon', 'devolarium', 'sibelon'], alienCount: 16,
+    bgTint: 0x081a30,
+    portals: [
+      { id: 'p-23-21', x: 360,  y: 2220, to: '2-1', label: '2-1' },
+      { id: 'p-23-12', x: 3240, y: 420,  to: '1-2', label: '1-2' },
+      { id: 'p-23-42', x: 3240, y: 2220, to: '4-2', label: '4-2 ⚔️' },
     ],
   },
   '3-1': {
@@ -185,7 +216,19 @@ export const MAPS = {
     bgTint: 0x091e14,
     portals: [
       { id: 'p-31-12', x: 3180, y: 420,  to: '1-2', label: '1-2' },
+      { id: 'p-31-33', x: 1800, y: 420,  to: '3-3', label: '3-3' },
       { id: 'p-31-43', x: 3180, y: 2180, to: '4-3', label: '4-3 ⚔️' },
+    ],
+  },
+  '3-3': {
+    id: '3-3', name: '3-3 · Venus Upper Sector', reqLevel: 2, faction: 'vru', planet: 'planet_venus',
+    station: null,
+    aliens: ['saimon', 'mordon', 'devolarium', 'sibelon'], alienCount: 16,
+    bgTint: 0x092418,
+    portals: [
+      { id: 'p-33-31', x: 360,  y: 2220, to: '3-1', label: '3-1' },
+      { id: 'p-33-12', x: 3240, y: 420,  to: '1-2', label: '1-2' },
+      { id: 'p-33-43', x: 3240, y: 2220, to: '4-3', label: '4-3 ⚔️' },
     ],
   },
   '1-2': {
@@ -410,13 +453,16 @@ export const BOOSTERS = [
 ];
 
 export const STARMAP_LAYOUT = {
-  '1-1': { x: 52,  y: 235 },
-  '2-1': { x: 52,  y: 72  },
-  '3-1': { x: 185, y: 280 },
-  '1-2': { x: 165, y: 158 },
-  '4-1': { x: 120, y: 215 },
-  '4-2': { x: 125, y: 95  },
-  '4-3': { x: 245, y: 225 },
+  '1-1': { x: 42,  y: 255 },
+  '1-3': { x: 88,  y: 280 },
+  '2-1': { x: 42,  y: 58  },
+  '2-3': { x: 92,  y: 36  },
+  '3-1': { x: 185, y: 285 },
+  '3-3': { x: 245, y: 285 },
+  '1-2': { x: 162, y: 158 },
+  '4-1': { x: 112, y: 212 },
+  '4-2': { x: 120, y: 96  },
+  '4-3': { x: 242, y: 222 },
   '4-4': { x: 292, y: 138 },
   '4-5': { x: 385, y: 145 },
   '5-1': { x: 215, y: 52  },
@@ -425,8 +471,8 @@ export const STARMAP_LAYOUT = {
   'X-9': { x: 492, y: 88  },
   'V-0': { x: 575, y: 165 },
   'W-1': { x: 575, y: 262 },
-  'M-1': { x: 315, y: 278 },
-  'B-1': { x: 410, y: 248 },
+  'M-1': { x: 325, y: 278 },
+  'B-1': { x: 418, y: 248 },
   '???': { x: 488, y: 215 },
 };
 
