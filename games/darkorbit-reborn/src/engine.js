@@ -401,6 +401,7 @@ export class GameEngine {
     const st = this.getComputedStats();
     const p = this.state.player;
     this.state.playerMaxHpHint = st.maxHp;
+    this.state.playerMaxShieldHint = st.maxShield;
     this.state.playerRangeHint = st.maxRange;
     if (full) {
       p.hp = st.maxHp;

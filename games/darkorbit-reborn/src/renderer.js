@@ -65,6 +65,22 @@ const MODEL_PATHS = {
   repair_pod:         './assets/models/vfx/repair_pod.glb',
 };
 
+const SPRITE_2D_KEYS = [
+  'phoenix', 'liberator', 'piranha', 'vengeance', 'bigboy', 'hecate', 'spearhead', 'goliath', 'aegis', 'citadel',
+  'drone_iris', 'pet10',
+  'streuner', 'lordakia', 'saimon', 'mordon', 'devolarium', 'sibelon', 'kristallin', 'kristallon',
+  'cubikon', 'protegit', 'singularitas', 'interceptor', 'barracuda', 'saboteur', 'annihilator', 'battleray',
+  'uber_boss', 'blacklight_invoke', 'ice_meteoroid', 'emperor_kristallon', 'leviathan_head', 'leviathan_segment',
+  'station', 'portal', 'cbs_station', 'spaceball', 'beacon', 'dreadnought_titan', 'dreadnought_node',
+  'bonus_box', 'cargo_box', 'repair_pod',
+  'planet_mars', 'planet_earth', 'planet_venus', 'planet_nebula',
+];
+
+const SPINNING_ALIEN_MODELS = new Set([
+  'streuner', 'saimon', 'sibelon', 'kristallin', 'kristallon', 'cubikon', 'protegit',
+  'singularitas', 'uber_boss', 'blacklight_invoke', 'ice_meteoroid', 'emperor_kristallon',
+]);
+
 export class SpaceRenderer {
   constructor(canvas, overlayCanvas) {
     this.canvas = canvas;
@@ -72,10 +88,16 @@ export class SpaceRenderer {
     this.ctx2d = overlayCanvas.getContext('2d');
     this.templates = new Map();
     this.instances = new Map();
+    this.sprites2d = new Map();
+    this.tintedSprites2d = new Map();
+    this.sprites2dStarted = false;
     this.dmgNums = [];
     this.particles = [];
     this.shockwaves = [];
     this.vfxModels = [];
+    this.fx2dParticles = [];
+    this.fx2dRings = [];
+    this.fx2dExplosions = [];
     this.trails = new Map();
     this.trailAccum = 0;
     this.damageSparkAccum = 0;
@@ -84,6 +106,7 @@ export class SpaceRenderer {
     this.mode2d = false;
     this.cam2d = { x: 400, y: 2000 };
     this.currentMapId = null;
+    this.starLayers2d = this._build2DStarLayers();
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x050816);
@@ -198,7 +221,74 @@ export class SpaceRenderer {
     ));
   }
 
+  _build2DStarLayers() {
+    // Deterministic 3-depth irregular parallax starfield (authentic DarkOrbit 2D space feel, zero grid artifacts)
+    const layers = [
+      { parallax: 0.14, tile: 960, count: 72, stars: [] },
+      { parallax: 0.30, tile: 860, count: 54, stars: [] },
+      { parallax: 0.52, tile: 780, count: 32, stars: [] },
+    ];
+    let seed = 133742;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const palette = ['#e2e8f0', '#cbd5e1', '#bae6fd', '#fde68a', '#c7d2fe', '#ffffff'];
+    for (let li = 0; li < layers.length; li++) {
+      const lyr = layers[li];
+      for (let i = 0; i < lyr.count; i++) {
+        lyr.stars.push({
+          x: rnd() * lyr.tile,
+          y: rnd() * lyr.tile,
+          r: li === 0 ? (0.7 + rnd() * 0.8) : li === 1 ? (1.0 + rnd() * 0.9) : (1.3 + rnd() * 1.1),
+          a: 0.32 + rnd() * 0.62,
+          color: palette[Math.floor(rnd() * palette.length)],
+        });
+      }
+    }
+    return layers;
+  }
+
+  _preload2DSprites() {
+    if (this.sprites2dStarted || typeof Image === 'undefined') return;
+    this.sprites2dStarted = true;
+    for (const key of SPRITE_2D_KEYS) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { this.sprites2d.set(key, img); };
+      img.src = `./assets/sprites2d/${key}.png`;
+    }
+  }
+
+  _get2DSprite(key, tintColor = null) {
+    const base = this.sprites2d.get(key);
+    if (!base) return null;
+    if (!tintColor) return base;
+    const cacheKey = `${key}|${tintColor}`;
+    const cached = this.tintedSprites2d.get(cacheKey);
+    if (cached) return cached;
+    if (typeof document === 'undefined') return base;
+    const c = document.createElement('canvas');
+    c.width = base.naturalWidth || base.width || 128;
+    c.height = base.naturalHeight || base.height || 128;
+    const g = c.getContext('2d');
+    g.drawImage(base, 0, 0, c.width, c.height);
+    // Preserve Blender metallic lighting while applying the chosen skin hue cleanly
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = 0.44;
+    g.fillStyle = tintColor;
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.14;
+    g.drawImage(base, 0, 0, c.width, c.height);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    this.tintedSprites2d.set(cacheKey, c);
+    return c;
+  }
+
   async preloadModels(onProgress) {
+    this._preload2DSprites();
     const loader = new GLTFLoader();
     const entries = Object.entries(MODEL_PATHS);
     let done = 0;
@@ -218,8 +308,9 @@ export class SpaceRenderer {
   }
 
   resize() {
-    const w = this.canvas.clientWidth || window.innerWidth;
-    const h = this.canvas.clientHeight || window.innerHeight;
+    const ref = this.mode2d ? this.overlay : this.canvas;
+    const w = ref.clientWidth || window.innerWidth;
+    const h = ref.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
@@ -232,6 +323,7 @@ export class SpaceRenderer {
   setMode2D(enabled) {
     this.mode2d = !!enabled;
     this.canvas.style.display = this.mode2d ? 'none' : 'block';
+    if (this.mode2d) this._preload2DSprites();
   }
 
   screenToWorld(clientX, clientY) {
@@ -342,22 +434,40 @@ export class SpaceRenderer {
       if (ev.type === 'explosion') {
         this.shake = Math.min(1.2, this.shake + 0.45);
         this._spawnBurst(ev.x, ev.y, 0xf97316, 22);
+        if (this.mode2d) {
+          this.fx2dExplosions.push({ x: ev.x, y: ev.y, r: 10, maxR: 54, life: 0.65, maxLife: 0.65, color: '#fb923c' });
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 6, maxR: 72, life: 0.55, maxLife: 0.55, color: '#facc15', width: 2.5 });
+        }
       } else if (ev.type === 'nuke' || ev.type === 'smartbomb') {
         this.shake = 1.6;
         this._spawnBurst(ev.x, ev.y, 0xf43f5e, 34);
-        this._spawnShockwave(ev.x, ev.y, 0xfb923c, ev.radius * WORLD_SCALE);
+        this._spawnShockwave(ev.x, ev.y, 0xfb923c, (ev.radius || 280) * WORLD_SCALE);
         this._spawnBlenderVfx('smart_bomb', ev.x, ev.y, 1.0, 1.0);
+        if (this.mode2d) {
+          this.fx2dExplosions.push({ x: ev.x, y: ev.y, r: 18, maxR: Math.min(260, (ev.radius || 260) * 0.7), life: 0.85, maxLife: 0.85, color: '#f43f5e' });
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 14, maxR: ev.radius || 320, life: 0.85, maxLife: 0.85, color: '#fb923c', width: 5 });
+        }
       } else if (ev.type === 'empPulse') {
         this.shake = 1.2;
-        this._spawnShockwave(ev.x, ev.y, 0x38bdf8, ev.radius * WORLD_SCALE);
+        this._spawnShockwave(ev.x, ev.y, 0x38bdf8, (ev.radius || 340) * WORLD_SCALE);
         this._spawnBlenderVfx('emp_pulse', ev.x, ev.y, 1.0, 1.0);
+        if (this.mode2d) {
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 12, maxR: ev.radius || 360, life: 0.8, maxLife: 0.8, color: '#38bdf8', width: 4.5 });
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 6, maxR: (ev.radius || 360) * 0.65, life: 0.65, maxLife: 0.65, color: '#e0f2fe', width: 2 });
+        }
       } else if (ev.type === 'instantShield') {
         this._spawnBurst(ev.x, ev.y, 0xfacc15, 14);
+        if (this.mode2d) {
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 14, maxR: 62, life: 0.55, maxLife: 0.55, color: '#facc15', width: 3 });
+        }
       } else if (ev.type === 'shieldHit') {
         this.shieldFlash = 0.28;
       } else if (ev.type === 'pulsar') {
         this.shake = 1.1;
         this._spawnShockwave(ev.x, ev.y, 0xc084fc, 38);
+        if (this.mode2d) {
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 22, maxR: 520, life: 0.95, maxLife: 0.95, color: '#c084fc', width: 4 });
+        }
       } else if (ev.type === 'dmgNum') {
         this.dmgNums.push({ x: ev.x, y: ev.y, txt: `${ev.amount}`, color: ev.color || '#fff', life: 0.9 });
       }
@@ -365,6 +475,7 @@ export class SpaceRenderer {
   }
 
   _spawnBlenderVfx(modelKey, wx, wy, scale = 1.0, life = 1.0) {
+    if (this.mode2d) return;
     const tpl = this.templates.get(modelKey);
     if (!tpl) return;
     const group = cloneSkinned(tpl.scene);
@@ -380,6 +491,7 @@ export class SpaceRenderer {
   }
 
   _spawnShockwave(wx, wy, color, maxRadius) {
+    if (this.mode2d) return;
     const geo = new THREE.RingGeometry(0.7, 1.0, 48);
     geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(
@@ -392,6 +504,24 @@ export class SpaceRenderer {
   }
 
   _spawnBurst(wx, wy, color, count) {
+    if (this.mode2d) {
+      const hex = typeof color === 'number' ? `#${color.toString(16).padStart(6, '0')}` : color;
+      const n = Math.min(26, count);
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 35 + Math.random() * 140;
+        const life = 0.35 + Math.random() * 0.45;
+        this.fx2dParticles.push({
+          x: wx, y: wy,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          r: 1.8 + Math.random() * 2.6,
+          color: hex,
+          life, maxLife: life,
+        });
+      }
+      if (this.fx2dParticles.length > 220) this.fx2dParticles.splice(0, this.fx2dParticles.length - 220);
+      return;
+    }
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = 2 + Math.random() * 8;
@@ -914,35 +1044,139 @@ export class SpaceRenderer {
     const p = state.player;
     this.cam2d.x += (p.x - this.cam2d.x) * Math.min(1, dt * 10);
     this.cam2d.y += (p.y - this.cam2d.y) * Math.min(1, dt * 10);
+    this.shake = Math.max(0, this.shake - dt * 3.5);
+    const sx = (Math.random() - 0.5) * this.shake * 8;
+    const sy = (Math.random() - 0.5) * this.shake * 8;
 
-    const cx = w / 2 - this.cam2d.x;
-    const cy = h / 2 - this.cam2d.y;
+    const cx = w / 2 - this.cam2d.x + sx;
+    const cy = h / 2 - this.cam2d.y + sy;
 
-    ctx.fillStyle = '#050816';
+    // 1. Deep space backdrop tinted by sector bgTint
+    const tint = m.bgTint || 0x050816;
+    const tr = (tint >> 16) & 255;
+    const tg = (tint >> 8) & 255;
+    const tb = tint & 255;
+    ctx.fillStyle = `rgb(${Math.max(4, Math.floor(tr * 0.48))},${Math.max(7, Math.floor(tg * 0.48))},${Math.max(18, Math.floor(tb * 0.52))})`;
     ctx.fillRect(0, 0, w, h);
 
-    // Lightweight static star grid (low CPU/battery)
-    ctx.fillStyle = 'rgba(148,163,184,0.35)';
-    const grid = 140;
-    const ox = -((this.cam2d.x * 0.4) % grid);
-    const oy = -((this.cam2d.y * 0.4) % grid);
-    for (let x = ox; x < w; x += grid) {
-      for (let y = oy; y < h; y += grid) {
-        ctx.fillRect(x, y, 2, 2);
+    // 2. Classic DarkOrbit 2D soft parallax sector nebula clouds
+    const nebX1 = w * 0.5 + (WORLD.WIDTH * 0.35 - this.cam2d.x) * 0.12;
+    const nebY1 = h * 0.5 + (WORLD.HEIGHT * 0.32 - this.cam2d.y) * 0.12;
+    const nebR1 = Math.max(w, h) * 0.62;
+    const ng1 = ctx.createRadialGradient(nebX1, nebY1, 10, nebX1, nebY1, nebR1);
+    ng1.addColorStop(0, `rgba(${Math.min(255, tr * 2 + 24)},${Math.min(255, tg * 2 + 28)},${Math.min(255, tb * 2 + 52)},0.34)`);
+    ng1.addColorStop(0.55, `rgba(${Math.min(255, tr + 14)},${Math.min(255, tg + 18)},${Math.min(255, tb + 38)},0.12)`);
+    ng1.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ng1;
+    ctx.fillRect(0, 0, w, h);
+
+    const nebX2 = w * 0.5 + (WORLD.WIDTH * 0.72 - this.cam2d.x) * 0.16;
+    const nebY2 = h * 0.5 + (WORLD.HEIGHT * 0.72 - this.cam2d.y) * 0.16;
+    const ng2 = ctx.createRadialGradient(nebX2, nebY2, 10, nebX2, nebY2, nebR1 * 0.78);
+    ng2.addColorStop(0, `rgba(${Math.min(255, tr + 40)},${Math.min(255, tg + 55)},${Math.min(255, tb + 95)},0.22)`);
+    ng2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ng2;
+    ctx.fillRect(0, 0, w, h);
+
+    // 3. Multi-layer irregular parallax starfield (3 depth bands, zero grid look)
+    for (const lyr of this.starLayers2d) {
+      const tile = lyr.tile;
+      const ox = -(((this.cam2d.x * lyr.parallax) % tile) + tile) % tile;
+      const oy = -(((this.cam2d.y * lyr.parallax) % tile) + tile) % tile;
+      for (let tx = ox; tx < w + tile; tx += tile) {
+        for (let ty = oy; ty < h + tile; ty += tile) {
+          for (let i = 0; i < lyr.stars.length; i++) {
+            const st = lyr.stars[i];
+            const px = tx + st.x;
+            const py = ty + st.y;
+            if (px < -4 || px > w + 4 || py < -4 || py > h + 4) continue;
+            ctx.globalAlpha = st.a;
+            ctx.fillStyle = st.color;
+            ctx.fillRect(px, py, st.r, st.r);
+          }
+        }
       }
     }
+    ctx.globalAlpha = 1;
+
+    // 4. Parallax Blender background planet (iconic DarkOrbit 2D vista!)
+    const planetImg = this._get2DSprite(m.planet || 'planet_earth');
+    if (planetImg) {
+      const plX = w * 0.5 + (WORLD.WIDTH * 0.54 - this.cam2d.x) * 0.18;
+      const plY = h * 0.5 + (WORLD.HEIGHT * 0.44 - this.cam2d.y) * 0.18;
+      const plSize = Math.min(440, Math.max(270, Math.min(w, h) * 0.48));
+      ctx.save();
+      ctx.globalAlpha = 0.86;
+      ctx.drawImage(planetImg, plX - plSize / 2, plY - plSize / 2, plSize, plSize);
+      ctx.restore();
+    }
+
+    const drawSprite = (key, x, y, drawSize, angle = 0, tintColor = null) => {
+      const img = this._get2DSprite(key, tintColor);
+      if (!img) return false;
+      ctx.save();
+      ctx.translate(x, y);
+      if (angle) ctx.rotate(angle);
+      ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+      ctx.restore();
+      return true;
+    };
 
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Station, Portals, Black Hole, CBS, Spaceball
+    // 5. Sector Map Borders & Red Radiation Zone Warning Perimeter
+    const radPad = 85;
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.38)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([12, 10]);
+    ctx.strokeRect(radPad, radPad, WORLD.WIDTH - radPad * 2, WORLD.HEIGHT - radPad * 2);
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(0, 0, WORLD.WIDTH, WORLD.HEIGHT);
+
+    // Subtle red radiation danger wash along outer margin
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.08)';
+    ctx.fillRect(0, 0, WORLD.WIDTH, radPad);
+    ctx.fillRect(0, WORLD.HEIGHT - radPad, WORLD.WIDTH, radPad);
+    ctx.fillRect(0, radPad, radPad, WORLD.HEIGHT - radPad * 2);
+    ctx.fillRect(WORLD.WIDTH - radPad, radPad, radPad, WORLD.HEIGHT - radPad * 2);
+
+    // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices
     if (m.station) {
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2;
+      // Classic DarkOrbit Home Station Peace Zone aura + rotating Blender station sprite
+      const stGrad = ctx.createRadialGradient(m.station.x, m.station.y, 18, m.station.x, m.station.y, 140);
+      stGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+      stGrad.addColorStop(0.7, 'rgba(251, 191, 36, 0.08)');
+      stGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = stGrad;
       ctx.beginPath();
-      ctx.arc(m.station.x, m.station.y, 44, 0, Math.PI * 2);
+      ctx.arc(m.station.x, m.station.y, 140, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.32)';
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(m.station.x, m.station.y, 130, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (!drawSprite('station', m.station.x, m.station.y, 126, timeNow * 0.12)) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(m.station.x, m.station.y, 48, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⛨ HOME STATION · SAFE ZONE', m.station.x, m.station.y - 68);
     }
+
     for (const pt of m.portals) {
       if (m.faction && m.faction === state.faction) {
         ctx.strokeStyle = 'rgba(56,189,248,0.28)';
@@ -953,93 +1187,169 @@ export class SpaceRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
       }
-      ctx.strokeStyle = '#38bdf8';
+      // Glowing vortex backdrop + rotating Blender jumpgate sprite
+      const pg = ctx.createRadialGradient(pt.x, pt.y, 4, pt.x, pt.y, 46);
+      pg.addColorStop(0, 'rgba(168, 85, 247, 0.42)');
+      pg.addColorStop(0.55, 'rgba(56, 189, 248, 0.24)');
+      pg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (!drawSprite('portal', pt.x, pt.y, 82, timeNow * 0.55)) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 32, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Animated counter-spinning inner energy arcs
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 24, -timeNow * 1.6, -timeNow * 1.6 + Math.PI * 0.65);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 24, -timeNow * 1.6 + Math.PI, -timeNow * 1.6 + Math.PI * 1.65);
+      ctx.stroke();
+
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`⬡ ${pt.label}`, pt.x, pt.y - 46);
+    }
+
+    if (m.blackHole) {
+      const bh = m.blackHole;
+      const bg = ctx.createRadialGradient(bh.x, bh.y, bh.horizon * 0.6, bh.x, bh.y, bh.horizon * 2.4);
+      bg.addColorStop(0, 'rgba(255, 123, 41, 0.65)');
+      bg.addColorStop(0.45, 'rgba(124, 58, 237, 0.35)');
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(bh.x, bh.y, bh.horizon * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(bh.x, bh.y);
+      ctx.rotate(timeNow * 1.1);
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.8)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([18, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, bh.horizon * 1.28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.rotate(-timeNow * 2.4);
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, bh.horizon * 1.65, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      ctx.fillStyle = '#020206';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(bh.x, bh.y, bh.horizon, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (state.cbs?.built && state.mapId === '4-4') {
+      const cbsCol = FACTIONS[state.cbs.faction]?.color || '#38bdf8';
+      if (!drawSprite('cbs_station', state.cbs.x, state.cbs.y, 92, timeNow * 0.2, cbsCol)) {
+        ctx.strokeStyle = cbsCol;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(state.cbs.x - 24, state.cbs.y - 24, 48, 48);
+      }
+      ctx.strokeStyle = cbsCol;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 32, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = '600 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`⬡ ${pt.label}`, pt.x, pt.y - 38);
-    }
-    if (m.blackHole) {
-      ctx.fillStyle = '#020206';
-      ctx.strokeStyle = '#a855f7';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(m.blackHole.x, m.blackHole.y, m.blackHole.horizon, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(state.cbs.x, state.cbs.y, 52, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (state.cbs?.built && state.mapId === '4-4') {
-      ctx.strokeStyle = FACTIONS[state.cbs.faction]?.color || '#38bdf8';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(state.cbs.x - 24, state.cbs.y - 24, 48, 48);
-    }
+
     if (state.spaceball) {
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(state.spaceball.x, state.spaceball.y, 24, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (m.vortices) {
-      for (const v of m.vortices) {
-        ctx.strokeStyle = v.pull > 0 ? 'rgba(56,189,248,0.45)' : 'rgba(192,132,252,0.45)';
-        ctx.lineWidth = 2;
+      if (!drawSprite('spaceball', state.spaceball.x, state.spaceball.y, 64, timeNow * 0.8)) {
+        ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.arc(v.x, v.y, 44, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-    if (state.dreadnought?.alive) {
-      const dn = state.dreadnought;
-      // Giant multi-section 2D Dreadnought Mothership!
-      ctx.save();
-      ctx.translate(dn.x, dn.y);
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = dn.shieldsDown ? '#f43f5e' : '#38bdf8';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, -170);
-      ctx.lineTo(155, -80);
-      ctx.lineTo(190, 90);
-      ctx.lineTo(110, 155);
-      ctx.lineTo(-110, 155);
-      ctx.lineTo(-190, 90);
-      ctx.lineTo(-155, -80);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = dn.shieldsDown ? '#f43f5e' : '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.fill();
-      if (!dn.shieldsDown) {
-        ctx.strokeStyle = 'rgba(56,189,248,0.65)';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, 215, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-      for (const nd of dn.nodes) {
-        if (!nd.alive) continue;
-        ctx.fillStyle = '#0ea5e9';
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(nd.x, nd.y, 18, 0, Math.PI * 2);
+        ctx.arc(state.spaceball.x, state.spaceball.y, 24, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
       }
     }
 
-    // 2D Sector Control Beacons
+    if (m.vortices) {
+      for (const v of m.vortices) {
+        ctx.save();
+        ctx.translate(v.x, v.y);
+        ctx.rotate(timeNow * (v.pull > 0 ? 1.4 : -1.4));
+        ctx.strokeStyle = v.pull > 0 ? 'rgba(56,189,248,0.55)' : 'rgba(192,132,252,0.55)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+
+    if (state.dreadnought?.alive) {
+      const dn = state.dreadnought;
+      if (!drawSprite('dreadnought_titan', dn.x, dn.y, 380, -Math.PI / 2)) {
+        ctx.save();
+        ctx.translate(dn.x, dn.y);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = dn.shieldsDown ? '#f43f5e' : '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -170); ctx.lineTo(155, -80); ctx.lineTo(190, 90);
+        ctx.lineTo(110, 155); ctx.lineTo(-110, 155); ctx.lineTo(-190, 90); ctx.lineTo(-155, -80);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (!dn.shieldsDown) {
+        const sg = ctx.createRadialGradient(dn.x, dn.y, 160, dn.x, dn.y, 224);
+        sg.addColorStop(0, 'rgba(56,189,248,0.03)');
+        sg.addColorStop(0.88, 'rgba(56,189,248,0.18)');
+        sg.addColorStop(1, 'rgba(56,189,248,0.55)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(dn.x, dn.y, 220, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(125,211,252,0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(dn.x, dn.y, 220, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const nd of dn.nodes) {
+        if (!nd.alive) continue;
+        if (!drawSprite('dreadnought_node', nd.x, nd.y, 48, timeNow * 1.1)) {
+          ctx.fillStyle = '#0ea5e9';
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(nd.x, nd.y, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 7. 2D Sector Control Beacons
     for (const bc of state.beacons || []) {
       const col = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#94a3b8';
       ctx.strokeStyle = col;
-      ctx.globalAlpha = 0.25;
+      ctx.globalAlpha = 0.28;
       ctx.setLineDash([8, 6]);
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1047,64 +1357,61 @@ export class SpaceRenderer {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
+      if (!drawSprite('beacon', bc.x, bc.y, 58, timeNow * 0.45, bc.owner ? col : null)) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(bc.x, bc.y - 18); ctx.lineTo(bc.x + 14, bc.y);
+        ctx.lineTo(bc.x, bc.y + 18); ctx.lineTo(bc.x - 14, bc.y);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(bc.x, bc.y - 18);
-      ctx.lineTo(bc.x + 14, bc.y);
-      ctx.lineTo(bc.x, bc.y + 18);
-      ctx.lineTo(bc.x - 14, bc.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.font = '700 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`🚩 ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} ${Math.round(bc.progress)}%`, bc.x, bc.y - 24);
+      ctx.fillText(`🚩 ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} ${Math.round(bc.progress)}%`, bc.x, bc.y - 32);
     }
 
-    // 2D Articulated Space Leviathan
+    // 8. 2D Articulated Space Leviathan (Blender head & segment sprites)
     if (state.leviathan?.alive) {
       const lv = state.leviathan;
       for (let i = lv.segments.length - 1; i >= 0; i--) {
         const sg = lv.segments[i];
         if (!sg.alive) continue;
-        const r = Math.max(14, 24 - i * 1.6);
-        ctx.fillStyle = '#312e81';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.2;
+        const sz = Math.max(40, 62 - i * 3.8);
+        if (!drawSprite('leviathan_segment', sg.x, sg.y, sz, sg.angle)) {
+          ctx.fillStyle = '#312e81';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(sg.x, sg.y, sz * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      if (!drawSprite('leviathan_head', lv.x, lv.y, 82, lv.angle)) {
+        ctx.save();
+        ctx.translate(lv.x, lv.y);
+        ctx.rotate(lv.angle);
+        ctx.fillStyle = '#4c1d95';
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.arc(sg.x, sg.y, r, 0, Math.PI * 2);
+        ctx.moveTo(36, 0); ctx.lineTo(-16, -26); ctx.lineTo(-28, 0); ctx.lineTo(-16, 26);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
       }
-      ctx.save();
-      ctx.translate(lv.x, lv.y);
-      ctx.rotate(lv.angle);
-      ctx.fillStyle = '#4c1d95';
-      ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(36, 0);
-      ctx.lineTo(-16, -26);
-      ctx.lineTo(-28, 0);
-      ctx.lineTo(-16, 26);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(10, -9, 3.5, 0, Math.PI * 2);
-      ctx.arc(10, 9, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
     }
 
-    // 2D Glowing Thruster Trails
-    this._updateTrailsAndSparks(state, dt, false);
+    // 9. 2D Glowing Thruster Trails + Low-HP Hull Smoke/Sparks
+    this._updateTrailsAndSparks(state, dt, true);
     for (const [, pts] of this.trails.entries()) {
       if (pts.length < 2) continue;
       const last = pts[pts.length - 1];
       ctx.strokeStyle = last.color;
-      ctx.lineWidth = last.boost ? 3.5 : 2;
-      ctx.globalAlpha = last.boost ? 0.65 : 0.35;
+      ctx.lineWidth = last.boost ? 3.8 : 2.2;
+      ctx.globalAlpha = last.boost ? 0.65 : 0.36;
       ctx.beginPath();
       for (let i = 0; i < pts.length; i++) {
         if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
@@ -1114,38 +1421,65 @@ export class SpaceRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // Boxes & Mines (zero raw ores/asteroids on map)
+    // 10. Bonus Boxes, Cargo Boxes, Mines, Repair Pod, Tractor Beams
     for (const b of state.boxes) {
-      ctx.fillStyle = b.kind === 'pirateBootyBox' ? '#facc15' : '#38bdf8';
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-      ctx.lineWidth = 1;
-      ctx.fillRect(b.x - 6, b.y - 6, 12, 12);
-      ctx.strokeRect(b.x - 6, b.y - 6, 12, 12);
-    }
-    for (const mn of state.mines || []) {
-      ctx.fillStyle = '#ef4444';
+      const isBooty = b.kind === 'pirateBootyBox';
+      const isCargo = b.kind === 'cargoBox';
+      const pulse = 0.78 + Math.sin(timeNow * 5 + b.x * 0.05) * 0.22;
+      const haloCol = isBooty ? 'rgba(250,204,21,0.34)' : isCargo ? 'rgba(251,146,60,0.30)' : 'rgba(56,189,248,0.34)';
+      ctx.fillStyle = haloCol;
       ctx.beginPath();
-      ctx.arc(mn.x, mn.y, 7, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, 13 * pulse, 0, Math.PI * 2);
       ctx.fill();
+
+      const key = isCargo ? 'cargo_box' : 'bonus_box';
+      const tintCol = isBooty ? '#facc15' : null;
+      if (!drawSprite(key, b.x, b.y, 24, timeNow * 0.6, tintCol)) {
+        ctx.fillStyle = isBooty ? '#facc15' : '#38bdf8';
+        ctx.fillRect(b.x - 6, b.y - 6, 12, 12);
+      }
     }
+
+    for (const mn of state.mines || []) {
+      const pulse = 0.7 + Math.sin(timeNow * 10 + mn.x) * 0.3;
+      ctx.fillStyle = `rgba(239,68,68,${0.32 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(mn.x, mn.y, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#fecaca';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(mn.x, mn.y, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     if (state.repairPod) {
       const rp = state.repairPod;
-      ctx.strokeStyle = 'rgba(74,222,128,0.45)';
-      ctx.setLineDash([6, 6]);
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.09)';
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(74,222,128,0.55)';
+      ctx.setLineDash([7, 5]);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#4ade80';
-      ctx.beginPath();
-      ctx.arc(rp.x, rp.y, 10, 0, Math.PI * 2);
-      ctx.fill();
+      if (!drawSprite('repair_pod', rp.x, rp.y, 44, timeNow * 0.9)) {
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+
     for (const tb of state.tractorBeams || []) {
-      ctx.strokeStyle = 'rgba(34,211,238,0.72)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(34,211,238,0.78)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(tb.x0, tb.y0);
       ctx.lineTo(tb.x1, tb.y1);
@@ -1153,365 +1487,150 @@ export class SpaceRenderer {
       ctx.setLineDash([]);
     }
 
-    // Detailed multi-layer 2D ship vector renderer per ship class
-    const drawDetailed2DShip = (x, y, ang, size, fill, stroke, shipId = 'phoenix', boosting = false) => {
+    // Ship sprite renderer with skin tinting + dynamic engine afterburner flare + vector fallback
+    const draw2DShip = (x, y, ang, radius, shipId, skin, trimColor, boosting) => {
+      const drawSize = radius * 3.15;
+      // Dynamic glowing afterburner flame behind engine nozzles
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(ang);
-
-      // Engine thruster flame glow
-      const flameLen = boosting ? size * 0.95 : size * 0.45;
-      ctx.fillStyle = boosting ? '#fde047' : '#38bdf8';
-      ctx.globalAlpha = 0.85;
+      const flameLen = (boosting ? radius * 1.15 : radius * 0.55) * (0.9 + Math.sin(timeNow * 28 + x) * 0.14);
+      const fg = ctx.createLinearGradient(-radius * 0.7, 0, -radius * 0.7 - flameLen, 0);
+      fg.addColorStop(0, boosting ? 'rgba(253,224,71,0.92)' : 'rgba(56,189,248,0.82)');
+      fg.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.moveTo(-size * 0.55, -size * 0.22);
-      ctx.lineTo(-size * 0.55 - flameLen, 0);
-      ctx.lineTo(-size * 0.55, size * 0.22);
+      ctx.moveTo(-radius * 0.62, -radius * 0.34);
+      ctx.lineTo(-radius * 0.62 - flameLen, 0);
+      ctx.lineTo(-radius * 0.62, radius * 0.34);
       ctx.closePath();
       ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.restore();
 
-      ctx.fillStyle = fill;
-      ctx.strokeStyle = stroke;
+      const tintCol = skin?.primary || null;
+      if (drawSprite(shipId, x, y, drawSize, ang, tintCol)) return;
+
+      // Fallback vector ship while PNG sprite finishes decoding
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.fillStyle = skin?.primary || '#cbd5e1';
+      ctx.strokeStyle = trimColor || '#38bdf8';
       ctx.lineWidth = 1.8;
-
-      if (shipId === 'goliath') {
-        // Iconic broad curved Goliath wings + twin mandibles
-        ctx.beginPath();
-        ctx.moveTo(size * 1.15, 0);
-        ctx.lineTo(size * 0.35, -size * 0.42);
-        ctx.lineTo(-size * 0.15, -size * 1.05);
-        ctx.lineTo(-size * 0.85, -size * 0.78);
-        ctx.lineTo(-size * 0.55, -size * 0.28);
-        ctx.lineTo(-size * 0.78, 0);
-        ctx.lineTo(-size * 0.55, size * 0.28);
-        ctx.lineTo(-size * 0.85, size * 0.78);
-        ctx.lineTo(-size * 0.15, size * 1.05);
-        ctx.lineTo(size * 0.35, size * 0.42);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else if (shipId === 'citadel' || shipId === 'bigboy' || shipId === 'hecate') {
-        // Heavy armored twin-hull cruiser silhouette
-        ctx.beginPath();
-        ctx.moveTo(size * 1.1, -size * 0.28);
-        ctx.lineTo(size * 1.1, size * 0.28);
-        ctx.lineTo(size * 0.3, size * 0.85);
-        ctx.lineTo(-size * 0.92, size * 0.82);
-        ctx.lineTo(-size * 0.72, size * 0.32);
-        ctx.lineTo(-size * 0.72, -size * 0.32);
-        ctx.lineTo(-size * 0.92, -size * 0.82);
-        ctx.lineTo(size * 0.3, -size * 0.85);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else if (shipId === 'aegis') {
-        // Broad support cruiser with forward medical shield prongs + emerald heal core
-        ctx.beginPath();
-        ctx.moveTo(size * 1.12, 0);
-        ctx.lineTo(size * 0.45, -size * 0.42);
-        ctx.lineTo(size * 0.95, -size * 0.78);
-        ctx.lineTo(-size * 0.78, -size * 0.88);
-        ctx.lineTo(-size * 0.65, 0);
-        ctx.lineTo(-size * 0.78, size * 0.88);
-        ctx.lineTo(size * 0.95, size * 0.78);
-        ctx.lineTo(size * 0.45, size * 0.42);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#4ade80';
-        ctx.beginPath();
-        ctx.arc(-size * 0.25, 0, size * 0.22, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (shipId === 'spearhead') {
-        // Razor-thin elongated recon needle with swept back stealth blades
-        ctx.beginPath();
-        ctx.moveTo(size * 1.38, 0);
-        ctx.lineTo(size * 0.1, -size * 0.26);
-        ctx.lineTo(-size * 0.55, -size * 0.92);
-        ctx.lineTo(-size * 0.92, -size * 0.45);
-        ctx.lineTo(-size * 0.65, 0);
-        ctx.lineTo(-size * 0.92, size * 0.45);
-        ctx.lineTo(-size * 0.55, size * 0.92);
-        ctx.lineTo(size * 0.1, size * 0.26);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else if (shipId === 'vengeance' || shipId === 'piranha') {
-        // Sleek razor-dart interceptor with swept forward winglets
-        ctx.beginPath();
-        ctx.moveTo(size * 1.25, 0);
-        ctx.lineTo(size * 0.15, -size * 0.35);
-        ctx.lineTo(size * 0.42, -size * 0.85);
-        ctx.lineTo(-size * 0.88, -size * 0.62);
-        ctx.lineTo(-size * 0.52, 0);
-        ctx.lineTo(-size * 0.88, size * 0.62);
-        ctx.lineTo(size * 0.42, size * 0.85);
-        ctx.lineTo(size * 0.15, size * 0.35);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        // Classic twin-fin interceptor (Phoenix / Liberator)
-        ctx.beginPath();
-        ctx.moveTo(size * 1.12, 0);
-        ctx.lineTo(-size * 0.25, -size * 0.82);
-        ctx.lineTo(-size * 0.85, -size * 0.62);
-        ctx.lineTo(-size * 0.48, 0);
-        ctx.lineTo(-size * 0.85, size * 0.62);
-        ctx.lineTo(-size * 0.25, size * 0.82);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Hull accent center stripe + glowing cockpit canopy + twin wingtip laser barrels
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(size * 0.55, 0);
-      ctx.lineTo(-size * 0.45, 0);
-      ctx.moveTo(size * 0.35, -size * 0.48);
-      ctx.lineTo(size * 0.78, -size * 0.48);
-      ctx.moveTo(size * 0.35, size * 0.48);
-      ctx.lineTo(size * 0.78, size * 0.48);
-      ctx.stroke();
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.ellipse(size * 0.22, 0, size * 0.28, size * 0.14, 0, 0, Math.PI * 2);
+      ctx.moveTo(radius * 1.15, 0);
+      ctx.lineTo(-radius * 0.4, -radius * 0.85);
+      ctx.lineTo(-radius * 0.8, 0);
+      ctx.lineTo(-radius * 0.4, radius * 0.85);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
     };
 
-    // Aliens & Pilots
-    const drawBars = (u, label, color) => {
-      const bw = 44;
-      ctx.fillStyle = 'rgba(15,23,42,0.85)';
-      ctx.fillRect(u.x - bw / 2, u.y - 28, bw, 6);
+    // Classic DarkOrbit HP + Shield bars & Nameplate
+    const drawBars = (u, label, color, yOff = 30) => {
+      const bw = 48;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.fillRect(u.x - bw / 2 - 1, u.y - yOff - 1, bw + 2, 8);
       ctx.fillStyle = '#22c55e';
-      ctx.fillRect(u.x - bw / 2, u.y - 28, bw * Math.max(0, u.hp / u.maxHp), 3.5);
+      ctx.fillRect(u.x - bw / 2, u.y - yOff, bw * Math.max(0, u.hp / Math.max(1, u.maxHp)), 4);
       if (u.maxShield > 0) {
         ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(u.x - bw / 2, u.y - 24.5, bw * Math.max(0, u.shield / u.maxShield), 2.5);
+        ctx.fillRect(u.x - bw / 2, u.y - yOff + 4, bw * Math.max(0, u.shield / Math.max(1, u.maxShield)), 2.5);
       }
       ctx.fillStyle = u.id === state.targetId ? '#f43f5e' : color;
-      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.font = '700 10.5px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(label, u.x, u.y - 32);
+      ctx.fillText(label, u.x, u.y - yOff - 5);
     };
 
+    // 11. Aliens, Pirates & Bosses (Blender top-down sprites!)
     for (const a of state.aliens) {
-      ctx.save();
-      ctx.translate(a.x, a.y);
-      ctx.rotate(a.angle);
-      if (a.typeId === 'cubikon') {
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = '#f472b6';
-        ctx.lineWidth = 2.4;
-        ctx.fillRect(-18, -18, 36, 36);
-        ctx.strokeRect(-18, -18, 36, 36);
-        ctx.fillStyle = '#f472b6';
-        ctx.fillRect(-7, -7, 14, 14);
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(-12, -12, 24, 24);
-      } else if (a.model === 'uber_boss') {
-        const r = Math.max(15, a.size * 0.56);
-        ctx.fillStyle = '#450a0a';
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2.2;
+      const spriteKey = a.model || a.typeId;
+      const drawSize = Math.max(36, a.size * 2.15);
+      const rot = SPINNING_ALIEN_MODELS.has(spriteKey) ? timeNow * (a.isBoss ? 0.55 : 0.9) + a.x * 0.01 : a.angle;
+      if (!drawSprite(spriteKey, a.x, a.y, drawSize, rot)) {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.fillStyle = a.isBoss ? '#f43f5e' : '#38bdf8';
         ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const ang = (i / 8) * Math.PI * 2;
-          const rad = i % 2 === 0 ? r * 1.15 : r * 0.58;
-          if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-        }
-        ctx.closePath();
+        ctx.arc(0, 0, Math.max(12, a.size * 0.5), 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#f43f5e';
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (a.model === 'blacklight_invoke') {
-        const r = Math.max(15, a.size * 0.55);
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(r * 1.2, 0);
-        ctx.lineTo(0, -r);
-        ctx.lineTo(-r * 1.2, 0);
-        ctx.lineTo(0, r);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = '#22d3ee';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (a.model === 'ice_meteoroid') {
-        const r = Math.max(11, a.size * 0.52);
-        ctx.fillStyle = '#0284c7';
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2;
-          ctx.lineTo(Math.cos(ang) * r * (i % 2 === 0 ? 1.15 : 0.72), Math.sin(ang) * r * (i % 2 === 0 ? 1.15 : 0.72));
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else if (a.model === 'emperor_kristallon') {
-        const r = Math.max(24, a.size * 0.54);
-        ctx.fillStyle = '#4c1d95';
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2;
-          if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
-          else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (['interceptor', 'barracuda', 'saboteur', 'annihilator', 'battleray'].includes(a.typeId)) {
-        // Detailed obsidian/crimson pirate warship 2D silhouette
-        const r = Math.max(12, a.size * 0.58);
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = a.typeId === 'battleray' ? '#facc15' : '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(r * 1.35, 0);
-        ctx.lineTo(r * 0.2, -r * 0.42);
-        ctx.lineTo(-r * 0.65, -r * 0.98);
-        ctx.lineTo(-r * 0.9, -r * 0.42);
-        ctx.lineTo(-r * 0.35, 0);
-        ctx.lineTo(-r * 0.9, r * 0.42);
-        ctx.lineTo(-r * 0.65, r * 0.98);
-        ctx.lineTo(r * 0.2, r * 0.42);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.ellipse(r * 0.32, 0, r * 0.25, r * 0.13, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (a.typeId === 'kristallin' || a.typeId === 'kristallon') {
-        const r = Math.max(11, a.size * 0.5);
-        ctx.fillStyle = '#0369a1';
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2;
-          if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
-          else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        // Inner crystalline facet core
-        ctx.fillStyle = '#e0f2fe';
-        ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
-          if (i === 0) ctx.moveTo(Math.cos(ang) * r * 0.48, Math.sin(ang) * r * 0.48);
-          else ctx.lineTo(Math.cos(ang) * r * 0.48, Math.sin(ang) * r * 0.48);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        // Detailed bio-mech alien craft with wing fins & glowing core eye
-        const r = Math.max(10, a.size * 0.48);
-        ctx.fillStyle = a.typeId === 'protegit' ? '#db2777' : '#b91c1c';
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(r * 1.15, 0);
-        ctx.lineTo(r * 0.2, -r * 0.55);
-        ctx.lineTo(-r * 0.72, -r * 0.85);
-        ctx.lineTo(-r * 0.95, 0);
-        ctx.lineTo(-r * 0.72, r * 0.85);
-        ctx.lineTo(r * 0.2, r * 0.55);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(r * 0.15, 0, r * 0.24, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.restore();
       }
-      ctx.restore();
-      drawBars(a, a.name, '#cbd5e1');
+      drawBars(a, a.name, a.isBoss ? '#facc15' : '#cbd5e1', Math.max(26, drawSize * 0.48 + 8));
     }
 
     if (state.dreadnought?.alive) {
       const dn = state.dreadnought;
       drawBars({ x: dn.x, y: dn.y - 165, hp: dn.hp, maxHp: dn.maxHp, shield: 0, maxShield: 0, id: dn.id },
-        dn.shieldsDown ? `🔥 ${dn.name}` : `🛡 ${dn.name}`, dn.shieldsDown ? '#facc15' : '#38bdf8');
+        dn.shieldsDown ? `🔥 ${dn.name}` : `🛡 ${dn.name}`, dn.shieldsDown ? '#facc15' : '#38bdf8', 32);
       for (const nd of dn.nodes) {
-        if (nd.alive) drawBars(nd, `⚡ ${nd.name}`, '#38bdf8');
+        if (nd.alive) drawBars(nd, `⚡ ${nd.name}`, '#38bdf8', 32);
       }
     }
 
     if (state.leviathan?.alive) {
       const lv = state.leviathan;
-      drawBars(lv, `🐉 ${lv.name}`, '#e879f9');
+      drawBars(lv, `🐉 ${lv.name}`, '#e879f9', 46);
       for (const sg of lv.segments) {
-        if (sg.alive) drawBars(sg, sg.name, '#a855f7');
+        if (sg.alive) drawBars(sg, sg.name, '#a855f7', 34);
       }
     }
 
+    // 12. AI Pilots (Rivals & Allies with Blender ship sprites, drones, cloak & shield dome)
     for (const pl of state.pilots) {
       if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;
       const skin = SHIP_SKINS[pl.skinId] || SHIP_SKINS.default;
       const col = FACTIONS[pl.faction]?.color || '#fb923c';
-      const bodyCol = skin.primary || '#1e293b';
       const trimCol = skin.accent || col;
-      if (pl.cloakTimer > 0) ctx.globalAlpha = 0.4;
-      drawDetailed2DShip(pl.x, pl.y, pl.angle, pl.isPro ? 16 : 14, bodyCol, trimCol, pl.shipId || 'piranha', pl.cfg === 2 || pl.afterburnerTimer > 0);
+      if (pl.cloakTimer > 0) ctx.globalAlpha = 0.36;
+      draw2DShip(pl.x, pl.y, pl.angle, pl.isPro ? 17 : 15, pl.shipId || 'piranha', skin, trimCol, pl.cfg === 2 || pl.afterburnerTimer > 0);
       ctx.globalAlpha = 1;
       if (pl.isPro && pl.drones > 0) {
-        const dCount = Math.min(3, pl.drones);
+        const dCount = Math.min(4, pl.drones);
         for (let i = 0; i < dCount; i++) {
           const { dx, dy } = this._droneOffset(pl.formation || 'arrow', i, dCount, state.droneAngle, pl.angle);
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.arc(pl.x + dx * 0.85, pl.y + dy * 0.85, 3.2, 0, Math.PI * 2);
-          ctx.fill();
+          if (!drawSprite('drone_iris', pl.x + dx * 0.85, pl.y + dy * 0.85, 16, pl.angle, col)) {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(pl.x + dx * 0.85, pl.y + dy * 0.85, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
       if (pl.invulnTimer > 0) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
         ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(pl.x, pl.y, 22, 0, Math.PI * 2);
+        ctx.arc(pl.x, pl.y, 28, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
       }
-      drawBars(pl, pl.callsign, pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c'));
+      drawBars(pl, pl.callsign, pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c'), 34);
     }
 
-    // Player detailed 2D ship + drones + P.E.T. + Pilot Nameplate underneath
+    // 13. Player Ship (Blender sprite + skin tint + cloak alpha + drones + P.E.T. + nameplate)
     if (p.alive) {
       const skin = SHIP_SKINS[state.skinId] || SHIP_SKINS.default;
-      const bodyCol = skin.primary || '#e2e8f0';
       const trimCol = skin.accent || FACTIONS[state.faction].color;
-      drawDetailed2DShip(p.x, p.y, p.angle, 18, bodyCol, trimCol, state.shipId, p.boosting || state.afterburnerTimer > 0);
+      if (p.cloakTimer > 0) ctx.globalAlpha = 0.36;
+      draw2DShip(p.x, p.y, p.angle, 19, state.shipId, skin, trimCol, p.boosting || state.afterburnerTimer > 0);
+      ctx.globalAlpha = 1;
+
       if (p.invulnTimer > 0) {
+        const ig = ctx.createRadialGradient(p.x, p.y, 12, p.x, p.y, 34);
+        ig.addColorStop(0, 'rgba(250, 204, 21, 0.06)');
+        ig.addColorStop(0.8, 'rgba(250, 204, 21, 0.26)');
+        ig.addColorStop(1, 'rgba(56, 189, 248, 0.5)');
+        ctx.fillStyle = ig;
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 33, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
       }
       if (state.jumpTimer > 0) {
@@ -1519,40 +1638,56 @@ export class SpaceRenderer {
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 44 - prog * 24, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 46 - prog * 26, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(168,85,247,0.75)';
+        ctx.strokeStyle = 'rgba(168,85,247,0.8)';
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 28 + Math.sin(timeNow * 14) * 6, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 30 + Math.sin(timeNow * 14) * 6, 0, Math.PI * 2);
         ctx.stroke();
       }
       const dDesign = DRONE_DESIGNS[state.droneDesign] || DRONE_DESIGNS.none;
       for (let i = 0; i < state.drones; i++) {
         const { dx, dy } = this._droneOffset(state.droneFormation, i, state.drones, state.droneAngle, p.angle);
-        ctx.fillStyle = dDesign.color || '#38bdf8';
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(p.x + dx, p.y + dy, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        if (!drawSprite('drone_iris', p.x + dx, p.y + dy, 20, p.angle, dDesign.color || null)) {
+          ctx.fillStyle = dDesign.color || '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(p.x + dx, p.y + dy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       if (state.pet?.owned && state.pet.respawnTimer <= 0) {
-        drawDetailed2DShip(state.pet.x, state.pet.y, state.pet.angle, 9, '#f59e0b', '#38bdf8', 'phoenix', false);
+        if (!drawSprite('pet10', state.pet.x, state.pet.y, 26, state.pet.angle)) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(state.pet.x, state.pet.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // Pilot Nameplate underneath your ship in 2D mode
+      // Classic DarkOrbit mini HP + Shield bar above your ship + [FACTION] Callsign nameplate underneath
+      const maxHp = state.playerMaxHpHint || Math.max(1, p.hp);
+      const maxSh = state.playerMaxShieldHint || 0;
+      const pbw = 50;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.fillRect(p.x - pbw / 2 - 1, p.y - 36, pbw + 2, 8);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(p.x - pbw / 2, p.y - 35, pbw * Math.max(0, Math.min(1, p.hp / maxHp)), 4);
+      if (maxSh > 0) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(p.x - pbw / 2, p.y - 31, pbw * Math.max(0, Math.min(1, p.shield / maxSh)), 2.5);
+      }
+
       const pTag = `[${state.faction.toUpperCase()}] ${state.callsign}`;
       ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      const tw = ctx.measureText(pTag).width + 10;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
-      ctx.fillRect(p.x - tw / 2, p.y + 22, tw, 16);
+      const tw = ctx.measureText(pTag).width + 12;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+      ctx.fillRect(p.x - tw / 2, p.y + 26, tw, 17);
       ctx.fillStyle = FACTIONS[state.faction]?.color || '#38bdf8';
-      ctx.fillText(pTag, p.x, p.y + 34);
+      ctx.fillText(pTag, p.x, p.y + 38);
     }
 
-    // Target reticle & waypoint
+    // 14. Classic DarkOrbit Rotating 4-Corner Bracket Target Lock Reticle + Range Ring
     const dn = state.dreadnought?.alive ? state.dreadnought : null;
     const lv = state.leviathan?.alive ? state.leviathan : null;
     const tgt = (dn && state.targetId === dn.id ? dn : null)
@@ -1562,11 +1697,26 @@ export class SpaceRenderer {
       || state.aliens.find((a) => a.id === state.targetId)
       || state.pilots.find((pl) => pl.id === state.targetId);
     if (tgt) {
+      const rLock = Math.max(24, (tgt.size || 24) * 0.95);
+      ctx.save();
+      ctx.translate(tgt.x, tgt.y);
+      ctx.rotate(timeNow * 1.45);
       ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(tgt.x, tgt.y, 24, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i < 4; i++) {
+        const a0 = i * (Math.PI / 2) + 0.18;
+        const a1 = a0 + 0.72;
+        ctx.beginPath();
+        ctx.arc(0, 0, rLock, a0, a1);
+        ctx.stroke();
+        // Outer lock tick
+        const mid = (a0 + a1) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(mid) * (rLock - 4), Math.sin(mid) * (rLock - 4));
+        ctx.lineTo(Math.cos(mid) * (rLock + 6), Math.sin(mid) * (rLock + 6));
+        ctx.stroke();
+      }
+      ctx.restore();
 
       if (p.alive) {
         const effRange = (tgt.id === 'dread_core' || tgt.id?.startsWith('dread_node') || tgt.id === 'lev_head' || tgt.id?.startsWith('lev_seg'))
@@ -1582,26 +1732,34 @@ export class SpaceRenderer {
         ctx.setLineDash([]);
       }
     }
+
     if (state.waypoint) {
+      const wpPulse = 9 + Math.sin(timeNow * 8) * 3;
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(state.waypoint.x, state.waypoint.y, 10, 0, Math.PI * 2);
+      ctx.arc(state.waypoint.x, state.waypoint.y, wpPulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(state.waypoint.x - 5, state.waypoint.y);
+      ctx.lineTo(state.waypoint.x + 5, state.waypoint.y);
+      ctx.moveTo(state.waypoint.x, state.waypoint.y - 5);
+      ctx.lineTo(state.waypoint.x, state.waypoint.y + 5);
       ctx.stroke();
     }
 
-    // Lasers (scaled width when upgraded!)
+    // 15. Lasers (scaled width + bright inner core when upgraded)
     for (const l of state.lasers) {
       const scale = l.scale || 1.0;
       ctx.strokeStyle = l.color;
-      ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+      ctx.lineWidth = Math.max(2.0, 2.4 * scale);
       ctx.beginPath();
       ctx.moveTo(l.x0, l.y0);
       ctx.lineTo(l.x1, l.y1);
       ctx.stroke();
-      if (scale >= 2.1) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-        ctx.lineWidth = 1.4;
+      if (scale >= 1.5) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+        ctx.lineWidth = Math.max(1.0, scale * 0.65);
         ctx.beginPath();
         ctx.moveTo(l.x0, l.y0);
         ctx.lineTo(l.x1, l.y1);
@@ -1609,12 +1767,12 @@ export class SpaceRenderer {
       }
     }
 
-    // Rockets & Curved Hellstorm Salvo Trails
+    // 16. Rockets & Curved Hellstorm Salvo Trails
     for (const pr of state.projectiles) {
       if (pr.trail && pr.trail.length >= 2) {
         ctx.strokeStyle = pr.color;
-        ctx.lineWidth = pr.isHellstorm ? 2.4 : 1.8;
-        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = pr.isHellstorm ? 2.6 : 1.8;
+        ctx.globalAlpha = 0.65;
         ctx.beginPath();
         for (let i = 0; i < pr.trail.length; i++) {
           if (i === 0) ctx.moveTo(pr.trail[i].x, pr.trail[i].y);
@@ -1625,11 +1783,60 @@ export class SpaceRenderer {
       }
       ctx.fillStyle = pr.color;
       ctx.beginPath();
-      ctx.arc(pr.x, pr.y, pr.isHellstorm ? 4.5 : 4, 0, Math.PI * 2);
+      ctx.arc(pr.x, pr.y, pr.isHellstorm ? 4.8 : 4, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Floating damage numbers
+    // 17. Classic DarkOrbit 2D Explosions, Shockwaves & Sparks/Smoke
+    for (let i = this.fx2dExplosions.length - 1; i >= 0; i--) {
+      const ex = this.fx2dExplosions[i];
+      ex.life -= dt;
+      if (ex.life <= 0) { this.fx2dExplosions.splice(i, 1); continue; }
+      const t = 1 - ex.life / ex.maxLife;
+      const rad = ex.r + (ex.maxR - ex.r) * Math.pow(t, 0.55);
+      const eg = ctx.createRadialGradient(ex.x, ex.y, rad * 0.1, ex.x, ex.y, rad);
+      eg.addColorStop(0, `rgba(255, 251, 235, ${(1 - t) * 0.95})`);
+      eg.addColorStop(0.4, `rgba(251, 146, 60, ${(1 - t) * 0.78})`);
+      eg.addColorStop(0.78, `rgba(239, 68, 68, ${(1 - t) * 0.42})`);
+      eg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(ex.x, ex.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = this.fx2dRings.length - 1; i >= 0; i--) {
+      const rg = this.fx2dRings[i];
+      rg.life -= dt;
+      if (rg.life <= 0) { this.fx2dRings.splice(i, 1); continue; }
+      const t = 1 - rg.life / rg.maxLife;
+      const rad = rg.r + (rg.maxR - rg.r) * t;
+      ctx.globalAlpha = Math.max(0, 1 - t);
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = Math.max(1.2, rg.width * (1 - t * 0.6));
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    for (let i = this.fx2dParticles.length - 1; i >= 0; i--) {
+      const pt = this.fx2dParticles[i];
+      pt.life -= dt;
+      if (pt.life <= 0) { this.fx2dParticles.splice(i, 1); continue; }
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.96;
+      pt.vy *= 0.96;
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 18. Floating damage numbers
     ctx.font = '700 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
     for (let i = this.dmgNums.length - 1; i >= 0; i--) {
@@ -1643,6 +1850,20 @@ export class SpaceRenderer {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+
+    // 19. Screen-Space 2D Shield Hit Flash & Low-HP / Radiation Warning Vignette
+    if (this.shieldFlash > 0) {
+      this.shieldFlash = Math.max(0, this.shieldFlash - dt);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${this.shieldFlash * 1.4})`;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, w, h);
+    }
+    if (state.inRadiation || (state.player?.alive && state.player.hp < (state.playerMaxHpHint || 4000) * 0.28)) {
+      const pulse = 0.22 + Math.sin(performance.now() * 0.008) * 0.14;
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse})`;
+      ctx.lineWidth = 16;
+      ctx.strokeRect(0, 0, w, h);
+    }
   }
 
   _updateTrailsAndSparks(state, dt, spawn3DParticles) {
