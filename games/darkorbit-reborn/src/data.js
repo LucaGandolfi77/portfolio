@@ -134,6 +134,9 @@ export const REDEEM_CODES = {
 export const RIVAL_CALLSIGNS = [
   'ShadowViper', 'KronosX', 'NovaStrike', 'AegisPrime', 'Valkyrie', 'ZeroCool',
   'HyperionAce', 'OrionFury', 'SolarFlare', 'VegaGhost', 'CobaltWolf', 'RiftWalker',
+  'DarkReaper', 'StarLord99', 'Kestrel', 'PhantomX', 'VoidHunter', 'ApexPredator',
+  'CyberHawk', 'NebulaKing', 'RedComet', 'FrostBite', 'Helios', 'Spectre07',
+  'VortexPro', 'IronClad', 'NightBlade', 'PulseRider',
 ];
 
 export const ALIENS = {

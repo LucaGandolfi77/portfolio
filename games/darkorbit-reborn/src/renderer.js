@@ -471,11 +471,23 @@ export class SpaceRenderer {
       this._syncEntity('player_shield_vfx', 'instant_shield', p.x, p.y, 0, 0, 1.15, dt, 1.4);
     }
 
-    // Rival & Allied AI Pilots
+    // Rival & Allied AI Pilots (with unique skins, cloak shimmer & PRO drone formations!)
     for (const pl of state.pilots) {
+      if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;
       activeIds.add(pl.id);
+      const skin = SHIP_SKINS[pl.skinId] || SHIP_SKINS.default;
       const facColor = FACTIONS[pl.faction]?.color || '#e2e8f0';
-      this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank, 1.0, dt, pl.cfg === 2 ? 1.8 : 1.0, null, facColor);
+      const rec = this._syncEntity(pl.id, pl.model, pl.x, pl.y, pl.angle, pl.bank, 1.0, dt, pl.cfg === 2 ? 1.8 : 1.0, skin.primary, skin.accent || facColor);
+      rec.group.visible = pl.cloakTimer <= 0 || Math.floor(timeNow * 10) % 2 === 0;
+      if (pl.isPro && pl.drones > 0 && state.pilots.length <= 24) {
+        const dCount = Math.min(3, pl.drones);
+        for (let i = 0; i < dCount; i++) {
+          const did = `${pl.id}_dr_${i}`;
+          activeIds.add(did);
+          const { dx, dy } = this._droneOffset(pl.formation || 'arrow', i, dCount, state.droneAngle, pl.angle);
+          this._syncEntity(did, 'drone_iris', pl.x + dx * 0.85, pl.y + dy * 0.85, pl.angle, 0, 0.72, dt, 1.0, facColor, facColor);
+        }
+      }
       if (pl.invulnTimer > 0) {
         const shId = `${pl.id}_shield_vfx`;
         activeIds.add(shId);
@@ -797,6 +809,7 @@ export class SpaceRenderer {
       drawUnitHud(a, a.name, '#cbd5e1');
     }
     for (const pl of state.pilots) {
+      if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;
       const col = pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c');
       drawUnitHud(pl, pl.callsign, col);
     }
@@ -1460,8 +1473,24 @@ export class SpaceRenderer {
     }
 
     for (const pl of state.pilots) {
+      if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;
+      const skin = SHIP_SKINS[pl.skinId] || SHIP_SKINS.default;
       const col = FACTIONS[pl.faction]?.color || '#fb923c';
-      drawDetailed2DShip(pl.x, pl.y, pl.angle, 15, '#1e293b', col, pl.shipId || 'piranha', pl.cfg === 2);
+      const bodyCol = skin.primary || '#1e293b';
+      const trimCol = skin.accent || col;
+      if (pl.cloakTimer > 0) ctx.globalAlpha = 0.4;
+      drawDetailed2DShip(pl.x, pl.y, pl.angle, pl.isPro ? 16 : 14, bodyCol, trimCol, pl.shipId || 'piranha', pl.cfg === 2 || pl.afterburnerTimer > 0);
+      ctx.globalAlpha = 1;
+      if (pl.isPro && pl.drones > 0) {
+        const dCount = Math.min(3, pl.drones);
+        for (let i = 0; i < dCount; i++) {
+          const { dx, dy } = this._droneOffset(pl.formation || 'arrow', i, dCount, state.droneAngle, pl.angle);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(pl.x + dx * 0.85, pl.y + dy * 0.85, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       if (pl.invulnTimer > 0) {
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 2;
@@ -1469,7 +1498,7 @@ export class SpaceRenderer {
         ctx.arc(pl.x, pl.y, 22, 0, Math.PI * 2);
         ctx.stroke();
       }
-      drawBars(pl, pl.callsign, pl.faction === state.faction ? '#4ade80' : '#fb923c');
+      drawBars(pl, pl.callsign, pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c'));
     }
 
     // Player detailed 2D ship + drones + P.E.T. + Pilot Nameplate underneath

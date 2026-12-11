@@ -620,3 +620,47 @@ test('HST-2 Hellstorm 5-Salvo, Aegis Repair Pod, Spearhead JAMX, Magnetic Tracto
   assert.equal(e.state.tractorBeams.length, 1, 'Tractor beam engages on nearby box');
   assert.ok(e.state.boxes[0].x < e.state.player.x + 110, 'Tractor beam pulls box toward ship');
 });
+
+test('Diverse AI pilots: 50% PRO split, unique ships/ammo/skills, SAB-50 drain & Allied Aegis healing', () => {
+  let seed = 1;
+  const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const e = new GameEngine(rng);
+  e.createPilot('Commander', 'mmo');
+
+  // Map spawns 6 unique pilots: 3 PRO (50%) + 3 Regular (50%)
+  e.buildMapEntities('1-2');
+  assert.equal(e.state.pilots.length, 6);
+  const proCount = e.state.pilots.filter((pl) => pl.isPro).length;
+  assert.equal(proCount, 3, 'Half of all sector pilots are PRO players (3/6)');
+  const uniqueNames = new Set(e.state.pilots.map((pl) => pl.baseName));
+  assert.equal(uniqueNames.size, 6, 'Every pilot on the map is a different unique player');
+
+  // Jackpot 90-ship arena also has ~50% PRO players
+  e.startJackpot();
+  const jpPros = e.state.pilots.filter((pl) => pl.isPro).length;
+  assert.ok(jpPros >= 44 && jpPros <= 46, `Half of Jackpot pilots are PRO (${jpPros}/89)`);
+
+  // PRO pilot switches to SAB-50 when shield is low and enemy has shields + switches formation to turtle/diamond
+  e.buildMapEntities('1-2');
+  e.state.pilots = [];
+  e.state.aliens = [];
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
+  e.state.player.shield = 2000;
+  const proEnemy = e.spawnRivalPilot('eic', 'hunter', 1420, 1200, true);
+  proEnemy.shield = 100;
+  proEnemy.rsbCd = 10;
+  proEnemy.fireCd = 0;
+  e.step(0.1, {});
+  assert.equal(proEnemy.activeAmmo, 'sab50', 'PRO switches to SAB-50 to leech shields when low');
+  assert.ok(proEnemy.formation === 'diamond' || proEnemy.formation === 'turtle', 'PRO switches to defensive drone formation');
+
+  // Allied Aegis heals injured player automatically!
+  e.state.pilots = [];
+  e.state.player.hp = 1000;
+  const aegisAlly = e.spawnRivalPilot('mmo', 'defender', 1320, 1200, true);
+  aegisAlly.shipId = 'aegis';
+  aegisAlly.abilityCd = 0;
+  e.step(0.1, {});
+  assert.ok(e.state.player.hp > 1000, 'Allied Aegis automatically heals injured player');
+});

@@ -188,7 +188,7 @@ function updateHUD() {
           : tgt.id === 'lev_head'
             ? 'LEVIATHAN'
             : tgt.isPilot
-              ? (tgt.faction === s.faction ? 'ALLY' : 'HOSTILE')
+              ? `${tgt.isPro ? '★ PRO · ' : ''}${(tgt.shipId || '').toUpperCase()} · ${(tgt.activeAmmo || 'MCB25').toUpperCase()}`
               : 'ALIEN';
     el('tgtHpBar').style.width = `${Math.max(0, Math.min(100, (tgt.hp / Math.max(1, tgt.maxHp)) * 100))}%`;
     el('tgtHpVal').textContent = formatCompact(tgt.hp);

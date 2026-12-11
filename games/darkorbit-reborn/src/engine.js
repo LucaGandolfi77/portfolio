@@ -535,29 +535,31 @@ export class GameEngine {
   _populateMapPilots(m) {
     const factions = ['mmo', 'eic', 'vru'];
     if (m.faction) {
-      // Home map: 3 defenders of home faction + 2 hostile raiders from other companies
+      // Home map: 3 defenders of home faction + 3 hostile raiders from other companies (50% PRO, 50% Regular)
       for (let i = 0; i < 3; i++) {
-        this.spawnRivalPilot(m.faction, 'defender');
+        this.spawnRivalPilot(m.faction, 'defender', undefined, undefined, i % 2 === 0);
       }
       const rivals = factions.filter((f) => f !== m.faction);
-      for (const rf of rivals) {
-        this.spawnRivalPilot(rf, 'hunter');
+      for (let i = 0; i < 3; i++) {
+        this.spawnRivalPilot(rivals[i % rivals.length], 'hunter', undefined, undefined, i % 2 === 1);
       }
     } else {
-      // Neutral/PvP maps (1-2, 4-4, ???): 5 pilots across all 3 companies
-      for (let i = 0; i < 5; i++) {
+      // Neutral/PvP maps: 6 unique pilots across all 3 companies (exact 3 PRO + 3 Regular)
+      for (let i = 0; i < 6; i++) {
         const fac = factions[i % 3];
-        this.spawnRivalPilot(fac, i % 2 === 0 ? 'hunter' : 'farmer');
+        this.spawnRivalPilot(fac, i % 2 === 0 ? 'hunter' : 'farmer', undefined, undefined, i % 2 === 0);
       }
     }
-    // Promote one hostile rival pilot to a High-Value Ace Bounty Commander
-    const hostile = this.state.pilots.find((pl) => pl.faction !== this.state.faction);
+    // Promote one hostile PRO rival pilot to a High-Value Ace Bounty Commander
+    const hostile = this.state.pilots.find((pl) => pl.faction !== this.state.faction && pl.isPro)
+      || this.state.pilots.find((pl) => pl.faction !== this.state.faction);
     if (hostile) {
       hostile.isAceBounty = true;
-      hostile.callsign = `☠ [ACE] ${hostile.callsign.split(' ').pop()}`;
-      hostile.hp = Math.round(hostile.hp * 1.65);
+      hostile.isPro = true;
+      hostile.callsign = `☠ [ACE·PRO] ${hostile.baseName || hostile.callsign.split(' ').pop()}`;
+      hostile.hp = Math.round(hostile.hp * 1.55);
       hostile.maxHp = hostile.hp;
-      hostile.shield = Math.round(hostile.shield * 1.65);
+      hostile.shield = Math.round(hostile.shield * 1.55);
       hostile.maxShield = hostile.shield;
       hostile.credits = 75000;
       hostile.uridium = 750;
@@ -566,56 +568,93 @@ export class GameEngine {
     }
   }
 
-  spawnRivalPilot(faction, role = 'hunter', x, y) {
+  spawnRivalPilot(faction, role = 'hunter', x, y, forcePro = null) {
     const bounds = this.getMapBounds();
-    const shipPool = role === 'hunter' ? ['piranha', 'vengeance', 'hecate', 'goliath'] : ['liberator', 'piranha', 'bigboy'];
+    const isPro = forcePro !== null ? !!forcePro : (this.nextId % 2 === 0);
+    const proShips = ['vengeance', 'spearhead', 'hecate', 'goliath', 'aegis', 'citadel'];
+    const regShips = ['phoenix', 'liberator', 'piranha', 'bigboy', 'vengeance', 'hecate'];
+    const shipPool = isPro ? proShips : regShips;
     const shipId = shipPool[Math.floor(this.rng() * shipPool.length)];
     const ship = SHIPS.find((x) => x.id === shipId) || SHIPS[2];
-    const callsign = RIVAL_CALLSIGNS[Math.floor(this.rng() * RIVAL_CALLSIGNS.length)];
-    const aiTag = AI_ROLES[Math.floor(this.rng() * AI_ROLES.length)];
+
+    const usedNames = new Set((this.state?.pilots || []).map((p) => p.baseName));
+    const availNames = RIVAL_CALLSIGNS.filter((n) => !usedNames.has(n));
+    const namePool = availNames.length ? availNames : RIVAL_CALLSIGNS;
+    const baseName = namePool[Math.floor(this.rng() * namePool.length)];
+    const aiTag = isPro ? 'PRO' : AI_ROLES[Math.floor(this.rng() * AI_ROLES.length)];
+
+    const skinPool = isPro ? ['enforcer', 'bastion', 'venom', 'lightning'] : ['default', 'enforcer', 'bastion'];
+    const skinId = skinPool[Math.floor(this.rng() * skinPool.length)];
+    const primaryAmmo = isPro
+      ? (this.rng() < 0.65 ? 'ucb100' : 'mcb50')
+      : (['lcb10', 'mcb25', 'mcb50'][Math.floor(this.rng() * 3)]);
+    const formation = isPro
+      ? (['arrow', 'moth', 'diamond', 'turtle'][Math.floor(this.rng() * 4)])
+      : (this.rng() < 0.5 ? 'standard' : 'arrow');
+    const drones = isPro ? (3 + Math.floor(this.rng() * 2)) : Math.floor(this.rng() * 3);
+
     const sx = x ?? (300 + this.rng() * (bounds.width - 600));
     const sy = y ?? (300 + this.rng() * (bounds.height - 600));
+    const hpScale = isPro ? 0.68 : 0.42;
+    const shdScale = isPro ? 0.44 : 0.24;
     const pilot = {
       id: `plt_${this.nextId++}`,
       isPilot: true,
+      isPro,
       aiTag,
-      callsign: `[${faction.toUpperCase()}·${aiTag}] ${callsign}`,
+      baseName,
+      callsign: isPro ? `★ [${faction.toUpperCase()}·PRO] ${baseName}` : `[${faction.toUpperCase()}·${aiTag}] ${baseName}`,
       faction,
       role,
       shipId: ship.id,
       model: ship.model,
+      skinId,
+      primaryAmmo,
+      activeAmmo: primaryAmmo,
+      hasSab: isPro || this.rng() < 0.35,
+      hasRsb: isPro,
+      hasHellstorm: isPro || this.rng() < 0.35,
+      drones,
+      formation,
+      beamScale: isPro ? 2.15 : 1.15,
+      skillName: ship.activeName || 'Shield Surge',
       x: sx,
       y: sy,
       vx: 0,
       vy: 0,
       angle: this.rng() * Math.PI * 2,
       bank: 0,
-      hp: Math.round(ship.hp * (aiTag === 'TANK' ? 0.6 : 0.45)),
-      maxHp: Math.round(ship.hp * (aiTag === 'TANK' ? 0.6 : 0.45)),
-      shield: Math.round(ship.hp * 0.28),
-      maxShield: Math.round(ship.hp * 0.28),
-      speed: ship.speed * (aiTag === 'HUNTER' ? 0.98 : 0.9),
-      dmg: 140 + ship.laserSlots * 35 + (aiTag === 'ACE' ? 60 : 0),
+      hp: Math.round(ship.hp * hpScale),
+      maxHp: Math.round(ship.hp * hpScale),
+      shield: Math.round(ship.hp * shdScale),
+      maxShield: Math.round(ship.hp * shdScale),
+      speed: ship.speed * (isPro ? 1.04 : 0.88),
+      dmg: Math.round((125 + ship.laserSlots * 36 + drones * 18) * (isPro ? 1.28 : 0.92)),
       size: 28,
       cfg: 1,
       fireCd: 0.4,
       rocketCd: 2 + this.rng() * 3,
-      rsbCd: 4 + this.rng() * 3,
-      invulnCd: 12,
-      empCd: 16,
-      mineCd: 14,
-      bombCd: 18,
+      hellstormCd: 5 + this.rng() * 4,
+      rsbCd: 2 + this.rng() * 2,
+      invulnCd: isPro ? 10 : 18,
+      empCd: isPro ? 12 : 24,
+      mineCd: isPro ? 11 : 20,
+      bombCd: isPro ? 14 : 24,
+      cloakCd: isPro ? 14 : 99,
+      abilityCd: isPro ? 4 + this.rng() * 4 : 12 + this.rng() * 6,
+      afterburnerTimer: 0,
+      fortifyTimer: 0,
       invulnTimer: 0,
       empStunTimer: 0,
       slowTimer: 0,
       cloakTimer: 0,
       inCombatTimer: 0,
       orbitDir: this.rng() < 0.5 ? 1 : -1,
-      orbitSwapCd: 3 + this.rng() * 4,
-      credits: 12000 + ship.laserSlots * 4000,
-      uridium: 60 + ship.laserSlots * 25,
-      xp: 1200 + ship.laserSlots * 500,
-      honor: 350 + ship.laserSlots * 120,
+      orbitSwapCd: (isPro ? 1.8 : 3.2) + this.rng() * 2.5,
+      credits: (isPro ? 24000 : 11000) + ship.laserSlots * 4000,
+      uridium: (isPro ? 140 : 55) + ship.laserSlots * 25,
+      xp: (isPro ? 2600 : 1100) + ship.laserSlots * 500,
+      honor: (isPro ? 700 : 300) + ship.laserSlots * 120,
     };
     this.state.pilots.push(pilot);
     return pilot;
@@ -1609,7 +1648,8 @@ export class GameEngine {
           fac,
           i % 2 === 0 ? 'hunter' : 'farmer',
           clamp(base.x + Math.cos(ang) * rad, 200, bounds.width - 200),
-          clamp(base.y + Math.sin(ang) * rad, 200, bounds.height - 200)
+          clamp(base.y + Math.sin(ang) * rad, 200, bounds.height - 200),
+          i % 2 === 0
         );
       }
     }
@@ -2498,6 +2538,7 @@ export class GameEngine {
       this.emit('dmgNum', { x: rival.x, y: rival.y, amount: 0, color: '#38bdf8' });
       return;
     }
+    if (rival.fortifyTimer > 0) rawDmg = Math.round(rawDmg * 0.5);
     let rem = rawDmg;
     if (rival.shield > 0) {
       const absorbRatio = clamp(0.75 - bypass, 0.25, 0.75);
@@ -2759,11 +2800,16 @@ export class GameEngine {
       if (!s.pilots.includes(pl)) continue;
       pl.fireCd = Math.max(0, pl.fireCd - dt);
       pl.rocketCd = Math.max(0, pl.rocketCd - dt);
+      pl.hellstormCd = Math.max(0, (pl.hellstormCd || 0) - dt);
       pl.rsbCd = Math.max(0, (pl.rsbCd || 0) - dt);
       pl.invulnCd = Math.max(0, pl.invulnCd - dt);
       pl.empCd = Math.max(0, (pl.empCd || 0) - dt);
       pl.mineCd = Math.max(0, (pl.mineCd || 0) - dt);
       pl.bombCd = Math.max(0, pl.bombCd - dt);
+      pl.cloakCd = Math.max(0, (pl.cloakCd || 0) - dt);
+      pl.abilityCd = Math.max(0, (pl.abilityCd || 0) - dt);
+      pl.afterburnerTimer = Math.max(0, (pl.afterburnerTimer || 0) - dt);
+      pl.fortifyTimer = Math.max(0, (pl.fortifyTimer || 0) - dt);
       pl.invulnTimer = Math.max(0, pl.invulnTimer - dt);
       pl.empStunTimer = Math.max(0, (pl.empStunTimer || 0) - dt);
       pl.slowTimer = Math.max(0, (pl.slowTimer || 0) - dt);
@@ -2771,48 +2817,86 @@ export class GameEngine {
       pl.inCombatTimer = Math.max(0, pl.inCombatTimer - dt);
       pl.orbitSwapCd -= dt;
       if (pl.orbitSwapCd <= 0) {
-        pl.orbitSwapCd = 2.5 + this.rng() * 3.5;
+        pl.orbitSwapCd = (pl.isPro ? 1.8 : 3.2) + this.rng() * 2.4;
         pl.orbitDir *= -1;
       }
 
-      if (pl.inCombatTimer <= 0 && pl.shield < pl.maxShield) {
-        pl.shield = Math.min(pl.maxShield, pl.shield + 45 * dt);
+      // Shield regen (boosted by Diamond formation for PRO pilots!) + cloaked self-repair
+      const formDef = DRONE_FORMATIONS[pl.formation] || DRONE_FORMATIONS.standard;
+      if ((pl.inCombatTimer <= 0 || formDef.shdRegen > 0) && pl.shield < pl.maxShield) {
+        const reg = (pl.inCombatTimer <= 0 ? 55 : 0) + (formDef.shdRegen || 0);
+        pl.shield = Math.min(pl.maxShield, pl.shield + reg * dt);
+      }
+      if (pl.cloakTimer > 0 && pl.hp < pl.maxHp) {
+        pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.08 * dt);
       }
 
-      // Smart defensive Instant Shield under 45% HP
-      if (pl.hp < pl.maxHp * 0.45 && pl.invulnCd <= 0) {
-        pl.invulnCd = 22;
+      // PRO dynamic drone formation switching (Turtle/Diamond defensively, Moth/Arrow offensively)
+      if (pl.isPro) {
+        if (pl.hp < pl.maxHp * 0.50 || pl.shield < pl.maxShield * 0.30) {
+          pl.formation = pl.shield < pl.maxShield * 0.25 ? 'diamond' : 'turtle';
+        } else {
+          pl.formation = pl.shipId === 'goliath' || pl.shipId === 'vengeance' ? 'moth' : 'arrow';
+        }
+      }
+
+      // Smart defensive Instant Shield (PROs react earlier & tighter)
+      if (pl.hp < pl.maxHp * (pl.isPro ? 0.50 : 0.38) && pl.invulnCd <= 0) {
+        pl.invulnCd = pl.isPro ? 18 : 26;
         pl.invulnTimer = 3.5;
         this.emit('instantShield', { x: pl.x, y: pl.y, targetId: pl.id, dur: 3.5 });
       }
-      // Smart defensive EMP-01 under 35% HP (breaks player's target lock!)
-      if (pl.hp < pl.maxHp * 0.35 && pl.empCd <= 0 && dist(pl.x, pl.y, p.x, p.y) < 380) {
-        pl.empCd = 26;
+      // Smart defensive EMP-01 (PROs break player/enemy locks aggressively!)
+      if (pl.hp < pl.maxHp * (pl.isPro ? 0.42 : 0.30) && pl.empCd <= 0 && dist(pl.x, pl.y, p.x, p.y) < 380) {
+        pl.empCd = pl.isPro ? 20 : 28;
         this.emit('empPulse', { x: pl.x, y: pl.y, radius: 380 });
-        if (s.targetId === pl.id) {
+        if (s.targetId === pl.id && (isFfa || pl.faction !== s.faction)) {
           s.targetId = null;
           s.autoFire = false;
-          s.empLockTimer = 2.5;
+          s.empLockTimer = 2.0;
           this.toast(`${pl.callsign} used EMP-01! Lock lost`);
         }
       }
-      // Drop slowing mine while fleeing under 30% HP
-      if (pl.hp < pl.maxHp * 0.30 && pl.mineCd <= 0 && dist(pl.x, pl.y, p.x, p.y) < 320) {
+      // PRO tactical Cloak escape & self-repair at low HP
+      if (pl.isPro && !isJackpot && pl.hp < pl.maxHp * 0.25 && pl.cloakCd <= 0) {
+        pl.cloakCd = 24;
+        pl.cloakTimer = 5.0;
+      }
+      // Drop slowing mine when fleeing
+      if (pl.hp < pl.maxHp * 0.32 && pl.mineCd <= 0 && dist(pl.x, pl.y, p.x, p.y) < 320 && (isFfa || pl.faction !== s.faction)) {
         pl.mineCd = 16;
         this.dropMine('slm01', pl.faction, pl.x, pl.y, false);
       }
-      pl.cfg = pl.hp < pl.maxHp * 0.25 ? 2 : 1;
-      const moveSpd = pl.speed * (pl.cfg === 2 ? 1.28 : 1.0) * (pl.slowTimer > 0 ? 0.5 : 1.0);
+
+      // Allied Aegis ships actively heal injured teammates AND the player!
+      if (pl.shipId === 'aegis' && pl.abilityCd <= 0 && !isFfa) {
+        const playerNeedsHeal = pl.faction === s.faction && p.alive && p.hp < (s.playerMaxHpHint || 4000) * 0.78 && dist(pl.x, pl.y, p.x, p.y) < 380;
+        const allyNeedsHeal = s.pilots.find((o) => o.id !== pl.id && o.faction === pl.faction && o.hp < o.maxHp * 0.72 && dist(pl.x, pl.y, o.x, o.y) < 380);
+        if (playerNeedsHeal) {
+          pl.abilityCd = pl.isPro ? 12 : 18;
+          const st = this.getComputedStats();
+          p.hp = Math.min(st.maxHp, p.hp + Math.round(st.maxHp * 0.14));
+          p.shield = Math.min(st.maxShield, p.shield + Math.round(st.maxShield * 0.14));
+          s.lasers.push({ x0: pl.x, y0: pl.y, x1: p.x, y1: p.y, color: '#4ade80', life: 0.35, scale: 2.2 });
+          this.toast(`💚 ${pl.callsign} healed your ship!`);
+        } else if (allyNeedsHeal) {
+          pl.abilityCd = pl.isPro ? 12 : 18;
+          allyNeedsHeal.hp = Math.min(allyNeedsHeal.maxHp, allyNeedsHeal.hp + Math.round(allyNeedsHeal.maxHp * 0.18));
+          allyNeedsHeal.shield = Math.min(allyNeedsHeal.maxShield, allyNeedsHeal.shield + Math.round(allyNeedsHeal.maxShield * 0.18));
+          s.lasers.push({ x0: pl.x, y0: pl.y, x1: allyNeedsHeal.x, y1: allyNeedsHeal.y, color: '#4ade80', life: 0.35, scale: 2.0 });
+        }
+      }
 
       // Find best hostile target (enemy AI pilots or player)
       let bestTarget = null;
       let bestScore = Infinity;
-      const searchRange = isJackpot ? 9999 : 650;
+      const searchRange = isJackpot ? 9999 : (pl.isPro ? 780 : 580);
+      const isAlly = !isFfa && pl.faction === s.faction;
 
-      if (p.alive && !playerSafe && p.cloakTimer <= 0 && (isFfa || pl.faction !== s.faction)) {
+      if (p.alive && !playerSafe && p.cloakTimer <= 0 && !isAlly) {
         const dp = dist(pl.x, pl.y, p.x, p.y);
         if (dp < searchRange || (s.wanted >= 2 && dp < 950)) {
-          bestTarget = { isPlayer: true, x: p.x, y: p.y, hp: p.hp, d: dp };
+          bestTarget = { isPlayer: true, x: p.x, y: p.y, hp: p.hp, shield: p.shield, d: dp };
           bestScore = dp * (0.7 + (p.hp / 10000) * 0.3);
         }
       }
@@ -2821,24 +2905,64 @@ export class GameEngine {
       for (const other of s.pilots) {
         if (other.id === pl.id) continue;
         if (!isFfa && other.faction === pl.faction) continue;
+        if (other.cloakTimer > 0) continue;
         if (this.isInPeaceZone(other.x, other.y, other.faction, m)) continue;
         const doDist = dist(pl.x, pl.y, other.x, other.y);
         if (doDist < 320) nearbyEnemies++;
         if (doDist < searchRange) {
           let score = doDist * (0.75 + (other.hp / other.maxHp) * 0.35);
           if (factionFocus[pl.faction] === other.id) score *= 0.65;
+          // Allied pilots focus-fire the player's locked enemy target!
+          if (isAlly && s.targetId === other.id) score *= 0.4;
           if (score < bestScore) {
             bestScore = score;
-            bestTarget = { isPlayer: false, ref: other, x: other.x, y: other.y, hp: other.hp, d: doDist };
+            bestTarget = { isPlayer: false, ref: other, x: other.x, y: other.y, hp: other.hp, shield: other.shield, d: doDist };
           }
+        }
+      }
+
+      // Dynamic Config 1 (Fight) vs Config 2 (Chase / Kite / Escape)
+      pl.cfg = (pl.hp < pl.maxHp * 0.30 || pl.cloakTimer > 0 || (pl.isPro && bestTarget && bestTarget.d > 290)) ? 2 : 1;
+      const moveSpd = pl.speed
+        * (pl.cfg === 2 ? 1.28 : 1.0)
+        * (formDef.spdMult || 1.0)
+        * (pl.afterburnerTimer > 0 ? 1.45 : 1.0)
+        * (pl.slowTimer > 0 ? 0.5 : 1.0);
+
+      // Ship-specific Active Special Skills!
+      if (pl.abilityCd <= 0 && bestTarget && bestTarget.d < 420) {
+        if (pl.shipId === 'vengeance' || pl.shipId === 'piranha') {
+          pl.abilityCd = pl.isPro ? 18 : 26;
+          pl.afterburnerTimer = 4.5;
+        } else if ((pl.shipId === 'citadel' || pl.shipId === 'bigboy') && pl.hp < pl.maxHp * 0.72) {
+          pl.abilityCd = pl.isPro ? 20 : 28;
+          pl.fortifyTimer = 5.0;
+          pl.shield = Math.min(pl.maxShield, pl.shield + Math.round(pl.maxShield * 0.30));
+          this.emit('instantShield', { x: pl.x, y: pl.y, targetId: pl.id, dur: 2.0 });
+        } else if (pl.shipId === 'spearhead' && bestTarget.d < 380) {
+          pl.abilityCd = pl.isPro ? 18 : 26;
+          this.emit('empPulse', { x: pl.x, y: pl.y, radius: 360 });
+          if (bestTarget.ref) {
+            bestTarget.ref.cloakTimer = 0;
+            bestTarget.ref.invulnTimer = 0;
+            bestTarget.ref.empStunTimer = 3.0;
+          } else if (bestTarget.isPlayer) {
+            p.cloakTimer = 0;
+          }
+        } else if ((pl.shipId === 'goliath' || pl.shipId === 'hecate') && bestTarget.d < 350 && !this.isInPeaceZone(pl.x, pl.y, pl.faction, m)) {
+          pl.abilityCd = pl.isPro ? 18 : 26;
+          const burst = Math.round(pl.dmg * 2.4);
+          s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: '#facc15', life: 0.25, scale: 2.8 });
+          if (bestTarget.isPlayer) this.damagePlayer(burst);
+          else if (bestTarget.ref) this._damageAiVsAi(bestTarget.ref, burst, pl);
         }
       }
 
       // Smartbomb (20% remaining HP) when surrounded by >= 2 enemies!
       if (nearbyEnemies >= 2 && pl.bombCd <= 0) {
-        pl.bombCd = 24;
+        pl.bombCd = pl.isPro ? 20 : 28;
         this.emit('smartbomb', { x: pl.x, y: pl.y, radius: 320 });
-        if (p.alive && !playerSafe && (isFfa || pl.faction !== s.faction) && dist(pl.x, pl.y, p.x, p.y) <= 320) {
+        if (p.alive && !playerSafe && !isAlly && dist(pl.x, pl.y, p.x, p.y) <= 320) {
           this.damagePlayer(Math.max(1, Math.round(p.hp * 0.20)));
         }
         for (const other of [...s.pilots]) {
@@ -2850,55 +2974,99 @@ export class GameEngine {
 
       if (bestTarget) {
         const angTo = Math.atan2(bestTarget.y - pl.y, bestTarget.x - pl.x);
-        if (pl.hp < pl.maxHp * 0.20 && !isJackpot) {
-          pl.angle = angTo + Math.PI;
-          pl.x += Math.cos(pl.angle) * moveSpd * dt;
-          pl.y += Math.sin(pl.angle) * moveSpd * dt;
-        } else if (bestTarget.d > 240) {
+        const idealDist = pl.isPro ? 265 : 220;
+        if ((pl.hp < pl.maxHp * 0.24 || pl.cloakTimer > 0) && !isJackpot) {
+          const fleeAng = angTo + Math.PI;
+          pl.angle = fleeAng;
+          pl.x += Math.cos(fleeAng) * moveSpd * dt;
+          pl.y += Math.sin(fleeAng) * moveSpd * dt;
+        } else if (bestTarget.d > idealDist + 35) {
           pl.angle = angTo;
-          pl.x += Math.cos(pl.angle) * moveSpd * dt;
-          pl.y += Math.sin(pl.angle) * moveSpd * dt;
+          pl.x += Math.cos(angTo) * moveSpd * dt;
+          pl.y += Math.sin(angTo) * moveSpd * dt;
+        } else if (pl.isPro && bestTarget.d < idealDist - 55) {
+          // PRO kiting: strafe-back away to keep optimal laser spacing!
+          const kiteAng = angTo + Math.PI * 0.72 * pl.orbitDir;
+          pl.x += Math.cos(kiteAng) * moveSpd * 0.92 * dt;
+          pl.y += Math.sin(kiteAng) * moveSpd * 0.92 * dt;
+          pl.angle = angTo; // keep nose pointed at target!
         } else {
           const orbitAng = angTo + (Math.PI / 2) * pl.orbitDir;
-          pl.angle = orbitAng;
           pl.x += Math.cos(orbitAng) * moveSpd * 0.88 * dt;
           pl.y += Math.sin(orbitAng) * moveSpd * 0.88 * dt;
+          pl.angle = angTo; // face target while orbiting!
         }
 
-        if (bestTarget.d <= 340 && pl.fireCd <= 0 && (pl.empStunTimer || 0) <= 0 && !this.isInPeaceZone(pl.x, pl.y, pl.faction, m)) {
-          pl.fireCd = 0.78;
+        const fireRange = pl.isPro ? 360 : 325;
+        if (bestTarget.d <= fireRange && pl.fireCd <= 0 && pl.cloakTimer <= 0 && (pl.empStunTimer || 0) <= 0 && !this.isInPeaceZone(pl.x, pl.y, pl.faction, m)) {
+          pl.fireCd = pl.isPro ? 0.65 : 0.88;
           pl.inCombatTimer = 4.0;
-          let shotDmg = pl.dmg;
-          let laserColor = isFfa ? '#facc15' : FACTIONS[pl.faction].color;
-          if ((pl.rsbCd || 0) <= 0) {
-            pl.rsbCd = 6.5;
-            shotDmg = Math.round(shotDmg * 1.9);
-            laserColor = '#fb7185';
+
+          // Choose ammo dynamically based on player skill & tactical state!
+          let ammoId = pl.primaryAmmo || 'mcb25';
+          if (pl.hasRsb && (pl.rsbCd || 0) <= 0) {
+            ammoId = 'rsb75';
+            pl.rsbCd = 3.2;
+          } else if (pl.hasSab && pl.shield < pl.maxShield * 0.42 && (bestTarget.shield || 0) > 200) {
+            ammoId = 'sab50';
           }
-          s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: laserColor, life: 0.14 });
+          pl.activeAmmo = ammoId;
+          const ammoDef = AMMO.find((a) => a.id === ammoId) || AMMO[1];
+          const ammoMult = ammoId === 'rsb75' ? 2.15 : ammoId === 'ucb100' ? 1.35 : ammoId === 'mcb50' ? 1.15 : ammoId === 'sab50' ? 0.95 : 0.85;
+          let shotDmg = Math.round(pl.dmg * ammoMult * (formDef.dmgMult || 1.0));
+          const bypass = formDef.bypass || 0;
+
+          // SAB-50 drains shield back to the pilot!
+          if (ammoDef.leech > 0) {
+            const drained = Math.min(bestTarget.shield || 0, Math.round(shotDmg * ammoDef.leech));
+            if (drained > 0) {
+              if (bestTarget.isPlayer) p.shield = Math.max(0, p.shield - drained);
+              else if (bestTarget.ref) bestTarget.ref.shield = Math.max(0, bestTarget.ref.shield - drained);
+              pl.shield = Math.min(pl.maxShield, pl.shield + drained);
+            }
+          }
+
+          // PRO pilots fire twin wingtip laser beams in their actual ammo color!
+          if (pl.isPro) {
+            const px = -Math.sin(pl.angle) * 9;
+            const py = Math.cos(pl.angle) * 9;
+            s.lasers.push({ x0: pl.x + px, y0: pl.y + py, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, life: 0.14, scale: pl.beamScale });
+            s.lasers.push({ x0: pl.x - px, y0: pl.y - py, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, life: 0.14, scale: pl.beamScale });
+          } else {
+            s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: ammoDef.color, life: 0.14, scale: pl.beamScale });
+          }
+
           if (pl.rocketCd <= 0) {
-            pl.rocketCd = 4.5;
-            shotDmg += 220;
+            pl.rocketCd = pl.isPro ? 3.8 : 5.2;
+            shotDmg += pl.isPro ? 360 : 200;
           }
+          if (pl.hasHellstorm && pl.hellstormCd <= 0) {
+            pl.hellstormCd = pl.isPro ? 9.5 : 14;
+            shotDmg += pl.isPro ? 750 : 420;
+          }
+
           if (bestTarget.isPlayer) {
             this.damagePlayer(shotDmg);
           } else if (bestTarget.ref) {
-            this._damageAiVsAi(bestTarget.ref, shotDmg, pl);
+            this._damageAiVsAi(bestTarget.ref, shotDmg, pl, bypass);
           }
         }
       } else {
-        const nearAlien = s.aliens.find((a) => dist(pl.x, pl.y, a.x, a.y) < 300);
+        // Allies help attack player's locked alien/boss, otherwise hunt nearby aliens or contest beacons!
+        const playerAlienTgt = isAlly && s.targetId ? s.aliens.find((a) => a.id === s.targetId && dist(pl.x, pl.y, a.x, a.y) < 620) : null;
+        const nearAlien = playerAlienTgt || s.aliens.find((a) => dist(pl.x, pl.y, a.x, a.y) < 340);
         if (nearAlien) {
           const ang = Math.atan2(nearAlien.y - pl.y, nearAlien.x - pl.x);
           pl.angle = ang;
-          if (dist(pl.x, pl.y, nearAlien.x, nearAlien.y) > 200) {
-            pl.x += Math.cos(ang) * moveSpd * 0.7 * dt;
-            pl.y += Math.sin(ang) * moveSpd * 0.7 * dt;
+          if (dist(pl.x, pl.y, nearAlien.x, nearAlien.y) > 210) {
+            pl.x += Math.cos(ang) * moveSpd * 0.78 * dt;
+            pl.y += Math.sin(ang) * moveSpd * 0.78 * dt;
           }
-          if (pl.fireCd <= 0) {
-            pl.fireCd = 1.0;
-            s.lasers.push({ x0: pl.x, y0: pl.y, x1: nearAlien.x, y1: nearAlien.y, color: FACTIONS[pl.faction].color, life: 0.12 });
-            this.damageAlien(nearAlien, Math.round(pl.dmg * 0.7), 'laser');
+          if (pl.fireCd <= 0 && pl.cloakTimer <= 0) {
+            pl.fireCd = pl.isPro ? 0.72 : 1.0;
+            const ammoDef = AMMO.find((a) => a.id === (pl.primaryAmmo || 'mcb25')) || AMMO[1];
+            s.lasers.push({ x0: pl.x, y0: pl.y, x1: nearAlien.x, y1: nearAlien.y, color: ammoDef.color, life: 0.13, scale: pl.beamScale });
+            this.damageAlien(nearAlien, Math.round(pl.dmg * (pl.isPro ? 0.95 : 0.65)), 'laser');
           }
         } else {
           const targetBeacon = s.beacons?.find((b) => b.owner !== pl.faction);
@@ -2924,13 +3092,15 @@ export class GameEngine {
     }
   }
 
-  _damageAiVsAi(target, rawDmg, attacker) {
+  _damageAiVsAi(target, rawDmg, attacker, bypass = 0) {
     const s = this.state;
     if (target.invulnTimer > 0) return;
+    if (target.fortifyTimer > 0) rawDmg = Math.round(rawDmg * 0.5);
     target.inCombatTimer = 4.0;
     let rem = rawDmg;
     if (target.shield > 0) {
-      const abs = Math.min(target.shield, Math.round(rem * 0.7));
+      const absorbRatio = clamp(0.72 - bypass, 0.25, 0.78);
+      const abs = Math.min(target.shield, Math.round(rem * absorbRatio));
       target.shield -= abs;
       rem -= abs;
     }

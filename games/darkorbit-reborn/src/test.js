@@ -244,6 +244,23 @@ export function runSelfTests() {
     assert(e.buyShip('spearhead') && e.useShipAbility(), 'Spearhead JAMX works');
   });
 
+  check('21. 50% PRO AI players, unique loadouts, SAB-50 & Allied Aegis heal', () => {
+    const e = new GameEngine(() => 0.45);
+    e.createPilot('SquadLead', 'mmo');
+    e.buildMapEntities('1-2');
+    const pros = e.state.pilots.filter((pl) => pl.isPro).length;
+    assert(pros === 3 && e.state.pilots.length === 6, 'Exact 50% PRO split (3/6)');
+    e.state.pilots = [];
+    e.state.player.x = 1200;
+    e.state.player.y = 1200;
+    e.state.player.hp = 1000;
+    const ally = e.spawnRivalPilot('mmo', 'defender', 1320, 1200, true);
+    ally.shipId = 'aegis';
+    ally.abilityCd = 0;
+    e.step(0.1, {});
+    assert(e.state.player.hp > 1000, 'Allied Aegis heals injured player');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };
