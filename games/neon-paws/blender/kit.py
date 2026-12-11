@@ -3,14 +3,14 @@ Every prop is a low-poly mesh with a baked vertical colour gradient (cheap ambie
 travels as glTF extras: kind = solid | knock | interact | pickup | checkpoint | spawn | trigger | light | bounds | door."""
 import math
 import bpy
-from common import mat, box, cyl, sphere, empty, plane, bmesh, make, G, paint_noise, hexrgb
+from common import mat, box, cyl, sphere, empty, plane, bmesh, make, G, paint_noise, hexrgb, vc
 
 BASE = mat('Base', '#ffffff', 0.85, vcol=True)
-NEON = {c: mat('Neon_' + c, '#101010', 0.4, emit=h) for c, h in {'pink': '#ff3fa4', 'cyan': '#34e1ff', 'yellow': '#ffd23f', 'green': '#7cff3a', 'violet': '#a05cff'}.items()}
-PAL = {  # (bottom, top) vertex colours
-    'brick': ('#3a2a4a', '#6a4a7a'), 'concrete': ('#4a4a5e', '#8a8aa0'), 'metal': ('#2e3a48', '#6a7e94'), 'rust': ('#5a2a1a', '#a85a2a'),
-    'wood': ('#4a2e1a', '#9a6a3a'), 'plant': ('#1a4a2a', '#4aa04a'), 'terracotta': ('#6a2a1a', '#d0643a'), 'cushion': ('#a02a6a', '#ff7ac0'),
-    'cloth': ('#2a3a6a', '#5a7ad0'), 'robot': ('#5a4a3a', '#c8a878'), 'dark': ('#14101e', '#2a2440'),
+NEON = {c: mat('Neon_' + c, '#101010', 0.4, emit=h) for c, h in {'pink': '#ff9fc4', 'cyan': '#8fe8ff', 'yellow': '#ffe08a', 'green': '#b4f08a', 'violet': '#c6a8ff'}.items()}
+PAL = {  # (bottom, top) vertex colours: warm, soft, sunlit pastels
+    'brick': ('#b9786f', '#eab3a2'), 'concrete': ('#b9aabf', '#efe3ef'), 'metal': ('#93a4bf', '#d7e3f4'), 'rust': ('#cc805c', '#f6bb90'),
+    'wood': ('#b07a4e', '#eebd8a'), 'plant': ('#5fa65e', '#aee082'), 'terracotta': ('#cc6a44', '#f79b72'), 'cushion': ('#f070a6', '#ffbad6'),
+    'cloth': ('#7890dc', '#b2c6f8'), 'robot': ('#cfa982', '#f6dcb2'), 'dark': ('#75648a', '#a392b8'),
 }
 
 def solid(name, size, center, pal='concrete', extras=None, is_solid=True):
@@ -35,7 +35,7 @@ def bush(name, center, r=0.45):
 def paint(o, pal):
     from common import color_layer
     bm = bmesh.new(); bm.from_mesh(o.data); layer = color_layer(bm)
-    lo, hi = PAL[pal]; cb, ct = hexrgb(lo), hexrgb(hi); zs = [v.co.z for v in bm.verts]; z0, z1 = min(zs), max(zs)
+    lo, hi = PAL[pal]; cb, ct = vc(lo), vc(hi); zs = [v.co.z for v in bm.verts]; z0, z1 = min(zs), max(zs)
     for f in bm.faces:
         for l in f.loops:
             t = 0 if z1 == z0 else (l.vert.co.z - z0) / (z1 - z0); l[layer] = tuple(cb[i] + (ct[i] - cb[i]) * t for i in range(3)) + (1.0,)
@@ -53,7 +53,7 @@ def pipe_v(name, h, center, r=0.08, pal='metal'):
 def G_free(c): return c
 
 def floor(name, w, d, center, base='#3a3050', noise=0.25, seed=1):
-    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=int(w // 2), y_segments=int(d // 2), size=0.5)
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=max(1, int(w // 1.5)), y_segments=max(1, int(d // 1.5)), size=0.5)
     bmesh.ops.scale(bm, vec=(w, d, 1), verts=bm.verts)
     paint_noise(bm, base, noise, seed)
     return make(name, bm, BASE, G(*center))
@@ -66,8 +66,9 @@ def robot(name, x, z, sit=True, accent='cyan'):
     deco(name + '_head', (0.5, 0.42, 0.45), (x, 1.3 + h, z), 'metal')
     neon_bar(name + '_eye', (0.34, 0.1, 0.05), (x, 1.32 + h, z + 0.24), accent)
 
+SOFT = {'#ff3fa4': '#ffa0c0', '#34e1ff': '#9fe6ff', '#a05cff': '#c9a8ff', '#ffb060': '#ffc585', '#ff7a3a': '#ffab70', '#ffd9a0': '#ffe2b4', '#ffd23f': '#ffe08a', '#7cff3a': '#b8f08a'}
 def light(name, pos, color, intensity=12, dist=12):
-    return empty(name, pos, {'kind': 'light', 'color': color, 'intensity': intensity, 'dist': dist})
+    return empty(name, pos, {'kind': 'light', 'color': SOFT.get(color, color), 'intensity': intensity, 'dist': dist})
 
 def point(name, pos, kind, extras=None):
     ex = {'kind': kind}; ex.update(extras or {}); return empty(name, pos, ex)

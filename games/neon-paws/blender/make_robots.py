@@ -10,8 +10,9 @@ reset()
 V = Vector
 SKIN = mat('TinkerBody', '#ffffff', 0.7)
 # ------------------------------------------------------------------ colours
-BODY, RUST, DARK, EYE, CLOTH, BRASS = '#d4d8e2', '#b9764a', '#4a5064', '#8affff', '#e89a58', '#e0c060'
-col = hexrgb
+BODY, RUST, DARK, EYE, CLOTH, BRASS = '#f3e7da', '#eaa77f', '#7d6a8a', '#8af0f4', '#f5a9a0', '#f6d27e'
+PLATE, BLUSH, WHITE = '#6b5a80', '#ff9db0', '#ffffff'
+col = vc
 flat = lambda h: (lambda p: col(h))
 def shade(h_bottom, h_top, y0=0.0, y1=1.6):
     cb, ct = col(h_bottom), col(h_top)
@@ -56,10 +57,14 @@ class MB:
             res = bmesh.ops.create_uvsphere(s.bm, u_segments=seg[0], v_segments=seg[1], radius=1.0)
             for v in res['verts']: v.co = V((v.co.x * r[0], v.co.y * r[2], v.co.z * r[1])) + V(G(*c))
         s._fin(s._new(go), bone, cf)
-    def box(s, c, size, bone, cf):
+    def box(s, c, size, bone, cf, r=None):
+        """A soft, rounded box (beveled and smooth shaded)."""
         def go():
             res = bmesh.ops.create_cube(s.bm, size=1.0)
             for v in res['verts']: v.co = V((v.co.x * size[0], v.co.y * size[2], v.co.z * size[1])) + V(G(*c))
+            rr = min(size) * 0.38 if r is None else r
+            edges = list({e for v in res['verts'] for e in v.link_edges})
+            bmesh.ops.bevel(s.bm, geom=edges, offset=rr, segments=2, profile=0.7, affect='EDGES')
         s._fin(s._new(go), bone, cf)
     def limb(s, p0, p1, r0, r1, bone, cf, seg=8):
         a, b = V(G(*p0)), V(G(*p1)); d = b - a
@@ -73,6 +78,7 @@ class MB:
         return make(s.name, s.bm, SKIN, (0, 0, 0), extras={'role': 'tinker', 'variant': s.name.split('_')[1].lower()}, smooth=True)
 
 def limbs(m, arm_r=0.07, leg_r=0.09, arm_c=BODY, leg_c=RUST, hand=0.1, foot=(0.12, 0.07, 0.2), longer=0.0):
+    arm_r *= 1.3; leg_r *= 1.25; hand *= 1.15      # chunky, friendly limbs
     for side, sx in (('L', -1), ('R', 1)):
         m.limb((sx * 0.38, 1.2, 0), (sx * 0.42, 0.9, 0), arm_r * 1.1, arm_r, f'arm_u_{side}', flat(arm_c))
         m.limb((sx * 0.42, 0.9, 0), (sx * 0.42, 0.65 - longer, 0), arm_r, arm_r * 0.9, f'arm_l_{side}', flat(arm_c))
@@ -81,36 +87,40 @@ def limbs(m, arm_r=0.07, leg_r=0.09, arm_c=BODY, leg_c=RUST, hand=0.1, foot=(0.1
         m.limb((sx * 0.18, 0.42, 0), (sx * 0.18, 0.1, 0), leg_r, leg_r * 0.9, f'leg_l_{side}', flat(leg_c))
         m.box((sx * 0.18, 0.04, -0.04), foot, f'foot_{side}', flat(DARK))
 def face(m, y=1.43, z=-0.19, w=0.2, bone='head', col_=EYE):
-    for sx in (-1, 1): m.blob((sx * w * 0.5, y, z), (0.045, 0.045, 0.02), bone, flat(col_), (8, 5))
+    """A dark face plate with two big glossy eyes and rosy cheeks (z = the front of the head)."""
+    m.blob((0, y - 0.005, z + 0.012), (w * 0.9, 0.092, 0.035), bone, flat(PLATE), (12, 6))
+    for sx in (-1, 1):
+        m.blob((sx * w * 0.5, y + 0.012, z - 0.012), (0.05, 0.058, 0.026), bone, flat(col_), (8, 6))
+        m.blob((sx * w * 0.5 - 0.016, y + 0.036, z - 0.028), (0.016, 0.018, 0.008), bone, flat(WHITE), (5, 3))
+        m.blob((sx * w * 0.85, y - 0.058, z - 0.004), (0.036, 0.02, 0.014), bone, flat(BLUSH), (6, 4))
 
 def barrel():
     m = MB('Tinker_Barrel')
     m.limb((0, 0.78, 0), (0, 1.22, 0), 0.4, 0.36, 'spine', rusty(BODY, RUST), 14)           # a big round barrel torso
     m.limb((0, 0.72, 0), (0, 0.84, 0), 0.34, 0.4, 'hips', flat(DARK), 14)
-    m.box((0, 1.43, 0), (0.42, 0.3, 0.36), 'head', shade(BODY, '#ffffff', 1.3, 1.6)); face(m, 1.45, -0.19)
-    m.limb((0, 1.58, 0), (0, 1.72, 0.0), 0.012, 0.012, 'head', flat(BRASS), 5); m.blob((0, 1.74, 0), (0.035, 0.035, 0.035), 'head', flat(RUST), (6, 4))
+    m.box((0, 1.47, 0), (0.58, 0.44, 0.48), 'head', shade(BODY, '#ffffff', 1.3, 1.7), 0.14); face(m, 1.47, -0.245, 0.27)
+    m.limb((0, 1.68, 0), (0, 1.8, 0.0), 0.014, 0.014, 'head', flat(BRASS), 5); m.blob((0, 1.83, 0), (0.05, 0.05, 0.05), 'head', flat(CLOTH), (8, 6))
     limbs(m, arm_r=0.09, leg_r=0.11, foot=(0.17, 0.08, 0.26)); return m.finish()
 def boxy():
     m = MB('Tinker_Boxy')
     m.box((0, 1.05, 0), (0.72, 0.62, 0.5), 'spine', rusty(BODY, RUST)); m.box((0, 0.84, 0), (0.6, 0.2, 0.44), 'hips', flat(DARK))
     m.box((0, 1.05, -0.255), (0.5, 0.42, 0.03), 'spine', flat(CLOTH))                          # the shopkeeper's apron
-    m.box((0, 1.45, 0), (0.46, 0.34, 0.4), 'head', flat(BODY)); m.box((0, 1.46, -0.21), (0.38, 0.14, 0.02), 'head', flat('#10202a')); face(m, 1.46, -0.225, 0.2)
-    m.box((0, 1.65, 0), (0.5, 0.04, 0.44), 'head', flat(RUST))                                  # a flat cap
+    m.box((0, 1.48, 0), (0.6, 0.44, 0.5), 'head', flat(BODY), 0.14); face(m, 1.49, -0.255, 0.27)
+    m.box((0, 1.72, 0), (0.62, 0.09, 0.54), 'head', flat(RUST), 0.04)                                  # a flat cap
     limbs(m, arm_r=0.075, leg_r=0.09); return m.finish()
 def slim():
     m = MB('Tinker_Slim')
     m.limb((0, 0.8, 0), (0, 1.25, 0), 0.17, 0.2, 'spine', shade('#8a90a8', BODY, 0.8, 1.25), 10); m.blob((0, 0.82, 0), (0.17, 0.12, 0.13), 'hips', flat(DARK))
-    m.blob((0, 1.43, 0), (0.15, 0.17, 0.15), 'head', flat(BODY), (12, 8)); face(m, 1.45, -0.135, 0.12)
-    m.limb((0.06, 1.58, 0), (0.1, 1.85, 0), 0.01, 0.01, 'head', flat(BRASS), 5); m.blob((0.1, 1.87, 0), (0.03, 0.03, 0.03), 'head', flat(EYE), (6, 4))
+    m.blob((0, 1.45, 0), (0.21, 0.21, 0.19), 'head', flat(BODY), (14, 10)); face(m, 1.46, -0.182, 0.15)
+    m.limb((0.06, 1.64, 0), (0.1, 1.88, 0), 0.012, 0.012, 'head', flat(BRASS), 5); m.blob((0.1, 1.9, 0), (0.045, 0.045, 0.045), 'head', flat(EYE), (8, 6))
     m.box((0, 1.24, 0), (0.4, 0.05, 0.22), 'spine', flat(CLOTH))                                # a scarf
     limbs(m, arm_r=0.05, leg_r=0.065, hand=0.07, longer=0.08, foot=(0.1, 0.06, 0.18)); return m.finish()
 def elder():
     m = MB('Tinker_Elder')
-    m.limb((0, 0.8, 0.02), (0, 1.2, -0.08), 0.26, 0.24, 'spine', rusty('#bcc0cc', RUST, 13), 10); m.blob((0, 0.84, 0), (0.24, 0.14, 0.2), 'hips', flat(DARK))
-    m.blob((0, 1.34, -0.14), (0.17, 0.17, 0.16), 'head', flat('#c8ccd8'), (12, 8)); face(m, 1.36, -0.285, 0.14, 'head', '#ffd27a')
+    m.limb((0, 0.8, 0.02), (0, 1.2, -0.08), 0.26, 0.24, 'spine', rusty('#e6dccf', RUST, 13), 10); m.blob((0, 0.84, 0), (0.24, 0.14, 0.2), 'hips', flat(DARK))
+    m.blob((0, 1.36, -0.14), (0.23, 0.21, 0.2), 'head', flat('#e6dccf'), (14, 10)); face(m, 1.37, -0.335, 0.17, 'head', '#ffd98a')
     m.box((0.3, 0.74, 0.1), (0.2, 0.26, 0.14), 'hips', flat(CLOTH)); m.limb((0.3, 0.88, 0.1), (0.05, 1.28, -0.02), 0.012, 0.012, 'hips', flat(BRASS), 4)   # a satchel and its strap
-    for i, x in enumerate((-0.07, 0.0, 0.07)): m.limb((x, 1.24, -0.27), (x, 1.04, -0.29), 0.012, 0.01, 'head', flat(DARK), 4)                          # cable "beard"
-    limbs(m, arm_r=0.065, leg_r=0.085, arm_c='#bcc0cc'); return m.finish()
+    limbs(m, arm_r=0.065, leg_r=0.085, arm_c='#e6dccf'); return m.finish()
 
 variants = [barrel(), boxy(), slim(), elder()]
 
@@ -201,6 +211,6 @@ rig['role'] = 'tinker'; rig['clips'] = ','.join(CLIPS.keys())
 out = opt('--out', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models', 'tinkers.glb'))
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True, export_apply=False,
-    export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_range=False, export_optimize_animation_size=False,
+    export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_range=False, export_optimize_animation_size=True,
     export_skins=True, export_def_bones=False, export_vertex_color='ACTIVE', export_cameras=False, export_lights=False)
 print('exported', out, os.path.getsize(out), 'bytes,', tri_count(), 'triangles,', len(CLIPS), 'clips')

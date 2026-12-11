@@ -49,7 +49,7 @@ export async function createActor(url, { variant = null, tint = null } = {}) {
  *  calls), the gameplay data (buildLevel) and handles to the meshes the story moves or hides (knock objects, doors, `for` props). */
 export async function loadLevel(url) {
   const gltf = await loadModel(url), root = gltf.scene.clone(true); root.updateMatrixWorld(true);
-  const nodes = [], movable = { knock: {}, door: {}, forId: {} }, groups = new Map(), group = new THREE.Group();
+  const nodes = [], movable = { knock: {}, door: {}, forId: {} }, groups = new Map(), group = new THREE.Group(), glows = [], bb = new THREE.Box3(), cv = new THREE.Vector3();
   const eps = 1e-5;
   root.traverse((o) => {
     if (o === root) return;
@@ -57,6 +57,11 @@ export async function loadLevel(url) {
     if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; node.bounds = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] }; }
     nodes.push(node);
     if (!o.isMesh) return;
+    if (o.material && o.material.name.startsWith('Neon_') && !x.hidden) {                // lanterns, signs, lamps: remember where to put a soft halo
+      bb.setFromObject(o); bb.getCenter(cv); const dim = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z), e = o.material.emissive || new THREE.Color(1, 1, 1);
+      const m = Math.max(e.r, e.g, e.b, 1e-3), c = [Math.pow(e.r / m, 0.45), Math.pow(e.g / m, 0.45), Math.pow(e.b / m, 0.45)];
+      if (!x.for) glows.push({ x: cv.x, y: cv.y, z: cv.z, color: c, size: Math.min(2.4, Math.max(0.55, dim * 1.5 + 0.3)) });
+    }
     const hasColor = !!o.geometry.attributes.color;
     if (hasColor && o.material) o.material.vertexColors = true;
     if (x.kind === 'knock' || x.door || x.for) {                      // these move or vanish: keep as their own meshes
@@ -75,7 +80,7 @@ export async function loadLevel(url) {
     const mesh = new THREE.Mesh(merged, material); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; group.add(mesh);
   }
   group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-  return { group, level: buildLevel(nodes), movable };
+  return { group, level: buildLevel(nodes), movable, glows };
 }
 
 /** Shows Pip's collar tinted with `hex`, or hides it when hex is null. */
@@ -89,13 +94,19 @@ export function setCollar(actor, hex) {
 export function createWorld(canvas, quality = 'medium') {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
-  scene.background = new THREE.Color(0x120a2a); scene.fog = new THREE.Fog(0x120a2a, 10, 40);
-  scene.add(new THREE.HemisphereLight(0xb9a8ff, 0x2a1b4a, 1.15));
-  const sun = new THREE.DirectionalLight(0xffd9b0, 1.6); sun.position.set(6, 12, 4); scene.add(sun);
-  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
-  const hemi = scene.children.find((c) => c.isHemisphereLight);
-  const torch = new THREE.PointLight(0xfff0d0, 0, 9, 2); scene.add(torch);
-  const uvLight = new THREE.PointLight(0xa05cff, 0, 10, 2); scene.add(uvLight);
+  scene.background = new THREE.Color(0xf2c4b0); scene.fog = new THREE.Fog(0xf2c4b0, 10, 60);
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  scene.add(new THREE.HemisphereLight(0xfff1e2, 0xf0bccb, 1.4));              // warm sky, rosy ground bounce
+  const sun = new THREE.DirectionalLight(0xffe0b8, 1.7); sun.position.set(6, 12, 4); scene.add(sun);
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); sun.shadow.radius = 4; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+  const hemi = scene.children.find((c) => c.isHemisphereLight); scene.add(sun.target);
+  /* a soft contact shadow under Pip and Dot: cheap, and it keeps the little ones grounded even where real shadows are off */
+  const blobTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(70,40,60,.55)'); gr.addColorStop(0.6, 'rgba(70,40,60,.22)'); gr.addColorStop(1, 'rgba(70,40,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const blobs = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.visible = false; scene.add(m); return m; });
+  /** i = 0 (Pip) or 1 (Dot): a soft disc on the ground at (x, y, z), `s` metres wide, fading with `a`. */
+  const setBlob = (i, x, y, z, s, a = 1) => { const m = blobs[i]; m.visible = a > 0.02; m.position.set(x, y + 0.02, z); m.scale.set(s, s, 1); m.material.opacity = a; };
+  const torch = new THREE.PointLight(0xffe2b0, 0, 9, 2); scene.add(torch);
+  const uvLight = new THREE.PointLight(0xc4a0ff, 0, 10, 2); scene.add(uvLight);
   const setUv = (k, x, y, z) => { uvLight.intensity = 60 * k; uvLight.position.set(x, y + 0.8, z); };
   const MAX_LIGHTS = 3; let levelLights = [], current = null;
 
@@ -113,9 +124,9 @@ export function createWorld(canvas, quality = 'medium') {
   function setLevel(res) {
     if (current) { levelGroup.remove(current.group); current.group.traverse((o) => o.geometry?.dispose?.()); }
     levelLights.forEach((l) => scene.remove(l)); levelLights = []; current = res; levelGroup.clear(); levelGroup.add(res.group);
-    const f = res.level.fog || { color: '#120a2a', near: 10, far: 40 }, dark = f.far < 30;
+    const f = res.level.fog || { color: '#f2c4b0', near: 10, far: 60 }, dark = res.level.music === 'undercroft';
     scene.background = new THREE.Color(f.color); scene.fog.color.set(f.color); scene.fog.near = f.near; scene.fog.far = Math.min(f.far, QUALITY[q].fog);
-    hemi.intensity = dark ? 0.7 : 1.7; sun.intensity = dark ? 0.5 : 1.6;
+    hemi.intensity = dark ? 1.15 : 1.45; sun.intensity = dark ? 0.9 : 1.7; hemi.color.set(dark ? 0xe6dcff : 0xfff1e2); hemi.groundColor.set(dark ? 0xb4a0d0 : 0xf0bccb);
     res.level.lights.slice(0, MAX_LIGHTS).forEach((L) => { const l = new THREE.PointLight(new THREE.Color(L.color), L.intensity, L.dist, 2); l.position.set(L.x, L.y, L.z); scene.add(l); levelLights.push(l); });
   }
   const setTorch = (on, x, y, z) => { torch.intensity = on ? 16 : 0; torch.position.set(x, y, z); };
@@ -160,6 +171,7 @@ export function createWorld(canvas, quality = 'medium') {
   function follow(cat, dt, { lookX = 0, lookY = 0, sens = 1, invert = false, snap = false, bounds = null, boxes = null } = {}) {
     if (shot) { camera.position.set(...shot.pos); camera.lookAt(...shot.look); if (Math.abs(camera.fov - shot.fov) > 0.01) { camera.fov = shot.fov; camera.updateProjectionMatrix(); } return; }
     cam.yaw -= lookX * 0.006 * sens; cam.pitch = Math.max(0.08, Math.min(1.2, cam.pitch + lookY * 0.005 * sens * (invert ? -1 : 1)));
+    sun.position.set(cat.x + 6, cat.y + 12, cat.z + 4); sun.target.position.set(cat.x, cat.y, cat.z);
     const tx = cat.x, ty = cat.y + 0.4, tz = cat.z, k = snap || !cam.ready ? 1 : 1 - Math.exp(-8 * dt);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.ready = true;
     const cp = Math.cos(cam.pitch);
@@ -170,7 +182,7 @@ export function createWorld(canvas, quality = 'medium') {
     camera.lookAt(cam.x, cam.y + 0.1, cam.z);
   }
   const info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, quality: q });
-  return { renderer, scene, camera, cam, buildRoom, setLevel, setTorch, setUv, setSky, setBeam, setShot, follow, setQuality, resize, render: () => { if (sky.visible) sky.position.copy(camera.position); renderer.render(scene, camera); }, info };
+  return { renderer, scene, camera, cam, sun, setBlob, buildRoom, setLevel, setTorch, setUv, setSky, setBeam, setShot, follow, setQuality, resize, render: () => { if (sky.visible) sky.position.copy(camera.position); renderer.render(scene, camera); }, info };
 }
 
 /** The Rustmite swarm as instanced meshes (one draw call per part). update(swarm, t) places every mite; the two leg sets swing in turns. */

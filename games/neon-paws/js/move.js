@@ -56,10 +56,10 @@ export function offerJump(cat, boxes) {
 export function startJump(cat, offer) {
   if (!offer) return false;
   const dist = Math.hypot(offer.to.x - cat.x, offer.to.z - cat.z);
-  const arc = offer.kind === 'up' ? Math.max(0.25, offer.rise * 0.25) + 0.15 : 0.25;
-  cat.jump = { t: 0, dur: Math.max(0.45, Math.min(0.9, 0.35 + dist * 0.3 + Math.abs(offer.rise) * 0.12)), from: { x: cat.x, y: cat.y, z: cat.z }, to: offer.to, arc, kind: offer.kind };
+  const hop = offer.kind === 'hop', arc = hop ? 0.17 : offer.kind === 'up' ? Math.max(0.25, offer.rise * 0.25) + 0.15 : 0.25;
+  cat.jump = { t: 0, dur: hop ? 0.4 : Math.max(0.45, Math.min(0.9, 0.35 + dist * 0.3 + Math.abs(offer.rise) * 0.12)), from: { x: cat.x, y: cat.y, z: cat.z }, to: offer.to, arc, kind: offer.kind };
   cat.speed = 0; cat.grounded = false;
-  cat.heading = headingOf(offer.to.x - cat.x, offer.to.z - cat.z);
+  if (dist > 1e-6) cat.heading = headingOf(offer.to.x - cat.x, offer.to.z - cat.z);
   return true;
 }
 
@@ -81,6 +81,8 @@ export function step(cat, input, dt, world) {
     return ev;
   }
   if (input.jump && cat.grounded && startJump(cat, offerJump(cat, boxes))) { ev.push('jump'); cat.anim = 'jump_up'; return ev; }
+  // nothing to jump onto: a happy little hop on the spot, so the button always answers (it only needs a free moment)
+  if (input.jump && cat.grounded && cat.landT <= 0 && startJump(cat, { kind: 'hop', to: { x: cat.x, y: cat.y, z: cat.z }, rise: 0 })) { ev.push('hop'); cat.anim = 'jump_up'; return ev; }
 
   const mag = Math.min(1, Math.hypot(input.mx, input.mz));
   const target = cat.landT > 0 ? 0 : mag < 0.1 ? 0 : mag < 0.62 ? CFG.walk * (0.6 + mag) : CFG.trot * mag;

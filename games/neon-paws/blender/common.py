@@ -30,6 +30,11 @@ def hexrgb(h, a=1.0):
     lin = lambda c: (c / 12.92) if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4     # sRGB -> linear (what glTF stores)
     return tuple(lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)) + (a,)
 
+def vc(h, a=1.0):
+    """Colour for a colour ATTRIBUTE (vertex colours). Blender stores byte colours as sRGB and the glTF exporter linearises them, so
+    these are plain sRGB values (hexrgb would linearise twice: that made the whole first version dark and over-saturated)."""
+    h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)) + (a,)
+
 _mats = {}
 def mat(name, color, rough=0.75, alpha=1.0, emit=None, vcol=False):
     """Principled material. vcol=True multiplies the colour by the mesh's 'Col' colour attribute (baked light)."""
@@ -68,10 +73,23 @@ def make(name, bm, material=None, loc=(0, 0, 0), extras=None, parent=None, smoot
 def scaled(bm, sx=1, sy=1, sz=1):
     bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
 
-def box(name, size, center, material, extras=None, parent=None, vcol=None):
-    """size and center in game coordinates (sx, sy, sz)."""
+def soften(bm, size):
+    """Cozy edges: a soft two-step bevel, and pillow-smooth shading on small things (big walls and floors stay flat so they do not look puffy)."""
+    mind = min(size)
+    if mind < 0.05: return False
+    w = min(0.09, 0.3 * mind)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=w, segments=2, profile=0.62, affect='EDGES')
+    if max(size) < 2.4:
+        for f in bm.faces: f.smooth = True
+        for e in bm.edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.9: e.smooth = False
+    return True
+
+def box(name, size, center, material, extras=None, parent=None, vcol=None, round_=True):
+    """size and center in game coordinates (sx, sy, sz). Boxes are softly bevelled unless round_=False."""
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     scaled(bm, size[0], size[2], size[1])                        # blender Y = game z, blender Z = game y
+    if round_: soften(bm, size)
     if vcol: paint_height(bm, vcol[0], vcol[1])
     return make(name, bm, material, G(*center), extras, parent)
 
@@ -122,7 +140,7 @@ def paint_height(bm, bottom, top, lo=None, hi=None):
     """Baked light: a vertical gradient (darker at the bottom, like ambient occlusion) written into the 'Col' attribute."""
     layer = color_layer(bm)
     zs = [v.co.z for v in bm.verts]; lo = min(zs) if lo is None else lo; hi = max(zs) if hi is None else hi
-    cb, ct = hexrgb(bottom), hexrgb(top)
+    cb, ct = vc(bottom), vc(top)
     for f in bm.faces:
         for l in f.loops:
             t = 0 if hi == lo else max(0, min(1, (l.vert.co.z - lo) / (hi - lo)))
@@ -130,7 +148,7 @@ def paint_height(bm, bottom, top, lo=None, hi=None):
 
 def paint_noise(bm, base, amount, seed=1, edge=None):
     """Baked light for floors: small random variation + optional darkening towards the edges (edge=(halfx, halfy, strength))."""
-    rnd = random.Random(seed); layer = color_layer(bm); c = hexrgb(base)
+    rnd = random.Random(seed); layer = color_layer(bm); c = vc(base)
     for f in bm.faces:
         k = 1 + (rnd.random() - 0.5) * amount
         for l in f.loops:

@@ -1,5 +1,5 @@
 import { createInput } from './input.js';
-import { createCat, step, offerJump, camRelative, headingOf, dirOf } from './move.js';
+import { createCat, step, offerJump, camRelative, headingOf, dirOf, groundAt } from './move.js';
 import { createWorld, createActor, loadLevel, setCollar, createMites, QUALITY } from './world.js';
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
 import { createCutscene } from './cutscene.js';
@@ -17,12 +17,15 @@ import { glyphs } from './dialogue.js';
 import { COLLARS } from './collars.js';
 import { t, setLang, getLang, detectLang } from './strings.js';
 import * as sound from './sound.js';
+import { createFx } from './fx.js';
+import * as P from './particles.js';
+import { createJuice, punch, stepJuice, apply as applyJuice } from './juice.js';
 import { load, store } from '../../_kit/storage.js';
 import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null };
 const settings = load(KEY, DEFAULTS);
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
@@ -37,6 +40,11 @@ const speech = createSpeech(), dot = createDot(), sims = [];
 let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
 let fanView = [], fanT = 0, gustCool = 0, fin = null, finNpcs = [], achT = 1, fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 };
 const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨' };
+/* feel: particles, squash and stretch, little animations of things that open or fly away */
+let pfx = null, mood = null, twT = 0, markT = 0, blinkT = 3, noteT = 0, dustT = 0, anims = [], lastHit = null;
+const juPip = createJuice(), juDot = createJuice();
+const pawY = () => cat.y + 0.03;
+const fxAt = (h, dy = 0.35) => ({ x: h.x, y: (h.y || 0) + dy, z: h.z });
 
 function applyText() {
   document.documentElement.lang = getLang();
@@ -89,8 +97,8 @@ async function boot() {
   $('btn-end').addEventListener('click', () => { show('title'); paintMenu(); });
   $('btn-lang').addEventListener('click', () => { settings.lang = getLang() === 'en' ? 'it' : 'en'; setLang(settings.lang); saveSettings(); applyText(); });
   $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); curQ = pickQuality(); world?.setQuality(curQ); });
-  const bind = (id, key) => { const el = $(id); el.value = settings[key]; el.addEventListener('input', () => { settings[key] = Number(el.value); saveSettings(); if (key === 'volume') sound.setVolume(settings.volume); }); };
-  bind('set-sens', 'sens'); bind('set-volume', 'volume');
+  const bind = (id, key) => { const el = $(id); el.value = settings[key]; el.addEventListener('input', () => { settings[key] = Number(el.value); saveSettings(); if (key === 'volume') sound.setVolume(settings.volume); if (key === 'music') sound.setMusicVolume(settings.music); }); };
+  bind('set-sens', 'sens'); bind('set-volume', 'volume'); bind('set-music', 'music'); sound.setMusicVolume(settings.music);
   const FX = { reduce: () => document.body.classList.toggle('reduce', !!settings.reduce), contrast: () => document.body.classList.toggle('contrast', !!settings.contrast), hold: () => input?.setHold(settings.hold), captions: () => { if (!settings.captions) $('caption').classList.add('hidden'); } };
   for (const [id, key] of [['set-invert', 'invert'], ['set-reduce', 'reduce'], ['set-captions', 'captions'], ['set-hold', 'hold'], ['set-contrast', 'contrast']]) {
     const b = $(id); const paint = () => { b.setAttribute('aria-pressed', String(!!settings[key])); b.querySelector('b').textContent = t(settings[key] ? 'set.on' : 'set.off'); };
@@ -107,7 +115,7 @@ async function start(mode) {
   sound.unlock(); sound.setVolume(settings.volume); sound.ui(); show('loading');
   try {
     if (!world) {
-      curQ = pickQuality(); world = createWorld($('game'), curQ);
+      curQ = pickQuality(); world = createWorld($('game'), curQ); pfx = createFx(world.scene, world.renderer);
       [actor, dotActor] = await Promise.all([createActor('models/pip.glb'), createActor('models/dot.glb')]);
       world.scene.add(actor.root, dotActor.root); actor.play('idle');
       mitesView = await createMites(40); world.scene.add(mitesView.group);
@@ -115,7 +123,7 @@ async function start(mode) {
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'continue' ? save.data : {});
@@ -132,7 +140,7 @@ function pause(p) {
 
 /** Builds a chapter: the level, restored story state, the cat at the checkpoint, Dot, and a title card. */
 async function loadChapter(id, cp) {
-  res = await loadLevel(`models/level-${id}.glb`); L = res.level; world.setLevel(res);
+  res = await loadLevel(`models/level-${id}.glb`); L = res.level; world.setLevel(res); pfx.clear(); pfx.setGlows(res.glows || []); mood = L.music; anims.length = 0; lastHit = null;
   boxes = L.boxes.slice(); WORLD = { boxes, bounds: L.bounds };
   for (const k of story.knocked) hide(res.movable.knock[k]);
   for (const p of story.picked) (res.movable.forId[p] || []).forEach(hide);
@@ -152,13 +160,35 @@ async function loadChapter(id, cp) {
   applyHatch();
   await spawnNpcs(); setCollar(actor, story.wardrobe.color());
   const p = cp || { ...L.spawn };
-  Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0));
+  Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0)); world.cam.yaw = p.heading || 0; world.cam.pitch = 0.42;     // the camera starts behind the cat, never in a wall left over from the last chapter
   dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
   if (!cp) save.write(story.snapshot(), { id: 'start', x: L.spawn.x, y: L.spawn.y, z: L.spawn.z, heading: L.spawn.heading });
   $('card-sub').textContent = t('ch.' + id + '.sub'); $('card-title').textContent = t('ch.' + id);
   const c = $('card'); c.classList.add('hidden'); void c.offsetWidth; c.classList.remove('hidden'); setTimeout(() => c.classList.add('hidden'), 2700);
 }
 const hide = (m) => { if (m) m.visible = false; };
+/** A collected thing swells, then flies to Dot's bag while shrinking (then it is hidden for good). */
+function popAway(meshes, h) {
+  if (!meshes.length) return; if (settings.reduce) { meshes.forEach(hide); return; }
+  anims.push({ kind: 'fly', t: 0, dur: 0.55, meshes, from: meshes.map((m) => m.position.clone()) });
+}
+function runAnims(dt) {
+  for (let i = anims.length - 1; i >= 0; i--) {
+    const a = anims[i]; a.t += dt; const u = Math.min(1, a.t / a.dur);
+    if (a.kind === 'fly') a.meshes.forEach((m, k) => {
+      const grow = u < 0.3 ? 1 + 0.5 * Math.sin((u / 0.3) * Math.PI * 0.5) : 1.5 * (1 - (u - 0.3) / 0.7), f = Math.max(0, (u - 0.2) / 0.8), e = f * f;
+      m.scale.setScalar(Math.max(0.001, grow)); m.position.set(a.from[k].x + (dot.x - a.from[k].x) * e, a.from[k].y + 0.5 * Math.sin(u * Math.PI) + (dot.y - a.from[k].y) * e, a.from[k].z + (dot.z - a.from[k].z) * e); m.rotation.y += dt * 8;
+    });
+    else if (a.kind === 'door') a.meshes.forEach((m, k) => { const e = u * u * (3 - 2 * u); m.position.y = a.from[k].y + a.lift * e; if (Math.random() < dt * 30) P.dustPuff(pfx.ps, m.position.x + (Math.random() - 0.5) * a.w, a.base, m.position.z, { n: 1, size: 0.2 }); });
+    else if (a.kind === 'drop') a.meshes.forEach((m, k) => { const e = 1 - u; m.position.y = a.from[k].y + a.lift * e * e; });
+    if (u >= 1) {
+      if (a.kind === 'fly') { a.meshes.forEach((m, k) => { m.visible = false; m.scale.setScalar(1); m.position.copy(a.from[k]); }); punch(juDot, 1.18, 0.82); P.sparkleBurst(pfx.ps, dot.x, dot.y, dot.z, { n: 6, size: 0.1, speed: 0.8, color: P.PALETTE.sky }); }
+      else if (a.kind === 'door') a.meshes.forEach((m, k) => { m.visible = false; m.position.copy(a.from[k]); });
+      else if (a.kind === 'drop') { P.dustPuff(pfx.ps, a.meshes[0].position.x, a.base, a.meshes[0].position.z, { n: 8, size: 0.3, spread: 1 }); }
+      anims.splice(i, 1);
+    }
+  }
+}
 const show_ = (arr) => (arr || []).forEach((m) => { m.visible = true; });
 async function spawnNpcs() {
   for (const n of npcs) world.scene.remove(n.actor.root); npcs = [];
@@ -169,6 +199,7 @@ async function spawnNpcs() {
 }
 function updateNpcs(dt) {
   for (const n of npcs) {
+    if (n.base === 'play_instrument') { n.noteT = (n.noteT || 0) - dt; if (n.noteT <= 0 && Math.hypot(cat.x - n.d.x, cat.z - n.d.z) < 12) { n.noteT = 1.1 + Math.random() * 0.8; P.notes(pfx.ps, n.d.x, n.d.y + 1.9, n.d.z, { n: 1 }); } }
     const dx = cat.x - n.d.x, dz = cat.z - n.d.z, dist = Math.hypot(dx, dz), talking = dlg && dlg.npc === n.id;
     const turns = !['sit', 'play_instrument'].includes(n.base) || talking;
     if (turns && (dist < 4.5 || talking)) { let diff = headingOf(dx, dz) - n.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); n.yaw += diff * Math.min(1, dt * 4); }
@@ -185,7 +216,7 @@ const meowStartle = () => { for (const n of npcs) if (Math.hypot(cat.x - n.d.x, 
 function startTalk(h) {
   const lines = story.talkLines(h.id); if (!lines.length) return;
   if (input) { input.state.latched = false; input.state.sx = input.state.sy = 0; }
-  dlg = { npc: h.id, lines, i: 0, t: 0 }; cat.heading = headingOf(h.x - cat.x, h.z - cat.z); cat.speed = 0; sound.blip(h.id.length * 7);
+  dlg = { npc: h.id, lines, i: 0, t: 0 }; cat.heading = headingOf(h.x - cat.x, h.z - cat.z); cat.speed = 0; sound.blip(h.id.length * 7); P.hearts(pfx.ps, h.x, (h.y || 0) + 2.0, h.z, { n: 2, size: 0.15 });
 }
 function advance() {
   if (!dlg) return; dlg.i++; dlg.t = 0;
@@ -225,14 +256,14 @@ function applyHatch() {
 }
 function toast(id) {
   const el = $('toast'); el.textContent = ''; const b = document.createElement('b'), sm = document.createElement('small'); b.textContent = `${t('ach.got')}: ${t('ach.' + id)}`; sm.textContent = t(`ach.${id}.d`); el.append(b, sm);
-  el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), 3700); sound.ui();
+  el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), 3700); sound.success(); if (pfx && cat) P.confetti(pfx.ps, cat.x, cat.y + 0.9, cat.z, { n: 20 });
 }
 function checkAchievements() { const ev = story.check(); if (!ev.length) return; for (const e of ev) toast(e.id); save.write(story.snapshot(), null); }
 /** A fan blew the cat back to the start of its gate. */
 async function gust(f) {
   if (busy) return; busy = true; gustCool = 2; $('fade').classList.add('on'); sound.land(); await wait(350);
   const spot = L.checkpoints.find((c) => c.id === 'back_' + f.id) || L.spawn;
-  Object.assign(cat, createCat(spot.x, spot.z, spot.y || 0, spot.heading || 0)); handle(story.gust()); dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
+  Object.assign(cat, createCat(spot.x, spot.z, spot.y || 0, spot.heading || 0)); world.cam.yaw = spot.heading || 0; handle(story.gust()); dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
   $('fade').classList.remove('on'); await wait(300); busy = false;
 }
 /* ---- the finale: the hatch opens, the sky appears, the Tinkers gather, then the credits ---- */
@@ -251,10 +282,10 @@ async function startFinale() {
 }
 async function finaleEvent(id) {
   if (id === 'dot1' || id === 'dot2' || id === 'dot3') speech.say('dot.fin' + id.slice(3), 3.4);
-  else if (id === 'hatch') { fx.hatchTo = 1; sound.land(); } else if (id === 'sky') fx.skyTo = 1; else if (id === 'beam') fx.beamTo = 1;
+  else if (id === 'hatch') { fx.hatchTo = 1; sound.door(); } else if (id === 'sky') { fx.skyTo = 1; P.sparkleBurst(pfx.ps, -6.5, 19, 3, { n: 40, speed: 4, size: 0.3 }); } else if (id === 'beam') fx.beamTo = 1;
   else if (id === 'tinkers') {
     for (const d of L.finale) { const a = await createActor('models/tinkers.glb', { variant: d.variant, tint: d.tint }); a.root.position.set(d.x, d.y, d.z); a.root.rotation.y = d.heading; a.root.scale.setScalar(0.01); a.play(['bolt', 'pim'].includes(d.id) ? 'wave' : 'idle', { fade: 0 }); world.scene.add(a.root); finNpcs.push({ actor: a, k: 0 }); }
-    sound.ui();
+    sound.success(); for (const d of L.finale) P.confetti(pfx.ps, d.x, d.y + 1.5, d.z, { n: 12 });
   } else if (id === 'credits') endFinale();
 }
 function endFinale() {
@@ -271,19 +302,24 @@ function showCredits() {
 }
 function closeGate(id, instant) {
   const b = L.gates[id]; if (b && !boxes.includes(b)) boxes.push(b);
-  show_(res.movable.door[id] ? [res.movable.door[id]] : []); if (!instant) sound.land();
+  const m = res.movable.door[id]; show_(m ? [m] : []);
+  if (!instant) { sound.land(); if (m && !settings.reduce) anims.push({ kind: 'drop', t: 0, dur: 0.45, meshes: [m], from: [m.position.clone()], lift: 3.2, base: 0.05 }); }
 }
 function startChase(id) { swarm = createSwarm({ spawns: L.mites, group: id, seed: id === 'chase1' ? 3 : 4 }); Object.assign(rust, createRust()); }
 async function caught() {
   if (busy) return; busy = true; $('fade').classList.add('on'); sound.land(); await wait(450);
   const spot = L.checkpoints.find((c) => c.id === 'retry_' + story.chase) || L.spawn;
-  Object.assign(cat, createCat(spot.x, spot.z, spot.y || 0, spot.heading || 0)); swarm = null; Object.assign(rust, createRust()); uv = createUv();
+  Object.assign(cat, createCat(spot.x, spot.z, spot.y || 0, spot.heading || 0)); world.cam.yaw = spot.heading || 0; swarm = null; Object.assign(rust, createRust()); uv = createUv();
   handle(story.retry()); dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
   $('fade').classList.remove('on'); await wait(350); busy = false;
 }
 function openDoor(id, instant) {
   for (let i = boxes.length - 1; i >= 0; i--) if (boxes[i].door === id) boxes.splice(i, 1);
-  hide(res.movable.door[id]); (res.movable.forId[id] || []).forEach(hide); if (!instant) sound.land();
+  const parts = [res.movable.door[id], ...(res.movable.forId[id] || [])].filter(Boolean);
+  if (instant || settings.reduce) { parts.forEach(hide); if (!instant) sound.door(); return; }
+  const w = L.gates[id] ? L.gates[id].maxx - L.gates[id].minx : 3, g = parts[0];
+  sound.door(); if (g) { P.sparkleBurst(pfx.ps, g.position.x, 1.2, g.position.z, { n: 22, color: P.PALETTE.gold, speed: 2 }); P.confetti(pfx.ps, g.position.x, 1.5, g.position.z, { n: 14 }); }
+  anims.push({ kind: 'door', t: 0, dur: 1.0, meshes: parts, from: parts.map((m) => m.position.clone()), lift: 3.9, w: Math.min(w, 5), base: 0.05 });
 }
 
 async function toChapter(id) {
@@ -298,23 +334,26 @@ function doAct(h) {
   const evs = story.act(h.kind, h.id), spec = LOCKS[h.kind];
   if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop', 'valve', 'breaker', 'hatch'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
   if (spec && evs.length) { lock = { ...spec, t: 0, kind: h.kind, hit: h, fired: false }; cat.speed = 0; actor.play(spec.anim, { restart: true, fade: 0.1 }); }
+  if (h.kind === 'nap') { sound.lullaby(); sound.purr(2.6); P.hearts(pfx.ps, cat.x, cat.y + 0.5, cat.z, { n: 5 }); P.ring(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 14, radius: 1, color: P.PALETTE.pink }); }
+  else if (h.kind === 'scratch') { sound.scritch(); P.sparkleBurst(pfx.ps, h.x, 0.6, h.z, { n: 8, size: 0.1, speed: 0.9, color: P.PALETTE.cream }); }
+  else if (h.kind === 'shop' || h.kind === 'valve' || h.kind === 'use') { punch(juPip, 1.06, 0.94); }
   handle(evs, h);
 }
 function handle(evs, h) {
   for (const e of evs) {
     if (e.type === 'say') speech.say(e.key);
-    else if (e.type === 'wake') { dot.awake = true; sound.ui(); }
-    else if (e.type === 'pick') { (res.movable.forId[e.id] || []).forEach(hide); sound.ui(); }
-    else if (e.type === 'powered') sound.ui();
-    else if (e.type === 'memory') { (res.movable.forId[e.id] || []).forEach(hide); sound.ui(); }
-    else if (e.type === 'jukeOn') { show_(res.movable.forId.jukebox_on); sound.ui(); }
-    else if (e.type === 'muralDone') { show_(res.movable.forId.mural_done); sound.ui(); }
-    else if (e.type === 'collar') { setCollar(actor, story.wardrobe.color()); sound.ui(); }
-    else if (e.type === 'favourDone') { sound.ui(); save.write(story.snapshot(), null); }
+    else if (e.type === 'wake') { dot.awake = true; sound.hello(); punch(juDot, 0.8, 1.3); P.sparkleBurst(pfx.ps, dot.x, dot.y + 0.1, dot.z, { n: 20, color: P.PALETTE.sky, speed: 1.6 }); P.hearts(pfx.ps, dot.x, dot.y + 0.3, dot.z, { n: 3 }); }
+    else if (e.type === 'pick') { popAway(res.movable.forId[e.id] || [], h); sound.pickup(); if (h) P.sparkleBurst(pfx.ps, h.x, (h.y || 0) + 0.25, h.z, { n: 16 }); punch(juPip, 0.92, 1.12); }
+    else if (e.type === 'powered') { sound.success(); if (h) P.sparkleBurst(pfx.ps, h.x, 1.4, h.z, { n: 18, color: P.PALETTE.peach }); punch(juDot, 1.2, 0.8); }
+    else if (e.type === 'memory') { popAway(res.movable.forId[e.id] || [], h); sound.chime(5, 76, 0.1); if (h) { P.sparkleBurst(pfx.ps, h.x, (h.y || 0) + 0.3, h.z, { n: 20, color: P.PALETTE.lilac }); P.notes(pfx.ps, h.x, (h.y || 0) + 0.4, h.z, { n: 3 }); } }
+    else if (e.type === 'jukeOn') { show_(res.movable.forId.jukebox_on); sound.success(); if (h) { P.confetti(pfx.ps, h.x, 1.6, h.z); P.notes(pfx.ps, h.x, 1.9, h.z, { n: 4 }); } }
+    else if (e.type === 'muralDone') { show_(res.movable.forId.mural_done); sound.success(); if (h) P.confetti(pfx.ps, h.x, 1.5, h.z); }
+    else if (e.type === 'collar') { setCollar(actor, story.wardrobe.color()); sound.success(); P.hearts(pfx.ps, cat.x, cat.y + 0.8, cat.z, { n: 5 }); P.sparkleBurst(pfx.ps, cat.x, cat.y + 0.5, cat.z, { n: 14, color: P.PALETTE.pink }); punch(juPip, 0.9, 1.15); }
+    else if (e.type === 'favourDone') { sound.success(); P.confetti(pfx.ps, cat.x, cat.y + 0.8, cat.z); save.write(story.snapshot(), null); }
     else if (e.type === 'openDoor') openDoor(e.id);
     else if (e.type === 'knock') lock && (lock.knockId = e.id);
     else if (e.type === 'checkpoint') lock && (lock.checkpoint = { id: h.id, x: cat.x, y: cat.y, z: cat.z, heading: cat.heading });
-    else if (e.type === 'breaker') { sound.land(); for (const v of fanView) { v.on.forEach(hide); v.off.forEach((m) => { m.visible = true; }); } }
+    else if (e.type === 'breaker') { sound.success(); if (h) P.sparkleBurst(pfx.ps, h.x, 1.3, h.z, { n: 22, color: P.PALETTE.sky }); for (const v of fanView) { v.on.forEach(hide); v.off.forEach((m) => { m.visible = true; }); } }
     else if (e.type === 'finale') startFinale();
     else if (e.type === 'achievement') toast(e.id);
     else if (e.type === 'chaseStart') startChase(e.id);
@@ -343,20 +382,24 @@ function frame(now) {
   }
   if (lock) {
     lock.t += dt;
-    if (!lock.fired && lock.kind === 'knock' && lock.t > 0.35 && lock.knockId) { lock.fired = true; const m = res.movable.knock[lock.knockId], o = L.knocks.find((k) => k.id === lock.knockId); if (m && o) { sims.push({ k: knockObject(o, dirOf(cat.heading)), m }); sound.jump(); } }
+    if (!lock.fired && lock.kind === 'knock' && lock.t > 0.35 && lock.knockId) { lock.fired = true; const m = res.movable.knock[lock.knockId], o = L.knocks.find((k) => k.id === lock.knockId); if (m && o) { sims.push({ k: knockObject(o, dirOf(cat.heading)), m, sq: createJuice(), id: lock.knockId }); sound.jump(); P.sparkleBurst(pfx.ps, o.x, o.y + 0.2, o.z, { n: 5, size: 0.1, speed: 0.8, color: P.PALETTE.cream }); } }
     if (lock.t >= lock.dur || (lock.t > lock.min && Math.hypot(sx, sy) > 0.3)) endLock(); else { sx = sy = 0; jump = false; }
   }
   const [mx, mz] = camRelative(sx, sy, world.cam.yaw);
   const events = step(cat, { mx, mz, jump }, dt, WORLD);
-  if (inp.meow && cat.grounded && !cat.jump && !lock && !busy && !dlg) { actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); story.bump('meows'); }
-  for (const e of events) { if (e === 'jump') sound.jump(); else if (e === 'land') sound.land(); }
+  if (inp.meow && cat.grounded && !cat.jump && !lock && !busy && !dlg) { actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); story.bump('meows'); punch(juPip, 0.94, 1.12); P.hearts(pfx.ps, cat.x, cat.y + 0.8, cat.z, { n: 2 }); P.notes(pfx.ps, cat.x, cat.y + 0.7, cat.z, { n: 1 }); }
+  for (const e of events) {
+    if (e === 'jump') { sound.jump(); punch(juPip, 0.88, 1.2); P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 3, size: 0.16 }); }
+    else if (e === 'hop') { sound.jump(); punch(juPip, 0.9, 1.16); P.sparkleBurst(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 4, size: 0.1, speed: 0.7, color: P.PALETTE.cream }); }
+    else if (e === 'land') { sound.land(); punch(juPip, 1.22, 0.78); P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 6 }); }
+  }
   if (cat.meowT > 0) { cat.meowT -= dt; if (cat.speed > 0.3 || cat.jump) cat.meowT = 0; }
   if (!lock && !(cat.meowT > 0)) {
     const a = cat.anim, sp = a === 'walk' ? Math.max(0.6, cat.speed / 1.15) : a === 'trot' ? Math.max(0.7, cat.speed / 3) : 1;
     actor.play(a, { speed: sp, restart: a === 'jump_up' || a === 'land', fade: a === 'jump_up' ? 0.08 : 0.18 });
   }
-  if (cat.grounded && cat.speed > 0.5) { stepT -= dt; if (stepT <= 0) { sound.step(); stepT = cat.speed > 2 ? 0.17 : 0.34; } }
-  actor.root.position.set(cat.x, cat.y, cat.z); actor.root.rotation.y = cat.heading; actor.update(dt);
+  if (cat.grounded && cat.speed > 0.5) { stepT -= dt; if (stepT <= 0) { sound.step(); stepT = cat.speed > 2 ? 0.17 : 0.34; if (cat.speed > 2) P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 1, size: 0.12, spread: 0.25 }); } }
+  actor.root.position.set(cat.x, cat.y, cat.z); actor.root.rotation.y = cat.heading; stepJuice(juPip, dt); applyJuice(juPip, actor.root); actor.update(dt);
 
   // the Undercroft: Dot's UV burst, the swarms and the rust meter
   clock += dt;
@@ -400,17 +443,26 @@ function frame(now) {
   // things to do: the context button, triggers, knocked objects
   hit = lock || busy || dlg ? null : findInteraction(cat, L, { knocked: story.knocked, picked: story.picked, memories: new Set(story.journal.found) }, story.allowed);
   const act = $('btn-act'); act.classList.toggle('hidden', !hit && !dlg);
+  markT -= dt; twT -= dt;
+  if (hit && markT <= 0) { markT = 0.17; const up = hit.kind === 'talk' ? 2.05 : hit.kind === 'nap' ? 0.55 : hit.kind === 'knock' || hit.kind === 'pick' ? 0.55 : 1.1; P.marker(pfx.ps, hit.x, (hit.y || 0) + up, hit.z); }
+  if (hit && (!lastHit || lastHit.id !== hit.id)) punch(juPip, 1.04, 0.96);
+  lastHit = hit;
+  if (twT <= 0 && !busy) { twT = 0.35; const spots = [...L.pickups.filter((q) => !story.picked.has(q.id)), ...L.knocks.filter((q) => !story.knocked.has(q.id)), ...L.memories.filter((q) => !story.journal.found.includes(q.id)), ...L.interacts]; const near = spots.filter((q) => Math.hypot(q.x - cat.x, q.z - cat.z) < 6 && Math.abs(q.y - cat.y) < 3); if (near.length) { const q = near[Math.floor(Math.random() * near.length)]; P.twinkle(pfx.ps, q.x, q.y || 0, q.z, q.id && L.memories.includes(q) ? P.PALETTE.lilac : P.PALETTE.gold); } }
+  P.ambient(pfx.ps, mood, cat.x, cat.y, cat.z, dt, curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1);
   if (dlg) $('act-label').textContent = t('ctx.next');
   else if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); if (inp.act) doAct(hit); }
   trigCool -= dt;
   if (!busy && trigCool <= 0) for (const tr of L.triggers) if (inTrigger(tr, cat.x, cat.z)) { const ev = story.trigger(tr.id); if (ev.length) { trigCool = 1.5; handle(ev, tr); } break; }
-  for (let i = sims.length - 1; i >= 0; i--) { const s = sims[i]; stepKnock(s.k, dt, boxes); s.m.position.set(s.k.x, s.k.y, s.k.z); s.m.rotation.x += s.k.done ? 0 : dt * 6; if (s.k.hit) { s.k.hit = false; sound.land(); } if (s.k.done) { s.m.rotation.x = Math.PI / 2; sims.splice(i, 1); } }
+  for (let i = sims.length - 1; i >= 0; i--) { const s = sims[i]; stepKnock(s.k, dt, boxes); s.m.position.set(s.k.x, s.k.y, s.k.z); s.m.rotation.x += s.k.done ? 0 : dt * 6; if (s.k.hit) { s.k.hit = false; (s.id || '').startsWith('pot') ? sound.clink() : sound.tock(); punch(s.sq, 1.35, 0.65); P.dustPuff(pfx.ps, s.k.x, s.k.y - 0.15, s.k.z, { n: 4, size: 0.18 }); P.sparkleBurst(pfx.ps, s.k.x, s.k.y, s.k.z, { n: 4, size: 0.1, speed: 0.9 }); } stepJuice(s.sq, dt); applyJuice(s.sq, s.m); if (s.k.done) { s.m.rotation.x = Math.PI / 2; s.m.scale.set(1, 1, 1); sims.splice(i, 1); } }
 
   // Dot
   if (dot.awake) updateDot(dot, cat, dt); else dot.t += dt;
   const dr = dotActor.root; dr.position.set(dot.x, dot.y + (dot.awake ? 0 : Math.sin(dot.t * 1.5) * 0.01), dot.z); dr.rotation.y = dot.awake ? cat.heading : 0.3;
   const rl = dr.getObjectByName('RotorL'), rr = dr.getObjectByName('RotorR'); if (rl && dot.awake) { rl.rotation.y += dt * 30; rr.rotation.y -= dt * 30; }
-  const eye = dr.getObjectByName('Eye'); if (eye) eye.material.emissiveIntensity = dot.awake ? 0.7 + (speech.current ? 0.3 * Math.sin(dot.t * 18) : 0) : 0.08;
+  const eye = dr.getObjectByName('Eye'); if (eye) eye.material.emissiveIntensity = dot.awake ? 0.8 + (speech.current ? 0.3 * Math.sin(dot.t * 18) : 0) : 0.08;
+  blinkT -= dt; if (eye) eye.scale.y = dot.awake ? (blinkT < 0.12 && blinkT > 0 ? 0.12 : 1) : 0.2; if (blinkT < -0.0) blinkT = 2.4 + Math.random() * 3;
+  stepJuice(juDot, dt); applyJuice(juDot, dr);
+  if (dot.awake && Math.hypot(dot.vx, dot.vy, dot.vz) > 0.4 && Math.random() < dt * 14) P.emit(pfx.ps, { x: dot.x + (Math.random() - 0.5) * 0.12, y: dot.y - 0.06, z: dot.z + (Math.random() - 0.5) * 0.12, vy: -0.1, life: 0.7, size: 0.07, size1: 0.01, color: P.PALETTE.sky, a0: 0.8, a1: 0, shape: P.SHAPE.star });
   world.setTorch(torchOn(dot, L), dot.x, dot.y - 0.05, dot.z - 0.4);
   updateNpcs(dt); paintBag();
   const bub = $('bubble');
@@ -427,6 +479,10 @@ function frame(now) {
   const offer = offerJump(cat, boxes), j = $('btn-jump'); prompt = offer;
   j.classList.toggle('ready', !!offer); j.setAttribute('aria-disabled', String(!offer));
   if (settings.quality === 'auto') { const nq = gov.frame(dt, curQ); if (nq) { curQ = nq; world.setQuality(nq); } }
+  { const gc = groundAt(boxes, cat.x, cat.z, 0.05, cat.y + 0.3), gd = groundAt(boxes, dot.x, dot.z, 0.05, dot.y);
+    world.setBlob(0, cat.x, gc, cat.z, 0.75 - Math.min(0.3, (cat.y - gc) * 0.25), fin ? 0 : 1);
+    world.setBlob(1, dot.x, gd, dot.z, 0.34, dotActor.root.visible ? Math.max(0, 0.75 - (dot.y - gd) * 0.3) : 0); }
+  runAnims(dt); pfx.update(dt, world.camera);
   world.render();
   if (dev) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { const i = world.info(); $('dev').textContent = `${Math.round(fpsN / fpsAcc)} ${t('dev.fps')} · ${i.calls} ${t('dev.calls')} · ${(i.tris / 1000).toFixed(1)}k ${t('dev.tris')} · ${i.quality}`; fpsAcc = fpsN = 0; } }
   requestAnimationFrame(frame);

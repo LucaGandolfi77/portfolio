@@ -11,9 +11,10 @@ V = Vector
 FUR = mat('CatFur', '#ffffff', 0.85)           # white base: the colours are baked into the vertices (COLOR_0)
 EYE, PUPIL = mat('CatEye', '#d9ff6a', 0.2, emit='#9bd13a'), mat('CatPupil', '#111111', 0.3)
 
-# ------------------------------------------------------------------ colours
-GINGER, DARK, CREAM, PINK, NOSE = '#f2a352', '#b9651f', '#f7dcae', '#ff9fb0', '#6b2a2a'
-def col(h): return hexrgb(h)
+# ------------------------------------------------------------------ colours (cozy: butter-ginger fur, cream belly, soft stripes, rosy cheeks)
+GINGER, DARK, CREAM, PINK, NOSE = '#f7b866', '#e39440', '#fff1d6', '#ffaec0', '#e97c8e'
+EYEC, EYEHI, BLUSH = '#2a1a22', '#ffffff', '#ff9fb4'
+def col(h): return vc(h)
 def stripe(p, freq, thick=0.55): return math.sin(p.z * freq) > thick       # game z along the body
 
 # ------------------------------------------------------------------ skeleton (game coordinates: head, tail, parent)
@@ -74,42 +75,49 @@ def limb(p0, p1, r0, r1, bone, colorfn, seg=8):
         for v in res['verts']: v.co = q @ v.co + (a + b) / 2
     vs = new_geo(go); finish(vs, bone, colorfn)
 
-def coat(p, belly_below=0.2):                                       # ginger back, cream belly / chest, dark tabby stripes
-    if p.y < belly_below: return col(CREAM)
-    if stripe(p, 55, 0.6) and p.y > 0.3: return col(DARK)
+def coat(p, belly_below=0.2):                                       # ginger back, cream belly / chest, soft tabby stripes
+    if p.y < belly_below + 0.02: return col(CREAM)
+    if stripe(p, 48, 0.72) and p.y > 0.3: return col(DARK)
     return col(GINGER)
 def head_c(p):
-    if p.z < -0.5 and p.y < 0.58 and abs(p.x) < 0.05: return col(CREAM)
-    if abs(p.x) < 0.012 and p.y > 0.57: return col(DARK)
+    if p.z < -0.52 and p.y < 0.58 and abs(p.x) < 0.07: return col(CREAM)
+    if abs(p.x) < 0.02 and p.y > 0.62: return col(DARK)                  # a little tabby "M" on the forehead
+    if abs(p.x) > 0.09 and p.y < 0.6 and p.z < -0.38: return col(CREAM)  # fluffy cheek tufts
     return col(GINGER)
-def leg_c(p): return col(CREAM) if p.y < 0.05 else (col(DARK) if math.sin(p.y * 90) > 0.65 else col(GINGER))
-def tail_c(p): return col(DARK) if math.sin(p.y * 70 + p.z * 40) > 0.3 or p.y > 0.64 else col(GINGER)
+def leg_c(p): return col(CREAM) if p.y < 0.06 else (col(DARK) if math.sin(p.y * 80) > 0.8 else col(GINGER))
+def tail_c(p): return col(CREAM) if p.y > 0.66 or (p.z > 0.5 and p.y > 0.6) else (col(DARK) if math.sin(p.y * 60 + p.z * 40) > 0.55 else col(GINGER))
 flat = lambda h: (lambda p: col(h))
 
-blob((0, 0.37, 0.09), (0.13, 0.13, 0.2), 'spine1', coat, (14, 9))                   # body
-blob((0, 0.35, 0.22), (0.12, 0.12, 0.12), 'hips', coat)
-blob((0, 0.39, -0.17), (0.125, 0.125, 0.14), 'spine2', coat)                        # chest
-limb((0, 0.42, -0.26), (0, 0.5, -0.33), 0.07, 0.065, 'neck', coat)
-blob((0, 0.55, -0.42), (0.115, 0.1, 0.1), 'head', head_c, (14, 9))                  # head
-blob((0, 0.52, -0.5), (0.06, 0.04, 0.05), 'head', flat(CREAM), (10, 6))              # muzzle
-blob((0, 0.535, -0.545), (0.016, 0.012, 0.012), 'head', flat(NOSE), (6, 4))
-for sx in (-1, 1):                                                                   # eyes baked into the skinned head
-    blob((sx * 0.05, 0.575, -0.487), (0.028, 0.026, 0.02), 'head', flat('#c8ff4a'), (8, 6))
-    blob((sx * 0.054, 0.575, -0.505), (0.011, 0.02, 0.008), 'head', flat('#101010'), (6, 4))
+# a chubby, round "chibi" cat: big head, short fat legs, a plump fluffy tail
+blob((0, 0.38, 0.1), (0.155, 0.155, 0.215), 'spine1', coat, (14, 9))                # body
+blob((0, 0.36, 0.23), (0.14, 0.14, 0.14), 'hips', coat, (12, 8))
+blob((0, 0.4, -0.17), (0.15, 0.15, 0.15), 'spine2', coat, (12, 8))                  # chest
+blob((0, 0.34, -0.3), (0.08, 0.075, 0.06), 'spine2', flat(CREAM), (10, 6))           # fluffy chest tuft
+limb((0, 0.42, -0.26), (0, 0.5, -0.33), 0.08, 0.075, 'neck', coat)
+blob((0, 0.57, -0.43), (0.155, 0.128, 0.128), 'head', head_c, (16, 10))             # a big round head
 for sx in (-1, 1):
-    limb((sx * 0.07, 0.6, -0.4), (sx * 0.085, 0.69, -0.39), 0.045, 0.004, 'head', flat(GINGER), 6)    # ears
-    limb((sx * 0.07, 0.6, -0.41), (sx * 0.08, 0.675, -0.405), 0.025, 0.003, 'head', flat(PINK), 6)
+    blob((sx * 0.125, 0.53, -0.42), (0.05, 0.05, 0.055), 'head', flat(CREAM), (8, 6))   # cheek fluff
+    blob((sx * 0.088, 0.538, -0.531), (0.036, 0.021, 0.014), 'head', flat(BLUSH), (8, 5))   # rosy cheeks
+blob((0, 0.525, -0.515), (0.052, 0.036, 0.04), 'head', flat(CREAM), (10, 6))         # muzzle
+blob((0, 0.545, -0.553), (0.016, 0.012, 0.011), 'head', flat(NOSE), (6, 4))            # tiny pink nose
+for sx in (-1, 1):                                                                   # big shiny eyes baked into the skinned head
+    blob((sx * 0.061, 0.585, -0.53), (0.037, 0.043, 0.03), 'head', flat(EYEC), (10, 8))
+    blob((sx * 0.053, 0.601, -0.555), (0.013, 0.015, 0.009), 'head', flat(EYEHI), (6, 4))        # big highlight
+    blob((sx * 0.071, 0.568, -0.558), (0.006, 0.007, 0.005), 'head', flat(EYEHI), (5, 4))         # small highlight
+for sx in (-1, 1):
+    limb((sx * 0.085, 0.65, -0.4), (sx * 0.105, 0.74, -0.385), 0.062, 0.016, 'head', flat(GINGER), 8)    # round ears
+    limb((sx * 0.085, 0.652, -0.415), (sx * 0.099, 0.728, -0.4), 0.038, 0.01, 'head', flat(PINK), 8)
 for side, sx in (('L', -1), ('R', 1)):
-    limb((sx * S, 0.37, -0.22), (sx * S, 0.2, -0.22), 0.05, 0.04, f'fl_upper_{side}', leg_c)
-    limb((sx * S, 0.2, -0.22), (sx * S, 0.06, -0.23), 0.04, 0.032, f'fl_lower_{side}', leg_c)
-    blob((sx * S, 0.025, -0.255), (0.04, 0.03, 0.055), f'fl_paw_{side}', flat(CREAM), (8, 6))
-    blob((sx * (S + 0.012), 0.28, 0.23), (0.07, 0.09, 0.085), f'hl_upper_{side}', coat, (8, 6))
-    limb((sx * (S + 0.015), 0.22, 0.24), (sx * S, 0.06, 0.2), 0.04, 0.03, f'hl_lower_{side}', leg_c)
-    blob((sx * S, 0.025, 0.16), (0.04, 0.03, 0.06), f'hl_paw_{side}', flat(CREAM), (8, 6))
-for i, (a, b, r0, r1) in enumerate((((0, 0.37, 0.28), (0, 0.4, 0.4), 0.045, 0.042), ((0, 0.4, 0.4), (0, 0.47, 0.5), 0.042, 0.04),
-                                    ((0, 0.47, 0.5), (0, 0.57, 0.55), 0.04, 0.038), ((0, 0.57, 0.55), (0, 0.68, 0.55), 0.038, 0.03)), 1):
-    limb(a, b, r0, r1, f'tail{i}', tail_c, 7)
-blob((0, 0.68, 0.55), (0.03, 0.03, 0.03), 'tail4', flat(DARK), (6, 4))
+    limb((sx * S, 0.37, -0.22), (sx * S, 0.2, -0.22), 0.062, 0.05, f'fl_upper_{side}', leg_c)
+    limb((sx * S, 0.2, -0.22), (sx * S, 0.06, -0.23), 0.05, 0.042, f'fl_lower_{side}', leg_c)
+    blob((sx * S, 0.03, -0.25), (0.052, 0.04, 0.062), f'fl_paw_{side}', flat(CREAM), (8, 6))      # round mitten paws
+    blob((sx * (S + 0.012), 0.28, 0.23), (0.09, 0.105, 0.1), f'hl_upper_{side}', coat, (8, 6))
+    limb((sx * (S + 0.015), 0.22, 0.24), (sx * S, 0.06, 0.2), 0.05, 0.04, f'hl_lower_{side}', leg_c)
+    blob((sx * S, 0.03, 0.16), (0.052, 0.04, 0.066), f'hl_paw_{side}', flat(CREAM), (8, 6))
+for i, (a, b, r0, r1) in enumerate((((0, 0.37, 0.28), (0, 0.4, 0.4), 0.062, 0.06), ((0, 0.4, 0.4), (0, 0.47, 0.5), 0.06, 0.058),
+                                    ((0, 0.47, 0.5), (0, 0.57, 0.55), 0.058, 0.056), ((0, 0.57, 0.55), (0, 0.68, 0.55), 0.056, 0.05)), 1):
+    limb(a, b, r0, r1, f'tail{i}', tail_c, 8)
+blob((0, 0.69, 0.55), (0.052, 0.052, 0.052), 'tail4', flat(CREAM), (8, 6))             # a fluffy cream tail tip
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 mesh_obj = make('Pip_Body', bm, FUR, (0, 0, 0), extras={'role': 'cat'}, smooth=True)
 
@@ -291,6 +299,6 @@ rig['role'] = 'cat'; rig['clips'] = ','.join(CLIPS.keys())
 out = opt('--out', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models', 'pip.glb'))
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True, export_apply=False,
-    export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_range=False, export_optimize_animation_size=False,
+    export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_range=False, export_optimize_animation_size=True,
     export_skins=True, export_def_bones=False, export_vertex_color='ACTIVE', export_cameras=False, export_lights=False)
 print('exported', out, os.path.getsize(out), 'bytes,', tri_count(), 'triangles,', len(CLIPS), 'clips')

@@ -1,6 +1,8 @@
 """Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft|tower
 Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
 import sys, math
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import reset, opt, export, tri_count, empty, G
 CH = opt('--chapter', 'rooftop')
 reset()
@@ -8,7 +10,7 @@ import kit                       # after reset(): the kit creates its materials 
 from kit import *
 
 def rooftop():
-    floor('Floor', 20, 30, (0, 0, -4), '#54497e', 0.3, 3)
+    floor('Floor', 20, 30, (0, 0, -4), '#d9b3a2', 0.14, 3)
     empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -9.0, 'maxx': 9.0, 'minz': -18.0, 'maxz': 10.0})
     # parapet all round, with a gap at the gutter
     solid('ParapetL', (0.4, 1.0, 29), (-9.2, 0.5, -4), 'brick'); solid('ParapetR', (0.4, 1.0, 29), (9.2, 0.5, -4), 'brick')
@@ -31,11 +33,11 @@ def rooftop():
     point('Spawn', (0, 0, 8), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 7), 'checkpoint', {'id': 'start'})
     point('Fall', (0, 0, -17.2), 'trigger', {'id': 'fall', 'sx': 3.0, 'sz': 1.4})
     light('LightPink', (3.5, 3.0, -12), '#ff3fa4', 14, 16); light('LightCyan', (-6, 3.0, 4), '#34e1ff', 10, 14)
-    point('Fog', (0, 0, 0), 'fog', {'color': '#120a2a', 'near': 12.0, 'far': 42.0})
+    point('Fog', (0, 0, 0), 'fog', {'color': '#f2c4b0', 'near': 14.0, 'far': 70.0})
     point('Music', (0, 0, 0), 'music', {'mood': 'rooftop'})
 
 def alley():
-    floor('Floor', 6, 42, (0, 0, -12), '#262038', 0.35, 7)
+    floor('Floor', 6, 42, (0, 0, -12), '#c9a3a6', 0.14, 7)
     empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -3.0, 'maxx': 3.0, 'minz': -32.5, 'maxz': 8.0})
     solid('WallL', (0.5, 9, 42), (-3.25, 4.5, -12), 'brick'); solid('WallR', (0.5, 9, 42), (3.25, 4.5, -12), 'brick')
     solid('WallBack', (6.5, 9, 0.5), (0, 4.5, 8.55), 'brick'); solid('WallEnd', (6.5, 9, 0.5), (0, 4.5, -33.25), 'brick')
@@ -61,14 +63,14 @@ def alley():
     point('End', (0, 0, -31.2), 'trigger', {'id': 'end', 'sx': 3.0, 'sz': 1.2})
     for i in range(3): neon_bar(f'WallSign{i}', (0.08, 0.5, 1.2), (2.95 if i % 2 else -2.95, 2.4, -2 - i * 9), ('pink', 'cyan', 'yellow')[i])
     light('LightPink', (2.4, 2.6, -2), '#ff3fa4', 10, 10); light('LightCyan', (-2.4, 2.6, -11), '#34e1ff', 10, 10); light('LightWarm', (0, 3.2, -26), '#ffb060', 14, 9)
-    point('Fog', (0, 0, 0), 'fog', {'color': '#07050f', 'near': 4.0, 'far': 26.0})
+    point('Fog', (0, 0, 0), 'fog', {'color': '#dba9b6', 'near': 10.0, 'far': 60.0})
     point('Music', (0, 0, 0), 'music', {'mood': 'alley'})
 
 
 def face(dx, dz): return round(math.atan2(-dx, -dz), 3)
 
 def market():
-    floor('Floor', 30, 36, (0, 0, 0), '#5c4e8c', 0.3, 11)
+    floor('Floor', 30, 36, (0, 0, 0), '#e6c196', 0.14, 11)
     empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -14.8, 'maxx': 14.8, 'minz': -16.8, 'maxz': 16.0})
     solid('WallL', (0.5, 9, 36), (-15.25, 4.5, 0), 'brick'); solid('WallR', (0.5, 9, 36), (15.25, 4.5, 0), 'brick')
     solid('WallBack', (31, 9, 0.5), (0, 4.5, -17.25), 'brick'); solid('WallFront', (31, 9, 0.5), (0, 4.5, 17.25), 'brick')
@@ -109,10 +111,10 @@ def market():
     solid('Post', (0.35, 1.0, 0.35), (3, 0.5, 12), 'rust'); point('PostScratch', (3, 0, 11.4), 'interact', {'id': 'post2', 'what': 'scratch'})
     point('Spawn', (0, 0, 13), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 12.2), 'checkpoint', {'id': 'start'})
     light('LightPink', (-8, 3.4, -2), '#ff3fa4', 20, 18); light('LightCyan', (8, 3.4, -6), '#34e1ff', 20, 18); light('LightWarm', (0, 3.4, 10), '#ffb060', 18, 18)
-    point('Fog', (0, 0, 0), 'fog', {'color': '#0e0820', 'near': 12.0, 'far': 44.0}); point('Music', (0, 0, 0), 'music', {'mood': 'market'})
+    point('Fog', (0, 0, 0), 'fog', {'color': '#f0c59c', 'near': 16.0, 'far': 70.0}); point('Music', (0, 0, 0), 'music', {'mood': 'market'})
 
 def undercroft():
-    floor('Floor', 18, 50, (0, 0, -9.5), '#2c3a3c', 0.4, 21)
+    floor('Floor', 18, 50, (0, 0, -9.5), '#8e9aa6', 0.16, 21)
     empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -8.8, 'maxx': 8.8, 'minz': -34.0, 'maxz': 15.0})
     solid('WallL', (0.5, 6, 50.5), (-9.25, 3, -9.5), 'brick'); solid('WallR', (0.5, 6, 50.5), (9.25, 3, -9.5), 'brick')
     solid('WallBack', (19, 6, 0.5), (0, 3, -34.75), 'brick'); solid('WallFront', (19, 6, 0.5), (0, 3, 15.7), 'brick')
@@ -147,12 +149,12 @@ def undercroft():
     pipe_x('Pipe0', 18, (0, 4.4, 10)); pipe_x('Pipe1', 18, (0, 4.1, 2), 0.14, 'rust'); pipe_x('Pipe2', 18, (0, 4.4, -20)); pipe_x('Pipe3', 18, (0, 3.9, -28), 0.12, 'rust')
     for i, z in enumerate((13, 9, 5, -16, -22, -28)): neon_bar(f'Strip{i}', (0.1, 0.1, 1.4), (-8.9 if i % 2 else 8.9, 2.4, z), ('cyan', 'pink')[i % 2])
     light('LightUv', (0, 2.6, 7), '#a05cff', 14, 12); light('LightHall', (-4, 3.0, 10), '#34e1ff', 8, 10); light('LightPit', (0, 3.2, -24), '#ff7a3a', 14, 14)
-    point('Fog', (0, 0, 0), 'fog', {'color': '#06050c', 'near': 2.5, 'far': 17.0}); point('Music', (0, 0, 0), 'music', {'mood': 'undercroft'})
+    point('Fog', (0, 0, 0), 'fog', {'color': '#6f5f8c', 'near': 5.0, 'far': 34.0}); point('Music', (0, 0, 0), 'music', {'mood': 'undercroft'})
 
 def tower():
     """The Vent Tower: a 16 x 16 shaft with a ring walkway that climbs 4 m per side (stairs of 1 m steps, a flat with a fan gate, a corner),
     four sides = 16 m, then the roof landing under the sky hatch. Rails (taller than a jump) line every open edge."""
-    floor('Floor', 17, 17, (0, 0, 0), '#2a2a3c', 0.35, 31)
+    floor('Floor', 17, 17, (0, 0, 0), '#b7aed0', 0.14, 31)
     empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -8.0, 'maxx': 8.0, 'minz': -8.0, 'maxz': 8.0})
     for s, (cx, cz, sx, sz) in enumerate(((-8.65, 0, 0.5, 18), (8.65, 0, 0.5, 18), (0, -8.65, 18, 0.5), (0, 8.65, 18, 0.5))): solid(f'Wall{s}', (sx, 23, sz), (cx, 11.5, cz), 'brick')
     def region(k, u0, u1, c0=5.0, c1=8.0):
@@ -213,7 +215,7 @@ def tower():
     point('Spawn', (0, 0, 2.5), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 2.0), 'checkpoint', {'id': 'start'})
     light('LightLobby', (0, 3.5, 0), '#34e1ff', 14, 18); light('LightMid', (0, 12, 0), '#ff3fa4', 16, 18); light('LightRoof', (-6.5, 18.5, 3.5), '#ffd9a0', 14, 12)
     for i, y in enumerate((2, 6, 10, 14, 18)): neon_bar(f'Strip{i}', (0.1, 0.1, 6.0), (-8.3, y, 0), ('cyan', 'pink')[i % 2])
-    point('Fog', (0, 0, 0), 'fog', {'color': '#080716', 'near': 8.0, 'far': 28.0}); point('Music', (0, 0, 0), 'music', {'mood': 'tower'})
+    point('Fog', (0, 0, 0), 'fog', {'color': '#bda7d9', 'near': 12.0, 'far': 46.0}); point('Music', (0, 0, 0), 'music', {'mood': 'tower'})
 
 {'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower}[CH]()
 export(f'../models/level-{CH}.glb')
