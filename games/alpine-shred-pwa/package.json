@@ -22,5 +22,10 @@
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vite-plugin-pwa": "^0.21.1"
+  },
+  "portfolio": {
+    "build": "build",
+    "out": "dist",
+    "publishAt": "games/alpine-shred-pwa"
   }
 }
