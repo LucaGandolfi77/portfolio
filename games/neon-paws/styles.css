@@ -152,3 +152,84 @@ h1{color:#fff;font-weight:900;letter-spacing:0;text-shadow:0 3px 0 #e0568f,0 7px
 body.reduce .logo{animation:none}
 /* the hint pill never runs under the book / pause buttons (portrait phones) */
 @media (max-width:640px){#hint{top:calc(env(safe-area-inset-top) + 64px);max-width:min(92vw,360px);font-size:13px}}
+
+/* ===== v1.2 interface polish: one icon set, candy buttons, sheets, switches, chunky sliders, a proper dialogue bubble ===== */
+:root{--sheet:rgba(255,248,240,.84);--edge:#fff;--shade:rgba(176,104,136,.34)}
+svg{display:block}
+.screen{align-items:flex-start;justify-content:center}
+.screen>.card{margin:auto 0}
+.screen .card{padding:22px 20px;border-radius:34px;background:var(--sheet);border:3px solid var(--edge);box-shadow:var(--lift),0 24px 60px rgba(120,60,90,.2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#end .card,#loading .card{max-width:340px}
+#title::before,#title::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 12% 22%,#fff9 0 3px,transparent 4px),radial-gradient(circle at 86% 16%,#fff9 0 4px,transparent 5px),radial-gradient(circle at 74% 78%,#fff8 0 3px,transparent 4px),radial-gradient(circle at 20% 84%,#fff8 0 5px,transparent 6px),radial-gradient(circle at 92% 52%,#fff7 0 3px,transparent 4px),radial-gradient(circle at 6% 56%,#fff7 0 4px,transparent 5px);animation:twinkle 4.2s ease-in-out infinite}
+#title::after{transform:scale(-1,1);animation-delay:-2.1s;opacity:.8}
+@keyframes twinkle{50%{opacity:.35}}
+#title .card{position:relative;z-index:1}
+.logo{width:92px;height:92px;margin:2px auto 0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;color:#fff;background:radial-gradient(circle at 34% 28%,#ffc4d8,#ff86ad 62%,#e0568f);border:4px solid #fff;box-shadow:0 0 0 8px rgba(255,143,180,.3),var(--lift);filter:none}
+.logo svg{filter:drop-shadow(0 2px 2px rgba(150,40,90,.4))}
+h1{font-size:44px}
+.btn{position:relative;padding:14px 18px;background:linear-gradient(#fffdf9,#ffeadd);overflow:hidden}
+.btn::before{content:"";position:absolute;left:14px;right:14px;top:3px;height:42%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0));pointer-events:none}
+.btn.primary{background:linear-gradient(#ffb4cd,#ff7ca6)}
+.btn.primary::before{background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0))}
+.row{background:linear-gradient(#fffdf9,#fff1e6);padding:13px 16px}
+.row:focus-within{border-color:#ffd2e2}
+.row[aria-pressed]>b{min-width:3.6em;text-align:center;padding:5px 12px;border-radius:999px;font-size:13px;color:#8a7a86;background:#ecdfe4;box-shadow:inset 0 2px 3px rgba(120,60,90,.18);transition:background .2s,color .2s}
+.row[aria-pressed="true"]>b{background:linear-gradient(#8fe3cc,#5cc9ad);color:#fff;text-shadow:0 1px 2px rgba(20,100,80,.4)}
+.row[aria-pressed="true"]{border-color:#fff}
+#qual{color:var(--acc)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:30px;background:transparent;cursor:pointer;touch-action:manipulation}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:999px;background:linear-gradient(90deg,#ffc4d8,#ff8fb4);box-shadow:inset 0 2px 3px rgba(120,60,90,.25)}
+input[type=range]::-moz-range-track{height:12px;border-radius:999px;background:linear-gradient(90deg,#ffc4d8,#ff8fb4);box-shadow:inset 0 2px 3px rgba(120,60,90,.25)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe3ee);border:3px solid #ff8fb4;box-shadow:0 3px 0 rgba(176,104,136,.35)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe3ee);border:3px solid #ff8fb4;box-shadow:0 3px 0 rgba(176,104,136,.35)}
+.chip{padding:10px 16px;background:linear-gradient(#fffdf9,#ffeadd)}
+.chip svg{width:22px;height:22px}
+/* HUD buttons */
+.round{background:linear-gradient(#fffdf9,#ffe9dc);color:#6a3f6e;font-size:0;box-shadow:var(--lift),inset 0 -3px 0 rgba(255,143,180,.16)}
+.round svg{width:48%;height:48%}
+#btn-jump{font-size:0;width:88px;height:88px}#btn-jump svg{width:52%;height:52%}
+#btn-jump.ready{background:linear-gradient(#b8f2e1,#7fdcc0);color:#fff}#btn-jump.ready svg{filter:drop-shadow(0 2px 2px rgba(20,100,80,.4))}
+#btn-meow{background:linear-gradient(#ffe2ec,#ffc4d8);color:#a2406e}
+#btn-act{background:linear-gradient(#ffb8d0,#ff82aa);color:#fff;font-size:0}#btn-act svg{width:34px;height:34px;filter:drop-shadow(0 2px 2px rgba(150,40,90,.4))}
+#btn-act small{font:800 11px ui-rounded,system-ui;margin-top:0;text-shadow:0 1px 2px rgba(150,40,90,.5)}
+#btn-uv{background:conic-gradient(var(--mint) calc(var(--p) * 360deg),rgba(255,255,255,.55) 0);color:#6a3f6e}
+.round.small svg{width:56%;height:56%}
+#ring{width:118px;height:118px}
+/* dialogue bubble: a speech tail and a coloured name */
+#bubble{padding:12px 18px;border-radius:26px;background:linear-gradient(#fffdf9,#fff0e4);border:3px solid #fff}
+#bubble::after{content:"";position:absolute;left:34px;bottom:-12px;width:20px;height:20px;background:#fff0e4;border:3px solid #fff;border-top:0;border-left:0;transform:rotate(45deg);border-radius:0 0 6px 0}
+#bubble b{color:#e0568f;font-weight:900}
+/* the bag: little tiles that pop in */
+#bag i{background:linear-gradient(#fffdf9,#ffeadd);animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+#caption{background:rgba(75,51,80,.92);border:2px solid rgba(255,255,255,.5);border-radius:14px}
+#toast{background:linear-gradient(#fffdf9,#fff0e4)}
+/* closet */
+.closet{max-width:380px;gap:10px;max-height:calc(100dvh - 40px);overflow:auto}
+.closet>*{flex:none}
+.closet .controls{display:flex;flex-direction:column;gap:10px}
+@media (min-width:760px) and (min-height:560px){.closet{max-width:860px;display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:auto 1fr;column-gap:22px;align-items:start;overflow:auto}.closet h2{grid-column:1/-1}.closet .stage{grid-row:2;position:sticky;top:0}#cat-view{height:clamp(300px,56vh,440px)}.closet .controls{grid-row:2;grid-column:2}}
+.closet h2{font-size:24px;color:#9a4f86}
+.stage{position:relative;border-radius:28px;background:radial-gradient(circle at 50% 38%,#fff6ea,#ffd4c0 62%,#e9bde0);border:3px solid #fff;box-shadow:inset 0 0 30px rgba(255,255,255,.55),var(--lift);overflow:hidden;touch-action:pan-y}
+#cat-view{width:100%;height:clamp(190px,31vh,300px);display:block;cursor:grab;touch-action:pan-y}
+#cat-view:active{cursor:grabbing}
+.stage .chip{position:absolute;right:10px;bottom:10px;padding:8px 10px}
+.group{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.lbl{font:800 13px ui-rounded,system-ui;letter-spacing:.1em;text-transform:uppercase;color:#9a4f86}
+.coats{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.swatch{position:relative;width:40px;height:40px;padding:0;border-radius:50%;border:3px solid #fff;background:var(--c,#f7b866);box-shadow:var(--lift);cursor:pointer;touch-action:manipulation;display:block}
+.swatch[aria-checked="true"],.swatch.custom.on{outline:3px solid #ff7ca6;outline-offset:2px}
+.swatch.custom{background:conic-gradient(#ff8f8f,#ffd27a,#9fe8a8,#8fd8ff,#c4a8ff,#ff9ed0,#ff8f8f)}
+.swatch.custom.on{background:var(--c)}
+.swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.swatch.custom:focus-within{outline:3px solid #8a4a9a;outline-offset:3px}
+.slide{flex-direction:column;align-items:stretch;gap:2px}
+.slide .rng{display:flex;align-items:center;gap:8px}
+.slide .rng input{flex:1;min-width:0;width:auto}
+.slide small{font:700 12px ui-rounded,system-ui;color:#9a7a96;min-width:3.6em}.slide small:last-child{text-align:right}
+.pair{display:flex;gap:10px;justify-content:center}
+@media (max-height:700px){#cat-view{height:170px}.closet{gap:8px}}
+@media (prefers-reduced-motion: reduce){#title::before,#title::after,#bag i{animation:none}}
+body.reduce #title::before,body.reduce #title::after,body.reduce #bag i{animation:none}
+body.contrast .logo,body.contrast .swatch,body.contrast .stage{border-color:#fff}

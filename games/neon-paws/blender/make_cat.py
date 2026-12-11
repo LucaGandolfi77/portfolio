@@ -5,6 +5,9 @@ sleep rub knock squeeze."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+YS = 0.84                                                              # a squat, chibi cat: every height is multiplied by this
+_G = G
+def G(x, y, z): return _G(x, y * YS, z)
 
 reset()
 V = Vector
@@ -39,90 +42,7 @@ for side, sx in (('L', -1), ('R', 1)):
     BONES[f'hl_lower_{side}'] = ((sx * (S + 0.015), 0.18, 0.25), (sx * S, 0.06, 0.2), f'hl_upper_{side}')
     BONES[f'hl_paw_{side}'] = ((sx * S, 0.06, 0.2), (sx * S, 0.0, 0.12), f'hl_lower_{side}')
 
-# ------------------------------------------------------------------ mesh: one bmesh, every vertex belongs to one bone
-bm = bmesh.new()
-dl = bm.verts.layers.deform.verify()
-cl = color_layer(bm)
-GROUPS = list(BONES.keys())
-def finish(geo_verts, bone, colorfn):
-    idx = GROUPS.index(bone)
-    for v in geo_verts: v[dl][idx] = 1.0
-    for f in bm.faces:
-        for l in f.loops:
-            if l.vert in geo_verts:
-                c = colorfn(gcoord(l.vert.co))
-                l[cl] = c
-def gcoord(co):                                                      # blender -> game coordinates
-    return V((co.x, co.z, -co.y))
-def new_geo(fn):
-    before = set(bm.verts); fn(); return [v for v in bm.verts if v not in before]
-
-def blob(center, radii, bone, colorfn, seg=(12, 8), rot=None):
-    def go():
-        res = bmesh.ops.create_uvsphere(bm, u_segments=seg[0], v_segments=seg[1], radius=1.0)
-        vs = res['verts']
-        for v in vs:
-            v.co = V((v.co.x * radii[0], v.co.y * radii[2], v.co.z * radii[1]))
-            if rot is not None: v.co = rot @ v.co
-            v.co = v.co + V(G(*center))
-    vs = new_geo(go); finish(vs, bone, colorfn)
-
-def limb(p0, p1, r0, r1, bone, colorfn, seg=8):
-    a, b = V(G(*p0)), V(G(*p1)); d = b - a
-    def go():
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=d.length)
-        q = d.to_track_quat('Z', 'Y')
-        for v in res['verts']: v.co = q @ v.co + (a + b) / 2
-    vs = new_geo(go); finish(vs, bone, colorfn)
-
-def coat(p, belly_below=0.2):                                       # ginger back, cream belly / chest, soft tabby stripes
-    if p.y < belly_below + 0.02: return col(CREAM)
-    if stripe(p, 48, 0.72) and p.y > 0.3: return col(DARK)
-    return col(GINGER)
-def head_c(p):
-    if p.z < -0.52 and p.y < 0.58 and abs(p.x) < 0.07: return col(CREAM)
-    if abs(p.x) < 0.02 and p.y > 0.62: return col(DARK)                  # a little tabby "M" on the forehead
-    if abs(p.x) > 0.09 and p.y < 0.6 and p.z < -0.38: return col(CREAM)  # fluffy cheek tufts
-    return col(GINGER)
-def leg_c(p): return col(CREAM) if p.y < 0.06 else (col(DARK) if math.sin(p.y * 80) > 0.8 else col(GINGER))
-def tail_c(p): return col(CREAM) if p.y > 0.66 or (p.z > 0.5 and p.y > 0.6) else (col(DARK) if math.sin(p.y * 60 + p.z * 40) > 0.55 else col(GINGER))
-flat = lambda h: (lambda p: col(h))
-
-# a chubby, round "chibi" cat: big head, short fat legs, a plump fluffy tail
-blob((0, 0.38, 0.1), (0.155, 0.155, 0.215), 'spine1', coat, (14, 9))                # body
-blob((0, 0.36, 0.23), (0.14, 0.14, 0.14), 'hips', coat, (12, 8))
-blob((0, 0.4, -0.17), (0.15, 0.15, 0.15), 'spine2', coat, (12, 8))                  # chest
-blob((0, 0.34, -0.3), (0.08, 0.075, 0.06), 'spine2', flat(CREAM), (10, 6))           # fluffy chest tuft
-limb((0, 0.42, -0.26), (0, 0.5, -0.33), 0.08, 0.075, 'neck', coat)
-blob((0, 0.57, -0.43), (0.155, 0.128, 0.128), 'head', head_c, (16, 10))             # a big round head
-for sx in (-1, 1):
-    blob((sx * 0.125, 0.53, -0.42), (0.05, 0.05, 0.055), 'head', flat(CREAM), (8, 6))   # cheek fluff
-    blob((sx * 0.088, 0.538, -0.531), (0.036, 0.021, 0.014), 'head', flat(BLUSH), (8, 5))   # rosy cheeks
-blob((0, 0.525, -0.515), (0.052, 0.036, 0.04), 'head', flat(CREAM), (10, 6))         # muzzle
-blob((0, 0.545, -0.553), (0.016, 0.012, 0.011), 'head', flat(NOSE), (6, 4))            # tiny pink nose
-for sx in (-1, 1):                                                                   # big shiny eyes baked into the skinned head
-    blob((sx * 0.061, 0.585, -0.53), (0.037, 0.043, 0.03), 'head', flat(EYEC), (10, 8))
-    blob((sx * 0.053, 0.601, -0.555), (0.013, 0.015, 0.009), 'head', flat(EYEHI), (6, 4))        # big highlight
-    blob((sx * 0.071, 0.568, -0.558), (0.006, 0.007, 0.005), 'head', flat(EYEHI), (5, 4))         # small highlight
-for sx in (-1, 1):
-    limb((sx * 0.085, 0.65, -0.4), (sx * 0.105, 0.74, -0.385), 0.062, 0.016, 'head', flat(GINGER), 8)    # round ears
-    limb((sx * 0.085, 0.652, -0.415), (sx * 0.099, 0.728, -0.4), 0.038, 0.01, 'head', flat(PINK), 8)
-for side, sx in (('L', -1), ('R', 1)):
-    limb((sx * S, 0.37, -0.22), (sx * S, 0.2, -0.22), 0.062, 0.05, f'fl_upper_{side}', leg_c)
-    limb((sx * S, 0.2, -0.22), (sx * S, 0.06, -0.23), 0.05, 0.042, f'fl_lower_{side}', leg_c)
-    blob((sx * S, 0.03, -0.25), (0.052, 0.04, 0.062), f'fl_paw_{side}', flat(CREAM), (8, 6))      # round mitten paws
-    blob((sx * (S + 0.012), 0.28, 0.23), (0.09, 0.105, 0.1), f'hl_upper_{side}', coat, (8, 6))
-    limb((sx * (S + 0.015), 0.22, 0.24), (sx * S, 0.06, 0.2), 0.05, 0.04, f'hl_lower_{side}', leg_c)
-    blob((sx * S, 0.03, 0.16), (0.052, 0.04, 0.066), f'hl_paw_{side}', flat(CREAM), (8, 6))
-for i, (a, b, r0, r1) in enumerate((((0, 0.37, 0.28), (0, 0.4, 0.4), 0.062, 0.06), ((0, 0.4, 0.4), (0, 0.47, 0.5), 0.06, 0.058),
-                                    ((0, 0.47, 0.5), (0, 0.57, 0.55), 0.058, 0.056), ((0, 0.57, 0.55), (0, 0.68, 0.55), 0.056, 0.05)), 1):
-    limb(a, b, r0, r1, f'tail{i}', tail_c, 8)
-blob((0, 0.69, 0.55), (0.052, 0.052, 0.052), 'tail4', flat(CREAM), (8, 6))             # a fluffy cream tail tip
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-mesh_obj = make('Pip_Body', bm, FUR, (0, 0, 0), extras={'role': 'cat'}, smooth=True)
-
-# eyes are separate (emissive), parented to the head bone after the rig exists
-# ------------------------------------------------------------------ armature
+# ------------------------------------------------------------------ armature first (the skin weights are computed from it)
 arm_data = bpy.data.armatures.new('PipRig'); rig = bpy.data.objects.new('Pip', arm_data)
 bpy.context.scene.collection.objects.link(rig)
 bpy.context.view_layer.objects.active = rig; rig.select_set(True)
@@ -135,17 +55,187 @@ for name, (h, t, parent) in BONES.items():
 for name, (h, t, parent) in BONES.items():
     if parent: eb[name].parent = eb[parent]
 bpy.ops.object.mode_set(mode='OBJECT')
-for g in GROUPS: mesh_obj.vertex_groups.new(name=g)
-# transfer the deform layer into vertex groups (bmesh.to_mesh already wrote it as vertex weights, groups were missing then)
-mod = mesh_obj.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
-mesh_obj.parent = rig
-mesh_obj.location = (0, 0, 0)
+GROUPS = list(BONES.keys())
 
+# ------------------------------------------------------------------ the body: ONE continuous skin. Metaballs melt every part (body, neck, head, cheeks,
+# ears, legs, tail) into a single smooth surface, so nothing looks like separate glued segments. Sizes are semi-axes in game metres.
+mb = bpy.data.metaballs.new('PipMeta'); mb.resolution = 0.0115; mb.render_resolution = 0.0115; mb.threshold = 0.6
+K = 0.57                                                              # a ball of field radius r has a surface radius of about 0.57 r
+def ell(c, semi, rot_z=0.0, rot_x=0.0, stiff=2.0, rot_y=0.0):
+    """Ellipsoid. c = game centre, semi = (across x, up y, along z)."""
+    e = mb.elements.new(type='ELLIPSOID'); e.co = V(G(*c)); e.stiffness = stiff
+    r = max(semi) / K; e.radius = r
+    e.size_x, e.size_y, e.size_z = semi[0] / max(semi), semi[2] / max(semi), semi[1] / max(semi)   # blender axes: x across, y along, z up
+    q = Euler((rot_x, rot_y, rot_z), 'XYZ').to_quaternion(); e.rotation = q
+    return e
+def cap(p0, p1, rad, stiff=2.0):
+    """Capsule between two game points; rad = surface radius."""
+    a, b = V(G(*p0)), V(G(*p1)); d = b - a; e = mb.elements.new(type='CAPSULE')
+    e.co = (a + b) / 2; e.radius = rad / K; e.stiffness = stiff; e.size_x = d.length / 2; e.size_y = 1; e.size_z = 1
+    e.rotation = V((1, 0, 0)).rotation_difference(d.normalized()); return e
+from mathutils import Euler
+# torso: chest, belly, hips, a little chest tuft
+ell((0, 0.40, -0.16), (0.145, 0.15, 0.15)); ell((0, 0.385, 0.07), (0.16, 0.165, 0.17)); ell((0, 0.37, 0.22), (0.14, 0.145, 0.13))
+ell((0, 0.35, -0.29), (0.075, 0.075, 0.055))
+cap((0, 0.43, -0.25), (0, 0.5, -0.33), 0.07)                                                  # neck
+# head: big and round, soft cheeks, muzzle, round ears
+ell((0, 0.58, -0.43), (0.165, 0.135, 0.135), stiff=3.0)
+for sx in (-1, 1):
+    ell((sx * 0.125, 0.53, -0.42), (0.058, 0.055, 0.058)); ell((sx * 0.1, 0.705, -0.4), (0.058, 0.085, 0.03), rot_y=sx * 0.42, stiff=3.0)
+ell((0, 0.525, -0.5), (0.055, 0.04, 0.045), stiff=3.0)
+# legs: tapered capsules and soft round mitten paws
+S2 = 0.09
+for sx in (-1, 1):
+    cap((sx * S2, 0.36, -0.22), (sx * S2, 0.09, -0.235), 0.058); ell((sx * S2, 0.04, -0.25), (0.058, 0.045, 0.068))
+    ell((sx * (S2 + 0.012), 0.28, 0.23), (0.085, 0.1, 0.1)); cap((sx * (S2 + 0.012), 0.24, 0.24), (sx * S2, 0.09, 0.2), 0.05); ell((sx * S2, 0.04, 0.16), (0.058, 0.045, 0.07))
+# tail: a plump fluffy plume
+for a_, b_, r_ in (((0, 0.37, 0.28), (0, 0.4, 0.4), 0.052), ((0, 0.4, 0.4), (0, 0.47, 0.5), 0.052), ((0, 0.47, 0.5), (0, 0.57, 0.55), 0.05), ((0, 0.57, 0.55), (0, 0.67, 0.55), 0.048)):
+    cap(a_, b_, r_, stiff=2.0)
+ell((0, 0.685, 0.55), (0.055, 0.055, 0.055))
+meta_obj = bpy.data.objects.new('PipMeta', mb); bpy.context.scene.collection.objects.link(meta_obj)
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = meta_obj; meta_obj.select_set(True)
+bpy.ops.object.convert(target='MESH')
+mesh_obj = bpy.context.view_layer.objects.active; mesh_obj.name = 'Pip_Body'; mesh_obj.data.name = 'Pip_Body'
+bm = bmesh.new(); bm.from_mesh(mesh_obj.data)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+for _ in range(2): bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # kill the marching-cubes ripple
+bm.to_mesh(mesh_obj.data); bm.free()
+print('body tris before decimate', sum(len(p.vertices) - 2 for p in mesh_obj.data.polygons))
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = mesh_obj; mesh_obj.select_set(True)
+dm = mesh_obj.modifiers.new('Dec', 'DECIMATE'); dm.decimate_type = 'COLLAPSE'; dm.ratio = float(opt('--ratio', '0.2')); dm.use_collapse_triangulate = True
+bpy.ops.object.modifier_apply(modifier='Dec')
+bm = bmesh.new(); bm.from_mesh(mesh_obj.data)
+for _ in range(3): bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+bm.to_mesh(mesh_obj.data); bm.free()
+for p in mesh_obj.data.polygons: p.use_smooth = True
+print('body tris', sum(len(p.vertices) - 2 for p in mesh_obj.data.polygons))
+
+# fur-colour MASKS in COLOR_0 (r = tabby stripes, g = cream / white markings, b = spare): the game mixes the player's colours with them in a small shader
+def sstep(a, b, x):
+    if a == b: return 0.0
+    t = max(0.0, min(1.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+def masks(p):
+    belly = sstep(0.315, 0.255, p.y) * sstep(0.34, 0.25, abs(p.x) * 1.4 + 0.0) if -0.3 < p.z < 0.34 else 0.0
+    chest = sstep(-0.2, -0.31, p.z) * sstep(0.46, 0.4, p.y) * sstep(0.27, 0.33, p.y) * sstep(0.1, 0.06, abs(p.x))
+    muzzle = sstep(-0.47, -0.51, p.z) * sstep(0.60, 0.55, p.y) * sstep(0.09, 0.05, abs(p.x))
+    cheek = sstep(0.095, 0.12, abs(p.x)) * sstep(0.585, 0.54, p.y) * sstep(-0.34, -0.40, p.z) * sstep(-0.54, -0.48, p.z)
+    paws = sstep(0.085, 0.05, p.y)
+    tip = sstep(0.62, 0.66, p.y) if p.z > 0.45 else 0.0
+    cream = max(belly, chest, muzzle, cheek, paws, tip)
+    s = 0.0
+    if -0.3 < p.z < 0.3 and p.y > 0.3: s = max(s, sstep(0.15, 0.55, math.sin(p.z * 44.0)) * sstep(0.33, 0.4, p.y))
+    if p.y < 0.3 and abs(p.x) > 0.04 and p.y > 0.1: s = max(s, sstep(0.3, 0.7, math.sin(p.y * 70.0)))
+    if p.z > 0.3: s = max(s, sstep(0.2, 0.55, math.sin(p.y * 60.0 + p.z * 40.0)))
+    if p.z < -0.38 and p.y > 0.6 and abs(p.x) < 0.025: s = max(s, 1.0)                  # the tabby "M"
+    if p.z < -0.34 and p.y > 0.62: s = max(s, 0.5 * sstep(0.11, 0.05, abs(p.x)) * sstep(0.7, 0.64, p.y) * sstep(0.5, 0.62, math.sin(p.x * 110.0 + 1.0)))
+    s *= (1 - cream)
+    return s, cream
+bm = bmesh.new(); bm.from_mesh(mesh_obj.data)
+cl = color_layer(bm)
+for f in bm.faces:
+    for l in f.loops:
+        s, c = masks(V((l.vert.co.x, l.vert.co.z / YS, -l.vert.co.y)))
+        l[cl] = (s, c, 0.0, 1.0)
+bm.to_mesh(mesh_obj.data); bm.free()
+mesh_obj.data.color_attributes.active_color = mesh_obj.data.color_attributes['Col']
+mesh_obj.data.color_attributes.render_color_index = 0
+mesh_obj.data.materials.clear(); mesh_obj.data.materials.append(FUR)
+set_extras(mesh_obj, {'role': 'cat'})
+mesh_obj.location = (0, 0, 0); mesh_obj.rotation_euler = (0, 0, 0); mesh_obj.scale = (1, 1, 1)
+
+# skin weights: automatic heat weights from the rig give smooth blends across the joints
+bpy.ops.object.select_all(action='DESELECT'); mesh_obj.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+mesh_obj = [o for o in bpy.context.scene.objects if o.name == 'Pip_Body'][0]
+
+# ------------------------------------------------------------------ shape keys: Slim, Chonk (body shape) and Fluff (fur length). The game blends them live.
+def to_game(co): return V((co.x, co.z / YS, -co.y))
+def from_game(p): return V((p.x, -p.z, p.y * YS))
+def noise(p): return 0.86 + 0.14 * math.sin(p.x * 37 + p.y * 51 + p.z * 29) * math.sin(p.x * 23 - p.y * 41 + p.z * 47)
+def body_w(p): return sstep(-0.36, -0.25, p.z) * sstep(0.40, 0.30, p.z)
+def leg_w(p): return sstep(0.31, 0.2, p.y)
+def shape(p, nrm, kind):
+    d = V((0, 0, 0))
+    if kind in ('Chonk', 'Slim'):
+        k = 0.34 if kind == 'Chonk' else -0.2
+        bw = body_w(p) * (1 - leg_w(p) * 0.6)
+        r = V((p.x, p.y - 0.385, 0)); r.y *= 1.25 if (p.y < 0.385 and kind == 'Chonk') else 1.0
+        d += V((r.x, r.y, 0)) * k * bw
+        if kind == 'Chonk': d.y -= 0.03 * bw * sstep(0.385, 0.3, p.y)                    # a heavy belly hangs a little
+        lw = leg_w(p) * (1 - body_w(p) * 0.5)
+        z0 = -0.23 if p.z < 0 else 0.22
+        d += V((p.x - math.copysign(0.098, p.x), 0, p.z - z0)) * (k * 0.8) * lw
+        jowl = sstep(0.585, 0.5, p.y) * sstep(0.07, 0.12, abs(p.x)) * sstep(-0.34, -0.4, p.z) * sstep(-0.52, -0.46, p.z)
+        d += V((math.copysign(1.0, p.x), 0, 0)) * (0.022 if kind == 'Chonk' else -0.012) * jowl
+    else:
+        amt = 0.026 * body_w(p)
+        amt = max(amt, 0.052 * sstep(0.28, 0.4, p.z) * sstep(0.28, 0.36, p.y))                                 # plume tail
+        amt = max(amt, 0.045 * sstep(-0.2, -0.3, p.z) * sstep(0.52, 0.36, p.y) * sstep(0.27, 0.33, p.y))     # chest ruff
+        amt = max(amt, 0.03 * sstep(-0.24, -0.3, p.z) * sstep(0.34, 0.42, p.y) * sstep(0.56, 0.5, p.y))      # neck mane
+        amt = max(amt, 0.034 * sstep(0.095, 0.125, abs(p.x)) * sstep(-0.34, -0.4, p.z) * sstep(-0.52, -0.46, p.z) * sstep(0.6, 0.55, p.y))   # cheek tufts
+        amt = max(amt, 0.03 * sstep(0.08, 0.2, p.z) * leg_w(p), 0.018 * leg_w(p))                              # britches and feathered legs
+        amt *= noise(p)
+        d += nrm * amt
+    return d
+me = mesh_obj.data; me.update()
+mesh_obj.shape_key_add(name='Basis', from_mix=False)
+for kind in ('Slim', 'Chonk', 'Fluff'):
+    sk = mesh_obj.shape_key_add(name=kind, from_mix=False)
+    for i, v in enumerate(me.vertices):
+        p = to_game(v.co); n = V((v.normal.x, v.normal.z, -v.normal.y))
+        sk.data[i].co = from_game(p + shape(p, n, kind))
+    sk.value = 0.0
+
+# ------------------------------------------------------------------ the face: eyes, nose, blush, inner ears and whiskers on the head bone (a second skinned mesh)
+fb = bmesh.new(); fdl = fb.verts.layers.deform.verify(); fcl = color_layer(fb); HEADI = GROUPS.index('head')
+def fblob(c, semi, color, rot_y=0.0, seg=(12, 8), rot_x=0.0):
+    res = bmesh.ops.create_uvsphere(fb, u_segments=seg[0], v_segments=seg[1], radius=1.0)
+    q = Euler((rot_x, rot_y, 0), 'XYZ').to_matrix()
+    for v in res['verts']:
+        v.co = q @ V((v.co.x * semi[0], v.co.y * semi[2], v.co.z * semi[1])) + V(G(*c)); v[fdl][HEADI] = 1.0
+        for f in v.link_faces:
+            for l in f.loops:
+                if l.vert == v: l[fcl] = vc(color)
+def fwhisker(p0, p1, color='#fff6e8'):
+    a, b = V(G(*p0)), V(G(*p1)); d = b - a
+    res = bmesh.ops.create_cone(fb, cap_ends=True, segments=5, radius1=0.0032, radius2=0.0012, depth=d.length)
+    q = d.to_track_quat('Z', 'Y')
+    for v in res['verts']:
+        v.co = q @ v.co + (a + b) / 2; v[fdl][HEADI] = 1.0
+        for f in v.link_faces:
+            for l in f.loops:
+                if l.vert == v: l[fcl] = vc(color)
+from mathutils.bvhtree import BVHTree
+_bm = bmesh.new(); _bm.from_mesh(mesh_obj.data); BVH = BVHTree.FromBMesh(_bm)
+def surf(x, y):
+    """Game z of the head's front surface at (x, y): the face parts are placed on the real skin, whatever the metaballs did."""
+    hit = BVH.ray_cast(V(G(x, y, -0.95)), V((0, -1, 0)))
+    return (-hit[0].y) if hit[0] is not None else -0.55
+for sx in (-1, 1):
+    ex, ey = sx * 0.072, 0.6; ez = surf(ex, ey)
+    ez -= 0.003
+    fblob((ex, ey, ez), (0.034, 0.042, 0.017), '#2a1a22', seg=(16, 12))                                            # big dark glossy eyes
+    fblob((ex - sx * 0.011, ey + 0.015, ez - 0.0162), (0.0125, 0.015, 0.005), '#ffffff', seg=(8, 6))               # big highlight
+    fblob((ex + sx * 0.012, ey - 0.014, ez - 0.0162), (0.0065, 0.0075, 0.004), '#ffffff', seg=(6, 4))              # small highlight
+    cx, cy = sx * 0.108, 0.545
+    fblob((cx, cy, surf(cx, cy) + 0.0005), (0.03, 0.017, 0.008), '#ff9fb4', rot_y=sx * 0.5, seg=(10, 6))            # rosy cheeks
+    ear_x, ear_y = sx * 0.098, 0.705
+    fblob((ear_x, ear_y, -0.425), (0.028, 0.046, 0.012), '#ffaec0', rot_y=sx * 0.42, seg=(8, 6))   # inner ears
+    for i, (dy, dz) in enumerate(((0.012, -0.015), (0.0, 0.0), (-0.012, 0.02))):
+        wz = surf(sx * 0.07, 0.525)
+        fwhisker((sx * 0.07, 0.527 + dy, wz + 0.005), (sx * 0.18, 0.535 + dy * 2.4, wz + 0.04 + dz))
+fblob((0, 0.553, surf(0, 0.553) - 0.002), (0.019, 0.013, 0.012), '#e97c8e', seg=(8, 6))                           # tiny pink nose
+_bm.free()
+bmesh.ops.recalc_face_normals(fb, faces=fb.faces)
+face_obj = make('Pip_Face', fb, mat('CatFace', '#ffffff', 0.35), (0, 0, 0), extras={'role': 'catface'}, smooth=True)
+for g in GROUPS: face_obj.vertex_groups.new(name=g)
+fmod = face_obj.modifiers.new('Armature', 'ARMATURE'); fmod.object = rig; face_obj.parent = rig; face_obj.location = (0, 0, 0)
 # collar: its own skinned mesh (weighted to the neck) so the game can tint its material; hidden until a collar is equipped
 COLLAR = mat('CatCollar', '#ffffff', 0.45)
 cb = bmesh.new(); cdl = cb.verts.layers.deform.verify(); ccl = color_layer(cb)
 ca, cbb = V(G(0, 0.452, -0.292)), V(G(0, 0.488, -0.322)); cd = cbb - ca
-cres = bmesh.ops.create_cone(cb, cap_ends=True, segments=14, radius1=0.084, radius2=0.082, depth=cd.length)
+cres = bmesh.ops.create_cone(cb, cap_ends=True, segments=14, radius1=0.098, radius2=0.096, depth=cd.length)
 cq = cd.to_track_quat('Z', 'Y')
 for v in cres['verts']: v.co = cq @ v.co + (ca + cbb) / 2; v[cdl][GROUPS.index('neck')] = 1.0
 for f in cb.faces:
@@ -300,5 +390,5 @@ out = opt('--out', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True, export_apply=False,
     export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_range=False, export_optimize_animation_size=True,
-    export_skins=True, export_def_bones=False, export_vertex_color='ACTIVE', export_cameras=False, export_lights=False)
+    export_skins=True, export_def_bones=False, export_morph=True, export_morph_normal=False, export_morph_tangent=False, export_vertex_color='ACTIVE', export_cameras=False, export_lights=False)
 print('exported', out, os.path.getsize(out), 'bytes,', tri_count(), 'triangles,', len(CLIPS), 'clips')

@@ -11,8 +11,17 @@ test('pip.glb: rig, the 14 animations, vertex colours and budgets', () => {
   for (const a of j.animations) assert.ok(a.channels.length >= 20, `${a.name} animates the rig`);
   const body = j.meshes.find((m) => m.name === 'Pip_Body'); assert.ok(body);
   for (const k of ['POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0']) assert.ok(k in body.primitives[0].attributes, k);
-  assert.ok(triangles(j) < 4000, 'low poly: ' + triangles(j));
-  assert.ok(g.size < 2 * 1024 * 1024, 'under 2 MB: ' + g.size);
+  assert.ok(triangles(j) < 9000, 'low poly: ' + triangles(j));
+  assert.ok(g.size < 900 * 1024, 'under 900 KB: ' + g.size);
+});
+test('pip.glb: one continuous skin with the Slim, Chonk and Fluff morph targets, and a face on the head bone', () => {
+  const j = readGLB(here + 'pip.glb').json, body = j.meshes.find((m) => m.name === 'Pip_Body'), p = body.primitives[0];
+  assert.equal(body.primitives.length, 1, 'the whole body is ONE primitive (no glued parts)');
+  assert.deepEqual([...(body.extras?.targetNames || [])].sort(), ['Chonk', 'Fluff', 'Slim']);
+  assert.equal(p.targets.length, 3); for (const t of p.targets) assert.ok('POSITION' in t);
+  assert.equal(j.materials[p.material].name, 'CatFur');
+  const face = j.meshes.find((m) => m.name === 'Pip_Face'); assert.ok(face, 'face mesh'); for (const k of ['COLOR_0', 'JOINTS_0']) assert.ok(k in face.primitives[0].attributes, k);
+  for (const n of j.nodes.filter((x) => x.name === 'Pip_Body' || x.name === 'Pip_Face')) assert.equal(n.skin, 0);
 });
 test('every bone name the game relies on exists', () => {
   const j = readGLB(here + 'pip.glb').json, nodeNames = new Set(j.nodes.map((n) => n.name));

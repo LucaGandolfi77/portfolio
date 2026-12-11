@@ -46,11 +46,12 @@
 
 <section id="title" class="screen">
   <div class="card">
-    <div class="logo" aria-hidden="true">🐾</div>
+    <div class="logo" aria-hidden="true"></div>
     <h1 data-i18n="title">Neon Paws</h1>
     <p class="sub" data-i18n="subtitle">A cat. A neon city. A way home.</p>
     <button id="btn-continue" class="btn primary hidden" data-i18n="continue">Continue</button>
     <button id="btn-play" class="btn primary" data-i18n="play">Play</button>
+    <button id="btn-closet" class="btn" data-i18n="closet">My cat</button>
     <button id="btn-settings" class="btn" data-i18n="settings">Settings</button>
     <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>
     <p class="note" data-i18n="notice"></p>
@@ -74,6 +75,22 @@
     <p id="bind-msg" class="note" role="status" aria-live="polite"></p>
     <button id="set-reset" class="chip" data-i18n="set.reset">Reset keys</button>
     <button id="btn-back" class="btn" data-i18n="back">Back</button>
+  </div>
+</section>
+
+<section id="closet" class="screen hidden">
+  <div class="card closet">
+    <h2 data-i18n="closet.title">My cat</h2>
+    <div class="stage"><canvas id="cat-view" role="img" data-i18n-aria="closet.preview" aria-label="Pip"></canvas><button id="cl-meow" class="chip" data-i18n-aria="hud.meow" aria-label="Meow"></button></div>
+    <div class="controls">
+    <div class="group"><span class="lbl" data-i18n="closet.coat">Coat</span><div id="cl-coats" class="coats" role="radiogroup"></div></div>
+    <label class="row slide"><span data-i18n="closet.body">Body</span><span class="rng"><small data-i18n="closet.slim">Slim</small><input id="cl-body" type="range" min="-1" max="1" step="0.05"><small data-i18n="closet.chubby">Chubby</small></span></label>
+    <label class="row slide"><span data-i18n="closet.fur">Fur</span><span class="rng"><small data-i18n="closet.short">Short</small><input id="cl-fur" type="range" min="0" max="1" step="0.05"><small data-i18n="closet.long">Long</small></span></label>
+    <button id="cl-stripes" class="row" aria-pressed="true"><span data-i18n="closet.stripes">Tabby stripes</span><b></b></button>
+    <button id="cl-marks" class="row" aria-pressed="true"><span data-i18n="closet.marks">Light markings</span><b></b></button>
+    <div class="pair"><button id="cl-random" class="chip" data-i18n="closet.random">Surprise me</button><button id="cl-reset" class="chip" data-i18n="closet.reset">Reset</button></div>
+    <button id="cl-done" class="btn primary" data-i18n="closet.done">Done</button>
+    </div>
   </div>
 </section>
 

@@ -2,6 +2,23 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.2.0] - 2026-12-11
+
+### Added
+- **«Il mio gatto»** (nuova schermata dal titolo, `closet.js` + `catview.js` + `look.js`): anteprima 3D che gira piano (si trascina per guardarlo da ogni lato), 8 mantelli più un colore a scelta, **corporatura da magro a paffuto**, **pelo da corto a lungo**, interruttori per le strisce tigrate e le macchie chiare, «Sorprendimi» e «Ripristina». Tutto si salva subito (`settings.look`, riparato se il salvataggio è incompleto) e si vede anche nel gioco.
+- Nuovo set di **icone SVG** coerenti (`icons.js`) per tutti i pulsanti e per ogni azione contestuale (parla, prendi, butta giù, pisolino, porta, ricordo, leva, ...).
+- Test: `look.test.mjs` (valori normalizzati, colori derivati, morph, stringhe) e controlli sul GLB (un solo corpo continuo, morph Slim/Chonk/Fluff, viso sull'osso della testa).
+
+### Changed
+- **Pip rifatta come un'unica superficie continua**: prima era un insieme di sfere e coni incollati, uno per osso, con giunture visibili; ora il corpo è fuso (metaball, poi decimato a circa 6400 triangoli) con pesi automatici dello scheletro, quindi le articolazioni si piegano in modo morbido. Più bassa e paffuta, orecchie rotonde, occhioni lucidi con due riflessi, guance rosa, naso, baffi.
+- Il colore del pelo ora è fatto di maschere nei vertici (strisce, macchie chiare) mescolate da un piccolo shader con i colori scelti; il collare e il viso restano a parte.
+- **Interfaccia ritoccata**: pulsanti «caramella» con riflesso, schede crema con bordo bianco, interruttori On/Off veri, cursori più grossi, fumetto del dialogo con codina, borsa con piccola animazione, logo a bollino, stelline sullo sfondo del titolo, diario e impostazioni nello stesso stile.
+- Su telefono il suggerimento in alto resta sotto ai pulsanti del diario e della pausa.
+- `pip.glb` ora ha 3 morph target (circa 600 KB, contro 335 KB).
+
+### Fixed
+- Le parti del gatto non sembrano più «separate»: niente più blob rigidi attaccati a un solo osso.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

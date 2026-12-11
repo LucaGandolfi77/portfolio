@@ -18,6 +18,9 @@ import { COLLARS } from './collars.js';
 import { t, setLang, getLang, detectLang } from './strings.js';
 import * as sound from './sound.js';
 import { createFx } from './fx.js';
+import { applyLook, normalizeLook } from './look.js';
+import { initCloset } from './closet.js';
+import { icon } from './icons.js';
 import * as P from './particles.js';
 import { createJuice, punch, stepJuice, apply as applyJuice } from './juice.js';
 import { load, store } from '../../_kit/storage.js';
@@ -25,8 +28,8 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null };
-const settings = load(KEY, DEFAULTS);
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null };
+const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look);
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
 const save = createSave();
@@ -41,7 +44,7 @@ let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, s
 let fanView = [], fanT = 0, gustCool = 0, fin = null, finNpcs = [], achT = 1, fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 };
 const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨' };
 /* feel: particles, squash and stretch, little animations of things that open or fly away */
-let pfx = null, mood = null, twT = 0, markT = 0, blinkT = 3, noteT = 0, dustT = 0, anims = [], lastHit = null;
+let lastIco = '', pfx = null, mood = null, twT = 0, markT = 0, blinkT = 3, noteT = 0, dustT = 0, anims = [], lastHit = null;
 const juPip = createJuice(), juDot = createJuice();
 const pawY = () => cat.y + 0.03;
 const fxAt = (h, dy = 0.35) => ({ x: h.x, y: (h.y || 0) + dy, z: h.z });
@@ -73,7 +76,7 @@ function paintMenu() {
   $('btn-play').classList.toggle('primary', !has); $('btn-play').textContent = t(has ? 'newgame' : 'play');
 }
 function show(id) {
-  for (const s of ['title', 'settings', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['title', 'settings', 'closet', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
   const el = id && $(id); if (el) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
 function saveSettings() { store(KEY, settings); }
@@ -83,12 +86,22 @@ function pickQuality() {
   return small || weak ? 'medium' : 'high';
 }
 
+/** The interface icons are inline SVG (see icons.js): one soft style everywhere, no emoji. */
+function paintIcons() {
+  for (const [id, name] of [['btn-journal', 'book'], ['btn-pause', 'pause'], ['btn-meow', 'cat'], ['btn-uv', 'bulb'], ['btn-jump', 'jump']]) $(id).innerHTML = icon(name);
+  $('act-ico').innerHTML = icon('paw');
+  document.querySelector('#title .logo').innerHTML = icon('paw');
+}
+
 async function boot() {
   applyText(); registerSW('./sw.js');
   $('btn-play').addEventListener('click', () => { if (save.has() || running) { if (!confirm(t('confirmNew'))) return; } start('new'); });
   $('btn-continue').addEventListener('click', () => (running && world ? resume() : start('continue')));
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
+  const closet = initCloset({ $, settings, persist: saveSettings, show, apply: (l) => { if (actor) applyLook(actor.root, l); }, sound, reduce: () => settings.reduce });
+  $('btn-closet').addEventListener('click', () => { sound.unlock(); sound.ui(); closet.open(); });
+  paintIcons();
   $('btn-journal').addEventListener('click', () => openJournal(true));
   $('btn-jclose').addEventListener('click', () => openJournal(false));
   $('bubble').addEventListener('pointerdown', () => { if (dlg) advance(); });
@@ -117,7 +130,7 @@ async function start(mode) {
     if (!world) {
       curQ = pickQuality(); world = createWorld($('game'), curQ); pfx = createFx(world.scene, world.renderer);
       [actor, dotActor] = await Promise.all([createActor('models/pip.glb'), createActor('models/dot.glb')]);
-      world.scene.add(actor.root, dotActor.root); actor.play('idle');
+      world.scene.add(actor.root, dotActor.root); actor.play('idle'); applyLook(actor.root, settings.look);
       mitesView = await createMites(40); world.scene.add(mitesView.group);
       const eye = dotActor.root.getObjectByName('Eye'); if (eye) eye.material = eye.material.clone();
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv') }); input.setMap(keymap); input.setHold(settings.hold);
@@ -210,7 +223,6 @@ function updateNpcs(dt) {
     n.actor.update(dt);
   }
 }
-const ACT_ICO = { talk: '💬', pick: '🤲', knock: '🐾', nap: '💤', door: '🚪', memory: '✨', wake: '💡', use: '🔧', valve: '🔧', paint: '🎨', shop: '🛍️', breaker: '⚡', hatch: '🚀', scratch: '🐾' };
 const meowStartle = () => { for (const n of npcs) if (Math.hypot(cat.x - n.d.x, cat.z - n.d.z) < 6 && n.startle <= 0 && !(dlg && dlg.npc === n.id)) { n.actor.play('startled', { restart: true, fade: 0.08 }); n.startle = 1.3; } };
 
 /* ---- dialogue: Dot translates what a Tinker says, one line at a time ---- */
@@ -454,7 +466,7 @@ function frame(now) {
   if (twT <= 0 && !busy) { twT = 0.35; const spots = [...L.pickups.filter((q) => !story.picked.has(q.id)), ...L.knocks.filter((q) => !story.knocked.has(q.id)), ...L.memories.filter((q) => !story.journal.found.includes(q.id)), ...L.interacts]; const near = spots.filter((q) => Math.hypot(q.x - cat.x, q.z - cat.z) < 6 && Math.abs(q.y - cat.y) < 3); if (near.length) { const q = near[Math.floor(Math.random() * near.length)]; P.twinkle(pfx.ps, q.x, q.y || 0, q.z, q.id && L.memories.includes(q) ? P.PALETTE.lilac : P.PALETTE.gold); } }
   P.ambient(pfx.ps, mood, cat.x, cat.y, cat.z, dt, curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1);
   if (dlg) $('act-label').textContent = t('ctx.next');
-  else if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); $('act-ico').textContent = ACT_ICO[hit.kind] || '✋'; if (inp.act) doAct(hit); }
+  else if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); if (hit.kind !== lastIco) { lastIco = hit.kind; $('act-ico').innerHTML = icon(hit.kind); } if (inp.act) doAct(hit); }
   trigCool -= dt;
   if (!busy && trigCool <= 0) for (const tr of L.triggers) if (inTrigger(tr, cat.x, cat.z)) { const ev = story.trigger(tr.id); if (ev.length) { trigCool = 1.5; handle(ev, tr); } break; }
   for (let i = sims.length - 1; i >= 0; i--) { const s = sims[i]; stepKnock(s.k, dt, boxes); s.m.position.set(s.k.x, s.k.y, s.k.z); s.m.rotation.x += s.k.done ? 0 : dt * 6; if (s.k.hit) { s.k.hit = false; (s.id || '').startsWith('pot') ? sound.clink() : sound.tock(); punch(s.sq, 1.35, 0.65); P.dustPuff(pfx.ps, s.k.x, s.k.y - 0.15, s.k.z, { n: 4, size: 0.18 }); P.sparkleBurst(pfx.ps, s.k.x, s.k.y, s.k.z, { n: 4, size: 0.1, speed: 0.9 }); } stepJuice(s.sq, dt); applyJuice(s.sq, s.m); if (s.k.done) { s.m.rotation.x = Math.PI / 2; s.m.scale.set(1, 1, 1); sims.splice(i, 1); } }

@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "neon-paws";
-const __VERSIONED_APP_VERSION = "1.1.0";
+const __VERSIONED_APP_VERSION = "1.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -14,7 +14,7 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', '../_kit/a11y.css', './manifest.webmanifest',
   './js/main.js', './js/input.js', './js/move.js', './js/world.js', './js/sound.js', './js/strings.js',
-  './js/level-data.js', './js/interact.js', './js/knock.js', './js/story.js', './js/inventory.js', './js/save.js', './js/dot.js', './js/dialogue.js', './js/collars.js', './js/memories.js', './js/mites.js', './js/fans.js', './js/cutscene.js', './js/achievements.js', './js/keymap.js', './js/perf.js', './js/particles.js', './js/fx.js', './js/juice.js', './js/score.js',
+  './js/level-data.js', './js/interact.js', './js/knock.js', './js/story.js', './js/inventory.js', './js/save.js', './js/dot.js', './js/dialogue.js', './js/collars.js', './js/memories.js', './js/mites.js', './js/fans.js', './js/cutscene.js', './js/achievements.js', './js/keymap.js', './js/perf.js', './js/particles.js', './js/fx.js', './js/juice.js', './js/score.js', './js/look.js', './js/catview.js', './js/closet.js', './js/icons.js',
   '../_kit/pwa.js', '../_kit/storage.js', '../_kit/progression.js', '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js', '../_vendor/three-addons/SkeletonUtils.js', '../_vendor/three-addons/BufferGeometryUtils.js',
   './models/pip.glb', './models/dot.glb', './models/level-rooftop.glb', './models/level-alley.glb', './models/level-market.glb', './models/tinkers.glb', './models/level-undercroft.glb', './models/rustmite.glb', './models/level-tower.glb',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
