@@ -115,14 +115,15 @@ export class AudioEngine {
     return this.muted;
   }
 
-  /** Continuously modulates jet engine, IR lock tone, and proximity RWR warning */
+  /** Continuously modulates jet/prop engine, IR lock tone, and proximity RWR warning */
   public updateContinuous(
     dt: number,
     playing: boolean,
     throttle: number,
     afterburner: boolean,
     lockProgress: number,
-    incomingMissileDist: number | null
+    incomingMissileDist: number | null,
+    propulsion: 'jet' | 'prop' | 'pusher_drone' = 'jet'
   ): void {
     if (!this.initialized || !this.ctx || !this.engineFilter || !this.engineNoiseGain || !this.engineOsc || !this.engineOscGain || !this.lockOsc || !this.lockGain) {
       return;
@@ -136,11 +137,29 @@ export class AudioEngine {
       return;
     }
 
-    // Engine pitch & filter modulation
-    const targetCutoff = afterburner ? 1350 : 280 + throttle * 520;
-    const targetNoiseVol = afterburner ? 0.38 : 0.12 + throttle * 0.14;
-    const targetPitch = afterburner ? 165 : 85 + throttle * 58;
-    const targetOscVol = afterburner ? 0.095 : 0.045 + throttle * 0.03;
+    // Distinct acoustic signature: turbine jet roar vs WWII piston prop growl vs quiet drone buzz
+    const isProp = propulsion === 'prop';
+    const isDrone = propulsion === 'pusher_drone';
+    const targetCutoff = isProp
+      ? afterburner ? 620 : 210 + throttle * 260
+      : isDrone
+        ? afterburner ? 540 : 240 + throttle * 220
+        : afterburner ? 1350 : 280 + throttle * 520;
+    const targetNoiseVol = isProp
+      ? afterburner ? 0.22 : 0.09 + throttle * 0.10
+      : isDrone
+        ? 0.06 + throttle * 0.07
+        : afterburner ? 0.38 : 0.12 + throttle * 0.14;
+    const targetPitch = isProp
+      ? afterburner ? 92 : 48 + throttle * 34
+      : isDrone
+        ? afterburner ? 142 : 95 + throttle * 36
+        : afterburner ? 165 : 85 + throttle * 58;
+    const targetOscVol = isProp
+      ? afterburner ? 0.14 : 0.08 + throttle * 0.04
+      : isDrone
+        ? 0.055 + throttle * 0.03
+        : afterburner ? 0.095 : 0.045 + throttle * 0.03;
 
     this.engineFilter.frequency.setTargetAtTime(targetCutoff, now, 0.08);
     this.engineNoiseGain.gain.setTargetAtTime(targetNoiseVol, now, 0.08);

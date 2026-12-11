@@ -48,9 +48,7 @@ export interface PooledParticle {
 }
 
 /**
- * Strict Zero-GC Object Pooling System for 60 FPS Mobile Performance
- * Uses InstancedMesh batches for tracers, flares, and particles (smoke, contrails, explosions)
- * plus a fixed pool of guided missile meshes. Zero runtime allocations in the game loop.
+ * Strict Zero-GC Object Pooling System scaled for large 8v8 / 10-Rival Furball battles at 60 FPS.
  */
 export class ObjectPools {
   public readonly group = new THREE.Group();
@@ -64,24 +62,21 @@ export class ObjectPools {
   private readonly flareInstanced: THREE.InstancedMesh;
   private readonly particleInstanced: THREE.InstancedMesh;
 
-  private readonly maxTracers = 160;
-  private readonly maxMissiles = 24;
-  private readonly maxFlares = 48;
-  private readonly maxParticles = 420;
+  private readonly maxTracers = 240;
+  private readonly maxMissiles = 36;
+  private readonly maxFlares = 64;
+  private readonly maxParticles = 560;
 
   private tracerCursor = 0;
   private flareCursor = 0;
   private particleCursor = 0;
 
-  // Scratch objects reused every frame
   private readonly dummy = new THREE.Object3D();
   private readonly zeroMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
   private readonly tmpDir = new THREE.Vector3();
-  private readonly upVec = new THREE.Vector3(0, 1, 0);
   private readonly tmpColor = new THREE.Color();
 
   constructor() {
-    // 1. Tracers InstancedMesh (1 draw call for up to 160 active cannon rounds)
     const tracerGeom = new THREE.BoxGeometry(0.24, 0.24, 7.5);
     const tracerMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
@@ -106,7 +101,6 @@ export class ObjectPools {
       this.tracerInstanced.setColorAt(i, new THREE.Color(0xffee77));
     }
 
-    // 2. Guided Missiles pool
     const missileGeom = new THREE.ConeGeometry(0.22, 3.2, 6);
     missileGeom.rotateX(Math.PI / 2);
     const missileMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
@@ -119,7 +113,7 @@ export class ObjectPools {
         mesh,
         position: new THREE.Vector3(),
         velocity: new THREE.Vector3(),
-        speed: 365,
+        speed: 385,
         life: 0,
         maxLife: 7.5,
         owner: null,
@@ -130,7 +124,6 @@ export class ObjectPools {
       });
     }
 
-    // 3. Flares InstancedMesh (bright luminous countermeasures)
     const flareGeom = new THREE.OctahedronGeometry(0.95, 0);
     const flareMat = new THREE.MeshBasicMaterial({
       color: 0xffd166,
@@ -147,14 +140,13 @@ export class ObjectPools {
         position: new THREE.Vector3(),
         velocity: new THREE.Vector3(),
         life: 0,
-        maxLife: 3.4,
+        maxLife: 3.2,
         owner: null,
         smokeTimer: 0
       });
       this.flareInstanced.setMatrixAt(i, this.zeroMatrix);
     }
 
-    // 4. Unified Particles InstancedMesh (contrails, missile smoke, explosions, sparks)
     const partGeom = new THREE.IcosahedronGeometry(1.0, 0);
     const partMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
@@ -199,11 +191,10 @@ export class ObjectPools {
     t.owner = owner;
     t.damage = damage;
 
-    this.tmpColor.setHex(owner.team === 'blue' ? 0x67f5ff : 0xff9a3c);
+    const hex = owner.spec.era === 'vintage' ? 0xffe066 : owner.team === 'blue' ? 0x67f5ff : 0xff6b4a;
+    this.tmpColor.setHex(hex);
     this.tracerInstanced.setColorAt(idx, this.tmpColor);
-    if (this.tracerInstanced.instanceColor) {
-      this.tracerInstanced.instanceColor.needsUpdate = true;
-    }
+    if (this.tracerInstanced.instanceColor) this.tracerInstanced.instanceColor.needsUpdate = true;
   }
 
   public spawnMissile(
@@ -218,9 +209,9 @@ export class ObjectPools {
         m.active = true;
         m.position.copy(origin);
         m.velocity.copy(initialVelocity);
-        m.speed = 385;
+        m.speed = owner.spec.era === 'vintage' ? 320 : 395;
         m.life = 0;
-        m.maxLife = 7.2;
+        m.maxLife = 7.4;
         m.owner = owner;
         m.target = target;
         m.decoyPos = null;
@@ -267,9 +258,7 @@ export class ObjectPools {
     p.endScale = endScale;
     p.color.setHex(colorHex);
     this.particleInstanced.setColorAt(idx, p.color);
-    if (this.particleInstanced.instanceColor) {
-      this.particleInstanced.instanceColor.needsUpdate = true;
-    }
+    if (this.particleInstanced.instanceColor) this.particleInstanced.instanceColor.needsUpdate = true;
   }
 
   public spawnExplosion(origin: THREE.Vector3, scale = 1.0): void {
@@ -293,7 +282,6 @@ export class ObjectPools {
   }
 
   public syncInstancedMatrices(dt: number): void {
-    // Sync Tracers
     for (let i = 0; i < this.maxTracers; i++) {
       const t = this.tracers[i];
       if (!t.active) {
@@ -309,7 +297,6 @@ export class ObjectPools {
     }
     this.tracerInstanced.instanceMatrix.needsUpdate = true;
 
-    // Sync Flares
     for (let i = 0; i < this.maxFlares; i++) {
       const f = this.flares[i];
       if (!f.active) {
@@ -325,7 +312,6 @@ export class ObjectPools {
     }
     this.flareInstanced.instanceMatrix.needsUpdate = true;
 
-    // Update & Sync Particles
     for (let i = 0; i < this.maxParticles; i++) {
       const p = this.particles[i];
       if (!p.active) {
@@ -349,7 +335,6 @@ export class ObjectPools {
       this.particleInstanced.setMatrixAt(i, this.dummy.matrix);
     }
     this.particleInstanced.instanceMatrix.needsUpdate = true;
-    void this.upVec;
   }
 
   public clearAll(): void {

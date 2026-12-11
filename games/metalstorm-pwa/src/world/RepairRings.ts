@@ -1,11 +1,9 @@
 import * as THREE from 'three';
 import { RepairRingState } from '../types/game';
-import { CanyonMap } from './CanyonMap';
+import { WorldMap } from './WorldMap';
 
 /**
- * Floating Holographic Repair & Rearm Rings (Signature Metalstorm Mechanic)
- * Flying through an active ring restores HP and replenishes depleted missiles,
- * triggering a visible radial cooldown before reactivating.
+ * Floating Holographic Repair & Rearm Rings placed at map-specific tactical lanes.
  */
 export class RepairRings {
   public readonly group = new THREE.Group();
@@ -15,7 +13,7 @@ export class RepairRings {
   private readonly cooldownMat: THREE.MeshBasicMaterial;
   private readonly innerHoloMat: THREE.MeshBasicMaterial;
 
-  constructor(map: CanyonMap) {
+  constructor(map: WorldMap) {
     this.activeMat = new THREE.MeshBasicMaterial({
       color: 0x39ff88,
       transparent: true,
@@ -35,18 +33,11 @@ export class RepairRings {
       depthWrite: false
     });
 
-    // Place 3 rings in high-traffic tactical canyon corridors
-    const locations = [
-      { x: 0,    z: 60,   altAboveGround: 95,  yaw: 0.0 },
-      { x: -340, z: -280, altAboveGround: 105, yaw: 0.7 },
-      { x: 350,  z: 300,  altAboveGround: 105, yaw: -0.6 }
-    ];
+    const outerGeom = new THREE.TorusGeometry(28, 1.5, 8, 28);
+    const innerGeom = new THREE.RingGeometry(16, 26.5, 24);
+    const arcGeom = new THREE.TorusGeometry(32, 0.75, 6, 24);
 
-    const outerGeom = new THREE.TorusGeometry(26, 1.45, 8, 28);
-    const innerGeom = new THREE.RingGeometry(15, 24.5, 24);
-    const arcGeom = new THREE.TorusGeometry(30, 0.7, 6, 24);
-
-    locations.forEach((loc, idx) => {
+    map.meta.repairRingSpecs.forEach((loc, idx) => {
       const groundY = Math.max(0, map.getTerrainHeight(loc.x, loc.z));
       const pos = new THREE.Vector3(loc.x, groundY + loc.altAboveGround, loc.z);
 
@@ -54,13 +45,16 @@ export class RepairRings {
       ringGroup.position.copy(pos);
       ringGroup.rotation.y = loc.yaw;
 
-      const outerRing = new THREE.Mesh(outerGeom, this.activeMat.clone());
-      const innerRing = new THREE.Mesh(innerGeom, this.innerHoloMat.clone());
-      const cooldownArc = new THREE.Mesh(arcGeom, new THREE.MeshBasicMaterial({
-        color: 0x39ff88,
-        transparent: true,
-        opacity: 0.55
-      }));
+      const outerRing = new THREE.Mesh(outerGeom, this.activeMat);
+      const innerRing = new THREE.Mesh(innerGeom, this.innerHoloMat);
+      const cooldownArc = new THREE.Mesh(
+        arcGeom,
+        new THREE.MeshBasicMaterial({
+          color: 0x39ff88,
+          transparent: true,
+          opacity: 0.55
+        })
+      );
 
       ringGroup.add(outerRing, innerRing, cooldownArc);
       this.group.add(ringGroup);
@@ -68,9 +62,9 @@ export class RepairRings {
       this.rings.push({
         id: idx,
         position: pos,
-        radius: 30,
+        radius: 33,
         cooldown: 0,
-        maxCooldown: 24,
+        maxCooldown: 22,
         active: true,
         group: ringGroup,
         outerRing,
@@ -93,7 +87,6 @@ export class RepairRings {
           ring.innerRing.visible = true;
           (ring.cooldownArc.material as THREE.MeshBasicMaterial).color.setHex(0x39ff88);
         } else {
-          // Visual recharge pulse: scale outer indicator from 0.45 -> 1.0 as cooldown finishes
           const progress = 1 - ring.cooldown / ring.maxCooldown;
           ring.cooldownArc.scale.setScalar(0.45 + progress * 0.55);
         }
@@ -104,12 +97,10 @@ export class RepairRings {
         ring.cooldownArc.scale.setScalar(pulse);
       }
 
-      // Gentle vertical bob
       ring.group.position.y = ring.position.y + Math.sin(elapsed * 1.4 + i * 2.1) * 2.2;
     }
   }
 
-  /** Checks if an aircraft passed through an active ring; consumes it if true */
   public tryConsume(aircraftPos: THREE.Vector3): RepairRingState | null {
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i];

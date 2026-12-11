@@ -15,6 +15,7 @@ export default defineConfig({
       includeAssets: [
         'icons/icon-192.svg',
         'icons/icon-512.svg',
+        'draco/**/*',
         'models/**/*.glb',
         'textures/**/*.{webp,ktx2}'
       ],

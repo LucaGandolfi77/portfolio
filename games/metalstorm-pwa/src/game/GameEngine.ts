@@ -1,19 +1,21 @@
 import * as THREE from 'three';
+import { AIRCRAFT_CATALOG } from '../aircraft/AircraftCatalog';
 import { AircraftModelFactory } from '../aircraft/AircraftModel';
 import { DamageEvent, Fighter } from '../aircraft/Fighter';
 import { BotAI } from '../ai/BotAI';
+import { GeneratedRoster, generateMatchRoster } from '../ai/RivalGenerator';
 import { AudioEngine } from '../audio/AudioEngine';
 import { ObjectPools } from '../combat/ObjectPools';
 import { WeaponSystem } from '../combat/WeaponSystem';
 import { TouchControls } from '../input/TouchControls';
 import { ProgressionStore } from '../storage/ProgressionStore';
-import { PilotScoreEntry, Team } from '../types/game';
+import { GameModeId, MapId, PilotScoreEntry } from '../types/game';
 import { HudController } from '../ui/HudController';
-import { CanyonMap } from '../world/CanyonMap';
+import { CaptureZones } from '../world/CaptureZones';
 import { RepairRings } from '../world/RepairRings';
+import { WorldMap } from '../world/WorldMap';
 
-const MATCH_DURATION_SEC = 240; // 4:00 minutes
-const SCORE_LIMIT = 15;         // First team to 15 kills
+const MATCH_DURATION_SEC = 240;
 
 export class GameEngine {
   private readonly renderer: THREE.WebGLRenderer;
@@ -23,28 +25,33 @@ export class GameEngine {
   private readonly store = new ProgressionStore();
   private readonly audio = new AudioEngine();
   private readonly modelFactory = new AircraftModelFactory();
-  private readonly map = new CanyonMap();
-  private readonly repairRings: RepairRings;
   private readonly pools = new ObjectPools();
-  private readonly weapons: WeaponSystem;
-  private readonly botAI: BotAI;
-  private readonly hud: HudController;
-  private readonly controls: TouchControls;
+
+  private map!: WorldMap;
+  private repairRings!: RepairRings;
+  private captureZones: CaptureZones | null = null;
+  private weapons!: WeaponSystem;
+  private botAI!: BotAI;
+  private hud!: HudController;
+  private controls!: TouchControls;
 
   private fighters: Fighter[] = [];
   private player!: Fighter;
+  private previewRoster!: GeneratedRoster;
 
   private state: 'menu' | 'playing' | 'ended' = 'menu';
+  private activeMode: GameModeId = 'tdm';
   private blueScore = 0;
   private redScore = 0;
   private matchTimeLeft = MATCH_DURATION_SEC;
+  private survivalWave = 1;
+  private survivalLives = 3;
 
   private elapsed = 0;
   private lastFrameMs = 0;
   private camShake = 0;
   private terrainMaskToastCooldown = 0;
 
-  // Reusable scratch vectors for camera & HUD projections (zero GC per frame)
   private readonly camPosTarget = new THREE.Vector3();
   private readonly camLookTarget = new THREE.Vector3();
   private readonly camCurrentLook = new THREE.Vector3();
@@ -52,10 +59,9 @@ export class GameEngine {
   private readonly tmpUp = new THREE.Vector3();
   private readonly tmpLead = new THREE.Vector3();
   private readonly tmpSpawn = new THREE.Vector3();
-  private readonly tmpOrigin = new THREE.Vector3(0, 180, 0);
+  private readonly tmpOrigin = new THREE.Vector3(0, 210, 0);
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    // 60 FPS Mobile WebGL Renderer Configuration
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -64,34 +70,27 @@ export class GameEngine {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = false; // Mandatory for stable 60 FPS on mid-range mobile
+    this.renderer.shadowMap.enabled = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x88c2df, 0.00028);
+    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.8, 5600);
 
-    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.8, 5000);
-
-    // High-visibility daylight canyon lighting (zero shadow-map cost)
-    const hemi = new THREE.HemisphereLight(0xbbe8ff, 0x7c5338, 0.95);
-    const sun = new THREE.DirectionalLight(0xfff4dc, 1.35);
-    sun.position.set(600, 520, -680);
+    const hemi = new THREE.HemisphereLight(0xbbe8ff, 0x7c5338, 0.98);
+    const sun = new THREE.DirectionalLight(0xfff4dc, 1.38);
+    sun.position.set(680, 560, -720);
     this.scene.add(hemi, sun);
-
-    this.scene.add(this.map.group);
-    this.repairRings = new RepairRings(this.map);
-    this.scene.add(this.repairRings.group);
     this.scene.add(this.pools.group);
 
-    this.hud = new HudController(this.store);
+    this.loadWorldMap(this.store.get().selectedMap);
 
     this.weapons = new WeaponSystem(this.pools, this.map, {
       onDamage: (ev) => this.handleDamageEvent(ev),
       onCannonFire: (shooter) => {
         if (shooter.isPlayer) {
           this.audio.playCannonShot();
-          this.camShake = Math.min(0.4, this.camShake + 0.06);
+          this.camShake = Math.min(0.4, this.camShake + 0.055);
         }
       },
       onMissileLaunch: (shooter) => {
@@ -117,6 +116,20 @@ export class GameEngine {
 
     this.botAI = new BotAI(this.map, this.repairRings, this.weapons);
 
+    this.hud = new HudController(this.store, {
+      onMapChange: (mapId) => {
+        this.loadWorldMap(mapId);
+        this.weapons.setMap(this.map);
+        this.botAI.setWorld(this.map, this.repairRings);
+      },
+      onRosterConfigChange: () => {
+        this.regeneratePreviewRoster();
+      },
+      onRerollRivals: () => {
+        this.regeneratePreviewRoster();
+      }
+    });
+
     this.controls = new TouchControls({
       onFirstInteraction: () => this.audio.unlock(),
       onCycleTarget: () => this.cyclePlayerTarget(),
@@ -131,19 +144,43 @@ export class GameEngine {
     window.addEventListener('resize', () => this.handleResize());
   }
 
+  private loadWorldMap(mapId: MapId): void {
+    if (this.map) this.scene.remove(this.map.group);
+    if (this.repairRings) this.scene.remove(this.repairRings.group);
+    if (this.captureZones) {
+      this.scene.remove(this.captureZones.group);
+      this.captureZones = null;
+    }
+
+    this.map = new WorldMap(mapId);
+    this.scene.fog = new THREE.FogExp2(this.map.meta.fogColor, 0.00024);
+    this.scene.add(this.map.group);
+
+    this.repairRings = new RepairRings(this.map);
+    this.scene.add(this.repairRings.group);
+  }
+
+  private regeneratePreviewRoster(): void {
+    const save = this.store.get();
+    this.previewRoster = generateMatchRoster(save.selectedMode, save.squadSize, save.eraFilter, 1);
+    this.hud.renderRivalRoster(this.previewRoster, save.selectedMode);
+  }
+
   public async boot(): Promise<void> {
-    const mode = await this.modelFactory.init('./models/fighter.glb');
+    const { loaded, total } = await this.modelFactory.initAll();
     const badge = document.getElementById('asset-mode-badge');
     if (badge) {
-      badge.textContent = mode === 'glb' ? 'ASSET: BLENDER GLB' : 'ASSET: PROCEDURAL JET (GLB FALLBACK)';
+      badge.textContent =
+        loaded > 0
+          ? `BLENDER 3D FLEET READY (${loaded}/${total} GLB + LANDMARKS)`
+          : 'PROCEDURAL FALLBACK MODE';
     }
 
     const save = this.store.get();
     this.audio.setMuted(save.muted);
     this.controls.setInvertPitch(save.invertPitch);
 
-    // Spawn preview fighters for cinematic menu orbit
-    this.setupSquadrons();
+    this.regeneratePreviewRoster();
     this.hud.showMenu();
 
     this.lastFrameMs = performance.now();
@@ -159,11 +196,13 @@ export class GameEngine {
 
     document.getElementById('btn-play-again')?.addEventListener('click', () => {
       this.audio.unlock();
+      this.regeneratePreviewRoster();
       this.startMatch();
     });
 
     document.getElementById('btn-return-hangar')?.addEventListener('click', () => {
       this.state = 'menu';
+      this.regeneratePreviewRoster();
       this.hud.showMenu();
     });
 
@@ -201,75 +240,192 @@ export class GameEngine {
     }
   }
 
-  private setupSquadrons(): void {
-    // Clean old fighter rigs from scene
+  private clearFighters(): void {
     for (const f of this.fighters) {
       this.scene.remove(f.rig.root);
     }
     this.fighters = [];
+  }
 
-    const blueCallsigns = ['VIPER-1 (YOU)', 'FALCON-2', 'RAPTOR-3', 'SPECTRE-4'];
-    const redCallsigns = ['BANDIT-1', 'COBRA-2', 'HYDRA-3', 'WRAITH-4'];
+  private setupSquadrons(roster: GeneratedRoster): void {
+    this.clearFighters();
 
-    const upgrades = this.store.get().upgrades;
+    const save = this.store.get();
+    const playerSpec = AIRCRAFT_CATALOG[save.selectedAircraft];
+    const playerRig = this.modelFactory.createRig(playerSpec.id, 'blue', true);
+    this.scene.add(playerRig.root);
 
-    // 4 Blue Fighters
-    blueCallsigns.forEach((name, idx) => {
-      const isPlayer = idx === 0;
-      const rig = this.modelFactory.createRig('blue', isPlayer);
+    this.player = new Fighter({
+      id: 'player_0',
+      callsign: 'VIPER-1 (YOU)',
+      team: 'blue',
+      isPlayer: true,
+      spec: playerSpec,
+      rig: playerRig,
+      upgrades: save.upgrades
+    });
+    this.respawnFighter(this.player, 0, roster.allies.length + 1);
+    this.fighters.push(this.player);
+
+    // Spawn Allied Wingmen
+    roster.allies.forEach((slot, idx) => {
+      const spec = AIRCRAFT_CATALOG[slot.aircraftId];
+      const rig = this.modelFactory.createRig(slot.aircraftId, 'blue', false);
       this.scene.add(rig.root);
-      const fighter = new Fighter(`blue_${idx}`, name, 'blue', isPlayer, rig, isPlayer ? upgrades : undefined);
-      this.respawnFighter(fighter, idx);
-      this.fighters.push(fighter);
-      if (isPlayer) this.player = fighter;
+      const bot = new Fighter({
+        id: slot.id,
+        callsign: slot.callsign,
+        team: 'blue',
+        isPlayer: false,
+        spec,
+        rig,
+        difficulty: slot.difficulty,
+        archetype: slot.archetype
+      });
+      this.respawnFighter(bot, idx + 1, roster.allies.length + 1);
+      this.fighters.push(bot);
     });
 
-    // 4 Red Fighters
-    redCallsigns.forEach((name, idx) => {
-      const rig = this.modelFactory.createRig('red', false);
+    // Spawn Rivals (each with individually selected aircraft, difficulty, and AI archetype!)
+    roster.enemies.forEach((slot, idx) => {
+      const spec = AIRCRAFT_CATALOG[slot.aircraftId];
+      const rig = this.modelFactory.createRig(slot.aircraftId, 'red', false, slot.isBoss);
       this.scene.add(rig.root);
-      const fighter = new Fighter(`red_${idx}`, name, 'red', false, rig);
-      this.respawnFighter(fighter, idx);
-      this.fighters.push(fighter);
+      const bot = new Fighter({
+        id: slot.id,
+        callsign: slot.callsign,
+        team: 'red',
+        isPlayer: false,
+        spec,
+        rig,
+        difficulty: slot.difficulty,
+        archetype: slot.archetype,
+        isBoss: slot.isBoss
+      });
+      this.respawnFighter(bot, idx, roster.enemies.length);
+      this.fighters.push(bot);
     });
 
     this.cyclePlayerTarget();
     this.camCurrentLook.copy(this.player.position);
   }
 
-  private respawnFighter(fighter: Fighter, slotIndex = 0): void {
-    const isBlue = fighter.team === 'blue';
-    const spreadX = (slotIndex - 1.5) * 145 + (Math.random() - 0.5) * 60;
-    const zBase = isBlue ? 980 : -980;
-    const zPos = zBase + (Math.random() - 0.5) * 110;
-    const groundY = Math.max(0, this.map.getTerrainHeight(spreadX, zPos));
-    const yPos = Math.max(200, groundY + 110);
+  private spawnSurvivalWave(wave: number): void {
+    const save = this.store.get();
+    // Remove previous dead enemies
+    const keep: Fighter[] = [];
+    for (const f of this.fighters) {
+      if (f.team === 'blue') {
+        keep.push(f);
+      } else {
+        this.scene.remove(f.rig.root);
+      }
+    }
+    this.fighters = keep;
 
-    this.tmpSpawn.set(spreadX, yPos, zPos);
+    const waveRoster = generateMatchRoster('survival', save.squadSize, save.eraFilter, wave);
+    waveRoster.enemies.forEach((slot, idx) => {
+      const spec = AIRCRAFT_CATALOG[slot.aircraftId];
+      const rig = this.modelFactory.createRig(slot.aircraftId, 'red', false, slot.isBoss);
+      this.scene.add(rig.root);
+      const bot = new Fighter({
+        id: slot.id,
+        callsign: slot.callsign,
+        team: 'red',
+        isPlayer: false,
+        spec,
+        rig,
+        difficulty: slot.difficulty,
+        archetype: slot.archetype,
+        isBoss: slot.isBoss
+      });
+      this.respawnFighter(bot, idx, waveRoster.enemies.length);
+      this.fighters.push(bot);
+    });
+
+    this.player.applyRepairRing();
+    this.cyclePlayerTarget();
+    this.hud.showToast(`WAVE ${wave} INBOUND — ${waveRoster.enemies.length} HOSTILES`, 'warn', 2.4);
+  }
+
+  private respawnFighter(fighter: Fighter, slotIndex = 0, totalSlots = 4): void {
+    if (this.activeMode === 'ace_duel') {
+      // Ring spawn around map center for Free-For-All Furball
+      const angle = (slotIndex / Math.max(1, totalSlots)) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const radius = this.map.mapHalfSize * 0.55;
+      const sx = Math.cos(angle) * radius;
+      const sz = Math.sin(angle) * radius;
+      const groundY = Math.max(0, this.map.getTerrainHeight(sx, sz));
+      this.tmpSpawn.set(sx, Math.max(210, groundY + 125), sz);
+      fighter.spawn(this.tmpSpawn, this.tmpOrigin);
+      return;
+    }
+
+    const base = fighter.team === 'blue' ? this.map.meta.blueSpawn : this.map.meta.redSpawn;
+    const spread = (slotIndex - (totalSlots - 1) * 0.5) * 125;
+    const sx = THREE.MathUtils.clamp(base.x + spread + (Math.random() - 0.5) * 45, -this.map.mapHalfSize + 280, this.map.mapHalfSize - 280);
+    const sz = THREE.MathUtils.clamp(base.z + (Math.random() - 0.5) * 110, -this.map.mapHalfSize + 280, this.map.mapHalfSize - 280);
+    const groundY = Math.max(0, this.map.getTerrainHeight(sx, sz));
+    this.tmpSpawn.set(sx, Math.max(220, groundY + 125), sz);
     fighter.spawn(this.tmpSpawn, this.tmpOrigin);
   }
 
   public startMatch(): void {
+    const save = this.store.get();
+    this.activeMode = save.selectedMode;
+    this.weapons.ffaMode = this.activeMode === 'ace_duel';
+
+    if (this.map.meta.id !== save.selectedMap) {
+      this.loadWorldMap(save.selectedMap);
+      this.weapons.setMap(this.map);
+      this.botAI.setWorld(this.map, this.repairRings);
+    }
+
+    // Air Superiority Capture Zones
+    if (this.captureZones) {
+      this.scene.remove(this.captureZones.group);
+      this.captureZones = null;
+    }
+    if (this.activeMode === 'air_superiority') {
+      this.captureZones = new CaptureZones(this.map);
+      this.scene.add(this.captureZones.group);
+    }
+
     this.pools.clearAll();
     this.blueScore = 0;
     this.redScore = 0;
-    this.matchTimeLeft = MATCH_DURATION_SEC;
-    this.setupSquadrons();
+    this.survivalWave = 1;
+    this.survivalLives = 3;
+    this.matchTimeLeft = this.activeMode === 'survival' ? 999 : MATCH_DURATION_SEC;
+
+    this.setupSquadrons(this.previewRoster);
     this.state = 'playing';
     this.hud.showHud();
-    this.hud.showToast('ENGAGE HOSTILES — FIRST TO 15 KILLS', 'info', 2.4);
+
+    const modeTitle: Record<GameModeId, string> = {
+      tdm: `TEAM DEATHMATCH — ${this.map.meta.name}`,
+      air_superiority: `AIR SUPERIORITY — CAPTURE ZONES A / B / C`,
+      survival: `ACE SURVIVAL WAVE 1 — ${this.previewRoster.enemies.length} HOSTILES`,
+      ace_duel: `ACE FURBALL (FREE-FOR-ALL) — FIRST TO 12 KILLS`
+    };
+    this.hud.showToast(modeTitle[this.activeMode], 'info', 2.6);
+  }
+
+  private getTdmScoreLimit(): number {
+    const size = this.store.get().squadSize;
+    return size === 4 ? 15 : size === 6 ? 22 : 30;
   }
 
   private cyclePlayerTarget(): void {
     if (!this.player) return;
-    const hostiles = this.fighters.filter((f) => f.alive && f.team === 'red');
+    const ffa = this.activeMode === 'ace_duel';
+    const hostiles = this.fighters.filter((f) => f.alive && this.player.isHostileTo(f, ffa));
     if (hostiles.length === 0) {
       this.player.lockedTarget = null;
       return;
     }
     const curIdx = hostiles.indexOf(this.player.lockedTarget as Fighter);
     if (curIdx === -1) {
-      // Pick nearest enemy first
       hostiles.sort(
         (a, b) =>
           a.position.distanceToSquared(this.player.position) -
@@ -293,39 +449,66 @@ export class GameEngine {
 
     if (!ev.killed) return;
 
-    // Award Kill & Assists
-    if (ev.attacker && ev.attacker.team !== ev.victim.team) {
+    const ffa = this.activeMode === 'ace_duel';
+
+    if (ev.attacker && ev.attacker.isHostileTo(ev.victim, ffa)) {
       ev.attacker.kills += 1;
       for (const damagerId of ev.victim.recentDamagers.keys()) {
         if (damagerId === ev.attacker.id) continue;
         const assister = this.fighters.find((f) => f.id === damagerId);
-        if (assister && assister.team === ev.attacker.team) {
+        if (assister && !ffa && assister.team === ev.attacker.team) {
           assister.assists += 1;
         }
       }
-      if (ev.attacker.team === 'blue') this.blueScore += 1;
-      else this.redScore += 1;
+
+      if (this.activeMode === 'tdm' || this.activeMode === 'survival') {
+        if (ev.attacker.team === 'blue') this.blueScore += 1;
+        else this.redScore += 1;
+      } else if (this.activeMode === 'air_superiority') {
+        // Kills also grant bonus control tickets
+        if (ev.attacker.team === 'blue') this.blueScore += 15;
+        else this.redScore += 15;
+      }
 
       const weapTag = ev.weapon === 'missile' ? 'MSL' : 'GUN';
-      this.hud.pushKillFeed(`${ev.attacker.callsign} [${weapTag}] ${ev.victim.callsign}`, ev.attacker.team === 'blue');
+      this.hud.pushKillFeed(
+        `${ev.attacker.callsign} [${weapTag}] ${ev.victim.callsign} (${ev.victim.spec.shortName})`,
+        ev.attacker.team === 'blue' || ev.attacker.isPlayer
+      );
       if (ev.attacker.isPlayer) {
-        this.hud.showToast(`SPLASH ONE! +${ev.victim.callsign}`, 'good', 1.8);
+        this.hud.showToast(`SPLASH ONE! ${ev.victim.callsign} [${ev.victim.difficulty.toUpperCase()}]`, 'good', 1.8);
       }
     } else {
-      // Terrain crash awards point to opposing team
-      if (ev.victim.team === 'blue') this.redScore += 1;
-      else this.blueScore += 1;
+      if (this.activeMode === 'tdm') {
+        if (ev.victim.team === 'blue') this.redScore += 1;
+        else this.blueScore += 1;
+      }
       this.hud.pushKillFeed(`${ev.victim.callsign} [TERRAIN CRASH]`, ev.victim.team === 'red');
     }
 
-    // Re-select target if player's locked enemy was destroyed
     if (this.player.lockedTarget === ev.victim) {
       this.cyclePlayerTarget();
     }
 
-    // Check score limit victory
-    if (this.blueScore >= SCORE_LIMIT || this.redScore >= SCORE_LIMIT) {
-      this.finishMatch();
+    // Mode-specific win / wave checks
+    if (this.activeMode === 'tdm') {
+      const limit = this.getTdmScoreLimit();
+      if (this.blueScore >= limit || this.redScore >= limit) this.finishMatch();
+    } else if (this.activeMode === 'ace_duel') {
+      if (ev.attacker && ev.attacker.kills >= 12) this.finishMatch();
+    } else if (this.activeMode === 'survival') {
+      if (ev.victim.isPlayer) {
+        this.survivalLives -= 1;
+        if (this.survivalLives <= 0) {
+          this.finishMatch();
+          return;
+        }
+      }
+      const aliveEnemies = this.fighters.filter((f) => f.team === 'red' && f.alive).length;
+      if (aliveEnemies === 0) {
+        this.survivalWave += 1;
+        this.spawnSurvivalWave(this.survivalWave);
+      }
     }
   }
 
@@ -334,12 +517,22 @@ export class GameEngine {
     this.state = 'ended';
     this.audio.updateContinuous(0.016, false, 0, false, 0, null);
 
-    const won = this.blueScore >= this.redScore;
+    let won = false;
+    if (this.activeMode === 'ace_duel') {
+      const topKills = Math.max(...this.fighters.map((f) => f.kills));
+      won = this.player.kills >= topKills && this.player.kills > 0;
+    } else if (this.activeMode === 'survival') {
+      won = this.survivalWave >= 3;
+    } else {
+      won = this.blueScore >= this.redScore;
+    }
+
     const rewards = this.store.recordMatchResult(
       won,
       this.player.kills,
       this.player.assists,
-      this.player.damageDealt
+      this.player.damageDealt,
+      this.activeMode === 'survival' ? this.survivalWave : 0
     );
 
     const scoreboard: PilotScoreEntry[] = this.fighters.map((f) => ({
@@ -347,13 +540,25 @@ export class GameEngine {
       callsign: f.callsign,
       team: f.team,
       isPlayer: f.isPlayer,
+      aircraftName: f.spec.shortName,
+      difficulty: f.isPlayer ? 'player' : f.difficulty,
+      archetype: f.isPlayer ? 'pilot' : f.archetype,
       kills: f.kills,
       assists: f.assists,
       deaths: f.deaths,
       damage: f.damageDealt
     }));
 
-    this.hud.showEndScreen(won, this.blueScore, this.redScore, scoreboard, rewards);
+    const scoreSummary =
+      this.activeMode === 'survival'
+        ? `REACHED WAVE ${this.survivalWave} • ${this.player.kills} KILLS`
+        : this.activeMode === 'ace_duel'
+          ? `FURBALL KILLS: ${this.player.kills} • RANK #${
+              [...this.fighters].sort((a, b) => b.kills - a.kills).findIndex((f) => f.isPlayer) + 1
+            }`
+          : `BLUE ${Math.floor(this.blueScore)} — ${Math.floor(this.redScore)} RED`;
+
+    this.hud.showEndScreen(won, scoreSummary, scoreboard, rewards);
   }
 
   private loop(nowMs: number): void {
@@ -368,10 +573,10 @@ export class GameEngine {
     if (this.state === 'playing') {
       this.updateMatch(dt);
     } else {
-      // Scenic cinematic orbit over the canyon during Menu / Post-Match
-      const angle = this.elapsed * 0.12;
-      this.camera.position.set(Math.cos(angle) * 680, 290, Math.sin(angle) * 680);
-      this.camera.lookAt(0, 120, 0);
+      const angle = this.elapsed * 0.11;
+      const dist = this.map.mapHalfSize * 0.48;
+      this.camera.position.set(Math.cos(angle) * dist, 380, Math.sin(angle) * dist);
+      this.camera.lookAt(0, 95, 0);
       this.audio.updateContinuous(dt, false, 0, false, 0, null);
     }
 
@@ -379,30 +584,46 @@ export class GameEngine {
   }
 
   private updateMatch(dt: number): void {
-    this.matchTimeLeft -= dt;
-    if (this.matchTimeLeft <= 0) {
-      this.matchTimeLeft = 0;
-      this.finishMatch();
-      return;
+    if (this.activeMode !== 'survival') {
+      this.matchTimeLeft -= dt;
+      if (this.matchTimeLeft <= 0) {
+        this.matchTimeLeft = 0;
+        this.finishMatch();
+        return;
+      }
     }
 
     const autoLevel = this.store.get().autoLevel;
+    const ffa = this.activeMode === 'ace_duel';
+    const zones = this.captureZones ? this.captureZones.zones : [];
     this.terrainMaskToastCooldown = Math.max(0, this.terrainMaskToastCooldown - dt);
 
-    // 1. Update all 8 fighters (Player + 7 AI Bots)
+    // Update Air Superiority Zones
+    if (this.captureZones) {
+      const { blueTick, redTick } = this.captureZones.update(dt, this.elapsed, this.fighters);
+      this.blueScore += blueTick;
+      this.redScore += redTick;
+      if (this.blueScore >= 1000 || this.redScore >= 1000) {
+        this.finishMatch();
+        return;
+      }
+    }
+
     for (let i = 0; i < this.fighters.length; i++) {
       const f = this.fighters[i];
       if (!f.alive) {
+        // In Survival mode, dead enemies do not respawn mid-wave
+        if (this.activeMode === 'survival' && f.team === 'red') continue;
         f.respawnTimer -= dt;
         if (f.respawnTimer <= 0) {
-          this.respawnFighter(f, i % 4);
+          this.respawnFighter(f, i, this.fighters.length);
         }
         continue;
       }
 
       const input = f.isPlayer
         ? this.controls.sampleInput()
-        : this.botAI.computeInput(f, this.fighters, dt, this.elapsed);
+        : this.botAI.computeInput(f, this.fighters, zones, ffa, dt, this.elapsed);
 
       const { crashed } = f.update(dt, this.elapsed, input, this.map, f.isPlayer ? autoLevel : false);
       if (crashed) {
@@ -413,18 +634,15 @@ export class GameEngine {
         continue;
       }
 
-      // Auto-select nearest enemy for player if current target died
       if (f.isPlayer && (!f.lockedTarget || !f.lockedTarget.alive)) {
         this.cyclePlayerTarget();
       }
 
-      // Weapons & Countermeasures
       this.weapons.updateLockOn(f, dt);
       if (input.fireCannon) this.weapons.tryFireCannon(f);
       if (input.fireMissile) this.weapons.tryFireMissile(f);
       if (input.deployFlare) this.weapons.tryDeployFlares(f);
 
-      // Repair & Rearm Ring check
       const consumedRing = this.repairRings.tryConsume(f.position);
       if (consumedRing) {
         f.applyRepairRing();
@@ -434,7 +652,6 @@ export class GameEngine {
         }
       }
 
-      // Notify player when canyon Terrain Masking successfully broke an incoming enemy missile!
       if (f.isPlayer && f.isTerrainMaskedFromEnemy) {
         f.isTerrainMaskedFromEnemy = false;
         if (this.terrainMaskToastCooldown <= 0) {
@@ -444,15 +661,12 @@ export class GameEngine {
       }
     }
 
-    // 2. Update pooled projectiles, contrails, and instanced buffers
     this.weapons.emitContrails(this.fighters);
     this.weapons.updateProjectiles(dt, this.fighters);
     this.pools.syncInstancedMatrices(dt);
 
-    // 3. Update Chase Camera (dynamic FOV on afterburner + Target-Track Camera + shake)
     this.updateCamera(dt);
 
-    // 4. Update procedural Audio (engine, IR seeker tone, proximity RWR alarm)
     const incomingMissile = this.player.alive ? this.weapons.getIncomingMissile(this.player) : null;
     const incomingDist = incomingMissile ? incomingMissile.position.distanceTo(this.player.position) : null;
     this.audio.updateContinuous(
@@ -461,14 +675,17 @@ export class GameEngine {
       this.player.throttle,
       this.player.afterburnerActive,
       this.player.lockProgress,
-      incomingDist
+      incomingDist,
+      this.player.spec.propulsion
     );
 
-    // 5. Update Avionics HUD & Heading-Up Radar
     let leadPt: THREE.Vector3 | null = null;
     if (this.player.alive && this.player.lockedTarget && this.player.lockedTarget.alive) {
       leadPt = this.weapons.computeLeadPoint(this.player, this.player.lockedTarget, this.tmpLead);
     }
+
+    const aliveHostiles = this.fighters.filter((f) => f.team === 'red' && f.alive).length;
+    const topLeaderKills = Math.max(...this.fighters.map((f) => f.kills));
 
     this.hud.update(
       dt,
@@ -476,17 +693,25 @@ export class GameEngine {
       this.player,
       this.fighters,
       this.repairRings.rings,
+      zones,
+      this.map.meta.landmarks,
       this.pools.missiles,
       incomingMissile,
       leadPt,
-      this.blueScore,
-      this.redScore,
-      this.matchTimeLeft
+      {
+        mode: this.activeMode,
+        blueScore: Math.floor(this.blueScore),
+        redScore: Math.floor(this.redScore),
+        matchTimeLeft: this.matchTimeLeft,
+        survivalWave: this.survivalWave,
+        survivalLives: this.survivalLives,
+        aliveHostiles,
+        ffaLeaderKills: topLeaderKills
+      }
     );
   }
 
   private updateCamera(dt: number): void {
-    // Dynamic Afterburner FOV widening (63° -> 78°)
     const targetFov = this.player.afterburnerActive ? 78 : this.player.airbrakeActive ? 58 : 64;
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 6));
@@ -496,20 +721,17 @@ export class GameEngine {
     this.player.getForward(this.tmpForward);
     this.player.getUp(this.tmpUp);
 
-    // Standard arcade chase camera positioned smoothly behind & slightly above jet
     const chaseDist = this.player.afterburnerActive ? 25.5 : 22.5;
     this.camPosTarget
       .copy(this.player.position)
       .addScaledVector(this.tmpForward, -chaseDist)
       .addScaledVector(this.tmpUp, 6.2);
 
-    // Keep camera safely above canyon floor
     const camGround = this.map.getTerrainHeight(this.camPosTarget.x, this.camPosTarget.z) + 5.5;
     if (this.camPosTarget.y < camGround) this.camPosTarget.y = camGround;
 
     this.camera.position.lerp(this.camPosTarget, Math.min(1, dt * 9.5));
 
-    // Target-Track Camera mode (hold Target button or 'V'): slews camera view toward locked enemy
     if (this.player.lastInput.targetTrackCam && this.player.lockedTarget && this.player.lockedTarget.alive) {
       this.camLookTarget.lerpVectors(this.player.position, this.player.lockedTarget.position, 0.72);
     } else {
@@ -518,7 +740,6 @@ export class GameEngine {
 
     this.camCurrentLook.lerp(this.camLookTarget, Math.min(1, dt * 11));
 
-    // Subtle combat camera shake decay
     if (this.camShake > 0.005) {
       const s = this.camShake * 0.42;
       this.camera.position.x += (Math.random() - 0.5) * s;

@@ -1,18 +1,49 @@
 import * as THREE from 'three';
+import { AIRCRAFT_CATALOG, AIRCRAFT_LIST } from '../aircraft/AircraftCatalog';
 import { Fighter } from '../aircraft/Fighter';
-import { PilotScoreEntry, RepairRingState, UpgradeLevels } from '../types/game';
+import { GeneratedRoster } from '../ai/RivalGenerator';
 import { PooledMissile } from '../combat/ObjectPools';
 import { ProgressionStore, UPGRADE_MAX_LEVEL, getUpgradeCost } from '../storage/ProgressionStore';
+import {
+  AircraftId,
+  CaptureZoneState,
+  EraFilter,
+  GameModeId,
+  MapId,
+  MapLandmarkInfo,
+  PilotScoreEntry,
+  RepairRingState,
+  UpgradeLevels
+} from '../types/game';
+import { MAP_LIST } from '../world/WorldMap';
 
-/**
- * High-Contrast Military Visor Avionics HUD, 2D Heading-Up Radar,
- * Hangar Upgrade Screen, and Post-Match Scoreboard Controller.
- */
+export interface HudCallbacks {
+  onMapChange: (mapId: MapId) => void;
+  onRosterConfigChange: () => void;
+  onRerollRivals: () => void;
+}
+
+export interface HudMatchSnapshot {
+  mode: GameModeId;
+  blueScore: number;
+  redScore: number;
+  matchTimeLeft: number;
+  survivalWave: number;
+  survivalLives: number;
+  aliveHostiles: number;
+  ffaLeaderKills: number;
+}
+
+const MODE_LIST: Array<{ id: GameModeId; name: string; desc: string }> = [
+  { id: 'tdm',             name: 'TEAM DEATHMATCH',  desc: 'Squadron dogfight • First to kill limit' },
+  { id: 'air_superiority', name: 'AIR SUPERIORITY',  desc: 'Capture & hold zones A / B / C to 1000 pts' },
+  { id: 'survival',        name: 'ACE SURVIVAL',     desc: 'Endless escalating waves & Ace Bosses' },
+  { id: 'ace_duel',        name: 'ACE FURBALL (FFA)', desc: 'Every pilot for themselves • Up to 10 rivals' }
+];
+
 export class HudController {
   // Top bar elements
-  private readonly blueScoreEl = document.getElementById('score-blue')!;
-  private readonly redScoreEl = document.getElementById('score-red')!;
-  private readonly timerEl = document.getElementById('match-timer')!;
+  private readonly scoreboardPillEl = document.getElementById('scoreboard-pill')!;
   private readonly hpFillEl = document.getElementById('hp-fill')!;
   private readonly hpTextEl = document.getElementById('hp-text')!;
   private readonly killFeedEl = document.getElementById('kill-feed')!;
@@ -25,9 +56,10 @@ export class HudController {
   private readonly heatFillEl = document.getElementById('heat-fill')!;
   private readonly horizonEl = document.getElementById('horizon-line')!;
 
-  // Target, Lead Indicator, Lock Ring, Off-screen Arrow, RWR
+  // Target, Lock, Lead, Offscreen, RWR
   private readonly targetBoxEl = document.getElementById('target-box')!;
   private readonly targetNameEl = document.getElementById('target-name')!;
+  private readonly targetSubEl = document.getElementById('target-sub')!;
   private readonly targetDistEl = document.getElementById('target-dist')!;
   private readonly targetHpEl = document.getElementById('target-hp-fill')!;
   private readonly lockRingEl = document.getElementById('lock-ring')!;
@@ -38,18 +70,16 @@ export class HudController {
   private readonly rwrChevronEl = document.getElementById('rwr-chevron')!;
   private readonly statusToastEl = document.getElementById('status-toast')!;
 
-  // Action button dynamic badges
+  // Action buttons
   private readonly btnMissileEl = document.getElementById('btn-missile')!;
   private readonly missileCountEl = document.getElementById('missile-count')!;
   private readonly btnFlareEl = document.getElementById('btn-flare')!;
   private readonly flareCountEl = document.getElementById('flare-count')!;
   private readonly btnCannonEl = document.getElementById('btn-cannon')!;
 
-  // 2D Circular Heading-Up Radar
   private readonly radarCanvas = document.getElementById('radar-canvas') as HTMLCanvasElement;
   private readonly radarCtx: CanvasRenderingContext2D;
 
-  // Screens
   private readonly menuScreenEl = document.getElementById('menu-screen')!;
   private readonly hudRootEl = document.getElementById('hud-root')!;
   private readonly endScreenEl = document.getElementById('end-screen')!;
@@ -60,15 +90,36 @@ export class HudController {
   private readonly tmpRight = new THREE.Vector3();
   private readonly tmpDelta = new THREE.Vector3();
 
-  constructor(private readonly store: ProgressionStore) {
+  constructor(
+    private readonly store: ProgressionStore,
+    private readonly callbacks: HudCallbacks
+  ) {
     this.radarCtx = this.radarCanvas.getContext('2d')!;
+    this.bindHangarTabs();
+  }
+
+  private bindHangarTabs(): void {
+    const tabBtns = document.querySelectorAll<HTMLButtonElement>('[data-hangar-tab]');
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.hangarTab!;
+        tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll<HTMLElement>('.hangar-tab-pane').forEach((pane) => {
+          pane.classList.toggle('hidden', pane.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    document.getElementById('btn-reroll-rivals')?.addEventListener('click', () => {
+      this.callbacks.onRerollRivals();
+    });
   }
 
   public showMenu(): void {
     this.menuScreenEl.classList.remove('hidden');
     this.hudRootEl.classList.add('hidden');
     this.endScreenEl.classList.add('hidden');
-    this.renderHangarUpgrades();
+    this.renderHangar();
   }
 
   public showHud(): void {
@@ -79,8 +130,7 @@ export class HudController {
 
   public showEndScreen(
     won: boolean,
-    blueScore: number,
-    redScore: number,
+    scoreSummary: string,
     entries: PilotScoreEntry[],
     rewards: { earnedCredits: number; earnedXp: number }
   ): void {
@@ -88,10 +138,10 @@ export class HudController {
     this.endScreenEl.classList.remove('hidden');
 
     const titleEl = document.getElementById('end-title')!;
-    titleEl.textContent = won ? 'AIR SUPERIORITY — VICTORY' : 'MISSION FAILED — DEFEAT';
+    titleEl.textContent = won ? 'AIR SUPERIORITY — VICTORY' : 'SORTIE COMPLETE — DEFEAT';
     titleEl.className = won ? 'end-title victory' : 'end-title defeat';
 
-    document.getElementById('end-score')!.textContent = `BLUE ${blueScore}  —  ${redScore} RED`;
+    document.getElementById('end-score')!.textContent = scoreSummary;
     document.getElementById('end-rewards')!.textContent = `+${rewards.earnedCredits} CR  |  +${rewards.earnedXp} XP`;
 
     const sorted = [...entries].sort((a, b) => b.kills * 100 + b.damage - (a.kills * 100 + a.damage));
@@ -103,7 +153,8 @@ export class HudController {
         (e) => `
       <tr class="${e.isPlayer ? 'row-player' : ''} team-${e.team}">
         <td>${e.callsign}${e.id === mvpId ? ' <span class="mvp-tag">MVP</span>' : ''}</td>
-        <td>${e.team.toUpperCase()}</td>
+        <td>${e.aircraftName}</td>
+        <td><span class="diff-pill diff-${e.difficulty}">${e.difficulty.toUpperCase()}</span> <span class="arch-mini">${e.archetype.toUpperCase()}</span></td>
         <td>${e.kills}</td>
         <td>${e.assists}</td>
         <td>${e.deaths}</td>
@@ -113,19 +164,118 @@ export class HudController {
       .join('');
   }
 
-  public renderHangarUpgrades(): void {
+  public renderHangar(): void {
     const save = this.store.get();
     document.getElementById('pilot-rank')!.textContent = `RANK ${this.store.getPilotRank()}`;
     document.getElementById('pilot-credits')!.textContent = `${save.credits} CR`;
-    document.getElementById('pilot-career')!.textContent = `${save.totalWins}W / ${save.matchesPlayed}M • ${save.totalKills} KILLS`;
+    document.getElementById('pilot-career')!.textContent = `${save.totalWins}W/${save.matchesPlayed}M • ${save.totalKills} KILLS • WAVE ${save.bestSurvivalWave}`;
 
+    // 1. Theater / Map Selector
+    const mapGrid = document.getElementById('map-selector')!;
+    mapGrid.innerHTML = MAP_LIST.map(
+      (m) => `
+      <button class="sel-card ${save.selectedMap === m.id ? 'selected' : ''}" data-map="${m.id}">
+        <div class="sel-title">${m.name}</div>
+        <div class="sel-sub">${m.subtitle}</div>
+      </button>`
+    ).join('');
+    mapGrid.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.map as MapId;
+        this.store.setSelectedMap(id);
+        this.callbacks.onMapChange(id);
+        this.renderHangar();
+      });
+    });
+
+    // 2. Game Mode Selector
+    const modeGrid = document.getElementById('mode-selector')!;
+    modeGrid.innerHTML = MODE_LIST.map(
+      (m) => `
+      <button class="sel-card ${save.selectedMode === m.id ? 'selected' : ''}" data-mode="${m.id}">
+        <div class="sel-title">${m.name}</div>
+        <div class="sel-sub">${m.desc}</div>
+      </button>`
+    ).join('');
+    modeGrid.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.mode as GameModeId;
+        this.store.setSelectedMode(id);
+        this.callbacks.onRosterConfigChange();
+        this.renderHangar();
+      });
+    });
+
+    // 3. Squad Size & Era Filter Pills
+    const scaleRow = document.getElementById('scale-pills')!;
+    const sizes: Array<4 | 6 | 8> = [4, 6, 8];
+    scaleRow.innerHTML = sizes
+      .map((s) => {
+        const label = save.selectedMode === 'ace_duel' ? `${s === 4 ? 6 : s === 6 ? 8 : 10} RIVALS` : `${s}v${s}`;
+        return `<button class="pill-btn ${save.squadSize === s ? 'selected' : ''}" data-size="${s}">${label}</button>`;
+      })
+      .join('');
+    scaleRow.querySelectorAll<HTMLButtonElement>('[data-size]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.store.setSquadSize(Number(btn.dataset.size) as 4 | 6 | 8);
+        this.callbacks.onRosterConfigChange();
+        this.renderHangar();
+      });
+    });
+
+    const eraRow = document.getElementById('era-pills')!;
+    const eras: Array<{ id: EraFilter; label: string }> = [
+      { id: 'mixed', label: 'ALL ERAS' },
+      { id: 'modern', label: 'MODERN JETS' },
+      { id: 'vintage', label: 'WWII & COLD WAR' },
+      { id: 'drone', label: 'DRONES' }
+    ];
+    eraRow.innerHTML = eras
+      .map(
+        (e) =>
+          `<button class="pill-btn ${save.eraFilter === e.id ? 'selected' : ''}" data-era="${e.id}">${e.label}</button>`
+      )
+      .join('');
+    eraRow.querySelectorAll<HTMLButtonElement>('[data-era]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.store.setEraFilter(btn.dataset.era as EraFilter);
+        this.callbacks.onRosterConfigChange();
+        this.renderHangar();
+      });
+    });
+
+    // 4. Aircraft Fleet Selector (7 Blender Models)
+    const fleetGrid = document.getElementById('fleet-selector')!;
+    fleetGrid.innerHTML = AIRCRAFT_LIST.map(
+      (a) => `
+      <button class="fleet-card ${save.selectedAircraft === a.id ? 'selected' : ''}" data-aircraft="${a.id}">
+        <div class="fleet-head">
+          <span class="fleet-name">${a.name}</span>
+          <span class="era-tag era-${a.era}">${a.era.toUpperCase()} • ${a.year}</span>
+        </div>
+        <div class="fleet-role">${a.role}</div>
+        <div class="fleet-stats">
+          <span>SPD ${Math.round(a.maxAfterburnerSpeed * 1.94)}KTS</span>
+          <span>AGI ${(a.agility * 100).toFixed(0)}</span>
+          <span>MSL ${a.maxMissiles}</span>
+          <span>HP ${a.baseHp}</span>
+        </div>
+      </button>`
+    ).join('');
+    fleetGrid.querySelectorAll<HTMLButtonElement>('[data-aircraft]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.store.setSelectedAircraft(btn.dataset.aircraft as AircraftId);
+        this.renderHangar();
+      });
+    });
+
+    // 5. Airframe Upgrades Tab
     const keys: Array<{ key: keyof UpgradeLevels; label: string; desc: string }> = [
       { key: 'armor', label: 'AIRFRAME ARMOR', desc: '+18 Max HP / lvl' },
       { key: 'engine', label: 'THRUST & AGILITY', desc: '+14 AB Speed / lvl' },
       { key: 'cannon', label: 'ROTARY COOLING', desc: '+DMG & Cool Rate' },
       { key: 'seeker', label: 'IR SEEKER SUITE', desc: 'Faster Lock & Range' }
     ];
-
     const grid = document.getElementById('upgrade-grid')!;
     grid.innerHTML = keys
       .map(({ key, label, desc }) => {
@@ -146,20 +296,39 @@ export class HudController {
         </div>`;
       })
       .join('');
-
-    // Wire upgrade clicks
     grid.querySelectorAll<HTMLButtonElement>('[data-upgrade]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const k = btn.dataset.upgrade as keyof UpgradeLevels;
-        if (this.store.purchaseUpgrade(k)) {
-          this.renderHangarUpgrades();
-        }
+        if (this.store.purchaseUpgrade(k)) this.renderHangar();
       });
     });
 
     (document.getElementById('opt-autolevel') as HTMLInputElement).checked = save.autoLevel;
     (document.getElementById('opt-invert') as HTMLInputElement).checked = save.invertPitch;
     (document.getElementById('opt-mute') as HTMLInputElement).checked = save.muted;
+  }
+
+  /** Renders the live match-generated Rival Roster showing each enemy's Aircraft, Difficulty & AI Personality */
+  public renderRivalRoster(roster: GeneratedRoster, mode: GameModeId): void {
+    const list = document.getElementById('rival-roster-list');
+    if (!list) return;
+    const countLabel = document.getElementById('rival-count-label');
+    if (countLabel) {
+      countLabel.textContent = `${roster.enemies.length} RIVALS (${mode.replace('_', ' ').toUpperCase()})`;
+    }
+
+    list.innerHTML = roster.enemies
+      .map((r) => {
+        const spec = AIRCRAFT_CATALOG[r.aircraftId];
+        return `
+        <div class="rival-chip ${r.isBoss ? 'boss' : ''}">
+          <span class="rv-name">${r.callsign}</span>
+          <span class="rv-craft">${spec.shortName}</span>
+          <span class="diff-pill diff-${r.difficulty}">${r.difficulty.toUpperCase()}</span>
+          <span class="arch-mini">${r.archetype.toUpperCase()}</span>
+        </div>`;
+      })
+      .join('');
   }
 
   public showToast(text: string, type: 'info' | 'warn' | 'good' = 'info', duration = 1.8): void {
@@ -173,9 +342,7 @@ export class HudController {
     item.className = `kill-item ${isBlueEvent ? 'blue' : 'red'}`;
     item.textContent = text;
     this.killFeedEl.prepend(item);
-    while (this.killFeedEl.children.length > 4) {
-      this.killFeedEl.lastChild?.remove();
-    }
+    while (this.killFeedEl.children.length > 4) this.killFeedEl.lastChild?.remove();
     window.setTimeout(() => item.remove(), 5000);
   }
 
@@ -185,76 +352,68 @@ export class HudController {
     player: Fighter,
     fighters: Fighter[],
     rings: RepairRingState[],
+    zones: CaptureZoneState[],
+    landmarks: MapLandmarkInfo[],
     missiles: PooledMissile[],
     incomingMissile: PooledMissile | null,
     leadPointWorld: THREE.Vector3 | null,
-    blueScore: number,
-    redScore: number,
-    matchTimeLeft: number
+    snap: HudMatchSnapshot
   ): void {
-    // Toast decay
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
-      if (this.toastTimer <= 0) {
-        this.statusToastEl.classList.remove('visible');
-      }
+      if (this.toastTimer <= 0) this.statusToastEl.classList.remove('visible');
     }
 
-    // Score & Timer
-    this.blueScoreEl.textContent = String(blueScore).padStart(2, '0');
-    this.redScoreEl.textContent = String(redScore).padStart(2, '0');
-    const mins = Math.floor(Math.max(0, matchTimeLeft) / 60);
-    const secs = Math.floor(Math.max(0, matchTimeLeft) % 60);
-    this.timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    // Dynamic Mode Scoreboard Header
+    const mins = Math.floor(Math.max(0, snap.matchTimeLeft) / 60);
+    const secs = Math.floor(Math.max(0, snap.matchTimeLeft) % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
-    // HP bar
+    if (snap.mode === 'air_superiority') {
+      const zHtml = zones
+        .map((z) => `<span class="zone-dot zone-${z.owner}">${z.id}</span>`)
+        .join('');
+      this.scoreboardPillEl.innerHTML = `<span class="team-tag blue">BLU <strong>${snap.blueScore}</strong></span><span class="zone-strip">${zHtml}</span><span class="match-timer">${timeStr}</span><span class="team-tag red"><strong>${snap.redScore}</strong> RED</span>`;
+    } else if (snap.mode === 'survival') {
+      this.scoreboardPillEl.innerHTML = `<span class="team-tag blue">WAVE <strong>${snap.survivalWave}</strong></span><span class="match-timer">LIVES: ${snap.survivalLives}</span><span class="team-tag red">HOSTILES <strong>${snap.aliveHostiles}</strong></span>`;
+    } else if (snap.mode === 'ace_duel') {
+      this.scoreboardPillEl.innerHTML = `<span class="team-tag blue">YOU <strong>${player.kills}/12</strong></span><span class="match-timer">${timeStr}</span><span class="team-tag red">LEAD <strong>${snap.ffaLeaderKills}</strong></span>`;
+    } else {
+      this.scoreboardPillEl.innerHTML = `<span class="team-tag blue">BLUE <strong>${String(snap.blueScore).padStart(2, '0')}</strong></span><span class="match-timer">${timeStr}</span><span class="team-tag red"><strong>${String(snap.redScore).padStart(2, '0')}</strong> RED</span>`;
+    }
+
     const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
     this.hpFillEl.style.width = `${hpPct.toFixed(1)}%`;
     this.hpFillEl.classList.toggle('low', hpPct < 35);
-    this.hpTextEl.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+    this.hpTextEl.textContent = `${player.spec.shortName} • ${Math.ceil(player.hp)}/${player.maxHp}`;
 
-    // Speed (m/s -> knots approx * 1.944) & Corner Speed indicator
-    const knots = Math.round(player.speed * 1.944);
-    this.speedValEl.textContent = `${knots}`;
-    const inCorner = player.isAtCornerSpeed();
-    this.speedBadgeEl.classList.toggle('active', inCorner);
-
-    // Altitude
+    this.speedValEl.textContent = `${Math.round(player.speed * 1.944)}`;
+    this.speedBadgeEl.classList.toggle('active', player.isAtCornerSpeed());
     this.altValEl.textContent = `${Math.max(0, Math.round(player.position.y))}`;
 
-    // Afterburner Fuel & Cannon Heat bars
     this.abFillEl.style.height = `${player.afterburnerFuel.toFixed(0)}%`;
     this.heatFillEl.style.width = `${(player.cannonHeat * 100).toFixed(0)}%`;
     this.heatFillEl.classList.toggle('overheat', player.cannonOverheated);
     this.btnCannonEl.classList.toggle('overheated', player.cannonOverheated);
 
-    // Artificial Horizon Roll Cue
     player.getRight(this.tmpRight);
     const bankAngleRad = Math.asin(THREE.MathUtils.clamp(this.tmpRight.y, -1, 1));
     this.horizonEl.style.transform = `translate(-50%, -50%) rotate(${(-bankAngleRad * 57.3).toFixed(1)}deg)`;
 
-    // Missile & Flare Button States
     this.missileCountEl.textContent = String(player.missiles);
-    const missileReady = player.missiles > 0 && player.lockProgress >= 0.99;
-    this.btnMissileEl.classList.toggle('locked', missileReady);
+    this.btnMissileEl.classList.toggle('locked', player.missiles > 0 && player.lockProgress >= 0.99);
 
     this.flareCountEl.textContent = String(player.flares);
     this.btnFlareEl.classList.toggle('alert', incomingMissile !== null && player.flares > 0);
     this.btnFlareEl.classList.toggle('cooling', player.flareCooldown > 0 || player.flares <= 0);
 
-    // Respawn message
     if (!player.alive) {
       this.showToast(`AIRCRAFT LOST — RESPAWNING IN ${Math.ceil(player.respawnTimer)}s`, 'warn', 0.25);
     }
 
-    // Target Box, Lock Ring, Lead Indicator, Off-Screen Arrow
     this.updateTargetAvionics(camera, player, leadPointWorld);
-
-    // RWR Incoming Missile Directional Warning
     this.updateRwr(player, incomingMissile);
-
-    // Heading-Up 2D Circular Radar
-    this.renderRadar(player, fighters, rings, missiles);
+    this.renderRadar(player, fighters, rings, zones, landmarks, missiles, snap.mode === 'ace_duel');
   }
 
   private updateTargetAvionics(
@@ -275,7 +434,6 @@ export class HudController {
     const h = window.innerHeight;
     const dist = Math.round(player.position.distanceTo(target.position));
 
-    // Project target 3D world position to NDC
     this.projVec.copy(target.position).project(camera);
     const isBehind = this.projVec.z > 1.0;
     let sx = (this.projVec.x * 0.5 + 0.5) * w;
@@ -288,11 +446,11 @@ export class HudController {
       this.offscreenArrowEl.classList.add('hidden');
       this.targetBoxEl.classList.remove('hidden');
       this.targetBoxEl.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-      this.targetNameEl.textContent = target.callsign;
+      this.targetNameEl.textContent = `${target.callsign} [${target.spec.shortName}]`;
+      this.targetSubEl.textContent = `${target.difficulty.toUpperCase()} • ${target.archetype.toUpperCase()}`;
       this.targetDistEl.textContent = `${dist}M`;
       this.targetHpEl.style.width = `${Math.max(0, (target.hp / target.maxHp) * 100).toFixed(0)}%`;
 
-      // Animated Missile Lock-On Ring
       if (player.lockProgress > 0.03) {
         this.lockRingEl.classList.remove('hidden');
         const scale = 1.65 - player.lockProgress * 0.65;
@@ -305,7 +463,6 @@ export class HudController {
         this.lockRingEl.classList.add('hidden');
       }
     } else {
-      // Off-screen Perimeter Indicator Arrow
       this.targetBoxEl.classList.add('hidden');
       this.lockRingEl.classList.add('hidden');
       this.offscreenArrowEl.classList.remove('hidden');
@@ -317,15 +474,12 @@ export class HudController {
       const cx = w * 0.5;
       const cy = h * 0.5;
       const angle = Math.atan2(sy - cy, sx - cx);
-      const rx = w * 0.42;
-      const ry = h * 0.38;
-      const px = cx + Math.cos(angle) * rx;
-      const py = cy + Math.sin(angle) * ry;
+      const px = cx + Math.cos(angle) * (w * 0.42);
+      const py = cy + Math.sin(angle) * (h * 0.38);
       this.offscreenArrowEl.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${(angle * 57.3 + 90).toFixed(1)}deg)`;
     }
 
-    // Dynamic Cannon Lead Indicator Circle (within 920m cannon range)
-    if (leadPointWorld && dist < 920) {
+    if (leadPointWorld && dist < 940) {
       this.projVec.copy(leadPointWorld).project(camera);
       if (this.projVec.z <= 1.0) {
         const lx = (this.projVec.x * 0.5 + 0.5) * w;
@@ -351,39 +505,35 @@ export class HudController {
     this.rwrBannerEl.classList.remove('hidden');
     this.rwrBannerEl.textContent = `INCOMING MISSILE — ${dist}M`;
 
-    // Relative horizontal bearing chevron around center reticle
     player.getForward(this.tmpForward);
     player.getRight(this.tmpRight);
     this.tmpDelta.subVectors(incoming.position, player.position).normalize();
-    const relX = this.tmpDelta.dot(this.tmpRight);
-    const relZ = this.tmpDelta.dot(this.tmpForward);
-    const angleRad = Math.atan2(relX, relZ);
+    const angleRad = Math.atan2(this.tmpDelta.dot(this.tmpRight), this.tmpDelta.dot(this.tmpForward));
 
     this.rwrChevronEl.classList.remove('hidden');
     this.rwrChevronEl.style.transform = `translate(-50%, -50%) rotate(${(angleRad * 57.3).toFixed(1)}deg)`;
   }
 
-  /** Draws 2D circular heading-up tactical radar rotated relative to the player's nose */
   private renderRadar(
     player: Fighter,
     fighters: Fighter[],
     rings: RepairRingState[],
-    missiles: PooledMissile[]
+    zones: CaptureZoneState[],
+    landmarks: MapLandmarkInfo[],
+    missiles: PooledMissile[],
+    ffaMode: boolean
   ): void {
     const ctx = this.radarCtx;
     const size = this.radarCanvas.width;
     const half = size * 0.5;
-    const radarRange = 1450;
+    const radarRange = 1750;
 
     ctx.clearRect(0, 0, size, size);
-
-    // Circular visor backing
-    ctx.fillStyle = 'rgba(4, 20, 30, 0.72)';
+    ctx.fillStyle = 'rgba(4, 20, 30, 0.76)';
     ctx.beginPath();
     ctx.arc(half, half, half - 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Concentric range rings & crosshairs
     ctx.strokeStyle = 'rgba(57, 255, 136, 0.25)';
     ctx.lineWidth = 1;
     for (const r of [half * 0.45, half - 2]) {
@@ -398,7 +548,6 @@ export class HudController {
     ctx.lineTo(size - 3, half);
     ctx.stroke();
 
-    // Forward FOV wedge
     ctx.fillStyle = 'rgba(0, 229, 255, 0.10)';
     ctx.beginPath();
     ctx.moveTo(half, half);
@@ -406,16 +555,14 @@ export class HudController {
     ctx.closePath();
     ctx.fill();
 
-    // Heading basis (heading-up rotation)
     player.getForward(this.tmpForward);
     const heading = Math.atan2(this.tmpForward.x, -this.tmpForward.z);
     const cosH = Math.cos(heading);
     const sinH = Math.sin(heading);
 
-    const projectToRadar = (wx: number, wz: number): [number, number] => {
+    const project = (wx: number, wz: number): [number, number] => {
       const dx = wx - player.position.x;
       const dz = wz - player.position.z;
-      // Rotate world delta into player heading-up coordinates
       const rx = dx * cosH + dz * sinH;
       const ry = -dx * sinH + dz * cosH;
       const scale = (half - 7) / radarRange;
@@ -429,28 +576,46 @@ export class HudController {
       return [half + px, half + py];
     };
 
-    // Active Repair Rings (hollow green circles)
-    for (let i = 0; i < rings.length; i++) {
-      const ring = rings[i];
-      if (!ring.active) continue;
-      const [rx, ry] = projectToRadar(ring.position.x, ring.position.z);
-      ctx.strokeStyle = '#39ff88';
+    // Map Landmarks (subtle cyan square + short city code)
+    ctx.font = '7px monospace';
+    ctx.fillStyle = 'rgba(148, 220, 255, 0.62)';
+    for (const lm of landmarks) {
+      const [lx, ly] = project(lm.x, lm.z);
+      ctx.fillRect(lx - 1.5, ly - 1.5, 3, 3);
+    }
+
+    // Air Superiority Capture Zones
+    for (const z of zones) {
+      const [zx, zy] = project(z.position.x, z.position.z);
+      ctx.strokeStyle = z.owner === 'blue' ? '#00e5ff' : z.owner === 'red' ? '#ff3b5c' : '#ffffff';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(rx, ry, 3.6, 0, Math.PI * 2);
+      ctx.arc(zx, zy, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillText(z.id, zx - 2.5, zy + 2.5);
+    }
+
+    // Repair Rings
+    for (const ring of rings) {
+      if (!ring.active) continue;
+      const [rx, ry] = project(ring.position.x, ring.position.z);
+      ctx.strokeStyle = '#39ff88';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     // Fighters
-    for (let i = 0; i < fighters.length; i++) {
-      const f = fighters[i];
+    for (const f of fighters) {
       if (!f.alive || f.isPlayer) continue;
-      const [fx, fy] = projectToRadar(f.position.x, f.position.z);
+      const [fx, fy] = project(f.position.x, f.position.z);
       const isTarget = f === player.lockedTarget;
+      const isEnemy = ffaMode || f.team === 'red';
 
-      ctx.fillStyle = f.team === 'blue' ? '#00e5ff' : '#ff3b5c';
+      ctx.fillStyle = f.isBoss ? '#ffbe0b' : isEnemy ? '#ff3b5c' : '#00e5ff';
       if (isTarget) {
-        // Highlighted selected target diamond
         ctx.strokeStyle = '#ffbe0b';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -463,21 +628,20 @@ export class HudController {
         ctx.stroke();
       } else {
         ctx.beginPath();
-        ctx.arc(fx, fy, 3.1, 0, Math.PI * 2);
+        ctx.arc(fx, fy, f.isBoss ? 3.8 : 2.9, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Active Missiles (pulsing amber dots)
+    // Active Missiles
     ctx.fillStyle = '#ffbe0b';
-    for (let i = 0; i < missiles.length; i++) {
-      const m = missiles[i];
+    for (const m of missiles) {
       if (!m.active) continue;
-      const [mx, my] = projectToRadar(m.position.x, m.position.z);
+      const [mx, my] = project(m.position.x, m.position.z);
       ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
     }
 
-    // Player chevron in center
+    // Player Chevron
     ctx.fillStyle = '#39ff88';
     ctx.beginPath();
     ctx.moveTo(half, half - 5);

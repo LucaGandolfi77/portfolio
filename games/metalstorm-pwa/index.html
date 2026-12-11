@@ -12,12 +12,12 @@
     <meta name="apple-mobile-web-app-title" content="AEROSTRIKE" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
     <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
-    <title>AEROSTRIKE — Mobile 3D Aerial Combat PWA</title>
+    <title>AEROSTRIKE — Italy, Europe &amp; Multi-Era 3D Dogfight PWA</title>
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
 
-    <!-- Portrait Orientation Guard (Mandatory Landscape Mobile Experience) -->
+    <!-- Portrait Orientation Guard -->
     <div id="rotate-overlay" role="dialog" aria-live="polite">
       <div class="rotate-card">
         <div class="rotate-icon">⟳</div>
@@ -26,45 +26,93 @@
       </div>
     </div>
 
-    <!-- HANGAR / MAIN MENU -->
+    <!-- HANGAR / TACTICAL BRIEFING -->
     <section id="menu-screen" class="overlay-screen">
       <div class="hangar-panel">
         <header class="hangar-header">
           <div>
-            <div class="eyebrow">4v4 TACTICAL DOGFIGHT PWA • CANYON ARCHIPELAGO</div>
+            <div class="eyebrow">ITALY • EUROPE • CANYON • JETS, WARBIRDS &amp; DRONES</div>
             <h1 class="game-title">AEROSTRIKE</h1>
-            <div id="asset-mode-badge" class="asset-badge">INITIALIZING...</div>
+            <div id="asset-mode-badge" class="asset-badge">LOADING BLENDER FLEET...</div>
           </div>
           <div class="pilot-summary">
             <div id="pilot-rank" class="rank-pill">RANK 1</div>
-            <div id="pilot-credits" class="credits-pill">300 CR</div>
-            <div id="pilot-career" class="career-sub">0W / 0M • 0 KILLS</div>
+            <div id="pilot-credits" class="credits-pill">450 CR</div>
+            <div id="pilot-career" class="career-sub">0W/0M • 0 KILLS</div>
           </div>
         </header>
 
-        <div id="upgrade-grid" class="upgrade-grid"></div>
+        <!-- Clean Hangar Navigation Tabs -->
+        <nav class="hangar-tabs" aria-label="Hangar Tabs">
+          <button class="tab-btn active" data-hangar-tab="mission">THEATER &amp; MODE</button>
+          <button class="tab-btn" data-hangar-tab="fleet">AIRCRAFT FLEET (7)</button>
+          <button class="tab-btn" data-hangar-tab="rivals">RIVAL SQUADRON AI</button>
+          <button class="tab-btn" data-hangar-tab="upgrades">UPGRADES &amp; OPTIONS</button>
+        </nav>
 
-        <footer class="hangar-footer">
+        <!-- TAB 1: THEATER (ITALY / EUROPE / CANYON) & COMBAT MODE -->
+        <div id="tab-mission" class="hangar-tab-pane">
+          <div class="section-label">SELECT THEATER MAP</div>
+          <div id="map-selector" class="sel-grid-3"></div>
+
+          <div class="section-label">SELECT COMBAT MODE</div>
+          <div id="mode-selector" class="sel-grid-4"></div>
+
+          <div class="config-bars">
+            <div class="config-group">
+              <span class="section-label">BATTLE SCALE</span>
+              <div id="scale-pills" class="pill-row"></div>
+            </div>
+            <div class="config-group">
+              <span class="section-label">RIVAL ERA POOL</span>
+              <div id="era-pills" class="pill-row"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 7 BLENDER AIRCRAFT (MODERN, WWII/COLD WAR, DRONES) -->
+        <div id="tab-fleet" class="hangar-tab-pane hidden">
+          <div class="section-label">CHOOSE YOUR AIRCRAFT (BLENDER 3D MODELS)</div>
+          <div id="fleet-selector" class="fleet-grid"></div>
+        </div>
+
+        <!-- TAB 3: LIVE PER-RIVAL AI INTELLIGENCE, DIFFICULTY & AIRCRAFT ROSTER -->
+        <div id="tab-rivals" class="hangar-tab-pane hidden">
+          <div class="rivals-header">
+            <div>
+              <div id="rival-count-label" class="section-label">MATCH RIVALS</div>
+              <div class="sel-sub">Every rival is individually assigned an aircraft, difficulty tier (Rookie→Ace) &amp; AI archetype.</div>
+            </div>
+            <button id="btn-reroll-rivals" class="btn-secondary small-btn">REROLL RIVALS</button>
+          </div>
+          <div id="rival-roster-list" class="rival-roster-grid"></div>
+        </div>
+
+        <!-- TAB 4: PERSISTENT UPGRADES & FLIGHT OPTIONS -->
+        <div id="tab-upgrades" class="hangar-tab-pane hidden">
+          <div id="upgrade-grid" class="upgrade-grid"></div>
           <div class="options-row">
             <label class="toggle-opt"><input id="opt-autolevel" type="checkbox" checked /> Auto-Level</label>
             <label class="toggle-opt"><input id="opt-invert" type="checkbox" /> Invert Pitch</label>
             <label class="toggle-opt"><input id="opt-mute" type="checkbox" /> Mute Audio</label>
           </div>
+        </div>
+
+        <footer class="hangar-footer">
+          <div class="controls-hint">
+            Touch: Left Joystick + AB/BRK • Right Gun / Missile / Flare / Hold Target Track-Cam &nbsp;|&nbsp;
+            Keys: WASD + Shift + C + Space + F + X + Tab + V
+          </div>
           <div class="cta-row">
             <button id="btn-install-pwa" class="btn-secondary hidden">INSTALL PWA</button>
-            <button id="btn-start-match" class="btn-primary">LAUNCH SORTIE (4v4)</button>
+            <button id="btn-start-match" class="btn-primary">LAUNCH SORTIE</button>
           </div>
         </footer>
-        <div class="controls-hint">
-          Touch: Left thumb Joystick + AB/BRK • Right thumb Gun / Missile / Flare / Hold Target for Track-Cam &nbsp;|&nbsp;
-          Desktop: WASD + Shift (AB) + C (Brake) + Space (Gun) + F (Missile) + X (Flare) + Tab (Target) + V (Track-Cam)
-        </div>
       </div>
     </section>
 
     <!-- IN-FLIGHT AVIONICS HUD -->
     <section id="hud-root" class="hud-root hidden">
-      <!-- TOP BAR: Team Score, Timer, HP, Kill Feed, Heading-Up Radar -->
       <div class="hud-top">
         <div class="hud-top-left">
           <button id="btn-hud-menu" class="hud-mini-btn" aria-label="Hangar Menu">MENU</button>
@@ -74,10 +122,10 @@
           </div>
         </div>
 
-        <div class="scoreboard-pill">
-          <span class="team-tag blue">BLUE <strong id="score-blue">00</strong></span>
-          <span id="match-timer" class="match-timer">04:00</span>
-          <span class="team-tag red"><strong id="score-red">00</strong> RED</span>
+        <div id="scoreboard-pill" class="scoreboard-pill">
+          <span class="team-tag blue">BLUE <strong>00</strong></span>
+          <span class="match-timer">04:00</span>
+          <span class="team-tag red"><strong>00</strong> RED</span>
         </div>
 
         <div class="hud-top-right">
@@ -89,7 +137,6 @@
         </div>
       </div>
 
-      <!-- CENTER AVIONICS: Reticle, Horizon, Speed/Alt Tapes, RWR, Dynamic 2D Markers -->
       <div class="hud-center-layer">
         <div id="horizon-line" class="horizon-line"></div>
 
@@ -105,7 +152,6 @@
         <div id="rwr-banner" class="rwr-banner hidden">INCOMING MISSILE</div>
         <div id="status-toast" class="status-toast"></div>
 
-        <!-- Compact Speed & Altitude Digital Readouts -->
         <div class="telemetry-left">
           <div class="tel-label">SPD KTS</div>
           <div id="hud-speed" class="tel-val">305</div>
@@ -121,13 +167,13 @@
           </div>
         </div>
 
-        <!-- World-Projected Markers -->
         <div id="target-box" class="target-box hidden">
           <div class="target-diamond"></div>
           <div class="target-meta">
             <span id="target-name">BANDIT-1</span>
             <span id="target-dist">450M</span>
           </div>
+          <div id="target-sub" class="target-sub">ACE • AGGRESSOR</div>
           <div class="target-hp-bar"><div id="target-hp-fill" class="target-hp-fill"></div></div>
         </div>
 
@@ -139,7 +185,6 @@
         <div id="offscreen-arrow" class="offscreen-arrow hidden">▲</div>
       </div>
 
-      <!-- LEFT THUMB ZONE: Floating Virtual Joystick + Afterburner / Airbrake -->
       <div id="joystick-zone" class="joystick-zone">
         <div id="joystick-base" class="joystick-base">
           <div id="joystick-knob" class="joystick-knob"></div>
@@ -156,7 +201,6 @@
         </div>
       </div>
 
-      <!-- RIGHT THUMB ZONE: Cannon, Missile, Flare, Target Cycle / Track-Cam -->
       <div class="right-combat-cluster">
         <button id="btn-target" class="ctrl-btn tgt-btn">TGT<span>HOLD CAM</span></button>
         <button id="btn-flare" class="ctrl-btn flare-btn">FLR<span id="flare-count">3</span></button>
@@ -177,11 +221,12 @@
             <thead>
               <tr>
                 <th>PILOT</th>
-                <th>TEAM</th>
+                <th>AIRCRAFT</th>
+                <th>AI TIER / ROLE</th>
                 <th>KILLS</th>
-                <th>ASSISTS</th>
-                <th>DEATHS</th>
-                <th>DAMAGE</th>
+                <th>AST</th>
+                <th>DTH</th>
+                <th>DMG</th>
               </tr>
             </thead>
             <tbody id="scoreboard-body"></tbody>
@@ -189,7 +234,7 @@
         </div>
 
         <div class="cta-row">
-          <button id="btn-return-hangar" class="btn-secondary">HANGAR & UPGRADES</button>
+          <button id="btn-return-hangar" class="btn-secondary">HANGAR &amp; FLEET</button>
           <button id="btn-play-again" class="btn-primary">FLY AGAIN</button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DamageEvent, Fighter } from '../aircraft/Fighter';
-import { CanyonMap } from '../world/CanyonMap';
+import { getDifficultyProfile } from '../ai/RivalGenerator';
+import { WorldMap } from '../world/WorldMap';
 import { ObjectPools, PooledMissile } from './ObjectPools';
 
 export interface WeaponCallbacks {
@@ -12,14 +13,17 @@ export interface WeaponCallbacks {
 }
 
 /**
- * Handles Rotary Cannon ballistics + Lead Indicator computation,
- * IR/Medium-Range Missile Lock-on & Proportional Navigation guidance,
- * Terrain Masking lock-break, and Flare decoy deflection.
+ * Multi-Era Weapons Engine:
+ * - Rotary cannons / WWII wing guns with per-difficulty dispersion & Lead Indicator
+ * - IR/MR Guided Missiles with Stealth Lock Resistance & Terrain Masking LoS break
+ * - Flare countermeasure decoys + Free-For-All & Team hostility rules
  */
 export class WeaponSystem {
-  public readonly tracerSpeed = 920; // m/s
-  public readonly cannonRange = 920; // m
+  public readonly tracerSpeed = 920;
+  public readonly cannonRange = 940;
+  public ffaMode = false;
 
+  private map: WorldMap;
   private readonly tmpA = new THREE.Vector3();
   private readonly tmpB = new THREE.Vector3();
   private readonly tmpC = new THREE.Vector3();
@@ -28,11 +32,16 @@ export class WeaponSystem {
 
   constructor(
     private readonly pools: ObjectPools,
-    private readonly map: CanyonMap,
+    map: WorldMap,
     private readonly callbacks: WeaponCallbacks
-  ) {}
+  ) {
+    this.map = map;
+  }
 
-  /** Computes 3D ballistic lead intercept point for HUD lead indicator & AI gunnery */
+  public setMap(map: WorldMap): void {
+    this.map = map;
+  }
+
   public computeLeadPoint(shooter: Fighter, target: Fighter, out = new THREE.Vector3()): THREE.Vector3 {
     const dist = shooter.position.distanceTo(target.position);
     const tFlight = THREE.MathUtils.clamp(dist / this.tracerSpeed, 0.05, 1.35);
@@ -42,19 +51,17 @@ export class WeaponSystem {
   public tryFireCannon(shooter: Fighter): boolean {
     if (!shooter.alive || shooter.cannonOverheated || shooter.cannonCooldown > 0) return false;
 
-    shooter.cannonCooldown = 0.085; // ~700 RPM crisp arcade cadence
-    shooter.cannonHeat = Math.min(1, shooter.cannonHeat + 0.042);
-    if (shooter.cannonHeat >= 1) {
-      shooter.cannonOverheated = true;
-    }
+    shooter.cannonCooldown = shooter.cannonFireInterval;
+    shooter.cannonHeat = Math.min(1, shooter.cannonHeat + 0.04);
+    if (shooter.cannonHeat >= 1) shooter.cannonOverheated = true;
 
     shooter.rig.cannonMuzzle.getWorldPosition(this.tmpA);
     shooter.getForward(this.tmpB);
 
-    // Subtle ballistic dispersion
-    this.tmpB.x += (Math.random() - 0.5) * 0.012;
-    this.tmpB.y += (Math.random() - 0.5) * 0.012;
-    this.tmpB.z += (Math.random() - 0.5) * 0.012;
+    const spread = shooter.isPlayer ? 0.011 : getDifficultyProfile(shooter.difficulty).aimJitter;
+    this.tmpB.x += (Math.random() - 0.5) * spread;
+    this.tmpB.y += (Math.random() - 0.5) * spread;
+    this.tmpB.z += (Math.random() - 0.5) * spread;
     this.tmpB.normalize();
 
     this.tmpC.copy(this.tmpB).multiplyScalar(this.tracerSpeed).add(shooter.velocity);
@@ -72,14 +79,14 @@ export class WeaponSystem {
     const pylonIndex = (shooter.maxMissiles - shooter.missiles) % shooter.rig.hardpoints.length;
     shooter.rig.hardpoints[pylonIndex].getWorldPosition(this.tmpA);
     shooter.getForward(this.tmpB);
-    this.tmpC.copy(this.tmpB).multiplyScalar(shooter.speed + 110);
+    this.tmpC.copy(this.tmpB).multiplyScalar(shooter.speed + 115);
 
     const spawned = this.pools.spawnMissile(this.tmpA, this.tmpC, shooter, shooter.lockedTarget);
     if (!spawned) return false;
 
     shooter.missiles -= 1;
     shooter.missileFireCooldown = 0.85;
-    shooter.lockProgress = 0.25; // Require brief re-acquire for follow-up salvo
+    shooter.lockProgress = 0.25;
     this.callbacks.onMissileLaunch(shooter);
     return true;
   }
@@ -94,7 +101,6 @@ export class WeaponSystem {
     shooter.getRight(this.tmpB);
     shooter.getUp(this.tmpC);
 
-    // Release 4 luminous flare bursts left & right behind the jet
     for (let i = 0; i < 4; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const spread = 24 + i * 8;
@@ -106,12 +112,10 @@ export class WeaponSystem {
       this.pools.spawnFlare(this.tmpA, this.tmpD, shooter);
     }
 
-    // Decoy incoming missiles if triggered within the countermeasure timing window (< 520m)
     for (let i = 0; i < this.pools.missiles.length; i++) {
       const m = this.pools.missiles[i];
       if (!m.active || m.lostLock || m.target !== shooter) continue;
-      const dist = m.position.distanceTo(shooter.position);
-      if (dist < 520) {
+      if (m.position.distanceTo(shooter.position) < 520) {
         m.lostLock = true;
         m.target = null;
         m.decoyPos = this.tmpA.clone().addScaledVector(this.tmpB, (Math.random() > 0.5 ? 1 : -1) * 45);
@@ -122,7 +126,6 @@ export class WeaponSystem {
     return true;
   }
 
-  /** Updates IR/MR missile lock-on cone & checks canyon Terrain Masking */
   public updateLockOn(shooter: Fighter, dt: number): void {
     const target = shooter.lockedTarget;
     if (!shooter.alive || !target || !target.alive || shooter.missiles <= 0) {
@@ -138,21 +141,18 @@ export class WeaponSystem {
 
     shooter.getForward(this.tmpA);
     this.tmpB.subVectors(target.position, shooter.position).normalize();
-    const cosAngle = this.tmpA.dot(this.tmpB);
-
-    // 22-degree seeker boresight cone (cos 22° ≈ 0.927)
-    const inCone = cosAngle > 0.925;
+    const inCone = this.tmpA.dot(this.tmpB) > 0.925;
     const hasLoS = inCone && this.map.hasLineOfSight(shooter.position, target.position);
 
     if (hasLoS) {
-      shooter.lockProgress = Math.min(1, shooter.lockProgress + dt / shooter.missileLockTime);
+      // Stealth aircraft (X-47B, F-22A) resist lock-on longer!
+      const effectiveLockTime = shooter.missileLockTime * target.spec.stealthLockResistance;
+      shooter.lockProgress = Math.min(1, shooter.lockProgress + dt / effectiveLockTime);
     } else {
-      // Rapidly break lock when target hides behind canyon ridges (Terrain Masking!)
       shooter.lockProgress = Math.max(0, shooter.lockProgress - dt * 2.6);
     }
   }
 
-  /** Returns the closest active incoming missile threatening `fighter` (for RWR & AI flare timing) */
   public getIncomingMissile(fighter: Fighter): PooledMissile | null {
     let closest: PooledMissile | null = null;
     let bestDistSq = Infinity;
@@ -168,13 +168,12 @@ export class WeaponSystem {
     return closest;
   }
 
-  /** Emits subtle wingtip vapor contrails when pulling high-G turns */
   public emitContrails(fighters: Fighter[]): void {
     for (let i = 0; i < fighters.length; i++) {
       const f = fighters[i];
       if (!f.alive) continue;
       if (f.gForce > 3.2 || f.afterburnerActive) {
-        if (Math.random() < 0.42) {
+        if (Math.random() < 0.35) {
           f.rig.wingtipL.getWorldPosition(this.tmpA);
           this.pools.spawnParticle(this.tmpA, this.zeroVec, 0.55, 0.32, 1.35, 0xe8f6ff);
           f.rig.wingtipR.getWorldPosition(this.tmpB);
@@ -182,10 +181,21 @@ export class WeaponSystem {
         }
       }
     }
+
+    // Subtle rising volcanic ash smoke over Mount Etna & Mount Vesuvius on Italy map
+    for (let v = 0; v < this.map.volcanoVents.length; v++) {
+      if (Math.random() < 0.22) {
+        this.tmpA.copy(this.map.volcanoVents[v]);
+        this.tmpA.x += (Math.random() - 0.5) * 24;
+        this.tmpA.z += (Math.random() - 0.5) * 24;
+        this.tmpB.set((Math.random() - 0.5) * 8, 22 + Math.random() * 14, (Math.random() - 0.5) * 8);
+        this.pools.spawnParticle(this.tmpA, this.tmpB, 3.6, 8, 26, 0x4b4846);
+      }
+    }
   }
 
   public updateProjectiles(dt: number, fighters: Fighter[]): void {
-    // 1. Update Cannon Tracers
+    // 1. Cannon Tracers
     for (let i = 0; i < this.pools.tracers.length; i++) {
       const t = this.pools.tracers[i];
       if (!t.active) continue;
@@ -202,11 +212,11 @@ export class WeaponSystem {
         continue;
       }
 
-      // Hit test against enemy fighters (generous 9.5m hitbox for mobile dogfight feel)
       for (let j = 0; j < fighters.length; j++) {
         const f = fighters[j];
-        if (!f.alive || !t.owner || f.team === t.owner.team) continue;
-        if (t.position.distanceToSquared(f.position) <= 9.5 * 9.5) {
+        if (!f.alive || !t.owner || !t.owner.isHostileTo(f, this.ffaMode)) continue;
+        const r = f.spec.hitboxRadius;
+        if (t.position.distanceToSquared(f.position) <= r * r) {
           t.active = false;
           const ev = f.applyDamage(t.damage, t.owner, 'cannon');
           this.pools.spawnParticle(t.position, this.zeroVec, 0.3, 1.4, 4.2, 0xffd166);
@@ -220,7 +230,7 @@ export class WeaponSystem {
       }
     }
 
-    // 2. Update Guided Missiles (Proportional Navigation + Terrain Masking)
+    // 2. Guided Missiles (Proportional Navigation + Terrain Masking)
     for (let i = 0; i < this.pools.missiles.length; i++) {
       const m = this.pools.missiles[i];
       if (!m.active) continue;
@@ -231,7 +241,6 @@ export class WeaponSystem {
         continue;
       }
 
-      // Check Terrain Masking on live target: flying behind canyon peaks breaks missile guidance!
       if (!m.lostLock && m.target) {
         if (!m.target.alive) {
           m.lostLock = true;
@@ -243,10 +252,8 @@ export class WeaponSystem {
         }
       }
 
-      // Guidance steering
       let aimPoint: THREE.Vector3 | null = null;
       if (!m.lostLock && m.target) {
-        // Proportional navigation lead approximation
         const dist = m.position.distanceTo(m.target.position);
         const tGo = Math.min(1.5, dist / m.speed);
         aimPoint = this.tmpA.copy(m.target.position).addScaledVector(m.target.velocity, tGo * 0.85);
@@ -257,7 +264,6 @@ export class WeaponSystem {
       if (aimPoint) {
         this.tmpB.subVectors(aimPoint, m.position).normalize();
         this.tmpC.copy(m.velocity).normalize();
-        // Max turn rate ~ 3.4 rad/s (agile IR missile, yet dodgeable with hard break + flares)
         const maxTurn = Math.min(1, dt * (m.decoyPos ? 4.8 : 3.4));
         this.tmpC.lerp(this.tmpB, maxTurn).normalize();
         m.velocity.copy(this.tmpC).multiplyScalar(m.speed);
@@ -268,14 +274,12 @@ export class WeaponSystem {
       this.tmpD.copy(m.position).add(m.velocity);
       m.mesh.lookAt(this.tmpD);
 
-      // Pooled missile smoke plume
       m.smokeTimer += dt;
-      if (m.smokeTimer >= 0.032) {
+      if (m.smokeTimer >= 0.036) {
         m.smokeTimer = 0;
         this.pools.spawnParticle(m.position, this.zeroVec, 0.85, 0.85, 3.8, 0xdde5ed);
       }
 
-      // Terrain impact
       if (this.map.checkCollision(m.position, 2.0)) {
         m.active = false;
         m.mesh.visible = false;
@@ -284,10 +288,9 @@ export class WeaponSystem {
         continue;
       }
 
-      // Proximity fuse detonation against enemy aircraft
       for (let j = 0; j < fighters.length; j++) {
         const f = fighters[j];
-        if (!f.alive || !m.owner || f.team === m.owner.team) continue;
+        if (!f.alive || !m.owner || !m.owner.isHostileTo(f, this.ffaMode)) continue;
         if (m.position.distanceToSquared(f.position) <= 15 * 15) {
           m.active = false;
           m.mesh.visible = false;
@@ -300,7 +303,7 @@ export class WeaponSystem {
       }
     }
 
-    // 3. Update Flares
+    // 3. Flares
     for (let i = 0; i < this.pools.flares.length; i++) {
       const fl = this.pools.flares[i];
       if (!fl.active) continue;
@@ -314,7 +317,7 @@ export class WeaponSystem {
       fl.position.addScaledVector(fl.velocity, dt);
 
       fl.smokeTimer += dt;
-      if (fl.smokeTimer >= 0.08) {
+      if (fl.smokeTimer >= 0.085) {
         fl.smokeTimer = 0;
         this.pools.spawnParticle(fl.position, this.zeroVec, 0.65, 0.6, 2.2, 0xffe49e);
       }
