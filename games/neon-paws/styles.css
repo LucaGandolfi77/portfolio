@@ -377,3 +377,6 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 .cs-clues{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}
 .cs-clues li{padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.4}.cs-clues li.got{background:#fffaf5;border:2px solid #f2c9d6;color:#5a3a52}.cs-clues li.no{background:#f7efe9;border:2px dashed #e7d7cf;color:#b39a92}
 .cs-suspects{display:flex;flex-direction:column;gap:6px;margin:6px 0}.cs-suspects .chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 14px;width:100%}.cs-suspects .chip small{font-size:12px;font-weight:500;opacity:.8}.cs-suspects .chip:disabled{opacity:.5}
+
+.cookie{display:block;margin:10px auto;width:150px;padding:6px;border:none;background:transparent;cursor:pointer;transition:transform .2s}.cookie:hover:not(:disabled){transform:rotate(-4deg) scale(1.05)}.cookie:disabled{cursor:default}.cookie svg{width:100%;height:auto;filter:drop-shadow(0 4px 4px #c9804033)}
+.cookie:focus-visible{outline:3px solid #ff5d8f;outline-offset:4px;border-radius:14px}

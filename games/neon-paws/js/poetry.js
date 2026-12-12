@@ -30,11 +30,13 @@ export const WORDS = [
   w('applause', 'applause', 'applauso', 'concert'), w('melody', 'melody', 'melodia', 'concert'),
   // after solving the case of the yarn ball
   w('detective', 'detective', 'investigatore', 'case'), w('clue', 'clue', 'indizio', 'case'),
+  // after five fortune cookies
+  w('fortune', 'fortune', 'fortuna', 'cookies'), w('fate', 'fate', 'destino', 'cookies'),
   w('boat', 'boat', 'barchetta', 'collar:ripple'), w('water', 'water', 'acqua', 'collar:ripple'), w('duck', 'duck', 'anatra', 'collar:ripple'),
 ];
 const BY_ID = new Map(WORDS.map((x) => [x.id, x]));
 export const wordOf = (id) => BY_ID.get(id) || null;
-const unlocked = (need, snap) => !need || (need.startsWith('collar:') ? ((snap && snap.collars) || []).includes(need.slice(7)) : need === 'concert' ? !!(snap && snap.concert) : need === 'case' ? !!(snap && snap.case && snap.case.solved) : need.startsWith('star:') ? ((snap && snap.sky) || []).includes(need.slice(5)) : ((snap && snap.dreams) || []).includes(need));
+const unlocked = (need, snap) => !need || (need.startsWith('collar:') ? ((snap && snap.collars) || []).includes(need.slice(7)) : need === 'concert' ? !!(snap && snap.concert) : need === 'cookies' ? !!(snap && snap.cookies >= 5) : need === 'case' ? !!(snap && snap.case && snap.case.solved) : need.startsWith('star:') ? ((snap && snap.sky) || []).includes(need.slice(5)) : ((snap && snap.dreams) || []).includes(need));
 /** The ids on the fridge for this save, in the order above. */
 export const wordsOwned = (snap) => WORDS.filter((x) => unlocked(x.need, snap)).map((x) => x.id);
 
