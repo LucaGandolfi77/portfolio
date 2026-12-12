@@ -234,7 +234,8 @@ export function createWorld(canvas, quality = 'medium') {
     camera.lookAt(cam.x, cam.y + 0.1, cam.z);
   }
   const info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, quality: q });
-  return { renderer, scene, camera, cam, sun, setBlob, buildRoom, setLevel, setGrade, setRain, setTorch, setUv, setSky, setBeam, setShot, follow, setQuality, resize, render: () => { if (sky.visible) sky.position.copy(camera.position); renderer.render(scene, camera); }, info };
+  const project = (x, y, z) => { camera.updateMatrixWorld(); const v = new THREE.Vector3(x, y, z), d = camera.position.distanceTo(v); v.project(camera); return v.z > 1 || v.z < -1 ? null : { nx: v.x, ny: v.y, depth: v.z, dist: d }; };
+  return { renderer, scene, camera, cam, sun, project, setBlob, buildRoom, setLevel, setGrade, setRain, setTorch, setUv, setSky, setBeam, setShot, follow, setQuality, resize, render: () => { if (sky.visible) sky.position.copy(camera.position); renderer.render(scene, camera); }, info };
 }
 
 /** The Rustmite swarm as instanced meshes (one draw call per part). update(swarm, t) places every mite; the two leg sets swing in turns. */

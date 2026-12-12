@@ -2,6 +2,8 @@ import { createInput } from './input.js';
 import { createCat, step, offerJump, camRelative, headingOf, dirOf, groundAt } from './move.js';
 import { createWorld, createActor, loadLevel, setCollar, setHat, createMites, QUALITY } from './world.js';
 import { sanitizeName, hatsOwned, cleanHat } from './extras.js';
+import { inFrame } from './naturalist.js';
+import { initNotebook } from './notebook.js';
 import { compose, FRAME_IDS, STICKER_IDS, GLYPH, stickerAt, stamp } from './photo.js';
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
 import { createCutscene } from './cutscene.js';
@@ -53,7 +55,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let photo = false, running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
-let book = null, nook = null, games = null, critters = null, cr = { birds: [], frogs: [], kitten: null };
+let book = null, nook = null, notebook = null, skyNow = { night: 0, rainbow: 0 }, games = null, critters = null, cr = { birds: [], frogs: [], kitten: null };
 const seedOf = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17);
 /** Sparrows in the open chapters, frogs in the garden, and the little grey kitten who waits in the garden until you purr beside it, then follows you. */
 function setupCritters() {
@@ -112,7 +114,7 @@ function paintMenu() {
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
 addEventListener('keydown', () => { usingKeys = true; }, true); addEventListener('pointerdown', () => { usingKeys = false; }, true);
 function show(id) {
-  for (const s of ['title', 'settings', 'closet', 'nook', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
   const el = id && $(id); if (el && usingKeys) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
 function saveSettings() { store(KEY, settings); }
@@ -141,6 +143,8 @@ async function boot() {
   nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id) });
   games = createGames({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), reduce: () => settings.reduce, onDone: () => nook.repaint() });
   $('btn-nook').addEventListener('click', () => { sound.unlock(); nook.open(); });
+  notebook = initNotebook({ $, show, sound, snapshot: () => (running ? story.snapshot() : save.data) });
+  $('btn-notebook').addEventListener('click', () => { sound.unlock(); notebook.open(); });
   const closet = initCloset({ $, settings, persist: saveSettings, show, apply: (l) => { if (actor) { applyLook(actor.root, l); setHat(actor.root, cleanHat(settings.hat, save.data)); } }, owned: () => hatsOwned(save.data || {}), sound, reduce: () => settings.reduce });
   $('btn-closet').addEventListener('click', () => { sound.unlock(); sound.ui(); closet.open(); });
   paintIcons();
@@ -222,6 +226,20 @@ function takePhoto() {
   c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `neon-paws-${stamp()}-${Date.now() % 100000}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
   const f = $('fade'); if (!settings.reduce) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 120); }
   sound.success(); note(t('photo.saved'), 1800);
+  handle(story.spot(photoSubjects(), stamp()));
+}
+/** Everything an animal-lover could have in the picture: the animals that are out, Dot, ducklings after their lunch, fireflies after dark, a rainbow. */
+function photoSubjects() {
+  const subs = [], at = (id, o, dy = 0.2) => subs.push({ id, x: o.x, y: (o.y || 0) + dy, z: o.z });
+  if (weather.rain < 0.3) for (const b of cr.birds) at('sparrow', b);
+  for (const fr of cr.frogs) at('frog', fr, 0.1);
+  if (cr.kitten) at('kitten', cr.kitten, 0.25);
+  if (dot && dotActor?.root.visible !== false) at('dot', dot, 0);
+  if (story.chapter === 'canal' && story.flags[taskFlag('duck')]) for (const x of [-3.6, -2.6, -1.8]) subs.push({ id: 'duckling', x, y: 0.3, z: -2.1 });
+  const found = inFrame(subs, world.project);
+  if ((story.chapter === 'garden' || story.chapter === 'canal') && skyNow.night > 0.35) found.push('firefly');
+  if (skyNow.rainbow > 0.3) found.push('rainbow');
+  return found;
 }
 function initPhoto() {
   $('ph-frame-b').addEventListener('click', () => { ph.frame = (ph.frame + 1) % FRAME_IDS.length; sound.ui(); paintPhoto(); });
@@ -485,6 +503,7 @@ function handle(evs, h) {
     else if (e.type === 'breaker') { sound.success(); if (h) P.sparkleBurst(pfx.ps, h.x, 1.3, h.z, { n: 22, color: P.PALETTE.sky }); for (const v of fanView) { v.on.forEach(hide); v.off.forEach((m) => { m.visible = true; }); } }
     else if (e.type === 'finale') startFinale();
     else if (e.type === 'achievement') toast(e.id);
+    else if (e.type === 'spotted') note(t('nat.new').replace('{name}', t('nat.' + e.id)), 3200);
     else if (e.type === 'chaseStart') startChase(e.id);
     else if (e.type === 'chaseEnd') { swarm = null; Object.assign(rust, createRust()); }
     else if (e.type === 'closeGate') closeGate(e.id);
@@ -673,7 +692,7 @@ function frame(now) {
     const ind = INDOOR[story.chapter] || null;
     if (fin) { world.setGrade(null); world.setRain(0, dt, 0, 0, 0); sound.rainLoop(0); $('rainbow').style.opacity = '0'; }
     else {
-      const f = weather.step(dt, { tod: settings.tod, wx: settings.wx }, ind);
+      const f = weather.step(dt, { tod: settings.tod, wx: settings.wx }, ind); skyNow = { night: f.grade.night, rainbow: f.rainbow };
       if (f.thunder) { thunderIn = 0.9 + Math.random() * 1.4; if (!settings.reduce) flashV = 1; }
       if (thunderIn > 0) { thunderIn -= dt; if (thunderIn <= 0) sound.thunder(); }
       flashV = Math.max(0, flashV - dt * 2.6);

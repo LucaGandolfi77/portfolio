@@ -5,6 +5,7 @@ import { createWardrobe } from './collars.js';
 import { createJournal } from './memories.js';
 import { NPCS, FAVOURS, linesFor } from './dialogue.js';
 import { STATS, profileOf, evaluate } from './achievements.js';
+import { record, cleanBook } from './naturalist.js';
 import { TASKS, NEXT, COLLAR_OF, isEpilogue, taskFlag, tasksDone, hintFor, openFlag } from './epilogue.js';
 import { heartsOf, bestFriends, BEST_FRIENDS_FOR_COLLAR } from './purr.js';
 import { confKey } from './dreams.js';
@@ -13,6 +14,7 @@ export function createStory(saved = {}) {
   const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []),
     favours: { musicbox: 'new', jukebox: 'new', mural: 'new', ...(saved.favours || {}) }, wardrobe: createWardrobe({ collars: saved.collars, equipped: saved.equipped }), journal: createJournal(saved.memories), stats: { ...STATS, ...(saved.stats || {}) }, unlocks: [...(saved.unlocks || [])] };
   S.dreams = new Set(saved.dreams || []); S.conf = new Set(saved.conf || []); S.confNow = null;   // dreams read, and friends who shared a confidence
+  S.nb = cleanBook(saved.nb);                                 // the naturalist's notebook: animals photographed
   S.friends = { ...(saved.friends || {}) };                   // seconds of purring beside each Tinker (hearts follow from it)
   const f = S.flags; S.chase = null;                      // 'chase1' | 'chase2' while the mites hunt (not saved: a reload restarts from the checkpoint)
   const say = (key) => ({ type: 'say', key });
@@ -150,7 +152,9 @@ export function createStory(saved = {}) {
   /** A fan blew the cat back. */
   S.gust = () => { S.bump('gusts'); return [say(S.stats.gusts === 1 ? 'dot.gust' : 'dot.gust2')]; };
   /** The finale is over: the game is finished (credits follow). */
+  /** Pip photographed these animals. Returns a 'spotted' event for each new page, then any achievement it earns. */
+  S.spot = (ids, date) => { const r = record(S.nb, ids, date); S.nb = r.book; return [...r.fresh.map((id) => ({ type: 'spotted', id })), ...S.check()]; };
   S.finish = () => { f.finished = true; S.stats.finished = 1; return S.check(); };
-  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found, stats: { ...S.stats }, unlocks: [...S.unlocks], friends: { ...S.friends }, dreams: [...S.dreams], conf: [...S.conf] });
+  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found, stats: { ...S.stats }, unlocks: [...S.unlocks], friends: { ...S.friends }, dreams: [...S.dreams], conf: [...S.conf], nb: cleanBook(S.nb) });
   return S;
 }
