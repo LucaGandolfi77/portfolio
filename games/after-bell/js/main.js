@@ -203,6 +203,7 @@ async function shop(kind) {
     open();
   });
 }
+const BOSS_SAY = { gym: ['Coach Hollis', 'Two minutes left. Nobody leaves until the clock hits zero.'], cafe: ['Brock', 'This is MY table. Find another one.'], aud: ['Vivian', 'Places, everyone. You are late, darling.'], field: ['Principal Dunbar', 'The big game never ends. Run it back. From the top.'] };
 let VIEW = null;
 const view = () => VIEW || (VIEW = createView($('#gl')));
 const CHEST = [[], ['oranges', 'sportdrink', 'oranges', 'sticker'], ['sub', 'cocoa', 'bandaid', 'sportdrink', 'pie'], ['firstaid', 'mixtape', 'bracelet', 'sub', 'cocoa']];
@@ -239,7 +240,7 @@ async function goDungeon(id, forced = false) {
       stairs: () => new Promise((res) => UI.sheet(t('fl.stairs'), [{ label: t('fl.yes'), run: () => res(true) }], () => res(false))),
       boss: () => new Promise((res) => UI.sheet(t('fl.boss'), [{ label: t('fl.yes'), alt: true, run: async () => {
         const sp = SPECIES[d.boss], rng = makeRng((Date.now() & 0xffffff) + 9);
-        const r = await runBattle({ S, V, rng, group: [{ sp: d.boss, lv: sp.lv }], advantage: 'none', boss: true, dg: id });
+        const r = await runBattle({ S, V, rng, group: [{ sp: d.boss, lv: sp.lv }], advantage: 'none', boss: true, dg: id, intro: async (ui, banner, speak) => { const b = BOSS_SAY[id]; if (b) await speak(b[0], b[1], 2200); } });
         showEvents(r.events);
         if (r.result === 'win') { S.flags[d.bossFlag] = true; S.dungeon.cleared[id] = true; }
         res(r.result === 'win' ? 'win' : r.result === 'lose' ? 'lose' : null);

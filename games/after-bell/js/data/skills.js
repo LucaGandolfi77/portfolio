@@ -64,7 +64,7 @@ export const SKILLS = {
   floodlights:  { el: 'glow', kind: 'dmg', target: 'all', power: 72, cost: null, acc: 100, crit: 4 },
   marchingdrums:{ el: 'hustle', kind: 'dmg', target: 'all', power: 66, cost: null, acc: 95, crit: 4 },
   replay:       { el: 'heal', kind: 'heal', target: 'self', power: 70, cost: null },
-  finalwhistle: { el: 'hustle', kind: 'dmg', target: 'one', power: 190, cost: null, acc: 100, crit: 0 },
+  finalwhistle: { el: 'hustle', kind: 'dmg', target: 'one', power: 150, cost: null, acc: 100, crit: 0 },
   // enemy-only basics
   nibble:   { el: 'hustle', kind: 'dmg', target: 'one', power: 36, cost: null, acc: 95, crit: 6 },
   chant:    { el: 'ink', kind: 'dmg', target: 'one', power: 48, cost: null, acc: 95, crit: 4, ail: ['scared', 12] },
