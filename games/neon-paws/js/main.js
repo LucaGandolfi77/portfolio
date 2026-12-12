@@ -1,7 +1,8 @@
 import { createInput } from './input.js';
 import { createCat, step, offerJump, camRelative, headingOf, dirOf, groundAt } from './move.js';
 import { createWorld, createActor, loadLevel, setCollar, setHat, createMites, QUALITY } from './world.js';
-import { sanitizeName, hatsOwned, cleanHat } from './extras.js';
+import { sanitizeName, hatsOwned, cleanHat, cleanNook, visitors } from './extras.js';
+import { cleanPoem } from './poetry.js';
 import { inFrame } from './naturalist.js';
 import { initNotebook } from './notebook.js';
 import { initFridge } from './fridge.js';
@@ -11,6 +12,8 @@ import { initSky } from './skyui.js';
 import { initTheatre } from './theatreui.js';
 import { initConcert } from './concertui.js';
 import { initMystery } from './mysteryui.js';
+import { initVisit, initShare } from './visitui.js';
+import { decodeVisit, isWorth } from './share.js';
 import { SEASON_SETTINGS, resolveSeason, seasonGrade, festive, LOOKS } from './season.js';
 import { compose, FRAME_IDS, STICKER_IDS, GLYPH, stickerAt, stamp } from './photo.js';
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
@@ -125,7 +128,7 @@ function paintMenu() {
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
 addEventListener('keydown', () => { usingKeys = true; }, true); addEventListener('pointerdown', () => { usingKeys = false; }, true);
 function show(id) {
-  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'case', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'case', 'visit', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
   if (id === 'title' && mailbox) paintMenu();       // the mail marker follows what you have read
   const el = id && $(id); if (el && usingKeys) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
@@ -155,6 +158,8 @@ async function boot() {
   nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), onScope: () => skyScope.open(), onTheatre: () => theatre.open(), onConcert: () => concertRoom.open(), onCase: () => mystery.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
   mailbox = initMailbox({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open() });
   concertRoom = initConcert({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open(), onConcert: (fresh) => { if (fresh) note(t('concert.words'), 3600); } });
+  initShare({ $, sound, build: () => ({ name: settings.name, look: normalizeLook(settings.look), hat: cleanHat(settings.hat, extrasSnap()), nook: cleanNook(settings.nook, extrasSnap(), { games: settings.games || {} }), visitors: visitors(extrasSnap()), poem: cleanPoem(settings.poem, extrasSnap()) }) });
+  const visitRoom = initVisit({ $, show, sound, onHome: () => show('title') });
   mystery = initMystery({ $, settings, persist: saveSettings, show, sound, snapshot: extrasSnap, onBack: () => nook.open(), onSolved: () => note(t('case.words'), 4200) });
   theatre = initTheatre({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), book: () => book, onBack: () => nook.open(), onEnding: () => { sound.success(); } });
   skyScope = initSky({ $, settings, persist: saveSettings, show, sound, reduce: () => settings.reduce, onBack: () => nook.open() });
@@ -195,7 +200,9 @@ async function boot() {
   sound.onCaption((k) => { if (!settings.captions) return; const n = performance.now(); if (n - (capT[k] || 0) < 1800) return; capT[k] = n; const c = $('caption'); c.textContent = t('cap.' + k); c.classList.remove('hidden'); clearTimeout(c.h); c.h = setTimeout(() => c.classList.add('hidden'), 1600); });
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !$('title').classList.contains('hidden')) (save.has() ? start('continue') : (sound.unlock(), closet.open({ start: () => start('new') }))); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) pause(true); });
-  show('title'); document.body.dataset.ready = '1';
+  const guest = decodeVisit(location.hash); if (guest && isWorth(guest)) visitRoom.open(guest); else show('title');
+  addEventListener('hashchange', () => { const g = decodeVisit(location.hash); if (g && isWorth(g)) visitRoom.open(g); });
+  document.body.dataset.ready = '1';
 }
 
 async function start(mode) {

@@ -104,6 +104,8 @@
   <p id="nk-hint" class="muted" data-i18n="nook.locked"></p>
   <div id="nk-tray" class="tray"></div>
   <div class="fridge-note"><h3 data-i18n="nook.fridge">Poetry fridge</h3><p id="nk-poem" class="poem muted"></p><button id="nk-fridge" class="chip" data-i18n="nook.fridge.open">Open the fridge</button></div>
+  <div class="fridge-note"><h3 data-i18n="share.title">Show your nook</h3><p class="muted" data-i18n="share.intro"></p><button id="sh-copy" class="chip" data-i18n="share.copy">Copy a link to my nook</button>
+    <input id="sh-link" class="hidden" type="text" readonly aria-label="Link" style="width:100%;margin-top:6px"><p id="sh-msg" class="note" role="status" aria-live="polite"></p></div>
   <div class="fridge-note"><h3 data-i18n="case.title">The missing yarn ball</h3><p class="muted" data-i18n="case.teaser"></p><button id="nk-case" class="chip" data-i18n="case.open">Open the case</button></div>
   <div class="fridge-note"><h3 data-i18n="concert.title">Music room</h3><p class="muted" data-i18n="concert.intro"></p><button id="nk-concert" class="chip" data-i18n="concert.open">Open the music room</button></div>
   <div class="fridge-note"><h3 data-i18n="theatre.title">Paper theatre</h3><p class="muted" data-i18n="theatre.intro"></p><button id="nk-theatre" class="chip" data-i18n="theatre.open">Open the theatre</button></div>
@@ -123,6 +125,13 @@
 <div id="bt-stage" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bt-title"><div id="bt-dim"></div>
   <p id="bt-title"></p><p id="bt-text" aria-live="polite"></p><p id="bt-credit"></p><p id="bt-left"></p><p id="bt-end" class="hidden" data-i18n="bed.good">Goodnight. Sleep well.</p><p id="bt-tap" data-i18n="bed.tap"></p>
 </div>
+<section id="visit" class="screen hidden"><div class="card wide nook">
+  <h2 id="vs-title"></h2><p class="muted" data-i18n="visit.hello"></p>
+  <div id="vs-room"></div>
+  <p class="muted"><span data-i18n="nook.visitors">Friends who visit</span>: <b id="vs-vis"></b></p>
+  <div class="fridge-note"><h3 data-i18n="nook.fridge">Poetry fridge</h3><p id="vs-poem" class="poem muted"></p></div>
+  <button id="vs-home" class="btn primary" data-i18n="visit.home">Go to Neon Paws</button>
+</div></section>
 <section id="case" class="screen hidden"><div class="card wide nook">
   <h2 data-i18n="case.title">The missing yarn ball</h2><p id="cs-intro" class="muted"></p>
   <ul id="cs-clues" class="cs-clues"></ul><p id="cs-count" class="muted"></p>
