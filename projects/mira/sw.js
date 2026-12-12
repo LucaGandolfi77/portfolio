@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "mira";
-const __VERSIONED_APP_VERSION = "0.5.0";
+const __VERSIONED_APP_VERSION = "0.7.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -8,9 +8,11 @@ const __VERSIONED_LEGACY_PREFIXES = ["pf-mira-shell-"];
 // versioning:end
 
 /* MIRA — service worker.
-   The shell is versioned. MediaPipe WASM and the face model are cached at
-   runtime on first use, so the app becomes offline-capable after the first
-   successful face-tracking session. */
+   The shell is versioned and precached. No model is precached: the MediaPipe
+   runtime, the face/hand/portrait models and the 3D prop pack are fetched by
+   js/models.js only when an effect that needs them is selected, and kept in
+   the separate "mira-models-v1" cache (not tied to the app version), so they
+   survive updates and work offline. This worker leaves those requests alone. */
 
 var CACHE = __VERSIONED_CACHE_NAME;
 
@@ -19,7 +21,6 @@ var CORE = [
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  '../_vision/models/selfie_segmenter.tflite',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -36,6 +37,16 @@ var CORE = [
   './js/scan.js',
   './js/game.js',
   './js/stack.js',
+  './js/models.js',
+  './js/vision.js',
+  './js/mesh3d.js',
+  './js/fun.js',
+  './js/gestures.js',
+  './assets/thumbs/partyCone.png',
+  './assets/thumbs/popShades.png',
+  './assets/thumbs/astroHelmet.png',
+  './assets/thumbs/quackBill.png',
+  './assets/thumbs/orbitGems.png',
   '../_vision/hands/hands.js',
   '../_vision/hands/nail-design.js',
   '../_vision/hands/nail-geometry.js',
@@ -45,11 +56,15 @@ var CORE = [
   '../_vision/hands/puppet-render.js',
   '../_vision/neural/neural.js',
   '../_vision/neural/pipeline.js',
-  '../_vision/neural/styles.js',
-  '../_vision/mediapipe/vision_bundle.js',
-  '../_vision/mediapipe/wasm/vision_wasm_internal.js',
-  '../_vision/mediapipe/wasm/vision_wasm_nosimd_internal.js'
+  '../_vision/neural/styles.js'
 ];
+
+/* Model packs are handled by js/models.js (own cache, progress, cancel). */
+var ON_DEMAND = ['/_vision/models/', '/_vision/mediapipe/', '/mira/assets/props3d.json'];
+
+function isOnDemand(url) {
+  return ON_DEMAND.some(function (part) { return url.pathname.indexOf(part) !== -1; });
+}
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -67,6 +82,7 @@ self.addEventListener('activate', function (event) {
       .then(function (keys) {
         return Promise.all(keys.map(function (key) {
           if (key === CACHE) return false;
+          if (key === 'mira-models-v1') return false;
           if (key.indexOf('mira--') === 0) return caches.delete(key);
           if (key.indexOf('pf-mira-shell-') === 0) return caches.delete(key);
           return false;
@@ -83,6 +99,7 @@ self.addEventListener('fetch', function (event) {
   var url;
   try { url = new URL(request.url); } catch (error) { return; }
   if (url.origin !== self.location.origin) return;
+  if (isOnDemand(url)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

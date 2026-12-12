@@ -97,17 +97,25 @@ export class ReactionSystem {
     ctx.restore();
   }
 
-  /** Arcobaleno continuo quando la testa si inclina. */
-  drawTiltRainbow(ctx, anchor, tilt) {
-    if (!anchor || Math.abs(tilt || 0) < 0.18) return;
+  /**
+   * Rainbow over the head while it tilts. `anchor` is the face centre and
+   * width on screen, `angle` the face's on-screen rotation: the arc turns
+   * with the head and grows with the tilt.
+   */
+  drawTiltRainbow(ctx, anchor, tilt, angle = 0) {
+    const amount = Math.abs(tilt || 0);
+    if (!anchor || amount < 0.12) return;
     ctx.save();
-    ctx.globalAlpha = Math.min(0.55, Math.abs(tilt));
-    ctx.lineWidth = Math.max(4, anchor.w * 0.035);
-    const colors = ['#ff5f6d', '#ffd166', '#52ff9e', '#3ee6ff', '#b28dff'];
+    ctx.translate(anchor.cx, anchor.cy);
+    ctx.rotate(angle);
+    ctx.globalAlpha = Math.min(0.85, (amount - 0.12) * 3);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(3, anchor.w * 0.05);
+    const colors = ['#ff5f6d', '#ffa94d', '#ffd166', '#52ff9e', '#3ee6ff', '#b28dff'];
     colors.forEach((color, i) => {
       ctx.strokeStyle = color;
       ctx.beginPath();
-      ctx.arc(anchor.cx, anchor.cy, anchor.w * (0.7 + i * 0.08), Math.PI * 1.05, Math.PI * 1.95);
+      ctx.arc(0, -anchor.w * 0.1, anchor.w * (0.78 + i * 0.055), Math.PI * 1.08, Math.PI * 1.92);
       ctx.stroke();
     });
     ctx.restore();
