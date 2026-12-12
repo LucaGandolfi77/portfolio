@@ -53,7 +53,6 @@ export function createPeriphery(scene: THREE.Scene): void {
   addFoundVegetation(trees);
   addInteriorPortals(buildings);
   addInteriorSignArms(buildings);
-  addInteriorFronts(buildings);
   addFrancigenaStones(buildings);
   addPhotoSpots(buildings);
   addBelvedereTelescopes(buildings);
@@ -71,7 +70,12 @@ export function createPeriphery(scene: THREE.Scene): void {
     scene.add(staticMesh);
   }
   const treeMesh = trees.build(
-    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      roughness: 0.9,
+      metalness: 0.02
+    })
   );
   if (treeMesh) {
     treeMesh.castShadow = true;
@@ -757,8 +761,10 @@ function addNorthVegetation(batch: GeoBatch): void {
 
 function addInteriorPortals(batch: TriBatch): void {
   for (const interior of INTERIORS) {
-    flatDisc(batch, interior.exterior.x, interior.exterior.z, 1.7, 20, 0.054, 0x7a6a45);
-    flatDisc(batch, interior.exterior.x, interior.exterior.z, 1.3, 20, 0.058, 0xd9a441);
+    /* Inviting brass-and-terracotta welcome threshold so players spot every enterable bar & monument. */
+    flatDisc(batch, interior.exterior.x, interior.exterior.z, 1.82, 24, 0.052, 0x6f5335);
+    flatDisc(batch, interior.exterior.x, interior.exterior.z, 1.46, 24, 0.056, 0xe0ae4b);
+    flatDisc(batch, interior.exterior.x, interior.exterior.z, 1.05, 24, 0.06, 0xf6e6c2);
   }
 }
 
@@ -767,24 +773,6 @@ function addInteriorSignArms(batch: TriBatch): void {
   batch.box(0.08, 0.12, 0.08, 76.6, 3.4, 104, 0x4b3f31);
   batch.box(0.5, 0.08, 0.08, 37.15, 3.38, 177, 0x4b3f31);
   batch.box(0.08, 0.1, 0.08, 37.4, 3.3, 177, 0x4b3f31);
-}
-
-function addInteriorFronts(batch: TriBatch): void {
-  /* Taverna door and step */
-  batch.box(0.1, 2.8, 1.8, 76.96, 1.4, 104, 0x3f3428);
-  batch.box(0.12, 3.0, 0.16, 76.95, 1.5, 103.02, 0xd8c7a5);
-  batch.box(0.12, 3.0, 0.16, 76.95, 1.5, 104.98, 0xd8c7a5);
-  batch.box(0.12, 0.16, 2.1, 76.95, 3.0, 104, 0xd8c7a5);
-  batch.box(0.8, 0.08, 2.2, 76.35, 0.04, 104, 0xc9a66f);
-  batch.box(0.06, 0.5, 0.5, 76.89, 2.2, 102.6, 0xd9a441);
-  batch.box(0.08, 0.2, 0.2, 76.84, 2.2, 102.6, 0x8a3b32);
-
-  /* Bar Diana door and step */
-  batch.box(0.1, 2.8, 1.8, 36.96, 1.4, 177, 0x3f3428);
-  batch.box(0.12, 3.0, 0.16, 36.95, 1.5, 176.02, 0xe6d9bd);
-  batch.box(0.12, 3.0, 0.16, 36.95, 1.5, 177.98, 0xe6d9bd);
-  batch.box(0.12, 0.16, 2.1, 36.95, 3.0, 177, 0xe6d9bd);
-  batch.box(0.8, 0.08, 2.2, 37.35, 0.04, 177, 0xc9a66f);
 }
 
 function addFrancigenaStones(batch: TriBatch): void {

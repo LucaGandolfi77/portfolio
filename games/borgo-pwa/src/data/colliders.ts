@@ -83,11 +83,12 @@ export function buildCityColliders(extra: Collider[] = []): Collider[] {
       continue;
     }
     if (building.landmark === 'porta') {
-      /* A gate, not a solid block: leave the passage open. */
-      const inset = Math.min(1.6, (bbox.maxZ - bbox.minZ) / 2);
+      /* Porta di San Donnino: vaulted pedestrian passage runs NNW-SSE
+         between Piazza Duomo and Piazza Grandi; keep the two masonry piers
+         on the WSW and ENE flanks so the central Gothic arch is walkable. */
       colliders.push(
-        { kind: 'box', x: building.x, z: bbox.minZ + inset, hw: 1.6, hd: inset },
-        { kind: 'box', x: building.x, z: bbox.maxZ - inset, hw: 1.6, hd: inset }
+        { kind: 'box', x: building.x - 3.6, z: building.z + 1.3, hw: 1.5, hd: 3.0 },
+        { kind: 'box', x: building.x + 3.6, z: building.z - 1.3, hw: 1.5, hd: 3.0 }
       );
       continue;
     }
@@ -131,6 +132,10 @@ export function buildCityColliders(extra: Collider[] = []): Collider[] {
   }
 
   for (const item of FIDENZA.furniture) {
+    if (item.type === 'monument' && Math.hypot(item.x + 13.4, item.z - 32.7) < 2) {
+      /* The Garibaldi Obelisk has its own dedicated collider and 3D model. */
+      continue;
+    }
     if (item.type === 'fountain') {
       colliders.push({ kind: 'circle', x: item.x, z: item.z, r: 1.1 });
     } else if (item.type === 'bench' || item.type === 'memorial' || item.type === 'monument') {

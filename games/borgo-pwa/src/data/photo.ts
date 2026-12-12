@@ -32,10 +32,10 @@ export const PHOTO_SPOTS: PhotoSpot[] = [
       it: 'Le colonne, il frontone e il velluto rosso del teatro ottocentesco.',
       en: 'The columns, the pediment and the red velvet of the nineteenth-century theatre.'
     },
-    x: -50,
-    z: 72,
+    x: -55,
+    z: 96,
     radius: 4.5,
-    marker: { x: -48.2, z: 73.5 }
+    marker: { x: -53.2, z: 97.5 }
   },
   {
     id: 'photo-stirone',
@@ -56,10 +56,10 @@ export const PHOTO_SPOTS: PhotoSpot[] = [
       it: 'L’obelisco, il Palazzo Comunale e il cuore civile della città.',
       en: 'The obelisk, the Town Hall and the civic heart of the town.'
     },
-    x: 14,
-    z: -30,
+    x: -6,
+    z: 18,
     radius: 4.5,
-    marker: { x: 16, z: -31.5 }
+    marker: { x: -4.2, z: 16.5 }
   },
   {
     id: 'photo-azalee',

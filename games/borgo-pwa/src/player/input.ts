@@ -8,6 +8,7 @@ export interface InputHandlers {
   fly(): void;
   horn(): void;
   reset(): void;
+  toggleTime?(): void;
 }
 
 export class Input {
@@ -132,6 +133,7 @@ export class Input {
         'KeyF',
         'KeyH',
         'KeyR',
+        'KeyT',
         'Escape'
       ].includes(event.code)
     ) {
@@ -165,6 +167,9 @@ export class Input {
         break;
       case 'KeyR':
         this.handlers.reset();
+        break;
+      case 'KeyT':
+        this.handlers.toggleTime?.();
         break;
       case 'Escape':
         this.handlers.pause();

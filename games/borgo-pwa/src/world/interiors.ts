@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { CollisionWorld, type Collider } from '../data/colliders';
-import { INTERIORS, type InteriorId, type InteriorSpec } from '../data/interiors';
+import {
+  INTERIOR_ACTIVITIES,
+  INTERIORS,
+  type InteriorId,
+  type InteriorSpec
+} from '../data/interiors';
 import { TriBatch, staticMaterial } from './batch';
 import { createPerson } from './person';
 
@@ -8,15 +13,18 @@ export interface InteriorRuntime {
   spec: InteriorSpec;
   group: THREE.Group;
   colliders: CollisionWorld;
+  markers: THREE.Mesh[];
 }
 
 export interface InteriorWorld {
   rooms: Record<InteriorId, InteriorRuntime>;
   show(id: InteriorId): void;
   hideAll(): void;
+  update(time: number): void;
+  applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
 }
 
-const FLOOR = {
+const FLOOR: Record<InteriorId, number> = {
   museo: 0x76563b,
   centro: 0xcfc2aa,
   stazione: 0xb8afa0,
@@ -25,10 +33,16 @@ const FLOOR = {
   teatro: 0x6b3f35,
   comunale: 0xd6cbb4,
   taverna: 0x6b4a32,
-  bar: 0xd8cbb2
-} as const;
+  bar: 0xd8cbb2,
+  duomo: 0xa29078,
+  granmadre: 0xc9bea6,
+  sanpietro: 0xbcae95,
+  caffenuovo: 0xd8ccb4,
+  madeleine: 0xe7dcc6,
+  barcavour: 0x7d654d
+};
 
-const WALL = {
+const WALL: Record<InteriorId, number> = {
   museo: 0xe7d8bd,
   centro: 0xe8d7bb,
   stazione: 0xe1d3b8,
@@ -37,10 +51,16 @@ const WALL = {
   teatro: 0xe7d2b8,
   comunale: 0xe9ddc4,
   taverna: 0xd8c4a3,
-  bar: 0xe8d8bd
-} as const;
+  bar: 0xe8d8bd,
+  duomo: 0xd5be9b,
+  granmadre: 0xefe5d2,
+  sanpietro: 0xebdec4,
+  caffenuovo: 0xe7d8bc,
+  madeleine: 0xe4eadc,
+  barcavour: 0xc58662
+};
 
-const CEILING = {
+const CEILING: Record<InteriorId, number> = {
   museo: 0xf0e4ce,
   centro: 0xf3e8d4,
   stazione: 0xeee3d0,
@@ -49,23 +69,93 @@ const CEILING = {
   teatro: 0xf3e4cf,
   comunale: 0xf4e9d6,
   taverna: 0xd9c5a6,
-  bar: 0xf2e6d2
-} as const;
+  bar: 0xf2e6d2,
+  duomo: 0x7e5f42,
+  granmadre: 0xf5eddc,
+  sanpietro: 0xf2e7d2,
+  caffenuovo: 0xf4e8d2,
+  madeleine: 0xf8f3e7,
+  barcavour: 0xe2d2ba
+};
 
 export function createInteriors(scene: THREE.Scene): InteriorWorld {
   const rooms = {} as Record<InteriorId, InteriorRuntime>;
   for (const spec of INTERIORS) {
     rooms[spec.id] = buildRoom(scene, spec);
   }
+  let activeId: InteriorId | null = null;
+
   return {
     rooms,
     show(id: InteriorId): void {
+      activeId = id;
       for (const [roomId, room] of Object.entries(rooms)) {
         room.group.visible = roomId === id;
       }
     },
     hideAll(): void {
+      activeId = null;
       for (const room of Object.values(rooms)) room.group.visible = false;
+    },
+    update(time: number): void {
+      if (!activeId) return;
+      const room = rooms[activeId];
+      for (const marker of room.markers) {
+        const pulse = 1 + Math.sin(time * 3.1) * 0.08;
+        marker.scale.set(pulse, 1, pulse);
+        const mat = marker.material as THREE.MeshBasicMaterial;
+        mat.opacity = 0.55 + Math.sin(time * 3.1) * 0.22;
+      }
+    },
+    applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void {
+      const mount = (
+        id: InteriorId,
+        propName: string,
+        x: number,
+        y: number,
+        z: number,
+        ry = 0,
+        scale = 1
+      ): void => {
+        const obj = cloneHero(propName);
+        if (!obj) return;
+        obj.position.set(x, y, z);
+        obj.rotation.y = ry;
+        if (scale !== 1) obj.scale.setScalar(scale);
+        rooms[id].group.add(obj);
+      };
+
+      /* Bars & cafés: vintage Italian brass espresso machines & glass pastry vitrines */
+      mount('caffenuovo', 'EspressoMachine', 5200 - 2.2, 1.18, -4.4, 0, 1.05);
+      mount('caffenuovo', 'PastryCase', 5200 + 3.4, 0.12, -4.4, 0, 1.0);
+      mount('caffenuovo', 'Chandelier', 5200, 3.05, 0.4, 0, 0.72);
+
+      mount('madeleine', 'EspressoMachine', 5300 - 3.2, 1.18, -4.4, 0, 1.05);
+      mount('madeleine', 'PastryCase', 5300 + 1.2, 0.12, -4.4, 0, 1.0);
+      mount('madeleine', 'PastryCase', 5300 + 3.5, 0.12, -4.4, 0, 1.0);
+
+      mount('barcavour', 'EspressoMachine', 5400 - 2.2, 1.18, -4.4, 0, 1.05);
+      mount('barcavour', 'PastryCase', 5400 + 3.4, 0.12, -4.4, 0, 0.96);
+
+      mount('bar', 'EspressoMachine', 4800 - 2.2, 1.18, -4.6, 0, 1.05);
+      mount('bar', 'PastryCase', 4800 + 3.4, 0.12, -4.6, 0, 1.0);
+
+      mount('taverna', 'EspressoMachine', 4700 + 9.1, 1.18, -1.8, -Math.PI / 2, 1.0);
+      mount('stazione', 'EspressoMachine', 4200 + 11.0, 1.26, -2.0, -Math.PI / 2, 1.0);
+
+      /* Churches & historic halls: carved high altars & crystal chandeliers */
+      mount('duomo', 'ChurchAltar', 4900, 0.62, -13.2, 0, 1.22);
+      mount('duomo', 'Chandelier', 4900, 8.2, -3.5, 0, 1.15);
+      mount('duomo', 'Chandelier', 4900, 8.2, 4.5, 0, 1.15);
+
+      mount('granmadre', 'ChurchAltar', 5000, 0.48, -10.6, 0, 1.12);
+      mount('granmadre', 'Chandelier', 5000, 7.6, 0, 0, 1.25);
+
+      mount('sanpietro', 'ChurchAltar', 5100, 0.4, -8.2, 0, 1.0);
+      mount('sanpietro', 'Chandelier', 5100, 6.2, 0, 0, 0.95);
+
+      mount('teatro', 'Chandelier', 4500, 6.55, 0.5, 0, 1.38);
+      mount('comunale', 'Chandelier', 4600, 5.15, -1.0, 0, 1.08);
     }
   };
 }
@@ -77,6 +167,7 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
 
   const batch = new TriBatch();
   const colliders: Collider[] = [];
+  const markers: THREE.Mesh[] = [];
   const cx = spec.room.x;
   const cz = spec.room.z;
   const w = spec.room.w;
@@ -140,89 +231,73 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   else if (spec.id === 'teatro') buildTeatro(batch, box, cx, cz, d);
   else if (spec.id === 'comunale') buildPalazzo(batch, box, cx, cz, w, d);
   else if (spec.id === 'taverna') buildTaverna(batch, box, cx, cz, w, d);
-  else buildBar(batch, box, cx, cz, w, d);
+  else if (spec.id === 'bar') buildBar(batch, box, colliders, cx, cz, w, d);
+  else if (spec.id === 'duomo') buildDuomo(batch, box, cx, cz, w, d, h);
+  else if (spec.id === 'granmadre') buildGranMadre(batch, box, cx, cz, w, d, h);
+  else if (spec.id === 'sanpietro') buildSanPietro(batch, box, cx, cz, w, d, h);
+  else if (spec.id === 'caffenuovo') buildCaffeNuovo(batch, box, colliders, cx, cz, w, d);
+  else if (spec.id === 'madeleine') buildMadeleine(batch, box, colliders, cx, cz, w, d);
+  else buildBarCavour(batch, box, colliders, cx, cz, w, d);
 
-  /* Warm interior light. Hemi light gives the room its base, these give depth. */
+  /* Warm interior lighting tuned to room scale and atmosphere. */
+  const isChurch = spec.id === 'duomo' || spec.id === 'granmadre' || spec.id === 'sanpietro';
+  const lightIntensity = isChurch ? 26 : 18;
+  const lightRange = isChurch ? 28 : 18;
   for (const offset of [-Math.min(8, w * 0.25), Math.min(8, w * 0.25)]) {
-    const light = new THREE.PointLight(0xffddb0, 18, 18, 2);
-    light.position.set(cx + offset, h - 0.7, cz);
+    const light = new THREE.PointLight(isChurch ? 0xffd59c : 0xffddb0, lightIntensity, lightRange, 1.8);
+    light.position.set(cx + offset, h - 0.9, cz);
     group.add(light);
-    batch.box(2.2, 0.12, 0.5, cx + offset, h - 0.12, cz, 0xf3e4c0);
+    if (!isChurch) batch.box(2.2, 0.12, 0.5, cx + offset, h - 0.12, cz, 0xf3e4c0);
   }
 
-  if (spec.id === 'taverna') {
+  if (spec.id === 'duomo') {
+    const altarLight = new THREE.PointLight(0xffcf88, 30, 26, 1.6);
+    altarLight.position.set(cx, 6.2, cz - 11.5);
+    group.add(altarLight);
+    const candleGlow = new THREE.PointLight(0xff9c42, 16, 12, 1.9);
+    candleGlow.position.set(cx - 6.8, 1.8, cz + 2.5);
+    group.add(candleGlow);
+  } else if (spec.id === 'granmadre') {
+    const domeLight = new THREE.PointLight(0xfff0cf, 34, 28, 1.5);
+    domeLight.position.set(cx, h - 0.6, cz - 2.0);
+    group.add(domeLight);
+  } else if (spec.id === 'sanpietro') {
+    const altarLight = new THREE.PointLight(0xffd79b, 24, 20, 1.7);
+    altarLight.position.set(cx, 5.2, cz - 7.4);
+    group.add(altarLight);
+  } else if (spec.id === 'taverna') {
     const fire = new THREE.PointLight(0xff9b4a, 14, 10, 2);
     fire.position.set(cx - 5, 1.5, cz - 6.2);
     group.add(fire);
-  }
-  if (spec.id === 'bar') {
-    const daylight = new THREE.PointLight(0xd7e6e1, 6, 12, 2);
-    daylight.position.set(cx + 6, 2.5, cz + 1);
+  } else if (spec.id === 'bar' || spec.id === 'caffenuovo' || spec.id === 'madeleine' || spec.id === 'barcavour') {
+    const daylight = new THREE.PointLight(0xffe9c8, 11, 14, 1.8);
+    daylight.position.set(cx, 2.8, cz - 3.6);
     group.add(daylight);
   }
 
-  /* A few low-poly people make the rooms feel inhabited. */
-  const people =
-    spec.id === 'museo'
-      ? [
-          ['citizen3', cx + 5, cz + 1.8, 2.4],
-          ['citizen2', cx - 6, cz + 2.2, -1.4]
-        ]
-      : spec.id === 'centro'
-        ? [
-            ['citizen1', cx - 9, cz + 4, 1.4],
-            ['citizen2', cx + 8, cz - 3, -0.8],
-            ['citizen3', cx - 3, cz - 6, 0.5],
-            ['citizen1', cx + 4, cz + 6, 2.2]
-          ]
-        : spec.id === 'stazione'
-          ? [
-              ['citizen2', cx - 7, cz + 2, 1.2],
-              ['citizen1', cx + 6, cz + 3, -1.8],
-              ['citizen3', cx + 2, cz - 5, 0.4]
-            ]
-          : spec.id === 'pala'
-            ? [
-                ['citizen1', cx - 4, cz - 2, 1.4],
-                ['citizen2', cx + 3, cz - 3, -0.6],
-                ['citizen3', cx + 1, cz + 2, 2.5],
-                ['citizen1', cx + 9.1, cz + 1, -1.5]
-              ]
-            : spec.id === 'piscina'
-              ? [
-                  ['citizen2', cx - 8.3, cz - 2, 1.2],
-                  ['citizen1', cx + 8.3, cz + 2, -1.4],
-                  ['citizen3', cx - 8.5, cz + 4, 0.5]
-                ]
-              : spec.id === 'teatro'
-                ? [
-                    ['citizen1', cx - 3, cz - 3.4, 1.2],
-                    ['citizen2', cx + 3, cz - 3.4, -0.8],
-                    ['citizen3', cx - 11, cz + 2, 2.4],
-                    ['citizen1', cx + 11, cz + 5.5, -2.1]
-                  ]
-                : spec.id === 'comunale'
-                  ? [
-                      ['citizen2', cx - 9.5, cz + 6.2, 0.2],
-                      ['citizen1', cx - 3.5, cz - 3.5, 2.6],
-                      ['citizen3', cx + 7.6, cz - 1.6, -1.2],
-                      ['citizen1', cx + 10.2, cz + 5.2, 2.0]
-                    ]
-                  : spec.id === 'taverna'
-                    ? [
-                        ['citizen2', cx + 10.2, cz - 1.6, -1.4],
-                        ['pilgrim', cx - 7, cz - 1.0, 1.4],
-                        ['citizen3', cx - 6.4, cz + 4.1, -1.8],
-                        ['citizen2', cx + 7.2, cz - 3.2, -1.2]
-                      ]
-                    : [
-                        ['citizen2', cx - 2.2, cz - 5.6, 0.4],
-                        ['citizen1', cx - 4.8, cz + 1.2, 1.2],
-                        ['citizen3', cx + 4.0, cz + 1.4, -0.9],
-                        ['citizen1', cx + 3.2, cz - 3.4, 0.7]
-                      ];
-  for (const [look, x, z, rot] of people as Array<[string, number, number, number]>) {
-    const person = createPerson(look as Parameters<typeof createPerson>[0]);
+  /* Interactive indoor spot markers (glowing warm ring on the floor). */
+  for (const act of INTERIOR_ACTIVITIES) {
+    if (act.interiorId !== spec.id) continue;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.72, 24),
+      new THREE.MeshBasicMaterial({
+        color: act.kind === 'tasting' ? 0xf2b955 : 0xffdf94,
+        transparent: true,
+        opacity: 0.7,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(act.x, 0.18, act.z);
+    group.add(ring);
+    markers.push(ring);
+  }
+
+  /* Inhabitants keep bars, churches and halls alive. */
+  const people = roomPeople(spec.id, cx, cz);
+  for (const [look, x, z, rot] of people) {
+    const person = createPerson(look);
     person.group.position.set(x, 0.02, z);
     person.group.rotation.y = rot;
     group.add(person.group);
@@ -233,8 +308,8 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     musician.group.position.set(cx - 2.8, 0.02, cz - 5.4);
     musician.group.rotation.y = 0.3;
     const instrument = new THREE.Group();
-    const wood = new THREE.MeshLambertMaterial({ color: 0x9a5a33, flatShading: true });
-    const darkWood = new THREE.MeshLambertMaterial({ color: 0x593a24, flatShading: true });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x9a5a33, flatShading: true, roughness: 0.8 });
+    const darkWood = new THREE.MeshStandardMaterial({ color: 0x593a24, flatShading: true, roughness: 0.8 });
     const guitarBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.14), wood);
     guitarBody.position.set(0, 1.05, 0.2);
     const guitarNeck = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.08), darkWood);
@@ -242,7 +317,7 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     guitarNeck.rotation.z = -0.22;
     const soundHole = new THREE.Mesh(
       new THREE.BoxGeometry(0.22, 0.2, 0.04),
-      new THREE.MeshLambertMaterial({ color: 0x3a2b20, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: 0x3a2b20, flatShading: true, roughness: 0.9 })
     );
     soundHole.position.set(0, 1.02, 0.28);
     instrument.add(guitarBody, guitarNeck, soundHole);
@@ -264,7 +339,111 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     maxZ: cz + d / 2 - 0.55
   };
   const collidersWorld = new CollisionWorld(colliders, bounds);
-  return { spec, group, colliders: collidersWorld };
+  return { spec, group, colliders: collidersWorld, markers };
+}
+
+type PersonLookParam = Parameters<typeof createPerson>[0];
+
+function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookParam, number, number, number]> {
+  switch (id) {
+    case 'museo':
+      return [
+        ['citizen3', cx + 5, cz + 1.8, 2.4],
+        ['citizen2', cx - 6, cz + 2.2, -1.4]
+      ];
+    case 'centro':
+      return [
+        ['citizen1', cx - 9, cz + 4, 1.4],
+        ['citizen2', cx + 8, cz - 3, -0.8],
+        ['citizen3', cx - 3, cz - 6, 0.5],
+        ['citizen1', cx + 4, cz + 6, 2.2]
+      ];
+    case 'stazione':
+      return [
+        ['citizen2', cx - 7, cz + 2, 1.2],
+        ['citizen1', cx + 6, cz + 3, -1.8],
+        ['sara', cx + 12.6, cz - 2, -1.5]
+      ];
+    case 'pala':
+      return [
+        ['citizen1', cx - 4, cz - 2, 1.4],
+        ['citizen2', cx + 3, cz - 3, -0.6],
+        ['citizen3', cx + 1, cz + 2, 2.5],
+        ['citizen1', cx + 9.1, cz + 1, -1.5]
+      ];
+    case 'piscina':
+      return [
+        ['citizen2', cx - 8.3, cz - 2, 1.2],
+        ['citizen1', cx + 8.3, cz + 2, -1.4],
+        ['citizen3', cx - 8.5, cz + 4, 0.5]
+      ];
+    case 'teatro':
+      return [
+        ['citizen1', cx - 3, cz - 3.4, 1.2],
+        ['citizen2', cx + 3, cz - 3.4, -0.8],
+        ['citizen3', cx - 11, cz + 2, 2.4],
+        ['citizen1', cx + 11, cz + 5.5, -2.1]
+      ];
+    case 'comunale':
+      return [
+        ['citizen2', cx - 9.5, cz + 6.2, 0.2],
+        ['citizen1', cx - 3.5, cz - 3.5, 2.6],
+        ['citizen3', cx + 7.6, cz - 1.6, -1.2],
+        ['citizen1', cx + 10.2, cz + 5.2, 2.0]
+      ];
+    case 'taverna':
+      return [
+        ['beppe', cx + 10.2, cz - 1.2, -1.5],
+        ['pilgrim', cx - 7, cz - 1.0, 1.4],
+        ['citizen3', cx - 6.4, cz + 4.1, -1.8],
+        ['citizen2', cx + 7.2, cz - 3.2, -1.2]
+      ];
+    case 'bar':
+      return [
+        ['sara', cx - 1.6, cz - 5.6, 0.1],
+        ['citizen1', cx - 4.8, cz + 1.2, 1.2],
+        ['citizen3', cx + 4.0, cz + 1.4, -0.9]
+      ];
+    case 'duomo':
+      return [
+        ['pilgrim', cx - 7.8, cz + 4.6, 0.4],
+        ['citizen2', cx + 7.6, cz + 1.0, -0.5],
+        ['pilgrim', cx + 3.4, cz - 6.8, -0.2],
+        ['citizen3', cx - 7.2, cz - 5.0, 0.6]
+      ];
+    case 'granmadre':
+      return [
+        ['citizen2', cx - 5.5, cz + 3.0, 0.5],
+        ['pilgrim', cx + 5.2, cz - 1.5, -0.4],
+        ['citizen3', cx - 4.2, cz - 5.0, 0.2]
+      ];
+    case 'sanpietro':
+      return [
+        ['citizen2', cx - 4.6, cz + 2.2, 0.4],
+        ['citizen1', cx + 4.8, cz - 1.8, -0.6]
+      ];
+    case 'caffenuovo':
+      return [
+        ['beppe', cx - 1.5, cz - 5.6, 0.05],
+        ['citizen1', cx - 5.2, cz + 1.4, 1.1],
+        ['citizen2', cx + 4.8, cz + 1.8, -1.2],
+        ['citizen3', cx + 4.6, cz - 1.6, -1.6]
+      ];
+    case 'madeleine':
+      return [
+        ['sara', cx - 2.6, cz - 5.6, 0.15],
+        ['citizen2', cx - 5.0, cz + 1.6, 1.0],
+        ['citizen3', cx + 5.2, cz + 2.0, -1.3],
+        ['citizen1', cx - 4.4, cz - 1.4, 0.7]
+      ];
+    case 'barcavour':
+      return [
+        ['sara', cx - 1.5, cz - 5.6, 0.0],
+        ['citizen1', cx - 5.0, cz + 1.8, 1.3],
+        ['citizen3', cx + 4.8, cz + 1.5, -1.1],
+        ['pilgrim', cx - 4.5, cz - 1.6, 0.8]
+      ];
+  }
 }
 
 function topDisc(
@@ -283,6 +462,326 @@ function topDisc(
   }
   batch.polygonTop(points, y, color);
 }
+
+/* =================================================================== NEW ROOMS */
+
+function buildDuomo(
+  batch: TriBatch,
+  box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  cx: number,
+  cz: number,
+  w: number,
+  d: number,
+  h: number
+): void {
+  /* Flagstone nave stripes & crimson central ceremonial carpet */
+  for (let iz = -14; iz <= 14; iz += 4) {
+    batch.box(w - 1.6, 0.015, 0.25, cx, 0.13, cz + iz, 0x8a7962);
+  }
+  batch.box(2.6, 0.025, 25.0, cx, 0.14, cz + 1.8, 0x8c3b32);
+  batch.box(3.0, 0.02, 25.2, cx, 0.135, cz + 1.8, 0xd4a449);
+
+  /* Twin Romanesque stone colonnades separating the 3 naves */
+  for (const side of [-1, 1]) {
+    const px = cx + side * 5.6;
+    for (const pz of [-8.0, -3.6, 0.8, 5.2, 9.6]) {
+      box(0.95, 7.2, 0.95, px, 3.6, cz + pz, 0xcab596, true);
+      batch.box(1.3, 0.35, 1.3, px, 0.2, cz + pz, 0xb09b7c);
+      batch.box(1.35, 0.42, 1.35, px, 7.2, cz + pz, 0xdfd0b4);
+    }
+    /* Upper clerestory arcade wall & beams */
+    batch.box(0.85, 2.8, 22.0, px, 8.8, cz + 0.8, 0xc9ae89);
+    for (let kz = -12; kz <= 12; kz += 4.8) {
+      batch.box(w - 1.2, 0.35, 0.45, cx, h - 0.35, cz + kz, 0x5c4128);
+    }
+  }
+
+  /* Raised presbytery dais & marble balustrade */
+  box(14.0, 0.56, 6.2, cx, 0.28, cz - 13.6, 0xccbda2, true);
+  batch.box(14.8, 0.28, 1.2, cx, 0.14, cz - 10.2, 0xb8a68a);
+  for (const side of [-1, 1]) {
+    box(4.6, 0.95, 0.42, cx + side * 4.6, 0.48, cz - 10.4, 0xd8cbb2, true);
+  }
+  /* Semicircular-inspired apse backing & golden pipe organ */
+  batch.box(10.5, 8.8, 0.4, cx, 4.4, cz - d / 2 + 0.35, 0xba9e78);
+  batch.box(7.2, 4.2, 0.55, cx, 5.8, cz - d / 2 + 0.6, 0x6a482d);
+  for (let i = -9; i <= 9; i++) {
+    const pipeH = 3.2 - Math.abs(i) * 0.12;
+    batch.box(0.18, pipeH, 0.18, cx + i * 0.34, 6.4 + (3.2 - pipeH) * 0.18, cz - d / 2 + 0.92, 0xd9c28a);
+  }
+
+  /* Romanesque wooden pews flanking the central aisle */
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < 5; row++) {
+      const rz = cz - 5.5 + row * 2.6;
+      box(2.7, 0.82, 0.65, cx + side * 3.1, 0.41, rz, 0x6a492e, true);
+    }
+  }
+
+  /* Warm stained-glass lancet windows along east & west walls */
+  const glassColors = [0xd99e44, 0xc25b3f, 0x4f7f8a, 0xd4a84b];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const wz = cz - 9 + i * 4.5;
+      batch.box(0.16, 3.4, 1.35, cx + side * (w / 2 - 0.24), 5.6, wz, glassColors[i % glassColors.length]);
+      batch.box(0.22, 3.65, 1.6, cx + side * (w / 2 - 0.18), 5.6, wz, 0x9b866a);
+    }
+  }
+
+  /* Votive candle chapel in the left aisle */
+  box(2.2, 0.95, 0.9, cx - 8.6, 0.48, cz + 2.5, 0x4b3b2c, true);
+  batch.box(2.3, 0.1, 1.0, cx - 8.6, 1.0, cz + 2.5, 0xb88b42);
+  for (let c = -3; c <= 3; c++) {
+    batch.box(0.08, 0.28, 0.08, cx - 8.6 + c * 0.26, 1.18, cz + 2.5, 0xf7f1e0);
+    batch.box(0.06, 0.12, 0.06, cx - 8.6 + c * 0.26, 1.36, cz + 2.5, 0xffbe55);
+  }
+}
+
+function buildGranMadre(
+  batch: TriBatch,
+  box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  cx: number,
+  cz: number,
+  w: number,
+  d: number,
+  h: number
+): void {
+  /* Checkered Baroque marble nave & central runner */
+  batch.box(2.4, 0.025, 20.0, cx, 0.14, cz + 1.0, 0x9a3d34);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const pz = cz - 7.5 + i * 5.0;
+      /* Paired Baroque pilasters with gilded capitals */
+      box(0.85, h - 1.2, 0.85, cx + side * (w / 2 - 0.65), (h - 1.2) / 2, pz, 0xdfd3bc, true);
+      batch.box(1.1, 0.35, 1.1, cx + side * (w / 2 - 0.65), h - 1.35, pz, 0xd8a84b);
+      /* Side chapel gilded arch panels */
+      if (i < 3) {
+        batch.box(0.25, 4.4, 3.1, cx + side * (w / 2 - 0.25), 2.5, pz + 2.5, 0xc9a870);
+        batch.box(0.18, 3.6, 2.4, cx + side * (w / 2 - 0.32), 2.5, pz + 2.5, 0x4b5c69);
+      }
+    }
+  }
+  /* Octagonal skylight ring evoking the grand brick tiburio overhead */
+  topDisc(batch, cx, cz - 2.0, 5.2, 8, h - 0.24, 0xd9a84c);
+  topDisc(batch, cx, cz - 2.0, 4.3, 8, h - 0.28, 0xfff3d6);
+
+  /* Raised sanctuary & marble altar backing */
+  box(11.0, 0.44, 5.4, cx, 0.22, cz - 10.8, 0xd4c7ad, true);
+  batch.box(7.8, 6.2, 0.4, cx, 3.4, cz - d / 2 + 0.35, 0xd8b16a);
+  batch.box(5.6, 4.8, 0.25, cx, 3.4, cz - d / 2 + 0.52, 0x3b4f6e);
+
+  /* Wooden pews */
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < 4; row++) {
+      box(3.4, 0.82, 0.65, cx + side * 4.0, 0.41, cz - 3.5 + row * 2.5, 0x6b472d, true);
+    }
+  }
+}
+
+function buildSanPietro(
+  batch: TriBatch,
+  box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  cx: number,
+  cz: number,
+  w: number,
+  d: number,
+  h: number
+): void {
+  batch.box(2.0, 0.025, 15.0, cx, 0.14, cz + 0.8, 0x873c33);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const pz = cz - 6.0 + i * 4.2;
+      box(0.75, h - 0.9, 0.75, cx + side * (w / 2 - 0.6), (h - 0.9) / 2, pz, 0xd8c8a8, true);
+      batch.box(0.95, 0.32, 0.95, cx + side * (w / 2 - 0.6), h - 1.0, pz, 0xd4a448);
+    }
+  }
+  box(9.6, 0.36, 4.4, cx, 0.18, cz - 8.4, 0xcabca0, true);
+  batch.box(6.4, 5.2, 0.35, cx, 3.0, cz - d / 2 + 0.35, 0xc99c58);
+  batch.box(4.6, 3.8, 0.2, cx, 3.0, cz - d / 2 + 0.5, 0x6a4337);
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < 4; row++) {
+      box(3.0, 0.8, 0.6, cx + side * 3.6, 0.4, cz - 2.6 + row * 2.3, 0x66452d, true);
+    }
+  }
+  /* Marble baptismal font near the entrance */
+  box(1.1, 1.05, 1.1, cx + 6.4, 0.52, cz + 5.6, 0xd8cdb8, true);
+  topDisc(batch, cx + 6.4, cz + 5.6, 0.58, 12, 1.08, 0x7da4ad);
+}
+
+function buildCafeBistroTables(
+  batch: TriBatch,
+  box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  spots: ReadonlyArray<readonly [number, number]>,
+  topColor: number,
+  chairColor: number
+): void {
+  for (const [x, z] of spots) {
+    box(0.32, 0.8, 0.32, x, 0.4, z, 0x3b322a, true);
+    batch.disc(x, 0.9, z, 0.78, 14, 0xb89763);
+    batch.disc(x, 0.92, z, 0.72, 14, topColor);
+    for (const [dx, dz] of [
+      [-1.12, 0],
+      [1.12, 0]
+    ]) {
+      batch.box(0.46, 0.08, 0.46, x + dx, 0.5, z + dz, chairColor);
+      batch.box(0.08, 0.5, 0.08, x + dx, 0.25, z + dz, 0x3b322a);
+    }
+  }
+}
+
+function buildCaffeNuovo(
+  batch: TriBatch,
+  box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  colliders: Collider[],
+  cx: number,
+  cz: number,
+  w: number,
+  d: number
+): void {
+  /* Historic 1949 checkered marble floor & dark walnut wainscot */
+  for (let ix = 0; ix < 10; ix++) {
+    for (let iz = 0; iz < 8; iz++) {
+      batch.box(
+        1.5,
+        0.02,
+        1.5,
+        cx - 6.75 + ix * 1.5,
+        0.13,
+        cz - 5.25 + iz * 1.5,
+        (ix + iz) % 2 ? 0xebe0ca : 0x45594f
+      );
+    }
+  }
+  /* Walnut wainscoting around walls */
+  batch.box(w - 0.5, 1.35, 0.14, cx, 0.72, cz - d / 2 + 0.22, 0x543824);
+  batch.box(0.14, 1.35, d - 0.5, cx - w / 2 + 0.22, 0.72, cz, 0x543824);
+  batch.box(0.14, 1.35, d - 0.5, cx + w / 2 - 0.22, 0.72, cz, 0x543824);
+
+  /* Long marble & walnut espresso counter + Blender PastryCase slot */
+  box(7.4, 1.1, 1.15, cx - 1.5, 0.55, cz - 4.4, 0x573823, true);
+  batch.box(7.8, 0.12, 1.38, cx - 1.5, 1.12, cz - 4.4, 0xe8ddc6);
+  colliders.push({ kind: 'box', x: cx + 3.4, z: cz - 4.4, hw: 1.0, hd: 0.52 });
+
+  /* Backbar walnut shelves, vintage mirror & bottles */
+  batch.box(10.6, 2.2, 0.3, cx, 2.25, cz - 6.65, 0x4b3120);
+  batch.box(6.4, 1.4, 0.08, cx - 1.2, 2.45, cz - 6.45, 0xbfd4d8);
+  const bottles = [0x9e3b2e, 0xd9a441, 0x4a7b56, 0x7b4c2d, 0x4b6a8a];
+  for (let i = 0; i < 14; i++) {
+    batch.box(0.12, 0.44, 0.12, cx - 4.6 + (i % 7) * 1.45, 1.45 + Math.floor(i / 7) * 0.55, cz - 6.38, bottles[i % bottles.length]);
+  }
+
+  /* Street-facing panoramic café window */
+  batch.box(0.12, 2.3, 5.2, cx + w / 2 - 0.18, 2.0, cz + 0.8, 0xa8c8cf);
+  batch.box(0.18, 0.14, 5.5, cx + w / 2 - 0.15, 3.15, cz + 0.8, 0x543824);
+
+  buildCafeBistroTables(
+    batch,
+    box,
+    [
+      [cx - 5.4, cz + 2.0],
+      [cx + 5.0, cz + 2.2],
+      [cx - 5.2, cz - 1.4],
+      [cx + 5.0, cz - 1.2]
+    ],
+    0xf2e8d4,
+    0x8c3b32
+  );
+}
+
+function buildMadeleine(
+  batch: TriBatch,
+  box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  colliders: Collider[],
+  cx: number,
+  cz: number,
+  w: number,
+  d: number
+): void {
+  /* Bright travertine patisserie floor with terracotta border */
+  batch.box(w - 1.2, 0.02, d - 1.2, cx, 0.13, cz, 0xefe5d2);
+  batch.box(w - 3.6, 0.025, d - 3.6, cx, 0.135, cz, 0xe2d3b8);
+
+  /* Espresso counter (left) + double Blender PastryCase vitrines (right) */
+  box(5.4, 1.1, 1.15, cx - 2.8, 0.55, cz - 4.4, 0x7e8f77, true);
+  batch.box(5.8, 0.12, 1.38, cx - 2.8, 1.12, cz - 4.4, 0xf7f1e3);
+  colliders.push({ kind: 'box', x: cx + 1.2, z: cz - 4.4, hw: 1.0, hd: 0.52 });
+  colliders.push({ kind: 'box', x: cx + 3.5, z: cz - 4.4, hw: 1.0, hd: 0.52 });
+
+  /* Gold-framed patisserie menu board & cake shelves */
+  batch.box(9.8, 2.0, 0.28, cx, 2.2, cz - 6.65, 0xf2ead9);
+  batch.box(4.6, 1.3, 0.1, cx, 2.35, cz - 6.45, 0x3b463d);
+  batch.box(4.85, 1.48, 0.06, cx, 2.35, cz - 6.5, 0xd8a84b);
+  for (let i = 0; i < 6; i++) {
+    batch.box(0.45, 0.25, 0.35, cx - 4.2 + i * 1.65, 1.45, cz - 6.42, i % 2 ? 0xe5a4a0 : 0xe0b565);
+  }
+
+  /* Bright patisserie windows on both side walls */
+  for (const side of [-1, 1]) {
+    batch.box(0.12, 2.2, 4.4, cx + side * (w / 2 - 0.18), 1.95, cz + 0.6, 0xb7d6dc);
+  }
+
+  buildCafeBistroTables(
+    batch,
+    box,
+    [
+      [cx - 5.2, cz + 2.2],
+      [cx + 5.2, cz + 2.2],
+      [cx - 5.0, cz - 1.2],
+      [cx + 5.0, cz - 1.2]
+    ],
+    0xf8f2e6,
+    0x6e856d
+  );
+}
+
+function buildBarCavour(
+  batch: TriBatch,
+  box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  colliders: Collider[],
+  cx: number,
+  cz: number,
+  w: number,
+  d: number
+): void {
+  /* Warm oak floorboards */
+  for (let x = -7; x <= 7; x += 2) {
+    batch.box(0.08, 0.015, d - 1.2, cx + x, 0.135, cz, 0x5c4632);
+  }
+
+  /* Oak & brass aperitivo counter + Blender snack vitrine slot */
+  box(7.4, 1.1, 1.15, cx - 1.5, 0.55, cz - 4.4, 0x4b3322, true);
+  batch.box(7.8, 0.12, 1.38, cx - 1.5, 1.12, cz - 4.4, 0xd2b484);
+  colliders.push({ kind: 'box', x: cx + 3.4, z: cz - 4.4, hw: 1.0, hd: 0.52 });
+
+  /* Glowing Aperol / Lambrusco bottle shelves against exposed brick */
+  batch.box(10.2, 2.1, 0.32, cx, 2.2, cz - 6.65, 0x463020);
+  const aperitivo = [0xe86c2c, 0xc2352c, 0x4a7b52, 0xdba83d, 0x733240];
+  for (let i = 0; i < 16; i++) {
+    batch.box(0.13, 0.48, 0.13, cx - 4.6 + (i % 8) * 1.3, 1.48 + Math.floor(i / 8) * 0.56, cz - 6.38, aperitivo[i % aperitivo.length]);
+  }
+  /* Hanging warm copper pendant lamps over the counter */
+  for (const lx of [-4.2, -1.6, 1.0, 3.4]) {
+    batch.box(0.05, 0.85, 0.05, cx + lx, 3.25, cz - 4.4, 0x2f2822);
+    batch.box(0.32, 0.24, 0.32, cx + lx, 2.75, cz - 4.4, 0xd88e46);
+  }
+  /* Side window onto pedestrian Via Cavour */
+  batch.box(0.12, 2.1, 4.8, cx - w / 2 + 0.18, 1.9, cz + 0.6, 0x9ec0c8);
+
+  buildCafeBistroTables(
+    batch,
+    box,
+    [
+      [cx - 5.2, cz + 2.0],
+      [cx + 5.0, cz + 2.0],
+      [cx - 5.0, cz - 1.4],
+      [cx + 5.0, cz - 1.4]
+    ],
+    0xc99c62,
+    0x6e472d
+  );
+}
+
+/* =============================================================== EXISTING ROOMS */
 
 function buildPala(
   batch: TriBatch,
@@ -372,17 +871,12 @@ function buildTeatro(
       box(8.0, 0.7, 0.22, cx + side * 5.2, 0.65, z + 0.55, 0x8f3a32);
     }
   }
-  batch.box(0.08, 1.4, 0.08, cx, 7.3, cz, 0x4b3b28);
-  batch.disc(cx, 6.7, cz, 0.8, 10, 0xd9a441);
-  for (const angle of [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2]) {
-    batch.box(0.18, 0.45, 0.18, cx + Math.cos(angle) * 0.62, 6.95, cz + Math.sin(angle) * 0.62, 0xf3e4c0);
-  }
   for (const side of [-1, 1]) {
     batch.box(2.8, 2.2, 0.2, cx + side * 11.5, 3.6, cz - 3.0, 0x4b3b28);
     batch.box(2.4, 1.7, 0.1, cx + side * 11.5, 3.6, cz - 3.1, 0x8a6fb0);
   }
   for (const x of [-12.2, 12.2]) {
-    batch.box(0.12, 8.0, 0.12, x, 4.0, cz - d / 2 + 0.6, 0x4b3b28);
+    batch.box(0.12, 8.0, 0.12, cx + x, 4.0, cz - d / 2 + 0.6, 0x4b3b28);
   }
 }
 
@@ -531,6 +1025,7 @@ function buildTaverna(
 function buildBar(
   batch: TriBatch,
   box: (w: number, h: number, d: number, x: number, y: number, z: number, color: number, collide?: boolean) => void,
+  colliders: Collider[],
   cx: number,
   cz: number,
   w: number,
@@ -551,19 +1046,14 @@ function buildBar(
   }
   batch.box(w - 2, 0.01, d - 2, cx, 0.12, cz, 0xb8a98e);
 
-  /* Counter, espresso machine and pastries */
-  box(11, 1.1, 1.1, cx, 0.55, cz - 4.6, 0x5b402e, true);
-  batch.box(11.4, 0.12, 1.4, cx, 1.12, cz - 4.6, 0xcbb58d);
+  /* Counter (Blender EspressoMachine sits atop left, Blender PastryCase beside right) */
+  box(7.4, 1.1, 1.1, cx - 1.5, 0.55, cz - 4.6, 0x5b402e, true);
+  batch.box(7.8, 0.12, 1.4, cx - 1.5, 1.12, cz - 4.6, 0xcbb58d);
+  colliders.push({ kind: 'box', x: cx + 3.4, z: cz - 4.6, hw: 1.0, hd: 0.52 });
   batch.box(10, 1.7, 0.35, cx, 2.3, cz - 6.6, 0x5b4632);
   const bottleColors = [0x4f7f5a, 0x8a5b3d, 0x506b8a, 0xd9a441];
   for (let i = 0; i < 12; i++) {
     batch.box(0.12, 0.45, 0.12, cx - 4.8 + (i % 6) * 1.8, 1.55 + Math.floor(i / 6) * 0.55, cz - 6.45, bottleColors[i % bottleColors.length]);
-  }
-  batch.box(1.0, 0.62, 0.7, cx - 2.2, 1.5, cz - 4.6, 0x3f4a4d);
-  batch.box(0.8, 0.2, 0.5, cx - 2.2, 1.9, cz - 4.6, 0x9aa2a6);
-  batch.box(1.8, 0.75, 0.9, cx + 2.2, 1.5, cz - 4.6, 0xbfd4d4);
-  for (const x of [-0.5, 0, 0.5]) {
-    batch.box(0.3, 0.18, 0.3, cx + 2.2 + x, 1.25, cz - 4.6, 0xc2603f);
   }
 
   /* Window and pendant light */

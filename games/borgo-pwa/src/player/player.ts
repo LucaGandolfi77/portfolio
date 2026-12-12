@@ -142,7 +142,8 @@ export class Player {
     axis: { x: number; z: number },
     run: boolean,
     cameraYaw: number,
-    world: CollisionWorld
+    world: CollisionWorld,
+    speedMultiplier = 1
   ): void {
     let ax = axis.x;
     let az = axis.z;
@@ -156,7 +157,7 @@ export class Player {
     const forwardZ = -Math.cos(cameraYaw);
     const rightX = Math.cos(cameraYaw);
     const rightZ = -Math.sin(cameraYaw);
-    const maxSpeed = run ? RUN_SPEED : WALK_SPEED;
+    const maxSpeed = (run ? RUN_SPEED : WALK_SPEED) * speedMultiplier;
 
     const targetX = (rightX * ax + forwardX * az) * maxSpeed;
     const targetZ = (rightZ * ax + forwardZ * az) * maxSpeed;

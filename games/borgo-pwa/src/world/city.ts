@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FIDENZA, type FidenzaBuilding } from '../data/fidenza';
 import { CollisionWorld, signedArea } from '../data/colliders';
-import { BELL_TOWER, OBELISK, SPAWN, STREET_LABELS } from '../data/town';
+import { OBELISK, SPAWN, STREET_LABELS } from '../data/town';
 import { TriBatch } from './batch';
 
 const WALLS = [0xf1e6d0, 0xf8f2e2, 0xe9cdb4, 0xdbc08d, 0xefe0c5, 0xe3c8ac];
@@ -15,7 +15,6 @@ const HISTORIC_WALLS = [0xe6bf7a, 0xe2a585, 0xcf8463, 0xecd496, 0xf1e4c8, 0xe7c2
 const SHUTTERS = [0x4f6b4a, 0x5d7356, 0x6b4a32, 0x7a6a52, 0x4c5f5a];
 const STONE = 0xcabda6;
 const STONE_DARK = 0xb7aa91;
-const looseSigns: THREE.Mesh[] = [];
 
 export interface CityRender {
   ground: THREE.Mesh;
@@ -26,12 +25,21 @@ export interface CityRender {
   lamps: Array<{ x: number; z: number }>;
 }
 
+const BLENDER_REPLACED_LANDMARKS = new Set([
+  'duomo',
+  'comunale',
+  'teatro',
+  'porta',
+  'stazione',
+  'granmadre',
+  'sanpietro'
+]);
+
 export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRender {
   const groundBatch = new TriBatch();
   const buildingChunks = new Map<string, TriBatch>();
   const detailBatch = new TriBatch();
   const signs: THREE.Mesh[] = [];
-  looseSigns.length = 0;
 
   const chunkFor = (x: number, z: number): TriBatch => {
     const key = `${Math.floor((x + 520) / 240)},${Math.floor((z + 440) / 240)}`;
@@ -50,39 +58,39 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
   addPiazzas(groundBatch);
 
   for (const building of FIDENZA.buildings) {
+    /* The 7 major historical landmarks are rendered with photo-accurate
+       Blender 5.3 PBR .glb models loaded by src/world/models.ts. */
+    if (building.landmark && BLENDER_REPLACED_LANDMARKS.has(building.landmark)) continue;
     const batch = chunkFor(building.x, building.z);
-    if (building.landmark === 'duomo') addDuomo(batch, building);
-    else if (building.landmark === 'porta') addPorta(batch, building);
-    else {
-      addGenericBuilding(batch, building, collision);
-      if (building.landmark === 'teatro') addTeatroFacade(batch, building);
-      if (building.landmark === 'comunale') addComunaleFacade(batch, building);
-      if (building.landmark === 'stazione') addStazioneCanopy(batch, building);
-      if (building.landmark === 'granmadre') addGranMadre(batch, building);
-      if (building.landmark === 'sanpaolo' || building.landmark === 'santantonio') {
-        addChurchTower(batch, building, building.landmark === 'sanpaolo' ? 0xd7c7ab : 0xd0bea2);
-      }
-      if (building.landmark === 'centro-commerciale') addCentroCommerciale(batch, building);
+    addGenericBuilding(batch, building, collision);
+    if (building.landmark === 'sanpaolo' || building.landmark === 'santantonio' || building.landmark === 'sacro-cuore') {
+      addChurchTower(batch, building, building.landmark === 'sanpaolo' ? 0xd7c7ab : 0xd0bea2);
     }
+    if (building.landmark === 'centro-commerciale') addCentroCommerciale(batch, building);
   }
 
-  addObelisk(detailBatch);
-  addCampanile(detailBatch);
   addMuseo(detailBatch);
-  addGranMadreDome(scene);
   addStreetSigns(scene, detailBatch);
 
   const ground = groundBatch.build(
-    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      roughness: 0.92,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    })
   );
   if (!ground) throw new Error('Unable to build the Fidenza ground');
   ground.receiveShadow = true;
   ground.castShadow = false;
   scene.add(ground);
 
-  const buildingMaterial = new THREE.MeshLambertMaterial({
+  const buildingMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true,
     flatShading: true,
+    roughness: 0.87,
+    metalness: 0.03,
     side: THREE.DoubleSide
   });
   const buildings: THREE.Mesh[] = [];
@@ -103,7 +111,6 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
   }
   if (buildings.length === 0) throw new Error('Unable to build the Fidenza meshes');
 
-  for (const sign of looseSigns) scene.add(sign);
   addLandmarkSigns(scene, signs);
 
   const lamps = generateLamps(collision);
@@ -276,12 +283,38 @@ function ribbon(batch: TriBatch, flat: number[], width: number, y: number, color
 }
 
 function addPiazzas(batch: TriBatch): void {
+  /* Historic porphyry/stone polygonal paving for Piazza Garibaldi South
+     (framing the 1884 Obelisk and Palazzo Comunale portico) and Piazza Verdi
+     (framing Teatro Magnani), plus Piazza Duomo & Piazza della Repubblica. */
+  const pavedPolys: Array<{ poly: number[]; color: number; accent?: number }> = [
+    {
+      /* Piazza Garibaldi South — between Via Cavour/Berenini and Palazzo Comunale. */
+      poly: [-32, 10, 4, 24, -4, 48, -36, 36],
+      color: 0xd1c19f,
+      accent: 0xb9a782
+    },
+    {
+      /* Piazza Giuseppe Verdi — forecourt of Teatro Girolamo Magnani. */
+      poly: [-75, 86, -54, 78, -22, 102, -32, 118, -68, 100],
+      color: 0xcfbe9c
+    },
+    {
+      /* Piazza della Repubblica — modern travertine/porphyry station forecourt. */
+      poly: [132, -124, 212, -96, 202, -74, 124, -102],
+      color: 0xcabaa0
+    }
+  ];
+  for (const item of pavedPolys) {
+    batch.polygonTop(item.poly, 0.036, item.color);
+  }
+  /* Subtle radiating stone band around the Garibaldi Obelisk base. */
+  batch.disc(OBELISK.x, 0.041, OBELISK.z, 7.6, 28, 0xc4b38e);
+  batch.disc(OBELISK.x, 0.043, OBELISK.z, 5.8, 28, 0xd8c8a8);
+
   const squares = [
-    { x: -296.7, z: -4.1, r: 27 },
-    { x: 14.6, z: -21, r: 31 },
-    { x: -18.6, z: 105.2, r: 20 },
-    { x: 44.2, z: 109.2, r: 18 },
-    { x: 195, z: -103.5, r: 24 },
+    { x: -299, z: -2, r: 22 },
+    { x: 14.6, z: -21, r: 24 },
+    { x: 44.2, z: 109.2, r: 16 },
     { x: -800, z: 260, r: 20 },
     { x: -700, z: 405, r: 17 },
     { x: -680, z: -215, r: 16 },
@@ -291,30 +324,9 @@ function addPiazzas(batch: TriBatch): void {
     { x: 261, z: 1205, r: 12 }
   ];
   for (const square of squares) {
-    batch.disc(square.x, 0.03, square.z, square.r + 1.6, 36, 0xb9a67f);
-    batch.disc(square.x, 0.035, square.z, square.r, 36, 0xd3c29e);
-    batch.disc(square.x, 0.038, square.z, square.r * 0.72, 30, 0xd9c9a6);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const b = a + 0.012;
-      const inner = square.r * 0.2;
-      const outer = square.r * 0.95;
-      batch.quadUp(
-        square.x + Math.cos(a) * inner,
-        0.042,
-        square.z + Math.sin(a) * inner,
-        square.x + Math.cos(b) * inner,
-        0.042,
-        square.z + Math.sin(b) * inner,
-        square.x + Math.cos(b) * outer,
-        0.042,
-        square.z + Math.sin(b) * outer,
-        square.x + Math.cos(a) * outer,
-        0.042,
-        square.z + Math.sin(a) * outer,
-        0xb8a47c
-      );
-    }
+    batch.disc(square.x, 0.03, square.z, square.r + 1.4, 32, 0xb9a67f);
+    batch.disc(square.x, 0.035, square.z, square.r, 32, 0xd3c29e);
+    batch.disc(square.x, 0.038, square.z, square.r * 0.72, 26, 0xd9c9a6);
   }
 }
 
@@ -502,12 +514,19 @@ function addWindowsAndDoor(
     batch.box(1.1, 2.2, 0.13, x, 1.1, z, DOOR, doorEdge.ry);
     batch.box(1.36, 2.38, 0.06, x - doorEdge.ox * 0.03, 1.19, z - doorEdge.oz * 0.03, TRIM, doorEdge.ry);
     batch.box(1.5, 0.1, 0.55, x + doorEdge.ox * 0.22, 0.05, z + doorEdge.oz * 0.22, STONE, doorEdge.ry);
+    /* Warm canvas shopfront awnings on historic-centre townhouses. */
+    if (isCentral(building) && doorEdge.length >= 6.5 && hashOf(building.id, 13) % 3 === 0) {
+      const awningColors = [0xa94d3b, 0x4f6d52, 0xb88642, 0x7d4c3e];
+      const awCol = awningColors[hashOf(building.id, 29) % awningColors.length];
+      batch.box(2.8, 0.14, 0.95, x + doorEdge.ox * 0.45, 2.65, z + doorEdge.oz * 0.45, awCol, doorEdge.ry);
+    }
   }
 
   // Measured DBTR heights reach 20-25 m on the apartment blocks: up to 8 window rows.
   const floors = Math.min(8, Math.max(1, Math.floor((building.h - 1.8) / 3)));
   const central = isCentral(building);
   const shutter = SHUTTERS[hashOf(building.id, 7) % SHUTTERS.length];
+  const hasBalcony = central && hashOf(building.id, 19) % 2 === 0;
 
   for (const edge of candidates.slice(0, 2)) {
     const count = Math.min(3, Math.max(1, Math.floor(edge.length / 3.4)));
@@ -521,11 +540,20 @@ function addWindowsAndDoor(
         batch.box(0.62, 0.98, 0.1, x, y, z, WINDOW, edge.ry);
         if (central) {
           batch.box(0.86, 0.07, 0.2, x + edge.ox * 0.02, y - 0.56, z + edge.oz * 0.02, TRIM, edge.ry);
+          batch.box(0.88, 0.08, 0.14, x + edge.ox * 0.02, y + 0.56, z + edge.oz * 0.02, TRIM, edge.ry);
           /* Open shutters on both sides of the window. */
           const ux = (edge.bx - edge.ax) / edge.length;
           const uz = (edge.bz - edge.az) / edge.length;
           for (const side of [-0.5, 0.5]) {
             batch.box(0.3, 1.02, 0.05, x + ux * side + edge.ox * 0.02, y, z + uz * side + edge.oz * 0.02, shutter, edge.ry);
+          }
+          /* Wrought-iron Juliet balcony on the piano nobile centre window. */
+          if (hasBalcony && floor === 1 && k === Math.floor(count / 2)) {
+            batch.box(1.35, 0.1, 0.55, x + edge.ox * 0.26, y - 0.62, z + edge.oz * 0.26, STONE, edge.ry);
+            batch.box(1.3, 0.06, 0.06, x + edge.ox * 0.5, y - 0.02, z + edge.oz * 0.5, 0x2f2d2a, edge.ry);
+            for (const rail of [-0.55, -0.2, 0.2, 0.55]) {
+              batch.box(0.04, 0.58, 0.04, x + ux * rail + edge.ox * 0.5, y - 0.31, z + uz * rail + edge.oz * 0.5, 0x2f2d2a, edge.ry);
+            }
           }
         }
       }
@@ -540,327 +568,11 @@ function addLandmarkDetails(
   const landmark = building.landmark;
   if (!landmark) return;
 
-  if (landmark === 'comunale') {
-    const towerX = building.x;
-    const towerZ = building.z;
-    batch.box(3.4, 9, 3.4, towerX, building.h + 4.5, towerZ, TRIM);
-    batch.box(3.8, 0.4, 3.8, towerX, building.h + 9, towerZ, STONE);
-    batch.box(2.1, 2.1, 0.12, towerX, building.h + 5.4, towerZ + 1.75, 0xece0c2);
-    batch.box(0.08, 1.1, 0.14, towerX, building.h + 5.7, towerZ + 1.83, 0x2b241c);
-    batch.box(0.55, 0.08, 0.14, towerX + 0.2, building.h + 5.4, towerZ + 1.83, 0x2b241c);
-    batch.box(0.1, 3.1, 0.1, towerX, building.h + 10.7, towerZ, 0x4a4035);
-    batch.tri(
-      towerX,
-      building.h + 11,
-      towerZ,
-      towerX + 1.5,
-      building.h + 10.7,
-      towerZ,
-      towerX,
-      building.h + 10.2,
-      towerZ,
-      0xc2603f
-    );
-  }
-
-  if (['sanpietro', 'oratorio', 'santamaria'].includes(landmark)) {
+  if (['oratorio', 'santamaria'].includes(landmark)) {
     const top = building.h + 2.4;
     batch.box(0.12, 1.5, 0.12, building.x, top, building.z, 0x4a4035);
     batch.box(0.1, 0.1, 0.9, building.x, top + 0.3, building.z, 0x4a4035);
   }
-}
-
-/* --------------------------------------------------------------- landmarks */
-
-function addDuomo(batch: TriBatch, building: FidenzaBuilding): void {
-  const box = boundsOf(building.poly);
-  const x = building.x;
-  const z = building.z;
-  const width = Math.min(48, box.maxX - box.minX - 3);
-  const depth = Math.min(25, box.maxZ - box.minZ - 3);
-  const wall = 0xefe3cf;
-  const trim = 0xf8f1e2;
-  const roof = 0xb15f42;
-
-  batch.box(width, 15, depth, x, 7.5, z, wall);
-  batch.box(width - 7, 4.2, depth + 3.5, x, 13.4, z, wall);
-  batch.box(width + 2.5, 0.45, depth + 2.5, x, 15.1, z, trim);
-
-  /* Gable roof along the long axis. */
-  const ridgeY = 19.2;
-  const eave = depth / 2 + 1.1;
-  batch.quadUp(
-    x - width / 2 - 1,
-    15.25,
-    z + eave,
-    x + width / 2 + 1,
-    15.25,
-    z + eave,
-    x + width / 2 + 1,
-    ridgeY,
-    z,
-    x - width / 2 - 1,
-    ridgeY,
-    z,
-    roof
-  );
-  batch.quadUp(
-    x - width / 2 - 1,
-    15.25,
-    z - eave,
-    x + width / 2 + 1,
-    15.25,
-    z - eave,
-    x + width / 2 + 1,
-    ridgeY,
-    z,
-    x - width / 2 - 1,
-    ridgeY,
-    z,
-    roof
-  );
-
-  /* West façade, facing Piazza Duomo. */
-  const facadeX = box.minX + 1.4;
-  const facadeZ = z;
-  const facadeW = depth + 2;
-  batch.box(1.2, 18, facadeW, facadeX, 9, facadeZ, trim);
-  for (const offset of [-facadeW * 0.34, -facadeW * 0.12, facadeW * 0.12, facadeW * 0.34]) {
-    batch.box(0.7, 13.4, 0.7, facadeX - 0.75, 7.2, facadeZ + offset, 0xe1d3bb);
-    batch.box(1.1, 0.45, 1.1, facadeX - 0.82, 13.5, facadeZ + offset, trim);
-  }
-  batch.box(3.0, 0.5, 0.8, facadeX - 0.8, 5.5, facadeZ, trim);
-  for (const side of [-1, 1]) {
-    batch.box(0.55, 5.4, 0.8, facadeX - 0.85, 2.7, facadeZ + side * 1.9, trim);
-    batch.box(1.9, 0.35, 0.9, facadeX - 0.85, 5.6, facadeZ + side * 1.05, STONE_DARK);
-  }
-  /* Portal: recessed dark door with the cream surround above. */
-  batch.box(0.12, 4.4, 2.8, facadeX - 0.73, 2.2, facadeZ, 0x4a3a28);
-  batch.box(0.2, 4.6, 0.35, facadeX - 0.82, 2.3, facadeZ - 1.5, trim);
-  batch.box(0.2, 4.6, 0.35, facadeX - 0.82, 2.3, facadeZ + 1.5, trim);
-  batch.box(0.2, 0.2, 3.4, facadeX - 0.82, 4.6, facadeZ, trim);
-  batch.box(1.4, 0.35, 4.2, facadeX - 0.8, 0.2, facadeZ, STONE);
-  batch.box(1.8, 0.18, 5.0, facadeX - 0.9, 0.08, facadeZ, STONE_DARK);
-
-  /* Rose window: lowered so it is visible from Piazza Duomo at eye level. */
-  circleFacingX(batch, facadeX - 0.72, 6.8, facadeZ, 1.8, 18, trim);
-  circleFacingX(batch, facadeX - 0.76, 6.8, facadeZ, 1.35, 18, 0x243033);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    batch.box(
-      0.12,
-      0.12,
-      0.35,
-      facadeX - 0.8,
-      6.8 + Math.sin(a) * 0.72,
-      facadeZ + Math.cos(a) * 0.72,
-      trim,
-      0
-    );
-  }
-
-  /* Facade side windows and a small pediment over the portal. */
-  for (const side of [-1, 1]) {
-    for (const zOffset of [7.2, 9.8]) {
-      for (const y of [2.2, 5.2]) {
-        batch.box(0.12, 1.15, 0.72, facadeX - 0.67, y, facadeZ + side * zOffset, 0x2b3234);
-        batch.box(0.06, 1.35, 0.95, facadeX - 0.66, y, facadeZ + side * zOffset, trim);
-      }
-    }
-  }
-  /* A small stone balcony above the portal. */
-  batch.box(0.5, 0.24, 3.4, facadeX - 0.2, 5.2, facadeZ, STONE_DARK);
-
-  batch.box(0.12, 2.5, 0.18, facadeX - 0.82, 6.8, facadeZ, trim);
-  batch.box(0.12, 0.18, 2.5, facadeX - 0.82, 6.8, facadeZ, trim);
-  batch.box(0.5, 0.5, 0.5, facadeX - 0.8, 9.2, facadeZ, trim);
-  batch.box(0.35, 0.22, facadeW, facadeX - 0.82, 4.7, facadeZ, trim);
-  batch.box(0.35, 0.22, facadeW, facadeX - 0.82, 8.0, facadeZ, trim);
-  for (const side of [-1, 1]) {
-    batch.box(0.2, 3.1, 1.35, facadeX - 0.78, 1.55, facadeZ + side * 5.4, 0x3f3428);
-    batch.box(0.45, 0.3, 1.65, facadeX - 0.8, 3.2, facadeZ + side * 5.4, trim);
-  }
-
-  /* Gable triangle above the façade and a cross. */
-  batch.tri(
-    facadeX - 0.65,
-    18,
-    facadeZ - facadeW / 2,
-    facadeX - 0.65,
-    18,
-    facadeZ + facadeW / 2,
-    facadeX - 0.65,
-    21,
-    facadeZ,
-    trim
-  );
-  batch.box(0.18, 2.1, 0.18, x, ridgeY + 1, z, 0x4a4035);
-  batch.box(0.12, 0.12, 1.0, x, ridgeY + 1.3, z, 0x4a4035);
-
-  /* Side chapels. */
-  batch.box(width * 0.72, 10, 3, x, 5, z + depth / 2 + 1.5, wall);
-  batch.box(width * 0.72, 10, 3, x, 5, z - depth / 2 - 1.5, wall);
-  batch.box(width * 0.76, 0.3, 3.4, x, 10.1, z + depth / 2 + 1.5, roof);
-  batch.box(width * 0.76, 0.3, 3.4, x, 10.1, z - depth / 2 - 1.5, roof);
-}
-
-function addPorta(batch: TriBatch, building: FidenzaBuilding): void {
-  const box = boundsOf(building.poly);
-  const x = building.x;
-  const z = building.z;
-  const span = Math.max(4, box.maxZ - box.minZ);
-  const width = Math.max(3, box.maxX - box.minX);
-  const tower = 3.2;
-  batch.box(tower, 8.2, tower, x, 4.1, z - span / 2, STONE);
-  batch.box(tower, 8.2, tower, x, 4.1, z + span / 2, STONE);
-  batch.box(width + 1.2, 2.1, span + 1.2, x, 7.1, z, STONE);
-  batch.box(width + 1.6, 0.35, span + 1.6, x, 8.25, z, STONE_DARK);
-  for (let i = 0; i < 4; i++) {
-    batch.box(0.6, 0.8, 0.8, x - width / 2 + 0.6 + i * (width - 1.2) / 3, 8.75, z - span / 2, STONE);
-    batch.box(0.6, 0.8, 0.8, x - width / 2 + 0.6 + i * (width - 1.2) / 3, 8.75, z + span / 2, STONE);
-  }
-  batch.box(3, 4.4, 0.5, x, 2.2, z + span / 2 + 0.3, 0x40362a);
-}
-
-
-function addTeatroFacade(batch: TriBatch, building: FidenzaBuilding): void {
-  const box = boundsOf(building.poly);
-  const z = building.z;
-  const x = box.maxX + 0.15;
-  const width = Math.min(36, box.maxZ - box.minZ - 2);
-  const height = 8.2;
-  batch.box(0.8, height, width, x + 0.2, height / 2, z, TRIM);
-  batch.box(2.4, 0.45, width + 1, x + 1.2, 0.28, z, STONE);
-  for (let i = 0; i < 6; i++) {
-    const zz = z - width / 2 + 2 + (i / 5) * (width - 4);
-    batch.box(0.5, 6.8, 0.5, x + 1.35, 3.4, zz, TRIM);
-    batch.box(0.75, 0.28, 0.75, x + 1.35, 6.9, zz, STONE_DARK);
-    batch.box(0.75, 0.28, 0.75, x + 1.35, 0.4, zz, STONE_DARK);
-  }
-  batch.box(2.8, 0.6, width, x + 1.4, 7.2, z, TRIM);
-  batch.box(3.2, 0.3, width + 0.8, x + 1.5, 7.6, z, STONE);
-  batch.tri(x + 1.5, 7.75, z - width / 2, x + 1.5, 7.75, z + width / 2, x + 1.5, 10.4, z, TRIM);
-  for (const dz of [-width * 0.28, 0, width * 0.28]) {
-    batch.box(0.18, 3.2, 1.5, x + 0.85, 1.6, z + dz, 0x3f3428);
-    batch.box(0.25, 0.35, 1.85, x + 0.85, 3.3, z + dz, trimForStone());
-  }
-  const sign = makeSign('TEATRO MAGNANI', 3.6, 0.55, x + 2.3, 5.6, z, Math.PI / 2);
-  // The caller receives signs only from buildCity; this mesh is added directly.
-  addLooseSign(sign);
-}
-
-function addComunaleFacade(batch: TriBatch, building: FidenzaBuilding): void {
-  const box = boundsOf(building.poly);
-  const x = building.x;
-  const z = box.maxZ + 0.15;
-  const width = Math.min(22, box.maxX - box.minX - 1);
-  batch.box(width, 7.2, 0.8, x, 3.6, z + 0.2, TRIM);
-  for (let i = 0; i < 4; i++) {
-    const xx = x - width / 2 + 2.5 + (i / 3) * (width - 5);
-    batch.box(0.55, 5.8, 0.55, xx, 2.9, z + 1.3, TRIM);
-    batch.box(0.8, 0.3, 0.8, xx, 5.9, z + 1.3, STONE_DARK);
-  }
-  batch.box(width, 0.55, 2.2, x, 6.0, z + 1.3, TRIM);
-  batch.box(width + 1, 0.25, 2.8, x, 6.3, z + 1.4, STONE);
-  batch.tri(x - width / 2, 6.45, z + 1.4, x + width / 2, 6.45, z + 1.4, x, 8.2, z + 1.4, TRIM);
-  batch.box(3.6, 3.4, 0.18, x, 1.7, z + 0.65, 0x3f3428);
-  batch.box(4.1, 0.35, 0.3, x, 3.5, z + 0.65, STONE_DARK);
-  circleFacingZ(batch, x, 7.6, z + 1.7, 1.25, 18, 0xf0e6cc);
-  circleFacingZ(batch, x, 7.6, z + 1.75, 1.05, 18, 0x2b241c);
-  batch.box(0.1, 0.9, 0.12, x, 7.8, z + 1.85, 0x2b241c);
-  batch.box(0.65, 0.1, 0.12, x + 0.2, 7.6, z + 1.85, 0x2b241c);
-  addLooseSign(makeSign('PALAZZO COMUNALE', 3.6, 0.55, x, 5.2, z + 2.6, 0));
-}
-
-function addStazioneCanopy(batch: TriBatch, building: FidenzaBuilding): void {
-  const box = boundsOf(building.poly);
-  const x = box.minX - 0.2;
-  const z = building.z;
-  const width = Math.min(34, box.maxZ - box.minZ - 2);
-  batch.box(2.6, 0.25, width + 2, x - 1.2, 3.8, z, TRIM);
-  for (let i = 0; i < 7; i++) {
-    const zz = z - width / 2 + 1 + (i / 6) * (width - 2);
-    batch.box(0.32, 3.8, 0.32, x - 1.7, 1.9, zz, STONE_DARK);
-  }
-  for (const dz of [-width * 0.28, 0, width * 0.28]) {
-    batch.box(0.2, 2.9, 1.6, x - 0.1, 1.45, z + dz, 0x3f3428);
-  }
-  addLooseSign(makeSign('STAZIONE DI FIDENZA', 4.2, 0.55, x - 2.2, 4.5, z, -Math.PI / 2));
-}
-
-function trimForStone(): number {
-  return 0xe1d3bb;
-}
-
-function circleFacingZ(
-  batch: TriBatch,
-  x: number,
-  y: number,
-  z: number,
-  radius: number,
-  segments: number,
-  color: number
-): void {
-  for (let i = 0; i < segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    const b = ((i + 1) / segments) * Math.PI * 2;
-    batch.tri(
-      x,
-      y,
-      z,
-      x + Math.cos(a) * radius,
-      y + Math.sin(a) * radius,
-      z,
-      x + Math.cos(b) * radius,
-      y + Math.sin(b) * radius,
-      z,
-      color
-    );
-  }
-}
-
-function addLooseSign(sign: THREE.Mesh): void {
-  looseSigns.push(sign);
-}
-
-function addObelisk(batch: TriBatch): void {
-  const { x, z } = OBELISK;
-  batch.box(3.2, 0.45, 3.2, x, 0.23, z, STONE_DARK);
-  batch.box(2.3, 0.45, 2.3, x, 0.68, z, STONE);
-  const bottom = 0.9;
-  const top = 11.5;
-  const b = 0.9;
-  const t = 0.38;
-  batch.quadUp(x - b, bottom, z - b, x + b, bottom, z - b, x + t, top, z - t, x - t, top, z - t, 0xd8cbb3);
-  batch.quadUp(x + b, bottom, z - b, x + b, bottom, z + b, x + t, top, z + t, x + t, top, z - t, 0xd8cbb3);
-  batch.quadUp(x + b, bottom, z + b, x - b, bottom, z + b, x - t, top, z + t, x + t, top, z + t, 0xd8cbb3);
-  batch.quadUp(x - b, bottom, z + b, x - b, bottom, z - b, x - t, top, z - t, x - t, top, z + t, 0xd8cbb3);
-  batch.tri(x - t, top, z - t, x + t, top, z - t, x, top + 1.2, z, 0xc9b998);
-  batch.tri(x + t, top, z - t, x + t, top, z + t, x, top + 1.2, z, 0xc9b998);
-  batch.tri(x + t, top, z + t, x - t, top, z + t, x, top + 1.2, z, 0xc9b998);
-  batch.tri(x - t, top, z + t, x - t, top, z - t, x, top + 1.2, z, 0xc9b998);
-}
-
-function addCampanile(batch: TriBatch): void {
-  const { x, z, h } = BELL_TOWER;
-  batch.box(5.2, 0.5, 5.2, x, 0.25, z, STONE_DARK);
-  batch.box(4, h, 4, x, h / 2, z, STONE);
-  batch.box(4.3, 0.3, 4.3, x, h - 1.2, z, TRIM);
-  batch.box(3.4, 0.35, 3.4, x, h, z, TRIM);
-  for (const [dx, dz] of [
-    [0, 1.98],
-    [0, -1.98],
-    [1.98, 0],
-    [-1.98, 0]
-  ] as const) {
-    batch.box(dx === 0 ? 1.5 : 0.16, 2.3, dz === 0 ? 1.5 : 0.16, x + dx, h - 2.6, z + dz, 0x202b2c);
-  }
-  batch.tri(x - 2.6, h + 0.3, z - 2.6, x + 2.6, h + 0.3, z - 2.6, x, h + 3.3, z, 0x6f7784);
-  batch.tri(x + 2.6, h + 0.3, z - 2.6, x + 2.6, h + 0.3, z + 2.6, x, h + 3.3, z, 0x6f7784);
-  batch.tri(x + 2.6, h + 0.3, z + 2.6, x - 2.6, h + 0.3, z + 2.6, x, h + 3.3, z, 0x6f7784);
-  batch.tri(x - 2.6, h + 0.3, z + 2.6, x - 2.6, h + 0.3, z - 2.6, x, h + 3.3, z, 0x6f7784);
-  batch.box(0.12, 1.8, 0.12, x, h + 4.2, z, 0x4a4035);
-  batch.box(0.1, 0.1, 0.9, x, h + 4.55, z, 0x4a4035);
 }
 
 /* -------------------------------------------------------------------- signs */
@@ -876,15 +588,18 @@ function addStreetSigns(scene: THREE.Scene, batch: TriBatch): void {
 
 function addLandmarkSigns(scene: THREE.Scene, signs: THREE.Mesh[]): void {
   const entries = [
-    { text: 'DUOMO', x: -293.25, y: 3.5, z: 8.5, ry: -Math.PI / 2, w: 2.4 },
-    { text: 'TEATRO MAGNANI', x: -93, y: 4.2, z: 40, ry: 0, w: 3.4 },
-    { text: 'PALAZZO COMUNALE', x: 20, y: 4.2, z: -56, ry: 0, w: 3.8 },
-    { text: 'PORTA SAN DONNINO', x: -305, y: 4.6, z: -39, ry: 0, w: 3.8 },
-    { text: 'STAZIONE', x: 175, y: 4.4, z: -99, ry: 0, w: 3.2 },
-    { text: 'SAN PIETRO', x: -267, y: 3.7, z: 174, ry: 0, w: 3.2 },
-    { text: 'PIAZZA GARIBALDI', x: 14.6, y: 3.1, z: -6, ry: 0, w: 3.8 },
-    { text: 'GRAN MADRE', x: 410, y: 5.4, z: 138, ry: 0, w: 3.0 },
+    { text: 'DUOMO DI SAN DONNINO', x: -294.2, y: 3.9, z: 9.2, ry: -Math.PI / 2, w: 3.8 },
+    { text: 'TEATRO MAGNANI', x: -72.2, y: 4.5, z: 86.2, ry: 0.98, w: 3.8 },
+    { text: 'PALAZZO COMUNALE', x: -19.2, y: 4.6, z: 44.8, ry: 2.76, w: 4.0 },
+    { text: 'PORTA SAN DONNINO', x: -305.2, y: 4.8, z: -42.5, ry: -0.35, w: 3.8 },
+    { text: 'STAZIONE DI FIDENZA', x: 172.5, y: 4.9, z: -116.5, ry: -0.35, w: 4.2 },
+    { text: 'CHIESA DI SAN PIETRO', x: -256.8, y: 4.0, z: 189.2, ry: 2.42, w: 3.8 },
+    { text: 'PIAZZA GARIBALDI', x: -13.4, y: 3.1, z: 22.0, ry: 0, w: 3.8 },
+    { text: 'SANTUARIO GRAN MADRE', x: 420.6, y: 5.2, z: 121.6, ry: 2.8, w: 4.2 },
     { text: 'MUSEO MUSINI', x: 379.6, y: 6.2, z: 190.5, ry: 0, w: 3.4 },
+    { text: 'CAFFÈ NUOVO', x: -34.2, y: 3.7, z: 26.1, ry: 1.16, w: 3.2 },
+    { text: 'PASTICCERIA MADELEINE', x: 139.8, y: 3.7, z: 71.7, ry: -0.43, w: 4.4 },
+    { text: 'BAR CAVOUR', x: -96.2, y: 3.7, z: -25.1, ry: -0.35, w: 3.0 },
     { text: 'SAN LAZZARO', x: 560, y: 4.0, z: 148, ry: 0, w: 3.2 },
     { text: 'PARCO VITTORIO VENETO', x: -234, y: 3.0, z: 600, ry: 0, w: 4.4 },
     { text: 'PARCO DELLA PACE', x: 278, y: 3.0, z: 784, ry: 0, w: 4.0 },
@@ -914,8 +629,8 @@ function addLandmarkSigns(scene: THREE.Scene, signs: THREE.Mesh[]): void {
     { text: 'SAN MICHELE', x: 359, y: 3.8, z: 135, ry: 0, w: 3.4 },
     { text: 'PARCO DE GASPERI', x: 30, y: 3.0, z: 860, ry: 0, w: 4.4 },
     { text: 'PARCOBALENO', x: -451, y: 3.0, z: 930, ry: 0, w: 3.6 },
-    { text: 'TAVERNA DEL PELLEGRINO', x: 76.6, y: 3.1, z: 104, ry: -Math.PI / 2, w: 4.8 },
-    { text: 'BAR DIANA', x: 37.4, y: 3.0, z: 177, ry: Math.PI / 2, w: 3.0 }
+    { text: 'TAVERNA DEL PELLEGRINO', x: 76.6, y: 3.7, z: 104, ry: -Math.PI / 2, w: 4.8 },
+    { text: 'BAR DIANA', x: 37.4, y: 3.7, z: 177, ry: Math.PI / 2, w: 3.0 }
   ];
   for (const entry of entries) {
     const sign = makeSign(entry.text, entry.w, 0.6, entry.x, entry.y, entry.z, entry.ry);
@@ -963,56 +678,6 @@ function makeSign(
   mesh.position.set(x, y, z);
   mesh.rotation.y = ry;
   return mesh;
-}
-
-function addGranMadre(batch: TriBatch, building: FidenzaBuilding): void {
-  const box = boundsOf(building.poly);
-  const west = box.minX;
-  const z = building.z;
-  batch.box(0.35, 4.4, 0.35, west - 2.4, 2.2, z - 4, STONE);
-  batch.box(0.35, 4.4, 0.35, west - 2.4, 2.2, z, STONE);
-  batch.box(0.35, 4.4, 0.35, west - 2.4, 2.2, z + 4, STONE);
-  batch.box(0.5, 0.35, 9, west - 2.4, 4.55, z, STONE_DARK);
-  batch.box(0.5, 0.35, 9, west - 2.4, 0.25, z, STONE_DARK);
-  batch.box(1.2, 0.18, 5.2, west - 3, 0.12, z, STONE_DARK);
-  batch.tri(west - 2.8, 4.72, z - 4.8, west - 2.8, 4.72, z + 4.8, west - 2.8, 6.2, z, STONE);
-}
-
-function addGranMadreDome(scene: THREE.Scene): void {
-  const building = FIDENZA.buildings.find((item) => item.landmark === 'granmadre');
-  if (!building) return;
-  const group = new THREE.Group();
-  group.position.set(building.x, building.h + 0.8, building.z);
-  const stone = new THREE.MeshLambertMaterial({ color: 0xd7c7ab, flatShading: true });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x9a8a73, flatShading: true });
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 2.1, 12), stone);
-  drum.position.y = 1.05;
-  group.add(drum);
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(3.75, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: 0x8d9a93, flatShading: true, side: THREE.DoubleSide })
-  );
-  dome.position.y = 2.1;
-  group.add(dome);
-  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 1.4, 8), stone);
-  lantern.position.y = 5.6;
-  group.add(lantern);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.0, 8), dark);
-  cap.position.y = 6.8;
-  group.add(cap);
-  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.08), dark);
-  crossV.position.y = 7.8;
-  group.add(crossV);
-  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.08), dark);
-  crossH.position.y = 7.92;
-  group.add(crossH);
-  group.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
-    }
-  });
-  scene.add(group);
 }
 
 function addChurchTower(batch: TriBatch, building: FidenzaBuilding, stone: number): void {
@@ -1218,32 +883,5 @@ function centroid(pts: number[]): { x: number; z: number } {
     z += pts[i * 2 + 1];
   }
   return { x: x / count, z: z / count };
-}
-
-function circleFacingX(
-  batch: TriBatch,
-  x: number,
-  y: number,
-  z: number,
-  radius: number,
-  segments: number,
-  color: number
-): void {
-  for (let i = 0; i < segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    const b = ((i + 1) / segments) * Math.PI * 2;
-    batch.tri(
-      x,
-      y,
-      z,
-      x,
-      y + Math.sin(a) * radius,
-      z + Math.cos(a) * radius,
-      x,
-      y + Math.sin(b) * radius,
-      z + Math.cos(b) * radius,
-      color
-    );
-  }
 }
 

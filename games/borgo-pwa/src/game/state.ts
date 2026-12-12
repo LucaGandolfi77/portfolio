@@ -1,4 +1,5 @@
 import { DISCOVERIES, FLOWERS, LETTERS, SPAWN, TILES, VEHICLES, WORLD } from '../data/town';
+import { INTERIOR_ACTIVITIES, INTERIORS } from '../data/interiors';
 import { FESTIVAL_POSTCARDS } from '../data/festival';
 import {
   createFestivalState,
@@ -45,6 +46,12 @@ export interface GameState {
   festival: FestivalState;
   /** Interior room the player is currently in, if any. */
   interior: string | null;
+  /** Bar drinks & Emilian tastings sampled inside Fidenza's bars/taverns. */
+  tastings: string[];
+  /** Monument & cultural activities performed inside buildings. */
+  activities: string[];
+  /** Best recorded "Giro del Centro" circuit time in seconds, if completed. */
+  bestLapSec: number | null;
   flags: {
     dusk: boolean;
     finaleSeen: boolean;
@@ -65,6 +72,13 @@ const FLOWER_IDS = new Set(FLOWERS.map((item) => item.id));
 const TILE_IDS = new Set(TILES.map((item) => item.id));
 const DISCOVERY_IDS = new Set(DISCOVERIES.map((item) => item.id));
 const POSTCARD_IDS = new Set(FESTIVAL_POSTCARDS.map((item) => item.id));
+const INTERIOR_IDS = new Set<string>(INTERIORS.map((item) => item.id));
+const TASTING_IDS = new Set(
+  INTERIOR_ACTIVITIES.filter((item) => item.kind === 'tasting').map((item) => item.id)
+);
+const ACTIVITY_IDS = new Set(
+  INTERIOR_ACTIVITIES.filter((item) => item.kind !== 'tasting').map((item) => item.id)
+);
 const PHASES: QuestPhase[] = ['locked', 'available', 'active', 'objective', 'done'];
 
 export function createInitialState(now = Date.now()): GameState {
@@ -100,6 +114,9 @@ export function createInitialState(now = Date.now()): GameState {
     postcards: [],
     festival: createFestivalState(false),
     interior: null,
+    tastings: [],
+    activities: [],
+    bestLapSec: null,
     flags: { dusk: false, finaleSeen: false },
     settings: { ...DEFAULT_SETTINGS },
     elapsed: 0,
@@ -119,6 +136,9 @@ export function cloneState(state: GameState): GameState {
     vehicles: state.vehicles.map((vehicle) => ({ ...vehicle })),
     postcards: [...state.postcards],
     interior: state.interior,
+    tastings: [...state.tastings],
+    activities: [...state.activities],
+    bestLapSec: state.bestLapSec,
     festival: {
       ...state.festival,
       lanterns: [...state.festival.lanterns],
@@ -210,6 +230,25 @@ export function discover(state: GameState, id: string): boolean {
   return true;
 }
 
+export function recordTasting(state: GameState, id: string): boolean {
+  if (!TASTING_IDS.has(id) || state.tastings.includes(id)) return false;
+  state.tastings.push(id);
+  return true;
+}
+
+export function recordActivity(state: GameState, id: string): boolean {
+  if (!ACTIVITY_IDS.has(id) || state.activities.includes(id)) return false;
+  state.activities.push(id);
+  return true;
+}
+
+export function recordBestLap(state: GameState, seconds: number): boolean {
+  if (!Number.isFinite(seconds) || seconds <= 0) return false;
+  if (state.bestLapSec !== null && seconds >= state.bestLapSec) return false;
+  state.bestLapSec = Math.round(seconds * 10) / 10;
+  return true;
+}
+
 export function acceptBell(state: GameState): boolean {
   if (state.quests.bell !== 'available') return false;
   state.quests.bell = 'active';
@@ -228,7 +267,8 @@ export function ringBell(state: GameState): boolean {
 export function hospitality(state: GameState): number {
   const errands = QUEST_ORDER.filter((id) => state.quests[id] === 'done').length * 2;
   const festival = state.festival.phase === 'done' ? 4 : 0;
-  return errands + state.tiles.length + festival;
+  const tastings = state.tastings.length;
+  return errands + state.tiles.length + festival + tastings;
 }
 
 export function rankIndex(state: GameState): number {
@@ -328,7 +368,14 @@ export function sanitizeState(raw: unknown, now = Date.now()): GameState | null 
     state.settings.reducedMotion = settings.reducedMotion === true;
   }
 
-  state.interior = typeof data.interior === 'string' ? data.interior : null;
+  state.interior =
+    typeof data.interior === 'string' && INTERIOR_IDS.has(data.interior) ? data.interior : null;
+  state.tastings = version === 4 ? uniqueKnown(data.tastings, TASTING_IDS) : [];
+  state.activities = version === 4 ? uniqueKnown(data.activities, ACTIVITY_IDS) : [];
+  state.bestLapSec =
+    version === 4 && typeof data.bestLapSec === 'number' && Number.isFinite(data.bestLapSec) && data.bestLapSec > 0
+      ? Math.round(data.bestLapSec * 10) / 10
+      : null;
   state.elapsed = Math.max(0, numberOr(data.elapsed, 0));
   state.savedAt = numberOr(data.savedAt, now);
 

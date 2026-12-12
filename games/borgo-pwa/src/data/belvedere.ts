@@ -14,11 +14,11 @@ export const BELVEDERE_SPOTS: BelvedereSpot[] = [
       it: 'Piazza Garibaldi, l’obelisco, il Palazzo Comunale e i tetti del centro.',
       en: 'Piazza Garibaldi, the obelisk, the Town Hall and the rooftops of the centre.'
     },
-    x: 14,
-    z: -40,
+    x: -6,
+    z: 10,
     radius: 5,
-    view: { yaw: Math.PI, pitch: 0.12 },
-    marker: { x: 16, z: -38 }
+    view: { yaw: 2.82, pitch: 0.12 },
+    marker: { x: -4, z: 8.5 }
   },
   {
     id: 'belvedere-stirone',

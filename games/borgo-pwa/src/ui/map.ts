@@ -1,5 +1,6 @@
 import { FIDENZA } from '../data/fidenza';
 import { DISCOVERIES, NPCS, STREET_LABELS, TILES, WORLD } from '../data/town';
+import { INTERIORS } from '../data/interiors';
 import { FESTIVAL_NPC_POSITIONS, FESTIVAL_STAGE, FESTIVAL_STARTER } from '../data/festival';
 import { FRANCIGENA_ROUTE, FRANCIGENA_STAGES } from '../data/francigena';
 import { PHOTO_SPOTS } from '../data/photo';
@@ -102,6 +103,7 @@ export function drawFullMap(
   drawTown(ctx, view, state, true, waypoint);
 
   drawFrancigena(ctx, view, state);
+  drawInteriorDoors(ctx, view, true);
   drawPhotoSpots(ctx, view);
   drawBelvedereSpots(ctx, view);
   drawPlaceLabels(ctx, view, lang, detail, player);
@@ -315,6 +317,9 @@ function drawTown(
     ctx.restore();
   }
 
+  /* Enterable bars and historic buildings on minimap too. */
+  if (!full) drawInteriorDoors(ctx, view, false);
+
   if (state.festival.phase === 'ready' || state.festival.phase === 'active') {
     const point = state.festival.phase === 'ready'
       ? FESTIVAL_STARTER
@@ -464,6 +469,76 @@ function drawFrancigena(
     ctx.fillText(String(index + 1), x, y + 0.5);
   });
   ctx.restore();
+}
+
+function drawInteriorDoors(ctx: CanvasRenderingContext2D, view: View, full: boolean): void {
+  for (const interior of INTERIORS) {
+    const { x: ix, z: iz } = interior.exterior;
+    if (ix < view.minX - 6 || ix > view.maxX + 6 || iz < view.minZ - 6 || iz > view.maxZ + 6) continue;
+    const px = view.ox + ix * view.scale;
+    const py = view.oy + iz * view.scale;
+    const r = full ? (interior.isBar ? 4.8 : 4.2) : 3.1;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = interior.isBar ? '#c86428' : '#b88635';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = full ? 1.2 : 0.9;
+    ctx.stroke();
+  }
+}
+
+export interface FastTravelTarget {
+  name: string;
+  x: number;
+  z: number;
+}
+
+/**
+ * Resolves a click on the full map canvas to the closest enterable landmark/bar
+ * or discovered place within 28 canvas pixels, enabling one-click fast travel.
+ */
+export function resolveFastTravelClick(
+  canvas: HTMLCanvasElement,
+  clientX: number,
+  clientY: number,
+  state: GameState,
+  player: MapPoint,
+  lang: Language,
+  detail: boolean
+): FastTravelTarget | null {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  const cx = ((clientX - rect.left) / rect.width) * canvas.width;
+  const cy = ((clientY - rect.top) / rect.height) * canvas.height;
+  const view = detail ? detailView(canvas.width, 34, player) : fullView(canvas.width, 34);
+
+  let best: FastTravelTarget | null = null;
+  let bestDist = 28;
+
+  for (const interior of INTERIORS) {
+    const px = view.ox + interior.exterior.x * view.scale;
+    const py = view.oy + interior.exterior.z * view.scale;
+    const dist = Math.hypot(px - cx, py - cy);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = { name: pick(interior.name, lang), x: interior.exterior.x, z: interior.exterior.z };
+    }
+  }
+
+  for (const place of DISCOVERIES) {
+    if (place.interior) continue;
+    if (!state.discovered.includes(place.id)) continue;
+    const px = view.ox + place.x * view.scale;
+    const py = view.oy + place.z * view.scale;
+    const dist = Math.hypot(px - cx, py - cy);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = { name: pick(place.name, lang), x: place.x, z: place.z };
+    }
+  }
+
+  return best;
 }
 
 function drawPhotoSpots(ctx: CanvasRenderingContext2D, view: View): void {

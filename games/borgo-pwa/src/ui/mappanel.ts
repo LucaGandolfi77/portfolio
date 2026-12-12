@@ -1,6 +1,7 @@
-import type { Language } from '../data/types';
+import type { Language, Localized } from '../data/types';
+import { pick } from '../data/strings';
 import type { GameState } from '../game/state';
-import { drawFullMap } from './map';
+import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -8,9 +9,23 @@ function byId<T extends HTMLElement>(id: string): T {
   return element as T;
 }
 
+const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
+  { label: { it: 'Duomo', en: 'Cathedral' }, x: -295.5, z: 2.0 },
+  { label: { it: 'Porta San Donnino', en: 'Porta San Donnino' }, x: -305.2, z: -38.0 },
+  { label: { it: 'Piazza Garibaldi', en: 'Piazza Garibaldi' }, x: -13.4, z: 22.0 },
+  { label: { it: 'Palazzo Comunale', en: 'Town Hall' }, x: -18.7, z: 43.8 },
+  { label: { it: 'Teatro Magnani', en: 'Teatro Magnani' }, x: -71.8, z: 86.6 },
+  { label: { it: 'Caffè Nuovo', en: 'Caffè Nuovo' }, x: -32.8, z: 26.8 },
+  { label: { it: 'Bar Cavour', en: 'Bar Cavour' }, x: -96.5, z: -24.1 },
+  { label: { it: 'Madeleine', en: 'Madeleine' }, x: 139.5, z: 72.7 },
+  { label: { it: 'Stazione', en: 'Station' }, x: 172.1, z: -116.2 },
+  { label: { it: 'Gran Madre', en: 'Gran Madre' }, x: 420.0, z: 120.2 }
+];
+
 export class MapPanel {
   private root = byId<HTMLDivElement>('map-panel');
   private canvas = byId<HTMLCanvasElement>('map-canvas');
+  private chips = byId<HTMLDivElement>('map-fast-travel');
   private open = false;
   private detail = false;
   private last: {
@@ -21,9 +36,28 @@ export class MapPanel {
     waypoint: { x: number; z: number } | null;
   } | null = null;
 
-  constructor(private onClose: () => void) {
+  constructor(
+    private onClose: () => void,
+    private onFastTravel?: (target: FastTravelTarget) => void
+  ) {
     byId<HTMLButtonElement>('map-close').addEventListener('click', () => this.close());
     byId<HTMLButtonElement>('map-zoom').addEventListener('click', () => this.toggleZoom());
+    this.canvas.addEventListener('click', (event) => {
+      if (!this.open || !this.last || !this.onFastTravel) return;
+      const target = resolveFastTravelClick(
+        this.canvas,
+        event.clientX,
+        event.clientY,
+        this.last.state,
+        this.last.player,
+        this.last.lang,
+        this.detail
+      );
+      if (target) {
+        this.close();
+        this.onFastTravel(target);
+      }
+    });
   }
 
   get isOpen(): boolean {
@@ -41,6 +75,7 @@ export class MapPanel {
     this.detail = false;
     this.root.hidden = false;
     this.last = { state, player, heading, lang, waypoint };
+    this.renderChips(lang);
     this.draw();
   }
 
@@ -48,7 +83,24 @@ export class MapPanel {
     if (!this.open || !this.last) return;
     this.last.lang = lang;
     if (waypoint !== undefined) this.last.waypoint = waypoint;
+    this.renderChips(lang);
     this.draw();
+  }
+
+  private renderChips(lang: Language): void {
+    this.chips.textContent = '';
+    for (const stop of QUICK_STOPS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ft-chip';
+      btn.textContent = pick(stop.label, lang);
+      btn.addEventListener('click', () => {
+        if (!this.onFastTravel) return;
+        this.close();
+        this.onFastTravel({ name: pick(stop.label, lang), x: stop.x, z: stop.z });
+      });
+      this.chips.appendChild(btn);
+    }
   }
 
   private toggleZoom(): void {

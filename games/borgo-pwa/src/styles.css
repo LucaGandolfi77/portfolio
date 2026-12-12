@@ -2093,3 +2093,89 @@ output {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+
+/* ------------------------------------------- Blender & gameplay enhancements */
+
+.interior-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #1a1510;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.interior-fade.is-active {
+  opacity: 1;
+}
+
+.boost-status,
+.race-status {
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: rgba(246, 236, 214, 0.9);
+  border: 1px solid rgba(58, 47, 35, 0.34);
+  box-shadow: 0 6px 18px rgba(32, 20, 8, 0.16);
+  backdrop-filter: blur(6px);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #4b311c;
+}
+
+.race-status {
+  background: rgba(217, 164, 65, 0.94);
+  color: #24190d;
+  border-color: rgba(58, 47, 35, 0.48);
+}
+
+.objective-distance {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--rust);
+  opacity: 0.92;
+}
+
+.dot-interior {
+  background: #c86428;
+  border: 1px solid #3a2f23;
+}
+
+.map-ft-hint {
+  margin: 6px 0 4px;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.map-fast-travel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+
+.ft-chip {
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(58, 47, 35, 0.32);
+  background: rgba(245, 236, 217, 0.82);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.ft-chip:hover {
+  background: #fff9ec;
+  border-color: var(--rust);
+  transform: translateY(-1px);
+}
+
+#map-canvas {
+  cursor: pointer;
+}

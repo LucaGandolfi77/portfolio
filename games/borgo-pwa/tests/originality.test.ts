@@ -58,8 +58,14 @@ describe('originality guard', () => {
     }
   });
 
-  it('ships no binary assets', () => {
+  it('ships only locally generated Blender glb models inside public/models', () => {
+    const modelsDir = join(root, 'public/models');
+    const modelFiles = readdirSync(modelsDir);
+    expect(modelFiles.length).toBe(11);
+    for (const file of modelFiles) {
+      expect(file.endsWith('.glb'), `${file} is not a .glb model`).toBe(true);
+    }
     const assets = collect(join(root, 'public'));
-    expect(assets.some((file) => /\.(png|jpe?g|webp|mp3|ogg|wav|glb|gltf)$/i.test(file))).toBe(false);
+    expect(assets.some((file) => /\.(png|jpe?g|webp|mp3|ogg|wav)$/i.test(file))).toBe(false);
   });
 });

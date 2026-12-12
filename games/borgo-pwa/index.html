@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#1d1a15" />
-    <meta name="description" content="BORGO SAN DONNINO — La Passeggiata: an open-world golden-hour walk through Fidenza, from the northern agricultural district to Le Azalee, the southern sports district, the recovered churches and parks, the Stirone river park, nine enterable interiors, the Via Francigena credential, six photo postcards and five belvedere viewpoints, with vehicles, flight, stamps and the Festa di San Donnino." />
+    <meta name="description" content="BORGO SAN DONNINO — La Passeggiata: an open-world golden-hour walk through Fidenza with Blender-crafted historical monuments, 15 enterable bars and landmarks, Emilian bar tastings, a timed historic centre circuit, the Via Francigena credential, photo postcards, belvedere viewpoints, vehicles, flight, stamps and the Festa di San Donnino." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon.svg" />
@@ -14,6 +14,7 @@
     <div id="app">
       <div id="scene" aria-hidden="true"><canvas id="canvas"></canvas></div>
       <div class="vignette" aria-hidden="true"></div>
+      <div id="interior-fade" class="interior-fade" aria-hidden="true"></div>
 
       <div id="loading" class="screen loading">
         <div class="loading-mark">BORGO</div>
@@ -34,6 +35,8 @@
             <span id="travel-detail"></span>
           </div>
           <div id="train-status" class="train-status" hidden></div>
+          <div id="boost-status" class="boost-status" hidden></div>
+          <div id="race-status" class="race-status" hidden></div>
         </div>
 
         <div class="hud-topright">
@@ -41,8 +44,12 @@
             <span class="objective-label" data-i18n="objective">In corso</span>
             <strong id="hud-objective-name"></strong>
             <span id="hud-objective-progress" class="objective-progress"></span>
+            <span id="hud-objective-distance" class="objective-distance"></span>
           </div>
           <div class="hud-buttons">
+            <button id="btn-time" class="icon-btn" type="button" data-i18n-aria="timeMode" aria-label="Luce del cielo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5a1 1 0 0 1 1 1V7a1 1 0 1 1-2 0V5.5a1 1 0 0 1 1-1Zm0 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V19a1 1 0 0 1 1-1ZM4.5 12a1 1 0 0 1 1-1H7a1 1 0 1 1 0 2H5.5a1 1 0 0 1-1-1Zm12.5-1h1.5a1 1 0 1 1 0 2H17a1 1 0 1 1 0-2ZM6.34 6.34a1 1 0 0 1 1.41 0l1.06 1.06a1 1 0 0 1-1.41 1.41L6.34 7.75a1 1 0 0 1 0-1.41Zm9.85 9.85a1 1 0 0 1 1.41 0l1.06 1.06a1 1 0 1 1-1.41 1.41l-1.06-1.06a1 1 0 0 1 0-1.41Zm1.41-9.85a1 1 0 0 1 0 1.41L16.54 8.81a1 1 0 0 1-1.41-1.41l1.06-1.06a1 1 0 0 1 1.41 0ZM8.81 16.54a1 1 0 0 1 0 1.41l-1.06 1.06a1 1 0 0 1-1.41-1.41l1.06-1.06a1 1 0 0 1 1.41 0Z"/></svg>
+            </button>
             <button id="btn-journal" class="icon-btn" type="button" data-i18n-aria="journal" aria-label="Diario">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v20H7.5A2.5 2.5 0 0 1 5 19.5v-15Zm2 0V19.5c0 .28.22.5.5.5H17V4H7.5a.5.5 0 0 0-.5.5Zm3 3h5v1.6H10V7.5Zm0 4h5v1.6h-5v-1.6Z"/></svg>
             </button>
@@ -155,6 +162,10 @@
             <h3 data-i18n="journalPlaces">Luoghi di Fidenza</h3>
             <p id="journal-places-count" class="muted"></p>
             <ul id="journal-places" class="place-list"></ul>
+            <h3 data-i18n="tastingsTitle">Giro dei Bar &amp; Esperienze</h3>
+            <p id="journal-tastings-summary" class="muted"></p>
+            <p id="journal-race-best" class="fine"></p>
+            <ul id="journal-tastings" class="place-list"></ul>
             <h3 data-i18n="stampsTitle">Timbri del Pellegrino</h3>
             <p id="journal-stamps-count" class="muted"></p>
             <ul id="journal-stamps" class="place-list stamp-list"></ul>
@@ -194,7 +205,10 @@
           <span><i class="dot dot-route"></i><span data-i18n="legendFrancigena">Via Francigena</span></span>
           <span><i class="dot dot-photo"></i><span data-i18n="legendPhoto">Obiettivi foto</span></span>
           <span><i class="dot dot-belvedere"></i><span data-i18n="legendBelvedere">Belvedere</span></span>
+          <span><i class="dot dot-interior"></i><span data-i18n="legendInterior">Bar e interni</span></span>
         </div>
+        <p class="map-ft-hint" data-i18n="mapFastTravelHint">Tocca un luogo scoperto sulla mappa o scegli una tappa rapida qui sotto.</p>
+        <div id="map-fast-travel" class="map-fast-travel"></div>
         <p class="map-attribution" data-i18n="mapAttribution">Mappa © OpenStreetMap contributors (ODbL) · DBTR © Regione Emilia-Romagna (CC BY 4.0) · Ortofoto AGEA 2023</p>
         <p class="panel-foot"><kbd>M</kbd><span data-i18n="closeHint">chiudi</span></p>
       </div>
@@ -251,6 +265,7 @@
               <div><kbd>R</kbd><span data-i18n="controlReset">Ripara veicolo</span></div>
               <div><kbd>M</kbd><span data-i18n="controlMap">Mappa</span></div>
               <div><kbd>J</kbd><span data-i18n="controlJournal">Diario</span></div>
+              <div><kbd>T</kbd><span data-i18n="controlTime">Ora d'oro / Sera</span></div>
               <div><kbd>Esc</kbd><span data-i18n="controlPause">Pausa</span></div>
               <div><kbd>Trascina</kbd><span data-i18n="controlLook">Guarda intorno</span></div>
             </div>

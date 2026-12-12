@@ -1,14 +1,15 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SKY_SUN_DIRECTION } from './sky';
 
-const FOG_GOLDEN = new THREE.Color(0xf0cfa2);
-const FOG_DUSK = new THREE.Color(0x75545c);
-const SUN_GOLDEN = new THREE.Color(0xffd4a0);
-const SUN_DUSK = new THREE.Color(0xff9c66);
-const HEMI_SKY_GOLDEN = new THREE.Color(0xffe2b8);
-const HEMI_SKY_DUSK = new THREE.Color(0x8494c4);
-const HEMI_GROUND_GOLDEN = new THREE.Color(0x6f5d46);
-const HEMI_GROUND_DUSK = new THREE.Color(0x3c3444);
+const FOG_GOLDEN = new THREE.Color(0xedd0a8);
+const FOG_DUSK = new THREE.Color(0x6d4f5a);
+const SUN_GOLDEN = new THREE.Color(0xffd6a4);
+const SUN_DUSK = new THREE.Color(0xff965d);
+const HEMI_SKY_GOLDEN = new THREE.Color(0xffe4bc);
+const HEMI_SKY_DUSK = new THREE.Color(0x7c8ec2);
+const HEMI_GROUND_GOLDEN = new THREE.Color(0x725e46);
+const HEMI_GROUND_DUSK = new THREE.Color(0x3a3242);
 
 export interface LightingRig {
   sun: THREE.DirectionalLight;
@@ -17,18 +18,19 @@ export interface LightingRig {
   lanterns: THREE.PointLight[];
   setDusk(t: number): void;
   setShadowCenter(x: number, z: number): void;
+  setupEnvironment(renderer: THREE.WebGLRenderer): void;
 }
 
 export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig {
-  scene.fog = new THREE.Fog(FOG_GOLDEN.getHex(), 100, 720);
+  scene.fog = new THREE.Fog(FOG_GOLDEN.getHex(), 115, 760);
 
-  const hemi = new THREE.HemisphereLight(HEMI_SKY_GOLDEN, HEMI_GROUND_GOLDEN, 1.35);
+  const hemi = new THREE.HemisphereLight(HEMI_SKY_GOLDEN, HEMI_GROUND_GOLDEN, 1.38);
   scene.add(hemi);
 
-  const ambient = new THREE.AmbientLight(0xfff1d8, 0.22);
+  const ambient = new THREE.AmbientLight(0xfff1d8, 0.2);
   scene.add(ambient);
 
-  const sun = new THREE.DirectionalLight(SUN_GOLDEN, 2.9);
+  const sun = new THREE.DirectionalLight(SUN_GOLDEN, 3.0);
   sun.target.position.set(-160, 0, 100);
   sun.position.copy(SKY_SUN_DIRECTION).multiplyScalar(300).add(sun.target.position);
   sun.castShadow = true;
@@ -39,8 +41,8 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
   sun.shadow.camera.bottom = -340;
   sun.shadow.camera.near = 20;
   sun.shadow.camera.far = 760;
-  sun.shadow.bias = -0.0008;
-  sun.shadow.normalBias = 0.06;
+  sun.shadow.bias = -0.0007;
+  sun.shadow.normalBias = 0.055;
   scene.add(sun);
   scene.add(sun.target);
 
@@ -51,17 +53,48 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
   };
   setShadowCenter(-160, 100);
 
+  /* Warm dusk light pools in Piazza Duomo, Porta San Donnino, Via Cavour,
+     Piazza Garibaldi (Obelisk & Palazzo Comunale), Piazza Verdi (Teatro Magnani),
+     and Piazza della Repubblica (Stazione). */
+  const lanternSpots: ReadonlyArray<readonly [number, number]> = mobile
+    ? [
+        [-297, -2],
+        [-15, 32],
+        [-68, 88],
+        [173, -110]
+      ]
+    : [
+        [-297, -2],
+        [-305, -48],
+        [-105, -24],
+        [-15, 32],
+        [-68, 88],
+        [173, -110]
+      ];
   const lanterns: THREE.PointLight[] = [];
-  for (const [x, z] of [
-    [-297, -4],
-    [15, -21],
-    [175, -110]
-  ] as const) {
-    const light = new THREE.PointLight(0xffb46e, 0, 44, 2);
-    light.position.set(x, 4.2, z);
+  for (const [x, z] of lanternSpots) {
+    const light = new THREE.PointLight(0xffb46e, 0, 52, 2);
+    light.position.set(x, 5.2, z);
     scene.add(light);
     lanterns.push(light);
   }
+
+  let envReady = false;
+  const setupEnvironment = (renderer: THREE.WebGLRenderer): void => {
+    if (envReady) return;
+    envReady = true;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const env = new RoomEnvironment();
+      const rt = pmrem.fromScene(env, 0.04);
+      scene.environment = rt.texture;
+      scene.environmentIntensity = 0.36;
+      env.dispose();
+      pmrem.dispose();
+    } catch {
+      /* Ignore headless/test WebGL contexts where PMREM is unavailable. */
+    }
+  };
 
   const setDusk = (t: number): void => {
     const amount = THREE.MathUtils.clamp(t, 0, 1);
@@ -69,13 +102,16 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
       scene.fog.color.copy(FOG_GOLDEN).lerp(FOG_DUSK, amount);
     }
     sun.color.copy(SUN_GOLDEN).lerp(SUN_DUSK, amount);
-    sun.intensity = THREE.MathUtils.lerp(2.9, 0.9, amount);
+    sun.intensity = THREE.MathUtils.lerp(3.0, 0.92, amount);
     hemi.color.copy(HEMI_SKY_GOLDEN).lerp(HEMI_SKY_DUSK, amount);
     hemi.groundColor.copy(HEMI_GROUND_GOLDEN).lerp(HEMI_GROUND_DUSK, amount);
-    hemi.intensity = THREE.MathUtils.lerp(1.35, 0.8, amount);
-    ambient.intensity = THREE.MathUtils.lerp(0.22, 0.34, amount);
-    for (const light of lanterns) light.intensity = 28 * amount;
+    hemi.intensity = THREE.MathUtils.lerp(1.38, 0.82, amount);
+    ambient.intensity = THREE.MathUtils.lerp(0.2, 0.32, amount);
+    if (envReady) {
+      scene.environmentIntensity = THREE.MathUtils.lerp(0.36, 0.16, amount);
+    }
+    for (const light of lanterns) light.intensity = 34 * amount;
   };
 
-  return { sun, hemi, ambient, lanterns, setDusk, setShadowCenter };
+  return { sun, hemi, ambient, lanterns, setDusk, setShadowCenter, setupEnvironment };
 }

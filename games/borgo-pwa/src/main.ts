@@ -1,5 +1,6 @@
 import './styles.css';
 import { BorgoApp } from './app/app';
+import { MODEL_FILES } from './world/models';
 
 function showFailure(error: unknown): void {
   console.error('[BORGO]', error);
@@ -43,6 +44,13 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
             if (url.origin === location.origin) urls.add(url.href);
           } catch {
             /* A malformed resource entry is not worth failing the boot for. */
+          }
+        }
+        for (const modelPath of MODEL_FILES) {
+          try {
+            urls.add(new URL(modelPath, location.href).href);
+          } catch {
+            /* Ignore malformed paths. */
           }
         }
         registration.active?.postMessage({ type: 'cache-assets', urls: [...urls] });

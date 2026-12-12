@@ -4,7 +4,12 @@ import * as THREE from 'three';
    city itself supplies roads, squares and green areas. */
 export function createGround(scene: THREE.Scene): THREE.Mesh {
   const texture = makeGroundTexture();
-  const material = new THREE.MeshLambertMaterial({ map: texture, color: 0xffffff });
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    color: 0xffffff,
+    roughness: 0.94,
+    metalness: 0.01
+  });
   const geometry = new THREE.PlaneGeometry(3600, 3200);
   geometry.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geometry, material);

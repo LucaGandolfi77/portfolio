@@ -375,7 +375,39 @@ export const UI = {
   rank1: { it: 'Ospite', en: 'Guest' },
   rank2: { it: 'Amico del Borgo', en: 'Friend of the Borgo' },
   rank3: { it: 'Cittadino onorario', en: 'Honorary Citizen' },
-  touchHint: { it: 'Joystick per camminare', en: 'Joystick to walk' }
+  touchHint: { it: 'Joystick per camminare', en: 'Joystick to walk' },
+  legendInterior: { it: 'Bar e interni', en: 'Bars & interiors' },
+  mapFastTravelHint: {
+    it: 'Tocca un luogo scoperto sulla mappa o scegli una tappa rapida qui sotto.',
+    en: 'Click any discovered place on the map or pick a quick-travel stop below.'
+  },
+  fastTravelToast: { it: 'Spostato a', en: 'Fast-travelled to' },
+  controlTime: { it: 'Ora d’oro / Sera', en: 'Golden hour / Dusk' },
+  timeMode: { it: 'Luce del cielo', en: 'Sky lighting' },
+  timeAuto: { it: 'Luce automatica', en: 'Auto lighting' },
+  timeGolden: { it: 'Ora d’oro', en: 'Golden hour' },
+  timeDusk: { it: 'Imbrunire', en: 'Evening dusk' },
+  boostLabel: { it: 'Carica di caffè', en: 'Espresso boost' },
+  raceStartPrompt: { it: 'Avvia il Giro del Centro', en: 'Start the Centre Circuit' },
+  raceAction: { it: 'GARA', en: 'RACE' },
+  raceStarted: {
+    it: 'Giro del Centro avviato! Segui i cerchi dorati.',
+    en: 'Centre Circuit started! Follow the golden rings.'
+  },
+  raceCheckpoint: { it: 'Tappa', en: 'Checkpoint' },
+  raceFinish: { it: 'Giro del Centro completato!', en: 'Centre Circuit complete!' },
+  raceNewRecord: { it: 'Nuovo record personale!', en: 'New personal best!' },
+  raceCancelled: { it: 'Giro del Centro interrotto.', en: 'Centre Circuit cancelled.' },
+  actionOrder: { it: 'ORDINA', en: 'ORDER' },
+  actionExperience: { it: 'PROVA', en: 'TRY' },
+  tastingsTitle: { it: 'Giro dei Bar & Esperienze', en: 'Café Crawl & Experiences' },
+  tastingsProgress: { it: 'assaggi nei bar', en: 'bar tastings' },
+  activitiesProgress: { it: 'esperienze nei monumenti', en: 'monument moments' },
+  raceBestLabel: { it: 'Miglior tempo Giro del Centro', en: 'Best Centre Circuit time' },
+  raceNoneYet: {
+    it: 'Non ancora completato · parti da Piazza Garibaldi',
+    en: 'Not yet completed · start in Piazza Garibaldi'
+  }
 } satisfies Record<string, Localized>;
 
 export type UiKey = keyof typeof UI;

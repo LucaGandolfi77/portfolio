@@ -30,7 +30,7 @@ export const TITLE_VIEW = {
 
 export const NPCS: NpcSpec[] = [
   { id: 'ada', x: -296, z: 8, facing: Math.PI },
-  { id: 'elio', x: 10, z: -25, facing: 0.2 },
+  { id: 'elio', x: -6, z: 26, facing: 2.6 },
   { id: 'marta', x: -30, z: 92, facing: Math.PI },
   { id: 'nino', x: -240, z: 25, facing: 0.1 },
   { id: 'beppe', x: -20, z: 0, facing: 0.9 },
@@ -72,8 +72,8 @@ export const DELIVERIES: DeliverySpec[] = [
     id: 'delivery-bread',
     quest: 'bread',
     label: { it: 'Teatro Magnani', en: 'Teatro Magnani' },
-    x: -55,
-    z: 95,
+    x: -67.5,
+    z: 89.5,
     radius: 2.5
   },
   {
@@ -96,15 +96,15 @@ export const DELIVERIES: DeliverySpec[] = [
     id: 'delivery-coffee',
     quest: 'coffee',
     label: { it: 'Palazzo Comunale', en: 'Town Hall' },
-    x: 25,
-    z: -52,
+    x: -15.5,
+    z: 40.5,
     radius: 2.5
   }
 ];
 
 export const BELL_SPOT = { x: -235, z: 34.5 };
 export const BELL_TOWER = { x: -235, z: 30, w: 4, d: 4, h: 20 };
-export const OBELISK = { x: 10, z: -25 };
+export const OBELISK = { x: -13.4, z: 32.7 };
 
 export const STIRONE_BRIDGE = { x: -1231.6, z: -40, halfWidth: 15, halfDepth: 11.5 };
 export const STIRONE_CENTER = { x: -1230, z: -40 };
@@ -368,12 +368,12 @@ export const DISCOVERIES: DiscoverySpec[] = [
     id: 'comunale',
     name: { it: 'Palazzo Comunale', en: 'Town Hall' },
     description: {
-      it: 'Il palazzo civico affaccia su Piazza Garibaldi, tra l’obelisco e il viavai della città.',
-      en: 'The civic palace looks onto Piazza Garibaldi, between the obelisk and the bustle of the town.'
+      it: 'Il palazzo neogotico in mattoni rossi chiude il lato sud di Piazza Garibaldi, con cinque archi ogivali, bifore, merli ghibellini e l’orologio civico.',
+      en: 'The red-brick Neo-Gothic town hall closes the south side of Piazza Garibaldi, with five pointed arches, bifore windows, Ghibelline merlons and the civic clock.'
     },
-    x: 20.4,
-    z: -68.6,
-    radius: 24
+    x: -27.8,
+    z: 66.2,
+    radius: 32
   },
   {
     id: 'stazione',
@@ -401,12 +401,12 @@ export const DISCOVERIES: DiscoverySpec[] = [
     id: 'garibaldi',
     name: { it: 'Piazza Garibaldi', en: 'Piazza Garibaldi' },
     description: {
-      it: 'Il cuore civile di Fidenza, con l’obelisco, il palazzo comunale e le ombre dei platani.',
-      en: 'The civic heart of Fidenza, with the obelisk, the town hall and the shadows of the plane trees.'
+      it: 'Il salotto buono di Fidenza, con l’Obelisco a Garibaldi del 1884, il Palazzo Comunale, i portici e i tavolini del Caffè Nuovo.',
+      en: 'Fidenza’s civic drawing room, with the 1884 Garibaldi Obelisk, the Town Hall, the arcades and the outdoor tables of Caffè Nuovo.'
     },
-    x: 14.6,
-    z: -21,
-    radius: 28
+    x: -13.4,
+    z: 26,
+    radius: 34
   },
   {
     id: 'oratorio',
@@ -890,6 +890,78 @@ export const DISCOVERIES: DiscoverySpec[] = [
     radius: 4.8,
     interior: 'bar'
   },
+  {
+    id: 'duomo-interno',
+    name: { it: 'Navata del Duomo', en: 'Cathedral Nave' },
+    description: {
+      it: 'Le tre navate romaniche della Cattedrale di San Donnino, l’altare rialzato e la luce calda delle vetrate.',
+      en: 'The three Romanesque aisles of San Donnino Cathedral, its raised sanctuary and warm stained glass.'
+    },
+    x: 4900,
+    z: -3,
+    radius: 7,
+    interior: 'duomo'
+  },
+  {
+    id: 'granmadre-interno',
+    name: { it: 'Cupola della Gran Madre', en: 'Gran Madre Sanctuary' },
+    description: {
+      it: 'L’interno barocco del Santuario della Gran Madre di Dio, sotto il grande tiburio luminoso.',
+      en: 'The Baroque interior of the Gran Madre Sanctuary, beneath its towering lit dome drum.'
+    },
+    x: 5000,
+    z: -2,
+    radius: 6,
+    interior: 'granmadre'
+  },
+  {
+    id: 'sanpietro-interno',
+    name: { it: 'Navata di San Pietro', en: 'San Pietro Nave' },
+    description: {
+      it: 'Gli stucchi seicenteschi e l’altare dorato della Chiesa di San Pietro Apostolo.',
+      en: 'The 17th-century stucco work and gilded altar of the Church of San Pietro Apostolo.'
+    },
+    x: 5100,
+    z: -1.5,
+    radius: 5.5,
+    interior: 'sanpietro'
+  },
+  {
+    id: 'caffenuovo-interno',
+    name: { it: 'Salotto del Caffè Nuovo', en: 'Caffè Nuovo Parlour' },
+    description: {
+      it: 'Il caffè storico di Piazza Garibaldi dal 1949: boiserie in noce, lampadario e profumo di espresso.',
+      en: 'Piazza Garibaldi’s historic 1949 café: walnut panelling, crystal chandelier and fresh espresso.'
+    },
+    x: 5200,
+    z: -2.2,
+    radius: 4.8,
+    interior: 'caffenuovo'
+  },
+  {
+    id: 'madeleine-interno',
+    name: { it: 'Pasticceria Madeleine', en: 'Madeleine Patisserie' },
+    description: {
+      it: 'Vetrine luminose di brioche calde, torte e cappuccini lungo Via Berenini.',
+      en: 'Bright display cases of warm brioches, tarts and cappuccinos along Via Berenini.'
+    },
+    x: 5300,
+    z: -2.2,
+    radius: 4.8,
+    interior: 'madeleine'
+  },
+  {
+    id: 'barcavour-interno',
+    name: { it: 'Bancone del Bar Cavour', en: 'Bar Cavour Counter' },
+    description: {
+      it: 'Il ritrovo dell’aperitivo su Via Cavour, tra mattoni a vista, giornali e calici tintinnanti.',
+      en: 'The aperitivo meeting place on Via Cavour, with exposed brick, newspapers and clinking glasses.'
+    },
+    x: 5400,
+    z: -2.2,
+    radius: 4.8,
+    interior: 'barcavour'
+  },
   ...FRANCIGENA_STONES,
   ...BELVEDERE_SPOTS.map((spot) => ({
     id: spot.id,
@@ -919,16 +991,16 @@ export const ZONES: ZoneSpec[] = [
   {
     id: 'garibaldi',
     name: { it: 'Piazza Garibaldi', en: 'Piazza Garibaldi' },
-    x: 14,
-    z: -21,
-    r: 44
+    x: -4,
+    z: 12,
+    r: 52
   },
   {
     id: 'teatro',
-    name: { it: 'Teatro e Comunale', en: 'Theatre and Town Hall' },
-    x: -48,
-    z: 82,
-    r: 52
+    name: { it: 'Piazza Verdi e Teatro Magnani', en: 'Piazza Verdi and Teatro Magnani' },
+    x: -62,
+    z: 84,
+    r: 46
   },
   {
     id: 'stazione',
@@ -1164,12 +1236,15 @@ export const ZONES: ZoneSpec[] = [
 ];
 
 export const STREET_LABELS: Array<{ name: string; x: number; z: number }> = [
-  { name: 'Via Emilia', x: -120, z: 12 },
+  { name: 'Via Camillo Benso di Cavour', x: -135, z: -36 },
+  { name: 'Via Agostino Berenini', x: 145, z: 78 },
+  { name: 'Via Antonio Gramsci', x: 118, z: 2 },
+  { name: 'Via del Teatro', x: -104, z: 51 },
   { name: 'Piazza Duomo', x: -297, z: -4 },
-  { name: 'Piazza Garibaldi', x: 14, z: -21 },
-  { name: 'Piazza Verdi', x: -19, z: 105 },
-  { name: 'Piazza Matteotti', x: 44, z: 109 },
-  { name: 'Piazza della Repubblica', x: 195, z: -103 }
+  { name: 'Piazza Garibaldi', x: -13, z: 24 },
+  { name: 'Piazza Verdi', x: -45, z: 96 },
+  { name: 'Piazza Matteotti', x: 38, z: 112 },
+  { name: 'Piazza della Repubblica', x: 175, z: -96 }
 ];
 
 

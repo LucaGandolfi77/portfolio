@@ -291,6 +291,69 @@ export const STAMPS: StampSpec[] = [
     placeIds: ['bar-interno']
   },
   {
+    id: 'stamp-duomo-interno',
+    name: { it: 'Timbro della Cattedrale', en: 'Cathedral Nave stamp' },
+    description: {
+      it: 'Entrato nel Duomo di San Donnino, tra colonnati romanici, candele e il suono dell’organo.',
+      en: 'Stepped inside San Donnino Cathedral, among Romanesque colonnades, candles and pipe organ.'
+    },
+    placeIds: ['duomo-interno']
+  },
+  {
+    id: 'stamp-santuario-interno',
+    name: { it: 'Timbro del Santuario', en: 'Sanctuary Dome stamp' },
+    description: {
+      it: 'Sotto la grande cupola del Santuario della Gran Madre di Dio.',
+      en: 'Beneath the grand dome of the Sanctuary of the Great Mother of God.'
+    },
+    placeIds: ['granmadre-interno']
+  },
+  {
+    id: 'stamp-sanpietro-interno',
+    name: { it: 'Timbro di San Pietro', en: 'San Pietro Altar stamp' },
+    description: {
+      it: 'Tra gli stucchi barocchi della Chiesa di San Pietro Apostolo.',
+      en: 'Among the Baroque stuccoes of the Church of San Pietro Apostolo.'
+    },
+    placeIds: ['sanpietro-interno']
+  },
+  {
+    id: 'stamp-caffenuovo',
+    name: { it: 'Timbro del Caffè Nuovo', en: 'Caffè Nuovo stamp' },
+    description: {
+      it: 'Un espresso nel salotto storico di Piazza Garibaldi, davanti al Palazzo Comunale.',
+      en: 'An espresso in Piazza Garibaldi’s historic parlour across from Town Hall.'
+    },
+    placeIds: ['caffenuovo-interno']
+  },
+  {
+    id: 'stamp-madeleine',
+    name: { it: 'Timbro di Madeleine', en: 'Madeleine Patisserie stamp' },
+    description: {
+      it: 'Brioche calde e cappuccini nella pasticceria di Via Berenini.',
+      en: 'Warm brioches and cappuccinos at the Via Berenini patisserie.'
+    },
+    placeIds: ['madeleine-interno']
+  },
+  {
+    id: 'stamp-barcavour',
+    name: { it: 'Timbro del Bar Cavour', en: 'Bar Cavour stamp' },
+    description: {
+      it: 'L’aperitivo serale sulla via pedonale tra Piazza Garibaldi e Porta San Donnino.',
+      en: 'Evening aperitivo on the pedestrian lane between Piazza Garibaldi and Porta San Donnino.'
+    },
+    placeIds: ['barcavour-interno']
+  },
+  {
+    id: 'stamp-giro-bar',
+    name: { it: 'Giro dei Bar di Fidenza', en: 'Fidenza Café Crawl' },
+    description: {
+      it: 'Caffè Nuovo, Madeleine, Bar Cavour, Bar Diana e Taverna del Pellegrino: conosci ogni bancone del borgo!',
+      en: 'Caffè Nuovo, Madeleine, Bar Cavour, Bar Diana and Pilgrim Tavern: you know every counter in town!'
+    },
+    placeIds: ['caffenuovo-interno', 'madeleine-interno', 'barcavour-interno', 'bar-interno', 'taverna-interno']
+  },
+  {
     id: 'stamp-credential',
     name: { it: 'Credenziale del Pellegrino', en: 'Pilgrim Credential' },
     description: {

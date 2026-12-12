@@ -38,12 +38,30 @@ import {
   discover,
   hospitality,
   rankIndex,
+  recordActivity,
+  recordBestLap,
+  recordTasting,
   returnFlowers,
   returnLetters,
   ringBell,
   type GameState
 } from '../game/state';
-import { INTERIORS, type InteriorSpec } from '../data/interiors';
+import {
+  INTERIOR_ACTIVITIES,
+  INTERIORS,
+  type InteriorActivitySpec,
+  type InteriorSpec
+} from '../data/interiors';
+import {
+  cancelRace,
+  createRaceState,
+  currentCheckpoint,
+  formatLapTime,
+  RACE_START,
+  startRace,
+  stepRace,
+  type RaceState
+} from '../game/race';
 import { loadGame, saveGame } from '../game/save';
 import {
   addPostcard,
@@ -70,10 +88,13 @@ import { Player } from '../player/player';
 import { DialogueUI } from '../ui/dialogue';
 import { Hud } from '../ui/hud';
 import { JournalPanel } from '../ui/journal';
+import type { FastTravelTarget } from '../ui/map';
 import { MapPanel } from '../ui/mappanel';
 import { TouchControls } from '../ui/touch';
 import type { NpcActor } from '../world/npcs';
 import { createFestival, type FestivalActor } from '../world/festival';
+import { loadBlenderModels } from '../world/models';
+import { createRaceVisual, type RaceVisual } from '../world/race';
 import { createTrain, type TrainActor } from '../world/train';
 import { VehicleFleet, type VehicleActor } from '../world/vehicles';
 import { buildWorld, type World, type WorldItem } from '../world/world';
@@ -113,6 +134,8 @@ type InteractionKind =
   | 'festival-procession'
   | 'enter-interior'
   | 'exit-interior'
+  | 'interior-activity'
+  | 'race-start'
   | 'photo-spot'
   | 'belvedere';
 
@@ -123,6 +146,7 @@ interface Interaction {
   vehicle?: VehicleActor;
   festivalId?: string;
   interior?: InteriorSpec;
+  activity?: InteriorActivitySpec;
   photoSpot?: PhotoSpot;
   belvedere?: BelvedereSpot;
   distance: number;
@@ -173,6 +197,7 @@ export class BorgoApp {
   private readonly fleet: VehicleFleet;
   private readonly train: TrainActor;
   private readonly festival: FestivalActor;
+  private readonly raceVisual: RaceVisual;
   private readonly touch: TouchControls;
 
   private travel: TravelMode = 'walk';
@@ -184,8 +209,13 @@ export class BorgoApp {
   private shadowX = Number.NaN;
   private shadowZ = Number.NaN;
   private processionTime = 0;
+  private readonly race: RaceState = createRaceState();
+  private boostTimer = 0;
+  private timeOverride: 'auto' | 'golden' | 'dusk' = 'auto';
+  private fading = false;
 
   private readonly clock = new THREE.Clock();
+  private readonly interiorFadeEl = byId<HTMLDivElement>('interior-fade');
   private readonly titleEl = byId<HTMLDivElement>('title');
   private readonly loadingEl = byId<HTMLDivElement>('loading');
   private readonly pauseEl = byId<HTMLDivElement>('pause');
@@ -258,12 +288,14 @@ export class BorgoApp {
     this.scene.background = new THREE.Color(0x1d1a15);
 
     this.world = buildWorld(this.scene, this.isMobile);
+    this.world.lighting.setupEnvironment(this.renderer);
     this.interiors = createInteriors(this.scene);
     this.fleet = new VehicleFleet(this.scene, this.state.vehicles, VEHICLES);
     this.world.colliders.setDynamic(this.fleet.parkedObstacles());
     this.train = createTrain(this.scene);
     this.festival = createFestival(this.scene, this.isMobile);
     this.festival.setState(this.state.festival);
+    this.raceVisual = createRaceVisual(this.scene);
     this.player = new Player(
       this.scene,
       this.state.player.x,
@@ -278,7 +310,8 @@ export class BorgoApp {
       this.state.settings.lang,
       () => this.handleJournal(),
       () => this.handleMap(),
-      () => this.handlePause()
+      () => this.handlePause(),
+      () => this.handleToggleTime()
     );
     this.dialogue = new DialogueUI();
     this.journal = new JournalPanel(() => {
@@ -287,12 +320,15 @@ export class BorgoApp {
         this.hud.setVisible(true);
       }
     });
-    this.mapPanel = new MapPanel(() => {
-      if (this.mode === 'map') {
-        this.mode = 'playing';
-        this.hud.setVisible(true);
-      }
-    });
+    this.mapPanel = new MapPanel(
+      () => {
+        if (this.mode === 'map') {
+          this.mode = 'playing';
+          this.hud.setVisible(true);
+        }
+      },
+      (target) => this.handleFastTravel(target)
+    );
 
     this.input = new Input(canvas, {
       interact: () => this.handleInteract(),
@@ -303,7 +339,8 @@ export class BorgoApp {
       zoom: (delta) => this.cameraRig.zoom(delta),
       fly: () => this.handleFly(),
       horn: () => this.handleHorn(),
-      reset: () => this.handleReset()
+      reset: () => this.handleReset(),
+      toggleTime: () => this.handleToggleTime()
     });
     this.touch = new TouchControls(this.input, {
       interact: () => this.handleInteract(),
@@ -342,6 +379,18 @@ export class BorgoApp {
     this.renderer.render(this.scene, this.camera);
     this.onResize();
     this.fadeLoading();
+    void loadBlenderModels(
+      this.scene,
+      this.renderer.capabilities.getMaxAnisotropy(),
+      (models) => {
+        this.world.applyBlenderHeroProps(models.cloneHero);
+        this.interiors.applyBlenderHeroProps(models.cloneHero);
+        this.fleet.upgradeCarsWithBlender(models.cloneHero);
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+    ).then(() => {
+      this.renderer.shadowMap.needsUpdate = true;
+    });
     requestAnimationFrame(this.frame);
   }
 
@@ -428,6 +477,7 @@ export class BorgoApp {
     this.bumpCooldown = Math.max(0, this.bumpCooldown - dt);
     const train = this.train.update(dt, this.time, this.lang);
     this.festival.update(dt, this.time);
+    this.raceVisual.update(this.time, this.race);
 
     if (this.mode === 'title') {
       this.input.consumeLook();
@@ -440,6 +490,11 @@ export class BorgoApp {
       const look = this.input.consumeLook();
       this.cameraRig.look(look.x, look.y);
       if (!this.currentInterior) this.syncDynamicColliders();
+
+      if (this.boostTimer > 0) {
+        this.boostTimer = Math.max(0, this.boostTimer - dt);
+      }
+      this.hud.setBoost(this.boostTimer);
 
       if (this.travel === 'fly') {
         this.player.updateFlight(
@@ -459,18 +514,23 @@ export class BorgoApp {
           { x: this.input.moveX, z: this.input.moveZ },
           this.input.isRunning,
           this.cameraRig.yaw,
-          this.collisionWorld
+          this.collisionWorld,
+          this.boostTimer > 0 ? 1.28 : 1
         );
         this.cameraRig.update(dt, this.player.position);
       }
 
       if (this.state.festival.phase === 'procession') this.updateProcession(dt);
       this.world.update(dt, this.time, this.player.position);
+      if (this.currentInterior) this.interiors.update(this.time);
       this.state.elapsed += dt;
       this.updatePlayerVisibility();
       this.updateInteraction();
       this.checkDiscoveries();
-      if (!this.currentInterior) this.updateZone();
+      if (!this.currentInterior) {
+        this.updateZone();
+        this.updateRace(dt);
+      }
       this.updateDusk(dt);
       if (this.travel === 'walk') this.updateFootsteps(dt);
       else this.stepAccumulator = 0;
@@ -483,9 +543,22 @@ export class BorgoApp {
         this.autoSaveTimer = 0;
         this.persist();
       }
-      this.hud.updateCompass(this.cameraRig.heading);
+      const waypoint = this.currentWaypoint();
+      const waypointBearing =
+        waypoint && !this.currentInterior
+          ? Math.atan2(
+              waypoint.x - this.player.position.x,
+              -(waypoint.z - this.player.position.z)
+            )
+          : null;
+      const waypointDist =
+        waypoint && !this.currentInterior
+          ? Math.hypot(waypoint.x - this.player.position.x, waypoint.z - this.player.position.z)
+          : null;
+      this.hud.setObjectiveDistance(waypointDist);
+      this.hud.updateCompass(this.cameraRig.heading, waypointBearing);
       if (!this.currentInterior) {
-        this.hud.drawMinimap(this.state, this.player.position, this.cameraRig.heading, this.currentWaypoint());
+        this.hud.drawMinimap(this.state, this.player.position, this.cameraRig.heading, waypoint);
       }
     } else if (this.mode === 'dialogue') {
       this.input.consumeLook();
@@ -1138,6 +1211,14 @@ export class BorgoApp {
       this.exitInterior();
       return;
     }
+    if (target.kind === 'interior-activity' && target.activity) {
+      this.performInteriorActivity(target.activity);
+      return;
+    }
+    if (target.kind === 'race-start') {
+      this.beginRace();
+      return;
+    }
     if (target.kind === 'photo-spot' && target.photoSpot) {
       this.capturePhoto(target.photoSpot);
       return;
@@ -1401,6 +1482,10 @@ export class BorgoApp {
     this.photoCompletionPending = false;
     const settings = { ...this.state.settings };
     this.resetTravel();
+    cancelRace(this.race);
+    this.boostTimer = 0;
+    this.hud.setBoost(0);
+    this.hud.setRace(null);
     this.interiors.hideAll();
     this.currentInterior = null;
     this.interiorReturn = null;
@@ -1503,6 +1588,10 @@ export class BorgoApp {
   private returnToTitle(): void {
     this.persist();
     this.resetTravel();
+    cancelRace(this.race);
+    this.boostTimer = 0;
+    this.hud.setBoost(0);
+    this.hud.setRace(null);
     this.interiors.hideAll();
     this.currentInterior = null;
     this.interiorReturn = null;
@@ -1527,61 +1616,199 @@ export class BorgoApp {
     this.audio.ui();
   }
 
+  private withFade(immediate: boolean, work: () => void): void {
+    if (immediate || this.state.settings.reducedMotion) {
+      work();
+      return;
+    }
+    if (this.fading) return;
+    this.fading = true;
+    this.interiorFadeEl.classList.add('is-active');
+    window.setTimeout(() => {
+      work();
+      window.setTimeout(() => {
+        this.interiorFadeEl.classList.remove('is-active');
+        this.fading = false;
+      }, 45);
+    }, 170);
+  }
+
   private enterInterior(spec: InteriorSpec, restoring = false): void {
     if (this.currentInterior) return;
     const room = this.interiors.rooms[spec.id];
     if (!room) return;
-    const returnPoint = restoring
-      ? { ...this.state.player }
-      : {
-          x: this.player.position.x,
-          z: this.player.position.z,
-          rot: this.player.facing,
-          yaw: this.cameraRig.yaw,
-          pitch: this.cameraRig.pitch
-        };
-    this.interiorReturn = returnPoint;
-    this.state.player = { ...returnPoint };
-    this.state.interior = spec.id;
-    this.resetTravel();
-    this.currentInterior = spec;
-    this.interiors.show(spec.id);
-    this.player.teleport(spec.spawn.x, spec.spawn.z, spec.spawn.rot);
-    this.cameraRig.setColliders(room.colliders);
-    this.cameraRig.distance = 2.8;
-    this.cameraRig.reset(spec.spawn.yaw, 0.28);
-    this.cameraRig.snapTo(this.player.position);
-    this.input.consumeLook();
-    this.currentZone = spec.id;
-    this.hud.setZone(pick(spec.name, this.lang));
-    this.hud.setMinimapVisible(false);
-    this.hud.setPrompt(null);
-    this.updatePlayerVisibility();
-    this.audio.ui();
-    this.persist();
-    this.updateInteraction();
+    if (this.race.active) {
+      cancelRace(this.race);
+      this.hud.setRace(null);
+      this.hud.toast(t('raceCancelled', this.lang));
+    }
+    this.withFade(restoring, () => {
+      const returnPoint = restoring
+        ? { ...this.state.player }
+        : {
+            x: this.player.position.x,
+            z: this.player.position.z,
+            rot: this.player.facing,
+            yaw: this.cameraRig.yaw,
+            pitch: this.cameraRig.pitch
+          };
+      this.interiorReturn = returnPoint;
+      this.state.player = { ...returnPoint };
+      this.state.interior = spec.id;
+      this.resetTravel();
+      this.currentInterior = spec;
+      this.interiors.show(spec.id);
+      this.player.teleport(spec.spawn.x, spec.spawn.z, spec.spawn.rot);
+      this.cameraRig.setColliders(room.colliders);
+      this.cameraRig.distance = 2.8;
+      this.cameraRig.reset(spec.spawn.yaw, 0.28);
+      this.cameraRig.snapTo(this.player.position);
+      this.input.consumeLook();
+      this.currentZone = spec.id;
+      this.hud.setZone(pick(spec.name, this.lang));
+      this.hud.setMinimapVisible(false);
+      this.hud.setPrompt(null);
+      this.updatePlayerVisibility();
+      this.audio.ui();
+      this.persist();
+      this.updateInteraction();
+    });
   }
 
   private exitInterior(): void {
     if (!this.currentInterior) return;
-    const returnPoint = this.interiorReturn ?? this.state.player;
-    this.interiors.hideAll();
-    this.currentInterior = null;
-    this.state.interior = null;
-    this.cameraRig.setColliders(this.world.colliders);
-    this.cameraRig.distance = 7.2;
-    this.cameraRig.reset(returnPoint.yaw, returnPoint.pitch);
-    this.player.teleport(returnPoint.x, returnPoint.z, returnPoint.rot);
-    this.state.player = { ...returnPoint };
-    this.cameraRig.snapTo(this.player.position);
-    this.input.consumeLook();
-    this.hud.setMinimapVisible(true);
-    this.hud.setPrompt(null);
-    this.currentZone = '';
-    this.updateZone(true);
-    this.updateInteraction();
-    this.audio.ui();
+    this.withFade(false, () => {
+      const returnPoint = this.interiorReturn ?? this.state.player;
+      this.interiors.hideAll();
+      this.currentInterior = null;
+      this.state.interior = null;
+      this.cameraRig.setColliders(this.world.colliders);
+      this.cameraRig.distance = 7.2;
+      this.cameraRig.reset(returnPoint.yaw, returnPoint.pitch);
+      this.player.teleport(returnPoint.x, returnPoint.z, returnPoint.rot);
+      this.state.player = { ...returnPoint };
+      this.cameraRig.snapTo(this.player.position);
+      this.input.consumeLook();
+      this.hud.setMinimapVisible(true);
+      this.hud.setPrompt(null);
+      this.currentZone = '';
+      this.updateZone(true);
+      this.updateInteraction();
+      this.audio.ui();
+      this.persist();
+    });
+  }
+
+  private performInteriorActivity(act: InteriorActivitySpec): void {
+    if (act.kind === 'tasting') {
+      this.audio.espresso();
+      if (act.grantsBoost) {
+        this.boostTimer = 60;
+        this.hud.setBoost(this.boostTimer);
+      }
+      const firstTaste = recordTasting(this.state, act.id);
+      this.hud.toast(pick(act.feedback, this.lang));
+      if (firstTaste && act.tip) {
+        const tipText = pick(act.tip, this.lang);
+        window.setTimeout(() => {
+          if (this.mode === 'playing') this.hud.toast(tipText);
+        }, 1600);
+      }
+    } else {
+      if (act.kind === 'organ') this.audio.organChord();
+      else if (act.kind === 'overture') this.audio.overture();
+      else if (act.kind === 'hoop') this.audio.swish();
+      else this.audio.pickup();
+      recordActivity(this.state, act.id);
+      this.hud.toast(pick(act.feedback, this.lang));
+    }
+    this.refreshUi();
     this.persist();
+  }
+
+  private beginRace(): void {
+    if (this.currentInterior || this.race.active) return;
+    startRace(this.race);
+    this.audio.checkpoint();
+    this.hud.toast(t('raceStarted', this.lang));
+    this.updateWaypoint();
+    this.updateInteraction();
+  }
+
+  private updateRace(dt: number): void {
+    if (!this.race.active) {
+      this.hud.setRace(null);
+      return;
+    }
+    const result = stepRace(this.race, dt, this.player.position.x, this.player.position.z);
+    if (result.event === 'checkpoint') {
+      this.audio.checkpoint();
+      this.hud.toast(
+        `${t('raceCheckpoint', this.lang)} ${result.index}/${result.total} · ${pick(result.checkpoint.name, this.lang)}`
+      );
+      this.updateWaypoint();
+    } else if (result.event === 'finish') {
+      this.audio.questComplete();
+      this.hud.setRace(null);
+      const isBest = recordBestLap(this.state, result.elapsed);
+      const summary = `${t('raceFinish', this.lang)} ${formatLapTime(result.elapsed)}`;
+      this.hud.toast(isBest ? `${summary} · ${t('raceNewRecord', this.lang)}` : summary);
+      this.refreshUi();
+      this.persist();
+      return;
+    }
+    const cp = currentCheckpoint(this.race);
+    if (cp) {
+      this.hud.setRace(
+        `⏱ ${formatLapTime(this.race.elapsed)} · ${this.race.index + 1}/6 ${pick(cp.name, this.lang)}`
+      );
+    }
+  }
+
+  private handleToggleTime(): void {
+    if (this.mode !== 'playing') return;
+    this.timeOverride =
+      this.timeOverride === 'auto'
+        ? 'golden'
+        : this.timeOverride === 'golden'
+          ? 'dusk'
+          : 'auto';
+    const key: UiKey =
+      this.timeOverride === 'golden'
+        ? 'timeGolden'
+        : this.timeOverride === 'dusk'
+          ? 'timeDusk'
+          : 'timeAuto';
+    this.hud.toast(t(key, this.lang));
+    this.audio.ui();
+  }
+
+  private handleFastTravel(target: FastTravelTarget): void {
+    if (this.currentInterior) return;
+    if (this.race.active) {
+      cancelRace(this.race);
+      this.hud.setRace(null);
+      this.hud.toast(t('raceCancelled', this.lang));
+    }
+    this.withFade(false, () => {
+      this.resetTravel();
+      const safe = resolveCircle(
+        { x: target.x, z: target.z },
+        this.player.radius + 0.05,
+        this.world.colliders
+      );
+      this.player.teleport(safe.x, safe.z, this.player.facing);
+      this.player.group.visible = true;
+      this.player.shadow.visible = true;
+      this.cameraRig.snapTo(this.player.position);
+      this.refreshShadow(true);
+      this.currentZone = '';
+      this.updateZone(true);
+      this.updateInteraction();
+      this.audio.ui();
+      this.hud.toast(`${t('fastTravelToast', this.lang)} · ${target.name}`);
+      this.persist();
+    });
   }
 
   private startConversation(npc: NpcActor): void {
@@ -1735,6 +1962,8 @@ export class BorgoApp {
   }
 
   private currentWaypoint(): { x: number; z: number } | null {
+    const raceCp = currentCheckpoint(this.race);
+    if (raceCp) return { x: raceCp.x, z: raceCp.z };
     const active = this.activeTarget();
     if (active) return active;
     const festival = this.festivalWaypoint();
@@ -1848,10 +2077,19 @@ export class BorgoApp {
     let best: Interaction | null = null;
 
     if (this.currentInterior) {
-      const distance = Math.hypot(this.currentInterior.exit.x - px, this.currentInterior.exit.z - pz);
-      return distance <= this.currentInterior.exit.radius
-        ? { kind: 'exit-interior', interior: this.currentInterior, distance }
-        : null;
+      let indoorBest: Interaction | null = null;
+      const exitDist = Math.hypot(this.currentInterior.exit.x - px, this.currentInterior.exit.z - pz);
+      if (exitDist <= this.currentInterior.exit.radius) {
+        indoorBest = { kind: 'exit-interior', interior: this.currentInterior, distance: exitDist };
+      }
+      for (const act of INTERIOR_ACTIVITIES) {
+        if (act.interiorId !== this.currentInterior.id) continue;
+        const dist = Math.hypot(act.x - px, act.z - pz);
+        if (dist <= act.radius && (!indoorBest || dist < indoorBest.distance)) {
+          indoorBest = { kind: 'interior-activity', activity: act, distance: dist };
+        }
+      }
+      return indoorBest;
     }
 
     const consider = (candidate: Interaction): void => {
@@ -1866,6 +2104,11 @@ export class BorgoApp {
     for (const spec of INTERIORS) {
       const distance = Math.hypot(spec.exterior.x - px, spec.exterior.z - pz);
       if (distance <= 2.8) consider({ kind: 'enter-interior', interior: spec, distance });
+    }
+
+    if (!this.race.active) {
+      const raceDist = Math.hypot(RACE_START.x - px, RACE_START.z - pz);
+      if (raceDist <= RACE_START.radius) consider({ kind: 'race-start', distance: raceDist });
     }
 
     for (const spot of PHOTO_SPOTS) {
@@ -2004,6 +2247,12 @@ export class BorgoApp {
   private actionForTarget(target: Interaction): string {
     if (target.kind === 'enter-interior') return t('actionEnterInterior', this.lang);
     if (target.kind === 'exit-interior') return t('actionExitInterior', this.lang);
+    if (target.kind === 'interior-activity') {
+      return target.activity?.kind === 'tasting'
+        ? t('actionOrder', this.lang)
+        : t('actionExperience', this.lang);
+    }
+    if (target.kind === 'race-start') return t('raceAction', this.lang);
     if (target.kind === 'vehicle') return t('actionEnter', this.lang);
     if (target.kind === 'festival-starter' || target.kind === 'festival-lantern') {
       return t('actionLight', this.lang);
@@ -2023,6 +2272,10 @@ export class BorgoApp {
         return `${t('enterInterior', this.lang)} ${pick(target.interior?.name ?? { it: '', en: '' }, this.lang)}`;
       case 'exit-interior':
         return `${t('exitInterior', this.lang)} ${pick(target.interior?.name ?? { it: '', en: '' }, this.lang)}`;
+      case 'interior-activity':
+        return pick(target.activity?.prompt ?? { it: '', en: '' }, this.lang);
+      case 'race-start':
+        return t('raceStartPrompt', this.lang);
       case 'npc':
         return `${t('promptTalk', this.lang)} ${target.npc?.name ?? ''}`;
       case 'vehicle':
@@ -2123,10 +2376,18 @@ export class BorgoApp {
   }
 
   private updateDusk(dt: number): void {
-    const target = this.state.flags.dusk || this.state.quests.bell === 'done' ? 1 : 0;
+    const target =
+      this.timeOverride === 'golden'
+        ? 0
+        : this.timeOverride === 'dusk'
+          ? 1
+          : this.state.flags.dusk || this.state.quests.bell === 'done'
+            ? 1
+            : 0;
     if (Math.abs(target - this.dusk) < 0.002) return;
+    const rate = this.timeOverride === 'auto' ? 0.11 : 0.48;
     this.dusk = THREE.MathUtils.clamp(
-      this.dusk + Math.sign(target - this.dusk) * dt * 0.11,
+      this.dusk + Math.sign(target - this.dusk) * dt * rate,
       0,
       1
     );

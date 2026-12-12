@@ -17,7 +17,7 @@ import { GeoBatch, glowMaterial, staticMaterial } from './batch';
 import { buildCity } from './city';
 import { createLighting } from './lighting';
 import { createNpcActor, type NpcActor } from './npcs';
-import { animateIdle, createPerson, type PersonRig } from './person';
+import { animateIdle, animateWalk, createPerson, type PersonRig } from './person';
 import { addProp } from './props';
 import { createSky } from './sky';
 import { createGround } from './terrain';
@@ -48,6 +48,7 @@ export interface World {
   items: WorldItem[];
   setDusk(t: number): void;
   setWaypoint(x: number, z: number, visible: boolean): void;
+  applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
   update(dt: number, time: number, player: THREE.Vector3): void;
   ringBell(): void;
 }
@@ -93,21 +94,17 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     });
   }
 
+  const fountainSpots: Array<{ x: number; z: number }> = [];
   for (const [index, item] of city.furniture.entries()) {
     if (item.type === 'bench') {
       addProp(batch, glow, { id: `furniture-${index}`, kind: 'bench', x: item.x, z: item.z });
     } else if (item.type === 'fountain') {
-      const fountain = addProp(batch, glow, {
-        id: `fountain-${index}`,
-        kind: 'fountain',
-        x: item.x,
-        z: item.z,
-        scale: 0.45
-      });
-      if (fountain) water.push(fountain);
+      fountainSpots.push({ x: item.x, z: item.z });
     } else if (item.type === 'drinking_water') {
       addProp(batch, glow, { id: `water-${index}`, kind: 'pot', x: item.x, z: item.z, scale: 0.8 });
     } else if (item.type === 'monument' || item.type === 'memorial') {
+      /* Replaced by the Blender Obelisco a Garibaldi at OBELISK. */
+      if (Math.hypot(item.x - OBELISK.x, item.z - OBELISK.z) < 4) continue;
       addProp(batch, glow, { id: `monument-${index}`, kind: 'planter', x: item.x, z: item.z });
     }
   }
@@ -173,7 +170,17 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
       waypoint.group.position.set(x, 0, z);
       waypoint.group.visible = visible;
     },
+    applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void {
+      for (const spot of fountainSpots) {
+        const basin = cloneHero('FountainBasin');
+        if (!basin) continue;
+        basin.position.set(spot.x, 0, spot.z);
+        basin.scale.setScalar(0.68);
+        scene.add(basin);
+      }
+    },
     update(dt: number, time: number, player: THREE.Vector3): void {
+      sky.update(time);
       for (const item of items) {
         if (!item.group?.visible || !item.visual) continue;
         if (item.kind === 'tile') {
@@ -205,7 +212,28 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
       }
 
       for (const npc of npcs) npc.update(dt, time, player);
-      for (const rig of ambient) animateIdle(rig, time + rig.group.position.x * 0.03);
+      for (const actor of ambient) {
+        if (actor.stroll) {
+          const s = actor.stroll;
+          const phase = time * s.speed + s.phase;
+          const wave = Math.sin(phase);
+          const dir = Math.cos(phase) >= 0 ? 1 : -1;
+          const nx = s.ax + (s.bx - s.ax) * (0.5 + 0.5 * wave);
+          const nz = s.az + (s.bz - s.az) * (0.5 + 0.5 * wave);
+          actor.rig.group.position.set(nx, 0, nz);
+          const vx = (s.bx - s.ax) * dir;
+          const vz = (s.bz - s.az) * dir;
+          actor.rig.group.rotation.y = Math.atan2(vx, vz);
+          const walkRatio = Math.min(1, Math.abs(Math.cos(phase)) * 1.45);
+          if (walkRatio > 0.14) {
+            animateWalk(actor.rig, time * 5.2 + s.phase, walkRatio * 0.65);
+          } else {
+            animateIdle(actor.rig, time + s.phase);
+          }
+        } else {
+          animateIdle(actor.rig, time + actor.rig.group.position.x * 0.03);
+        }
+      }
 
       if (bellSwing > 0.001) {
         bellSwing = Math.max(0, bellSwing - dt * 0.12);
@@ -227,23 +255,35 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
 }
 
 
-/* A handful of non-interactable citizens keep the squares from feeling like
-   an empty film set. They use the same low-poly rig as the main cast. */
-function createAmbient(scene: THREE.Scene, mobile: boolean): PersonRig[] {
-  const people: Array<{ look: 'citizen1' | 'citizen2' | 'citizen3' | 'pilgrim'; x: number; z: number; rot: number; scale?: number }> = [
-    { look: 'pilgrim', x: -300, z: -36, rot: 0.8 },
-    { look: 'pilgrim', x: -296, z: 18, rot: -1.2 },
+interface AmbientActor {
+  rig: PersonRig;
+  stroll?: { ax: number; az: number; bx: number; bz: number; speed: number; phase: number };
+}
+
+/* A handful of non-interactable citizens keep the squares alive with a gentle
+   Emilian passeggiata along Piazza Duomo, Via Cavour, Piazza Garibaldi & Piazza Verdi. */
+function createAmbient(scene: THREE.Scene, mobile: boolean): AmbientActor[] {
+  const people: Array<{
+    look: 'citizen1' | 'citizen2' | 'citizen3' | 'pilgrim';
+    x: number;
+    z: number;
+    rot: number;
+    scale?: number;
+    strollTo?: [number, number, number];
+  }> = [
+    { look: 'pilgrim', x: -302, z: -38, rot: 0.8, strollTo: [-302, 8, 0.18] },
+    { look: 'pilgrim', x: -296, z: 16, rot: -1.2 },
     { look: 'pilgrim', x: 71, z: 105, rot: 2.3 },
-    { look: 'citizen1', x: -303, z: -6, rot: 0.6 },
-    { look: 'citizen2', x: -299, z: -10, rot: 2.1 },
-    { look: 'citizen3', x: -2, z: -36, rot: -0.4, scale: 0.92 },
+    { look: 'citizen1', x: -304, z: -12, rot: 0.6, strollTo: [-296, 12, 0.2] },
+    { look: 'citizen2', x: -170, z: -38, rot: 2.1, strollTo: [-102, -26, 0.16] },
+    { look: 'citizen3', x: -24, z: 18, rot: -0.4, scale: 0.92, strollTo: [-4, 28, 0.22] },
     { look: 'citizen1', x: 27, z: -44, rot: 1.8 },
-    { look: 'citizen2', x: 310, z: -145, rot: -1.1 },
+    { look: 'citizen2', x: -64, z: 92, rot: -1.1, strollTo: [-36, 102, 0.19] },
     { look: 'citizen3', x: 560, z: 150, rot: 0.5, scale: 0.9 },
-    { look: 'citizen2', x: 155, z: -95, rot: -1.1 },
+    { look: 'citizen2', x: 155, z: -95, rot: -1.1, strollTo: [188, -102, 0.18] },
     { look: 'citizen3', x: -26, z: 98, rot: 0.5, scale: 0.9 },
     { look: 'citizen1', x: -4, z: 92, rot: 2.4 },
-    { look: 'citizen2', x: -142, z: 22, rot: 0.2 },
+    { look: 'citizen2', x: 120, z: 74, rot: 0.2, strollTo: [158, 78, 0.17] },
     { look: 'citizen1', x: 415, z: 160, rot: 2.2 },
     { look: 'citizen2', x: -230, z: 610, rot: 0.3 },
     { look: 'citizen3', x: 278, z: 790, rot: -1.2 },
@@ -275,16 +315,28 @@ function createAmbient(scene: THREE.Scene, mobile: boolean): PersonRig[] {
     { look: 'citizen3', x: 359, z: 135, rot: 2.0 },
     { look: 'citizen2', x: 108, z: 55, rot: -1.8 }
   ];
-  const rigs: PersonRig[] = [];
-  for (const person of people.slice(0, mobile ? 10 : 40)) {
+  const actors: AmbientActor[] = [];
+  for (const [idx, person] of people.slice(0, mobile ? 12 : 40).entries()) {
     const rig = createPerson(person.look);
     rig.group.position.set(person.x, 0, person.z);
     rig.group.rotation.y = person.rot;
     rig.group.scale.setScalar(person.scale ?? 1);
     scene.add(rig.group);
-    rigs.push(rig);
+    actors.push({
+      rig,
+      stroll: person.strollTo
+        ? {
+            ax: person.x,
+            az: person.z,
+            bx: person.strollTo[0],
+            bz: person.strollTo[1],
+            speed: person.strollTo[2],
+            phase: idx * 1.15
+          }
+        : undefined
+    });
   }
-  return rigs;
+  return actors;
 }
 
 /* ------------------------------------------------------------------- items */

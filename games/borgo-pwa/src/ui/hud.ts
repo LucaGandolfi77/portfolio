@@ -27,6 +27,7 @@ export class Hud {
   private objective = byId<HTMLDivElement>('hud-objective');
   private objectiveName = byId<HTMLElement>('hud-objective-name');
   private objectiveProgress = byId<HTMLSpanElement>('hud-objective-progress');
+  private objectiveDistance = byId<HTMLSpanElement>('hud-objective-distance');
   private objectiveLabel = this.objective.querySelector<HTMLElement>('.objective-label');
   private zoneEl = byId<HTMLDivElement>('hud-zone');
   private prompt = byId<HTMLDivElement>('prompt');
@@ -40,6 +41,8 @@ export class Hud {
   private travelValue = byId<HTMLElement>('travel-value');
   private travelDetail = byId<HTMLElement>('travel-detail');
   private trainEl = byId<HTMLDivElement>('train-status');
+  private boostEl = byId<HTMLDivElement>('boost-status');
+  private raceEl = byId<HTMLDivElement>('race-status');
   private zoneTimer: number | undefined;
   private zoneName = '';
 
@@ -47,11 +50,15 @@ export class Hud {
     private lang: Language,
     onJournal: HudAction,
     onMap: HudAction,
-    onPause: HudAction
+    onPause: HudAction,
+    onTimeToggle?: HudAction
   ) {
     byId<HTMLButtonElement>('btn-journal').addEventListener('click', onJournal);
     byId<HTMLButtonElement>('btn-map').addEventListener('click', onMap);
     byId<HTMLButtonElement>('btn-pause').addEventListener('click', onPause);
+    if (onTimeToggle) {
+      byId<HTMLButtonElement>('btn-time').addEventListener('click', onTimeToggle);
+    }
   }
 
   setLanguage(lang: Language): void {
@@ -66,6 +73,8 @@ export class Hud {
       this.setPrompt(null);
       this.setTravel(null);
       this.setTrain(null);
+      this.setBoost(0);
+      this.setRace(null);
       this.zoneEl.classList.remove('visible');
       this.toasts.textContent = '';
     }
@@ -94,8 +103,36 @@ export class Hud {
     this.trainEl.textContent = text;
   }
 
+  setBoost(secondsLeft: number): void {
+    if (secondsLeft <= 0.1) {
+      this.boostEl.hidden = true;
+      return;
+    }
+    this.boostEl.hidden = false;
+    this.boostEl.textContent = `☕ ${t('boostLabel', this.lang)} · ${Math.ceil(secondsLeft)}s`;
+  }
+
+  setRace(text: string | null): void {
+    if (!text) {
+      this.raceEl.hidden = true;
+      return;
+    }
+    this.raceEl.hidden = false;
+    this.raceEl.textContent = text;
+  }
+
+  setObjectiveDistance(meters: number | null): void {
+    if (meters === null || this.objective.hidden) {
+      this.objectiveDistance.textContent = '';
+      return;
+    }
+    const rounded = meters < 10 ? Math.max(1, Math.round(meters)) : Math.round(meters / 5) * 5;
+    this.objectiveDistance.textContent = `· ${rounded} m`;
+  }
+
   private lastState: GameState | null = null;
   private lastHeading = 0;
+  private lastWaypointBearing: number | null = null;
 
   refresh(state: GameState): void {
     this.lastState = state;
@@ -211,12 +248,13 @@ export class Hud {
     this.zoneTimer = window.setTimeout(() => this.zoneEl.classList.remove('visible'), 4200);
   }
 
-  updateCompass(heading: number): void {
+  updateCompass(heading: number, waypointBearing: number | null = null): void {
     this.lastHeading = heading;
-    this.drawCompass(heading);
+    this.lastWaypointBearing = waypointBearing;
+    this.drawCompass(heading, waypointBearing);
   }
 
-  private drawCompass(heading: number): void {
+  private drawCompass(heading: number, waypointBearing: number | null = this.lastWaypointBearing): void {
     const ctx = this.compass.getContext('2d');
     if (!ctx) return;
     const { width, height } = this.compass;
@@ -247,6 +285,29 @@ export class Hud {
         ctx.font = '600 10px Georgia, serif';
         ctx.fillText(cardinals[tick / 6], x, 8);
       }
+    }
+
+    /* Golden diamond indicator pointing toward the active objective or race checkpoint. */
+    if (waypointBearing !== null) {
+      const wpDeg = ((waypointBearing * 180) / Math.PI) % 360;
+      let diff = wpDeg - headingDeg;
+      diff = ((diff + 540) % 360) - 180;
+      const clamped = Math.max(-96, Math.min(96, diff));
+      const wx = center + clamped * pixelsPerDegree;
+      ctx.save();
+      ctx.translate(wx, 12);
+      ctx.fillStyle = '#d99a2b';
+      ctx.strokeStyle = '#3a2f23';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -5);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(0, 5);
+      ctx.lineTo(-5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.fillStyle = '#3a2f23';

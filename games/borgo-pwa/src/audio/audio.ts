@@ -302,6 +302,58 @@ export class AudioEngine {
     this.tone(196, 0.16, 'sine', 0.04, 0);
   }
 
+  /** Steaming espresso hiss followed by a warm ceramic cup clink. */
+  espresso(): void {
+    if (this.context && this.noise && this.master) {
+      const ctx = this.context;
+      const now = ctx.currentTime;
+      const source = ctx.createBufferSource();
+      source.buffer = this.noise;
+      source.playbackRate.value = 1.9;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = 2100;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.036, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      source.connect(filter).connect(gain).connect(this.master);
+      source.start(now);
+      source.stop(now + 0.6);
+    }
+    this.tone(2420, 0.08, 'sine', 0.025, 0.48);
+    this.tone(3180, 0.1, 'sine', 0.02, 0.55);
+  }
+
+  /** Resonant Romanesque cathedral pipe organ triad. */
+  organChord(): void {
+    const chord = [146.83, 220, 293.66, 369.99, 440, 587.33];
+    chord.forEach((freq, idx) => {
+      this.tone(freq, 2.4, idx < 2 ? 'sawtooth' : 'triangle', idx < 2 ? 0.018 : 0.024, idx * 0.03);
+    });
+  }
+
+  /** Short Verdi-inspired theatrical overture fanfare for Teatro Magnani. */
+  overture(): void {
+    const notes = [392, 493.88, 587.33, 783.99, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      this.tone(freq, idx === notes.length - 1 ? 0.9 : 0.24, 'triangle', 0.042, idx * 0.11);
+    });
+  }
+
+  /** Bright ascending chime when crossing a Giro del Centro checkpoint. */
+  checkpoint(): void {
+    this.tone(587.33, 0.14, 'triangle', 0.055, 0);
+    this.tone(880, 0.24, 'triangle', 0.055, 0.075);
+  }
+
+  /** Crisp net swish + brief crowd cheer for PalaPratizzoli hoop shot. */
+  swish(): void {
+    this.tone(720, 0.1, 'triangle', 0.04, 0);
+    this.tone(1080, 0.16, 'sine', 0.035, 0.09);
+    this.applause();
+  }
+
   bell(): void {
     if (!this.context || !this.master) return;
     const ctx = this.context;

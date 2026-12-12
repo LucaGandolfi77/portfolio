@@ -5,6 +5,8 @@ import { festivalTaskCount, lanternsDone, musiciansDone } from '../game/festival
 import { STAMPS, stampEarned } from '../data/stamps';
 import { FRANCIGENA_STAGES } from '../data/francigena';
 import { loadPhotos, PHOTO_SPOTS, photoFileName } from '../data/photo';
+import { BAR_TASTING_IDS, INTERIOR_ACTIVITIES, INTERIOR_BY_ID } from '../data/interiors';
+import { formatLapTime } from '../game/race';
 import { pick, t } from '../data/strings';
 import type { Language, QuestId } from '../data/types';
 import { questProgress, type GameState } from '../game/state';
@@ -35,6 +37,9 @@ export class JournalPanel {
   private photosNote = byId<HTMLParagraphElement>('journal-photos-note');
   private stamps = byId<HTMLUListElement>('journal-stamps');
   private stampsCount = byId<HTMLParagraphElement>('journal-stamps-count');
+  private tastingsSummary = byId<HTMLParagraphElement>('journal-tastings-summary');
+  private tastingsList = byId<HTMLUListElement>('journal-tastings');
+  private raceBest = byId<HTMLParagraphElement>('journal-race-best');
   private mosaic = byId<HTMLCanvasElement>('journal-mosaic');
   private count = byId<HTMLParagraphElement>('journal-tiles-count');
   private open = false;
@@ -73,6 +78,7 @@ export class JournalPanel {
     this.postcards.textContent = '';
     this.credential.textContent = '';
     this.photos.textContent = '';
+    this.tastingsList.textContent = '';
     this.stamps.textContent = '';
 
     const active: QuestId[] = [];
@@ -106,6 +112,7 @@ export class JournalPanel {
     }
     this.refreshCredential(state, lang);
     this.refreshPhotos(lang);
+    this.refreshTastingsAndRace(state, lang);
     this.refreshFestival(state, lang);
     this.refreshStamps(state, lang);
     this.drawMosaic(state.tiles);
@@ -178,6 +185,34 @@ export class JournalPanel {
       photos.length === PHOTO_SPOTS.length
         ? t('photoNoteComplete', lang)
         : t('photoNoteLocked', lang);
+  }
+
+  private refreshTastingsAndRace(state: GameState, lang: Language): void {
+    const totalTastings = BAR_TASTING_IDS.length;
+    const totalActivities = INTERIOR_ACTIVITIES.length - totalTastings;
+    this.tastingsSummary.textContent =
+      `${state.tastings.length}/${totalTastings} ${t('tastingsProgress', lang)} · ` +
+      `${state.activities.length}/${totalActivities} ${t('activitiesProgress', lang)}`;
+    this.raceBest.textContent =
+      state.bestLapSec !== null
+        ? `${t('raceBestLabel', lang)}: ${formatLapTime(state.bestLapSec)}`
+        : t('raceNoneYet', lang);
+
+    for (const act of INTERIOR_ACTIVITIES) {
+      const done =
+        act.kind === 'tasting'
+          ? state.tastings.includes(act.id)
+          : state.activities.includes(act.id);
+      const interior = INTERIOR_BY_ID.get(act.interiorId);
+      const item = document.createElement('li');
+      item.className = done ? 'place stamp stamp-earned' : 'place place-locked stamp';
+      const title = document.createElement('strong');
+      title.textContent = interior ? pick(interior.name, lang) : act.interiorId;
+      const body = document.createElement('p');
+      body.textContent = pick(act.prompt, lang);
+      item.append(title, body);
+      this.tastingsList.appendChild(item);
+    }
   }
 
   private refreshStamps(state: GameState, lang: Language): void {

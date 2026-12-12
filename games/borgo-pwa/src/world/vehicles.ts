@@ -91,6 +91,29 @@ export class VehicleFleet {
     }
   }
 
+  /** Replaces boxy car bodies with the sculpted Blender VintageCarBody once loaded. */
+  upgradeCarsWithBlender(cloneHero: (name: string) => THREE.Object3D | null): void {
+    for (const actor of this.actors) {
+      if (actor.kind !== 'car') continue;
+      const body = cloneHero('VintageCarBody');
+      if (!body) continue;
+      /* Tint the Blender car paint material to match this vehicle's colour. */
+      body.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.name.includes('car_paint') && node.material instanceof THREE.MeshStandardMaterial) {
+          const painted = node.material.clone();
+          painted.color.setHex(actor.spec.color);
+          node.material = painted;
+        }
+      });
+      const legacy = actor.group.getObjectByName('legacy-car-shell');
+      if (legacy) legacy.visible = false;
+      actor.group.add(body);
+    }
+  }
+
   /** Obstacles for the walker: every parked vehicle. */
   parkedObstacles(): CircleCollider[] {
     const out: CircleCollider[] = [];
@@ -124,19 +147,22 @@ function createCar(color: number): VehicleModel {
   body.box(0.62, 0.12, 0.08, 0.54, 0.7, 1.79, chrome);
   body.box(1.5, 0.12, 0.16, 0, 0.36, -1.78, trim);
   body.box(1.5, 0.12, 0.16, 0, 0.36, 1.78, trim);
+  const legacyShell = new THREE.Group();
+  legacyShell.name = 'legacy-car-shell';
   const shell = body.build(staticMaterial());
-  if (shell) group.add(shell);
+  if (shell) legacyShell.add(shell);
 
   const headlights = new GeoBatch();
   headlights.box(0.3, 0.14, 0.05, -0.58, 0.54, 1.8, 0xfff0b8);
   headlights.box(0.3, 0.14, 0.05, 0.58, 0.54, 1.8, 0xfff0b8);
   const lamps = headlights.build(glowMaterial());
-  if (lamps) group.add(lamps);
+  if (lamps) legacyShell.add(lamps);
   const taillights = new GeoBatch();
   taillights.box(0.28, 0.12, 0.05, -0.6, 0.55, -1.76, 0xb84230);
   taillights.box(0.28, 0.12, 0.05, 0.6, 0.55, -1.76, 0xb84230);
   const rear = taillights.build(glowMaterial());
-  if (rear) group.add(rear);
+  if (rear) legacyShell.add(rear);
+  group.add(legacyShell);
 
   const wheels: THREE.Group[] = [];
   for (const x of [-0.82, 0.82]) {

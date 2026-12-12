@@ -136,8 +136,13 @@ export class GeoBatch {
   }
 }
 
-export function staticMaterial(): THREE.MeshLambertMaterial {
-  return new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+export function staticMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    flatShading: true,
+    roughness: 0.86,
+    metalness: 0.04
+  });
 }
 
 export function glowMaterial(): THREE.MeshBasicMaterial {

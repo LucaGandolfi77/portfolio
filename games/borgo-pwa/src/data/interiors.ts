@@ -9,7 +9,36 @@ export type InteriorId =
   | 'teatro'
   | 'comunale'
   | 'taverna'
-  | 'bar';
+  | 'bar'
+  | 'duomo'
+  | 'granmadre'
+  | 'sanpietro'
+  | 'caffenuovo'
+  | 'madeleine'
+  | 'barcavour';
+
+export type ActivityKind =
+  | 'tasting'
+  | 'organ'
+  | 'candle'
+  | 'overture'
+  | 'guestbook'
+  | 'hoop'
+  | 'exhibit';
+
+export interface InteriorActivitySpec {
+  id: string;
+  interiorId: InteriorId;
+  kind: ActivityKind;
+  x: number;
+  z: number;
+  radius: number;
+  prompt: Localized;
+  feedback: Localized;
+  tip?: Localized;
+  /** True for bar drinks & Emilian tastings that grant the Caffeine Sprint Boost. */
+  grantsBoost?: boolean;
+}
 
 export interface InteriorSpec {
   id: InteriorId;
@@ -19,6 +48,8 @@ export interface InteriorSpec {
   room: { x: number; z: number; w: number; d: number; h: number };
   spawn: { x: number; z: number; rot: number; yaw: number };
   exit: { x: number; z: number; radius: number };
+  /** True for bars, cafés, pastry shops and taverns highlighted on the map. */
+  isBar?: boolean;
 }
 
 export const INTERIORS: InteriorSpec[] = [
@@ -44,10 +75,11 @@ export const INTERIORS: InteriorSpec[] = [
     id: 'stazione',
     name: { it: 'Stazione di Fidenza', en: 'Fidenza Station' },
     discoveryId: 'stazione-interno',
-    exterior: { x: 175, z: -100 },
+    exterior: { x: 172.1, z: -116.2 },
     room: { x: 4200, z: 0, w: 30, d: 16, h: 4.6 },
     spawn: { x: 4200, z: 3.8, rot: 0, yaw: 0 },
-    exit: { x: 4200, z: 7.3, radius: 1.8 }
+    exit: { x: 4200, z: 7.3, radius: 1.8 },
+    isBar: true
   },
   {
     id: 'pala',
@@ -71,7 +103,7 @@ export const INTERIORS: InteriorSpec[] = [
     id: 'teatro',
     name: { it: 'Teatro Girolamo Magnani', en: 'Teatro Girolamo Magnani' },
     discoveryId: 'teatro-interno',
-    exterior: { x: -94, z: 44 },
+    exterior: { x: -71.8, z: 86.6 },
     room: { x: 4500, z: 0, w: 26, d: 22, h: 8.0 },
     spawn: { x: 4500, z: 7.8, rot: 0, yaw: 0 },
     exit: { x: 4500, z: 10.2, radius: 1.9 }
@@ -80,7 +112,7 @@ export const INTERIORS: InteriorSpec[] = [
     id: 'comunale',
     name: { it: 'Palazzo Comunale', en: 'Town Hall' },
     discoveryId: 'comunale-interno',
-    exterior: { x: 20, z: -50 },
+    exterior: { x: -18.7, z: 43.8 },
     room: { x: 4600, z: 0, w: 30, d: 22, h: 6.4 },
     spawn: { x: 4600, z: 7.6, rot: 0, yaw: 0 },
     exit: { x: 4600, z: 10.0, radius: 1.9 }
@@ -92,7 +124,8 @@ export const INTERIORS: InteriorSpec[] = [
     exterior: { x: 74, z: 104 },
     room: { x: 4700, z: 0, w: 24, d: 18, h: 4.4 },
     spawn: { x: 4700, z: 5.9, rot: 0, yaw: 0 },
-    exit: { x: 4700, z: 8.2, radius: 1.8 }
+    exit: { x: 4700, z: 8.2, radius: 1.8 },
+    isBar: true
   },
   {
     id: 'bar',
@@ -101,8 +134,293 @@ export const INTERIORS: InteriorSpec[] = [
     exterior: { x: 38.7, z: 177 },
     room: { x: 4800, z: 0, w: 18, d: 14, h: 3.6 },
     spawn: { x: 4800, z: 3.6, rot: 0, yaw: 0 },
-    exit: { x: 4800, z: 6.0, radius: 1.7 }
+    exit: { x: 4800, z: 6.0, radius: 1.7 },
+    isBar: true
+  },
+  {
+    id: 'duomo',
+    name: { it: 'Duomo di San Donnino', en: 'Cathedral of San Donnino' },
+    discoveryId: 'duomo-interno',
+    exterior: { x: -295.5, z: 2.0 },
+    room: { x: 4900, z: 0, w: 26, d: 34, h: 10.5 },
+    spawn: { x: 4900, z: 12.6, rot: 0, yaw: 0 },
+    exit: { x: 4900, z: 15.6, radius: 2.1 }
+  },
+  {
+    id: 'granmadre',
+    name: { it: 'Santuario della Gran Madre', en: 'Sanctuary of the Great Mother' },
+    discoveryId: 'granmadre-interno',
+    exterior: { x: 420.0, z: 120.2 },
+    room: { x: 5000, z: 0, w: 22, d: 28, h: 9.8 },
+    spawn: { x: 5000, z: 10.2, rot: 0, yaw: 0 },
+    exit: { x: 5000, z: 12.8, radius: 2.0 }
+  },
+  {
+    id: 'sanpietro',
+    name: { it: 'Chiesa di San Pietro', en: 'Church of San Pietro' },
+    discoveryId: 'sanpietro-interno',
+    exterior: { x: -255.6, z: 188.2 },
+    room: { x: 5100, z: 0, w: 20, d: 22, h: 7.8 },
+    spawn: { x: 5100, z: 7.6, rot: 0, yaw: 0 },
+    exit: { x: 5100, z: 9.8, radius: 1.9 }
+  },
+  {
+    id: 'caffenuovo',
+    name: { it: 'Caffè Nuovo', en: 'Caffè Nuovo' },
+    discoveryId: 'caffenuovo-interno',
+    exterior: { x: -32.8, z: 26.8 },
+    room: { x: 5200, z: 0, w: 18, d: 14, h: 4.0 },
+    spawn: { x: 5200, z: 3.8, rot: 0, yaw: 0 },
+    exit: { x: 5200, z: 6.0, radius: 1.7 },
+    isBar: true
+  },
+  {
+    id: 'madeleine',
+    name: { it: 'Caffè Pasticceria Madeleine', en: 'Madeleine Patisserie Café' },
+    discoveryId: 'madeleine-interno',
+    exterior: { x: 139.5, z: 72.7 },
+    room: { x: 5300, z: 0, w: 18, d: 14, h: 3.8 },
+    spawn: { x: 5300, z: 3.8, rot: 0, yaw: 0 },
+    exit: { x: 5300, z: 6.0, radius: 1.7 },
+    isBar: true
+  },
+  {
+    id: 'barcavour',
+    name: { it: 'Bar Cavour', en: 'Bar Cavour' },
+    discoveryId: 'barcavour-interno',
+    exterior: { x: -96.5, z: -24.1 },
+    room: { x: 5400, z: 0, w: 18, d: 14, h: 3.8 },
+    spawn: { x: 5400, z: 3.8, rot: 0, yaw: 0 },
+    exit: { x: 5400, z: 6.0, radius: 1.7 },
+    isBar: true
   }
 ];
 
 export const INTERIOR_BY_ID = new Map(INTERIORS.map((interior) => [interior.id, interior]));
+
+export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
+  {
+    id: 'tasting-caffenuovo',
+    interiorId: 'caffenuovo',
+    kind: 'tasting',
+    x: 5200,
+    z: -3.0,
+    radius: 3.0,
+    grantsBoost: true,
+    prompt: { it: 'Ordina un espresso al Caffè Nuovo', en: 'Order an espresso at Caffè Nuovo' },
+    feedback: {
+      it: 'Espresso fumante dal 1949! Passo più svelto per 60 secondi.',
+      en: 'Steaming espresso since 1949! Faster stride for 60 seconds.'
+    },
+    tip: {
+      it: 'Il barista racconta: «Dal porticato qui davanti vedi insieme l’Obelisco e le bifore del Palazzo Comunale.»',
+      en: 'The barista says: “From the portico right outside you can frame both the Obelisk and the Town Hall bifore.”'
+    }
+  },
+  {
+    id: 'tasting-madeleine',
+    interiorId: 'madeleine',
+    kind: 'tasting',
+    x: 5300,
+    z: -3.0,
+    radius: 3.0,
+    grantsBoost: true,
+    prompt: { it: 'Gusta brioche calda e cappuccino', en: 'Enjoy warm brioche & cappuccino' },
+    feedback: {
+      it: 'Brioche alla crema appena sfornata! Carica di caffè attiva.',
+      en: 'Fresh custard brioche right out of the oven! Coffee boost active.'
+    },
+    tip: {
+      it: 'La pasticcera sorride: «Scendendo lungo Via Berenini arrivi dritto al Museo Musini e alla Gran Madre.»',
+      en: 'The pastry chef smiles: “Head east along Via Berenini to reach the Musini Museum and the Gran Madre.”'
+    }
+  },
+  {
+    id: 'tasting-barcavour',
+    interiorId: 'barcavour',
+    kind: 'tasting',
+    x: 5400,
+    z: -3.0,
+    radius: 3.0,
+    grantsBoost: true,
+    prompt: { it: 'Ordina un aperitivo al Bar Cavour', en: 'Order an aperitivo at Bar Cavour' },
+    feedback: {
+      it: 'Spritz fidentino con scaglie di Parmigiano! Energia extra per 60s.',
+      en: 'Fidenza spritz with Parmigiano flakes! Extra energy for 60s.'
+    },
+    tip: {
+      it: 'Al bancone si dice: «Segui Via Cavour verso ovest e passi proprio sotto l’arco della Porta di San Donnino.»',
+      en: 'Word at the bar: “Walk west down Via Cavour and pass right under the Gothic arch of Porta San Donnino.”'
+    }
+  },
+  {
+    id: 'tasting-diana',
+    interiorId: 'bar',
+    kind: 'tasting',
+    x: 4800,
+    z: -3.0,
+    radius: 3.0,
+    grantsBoost: true,
+    prompt: { it: 'Ordina un caffè macchiato al Bar Diana', en: 'Order a macchiato at Bar Diana' },
+    feedback: {
+      it: 'Macchiato perfetto al Bar Diana! Passo leggero per 60 secondi.',
+      en: 'Perfect macchiato at Bar Diana! Light feet for 60 seconds.'
+    },
+    tip: {
+      it: '«Sapevi che puoi avviare il Giro del Centro da Piazza Garibaldi o viaggiare veloce dalla mappa?»',
+      en: '“Did you know you can start the Centre Circuit from Piazza Garibaldi or fast-travel from the map?”'
+    }
+  },
+  {
+    id: 'tasting-taverna',
+    interiorId: 'taverna',
+    kind: 'tasting',
+    x: 4707.2,
+    z: 0.8,
+    radius: 3.0,
+    grantsBoost: true,
+    prompt: { it: 'Assaggia anolini in brodo e Lambrusco', en: 'Taste anolini in broth & Lambrusco' },
+    feedback: {
+      it: 'Anolini fidentini fumanti davanti al camino! Forza del pellegrino attiva.',
+      en: 'Steaming Fidenza anolini by the hearth! Pilgrim vigour active.'
+    },
+    tip: {
+      it: 'L’oste indica il camino: «Ogni pellegrino della Via Francigena si scalda qui prima del Duomo.»',
+      en: 'The innkeeper nods at the fire: “Every Via Francigena pilgrim warms up here before the Cathedral.”'
+    }
+  },
+  {
+    id: 'tasting-stazione',
+    interiorId: 'stazione',
+    kind: 'tasting',
+    x: 4208.5,
+    z: -2.0,
+    radius: 3.0,
+    grantsBoost: true,
+    prompt: { it: 'Prendi un caffè al Bar dei Viaggiatori', en: 'Grab a coffee at the Travellers’ Bar' },
+    feedback: {
+      it: 'Caffè al volo prima del regionale! Carica di caffè attiva.',
+      en: 'Quick espresso before the regional train! Coffee boost active.'
+    }
+  },
+  {
+    id: 'tasting-centro',
+    interiorId: 'centro',
+    kind: 'tasting',
+    x: 4100,
+    z: -7.8,
+    radius: 2.8,
+    grantsBoost: true,
+    prompt: { it: 'Prendi un gelato artigianale', en: 'Order an artisan gelato' },
+    feedback: {
+      it: 'Coppetta crema e nocciola! Passo sprint per 60 secondi.',
+      en: 'Custard and hazelnut gelato! Sprint boost for 60 seconds.'
+    }
+  },
+  {
+    id: 'duomo-candle',
+    interiorId: 'duomo',
+    kind: 'candle',
+    x: 4893.5,
+    z: 2.5,
+    radius: 2.8,
+    prompt: { it: 'Accendi una candela a San Donnino', en: 'Light a candle to San Donnino' },
+    feedback: {
+      it: 'Una fiammella calda si aggiunge alle altre nella navata romanica.',
+      en: 'A warm flame joins the others in the Romanesque aisle.'
+    }
+  },
+  {
+    id: 'duomo-organ',
+    interiorId: 'duomo',
+    kind: 'organ',
+    x: 4900,
+    z: -9.8,
+    radius: 3.2,
+    prompt: { it: 'Ascolta l’organo della Cattedrale', en: 'Play the Cathedral pipe organ' },
+    feedback: {
+      it: 'Un accordo solenne risuona tra gli archi di Benedetto Antelami.',
+      en: 'A solemn chord resonates beneath Benedetto Antelami’s arches.'
+    }
+  },
+  {
+    id: 'granmadre-candle',
+    interiorId: 'granmadre',
+    kind: 'candle',
+    x: 5000,
+    z: -7.6,
+    radius: 3.0,
+    prompt: { it: 'Accendi un cero sotto la cupola', en: 'Light a candle beneath the dome' },
+    feedback: {
+      it: 'La luce scende dall’alto tiburio barocco sul marmo del presbiterio.',
+      en: 'Light pours down from the Baroque dome drum onto the marble sanctuary.'
+    }
+  },
+  {
+    id: 'sanpietro-candle',
+    interiorId: 'sanpietro',
+    kind: 'candle',
+    x: 5100,
+    z: -5.6,
+    radius: 2.8,
+    prompt: { it: 'Ammira l’altare barocco di San Pietro', en: 'Admire San Pietro’s Baroque altar' },
+    feedback: {
+      it: 'Stucchi dorati e silenzio raccolto nel cuore antico del borgo.',
+      en: 'Gilded stucco and quiet stillness in the historic quarter.'
+    }
+  },
+  {
+    id: 'teatro-overture',
+    interiorId: 'teatro',
+    kind: 'overture',
+    x: 4500,
+    z: -4.6,
+    radius: 3.0,
+    prompt: { it: 'Suona il segnale d’ouverture', en: 'Cue the Verdi overture' },
+    feedback: {
+      it: 'Il sipario di velluto rosso vibra sulle note dell’ouverture verdiana!',
+      en: 'The red velvet curtain shimmers to the notes of a Verdi overture!'
+    }
+  },
+  {
+    id: 'comunale-guestbook',
+    interiorId: 'comunale',
+    kind: 'guestbook',
+    x: 4600,
+    z: -4.3,
+    radius: 3.0,
+    prompt: { it: 'Firma il registro civico di Fidenza', en: 'Sign Fidenza’s civic guestbook' },
+    feedback: {
+      it: 'Hai lasciato la tua firma nell’albo d’onore del Palazzo Comunale!',
+      en: 'You signed the honour roll of Fidenza’s Town Hall!'
+    }
+  },
+  {
+    id: 'museo-exhibit',
+    interiorId: 'museo',
+    kind: 'exhibit',
+    x: 4000,
+    z: -0.4,
+    radius: 2.8,
+    prompt: { it: 'Esamina i cimeli del Risorgimento', en: 'Inspect Risorgimento relics' },
+    feedback: {
+      it: 'Lettere garibaldine e stampe dell’Ottocento fidentino raccontano la città.',
+      en: 'Garibaldi-era letters and 19th-century Fidenza prints tell the town’s story.'
+    }
+  },
+  {
+    id: 'pala-hoop',
+    interiorId: 'pala',
+    kind: 'hoop',
+    x: 4300,
+    z: -1.5,
+    radius: 3.2,
+    prompt: { it: 'Tira da tre punti!', en: 'Shoot a three-pointer!' },
+    feedback: {
+      it: 'Ciuff! Canestro perfetto al PalaPratizzoli tra gli applausi!',
+      en: 'Swish! Clean three-pointer at PalaPratizzoli to local cheers!'
+    }
+  }
+];
+
+export const BAR_TASTING_IDS = INTERIOR_ACTIVITIES.filter((a) => a.kind === 'tasting').map((a) => a.id);
