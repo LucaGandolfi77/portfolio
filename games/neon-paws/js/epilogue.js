@@ -5,11 +5,20 @@
 export const TASKS = {
   garden: [{ id: 'water', item: 'can' }, { id: 'lamp', item: 'lamp' }, { id: 'yarn', item: 'yarn' }],
   cafe: [{ id: 'milk', item: 'milk' }, { id: 'blanket', item: 'blanket' }, { id: 'log', item: 'log' }],
+  // v1.6 "Quiet mornings": three more gentle places, played after the cosy nights
+  bakery: [{ id: 'dough', item: 'flour' }, { id: 'bake', item: 'tray' }, { id: 'serve', item: 'loaf' }],
+  library: [{ id: 'shelve', item: 'book' }, { id: 'glow', item: 'candle' }, { id: 'brew', item: 'cup' }],
+  canal: [{ id: 'float', item: 'boat' }, { id: 'span', item: 'plank' }, { id: 'duck', item: 'crumbs' }],
 };
-export const EPILOGUE = Object.keys(TASKS);           // in play order
-export const NEXT = { garden: 'cafe' };
-export const COLLAR_OF = { garden: 'daisy', cafe: 'moon' };
-export const ITEMS = ['can', 'lamp', 'yarn', 'milk', 'blanket', 'log'];
+export const EPILOGUE = ['garden', 'cafe'];            // the cosy nights, in play order
+export const MORNING = ['bakery', 'library', 'canal'];  // the quiet mornings, in play order
+export const NEXT = { garden: 'cafe', bakery: 'library', library: 'canal' };
+export const COLLAR_OF = { garden: 'daisy', cafe: 'moon', bakery: 'crust', library: 'ink', canal: 'ripple' };
+export const ITEMS = ['can', 'lamp', 'yarn', 'milk', 'blanket', 'log', 'flour', 'tray', 'loaf', 'book', 'candle', 'cup', 'boat', 'plank', 'crumbs'];
+/** Which series a chapter belongs to: 'night', 'morning' or null. */
+export const seriesOf = (chapter) => (EPILOGUE.includes(chapter) ? 'night' : MORNING.includes(chapter) ? 'morning' : null);
+/** The flag that says this chapter's door is open (the garden keeps its old name so old saves still work). */
+export const openFlag = (chapter) => (chapter === 'garden' ? 'gardenOpen' : `${chapter}Open`);
 
 export const isEpilogue = (chapter) => chapter in TASKS;
 export const taskFlag = (id) => 'task_' + id;
@@ -21,7 +30,7 @@ export const nextTask = (chapter, flags = {}) => (TASKS[chapter] || []).find((k)
 export function hintFor(chapter, flags, hasItem) {
   const k = nextTask(chapter, flags);
   if (k) return `hint.${chapter}.${k.id}.${hasItem(k.item) ? 1 : 0}`;
-  return chapter === 'garden' ? 'hint.garden.go' : 'hint.cafe.dream';
+  return NEXT[chapter] ? `hint.${chapter}.go` : `hint.${chapter}.dream`;
 }
 /** Every string key the epilogue can use (for the parity test). */
 export function allEpilogueKeys() {

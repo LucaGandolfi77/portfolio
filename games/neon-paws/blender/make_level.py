@@ -1,4 +1,4 @@
-"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft|tower|garden|cafe
+"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft|tower|garden|cafe|bakery|library|canal
 Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
 import sys, math
 import sys, os
@@ -326,5 +326,133 @@ def cafe():
     light('LightCosy', (0, 3.4, 2), '#ffc680', 14, 18); light('LightPinkC', (5, 3.0, -2), '#ffa0c0', 10, 12)
     point('Fog', (0, 0, 0), 'fog', {'color': '#e8cbc2', 'near': 14.0, 'far': 60.0}); point('Music', (0, 0, 0), 'music', {'mood': 'cafe'})
 
-{'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower, 'garden': garden, 'cafe': cafe}[CH]()
+# ---------------------------------------------------------------- v1.6 additions (Quiet mornings: Dawn Bakery, Lantern Library, Lantern Canal)
+def room_shell(floor_col, wall_pal, back_pal, noise_seed, z_back=-11.0, z_front=9.0):
+    """A warm indoor room like the cafe: floor, four walls, bounds."""
+    floor('Floor', 17, 21, (0, 0, -1.0), floor_col, 0.10, noise_seed)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -7.8, 'maxx': 7.8, 'minz': z_back - 0.8, 'maxz': z_front})
+    solid('WallL', (0.5, 5, 21), (-8.25, 2.5, -1), wall_pal); solid('WallR', (0.5, 5, 21), (8.25, 2.5, -1), wall_pal)
+    solid('WallFront', (17, 5, 0.5), (0, 2.5, 9.55), wall_pal)
+
+def door_out(color):
+    """The door at the back of a room: it opens when the three jobs are done; a trigger just beyond it leads on."""
+    solid('WallBackL', (6.5, 5, 0.5), (-5.25, 2.5, -11.55), 'lilac'); solid('WallBackR', (6.5, 5, 0.5), (5.25, 2.5, -11.55), 'lilac'); solid('Lintel', (4.0, 2.0, 0.5), (0, 4.0, -11.55), 'lilac', is_solid=False)
+    solid('Gate', (4.0, 3.0, 0.3), (0, 1.5, -11.3), 'wood', {'kind': 'solid', 'door': 'gate'}); neon_bar('GateBar', (3.0, 0.12, 0.05), (0, 2.6, -11.1), color, {'for': 'gate'})
+    point('End', (0, 0, -11.9), 'trigger', {'id': 'end', 'sx': 2.2, 'sz': 0.6})
+
+def tinkers(npcs):
+    for id_, variant, anim, x, z, f, tint in npcs:
+        point(f'Npc_{id_}', (x, 0, z), 'npc', {'id': id_, 'variant': variant, 'anim': anim, 'heading': face(*f), 'tint': tint}); npc_blocker(f'Block_{id_}', x, z)
+
+def bakery():
+    """Dawn Bakery: flour, a warm oven and a queue of one. Three jobs (knead the dough, bake the tray, bring the loaf) open the door."""
+    room_shell('#e6c79c', 'cloth', 'lilac', 61)
+    for z in (-9.0, -3.0, 3.0): deco(f'Wain{z}', (0.1, 1.1, 5.4), (-7.95, 0.55, z), 'wood'); deco(f'WainR{z}', (0.1, 1.1, 5.4), (7.95, 0.55, z), 'wood')
+    door_out('yellow')
+    neon_ball('Sun', 0.9, (-8.0, 2.8, 2.0), 'yellow', (0.1, 1, 1)); neon_bar('WindowFrame', (0.1, 2.4, 2.4), (-7.95, 2.8, 2.0), 'pink')
+    # the big brick oven on the right-hand wall, its mouth and fire
+    solid('Oven', (1.6, 1.8, 3.0), (7.0, 0.9, -6.0), 'brick'); solid('OvenHood', (1.2, 1.6, 2.2), (7.2, 2.6, -6.0), 'brick', is_solid=False)
+    deco('OvenMouth', (0.1, 0.9, 1.5), (6.18, 0.9, -6.0), 'dark', {'for': 'off_bake'}); neon_ball('OvenFire', 0.38, (6.25, 0.8, -6.0), 'yellow', (0.3, 0.9, 1.2), {'for': 'on_bake'}); neon_ball('OvenGlow', 0.22, (6.22, 0.95, -5.7), 'pink', (0.3, 1.2, 0.9), {'for': 'on_bake'})
+    light('LightOven', (5.6, 1.4, -6.0), '#ff9a5a', 14, 12)
+    point('BakeUse', (5.0, 0, -6.0), 'interact', {'id': 'bake', 'what': 'task'})
+    # task 1 - dough: a sack of flour by the door, the kneading table that fills with dough
+    solid('FlourStep', (1.0, 0.45, 1.0), (-6.4, 0.225, 6.8), 'wood'); drop_prop('FlourProp', -6.4, 0.45, 6.8, 'flour', 'lily'); point('Flour', (-6.4, 0.45, 6.8), 'pickup', {'id': 'flour'})
+    solid('KneadTable', (3.4, 0.9, 1.5), (-1.0, 0.45, -2.2), 'wood')
+    for i, x in enumerate((-2.0, -1.0, 0.0)): deco(f'Dough{i}', (0.7, 0.28, 0.55), (x, 1.04, -2.2), 'lily', {'for': 'on_dough'}); deco(f'Dust{i}', (0.5, 0.02, 0.4), (x + 0.2, 0.92, -1.8), 'lily', {'for': 'off_dough'})
+    point('DoughUse', (-1.0, 0, -0.6), 'interact', {'id': 'dough', 'what': 'task'})
+    # task 2 - bake: the tray on the shelf (hop on the crate), then into the oven
+    solid('TrayCrate', (1.2, 0.55, 1.2), (-5.6, 0.275, -8.4), 'wood'); solid('TrayShelf', (2.4, 1.1, 1.6), (-7.0, 0.55, -8.4), 'wood')
+    deco('TrayProp', (0.7, 0.08, 0.5), (-7.0, 1.14, -8.4), 'metal', {'for': 'tray'}); point('Tray', (-7.0, 1.1, -8.4), 'pickup', {'id': 'tray'})
+    # task 3 - serve: the warm loaf on the cooling rack, Bun waits at the counter window
+    solid('Rack', (2.2, 0.7, 0.9), (3.6, 0.35, 5.6), 'wood'); deco('LoafProp', (0.6, 0.28, 0.36), (3.6, 0.84, 5.6), 'sun', {'for': 'loaf'}); point('Loaf', (3.6, 0.75, 5.6), 'pickup', {'id': 'loaf'})
+    solid('Counter', (4.4, 1.1, 1.2), (-3.2, 0.55, -8.8), 'wood'); solid('CounterR', (1.2, 1.1, 3.4), (-5.4, 0.55, -6.6), 'wood')
+    for i, x in enumerate((-4.6, -3.6, -2.6)): deco(f'Bun{i}', (0.34, 0.22, 0.34), (x, 1.2, -8.8), 'sun')
+    deco('Basket', (0.9, 0.3, 0.9), (-1.2, 1.25, -8.8), 'wood'); deco('BasketLoaf', (0.7, 0.2, 0.3), (-1.2, 1.45, -8.8), 'sun', {'for': 'on_serve'})
+    point('ServeUse', (-3.2, 0, -7.4), 'interact', {'id': 'serve', 'what': 'task'})
+    # the picnic that appears when everything is done: a tray of warm rolls by the door
+    deco('Picnic', (3.0, 0.05, 2.4), (0, 0.04, -9.6), 'rose', {'for': 'picnic'}); deco('PicnicCake', (0.5, 0.4, 0.5), (0, 0.27, -9.6), 'sun', {'for': 'picnic'})
+    tinkers([('bun', 'barrel', 'talk', -3.2, -9.9, (0, 1), '#ffe0b0'), ('crumb', 'slim', 'sit', -6.4, -1.6, (1, 0), '#ffd0d8')])
+    for i, (x, z) in enumerate(((-2.8, 2.2), (2.6, 1.0), (3.4, -2.4))): table_round(f'Table{i}', x, z)
+    solid('SackA', (0.9, 0.7, 0.8), (6.2, 0.35, 3.4), 'lily'); solid('SackB', (0.9, 0.5, 0.8), (6.2, 0.25, 4.5), 'lily')
+    deco('Cushion', (1.4, 0.22, 1.2), (6.0, 0.11, 7.6), 'cushion'); point('Nap9', (6.0, 0, 7.6), 'checkpoint', {'id': 'nap9', 'what': 'nap'})
+    solid('Post', (0.35, 1.0, 0.35), (-7.2, 0.5, 8.2), 'rust'); point('PostScratch', (-6.5, 0, 8.2), 'interact', {'id': 'post5', 'what': 'scratch'})
+    for i, x in enumerate(range(-6, 7, 3)): lantern(f'BLan{i}', x, 3.4 + 0.2 * (i % 2), -1.0 + 5 * (i % 2), ('yellow', 'pink', 'yellow')[i % 3])
+    string_lights('BStrA', -7.8, 8.8, 7.8, 8.8, 3.8, 15, 0.5, ('pink', 'yellow', 'green'))
+    point('Spawn', (0, 0, 7.6), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 6.8), 'checkpoint', {'id': 'start'})
+    light('LightCosyB', (0, 3.4, 2), '#ffc680', 14, 18); light('LightRoseB', (-5, 3.0, -2), '#ffa0c0', 10, 12)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#f6d6bc', 'near': 14.0, 'far': 60.0}); point('Music', (0, 0, 0), 'music', {'mood': 'bakery'})
+
+def library():
+    """Lantern Library: tall shelves, a ladder and a sleepy reader. Three jobs (shelve the book, light the candle, bring the tea) open the door."""
+    room_shell('#cfa070', 'cloth', 'lilac', 71)
+    door_out('violet')
+    for z in (-9.0, -3.0, 3.0): deco(f'Wain{z}', (0.1, 1.1, 5.4), (-7.95, 0.55, z), 'wood'); deco(f'WainR{z}', (0.1, 1.1, 5.4), (7.95, 0.55, z), 'wood')
+    # tall bookcases (solid) in two rows, books in colours along them
+    for i, (x, z) in enumerate(((-6.4, -2.0), (-6.4, 2.6), (6.4, -3.0), (6.4, 1.6), (-2.6, -7.6), (2.6, -7.6))):
+        w, d = ((1.0, 3.6) if abs(x) > 5 else (3.6, 1.0))
+        solid(f'Case{i}', (w, 3.0, d), (x, 1.5, z), 'wood')
+        for k in range(6):
+            h = 0.5 + (k % 3) * 0.12; col = ('rose', 'sun', 'lilac', 'plant', 'cloth', 'terracotta')[k]; y = 1.2 + (k % 2) * 0.9
+            if abs(x) > 5: deco(f'Spine{i}_{k}', (0.1, h, 0.34), (x - (0.55 if x > 0 else -0.55), y, z - 1.4 + k * 0.56), col)
+            else: deco(f'Spine{i}_{k}', (0.34, h, 0.1), (x - 1.4 + k * 0.56, y, z + 0.55), col)
+    # task 1 - shelve: the book lies on the reading table; the gap in the bookcase gets its spine back
+    solid('ReadTable', (2.4, 0.8, 1.4), (0, 0.4, 2.6), 'wood'); deco('BookProp', (0.5, 0.1, 0.38), (0, 0.85, 2.6), 'rose', {'for': 'book'}); point('Book', (0, 0.8, 2.6), 'pickup', {'id': 'book'})
+    deco('Gap', (0.12, 0.7, 0.4), (-5.85, 1.6, 2.6), 'dark', {'for': 'off_shelve'}); deco('GapBook', (0.12, 0.7, 0.4), (-5.85, 1.6, 2.6), 'rose', {'for': 'on_shelve'})
+    point('ShelveUse', (-4.8, 0, 2.6), 'interact', {'id': 'shelve', 'what': 'task'})
+    # task 2 - glow: a candle on the high desk (hop on the step), the reading lamp that lights up
+    solid('DeskStep', (1.2, 0.55, 1.2), (4.6, 0.275, 6.6), 'wood'); solid('Desk', (2.6, 1.1, 1.4), (6.4, 0.55, 6.6), 'wood')
+    deco('CandleProp', (0.14, 0.3, 0.14), (6.0, 1.25, 6.6), 'lily', {'for': 'candle'}); point('Candle', (6.0, 1.1, 6.6), 'pickup', {'id': 'candle'})
+    solid('LampStand', (0.25, 2.0, 0.25), (-1.0, 1.0, -4.4), 'metal'); deco('LampShadeOff', (0.8, 0.5, 0.8), (-1.0, 2.2, -4.4), 'dark', {'for': 'off_glow'}); neon_ball('LampShadeOn', 0.42, (-1.0, 2.2, -4.4), 'yellow', (1, 0.8, 1), {'for': 'on_glow'})
+    light('LightReading', (-1.0, 2.0, -4.4), '#ffd9a0', 12, 9); point('GlowUse', (-1.0, 0, -3.0), 'interact', {'id': 'glow', 'what': 'task'})
+    # task 3 - brew: the tea cup on the trolley, the reader in the armchair
+    solid('Trolley', (1.6, 0.8, 0.9), (-4.6, 0.4, 7.0), 'metal'); deco('CupProp', (0.2, 0.2, 0.2), (-4.6, 0.9, 7.0), 'lily', {'for': 'cup'}); deco('Pot', (0.34, 0.3, 0.34), (-4.0, 0.95, 7.0), 'rose'); point('Cup', (-4.6, 0.8, 7.0), 'pickup', {'id': 'cup'})
+    armchair('Armchair', 3.6, -3.4, 1, 'cushion'); deco('Steam', (0.18, 0.5, 0.18), (3.6, 1.1, -3.1), 'lily', {'for': 'on_brew'})
+    point('BrewUse', (2.2, 0, -3.4), 'interact', {'id': 'brew', 'what': 'task'})
+    deco('Picnic', (3.0, 0.05, 2.4), (0, 0.04, -9.6), 'lilac', {'for': 'picnic'}); deco('PicnicCake', (0.5, 0.4, 0.5), (0, 0.27, -9.6), 'rose', {'for': 'picnic'})
+    tinkers([('quill', 'elder', 'sit', 3.6, -3.8, (-1, 0.3), '#d8d0ff'), ('ivy', 'slim', 'wave', -2.2, 5.0, (0.3, -1), '#c8f0c8')])
+    deco('Rug', (5.2, 0.04, 3.6), (0, 0.03, 0.4), 'lilac'); deco('RugMid', (3.4, 0.05, 2.0), (0, 0.04, 0.4), 'rose')
+    deco('Cushion', (1.4, 0.22, 1.2), (-6.2, 0.11, 7.8), 'cushion'); point('Nap10', (-6.2, 0, 7.8), 'checkpoint', {'id': 'nap10', 'what': 'nap'})
+    solid('Post', (0.35, 1.0, 0.35), (7.2, 0.5, -9.4), 'rust'); point('PostScratch', (6.5, 0, -9.0), 'interact', {'id': 'post6', 'what': 'scratch'})
+    for i, x in enumerate(range(-6, 7, 3)): lantern(f'LLan{i}', x, 3.4 + 0.2 * (i % 2), -1.0 + 5 * (i % 2), ('violet', 'yellow', 'pink')[i % 3])
+    point('Spawn', (0, 0, 7.6), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 6.8), 'checkpoint', {'id': 'start'})
+    light('LightLib', (0, 3.4, 2), '#ffd0a0', 14, 18); light('LightViolet', (-5, 3.0, -2), '#c0a8ff', 10, 12)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#e8d2c8', 'near': 14.0, 'far': 60.0}); point('Music', (0, 0, 0), 'music', {'mood': 'library'})
+
+def canal():
+    """Lantern Canal: a quiet stream at sunrise. Three jobs (float the boat, lay the plank, feed the ducks), then watch the sun come up from the bench."""
+    floor('Floor', 22, 30, (0, 0, -3.0), '#c9d3c0', 0.12, 81)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -10.0, 'maxx': 10.0, 'minz': -17.0, 'maxz': 10.0})
+    for i, z in enumerate(range(9, -17, -3)):
+        solid(f'HedgeL{i}', (0.9, 1.1, 3.0), (-10.4, 0.55, z - 0.5), 'plant'); solid(f'HedgeR{i}', (0.9, 1.1, 3.0), (10.4, 0.55, z - 0.5), 'plant')
+    solid('HedgeBack', (22, 1.1, 0.9), (0, 0.55, 10.5), 'plant'); solid('HedgeFar', (22, 1.1, 0.9), (0, 0.55, -17.5), 'plant')
+    # the canal runs left to right across the middle, with low stone rims; a stone bridge crosses at the right
+    solid('RimN', (14.0, 0.35, 0.5), (-3.0, 0.175, -3.0), 'concrete'); solid('RimS', (14.0, 0.35, 0.5), (-3.0, 0.175, 1.0), 'concrete')
+    neon_bar('Water', (14.0, 0.06, 3.4), (-3.0, 0.2, -1.0), 'cyan')
+    deco('BridgeDeck', (3.0, 0.2, 4.6), (7.0, 0.25, -1.0), 'concrete'); deco('BridgeRailA', (3.0, 0.3, 0.18), (7.0, 0.55, -3.1), 'wood'); deco('BridgeRailB', (3.0, 0.3, 0.18), (7.0, 0.55, 1.1), 'wood')
+    # task 1 - float: the paper boat on the south jetty, the water it sails on
+    solid('Jetty', (2.4, 0.3, 1.4), (-6.0, 0.15, 3.2), 'wood'); deco('BoatProp', (0.5, 0.18, 0.28), (-6.0, 0.4, 3.2), 'lily', {'for': 'boat'}); point('Boat', (-6.0, 0.3, 3.2), 'pickup', {'id': 'boat'})
+    deco('BoatOnWater', (0.8, 0.22, 0.4), (-3.0, 0.3, -1.0), 'lily', {'for': 'on_float'}); neon_ball('BoatLight', 0.1, (-3.0, 0.5, -1.0), 'yellow', (1, 1, 1), {'for': 'on_float'})
+    point('FloatUse', (-3.0, 0, 2.0), 'interact', {'id': 'float', 'what': 'task'})
+    # task 2 - span: a plank behind the lamp post; it spans the narrow side stream on the left
+    solid('PlankStack', (1.6, 0.4, 0.8), (6.4, 0.2, 5.4), 'wood'); deco('PlankProp', (1.0, 0.06, 0.3), (6.4, 0.43, 5.4), 'sun', {'for': 'plank'}); point('Plank', (6.4, 0.4, 5.4), 'pickup', {'id': 'plank'})
+    neon_bar('Side', (3.0, 0.05, 6.0), (-7.5, 0.18, -10.0), 'cyan'); solid('SideRimA', (0.3, 0.3, 6.0), (-9.1, 0.15, -10.0), 'concrete', is_solid=False); solid('SideRimB', (0.3, 0.3, 6.0), (-5.9, 0.15, -10.0), 'concrete', is_solid=False)
+    deco('PlankOn', (3.4, 0.08, 1.0), (-7.5, 0.3, -9.0), 'sun', {'for': 'on_span'}); point('SpanUse', (-4.6, 0, -9.0), 'interact', {'id': 'span', 'what': 'task'})
+    # task 3 - duck: a paper bag of crumbs on the bench; ducks come to the north bank
+    solid('Bench', (2.2, 0.5, 0.7), (3.0, 0.25, -6.8), 'wood'); deco('CrumbProp', (0.3, 0.25, 0.2), (2.4, 0.62, -6.8), 'sun', {'for': 'crumbs'}); point('Crumbs', (2.4, 0.5, -6.8), 'pickup', {'id': 'crumbs'})
+    for i, x in enumerate((-3.6, -2.6, -1.8)): deco(f'Duck{i}', (0.36, 0.26, 0.5), (x, 0.32, -2.1 + 0.2 * i), 'sun', {'for': 'on_duck'}); neon_ball(f'DuckHead{i}', 0.1, (x, 0.52, -2.3 + 0.2 * i), 'yellow', (1, 1, 1), {'for': 'on_duck'})
+    point('DuckUse', (-2.6, 0, -4.0), 'interact', {'id': 'duck', 'what': 'task'})
+    # the dream (a sunrise from the bench)
+    deco('Picnic', (3.0, 0.05, 2.4), (0, 0.04, -13.0), 'rose', {'for': 'picnic'}); solid('SunBench', (2.4, 0.5, 0.8), (0, 0.25, -14.6), 'wood'); deco('BenchCushion', (1.8, 0.2, 0.7), (0, 0.6, -14.6), 'cushion')
+    point('Dream', (0, 0, -13.2), 'interact', {'id': 'dream', 'what': 'dream'}); neon_ball('Sunrise', 1.4, (0, 2.4, -17.0), 'yellow', (1, 1, 0.2))
+    tinkers([('skiff', 'boxy', 'sit', -6.0, 4.6, (0, -1), '#cfe9ff'), ('reed', 'slim', 'idle', 7.0, -3.6, (-1, 0.5), '#e0ffc8')])
+    deco('Cushion', (1.4, 0.22, 1.2), (-8.0, 0.11, 8.4), 'cushion'); point('Nap11', (-8.0, 0, 8.4), 'checkpoint', {'id': 'nap11', 'what': 'nap'})
+    solid('Post', (0.35, 1.0, 0.35), (8.4, 0.5, 6.2), 'rust'); point('PostScratch', (8.4, 0, 6.8), 'interact', {'id': 'post7', 'what': 'scratch'})
+    for z in (7, -8, -14): string_lights(f'CnStr{-z}', -9.8, z, 9.8, z, 3.0, 13, 0.55, ('yellow', 'pink', 'cyan'))
+    for i, (x, z) in enumerate(((-4, 5), (3, 6), (-1, -8), (5, -10), (-6, -13), (6, -14))): lantern(f'CnLan{i}', x, 2.4 + 0.2 * (i % 2), z, ('yellow', 'pink', 'green')[i % 3])
+    for i, (x, z) in enumerate(((-9, 9), (9, 9), (-9.2, -16), (9.2, -16))): mushroom(f'CnMush{i}', x, z, 1.3, ('cap', 'gold', 'blue', 'cap')[i])
+    point('Spawn', (0, 0, 8.2), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 7.4), 'checkpoint', {'id': 'start'})
+    light('LightDawn', (0, 3.4, 2), '#ffcf9a', 16, 20); light('LightMintC', (-6, 3.0, -8), '#a8e8d0', 12, 14); light('LightRoseC', (6, 3.0, -10), '#ffb0c8', 12, 14)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#f6d8c4', 'near': 14.0, 'far': 64.0}); point('Music', (0, 0, 0), 'music', {'mood': 'canal'})
+
+{'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower, 'garden': garden, 'cafe': cafe, 'bakery': bakery, 'library': library, 'canal': canal}[CH]()
 export(opt('--out', f'../models/level-{CH}.glb'))

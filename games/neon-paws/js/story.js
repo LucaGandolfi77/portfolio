@@ -5,7 +5,7 @@ import { createWardrobe } from './collars.js';
 import { createJournal } from './memories.js';
 import { NPCS, FAVOURS, linesFor } from './dialogue.js';
 import { STATS, profileOf, evaluate } from './achievements.js';
-import { TASKS, NEXT, COLLAR_OF, isEpilogue, taskFlag, tasksDone, hintFor } from './epilogue.js';
+import { TASKS, NEXT, COLLAR_OF, isEpilogue, taskFlag, tasksDone, hintFor, openFlag } from './epilogue.js';
 import { heartsOf, bestFriends, BEST_FRIENDS_FOR_COLLAR } from './purr.js';
 import { confKey } from './dreams.js';
 
@@ -64,11 +64,12 @@ export function createStory(saved = {}) {
         S.inv.remove(task.item); f[taskFlag(id)] = true; S.bump('chores'); ev.push({ type: 'taskDone', id }); ev.push(say(`task.${id}.ok`));
         if (tasksDone(S.chapter, f)) {
           ev.push({ type: 'tasksAll', chapter: S.chapter }); grant(COLLAR_OF[S.chapter], ev);
-          if (S.chapter === 'garden') { ev.push({ type: 'openDoor', id: 'gate' }); f.gardenOpen = true; ev.push(say('garden.all')); } else ev.push(say('cafe.all'));
+          if (NEXT[S.chapter]) { ev.push({ type: 'openDoor', id: 'gate' }); f[openFlag(S.chapter)] = true; }
+          ev.push(say(`${S.chapter}.all`));
         }
       }
     } else if (kind === 'dream') {
-      if (!tasksDone('cafe', f)) ev.push(say('cafe.notYet')); else { f.dreamed = true; ev.push({ type: 'epilogueEnd' }); }
+      if (!tasksDone(S.chapter, f)) ev.push(say('cafe.notYet')); else { if (S.chapter === 'cafe') f.dreamed = true; else f.morning = true; ev.push({ type: 'epilogueEnd', chapter: S.chapter }); }
     } else if (kind === 'breaker') {
       if (f.breaker) ev.push(say('breaker.done')); else { f.breaker = true; ev.push({ type: 'breaker' }); ev.push(say('breaker.on')); }
     } else if (kind === 'hatch') {
@@ -113,7 +114,7 @@ export function createStory(saved = {}) {
       if (!f.gateOpen) return [];
       S.chapter = 'market'; return [{ type: 'chapter', to: 'market' }];
     }
-    if (id === 'end' && S.chapter === 'garden') { if (!tasksDone('garden', f)) return []; S.chapter = NEXT.garden; return [{ type: 'chapter', to: S.chapter }]; }
+    if (id === 'end' && NEXT[S.chapter]) { if (!tasksDone(S.chapter, f)) return []; S.chapter = NEXT[S.chapter]; return [{ type: 'chapter', to: S.chapter }]; }
     if (id === 'tunnel' && S.chapter === 'market') { S.chapter = 'undercroft'; return [{ type: 'chapter', to: 'undercroft' }]; }
     if (S.chapter === 'tower' && id === 'tower_top' && !f.roof) { f.roof = true; return [say('dot.top')]; }
     if (S.chapter === 'undercroft') {

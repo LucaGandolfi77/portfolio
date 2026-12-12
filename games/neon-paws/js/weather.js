@@ -7,9 +7,9 @@ export const CYCLE = 420;                                   // seconds for a who
 export const TODS = ['auto', 'dawn', 'day', 'dusk', 'night'];
 export const WEATHERS = ['auto', 'clear', 'rain'];
 /** Indoor places: undercroft is underground (no weather at all), the cafe hears the rain on its windows. */
-export const INDOOR = { undercroft: 'none', cafe: 'muffled' };
+export const INDOOR = { undercroft: 'none', cafe: 'muffled', bakery: 'muffled', library: 'muffled' };
 /** Where the day starts in each chapter (0 dawn, .2 to .55 day, .72 dusk, .86 night). */
-export const START = { rooftop: 0.1, alley: 0.3, market: 0.4, undercroft: 0.3, tower: 0.7, garden: 0.74, cafe: 0.9 };
+export const START = { rooftop: 0.1, alley: 0.3, market: 0.4, undercroft: 0.3, tower: 0.7, garden: 0.74, cafe: 0.9, bakery: 0.27, library: 0.38, canal: 0.3 };
 
 /* tint = colour multiplier for fog, sky and light colours; hemi/sun = brightness multipliers; sunTint = colour of the sun (the moon at night);
    lamp = how much brighter the level's own lights get; star = how strongly the little night twinkles show (used by the music and the particles) */

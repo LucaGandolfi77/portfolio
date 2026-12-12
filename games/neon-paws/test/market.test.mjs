@@ -17,7 +17,7 @@ const types = (ev) => ev.map((e) => e.type);
 
 test('the market level has eight Tinkers, the three favour spots, four memories and the exit', () => {
   const L = market();
-  assert.equal(L.npcs.length, 8); assert.deepEqual(L.npcs.map((n) => n.id).sort(), Object.keys(NPCS).filter((k) => !['luma', 'fig', 'pom', 'cosmo', 'wren', 'dune'].includes(k)).sort());   // the cosy-nights Tinkers live in their own chapters
+  assert.equal(L.npcs.length, 8); assert.deepEqual(L.npcs.map((n) => n.id).sort(), Object.keys(NPCS).filter((k) => !['luma', 'fig', 'pom', 'cosmo', 'wren', 'dune', 'bun', 'crumb', 'quill', 'ivy', 'skiff', 'reed'].includes(k)).sort());   // the cosy-nights and quiet-mornings Tinkers live in their own chapters
   for (const n of L.npcs) { assert.ok(['barrel', 'boxy', 'slim', 'elder'].includes(n.variant), n.id); assert.ok(/^#[0-9a-f]{6}$/i.test(n.tint)); }
   assert.deepEqual(L.pickups.map((p) => p.id).sort(), ['cable', 'musicbox', 'paint']); assert.equal(L.memories.length, 4);
   for (const id of ['jukebox', 'mural', 'shop', 'post2']) assert.ok(L.interacts.some((i) => i.id === id), id);

@@ -6,6 +6,8 @@ export const NPCS = {
   bolt: { favour: null, lines: ['1', '2', '3'] }, nix: { favour: null, lines: ['1', '2'] },
   luma: { favour: null, lines: ['1', '2'] }, fig: { favour: null, lines: ['1', '2'] }, pom: { favour: null, lines: ['1', '2'] },
   cosmo: { favour: null, lines: ['1', '2'] }, wren: { favour: null, lines: ['1', '2'] }, dune: { favour: null, lines: ['1', '2'] },
+  bun: { favour: null, lines: ['1', '2'] }, crumb: { favour: null, lines: ['1', '2'] }, quill: { favour: null, lines: ['1', '2'] },
+  ivy: { favour: null, lines: ['1', '2'] }, skiff: { favour: null, lines: ['1', '2'] }, reed: { favour: null, lines: ['1', '2'] },
 };
 export const FAVOURS = { musicbox: { npc: 'mabel', collar: 'violet' }, jukebox: { npc: 'rook', collar: 'mint' }, mural: { npc: 'pim', collar: 'gold' } };
 

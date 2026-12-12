@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "neon-paws";
-const __VERSIONED_APP_VERSION = "1.5.0";
+const __VERSIONED_APP_VERSION = "1.6.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -16,7 +16,7 @@ const ASSETS = [
   './js/main.js', './js/input.js', './js/move.js', './js/world.js', './js/sound.js', './js/strings.js',
   './js/level-data.js', './js/interact.js', './js/knock.js', './js/story.js', './js/inventory.js', './js/save.js', './js/dot.js', './js/dialogue.js', './js/collars.js', './js/memories.js', './js/mites.js', './js/fans.js', './js/cutscene.js', './js/achievements.js', './js/keymap.js', './js/perf.js', './js/particles.js', './js/fx.js', './js/juice.js', './js/score.js', './js/look.js', './js/epilogue.js', './js/purr.js', './js/weather.js', './js/dreams.js', './js/extras.js', './js/photo.js', './js/nook.js', './js/nookart.js', './js/minigames.js', './js/gameui.js', './js/critters.js', './js/critterview.js', './js/dreamart.js', './js/book.js', './js/meows.js', './js/catview.js', './js/closet.js', './js/icons.js',
   '../_kit/pwa.js', '../_kit/storage.js', '../_kit/progression.js', '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js', '../_vendor/three-addons/SkeletonUtils.js', '../_vendor/three-addons/BufferGeometryUtils.js',
-  './models/pip.glb', './models/dot.glb', './models/level-rooftop.glb', './models/level-alley.glb', './models/level-market.glb', './models/tinkers.glb', './models/level-undercroft.glb', './models/rustmite.glb', './models/level-tower.glb', './models/level-garden.glb', './models/level-cafe.glb',
+  './models/pip.glb', './models/dot.glb', './models/level-rooftop.glb', './models/level-alley.glb', './models/level-market.glb', './models/tinkers.glb', './models/level-undercroft.glb', './models/rustmite.glb', './models/level-tower.glb', './models/level-garden.glb', './models/level-cafe.glb', './models/level-bakery.glb', './models/level-library.glb', './models/level-canal.glb',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
 const HEAVY = /\.(wasm|task|glb|tflite)(\?|$)/;

@@ -2,6 +2,25 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.6.0] - 2026-12-12
+
+### Added
+- **Mattine tranquille**: tre nuovi capitoli senza pericoli (pulsante sul titolo dopo «Notti tranquille»; `?cozy` per provarli subito): la Panetteria dell'Alba, la Biblioteca delle Lanterne e il Canale dei Lumini. Nove lavoretti, sei nuovi Tinker con le loro confidenze (Cicerone, Keats, Eraclito, Pascal, Proust…), tre collari (Crosta, Inchiostro, Increspatura), musica e particelle per ogni luogo e un'alba finale dalla panchina con la scheda «Buongiorno».
+- **Nome del gatto** e **cappellini** (beanie, fiocco, fiore, mago, germoglio, corona, cuffia da notte), che si sbloccano giocando. Il nome compare in gioco, nelle foto e nel diario.
+- **Modalità foto**: cornici e adesivi, scatto in PNG con didascalia.
+- **Modalità relax**: niente acari nel Sotterraneo e «Salva qui» dal titolo, per ripartire esattamente dove sei.
+- **Il mio angolo**: una stanzetta da arredare con gli oggetti trovati; gli amici con almeno tre cuori passano a trovarti. Ci sono otto posti per i mobili.
+- **Diario di Dot**: pagine che si sbloccano con sogni e confidenze.
+- **Quattro piccoli giochi** (lucciole, pesca, pianola, gomitolo) che sbloccano nuovi mobili.
+- **Amici animali**: passerotti, rane nel Giardino e un gattino grigio che ti segue dopo un po' di fusa.
+
+### Changed
+- Il titolo mostra «Salva qui» solo con la modalità relax; le schermate «Il mio angolo» e dei giochi usano lo stesso stile delle altre.
+- Il gioco ora conosce due serie cozy (notti e mattine): l'apertura della porta e il passaggio al capitolo successivo valgono per entrambe.
+
+### Fixed
+- Test di mercato e meteo aggiornati ai nuovi personaggi e ai nuovi luoghi al chiuso.
+
 ## [1.5.0] - 2026-12-12
 
 ### Added

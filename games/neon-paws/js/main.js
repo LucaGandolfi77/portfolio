@@ -23,7 +23,7 @@ import { createFx } from './fx.js';
 import { applyLook, normalizeLook } from './look.js';
 import { initCloset } from './closet.js';
 import { icon } from './icons.js';
-import { isEpilogue, TASKS, taskFlag, tasksDone } from './epilogue.js';
+import { isEpilogue, TASKS, taskFlag, tasksDone, seriesOf, openFlag } from './epilogue.js';
 import * as P from './particles.js';
 import { createPurr, nearestFriend, canPurr } from './purr.js';
 import { createWeather, INDOOR, TODS, WEATHERS } from './weather.js';
@@ -106,6 +106,7 @@ function paintMenu() {
   $('btn-continue').classList.toggle('hidden', !has);
   const cozy = !!(save.data && save.data.flags && save.data.flags.finished) || /[?&]cozy\b/.test(location.search);
   $('btn-cozy').classList.toggle('hidden', !cozy);
+  $('btn-morning').classList.toggle('hidden', !(/[?&]cozy\b/.test(location.search) || (save.data && save.data.flags && save.data.flags.dreamed)));
   $('btn-play').classList.toggle('primary', !has); $('btn-play').textContent = t(has ? 'newgame' : 'play');
 }
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
@@ -131,7 +132,8 @@ function paintIcons() {
 async function boot() {
   applyText(); registerSW('./sw.js');
   $('btn-play').addEventListener('click', () => { if (save.has() || running) { if (!confirm(t('confirmNew'))) return; } sound.unlock(); sound.ui(); closet.open({ start: () => start('new') }); });   // every new game starts at "My cat"
-  $('btn-cozy').addEventListener('click', () => { sound.unlock(); sound.ui(); if (running && world && story && isEpilogue(story.chapter)) resume(); else start('epilogue'); });
+  $('btn-cozy').addEventListener('click', () => { sound.unlock(); sound.ui(); if (running && world && story && seriesOf(story.chapter) === 'night') resume(); else start('epilogue'); });
+  $('btn-morning').addEventListener('click', () => { sound.unlock(); sound.ui(); if (running && world && story && seriesOf(story.chapter) === 'morning') resume(); else start('morning'); });
   $('btn-continue').addEventListener('click', () => (running && world ? resume() : start('continue')));
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
@@ -187,7 +189,8 @@ async function start(mode) {
     if (mode === 'new') save.clear();
     story = createStory(mode === 'new' ? {} : save.data);
     let cp = mode === 'continue' ? save.data.checkpoint : null;
-    if (mode === 'epilogue') { if (isEpilogue(story.chapter)) cp = save.data.checkpoint; else story.chapter = 'garden'; }
+    if (mode === 'epilogue') { if (seriesOf(story.chapter) === 'night') cp = save.data.checkpoint; else story.chapter = 'garden'; }
+    if (mode === 'morning') { if (seriesOf(story.chapter) === 'morning') cp = save.data.checkpoint; else story.chapter = 'bakery'; }
     if (mode === 'new' && !settings.seenPrologue) { settings.seenPrologue = true; saveSettings(); busy = true; await book.play('prologue'); busy = false; }
     await loadChapter(story.chapter, cp);
   } catch (err) { console.error(err); $('loading').querySelector('p').textContent = t('loadError'); return; }
@@ -240,7 +243,7 @@ async function loadChapter(id, cp) {
   for (const k of story.knocked) hide(res.movable.knock[k]);
   for (const p of story.picked) (res.movable.forId[p] || []).forEach(hide);
   const epi = isEpilogue(id);
-  if (epi ? (id === 'garden' && story.flags.gardenOpen) : story.flags.gateOpen) openDoor('gate', true);
+  if (epi ? story.flags[openFlag(id)] : story.flags.gateOpen) openDoor('gate', true);
   sims.length = 0; lock = null; dlg = null; speech.clear();
   for (const m of story.journal.found) (res.movable.forId[m] || []).forEach(hide);
   for (const id of ['jukebox_on', 'mural_done']) (res.movable.forId[id] || []).forEach((m) => { m.visible = !!story.flags[id === 'jukebox_on' ? 'jukeOn' : 'muralDone']; });
@@ -476,7 +479,7 @@ function handle(evs, h) {
     else if (e.type === 'confided') { const nd = L.npcs.find((n) => n.id === e.id); if (nd) P.sparkleBurst(pfx.ps, nd.x, (nd.y || 0) + 1.6, nd.z, { n: 16, color: P.PALETTE.gold, speed: 1.2 }); save.write(story.snapshot(), null); checkAchievements(); }
     else if (e.type === 'taskDone') { paintTask(e.id, true); sound.success(); P.sparkleBurst(pfx.ps, h ? h.x : cat.x, 0.9, h ? h.z : cat.z, { n: 24, color: P.PALETTE.gold, speed: 1.8 }); P.hearts(pfx.ps, cat.x, cat.y + 0.9, cat.z, { n: 4 }); P.notes(pfx.ps, h ? h.x : cat.x, 1.3, h ? h.z : cat.z, { n: 3 }); punch(juPip, 0.92, 1.14); }
     else if (e.type === 'tasksAll') { show_(res.movable.forId.picnic); sound.chime(6, 79, 0.09); P.confetti(pfx.ps, cat.x, cat.y + 1.2, cat.z, { n: 26 }); save.write(story.snapshot(), null); }
-    else if (e.type === 'epilogueEnd') endEpilogue();
+    else if (e.type === 'epilogueEnd') endEpilogue(e.chapter);
     else if (e.type === 'knock') lock && (lock.knockId = e.id);
     else if (e.type === 'checkpoint') lock && (lock.checkpoint = { id: h.id, x: cat.x, y: cat.y, z: cat.z, heading: cat.heading });
     else if (e.type === 'breaker') { sound.success(); if (h) P.sparkleBurst(pfx.ps, h.x, 1.3, h.z, { n: 22, color: P.PALETTE.sky }); for (const v of fanView) { v.on.forEach(hide); v.off.forEach((m) => { m.visible = true; }); } }
@@ -495,12 +498,23 @@ function paintTask(id, done, instant) {
   if (done && !instant && !settings.reduce) for (const m of on) { m.scale.setScalar(0.01); anims.push({ kind: 'grow', t: 0, dur: 0.7, meshes: [m] }); }
 }
 /** The last act of the epilogue: a big sleepy cushion pile, a lullaby and a goodnight card. */
-async function endEpilogue() {
-  if (busy) return; busy = true; sound.lullaby(); sound.purr(3); P.hearts(pfx.ps, cat.x, cat.y + 0.6, cat.z, { n: 8 }); P.ring(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 18, radius: 1.2, color: P.PALETTE.pink });
+async function endEpilogue(chapter = 'cafe') {
+  if (busy) return; busy = true;
+  if (chapter !== 'cafe') return endMorning();
+  sound.lullaby(); sound.purr(3); P.hearts(pfx.ps, cat.x, cat.y + 0.6, cat.z, { n: 8 }); P.ring(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 18, radius: 1.2, color: P.PALETTE.pink });
   lock = { anim: 'sleep', dur: 1e9, min: 1e9, t: 0, kind: 'fin', fired: true }; actor.play('sleep', { fade: 0.25 }); cat.speed = 0;
   await wait(settings.reduce ? 1200 : 3200); await book.play('epilogue'); story.dreamed('epilogue'); $('fade').classList.add('on'); await wait(700);
   lock = null; story.bump('dreams'); save.write(story.snapshot(), null); for (const e of story.check()) toast(e.id);
   $('end-title').textContent = t('end.cozy.title'); $('end-text').textContent = t('end.cozy.text');
+  paused = true; running = false; busy = false; $('hud').classList.add('hidden'); show('end'); sound.setBed(null); $('fade').classList.remove('on');
+}
+/** The last act of the quiet mornings: a bench, a sunrise and a good-morning card. */
+async function endMorning() {
+  sound.chime(6, 79, 0.1); sound.purr(2); P.hearts(pfx.ps, cat.x, cat.y + 0.6, cat.z, { n: 8 }); P.confetti(pfx.ps, cat.x, cat.y + 1.2, cat.z, { n: 26 });
+  lock = { anim: 'sit', dur: 1e9, min: 1e9, t: 0, kind: 'fin', fired: true }; actor.play('sit', { fade: 0.25 }); cat.speed = 0;
+  await wait(settings.reduce ? 1500 : 4200); $('fade').classList.add('on'); await wait(700);
+  lock = null; story.flags.morning = true; save.write(story.snapshot(), null); for (const e of story.check()) toast(e.id);
+  $('end-title').textContent = t('end.morning.title'); $('end-text').textContent = t('end.morning.text');
   paused = true; running = false; busy = false; $('hud').classList.add('hidden'); show('end'); sound.setBed(null); $('fade').classList.remove('on');
 }
 function endLock() {

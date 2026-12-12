@@ -3,6 +3,7 @@ export const COLLARS = {
   violet: { color: '#9b5de5', how: 'favour' }, mint: { color: '#3de0a0', how: 'favour' }, gold: { color: '#ffcc33', how: 'favour' },
   rose: { color: '#ff5d8f', how: 'shop', needMemories: 3 }, star: { color: '#7cf6ff', how: 'memories', needMemories: 4 },
   daisy: { color: '#fff3a8', how: 'garden' }, heart: { color: '#ffb3c6', how: 'friends' }, moon: { color: '#b9a8ff', how: 'cafe' },
+  crust: { color: '#e0a45a', how: 'bakery' }, ink: { color: '#7a6aff', how: 'library' }, ripple: { color: '#7fd3ff', how: 'canal' },
 };
 export function createWardrobe(saved = {}) {
   const owned = new Set((saved.collars || []).filter((c) => COLLARS[c])); let equipped = COLLARS[saved.equipped] && owned.has(saved.equipped) ? saved.equipped : null;

@@ -371,3 +371,66 @@ test('dreams: the prologue plays once, the first nap in a chapter plays a dream 
   await page.waitForTimeout(700); await press(page, 'KeyE');
   await page.waitForFunction(() => window.__neonPaws.story.conf.has('luma'), null, { timeout: 5000 });
 });
+
+test('quiet mornings: bakery, library, canal - nine jobs, two doors, the sunrise bench and the good-morning card', async ({ page }) => {
+  await page.goto(APP + '?cozy'); await page.waitForSelector('body[data-ready]'); await expect(page.locator('#btn-morning')).toBeVisible();
+  await page.click('#btn-morning');
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy && window.__neonPaws.story.chapter === 'bakery', null, { timeout: 40000 });
+  const chapter = async (ch, sec) => { await page.waitForFunction((c) => window.__neonPaws.story.chapter === c && !window.__neonPaws.busy && window.__neonPaws.level, ch, { timeout: 30000 }); await page.evaluate(() => { window.__neonPaws.settings.reduce = true; }); };
+  const job = async (item, id) => {
+    const [p, u] = await page.evaluate(([i, k]) => { const L = window.__neonPaws.level; return [L.pickups.find((x) => x.id === i), L.interacts.find((x) => x.id === k)]; }, [item, id]);
+    await place(page, p.x + 0.35, p.y || 0, p.z, Math.PI / 2); await waitHit(page, 'pick'); await press(page, 'KeyE'); await page.waitForFunction((i) => window.__neonPaws.story.inv.has(i), item, { timeout: 5000 });
+    await page.waitForTimeout(900);
+    let ok = false;                                                                  // stand at the job spot, turn until the contextual action is offered
+    for (let k = 0; k < 8 && !ok; k++) { await place(page, u.x, u.y || 0, u.z, (k * Math.PI) / 4); await page.waitForTimeout(160); ok = await page.evaluate(() => window.__neonPaws.interaction?.kind === 'task'); }
+    expect(ok, `${id} spot offers the job`).toBe(true); await press(page, 'KeyE'); await page.waitForFunction((i) => !window.__neonPaws.story.inv.has(i), item, { timeout: 5000 }); await page.waitForTimeout(900);
+  };
+  const leave = async () => { const t = await page.evaluate(() => window.__neonPaws.level.triggers.find((x) => x.id === 'end')); await place(page, t.x, 0, t.z, 0); };
+  await chapter('bakery'); await job('flour', 'dough'); await job('tray', 'bake'); await job('loaf', 'serve');
+  expect((await state(page)).flags.bakeryOpen).toBe(true); await leave();
+  await chapter('library'); await job('book', 'shelve'); await job('candle', 'glow'); await job('cup', 'brew');
+  expect((await state(page)).flags.libraryOpen).toBe(true); await leave();
+  await chapter('canal'); await job('boat', 'float'); await job('plank', 'span'); await job('crumbs', 'duck');
+  const d = await page.evaluate(() => window.__neonPaws.level.interacts.find((x) => x.what === 'dream'));
+  await place(page, d.x, 0, d.z + 0.7, 0); await waitHit(page, 'dream'); await press(page, 'KeyE');
+  await expect(page.locator('#end')).toBeVisible({ timeout: 15000 }); await expect(page.locator('#end-title')).toHaveText('Good morning');
+  const snap = await page.evaluate(() => ({ collars: window.__neonPaws.story.wardrobe.owned, chores: window.__neonPaws.story.stats.chores, morning: window.__neonPaws.story.flags.morning }));
+  expect(snap.collars).toEqual(expect.arrayContaining(['crust', 'ink', 'ripple'])); expect(snap.chores).toBe(9); expect(snap.morning).toBe(true);
+});
+
+test('v1.6 extras: cat name and hat, relax mode with save-here, photo mode, My nook and a little game', async ({ page }) => {
+  // name and hat in My cat (a hat is shown even when only the first is owned)
+  await page.click('#btn-play'); await page.fill('#cl-name', 'Mimì'); await expect(page.locator('#cl-hats button').first()).toBeVisible();
+  await page.locator('#cl-hats button').first().click(); await page.click('#cl-done');
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy, null, { timeout: 30000 });
+  expect(await page.evaluate(() => window.__neonPaws.settings.name)).toBe('Mimì');
+  // relax mode: the title offers "Save here", which writes a checkpoint at Pip's feet
+  await page.evaluate(() => { window.__neonPaws.settings.relax = true; });
+  await place(page, 1.5, 0, 2.5, 0); await page.keyboard.press('Escape'); await expect(page.locator('#btn-savehere')).toBeVisible();
+  await page.click('#btn-savehere');
+  const cp = await page.evaluate(() => JSON.parse(localStorage.getItem('neon-paws:save:v1') || '{}').checkpoint);
+  expect(cp.id).toBe('here'); expect(Math.abs(cp.x - 1.5)).toBeLessThan(0.3);
+  // My nook: put a cushion down, then open a little game
+  await page.click('#btn-nook'); await expect(page.locator('#nook')).toBeVisible();
+  await page.locator('#nk-tray .piece').first().click();
+  expect(await page.evaluate(() => window.__neonPaws.settings.nook.filter(Boolean).length)).toBe(1);
+  await page.locator('#nk-games [data-game="yarn"]').click(); await expect(page.locator('#minigame')).toBeVisible(); await expect(page.locator('#mg-title')).not.toBeEmpty();
+  await page.click('#mg-back'); await expect(page.locator('#nook')).toBeVisible(); await page.click('#nk-back');
+  // photo mode downloads a picture
+  await page.click('#btn-continue'); await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy, null, { timeout: 30000 });
+  await page.click('#btn-photo'); await expect(page.locator('#ph-bar')).toBeVisible();
+  const dl = page.waitForEvent('download', { timeout: 10000 }); await page.click('#ph-take'); expect((await dl).suggestedFilename()).toMatch(/\.png$/);
+  await page.click('#ph-close');
+});
+
+test('animal friends: sparrows and frogs in the garden, a grey kitten that joins after some purring and follows Pip', async ({ page }) => {
+  await page.goto(APP + '?cozy'); await page.waitForSelector('body[data-ready]'); await page.click('#btn-cozy');
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy && window.__neonPaws.story.chapter === 'garden', null, { timeout: 40000 });
+  const n = await page.evaluate(() => ({ birds: window.__neonPaws.cr.birds.length, frogs: window.__neonPaws.cr.frogs.length, kitten: !!window.__neonPaws.cr.kitten }));
+  expect(n.birds).toBeGreaterThan(0); expect(n.frogs).toBe(3); expect(n.kitten).toBe(true);
+  const k = await page.evaluate(() => { const c = window.__neonPaws.cr.kitten; return { x: c.x, y: c.y, z: c.z }; });
+  await place(page, k.x + 1.2, k.y, k.z, Math.PI / 2); await page.keyboard.down('KeyR');
+  await page.waitForFunction(() => window.__neonPaws.story.flags.kitten === true, null, { timeout: 15000 }); await page.keyboard.up('KeyR');
+  await place(page, k.x + 5, k.y, k.z, 0); await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => { const n = window.__neonPaws; return Math.hypot(n.cr.kitten.x - n.cat.x, n.cr.kitten.z - n.cat.z); })).toBeLessThan(4);
+});

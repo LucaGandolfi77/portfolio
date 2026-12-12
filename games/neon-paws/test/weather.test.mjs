@@ -39,7 +39,7 @@ test('automatic time passes: a whole day in about seven minutes, each chapter st
   W.reset('garden'); assert.equal(todName(W.step(0, { tod: 'auto', wx: 'clear' }).p), 'dusk');
 });
 test('indoors: the undercroft has no weather and no tint, the cafe is dry but hears the rain', () => {
-  assert.deepEqual(INDOOR, { undercroft: 'none', cafe: 'muffled' });
+  assert.deepEqual(INDOOR, { undercroft: 'none', cafe: 'muffled', bakery: 'muffled', library: 'muffled' });
   const W = createWeather({ seed: 2 }); for (let i = 0; i < 200; i++) W.step(0.25, { tod: 'night', wx: 'rain' }, null);
   const u = W.step(0.25, { tod: 'night', wx: 'rain' }, 'none'); assert.equal(u.rain, 0); assert.equal(u.heard, 0); assert.deepEqual(u.grade.tint, [1, 1, 1]); assert.equal(u.rainbow, 0);
   const c = W.step(0.25, { tod: 'night', wx: 'rain' }, 'muffled'); assert.equal(c.rain, 0); assert.ok(c.heard > 0.5); assert.ok(c.grade.night > 0.5);

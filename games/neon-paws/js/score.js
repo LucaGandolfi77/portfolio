@@ -14,6 +14,9 @@ export const MOODS = {
   tower: { root: 57, scale: MAJ, bpm: 72, prog: [[0, 'maj'], [10, 'maj'], [5, 'maj7'], [7, 'sus']], lead: 'box', density: 0.5, arp: 3, bass: true, swing: 0, perc: false, pad: 0.9 },
   garden: { root: 64, scale: MAJ, bpm: 60, prog: [[0, 'maj7'], [9, 'min7'], [2, 'min7'], [7, 'sus']], lead: 'box', density: 0.5, arp: 1, bass: true, swing: 0, perc: false, pad: 1 },
   cafe: { root: 58, scale: MAJ, bpm: 76, prog: [[0, 'maj7'], [2, 'min7'], [7, 'sus'], [0, 'add9']], lead: 'kalimba', density: 0.45, arp: 0, bass: true, swing: 0.2, perc: false, pad: 0.9 },
+  bakery: { root: 60, scale: MAJ, bpm: 84, prog: [[0, 'maj'], [5, 'add9'], [7, 'maj'], [9, 'min7']], lead: 'kalimba', density: 0.5, arp: 0, bass: true, swing: 0.15, perc: false, pad: 0.8 },
+  library: { root: 57, scale: MAJ, bpm: 62, prog: [[0, 'maj7'], [9, 'min7'], [5, 'maj7'], [7, 'sus']], lead: 'bell', density: 0.35, arp: 1, bass: true, swing: 0, perc: false, pad: 1 },
+  canal: { root: 62, scale: MAJ, bpm: 70, prog: [[0, 'add9'], [7, 'maj'], [9, 'min7'], [5, 'maj7']], lead: 'box', density: 0.45, arp: 1, bass: true, swing: 0.1, perc: false, pad: 0.9 },
   sky: { root: 60, scale: MAJ, bpm: 60, prog: [[0, 'maj7'], [7, 'maj'], [9, 'min7'], [5, 'maj7']], lead: 'bell', density: 0.6, arp: 1, bass: true, swing: 0, perc: false, pad: 1 },
 };
 export const beatSeconds = (mood) => 60 / (MOODS[mood]?.bpm || 60);
