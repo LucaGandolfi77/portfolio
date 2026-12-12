@@ -63,9 +63,11 @@ const INST = {
 
 /* ------------------------------------------------------------ the lullaby */
 let session = null;
+const sky = { night: 0, rain: 0 };                          // how the music is coloured by the hour and the weather
+const skyCutoff = () => 16000 - 9500 * sky.night - 4500 * sky.rain;
 const AMBIENCE = { rooftop: { f: 520, g: 0.016, lfo: 0.06 }, alley: { f: 380, g: 0.012, lfo: 0.05 }, market: { f: 700, g: 0.014, lfo: 0.2, q: 0.5 }, undercroft: { f: 260, g: 0.012, lfo: 0.04 }, tower: { f: 900, g: 0.022, lfo: 0.09 }, sky: { f: 640, g: 0.012, lfo: 0.05 } };
 function schedule(s, t0) {
-  const spb = s.spb, evs = barEvents(s.mood, s.bar), M = MOODS[s.mood];
+  const spb = s.spb * (1 + 0.14 * sky.night + 0.1 * sky.rain), evs = barEvents(s.mood, s.bar), M = MOODS[s.mood];
   for (const e of evs) {
     const t = t0 + e.t * spb, f = mtof(e.midi), dur = e.dur * spb;
     if (e.kind === 'pad') INST.pad(f, t, dur, e.vel, s.bus);
@@ -75,6 +77,7 @@ function schedule(s, t0) {
     else if (e.kind === 'shake') noise({ t, f: 7000, q: 1.2, dur: 0.05, vol: 0.022 * e.vel, type: 'highpass', dest: s.bus });
     else if (e.kind === 'tick') voice({ f: 1700, t, dur: 0.05, vol: 0.03, type: 'triangle', dest: s.bus, atk: 0.001 });
   }
+  if (sky.night > 0.4 && s.mood !== 'undercroft' && Math.random() < 0.5 * sky.night) INST.bell(mtof([84, 88, 91, 93, 96][Math.floor(Math.random() * 5)]), t0 + (0.5 + Math.random() * 3) * spb, 0.3, s.bus);   // a star twinkles
   if (s.mood === 'undercroft' && Math.random() < 0.7) { const n = [76, 79, 81, 83, 86][Math.floor(Math.random() * 5)]; INST.bell(mtof(n + 12), t0 + (0.5 + Math.random() * 3) * spb, 0.4, s.bus); }   // a glowing-mushroom plink
 }
 function pump(s) {
@@ -84,8 +87,9 @@ function pump(s) {
 }
 function startMusic(mood) {
   const c = ctx, M = MOODS[mood]; if (!M) return null;
-  const bus = c.createGain(); bus.gain.value = 0.0001; bus.gain.linearRampToValueAtTime(1, c.currentTime + 2.5); bus.connect(mus);
-  const s = { mood, bus, bar: 0, next: c.currentTime + 0.25, spb: beatSeconds(mood), stopped: false, nodes: [] };
+  const bus = c.createGain(); bus.gain.value = 0.0001; bus.gain.linearRampToValueAtTime(1, c.currentTime + 2.5);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = skyCutoff(); lp.Q.value = 0.4; bus.connect(lp); lp.connect(mus);   // night and rain soften the music
+  const s = { mood, bus, lp, bar: 0, next: c.currentTime + 0.25, spb: beatSeconds(mood), stopped: false, nodes: [] };
   const A = AMBIENCE[mood]; if (A) {                                                    // a soft breath of air under the music
     const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); src.buffer = noiseBuf; src.loop = true;
     f.type = 'bandpass'; f.frequency.value = A.f; f.Q.value = A.q ?? 0.4; g.gain.value = A.g; l.frequency.value = A.lfo; lg.gain.value = A.g * 0.7; l.connect(lg); lg.connect(g.gain);
@@ -97,6 +101,11 @@ function stopMusic(s) {
   if (!s) return; s.stopped = true; clearInterval(s.timer);
   s.bus.gain.cancelScheduledValues(ctx.currentTime); s.bus.gain.setTargetAtTime(0, ctx.currentTime, 0.45);
   setTimeout(() => { for (const n of s.nodes) { try { n.stop(); } catch { /* already stopped */ } } s.bus.disconnect(); }, 3500);
+}
+/** Night (0..1) and rain (0..1) soften and slow the music a little; called every frame, cheap. */
+export function setSkyMood(night = 0, rain = 0) {
+  if (Math.abs(night - sky.night) < 0.01 && Math.abs(rain - sky.rain) < 0.01) return; sky.night = night; sky.rain = rain;
+  if (ctx && session && session.lp) session.lp.frequency.setTargetAtTime(skyCutoff(), ctx.currentTime, 1.2);
 }
 /** Starts the music of a mood (rooftop, alley, market, undercroft, tower, sky) with a cross-fade; null stops it. */
 export function setBed(mood) {
@@ -173,6 +182,25 @@ export function purrLoop(on, k = 0) {
     purrNode = { g, f, o, l }; cap('purr');
   }
   const t = c.currentTime, n = purrNode; n.g.gain.setTargetAtTime(on ? 0.1 + 0.05 * k : 0.0001, t, on ? 0.35 : 0.25); n.f.frequency.setTargetAtTime(170 + 60 * k, t, 0.4); n.o.frequency.setTargetAtTime(52 - 4 * k, t, 0.4);
+}
+/** Rain on the roofs: a soft hiss plus little drops. k 0..1 is the strength; muffled = heard from indoors (the cafe window). */
+let rainNode = null;
+export function rainLoop(k = 0, muffled = false) {
+  const c = ensure(); if (!c) return;
+  if (!rainNode) {
+    if (k <= 0.01) return;
+    const s = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = 0.8; hp.type = 'highpass'; hp.frequency.value = 700; lp.type = 'lowpass'; lp.frequency.value = 5200; g.gain.value = 0.0001;
+    s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(sfx); s.start(); rainNode = { g, lp, drop: 0, cap: 0 };
+  }
+  const t = c.currentTime, n = rainNode; n.g.gain.setTargetAtTime(k > 0.01 ? (muffled ? 0.025 : 0.05) * k : 0.0001, t, 0.8); n.lp.frequency.setTargetAtTime(muffled ? 1100 : 5200, t, 0.5);
+  if (k > 0.05) { if (t - n.cap > 6) { n.cap = t; cap('rain'); } n.drop -= 1; if (n.drop <= 0) { n.drop = Math.max(2, Math.round(14 - 10 * k)); if (Math.random() < 0.7) voice({ f: 1800 + Math.random() * 2600, slide: 900 + Math.random() * 500, dur: 0.05, vol: (muffled ? 0.01 : 0.022) * k, type: 'sine', rv: 0.3, atk: 0.001, pan: Math.random() * 1.2 - 0.6 }); } }
+}
+/** Far-away thunder: a long, soft rumble. */
+export function thunder() {
+  const c = ensure(); if (!c) return; cap('thunder'); const t = c.currentTime + 0.05;
+  noise({ f: 160, to: 55, type: 'lowpass', q: 0.7, dur: 3.2, vol: 0.16, atk: 0.35, t, rv: 0.6 }); noise({ f: 90, to: 40, type: 'lowpass', q: 0.7, dur: 2.2, vol: 0.12, atk: 0.2, t: t + 0.6 });
+  voice({ f: 52, slide: 34, dur: 2.4, vol: 0.09, atk: 0.3, t, rv: 0.4 });
 }
 /** A short burst of Tinker "chatter": soft marimba bloops on a pentatonic scale, one voice per speaker (seed). */
 export function blip(seed = 1) {

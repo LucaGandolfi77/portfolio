@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `1.3.0`<br>
+**Versione:** `1.4.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-12
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.3.0`
+`1.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -37,7 +37,7 @@ Dopo il finale si sblocca **Notti tranquille** (pulsante sul titolo; per provarl
 6. **Il Giardino delle Lucciole** – annaffia, appendi la lanterna, porta il gomitolo a Luma; si apre la serra.
 7. **Il Caffè del Gomitolo** – latte per Wren, coperta per Dune, un ceppo al camino; poi tutti a nanna sul cuscinone.
 
-Salti contestuali (il pulsante si accende solo dove il salto è possibile), miagolio, spinta di oggetti, graffi, pisolini che salvano, 12 memorie, 7 collari e 10 obiettivi (scheda nel diario).
+Salti contestuali (il pulsante si accende solo dove il salto è possibile), miagolio, spinta di oggetti, graffi, pisolini che salvano, 12 memorie, 8 collari e 10 obiettivi (scheda nel diario).
 
 ## Controlli
 
@@ -76,3 +76,7 @@ cd games/neon-paws/blender && ./build_all.sh   # rigenera i GLB (richiede: pip i
 ## Crediti
 
 Idea, codice, modelli e suoni procedurali: progetto del portfolio. Three.js (MIT) è incluso in `games/_vendor`.
+
+## Fusa, giorno e notte, meteo (1.4.0)
+- **Fusa**: tieni premuto il tasto cuore (`R`); vicino a un Tinker nascono cuoricini e amicizia (tre cuori = migliore amico, tre migliori amici = collare Cuore).
+- **Giorno e notte** (circa sette minuti per un giorno) e **meteo** (pioggia, tuoni lontani, arcobaleno): scegli *Auto* o fissa ora e tempo da Impostazioni.

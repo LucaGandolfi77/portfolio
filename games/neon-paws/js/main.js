@@ -24,14 +24,15 @@ import { icon } from './icons.js';
 import { isEpilogue, TASKS, taskFlag, tasksDone } from './epilogue.js';
 import * as P from './particles.js';
 import { createPurr, nearestFriend, canPurr } from './purr.js';
+import { createWeather, INDOOR, TODS, WEATHERS } from './weather.js';
 import { createJuice, punch, stepJuice, apply as applyJuice } from './juice.js';
 import { load, store } from '../../_kit/storage.js';
 import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null };
-const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look);
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto' };
+const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
 const save = createSave();
@@ -42,7 +43,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
-const purr = createPurr();
+const purr = createPurr(), weather = createWeather();
+let wxWas = { rain: false, bow: false }, flashV = 0, thunderIn = 0;
 let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
 let fanView = [], fanT = 0, gustCool = 0, fin = null, finNpcs = [], achT = 1, fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 };
 const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨', can: '💧', lamp: '🏮', yarn: '🧶', milk: '🥛', blanket: '🧣', log: '🪵' };
@@ -56,7 +58,7 @@ function applyText() {
   document.documentElement.lang = getLang();
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
-  paintKeys(); paintQuality(); paintMenu(); paintBinds();
+  paintKeys(); paintQuality(); paintSky(); paintMenu(); paintBinds();
 }
 function paintKeys() { $('keys').textContent = t('keys').replace(/\{(\w+)\}/g, (_, a) => label(keymap[a]?.[0])); }
 function paintBinds(waiting) {
@@ -72,6 +74,7 @@ function listenKey(a) {
   };
   addEventListener('keydown', done, true);
 }
+function paintSky() { $('tod').textContent = t('tod.' + settings.tod); $('wx').textContent = t('wx.' + settings.wx); }
 function paintQuality() { $('qual').textContent = settings.quality === 'auto' ? 'Auto' : t('set.' + settings.quality); }
 function paintMenu() {
   const has = save.has() || running;
@@ -117,6 +120,9 @@ async function boot() {
   $('btn-credits').addEventListener('click', () => { sound.ui(); sound.setBed(null); show('title'); paintMenu(); });
   $('btn-end').addEventListener('click', () => { show('title'); paintMenu(); });
   $('btn-lang').addEventListener('click', () => { settings.lang = getLang() === 'en' ? 'it' : 'en'; setLang(settings.lang); saveSettings(); applyText(); });
+  const cycle = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+  $('set-tod').addEventListener('click', () => { settings.tod = cycle(TODS, settings.tod); saveSettings(); paintSky(); });
+  $('set-wx').addEventListener('click', () => { settings.wx = cycle(WEATHERS, settings.wx); saveSettings(); paintSky(); });
   $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); curQ = pickQuality(); world?.setQuality(curQ); });
   const bind = (id, key) => { const el = $(id); el.value = settings[key]; el.addEventListener('input', () => { settings[key] = Number(el.value); saveSettings(); if (key === 'volume') sound.setVolume(settings.volume); if (key === 'music') sound.setMusicVolume(settings.music); }); };
   bind('set-sens', 'sens'); bind('set-volume', 'volume'); bind('set-music', 'music'); sound.setMusicVolume(settings.music);
@@ -144,7 +150,7 @@ async function start(mode) {
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { weather, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'new' ? {} : save.data);
@@ -157,13 +163,13 @@ async function start(mode) {
 }
 function resume() { sound.unlock(); show(''); $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); paused = false; last = performance.now(); requestAnimationFrame(frame); }
 function pause(p) {
-  paused = p; $('hud').classList.toggle('hidden', p); if (p) sound.whirr(0);
+  paused = p; $('hud').classList.toggle('hidden', p); if (p) { sound.whirr(0); sound.purrLoop(false); sound.rainLoop(0); }
   if (p) { paintMenu(); show('title'); }
 }
 
 /** Builds a chapter: the level, restored story state, the cat at the checkpoint, Dot, and a title card. */
 async function loadChapter(id, cp) {
-  res = await loadLevel(`models/level-${id}.glb`); L = res.level; world.setLevel(res); pfx.clear(); pfx.setGlows(res.glows || []); mood = L.music; anims.length = 0; lastHit = null;
+  res = await loadLevel(`models/level-${id}.glb`); L = res.level; world.setLevel(res); weather.reset(id); wxWas = { rain: false, bow: false }; pfx.clear(); pfx.setGlows(res.glows || []); mood = L.music; anims.length = 0; lastHit = null;
   boxes = L.boxes.slice(); WORLD = { boxes, bounds: L.bounds };
   for (const k of story.knocked) hide(res.movable.knock[k]);
   for (const p of story.picked) (res.movable.forId[p] || []).forEach(hide);
@@ -286,6 +292,11 @@ function toast(id) {
   const el = $('toast'); el.textContent = ''; const b = document.createElement('b'), sm = document.createElement('small'); b.textContent = `${t('ach.got')}: ${t('ach.' + id)}`; sm.textContent = t(`ach.${id}.d`); el.append(b, sm);
   el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), 3700); sound.success(); if (pfx && cat) P.confetti(pfx.ps, cat.x, cat.y + 0.9, cat.z, { n: 20 });
 }
+/** A short line in the toast pill (not an achievement). */
+function note(text, ms = 2800) {
+  const el = $('toast'); el.textContent = ''; const b = document.createElement('b'); b.textContent = text; el.append(b);
+  el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), ms);
+}
 function checkAchievements() { const ev = story.check(); if (!ev.length) return; for (const e of ev) toast(e.id); save.write(story.snapshot(), null); }
 /** A fan blew the cat back to the start of its gate. */
 async function gust(f) {
@@ -380,9 +391,8 @@ function handle(evs, h) {
     else if (e.type === 'favourDone') { sound.success(); P.confetti(pfx.ps, cat.x, cat.y + 0.8, cat.z); save.write(story.snapshot(), null); }
     else if (e.type === 'openDoor') openDoor(e.id);
     else if (e.type === 'heart') {
-      const nd = L.npcs.find((n) => n.id === e.id), el = $('toast'); if (nd) { P.hearts(pfx.ps, nd.x, (nd.y || 0) + 1.8, nd.z, { n: 4 + e.n * 2 }); P.sparkleBurst(pfx.ps, nd.x, (nd.y || 0) + 1.2, nd.z, { n: 10 + e.n * 4, color: P.PALETTE.pink, speed: 1.4 }); }
-      sound.success(); el.textContent = ''; const b = document.createElement('b'); b.textContent = t('purr.' + e.n).replace('{name}', t('npc.' + e.id + '.name')); el.append(b);
-      el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), 2800);
+      const nd = L.npcs.find((n) => n.id === e.id); if (nd) { P.hearts(pfx.ps, nd.x, (nd.y || 0) + 1.8, nd.z, { n: 4 + e.n * 2 }); P.sparkleBurst(pfx.ps, nd.x, (nd.y || 0) + 1.2, nd.z, { n: 10 + e.n * 4, color: P.PALETTE.pink, speed: 1.4 }); }
+      sound.success(); note(t('purr.' + e.n).replace('{name}', t('npc.' + e.id + '.name')));
       save.write(story.snapshot(), null); checkAchievements();
     }
     else if (e.type === 'taskDone') { paintTask(e.id, true); sound.success(); P.sparkleBurst(pfx.ps, h ? h.x : cat.x, 0.9, h ? h.z : cat.z, { n: 24, color: P.PALETTE.gold, speed: 1.8 }); P.hearts(pfx.ps, cat.x, cat.y + 0.9, cat.z, { n: 4 }); P.notes(pfx.ps, h ? h.x : cat.x, 1.3, h ? h.z : cat.z, { n: 3 }); punch(juPip, 0.92, 1.14); }
@@ -550,6 +560,23 @@ function frame(now) {
   { const gc = groundAt(boxes, cat.x, cat.z, 0.05, cat.y + 0.3), gd = groundAt(boxes, dot.x, dot.z, 0.05, dot.y);
     world.setBlob(0, cat.x, gc, cat.z, 0.75 - Math.min(0.3, (cat.y - gc) * 0.25), fin ? 0 : 1);
     world.setBlob(1, dot.x, gd, dot.z, 0.34, dotActor.root.visible ? Math.max(0, 0.75 - (dot.y - gd) * 0.3) : 0); }
+  // time of day and weather
+  {
+    const ind = INDOOR[story.chapter] || null;
+    if (fin) { world.setGrade(null); world.setRain(0, dt, 0, 0, 0); sound.rainLoop(0); $('rainbow').style.opacity = '0'; }
+    else {
+      const f = weather.step(dt, { tod: settings.tod, wx: settings.wx }, ind);
+      if (f.thunder) { thunderIn = 0.9 + Math.random() * 1.4; if (!settings.reduce) flashV = 1; }
+      if (thunderIn > 0) { thunderIn -= dt; if (thunderIn <= 0) sound.thunder(); }
+      flashV = Math.max(0, flashV - dt * 2.6);
+      world.setGrade(f.grade, Math.max(0, flashV - 0.35) * 0.45 + (flashV > 0.9 ? 0.2 : 0)); world.setRain(f.rain, dt, cat.x, cat.y, cat.z);
+      sound.rainLoop(f.heard > 0.03 ? f.heard : 0, ind === 'muffled'); sound.setSkyMood(f.grade.night, f.heard);
+      const bow = $('rainbow'); bow.style.opacity = String(f.rainbow * 0.5); if (f.rainbow > 0.01) bow.style.transform = `translateX(calc(-50% + ${Math.round(Math.sin(world.cam.yaw) * 90)}px))`;
+      const rainNow = f.heard > 0.2, bowNow = f.rainbow > 0.3;
+      if (rainNow !== wxWas.rain) { if (rainNow) note(t('wx.start')); else note(t('wx.stop')); wxWas.rain = rainNow; }
+      if (bowNow && !wxWas.bow) note(t('wx.bow'), 3200); wxWas.bow = bowNow;
+    }
+  }
   runAnims(dt); pfx.update(dt, world.camera);
   world.render();
   if (dev) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { const i = world.info(); $('dev').textContent = `${Math.round(fpsN / fpsAcc)} ${t('dev.fps')} · ${i.calls} ${t('dev.calls')} · ${(i.tris / 1000).toFixed(1)}k ${t('dev.tris')} · ${i.quality}`; fpsAcc = fpsN = 0; } }

@@ -8,9 +8,9 @@ import { mergeGeometries } from '../../_vendor/three-addons/BufferGeometryUtils.
 import { buildLevel } from './level-data.js';
 
 export const QUALITY = {
-  low: { pr: 0.75, shadow: false, fog: 40, mites: 16 },
-  medium: { pr: 1, shadow: false, fog: 60, mites: 28 },
-  high: { pr: 2, shadow: true, fog: 80, mites: 40 },
+  low: { pr: 0.75, shadow: false, fog: 40, mites: 16, rain: 320 },
+  medium: { pr: 1, shadow: false, fog: 60, mites: 28, rain: 700 },
+  high: { pr: 2, shadow: true, fog: 80, mites: 40, rain: 1100 },
 };
 const ONCE = new Set(['jump_up', 'land', 'meow', 'knock', 'sit', 'idle_look', 'startled']);
 
@@ -127,7 +127,36 @@ export function createWorld(canvas, quality = 'medium') {
     const f = res.level.fog || { color: '#f2c4b0', near: 10, far: 60 }, dark = res.level.music === 'undercroft';
     scene.background = new THREE.Color(f.color); scene.fog.color.set(f.color); scene.fog.near = f.near; scene.fog.far = Math.min(f.far, QUALITY[q].fog);
     hemi.intensity = dark ? 1.15 : 1.45; sun.intensity = dark ? 0.9 : 1.7; hemi.color.set(dark ? 0xe6dcff : 0xfff1e2); hemi.groundColor.set(dark ? 0xb4a0d0 : 0xf0bccb);
-    res.level.lights.slice(0, MAX_LIGHTS).forEach((L) => { const l = new THREE.PointLight(new THREE.Color(L.color), L.intensity, L.dist, 2); l.position.set(L.x, L.y, L.z); scene.add(l); levelLights.push(l); });
+    res.level.lights.slice(0, MAX_LIGHTS).forEach((L) => { const l = new THREE.PointLight(new THREE.Color(L.color), L.intensity, L.dist, 2); l.position.set(L.x, L.y, L.z); l.userData.base = L.intensity; scene.add(l); levelLights.push(l); });
+    base.bg.set(f.color); base.hemiC.copy(hemi.color); base.hemiG.copy(hemi.groundColor); base.hemiI = hemi.intensity; base.sunI = sun.intensity; applyGrade();
+  }
+  /* time of day: the level's own colours and lights, tinted (see js/weather.js); at "day" nothing changes */
+  const base = { bg: new THREE.Color(), hemiC: new THREE.Color(), hemiG: new THREE.Color(), hemiI: 1.45, sunI: 1.7 }, sunBase = new THREE.Color(0xffe0b8), tmp = new THREE.Color();
+  let grade = null, flash = 0;
+  const rgb = { r: 0, g: 0, b: 0 };   // tints are multiplied in sRGB, where 0.5 looks like "half as bright" (in linear colour it would barely show)
+  const tinted = (c, t) => { c.getRGB(rgb, THREE.SRGBColorSpace); return tmp.setRGB(Math.min(1, rgb.r * t[0]), Math.min(1, rgb.g * t[1]), Math.min(1, rgb.b * t[2]), THREE.SRGBColorSpace); };
+  function applyGrade() {
+    const g = grade || { tint: [1, 1, 1], sunTint: [1, 1, 1], hemi: 1, sun: 1, lamp: 1 };
+    scene.background.copy(tinted(base.bg, g.tint)); scene.fog.color.copy(scene.background);
+    hemi.color.copy(tinted(base.hemiC, g.tint)); hemi.groundColor.copy(tinted(base.hemiG, g.tint)); hemi.intensity = base.hemiI * g.hemi + flash * 2.2;
+    sun.color.copy(tinted(sunBase, g.sunTint)); sun.intensity = base.sunI * g.sun; for (const l of levelLights) l.intensity = (l.userData.base ?? l.intensity) * g.lamp;
+  }
+  /** g: a grade from js/weather.js (or null for the plain look); flash 0..1 is a lightning glow. */
+  function setGrade(g, f = 0) { grade = g; flash = f; applyGrade(); }
+  /* rain: streaks that stay put in the world and wrap around the camera, so running makes them rush by */
+  const RAIN_MAX = 1100, RW = 18, RH = 11, rainPos = new Float32Array(RAIN_MAX * 6), rainDrops = Array.from({ length: RAIN_MAX }, (_, i) => ({ x: Math.random() * RW, z: Math.random() * RW, y: Math.random() * RH, v: 9 + Math.random() * 4 }));
+  const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3).setUsage(THREE.DynamicDrawUsage));
+  const rainMesh = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xdcebff, transparent: true, opacity: 0.5, depthWrite: false, fog: false })); rainMesh.frustumCulled = false; rainMesh.visible = false; rainMesh.renderOrder = 5; scene.add(rainMesh);
+  /** k 0..1 strength (0 hides it); cx, cy, cz where the cat is. */
+  function setRain(k, dt, cx, cy, cz) {
+    if (k < 0.02) { rainMesh.visible = false; return; }
+    rainMesh.visible = true; const n = Math.min(RAIN_MAX, Math.floor(QUALITY[q].rain * Math.min(1, 0.25 + k))), floor = cy - 1.2, wind = 0.12;
+    for (let i = 0; i < n; i++) {
+      const d = rainDrops[i]; d.y -= d.v * dt; if (d.y < 0) { d.y += RH; d.x = Math.random() * RW; d.z = Math.random() * RW; }
+      const x = cx + ((((d.x - cx) % RW) + RW) % RW) - RW / 2 + (RH - d.y) * wind, z = cz + ((((d.z - cz) % RW) + RW) % RW) - RW / 2, y = floor + d.y, o = i * 6, len = 0.5 + 0.25 * k;
+      rainPos[o] = x; rainPos[o + 1] = y; rainPos[o + 2] = z; rainPos[o + 3] = x + wind * len * 2; rainPos[o + 4] = y + len; rainPos[o + 5] = z;
+    }
+    rainGeo.setDrawRange(0, n * 2); rainGeo.attributes.position.needsUpdate = true; rainMesh.material.opacity = 0.3 + 0.4 * k;
   }
   const setTorch = (on, x, y, z) => { torch.intensity = on ? 16 : 0; torch.position.set(x, y, z); };
   /** Builds the test room from data. Real levels come from Blender GLBs (M2). */
@@ -182,7 +211,7 @@ export function createWorld(canvas, quality = 'medium') {
     camera.lookAt(cam.x, cam.y + 0.1, cam.z);
   }
   const info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, quality: q });
-  return { renderer, scene, camera, cam, sun, setBlob, buildRoom, setLevel, setTorch, setUv, setSky, setBeam, setShot, follow, setQuality, resize, render: () => { if (sky.visible) sky.position.copy(camera.position); renderer.render(scene, camera); }, info };
+  return { renderer, scene, camera, cam, sun, setBlob, buildRoom, setLevel, setGrade, setRain, setTorch, setUv, setSky, setBeam, setShot, follow, setQuality, resize, render: () => { if (sky.visible) sky.position.copy(camera.position); renderer.render(scene, camera); }, info };
 }
 
 /** The Rustmite swarm as instanced meshes (one draw call per part). update(swarm, t) places every mite; the two leg sets swing in turns. */

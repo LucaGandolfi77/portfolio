@@ -316,3 +316,24 @@ test('purr: hold R (or the heart button) beside a Tinker, Pip sits and purrs, he
   await page.reload(); await page.waitForSelector('body[data-ready]');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neon-paws:save:v1') || '{}').friends?.luma || 0)).toBeGreaterThan(4);
 });
+
+test('sky: time of day and weather are chosen in settings and remembered; rain falls, night tints the light, the rainbow follows the rain, indoors stays dry', async ({ page }) => {
+  await page.click('#btn-settings');
+  await expect(page.locator('#tod')).toHaveText('Auto'); await expect(page.locator('#wx')).toHaveText('Auto');
+  await page.click('#set-tod'); await page.click('#set-tod'); await page.click('#set-tod'); await page.click('#set-tod'); await expect(page.locator('#tod')).toHaveText('Night');   // auto > dawn > day > dusk > night
+  await page.click('#set-wx'); await page.click('#set-wx'); await expect(page.locator('#wx')).toHaveText('Rain');                                                                 // auto > clear > rain
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await page.click('#btn-settings'); await expect(page.locator('#tod')).toHaveText('Night'); await expect(page.locator('#wx')).toHaveText('Rain');
+  await page.click('#btn-back'); await play(page);
+  const sky = () => page.evaluate(() => { const n = window.__neonPaws, sc = n.world.scene; const rain = sc.children.find((c) => c.isLineSegments); const h = sc.children.find((c) => c.isHemisphereLight); return { rain: !!rain?.visible, bg: sc.background.getHexString(), hemi: h.color.getHexString(), bow: Number(document.querySelector('#rainbow').style.opacity || 0), heard: n.weather.rain }; });
+  await page.waitForFunction(() => window.__neonPaws.weather.rain > 0.5, null, { timeout: 20000 });
+  const wet = await sky(); expect(wet.rain).toBe(true); expect(parseInt(wet.bg.slice(4), 16)).toBeGreaterThan(parseInt(wet.bg.slice(0, 2), 16));        // night: more blue than red
+  await page.evaluate(() => { window.__neonPaws.settings.tod = 'day'; window.__neonPaws.settings.wx = 'clear'; });
+  await page.waitForFunction(() => window.__neonPaws.weather.rain < 0.015, null, { timeout: 40000 });
+  const dry = await sky(); expect(dry.rain).toBe(false); expect(parseInt(dry.bg.slice(0, 2), 16)).toBeGreaterThan(parseInt(dry.bg.slice(4), 16));          // day: warm again
+  await page.waitForFunction(() => Number(document.querySelector('#rainbow').style.opacity) > 0.2, null, { timeout: 30000 });
+  await expect(page.locator('#toast')).toContainText(/rainbow|stopped/);
+  await page.evaluate(() => { window.__neonPaws.settings.tod = 'night'; window.__neonPaws.settings.wx = 'rain'; window.__neonPaws.weather.rain = 0.9; });          // the cafe is indoors: dry window, no streaks
+  await page.evaluate(() => window.__neonPaws.goto('cafe')); await page.waitForFunction(() => window.__neonPaws.story.chapter === 'cafe' && !window.__neonPaws.busy, null, { timeout: 30000 });
+  await page.evaluate(() => { window.__neonPaws.settings.wx = 'rain'; window.__neonPaws.settings.tod = 'night'; }); await page.waitForTimeout(1500);
+  expect((await sky()).rain).toBe(false);
+});

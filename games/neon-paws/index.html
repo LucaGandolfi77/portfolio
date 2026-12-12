@@ -21,6 +21,7 @@
 <div id="hud" class="hidden">
   <div id="look"></div>
   <div id="pad" data-i18n-aria="hud.stick" aria-label="Move"><div id="ring"><i id="knob"></i></div></div>
+  <svg id="rainbow" viewBox="0 0 200 100" aria-hidden="true"><g fill="none" stroke-width="4.6" stroke-linecap="butt"><path d="M10 100A90 90 0 0 1 190 100" stroke="#ff7b8c"/><path d="M14.600 100A85.400 85.400 0 0 1 185.400 100" stroke="#ffb06b"/><path d="M19.200 100A80.800 80.800 0 0 1 180.800 100" stroke="#ffe36b"/><path d="M23.800 100A76.200 76.200 0 0 1 176.200 100" stroke="#97e58f"/><path d="M28.400 100A71.600 71.600 0 0 1 171.600 100" stroke="#7fd0ff"/><path d="M33 100A67 67 0 0 1 167 100" stroke="#b79bff"/></g></svg>
   <p id="hint"></p>
   <p id="bubble" class="hidden" role="status" aria-live="polite"><span class="dot" aria-hidden="true">◉</span> <span id="bubble-text"></span></p>
   <p id="keys"></p>
@@ -64,6 +65,8 @@
   <div class="card">
     <h2 data-i18n="settings">Settings</h2>
     <button id="set-quality" class="row"><span data-i18n="set.quality">Quality</span><b id="qual"></b></button>
+    <button id="set-tod" class="row"><span data-i18n="set.tod">Time of day</span><b id="tod"></b></button>
+    <button id="set-wx" class="row"><span data-i18n="set.wx">Weather</span><b id="wx"></b></button>
     <label class="row"><span data-i18n="set.sens">Camera sensitivity</span><input id="set-sens" type="range" min="0.4" max="2.5" step="0.1"></label>
     <button id="set-invert" class="row" aria-pressed="false"><span data-i18n="set.invert">Invert camera Y</span><b></b></button>
     <label class="row"><span data-i18n="set.volume">Volume</span><input id="set-volume" type="range" min="0" max="1" step="0.05"></label>

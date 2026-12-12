@@ -2,6 +2,23 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.4.0] - 2026-12-12
+
+### Added
+- **Fusa e coccole**: tieni premuto il tasto cuore (o `R`, `RB` sul pad) e Pip si siede e fa le fusa, con cuoricini che salgono e un ronzio morbido. Se hai un Tinker vicino (entro 2 metri) si affeziona: un cuore dopo 4 secondi, due dopo 10, tre dopo 20 (migliore amico). Con tre migliori amici arriva il collare **Cuore**.
+- Due nuovi obiettivi: **Macchina delle fusa** (30 secondi di fusa) e **Amico di tutti** (tre migliori amici). L'amicizia si salva con la partita.
+- **Giorno e notte**: un giorno dura circa sette minuti, con alba, giorno, tramonto e notte (luci, nebbia, colore del cielo e lampade che brillano di più di notte). Ogni capitolo parte da un'ora diversa (il Giardino al tramonto). Il Sotterraneo non cambia: è sottoterra.
+- **Meteo**: piogge leggere che vanno e vengono, con strisce di pioggia che restano ferme nel mondo (corri e ti sfrecciano accanto), rumore di pioggia sui tetti, tuoni lontani e lampi morbidi nelle serate temporalesche, e un **arcobaleno** dopo la pioggia quando c'è luce. Nel Caffè la pioggia si sente solo attutita, dietro i vetri.
+- La **musica** segue l'ora e il tempo: di notte e con la pioggia è più lenta e più morbida, e di notte ogni tanto brilla una stellina.
+- Nelle impostazioni: **Momento del giorno** (Auto, Alba, Giorno, Tramonto, Notte) e **Meteo** (Auto, Sereno, Pioggia). Con «Riduci movimento» niente lampi.
+- Didascalie per pioggia e tuono, tasto fusa rimappabile.
+
+### Changed
+- La riga dei comandi in basso ora dice anche come fare le fusa.
+
+### Fixed
+- Il ronzio delle fusa e la pioggia si fermano quando metti in pausa.
+
 ## [1.3.0] - 2026-12-12
 
 ### Added

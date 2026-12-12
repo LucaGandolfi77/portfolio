@@ -28,7 +28,7 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBt
 
   const press = (el, key) => el?.addEventListener('pointerdown', (e) => { s[key] = true; e.preventDefault(); e.stopPropagation(); });
   // the purr button is held, not tapped
-  if (purrBtn) { purrBtn.addEventListener('pointerdown', (e) => { s.purr = true; purrBtn.setPointerCapture?.(e.pointerId); e.preventDefault(); e.stopPropagation(); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) purrBtn.addEventListener(ev, () => { s.purr = false; }); }
+  if (purrBtn) { purrBtn.addEventListener('pointerdown', (e) => { s.purr = true; try { purrBtn.setPointerCapture?.(e.pointerId); } catch { /* no active pointer (synthetic event) */ } e.preventDefault(); e.stopPropagation(); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) purrBtn.addEventListener(ev, () => { s.purr = false; }); }
   press(jumpBtn, 'jump'); press(meowBtn, 'meow'); press(pauseBtn, 'pause'); press(actBtn, 'act'); press(uvBtn, 'uv');
 
   const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
