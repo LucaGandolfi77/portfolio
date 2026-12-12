@@ -5,7 +5,7 @@ import { frameSpec, inner, stickerAt, FRAME_IDS, STICKER_IDS, GLYPH, MAX_STICKER
 import { STRINGS } from '../js/strings.js';
 
 const fresh = { chapter: 'rooftop', flags: {}, favours: {}, collars: [], memories: [], dreams: [], conf: [], friends: {} };
-const late = { chapter: 'cafe', flags: { finished: true }, favours: { musicbox: 'done', jukebox: 'done', mural: 'done' }, collars: ['violet', 'mint', 'gold'], memories: [1], dreams: ['rooftop', 'alley', 'market', 'cafe'], conf: [1, 2, 3], friends: { luma: 25, cosmo: 12, fig: 3 }, case: { solved: true } };
+const late = { chapter: 'cafe', flags: { finished: true }, favours: { musicbox: 'done', jukebox: 'done', mural: 'done' }, collars: ['violet', 'mint', 'gold'], memories: [1], dreams: ['rooftop', 'alley', 'market', 'cafe'], conf: [1, 2, 3], friends: { luma: 25, cosmo: 12, fig: 3 }, case: { solved: true }, riddles: 12 };
 
 test('names are tidy and short', () => {
   assert.equal(sanitizeName('  Mimi   Gatto  '), 'Mimi Gatto'); assert.equal(sanitizeName('<b>"x"</b>&'), 'bx/b'); assert.equal(sanitizeName(null), ''); assert.equal(sanitizeName('a'.repeat(40)).length, NAME_MAX); assert.equal(sanitizeName('x\u0000y\n'), 'xy');
