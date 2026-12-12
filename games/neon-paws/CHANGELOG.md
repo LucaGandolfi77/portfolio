@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.5.0] - 2026-12-12
+
+### Added
+- **Libro di sogni**: la prima volta che Pip fa un pisolino in un capitolo sogna una piccola scena da libro illustrato (disegnata in SVG, con i colori del tuo gatto), con tre battute raccontate e una carta finale con una citazione tratta da un classico. Un sogno per capitolo, ognuno con il suo luogo: Leopardi (*L'infinito*, tetti), Carroll (*Alice*, vicolo), Perrault (*Il gatto con gli stivali*, mercato), Dante (*Inferno* I e XXXIV, sotterraneo e torre), Baudelaire (*I gatti*, giardino), Sōseki (*Io sono un gatto*, caffè).
+- **Prologo** la prima volta che inizi una nuova partita e **«Sogni d'oro»** (da *La tempesta* di Shakespeare) al finale delle Notti tranquille.
+- Controlli: Spazio, Invio, `E`, freccia destra o tocco per andare avanti (la prima pressione finisce di scrivere la riga), `Esc` o «Salta» per saltare. Con «Riduci movimento» niente dissolvenze né zoom.
+- **Biblioteca** nel diario: i sogni già fatti si possono rileggere, quelli nuovi dicono dove trovarli.
+- **Confidenze**: un Tinker con tre cuori racconta un pensiero in più, ispirato a un classico (Omero, Ovidio, La Fontaine, Hoffmann, Keats, Browning, Shelley, Whitman, Shakespeare e altri). Chi chiede un favore lo racconta solo a favore fatto.
+- Tre nuovi obiettivi: **Lettore** (3 sogni), **Biblioteca** (tutti i sogni) e **Confidente** (5 confidenze). Sogni e confidenze si salvano con la partita.
+
+### Changed
+- Citazioni brevi, solo di opere di pubblico dominio, con traduzioni mie; l'originale compare sotto quando è diverso.
+
+### Fixed
+- Nessuno.
+
 ## [1.4.0] - 2026-12-12
 
 ### Added

@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `1.4.0`<br>
+**Versione:** `1.5.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-12
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.4.0`
+`1.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -76,6 +76,10 @@ cd games/neon-paws/blender && ./build_all.sh   # rigenera i GLB (richiede: pip i
 ## Crediti
 
 Idea, codice, modelli e suoni procedurali: progetto del portfolio. Three.js (MIT) è incluso in `games/_vendor`.
+
+## Sogni e letteratura (1.5.0)
+- **Libro di sogni**: il primo pisolino di ogni capitolo porta una scena da libro illustrato con una citazione da un classico (Leopardi, Carroll, Perrault, Dante, Baudelaire, Sōseki, Shakespeare). Prologo alla prima partita, «Sogni d'oro» al finale delle Notti tranquille; rileggi tutto dalla *Biblioteca* del diario (`Esc` salta).
+- **Confidenze**: i Tinker con tre cuori ti dicono un pensiero in più ispirato a un classico.
 
 ## Fusa, giorno e notte, meteo (1.4.0)
 - **Fusa**: tieni premuto il tasto cuore (`R`); vicino a un Tinker nascono cuoricini e amicizia (tre cuori = migliore amico, tre migliori amici = collare Cuore).

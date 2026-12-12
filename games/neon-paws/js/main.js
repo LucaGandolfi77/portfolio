@@ -25,13 +25,16 @@ import { isEpilogue, TASKS, taskFlag, tasksDone } from './epilogue.js';
 import * as P from './particles.js';
 import { createPurr, nearestFriend, canPurr } from './purr.js';
 import { createWeather, INDOOR, TODS, WEATHERS } from './weather.js';
+import { createBook } from './book.js';
+import { DREAMS, dreamForNap, credit, byId as dreamById } from './dreams.js';
+import { deriveColors } from './look.js';
 import { createJuice, punch, stepJuice, apply as applyJuice } from './juice.js';
 import { load, store } from '../../_kit/storage.js';
 import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto' };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', seenPrologue: false };
 const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
@@ -43,6 +46,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
+let book = null;
 const purr = createPurr(), weather = createWeather();
 let wxWas = { rain: false, bow: false }, flashV = 0, thunderIn = 0;
 let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
@@ -110,6 +114,7 @@ async function boot() {
   $('btn-continue').addEventListener('click', () => (running && world ? resume() : start('continue')));
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
+  book = createBook({ $, t, sound, reduce: () => settings.reduce, colours: () => deriveColors(normalizeLook(settings.look).coat) });
   const closet = initCloset({ $, settings, persist: saveSettings, show, apply: (l) => { if (actor) applyLook(actor.root, l); }, sound, reduce: () => settings.reduce });
   $('btn-closet').addEventListener('click', () => { sound.unlock(); sound.ui(); closet.open(); });
   paintIcons();
@@ -150,12 +155,13 @@ async function start(mode) {
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { weather, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { weather, get book() { return book; }, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'new' ? {} : save.data);
     let cp = mode === 'continue' ? save.data.checkpoint : null;
     if (mode === 'epilogue') { if (isEpilogue(story.chapter)) cp = save.data.checkpoint; else story.chapter = 'garden'; }
+    if (mode === 'new' && !settings.seenPrologue) { settings.seenPrologue = true; saveSettings(); busy = true; await book.play('prologue'); busy = false; }
     await loadChapter(story.chapter, cp);
   } catch (err) { console.error(err); $('loading').querySelector('p').textContent = t('loadError'); return; }
   $('loading').classList.add('hidden'); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
@@ -267,6 +273,15 @@ function paintJournal() {
   for (const id of story.journal.found) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = t(`mem.${id}.title`); li.append(b, t(`mem.${id}.text`)); mem.append(li); }
   const box = $('j-collars'); box.textContent = '';
   const mk = (id) => { const b = document.createElement('button'), i = document.createElement('i'); i.style.background = id ? COLLARS[id].color : 'transparent'; b.append(i, id ? t('collar.' + id) : t('journal.off')); b.setAttribute('aria-pressed', String(story.wardrobe.equipped === id)); b.addEventListener('click', () => { story.wardrobe.equip(id); setCollar(actor, story.wardrobe.color()); save.write(story.snapshot(), null); paintJournal(); }); box.append(b); };
+  const lib = $('j-lib'); lib.textContent = '';
+  for (const d of DREAMS) {
+    const seen = d.when === 'start' || story.dreams.has(d.id), li = document.createElement('li'), box = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'); li.className = seen ? '' : 'lock';
+    b.textContent = seen ? t(`dream.${d.id}.title`) : t('book.locked');
+    sm.textContent = seen ? (credit(d.id) || t('book.prologue')) : d.when === 'end' ? t('book.lockend') : t('book.lockhint').replace('{place}', t('ch.' + d.chapter));
+    box.append(b, sm); li.append(box);
+    if (seen) { const r = document.createElement('button'); r.className = 'chip'; r.textContent = t('book.replay'); r.addEventListener('click', () => { sound.ui(); book.play(d.id); }); li.append(r); }
+    lib.append(li);
+  }
   const al = $('j-ach'); al.textContent = '';
   for (const a of progressOf(profileOf(story.snapshot(), story.unlocks))) { const li = document.createElement('li'), b = document.createElement('b'), d = document.createElement('span'); li.className = a.done ? 'done' : ''; b.textContent = `${a.done ? '★ ' : '☆ '}${t('ach.' + a.id)}`; d.textContent = t(`ach.${a.id}.d`); li.append(b, d); al.append(li); }
   mk(null); for (const id of story.wardrobe.owned) mk(id);
@@ -395,6 +410,7 @@ function handle(evs, h) {
       sound.success(); note(t('purr.' + e.n).replace('{name}', t('npc.' + e.id + '.name')));
       save.write(story.snapshot(), null); checkAchievements();
     }
+    else if (e.type === 'confided') { const nd = L.npcs.find((n) => n.id === e.id); if (nd) P.sparkleBurst(pfx.ps, nd.x, (nd.y || 0) + 1.6, nd.z, { n: 16, color: P.PALETTE.gold, speed: 1.2 }); save.write(story.snapshot(), null); checkAchievements(); }
     else if (e.type === 'taskDone') { paintTask(e.id, true); sound.success(); P.sparkleBurst(pfx.ps, h ? h.x : cat.x, 0.9, h ? h.z : cat.z, { n: 24, color: P.PALETTE.gold, speed: 1.8 }); P.hearts(pfx.ps, cat.x, cat.y + 0.9, cat.z, { n: 4 }); P.notes(pfx.ps, h ? h.x : cat.x, 1.3, h ? h.z : cat.z, { n: 3 }); punch(juPip, 0.92, 1.14); }
     else if (e.type === 'tasksAll') { show_(res.movable.forId.picnic); sound.chime(6, 79, 0.09); P.confetti(pfx.ps, cat.x, cat.y + 1.2, cat.z, { n: 26 }); save.write(story.snapshot(), null); }
     else if (e.type === 'epilogueEnd') endEpilogue();
@@ -419,7 +435,7 @@ function paintTask(id, done, instant) {
 async function endEpilogue() {
   if (busy) return; busy = true; sound.lullaby(); sound.purr(3); P.hearts(pfx.ps, cat.x, cat.y + 0.6, cat.z, { n: 8 }); P.ring(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 18, radius: 1.2, color: P.PALETTE.pink });
   lock = { anim: 'sleep', dur: 1e9, min: 1e9, t: 0, kind: 'fin', fired: true }; actor.play('sleep', { fade: 0.25 }); cat.speed = 0;
-  await wait(settings.reduce ? 1200 : 3200); $('fade').classList.add('on'); await wait(700);
+  await wait(settings.reduce ? 1200 : 3200); await book.play('epilogue'); story.dreamed('epilogue'); $('fade').classList.add('on'); await wait(700);
   lock = null; story.bump('dreams'); save.write(story.snapshot(), null); for (const e of story.check()) toast(e.id);
   $('end-title').textContent = t('end.cozy.title'); $('end-text').textContent = t('end.cozy.text');
   paused = true; running = false; busy = false; $('hud').classList.add('hidden'); show('end'); sound.setBed(null); $('fade').classList.remove('on');
@@ -428,6 +444,12 @@ function endLock() {
   const l = lock; lock = null; if (!l) return;
   if (l.checkpoint) save.write(story.snapshot(), l.checkpoint);
   else if (l.kind !== 'nap') save.write(story.snapshot(), null);   // keep progress flags fresh without moving the checkpoint
+  if (l.kind === 'nap') napDream();
+}
+/** The first nap in a chapter brings a dream: a picture-book scene borrowed from an old story (see dreams.js). */
+async function napDream() {
+  const id = dreamForNap(story.chapter); if (!id || story.dreams.has(id) || busy || !book) return;
+  busy = true; sound.purrLoop(false); await book.play(id); story.dreamed(id); save.write(story.snapshot(), null); busy = false; checkAchievements();
 }
 
 function frame(now) {

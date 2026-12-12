@@ -101,7 +101,15 @@
 </section>
 
 <section id="credits" class="screen hidden"><div id="credits-view"><div id="credits-scroll"></div></div><button id="btn-credits" class="btn primary" data-i18n="credits.close">Back to title</button></section>
-<section id="journal" class="screen hidden"><div class="card wide"><h2 data-i18n="journal.title">Journal</h2><h3 data-i18n="journal.memories">Memories</h3><ul id="j-mem"></ul><h3 data-i18n="journal.collars">Collars</h3><div id="j-collars"></div><h3 data-i18n="journal.ach">Achievements</h3><ul id="j-ach"></ul><button id="btn-jclose" class="btn primary" data-i18n="journal.close">Close</button></div></section>
+<section id="journal" class="screen hidden"><div class="card wide"><h2 data-i18n="journal.title">Journal</h2><h3 data-i18n="journal.memories">Memories</h3><ul id="j-mem"></ul><h3 data-i18n="journal.collars">Collars</h3><div id="j-collars"></div><h3 data-i18n="journal.library">Library</h3><ul id="j-lib"></ul><h3 data-i18n="journal.ach">Achievements</h3><ul id="j-ach"></ul><button id="btn-jclose" class="btn primary" data-i18n="journal.close">Close</button></div></section>
+<section id="book" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bk-title" aria-hidden="true">
+  <div id="bk-art" aria-hidden="true"></div>
+  <header id="bk-head"><span id="bk-kicker"></span><h2 id="bk-title"></h2></header>
+  <div id="bk-card"><p id="bk-line" role="status"></p>
+    <blockquote id="bk-quote" class="hidden"><p id="bk-q"></p><p id="bk-o" class="hidden"></p><cite id="bk-c"></cite></blockquote>
+    <div id="bk-dots" aria-hidden="true"></div></div>
+  <button id="bk-skip" class="chip">Skip</button>
+</section>
 <section id="loading" class="screen hidden" aria-live="polite"><div class="card"><div class="spin" aria-hidden="true"></div><p data-i18n="loading">Waking up the city…</p></div></section>
 <script type="module" src="js/main.js"></script>
 </body>

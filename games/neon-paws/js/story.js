@@ -7,10 +7,12 @@ import { NPCS, FAVOURS, linesFor } from './dialogue.js';
 import { STATS, profileOf, evaluate } from './achievements.js';
 import { TASKS, NEXT, COLLAR_OF, isEpilogue, taskFlag, tasksDone, hintFor } from './epilogue.js';
 import { heartsOf, bestFriends, BEST_FRIENDS_FOR_COLLAR } from './purr.js';
+import { confKey } from './dreams.js';
 
 export function createStory(saved = {}) {
   const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []),
     favours: { musicbox: 'new', jukebox: 'new', mural: 'new', ...(saved.favours || {}) }, wardrobe: createWardrobe({ collars: saved.collars, equipped: saved.equipped }), journal: createJournal(saved.memories), stats: { ...STATS, ...(saved.stats || {}) }, unlocks: [...(saved.unlocks || [])] };
+  S.dreams = new Set(saved.dreams || []); S.conf = new Set(saved.conf || []); S.confNow = null;   // dreams read, and friends who shared a confidence
   S.friends = { ...(saved.friends || {}) };                   // seconds of purring beside each Tinker (hearts follow from it)
   const f = S.flags; S.chase = null;                      // 'chase1' | 'chase2' while the mites hunt (not saved: a reload restarts from the checkpoint)
   const say = (key) => ({ type: 'say', key });
@@ -22,7 +24,11 @@ export function createStory(saved = {}) {
   const favOf = (npc) => NPCS[npc]?.favour || null;
   const ready = (fav) => (fav === 'musicbox' ? S.inv.has('musicbox') : fav === 'jukebox' ? !!f.jukeOn : fav === 'mural' ? !!f.muralDone : false);
   /** The lines an NPC says now (string keys). */
-  S.talkLines = (npc) => { const fav = favOf(npc); return linesFor(npc, fav ? { stage: S.favours[fav], ready: ready(fav) } : {}); };
+  /** A friend with three hearts shares one more thought, once (favour givers only after their favour is done). */
+  const confides = (npc) => { const fav = favOf(npc); return heartsOf(S.friends[npc]) >= 3 && !S.conf.has(npc) && (!fav || S.favours[fav] === 'done'); };
+  S.talkLines = (npc) => { const fav = favOf(npc), l = linesFor(npc, fav ? { stage: S.favours[fav], ready: ready(fav) } : {}); S.confNow = null; if (l.length && confides(npc)) { l.push(confKey(npc)); S.confNow = npc; } return l; };
+  /** Pip has read the dream `id` (true the first time). */
+  S.dreamed = (id) => { if (S.dreams.has(id)) return false; S.dreams.add(id); return true; };
   const grant = (id, ev) => { if (S.wardrobe.grant(id)) { ev.push({ type: 'collar', id }); ev.push(say(`collar.${id}.got`)); } };
 
   /** Pip purred for dt seconds beside `near` (a Tinker id or null). Returns events: a new heart, and the heart collar for three best friends. */
@@ -44,6 +50,7 @@ export function createStory(saved = {}) {
     const ev = [];
     if (kind === 'talk') {
       const fav = favOf(id); ev.push({ type: 'talk', id }); if (id === 'bolt') f.metBolt = true;
+      if (S.confNow === id && !S.conf.has(id)) { S.conf.add(id); S.confNow = null; ev.push({ type: 'confided', id }); }
       if (fav && S.favours[fav] !== 'done') {
         if (ready(fav)) { if (fav === 'musicbox') S.inv.remove('musicbox'); S.favours[fav] = 'done'; ev.push({ type: 'favourDone', id: fav }); grant(FAVOURS[fav].collar, ev); }
         else if (S.favours[fav] === 'new') { S.favours[fav] = 'active'; ev.push({ type: 'favourStart', id: fav }); }
@@ -143,6 +150,6 @@ export function createStory(saved = {}) {
   S.gust = () => { S.bump('gusts'); return [say(S.stats.gusts === 1 ? 'dot.gust' : 'dot.gust2')]; };
   /** The finale is over: the game is finished (credits follow). */
   S.finish = () => { f.finished = true; S.stats.finished = 1; return S.check(); };
-  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found, stats: { ...S.stats }, unlocks: [...S.unlocks], friends: { ...S.friends } });
+  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found, stats: { ...S.stats }, unlocks: [...S.unlocks], friends: { ...S.friends }, dreams: [...S.dreams], conf: [...S.conf] });
   return S;
 }

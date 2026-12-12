@@ -33,7 +33,7 @@ test('skipping fires whatever is left (so the hatch, the sky and the credits sti
 
 const snap = (o = {}) => ({ chapter: 'market', favours: {}, collars: [], memories: [], stats: {}, ...o });
 test('each achievement unlocks on its own rule, once, and shows progress before that', () => {
-  assert.equal(DEFS.length, 12); const ids = new Set(DEFS.map((d) => d.id)); assert.equal(ids.size, 12);
+  assert.equal(DEFS.length, 15); const ids = new Set(DEFS.map((d) => d.id)); assert.equal(ids.size, 15);
   const p = profileOf(snap({ stats: { meows: 1, knocks: 2, naps: 3 } })); const first = evaluate(p); assert.deepEqual(first.sort(), ['meow', 'naps']); assert.deepEqual(evaluate(p), [], 'idempotent');
   assert.ok(progressOf(p).find((a) => a.id === 'pots').progress > 0.6 && !progressOf(p).find((a) => a.id === 'pots').done);
   const q = profileOf(snap({ favours: { a: 'done', b: 'done', c: 'done' }, collars: ['1', '2', '3', '4', '5'], memories: Array.from({ length: 12 }, (_, i) => 'm' + i), stats: { uvs: 5 } }));

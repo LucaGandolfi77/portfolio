@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   page.on('dialog', (d) => d.accept());
+  // the picture-book prologue plays on the first new game; most tests skip it (the dreams test keeps it)
+  await page.addInitScript(() => { try { if (localStorage.getItem('np-e2e-keep')) return; const o = JSON.parse(localStorage.getItem('neon-paws:v1') || '{}'); if (!('seenPrologue' in o)) { o.seenPrologue = true; localStorage.setItem('neon-paws:v1', JSON.stringify(o)); } } catch { /* storage unavailable */ } });
   await page.goto(APP); await page.waitForSelector('body[data-ready]');
 });
 test.afterEach(() => expect(errors).toEqual([]));
@@ -290,6 +292,7 @@ test('cosy nights: the title button needs the finale (or ?cozy); garden then caf
   await job('blanket', [6.2, 0, 3.4, 6.2, 4.4], [-3.9, 1.6, toward(-3.9, 1.6, -5.4, 1.6)]);
   await job('log', [-6.4, 0, 5.6, -6.4, 6.6], [0, -9.0, toward(0, -9.0, 0, -10.4)]);
   await place(page, 0, 0, 1.4, toward(0, 1.4, 0, 0.6)); await waitHit(page, 'dream'); await press(page, 'KeyE');
+  await expect(page.locator('#book')).toHaveClass(/on/, { timeout: 15000 }); await expect(page.locator('#bk-title')).toHaveText('Such stuff as dreams'); await page.keyboard.press('Escape');   // the goodnight picture book
   await expect(page.locator('#end')).toBeVisible({ timeout: 15000 }); await expect(page.locator('#end-title')).toHaveText('Sweet dreams');
   const snap = await page.evaluate(() => ({ collars: window.__neonPaws.story.wardrobe.owned, chores: window.__neonPaws.story.stats.chores }));
   expect(snap.collars).toEqual(expect.arrayContaining(['daisy', 'moon'])); expect(snap.chores).toBe(6);
@@ -336,4 +339,35 @@ test('sky: time of day and weather are chosen in settings and remembered; rain f
   await page.evaluate(() => window.__neonPaws.goto('cafe')); await page.waitForFunction(() => window.__neonPaws.story.chapter === 'cafe' && !window.__neonPaws.busy, null, { timeout: 30000 });
   await page.evaluate(() => { window.__neonPaws.settings.wx = 'rain'; window.__neonPaws.settings.tod = 'night'; }); await page.waitForTimeout(1500);
   expect((await sky()).rain).toBe(false);
+});
+
+test('dreams: the prologue plays once, the first nap in a chapter plays a dream (Esc skips), the Library remembers and replays it, a three-heart friend confides', async ({ page }) => {
+  await page.evaluate(() => { localStorage.setItem('np-e2e-keep', '1'); const o = JSON.parse(localStorage.getItem('neon-paws:v1') || '{}'); delete o.seenPrologue; localStorage.setItem('neon-paws:v1', JSON.stringify(o)); });
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  await page.click('#btn-play'); await page.click('#cl-done');
+  await expect(page.locator('#book')).toHaveClass(/on/, { timeout: 15000 }); await expect(page.locator('#bk-title')).toHaveText('Once upon a rooftop');
+  await page.keyboard.press('Space'); await expect(page.locator('#bk-line')).toContainText('The city never quite sleeps');     // the first press finishes the typing
+  await page.keyboard.press('Escape'); await expect(page.locator('#book')).toBeHidden({ timeout: 5000 });
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy, null, { timeout: 40000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neon-paws:v1')).seenPrologue)).toBe(true);
+  expect(await page.evaluate(() => [...window.__neonPaws.story.dreams])).toEqual([]);
+  await place(page, -6.2, 0, -9.0, 0); await waitHit(page, 'nap'); await press(page, 'KeyE');                                  // the first nap: the rooftop dream (Leopardi)
+  await expect(page.locator('#book')).toHaveClass(/on/, { timeout: 12000 }); await expect(page.locator('#bk-title')).toHaveText('The hill behind the hedge');
+  await page.keyboard.press('Escape'); await expect(page.locator('#book')).toBeHidden({ timeout: 5000 });
+  await page.waitForFunction(() => !window.__neonPaws.busy, null, { timeout: 5000 });
+  expect(await page.evaluate(() => [...window.__neonPaws.story.dreams])).toEqual(['rooftop']);
+  await page.click('#btn-journal'); await expect(page.locator('#j-lib li')).toHaveCount(9);
+  await expect(page.locator('#j-lib li.lock')).toHaveCount(7);                                                            // prologue and the rooftop dream are open
+  await page.locator('#j-lib li:nth-child(2) button').click();                                                           // read again
+  await expect(page.locator('#book')).toHaveClass(/on/, { timeout: 5000 }); await page.keyboard.press('Space'); await page.keyboard.press('Space'); await expect(page.locator('#bk-line')).toContainText('hedge');
+  await page.keyboard.press('Escape'); await expect(page.locator('#book')).toBeHidden({ timeout: 5000 });
+  await page.click('#btn-jclose');
+  // a friend with three hearts shares one more thought, from a book (Penelope, for Luma)
+  await page.evaluate(() => window.__neonPaws.goto('garden')); await page.waitForFunction(() => window.__neonPaws.story.chapter === 'garden' && !window.__neonPaws.busy, null, { timeout: 30000 });
+  const luma = await page.evaluate(() => { const n = window.__neonPaws; n.story.purred(25, 'luma'); return n.level.npcs.find((x) => x.id === 'luma'); });
+  await place(page, luma.x + 1.2, luma.y || 0, luma.z, Math.PI / 2); await waitHit(page, 'talk'); await press(page, 'KeyE');
+  for (let i = 0; i < 2; i++) { await page.waitForTimeout(700); await press(page, 'KeyE'); }
+  await expect(page.locator('#bubble-text')).toContainText('Penelope');
+  await page.waitForTimeout(700); await press(page, 'KeyE');
+  await page.waitForFunction(() => window.__neonPaws.story.conf.has('luma'), null, { timeout: 5000 });
 });
