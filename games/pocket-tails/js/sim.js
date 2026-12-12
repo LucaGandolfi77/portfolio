@@ -273,7 +273,7 @@ export function coinsForGame(gameId, score, stars) {
   return Math.max(0, Math.round(score * base * 0.1 + stars * 6));
 }
 export function starsFor(gameId, score) {
-  const t = { frisbee: [3, 6, 9], laser: [4, 8, 12], agility: [6, 12, 18], hide: [2, 4, 5], walk: [8, 16, 26] }[gameId] || [3, 6, 9];
+  const t = { frisbee: [3, 6, 9], laser: [4, 8, 12], agility: [6, 12, 18], hide: [5, 9, 13], walk: [8, 16, 26] }[gameId] || [3, 6, 9];
   return score >= t[2] ? 3 : score >= t[1] ? 2 : score >= t[0] ? 1 : 0;
 }
 

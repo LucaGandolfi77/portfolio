@@ -121,7 +121,12 @@ input[type=text] { width: 100%; font: inherit; font-size: 18px; font-weight: 800
 #game-top > * { pointer-events: auto; }
 #game-title { background: var(--card); padding: 6px 14px; border-radius: 999px; box-shadow: var(--shadow); }
 #game-mid { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 44px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #c46a80, 0 0 12px #c46a80; pointer-events: none !important; }
-#game-how { bottom: calc(var(--sab) + 24px); }
+#game-how { bottom: calc(var(--sab) + 24px); transition: opacity .8s; }
+#game-how.faded { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 body.reduce * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 @media (max-height: 700px) { #tray button { min-height: 46px; } #tray button b { font-size: 20px; } .need i { width: 44px; } }
+
+#game-score.bump { animation: scorepop .28s ease-out; }
+@keyframes scorepop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #game-score.bump { animation: none; } }

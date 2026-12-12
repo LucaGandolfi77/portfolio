@@ -531,6 +531,7 @@ function adaptQuality(dt) {
 }
 document.addEventListener('visibilitychange', () => { if (!G.state) return; if (document.hidden) saveState(G.state); else { last = performance.now(); const w = SIM.welcomeBack(G.state, Date.now()); void w; if (G.state.pets.length) updateSky(); } });
 addEventListener('pagehide', () => G.state && saveState(G.state));
+G.startMini = (id) => startMini(id);
 G.screenOf = (a, h = 0.3) => { const v = new V3(a.x, h * (a.model.size || 1), a.z).project(camera), r = canvas.getBoundingClientRect(); return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height }; };   // test helper
 
 /* ============================================================================================ start */
