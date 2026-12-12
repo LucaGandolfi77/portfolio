@@ -29,6 +29,8 @@ import { createPurr, nearestFriend, canPurr } from './purr.js';
 import { createWeather, INDOOR, TODS, WEATHERS } from './weather.js';
 import { createBook } from './book.js';
 import { initNook } from './nook.js';
+import { createCritterView } from './critterview.js';
+import { freeSpots, createBird, stepBird, createFrog, stepFrog, createKitten, stepKitten } from './critters.js';
 import { createGames } from './gameui.js';
 import { diaryPages } from './extras.js';
 import { DREAMS, dreamForNap, credit, byId as dreamById } from './dreams.js';
@@ -51,7 +53,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let photo = false, running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
-let book = null, nook = null, games = null;
+let book = null, nook = null, games = null, critters = null, cr = { birds: [], frogs: [], kitten: null };
+const seedOf = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17);
+/** Sparrows in the open chapters, frogs in the garden, and the little grey kitten who waits in the garden until you purr beside it, then follows you. */
+function setupCritters() {
+  if (!critters) return; const id = story.chapter, avoid = [{ x: cat.x, z: cat.z }, ...L.checkpoints.map((c) => ({ x: c.x, z: c.z })), ...L.npcs.map((n) => ({ x: n.x, z: n.z }))];
+  const sd = seedOf(id), birds = ['undercroft', 'cafe'].includes(id) ? [] : freeSpots(L, 3, sd, avoid).map((s, i) => createBird(s, sd + i));
+  const frogs = id === 'garden' ? freeSpots(L, 3, sd + 7, avoid, 1.6).map((s, i) => createFrog(s, sd + 20 + i)) : [];
+  let kit = null;
+  if (story.flags.kitten) kit = createKitten({ x: cat.x - 1, y: cat.y, z: cat.z + 1 }, true);
+  else if (id === 'garden') { const spots = freeSpots(L, 14, sd + 3, avoid, 1.4).sort((a, b) => Math.hypot(a.x - L.spawn.x - 2, a.z - L.spawn.z + 5) - Math.hypot(b.x - L.spawn.x - 2, b.z - L.spawn.z + 5)); if (spots[0]) kit = createKitten(spots[0], false); }
+  cr = { birds, frogs, kitten: kit }; critters.set({ birdList: birds, frogList: frogs, kit });
+}
 function openGame(id) { games.open(id); }
 const purr = createPurr(), weather = createWeather();
 let wxWas = { rain: false, bow: false }, flashV = 0, thunderIn = 0;
@@ -163,13 +176,13 @@ async function start(mode) {
     if (!world) {
       curQ = pickQuality(); world = createWorld($('game'), curQ); pfx = createFx(world.scene, world.renderer);
       [actor, dotActor] = await Promise.all([createActor('models/pip.glb'), createActor('models/dot.glb')]);
-      world.scene.add(actor.root, dotActor.root); actor.play('idle'); applyLook(actor.root, settings.look); setHat(actor.root, cleanHat(settings.hat, save.data));
+      world.scene.add(actor.root, dotActor.root); critters = await createCritterView(world.scene); actor.play('idle'); applyLook(actor.root, settings.look); setHat(actor.root, cleanHat(settings.hat, save.data));
       mitesView = await createMites(40); world.scene.add(mitesView.group);
       const eye = dotActor.root.getObjectByName('Eye'); if (eye) eye.material = eye.material.clone();
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { weather, get book() { return book; }, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { weather, get book() { return book; }, get cr() { return cr; }, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'new' ? {} : save.data);
@@ -246,7 +259,7 @@ async function loadChapter(id, cp) {
   await spawnNpcs(); setCollar(actor, story.wardrobe.color());
   const p = cp || { ...L.spawn };
   Object.assign(cat, createCat(p.x, p.z, p.y || 0, p.heading || 0)); world.cam.yaw = p.heading || 0; world.cam.pitch = 0.42;     // the camera starts behind the cat, never in a wall left over from the last chapter
-  dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes });
+  dotReset(); world.follow(cat, 0, { snap: true, bounds: L.bounds, boxes }); setupCritters();
   if (!cp) save.write(story.snapshot(), { id: 'start', x: L.spawn.x, y: L.spawn.y, z: L.spawn.z, heading: L.spawn.heading });
   $('card-sub').textContent = t('ch.' + id + '.sub'); $('card-title').textContent = t('ch.' + id);
   const c = $('card'); c.classList.add('hidden'); void c.offsetWidth; c.classList.remove('hidden'); setTimeout(() => c.classList.add('hidden'), 2700);
@@ -551,6 +564,15 @@ function frame(now) {
   if (cat.grounded && cat.speed > 0.5) { stepT -= dt; if (stepT <= 0) { sound.step(); stepT = cat.speed > 2 ? 0.17 : 0.34; if (cat.speed > 2) P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 1, size: 0.12, spread: 0.25 }); } }
   actor.root.position.set(cat.x, cat.y, cat.z); actor.root.rotation.y = cat.heading; stepJuice(juPip, dt); applyJuice(juPip, actor.root); actor.update(dt);
 
+  if (critters) {                                                                                  // animal friends
+    for (const b of cr.birds) stepBird(b, cat, dt); for (const f of cr.frogs) stepFrog(f, cat, dt);
+    if (cr.kitten) {
+      const ev = stepKitten(cr.kitten, cat, dt, purring && !busy);
+      if (ev === 'near') note(t('kitten.hint'), 4200);
+      else if (ev === 'joined') { story.flags.kitten = true; save.write(story.snapshot(), null); sound.success(); P.hearts(pfx.ps, cr.kitten.x, cr.kitten.y + 0.5, cr.kitten.z, { n: 8 }); note(t('kitten.joined'), 4200); }
+    }
+    critters.update(dt, { clock, show: { birds: weather.rain < 0.3, frogs: true } });
+  }
   // the Undercroft: Dot's UV burst, the swarms and the rust meter
   clock += dt;
   if (L.mites.length) {
