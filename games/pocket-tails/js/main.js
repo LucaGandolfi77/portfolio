@@ -41,13 +41,19 @@ function resize() {
   const r = canvas.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), hh = Math.max(1, Math.round(r.height));
   const dpr = Math.min(window.devicePixelRatio || 1, QUALITY[G.quality].dpr);
   renderer.setPixelRatio(dpr); renderer.setSize(w, hh, false);
-  camera.aspect = w / hh;
+  camera.aspect = w / hh; G.vw = w; G.vh = hh;
   const D = Math.min(15, Math.max(7.2, 1.3 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)));
   G.camDist = D; placeCamera();
-  camera.updateProjectionMatrix();
+  applyViewShift();
   particles.setViewport(hh * dpr, camera.fov);
   const land = innerWidth > innerHeight && innerHeight < 520;
   $('#rotate').classList.toggle('hidden', !land);
+}
+/* the adoption panel covers the lower half of the screen: slide the picture up so the pet being chosen stays visible above it */
+function applyViewShift() {
+  if (!G.vw) return;
+  if (G.mode === 'shelter') camera.setViewOffset(G.vw, G.vh, 0, Math.round(G.vh * 0.27), G.vw, G.vh); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
 }
 function placeCamera() {
   const D = G.camDist || 10, dir = new THREE.Vector3(0, 0.66, 0.75).normalize();
@@ -403,7 +409,7 @@ function openSettings() {
 
 /* ============================================================================================ shelter (adoption) */
 function showShelter(first) {
-  G.mode = 'shelter'; $('#hud').classList.add('hidden'); $('#title').classList.add('hidden'); closeSheet(); endTrain();
+  G.mode = 'shelter'; applyViewShift(); $('#hud').classList.add('hidden'); $('#title').classList.add('hidden'); closeSheet(); endTrain();
   const box = $('#shelter'); box.classList.remove('hidden'); box.replaceChildren();
   const sel = { species: 'dog', breed: 0, base: null, patch: null, name: '' };
   if (G.preview) { removeActor(G.preview); G.preview = null; }
@@ -423,6 +429,7 @@ function showShelter(first) {
       h('button', { class: 'btn primary', text: t('shelter.adopt'), onclick: () => adopt(sel) }), G.state.pets.length ? h('button', { class: 'btn', text: t('back'), onclick: leaveShelter }) : null));
     const inp = box.querySelector('input'); if (inp) inp.value = sel.name;
   };
+  for (const a of G.actors) if (a !== G.preview) a.group.visible = false;      // only the candidate is on stage
   mk(); ui(); setHint(null);
 }
 function leaveShelter() { if (G.preview) { removeActor(G.preview); G.preview = null; } $('#shelter').classList.add('hidden'); goHome(); }
@@ -438,7 +445,7 @@ function adopt(sel) {
 
 /* ============================================================================================ flow */
 function goHome() {
-  G.mode = 'home'; $('#hud').classList.remove('hidden'); $('#game-hud').classList.add('hidden'); $('#title').classList.add('hidden'); $('#shelter').classList.add('hidden');
+  G.mode = 'home'; applyViewShift(); $('#hud').classList.remove('hidden'); $('#game-hud').classList.add('hidden'); $('#title').classList.add('hidden'); $('#shelter').classList.add('hidden');
   G.tool = 'pet'; for (const a of G.actors) { a.group.visible = true; a.nameTag.style.display = ''; } renderHud(); setHint('hint.call');
   AUDIO.setMusicMood('day');
 }
