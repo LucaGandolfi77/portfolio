@@ -42,7 +42,7 @@ function showEvents(evs) {
 
 /* ---------- title ---------- */
 async function title() {
-  AUDIO.init();
+  AUDIO.init(); AUDIO.music('menu');
   const hasSave = !!SAVE.read(0);
   await UI.screen(UI.titleScreen({
     hasSave,
@@ -80,7 +80,7 @@ async function run() {
     P.ensureParty(S);
     const b = SIM.pendingBeat(S);
     if (b) { await playBeat(b); continue; }
-    SAVE.write(0, S);
+    SAVE.write(0, S); AUDIO.music('hub');
     const act = await chooseActivity();
     if (act === 'menu-done') continue;
     if (act) { await doActivity(act); }
@@ -211,7 +211,7 @@ async function goDungeon(id, forced = false) {
   const d = DUNGEONS[id], V = view(); P.ensureParty(S);
   const D = (S.dungeon.prog = S.dungeon.prog || {}); D[id] = D[id] || {};
   let floor = Math.max(1, Math.min(S.dungeon.floors[id] || 1, d.floors)), result = null;
-  AUDIO.sfx('door');
+  AUDIO.sfx('door'); AUDIO.music('dungeon');
   await UI.screen(h('section', { class: 'screen clear' }), { instant: false });
   for (;;) {
     S.flags[`${id}_f${Math.min(floor, 2)}`] = true;
@@ -222,9 +222,9 @@ async function goDungeon(id, forced = false) {
       save: () => { D[id][floor] = DG.progOf(E); },
       pause: (F2) => new Promise((res) => UI.sheet(t('fl.pause'), [{ label: t('fl.resume'), run: () => res(null) }, { label: t('fl.status'), run: async () => { await partyStatus(); res(null); } }], () => res(null))),
       fight: async (mob, adv) => {
-        const rng = makeRng((Date.now() & 0xffffff) + mob.id);
+        const rng = makeRng((Date.now() & 0xffffff) + mob.id); AUDIO.music('battle');
         const r = await runBattle({ S, V, rng, group: mob.e.group, advantage: adv, dg: id });
-        showEvents(r.events); return r.result;
+        showEvents(r.events); AUDIO.music('dungeon'); return r.result;
       },
       chest: async (tier, idx) => {
         ctx.save(); const rng = makeRng(S.seed + idx * 5 + floor), out = [], pool = CHEST[tier] || CHEST[1];
@@ -239,9 +239,9 @@ async function goDungeon(id, forced = false) {
       ], () => res(null))),
       stairs: () => new Promise((res) => UI.sheet(t('fl.stairs'), [{ label: t('fl.yes'), run: () => res(true) }], () => res(false))),
       boss: () => new Promise((res) => UI.sheet(t('fl.boss'), [{ label: t('fl.yes'), alt: true, run: async () => {
-        const sp = SPECIES[d.boss], rng = makeRng((Date.now() & 0xffffff) + 9);
+        const sp = SPECIES[d.boss], rng = makeRng((Date.now() & 0xffffff) + 9); AUDIO.music('battle');
         const r = await runBattle({ S, V, rng, group: [{ sp: d.boss, lv: sp.lv }], advantage: 'none', boss: true, dg: id, intro: async (ui, banner, speak) => { const b = BOSS_SAY[id]; if (b) await speak(b[0], b[1], 2200); } });
-        showEvents(r.events);
+        showEvents(r.events); AUDIO.music('dungeon');
         if (r.result === 'win') { S.flags[d.bossFlag] = true; S.dungeon.cleared[id] = true; }
         res(r.result === 'win' ? 'win' : r.result === 'lose' ? 'lose' : null);
       } }], () => res(null))),

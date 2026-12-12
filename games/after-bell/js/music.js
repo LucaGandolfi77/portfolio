@@ -49,3 +49,65 @@ const FX = {
   allout: () => { noise(0.5, 0.25, 200); [196, 247, 294, 392].forEach((f, i) => tone(f, 0.35, 'sawtooth', 0.12, 0, i * 0.05)); },
 };
 export function sfx(name) { try { FX[name]?.(); } catch (e) { /* audio must never break the game */ } }
+
+/* ---------- music engine: a tiny step sequencer, everything synthesised ---------- */
+let musBus = null, cur = null, timer = null, nextT = 0, step = 0, want = null;
+const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
+function voice(m, t0, d, type, vol, lp = 2400, bus = musBus) {
+  const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = type; o.frequency.value = mtof(m); f.type = 'lowpass'; f.frequency.value = lp;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(f); f.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + d + 0.05);
+}
+function drum(kind, t0, vol = 0.2) {
+  if (kind === 'k') { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t0); o.frequency.exponentialRampToValueAtTime(45, t0 + 0.12); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16); o.connect(g); g.connect(musBus); o.start(t0); o.stop(t0 + 0.2); return; }
+  const d = kind === 's' ? 0.14 : 0.05, n = Math.ceil(ctx.sampleRate * d), b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = kind === 's' ? 1500 : 6500; g.gain.value = kind === 's' ? vol * 0.9 : vol * 0.35; s.connect(f); f.connect(g); g.connect(musBus); s.start(t0);
+}
+/* a pattern is a function (stepIndex, time, secondsPerStep) that schedules the notes of that 16th */
+const chordsMenu = [[50, 53, 57, 60, 64], [43, 53, 59, 62, 64], [48, 52, 55, 59, 62], [45, 52, 55, 61, 63]];
+const bassMenu = [38, 43, 36, 33], bassWalk = [[38, 41, 43, 44], [43, 45, 47, 46], [36, 38, 40, 43], [33, 35, 37, 39]];
+const TRACKS = {
+  menu: { bpm: 104, swing: 0.16, fn(i, t0, sp) {
+    const bar = Math.floor(i / 16) % 4, s = i % 16;
+    if ([0, 3, 6, 10, 13].includes(s)) chordsMenu[bar].forEach((m, k) => voice(m + 12, t0 + k * 0.006, sp * (s === 0 ? 3.2 : 1.6), 'triangle', 0.035, 1800));
+    if (s % 4 === 0) voice(bassWalk[bar][s / 4], t0, sp * 3, 'sawtooth', 0.09, 520); else if ([6, 10, 14].includes(s)) voice(bassMenu[bar] + (s === 14 ? 12 : 0), t0, sp * 1.2, 'sawtooth', 0.07, 520);
+    if (s === 0 || s === 10) drum('k', t0, 0.2); if (s === 4 || s === 12) drum('s', t0, 0.16); if (s % 2 === 0) drum('h', t0, s % 4 === 0 ? 0.2 : 0.12);
+    const lead = [[0, 76], [3, 74], [6, 72], [10, 69], [12, 74]][bar] && null; void lead;
+    if (bar % 2 === 1 && [2, 5, 8, 11].includes(s)) voice([76, 79, 74, 72, 69][[2, 5, 8, 11].indexOf(s)] + (bar === 3 ? -2 : 0), t0, sp * 1.4, 'square', 0.03, 2600);
+  } },
+  hub: { bpm: 92, swing: 0.1, fn(i, t0, sp) {
+    const bar = Math.floor(i / 16) % 4, s = i % 16;
+    if ([0, 6, 10].includes(s)) chordsMenu[bar].forEach((m, k) => voice(m, t0 + k * 0.01, sp * 4, 'sine', 0.04, 1200));
+    if (s % 8 === 0) voice(bassMenu[bar], t0, sp * 6, 'triangle', 0.12, 400);
+    if (s % 4 === 2) drum('h', t0, 0.1); if (s === 8) drum('s', t0, 0.07);
+  } },
+  battle: { bpm: 156, swing: 0.04, fn(i, t0, sp) {
+    const bar = Math.floor(i / 16) % 4, s = i % 16, root = [45, 41, 43, 40][bar];
+    if (s % 2 === 0) voice(root - 12 + (s % 8 === 6 ? 7 : 0), t0, sp * 1.6, 'sawtooth', 0.1, 700);
+    const arp = [0, 7, 12, 7, 15, 12, 7, 3]; voice(root + 12 + arp[s % 8] + (bar === 3 ? 1 : 0), t0, sp * 0.9, 'square', 0.035, 3000);
+    if (s % 4 === 0) drum('k', t0, 0.24); if (s === 4 || s === 12) drum('s', t0, 0.22); drum('h', t0, s % 2 ? 0.1 : 0.16);
+    if (s === 0 && bar % 2 === 0) [0, 3, 7].forEach((m) => voice(root + 24 + m, t0, sp * 5, 'sawtooth', 0.025, 2200));
+  } },
+  dungeon: { bpm: 70, swing: 0, fn(i, t0, sp) {
+    const s = i % 32, bar = Math.floor(i / 32) % 4, root = [38, 36, 41, 40][bar];
+    if (s === 0) { voice(root, t0, sp * 28, 'sine', 0.1, 400); voice(root + 7, t0, sp * 28, 'sine', 0.05, 400); }
+    if ([5, 13, 22].includes(s)) voice(root + 24 + [0, 3, 7, 10][(i * 7 + s) % 4], t0, sp * 6, 'triangle', 0.03, 2000);
+    if (s === 16) { voice(root + 36, t0, sp * 10, 'sine', 0.03, 4000); voice(root + 36.02, t0, sp * 10, 'sine', 0.03, 4000); }
+    if (s % 8 === 4) drum('h', t0, 0.05);
+  } },
+  school: { bpm: 60, swing: 0, fn(i, t0) {     // end-of-day bell chimes
+    if (i % 32 === 0) [72, 76, 79, 76].forEach((m, k) => voice(m + 12, t0 + k * 0.5, 2.2, 'sine', 0.05, 5000));
+  } },
+};
+function pump() {
+  if (!ctx || !cur) return; const T = TRACKS[cur], sp = 60 / T.bpm / 4;
+  while (nextT < ctx.currentTime + 0.25) { const sw = step % 2 ? T.swing * sp : 0; if (on) T.fn(step, nextT + sw, sp); nextT += sp; step++; }
+}
+export function music(name) {
+  if (name === want) return; want = name; if (!init() || !ctx) return;
+  if (!musBus) { musBus = ctx.createGain(); musBus.gain.value = 0.55; musBus.connect(master); }
+  const old = musBus; if (cur && old) { old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15); }
+  const bus = ctx.createGain(); bus.gain.value = 0.0001; bus.connect(master); bus.gain.setTargetAtTime(0.55, ctx.currentTime + 0.2, 0.2); musBus = bus;
+  clearInterval(timer); cur = name && TRACKS[name] ? name : null; step = 0; nextT = ctx.currentTime + 0.25;
+  if (cur) timer = setInterval(pump, 60);
+}
+export const stopMusic = () => music(null);
