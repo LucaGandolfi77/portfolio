@@ -9,7 +9,7 @@ import { totalPicked } from './sill.js';
 
 export const GAMES = ['fireflies', 'fishing', 'piano', 'yarn'];
 
-export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge, onMail, mailCount, onScope, onTheatre, onConcert, onCase, onJar, onRiddle, onSill }) {
+export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge, onMail, mailCount, onScope, onTheatre, onConcert, onCase, onJar, onRiddle, onSill, onRadio }) {
   const extra = () => ({ games: settings.games || {}, picks: totalPicked(settings.sill) });
   function paint() {
     const snap = snapshot() || {}, own = furnitureOwned(snap, extra()), placed = cleanNook(settings.nook, snap, extra()), vis = visitors(snap);
@@ -43,6 +43,7 @@ export function initNook({ $, settings, persist, show, sound, snapshot, colours,
   $('nk-jar').addEventListener('click', () => { sound.ui(); onJar(); });
   $('nk-riddle').addEventListener('click', () => { sound.ui(); onRiddle(); });
   $('nk-sill').addEventListener('click', () => { sound.ui(); onSill(); });
+  $('nk-radio').addEventListener('click', () => { sound.ui(); onRadio(); });
   $('nk-case').addEventListener('click', () => { sound.ui(); onCase(); });
   $('nk-concert').addEventListener('click', () => { sound.ui(); onConcert(); });
   $('nk-theatre').addEventListener('click', () => { sound.ui(); onTheatre(); });

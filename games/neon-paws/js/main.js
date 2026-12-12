@@ -13,6 +13,7 @@ import { initTheatre } from './theatreui.js';
 import { initConcert } from './concertui.js';
 import { initMystery } from './mysteryui.js';
 import { initVisit, initShare } from './visitui.js';
+import { initRadio } from './radioui.js';
 import { initSill } from './sillui.js';
 import { initRiddles, WORDS_AT, ALL_FOR_WREATH } from './riddleui.js';
 import { initJar } from './jarui.js';
@@ -60,7 +61,7 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, case: { solved: false, tries: 0 }, sill: null, riddles: [], jar: { day: '', got: [] }, nook: [], games: {}, stars: 0 };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, case: { solved: false, tries: 0 }, radio: null, sill: null, riddles: [], jar: { day: '', got: [] }, nook: [], games: {}, stars: 0 };
 const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto'; if (!SEASON_SETTINGS.includes(settings.season)) settings.season = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
@@ -134,7 +135,7 @@ function paintMenu() {
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
 addEventListener('keydown', () => { usingKeys = true; }, true); addEventListener('pointerdown', () => { usingKeys = false; }, true);
 function show(id) {
-  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'case', 'visit', 'sill', 'jar', 'riddle', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'case', 'visit', 'radio', 'sill', 'jar', 'riddle', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
   if (id === 'title' && mailbox) paintMenu();       // the mail marker follows what you have read
   const el = id && $(id); if (el && usingKeys) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
@@ -161,7 +162,7 @@ async function boot() {
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
   book = createBook({ $, t, sound, reduce: () => settings.reduce, colours: () => deriveColors(normalizeLook(settings.look).coat) });
-  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), onScope: () => skyScope.open(), onTheatre: () => theatre.open(), onConcert: () => concertRoom.open(), onCase: () => mystery.open(), onSill: () => sillRoom.open(), onRiddle: () => riddles.open(), onJar: () => jar.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
+  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), onScope: () => skyScope.open(), onTheatre: () => theatre.open(), onConcert: () => concertRoom.open(), onCase: () => mystery.open(), onRadio: () => radioRoom.open(), onSill: () => sillRoom.open(), onRiddle: () => riddles.open(), onJar: () => jar.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
   mailbox = initMailbox({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open() });
   concertRoom = initConcert({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open(), onConcert: (fresh) => { if (fresh) note(t('concert.words'), 3600); } });
   initShare({ $, sound, build: () => ({ name: settings.name, look: normalizeLook(settings.look), hat: cleanHat(settings.hat, extrasSnap()), nook: cleanNook(settings.nook, extrasSnap(), { games: settings.games || {}, picks: totalPicked(settings.sill) }), visitors: visitors(extrasSnap()), poem: cleanPoem(settings.poem, extrasSnap()) }) });
@@ -169,6 +170,7 @@ async function boot() {
   const jar = initJar({ $, settings, persist: saveSettings, show, sound, onBack: () => nook.open(), onFound: (r) => { if (r.fresh && foundCount(settings.jar) === 5) note(t('jar.words'), 4200); } });
   const riddles = initRiddles({ $, settings, persist: saveSettings, show, sound, onBack: () => nook.open(), onSolved: (n) => { if (n === WORDS_AT) note(t('riddle.words'), 4200); if (n === ALL_FOR_WREATH) note(t('riddle.all'), 5000); } });
   const sillRoom = initSill({ $, settings, persist: saveSettings, show, sound, onBack: () => nook.open(), onPick: (r) => { if (r.first) note(t('sill.first').replace('{name}', t('sill.kind.' + r.kind)), 3600); } });
+  const radioRoom = initRadio({ $, settings, persist: saveSettings, show, sound, onBack: () => nook.open(), music: (k) => sound.setMusicVolume(settings.music * k) });
   mystery = initMystery({ $, settings, persist: saveSettings, show, sound, snapshot: extrasSnap, onBack: () => nook.open(), onSolved: () => note(t('case.words'), 4200) });
   theatre = initTheatre({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), book: () => book, onBack: () => nook.open(), onEnding: () => { sound.success(); } });
   skyScope = initSky({ $, settings, persist: saveSettings, show, sound, reduce: () => settings.reduce, onBack: () => nook.open() });
