@@ -104,6 +104,7 @@
   <p id="nk-hint" class="muted" data-i18n="nook.locked"></p>
   <div id="nk-tray" class="tray"></div>
   <div class="fridge-note"><h3 data-i18n="nook.fridge">Poetry fridge</h3><p id="nk-poem" class="poem muted"></p><button id="nk-fridge" class="chip" data-i18n="nook.fridge.open">Open the fridge</button></div>
+  <div class="fridge-note"><h3 data-i18n="theatre.title">Paper theatre</h3><p class="muted" data-i18n="theatre.intro"></p><button id="nk-theatre" class="chip" data-i18n="theatre.open">Open the theatre</button></div>
   <div class="fridge-note"><h3 data-i18n="sky.title">Telescope</h3><p class="muted" data-i18n="sky.intro"></p><button id="nk-scope" class="chip" data-i18n="sky.open">Look through the telescope</button></div>
   <div class="fridge-note"><h3 data-i18n="mail.title">Mailbox</h3><p id="nk-mail-n" class="muted"></p><button id="nk-mail" class="chip" data-i18n="mail.open">Open the mailbox</button></div>
   <h3 data-i18n="nook.games">Little games</h3><div id="nk-games" class="pair games"></div>
@@ -120,6 +121,11 @@
 <div id="bt-stage" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bt-title"><div id="bt-dim"></div>
   <p id="bt-title"></p><p id="bt-text" aria-live="polite"></p><p id="bt-credit"></p><p id="bt-left"></p><p id="bt-end" class="hidden" data-i18n="bed.good">Goodnight. Sleep well.</p><p id="bt-tap" data-i18n="bed.tap"></p>
 </div>
+<section id="theatre" class="screen hidden"><div class="card wide nook">
+  <h2 data-i18n="theatre.title">Paper theatre</h2><p class="muted" data-i18n="theatre.help"></p><p id="th-count" class="muted"></p>
+  <div id="th-list" class="th-list"></div>
+  <button id="th-back" class="btn primary" data-i18n="nook.back">Back</button>
+</div></section>
 <section id="sky" class="screen hidden"><div class="card wide nook">
   <h2 data-i18n="sky.title">Telescope</h2><p id="sk-help" class="muted"></p>
   <canvas id="sk-canvas" width="640" height="400" role="img" data-i18n-aria="sky.canvas" aria-label="Night sky"></canvas>
@@ -177,6 +183,7 @@
   <header id="bk-head"><span id="bk-kicker"></span><h2 id="bk-title"></h2></header>
   <div id="bk-card"><p id="bk-line" role="status"></p>
     <blockquote id="bk-quote" class="hidden"><p id="bk-q"></p><p id="bk-o" class="hidden"></p><cite id="bk-c"></cite></blockquote>
+    <div id="bk-choice" class="hidden"><button id="bk-ca" class="chip" type="button"></button><button id="bk-cb" class="chip" type="button"></button></div>
     <div id="bk-dots" aria-hidden="true"></div></div>
   <button id="bk-skip" class="chip">Skip</button>
 </section>

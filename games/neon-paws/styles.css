@@ -359,3 +359,9 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 #bt-left,#bt-tap{position:relative;margin:0;font-size:12px;color:#8f84ad;font-family:system-ui,sans-serif}
 #bt-end{position:relative;margin:0;font-size:clamp(22px,4vw,34px);color:#ffe9b8}#bt-end.hidden{display:none}
 @media (prefers-reduced-motion:reduce){#bt-text.in{animation:none;opacity:1}#bt-dim{transition:none}}
+
+#bk-choice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 2px}#bk-choice.hidden{display:none}#bk-choice .chip{font-size:15px;padding:9px 16px}
+.th-list{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;max-height:54vh;overflow:auto}
+.th-card{display:flex;align-items:center;justify-content:space-between;gap:10px;font:inherit;text-align:left;padding:10px 14px;border-radius:14px;border:2px solid #f2c9d6;background:#fffaf5;color:#5a3a52;cursor:pointer;box-shadow:0 2px 0 #f6d6e0}
+.th-card.locked{opacity:.55;border-style:dashed;cursor:default}.th-card:not(.locked):active{transform:translateY(1px)}.th-card:focus-visible{outline:3px solid #ff5d8f;outline-offset:2px}
+.th-marks{display:flex;gap:4px}.th-marks i{font-style:normal;font-size:11px;font-weight:800;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:2px solid #e7cdd6;color:#c9aebb}.th-marks i.on{background:#ffe3ee;border-color:#ff5d8f;color:#c2185b}
