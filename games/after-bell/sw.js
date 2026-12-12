@@ -14,7 +14,7 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', '../_kit/a11y.css', '../_kit/i18n.js', '../_kit/pwa.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './js/battle.js', './js/calendar.js', './js/combat.js', './js/dungeon.js',
-  './js/explore.js', './js/main.js', './js/music.js', './js/party.js',
+  './js/explore.js', './js/panels.js', './js/fusion.js', './js/main.js', './js/music.js', './js/party.js',
   './js/rng.js', './js/save.js', './js/sim.js', './js/story-it.js',
   './js/strings-rpg.js', './js/strings.js', './js/ui.js', './js/view3d.js',
   './js/data/activities.js', './js/data/beats.js', './js/data/cast.js', './js/data/chats.js',
