@@ -392,3 +392,8 @@ body.bigtext .card,body.bigtext #bubble,body.bigtext #toast,body.bigtext #hint,b
 
 .te-cup{width:120px;margin:6px auto}.te-cup svg{width:100%;height:auto}.te-cup .steam{opacity:0;transition:opacity .6s}.te-cup.steaming .steam{opacity:.8;animation:te-rise 2.4s ease-in-out infinite}
 @keyframes te-rise{0%,100%{transform:translateY(2px)}50%{transform:translateY(-4px)}}body.reduce .te-cup.steaming .steam{animation:none}
+
+.ct-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+.ct-cat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:2px solid transparent;border-radius:12px;background:transparent;cursor:pointer;font:inherit;color:#5a3a52}
+.ct-cat svg{width:100%;max-width:62px;height:auto}.ct-cat small{font-size:10px;font-weight:700;line-height:1.1;text-align:center}.ct-cat.locked{opacity:.7}.ct-cat.sel,.ct-cat:focus-visible{border-color:#ff8fb0;background:#fff6f0;outline:none}
+@media (max-width:420px){.ct-grid{grid-template-columns:repeat(4,1fr)}}

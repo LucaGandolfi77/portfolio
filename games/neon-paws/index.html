@@ -112,6 +112,7 @@
   <div class="fridge-note"><h3 data-i18n="sill.title"></h3><p class="muted" data-i18n="sill.intro"></p><button id="nk-sill" class="chip" data-i18n="sill.open"></button></div>
   <div class="fridge-note"><h3 data-i18n="radio.title"></h3><p class="muted" data-i18n="radio.intro"></p><button id="nk-radio" class="chip" data-i18n="radio.open"></button></div>
   <div class="fridge-note"><h3 data-i18n="tea.title"></h3><p class="muted" data-i18n="tea.intro"></p><button id="nk-tea" class="chip" data-i18n="tea.open"></button></div>
+  <div class="fridge-note"><h3 data-i18n="cats.title"></h3><p class="muted" data-i18n="cats.intro"></p><button id="nk-cats" class="chip" data-i18n="cats.open"></button></div>
   <div class="fridge-note"><h3 data-i18n="share.title">Show your nook</h3><p class="muted" data-i18n="share.intro"></p><button id="sh-copy" class="chip" data-i18n="share.copy">Copy a link to my nook</button>
     <input id="sh-link" class="hidden" type="text" readonly aria-label="Link" style="width:100%;margin-top:6px"><p id="sh-msg" class="note" role="status" aria-live="polite"></p></div>
   <div class="fridge-note"><h3 data-i18n="case.title">The missing yarn ball</h3><p class="muted" data-i18n="case.teaser"></p><button id="nk-case" class="chip" data-i18n="case.open">Open the case</button></div>
@@ -174,6 +175,13 @@
   <div class="pair"><button id="te-steep" class="btn primary" data-i18n="tea.steep">Steep</button><button id="te-sip" class="btn hidden" data-i18n="tea.sip">Sip</button></div>
   <p id="te-count" class="muted"></p><ul id="te-book" class="cs-clues"></ul>
   <button id="te-back" class="btn" data-i18n="nook.back">Back</button>
+</div></section>
+<section id="cats" class="screen hidden"><div class="card wide nook">
+  <h2 data-i18n="cats.title">Cat-alogue</h2><p class="muted" data-i18n="cats.help"></p>
+  <div id="ct-grid" class="ct-grid"></div>
+  <div id="ct-card" class="fridge-note hidden"><h3 id="ct-name"></h3><p id="ct-src" class="muted"></p><p id="ct-text" class="poem"></p></div>
+  <p id="ct-count" class="muted"></p>
+  <button id="ct-back" class="btn primary" data-i18n="nook.back">Back</button>
 </div></section>
 <section id="visit" class="screen hidden"><div class="card wide nook">
   <h2 id="vs-title"></h2><p class="muted" data-i18n="visit.hello"></p>
