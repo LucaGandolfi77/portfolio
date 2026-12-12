@@ -1,0 +1,44 @@
+# Pocket Tails
+
+<!-- versioning:start -->
+**Versione:** `0.1.0`<br>
+**Stato:** Beta<br>
+**Ultimo aggiornamento:** 2026-12-12
+
+## Stato del progetto
+
+Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interfacce, asset, salvataggi e formati possono cambiare tra versioni 0.x.
+
+## Versione corrente
+
+`0.1.0`
+
+Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
+<!-- versioning:end -->
+
+Un gioco di animali da compagnia per iPhone (schermo verticale, PWA offline): adotti un cucciolo o un gattino, lo curi, gli insegni i trucchi e giochi con lui.
+
+> **Ispirato al genere dei giochi di cuccioli virtuali, ma non affiliato con nessun altro gioco.** Nome, razze, personaggi, oggetti, mini-giochi, suoni e grafica sono originali.
+
+## Cosa si fa
+
+- **Adozione**: 8 razze di cani e 8 di gatti (mantelli con macchie, tigrature, punti…), colore e nome a scelta, fino a 4 animali.
+- **Cura**: coccole (carezze, pancia con pressione lunga, orecchie), spazzola, bagnetto (schiuma poi risciacquo), cibo, acqua, nanna. Fame, sete, pulizia, energia, divertimento e legame cambiano lentamente con il tempo reale (anche a gioco chiuso, con un tetto di 16 ore); l'animale si mette il broncio ma non muore mai.
+- **Addestramento**: si disegna un gesto sull'animale e poi si dà un premio; più si ripete, più il trucco riesce.
+- **Mini-giochi**: frisbee, caccia al puntino (gatti), agility, nascondino, passeggiata al parco con incontri. Danno monete.
+- **Casa**: negozio di cibi, giochi, cappelli, collari e arredi; decorazione della stanza.
+- **Ambiente**: la finestra mostra giorno, notte e meteo; musica e versi (abbaio, miagolio, fusa) sono sintetizzati, nessun microfono.
+
+## iPhone
+
+Verticale, area sicura (`viewport-fit=cover`), niente zoom con doppio tocco né scroll elastico, audio sbloccato al primo tocco e ripreso dopo le interruzioni, contesto WebGL ripristinato se perso, qualità grafica che si abbassa da sola se il telefono fatica. Aggiungi alla schermata Home per l'esperienza a schermo intero.
+
+## Sviluppo
+
+```
+node --test games/pocket-tails/test/*.test.mjs    # regole, gesti, mini-giochi, risorse, stringhe, modelli
+node games/pocket-tails/test/e2e.mjs              # prova nel browser (Playwright, touch, offline); STEPS=… per altri scenari
+blender/build_all.sh                               # ricostruisce models/dog.glb e cat.glb (Blender 4.2+)
+```
+
+La logica (`js/sim.js`, `js/minigames.js`, `js/gestures.js`) è pura e testata; il rendering sta in `js/main.js`, `js/games.js` e nei moduli di supporto. Le animazioni sono definite una volta sola in `js/procpet.js`, cotte in `blender/clips.json` (`scripts/bake-clips.mjs`) e riprodotte da Blender nei file `.glb`: il modello procedurale di riserva e quello di Blender hanno lo stesso scheletro e le stesse clip.

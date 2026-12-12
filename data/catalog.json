@@ -1887,6 +1887,26 @@
       }
     },
     {
+      "id": "pocket-tails",
+      "type": "game",
+      "title": "Pocket Tails",
+      "version": "0.1.0",
+      "status": "beta",
+      "statusLabel": "Beta",
+      "updated": "2026-12-12",
+      "url": "games/pocket-tails/",
+      "dir": "games/pocket-tails",
+      "source": "games/pocket-tails/version.json",
+      "readme": "games/pocket-tails/README.md",
+      "changelog": "games/pocket-tails/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/pocket-tails/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "games/pocket-tails/manifest.webmanifest",
+        "serviceWorker": "games/pocket-tails/sw.js"
+      }
+    },
+    {
       "id": "pokedex",
       "type": "game",
       "title": "Pokédex (Classic)",
