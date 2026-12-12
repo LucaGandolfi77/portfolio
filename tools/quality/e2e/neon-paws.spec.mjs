@@ -267,3 +267,30 @@ test('every new game opens My cat first, and the cat can also be changed from th
   await page.click('#cl-done'); await expect(page.locator('#title')).toBeVisible();
   await page.click('#btn-continue'); await page.waitForFunction(() => !window.__neonPaws.paused, null, { timeout: 8000 });
 });
+
+test('cosy nights: the title button needs the finale (or ?cozy); garden then cafe, six jobs, the door, the cushion pile and the goodnight card', async ({ page }) => {
+  await expect(page.locator('#btn-cozy')).toBeHidden();
+  await page.goto(APP + '?cozy'); await page.waitForSelector('body[data-ready]'); await expect(page.locator('#btn-cozy')).toBeVisible();
+  await page.click('#btn-cozy');
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy && window.__neonPaws.story.chapter === 'garden', null, { timeout: 40000 });
+  await page.evaluate(() => { window.__neonPaws.settings.reduce = true; window.__neonPaws.story.flags.dotAwake = true; });
+  const job = async (item, [ix, iy, iz, tx, tz], [ux, uz, uh]) => {       // stand by the item (facing it), take it, stand by the job spot, do it
+    await place(page, ix, iy, iz, Math.atan2(-(tx - ix), -(tz - iz))); await waitHit(page, 'pick'); await press(page, 'KeyE'); await page.waitForFunction((i) => window.__neonPaws.story.inv.has(i), item, { timeout: 5000 });
+    await page.waitForTimeout(900); await place(page, ux, 0, uz, uh); await waitHit(page, 'task'); await press(page, 'KeyE'); await page.waitForFunction((i) => !window.__neonPaws.story.inv.has(i), item, { timeout: 5000 }); await page.waitForTimeout(900);
+  };
+  const toward = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
+  await job('can', [6.6, 0.6, -1.5, 6.6, -2.0], [-5, -5.0, toward(-5, -5.0, -5, -7)]);
+  await job('lamp', [-8.0, 1.2, -12.6, -8.4, -12.6], [0, -9.7, toward(0, -9.7, 0, -11)]);
+  await job('yarn', [1.0, 0, -12.9, 1.0, -13.6], [6.0, -12.2, toward(6.0, -12.2, 7, -12.9)]);
+  expect((await state(page)).flags.gardenOpen).toBe(true);
+  await place(page, 0, 0, -20.4, 0);
+  await page.waitForFunction(() => window.__neonPaws.story.chapter === 'cafe' && !window.__neonPaws.busy, null, { timeout: 20000 });
+  await page.evaluate(() => { window.__neonPaws.settings.reduce = true; });
+  await job('milk', [3.6, 1.1, -6.4, 4.0, -7.0], [-4.2, -5.4, toward(-4.2, -5.4, -5.2, -5.4)]);
+  await job('blanket', [6.2, 0, 3.4, 6.2, 4.4], [-3.9, 1.6, toward(-3.9, 1.6, -5.4, 1.6)]);
+  await job('log', [-6.4, 0, 5.6, -6.4, 6.6], [0, -9.0, toward(0, -9.0, 0, -10.4)]);
+  await place(page, 0, 0, 1.4, toward(0, 1.4, 0, 0.6)); await waitHit(page, 'dream'); await press(page, 'KeyE');
+  await expect(page.locator('#end')).toBeVisible({ timeout: 15000 }); await expect(page.locator('#end-title')).toHaveText('Sweet dreams');
+  const snap = await page.evaluate(() => ({ collars: window.__neonPaws.story.wardrobe.owned, chores: window.__neonPaws.story.stats.chores }));
+  expect(snap.collars).toEqual(expect.arrayContaining(['daisy', 'moon'])); expect(snap.chores).toBe(6);
+});

@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `1.2.1`<br>
+**Versione:** `1.3.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-12
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.2.1`
+`1.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -32,7 +32,12 @@ Cinque capitoli, circa 40–60 minuti:
 4. **Il Sotterraneo** – i Ruggimiti: scappa lungo i tubi, usa il lampo UV di Dot, chiudi le paratoie.
 5. **Torre di Ventilazione** – la salita con le ventole a tempo, il quadro elettrico, il portello sul cielo e il finale.
 
-Salti contestuali (il pulsante si accende solo dove il salto è possibile), miagolio, spinta di oggetti, graffi, pisolini che salvano, 12 memorie, 5 collari e 10 obiettivi (scheda nel diario).
+Dopo il finale si sblocca **Notti tranquille** (pulsante sul titolo; per provarlo subito, aggiungi `?cozy` all'indirizzo), due livelli senza pericoli:
+
+6. **Il Giardino delle Lucciole** – annaffia, appendi la lanterna, porta il gomitolo a Luma; si apre la serra.
+7. **Il Caffè del Gomitolo** – latte per Wren, coperta per Dune, un ceppo al camino; poi tutti a nanna sul cuscinone.
+
+Salti contestuali (il pulsante si accende solo dove il salto è possibile), miagolio, spinta di oggetti, graffi, pisolini che salvano, 12 memorie, 7 collari e 10 obiettivi (scheda nel diario).
 
 ## Controlli
 

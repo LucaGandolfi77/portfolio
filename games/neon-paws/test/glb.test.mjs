@@ -29,12 +29,12 @@ test('every bone name the game relies on exists', () => {
 });
 
 test('level GLBs: budgets, no textures, solids unrotated, every gameplay extra present', () => {
-  for (const name of ['rooftop', 'alley']) {
+  for (const name of ['rooftop', 'alley', 'garden', 'cafe']) {
     const g = readGLB(here + `level-${name}.glb`), j = g.json;
     assert.ok(triangles(j) < 60000, `${name} tris ${triangles(j)}`); assert.ok(g.size < 2 * 1024 * 1024, `${name} size ${g.size}`);
     assert.ok(!j.images || j.images.length === 0, 'vertex colours only, no textures');
     const kinds = new Set(j.nodes.map((n) => n.extras?.kind).filter(Boolean));
-    for (const k of ['solid', 'spawn', 'checkpoint', 'interact', 'trigger', 'light', 'fog', 'music', 'bounds']) assert.ok(kinds.has(k), `${name} has ${k}`);
+    for (const k of ['solid', 'spawn', 'checkpoint', 'interact', 'trigger', 'light', 'fog', 'music', 'bounds']) if (!(name === 'cafe' && k === 'trigger')) assert.ok(kinds.has(k), `${name} has ${k}`);   // the cafe is the last room: nothing to walk into
     for (const n of j.nodes) if (n.extras?.kind === 'solid') assert.ok(!n.rotation && !n.scale, `${n.name} is axis aligned`);
     for (const n of j.nodes) if (n.mesh !== undefined) { const p = j.meshes[n.mesh].primitives[0]; if (j.materials[p.material].name === 'Base') assert.ok('COLOR_0' in p.attributes, `${n.name} has baked colours`); }
     const names = j.nodes.map((n) => n.name); assert.equal(new Set(names).size, names.length, 'unique node names');

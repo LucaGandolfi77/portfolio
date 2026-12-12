@@ -5,6 +5,7 @@ import { createWardrobe } from './collars.js';
 import { createJournal } from './memories.js';
 import { NPCS, FAVOURS, linesFor } from './dialogue.js';
 import { STATS, profileOf, evaluate } from './achievements.js';
+import { TASKS, NEXT, COLLAR_OF, isEpilogue, taskFlag, tasksDone, hintFor } from './epilogue.js';
 
 export function createStory(saved = {}) {
   const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []),
@@ -24,7 +25,8 @@ export function createStory(saved = {}) {
 
   /** Is this interaction available now? (The prompt only shows when it is.) */
   S.allowed = (kind, id) => {
-    if (kind === 'pick') return S.chapter === 'alley' || S.chapter === 'market';
+    if (kind === 'task') return !f[taskFlag(id)];                       // a finished job stops offering itself
+    if (kind === 'pick') return S.chapter === 'alley' || S.chapter === 'market' || isEpilogue(S.chapter);
     return true;
   };
   /** Perform the interaction; returns a list of events. */
@@ -36,6 +38,20 @@ export function createStory(saved = {}) {
         if (ready(fav)) { if (fav === 'musicbox') S.inv.remove('musicbox'); S.favours[fav] = 'done'; ev.push({ type: 'favourDone', id: fav }); grant(FAVOURS[fav].collar, ev); }
         else if (S.favours[fav] === 'new') { S.favours[fav] = 'active'; ev.push({ type: 'favourStart', id: fav }); }
       }
+    } else if (kind === 'task') {
+      const task = (TASKS[S.chapter] || []).find((k) => k.id === id);
+      if (!task) return ev;
+      if (f[taskFlag(id)]) ev.push(say(`task.${id}.done`));
+      else if (!S.inv.has(task.item)) ev.push(say(`task.${id}.need`));
+      else {
+        S.inv.remove(task.item); f[taskFlag(id)] = true; S.bump('chores'); ev.push({ type: 'taskDone', id }); ev.push(say(`task.${id}.ok`));
+        if (tasksDone(S.chapter, f)) {
+          ev.push({ type: 'tasksAll', chapter: S.chapter }); grant(COLLAR_OF[S.chapter], ev);
+          if (S.chapter === 'garden') { ev.push({ type: 'openDoor', id: 'gate' }); f.gardenOpen = true; ev.push(say('garden.all')); } else ev.push(say('cafe.all'));
+        }
+      }
+    } else if (kind === 'dream') {
+      if (!tasksDone('cafe', f)) ev.push(say('cafe.notYet')); else { f.dreamed = true; ev.push({ type: 'epilogueEnd' }); }
     } else if (kind === 'breaker') {
       if (f.breaker) ev.push(say('breaker.done')); else { f.breaker = true; ev.push({ type: 'breaker' }); ev.push(say('breaker.on')); }
     } else if (kind === 'hatch') {
@@ -55,7 +71,7 @@ export function createStory(saved = {}) {
       if (f.dotAwake) ev.push(say('dot.again'));
       else { f.dotAwake = true; ev.push({ type: 'wake' }); ev.push(say('dot.hello')); }
     } else if (kind === 'pick') {
-      if (!f.dotAwake) ev.push(say('dot.needDot'));
+      if (!f.dotAwake && !isEpilogue(S.chapter)) ev.push(say('dot.needDot'));
       else if (S.inv.add(id)) { S.picked.add(id); ev.push({ type: 'pick', id }); ev.push(say(id === 'fuse' ? 'dot.gotFuse' : `item.${id}.got`)); }
     } else if (kind === 'use' && id === 'jukebox') {
       if (f.jukeOn) ev.push(say('jukebox.playing')); else if (S.inv.has('cable')) { S.inv.remove('cable'); f.jukeOn = true; ev.push({ type: 'jukeOn' }); ev.push(say('jukebox.on')); } else ev.push(say('jukebox.needCable'));
@@ -80,6 +96,7 @@ export function createStory(saved = {}) {
       if (!f.gateOpen) return [];
       S.chapter = 'market'; return [{ type: 'chapter', to: 'market' }];
     }
+    if (id === 'end' && S.chapter === 'garden') { if (!tasksDone('garden', f)) return []; S.chapter = NEXT.garden; return [{ type: 'chapter', to: S.chapter }]; }
     if (id === 'tunnel' && S.chapter === 'market') { S.chapter = 'undercroft'; return [{ type: 'chapter', to: 'undercroft' }]; }
     if (S.chapter === 'tower' && id === 'tower_top' && !f.roof) { f.roof = true; return [say('dot.top')]; }
     if (S.chapter === 'undercroft') {
@@ -105,6 +122,7 @@ export function createStory(saved = {}) {
       }
       return order.some((k) => S.favours[k] === 'new') ? 'hint.market.talk' : 'hint.market.go';
     }
+    if (isEpilogue(S.chapter)) return hintFor(S.chapter, f, (it) => S.inv.has(it));
     if (S.chapter === 'tower') return f.breaker ? 'hint.tower.hatch' : f.roof ? 'hint.tower.breaker' : 'hint.tower';
     if (S.chapter === 'undercroft') return S.chase === 'chase1' ? 'hint.undercroft.valve' : S.chase === 'chase2' ? 'hint.undercroft.exit' : f.valve1 ? 'hint.undercroft.pit' : 'hint.undercroft';
     return 'hint.undercroft';

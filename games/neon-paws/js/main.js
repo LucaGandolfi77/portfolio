@@ -21,6 +21,7 @@ import { createFx } from './fx.js';
 import { applyLook, normalizeLook } from './look.js';
 import { initCloset } from './closet.js';
 import { icon } from './icons.js';
+import { isEpilogue, TASKS, taskFlag, tasksDone } from './epilogue.js';
 import * as P from './particles.js';
 import { createJuice, punch, stepJuice, apply as applyJuice } from './juice.js';
 import { load, store } from '../../_kit/storage.js';
@@ -42,7 +43,7 @@ let running = false, paused = true, busy = false, last = 0, prompt = null, hit =
 const speech = createSpeech(), dot = createDot(), sims = [];
 let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
 let fanView = [], fanT = 0, gustCool = 0, fin = null, finNpcs = [], achT = 1, fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 };
-const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨' };
+const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨', can: '💧', lamp: '🏮', yarn: '🧶', milk: '🥛', blanket: '🧣', log: '🪵' };
 /* feel: particles, squash and stretch, little animations of things that open or fly away */
 let lastIco = '', pfx = null, mood = null, twT = 0, markT = 0, blinkT = 3, noteT = 0, dustT = 0, anims = [], lastHit = null;
 const juPip = createJuice(), juDot = createJuice();
@@ -73,6 +74,8 @@ function paintQuality() { $('qual').textContent = settings.quality === 'auto' ? 
 function paintMenu() {
   const has = save.has() || running;
   $('btn-continue').classList.toggle('hidden', !has);
+  const cozy = !!(save.data && save.data.flags && save.data.flags.finished) || /[?&]cozy\b/.test(location.search);
+  $('btn-cozy').classList.toggle('hidden', !cozy);
   $('btn-play').classList.toggle('primary', !has); $('btn-play').textContent = t(has ? 'newgame' : 'play');
 }
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
@@ -98,6 +101,7 @@ function paintIcons() {
 async function boot() {
   applyText(); registerSW('./sw.js');
   $('btn-play').addEventListener('click', () => { if (save.has() || running) { if (!confirm(t('confirmNew'))) return; } sound.unlock(); sound.ui(); closet.open({ start: () => start('new') }); });   // every new game starts at "My cat"
+  $('btn-cozy').addEventListener('click', () => { sound.unlock(); sound.ui(); if (running && world && story && isEpilogue(story.chapter)) resume(); else start('epilogue'); });
   $('btn-continue').addEventListener('click', () => (running && world ? resume() : start('continue')));
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
@@ -141,8 +145,10 @@ async function start(mode) {
       window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
-    story = createStory(mode === 'continue' ? save.data : {});
-    await loadChapter(story.chapter, mode === 'continue' ? save.data.checkpoint : null);
+    story = createStory(mode === 'new' ? {} : save.data);
+    let cp = mode === 'continue' ? save.data.checkpoint : null;
+    if (mode === 'epilogue') { if (isEpilogue(story.chapter)) cp = save.data.checkpoint; else story.chapter = 'garden'; }
+    await loadChapter(story.chapter, cp);
   } catch (err) { console.error(err); $('loading').querySelector('p').textContent = t('loadError'); return; }
   $('loading').classList.add('hidden'); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
   world.resize(); paused = false; running = true; last = performance.now(); requestAnimationFrame(frame);
@@ -159,7 +165,8 @@ async function loadChapter(id, cp) {
   boxes = L.boxes.slice(); WORLD = { boxes, bounds: L.bounds };
   for (const k of story.knocked) hide(res.movable.knock[k]);
   for (const p of story.picked) (res.movable.forId[p] || []).forEach(hide);
-  if (story.flags.gateOpen) openDoor('gate', true);
+  const epi = isEpilogue(id);
+  if (epi ? (id === 'garden' && story.flags.gardenOpen) : story.flags.gateOpen) openDoor('gate', true);
   sims.length = 0; lock = null; dlg = null; speech.clear();
   for (const m of story.journal.found) (res.movable.forId[m] || []).forEach(hide);
   for (const id of ['jukebox_on', 'mural_done']) (res.movable.forId[id] || []).forEach((m) => { m.visible = !!story.flags[id === 'jukebox_on' ? 'jukeOn' : 'muralDone']; });
@@ -171,7 +178,9 @@ async function loadChapter(id, cp) {
   fanView = L.fans.map((f) => ({ f, angle: 0, blades: res.movable.forId[f.id] || [], on: res.movable.forId[f.id + '_on'] || [], off: res.movable.forId[f.id + '_off'] || [] }));
   $('warn').classList.add('hidden'); fanT = 0; gustCool = 0; fin = null; for (const n of finNpcs) world.scene.remove(n.actor.root); finNpcs = []; lock = null;
   fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 }; world.setShot(null); $('btn-skip').classList.add('hidden'); sound.whirr(0);
-  if (story.flags.hatchOpen) { fx.hatch = fx.hatchTo = fx.sky = fx.skyTo = 1; fx.beam = fx.beamTo = 1; }
+  for (const k of TASKS[id] || []) paintTask(k.id, !!story.flags[taskFlag(k.id)], true);
+  (res.movable.forId.picnic || []).forEach((m) => { m.visible = tasksDone(id, story.flags); });
+  if (story.flags.hatchOpen && !epi) { fx.hatch = fx.hatchTo = fx.sky = fx.skyTo = 1; fx.beam = fx.beamTo = 1; }
   applyHatch();
   await spawnNpcs(); setCollar(actor, story.wardrobe.color());
   const p = cp || { ...L.spawn };
@@ -196,10 +205,12 @@ function runAnims(dt) {
     });
     else if (a.kind === 'door') a.meshes.forEach((m, k) => { const e = u * u * (3 - 2 * u); m.position.y = a.from[k].y + a.lift * e; if (Math.random() < dt * 30) P.dustPuff(pfx.ps, m.position.x + (Math.random() - 0.5) * a.w, a.base, m.position.z, { n: 1, size: 0.2 }); });
     else if (a.kind === 'drop') a.meshes.forEach((m, k) => { const e = 1 - u; m.position.y = a.from[k].y + a.lift * e * e; });
+    else if (a.kind === 'grow') a.meshes.forEach((m) => { const e = u * u * (3 - 2 * u), o = e < 1 ? 1 + 0.25 * Math.sin(e * Math.PI) : 1; m.scale.setScalar(Math.max(0.01, e * o)); });
     if (u >= 1) {
       if (a.kind === 'fly') { a.meshes.forEach((m, k) => { m.visible = false; m.scale.setScalar(1); m.position.copy(a.from[k]); }); punch(juDot, 1.18, 0.82); P.sparkleBurst(pfx.ps, dot.x, dot.y, dot.z, { n: 6, size: 0.1, speed: 0.8, color: P.PALETTE.sky }); }
       else if (a.kind === 'door') a.meshes.forEach((m, k) => { m.visible = false; m.position.copy(a.from[k]); });
       else if (a.kind === 'drop') { P.dustPuff(pfx.ps, a.meshes[0].position.x, a.base, a.meshes[0].position.z, { n: 8, size: 0.3, spread: 1 }); }
+      if (a.kind === 'grow') a.meshes.forEach((m) => m.scale.setScalar(1));
       anims.splice(i, 1);
     }
   }
@@ -343,15 +354,15 @@ async function toChapter(id) {
   await loadChapter(id, null); $('fade').classList.remove('on'); await wait(300); busy = false;
 }
 
-const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 }, memory: { anim: 'knock', dur: 0.6, min: 0.6 }, valve: { anim: 'knock', dur: 0.9, min: 0.7 }, breaker: { anim: 'knock', dur: 0.9, min: 0.7 }, paint: { anim: 'knock', dur: 1.0, min: 1.0 }, shop: { anim: 'rub', dur: 0.8, min: 0.8 } };
+const LOCKS = { knock: { anim: 'knock', dur: 0.95, min: 0.95 }, scratch: { anim: 'scratch', dur: 1.8, min: 0.9 }, nap: { anim: 'sleep', dur: 2.8, min: 1.6 }, pick: { anim: 'knock', dur: 0.7, min: 0.7 }, wake: { anim: 'rub', dur: 1.3, min: 0.8 }, use: { anim: 'knock', dur: 0.8, min: 0.8 }, door: { anim: 'knock', dur: 0.8, min: 0.8 }, memory: { anim: 'knock', dur: 0.6, min: 0.6 }, valve: { anim: 'knock', dur: 0.9, min: 0.7 }, breaker: { anim: 'knock', dur: 0.9, min: 0.7 }, paint: { anim: 'knock', dur: 1.0, min: 1.0 }, shop: { anim: 'rub', dur: 0.8, min: 0.8 }, task: { anim: 'knock', dur: 0.9, min: 0.8 } };
 function doAct(h) {
   if (h.kind === 'talk') { startTalk(h); return; }
   const evs = story.act(h.kind, h.id), spec = LOCKS[h.kind];
-  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop', 'valve', 'breaker', 'hatch'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
+  if (['knock', 'scratch', 'pick', 'wake', 'use', 'door', 'memory', 'paint', 'shop', 'valve', 'breaker', 'hatch', 'task'].includes(h.kind)) cat.heading = headingOf(h.x - cat.x, h.z - cat.z);
   if (spec && evs.length) { lock = { ...spec, t: 0, kind: h.kind, hit: h, fired: false }; cat.speed = 0; actor.play(spec.anim, { restart: true, fade: 0.1 }); }
   if (h.kind === 'nap') { sound.lullaby(); sound.purr(2.6); P.hearts(pfx.ps, cat.x, cat.y + 0.5, cat.z, { n: 5 }); P.ring(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 14, radius: 1, color: P.PALETTE.pink }); }
   else if (h.kind === 'scratch') { sound.scritch(); P.sparkleBurst(pfx.ps, h.x, 0.6, h.z, { n: 8, size: 0.1, speed: 0.9, color: P.PALETTE.cream }); }
-  else if (h.kind === 'shop' || h.kind === 'valve' || h.kind === 'use') { punch(juPip, 1.06, 0.94); }
+  else if (h.kind === 'shop' || h.kind === 'valve' || h.kind === 'use' || h.kind === 'task') { punch(juPip, 1.06, 0.94); }
   handle(evs, h);
 }
 function handle(evs, h) {
@@ -366,6 +377,9 @@ function handle(evs, h) {
     else if (e.type === 'collar') { setCollar(actor, story.wardrobe.color()); sound.success(); P.hearts(pfx.ps, cat.x, cat.y + 0.8, cat.z, { n: 5 }); P.sparkleBurst(pfx.ps, cat.x, cat.y + 0.5, cat.z, { n: 14, color: P.PALETTE.pink }); punch(juPip, 0.9, 1.15); }
     else if (e.type === 'favourDone') { sound.success(); P.confetti(pfx.ps, cat.x, cat.y + 0.8, cat.z); save.write(story.snapshot(), null); }
     else if (e.type === 'openDoor') openDoor(e.id);
+    else if (e.type === 'taskDone') { paintTask(e.id, true); sound.success(); P.sparkleBurst(pfx.ps, h ? h.x : cat.x, 0.9, h ? h.z : cat.z, { n: 24, color: P.PALETTE.gold, speed: 1.8 }); P.hearts(pfx.ps, cat.x, cat.y + 0.9, cat.z, { n: 4 }); P.notes(pfx.ps, h ? h.x : cat.x, 1.3, h ? h.z : cat.z, { n: 3 }); punch(juPip, 0.92, 1.14); }
+    else if (e.type === 'tasksAll') { show_(res.movable.forId.picnic); sound.chime(6, 79, 0.09); P.confetti(pfx.ps, cat.x, cat.y + 1.2, cat.z, { n: 26 }); save.write(story.snapshot(), null); }
+    else if (e.type === 'epilogueEnd') endEpilogue();
     else if (e.type === 'knock') lock && (lock.knockId = e.id);
     else if (e.type === 'checkpoint') lock && (lock.checkpoint = { id: h.id, x: cat.x, y: cat.y, z: cat.z, heading: cat.heading });
     else if (e.type === 'breaker') { sound.success(); if (h) P.sparkleBurst(pfx.ps, h.x, 1.3, h.z, { n: 22, color: P.PALETTE.sky }); for (const v of fanView) { v.on.forEach(hide); v.off.forEach((m) => { m.visible = true; }); } }
@@ -376,6 +390,21 @@ function handle(evs, h) {
     else if (e.type === 'closeGate') closeGate(e.id);
     else if (e.type === 'chapter') toChapter(e.to);
   }
+}
+/** A finished job: the "on_<id>" things appear, the "off_<id>" ones (dry stalks, the cold lamp) go away. */
+function paintTask(id, done, instant) {
+  const on = res.movable.forId['on_' + id] || [], off = res.movable.forId['off_' + id] || [];
+  on.forEach((m) => { m.visible = done; }); off.forEach((m) => { m.visible = !done; });
+  if (done && !instant && !settings.reduce) for (const m of on) { m.scale.setScalar(0.01); anims.push({ kind: 'grow', t: 0, dur: 0.7, meshes: [m] }); }
+}
+/** The last act of the epilogue: a big sleepy cushion pile, a lullaby and a goodnight card. */
+async function endEpilogue() {
+  if (busy) return; busy = true; sound.lullaby(); sound.purr(3); P.hearts(pfx.ps, cat.x, cat.y + 0.6, cat.z, { n: 8 }); P.ring(pfx.ps, cat.x, cat.y + 0.1, cat.z, { n: 18, radius: 1.2, color: P.PALETTE.pink });
+  lock = { anim: 'sleep', dur: 1e9, min: 1e9, t: 0, kind: 'fin', fired: true }; actor.play('sleep', { fade: 0.25 }); cat.speed = 0;
+  await wait(settings.reduce ? 1200 : 3200); $('fade').classList.add('on'); await wait(700);
+  lock = null; story.bump('dreams'); save.write(story.snapshot(), null); for (const e of story.check()) toast(e.id);
+  $('end-title').textContent = t('end.cozy.title'); $('end-text').textContent = t('end.cozy.text');
+  paused = true; running = false; busy = false; $('hud').classList.add('hidden'); show('end'); sound.setBed(null); $('fade').classList.remove('on');
 }
 function endLock() {
   const l = lock; lock = null; if (!l) return;
@@ -468,7 +497,7 @@ function frame(now) {
   if (twT <= 0 && !busy) { twT = 0.35; const spots = [...L.pickups.filter((q) => !story.picked.has(q.id)), ...L.knocks.filter((q) => !story.knocked.has(q.id)), ...L.memories.filter((q) => !story.journal.found.includes(q.id)), ...L.interacts]; const near = spots.filter((q) => Math.hypot(q.x - cat.x, q.z - cat.z) < 6 && Math.abs(q.y - cat.y) < 3); if (near.length) { const q = near[Math.floor(Math.random() * near.length)]; P.twinkle(pfx.ps, q.x, q.y || 0, q.z, q.id && L.memories.includes(q) ? P.PALETTE.lilac : P.PALETTE.gold); } }
   P.ambient(pfx.ps, mood, cat.x, cat.y, cat.z, dt, curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1);
   if (dlg) $('act-label').textContent = t('ctx.next');
-  else if (hit) { $('act-label').textContent = t('ctx.' + hit.kind); if (hit.kind !== lastIco) { lastIco = hit.kind; $('act-ico').innerHTML = icon(hit.kind); } if (inp.act) doAct(hit); }
+  else if (hit) { const key = hit.kind === 'task' ? hit.kind + hit.id : hit.kind; $('act-label').textContent = hit.kind === 'task' ? t('task.' + hit.id + '.label') : t('ctx.' + hit.kind); if (key !== lastIco) { lastIco = key; $('act-ico').innerHTML = icon(hit.kind === 'task' ? hit.id : hit.kind === 'dream' ? 'nap' : hit.kind); } if (inp.act) doAct(hit); }
   trigCool -= dt;
   if (!busy && trigCool <= 0) for (const tr of L.triggers) if (inTrigger(tr, cat.x, cat.z)) { const ev = story.trigger(tr.id); if (ev.length) { trigCool = 1.5; handle(ev, tr); } break; }
   for (let i = sims.length - 1; i >= 0; i--) { const s = sims[i]; stepKnock(s.k, dt, boxes); s.m.position.set(s.k.x, s.k.y, s.k.z); s.m.rotation.x += s.k.done ? 0 : dt * 6; if (s.k.hit) { s.k.hit = false; (s.id || '').startsWith('pot') ? sound.clink() : sound.tock(); punch(s.sq, 1.35, 0.65); P.dustPuff(pfx.ps, s.k.x, s.k.y - 0.15, s.k.z, { n: 4, size: 0.18 }); P.sparkleBurst(pfx.ps, s.k.x, s.k.y, s.k.z, { n: 4, size: 0.1, speed: 0.9 }); } stepJuice(s.sq, dt); applyJuice(s.sq, s.m); if (s.k.done) { s.m.rotation.x = Math.PI / 2; s.m.scale.set(1, 1, 1); sims.splice(i, 1); } }

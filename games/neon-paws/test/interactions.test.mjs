@@ -9,7 +9,7 @@ const lvl = (n) => buildLevel(nodesFromGLB(readGLB(M + `level-${n}.glb`).json));
 const inside = (L, x, z, y) => L.boxes.some((b) => b.top > y + CFG.step + 1e-6 && x > b.minx - CFG.radius && x < b.maxx + CFG.radius && z > b.minz - CFG.radius && z < b.maxz + CFG.radius);
 
 /** Every pickup, pot, switch, memory, Tinker and bed of every chapter can be used from plenty of places around it (not walled in, not too high). */
-for (const name of ['rooftop', 'alley', 'market', 'undercroft', 'tower']) {
+for (const name of ['rooftop', 'alley', 'market', 'undercroft', 'tower', 'garden', 'cafe']) {
   test(`${name}: everything the button can use is reachable from several standing spots`, () => {
     const L = lvl(name);
     const things = [...L.pickups.map((o) => ['pick', o]), ...L.knocks.map((o) => ['knock', o]), ...L.interacts.map((o) => ['use ' + o.what, o]), ...L.memories.map((o) => ['memory', o]), ...L.npcs.map((o) => ['talk', o]), ...L.checkpoints.filter((c) => c.what === 'nap').map((o) => ['nap', o])];

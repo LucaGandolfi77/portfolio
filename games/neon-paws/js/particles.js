@@ -78,6 +78,8 @@ export const MOODS = {
   market: { rate: 6, color: [PALETTE.pink, PALETTE.gold, PALETTE.mint, PALETTE.sky], kind: 'bokeh', vy: 0.06, h: [0.6, 3.5] },
   undercroft: { rate: 6, color: [PALETTE.mint, PALETTE.lilac, PALETTE.sky], kind: 'spore', vy: 0.1, h: [0.2, 2.5] },
   tower: { rate: 4, color: [PALETTE.sky, PALETTE.white, PALETTE.lilac], kind: 'wind', vy: 0.15, h: [0.5, 4] },
+  garden: { rate: 9, color: [PALETTE.gold, PALETTE.mint, PALETTE.cream], kind: 'firefly', vy: 0.05, h: [0.3, 3] },
+  cafe: { rate: 3, color: [PALETTE.peach, PALETTE.cream, PALETTE.gold], kind: 'bokeh', vy: 0.03, h: [0.5, 2.8] },
   sky: { rate: 5, color: [PALETTE.white, PALETTE.gold, PALETTE.sky], kind: 'star', vy: 0.1, h: [0.4, 4] },
 };
 export function ambient(ps, mood, cx, cy, cz, dt, rate = 1) {

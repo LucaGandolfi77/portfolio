@@ -23,4 +23,13 @@ export const ICONS_SVG = {
   hatch: S('<path d="M12 3c4 2 6 6 5 11l-3 2.500h-4L7 14c-1-5 1-9 5-11z" fill="currentColor" fill-opacity=".2"/><circle cx="12" cy="9.500" r="1.800"/><path d="M9.500 19.500c.5 1 1 1.500 2.500 2.500 1.500-1 2-1.500 2.500-2.500"/>'),
 };
 ICONS_SVG.valve = ICONS_SVG.use;
+Object.assign(ICONS_SVG, {
+  water: S('<path d="M12 3.500c3.500 4.200 5.500 7 5.500 10a5.500 5.500 0 01-11 0c0-3 2-5.800 5.500-10z" fill="currentColor" fill-opacity=".25"/><path d="M9.300 14.500a2.800 2.800 0 002.200 2.600"/>'),
+  lamp: S('<path d="M9 4.500h6M10 4.500v2.200M14 4.500v2.200"/><ellipse cx="12" cy="12" rx="5.500" ry="5.300" fill="currentColor" fill-opacity=".22"/><path d="M12 6.700v10.600M10.200 17.500h3.600"/>'),
+  yarn: S('<circle cx="12" cy="12" r="7.500" fill="currentColor" fill-opacity=".2"/><path d="M5.500 9c4 1.500 9 1.500 13 0M5 13c4.500 2 9.500 2 14 0M8.500 5.500c-1 4 0 9.500 3 13M14.500 5c2 4 1.500 9.500-1 14"/><path d="M19 16.500c1.200 1.600 1.600 3 1.500 4"/>'),
+  milk: S('<path d="M8 3.500h8l-1 3.500c1.500 1 2 2.500 2 4.500v7a1.500 1.500 0 01-1.500 1.500h-6A1.500 1.500 0 017 18.500v-7c0-2 .5-3.500 2-4.500z" fill="currentColor" fill-opacity=".2"/><path d="M7.500 12h9"/>'),
+  blanket: S('<path d="M4 8c3 2 5 2 8 0s5-2 8 0v9c-3-2-5-2-8 0s-5 2-8 0z" fill="currentColor" fill-opacity=".22"/><path d="M8.500 9.800v8M15.500 7.200v8"/>'),
+  log: S('<ellipse cx="12" cy="12" rx="8" ry="5.500" fill="currentColor" fill-opacity=".2"/><ellipse cx="12" cy="12" rx="4.200" ry="2.600"/><path d="M10 12h4"/>'),
+  dream: S('<path d="M17.500 14.500a7 7 0 11-8-9.200 6 6 0 008 9.200z" fill="currentColor" fill-opacity=".2"/><path d="M15 3.500h4l-4 4h4"/>'),
+});
 export const icon = (name) => ICONS_SVG[name] || ICONS_SVG.paw;

@@ -2,6 +2,26 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.3.0] - 2026-12-12
+
+### Added
+
+### Changed
+
+### Fixed
+
+## [1.3.0] - 2026-12-12
+
+### Added
+- «Notti tranquille»: due nuovi livelli, senza inseguimenti né cadute, dopo il finale. Il pulsante compare sul titolo quando hai finito il gioco (o con `?cozy` nell'indirizzo).
+  - **Il Giardino delle Lucciole**: un giardino sul tetto al crepuscolo, con laghetto, ninfee, lucciole e fiori. Tre lavoretti: annaffiare l'aiuola secca, appendere la lanterna al lampione, portare il gomitolo a Luma. La porta della serra si apre e compare un picnic.
+  - **Il Caffè del Gomitolo**: un caffè caldo dopo l'orario di chiusura. Tre lavoretti: versare il latte a Wren, rimboccare la coperta a Dune, dare un ceppo al camino. Poi ci si addormenta sul cuscinone con tutti, fino alla scheda «Sogni d'oro».
+- Sei nuovi Tinker (Luma, Fig, Pom, Cosmo, Wren, Dune) con le loro battute, due nuovi collari (Margherita e Luna), sei oggetti nello zaino con icone, due musiche generative nuove (una per luogo) e lucciole / pulviscolo caldo nell'aria.
+- Sistema dei lavoretti a dati (`js/epilogue.js`): un oggetto da raccogliere e un posto dove usarlo; i modelli mostrano o nascondono le parti «fatto» / «da fare» (`on_<id>` / `off_<id>`).
+
+### Changed
+- Il pulsante d'azione mostra il nome del lavoretto («Annaffia», «Appendi», «Versa»…) con la sua icona.
+
 ## [1.2.1] - 2026-12-12
 
 ### Added

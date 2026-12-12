@@ -12,6 +12,8 @@ export const MOODS = {
   market: { root: 67, scale: MAJ, bpm: 96, prog: [[0, 'maj'], [9, 'min'], [5, 'add9'], [7, 'maj']], lead: 'kalimba', density: 0.72, arp: 0, bass: true, swing: 0.14, perc: true, pad: 0.45 },
   undercroft: { root: 62, scale: MIN, bpm: 52, prog: [[0, 'min7'], [8, 'maj7'], [5, 'min7'], [7, 'sus']], lead: 'bell', density: 0.3, arp: 2, bass: true, swing: 0, perc: false, pad: 1 },
   tower: { root: 57, scale: MAJ, bpm: 72, prog: [[0, 'maj'], [10, 'maj'], [5, 'maj7'], [7, 'sus']], lead: 'box', density: 0.5, arp: 3, bass: true, swing: 0, perc: false, pad: 0.9 },
+  garden: { root: 64, scale: MAJ, bpm: 60, prog: [[0, 'maj7'], [9, 'min7'], [2, 'min7'], [7, 'sus']], lead: 'box', density: 0.5, arp: 1, bass: true, swing: 0, perc: false, pad: 1 },
+  cafe: { root: 58, scale: MAJ, bpm: 76, prog: [[0, 'maj7'], [2, 'min7'], [7, 'sus'], [0, 'add9']], lead: 'kalimba', density: 0.45, arp: 0, bass: true, swing: 0.2, perc: false, pad: 0.9 },
   sky: { root: 60, scale: MAJ, bpm: 60, prog: [[0, 'maj7'], [7, 'maj'], [9, 'min7'], [5, 'maj7']], lead: 'bell', density: 0.6, arp: 1, bass: true, swing: 0, perc: false, pad: 1 },
 };
 export const beatSeconds = (mood) => 60 / (MOODS[mood]?.bpm || 60);

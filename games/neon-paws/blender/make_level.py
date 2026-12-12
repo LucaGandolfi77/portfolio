@@ -1,4 +1,4 @@
-"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft|tower
+"""Builds a Neon Paws chapter as one GLB:  python3 make_level.py --chapter rooftop|alley|market|undercroft|tower|garden|cafe
 Collision is derived by the game from the bounds of every mesh tagged kind=solid; everything else is data nodes."""
 import sys, math
 import sys, os
@@ -225,5 +225,106 @@ def tower():
     for i, y in enumerate((2, 6, 10, 14, 18)): neon_bar(f'Strip{i}', (0.1, 0.1, 6.0), (-8.3, y, 0), ('cyan', 'pink')[i % 2])
     point('Fog', (0, 0, 0), 'fog', {'color': '#bda7d9', 'near': 12.0, 'far': 46.0}); point('Music', (0, 0, 0), 'music', {'mood': 'tower'})
 
-{'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower}[CH]()
+
+def garden():
+    """Firefly Garden: a rooftop greenhouse garden at dusk. Three small jobs (water the beds, hang the lantern, bring the yarn) open the greenhouse door."""
+    floor('Floor', 22, 33, (0, 0, -5.25), '#c9dfb6', 0.12, 41)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -10.0, 'maxx': 10.0, 'minz': -21.5, 'maxz': 11.0})
+    # hedges all round (solid, soft), with the greenhouse door at the far end
+    for i, z in enumerate(range(10, -20, -3)):
+        solid(f'HedgeL{i}', (0.9, 1.1, 3.0), (-10.4, 0.55, z - 0.5), 'plant'); solid(f'HedgeR{i}', (0.9, 1.1, 3.0), (10.4, 0.55, z - 0.5), 'plant')
+    solid('HedgeBack', (22, 1.1, 0.9), (0, 0.55, 11.5), 'plant')
+    for s in (-1, 1): solid(f'GhWall{s}', (6.8, 3.4, 0.5), (s * 6.8, 1.7, -19.4), 'lilac'); solid(f'GhPost{s}', (0.5, 4.2, 0.5), (s * 3.3, 2.1, -19.4), 'wood')
+    solid('GhBeam', (7.0, 0.4, 0.5), (0, 4.0, -19.4), 'wood', is_solid=False)
+    solid('Gate', (6.0, 3.4, 0.3), (0, 1.7, -19.4), 'wood', {'kind': 'solid', 'door': 'gate'}); neon_bar('GateBar', (4.0, 0.12, 0.05), (0, 2.9, -19.2), 'yellow', {'for': 'gate'})
+    point('End', (0, 0, -21.0), 'trigger', {'id': 'end', 'sx': 3.0, 'sz': 0.9})
+    # the pond with lily pads
+    solid('PondRim', (4.6, 0.3, 3.4), (-6.4, 0.15, 5.0), 'concrete'); neon_bar('Water', (4.0, 0.06, 2.8), (-6.4, 0.31, 5.0), 'cyan')
+    for i, (x, z) in enumerate(((-7.2, 4.6), (-5.6, 5.4), (-6.6, 5.9))): neon_ball(f'Pad{i}', 0.2, (x, 0.34, z), 'green', (1, 0.15, 1))
+    # planters and flower beds
+    for i, (x, z) in enumerate(((6.0, 7.5), (8.4, 4.0), (-2.5, 8.2), (-8.0, -1.0), (8.2, -8.5))):
+        solid(f'Planter{i}', (2.2, 0.5, 1.2), (x, 0.25, z), 'wood'); bush(f'Bush{i}', (x, 0.7, z)); flowers(f'Flowers{i}', x, z + 0.2, 2.0, 0.8, 0.5, i + 1, 8)
+    # task 1 - water: the watering can on the potting bench, and the dry bed that blooms
+    solid('Bench1', (2.6, 0.6, 1.4), (6.6, 0.3, -2.0), 'wood'); drop_prop('CanProp', 6.6, 0.6, -2.0, 'can', 'cloth'); point('Can', (6.6, 0.6, -2.0), 'pickup', {'id': 'can'})
+    solid('DryBed', (3.4, 0.5, 1.5), (-5.0, 0.25, -7.0), 'wood')
+    for i in range(7): pipe_v(f'Wilt{i}', 0.28 - 0.03 * (i % 3), (-5.0 + (i - 3) * 0.42, 0.64 - 0.015 * (i % 3), -7.0 + ((i * 5) % 3 - 1) * 0.3), 0.014, 'rust', {'for': 'off_water'})
+    flowers('Bloom', -5.0, -7.0, 3.0, 1.1, 0.5, 9, 14, extras={'for': 'on_water'})
+    point('WaterUse', (-5.0, 0, -5.4), 'interact', {'id': 'water', 'what': 'task'})
+    # task 2 - lamp: the paper lantern up on a shelf, the lamp post that lights up
+    solid('LampStep', (1.2, 0.6, 1.2), (-6.4, 0.3, -12.6), 'wood'); solid('LampShelf', (2.4, 1.2, 1.8), (-8.4, 0.6, -12.6), 'wood')
+    neon_ball('LampProp', 0.2, (-8.4, 1.45, -12.6), 'pink', (1, 1.15, 1), {'for': 'lamp'}); point('Lamp', (-8.4, 1.2, -12.6), 'pickup', {'id': 'lamp'})
+    solid('LampPost', (0.28, 2.6, 0.28), (0.0, 1.3, -11.0), 'metal'); deco('LampArm', (0.9, 0.1, 0.1), (0.4, 2.55, -11.0), 'metal')
+    deco('LampOff', (0.34, 0.4, 0.34), (0.85, 2.3, -11.0), 'dark', {'for': 'off_lamp'}); neon_ball('LampOn', 0.26, (0.85, 2.3, -11.0), 'yellow', (1, 1.2, 1), {'for': 'on_lamp'})
+    point('LampUse', (0.0, 0, -9.7), 'interact', {'id': 'lamp', 'what': 'task'}); light('LightLamp', (0.85, 2.4, -11.0), '#ffd9a0', 12, 9)
+    # task 3 - yarn: a ball of yarn under the bench, Luma's knitting corner
+    solid('GBench', (2.4, 0.5, 0.8), (3.0, 0.25, -14.0), 'wood'); yarn_ball('YarnProp', 1.0, 0.0, -13.6, 'yarn', 'cushion'); point('Yarn', (1.0, 0, -13.6), 'pickup', {'id': 'yarn'})
+    solid('Rocker', (1.3, 0.55, 1.0), (7.4, 0.275, -14.6), 'cloth'); deco('RockerBack', (1.3, 0.8, 0.2), (7.4, 0.9, -15.0), 'cloth')
+    solid('Basket', (0.8, 0.4, 0.8), (8.6, 0.2, -13.2), 'wood')
+    deco('ScarfA', (2.6, 0.09, 0.5), (7.0, 0.22, -12.3), 'cushion', {'for': 'on_yarn'}); deco('ScarfB', (0.5, 0.09, 2.0), (5.9, 0.22, -13.2), 'lilac', {'for': 'on_yarn'})
+    point('YarnUse', (6.0, 0, -12.2), 'interact', {'id': 'yarn', 'what': 'task'})
+    # the picnic that appears when everything is done
+    deco('Picnic', (3.0, 0.05, 2.4), (0, 0.04, -16.6), 'rose', {'for': 'picnic'}); deco('PicnicCake', (0.5, 0.4, 0.5), (0, 0.27, -16.6), 'lily', {'for': 'picnic'}); neon_ball('PicnicCandle', 0.07, (0, 0.55, -16.6), 'yellow', (1, 1.4, 1), {'for': 'picnic'})
+    # Tinkers: Luma knits, Fig waves, Pom watches the pond
+    npcs = [('luma', 'elder', 'sit', 7.4, -14.6, (-1, 0.5), '#f0d8ff'), ('fig', 'slim', 'wave', 2.0, 6.0, (-0.3, 1), '#ffe9a0'), ('pom', 'barrel', 'idle', -2.8, 4.2, (-1, 0), '#ffd6a8')]
+    for id_, variant, anim, x, z, f, tint in npcs:
+        point(f'Npc_{id_}', (x, 0, z), 'npc', {'id': id_, 'variant': variant, 'anim': anim, 'heading': face(*f), 'tint': tint}); npc_blocker(f'Block_{id_}', x, z)
+    # rest, scratch, lights
+    deco('Cushion', (1.4, 0.22, 1.2), (-8.0, 0.11, 8.6), 'cushion'); point('Nap7', (-8.0, 0, 8.6), 'checkpoint', {'id': 'nap7', 'what': 'nap'})
+    solid('Post', (0.35, 1.0, 0.35), (8.4, 0.5, 0.2), 'rust'); point('PostScratch', (8.4, 0, 0.8), 'interact', {'id': 'post3', 'what': 'scratch'})
+    for z in (6, -2, -10): string_lights(f'GStr{-z}', -9.8, z, 9.8, z, 3.2, 13, 0.55, ('yellow', 'pink', 'green'))
+    for i, (x, z) in enumerate(((-4, 1), (3, 0), (-1, -6), (4, -7), (-3, -15), (3, -17))): lantern(f'GLan{i}', x, 2.6 + 0.2 * (i % 2), z, ('yellow', 'pink', 'green')[i % 3])
+    for i, (x, z) in enumerate(((-9, 9.5), (9, 9.5), (9.2, -4), (-9.2, -15))): mushroom(f'GMush{i}', x, z, 1.3, ('cap', 'gold', 'blue', 'cap')[i])
+    point('Spawn', (0, 0, 9), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 8.2), 'checkpoint', {'id': 'start'})
+    light('LightWarm', (0, 3.2, 4), '#ffc680', 16, 18); light('LightMint', (-6, 3.0, -10), '#9fe8c0', 12, 14); light('LightRose', (6, 3.0, -12), '#ffa0c0', 12, 14)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#f4d2b8', 'near': 14.0, 'far': 64.0}); point('Music', (0, 0, 0), 'music', {'mood': 'garden'})
+
+def cafe():
+    """The Yarn Cafe: a warm room after hours. Three small jobs (milk for the saucer, a blanket for the dozing Tinker, a log for the hearth), then everyone goes to sleep."""
+    floor('Floor', 17, 21, (0, 0, -1.0), '#c48a5c', 0.10, 51)
+    empty('Bounds', (0, 0, 0), {'kind': 'bounds', 'minx': -7.8, 'maxx': 7.8, 'minz': -11.0, 'maxz': 9.0})
+    solid('WallL', (0.5, 5, 21), (-8.25, 2.5, -1), 'cloth'); solid('WallR', (0.5, 5, 21), (8.25, 2.5, -1), 'cloth')
+    solid('WallBack', (17, 5, 0.5), (0, 2.5, -11.55), 'lilac'); solid('WallFront', (17, 5, 0.5), (0, 2.5, 9.55), 'cloth')
+    for z in (-9.0, -3.0, 3.0): deco(f'Wain{z}', (0.1, 1.1, 5.4), (-7.95, 0.55, z), 'wood'); deco(f'WainR{z}', (0.1, 1.1, 5.4), (7.95, 0.55, z), 'wood')
+    # the big round window with the moon, the hearth and its chimney breast
+    neon_ball('Moon', 0.9, (-8.0, 2.8, 2.0), 'yellow', (0.1, 1, 1)); neon_bar('WindowFrame', (0.1, 2.4, 2.4), (-7.95, 2.8, 2.0), 'cyan')
+    solid('Hearth', (3.2, 1.3, 0.9), (0, 0.65, -10.9), 'brick'); solid('Chimney', (2.0, 3.2, 0.7), (0, 2.9, -11.1), 'brick', is_solid=False)
+    deco('HearthMouth', (1.7, 0.8, 0.1), (0, 0.55, -10.42), 'dark')
+    neon_ball('Fire', 0.42, (0, 0.5, -10.3), 'yellow', (1.2, 0.9, 0.3), {'for': 'on_log'}); neon_ball('FireTip', 0.26, (0.1, 0.78, -10.28), 'pink', (0.9, 1.4, 0.3), {'for': 'on_log'}); neon_ball('FireSpark', 0.14, (-0.35, 0.42, -10.28), 'yellow', (1, 1.2, 0.4), {'for': 'on_log'})
+    deco('Ash', (1.1, 0.14, 0.2), (0, 0.2, -10.38), 'dark', {'for': 'off_log'})
+    light('LightHearth', (0, 1.4, -9.2), '#ff9a5a', 16, 14)
+    # the counter, a stool and the milk jug on top
+    solid('Counter', (4.4, 1.1, 1.3), (4.9, 0.55, -7.0), 'wood'); solid('CounterL', (1.3, 1.1, 3.0), (7.15, 0.55, -4.8), 'wood')
+    solid('Stool', (1.0, 0.55, 1.0), (1.9, 0.275, -7.0), 'terracotta')
+    drop_prop('MilkProp', 4.0, 1.1, -7.0, 'milk', 'lily'); point('Milk', (4.0, 1.1, -7.0), 'pickup', {'id': 'milk'})
+    for i, x in enumerate((5.4, 6.0, 6.6)): deco(f'Cup{i}', (0.22, 0.2, 0.22), (x, 1.2, -7.0), 'rose')
+    # task 1 - milk: Wren's saucer by the window
+    deco('Saucer', (0.9, 0.06, 0.9), (-5.2, 0.05, -5.4), 'lily'); deco('SaucerMilk', (0.7, 0.05, 0.7), (-5.2, 0.1, -5.4), 'lily', {'for': 'on_milk'})
+    point('MilkUse', (-4.2, 0, -5.4), 'interact', {'id': 'milk', 'what': 'task'})
+    # task 2 - blanket: the folded blanket on a chair, the dozing Tinker in the armchair
+    solid('BlanketChair', (1.2, 0.5, 1.2), (6.2, 0.25, 4.4), 'cloth'); deco('BlanketProp', (0.7, 0.18, 0.5), (6.2, 0.59, 4.4), 'lilac', {'for': 'blanket'}); point('Blanket', (6.2, 0.5, 4.4), 'pickup', {'id': 'blanket'})
+    armchair('Armchair', -5.4, 1.6, 1, 'cushion'); deco('Covered', (1.2, 0.2, 0.9), (-5.4, 0.62, 1.7), 'lilac', {'for': 'on_blanket'})
+    point('BlanketUse', (-3.9, 0, 1.6), 'interact', {'id': 'blanket', 'what': 'task'})
+    # task 3 - log: the log basket by the door, the hearth
+    solid('LogBasket', (0.9, 0.45, 0.9), (-6.4, 0.225, 6.6), 'wood'); deco('LogProp', (0.5, 0.2, 0.2), (-6.4, 0.55, 6.6), 'wood', {'for': 'log'}); point('Log', (-6.4, 0.45, 6.6), 'pickup', {'id': 'log'})
+    point('LogUse', (0, 0, -9.0), 'interact', {'id': 'log', 'what': 'task'})
+    # tables and the rug, the big sleepy cushion pile in the middle
+    for i, (x, z) in enumerate(((-2.8, -3.0), (2.8, -2.0), (3.6, 3.0), (-1.2, 4.8))): table_round(f'Table{i}', x, z)
+    deco('Rug', (5.2, 0.04, 3.6), (0, 0.03, 0.6), 'rose'); deco('RugMid', (3.4, 0.05, 2.0), (0, 0.04, 0.6), 'lily')
+    deco('CushionPile', (1.8, 0.3, 1.5), (0, 0.19, 0.6), 'cushion'); point('Dream', (0, 0, 0.6), 'interact', {'id': 'dream', 'what': 'dream'})
+    # Tinkers: Cosmo behind the counter, Wren by the saucer, Dune dozing
+    npcs = [('cosmo', 'boxy', 'talk', 4.9, -8.6, (0, 1), '#ffe9a0'), ('wren', 'slim', 'sit', -6.2, -5.4, (1, 0), '#c8f0ff'), ('dune', 'elder', 'sit', -5.4, 1.2, (1, 0.2), '#e6e6e6')]
+    for id_, variant, anim, x, z, f, tint in npcs:
+        point(f'Npc_{id_}', (x, 0, z), 'npc', {'id': id_, 'variant': variant, 'anim': anim, 'heading': face(*f), 'tint': tint}); npc_blocker(f'Block_{id_}', x, z)
+    # lights and bits
+    for i, x in enumerate(range(-6, 7, 3)): lantern(f'CLan{i}', x, 3.4 + 0.2 * (i % 2), -1.0 + 5 * (i % 2), ('yellow', 'pink', 'yellow')[i % 3])
+    string_lights('CStrA', -7.8, -10.8, 7.8, -10.8, 3.8, 15, 0.5); string_lights('CStrB', -7.8, 8.8, 7.8, 8.8, 3.8, 15, 0.5, ('pink', 'yellow', 'green'))
+    for i, (x, z) in enumerate(((-7.2, 8.0), (7.2, 8.0), (7.2, -10.0))): pot(f'CPot{i}', (x, 0.18, z), {}); flowers(f'CFl{i}', x, z, 0.3, 0.3, 0.36, i + 7, 4)
+    solid('Shelf', (3.0, 2.2, 0.5), (-4.5, 1.1, -11.2), 'wood', is_solid=False)
+    deco('Cushion', (1.4, 0.22, 1.2), (6.4, 0.11, 7.8), 'cushion'); point('Nap8', (6.4, 0, 7.8), 'checkpoint', {'id': 'nap8', 'what': 'nap'})
+    solid('Post', (0.35, 1.0, 0.35), (-7.2, 0.5, -9.4), 'rust'); point('PostScratch', (-6.5, 0, -9.0), 'interact', {'id': 'post4', 'what': 'scratch'})
+    point('Spawn', (0, 0, 7.6), 'spawn', {'heading': 0.0}); point('Start', (0, 0, 6.8), 'checkpoint', {'id': 'start'})
+    light('LightCosy', (0, 3.4, 2), '#ffc680', 14, 18); light('LightPinkC', (5, 3.0, -2), '#ffa0c0', 10, 12)
+    point('Fog', (0, 0, 0), 'fog', {'color': '#e8cbc2', 'near': 14.0, 'far': 60.0}); point('Music', (0, 0, 0), 'music', {'mood': 'cafe'})
+
+{'rooftop': rooftop, 'alley': alley, 'market': market, 'undercroft': undercroft, 'tower': tower, 'garden': garden, 'cafe': cafe}[CH]()
 export(opt('--out', f'../models/level-{CH}.glb'))

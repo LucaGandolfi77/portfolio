@@ -47,8 +47,8 @@ def pipe_x(name, length, center, r=0.08, pal='metal'):
     o = cyl(name, r, length, G_free(center), BASE, seg=8)
     o.rotation_euler = (0, math.pi / 2, 0); paint(o, pal); return o
 
-def pipe_v(name, h, center, r=0.08, pal='metal'):
-    o = cyl(name, r, h, center, BASE, seg=8); paint(o, pal); return o
+def pipe_v(name, h, center, r=0.08, pal='metal', extras=None):
+    o = cyl(name, r, h, center, BASE, extras, seg=8); paint(o, pal); return o
 
 def G_free(c): return c
 
@@ -87,14 +87,14 @@ def lantern(name, x, y, z, color='yellow'):
     """A round paper lantern on a cord."""
     neon_ball(name, 0.17, (x, y, z), color, (1, 1.15, 1)); deco(name + '_cord', (0.02, 0.8, 0.02), (x, y + 0.55, z), 'dark')
 
-def flowers(name, cx, cz, w, d, y, seed=1, n=6, kinds=('rose', 'sun', 'lily', 'lilac')):
+def flowers(name, cx, cz, w, d, y, seed=1, n=6, kinds=('rose', 'sun', 'lily', 'lilac'), extras=None):
     """A little bed of flowers on top of a planter (decoration only)."""
     import random
     r = random.Random(seed)
     for i in range(n):
         x, z = cx + (r.random() - 0.5) * (w - 0.3), cz + (r.random() - 0.5) * (d - 0.3); h = 0.16 + r.random() * 0.16
-        pipe_v(f'{name}_s{i}', h, (x, y + h / 2, z), 0.012, 'plant')
-        o = sphere(f'{name}_f{i}', 0.065 + r.random() * 0.03, (x, y + h + 0.04, z), BASE, scale=(1, 0.7, 1), seg=(8, 5)); paint(o, kinds[(i + seed) % len(kinds)])
+        pipe_v(f'{name}_s{i}', h, (x, y + h / 2, z), 0.012, 'plant', extras)
+        o = sphere(f'{name}_f{i}', 0.065 + r.random() * 0.03, (x, y + h + 0.04, z), BASE, extras=extras, scale=(1, 0.7, 1), seg=(8, 5)); paint(o, kinds[(i + seed) % len(kinds)])
 
 def string_lights(name, x0, z0, x1, z1, y, n=9, sag=0.25, colors=('yellow', 'pink', 'cyan')):
     """A swag of tiny glowing bulbs between two points (the glow halos make it sparkle)."""
@@ -136,3 +136,24 @@ def gate(name, cx, cz, w, h, d, ident):
 
 def nest(name, x, z, face=1):
     deco(name, (0.6, 1.0, 1.6), (x, 0.5, z), 'dark'); neon_bar(name + '_eyes', (0.05, 0.12, 0.5), (x - face * 0.28, 0.6, z), 'pink')
+
+
+# ---------------------------------------------------------------- v1.3 additions (the cosy epilogue: Firefly Garden, Yarn Cafe)
+def yarn_ball(name, x, y, z, ident, pal='cushion', r=0.16):
+    """A ball of yarn you can pick up."""
+    o = sphere(name, r, (x, y + r, z), BASE, extras={'for': ident}, seg=(10, 7)); paint(o, pal); return o
+
+def drop_prop(name, x, y, z, ident, pal='metal', r=0.14):
+    """A small round-bellied thing (a watering can, a milk jug): a sphere with a lid."""
+    o = sphere(name, r, (x, y + r, z), BASE, extras={'for': ident}, scale=(1, 1.1, 1), seg=(10, 7)); paint(o, pal)
+    deco(name + '_lid', (r * 1.2, 0.06, r * 1.2), (x, y + r * 2.15, z), pal, {'for': ident}); return o
+
+def armchair(name, cx, cz, face=1, pal='cloth'):
+    """A chunky armchair: seat, back and two arms (solid, low)."""
+    solid(name + '_seat', (1.1, 0.45, 1.0), (cx, 0.225, cz), pal)
+    deco(name + '_back', (1.1, 0.7, 0.22), (cx, 0.8, cz - face * 0.4), pal)
+    for s in (-1, 1): deco(name + f'_arm{s}', (0.22, 0.35, 1.0), (cx + s * 0.55, 0.62, cz), pal)
+
+def table_round(name, cx, cz, r=0.55, h=0.6, pal='wood'):
+    o = cyl(name + '_top', r, 0.08, (cx, h, cz), BASE, {'kind': 'solid'}, seg=14); paint(o, pal)
+    solid(name + '_leg', (0.16, h, 0.16), (cx, h / 2, cz), pal)
