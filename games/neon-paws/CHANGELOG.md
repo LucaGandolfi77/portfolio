@@ -2,6 +2,31 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.7.0] - 2026-12-12
+
+### Added
+
+### Changed
+
+### Fixed
+
+## [1.7.0] - 2026-12-12
+
+### Added
+- **Quaderno del naturalista**: con la modalità foto si fotografano uccellini, rane, anatroccoli, il gattino, Dot, le lucciole e l'arcobaleno; ogni specie finisce in un album illustrato con una riga da un classico di pubblico dominio. Obiettivo «Naturalista».
+- **Frigo delle poesie**: parole magnetiche (sbloccate da sogni, collari, costellazioni, brano completo e mistero risolto) da comporre sul frigo dell'angolo; la poesia resta appesa e si copia negli appunti.
+- **Cartoline dai Tinker**: una cartolina per amico, nella cassetta dell'angolo, che arriva dopo un po' di assenza (al massimo tre per volta, mai una serie da mantenere).
+- **Stagioni vere**: petali, polline, foglie e neve (scintille festive a Natale) e una leggera tinta del colore all'aperto, secondo la data; impostazione «Stagione».
+- **Ora della favola**: Dot legge una storia di sogno lentamente, lo schermo si abbassa, ninna nanna e pioggia soffice, timer del sonno.
+- **Telescopio sul tetto**: sei costellazioni mitiche da unire (Bastet, Orsa, lira di Orfeo, Cigno, filo di Arianna, Argo), ognuna sblocca parole di poesia.
+- **Teatrino di carta**: ogni sogno già fatto si può rigiocare con una scelta prima della fine; sedici finali in tutto.
+- **Sala di musica**: un sequencer pentatonico a quattro tracce (kalimba, campanelle, carillon di Mabel, jukebox di Rook); un brano completo vale un'ovazione.
+- **Il gomitolo scomparso**: un piccolo giallo cozy con sei indizi che arrivano giocando, quattro sospettati, il cappello da investigatore e una citazione di Conan Doyle.
+- **Condividi il tuo angolo**: un link con gatto, mobili, visite e poesia (tutto nell'indirizzo, dopo il «#»: nessun server, nessun account); chi lo apre visita la stanza senza toccare la propria partita. I link sono letti con diffidenza: solo mobili, amici e parole noti, nomi ripuliti, dimensione limitata.
+
+### Changed
+- La cache del service worker include tutti i nuovi moduli.
+
 ## [1.6.0] - 2026-12-12
 
 ### Added

@@ -434,3 +434,70 @@ test('animal friends: sparrows and frogs in the garden, a grey kitten that joins
   await place(page, k.x + 5, k.y, k.z, 0); await page.waitForTimeout(2500);
   expect(await page.evaluate(() => { const n = window.__neonPaws; return Math.hypot(n.cr.kitten.x - n.cat.x, n.cr.kitten.z - n.cat.z); })).toBeLessThan(4);
 });
+
+/* ---- v1.7: the nook hub (no gameplay needed: the pages are seeded through local storage) ---- */
+const seed = async (page, settings, save) => {
+  await page.evaluate(([s, v]) => { localStorage.setItem('neon-paws:v1', JSON.stringify({ seenPrologue: true, ...s })); localStorage.setItem('neon-paws:save:v1', JSON.stringify(v)); }, [settings, save]);
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+};
+const SAVE = { chapter: 'cafe', dreams: ['cafe', 'alley'], collars: ['daisy', 'crust', 'ink'], flags: { kitten: true }, memories: [1], friends: { mabel: 30, rook: 30, luma: 30, cosmo: 30, fig: 30 }, favours: { musicbox: 'done' } };
+
+test('music room: friends bring instruments and a full piece earns an ovation and new fridge words', async ({ page }) => {
+  await seed(page, {}, SAVE);
+  await page.click('#btn-nook'); await page.click('#nk-concert'); await expect(page.locator('#concert')).toBeVisible();
+  await expect(page.locator('#cn-grid .cn-row')).toHaveCount(4); await expect(page.locator('#cn-grid .cn-cell:disabled')).toHaveCount(0);
+  await page.locator('#cn-grid .cn-cell').first().click();                                    // a tap changes a note and is saved
+  expect(await page.evaluate(() => localStorage.getItem('neon-paws:v1'))).toContain('"tune"');
+  await page.click('#cn-play'); await expect(page.locator('#cn-msg')).not.toBeEmpty({ timeout: 40000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neon-paws:v1')).concert)).toBe(1);
+  await page.click('#cn-back'); await expect(page.locator('#nook')).toBeVisible();
+});
+
+test('share your nook: the link opens a visit screen with the same room and poem, and leaves the visitor\'s own save alone', async ({ page, browser }) => {
+  await seed(page, { name: 'Mimì', look: { coat: '#9aa8c8', body: 0.5, fur: 0.7 }, nook: ['cushion', 'lamp'], poem: ['moon', '/', 'home'] }, SAVE);
+  await page.click('#btn-nook'); await page.click('#sh-copy'); await expect(page.locator('#sh-link')).toBeVisible();
+  const url = await page.inputValue('#sh-link'); expect(url).toContain('#visit=');
+  const ctx = await browser.newContext({ viewport: { width: 780, height: 390 } }); const guest = await ctx.newPage(); const gErr = [];
+  guest.on('pageerror', (e) => gErr.push(e.message)); guest.on('dialog', (d) => d.accept());
+  await guest.goto(url); await guest.waitForSelector('body[data-ready]');
+  await expect(guest.locator('#visit')).toBeVisible(); await expect(guest.locator('#vs-title')).toContainText('Mimì'); await expect(guest.locator('#vs-poem')).toContainText('moon');
+  await expect(guest.locator('#vs-room svg')).toBeVisible(); expect(await guest.evaluate(() => localStorage.getItem('neon-paws:save:v1'))).toBeNull();
+  await guest.click('#vs-home'); await expect(guest.locator('#title')).toBeVisible(); expect(await guest.evaluate(() => location.hash)).toBe('');
+  await guest.goto('/games/neon-paws/#visit=not-a-real-link'); await guest.waitForSelector('body[data-ready]'); await expect(guest.locator('#title')).toBeVisible();   // a broken link is just the title
+  expect(gErr).toEqual([]); await ctx.close();
+});
+
+test('mystery, paper theatre, telescope, mailbox, fridge, bedtime and notebook all open and close', async ({ page }) => {
+  await seed(page, {}, SAVE);
+  // the case: four clues are enough, the kitten is the culprit
+  await page.click('#btn-nook'); await page.click('#nk-case'); await expect(page.locator('#cs-clues li.got')).toHaveCount(4);
+  await page.locator('#cs-suspects [data-suspect="dune"]').click(); await expect(page.locator('#cs-msg')).not.toBeEmpty();
+  await page.locator('#cs-suspects [data-suspect="kitten"]').click(); await expect(page.locator('#cs-card')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neon-paws:v1')).case.solved)).toBe(true); await page.click('#cs-back');
+  // the paper theatre: replay a dream and choose its ending with the keyboard
+  await page.click('#nk-theatre'); await expect(page.locator('#th-list .th-card:not([disabled])')).toHaveCount(2);
+  await page.locator('#th-list [data-dream="cafe"]').click();
+  for (let i = 0; i < 14 && !(await page.locator('#bk-choice').isVisible()); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(250); }
+  await expect(page.locator('#bk-choice')).toBeVisible(); await page.keyboard.press('KeyB');
+  await expect(page.locator('#bk-line')).toContainText('to be continued', { timeout: 5000 });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('neon-paws:v1')).theatre?.cafe === 'b', null, { timeout: 15000 });
+  for (let i = 0; i < 12 && (await page.locator('#book').isVisible()); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+  await page.click('#th-back');
+  // telescope, mailbox, fridge
+  await page.click('#nk-scope'); await expect(page.locator('#sky')).toBeVisible(); await page.click('#sk-back'); await page.click('#nk-mail'); await expect(page.locator('#mail')).toBeVisible(); await page.click('#ml-back');
+  await page.click('#nk-fridge'); await expect(page.locator('#fridge')).toBeVisible(); await page.click('#fr-back'); await page.click('#nk-back');
+  // bedtime and the naturalist's notebook from the title
+  await page.click('#btn-bedtime'); await expect(page.locator('#bedtime')).toBeVisible(); await page.click('#bd-back');
+  await page.click('#btn-notebook'); await expect(page.locator('#notebook')).toBeVisible(); await page.click('#nb-back'); await expect(page.locator('#title')).toBeVisible();
+});
+
+test('the naturalist notebook records a spotted animal, and the seasons setting changes the sky', async ({ page }) => {
+  await play(page);
+  const before = await page.evaluate(() => window.__neonPaws.story.snapshot().nb);
+  await page.evaluate(() => window.__neonPaws.story.spot(['sparrow', 'frog'], '2026-12-12'));
+  const after = await page.evaluate(() => Object.keys(window.__neonPaws.story.snapshot().nb || {}).length);
+  expect(after).toBe(2 + Object.keys(before || {}).length);
+  await page.keyboard.press('Escape'); await page.click('#btn-notebook'); await expect(page.locator('#nb-count')).toContainText('2');
+  await page.click('#nb-back'); await page.click('#btn-settings'); await page.click('#set-season');
+  expect(await page.evaluate(() => window.__neonPaws.settings.season)).not.toBe('auto');
+});
