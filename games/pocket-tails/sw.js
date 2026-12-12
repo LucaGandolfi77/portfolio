@@ -14,8 +14,9 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest', '../_kit/a11y.css', '../_kit/i18n.js',
   './js/main.js', './js/gfx.js', './js/sim.js', './js/data.js', './js/strings.js', './js/ui.js', './js/save.js', './js/audio.js', './js/room.js', './js/props.js', './js/wear.js',
-  './js/actor.js', './js/procpet.js', './js/models.js', './js/gestures.js', './js/weather.js', './js/minigames.js', './js/games.js',
+  './js/actor.js', './js/procpet.js', './js/models.js', './js/glbpet.js', './js/loaders.js', './js/gestures.js', './js/weather.js', './js/minigames.js', './js/games.js',
   '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js', '../_vendor/three-addons/SkeletonUtils.js', '../_vendor/three-addons/BufferGeometryUtils.js',
+  './models/dog.glb', './models/cat.glb',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];
 const HEAVY = /\.(glb|wasm)(\?|$)/;

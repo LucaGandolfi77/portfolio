@@ -528,7 +528,7 @@ function adaptQuality(dt) {
   if (G.frameAvg > 26) G.lowT += dt; else G.lowT = Math.max(0, G.lowT - dt);
   if (G.lowT > 3) { G.lowT = 0; const next = { high: 'medium', medium: 'low' }[G.quality]; if (next) { G.quality = next; resize(); } }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(G.state); else { last = performance.now(); const w = SIM.welcomeBack(G.state, Date.now()); void w; if (G.state.pets.length) updateSky(); } });
+document.addEventListener('visibilitychange', () => { if (!G.state) return; if (document.hidden) saveState(G.state); else { last = performance.now(); const w = SIM.welcomeBack(G.state, Date.now()); void w; if (G.state.pets.length) updateSky(); } });
 addEventListener('pagehide', () => G.state && saveState(G.state));
 
 /* ============================================================================================ start */

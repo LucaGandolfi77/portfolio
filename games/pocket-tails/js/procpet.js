@@ -3,6 +3,7 @@
    Facing: the pet looks towards -z, +x is its right, y is up. Rotation +rx swings a hanging leg forward and lifts a pitched part up. */
 import { THREE, coatMaterial, outlineMaterial, toon, setCoat } from './gfx.js';
 
+export const PERIOD = { idle: 5, walk: 1 / 1.4, run: 1 / 2.6, sleep: 1 / 0.3, eat: 5, beg: 1, happy: 2, sniff: 2.5, lie: 2.5, sulk: 1, groom: 1.25, sitidle: 6 };
 export const CLIP_META = {
   idle: { loop: true }, walk: { loop: true }, run: { loop: true }, sit: { hold: true, dur: 0.5 }, sleep: { loop: true }, eat: { loop: true }, beg: { loop: true },
   happy: { loop: true }, speak: { dur: 0.7 }, paw: { dur: 1.5 }, spin: { dur: 1.2 }, roll: { dur: 1.8 }, dead: { hold: true, dur: 1.1 }, jump: { dur: 1.0 },
@@ -11,11 +12,11 @@ export const CLIP_META = {
 };
 export const CLIP_NAMES = Object.keys(CLIP_META);
 
-const J = ['body', 'hips', 'chest', 'neck', 'head', 'earL', 'earR', 'tail1', 'tail2', 'tail3', 'flL', 'flR', 'flpL', 'flpR', 'hlL', 'hlR', 'hlpL', 'hlpR'];
-const JI = Object.fromEntries(J.map((n, i) => [n, i]));
-const PARENT = { body: 'root', hips: 'body', chest: 'body', neck: 'chest', head: 'neck', earL: 'head', earR: 'head', tail1: 'hips', tail2: 'tail1', tail3: 'tail2', flL: 'chest', flR: 'chest', flpL: 'flL', flpR: 'flR', hlL: 'hips', hlR: 'hips', hlpL: 'hlL', hlpR: 'hlR' };
+export const J = ['body', 'hips', 'chest', 'neck', 'head', 'earL', 'earR', 'tail1', 'tail2', 'tail3', 'flL', 'flR', 'flpL', 'flpR', 'hlL', 'hlR', 'hlpL', 'hlpR'];
+export const JI = Object.fromEntries(J.map((n, i) => [n, i]));
+export const PARENT = { body: 'root', hips: 'body', chest: 'body', neck: 'chest', head: 'neck', earL: 'head', earR: 'head', tail1: 'hips', tail2: 'tail1', tail3: 'tail2', flL: 'chest', flR: 'chest', flpL: 'flL', flpR: 'flR', hlL: 'hips', hlR: 'hips', hlpL: 'hlL', hlpR: 'hlR' };
 
-const SPEC = {
+export const SPEC = {
   dog: {
     pivot: { root: [0, 0, 0], body: [0, 0.3, 0], hips: [0, 0.36, 0.16], chest: [0, 0.38, -0.14], neck: [0, 0.5, -0.27], head: [0, 0.58, -0.34], earL: [-0.1, 0.69, -0.37], earR: [0.1, 0.69, -0.37],
       tail1: [0, 0.4, 0.3], tail2: [0, 0.46, 0.4], tail3: [0, 0.52, 0.45], flL: [-0.1, 0.34, -0.2], flR: [0.1, 0.34, -0.2], flpL: [-0.1, 0.1, -0.21], flpR: [0.1, 0.1, -0.21],
@@ -185,7 +186,7 @@ const pulse = (u, a, b) => ease(Math.max(0, Math.min(1, (u - a) / (b - a)))) * (
 const env = (u, a, b, c, d) => (u < a ? 0 : u < b ? ease((u - a) / (b - a)) : u < c ? 1 : u < d ? 1 - ease((u - c) / (d - c)) : 0);
 
 /** Writes the pose of clip `name` at normalised time u (once-clips) or seconds u (loops) into P. Angles in radians. */
-function evalClip(name, u, tt, P, species, curl) {
+export function evalClip(name, u, tt, P, species, curl) {
   const R = (n, x = 0, y = 0, z = 0) => { const i = JI[n] * 3; P[i] += x; P[i + 1] += y; P[i + 2] += z; };
   const BODY = J.length * 3; const move = (x, y, z) => { P[BODY] += x; P[BODY + 1] += y; P[BODY + 2] += z; };
   const dog = species === 'dog';
@@ -206,13 +207,13 @@ function evalClip(name, u, tt, P, species, curl) {
     R('flL', -0.05 * k); R('flR', -0.05 * k);
   };
   switch (name) {
-    case 'idle': move(0, 0.004 * sin(TAU * 0.4 * tt), 0); R('chest', 0.012 * sin(TAU * 0.4 * tt)); R('head', 0.03 * sin(TAU * 0.3 * tt + 1), 0.04 * sin(TAU * 0.17 * tt)); tailBase(0.2); wag(dog ? 0.28 : 0.2, 0.5); R('earL', 0, 0, 0.05 * Math.max(0, sin(TAU * 0.13 * tt))); break;
+    case 'idle': move(0, 0.004 * sin(TAU * 0.4 * tt), 0); R('chest', 0.012 * sin(TAU * 0.4 * tt)); R('head', 0.03 * sin(TAU * 0.2 * tt + 1), 0.04 * sin(TAU * 0.2 * tt)); tailBase(0.2); wag(dog ? 0.28 : 0.2, 0.4); R('earL', 0, 0, 0.05 * Math.max(0, sin(TAU * 0.2 * tt))); break;
     case 'walk': gait(1.4, 0.55, 0.5, 0.01); tailBase(0.3); wag(0.25, 1.4); break;
     case 'run': gait(2.6, 0.95, 0.8, 0.035); R('chest', -0.1); R('hips', 0.1); tailBase(0.5); wag(0.15, 2.6); R('neck', 0.1); break;
-    case 'sit': case 'sitidle': { const k = name === 'sit' ? ease(Math.min(1, u * 2.2)) : 1; sitPose(k); tailBase(0.1); wag(0.2 * k, 0.6); if (name === 'sitidle') { R('head', 0.04 * sin(tt * 1.3), 0.08 * sin(tt * 0.5)); } break; }
+    case 'sit': case 'sitidle': { const k = name === 'sit' ? ease(Math.min(1, u * 2.2)) : 1; sitPose(k); tailBase(0.1); wag(0.2 * k, name === 'sit' ? 0.6 : 0.5); if (name === 'sitidle') { R('head', 0.04 * sin(TAU * tt / 3), 0.08 * sin(TAU * tt / 6)); } break; }
     case 'sleep': { const br = sin(TAU * 0.3 * tt); move(0, -0.17 + 0.005 * br, 0); R('flL', 1.0); R('flR', 1.0); R('flpL', -1.2); R('flpR', -1.2); R('hlL', 1.6); R('hlR', 1.6); R('hlpL', -1.4); R('hlpR', -1.4); R('neck', -0.5, 0, 0.5); R('head', -0.4, 0, 0.4); R('chest', 0.0, 0.25); R('hips', 0, -0.2); R('tail1', 0, 0, 0.8); R('tail2', 0, 0, 0.9); R('tail3', 0, 0, 0.9); R('earL', 0, 0, -0.3); R('earR', 0, 0, 0.3); break; }
     case 'eat': { const ch = sin(TAU * 2.2 * tt); R('neck', -0.75); R('head', -0.55 + 0.1 * ch); R('chest', -0.1); move(0, -0.02, -0.02); tailBase(0.2); wag(0.35, 1.2); break; }
-    case 'beg': { const w = sin(TAU * 1.1 * tt); sitPose(1); R('chest', 0.5); move(0, 0.03, 0); R('flL', 1.5 + 0.2 * w); R('flR', 1.5 - 0.2 * w); R('flpL', -1.0); R('flpR', -1.0); R('head', 0.2, 0.12 * w); R('neck', 0.15); wag(0.3, 1.8); R('earL', 0, 0, 0.1); break; }
+    case 'beg': { const w = sin(TAU * 1.0 * tt); sitPose(1); R('chest', 0.5); move(0, 0.03, 0); R('flL', 1.5 + 0.2 * w); R('flR', 1.5 - 0.2 * w); R('flpL', -1.0); R('flpR', -1.0); R('head', 0.2, 0.12 * w); R('neck', 0.15); wag(0.3, 2.0); R('earL', 0, 0, 0.1); break; }
     case 'happy': { const b = abs(sin(TAU * 1.5 * tt)); move(0, 0.09 * b, 0); const ph = sin(TAU * 1.5 * tt); R('flL', -0.4 * b); R('flR', -0.4 * b); R('hlL', 0.5 * b); R('hlR', 0.5 * b); R('chest', 0.15 * ph); R('head', 0.15 * b); tailBase(0.5); wag(0.7, 4); R('earL', 0, 0, 0.2 * ph); R('earR', 0, 0, 0.2 * ph); break; }
     case 'speak': { const a = env(u, 0.0, 0.2, 0.7, 1); const j = sin(u * TAU * 3) * a; R('head', 0.4 * a + 0.05 * j); R('neck', 0.25 * a); R('chest', 0.12 * a); move(0, 0.01 * j, 0); tailBase(0.3); break; }
     case 'paw': { sitPose(env(u, 0, 0.18, 0.88, 1)); const a = env(u, 0.2, 0.34, 0.8, 0.92); R('flR', 1.45 * a + 0.2 * sin(u * 28) * a); R('flpR', -0.6 * a); R('head', 0.12 * a); wag(0.25 * a, 2); break; }
@@ -222,9 +223,9 @@ function evalClip(name, u, tt, P, species, curl) {
     case 'jump': { const c = env(u, 0, 0.22, 0.22, 0.3), a = u > 0.22 ? sin(Math.PI * Math.min(1, (u - 0.22) / 0.62)) : 0; move(0, -0.08 * c + 0.38 * a, -0.2 * a); R('flL', -0.9 * c + 1.3 * a); R('flR', -0.9 * c + 1.3 * a); R('hlL', 0.9 * c - 1.1 * a); R('hlR', 0.9 * c - 1.1 * a); R('chest', -0.1 * c + 0.35 * a); R('hips', 0.2 * c); R('head', 0.2 * a); tailBase(0.3); break; }
     case 'highfive': { const k = env(u, 0, 0.25, 0.8, 1); move(0, 0.1 * k, 0.08 * k); R('chest', 0.95 * k); R('hips', -0.35 * k); R('hlL', 0.3 * k); R('hlR', 0.3 * k); R('flL', 1.0 * k); const a = env(u, 0.3, 0.42, 0.7, 0.8); R('flR', 1.9 * k * a + 0.9 * k * (1 - a)); R('flpR', -0.4 * a); R('head', 0.05 * k - 0.2 * k, 0, 0); wag(0.4 * k, 2); break; }
     case 'pounce': { const wig = env(u, 0, 0.1, 0.38, 0.45) * sin(tt * 40) * 0.08; const c = env(u, 0, 0.3, 0.38, 0.45), a = u > 0.4 ? sin(Math.PI * Math.min(1, (u - 0.4) / 0.4)) : 0; move(wig, -0.1 * c + 0.2 * a, -0.35 * Math.min(1, Math.max(0, (u - 0.4) / 0.4))); R('chest', -0.3 * c + 0.3 * a); R('hips', 0.2 * c); R('flL', -0.6 * c + 1.4 * a); R('flR', -0.6 * c + 1.4 * a); R('hlL', 0.5 * c - 0.6 * a); R('hlR', 0.5 * c - 0.6 * a); R('head', -0.15 * c); R('tail1', 0, 0, 0.6 * sin(tt * 12) * c); break; }
-    case 'sniff': { gait(0.4, 0.15, 0.1, 0); R('neck', -0.6); R('head', -0.4 + 0.12 * sin(TAU * 4 * tt)); R('chest', -0.1); move(0, -0.02, 0); tailBase(0.3); wag(0.2, 1); break; }
+    case 'sniff': { gait(0.4, 0.15, 0.1, 0); R('neck', -0.6); R('head', -0.4 + 0.12 * sin(TAU * 4 * tt)); R('chest', -0.1); move(0, -0.02, 0); tailBase(0.3); wag(0.2, 0.8); break; }
     case 'shake': { const a = env(u, 0.05, 0.15, 0.85, 1) * sin(TAU * 7 * u * 1.5); P[JI.body * 3 + 1] += a * 0.45; P[JI.head * 3 + 1] += -a * 0.5; R('earL', 0, 0, a * 0.8); R('earR', 0, 0, a * 0.8); R('tail1', 0, 0, a * 0.5); break; }
-    case 'lie': { const br = sin(TAU * 0.4 * tt); P[JI.body * 3 + 2] += 3.14; move(0, -0.06 + 0.004 * br, 0); R('flL', 1.0 + 0.2 * sin(tt * 3)); R('flR', 1.0 - 0.2 * sin(tt * 3)); R('hlL', -0.5); R('hlR', -0.5); R('head', 0.1, 0, 0.3); R('tail1', 0, 0, 0.3); wag(0.3, 1); break; }
+    case 'lie': { const br = sin(TAU * 0.4 * tt); P[JI.body * 3 + 2] += 3.14; move(0, -0.06 + 0.004 * br, 0); R('flL', 1.0 + 0.2 * sin(TAU * 0.8 * tt)); R('flR', 1.0 - 0.2 * sin(TAU * 0.8 * tt)); R('hlL', -0.5); R('hlR', -0.5); R('head', 0.1, 0, 0.3); R('tail1', 0, 0, 0.3); wag(0.3, 0.8); break; }
     case 'sulk': { sitPose(0.9); R('head', -0.5); R('neck', -0.3); R('earL', 0, 0, -0.3); R('earR', 0, 0, 0.3); R('tail1', 0, 0, 0.7); R('tail2', 0, 0, 0.6); R('chest', -0.3); move(0, 0, 0); R('head', 0, 0.3); break; }
     case 'groom': { sitPose(1); const l = sin(TAU * 1.6 * tt); R('chest', -0.2); R('neck', -0.6); R('head', -0.5 + 0.15 * l); R('flL', 0.9); R('flpL', -0.9); R('hlR', 0.4); tailBase(0.0); break; }
     case 'stretch': { const k = env(u, 0, 0.25, 0.75, 1); R('chest', -0.55 * k); R('neck', 0.35 * k); R('flL', 0.7 * k); R('flR', 0.7 * k); R('hips', 0.35 * k); move(0, -0.03 * k, -0.04 * k); R('tail1', 0.5 * k); R('tail2', 0.3 * k); break; }
