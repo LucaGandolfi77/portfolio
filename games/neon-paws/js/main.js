@@ -75,9 +75,11 @@ function paintMenu() {
   $('btn-continue').classList.toggle('hidden', !has);
   $('btn-play').classList.toggle('primary', !has); $('btn-play').textContent = t(has ? 'newgame' : 'play');
 }
+let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
+addEventListener('keydown', () => { usingKeys = true; }, true); addEventListener('pointerdown', () => { usingKeys = false; }, true);
 function show(id) {
   for (const s of ['title', 'settings', 'closet', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
-  const el = id && $(id); if (el) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
+  const el = id && $(id); if (el && usingKeys) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
 function saveSettings() { store(KEY, settings); }
 function pickQuality() {
@@ -95,7 +97,7 @@ function paintIcons() {
 
 async function boot() {
   applyText(); registerSW('./sw.js');
-  $('btn-play').addEventListener('click', () => { if (save.has() || running) { if (!confirm(t('confirmNew'))) return; } start('new'); });
+  $('btn-play').addEventListener('click', () => { if (save.has() || running) { if (!confirm(t('confirmNew'))) return; } sound.unlock(); sound.ui(); closet.open({ start: () => start('new') }); });   // every new game starts at "My cat"
   $('btn-continue').addEventListener('click', () => (running && world ? resume() : start('continue')));
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
@@ -119,7 +121,7 @@ async function boot() {
   }
   $('set-reset').addEventListener('click', () => { keymap = sanitize(null); settings.keys = null; saveSettings(); input?.setMap(keymap); paintKeys(); paintBinds(); $('bind-msg').textContent = ''; });
   sound.onCaption((k) => { if (!settings.captions) return; const n = performance.now(); if (n - (capT[k] || 0) < 1800) return; capT[k] = n; const c = $('caption'); c.textContent = t('cap.' + k); c.classList.remove('hidden'); clearTimeout(c.h); c.h = setTimeout(() => c.classList.add('hidden'), 1600); });
-  addEventListener('keydown', (e) => { if (e.code === 'Enter' && !$('title').classList.contains('hidden')) (save.has() ? start('continue') : start('new')); });
+  addEventListener('keydown', (e) => { if (e.code === 'Enter' && !$('title').classList.contains('hidden')) (save.has() ? start('continue') : (sound.unlock(), closet.open({ start: () => start('new') }))); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) pause(true); });
   show('title'); document.body.dataset.ready = '1';
 }

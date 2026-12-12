@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { t } from './strings.js';
 
 export function initCloset({ $, settings, persist, show, apply, sound, reduce }) {
-  let look = normalizeLook(settings.look), view = null, opening = null;
+  let look = normalizeLook(settings.look), view = null, opening = null, then = null;   // then: what "Done" does when the screen was opened to start a new game
   const coats = $('cl-coats');
   function paint() {
     coats.textContent = '';
@@ -36,17 +36,20 @@ export function initCloset({ $, settings, persist, show, apply, sound, reduce })
   $('cl-random').addEventListener('click', () => { sound.ui(); change(randomLook()); sound.hello?.(); });
   $('cl-reset').addEventListener('click', () => { sound.ui(); change({ ...DEFAULT_LOOK }); });
   $('cl-meow').innerHTML = icon('cat'); $('cl-meow').addEventListener('click', () => { sound.meow(); view?.meow(); });
-  $('cl-done').addEventListener('click', () => { sound.ui(); close(); });
+  $('cl-done').addEventListener('click', () => { sound.ui(); close(true); });
+  $('cl-back').addEventListener('click', () => { sound.ui(); close(false); });
   coats.addEventListener('keydown', (e) => {                                                    // arrow keys move through the swatches like any radio group
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
     const list = [...coats.querySelectorAll('.swatch:not(.custom)')], i = Math.max(0, list.findIndex((b) => b.getAttribute('aria-checked') === 'true')), n = (i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + list.length) % list.length;
     e.preventDefault(); list[n].click(); coats.querySelectorAll('.swatch:not(.custom)')[n]?.focus();
   });
-  async function open() {
+  async function open(opts = {}) {
+    then = typeof opts.start === 'function' ? opts.start : null;
+    $('cl-done').textContent = t(then ? 'closet.start' : 'closet.done'); $('cl-back').classList.toggle('hidden', !then);
     show('closet'); paint();
     if (!opening) opening = createCatView($('cat-view'), { reduce }).then((v) => { view = v; v.setLook(look); return v; }).catch(() => null);
     const v = await opening; if (v && !$('closet').classList.contains('hidden')) { v.setLook(look); v.start(); }
   }
-  function close() { view?.stop(); show('title'); }
+  function close(go) { view?.stop(); const f = go ? then : null; then = null; $('cl-back').classList.add('hidden'); if (f) f(); else show('title'); }
   return { open, close, repaint: paint, get look() { return look; } };
 }

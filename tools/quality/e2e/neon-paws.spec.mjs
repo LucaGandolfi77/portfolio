@@ -13,7 +13,8 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const play = async (page, btn = '#btn-play') => { await page.click(btn); await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy, null, { timeout: 30000 }); };
+const play = async (page, btn = '#btn-play') => { await page.click(btn); if (btn === '#btn-play') await page.click('#cl-done');   // a new game now goes through "My cat" first
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy, null, { timeout: 30000 }); };
 const place = (page, x, y, z, h = 0) => page.evaluate(([x, y, z, h]) => { Object.assign(window.__neonPaws.cat, { x, y, z, heading: h, speed: 0, vy: 0, grounded: true, jump: null }); }, [x, y, z, h]);
 const press = async (page, code) => { await page.keyboard.press(code); };
 const waitHit = (page, kind) => page.waitForFunction((k) => window.__neonPaws.interaction?.kind === k, kind, { timeout: 5000 });
@@ -249,4 +250,20 @@ test('reduce motion: the finale is shorter and the whole story can be walked thr
   await page.waitForFunction(() => window.__neonPaws.fin, null, { timeout: 8000 });
   const t0 = Date.now(); await expect(page.locator('#credits')).toBeVisible({ timeout: 25000 });   // not skipped: plays through at 0.6x (about 16 s instead of 26 s)
   expect(Date.now() - t0).toBeLessThan(21000);
+});
+
+test('every new game opens My cat first, and the cat can also be changed from the pause menu', async ({ page }) => {
+  await page.click('#btn-play');
+  await expect(page.locator('#closet')).toBeVisible(); await expect(page.locator('#cl-done')).toHaveText('Start the adventure'); await expect(page.locator('#cl-back')).toBeVisible();
+  await page.click('#cl-back'); await expect(page.locator('#title')).toBeVisible();
+  await page.click('#btn-play'); await page.locator('#cl-coats .swatch').nth(7).click(); await page.click('#cl-done');
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy, null, { timeout: 30000 });
+  const coat = () => page.evaluate(() => { let c = null; window.__neonPaws.actor.root.traverse((o) => { if (o.name === 'Pip_Body') c = o.userData.look.u.uCoat.value.getHexString(); }); return c; });
+  const before = await coat();
+  await press(page, 'Escape'); await expect(page.locator('#title')).toBeVisible();                // pause, then My cat from inside the game
+  await page.click('#btn-closet'); await expect(page.locator('#closet')).toBeVisible(); await expect(page.locator('#cl-done')).toHaveText('Done');
+  await page.locator('#cl-coats .swatch').nth(2).click();
+  expect(await coat()).not.toBe(before); expect(await page.evaluate(() => window.__neonPaws.settings.look.coat.slice(1))).not.toBe(before);
+  await page.click('#cl-done'); await expect(page.locator('#title')).toBeVisible();
+  await page.click('#btn-continue'); await page.waitForFunction(() => !window.__neonPaws.paused, null, { timeout: 8000 });
 });

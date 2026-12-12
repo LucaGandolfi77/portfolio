@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.2.1] - 2026-12-12
+
+### Added
+- Otto tipi di miagolio (miao classico, miao lungo, cinguettio, trillo, squittio, lamento, brontolio, doppio miao), scelti a caso senza mai ripetere lo stesso due volte di fila e con altezza e durata sempre un po' diverse.
+- Ogni nuova partita parte da «Il mio gatto»: scegli mantello, corporatura e pelo, poi «Inizia l'avventura» (o «Torna al titolo»).
+
+### Changed
+- Ombre dei pulsanti dei menu più leggere e morbide (impostazioni, diario, «Il mio gatto»); righe delle impostazioni più compatte.
+- L'anello di focus non si accende più da solo quando si usa il mouse o il touch (solo con la tastiera).
+
+### Fixed
+- Impostazioni: il pulsante «Indietro» e «Reimposta tasti» non vengono più tagliati o schiacciati quando la scheda scorre.
+- «Il mio gatto» resta raggiungibile dal menu di pausa durante la partita e il gatto cambia subito in gioco (ora coperto da un test e2e).
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

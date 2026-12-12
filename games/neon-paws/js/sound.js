@@ -1,6 +1,7 @@
 /* Neon Paws sound: everything is synthesised with Web Audio (nothing is downloaded) and tuned to feel warm and soft:
    sine and triangle voices, music-box / bell / kalimba plucks, a gentle reverb and a slow generative lullaby per chapter (js/score.js).
    The effects are small musical gestures (pentatonic chimes, a little "mew", soft pitter-patter) so nothing is ever harsh. */
+import { pickMeow } from './meows.js';
 import { barEvents, beatSeconds, mtof, MOODS } from './score.js';
 
 let ctx = null, master = null, sfx = null, mus = null, verbIn = null, noiseBuf = null, volume = 0.8, musicVol = 0.7, analyser = null;
@@ -104,18 +105,30 @@ export function setBed(mood) {
 }
 
 /* ------------------------------------------------------------ small sounds */
-/** A little "mew": a rising-falling triangle voice with a vowel-like filter sweep; never exactly the same twice. */
-export function meow(pitch = 1) {
-  const c = ensure(); if (!c) return; cap('meow'); const t = c.currentTime, dur = 0.5, base = (700 + (Math.random() - 0.5) * 90) * pitch;
-  const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), lp = c.createBiquadFilter(), vib = c.createOscillator(), vg = c.createGain(), g2 = c.createGain();
+/** One voice of a meow: a triangle + sine pair following a pitch contour, through a moving vowel filter, with a little vibrato. */
+function mewVoice(spec, t, pitch, len) {
+  const c = ctx, dur = spec.dur * len, base = spec.base * pitch;
+  const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), lp = c.createBiquadFilter(), g2 = c.createGain();
   o.type = 'triangle'; o2.type = 'sine';
-  for (const [x, k] of [[o, 1], [o2, 2]]) { x.frequency.setValueAtTime(base * 0.86 * k, t); x.frequency.exponentialRampToValueAtTime(base * 1.32 * k, t + dur * 0.3); x.frequency.exponentialRampToValueAtTime(base * 0.8 * k, t + dur); }
-  vib.frequency.value = 7; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(base * 0.025, t + dur * 0.6); vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
-  f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(1100, t); f.frequency.linearRampToValueAtTime(2300, t + dur * 0.3); f.frequency.linearRampToValueAtTime(1200, t + dur); lp.type = 'lowpass'; lp.frequency.value = 4800;
-  g2.gain.value = 0.35; o2.connect(g2); g2.connect(f); o.connect(f); f.connect(lp); lp.connect(g);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.42, t + 0.05); g.gain.setValueAtTime(0.42, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  for (const [x, k] of [[o, 1], [o2, 2]]) spec.pitch.forEach(([u, m], i) => { const fr = base * m * k; if (i === 0) x.frequency.setValueAtTime(fr, t); else x.frequency.exponentialRampToValueAtTime(fr, t + dur * u); });
+  const vs = [o, o2, g2]; let vib = null;
+  if (spec.vib[0] > 0) { vib = c.createOscillator(); const vg = c.createGain(); vib.frequency.value = spec.vib[0]; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(base * spec.vib[1], t + dur * 0.55); vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency); vib.start(t); vib.stop(t + dur + 0.05); }
+  f.type = 'bandpass'; f.Q.value = 1.6; spec.vowel.forEach(([u, hz], i) => { if (i === 0) f.frequency.setValueAtTime(hz, t); else f.frequency.linearRampToValueAtTime(hz, t + dur * u); });
+  lp.type = 'lowpass'; lp.frequency.value = 4800; g2.gain.value = 0.35; o2.connect(g2); g2.connect(f); o.connect(f); f.connect(lp); lp.connect(g);
+  const v = spec.vol, a = Math.min(0.05, dur * 0.2);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   g.connect(sfx); const r = c.createGain(); r.gain.value = 0.25; g.connect(r); r.connect(verbIn);
-  o.start(t); o2.start(t); vib.start(t); for (const x of [o, o2, vib]) x.stop(t + dur + 0.05);
+  o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  return dur;
+}
+let lastMeow = null;
+/** A meow: one of several kinds (mew, long miao, chirp, trill, squeak, whine, grumble, double mew), never the same kind twice in a row. */
+export function meow(pitch = 1) {
+  const c = ensure(); if (!c) return; cap('meow');
+  const m = pickMeow(lastMeow); lastMeow = m.kind; const t = c.currentTime + 0.005;
+  const d = mewVoice(m.spec, t, m.pitch * pitch, m.len);
+  if (m.spec.again) mewVoice(m.spec, t + d + m.spec.again.gap, m.pitch * pitch * m.spec.again.pitch, m.len * 0.9);
+  return m.kind;
 }
 let stepFlip = false;
 export const jump = () => { const c = ensure(); if (!c) return; voice({ f: 320, slide: 700, dur: 0.16, vol: 0.1, rv: 0.2 }); noise({ f: 900, to: 2400, dur: 0.12, vol: 0.02, q: 0.5 }); };

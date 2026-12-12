@@ -1,9 +1,9 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `1.2.0`<br>
+**Versione:** `1.2.1`<br>
 **Stato:** Stable<br>
-**Ultimo aggiornamento:** 2026-12-11
+**Ultimo aggiornamento:** 2026-12-12
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.2.0`
+`1.2.1`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
