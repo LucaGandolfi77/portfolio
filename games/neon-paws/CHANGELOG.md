@@ -2,13 +2,19 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
-## [1.7.0] - 2026-12-12
+## [1.8.0] - 2026-12-12
 
 ### Added
+- **Barattolo dei biscotti**: un piccolo destino al giorno, da ventiquattro classici di pubblico dominio (Orazio, Saffo, Dante, Leopardi, Bashō, Dickinson…), senza serie da mantenere; cinque biscotti sbloccano parole per il frigo.
+- **Gli indovinelli di Dot**: dodici vecchie storie come domande a tre risposte (la Sfinge, «Nessuno» di Omero, il filo di Arianna, il sorriso del Gatto del Cheshire…). Non si può sbagliare davvero; risolverli tutti regala una corona d'alloro.
+- **Giardino sul davanzale**: quattro vasi e cinque fiori che crescono in tempo reale anche a gioco chiuso (niente appassisce mai); annaffiare accelera un poco. Tre fiori raccolti portano un vaso per l'angolo e due parole per il frigo.
+- **Radio accogliente**: quattro stazioni generate mentre suonano (tetti sotto la pioggia, carillon, kalimba da caffè, Radio Fusa), tutte sulla scala pentatonica, con timer del sonno.
+- **Lettere ai Tinker**: si sceglie un amico, un argomento e un tono, la lettera si scrive da sola e dopo qualche minuto reale la risposta arriva nella cassetta (con un post scriptum). Al massimo tre lettere in viaggio.
+- **Testo più grande** nelle impostazioni e **promemoria di riposo**: dopo 45 minuti di gioco effettivo Pip sbadiglia e suggerisce uno sguardo fuori dalla finestra, senza fermare il gioco.
 
 ### Changed
-
-### Fixed
+- La cassetta mostra anche le risposte alle lettere; «Il mio angolo» ha cinque nuove stanze.
+- Il pulsante selezionato nei gruppi di scelta ora si vede (rosa pieno).
 
 ## [1.7.0] - 2026-12-12
 
@@ -78,14 +84,6 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 - Il ronzio delle fusa e la pioggia si fermano quando metti in pausa.
-
-## [1.3.0] - 2026-12-12
-
-### Added
-
-### Changed
-
-### Fixed
 
 ## [1.3.0] - 2026-12-12
 
@@ -193,14 +191,6 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ## [0.4.0] - 2026-12-04
 
 ### Added
-
-### Changed
-
-### Fixed
-
-## [0.4.0] - 2026-12-04
-
-### Added
 - Capitolo 4 «Il Sotterraneo»: sala gocciolante, corridoio dei tubi e fossa di ruggine, con inseguimento dei Ruggimiti (modello Blender istanziato, fino a 40 insetti).
 - Lampo UV di Dot (tasto F o pulsante sole, ricarica 6 s), lampade UV sicure, valvola che chiude la paratia e barra «ruggine» con ritentativo automatico.
 - Quattro nuove memorie (8 in totale), ambienti sonori per capitolo, ticchettio dei Ruggimiti e suono del lampo.
@@ -222,14 +212,6 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 - Il tasto di azione che chiude un dialogo non ne avvia più uno nuovo.
-
-## [0.2.0] - 2026-12-04
-
-### Added
-
-### Changed
-
-### Fixed
 
 ## [Unreleased]
 

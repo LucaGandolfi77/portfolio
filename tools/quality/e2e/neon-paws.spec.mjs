@@ -501,3 +501,40 @@ test('the naturalist notebook records a spotted animal, and the seasons setting 
   await page.click('#nb-back'); await page.click('#btn-settings'); await page.click('#set-season');
   expect(await page.evaluate(() => window.__neonPaws.settings.season)).not.toBe('auto');
 });
+
+/* ---- v1.8: cookie jar, riddles, windowsill, radio, letters, accessibility ---- */
+const store = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('neon-paws:v1') || '{}'));
+test('cookie jar and Dot\'s riddles: one fortune a day, and a wrong answer costs nothing', async ({ page }) => {
+  await seed(page, { jar: { day: '2020-01-01', got: ['keats'] } }, SAVE);
+  await page.click('#btn-nook'); await page.click('#nk-jar'); await expect(page.locator('#jar')).toBeVisible(); await expect(page.locator('#jr-cookie')).toBeEnabled();
+  await page.click('#jr-cookie'); await expect(page.locator('#jr-slip')).toBeVisible(); await expect(page.locator('#jr-text')).not.toBeEmpty(); await expect(page.locator('#jr-cookie')).toBeDisabled();
+  expect((await store(page)).jar.got.length).toBe(2); await page.click('#jr-back');
+  await page.click('#nk-riddle'); await expect(page.locator('#rd-choices button')).toHaveCount(3);
+  await page.locator('#rd-choices button').nth(0).click(); await expect(page.locator('#rd-choices button').nth(0)).toBeDisabled(); await expect(page.locator('#rd-msg')).not.toBeEmpty();
+  await page.locator('#rd-choices button').nth(1).click(); await expect(page.locator('#rd-next')).toBeVisible(); expect((await store(page)).riddles).toEqual(['sphinx']);
+  await page.click('#rd-next'); await expect(page.locator('#rd-q')).toContainText('Odysseus'); await page.click('#rd-back'); await expect(page.locator('#nook')).toBeVisible();
+});
+
+test('windowsill garden and cosy radio: plant, wait for a bloom, pick it; the radio starts and stops', async ({ page }) => {
+  const now = Date.now();
+  await seed(page, { sill: { pots: [{ k: 'daisy', t: now - 400 * 60000, w: 0, lw: 0 }, null, null, null], picked: {} } }, SAVE);
+  await page.click('#btn-nook'); await page.click('#nk-sill'); await expect(page.locator('.sill-pot')).toHaveCount(4);
+  await page.locator('.sill-pot').nth(0).click(); await page.getByRole('button', { name: 'Pick the flower' }).click(); await expect(page.locator('#sl-msg')).toContainText('Daisy');
+  await page.locator('.sill-pot').nth(0).click(); await page.getByRole('button', { name: 'Plant Daisy' }).click(); await expect(page.locator('.sill-pot').nth(0)).toContainText('seed');
+  const s = await store(page); expect(s.sill.pots[0].k).toBe('daisy'); expect(s.sill.picked.daisy).toBe(1); await page.click('#sl-back');
+  await page.click('#nk-radio'); await expect(page.locator('#ra-now')).toHaveText('The radio is off.'); await page.locator('#ra-dial button').nth(1).click(); await page.click('#ra-on'); await expect(page.locator('#ra-now')).toContainText('Music box');
+  await page.click('#ra-on'); await expect(page.locator('#ra-now')).toHaveText('The radio is off.'); await page.click('#ra-back'); await expect(page.locator('#nook')).toBeVisible();
+});
+
+test('letters: write to a friend, the reply arrives in the mailbox, and larger text is a setting', async ({ page }) => {
+  await seed(page, { name: 'Pip' }, SAVE);
+  await page.click('#btn-nook'); await page.click('#nk-mail'); await page.click('#ml-write'); await expect(page.locator('#letter')).toBeVisible();
+  await page.locator('#lt-topic button').nth(2).click(); await page.locator('#lt-tone button').nth(1).click(); await expect(page.locator('#lt-text')).toContainText('rain');
+  await page.click('#lt-send'); await expect(page.locator('#lt-msg')).toHaveText('Your letter is on its way.');
+  await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('neon-paws:v1')); o.letters.out.forEach((x) => { x.due = 1; }); localStorage.setItem('neon-paws:v1', JSON.stringify(o)); });
+  await page.reload(); await page.waitForSelector('body[data-ready]'); await expect(page.locator('#btn-nook.has-mail')).toHaveCount(1);
+  await page.click('#btn-nook'); await page.click('#nk-mail'); await expect(page.locator('.postcard.reply')).toHaveCount(1); await expect(page.locator('.postcard.reply')).toContainText('P.S.');
+  expect((await store(page)).letters.total).toBe(1);
+  await page.click('#ml-back'); await page.click('#nk-back'); await page.click('#btn-settings'); await page.click('#set-bigtext');
+  expect(await page.evaluate(() => document.body.classList.contains('bigtext'))).toBe(true); await expect(page.locator('#set-breaks b')).toHaveText('On');
+});

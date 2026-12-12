@@ -1,7 +1,7 @@
 # Neon Paws
 
 <!-- versioning:start -->
-**Versione:** `1.7.0`<br>
+**Versione:** `1.8.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-12
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`1.7.0`
+`1.8.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -78,6 +78,10 @@ cd games/neon-paws/blender && ./build_all.sh   # rigenera i GLB (richiede: pip i
 Idea, codice, modelli e suoni procedurali: progetto del portfolio. Three.js (MIT) è incluso in `games/_vendor`.
 
 Dopo le notti si sblocca anche **Mattine tranquille** (1.6.0): la Panetteria dell'Alba, la Biblioteca delle Lanterne e il Canale dei Lumini, con nove lavoretti e un'alba finale.
+
+## Ancora più cozy, di nuovo (1.8.0)
+- **Barattolo dei biscotti** (un destino al giorno dai classici), **indovinelli di Dot** (dodici vecchie storie) e **giardino sul davanzale** che cresce in tempo reale.
+- **Radio accogliente** con quattro stazioni generate, **lettere ai Tinker** con risposta, **testo più grande** e un **promemoria di riposo** gentile.
 
 ## Ancora più cozy (1.7.0)
 - **Quaderno del naturalista**, **frigo delle poesie**, **cartoline dai Tinker**, **stagioni vere**, **ora della favola** e **telescopio** con sei costellazioni.
