@@ -13,6 +13,7 @@ import { initTheatre } from './theatreui.js';
 import { initConcert } from './concertui.js';
 import { initMystery } from './mysteryui.js';
 import { initVisit, initShare } from './visitui.js';
+import { initDiary } from './diaryui.js';
 import { initMemory, WORDS_AT as MEM_WORDS } from './memoryui.js';
 import { initCats } from './catalogui.js';
 import { initTea } from './teaui.js';
@@ -25,6 +26,9 @@ import { cleanSolved } from './riddles.js';
 import { totalPicked } from './sill.js';
 import { foundCount as teaFound } from './tea.js';
 import { cleanMemory } from './memory.js';
+import { foundCount as catsCount } from './catalog.js';
+import { cleanTea } from './tea.js';
+import { heartsOf } from './purr.js';
 import { initLetters } from './letterui.js';
 import { cleanLetters } from './letters.js';
 import { createBreaks } from './breaks.js';
@@ -69,7 +73,7 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), bigtext: false, breaks: true, captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, case: { solved: false, tries: 0 }, memory: null, catsSeen: false, tea: null, theme: 'peach', letters: null, radio: null, sill: null, riddles: [], jar: { day: '', got: [] }, nook: [], games: {}, stars: 0 };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), bigtext: false, breaks: true, captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, case: { solved: false, tries: 0 }, diary: null, memory: null, catsSeen: false, tea: null, theme: 'peach', letters: null, radio: null, sill: null, riddles: [], jar: { day: '', got: [] }, nook: [], games: {}, stars: 0 };
 const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto'; if (!SEASON_SETTINGS.includes(settings.season)) settings.season = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
@@ -128,6 +132,8 @@ function listenKey(a) {
 }
 /** The story snapshot plus the things kept on this device (the sky, the music room, the case), for rules that read both. */
 function extrasSnap() { return { ...(running ? story.snapshot() : save.data), sky: settings.sky || [], concert: settings.concert || 0, case: settings.case, cookies: foundCount(settings.jar), letters: cleanLetters(settings.letters).total, tea: teaFound(settings.tea), riddleList: cleanSolved(settings.riddles), catsSeen: !!settings.catsSeen, memoryWins: cleanMemory(settings.memory).wins, riddles: cleanSolved(settings.riddles).length, picks: totalPicked(settings.sill) }; }
+/** The running counters Pip's diary compares from day to day. */
+function diaryCounters() { const s = extrasSnap(); return { sips: cleanTea(settings.tea).sips, games: s.memoryWins, cookies: s.cookies, riddles: s.riddles, picks: s.picks, letters: s.letters, cats: catsCount(s), dreams: [...(s.dreams || [])].length, hearts: Object.values(s.friends || {}).reduce((a, v) => a + (heartsOf(v) || 0), 0) }; }
 function paintSky() { $('tod').textContent = t('tod.' + settings.tod); $('wx').textContent = t('wx.' + settings.wx); const sn = resolveSeason(settings.season); $('season').textContent = settings.season === 'auto' ? `${t('season.auto')} \u00b7 ${t('season.' + sn)}` : t('season.' + settings.season); }
 function paintQuality() { $('qual').textContent = settings.quality === 'auto' ? 'Auto' : t('set.' + settings.quality); }
 function paintMenu() {
@@ -143,7 +149,7 @@ function paintMenu() {
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
 addEventListener('keydown', () => { usingKeys = true; }, true); addEventListener('pointerdown', () => { usingKeys = false; }, true);
 function show(id) {
-  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'case', 'visit', 'memory', 'cats', 'tea', 'letter', 'radio', 'sill', 'jar', 'riddle', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'case', 'visit', 'diary', 'memory', 'cats', 'tea', 'letter', 'radio', 'sill', 'jar', 'riddle', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
   if (id === 'title' && mailbox) paintMenu();       // the mail marker follows what you have read
   const el = id && $(id); if (el && usingKeys) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
@@ -170,7 +176,7 @@ async function boot() {
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
   book = createBook({ $, t, sound, reduce: () => settings.reduce, colours: () => deriveColors(normalizeLook(settings.look).coat) });
-  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), onScope: () => skyScope.open(), onTheatre: () => theatre.open(), onConcert: () => concertRoom.open(), onCase: () => mystery.open(), onMemory: () => memoryRoom.open(), onCats: () => catsRoom.open(), onTea: () => teaRoom.open(), onRadio: () => radioRoom.open(), onSill: () => sillRoom.open(), onRiddle: () => riddles.open(), onJar: () => jar.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
+  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), onScope: () => skyScope.open(), onTheatre: () => theatre.open(), onConcert: () => concertRoom.open(), onCase: () => mystery.open(), onDiary: () => diaryRoom.open(), onMemory: () => memoryRoom.open(), onCats: () => catsRoom.open(), onTea: () => teaRoom.open(), onRadio: () => radioRoom.open(), onSill: () => sillRoom.open(), onRiddle: () => riddles.open(), onJar: () => jar.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
   mailbox = initMailbox({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open(), onWrite: () => letterDesk.open(), onWords: () => note(t('letter.words'), 4200) });
   const letterDesk = initLetters({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => mailbox.open() });
   concertRoom = initConcert({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open(), onConcert: (fresh) => { if (fresh) note(t('concert.words'), 3600); } });
@@ -183,6 +189,7 @@ async function boot() {
   const teaRoom = initTea({ $, settings, persist: saveSettings, show, sound, reduce: () => settings.reduce, onBack: () => nook.open(), onSip: (n) => { if (n === 6) note(t('tea.words'), 4200); } });
   const catsRoom = initCats({ $, show, sound, snapshot: extrasSnap, onBack: () => nook.open(), onSeen: () => { if (!settings.catsSeen) { settings.catsSeen = true; saveSettings(); note(t('cats.words'), 4200); } } });
   const memoryRoom = initMemory({ $, settings, persist: saveSettings, show, sound, reduce: () => settings.reduce, onBack: () => nook.open(), onWin: (n) => { if (n === MEM_WORDS) note(t('memory.words'), 4200); } });
+  const diaryRoom = initDiary({ $, settings, persist: saveSettings, show, sound, counters: diaryCounters, onBack: () => nook.open() });
   mystery = initMystery({ $, settings, persist: saveSettings, show, sound, snapshot: extrasSnap, onBack: () => nook.open(), onSolved: () => note(t('case.words'), 4200) });
   theatre = initTheatre({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), book: () => book, onBack: () => nook.open(), onEnding: () => { sound.success(); } });
   skyScope = initSky({ $, settings, persist: saveSettings, show, sound, reduce: () => settings.reduce, onBack: () => nook.open() });
