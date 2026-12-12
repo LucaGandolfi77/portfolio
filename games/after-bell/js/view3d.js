@@ -140,7 +140,7 @@ export function createView(canvas) {
   }
   const coneGeo = (() => { const g = new THREE.BufferGeometry(), pts = [0, 0, 0], idx = [], n = 14, fov = Math.PI * 0.62, r = 8; for (let i = 0; i <= n; i++) { const a = -fov / 2 + fov * i / n; pts.push(Math.sin(a) * r, 0, Math.cos(a) * r); if (i) idx.push(0, i, i + 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); return g; })();
   V.removeMob = (id) => { const a = mobActors.get(id); if (a) { ex.remove(a.root); ex.remove(a.cone); mobActors.delete(id); } };
-  function snapCamera(E) { cam.position.set(E.px, 11.5, E.pz + 8.5); cam.lookAt(E.px, 0.5, E.pz); }
+  function snapCamera(E) { cam.position.set(E.px, 12.5, E.pz + 9.5); cam.lookAt(E.px, 0.5, E.pz); }
   /** per-frame: sync actors with the exploration state and the camera */
   V.syncExplore = (E, dt) => {
     if (!player) return;
@@ -155,8 +155,8 @@ export function createView(canvas) {
       a.spr.visible = m.alert > 0.15 || m.state === 'chase'; if (a.spr.visible) { a.spr.material.map = m.state === 'chase' ? TEX['!'] : TEX['?']; a.spr.scale.setScalar(0.5 + (m.state === 'chase' ? 0.6 : m.alert * 0.5) + Math.sin(V.t * 12) * 0.03); }
     }
     const tx = E.px, tz = E.pz, k = Math.min(1, dt * 5);
-    cam.position.x += (tx - cam.position.x) * k; cam.position.z += (tz + 8.5 - cam.position.z) * k; cam.position.y = 11.5;
-    cam.lookAt(cam.position.x, 0.4, cam.position.z - 8.5);
+    cam.position.x += (tx - cam.position.x) * k; cam.position.z += (tz + 9.5 - cam.position.z) * k; cam.position.y = 12.5;
+    cam.lookAt(cam.position.x, 0.4, cam.position.z - 9.5);
   };
 
   /* ----- battle stage ----- */
@@ -169,15 +169,15 @@ export function createView(canvas) {
     for (let i = 0; i < 9; i++) { const pil = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5 + (i % 3), 0.8), new THREE.MeshToonMaterial({ color: p.wall, gradientMap: grad })); const a = -0.9 + i * 0.225; pil.position.set(Math.sin(a * 2.2) * 10, 2.4, -9 - Math.cos(a) * 2); stageGroup.add(pil); }
     const sx = (n, i, gap) => (i - (n - 1) / 2) * gap;
     const mk = async (c, x, z, ry, enemy) => { const a = await makeActor(enemy ? modelUrl('e_' + c.model) : modelUrl(charModel(c.id)), { enemy, color: enemy ? '#e0553a' : '#f7b500', scale: c.tier === 'boss' ? 1.9 : c.tier === 'elite' ? 1.35 : 1 }); a.root.position.set(x, 0, z); a.root.rotation.y = ry; a.home = a.root.position.clone(); a.homeRy = ry; stageGroup.add(a.root); actors.set(c.id, a); };
-    await Promise.all([...allies.map((c, i) => mk(c, sx(allies.length, i, 1.9) + (i % 2 ? 0.4 : -0.4), 2.6 + (i % 2) * 0.5, Math.PI, false)), ...foes.map((c, i) => mk(c, sx(foes.length, i, c.tier === 'boss' ? 3 : 2.4), -2.2 - (i % 2) * 0.7, 0, true))]);
-    bcam.position.set(0, 3.6, 8.6); bcam.lookAt(0, 1.1, 0);
+    await Promise.all([...allies.map((c, i) => mk(c, sx(allies.length, i, 1.9) + (i % 2 ? 0.4 : -0.4), 2.9 + (i % 2) * 0.5, Math.PI, false)), ...foes.map((c, i) => mk(c, sx(foes.length, i, c.tier === 'boss' ? 3 : 2.4), -2.6 - (i % 2) * 0.7, 0, true))]);
+    bcam.position.set(0, 5.2, 10.6); bcam.lookAt(0, 0.6, -0.8);
   };
   V.actor = (id) => actors.get(id);
   V.screenOf = (id, dy = 1.4) => { const a = actors.get(id); if (!a) return { x: innerWidth / 2, y: innerHeight / 2 }; const v = new THREE.Vector3(a.root.position.x, dy * (a.root.scale.y), a.root.position.z).project(bcam); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; };
   V.tween = (ms, fn) => new Promise((res) => { const t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(step); else res(); }; step(); });
-  V.camKick = (amt = 0.35) => V.tween(260, (k) => { bcam.position.z = 8.6 - Math.sin(k * Math.PI) * amt * 4; bcam.position.x = Math.sin(k * 30) * amt * (1 - k); });
+  V.camKick = (amt = 0.35) => V.tween(260, (k) => { bcam.position.z = 10.6 - Math.sin(k * Math.PI) * amt * 4; bcam.position.x = Math.sin(k * 30) * amt * (1 - k); });
   V.camLook = (x, z, ms = 500) => { const from = bcam.position.clone(); return V.tween(ms, (k) => { const e = k * k * (3 - 2 * k); bcam.position.set(from.x + (x - from.x) * e, 3.6, from.z + (z - from.z) * e); bcam.lookAt(x * 0.3, 1.1, -1); }); };
-  V.camHome = () => V.tween(450, (k) => { const e = k * k * (3 - 2 * k); bcam.position.lerp(new THREE.Vector3(0, 3.6, 8.6), e); bcam.lookAt(0, 1.1, 0); });
+  V.camHome = () => V.tween(450, (k) => { const e = k * k * (3 - 2 * k); bcam.position.lerp(new THREE.Vector3(0, 5.2, 10.6), e); bcam.lookAt(0, 0.6, -0.8); });
   V.lunge = async (a, b, ms = 380) => { const A = actors.get(a), Bt = actors.get(b); if (!A || !Bt) return; const from = A.root.position.clone(), to = Bt.root.position.clone().sub(from).setLength(Math.max(0, from.distanceTo(Bt.root.position) - 1.4)).add(from); A.root.rotation.y = Math.atan2(Bt.root.position.x - from.x, Bt.root.position.z - from.z); await V.tween(ms, (k) => { const e = k < 0.5 ? k * 2 : 2 - k * 2; A.root.position.lerpVectors(from, to, e * e); A.arm(-2.2 * Math.sin(k * Math.PI)); }); A.arm(0); A.root.position.copy(from); A.root.rotation.y = A.homeRy; };
   V.cast = async (a, ms = 450) => { const A = actors.get(a); if (!A) return; await V.tween(ms, (k) => { A.root.position.y = Math.sin(k * Math.PI) * 0.5; A.arm(-2.6 * Math.sin(k * Math.PI)); A.root.scale.setScalar((A.root.scale.x) ); }); A.arm(0); A.root.position.y = 0; };
   V.hit = async (id, color = '#ffffff', ms = 320) => { const A = actors.get(id); if (!A) return; A.flash(color, 0.3); const x0 = A.root.position.x; await V.tween(ms, (k) => { A.root.position.x = x0 + Math.sin(k * 40) * 0.18 * (1 - k); }); A.root.position.x = x0; };

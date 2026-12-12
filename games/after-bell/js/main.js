@@ -10,6 +10,15 @@ import { CAST, LINKS, LINK_SCENES, PERK_TEXT } from './data/cast.js';
 import { ITEMS, SHOPS } from './data/items.js';
 import { CLUBS } from './data/activities.js';
 import { registerSW } from '../../_kit/pwa.js';
+import './strings-rpg.js';
+import * as P from './party.js';
+import * as DG from './dungeon.js';
+import { DUNGEONS } from './data/dungeons.js';
+import { SPECIES } from './data/echoes.js';
+import { makeRng } from './rng.js';
+import { createView } from './view3d.js';
+import { runFloor } from './explore.js';
+import { runBattle } from './battle.js';
 
 const { h, $ } = UI;
 let S = null, settings = SAVE.loadSettings();
@@ -67,6 +76,7 @@ async function run() {
     if (runId !== window.__runs) return;      // a newer run() took over (e.g. after loading a save)
     if (S.phase === 'start') { await dayStart(); continue; }
     if (S.over) break;
+    P.ensureParty(S);
     const b = SIM.pendingBeat(S);
     if (b) { await playBeat(b); continue; }
     SAVE.write(0, S);
@@ -192,22 +202,72 @@ async function shop(kind) {
     open();
   });
 }
+let VIEW = null;
+const view = () => VIEW || (VIEW = createView($('#gl')));
+const CHEST = [[], ['oranges', 'sportdrink', 'oranges', 'sticker'], ['sub', 'cocoa', 'bandaid', 'sportdrink', 'pie'], ['firstaid', 'mixtape', 'bracelet', 'sub', 'cocoa']];
 async function goDungeon(id, forced = false) {
-  // Phase 1 replaces this with the 3D Afterhours.
-  await UI.dialog([['scrap', `(${t('dg.' + id)}: the 3D Afterhours is not built yet in this build.)`]], { s: S });
-  if (id === 'gym') { S.flags.gym_f1 = true; S.flags.gym_f2 = true; }
+  const d = DUNGEONS[id], V = view(); P.ensureParty(S);
+  const D = (S.dungeon.prog = S.dungeon.prog || {}); D[id] = D[id] || {};
+  let floor = Math.max(1, Math.min(S.dungeon.floors[id] || 1, d.floors)), result = null;
+  AUDIO.sfx('door');
+  await UI.screen(h('section', { class: 'screen clear' }), { instant: false });
+  for (;;) {
+    S.flags[`${id}_f${Math.min(floor, 2)}`] = true;
+    S.dungeon.floors[id] = floor; S.dungeon.deepest[id] = Math.max(S.dungeon.deepest[id] || 0, floor);
+    const F = DG.genFloor(id, floor, S.seed), E = DG.createExplore(F, D[id][floor] || {}, makeRng(S.seed + floor * 17 + (S.day || 0)));
+    window.__E = E; await V.loadFloor(F, E);
+    const ctx = {
+      save: () => { D[id][floor] = DG.progOf(E); },
+      pause: (F2) => new Promise((res) => UI.sheet(t('fl.pause'), [{ label: t('fl.resume'), run: () => res(null) }, { label: t('fl.status'), run: async () => { await partyStatus(); res(null); } }], () => res(null))),
+      fight: async (mob, adv) => {
+        const rng = makeRng((Date.now() & 0xffffff) + mob.id);
+        const r = await runBattle({ S, V, rng, group: mob.e.group, advantage: adv, dg: id });
+        showEvents(r.events); return r.result;
+      },
+      chest: async (tier, idx) => {
+        ctx.save(); const rng = makeRng(S.seed + idx * 5 + floor), out = [], pool = CHEST[tier] || CHEST[1];
+        const it = pool[rng.int(0, pool.length - 1)]; SIM.addItem(S, it, 1, out); const cash = 6 + tier * 8 + d.lvl; SIM.addMoney(S, cash, out); showEvents(out);
+        await wait(700);
+      },
+      safe: () => new Promise((res) => UI.sheet(t('fl.safe'), [
+        { label: t('fl.heal'), run: () => { P.healAll(S); UI.toast(t('fl.rested'), 'good'); AUDIO.sfx('heal'); ctx.save(); res(null); } },
+        { label: t('menu.save'), run: () => { ctx.save(); SAVE.write(0, S); UI.toast(t('menu.saved'), 'good'); res(null); } },
+        { label: t('fl.status'), run: async () => { await partyStatus(); res(null); } },
+        { label: t('fl.leave'), alt: true, run: () => { ctx.save(); res('leave'); } },
+      ], () => res(null))),
+      stairs: () => new Promise((res) => UI.sheet(t('fl.stairs'), [{ label: t('fl.yes'), run: () => res(true) }], () => res(false))),
+      boss: () => new Promise((res) => UI.sheet(t('fl.boss'), [{ label: t('fl.yes'), alt: true, run: async () => {
+        const sp = SPECIES[d.boss], rng = makeRng((Date.now() & 0xffffff) + 9);
+        const r = await runBattle({ S, V, rng, group: [{ sp: d.boss, lv: sp.lv }], advantage: 'none', boss: true, dg: id });
+        showEvents(r.events);
+        if (r.result === 'win') { S.flags[d.bossFlag] = true; S.dungeon.cleared[id] = true; }
+        res(r.result === 'win' ? 'win' : r.result === 'lose' ? 'lose' : null);
+      } }], () => res(null))),
+    };
+    result = await runFloor({ V, F, E, ctx }); ctx.save();
+    if (result.t === 'stairs') { floor++; AUDIO.sfx('door'); continue; }
+    break;
+  }
+  V.setLoop(null); V.stop();
+  if (result.t === 'lose') { S.over = { reason: 'wipe' }; return; }
+  await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }), { instant: true });
+  if (result.t === 'cleared') UI.toast(t('fl.cleared'), 'gold');
+  P.healAll(S);
   if (!forced) endSlot();
+}
+async function partyStatus() {
+  await new Promise((res) => { const rows = S.active.map((i) => { const c = P.currentHP(S, i); return { label: `${i === 'you' ? S.name : CAST[i].short}  Lv${S.chars[i].lv}`, detail: `HP ${c.hp}/${c.st.hpMax}  ·  SP ${c.sp}/${c.st.spMax}`, run: () => {} }; }); UI.sheet(t('fl.status'), rows, res); });
 }
 
 async function gameOver() {
-  const end = S.over.reason === 'end';
-  await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, end ? '★' : '🔔'), h('h2', null, end ? t('over.end') : t('over.deadline')), h('p', null, end ? t('campaign_end') : t('over.deadline_t'))),
+  const end = S.over.reason === 'end', wipe = S.over.reason === 'wipe';
+  await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, end ? '★' : wipe ? '💥' : '🔔'), h('h2', null, end ? t('over.end') : wipe ? t('over.wipe') : t('over.deadline')), h('p', null, end ? t('campaign_end') : wipe ? t('over.wipe_t') : t('over.deadline_t'))),
     h('div', { class: 'stack' }, SAVE.read(0) && !end ? h('button', { class: 'btn', onclick: () => { S = SAVE.read(0); S.settings = settings; S.over = null; run(); } }, t('over.retry')) : null, h('button', { class: 'btn alt', onclick: () => { S = null; title(); } }, t('over.title_screen'))))));
   AUDIO.sfx(end ? 'levelup' : 'bad');
 }
 
 /* ---------- boot ---------- */
-window.AfterBell = { get state() { return S; }, SIM, CAL };
+window.AfterBell = { get state() { return S; }, SIM, CAL, goDungeon: (...a) => goDungeon(...a), view: () => VIEW };
 if (!/[?&]nosw\b/.test(location.search)) registerSW('./sw.js');   // ?nosw: development, no offline cache
 if (settings.lang) i18n.setLang(settings.lang);
 i18n.onChange(() => { /* screens re-render on next navigation */ });
