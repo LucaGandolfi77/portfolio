@@ -348,3 +348,14 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 .postcard.new{border-color:#ff5d8f}.postcard.new h3::after{content:" \2022";color:#ff5d8f}
 .stamp{position:absolute;right:10px;top:12px;width:34px;height:40px;border:2px dashed #e9a6bb;border-radius:3px;display:grid;place-items:center;color:#ff7aa0;font-size:16px;background:#fff0f4;transform:rotate(4deg)}
 #btn-nook.has-mail::after{content:" \2709";color:#ff5d8f}
+
+#bt-stage{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6vh 8vw;text-align:center;color:#efe4ff;background:radial-gradient(120% 90% at 50% 20%,#2a2142 0%,#120e1f 70%);font-family:Georgia,'Times New Roman',serif;cursor:pointer}
+#bt-stage.hidden{display:none}
+#bt-dim{position:absolute;inset:0;background:#000;opacity:.1;pointer-events:none;transition:opacity 2s linear}
+#bt-title{position:relative;margin:0;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#b9a8ff}
+#bt-text{position:relative;margin:0;max-width:34em;font-size:clamp(18px,3.6vw,28px);line-height:1.55;min-height:6em;opacity:0}
+#bt-text.in{animation:btin 2.4s ease forwards}#bt-text.in.now{animation:none;opacity:1}@keyframes btin{to{opacity:1}}
+#bt-credit{position:relative;margin:0;font-size:13px;color:#c9b8ee;font-style:italic;min-height:1.4em}
+#bt-left,#bt-tap{position:relative;margin:0;font-size:12px;color:#8f84ad;font-family:system-ui,sans-serif}
+#bt-end{position:relative;margin:0;font-size:clamp(22px,4vw,34px);color:#ffe9b8}#bt-end.hidden{display:none}
+@media (prefers-reduced-motion:reduce){#bt-text.in{animation:none;opacity:1}#bt-dim{transition:none}}

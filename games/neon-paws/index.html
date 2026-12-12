@@ -59,6 +59,7 @@
     <button id="btn-morning" class="btn hidden" data-i18n="morning">Quiet mornings</button>
     <button id="btn-nook" class="btn" data-i18n="menu.nook">My nook</button>
     <button id="btn-notebook" class="btn" data-i18n="menu.notebook">Naturalist's notebook</button>
+    <button id="btn-bedtime" class="btn" data-i18n="menu.bedtime">Bedtime story</button>
     <button id="btn-closet" class="btn" data-i18n="closet">My cat</button>
     <button id="btn-settings" class="btn" data-i18n="settings">Settings</button>
     <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>
@@ -107,6 +108,17 @@
   <h3 data-i18n="nook.games">Little games</h3><div id="nk-games" class="pair games"></div>
   <button id="nk-back" class="btn primary" data-i18n="nook.back">Back</button>
 </div></section>
+<section id="bedtime" class="screen hidden"><div class="card wide nook">
+  <h2 data-i18n="bed.title">Bedtime story</h2><p class="muted" data-i18n="bed.help"></p>
+  <button id="bd-story-b" class="row"><span data-i18n="bed.story">Story</span><b id="bd-story"></b></button>
+  <button id="bd-min-b" class="row"><span data-i18n="bed.length">Length</span><b id="bd-min"></b></button>
+  <button id="bd-rain" class="row" aria-pressed="true"><span data-i18n="bed.rain">Soft rain</span><b></b></button>
+  <button id="bd-start" class="btn primary" data-i18n="bed.start">Start</button>
+  <button id="bd-back" class="btn" data-i18n="nook.back">Back</button>
+</div></section>
+<div id="bt-stage" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bt-title"><div id="bt-dim"></div>
+  <p id="bt-title"></p><p id="bt-text" aria-live="polite"></p><p id="bt-credit"></p><p id="bt-left"></p><p id="bt-end" class="hidden" data-i18n="bed.good">Goodnight. Sleep well.</p><p id="bt-tap" data-i18n="bed.tap"></p>
+</div>
 <section id="mail" class="screen hidden"><div class="card wide nook">
   <h2 data-i18n="mail.title">Mailbox</h2><p class="muted" data-i18n="mail.help"></p>
   <div id="ml-list" class="ml-list"></div>
