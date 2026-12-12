@@ -397,3 +397,7 @@ body.bigtext .card,body.bigtext #bubble,body.bigtext #toast,body.bigtext #hint,b
 .ct-cat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:2px solid transparent;border-radius:12px;background:transparent;cursor:pointer;font:inherit;color:#5a3a52}
 .ct-cat svg{width:100%;max-width:62px;height:auto}.ct-cat small{font-size:10px;font-weight:700;line-height:1.1;text-align:center}.ct-cat.locked{opacity:.7}.ct-cat.sel,.ct-cat:focus-visible{border-color:#ff8fb0;background:#fff6f0;outline:none}
 @media (max-width:420px){.ct-grid{grid-template-columns:repeat(4,1fr)}}
+
+.mm-grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:8px;margin:8px auto;max-width:340px}
+.mm-card{aspect-ratio:1;padding:6px;border:2px solid #f2c9d6;border-radius:14px;background:#fffaf5;cursor:pointer;box-shadow:0 3px 0 #f2c9d6}.mm-card svg{width:100%;height:100%;display:block}
+.mm-card.open{background:#fff;border-color:#ffb0c8}.mm-card.got{opacity:.65;box-shadow:none}.mm-card:focus-visible{outline:3px solid #ff5d8f;outline-offset:2px}

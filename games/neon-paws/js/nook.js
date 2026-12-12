@@ -11,7 +11,7 @@ import { resolveSeason } from './season.js';
 
 export const GAMES = ['fireflies', 'fishing', 'piano', 'yarn'];
 
-export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge, onMail, mailCount, onScope, onTheatre, onConcert, onCase, onJar, onRiddle, onSill, onRadio, onTea, onCats }) {
+export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge, onMail, mailCount, onScope, onTheatre, onConcert, onCase, onJar, onRiddle, onSill, onRadio, onTea, onCats, onMemory }) {
   const extra = () => ({ games: settings.games || {}, picks: totalPicked(settings.sill) });
   function paint() {
     const snap = snapshot() || {}, own = furnitureOwned(snap, extra()), placed = cleanNook(settings.nook, snap, extra()), vis = visitors(snap);
@@ -49,6 +49,7 @@ export function initNook({ $, settings, persist, show, sound, snapshot, colours,
   $('nk-radio').addEventListener('click', () => { sound.ui(); onRadio(); });
   $('nk-tea').addEventListener('click', () => { sound.ui(); onTea(); });
   $('nk-cats').addEventListener('click', () => { sound.ui(); onCats(); });
+  $('nk-memory').addEventListener('click', () => { sound.ui(); onMemory(); });
   $('nk-case').addEventListener('click', () => { sound.ui(); onCase(); });
   $('nk-concert').addEventListener('click', () => { sound.ui(); onConcert(); });
   $('nk-theatre').addEventListener('click', () => { sound.ui(); onTheatre(); });
