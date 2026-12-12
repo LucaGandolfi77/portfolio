@@ -104,6 +104,7 @@
   <p id="nk-hint" class="muted" data-i18n="nook.locked"></p>
   <div id="nk-tray" class="tray"></div>
   <div class="fridge-note"><h3 data-i18n="nook.fridge">Poetry fridge</h3><p id="nk-poem" class="poem muted"></p><button id="nk-fridge" class="chip" data-i18n="nook.fridge.open">Open the fridge</button></div>
+  <div class="fridge-note"><h3 data-i18n="sky.title">Telescope</h3><p class="muted" data-i18n="sky.intro"></p><button id="nk-scope" class="chip" data-i18n="sky.open">Look through the telescope</button></div>
   <div class="fridge-note"><h3 data-i18n="mail.title">Mailbox</h3><p id="nk-mail-n" class="muted"></p><button id="nk-mail" class="chip" data-i18n="mail.open">Open the mailbox</button></div>
   <h3 data-i18n="nook.games">Little games</h3><div id="nk-games" class="pair games"></div>
   <button id="nk-back" class="btn primary" data-i18n="nook.back">Back</button>
@@ -119,6 +120,13 @@
 <div id="bt-stage" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bt-title"><div id="bt-dim"></div>
   <p id="bt-title"></p><p id="bt-text" aria-live="polite"></p><p id="bt-credit"></p><p id="bt-left"></p><p id="bt-end" class="hidden" data-i18n="bed.good">Goodnight. Sleep well.</p><p id="bt-tap" data-i18n="bed.tap"></p>
 </div>
+<section id="sky" class="screen hidden"><div class="card wide nook">
+  <h2 data-i18n="sky.title">Telescope</h2><p id="sk-help" class="muted"></p>
+  <canvas id="sk-canvas" width="640" height="400" role="img" data-i18n-aria="sky.canvas" aria-label="Night sky"></canvas>
+  <div id="sk-list" class="tray"></div><p id="sk-count" class="muted"></p>
+  <div id="sk-card" class="fridge-note hidden"><h3 id="sk-name"></h3><p id="sk-myth" class="muted"></p><p id="sk-new" class="note" role="status"></p></div>
+  <button id="sk-back" class="btn primary" data-i18n="nook.back">Back</button>
+</div></section>
 <section id="mail" class="screen hidden"><div class="card wide nook">
   <h2 data-i18n="mail.title">Mailbox</h2><p class="muted" data-i18n="mail.help"></p>
   <div id="ml-list" class="ml-list"></div>

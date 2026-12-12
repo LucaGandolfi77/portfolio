@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORDS, BREAK, MAX_WORDS, MAX_BREAKS, wordsOwned, cleanPoem, addWord, removeAt, poemText, scatter, wordOf } from '../js/poetry.js';
 import { DREAMS } from '../js/dreams.js';
+import { SKY_IDS } from '../js/sky.js';
 import { COLLARS } from '../js/collars.js';
 import { STRINGS } from '../js/strings.js';
 
 test('every word has both languages, unique ids, and every unlock is a real dream or collar', () => {
   assert.equal(new Set(WORDS.map((x) => x.id)).size, WORDS.length); assert.ok(WORDS.length >= 50);
   const dreams = new Set(DREAMS.map((d) => d.id));
-  for (const x of WORDS) { assert.ok(x.en && x.it, x.id); if (x.need) assert.ok(x.need.startsWith('collar:') ? COLLARS[x.need.slice(7)] : dreams.has(x.need), x.id + ' needs ' + x.need); }
+  for (const x of WORDS) { assert.ok(x.en && x.it, x.id); if (x.need) assert.ok(x.need.startsWith('collar:') ? COLLARS[x.need.slice(7)] : x.need.startsWith('star:') ? SKY_IDS.includes(x.need.slice(5)) : dreams.has(x.need), x.id + ' needs ' + x.need); }
   for (const k of ['nook.fridge', 'nook.fridge.open', 'fridge.help', 'fridge.empty', 'fridge.take', 'fridge.paw', 'fridge.break', 'fridge.clear', 'fridge.copy', 'fridge.copied']) for (const l of ['en', 'it']) assert.ok(STRINGS[l][k], `${l} ${k}`);
 });
 test('words unlock with dreams and with collars', () => {
