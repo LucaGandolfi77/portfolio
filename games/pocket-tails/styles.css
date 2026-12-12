@@ -36,7 +36,7 @@ button:focus-visible { outline: 3px solid #5a8dff; outline-offset: 2px; }
 .need.low i b { background: #ff9a8a; }
 .need.mid i b { background: #ffd166; }
 #weather { position: absolute; top: calc(var(--sat) + 62px); right: calc(var(--sar) + 10px); }
-.hint { position: absolute; left: 12px; right: 12px; bottom: calc(var(--sab) + 106px); margin: 0; text-align: center; font-weight: 800; font-size: 15px; color: var(--ink); text-shadow: 0 1px 0 #fff, 0 0 8px #fff; pointer-events: none !important; }
+.hint { position: absolute; left: 12px; right: 12px; bottom: calc(var(--sab) + 136px); margin: 0; text-align: center; font-weight: 800; font-size: 15px; color: var(--ink); text-shadow: 0 1px 0 #fff, 0 0 8px #fff; pointer-events: none !important; }
 .toast { position: absolute; left: 50%; top: 24%; transform: translate(-50%, 0); opacity: 0; transition: opacity .25s, transform .25s; background: var(--card); padding: 8px 16px; border-radius: 999px; font-weight: 900; box-shadow: var(--shadow); white-space: nowrap; pointer-events: none !important; }
 .toast.on { opacity: 1; transform: translate(-50%, -8px); }
 #side { position: absolute; right: calc(var(--sar) + 10px); top: calc(var(--sat) + 104px); display: flex; flex-direction: column; gap: 8px; }

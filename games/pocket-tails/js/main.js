@@ -149,8 +149,8 @@ function tool(id) {
   if (id === 'walk') return startMini('walk');
   endTrain();
   G.tool = id; renderTray();
-  setHint({ pet: 'hint.pet', brush: 'hint.brush', bath: p.foam > 0.95 ? 'hint.rinse' : 'hint.lather', train: 'hint.train' }[id]);
-  if (id === 'train') { G.treatFor = null; openTricks(); }
+  setHint({ pet: 'hint.pet', brush: 'hint.brush', bath: G.rinsing ? 'hint.rinse' : 'hint.lather', train: 'hint.train' }[id]);
+  if (id === 'train') G.treatFor = null;
 }
 function endTrain() { $('#trail') && ($('#trail').innerHTML = ''); const b = $('#treatbtn'); if (b) b.remove(); G.treatFor = null; }
 function toggleSleep() {
@@ -310,13 +310,14 @@ function strokeEffect(a, region, point) {
     const r = SIM.brush(p, 0.25); particles.emit(PT.spark, point.x, point.y + 0.04, point.z, (Math.random() - 0.5) * 0.4, 0.4, 0, 0xfff0a0, 0.16, 0.9, 0, 0.1, 0.2);
     AUDIO.sfx.brush(); bondUp(a, r.levelUp); a.excite = 0.5; changed();
   } else if (tl === 'bath') {
-    if (p.foam < 1) {
+    if (G.rinsing && p.foam <= 0) G.rinsing = false;
+    if (!G.rinsing && p.foam < 1) {
       const r = SIM.lather(p, 0.07); for (let i = 0; i < 2; i++) particles.emit(PT.foam, point.x + (Math.random() - 0.5) * 0.1, point.y + 0.05, point.z, (Math.random() - 0.5) * 0.2, 0.2, 0, 0xffffff, 0.18, 1.6, 0, 0.3, 0.2);
-      AUDIO.sfx.bubble(); if (r.full) { setHint('hint.rinse'); toast('🫧'); }
+      AUDIO.sfx.bubble(); if (r.full) { G.rinsing = true; setHint('hint.rinse'); toast('🫧'); }
     } else {
       const r = SIM.rinse(p, 0.09); for (let i = 0; i < 3; i++) particles.emit(PT.drop, point.x + (Math.random() - 0.5) * 0.15, point.y + 0.25, point.z, 0, -0.2, 0, 0x8cc4ff, 0.13, 0.8, -1.5, 0, 0);
       AUDIO.sfx.splash();
-      if (r.done) { toast(t('toast.clean')); setHint('hint.lather'); a.perform('shake', null, 0); emitAt(PT.bubble, headPoint(a, new V3()), 12, 0xcfeaff, 0.2, 1.4, 1.8); AUDIO.sfx.good(); bondUp(a, r.levelUp); }
+      if (r.done) { G.rinsing = false; toast(t('toast.clean')); setHint('hint.lather'); a.perform('shake', null, 0); emitAt(PT.bubble, headPoint(a, new V3()), 12, 0xcfeaff, 0.2, 1.4, 1.8); AUDIO.sfx.good(); bondUp(a, r.levelUp); }
     }
     a.model.coatMat && (a.model.coatMat.userData.coat.uDirty.value = Math.max(0, 1 - p.clean / 100) * 0.9 * (1 - p.foam * 0.5));
     changed();
@@ -530,6 +531,7 @@ function adaptQuality(dt) {
 }
 document.addEventListener('visibilitychange', () => { if (!G.state) return; if (document.hidden) saveState(G.state); else { last = performance.now(); const w = SIM.welcomeBack(G.state, Date.now()); void w; if (G.state.pets.length) updateSky(); } });
 addEventListener('pagehide', () => G.state && saveState(G.state));
+G.screenOf = (a, h = 0.3) => { const v = new V3(a.x, h * (a.model.size || 1), a.z).project(camera), r = canvas.getBoundingClientRect(); return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height }; };   // test helper
 
 /* ============================================================================================ start */
 async function main() {
