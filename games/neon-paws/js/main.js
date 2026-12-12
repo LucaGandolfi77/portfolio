@@ -6,6 +6,7 @@ import { inFrame } from './naturalist.js';
 import { initNotebook } from './notebook.js';
 import { initFridge } from './fridge.js';
 import { initMailbox } from './mailbox.js';
+import { SEASON_SETTINGS, resolveSeason, seasonGrade, festive, LOOKS } from './season.js';
 import { compose, FRAME_IDS, STICKER_IDS, GLYPH, stickerAt, stamp } from './photo.js';
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
 import { createCutscene } from './cutscene.js';
@@ -45,8 +46,8 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, nook: [], games: {}, stars: 0 };
-const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto';
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, nook: [], games: {}, stars: 0 };
+const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto'; if (!SEASON_SETTINGS.includes(settings.season)) settings.season = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
 const save = createSave();
@@ -102,7 +103,7 @@ function listenKey(a) {
   };
   addEventListener('keydown', done, true);
 }
-function paintSky() { $('tod').textContent = t('tod.' + settings.tod); $('wx').textContent = t('wx.' + settings.wx); }
+function paintSky() { $('tod').textContent = t('tod.' + settings.tod); $('wx').textContent = t('wx.' + settings.wx); const sn = resolveSeason(settings.season); $('season').textContent = settings.season === 'auto' ? `${t('season.auto')} \u00b7 ${t('season.' + sn)}` : t('season.' + settings.season); }
 function paintQuality() { $('qual').textContent = settings.quality === 'auto' ? 'Auto' : t('set.' + settings.quality); }
 function paintMenu() {
   const has = save.has() || running;
@@ -168,6 +169,7 @@ async function boot() {
   const cycle = (list, v) => list[(list.indexOf(v) + 1) % list.length];
   $('set-tod').addEventListener('click', () => { settings.tod = cycle(TODS, settings.tod); saveSettings(); paintSky(); });
   $('set-wx').addEventListener('click', () => { settings.wx = cycle(WEATHERS, settings.wx); saveSettings(); paintSky(); });
+  $('set-season').addEventListener('click', () => { settings.season = cycle(SEASON_SETTINGS, settings.season); saveSettings(); paintSky(); });
   $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); curQ = pickQuality(); world?.setQuality(curQ); });
   const bind = (id, key) => { const el = $(id); el.value = settings[key]; el.addEventListener('input', () => { settings[key] = Number(el.value); saveSettings(); if (key === 'volume') sound.setVolume(settings.volume); if (key === 'music') sound.setMusicVolume(settings.music); }); };
   bind('set-sens', 'sens'); bind('set-volume', 'volume'); bind('set-music', 'music'); sound.setMusicVolume(settings.music);
@@ -195,7 +197,7 @@ async function start(mode) {
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { weather, get book() { return book; }, get cr() { return cr; }, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { weather, get pfx() { return pfx; }, get book() { return book; }, get cr() { return cr; }, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'new' ? {} : save.data);
@@ -661,6 +663,7 @@ function frame(now) {
   lastHit = hit;
   if (twT <= 0 && !busy) { twT = 0.35; const spots = [...L.pickups.filter((q) => !story.picked.has(q.id)), ...L.knocks.filter((q) => !story.knocked.has(q.id)), ...L.memories.filter((q) => !story.journal.found.includes(q.id)), ...L.interacts]; const near = spots.filter((q) => Math.hypot(q.x - cat.x, q.z - cat.z) < 6 && Math.abs(q.y - cat.y) < 3); if (near.length) { const q = near[Math.floor(Math.random() * near.length)]; P.twinkle(pfx.ps, q.x, q.y || 0, q.z, q.id && L.memories.includes(q) ? P.PALETTE.lilac : P.PALETTE.gold); } }
   P.ambient(pfx.ps, mood, cat.x, cat.y, cat.z, dt, curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1);
+  { const sn = resolveSeason(settings.season); if (sn && !INDOOR[story.chapter] && !fin) P.seasonal(pfx.ps, LOOKS[sn].kind, cat.x, cat.y, cat.z, dt, (curQ === 'low' ? 0.4 : curQ === 'medium' ? 0.75 : 1) * (weather.rain > 0.3 && sn === 'winter' ? 0.5 : 1), sn === 'winter' && festive()); }
   if (dlg) $('act-label').textContent = t('ctx.next');
   else if (hit) { const key = hit.kind === 'task' ? hit.kind + hit.id : hit.kind; $('act-label').textContent = hit.kind === 'task' ? t('task.' + hit.id + '.label') : t('ctx.' + hit.kind); if (key !== lastIco) { lastIco = key; $('act-ico').innerHTML = icon(hit.kind === 'task' ? hit.id : hit.kind === 'dream' ? 'nap' : hit.kind); } if (inp.act) doAct(hit); }
   trigCool -= dt;
@@ -703,7 +706,7 @@ function frame(now) {
       if (f.thunder) { thunderIn = 0.9 + Math.random() * 1.4; if (!settings.reduce) flashV = 1; }
       if (thunderIn > 0) { thunderIn -= dt; if (thunderIn <= 0) sound.thunder(); }
       flashV = Math.max(0, flashV - dt * 2.6);
-      world.setGrade(f.grade, Math.max(0, flashV - 0.35) * 0.45 + (flashV > 0.9 ? 0.2 : 0)); world.setRain(f.rain, dt, cat.x, cat.y, cat.z);
+      world.setGrade(seasonGrade(f.grade, resolveSeason(settings.season), ind), Math.max(0, flashV - 0.35) * 0.45 + (flashV > 0.9 ? 0.2 : 0)); world.setRain(f.rain, dt, cat.x, cat.y, cat.z);
       sound.rainLoop(f.heard > 0.03 ? f.heard : 0, ind === 'muffled'); sound.setSkyMood(f.grade.night, f.heard);
       const bow = $('rainbow'); bow.style.opacity = String(f.rainbow * 0.5); if (f.rainbow > 0.01) bow.style.transform = `translateX(calc(-50% + ${Math.round(Math.sin(world.cam.yaw) * 90)}px))`;
       const rainNow = f.heard > 0.2, bowNow = f.rainbow > 0.3;

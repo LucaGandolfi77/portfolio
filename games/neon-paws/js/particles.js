@@ -97,6 +97,20 @@ export function ambient(ps, mood, cx, cy, cz, dt, rate = 1) {
   }
 }
 
+/** What the season lets fall or drift outdoors: blossom petals, golden pollen, tumbling leaves, snow (with gold sparkles at the festive time). */
+export function seasonal(ps, kind, cx, cy, cz, dt, rate = 1, sparkle = false) {
+  const R = { blossom: 6, pollen: 4, leaf: 6, snow: 14 }[kind]; if (!R) return; ps._sea = (ps._sea || 0) + R * rate * dt;
+  while (ps._sea >= 1) {
+    ps._sea -= 1; const a = ps.r() * 6.283, d = ps.r() * 8, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, top = cy + 3.2 + ps.r() * 2.2;
+    if (kind === 'blossom') emit(ps, { x, y: top, z, vx: 0.25 + ps.r() * 0.2, vy: -0.32 - ps.r() * 0.15, vz: jit(ps, 0.15), life: 11, size: 0.11, size1: 0.1, color: pick(ps, [PALETTE.pink, PALETTE.white, PALETTE.peach]), a0: 0.95, a1: 0.9, shape: SHAPE.glow, additive: false, swirl: 0.5 });
+    else if (kind === 'leaf') emit(ps, { x, y: top, z, vx: 0.3 + ps.r() * 0.3, vy: -0.45 - ps.r() * 0.2, vz: jit(ps, 0.2), life: 10, size: 0.15, size1: 0.14, color: pick(ps, [[1, 0.55, 0.22], [0.92, 0.32, 0.2], [1, 0.8, 0.3], [0.78, 0.45, 0.2]]), a0: 0.95, a1: 0.9, shape: SHAPE.glow, additive: false, swirl: 1.1 });
+    else if (kind === 'snow') {
+      emit(ps, { x, y: top, z, vx: jit(ps, 0.12), vy: -0.4 - ps.r() * 0.2, vz: jit(ps, 0.12), life: 11, size: 0.1, size1: 0.09, color: PALETTE.white, a0: 0.95, a1: 0.85, shape: SHAPE.glow, additive: false });
+      if (sparkle && ps.r() < 0.25) emit(ps, { x, y: cy + 0.4 + ps.r() * 2.4, z, vy: 0.08, life: 1.6, size: 0.02, size1: 0.14, color: PALETTE.gold, a0: 1, a1: 0, shape: SHAPE.star, pulse: 0.4 });
+    } else emit(ps, { x, y: cy + 0.4 + ps.r() * 2.6, z, vx: jit(ps, 0.1), vy: 0.05, vz: jit(ps, 0.1), life: 5, size: 0.09, size1: 0.12, color: pick(ps, [PALETTE.gold, PALETTE.cream]), a0: 0.55, a1: 0, shape: SHAPE.glow, pulse: 0.3 });
+  }
+}
+
 /** Pulls every particle of a kind towards a point (the pickup flying into Dot's bag). Returns nothing; call each frame while it plays. */
 export function attract(ps, x, y, z, dt, k = 14) {
   for (const p of ps.list) if (p.fly) { p.vx += (x - p.x) * k * dt; p.vy += (y - p.y) * k * dt; p.vz += (z - p.z) * k * dt; p.drag = 5; }
