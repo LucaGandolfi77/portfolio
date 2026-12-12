@@ -22,6 +22,7 @@ import { cleanSolved } from './riddles.js';
 import { totalPicked } from './sill.js';
 import { initLetters } from './letterui.js';
 import { cleanLetters } from './letters.js';
+import { createBreaks } from './breaks.js';
 import { decodeVisit, isWorth } from './share.js';
 import { SEASON_SETTINGS, resolveSeason, seasonGrade, festive, LOOKS } from './season.js';
 import { compose, FRAME_IDS, STICKER_IDS, GLYPH, stickerAt, stamp } from './photo.js';
@@ -63,12 +64,12 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, case: { solved: false, tries: 0 }, letters: null, radio: null, sill: null, riddles: [], jar: { day: '', got: [] }, nook: [], games: {}, stars: 0 };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), bigtext: false, breaks: true, captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, case: { solved: false, tries: 0 }, letters: null, radio: null, sill: null, riddles: [], jar: { day: '', got: [] }, nook: [], games: {}, stars: 0 };
 const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto'; if (!SEASON_SETTINGS.includes(settings.season)) settings.season = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
 const save = createSave();
-document.body.classList.toggle('reduce', !!settings.reduce); document.body.classList.toggle('contrast', !!settings.contrast);
+document.body.classList.toggle('reduce', !!settings.reduce); document.body.classList.toggle('contrast', !!settings.contrast); document.body.classList.toggle('bigtext', !!settings.bigtext);
 let keymap = sanitize(settings.keys); const gov = createGovernor(); let curQ = 'medium', capT = {};
 const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms));
 
@@ -205,8 +206,8 @@ async function boot() {
   $('set-quality').addEventListener('click', () => { const o = ['auto', 'low', 'medium', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % o.length]; saveSettings(); paintQuality(); curQ = pickQuality(); world?.setQuality(curQ); });
   const bind = (id, key) => { const el = $(id); el.value = settings[key]; el.addEventListener('input', () => { settings[key] = Number(el.value); saveSettings(); if (key === 'volume') sound.setVolume(settings.volume); if (key === 'music') sound.setMusicVolume(settings.music); }); };
   bind('set-sens', 'sens'); bind('set-volume', 'volume'); bind('set-music', 'music'); sound.setMusicVolume(settings.music);
-  const FX = { reduce: () => document.body.classList.toggle('reduce', !!settings.reduce), contrast: () => document.body.classList.toggle('contrast', !!settings.contrast), hold: () => input?.setHold(settings.hold), captions: () => { if (!settings.captions) $('caption').classList.add('hidden'); } };
-  for (const [id, key] of [['set-invert', 'invert'], ['set-reduce', 'reduce'], ['set-captions', 'captions'], ['set-hold', 'hold'], ['set-contrast', 'contrast'], ['set-relax', 'relax']]) {
+  const FX = { reduce: () => document.body.classList.toggle('reduce', !!settings.reduce), contrast: () => document.body.classList.toggle('contrast', !!settings.contrast), bigtext: () => document.body.classList.toggle('bigtext', !!settings.bigtext), breaks: () => breaker.reset(), hold: () => input?.setHold(settings.hold), captions: () => { if (!settings.captions) $('caption').classList.add('hidden'); } };
+  for (const [id, key] of [['set-invert', 'invert'], ['set-reduce', 'reduce'], ['set-captions', 'captions'], ['set-hold', 'hold'], ['set-contrast', 'contrast'], ['set-bigtext', 'bigtext'], ['set-breaks', 'breaks'], ['set-relax', 'relax']]) {
     const b = $(id); const paint = () => { b.setAttribute('aria-pressed', String(!!settings[key])); b.querySelector('b').textContent = t(settings[key] ? 'set.on' : 'set.off'); };
     b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); paint(); FX[key]?.(); }); paint(); b.paint = paint;
   }
@@ -231,7 +232,7 @@ async function start(mode) {
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
-      window.__neonPaws = { weather, get pfx() { return pfx; }, get book() { return book; }, get cr() { return cr; }, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
+      window.__neonPaws = { breaker, weather, get pfx() { return pfx; }, get book() { return book; }, get cr() { return cr; }, get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
     }
     if (mode === 'new') save.clear();
     story = createStory(mode === 'new' ? {} : save.data);
@@ -591,9 +592,11 @@ async function napDream() {
   busy = true; sound.purrLoop(false); await book.play(id); story.dreamed(id); save.write(story.snapshot(), null); busy = false; checkAchievements();
 }
 
+const breaker = createBreaks();
 function frame(now) {
-  if (paused) return;
+  if (paused) { breaker.resume(); return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (settings.breaks && !busy && breaker.tick(now)) { note(t('break.msg'), 7000); sound.lullaby(); } else if (!settings.breaks) breaker.reset();
   const inp = input.read();
   if (inp.pause) { pause(true); return; }
   let sx = inp.sx, sy = inp.sy, jump = inp.jump;

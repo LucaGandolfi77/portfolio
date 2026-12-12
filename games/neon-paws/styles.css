@@ -387,3 +387,5 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 
 .postcard.reply{border-style:dashed}
 .chip.on,.chip[aria-pressed="true"]{background:linear-gradient(#ffb6cb,#ff8fb0);color:#fff;border-color:#ff7aa0;text-shadow:0 1px 0 #d9507d55}
+
+body.bigtext .card,body.bigtext #bubble,body.bigtext #toast,body.bigtext #hint,body.bigtext #caption{zoom:1.2}
