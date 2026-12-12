@@ -1,0 +1,72 @@
+/* Combat data: elements, statuses and skills. Names live in strings.js (skill.<id>).
+   cost: ['sp', n] or ['hp', percent]. kind: dmg | heal | revive | buff | debuff | ail | scan | guard.
+   target: one | all (all foes) | ally | allies | self. */
+export const ELEMENTS = ['hustle', 'pep', 'chill', 'static', 'gust', 'ink', 'glow'];
+export const EL_ICON = { hustle: '👊', pep: '🔥', chill: '❄️', static: '⚡', gust: '🌪️', ink: '🖋️', glow: '✨', heal: '💚', none: '•' };
+export const EL_COLOR = { hustle: '#c8a060', pep: '#e0553a', chill: '#5fa8e0', static: '#f2c230', gust: '#5fb59f', ink: '#7b4bb8', glow: '#fff2b0' };
+export const STATUSES = ['dizzy', 'scared', 'mute'];
+export const SKILLS = {
+  strike:   { el: 'hustle', kind: 'dmg', target: 'one', power: 40, cost: null, acc: 98, crit: 8, basic: true },
+  slam:     { el: 'hustle', kind: 'dmg', target: 'one', power: 78, cost: ['hp', 8], acc: 92, crit: 10 },
+  sucker:   { el: 'hustle', kind: 'dmg', target: 'one', power: 62, cost: ['hp', 7], acc: 95, crit: 35 },
+  dribble:  { el: 'hustle', kind: 'dmg', target: 'one', power: 38, cost: ['hp', 10], acc: 90, crit: 8, hits: [2, 3] },
+  dogpile:  { el: 'hustle', kind: 'dmg', target: 'all', power: 48, cost: ['hp', 14], acc: 90, crit: 5 },
+  bodycheck:{ el: 'hustle', kind: 'dmg', target: 'one', power: 110, cost: ['hp', 16], acc: 85, crit: 12 },
+  spark:    { el: 'pep', kind: 'dmg', target: 'one', power: 54, cost: ['sp', 4], acc: 100, crit: 4 },
+  blaze:    { el: 'pep', kind: 'dmg', target: 'one', power: 96, cost: ['sp', 9], acc: 100, crit: 4 },
+  pyre:     { el: 'pep', kind: 'dmg', target: 'all', power: 70, cost: ['sp', 16], acc: 100, crit: 4 },
+  coldshoulder: { el: 'chill', kind: 'dmg', target: 'one', power: 54, cost: ['sp', 4], acc: 100, crit: 4 },
+  freezerburn:  { el: 'chill', kind: 'dmg', target: 'one', power: 96, cost: ['sp', 9], acc: 100, crit: 4 },
+  coldfront:    { el: 'chill', kind: 'dmg', target: 'all', power: 70, cost: ['sp', 16], acc: 100, crit: 4 },
+  shock:    { el: 'static', kind: 'dmg', target: 'one', power: 54, cost: ['sp', 4], acc: 100, crit: 4, ail: ['dizzy', 12] },
+  feedback: { el: 'static', kind: 'dmg', target: 'one', power: 96, cost: ['sp', 9], acc: 100, crit: 4, ail: ['dizzy', 22] },
+  blackout: { el: 'static', kind: 'dmg', target: 'all', power: 70, cost: ['sp', 16], acc: 100, crit: 4 },
+  breeze:   { el: 'gust', kind: 'dmg', target: 'one', power: 54, cost: ['sp', 4], acc: 100, crit: 10 },
+  gale:     { el: 'gust', kind: 'dmg', target: 'one', power: 96, cost: ['sp', 9], acc: 100, crit: 10 },
+  whirlwind:{ el: 'gust', kind: 'dmg', target: 'all', power: 70, cost: ['sp', 16], acc: 100, crit: 10 },
+  blot:     { el: 'ink', kind: 'dmg', target: 'one', power: 56, cost: ['sp', 5], acc: 95, crit: 4, ail: ['scared', 12] },
+  margin:   { el: 'ink', kind: 'dmg', target: 'one', power: 100, cost: ['sp', 10], acc: 90, crit: 4, ail: ['scared', 20] },
+  redacted: { el: 'ink', kind: 'dmg', target: 'all', power: 72, cost: ['sp', 18], acc: 90, crit: 4 },
+  highlight:{ el: 'glow', kind: 'dmg', target: 'one', power: 58, cost: ['sp', 6], acc: 95, crit: 4 },
+  spotlight:{ el: 'glow', kind: 'dmg', target: 'one', power: 104, cost: ['sp', 11], acc: 90, crit: 4 },
+  flashbulb:{ el: 'glow', kind: 'dmg', target: 'all', power: 74, cost: ['sp', 20], acc: 90, crit: 4 },
+  bandaid:  { el: 'heal', kind: 'heal', target: 'ally', power: 45, cost: ['sp', 4] },
+  snackbreak:{ el: 'heal', kind: 'heal', target: 'allies', power: 40, cost: ['sp', 12] },
+  secondwind:{ el: 'heal', kind: 'heal', target: 'ally', power: 100, cost: ['sp', 10] },
+  rewind:   { el: 'heal', kind: 'revive', target: 'ally', power: 50, cost: ['sp', 18] },
+  cheer:    { el: 'heal', kind: 'buff', target: 'allies', stat: 'atk', cost: ['sp', 10] },
+  braceup:  { el: 'heal', kind: 'buff', target: 'allies', stat: 'def', cost: ['sp', 10] },
+  hustleup: { el: 'heal', kind: 'buff', target: 'allies', stat: 'spd', cost: ['sp', 10] },
+  psycheout:{ el: 'heal', kind: 'debuff', target: 'all', stat: 'atk', cost: ['sp', 10], acc: 90 },
+  jinx:     { el: 'heal', kind: 'debuff', target: 'all', stat: 'def', cost: ['sp', 10], acc: 90 },
+  slowclap: { el: 'heal', kind: 'debuff', target: 'all', stat: 'spd', cost: ['sp', 10], acc: 90 },
+  dizzy:    { el: 'static', kind: 'ail', target: 'one', ail: 'dizzy', cost: ['sp', 6], acc: 75 },
+  scare:    { el: 'ink', kind: 'ail', target: 'one', ail: 'scared', cost: ['sp', 6], acc: 75 },
+  gag:      { el: 'ink', kind: 'ail', target: 'one', ail: 'mute', cost: ['sp', 6], acc: 75 },
+  scan:     { el: 'glow', kind: 'scan', target: 'one', cost: ['sp', 2] },
+  // signature moves (allies only)
+  rallycry: { el: 'hustle', kind: 'dmg', target: 'all', power: 85, cost: ['hp', 20], acc: 95, crit: 12 },
+  citation: { el: 'glow', kind: 'dmg', target: 'one', power: 130, cost: ['sp', 16], acc: 95, crit: 8 },
+  collage:  { el: 'ink', kind: 'dmg', target: 'all', power: 95, cost: ['sp', 22], acc: 95, crit: 8, ail: ['scared', 25] },
+  drumline: { el: 'gust', kind: 'dmg', target: 'all', power: 95, cost: ['sp', 22], acc: 95, crit: 8 },
+  // boss moves
+  whistleblast: { el: 'hustle', kind: 'dmg', target: 'all', power: 44, cost: null, acc: 95, crit: 4 },
+  foulcall:     { el: 'ink', kind: 'ail', target: 'all', ail: 'scared', cost: null, acc: 70 },
+  clockout:     { el: 'pep', kind: 'dmg', target: 'all', power: 78, cost: null, acc: 100, crit: 4 },
+  timeout:      { el: 'heal', kind: 'heal', target: 'self', power: 90, cost: null },
+  trayflip:     { el: 'hustle', kind: 'dmg', target: 'one', power: 80, cost: null, acc: 95, crit: 12 },
+  foodfight:    { el: 'pep', kind: 'dmg', target: 'all', power: 54, cost: null, acc: 95, crit: 4 },
+  sitelsewhere: { el: 'ink', kind: 'ail', target: 'one', ail: 'dizzy', cost: null, acc: 90 },
+  gravyflood:   { el: 'chill', kind: 'dmg', target: 'all', power: 76, cost: null, acc: 100, crit: 4 },
+  highnote:     { el: 'gust', kind: 'dmg', target: 'all', power: 60, cost: null, acc: 100, crit: 4 },
+  stagefright:  { el: 'ink', kind: 'ail', target: 'all', ail: 'mute', cost: null, acc: 80 },
+  limelight:    { el: 'glow', kind: 'dmg', target: 'one', power: 120, cost: null, acc: 100, crit: 4 },
+  floodlights:  { el: 'glow', kind: 'dmg', target: 'all', power: 72, cost: null, acc: 100, crit: 4 },
+  marchingdrums:{ el: 'hustle', kind: 'dmg', target: 'all', power: 66, cost: null, acc: 95, crit: 4 },
+  replay:       { el: 'heal', kind: 'heal', target: 'self', power: 70, cost: null },
+  finalwhistle: { el: 'hustle', kind: 'dmg', target: 'one', power: 190, cost: null, acc: 100, crit: 0 },
+  // enemy-only basics
+  nibble:   { el: 'hustle', kind: 'dmg', target: 'one', power: 36, cost: null, acc: 95, crit: 6 },
+  chant:    { el: 'ink', kind: 'dmg', target: 'one', power: 48, cost: null, acc: 95, crit: 4, ail: ['scared', 12] },
+};
+export const statStage = (n) => 1 + 0.25 * n;       // buff stage -2..+2 multiplier

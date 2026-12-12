@@ -1,0 +1,88 @@
+"""Dungeon kits: one glb per place with named pieces the game instances on a 3 m grid. blender -b -P make_kits.py [-- gym cafe ...]
+Pieces: floor, wall, pillar, door, cover_a/b/c (things to hide behind), deco_a/b/c, chest, safe, stairs, bossdoor, exit.
+Every piece is centred on its own origin, floor-level at z=0, cell = 3 m."""
+import sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import *
+CELL = 3.0
+
+def piece(name):
+    return pivot(name, extras={'piece': name})
+
+def common_pieces(c):
+    """Pieces every theme shares, coloured by the theme palette c."""
+    p = piece('chest'); box('Base', (0.9, 0.55, 0.45), '#8a5a2a', (0, 0, 0.23), p, bevel=0.04); cyl('Lid', 0.28, 0.9, '#a8723a', (0, 0, 0.5), p, rot=(0, 90, 0), seg=10); box('Band', (0.95, 0.12, 0.5), '#f2c230', (0, 0, 0.3), p); box('Lock', (0.12, 0.04, 0.14), '#f2c230', (0, -0.3, 0.42), p, emit='#f2c230')
+    p = piece('safe'); box('Rug', (2.2, 2.2, 0.04), '#e0553a', (0, 0, 0.03), p); box('Couch', (1.4, 0.6, 0.5), '#2ea89b', (0, 0.5, 0.28), p, bevel=0.08); box('Back', (1.4, 0.2, 0.55), '#2ea89b', (0, 0.72, 0.6), p, bevel=0.06)
+    cyl('Lamp', 0.04, 1.3, '#c8ccd6', (-0.9, 0.3, 0.7), p, seg=6); sph('Shade', 0.22, '#fff2b0', (-0.9, 0.3, 1.4), p, scale=(1, 1, 0.8), emit='#fff2b0', seg=(8, 6)); box('Sign', (0.9, 0.04, 0.3), '#f2c230', (0.3, -0.6, 0.35), p, bevel=0.02)
+    p = piece('stairs'); [box('Step', (1.8, 0.7 - i * 0.05, 0.22), '#c8c4b4', (0, i * 0.5 - 0.7, 0.12 + i * 0.22), p, bevel=0.03) for i in range(5)]; box('Rail', (0.08, 2.4, 0.9), c['accent'], (0.95, 0, 0.7), p); box('Rail', (0.08, 2.4, 0.9), c['accent'], (-0.95, 0, 0.7), p)
+    p = piece('bossdoor'); box('Frame', (2.6, 0.4, 3.0), '#14233f', (0, 0, 1.5), p, bevel=0.06); box('Leaf', (1.0, 0.2, 2.6), c['accent'], (-0.5, -0.05, 1.3), p, bevel=0.05); box('Leaf', (1.0, 0.2, 2.6), c['accent'], (0.5, -0.05, 1.3), p, bevel=0.05)
+    sph('Eye', 0.2, '#fffbe8', (0, -0.2, 2.2), p, scale=(1.4, 0.4, 1), emit='#fffbe8', seg=(8, 6)); box('Chain', (2.2, 0.08, 0.1), '#22252f', (0, -0.18, 1.2), p)
+    p = piece('exit'); box('Frame', (1.8, 0.35, 2.4), '#2ea89b', (0, 0, 1.2), p, bevel=0.05); box('Glow', (1.3, 0.1, 2.0), '#fff2b0', (0, -0.1, 1.1), p, emit='#fff2b0'); box('Sign', (1.0, 0.1, 0.3), '#f2c230', (0, -0.18, 2.6), p)
+    p = piece('door'); box('L', (0.5, 0.4, 3.0), c['wall'], (-1.0, 0, 1.5), p, bevel=0.04); box('R', (0.5, 0.4, 3.0), c['wall'], (1.0, 0, 1.5), p, bevel=0.04); box('Lintel', (2.5, 0.4, 0.8), c['wall'], (0, 0, 2.6), p, bevel=0.04); box('Trim', (2.6, 0.45, 0.1), c['accent'], (0, 0, 2.15), p)
+    p = piece('pillar'); box('Pillar', (0.6, 0.6, 3.0), c['wall'], (0, 0, 1.5), p, bevel=0.06); box('Cap', (0.8, 0.8, 0.12), c['accent'], (0, 0, 2.95), p); box('Foot', (0.8, 0.8, 0.12), c['accent'], (0, 0, 0.06), p)
+
+def floor_wall(c, kind):
+    p = piece('floor'); box('Slab', (CELL, CELL, 0.2), c['floor'], (0, 0, -0.1), p)
+    if kind == 'gym':
+        [box('Plank', (CELL, 0.02, 0.01), '#a8702f', (0, -1.3 + i * 0.5, 0.005), p) for i in range(6)]; box('Line', (CELL, 0.12, 0.012), '#f4f1e6', (0, 0.9, 0.006), p)
+    elif kind == 'cafe':
+        [box('Tile', (1.45, 1.45, 0.01), '#e8e4d8', (x, y, 0.005), p) for x, y in ((-0.75, -0.75), (0.75, 0.75))]
+    elif kind == 'aud':
+        box('Runner', (1.0, CELL, 0.012), '#8c2f4a', (0, 0, 0.006), p); [box('Gold', (0.06, CELL, 0.014), '#f2c230', (s * 0.55, 0, 0.007), p) for s in (-1, 1)]
+    elif kind == 'field':
+        box('Stripe', (CELL, 1.5, 0.01), '#4a8c52', (0, -0.75, 0.005), p); box('Chalk', (CELL, 0.1, 0.012), '#ffffff', (0, 1.4, 0.006), p)
+    else:
+        box('Seam', (CELL, 0.04, 0.01), '#7a8094', (0, 0, 0.005), p); box('Seam', (0.04, CELL, 0.01), '#7a8094', (0, 0, 0.005), p)
+    p = piece('wall'); box('Wall', (CELL, 0.5, 3.0), c['wall'], (0, 0, 1.5), p, bevel=0.03); box('Base', (CELL, 0.56, 0.35), c['accent'], (0, 0, 0.18), p); box('Trim', (CELL, 0.58, 0.14), c['accent'], (0, 0, 2.9), p)
+    if kind == 'gym': [box('Pad', (0.9, 0.06, 1.2), '#2f6fd6', (x, -0.28, 1.3), p, bevel=0.03) for x in (-1.0, 0, 1.0)]
+    if kind == 'cafe': [box('Tile', (0.34, 0.02, 0.34), '#f4f1e6', (-1.2 + i * 0.4, -0.26, 1.2 + (j * 0.4)), p) for i in range(7) for j in range(4)]
+    if kind == 'aud': [box('Panel', (1.1, 0.06, 2.0), '#6b2338', (x, -0.28, 1.6), p, bevel=0.04) for x in (-0.8, 0.8)]
+    if kind == 'field': [box('Seat', (0.5, 0.2, 0.3), '#e8e4d8', (-1.1 + i * 0.55, -0.35, 1.0 + j * 0.45), p) for i in range(5) for j in range(3)]
+    if kind == 'hall': [box('Locker', (0.36, 0.08, 2.0), '#6a7aa0', (-1.2 + i * 0.4, -0.3, 1.3), p, bevel=0.02) for i in range(7)]
+
+def covers(kind, c):
+    if kind == 'gym':
+        p = piece('cover_a'); [box('Locker', (0.5, 0.5, 1.9), '#6a7aa0', (x, 0, 0.95), p, bevel=0.03) for x in (-0.55, 0, 0.55)]; [box('Vent', (0.3, 0.02, 0.05), '#22252f', (x, -0.26, 1.5), p) for x in (-0.55, 0, 0.55)]
+        p = piece('cover_b'); [box('Bench', (1.6 - i * 0.2, 0.5, 0.12), '#b9854a', (0, i * 0.4 - 0.4, 0.35 + i * 0.3), p, bevel=0.02) for i in range(3)]; [box('Leg', (0.08, 1.2, 1.1), '#8a9099', (s * 0.7, 0, 0.55), p) for s in (-1, 1)]
+        p = piece('cover_c'); cyl('Mat', 0.4, 1.6, '#e0553a', (0, 0, 0.45), p, rot=(0, 90, 0), seg=10); cyl('Mat', 0.4, 1.6, '#2f6fd6', (0, 0.1, 1.15), p, rot=(0, 90, 0), seg=10)
+        p = piece('deco_a'); cyl('Pole', 0.07, 3.0, '#8a9099', (0, 0.6, 1.5), p, seg=6); box('Board', (1.2, 0.08, 0.8), '#f4f1e6', (0, 0.4, 2.8), p, bevel=0.02); ring('Rim', 0.22, 0.02, '#e0553a', (0, 0.05, 2.45), p, rot=(0, 0, 0))
+        p = piece('deco_b'); box('Rack', (1.0, 0.5, 0.5), '#8a9099', (0, 0, 0.3), p); [sph('Ball', 0.2, '#f08a24', (-0.3 + i * 0.3, 0, 0.7), p, seg=(8, 6)) for i in range(3)]
+        p = piece('deco_c'); box('Board', (1.2, 0.2, 0.7), '#22252f', (0, 0, 2.0), p, bevel=0.03); [box('Digit', (0.2, 0.02, 0.35), '#ffcc33', (-0.4 + i * 0.27, -0.12, 2.0), p, emit='#ffcc33') for i in range(4)]; cyl('Post', 0.05, 1.7, '#8a9099', (0, 0.05, 0.85), p, seg=6)
+    elif kind == 'cafe':
+        p = piece('cover_a'); box('Top', (1.8, 0.8, 0.08), '#e8e4d8', (0, 0, 0.78), p, bevel=0.02); [box('Leg', (0.08, 0.7, 0.75), '#8a9099', (s * 0.8, 0, 0.38), p) for s in (-1, 1)]; [box('Bench', (1.8, 0.28, 0.08), '#5fb59f', (0, y, 0.45), p) for y in (-0.6, 0.6)]; box('Tray', (0.5, 0.35, 0.04), '#e0553a', (0.3, 0, 0.84), p)
+        p = piece('cover_b'); box('Rack', (1.2, 0.7, 1.6), '#c8ccd6', (0, 0, 0.8), p, bevel=0.02); [box('Tray', (1.1, 0.6, 0.04), c['accent'], (0, 0, 0.3 + i * 0.35), p) for i in range(4)]
+        p = piece('cover_c'); box('Vend', (1.0, 0.8, 1.9), '#e0553a', (0, 0, 0.95), p, bevel=0.05); box('Glass', (0.75, 0.05, 1.1), '#fff2b0', (0, -0.42, 1.2), p, emit='#fff2b0'); box('Slot', (0.5, 0.05, 0.18), '#22252f', (0, -0.42, 0.35), p)
+        p = piece('deco_a'); cyl('Bottle', 0.35, 1.6, '#e0553a', (0, 0, 0.8), p, r2=0.2, seg=10); cyl('Cap', 0.12, 0.2, '#f4f1e6', (0, 0, 1.7), p, seg=8)
+        p = piece('deco_b'); cyl('Ladle', 0.04, 2.0, '#c8ccd6', (0, 0, 1.0), p, seg=6); sph('Bowl', 0.25, '#c8ccd6', (0, -0.1, 2.0), p, scale=(1, 1, 0.5), seg=(8, 5))
+        p = piece('deco_c'); [box('Crate', (0.7, 0.7, 0.4), '#f4f1e6', (0, 0, 0.2 + i * 0.4), p, bevel=0.03) for i in range(3)]; [box('Label', (0.3, 0.02, 0.2), '#5fa8e0', (0, -0.36, 0.2 + i * 0.4), p) for i in range(3)]
+    elif kind == 'aud':
+        p = piece('cover_a'); [box('Seat', (0.55, 0.6, 0.55), '#8c2f4a', (-0.7 + i * 0.7, 0, 0.45), p, bevel=0.07) for i in range(3)]; [box('Back', (0.55, 0.12, 0.9), '#8c2f4a', (-0.7 + i * 0.7, 0.35, 0.9), p, bevel=0.05) for i in range(3)]
+        p = piece('cover_b'); box('Crate', (1.2, 0.9, 1.0), '#b9854a', (0, 0, 0.5), p, bevel=0.04); box('Band', (1.22, 0.1, 1.02), '#8a6a3a', (0, 0, 0.5), p); box('Label', (0.4, 0.02, 0.25), '#f4f1e6', (0, -0.46, 0.55), p)
+        p = piece('cover_c'); box('Box', (1.0, 1.0, 1.4), '#3a1423', (0, 0, 0.7), p, bevel=0.05); [box('Trim', (1.02, 0.1, 0.1), '#f2c230', (0, 0, z), p) for z in (0.15, 1.25)]
+        p = piece('deco_a'); box('Rig', (2.4, 0.15, 0.15), '#22252f', (0, 0, 2.7), p); [cyl('Lamp', 0.16, 0.3, '#22252f', (x, 0, 2.5), p, r2=0.2, rot=(0, 0, 0), seg=8) for x in (-0.9, 0, 0.9)]; [sph('Lens', 0.14, '#fff2b0', (x, 0, 2.32), p, emit='#fff2b0', seg=(6, 4)) for x in (-0.9, 0, 0.9)]
+        p = piece('deco_b'); cyl('Stand', 0.03, 1.6, '#c8ccd6', (0, 0, 0.8), p, seg=6); box('Foot', (0.5, 0.5, 0.04), '#22252f', (0, 0, 0.02), p); sph('Mic', 0.1, '#22252f', (0, -0.05, 1.65), p, seg=(8, 6))
+        p = piece('deco_c'); box('Fold', (1.4, 0.2, 2.6), '#6b2338', (0, 0, 1.3), p, bevel=0.1); [box('Pleat', (0.1, 0.24, 2.6), '#8c2f4a', (x, 0, 1.3), p) for x in (-0.5, 0, 0.5)]
+    elif kind == 'field':
+        p = piece('cover_a'); box('Seat', (1.8, 0.4, 0.1), '#b9854a', (0, 0, 0.5), p, bevel=0.02); box('Back', (1.8, 0.08, 0.5), '#b9854a', (0, 0.2, 0.85), p); [box('Leg', (0.08, 0.4, 0.5), '#3a4560', (s * 0.8, 0, 0.25), p) for s in (-1, 1)]; box('Cooler', (0.7, 0.4, 0.5), '#2f6fd6', (0.4, 0.7, 0.25), p, bevel=0.05)
+        p = piece('cover_b'); box('Cooler', (1.2, 0.7, 0.9), '#f08a24', (0, 0, 0.45), p, bevel=0.06); box('Lid', (1.25, 0.75, 0.1), '#f4f1e6', (0, 0, 0.95), p, bevel=0.03); [cyl('Cup', 0.06, 0.14, '#f4f1e6', (-0.3 + i * 0.3, -0.15, 1.05), p, seg=6) for i in range(3)]
+        p = piece('cover_c'); box('Sled', (1.4, 0.9, 0.2), '#22252f', (0, 0, 0.3), p); [box('Pad', (1.0, 0.25, 1.0), '#f2c230', (0, 0.3 - i * 0.1, 0.9), p, bevel=0.06, rot=(-8, 0, 0)) for i in range(1)]
+        p = piece('deco_a'); cyl('Post', 0.07, 2.6, '#f2c230', (0, 0, 1.3), p, seg=8); box('Bar', (2.2, 0.07, 0.07), '#f2c230', (0, 0, 2.6), p); [cyl('Up', 0.05, 1.5, '#f2c230', (s * 1.1, 0, 3.35), p, seg=6) for s in (-1, 1)]
+        p = piece('deco_b'); cyl('Pole', 0.12, 3.4, '#8a9099', (0, 0, 1.7), p, seg=8); box('Rack', (1.6, 0.3, 0.8), '#22252f', (0, 0, 3.2), p, bevel=0.04); [cyl('Lamp', 0.1, 0.08, '#e9f4ff', (x, -0.17, 3.2 + z), p, rot=(90, 0, 0), emit='#e9f4ff', seg=8) for x in (-0.5, 0, 0.5) for z in (-0.2, 0.2)]
+        p = piece('deco_c'); cyl('Pole', 0.04, 2.2, '#f4f1e6', (0, 0, 1.1), p, seg=5); box('Flag', (0.7, 0.03, 0.45), '#f08a24', (0.35, 0, 2.0), p)
+    else:
+        p = piece('cover_a'); [box('Locker', (0.5, 0.5, 1.9), '#6a7aa0', (x, 0, 0.95), p, bevel=0.03) for x in (-0.55, 0, 0.55)]
+        p = piece('cover_b'); box('Desk', (1.4, 0.8, 0.08), '#b9854a', (0, 0, 0.75), p, bevel=0.02); [box('Leg', (0.06, 0.7, 0.75), '#8a9099', (s * 0.6, 0, 0.38), p) for s in (-1, 1)]
+        p = piece('cover_c'); box('Crate', (1.0, 1.0, 1.0), '#b9854a', (0, 0, 0.5), p, bevel=0.04)
+        for n in ('deco_a', 'deco_b', 'deco_c'): p = piece(n); box('Bin', (0.6, 0.6, 0.9), '#6a7aa0', (0, 0, 0.45), p, bevel=0.05)
+
+THEMES = {
+    'gym':   {'floor': '#d9a050', 'wall': '#a8482f', 'accent': '#f2c230'},
+    'cafe':  {'floor': '#b9c8c0', 'wall': '#5fb59f', 'accent': '#e0553a'},
+    'aud':   {'floor': '#5a1d30', 'wall': '#3a1423', 'accent': '#f2c230'},
+    'field': {'floor': '#3d7a45', 'wall': '#1d2c4d', 'accent': '#f4f1e6'},
+    'hall':  {'floor': '#9aa0b4', 'wall': '#4b5170', 'accent': '#9fe1ff'},
+}
+if __name__ == '__main__':
+    for k in (args() or list(THEMES)):
+        reset(); c = THEMES[k]; floor_wall(c, k); common_pieces(c); covers(k, c)
+        export(os.path.join(OUT, 'kit_' + k + '.glb'))

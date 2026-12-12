@@ -1,0 +1,39 @@
+/* Strings for exploration, battle and the Remix Booth. Merged into the main dictionary at import time.
+   Skill and Echo names are proper names: they stay English in both languages. */
+import { DICT, t } from './strings.js';
+
+const merge = (a, b) => { for (const [k, v] of Object.entries(b)) { if (v && typeof v === 'object' && !Array.isArray(v)) merge(a[k] = a[k] || {}, v); else a[k] = v; } };
+const SK = { coldshoulder: 'Cold Shoulder', freezerburn: 'Freezer Burn', coldfront: 'Cold Front', snackbreak: 'Snack Break', secondwind: 'Second Wind', braceup: 'Brace Up', hustleup: 'Hustle Up', psycheout: 'Psych Out', slowclap: 'Slow Clap', rallycry: 'Rally Cry', whistleblast: 'Whistle Blast', foulcall: 'Foul Call', clockout: 'Clock Out', timeout: 'Time Out', trayflip: 'Tray Flip', foodfight: 'Food Fight', sitelsewhere: 'Sit Elsewhere', gravyflood: 'Gravy Flood', highnote: 'High Note', stagefright: 'Stage Fright', floodlights: 'Floodlights', marchingdrums: 'Marching Drums', finalwhistle: 'Final Whistle', bodycheck: 'Body Check', dogpile: 'Dog Pile', drumline: 'Drum Line' };
+const SPN = { sir_rally: 'Sir Rally', bigman: 'The Big Man', diva: 'The Diva', table_king: 'Table King', overtime: 'Overtime' };
+const title = (id) => id.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+export const skillName = (id) => SK[id] || title(id);
+export const spName = (id) => SPN[id] || title(id);
+
+const en = {
+  b: {
+    hype: 'HYPE', weakhit: 'WEAK!', weak: 'Weakness', frozen: 'Froze up!', miss: 'MISS', null: 'NULL', repel: 'REPEL', drain: 'DRAIN', endure: 'HANGS ON', down: 'FUMBLED', encore: 'ENCORE!', pass: 'PASS THE BALL!', pass_in: 'Hustle +{n}%',
+    revive: 'BACK UP', cure: 'CURED', stat: { atk: 'Power', def: 'Guard', spd: 'Speed' }, ail: { dizzy: 'Dizzy', scared: 'Scared', mute: 'Mute' }, scanned: 'SCANNED', hailmary: 'HAIL MARY!', showtime: 'SHOWTIME!', newweak: 'NEW WEAKNESS',
+    recruit: '{name} signed your yearbook!', gift_item: 'Got {name}!', gift_money: 'Got ${n}!', flee: 'Ran off', angry: 'Not interested', notalk: 'No Pep Talk for this one.', norun: 'Cannot get away!', escaped: 'Got away safely!',
+    attack: 'Attack', skill: 'Skill', talk: 'Pep Talk', item: 'Item', guard: 'Guard', run: 'Run', all: 'all', noskills: 'No skills yet.', noitems: 'Nothing to use.', holdup: 'Everybody is down! HAIL MARY, or try a Pep Talk.',
+    p: { late: 'It showed up late for something.', lonely: 'It looks lonely.', scared: 'It is trembling.', proud: 'It is strutting around.', tired: 'It looks exhausted.', lost: 'It looks lost.' },
+    ambush_p: 'AMBUSH!', ambush_e: 'CAUGHT!', boss: 'BOSS', fight: 'RERUN!', victory: 'Victory', defeat: 'Fumbled...', xp: 'XP', learned: 'learned', signed: '{name} signed the yearbook',
+  },
+  xp: { alert: 'Alert', crouch: 'Sneak', ambush: 'AMBUSH', safe: 'SAFE ROOM', stairs: 'STAIRS', boss: 'BOSS DOOR', chest: 'OPEN', hidden: 'Hidden', careful: 'Careful...', exit: 'EXIT' },
+  fl: { safe: 'Safe room', heal: 'Rest (heal everyone)', save: 'Save', party: 'Party', leave: 'Leave the Afterhours', go: 'Keep going', rested: 'Everyone feels better.', stairs: 'Go up to the next floor?', yes: 'Go', boss: 'Open the door?', pause: 'Paused', resume: 'Resume', items: 'Items', status: 'Status', chestget: 'Found', locked: 'It is locked...', wipe: 'Your party was fumbled.', wipe_t: 'The Afterhours chews you up. Load your last save and try again.', clear: 'Floor cleared', cleared: 'The Afterhours closes. Back to class.', useitem: 'Use on whom?' },
+  over: { wipe: 'Fumbled', wipe_t: 'Everyone went down in the Afterhours.' },
+};
+const it = {
+  b: {
+    hype: 'CARICA', weakhit: 'DEBOLE!', weak: 'Debolezza', frozen: 'Paralizzato!', miss: 'MANCATO', null: 'NULLO', repel: 'RIFLESSO', drain: 'ASSORBE', endure: 'RESISTE', down: 'IN FUMBLE', encore: 'ANCORA!', pass: 'PASSA LA PALLA!', pass_in: 'Slancio +{n}%',
+    revive: 'IN PIEDI', cure: 'GUARITO', stat: { atk: 'Forza', def: 'Difesa', spd: 'Velocità' }, ail: { dizzy: 'Stordito', scared: 'Spaventato', mute: 'Muto' }, scanned: 'ANALIZZATO', hailmary: 'HAIL MARY!', showtime: 'SHOWTIME!', newweak: 'NUOVA DEBOLEZZA',
+    recruit: '{name} ha firmato il tuo annuario!', gift_item: 'Ricevuto: {name}!', gift_money: 'Ricevuti ${n}!', flee: 'Scappa via', angry: 'Non gli interessa', notalk: 'Questo non ascolta incoraggiamenti.', norun: 'Non si scappa!', escaped: 'Fuga riuscita!',
+    attack: 'Attacco', skill: 'Abilità', talk: 'Incoraggia', item: 'Oggetto', guard: 'Difesa', run: 'Fuga', all: 'tutti', noskills: 'Ancora nessuna abilità.', noitems: 'Niente da usare.', holdup: 'Sono tutti a terra! HAIL MARY, oppure prova a parlarci.',
+    p: { late: 'È arrivato in ritardo a qualcosa.', lonely: 'Sembra solo.', scared: 'Sta tremando.', proud: 'Si pavoneggia.', tired: 'Sembra esausto.', lost: 'Sembra perso.' },
+    ambush_p: 'IMBOSCATA!', ambush_e: 'SCOPERTO!', boss: 'BOSS', fight: 'RIPETIZIONE!', victory: 'Vittoria', defeat: 'Fumble...', xp: 'XP', learned: 'impara', signed: '{name} ha firmato l\'annuario',
+  },
+  xp: { alert: 'Allarme', crouch: 'Furtivo', ambush: 'IMBOSCATA', safe: 'STANZA SICURA', stairs: 'SCALE', boss: 'PORTA DEL BOSS', chest: 'APRI', hidden: 'Nascosto', careful: 'Attenzione...', exit: 'USCITA' },
+  fl: { safe: 'Stanza sicura', heal: 'Riposa (cura tutti)', save: 'Salva', party: 'Squadra', leave: 'Esci dall\'Afterhours', go: 'Continua', rested: 'Tutti si sentono meglio.', stairs: 'Salire al piano successivo?', yes: 'Vai', boss: 'Aprire la porta?', pause: 'Pausa', resume: 'Riprendi', items: 'Oggetti', status: 'Stato', chestget: 'Trovato', locked: 'È chiuso a chiave...', wipe: 'La squadra è andata a terra.', wipe_t: 'L\'Afterhours ti ha masticato. Carica l\'ultimo salvataggio e riprova.', clear: 'Piano completato', cleared: 'L\'Afterhours si chiude. Si torna a lezione.', useitem: 'Su chi?' },
+  over: { wipe: 'Fumble', wipe_t: 'Siete andati tutti a terra nell\'Afterhours.' },
+};
+merge(DICT.en, en); merge(DICT.it, it);
+export { t };
