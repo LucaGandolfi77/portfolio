@@ -389,3 +389,6 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 .chip.on,.chip[aria-pressed="true"]{background:linear-gradient(#ffb6cb,#ff8fb0);color:#fff;border-color:#ff7aa0;text-shadow:0 1px 0 #d9507d55}
 
 body.bigtext .card,body.bigtext #bubble,body.bigtext #toast,body.bigtext #hint,body.bigtext #caption{zoom:1.2}
+
+.te-cup{width:120px;margin:6px auto}.te-cup svg{width:100%;height:auto}.te-cup .steam{opacity:0;transition:opacity .6s}.te-cup.steaming .steam{opacity:.8;animation:te-rise 2.4s ease-in-out infinite}
+@keyframes te-rise{0%,100%{transform:translateY(2px)}50%{transform:translateY(-4px)}}body.reduce .te-cup.steaming .steam{animation:none}
