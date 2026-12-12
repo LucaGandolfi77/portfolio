@@ -43,6 +43,7 @@ export const FURNITURE = {
   jar: { need: (s, x) => ((x && x.games && x.games.fireflies) || 0) >= 1 },
   bowl: { need: (s, x) => ((x && x.games && x.games.fishing) || 0) >= 1 },
   piano: { need: (s, x) => ((x && x.games && x.games.piano) || 0) >= 1 },
+  vase: { need: (s, x) => ((x && x.picks) || 0) >= 3 },
   yarn: { need: (s, x) => ((x && x.games && x.games.yarn) || 0) >= 1 },
 };
 export const SLOTS = 8;

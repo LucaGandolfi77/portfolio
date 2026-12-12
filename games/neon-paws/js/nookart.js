@@ -1,6 +1,7 @@
 /* The nook: a little room drawn in SVG (viewBox 160x100). Pure strings; the furniture pieces are each drawn with their base on y. */
 import { catArt, dotArt } from './dreamart.js';
 import { SLOTS } from './extras.js';
+import { vaseArt } from './sillart.js';
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const R = (x, y, w, h, f, e = '') => `<rect x="${n1(x)}" y="${n1(y)}" width="${w}" height="${h}" fill="${f}" ${e}/>`;
@@ -22,6 +23,7 @@ export const PIECES = {
   jar: (x, y) => `<g>${R(x - 6, y - 15, 12, 15, '#cfeaff', 'rx="3" fill-opacity=".5" stroke="#9fcbe8" stroke-width=".8"')}${R(x - 4.5, y - 17.5, 9, 3, '#9a6b4a', 'rx="1"')}${[[-2, 5], [2, 8], [0, 11], [-3, 12]].map(([dx, dy]) => C(x + dx, y - dy, 1.1, '#fff39a', 'class="tw"')).join('')}</g>`,
   bowl: (x, y) => `<g>${C(x, y - 8, 8, '#bfe8ff', 'fill-opacity=".55" stroke="#8cc7e6" stroke-width=".8"')}<path d="M${x - 4} ${y - 8}q3-3 6 0q-3 3-6 0zM${x + 2} ${y - 8}l3-2v4z" fill="#ff9a6b"/>${R(x - 5, y - 1.2, 10, 1.4, '#8cc7e6', 'rx=".7"')}</g>`,
   piano: (x, y) => `<g>${R(x - 11, y - 12, 22, 12, '#ff8fb4', 'rx="2"')}${R(x - 9, y - 10, 18, 6, '#fff6e0')}${[-6, -2, 2, 6].map((d) => R(x + d - 0.8, y - 10, 1.6, 3.6, '#5a3a52')).join('')}${R(x - 9, y - 4, 18, 1, '#f1d9c6')}</g>`,
+  vase: (x, y) => vaseArt(x, y),
   yarn: (x, y) => `<g>${C(x, y - 6, 6, '#ff7a9a')}<path d="M${x - 5} ${y - 6}q5-4 10 0M${x - 4} ${y - 3}q4-4 8-1M${x - 2} ${y - 10}q4 2 5 6" stroke="#ffb0c4" stroke-width=".9" fill="none"/><path d="M${x + 6} ${y - 3}q8 2 12 0" stroke="#ff7a9a" stroke-width="1" fill="none"/></g>`,
 };
 export const PIECE_IDS = Object.keys(PIECES);

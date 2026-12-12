@@ -5,11 +5,12 @@ import { roomArt, PIECES, PIECE_IDS } from './nookart.js';
 import { icon } from './icons.js';
 import { poemText, cleanPoem } from './poetry.js';
 import { getLang, t } from './strings.js';
+import { totalPicked } from './sill.js';
 
 export const GAMES = ['fireflies', 'fishing', 'piano', 'yarn'];
 
-export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge, onMail, mailCount, onScope, onTheatre, onConcert, onCase, onJar, onRiddle }) {
-  const extra = () => ({ games: settings.games || {} });
+export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge, onMail, mailCount, onScope, onTheatre, onConcert, onCase, onJar, onRiddle, onSill }) {
+  const extra = () => ({ games: settings.games || {}, picks: totalPicked(settings.sill) });
   function paint() {
     const snap = snapshot() || {}, own = furnitureOwned(snap, extra()), placed = cleanNook(settings.nook, snap, extra()), vis = visitors(snap);
     settings.nook = placed;
@@ -41,6 +42,7 @@ export function initNook({ $, settings, persist, show, sound, snapshot, colours,
   function say(msg) { $('nk-msg').textContent = msg; clearTimeout(say.h); say.h = setTimeout(() => { $('nk-msg').textContent = ''; }, 3200); }
   $('nk-jar').addEventListener('click', () => { sound.ui(); onJar(); });
   $('nk-riddle').addEventListener('click', () => { sound.ui(); onRiddle(); });
+  $('nk-sill').addEventListener('click', () => { sound.ui(); onSill(); });
   $('nk-case').addEventListener('click', () => { sound.ui(); onCase(); });
   $('nk-concert').addEventListener('click', () => { sound.ui(); onConcert(); });
   $('nk-theatre').addEventListener('click', () => { sound.ui(); onTheatre(); });

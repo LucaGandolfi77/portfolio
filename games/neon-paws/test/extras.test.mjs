@@ -15,10 +15,10 @@ test('hats unlock with play, never more than are real, and a hat you do not own 
   for (const h of Object.keys(HATS)) for (const l of ['en', 'it']) assert.ok(STRINGS[l]['hat.' + h], `${l} hat.${h}`);
 });
 test('furniture: only what you own, no repeats, at most eight, order kept', () => {
-  assert.deepEqual(furnitureOwned(fresh, {}), ['cushion']); const all = furnitureOwned(late, { games: { fireflies: 1, fishing: 2, piano: 1, yarn: 1 } }); assert.equal(all.length, Object.keys(FURNITURE).length);
+  assert.deepEqual(furnitureOwned(fresh, {}), ['cushion']); const all = furnitureOwned(late, { games: { fireflies: 1, fishing: 2, piano: 1, yarn: 1 }, picks: 3 }); assert.equal(all.length, Object.keys(FURNITURE).length);
   assert.deepEqual(cleanNook(['lamp', 'cushion', 'cushion', 'ghost', 5], late, {}), ['lamp', 'cushion', null, null, null, null, null, null]);
   assert.equal(cleanNook('x', fresh, {}).length, SLOTS); assert.deepEqual(cleanNook(null, fresh, {}), Array(SLOTS).fill(null));
-  let p = []; for (const f of all) p = placeFurniture(p, f, late, { games: { fireflies: 1, fishing: 1, piano: 1, yarn: 1 } }); assert.equal(p.filter(Boolean).length, SLOTS);
+  let p = []; for (const f of all) p = placeFurniture(p, f, late, { games: { fireflies: 1, fishing: 1, piano: 1, yarn: 1 }, picks: 3 }); assert.equal(p.filter(Boolean).length, SLOTS);
   assert.deepEqual(placeFurniture(['cushion'], 'cushion', late, {}), ['cushion', ...Array(SLOTS - 1).fill(null)]); assert.deepEqual(placeFurniture([], 'jar', late, {}), Array(SLOTS).fill(null));
   assert.deepEqual(removeFurniture(['lamp', 'cushion'], 'lamp', late, {}).slice(0, 2), [null, 'cushion']);
   for (const f of Object.keys(FURNITURE)) for (const l of ['en', 'it']) assert.ok(STRINGS[l]['furn.' + f], `${l} furn.${f}`);
