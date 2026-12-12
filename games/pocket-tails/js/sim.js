@@ -257,6 +257,16 @@ export function attemptTrick(pet, trickId, { treat = false, rnd = Math.random } 
   return res;
 }
 
+/** The clicker + treat after a successful trick: this is what teaches it. */
+export function rewardTrick(pet, trickId) {
+  const xp = pet.tricks[trickId] || 0, before = trickLevel(xp);
+  pet.tricks[trickId] = xp + 1;
+  const level = trickLevel(pet.tricks[trickId]);
+  pet.happiness = clamp(pet.happiness + 4); pet.fun = clamp(pet.fun + 3); pet.hunger = clamp(pet.hunger + 3);
+  addBond(pet, 0.8);
+  return { levelUp: level > before, level, coins: level > before ? 5 + level * 3 : 0 };
+}
+
 /* ---- Economy ----------------------------------------------------------------------------------------------------------------- */
 export function coinsForGame(gameId, score, stars) {
   const base = { frisbee: 3, laser: 4, agility: 3, hide: 5, walk: 2 }[gameId] || 3;

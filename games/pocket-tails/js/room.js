@@ -5,13 +5,13 @@ import { makeProp } from './props.js';
 import { DECOR } from './data.js';
 import { sky as skyAt } from './weather.js';
 
-export const ROOM = { x: 1.8, zBack: -1.9, zFront: 1.7, h: 2.5 };
-export const FLOOR = { x0: -1.45, x1: 1.45, z0: -1.35, z1: 1.3 };
+export const ROOM = { x: 1.4, zBack: -2.2, zFront: 1.6, h: 2.3 };
+export const FLOOR = { x0: -1.0, x1: 1.0, z0: -1.65, z1: 1.3 };
 
 /* where each slot goes: [x, y, z, rotY] */
 export const SPOTS = {
-  rug: [0, 0, 0.1, 0], bed: [-1.15, 0, -1.2, 0.3], bedCat: [1.0, 0, -1.25, -0.2], post: [1.4, 0, -0.55, -0.3], plant: [-1.5, 0, -1.55, 0], lamp: [1.5, 0, -1.6, 0],
-  art: [0.85, 1.55, -1.87, 0], shelf: [-0.95, 1.2, -1.85, 0], box: [-1.2, 0, 0.6, 0.4], bowlFood: [-0.45, 0, -1.45, 0], bowlWater: [-0.1, 0, -1.45, 0],
+  rug: [0, 0, 0.1, 0], bed: [-0.8, 0, -1.55, 0.3], bedCat: [0.75, 0, -1.6, -0.2], post: [1.1, 0, -0.5, -0.3], plant: [-1.15, 0, -1.95, 0], lamp: [1.15, 0, -1.95, 0],
+  art: [-0.95, 1.45, -2.17, 0], shelf: [-1.37, 1.2, -0.9, Math.PI / 2], box: [-0.85, 0, 0.55, 0.4], bowlFood: [-0.3, 0, -1.95, 0], bowlWater: [0.1, 0, -1.95, 0],
 };
 
 function plankTexture() {
@@ -46,7 +46,7 @@ export class Room {
     trim(R.x * 2, 0.14, 0.05, 0, 0.07, R.zBack + 0.025); trim(R.zFront - R.zBack, 0.14, 0.05, -R.x + 0.025, 0.07, (R.zFront + R.zBack) / 2, Math.PI / 2); trim(R.zFront - R.zBack, 0.14, 0.05, R.x - 0.025, 0.07, (R.zFront + R.zBack) / 2, Math.PI / 2);
     trim(R.x * 2, 0.05, 0.04, 0, 0.9, R.zBack + 0.02);
     // window with a sill and curtains
-    const wx = 0, wy = 1.5, wz = R.zBack + 0.01;
+    const wx = 0.25, wy = 1.4, wz = R.zBack + 0.01;
     this.glass = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), new THREE.MeshBasicMaterial({ color: 0x9fd3ff })); this.glass.position.set(wx, wy, wz + 0.02); g.add(this.glass);
     const frame = toon('#fff6ec');
     for (const [w, h, x, y] of [[1.16, 0.08, 0, 0.65], [1.16, 0.08, 0, -0.65], [0.08, 1.38, 0.54, 0], [0.08, 1.38, -0.54, 0], [0.05, 1.3, 0, 0], [1.1, 0.05, 0, 0.05]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), frame); b.position.set(wx + x, wy + y, wz + 0.05); g.add(b); }

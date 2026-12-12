@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket Tails</title>
+<meta name="description" content="Pocket Tails: adopt a puppy or kitten, care for it, teach tricks and play. An original portrait pet game with Blender-made 3D pets. Works offline.">
+<meta name="theme-color" content="#ffd9c7">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pocket Tails">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../_kit/a11y.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" role="img" aria-label="Pocket Tails"></canvas>
+  <div id="bubbles" aria-hidden="true"></div>
+  <div id="fx" aria-hidden="true"></div>
+
+  <div id="hud" class="hidden">
+    <header id="top">
+      <button id="btn-menu" class="chip round" data-i18n-aria="tool.menu" aria-label="Menu">⚙️</button>
+      <div id="pets" role="tablist" data-i18n-aria="pets.switch" aria-label="Pets"></div>
+      <div id="coins" class="chip" aria-live="polite"><span aria-hidden="true">🪙</span><b id="coin-n">0</b></div>
+    </header>
+    <div id="needs" aria-hidden="false"></div>
+    <div id="weather" class="chip small" aria-hidden="true"></div>
+    <p id="hint" class="hint" role="status" aria-live="polite"></p>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="side"></div>
+    <nav id="tray" aria-label="Tools"></nav>
+  </div>
+
+  <div id="game-hud" class="hidden">
+    <div id="game-top"><button id="btn-quit" class="chip round" data-i18n-aria="back" aria-label="Back">✕</button><b id="game-title"></b><span id="game-score" class="chip">0</span></div>
+    <div id="game-mid"></div>
+    <p id="game-how" class="hint"></p>
+  </div>
+
+  <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+    <div class="grab" aria-hidden="true"></div>
+    <header><h2 id="sheet-title"></h2><button id="sheet-close" class="chip round" data-i18n-aria="close" aria-label="Close">✕</button></header>
+    <div id="sheet-tabs" role="tablist"></div>
+    <div id="sheet-body"></div>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="card" id="modal-card"></div></div>
+
+  <section id="title" class="screen hidden">
+    <div class="card">
+      <div class="logo" aria-hidden="true">🐾</div>
+      <h1 data-i18n="title">Pocket Tails</h1>
+      <p class="sub" data-i18n="tagline">Adopt. Care. Play.</p>
+      <button id="btn-continue" class="btn primary hidden" data-i18n="continue">Continue</button>
+      <button id="btn-new" class="btn" data-i18n="newgame">Adopt a friend</button>
+      <p class="tiny" data-i18n="offline">Works offline</p>
+      <p id="install-tip" class="tiny hidden" data-i18n="install"></p>
+    </div>
+  </section>
+
+  <section id="shelter" class="screen hidden"></section>
+
+  <div id="splash"><div class="logo" aria-hidden="true">🐾</div><h1>Pocket Tails</h1><p id="splash-msg" data-i18n="loading">Fluffing the pillows…</p><i id="splash-bar"></i></div>
+  <div id="rotate" class="hidden"><div>📱</div><p data-i18n="rotate">Please turn your phone upright</p></div>
+  <div id="fatal" class="hidden"><p data-i18n="nogl">This device cannot show 3D graphics.</p></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

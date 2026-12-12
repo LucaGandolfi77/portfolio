@@ -7,14 +7,14 @@ export function mix(a, b, t) { const A = hex(a), B = hex(b); return toHex([lerp(
 
 /* Keyframes by hour: sky top, sky horizon, light colour, light intensity, ambient intensity */
 const KEYS = [
-  { h: 0, top: '#141a3a', hor: '#2a2f5c', sun: '#8fa4ff', si: 0.35, amb: 0.55 },
-  { h: 5, top: '#2b2f66', hor: '#6b5a8e', sun: '#b79cff', si: 0.4, amb: 0.55 },
+  { h: 0, top: '#141a3a', hor: '#2a2f5c', sun: '#8fa4ff', si: 0.55, amb: 0.85 },
+  { h: 5, top: '#2b2f66', hor: '#6b5a8e', sun: '#b79cff', si: 0.55, amb: 0.85 },
   { h: 7, top: '#8fc3ff', hor: '#ffd2b0', sun: '#ffd9b0', si: 0.85, amb: 0.7 },
   { h: 11, top: '#78bfff', hor: '#d8efff', sun: '#fff6e6', si: 1.05, amb: 0.8 },
   { h: 16, top: '#86c4ff', hor: '#ffe9c9', sun: '#fff0d6', si: 1.0, amb: 0.78 },
   { h: 19, top: '#ff9f80', hor: '#ffd08a', sun: '#ffb27a', si: 0.8, amb: 0.65 },
-  { h: 21, top: '#2f3270', hor: '#6e5b94', sun: '#9aa8ff', si: 0.45, amb: 0.55 },
-  { h: 24, top: '#141a3a', hor: '#2a2f5c', sun: '#8fa4ff', si: 0.35, amb: 0.55 },
+  { h: 21, top: '#2f3270', hor: '#6e5b94', sun: '#9aa8ff', si: 0.6, amb: 0.85 },
+  { h: 24, top: '#141a3a', hor: '#2a2f5c', sun: '#8fa4ff', si: 0.55, amb: 0.85 },
 ];
 
 export function dayPhase(hour) {

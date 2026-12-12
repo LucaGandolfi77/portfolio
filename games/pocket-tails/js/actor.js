@@ -26,7 +26,7 @@ export class Actor {
   get size() { return this.model.size || 1; }
   applyLook() {
     const b = breedById(this.pet.species, this.pet.breed);
-    this.model.setLook({ coat: { base: this.pet.coat.base, patch: this.pet.coat.patch, cream: b.coat.cream }, pattern: b.pattern, morph: b.morph, size: b.size });
+    this.model.setLook({ coat: { base: this.pet.coat.base, patch: this.pet.coat.patch, cream: b.coat.cream }, pattern: b.pattern, morph: b.morph, size: b.size * 1.4 });
     this.pitch = b.pitch;
     this.syncPlace();
   }
