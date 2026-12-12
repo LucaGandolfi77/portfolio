@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY_IDS, MINUTES, LULL_AFTER, FADE_SECS, holdFor, planStory, storySeconds, totalSeconds, createBedtime } from '../js/bedtime.js';
+import { storyTitleKey, STORY_IDS, MINUTES, LULL_AFTER, FADE_SECS, holdFor, planStory, storySeconds, totalSeconds, createBedtime } from '../js/bedtime.js';
 import { STRINGS } from '../js/strings.js';
 
 const text = (lang) => (k) => STRINGS[lang][k] || '';
-test('nine stories (the prologue and the eight dreams), each readable in both languages with a title', () => {
-  assert.equal(STORY_IDS.length, 9); assert.equal(STORY_IDS[0], 'prologue');
-  for (const id of STORY_IDS) for (const l of ['en', 'it']) { assert.ok(STRINGS[l]['dream.' + id + '.title'], `${l} title ${id}`); const b = planStory(id, text(l)); assert.ok(b.length >= 3 && b.every((x) => x.text.length > 10 && x.hold >= 7 && x.hold <= 26), `${l} ${id}`); }
+test('fifteen stories (the prologue, the eight dreams and six fables), each readable in both languages with a title', () => {
+  assert.equal(STORY_IDS.length, 15); assert.equal(STORY_IDS[0], 'prologue');
+  for (const id of STORY_IDS) for (const l of ['en', 'it']) { assert.ok(STRINGS[l][storyTitleKey(id)], `${l} title ${id}`); const b = planStory(id, text(l)); assert.ok(b.length >= 3 && b.every((x) => x.text.length > 10 && x.hold >= 7 && x.hold <= 26), `${l} ${id}`); }
   for (const k of ['menu.bedtime', 'bed.title', 'bed.help', 'bed.story', 'bed.length', 'bed.rain', 'bed.start', 'bed.min', 'bed.storyonly', 'bed.left', 'bed.good', 'bed.tap']) for (const l of ['en', 'it']) assert.ok(STRINGS[l][k], `${l} ${k}`);
   assert.deepEqual(planStory('nonsense', text('en')).map((b) => b.key), planStory('prologue', text('en')).map((b) => b.key), 'an unknown story falls back to the prologue');
 });
