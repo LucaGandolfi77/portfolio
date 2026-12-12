@@ -341,3 +341,10 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 .mag{font:inherit;font-size:13px;font-weight:700;padding:3px 8px;margin:1px;border-radius:5px;border:1px solid #d9c9bd;background:#fffaf0;color:#4a3347;box-shadow:0 2px 0 #d9c9bd;cursor:pointer}
 .mag.on{background:#ffe9f0;border-color:#f2b3c8;box-shadow:0 2px 0 #f2b3c8}.mag.br{background:#e8f0ff;border-color:#b9c9ee;box-shadow:0 2px 0 #b9c9ee}.mag:focus-visible{outline:3px solid #ff5d8f;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.fr-board.knock{animation:none}}
+
+.ml-list{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px;max-height:56vh;overflow:auto}
+.postcard{position:relative;text-align:left;padding:10px 54px 10px 12px;background:#fffdf7;border:2px solid #f2c9d6;border-radius:6px 14px 6px 14px;box-shadow:0 2px 0 #f6d6e0;background-image:repeating-linear-gradient(135deg,#ffb3c6 0 10px,transparent 10px 20px,#9fd4ff 20px 30px,transparent 30px 40px);background-size:100% 4px;background-repeat:no-repeat;background-position:top}
+.postcard h3{margin:4px 0 4px;font-size:14px;color:#5a3a52}.postcard p{margin:0;font-size:13px;line-height:1.45;color:#5f4258}
+.postcard.new{border-color:#ff5d8f}.postcard.new h3::after{content:" \2022";color:#ff5d8f}
+.stamp{position:absolute;right:10px;top:12px;width:34px;height:40px;border:2px dashed #e9a6bb;border-radius:3px;display:grid;place-items:center;color:#ff7aa0;font-size:16px;background:#fff0f4;transform:rotate(4deg)}
+#btn-nook.has-mail::after{content:" \2709";color:#ff5d8f}

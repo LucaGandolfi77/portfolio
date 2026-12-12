@@ -8,7 +8,7 @@ import { getLang, t } from './strings.js';
 
 export const GAMES = ['fireflies', 'fishing', 'piano', 'yarn'];
 
-export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge }) {
+export function initNook({ $, settings, persist, show, sound, snapshot, colours, note, onGame, onFridge, onMail, mailCount }) {
   const extra = () => ({ games: settings.games || {} });
   function paint() {
     const snap = snapshot() || {}, own = furnitureOwned(snap, extra()), placed = cleanNook(settings.nook, snap, extra()), vis = visitors(snap);
@@ -32,13 +32,14 @@ export function initNook({ $, settings, persist, show, sound, snapshot, colours,
       });
       tray.append(b);
     }
-    $('nk-hint').classList.toggle('hidden', own.length > 3);
+    $('nk-hint').classList.toggle('hidden', own.length > 3); { const n = mailCount(); $('nk-mail-n').textContent = n ? t('mail.new').replace('{n}', n) : t('mail.none'); }
     const poem = poemText(cleanPoem(settings.poem, snap), getLang() === 'it' ? 'it' : 'en'); $('nk-poem').textContent = poem || t('fridge.empty'); $('nk-poem').style.whiteSpace = 'pre-line';
     $('nk-vis').textContent = vis.length ? vis.map((id) => t('npc.' + id + '.name')).join(', ') : t('nook.none');
     const g = $('nk-games'); if (!g.childElementCount) for (const id of GAMES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip game'; b.dataset.game = id; b.innerHTML = `${icon('game')}<span></span>`; b.addEventListener('click', () => { sound.ui(); onGame(id); }); g.append(b); }
     g.querySelectorAll('.game').forEach((b) => { b.querySelector('span').textContent = t('game.' + b.dataset.game); });
   }
   function say(msg) { $('nk-msg').textContent = msg; clearTimeout(say.h); say.h = setTimeout(() => { $('nk-msg').textContent = ''; }, 3200); }
+  $('nk-mail').addEventListener('click', () => { sound.ui(); onMail(); });
   $('nk-fridge').addEventListener('click', () => { sound.ui(); onFridge(); });
   $('nk-back').addEventListener('click', () => { sound.ui(); show('title'); });
   return { open() { show('nook'); paint(); }, repaint: paint, say, SLOTS };

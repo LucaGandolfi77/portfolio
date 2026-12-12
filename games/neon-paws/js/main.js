@@ -5,6 +5,7 @@ import { sanitizeName, hatsOwned, cleanHat } from './extras.js';
 import { inFrame } from './naturalist.js';
 import { initNotebook } from './notebook.js';
 import { initFridge } from './fridge.js';
+import { initMailbox } from './mailbox.js';
 import { compose, FRAME_IDS, STICKER_IDS, GLYPH, stickerAt, stamp } from './photo.js';
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
 import { createCutscene } from './cutscene.js';
@@ -44,7 +45,7 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, nook: [], games: {}, stars: 0 };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, nook: [], games: {}, stars: 0 };
 const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
@@ -56,7 +57,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let photo = false, running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
-let book = null, nook = null, notebook = null, fridge = null, skyNow = { night: 0, rainbow: 0 }, games = null, critters = null, cr = { birds: [], frogs: [], kitten: null };
+let book = null, nook = null, notebook = null, fridge = null, mailbox = null, skyNow = { night: 0, rainbow: 0 }, games = null, critters = null, cr = { birds: [], frogs: [], kitten: null };
 const seedOf = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17);
 /** Sparrows in the open chapters, frogs in the garden, and the little grey kitten who waits in the garden until you purr beside it, then follows you. */
 function setupCritters() {
@@ -107,6 +108,7 @@ function paintMenu() {
   const has = save.has() || running;
   $('btn-savehere').classList.toggle('hidden', !(settings.relax && running && !busy));
   $('btn-continue').classList.toggle('hidden', !has);
+  $('btn-nook').classList.toggle('has-mail', !!mailbox && mailbox.check() > 0);
   const cozy = !!(save.data && save.data.flags && save.data.flags.finished) || /[?&]cozy\b/.test(location.search);
   $('btn-cozy').classList.toggle('hidden', !cozy);
   $('btn-morning').classList.toggle('hidden', !(/[?&]cozy\b/.test(location.search) || (save.data && save.data.flags && save.data.flags.dreamed)));
@@ -115,7 +117,8 @@ function paintMenu() {
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
 addEventListener('keydown', () => { usingKeys = true; }, true); addEventListener('pointerdown', () => { usingKeys = false; }, true);
 function show(id) {
-  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  if (id === 'title' && mailbox) paintMenu();       // the mail marker follows what you have read
   const el = id && $(id); if (el && usingKeys) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
 function saveSettings() { store(KEY, settings); }
@@ -141,7 +144,9 @@ async function boot() {
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
   book = createBook({ $, t, sound, reduce: () => settings.reduce, colours: () => deriveColors(normalizeLook(settings.look).coat) });
-  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open() });
+  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
+  mailbox = initMailbox({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open() });
+  paintMenu();
   fridge = initFridge({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), reduce: () => settings.reduce, onBack: () => nook.open() });
   games = createGames({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), reduce: () => settings.reduce, onDone: () => nook.repaint() });
   $('btn-nook').addEventListener('click', () => { sound.unlock(); nook.open(); });
