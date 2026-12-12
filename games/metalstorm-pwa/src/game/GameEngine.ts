@@ -75,7 +75,7 @@ export class GameEngine {
     this.renderer.toneMappingExposure = 1.08;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.8, 5600);
+    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.8, 22000);
 
     const hemi = new THREE.HemisphereLight(0xbbe8ff, 0x7c5338, 0.98);
     const sun = new THREE.DirectionalLight(0xfff4dc, 1.38);
@@ -153,7 +153,7 @@ export class GameEngine {
     }
 
     this.map = new WorldMap(mapId);
-    this.scene.fog = new THREE.FogExp2(this.map.meta.fogColor, 0.00024);
+    this.scene.fog = new THREE.FogExp2(this.map.meta.fogColor, this.map.meta.fogDensity);
     this.scene.add(this.map.group);
 
     this.repairRings = new RepairRings(this.map);
@@ -350,13 +350,13 @@ export class GameEngine {
 
   private respawnFighter(fighter: Fighter, slotIndex = 0, totalSlots = 4): void {
     if (this.activeMode === 'ace_duel') {
-      // Ring spawn around map center for Free-For-All Furball
+      // Ring spawn around theater center (~1.6km radius so action starts quickly even on 14km Europe!)
       const angle = (slotIndex / Math.max(1, totalSlots)) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-      const radius = this.map.mapHalfSize * 0.55;
+      const radius = Math.min(1850, this.map.mapHalfSize * 0.45);
       const sx = Math.cos(angle) * radius;
       const sz = Math.sin(angle) * radius;
       const groundY = Math.max(0, this.map.getTerrainHeight(sx, sz));
-      this.tmpSpawn.set(sx, Math.max(210, groundY + 125), sz);
+      this.tmpSpawn.set(sx, Math.max(240, groundY + 145), sz);
       fighter.spawn(this.tmpSpawn, this.tmpOrigin);
       return;
     }
@@ -573,10 +573,11 @@ export class GameEngine {
     if (this.state === 'playing') {
       this.updateMatch(dt);
     } else {
-      const angle = this.elapsed * 0.11;
-      const dist = this.map.mapHalfSize * 0.48;
-      this.camera.position.set(Math.cos(angle) * dist, 380, Math.sin(angle) * dist);
-      this.camera.lookAt(0, 95, 0);
+      const angle = this.elapsed * 0.09;
+      const dist = this.map.mapHalfSize * 0.62;
+      const orbitAlt = this.map.mapHalfSize > 3000 ? 1550 : 420;
+      this.camera.position.set(Math.cos(angle) * dist, orbitAlt, Math.sin(angle) * dist);
+      this.camera.lookAt(0, 110, 0);
       this.audio.updateContinuous(dt, false, 0, false, 0, null);
     }
 
@@ -706,7 +707,9 @@ export class GameEngine {
         survivalWave: this.survivalWave,
         survivalLives: this.survivalLives,
         aliveHostiles,
-        ffaLeaderKills: topLeaderKills
+        ffaLeaderKills: topLeaderKills,
+        mapHalfSize: this.map.mapHalfSize,
+        cities: this.map.meta.cities
       }
     );
   }

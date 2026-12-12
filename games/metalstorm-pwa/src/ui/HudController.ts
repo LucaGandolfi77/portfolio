@@ -15,7 +15,7 @@ import {
   RepairRingState,
   UpgradeLevels
 } from '../types/game';
-import { MAP_LIST } from '../world/WorldMap';
+import { CityClusterSpec, MAP_LIST } from '../world/WorldMap';
 
 export interface HudCallbacks {
   onMapChange: (mapId: MapId) => void;
@@ -32,6 +32,8 @@ export interface HudMatchSnapshot {
   survivalLives: number;
   aliveHostiles: number;
   ffaLeaderKills: number;
+  mapHalfSize: number;
+  cities: CityClusterSpec[];
 }
 
 const MODE_LIST: Array<{ id: GameModeId; name: string; desc: string }> = [
@@ -69,6 +71,7 @@ export class HudController {
   private readonly rwrBannerEl = document.getElementById('rwr-banner')!;
   private readonly rwrChevronEl = document.getElementById('rwr-chevron')!;
   private readonly statusToastEl = document.getElementById('status-toast')!;
+  private readonly navBeaconEl = document.getElementById('nav-beacon');
 
   // Action buttons
   private readonly btnMissileEl = document.getElementById('btn-missile')!;
@@ -413,7 +416,42 @@ export class HudController {
 
     this.updateTargetAvionics(camera, player, leadPointWorld);
     this.updateRwr(player, incomingMissile);
-    this.renderRadar(player, fighters, rings, zones, landmarks, missiles, snap.mode === 'ace_duel');
+    this.updateNavBeacon(player, landmarks, snap.cities);
+    this.renderRadar(player, fighters, rings, zones, landmarks, missiles, snap.mode === 'ace_duel', snap.mapHalfSize);
+  }
+
+  /** Shows nearest real Italian / European city or monument live on the avionics HUD */
+  private updateNavBeacon(
+    player: Fighter,
+    landmarks: MapLandmarkInfo[],
+    cities: CityClusterSpec[]
+  ): void {
+    if (!this.navBeaconEl) return;
+    let bestName = '';
+    let bestDist = Infinity;
+
+    for (const lm of landmarks) {
+      const d = Math.hypot(lm.x - player.position.x, lm.z - player.position.z);
+      if (d < bestDist) {
+        bestDist = d;
+        bestName = lm.name;
+      }
+    }
+    for (const c of cities) {
+      const d = Math.hypot(c.x - player.position.x, c.z - player.position.z);
+      if (d < bestDist * 0.72) {
+        bestDist = d;
+        bestName = c.name;
+      }
+    }
+
+    if (!bestName) {
+      this.navBeaconEl.classList.add('hidden');
+      return;
+    }
+    this.navBeaconEl.classList.remove('hidden');
+    const km = (bestDist / 1000).toFixed(1);
+    this.navBeaconEl.textContent = bestDist < 550 ? `OVER: ${bestName}` : `NAV: ${bestName} (${km} KM)`;
   }
 
   private updateTargetAvionics(
@@ -521,12 +559,13 @@ export class HudController {
     zones: CaptureZoneState[],
     landmarks: MapLandmarkInfo[],
     missiles: PooledMissile[],
-    ffaMode: boolean
+    ffaMode: boolean,
+    mapHalfSize: number
   ): void {
     const ctx = this.radarCtx;
     const size = this.radarCanvas.width;
     const half = size * 0.5;
-    const radarRange = 1750;
+    const radarRange = Math.max(1750, Math.min(4400, mapHalfSize * 0.65));
 
     ctx.clearRect(0, 0, size, size);
     ctx.fillStyle = 'rgba(4, 20, 30, 0.76)';
@@ -578,10 +617,12 @@ export class HudController {
 
     // Map Landmarks (subtle cyan square + short city code)
     ctx.font = '7px monospace';
-    ctx.fillStyle = 'rgba(148, 220, 255, 0.62)';
     for (const lm of landmarks) {
       const [lx, ly] = project(lm.x, lm.z);
+      ctx.fillStyle = 'rgba(148, 220, 255, 0.75)';
       ctx.fillRect(lx - 1.5, ly - 1.5, 3, 3);
+      ctx.fillStyle = 'rgba(186, 236, 255, 0.65)';
+      ctx.fillText(lm.name.slice(0, 4), lx + 3, ly + 2);
     }
 
     // Air Superiority Capture Zones
