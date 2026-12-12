@@ -19,6 +19,7 @@ import { makeRng } from './rng.js';
 import { createView } from './view3d.js';
 import { runFloor } from './explore.js';
 import { runBattle } from './battle.js';
+import * as PAN from './panels.js';
 
 const { h, $ } = UI;
 let S = null, settings = SAVE.loadSettings();
@@ -159,7 +160,7 @@ function chooseActivity() {
 }
 async function openMenu(tab, resolve) {
   const ctx = {
-    close: () => resolve('menu-done'), optionsPanel: () => optionsBody(() => openMenu('options', resolve)),
+    close: () => resolve('menu-done'), rerender: () => openMenu(tab, resolve), partyPanel: (st) => PAN.partyPanel(st, ctx), echoPanel: (st) => PAN.echoPanel(st, ctx), optionsPanel: () => optionsBody(() => openMenu('options', resolve)),
   };
   await UI.screen(UI.menuScreen(S, ctx, tab), { instant: true });
 }
@@ -169,7 +170,7 @@ async function doActivity(a) {
   if (kind === 'link') return hangout(arg);
   if (kind === 'clubs') return clubPick();
   if (kind === 'dungeon') return goDungeon(arg);
-  if (kind === 'remix') { UI.toast('Remix Booth: coming soon'); return; }
+  if (kind === 'remix') { await openRemix(); return; }
   const out = [];
   SIM.perform(S, a.id, out);
   await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, a.kind === 'job' ? '$' : a.kind === 'club' ? '★' : '＋'), h('p', { class: 'display' }, UI.actLabel(a, S))))));
@@ -254,6 +255,11 @@ async function goDungeon(id, forced = false) {
   if (result.t === 'cleared') UI.toast(t('fl.cleared'), 'gold');
   P.healAll(S);
   if (!forced) endSlot();
+}
+async function openRemix() {
+  await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }));
+  const done = new Promise((res) => { const sc = h('section', { class: 'screen pad' }, h('div', { class: 'center stack' }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, '🎛'), h('h2', null, t('pn.remix')), h('p', null, 'Mr. Abernathy sets down his mop. "Two in, one out. Do not ask me how it works."')), h('button', { class: 'btn alt', onclick: async () => { P.ensureParty(S); await PAN.remixFlow(S, () => {}); } }, t('pn.remix')), h('button', { class: 'btn pale', onclick: res }, t('back')))); UI.screen(sc, { instant: true }); });
+  await done; endSlot();
 }
 async function partyStatus() {
   await new Promise((res) => { const rows = S.active.map((i) => { const c = P.currentHP(S, i); return { label: `${i === 'you' ? S.name : CAST[i].short}  Lv${S.chars[i].lv}`, detail: `HP ${c.hp}/${c.st.hpMax}  ·  SP ${c.sp}/${c.st.spMax}`, run: () => {} }; }); UI.sheet(t('fl.status'), rows, res); });

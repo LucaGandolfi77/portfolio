@@ -10,6 +10,7 @@ export const skillName = (id) => SK[id] || title(id);
 export const spName = (id) => SPN[id] || title(id);
 
 const en = {
+  pn: { active_hint: 'Up to four fight at once. Everyone gets XP; the bench gets half.', pw: 'POW', wi: 'WIT', gr: 'GRD', sd: 'SPD', full: 'The squad is full (4).', in: 'In the squad', out: 'On the bench', prop: 'Choose a prop', gear: 'Accessory', nogear: 'Nothing', remix: 'Remix Booth', echo_hint: 'Echoes: {n}/{max}. Equip one to your character.', weak: 'Weak', equip: 'Equip', remix_need: 'You need two spare Echoes.', remix_a: 'First Echo', remix_b: 'Second Echo', inherit: 'inherits', remixed: 'Remixed into {name}!' },
   b: {
     hype: 'HYPE', weakhit: 'WEAK!', weak: 'Weakness', frozen: 'Froze up!', miss: 'MISS', null: 'NULL', repel: 'REPEL', drain: 'DRAIN', endure: 'HANGS ON', down: 'FUMBLED', encore: 'ENCORE!', pass: 'PASS THE BALL!', pass_in: 'Hustle +{n}%',
     revive: 'BACK UP', cure: 'CURED', stat: { atk: 'Power', def: 'Guard', spd: 'Speed' }, ail: { dizzy: 'Dizzy', scared: 'Scared', mute: 'Mute' }, scanned: 'SCANNED', hailmary: 'HAIL MARY!', showtime: 'SHOWTIME!', newweak: 'NEW WEAKNESS',
@@ -23,6 +24,7 @@ const en = {
   over: { wipe: 'Fumbled', wipe_t: 'Everyone went down in the Afterhours.' },
 };
 const it = {
+  pn: { active_hint: 'In quattro combattono insieme. Tutti guadagnano XP; chi è in panchina la metà.', pw: 'FOR', wi: 'ING', gr: 'DIF', sd: 'VEL', full: 'La squadra è piena (4).', in: 'In squadra', out: 'In panchina', prop: 'Scegli un attrezzo', gear: 'Accessorio', nogear: 'Niente', remix: 'Cabina Remix', echo_hint: 'Echi: {n}/{max}. Equipaggiane uno al tuo personaggio.', weak: 'Debole', equip: 'Equipaggia', remix_need: 'Servono due Echi di scorta.', remix_a: 'Primo Eco', remix_b: 'Secondo Eco', inherit: 'eredita', remixed: 'Remix riuscito: {name}!' },
   b: {
     hype: 'CARICA', weakhit: 'DEBOLE!', weak: 'Debolezza', frozen: 'Paralizzato!', miss: 'MANCATO', null: 'NULLO', repel: 'RIFLESSO', drain: 'ASSORBE', endure: 'RESISTE', down: 'IN FUMBLE', encore: 'ANCORA!', pass: 'PASSA LA PALLA!', pass_in: 'Slancio +{n}%',
     revive: 'IN PIEDI', cure: 'GUARITO', stat: { atk: 'Forza', def: 'Difesa', spd: 'Velocità' }, ail: { dizzy: 'Stordito', scared: 'Spaventato', mute: 'Muto' }, scanned: 'ANALIZZATO', hailmary: 'HAIL MARY!', showtime: 'SHOWTIME!', newweak: 'NUOVA DEBOLEZZA',
