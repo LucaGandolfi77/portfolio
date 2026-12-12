@@ -174,3 +174,4 @@ export function art(id, colours = { coat: '#f7b866', stripe: '#d98a2c', trim: '#
   const sc = mk(colours), cams = sc.cams, last = cams[cams.length - 1];
   return { svg: `<svg viewBox="0 0 ${VIEW.w} ${VIEW.h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs>${sc.defs}</defs><g class="cam">${sc.body}</g></svg>`, cams: [...cams, last].slice(0, Math.max(4, cams.length)) };
 }
+export { cat as catArt, dot as dotArt };

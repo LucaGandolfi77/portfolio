@@ -27,6 +27,7 @@
   <p id="keys"></p>
   <button id="btn-journal" class="round small second" data-i18n-aria="hud.journal" aria-label="Journal">📖</button>
   <div id="bag" aria-label="Bag"></div>
+  <button id="btn-photo" class="round small third" data-i18n-aria="hud.photo" aria-label="Photo"></button>
   <button id="btn-pause" class="round small" data-i18n-aria="hud.pause" aria-label="Pause">⏸</button>
   <button id="btn-skip" class="btn hidden" data-i18n="fin.skip">Skip</button>
   <div id="toast" class="hidden" role="status" aria-live="polite"></div>
@@ -52,8 +53,10 @@
     <h1 data-i18n="title">Neon Paws</h1>
     <p class="sub" data-i18n="subtitle">A cat. A neon city. A way home.</p>
     <button id="btn-continue" class="btn primary hidden" data-i18n="continue">Continue</button>
+    <button id="btn-savehere" class="btn hidden" data-i18n="menu.savehere">Save here</button>
     <button id="btn-play" class="btn primary" data-i18n="play">Play</button>
     <button id="btn-cozy" class="btn hidden" data-i18n="cozy">Cozy nights</button>
+    <button id="btn-nook" class="btn" data-i18n="menu.nook">My nook</button>
     <button id="btn-closet" class="btn" data-i18n="closet">My cat</button>
     <button id="btn-settings" class="btn" data-i18n="settings">Settings</button>
     <button id="btn-lang" class="chip" data-i18n="lang" data-i18n-aria="langAria" lang="it">Italiano</button>
@@ -74,6 +77,7 @@
     <button id="set-reduce" class="row" aria-pressed="false"><span data-i18n="set.reduce">Reduce motion</span><b></b></button>
     <button id="set-captions" class="row" aria-pressed="false"><span data-i18n="set.captions">Sound captions</span><b></b></button>
     <button id="set-hold" class="row" aria-pressed="false"><span data-i18n="set.hold">Hold to walk (touch)</span><b></b></button>
+    <button id="set-relax" class="row" aria-pressed="false"><span><span data-i18n="set.relax">Relax mode</span><small data-i18n="set.relax.d" class="sub"></small></span><b></b></button>
     <button id="set-contrast" class="row" aria-pressed="false"><span data-i18n="set.contrast">High contrast</span><b></b></button>
     <h3 data-i18n="set.controls">Keyboard controls</h3>
     <div id="binds"></div>
@@ -83,6 +87,27 @@
   </div>
 </section>
 
+<section id="photo" class="hidden" aria-label="Photo mode">
+  <div id="ph-layer"></div>
+  <div id="ph-frame" class="frame-none" aria-hidden="true"></div>
+  <div id="ph-bar"><button id="ph-frame-b" class="chip"></button><button id="ph-sticker-b" class="chip"></button><button id="ph-clear" class="chip" data-i18n="photo.clear">Clear</button><button id="ph-take" class="btn primary" data-i18n="photo.take">Take photo</button><button id="ph-close" class="chip" data-i18n="photo.close">Done</button></div>
+  <p id="ph-hint" data-i18n="photo.hint"></p>
+</section>
+<section id="nook" class="screen hidden"><div class="card wide nook">
+  <h2 id="nk-title"></h2>
+  <div id="nk-room"></div><p id="nk-msg" class="note" role="status" aria-live="polite"></p>
+  <p class="muted"><span data-i18n="nook.visitors">Friends who visit</span>: <b id="nk-vis"></b></p>
+  <p id="nk-hint" class="muted" data-i18n="nook.locked"></p>
+  <div id="nk-tray" class="tray"></div>
+  <h3 data-i18n="nook.games">Little games</h3><div id="nk-games" class="pair games"></div>
+  <button id="nk-back" class="btn primary" data-i18n="nook.back">Back</button>
+</div></section>
+<section id="minigame" class="screen hidden"><div class="card wide mg">
+  <h2 id="mg-title"></h2><p id="mg-help" class="muted"></p>
+  <canvas id="mg-canvas" width="640" height="400" role="img" data-i18n-aria="game.canvas" aria-label="Little game"></canvas>
+  <p id="mg-score" role="status" aria-live="polite"></p>
+  <div class="pair"><button id="mg-again" class="chip hidden" data-i18n="game.again">Again</button><button id="mg-back" class="btn primary" data-i18n="nook.back">Back</button></div>
+</div></section>
 <section id="closet" class="screen hidden">
   <div class="card closet">
     <h2 data-i18n="closet.title">My cat</h2>
@@ -93,6 +118,8 @@
     <label class="row slide"><span data-i18n="closet.fur">Fur</span><span class="rng"><small data-i18n="closet.short">Short</small><input id="cl-fur" type="range" min="0" max="1" step="0.05"><small data-i18n="closet.long">Long</small></span></label>
     <button id="cl-stripes" class="row" aria-pressed="true"><span data-i18n="closet.stripes">Tabby stripes</span><b></b></button>
     <button id="cl-marks" class="row" aria-pressed="true"><span data-i18n="closet.marks">Light markings</span><b></b></button>
+    <label class="row slide"><span data-i18n="closet.name">Name</span><input id="cl-name" type="text" maxlength="14" autocomplete="off" spellcheck="false" data-i18n-ph="closet.name.ph" placeholder="Pip"></label>
+    <div class="group"><span class="lbl" data-i18n="closet.hat">Hat</span><div id="cl-hats" class="coats hats" role="radiogroup"></div><small id="cl-hats-more" class="muted" data-i18n="closet.hats.more">More hats appear as you play.</small></div>
     <div class="pair"><button id="cl-random" class="chip" data-i18n="closet.random">Surprise me</button><button id="cl-reset" class="chip" data-i18n="closet.reset">Reset</button></div>
     <button id="cl-done" class="btn primary" data-i18n="closet.done">Done</button>
     <button id="cl-back" class="chip hidden" data-i18n="closet.back">Back to title</button>
@@ -101,7 +128,7 @@
 </section>
 
 <section id="credits" class="screen hidden"><div id="credits-view"><div id="credits-scroll"></div></div><button id="btn-credits" class="btn primary" data-i18n="credits.close">Back to title</button></section>
-<section id="journal" class="screen hidden"><div class="card wide"><h2 data-i18n="journal.title">Journal</h2><h3 data-i18n="journal.memories">Memories</h3><ul id="j-mem"></ul><h3 data-i18n="journal.collars">Collars</h3><div id="j-collars"></div><h3 data-i18n="journal.library">Library</h3><ul id="j-lib"></ul><h3 data-i18n="journal.ach">Achievements</h3><ul id="j-ach"></ul><button id="btn-jclose" class="btn primary" data-i18n="journal.close">Close</button></div></section>
+<section id="journal" class="screen hidden"><div class="card wide"><h2 data-i18n="journal.title">Journal</h2><h3 data-i18n="journal.memories">Memories</h3><ul id="j-mem"></ul><h3 data-i18n="journal.collars">Collars</h3><div id="j-collars"></div><h3 data-i18n="journal.library">Library</h3><ul id="j-lib"></ul><h3 data-i18n="journal.diary">Dot’s diary</h3><ul id="j-diary" class="diary"></ul><h3 data-i18n="journal.ach">Achievements</h3><ul id="j-ach"></ul><button id="btn-jclose" class="btn primary" data-i18n="journal.close">Close</button></div></section>
 <section id="book" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bk-title" aria-hidden="true">
   <div id="bk-art" aria-hidden="true"></div>
   <header id="bk-head"><span id="bk-kicker"></span><h2 id="bk-title"></h2></header>

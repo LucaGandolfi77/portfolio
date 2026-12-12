@@ -31,6 +31,9 @@ Object.assign(ICONS_SVG, {
   milk: S('<path d="M8 3.500h8l-1 3.500c1.500 1 2 2.500 2 4.500v7a1.500 1.500 0 01-1.500 1.500h-6A1.500 1.500 0 017 18.500v-7c0-2 .5-3.500 2-4.500z" fill="currentColor" fill-opacity=".2"/><path d="M7.500 12h9"/>'),
   blanket: S('<path d="M4 8c3 2 5 2 8 0s5-2 8 0v9c-3-2-5-2-8 0s-5 2-8 0z" fill="currentColor" fill-opacity=".22"/><path d="M8.500 9.800v8M15.500 7.200v8"/>'),
   log: S('<ellipse cx="12" cy="12" rx="8" ry="5.500" fill="currentColor" fill-opacity=".2"/><ellipse cx="12" cy="12" rx="4.200" ry="2.600"/><path d="M10 12h4"/>'),
+  camera: S('<path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10H4z"/><circle cx="12" cy="13.200" r="3.400"/>'),
+  home: S('<path d="M3.500 11.500L12 4l8.500 7.500"/><path d="M6 10v9.500h12V10"/><path d="M10 19.500v-5h4v5"/>'),
+  game: S('<rect x="3" y="7.500" width="18" height="10" rx="5"/><path d="M8 10.500v4M6 12.500h4"/><circle cx="15.500" cy="11.500" r=".9" fill="currentColor"/><circle cx="17.500" cy="13.500" r=".9" fill="currentColor"/>'),
   dream: S('<path d="M17.500 14.500a7 7 0 11-8-9.200 6 6 0 008 9.200z" fill="currentColor" fill-opacity=".2"/><path d="M15 3.500h4l-4 4h4"/>'),
 });
 export const icon = (name) => ICONS_SVG[name] || ICONS_SVG.paw;

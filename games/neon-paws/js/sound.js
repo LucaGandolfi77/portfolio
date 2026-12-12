@@ -143,6 +143,8 @@ let stepFlip = false;
 export const jump = () => { const c = ensure(); if (!c) return; voice({ f: 320, slide: 700, dur: 0.16, vol: 0.1, rv: 0.2 }); noise({ f: 900, to: 2400, dur: 0.12, vol: 0.02, q: 0.5 }); };
 export const land = () => { const c = ensure(); if (!c) return; cap('thud'); voice({ f: 150, slide: 62, dur: 0.17, vol: 0.2 }); noise({ type: 'lowpass', f: 600, dur: 0.1, vol: 0.06 }); };
 export const step = () => { const c = ensure(); if (!c) return; stepFlip = !stepFlip; noise({ f: stepFlip ? 1700 : 2300, q: 1.4, dur: 0.045, vol: 0.05 }); voice({ f: stepFlip ? 220 : 260, dur: 0.03, vol: 0.02 }); };
+/** One soft note for the toy piano and the little games (midi number). */
+export const note = (midi, inst = 'kalimba') => { const c = ensure(); if (!c) return; (INST[inst] || INST.kalimba)(mtof(midi), c.currentTime, 0.9, sfx); };
 export const ui = () => { const c = ensure(); if (!c) return; const t = c.currentTime; voice({ f: 740, slide: 1180, dur: 0.08, vol: 0.09, t }); INST.bell(1760, t + 0.04, 0.5, sfx); };
 /** A knocked-over thing lands: a wooden "tock". */
 export const tock = () => { const c = ensure(); if (!c) return; cap('thud'); voice({ f: 460, slide: 230, dur: 0.1, vol: 0.14, rv: 0.2 }); noise({ f: 1100, q: 1, dur: 0.04, vol: 0.06 }); };

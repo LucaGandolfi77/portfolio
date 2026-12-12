@@ -2,10 +2,11 @@
    and shown on the little stage (catview.js) and on the real Pip if the game is already running. */
 import { COATS, DEFAULT_LOOK, normalizeLook, randomLook, bodyWord, furWord } from './look.js';
 import { createCatView } from './catview.js';
+import { HATS, sanitizeName } from './extras.js';
 import { icon } from './icons.js';
 import { t } from './strings.js';
 
-export function initCloset({ $, settings, persist, show, apply, sound, reduce }) {
+export function initCloset({ $, settings, persist, show, apply, sound, reduce, owned = () => [] }) {
   let look = normalizeLook(settings.look), view = null, opening = null, then = null;   // then: what "Done" does when the screen was opened to start a new game
   const coats = $('cl-coats');
   function paint() {
@@ -26,6 +27,19 @@ export function initCloset({ $, settings, persist, show, apply, sound, reduce })
     $('cl-body').setAttribute('aria-valuetext', t('body.' + bodyWord(look.body))); $('cl-fur').setAttribute('aria-valuetext', t('fur.' + furWord(look.fur)));
     for (const [id, key] of [['cl-stripes', 'stripes'], ['cl-marks', 'marks']]) { const b = $(id); b.setAttribute('aria-pressed', String(look[key])); b.querySelector('b').textContent = t(look[key] ? 'set.on' : 'set.off'); }
   }
+  const hatBox = $('cl-hats');
+  function paintHats() {
+    hatBox.textContent = ''; const own = owned(); if (settings.hat && !own.includes(settings.hat)) settings.hat = null;
+    for (const id of [null, ...own]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch hat' + (id ? '' : ' none'); if (id) b.style.setProperty('--c', HATS[id].color);
+      const label = t('hat.' + (id || 'none')); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', label); b.title = label;
+      const on = (settings.hat || null) === id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
+      b.addEventListener('click', () => { sound.ui(); settings.hat = id; persist(); view?.setHat(id); apply(look); paintHats(); });
+      hatBox.append(b);
+    }
+    $('cl-hats-more').classList.toggle('hidden', own.length >= Object.keys(HATS).length);
+  }
+  $('cl-name').addEventListener('input', () => { const v = sanitizeName($('cl-name').value); settings.name = v; persist(); });
   function change(part, keepSwatches = false) {
     look = normalizeLook({ ...look, ...part }); settings.look = look; persist(); view?.setLook(look); apply(look);
     if (keepSwatches) { $('cl-body').value = look.body; } else paint();
@@ -46,9 +60,9 @@ export function initCloset({ $, settings, persist, show, apply, sound, reduce })
   async function open(opts = {}) {
     then = typeof opts.start === 'function' ? opts.start : null;
     $('cl-done').textContent = t(then ? 'closet.start' : 'closet.done'); $('cl-back').classList.toggle('hidden', !then);
-    show('closet'); paint();
-    if (!opening) opening = createCatView($('cat-view'), { reduce }).then((v) => { view = v; v.setLook(look); return v; }).catch(() => null);
-    const v = await opening; if (v && !$('closet').classList.contains('hidden')) { v.setLook(look); v.start(); }
+    show('closet'); paint(); paintHats(); $('cl-name').value = settings.name || '';
+    if (!opening) opening = createCatView($('cat-view'), { reduce }).then((v) => { view = v; v.setLook(look); v.setHat(settings.hat); return v; }).catch(() => null);
+    const v = await opening; if (v && !$('closet').classList.contains('hidden')) { v.setLook(look); v.setHat(settings.hat); v.start(); }
   }
   function close(go) { view?.stop(); const f = go ? then : null; then = null; $('cl-back').classList.add('hidden'); if (f) f(); else show('title'); }
   return { open, close, repaint: paint, get look() { return look; } };

@@ -1,7 +1,7 @@
 /* The little stage in the "My cat" screen: its own small renderer (the game world does not exist yet at the title), Pip on a soft
    pedestal, turning slowly; drag to turn her yourself. Everything it draws comes from look.js, the same as in the game. */
 import * as THREE from '../../_vendor/three.module.js';
-import { createActor } from './world.js';
+import { createActor, setHat } from './world.js';
 import { applyLook } from './look.js';
 
 export async function createCatView(canvas, { reduce = () => false } = {}) {
@@ -38,6 +38,7 @@ export async function createCatView(canvas, { reduce = () => false } = {}) {
   addEventListener('resize', () => { if (raf) resize(); });
 
   return {
+    setHat(id) { setHat(actor.root, id || null); },
     setLook(l) { look = applyLook(actor.root, l); return look; },
     start() { if (raf) return; resize(); last = 0; raf = requestAnimationFrame(frame); },
     stop() { cancelAnimationFrame(raf); raf = 0; },

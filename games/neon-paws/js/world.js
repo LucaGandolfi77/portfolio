@@ -91,6 +91,29 @@ export function setCollar(actor, hex) {
   c.material.color.set(hex);
 }
 
+/** A little hat on Pip's head bone, or none (id null). Built from soft primitives so it needs no model file. */
+const HAT_COLORS = { beanie: '#ff7a9a', bow: '#ff5d8f', flower: '#ffd45e', wizard: '#6b4fd6', sprout: '#7ed36b', crown: '#ffcc33', nightcap: '#8fa6ff' };
+export function setHat(root, id) {
+  const head = root.getObjectByName('head'); if (!head) return;
+  const old = head.getObjectByName('Hat'); if (old) { old.removeFromParent(); old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  if (!id || !HAT_COLORS[id]) return;
+  const g = new THREE.Group(); g.name = 'Hat';
+  const mat = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0, ...extra });
+  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; o.frustumCulled = false; g.add(o); return o; };
+  const c = HAT_COLORS[id], white = mat('#fff7ea');
+  if (id === 'beanie') { add(new THREE.SphereGeometry(0.105, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(c), 0, 0, 0); add(new THREE.TorusGeometry(0.1, 0.018, 8, 20), mat('#fff7ea'), 0, 0.018, 0, Math.PI / 2); add(new THREE.SphereGeometry(0.028, 10, 8), white, 0, 0.108, 0); }
+  if (id === 'bow') { add(new THREE.SphereGeometry(0.03, 10, 8), mat(c), 0, 0, 0); add(new THREE.ConeGeometry(0.04, 0.07, 10), mat(c), -0.06, 0, 0, 0, 0, Math.PI / 2); add(new THREE.ConeGeometry(0.04, 0.07, 10), mat(c), 0.06, 0, 0, 0, 0, -Math.PI / 2); }
+  if (id === 'flower') { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(new THREE.SphereGeometry(0.026, 10, 8), mat(c), Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1); } add(new THREE.SphereGeometry(0.03, 10, 8), mat('#ff9ac2'), 0, 0.02, 0.1); }
+  if (id === 'wizard') { add(new THREE.ConeGeometry(0.095, 0.2, 16), mat(c), 0, 0.1, 0); add(new THREE.CylinderGeometry(0.14, 0.14, 0.012, 20), mat(c), 0, 0, 0); add(new THREE.SphereGeometry(0.014, 8, 6), mat('#ffe08a', { emissive: '#ffe08a', emissiveIntensity: 0.6 }), 0.04, 0.09, 0.075); }
+  if (id === 'sprout') { add(new THREE.CylinderGeometry(0.008, 0.01, 0.07, 6), mat('#4fa44a'), 0, 0.035, 0); add(new THREE.SphereGeometry(0.035, 10, 8), mat(c), -0.035, 0.08, 0); add(new THREE.SphereGeometry(0.035, 10, 8), mat(c), 0.035, 0.08, 0); }
+  if (id === 'crown') { add(new THREE.CylinderGeometry(0.075, 0.08, 0.04, 12, 1, true), mat(c, { side: THREE.DoubleSide, metalness: 0.4, roughness: 0.4 }), 0, 0.02, 0); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(new THREE.ConeGeometry(0.016, 0.04, 6), mat(c, { metalness: 0.4, roughness: 0.4 }), Math.cos(a) * 0.075, 0.06, Math.sin(a) * 0.075); } }
+  if (id === 'nightcap') { add(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(c), 0, 0, 0); add(new THREE.ConeGeometry(0.07, 0.16, 12), mat(c), 0.02, 0.1, 0, 0, 0, -0.5); add(new THREE.SphereGeometry(0.03, 10, 8), white, 0.1, 0.17, 0); }
+  const k = HAT_FIT; g.position.set(k.x, k.y, k.z); g.rotation.x = k.rx; g.scale.setScalar(k.s); head.add(g);
+}
+// The head bone's local Y points forward and slightly up, its Z points up and slightly back (Pip's rig), so the hat is tilted
+// 65 degrees about X to stand upright and moved up the head. Tuned by eye in the customiser.
+export const HAT_FIT = { x: 0, y: 0.1, z: 0.098, rx: 1.143, s: 1.7 };
+
 export function createWorld(canvas, quality = 'medium') {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
