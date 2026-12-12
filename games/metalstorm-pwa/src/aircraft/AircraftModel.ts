@@ -5,9 +5,9 @@ import { AIRCRAFT_CATALOG, AIRCRAFT_LIST } from './AircraftCatalog';
 import { AircraftId, AircraftRig, Team } from '../types/game';
 
 /**
- * Preloads all 7 Blender-exported Draco GLB aircraft models using the offline
- * self-hosted decoder in `./draco/`. Gracefully falls back to a procedural jet
- * only if a GLB file is missing.
+ * Preloads all 11 Blender-exported Draco GLB aircraft models (Modern Jets,
+ * WWII/Cold War Warbirds, Drones, Attack Helicopter, Dirigible, Space Shuttle)
+ * using the offline self-hosted Draco decoder in `./draco/`.
  */
 export class AircraftModelFactory {
   private readonly templates = new Map<AircraftId, THREE.Group>();
@@ -30,7 +30,7 @@ export class AircraftModelFactory {
           this.templates.set(spec.id, gltf.scene);
           this.loadedCount += 1;
         } catch {
-          // Procedural fallback will be used for this aircraft
+          // Procedural fallback will be used
         }
       })
     );
@@ -68,46 +68,45 @@ export class AircraftModelFactory {
       findOrMakeEmpty('Hardpoint_04', [1.8, -0.3, 0.8])
     ];
 
-    // Team beacon nav lights on wingtips for crisp high-speed target identification
     const beaconColor = isBoss ? 0xffbe0b : isPlayer ? 0x39ff88 : team === 'blue' ? 0x00e5ff : 0xff3b5c;
     const beaconMat = new THREE.MeshBasicMaterial({ color: beaconColor });
     const beaconGeom = new THREE.SphereGeometry(0.24, 6, 4);
     wingtipL.add(new THREE.Mesh(beaconGeom, beaconMat));
     wingtipR.add(new THREE.Mesh(beaconGeom, beaconMat));
 
-    // Procedural animated afterburner plasma cones (visible only on jet-propelled aircraft)
-    const outerConeGeom = new THREE.ConeGeometry(0.46, 3.8, 10, 1, true);
+    const isRocket = spec.propulsion === 'rocket';
+    const isJet = spec.propulsion === 'jet' || isRocket;
+
+    const outerConeGeom = new THREE.ConeGeometry(isRocket ? 1.15 : 0.46, isRocket ? 7.5 : 3.8, 10, 1, true);
     outerConeGeom.rotateX(Math.PI / 2);
-    outerConeGeom.translate(0, 0, 1.9);
+    outerConeGeom.translate(0, 0, isRocket ? 3.75 : 1.9);
     const outerConeMat = new THREE.MeshBasicMaterial({
-      color: 0xff6b1a,
+      color: isRocket ? 0x38bdf8 : 0xff6b1a,
       transparent: true,
-      opacity: 0.78,
+      opacity: isRocket ? 0.88 : 0.78,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
     });
     const afterburnerOuter = new THREE.Mesh(outerConeGeom, outerConeMat);
 
-    const innerConeGeom = new THREE.ConeGeometry(0.26, 2.5, 8, 1, true);
+    const innerConeGeom = new THREE.ConeGeometry(isRocket ? 0.65 : 0.26, isRocket ? 5.2 : 2.5, 8, 1, true);
     innerConeGeom.rotateX(Math.PI / 2);
-    innerConeGeom.translate(0, 0, 1.25);
+    innerConeGeom.translate(0, 0, isRocket ? 2.6 : 1.25);
     const innerConeMat = new THREE.MeshBasicMaterial({
-      color: 0x7ae8ff,
+      color: isRocket ? 0xffffff : 0x7ae8ff,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
     });
     const afterburnerInner = new THREE.Mesh(innerConeGeom, innerConeMat);
 
-    const isJet = spec.propulsion === 'jet';
     afterburnerOuter.visible = isJet;
     afterburnerInner.visible = isJet;
     exhaust01.add(afterburnerOuter, afterburnerInner);
 
-    // Visual under-wing missiles / rockets mounted on hardpoints
     const missileGeom = new THREE.CylinderGeometry(0.08, 0.09, 2.0, 6);
     missileGeom.rotateX(Math.PI / 2);
     const missileMat = new THREE.MeshLambertMaterial({ color: 0xe6edf5 });
@@ -132,6 +131,9 @@ export class AircraftModelFactory {
       rudderL: root.getObjectByName('Rudder_L') ?? null,
       rudderR: root.getObjectByName('Rudder_R') ?? null,
       propeller: root.getObjectByName('Propeller_Main') ?? null,
+      propellerR: root.getObjectByName('Propeller_R') ?? null,
+      mainRotor: root.getObjectByName('MainRotor_Main') ?? null,
+      tailRotor: root.getObjectByName('TailRotor_Main') ?? null,
       exhaust01,
       wingtipL,
       wingtipR,
@@ -149,10 +151,17 @@ export class AircraftModelFactory {
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
-        if (mesh.name !== 'Canopy_Glass' && mesh.name !== 'Propeller_Main' && mesh.material) {
+        if (
+          mesh.name !== 'Canopy_Glass' &&
+          mesh.name !== 'Propeller_Main' &&
+          mesh.name !== 'Propeller_R' &&
+          mesh.name !== 'MainRotor_Main' &&
+          mesh.name !== 'TailRotor_Main' &&
+          mesh.material
+        ) {
           const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
           mat.emissive = new THREE.Color(accent);
-          mat.emissiveIntensity = isBoss ? 0.14 : 0.05;
+          mat.emissiveIntensity = isBoss ? 0.14 : 0.04;
           mesh.material = mat;
         }
       }
@@ -163,7 +172,6 @@ export class AircraftModelFactory {
   private buildProceduralFallback(team: Team, isPlayer: boolean): THREE.Group {
     const root = new THREE.Group();
     root.name = 'Fighter_Root';
-
     const hullColor = isPlayer ? 0x627385 : team === 'blue' ? 0x4f6d8a : 0x5d4a4e;
     const mat = new THREE.MeshStandardMaterial({ color: hullColor, roughness: 0.42, metalness: 0.35, flatShading: true });
     const noseGeom = new THREE.ConeGeometry(0.74, 4.2, 6);
@@ -179,8 +187,8 @@ export class AircraftModelFactory {
 }
 
 /**
- * Synchronizes Blender control surfaces, spinning WWII/Drone propellers,
- * afterburner plasma cones, and pylon ordnance with live flight inputs.
+ * Synchronizes Blender control surfaces, spinning WWII/Drone/Airship propellers,
+ * Helicopter Main + Tail rotors, jet/shuttle plumes, and pylon ordnance.
  */
 export function updateAircraftRigVisuals(
   rig: AircraftRig,
@@ -209,19 +217,22 @@ export function updateAircraftRigVisuals(
   if (rig.rudderL) rig.rudderL.rotation.y = THREE.MathUtils.lerp(rig.rudderL.rotation.y, targetRudder, lerpRate);
   if (rig.rudderR) rig.rudderR.rotation.y = THREE.MathUtils.lerp(rig.rudderR.rotation.y, targetRudder, lerpRate);
 
-  // Spin WWII & Drone propellers around local Z axis (Blender +Y maps to Three.js -Z)
-  if (rig.propeller) {
-    const spinSpeed = afterburner ? 62 : 24 + throttle * 30;
-    rig.propeller.rotation.z += dt * spinSpeed;
-  }
+  // Spin propellers (Spitfire, Mustang, MQ-9 Reaper, Zeppelin twin props)
+  const spinSpeed = afterburner ? 62 : 24 + throttle * 30;
+  if (rig.propeller) rig.propeller.rotation.z += dt * spinSpeed;
+  if (rig.propellerR) rig.propellerR.rotation.z -= dt * spinSpeed;
 
-  // Jet afterburner plasma plume
-  if (rig.propulsion === 'jet') {
-    const flicker = 0.9 + Math.sin(elapsed * 55) * 0.1;
-    const baseScale = afterburner ? 1.45 * flicker : Math.max(0.28, throttle * 0.72) * flicker;
-    rig.afterburnerOuter.scale.set(afterburner ? 1.15 : 0.78, afterburner ? 1.15 : 0.78, baseScale);
-    rig.afterburnerInner.scale.set(afterburner ? 1.05 : 0.65, afterburner ? 1.05 : 0.65, baseScale * 0.92);
-    (rig.afterburnerOuter.material as THREE.MeshBasicMaterial).opacity = afterburner ? 0.85 : 0.42;
+  // Spin Helicopter Main Rotor (Y) & Tail Rotor (X)
+  if (rig.mainRotor) rig.mainRotor.rotation.y += dt * (afterburner ? 38 : 26 + throttle * 10);
+  if (rig.tailRotor) rig.tailRotor.rotation.x += dt * 52;
+
+  // Jet & Space Shuttle rocket plumes
+  if (rig.propulsion === 'jet' || rig.propulsion === 'rocket') {
+    const flicker = 0.88 + Math.sin(elapsed * 58) * 0.12;
+    const baseScale = afterburner ? 1.55 * flicker : Math.max(0.32, throttle * 0.78) * flicker;
+    rig.afterburnerOuter.scale.set(afterburner ? 1.2 : 0.8, afterburner ? 1.2 : 0.8, baseScale);
+    rig.afterburnerInner.scale.set(afterburner ? 1.08 : 0.68, afterburner ? 1.08 : 0.68, baseScale * 0.92);
+    (rig.afterburnerOuter.material as THREE.MeshBasicMaterial).opacity = afterburner ? 0.90 : 0.45;
   }
 
   for (let i = 0; i < rig.hardpointMissiles.length; i++) {

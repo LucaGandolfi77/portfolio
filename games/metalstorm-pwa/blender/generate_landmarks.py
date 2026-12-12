@@ -404,6 +404,90 @@ def build_radar_bastion(col):
     add_mesh("Bastion_Light", lbm, col, mat_red, smooth=True)
 
 
+def build_pyramids_giza(col):
+    """Great Pyramids of Giza (3 stepped golden sandstone pyramids + Sphinx silhouette)"""
+    mat_sand = make_mat("M_GizaLimestone", (0.86, 0.72, 0.46), roughness=0.85)
+    mat_cap = make_mat("M_GoldCap", (0.96, 0.80, 0.34), metallic=0.75, roughness=0.25)
+
+    bm = bmesh.new()
+    # Khufu (Great Pyramid), Khafre, Menkaure
+    for px, py, rad, h in ((0.0, 0.0, 32.0, 34.0), (-42.0, -34.0, 26.0, 28.0), (-72.0, -60.0, 15.0, 16.0)):
+        c = bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=rad, radius2=0.8, depth=h)
+        bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.pi / 4.0, 3, 'Z'), verts=c["verts"])
+        bmesh.ops.translate(bm, vec=(px, py, h * 0.5), verts=c["verts"])
+    # Sphinx body & head
+    add_box(bm, (34.0, 14.0, 5.0), (18.0, 7.0, 9.0))
+    add_box(bm, (42.0, 14.0, 11.0), (6.0, 5.5, 6.5))
+    add_mesh("Giza_Pyramids", bm, col, mat_sand)
+
+    cbm = bmesh.new()
+    c2 = bmesh.ops.create_cone(cbm, cap_ends=True, segments=4, radius1=4.2, radius2=0.2, depth=4.5)
+    bmesh.ops.rotate(cbm, matrix=Matrix.Rotation(math.pi / 4.0, 3, 'Z'), verts=c2["verts"])
+    bmesh.ops.translate(cbm, vec=(0.0, 0.0, 34.5), verts=c2["verts"])
+    add_mesh("Giza_Capstone", cbm, col, mat_cap)
+
+
+def build_statue_liberty(col):
+    """Statue of Liberty — Star-fort pedestal + oxidized copper figure + glowing torch"""
+    mat_stone = make_mat("M_LibertyStone", (0.72, 0.69, 0.64), roughness=0.80)
+    mat_copper = make_mat("M_LibertyCopper", (0.36, 0.72, 0.62), metallic=0.35, roughness=0.45)
+    mat_torch = make_mat("M_LibertyFlame", (1.0, 0.82, 0.25), emission=(1.0, 0.75, 0.2, 2.8))
+
+    sbm = bmesh.new()
+    add_cyl(sbm, (0, 0, 12.0), 14.0, 10.5, 24.0, segs=8)
+    add_box(sbm, (0, 0, 26.0), (14.0, 14.0, 6.0))
+    add_mesh("Liberty_Pedestal", sbm, col, mat_stone)
+
+    cbm = bmesh.new()
+    add_cyl(cbm, (0, 0, 44.0), 6.2, 3.6, 30.0, segs=10)
+    sp = bmesh.ops.create_uvsphere(cbm, u_segments=8, v_segments=6, radius=3.2)
+    bmesh.ops.translate(cbm, vec=(0, 0, 61.5), verts=sp["verts"])
+    # Raised torch arm
+    add_cyl(cbm, (4.8, 0.0, 66.0), 1.2, 0.9, 18.0, segs=6)
+    add_mesh("Liberty_Figure", cbm, col, mat_copper, smooth=True)
+
+    tbm = bmesh.new()
+    sp2 = bmesh.ops.create_uvsphere(tbm, u_segments=8, v_segments=6, radius=2.4)
+    bmesh.ops.translate(tbm, vec=(4.8, 0.0, 76.5), verts=sp2["verts"])
+    add_mesh("Liberty_Torch", tbm, col, mat_torch, smooth=True)
+
+
+def build_japan_torii(col):
+    """Giant Fly-Through Vermilion Torii Gate (Japan / Pacific)"""
+    mat_red = make_mat("M_ToriiVermilion", (0.86, 0.18, 0.12), roughness=0.42)
+    mat_dark = make_mat("M_ToriiCap", (0.12, 0.12, 0.14), roughness=0.55)
+
+    bm = bmesh.new()
+    add_cyl(bm, (-24.0, 0, 24.0), 3.6, 3.0, 48.0, segs=10)
+    add_cyl(bm, ( 24.0, 0, 24.0), 3.6, 3.0, 48.0, segs=10)
+    add_box(bm, (0.0, 0, 38.0), (62.0, 4.5, 4.2))
+    add_box(bm, (0.0, 0, 47.0), (74.0, 6.2, 5.2))
+    add_box(bm, (0.0, 0, 42.5), (4.5, 3.5, 7.0))
+    add_mesh("Torii_Main", bm, col, mat_red)
+
+    dbm = bmesh.new()
+    add_box(dbm, (0.0, 0, 50.8), (78.0, 7.4, 3.0))
+    add_mesh("Torii_Roof", dbm, col, mat_dark)
+
+
+def build_sydney_opera(col):
+    """Sydney Opera House — Iconic clustered white sail shells on harbor podium"""
+    mat_podium = make_mat("M_HarborPodium", (0.68, 0.62, 0.54), roughness=0.80)
+    mat_sail = make_mat("M_OperaWhite", (0.95, 0.96, 0.98), metallic=0.12, roughness=0.28)
+
+    pbm = bmesh.new()
+    add_box(pbm, (0, 0, 4.0), (54.0, 34.0, 8.0))
+    add_mesh("Opera_Podium", pbm, col, mat_podium)
+
+    sbm = bmesh.new()
+    for sx, sy, h, r in ((-14, 0, 26, 13), (-2, 2, 32, 15), (10, -1, 24, 12), (20, 1, 18, 9)):
+        c = bmesh.ops.create_cone(sbm, cap_ends=True, segments=6, radius1=r, radius2=0.8, depth=h)
+        bmesh.ops.scale(sbm, vec=(0.75, 1.15, 1.0), verts=c["verts"])
+        bmesh.ops.rotate(sbm, matrix=Matrix.Rotation(math.radians(16), 3, 'Y'), verts=c["verts"])
+        bmesh.ops.translate(sbm, vec=(sx, sy, 8.0 + h * 0.48), verts=c["verts"])
+    add_mesh("Opera_Sails", sbm, col, mat_sail, smooth=True)
+
+
 LANDMARKS = [
     ("colosseum",        build_colosseum),
     ("venice_campanile", build_venice_campanile),
@@ -415,6 +499,10 @@ LANDMARKS = [
     ("brandenburg_gate", build_brandenburg_gate),
     ("sagrada_familia",  build_sagrada_familia),
     ("parthenon",        build_parthenon),
+    ("pyramids_giza",    build_pyramids_giza),
+    ("statue_liberty",   build_statue_liberty),
+    ("japan_torii",      build_japan_torii),
+    ("sydney_opera",     build_sydney_opera),
     ("radar_bastion",    build_radar_bastion),
 ]
 

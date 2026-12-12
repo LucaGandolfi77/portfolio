@@ -13,6 +13,7 @@ import { GameModeId, MapId, PilotScoreEntry } from '../types/game';
 import { HudController } from '../ui/HudController';
 import { CaptureZones } from '../world/CaptureZones';
 import { RepairRings } from '../world/RepairRings';
+import { SoloRingCourse } from '../world/SoloRingCourse';
 import { WorldMap } from '../world/WorldMap';
 
 const MATCH_DURATION_SEC = 240;
@@ -30,6 +31,7 @@ export class GameEngine {
   private map!: WorldMap;
   private repairRings!: RepairRings;
   private captureZones: CaptureZones | null = null;
+  private soloCourse: SoloRingCourse | null = null;
   private weapons!: WeaponSystem;
   private botAI!: BotAI;
   private hud!: HudController;
@@ -44,6 +46,7 @@ export class GameEngine {
   private blueScore = 0;
   private redScore = 0;
   private matchTimeLeft = MATCH_DURATION_SEC;
+  private soloElapsed = 0;
   private survivalWave = 1;
   private survivalLives = 3;
 
@@ -59,7 +62,7 @@ export class GameEngine {
   private readonly tmpUp = new THREE.Vector3();
   private readonly tmpLead = new THREE.Vector3();
   private readonly tmpSpawn = new THREE.Vector3();
-  private readonly tmpOrigin = new THREE.Vector3(0, 210, 0);
+  private readonly tmpOrigin = new THREE.Vector3(0, 240, 0);
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({
@@ -74,12 +77,20 @@ export class GameEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
 
+    // Graceful WebGL context recovery on iPhone / iOS Safari background resume
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.handleResize();
+    });
+
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.8, 22000);
+    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.8, 48000);
 
     const hemi = new THREE.HemisphereLight(0xbbe8ff, 0x7c5338, 0.98);
     const sun = new THREE.DirectionalLight(0xfff4dc, 1.38);
-    sun.position.set(680, 560, -720);
+    sun.position.set(950, 780, -1050);
     this.scene.add(hemi, sun);
     this.scene.add(this.pools.group);
 
@@ -142,6 +153,11 @@ export class GameEngine {
 
     this.bindUiEvents();
     window.addEventListener('resize', () => this.handleResize());
+    // iOS Safari dynamic address bar & orientation resize sync
+    window.visualViewport?.addEventListener('resize', () => this.handleResize());
+    window.addEventListener('orientationchange', () => {
+      window.setTimeout(() => this.handleResize(), 220);
+    });
   }
 
   private loadWorldMap(mapId: MapId): void {
@@ -150,6 +166,10 @@ export class GameEngine {
     if (this.captureZones) {
       this.scene.remove(this.captureZones.group);
       this.captureZones = null;
+    }
+    if (this.soloCourse) {
+      this.scene.remove(this.soloCourse.group);
+      this.soloCourse = null;
     }
 
     this.map = new WorldMap(mapId);
@@ -172,7 +192,7 @@ export class GameEngine {
     if (badge) {
       badge.textContent =
         loaded > 0
-          ? `BLENDER 3D FLEET READY (${loaded}/${total} GLB + LANDMARKS)`
+          ? `BLENDER 3D FLEET READY (${loaded}/${total} CRAFT • 15 LANDMARKS)`
           : 'PROCEDURAL FALLBACK MODE';
     }
 
@@ -182,6 +202,7 @@ export class GameEngine {
 
     this.regeneratePreviewRoster();
     this.hud.showMenu();
+    this.handleResize();
 
     this.lastFrameMs = performance.now();
     requestAnimationFrame((t) => this.loop(t));
@@ -211,6 +232,12 @@ export class GameEngine {
       this.hud.showMenu();
     });
 
+    // iOS Portrait Orientation Lock dismiss escape hatch
+    document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
+      document.body.classList.add('allow-portrait');
+      this.handleResize();
+    });
+
     document.getElementById('opt-autolevel')?.addEventListener('change', (e) => {
       this.store.setOption('autoLevel', (e.target as HTMLInputElement).checked);
     });
@@ -228,15 +255,20 @@ export class GameEngine {
 
   private requestLandscapeFullscreen(): void {
     try {
-      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-        void document.documentElement.requestFullscreen().catch(() => {});
+      const docEl = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+      if (!document.fullscreenElement) {
+        if (typeof docEl.requestFullscreen === 'function') {
+          void docEl.requestFullscreen().catch(() => {});
+        } else if (typeof docEl.webkitRequestFullscreen === 'function') {
+          void docEl.webkitRequestFullscreen();
+        }
       }
       const orient = screen.orientation as unknown as { lock?: (mode: string) => Promise<void> };
       if (orient && typeof orient.lock === 'function') {
         void orient.lock('landscape').catch(() => {});
       }
     } catch {
-      // Ignore on unsupported browsers
+      // iOS Safari does not support fullscreen/orientation lock — safely ignored
     }
   }
 
@@ -267,7 +299,6 @@ export class GameEngine {
     this.respawnFighter(this.player, 0, roster.allies.length + 1);
     this.fighters.push(this.player);
 
-    // Spawn Allied Wingmen
     roster.allies.forEach((slot, idx) => {
       const spec = AIRCRAFT_CATALOG[slot.aircraftId];
       const rig = this.modelFactory.createRig(slot.aircraftId, 'blue', false);
@@ -286,7 +317,6 @@ export class GameEngine {
       this.fighters.push(bot);
     });
 
-    // Spawn Rivals (each with individually selected aircraft, difficulty, and AI archetype!)
     roster.enemies.forEach((slot, idx) => {
       const spec = AIRCRAFT_CATALOG[slot.aircraftId];
       const rig = this.modelFactory.createRig(slot.aircraftId, 'red', false, slot.isBoss);
@@ -312,14 +342,10 @@ export class GameEngine {
 
   private spawnSurvivalWave(wave: number): void {
     const save = this.store.get();
-    // Remove previous dead enemies
     const keep: Fighter[] = [];
     for (const f of this.fighters) {
-      if (f.team === 'blue') {
-        keep.push(f);
-      } else {
-        this.scene.remove(f.rig.root);
-      }
+      if (f.team === 'blue') keep.push(f);
+      else this.scene.remove(f.rig.root);
     }
     this.fighters = keep;
 
@@ -349,10 +375,31 @@ export class GameEngine {
   }
 
   private respawnFighter(fighter: Fighter, slotIndex = 0, totalSlots = 4): void {
+    // In Solo Ring Run, spawn facing cleanly toward the current active ring!
+    if (this.activeMode === 'solo_run' && this.soloCourse && fighter.isPlayer) {
+      const active = this.soloCourse.getActiveRing();
+      if (active) {
+        const prev = this.soloCourse.rings[Math.max(0, this.soloCourse.activeIndex - 1)];
+        const dir = new THREE.Vector3();
+        if (this.soloCourse.activeIndex === 0 && this.soloCourse.rings.length > 1) {
+          dir.subVectors(active.position, this.soloCourse.rings[1].position).setY(0).normalize();
+        } else if (prev && prev !== active) {
+          dir.subVectors(prev.position, active.position).setY(0).normalize();
+        } else {
+          dir.set(0, 0, 1);
+        }
+        const sx = active.position.x + dir.x * 580;
+        const sz = active.position.z + dir.z * 580;
+        const groundY = Math.max(0, this.map.getTerrainHeight(sx, sz));
+        this.tmpSpawn.set(sx, Math.max(active.position.y + 25, groundY + 145), sz);
+        fighter.spawn(this.tmpSpawn, active.position);
+        return;
+      }
+    }
+
     if (this.activeMode === 'ace_duel') {
-      // Ring spawn around theater center (~1.6km radius so action starts quickly even on 14km Europe!)
       const angle = (slotIndex / Math.max(1, totalSlots)) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-      const radius = Math.min(1850, this.map.mapHalfSize * 0.45);
+      const radius = Math.min(1850, this.map.mapHalfSize * 0.42);
       const sx = Math.cos(angle) * radius;
       const sz = Math.sin(angle) * radius;
       const groundY = Math.max(0, this.map.getTerrainHeight(sx, sz));
@@ -362,11 +409,11 @@ export class GameEngine {
     }
 
     const base = fighter.team === 'blue' ? this.map.meta.blueSpawn : this.map.meta.redSpawn;
-    const spread = (slotIndex - (totalSlots - 1) * 0.5) * 125;
-    const sx = THREE.MathUtils.clamp(base.x + spread + (Math.random() - 0.5) * 45, -this.map.mapHalfSize + 280, this.map.mapHalfSize - 280);
-    const sz = THREE.MathUtils.clamp(base.z + (Math.random() - 0.5) * 110, -this.map.mapHalfSize + 280, this.map.mapHalfSize - 280);
+    const spread = (slotIndex - (totalSlots - 1) * 0.5) * 145;
+    const sx = THREE.MathUtils.clamp(base.x + spread + (Math.random() - 0.5) * 45, -this.map.mapHalfSize + 360, this.map.mapHalfSize - 360);
+    const sz = THREE.MathUtils.clamp(base.z + (Math.random() - 0.5) * 120, -this.map.mapHalfSize + 360, this.map.mapHalfSize - 360);
     const groundY = Math.max(0, this.map.getTerrainHeight(sx, sz));
-    this.tmpSpawn.set(sx, Math.max(220, groundY + 125), sz);
+    this.tmpSpawn.set(sx, Math.max(240, groundY + 145), sz);
     fighter.spawn(this.tmpSpawn, this.tmpOrigin);
   }
 
@@ -381,22 +428,30 @@ export class GameEngine {
       this.botAI.setWorld(this.map, this.repairRings);
     }
 
-    // Air Superiority Capture Zones
     if (this.captureZones) {
       this.scene.remove(this.captureZones.group);
       this.captureZones = null;
     }
+    if (this.soloCourse) {
+      this.scene.remove(this.soloCourse.group);
+      this.soloCourse = null;
+    }
+
     if (this.activeMode === 'air_superiority') {
       this.captureZones = new CaptureZones(this.map);
       this.scene.add(this.captureZones.group);
+    } else if (this.activeMode === 'solo_run') {
+      this.soloCourse = new SoloRingCourse(this.map);
+      this.scene.add(this.soloCourse.group);
     }
 
     this.pools.clearAll();
     this.blueScore = 0;
     this.redScore = 0;
+    this.soloElapsed = 0;
     this.survivalWave = 1;
     this.survivalLives = 3;
-    this.matchTimeLeft = this.activeMode === 'survival' ? 999 : MATCH_DURATION_SEC;
+    this.matchTimeLeft = this.activeMode === 'survival' || this.activeMode === 'solo_run' ? 999 : MATCH_DURATION_SEC;
 
     this.setupSquadrons(this.previewRoster);
     this.state = 'playing';
@@ -406,9 +461,10 @@ export class GameEngine {
       tdm: `TEAM DEATHMATCH — ${this.map.meta.name}`,
       air_superiority: `AIR SUPERIORITY — CAPTURE ZONES A / B / C`,
       survival: `ACE SURVIVAL WAVE 1 — ${this.previewRoster.enemies.length} HOSTILES`,
-      ace_duel: `ACE FURBALL (FREE-FOR-ALL) — FIRST TO 12 KILLS`
+      ace_duel: `ACE FURBALL (FREE-FOR-ALL) — FIRST TO 12 KILLS`,
+      solo_run: `SOLO RING RUN — FLY THROUGH ALL ${this.soloCourse?.rings.length ?? 0} CHECKPOINTS!`
     };
-    this.hud.showToast(modeTitle[this.activeMode], 'info', 2.6);
+    this.hud.showToast(modeTitle[this.activeMode], 'good', 2.8);
   }
 
   private getTdmScoreLimit(): number {
@@ -448,7 +504,6 @@ export class GameEngine {
     }
 
     if (!ev.killed) return;
-
     const ffa = this.activeMode === 'ace_duel';
 
     if (ev.attacker && ev.attacker.isHostileTo(ev.victim, ffa)) {
@@ -456,16 +511,13 @@ export class GameEngine {
       for (const damagerId of ev.victim.recentDamagers.keys()) {
         if (damagerId === ev.attacker.id) continue;
         const assister = this.fighters.find((f) => f.id === damagerId);
-        if (assister && !ffa && assister.team === ev.attacker.team) {
-          assister.assists += 1;
-        }
+        if (assister && !ffa && assister.team === ev.attacker.team) assister.assists += 1;
       }
 
       if (this.activeMode === 'tdm' || this.activeMode === 'survival') {
         if (ev.attacker.team === 'blue') this.blueScore += 1;
         else this.redScore += 1;
       } else if (this.activeMode === 'air_superiority') {
-        // Kills also grant bonus control tickets
         if (ev.attacker.team === 'blue') this.blueScore += 15;
         else this.redScore += 15;
       }
@@ -486,11 +538,8 @@ export class GameEngine {
       this.hud.pushKillFeed(`${ev.victim.callsign} [TERRAIN CRASH]`, ev.victim.team === 'red');
     }
 
-    if (this.player.lockedTarget === ev.victim) {
-      this.cyclePlayerTarget();
-    }
+    if (this.player.lockedTarget === ev.victim) this.cyclePlayerTarget();
 
-    // Mode-specific win / wave checks
     if (this.activeMode === 'tdm') {
       const limit = this.getTdmScoreLimit();
       if (this.blueScore >= limit || this.redScore >= limit) this.finishMatch();
@@ -510,6 +559,40 @@ export class GameEngine {
         this.spawnSurvivalWave(this.survivalWave);
       }
     }
+  }
+
+  private finishSoloRun(): void {
+    if (this.state !== 'playing') return;
+    this.state = 'ended';
+    this.audio.updateContinuous(0.016, false, 0, false, 0, null);
+    this.audio.playRepairChime();
+
+    const ringsCount = this.soloCourse?.rings.length ?? 0;
+    const res = this.store.recordSoloRun(this.map.meta.id, this.soloElapsed, ringsCount);
+
+    const mins = Math.floor(this.soloElapsed / 60);
+    const secs = (this.soloElapsed % 60).toFixed(1).padStart(4, '0');
+    const bestM = Math.floor(res.bestTime / 60);
+    const bestS = (res.bestTime % 60).toFixed(1).padStart(4, '0');
+
+    const summary = `${this.map.meta.name} • TIME ${mins}:${secs} ${res.isNewBest ? '★ NEW RECORD!' : `(BEST ${bestM}:${bestS})`}`;
+    const entry: PilotScoreEntry = {
+      id: this.player.id,
+      callsign: this.player.callsign,
+      team: 'blue',
+      isPlayer: true,
+      aircraftName: this.player.spec.shortName,
+      difficulty: 'player',
+      archetype: 'pilot',
+      kills: ringsCount,
+      assists: 0,
+      deaths: this.player.deaths,
+      damage: Math.round(this.player.speed * 1.944)
+    };
+    this.hud.showEndScreen(true, summary, [entry], {
+      earnedCredits: res.earnedCredits,
+      earnedXp: res.earnedXp
+    });
   }
 
   private finishMatch(): void {
@@ -573,11 +656,11 @@ export class GameEngine {
     if (this.state === 'playing') {
       this.updateMatch(dt);
     } else {
-      const angle = this.elapsed * 0.09;
-      const dist = this.map.mapHalfSize * 0.62;
-      const orbitAlt = this.map.mapHalfSize > 3000 ? 1550 : 420;
+      const angle = this.elapsed * 0.08;
+      const dist = this.map.mapHalfSize * 0.58;
+      const orbitAlt = Math.max(520, this.map.mapHalfSize * 0.24);
       this.camera.position.set(Math.cos(angle) * dist, orbitAlt, Math.sin(angle) * dist);
-      this.camera.lookAt(0, 110, 0);
+      this.camera.lookAt(0, 120, 0);
       this.audio.updateContinuous(dt, false, 0, false, 0, null);
     }
 
@@ -585,7 +668,26 @@ export class GameEngine {
   }
 
   private updateMatch(dt: number): void {
-    if (this.activeMode !== 'survival') {
+    if (this.activeMode === 'solo_run') {
+      this.soloElapsed += dt;
+      if (this.soloCourse) {
+        this.soloCourse.update(this.elapsed);
+        if (this.player.alive) {
+          const { passedRing, finishedCourse } = this.soloCourse.checkPass(this.player.position);
+          if (passedRing) {
+            this.audio.playRepairChime();
+            this.player.afterburnerFuel = Math.min(100, this.player.afterburnerFuel + 42);
+            this.player.hp = this.player.maxHp;
+            const total = this.soloCourse.rings.length;
+            this.hud.showToast(`RING ${passedRing.index + 1}/${total} • ${passedRing.label} (+BOOST)`, 'good', 2.0);
+            if (finishedCourse) {
+              this.finishSoloRun();
+              return;
+            }
+          }
+        }
+      }
+    } else if (this.activeMode !== 'survival') {
       this.matchTimeLeft -= dt;
       if (this.matchTimeLeft <= 0) {
         this.matchTimeLeft = 0;
@@ -599,7 +701,6 @@ export class GameEngine {
     const zones = this.captureZones ? this.captureZones.zones : [];
     this.terrainMaskToastCooldown = Math.max(0, this.terrainMaskToastCooldown - dt);
 
-    // Update Air Superiority Zones
     if (this.captureZones) {
       const { blueTick, redTick } = this.captureZones.update(dt, this.elapsed, this.fighters);
       this.blueScore += blueTick;
@@ -613,7 +714,6 @@ export class GameEngine {
     for (let i = 0; i < this.fighters.length; i++) {
       const f = this.fighters[i];
       if (!f.alive) {
-        // In Survival mode, dead enemies do not respawn mid-wave
         if (this.activeMode === 'survival' && f.team === 'red') continue;
         f.respawnTimer -= dt;
         if (f.respawnTimer <= 0) {
@@ -635,7 +735,7 @@ export class GameEngine {
         continue;
       }
 
-      if (f.isPlayer && (!f.lockedTarget || !f.lockedTarget.alive)) {
+      if (f.isPlayer && this.activeMode !== 'solo_run' && (!f.lockedTarget || !f.lockedTarget.alive)) {
         this.cyclePlayerTarget();
       }
 
@@ -695,6 +795,8 @@ export class GameEngine {
       this.fighters,
       this.repairRings.rings,
       zones,
+      this.soloCourse?.rings ?? [],
+      this.soloCourse?.getActiveRing() ?? null,
       this.map.meta.landmarks,
       this.pools.missiles,
       incomingMissile,
@@ -704,6 +806,10 @@ export class GameEngine {
         blueScore: Math.floor(this.blueScore),
         redScore: Math.floor(this.redScore),
         matchTimeLeft: this.matchTimeLeft,
+        soloElapsed: this.soloElapsed,
+        soloBestTime: this.store.get().bestSoloTimes[this.map.meta.id] ?? null,
+        soloPassed: this.soloCourse?.activeIndex ?? 0,
+        soloTotal: this.soloCourse?.rings.length ?? 0,
         survivalWave: this.survivalWave,
         survivalLives: this.survivalLives,
         aliveHostiles,
@@ -724,18 +830,23 @@ export class GameEngine {
     this.player.getForward(this.tmpForward);
     this.player.getUp(this.tmpUp);
 
-    const chaseDist = this.player.afterburnerActive ? 25.5 : 22.5;
+    // Slightly pull camera back for giant Dirigible / Space Shuttle silhouettes
+    const sizePad =
+      this.player.spec.id === 'zeppelin_dirigible' ? 11.0 : this.player.spec.id === 'space_shuttle' ? 5.0 : 0;
+    const chaseDist = (this.player.afterburnerActive ? 25.5 : 22.5) + sizePad;
     this.camPosTarget
       .copy(this.player.position)
       .addScaledVector(this.tmpForward, -chaseDist)
-      .addScaledVector(this.tmpUp, 6.2);
+      .addScaledVector(this.tmpUp, 6.2 + sizePad * 0.25);
 
     const camGround = this.map.getTerrainHeight(this.camPosTarget.x, this.camPosTarget.z) + 5.5;
     if (this.camPosTarget.y < camGround) this.camPosTarget.y = camGround;
 
     this.camera.position.lerp(this.camPosTarget, Math.min(1, dt * 9.5));
 
-    if (this.player.lastInput.targetTrackCam && this.player.lockedTarget && this.player.lockedTarget.alive) {
+    if (this.player.lastInput.targetTrackCam && this.activeMode === 'solo_run' && this.soloCourse?.getActiveRing()) {
+      this.camLookTarget.lerpVectors(this.player.position, this.soloCourse.getActiveRing()!.position, 0.72);
+    } else if (this.player.lastInput.targetTrackCam && this.player.lockedTarget && this.player.lockedTarget.alive) {
       this.camLookTarget.lerpVectors(this.player.position, this.player.lockedTarget.position, 0.72);
     } else {
       this.camLookTarget.copy(this.player.position).addScaledVector(this.tmpForward, 85);
@@ -755,11 +866,11 @@ export class GameEngine {
   }
 
   private handleResize(): void {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = window.visualViewport?.width ?? window.innerWidth;
+    const h = window.visualViewport?.height ?? window.innerHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    this.renderer.setSize(w, h);
+    this.renderer.setSize(w, h, false);
   }
 }

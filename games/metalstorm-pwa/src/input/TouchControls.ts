@@ -43,6 +43,30 @@ export class TouchControls {
     this.bindJoystick();
     this.bindButtons();
     this.bindKeyboard();
+    this.hardenIOSTouch();
+  }
+
+  /** Prevents iOS Safari double-tap zoom, rubber-band scrolling & long-press callout on HUD controls */
+  private hardenIOSTouch(): void {
+    const preventDefaultTouch = (e: TouchEvent) => {
+      e.preventDefault();
+    };
+    const hudZones = [
+      this.joyZone,
+      document.querySelector('.left-throttle-cluster'),
+      document.querySelector('.right-combat-cluster')
+    ];
+    for (const el of hudZones) {
+      if (!el) continue;
+      el.addEventListener('touchstart', preventDefaultTouch as EventListener, { passive: false });
+      el.addEventListener('touchmove', preventDefaultTouch as EventListener, { passive: false });
+    }
+    // Global first-touch Web Audio unlock required on iPhone / iOS Safari
+    const unlockOnce = () => {
+      this.callbacks.onFirstInteraction();
+    };
+    window.addEventListener('touchstart', unlockOnce, { passive: true, once: true });
+    window.addEventListener('touchend', unlockOnce, { passive: true, once: true });
   }
 
   public setInvertPitch(invert: boolean): void {

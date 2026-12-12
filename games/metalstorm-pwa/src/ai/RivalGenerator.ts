@@ -40,6 +40,11 @@ function pickArchetypeForAircraft(aircraftId: AircraftId): AIArchetype {
   if (aircraftId === 'mig21_fishbed') {
     return r < 0.45 ? 'aggressor' : r < 0.75 ? 'flanker' : 'sniper';
   }
+  if (spec.era === 'special') {
+    if (aircraftId === 'zeppelin_dirigible') return r < 0.6 ? 'sniper' : 'evasive';
+    if (aircraftId === 'apache_heli') return r < 0.5 ? 'aggressor' : 'flanker';
+    return r < 0.5 ? 'sniper' : 'flanker';
+  }
   return pickRandom(ARCHETYPES);
 }
 
@@ -89,6 +94,11 @@ export function generateMatchRoster(
 
   const allies: RivalSlotConfig[] = [];
   const enemies: RivalSlotConfig[] = [];
+
+  if (mode === 'solo_run') {
+    // Pure Solo Ring Run scenic tour: zero enemies!
+    return { allies, enemies };
+  }
 
   if (mode === 'ace_duel') {
     // Free-For-All Ace Furball: 0 allies, 6..10 distinct rivals!

@@ -6,17 +6,29 @@ export type AircraftId =
   | 'f22_raptor'
   | 'eurofighter'
   | 'mig21_fishbed'
+  | 'sr71_blackbird'
   | 'spitfire_mk9'
   | 'p51_mustang'
   | 'mq9_reaper'
-  | 'x47b_ucav';
+  | 'x47b_ucav'
+  | 'apache_heli'
+  | 'zeppelin_dirigible'
+  | 'space_shuttle';
 
-export type AircraftEra = 'modern' | 'vintage' | 'drone';
-export type PropulsionType = 'jet' | 'prop' | 'pusher_drone';
+export type AircraftEra = 'modern' | 'vintage' | 'drone' | 'special';
+export type PropulsionType = 'jet' | 'prop' | 'pusher_drone' | 'heli' | 'airship' | 'rocket';
 
-export type MapId = 'italy' | 'europe' | 'canyon';
-export type GameModeId = 'tdm' | 'air_superiority' | 'survival' | 'ace_duel';
-export type EraFilter = 'mixed' | 'modern' | 'vintage' | 'drone';
+export type MapId =
+  | 'italy'
+  | 'europe'
+  | 'africa'
+  | 'world'
+  | 'japan_pacific'
+  | 'arctic_fjords'
+  | 'canyon';
+
+export type GameModeId = 'tdm' | 'air_superiority' | 'survival' | 'ace_duel' | 'solo_run';
+export type EraFilter = 'mixed' | 'modern' | 'vintage' | 'drone' | 'special';
 
 export type AIDifficulty = 'rookie' | 'regular' | 'veteran' | 'ace';
 export type AIArchetype = 'aggressor' | 'sniper' | 'evasive' | 'flanker' | 'swarm';
@@ -44,7 +56,6 @@ export interface AircraftSpec {
   cannonCoolRate: number;
   missileLockTime: number;
   missileMaxRange: number;
-  /** Multiplier on how long enemies take to lock onto this aircraft (>1 = stealthier) */
   stealthLockResistance: number;
   hitboxRadius: number;
   accentHex: number;
@@ -61,9 +72,9 @@ export interface RivalSlotConfig {
 }
 
 export interface FlightInput {
-  pitch: number;      // -1 (nose down) to +1 (nose up)
-  roll: number;       // -1 (roll left) to +1 (roll right)
-  yaw: number;        // -1 (yaw left) to +1 (yaw right)
+  pitch: number;
+  roll: number;
+  yaw: number;
   afterburner: boolean;
   airbrake: boolean;
   fireCannon: boolean;
@@ -73,10 +84,10 @@ export interface FlightInput {
 }
 
 export interface UpgradeLevels {
-  armor: number;      // 1..5
-  engine: number;     // 1..5
-  cannon: number;     // 1..5
-  seeker: number;     // 1..5
+  armor: number;
+  engine: number;
+  cannon: number;
+  seeker: number;
 }
 
 export interface PlayerSaveData {
@@ -86,6 +97,7 @@ export interface PlayerSaveData {
   totalKills: number;
   totalWins: number;
   bestSurvivalWave: number;
+  bestSoloTimes: Partial<Record<MapId, number>>;
   autoLevel: boolean;
   invertPitch: boolean;
   muted: boolean;
@@ -124,6 +136,9 @@ export interface AircraftRig {
   rudderL: THREE.Object3D | null;
   rudderR: THREE.Object3D | null;
   propeller: THREE.Object3D | null;
+  propellerR: THREE.Object3D | null;
+  mainRotor: THREE.Object3D | null;
+  tailRotor: THREE.Object3D | null;
   exhaust01: THREE.Object3D;
   wingtipL: THREE.Object3D;
   wingtipR: THREE.Object3D;
@@ -157,12 +172,23 @@ export interface CaptureZoneState {
   label: string;
   position: THREE.Vector3;
   radius: number;
-  /** -1 (full Red) to +1 (full Blue), 0 = neutral */
   control: number;
   owner: Team | 'neutral';
   group: THREE.Group;
   ringMesh: THREE.Mesh;
   pillarMesh: THREE.Mesh;
+}
+
+export interface SoloRingState {
+  index: number;
+  label: string;
+  position: THREE.Vector3;
+  radius: number;
+  passed: boolean;
+  group: THREE.Group;
+  torusMesh: THREE.Mesh;
+  innerMesh: THREE.Mesh;
+  beaconMesh: THREE.Mesh;
 }
 
 export interface MapLandmarkInfo {

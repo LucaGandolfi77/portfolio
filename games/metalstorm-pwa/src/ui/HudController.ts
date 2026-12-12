@@ -13,6 +13,7 @@ import {
   MapLandmarkInfo,
   PilotScoreEntry,
   RepairRingState,
+  SoloRingState,
   UpgradeLevels
 } from '../types/game';
 import { CityClusterSpec, MAP_LIST } from '../world/WorldMap';
@@ -28,6 +29,10 @@ export interface HudMatchSnapshot {
   blueScore: number;
   redScore: number;
   matchTimeLeft: number;
+  soloElapsed: number;
+  soloBestTime: number | null;
+  soloPassed: number;
+  soloTotal: number;
   survivalWave: number;
   survivalLives: number;
   aliveHostiles: number;
@@ -40,7 +45,8 @@ const MODE_LIST: Array<{ id: GameModeId; name: string; desc: string }> = [
   { id: 'tdm',             name: 'TEAM DEATHMATCH',  desc: 'Squadron dogfight • First to kill limit' },
   { id: 'air_superiority', name: 'AIR SUPERIORITY',  desc: 'Capture & hold zones A / B / C to 1000 pts' },
   { id: 'survival',        name: 'ACE SURVIVAL',     desc: 'Endless escalating waves & Ace Bosses' },
-  { id: 'ace_duel',        name: 'ACE FURBALL (FFA)', desc: 'Every pilot for themselves • Up to 10 rivals' }
+  { id: 'ace_duel',        name: 'ACE FURBALL (FFA)', desc: 'Every pilot for themselves • Up to 10 rivals' },
+  { id: 'solo_run',        name: 'SOLO RING RUN',    desc: 'Scenic speed-run trip through glowing circles!' }
 ];
 
 export class HudController {
@@ -231,7 +237,8 @@ export class HudController {
       { id: 'mixed', label: 'ALL ERAS' },
       { id: 'modern', label: 'MODERN JETS' },
       { id: 'vintage', label: 'WWII & COLD WAR' },
-      { id: 'drone', label: 'DRONES' }
+      { id: 'drone', label: 'DRONES' },
+      { id: 'special', label: 'HELI / ZEPPELIN / SHUTTLE' }
     ];
     eraRow.innerHTML = eras
       .map(
@@ -356,6 +363,8 @@ export class HudController {
     fighters: Fighter[],
     rings: RepairRingState[],
     zones: CaptureZoneState[],
+    soloRings: SoloRingState[],
+    activeSoloRing: SoloRingState | null,
     landmarks: MapLandmarkInfo[],
     missiles: PooledMissile[],
     incomingMissile: PooledMissile | null,
@@ -367,12 +376,16 @@ export class HudController {
       if (this.toastTimer <= 0) this.statusToastEl.classList.remove('visible');
     }
 
-    // Dynamic Mode Scoreboard Header
     const mins = Math.floor(Math.max(0, snap.matchTimeLeft) / 60);
     const secs = Math.floor(Math.max(0, snap.matchTimeLeft) % 60);
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
-    if (snap.mode === 'air_superiority') {
+    if (snap.mode === 'solo_run') {
+      const sm = Math.floor(snap.soloElapsed / 60);
+      const ss = (snap.soloElapsed % 60).toFixed(1).padStart(4, '0');
+      const bestStr = snap.soloBestTime !== null ? ` • BEST ${Math.floor(snap.soloBestTime / 60)}:${(snap.soloBestTime % 60).toFixed(1).padStart(4, '0')}` : '';
+      this.scoreboardPillEl.innerHTML = `<span class="team-tag blue">RINGS <strong>${snap.soloPassed}/${snap.soloTotal}</strong></span><span class="match-timer">${sm}:${ss}${bestStr}</span>`;
+    } else if (snap.mode === 'air_superiority') {
       const zHtml = zones
         .map((z) => `<span class="zone-dot zone-${z.owner}">${z.id}</span>`)
         .join('');
@@ -414,19 +427,25 @@ export class HudController {
       this.showToast(`AIRCRAFT LOST — RESPAWNING IN ${Math.ceil(player.respawnTimer)}s`, 'warn', 0.25);
     }
 
-    this.updateTargetAvionics(camera, player, leadPointWorld);
+    this.updateTargetAvionics(camera, player, leadPointWorld, activeSoloRing);
     this.updateRwr(player, incomingMissile);
-    this.updateNavBeacon(player, landmarks, snap.cities);
-    this.renderRadar(player, fighters, rings, zones, landmarks, missiles, snap.mode === 'ace_duel', snap.mapHalfSize);
+    this.updateNavBeacon(player, landmarks, snap.cities, activeSoloRing);
+    this.renderRadar(player, fighters, rings, zones, soloRings, activeSoloRing, landmarks, missiles, snap.mode === 'ace_duel', snap.mapHalfSize);
   }
 
-  /** Shows nearest real Italian / European city or monument live on the avionics HUD */
   private updateNavBeacon(
     player: Fighter,
     landmarks: MapLandmarkInfo[],
-    cities: CityClusterSpec[]
+    cities: CityClusterSpec[],
+    activeSoloRing: SoloRingState | null
   ): void {
     if (!this.navBeaconEl) return;
+    if (activeSoloRing) {
+      const dist = Math.hypot(activeSoloRing.position.x - player.position.x, activeSoloRing.position.z - player.position.z);
+      this.navBeaconEl.classList.remove('hidden');
+      this.navBeaconEl.textContent = `NEXT RING #${activeSoloRing.index + 1}: ${activeSoloRing.label} (${(dist / 1000).toFixed(1)} KM)`;
+      return;
+    }
     let bestName = '';
     let bestDist = Infinity;
 
@@ -457,8 +476,52 @@ export class HudController {
   private updateTargetAvionics(
     camera: THREE.PerspectiveCamera,
     player: Fighter,
-    leadPointWorld: THREE.Vector3 | null
+    leadPointWorld: THREE.Vector3 | null,
+    activeSoloRing: SoloRingState | null
   ): void {
+    // In Solo Ring Run mode, guide the player directly to the active golden checkpoint ring!
+    if (activeSoloRing && player.alive) {
+      const w = window.visualViewport?.width ?? window.innerWidth;
+      const h = window.visualViewport?.height ?? window.innerHeight;
+      const dist = Math.round(player.position.distanceTo(activeSoloRing.position));
+
+      this.projVec.copy(activeSoloRing.position).project(camera);
+      const isBehind = this.projVec.z > 1.0;
+      let sx = (this.projVec.x * 0.5 + 0.5) * w;
+      let sy = (-this.projVec.y * 0.5 + 0.5) * h;
+      const margin = 44;
+      const onScreen = !isBehind && sx >= margin && sx <= w - margin && sy >= margin && sy <= h - margin;
+
+      this.lockRingEl.classList.add('hidden');
+      this.leadEl.classList.add('hidden');
+
+      if (onScreen) {
+        this.offscreenArrowEl.classList.add('hidden');
+        this.targetBoxEl.classList.remove('hidden');
+        this.targetBoxEl.classList.add('solo-marker');
+        this.targetBoxEl.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+        this.targetNameEl.textContent = `RING #${activeSoloRing.index + 1}`;
+        this.targetSubEl.textContent = activeSoloRing.label;
+        this.targetDistEl.textContent = dist >= 1000 ? `${(dist / 1000).toFixed(1)}KM` : `${dist}M`;
+        this.targetHpEl.style.width = '100%';
+      } else {
+        this.targetBoxEl.classList.add('hidden');
+        this.offscreenArrowEl.classList.remove('hidden');
+        if (isBehind) {
+          sx = w - sx;
+          sy = h - sy;
+        }
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const angle = Math.atan2(sy - cy, sx - cx);
+        const px = cx + Math.cos(angle) * (w * 0.42);
+        const py = cy + Math.sin(angle) * (h * 0.38);
+        this.offscreenArrowEl.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${(angle * 57.3 + 90).toFixed(1)}deg)`;
+      }
+      return;
+    }
+
+    this.targetBoxEl.classList.remove('solo-marker');
     const target = player.lockedTarget;
     if (!player.alive || !target || !target.alive) {
       this.targetBoxEl.classList.add('hidden');
@@ -468,8 +531,8 @@ export class HudController {
       return;
     }
 
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = window.visualViewport?.width ?? window.innerWidth;
+    const h = window.visualViewport?.height ?? window.innerHeight;
     const dist = Math.round(player.position.distanceTo(target.position));
 
     this.projVec.copy(target.position).project(camera);
@@ -557,6 +620,8 @@ export class HudController {
     fighters: Fighter[],
     rings: RepairRingState[],
     zones: CaptureZoneState[],
+    soloRings: SoloRingState[],
+    activeSoloRing: SoloRingState | null,
     landmarks: MapLandmarkInfo[],
     missiles: PooledMissile[],
     ffaMode: boolean,
@@ -565,7 +630,7 @@ export class HudController {
     const ctx = this.radarCtx;
     const size = this.radarCanvas.width;
     const half = size * 0.5;
-    const radarRange = Math.max(1750, Math.min(4400, mapHalfSize * 0.65));
+    const radarRange = Math.max(2200, Math.min(7200, mapHalfSize * 0.55));
 
     ctx.clearRect(0, 0, size, size);
     ctx.fillStyle = 'rgba(4, 20, 30, 0.76)';
@@ -635,6 +700,18 @@ export class HudController {
       ctx.stroke();
       ctx.fillStyle = ctx.strokeStyle;
       ctx.fillText(z.id, zx - 2.5, zy + 2.5);
+    }
+
+    // Solo Ring Run Checkpoints on Radar (gold active ring + cyan next rings)
+    for (const sr of soloRings) {
+      if (sr.passed) continue;
+      const [sx, sy] = project(sr.position.x, sr.position.z);
+      const isAct = sr === activeSoloRing;
+      ctx.strokeStyle = isAct ? '#ffbe0b' : 'rgba(0, 229, 255, 0.55)';
+      ctx.lineWidth = isAct ? 2.2 : 1.2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, isAct ? 5.2 : 3.2, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // Repair Rings

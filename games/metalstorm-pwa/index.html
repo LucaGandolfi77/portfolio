@@ -7,22 +7,24 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#07111a" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AEROSTRIKE" />
-    <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
-    <title>AEROSTRIKE — Italy, Europe &amp; Multi-Era 3D Dogfight PWA</title>
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <title>AEROSTRIKE — Italy, Europe, Africa &amp; World 3D Flight PWA</title>
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
 
-    <!-- Portrait Orientation Guard -->
+    <!-- Portrait Orientation Guard (with iOS Orientation Lock escape hatch) -->
     <div id="rotate-overlay" role="dialog" aria-live="polite">
       <div class="rotate-card">
         <div class="rotate-icon">⟳</div>
         <h2>ROTATE TO LANDSCAPE</h2>
-        <p>AEROSTRIKE is engineered for dual-thumb landscape combat at 60 FPS.</p>
+        <p>AEROSTRIKE plays best in landscape on iPhone &amp; mobile.</p>
+        <button id="btn-dismiss-rotate" class="btn-secondary small-btn">PLAY IN PORTRAIT ANYWAY</button>
       </div>
     </div>
 
@@ -31,7 +33,7 @@
       <div class="hangar-panel">
         <header class="hangar-header">
           <div>
-            <div class="eyebrow">ITALY • EUROPE • CANYON • JETS, WARBIRDS &amp; DRONES</div>
+            <div class="eyebrow">ITALY • EUROPE • AFRICA • WORLD • JETS, HELI, DIRIGIBLE &amp; SHUTTLE</div>
             <h1 class="game-title">AEROSTRIKE</h1>
             <div id="asset-mode-badge" class="asset-badge">LOADING BLENDER FLEET...</div>
           </div>
@@ -45,18 +47,18 @@
         <!-- Clean Hangar Navigation Tabs -->
         <nav class="hangar-tabs" aria-label="Hangar Tabs">
           <button class="tab-btn active" data-hangar-tab="mission">THEATER &amp; MODE</button>
-          <button class="tab-btn" data-hangar-tab="fleet">AIRCRAFT FLEET (7)</button>
+          <button class="tab-btn" data-hangar-tab="fleet">AIRCRAFT FLEET (11)</button>
           <button class="tab-btn" data-hangar-tab="rivals">RIVAL SQUADRON AI</button>
           <button class="tab-btn" data-hangar-tab="upgrades">UPGRADES &amp; OPTIONS</button>
         </nav>
 
         <!-- TAB 1: THEATER (ITALY / EUROPE / CANYON) & COMBAT MODE -->
         <div id="tab-mission" class="hangar-tab-pane">
-          <div class="section-label">SELECT THEATER MAP</div>
-          <div id="map-selector" class="sel-grid-3"></div>
+          <div class="section-label">SELECT THEATER MAP (7 HUGE MAPS)</div>
+          <div id="map-selector" class="sel-grid-4"></div>
 
-          <div class="section-label">SELECT COMBAT MODE</div>
-          <div id="mode-selector" class="sel-grid-4"></div>
+          <div class="section-label">SELECT COMBAT / SOLO MODE</div>
+          <div id="mode-selector" class="sel-grid-5"></div>
 
           <div class="config-bars">
             <div class="config-group">

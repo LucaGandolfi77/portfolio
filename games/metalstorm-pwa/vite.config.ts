@@ -13,6 +13,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: [
+        'icons/apple-touch-icon.png',
+        'icons/icon-192.png',
+        'icons/icon-512.png',
         'icons/icon-192.svg',
         'icons/icon-512.svg',
         'draco/**/*',
@@ -20,9 +23,9 @@ export default defineConfig({
         'textures/**/*.{webp,ktx2}'
       ],
       manifest: {
-        name: 'AEROSTRIKE: Tactical Dogfight',
+        name: 'AEROSTRIKE: Global 3D Flight & Dogfight',
         short_name: 'AEROSTRIKE',
-        description: 'Mobile-first 60 FPS 3D aerial combat PWA inspired by Metalstorm.',
+        description: 'Mobile-first 60 FPS 3D aerial combat & world flight PWA inspired by Metalstorm.',
         theme_color: '#07111a',
         background_color: '#07111a',
         display: 'fullscreen',
@@ -32,16 +35,22 @@ export default defineConfig({
         categories: ['games', 'entertainment'],
         icons: [
           {
-            src: 'icons/icon-192.svg',
+            src: 'icons/icon-192.png',
             sizes: '192x192',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any maskable'
           },
           {
-            src: 'icons/icon-512.svg',
+            src: 'icons/icon-512.png',
             sizes: '512x512',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any maskable'
+          },
+          {
+            src: 'icons/icon-192.svg',
+            sizes: '192x192',
+            type: 'image/svg+xml',
+            purpose: 'any'
           }
         ]
       },

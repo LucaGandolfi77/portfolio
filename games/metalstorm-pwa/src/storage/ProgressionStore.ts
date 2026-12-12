@@ -9,6 +9,7 @@ const DEFAULT_SAVE: PlayerSaveData = {
   totalKills: 0,
   totalWins: 0,
   bestSurvivalWave: 0,
+  bestSoloTimes: {},
   autoLevel: true,
   invertPitch: false,
   muted: false,
@@ -46,6 +47,7 @@ export class ProgressionStore {
       return {
         ...structuredClone(DEFAULT_SAVE),
         ...parsed,
+        bestSoloTimes: { ...(parsed.bestSoloTimes ?? {}) },
         upgrades: {
           ...DEFAULT_SAVE.upgrades,
           ...(parsed.upgrades ?? {})
@@ -130,6 +132,30 @@ export class ProgressionStore {
     }
     this.save();
     return { earnedCredits, earnedXp };
+  }
+
+  public recordSoloRun(mapId: MapId, timeSec: number, ringsPassed: number): {
+    isNewBest: boolean;
+    bestTime: number;
+    earnedCredits: number;
+    earnedXp: number;
+  } {
+    const prev = this.data.bestSoloTimes[mapId];
+    const isNewBest = prev === undefined || timeSec < prev;
+    if (isNewBest) this.data.bestSoloTimes[mapId] = Number(timeSec.toFixed(2));
+
+    const earnedCredits = Math.round(160 + ringsPassed * 25 + (isNewBest ? 120 : 0));
+    const earnedXp = Math.round(140 + ringsPassed * 20 + (isNewBest ? 100 : 0));
+    this.data.credits += earnedCredits;
+    this.data.xp += earnedXp;
+    this.data.matchesPlayed += 1;
+    this.save();
+    return {
+      isNewBest,
+      bestTime: this.data.bestSoloTimes[mapId]!,
+      earnedCredits,
+      earnedXp
+    };
   }
 
   public getPilotRank(): number {

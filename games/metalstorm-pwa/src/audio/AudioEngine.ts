@@ -39,6 +39,27 @@ export class AudioEngine {
     if (!AudioCtx) return;
 
     this.ctx = new AudioCtx();
+    // Play a 1-sample silent buffer immediately to unlock iOS Safari Web Audio!
+    try {
+      const silent = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(this.ctx.destination);
+      src.start(0);
+    } catch {
+      // Ignore
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+
+    // Auto-resume on iOS when returning from Control Center / app switcher
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+    });
+
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.muted ? 0 : 0.45;
     this.masterGain.connect(this.ctx.destination);
@@ -115,7 +136,7 @@ export class AudioEngine {
     return this.muted;
   }
 
-  /** Continuously modulates jet/prop engine, IR lock tone, and proximity RWR warning */
+  /** Continuously modulates jet/prop/heli/airship/rocket engine, IR lock tone, and proximity RWR warning */
   public updateContinuous(
     dt: number,
     playing: boolean,
@@ -123,7 +144,7 @@ export class AudioEngine {
     afterburner: boolean,
     lockProgress: number,
     incomingMissileDist: number | null,
-    propulsion: 'jet' | 'prop' | 'pusher_drone' = 'jet'
+    propulsion: 'jet' | 'prop' | 'pusher_drone' | 'heli' | 'airship' | 'rocket' = 'jet'
   ): void {
     if (!this.initialized || !this.ctx || !this.engineFilter || !this.engineNoiseGain || !this.engineOsc || !this.engineOscGain || !this.lockOsc || !this.lockGain) {
       return;
@@ -137,29 +158,46 @@ export class AudioEngine {
       return;
     }
 
-    // Distinct acoustic signature: turbine jet roar vs WWII piston prop growl vs quiet drone buzz
+    // Distinct acoustic signature per propulsion class (Jet, WWII Prop, Drone, Heli Rotor, Airship, Space Shuttle Rocket!)
     const isProp = propulsion === 'prop';
     const isDrone = propulsion === 'pusher_drone';
-    const targetCutoff = isProp
-      ? afterburner ? 620 : 210 + throttle * 260
-      : isDrone
-        ? afterburner ? 540 : 240 + throttle * 220
-        : afterburner ? 1350 : 280 + throttle * 520;
-    const targetNoiseVol = isProp
-      ? afterburner ? 0.22 : 0.09 + throttle * 0.10
-      : isDrone
-        ? 0.06 + throttle * 0.07
-        : afterburner ? 0.38 : 0.12 + throttle * 0.14;
-    const targetPitch = isProp
-      ? afterburner ? 92 : 48 + throttle * 34
-      : isDrone
-        ? afterburner ? 142 : 95 + throttle * 36
-        : afterburner ? 165 : 85 + throttle * 58;
-    const targetOscVol = isProp
-      ? afterburner ? 0.14 : 0.08 + throttle * 0.04
-      : isDrone
-        ? 0.055 + throttle * 0.03
-        : afterburner ? 0.095 : 0.045 + throttle * 0.03;
+    const isHeli = propulsion === 'heli';
+    const isAirship = propulsion === 'airship';
+    const isRocket = propulsion === 'rocket';
+
+    let targetCutoff = afterburner ? 1350 : 280 + throttle * 520;
+    let targetNoiseVol = afterburner ? 0.38 : 0.12 + throttle * 0.14;
+    let targetPitch = afterburner ? 165 : 85 + throttle * 58;
+    let targetOscVol = afterburner ? 0.095 : 0.045 + throttle * 0.03;
+
+    if (isProp) {
+      targetCutoff = afterburner ? 620 : 210 + throttle * 260;
+      targetNoiseVol = afterburner ? 0.22 : 0.09 + throttle * 0.10;
+      targetPitch = afterburner ? 92 : 48 + throttle * 34;
+      targetOscVol = afterburner ? 0.14 : 0.08 + throttle * 0.04;
+    } else if (isDrone) {
+      targetCutoff = afterburner ? 540 : 240 + throttle * 220;
+      targetNoiseVol = 0.06 + throttle * 0.07;
+      targetPitch = afterburner ? 142 : 95 + throttle * 36;
+      targetOscVol = 0.055 + throttle * 0.03;
+    } else if (isHeli) {
+      // Rhythmic helicopter rotor thump!
+      const chop = 0.5 + 0.5 * Math.sin(now * (afterburner ? 52 : 36));
+      targetCutoff = 260 + chop * 260;
+      targetNoiseVol = 0.14 + chop * 0.14;
+      targetPitch = 36 + throttle * 16;
+      targetOscVol = 0.11 + chop * 0.06;
+    } else if (isAirship) {
+      targetCutoff = 190 + throttle * 140;
+      targetNoiseVol = 0.06 + throttle * 0.05;
+      targetPitch = 42 + throttle * 18;
+      targetOscVol = 0.07 + throttle * 0.03;
+    } else if (isRocket) {
+      targetCutoff = afterburner ? 1800 : 480 + throttle * 650;
+      targetNoiseVol = afterburner ? 0.48 : 0.18 + throttle * 0.18;
+      targetPitch = afterburner ? 130 : 72 + throttle * 44;
+      targetOscVol = afterburner ? 0.12 : 0.06 + throttle * 0.04;
+    }
 
     this.engineFilter.frequency.setTargetAtTime(targetCutoff, now, 0.08);
     this.engineNoiseGain.gain.setTargetAtTime(targetNoiseVol, now, 0.08);

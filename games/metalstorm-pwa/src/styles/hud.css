@@ -14,6 +14,7 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -24,7 +25,11 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  position: fixed;
+  inset: 0;
   background: #07111a;
   color: #e6f7ff;
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Roboto Mono', monospace;
@@ -36,6 +41,7 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: block;
 }
 
@@ -57,7 +63,7 @@ body {
 }
 
 @media (orientation: portrait) and (max-width: 900px) {
-  #rotate-overlay {
+  body:not(.allow-portrait) #rotate-overlay {
     display: flex;
   }
 }
@@ -278,9 +284,17 @@ body {
   margin-bottom: 10px;
 }
 
-@media (max-width: 700px) {
+.sel-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 780px) {
   .sel-grid-3,
-  .sel-grid-4 {
+  .sel-grid-4,
+  .sel-grid-5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -384,6 +398,27 @@ body {
 .era-modern { background: rgba(0, 229, 255, 0.18); color: var(--hud-cyan); }
 .era-vintage { background: rgba(255, 190, 11, 0.18); color: var(--hud-amber); }
 .era-drone { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+.era-special { background: rgba(57, 255, 136, 0.20); color: var(--hud-green); }
+
+.target-box.solo-marker .target-diamond {
+  border-color: var(--hud-amber);
+  box-shadow: 0 0 14px rgba(255, 190, 11, 0.8);
+}
+.target-box.solo-marker .target-meta {
+  color: var(--hud-amber);
+}
+.target-box.solo-marker .target-hp-bar {
+  display: none;
+}
+
+/* Smooth iOS touch scrolling inside Hangar panel */
+.hangar-panel,
+.end-panel,
+.rival-roster-grid,
+.fleet-grid {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
 
 .fleet-role {
   font-size: 10px;
