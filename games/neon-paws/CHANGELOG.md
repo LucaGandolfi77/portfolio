@@ -2,6 +2,19 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.9.0] - 2026-12-12
+
+### Added
+- **Colori della stanza e finestra viva**: sei temi per pareti e pavimento dell'angolo (pesca, menta, lavanda, cielo, burro, crepuscolo); dalla finestra si vede il cielo vero, che segue l'ora, il meteo e la stagione, e di notte Pip dorme. Il tema viaggia anche nel link condiviso.
+- **Rito del tè**: i fiori colti sul davanzale si fanno seccare e si mescolano, da soli o in coppia, in sedici ricette da scoprire (più il tè semplice), con un libro delle ricette. L'infusione dura venti secondi (tre con «Riduci movimento»).
+- **Gatt-alogo**: dieci gatti famosi del mito e dei libri (Bastet, Pangur Bán, la gatta di Montaigne, il Gatto con gli stivali, Hodge, Murr, il gatto nero di Poe, il Gatto del Cheshire, Dinah, Tobermory), ognuno con un ritratto e una breve scheda, che si trovano giocando. Tutte opere anteriori al 1925.
+- **Coppie delle Muse**: un gioco di memoria tranquillo con otto emblemi di storie antiche (il gufo di Atena, la lira di Orfeo, il filo di Arianna…), da 6 o 8 coppie, senza timer né vite; si tiene il record di turni.
+- **Sei favole di Esopo** per la lettura della sera (la tartaruga e la lepre, la volpe e l'uva, il leone e il topolino, il corvo e la brocca, il Vento del Nord e il Sole, la formica e la cicala), raccontate con parole nostre e con la morale in chiusura.
+- **Il diario di Pip**: una pagina breve per ogni giorno, scritta da quello che hai fatto (tè, partite, biscotti, indovinelli, fiori, lettere, gatti, sogni, cuori), senza registrazioni: confronta alcuni contatori da un giorno all'altro. Si conservano trenta giorni.
+- Nuove parole per il frigo delle poesie: tazza e vapore (sei ricette), leggenda e baffo (cinque gatti incontrati), gufo e lira (tre partite a Coppie).
+
+### Changed
+- «Il mio angolo» ha quattro nuove stanze (tè, Gatt-alogo, Coppie, diario); la lettura della sera passa da nove a quindici storie.
 ## [1.8.0] - 2026-12-12
 
 ### Added

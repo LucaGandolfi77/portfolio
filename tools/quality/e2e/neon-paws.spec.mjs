@@ -538,3 +538,19 @@ test('letters: write to a friend, the reply arrives in the mailbox, and larger t
   await page.click('#ml-back'); await page.click('#nk-back'); await page.click('#btn-settings'); await page.click('#set-bigtext');
   expect(await page.evaluate(() => document.body.classList.contains('bigtext'))).toBe(true); await expect(page.locator('#set-breaks b')).toHaveText('On');
 });
+
+test('tea time, the Cat-alogue, pairs and Pip\'s diary: brew a cup, meet the cats, flip two cards, read today\'s page', async ({ page }) => {
+  await seed(page, { reduce: true, sill: { pots: [null, null, null, null], picked: { daisy: 2, mint: 1 } }, riddles: ['boots'] }, SAVE);
+  await page.click('#btn-nook'); await page.click('#nk-tea'); await expect(page.locator('#te-count')).toContainText('of 16');
+  await page.locator('#te-herbs button').nth(0).click(); await page.click('#te-steep'); await expect(page.locator('#te-sip')).toBeVisible({ timeout: 15000 }); await page.click('#te-sip');
+  expect((await store(page)).tea.sips).toBeGreaterThan(0); await page.click('#te-back');
+  await page.click('#nk-cats'); await expect(page.locator('.ct-cat')).toHaveCount(10); await page.locator('.ct-cat').nth(0).click(); await expect(page.locator('#ct-name')).toHaveText('Bastet'); await page.locator('.ct-cat').nth(3).click(); await expect(page.locator('#ct-name')).toHaveText('Puss in Boots'); await page.click('#ct-back');
+  await page.click('#nk-memory'); await expect(page.locator('.mm-card')).toHaveCount(12); await page.locator('.mm-card').nth(0).click(); await page.locator('.mm-card').nth(1).click(); await expect(page.locator('#mm-turns')).toContainText('1 turns'); await page.click('#mm-back');
+  await page.click('#nk-diary'); await expect(page.locator('.dy-page.today')).toBeVisible(); await expect(page.locator('.dy-page.today p')).toHaveCount(3); await page.click('#dy-back'); await expect(page.locator('#nook')).toBeVisible();
+});
+
+test('a fable for bedtime: Aesop is read slowly, with the moral at the end', async ({ page }) => {
+  await seed(page, { reduce: true, bed: { story: 'fable:crow', minutes: 10, rain: false } }, SAVE);
+  await page.click('#btn-bedtime'); await expect(page.locator('#bd-story')).toHaveText('The crow and the pitcher'); await page.click('#bd-start');
+  await expect(page.locator('#bt-title')).toHaveText('The crow and the pitcher'); await expect(page.locator('#bt-text')).toContainText('thirsty crow');
+});
