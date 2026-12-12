@@ -2,6 +2,7 @@
 import { catArt, dotArt } from './dreamart.js';
 import { SLOTS } from './extras.js';
 import { vaseArt } from './sillart.js';
+import { themeOf } from './roomlook.js';
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const R = (x, y, w, h, f, e = '') => `<rect x="${n1(x)}" y="${n1(y)}" width="${w}" height="${h}" fill="${f}" ${e}/>`;
@@ -36,18 +37,27 @@ const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
 /** A small round Tinker (a visitor), coloured by its id. */
 export const visitorArt = (id, x, y) => `<g class="visitor" data-id="${id}" tabindex="0" role="button" transform="translate(${x} ${y})">${E(0, 0.5, 6, 1.4, '#00000022')}<g class="float">${C(0, -7, 6.2, AVATAR[hash(id) % AVATAR.length])}${C(-2.2, -8, 1.1, '#2a1f3a')}${C(2.2, -8, 1.1, '#2a1f3a')}<path d="M-1.6 -5.6q1.6 1.4 3.2 0" stroke="#2a1f3a" stroke-width=".7" fill="none"/>${C(0, -14.6, 1.2, '#fff6c0')}</g></g>`;
 
+/** What is seen through the window pane (x 69..91, y 11..35): the sun or moon, stars at night, rain or snow. */
+function skyBits(v) {
+  const [sx, sy, sc] = v.sun, x = 69 + sx * 22, y = 11 + sy * 24, stars = v.phase === 'night' ? [[72, 14], [86, 16], [75, 26], [88, 30], [82, 20]].map(([a, b]) => C(a, b, 0.7, '#fff6d8')).join('') : '';
+  const body = v.phase === 'night' ? C(x, y, 3.2, sc) + C(x + 1.4, y - 0.6, 2.8, '#1d2760') : C(x, y, v.phase === 'day' ? 3.2 : 4, sc);
+  const rain = v.rain ? [72, 76, 80, 84, 88].map((a, i) => `<path d="M${a} ${13 + (i % 2) * 4}l-1.4 5M${a + 2} ${24 + (i % 3) * 2}l-1.4 5" stroke="#cfe6ff" stroke-width=".7" stroke-linecap="round"/>`).join('') : '';
+  const snow = v.snow ? [[72, 14], [77, 20], [83, 15], [88, 22], [74, 28], [81, 31], [86, 12], [90, 29]].map(([a, b]) => C(a, b, 0.8, '#ffffff')).join('') : '';
+  const cloud = v.rain || v.snow ? `<g opacity=".85">${E(76, 14, 7, 3, '#e8eef7')}${E(85, 15, 6, 2.6, '#dde6f2')}</g>` : '';
+  return stars + body + cloud + rain + snow;
+}
 /** The whole room: placed = SLOTS ids (null = empty), visitors = ids, colours = Pip's coat colours. */
-export function roomArt(placed = [], visitorIds = [], colours = { coat: '#f7b866', stripe: '#d98a2c', trim: '#fff1de' }) {
-  const list = Array.from({ length: SLOTS }, (_, i) => (placed || [])[i] || null);
-  const wall = `<defs><linearGradient id="nkw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9c4"/><stop offset="1" stop-color="#ffc2b3"/></linearGradient><linearGradient id="nkf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d99a78"/><stop offset="1" stop-color="#b9785d"/></linearGradient></defs>`
-    + R(0, 0, 160, 72, 'url(#nkw)') + R(0, 72, 160, 28, 'url(#nkf)') + R(0, 70.5, 160, 2, '#8a5a3c')
-    + `<g>${R(66, 8, 28, 30, '#fff1e6', 'rx="3"')}${R(69, 11, 22, 24, '#9bd7ff')}${R(79, 11, 2, 24, '#fff1e6')}${R(69, 22, 22, 2, '#fff1e6')}${C(76, 17, 2.4, '#fff6c0')}</g>`;
+export function roomArt(placed = [], visitorIds = [], colours = { coat: '#f7b866', stripe: '#d98a2c', trim: '#fff1de' }, look = {}) {
+  const th = themeOf(look.theme), view = look.view || null, list = Array.from({ length: SLOTS }, (_, i) => (placed || [])[i] || null);
+  const wall = `<defs><linearGradient id="nkw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.wallA}"/><stop offset="1" stop-color="${th.wallB}"/></linearGradient><linearGradient id="nkf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.floorA}"/><stop offset="1" stop-color="${th.floorB}"/></linearGradient>${view ? `<linearGradient id="nks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${view.top}"/><stop offset="1" stop-color="${view.bottom}"/></linearGradient>` : ''}</defs>`
+    + R(0, 0, 160, 72, 'url(#nkw)') + R(0, 72, 160, 28, 'url(#nkf)') + R(0, 70.5, 160, 2, th.rail)
+    + `<g>${R(66, 8, 28, 30, '#fff1e6', 'rx="3"')}${R(69, 11, 22, 24, view ? 'url(#nks)' : '#9bd7ff')}${view ? skyBits(view) : C(76, 17, 2.4, '#fff6c0')}${R(79, 11, 2, 24, '#fff1e6')}${R(69, 22, 22, 2, '#fff1e6')}</g>`;
   const back = list.map((f, i) => (f && i < 4 && ['lights', 'painting'].includes(f) ? PIECES[f](slotAt(i)[0], slotAt(i)[1]) : '')).join('');
   const items = list.map((f, i) => (f && PIECES[f] && !['lights', 'painting'].includes(f) ? PIECES[f](slotAt(i)[0], slotAt(i)[1]) : '')).join('');
   const floorItems = list.map((f, i) => (f && i >= 4 && ['lights', 'painting'].includes(f) ? PIECES[f](slotAt(i)[0], slotAt(i)[1] - 22) : '')).join('');
   const cushion = list.includes('cushion');
-  const pip = `<g data-pip>${cushion ? '' : E(80, 93, 13, 3, '#00000020')}${catArt({ x: 80, y: 92, s: 0.9, pose: 'sphinx', c: colours })}</g>`;
+  const pip = `<g data-pip>${cushion ? '' : E(80, 93, 13, 3, '#00000020')}${catArt({ x: 80, y: 92, s: 0.9, pose: view && view.phase === 'night' ? 'sleep' : 'sphinx', c: colours })}</g>`;
   const dotG = dotArt(122, 40, 0.9);
   const vis = (visitorIds || []).slice(0, 3).map((id, i) => visitorArt(id, [46, 114, 80][i], i === 2 ? 74 : 80)).join('');
-  return `<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="false">${wall}${back}${items}${floorItems}${pip}${vis}${dotG}</svg>`;
+  return `<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="false">${wall}${back}${items}${floorItems}${pip}${vis}${dotG}${view && view.night ? R(0, 0, 160, 100, '#10163a', `opacity="${view.night}" pointer-events="none"`) : ''}</svg>`;
 }

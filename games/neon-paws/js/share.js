@@ -7,6 +7,7 @@ import { NPCS } from './dialogue.js';
 import { normalizeLook } from './look.js';
 import { WORDS, BREAK, MAX_WORDS, MAX_BREAKS } from './poetry.js';
 import { HATS } from './extras.js';
+import { cleanTheme } from './roomlook.js';
 
 export const PREFIX = 'visit=', MAX_CODE = 1800, VERSION = 1;
 const WORD_IDS = new Set(WORDS.map((w) => w.id));
@@ -34,7 +35,7 @@ export function cleanVisit(v) {
   const o = v && typeof v === 'object' ? v : {};
   const slots = Array(SLOTS).fill(null); (Array.isArray(o.nook) ? o.nook : []).slice(0, SLOTS).forEach((f, i) => { if (typeof f === 'string' && FURNITURE[f] && !slots.includes(f)) slots[i] = f; });
   const look = normalizeLook(o.look);
-  return { name: sanitizeName(o.name), look: { ...look, body: r2(look.body), fur: r2(look.fur) }, hat: typeof o.hat === 'string' && HATS[o.hat] ? o.hat : null, nook: slots, visitors: cleanList(o.visitors, (id) => !!NPCS[id], 3), poem: cleanVisitorPoem(o.poem) };
+  return { name: sanitizeName(o.name), look: { ...look, body: r2(look.body), fur: r2(look.fur) }, hat: typeof o.hat === 'string' && HATS[o.hat] ? o.hat : null, theme: cleanTheme(o.theme), nook: slots, visitors: cleanList(o.visitors, (id) => !!NPCS[id], 3), poem: cleanVisitorPoem(o.poem) };
 }
 /** The text after the "#": "visit=<code>". */
 export function encodeVisit(visit) { return PREFIX + pack(JSON.stringify({ v: VERSION, ...cleanVisit(visit) })); }

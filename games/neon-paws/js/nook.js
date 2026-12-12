@@ -6,6 +6,8 @@ import { icon } from './icons.js';
 import { poemText, cleanPoem } from './poetry.js';
 import { getLang, t } from './strings.js';
 import { totalPicked } from './sill.js';
+import { THEME_IDS, cleanTheme, windowView } from './roomlook.js';
+import { resolveSeason } from './season.js';
 
 export const GAMES = ['fireflies', 'fishing', 'piano', 'yarn'];
 
@@ -15,7 +17,8 @@ export function initNook({ $, settings, persist, show, sound, snapshot, colours,
     const snap = snapshot() || {}, own = furnitureOwned(snap, extra()), placed = cleanNook(settings.nook, snap, extra()), vis = visitors(snap);
     settings.nook = placed;
     $('nk-title').textContent = settings.name ? t('nook.title.named').replace('{name}', settings.name) : t('nook.title');
-    $('nk-room').innerHTML = roomArt(placed, vis, colours());
+    $('nk-room').innerHTML = roomArt(placed, vis, colours(), { theme: settings.theme, view: windowView(new Date(), { tod: settings.tod, wx: settings.wx, season: resolveSeason(settings.season) }) });
+    const th = $('nk-themes'); th.textContent = ''; for (const id of THEME_IDS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (id === cleanTheme(settings.theme) ? ' on' : ''); b.textContent = t('theme.' + id); b.setAttribute('aria-pressed', String(id === cleanTheme(settings.theme))); b.addEventListener('click', () => { settings.theme = id; persist(); sound.ui(); paint(); }); th.append(b); }
     $('nk-room').querySelectorAll('.visitor').forEach((v) => {
       const go = () => { sound.hello?.(); const nm = t('npc.' + v.dataset.id + '.name'); say(t('nook.visit').replace('{name}', nm)); };
       v.addEventListener('click', go); v.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
