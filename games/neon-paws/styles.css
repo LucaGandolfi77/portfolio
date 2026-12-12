@@ -384,3 +384,6 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 .sill-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;padding:10px 6px 6px;border-radius:14px;background:linear-gradient(#cfeaff66,#fff1e6);border-bottom:6px solid #c9a07a}
 .sill-pot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:2px solid transparent;border-radius:12px;background:transparent;cursor:pointer;font:inherit;color:#5a3a52}
 .sill-pot svg{width:100%;max-width:64px;height:auto}.sill-pot small{font-size:10.5px;font-weight:700;line-height:1.15;text-align:center}.sill-pot.sel,.sill-pot:focus-visible{border-color:#ff8fb0;background:#fff6f0;outline:none}
+
+.postcard.reply{border-style:dashed}
+.chip.on,.chip[aria-pressed="true"]{background:linear-gradient(#ffb6cb,#ff8fb0);color:#fff;border-color:#ff7aa0;text-shadow:0 1px 0 #d9507d55}

@@ -154,6 +154,14 @@
   <div class="pair"><button id="ra-on" class="btn primary"></button><button id="ra-timer-b" class="chip"><span data-i18n="radio.sleep">Sleep timer</span>: <b id="ra-timer"></b></button></div>
   <button id="ra-back" class="btn" data-i18n="nook.back">Back</button>
 </div></section>
+<section id="letter" class="screen hidden"><div class="card wide nook">
+  <h2 data-i18n="letter.title">Letters</h2><p class="muted" data-i18n="letter.intro"></p>
+  <h3 data-i18n="letter.to">To</h3><div id="lt-to" class="pair"></div>
+  <h3 data-i18n="letter.about">Tell them about</h3><div id="lt-topic" class="pair"></div>
+  <h3 data-i18n="letter.tone">In a tone that is</h3><div id="lt-tone" class="pair"></div>
+  <h3 data-i18n="letter.preview">Your letter</h3><p id="lt-text" class="poem"></p><p id="lt-msg" class="note" role="status" aria-live="polite"></p>
+  <div class="pair"><button id="lt-send" class="btn primary" data-i18n="letter.send">Send it</button><button id="lt-back" class="btn" data-i18n="nook.back">Back</button></div>
+</div></section>
 <section id="visit" class="screen hidden"><div class="card wide nook">
   <h2 id="vs-title"></h2><p class="muted" data-i18n="visit.hello"></p>
   <div id="vs-room"></div>
@@ -190,6 +198,7 @@
 <section id="mail" class="screen hidden"><div class="card wide nook">
   <h2 data-i18n="mail.title">Mailbox</h2><p class="muted" data-i18n="mail.help"></p>
   <div id="ml-list" class="ml-list"></div>
+  <p id="ml-wait" class="muted"></p><button id="ml-write" class="chip" data-i18n="letter.write">Write a letter</button>
   <button id="ml-back" class="btn primary" data-i18n="nook.back">Back</button>
 </div></section>
 <section id="fridge" class="screen hidden"><div class="card wide nook">
