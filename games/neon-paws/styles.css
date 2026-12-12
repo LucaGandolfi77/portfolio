@@ -373,3 +373,7 @@ body.contrast .piece{border-color:#000}body.reduce .piece{transition:none}
 .cn-cell::after{content:"";position:absolute;left:18%;right:18%;bottom:3px;height:calc(var(--h,0) * .22px + 4px);border-radius:4px;background:#ff8fb0;opacity:0}.cn-cell.on::after{opacity:1}
 .cn-cell.now{border-color:#ff5d8f;background:#ffeaf1;box-shadow:0 0 0 2px #ffc2d6}.cn-cell:disabled{cursor:default}.cn-cell:focus-visible{outline:3px solid #ff5d8f;outline-offset:2px}
 @media (max-width:440px){.cn-row{grid-template-columns:62px repeat(8,1fr);gap:3px}.cn-lab{font-size:10px}}
+
+.cs-clues{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}
+.cs-clues li{padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.4}.cs-clues li.got{background:#fffaf5;border:2px solid #f2c9d6;color:#5a3a52}.cs-clues li.no{background:#f7efe9;border:2px dashed #e7d7cf;color:#b39a92}
+.cs-suspects{display:flex;flex-direction:column;gap:6px;margin:6px 0}.cs-suspects .chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 14px;width:100%}.cs-suspects .chip small{font-size:12px;font-weight:500;opacity:.8}.cs-suspects .chip:disabled{opacity:.5}

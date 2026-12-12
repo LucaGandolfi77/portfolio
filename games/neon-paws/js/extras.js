@@ -17,6 +17,7 @@ export const HATS = {
   wizard: { color: '#6b4fd6', need: (s) => seenCount(s.dreams || []) >= 3 },
   sprout: { color: '#7ed36b', need: (s) => (s.collars || []).length >= 3 },
   crown: { color: '#ffcc33', need: (s) => !!(s.flags && s.flags.finished) },
+  deerstalker: { color: '#a07c52', need: (s) => !!(s.case && s.case.solved) },
   nightcap: { color: '#8fa6ff', need: (s) => ['cafe', 'bakery', 'library', 'canal'].includes(s.chapter) || (s.dreams || []).includes('cafe') },
 };
 export const hatsOwned = (snap) => Object.keys(HATS).filter((h) => HATS[h].need(snap || {}));

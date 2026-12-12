@@ -104,6 +104,7 @@
   <p id="nk-hint" class="muted" data-i18n="nook.locked"></p>
   <div id="nk-tray" class="tray"></div>
   <div class="fridge-note"><h3 data-i18n="nook.fridge">Poetry fridge</h3><p id="nk-poem" class="poem muted"></p><button id="nk-fridge" class="chip" data-i18n="nook.fridge.open">Open the fridge</button></div>
+  <div class="fridge-note"><h3 data-i18n="case.title">The missing yarn ball</h3><p class="muted" data-i18n="case.teaser"></p><button id="nk-case" class="chip" data-i18n="case.open">Open the case</button></div>
   <div class="fridge-note"><h3 data-i18n="concert.title">Music room</h3><p class="muted" data-i18n="concert.intro"></p><button id="nk-concert" class="chip" data-i18n="concert.open">Open the music room</button></div>
   <div class="fridge-note"><h3 data-i18n="theatre.title">Paper theatre</h3><p class="muted" data-i18n="theatre.intro"></p><button id="nk-theatre" class="chip" data-i18n="theatre.open">Open the theatre</button></div>
   <div class="fridge-note"><h3 data-i18n="sky.title">Telescope</h3><p class="muted" data-i18n="sky.intro"></p><button id="nk-scope" class="chip" data-i18n="sky.open">Look through the telescope</button></div>
@@ -122,6 +123,13 @@
 <div id="bt-stage" class="hidden" role="dialog" aria-modal="true" aria-labelledby="bt-title"><div id="bt-dim"></div>
   <p id="bt-title"></p><p id="bt-text" aria-live="polite"></p><p id="bt-credit"></p><p id="bt-left"></p><p id="bt-end" class="hidden" data-i18n="bed.good">Goodnight. Sleep well.</p><p id="bt-tap" data-i18n="bed.tap"></p>
 </div>
+<section id="case" class="screen hidden"><div class="card wide nook">
+  <h2 data-i18n="case.title">The missing yarn ball</h2><p id="cs-intro" class="muted"></p>
+  <ul id="cs-clues" class="cs-clues"></ul><p id="cs-count" class="muted"></p>
+  <h3 data-i18n="case.who">Who took it?</h3><div id="cs-suspects" class="cs-suspects"></div><p id="cs-msg" class="note" role="status" aria-live="polite"></p>
+  <div id="cs-card" class="fridge-note hidden"><p id="cs-end"></p><p id="cs-quote" class="poem"></p></div>
+  <button id="cs-back" class="btn primary" data-i18n="nook.back">Back</button>
+</div></section>
 <section id="concert" class="screen hidden"><div class="card wide nook">
   <h2 data-i18n="concert.title">Music room</h2><p class="muted" data-i18n="concert.help"></p>
   <div id="cn-grid" class="cn-grid"></div>

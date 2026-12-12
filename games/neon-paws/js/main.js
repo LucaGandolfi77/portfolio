@@ -10,6 +10,7 @@ import { initBedtime } from './bedtimeui.js';
 import { initSky } from './skyui.js';
 import { initTheatre } from './theatreui.js';
 import { initConcert } from './concertui.js';
+import { initMystery } from './mysteryui.js';
 import { SEASON_SETTINGS, resolveSeason, seasonGrade, festive, LOOKS } from './season.js';
 import { compose, FRAME_IDS, STICKER_IDS, GLYPH, stickerAt, stamp } from './photo.js';
 import { fanOn, fanWarn, fanSpeed, fanHit } from './fans.js';
@@ -50,7 +51,7 @@ import { registerSW } from '../../_kit/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'neon-paws:v1';
-const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, nook: [], games: {}, stars: 0 };
+const DEFAULTS = { lang: null, quality: 'auto', sens: 1, invert: false, volume: 0.8, music: 0.7, reduce: defaultReduce(), captions: false, hold: false, contrast: false, keys: null, look: null, tod: 'auto', wx: 'auto', season: 'auto', seenPrologue: false, name: '', hat: null, relax: false, poem: [], fridgeSeed: 1, mail: { last: 0, got: [], read: [] }, bed: { story: 'prologue', minutes: 20, rain: true }, sky: [], theatre: {}, tune: null, tempo: 90, concert: 0, case: { solved: false, tries: 0 }, nook: [], games: {}, stars: 0 };
 const settings = load(KEY, DEFAULTS); settings.look = normalizeLook(settings.look); if (!TODS.includes(settings.tod)) settings.tod = 'auto'; if (!WEATHERS.includes(settings.wx)) settings.wx = 'auto'; if (!SEASON_SETTINGS.includes(settings.season)) settings.season = 'auto';
 const dev = new URLSearchParams(location.search).has('dev');
 setLang(settings.lang || detectLang());
@@ -62,7 +63,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let photo = false, running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
-let book = null, nook = null, notebook = null, fridge = null, mailbox = null, bedtime = null, skyScope = null, theatre = null, concertRoom = null, skyNow = { night: 0, rainbow: 0 }, games = null, critters = null, cr = { birds: [], frogs: [], kitten: null };
+let book = null, nook = null, notebook = null, fridge = null, mailbox = null, bedtime = null, skyScope = null, theatre = null, concertRoom = null, mystery = null, skyNow = { night: 0, rainbow: 0 }, games = null, critters = null, cr = { birds: [], frogs: [], kitten: null };
 const seedOf = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17);
 /** Sparrows in the open chapters, frogs in the garden, and the little grey kitten who waits in the garden until you purr beside it, then follows you. */
 function setupCritters() {
@@ -107,6 +108,8 @@ function listenKey(a) {
   };
   addEventListener('keydown', done, true);
 }
+/** The story snapshot plus the things kept on this device (the sky, the music room, the case), for rules that read both. */
+function extrasSnap() { return { ...(running ? story.snapshot() : save.data), sky: settings.sky || [], concert: settings.concert || 0, case: settings.case }; }
 function paintSky() { $('tod').textContent = t('tod.' + settings.tod); $('wx').textContent = t('wx.' + settings.wx); const sn = resolveSeason(settings.season); $('season').textContent = settings.season === 'auto' ? `${t('season.auto')} \u00b7 ${t('season.' + sn)}` : t('season.' + settings.season); }
 function paintQuality() { $('qual').textContent = settings.quality === 'auto' ? 'Auto' : t('set.' + settings.quality); }
 function paintMenu() {
@@ -122,7 +125,7 @@ function paintMenu() {
 let usingKeys = false;                                                                           // only park the focus ring on a button when the player is on the keyboard
 addEventListener('keydown', () => { usingKeys = true; }, true); addEventListener('pointerdown', () => { usingKeys = false; }, true);
 function show(id) {
-  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['title', 'settings', 'closet', 'nook', 'notebook', 'fridge', 'mail', 'bedtime', 'sky', 'theatre', 'concert', 'case', 'minigame', 'loading', 'end', 'credits']) $(s).classList.toggle('hidden', s !== id);
   if (id === 'title' && mailbox) paintMenu();       // the mail marker follows what you have read
   const el = id && $(id); if (el && usingKeys) el.querySelector('button:not([disabled]):not(.hidden)')?.focus({ preventScroll: true });
 }
@@ -149,20 +152,21 @@ async function boot() {
   $('btn-settings').addEventListener('click', () => { sound.ui(); show('settings'); });
   $('btn-back').addEventListener('click', () => { sound.ui(); show('title'); });
   book = createBook({ $, t, sound, reduce: () => settings.reduce, colours: () => deriveColors(normalizeLook(settings.look).coat) });
-  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), onScope: () => skyScope.open(), onTheatre: () => theatre.open(), onConcert: () => concertRoom.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
+  nook = initNook({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), colours: () => deriveColors(normalizeLook(settings.look).coat), onGame: (id) => openGame(id), onFridge: () => fridge.open(), onMail: () => mailbox.open(), onScope: () => skyScope.open(), onTheatre: () => theatre.open(), onConcert: () => concertRoom.open(), onCase: () => mystery.open(), mailCount: () => (mailbox ? mailbox.check() : 0) });
   mailbox = initMailbox({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open() });
   concertRoom = initConcert({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), onBack: () => nook.open(), onConcert: (fresh) => { if (fresh) note(t('concert.words'), 3600); } });
+  mystery = initMystery({ $, settings, persist: saveSettings, show, sound, snapshot: extrasSnap, onBack: () => nook.open(), onSolved: () => note(t('case.words'), 4200) });
   theatre = initTheatre({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), book: () => book, onBack: () => nook.open(), onEnding: () => { sound.success(); } });
   skyScope = initSky({ $, settings, persist: saveSettings, show, sound, reduce: () => settings.reduce, onBack: () => nook.open() });
   paintMenu();
   bedtime = initBedtime({ $, settings, persist: saveSettings, show, sound, reduce: () => settings.reduce, onBack: () => show('title') });
   $('btn-bedtime').addEventListener('click', () => { sound.unlock(); bedtime.open(); });
-  fridge = initFridge({ $, settings, persist: saveSettings, show, sound, snapshot: () => ({ ...(running ? story.snapshot() : save.data), sky: settings.sky || [], concert: settings.concert || 0 }), reduce: () => settings.reduce, onBack: () => nook.open() });
+  fridge = initFridge({ $, settings, persist: saveSettings, show, sound, snapshot: extrasSnap, reduce: () => settings.reduce, onBack: () => nook.open() });
   games = createGames({ $, settings, persist: saveSettings, show, sound, snapshot: () => (running ? story.snapshot() : save.data), reduce: () => settings.reduce, onDone: () => nook.repaint() });
   $('btn-nook').addEventListener('click', () => { sound.unlock(); nook.open(); });
   notebook = initNotebook({ $, show, sound, snapshot: () => (running ? story.snapshot() : save.data) });
   $('btn-notebook').addEventListener('click', () => { sound.unlock(); notebook.open(); });
-  const closet = initCloset({ $, settings, persist: saveSettings, show, apply: (l) => { if (actor) { applyLook(actor.root, l); setHat(actor.root, cleanHat(settings.hat, save.data)); } }, owned: () => hatsOwned(save.data || {}), sound, reduce: () => settings.reduce });
+  const closet = initCloset({ $, settings, persist: saveSettings, show, apply: (l) => { if (actor) { applyLook(actor.root, l); setHat(actor.root, cleanHat(settings.hat, extrasSnap())); } }, owned: () => hatsOwned(extrasSnap()), sound, reduce: () => settings.reduce });
   $('btn-closet').addEventListener('click', () => { sound.unlock(); sound.ui(); closet.open(); });
   paintIcons();
   $('btn-journal').addEventListener('click', () => openJournal(true));
@@ -200,7 +204,7 @@ async function start(mode) {
     if (!world) {
       curQ = pickQuality(); world = createWorld($('game'), curQ); pfx = createFx(world.scene, world.renderer);
       [actor, dotActor] = await Promise.all([createActor('models/pip.glb'), createActor('models/dot.glb')]);
-      world.scene.add(actor.root, dotActor.root); critters = await createCritterView(world.scene); actor.play('idle'); applyLook(actor.root, settings.look); setHat(actor.root, cleanHat(settings.hat, save.data));
+      world.scene.add(actor.root, dotActor.root); critters = await createCritterView(world.scene); actor.play('idle'); applyLook(actor.root, settings.look); setHat(actor.root, cleanHat(settings.hat, extrasSnap()));
       mitesView = await createMites(40); world.scene.add(mitesView.group);
       const eye = dotActor.root.getObjectByName('Eye'); if (eye) eye.material = eye.material.clone();
       input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);

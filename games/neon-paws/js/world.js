@@ -92,7 +92,7 @@ export function setCollar(actor, hex) {
 }
 
 /** A little hat on Pip's head bone, or none (id null). Built from soft primitives so it needs no model file. */
-const HAT_COLORS = { beanie: '#ff7a9a', bow: '#ff5d8f', flower: '#ffd45e', wizard: '#6b4fd6', sprout: '#7ed36b', crown: '#ffcc33', nightcap: '#8fa6ff' };
+const HAT_COLORS = { beanie: '#ff7a9a', bow: '#ff5d8f', flower: '#ffd45e', wizard: '#6b4fd6', sprout: '#7ed36b', crown: '#ffcc33', nightcap: '#8fa6ff', deerstalker: '#a07c52' };
 export function setHat(root, id) {
   const head = root.getObjectByName('head'); if (!head) return;
   const old = head.getObjectByName('Hat'); if (old) { old.removeFromParent(); old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
@@ -107,6 +107,7 @@ export function setHat(root, id) {
   if (id === 'wizard') { add(new THREE.ConeGeometry(0.095, 0.2, 16), mat(c), 0, 0.1, 0); add(new THREE.CylinderGeometry(0.14, 0.14, 0.012, 20), mat(c), 0, 0, 0); add(new THREE.SphereGeometry(0.014, 8, 6), mat('#ffe08a', { emissive: '#ffe08a', emissiveIntensity: 0.6 }), 0.04, 0.09, 0.075); }
   if (id === 'sprout') { add(new THREE.CylinderGeometry(0.008, 0.01, 0.07, 6), mat('#4fa44a'), 0, 0.035, 0); add(new THREE.SphereGeometry(0.035, 10, 8), mat(c), -0.035, 0.08, 0); add(new THREE.SphereGeometry(0.035, 10, 8), mat(c), 0.035, 0.08, 0); }
   if (id === 'crown') { add(new THREE.CylinderGeometry(0.075, 0.08, 0.04, 12, 1, true), mat(c, { side: THREE.DoubleSide, metalness: 0.4, roughness: 0.4 }), 0, 0.02, 0); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(new THREE.ConeGeometry(0.016, 0.04, 6), mat(c, { metalness: 0.4, roughness: 0.4 }), Math.cos(a) * 0.075, 0.06, Math.sin(a) * 0.075); } }
+  if (id === 'deerstalker') { add(new THREE.SphereGeometry(0.1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(c), 0, 0, 0); add(new THREE.BoxGeometry(0.09, 0.012, 0.055), mat('#7b5a3b'), 0, 0.006, 0.105, -0.35); add(new THREE.BoxGeometry(0.09, 0.012, 0.055), mat('#7b5a3b'), 0, 0.006, -0.105, 0.35); add(new THREE.SphereGeometry(0.014, 8, 6), mat('#5a3d28'), 0, 0.103, 0); }
   if (id === 'nightcap') { add(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(c), 0, 0, 0); add(new THREE.ConeGeometry(0.07, 0.16, 12), mat(c), 0.02, 0.1, 0, 0, 0, -0.5); add(new THREE.SphereGeometry(0.03, 10, 8), white, 0.1, 0.17, 0); }
   const k = HAT_FIT; g.position.set(k.x, k.y, k.z); g.rotation.x = k.rx; g.scale.setScalar(k.s); head.add(g);
 }
