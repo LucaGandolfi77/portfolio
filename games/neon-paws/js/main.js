@@ -23,6 +23,7 @@ import { initCloset } from './closet.js';
 import { icon } from './icons.js';
 import { isEpilogue, TASKS, taskFlag, tasksDone } from './epilogue.js';
 import * as P from './particles.js';
+import { createPurr, nearestFriend, canPurr } from './purr.js';
 import { createJuice, punch, stepJuice, apply as applyJuice } from './juice.js';
 import { load, store } from '../../_kit/storage.js';
 import { registerSW } from '../../_kit/pwa.js';
@@ -41,6 +42,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, settings.reduce ? 0 : ms))
 let world, actor, dotActor, input, cat, story, res, L, boxes = [], WORLD = { boxes: [] };
 let running = false, paused = true, busy = false, last = 0, prompt = null, hit = null, lock = null, fpsAcc = 0, fpsN = 0, stepT = 0, trigCool = 0, meowCd = 0, idleT = 0;
 const speech = createSpeech(), dot = createDot(), sims = [];
+const purr = createPurr();
 let npcs = [], dlg = null, journalOpen = false, bagKey = '', mitesView = null, swarm = null, hall = null, uv = createUv(), rust = createRust(), skT = 0, clock = 0;
 let fanView = [], fanT = 0, gustCool = 0, fin = null, finNpcs = [], achT = 1, fx = { hatch: 0, hatchTo: 0, sky: 0, skyTo: 0, beam: 0, beamTo: 0 };
 const ICONS = { fuse: '🔋', musicbox: '🎵', cable: '🔌', paint: '🎨', can: '💧', lamp: '🏮', yarn: '🧶', milk: '🥛', blanket: '🧣', log: '🪵' };
@@ -93,7 +95,7 @@ function pickQuality() {
 
 /** The interface icons are inline SVG (see icons.js): one soft style everywhere, no emoji. */
 function paintIcons() {
-  for (const [id, name] of [['btn-journal', 'book'], ['btn-pause', 'pause'], ['btn-meow', 'cat'], ['btn-uv', 'bulb'], ['btn-jump', 'jump']]) $(id).innerHTML = icon(name);
+  for (const [id, name] of [['btn-journal', 'book'], ['btn-pause', 'pause'], ['btn-meow', 'cat'], ['btn-purr', 'purr'], ['btn-uv', 'bulb'], ['btn-jump', 'jump']]) $(id).innerHTML = icon(name);
   $('act-ico').innerHTML = icon('paw');
   document.querySelector('#title .logo').innerHTML = icon('paw');
 }
@@ -139,7 +141,7 @@ async function start(mode) {
       world.scene.add(actor.root, dotActor.root); actor.play('idle'); applyLook(actor.root, settings.look);
       mitesView = await createMites(40); world.scene.add(mitesView.group);
       const eye = dotActor.root.getObjectByName('Eye'); if (eye) eye.material = eye.material.clone();
-      input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv') }); input.setMap(keymap); input.setHold(settings.hold);
+      input = createInput({ pad: $('pad'), knob: $('knob'), look: $('look'), jumpBtn: $('btn-jump'), meowBtn: $('btn-meow'), pauseBtn: $('btn-pause'), actBtn: $('btn-act'), uvBtn: $('btn-uv'), purrBtn: $('btn-purr') }); input.setMap(keymap); input.setHold(settings.hold);
       addEventListener('resize', () => world.resize());
       cat = createCat(0, 0, 0, 0);
       window.__neonPaws = { get cat() { return cat; }, world, actor, input, get dot() { return dot; }, get story() { return story; }, get level() { return L; }, get boxes() { return boxes; }, get prompt() { return prompt; }, get interaction() { return hit; }, get paused() { return paused; }, get pfx() { return pfx; }, sound, get busy() { return busy; }, speech, save, settings, goto: (id) => toChapter(id), get sims() { return sims; }, get npcs() { return npcs; }, get dlg() { return dlg; }, get fin() { return fin; }, get fx() { return fx; }, get fanT() { return fanT; }, set fanT(v) { fanT = v; }, get swarm() { return swarm; }, get hall() { return hall; }, get uv() { return uv; }, get rust() { return rust; }, get journalOpen() { return journalOpen; }, openJournal: () => openJournal(true) };
@@ -377,6 +379,12 @@ function handle(evs, h) {
     else if (e.type === 'collar') { setCollar(actor, story.wardrobe.color()); sound.success(); P.hearts(pfx.ps, cat.x, cat.y + 0.8, cat.z, { n: 5 }); P.sparkleBurst(pfx.ps, cat.x, cat.y + 0.5, cat.z, { n: 14, color: P.PALETTE.pink }); punch(juPip, 0.9, 1.15); }
     else if (e.type === 'favourDone') { sound.success(); P.confetti(pfx.ps, cat.x, cat.y + 0.8, cat.z); save.write(story.snapshot(), null); }
     else if (e.type === 'openDoor') openDoor(e.id);
+    else if (e.type === 'heart') {
+      const nd = L.npcs.find((n) => n.id === e.id), el = $('toast'); if (nd) { P.hearts(pfx.ps, nd.x, (nd.y || 0) + 1.8, nd.z, { n: 4 + e.n * 2 }); P.sparkleBurst(pfx.ps, nd.x, (nd.y || 0) + 1.2, nd.z, { n: 10 + e.n * 4, color: P.PALETTE.pink, speed: 1.4 }); }
+      sound.success(); el.textContent = ''; const b = document.createElement('b'); b.textContent = t('purr.' + e.n).replace('{name}', t('npc.' + e.id + '.name')); el.append(b);
+      el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), 2800);
+      save.write(story.snapshot(), null); checkAchievements();
+    }
     else if (e.type === 'taskDone') { paintTask(e.id, true); sound.success(); P.sparkleBurst(pfx.ps, h ? h.x : cat.x, 0.9, h ? h.z : cat.z, { n: 24, color: P.PALETTE.gold, speed: 1.8 }); P.hearts(pfx.ps, cat.x, cat.y + 0.9, cat.z, { n: 4 }); P.notes(pfx.ps, h ? h.x : cat.x, 1.3, h ? h.z : cat.z, { n: 3 }); punch(juPip, 0.92, 1.14); }
     else if (e.type === 'tasksAll') { show_(res.movable.forId.picnic); sound.chime(6, 79, 0.09); P.confetti(pfx.ps, cat.x, cat.y + 1.2, cat.z, { n: 26 }); save.write(story.snapshot(), null); }
     else if (e.type === 'epilogueEnd') endEpilogue();
@@ -429,9 +437,22 @@ function frame(now) {
     if (!lock.fired && lock.kind === 'knock' && lock.t > 0.35 && lock.knockId) { lock.fired = true; const m = res.movable.knock[lock.knockId], o = L.knocks.find((k) => k.id === lock.knockId); if (m && o) { sims.push({ k: knockObject(o, dirOf(cat.heading)), m, sq: createJuice(), id: lock.knockId }); sound.jump(); P.sparkleBurst(pfx.ps, o.x, o.y + 0.2, o.z, { n: 5, size: 0.1, speed: 0.8, color: P.PALETTE.cream }); } }
     if (lock.t >= lock.dur || (lock.t > lock.min && Math.hypot(sx, sy) > 0.3)) endLock(); else { sx = sy = 0; jump = false; }
   }
+  // purring: hold the button (or R) and Pip sits still and purrs; a Tinker close by grows fond of it
+  const near = nearestFriend(cat, L.npcs), purring = !!inp.purr && canPurr(cat, { locked: !!lock, busy: busy || journalOpen || !!fin, talking: !!dlg });
+  if (purring) { sx = sy = 0; jump = false; }
+  const settled = purring && cat.speed < 0.4;
   const [mx, mz] = camRelative(sx, sy, world.cam.yaw);
   const events = step(cat, { mx, mz, jump }, dt, WORLD);
   meowCd -= dt;
+  {
+    const pev = purr.step(dt, settled, settled ? near : null, story), rest = [];
+    for (const e of pev) {
+      if (e.type === 'pulse') { P.hearts(pfx.ps, cat.x, cat.y + 0.85, cat.z, { n: 1, size: 0.12 }); const nd = e.near && L.npcs.find((n) => n.id === e.near); if (nd) P.hearts(pfx.ps, nd.x, (nd.y || 0) + 1.7, nd.z, { n: 1, size: 0.12 }); }
+      else rest.push(e);
+    }
+    if (rest.length) handle(rest, null);
+    sound.purrLoop(settled, near ? 1 : 0); $('btn-purr').classList.toggle('on', settled);
+  }
   if (inp.meow && meowCd <= 0 && cat.grounded && !cat.jump && !lock && !busy && !dlg) { meowCd = 0.6; idleT = 0; actor.play('meow', { restart: true, fade: 0.1 }); sound.meow(); cat.meowT = 0.9; meowStartle(); story.bump('meows'); punch(juPip, 0.94, 1.12); P.hearts(pfx.ps, cat.x, cat.y + 0.8, cat.z, { n: 2 }); P.notes(pfx.ps, cat.x, cat.y + 0.7, cat.z, { n: 1 }); }
   for (const e of events) {
     if (e === 'jump') { sound.jump(); punch(juPip, 0.88, 1.2); P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 3, size: 0.16 }); }
@@ -440,9 +461,9 @@ function frame(now) {
   }
   if (cat.meowT > 0) { cat.meowT -= dt; if (cat.speed > 0.3 || cat.jump) cat.meowT = 0; }
   // a quiet cat looks around now and then
-  if (cat.anim === 'idle' && !lock && !dlg && !busy && !(cat.meowT > 0)) { idleT += dt; if (idleT > 7 + (cat.x * 7 % 3)) { idleT = 0; actor.play('idle_look', { restart: true, fade: 0.25 }); cat.meowT = 3; } } else if (cat.anim !== 'idle') idleT = 0;
+  if (cat.anim === 'idle' && !settled && !lock && !dlg && !busy && !(cat.meowT > 0)) { idleT += dt; if (idleT > 7 + (cat.x * 7 % 3)) { idleT = 0; actor.play('idle_look', { restart: true, fade: 0.25 }); cat.meowT = 3; } } else if (cat.anim !== 'idle') idleT = 0;
   if (!lock && !(cat.meowT > 0)) {
-    const a = cat.anim, sp = a === 'walk' ? Math.max(0.6, cat.speed / 1.15) : a === 'trot' ? Math.max(0.7, cat.speed / 3) : 1;
+    const a = settled ? 'sit' : cat.anim, sp = a === 'walk' ? Math.max(0.6, cat.speed / 1.15) : a === 'trot' ? Math.max(0.7, cat.speed / 3) : 1;
     actor.play(a, { speed: sp, restart: a === 'jump_up' || a === 'land', fade: a === 'jump_up' ? 0.08 : 0.18 });
   }
   if (cat.grounded && cat.speed > 0.5) { stepT -= dt; if (stepT <= 0) { sound.step(); stepT = cat.speed > 2 ? 0.17 : 0.34; if (cat.speed > 2) P.dustPuff(pfx.ps, cat.x, pawY(), cat.z, { n: 1, size: 0.12, spread: 0.25 }); } }

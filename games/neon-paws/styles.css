@@ -250,3 +250,10 @@ body.contrast .screen .btn,body.contrast .screen .row,body.contrast .screen .chi
 #settings .row{padding:9px 16px}
 #settings .row[aria-pressed]>b{padding:4px 12px}
 #bind-msg{margin:0;min-height:0}#bind-msg:empty{display:none}
+
+/* v1.4.0 - the purr button (held) */
+#btn-purr{right:calc(env(safe-area-inset-right) + 178px);bottom:calc(env(safe-area-inset-bottom) + 30px);width:64px;height:64px;background:linear-gradient(#fff0f4,#ffc9da);color:#d0527f;touch-action:none;-webkit-user-select:none;user-select:none}
+#btn-purr.on{background:linear-gradient(#ffb3c9,#ff7fa8);color:#fff;box-shadow:0 0 0 6px rgba(255,143,180,.55),var(--lift);animation:purrpulse .9s ease-in-out infinite}
+@keyframes purrpulse{50%{transform:scale(1.07)}}
+body.reduce #btn-purr.on{animation:none}@media (prefers-reduced-motion: reduce){#btn-purr.on{animation:none}}
+body.contrast #btn-purr.on{background:#fff;color:#000}

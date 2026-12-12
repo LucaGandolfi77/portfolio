@@ -23,6 +23,7 @@ export const ICONS_SVG = {
   hatch: S('<path d="M12 3c4 2 6 6 5 11l-3 2.500h-4L7 14c-1-5 1-9 5-11z" fill="currentColor" fill-opacity=".2"/><circle cx="12" cy="9.500" r="1.800"/><path d="M9.500 19.500c.5 1 1 1.500 2.500 2.500 1.500-1 2-1.500 2.500-2.500"/>'),
 };
 ICONS_SVG.valve = ICONS_SVG.use;
+ICONS_SVG.purr = S('<path d="M12 17.500s-6-3.700-6-8.200a3.500 3.500 0 016-2.100 3.500 3.500 0 016 2.100c0 4.500-6 8.200-6 8.200z" fill="currentColor" fill-opacity=".28"/><path d="M3.500 20.500c1.500-1 2.500 1 4 0s2.500 1 4 0 2.500 1 4 0 2.500 1 4 0 " opacity=".6"/>');
 Object.assign(ICONS_SVG, {
   water: S('<path d="M12 3.500c3.500 4.200 5.500 7 5.500 10a5.500 5.500 0 01-11 0c0-3 2-5.800 5.500-10z" fill="currentColor" fill-opacity=".25"/><path d="M9.300 14.500a2.800 2.800 0 002.200 2.600"/>'),
   lamp: S('<path d="M9 4.500h6M10 4.500v2.200M14 4.500v2.200"/><ellipse cx="12" cy="12" rx="5.500" ry="5.300" fill="currentColor" fill-opacity=".22"/><path d="M12 6.700v10.600M10.200 17.500h3.600"/>'),

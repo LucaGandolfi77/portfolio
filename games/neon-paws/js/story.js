@@ -6,10 +6,12 @@ import { createJournal } from './memories.js';
 import { NPCS, FAVOURS, linesFor } from './dialogue.js';
 import { STATS, profileOf, evaluate } from './achievements.js';
 import { TASKS, NEXT, COLLAR_OF, isEpilogue, taskFlag, tasksDone, hintFor } from './epilogue.js';
+import { heartsOf, bestFriends, BEST_FRIENDS_FOR_COLLAR } from './purr.js';
 
 export function createStory(saved = {}) {
   const S = { chapter: saved.chapter || 'rooftop', flags: { ...(saved.flags || {}) }, inv: createInventory(saved.items || []), knocked: new Set(saved.knocked || []), picked: new Set(saved.picked || []),
     favours: { musicbox: 'new', jukebox: 'new', mural: 'new', ...(saved.favours || {}) }, wardrobe: createWardrobe({ collars: saved.collars, equipped: saved.equipped }), journal: createJournal(saved.memories), stats: { ...STATS, ...(saved.stats || {}) }, unlocks: [...(saved.unlocks || [])] };
+  S.friends = { ...(saved.friends || {}) };                   // seconds of purring beside each Tinker (hearts follow from it)
   const f = S.flags; S.chase = null;                      // 'chase1' | 'chase2' while the mites hunt (not saved: a reload restarts from the checkpoint)
   const say = (key) => ({ type: 'say', key });
   /** Counts something (meows, naps, caught, ...) for the achievements. */
@@ -23,6 +25,14 @@ export function createStory(saved = {}) {
   S.talkLines = (npc) => { const fav = favOf(npc); return linesFor(npc, fav ? { stage: S.favours[fav], ready: ready(fav) } : {}); };
   const grant = (id, ev) => { if (S.wardrobe.grant(id)) { ev.push({ type: 'collar', id }); ev.push(say(`collar.${id}.got`)); } };
 
+  /** Pip purred for dt seconds beside `near` (a Tinker id or null). Returns events: a new heart, and the heart collar for three best friends. */
+  S.purred = (dt, near) => {
+    const ev = []; S.stats.purr = (S.stats.purr || 0) + dt;
+    if (!near) return ev;
+    const before = heartsOf(S.friends[near]); S.friends[near] = (S.friends[near] || 0) + dt; const now = heartsOf(S.friends[near]);
+    if (now > before) { ev.push({ type: 'heart', id: near, n: now }); if (now === 3 && bestFriends(S.friends) >= BEST_FRIENDS_FOR_COLLAR) grant('heart', ev); }
+    return ev;
+  };
   /** Is this interaction available now? (The prompt only shows when it is.) */
   S.allowed = (kind, id) => {
     if (kind === 'task') return !f[taskFlag(id)];                       // a finished job stops offering itself
@@ -133,6 +143,6 @@ export function createStory(saved = {}) {
   S.gust = () => { S.bump('gusts'); return [say(S.stats.gusts === 1 ? 'dot.gust' : 'dot.gust2')]; };
   /** The finale is over: the game is finished (credits follow). */
   S.finish = () => { f.finished = true; S.stats.finished = 1; return S.check(); };
-  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found, stats: { ...S.stats }, unlocks: [...S.unlocks] });
+  S.snapshot = () => ({ chapter: S.chapter, flags: { ...f }, items: S.inv.items, knocked: [...S.knocked], picked: [...S.picked], favours: { ...S.favours }, collars: S.wardrobe.owned, equipped: S.wardrobe.equipped, memories: S.journal.found, stats: { ...S.stats }, unlocks: [...S.unlocks], friends: { ...S.friends } });
   return S;
 }

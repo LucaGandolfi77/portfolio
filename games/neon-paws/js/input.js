@@ -1,8 +1,8 @@
 /* Input: virtual joystick (touch), keyboard + mouse drag, gamepad. read() returns one frame of intent.
    Stick is screen-space (x right, y down); the caller turns it into a world direction with camRelative(). */
 import { DEFAULT, actionOf } from './keymap.js';
-export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBtn, uvBtn }) {
-  const s = { sx: 0, sy: 0, run: false, jump: false, meow: false, pause: false, act: false, uv: false, lookX: 0, lookY: 0, keys: new Set(), map: DEFAULT, hold: false, moved: false, latched: false, stickId: null, lookId: null, origin: null, last: null, kbd: false };
+export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBtn, uvBtn, purrBtn }) {
+  const s = { sx: 0, sy: 0, run: false, jump: false, meow: false, pause: false, act: false, uv: false, purr: false, lookX: 0, lookY: 0, keys: new Set(), map: DEFAULT, hold: false, moved: false, latched: false, stickId: null, lookId: null, origin: null, last: null, kbd: false };
   const R = 48; // joystick radius in css px
   const showKnob = (dx, dy) => { if (knob) knob.style.transform = `translate(${dx}px,${dy}px)`; };
 
@@ -27,6 +27,8 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBt
   look?.addEventListener('pointerup', endLook); look?.addEventListener('pointercancel', endLook);
 
   const press = (el, key) => el?.addEventListener('pointerdown', (e) => { s[key] = true; e.preventDefault(); e.stopPropagation(); });
+  // the purr button is held, not tapped
+  if (purrBtn) { purrBtn.addEventListener('pointerdown', (e) => { s.purr = true; purrBtn.setPointerCapture?.(e.pointerId); e.preventDefault(); e.stopPropagation(); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) purrBtn.addEventListener(ev, () => { s.purr = false; }); }
   press(jumpBtn, 'jump'); press(meowBtn, 'meow'); press(pauseBtn, 'pause'); press(actBtn, 'act'); press(uvBtn, 'uv');
 
   const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
@@ -39,15 +41,16 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBt
     else if (a === 'meow') { if (!e.repeat) s.meow = true; }
     else if (a === 'uv') { if (!e.repeat) s.uv = true; }
     else if (a === 'pause') { if (!e.repeat) s.pause = true; }
+    else if (a === 'purr') { s.purr = true; e.preventDefault(); }
     else if (e.key === 'Shift') s.run = true;
   });
-  addEventListener('keyup', (e) => { if (KEYS[e.code]) s.keys.delete(KEYS[e.code]); else if (e.key === 'Shift') s.run = false; });
-  addEventListener('blur', () => { s.keys.clear(); s.run = false; });
+  addEventListener('keyup', (e) => { if (KEYS[e.code]) s.keys.delete(KEYS[e.code]); else if (e.key === 'Shift') s.run = false; else if (actionOf(s.map, e.code) === 'purr') s.purr = false; });
+  addEventListener('blur', () => { s.keys.clear(); s.run = false; s.purr = false; });
 
   function read() {
     let sx = s.sx, sy = s.sy;
     if (s.keys.size) { sx = (s.keys.has('r') ? 1 : 0) - (s.keys.has('l') ? 1 : 0); sy = (s.keys.has('d') ? 1 : 0) - (s.keys.has('u') ? 1 : 0); const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; } if (!s.run && l) { sx *= 0.64; sy *= 0.64; } }
-    let lx = s.lookX, ly = s.lookY, jump = s.jump, meow = s.meow, pause = s.pause, act = s.act, uv = s.uv;
+    let lx = s.lookX, ly = s.lookY, jump = s.jump, meow = s.meow, pause = s.pause, act = s.act, uv = s.uv, purr = s.purr;
     s.lookX = s.lookY = 0; s.jump = s.meow = s.pause = s.act = s.uv = false;
     const gp = (navigator.getGamepads?.() || []).find(Boolean);
     if (gp) {
@@ -60,8 +63,9 @@ export function createInput({ pad, knob, look, jumpBtn, meowBtn, pauseBtn, actBt
       if (b(1) && !s.gpAct) act = true; s.gpAct = b(1);
       if (b(3) && !s.gpUv) uv = true; s.gpUv = b(3);
       if (b(9) && !s.gpPause) pause = true; s.gpPause = b(9);
+      if (b(5)) purr = true;
     }
-    return { sx, sy, lookX: lx, lookY: ly, jump, meow, pause, act, uv };
+    return { sx, sy, lookX: lx, lookY: ly, jump, meow, pause, act, uv, purr };
   }
   return { read, state: s, setMap: (m) => { s.map = m; }, setHold: (b) => { s.hold = !!b; if (!b && s.latched) { s.latched = false; s.sx = s.sy = 0; showKnob(0, 0); } } };
 }

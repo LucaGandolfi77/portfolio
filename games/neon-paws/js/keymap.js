@@ -1,7 +1,7 @@
 /* Keyboard bindings, pure so they can be tested. Each action owns a list of key codes (the first is the one shown and rebound).
    Movement (WASD / arrows), Shift and Enter are fixed. */
-export const ACTIONS = ['jump', 'act', 'meow', 'uv', 'pause'];
-export const DEFAULT = { jump: ['Space'], act: ['KeyE'], meow: ['KeyQ', 'KeyM'], uv: ['KeyF'], pause: ['Escape', 'KeyP'] };
+export const ACTIONS = ['jump', 'act', 'meow', 'uv', 'pause', 'purr'];
+export const DEFAULT = { jump: ['Space'], act: ['KeyE'], meow: ['KeyQ', 'KeyM'], uv: ['KeyF'], pause: ['Escape', 'KeyP'], purr: ['KeyR'] };
 const RESERVED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Enter', 'Tab']);
 
 export const copy = (m) => Object.fromEntries(ACTIONS.map((a) => [a, [...m[a]]]));

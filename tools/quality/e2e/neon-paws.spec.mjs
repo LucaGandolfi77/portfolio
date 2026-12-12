@@ -294,3 +294,25 @@ test('cosy nights: the title button needs the finale (or ?cozy); garden then caf
   const snap = await page.evaluate(() => ({ collars: window.__neonPaws.story.wardrobe.owned, chores: window.__neonPaws.story.stats.chores }));
   expect(snap.collars).toEqual(expect.arrayContaining(['daisy', 'moon'])); expect(snap.chores).toBe(6);
 });
+
+test('purr: hold R (or the heart button) beside a Tinker, Pip sits and purrs, hearts grow and are remembered', async ({ page }) => {
+  await page.goto(APP + '?cozy'); await page.waitForSelector('body[data-ready]'); await page.click('#btn-cozy');
+  await page.waitForFunction(() => window.__neonPaws?.level && !window.__neonPaws.paused && !window.__neonPaws.busy, null, { timeout: 40000 });
+  const luma = await page.evaluate(() => window.__neonPaws.level.npcs.find((n) => n.id === 'luma'));
+  await place(page, luma.x + 1.2, luma.y || 0, luma.z, Math.PI / 2);
+  await page.waitForTimeout(500);
+  await page.keyboard.down('KeyR');
+  await expect(page.locator('#btn-purr')).toHaveClass(/on/, { timeout: 4000 });
+  expect(await page.evaluate(() => window.__neonPaws.cat.anim)).toBeTruthy();
+  await page.waitForFunction(() => (window.__neonPaws.story.friends.luma || 0) > 4.2, null, { timeout: 9000 });
+  await expect(page.locator('#toast')).toContainText('Luma');
+  await page.keyboard.up('KeyR');
+  await expect(page.locator('#btn-purr')).not.toHaveClass(/on/);
+  const before = await page.evaluate(() => window.__neonPaws.story.friends.luma);
+  await page.waitForTimeout(600); expect(await page.evaluate(() => window.__neonPaws.story.friends.luma)).toBe(before);   // released: no more hearts
+  // walking away: purring far from everyone adds time to the purr total, not to a friend
+  await place(page, 0, 0, 5, 0); await page.keyboard.down('KeyR'); await page.waitForTimeout(900); await page.keyboard.up('KeyR');
+  expect(await page.evaluate(() => window.__neonPaws.story.friends.luma)).toBe(before);
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neon-paws:save:v1') || '{}').friends?.luma || 0)).toBeGreaterThan(4);
+});

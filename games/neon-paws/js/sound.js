@@ -161,6 +161,19 @@ export function purr(dur = 2) {
   s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 170; l.frequency.value = 24; lg.gain.value = 0.5; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.1, t + 0.4); g.gain.setValueAtTime(0.1, t + dur - 0.5); g.gain.linearRampToValueAtTime(0.0001, t + dur);
   o.type = 'sine'; o.frequency.value = 52; og.gain.value = 0.5; l.connect(lg); lg.connect(g.gain); s.connect(f); o.connect(og); og.connect(f); f.connect(g); g.connect(sfx); s.start(t); o.start(t); l.start(t); for (const x of [s, o, l]) x.stop(t + dur + 0.05);
 }
+/** The held purr: a soft, wobbling low hum that swells while `on` and fades when it ends. k (0..1) makes it deeper and warmer (a friend is close). */
+let purrNode = null;
+export function purrLoop(on, k = 0) {
+  const c = ensure(); if (!c) return;
+  if (!purrNode) {
+    if (!on) return;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), o = c.createOscillator(), og = c.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 170; l.frequency.value = 24; lg.gain.value = 0.5; g.gain.value = 0.0001;
+    o.type = 'sine'; o.frequency.value = 52; og.gain.value = 0.5; l.connect(lg); lg.connect(g.gain); s.connect(f); o.connect(og); og.connect(f); f.connect(g); g.connect(sfx); s.start(); o.start(); l.start();
+    purrNode = { g, f, o, l }; cap('purr');
+  }
+  const t = c.currentTime, n = purrNode; n.g.gain.setTargetAtTime(on ? 0.1 + 0.05 * k : 0.0001, t, on ? 0.35 : 0.25); n.f.frequency.setTargetAtTime(170 + 60 * k, t, 0.4); n.o.frequency.setTargetAtTime(52 - 4 * k, t, 0.4);
+}
 /** A short burst of Tinker "chatter": soft marimba bloops on a pentatonic scale, one voice per speaker (seed). */
 export function blip(seed = 1) {
   const c = ensure(); if (!c) return; cap('glyphs'); let h = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280; const t = c.currentTime, sc = [0, 2, 4, 7, 9], base = 60 + (h % 7);
