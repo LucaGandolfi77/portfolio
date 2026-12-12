@@ -26,11 +26,13 @@ export const WORDS = [
   w('goddess', 'goddess', 'dea', 'star:bastet'), w('golden', 'golden', 'dorato', 'star:bastet'), w('bear', 'bear', 'orso', 'star:callisto'), w('shine', 'shine', 'brillare', 'star:callisto'),
   w('song', 'song', 'canto', 'star:lyra'), w('strings', 'strings', 'corde', 'star:lyra'), w('swan', 'swan', 'cigno', 'star:cygnus'), w('feather', 'feather', 'piuma', 'star:cygnus'),
   w('thread', 'thread', 'filo', 'star:thread'), w('maze', 'maze', 'labirinto', 'star:thread'), w('voyage', 'voyage', 'viaggio', 'star:argo'), w('sail', 'sail', 'vela', 'star:argo'),
+  // after the first full piece in the music room
+  w('applause', 'applause', 'applauso', 'concert'), w('melody', 'melody', 'melodia', 'concert'),
   w('boat', 'boat', 'barchetta', 'collar:ripple'), w('water', 'water', 'acqua', 'collar:ripple'), w('duck', 'duck', 'anatra', 'collar:ripple'),
 ];
 const BY_ID = new Map(WORDS.map((x) => [x.id, x]));
 export const wordOf = (id) => BY_ID.get(id) || null;
-const unlocked = (need, snap) => !need || (need.startsWith('collar:') ? ((snap && snap.collars) || []).includes(need.slice(7)) : need.startsWith('star:') ? ((snap && snap.sky) || []).includes(need.slice(5)) : ((snap && snap.dreams) || []).includes(need));
+const unlocked = (need, snap) => !need || (need.startsWith('collar:') ? ((snap && snap.collars) || []).includes(need.slice(7)) : need === 'concert' ? !!(snap && snap.concert) : need.startsWith('star:') ? ((snap && snap.sky) || []).includes(need.slice(5)) : ((snap && snap.dreams) || []).includes(need));
 /** The ids on the fridge for this save, in the order above. */
 export const wordsOwned = (snap) => WORDS.filter((x) => unlocked(x.need, snap)).map((x) => x.id);
 

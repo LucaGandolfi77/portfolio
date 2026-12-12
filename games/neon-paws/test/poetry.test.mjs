@@ -9,7 +9,7 @@ import { STRINGS } from '../js/strings.js';
 test('every word has both languages, unique ids, and every unlock is a real dream or collar', () => {
   assert.equal(new Set(WORDS.map((x) => x.id)).size, WORDS.length); assert.ok(WORDS.length >= 50);
   const dreams = new Set(DREAMS.map((d) => d.id));
-  for (const x of WORDS) { assert.ok(x.en && x.it, x.id); if (x.need) assert.ok(x.need.startsWith('collar:') ? COLLARS[x.need.slice(7)] : x.need.startsWith('star:') ? SKY_IDS.includes(x.need.slice(5)) : dreams.has(x.need), x.id + ' needs ' + x.need); }
+  for (const x of WORDS) { assert.ok(x.en && x.it, x.id); if (x.need) assert.ok(x.need.startsWith('collar:') ? COLLARS[x.need.slice(7)] : x.need === 'concert' ? true : x.need.startsWith('star:') ? SKY_IDS.includes(x.need.slice(5)) : dreams.has(x.need), x.id + ' needs ' + x.need); }
   for (const k of ['nook.fridge', 'nook.fridge.open', 'fridge.help', 'fridge.empty', 'fridge.take', 'fridge.paw', 'fridge.break', 'fridge.clear', 'fridge.copy', 'fridge.copied']) for (const l of ['en', 'it']) assert.ok(STRINGS[l][k], `${l} ${k}`);
 });
 test('words unlock with dreams and with collars', () => {
