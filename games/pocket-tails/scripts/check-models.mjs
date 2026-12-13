@@ -31,7 +31,16 @@ export function checkPet(species) {
   if (tris > BUDGET.petTris) errs.push(`tris ${tris} > ${BUDGET.petTris}`);
   return { species, size, tris, clips: have.length, errs };
 }
+export function checkItems() {
+  const f = join(ROOT, 'models', 'items.glb'); if (!existsSync(f)) return null;
+  const { size, json } = readGLB(f), errs = [], tris = triangles(json), names = json.nodes.map((n) => n.name);
+  if (size > 450 * 1024) errs.push(`size ${size} > ${450 * 1024}`);
+  if (tris > 14000) errs.push(`tris ${tris} > 14000`);
+  for (const n of ['wear_hat_party', 'wear_hat_crown', 'prop_egg_basket', 'prop_chest', 'prop_pond_duck', 'prop_lily']) if (!names.includes(n)) errs.push('missing node ' + n);
+  return { size, tris, nodes: names.length, errs };
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const it = checkItems(); if (it) { console.log('items', it.size, 'bytes', it.tris, 'tris', it.nodes, 'nodes', it.errs.length ? it.errs : 'ok'); if (it.errs.length) process.exit(1); }
   let bad = 0;
   for (const s of ['dog', 'cat']) { const r = checkPet(s); if (!r) { console.log(s, 'no model'); continue; } console.log(s, r.size, 'bytes', r.tris, 'tris', r.clips, 'clips', r.errs.length ? 'FAIL ' + r.errs.join('; ') : 'ok'); bad += r.errs.length; }
   process.exit(bad ? 1 : 0);
