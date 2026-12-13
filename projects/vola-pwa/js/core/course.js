@@ -22,7 +22,7 @@ export function resetCourse(c, seed, x = 0, y = 95, z = 0, heading = 0) {
   ensure(c, 1);
   // the first ring is dead ahead, level, and close: you always get the first one
   const r = c.pts[1];
-  r.x = x + Math.sin(heading) * 70; r.z = z + Math.cos(heading) * 70; r.y = y - 4; r.heading = heading;
+  r.x = x + Math.sin(heading) * 70; r.z = z + Math.cos(heading) * 70; r.y = y; r.heading = heading;
   ensure(c, c.next + AHEAD);
   return c;
 }

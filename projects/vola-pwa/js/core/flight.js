@@ -13,12 +13,12 @@ export const TUNING = {
 };
 
 export function createBird() {
-  return { x: 0, y: TUNING.spawnY, z: 0, yaw: 0, pitch: 0, roll: 0, speed: 16, flap: 0, stamina: 100, exhausted: false, ground: 999, edge: 0, crashed: false, vy: 0 };
+  return { x: 0, y: TUNING.spawnY, z: 0, yaw: 0, pitch: 0, roll: 0, speed: 16, flap: 0, stamina: 100, exhausted: false, ground: 999, edge: 0, crashed: false, vy: 0, warn: 0 };
 }
 
 export function resetBird(b) {
   b.x = 0; b.y = TUNING.spawnY; b.z = 0; b.yaw = 0; b.pitch = 0; b.roll = 0; b.speed = 16; b.flap = 0;
-  b.stamina = 100; b.exhausted = false; b.ground = 999; b.edge = 0; b.crashed = false; b.vy = 0;
+  b.stamina = 100; b.exhausted = false; b.ground = 999; b.edge = 0; b.crashed = false; b.vy = 0; b.warn = 0;
   return b;
 }
 

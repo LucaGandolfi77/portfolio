@@ -2,118 +2,139 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vola! — uccello 3D a braccia libere</title>
-<meta name="description" content="Vola in un mondo 3D controllando l'uccello con le braccia: su/giù per la quota, di lato per girare, una su e una giù per virare, vicine per la picchiata. PWA per iPhone e PC.">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Vola in un mondo 3D low-poly: infila gli anelli, cavalca le termiche, sfiora il suolo. Si gioca con il dito, la tastiera o, se vuoi, con le braccia davanti alla videocamera. PWA per iPhone e PC, funziona offline.">
+<link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/vola-pwa/index.html">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vola!">
+<meta name="theme-color" content="#141428">
+<meta property="og:title" content="Vola! — uccello 3D">
+<meta property="og:description" content="Un uccello low-poly, un mondo da attraversare, anelli d'oro da infilare. Dito, tastiera o braccia.">
+<meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/vola-pwa/icons/hero.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-  }
-}
-</script>
 </head>
 <body>
-<div id="app">
+<div id="app" class="mode-touch">
 
-  <!-- Parte superiore: videocamera interna -->
-  <section id="camWrap">
+  <!-- Videocamera: compare solo nella modalità braccia -->
+  <section id="camWrap" aria-label="Anteprima videocamera" hidden>
     <video id="cam" playsinline muted autoplay></video>
     <canvas id="camCanvas"></canvas>
-    <div id="camStatus">
-      <span id="handsDot" class="dot"></span>
-      <span id="handsLabel">braccia: —</span>
-    </div>
+    <div id="camStatus"><span id="handsDot" class="dot" aria-hidden="true"></span><span id="handsLabel">braccia: —</span></div>
   </section>
 
-  <!-- Parte inferiore: il mondo 3D e l'uccello -->
-  <section id="gameWrap">
-    <canvas id="gameCanvas"></canvas>
-    <div id="hud">
-      <div id="timeBox"><span id="timeVal">0s</span></div>
-      <div id="scoreBox">⭕ <span id="ringVal">0</span> · <span id="scoreVal">0</span> P<span id="comboBadge" class="hidden"></span></div>
-      <div id="hudBtns">
-        <button id="optsBtn" aria-label="Opzioni assi">⚙️</button>
-        <button id="trophyBtn">🏆 0/8</button>
+  <!-- Il mondo 3D -->
+  <main id="gameWrap">
+    <canvas id="gameCanvas" aria-label="Il mondo di Vola"></canvas>
+
+    <div id="hud" hidden>
+      <div id="topLeft">
+        <div class="pill" id="scoreBox"><span class="lbl">PUNTI</span> <b id="scoreVal">0</b><span id="comboBadge" class="hidden"></span></div>
+        <div class="pill small" id="statBox">⭕ <b id="ringVal">0</b> · Liv. <b id="levelVal">1</b> · <span id="timeVal">0s</span></div>
+        <div class="bar" id="staminaBox" role="progressbar" aria-label="Fiato" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="staminaFill"></i><span>FIATO</span></div>
       </div>
-      <div id="altBox">
-        <div id="altFill"></div>
-        <span id="altVal">—</span>
+      <div id="topRight">
+        <button id="soundBtn" class="icon-btn" aria-label="Suono" aria-pressed="true">🔊</button>
+        <button id="pauseBtn" class="icon-btn" aria-label="Pausa">⏸</button>
       </div>
-      <div id="rollBox"><span id="rollVal">—</span></div>
-      <div id="diveLabel" class="hidden">⬇ PICCHIATA!</div>
+      <div id="altBox" aria-hidden="true"><div id="altFill"></div><span id="altVal">—</span></div>
+      <div id="marker" aria-hidden="true"><i></i><span id="markerDist"></span></div>
+      <div id="badge" class="hidden" role="status"></div>
     </div>
-    <div id="toast" class="hidden"><span id="toastText"></span></div>
-    <div id="hint">BRACCIA SU/GIU: QUOTA · DI LATO: GIRA · UNA SU: VIRATA · VICINE: PICCHIATA</div>
-  </section>
+
+    <div id="warn" aria-hidden="true"></div>
+    <div id="speedlines" aria-hidden="true"></div>
+    <div id="count" class="hidden" aria-hidden="true"></div>
+
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <button id="diveBtn" aria-label="Picchiata (tieni premuto)" hidden>⬇<small>PICCHIATA</small></button>
+
+    <div id="toast" class="hidden" role="status" aria-live="polite"><span id="toastText"></span></div>
+    <div id="hint" class="hidden"></div>
+  </main>
+
+  <!-- Menu iniziale -->
+  <div id="startOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="card">
+      <h1 id="startTitle">🕊️ VOLA!</h1>
+      <p class="sub">Infila gli anelli, cavalca le termiche, non toccare il suolo.</p>
+      <img id="hero" class="hero" src="icons/hero.png" alt="" width="320" height="200" onerror="this.hidden=true">
+      <p class="record" id="recordLine">Record: 0 P</p>
+      <button id="startBtn" class="primary" disabled>Caricamento…</button>
+      <button id="camBtn" class="secondary" disabled>📷 Gioca con le braccia</button>
+      <p id="status" class="status" role="status"></p>
+      <details class="howto">
+        <summary>Come si gioca</summary>
+        <ul>
+          <li><b>Dito</b>: trascina sullo schermo, su/giù = sali/scendi, di lato = gira. Tieni <b>PICCHIATA</b> per scendere veloce.</li>
+          <li><b>Tastiera</b>: frecce o WASD per volare, <b>Spazio</b> per la picchiata, <b>P</b> o Esc per la pausa.</li>
+          <li><b>Braccia</b> (videocamera frontale): su/giù = quota, di lato = gira, una su e una giù = virata, vicine = picchiata.</li>
+          <li><b>Fiato</b>: scende mentre voli. Gli anelli e le <b>termiche</b> (colonne d'aria calda) lo ricaricano.</li>
+        </ul>
+      </details>
+      <div class="row">
+        <button id="trophyBtn" class="ghost">🏆 Trofei <span id="trophyMini">0/11</span></button>
+        <button id="optsBtn" class="ghost">⚙️ Opzioni</button>
+      </div>
+      <p class="fine">La videocamera, se la usi, resta sul tuo dispositivo: nessuna immagine viene inviata.</p>
+    </div>
+  </div>
+
+  <!-- Pausa -->
+  <div id="pauseOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="card">
+      <h2 id="pauseTitle">⏸ In pausa</h2>
+      <button id="resumeBtn" class="primary">▶ Riprendi</button>
+      <button id="againBtn" class="secondary">🔄 Ricomincia</button>
+      <button id="menuBtn" class="ghost wide">Menu</button>
+    </div>
+  </div>
 
   <!-- Game over -->
-  <div id="gameOverOverlay" class="hidden">
+  <div id="gameOverOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overTitle">
     <div class="card over">
-      <h2>💥 GAME OVER</h2>
-      <p class="sub">L'uccello ha toccato il suolo!</p>
-      <p class="final" id="finalTime">Tempo: 0s · Punti: 0</p>
-      <p class="final" id="bestLine">Record: 0 P</p>
-      <button id="restartBtn">🔄 RIGIOCA</button>
+      <h2 id="overTitle">💥 SCHIANTO!</h2>
+      <p class="sub" id="overSub">Il suolo era più vicino del previsto.</p>
+      <div id="medal" class="medal hidden"></div>
+      <p class="final" id="finalLine">0 P</p>
+      <ul class="stats" id="finalStats"></ul>
+      <p class="newrec hidden" id="newRec">✨ Nuovo record!</p>
+      <button id="restartBtn" class="primary">🔄 Rigioca</button>
+      <button id="overMenuBtn" class="ghost wide">Menu</button>
     </div>
   </div>
 
   <!-- Trofei -->
-  <div id="trophyPanel" class="hidden">
+  <div id="trophyPanel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="trophyTitle">
     <div class="card trophies">
-      <h2>🏆 TROFEI <span id="trophyCount">0/8</span></h2>
+      <h2 id="trophyTitle">🏆 Trofei <span id="trophyCount">0/11</span></h2>
       <ul id="trophyList"></ul>
-      <button id="trophyClose">CHIUDI</button>
+      <button id="trophyClose" class="ghost wide">Chiudi</button>
     </div>
   </div>
 
-  <!-- Opzioni assi -->
-  <div id="optsPanel" class="hidden">
+  <!-- Opzioni -->
+  <div id="optsPanel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="optsTitle">
     <div class="card options">
-      <h2>⚙️ OPZIONI</h2>
-      <p class="opt-note">Comandi standard: come nello specchio della telecamera, ali piegate o spostate a <b>sinistra</b> → l'uccello vira a <b>sinistra</b>. Inverti gli assi se preferisci un controllo diverso. Le impostazioni restano salvate.</p>
-      <label class="opt-row">
-        <span class="opt-label">↔️ Inverti sinistra / destra<small>gira dal lato opposto</small></span>
-        <span class="switch"><input type="checkbox" id="optYaw"><i></i></span>
-      </label>
-      <label class="opt-row">
-        <span class="opt-label">🙌 Inverti su / giù<small>quota al contrario</small></span>
-        <span class="switch"><input type="checkbox" id="optClimb"><i></i></span>
-      </label>
-      <label class="opt-row">
-        <span class="opt-label">↗️ Inverti virata / rollio<small>piega le ali al contrario</small></span>
-        <span class="switch"><input type="checkbox" id="optRoll"><i></i></span>
-      </label>
-      <button id="optsClose">CHIUDI</button>
-    </div>
-  </div>
-
-  <!-- Overlay di avvio -->
-  <div id="startOverlay">
-    <div class="card">
-      <h1>🕊️ VOLA!</h1>
-      <p class="sub">Un mondo 3D da esplorare: l'uccello ti ubbidisce</p>
-      <ul class="howto">
-        <li>🙌 Braccia su / giù → <b>salita / discesa</b></li>
-        <li>↔️ Spostale di lato → <b>gira a destra / sinistra</b></li>
-        <li>↗️ Una su e una giù → <b>virata (roll)</b></li>
-        <li>🤝 Braccia vicine → <b>picchiata</b></li>
-      </ul>
-      <p id="status" class="status">Caricamento intelligenza...</p>
-      <button id="startBtn" disabled>TOCCA PER INIZIARE</button>
-      <p class="fine">Serve la videocamera frontale · funziona anche da PC</p>
+      <h2 id="optsTitle">⚙️ Opzioni</h2>
+      <p class="opt-note">Comandi standard: come nello specchio della videocamera, braccia o dito a <b>sinistra</b> → l'uccello vira a <b>sinistra</b>. Le impostazioni restano salvate.</p>
+      <label class="opt-row"><span class="opt-label">🔊 Suono<small>effetti e vento</small></span><span class="switch"><input type="checkbox" id="optSound"><i></i></span></label>
+      <label class="opt-row"><span class="opt-label">📳 Vibrazione<small>dove il telefono la supporta</small></span><span class="switch"><input type="checkbox" id="optHaptics"><i></i></span></label>
+      <label class="opt-row"><span class="opt-label">↔️ Inverti sinistra / destra<small>gira dal lato opposto</small></span><span class="switch"><input type="checkbox" id="optYaw"><i></i></span></label>
+      <label class="opt-row"><span class="opt-label">🙌 Inverti su / giù<small>quota al contrario</small></span><span class="switch"><input type="checkbox" id="optClimb"><i></i></span></label>
+      <label class="opt-row"><span class="opt-label">↗️ Inverti virata<small>piega le ali al contrario</small></span><span class="switch"><input type="checkbox" id="optRoll"><i></i></span></label>
+      <label class="opt-row slider"><span class="opt-label">🎚 Sensibilità<small id="sensVal">100%</small></span><input type="range" id="optSens" min="50" max="160" step="5" value="100"></label>
+      <button id="optsClose" class="ghost wide">Chiudi</button>
     </div>
   </div>
 
 </div>
+<script>if ("serviceWorker" in navigator && !/[?&]nosw/.test(location.search)) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

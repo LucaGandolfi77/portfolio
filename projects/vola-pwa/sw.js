@@ -7,68 +7,68 @@ const __VERSIONED_LEGACY_NAMES = ["vola-v1"];
 const __VERSIONED_LEGACY_PREFIXES = ["vola-"];
 // versioning:end
 
-// Cache cleanup: delete only older versions of THIS app's cache (same name
-// stem, e.g. 'app-v1' -> 'app-v2'). Other PWAs share the origin
-// (lucagandolfi77.github.io) and their caches must not be touched.
-/* Vola! — service worker: app shell offline + cache del modello AI */
+/* Vola! — service worker. Offline-first: the whole game (code, Blender models, vendored three.js) is precached.
+   Only the optional arms mode needs the network the first time: MediaPipe (bundle, wasm, model) is cached as it is fetched.
+   Every PWA of the portfolio shares one origin, so only caches of this app (prefix "vola--" / legacy "vola-") are removed. */
 "use strict";
 
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
-  "./",
-  "./index.html",
-  "./style.css",
-  "./js/main.js",
-  "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png",
+  "./", "./index.html", "./style.css", "./manifest.json",
+  "./js/main.js", "./js/three.js", "./js/models.js", "./js/world.js", "./js/fx.js", "./js/audio.js", "./js/pose.js", "./js/input.js", "./js/ui.js",
+  "./js/core/util.js", "./js/core/terrain.js", "./js/core/flight.js", "./js/core/course.js", "./js/core/thermals.js", "./js/core/score.js",
+  "./js/core/trophies.js", "./js/core/save.js", "./js/core/control.js",
+  "./models/bird.glb", "./models/props.glb",
+  "../../games/_vendor/three.module.js", "../../games/_vendor/three-addons/GLTFLoader.js", "../../games/_vendor/three-addons/BufferGeometryUtils.js",
+  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./icons/hero.png",
 ];
+/* big and immutable: cache first, never re-downloaded in the background */
+const HEAVY = /(three\.module\.js|GLTFLoader\.js|BufferGeometryUtils\.js|\.wasm|\.task)(\?|$)/;
+/* the optional arms mode: fetched from these CDNs the first time, then served from the cache (offline) */
+const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/@mediapipe\/|storage\.googleapis\.com\/mediapipe-models\/)/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(ASSETS))
+      .then((c) => Promise.all(ASSETS.map((a) => c.add(a).catch(() => { /* a missing optional file must not block the install */ }))))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.replace(/-[^-]*$/, '') === CACHE.replace(/-[^-]*$/, '')).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
 self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
 
-  /* Modello AI e motore 3D: cache-first con fallback alla rete
-     (dopo il primo download la PWA funziona anche offline) */
-  if (url.href.includes("hand_landmarker.task") ||
-      url.href.includes("pose_landmarker_full.task") ||
-      url.href.includes("three.module.js")) {
-    e.respondWith(
-      caches.match(e.request).then((hit) => {
-        if (hit) return hit;
-        return fetch(e.request).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-          return res;
-        });
-      })
-    );
+  if (CDN.test(req.url)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }))));
     return;
   }
-
-  /* CDN MediaPipe: sempre rete (mai in cache) */
   if (url.origin !== self.location.origin) return;
 
-  /* App shell: cache-first */
-  e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request))
-  );
+  if (req.mode === "navigate") {
+    e.respondWith(fetch(req).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy));
+      return res;
+    }).catch(() => caches.match("./index.html").then((r) => r || caches.match("./"))));
+    return;
+  }
+  if (HEAVY.test(req.url)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
+  /* the rest: stale-while-revalidate (instant from the cache, refreshed in the background) */
+  e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => {
+    const fresh = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
+    return hit || fresh;
+  })));
 });
 
 // versioning:cleanup
