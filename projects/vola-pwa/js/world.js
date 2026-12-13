@@ -37,7 +37,7 @@ export class World {
     this.t = 0; this.skyIdx = 0;
     this.rng = mulberry32(2024);
 
-    this.scene.fog = new THREE.Fog(0xf6c9a0, 380, 1150);
+    this.scene.fog = new THREE.Fog(0xf6c9a0, 520, 1350);
     this.hemi = new THREE.HemisphereLight(0xbfd8ff, 0x9a6a4a, 0.95); this.scene.add(this.hemi);
     this.sunLight = new THREE.DirectionalLight(0xffe2a8, 1.15); this.scene.add(this.sunLight);
 
@@ -115,7 +115,7 @@ export class World {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    this.terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    this.terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x1c2c0e }));
     this.scene.add(this.terrain);
   }
 
