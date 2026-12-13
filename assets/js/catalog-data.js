@@ -57,7 +57,7 @@
 
     ['shhh-reader', 'Shhh Reader App', 'A focused reading interface designed for calm browsing.', 'projects/shhh-reader/index.html', '◌', 'accessibility', ['Reader', 'PWA']],
     ['text-image-researcher', 'Text Image Researcher', 'Explore and analyze text inside images.', 'projects/text-image-researcher/index.html', '▤', 'ai', ['AI', 'Images']],
-    ['vola', 'Vola! 3D', 'Camera-controlled 3D flying PWA.', 'projects/vola-pwa/index.html', '✈', 'computer-vision', ['3D', 'Camera', 'PWA']],
+    ['vola', 'Vola! 3D', 'Low-poly 3D flying PWA: touch, keyboard or arms in front of the camera. Rings, thermals, Blender-made models, offline.', 'projects/vola-pwa/index.html', '✈', 'computer-vision', ['3D', 'Camera', 'PWA']],
     ['flashcards-studio', 'Flashcards Studio', 'Offline spaced-repetition flashcards with SM-2 algorithm, zero server.', 'projects/flashcards-studio/index.html', '🗂️', 'tools', ['PWA', 'Offline']],
     ['focus-lens-privacy-dashboard', 'Focus Lens — Privacy Dashboard', 'Privacy dashboard for controlling data, microphone, notifications, and cookies.', 'projects/focus-lens-privacy-dashboard/index.html', '🔒', 'tools', ['Privacy', 'PWA']],
     ['hourly-wellness-widget', 'Hourly Wellness', '60-second breathing break every hour to recharge focus and build daily streaks.', 'projects/hourly-wellness-widget/index.html', '🧘', 'tools', ['Health', 'PWA']],

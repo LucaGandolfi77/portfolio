@@ -46,7 +46,7 @@ test('service worker keeps the repo versioning block and only deletes its own ca
   const sw = read('sw.js');
   assert.ok(/__BUILD_ID__/.test(sw) && /versioning:start/.test(sw) && /versioning:cleanup/.test(sw));
   assert.ok(/__VERSIONED_APP_ID = "vola"/.test(sw));
-  const ver = JSON.parse(read('version.json')); assert.ok(sw.includes(`__VERSIONED_APP_VERSION = "${ver.version}"`), 'sw version matches version.json');
+  const ver = JSON.parse(read('package.json')); assert.ok(sw.includes(`__VERSIONED_APP_VERSION = "${ver.version}"`), 'sw version matches package.json');
 });
 
 test('the style sheet respects reduced motion and safe areas', () => {

@@ -1,1 +1,17 @@
-{ "name": "vola-pwa", "private": true, "type": "module" }
+{
+  "name": "vola-pwa",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "status": "alpha",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "models": "node scripts/check-models.mjs"
+  },
+  "versioning": {
+    "id": "vola",
+    "type": "project",
+    "status": "alpha",
+    "releaseDate": "2026-12-13"
+  }
+}
