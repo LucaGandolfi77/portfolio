@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.4.0] - 2026-12-13
+
+### Added
+- Coda intera: un unico tubo morbido che segue una curva fino alla punta, con sei ossa e un'onda che scende lungo la coda quando scodinzola (prima erano tre palline staccate). Vale anche per il modello di riserva senza Blender.
+- Corpo fuso in Blender: testa, collo, zampe e coda non sono più sfere sovrapposte ma un'unica superficie morbida (metaball), scheletrata dai campi delle singole forme.
+- Occlusione ambientale cotta nei vertici: ombre morbide sotto il mento, tra le zampe e alla radice della coda, e un leggero alone caldo sul bordo del pelo (rim light).
+- Le icone dell'app sono state ricalcolate con i nuovi modelli.
+
+### Changed
+- I modelli degli animali pesano circa 1 MB e 8–10 mila triangoli ciascuno (budget alzato a 1,4 MB / 11 mila triangoli).
+- Le deformazioni (Alto/Basso, Ciccione/Snello, Muso, Coda arricciata, Pelo) sono ora continue tra le parti e non più a gradini.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

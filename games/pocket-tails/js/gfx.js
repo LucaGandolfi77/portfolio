@@ -63,6 +63,11 @@ export function coatMaterial(coat, pattern = 0) {
       .replace('#include <common>', `#include <common>\nvarying vec3 vObj; uniform vec3 uBase, uPatch, uCream; uniform float uPattern, uDirty, uGlow;\n${NOISE}`)
       .replace('#include <color_fragment>', `
         vec3 mk = vColor.rgb;
+        #ifdef USE_COLOR_ALPHA
+        float bakeAO = mix(0.58, 1.0, vColor.a);
+        #else
+        float bakeAO = 1.0;
+        #endif
         vec3 p = vObj;
         vec3 col = uBase;
         float pat = 0.0;
@@ -76,9 +81,9 @@ export function coatMaterial(coat, pattern = 0) {
         float cr = (uPattern > 4.5 && uPattern < 5.5) ? smoothstep(0.08, 0.3, mk.g) : smoothstep(0.35, 0.7, mk.g);
         col = mix(col, uCream, cr);
         col = mix(col, col * vec3(0.78, 0.72, 0.66), uDirty);
-        diffuseColor.rgb *= col;
+        diffuseColor.rgb *= col * bakeAO;
       `)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vec3(1.0, 0.55, 0.7);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vec3(1.0, 0.55, 0.7);\ntotalEmissiveRadiance += vec3(1.0, 0.84, 0.72) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.14;      // a soft warm rim so the fur glows at its edges');
   };
   m.customProgramCacheKey = () => 'coat';
   return m;
