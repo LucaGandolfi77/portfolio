@@ -1,3 +1,5 @@
+import type { TravelMode } from './travel';
+import type { Sample } from './life';
 import type { Localized } from '../data/types';
 
 export interface RaceCheckpoint {
@@ -63,7 +65,42 @@ export const RACE_CHECKPOINTS: RaceCheckpoint[] = [
   }
 ];
 
+// The bicycle course includes slalom gates and the car route reverses the central loop.
+export function raceCourse(mode: TravelMode) {
+  const [cavour, gate, cathedral, theatre, station, finish] = RACE_CHECKPOINTS;
+  if (mode === 'car') return [station, theatre, cathedral, gate, cavour, finish];
+  if (mode === 'bike')
+    return [
+      cavour,
+      gate,
+      cathedral,
+      {
+        id: 'cp-verdi',
+        name: { it: 'Slalom · Verdi', en: 'Verdi slalom' },
+        x: -30,
+        z: 120,
+        radius: 3.5
+      },
+      theatre,
+      { id: 'cp-park', name: { it: 'Slalom · Parco', en: 'Park slalom' }, x: 40, z: 140, radius: 3.5 },
+      station,
+      finish
+    ];
+  return RACE_CHECKPOINTS;
+}
+const courses = {
+  walk: raceCourse('walk'),
+  car: raceCourse('car'),
+  bike: raceCourse('bike'),
+  fly: raceCourse('fly')
+};
+export function raceTotal(race: RaceState) {
+  return courses[race.category].length;
+}
+
 export interface RaceState {
+  category: TravelMode;
+  path: Sample[];
   active: boolean;
   index: number;
   elapsed: number;
@@ -75,10 +112,12 @@ export type RaceStepResult =
   | { event: 'finish'; elapsed: number };
 
 export function createRaceState(): RaceState {
-  return { active: false, index: 0, elapsed: 0 };
+  return { category: 'walk', path: [], active: false, index: 0, elapsed: 0 };
 }
 
-export function startRace(race: RaceState): void {
+export function startRace(race: RaceState, category: TravelMode = 'walk'): void {
+  race.category = category;
+  race.path = [];
   race.active = true;
   race.index = 0;
   race.elapsed = 0;
@@ -92,28 +131,30 @@ export function cancelRace(race: RaceState): void {
 
 export function currentCheckpoint(race: RaceState): RaceCheckpoint | null {
   if (!race.active) return null;
-  return RACE_CHECKPOINTS[race.index] ?? null;
+  return courses[race.category][race.index] ?? null;
 }
 
-export function stepRace(
-  race: RaceState,
-  dt: number,
-  x: number,
-  z: number
-): RaceStepResult {
+export function stepRace(race: RaceState, dt: number, x: number, z: number, y = 0): RaceStepResult {
   if (!race.active) return { event: 'none' };
   race.elapsed += dt;
-  const target = RACE_CHECKPOINTS[race.index];
+  if (
+    race.path.length < 2400 &&
+    (!race.path.length || race.elapsed - race.path[race.path.length - 1][0] >= 0.4)
+  ) {
+    race.path.push([race.elapsed, x, y, z].map(v => Math.round(v * 100) / 100) as Sample);
+  }
+  const target = courses[race.category][race.index];
   if (!target) {
     race.active = false;
     return { event: 'none' };
   }
+  if (race.category === 'fly' && Math.abs(y - flightHeight(race.index)) > 4) return { event: 'none' };
   if (Math.hypot(target.x - x, target.z - z) > target.radius) {
     return { event: 'none' };
   }
   const reachedIndex = race.index;
   race.index += 1;
-  if (race.index >= RACE_CHECKPOINTS.length) {
+  if (race.index >= raceTotal(race)) {
     const finalTime = race.elapsed;
     race.active = false;
     return { event: 'finish', elapsed: finalTime };
@@ -122,12 +163,16 @@ export function stepRace(
     event: 'checkpoint',
     checkpoint: target,
     index: reachedIndex + 1,
-    total: RACE_CHECKPOINTS.length
+    total: raceTotal(race)
   };
 }
 
+export function flightHeight(index: number) {
+  return [32, 40, 36, 45, 38, 30][index] ?? 30;
+}
+
 export function formatLapTime(seconds: number): string {
-  const safe = Math.max(0, seconds);
+  const safe = Math.round(Math.max(0, seconds) * 10) / 10;
   const mins = Math.floor(safe / 60);
   const secs = safe - mins * 60;
   const secStr = secs.toFixed(1).padStart(4, '0');

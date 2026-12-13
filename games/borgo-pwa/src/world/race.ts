@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { currentCheckpoint, RACE_START, type RaceState } from '../game/race';
+import { ghostAt, type Sample } from '../game/life';
+import { flightHeight, currentCheckpoint, RACE_START, type RaceState } from '../game/race';
 
 export interface RaceVisual {
-  update(time: number, race: RaceState): void;
+  update(time: number, race: RaceState, path?: Sample[]): void;
 }
 
 /**
@@ -10,7 +11,7 @@ export interface RaceVisual {
  * gold starting post in Piazza Garibaldi plus a glowing ring + column on
  * the active checkpoint while a lap is running.
  */
-export function createRaceVisual(scene: THREE.Scene): RaceVisual {
+export function createRaceVisual(scene: THREE.Scene, camera: THREE.Camera): RaceVisual {
   const startGroup = new THREE.Group();
   startGroup.position.set(RACE_START.x, 0, RACE_START.z);
 
@@ -69,20 +70,34 @@ export function createRaceVisual(scene: THREE.Scene): RaceVisual {
   cpBeam.position.y = 8;
   cpGroup.add(cpTorus, cpBeam);
   scene.add(cpGroup);
+  const ghost = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.36, 1, 4, 8),
+    new THREE.MeshBasicMaterial({ color: 0x98f1ff, transparent: true, opacity: 0.5, depthWrite: false })
+  );
+  ghost.visible = false;
+  scene.add(ghost);
 
   return {
-    update(time: number, race: RaceState): void {
+    update(time: number, race: RaceState, path?: Sample[]): void {
       finial.rotation.y = time * 1.4;
       flag.rotation.y = Math.sin(time * 2.2) * 0.18;
       startGroup.visible = !race.active;
 
+      const previous = path && race.active ? ghostAt(path, race.elapsed) : null;
+      ghost.visible = !!previous;
+      if (previous) ghost.position.set(previous.x, previous.y + 0.9, previous.z);
       const target = currentCheckpoint(race);
       if (!target) {
         cpGroup.visible = false;
         return;
       }
       cpGroup.visible = true;
-      cpGroup.position.set(target.x, 0, target.z);
+      const fly = race.category === 'fly';
+      cpGroup.position.set(target.x, fly ? flightHeight(race.index) : 0, target.z);
+      cpBeam.visible = !fly;
+      cpTorus.rotation.x = fly ? 0 : Math.PI / 2;
+      if (fly) cpGroup.lookAt(camera.position);
+      else cpGroup.rotation.set(0, 0, 0);
       const pulse = 1 + Math.sin(time * 4.2) * 0.06;
       cpTorus.scale.setScalar(pulse);
       cpBeam.rotation.y = time * 0.8;

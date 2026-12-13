@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { cabinets } from '../game/arcade';
+import { loadPhotos } from '../data/photo';
 import { CollisionWorld, type Collider } from '../data/colliders';
 import {
   INTERIOR_ACTIVITIES,
@@ -20,11 +22,14 @@ export interface InteriorWorld {
   rooms: Record<InteriorId, InteriorRuntime>;
   show(id: InteriorId): void;
   hideAll(): void;
+  setHomeRug(blue: boolean): void;
   update(time: number): void;
   applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
 }
 
 const FLOOR: Record<InteriorId, number> = {
+  arcade: 0x332a45,
+  casa: 0x76563b,
   museo: 0x76563b,
   centro: 0xcfc2aa,
   stazione: 0xb8afa0,
@@ -43,6 +48,8 @@ const FLOOR: Record<InteriorId, number> = {
 };
 
 const WALL: Record<InteriorId, number> = {
+  arcade: 0x554263,
+  casa: 0xe7d8bd,
   museo: 0xe7d8bd,
   centro: 0xe8d7bb,
   stazione: 0xe1d3b8,
@@ -61,6 +68,8 @@ const WALL: Record<InteriorId, number> = {
 };
 
 const CEILING: Record<InteriorId, number> = {
+  arcade: 0x322538,
+  casa: 0xf0e4ce,
   museo: 0xf0e4ce,
   centro: 0xf3e8d4,
   stazione: 0xeee3d0,
@@ -84,11 +93,40 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
     rooms[spec.id] = buildRoom(scene, spec);
   }
   let activeId: InteriorId | null = null;
+  const wallPhotos = new THREE.Group();
+  const printGeometry = new THREE.PlaneGeometry(1.48, 0.96);
+  const rug = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 0.03, 2.25),
+    new THREE.MeshStandardMaterial({ color: 0xac5941 })
+  );
+  rug.position.set(5500, 0.14, 0.3);
+  rooms.casa.group.add(wallPhotos, rug);
+
+  function refreshWallPhotos(): void {
+    for (const child of [...wallPhotos.children]) {
+      const print = child as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+      print.material.map?.dispose();
+      print.material.dispose();
+      wallPhotos.remove(print);
+    }
+    const loader = new THREE.TextureLoader();
+    loadPhotos().forEach((photo, index) => {
+      const texture = loader.load(photo.image);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const print = new THREE.Mesh(printGeometry, new THREE.MeshBasicMaterial({ map: texture }));
+      print.position.set(5500 + (index % 3 - 1) * 1.8, index < 3 ? 2.4 : 1.25, -4.81);
+      wallPhotos.add(print);
+    });
+  }
 
   return {
     rooms,
+    setHomeRug(blue): void {
+      rug.material.color.setHex(blue ? 0x4d7182 : 0xac5941);
+    },
     show(id: InteriorId): void {
       activeId = id;
+      if (id === 'casa') refreshWallPhotos();
       for (const [roomId, room] of Object.entries(rooms)) {
         room.group.visible = roomId === id;
       }
@@ -223,7 +261,28 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   batch.box(0.18, 2.9, 0.18, cx + doorWidth / 2 + 0.15, 1.45, cz + d / 2, 0x4b3b28);
   batch.box(doorWidth + 0.6, 0.18, 0.22, cx, 2.95, cz + d / 2, 0x4b3b28);
 
-  if (spec.id === 'museo') buildMuseum(batch, box, cx, cz, w, d);
+  if (spec.id === 'arcade') {
+    for (let index = 0; index < cabinets.length; index++) {
+      const cabinet = cabinets[index];
+      const x = cx + (index - 1) * 3.3;
+      box(1.45, 1.52, 1.05, x, 0.76, -3.55, 0x221f35, true);
+      box(1.5, 0.92, 0.87, x, 1.92, -3.64, 0x2d233e);
+      box(1.09, 0.60, 0.04, x, 1.87, -3.18, cabinet.color);
+      box(1.38, 0.18, 0.06, x, 2.45, -3.19, cabinet.color);
+      box(1.48, 0.16, 0.41, x, 1.19, -2.97, 0x6a496e);
+      box(0.10, 0.18, 0.10, x - 0.33, 1.34, -2.97, 0xef628f);
+    }
+    for (let index = -4; index <= 4; index++) {
+      box(0.52, 0.035, 0.52, cx + index * 0.78, 0.14, 0, index % 2 ? 0x8c4a78 : 0x4c6a9c);
+    }
+  } else if (spec.id === 'casa') {
+    box(2.4, 0.55, 2.8, cx - 3, 0.28, cz - 2.9, 0x78563e, true);
+    box(2.3, 0.19, 2.65, cx - 3, 0.65, cz - 2.9, 0x6a8b81);
+    box(1.7, 0.16, 0.55, cx - 3, 0.82, cz - 3.8, 0xf2e5ce);
+    box(2.9, 0.95, 0.65, cx + 3, 0.48, cz - 2.6, 0x855b3f, true);
+    box(0.75, 0.33, 0.32, cx + 3, 1.12, cz - 2.52, 0x402c24);
+    box(0.43, 0.16, 0.02, cx + 3, 1.13, cz - 2.35, 0xd7b37c);
+  } else if (spec.id === 'museo') buildMuseum(batch, box, cx, cz, w, d);
   else if (spec.id === 'centro') buildCentro(batch, box, cx, cz, d);
   else if (spec.id === 'stazione') buildStazione(batch, box, cx, cz, d, h);
   else if (spec.id === 'pala') buildPala(batch, box, cx, cz, d);
@@ -346,6 +405,9 @@ type PersonLookParam = Parameters<typeof createPerson>[0];
 
 function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookParam, number, number, number]> {
   switch (id) {
+    case 'arcade':
+    case 'casa':
+      return [];
     case 'museo':
       return [
         ['citizen3', cx + 5, cz + 1.8, 2.4],
@@ -851,6 +913,16 @@ function buildTeatro(
   cz: number,
   d: number
 ): void {
+  const pianoX = cx + 5;
+  box(2.35, 1.6, 0.66, pianoX, 0.92, cz - 4.65, 0x281e20, true);
+  box(2.45, 0.1, 0.78, pianoX, 1.76, cz - 4.65, 0x56372b);
+  box(2.35, 0.13, 0.55, pianoX, 0.95, cz - 4.12, 0x442d28, true);
+  for (let key = 0; key < 29; key++) {
+    const x = pianoX + (key - 14) * 0.076;
+    batch.box(0.071, 0.04, 0.39, x, 1.04, cz - 4.08, 0xfff0cc);
+    if (key < 28 && ![2, 6].includes(key % 7))
+      batch.box(0.046, 0.06, 0.22, x + 0.038, 1.085, cz - 4.16, 0x15121b);
+  }
   batch.box(2.2, 0.025, 14.6, cx, 0.145, cz + 2.2, 0x8c3b32);
   batch.box(2.7, 0.02, 0.35, cx, 0.16, cz + 9.7, 0xd9a441);
   box(18, 0.9, 5, cx, 0.45, cz - d / 2 + 3.2, 0x6d3d30, true);

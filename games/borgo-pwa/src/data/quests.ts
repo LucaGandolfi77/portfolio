@@ -1,5 +1,6 @@
-import type { Localized, QuestId } from './types';
+import type { Localized, QuestId,NpcId } from './types';
 
+export const errands:Record<NpcId,QuestId>={ada:'bread',elio:'letters',marta:'flowers',beppe:'newspaper',sara:'coffee',nino:'bell',lidia:'book'};
 export const QUEST_ORDER: QuestId[] = [
   'bread',
   'letters',

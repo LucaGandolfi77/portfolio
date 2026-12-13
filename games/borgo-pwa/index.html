@@ -29,12 +29,14 @@
             <span id="hud-rank" class="plaque-rank">Forestiero</span>
             <span id="hud-points" class="plaque-points">0</span>
           </div>
+          <div id="life-clock"></div>
           <canvas id="compass" width="220" height="30" aria-hidden="true"></canvas>
           <div id="travel-status" class="travel-status" hidden>
             <strong id="travel-value"></strong>
             <span id="travel-detail"></span>
           </div>
           <div id="train-status" class="train-status" hidden></div>
+          <button id="train-wait" class="borgo-chip" type="button" hidden>Aspetta le 18:42</button>
           <div id="boost-status" class="boost-status" hidden></div>
           <div id="race-status" class="race-status" hidden></div>
         </div>
@@ -47,6 +49,9 @@
             <span id="hud-objective-distance" class="objective-distance"></span>
           </div>
           <div class="hud-buttons">
+            <button type="button" class="icon-btn" id="btn-free-photo" aria-label="Modalità Cartolina">▣</button>
+            <button id="btn-past" class="icon-btn" type="button" aria-label="Specchio temporale" aria-pressed="false">◐</button>
+            <button type="button" class="icon-btn" id="touch-horn" hidden data-i18n-aria="controlHorn">♫</button>
             <button id="btn-time" class="icon-btn" type="button" data-i18n-aria="timeMode" aria-label="Luce del cielo">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5a1 1 0 0 1 1 1V7a1 1 0 1 1-2 0V5.5a1 1 0 0 1 1-1Zm0 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V19a1 1 0 0 1 1-1ZM4.5 12a1 1 0 0 1 1-1H7a1 1 0 1 1 0 2H5.5a1 1 0 0 1-1-1Zm12.5-1h1.5a1 1 0 1 1 0 2H17a1 1 0 1 1 0-2ZM6.34 6.34a1 1 0 0 1 1.41 0l1.06 1.06a1 1 0 0 1-1.41 1.41L6.34 7.75a1 1 0 0 1 0-1.41Zm9.85 9.85a1 1 0 0 1 1.41 0l1.06 1.06a1 1 0 1 1-1.41 1.41l-1.06-1.06a1 1 0 0 1 0-1.41Zm1.41-9.85a1 1 0 0 1 0 1.41L16.54 8.81a1 1 0 0 1-1.41-1.41l1.06-1.06a1 1 0 0 1 1.41 0ZM8.81 16.54a1 1 0 0 1 0 1.41l-1.06 1.06a1 1 0 0 1-1.41-1.41l1.06-1.06a1 1 0 0 1 1.41 0Z"/></svg>
             </button>
@@ -149,6 +154,7 @@
             <h3 data-i18n="activeQuests">In corso</h3>
             <ul id="journal-quests" class="quest-list"></ul>
             <p id="journal-empty" class="muted" data-i18n="noneYet">Nessun incarico. Parla con la gente del centro.</p>
+            <div id="life-notes"></div>
             <h3 data-i18n="completedQuests">Completate</h3>
             <ul id="journal-done" class="quest-list done-list"></ul>
             <h3 data-i18n="credentialTitle">Credenziale del Pellegrino</h3>
@@ -213,6 +219,26 @@
         <p class="panel-foot"><kbd>M</kbd><span data-i18n="closeHint">chiudi</span></p>
       </div>
 
+      <div id="train-ride" hidden>
+        <div class="train-window-frame" aria-hidden="true"></div>
+        <p id="train-ride-memory" hidden></p>
+        <div class="train-ride-controls">
+          <strong id="train-ride-status"></strong>
+          <span id="train-ride-hint">Trascina per guardare dal finestrino</span>
+          <button id="train-ride-exit" class="btn" type="button">Scendi</button>
+        </div>
+      </div>
+      <div id="framing-guide" hidden aria-hidden="true"></div>
+      <div id="framing" hidden>
+        <label>Zoom <input id="framing-zoom" type="range" min="24" max="75" step="1" value="55"></label>
+        <select id="framing-filter" aria-label="Filtro">
+          <option id="framing-opt-colour" value="colour">Colore</option>
+          <option id="framing-opt-mono" value="mono">Bianco e nero</option>
+        </select>
+        <button id="framing-shoot" class="btn btn-primary" type="button">Scatta</button>
+        <button id="framing-close" class="btn" type="button">Esci</button>
+        <p id="framing-error" role="alert" hidden></p>
+      </div>
       <div id="photo-preview" class="panel photo-preview" hidden role="dialog" aria-modal="true" aria-labelledby="photo-preview-title">
         <div class="panel-head">
           <div>
@@ -242,12 +268,18 @@
         </div>
       </div>
 
-      <div id="pause" class="screen menu-screen" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <output id="life-debug" hidden></output>
+      <div id="pause" class="screen menu-screen" hidden role="dialog" aria-modal="true" aria-labelledby="pause-heading">
         <div class="menu-card">
           <p class="panel-eyebrow" data-i18n="pauseEyebrow">Una pausa all'ombra</p>
-          <h2 id="pause-title" data-i18n="paused">Pausa</h2>
+          <p id="save-warning" role="alert" hidden></p>
+          <h2 id="pause-heading" data-i18n="paused">Pausa</h2>
           <div class="menu-actions">
             <button id="pause-resume" class="btn btn-primary" type="button" data-i18n="resume">Riprendi</button>
+            <button class="btn btn-ghost" id="life-wait"></button>
+            <button id="pause-camera" class="btn btn-ghost" type="button">Prima persona · B</button>
+            <button id="pause-ghosts" class="btn btn-ghost" type="button">Fantasmi delle gare</button>
+            <button id="pause-editor" class="btn btn-ghost" type="button" hidden>Editor di percorsi</button>
             <button id="pause-settings" class="btn btn-ghost" type="button" data-i18n="settings">Impostazioni</button>
             <button id="pause-new" class="btn btn-ghost" type="button" data-i18n="newGame">Nuova partita</button>
             <button id="pause-title" class="btn btn-quiet" type="button" data-i18n="backToTitle">Torna al titolo</button>
@@ -299,6 +331,7 @@
               <button id="lang-en" class="seg-btn" type="button">English</button>
             </div>
           </div>
+          <div id="life-panel"></div>
           <button id="settings-close" class="btn btn-primary" type="button" data-i18n="close">Chiudi</button>
         </div>
       </div>

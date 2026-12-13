@@ -20,6 +20,9 @@ export class AudioEngine {
   private festivalActive = false;
   private festivalTimer = 0;
   private festivalStep = 0;
+  private radioEnabled = false;
+  private radioTimer = 0;
+  private radioStep = 0;
 
   start(): void {
     if (this.started) {
@@ -184,6 +187,18 @@ export class AudioEngine {
 
   update(dt: number): void {
     if (!this.started || !this.context) return;
+    if (this.radioEnabled) {
+      this.radioTimer -= dt;
+      if (this.radioTimer <= 0) {
+        // A small original, locally synthesised station ident. Its pace leaves
+        // room for the town ambience and requires no downloaded audio assets.
+        const notes = [392, 523.25, 587.33, 523.25, 440, 392, 329.63, 392];
+        const note = notes[this.radioStep++ % notes.length];
+        this.tone(note, 0.28, 'sine', 0.014, 0);
+        if (this.radioStep % 4 === 1) this.tone(note / 2, 0.42, 'triangle', 0.008, 0.03);
+        this.radioTimer = 0.46;
+      }
+    }
     this.birdTimer -= dt;
     if (this.birdTimer <= 0) {
       this.chirp();
@@ -198,11 +213,36 @@ export class AudioEngine {
         if (this.festivalStep % 4 === 0) {
           this.tone(melody[this.festivalStep % melody.length] / 2, 0.5, 'sine', 0.008, 0.02);
         }
+        for(const [index,id] of ['bell','rail','water','cafe','bike','steps','music'].entries()){
+          if(!this.instruments.includes(id)||this.festivalStep%4!==index%4)continue;
+          this.tone(melody[this.festivalStep%8]*[2,0.5,1.5,1,3,0.25,2][index],0.15+index*0.04,index%2?'triangle':'sine',0.008,index*0.035);
+        }
         this.festivalStep += 1;
         this.festivalTimer = 0.58;
       }
     }
   }
+
+  townMotif(notes: readonly number[]): void {
+    const scale = [261.63, 329.63, 392, 523.25];
+    notes.forEach((note, index) => this.tone(scale[note], 0.42, 'triangle', 0.032, index * 0.24));
+  }
+
+  setRadio(enabled: boolean): void {
+    if (enabled && !this.radioEnabled) this.radioTimer = 0;
+    this.radioEnabled = enabled;
+  }
+
+  private instruments:readonly string[]=[];
+  setSounds(ids:readonly string[]){ this.instruments=ids; }
+  pianoKey(key: number): void {
+    const frequency = 261.6256 * 2 ** (key / 12);
+    this.tone(frequency, 1.6, 'sine', 0.095, 0);
+    this.tone(frequency * 2, 0.72, 'triangle', 0.026, 0);
+    this.tone(frequency * 3, 0.27, 'sine', 0.012, 0);
+  }
+
+  playNote(n:number){ this.tone([261.63,329.63,392,523.25][n%4],0.36,'triangle',0.085,0); }
 
   setFestival(active: boolean): void {
     if (active && !this.festivalActive) {

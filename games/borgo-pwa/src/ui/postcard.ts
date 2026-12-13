@@ -9,7 +9,9 @@ export function createPostcard(
   source: HTMLCanvasElement,
   title: string,
   lang: Language,
-  takenAt = Date.now()
+  takenAt = Date.now(),
+  memory = false,
+  filter = ''
 ): string {
   const width = 960;
   const height = 640;
@@ -38,7 +40,9 @@ export function createPostcard(
     const sh = imageArea.h / scale;
     const sx = (sourceWidth - sw) / 2;
     const sy = (sourceHeight - sh) / 2;
+    ctx.filter = memory ? 'sepia(85%) contrast(95%)' : filter || 'none';
     ctx.drawImage(source, sx, sy, sw, sh, imageArea.x, imageArea.y, imageArea.w, imageArea.h);
+    ctx.filter = 'none';
   }
 
   ctx.strokeStyle = '#d9a441';
@@ -55,18 +59,22 @@ export function createPostcard(
 
   ctx.fillStyle = 'rgba(58,47,35,0.72)';
   ctx.font = '600 13px Georgia, "Times New Roman", serif';
-  ctx.fillText(t('photoPostcardSubtitle', lang), 64, 608);
+  ctx.fillText(
+    memory
+      ? lang === 'it'
+        ? 'Ieri e oggi · Memoria immaginata'
+        : 'Then and now · An imagined memory'
+      : t('photoPostcardSubtitle', lang),
+    64,
+    608
+  );
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(58,47,35,0.7)';
   ctx.font = '700 12px Georgia, "Times New Roman", serif';
   ctx.fillText('BORGO SAN DONNINO', 896, 580);
   ctx.font = 'italic 12px Georgia, "Times New Roman", serif';
-  ctx.fillText(
-    new Date(takenAt).toLocaleDateString(lang === 'it' ? 'it-IT' : 'en-GB'),
-    896,
-    608
-  );
+  ctx.fillText(new Date(takenAt).toLocaleDateString(lang === 'it' ? 'it-IT' : 'en-GB'), 896, 608);
 
   return canvas.toDataURL('image/jpeg', 0.86);
 }

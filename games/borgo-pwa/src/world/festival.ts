@@ -163,19 +163,19 @@ export function createFestival(scene: THREE.Scene, mobile: boolean): FestivalAct
 
       for (const lantern of lanterns) {
         lantern.group.visible = open;
-        const lit = state.lanterns.includes(lantern.id) || state.phase === 'done';
+        const lit = state.lanterns.includes(lantern.id);
         const material = lantern.glow.material as THREE.MeshBasicMaterial;
         material.color.set(lit ? 0xffdf8a : 0x735d35);
         material.opacity = lit ? 0.95 : 0.35;
       }
 
       for (const branch of branches) {
-        branch.group.visible = state.phase === 'active' && !state.branches.includes(branch.id);
+        branch.group.visible = (state.phase === 'active' || state.phase === 'done') && !state.branches.includes(branch.id);
       }
 
       const musiciansDone = state.musicians.length >= musicians.length;
       musicians.forEach((musician, index) => {
-        if (state.phase === 'active' && !musiciansDone && !state.musicians.includes(musician.id)) {
+        if ((state.phase === 'active' || state.phase === 'done') && !musiciansDone && !state.musicians.includes(musician.id)) {
           musician.group.visible = true;
           musician.group.position.set(musician.home.x, 0, musician.home.z);
           musician.group.rotation.y = musician.home.facing;
@@ -189,7 +189,7 @@ export function createFestival(scene: THREE.Scene, mobile: boolean): FestivalAct
         }
       });
 
-      if (state.phase === 'active' && !state.guest) {
+      if ((state.phase === 'active' || state.phase === 'done') && !state.guest) {
         guest.group.visible = true;
         guest.group.position.set(FESTIVAL_GUEST.x, 0, FESTIVAL_GUEST.z);
         guest.group.rotation.y = -2.2;

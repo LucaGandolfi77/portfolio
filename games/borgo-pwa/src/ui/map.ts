@@ -1,4 +1,6 @@
+import { indicator } from '../game/errands';
 import { FIDENZA } from '../data/fidenza';
+import { calendar, schedule } from '../game/life';
 import { DISCOVERIES, NPCS, STREET_LABELS, TILES, WORLD } from '../data/town';
 import { INTERIORS } from '../data/interiors';
 import { FESTIVAL_NPC_POSITIONS, FESTIVAL_STAGE, FESTIVAL_STARTER } from '../data/festival';
@@ -131,148 +133,21 @@ function drawTown(
   const visible = (minX: number, maxX: number, minZ: number, maxZ: number): boolean =>
     maxX >= view.minX && minX <= view.maxX && maxZ >= view.minZ && minZ <= view.maxZ;
 
-  /* Green areas and parking. */
-  for (const area of FIDENZA.areas) {
-    const points = area.poly;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-    for (let i = 0; i < points.length; i += 2) {
-      minX = Math.min(minX, points[i]);
-      maxX = Math.max(maxX, points[i]);
-      minZ = Math.min(minZ, points[i + 1]);
-      maxZ = Math.max(maxZ, points[i + 1]);
-    }
-    if (!visible(minX, maxX, minZ, maxZ)) continue;
-    tracePolygon(ctx, points, view);
-    ctx.fillStyle = hex(area.color);
-    ctx.fill();
-  }
-
-  /* Waterways. */
-  for (const water of FIDENZA.waterways) {
-    const pts = water.pts;
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i < pts.length; i += 2) {
-      const x = view.ox + pts[i] * view.scale;
-      const y = view.oy + pts[i + 1] * view.scale;
-      if (!started) {
-        ctx.moveTo(x, y);
-        started = true;
-      } else {
-        ctx.lineTo(x, y);
-      }
-    }
-    ctx.strokeStyle = '#6d9fa8';
-    ctx.lineWidth = Math.max(1, water.w * view.scale);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-  }
-
-  /* Streets. */
-  const roadColors: Record<string, string> = {
-    primary: '#837b6a',
-    secondary: '#8a8170',
-    tertiary: '#908674',
-    residential: '#9a8f7b',
-    pedestrian: '#c2b18e',
-    footway: '#c5b695',
-    cycleway: '#a89b81',
-    service: '#998e7b',
-    unclassified: '#958a77',
-    living_street: '#9d927d'
-  };
-  for (const road of FIDENZA.roads) {
-    const width = Math.max(full ? 1 : 1.2, road.w * view.scale);
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i < road.pts.length; i += 2) {
-      const x = view.ox + road.pts[i] * view.scale;
-      const y = view.oy + road.pts[i + 1] * view.scale;
-      if (!started) {
-        ctx.moveTo(x, y);
-        started = true;
-      } else {
-        ctx.lineTo(x, y);
-      }
-    }
-    ctx.strokeStyle = roadColors[road.kind] ?? '#998e7b';
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-  }
-
-  /* Piazza discs. */
-  for (const [x, z, r] of [
-    [-296.7, -4.1, 27],
-    [14.6, -21, 31],
-    [-18.6, 105.2, 20],
-    [44.2, 109.2, 18],
-    [195, -103.5, 24]
-  ] as const) {
-    if (!visible(x - r, x + r, z - r, z + r)) continue;
-    ctx.beginPath();
-    ctx.arc(view.ox + x * view.scale, view.oy + z * view.scale, r * view.scale, 0, Math.PI * 2);
-    ctx.fillStyle = '#d8c7a5';
-    ctx.fill();
-  }
-
-  /* Buildings. */
-  for (const building of FIDENZA.buildings) {
-    const pts = building.poly;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-    for (let i = 0; i < pts.length; i += 2) {
-      minX = Math.min(minX, pts[i]);
-      maxX = Math.max(maxX, pts[i]);
-      minZ = Math.min(minZ, pts[i + 1]);
-      maxZ = Math.max(maxZ, pts[i + 1]);
-    }
-    if (!visible(minX, maxX, minZ, maxZ)) continue;
-    tracePolygon(ctx, pts, view);
-    ctx.fillStyle = BUILDING;
-    ctx.fill();
-    ctx.strokeStyle = BUILDING_EDGE;
-    ctx.lineWidth = full ? 0.8 : 0.7;
-    ctx.stroke();
-  }
-
-  /* Train tracks. */
-  for (const railway of FIDENZA.railways) {
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i < railway.pts.length; i += 2) {
-      const x = view.ox + railway.pts[i] * view.scale;
-      const y = view.oy + railway.pts[i + 1] * view.scale;
-      if (!started) {
-        ctx.moveTo(x, y);
-        started = true;
-      } else {
-        ctx.lineTo(x, y);
-      }
-    }
-    ctx.strokeStyle = 'rgba(70,68,62,0.55)';
-    ctx.lineWidth = Math.max(1, 2.4 * view.scale);
-    ctx.stroke();
-  }
+  if (full) drawBase(ctx, view, true);
+  else drawCachedBase(ctx, view);
 
   /* NPCs. */
   const festivalOpen =
     state.festival.phase === 'active' ||
     state.festival.phase === 'procession' ||
     state.festival.phase === 'done';
+  const hour = calendar(state.elapsed, state.life.offset).hour;
   for (const npc of NPCS) {
-    const position = festivalOpen ? FESTIVAL_NPC_POSITIONS[npc.id] ?? npc : npc;
+    const position = festivalOpen ? (FESTIVAL_NPC_POSITIONS[npc.id] ?? npc) : schedule(npc, hour);
     if (!visible(position.x - 4, position.x + 4, position.z - 4, position.z + 4)) continue;
     const x = view.ox + position.x * view.scale;
     const y = view.oy + position.z * view.scale;
-    const quest = npcHasQuestMark(state, npc.id);
+    const quest = indicator(state, npc.id) !== 'none';
     if (quest) {
       ctx.beginPath();
       ctx.arc(x, y, full ? 10 : 5.5, 0, Math.PI * 2);
@@ -321,9 +196,8 @@ function drawTown(
   if (!full) drawInteriorDoors(ctx, view, false);
 
   if (state.festival.phase === 'ready' || state.festival.phase === 'active') {
-    const point = state.festival.phase === 'ready'
-      ? FESTIVAL_STARTER
-      : { x: FESTIVAL_STAGE.x, z: FESTIVAL_STAGE.z };
+    const point =
+      state.festival.phase === 'ready' ? FESTIVAL_STARTER : { x: FESTIVAL_STAGE.x, z: FESTIVAL_STAGE.z };
     if (visible(point.x - 6, point.x + 6, point.z - 6, point.z + 6)) {
       marker(ctx, view, point.x, point.z, full ? 6 : 4);
     }
@@ -350,7 +224,10 @@ function drawPlaceLabels(
   player: MapPoint
 ): void {
   const size = ctx.canvas.width;
-  const at = (p: { x: number; z: number }): [number, number] => [view.ox + p.x * view.scale, view.oy + p.z * view.scale];
+  const at = (p: { x: number; z: number }): [number, number] => [
+    view.ox + p.x * view.scale,
+    view.oy + p.z * view.scale
+  ];
   const reserved: Rect[] = [];
   const reserve = (p: { x: number; z: number }, r: number): void => {
     const [x, y] = at(p);
@@ -368,8 +245,12 @@ function drawPlaceLabels(
   ctx.textBaseline = 'middle';
   const placed: Rect[] = [];
   const free = (r: Rect): boolean =>
-    r.x >= 2 && r.y >= 2 && r.x + r.w <= size - 2 && r.y + r.h <= size - 2 &&
-    !placed.some((o) => overlaps(r, o)) && !reserved.some((o) => overlaps(r, o));
+    r.x >= 2 &&
+    r.y >= 2 &&
+    r.x + r.w <= size - 2 &&
+    r.y + r.h <= size - 2 &&
+    !placed.some(o => overlaps(r, o)) &&
+    !reserved.some(o => overlaps(r, o));
 
   ctx.font = 'italic 11px Georgia, "Times New Roman", serif';
   for (const street of STREET_LABELS) {
@@ -392,9 +273,18 @@ function drawPlaceLabels(
     const h = 18;
     /* Above, below, right, left, then further out. */
     const options: Array<[number, number]> = [
-      [0, -h / 2 - 9], [0, h / 2 + 7], [w / 2 + 8, 0], [-w / 2 - 8, 0],
-      [0, -h * 1.6 - 9], [0, h * 1.6 + 7], [w / 2 + 8, -h], [-w / 2 - 8, -h],
-      [w / 2 + 8, h], [-w / 2 - 8, h], [0, -h * 2.7 - 9], [0, h * 2.7 + 7]
+      [0, -h / 2 - 9],
+      [0, h / 2 + 7],
+      [w / 2 + 8, 0],
+      [-w / 2 - 8, 0],
+      [0, -h * 1.6 - 9],
+      [0, h * 1.6 + 7],
+      [w / 2 + 8, -h],
+      [-w / 2 - 8, -h],
+      [w / 2 + 8, h],
+      [-w / 2 - 8, h],
+      [0, -h * 2.7 - 9],
+      [0, h * 2.7 + 7]
     ];
     let chosen: Rect | null = null;
     let index = 0;
@@ -430,11 +320,7 @@ function drawPlaceLabels(
   ctx.restore();
 }
 
-function drawFrancigena(
-  ctx: CanvasRenderingContext2D,
-  view: View,
-  state: GameState
-): void {
+function drawFrancigena(ctx: CanvasRenderingContext2D, view: View, state: GameState): void {
   ctx.save();
   ctx.beginPath();
   FRANCIGENA_ROUTE.forEach((point, index) => {
@@ -584,24 +470,7 @@ function drawBelvedereSpots(ctx: CanvasRenderingContext2D, view: View): void {
   }
 }
 
-function npcHasQuestMark(state: GameState, id: string): boolean {
-  if (id === 'ada') return state.quests.bread === 'available' || state.quests.bread === 'active';
-  if (id === 'elio') return state.quests.letters === 'available' || state.quests.letters === 'objective';
-  if (id === 'marta') return state.quests.flowers === 'available' || state.quests.flowers === 'objective';
-  if (id === 'beppe') return state.quests.newspaper === 'available' || state.quests.newspaper === 'active';
-  if (id === 'lidia') return state.quests.book === 'available' || state.quests.book === 'active';
-  if (id === 'sara') return state.quests.coffee === 'available' || state.quests.coffee === 'active';
-  if (id === 'nino') return state.quests.bell === 'available' || state.quests.bell === 'active';
-  return false;
-}
-
-function marker(
-  ctx: CanvasRenderingContext2D,
-  view: View,
-  x: number,
-  z: number,
-  size: number
-): void {
+function marker(ctx: CanvasRenderingContext2D, view: View, x: number, z: number, size: number): void {
   ctx.save();
   ctx.translate(view.ox + x * view.scale, view.oy + z * view.scale);
   ctx.fillStyle = GOLD;
@@ -714,4 +583,173 @@ function detailView(size: number, padding: number, player: MapPoint): View {
 
 function hex(color: number): string {
   return `#${color.toString(16).padStart(6, '0')}`;
+}
+
+// Cache a padded neighbourhood. Repaint only after the player crosses the margin.
+let cache: { canvas: HTMLCanvasElement; view: View } | undefined;
+function drawCachedBase(ctx: CanvasRenderingContext2D, v: View) {
+  const margin = Math.ceil(v.size / 3);
+  if (
+    !cache ||
+    cache.view.scale !== v.scale ||
+    Math.abs(cache.view.ox - v.ox - margin) > margin - 1 ||
+    Math.abs(cache.view.oy - v.oy - margin) > margin - 1
+  ) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = v.size + margin * 2;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      drawBase(ctx, v, false);
+      return;
+    }
+    const pad = margin / v.scale;
+    const view = {
+      ...v,
+      ox: v.ox + margin,
+      oy: v.oy + margin,
+      size: canvas.width,
+      minX: v.minX - pad,
+      maxX: v.maxX + pad,
+      minZ: v.minZ - pad,
+      maxZ: v.maxZ + pad
+    };
+    drawBase(context, view, false);
+    cache = { canvas, view };
+  }
+  ctx.drawImage(cache.canvas, v.ox - cache.view.ox, v.oy - cache.view.oy);
+}
+
+function drawBase(ctx: CanvasRenderingContext2D, view: View, full: boolean) {
+  const visible = (minX: number, maxX: number, minZ: number, maxZ: number) =>
+    maxX >= view.minX && minX <= view.maxX && maxZ >= view.minZ && minZ <= view.maxZ;
+  /* Green areas and parking. */
+  for (const area of FIDENZA.areas) {
+    const points = area.poly;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (let i = 0; i < points.length; i += 2) {
+      minX = Math.min(minX, points[i]);
+      maxX = Math.max(maxX, points[i]);
+      minZ = Math.min(minZ, points[i + 1]);
+      maxZ = Math.max(maxZ, points[i + 1]);
+    }
+    if (!visible(minX, maxX, minZ, maxZ)) continue;
+    tracePolygon(ctx, points, view);
+    ctx.fillStyle = hex(area.color);
+    ctx.fill();
+  }
+
+  /* Waterways. */
+  for (const water of FIDENZA.waterways) {
+    const pts = water.pts;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = view.ox + pts[i] * view.scale;
+      const y = view.oy + pts[i + 1] * view.scale;
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.strokeStyle = '#6d9fa8';
+    ctx.lineWidth = Math.max(1, water.w * view.scale);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  /* Streets. */
+  const roadColors: Record<string, string> = {
+    primary: '#837b6a',
+    secondary: '#8a8170',
+    tertiary: '#908674',
+    residential: '#9a8f7b',
+    pedestrian: '#c2b18e',
+    footway: '#c5b695',
+    cycleway: '#a89b81',
+    service: '#998e7b',
+    unclassified: '#958a77',
+    living_street: '#9d927d'
+  };
+  for (const road of FIDENZA.roads) {
+    const width = Math.max(full ? 1 : 1.2, road.w * view.scale);
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < road.pts.length; i += 2) {
+      const x = view.ox + road.pts[i] * view.scale;
+      const y = view.oy + road.pts[i + 1] * view.scale;
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.strokeStyle = roadColors[road.kind] ?? '#998e7b';
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  /* Piazza discs. */
+  for (const [x, z, r] of [
+    [-296.7, -4.1, 27],
+    [14.6, -21, 31],
+    [-18.6, 105.2, 20],
+    [44.2, 109.2, 18],
+    [195, -103.5, 24]
+  ] as const) {
+    if (!visible(x - r, x + r, z - r, z + r)) continue;
+    ctx.beginPath();
+    ctx.arc(view.ox + x * view.scale, view.oy + z * view.scale, r * view.scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#d8c7a5';
+    ctx.fill();
+  }
+
+  /* Buildings. */
+  for (const building of FIDENZA.buildings) {
+    const pts = building.poly;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (let i = 0; i < pts.length; i += 2) {
+      minX = Math.min(minX, pts[i]);
+      maxX = Math.max(maxX, pts[i]);
+      minZ = Math.min(minZ, pts[i + 1]);
+      maxZ = Math.max(maxZ, pts[i + 1]);
+    }
+    if (!visible(minX, maxX, minZ, maxZ)) continue;
+    tracePolygon(ctx, pts, view);
+    ctx.fillStyle = BUILDING;
+    ctx.fill();
+    ctx.strokeStyle = BUILDING_EDGE;
+    ctx.lineWidth = full ? 0.8 : 0.7;
+    ctx.stroke();
+  }
+
+  /* Train tracks. */
+  for (const railway of FIDENZA.railways) {
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < railway.pts.length; i += 2) {
+      const x = view.ox + railway.pts[i] * view.scale;
+      const y = view.oy + railway.pts[i + 1] * view.scale;
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.strokeStyle = 'rgba(70,68,62,0.55)';
+    ctx.lineWidth = Math.max(1, 2.4 * view.scale);
+    ctx.stroke();
+  }
 }

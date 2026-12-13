@@ -17,6 +17,7 @@ const STONE = 0xcabda6;
 const STONE_DARK = 0xb7aa91;
 
 export interface CityRender {
+  windowLight: {value:number};
   ground: THREE.Mesh;
   buildings: THREE.Mesh[];
   signs: THREE.Mesh[];
@@ -93,6 +94,20 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
     metalness: 0.03,
     side: THREE.DoubleSide
   });
+  // Window faces already have a distinct vertex colour in every merged chunk.
+  const windowLight={value:0};
+  buildingMaterial.onBeforeCompile=shader=>{
+    shader.uniforms.uWindowLight=windowLight;
+    shader.fragmentShader='uniform float uWindowLight;\n'+shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+       #ifdef USE_COLOR
+         if(distance(vColor.rgb,vec3(0.021219,0.029557,0.033105))<0.00015){
+           totalEmissiveRadiance+=vec3(1.6,0.83,0.28)*uWindowLight;
+         }
+       #endif`
+    );
+  };
   const buildings: THREE.Mesh[] = [];
   for (const batch of buildingChunks.values()) {
     const mesh = batch.build(buildingMaterial);
@@ -115,6 +130,7 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
 
   const lamps = generateLamps(collision);
   return {
+    windowLight,
     ground,
     buildings,
     signs,
@@ -537,7 +553,7 @@ function addWindowsAndDoor(
         const t = (k + 1) / (count + 1);
         const x = edge.ax + (edge.bx - edge.ax) * t + edge.ox * 0.075;
         const z = edge.az + (edge.bz - edge.az) * t + edge.oz * 0.075;
-        batch.box(0.62, 0.98, 0.1, x, y, z, WINDOW, edge.ry);
+        batch.box(0.62, 0.98, 0.1, x, y, z, (Math.floor(x+z)+floor)%3===0?0x293134:WINDOW, edge.ry);
         if (central) {
           batch.box(0.86, 0.07, 0.2, x + edge.ox * 0.02, y - 0.56, z + edge.oz * 0.02, TRIM, edge.ry);
           batch.box(0.88, 0.08, 0.14, x + edge.ox * 0.02, y + 0.56, z + edge.oz * 0.02, TRIM, edge.ry);

@@ -1,3 +1,18 @@
+import { createBorgoTools, downloadJson, readGhost, type SharedGhost } from '../ui/borgoTools';
+import { hearTownRumour, radioBulletin, townEvent } from '../game/townEvents';
+import { piano } from '../ui/piano';
+import { playCabinet } from '../ui/arcade';
+import { cabinets } from '../game/arcade';
+import { ticketNote } from '../game/ticket';
+import { applyDialogue, indicator } from '../game/errands';
+import { findInteraction, actionForTarget, promptFor, type Interaction } from '../game/interactions';
+import { renderPreferences } from '../ui/preferences';
+import { makeMemories } from '../world/memories';
+import { streetLife } from '../world/streetLife';
+import { challenge, challengeFor } from '../ui/challenges';
+import { alignment, clues, confidences, friendship, storyStep, weatherLabel } from '../game/stories';
+import { calendar, modes, schedule, visit, type Life } from '../game/life';
+import { festivalGoal, objectiveTarget } from '../game/objectives';
 import * as THREE from 'three';
 import { AudioEngine } from '../audio/audio';
 import { conversationFor } from '../data/dialogue';
@@ -5,31 +20,19 @@ import { QUESTS } from '../data/quests';
 import { formatClock, pick, rankName, t, type UiKey } from '../data/strings';
 import {
   SPAWN,
-  BELL_SPOT,
-  DELIVERIES,
-  DISCOVERIES,
-  FLOWERS,
+  NPCS,
   LETTERS,
+  FLOWERS,
+  DISCOVERIES,
   TILES,
   STIRONE_CENTER,
   TRAIN_PLATFORM,
   VEHICLES,
   ZONES
 } from '../data/town';
-import {
-  FESTIVAL_BRANCHES,
-  FESTIVAL_GUEST,
-  FESTIVAL_LANTERNS,
-  FESTIVAL_MUSICIANS,
-  FESTIVAL_NPC_POSITIONS,
-  FESTIVAL_POSTCARDS,
-  FESTIVAL_STAGE,
-  FESTIVAL_STARTER
-} from '../data/festival';
+import { FESTIVAL_NPC_POSITIONS, FESTIVAL_POSTCARDS } from '../data/festival';
 import type { DialogueAction, Language, NpcId, ZoneSpec } from '../data/types';
 import {
-  acceptBell,
-  acceptQuest,
   collectFlower,
   collectLetter,
   collectTile,
@@ -41,22 +44,17 @@ import {
   recordActivity,
   recordBestLap,
   recordTasting,
-  returnFlowers,
-  returnLetters,
   ringBell,
   type GameState
 } from '../game/state';
-import {
-  INTERIOR_ACTIVITIES,
-  INTERIORS,
-  type InteriorActivitySpec,
-  type InteriorSpec
-} from '../data/interiors';
+import { INTERIORS, type InteriorActivitySpec, type InteriorSpec } from '../data/interiors';
 import {
   cancelRace,
   createRaceState,
   currentCheckpoint,
   formatLapTime,
+  flightHeight,
+  raceTotal,
   RACE_START,
   startRace,
   stepRace,
@@ -80,7 +78,7 @@ import {
   welcomeGuest
 } from '../game/festival';
 import { FLIGHT, VEHICLE_CONFIG, stepVehicle, type TravelMode } from '../game/travel';
-import type { TrainPhase, TrainStatus } from '../game/train';
+import { minutesUntilTrain, railwayTime, trainStatus, trainWindow, type TrainPhase, type TrainStatus } from '../game/train';
 import { ThirdPersonCamera } from '../player/camera';
 import { resolveCircle } from '../player/collision';
 import { Input } from '../player/input';
@@ -97,14 +95,22 @@ import { loadBlenderModels } from '../world/models';
 import { createRaceVisual, type RaceVisual } from '../world/race';
 import { createTrain, type TrainActor } from '../world/train';
 import { VehicleFleet, type VehicleActor } from '../world/vehicles';
-import { buildWorld, type World, type WorldItem } from '../world/world';
+import { buildWorld, type World } from '../world/world';
 import { createInteriors, type InteriorWorld } from '../world/interiors';
 import { FRANCIGENA_STAGES } from '../data/francigena';
-import { PHOTO_SPOTS, clearPhotos, loadPhotos, photoFileName, savePhoto, type PhotoSpot } from '../data/photo';
+import {
+  PHOTO_SPOTS,
+  clearPhotos,
+  loadPhotos,
+  photoFileName,
+  savePhoto,
+  type PhotoSpot
+} from '../data/photo';
 import { BELVEDERE_SPOTS, type BelvedereSpot } from '../data/belvedere';
 import { createPostcard } from '../ui/postcard';
 
 type Mode =
+  | 'challenge'
   | 'title'
   | 'playing'
   | 'dialogue'
@@ -115,61 +121,13 @@ type Mode =
   | 'confirm'
   | 'finale'
   | 'festivalEnd'
+  | 'trainRide'
+  | 'framing'
   | 'photo'
   | 'belvedere';
 
-type InteractionKind =
-  | 'npc'
-  | 'tile'
-  | 'letter'
-  | 'flower'
-  | 'delivery'
-  | 'bell'
-  | 'vehicle'
-  | 'festival-starter'
-  | 'festival-lantern'
-  | 'festival-branch'
-  | 'festival-musician'
-  | 'festival-guest'
-  | 'festival-procession'
-  | 'enter-interior'
-  | 'exit-interior'
-  | 'interior-activity'
-  | 'race-start'
-  | 'photo-spot'
-  | 'belvedere';
-
-interface Interaction {
-  kind: InteractionKind;
-  npc?: NpcActor;
-  item?: WorldItem;
-  vehicle?: VehicleActor;
-  festivalId?: string;
-  interior?: InteriorSpec;
-  activity?: InteriorActivitySpec;
-  photoSpot?: PhotoSpot;
-  belvedere?: BelvedereSpot;
-  distance: number;
-}
-
 const ZERO_AXIS = { x: 0, z: 0 };
 const FIRST_GESTURE_EVENTS = ['pointerdown', 'keydown'] as const;
-
-function nearest<T extends { x: number; z: number }>(
-  items: T[],
-  position: { x: number; z: number }
-): { x: number; z: number } | null {
-  let best: T | null = null;
-  let bestDistance = Infinity;
-  for (const item of items) {
-    const distance = Math.hypot(item.x - position.x, item.z - position.z);
-    if (distance < bestDistance) {
-      best = item;
-      bestDistance = distance;
-    }
-  }
-  return best ? { x: best.x, z: best.z } : null;
-}
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -185,6 +143,8 @@ export class BorgoApp {
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
   private readonly world: World;
+  private readonly tableau: ReturnType<typeof makeMemories>;
+  private readonly street: ReturnType<typeof streetLife>;
   private readonly interiors: InteriorWorld;
   private readonly player: Player;
   private readonly cameraRig: ThirdPersonCamera;
@@ -201,11 +161,33 @@ export class BorgoApp {
   private readonly touch: TouchControls;
 
   private travel: TravelMode = 'walk';
+  private radioEnabled = false;
+  private pastEnabled = false;
+  private sharedGhost: SharedGhost | null = null;
+  private readonly routeMarkers = new THREE.Group();
+  private readonly eventMarker = new THREE.Mesh(
+    new THREE.TorusGeometry(0.42, 0.06, 8, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffc857 })
+  );
   private activeVehicle: VehicleActor | null = null;
   private currentInterior: InteriorSpec | null = null;
-  private interiorReturn: { x: number; z: number; rot: number; yaw: number; pitch: number } | null = null;
+  private interiorReturn: { x: number; z: number; rot: number; yaw: number; pitch: number } | null =
+    null;
   private lastTrainPhase: TrainPhase | null = null;
+  private trainRide: { fov: number; along: number; pitch: number; evening: boolean; departed: boolean; canExit: boolean } | null = null;
   private bumpCooldown = 0;
+  private readonly headlamp = new THREE.SpotLight(0xffe6af, 0, 38, 0.47, 0.52, 1.45);
+
+  private updateHeadlamp(): void {
+    const vehicle = this.activeVehicle;
+    this.headlamp.visible = vehicle?.kind === 'car' && this.dusk > 0.15;
+    if (!vehicle || !this.headlamp.visible) return;
+    const { x, z, heading } = vehicle.motion;
+    const dx = Math.sin(heading), dz = Math.cos(heading);
+    this.headlamp.position.set(x + dx * 1.9, 0.78, z + dz * 1.9);
+    this.headlamp.target.position.set(x + dx * 14, 0, z + dz * 14);
+    this.headlamp.intensity = this.dusk * 110;
+  }
   private shadowX = Number.NaN;
   private shadowZ = Number.NaN;
   private processionTime = 0;
@@ -246,6 +228,12 @@ export class BorgoApp {
     typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
   private time = 0;
+  private drawTime = 0;
+  private frames = 0;
+  private sampleTime = 0;
+  private resolution = 1;
+  private saveFailed = false;
+  private readonly diagnostics = byId('life-debug');
   private dusk = 0;
   private currentZone = '';
   private stepAccumulator = 0;
@@ -254,6 +242,7 @@ export class BorgoApp {
   private settingsBack: 'pause' | 'title' = 'pause';
   private confirmBack: 'pause' | 'title' = 'title';
   private photoCompletionPending = false;
+  private photoOriginalFov: number | null = null;
   private belvedereCamera: { yaw: number; pitch: number; distance: number; fov: number } | null = null;
   private belvedereYaw = 0;
   private belvederePitch = 0.02;
@@ -269,12 +258,12 @@ export class BorgoApp {
       antialias: !this.isMobile,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.75 : 2));
+    this.applyQuality();
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = this.state.life.quality !== 'eco';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
@@ -285,9 +274,12 @@ export class BorgoApp {
       0.1,
       2400
     );
+
     this.scene.background = new THREE.Color(0x1d1a15);
 
     this.world = buildWorld(this.scene, this.isMobile);
+    this.tableau = makeMemories(this.scene);
+    this.street = streetLife(this.scene, this.world);
     this.world.lighting.setupEnvironment(this.renderer);
     this.interiors = createInteriors(this.scene);
     this.fleet = new VehicleFleet(this.scene, this.state.vehicles, VEHICLES);
@@ -295,7 +287,7 @@ export class BorgoApp {
     this.train = createTrain(this.scene);
     this.festival = createFestival(this.scene, this.isMobile);
     this.festival.setState(this.state.festival);
-    this.raceVisual = createRaceVisual(this.scene);
+    this.raceVisual = createRaceVisual(this.scene, this.camera);
     this.player = new Player(
       this.scene,
       this.state.player.x,
@@ -314,12 +306,18 @@ export class BorgoApp {
       () => this.handleToggleTime()
     );
     this.dialogue = new DialogueUI();
-    this.journal = new JournalPanel(() => {
-      if (this.mode === 'journal') {
-        this.mode = 'playing';
-        this.hud.setVisible(true);
+    this.journal = new JournalPanel(
+      () => {
+        if (this.mode === 'journal') {
+          this.mode = 'playing';
+          this.hud.setVisible(true);
+        }
+      },
+      () => {
+        this.refreshUi();
+        this.persist();
       }
-    });
+    );
     this.mapPanel = new MapPanel(
       () => {
         if (this.mode === 'map') {
@@ -327,7 +325,7 @@ export class BorgoApp {
           this.hud.setVisible(true);
         }
       },
-      (target) => this.handleFastTravel(target)
+      target => this.handleFastTravel(target)
     );
 
     this.input = new Input(canvas, {
@@ -336,7 +334,7 @@ export class BorgoApp {
       map: () => this.handleMap(),
       journal: () => this.handleJournal(),
       pause: () => this.handlePause(),
-      zoom: (delta) => this.cameraRig.zoom(delta),
+      zoom: delta => this.cameraRig.zoom(delta),
       fly: () => this.handleFly(),
       horn: () => this.handleHorn(),
       reset: () => this.handleReset(),
@@ -351,6 +349,26 @@ export class BorgoApp {
 
     this.audio.setVolume(this.state.settings.volume);
     this.bindDom();
+    byId('btn-free-photo').onclick = () => this.openFraming();
+    byId('framing-close').onclick = () => this.closeFraming();
+    byId('framing-shoot').onclick = () => this.captureFreePhoto();
+    byId<HTMLInputElement>('framing-zoom').oninput = event => {
+      this.camera.fov = Number((event.currentTarget as HTMLInputElement).value);
+      this.camera.updateProjectionMatrix();
+    };
+    byId('framing-filter').onchange = () => this.applyPhotoFilter();
+    this.eventMarker.visible = false;
+    this.eventMarker.rotation.x = -Math.PI / 2;
+    this.headlamp.visible = false;
+    this.scene.add(this.routeMarkers, this.eventMarker, this.headlamp, this.headlamp.target);
+    byId('btn-past').onclick = () => this.togglePast();
+    byId('pause-camera').onclick = () => {
+      this.togglePerspective();
+      this.resumeFromPause();
+    };
+    byId('pause-ghosts').onclick = () => this.openGhosts();
+    byId('pause-editor').hidden = !import.meta.env.DEV;
+    byId('pause-editor').onclick = () => this.openRouteEditor();
     this.applyWorldState();
     this.applyFestivalState();
     this.syncSettings();
@@ -363,7 +381,41 @@ export class BorgoApp {
     this.titleEl.hidden = false;
 
     window.addEventListener('resize', this.onResize);
-    window.addEventListener('visibilitychange', this.onVisibility);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('pagehide', () => {
+      if (this.mode !== 'title') this.persist();
+    });
+    window.addEventListener('keydown', e => {
+      if (document.querySelector('.borgo-tools[open]')) return;
+      if (e.code === 'KeyC' && !e.repeat) {
+        if (this.mode === 'playing') this.openFraming();
+        else if (this.mode === 'framing') this.closeFraming();
+      }
+      if (e.code === 'KeyB' && !e.repeat && this.mode === 'playing') this.togglePerspective();
+      if (e.code === 'KeyV' && !e.repeat && this.mode === 'playing') this.togglePast();
+      if (e.code === 'F4' && !e.repeat && import.meta.env.DEV) {
+        e.preventDefault();
+        if (this.mode === 'playing') this.openPause();
+        this.openRouteEditor();
+      }
+      if (e.code === 'F3') {
+        e.preventDefault();
+        this.diagnostics.hidden = !this.diagnostics.hidden;
+      }
+      if (e.code === 'KeyP' && !e.repeat && this.mode === 'playing' && this.activeVehicle) {
+        e.preventDefault();
+        this.toggleRadio();
+      }
+    });
+    canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      if (this.mode === 'playing') this.openPause();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.onResize();
+      this.renderer.render(this.scene, this.camera);
+    });
     for (const event of FIRST_GESTURE_EVENTS) {
       window.addEventListener(
         event,
@@ -379,22 +431,35 @@ export class BorgoApp {
     this.renderer.render(this.scene, this.camera);
     this.onResize();
     this.fadeLoading();
-    void loadBlenderModels(
-      this.scene,
-      this.renderer.capabilities.getMaxAnisotropy(),
-      (models) => {
-        this.world.applyBlenderHeroProps(models.cloneHero);
-        this.interiors.applyBlenderHeroProps(models.cloneHero);
-        this.fleet.upgradeCarsWithBlender(models.cloneHero);
-        this.renderer.shadowMap.needsUpdate = true;
-      }
-    ).then(() => {
+    void loadBlenderModels(this.scene, this.renderer.capabilities.getMaxAnisotropy(), models => {
+      this.world.applyBlenderHeroProps(models.cloneHero);
+      this.interiors.applyBlenderHeroProps(models.cloneHero);
+      this.fleet.upgradeCarsWithBlender(models.cloneHero);
+      this.renderer.shadowMap.needsUpdate = true;
+    }).then(() => {
       this.renderer.shadowMap.needsUpdate = true;
     });
     requestAnimationFrame(this.frame);
   }
 
   private bindDom(): void {
+    byId('touch-horn').onclick = () => this.handleHorn();
+    byId('train-wait').onclick = () => this.waitForTrain();
+    byId('train-ride-exit').onclick = () => this.leaveTrain();
+    byId('life-wait').onclick = () => {
+      if (this.race.active) {
+        this.stopRace();
+      } else {
+        const l = this.state.life,
+          c = calendar(this.state.elapsed, l.offset);
+        const next = [7, 12, 17, 20, 24 + 7].find(h => h > c.hour)!;
+        l.offset += next * 60 - c.minute;
+        this.timeOverride = 'auto';
+        this.updateDay();
+        this.persist();
+      }
+      this.resumeFromPause();
+    };
     this.titleContinue.addEventListener('click', () => {
       if (!this.saveAvailable) {
         this.audio.deny();
@@ -426,8 +491,12 @@ export class BorgoApp {
     });
     byId<HTMLButtonElement>('confirm-no').addEventListener('click', () => this.cancelConfirm());
     byId<HTMLButtonElement>('finale-continue').addEventListener('click', () => this.leaveFinale());
-    byId<HTMLButtonElement>('festival-end-close').addEventListener('click', () => this.closeFestivalEnd());
-    byId<HTMLButtonElement>('photo-preview-close').addEventListener('click', () => this.closePhotoPreview());
+    byId<HTMLButtonElement>('festival-end-close').addEventListener('click', () =>
+      this.closeFestivalEnd()
+    );
+    byId<HTMLButtonElement>('photo-preview-close').addEventListener('click', () =>
+      this.closePhotoPreview()
+    );
     byId<HTMLButtonElement>('photo-done').addEventListener('click', () => this.closePhotoPreview());
     byId<HTMLButtonElement>('belvedere-close').addEventListener('click', () => this.closeBelvedere());
     byId<HTMLButtonElement>('finale-new').addEventListener('click', () => {
@@ -471,13 +540,52 @@ export class BorgoApp {
 
   private frame = (): void => {
     requestAnimationFrame(this.frame);
+    const now = performance.now();
+    const eco = this.state.life.quality === 'eco';
+    if (document.hidden || this.renderer.getContext().isContextLost()) return;
+    if (!['title', 'playing', 'dialogue', 'belvedere', 'framing', 'trainRide'].includes(this.mode)) {
+      this.clock.getDelta();
+      this.audio.setEngine(false, 0, 'car');
+      this.audio.setFlight(false, 0);
+      this.audio.setWater(0);
+      this.frames = 0;
+      this.sampleTime = now;
+      return;
+    }
+    if (eco && now - this.drawTime < 31) return;
+    this.drawTime = now;
+    this.frames++;
+    if (now - this.sampleTime >= 2000) {
+      const fps = (this.frames * 1000) / (now - this.sampleTime);
+      const { render, memory } = this.renderer.info;
+      if (!this.diagnostics.hidden)
+        this.diagnostics.textContent = `${Math.round(fps)} FPS · ${render.calls} draw · ${render.triangles} △ · ${memory.geometries} geo · ${memory.textures} tex · DPR ${this.renderer.getPixelRatio().toFixed(2)}`;
+      if (this.sampleTime > 0 && this.mode === 'playing') {
+        const scale = THREE.MathUtils.clamp(
+          this.resolution + (fps < (eco ? 22 : 34) ? -0.1 : fps > (eco ? 28 : 55) ? 0.05 : 0),
+          0.65,
+          1
+        );
+        if (scale !== this.resolution) {
+          this.resolution = scale;
+          this.applyQuality();
+        }
+      }
+      this.sampleTime = now;
+      this.frames = 0;
+    }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.time += dt;
     this.audio.update(dt);
     this.bumpCooldown = Math.max(0, this.bumpCooldown - dt);
-    const train = this.train.update(dt, this.time, this.lang);
+    if (this.mode === 'trainRide') this.state.elapsed += dt;
+    const train = this.train.update(
+      dt,
+      this.mode === 'title' ? this.time : railwayTime(this.state.elapsed, this.state.life.offset),
+      this.lang,
+      this.mode === 'trainRide'
+    );
     this.festival.update(dt, this.time);
-    this.raceVisual.update(this.time, this.race);
 
     if (this.mode === 'title') {
       this.input.consumeLook();
@@ -488,7 +596,8 @@ export class BorgoApp {
       this.updateDusk(dt);
     } else if (this.mode === 'playing') {
       const look = this.input.consumeLook();
-      this.cameraRig.look(look.x, look.y);
+      if (this.eyeLevel()) this.cameraRig.lookFromEyes(look.x, look.y);
+      else this.cameraRig.look(look.x, look.y);
       if (!this.currentInterior) this.syncDynamicColliders();
 
       if (this.boostTimer > 0) {
@@ -517,13 +626,15 @@ export class BorgoApp {
           this.collisionWorld,
           this.boostTimer > 0 ? 1.28 : 1
         );
-        this.cameraRig.update(dt, this.player.position);
+        if (this.eyeLevel()) this.cameraRig.eyeView(this.player.position);
+        else this.cameraRig.update(dt, this.player.position);
       }
 
       if (this.state.festival.phase === 'procession') this.updateProcession(dt);
       this.world.update(dt, this.time, this.player.position);
       if (this.currentInterior) this.interiors.update(this.time);
       this.state.elapsed += dt;
+      this.updateDay();
       this.updatePlayerVisibility();
       this.updateInteraction();
       this.checkDiscoveries();
@@ -537,6 +648,7 @@ export class BorgoApp {
       if (!this.currentInterior) {
         this.updateTravelHud();
         this.updateStation(train);
+        this.attendTownEvent();
       }
       this.autoSaveTimer += dt;
       if (this.autoSaveTimer >= 18) {
@@ -546,16 +658,14 @@ export class BorgoApp {
       const waypoint = this.currentWaypoint();
       const waypointBearing =
         waypoint && !this.currentInterior
-          ? Math.atan2(
-              waypoint.x - this.player.position.x,
-              -(waypoint.z - this.player.position.z)
-            )
+          ? Math.atan2(waypoint.x - this.player.position.x, -(waypoint.z - this.player.position.z))
           : null;
       const waypointDist =
         waypoint && !this.currentInterior
           ? Math.hypot(waypoint.x - this.player.position.x, waypoint.z - this.player.position.z)
           : null;
       this.hud.setObjectiveDistance(waypointDist);
+      if (!this.currentInterior && waypoint) this.world.setWaypoint(waypoint.x, waypoint.z, true);
       this.hud.updateCompass(this.cameraRig.heading, waypointBearing);
       if (!this.currentInterior) {
         this.hud.drawMinimap(this.state, this.player.position, this.cameraRig.heading, waypoint);
@@ -570,7 +680,23 @@ export class BorgoApp {
       this.updatePlayerVisibility();
       this.updateDusk(dt);
       this.hud.updateCompass(this.cameraRig.heading);
-      this.hud.drawMinimap(this.state, this.player.position, this.cameraRig.heading, this.currentWaypoint());
+      this.hud.drawMinimap(
+        this.state,
+        this.player.position,
+        this.cameraRig.heading,
+        this.currentWaypoint()
+      );
+    } else if (this.mode === 'trainRide') {
+      this.updateTrainRide(train, dt);
+    } else if (this.mode === 'framing') {
+      const look = this.input.consumeLook();
+      if (this.eyeLevel()) {
+        this.cameraRig.lookFromEyes(look.x, look.y);
+        this.cameraRig.eyeView(this.player.position);
+      } else {
+        this.cameraRig.look(look.x, look.y);
+        this.cameraRig.update(dt, this.player.position);
+      }
     } else if (this.mode === 'belvedere') {
       const look = this.input.consumeLook();
       this.belvedereYaw -= look.x * 0.0042;
@@ -584,7 +710,12 @@ export class BorgoApp {
       this.world.update(dt, this.time, this.player.position);
       this.updateDusk(dt);
       this.hud.updateCompass(this.cameraRig.heading);
-      this.hud.drawMinimap(this.state, this.player.position, this.cameraRig.heading, this.currentWaypoint());
+      this.hud.drawMinimap(
+        this.state,
+        this.player.position,
+        this.cameraRig.heading,
+        this.currentWaypoint()
+      );
     }
 
     if (this.mode === 'playing') {
@@ -592,6 +723,7 @@ export class BorgoApp {
         this.player.position.x - STIRONE_CENTER.x,
         this.player.position.z - STIRONE_CENTER.z
       );
+      if (distance < 60 && this.travel === 'walk') this.collectSound('water');
       this.audio.setWater(Math.max(0, 1 - distance / 150));
     } else {
       this.audio.setWater(0);
@@ -604,7 +736,29 @@ export class BorgoApp {
       this.hud.setTrain(null);
     }
 
+    const ghostPath = this.sharedGhost?.mode === this.race.category
+      ? this.sharedGhost.path
+      : this.state.life.races[this.race.category]?.path;
+    this.raceVisual.update(this.time, this.race, ghostPath);
+    this.updatePast();
+    this.updateEventMarker();
+    this.updateHeadlamp();
+    this.street.update(
+      this.state,
+      this.mode === 'trainRide' ? this.camera.position : this.player.position,
+      this.time,
+      dt,
+      !this.currentInterior && this.mode !== 'title',
+      this.travel === 'walk' && this.mode !== 'trainRide' && !this.race.active,
+      this.mode === 'playing'
+    );
     if (this.mode !== 'title') this.refreshShadow();
+    const far = this.scene.fog instanceof THREE.Fog ? this.scene.fog.far + 100 : 1000;
+    if (this.camera.far !== far) {
+      this.camera.far = far;
+      this.camera.updateProjectionMatrix();
+      this.world.sky.mesh.scale.setScalar((far - 10) / 900);
+    }
     this.world.sky.mesh.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   };
@@ -624,6 +778,11 @@ export class BorgoApp {
       this.world.colliders
     );
     vehicle.syncVisual(dt);
+    if (vehicle.kind === 'bike') {
+      const speed = Math.min(1, Math.abs(vehicle.motion.speed) / 7);
+      const lean = this.state.settings.reducedMotion ? 0 : -this.input.moveX * speed * 0.22;
+      vehicle.group.rotation.z = THREE.MathUtils.damp(vehicle.group.rotation.z, lean, 8, dt);
+    }
     this.player.position.set(vehicle.motion.x, 0, vehicle.motion.z);
     this.player.facing = vehicle.motion.heading;
     this.player.group.position.set(vehicle.motion.x, 0, vehicle.motion.z);
@@ -680,12 +839,13 @@ export class BorgoApp {
 
   private beginFestivalEvent(): void {
     if (!startFestival(this.state.festival)) return;
+    this.state.life.tracked = 'festival';
     addPostcard(this.state.postcards, 'postcard-piazza');
     this.applyFestivalState();
     this.renderer.shadowMap.needsUpdate = true;
     this.audio.festivalStart();
     this.hud.toast(t('festivalStarted', this.lang));
-    const card = FESTIVAL_POSTCARDS.find((item) => item.id === 'postcard-piazza');
+    const card = FESTIVAL_POSTCARDS.find(item => item.id === 'postcard-piazza');
     if (card) {
       window.setTimeout(() => {
         if (this.mode === 'playing') {
@@ -770,6 +930,140 @@ export class BorgoApp {
     this.audio.ui();
   }
 
+  private togglePast(): void {
+    if (this.mode !== 'playing' || this.currentInterior || this.travel !== 'walk') return;
+    this.pastEnabled = !this.pastEnabled;
+    byId('btn-past').setAttribute('aria-pressed', String(this.pastEnabled));
+    if (this.pastEnabled) this.hud.toast(this.lang === 'it'
+      ? 'Specchio attivo presso Duomo, Teatro e Piazza Garibaldi.'
+      : 'Mirror active near the cathedral, theatre and Garibaldi Square.');
+  }
+
+  private updatePast(): void {
+    const { x, z } = this.player.position;
+    const spot = this.pastEnabled && (this.mode === 'playing' || this.mode === 'framing') && !this.currentInterior &&
+      this.travel === 'walk'
+      ? PHOTO_SPOTS.find(p => Math.hypot(p.x - x, p.z - z) < 32)
+      : undefined;
+    const memory = spot ? alignment(spot, 0)?.key : undefined;
+    this.tableau(memory);
+    this.renderer.domElement.classList.toggle('borgo-past', !!memory);
+    if (this.mode === 'framing') this.applyPhotoFilter();
+  }
+
+  private openGhosts(): void {
+    if (this.mode !== 'paused' || document.querySelector('.borgo-tools[open]')) return;
+    const it = this.lang === 'it';
+    const panel = createBorgoTools(this.lang, it ? 'Fantasmi delle gare' : 'Race ghosts');
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    const refresh = () => {
+      status.textContent = this.sharedGhost
+        ? (it ? 'Fantasma ospite attivo' : 'Guest ghost active') + ' · ' + this.sharedGhost.mode
+        : (it ? 'Importa un fantasma o esporta un record.' : 'Import a ghost or export a best lap.');
+    };
+    refresh();
+    panel.modal.append(status);
+    for (const mode of modes) {
+      const record = this.state.life.races[mode];
+      if (!record || record.path.length < 2) continue;
+      panel.button((it ? 'Esporta ' : 'Export ') + mode, () =>
+        downloadJson({ version: 1, mode, path: record.path }, 'borgo-ghost-' + mode + '.json'));
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.setAttribute('aria-label', it ? 'Importa fantasma da file' : 'Import ghost from file');
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const selection = file;
+      try {
+        if (file.size > 200_000) throw Error('size');
+        const ghost = readGhost(await file.text());
+        if (!panel.modal.open || input.files?.[0] !== selection) return;
+        this.sharedGhost = ghost;
+        refresh();
+      } catch {
+        status.textContent = it ? 'Percorso non valido.' : 'Invalid route.';
+      }
+      if (input.files?.[0] === selection) input.value = '';
+    };
+    panel.modal.append(input);
+    panel.button(it ? 'Usa il mio fantasma' : 'Use my own ghost', () => {
+      input.value = '';
+      this.sharedGhost = null;
+      refresh();
+    });
+    panel.show();
+  }
+
+  private openRouteEditor(): void {
+    if (!import.meta.env.DEV || this.mode !== 'paused' || this.currentInterior ||
+        this.travel !== 'walk' || document.querySelector('.borgo-tools[open]')) return;
+    const it = this.lang === 'it';
+    const panel = createBorgoTools(this.lang, it ? 'Editor di percorsi' : 'Route editor');
+    const status = document.createElement('p');
+    const point = this.player.position.clone();
+    const refresh = () => {
+      status.textContent = (it ? 'Punti del percorso' : 'Route points') + ' · ' + this.routeMarkers.children.length;
+    };
+    panel.modal.append(status);
+    refresh();
+    panel.button(it ? 'Segna la posizione attuale' : 'Mark current position', () => {
+      if (!this.world.colliders.isFree(point.x, point.z, 0.34)) return;
+      const last = this.routeMarkers.children.at(-1);
+      if (last && last.position.distanceToSquared(point) < 1) return;
+      const marker = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.15, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffc857 }));
+      marker.position.set(point.x, 0.58, point.z);
+      this.routeMarkers.add(marker);
+      refresh();
+    });
+    panel.button(it ? 'Rimuovi ultimo punto' : 'Remove last point', () => {
+      const marker = this.routeMarkers.children.at(-1) as THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial> | undefined;
+      if (!marker) return;
+      marker.removeFromParent();
+      marker.geometry.dispose();
+      marker.material.dispose();
+      refresh();
+    });
+    panel.button(it ? 'Esporta percorso' : 'Export route', () => {
+      const points = this.routeMarkers.children.map(({ position: { x, z } }) => ({ x, z }));
+      downloadJson({ version: 1, points }, 'borgo-route.json');
+    });
+    panel.show();
+  }
+
+  private toggleRadio(): void {
+    this.radioEnabled = !this.radioEnabled;
+    this.audio.setRadio(this.radioEnabled);
+    const message = this.radioEnabled
+      ? radioBulletin(this.state)
+      : this.lang === 'it' ? 'Spenta' : 'Off';
+    this.hud.toast('Radio Borgo FM · ' + message);
+  }
+
+  private updateEventMarker(): void {
+    const { event, seen, phase } = townEvent(this.state);
+    this.eventMarker.visible = this.mode === 'playing' && !this.currentInterior &&
+      this.travel === 'walk' && !this.race.active && !seen && phase === 'live' &&
+      this.state.festival.phase !== 'procession';
+    if (this.eventMarker.visible) this.eventMarker.position.set(event.x, 0.24, event.z);
+  }
+
+  private attendTownEvent(): void {
+    if (this.travel !== 'walk' || this.race.active || this.state.festival.phase === 'procession') return;
+    const { event, seen, phase, day } = townEvent(this.state);
+    if (seen || phase !== 'live') return;
+    const { x, z } = this.player.position;
+    if (Math.hypot(event.x - x, event.z - z) > 5) return;
+    this.state.life.eventDay = day;
+    this.audio.townMotif(event.notes);
+    this.hud.toast(event.name[this.lang] + ' · ' + event.scene[this.lang]);
+    this.persist();
+  }
+
   private updateTravelHud(): void {
     if (this.travel === 'fly') {
       const altitude = Math.round(this.player.position.y);
@@ -789,17 +1083,130 @@ export class BorgoApp {
       return;
     }
     this.hud.setTravel(null);
+    this.radioEnabled = false;
+    this.audio.setRadio(false);
     this.audio.setEngine(false, 0, 'car');
     this.audio.setFlight(false, 0);
   }
 
+  private nearTrainDoor(): boolean {
+    const { x, z } = this.player.position;
+    return !this.currentInterior && this.travel === 'walk' && !this.race.active &&
+      this.state.festival.phase !== 'procession' &&
+      Math.hypot(x - TRAIN_PLATFORM.x, z - TRAIN_PLATFORM.z) <= 16;
+  }
+
+  private stationStatus(): TrainStatus {
+    return trainStatus(railwayTime(this.state.elapsed, this.state.life.offset));
+  }
+
+  private waitForTrain(): void {
+    if (this.mode !== 'playing' || !this.nearTrainDoor()) return;
+    const life = this.state.life;
+    const clock = calendar(this.state.elapsed, life.offset);
+    life.offset += minutesUntilTrain(clock.minute);
+    this.timeOverride = 'auto';
+    this.lastTrainPhase = null;
+    this.updateDay();
+    this.updateStation(this.stationStatus());
+    this.updateInteraction();
+    this.persist();
+  }
+
+  private boardTrain(): void {
+    if (!this.nearTrainDoor() || this.stationStatus().phase !== 'dwell') return;
+    const clock = calendar(this.state.elapsed, this.state.life.offset);
+    const evening = clock.minute >= 1122 && clock.minute < 1144;
+    this.trainRide = { fov: this.camera.fov, along: 3.3, pitch: -0.5, evening, departed: false, canExit: true };
+    this.mode = 'trainRide';
+    this.camera.fov = 52;
+    this.camera.updateProjectionMatrix();
+    this.player.velocity.set(0, 0, 0);
+    this.player.group.visible = false;
+    this.player.shadow.visible = false;
+    this.hud.setVisible(false);
+    this.world.setWaypoint(0, 0, false);
+    this.input.consumeLook();
+    byId('train-ride').hidden = false;
+    this.updateTrainRide(this.stationStatus(), 0);
+    this.persist();
+    this.audio.ui();
+  }
+
+  private updateTrainRide(status: TrainStatus, dt: number): void {
+    const ride = this.trainRide;
+    if (!ride) return;
+    const look = this.input.consumeLook();
+    ride.along = THREE.MathUtils.clamp(ride.along + look.x * 0.035, -7, 7);
+    ride.pitch = THREE.MathUtils.clamp(ride.pitch + look.y * 0.025, -3, 3);
+    const view = trainWindow(status.distance, ride.along);
+    this.camera.position.set(view.x, 1.96, view.z);
+    this.camera.lookAt(view.x + view.lookX, 1.96 + ride.pitch, view.z + view.lookZ);
+    this.updateDusk(dt);
+    this.world.update(dt, this.time, this.camera.position);
+    if (!ride.departed && status.phase !== 'dwell') {
+      ride.departed = true;
+      this.audio.trainWhistle();
+    }
+    if (ride.evening && status.phase === 'away' && this.state.life.ticket === 'photo') {
+      this.state.life.ticket = 'ticket';
+      this.audio.townMotif([3, 2, 0, 1]);
+      this.persist();
+    }
+    byId('train-ride-memory').hidden = !(ride.evening && status.phase === 'away' && this.state.life.ticket === 'ticket');
+    ride.canExit = status.phase === 'dwell';
+    byId<HTMLButtonElement>('train-ride-exit').disabled = !ride.canExit;
+    const message = ride.canExit
+      ? ride.departed
+        ? this.lang === 'it' ? 'Rientro a Fidenza' : 'Back at Fidenza'
+        : this.train.statusLine(status, this.lang)
+      : status.phase === 'arriving'
+        ? this.lang === 'it' ? 'In arrivo a Fidenza' : 'Approaching Fidenza'
+        : this.lang === 'it' ? 'Viaggio panoramico' : 'Panoramic ride';
+    const label = byId('train-ride-status');
+    if (label.textContent !== message) label.textContent = message;
+    if (ride.departed && ride.canExit && status.progress >= 0.32) this.leaveTrain();
+  }
+
+  private leaveTrain(): void {
+    const ride = this.trainRide;
+    if (this.mode !== 'trainRide' || !ride?.canExit) return;
+    this.trainRide = null;
+    this.mode = 'playing';
+    this.camera.fov = ride.fov;
+    this.camera.updateProjectionMatrix();
+    this.cameraRig.snapTo(this.player.position);
+    this.input.consumeLook();
+    byId('train-ride').hidden = true;
+    byId('train-ride-memory').hidden = true;
+    this.hud.setVisible(true);
+    this.updatePlayerVisibility();
+    this.updateWaypoint();
+    this.updateDay();
+    this.updateStation(this.stationStatus());
+    this.updateInteraction();
+    this.persist();
+  }
+
   private updateStation(status: TrainStatus): void {
+    byId('train-wait').hidden = !this.nearTrainDoor();
     const distance = Math.hypot(
       TRAIN_PLATFORM.x - this.player.position.x,
       TRAIN_PLATFORM.z - this.player.position.z
     );
-    this.hud.setTrain(distance <= TRAIN_PLATFORM.radius ? this.train.statusLine(status, this.lang) : null);
+    this.hud.setTrain(
+      distance <= TRAIN_PLATFORM.radius ? this.train.statusLine(status, this.lang) : null
+    );
 
+    const arriving = this.lastTrainPhase !== status.phase && status.phase === 'dwell';
+    if (this.travel === 'walk' && !this.race.active && this.state.festival.phase !== 'procession') {
+      const message = storyStep(this.state, this.player.position, arriving);
+      if (message) {
+        this.hud.toast(message);
+        this.audio.pickup();
+        this.persist();
+      }
+    }
     if (this.lastTrainPhase !== status.phase) {
       const previous = this.lastTrainPhase;
       this.lastTrainPhase = status.phase;
@@ -808,6 +1215,7 @@ export class BorgoApp {
         distance < 130 &&
         (status.phase === 'arriving' || status.phase === 'departing')
       ) {
+        this.collectSound('rail');
         this.audio.trainWhistle();
       }
     }
@@ -829,6 +1237,14 @@ export class BorgoApp {
       return;
     }
     if (this.travel !== 'walk') return;
+    if (!this.state.life.free && !this.state.life.memories.length) {
+      this.hud.toast(
+        this.lang === 'it'
+          ? 'Per volare scatta una foto allineata al Duomo, al Teatro o in Piazza Garibaldi.'
+          : 'To fly, align a shot at the cathedral, theatre or Garibaldi Square.'
+      );
+      return;
+    }
     this.startFlight();
   }
 
@@ -848,7 +1264,13 @@ export class BorgoApp {
 
   private tryLand(): void {
     if (this.travel !== 'fly') return;
-    if (!this.world.colliders.isFree(this.player.position.x, this.player.position.z, this.player.radius + 0.06)) {
+    if (
+      !this.world.colliders.isFree(
+        this.player.position.x,
+        this.player.position.z,
+        this.player.radius + 0.06
+      )
+    ) {
       this.audio.deny();
       this.hud.toast(t('toastLandBlocked', this.lang));
       return;
@@ -860,6 +1282,7 @@ export class BorgoApp {
     this.onResize();
     this.cameraRig.snapTo(this.player.position);
     this.touch.setTravel('walk');
+    byId('touch-horn').hidden = true;
     this.touch.setActionLabel('OK');
     this.hud.toast(t('toastLand', this.lang));
     this.audio.setFlight(false, 0);
@@ -869,13 +1292,18 @@ export class BorgoApp {
 
   private handleHorn(): void {
     if (this.mode !== 'playing' || !this.activeVehicle) return;
+    this.street.alertPedestrians(this.time, this.player.position);
     if (this.activeVehicle.kind === 'car') this.audio.horn();
-    else this.audio.bikeBell();
+    else {
+      this.audio.bikeBell();
+      this.collectSound('bike');
+    }
   }
 
   private handleReset(): void {
     if (this.mode !== 'playing' || !this.activeVehicle) return;
     const vehicle = this.activeVehicle;
+    if (this.race.active) this.stopRace();
     vehicle.setPose(vehicle.spec.x, vehicle.spec.z, vehicle.spec.heading);
     vehicle.syncVisual(0);
     this.player.position.set(vehicle.motion.x, 0, vehicle.motion.z);
@@ -904,6 +1332,7 @@ export class BorgoApp {
     this.cameraRig.snapTo(this.player.position);
     this.input.setRun(false);
     this.touch.setTravel(vehicle.kind);
+    byId('touch-horn').hidden = !this.input.isTouch;
     this.touch.setActionLabel(t('actionExit', this.lang));
     this.hud.setPrompt(null);
     this.audio.ui();
@@ -931,6 +1360,7 @@ export class BorgoApp {
     this.onResize();
     this.cameraRig.snapTo(this.player.position);
     this.touch.setTravel('walk');
+    byId('touch-horn').hidden = true;
     this.touch.setActionLabel('OK');
     this.audio.ui();
     this.persist();
@@ -958,6 +1388,9 @@ export class BorgoApp {
   }
 
   private resetTravel(): void {
+    this.street.companion.reset();
+    this.radioEnabled = false;
+    this.audio.setRadio(false);
     if (this.activeVehicle) {
       this.activeVehicle.motion.speed = 0;
       this.activeVehicle.setRiderVisible(false);
@@ -968,6 +1401,7 @@ export class BorgoApp {
     this.player.setFlying(false);
     this.cameraRig.setFlight(false);
     this.touch.setTravel('walk');
+    byId('touch-horn').hidden = true;
     this.touch.setActionLabel('OK');
     this.hud.setTravel(null);
     this.hud.setTrain(null);
@@ -988,9 +1422,11 @@ export class BorgoApp {
         }
         this.festival.setState(this.state.festival);
         this.audio.pickup();
-        this.hud.toast(`${t('festivalLanternToast', this.lang)} · ${this.state.festival.lanterns.length}/5`);
+        this.hud.toast(
+          `${t('festivalLanternToast', this.lang)} · ${this.state.festival.lanterns.length}/5`
+        );
         if (lanternsDone(this.state.festival)) {
-          const card = FESTIVAL_POSTCARDS.find((item) => item.id === 'postcard-lanterns');
+          const card = FESTIVAL_POSTCARDS.find(item => item.id === 'postcard-lanterns');
           addPostcard(this.state.postcards, 'postcard-lanterns');
           this.audio.questComplete();
           this.hud.toast(t('festivalLanternsDone', this.lang));
@@ -1013,7 +1449,9 @@ export class BorgoApp {
           return;
         }
         this.audio.pickup();
-        this.hud.toast(`${t('festivalBranchToast', this.lang)} · ${this.state.festival.branches.length}/3`);
+        this.hud.toast(
+          `${t('festivalBranchToast', this.lang)} · ${this.state.festival.branches.length}/3`
+        );
         if (this.state.festival.branches.length >= 3 && finishGarland(this.state.festival)) {
           this.audio.questComplete();
           this.hud.toast(t('festivalGarlandDone', this.lang));
@@ -1031,7 +1469,9 @@ export class BorgoApp {
         }
         this.festival.setState(this.state.festival);
         this.audio.ui();
-        this.hud.toast(`${t('festivalMusicianToast', this.lang)} · ${this.state.festival.musicians.length}/3`);
+        this.hud.toast(
+          `${t('festivalMusicianToast', this.lang)} · ${this.state.festival.musicians.length}/3`
+        );
         if (musiciansDone(this.state.festival)) {
           this.audio.questComplete();
           this.hud.toast(t('festivalMusiciansDone', this.lang));
@@ -1047,6 +1487,7 @@ export class BorgoApp {
           return;
         }
         this.festival.setState(this.state.festival);
+        this.collectSound('rail');
         this.audio.trainWhistle();
         this.hud.toast(t('festivalGuestToast', this.lang));
         this.persist();
@@ -1119,41 +1560,130 @@ export class BorgoApp {
     this.audio.ui();
   }
 
+  private openFraming(): void {
+    if (this.mode !== 'playing' || this.currentInterior || this.race.active ||
+        this.state.festival.phase === 'procession' || this.travel !== 'walk') return;
+    this.mode = 'framing';
+    this.photoOriginalFov = this.camera.fov;
+    const zoom = byId<HTMLInputElement>('framing-zoom');
+    zoom.value = String(this.camera.fov);
+    this.hud.setVisible(false);
+    this.input.consumeLook();
+    byId('framing').hidden = false;
+    byId('framing-error').hidden = true;
+    byId('framing-guide').hidden = false;
+    this.applyPhotoFilter();
+  }
+
+  private photoFilter(): string {
+    return byId<HTMLSelectElement>('framing-filter').value === 'mono' ? 'grayscale(1)'
+      : this.renderer.domElement.classList.contains('borgo-past') ? 'sepia(0.64) saturate(0.78)' : '';
+  }
+
+  private applyPhotoFilter(): void {
+    this.renderer.domElement.style.filter = this.photoFilter();
+  }
+
+  private closeFraming(): void {
+    if (this.mode !== 'framing' || this.photoOriginalFov === null) return;
+    this.camera.fov = this.photoOriginalFov;
+    this.camera.updateProjectionMatrix();
+    this.photoOriginalFov = null;
+    this.renderer.domElement.style.removeProperty('filter');
+    byId('framing').hidden = true;
+    byId('framing-guide').hidden = true;
+    this.mode = 'playing';
+    this.hud.setVisible(true);
+    this.input.consumeLook();
+    this.updateInteraction();
+    byId('btn-free-photo').focus();
+  }
+
+  private captureFreePhoto(): void {
+    if (this.mode !== 'framing') return;
+    const title = this.lang === 'it' ? 'Cartolina da Fidenza' : 'Postcard from Fidenza';
+    const playerVisible = this.player.group.visible;
+    const shadowVisible = this.player.shadow.visible;
+    try {
+      this.player.group.visible = false;
+      this.player.shadow.visible = false;
+      byId('framing-error').hidden = true;
+      this.updatePast();
+      this.renderer.render(this.scene, this.camera);
+      const image = createPostcard(this.renderer.domElement, title, this.lang, Date.now(), false, this.photoFilter());
+      byId('framing').hidden = true;
+      byId('framing-guide').hidden = true;
+      this.renderer.domElement.style.removeProperty('filter');
+      this.showPhotoPreview(title, image, 'borgo-cartolina.jpg',
+        this.lang === 'it' ? 'Scarica la cartolina o torna all’inquadratura.' : 'Download or return to framing.');
+      this.audio.shutter();
+    } catch {
+      const error = byId('framing-error');
+      error.textContent = t('photoSaveFailed', this.lang);
+      error.hidden = false;
+    } finally {
+      this.player.group.visible = playerVisible;
+      this.player.shadow.visible = shadowVisible;
+    }
+  }
+
   private capturePhoto(spot: PhotoSpot): void {
     if (this.mode !== 'playing' || this.currentInterior) return;
     const playerVisible = this.player.group.visible;
     const shadowVisible = this.player.shadow.visible;
-    this.player.group.visible = false;
-    this.player.shadow.visible = false;
-    this.renderer.render(this.scene, this.camera);
-    const image = createPostcard(
-      this.renderer.domElement,
-      pick(spot.name, this.lang),
-      this.lang
-    );
-    this.player.group.visible = playerVisible;
-    this.player.shadow.visible = shadowVisible;
-    this.renderer.render(this.scene, this.camera);
-
+    const frame = alignment(spot, this.cameraRig.heading);
+    let image: string;
+    try {
+      this.tableau(frame?.aligned ? frame.key : undefined);
+      this.player.group.visible = false;
+      this.player.shadow.visible = false;
+      this.renderer.render(this.scene, this.camera);
+      image = createPostcard(
+        this.renderer.domElement,
+        pick(spot.name, this.lang),
+        this.lang,
+        Date.now(),
+        frame?.aligned
+      );
+    } catch {
+      this.hud.toast(t('photoSaveFailed', this.lang));
+      return;
+    } finally {
+      this.tableau();
+      this.player.group.visible = playerVisible;
+      this.player.shadow.visible = shadowVisible;
+      this.renderer.render(this.scene, this.camera);
+    }
+    const alreadyComplete = loadPhotos().length === PHOTO_SPOTS.length;
     const saved = savePhoto({ spotId: spot.id, image, takenAt: Date.now() });
     this.photoCompletionPending =
-      saved && loadPhotos().length === PHOTO_SPOTS.length;
-    this.showPhotoPreview(spot, image, saved);
+      saved && !alreadyComplete && loadPhotos().length === PHOTO_SPOTS.length;
+    this.showPhotoPreview(pick(spot.name, this.lang), image, photoFileName(spot),
+      saved ? t('photoPreviewNote', this.lang) : t('photoSaveFailed', this.lang));
+    this.photoPreviewImage.classList.toggle('memory-print', !!frame?.aligned);
+    if (frame?.aligned) {
+      if (!this.state.life.memories.includes(frame.key)) {
+        this.state.life.memories.push(frame.key);
+        this.persist();
+      }
+      this.photoPreviewNote.textContent +=
+        ' · ' + (this.lang === 'it' ? 'Memoria ritrovata nel diario' : 'Memory unlocked in the journal');
+    }
     this.audio.shutter();
     this.refreshUi();
   }
 
-  private showPhotoPreview(spot: PhotoSpot, image: string, saved: boolean): void {
+  private showPhotoPreview(title: string, image: string, filename: string, note: string): void {
     this.mode = 'photo';
-    this.photoPreviewTitle.textContent = pick(spot.name, this.lang);
+    this.photoPreviewTitle.textContent = title;
+    this.photoPreviewImage.classList.remove('memory-print');
     this.photoPreviewImage.src = image;
-    this.photoPreviewImage.alt = pick(spot.name, this.lang);
-    this.photoPreviewNote.textContent = saved
-      ? t('photoPreviewNote', this.lang)
-      : t('photoSaveFailed', this.lang);
+    this.photoPreviewImage.alt = title;
+    this.photoPreviewNote.textContent = note;
     this.photoDownload.href = image;
-    this.photoDownload.download = photoFileName(spot);
+    this.photoDownload.download = filename;
     this.photoPreview.hidden = false;
+    byId('photo-preview-close').focus();
     this.hud.setPrompt(null);
     this.hud.setVisible(false);
     this.input.consumeLook();
@@ -1164,6 +1694,14 @@ export class BorgoApp {
   private closePhotoPreview(): void {
     if (this.mode !== 'photo') return;
     this.photoPreview.hidden = true;
+    if (this.photoOriginalFov !== null) {
+      this.mode = 'framing';
+      byId('framing').hidden = false;
+      byId('framing-guide').hidden = false;
+      this.applyPhotoFilter();
+      byId('framing-shoot').focus();
+      return;
+    }
     this.mode = 'playing';
     this.hud.setVisible(true);
     this.input.consumeLook();
@@ -1171,16 +1709,21 @@ export class BorgoApp {
     this.audio.ui();
     if (this.photoCompletionPending) {
       this.photoCompletionPending = false;
-      window.setTimeout(
-        () => this.hud.toast(t('photoCompleteToast', this.lang)),
-        350
-      );
+      window.setTimeout(() => this.hud.toast(t('photoCompleteToast', this.lang)), 350);
     }
   }
 
-  private handleInteract(): void {
+  private async handleInteract() {
+    if (this.mode === 'trainRide') {
+      this.leaveTrain();
+      return;
+    }
     if (this.mode === 'dialogue') {
       this.dialogue.advance();
+      return;
+    }
+    if (this.mode === 'framing') {
+      this.captureFreePhoto();
       return;
     }
     if (this.mode === 'photo') {
@@ -1192,6 +1735,10 @@ export class BorgoApp {
       return;
     }
     if (this.mode !== 'playing') return;
+    if (this.canStartMounted()) {
+      this.beginRace();
+      return;
+    }
     if (this.travel === 'fly') {
       this.tryLand();
       return;
@@ -1201,8 +1748,20 @@ export class BorgoApp {
       return;
     }
 
+    if (this.nearTrainDoor() && this.stationStatus().phase === 'dwell') {
+      this.boardTrain();
+      return;
+    }
     const target = this.findInteraction();
     if (!target) return;
+    if (target.kind === 'cat') {
+      this.street.companion.pet(this.player.position);
+      this.state.life.metCat = true;
+      this.audio.townMotif([1, 3, 2]);
+      this.hud.toast(this.lang === 'it' ? 'Rame fa le fusa e ti segue per un po’.' : 'Copper purrs and follows you for a while.');
+      this.persist();
+      return;
+    }
     if (target.kind === 'enter-interior' && target.interior) {
       this.enterInterior(target.interior);
       return;
@@ -1243,6 +1802,17 @@ export class BorgoApp {
     const item = target.item;
     if (!item) return;
 
+    const puzzle =
+      target.kind === 'bell'
+        ? 'bell'
+        : target.kind === 'letter'
+          ? item.id
+          : target.kind === 'flower' && this.state.flowers.length === 4
+            ? 'flowers'
+            : target.kind === 'delivery' && item.quest !== 'bread'
+              ? item.quest
+              : null;
+    if (puzzle && !(await this.playChallenge(puzzle))) return;
     switch (target.kind) {
       case 'tile': {
         if (!collectTile(this.state, item.id)) {
@@ -1265,7 +1835,9 @@ export class BorgoApp {
         }
         item.group!.visible = false;
         this.audio.pickup();
-        this.hud.toast(`${t('toastLetter', this.lang)} · ${this.state.letters.length}/${LETTERS.length}`);
+        this.hud.toast(
+          `${t('toastLetter', this.lang)} · ${this.state.letters.length}/${LETTERS.length}`
+        );
         if (this.state.quests.letters === 'objective') {
           window.setTimeout(() => this.hud.toast(t('toastObjective', this.lang)), 420);
         }
@@ -1279,7 +1851,9 @@ export class BorgoApp {
         }
         item.group!.visible = false;
         this.audio.pickup();
-        this.hud.toast(`${t('toastFlower', this.lang)} · ${this.state.flowers.length}/${FLOWERS.length}`);
+        this.hud.toast(
+          `${t('toastFlower', this.lang)} · ${this.state.flowers.length}/${FLOWERS.length}`
+        );
         if (this.state.quests.flowers === 'objective') {
           window.setTimeout(() => this.hud.toast(t('toastObjective', this.lang)), 420);
         }
@@ -1302,7 +1876,19 @@ export class BorgoApp {
               : quest === 'book'
                 ? 'toastBook'
                 : 'toastCoffee';
-        this.hud.toast(t(toast, this.lang));
+        if (quest === 'bread') {
+          const l = this.state.life;
+          l.warm = l.breadAt !== null && this.state.elapsed - l.breadAt <= 150;
+          this.hud.toast(
+            l.warm
+              ? this.lang === 'it'
+                ? 'Ancora caldo! Ada · +1 ★'
+                : 'Still warm! Ada · +1 ★'
+              : this.lang === 'it'
+                ? 'Lidia ne fa bruschette per la compagnia.'
+                : 'Lidia makes bruschetta for the cast.'
+          );
+        } else this.hud.toast(t(toast, this.lang));
         const ready = this.state.flags.dusk;
         this.afterCollect();
         if (ready) {
@@ -1315,6 +1901,7 @@ export class BorgoApp {
           this.audio.deny();
           return;
         }
+        this.collectSound('bell');
         this.audio.bell();
         this.world.ringBell();
         this.applyDusk(1, true);
@@ -1386,6 +1973,12 @@ export class BorgoApp {
       case 'paused':
         this.resumeFromPause();
         break;
+      case 'trainRide':
+        this.leaveTrain();
+        break;
+      case 'framing':
+        this.closeFraming();
+        break;
       case 'photo':
         this.closePhotoPreview();
         break;
@@ -1415,8 +2008,36 @@ export class BorgoApp {
     }
   }
 
+  private eyeLevel(): boolean {
+    return this.state.life.firstPerson && this.travel === 'walk' &&
+      this.state.festival.phase !== 'procession' && (this.mode === 'playing' || this.mode === 'framing');
+  }
+
+  private togglePerspective(): void {
+    if (this.travel !== 'walk' || this.state.festival.phase === 'procession') return;
+    this.state.life.firstPerson = !this.state.life.firstPerson;
+    if (!this.state.life.firstPerson) this.cameraRig.snapTo(this.player.position);
+    this.persist();
+  }
+
   private openPause(): void {
+    const cameraButton = byId('pause-camera');
+    cameraButton.hidden = this.travel !== 'walk' || this.state.festival.phase === 'procession';
+    cameraButton.textContent = this.state.life.firstPerson
+      ? this.lang === 'it' ? 'Terza persona · B' : 'Third person · B'
+      : this.lang === 'it' ? 'Prima persona · B' : 'First person · B';
     this.mode = 'paused';
+    byId('save-warning').textContent =
+      this.lang === 'it'
+        ? 'Partita non salvata. Esporta una copia dalle impostazioni.'
+        : 'Save failed. Export a copy in Settings.';
+    byId('life-wait').textContent = this.race.active
+      ? this.lang === 'it'
+        ? 'Annulla giro'
+        : 'Cancel lap'
+      : this.lang === 'it'
+        ? 'Aspetta la prossima fascia oraria'
+        : 'Wait until next time of day';
     this.pauseEl.hidden = false;
     this.hud.setPrompt(null);
     this.hud.setVisible(false);
@@ -1482,7 +2103,7 @@ export class BorgoApp {
     this.photoCompletionPending = false;
     const settings = { ...this.state.settings };
     this.resetTravel();
-    cancelRace(this.race);
+    this.stopRace();
     this.boostTimer = 0;
     this.hud.setBoost(0);
     this.hud.setRace(null);
@@ -1491,7 +2112,10 @@ export class BorgoApp {
     this.interiorReturn = null;
     this.cameraRig.setColliders(this.world.colliders);
     this.hud.setMinimapVisible(true);
+    const { free, quality } = this.state.life;
     this.state = createInitialState();
+    Object.assign(this.state.life, { free, quality });
+    this.timeOverride = 'auto';
     this.state.settings = settings;
     this.state.started = true;
     this.fleet.apply(this.state.vehicles);
@@ -1525,7 +2149,7 @@ export class BorgoApp {
 
   private startFromState(fromNewGame = false): void {
     const restoredInterior = this.state.interior
-      ? INTERIORS.find((interior) => interior.id === this.state.interior) ?? null
+      ? (INTERIORS.find(interior => interior.id === this.state.interior) ?? null)
       : null;
     this.interiors.hideAll();
     this.currentInterior = null;
@@ -1554,6 +2178,9 @@ export class BorgoApp {
     this.input.setEnabled(true);
 
     this.mode = 'playing';
+    this.scheduleKey = '';
+    this.audio.setSounds(this.state.life.sounds);
+    this.updateDay();
     this.titleEl.hidden = true;
     this.pauseEl.hidden = true;
     this.settingsEl.hidden = true;
@@ -1569,7 +2196,7 @@ export class BorgoApp {
     this.applyDusk(this.state.flags.dusk || this.state.quests.bell === 'done' ? 1 : 0, true);
     this.audio.start();
     this.audio.setVolume(this.state.settings.volume);
-    this.persist();
+    if (!restoredInterior) this.persist();
     this.updateZone(true);
     this.updateInteraction();
     this.refreshShadow(true);
@@ -1588,7 +2215,7 @@ export class BorgoApp {
   private returnToTitle(): void {
     this.persist();
     this.resetTravel();
-    cancelRace(this.race);
+    this.stopRace();
     this.boostTimer = 0;
     this.hud.setBoost(0);
     this.hud.setRace(null);
@@ -1610,7 +2237,6 @@ export class BorgoApp {
     this.player.velocity.set(0, 0, 0);
     this.mode = 'title';
     this.titleEl.hidden = false;
-    this.saveAvailable = true;
     this.updateTitleNote();
     this.input.consumeLook();
     this.audio.ui();
@@ -1638,7 +2264,7 @@ export class BorgoApp {
     const room = this.interiors.rooms[spec.id];
     if (!room) return;
     if (this.race.active) {
-      cancelRace(this.race);
+      this.stopRace();
       this.hud.setRace(null);
       this.hud.toast(t('raceCancelled', this.lang));
     }
@@ -1657,9 +2283,11 @@ export class BorgoApp {
       this.state.interior = spec.id;
       this.resetTravel();
       this.currentInterior = spec;
+      byId('train-wait').hidden = true;
+      this.interiors.setHomeRug(this.state.life.blueRug);
       this.interiors.show(spec.id);
       this.player.teleport(spec.spawn.x, spec.spawn.z, spec.spawn.rot);
-      this.cameraRig.setColliders(room.colliders);
+      this.cameraRig.setColliders(room.colliders, spec.room.h);
       this.cameraRig.distance = 2.8;
       this.cameraRig.reset(spec.spawn.yaw, 0.28);
       this.cameraRig.snapTo(this.player.position);
@@ -1680,6 +2308,8 @@ export class BorgoApp {
     this.withFade(false, () => {
       const returnPoint = this.interiorReturn ?? this.state.player;
       this.interiors.hideAll();
+      this.radioEnabled = false;
+      this.audio.setRadio(false);
       this.currentInterior = null;
       this.state.interior = null;
       this.cameraRig.setColliders(this.world.colliders);
@@ -1699,12 +2329,104 @@ export class BorgoApp {
     });
   }
 
-  private performInteriorActivity(act: InteriorActivitySpec): void {
+  private async playChallenge(key: string) {
+    this.mode = 'challenge';
+    this.input.setEnabled(false);
+    this.hud.setVisible(false);
+    try {
+      return await challenge(key, this.lang, this.state.settings.reducedMotion, n =>
+        this.audio.playNote(n)
+      );
+    } finally {
+      this.mode = 'playing';
+      this.input.setEnabled(true);
+      this.hud.setVisible(true);
+    }
+  }
+
+  private async performInteriorActivity(act: InteriorActivitySpec) {
+    if (act.kind === 'piano') {
+      this.mode = 'challenge';
+      this.input.setEnabled(false);
+      this.hud.setVisible(false);
+      let played = false;
+      try {
+        await piano(this.lang, this.state.life.melody, key => {
+          played = true;
+          this.audio.pianoKey(key);
+        }, notes => {
+          this.state.life.melody = notes;
+          this.persist();
+        });
+      } finally {
+        this.mode = 'playing';
+        this.input.setEnabled(true);
+        this.hud.setVisible(true);
+        if (played) {
+          this.collectSound('music');
+          recordActivity(this.state, act.id);
+          this.persist();
+          this.refreshUi();
+        }
+        this.updateInteraction();
+      }
+      return;
+    }
+    if (act.kind === 'arcade') {
+      const cabinet = cabinets.find(entry => entry.id === act.id);
+      if (!cabinet) return;
+      this.mode = 'challenge';
+      this.input.setEnabled(false);
+      this.hud.setVisible(false);
+      try {
+        await playCabinet(cabinet.id, this.lang, this.state.life.arcadeBest[cabinet.id] ?? 0, score => {
+          this.state.life.arcadeBest[cabinet.id] = score;
+          this.persist();
+        });
+      } finally {
+        this.mode = 'playing';
+        this.input.setEnabled(true);
+        this.hud.setVisible(true);
+        this.updateInteraction();
+      }
+      return;
+    }
+    if (act.kind === 'home') {
+      if (act.id === 'home-rug') {
+        this.state.life.blueRug = !this.state.life.blueRug;
+        this.interiors.setHomeRug(this.state.life.blueRug);
+        this.hud.toast(pick(act.feedback, this.lang));
+        this.persist();
+      } else if (act.id === 'home-album') {
+        this.handleJournal();
+      } else if (act.id === 'home-radio') {
+        this.toggleRadio();
+      } else if (act.id === 'home-bed') {
+        const { minute } = calendar(this.state.elapsed, this.state.life.offset);
+        this.state.life.offset += (480 - minute + 1439) % 1440 + 1;
+        this.updateDay();
+        this.hud.toast(pick(act.feedback, this.lang));
+        this.persist();
+      }
+      return;
+    }
+    if (!(await this.playChallenge(challengeFor(act.id, act.kind)))) return;
+    if (act.kind === 'tasting') this.collectSound('cafe');
+    if (act.kind === 'overture' || act.kind === 'organ') this.collectSound('music');
+    if (act.kind === 'overture' && this.state.life.mystery === 3) {
+      this.state.life.mystery = 4;
+      this.hud.toast(clues[4][this.lang === 'it' ? 0 : 1]);
+    }
     if (act.kind === 'tasting') {
       this.audio.espresso();
       if (act.grantsBoost) {
         this.boostTimer = 60;
         this.hud.setBoost(this.boostTimer);
+      }
+      if (this.state.life.ticket === 'hidden') {
+        this.state.life.ticket = 'photo';
+        this.persist();
+        this.hud.toast(ticketNote('photo', this.lang));
       }
       const firstTaste = recordTasting(this.state, act.id);
       this.hud.toast(pick(act.feedback, this.lang));
@@ -1726,9 +2448,27 @@ export class BorgoApp {
     this.persist();
   }
 
+  private canStartMounted() {
+    return (
+      !this.race.active &&
+      !this.currentInterior &&
+      this.travel !== 'walk' &&
+      this.state.festival.phase !== 'procession' &&
+      Math.hypot(this.player.position.x - RACE_START.x, this.player.position.z - RACE_START.z) <= 5
+    );
+  }
+
+  private stopRace() {
+    cancelRace(this.race);
+    this.hud.setRacing(false);
+    this.hud.setRace(null);
+    this.updateWaypoint();
+  }
+
   private beginRace(): void {
     if (this.currentInterior || this.race.active) return;
-    startRace(this.race);
+    startRace(this.race, this.travel);
+    this.hud.setRacing(true);
     this.audio.checkpoint();
     this.hud.toast(t('raceStarted', this.lang));
     this.updateWaypoint();
@@ -1740,7 +2480,18 @@ export class BorgoApp {
       this.hud.setRace(null);
       return;
     }
-    const result = stepRace(this.race, dt, this.player.position.x, this.player.position.z);
+    if (this.travel !== this.race.category) {
+      this.stopRace();
+      this.hud.toast(t('raceCancelled', this.lang));
+      return;
+    }
+    const result = stepRace(
+      this.race,
+      dt,
+      this.player.position.x,
+      this.player.position.z,
+      this.player.position.y
+    );
     if (result.event === 'checkpoint') {
       this.audio.checkpoint();
       this.hud.toast(
@@ -1750,7 +2501,12 @@ export class BorgoApp {
     } else if (result.event === 'finish') {
       this.audio.questComplete();
       this.hud.setRace(null);
-      const isBest = recordBestLap(this.state, result.elapsed);
+      this.hud.setRacing(false);
+      const best = this.state.life.races[this.race.category];
+      const isBest = !best || result.elapsed < best.time;
+      if (isBest)
+        this.state.life.races[this.race.category] = { time: result.elapsed, path: this.race.path };
+      recordBestLap(this.state, result.elapsed);
       const summary = `${t('raceFinish', this.lang)} ${formatLapTime(result.elapsed)}`;
       this.hud.toast(isBest ? `${summary} · ${t('raceNewRecord', this.lang)}` : summary);
       this.refreshUi();
@@ -1760,7 +2516,7 @@ export class BorgoApp {
     const cp = currentCheckpoint(this.race);
     if (cp) {
       this.hud.setRace(
-        `⏱ ${formatLapTime(this.race.elapsed)} · ${this.race.index + 1}/6 ${pick(cp.name, this.lang)}`
+        `⏱ ${formatLapTime(this.race.elapsed)} · ${this.race.index + 1}/${raceTotal(this.race)} ${pick(cp.name, this.lang)}${this.travel === 'fly' ? ' · ↕ ' + flightHeight(this.race.index) + ' m' : ''}`
       );
     }
   }
@@ -1768,11 +2524,7 @@ export class BorgoApp {
   private handleToggleTime(): void {
     if (this.mode !== 'playing') return;
     this.timeOverride =
-      this.timeOverride === 'auto'
-        ? 'golden'
-        : this.timeOverride === 'golden'
-          ? 'dusk'
-          : 'auto';
+      this.timeOverride === 'auto' ? 'golden' : this.timeOverride === 'golden' ? 'dusk' : 'auto';
     const key: UiKey =
       this.timeOverride === 'golden'
         ? 'timeGolden'
@@ -1784,9 +2536,17 @@ export class BorgoApp {
   }
 
   private handleFastTravel(target: FastTravelTarget): void {
+    if (!this.state.life.free) {
+      this.hud.toast(
+        this.lang === 'it'
+          ? 'Viaggio rapido disponibile in modalità Libera.'
+          : 'Fast travel is available in Free mode.'
+      );
+      return;
+    }
     if (this.currentInterior) return;
     if (this.race.active) {
-      cancelRace(this.race);
+      this.stopRace();
       this.hud.setRace(null);
       this.hud.toast(t('raceCancelled', this.lang));
     }
@@ -1830,6 +2590,17 @@ export class BorgoApp {
       }
     });
 
+    const l = this.state.life;
+    if (visit(l, npc.id, calendar(this.state.elapsed, l.offset).day)) {
+      this.hud.toast(npc.name + ' · ' + friendship(this.state, npc.id) + ' / 5 ★');
+      if (friendship(this.state, npc.id) >= 3) {
+        const [it, en] = confidences[npc.id];
+        conversation.lines = [{ it, en }, ...conversation.lines];
+      }
+      const rumour = hearTownRumour(this.state, npc.id);
+      if (rumour) conversation.lines = [rumour, ...conversation.lines];
+      this.persist();
+    }
     const angle = Math.atan2(npc.x - this.player.position.x, npc.z - this.player.position.z);
     this.player.facing = angle;
     this.player.group.rotation.y = angle;
@@ -1841,7 +2612,7 @@ export class BorgoApp {
         if (this.mode === 'dialogue') this.mode = 'playing';
         this.updateInteraction();
       },
-      onChoice: (action) => this.handleDialogueChoice(action)
+      onChoice: action => this.handleDialogueChoice(action)
     });
     this.audio.ui();
   }
@@ -1850,56 +2621,13 @@ export class BorgoApp {
     if (action === 'close') return;
 
     const wasDusk = this.state.flags.dusk;
-    let changed = false;
-
-    switch (action) {
-      case 'accept-bread':
-        changed = acceptQuest(this.state, 'bread');
-        if (changed) this.toastAccepted('bread');
-        break;
-      case 'accept-letters':
-        changed = acceptQuest(this.state, 'letters');
-        if (changed) this.toastAccepted('letters');
-        break;
-      case 'accept-flowers':
-        changed = acceptQuest(this.state, 'flowers');
-        if (changed) this.toastAccepted('flowers');
-        break;
-      case 'accept-newspaper':
-        changed = acceptQuest(this.state, 'newspaper');
-        if (changed) this.toastAccepted('newspaper');
-        break;
-      case 'accept-book':
-        changed = acceptQuest(this.state, 'book');
-        if (changed) this.toastAccepted('book');
-        break;
-      case 'accept-coffee':
-        changed = acceptQuest(this.state, 'coffee');
-        if (changed) this.toastAccepted('coffee');
-        break;
-      case 'accept-bell':
-        changed = acceptBell(this.state);
-        if (changed) this.toastAccepted('bell');
-        break;
-      case 'complete-letters':
-        changed = returnLetters(this.state);
-        if (changed) {
-          this.hud.toast(t('toastLetters', this.lang));
-          this.audio.questComplete();
-        }
-        break;
-      case 'complete-flowers':
-        changed = returnFlowers(this.state);
-        if (changed) {
-          this.hud.toast(t('toastFlowers', this.lang));
-          this.audio.questComplete();
-        }
-        break;
-      default:
-        break;
+    const result = applyDialogue(this.state, action);
+    if (!result) return;
+    if (result.accepted) this.toastAccepted(result.id);
+    else {
+      this.hud.toast(t(result.id === 'letters' ? 'toastLetters' : 'toastFlowers', this.lang));
+      this.audio.questComplete();
     }
-
-    if (!changed) return;
     this.refreshUi();
     this.persist();
     if (!wasDusk && this.state.flags.dusk) {
@@ -1908,11 +2636,16 @@ export class BorgoApp {
   }
 
   private toastAccepted(id: keyof typeof QUESTS): void {
-    this.hud.toast(`${t('toastAccepted', this.lang)} · ${pick(QUESTS[id].name, this.lang)}`);
+    this.hud.toast(
+      `${t('toastAccepted', this.lang)} · ${pick(QUESTS[id].name, this.lang)}` +
+        (id === 'bread' ? ' · 150 s' : '')
+    );
     this.audio.ui();
   }
 
   private refreshUi(): void {
+    const l = this.state.life;
+    if (l.task && festivalGoal(this.state.festival, l.task) !== l.task) l.task = null;
     this.hud.refresh(this.state);
     this.updateIndicators();
     this.updateWaypoint();
@@ -1937,21 +2670,7 @@ export class BorgoApp {
 
   private updateIndicators(): void {
     for (const npc of this.world.npcs) {
-      let marker: 'none' | 'quest' | 'ready' = 'none';
-      if (npc.id === 'ada' && this.state.quests.bread === 'available') marker = 'quest';
-      if (npc.id === 'elio') {
-        if (this.state.quests.letters === 'available') marker = 'quest';
-        if (this.state.quests.letters === 'objective') marker = 'ready';
-      }
-      if (npc.id === 'marta') {
-        if (this.state.quests.flowers === 'available') marker = 'quest';
-        if (this.state.quests.flowers === 'objective') marker = 'ready';
-      }
-      if (npc.id === 'beppe' && this.state.quests.newspaper === 'available') marker = 'quest';
-      if (npc.id === 'lidia' && this.state.quests.book === 'available') marker = 'quest';
-      if (npc.id === 'sara' && this.state.quests.coffee === 'available') marker = 'quest';
-      if (npc.id === 'nino' && this.state.quests.bell === 'available') marker = 'quest';
-      npc.setIndicator(marker);
+      npc.setIndicator(indicator(this.state, npc.id));
     }
   }
 
@@ -1964,85 +2683,25 @@ export class BorgoApp {
   private currentWaypoint(): { x: number; z: number } | null {
     const raceCp = currentCheckpoint(this.race);
     if (raceCp) return { x: raceCp.x, z: raceCp.z };
-    const active = this.activeTarget();
-    if (active) return active;
-    const festival = this.festivalWaypoint();
-    if (festival) return festival;
-    if (this.state.quests.bell === 'available') {
-      const nino = this.world.npcs.find((npc) => npc.id === 'nino');
-      if (nino) return { x: nino.x, z: nino.z };
-    }
-    return null;
-  }
-
-  private festivalWaypoint(): { x: number; z: number } | null {
-    const festival = this.state.festival;
-    if (festival.phase === 'ready') return { x: FESTIVAL_STARTER.x, z: FESTIVAL_STARTER.z };
-    if (festival.phase !== 'active') return null;
-
-    if (festival.lanterns.length < FESTIVAL_LANTERNS.length) {
-      return nearest(
-        FESTIVAL_LANTERNS.filter((lantern) => !festival.lanterns.includes(lantern.id)),
-        this.player.position
-      );
-    }
-    if (festival.musicians.length < FESTIVAL_MUSICIANS.length) {
-      return nearest(
-        FESTIVAL_MUSICIANS.filter((musician) => !festival.musicians.includes(musician.id)),
-        this.player.position
-      );
-    }
-    if (!festival.garland) {
-      return nearest(
-        FESTIVAL_BRANCHES.filter((branch) => !festival.branches.includes(branch.id)),
-        this.player.position
-      );
-    }
-    if (!festival.guest) return { x: FESTIVAL_GUEST.x, z: FESTIVAL_GUEST.z };
-    if (canStartProcession(festival)) return { x: FESTIVAL_STAGE.x, z: FESTIVAL_STAGE.z - 2.8 };
-    return null;
-  }
-
-  private activeTarget(): { x: number; z: number } | null {
-    const quests = this.state.quests;
-    if (quests.letters === 'active') {
-      const missing = LETTERS.filter((spot) => !this.state.letters.includes(spot.id));
-      return nearest(missing, this.player.position);
-    }
-    if (quests.letters === 'objective') {
-      const elio = this.world.npcs.find((npc) => npc.id === 'elio');
-      return elio ? { x: elio.x, z: elio.z } : null;
-    }
-    if (quests.flowers === 'active') {
-      const missing = FLOWERS.filter((spot) => !this.state.flowers.includes(spot.id));
-      return nearest(missing, this.player.position);
-    }
-    if (quests.flowers === 'objective') {
-      const marta = this.world.npcs.find((npc) => npc.id === 'marta');
-      return marta ? { x: marta.x, z: marta.z } : null;
-    }
-    for (const delivery of DELIVERIES) {
-      if (quests[delivery.quest] === 'active') return { x: delivery.x, z: delivery.z };
-    }
-    if (quests.bell === 'active') return { x: BELL_SPOT.x, z: BELL_SPOT.z };
-    return null;
+    return objectiveTarget(this.state, this.player.position, this.world.npcs);
   }
 
   private checkDiscoveries(): void {
+    if (this.travel === 'fly' && !this.state.life.free) return;
     for (const place of DISCOVERIES) {
       if (place.interior) {
         if (!this.currentInterior || place.interior !== this.currentInterior.id) continue;
       } else if (this.currentInterior) continue;
       if (this.state.discovered.includes(place.id)) continue;
-      if (Math.hypot(place.x - this.player.position.x, place.z - this.player.position.z) > place.radius) {
+      if (
+        Math.hypot(place.x - this.player.position.x, place.z - this.player.position.z) > place.radius
+      ) {
         continue;
       }
-      const credentialBefore = FRANCIGENA_STAGES.every((stage) =>
+      const credentialBefore = FRANCIGENA_STAGES.every(stage =>
         this.state.discovered.includes(stage.placeId)
       );
-      const belvedereBefore = BELVEDERE_SPOTS.every((spot) =>
-        this.state.discovered.includes(spot.id)
-      );
+      const belvedereBefore = BELVEDERE_SPOTS.every(spot => this.state.discovered.includes(spot.id));
       if (discover(this.state, place.id)) {
         this.audio.pickup();
         this.hud.toast(`${t('placeDiscovered', this.lang)} · ${pick(place.name, this.lang)}`);
@@ -2050,21 +2709,12 @@ export class BorgoApp {
         this.persist();
         if (
           !credentialBefore &&
-          FRANCIGENA_STAGES.every((stage) => this.state.discovered.includes(stage.placeId))
+          FRANCIGENA_STAGES.every(stage => this.state.discovered.includes(stage.placeId))
         ) {
-          window.setTimeout(
-            () => this.hud.toast(t('credentialCompleteToast', this.lang)),
-            850
-          );
+          window.setTimeout(() => this.hud.toast(t('credentialCompleteToast', this.lang)), 850);
         }
-        if (
-          !belvedereBefore &&
-          BELVEDERE_SPOTS.every((spot) => this.state.discovered.includes(spot.id))
-        ) {
-          window.setTimeout(
-            () => this.hud.toast(t('belvedereCompleteToast', this.lang)),
-            850
-          );
+        if (!belvedereBefore && BELVEDERE_SPOTS.every(spot => this.state.discovered.includes(spot.id))) {
+          window.setTimeout(() => this.hud.toast(t('belvedereCompleteToast', this.lang)), 850);
         }
       }
     }
@@ -2072,132 +2722,15 @@ export class BorgoApp {
 
   private findInteraction(): Interaction | null {
     if (this.mode !== 'playing' || this.travel !== 'walk') return null;
-    const px = this.player.position.x;
-    const pz = this.player.position.z;
-    let best: Interaction | null = null;
-
-    if (this.currentInterior) {
-      let indoorBest: Interaction | null = null;
-      const exitDist = Math.hypot(this.currentInterior.exit.x - px, this.currentInterior.exit.z - pz);
-      if (exitDist <= this.currentInterior.exit.radius) {
-        indoorBest = { kind: 'exit-interior', interior: this.currentInterior, distance: exitDist };
-      }
-      for (const act of INTERIOR_ACTIVITIES) {
-        if (act.interiorId !== this.currentInterior.id) continue;
-        const dist = Math.hypot(act.x - px, act.z - pz);
-        if (dist <= act.radius && (!indoorBest || dist < indoorBest.distance)) {
-          indoorBest = { kind: 'interior-activity', activity: act, distance: dist };
-        }
-      }
-      return indoorBest;
-    }
-
-    const consider = (candidate: Interaction): void => {
-      const score = candidate.distance - (candidate.kind === 'npc' ? 0.12 : 0);
-      if (!best || score < best.distance - (best.kind === 'npc' ? 0.12 : 0)) {
-        best = candidate;
-      }
-    };
-
-    if (this.state.festival.phase === 'procession') return null;
-
-    for (const spec of INTERIORS) {
-      const distance = Math.hypot(spec.exterior.x - px, spec.exterior.z - pz);
-      if (distance <= 2.8) consider({ kind: 'enter-interior', interior: spec, distance });
-    }
-
-    if (!this.race.active) {
-      const raceDist = Math.hypot(RACE_START.x - px, RACE_START.z - pz);
-      if (raceDist <= RACE_START.radius) consider({ kind: 'race-start', distance: raceDist });
-    }
-
-    for (const spot of PHOTO_SPOTS) {
-      const distance = Math.hypot(spot.x - px, spot.z - pz);
-      if (distance <= spot.radius) consider({ kind: 'photo-spot', photoSpot: spot, distance });
-    }
-
-    for (const spot of BELVEDERE_SPOTS) {
-      const distance = Math.hypot(spot.x - px, spot.z - pz);
-      if (distance <= spot.radius) consider({ kind: 'belvedere', belvedere: spot, distance });
-    }
-
-    if (this.state.festival.phase === 'ready') {
-      const distance = Math.hypot(FESTIVAL_STARTER.x - px, FESTIVAL_STARTER.z - pz);
-      if (distance <= 2.7) consider({ kind: 'festival-starter', distance });
-    }
-
-    if (this.state.festival.phase === 'active') {
-      for (const lantern of FESTIVAL_LANTERNS) {
-        if (this.state.festival.lanterns.includes(lantern.id)) continue;
-        const distance = Math.hypot(lantern.x - px, lantern.z - pz);
-        if (distance <= 2.3) consider({ kind: 'festival-lantern', festivalId: lantern.id, distance });
-      }
-      for (const branch of FESTIVAL_BRANCHES) {
-        if (this.state.festival.branches.includes(branch.id)) continue;
-        const distance = Math.hypot(branch.x - px, branch.z - pz);
-        if (distance <= 2.3) consider({ kind: 'festival-branch', festivalId: branch.id, distance });
-      }
-      for (const musician of FESTIVAL_MUSICIANS) {
-        if (this.state.festival.musicians.includes(musician.id)) continue;
-        const distance = Math.hypot(musician.x - px, musician.z - pz);
-        if (distance <= 2.8) consider({ kind: 'festival-musician', festivalId: musician.id, distance });
-      }
-      if (!this.state.festival.guest) {
-        const distance = Math.hypot(FESTIVAL_GUEST.x - px, FESTIVAL_GUEST.z - pz);
-        if (distance <= 2.8) consider({ kind: 'festival-guest', distance });
-      }
-      if (canStartProcession(this.state.festival)) {
-        const distance = Math.hypot(FESTIVAL_STAGE.x - px, FESTIVAL_STAGE.z - 2.8 - pz);
-        if (distance <= 2.2) consider({ kind: 'festival-procession', distance });
-      }
-    }
-
-    for (const vehicle of this.fleet.actors) {
-      if (vehicle.occupied) continue;
-      const distance = Math.hypot(vehicle.motion.x - px, vehicle.motion.z - pz);
-      if (distance <= 2.8) consider({ kind: 'vehicle', vehicle, distance });
-    }
-
-    for (const npc of this.world.npcs) {
-      const distance = Math.hypot(npc.x - px, npc.z - pz);
-      if (distance <= 3) consider({ kind: 'npc', npc, distance });
-    }
-
-    for (const item of this.world.items) {
-      const distance = Math.hypot(item.x - px, item.z - pz);
-      if (item.kind === 'tile' && item.group?.visible && distance <= 1.9) {
-        consider({ kind: 'tile', item, distance });
-      }
-      if (
-        item.kind === 'letter' &&
-        item.group?.visible &&
-        this.state.quests.letters === 'active' &&
-        distance <= 1.9
-      ) {
-        consider({ kind: 'letter', item, distance });
-      }
-      if (
-        item.kind === 'flower' &&
-        item.group?.visible &&
-        this.state.quests.flowers === 'active' &&
-        distance <= 1.9
-      ) {
-        consider({ kind: 'flower', item, distance });
-      }
-      if (
-        item.kind === 'delivery' &&
-        item.quest &&
-        this.state.quests[item.quest] === 'active' &&
-        distance <= 2.5
-      ) {
-        consider({ kind: 'delivery', item, distance });
-      }
-      if (item.kind === 'bell' && this.state.quests.bell === 'active' && distance <= 2.2) {
-        consider({ kind: 'bell', item, distance });
-      }
-    }
-
-    return best;
+    return findInteraction(
+      this.player.position,
+      this.state,
+      this.currentInterior,
+      this.race.active,
+      this.fleet.actors,
+      this.world,
+      this.street.tabby.visible ? this.street.companion.position : null
+    );
   }
 
   private updateInteraction(): void {
@@ -2210,10 +2743,19 @@ export class BorgoApp {
       this.hud.setPrompt(null);
       return;
     }
+    if (this.canStartMounted()) {
+      this.touch.setActionLabel(t('raceAction', this.lang));
+      this.hud.setPrompt(t('raceStartPrompt', this.lang), 'E');
+      return;
+    }
     if (this.travel === 'fly') {
       this.touch.setActionLabel(t('actionLand', this.lang));
       if (this.input.isTouch) this.hud.setPrompt(null);
-      else this.hud.setPrompt(`${t('promptLand', this.lang)} · ${Math.round(this.player.position.y)} m`, 'F');
+      else
+        this.hud.setPrompt(
+          `${t('promptLand', this.lang)} · ${Math.round(this.player.position.y)} m`,
+          'F'
+        );
       return;
     }
     if (this.activeVehicle) {
@@ -2227,102 +2769,25 @@ export class BorgoApp {
       }
       return;
     }
+    if (this.nearTrainDoor() && this.stationStatus().phase === 'dwell') {
+      this.touch.setActionLabel(this.lang === 'it' ? 'Sali' : 'Board');
+      this.hud.setPrompt(this.lang === 'it' ? 'Sali sul treno' : 'Board the train', this.input.isTouch ? t('tapHint', this.lang) : 'E');
+      return;
+    }
     const target = this.findInteraction();
     if (!target) {
       this.touch.setActionLabel('OK');
       this.hud.setPrompt(null);
       return;
     }
-    this.touch.setActionLabel(this.actionForTarget(target));
+    this.touch.setActionLabel(actionForTarget(target, this.lang));
     if (this.input.isTouch && target.kind.startsWith('festival-')) {
       this.hud.setPrompt(null);
     } else {
       this.hud.setPrompt(
-        this.promptFor(target),
+        promptFor(target, this.lang, this.cameraRig.heading),
         this.input.isTouch ? t('tapHint', this.lang) : 'E'
       );
-    }
-  }
-
-  private actionForTarget(target: Interaction): string {
-    if (target.kind === 'enter-interior') return t('actionEnterInterior', this.lang);
-    if (target.kind === 'exit-interior') return t('actionExitInterior', this.lang);
-    if (target.kind === 'interior-activity') {
-      return target.activity?.kind === 'tasting'
-        ? t('actionOrder', this.lang)
-        : t('actionExperience', this.lang);
-    }
-    if (target.kind === 'race-start') return t('raceAction', this.lang);
-    if (target.kind === 'vehicle') return t('actionEnter', this.lang);
-    if (target.kind === 'festival-starter' || target.kind === 'festival-lantern') {
-      return t('actionLight', this.lang);
-    }
-    if (target.kind === 'festival-musician') return t('actionInvite', this.lang);
-    if (target.kind === 'festival-branch') return t('actionPick', this.lang);
-    if (target.kind === 'festival-guest') return t('actionWelcome', this.lang);
-    if (target.kind === 'festival-procession') return t('actionGather', this.lang);
-    if (target.kind === 'photo-spot') return t('actionPhoto', this.lang);
-    if (target.kind === 'belvedere') return t('actionBelvedere', this.lang);
-    return 'OK';
-  }
-
-  private promptFor(target: Interaction): string {
-    switch (target.kind) {
-      case 'enter-interior':
-        return `${t('enterInterior', this.lang)} ${pick(target.interior?.name ?? { it: '', en: '' }, this.lang)}`;
-      case 'exit-interior':
-        return `${t('exitInterior', this.lang)} ${pick(target.interior?.name ?? { it: '', en: '' }, this.lang)}`;
-      case 'interior-activity':
-        return pick(target.activity?.prompt ?? { it: '', en: '' }, this.lang);
-      case 'race-start':
-        return t('raceStartPrompt', this.lang);
-      case 'npc':
-        return `${t('promptTalk', this.lang)} ${target.npc?.name ?? ''}`;
-      case 'vehicle':
-        return `${t('promptEnter', this.lang)} ${pick(target.vehicle?.spec.name ?? { it: '', en: '' }, this.lang)}`;
-      case 'tile':
-        return `${t('promptTake', this.lang)} · ${t('itemTile', this.lang)}`;
-      case 'letter':
-        return `${t('promptTake', this.lang)} · ${t('itemLetter', this.lang)}`;
-      case 'flower':
-        return `${t('promptTake', this.lang)} · ${t('itemFlower', this.lang)}`;
-      case 'delivery': {
-        const delivery = DELIVERIES.find((entry) => entry.id === target.item?.id);
-        const label = delivery ? pick(delivery.label, this.lang) : '';
-        const itemName =
-          target.item?.quest === 'newspaper'
-            ? t('itemNewspaper', this.lang)
-            : target.item?.quest === 'book'
-              ? t('itemBook', this.lang)
-              : target.item?.quest === 'coffee'
-                ? t('itemCoffee', this.lang)
-                : t('itemBread', this.lang);
-        return `${t('promptDeliver', this.lang)} · ${itemName} → ${label}`;
-      }
-      case 'bell':
-        return `${t('promptBell', this.lang)} · ${t('bellName', this.lang)}`;
-      case 'festival-starter':
-        return t('festivalStarter', this.lang);
-      case 'festival-lantern': {
-        const spot = FESTIVAL_LANTERNS.find((item) => item.id === target.festivalId);
-        return `${t('festivalLantern', this.lang)}${spot ? ` · ${pick(spot.label, this.lang)}` : ''}`;
-      }
-      case 'festival-branch': {
-        const spot = FESTIVAL_BRANCHES.find((item) => item.id === target.festivalId);
-        return `${t('festivalBranch', this.lang)}${spot ? ` · ${pick(spot.label, this.lang)}` : ''}`;
-      }
-      case 'festival-musician': {
-        const spot = FESTIVAL_MUSICIANS.find((item) => item.id === target.festivalId);
-        return `${t('festivalMusician', this.lang)}${spot ? ` · ${pick(spot.label, this.lang)}` : ''}`;
-      }
-      case 'festival-guest':
-        return `${t('festivalGuest', this.lang)} · ${pick(FESTIVAL_GUEST.label, this.lang)}`;
-      case 'festival-procession':
-        return t('festivalProcessionPrompt', this.lang);
-      case 'photo-spot':
-        return `${t('photoPrompt', this.lang)} · ${pick(target.photoSpot?.name ?? { it: '', en: '' }, this.lang)}`;
-      case 'belvedere':
-        return `${t('belvederePrompt', this.lang)} · ${pick(target.belvedere?.name ?? { it: '', en: '' }, this.lang)}`;
     }
   }
 
@@ -2344,7 +2809,7 @@ export class BorgoApp {
   }
 
   private updatePlayerVisibility(): void {
-    if (this.travel === 'car' || this.travel === 'bike') {
+    if (this.eyeLevel() || this.travel === 'car' || this.travel === 'bike') {
       this.player.group.visible = false;
       this.player.shadow.visible = false;
       return;
@@ -2363,7 +2828,8 @@ export class BorgoApp {
     this.player.shadow.visible = visible;
   }
 
-  private updateFootsteps(dt: number): void {    if (!this.player.grounded || this.player.speed < 0.5) {
+  private updateFootsteps(dt: number): void {
+    if (!this.player.grounded || this.player.speed < 0.5) {
       this.stepAccumulator = 0;
       return;
     }
@@ -2371,8 +2837,35 @@ export class BorgoApp {
     const threshold = this.input.isRunning ? 2.3 : 1.7;
     if (this.stepAccumulator >= threshold) {
       this.stepAccumulator = 0;
+      this.collectSound('steps');
       this.audio.footstep(this.input.isRunning);
     }
+  }
+
+  private collectSound(id: Life['sounds'][number]) {
+    const sounds = this.state.life.sounds;
+    if (sounds.includes(id)) return;
+    sounds.push(id);
+    this.hud.toast(
+      '♪ ' + (this.lang === 'it' ? 'La città sonora' : 'Sound walk') + ' · ' + sounds.length + '/7'
+    );
+    this.audio.setSounds(sounds);
+  }
+
+  private scheduleKey = '';
+  private updateDay() {
+    const l = this.state.life,
+      c = calendar(this.state.elapsed, l.offset);
+    const key = c.day + '-' + c.minute + '-' + this.state.festival.phase + '-' + this.lang;
+    if (this.scheduleKey === key) return;
+    this.scheduleKey = key;
+    byId('life-clock').textContent = weatherLabel(l, this.state.elapsed, this.lang === 'it' ? 0 : 1);
+    if (!['locked', 'ready'].includes(this.state.festival.phase)) return;
+    for (const [index, npc] of this.world.npcs.entries()) {
+      const spot = schedule(NPCS[index], c.hour);
+      if (npc.x !== spot.x || npc.z !== spot.z) npc.setHome(spot.x, spot.z, spot.facing);
+    }
+    this.updateWaypoint();
   }
 
   private updateDusk(dt: number): void {
@@ -2381,16 +2874,19 @@ export class BorgoApp {
         ? 0
         : this.timeOverride === 'dusk'
           ? 1
-          : this.state.flags.dusk || this.state.quests.bell === 'done'
+          : ['ready', 'active', 'procession'].includes(this.state.festival.phase) ||
+              this.mode === 'finale'
             ? 1
-            : 0;
+            : calendar(this.state.elapsed, this.state.life.offset).dusk;
+    const { hour } = calendar(this.state.elapsed, this.state.life.offset);
+    const night =
+      this.timeOverride === 'auto' && this.mode !== 'title'
+        ? THREE.MathUtils.clamp(Math.max(hour - 20, 6 - hour), 0, 1)
+        : 0;
+    this.world.sky.setNight(night);
     if (Math.abs(target - this.dusk) < 0.002) return;
     const rate = this.timeOverride === 'auto' ? 0.11 : 0.48;
-    this.dusk = THREE.MathUtils.clamp(
-      this.dusk + Math.sign(target - this.dusk) * dt * rate,
-      0,
-      1
-    );
+    this.dusk += THREE.MathUtils.clamp(target - this.dusk, -dt * rate, dt * rate);
     this.applyDusk(this.dusk);
   }
 
@@ -2460,7 +2956,7 @@ export class BorgoApp {
       this.state.player.yaw = this.cameraRig.yaw;
       this.state.player.pitch = this.cameraRig.pitch;
     }
-    this.state.vehicles = this.fleet.actors.map((vehicle) => ({
+    this.state.vehicles = this.fleet.actors.map(vehicle => ({
       id: vehicle.spec.id,
       x: vehicle.motion.x,
       z: vehicle.motion.z,
@@ -2468,6 +2964,14 @@ export class BorgoApp {
     }));
     const saved = saveGame(this.state);
     if (saved) this.saveAvailable = true;
+    byId('save-warning').hidden = saved;
+    if (!saved && !this.saveFailed)
+      this.hud.toast(
+        this.lang === 'it'
+          ? 'Salvataggio fallito. Esporta la partita dalle impostazioni.'
+          : 'Save failed. Export your game in Settings.'
+      );
+    this.saveFailed = !saved;
     return saved;
   }
 
@@ -2495,6 +2999,7 @@ export class BorgoApp {
 
   private applyLanguage(): void {
     document.documentElement.lang = this.lang;
+    if (this.mode === 'settings') this.syncSettings();
     for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
       const key = element.dataset.i18n;
       if (!key) continue;
@@ -2518,6 +3023,20 @@ export class BorgoApp {
     this.hud.setLanguage(this.lang);
     this.touch.setLanguage(this.lang);
     this.train.setLanguage(this.lang);
+    byId('train-ride-memory').textContent = ticketNote('ticket', this.lang);
+    byId('train-wait').textContent = this.lang === 'it' ? 'Aspetta le 18:42' : 'Wait until 18:42';
+    byId('train-ride-exit').textContent = this.lang === 'it' ? 'Scendi' : 'Get off';
+    byId('train-ride-hint').textContent = this.lang === 'it' ? 'Trascina per guardare dal finestrino' : 'Drag to look out the window';
+    const italianPhoto = this.lang === 'it';
+    byId('btn-free-photo').setAttribute('aria-label', italianPhoto ? 'Modalità Cartolina' : 'Postcard mode');
+    byId('framing-shoot').textContent = italianPhoto ? 'Scatta' : 'Take photo';
+    byId('framing-close').textContent = italianPhoto ? 'Esci' : 'Exit';
+    byId('framing-opt-colour').textContent = italianPhoto ? 'Colore' : 'Colour';
+    byId('framing-opt-mono').textContent = italianPhoto ? 'Bianco e nero' : 'Black and white';
+    byId('framing-filter').setAttribute('aria-label', italianPhoto ? 'Filtro' : 'Filter');
+    byId('pause-ghosts').textContent = this.lang === 'it' ? 'Fantasmi delle gare' : 'Race ghosts';
+    byId('pause-editor').textContent = this.lang === 'it' ? 'Editor di percorsi' : 'Route editor';
+    byId('btn-past').setAttribute('aria-label', this.lang === 'it' ? 'Specchio temporale' : 'Time mirror');
     this.updateTitleNote();
     if (this.journal.isOpen) this.journal.refresh(this.state, this.lang);
     if (this.mapPanel.isOpen) this.mapPanel.refresh(this.lang, this.currentWaypoint());
@@ -2527,6 +3046,26 @@ export class BorgoApp {
   }
 
   private syncSettings(): void {
+    renderPreferences(
+      this.state,
+      () => {
+        this.resolution = 1;
+        this.applyQuality();
+        this.persist();
+      },
+      next => {
+        if (!saveGame(next)) return false;
+        this.stopRace();
+        this.boostTimer = 0;
+        this.timeOverride = 'auto';
+        this.state = next;
+        this.applyLanguage();
+        this.applyReducedMotion();
+        this.syncSettings();
+        this.startFromState();
+        return true;
+      }
+    );
     this.volumeInput.value = String(Math.round(this.state.settings.volume * 100));
     this.volumeValue.textContent = this.volumeInput.value;
     this.reducedInput.checked = this.state.settings.reducedMotion;
@@ -2539,20 +3078,30 @@ export class BorgoApp {
     document.body.classList.toggle('reduced-motion', this.state.settings.reducedMotion);
   }
 
+  private applyQuality() {
+    const q = this.state.life.quality;
+    const cap = q === 'eco' ? 1 : q === 'high' ? 2.25 : this.isMobile ? 1.5 : 1.75;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap) * this.resolution);
+    this.renderer.shadowMap.enabled = q !== 'eco';
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
   private onResize = (): void => {
     const width = window.innerWidth;
     const height = Math.max(1, window.innerHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.75 : 2));
+    this.applyQuality();
     this.renderer.setSize(width, height, false);
-    if (this.travel === 'fly') this.cameraRig.distance = 9.5;
+    if (this.currentInterior) this.cameraRig.distance = 2.8;
+    else if (this.travel === 'fly') this.cameraRig.distance = 9.5;
     else if (this.activeVehicle) this.cameraRig.distance = width / height < 0.82 ? 9.5 : 8.8;
     else this.cameraRig.distance = width / height < 0.82 ? 8.5 : 7.2;
   };
 
   private onVisibility = (): void => {
-    if (document.hidden) this.persist();
+    this.clock.getDelta();
+    if (document.hidden && this.mode !== 'title') this.persist();
   };
 
   private fadeLoading(): void {

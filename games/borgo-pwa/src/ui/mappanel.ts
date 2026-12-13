@@ -1,5 +1,5 @@
 import type { Language, Localized } from '../data/types';
-import { pick } from '../data/strings';
+import { pick, t } from '../data/strings';
 import type { GameState } from '../game/state';
 import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
 
@@ -10,6 +10,9 @@ function byId<T extends HTMLElement>(id: string): T {
 }
 
 const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
+  { label: { it: 'Binario 1 · 18:42', en: 'Platform 1 · 18:42' }, x: 230, z: -150 },
+  { label: { it: 'Casa tua', en: 'Your home' }, x: -300, z: 8 },
+  { label: { it: 'Sala giochi', en: 'Arcade' }, x: -55, z: 101 },
   { label: { it: 'Duomo', en: 'Cathedral' }, x: -295.5, z: 2.0 },
   { label: { it: 'Porta San Donnino', en: 'Porta San Donnino' }, x: -305.2, z: -38.0 },
   { label: { it: 'Piazza Garibaldi', en: 'Piazza Garibaldi' }, x: -13.4, z: 22.0 },
@@ -42,8 +45,8 @@ export class MapPanel {
   ) {
     byId<HTMLButtonElement>('map-close').addEventListener('click', () => this.close());
     byId<HTMLButtonElement>('map-zoom').addEventListener('click', () => this.toggleZoom());
-    this.canvas.addEventListener('click', (event) => {
-      if (!this.open || !this.last || !this.onFastTravel) return;
+    this.canvas.addEventListener('click', event => {
+      if (!this.open || !this.last?.state.life.free || !this.onFastTravel) return;
       const target = resolveFastTravelClick(
         this.canvas,
         event.clientX,
@@ -89,6 +92,16 @@ export class MapPanel {
 
   private renderChips(lang: Language): void {
     this.chips.textContent = '';
+    const enabled = !!this.last?.state.life.free;
+    const hint = this.root.querySelector('.map-ft-hint');
+    if (hint)
+      hint.textContent = enabled
+        ? t('mapFastTravelHint', lang)
+        : lang === 'it'
+          ? 'In Passeggiata si viaggia senza teletrasporto.'
+          : 'Walk mode has no fast travel.';
+    this.chips.hidden = !enabled;
+    if (!enabled) return;
     for (const stop of QUICK_STOPS) {
       const btn = document.createElement('button');
       btn.type = 'button';

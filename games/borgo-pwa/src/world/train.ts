@@ -12,7 +12,7 @@ import { GeoBatch, glowMaterial, staticMaterial, TriBatch } from './batch';
 import { animateIdle, createBlobShadow, createPerson, type PersonRig } from './person';
 
 export interface TrainActor {
-  update(dt: number, time: number, lang: Language): TrainStatus;
+  update(dt: number, time: number, lang: Language, onboard?: boolean): TrainStatus;
   statusLine(status: TrainStatus, lang: Language): string;
   setLanguage(lang: Language): void;
 }
@@ -45,12 +45,12 @@ export function createTrain(scene: THREE.Scene): TrainActor {
   let lastLabel = '';
 
   const actor: TrainActor = {
-    update(dt: number, time: number, lang: Language): TrainStatus {
+    update(dt: number, time: number, lang: Language, onboard = false): TrainStatus {
       language = lang;
       const status = trainStatus(time);
       const distance = status.distance;
-      const fade = distance > 126 ? THREE.MathUtils.clamp(1 - (distance - 126) / 30, 0, 1) : 1;
-      const visible = status.phase !== 'away' && fade > 0.02;
+      const fade = !onboard && distance > 126 ? THREE.MathUtils.clamp(1 - (distance - 126) / 30, 0, 1) : 1;
+      const visible = (onboard || status.phase !== 'away') && fade > 0.02;
 
       for (let index = 0; index < cars.length; index++) {
         const car = cars[index];

@@ -28,7 +28,7 @@ const city = new CollisionWorld(buildCityColliders());
 
 describe('interior activities and bar tastings', () => {
   it('places every interior activity inside its room with bilingual text', () => {
-    expect(INTERIOR_ACTIVITIES.length).toBe(15);
+    expect(INTERIOR_ACTIVITIES.length).toBe(24);
     expect(BAR_TASTING_IDS.length).toBe(7);
     expect(new Set(INTERIOR_ACTIVITIES.map((a) => a.id)).size).toBe(INTERIOR_ACTIVITIES.length);
 
@@ -117,4 +117,13 @@ describe('Blender 3D asset bundle', () => {
       expect(existsSync(join(root, 'public', clean)), `missing public/${clean}`).toBe(true);
     }
   });
+});
+
+it('preserves piano timing and safely loads older or malformed scores', () => {
+  const state = createInitialState();
+  state.life.melody = [[0, 0], [4, 240], [12, 30000]];
+  expect(sanitizeState(JSON.parse(JSON.stringify(state)))?.life.melody).toEqual(state.life.melody);
+  expect(sanitizeState({ ...state, life: {} })?.life.melody).toEqual([]);
+  const life = { melody: [[0, 0], [13, 20], [3, 500], [5, 400], [2, 31000]] };
+  expect(sanitizeState({ ...state, life })?.life.melody).toEqual([[0, 0], [3, 500]]);
 });

@@ -10,12 +10,24 @@ const MAX_DISTANCE = 10;
 
 export class ThirdPersonCamera {
   readonly camera: THREE.PerspectiveCamera;
+  private eyePitch = 0;
   yaw = 0;
+
+  lookFromEyes(dx: number, dy: number): void {
+    this.yaw -= dx * 0.0042;
+    this.eyePitch = THREE.MathUtils.clamp(this.eyePitch - dy * 0.0028, -1.15, 1.15);
+  }
+
+  eyeView(position: THREE.Vector3): void {
+    this.camera.position.set(position.x, Math.min(this.ceiling - 0.32, position.y + 1.62), position.z);
+    this.camera.rotation.set(this.eyePitch, this.yaw, 0, 'YXZ');
+  }
   pitch = 0.3;
   distance = 7.2;
   instant = false;
   flight = false;
   private currentDistance = 7.2;
+  private ceiling = Infinity;
   private currentPivot = new THREE.Vector3();
   private currentPosition = new THREE.Vector3();
   private targetPivot = new THREE.Vector3();
@@ -42,14 +54,17 @@ export class ThirdPersonCamera {
   }
 
   zoom(delta: number): void {
-    this.distance = THREE.MathUtils.clamp(this.distance + delta * 0.005, MIN_DISTANCE, MAX_DISTANCE);
+    const indoors = Number.isFinite(this.ceiling);
+    this.distance = THREE.MathUtils.clamp(this.distance + delta * 0.005, indoors ? 2 : MIN_DISTANCE, indoors ? 2.8 : MAX_DISTANCE);
   }
 
-  setColliders(colliders: CollisionWorld): void {
+  setColliders(colliders: CollisionWorld, ceiling = Infinity): void {
+    this.ceiling = ceiling;
     this.colliders = colliders;
   }
 
   reset(yaw: number, pitch: number): void {
+    this.eyePitch = 0;
     this.yaw = yaw;
     const minPitch = this.flight ? -0.42 : MIN_PITCH;
     const maxPitch = this.flight ? 1.3 : MAX_PITCH;
@@ -115,7 +130,7 @@ export class ThirdPersonCamera {
 
     this.targetPosition.set(
       playerPosition.x + directionX * this.currentDistance,
-      pivotY + height,
+      Math.min(pivotY + height, this.ceiling - 0.32),
       playerPosition.z + directionZ * this.currentDistance
     );
 
@@ -146,7 +161,7 @@ export class ThirdPersonCamera {
     const horizontal = this.distance * Math.cos(this.pitch);
     this.currentPosition.set(
       playerPosition.x + Math.sin(this.yaw) * horizontal,
-      playerPosition.y + 1.5 + this.distance * Math.sin(this.pitch) + 0.55,
+      Math.min(playerPosition.y + 1.5 + this.distance * Math.sin(this.pitch) + 0.55, this.ceiling - 0.32),
       playerPosition.z + Math.cos(this.yaw) * horizontal
     );
     this.camera.position.copy(this.currentPosition);

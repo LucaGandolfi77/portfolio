@@ -7,8 +7,8 @@ import { DISCOVERIES, WORLD } from '../src/data/town';
 const world = new CollisionWorld(buildCityColliders());
 
 describe('enterable interiors', () => {
-  it('has fifteen unique remote rooms', () => {
-    expect(INTERIORS).toHaveLength(15);
+  it('has seventeen unique remote rooms', () => {
+    expect(INTERIORS).toHaveLength(17);
     expect(new Set(INTERIORS.map((interior) => interior.id)).size).toBe(INTERIORS.length);
     expect(new Set(INTERIORS.map((interior) => interior.room.x)).size).toBe(INTERIORS.length);
     for (const interior of INTERIORS) {
@@ -55,9 +55,9 @@ describe('enterable interiors', () => {
     }
   });
 
-  it('links every interior to one stamp', () => {
+  it('links each public interior to a stamp', () => {
     for (const interior of INTERIORS) {
-      expect(STAMPS.some((stamp) => stamp.placeIds.includes(interior.discoveryId)), interior.id).toBe(true);
+      expect(STAMPS.some((stamp) => stamp.placeIds.includes(interior.discoveryId)), interior.id).toBe(!['casa', 'arcade'].includes(interior.id));
     }
   });
 });

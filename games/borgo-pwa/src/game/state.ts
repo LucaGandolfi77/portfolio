@@ -1,3 +1,4 @@
+import { readLife, type Life } from './life';
 import { DISCOVERIES, FLOWERS, LETTERS, SPAWN, TILES, VEHICLES, WORLD } from '../data/town';
 import { INTERIOR_ACTIVITIES, INTERIORS } from '../data/interiors';
 import { FESTIVAL_POSTCARDS } from '../data/festival';
@@ -33,6 +34,7 @@ export interface VehicleSnapshot {
 }
 
 export interface GameState {
+  life: Life;
   v: 4;
   started: boolean;
   player: PlayerSnapshot;
@@ -67,23 +69,24 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false
 };
 
-const LETTER_IDS = new Set(LETTERS.map((item) => item.id));
-const FLOWER_IDS = new Set(FLOWERS.map((item) => item.id));
-const TILE_IDS = new Set(TILES.map((item) => item.id));
-const DISCOVERY_IDS = new Set(DISCOVERIES.map((item) => item.id));
-const POSTCARD_IDS = new Set(FESTIVAL_POSTCARDS.map((item) => item.id));
-const INTERIOR_IDS = new Set<string>(INTERIORS.map((item) => item.id));
+const LETTER_IDS = new Set(LETTERS.map(item => item.id));
+const FLOWER_IDS = new Set(FLOWERS.map(item => item.id));
+const TILE_IDS = new Set(TILES.map(item => item.id));
+const DISCOVERY_IDS = new Set(DISCOVERIES.map(item => item.id));
+const POSTCARD_IDS = new Set(FESTIVAL_POSTCARDS.map(item => item.id));
+const INTERIOR_IDS = new Set<string>(INTERIORS.map(item => item.id));
 const TASTING_IDS = new Set(
-  INTERIOR_ACTIVITIES.filter((item) => item.kind === 'tasting').map((item) => item.id)
+  INTERIOR_ACTIVITIES.filter(item => item.kind === 'tasting').map(item => item.id)
 );
 const ACTIVITY_IDS = new Set(
-  INTERIOR_ACTIVITIES.filter((item) => item.kind !== 'tasting').map((item) => item.id)
+  INTERIOR_ACTIVITIES.filter(item => item.kind !== 'tasting').map(item => item.id)
 );
 const PHASES: QuestPhase[] = ['locked', 'available', 'active', 'objective', 'done'];
 
 export function createInitialState(now = Date.now()): GameState {
   return {
     v: 4,
+    life: readLife(),
     started: false,
     player: {
       x: SPAWN.x,
@@ -105,7 +108,7 @@ export function createInitialState(now = Date.now()): GameState {
     flowers: [],
     tiles: [],
     discovered: [],
-    vehicles: VEHICLES.map((vehicle) => ({
+    vehicles: VEHICLES.map(vehicle => ({
       id: vehicle.id,
       x: vehicle.x,
       z: vehicle.z,
@@ -127,13 +130,14 @@ export function createInitialState(now = Date.now()): GameState {
 export function cloneState(state: GameState): GameState {
   return {
     ...state,
+    life: readLife(state.life),
     player: { ...state.player },
     quests: { ...state.quests },
     letters: [...state.letters],
     flowers: [...state.flowers],
     tiles: [...state.tiles],
     discovered: [...state.discovered],
-    vehicles: state.vehicles.map((vehicle) => ({ ...vehicle })),
+    vehicles: state.vehicles.map(vehicle => ({ ...vehicle })),
     postcards: [...state.postcards],
     interior: state.interior,
     tastings: [...state.tastings],
@@ -151,7 +155,7 @@ export function cloneState(state: GameState): GameState {
 }
 
 export function isTownReady(state: GameState): boolean {
-  return CORE_QUESTS.every((id) => state.quests[id] === 'done');
+  return CORE_QUESTS.every(id => state.quests[id] === 'done');
 }
 
 export function refreshUnlocks(state: GameState): void {
@@ -265,7 +269,7 @@ export function ringBell(state: GameState): boolean {
 }
 
 export function hospitality(state: GameState): number {
-  const errands = QUEST_ORDER.filter((id) => state.quests[id] === 'done').length * 2;
+  const errands = QUEST_ORDER.filter(id => state.quests[id] === 'done').length * 2;
   const festival = state.festival.phase === 'done' ? 4 : 0;
   const tastings = state.tastings.length;
   return errands + state.tiles.length + festival + tastings;
@@ -287,6 +291,14 @@ export function questProgress(state: GameState, id: QuestId): string {
 }
 
 export function activeQuest(state: GameState): QuestId | null {
+  const id = state.life.tracked;
+  if (
+    id === 'festival' &&
+    (['ready', 'active', 'procession'].includes(state.festival.phase) ||
+      (state.festival.phase === 'done' && state.life.task))
+  )
+    return null;
+  if (id && id !== 'festival' && ['active', 'objective'].includes(state.quests[id])) return id;
   for (const id of QUEST_ORDER) {
     if (state.quests[id] === 'objective') return id;
   }
@@ -310,6 +322,7 @@ export function sanitizeState(raw: unknown, now = Date.now()): GameState | null 
 
   const state = createInitialState(now);
   state.started = true;
+  state.life = readLife(data.life);
 
   if (version >= 2) {
     readPlayer(state, data.player);
@@ -337,9 +350,9 @@ export function sanitizeState(raw: unknown, now = Date.now()): GameState | null 
     const oldLetters = arrayLength(data.letters);
     const oldFlowers = arrayLength(data.flowers);
     const oldTiles = arrayLength(data.tiles);
-    state.letters = LETTERS.slice(0, Math.min(oldLetters, LETTERS.length)).map((item) => item.id);
-    state.flowers = FLOWERS.slice(0, Math.min(oldFlowers, FLOWERS.length)).map((item) => item.id);
-    state.tiles = TILES.slice(0, Math.min(oldTiles, TILES.length)).map((item) => item.id);
+    state.letters = LETTERS.slice(0, Math.min(oldLetters, LETTERS.length)).map(item => item.id);
+    state.flowers = FLOWERS.slice(0, Math.min(oldFlowers, FLOWERS.length)).map(item => item.id);
+    state.tiles = TILES.slice(0, Math.min(oldTiles, TILES.length)).map(item => item.id);
     state.discovered = [];
     state.player = { ...createInitialState(now).player };
   } else {
@@ -352,9 +365,7 @@ export function sanitizeState(raw: unknown, now = Date.now()): GameState | null 
 
   const festivalRaw = version === 4 ? data.festival : undefined;
   state.festival = sanitizeFestival(festivalRaw, state.quests.bell === 'done');
-  state.postcards = version === 4
-    ? uniqueFestivalKnown(data.postcards, POSTCARD_IDS)
-    : [];
+  state.postcards = version === 4 ? uniqueFestivalKnown(data.postcards, POSTCARD_IDS) : [];
 
   const flags = data.flags as Record<string, unknown> | undefined;
   if (flags && typeof flags === 'object' && flags.finaleSeen === true) {
@@ -373,10 +384,15 @@ export function sanitizeState(raw: unknown, now = Date.now()): GameState | null 
   state.tastings = version === 4 ? uniqueKnown(data.tastings, TASTING_IDS) : [];
   state.activities = version === 4 ? uniqueKnown(data.activities, ACTIVITY_IDS) : [];
   state.bestLapSec =
-    version === 4 && typeof data.bestLapSec === 'number' && Number.isFinite(data.bestLapSec) && data.bestLapSec > 0
+    version === 4 &&
+    typeof data.bestLapSec === 'number' &&
+    Number.isFinite(data.bestLapSec) &&
+    data.bestLapSec > 0
       ? Math.round(data.bestLapSec * 10) / 10
       : null;
-  state.elapsed = Math.max(0, numberOr(data.elapsed, 0));
+  state.elapsed = Math.min(1e9, Math.max(0, numberOr(data.elapsed, 0)));
+  if (state.tiles.length < TILES.length) state.life.mystery = 0;
+  if (state.life.visitor !== state.life.helped + 1) state.life.visitor = 0;
   state.savedAt = numberOr(data.savedAt, now);
 
   if (state.quests.bell !== 'done') state.flags.finaleSeen = false;
@@ -385,7 +401,6 @@ export function sanitizeState(raw: unknown, now = Date.now()): GameState | null 
   return state;
 }
 
-
 function readVehicles(state: GameState, raw: unknown): void {
   const snapshots = new Map<string, VehicleSnapshot>();
   if (Array.isArray(raw)) {
@@ -393,7 +408,7 @@ function readVehicles(state: GameState, raw: unknown): void {
       if (!item || typeof item !== 'object') continue;
       const data = item as Record<string, unknown>;
       const id = typeof data.id === 'string' ? data.id : '';
-      const spec = VEHICLES.find((vehicle) => vehicle.id === id);
+      const spec = VEHICLES.find(vehicle => vehicle.id === id);
       if (!spec) continue;
       snapshots.set(id, {
         id,
@@ -404,12 +419,13 @@ function readVehicles(state: GameState, raw: unknown): void {
     }
   }
   state.vehicles = VEHICLES.map(
-    (vehicle) => snapshots.get(vehicle.id) ?? {
-      id: vehicle.id,
-      x: vehicle.x,
-      z: vehicle.z,
-      heading: angle(vehicle.heading)
-    }
+    vehicle =>
+      snapshots.get(vehicle.id) ?? {
+        id: vehicle.id,
+        x: vehicle.x,
+        z: vehicle.z,
+        heading: angle(vehicle.heading)
+      }
   );
 }
 

@@ -53,35 +53,35 @@ export function startFestival(state: FestivalState): boolean {
 }
 
 export function lightLantern(state: FestivalState, id: string): boolean {
-  if (state.phase !== 'active') return false;
+  if (state.phase !== 'active' && state.phase !== 'done') return false;
   if (!LANTERN_IDS.has(id) || state.lanterns.includes(id)) return false;
   state.lanterns.push(id);
   return true;
 }
 
 export function inviteMusician(state: FestivalState, id: string): boolean {
-  if (state.phase !== 'active') return false;
+  if (state.phase !== 'active' && state.phase !== 'done') return false;
   if (!MUSICIAN_IDS.has(id) || state.musicians.includes(id)) return false;
   state.musicians.push(id);
   return true;
 }
 
 export function collectBranch(state: FestivalState, id: string): boolean {
-  if (state.phase !== 'active') return false;
+  if (state.phase !== 'active' && state.phase !== 'done') return false;
   if (!BRANCH_IDS.has(id) || state.branches.includes(id)) return false;
   state.branches.push(id);
   return true;
 }
 
 export function finishGarland(state: FestivalState): boolean {
-  if (state.phase !== 'active') return false;
+  if (state.phase !== 'active' && state.phase !== 'done') return false;
   if (state.garland || state.branches.length < FESTIVAL_BRANCHES.length) return false;
   state.garland = true;
   return true;
 }
 
 export function welcomeGuest(state: FestivalState): boolean {
-  if (state.phase !== 'active' || state.guest) return false;
+  if ((state.phase !== 'active' && state.phase !== 'done') || state.guest) return false;
   state.guest = true;
   state.guestArrived = true;
   return true;

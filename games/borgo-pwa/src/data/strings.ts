@@ -10,8 +10,8 @@ export const UI = {
   objectiveReady: { it: 'Da consegnare', en: 'Ready to hand over' },
   questAvailable: { it: 'Disponibile', en: 'Available' },
   introHint: {
-    it: 'Parla con la gente del centro. Qualcuno ha bisogno di te.',
-    en: 'Talk to the people in the centre. Someone needs you.'
+    it: 'Ada ti aspetta accanto al Duomo. Apri il diario per trovare gli abitanti.',
+    en: 'Meet Ada beside the cathedral. Open your journal to find residents.'
   },
   bellReady: {
     it: 'Il centro è pronto. La campana aspetta.',

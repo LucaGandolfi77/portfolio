@@ -16,6 +16,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uCloudLight;
   uniform vec3 uCloudShadow;
   uniform float uTime;
+  uniform float uNight;
   varying vec3 vDirection;
 
   float hash21(vec2 p) {
@@ -72,6 +73,10 @@ const FRAGMENT = /* glsl */ `
     }
 
     float below = smoothstep(0.0, -0.12, dir.y);
+    vec2 stars=dir.xz/max(0.18,dir.y)*145.0;
+    float sparkle=step(0.996,hash21(floor(stars)))*(1.0-smoothstep(0.025,0.22,length(fract(stars)-0.5)));
+    vec3 night=mix(vec3(0.115,0.104,0.18),vec3(0.012,0.021,0.065),sqrt(height));
+    color=mix(color,night+sparkle*smoothstep(0.18,0.45,height),uNight);
     color = mix(color, uHorizon * 0.72, below);
 
     gl_FragColor = vec4(color, 1.0);
@@ -98,11 +103,13 @@ const DUSK = {
 export interface SkyRig {
   mesh: THREE.Mesh;
   setDusk(t: number): void;
+  setNight(value:number):void;
   update(time: number): void;
 }
 
 export function createSky(scene: THREE.Scene): SkyRig {
   const uniforms = {
+    uNight:{value:0},
     uTop: { value: GOLDEN.top.clone() },
     uHorizon: { value: GOLDEN.horizon.clone() },
     uSunColor: { value: GOLDEN.sun.clone() },
@@ -139,6 +146,7 @@ export function createSky(scene: THREE.Scene): SkyRig {
   return {
     mesh,
     setDusk,
+    setNight(value:number){uniforms.uNight.value=value;},
     update(time: number): void {
       uniforms.uTime.value = time;
     }

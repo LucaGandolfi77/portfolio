@@ -1,14 +1,8 @@
 import type { Language } from '../data/types';
 import { QUESTS } from '../data/quests';
 import { FESTIVAL_BRANCHES, FESTIVAL_LANTERNS, FESTIVAL_MUSICIANS } from '../data/festival';
-import { canStartProcession, lanternsDone, musiciansDone } from '../game/festival';
-import {
-  activeQuest,
-  hospitality,
-  questProgress,
-  rankIndex,
-  type GameState
-} from '../game/state';
+import { festivalGoal } from '../game/objectives';
+import { activeQuest, hospitality, questProgress, rankIndex, type GameState } from '../game/state';
 import { rankName, t } from '../data/strings';
 import { drawMinimap } from './map';
 
@@ -130,12 +124,18 @@ export class Hud {
     this.objectiveDistance.textContent = `· ${rounded} m`;
   }
 
+  private racing = false;
+  setRacing(value: boolean) {
+    this.racing = value;
+    this.refreshObjective(this.lastState);
+  }
   private lastState: GameState | null = null;
   private lastHeading = 0;
   private lastWaypointBearing: number | null = null;
 
   refresh(state: GameState): void {
     this.lastState = state;
+    this.nextMapFrame = 0;
     this.rankEl.textContent = rankName(rankIndex(state), this.lang);
     this.pointsEl.textContent = String(hospitality(state));
     this.refreshObjective(state);
@@ -143,32 +143,31 @@ export class Hud {
 
   private festivalObjective(state: GameState): { name: string; progress: string } | null {
     const festival = state.festival;
-    if (festival.phase === 'ready') {
+    const goal = festivalGoal(festival, state.life.task);
+    if (goal === 'ready') {
       return { name: t('festivalReadyName', this.lang), progress: '' };
     }
-    if (festival.phase === 'active') {
-      if (!lanternsDone(festival)) {
+    if (festival.phase === 'active' || festival.phase === 'done') {
+      if (goal === 'guest') return { name: t('festivalTaskGuest', this.lang), progress: '' };
+      if (goal === 'lanterns') {
         return {
           name: t('festivalTaskLanterns', this.lang),
           progress: `${festival.lanterns.length}/${FESTIVAL_LANTERNS.length}`
         };
       }
-      if (!musiciansDone(festival)) {
+      if (goal === 'musicians') {
         return {
           name: t('festivalTaskMusicians', this.lang),
           progress: `${festival.musicians.length}/${FESTIVAL_MUSICIANS.length}`
         };
       }
-      if (!festival.garland) {
+      if (goal === 'garland') {
         return {
           name: t('festivalTaskGarland', this.lang),
           progress: `${festival.branches.length}/${FESTIVAL_BRANCHES.length}`
         };
       }
-      if (!festival.guest) {
-        return { name: t('festivalTaskGuest', this.lang), progress: '' };
-      }
-      if (canStartProcession(festival)) {
+      if (goal === 'stage') {
         return { name: t('festivalProcessionReady', this.lang), progress: '' };
       }
       return null;
@@ -180,7 +179,7 @@ export class Hud {
   }
 
   private refreshObjective(state: GameState | null): void {
-    if (!state) {
+    if (!state || this.racing) {
       this.objective.hidden = true;
       return;
     }
@@ -209,7 +208,11 @@ export class Hud {
     const label = this.objectiveLabel;
     if (label) {
       label.textContent = t(
-        phase === 'objective' ? 'objectiveReady' : phase === 'available' ? 'questAvailable' : 'objective',
+        phase === 'objective'
+          ? 'objectiveReady'
+          : phase === 'available'
+            ? 'questAvailable'
+            : 'objective',
         this.lang
       );
     }
@@ -319,12 +322,16 @@ export class Hud {
     ctx.fill();
   }
 
+  private nextMapFrame = 0;
   drawMinimap(
     state: GameState,
     player: { x: number; z: number },
     heading: number,
     waypoint: { x: number; z: number } | null
   ): void {
+    const now = performance.now();
+    if (this.root.hidden || this.minimapWrap.hidden || now < this.nextMapFrame) return;
+    this.nextMapFrame = now + 75;
     drawMinimap(this.minimap, state, player, heading, waypoint);
   }
 }

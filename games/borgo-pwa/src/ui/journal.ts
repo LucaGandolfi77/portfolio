@@ -1,6 +1,13 @@
+import { tasks as taskIds } from '../game/life';
+import { renderNotes } from './life';
 import { QUESTS, QUEST_ORDER } from '../data/quests';
-import { DISCOVERIES } from '../data/town';
-import { FESTIVAL_BRANCHES, FESTIVAL_LANTERNS, FESTIVAL_MUSICIANS, FESTIVAL_POSTCARDS } from '../data/festival';
+import { DISCOVERIES, TILES } from '../data/town';
+import {
+  FESTIVAL_BRANCHES,
+  FESTIVAL_LANTERNS,
+  FESTIVAL_MUSICIANS,
+  FESTIVAL_POSTCARDS
+} from '../data/festival';
 import { festivalTaskCount, lanternsDone, musiciansDone } from '../game/festival';
 import { STAMPS, stampEarned } from '../data/stamps';
 import { FRANCIGENA_STAGES } from '../data/francigena';
@@ -44,7 +51,10 @@ export class JournalPanel {
   private count = byId<HTMLParagraphElement>('journal-tiles-count');
   private open = false;
 
-  constructor(private onClose: () => void) {
+  constructor(
+    private onClose: () => void,
+    private onTrack: () => void
+  ) {
     byId<HTMLButtonElement>('journal-close').addEventListener('click', () => this.close());
   }
 
@@ -71,6 +81,7 @@ export class JournalPanel {
 
   refresh(state: GameState, lang: Language): void {
     if (!this.open) return;
+    renderNotes(byId('life-notes'), state, this.onTrack);
     this.list.textContent = '';
     this.done.textContent = '';
     this.places.textContent = '';
@@ -89,7 +100,23 @@ export class JournalPanel {
     }
 
     for (const id of active) {
-      this.list.appendChild(this.questItem(id, state, lang, false));
+      const row = this.questItem(id, state, lang, false);
+      const track = document.createElement('button');
+      track.className = 'borgo-chip';
+      track.textContent =
+        state.life.tracked === id
+          ? lang === 'it'
+            ? '✓ Seguito'
+            : '✓ Tracked'
+          : lang === 'it'
+            ? 'Segui'
+            : 'Track';
+      track.onclick = () => {
+        state.life.tracked = id;
+        this.onTrack();
+      };
+      row.append(track);
+      this.list.appendChild(row);
     }
     for (const id of completed) {
       this.done.appendChild(this.questItem(id, state, lang, true));
@@ -115,7 +142,7 @@ export class JournalPanel {
     this.refreshTastingsAndRace(state, lang);
     this.refreshFestival(state, lang);
     this.refreshStamps(state, lang);
-    this.drawMosaic(state.tiles);
+    this.drawMosaic(state.tiles, state.life.mystery === 5);
   }
 
   private refreshCredential(state: GameState, lang: Language): void {
@@ -143,7 +170,7 @@ export class JournalPanel {
 
   private refreshPhotos(lang: Language): void {
     const photos = loadPhotos();
-    const byId = new Map(photos.map((photo) => [photo.spotId, photo]));
+    const byId = new Map(photos.map(photo => [photo.spotId, photo]));
     for (const spot of PHOTO_SPOTS) {
       const photo = byId.get(spot.id);
       const item = document.createElement('li');
@@ -182,9 +209,7 @@ export class JournalPanel {
     }
     this.photosCount.textContent = `${photos.length}/${PHOTO_SPOTS.length} · ${t('photoProgress', lang)}`;
     this.photosNote.textContent =
-      photos.length === PHOTO_SPOTS.length
-        ? t('photoNoteComplete', lang)
-        : t('photoNoteLocked', lang);
+      photos.length === PHOTO_SPOTS.length ? t('photoNoteComplete', lang) : t('photoNoteLocked', lang);
   }
 
   private refreshTastingsAndRace(state: GameState, lang: Language): void {
@@ -199,10 +224,9 @@ export class JournalPanel {
         : t('raceNoneYet', lang);
 
     for (const act of INTERIOR_ACTIVITIES) {
+      if (act.kind === 'home' || act.kind === 'arcade') continue;
       const done =
-        act.kind === 'tasting'
-          ? state.tastings.includes(act.id)
-          : state.activities.includes(act.id);
+        act.kind === 'tasting' ? state.tastings.includes(act.id) : state.activities.includes(act.id);
       const interior = INTERIOR_BY_ID.get(act.interiorId);
       const item = document.createElement('li');
       item.className = done ? 'place stamp stamp-earned' : 'place place-locked stamp';
@@ -269,7 +293,7 @@ export class JournalPanel {
           done: festival.guest
         }
       ];
-      for (const task of tasks) {
+      for (const [index, task] of tasks.entries()) {
         const item = document.createElement('li');
         item.className = 'festival-task' + (task.done ? ' festival-task-done' : '');
         const name = document.createElement('strong');
@@ -278,6 +302,17 @@ export class JournalPanel {
         progress.className = 'festival-task-progress';
         progress.textContent = task.progress;
         item.append(name, progress);
+        if (!task.done && festival.phase !== 'procession') {
+          const b = document.createElement('button');
+          b.className = 'borgo-chip';
+          b.textContent = lang === 'it' ? 'Segui' : 'Track';
+          b.onclick = () => {
+            state.life.task = taskIds[index];
+            state.life.tracked = 'festival';
+            this.onTrack();
+          };
+          item.append(b);
+        }
         this.festivalList.appendChild(item);
       }
     }
@@ -325,7 +360,7 @@ export class JournalPanel {
     return item;
   }
 
-  private drawMosaic(found: string[]): void {
+  private drawMosaic(found: string[], mirror: boolean): void {
     const ctx = this.mosaic.getContext('2d');
     if (!ctx) return;
     const { width, height } = this.mosaic;
@@ -345,9 +380,9 @@ export class JournalPanel {
       const row = Math.floor(i / cols);
       const x = startX + col * (tile + gap);
       const y = startY + row * (tile + gap);
-      const isFound = found.length > i;
+      const isFound = found.includes(TILES[i].id);
 
-      ctx.fillStyle = isFound ? TILE_COLORS[i] : 'rgba(58,47,35,0.08)';
+      ctx.fillStyle = isFound ? TILE_COLORS[i % TILE_COLORS.length] : 'rgba(58,47,35,0.08)';
       ctx.fillRect(x, y, tile, tile);
       ctx.strokeStyle = isFound ? 'rgba(43,36,28,0.8)' : 'rgba(58,47,35,0.28)';
       ctx.lineWidth = 2;
@@ -383,6 +418,26 @@ export class JournalPanel {
         ctx.lineTo(x + 8, y + tile - 8);
         ctx.stroke();
       }
+    }
+    if (mirror) {
+      ctx.save();
+      ctx.translate(width / 2, height / 2);
+      const silver = ctx.createLinearGradient(-24, -24, 24, 24);
+      silver.addColorStop(0, '#7c9fa7');
+      silver.addColorStop(0.52, '#fffef2');
+      silver.addColorStop(1, '#93b7bd');
+      ctx.fillStyle = silver;
+      ctx.strokeStyle = '#6b472b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, tile * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#653e24';
+      ctx.font = 'bold 20px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText('XIII', 0, 7);
+      ctx.restore();
     }
   }
 }

@@ -1,3 +1,4 @@
+import { cabinets } from '../game/arcade';
 import type { Localized } from './types';
 
 export type InteriorId =
@@ -15,16 +16,22 @@ export type InteriorId =
   | 'sanpietro'
   | 'caffenuovo'
   | 'madeleine'
-  | 'barcavour';
+  | 'barcavour'
+  | 'casa'
+  | 'arcade';
 
 export type ActivityKind =
   | 'tasting'
   | 'organ'
   | 'candle'
+  | 'piano'
   | 'overture'
   | 'guestbook'
+  | 'swim'
   | 'hoop'
-  | 'exhibit';
+  | 'exhibit'
+  | 'home'
+  | 'arcade';
 
 export interface InteriorActivitySpec {
   id: string;
@@ -53,6 +60,24 @@ export interface InteriorSpec {
 }
 
 export const INTERIORS: InteriorSpec[] = [
+  {
+    id: 'arcade',
+    name: { it: 'Sala giochi anni ’80', en: 'Eighties Arcade' },
+    discoveryId: 'arcade-interno',
+    exterior: { x: -55, z: 101 },
+    room: { x: 5600, z: 0, w: 14, d: 10, h: 3.8 },
+    spawn: { x: 5600, z: 2, rot: 0, yaw: 0 },
+    exit: { x: 5600, z: 4.3, radius: 1.5 }
+  },
+  {
+    id: 'casa',
+    name: { it: 'Casa tua', en: 'Your home' },
+    discoveryId: 'casa-interno',
+    exterior: { x: -300, z: 8 },
+    room: { x: 5500, z: 0, w: 12, d: 10, h: 3.6 },
+    spawn: { x: 5500, z: 2, rot: 0, yaw: 0 },
+    exit: { x: 5500, z: 4.3, radius: 1.5 }
+  },
   {
     id: 'museo',
     name: { it: 'Museo Musini', en: 'Musini Museum' },
@@ -199,6 +224,31 @@ export const INTERIORS: InteriorSpec[] = [
 export const INTERIOR_BY_ID = new Map(INTERIORS.map((interior) => [interior.id, interior]));
 
 export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
+  ...cabinets.map((cabinet, index): InteriorActivitySpec => ({
+    id: cabinet.id, interiorId: 'arcade', kind: 'arcade',
+    x: 5600 + (index - 1) * 3.3, z: -2.05, radius: 1.45,
+    prompt: cabinet.name, feedback: cabinet.hint
+  })),
+  {
+    id: 'home-rug', interiorId: 'casa', kind: 'home', x: 5500, z: 0.3, radius: 1.15,
+    prompt: { it: 'Cambia il tappeto', en: 'Change the rug' },
+    feedback: { it: 'Hai cambiato il tappeto.', en: 'You changed the rug.' }
+  },
+  {
+    id: 'home-bed', interiorId: 'casa', kind: 'home', x: 5497, z: -1, radius: 1.5,
+    prompt: { it: 'Riposa fino alle 08:00', en: 'Rest until 08:00' },
+    feedback: { it: 'È mattina. Il borgo si sveglia.', en: 'Morning. The town is waking up.' }
+  },
+  {
+    id: 'home-radio', interiorId: 'casa', kind: 'home', x: 5503, z: -1, radius: 1.5,
+    prompt: { it: 'Accendi o spegni Radio Borgo FM', en: 'Toggle Radio Borgo FM' },
+    feedback: { it: 'Radio Borgo FM', en: 'Radio Borgo FM' }
+  },
+  {
+    id: 'home-album', interiorId: 'casa', kind: 'home', x: 5500, z: -3, radius: 1.5,
+    prompt: { it: 'Apri il diario dei ricordi', en: 'Open your memory journal' },
+    feedback: { it: 'I tuoi ricordi', en: 'Your memories' }
+  },
   {
     id: 'tasting-caffenuovo',
     interiorId: 'caffenuovo',
@@ -370,6 +420,16 @@ export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
     }
   },
   {
+    id: 'teatro-piano',
+    interiorId: 'teatro',
+    kind: 'piano',
+    x: 4505,
+    z: -3,
+    radius: 1.7,
+    prompt: { it: 'Suona il pianoforte', en: 'Play the piano' },
+    feedback: { it: 'Una melodia al Magnani', en: 'A melody at the Magnani' }
+  },
+  {
     id: 'teatro-overture',
     interiorId: 'teatro',
     kind: 'overture',
@@ -407,6 +467,12 @@ export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
       it: 'Lettere garibaldine e stampe dell’Ottocento fidentino raccontano la città.',
       en: 'Garibaldi-era letters and 19th-century Fidenza prints tell the town’s story.'
     }
+  },
+  {
+    id:'piscina-swim',interiorId:'piscina',kind:'swim',
+    x:4400,z:4.7,radius:1.75,
+    prompt:{it:'Nuota una vasca',en:'Swim a length'},
+    feedback:{it:'Una vasca, dieci bracciate!',en:'One length, ten strokes!'}
   },
   {
     id: 'pala-hoop',

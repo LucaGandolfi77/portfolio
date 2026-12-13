@@ -117,6 +117,8 @@ export class Input {
   private onKeyDown = (event: KeyboardEvent): void => {
     if (!this.enabled) return;
     const target = event.target as HTMLElement | null;
+    if (target?.closest('.borgo-tools[open]')) return;
+    if (target?.tagName==='BUTTON' && ['Enter','Space'].includes(event.code) && target.matches(':focus-visible')) return;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
       return;
     }

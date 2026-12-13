@@ -140,11 +140,11 @@ export const VEHICLES: VehicleSpec[] = [
   {
     id: 'bike-duomo',
     kind: 'bike',
-    name: { it: 'Bici rossa', en: 'Red bike' },
+    name: { it: 'Bici del Duomo', en: 'Cathedral bike' },
     x: -305,
     z: 10,
     heading: Math.PI / 2,
-    color: 0xb9553b
+    color: 0x428477
   },
   {
     id: 'bike-teatro',
@@ -331,6 +331,18 @@ export const VEHICLES: VehicleSpec[] = [
 export const PROPS: PropSpec[] = [];
 
 export const DISCOVERIES: DiscoverySpec[] = [
+  {
+    id: 'arcade-interno',
+    name: { it: 'Sala giochi anni ’80', en: 'Eighties Arcade' },
+    description: { it: 'Tre cabinati accesi dietro il Teatro Magnani.', en: 'Three cabinets light up a room near the Magnani Theatre.' },
+    x: 5600, z: 0, radius: 6, interior: 'arcade'
+  },
+  {
+    id: 'casa-interno',
+    name: { it: 'Casa tua', en: 'Your home' },
+    description: { it: 'Un posto dove tornare, a due passi dal Duomo.', en: 'A place to return to, a few steps from the cathedral.' },
+    x: 5500, z: 0, radius: 6, interior: 'casa'
+  },
   {
     id: 'duomo',
     name: { it: 'Duomo di San Donnino', en: 'Cathedral of San Donnino' },

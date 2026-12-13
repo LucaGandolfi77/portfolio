@@ -162,6 +162,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     items,
     setDusk(t: number): void {
       dusk = THREE.MathUtils.clamp(t, 0, 1);
+      city.windowLight.value=THREE.MathUtils.smoothstep(dusk,0.35,0.98);
       lighting.setDusk(dusk);
       sky.setDusk(dusk);
       if (glowMesh) glowMesh.visible = dusk > 0.12;
@@ -213,6 +214,9 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
 
       for (const npc of npcs) npc.update(dt, time, player);
       for (const actor of ambient) {
+        const pos=actor.rig.group.position;
+        actor.rig.group.visible=Math.abs(player.x-pos.x)<95&&Math.abs(player.z-pos.z)<95;
+        if(!actor.rig.group.visible)continue;
         if (actor.stroll) {
           const s = actor.stroll;
           const phase = time * s.speed + s.phase;

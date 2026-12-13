@@ -35,6 +35,32 @@ export const TRAIN_PATH: TrainPoint[] = [
 
 /** Centre of the convoy while it is at the platform. */
 export const TRAIN_STOP_DISTANCE = 59;
+export const TRAIN_ARRIVAL_MINUTE = 18 * 60 + 42;
+
+export function minutesUntilTrain(minute: number): number {
+  return (TRAIN_ARRIVAL_MINUTE - minute + 1440) % 1440;
+}
+
+/** View just outside the middle carriage, looking sideways and slightly forward. */
+export function trainWindow(distance: number, along: number) {
+  const { x, z, heading } = pointAlongTrack(distance);
+  const forwardX = Math.sin(heading), forwardZ = Math.cos(heading);
+  const outwardX = -forwardZ, outwardZ = forwardX;
+  return {
+    x: x + outwardX * 1.65,
+    z: z + outwardZ * 1.65,
+    lookX: outwardX * 9 + forwardX * along,
+    lookZ: outwardZ * 9 + forwardZ * along
+  };
+}
+
+/** Align a daily arrival with 18:42, retaining the existing 76-second timetable. */
+export function railwayTime(elapsed: number, offset: number) {
+  const minute = 17 * 60 + elapsed + offset;
+  // Scale 19 complete services to exactly one simulated day.
+  const dayTime = (((minute - TRAIN_ARRIVAL_MINUTE) % 1440) + 1440) % 1440;
+  return (dayTime * 19 * TRAIN_CYCLE) / 1440;
+}
 
 export function trainStatus(time: number): TrainStatus {
   const elapsed = wrap(time);
@@ -88,10 +114,7 @@ export function endDistance(): number {
 export function pathLength(): number {
   let total = 0;
   for (let i = 0; i < TRAIN_PATH.length - 1; i++) {
-    total += Math.hypot(
-      TRAIN_PATH[i + 1].x - TRAIN_PATH[i].x,
-      TRAIN_PATH[i + 1].z - TRAIN_PATH[i].z
-    );
+    total += Math.hypot(TRAIN_PATH[i + 1].x - TRAIN_PATH[i].x, TRAIN_PATH[i + 1].z - TRAIN_PATH[i].z);
   }
   return total;
 }

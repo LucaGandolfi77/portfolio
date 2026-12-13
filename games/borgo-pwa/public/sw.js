@@ -7,83 +7,39 @@ const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["borgo-san-donnino-"];
 // versioning:end
 
-/* BORGO — offline service worker.
-   The shell is precached; every same-origin asset is cached on first use, so
-   the hashed Vite bundle works offline without a build-time manifest. */
-// __BUILD_ID__ viene sostituito con lo SHA del commit dal deploy del portfolio:
-// ogni deploy ha una cache nuova e activate elimina le vecchie di questo gioco.
-const CACHE = __VERSIONED_CACHE_NAME;
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// Commit-specific caches are cleaned up by the portfolio activation hook below.
+const BUNDLE = []; // injected by Vite
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', ...BUNDLE];
+const files = new Set(SHELL.map(file => new URL(file, self.registration.scope).href));
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+    caches.open(__VERSIONED_CACHE_NAME)
+      .then(cache => cache.addAll(SHELL.map(file => new Request(file, {cache: 'reload'}))))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        /* Only this game's old caches: every portfolio app shares the origin. */
-        Promise.all(keys.filter((key) => key !== CACHE && key.startsWith('borgo-san-donnino-')).map((key) => caches.delete(key)))
-      )
-      .then(() => self.clients.claim())
-  );
-});
-
-/* The first visit happens before the worker controls the page, so the hashed
-   bundle would otherwise be missing from the cache until a second load. The
-   page reports what it used and the worker stores it. */
-self.addEventListener('message', (event) => {
-  const data = event.data;
-  if (!data || data.type !== 'cache-assets' || !Array.isArray(data.urls)) return;
-  const urls = data.urls.filter((url) => typeof url === 'string');
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(urls))
-      .catch(() => {
-        /* A single unavailable resource must not reject the whole install. */
-      })
-  );
-});
-
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
-    );
+    // Keep the installed HTML matched to its hashed assets if a new release is offline.
+    event.respondWith(fetch(request).catch(async () => {
+      const cache = await caches.open(__VERSIONED_CACHE_NAME);
+      return (await cache.match('./index.html', {ignoreVary:true})) || Response.error();
+    }));
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      });
-    })
-  );
+  // Module and stylesheet requests carry Origin, unlike precache requests.
+  // Ignore Vary only for the exact public build assets in this game's manifest.
+  if (!files.has(request.url)) return;
+  event.respondWith(caches.open(__VERSIONED_CACHE_NAME).then(async cache => {
+    const cached = await cache.match(request, {ignoreVary:true});
+    return cached || fetch(request);
+  }));
 });
 
 // versioning:cleanup

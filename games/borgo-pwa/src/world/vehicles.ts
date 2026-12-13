@@ -47,6 +47,7 @@ export class VehicleFleet {
           actor.motion.z = z;
           actor.motion.heading = heading;
           actor.motion.speed = 0;
+          actor.group.rotation.z = 0;
           actor.group.position.set(x, 0.02, z);
           actor.group.rotation.y = heading;
           actor.setRiderVisible(actor.occupied && actor.kind === 'bike');
@@ -87,6 +88,7 @@ export class VehicleFleet {
   setOccupied(id: string | null): void {
     for (const actor of this.actors) {
       actor.occupied = actor.spec.id === id;
+      if (!actor.occupied) actor.group.rotation.z = 0;
       actor.setRiderVisible(actor.occupied && actor.kind === 'bike');
     }
   }
@@ -185,7 +187,7 @@ function createCar(color: number): VehicleModel {
   return { group, wheels };
 }
 
-function createBike(color: number): VehicleModel {
+export function createBike(color: number): VehicleModel {
   const group = new THREE.Group();
   const frameBatch = new GeoBatch();
   frameBatch.box(0.07, 0.07, 0.98, 0, 0.72, 0.05, color);
