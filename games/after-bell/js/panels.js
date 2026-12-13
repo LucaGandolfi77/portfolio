@@ -1,5 +1,5 @@
 /* Party and Echo panels (menu tabs) and the Remix Booth flow. */
-import { h, avatar, sheet, toast } from './ui.js';
+import { h, avatar, sheet, toast, loc } from './ui.js';
 import { t } from './strings.js';
 import { skillName, spName } from './strings-rpg.js';
 import * as P from './party.js';
@@ -11,6 +11,9 @@ import { SPECIES, ARCANA_ORDER } from './data/echoes.js';
 import { SKILLS, EL_ICON } from './data/skills.js';
 import * as AUDIO from './music.js';
 import { turntable } from './snap.js';
+import { DUNGEONS, DUNGEON_ORDER } from './data/dungeons.js';
+import { CLUES, cluesFound, clueFlag } from './data/clues.js';
+import * as CAL from './calendar.js';
 import { MILESTONES, pageState, pagesFound, claimMilestones } from './book.js';
 
 const who = (s, id) => (id === 'you' ? s.name : CAST[id]?.short || id);
@@ -95,4 +98,23 @@ async function openPage(s, sp, st) {
   const frames = await turntable(sp.model || sp.id);
   if (frames.length) { fallback.remove(); let i = 0; img.src = frames[0]; timer = setInterval(() => { if (!img.isConnected) { clearInterval(timer); return; } i = (i + 1) % frames.length; img.src = frames[i]; }, 110); }
   void close;
+}
+
+/* Journal: what is due, who is ready for a rank-up, and the 1989 case file. */
+export function journalPanel(s) {
+  const wrap = h('div', null), today = CAL.isoOfDay(s.day);
+  const goals = [];
+  for (const id of DUNGEON_ORDER) {
+    const d = DUNGEONS[id]; if (!d || !s.flags[d.openFlag] || s.flags[d.bossFlag]) continue;
+    const left = Math.max(0, CAL.dayOfISO(d.deadline) - CAL.dayOfISO(today)), closed = d.soft && today > d.deadline;
+    goals.push(h('div', { class: 'card' }, h('b', null, t('dg.' + id)), h('div', { class: 'muted' }, closed ? t('jr.closed') : `${d.soft ? t('jr.optional') + ' · ' : ''}${t('jr.days', { n: left })}`)));
+  }
+  for (const id of Object.keys(s.links)) { const li = SIM.linkInfo(s, id); if (li?.ready) goals.push(h('div', { class: 'card' }, h('b', null, `⭐ ${CAST[id].short}`), h('div', { class: 'muted' }, t('link.ready')))); }
+  wrap.append(h('h3', { class: 'display' }, t('jr.goals')), ...(goals.length ? goals : [h('div', { class: 'muted' }, t('jr.none'))]));
+  if (s.flags.bell_heard) {
+    const found = cluesFound(s);
+    wrap.append(h('h3', { class: 'display', style: { marginTop: '14px' } }, t('jr.case', { n: found.length, max: CLUES.length })));
+    for (const c of CLUES) wrap.append(s.flags[clueFlag(c)] ? h('div', { class: 'card' }, h('b', null, loc(c.title)), h('div', { class: 'muted' }, loc(c.text))) : h('div', { class: 'card muted' }, '???  ·  ' + t('jr.src.' + c.src)));
+  }
+  return wrap;
 }

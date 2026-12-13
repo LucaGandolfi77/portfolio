@@ -7,7 +7,7 @@ import * as P from '../js/party.js';
 import * as C from '../js/combat.js';
 import { makeRng } from '../js/rng.js';
 import { genFloor } from '../js/dungeon.js';
-import { DUNGEONS, DUNGEON_ORDER } from '../js/data/dungeons.js';
+import { DUNGEONS } from '../js/data/dungeons.js';
 import { SPECIES } from '../js/data/echoes.js';
 import { SKILLS } from '../js/data/skills.js';
 
@@ -36,9 +36,9 @@ function fight(S, group, rng, boss = false) {
   const r = bot(B); const rw = C.rewards(B); P.applyBattle(S, B, r === 'win' ? rw : { xp: 0, money: 0, items: [] }, []); return r;
 }
 test('a bot can clear the campaign dungeons in order', () => {
-  const S = SIM.newGame('Bot', 77), rng = makeRng(123), join = { gym: [], cafe: ['tank', 'raven'], aud: ['priya'], field: ['amara'], tower: [] }, report = [];
+  const S = SIM.newGame('Bot', 77), rng = makeRng(123), join = { gym: [], cafe: ['tank', 'raven'], aud: ['priya'], field: ['amara'], stacks: [], deep: [], studio: [], tower: [] }, report = [];
   S.items.oranges = 20; S.items.sub = 10; P.ensureParty(S);
-  for (const dg of DUNGEON_ORDER) {
+  for (const dg of ['gym', 'cafe', 'aud', 'field', 'stacks', 'deep', 'studio', 'tower']) {
     for (const id of join[dg]) { S.party.push(id); } if (dg === 'gym') S.party.push('tank'); P.ensureParty(S);
     const d = DUNGEONS[dg]; let floorsWon = 0;
     for (let fl = 1; fl <= d.floors; fl++) {

@@ -212,9 +212,68 @@ def last_bell(b):   # final boss: the Tower's own bell, cracked, wrapped in rope
     [cyl('Post', 0.12, 4.2, '#6a4a2a', (s * 1.6, 0, 2.1), b, seg=8) for s in (-1, 1)]; [cyl('Gear', 0.5, 0.1, '#c8ccd6', (s * 1.1, -0.2, 3.9), b, rot=(90, 0, 0), seg=12) for s in (-1, 1)]; [sph('Note', 0.09, '#fff2b0', (math.cos(a) * 1.7, -0.3, 1.2 + (a % 2) * 1.5), b, emit='#fff2b0', seg=(5, 4)) for a in (0.5, 1.7, 2.9, 4.1, 5.3)]
     cyl('Rope', 0.05, 1.8, '#e8d8a8', (0.5, -0.3, 0.7), b, rot=(0, 15, 0), seg=5); face(b, (0, -1.12, 2.4), 1.6)
 
+# ---------------- spring side places: the Stacks (library), the Deep End (pool), the Studio (art room) ----------------
+@model
+def overdue_notice(b):   # a pink slip with a stamp and a very long list of fines
+    box('Slip', (0.8, 0.05, 1.1), '#f4b8c8', (0, 0, 1.0), b, bevel=0.01); [box('Line', (0.55 - (i % 2) * 0.15, 0.01, 0.03), INK, (-0.05, -0.04, 1.4 - i * 0.13), b) for i in range(6)]
+    cyl('Stamp', 0.14, 0.12, '#d9482b', (0.2, -0.08, 0.7), b, rot=(90, 0, 0), seg=10); face(b, (0, -0.06, 0.95), 0.5); legs(b, '#c8869a', 0.5, 0.12, 0.45); arms(b, '#f4b8c8', 1.0, 0.5, 0.3)
+@model
+def card_catalog(b):   # a drawer cabinet that opens its mouths
+    box('Cab', (0.9, 0.6, 1.2), '#7a5232', (0, 0.05, 0.75), b, bevel=0.05); [box('Drawer', (0.4, 0.04, 0.3), '#8a6a3a', (-0.22 + (i % 2) * 0.44, -0.27, 0.45 + (i // 2) * 0.35), b, bevel=0.02) for i in range(6)]; [box('Knob', (0.1, 0.03, 0.05), '#d9b04a', (-0.22 + (i % 2) * 0.44, -0.3, 0.45 + (i // 2) * 0.35), b) for i in range(6)]
+    [box('Card', (0.18, 0.02, 0.26), '#f4f1e6', (-0.3 + i * 0.3, -0.31, 1.45), b, rot=(0, 0, 10 * (i - 1))) for i in range(3)]; face(b, (0, -0.32, 1.05), 0.6); legs(b, '#5a3a22', 0.15, 0.25, 0.15)
+@model
+def shush_ghost(b):   # a bedsheet librarian with a finger on its lips
+    cyl('Sheet', 0.55, 1.5, '#f4f1e6', (0, 0, 0.85), b, r2=0.3, seg=14); sph('Head', 0.4, '#f4f1e6', (0, 0, 1.65), b, seg=(10, 8)); [sph('Rim', 0.1, '#f4f1e6', (-0.45 + i * 0.3, 0, 0.18), b, scale=(1, 1, 0.6), seg=(6, 4)) for i in range(4)]
+    [ring('Lens', 0.1, 0.015, '#8a6a3a', (s_ * 0.16, -0.35, 1.75), b, rot=(90, 0, 0)) for s_ in (-1, 1)]; box('Finger', (0.05, 0.05, 0.28), '#f4f1e6', (0, -0.42, 1.5), b); face(b, (0, -0.4, 1.55), 0.6)
+@model
+def book_cart(b):   # elite: a rolling cart stacked with banned books and an angry bell
+    box('Frame', (1.5, 0.8, 0.9), '#8a6a3a', (0, 0, 0.7), b, bevel=0.05); [box('Stack', (1.3, 0.6, 0.12), ('#8c2f4a', '#2f6fd6', '#2ea89b', '#d9b04a')[i], (0, 0, 1.2 + i * 0.12), b, bevel=0.02) for i in range(4)]; [cyl('Wheel', 0.18, 0.1, '#22252f', (x_, -0.35, 0.2), b, rot=(0, 90, 0), seg=10) for x_ in (-0.6, 0.6)]
+    cyl('Bell', 0.14, 0.2, '#d9b04a', (0.5, 0, 1.85), b, r2=0.05, seg=8); face(b, (0, -0.45, 0.85), 0.9); arms(b, '#8a6a3a', 1.1, 0.85, 0.7, '#d9b04a')
+@model
+def final_draft(b):   # boss: a typewriter-throned tower of crumpled pages with a red pen for a spine
+    box('Base', (2.0, 1.6, 0.8), '#22252f', (0, 0, 0.45), b, bevel=0.1); [box('Key', (0.22, 0.2, 0.1), '#f4f1e6', (-0.8 + i * 0.4, -0.55, 0.9), b, bevel=0.03) for i in range(5)]; box('Roll', (1.8, 0.3, 0.3), '#6a4a2a', (0, 0.4, 1.3), b)
+    [box('Page', (1.4 - i * 0.1, 0.05, 1.0), '#f4f1e6', (0, 0.35, 1.7 + i * 0.25), b, rot=(0, 0, (i * 37) % 20 - 10), bevel=0.01) for i in range(6)]; cyl('RedPen', 0.05, 2.6, '#d9482b', (0.9, 0.2, 2.2), b, rot=(0, 18, 0), seg=6); sph('Blot', 0.2, '#d9482b', (0.8, -0.3, 1.4), b, scale=(1, 0.3, 1), seg=(6, 4))
+    [box('Scrap', (0.3, 0.02, 0.3), '#e8e4d8', (math.cos(a) * 1.4, -0.3 + math.sin(a) * 0.3, 1.0 + (i % 3) * 0.5), b, rot=(0, 0, a * 20)) for i, a in enumerate((0.3, 1.4, 2.5, 3.6, 4.7, 5.8))]; face(b, (0, -0.85, 1.2), 1.4)
+@model
+def kickboard(b):   # a foam kickboard that kicks back
+    box('Board', (0.9, 0.18, 1.1), '#f2c230', (0, 0, 0.95), b, bevel=0.08); box('Stripe', (0.92, 0.2, 0.14), '#2f6fd6', (0, 0, 0.7), b, bevel=0.04); face(b, (0, -0.12, 1.0), 0.6); legs(b, '#2f6fd6', 0.4, 0.14, 0.4); arms(b, '#f2c230', 0.9, 0.55, 0.3)
+@model
+def lane_rope(b):   # a lane divider coiled like a snake with floats for scales
+    [sph('Float', 0.2, ('#e0553a', '#f4f1e6', '#2f6fd6')[i % 3], (math.cos(i * 0.9) * 0.55, math.sin(i * 0.9) * 0.4, 0.25 + i * 0.1), b, seg=(8, 6)) for i in range(9)]; cyl('Cord', 0.04, 1.4, '#c8ccd6', (0, 0, 0.6), b, seg=5); sph('Head', 0.28, '#e0553a', (0, -0.5, 1.2), b, scale=(1, 1.2, 0.9), seg=(8, 6)); face(b, (0, -0.72, 1.2), 0.6)
+@model
+def drain_eel(b):   # an eel coming out of a drain cover
+    cyl('Drain', 0.5, 0.1, '#8a9099', (0, 0, 0.06), b, seg=14); [box('Slot', (0.7, 0.04, 0.06), '#22252f', (0, 0, 0.12), b, rot=(0, 0, i * 60)) for i in range(3)]; [sph('Seg', 0.24 - i * 0.02, '#2f8a78', (0, -0.1 * i, 0.5 + i * 0.3), b, seg=(8, 6)) for i in range(5)]; face(b, (0, -0.35, 1.9), 0.7)
+@model
+def lifeguard_chair(b):   # elite: a lifeguard tower with a whistle, a megaphone and zero patience
+    box('Seat', (0.8, 0.8, 0.1), '#e0553a', (0, 0, 1.8), b, bevel=0.03); [cyl('Leg', 0.07, 1.8, '#e8f4f8', (x_ * 0.35, y_ * 0.35, 0.9), b, seg=6) for x_ in (-1, 1) for y_ in (-1, 1)]; box('Back', (0.8, 0.08, 0.8), '#e0553a', (0, 0.4, 2.3), b, bevel=0.03)
+    cyl('Umbrella', 0.9, 0.12, '#f4f1e6', (0, 0, 3.1), b, r2=0.1, seg=12); cyl('Mast', 0.04, 1.2, '#8a9099', (0, 0, 2.5), b, seg=5); cyl('Horn', 0.1, 0.35, '#f2c230', (0.45, -0.1, 2.0), b, r2=0.22, rot=(-90, 0, 0), seg=10); face(b, (0, -0.42, 2.15), 0.9)
+@model
+def deep_end(b):   # boss: the pool's own dark water, risen up as a wave with a lane rope grin and a drowned clock
+    sph('Wave', 1.4, '#1f6f8a', (0, 0, 1.6), b, scale=(1.2, 0.8, 1.2), seg=(14, 10)); [sph('Crest', 0.5, '#7ac4d8', (-1.1 + i * 0.55, -0.3, 2.9 + (i % 2) * 0.3), b, seg=(8, 6)) for i in range(5)]; cyl('Pool', 1.8, 0.3, '#2f8aa8', (0, 0, 0.2), b, seg=20)
+    [ring('Ripple', 1.2 + i * 0.5, 0.05, '#e8f4f8', (0, 0, 0.35), b, major=24, minor=3) for i in range(2)]; [sph('Float', 0.16, ('#e0553a', '#f4f1e6')[i % 2], (-1.3 + i * 0.4, -1.0, 0.5), b, seg=(6, 4)) for i in range(7)]; cyl('Clock', 0.3, 0.1, '#f4ead2', (1.0, -0.8, 1.6), b, rot=(90, 0, 0), seg=14); face(b, (0, -1.1, 1.7), 1.7)
+@model
+def smudge(b):   # a living thumbprint of wet paint
+    sph('Blob', 0.6, '#2f6fd6', (0, 0, 0.7), b, scale=(1.1, 0.9, 1.0), seg=(10, 8)); [sph('Drip', 0.12, '#2f6fd6', (-0.35 + i * 0.35, -0.2, 0.15 + (i % 2) * 0.1), b, scale=(1, 1, 1.4), seg=(6, 4)) for i in range(3)]; [ring('Whorl', 0.12 + i * 0.1, 0.02, '#14233f', (0, -0.58, 0.8), b, rot=(90, 0, 0), major=14, minor=3) for i in range(3)]; face(b, (0, -0.58, 0.8), 0.7)
+@model
+def easel_stand(b):   # a three-legged easel carrying its own half-finished portrait
+    [cyl('Leg', 0.04, 1.9, '#8a6a3a', (math.cos(a) * 0.5, math.sin(a) * 0.4, 0.95), b, rot=(math.sin(a) * 10, -math.cos(a) * 10, 0), seg=5) for a in (0.3, 2.4, 4.5)]; box('Canvas', (0.95, 0.06, 1.15), '#f4f1e6', (0, -0.12, 1.3), b, bevel=0.01)
+    sph('Daub', 0.25, '#e0553a', (-0.2, -0.17, 1.55), b, scale=(1, 0.2, 0.8), seg=(6, 4)); sph('Daub', 0.18, '#f2c230', (0.2, -0.17, 1.1), b, scale=(1, 0.2, 0.8), seg=(6, 4)); face(b, (0, -0.17, 1.3), 0.7)
+@model
+def paint_tube(b):   # a squeezed tube of paint wearing its own cap like a hat
+    cyl('Tube', 0.3, 1.2, '#e0553a', (0, 0, 0.85), b, r2=0.22, seg=12); box('Crimp', (0.6, 0.08, 0.25), '#c8ccd6', (0, 0, 0.2), b, bevel=0.02); cyl('Cap', 0.12, 0.2, '#f4f1e6', (0, 0, 1.55), b, seg=8); sph('Glob', 0.18, '#e0553a', (0, 0, 1.75), b, seg=(6, 5)); face(b, (0, -0.28, 0.9), 0.6); legs(b, '#c8ccd6', 0.3, 0.12, 0.3); arms(b, '#e0553a', 1.0, 0.35, 0.3)
+@model
+def mannequin(b):   # elite: a tailor's dummy in a painter's smock, with a palette for a shield and a brush for a spear
+    cyl('Torso', 0.35, 1.0, '#e8dcc4', (0, 0, 1.2), b, r2=0.28, seg=10); sph('Head', 0.24, '#e8dcc4', (0, 0, 1.95), b, seg=(8, 6)); cyl('Pole', 0.04, 0.9, '#8a6a3a', (0, 0, 0.45), b, seg=5); cyl('Base', 0.4, 0.06, '#8a6a3a', (0, 0, 0.03), b, seg=10)
+    box('Smock', (0.8, 0.5, 0.7), '#f4f1e6', (0, 0, 1.2), b, bevel=0.1); [sph('Stain', 0.08, c_, (-0.2 + i * 0.2, -0.26, 1.1 + i * 0.1), b, scale=(1, 0.3, 1), seg=(5, 4)) for i, c_ in enumerate(('#2f6fd6', '#e0553a', '#f2c230'))]; cyl('Brush', 0.03, 1.8, '#8a6a3a', (0.7, -0.1, 1.4), b, rot=(0, 10, 0), seg=5); face(b, (0, -0.28, 1.9), 0.6)
+    cyl('Palette', 0.4, 0.05, '#c4724a', (-0.65, -0.2, 1.3), b, rot=(90, 0, 0), seg=10)
+@model
+def blank_canvas(b):   # boss: a gigantic empty canvas, with the paint of everything it refused to paint dripping off its frame
+    box('Frame', (2.4, 0.3, 3.0), '#6a4a2a', (0, 0, 1.9), b, bevel=0.1); box('Canvas', (2.0, 0.1, 2.6), '#f8f4ea', (0, -0.18, 1.9), b, emit='#f4f1e6'); [cyl('Leg', 0.07, 1.9, '#6a4a2a', (s_ * 0.9, 0.3, 0.6), b, rot=(10, 0, 0), seg=6) for s_ in (-1, 1)]
+    [box('Drip', (0.12, 0.08, 0.5 + (i % 3) * 0.3), c_, (-1.0 + i * 0.4, -0.2, 0.7 - (i % 3) * 0.1), b) for i, c_ in enumerate(('#2f6fd6', '#e0553a', '#f2c230', '#2ea89b', '#7b4bb8', '#e0553a'))]; box('Mouth', (0.9, 0.04, 0.12), '#d8d0bc', (0, -0.23, 1.5), b); [sph('Eye', 0.14, '#d8d0bc', (s_ * 0.45, -0.23, 2.2), b, scale=(1, 0.2, 1.3), seg=(6, 5)) for s_ in (-1, 1)]; sph('Lone', 0.1, '#14233f', (0.3, -0.23, 2.6), b, scale=(1, 0.2, 1), seg=(5, 4))
+
 if __name__ == '__main__':
     want = args() or list(M)
     for k in want:
         reset(); root, body = base(k, 'echo' if k in ('sir_rally', 'footnote_fury', 'cut_paste_kid', 'griot', 'pep_squad', 'letterjack', 'mixtape_muse', 'hall_monitor', 'honor_roll', 'pop_quiz', 'bus_ghost') else 'enemy',
-                                tier='boss' if k in ('overtime', 'table_king', 'diva', 'bigman', 'last_bell') else 'elite' if k in ('bleacher_brute', 'sloppy_giant', 'stagehand_golem', 'scoreboard_spectre', 'prefect_clock') else 'normal')
+                                tier='boss' if k in ('overtime', 'table_king', 'diva', 'bigman', 'last_bell', 'final_draft', 'deep_end', 'blank_canvas') else 'elite' if k in ('bleacher_brute', 'sloppy_giant', 'stagehand_golem', 'scoreboard_spectre', 'prefect_clock', 'book_cart', 'lifeguard_chair', 'mannequin') else 'normal')
         M[k](body); export(os.path.join(OUT, 'e_' + k + '.glb'))

@@ -68,6 +68,12 @@ export const SKILLS = {
   toll:         { el: 'static', kind: 'dmg', target: 'all', power: 80, cost: null, acc: 100, crit: 4 },
   chime:        { el: 'gust', kind: 'dmg', target: 'all', power: 64, cost: null, acc: 100, crit: 4 },
   lastcall:     { el: 'ink', kind: 'ail', target: 'all', ail: 'scared', cost: null, acc: 75 },
+  overdue:      { el: 'ink', kind: 'dmg', target: 'all', power: 66, cost: null, acc: 100, crit: 4, ail: ['scared', 25] },
+  redink:       { el: 'ink', kind: 'dmg', target: 'one', power: 134, cost: null, acc: 100, crit: 4 },
+  undertow:     { el: 'chill', kind: 'dmg', target: 'all', power: 68, cost: null, acc: 100, crit: 4, ail: ['dizzy', 25] },
+  riptide:      { el: 'chill', kind: 'dmg', target: 'one', power: 140, cost: null, acc: 100, crit: 0 },
+  whiteout:     { el: 'glow', kind: 'ail', target: 'all', ail: 'mute', cost: null, acc: 75 },
+  bleach:       { el: 'glow', kind: 'dmg', target: 'one', power: 146, cost: null, acc: 100, crit: 0 },
   curfew:       { el: 'hustle', kind: 'dmg', target: 'one', power: 150, cost: null, acc: 100, crit: 0 },
   // enemy-only basics
   nibble:   { el: 'hustle', kind: 'dmg', target: 'one', power: 36, cost: null, acc: 95, crit: 6 },

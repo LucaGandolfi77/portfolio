@@ -35,8 +35,8 @@ export async function screen(node, { instant = false } = {}) {
 export function toast(msg, cls = '') { const el = h('div', { class: 'toast ' + cls }, msg); $('#toasts').append(el); setTimeout(() => el.remove(), 3200); }
 
 /* ---------- portraits ---------- */
-const SKIN = { me: '#e8b88a', tank: '#a5673f', priya: '#b97b52', raven: '#e9c9ad', amara: '#6a3f2a', bea: '#f0c9a4', abe: '#8a5a3a', ortega: '#c98e63', scrap: '#e8863a', coach: '#d8a47a', brock: '#e6b894', vivian: '#f1d2b8', dunbar: '#e0b28e', mom: '#e9bf9b' };
-const HAIR = { me: '#3a2a1c', tank: '#1a1410', priya: '#150f12', raven: '#0e0e16', amara: '#1a110c', bea: '#e0b050', abe: '#c8c8c8', ortega: '#3a1d14', scrap: '#c95e1a', coach: '#5a4430', brock: '#b88a40', vivian: '#6a1d2f', dunbar: '#b8b8b8', mom: '#6a4430' };
+const SKIN = { me: '#e8b88a', tank: '#a5673f', priya: '#b97b52', raven: '#e9c9ad', amara: '#6a3f2a', bea: '#f0c9a4', abe: '#8a5a3a', ortega: '#c98e63', scrap: '#e8863a', coach: '#d8a47a', brock: '#e6b894', vivian: '#f1d2b8', dunbar: '#e0b28e', mom: '#e9bf9b', crane: '#e9c9a8', theo: '#ecd0b0', dani: '#7a4a30', hale: '#d9a47a' };
+const HAIR = { me: '#3a2a1c', tank: '#1a1410', priya: '#150f12', raven: '#0e0e16', amara: '#1a110c', bea: '#e0b050', abe: '#c8c8c8', ortega: '#3a1d14', scrap: '#c95e1a', coach: '#5a4430', brock: '#b88a40', vivian: '#6a1d2f', dunbar: '#b8b8b8', mom: '#6a4430', crane: '#8a6a3a', theo: '#14110f', dani: '#1a110c', hale: '#8a8a8a' };
 export function fallbackSVG(id) {
   const c = CAST[id]?.color || '#888', sk = SKIN[id] || '#e0b090', hr = HAIR[id] || '#222', ini = (CAST[id]?.short || CAST[id]?.name || '?')[0];
   const mascot = id === 'scrap';
@@ -77,7 +77,7 @@ export function dialog(lines, { s, title = '', bg = null, onEvent = null } = {})
       if (i >= lines.length) return finish();
       const ln = lines[i++];
       if (ln.c) return choose(ln.c);
-      if (ln.dance || ln.feast || ln.val || ln.trip || ln.gig) { Promise.resolve(onEvent ? onEvent(ln) : null).then(step); return; }
+      if (ln.dance || ln.feast || ln.val || ln.trip || ln.gig || ln.crane) { Promise.resolve(onEvent ? onEvent(ln) : null).then(step); return; }
       showLine(ln);
     };
     function showLine([who, text, mood]) {
@@ -171,7 +171,7 @@ export function hubScreen(s, acts, handlers) {
 }
 function CAL_DEADLINES(s) {
   const out = {}, today = CAL.isoOfDay(s.day);
-  for (const id of ['gym', 'cafe', 'aud', 'field', 'tower']) {
+  for (const id of ['gym', 'cafe', 'aud', 'field', 'stacks', 'tower', 'deep', 'studio']) {
     const d = DUNG[id]; if (!d || !s.flags[d.openFlag] || s.flags[d.bossFlag]) continue;
     out[id] = { days: Math.max(0, CAL.dayOfISO(d.deadline) - CAL.dayOfISO(today)) };
   }
@@ -233,7 +233,7 @@ export function noticeScreen(big, text, label = t('ok')) {
 export function menuScreen(s, ctx, tab = 'stats') {
   const body = h('div', { class: 'panelbody' });
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
-  const names = ['stats', 'links', 'party', 'echoes', 'yearbook', 'items', 'calendar', 'options'];
+  const names = ['stats', 'links', 'party', 'echoes', 'yearbook', 'journal', 'items', 'calendar', 'options'];
   const sc = h('section', { class: 'screen' }, h('div', { class: 'panelhead' }, h('h2', null, t('menu.' + (tab === 'options' ? 'options' : tab))), h('button', { class: 'x', onclick: () => ctx.close() }, '✕')), tabs, body);
   const render = (name) => {
     tabs.replaceChildren(...names.map((n) => h('button', { class: 'tab' + (n === name ? ' on' : ''), role: 'tab', onclick: () => { sc.querySelector('.panelhead h2').textContent = t('menu.' + n); render(n); } }, t('menu.' + n))));
@@ -267,6 +267,7 @@ export const PANELS = {
   calendar: (s) => calendarPanel(s),
   party: (s, ctx) => (ctx.partyPanel ? ctx.partyPanel(s) : h('div')),
   echoes: (s, ctx) => (ctx.echoPanel ? ctx.echoPanel(s) : h('div', { class: 'muted' }, '—')),
+  journal: (s, ctx) => (ctx.journalPanel ? ctx.journalPanel(s) : h('div', { class: 'muted' }, '—')),
   yearbook: (s, ctx) => (ctx.yearbookPanel ? ctx.yearbookPanel(s) : h('div', { class: 'muted' }, '—')),
   options: (s, ctx) => ctx.optionsPanel(s),
 };

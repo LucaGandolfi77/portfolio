@@ -110,7 +110,16 @@ def extra_vivian(root, hips, t, h): box('Collar', (0.46, 0.32, 0.1), '#f2c230', 
 def extra_dunbar(root, hips, t, h): box('Tie', (0.07, 0.02, 0.38), '#c4412b', (0, -0.16, 0.3), t); box('Shirt', (0.2, 0.01, 0.4), '#f4f1e6', (0, -0.155, 0.3), t); [ring('Lens', 0.055, 0.008, '#8a6a3a', (s * 0.12, -0.3, 0.32), h, rot=(90, 0, 0)) for s in (-1, 1)]
 def extra_mom(root, hips, t, h): box('Cardi', (0.48, 0.32, 0.12), '#d98a6a', (0, 0, 0.1), t, bevel=0.03); sph('Pearl', 0.05, '#fffbe8', (0, -0.18, 0.5), t, seg=(5, 4))
 
+def extra_crane(root, hips, t, h): box('Blazer', (0.5, 0.34, 0.5), '#2b3a5c', (0, 0, 0.27), t, bevel=0.07); box('Shirt', (0.16, 0.01, 0.4), '#f4f1e6', (0, -0.17, 0.3), t); box('Lanyard', (0.04, 0.012, 0.4), '#2ea89b', (0.08, -0.175, 0.32), t); box('Badge', (0.12, 0.012, 0.16), '#f4f1e6', (0.08, -0.18, 0.12), t)
+def extra_theo(root, hips, t, h): [ring('Lens', 0.06, 0.01, '#22252f', (s * 0.12, -0.3, 0.32), h, rot=(90, 0, 0)) for s in (-1, 1)]; box('Bridge', (0.06, 0.01, 0.01), '#22252f', (0, -0.3, 0.34), h); [sph('Shadow', 0.04, '#8a6a7a', (s * 0.12, -0.27, 0.24), h, scale=(1.3, 0.3, 0.6), seg=(5, 4)) for s in (-1, 1)]; box('Notes', (0.2, 0.05, 0.26), '#f4f1e6', (0.3, -0.1, 0.0), t)
+def extra_dani(root, hips, t, h): box('Whistle', (0.06, 0.03, 0.05), '#c8ccd6', (0, -0.17, 0.4), t); box('Cord', (0.02, 0.02, 0.3), '#e0553a', (0, -0.16, 0.5), t); box('Stripe', (0.47, 0.31, 0.05), '#f4f1e6', (0, 0, 0.34), t); box('Towel', (0.3, 0.1, 0.16), '#e0553a', (0, 0, 0.52), t, bevel=0.04)
+def extra_hale(root, hips, t, h): box('Smock', (0.52, 0.36, 0.5), '#e8dcc4', (0, 0, 0.27), t, bevel=0.07); [sph('Stain', 0.05, c_, (-0.12 + i * 0.12, -0.19, 0.2 + (i % 2) * 0.14), t, scale=(1, 0.2, 1), seg=(5, 4)) for i, c_ in enumerate(('#2f6fd6', '#e0553a', '#f2c230'))]; cyl('Brush', 0.015, 0.3, '#8a6a3a', (0.12, -0.3, 0.62), h, rot=(0, 20, 0), seg=4)
+
 NPCS = {
+    'crane':  lambda: humanoid('crane', '#e9c9a8', '#8a6a3a', hs_short, '#2b3a5c', '#22252f', '#22252f', extra=extra_crane),
+    'theo':   lambda: humanoid('theo', '#ecd0b0', '#14110f', hs_short, '#2f7a4a', '#2b2f40', '#f4f1e6', extra=extra_theo),
+    'dani':   lambda: humanoid('dani', '#7a4a30', '#1a110c', hs_ponytail, '#1f6f8a', '#14233f', '#f4f1e6', tall=1.05, extra=extra_dani),
+    'hale':   lambda: humanoid('hale', '#d9a47a', '#8a8a8a', hs_curls, '#8c5a3a', '#3a2a1c', '#22252f', bulk=1.1, tall=1.05, extra=extra_hale),
     'bea':    lambda: humanoid('bea', '#f0c9a4', '#e0b050', hs_ponytail, '#f4f1e6', '#e0508c', '#f4f1e6', extra=extra_bea),
     'abe':    lambda: humanoid('abe', '#8a5a3a', '#c8c8c8', hs_buzz, '#5f8aa0', '#3d6f8a', '#22252f', bulk=1.1, tall=1.1, extra=extra_abe),
     'ortega': lambda: humanoid('ortega', '#c98e63', '#3a1d14', hs_curls, '#c4553a', '#2b2f40', '#14233f', tall=1.05, extra=extra_ortega),

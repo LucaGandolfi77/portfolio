@@ -9,6 +9,7 @@ import { CHATS } from './data/chats.js';
 import { BEATS } from './data/beats.js';
 import { QUIZ } from './data/quiz.js';
 import { DUNGEONS } from './data/dungeons.js';
+import { nextDig } from './data/clues.js';
 
 export const VERSION = 1;
 export const SLOT_RANK = { morning: 0, after: 1, afternoon: 1, evening: 2 };
@@ -51,6 +52,7 @@ export function applyEffects(s, fx = [], out = []) {
     if (f.join) join(s, f.join, out);
     if (f.unlock) { s.dungeon.unlocked[f.unlock] = true; out.push({ t: 'unlock', id: f.unlock }); }
     if (f.go) out.push({ t: 'go', id: f.go });
+    if (f.link) for (const [id, n] of Object.entries(f.link)) if (s.links[id]) { s.links[id].pts = Math.min(40, s.links[id].pts + n); out.push({ t: 'link', id, n }); }
     if (f.skip) skipTo(s, f.skip, out);
     if (f.finish) { s.over = { reason: 'end', ending: endingOf(s) }; out.push({ t: 'end' }); }
   }
@@ -66,7 +68,7 @@ export function skipTo(s, iso, out = []) {
 export const ALLY_BONDS = ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'];
 /** Bonds at rank 4 or more, and the ending they earn: 'true' (signed by everyone) needs the Bell Tower cleared and four such bonds. */
 export const bondsOf = (s, min = 4) => ALLY_BONDS.filter((id) => (s.links[id]?.rank || 0) >= min);
-export const endingOf = (s) => (s.flags.tower_boss && bondsOf(s).length >= 4 ? 'true' : 'grad');
+export const endingOf = (s) => (s.flags.tower_boss && bondsOf(s).length >= 4 ? 'true' : bondsOf(s, 3).length < 2 ? 'quiet' : 'grad');
 
 /* ---------- links ---------- */
 export function linkInfo(s, id) {
@@ -118,6 +120,7 @@ export function availableActivities(s, today = null) {
     if (!s.dungeon.unlocked[id] && !s.flags[d.openFlag]) continue;
     if (!s.dungeon.unlocked[id]) s.dungeon.unlocked[id] = true;
     if (id === 'hall' && !s.flags.gym_done) continue;
+    if (d.soft && !s.flags[d.bossFlag] && CAL.isoOfDay(s.day) > d.deadline) continue;      // a side place that has closed
     if (id === 'daily' && today && s.daily?.won && s.daily.date === today) continue;     // today's reward is already collected
     add('dungeon:' + id, 'dungeon', 'school', true, '', { dungeon: id, deadline: d.deadline, cleared: !!s.dungeon.cleared[id] });
   }
@@ -135,6 +138,8 @@ export function availableActivities(s, today = null) {
   for (const [id, a] of Object.entries(FREETIME)) {
     if (!a.slots.includes(slot)) continue;
     if (a.weekendOnly && !inf.weekend) continue;
+    if (a.needs && !s.flags[a.needs]) continue;
+    if (a.game === 'clue' && !nextDig(s)) continue;
     const afford = (a.cost || 0) <= s.money, rain = a.noRain && inf.weather === 'rain';
     add('free:' + id, 'free', a.loc, afford && !rain, !afford ? 'money' : rain ? 'rain' : '', { gains: a.stats, cost: a.cost || 0 });
   }
@@ -244,6 +249,7 @@ function deadlineCheck(s) {
   const today = CAL.isoOfDay(s.day);
   for (const [id, d] of Object.entries(DUNGEONS)) {
     if (!d.deadline || !s.flags[d.openFlag] || !d.bossFlag) continue;
+    if (d.soft) { if (!s.flags[d.bossFlag] && today > d.deadline) s.flags[id + '_missed'] = true; continue; }
     if (!s.flags[d.bossFlag] && today > d.deadline) { s.over = { reason: 'deadline', dungeon: id }; return true; }
   }
   return false;

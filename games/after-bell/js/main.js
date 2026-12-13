@@ -22,7 +22,8 @@ import { runBattle } from './battle.js';
 import * as PAN from './panels.js';
 import * as RH from './rhythm.js';
 import * as DAILY from './daily.js';
-import { EVENT_REPLY, GIG_REPLY, BOSS_SAY, REMIX_LINE } from './data/story-extra.js';
+import { EVENT_REPLY, GIG_REPLY, BOSS_SAY, REMIX_LINE, CRANE_REPLY, CLUE_LINES } from './data/story-extra.js';
+import { nextDig, clueFlag } from './data/clues.js';
 
 const { h, $ } = UI;
 let S = null, settings = SAVE.loadSettings();
@@ -119,8 +120,13 @@ async function gigEvent() {
   if (dlg) $('#ui').append(dlg);
   await UI.dialog(GIG_REPLY[r.grade], { s: S });
 }
+async function craneEvent() {
+  const choice = await new Promise((res) => UI.sheet(t('crane.pick'), [{ label: t('crane.ally'), detail: t('crane.ally_d'), run: () => res('ally') }, { label: t('crane.foe'), detail: t('crane.foe_d'), run: () => res('foe') }], () => res('ally')));
+  S.flags['crane_' + choice] = true; await UI.dialog(CRANE_REPLY[choice], { s: S });
+}
 async function specialEvent(ln) {
   if (ln.gig) return gigEvent();
+  if (ln.crane) return craneEvent();
   const kind = ln.dance ? 'dance' : ln.val ? 'val' : ln.trip ? 'trip' : 'feast';
   const ids = kind === 'dance' ? ['bea', 'tank', 'priya', 'raven', 'amara'] : ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'];
   const met = ids.filter((i) => S.links[i]);
@@ -181,7 +187,7 @@ function chooseActivity() {
 }
 async function openMenu(tab, resolve) {
   const ctx = {
-    close: () => resolve('menu-done'), rerender: () => openMenu(tab, resolve), partyPanel: (st) => PAN.partyPanel(st, ctx), echoPanel: (st) => PAN.echoPanel(st, ctx), yearbookPanel: (st) => PAN.yearbookPanel(st, ctx), optionsPanel: () => optionsBody(() => openMenu('options', resolve)),
+    close: () => resolve('menu-done'), rerender: () => openMenu(tab, resolve), partyPanel: (st) => PAN.partyPanel(st, ctx), echoPanel: (st) => PAN.echoPanel(st, ctx), yearbookPanel: (st) => PAN.yearbookPanel(st, ctx), journalPanel: (st) => PAN.journalPanel(st), optionsPanel: () => optionsBody(() => openMenu('options', resolve)),
   };
   await UI.screen(UI.menuScreen(S, ctx, tab), { instant: true });
 }
@@ -192,6 +198,13 @@ async function doActivity(a) {
   if (kind === 'clubs') return clubPick();
   if (kind === 'dungeon') return arg === 'daily' ? dailyEntry() : goDungeon(arg);
   if (kind === 'remix') { await openRemix(); return; }
+  if (a.id === 'free:archive') {
+    const c = nextDig(S); if (c) {
+      const out = []; SIM.perform(S, a.id, out); S.flags[clueFlag(c)] = true;
+      await UI.dialog(CLUE_LINES(c), { s: S, title: UI.loc(c.title) }); showEvents(out); toast(t('toast.clue', { title: c.title }));
+    }
+    endSlot(); return;
+  }
   if ((kind === 'club' && S.club === 'band') || a.id === 'free:busk') {
     await rhythm(kind === 'club' ? 'band' : 'busk', kind === 'club' ? 'warmup' : 'street', UI.actLabel(a, S)); endSlot(); return;
   }
@@ -306,7 +319,7 @@ async function partyStatus() {
 async function gameOver() {
   const end = S.over.reason === 'end', wipe = S.over.reason === 'wipe';
   const ending = end ? (S.over.ending || SIM.endingOf(S)) : null, bonds = end ? SIM.bondsOf(S).map((i) => CAST[i].short) : [];
-  await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, end ? (ending === 'true' ? '🎓' : '★') : wipe ? '💥' : '🔔'), h('h2', null, end ? t('ending.' + ending + '.t') : wipe ? t('over.wipe') : t('over.deadline')), h('p', null, end ? t('ending.' + ending + '.b') : wipe ? t('over.wipe_t') : S.over.dungeon === 'tower' ? t('over.tower_t') : t('over.deadline_t')),
+  await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, end ? (ending === 'true' ? '🎓' : ending === 'quiet' ? '🌙' : '★') : wipe ? '💥' : '🔔'), h('h2', null, end ? t('ending.' + ending + '.t') : wipe ? t('over.wipe') : t('over.deadline')), h('p', null, end ? t('ending.' + ending + '.b') : wipe ? t('over.wipe_t') : S.over.dungeon === 'tower' ? t('over.tower_t') : t('over.deadline_t')),
     end && bonds.length ? h('p', { class: 'muted' }, t('ending.bonds', { names: bonds.join(', ') })) : null),
     h('div', { class: 'stack' }, SAVE.read(0) && !end ? h('button', { class: 'btn', onclick: () => { S = SAVE.read(0); S.settings = settings; S.over = null; run(); } }, t('over.retry')) : null, h('button', { class: 'btn alt', onclick: () => { S = null; title(); } }, t('over.title_screen'))))));
   AUDIO.sfx(end ? 'levelup' : 'bad');

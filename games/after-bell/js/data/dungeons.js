@@ -1,5 +1,5 @@
 /* The four Afterhours places (plus the endless back hallway). Pure data: the generator (dungeon.js) turns a seed into floors. */
-export const DUNGEON_ORDER = ['gym', 'cafe', 'aud', 'field', 'tower'];
+export const DUNGEON_ORDER = ['gym', 'cafe', 'aud', 'field', 'stacks', 'tower', 'deep', 'studio'];
 export const DUNGEONS = {
   gym: {
     openFlag: 'afterhours', deadline: '2026-10-03', bossFlag: 'gym_boss', floors: 3, lvl: 2, who: 'coach',
@@ -30,6 +30,25 @@ export const DUNGEONS = {
     palette: { floor: '#8a7f6a', wall: '#2b3558', accent: '#f7b500', fog: '#070b18', light: '#ffe9b0' },
     enemies: ['sticky_note', 'pendulum', 'stone_bobcat', 'bullhorn'], elite: 'prefect_clock', boss: 'last_bell',
     props: ['gear', 'bellcrate', 'pendulum', 'stairs'], names: ['The Belfry Stairs', 'The Gear Room', 'The Clock Face', 'The Bell'],
+  },
+  // Spring side places. `soft`: missing the deadline closes the place, it does not end the run. Each holds a clue about 1989.
+  stacks: {
+    openFlag: 'stacks_deadline', deadline: '2027-02-26', soft: true, bossFlag: 'stacks_boss', floors: 3, lvl: 20, who: 'theo',
+    palette: { floor: '#6a5a42', wall: '#3d2b1c', accent: '#d9b04a', fog: '#120d08', light: '#ffe6b0' },
+    enemies: ['overdue_notice', 'card_catalog', 'shush_ghost', 'prompter'], elite: 'book_cart', boss: 'final_draft',
+    props: ['shelf', 'table', 'cart', 'globe'], names: ['The Reading Room', 'The Stacks', 'The Restricted Section'],
+  },
+  deep: {
+    openFlag: 'deep_deadline', deadline: '2027-04-02', soft: true, bossFlag: 'deep_boss', floors: 3, lvl: 23, who: 'dani',
+    palette: { floor: '#a8d8e4', wall: '#2f8aa8', accent: '#f4f1e6', fog: '#06202a', light: '#d6fbff' },
+    enemies: ['kickboard', 'lane_rope', 'drain_eel', 'whistle_wraith'], elite: 'lifeguard_chair', boss: 'deep_end',
+    props: ['bench', 'boards', 'buoy', 'ladder'], names: ['The Locker Room', 'The Shallow End', 'The Deep End'],
+  },
+  studio: {
+    openFlag: 'studio_deadline', deadline: '2027-05-07', soft: true, bossFlag: 'studio_boss', floors: 3, lvl: 25, who: 'hale',
+    palette: { floor: '#e8dcc4', wall: '#8c5a3a', accent: '#e0553a', fog: '#1c120c', light: '#fff0d0' },
+    enemies: ['smudge', 'easel_stand', 'paint_tube', 'curtain_cat'], elite: 'mannequin', boss: 'blank_canvas',
+    props: ['easel', 'table', 'cabinet', 'kiln'], names: ['The Supply Closet', 'The Gallery', 'The Kiln Room'],
   },
   daily: {   // today's Detention: kit, palette, monsters and modifier are rebuilt from the date by daily.js
     openFlag: 'gym_done', deadline: null, bossFlag: null, floors: 5, lvl: 5, who: null, kit: 'hall', mods: {},

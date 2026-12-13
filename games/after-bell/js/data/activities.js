@@ -23,6 +23,7 @@ export const FREETIME = {
   movie:         { loc: 'mall',    slots: ['evening', 'afternoon'],                      stats: { cool: 3, charm: 1 }, cost: 10 },
   thrift:        { loc: 'mall',    slots: ['after', 'afternoon', 'evening'],             stats: { charm: 2, cool: 1 }, cost: 6 },
   busk:          { loc: 'records', slots: ['after', 'afternoon', 'evening'],             stats: { cool: 1 }, game: 'rhythm' },
+  archive:       { loc: 'library', slots: ['after', 'afternoon', 'evening', 'morning'], stats: { smarts: 1 }, game: 'clue', needs: 'bell_heard' },
   rest:          { loc: 'home',    slots: ['after', 'morning', 'afternoon', 'evening'],  stats: {}, heal: true },
 };
 export const LOC_POS = {   // map positions in a 100x100 viewbox, used by the town map

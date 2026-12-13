@@ -183,8 +183,9 @@ export const BEATS = [
     L('bea', 'Pink carnations, one dollar! Red carnations, two! Anonymous notes are FREE! Who do you want to surprise?', 'happy'),
     { val: true },
   ] },
-  { id: 'tower_mid', when: (s) => s.flags.tower_f2, date: '2027-02-08', slot: 'any', title: 'A Name', fx: [{ flag: 'scotty' }, { stat: { kindness: 1 } }], scene: [
+  { id: 'tower_mid', when: (s) => s.flags.tower_f2, date: '2027-02-08', slot: 'any', title: 'A Name', fx: [{ flag: 'scotty' }, { stat: { kindness: 1 } }], scene: (s) => [
     L('', 'You catch Scrap staring at the clock over the entrance. He has not made a single joke in an hour.'),
+    ...(s.flags.clue_stacks || s.flags.clue_band ? [L('me', 'Scott Pruitt. Third trumpet. It was on the page.'), L('scrap', 'You knew before I did. ...Thanks for not saying it first.')] : []),
     L('scrap', 'Scotty. Scott Pruitt. Junior. Third trumpet in the band, and the mascot on game nights because nobody else would wear the head.'),
     L('scrap', 'I remember the rail. I remember somebody grabbing my hand. I remember them letting go. And then I remember a lot of quiet.'),
     L('me', 'Principal Dunbar let go.'),
@@ -218,6 +219,113 @@ export const BEATS = [
     L('', 'Somewhere across the school, a clarinet plays three soft notes. A trumpet answers.'),
     L('scrap', 'That is it. That is all I wanted to say.'),
     L('', 'The bell rings once, warm and low. It sounds like goodbye, and like a promise to come back.'),
+  ] },
+
+  /* ---------------- spring side places: Everett's suggestion boxes ---------------- */
+  { id: 'crane_intro', date: '2027-01-18', slot: 'after', title: 'New Face', fx: [{ flag: 'crane_met' }], scene: [
+    L('', 'Monday, January 18th. A new sign outside the library: "SAY IT TO THE BOX. WE WILL CARRY IT." Under it stands a smiling junior in a navy blazer, with a lanyard and a very clean handshake.'),
+    L('crane', 'Everett Crane. Peer mediator. I transferred last week from Cleveland, so I am officially the only person here who has not heard anything about anybody.', 'happy'),
+    L('crane', 'You must be the one people say is easy to talk to. Honestly? That is the best thing anyone can say about a person.'),
+    L('me', 'What is the box?'),
+    L('crane', 'A suggestion box. For the things you cannot say. You write it down, you drop it in, and it is not yours to carry anymore. No names, no judgment.'),
+    L('scrap', 'Kid. That box hums. I have been in the Afterhours since 1989 and that sound is new.', 'worried'),
+    C(['Sounds nice, actually.', 0, ['crane', 'It is. Try it any time. Nobody should carry everything by themselves.']],
+      ['What happens to the notes?', 1, ['crane', 'They are taken care of. That is the whole point. Do not worry about them.']]),
+    L('', 'He is kind, and he is sincere, and the hair on your arms is standing up anyway.'),
+  ] },
+  { id: 'stacks_open', date: '2027-01-25', slot: 'start', title: 'Overdue', fx: [{ flag: 'stacks_deadline' }, { unlock: 'stacks' }], scene: [
+    L('', 'Monday, January 25th. A new door has grown in the back of the library, between Fiction and Reference.'),
+    L('priya', 'Theo Park has not said a word in debate for two weeks. He put something in Everett\'s box. Since then he writes the same sentence over and over, at three in the morning.', 'worried'),
+    L('priya', 'He is the only person I have ever lost to by half a point. I want to beat him fairly. I cannot do that if he is not there.'),
+    L('scrap', 'A new wing of the Afterhours, built out of everything Theo never turned in. It will not end the world if we are late. It will end his year. Deadline: Friday, February 26th.'),
+    L('', 'Somewhere inside, a typewriter is hammering.'),
+  ] },
+  { id: 'stacks_clear', when: (s) => s.flags.stacks_boss, date: '2027-01-25', slot: 'any', title: 'Curtain Call: The Stacks', fx: [{ flag: 'clue_stacks' }, { stat: { smarts: 2, kindness: 1 } }, { money: 120 }, { link: { priya: 3 } }, { item: 'glasses' }], scene: [
+    L('theo', 'Every draft was wrong. Every one. If I turn in something that is not perfect, then all I was is a number on a ranking.', 'sad'),
+    L('priya', 'Theo. I have lost to you eleven times. You were never a number. You were the one person who made me better.'),
+    L('theo', '...You kept count?'),
+    L('priya', 'Obviously.'),
+    L('theo', 'I did not write the last page. I did not know what to say. So I said nothing.'),
+    L('me', 'A first draft is allowed to be bad.'),
+    L('theo', 'I guess that is why it is called a draft.'),
+    L('', 'On the floor of the Restricted Section lies a single yellowed page, struck through in red: "In Memory of Scott Pruitt." Do not print.'),
+    L('scrap', 'Pruitt. ...Pruitt. That is a name, kid. That is a name that I know like my own hand.'),
+    L('', 'Outside the library window, Everett Crane is watching the door with a clipboard against his chest. When he sees you, he smiles. It does not reach his eyes.'),
+    L('crane', 'Theo is better already. You see? That is what the boxes are for. I just wish he had put the words in himself.', 'worried'),
+  ] },
+  { id: 'deep_open', date: '2027-03-01', slot: 'start', title: 'Lap Count', fx: [{ flag: 'deep_deadline' }, { unlock: 'deep' }], scene: [
+    L('', 'Monday, March 1st. The pool smells like chlorine and something deeper, like a cold basement. Somebody has chalked a lap count on the tiles. It stops at 4,000.'),
+    L('amara', 'Dani Okafor swims every morning at five, and every night at nine. She got the letter from the college in California. Since then she has not got out of the water.', 'worried'),
+    L('amara', 'Leaving. I know what that word weighs. I carried it on a plane.'),
+    L('scrap', 'The Deep End has opened under the Natatorium. It goes down a lot farther than a pool should. Deadline: Friday, April 2nd. Bring your best breaststroke.'),
+  ] },
+  { id: 'deep_clear', when: (s) => s.flags.deep_boss, date: '2027-03-01', slot: 'any', title: 'Curtain Call: The Deep End', fx: [{ flag: 'clue_deep' }, { stat: { guts: 2, kindness: 2 } }, { money: 130 }, { link: { amara: 3 } }, { item: 'highTops' }], scene: [
+    L('dani', 'If I get out of the water, I have to decide. If I decide, I leave. If I leave, I am not the girl who is always here anymore.', 'sad'),
+    L('amara', 'I left a house with a goat and a noisy mother. I am still the girl from Dakar. I am also the girl in this pool. Both can float.'),
+    L('dani', 'Both can float.'),
+    L('amara', 'Write the letter. Say yes, or say no. But say it with your own mouth.'),
+    L('dani', 'I want to say yes. I am just scared that nobody will be here to see me do it.'),
+    L('me', 'We will be at the shallow end. Loudly.'),
+    L('', 'In the locker-room office, behind a cracked fire extinguisher, a water-stained ledger from 1989 is open to a single line. The pickup column is empty.'),
+    L('scrap', 'S.P. S.P. ...Kid, I think that is my retainer. I think that is MY RETAINER.', 'surprised'),
+    L('crane', 'Another one saved! You are very good at this. I only wish they would trust the box instead of needing a hero.', 'worried'),
+  ] },
+  { id: 'studio_open', date: '2027-04-05', slot: 'start', title: 'Blank Space', fx: [{ flag: 'studio_deadline' }, { unlock: 'studio' }], scene: [
+    L('', 'Monday, April 5th. The art-room door has no paint on it, which is wrong. Every other door in the school has been painted by somebody.'),
+    L('raven', 'Mr. Hale has not made a single mark in three weeks. He put a note in the box. He said it was about a painting he never finished.', 'worried'),
+    L('raven', 'He taught me everything. He is also the only adult who ever told me my work was good, and then showed me why.'),
+    L('scrap', 'The Studio. It is the biggest of the three, and it is empty. White walls, white floor, white everything. Deadline: Friday, May 7th. Bring a very bright pencil.'),
+  ] },
+  { id: 'studio_clear', when: (s) => s.flags.studio_boss, date: '2027-04-05', slot: 'any', title: 'Curtain Call: The Studio', fx: [{ flag: 'clue_studio' }, { stat: { cool: 2, charm: 1, kindness: 1 } }, { money: 140 }, { link: { raven: 3 } }, { item: 'charm' }], scene: [
+    L('hale', 'Thirty-three years ago, a friend asked me to paint the clock tower with him on it. I said later. Next week. When it is better.', 'sad'),
+    L('hale', 'He fell the night after the Big Game. I never finished it. If I never paint again, I never have to see that blank space.'),
+    L('raven', 'You told me a finished bad painting beats a perfect one in your head.'),
+    L('hale', 'I say a lot of things. Apparently I should listen.'),
+    L('raven', 'Then let us finish it. Together. We can start tonight.'),
+    L('hale', 'Scotty wanted to see the whole school from the rail. That was all. He just wanted to see it all at once.'),
+    L('scrap', 'Scotty. ...Scotty. I wanted to see the whole school at once.'),
+    L('', 'A pencil sketch, kept for thirty-three years, flutters free: the clock tower, and a boy in a bobcat suit waving from the rail. "S.P. Ring it for all of us."'),
+  ] },
+  { id: 'crane_final', when: (s) => s.flags.crane_met, date: '2027-05-10', slot: 'after', title: 'The Box', fx: [{ flag: 'crane_done' }], scene: [
+    L('', 'Monday, May 10th. The library is empty. Everett Crane is sitting beside his suggestion box, with a hand flat on its lid.'),
+    L('crane', 'You have been following me for four months. You think I am the bad guy.', 'sad'),
+    L('me', 'I do not think you are a bad guy.'),
+    L('crane', 'My sister was the best student this school ever had. She never complained. She never asked for anything. She carried everything quietly, for years, and she was fine, everybody said so. Until she was not.'),
+    L('crane', 'I wanted to build something that would take it from people before it got heavy. The box is supposed to take it away.'),
+    L('scrap', 'It does take it away, kid. That is the problem. It takes the words and it keeps them. The people go quiet. It is not carrying anything. It is hoarding.', 'worried'),
+    L('crane', '...What do I do, then? Tell me what to do, and I will do it.'),
+    { crane: true },
+  ] },
+
+  /* ---------------- chapters for the friends who are not in the party ---------------- */
+  { id: 'bea_ch', when: (s) => (s.links.bea?.rank || 0) >= 4, date: '2027-03-15', slot: 'any', title: 'Campaign Trail', fx: [{ flag: 'bea_ch' }, { stat: { charm: 2 } }], scene: [
+    L('bea', 'Okay. Do not laugh. I am running for State Student Council President. The whole state. Ohio is a lot of schools.', 'happy'),
+    L('bea', 'I have a speech. It has jokes. It has a pie chart. It has absolutely nothing true in it, and I think that is the problem.'),
+    L('me', 'What is the true part?'),
+    L('bea', 'That I am sure about everything because if I am not, somebody has to notice. And I am so tired of being the one who notices first.'),
+    L('me', 'Say that.'),
+    L('bea', '...On a stage? To the whole state?'),
+    L('me', 'To me first.'),
+    L('bea', 'I am not sure about everything. I am sure about you. And about whales. Whales are always in there.'),
+    L('', 'She laughs, and then, for the first time all year, Bea sits down without being asked.'),
+  ] },
+  { id: 'ortega_ch', when: (s) => (s.links.ortega?.rank || 0) >= 4, date: '2027-04-12', slot: 'any', title: 'Understudy', fx: [{ flag: 'ortega_ch' }, { stat: { smarts: 1, charm: 1 } }], scene: [
+    L('ortega', 'I have applied to direct at the Playhouse in Columbus. Three hundred applicants. I have to send a tape of me working with real actors.', 'worried'),
+    L('ortega', 'You are not an actor. You are better: you are honest. Would you read a scene with me?'),
+    L('me', 'Okay. Which one?'),
+    L('ortega', 'Margaret, act three. The speech where she finally says no one is coming to save her, and then does not need them to.'),
+    L('', 'You read the other part. Halfway through, Ms. Ortega stops looking at the page.'),
+    L('ortega', 'I auditioned for that part once. I was told I was too much. So I became a teacher. Which is how I get to be too much on purpose, every day, for thirty students.'),
+    L('ortega', 'Thank you. Whatever happens in Columbus: I have already done the thing I wanted to do.'),
+  ] },
+  { id: 'abe_ch', when: (s) => (s.links.abe?.rank || 0) >= 4, date: '2027-04-26', slot: 'any', title: 'Record Player', fx: [{ flag: 'abe_ch' }, { stat: { kindness: 2 } }, { item: 'mixtape', n: 2 }], scene: [
+    L('abe', 'You never asked why the Remix Booth has a record player stuck on the side. Nobody does. It looks like a mistake.', 'happy'),
+    L('abe', 'It is a boom box. Scotty\'s. He left it in the band room the afternoon before the game. I never could throw it out. So I built the Booth around it.'),
+    L('me', 'That is why it works.'),
+    L('abe', 'It works because every single thing you put in it is a thing somebody could not throw out. Echoes. Memories. Cassettes.'),
+    L('abe', 'Thirty-three years I have been waiting for somebody to ask. You did not even ask. You just kept coming down here.'),
+    L('', 'He presses play. Out of a scratched boom box comes a trumpet, a little flat, a lot hopeful. It is a recording of a boy tuning up.'),
+    L('abe', 'That is Scotty on a Friday. Keep it. I think he would like to be heard by somebody new.'),
   ] },
   { id: 'graduation', date: '2027-06-04', slot: 'after', when: (s) => s.flags.tower_done, title: 'Graduation', fx: [{ finish: true }], scene: (s) => graduationScene(s) },
 ];
@@ -254,6 +362,31 @@ export const ENDING_GRAD = [
   L('scrap', 'Thanks, kid. I was a thing nobody said, and now somebody has said it. That is a good way to retire.'),
   L('', 'The bobcat head winks once. Then there is only a left glove and a retainer on the stage. You keep the retainer, for luck.'),
 ];
+export const ENDING_QUIET = [
+  L('scrap', 'Hey. Kid. You did it. Nobody saw it coming, least of all me.'),
+  L('', 'The bleachers are full, and you are mostly alone in them. You kept to yourself all year, and it showed: the yearbook has a lot of empty pages.'),
+  L('scrap', 'It is not too late, you know. A signature is just a name and a pen. Ask somebody.'),
+  L('', 'He holds out the pen. You hold out the yearbook. Somewhere, somebody is already walking over.'),
+];
+export const CRANE_LINES = {
+  ally: 'In the back row, Everett Crane waves. Next to him stands the suggestion box. It has a new sign: "WRITE IT. SAY IT. KEEP IT." Last month it turned into the school\'s first open-mic night.',
+  foe: 'Everett Crane\'s locker is empty. On the door, a note: "I took the boxes down. You were right that nobody should hold other people\'s words. I am sorry. - E."',
+  none: 'A suggestion box sits unopened by the library door, and nobody can remember who put it there.',
+};
+export const SIDE_LINES = {
+  stacks_boss: 'Theo Park gives the valedictory speech. It is a first draft, and it is wonderful. Priya cheers louder than anyone, and beats him by half a point at the after-party.',
+  deep_boss: 'Dani Okafor dives in front of the whole school, then climbs out and says, "California, yes." Amara drums the bleachers like the end of a long race.',
+  studio_boss: 'Mr. Hale unveils the finished mural on the back wall of the art room: the clock tower, and a boy in a bobcat suit waving from the rail. Raven\'s name is under it, next to his.',
+};
+export const CHAPTER_LINES = {
+  bea_ch: 'Bea won her state election by a landslide, with a speech that began: "I am not sure about everything." The crowd stood up anyway.',
+  ortega_ch: 'Ms. Ortega got the letter from the Playhouse in Columbus. She read it out loud in homeroom, quietly, and then asked everybody not to make it weird.',
+  abe_ch: 'Mr. Abernathy plays the scratched cassette of a boy tuning a trumpet over the PA, once, at the end of the ceremony. Nobody asks why. Everybody listens.',
+};
+export const PLAQUE = [
+  'On the Bell Tower stairs there is a new brass plaque. IN MEMORY OF SCOTT PRUITT, CLASS OF 1990. HE WANTED TO RING THE BELL FOR EVERYONE.',
+  'The school board finally read the three 1989 memos about the tower rail, out loud, in a public meeting. The tower is closed for repairs and open for visitors.',
+];
 export function graduationScene(s) {
   const lines = [
     L('', 'Friday, June 4th. Graduation day. The bleachers are full and the sun is out. Nobody tells the clock over the entrance that it says 3:34 now.'),
@@ -261,6 +394,11 @@ export function graduationScene(s) {
   ];
   const bonds = ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'].filter((id) => (s.links[id]?.rank || 0) >= 4);
   for (const id of bonds) lines.push(L('', EPILOGUE[id]));
-  const trueEnd = s.flags.tower_boss && bonds.length >= 4;
-  return lines.concat(trueEnd ? ENDING_TRUE : ENDING_GRAD);
+  for (const k of Object.keys(CHAPTER_LINES)) if (s.flags[k]) lines.push(L('', CHAPTER_LINES[k]));
+  for (const k of Object.keys(SIDE_LINES)) if (s.flags[k]) lines.push(L('', SIDE_LINES[k]));
+  if (s.flags.crane_met) lines.push(L('', s.flags.crane_ally ? CRANE_LINES.ally : s.flags.crane_foe ? CRANE_LINES.foe : CRANE_LINES.none));
+  const clues = ['band', 'clipping', 'memo', 'stacks', 'deep', 'studio'].filter((c) => s.flags['clue_' + c]).length;
+  if (clues >= 4) lines.push(L('', PLAQUE[0])); if (clues >= 6) lines.push(L('', PLAQUE[1]));
+  const trueEnd = s.flags.tower_boss && bonds.length >= 4, quiet = !trueEnd && ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'].filter((id) => (s.links[id]?.rank || 0) >= 3).length < 2;
+  return lines.concat(trueEnd ? ENDING_TRUE : quiet ? ENDING_QUIET : ENDING_GRAD);
 }

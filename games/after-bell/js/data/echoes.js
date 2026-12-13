@@ -50,6 +50,23 @@ add(
   S('stone_bobcat', 'varsity', 28, 380, 80, 32, 20, 28, 14, A('ink', 'hustle chill', 'pep'), [[1, 'slam'], [28, 'dogpile'], [30, 'rallycry']], 'proud'),
   S('bullhorn', 'popular', 27, 260, 120, 22, 34, 18, 22, A('chill', 'ink gust'), [[1, 'whirlwind'], [27, 'psycheout'], [29, 'cheer'], [31, 'hustleup']], 'cocky'),
   S('prefect_clock', 'teacher', 31, 680, 160, 34, 38, 28, 16, A('pep', 'static ink'), [[1, 'blackout'], [1, 'bodycheck'], [31, 'jinx'], [31, 'floodlights']], 'stubborn', { tier: 'elite' }),
+  // spring side places: the Stacks (library), the Deep End (pool), the Studio (art room)
+  S('overdue_notice', 'brainiac', 19, 210, 80, 20, 30, 14, 22, A('pep', 'ink glow'), [[1, 'chant'], [19, 'blot'], [21, 'scan'], [23, 'jinx']], 'gloomy'),
+  S('card_catalog', 'brainiac', 21, 280, 70, 28, 22, 24, 12, A('static', 'hustle'), [[1, 'slam'], [21, 'dogpile'], [23, 'braceup']], 'stubborn'),
+  S('shush_ghost', 'custodian', 20, 230, 100, 14, 32, 14, 24, A('glow', 'chill ink', 'gust'), [[1, 'scare'], [20, 'dizzy'], [22, 'coldshoulder'], [24, 'jinx']], 'jittery'),
+  S('book_cart', 'teacher', 25, 560, 120, 30, 34, 26, 14, A('pep', 'hustle ink'), [[1, 'bodycheck'], [1, 'margin'], [25, 'dogpile'], [26, 'jinx']], 'stubborn', { tier: 'elite' }),
+  S('kickboard', 'varsity', 22, 300, 60, 30, 14, 20, 22, A('static', 'chill hustle'), [[1, 'strike'], [22, 'dribble'], [24, 'sucker']], 'cocky'),
+  S('lane_rope', 'popular', 23, 270, 80, 24, 28, 16, 26, A('pep', 'chill'), [[1, 'coldshoulder'], [23, 'whirlwind'], [25, 'psycheout']], 'jittery'),
+  S('drain_eel', 'newcomer', 24, 310, 110, 22, 36, 18, 28, A('static', 'chill', '', 'gust'), [[1, 'nibble'], [24, 'freezerburn'], [26, 'dizzy']], 'gloomy'),
+  S('lifeguard_chair', 'varsity', 28, 640, 140, 36, 30, 28, 18, A('gust', 'hustle chill'), [[1, 'whistleblast'], [1, 'slam'], [28, 'foulcall'], [29, 'braceup']], 'stubborn', { tier: 'elite' }),
+  S('smudge', 'artsy', 24, 290, 90, 26, 32, 14, 24, A('gust', 'ink'), [[1, 'blot'], [24, 'scare'], [26, 'margin']], 'silly'),
+  S('easel_stand', 'artsy', 25, 340, 100, 30, 28, 22, 18, A('pep', 'glow ink'), [[1, 'strike'], [25, 'collage'], [27, 'highlight']], 'proud'),
+  S('paint_tube', 'artsy', 26, 320, 80, 30, 32, 18, 26, A('chill', 'pep'), [[1, 'sucker'], [26, 'blaze'], [28, 'spotlight']], 'cheery'),
+  S('mannequin', 'teacher', 30, 720, 160, 38, 36, 30, 20, A('pep', 'glow ink'), [[1, 'redacted'], [1, 'bodycheck'], [30, 'jinx'], [31, 'floodlights']], 'stubborn', { tier: 'elite' }),
+  // side bosses
+  S('final_draft', 'boss', 26, 2800, 700, 44, 42, 28, 22, A('pep gust', 'ink', '', '', ''), [[1, 'overdue'], [1, 'redink'], [1, 'margin'], [1, 'replay']], 'boss', { tier: 'boss', actions: 2, phases: [{ at: 0.5, say: 'Another draft. Another. Another.', add: ['redink'] }] }),
+  S('deep_end', 'boss', 29, 3500, 760, 54, 52, 32, 26, A('static', 'chill', '', '', ''), [[1, 'undertow'], [1, 'riptide'], [1, 'coldfront'], [1, 'replay']], 'boss', { tier: 'boss', actions: 2, phases: [{ at: 0.5, say: 'Do not look down. Do not look back. Do not leave.', add: ['whirlwind'], weak: 'hustle' }] }),
+  S('blank_canvas', 'boss', 31, 4000, 840, 58, 56, 34, 24, A('ink', 'glow', '', '', ''), [[1, 'whiteout'], [1, 'bleach'], [1, 'redacted'], [1, 'replay']], 'boss', { tier: 'boss', actions: 2, phases: [{ at: 0.5, say: 'If I never paint anything, nobody can say it is wrong.', add: ['bleach'], weak: 'pep' }] }),
   // bosses
   S('overtime', 'boss', 6, 620, 200, 18, 14, 13, 11, A('static gust', 'hustle', '', '', ''), [[1, 'whistleblast'], [1, 'slam'], [1, 'foulcall'], [1, 'clockout'], [1, 'timeout']], 'boss', { tier: 'boss', phases: [{ at: 0.5, say: 'Two minutes left! Everybody, MOVE!', add: ['clockout'] }] }),
   S('table_king', 'boss', 12, 1150, 250, 30, 22, 20, 14, A('chill ink', 'pep', '', '', ''), [[1, 'trayflip'], [1, 'foodfight'], [1, 'sitelsewhere'], [1, 'gravyflood'], [1, 'timeout']], 'boss', { tier: 'boss', phases: [{ at: 0.5, say: 'Nobody sits here but me!', add: ['gravyflood'] }] }),
