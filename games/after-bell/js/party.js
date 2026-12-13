@@ -106,6 +106,8 @@ export function perksOf(s) {
 }
 /** Write battle results back: HP/SP, items, XP, recruits, money. Returns events for the UI. */
 /** Yearbook pages: how often each Rerun was met and beaten, whether its weakness was scanned and whether it signed. */
+/** Average level of the people who are fighting (the daily run scales to it). */
+export const avgLevel = (s) => { ensureParty(s); const ids = s.active.length ? s.active : ['you']; return ids.reduce((a, id) => a + (s.chars[id]?.lv || 1), 0) / ids.length; };
 export const bookOf = (s) => (s.book = s.book || {});
 export const pageOf = (s, id) => { const b = bookOf(s); return (b[id] = b[id] || { seen: 0, def: 0, scan: false, signed: false }); };
 export function applyBattle(s, B, rewards, out = []) {

@@ -92,13 +92,14 @@ export function createView(canvas) {
   const markTex = (txt, col) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '900 108px Arial Black, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.strokeStyle = '#0e1424'; g.strokeText(txt, 64, 70); g.fillStyle = col; g.fillText(txt, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const TEX = { '!': markTex('!', '#ff4a30'), '?': markTex('?', '#ffd04d') };
   async function kit(dg) {
-    if (kitCache[dg]) return kitCache[dg];
-    const gltf = await load(modelUrl('kit_' + dg)), p = DUNGEONS[dg].palette, pieces = {};
+    const D = DUNGEONS[dg], p = D.palette, key = `${D.kit || dg}:${p.floor}:${p.wall}`;      // the daily run swaps kit and palette every day
+    if (kitCache[key]) return kitCache[key];
+    const gltf = await load(modelUrl('kit_' + (D.kit || dg))), pieces = {};
     if (gltf) for (const n of ['floor', 'wall', 'pillar', 'door', 'cover_a', 'cover_b', 'cover_c', 'deco_a', 'deco_b', 'deco_c', 'chest', 'safe', 'stairs', 'bossdoor', 'exit']) { const o = gltf.scene.getObjectByName(n); if (o) pieces[n] = o; }
     const box = (w, hh, d, col, y) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshToonMaterial({ color: col, gradientMap: grad })); m.position.y = y; g.add(m); return g; };
     const fb = { floor: () => box(CELL, 0.2, CELL, p.floor, -0.1), wall: () => box(CELL, 3, 0.5, p.wall, 1.5), pillar: () => box(0.7, 3, 0.7, p.accent, 1.5), cover_a: () => box(1.8, 1, 0.9, p.accent, 0.5), cover_b: () => box(1.8, 1, 0.9, p.accent, 0.5), cover_c: () => box(1.8, 1, 0.9, p.accent, 0.5), deco_a: () => box(0.6, 1.4, 0.6, p.wall, 0.7), deco_b: () => box(0.6, 1.4, 0.6, p.wall, 0.7), deco_c: () => box(0.6, 1.4, 0.6, p.wall, 0.7), chest: () => box(0.7, 0.6, 0.5, '#f2c230', 0.3), safe: () => box(1, 0.2, 1, '#2ea89b', 0.1), stairs: () => box(1.2, 0.6, 1.2, '#f4ead2', 0.3), bossdoor: () => box(2, 3, 0.4, '#c4412b', 1.5), exit: () => box(1, 0.2, 1, '#f7b500', 0.1) };
     for (const n of Object.keys(fb)) if (!pieces[n]) pieces[n] = fb[n]();
-    return (kitCache[dg] = { pieces, real: !!gltf });
+    return (kitCache[key] = { pieces, real: !!gltf });
   }
   function inst(piece, mats, parent) {
     piece.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(piece.matrixWorld).invert();

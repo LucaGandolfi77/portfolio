@@ -197,6 +197,7 @@ export function actDetail(a) {
   if (a.pay) bits.push(`💵 $${a.pay}`);
   if (a.cost) bits.push(`−$${a.cost}`);
   if (a.deadline) bits.push('⏳ ' + a.deadline.slice(5));
+  if (a.note) bits.push(a.note);
   if (a.kind === 'link') bits.push(a.ready ? '⭐ ' + t('link.ready') : `${t('link.rank')} ${a.rank}`);
   return bits.join('  ·  ');
 }

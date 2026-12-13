@@ -21,6 +21,8 @@ import { runFloor } from './explore.js';
 import { runBattle } from './battle.js';
 import * as PAN from './panels.js';
 import * as RH from './rhythm.js';
+import * as DAILY from './daily.js';
+import { EVENT_REPLY, GIG_REPLY, BOSS_SAY, REMIX_LINE } from './data/story-extra.js';
 
 const { h, $ } = UI;
 let S = null, settings = SAVE.loadSettings();
@@ -100,10 +102,6 @@ async function playBeat(b) {
   await UI.screen(h('section', { class: 'screen' }), { instant: true });
 }
 
-const EVENT_REPLY = {
-  dance: 'Best night of the semester. Thank you for asking.', feast: 'This is the nicest table I have ever sat at.',
-  val: 'Nobody has ever sent me a carnation. I am going to press it in a book.', trip: 'Best seat on the bus. And you saved it for me.',
-};
 /** A rhythm session as a full screen of its own: play, show the grade, pay out. Returns { won, grade }. */
 async function rhythm(kind, song, title) {
   const res = await RH.playSong({ song, seed: S.seed + S.day * 3 + S.slotIdx, title });
@@ -114,13 +112,6 @@ async function rhythm(kind, song, title) {
   showEvents(out);
   return r;
 }
-const GIG_REPLY = {
-  S: [['bea', 'THE CROWD IS ON ITS FEET. I think I just heard the bleachers cry!', 'happy'], ['raven', 'Okay. That was not weird. That was legendary.', 'happy'], ['', 'The judges hold up four tens and one very confused seven. You win Battle of the Bands, and a pair of headphones the size of a pizza.']],
-  A: [['bea', 'THE CROWD IS ON ITS FEET. I think I just heard the bleachers cry!', 'happy'], ['', 'You win Battle of the Bands by two points. Somebody in the back is still chanting your name.']],
-  B: [['bea', 'Close call, but the crowd decided! You win!', 'happy'], ['', 'The trophy is made of spray-painted cardboard, and it is the best trophy you have ever held.']],
-  C: [['bea', 'Okay! That was brave! Brave is good! The Overdue Notices won, but you got the biggest cheer!', 'happy'], ['', 'You do not win. But somebody asks for your autograph on a nacho tray.']],
-  D: [['raven', 'We do not talk about the second chorus. But I am proud of you for finishing.'], ['', 'You do not win. The snack bar gives you a free pretzel out of pity.']],
-};
 async function gigEvent() {
   const dlg = $('#dlg'); dlg?.remove();
   const r = await rhythm('gig', 'battle', t('rh.gig'));
@@ -153,7 +144,7 @@ async function dayStart() {
 async function classTime(inf) {
   if (inf.exam) return examDay(inf);
   const q = SIM.classQuestion(S, SIM.rngOf(S));
-  const a = await UI.quizScreen({ title: t('class.title'), q: q.q, options: q.options });
+  const a = await UI.quizScreen({ title: t('class.title'), q: UI.loc(q.q), options: q.options.map(UI.loc) });
   const out = [];
   if (a === q.ok) { SIM.classCorrect(S, out); AUDIO.sfx('good'); } else AUDIO.sfx('bad');
   await UI.noticeScreen(a === q.ok ? '✔' : '✘', a === q.ok ? t('class.right') : t('class.wrong'));
@@ -163,7 +154,7 @@ async function examDay(inf) {
   const qs = SIM.examQuestions(S, SIM.rngOf(S));
   let ok = 0;
   for (let i = 0; i < qs.length; i++) {
-    const a = await UI.quizScreen({ title: t('exam.' + inf.exam), header: t('examq.title', { n: i + 1 }), q: qs[i].q, options: qs[i].options, hide: qs[i].hide });
+    const a = await UI.quizScreen({ title: t('exam.' + inf.exam), header: t('examq.title', { n: i + 1 }), q: UI.loc(qs[i].q), options: qs[i].options.map(UI.loc), hide: qs[i].hide });
     if (a === qs[i].ok) { ok++; AUDIO.sfx('good'); } else AUDIO.sfx('bad');
   }
   const out = [], r = SIM.finishExam(S, ok, out);
@@ -174,7 +165,8 @@ async function examDay(inf) {
 /* ---------- hub ---------- */
 function chooseActivity() {
   return new Promise((resolve) => {
-    const acts = SIM.availableActivities(S);
+    const today = DAILY.todayStr(), acts = SIM.availableActivities(S, today);
+    for (const a of acts) if (a.dungeon === 'daily') { const c = DAILY.dailyConfig(today, P.avgLevel(S)); a.note = `${t('daily.mod.' + c.modId)}${S.daily?.streak ? ' · 🔥' + S.daily.streak : ''}`; }
     const handlers = {
       place: (id, list) => {
         const opts = list.map((a) => ({ label: UI.actLabel(a, S), detail: UI.actDetail(a), ok: a.ok, alt: a.kind === 'dungeon', tag: a.ok ? (a.kind === 'link' && a.ready ? '★' : a.kind === 'dungeon' && a.deadline ? '⏳' : '') : t('why.' + a.why), red: a.kind === 'dungeon', run: () => resolve(a) }));
@@ -198,7 +190,7 @@ async function doActivity(a) {
   const [kind, arg] = a.id.split(':');
   if (kind === 'link') return hangout(arg);
   if (kind === 'clubs') return clubPick();
-  if (kind === 'dungeon') return goDungeon(arg);
+  if (kind === 'dungeon') return arg === 'daily' ? dailyEntry() : goDungeon(arg);
   if (kind === 'remix') { await openRemix(); return; }
   if ((kind === 'club' && S.club === 'band') || a.id === 'free:busk') {
     await rhythm(kind === 'club' ? 'band' : 'busk', kind === 'club' ? 'warmup' : 'street', UI.actLabel(a, S)); endSlot(); return;
@@ -220,7 +212,7 @@ async function hangout(id) {
   const giftOpts = Object.entries(S.items).filter(([i, n]) => ITEMS[i]?.kind === 'gift' && n > 0);
   if (giftOpts.length) gift = await new Promise((res) => UI.sheet(t('link.give'), [...giftOpts.map(([i, n]) => ({ label: `${ITEMS[i].icon} ${t('item.' + i)} ×${n}`, tag: ITEMS[i].likes.includes(id) ? '♥' : '', run: () => res(i) })), { label: t('link.nogift'), alt: true, run: () => res(null) }], () => res(null)));
   await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }));
-  const pts = await UI.dialog(scene.lines, { s: S, title: scene.title ? `${CAST[id].short}: ${scene.title}` : CAST[id].name });
+  const pts = await UI.dialog(scene.lines, { s: S, title: scene.title ? `${CAST[id].short}: ${UI.loc(scene.title)}` : CAST[id].name });
   const out = []; SIM.finishHangout(S, scene, pts.total, gift, out); showEvents(out);
   await wait(500); endSlot();
 }
@@ -235,20 +227,27 @@ async function shop(kind) {
     open();
   });
 }
-const BOSS_SAY = { gym: ['Coach Hollis', 'Two minutes left. Nobody leaves until the clock hits zero.'], cafe: ['Brock', 'This is MY table. Find another one.'], aud: ['Vivian', 'Places, everyone. You are late, darling.'], field: ['Principal Dunbar', 'The big game never ends. Run it back. From the top.'], tower: ['The Last Bell', 'You came all this way to say goodbye? Nobody has to say goodbye. Stay.'] };
 let VIEW = null;
 const view = () => VIEW || (VIEW = createView($('#gl')));
 const CHEST = [[], ['oranges', 'sportdrink', 'oranges', 'sticker'], ['sub', 'cocoa', 'bandaid', 'sportdrink', 'pie'], ['firstaid', 'mixtape', 'bracelet', 'sub', 'cocoa']];
+async function dailyEntry() {
+  const cfg = DAILY.dailyConfig(DAILY.todayStr(), P.avgLevel(S)), dl = DAILY.dailyOf(S);
+  const log = dl.log.slice(-5).reverse().map((e) => ({ label: `${e.date} · ${t('daily.mod.' + e.mod)}`, detail: `${e.won ? '✔' : '✘'} ${t('daily.floors', { n: e.floors })}`, ok: false, run() {} }));
+  await new Promise((res) => UI.sheet(`${t('dg.daily')} · ${t('daily.mod.' + cfg.modId)}`, [
+    { label: t('daily.start'), detail: `${t('daily.mod_d.' + cfg.modId)}  ·  ${t('daily.streak', { n: dl.streak })}  ·  ${t('daily.best', { n: dl.best })}`, alt: true, run: async () => { await goDungeon('daily'); res(); } },
+    ...log], () => res()));
+}
 async function goDungeon(id, forced = false) {
+  const daily = id === 'daily' ? DAILY.dailyConfig(DAILY.todayStr(), P.avgLevel(S)) : null; if (daily) DAILY.applyDaily(daily);
   const d = DUNGEONS[id], V = view(); P.ensureParty(S);
-  const D = (S.dungeon.prog = S.dungeon.prog || {}); D[id] = D[id] || {};
-  let floor = Math.max(1, Math.min(S.dungeon.floors[id] || 1, d.floors)), result = null;
+  const D = (S.dungeon.prog = S.dungeon.prog || {}); if (daily) { D.daily = {}; S.dungeon.floors.daily = 1; } D[id] = D[id] || {};
+  const battles0 = S.stamp.battles; let floor = Math.max(1, Math.min(S.dungeon.floors[id] || 1, d.floors)), result = null, topFloor = 1;
   AUDIO.sfx('door'); AUDIO.music('dungeon');
   await UI.screen(h('section', { class: 'screen clear' }), { instant: false });
   for (;;) {
     S.flags[`${id}_f${Math.min(floor, 2)}`] = true;
-    S.dungeon.floors[id] = floor; S.dungeon.deepest[id] = Math.max(S.dungeon.deepest[id] || 0, floor);
-    const F = DG.genFloor(id, floor, S.seed), E = DG.createExplore(F, D[id][floor] || {}, makeRng(S.seed + floor * 17 + (S.day || 0)));
+    S.dungeon.floors[id] = floor; S.dungeon.deepest[id] = Math.max(S.dungeon.deepest[id] || 0, floor); topFloor = Math.max(topFloor, floor);
+    const F = DG.genFloor(id, floor, daily ? daily.seed : S.seed), E = DG.createExplore(F, D[id][floor] || {}, makeRng(S.seed + floor * 17 + (S.day || 0)));
     window.__E = E; await V.loadFloor(F, E);
     const ctx = {
       save: () => { D[id][floor] = DG.progOf(E); },
@@ -272,9 +271,9 @@ async function goDungeon(id, forced = false) {
       stairs: () => new Promise((res) => UI.sheet(t('fl.stairs'), [{ label: t('fl.yes'), run: () => res(true) }], () => res(false))),
       boss: () => new Promise((res) => UI.sheet(t('fl.boss'), [{ label: t('fl.yes'), alt: true, run: async () => {
         const sp = SPECIES[d.boss], rng = makeRng((Date.now() & 0xffffff) + 9); AUDIO.music('battle');
-        const r = await runBattle({ S, V, rng, group: [{ sp: d.boss, lv: sp.lv }], advantage: 'none', boss: true, dg: id, intro: async (ui, banner, speak) => { const b = BOSS_SAY[id]; if (b) await speak(b[0], b[1], 2200); } });
+        const r = await runBattle({ S, V, rng, group: [{ sp: d.boss, lv: daily ? d.lvl + 3 : sp.lv }], advantage: 'none', boss: true, dg: id, intro: async (ui, banner, speak) => { const b = BOSS_SAY[id]; if (b) await speak(b[0], UI.loc(b[1]), 2200); } });
         showEvents(r.events); AUDIO.music('dungeon');
-        if (r.result === 'win') { S.flags[d.bossFlag] = true; S.dungeon.cleared[id] = true; }
+        if (r.result === 'win') { if (d.bossFlag) S.flags[d.bossFlag] = true; S.dungeon.cleared[id] = true; }
         res(r.result === 'win' ? 'win' : r.result === 'lose' ? 'lose' : null);
       } }], () => res(null))),
     };
@@ -283,6 +282,12 @@ async function goDungeon(id, forced = false) {
     break;
   }
   V.setLoop(null); V.stop();
+  if (daily) {                                       // a wiped daily run costs the slot, not the campaign
+    const out = [], pay = DAILY.recordDaily(S, daily, { floors: topFloor, won: result.t === 'cleared', battles: S.stamp.battles - battles0 }, out);
+    P.healAll(S); await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }), { instant: true }); AUDIO.music('hub'); showEvents(out);
+    if (pay) await UI.noticeScreen('🔔', t('daily.won', { money: pay.money, streak: pay.streak })); else if (result.t === 'lose') await UI.noticeScreen('💥', t('daily.lost', { n: topFloor }));
+    if (!forced) endSlot(); return;
+  }
   if (result.t === 'lose') { S.over = { reason: 'wipe' }; return; }
   await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }), { instant: true });
   if (result.t === 'cleared') UI.toast(t('fl.cleared'), 'gold');
@@ -291,7 +296,7 @@ async function goDungeon(id, forced = false) {
 }
 async function openRemix() {
   await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }));
-  const done = new Promise((res) => { const sc = h('section', { class: 'screen pad' }, h('div', { class: 'center stack' }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, '🎛'), h('h2', null, t('pn.remix')), h('p', null, 'Mr. Abernathy sets down his mop. "Two in, one out. Do not ask me how it works."')), h('button', { class: 'btn alt', onclick: async () => { P.ensureParty(S); await PAN.remixFlow(S, () => {}); } }, t('pn.remix')), h('button', { class: 'btn pale', onclick: res }, t('back')))); UI.screen(sc, { instant: true }); });
+  const done = new Promise((res) => { const sc = h('section', { class: 'screen pad' }, h('div', { class: 'center stack' }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, '🎛'), h('h2', null, t('pn.remix')), h('p', null, UI.loc(REMIX_LINE))), h('button', { class: 'btn alt', onclick: async () => { P.ensureParty(S); await PAN.remixFlow(S, () => {}); } }, t('pn.remix')), h('button', { class: 'btn pale', onclick: res }, t('back')))); UI.screen(sc, { instant: true }); });
   await done; endSlot();
 }
 async function partyStatus() {

@@ -31,6 +31,11 @@ export const DUNGEONS = {
     enemies: ['sticky_note', 'pendulum', 'stone_bobcat', 'bullhorn'], elite: 'prefect_clock', boss: 'last_bell',
     props: ['gear', 'bellcrate', 'pendulum', 'stairs'], names: ['The Belfry Stairs', 'The Gear Room', 'The Clock Face', 'The Bell'],
   },
+  daily: {   // today's Detention: kit, palette, monsters and modifier are rebuilt from the date by daily.js
+    openFlag: 'gym_done', deadline: null, bossFlag: null, floors: 5, lvl: 5, who: null, kit: 'hall', mods: {},
+    palette: { floor: '#9aa0b4', wall: '#4b5170', accent: '#9fe1ff', fog: '#0b0c18', light: '#cfe7ff' },
+    enemies: ['dodgeling'], elite: 'bleacher_brute', boss: 'bleacher_brute', props: [], names: ['Warm-up', 'Pop Quiz', 'Hall Monitor', 'Locker Run', 'Final Bell'],
+  },
   hall: {   // the endless back hallway: unlocked after the Gym, any floor count, scaled by depth
     openFlag: 'gym_done', deadline: null, bossFlag: null, floors: 99, lvl: 4, who: null,
     palette: { floor: '#9aa0b4', wall: '#4b5170', accent: '#9fe1ff', fog: '#0b0c18', light: '#cfe7ff' },

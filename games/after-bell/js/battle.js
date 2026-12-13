@@ -1,5 +1,5 @@
 /* Battle screen: the command menus, the 3D stage animation and the comic-panel cut-ins. All rules come from combat.js. */
-import { h, $, portrait, reduced, toast } from './ui.js';
+import { h, $, portrait, reduced, toast, loc } from './ui.js';
 import { t, i18n } from './strings.js';
 import { skillName, spName } from './strings-rpg.js';
 import * as C from './combat.js';
@@ -109,7 +109,7 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
       case 'scan': { const f = find(e.target); if (f) f.scanned = true; flt(e.target, t('b.scanned'), 'info'); return wait(500); }
       case 'allout': await hailMary(find(e.actor)); return;
       case 'dead': { const f = find(e.target); if (e.side === 'e') { AUDIO.sfx('weak'); await V.vanish(e.target); } else { V.topple(e.target, true); AUDIO.sfx('bad'); } flt(e.target, '✖', 'info'); void f; return wait(220); }
-      case 'phase': { if (e.say) await speak(spName(find(e.target)?.spc || ''), e.say, 1700); if (e.weak) flt(e.target, t('b.newweak'), 'weak'); AUDIO.sfx('alert'); V.camKick(0.5); return wait(300); }
+      case 'phase': { if (e.say) await speak(spName(find(e.target)?.spc || ''), loc(e.say), 1700); if (e.weak) flt(e.target, t('b.newweak'), 'weak'); AUDIO.sfx('alert'); V.camKick(0.5); return wait(300); }
       case 'talk-reply': flt(e.target, e.mood === 'love' ? '💖' : e.mood === 'ok' ? '🙂' : '😒', 'info'); return wait(520);
       case 'recruit': { await banner(t('b.recruit', { name: spName(e.sp) }), 'gold', 1300); await V.vanish(e.target, true); return; }
       case 'gift': { await banner(e.item ? t('b.gift_item', { name: t('item.' + e.item) }) : t('b.gift_money', { n: e.money }), 'gold', 1100); await V.vanish(e.target, true); return; }
@@ -193,7 +193,7 @@ export async function runBattle({ S, V, rng, group, advantage = 'none', boss = f
       const T = B.talk, f = B.foes.find((x) => x.id === T.target), pr = T.prompts[T.step];
       const label = { late: t('b.p.late'), lonely: t('b.p.lonely'), scared: t('b.p.scared'), proud: t('b.p.proud'), tired: t('b.p.tired'), lost: t('b.p.lost') }[pr.k];
       const g = h('div', { class: 'cgrid list talk' });
-      pr.opts.forEach((o, i) => g.append(btn(`${{ kind: '💛', bold: '🔥', silly: '🎈' }[o.tag]} ${o.text}`, () => { clear(); res({ type: 'talk-answer', choice: i }); })));
+      pr.opts.forEach((o, i) => g.append(btn(`${{ kind: '💛', bold: '🔥', silly: '🎈' }[o.tag]} ${loc(o.text)}`, () => { clear(); res({ type: 'talk-answer', choice: i }); })));
       cmd.replaceChildren(h('div', { class: 'cwho' }, h('b', null, spName(f.spc)), ' — ', label), g);
       void a;
     });

@@ -109,7 +109,7 @@ export function finishHangout(s, scene, pts = 0, gift = null, out = []) {
 
 /* ---------- activities ---------- */
 const meetsReq = (s, req = {}) => Object.entries(req).every(([k, v]) => statLevel(s.stats[k]) >= v);
-export function availableActivities(s) {
+export function availableActivities(s, today = null) {
   const inf = infoOf(s), slot = slotOf(s), list = [];
   if (s.over) return list;
   const add = (id, kind, loc, ok, why, extra = {}) => list.push({ id, kind, loc, ok, why, ...extra });
@@ -118,6 +118,7 @@ export function availableActivities(s) {
     if (!s.dungeon.unlocked[id] && !s.flags[d.openFlag]) continue;
     if (!s.dungeon.unlocked[id]) s.dungeon.unlocked[id] = true;
     if (id === 'hall' && !s.flags.gym_done) continue;
+    if (id === 'daily' && today && s.daily?.won && s.daily.date === today) continue;     // today's reward is already collected
     add('dungeon:' + id, 'dungeon', 'school', true, '', { dungeon: id, deadline: d.deadline, cleared: !!s.dungeon.cleared[id] });
   }
   for (const [id, j] of Object.entries(JOBS)) {

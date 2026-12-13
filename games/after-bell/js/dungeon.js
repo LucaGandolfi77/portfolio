@@ -38,6 +38,7 @@ export function genFloor(dg, floor, seed) {
   const F = { dg, floor, w: W, h: H, tiles: T, rooms, start: [start.cx, start.cy], safe: [start.cx, start.cy], exit: floor === 1 ? [start.cx, start.cy] : null, stairs: last ? null : [far.cx, far.cy], bossdoor: last ? [far.cx, far.cy] : null, chests: [], covers: [], decos: [], enemies: [], name: d.names[Math.min(floor - 1, d.names.length - 1)] };
   // treasure: one per middle room and one at a dead end
   rooms.slice(1, -1).forEach((r, i) => { if (i % 2 === 0 || rooms.length < 6) { const c = freeCell(r); if (c) F.chests.push({ x: c[0], y: c[1], tier: i === 0 ? 1 : 2 }); } });
+  for (let k = 0; k < (d.mods?.chests || 0); k++) { const r = rooms[1 + (k % Math.max(1, rooms.length - 1))], c = freeCell(r); if (c) F.chests.push({ x: c[0], y: c[1], tier: 2 }); }
   const dead = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (at(x, y) && path.has(y * W + x) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => at(x + dx, y + dy)).length === 1) dead.push([x, y]);
   if (dead.length) { const c = rng.pick(dead); F.chests.push({ x: c[0], y: c[1], tier: 3, hidden: true }); used.add(c[1] * W + c[0]); }
   // cover and decoration
@@ -48,12 +49,12 @@ export function genFloor(dg, floor, seed) {
   }
   // shadows
   const pool = d.enemies, lvl = d.lvl + (floor - 1) * 1 + (dg === 'hall' ? floor : 0);
-  const nEnemy = Math.min(rooms.length + 2, 3 + floor + (dg === 'hall' ? 1 : 0));
+  const nEnemy = Math.max(2, Math.min(rooms.length + 2, 3 + floor + (dg === 'hall' ? 1 : 0) + (d.mods?.enemies || 0)));
   const spawnRooms = rooms.slice(1);
   for (let i = 0; i < nEnemy; i++) {
     const r = spawnRooms[i % spawnRooms.length], a = freeCell(r, false) || [r.cx, r.cy];
     const nxt = spawnRooms[(i + 1) % spawnRooms.length], b = rng.chance(0.5) ? (freeCell(r, false) || [r.cx, r.cy]) : [nxt.cx, nxt.cy];
-    const size = rng.int(1, Math.min(3, 1 + Math.floor((floor + 1) / 2)));
+    const size = Math.max(1, Math.min(3, rng.int(1, Math.min(3, 1 + Math.floor((floor + 1) / 2))) + (d.mods?.size || 0)));
     const group = Array.from({ length: size }, () => ({ sp: rng.pick(pool), lv: Math.max(1, lvl + rng.int(-1, 1)) }));
     F.enemies.push({ id: i, group, route: [a, b], x: a[0], y: a[1], elite: false });
   }
