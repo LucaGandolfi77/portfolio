@@ -170,6 +170,20 @@ export function perform(s, actId, out = [], rng = rngOf(s)) {
   }
   void inf; return { text: '', out };
 }
+/** What a rhythm session pays. kind: 'band' (club practice), 'busk' (street gig for tips) or 'gig' (Battle of the Bands, returns { won }). */
+const GM = { S: 3, A: 2, B: 1.5, C: 1, D: 0.5 };
+export function rhythmReward(s, kind, res, out = []) {
+  const m = GM[res.grade] ?? 1, g = res.grade, won = g === 'S' || g === 'A' || g === 'B';
+  if (kind === 'band') { addStat(s, 'charm', Math.max(1, Math.round(m * 1.5)), out); addStat(s, 'cool', Math.max(1, Math.round(m * 1.5)), out); }
+  else if (kind === 'busk') { addMoney(s, Math.round(8 + m * 9), out); addStat(s, 'cool', Math.max(1, Math.round(m)), out); if (m >= 2) addStat(s, 'charm', 1, out); }
+  else if (kind === 'gig') {
+    if (won) { addStat(s, 'charm', 3, out); addStat(s, 'cool', 3, out); addMoney(s, g === 'B' ? 70 : 120, out); addItem(s, 'headphones', 1, out); s.flags.gig_won = true; }
+    else { addStat(s, 'charm', 1, out); addStat(s, 'cool', 1, out); addMoney(s, 25, out); }
+    s.flags.gig_done = g; for (const id of ['bea', 'raven', 'amara']) if (s.links[id]) { s.links[id].pts = Math.min(40, s.links[id].pts + (won ? 3 : 1)); out.push({ t: 'link', id, n: won ? 3 : 1 }); }
+  }
+  s.stamp.gigs = (s.stamp.gigs || 0) + 1; s.flags['best_' + kind] = [..."DCBAS"].indexOf(g) > [..."DCBAS"].indexOf(s.flags['best_' + kind] || 'D') ? g : (s.flags['best_' + kind] || g);
+  return { won, grade: g };
+}
 export function joinClub(s, id) { if (CLUBS[id] && meetsReq(s, CLUBS[id].req)) { s.club = id; return true; } return false; }
 
 /* ---------- classes and exams ---------- */

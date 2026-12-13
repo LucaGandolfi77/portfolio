@@ -105,14 +105,18 @@ export function perksOf(s) {
   return p;
 }
 /** Write battle results back: HP/SP, items, XP, recruits, money. Returns events for the UI. */
+/** Yearbook pages: how often each Rerun was met and beaten, whether its weakness was scanned and whether it signed. */
+export const bookOf = (s) => (s.book = s.book || {});
+export const pageOf = (s, id) => { const b = bookOf(s); return (b[id] = b[id] || { seen: 0, def: 0, scan: false, signed: false }); };
 export function applyBattle(s, B, rewards, out = []) {
+  for (const f of B.foes) { if (!f.spc) continue; const pg = pageOf(s, f.spc); pg.seen++; if (B.done === 'win') pg.def++; if (f.scanned) pg.scan = true; }
   for (const a of B.allies) { const ch = s.chars[a.id]; if (!ch) continue; ch.hp = a.alive ? a.hp : 1; ch.sp = a.sp; }
   for (const [k, n] of Object.entries(B.usedItems)) { s.items[k] = (s.items[k] || 0) - n; if (s.items[k] <= 0) delete s.items[k]; }
   if (B.done === 'win') {
     s.money += rewards.money; out.push({ t: 'money', n: rewards.money });
     for (const it of rewards.items) { s.items[it] = (s.items[it] || 0) + 1; out.push({ t: 'item', id: it, n: 1 }); }
     grantXp(s, rewards.xp, out);
-    for (const r of B.recruited) { const e = recruit(s, r.sp, r.lv, out); if (!e) { s.money += 15; out.push({ t: 'money', n: 15 }); } }
+    for (const r of B.recruited) { pageOf(s, r.sp).signed = true; const e = recruit(s, r.sp, r.lv, out); if (!e) { s.money += 15; out.push({ t: 'money', n: 15 }); } }
     if (anyPerk(s, 'cheer')) for (const id of s.party) { const st = statsOf(s, id), ch = s.chars[id]; ch.sp = Math.min(st.spMax, (ch.sp ?? st.spMax) + 6); }
     if (anyPerk(s, 'snack')) for (const id of s.party) { const st = statsOf(s, id), ch = s.chars[id]; ch.hp = Math.min(st.hpMax, (ch.hp ?? st.hpMax) + Math.round(st.hpMax * 0.08)); }
   }

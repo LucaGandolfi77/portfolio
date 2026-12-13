@@ -10,6 +10,8 @@ import { ITEMS } from './data/items.js';
 import { SPECIES, ARCANA_ORDER } from './data/echoes.js';
 import { SKILLS, EL_ICON } from './data/skills.js';
 import * as AUDIO from './music.js';
+import { turntable } from './snap.js';
+import { MILESTONES, pageState, pagesFound, claimMilestones } from './book.js';
 
 const who = (s, id) => (id === 'you' ? s.name : CAST[id]?.short || id);
 const skillLine = (ids) => ids.filter((k) => k !== 'strike').map((k) => `${EL_ICON[SKILLS[k]?.el] || ''}${skillName(k)}`).join(' · ') || '—';
@@ -62,4 +64,35 @@ export async function remixFlow(s, redraw) {
     { label: `▶ ${spName(pv.sp)} Lv${pv.lv}`, detail: skillLine(pv.skills) + (pv.inherited.length ? `  (${t('pn.inherit')}: ${pv.inherited.map(skillName).join(', ')})` : ''), run: () => { const e = F.remix(s, a.uid, b.uid); if (e) { AUDIO.sfx('levelup'); toast(t('pn.remixed', { name: spName(e.sp) }), 'gold'); } redraw(); res(); } },
   ], res));
 }
-void ARCANA_ORDER;
+
+/* ---------- the Yearbook: one page per Rerun, filled in as you meet, beat and sign them ---------- */
+const sorted = () => Object.values(SPECIES).sort((a, b) => (a.arc === 'boss' ? 99 : ARCANA_ORDER.indexOf(a.arc)) - (b.arc === 'boss' ? 99 : ARCANA_ORDER.indexOf(b.arc)) || a.lv - b.lv);
+export function yearbookPanel(s, ctx, redraw = () => ctx.rerender?.()) {
+  const got = claimMilestones(s); if (got.length) { for (const it of got) toast(t('yb.gift', { name: t('item.' + it) }), 'gold'); AUDIO.sfx('levelup'); }
+  const list = sorted(), have = pagesFound(s), total = list.length, wrap = h('div', null);
+  const next = MILESTONES.find(([n]) => have < n);
+  wrap.append(h('div', { class: 'card hot' }, h('b', { class: 'display' }, t('yb.pages', { n: have, max: total })), h('div', { class: 'bar' }, h('i', { style: { width: Math.round(have / total * 100) + '%', '--c': '#f7b500' } })),
+    h('div', { class: 'muted' }, next ? t('yb.next', { n: next[0], name: t('item.' + next[1]) }) : t('yb.done'))));
+  const grid = h('div', { class: 'yb-grid' });
+  for (const sp of list) {
+    const st = pageState(s, sp.id);
+    grid.append(h('button', { class: 'yb-card' + (st.met ? '' : ' off') + (st.signed ? ' signed' : ''), disabled: !st.met, onclick: () => openPage(s, sp, st) },
+      h('span', { class: 'yb-n' }, st.met ? spName(sp.id) : '???'), h('small', null, st.met ? `${t('arcana.' + (sp.arc === 'boss' ? 'teacher' : sp.arc))} · Lv${sp.lv}` : t('yb.unknown')), st.signed ? h('i', { class: 'yb-stamp' }, '✍') : null));
+  }
+  wrap.append(grid);
+  return wrap;
+}
+async function openPage(s, sp, st) {
+  AUDIO.sfx('tap');
+  const img = h('img', { class: 'yb-turn', alt: '', width: 200, height: 200 }), fallback = h('div', { class: 'yb-fallback' }, '📖');
+  const aff = (k, label) => sp.aff[k].length ? `${label}: ${sp.aff[k].map((x) => EL_ICON[x] || x).join(' ')}` : null;
+  const lines = [st.weak ? [aff('w', t('pn.weak')), aff('r', t('yb.resist')), aff('n', t('yb.null')), aff('d', t('yb.drain')), aff('p', t('yb.repel'))].filter(Boolean).join('   ') || t('yb.noweak') : t('yb.unscanned'),
+    `${t('yb.skills')}: ${skillLine(sp.sk.map(([, k]) => k))}`, st.signed ? '✍ ' + t('yb.signed') : t('yb.notsigned'), t('yb.record', { seen: st.seen, def: st.def })];
+  const body = h('div', { class: 'yb-page' }, h('div', { class: 'yb-stage' }, fallback, img), ...lines.map((l) => h('div', { class: 'muted' }, l)));
+  let timer = null;
+  const close = sheet(spName(sp.id) + `  Lv${sp.lv}`, [], () => clearInterval(timer));
+  const box = document.querySelector('.sheet'); if (box) box.insertBefore(body, box.children[1]);
+  const frames = await turntable(sp.model || sp.id);
+  if (frames.length) { fallback.remove(); let i = 0; img.src = frames[0]; timer = setInterval(() => { if (!img.isConnected) { clearInterval(timer); return; } i = (i + 1) % frames.length; img.src = frames[i]; }, 110); }
+  void close;
+}

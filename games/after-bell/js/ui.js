@@ -77,7 +77,7 @@ export function dialog(lines, { s, title = '', bg = null, onEvent = null } = {})
       if (i >= lines.length) return finish();
       const ln = lines[i++];
       if (ln.c) return choose(ln.c);
-      if (ln.dance || ln.feast || ln.val || ln.trip) { Promise.resolve(onEvent ? onEvent(ln) : null).then(step); return; }
+      if (ln.dance || ln.feast || ln.val || ln.trip || ln.gig) { Promise.resolve(onEvent ? onEvent(ln) : null).then(step); return; }
       showLine(ln);
     };
     function showLine([who, text, mood]) {
@@ -171,7 +171,7 @@ export function hubScreen(s, acts, handlers) {
 }
 function CAL_DEADLINES(s) {
   const out = {}, today = CAL.isoOfDay(s.day);
-  for (const id of ['gym', 'cafe', 'aud', 'field']) {
+  for (const id of ['gym', 'cafe', 'aud', 'field', 'tower']) {
     const d = DUNG[id]; if (!d || !s.flags[d.openFlag] || s.flags[d.bossFlag]) continue;
     out[id] = { days: Math.max(0, CAL.dayOfISO(d.deadline) - CAL.dayOfISO(today)) };
   }
@@ -232,7 +232,7 @@ export function noticeScreen(big, text, label = t('ok')) {
 export function menuScreen(s, ctx, tab = 'stats') {
   const body = h('div', { class: 'panelbody' });
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
-  const names = ['stats', 'links', 'party', 'echoes', 'items', 'calendar', 'options'];
+  const names = ['stats', 'links', 'party', 'echoes', 'yearbook', 'items', 'calendar', 'options'];
   const sc = h('section', { class: 'screen' }, h('div', { class: 'panelhead' }, h('h2', null, t('menu.' + (tab === 'options' ? 'options' : tab))), h('button', { class: 'x', onclick: () => ctx.close() }, '✕')), tabs, body);
   const render = (name) => {
     tabs.replaceChildren(...names.map((n) => h('button', { class: 'tab' + (n === name ? ' on' : ''), role: 'tab', onclick: () => { sc.querySelector('.panelhead h2').textContent = t('menu.' + n); render(n); } }, t('menu.' + n))));
@@ -266,6 +266,7 @@ export const PANELS = {
   calendar: (s) => calendarPanel(s),
   party: (s, ctx) => (ctx.partyPanel ? ctx.partyPanel(s) : h('div')),
   echoes: (s, ctx) => (ctx.echoPanel ? ctx.echoPanel(s) : h('div', { class: 'muted' }, '—')),
+  yearbook: (s, ctx) => (ctx.yearbookPanel ? ctx.yearbookPanel(s) : h('div', { class: 'muted' }, '—')),
   options: (s, ctx) => ctx.optionsPanel(s),
 };
 function calendarPanel(s) {

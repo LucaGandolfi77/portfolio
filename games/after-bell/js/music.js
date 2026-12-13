@@ -98,6 +98,23 @@ const TRACKS = {
     if (i % 32 === 0) [72, 76, 79, 76].forEach((m, k) => voice(m + 12, t0 + k * 0.5, 2.2, 'sine', 0.05, 5000));
   } },
 };
+/* Band tracks for the rhythm game: same riff, three tempos. Note times of a chart are measured from the start of step 0. */
+function bandTrack(bpm, hard) {
+  const roots = [45, 41, 48, 43], arp = [0, 3, 7, 12, 7, 3, 0, 7];
+  return { bpm, swing: 0, fn(i, t0, sp) {
+    const bar = Math.floor(i / 16) % 4, s = i % 16, root = roots[bar];
+    if (s % 2 === 0 || (hard && s % 4 === 3)) voice(root - 12 + (s % 8 === 6 ? 7 : 0), t0, sp * 1.7, 'sawtooth', 0.1, 650);
+    if (i >= 16 && s % 2 === 0) voice(root + 12 + arp[(s / 2) % 8], t0, sp * 1.6, 'square', 0.03, 2800);
+    if (s === 0) [0, 3, 7].forEach((m) => voice(root + 24 + m, t0, sp * 7, 'triangle', 0.03, 2200));
+    if (s % 8 === 0 || (hard && s === 10)) drum('k', t0, 0.24); if (s === 4 || s === 12) drum('s', t0, 0.2); if (s % 2 === 0) drum('h', t0, s % 4 === 0 ? 0.16 : 0.1);
+  } };
+}
+TRACKS.band_warmup = bandTrack(100, false); TRACKS.band_street = bandTrack(116, false); TRACKS.band_battle = bandTrack(132, true);
+let startT = 0;
+/** Where the current track began on the audio clock, and how long one 16th lasts (for the rhythm game). */
+export const musicInfo = () => (cur ? { t0: startT, sp: 60 / TRACKS[cur].bpm / 4, now: () => ctx.currentTime, latency: (ctx.outputLatency || ctx.baseLatency || 0) } : null);
+const PAD = [440, 523.25, 659.25, 783.99];   // lane notes: A C E G
+export function pad(lane, rating = 'perfect') { if (rating === 'miss') { FX.miss(); return; } tone(PAD[lane] || 440, 0.18, 'triangle', rating === 'perfect' ? 0.16 : 0.1); if (rating === 'perfect') tone((PAD[lane] || 440) * 2, 0.08, 'sine', 0.05); }
 function pump() {
   if (!ctx || !cur) return; const T = TRACKS[cur], sp = 60 / T.bpm / 4;
   while (nextT < ctx.currentTime + 0.25) { const sw = step % 2 ? T.swing * sp : 0; if (on) T.fn(step, nextT + sw, sp); nextT += sp; step++; }
@@ -107,7 +124,7 @@ export function music(name) {
   if (!musBus) { musBus = ctx.createGain(); musBus.gain.value = 0.55; musBus.connect(master); }
   const old = musBus; if (cur && old) { old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15); }
   const bus = ctx.createGain(); bus.gain.value = 0.0001; bus.connect(master); bus.gain.setTargetAtTime(0.55, ctx.currentTime + 0.2, 0.2); musBus = bus;
-  clearInterval(timer); cur = name && TRACKS[name] ? name : null; step = 0; nextT = ctx.currentTime + 0.25;
+  clearInterval(timer); cur = name && TRACKS[name] ? name : null; step = 0; nextT = ctx.currentTime + 0.25; startT = nextT;
   if (cur) timer = setInterval(pump, 60);
 }
 export const stopMusic = () => music(null);

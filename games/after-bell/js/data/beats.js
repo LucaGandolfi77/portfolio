@@ -197,6 +197,13 @@ export const BEATS = [
     { trip: true },
     L('', 'You skip rocks, burn marshmallows and lose a very serious argument about the best pizza topping.'),
   ] },
+  { id: 'battle_bands', date: '2027-04-17', slot: 'evening', title: 'Battle of the Bands', fx: [{ flag: 'bands' }], scene: [
+    L('', 'Saturday, April 17th. The Lone Pine gym has been a concert hall for exactly one night a year since 1994, and tonight it smells like fog juice and nacho cheese.'),
+    L('bea', 'Ladies and gentlemen and everybody else! Our last act of the night is a one-person band with a borrowed guitar and absolutely no fear!', 'happy'),
+    L('raven', 'I made the poster. I spelled your name right this time. Do not make it weird.'),
+    L('scrap', 'Okay, kid. Listen to the drums, not your nerves. Four lanes. Tap the notes when they hit the line. D, F, J, K, or poke the pads.'),
+    { gig: true },
+  ] },
   { id: 'prom', date: '2027-05-07', slot: 'evening', title: 'Prom', fx: [{ flag: 'prom' }], scene: [
     L('', 'Friday, May 7th. The gym is a ballroom tonight: string lights, a rented fog machine and a chocolate fountain that is absolutely not working.'),
     L('bea', 'Prom! The one! The only! If anybody cries, they cry on my sleeve!', 'happy'),

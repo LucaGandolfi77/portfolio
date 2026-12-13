@@ -20,6 +20,7 @@ import { createView } from './view3d.js';
 import { runFloor } from './explore.js';
 import { runBattle } from './battle.js';
 import * as PAN from './panels.js';
+import * as RH from './rhythm.js';
 
 const { h, $ } = UI;
 let S = null, settings = SAVE.loadSettings();
@@ -103,7 +104,32 @@ const EVENT_REPLY = {
   dance: 'Best night of the semester. Thank you for asking.', feast: 'This is the nicest table I have ever sat at.',
   val: 'Nobody has ever sent me a carnation. I am going to press it in a book.', trip: 'Best seat on the bus. And you saved it for me.',
 };
+/** A rhythm session as a full screen of its own: play, show the grade, pay out. Returns { won, grade }. */
+async function rhythm(kind, song, title) {
+  const res = await RH.playSong({ song, seed: S.seed + S.day * 3 + S.slotIdx, title });
+  AUDIO.music('hub');
+  const out = [], r = SIM.rhythmReward(S, kind, res, out);
+  AUDIO.sfx(res.grade === 'D' ? 'bad' : 'levelup');
+  await RH.resultScreen(res, { label: title });
+  showEvents(out);
+  return r;
+}
+const GIG_REPLY = {
+  S: [['bea', 'THE CROWD IS ON ITS FEET. I think I just heard the bleachers cry!', 'happy'], ['raven', 'Okay. That was not weird. That was legendary.', 'happy'], ['', 'The judges hold up four tens and one very confused seven. You win Battle of the Bands, and a pair of headphones the size of a pizza.']],
+  A: [['bea', 'THE CROWD IS ON ITS FEET. I think I just heard the bleachers cry!', 'happy'], ['', 'You win Battle of the Bands by two points. Somebody in the back is still chanting your name.']],
+  B: [['bea', 'Close call, but the crowd decided! You win!', 'happy'], ['', 'The trophy is made of spray-painted cardboard, and it is the best trophy you have ever held.']],
+  C: [['bea', 'Okay! That was brave! Brave is good! The Overdue Notices won, but you got the biggest cheer!', 'happy'], ['', 'You do not win. But somebody asks for your autograph on a nacho tray.']],
+  D: [['raven', 'We do not talk about the second chorus. But I am proud of you for finishing.'], ['', 'You do not win. The snack bar gives you a free pretzel out of pity.']],
+};
+async function gigEvent() {
+  const dlg = $('#dlg'); dlg?.remove();
+  const r = await rhythm('gig', 'battle', t('rh.gig'));
+  await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }), { instant: true });
+  if (dlg) $('#ui').append(dlg);
+  await UI.dialog(GIG_REPLY[r.grade], { s: S });
+}
 async function specialEvent(ln) {
+  if (ln.gig) return gigEvent();
   const kind = ln.dance ? 'dance' : ln.val ? 'val' : ln.trip ? 'trip' : 'feast';
   const ids = kind === 'dance' ? ['bea', 'tank', 'priya', 'raven', 'amara'] : ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'];
   const met = ids.filter((i) => S.links[i]);
@@ -163,7 +189,7 @@ function chooseActivity() {
 }
 async function openMenu(tab, resolve) {
   const ctx = {
-    close: () => resolve('menu-done'), rerender: () => openMenu(tab, resolve), partyPanel: (st) => PAN.partyPanel(st, ctx), echoPanel: (st) => PAN.echoPanel(st, ctx), optionsPanel: () => optionsBody(() => openMenu('options', resolve)),
+    close: () => resolve('menu-done'), rerender: () => openMenu(tab, resolve), partyPanel: (st) => PAN.partyPanel(st, ctx), echoPanel: (st) => PAN.echoPanel(st, ctx), yearbookPanel: (st) => PAN.yearbookPanel(st, ctx), optionsPanel: () => optionsBody(() => openMenu('options', resolve)),
   };
   await UI.screen(UI.menuScreen(S, ctx, tab), { instant: true });
 }
@@ -174,6 +200,9 @@ async function doActivity(a) {
   if (kind === 'clubs') return clubPick();
   if (kind === 'dungeon') return goDungeon(arg);
   if (kind === 'remix') { await openRemix(); return; }
+  if ((kind === 'club' && S.club === 'band') || a.id === 'free:busk') {
+    await rhythm(kind === 'club' ? 'band' : 'busk', kind === 'club' ? 'warmup' : 'street', UI.actLabel(a, S)); endSlot(); return;
+  }
   const out = [];
   SIM.perform(S, a.id, out);
   await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, a.kind === 'job' ? '$' : a.kind === 'club' ? '★' : '＋'), h('p', { class: 'display' }, UI.actLabel(a, S))))));
