@@ -114,8 +114,9 @@ export class ProcPet {
     }
     this.mouth.scale.setScalar(0.001);
     // worn items attach here
-    this.attach = { hat: new THREE.Group(), collar: new THREE.Group() };
+    this.attach = { hat: new THREE.Group(), face: new THREE.Group(), collar: new THREE.Group() };
     this.joints.head.add(this.attach.hat); this.attach.hat.position.set(sp.hat[0] - hp[0], sp.hat[1] - hp[1], sp.hat[2] - hp[2]);
+    this.joints.head.add(this.attach.face); this.attach.face.position.copy(this.attach.hat.position);
     this.joints.neck.add(this.attach.collar); const np = sp.pivot.neck; this.attach.collar.position.set(sp.collar[0] - np[0], sp.collar[1] - np[1], sp.collar[2] - np[2]);
     this.collarR = sp.collar[3];
     // animation state

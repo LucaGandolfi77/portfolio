@@ -2,6 +2,9 @@
 import { THREE, createRenderer, QUALITY, Particles, PT, damp, toon } from './gfx.js';
 import * as SIM from './sim.js';
 import { BREEDS, SWATCHES, FOODS, TOYS, WEAR, DECOR, SLOTS, TRICKS, tricksFor, catalog, GAMES, MAX_PETS, breedById } from './data.js';
+import * as LIFE from './life.js';
+import { createHub } from './hub.js';
+import { haptic, setHaptics } from './haptics.js';
 import { t, applyI18n, getLang, setLang } from './strings.js';
 import { $, h, toast, popText, openSheet, closeSheet, redrawSheet, sheetOpen, openModal, closeModal, btn, setupUi } from './ui.js';
 import { Room, FLOOR, SPOTS } from './room.js';
@@ -15,7 +18,7 @@ import { loadState, saveState, saveSoon, wipe, persist } from './save.js';
 import * as AUDIO from './audio.js';
 import { startGame } from './games.js';
 
-const G = { state: null, actors: [], active: null, tool: 'pet', toy: 'ball', later: [], fx: [], ptr: null, hour: 12, weather: { kind: 'clear' }, mode: 'boot', game: null, trail: [], treatFor: null, preview: null, fresh: false, quality: 'high', frameAvg: 16, lowT: 0 };
+const G = { guest: null, photo: null, lull: null, state: null, actors: [], active: null, tool: 'pet', toy: 'ball', later: [], fx: [], ptr: null, hour: 12, weather: { kind: 'clear' }, mode: 'boot', game: null, trail: [], treatFor: null, preview: null, fresh: false, quality: 'high', frameAvg: 16, lowT: 0 };
 window.__pt = G;                         // handy for debugging and the browser tests
 
 /* ============================================================================================ renderer, scene, camera */
@@ -75,8 +78,19 @@ function speak(a, kind = 'speak') {
   a.perform('speak', null, 0);
   if (a.species === 'dog') AUDIO.sfx.bark(voice(a)); else AUDIO.sfx.meow(voice(a));
 }
-function bondUp(a, up) { if (up) { toast(t('bond.up', { name: a.pet.name, n: SIM.bondLevel(a.pet.bond) })); emitAt(PT.star, headPoint(a, new V3()), 10, 0xffd166, 0.2, 1.4, 1.6); AUDIO.sfx.good(); a.react('happy'); } }
-function changed() { saveSoon(G.state); renderHud(); }
+function bondUp(a, up) { if (up) { toast(t('bond.up', { name: a.pet.name, n: SIM.bondLevel(a.pet.bond) })); emitAt(PT.star, headPoint(a, new V3()), 10, 0xffd166, 0.2, 1.4, 1.6); AUDIO.sfx.good(); haptic.good(); a.react('happy'); } }
+/* "now" can be moved with ?date=2026-12-24 (used by the tests and to try the seasons and the weekly events) */
+const fakeDate = (() => { const q = new URLSearchParams(location.search).get('date'); const m = q && /^(\d{4})-(\d{2})-(\d{2})$/.exec(q); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() - Date.now() : 0; })();
+const nowDate = () => new Date(Date.now() + fakeDate);
+G.now = nowDate;
+let stickerAt = 0;
+function checkStickers(force = false) {
+  const n = performance.now(); if (!force && n - stickerAt < 1500) return; stickerAt = n;
+  const got = LIFE.checkAchievements(G.state, SIM.dayKey(+nowDate()));
+  got.forEach((a, i) => later(i * 2.2, () => { toast(`${a.icon} ${t('ach.' + a.id)} · +${a.coins} 🪙`, 2200); AUDIO.sfx.sticker(); haptic.good(); }));
+  if (got.length) saveSoon(G.state);
+}
+function changed() { saveSoon(G.state); renderHud(); checkStickers(); }
 
 /* ============================================================================================ actors */
 function spawnActor(p, at = null) {
@@ -87,12 +101,12 @@ function spawnActor(p, at = null) {
   $('#bubbles').append(a.nameTag, a.thought);
   G.actors.push(a); return a;
 }
-function removeActor(a) { scene.remove(a.group); a.nameTag.remove(); a.thought.remove(); G.actors = G.actors.filter((x) => x !== a); }
-function applyWear(a) { const s = a.pet.size || 1; a.model.setWear('collar', makeWear(a.pet.wear.collar)); a.model.setWear('hat', makeWear(a.pet.wear.hat)); void s; }
+function removeActor(a) { if (a === G.active) G.active = null; scene.remove(a.group); a.nameTag.remove(); a.thought.remove(); G.actors = G.actors.filter((x) => x !== a); }
+function applyWear(a) { a.model.setWear('collar', makeWear(a.pet.wear.collar)); a.model.setWear('hat', makeWear(a.pet.wear.hat)); a.model.setWear('face', makeWear(a.pet.wear.face)); }
 function syncActors() {
   for (const p of G.state.pets) if (!G.actors.find((a) => a.pet === p)) spawnActor(p);
-  for (const a of G.actors.slice()) if (!G.state.pets.includes(a.pet)) removeActor(a);
-  G.active = G.actors.find((a) => a.pet.id === G.state.active) || G.actors[0] || null;
+  for (const a of G.actors.slice()) if (!a.guest && !G.state.pets.includes(a.pet)) removeActor(a);
+  G.active = G.actors.find((a) => !a.guest && a.pet.id === G.state.active) || G.actors.find((a) => !a.guest) || null;
   const sp = new Set(G.state.pets.map((p) => p.species)); room.setDecor(G.state.room, sp);
 }
 function setActive(a) { G.active = a; G.state.active = a.pet.id; a.say('💬', 1); AUDIO.sfx.tap(); renderHud(); changed(); }
@@ -111,12 +125,13 @@ function renderTray() {
   }
   const side = $('#side'); side.replaceChildren(
     h('button', { 'aria-label': t('tool.home'), onclick: openDecor, text: '🏠' }), h('button', { 'aria-label': t('tool.wear'), onclick: openWear, text: '👗' }),
-    h('button', { 'aria-label': t('train.title'), onclick: openTricks, text: '📖' }),
+    h('button', { 'aria-label': t('train.title'), onclick: openTricks, text: '📖' }), h('button', { 'aria-label': t('hub.title'), onclick: () => { AUDIO.unlock(); hub.openHub(); }, text: '✨' }),
     G.state.pets.length < MAX_PETS ? h('button', { 'aria-label': t('pets.add'), onclick: () => showShelter(false), text: '➕' }) : null);
 }
 function renderPets() {
   const box = $('#pets'); box.replaceChildren();
   for (const a of G.actors) {
+    if (a.guest) continue;
     const m = SIM.mood(a.pet).key;
     const icon = a.pet.species === 'dog' ? '🐶' : '🐱';
     box.append(h('button', { role: 'tab', 'aria-selected': String(a === G.active), 'aria-label': a.pet.name, onclick: () => setActive(a) }, icon, h('i', { text: { sulky: '😞', wants: '❗', sleepy: '💤', asleep: '💤', ecstatic: '💖' }[m] || '' })));
@@ -138,7 +153,8 @@ function renderNeeds() {
 }
 function renderHud() {
   $('#coin-n').textContent = G.state.coins; renderPets(); renderNeeds(); renderTray();
-  const w = $('#weather'); const ph = skyAt(G.hour).phase; w.textContent = `${{ clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️' }[G.weather.kind]} ${t('phase.' + ph)}`;
+  const w = $('#weather'); const ph = skyAt(G.hour).phase; w.textContent = `${{ clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️' }[G.weather.kind]} ${t('phase.' + ph)} · ${LIFE.eventOf(nowDate()).icon}`;
+  const p = pet(), bc = $('#buffchip'); if (bc) { if (p && p.buff) { bc.textContent = `${LIFE.BUFFS[p.buff.id].icon} ${Math.ceil(p.buff.left * 60)}′`; bc.classList.remove('hidden'); bc.setAttribute('aria-label', t('buff.' + p.buff.id)); } else bc.classList.add('hidden'); }
 }
 function setHint(key, vars) { const el = $('#hint'); el.textContent = key && G.state.settings.hints ? t(key, vars) : ''; }
 
@@ -170,14 +186,14 @@ function toggleSleep() {
 }
 function openFood() {
   const a = act(), p = a.pet;
-  openSheet({ title: t('food.title'), render: () => h('div', { class: 'grid' }, ...Object.entries(FOODS).filter(([, f]) => !f.cat || p.species === 'cat' || true).map(([id, f]) => {
+  openSheet({ title: t('food.title'), render: () => h('div', { class: 'grid' }, ...Object.entries(FOODS).map(([id, f]) => {
     const n = f.free ? null : (G.state.inventory[id] || 0), dim = !f.free && n <= 0;
     return h('button', { class: 'item' + (dim ? ' dim' : ''), onclick: () => { if (dim) { toast(t('toast.nofood')); return; } closeSheet(); feedWith(id); } }, h('b', { text: f.icon }), t('food.' + id), h('small', { text: f.free ? t('food.free') : t('food.left', { n }) }));
-  })) });
+  }), ...Object.entries(LIFE.DISHES).filter(([id]) => (G.state.inventory[id] || 0) > 0).map(([id, d]) => h('button', { class: 'item dish', onclick: () => { closeSheet(); feedWith(id); } }, h('b', { text: d.icon }), t('dish.' + id), h('small', { text: `×${G.state.inventory[id]} · ${LIFE.BUFFS[d.buff].icon}` })))) });
 }
 function feedWith(id) {
   const a = act(), p = a.pet; if (p.sleeping) { toast(t('toast.asleep', { name: p.name })); return; }
-  if (p.hunger > 97) { toast(t('toast.full', { name: p.name })); return; }
+  const dish = LIFE.DISHES[id]; if (p.hunger > 97 && !(dish && (dish.thirst > 20 || dish.energy > 10))) { toast(t('toast.full', { name: p.name })); return; }
   const spot = SPOTS.bowlFood; a.autonomy = false;
   a.goTo(spot[0], spot[2] + 0.42, () => {
     a.faceTo = { x: spot[0], z: spot[2] }; a.hold('eat'); room.setBowl('food', 1); AUDIO.sfx.crunch();
@@ -185,7 +201,7 @@ function feedWith(id) {
     later(3.2, () => {
       if (!SIM.useFood(G.state, id)) { a.autonomy = true; a.release(); return; }
       const r = SIM.feed(p, id); a.autonomy = true; a.faceTo = null; a.release(); a.perform('happy', null, 1.2); a.react('happy');
-      toast(t('toast.fed')); emitAt(PT.heart, headPoint(a, new V3()), 5, 0xff7a9a); bondUp(a, r && r.levelUp); changed();
+      toast(r && r.buff ? t('toast.fedbuff', { icon: LIFE.BUFFS[r.buff.id].icon, buff: t('buff.' + r.buff.id) }) : t('toast.fed')); emitAt(PT.heart, headPoint(a, new V3()), 5, 0xff7a9a); haptic.tap(); bondUp(a, r && r.levelUp); changed();
     });
   }, false);
 }
@@ -273,9 +289,12 @@ function floorPoint(e) { _ray.setFromCamera(ndc(e), camera); const p = new V3();
 function onDown(e) {
   AUDIO.unlock();
   if (G.mode === 'game') { G.game && G.game.pointer && G.game.pointer('down', e, G); return; }
+  if (G.mode === 'photo') { const hit = pickPet(e); if (hit) tapPet(hit); return; }
   if (G.mode !== 'home') return;
   canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
   const hit = pickPet(e), fp = floorPoint(e);
+  if (hit && hit.actor.guest) { tapPet(hit); return; }
+  if (G.state.egg && eggHit(e)) return;
   G.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: performance.now(), hit, fp, moved: 0, acc: 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], stroker: new Stroker(), belly: false, down: true };
   if (hit && G.tool === 'pet') {
     if (hit.actor !== G.active) setActive(hit.actor);
@@ -321,9 +340,9 @@ function strokeEffect(a, region, point) {
       const r = SIM.lather(p, 0.07); for (let i = 0; i < 2; i++) particles.emit(PT.foam, point.x + (Math.random() - 0.5) * 0.1, point.y + 0.05, point.z, (Math.random() - 0.5) * 0.2, 0.2, 0, 0xffffff, 0.18, 1.6, 0, 0.3, 0.2);
       AUDIO.sfx.bubble(); if (r.full) { G.rinsing = true; setHint('hint.rinse'); toast('🫧'); }
     } else {
-      const r = SIM.rinse(p, 0.09); for (let i = 0; i < 3; i++) particles.emit(PT.drop, point.x + (Math.random() - 0.5) * 0.15, point.y + 0.25, point.z, 0, -0.2, 0, 0x8cc4ff, 0.13, 0.8, -1.5, 0, 0);
+      const r = SIM.rinse(p, 0.09, LIFE.bathMult(nowDate())); for (let i = 0; i < 3; i++) particles.emit(PT.drop, point.x + (Math.random() - 0.5) * 0.15, point.y + 0.25, point.z, 0, -0.2, 0, 0x8cc4ff, 0.13, 0.8, -1.5, 0, 0);
       AUDIO.sfx.splash();
-      if (r.done) { G.rinsing = false; toast(t('toast.clean')); setHint('hint.lather'); a.perform('shake', null, 0); emitAt(PT.bubble, headPoint(a, new V3()), 12, 0xcfeaff, 0.2, 1.4, 1.8); AUDIO.sfx.good(); bondUp(a, r.levelUp); }
+      if (r.done) { G.rinsing = false; toast(t('toast.clean')); setHint('hint.lather'); a.perform('shake', null, 0); emitAt(PT.bubble, headPoint(a, new V3()), 12, 0xcfeaff, 0.2, 1.4, 1.8); AUDIO.sfx.good(); haptic.good(); bondUp(a, r.levelUp); }
     }
     a.model.coatMat && (a.model.coatMat.userData.coat.uDirty.value = Math.max(0, 1 - p.clean / 100) * 0.9 * (1 - p.foam * 0.5));
     changed();
@@ -370,13 +389,13 @@ function openPlay() {
 }
 function openShop() {
   openSheet({ title: t('shop.title'), tabs: ['food', 'toys', 'wear', 'home'].map((id) => ({ id, label: t('shop.' + id) })), render: (tab) => {
-    const items = catalog().filter((c) => c.tab === tab);
-    return h('div', { class: 'grid' }, ...items.map((c) => {
-      const owned = c.kind !== 'food' && c.kind !== 'treat' && SIM.ownedHas(G.state, c.kind, c.id);
+    const date = nowDate(), disc = LIFE.shopDiscount(date), items = catalog().filter((c) => c.tab === tab);
+    return h('div', {}, disc ? h('p', { class: 'tiny', text: t('shop.market') }) : null, h('div', { class: 'grid' }, ...items.map((c) => {
+      const owned = c.kind !== 'food' && c.kind !== 'treat' && SIM.ownedHas(G.state, c.kind, c.id), off = !SIM.inSeason(c, +date);
       const key = c.kind === 'treat' ? 'food.treat' : c.kind === 'food' ? 'food.' + c.id : 'item.' + c.id;
-      return h('button', { class: 'item' + (owned ? ' dim' : ''), onclick: () => { const r = SIM.buy(G.state, c.id); if (r.ok) { AUDIO.sfx.coin(); toast(t('toast.bought')); changed(); redrawSheet(); } else { AUDIO.sfx.oops(); toast(r.reason === 'owned' ? t('toast.owned') : t('toast.nope')); } } },
-        h('b', { text: c.icon }), t(key), c.pack ? h('small', { text: t('shop.pack', { n: c.pack }) }) : null, owned ? h('small', { text: t('shop.owned') }) : h('span', { class: 'price', text: `🪙 ${c.price}` }));
-    }));
+      return h('button', { class: 'item' + (owned || off ? ' dim' : ''), onclick: () => { const r = SIM.buy(G.state, c.id, +nowDate()); if (r.ok) { AUDIO.sfx.coin(); haptic.tap(); toast(t('toast.bought')); changed(); redrawSheet(); } else { AUDIO.sfx.oops(); toast(r.reason === 'owned' ? t('toast.owned') : r.reason === 'season' ? t('shop.season', { s: t('season.' + c.season) }) : t('toast.nope')); } } },
+        h('b', { text: c.icon }), t(key), c.pack ? h('small', { text: t('shop.pack', { n: c.pack }) }) : null, c.season ? h('small', { text: LIFE.SEASON_STYLE[c.season].garland + ' ' + t('season.' + c.season) }) : null, owned ? h('small', { text: t('shop.owned') }) : h('span', { class: 'price', text: `🪙 ${SIM.priceOf(c, +date)}` + (disc && !off ? ' ⬇' : '') }));
+    })));
   } });
 }
 function openDecor() {
@@ -390,7 +409,7 @@ function openDecor() {
 }
 function openWear() {
   const a = act(); if (!a) return; const p = a.pet;
-  openSheet({ title: () => t('wear.title', { name: p.name }), tabs: [{ id: 'hat', label: t('wear.hat') }, { id: 'collar', label: t('wear.collar') }, { id: 'dye', label: t('wear.dye') }], render: (tab) => {
+  openSheet({ title: () => t('wear.title', { name: p.name }), tabs: [{ id: 'hat', label: t('wear.hat') }, { id: 'face', label: t('wear.face') }, { id: 'collar', label: t('wear.collar') }, { id: 'dye', label: t('wear.dye') }], render: (tab) => {
     if (tab === 'dye') return h('div', {}, h('div', { class: 'swatches' }, ...SWATCHES.map((c) => h('button', { style: `background:${c}`, 'aria-pressed': String(p.coat.base === c), 'aria-label': c, onclick: () => { p.coat.base = c; a.applyLook(); changed(); redrawSheet(); } }))));
     const owned = Object.entries(WEAR).filter(([id, w]) => w.slot === tab && G.state.owned.wear.includes(id));
     return h('div', { class: 'grid' }, h('button', { class: 'item' + (!p.wear[tab] ? ' sel' : ''), onclick: () => { SIM.dress(p, G.state, tab, null); applyWear(a); changed(); redrawSheet(); } }, h('b', { text: '∅' }), t('wear.none')),
@@ -400,7 +419,7 @@ function openWear() {
 function openSettings() {
   const S = G.state.settings, sw = (key, label, onchange) => h('div', { class: 'switch' }, label, h('button', { 'aria-pressed': String(!!S[key]), text: S[key] ? 'ON' : 'OFF', onclick: () => { S[key] = !S[key]; onchange && onchange(); changed(); redrawSheet(); } }));
   openSheet({ title: t('set.title'), render: () => h('div', {},
-    sw('sound', t('set.sound'), () => AUDIO.setEnabled(S.sound, S.music)), sw('music', t('set.music'), () => AUDIO.setEnabled(S.sound, S.music)), sw('reduceMotion', t('set.motion'), () => document.body.classList.toggle('reduce', S.reduceMotion)), sw('hints', t('set.hints')),
+    sw('sound', t('set.sound'), () => AUDIO.setEnabled(S.sound, S.music)), sw('music', t('set.music'), () => AUDIO.setEnabled(S.sound, S.music)), sw('reduceMotion', t('set.motion'), () => document.body.classList.toggle('reduce', S.reduceMotion)), sw('hints', t('set.hints')), sw('haptics', t('set.haptics'), () => { setHaptics(S.haptics); haptic.tap(); }),
     h('div', { class: 'switch' }, t('set.lang'), h('button', { text: getLang().toUpperCase(), onclick: () => { setLang(getLang() === 'en' ? 'it' : 'en'); applyI18n(); renderHud(); redrawSheet(); } })),
     h('div', { class: 'switch' }, t('set.quality'), h('button', { text: t('set.q.' + S.quality), onclick: () => { const o = ['auto', 'low', 'medium', 'high']; S.quality = o[(o.indexOf(S.quality) + 1) % 4]; G.quality = S.quality === 'auto' ? 'high' : S.quality; resize(); changed(); redrawSheet(); } })),
     h('p', { class: 'tiny', text: t('set.storage') }), h('p', { class: 'tiny', text: t('set.about') }),
@@ -440,12 +459,12 @@ function adopt(sel) {
   if (!SIM.adopt(G.state, p)) { toast(t('shelter.full')); return; }
   if (G.preview) { removeActor(G.preview); G.preview = null; }
   $('#shelter').classList.add('hidden'); saveState(G.state); syncActors(); goHome();
-  const a = G.actors.find((x) => x.pet === p); a.x = 0; a.z = 0.2; toast(t('shelter.welcome', { name })); a.perform('happy', null, 1.8); emitAt(PT.heart, headPoint(a, new V3()), 10, 0xff7a9a, 0.2, 1.4, 1.8); if (sel.species === 'dog') AUDIO.sfx.bark(voice(a)); else AUDIO.sfx.meow(voice(a));
+  const a = G.actors.find((x) => x.pet === p); a.x = 0; a.z = 0.2; toast(t('shelter.welcome', { name })); checkStickers(true); a.perform('happy', null, 1.8); emitAt(PT.heart, headPoint(a, new V3()), 10, 0xff7a9a, 0.2, 1.4, 1.8); if (sel.species === 'dog') AUDIO.sfx.bark(voice(a)); else AUDIO.sfx.meow(voice(a));
 }
 
 /* ============================================================================================ flow */
 function goHome() {
-  G.mode = 'home'; applyViewShift(); $('#hud').classList.remove('hidden'); $('#game-hud').classList.add('hidden'); $('#title').classList.add('hidden'); $('#shelter').classList.add('hidden');
+  G.mode = 'home'; G.photo = null; $('#photo') && $('#photo').classList.add('hidden'); $('#lullaby') && $('#lullaby').classList.add('hidden'); applyViewShift(); $('#hud').classList.remove('hidden'); $('#game-hud').classList.add('hidden'); $('#title').classList.add('hidden'); $('#shelter').classList.add('hidden');
   G.tool = 'pet'; for (const a of G.actors) { a.group.visible = true; a.nameTag.style.display = ''; } renderHud(); setHint('hint.call');
   AUDIO.setMusicMood('day');
 }
@@ -455,19 +474,23 @@ function startMini(id) {
   if (p.energy < 10) { toast(t('game.tired', { name: p.name })); return; }
   closeSheet(); endTrain(); $('#hud').classList.add('hidden'); $('#game-hud').classList.remove('hidden'); G.mode = 'game';
   AUDIO.setMusicMood('play');
-  G.game = startGame(id, { G, THREE, scene, camera, camTarget, placeCamera, room, particles, PT, AUDIO, SIM, t, toast, h, openModal, closeModal, btn, actor: a, makeProp, FLOOR, headPoint, emitAt, weather: G.weather, hour: G.hour, finish: finishMini, canvas, V3 });
+  G.game = startGame(id, { G, THREE, scene, camera, camTarget, placeCamera, room, particles, PT, AUDIO, SIM, t, toast, h, openModal, closeModal, btn, actor: a, makeProp, FLOOR, headPoint, emitAt, weather: G.weather, hour: G.hour, season: G.season, date: nowDate(), haptic, LIFE, finish: finishMini, canvas, V3 });
 }
 function finishMini(res) {
   const g = G.game; G.game = null;
-  const stars = SIM.starsFor(res.id, res.score), coins = SIM.coinsForGame(res.id, res.score, stars);
-  const a = res.actor, r = SIM.afterGame(a.pet, res.id, stars); G.state.coins += coins; G.state.stats.games++; G.state.stats.coinsEarned += coins;
+  const stars = SIM.starsFor(res.id, res.score), a = res.actor;
+  const coins = SIM.coinsForGame(res.id, res.score, stars, { pet: a.pet, date: nowDate() });
+  const r = SIM.afterGame(a.pet, res.id, stars); G.state.coins += coins; G.state.stats.games++; G.state.stats.coinsEarned += coins; SIM.recordGame(G.state, res.id, stars);
+  const ex = res.extra || {}; for (const k of ['fishCaught', 'treasures', 'concertPerfect']) if (ex[k]) G.state.stats[k] = (G.state.stats[k] || 0) + ex[k];
+  const drops = LIFE.ingredientDrops(res.id, stars); LIFE.addIngredients(G.state, drops);
+  const ev = LIFE.eventMult(nowDate(), res.id) > 1 ? LIFE.eventOf(nowDate()) : null;
   const best = G.state.stats.best[res.id] || 0, isBest = res.score > best; if (isBest) G.state.stats.best[res.id] = res.score;
   saveState(G.state);
   if (g && g.dispose) g.dispose();
   placeCamera(); camTarget.set(0, 0.45, -0.35); placeCamera();
-  openModal(h('div', { class: 'logo', text: '⭐'.repeat(stars) || '🐾' }), h('h2', { text: t('game.result') }), h('p', { text: `${t('game.score')}: ${res.score}` }), h('p', { text: t('game.coins', { n: coins }) }), isBest ? h('p', { text: t('game.best') }) : null,
+  openModal(h('div', { class: 'logo', text: '⭐'.repeat(stars) || '🐾' }), h('h2', { text: t('game.result') }), h('p', { text: `${t('game.score')}: ${res.score}` }), h('p', { text: t('game.coins', { n: coins }) + (ev ? ` ${ev.icon}×${LIFE.eventMult(nowDate(), res.id)}` : '') }), h('p', { class: 'drops', text: Object.entries(drops).map(([k, n]) => `${LIFE.INGREDIENTS[k].icon}×${n}`).join('  ') }), isBest ? h('p', { text: t('game.best') }) : null,
     btn(t('ok'), () => { closeModal(); backHome(a); }, 'btn primary'));
-  AUDIO.sfx.good(); if (r.levelUp) later(0.5, () => bondUp(a, true));
+  AUDIO.sfx.good(); haptic.big(); if (r.levelUp) later(0.5, () => bondUp(a, true)); checkStickers(true);
 }
 function backHome(a) { goHome(); room.group.visible = true; for (const x of G.actors) { x.group.visible = true; x.x = Math.min(FLOOR.x1, Math.max(FLOOR.x0, x.x)); x.z = Math.min(FLOOR.z1, Math.max(FLOOR.z0, x.z)); x.heading = Math.PI; x.autonomy = true; x.release(); } renderHud(); }
 $('#btn-quit').addEventListener('click', () => { if (G.game && G.game.quit) G.game.quit(); });
@@ -482,6 +505,99 @@ function showWelcome(w) {
   const rows = w.pets.map((p) => h('p', { text: p.mood === 'sulky' || p.mood === 'wants' ? t('welcome.missed', { name: p.name }) : t('welcome.napped', { name: p.name }) }));
   return new Promise((res) => openModal(h('div', { class: 'logo', text: '🏡' }), h('h2', { text: t('welcome.title') }), h('p', { text: t('welcome.away', { h: Math.max(1, Math.round(w.hours)) }) }), ...rows, w.gift ? h('p', { text: t('welcome.gift', { n: w.gift }) }) : null, btn(t('ok'), () => { closeModal(); res(); }, 'btn primary')));
 }
+
+/* ============================================================================================ living world: hub, egg, visits, photo, lullaby */
+const X = {
+  G, AUDIO, haptic, now: nowDate, changed, pet, act,
+  get room() { return room; },
+  emit(a) { emitAt(PT.star, headPoint(a, new V3()), 12, 0xffd166, 0.2, 1.4, 1.6); },
+  afterAdopt(p) { syncActors(); room.setEgg(G.state.egg); goHome(); const a = G.actors.find((x) => x.pet === p); if (a) { a.x = 0.9; a.z = 0.4; a.perform('happy', null, 1.6); emitAt(PT.heart, headPoint(a, new V3()), 12, 0xff7a9a, 0.2, 1.4, 1.8); if (a.species === 'dog') AUDIO.sfx.yip(voice(a)); else AUDIO.sfx.mew(voice(a)); toast(t('shelter.welcome', { name: p.name })); } checkStickers(true); },
+  photoMode, startLullaby, startVisit, endVisit,
+};
+const hub = createHub(X);
+
+/* ---- the egg ---- */
+function eggHit(e) {
+  const egg = G.state.egg; if (!egg || !room.eggNode || !room.eggNode.visible) return false;
+  const s = worldToScreen(_v.set(SPOTS.egg[0], 0.3, SPOTS.egg[2])), r = canvas.getBoundingClientRect();
+  if (Math.hypot(e.clientX - r.left - s.x, e.clientY - r.top - s.y) > 62) return false;
+  AUDIO.sfx.tap();
+  if (LIFE.eggReady(egg, +nowDate())) hub.hatchFlow();
+  else if (LIFE.warmEgg(egg)) { haptic.tap(); toast(t('family.warmed')); emitAt(PT.heart, _v.set(SPOTS.egg[0], 0.5, SPOTS.egg[2]), 4, 0xff7a9a); changed(); }
+  else toast(t('family.nowarm'));
+  return true;
+}
+function updateEgg(dt) {
+  const egg = G.state.egg, n = room && room.eggNode; if (!n) return;
+  n.visible = !!egg && (G.mode === 'home' || G.mode === 'photo');
+  if (!egg) return;
+  const prog = LIFE.eggProgress(egg, +nowDate()), ready = LIFE.eggReady(egg, +nowDate());
+  const k = ready ? 0.14 : 0.02 + prog * 0.07, f = ready ? 11 : 4 + prog * 4;
+  G.eggT = (G.eggT || 0) + dt; n.rotation.z = Math.sin(G.eggT * f) * k * (ready || Math.sin(G.eggT * 0.9) > 0.55 ? 1 : 0.2);
+  if (ready && !G.hatchHinted && G.mode === 'home') { G.hatchHinted = true; toast(t('family.ready')); AUDIO.sfx.good(); }
+}
+
+/* ---- visits: a friend's pet comes to play, from a code ---- */
+function startVisit(text) {
+  const g = LIFE.parseCode(text);
+  if (!g) { toast(t('visits.bad')); AUDIO.sfx.oops(); return false; }
+  if (G.mode !== 'home') return false;
+  if (G.guest) endVisit(true);
+  const p = SIM.newPet({ species: g.species, breed: g.breed, name: g.name, coat: g.coat, traits: g.traits, id: g.id });
+  p.hunger = p.thirst = p.clean = p.energy = p.fun = 100; p.happiness = 95;
+  for (const id of [g.wear.hat, g.wear.collar]) if (id && WEAR[id]) p.wear[WEAR[id].slot] = id;
+  const a = spawnActor(p, { x: 0.8, z: 0.8 }); a.guest = true; a.group.visible = true;
+  G.guest = { pet: p, actor: a, left: 200, hop: 4 };
+  const r = LIFE.recordVisit(G.state, g, SIM.dayKey(+nowDate()));
+  if (!r.already) { for (const q of G.state.pets) { SIM.addBond(q, 2); q.fun = Math.min(100, q.fun + 25); q.happiness = Math.min(100, q.happiness + 8); } }
+  closeSheet(); a.perform('happy', null, 1.6); if (g.species === 'dog') AUDIO.sfx.bark(1.05); else AUDIO.sfx.meow(1.05); haptic.good();
+  emitAt(PT.heart, headPoint(a, new V3()), 10, 0xff7a9a, 0.2, 1.4, 1.8);
+  toast(r.already ? t('visits.back', { name: g.name }) : t('visits.arrived', { name: g.name, n: r.coins }), 2600); changed(); checkStickers(true);
+  return true;
+}
+function endVisit(silent = false) {
+  const gu = G.guest; if (!gu) return; G.guest = null; removeActor(gu.actor); if (!silent) toast(t('visits.left', { name: gu.pet.name })); renderHud();
+}
+function updateGuest(dt) {
+  const gu = G.guest; if (!gu) return;
+  gu.left -= dt; gu.hop -= dt;
+  if (gu.left <= 0) { endVisit(); return; }
+  if (gu.hop <= 0 && gu.actor.mode === 'idle' && G.active) { gu.hop = 5 + Math.random() * 5; gu.actor.goTo(G.active.x + (Math.random() - 0.5) * 0.9, G.active.z + 0.35 + Math.random() * 0.4, null, Math.random() < 0.4); }
+}
+
+/* ---- photo mode ---- */
+function photoMode(on) {
+  const box = $('#photo');
+  if (!on) { box.classList.add('hidden'); $('#hud').classList.remove('hidden'); G.mode = 'home'; G.photo = null; renderHud(); setHint('hint.call'); return; }
+  closeSheet(); G.mode = 'photo'; G.photo = { frame: 0 }; $('#hud').classList.add('hidden'); box.classList.remove('hidden'); photoUi();
+}
+function photoUi() { const f = LIFE.FRAMES[G.photo.frame]; $('#photo-frame').textContent = `🖼️ ${t('frame.' + f)}`; }
+$('#photo-close').addEventListener('click', () => photoMode(false));
+$('#photo-frame').addEventListener('click', () => { G.photo.frame = (G.photo.frame + 1) % LIFE.FRAMES.length; AUDIO.sfx.tap(); photoUi(); });
+$('#photo-shutter').addEventListener('click', () => {
+  const a = act(); if (!a || !G.photo) return;
+  renderer.render(scene, camera);                                              // draw now so the canvas can be read in this same task
+  const s = worldToScreen(headPoint(a, _v)), focus = Math.max(0, Math.min(1, s.y / canvas.getBoundingClientRect().height));
+  AUDIO.sfx.shutter(); haptic.good(); $('#photo').classList.add('flash'); setTimeout(() => $('#photo').classList.remove('flash'), 180);
+  const url = hub.compose(canvas, focus + 0.04, LIFE.FRAMES[G.photo.frame], a.pet, +nowDate());
+  G.state.stats.photos++; changed(); checkStickers(true); hub.showPhoto(url);
+});
+
+/* ---- lullaby: a quiet clock-and-moon screen while everybody sleeps ---- */
+let wakeLock = null;
+async function lockScreen(on) { try { if (on && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); else if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) { wakeLock = null; } }
+function startLullaby(min) {
+  closeSheet(); endTrain(); G.mode = 'lullaby'; G.lull = { left: min * 60, total: min * 60, t: 0, shown: -1 };
+  $('#hud').classList.add('hidden'); $('#lullaby').classList.remove('hidden');
+  for (const p of G.state.pets) SIM.sleep(p, true);
+  AUDIO.unlock(); AUDIO.lullaby(true); lockScreen(true); lullText(); renderHud();
+}
+function lullText() { const l = G.lull, m = Math.floor(l.left / 60), sec = Math.floor(l.left % 60); $('#lull-time').textContent = `${m}:${String(sec).padStart(2, '0')}`; }
+function endLullaby(natural) {
+  const l = G.lull; if (!l) return; G.lull = null; AUDIO.lullaby(false); lockScreen(false);
+  $('#lullaby').classList.add('hidden'); if (l.t >= 60) { G.state.stats.lullabies++; } goHome(); toast(natural ? t('lullaby.done') : t('lullaby.stop')); changed(); checkStickers(true);
+}
+$('#lull-end').addEventListener('click', () => endLullaby(false));
 
 /* ============================================================================================ main loop */
 let last = performance.now(), simAcc = 0, hudAcc = 0, saveAcc = 0, skyAcc = 99;
@@ -499,6 +615,8 @@ function frame(now) {
   saveAcc += dt; if (saveAcc > 20) { saveAcc = 0; saveState(G.state); }
   skyAcc += dt; if (skyAcc > 20) { skyAcc = 0; updateSky(); }
   if (G.mode === 'game' && G.game) G.game.update(dt); else { for (const a of G.actors) a.update(dt, { others: G.actors }); updateFx(dt); }
+  if (G.mode === 'home' || G.mode === 'photo') { updateEgg(dt); updateGuest(dt); }
+  if (G.lull) { const l = G.lull; l.left -= dt; l.t += dt; if (Math.floor(l.left) !== l.shown) { l.shown = Math.floor(l.left); lullText(); } if (l.left <= 0) endLullaby(true); }
   particles.update(dt); updateBubbles();
   renderer.render(scene, camera);
 }
@@ -523,6 +641,9 @@ function updateBubbles() {
 function updateSky() {
   const d = new Date(), q = new URLSearchParams(location.search); G.hour = q.has('hour') ? +q.get('hour') : d.getHours() + d.getMinutes() / 60; G.weather = weatherAt(d);
   if (q.has('weather')) G.weather = { kind: q.get('weather'), wind: 0.5, season: 'spring' };
+  G.season = q.get('season') || LIFE.seasonOf(nowDate()); G.weather.season = G.season;
+  const sn = G.state.seen; sn.weather = sn.weather || {}; sn.weather[G.weather.kind] = 1; if (isNight(G.hour)) sn.night = 1;
+  room.setSeason(G.season); room.setEgg(G.state.egg);
   const s = room.setSky(G.hour, G.weather, d);
   hemi.color.set(s.night ? '#9fb0ff' : '#ffffff'); hemi.groundColor.set(s.night ? '#5a4d7a' : '#ffd9c7'); hemi.intensity = s.amb * 1.15;
   sun.color.set(s.sun); sun.intensity = s.sunI * (G.weather.kind === 'clear' ? 1 : 0.7);
@@ -550,8 +671,9 @@ async function main() {
   try { await loadAssets(); } catch (e) { console.warn('assets', e); }
   syncActors(); updateSky();
   const w = SIM.welcomeBack(state, Date.now()); G.welcome = w;
-  AUDIO.setEnabled(state.settings.sound, state.settings.music);
+  AUDIO.setEnabled(state.settings.sound, state.settings.music); setHaptics(state.settings.haptics);
   $('#btn-menu').addEventListener('click', () => { AUDIO.unlock(); openSettings(); });
+  $('#weather').addEventListener('click', () => { AUDIO.unlock(); hub.openToday(); });
   $('#btn-continue').addEventListener('click', async () => { AUDIO.unlock(); goHome(); await showWelcome(w); await showDaily(); persist(); });
   $('#btn-new').addEventListener('click', () => { AUDIO.unlock(); if (state.pets.length >= MAX_PETS) { toast(t('shelter.full')); return; } showShelter(true); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeModal(); } });

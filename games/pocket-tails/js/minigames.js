@@ -216,3 +216,122 @@ export function hideTap(g, i) {
   else { g.tapsLeft--; g.msg = g.tapsLeft > 0 ? 'cold' : 'out'; if (g.tapsLeft <= 0) g.found = true; }
   return g;
 }
+
+/* =============================================================================================================================== */
+/* Pond fishing: things float across the pond. Tap one and the pet swims out, grabs it and paddles back. 45 seconds.                */
+export const POND = { time: 45, x: 3.2, zMin: -7.5, zMax: -1.2, shore: { x: 0, z: 0 }, swim: 3.0, back: 3.4, reach: 1.0, spawn: 1.5 };
+const POND_ITEMS = [['stick', 1, 0.42], ['duck', 3, 0.26], ['fish', 2, 0.18], ['boot', 1, 0.1], ['gold', 8, 0.04]];
+function pondRnd(g) { g.seed = (Math.imul(g.seed, 1664525) + 1013904223) >>> 0; return g.seed / 4294967296; }
+export function pondNew(seed = 1) {
+  const g = { name: 'pond', time: POND.time, score: 0, seed: seed >>> 0, items: [], nextId: 1, spawnT: 0.2, caught: 0, fish: 0, msg: '', lastItem: null, done: false,
+    dog: { x: 0, z: 0, state: 'idle', target: null, carry: null, t: 0 } };
+  for (let i = 0; i < 3; i++) pondSpawn(g, true);
+  return g;
+}
+export function pondSpawn(g, anywhere = false) {
+  let r = pondRnd(g), type = 'stick', value = 1, acc = 0;
+  for (const [t, v, w] of POND_ITEMS) { acc += w; if (r <= acc) { type = t; value = v; break; } }
+  const dir = pondRnd(g) < 0.5 ? 1 : -1, speed = 0.45 + pondRnd(g) * 0.5;
+  const x = anywhere ? (pondRnd(g) - 0.5) * 2 * (POND.x - 0.6) : -dir * (POND.x + 0.2), z = POND.zMin + 0.6 + pondRnd(g) * (POND.zMax - POND.zMin - 1.2);
+  g.items.push({ id: g.nextId++, type, value, x, z, vx: dir * speed, bob: pondRnd(g) * 6.28 });
+}
+/** A tap at world (x, z). Returns the item the pet goes for, or null. */
+export function pondTap(g, x, z) {
+  if (g.done || g.dog.state !== 'idle') return null;
+  let best = null, bd = POND.reach * POND.reach;
+  for (const it of g.items) { const d = (it.x - x) ** 2 + (it.z - z) ** 2; if (d < bd) { bd = d; best = it; } }
+  if (!best) { g.msg = 'nothing'; return null; }
+  g.dog.state = 'swim'; g.dog.target = best.id; g.dog.t = 0; g.msg = '';
+  return best;
+}
+export function pondStep(g, dt) {
+  if (g.done) return g;
+  g.time = Math.max(0, g.time - dt);
+  for (const it of g.items) { it.x += it.vx * dt; it.bob += dt * 2.2; }
+  g.items = g.items.filter((it) => Math.abs(it.x) < POND.x + 0.6 || (g.dog.target === it.id && g.dog.state === 'swim'));
+  g.spawnT -= dt;
+  if (g.spawnT <= 0 && g.time > 4) { g.spawnT = POND.spawn * (0.7 + pondRnd(g) * 0.7); if (g.items.length < 6) pondSpawn(g); }
+  const d = g.dog; d.t += dt;
+  if (d.state === 'swim') {
+    const it = g.items.find((i) => i.id === d.target);
+    if (!it) { d.state = 'back'; d.carry = null; g.msg = 'lost'; }
+    else {
+      const dx = it.x - d.x, dz = it.z - d.z, dl = Math.hypot(dx, dz) || 1, sp = POND.swim * dt;
+      if (dl <= Math.max(0.2, sp)) { d.state = 'back'; d.carry = it; g.items = g.items.filter((i) => i !== it); g.msg = ''; }
+      else { d.x += (dx / dl) * sp; d.z += (dz / dl) * sp; d.face = Math.atan2(dx, -dz); }
+    }
+  } else if (d.state === 'back') {
+    const dx = POND.shore.x - d.x, dz = POND.shore.z - d.z, dl = Math.hypot(dx, dz) || 1, sp = POND.back * dt;
+    if (dl <= Math.max(0.15, sp)) {
+      d.x = POND.shore.x; d.z = POND.shore.z; d.state = 'idle';
+      if (d.carry) { g.score += d.carry.value; g.caught++; if (d.carry.type === 'fish') g.fish++; g.lastItem = d.carry; g.msg = 'got'; d.carry = null; }
+    } else { d.x += (dx / dl) * sp; d.z += (dz / dl) * sp; d.face = Math.atan2(dx, -dz); }
+  }
+  if (g.time <= 0 && d.state === 'idle') g.done = true;
+  if (g.time <= 0 && g.timeOver === undefined) g.timeOver = 0;
+  if (g.time <= 0) { g.timeOver += dt; if (g.timeOver > 5) g.done = true; }
+  return g;
+}
+
+/* =============================================================================================================================== */
+/* Concert: notes fall towards a line; tap the lane when one reaches it and the pet sings that note. About 40 seconds.              */
+export const CONCERT = { bpm: 96, beats: 64, lanes: 3, fall: 1.7, perfect: 0.1, good: 0.2, ok: 0.3 };
+export function concertNew(seed = 1) {
+  const spb = 60 / CONCERT.bpm; let r = seed >>> 0;
+  const rnd = () => { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r / 4294967296; };
+  const notes = []; let lane = 1;
+  for (let b = 4; b < CONCERT.beats - 2; b++) {
+    if (b % 2 === 1 && rnd() < 0.45) continue;                  // rests on some off beats
+    const step = rnd(); lane = clamp(lane + (step < 0.34 ? -1 : step < 0.67 ? 0 : 1), 0, CONCERT.lanes - 1);
+    notes.push({ t: b * spb, lane, state: 'pending' });
+    if (rnd() < 0.18 && b < CONCERT.beats - 3) { lane = clamp(lane + (rnd() < 0.5 ? -1 : 1), 0, CONCERT.lanes - 1); notes.push({ t: (b + 0.5) * spb, lane, state: 'pending' }); }
+  }
+  return { name: 'concert', time: 0, spb, notes, score: 0, combo: 0, best: 0, perfect: 0, good: 0, miss: 0, msg: '', lastLane: 1, done: false, end: CONCERT.beats * spb };
+}
+export function concertTap(g, lane) {
+  if (g.done) return null;
+  let best = null, bd = CONCERT.ok + 1e-9;
+  for (const n of g.notes) { if (n.state !== 'pending' || n.lane !== lane) continue; const d = Math.abs(n.t - g.time); if (d < bd) { bd = d; best = n; } }
+  g.lastLane = lane;
+  if (!best) { g.combo = 0; g.msg = 'stray'; return null; }
+  const grade = bd <= CONCERT.perfect ? 'perfect' : bd <= CONCERT.good ? 'good' : 'ok';
+  best.state = grade; g.combo++; g.best = Math.max(g.best, g.combo);
+  g.score += (grade === 'perfect' ? 3 : grade === 'good' ? 2 : 1) + (g.combo >= 10 ? 1 : 0);
+  if (grade === 'perfect') g.perfect++; else if (grade === 'good') g.good++;
+  g.msg = grade; g.lastNote = best;
+  return best;
+}
+export function concertStep(g, dt) {
+  if (g.done) return g;
+  g.time += dt;
+  for (const n of g.notes) if (n.state === 'pending' && g.time - n.t > CONCERT.ok) { n.state = 'miss'; g.miss++; g.combo = 0; g.msg = 'miss'; }
+  if (g.time >= g.end) g.done = true;
+  return g;
+}
+
+/* =============================================================================================================================== */
+/* Treasure hunt: tap the ground to send the pet sniffing there. The trail is cold, warm or hot; when it is right on top it digs.   */
+export const SCENT = { rounds: 5, sniffs: 6, x: 3.0, zMin: -6, zMax: -0.8, found: 0.7, hot: 1.6, warm: 3.0 };
+function scentRnd(g) { g.seed = (Math.imul(g.seed, 1664525) + 1013904223) >>> 0; return g.seed / 4294967296; }
+export function scentNew(seed = 1) {
+  const g = { name: 'scent', seed: seed >>> 0, round: 0, rounds: SCENT.rounds, score: 0, found: 0, sniffsLeft: SCENT.sniffs, trail: [], treasure: { x: 0, z: -3 }, msg: '', done: false, last: null };
+  scentNext(g); return g;
+}
+export function scentNext(g) {
+  if (g.round >= g.rounds) { g.done = true; return g; }
+  g.round++; g.sniffsLeft = SCENT.sniffs; g.trail = []; g.msg = ''; g.last = null; g.over = false;
+  let x, z, k = 0;
+  do { x = (scentRnd(g) - 0.5) * 2 * (SCENT.x - 0.4); z = SCENT.zMin + 0.4 + scentRnd(g) * (SCENT.zMax - SCENT.zMin - 0.8); k++; } while (k < 20 && Math.hypot(x, z + 0.8) < 1.8);
+  g.treasure = { x, z };
+  return g;
+}
+export const scentHeat = (d) => (d < SCENT.found ? 'found' : d < SCENT.hot ? 'hot' : d < SCENT.warm ? 'warm' : 'cold');
+export function scentSniff(g, x, z) {
+  if (g.done || g.over || g.sniffsLeft <= 0) return null;
+  const px = clamp(x, -SCENT.x, SCENT.x), pz = clamp(z, SCENT.zMin, SCENT.zMax), d = Math.hypot(px - g.treasure.x, pz - g.treasure.z), heat = scentHeat(d);
+  g.sniffsLeft--; const s = { x: px, z: pz, heat, d, warmth: clamp(1 - d / 4.5, 0, 1) }; g.trail.push(s); g.last = s;
+  if (heat === 'found') { g.score += 1 + g.sniffsLeft; g.found++; g.msg = 'found'; g.over = true; }
+  else if (g.sniffsLeft <= 0) { g.msg = 'out'; g.over = true; }
+  else g.msg = heat;
+  return s;
+}

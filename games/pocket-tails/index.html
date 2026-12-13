@@ -32,7 +32,8 @@
       <div id="coins" class="chip" aria-live="polite"><span aria-hidden="true">🪙</span><b id="coin-n">0</b></div>
     </header>
     <div id="needs" aria-hidden="false"></div>
-    <div id="weather" class="chip small" aria-hidden="true"></div>
+    <button id="weather" class="chip small" data-i18n-aria="hub.today" aria-label="Today"></button>
+    <div id="buffchip" class="chip small hidden"></div>
     <p id="hint" class="hint" role="status" aria-live="polite"></p>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <div id="side"></div>
@@ -43,6 +44,16 @@
     <div id="game-top"><button id="btn-quit" class="chip round" data-i18n-aria="back" aria-label="Back">✕</button><b id="game-title"></b><span id="game-score" class="chip">0</span></div>
     <div id="game-mid"></div>
     <p id="game-how" class="hint"></p>
+  </div>
+
+  <div id="photo" class="hidden">
+    <button id="photo-close" class="chip round" data-i18n-aria="close" aria-label="Close">✕</button>
+    <div id="photo-bar"><button id="photo-frame" class="chip"></button><button id="photo-shutter" class="shutter" data-i18n-aria="photo.shoot" aria-label="Take photo"></button></div>
+  </div>
+
+  <div id="lullaby" class="hidden">
+    <div class="moon" aria-hidden="true">🌙</div><p id="lull-time" aria-live="off"></p><p class="tiny" data-i18n="lullaby.sleep">Sweet dreams…</p>
+    <button id="lull-end" class="btn small" data-i18n="lullaby.end">Wake up</button>
   </div>
 
   <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../js/minigames.js';
+const MG = M;
 import { weatherAt, sky, dayPhase, WEATHERS } from '../js/weather.js';
 
 test('frisbee: a good throw is caught and the game ends after 10 throws', () => {
@@ -71,3 +72,65 @@ test('weather is deterministic and valid; the sky has a night and a day', () => 
   assert.ok(sky(2).night && !sky(13).night); assert.equal(dayPhase(14), 'day'); assert.equal(dayPhase(23), 'night');
   assert.ok(sky(13).sunI > sky(2).sunI);
 });
+
+/* ---- pond, concert, treasure hunt ---- */
+test('pond: a tap near an item sends the pet; it brings the item back for points', () => {
+  const g = MG.pondNew(3);
+  const it = g.items[0];
+  assert.equal(MG.pondTap(g, it.x + 5, it.z), null, 'a tap on empty water does nothing');
+  assert.ok(MG.pondTap(g, it.x, it.z), 'tapping an item works');
+  let t = 0; while (g.dog.state !== 'idle' && t < 30) { MG.pondStep(g, 0.05); t += 0.05; }
+  assert.equal(g.dog.state, 'idle'); assert.ok(g.score >= 0); assert.ok(g.caught + (g.msg === 'lost' ? 1 : 0) >= 1 || g.msg === 'lost');
+});
+test('pond: the pet only goes for one thing at a time, and the game ends', () => {
+  const g = MG.pondNew(9);
+  MG.pondTap(g, g.items[0].x, g.items[0].z);
+  assert.equal(MG.pondTap(g, g.items[1].x, g.items[1].z), null, 'busy swimming');
+  for (let i = 0; i < 4000 && !g.done; i++) MG.pondStep(g, 0.05);
+  assert.ok(g.done, 'it finishes');
+  assert.ok(g.items.length < 20, 'items do not pile up');
+});
+test('pond: a boot is worth little, a golden duck a lot', () => {
+  const g = MG.pondNew(1); g.items = [{ id: 99, type: 'gold', value: 8, x: 0, z: -2, vx: 0, bob: 0 }];
+  MG.pondTap(g, 0, -2); let t = 0; while (g.dog.state !== 'idle' && t < 20) { MG.pondStep(g, 0.05); t += 0.05; }
+  assert.equal(g.score, 8);
+});
+test('concert: perfect, good and ok timings score differently; strays break the combo', () => {
+  const g = MG.concertNew(5), n = g.notes[0];
+  g.time = n.t; assert.equal(MG.concertTap(g, n.lane).state, 'perfect');
+  const n2 = g.notes[1]; g.time = n2.t + 0.15; assert.equal(MG.concertTap(g, n2.lane).state, 'good');
+  const n3 = g.notes[2]; g.time = n3.t - 0.25; assert.equal(MG.concertTap(g, n3.lane).state, 'ok');
+  assert.equal(g.combo, 3); assert.equal(g.score, 3 + 2 + 1);
+  g.time = 0; const lane = (g.notes[3].lane + 1) % 3; if (!g.notes.some((x) => x.state === 'pending' && x.lane === lane && Math.abs(x.t) < 0.3)) { assert.equal(MG.concertTap(g, lane), null); assert.equal(g.combo, 0); }
+});
+test('concert: notes that pass are missed and the song ends by itself; the best run is about 40 seconds', () => {
+  const g = MG.concertNew(11); let steps = 0;
+  while (!g.done && steps++ < 5000) MG.concertStep(g, 0.02);
+  assert.ok(g.done); assert.equal(g.miss, g.notes.length); assert.ok(g.end > 35 && g.end < 45);
+  assert.ok(g.notes.length >= 25 && g.notes.length <= 70, 'a playable number of notes');
+  for (const n of g.notes) assert.ok(n.lane >= 0 && n.lane <= 2);
+});
+test('concert: a perfect run scores in the three-star range', () => {
+  const g = MG.concertNew(21);
+  for (const n of g.notes) { g.time = n.t; MG.concertTap(g, n.lane); }
+  assert.ok(g.score >= 115 - 25, 'perfect play is worth about three stars: ' + g.score);
+});
+test('treasure hunt: heat follows the distance; finding it early pays more', () => {
+  const g = MG.scentNew(7), tr = g.treasure;
+  const far = MG.scentSniff(g, tr.x + 2.5 > 3 ? tr.x - 2.5 : tr.x + 2.5, tr.z);
+  assert.ok(['warm', 'cold', 'hot'].includes(far.heat));
+  const hit = MG.scentSniff(g, tr.x + 0.2, tr.z); assert.equal(hit.heat, 'found'); assert.equal(g.msg, 'found');
+  assert.equal(g.score, 1 + 4, 'sniffs left count');
+  assert.equal(MG.scentSniff(g, 0, -3), null, 'the round is over');
+  MG.scentNext(g); assert.equal(g.round, 2); assert.equal(g.sniffsLeft, 6);
+});
+test('treasure hunt: running out of sniffs reveals it, five rounds end the game, treasure stays in the field', () => {
+  const g = MG.scentNew(42);
+  for (let r = 0; r < 5; r++) {
+    assert.ok(Math.abs(g.treasure.x) <= MG.SCENT.x && g.treasure.z >= MG.SCENT.zMin && g.treasure.z <= MG.SCENT.zMax);
+    for (let i = 0; i < 6; i++) MG.scentSniff(g, g.treasure.x > 0 ? -2.8 : 2.8, g.treasure.z > -3.5 ? -5.8 : -1);
+    MG.scentNext(g);
+  }
+  assert.ok(g.done);
+});
+test('treasure hunt: heat bands', () => { assert.equal(MG.scentHeat(0.3), 'found'); assert.equal(MG.scentHeat(1.0), 'hot'); assert.equal(MG.scentHeat(2.2), 'warm'); assert.equal(MG.scentHeat(5), 'cold'); });

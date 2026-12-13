@@ -34,7 +34,7 @@ export class GlbPet {
     this.bd = this.body.morphTargetDictionary; this.fd = this.face.morphTargetDictionary;
     this.cur = 'idle'; this.prevAction = null; this.finished = false; this.speed = 1; this.size = 1;
     this.expr = { blink: 0, happy: 0, mouth: 0, eyesClosed: 0 }; this.morphs = {};
-    this.attach = { hat: this.mount('head', SPEC[species].hat, SPEC[species].pivot.head), collar: this.mount('neck', SPEC[species].collar, SPEC[species].pivot.neck) };
+    this.attach = { hat: this.mount('head', SPEC[species].hat, SPEC[species].pivot.head), face: this.mount('head', SPEC[species].hat, SPEC[species].pivot.head), collar: this.mount('neck', SPEC[species].collar, SPEC[species].pivot.neck) };
     this.collarR = SPEC[species].collar[3];
     this.mixer.addEventListener('finished', (e) => { if (this.actions[this.cur] === e.action) this.finished = true; });
     this.play('idle', { fade: 0 }); this.mixer.update(Math.random() * 3);

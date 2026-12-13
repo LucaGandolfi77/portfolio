@@ -11,7 +11,7 @@ export const FLOOR = { x0: -1.0, x1: 1.0, z0: -1.65, z1: 1.3 };
 /* where each slot goes: [x, y, z, rotY] */
 export const SPOTS = {
   rug: [0, 0, 0.1, 0], bed: [-0.8, 0, -1.55, 0.3], bedCat: [0.75, 0, -1.6, -0.2], post: [1.1, 0, -0.5, -0.3], plant: [-1.15, 0, -1.95, 0], lamp: [1.15, 0, -1.95, 0],
-  art: [-0.95, 1.45, -2.17, 0], shelf: [-1.37, 1.2, -0.9, Math.PI / 2], box: [-0.85, 0, 0.55, 0.4], bowlFood: [-0.3, 0, -1.95, 0], bowlWater: [0.1, 0, -1.95, 0],
+  art: [-0.95, 1.45, -2.17, 0], shelf: [-1.37, 1.2, -0.9, Math.PI / 2], box: [-0.85, 0, 0.55, 0.4], bowlFood: [-0.3, 0, -1.95, 0], bowlWater: [0.1, 0, -1.95, 0], egg: [1.0, 0, 0.75, 0],
 };
 
 function plankTexture() {
@@ -64,6 +64,14 @@ export class Room {
   }
   place(o, s) { o.position.set(s[0], s[1], s[2]); o.rotation.y = s[3]; }
   setBowl(which, fill) { const f = which === 'food' ? this.bowlFoodFill : this.bowlWaterFill; if (f) f.visible = fill > 0.05; }
+  /** The egg basket shows while an egg is waiting. */
+  setEgg(egg) { if (egg && !this.eggNode) { this.eggNode = makeProp('egg_basket'); this.place(this.eggNode, SPOTS.egg); this.group.add(this.eggNode); } if (this.eggNode) this.eggNode.visible = !!egg; }
+  /** A garland on the back wall that changes with the season, and the colour of the ground seen through the window. */
+  setSeason(season) {
+    if (this.season === season) return; this.season = season; this.lastSkyKey = '';
+    if (this.garland) this.group.remove(this.garland);
+    this.garland = makeProp('garland_' + season); this.garland.position.set(0, 2.12, ROOM.zBack + 0.04); this.group.add(this.garland);
+  }
   /** Applies the player's decoration (state.room) and the species present (for the default beds). */
   setDecor(room, species) {
     this.mats.wall.color.set(DECOR[room.wall]?.color || '#ffd9c7'); this.mats.floor.color.set(DECOR[room.floor]?.color || '#e8c9a0');
@@ -79,7 +87,7 @@ export class Room {
   /** Draws the window (sky gradient, sun or moon, clouds, rain, snow) and returns the light settings for the scene. */
   setSky(hour, weather, now) {
     const s = skyAt(hour);
-    const key = `${Math.floor(hour * 4)}|${weather.kind}`;
+    const key = `${Math.floor(hour * 4)}|${weather.kind}|${this.season}`;
     if (key !== this.lastSkyKey) {
       this.lastSkyKey = key;
       const c = this.windowCanvas, g = c.getContext('2d'), W = c.width, H = c.height;
@@ -95,7 +103,8 @@ export class Room {
       if (weather.kind === 'snow') { g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc((i * 29) % W, (i * 53) % H, 1.8, 0, 7); g.fill(); } }
       if (weather.kind === 'fog') { g.fillStyle = 'rgba(235,240,245,.55)'; g.fillRect(0, 0, W, H); }
       // ground strip
-      g.fillStyle = s.night ? '#2a3a4a' : weather.kind === 'snow' ? '#f2f6fb' : '#8fd9a0'; g.fillRect(0, H - 26, W, 26); g.fillStyle = s.night ? '#1f2c39' : weather.kind === 'snow' ? '#dfe8f2' : '#74c98a'; g.fillRect(0, H - 14, W, 14);
+      const gr1 = { spring: ['#8fd9a0', '#74c98a'], summer: ['#7fd37a', '#62bd68'], autumn: ['#dcb872', '#c99a55'], winter: ['#f2f6fb', '#dfe8f2'] }[this.season || 'spring'], snowy = weather.kind === 'snow' || this.season === 'winter';
+      g.fillStyle = s.night ? '#2a3a4a' : snowy ? '#f2f6fb' : gr1[0]; g.fillRect(0, H - 26, W, 26); g.fillStyle = s.night ? '#1f2c39' : snowy ? '#dfe8f2' : gr1[1]; g.fillRect(0, H - 14, W, 14);
       this.windowTex.needsUpdate = true;
     }
     this.sunPatch.material.opacity = (!s.night && weather.kind === 'clear') ? 0.22 : weather.kind === 'cloudy' ? 0.08 : 0;

@@ -74,7 +74,16 @@ export const WEAR = {
   hat_bow: { slot: 'hat', icon: '🎀', color: '#ff7aa8', price: 14 },
   hat_flower: { slot: 'hat', icon: '🌼', color: '#ffe066', price: 14 },
   hat_beret: { slot: 'hat', icon: '🎨', color: '#7a8cff', price: 28 },
-  hat_glasses: { slot: 'hat', icon: '🕶️', color: '#3b3440', price: 30 },
+  hat_glasses: { slot: 'face', icon: '🕶️', color: '#3b3440', price: 30 },
+  face_heart: { slot: 'face', icon: '😍', color: '#ff6b8a', price: 28 },
+  face_stache: { slot: 'face', icon: '🥸', color: '#5b4033', price: 16 },
+  /* seasonal: on sale only in their season (and 15% off on market Sundays); once bought they are yours for good */
+  hat_woolly: { slot: 'hat', icon: '🧶', color: '#ff8fa0', price: 18, season: 'winter' },
+  collar_scarf: { slot: 'collar', icon: '🧣', color: '#7fb8ff', price: 18, season: 'winter' },
+  collar_blossom: { slot: 'collar', icon: '🌸', color: '#ffb3c6', price: 18, season: 'spring' },
+  hat_sunny: { slot: 'hat', icon: '👒', color: '#ffe08a', price: 18, season: 'summer' },
+  collar_shell: { slot: 'collar', icon: '🐚', color: '#9fe3d6', price: 18, season: 'summer' },
+  hat_leaf: { slot: 'hat', icon: '🍁', color: '#f0883e', price: 18, season: 'autumn' },
 };
 
 /* Home decoration. Every item belongs to a slot of the room; one item per slot. */
@@ -113,7 +122,7 @@ export function catalog() {
   for (const [id, f] of Object.entries(FOODS)) if (!f.free) out.push({ id, kind: 'food', tab: 'food', price: f.price, icon: f.icon, pack: f.pack });
   out.push({ id: 'treat', kind: 'treat', tab: 'food', price: TREAT.price, icon: TREAT.icon, pack: TREAT.pack });
   for (const [id, f] of Object.entries(TOYS)) if (!f.free) out.push({ id, kind: 'toy', tab: 'toys', price: f.price, icon: f.icon });
-  for (const [id, f] of Object.entries(WEAR)) if (!f.free) out.push({ id, kind: 'wear', tab: 'wear', price: f.price, icon: f.icon });
+  for (const [id, f] of Object.entries(WEAR)) if (!f.free) out.push({ id, kind: 'wear', tab: 'wear', price: f.price, icon: f.icon, season: f.season || null });
   for (const [id, f] of Object.entries(DECOR)) if (!f.free) out.push({ id, kind: 'decor', tab: 'home', price: f.price, icon: f.icon });
   return out;
 }
@@ -158,6 +167,9 @@ export const GAMES = {
   agility: { icon: '🏁', for: 'dog', energy: 12, bond: 3 },
   hide: { icon: '🙈', for: 'both', energy: 4, bond: 2 },
   walk: { icon: '🌳', for: 'both', energy: 10, bond: 3 },
+  pond: { icon: '🎣', for: 'both', energy: 6, bond: 2 },
+  concert: { icon: '🎵', for: 'both', energy: 4, bond: 3 },
+  scent: { icon: '🗺️', for: 'both', energy: 8, bond: 2 },
 };
 
 /* ---- Names for friendly strangers met on walks ----------------------------------------------------------------------------------- */

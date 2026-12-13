@@ -4,7 +4,7 @@ import * as S from '../js/sim.js';
 import { BREEDS, TRICKS, catalog, DECOR, WEAR } from '../js/data.js';
 
 const NOW = Date.UTC(2026, 5, 10, 12, 0, 0);
-const mk = (species = 'dog') => S.newPet({ species, breed: BREEDS[species][0].id, name: 'Test', now: NOW });
+const mk = (species = 'dog') => Object.assign(S.newPet({ species, breed: BREEDS[species][0].id, name: 'Test', now: NOW }), { traits: [] });   // no traits: the rules below are the plain ones
 
 test('data: 8 dog and 8 cat breeds, ids unique, patterns valid', () => {
   for (const sp of ['dog', 'cat']) {
@@ -129,7 +129,7 @@ test('decor: only owned items fit their own slot; wall and floor cannot be empti
   S.place(s, 'wall', null); assert.ok(s.room.wall);
   S.place(s, 'rug', null); assert.equal(s.room.rug, null);
   for (const d of Object.values(DECOR)) assert.ok(d.slot);
-  for (const w of Object.values(WEAR)) assert.ok(w.slot === 'collar' || w.slot === 'hat');
+  for (const w of Object.values(WEAR)) assert.ok(['collar', 'hat', 'face'].includes(w.slot));
 });
 
 test('daily reward: once a day, streak grows, a missed day only resets it', () => {

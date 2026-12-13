@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "pocket-tails";
-const __VERSIONED_APP_VERSION = "0.1.0";
+const __VERSIONED_APP_VERSION = "0.2.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -14,9 +14,9 @@ const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest', '../_kit/a11y.css', '../_kit/i18n.js',
   './js/main.js', './js/gfx.js', './js/sim.js', './js/data.js', './js/strings.js', './js/ui.js', './js/save.js', './js/audio.js', './js/room.js', './js/props.js', './js/wear.js',
-  './js/actor.js', './js/procpet.js', './js/models.js', './js/glbpet.js', './js/loaders.js', './js/gestures.js', './js/weather.js', './js/minigames.js', './js/games.js',
+  './js/actor.js', './js/procpet.js', './js/models.js', './js/glbpet.js', './js/loaders.js', './js/gestures.js', './js/weather.js', './js/minigames.js', './js/games.js', './js/life.js', './js/hub.js', './js/haptics.js',
   '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js', '../_vendor/three-addons/SkeletonUtils.js', '../_vendor/three-addons/BufferGeometryUtils.js',
-  './models/dog.glb', './models/cat.glb',
+  './models/dog.glb', './models/cat.glb', './models/items.glb',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];
 const HEAVY = /\.(glb|wasm)(\?|$)/;

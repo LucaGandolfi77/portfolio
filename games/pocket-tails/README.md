@@ -1,7 +1,7 @@
 # Pocket Tails
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-12
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -27,6 +27,15 @@ Un gioco di animali da compagnia per iPhone (schermo verticale, PWA offline): ad
 - **Addestramento**: si disegna un gesto sull'animale e poi si dà un premio; più si ripete, più il trucco riesce.
 - **Mini-giochi**: frisbee, caccia al puntino (gatti), agility, nascondino, passeggiata al parco con incontri. Danno monete.
 - **Casa**: negozio di cibi, giochi, cappelli, collari e arredi; decorazione della stanza.
+- **Carattere**: ogni animale ha due tratti (goloso, timido, sportivo, dormiglione, artista) che cambiano bisogni, giochi e legame.
+- **Album** (Pagelle): 29 figurine da sbloccare; **Foto**: modalità fotocamera con cornici, diario salvato sul dispositivo.
+- **Cucina**: i giochi portano ingredienti; sei piatti danno bonus a tempo (fortuna, splendore, scatto, calma, scintilla).
+- **Famiglia**: due animali amici e felici covano un uovo; nasce un cucciolo con mantello e tratti mescolati.
+- **Visite**: codici amico `PT1-…` scambiati a mano (nessun server): l'animale di un amico viene a giocare e porta monete.
+- **Sarto**: disegno e colori del mantello a 10 monete, accessori per il viso accanto a cappello e collare.
+- **Ninna nanna**: 10/20/30 minuti di musica tranquilla con schermo scuro; gli animali dormono.
+- **Nuovi giochi**: pesca allo stagno, concerto (ritmo, senza microfono), caccia al tesoro con impronte che si scaldano.
+- **Stagioni ed eventi**: erba, alberi, foglie e neve seguono la data; ogni giorno della settimana ha un evento (mercatino, stagno, agility, tesoro, bolle, concerto, festa al parco).
 - **Ambiente**: la finestra mostra giorno, notte e meteo; musica e versi (abbaio, miagolio, fusa) sono sintetizzati, nessun microfono.
 
 ## iPhone
@@ -46,3 +55,7 @@ La logica (`js/sim.js`, `js/minigames.js`, `js/gestures.js`) è pura e testata; 
 ### Icone
 
 Le icone PWA sono render Blender (cucciolo + gattino dai `.glb` del gioco): `blender -b -P blender/icon.py`. `scripts/make-icons.mjs` resta come ripiego senza dipendenze (zampa).
+
+### Cappelli e oggetti
+
+`blender/items.py` modella in Blender i cappelli e i pezzi di scena nuovi (`models/items.glb`, ~360 KB); `js/models.js` li ricolora con lo shader toon e, se il file manca, restano le versioni procedurali. `node scripts/check-models.mjs` controlla il budget.

@@ -50,3 +50,20 @@ export function saveSoon(state, ms = 1500) { clearTimeout(pending); pending = se
 export function wipe() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } idbPut(''); memory = null; lastText = ''; return newState(); }
 export const lastSaved = () => memory;
 export async function persist() { try { if (navigator.storage && navigator.storage.persist) return await navigator.storage.persist(); } catch (e) { /* ignore */ } return false; }
+
+/* ---- the photo diary: small JPEGs kept in the same IndexedDB store (never in localStorage, they are too big) ---- */
+const PHOTO = 'photo:', MAX_PHOTOS = 24;
+async function withStore(mode, fn) {
+  const db = await idb(); if (!db) return null;
+  return new Promise((resolve) => { try { const tx = db.transaction(STORE, mode), st = tx.objectStore(STORE); const r = fn(st); tx.oncomplete = () => resolve(r && 'result' in r ? r.result : true); tx.onerror = () => resolve(null); tx.onabort = () => resolve(null); } catch (e) { resolve(null); } });
+}
+export async function listPhotos() { const keys = (await withStore('readonly', (s) => s.getAllKeys())) || []; return keys.filter((k) => typeof k === 'string' && k.startsWith(PHOTO)).sort().reverse(); }
+export async function getPhoto(key) { return (await withStore('readonly', (s) => s.get(key))) || null; }
+export async function delPhoto(key) { return withStore('readwrite', (s) => s.delete(key)); }
+export async function putPhoto(dataUrl) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/jpeg')) return false;
+  const key = PHOTO + Date.now().toString().padStart(14, '0');
+  await withStore('readwrite', (s) => s.put(dataUrl, key));
+  const all = await listPhotos(); for (const k of all.slice(MAX_PHOTOS)) await delPhoto(k);      // keep the newest 24
+  return key;
+}

@@ -2,6 +2,23 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.2.0] - 2026-12-13
+
+### Added
+- Tratti di carattere (due per animale), album di 29 figurine e profilo «Chi sono».
+- Cucina con cinque ingredienti e sei piatti con bonus a tempo; ingredienti in premio dai mini-giochi.
+- Famiglia: uovo, cova e schiusa con mantello e tratti ereditati dai genitori.
+- Visite con codici amico (nessun server), con premio una volta al giorno per ospite.
+- Diario fotografico con cornici (salvataggio e condivisione), sarto per il mantello, accessori per il viso, ninna nanna con timer.
+- Tre nuovi mini-giochi: pesca allo stagno, concerto, caccia al tesoro.
+- Stagioni visive (erba, alberi, foglie, neve, ghirlande), eventi per ogni giorno della settimana, articoli stagionali e sconto della domenica.
+- Vibrazione tattile (disattivabile), mix audio migliorato (compressore, riverbero della musica, voci in primo piano).
+- Cappelli, cesto dell'uovo, forziere, paperella e ninfee modellati in Blender (`models/items.glb`).
+
+### Changed
+- Il salvataggio passa alla versione 2 (migrazione automatica; gli occhiali passano allo spazio «viso»).
+- Un widget per la schermata Home non è possibile in una PWA: resta la scena di bentornato al rientro.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

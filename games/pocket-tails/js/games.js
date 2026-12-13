@@ -25,18 +25,26 @@ function base(c, id, { room = false, fov = 50 } = {}) {
   camera.fov = fov; camera.updateProjectionMatrix();
   const hud = { title: $('#game-title'), score: $('#game-score'), mid: $('#game-mid'), how: $('#game-how') };
   hud.how.textContent = c.t('game.how.' + id); hud.how.classList.remove('faded'); hud.title.textContent = c.t('game.' + id); hud.score.textContent = '0';
-  const st = { id, a, stage, hud, midT: 0, shown: '', t: 0, finished: false, saved, c, camera, canvas: c.canvas };
+  const sty = (c.LIFE && c.LIFE.SEASON_STYLE[c.season || 'spring']) || { grass: '#a8e6a8', tree: 'tree', fall: null };
+  const style = { ...sty, ids: [sty.tree, sty.tree, sty.tree, 'bush', 'bush', sty.fall === 'snow' ? 'bush' : 'flower', sty.fall === 'snow' ? 'bush' : 'flower', 'bench'] };
+  const st = { id, a, stage, hud, midT: 0, shown: '', t: 0, finished: false, saved, c, camera, canvas: c.canvas, style, fallT: 0 };
   st.say = (txt, secs = 0.9) => { hud.mid.textContent = txt; st.midT = secs; };
   st.setScore = (n) => { if (hud.score.textContent !== String(n)) { hud.score.textContent = String(n); hud.score.classList.remove('bump'); void hud.score.offsetWidth; hud.score.classList.add('bump'); } };
   st.setTitle = (s) => { if (s !== st.shown) { st.shown = s; hud.title.textContent = s; } };
-  st.tick = (dt) => { st.t += dt; if (st.t > 7) hud.how.classList.add('faded'); if (st.midT > 0) { st.midT -= dt; if (st.midT <= 0) hud.mid.textContent = ''; } };
+  st.tick = (dt) => {
+    st.t += dt; if (st.t > 7) hud.how.classList.add('faded'); if (st.midT > 0) { st.midT -= dt; if (st.midT <= 0) hud.mid.textContent = ''; }
+    if (style.fall && c.particles && id !== 'laser' && id !== 'hide' && id !== 'concert') {          // autumn leaves and winter snow drift through the park
+      st.fallT -= dt; if (st.fallT <= 0) { st.fallT = 0.09; const cp = camera.position, snow = style.fall === 'snow';
+        c.particles.emit(snow ? c.PT.foam : c.PT.leaf, cp.x + (Math.random() - 0.5) * 11, cp.y + 3.5, cp.z - 1 - Math.random() * 13, (Math.random() - 0.5) * 0.5, snow ? -0.7 : -0.5, 0, snow ? 0xffffff : [0xf0883e, 0xe0572f, 0xffc24a][Math.floor(Math.random() * 3)], snow ? 0.09 : 0.14, 5, 0, 0, 0); }
+    }
+  };
   st.dispose = () => {
     scene.remove(stage); stage.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); });
     c.room.group.visible = true; camera.fov = saved.fov; camera.updateProjectionMatrix();
     a.bounds = saved.bounds; a.autonomy = saved.autonomy; a.held = false; hud.mid.textContent = ''; hud.score.classList.remove('bump'); hud.how.classList.remove('faded');
     if (st.friends) for (const f of st.friends) { f.dispose && f.dispose(); }
   };
-  st.finish = (score) => { if (st.finished) return; st.finished = true; hud.how.classList.add('faded'); hud.mid.textContent = ''; c.AUDIO.setMusicMood('day'); c.finish({ id, score: Math.max(0, Math.round(score)), actor: a }); };
+  st.finish = (score, extra) => { if (st.finished) return; st.finished = true; hud.how.classList.add('faded'); hud.mid.textContent = ''; c.AUDIO.setMusicMood('day'); c.finish({ id, score: Math.max(0, Math.round(score)), actor: a, extra }); };
   return st;
 }
 const _rc = new THREE.Raycaster(), _pl = new THREE.Plane(new V3(0, 1, 0), 0), _hit = new V3(), _nd = new THREE.Vector2();
@@ -59,13 +67,13 @@ const restartClip = (st, clip) => { st.a.model.play(clip, { fade: 0.1, restart: 
 
 /* ---- scenery ------------------------------------------------------------------------------------------------------------------ */
 const bright = (col) => { const m = toon(col); m.emissive = new THREE.Color(col).multiplyScalar(0.38); return m; };
-function makeGround(st, { zMin, zMax, width = 40, path = 0, grass = '#a8e6a8', night = false }) {
+function makeGround(st, { zMin, zMax, width = 40, path = 0, grass = st.style.grass, night = false }) {
   const len = zMax - zMin, cz = (zMin + zMax) / 2;
   const g = new THREE.Mesh(new THREE.PlaneGeometry(width, len), bright(night ? '#6fa0b0' : grass)); g.rotation.x = -Math.PI / 2; g.position.set(0, -0.002, cz); st.stage.add(g);
   if (path) { const p = new THREE.Mesh(new THREE.PlaneGeometry(path, len), bright(night ? '#9d96b8' : '#f6e2bc')); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.002, cz); st.stage.add(p); }
   return g;
 }
-function scatter(st, c, { zMin, zMax, xMin = 2.6, xMax = 7, density = 0.55, seed = 7, ids = ['tree', 'tree', 'tree_pink', 'bush', 'bush', 'flower', 'flower', 'bench'] }) {
+function scatter(st, c, { zMin, zMax, xMin = 2.6, xMax = 7, density = 0.55, seed = 7, ids = st.style.ids }) {
   let r = seed >>> 0; const rnd = () => { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r / 4294967296; };
   for (let z = zMin; z < zMax; z += 2.2) for (const side of [-1, 1]) {
     if (rnd() > density) continue;
@@ -91,7 +99,7 @@ function makeFriend(seed) {
 function frisbee(c) {
   const st = base(c, 'frisbee', { fov: 52 }), a = st.a, night = isNight(c.hour);
   makeGround(st, { zMin: -14, zMax: 8, width: 30, path: 0, night });
-  scatter(st, c, { zMin: -13, zMax: 3, xMin: 2.2, xMax: 7, density: 0.9, seed: 11 }); scatter(st, c, { zMin: -10, zMax: 2, xMin: 0.6, xMax: 2.0, density: 0.35, seed: 5, ids: ['flower', 'flower', 'flower', 'bush'] }); clouds(st, c, -8);
+  scatter(st, c, { zMin: -13, zMax: 3, xMin: 2.2, xMax: 7, density: 0.9, seed: 11 }); scatter(st, c, { zMin: -10, zMax: 2, xMin: 0.6, xMax: 2.0, density: 0.35, seed: 5, ids: st.style.fall === 'snow' ? ['bush'] : ['flower', 'flower', 'flower', 'bush'] }); clouds(st, c, -8);
   const fence = []; for (let x = -3.6; x <= 3.6; x += 1.2) { const f = c.makeProp('fence'); f.position.set(x, 0, -10.2); st.stage.add(f); fence.push(f); }
   const g = MG.frisbeeNew(), disc = c.makeProp('frisbee'); disc.scale.setScalar(1.6); disc.visible = false; st.stage.add(disc);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.18, 14), new THREE.MeshBasicMaterial({ color: 0x3a6a4a, transparent: true, opacity: 0.35 })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.01; shadow.visible = false; st.stage.add(shadow);
@@ -179,7 +187,7 @@ function laser(c) {
 function track(c, kind) {
   const st = base(c, kind, { fov: 56 }), a = st.a, night = isNight(c.hour), walk = kind === 'walk';
   const seed = (seedCounter += 7919); const g = MG.trackNew(kind, seed), L = MG.TRACK.length;
-  makeGround(st, { zMin: -L - 20, zMax: 12, width: 40, path: 4.4, night, grass: walk ? '#a8e6a8' : '#b4ecb0' });
+  makeGround(st, { zMin: -L - 20, zMax: 12, width: 40, path: 4.4, night });
   scatter(st, c, { zMin: -L - 10, zMax: 8, xMin: 3.4, xMax: 8.5, density: walk ? 0.75 : 0.5, seed });
   if (walk) { for (let z = -4; z > -L; z -= 9) for (const s of [-1, 1]) { const f = c.makeProp('fence'); f.position.set(s * 2.45, 0, z); f.rotation.y = Math.PI / 2; st.stage.add(f); } }
   clouds(st, c, -30);
@@ -302,6 +310,172 @@ function hide(c) {
   };
 }
 
+/* ------------------------------------------------------------------------------------------------------------------------------- */
+/* Pond fishing                                                                                                                    */
+function pond(c) {
+  const st = base(c, 'pond', { fov: 50 }), a = st.a, night = isNight(c.hour);
+  makeGround(st, { zMin: -16, zMax: 10, width: 34, night });
+  const rim = new THREE.Mesh(new THREE.CircleGeometry(1, 40), bright('#f0dcae')); rim.rotation.x = -Math.PI / 2; rim.scale.set(4.3, 3.7, 1); rim.position.set(0, 0.003, -4.3); st.stage.add(rim);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 40), bright(night ? '#4f7fb8' : st.style.fall === 'snow' ? '#9fd0ea' : '#6ec3f0')); water.rotation.x = -Math.PI / 2; water.scale.set(3.9, 3.3, 1); water.position.set(0, 0.006, -4.3); st.stage.add(water);
+  scatter(st, c, { zMin: -14, zMax: 6, xMin: 4.8, xMax: 8, density: 0.85, seed: 17 });
+  for (let i = 0; i < 6; i++) { const l = c.makeProp('lily'); l.position.set(-2.6 + i * 1.05, 0.012, -5.8 + ((i * 7) % 3) * 0.9); st.stage.add(l); }
+  for (let i = 0; i < 7; i++) { const r = c.makeProp('reed'); r.position.set(-3.6 + i * 1.2, 0, -7.9 - (i % 2) * 0.3); r.scale.setScalar(1.1 + (i % 3) * 0.2); st.stage.add(r); }
+  clouds(st, c, -10);
+  const g = MG.pondNew(seedCounter += 13), nodes = new Map();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.26, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; st.stage.add(ring);
+  a.x = 0; a.z = 0; a.heading = Math.PI * 0; a.model.play('sitidle'); a.clip = 'sitidle';
+  let lastMsg = '', finishT = 0, ripple = 0, carryNode = null; st.say(c.t('game.go'), 1.0);
+  const cam = new V3(0, 3.5, 6.2), look = new V3(0, 0, -3.8); st.camera.position.copy(cam); st.camera.lookAt(look);
+  return {
+    update(dt) {
+      st.tick(dt); driftClouds(st, dt); MG.pondStep(g, dt);
+      for (const it of g.items) {
+        let n = nodes.get(it.id); if (!n) { n = c.makeProp('pond_' + it.type); n.scale.setScalar(it.type === 'gold' ? 1.5 : 1.3); st.stage.add(n); nodes.set(it.id, n); }
+        n.position.set(it.x, 0.02 + Math.sin(it.bob) * 0.018, it.z); n.rotation.y = it.vx > 0 ? -Math.PI / 2 : Math.PI / 2; n.rotation.z = Math.sin(it.bob * 0.8) * 0.06;
+      }
+      for (const [id, n] of nodes) if (!g.items.some((i) => i.id === id)) {
+        if (g.dog.carry && g.dog.carry.id === id) { carryNode = n; } else { st.stage.remove(n); } nodes.delete(id);
+      }
+      const d = g.dog, tgt = g.items.find((i) => i.id === d.target);
+      ring.visible = d.state === 'swim' && !!tgt; if (tgt) { ring.position.set(tgt.x, 0.03, tgt.z); ring.scale.setScalar(1 + 0.15 * Math.sin(st.t * 10)); }
+      if (carryNode && !d.carry) { st.stage.remove(carryNode); carryNode = null; }
+      let clip = 'sitidle', heading = null;
+      if (d.state === 'swim') { clip = 'run'; heading = d.face !== undefined ? -d.face + Math.PI * 0 : null; }
+      else if (d.state === 'back') { clip = 'walk'; }
+      if (d.state === 'idle') heading = Math.PI;
+      const swimming = d.state !== 'idle' && d.z < -0.8;
+      if (d.state !== 'idle' && d.face !== undefined) heading = Actor.headingTo(Math.sin(d.face), -Math.cos(d.face));
+      drive(st, dt, d.x, d.z, heading, clip, d.state === 'swim' ? 0.9 : 1.0);
+      a.model.root.position.y = swimming ? -0.16 : 0;
+      if (swimming) { ripple -= dt; if (ripple <= 0) { ripple = 0.12; c.emitAt(c.PT.drop, new V3(d.x + (Math.random() - 0.5) * 0.3, 0.05, d.z + 0.1), 1, 0xbfe6ff, 0.1, 0.4, 0.7); } }
+      if (carryNode && d.carry) carryNode.position.set(d.x, swimming ? 0.22 : 0.5, d.z - 0.15);
+      if (g.msg !== lastMsg) {
+        lastMsg = g.msg;
+        if (g.msg === 'got' && g.lastItem) { st.say(`+${g.lastItem.value}`, 0.9); c.AUDIO.sfx[g.lastItem.value >= 8 ? 'good' : 'coin'](); c.haptic.tap(); c.emitAt(c.PT.star, new V3(d.x, 0.7, d.z), g.lastItem.value >= 8 ? 14 : 6, 0xffe27a, 0.18, 1.0, 1.0); a.excite = 1; (a.species === 'dog' ? c.AUDIO.sfx.yip : c.AUDIO.sfx.mew)(1.1); }
+        else if (g.msg === 'lost') { st.say(c.t('game.miss'), 0.8); c.AUDIO.sfx.oops(); }
+        else if (g.msg === 'nothing') { c.AUDIO.sfx.tap(); }
+      }
+      st.setScore(g.score); st.setTitle(`${c.t('game.pond')} · ⏱ ${Math.ceil(g.time)}`);
+      st.camera.position.lerp(cam.set(clamp(d.x * 0.12, -0.5, 0.5), 3.5, 6.2), 1 - Math.exp(-3 * dt)); st.camera.lookAt(look);
+      if (g.done) { finishT += dt; if (finishT > 1.0) st.finish(g.score, { fishCaught: g.fish }); }
+    },
+    pointer(type, e) {
+      if (type !== 'down') return;
+      const p = floorPoint(st, e, 0); if (!p) return;
+      const it = MG.pondTap(g, p.x, p.z);
+      if (it) { c.AUDIO.sfx.splash(); c.haptic.tap(); restartClip(st, 'run'); c.emitAt(c.PT.drop, new V3(0, 0.1, 0), 6, 0xbfe6ff, 0.12, 0.6, 0.8); }
+    },
+    quit() { st.finish(g.score, { fishCaught: g.fish }); }, dispose: st.dispose,
+  };
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------------- */
+/* Concert: notes fall in three lanes (a DOM layer on top of the stage); every tap is a note sung by the pet                         */
+function concert(c) {
+  const st = base(c, 'concert', { fov: 44 }), a = st.a;
+  c.room.group.visible = false;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 40), bright('#ffd0dd')); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.004, 0); st.stage.add(floor);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), bright('#ffe9f1')); wall.position.set(0, 2.4, -2.4); st.stage.add(wall);
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const cu = c.makeProp('stage_curtain'); cu.position.set(sx * (2.1 + i * 0.5), 0, -2.2 + i * 0.1); cu.scale.set(1.1, 1.2, 1); st.stage.add(cu); }
+  const spot = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4.6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })); spot.position.set(0, 2.3, 0); st.stage.add(spot);
+  a.x = 0; a.z = 0.3; a.heading = Math.PI; a.model.play('sitidle'); a.clip = 'sitidle';
+  const cam = new V3(0, 1.3, 4.8), look = new V3(0, -0.15, 0); st.camera.position.copy(cam); st.camera.lookAt(look);
+  const g = MG.concertNew(seedCounter += 29), L = MG.CONCERT;
+  /* the falling-note layer */
+  const layer = document.createElement('div'); layer.id = 'rhythm'; layer.setAttribute('aria-label', c.t('game.concert'));
+  const lanes = [0, 1, 2].map((i) => { const el = document.createElement('div'); el.className = 'lane l' + i; const tg = document.createElement('i'); tg.className = 'target'; tg.textContent = ['🎵', '🎶', '🎵'][i]; const fb = document.createElement('b'); fb.className = 'fb'; el.append(tg, fb); layer.append(el); return { el, tg, fb }; });
+  document.querySelector('#game-hud').append(layer);
+  const noteEls = g.notes.map((n) => { const el = document.createElement('span'); el.className = 'note n' + n.lane; el.textContent = '●'; lanes[n.lane].el.append(el); return el; });
+  const press = (lane, e) => {
+    e.preventDefault(); e.stopPropagation();
+    const n = MG.concertTap(g, lane), L0 = lanes[lane];
+    L0.tg.classList.remove('hit'); void L0.tg.offsetWidth; L0.tg.classList.add('hit');
+    if (n) { L0.fb.textContent = c.t('game.' + n.state); L0.fb.className = 'fb show ' + n.state; c.AUDIO.sfx.note(lane, a.species, a.pitch || 1, n.state); restartClip(st, 'speak'); c.emitAt(c.PT.note, new V3((lane - 1) * 0.35, 1.1, 0.4), n.state === 'perfect' ? 3 : 1, [0xff8fa0, 0xffd45c, 0x8cc4ff][lane], 0.2, 0.5, 1.2); if (n.state === 'perfect') { c.haptic.tap(); if (g.combo % 5 === 0) a.excite = 1; } }
+    else { c.AUDIO.sfx.tap(); L0.fb.textContent = '·'; L0.fb.className = 'fb show'; }
+  };
+  lanes.forEach((L0, i) => L0.el.addEventListener('pointerdown', (e) => press(i, e)));
+  let lastBeat = -1, lastMiss = 0, finishT = 0; st.say(c.t('game.go'), 1.0); g.time = -2;                // two seconds of count-in
+  return {
+    update(dt) {
+      st.tick(dt); MG.concertStep(g, dt);
+      const beat = Math.floor(g.time / g.spb);
+      if (g.time >= 0 && beat !== lastBeat) { lastBeat = beat; if (beat % 2 === 0) c.AUDIO.sfx.kick(); else c.AUDIO.sfx.hat(); if (beat % 4 === 0) c.AUDIO.sfx.bass(beat >> 2); }
+      const H = layer.clientHeight, ty = H * 0.84;
+      g.notes.forEach((n, i) => { const el = noteEls[i], k = 1 - (n.t - g.time) / L.fall; el.style.transform = `translateY(${(k * ty).toFixed(1)}px)`; const gone = n.state !== 'pending'; el.style.opacity = gone ? 0 : k < 0 ? 0 : 1; });
+      if (g.miss !== lastMiss) { lastMiss = g.miss; const f = lanes[1].fb; f.textContent = c.t('game.miss'); f.className = 'fb show miss'; }
+      const bob = Math.sin(st.t * (Math.PI * 2 / g.spb)) * 0.5 + 0.5; a.model.root.position.y = g.combo > 3 ? bob * 0.06 : 0;
+      st.camera.position.lerp(cam.set(Math.sin(st.t * 0.4) * 0.3, 1.3, 4.8), 1 - Math.exp(-2 * dt)); st.camera.lookAt(look);
+      drive(st, dt, 0, 0.3, Math.PI, null, 1); if (a.model.cur === 'speak' && a.model.clipDone) { a.model.play('sitidle', { fade: 0.15 }); a.clip = 'sitidle'; }
+      st.setScore(g.score); st.setTitle(`${c.t('game.concert')} · ${g.combo > 1 ? '🔥×' + g.combo : '♪'}`);
+      if (g.done) { finishT += dt; if (finishT > 1.2) { st.finish(g.score, { concertPerfect: g.perfect }); } }
+    },
+    pointer() { /* the lanes take the touches */ },
+    quit() { st.finish(g.score, { concertPerfect: g.perfect }); },
+    dispose() { layer.remove(); st.dispose(); },
+  };
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------------- */
+/* Treasure hunt                                                                                                                   */
+const HEAT_COLOR = { cold: 0x7fb8ff, warm: 0xffd166, hot: 0xff6b6b, found: 0x7fe08a };
+function scent(c) {
+  const st = base(c, 'scent', { fov: 50 }), a = st.a, night = isNight(c.hour);
+  makeGround(st, { zMin: -14, zMax: 8, width: 30, night });
+  scatter(st, c, { zMin: -12, zMax: 4, xMin: 4.4, xMax: 8, density: 0.9, seed: 29 });
+  scatter(st, c, { zMin: -9, zMax: 0, xMin: 3.3, xMax: 4.2, density: 0.5, seed: 41, ids: st.style.fall === 'snow' ? ['bush'] : ['flower', 'bush'] });
+  clouds(st, c, -10);
+  const g = MG.scentNew(seedCounter += 17), SC = MG.SCENT;
+  const marks = [], chest = c.makeProp('chest'); chest.visible = false; chest.scale.setScalar(1.5); st.stage.add(chest);
+  const mound = c.makeProp('mound'); mound.visible = false; mound.scale.setScalar(1.5); st.stage.add(mound);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.24, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; st.stage.add(ring);
+  const edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.04, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 })); st.stage.add(edge);
+  a.x = 0; a.z = 0; a.heading = Math.PI; a.model.play('sitidle'); a.clip = 'sitidle';
+  const S = { phase: 'ready', tx: 0, tz: 0, t: 0, pending: null, wait: 0 };
+  const cam = new V3(0, 4.4, 5.2), look = new V3(0, 0, -3.1); st.camera.position.copy(cam); st.camera.lookAt(look);
+  let finishT = 0; st.say(c.t('game.go'), 1.0);
+  const clearRound = () => { for (const m of marks) st.stage.remove(m); marks.length = 0; chest.visible = false; mound.visible = false; };
+  const mark = (x, z, heat) => { const p = c.makeProp('paw_print'); p.traverse((o) => { if (o.material) o.material.color.setHex(HEAT_COLOR[heat]); }); p.position.set(x, 0.006, z); p.scale.setScalar(1.6); p.rotation.y = Math.random() * 6; st.stage.add(p); marks.push(p); return p; };
+  const WORDS = { cold: '❄️ ' + c.t('game.cold'), warm: '🌤️ ' + c.t('game.warm'), hot: '🔥 ' + c.t('game.hot') };
+  return {
+    update(dt) {
+      st.tick(dt); driftClouds(st, dt); S.t += dt;
+      let clip = 'sitidle', heading = Math.PI;
+      if (S.phase === 'walk') {
+        const dx = S.tx - a.x, dz = S.tz - a.z, d = Math.hypot(dx, dz);
+        if (d < 0.12) { S.phase = 'sniff'; S.t = 0; c.AUDIO.sfx.sniff(); restartClip(st, 'sniff'); }
+        else { a.x += (dx / d) * 3.2 * dt; a.z += (dz / d) * 3.2 * dt; clip = 'run'; heading = Actor.headingTo(dx, dz); }
+      }
+      if (S.phase === 'sniff') {
+        clip = null; heading = null;
+        if (S.t > 1.1) {
+          const r = MG.scentSniff(g, S.tx, S.tz); S.phase = 'ready'; ring.visible = false;
+          if (r) {
+            mark(r.x, r.z, r.heat); c.AUDIO.sfx.ping(r.warmth); c.haptic.tap();
+            if (r.heat === 'found') { S.phase = 'dig'; S.t = 0; chest.position.set(g.treasure.x, 0, g.treasure.z); mound.position.set(g.treasure.x, 0, g.treasure.z); mound.visible = true; c.AUDIO.sfx.dig(); st.say(c.t('game.found'), 1.4); }
+            else { st.say(WORDS[r.heat] || '', 1.0); if (g.msg === 'out') { S.phase = 'reveal'; S.t = 0; chest.position.set(g.treasure.x, 0, g.treasure.z); chest.visible = true; st.say(c.t('game.miss'), 1.2); c.AUDIO.sfx.oops(); } }
+          }
+        }
+      }
+      if (S.phase === 'dig') {
+        clip = null; heading = null; if (a.model.cur !== 'pounce' && S.t < 0.1) restartClip(st, 'pounce');
+        if (S.t > 0.9 && !chest.visible) { chest.visible = true; mound.visible = false; c.AUDIO.sfx.good(); c.haptic.big(); c.emitAt(c.PT.star, new V3(g.treasure.x, 0.5, g.treasure.z), 16, 0xffe27a, 0.22, 1.2, 1.4); restartClip(st, 'happy'); }
+        if (S.t > 2.4) { MG.scentNext(g); clearRound(); S.phase = 'ready'; a.x = 0; a.z = 0; if (!g.done) st.say(c.t('game.round', { n: g.round, m: g.rounds }), 1.0); }
+      }
+      if (S.phase === 'reveal' && S.t > 2.0) { MG.scentNext(g); clearRound(); S.phase = 'ready'; a.x = 0; a.z = 0; if (!g.done) st.say(c.t('game.round', { n: g.round, m: g.rounds }), 1.0); }
+      if (chest.visible) { chest.rotation.y = Math.sin(st.t * 2) * 0.2; }
+      drive(st, dt, a.x, a.z, heading, clip, clip === 'run' ? 1.0 : 1);
+      st.setScore(g.score); st.setTitle(`${c.t('game.scent')} · ${g.round}/${g.rounds} ${'🐾'.repeat(Math.max(0, g.sniffsLeft))}`);
+      if (g.done) { finishT += dt; if (finishT > 0.8) st.finish(g.score, { treasures: g.found }); }
+    },
+    pointer(type, e) {
+      if (type !== 'down' || S.phase !== 'ready' || g.done || g.over) return;
+      const p = floorPoint(st, e, 0); if (!p) return;
+      S.tx = clamp(p.x, -SC.x, SC.x); S.tz = clamp(p.z, SC.zMin, SC.zMax); S.phase = 'walk'; ring.visible = true; ring.position.set(S.tx, 0.03, S.tz); c.AUDIO.sfx.tap();
+    },
+    quit() { st.finish(g.score, { treasures: g.found }); }, dispose: st.dispose,
+  };
+}
+
 export function startGame(id, c) {
   c.AUDIO.setMusicMood('play');
   if (id === 'frisbee') return frisbee(c);
@@ -309,5 +483,8 @@ export function startGame(id, c) {
   if (id === 'agility') return track(c, 'agility');
   if (id === 'walk') return track(c, 'walk');
   if (id === 'hide') return hide(c);
+  if (id === 'pond') return pond(c);
+  if (id === 'concert') return concert(c);
+  if (id === 'scent') return scent(c);
   return { update() {}, quit() { c.finish({ id, score: 0, actor: c.actor }); }, dispose() {} };
 }

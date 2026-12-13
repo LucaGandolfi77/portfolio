@@ -1,11 +1,12 @@
 /* Pocket Tails: the simulation. Pure functions on plain objects (no DOM, no three.js), so everything here runs under `node --test`.
    Pets never die: when neglected they get sulky, and a bit of food, water or a cuddle brings them round. */
+import { rollTraits, decayMult, bondMult, tickBuff, gameMult, eventMult, shopDiscount, seasonOf, applyBuff, DISHES, mixHex } from './life.js';
 import {
   NEEDS, DECAY, SLEEP_GAIN, WEIGHTS, FOODS, WATER, TOYS, TRICKS, TRICK_XP, MAX_TRICK_LEVEL, BOND_LEVELS, MAX_BOND_LEVEL,
   STARTING_COINS, MAX_PETS, breedById, catalog, freeItems, DECOR, WEAR, TREAT, GAMES, tricksFor,
 } from './data.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const clamp = (v, a = 0, b = 100) => (v < a ? a : v > b ? b : v);
 export const HOUR = 3600 * 1000;
 export const MAX_AWAY_HOURS = 16;       // time away beyond this does not count: coming back is never a punishment
@@ -20,13 +21,14 @@ export function rng(seed = 1) {
 
 /* ---- Pets -------------------------------------------------------------------------------------------------------------------- */
 let idCounter = 0;
-export function newPet({ species, breed, name, coat = null, now = Date.now(), id = null }) {
+export function newPet({ species, breed, name, coat = null, now = Date.now(), id = null, traits = null, parents = null }) {
   const b = breedById(species, breed);
+  const pid = id || `p${now.toString(36)}${(idCounter++).toString(36)}`;
   return {
-    id: id || `p${now.toString(36)}${(idCounter++).toString(36)}`,
+    id: pid, traits: Array.isArray(traits) && traits.length ? traits.slice(0, 2) : rollTraits(pid), buff: null, parents: parents ? parents.slice(0, 2) : null,
     species, breed: b.id, name: String(name || (species === 'dog' ? 'Pup' : 'Kit')).slice(0, 12),
-    coat: { base: (coat && coat.base) || b.coat.base, patch: (coat && coat.patch) || b.coat.patch },
-    wear: { collar: species === 'dog' ? 'collar_red' : null, hat: null },
+    coat: { base: (coat && coat.base) || b.coat.base, patch: (coat && coat.patch) || b.coat.patch, pattern: coat && Number.isInteger(coat.pattern) ? coat.pattern : null, cream: (coat && coat.cream) || null },
+    wear: { collar: species === 'dog' ? 'collar_red' : null, hat: null, face: null },
     hunger: 70, thirst: 70, clean: 85, energy: 85, fun: 60,
     bond: 0, happiness: 70, sleeping: false, foam: 0,
     tricks: {},                      // id -> xp
@@ -42,12 +44,13 @@ export function tick(pet, hours, { night = false } = {}) {
   const slow = pet.sleeping ? 0.35 : 1;
   for (const n of NEEDS) {
     if (n === 'energy') continue;
-    pet[n] = clamp(pet[n] - DECAY[n] * hours * slow * (n === 'fun' && night ? 0.5 : 1));
+    pet[n] = clamp(pet[n] - DECAY[n] * hours * slow * decayMult(pet, n) * (n === 'fun' && night ? 0.5 : 1));
   }
   if (pet.sleeping) {
     pet.energy = clamp(pet.energy + SLEEP_GAIN * hours);
     if (pet.energy >= 99.5) pet.sleeping = false;
-  } else pet.energy = clamp(pet.energy - DECAY.energy * hours);
+  } else pet.energy = clamp(pet.energy - DECAY.energy * hours * decayMult(pet, 'energy'));
+  tickBuff(pet, hours);
   const target = score(pet);
   // happiness follows the needs slowly (half-life of a bit under an hour), so one meal never flips the mood and one miss never ruins it
   const k = 1 - Math.pow(0.5, hours / 0.8);
@@ -114,15 +117,19 @@ export function addBond(pet, amount) {
 
 /* ---- Care actions ------------------------------------------------------------------------------------------------------------ */
 export function feed(pet, foodId) {
-  const f = FOODS[foodId];
+  const f = FOODS[foodId] || DISHES[foodId];
   if (!f) return null;
-  if (pet.hunger > 97) return { refused: true };
+  if (pet.hunger > 97 && !(f.thirst || f.energy)) return { refused: true };
+  if (pet.hunger > 97 && f.hunger > 0 && !(f.thirst > 20 || f.energy > 10)) return { refused: true };
   pet.hunger = clamp(pet.hunger + f.hunger);
   pet.fun = clamp(pet.fun + f.fun);
+  if (f.thirst) pet.thirst = clamp(pet.thirst + f.thirst);
+  if (f.energy) pet.energy = clamp(pet.energy + f.energy);
   pet.happiness = clamp(pet.happiness + 4 + f.fun * 0.2);
   pet.stats.fed++;
-  const up = addBond(pet, f.bond);
-  return { hunger: f.hunger, levelUp: up };
+  const up = addBond(pet, f.bond * bondMult(pet, 'feed'));
+  let buff = null; if (f.buff) buff = applyBuff(pet, f.buff);
+  return { hunger: f.hunger, levelUp: up, buff };
 }
 export function drink(pet) {
   if (pet.thirst > 97) return { refused: true };
@@ -136,7 +143,7 @@ export function brush(pet, amount) {
   pet.happiness = clamp(pet.happiness + 3 * amount);
   pet.fun = clamp(pet.fun + 2 * amount);
   pet.stats.brushed += amount;
-  return { levelUp: addBond(pet, 0.6 * amount) };
+  return { levelUp: addBond(pet, 0.6 * amount * bondMult(pet, 'groom')) };
 }
 /** Bathing in two phases. lather(): foam grows 0..1. rinse(): foam shrinks; when it reaches 0 after a full lather the bath counts. */
 export function lather(pet, amount) {
@@ -145,7 +152,7 @@ export function lather(pet, amount) {
   pet.fun = clamp(pet.fun + 1.5 * amount);
   return { full: pet.foam >= 1 };
 }
-export function rinse(pet, amount) {
+export function rinse(pet, amount, mult = 1) {
   if (pet.foam <= 0) return { done: false };
   const had = pet.foam;
   pet.foam = Math.max(0, pet.foam - amount);
@@ -153,7 +160,7 @@ export function rinse(pet, amount) {
     pet.clean = clamp(pet.clean + 70);
     pet.happiness = clamp(pet.happiness + 6);
     pet.stats.bathed++;
-    return { done: true, levelUp: addBond(pet, 2) };
+    return { done: true, levelUp: addBond(pet, 2 * mult) };
   }
   return { done: false };
 }
@@ -168,7 +175,7 @@ export function stroke(pet, region, amount) {
   pet.happiness = clamp(pet.happiness + g);
   pet.fun = clamp(pet.fun + 1.2 * amount * k);
   pet.stats.petted += amount;
-  const up = addBond(pet, 0.45 * amount * k);
+  const up = addBond(pet, 0.45 * amount * k * bondMult(pet, 'stroke'));
   return { gain: g, levelUp: up };
 }
 export function play(pet, toyId) {
@@ -191,7 +198,7 @@ export function wake(pet) { pet.sleeping = false; return pet; }
 /** Finishing a mini-game: spends a little energy, gives fun and bond. */
 export function afterGame(pet, gameId, stars) {
   const g = GAMES[gameId];
-  pet.energy = clamp(pet.energy - g.energy);
+  pet.energy = clamp(pet.energy - g.energy * (pet.buff && pet.buff.left > 0 && pet.buff.id === 'zoom' ? 0.5 : 1));
   pet.fun = clamp(pet.fun + 18 + stars * 8);
   pet.happiness = clamp(pet.happiness + 4 + stars * 3);
   pet.thirst = clamp(pet.thirst - 4);
@@ -243,7 +250,7 @@ export function attemptTrick(pet, trickId, { treat = false, rnd = Math.random } 
     pet.stats.tricksDone++;
     const before = trickLevel(xp);
     // a treat right after the trick is what teaches it; showing off a known trick without one is worth a fraction
-    const gain = treat ? 1 : (before >= 1 ? 0.25 : 0);
+    const gain = treat ? 1 * bondMult(pet, 'trick') : (before >= 1 ? 0.25 : 0);
     pet.tricks[trickId] = xp + gain;
     res.levelUp = trickLevel(pet.tricks[trickId]) > before;
     res.level = trickLevel(pet.tricks[trickId]);
@@ -260,7 +267,7 @@ export function attemptTrick(pet, trickId, { treat = false, rnd = Math.random } 
 /** The clicker + treat after a successful trick: this is what teaches it. */
 export function rewardTrick(pet, trickId) {
   const xp = pet.tricks[trickId] || 0, before = trickLevel(xp);
-  pet.tricks[trickId] = xp + 1;
+  pet.tricks[trickId] = xp + bondMult(pet, 'trick');
   const level = trickLevel(pet.tricks[trickId]);
   pet.happiness = clamp(pet.happiness + 4); pet.fun = clamp(pet.fun + 3); pet.hunger = clamp(pet.hunger + 3);
   addBond(pet, 0.8);
@@ -268,12 +275,16 @@ export function rewardTrick(pet, trickId) {
 }
 
 /* ---- Economy ----------------------------------------------------------------------------------------------------------------- */
-export function coinsForGame(gameId, score, stars) {
-  const base = { frisbee: 3, laser: 4, agility: 3, hide: 5, walk: 2 }[gameId] || 3;
-  return Math.max(0, Math.round(score * base * 0.1 + stars * 6));
+/** Coins for a finished game. `opts.pet` brings its traits and buff, `opts.date` the weekday event. */
+export function coinsForGame(gameId, score, stars, opts = {}) {
+  const base = { frisbee: 3, laser: 4, agility: 3, hide: 5, walk: 2, pond: 3, concert: 0.5, scent: 4 }[gameId] || 3;
+  let c = score * base * 0.1 + stars * 6;
+  if (opts.pet) { c *= gameMult(opts.pet, gameId); if (opts.pet.buff && opts.pet.buff.left > 0 && opts.pet.buff.id === 'lucky') c *= 1.25; }
+  if (opts.date) c *= eventMult(opts.date, gameId);
+  return Math.max(0, Math.round(c));
 }
 export function starsFor(gameId, score) {
-  const t = { frisbee: [3, 6, 9], laser: [4, 8, 12], agility: [6, 12, 18], hide: [5, 9, 13], walk: [8, 16, 26] }[gameId] || [3, 6, 9];
+  const t = { frisbee: [3, 6, 9], laser: [4, 8, 12], agility: [6, 12, 18], hide: [5, 9, 13], walk: [8, 16, 26], pond: [6, 12, 18], concert: [40, 80, 115], scent: [8, 14, 20] }[gameId] || [3, 6, 9];
   return score >= t[2] ? 3 : score >= t[1] ? 2 : score >= t[0] ? 1 : 0;
 }
 
@@ -310,11 +321,21 @@ export function newState(now = Date.now()) {
     owned: { toys: free.toys.slice(), wear: free.wear.slice(), decor: free.decor.slice() },
     room: { wall: 'wall_peach', floor: 'floor_oak', rug: null, bed: null, post: null, plant: null, lamp: null, art: null, shelf: null, box: null },
     daily: { last: null, streak: 0 },
-    settings: { sound: true, music: true, quality: 'auto', reduceMotion: false, hints: true },
-    stats: { games: 0, coinsEarned: 0, best: {} },
+    settings: { sound: true, music: true, quality: 'auto', reduceMotion: false, hints: true, haptics: true },
+    stats: { games: 0, coinsEarned: 0, best: {}, playedGames: {}, threeStars: 0, cooked: 0, eggs: 0, visits: 0, photos: 0, styled: 0, lullabies: 0, fishCaught: 0, treasures: 0, concertPerfect: 0 },
     seen: {},
+    album: { stickers: {} }, ingredients: {}, egg: null, eggReadyAt: 0, friends: [], visitLog: {},
   };
 }
+
+/** Bookkeeping when a mini-game ends. */
+export function recordGame(state, gameId, stars) {
+  state.stats.playedGames[gameId] = (state.stats.playedGames[gameId] || 0) + 1;
+  if (stars >= 3) state.stats.threeStars++;
+}
+/** Items with a season are only sold in it. Market Sundays take 15% off. */
+export function priceOf(item, now = Date.now()) { return Math.max(1, Math.round(item.price * (1 - shopDiscount(now)))); }
+export function inSeason(item, now = Date.now()) { return !item.season || seasonOf(now) === item.season; }
 
 export function ownedHas(state, kind, id) {
   const list = kind === 'toy' ? state.owned.toys : kind === 'wear' ? state.owned.wear : state.owned.decor;
@@ -322,18 +343,21 @@ export function ownedHas(state, kind, id) {
 }
 
 /** Buy something from the catalog. Returns { ok, reason? }. Food and treats stack in the inventory; the rest is owned once. */
-export function buy(state, id) {
+export function buy(state, id, now = Date.now()) {
   const item = catalog().find((c) => c.id === id);
   if (!item) return { ok: false, reason: 'unknown' };
   if (item.kind !== 'food' && item.kind !== 'treat' && ownedHas(state, item.kind, id)) return { ok: false, reason: 'owned' };
-  if (state.coins < item.price) return { ok: false, reason: 'coins' };
-  state.coins -= item.price;
+  if (!inSeason(item, now)) return { ok: false, reason: 'season' };
+  const price = priceOf(item, now);
+  if (state.coins < price) return { ok: false, reason: 'coins' };
+  state.coins -= price;
   if (item.kind === 'food' || item.kind === 'treat') state.inventory[id] = (state.inventory[id] || 0) + (item.pack || 1);
   else (item.kind === 'toy' ? state.owned.toys : item.kind === 'wear' ? state.owned.wear : state.owned.decor).push(id);
   return { ok: true, item };
 }
 export function useFood(state, id) {
   if (FOODS[id] && FOODS[id].free) return true;
+  if (!FOODS[id] && !DISHES[id]) return false;
   if ((state.inventory[id] || 0) <= 0) return false;
   state.inventory[id]--;
   return true;
@@ -391,12 +415,20 @@ export function sanitize(raw, now = Date.now()) {
   s.daily = { ...base.daily, ...(raw.daily || {}) };
   s.settings = { ...base.settings, ...(raw.settings || {}) };
   s.inventory = { ...base.inventory, ...(raw.inventory || {}) };
-  s.stats = { ...base.stats, ...(raw.stats || {}) };
+  s.stats = { ...base.stats, ...(raw.stats || {}) }; s.stats.playedGames = { ...(raw.stats && raw.stats.playedGames || {}) };
+  s.album = { stickers: { ...((raw.album && raw.album.stickers) || {}) } };
+  s.ingredients = {}; for (const [k, v] of Object.entries(raw.ingredients || {})) if (Number.isFinite(v) && v > 0) s.ingredients[k] = Math.min(99, Math.floor(v));
+  s.friends = (Array.isArray(raw.friends) ? raw.friends : []).filter((f) => f && typeof f.code === 'string' && typeof f.name === 'string').slice(0, 8).map((f) => ({ code: f.code.slice(0, 500), name: String(f.name).slice(0, 12), species: f.species === 'cat' ? 'cat' : 'dog' }));
+  s.visitLog = { ...(raw.visitLog || {}) }; s.eggReadyAt = Number(raw.eggReadyAt) || 0;
+  const e = raw.egg; s.egg = e && e.a && e.b && Number.isFinite(e.hatchAt) && Number.isFinite(e.start) ? { ...e, warm: Math.max(0, Math.min(6, e.warm | 0)), seed: e.seed >>> 0 } : null;
   s.seen = { ...(raw.seen || {}) };
   s.coins = Math.max(0, Math.floor(Number(s.coins) || 0));
   s.pets = (Array.isArray(raw.pets) ? raw.pets : []).slice(0, MAX_PETS).filter((p) => p && (p.species === 'dog' || p.species === 'cat')).map((p) => {
     const f = newPet({ species: p.species, breed: p.breed, name: p.name, coat: p.coat, now, id: p.id });
     const q = { ...f, ...p, coat: { ...f.coat, ...(p.coat || {}) }, wear: { ...f.wear, ...(p.wear || {}) }, tricks: { ...(p.tricks || {}) }, stats: { ...f.stats, ...(p.stats || {}) } };
+    q.traits = Array.isArray(p.traits) && p.traits.length ? p.traits.slice(0, 2) : f.traits;
+    q.buff = p.buff && Number(p.buff.left) > 0 ? { id: String(p.buff.id), left: Math.min(4, Number(p.buff.left)) } : null;
+    if (q.wear.hat && WEAR[q.wear.hat] && WEAR[q.wear.hat].slot === 'face') { q.wear.face = q.wear.face || q.wear.hat; q.wear.hat = null; }
     for (const n of NEEDS) q[n] = clamp(Number(q[n]) || 0);
     q.happiness = clamp(Number(q.happiness) || 0); q.bond = Math.max(0, Number(q.bond) || 0); q.foam = 0;
     if (!q.updated || q.updated > now) q.updated = now;
@@ -407,4 +439,4 @@ export function sanitize(raw, now = Date.now()) {
   return s;
 }
 
-export { TREAT, DECOR };
+export { TREAT, DECOR, mixHex };
