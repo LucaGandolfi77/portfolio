@@ -1,4 +1,5 @@
-// Draws the app icons (a pastel paw on a peach tile) with no dependencies: node scripts/make-icons.mjs
+// Dependency-free FALLBACK icons (a pastel paw on a peach tile): node scripts/make-icons.mjs
+// The shipped icons are the Blender renders from blender/icon.py (puppy + kitten); running this overwrites them.
 import { deflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

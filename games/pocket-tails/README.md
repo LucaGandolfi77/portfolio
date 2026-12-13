@@ -42,3 +42,7 @@ blender/build_all.sh                               # ricostruisce models/dog.glb
 ```
 
 La logica (`js/sim.js`, `js/minigames.js`, `js/gestures.js`) è pura e testata; il rendering sta in `js/main.js`, `js/games.js` e nei moduli di supporto. Le animazioni sono definite una volta sola in `js/procpet.js`, cotte in `blender/clips.json` (`scripts/bake-clips.mjs`) e riprodotte da Blender nei file `.glb`: il modello procedurale di riserva e quello di Blender hanno lo stesso scheletro e le stesse clip.
+
+### Icone
+
+Le icone PWA sono render Blender (cucciolo + gattino dai `.glb` del gioco): `blender -b -P blender/icon.py`. `scripts/make-icons.mjs` resta come ripiego senza dipendenze (zampa).
