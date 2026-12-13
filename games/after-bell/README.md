@@ -1,7 +1,7 @@
 # After Bell
 
 <!-- versioning:start -->
-**Versione:** `0.6.0`<br>
+**Versione:** `0.7.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-13
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.6.0`
+`0.7.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -28,13 +28,18 @@ Un gioco di ruolo scolastico (PWA, offline) ambientato in un liceo americano di 
 - **Legami sociali** con sette persone: ogni rango sblocca un vantaggio (in battaglia, nei negozi, nel Remix).
 - **L'Afterhours**: quattro dungeon (Palestra, Mensa, Auditorium, Campo) con piani generati, stealth con coni di visione, coperture (accovacciati dietro gli ostacoli), imboscate (colpisci alle spalle un Rerun che non ti ha visto), forzieri, stanze sicure e un boss nato da un segreto non detto. C'è anche una **Detention Hall** senza fine e la **Punizione del giorno**: cinque piani generati dalla data (stessa mappa per tutti, modificatore diverso ogni giorno), premio una volta al giorno e serie di giorni consecutivi. Se scade la scadenza di un dungeon, il gioco finisce.
 - **Combattimento a turni**: colpisci la debolezza per un **Encore** (azione extra), **Pass the Ball** (passi il turno con bonus), **Hail Mary** (attacco di squadra a fumetti quando tutti i nemici sono a terra, **Showtime** a Hype 100), **Pep Talk** (negoziazione: giusto tono = l'avversario firma l'annuario e diventa un **Eco** tuo).
+- **Tre luoghi di primavera** (facoltativi, a scadenza): gli **Scaffali** (biblioteca, fino al 26 febbraio), la **Vasca profonda** (piscina, 2 aprile) e lo **Studio** (aula d'arte, 7 maggio), con boss e Echi propri. Se scadono si chiudono senza far finire il gioco. Ognuno nasconde un indizio del **Caso 1989**, che si completa anche con tre ricerche nell'archivio della biblioteca.
+- **Everett Crane**, rivale che compare a gennaio e a maggio chiede da che parte stai. Capitoli di legame per Bea, Ortega e Abe (rango 4+), e un finale *Silenzioso* se a fine anno hai legami troppo deboli.
+- **Diario** (menu): obiettivi, scadenze, legami pronti e fascicolo del Caso 1989.
+- **Difficoltà** (Facile / Normale / Difficile) nelle Impostazioni, **4 slot di salvataggio** (automatico + 3 manuali) ed **esporta/importa** del salvataggio in JSON.
+- **Secondo anno** (New Game+): dopo un finale si riparte da settembre con metà delle statistiche, l'annuario, l'equipaggiamento e 150 $; i Rerun sono più forti (fino a tre anni di fila).
 - **Annuario** (menu): una pagina per ogni Echo incontrato, con anteprima 3D girevole e premi a 8/16/24/32/41 pagine.
 - **Ritmo**: provare con la band, suonare per strada e la **Battle of the Bands** sono un minigioco a quattro corsie (D F J K, frecce o touch) con voti da S a D.
 - **Remix Booth** (caldaia del custode, Mr. Abernathy): fonde due Echi in uno nuovo ereditando abilità.
 
 ## Comandi
 
-Tastiera: WASD/frecce per muoversi, Shift corri, C accovacciati, E/Spazio azione, Esc/M pausa. Touch: stick a sinistra, pulsanti ACT e SNEAK. Gamepad: stick, A azione, B corri, X accovacciati. Salvataggio automatico in `localStorage` (slot 0).
+Tastiera: WASD/frecce per muoversi, Shift corri, C accovacciati, E/Spazio azione, Esc/M pausa. Touch: stick a sinistra, pulsanti ACT e SNEAK. Gamepad: stick, A azione, B corri, X accovacciati. Salvataggio automatico in `localStorage` (slot 0) e tre slot manuali (1-3).
 
 ## Grafica e audio
 

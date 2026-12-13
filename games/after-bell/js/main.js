@@ -58,12 +58,12 @@ async function title() {
   }), { instant: true });
 }
 const applyDifficulty = () => setDifficulty(settings.difficulty, S?.plus || 0);
-const slotName = (i) => (i === 0 ? t('slot.auto') : t('slot.n', { n: i }));
+const slotName = (i) => (i === 0 ? t('svslot.auto') : t('svslot.n', { n: i }));
 /** A sheet of save slots. mode 'save' offers the three manual slots, 'load' offers all four. */
 function slotSheet(mode, pick, cancel = () => {}) {
   const rows = [0, 1, 2, 3].filter((i) => mode === 'load' || i > 0).map((i) => {
     const v = SAVE.read(i), sm = SAVE.summary(v);
-    return { label: slotName(i), detail: sm ? `${sm.name} · ${CAL.isoOfDay(Math.min(sm.day, CAL.CAMPAIGN_DAYS - 1))} · $${sm.money}` : t('slot.empty'), ok: mode === 'save' || !!v, run: () => pick(i) };
+    return { label: slotName(i), detail: sm ? `${sm.name} · ${CAL.isoOfDay(Math.min(sm.day, CAL.CAMPAIGN_DAYS - 1))} · $${sm.money}` : t('svslot.empty'), ok: mode === 'save' || !!v, run: () => pick(i) };
   });
   UI.sheet(mode === 'save' ? t('menu.save') : t('cont'), rows, cancel);
 }

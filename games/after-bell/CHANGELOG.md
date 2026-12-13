@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0] - 2026-12-13
+
+- Three optional spring places with their own kits, Echoes and bosses: The Stacks (library), The Deep End (pool) and The Studio (art room). They close at a deadline without ending the run.
+- Everett Crane rival thread, 1989 case file (six clues, library archive activity) and a Journal tab in the menu.
+- Friend chapters for Bea, Ortega and Abe, and a new quiet ending.
+- Difficulty setting (Easy / Normal / Hard), four save slots, save export/import.
+- Second Year (new game plus): keeps half the stats, yearbook, gear and some cash; stronger Reruns.
+- Italian translation of all the new story and UI text.
+
 ## 0.6.0
 
 - Spring semester: campaign now runs 4 September 2026 to 4 June 2027 (270 days) with winter break, Bell Tower dungeon and boss (The Last Bell), Valentine, spring break, Battle of the Bands, prom and graduation; two endings (graduation / true ending).
@@ -20,19 +29,3 @@
 ## 0.1.0
 
 - Phase 0: skeleton, PWA, calendar loop (days, slots, holidays, exams), five Social Stats, jobs, clubs, free time, social links, story beats.
-
-## [0.6.0] - 2026-12-13
-
-### Added
-
-### Changed
-
-### Fixed
-
-## [0.5.0] - 2026-12-12
-
-### Added
-
-### Changed
-
-### Fixed
