@@ -209,4 +209,11 @@ const _c = new THREE.Color();
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export function dampAngle(a, b, k, dt) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * (1 - Math.exp(-k * dt)); }
+/** Frees what a removed pet holds on the GPU: every skinned mesh keeps a bone texture, and materials are per pet. Geometry is shared with the loaded model, so it stays. */
+export function disposePet(root) {
+  root.traverse((o) => {
+    if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();
+    if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && !m.userData.shared) m.dispose();
+  });
+}
 export function disposeTree(o) { o.traverse((c) => { if (c.geometry) c.geometry.dispose(); }); }

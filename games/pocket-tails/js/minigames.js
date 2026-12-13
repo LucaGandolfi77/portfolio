@@ -276,25 +276,40 @@ export function pondStep(g, dt) {
 /* =============================================================================================================================== */
 /* Concert: notes fall towards a line; tap the lane when one reaches it and the pet sings that note. About 40 seconds.              */
 export const CONCERT = { bpm: 96, beats: 64, lanes: 3, fall: 1.7, perfect: 0.1, good: 0.2, ok: 0.3 };
-export function concertNew(seed = 1) {
-  const spb = 60 / CONCERT.bpm; let r = seed >>> 0;
+/** Three songs that get quicker and busier; the game picks one from how many concerts you have played (`concertLevel`). */
+export const SONGS = [
+  { id: 'lullaby', bpm: 96, rest: 0.45, double: 0.18, jump: 0 },
+  { id: 'polka', bpm: 108, rest: 0.3, double: 0.3, jump: 0.2 },
+  { id: 'galop', bpm: 120, rest: 0.18, double: 0.42, jump: 0.4 },
+];
+export const concertLevel = (plays = 0) => Math.min(SONGS.length - 1, Math.floor(plays / 3));
+/** opts: level (0..2), relaxed (wider timing windows and slower notes), offset (seconds the player's taps run late; negative = early) */
+export function concertNew(seed = 1, opts = {}) {
+  const level = clamp(opts.level | 0, 0, SONGS.length - 1), song = SONGS[level], relaxed = !!opts.relaxed;
+  const spb = 60 / song.bpm, beats = Math.round(song.bpm * 40 / 60); let r = seed >>> 0;
   const rnd = () => { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r / 4294967296; };
   const notes = []; let lane = 1;
-  for (let b = 4; b < CONCERT.beats - 2; b++) {
-    if (b % 2 === 1 && rnd() < 0.45) continue;                  // rests on some off beats
+  for (let b = 4; b < beats - 2; b++) {
+    if (b % 2 === 1 && rnd() < song.rest) continue;             // rests on some off beats
     const step = rnd(); lane = clamp(lane + (step < 0.34 ? -1 : step < 0.67 ? 0 : 1), 0, CONCERT.lanes - 1);
+    if (song.jump && rnd() < song.jump) lane = Math.floor(rnd() * CONCERT.lanes);       // leaps across the lanes
     notes.push({ t: b * spb, lane, state: 'pending' });
-    if (rnd() < 0.18 && b < CONCERT.beats - 3) { lane = clamp(lane + (rnd() < 0.5 ? -1 : 1), 0, CONCERT.lanes - 1); notes.push({ t: (b + 0.5) * spb, lane, state: 'pending' }); }
+    if (rnd() < song.double && b < beats - 3) { lane = clamp(lane + (rnd() < 0.5 ? -1 : 1), 0, CONCERT.lanes - 1); notes.push({ t: (b + 0.5) * spb, lane, state: 'pending' }); }
   }
-  return { name: 'concert', time: 0, spb, notes, score: 0, combo: 0, best: 0, perfect: 0, good: 0, miss: 0, msg: '', lastLane: 1, done: false, end: CONCERT.beats * spb };
+  const k = relaxed ? 1.6 : 1;
+  return { name: 'concert', level, song: song.id, relaxed, offset: opts.offset || 0, win: { perfect: CONCERT.perfect * k, good: CONCERT.good * k, ok: CONCERT.ok * k }, fall: CONCERT.fall * (relaxed ? 1.25 : 1),
+    time: 0, spb, notes, score: 0, combo: 0, best: 0, perfect: 0, good: 0, miss: 0, msg: '', lastLane: 1, done: false, end: beats * spb };
 }
+/** Score on a common scale: a flawless run is worth about the same on every song, and harder songs pay a little more. */
+export const concertFinal = (g) => Math.round(g.score * (44 / Math.max(1, g.notes.length)) * (1 + 0.2 * g.level));
 export function concertTap(g, lane) {
   if (g.done) return null;
-  let best = null, bd = CONCERT.ok + 1e-9;
-  for (const n of g.notes) { if (n.state !== 'pending' || n.lane !== lane) continue; const d = Math.abs(n.t - g.time); if (d < bd) { bd = d; best = n; } }
+  const now = g.time - (g.offset || 0), W = g.win || CONCERT;
+  let best = null, bd = W.ok + 1e-9;
+  for (const n of g.notes) { if (n.state !== 'pending' || n.lane !== lane) continue; const d = Math.abs(n.t - now); if (d < bd) { bd = d; best = n; } }
   g.lastLane = lane;
   if (!best) { g.combo = 0; g.msg = 'stray'; return null; }
-  const grade = bd <= CONCERT.perfect ? 'perfect' : bd <= CONCERT.good ? 'good' : 'ok';
+  const grade = bd <= W.perfect ? 'perfect' : bd <= W.good ? 'good' : 'ok';
   best.state = grade; g.combo++; g.best = Math.max(g.best, g.combo);
   g.score += (grade === 'perfect' ? 3 : grade === 'good' ? 2 : 1) + (g.combo >= 10 ? 1 : 0);
   if (grade === 'perfect') g.perfect++; else if (grade === 'good') g.good++;
@@ -304,7 +319,7 @@ export function concertTap(g, lane) {
 export function concertStep(g, dt) {
   if (g.done) return g;
   g.time += dt;
-  for (const n of g.notes) if (n.state === 'pending' && g.time - n.t > CONCERT.ok) { n.state = 'miss'; g.miss++; g.combo = 0; g.msg = 'miss'; }
+  for (const n of g.notes) if (n.state === 'pending' && g.time - (g.offset || 0) - n.t > (g.win || CONCERT).ok) { n.state = 'miss'; g.miss++; g.combo = 0; g.msg = 'miss'; }
   if (g.time >= g.end) g.done = true;
   return g;
 }

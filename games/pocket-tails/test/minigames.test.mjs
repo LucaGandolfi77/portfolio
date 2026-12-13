@@ -134,3 +134,15 @@ test('treasure hunt: running out of sniffs reveals it, five rounds end the game,
   assert.ok(g.done);
 });
 test('treasure hunt: heat bands', () => { assert.equal(MG.scentHeat(0.3), 'found'); assert.equal(MG.scentHeat(1.0), 'hot'); assert.equal(MG.scentHeat(2.2), 'warm'); assert.equal(MG.scentHeat(5), 'cold'); });
+
+test('concert songs get busier, relaxed timing widens the windows, the latency offset shifts them', () => {
+  assert.equal(MG.concertLevel(0), 0); assert.equal(MG.concertLevel(3), 1); assert.equal(MG.concertLevel(99), 2);
+  const n = [0, 1, 2].map((l) => MG.concertNew(7, { level: l }).notes.length); assert.ok(n[0] < n[2], 'the galop has more notes than the lullaby: ' + n);
+  const a = MG.concertNew(3, { level: 0 }), b = MG.concertNew(3, { level: 0, relaxed: true }), note = a.notes[0], nb = b.notes[0];
+  a.time = note.t + 0.25; assert.equal(MG.concertTap(a, note.lane).state, 'ok');
+  b.time = nb.t + 0.25; assert.equal(MG.concertTap(b, nb.lane).state, 'good', 'relaxed windows are 1.6x wider');
+  const c = MG.concertNew(3, { offset: 0.1 }); c.time = c.notes[0].t + 0.1; assert.equal(MG.concertTap(c, c.notes[0].lane).state, 'perfect', 'a 100 ms late device is corrected');
+  const full = MG.concertNew(3, { level: 1 }); for (const q of full.notes) { full.time = q.t; MG.concertTap(full, q.lane); }
+  const base = MG.concertNew(3, { level: 0 }); for (const q of base.notes) { base.time = q.t; MG.concertTap(base, q.lane); }
+  assert.ok(Math.abs(MG.concertFinal(full) / MG.concertFinal(base) - 1.2) < 0.2, 'flawless runs score about the same, harder songs a little more');
+});

@@ -67,10 +67,11 @@ export class Room {
   /** The egg basket shows while an egg is waiting. */
   setEgg(egg) { if (egg && !this.eggNode) { this.eggNode = makeProp('egg_basket'); this.place(this.eggNode, SPOTS.egg); this.group.add(this.eggNode); } if (this.eggNode) this.eggNode.visible = !!egg; }
   /** A garland on the back wall that changes with the season, and the colour of the ground seen through the window. */
-  setSeason(season) {
-    if (this.season === season) return; this.season = season; this.lastSkyKey = '';
+  setSeason(season, holiday = null) {
+    const key = holiday || season;
+    if (this.season === season && this.holiday === holiday) return; this.season = season; this.holiday = holiday; this.lastSkyKey = '';
     if (this.garland) this.group.remove(this.garland);
-    this.garland = makeProp('garland_' + season); this.garland.position.set(0, 2.12, ROOM.zBack + 0.04); this.group.add(this.garland);
+    this.garland = makeProp('garland_' + key); this.garland.position.set(0, 2.12, ROOM.zBack + 0.04); this.group.add(this.garland);
   }
   /** Applies the player's decoration (state.room) and the species present (for the default beds). */
   setDecor(room, species) {

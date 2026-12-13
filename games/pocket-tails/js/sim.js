@@ -1,6 +1,6 @@
 /* Pocket Tails: the simulation. Pure functions on plain objects (no DOM, no three.js), so everything here runs under `node --test`.
    Pets never die: when neglected they get sulky, and a bit of food, water or a cuddle brings them round. */
-import { rollTraits, decayMult, bondMult, tickBuff, gameMult, eventMult, shopDiscount, seasonOf, applyBuff, DISHES, mixHex } from './life.js';
+import { rollTraits, decayMult, bondMult, tickBuff, gameMult, eventMult, shopDiscount, seasonOf, inSeasonNow, applyBuff, DISHES, mixHex } from './life.js';
 import {
   NEEDS, DECAY, SLEEP_GAIN, WEIGHTS, FOODS, WATER, TOYS, TRICKS, TRICK_XP, MAX_TRICK_LEVEL, BOND_LEVELS, MAX_BOND_LEVEL,
   STARTING_COINS, MAX_PETS, breedById, catalog, freeItems, DECOR, WEAR, TREAT, GAMES, tricksFor,
@@ -321,7 +321,7 @@ export function newState(now = Date.now()) {
     owned: { toys: free.toys.slice(), wear: free.wear.slice(), decor: free.decor.slice() },
     room: { wall: 'wall_peach', floor: 'floor_oak', rug: null, bed: null, post: null, plant: null, lamp: null, art: null, shelf: null, box: null },
     daily: { last: null, streak: 0 },
-    settings: { sound: true, music: true, quality: 'auto', reduceMotion: false, hints: true, haptics: true },
+    settings: { sound: true, music: true, quality: 'auto', reduceMotion: false, hints: true, haptics: true, relaxed: false, bigText: false, latency: 0 },
     stats: { games: 0, coinsEarned: 0, best: {}, playedGames: {}, threeStars: 0, cooked: 0, eggs: 0, visits: 0, photos: 0, styled: 0, lullabies: 0, fishCaught: 0, treasures: 0, concertPerfect: 0 },
     seen: {},
     album: { stickers: {} }, ingredients: {}, egg: null, eggReadyAt: 0, friends: [], visitLog: {},
@@ -335,7 +335,7 @@ export function recordGame(state, gameId, stars) {
 }
 /** Items with a season are only sold in it. Market Sundays take 15% off. */
 export function priceOf(item, now = Date.now()) { return Math.max(1, Math.round(item.price * (1 - shopDiscount(now)))); }
-export function inSeason(item, now = Date.now()) { return !item.season || seasonOf(now) === item.season; }
+export function inSeason(item, now = Date.now()) { return inSeasonNow(item, now); }
 
 export function ownedHas(state, kind, id) {
   const list = kind === 'toy' ? state.owned.toys : kind === 'wear' ? state.owned.wear : state.owned.decor;

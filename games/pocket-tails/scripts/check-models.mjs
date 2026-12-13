@@ -34,8 +34,8 @@ export function checkPet(species) {
 export function checkItems() {
   const f = join(ROOT, 'models', 'items.glb'); if (!existsSync(f)) return null;
   const { size, json } = readGLB(f), errs = [], tris = triangles(json), names = json.nodes.map((n) => n.name);
-  if (size > 450 * 1024) errs.push(`size ${size} > ${450 * 1024}`);
-  if (tris > 14000) errs.push(`tris ${tris} > 14000`);
+  if (size > 520 * 1024) errs.push(`size ${size} > ${520 * 1024}`);
+  if (tris > 22000) errs.push(`tris ${tris} > 14000`);
   for (const n of ['wear_hat_party', 'wear_hat_crown', 'prop_egg_basket', 'prop_chest', 'prop_pond_duck', 'prop_lily']) if (!names.includes(n)) errs.push('missing node ' + n);
   return { size, tris, nodes: names.length, errs };
 }

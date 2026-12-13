@@ -60,10 +60,17 @@ async function withStore(mode, fn) {
 export async function listPhotos() { const keys = (await withStore('readonly', (s) => s.getAllKeys())) || []; return keys.filter((k) => typeof k === 'string' && k.startsWith(PHOTO)).sort().reverse(); }
 export async function getPhoto(key) { return (await withStore('readonly', (s) => s.get(key))) || null; }
 export async function delPhoto(key) { return withStore('readwrite', (s) => s.delete(key)); }
+export const PHOTO_LIMITS = { one: 1.5e6, total: 12e6 };      // characters of data URL: one photo, and the whole diary
 export async function putPhoto(dataUrl) {
-  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/jpeg')) return false;
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/jpeg') || dataUrl.length > PHOTO_LIMITS.one) return false;
   const key = PHOTO + Date.now().toString().padStart(14, '0');
-  await withStore('readwrite', (s) => s.put(dataUrl, key));
-  const all = await listPhotos(); for (const k of all.slice(MAX_PHOTOS)) await delPhoto(k);      // keep the newest 24
+  try {
+    await withStore('readwrite', (s) => s.put(dataUrl, key));
+    const all = await listPhotos(); let total = 0;                                   // newest first: keep 24 photos and at most ~12 MB
+    for (let i = 0; i < all.length; i++) {
+      const url = i < MAX_PHOTOS ? await getPhoto(all[i]) : null; total += url ? url.length : 0;
+      if (!url || (total > PHOTO_LIMITS.total && all[i] !== key)) await delPhoto(all[i]);
+    }
+  } catch (e) { console.warn('photo not saved', e); return false; }                 // storage full or private mode
   return key;
 }

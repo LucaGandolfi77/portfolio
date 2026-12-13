@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TABLE } from '../js/strings.js';
 import { BREEDS, WEAR, DECOR, TOYS, FOODS, TRICKS, GAMES, SLOTS } from '../js/data.js';
-import { ACHIEVEMENTS, DISHES, INGREDIENTS, BUFFS, TRAITS, EVENTS, SEASON_STYLE, FRAMES } from '../js/life.js';
+import { ACHIEVEMENTS, DISHES, INGREDIENTS, BUFFS, TRAITS, EVENTS, HOLIDAYS, SEASON_STYLE, FRAMES } from '../js/life.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 test('every key has an English and an Italian text', () => {
@@ -28,6 +28,7 @@ test('game data has names for every breed, item, trick, game and slot', () => {
   for (const b of Object.keys(BUFFS)) need.push('buff.' + b, 'buff.d.' + b);
   for (const k of Object.keys(TRAITS)) need.push('trait.' + k, 'trait.d.' + k);
   for (const e of EVENTS) need.push('event.' + e.id, 'event.d.' + e.id, 'day.' + e.day);
+  for (const hd of HOLIDAYS) need.push('event.' + hd.id, 'event.d.' + hd.id);
   for (const sn of Object.keys(SEASON_STYLE)) need.push('season.' + sn, 'season.d.' + sn);
   for (const f of FRAMES) need.push('frame.' + f);
   for (let i = 0; i < 8; i++) need.push('pattern.' + i);

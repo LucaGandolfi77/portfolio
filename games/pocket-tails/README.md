@@ -1,9 +1,9 @@
 # Pocket Tails
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-12
+**Ultimo aggiornamento:** 2026-12-13
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.3.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -34,8 +34,9 @@ Un gioco di animali da compagnia per iPhone (schermo verticale, PWA offline): ad
 - **Visite**: codici amico `PT1-…` scambiati a mano (nessun server): l'animale di un amico viene a giocare e porta monete.
 - **Sarto**: disegno e colori del mantello a 10 monete, accessori per il viso accanto a cappello e collare.
 - **Ninna nanna**: 10/20/30 minuti di musica tranquilla con schermo scuro; gli animali dormono.
-- **Nuovi giochi**: pesca allo stagno, concerto (ritmo, senza microfono), caccia al tesoro con impronte che si scaldano.
-- **Stagioni ed eventi**: erba, alberi, foglie e neve seguono la data; ogni giorno della settimana ha un evento (mercatino, stagno, agility, tesoro, bolle, concerto, festa al parco).
+- **Nuovi giochi**: pesca allo stagno, concerto (ritmo, senza microfono, tre brani sempre più veloci), caccia al tesoro con impronte che si scaldano.
+- **Stagioni ed eventi**: erba, alberi, foglie e neve seguono la data; ogni giorno della settimana ha un evento (mercatino, stagno, agility, tesoro, bolle, concerto, festa al parco); Halloween, feste d'inverno e Pasqua li sostituiscono per qualche giorno, con il loro cappello in negozio.
+- **Accessibilità**: tempi rilassati e correzione della latenza per il concerto, testo più grande e scuro, vibrazione e movimento ridotti.
 - **Ambiente**: la finestra mostra giorno, notte e meteo; musica e versi (abbaio, miagolio, fusa) sono sintetizzati, nessun microfono.
 
 ## iPhone
@@ -46,7 +47,7 @@ Verticale, area sicura (`viewport-fit=cover`), niente zoom con doppio tocco né 
 
 ```
 node --test games/pocket-tails/test/*.test.mjs    # regole, gesti, mini-giochi, risorse, stringhe, modelli
-node games/pocket-tails/test/e2e.mjs              # prova nel browser (Playwright, touch, offline); STEPS=… per altri scenari
+node games/pocket-tails/test/e2e.mjs              # prova nel browser (Playwright, touch, offline); STEPS=./e2e-life.mjs (novità 0.2) o ./e2e-soak.mjs (perdite di memoria)
 blender/build_all.sh                               # ricostruisce models/dog.glb e cat.glb (Blender 4.2+)
 ```
 
@@ -58,4 +59,4 @@ Le icone PWA sono render Blender (cucciolo + gattino dai `.glb` del gioco): `ble
 
 ### Cappelli e oggetti
 
-`blender/items.py` modella in Blender i cappelli e i pezzi di scena nuovi (`models/items.glb`, ~360 KB); `js/models.js` li ricolora con lo shader toon e, se il file manca, restano le versioni procedurali. `node scripts/check-models.mjs` controlla il budget.
+`blender/items.py` modella in Blender cappelli, alberi, panchina, cespugli, cucce, tiragraffi e pezzi di scena (`models/items.glb`, ~370 KB); `js/models.js` li ricolora con lo shader toon e, se il file manca, restano le versioni procedurali. `node scripts/check-models.mjs` controlla il budget.

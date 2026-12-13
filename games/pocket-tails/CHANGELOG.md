@@ -2,6 +2,21 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-13
+
+### Added
+- Concerto con tre brani (ninna nanna, polka, galoppo) che si sbloccano giocando; punteggio normalizzato tra i brani.
+- Opzioni di accessibilità: tempi rilassati per il concerto, correzione dei tempi (latenza) da -100 a +150 ms, testo più grande e più scuro.
+- Feste: settimana dei brividi (Halloween), feste d'inverno e settimana delle uova (Pasqua, calcolata ogni anno) con ghirlanda, bonus ai giochi e cappelli in vendita solo in quei giorni.
+- Suggerimenti al primo avvio: il pulsante ✨ pulsa finché non si apre il menu e le voci mai aperte portano il cartellino «nuovo».
+- Alberi, cespugli, panchina, fiori, cucce, tiragraffi e felce modellati in Blender (`models/items.glb`).
+- `test/e2e-soak.mjs`: prova di durata che controlla le risorse GPU dopo molte partite.
+
+### Fixed
+- Perdita di risorse GPU nelle passeggiate (e con ospiti e cuccioli appena nati): le texture delle ossa degli animali rimossi non venivano liberate.
+- Caccia al tesoro: la visuale mostrava solo una parte del campo e il titolo andava a capo.
+- Diario fotografico: limite per foto e dimensione totale, messaggio se la memoria è piena.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

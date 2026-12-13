@@ -32,7 +32,8 @@ export function createHub(X) {
       ['📅', 'hub.today', ev.icon, openToday],
       ['🧬', 'hub.profile', '', openProfile],
     ];
-    openSheet({ title: t('hub.title'), render: () => h('div', { class: 'grid hub' }, ...cells.map(([icon, key, badge, fn]) => h('button', { class: 'item', onclick: () => { X.AUDIO.sfx.tap(); fn(); } }, h('b', { text: icon }), t(key), badge !== '' ? h('i', { class: 'badge', text: String(badge) }) : null))) });
+    const seen = (s.seen.hub = s.seen.hub || {}), first = !s.seen.hubOpened; s.seen.hubOpened = 1; document.querySelector('#side .pulse')?.classList.remove('pulse');
+    openSheet({ title: t('hub.title'), render: () => h('div', {}, first ? h('p', { class: 'tiny', text: t('hub.intro') }) : null, h('div', { class: 'grid hub' }, ...cells.map(([icon, key, badge, fn]) => h('button', { class: 'item', onclick: () => { X.AUDIO.sfx.tap(); seen[key] = 1; fn(); } }, h('b', { text: icon }), t(key), badge !== '' ? h('i', { class: 'badge', text: String(badge) }) : !seen[key] ? h('i', { class: 'badge new', text: t('hub.new') }) : null)))) });
   }
 
   /* ======================================================================================================== album + photos */
@@ -63,7 +64,7 @@ export function createHub(X) {
     const blobOf = async () => (await fetch(url)).blob();
     if (navigator.share && navigator.canShare) row.append(btn(t('photo.share'), async () => { try { const f = new File([await blobOf()], 'pocket-tails.jpg', { type: 'image/jpeg' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Pocket Tails' }); } catch (e) { /* cancelled */ } }, 'btn small'));
     row.append(h('a', { class: 'btn small', href: url, download: 'pocket-tails.jpg', text: t('photo.save') }));
-    if (!key) row.append(btn(t('photo.keep'), async () => { await putPhoto(url); toast(t('photo.kept')); closeModal(); }, 'btn small primary'));
+    if (!key) row.append(btn(t('photo.keep'), async () => { const k = await putPhoto(url); toast(t(k ? 'photo.kept' : 'photo.full')); if (k) closeModal(); }, 'btn small primary'));
     else row.append(btn(t('photo.delete'), async () => { await delPhoto(key); closeModal(); openAlbum(1); }, 'btn small'));
     openModal(img, h('p', { class: 'tiny', text: t('photo.hold') }), row, btn(t('close'), closeModal));
   }
@@ -183,6 +184,7 @@ export function createHub(X) {
     const now = X.now(), d = new Date(now), ev = L.eventOf(d), season = L.seasonOf(d), wd = d.getDay();
     openSheet({ title: t('today.title'), render: () => h('div', {},
       h('div', { class: 'card2' }, h('b', { class: 'big', text: ev.icon }), h('div', {}, h('h3', { text: t('event.' + ev.id) }), h('p', { class: 'tiny', text: t('event.d.' + ev.id) }))),
+      L.holidayOf(d) ? h('p', { class: 'tiny', text: t('today.holiday') }) : null,
       h('div', { class: 'card2' }, h('b', { class: 'big', text: L.SEASON_STYLE[season].garland }), h('div', {}, h('h3', { text: t('season.' + season) }), h('p', { class: 'tiny', text: t('season.d.' + season) }))),
       h('h3', { text: t('today.week') }),
       ...L.EVENTS.map((e) => h('div', { class: 'row' + (e.day === wd ? ' today' : '') }, h('b', { text: e.icon }), h('div', { class: 'grow' }, t('day.' + e.day), h('small', { text: t('event.' + e.id) }))))) });

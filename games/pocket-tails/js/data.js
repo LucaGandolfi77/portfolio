@@ -83,6 +83,9 @@ export const WEAR = {
   collar_blossom: { slot: 'collar', icon: '🌸', color: '#ffb3c6', price: 18, season: 'spring' },
   hat_sunny: { slot: 'hat', icon: '👒', color: '#ffe08a', price: 18, season: 'summer' },
   collar_shell: { slot: 'collar', icon: '🐚', color: '#9fe3d6', price: 18, season: 'summer' },
+  hat_pumpkin: { slot: 'hat', icon: '🎃', color: '#ff9a3c', price: 20, season: 'halloween' },
+  hat_santa: { slot: 'hat', icon: '🎅', color: '#e8554f', price: 20, season: 'xmas' },
+  hat_bunny: { slot: 'hat', icon: '🐰', color: '#fff0f4', price: 20, season: 'easter' },
   hat_leaf: { slot: 'hat', icon: '🍁', color: '#f0883e', price: 18, season: 'autumn' },
 };
 

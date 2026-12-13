@@ -128,3 +128,16 @@ test('saves from the first version load into the new shape, and bad data is repa
   const junk = S.sanitize({ ingredients: { berry: 5, evil: -3, x: 'a' }, friends: [{ code: 5 }, { code: 'PT1-x', name: 'Ok', species: 'cat' }], egg: { a: 1 }, pets: [{ species: 'dog', breed: 'x', traits: ['a', 'b', 'c'], buff: { id: 'zoom', left: 99 } }] }, NOW);
   assert.deepEqual(junk.ingredients, { berry: 5 }); assert.equal(junk.friends.length, 1); assert.equal(junk.egg, null); assert.ok(junk.pets[0].traits.length <= 2); assert.ok(junk.pets[0].buff.left <= 4);
 });
+
+test('holidays: Easter is computed, windows replace the weekday event, holiday items sell only then', async () => {
+  const L = await import('../js/life.js'), SIM = await import('../js/sim.js');
+  assert.equal(L.easterOf(2026).getMonth(), 3); assert.equal(L.easterOf(2026).getDate(), 5);      // 5 April 2026
+  assert.equal(L.easterOf(2027).getDate(), 28); assert.equal(L.easterOf(2027).getMonth(), 2);     // 28 March 2027
+  assert.equal(L.holidayOf(new Date(2026, 9, 30)).id, 'halloween'); assert.equal(L.holidayOf(new Date(2026, 10, 3)), null);
+  assert.equal(L.holidayOf(new Date(2026, 11, 25)).id, 'xmas'); assert.equal(L.holidayOf(new Date(2027, 0, 5)).id, 'xmas', 'Christmas runs into January'); assert.equal(L.holidayOf(new Date(2027, 0, 7)), null);
+  assert.equal(L.holidayOf(new Date(2026, 3, 2)).id, 'easter'); assert.equal(L.holidayOf(new Date(2026, 3, 7)), null);
+  assert.equal(L.eventOf(new Date(2026, 9, 30)).id, 'halloween'); assert.equal(L.eventOf(new Date(2026, 9, 14)).id, 'treasure');
+  assert.equal(L.eventMult(new Date(2026, 9, 30), 'scent'), 1.5); assert.equal(L.shopDiscount(new Date(2026, 11, 24)), 0.15);
+  const pumpkin = { id: 'hat_pumpkin', season: 'halloween', price: 20 };
+  assert.ok(SIM.inSeason(pumpkin, new Date(2026, 9, 28).getTime())); assert.ok(!SIM.inSeason(pumpkin, new Date(2026, 5, 1).getTime()));
+});

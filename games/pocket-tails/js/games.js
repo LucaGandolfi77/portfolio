@@ -1,6 +1,6 @@
 /* Pocket Tails: mini-game views. The rules live in minigames.js (pure, tested); this file draws them and feeds touch input in.
    startGame(id, ctx) returns { update(dt), pointer(type, e), quit(), dispose() }. main.js owns the HUD frame; games set title/score/message. */
-import { THREE, toon, damp, dampAngle } from './gfx.js';
+import { THREE, toon, damp, dampAngle, disposePet } from './gfx.js';
 import { Actor } from './actor.js';
 import { createModel } from './models.js';
 import { BREEDS } from './data.js';
@@ -91,7 +91,7 @@ function makeFriend(seed) {
   const species = seed % 2 ? 'cat' : 'dog', list = BREEDS[species], b = list[seed % list.length], m = createModel(species);
   m.setLook({ coat: { base: b.coat.base, patch: b.coat.patch, cream: b.coat.cream }, pattern: b.pattern, morph: b.morph, size: b.size * 1.4 });
   const root = new THREE.Group(); root.add(m.root); m.play('sitidle'); root.rotation.y = 0.5;
-  return { species, model: m, root, dispose() {}, update(dt) { m.update(dt); } };
+  return { species, model: m, root, dispose() { disposePet(root); }, update(dt) { m.update(dt); } };
 }
 
 /* ------------------------------------------------------------------------------------------------------------------------------- */
@@ -380,7 +380,7 @@ function concert(c) {
   const spot = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4.6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })); spot.position.set(0, 2.3, 0); st.stage.add(spot);
   a.x = 0; a.z = 0.3; a.heading = Math.PI; a.model.play('sitidle'); a.clip = 'sitidle';
   const cam = new V3(0, 1.3, 4.8), look = new V3(0, -0.15, 0); st.camera.position.copy(cam); st.camera.lookAt(look);
-  const g = MG.concertNew(seedCounter += 29), L = MG.CONCERT;
+  const lvl = MG.concertLevel((c.plays || {}).concert || 0), g = MG.concertNew(seedCounter += 29, { level: lvl, relaxed: !!(c.settings && c.settings.relaxed), offset: ((c.settings && c.settings.latency) || 0) / 1000 });
   /* the falling-note layer */
   const layer = document.createElement('div'); layer.id = 'rhythm'; layer.setAttribute('aria-label', c.t('game.concert'));
   const lanes = [0, 1, 2].map((i) => { const el = document.createElement('div'); el.className = 'lane l' + i; const tg = document.createElement('i'); tg.className = 'target'; tg.textContent = ['🎵', '🎶', '🎵'][i]; const fb = document.createElement('b'); fb.className = 'fb'; el.append(tg, fb); layer.append(el); return { el, tg, fb }; });
@@ -401,16 +401,16 @@ function concert(c) {
       const beat = Math.floor(g.time / g.spb);
       if (g.time >= 0 && beat !== lastBeat) { lastBeat = beat; if (beat % 2 === 0) c.AUDIO.sfx.kick(); else c.AUDIO.sfx.hat(); if (beat % 4 === 0) c.AUDIO.sfx.bass(beat >> 2); }
       const H = layer.clientHeight, ty = H * 0.84;
-      g.notes.forEach((n, i) => { const el = noteEls[i], k = 1 - (n.t - g.time) / L.fall; el.style.transform = `translateY(${(k * ty).toFixed(1)}px)`; const gone = n.state !== 'pending'; el.style.opacity = gone ? 0 : k < 0 ? 0 : 1; });
+      g.notes.forEach((n, i) => { const el = noteEls[i], k = 1 - (n.t - g.time) / g.fall; el.style.transform = `translateY(${(k * ty).toFixed(1)}px)`; const gone = n.state !== 'pending'; el.style.opacity = gone ? 0 : k < 0 ? 0 : 1; });
       if (g.miss !== lastMiss) { lastMiss = g.miss; const f = lanes[1].fb; f.textContent = c.t('game.miss'); f.className = 'fb show miss'; }
       const bob = Math.sin(st.t * (Math.PI * 2 / g.spb)) * 0.5 + 0.5; a.model.root.position.y = g.combo > 3 ? bob * 0.06 : 0;
       st.camera.position.lerp(cam.set(Math.sin(st.t * 0.4) * 0.3, 1.3, 4.8), 1 - Math.exp(-2 * dt)); st.camera.lookAt(look);
       drive(st, dt, 0, 0.3, Math.PI, null, 1); if (a.model.cur === 'speak' && a.model.clipDone) { a.model.play('sitidle', { fade: 0.15 }); a.clip = 'sitidle'; }
-      st.setScore(g.score); st.setTitle(`${c.t('game.concert')} · ${g.combo > 1 ? '🔥×' + g.combo : '♪'}`);
-      if (g.done) { finishT += dt; if (finishT > 1.2) { st.finish(g.score, { concertPerfect: g.perfect }); } }
+      st.setScore(g.score); st.setTitle(`${c.t('song.' + g.song)} · ${g.combo > 1 ? '🔥×' + g.combo : '♪'}`);
+      if (g.done) { finishT += dt; if (finishT > 1.2) { st.finish(MG.concertFinal(g), { concertPerfect: g.perfect }); } }
     },
     pointer() { /* the lanes take the touches */ },
-    quit() { st.finish(g.score, { concertPerfect: g.perfect }); },
+    quit() { st.finish(MG.concertFinal(g), { concertPerfect: g.perfect }); },
     dispose() { layer.remove(); st.dispose(); },
   };
 }
@@ -419,10 +419,10 @@ function concert(c) {
 /* Treasure hunt                                                                                                                   */
 const HEAT_COLOR = { cold: 0x7fb8ff, warm: 0xffd166, hot: 0xff6b6b, found: 0x7fe08a };
 function scent(c) {
-  const st = base(c, 'scent', { fov: 50 }), a = st.a, night = isNight(c.hour);
+  const st = base(c, 'scent', { fov: 66 }), a = st.a, night = isNight(c.hour);
   makeGround(st, { zMin: -14, zMax: 8, width: 30, night });
-  scatter(st, c, { zMin: -12, zMax: 4, xMin: 4.4, xMax: 8, density: 0.9, seed: 29 });
-  scatter(st, c, { zMin: -9, zMax: 0, xMin: 3.3, xMax: 4.2, density: 0.5, seed: 41, ids: st.style.fall === 'snow' ? ['bush'] : ['flower', 'bush'] });
+  scatter(st, c, { zMin: -12, zMax: 4, xMin: 3.7, xMax: 8, density: 0.9, seed: 29 });
+  scatter(st, c, { zMin: -9, zMax: 0, xMin: 3.2, xMax: 3.8, density: 0.5, seed: 41, ids: st.style.fall === 'snow' ? ['bush'] : ['flower', 'bush'] });
   clouds(st, c, -10);
   const g = MG.scentNew(seedCounter += 17), SC = MG.SCENT;
   const marks = [], chest = c.makeProp('chest'); chest.visible = false; chest.scale.setScalar(1.5); st.stage.add(chest);
@@ -431,7 +431,7 @@ function scent(c) {
   const edge = new THREE.Mesh(new THREE.RingGeometry(1, 1.04, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 })); st.stage.add(edge);
   a.x = 0; a.z = 0; a.heading = Math.PI; a.model.play('sitidle'); a.clip = 'sitidle';
   const S = { phase: 'ready', tx: 0, tz: 0, t: 0, pending: null, wait: 0 };
-  const cam = new V3(0, 4.4, 5.2), look = new V3(0, 0, -3.1); st.camera.position.copy(cam); st.camera.lookAt(look);
+  const cam = new V3(0, 4.8, 5.4), look = new V3(0, 0, -3.1); st.camera.position.copy(cam); st.camera.lookAt(look);
   let finishT = 0; st.say(c.t('game.go'), 1.0);
   const clearRound = () => { for (const m of marks) st.stage.remove(m); marks.length = 0; chest.visible = false; mound.visible = false; };
   const mark = (x, z, heat) => { const p = c.makeProp('paw_print'); p.traverse((o) => { if (o.material) o.material.color.setHex(HEAT_COLOR[heat]); }); p.position.set(x, 0.006, z); p.scale.setScalar(1.6); p.rotation.y = Math.random() * 6; st.stage.add(p); marks.push(p); return p; };
@@ -464,7 +464,7 @@ function scent(c) {
       if (S.phase === 'reveal' && S.t > 2.0) { MG.scentNext(g); clearRound(); S.phase = 'ready'; a.x = 0; a.z = 0; if (!g.done) st.say(c.t('game.round', { n: g.round, m: g.rounds }), 1.0); }
       if (chest.visible) { chest.rotation.y = Math.sin(st.t * 2) * 0.2; }
       drive(st, dt, a.x, a.z, heading, clip, clip === 'run' ? 1.0 : 1);
-      st.setScore(g.score); st.setTitle(`${c.t('game.scent')} · ${g.round}/${g.rounds} ${'🐾'.repeat(Math.max(0, g.sniffsLeft))}`);
+      st.setScore(g.score); st.setTitle(`${c.t('game.scent')} · ${g.round}/${g.rounds} · 🐾×${Math.max(0, g.sniffsLeft)}`);
       if (g.done) { finishT += dt; if (finishT > 0.8) st.finish(g.score, { treasures: g.found }); }
     },
     pointer(type, e) {

@@ -75,7 +75,29 @@ export const EVENTS = [
   { id: 'concert', icon: '🎵', day: 5, games: ['concert'], mult: 1.5 },
   { id: 'party', icon: '🎉', day: 6, games: ['walk', 'frisbee'], mult: 1.5 },
 ];
-export const eventOf = (date) => EVENTS[new Date(date).getDay()];
+/** Western Easter Sunday (anonymous Gregorian algorithm) as a local Date. */
+export function easterOf(year) {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1; return new Date(year, month - 1, day);
+}
+/* holidays replace the weekday event while they last: id, icon, a window of days, and what they give */
+export const HOLIDAYS = [
+  { id: 'halloween', icon: '🎃', games: ['scent', 'hide'], mult: 1.5, from: (y) => new Date(y, 9, 24), to: (y) => new Date(y, 10, 1) },
+  { id: 'xmas', icon: '🎄', games: ['walk', 'frisbee', 'laser', 'agility', 'hide', 'pond', 'concert', 'scent'], mult: 1.25, discount: 0.15, from: (y) => new Date(y, 11, 20), to: (y) => new Date(y + 1, 0, 6), prev: true },
+  { id: 'easter', icon: '🐰', games: ['scent', 'hide', 'pond'], mult: 1.5, from: (y) => { const e = easterOf(y); return new Date(y, e.getMonth(), e.getDate() - 6); }, to: (y) => { const e = easterOf(y); return new Date(y, e.getMonth(), e.getDate() + 1); } },
+];
+const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+export function holidayOf(date) {
+  const d = new Date(date), t0 = dayStart(d), y = d.getFullYear();
+  for (const h of HOLIDAYS) for (const yy of h.prev ? [y, y - 1] : [y]) if (t0 >= dayStart(h.from(yy)) && t0 <= dayStart(h.to(yy))) return h;
+  return null;
+}
+export const eventOf = (date) => holidayOf(date) || EVENTS[new Date(date).getDay()];
+/** name key for a season or a holiday (the shop labels some items with either) */
+export const seasonKey = (s) => (HOLIDAYS.some((h) => h.id === s) ? 'event.' : 'season.') + s;
+export const seasonIcon = (s) => (SEASON_STYLE[s] ? SEASON_STYLE[s].garland : (HOLIDAYS.find((h) => h.id === s) || {}).icon || '');
+export const inSeasonNow = (item, date) => !item.season || seasonOf(date) === item.season || (holidayOf(date) || {}).id === item.season;
 export function eventMult(date, gameId) { const e = eventOf(date); return e.games && e.games.includes(gameId) ? e.mult : 1; }
 export const shopDiscount = (date) => eventOf(date).discount || 0;
 export const bathMult = (date) => eventOf(date).bath || 1;

@@ -1,5 +1,5 @@
 /* Pocket Tails: the game. Wires the pure simulation (sim.js) to the 3D scene, the touch controls and the interface. */
-import { THREE, createRenderer, QUALITY, Particles, PT, damp, toon } from './gfx.js';
+import { THREE, createRenderer, QUALITY, Particles, PT, damp, toon, disposePet } from './gfx.js';
 import * as SIM from './sim.js';
 import { BREEDS, SWATCHES, FOODS, TOYS, WEAR, DECOR, SLOTS, TRICKS, tricksFor, catalog, GAMES, MAX_PETS, breedById } from './data.js';
 import * as LIFE from './life.js';
@@ -29,6 +29,7 @@ function boot3d() {
   const q = G.state.settings.quality === 'auto' ? 'high' : G.state.settings.quality; G.quality = q;
   renderer = createRenderer(canvas, q);
   if (!renderer) { $('#fatal').classList.remove('hidden'); return false; }
+  G.renderer = renderer;                                                       // debug handle (leak checks in test/e2e-soak.mjs)
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G.contextLost = true; });
   canvas.addEventListener('webglcontextrestored', () => { G.contextLost = false; resize(); });
   scene = new THREE.Scene();
@@ -101,7 +102,7 @@ function spawnActor(p, at = null) {
   $('#bubbles').append(a.nameTag, a.thought);
   G.actors.push(a); return a;
 }
-function removeActor(a) { if (a === G.active) G.active = null; scene.remove(a.group); a.nameTag.remove(); a.thought.remove(); G.actors = G.actors.filter((x) => x !== a); }
+function removeActor(a) { if (a === G.active) G.active = null; scene.remove(a.group); disposePet(a.group); a.nameTag.remove(); a.thought.remove(); G.actors = G.actors.filter((x) => x !== a); }
 function applyWear(a) { a.model.setWear('collar', makeWear(a.pet.wear.collar)); a.model.setWear('hat', makeWear(a.pet.wear.hat)); a.model.setWear('face', makeWear(a.pet.wear.face)); }
 function syncActors() {
   for (const p of G.state.pets) if (!G.actors.find((a) => a.pet === p)) spawnActor(p);
@@ -125,7 +126,7 @@ function renderTray() {
   }
   const side = $('#side'); side.replaceChildren(
     h('button', { 'aria-label': t('tool.home'), onclick: openDecor, text: '🏠' }), h('button', { 'aria-label': t('tool.wear'), onclick: openWear, text: '👗' }),
-    h('button', { 'aria-label': t('train.title'), onclick: openTricks, text: '📖' }), h('button', { 'aria-label': t('hub.title'), onclick: () => { AUDIO.unlock(); hub.openHub(); }, text: '✨' }),
+    h('button', { 'aria-label': t('train.title'), onclick: openTricks, text: '📖' }), h('button', { 'aria-label': t('hub.title'), class: G.state.seen.hubOpened ? '' : 'pulse', onclick: () => { AUDIO.unlock(); hub.openHub(); }, text: '✨' }),
     G.state.pets.length < MAX_PETS ? h('button', { 'aria-label': t('pets.add'), onclick: () => showShelter(false), text: '➕' }) : null);
 }
 function renderPets() {
@@ -393,8 +394,8 @@ function openShop() {
     return h('div', {}, disc ? h('p', { class: 'tiny', text: t('shop.market') }) : null, h('div', { class: 'grid' }, ...items.map((c) => {
       const owned = c.kind !== 'food' && c.kind !== 'treat' && SIM.ownedHas(G.state, c.kind, c.id), off = !SIM.inSeason(c, +date);
       const key = c.kind === 'treat' ? 'food.treat' : c.kind === 'food' ? 'food.' + c.id : 'item.' + c.id;
-      return h('button', { class: 'item' + (owned || off ? ' dim' : ''), onclick: () => { const r = SIM.buy(G.state, c.id, +nowDate()); if (r.ok) { AUDIO.sfx.coin(); haptic.tap(); toast(t('toast.bought')); changed(); redrawSheet(); } else { AUDIO.sfx.oops(); toast(r.reason === 'owned' ? t('toast.owned') : r.reason === 'season' ? t('shop.season', { s: t('season.' + c.season) }) : t('toast.nope')); } } },
-        h('b', { text: c.icon }), t(key), c.pack ? h('small', { text: t('shop.pack', { n: c.pack }) }) : null, c.season ? h('small', { text: LIFE.SEASON_STYLE[c.season].garland + ' ' + t('season.' + c.season) }) : null, owned ? h('small', { text: t('shop.owned') }) : h('span', { class: 'price', text: `🪙 ${SIM.priceOf(c, +date)}` + (disc && !off ? ' ⬇' : '') }));
+      return h('button', { class: 'item' + (owned || off ? ' dim' : ''), onclick: () => { const r = SIM.buy(G.state, c.id, +nowDate()); if (r.ok) { AUDIO.sfx.coin(); haptic.tap(); toast(t('toast.bought')); changed(); redrawSheet(); } else { AUDIO.sfx.oops(); toast(r.reason === 'owned' ? t('toast.owned') : r.reason === 'season' ? t('shop.season', { s: t(LIFE.seasonKey(c.season)) }) : t('toast.nope')); } } },
+        h('b', { text: c.icon }), t(key), c.pack ? h('small', { text: t('shop.pack', { n: c.pack }) }) : null, c.season ? h('small', { text: LIFE.seasonIcon(c.season) + ' ' + t(LIFE.seasonKey(c.season)) }) : null, owned ? h('small', { text: t('shop.owned') }) : h('span', { class: 'price', text: `🪙 ${SIM.priceOf(c, +date)}` + (disc && !off ? ' ⬇' : '') }));
     })));
   } });
 }
@@ -420,6 +421,8 @@ function openSettings() {
   const S = G.state.settings, sw = (key, label, onchange) => h('div', { class: 'switch' }, label, h('button', { 'aria-pressed': String(!!S[key]), text: S[key] ? 'ON' : 'OFF', onclick: () => { S[key] = !S[key]; onchange && onchange(); changed(); redrawSheet(); } }));
   openSheet({ title: t('set.title'), render: () => h('div', {},
     sw('sound', t('set.sound'), () => AUDIO.setEnabled(S.sound, S.music)), sw('music', t('set.music'), () => AUDIO.setEnabled(S.sound, S.music)), sw('reduceMotion', t('set.motion'), () => document.body.classList.toggle('reduce', S.reduceMotion)), sw('hints', t('set.hints')), sw('haptics', t('set.haptics'), () => { setHaptics(S.haptics); haptic.tap(); }),
+    sw('relaxed', t('set.relaxed')), sw('bigText', t('set.bigtext'), () => document.body.classList.toggle('bigtext', S.bigText)),
+    h('div', { class: 'switch' }, t('set.latency'), h('button', { text: ((S.latency || 0) > 0 ? '+' : '') + (S.latency || 0) + ' ms', onclick: (e) => { const o = [-100, -50, 0, 50, 100, 150]; S.latency = o[(o.indexOf(S.latency || 0) + 1) % o.length]; e.target.textContent = (S.latency > 0 ? '+' : '') + S.latency + ' ms'; changed(); } })),
     h('div', { class: 'switch' }, t('set.lang'), h('button', { text: getLang().toUpperCase(), onclick: () => { setLang(getLang() === 'en' ? 'it' : 'en'); applyI18n(); renderHud(); redrawSheet(); } })),
     h('div', { class: 'switch' }, t('set.quality'), h('button', { text: t('set.q.' + S.quality), onclick: () => { const o = ['auto', 'low', 'medium', 'high']; S.quality = o[(o.indexOf(S.quality) + 1) % 4]; G.quality = S.quality === 'auto' ? 'high' : S.quality; resize(); changed(); redrawSheet(); } })),
     h('p', { class: 'tiny', text: t('set.storage') }), h('p', { class: 'tiny', text: t('set.about') }),
@@ -474,7 +477,7 @@ function startMini(id) {
   if (p.energy < 10) { toast(t('game.tired', { name: p.name })); return; }
   closeSheet(); endTrain(); $('#hud').classList.add('hidden'); $('#game-hud').classList.remove('hidden'); G.mode = 'game';
   AUDIO.setMusicMood('play');
-  G.game = startGame(id, { G, THREE, scene, camera, camTarget, placeCamera, room, particles, PT, AUDIO, SIM, t, toast, h, openModal, closeModal, btn, actor: a, makeProp, FLOOR, headPoint, emitAt, weather: G.weather, hour: G.hour, season: G.season, date: nowDate(), haptic, LIFE, finish: finishMini, canvas, V3 });
+  G.game = startGame(id, { G, THREE, scene, camera, camTarget, placeCamera, room, particles, PT, AUDIO, SIM, t, toast, h, openModal, closeModal, btn, actor: a, makeProp, FLOOR, headPoint, emitAt, weather: G.weather, hour: G.hour, season: G.season, date: nowDate(), haptic, LIFE, settings: G.state.settings, plays: G.state.stats.playedGames || {}, finish: finishMini, canvas, V3 });
 }
 function finishMini(res) {
   const g = G.game; G.game = null;
@@ -643,7 +646,7 @@ function updateSky() {
   if (q.has('weather')) G.weather = { kind: q.get('weather'), wind: 0.5, season: 'spring' };
   G.season = q.get('season') || LIFE.seasonOf(nowDate()); G.weather.season = G.season;
   const sn = G.state.seen; sn.weather = sn.weather || {}; sn.weather[G.weather.kind] = 1; if (isNight(G.hour)) sn.night = 1;
-  room.setSeason(G.season); room.setEgg(G.state.egg);
+  G.holiday = (LIFE.holidayOf(nowDate()) || {}).id || null; room.setSeason(G.season, G.holiday); room.setEgg(G.state.egg);
   const s = room.setSky(G.hour, G.weather, d);
   hemi.color.set(s.night ? '#9fb0ff' : '#ffffff'); hemi.groundColor.set(s.night ? '#5a4d7a' : '#ffd9c7'); hemi.intensity = s.amb * 1.15;
   sun.color.set(s.sun); sun.intensity = s.sunI * (G.weather.kind === 'clear' ? 1 : 0.7);
@@ -666,7 +669,7 @@ G.screenOf = (a, h = 0.3) => { const v = new V3(a.x, h * (a.model.size || 1), a.
 async function main() {
   setupUi(); applyI18n();
   const { state, fresh } = await loadState(); G.state = state; G.fresh = fresh;
-  document.body.classList.toggle('reduce', !!state.settings.reduceMotion);
+  document.body.classList.toggle('reduce', !!state.settings.reduceMotion); document.body.classList.toggle('bigtext', !!state.settings.bigText);
   if (!boot3d()) { $('#splash').classList.add('gone'); return; }
   try { await loadAssets(); } catch (e) { console.warn('assets', e); }
   syncActors(); updateSky();
