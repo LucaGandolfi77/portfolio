@@ -65,6 +65,10 @@ export const SKILLS = {
   marchingdrums:{ el: 'hustle', kind: 'dmg', target: 'all', power: 66, cost: null, acc: 95, crit: 4 },
   replay:       { el: 'heal', kind: 'heal', target: 'self', power: 70, cost: null },
   finalwhistle: { el: 'hustle', kind: 'dmg', target: 'one', power: 150, cost: null, acc: 100, crit: 0 },
+  toll:         { el: 'static', kind: 'dmg', target: 'all', power: 80, cost: null, acc: 100, crit: 4 },
+  chime:        { el: 'gust', kind: 'dmg', target: 'all', power: 64, cost: null, acc: 100, crit: 4 },
+  lastcall:     { el: 'ink', kind: 'ail', target: 'all', ail: 'scared', cost: null, acc: 75 },
+  curfew:       { el: 'hustle', kind: 'dmg', target: 'one', power: 150, cost: null, acc: 100, crit: 0 },
   // enemy-only basics
   nibble:   { el: 'hustle', kind: 'dmg', target: 'one', power: 36, cost: null, acc: 95, crit: 6 },
   chant:    { el: 'ink', kind: 'dmg', target: 'one', power: 48, cost: null, acc: 95, crit: 4, ail: ['scared', 12] },

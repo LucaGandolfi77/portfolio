@@ -1,5 +1,5 @@
 /* The four Afterhours places (plus the endless back hallway). Pure data: the generator (dungeon.js) turns a seed into floors. */
-export const DUNGEON_ORDER = ['gym', 'cafe', 'aud', 'field'];
+export const DUNGEON_ORDER = ['gym', 'cafe', 'aud', 'field', 'tower'];
 export const DUNGEONS = {
   gym: {
     openFlag: 'afterhours', deadline: '2026-10-03', bossFlag: 'gym_boss', floors: 3, lvl: 2, who: 'coach',
@@ -24,6 +24,12 @@ export const DUNGEONS = {
     palette: { floor: '#3d7a45', wall: '#1d2c4d', accent: '#ffffff', fog: '#08101f', light: '#e9f4ff' },
     enemies: ['cleat_crawler', 'mascot_mimic', 'drum_major', 'yard_marker'], elite: 'scoreboard_spectre', boss: 'bigman',
     props: ['goalpost', 'bench', 'light', 'bleachers'], names: ['The Parking Lot', 'The Tunnel', 'The Fifty-Yard Line'],
+  },
+  tower: {   // spring semester: the clock tower nobody has climbed since 1989
+    openFlag: 'tower_deadline', deadline: '2027-06-03', bossFlag: 'tower_boss', floors: 4, lvl: 27, who: 'bell',
+    palette: { floor: '#8a7f6a', wall: '#2b3558', accent: '#f7b500', fog: '#070b18', light: '#ffe9b0' },
+    enemies: ['sticky_note', 'pendulum', 'stone_bobcat', 'bullhorn'], elite: 'prefect_clock', boss: 'last_bell',
+    props: ['gear', 'bellcrate', 'pendulum', 'stairs'], names: ['The Belfry Stairs', 'The Gear Room', 'The Clock Face', 'The Bell'],
   },
   hall: {   // the endless back hallway: unlocked after the Gym, any floor count, scaled by depth
     openFlag: 'gym_done', deadline: null, bossFlag: null, floors: 99, lvl: 4, who: null,

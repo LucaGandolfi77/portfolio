@@ -150,11 +150,69 @@ export const BEATS = [
     L('abe', 'And you still have the clarinet. It is in the third drawer of your desk. I put it there myself.'),
     L('', 'The stadium lights flicker. All together, the Afterhours exhales. The doors close. Sunrise leaks in at the edges of the world.'),
   ] },
-  { id: 'last_day', date: '2026-12-18', slot: 'evening', title: 'Winter Break', fx: [{ flag: 'campaign_done' }], scene: [
+  { id: 'last_day', date: '2026-12-18', slot: 'evening', when: (s) => s.flags.field_done, title: 'Winter Break', fx: [{ flag: 'fall_done' }, { stat: { kindness: 1, cool: 1 } }, { money: 40 }, { skip: '2027-01-04' }], scene: [
     L('', 'Friday, December 18th. The last bell of the year. Then, for the first time all year, no second school wakes up behind the first one.'),
     L('scrap', 'The Afterhours is quiet. I think... I think I am retired. Again.'),
     L('', 'Snow is falling on the Lone Pine parking lot. Everybody you care about is somewhere in it.'),
+    L('mom', 'Text from Mom: "Two weeks off! Cocoa! Pajamas! Do NOT study!!"', 'happy'),
+    L('', 'Winter break goes by in a blur of cocoa, leftover pie and long walks in the snow. You sleep late. You text everybody.'),
+    L('scrap', 'Hey. Kid. Last night of break. ...Did you hear that? ...No. Never mind. Wind.'),
+    L('', 'Somewhere across town, very faintly, a bell rings thirteen times.'),
   ] },
+
+  /* ---------------- spring semester ---------------- */
+  { id: 'spring_open', date: '2027-01-04', slot: 'start', title: 'Second Semester', fx: [{ flag: 'bell_heard' }], scene: [
+    L('', 'Monday, January 4th. Second semester. The parking lot is a glacier and your locker still sticks.'),
+    L('ortega', 'Welcome back, everyone. Spring semester means auditions, midterms and spring fever. I will handle the first two. The third one is on you.', 'happy'),
+    L('', 'At 3:33 in the afternoon, the big clock over the main entrance ticks once. Nobody else even looks up.'),
+    L('scrap', 'You heard that, right? That is not an Afterhours bell. That is older. Much older.'),
+    L('me', 'That clock is broken. It has said 3:33 since I got here.'),
+    L('scrap', 'Since 1989, to be exact. Do not ask me how I know that. I do not know how I know that.'),
+  ] },
+  { id: 'tower_open', date: '2027-02-08', slot: 'start', when: (s) => s.flags.field_done, title: 'The Bell', fx: [{ flag: 'tower_deadline' }, { unlock: 'tower' }], scene: [
+    L('', 'Monday, February 8th. For five weeks the bell has grown louder. This morning the big clock over the main entrance finally moved: one minute forward.'),
+    L('abe', 'Walter told me about it once, years ago, on the worst night of his life. The old clock tower. Nobody has climbed it since the Big Game of 1989.', 'worried'),
+    L('abe', 'There was a boy that night. He wore the bobcat suit. He climbed up to ring the bell for the win, and the old rail gave way.'),
+    L('me', 'Scrap... is that...'),
+    L('scrap', 'I do not remember. That is the problem. I remember the foam. I remember the noise. I do not remember my name.'),
+    L('scrap', 'But the Tower has been waiting for me. This is not a deadline, kid. It is a door. The last one.'),
+    L('scrap', 'Climb it before the bell stops ringing, or it will ring this whole school into graduation without one single goodbye. Deadline: Thursday, June 3rd. The day before the ceremony.'),
+  ] },
+  { id: 'valentines', date: '2027-02-14', slot: 'afternoon', title: 'Candy-Grams', fx: [{ flag: 'valentines' }], scene: [
+    L('', 'Sunday, February 14th. Bea is running the student-council candy-gram booth at Maple Mall, and she has recruited every volunteer in Harlow Falls.'),
+    L('bea', 'Pink carnations, one dollar! Red carnations, two! Anonymous notes are FREE! Who do you want to surprise?', 'happy'),
+    { val: true },
+  ] },
+  { id: 'tower_mid', when: (s) => s.flags.tower_f2, date: '2027-02-08', slot: 'any', title: 'A Name', fx: [{ flag: 'scotty' }, { stat: { kindness: 1 } }], scene: [
+    L('', 'You catch Scrap staring at the clock over the entrance. He has not made a single joke in an hour.'),
+    L('scrap', 'Scotty. Scott Pruitt. Junior. Third trumpet in the band, and the mascot on game nights because nobody else would wear the head.'),
+    L('scrap', 'I remember the rail. I remember somebody grabbing my hand. I remember them letting go. And then I remember a lot of quiet.'),
+    L('me', 'Principal Dunbar let go.'),
+    L('scrap', 'Walter was seventeen. I never blamed him. I just never got to say it.'),
+    L('scrap', 'That is what I am, kid. I am a thing somebody did not say. Let us climb up there and say it.'),
+  ] },
+  { id: 'spring_break', date: '2027-03-22', slot: 'start', title: 'Spring Break', fx: [{ stat: { charm: 1, cool: 1 } }, { flag: 'spring_break' }], scene: [
+    L('', 'Monday, March 22nd. No bells, no homework, no Afterhours alarm. Bea has already texted everybody a countdown.'),
+    L('bea', 'Lake Erie, three days, one minivan, zero responsibilities! Who is riding shotgun?', 'happy'),
+    { trip: true },
+    L('', 'You skip rocks, burn marshmallows and lose a very serious argument about the best pizza topping.'),
+  ] },
+  { id: 'prom', date: '2027-05-07', slot: 'evening', title: 'Prom', fx: [{ flag: 'prom' }], scene: [
+    L('', 'Friday, May 7th. The gym is a ballroom tonight: string lights, a rented fog machine and a chocolate fountain that is absolutely not working.'),
+    L('bea', 'Prom! The one! The only! If anybody cries, they cry on my sleeve!', 'happy'),
+    { dance: true },
+    L('', 'At midnight the DJ plays the one song nobody can resist. The whole gym sings it badly, together.'),
+  ] },
+  { id: 'tower_clear', when: (s) => s.flags.tower_boss, date: '2027-02-08', slot: 'any', title: 'Curtain Call: The Bell', fx: [{ stat: { guts: 2, kindness: 2, charm: 1 } }, { money: 150 }, { flag: 'tower_done' }], scene: [
+    L('bell', 'Stay. Please. If you leave, I stop. If I stop, nobody remembers.', 'sad'),
+    L('scrap', 'Scotty remembers. I remember. And look who is here: everybody. Everybody remembers.'),
+    L('', 'High above, the old clock face finally moves. 3:33 becomes 3:34.'),
+    L('scrap', 'Walter. If you can hear this. It was not your hand. It was the rail. I was never angry.'),
+    L('', 'Somewhere across the school, a clarinet plays three soft notes. A trumpet answers.'),
+    L('scrap', 'That is it. That is all I wanted to say.'),
+    L('', 'The bell rings once, warm and low. It sounds like goodbye, and like a promise to come back.'),
+  ] },
+  { id: 'graduation', date: '2027-06-04', slot: 'after', when: (s) => s.flags.tower_done, title: 'Graduation', fx: [{ finish: true }], scene: (s) => graduationScene(s) },
 ];
 
 function LINK_RAVEN_INTRO() {
@@ -165,4 +223,37 @@ function LINK_RAVEN_INTRO() {
     L('raven', 'I see lots of things. I have been writing about the Afterhours for a year. Nobody has believed me. Not even me.'),
     L('raven', 'Come back when you want to hear the rest.'),
   ];
+}
+
+/* Epilogue lines for the friends you grew close to (rank 4 or more). The ending that plays depends on how many there are. */
+export const EPILOGUE = {
+  tank: 'Tank hugs you hard enough to lift you off the ground. "Next fall, new teammate. Do not pretend you will not come."',
+  priya: 'Priya hands you a bound folder. "Notes on winning any argument. Chapter one: bring snacks."',
+  raven: 'Raven slips you a zine. The cover is the two of you in the Afterhours. The title: "Signed."',
+  amara: 'Amara drums softly on the railing. "Jërejëf. We will meet again. That is a promise from a griot."',
+  bea: 'Bea cries, laughs and cries again, in that order, then throws confetti at you. "BEST. YEAR. EVER."',
+  abe: 'Mr. Abernathy tips his cap. "The boiler room stays open. Come back and tell me about the next place."',
+  ortega: 'Ms. Ortega says, "I always knew where you were sitting. Not by the window."',
+};
+export const ENDING_TRUE = [
+  L('scrap', 'Hey. HEY. Turn around.'),
+  L('', 'Scrap is sitting on the stage, bobcat head under one arm like always, but he looks solid. Warm. He is holding a pen.'),
+  L('scrap', 'I thought I would fade out. Turns out a mascot only fades if nobody is cheering.'),
+  L('', 'Every friend you made has signed the yearbook. The last page says: "Signed by everyone. Class of 2027."'),
+  L('scrap', 'See you in the fall, kid. Bring the retainer. I will bring the foam.'),
+];
+export const ENDING_GRAD = [
+  L('scrap', 'Hey. Last one. Do not look. ...Okay, you looked.'),
+  L('scrap', 'Thanks, kid. I was a thing nobody said, and now somebody has said it. That is a good way to retire.'),
+  L('', 'The bobcat head winks once. Then there is only a left glove and a retainer on the stage. You keep the retainer, for luck.'),
+];
+export function graduationScene(s) {
+  const lines = [
+    L('', 'Friday, June 4th. Graduation day. The bleachers are full and the sun is out. Nobody tells the clock over the entrance that it says 3:34 now.'),
+    L('ortega', 'Seniors, you made it. Everyone else: you are one year closer. Do not look so nervous, there is cake.', 'happy'),
+  ];
+  const bonds = ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'].filter((id) => (s.links[id]?.rank || 0) >= 4);
+  for (const id of bonds) lines.push(L('', EPILOGUE[id]));
+  const trueEnd = s.flags.tower_boss && bonds.length >= 4;
+  return lines.concat(trueEnd ? ENDING_TRUE : ENDING_GRAD);
 }

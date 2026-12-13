@@ -77,7 +77,7 @@ export function dialog(lines, { s, title = '', bg = null, onEvent = null } = {})
       if (i >= lines.length) return finish();
       const ln = lines[i++];
       if (ln.c) return choose(ln.c);
-      if (ln.dance || ln.feast) { Promise.resolve(onEvent ? onEvent(ln) : null).then(step); return; }
+      if (ln.dance || ln.feast || ln.val || ln.trip) { Promise.resolve(onEvent ? onEvent(ln) : null).then(step); return; }
       showLine(ln);
     };
     function showLine([who, text, mood]) {

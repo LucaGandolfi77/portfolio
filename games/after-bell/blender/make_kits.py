@@ -31,6 +31,8 @@ def floor_wall(c, kind):
         box('Runner', (1.0, CELL, 0.012), '#8c2f4a', (0, 0, 0.006), p); [box('Gold', (0.06, CELL, 0.014), '#f2c230', (s * 0.55, 0, 0.007), p) for s in (-1, 1)]
     elif kind == 'field':
         box('Stripe', (CELL, 1.5, 0.01), '#4a8c52', (0, -0.75, 0.005), p); box('Chalk', (CELL, 0.1, 0.012), '#ffffff', (0, 1.4, 0.006), p)
+    elif kind == 'tower':
+        box('Tile', (1.45, 1.45, 0.01), '#9a8f78', (-0.75, -0.75, 0.005), p); box('Tile', (1.45, 1.45, 0.01), '#9a8f78', (0.75, 0.75, 0.005), p); ring('Inlay', 1.0, 0.03, '#f7b500', (0, 0, 0.01), p, major=24, minor=3)
     else:
         box('Seam', (CELL, 0.04, 0.01), '#7a8094', (0, 0, 0.005), p); box('Seam', (0.04, CELL, 0.01), '#7a8094', (0, 0, 0.005), p)
     p = piece('wall'); box('Wall', (CELL, 0.5, 3.0), c['wall'], (0, 0, 1.5), p, bevel=0.03); box('Base', (CELL, 0.56, 0.35), c['accent'], (0, 0, 0.18), p); box('Trim', (CELL, 0.58, 0.14), c['accent'], (0, 0, 2.9), p)
@@ -38,6 +40,7 @@ def floor_wall(c, kind):
     if kind == 'cafe': [box('Tile', (0.34, 0.02, 0.34), '#f4f1e6', (-1.2 + i * 0.4, -0.26, 1.2 + (j * 0.4)), p) for i in range(7) for j in range(4)]
     if kind == 'aud': [box('Panel', (1.1, 0.06, 2.0), '#6b2338', (x, -0.28, 1.6), p, bevel=0.04) for x in (-0.8, 0.8)]
     if kind == 'field': [box('Seat', (0.5, 0.2, 0.3), '#e8e4d8', (-1.1 + i * 0.55, -0.35, 1.0 + j * 0.45), p) for i in range(5) for j in range(3)]
+    if kind == 'tower': [box('Brick', (0.5, 0.06, 0.2), '#3a4670', (-1.1 + (i % 3) * 1.1 + (j % 2) * 0.3, -0.27, 0.6 + j * 0.28), p, bevel=0.02) for i in range(3) for j in range(7)]; box('Window', (0.5, 0.06, 1.3), '#ffe9b0', (0, -0.29, 1.7), p, emit='#ffe9b0')
     if kind == 'hall': [box('Locker', (0.36, 0.08, 2.0), '#6a7aa0', (-1.2 + i * 0.4, -0.3, 1.3), p, bevel=0.02) for i in range(7)]
 
 def covers(kind, c):
@@ -69,6 +72,13 @@ def covers(kind, c):
         p = piece('deco_a'); cyl('Post', 0.07, 2.6, '#f2c230', (0, 0, 1.3), p, seg=8); box('Bar', (2.2, 0.07, 0.07), '#f2c230', (0, 0, 2.6), p); [cyl('Up', 0.05, 1.5, '#f2c230', (s * 1.1, 0, 3.35), p, seg=6) for s in (-1, 1)]
         p = piece('deco_b'); cyl('Pole', 0.12, 3.4, '#8a9099', (0, 0, 1.7), p, seg=8); box('Rack', (1.6, 0.3, 0.8), '#22252f', (0, 0, 3.2), p, bevel=0.04); [cyl('Lamp', 0.1, 0.08, '#e9f4ff', (x, -0.17, 3.2 + z), p, rot=(90, 0, 0), emit='#e9f4ff', seg=8) for x in (-0.5, 0, 0.5) for z in (-0.2, 0.2)]
         p = piece('deco_c'); cyl('Pole', 0.04, 2.2, '#f4f1e6', (0, 0, 1.1), p, seg=5); box('Flag', (0.7, 0.03, 0.45), '#f08a24', (0.35, 0, 2.0), p)
+    elif kind == 'tower':
+        p = piece('cover_a'); [cyl('Gear', 0.7 - i * 0.12, 0.18, '#a8821a', (0, 0, 0.12 + i * 0.22), p, seg=14) for i in range(4)]; [box('Tooth', (0.14, 0.14, 0.14), '#a8821a', (math.cos(a) * 0.78, math.sin(a) * 0.78, 0.12), p) for a in [k * math.pi / 4 for k in range(8)]]
+        p = piece('cover_b'); box('Crate', (1.2, 0.9, 1.0), '#6a4a2a', (0, 0, 0.5), p, bevel=0.04); [box('Band', (1.22, 0.1, 1.02), '#c9a13a', (0, 0, z), p) for z in (0.2, 0.8)]; sph('Bell', 0.22, '#c9a13a', (0, -0.48, 0.55), p, scale=(1, 0.3, 1), seg=(7, 5))
+        p = piece('cover_c'); box('Case', (0.9, 0.5, 1.8), '#6a4a2a', (0, 0, 0.9), p, bevel=0.05); box('Glass', (0.6, 0.05, 1.2), '#cfe7ff', (0, -0.27, 1.0), p, emit='#9fb8d8'); cyl('Bob', 0.18, 0.08, '#f2c230', (0, -0.3, 0.4), p, rot=(90, 0, 0), seg=12)
+        p = piece('deco_a'); cyl('Bell', 0.3, 0.6, '#c9a13a', (0, 0, 2.3), p, r2=0.14, seg=12); cyl('Chain', 0.02, 0.8, '#22252f', (0, 0, 2.9), p, seg=4); sph('Clapper', 0.07, '#6a4a2a', (0, 0, 1.95), p, seg=(5, 4))
+        p = piece('deco_b'); cyl('Gear', 0.55, 0.1, '#c8ccd6', (0, 0.3, 1.6), p, rot=(90, 0, 0), seg=14); [box('Tooth', (0.12, 0.1, 0.12), '#c8ccd6', (math.cos(a) * 0.6, 0.3, 1.6 + math.sin(a) * 0.6), p) for a in [k * math.pi / 5 for k in range(10)]]
+        p = piece('deco_c'); cyl('Stand', 0.04, 1.3, '#22252f', (0, 0, 0.65), p, seg=5); cyl('Cup', 0.14, 0.1, '#c9a13a', (0, 0, 1.35), p, r2=0.2, seg=8); sph('Flame', 0.08, '#ffcc66', (0, 0, 1.5), p, scale=(1, 1, 1.5), emit='#ffcc66', seg=(5, 4))
     else:
         p = piece('cover_a'); [box('Locker', (0.5, 0.5, 1.9), '#6a7aa0', (x, 0, 0.95), p, bevel=0.03) for x in (-0.55, 0, 0.55)]
         p = piece('cover_b'); box('Desk', (1.4, 0.8, 0.08), '#b9854a', (0, 0, 0.75), p, bevel=0.02); [box('Leg', (0.06, 0.7, 0.75), '#8a9099', (s * 0.6, 0, 0.38), p) for s in (-1, 1)]
@@ -80,6 +90,7 @@ THEMES = {
     'cafe':  {'floor': '#b9c8c0', 'wall': '#5fb59f', 'accent': '#e0553a'},
     'aud':   {'floor': '#5a1d30', 'wall': '#3a1423', 'accent': '#f2c230'},
     'field': {'floor': '#3d7a45', 'wall': '#1d2c4d', 'accent': '#f4f1e6'},
+    'tower': {'floor': '#8a7f6a', 'wall': '#2b3558', 'accent': '#f7b500'},
     'hall':  {'floor': '#9aa0b4', 'wall': '#4b5170', 'accent': '#9fe1ff'},
 }
 if __name__ == '__main__':

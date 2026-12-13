@@ -91,7 +91,7 @@ async function run() {
 async function playBeat(b) {
   const evs = [];
   await UI.screen(h('section', { class: 'screen', style: { background: '#14233f' } }), { instant: false });
-  const pts = await UI.dialog(b.scene, { s: S, title: b.title, onEvent: (ln) => specialEvent(ln) });
+  const pts = await UI.dialog(typeof b.scene === 'function' ? b.scene(S) : b.scene, { s: S, title: b.title, onEvent: (ln) => specialEvent(ln) });
   void pts;
   SIM.completeBeat(S, b, evs);
   showEvents(evs);
@@ -99,16 +99,19 @@ async function playBeat(b) {
   await UI.screen(h('section', { class: 'screen' }), { instant: true });
 }
 
+const EVENT_REPLY = {
+  dance: 'Best night of the semester. Thank you for asking.', feast: 'This is the nicest table I have ever sat at.',
+  val: 'Nobody has ever sent me a carnation. I am going to press it in a book.', trip: 'Best seat on the bus. And you saved it for me.',
+};
 async function specialEvent(ln) {
-  const ids = ln.dance ? ['bea', 'tank', 'priya', 'raven', 'amara'] : ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'];
+  const kind = ln.dance ? 'dance' : ln.val ? 'val' : ln.trip ? 'trip' : 'feast';
+  const ids = kind === 'dance' ? ['bea', 'tank', 'priya', 'raven', 'amara'] : ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'];
   const met = ids.filter((i) => S.links[i]);
-  const picks = met.map((i) => ({ label: CAST[i].name, run: () => i }));
   const choice = await new Promise((res) => {
-    const opts = [...met.map((i) => ({ label: CAST[i].name, detail: t('arcana.' + LINKS[i].arcana), run: () => res(i) })), { label: ln.dance ? t('dance.alone') : t('back'), run: () => res(null), alt: true }];
-    UI.sheet(ln.dance ? t('dance.pick') : t('feast.pick'), opts, () => res(null));
+    const opts = [...met.map((i) => ({ label: CAST[i].name, detail: t('arcana.' + LINKS[i].arcana), run: () => res(i) })), { label: kind === 'dance' ? t('dance.alone') : t('back'), run: () => res(null), alt: true }];
+    UI.sheet(t(kind + '.pick'), opts, () => res(null));
   });
-  void picks;
-  if (choice) { const out = []; S.links[choice].pts = Math.min(40, S.links[choice].pts + 4); out.push({ t: 'link', id: choice, n: 4 }); SIM.addStat(S, LINKS[choice].stat, 2, out); showEvents(out); await UI.dialog([[choice, ln.dance ? 'Best night of the semester. Thank you for asking.' : 'This is the nicest table I have ever sat at.', 'happy']], { s: S }); }
+  if (choice) { const out = []; S.links[choice].pts = Math.min(40, S.links[choice].pts + 4); out.push({ t: 'link', id: choice, n: 4 }); SIM.addStat(S, LINKS[choice].stat, 2, out); showEvents(out); await UI.dialog([[choice, EVENT_REPLY[kind], 'happy']], { s: S }); }
 }
 
 async function dayStart() {
@@ -203,7 +206,7 @@ async function shop(kind) {
     open();
   });
 }
-const BOSS_SAY = { gym: ['Coach Hollis', 'Two minutes left. Nobody leaves until the clock hits zero.'], cafe: ['Brock', 'This is MY table. Find another one.'], aud: ['Vivian', 'Places, everyone. You are late, darling.'], field: ['Principal Dunbar', 'The big game never ends. Run it back. From the top.'] };
+const BOSS_SAY = { gym: ['Coach Hollis', 'Two minutes left. Nobody leaves until the clock hits zero.'], cafe: ['Brock', 'This is MY table. Find another one.'], aud: ['Vivian', 'Places, everyone. You are late, darling.'], field: ['Principal Dunbar', 'The big game never ends. Run it back. From the top.'], tower: ['The Last Bell', 'You came all this way to say goodbye? Nobody has to say goodbye. Stay.'] };
 let VIEW = null;
 const view = () => VIEW || (VIEW = createView($('#gl')));
 const CHEST = [[], ['oranges', 'sportdrink', 'oranges', 'sticker'], ['sub', 'cocoa', 'bandaid', 'sportdrink', 'pie'], ['firstaid', 'mixtape', 'bracelet', 'sub', 'cocoa']];
@@ -268,7 +271,9 @@ async function partyStatus() {
 
 async function gameOver() {
   const end = S.over.reason === 'end', wipe = S.over.reason === 'wipe';
-  await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, end ? '★' : wipe ? '💥' : '🔔'), h('h2', null, end ? t('over.end') : wipe ? t('over.wipe') : t('over.deadline')), h('p', null, end ? t('campaign_end') : wipe ? t('over.wipe_t') : t('over.deadline_t'))),
+  const ending = end ? (S.over.ending || SIM.endingOf(S)) : null, bonds = end ? SIM.bondsOf(S).map((i) => CAST[i].short) : [];
+  await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, end ? (ending === 'true' ? '🎓' : '★') : wipe ? '💥' : '🔔'), h('h2', null, end ? t('ending.' + ending + '.t') : wipe ? t('over.wipe') : t('over.deadline')), h('p', null, end ? t('ending.' + ending + '.b') : wipe ? t('over.wipe_t') : S.over.dungeon === 'tower' ? t('over.tower_t') : t('over.deadline_t')),
+    end && bonds.length ? h('p', { class: 'muted' }, t('ending.bonds', { names: bonds.join(', ') })) : null),
     h('div', { class: 'stack' }, SAVE.read(0) && !end ? h('button', { class: 'btn', onclick: () => { S = SAVE.read(0); S.settings = settings; S.over = null; run(); } }, t('over.retry')) : null, h('button', { class: 'btn alt', onclick: () => { S = null; title(); } }, t('over.title_screen'))))));
   AUDIO.sfx(end ? 'levelup' : 'bad');
 }

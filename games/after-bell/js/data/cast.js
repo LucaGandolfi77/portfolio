@@ -13,6 +13,7 @@ export const CAST = {
   vivian: { name: 'Vivian Locke', color: '#8c2f4a' },
   dunbar: { name: 'Principal Dunbar', color: '#3a4560' },
   mom:    { name: 'Mom', color: '#c9a77a' },
+  bell:   { name: 'The Last Bell', short: 'Bell', color: '#f7b500' },
   tank:   { name: 'Marcus "Tank" Reyes', short: 'Tank', color: '#2f6fd6', ally: true },
   priya:  { name: 'Priya Raman', short: 'Priya', color: '#7b4bb8', ally: true },
   raven:  { name: 'Jo "Raven" Castellano', short: 'Raven', color: '#444a5c', ally: true },

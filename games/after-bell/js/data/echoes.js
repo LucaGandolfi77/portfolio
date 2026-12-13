@@ -44,11 +44,18 @@ add(
   S('whistle_wraith', 'teacher', 5, 60, 30, 8, 14, 7, 15, A('hustle', 'gust', '', 'ink'), [[1, 'chant'], [5, 'breeze'], [6, 'scare']], 'gloomy'),
   S('mascot_mimic', 'teacher', 14, 190, 60, 18, 18, 14, 14, A('glow', 'pep ink'), [[1, 'slam'], [14, 'blaze'], [16, 'scare']], 'gloomy'),
   S('scoreboard_spectre', 'teacher', 19, 480, 90, 24, 28, 22, 10, A('ink', 'static', '', 'glow'), [[1, 'blackout'], [1, 'slam'], [19, 'floodlights']], 'stubborn', { tier: 'elite' }),
+  // the Bell Tower (spring)
+  S('sticky_note', 'newcomer', 25, 210, 90, 18, 26, 17, 24, A('chill', 'glow', '', '', ''), [[1, 'blot'], [25, 'coldshoulder'], [27, 'bandaid'], [29, 'dizzy']], 'jittery'),
+  S('pendulum', 'custodian', 26, 300, 70, 28, 18, 20, 12, A('static', 'hustle gust'), [[1, 'slam'], [26, 'bodycheck'], [28, 'slowclap']], 'stubborn'),
+  S('stone_bobcat', 'varsity', 28, 380, 80, 32, 20, 28, 14, A('ink', 'hustle chill', 'pep'), [[1, 'slam'], [28, 'dogpile'], [30, 'rallycry']], 'proud'),
+  S('bullhorn', 'popular', 27, 260, 120, 22, 34, 18, 22, A('chill', 'ink gust'), [[1, 'whirlwind'], [27, 'psycheout'], [29, 'cheer'], [31, 'hustleup']], 'cocky'),
+  S('prefect_clock', 'teacher', 31, 680, 160, 34, 38, 28, 16, A('pep', 'static ink'), [[1, 'blackout'], [1, 'bodycheck'], [31, 'jinx'], [31, 'floodlights']], 'stubborn', { tier: 'elite' }),
   // bosses
   S('overtime', 'boss', 6, 620, 200, 18, 14, 13, 11, A('static gust', 'hustle', '', '', ''), [[1, 'whistleblast'], [1, 'slam'], [1, 'foulcall'], [1, 'clockout'], [1, 'timeout']], 'boss', { tier: 'boss', phases: [{ at: 0.5, say: 'Two minutes left! Everybody, MOVE!', add: ['clockout'] }] }),
   S('table_king', 'boss', 12, 1150, 250, 30, 22, 20, 14, A('chill ink', 'pep', '', '', ''), [[1, 'trayflip'], [1, 'foodfight'], [1, 'sitelsewhere'], [1, 'gravyflood'], [1, 'timeout']], 'boss', { tier: 'boss', phases: [{ at: 0.5, say: 'Nobody sits here but me!', add: ['gravyflood'] }] }),
   S('diva', 'boss', 19, 1850, 400, 38, 44, 26, 22, A('ink static', 'glow gust', '', '', ''), [[1, 'highnote'], [1, 'limelight'], [1, 'stagefright'], [1, 'secondwind']], 'boss', { tier: 'boss', actions: 2, phases: [{ at: 0.5, say: 'ENCORE! ENCORE! ENCORE!', add: ['limelight'] }] }),
   S('bigman', 'boss', 25, 2700, 600, 46, 44, 30, 22, A('ink', 'hustle', '', '', ''), [[1, 'floodlights'], [1, 'marchingdrums'], [1, 'replay'], [1, 'limelight'], [1, 'finalwhistle']], 'boss', { tier: 'boss', actions: 2, phases: [{ at: 0.66, say: 'Run it back. From the top.', add: ['finalwhistle'], weak: 'static' }, { at: 0.33, say: 'Not again... not AGAIN!', add: ['finalwhistle'], weak: 'static glow' }] }),
+  S('last_bell', 'boss', 33, 4800, 800, 64, 56, 34, 24, A('glow', 'static', '', '', ''), [[1, 'toll'], [1, 'chime'], [1, 'lastcall'], [1, 'replay'], [1, 'curfew']], 'boss', { tier: 'boss', actions: 2, phases: [{ at: 0.66, say: 'Stay. Stay a little longer. Nobody has to go.', add: ['curfew'], weak: 'glow ink' }, { at: 0.33, say: 'If I stop ringing, who remembers you were here?', add: ['toll'], weak: 'glow ink hustle' }] })
 );
 export const ARCANA_ORDER = ['varsity', 'brainiac', 'artsy', 'popular', 'newcomer', 'custodian', 'teacher'];
 export const isRecruitable = (sp) => sp && sp.tier === 'normal';

@@ -36,7 +36,7 @@ function fight(S, group, rng, boss = false) {
   const r = bot(B); const rw = C.rewards(B); P.applyBattle(S, B, r === 'win' ? rw : { xp: 0, money: 0, items: [] }, []); return r;
 }
 test('a bot can clear the campaign dungeons in order', () => {
-  const S = SIM.newGame('Bot', 77), rng = makeRng(123), join = { gym: [], cafe: ['tank', 'raven'], aud: ['priya'], field: ['amara'] }, report = [];
+  const S = SIM.newGame('Bot', 77), rng = makeRng(123), join = { gym: [], cafe: ['tank', 'raven'], aud: ['priya'], field: ['amara'], tower: [] }, report = [];
   S.items.oranges = 20; S.items.sub = 10; P.ensureParty(S);
   for (const dg of DUNGEON_ORDER) {
     for (const id of join[dg]) { S.party.push(id); } if (dg === 'gym') S.party.push('tank'); P.ensureParty(S);

@@ -1,8 +1,8 @@
 /* The school calendar: real weekdays, American holidays, seasons, exam weeks. Pure functions, no DOM.
-   Day 0 is the first day of the transfer student's first semester (Tue 8 Sep 2026). The calendar itself is valid up to graduation
-   (June 2027) so later semesters can be added without touching it; the Fall campaign ends on CAMPAIGN_END. */
+   Day 0 is the first day of the transfer student's first semester (Tue 8 Sep 2026). The campaign runs to graduation (Fri 4 Jun 2027);
+   winter break is skipped by the story beat that closes the fall semester. */
 export const START = '2026-09-08';
-export const CAMPAIGN_END = '2026-12-18';
+export const CAMPAIGN_END = '2027-06-04';
 const MS = 86400000;
 export const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 export const isoOf = (t) => new Date(t).toISOString().slice(0, 10);
@@ -26,6 +26,10 @@ export const HOLIDAYS = {
   '2026-12-12': { id: 'winter_formal', kind: 'event', icon: '❄️' },
   '2026-12-18': { id: 'last_day', kind: 'event', icon: '🔔' },
   '2026-12-24': { id: 'christmas_eve', kind: 'holiday' },
+  '2027-01-01': { id: 'new_year', kind: 'holiday', icon: '🎆' },
+  '2027-01-18': { id: 'mlk', kind: 'holiday' },
+  '2027-02-14': { id: 'valentines', kind: 'event', icon: '💌' },
+  '2027-02-15': { id: 'presidents', kind: 'holiday' },
   '2027-03-22': { id: 'spring_break', kind: 'holiday', icon: '🌴' },
   '2027-05-07': { id: 'prom', kind: 'event', icon: '👗' },
   '2027-06-04': { id: 'graduation', kind: 'event', icon: '🎓' },
@@ -33,8 +37,10 @@ export const HOLIDAYS = {
 export const EXAMS = {
   '2026-10-20': 'midterm', '2026-10-21': 'midterm', '2026-10-22': 'midterm',
   '2026-12-15': 'finals', '2026-12-16': 'finals', '2026-12-17': 'finals',
+  '2027-03-09': 'midterm', '2027-03-10': 'midterm', '2027-03-11': 'midterm',
+  '2027-06-01': 'finals', '2027-06-02': 'finals', '2027-06-03': 'finals',
 };
-export const BREAKS = [['2027-03-22', '2027-03-26']];   // spring break week: no school Mon-Fri
+export const BREAKS = [['2026-12-19', '2027-01-03'], ['2027-03-22', '2027-03-26']];   // winter break (skipped by a story beat) and spring break week
 
 export function seasonOf(iso) {
   const m = Number(iso.slice(5, 7));

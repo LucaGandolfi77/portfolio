@@ -3,8 +3,8 @@
 import { DICT, t } from './strings.js';
 
 const merge = (a, b) => { for (const [k, v] of Object.entries(b)) { if (v && typeof v === 'object' && !Array.isArray(v)) merge(a[k] = a[k] || {}, v); else a[k] = v; } };
-const SK = { coldshoulder: 'Cold Shoulder', freezerburn: 'Freezer Burn', coldfront: 'Cold Front', snackbreak: 'Snack Break', secondwind: 'Second Wind', braceup: 'Brace Up', hustleup: 'Hustle Up', psycheout: 'Psych Out', slowclap: 'Slow Clap', rallycry: 'Rally Cry', whistleblast: 'Whistle Blast', foulcall: 'Foul Call', clockout: 'Clock Out', timeout: 'Time Out', trayflip: 'Tray Flip', foodfight: 'Food Fight', sitelsewhere: 'Sit Elsewhere', gravyflood: 'Gravy Flood', highnote: 'High Note', stagefright: 'Stage Fright', floodlights: 'Floodlights', marchingdrums: 'Marching Drums', finalwhistle: 'Final Whistle', bodycheck: 'Body Check', dogpile: 'Dog Pile', drumline: 'Drum Line' };
-const SPN = { sir_rally: 'Sir Rally', bigman: 'The Big Man', diva: 'The Diva', table_king: 'Table King', overtime: 'Overtime' };
+const SK = { lastcall: 'Last Call', coldshoulder: 'Cold Shoulder', freezerburn: 'Freezer Burn', coldfront: 'Cold Front', snackbreak: 'Snack Break', secondwind: 'Second Wind', braceup: 'Brace Up', hustleup: 'Hustle Up', psycheout: 'Psych Out', slowclap: 'Slow Clap', rallycry: 'Rally Cry', whistleblast: 'Whistle Blast', foulcall: 'Foul Call', clockout: 'Clock Out', timeout: 'Time Out', trayflip: 'Tray Flip', foodfight: 'Food Fight', sitelsewhere: 'Sit Elsewhere', gravyflood: 'Gravy Flood', highnote: 'High Note', stagefright: 'Stage Fright', floodlights: 'Floodlights', marchingdrums: 'Marching Drums', finalwhistle: 'Final Whistle', bodycheck: 'Body Check', dogpile: 'Dog Pile', drumline: 'Drum Line' };
+const SPN = { last_bell: 'The Last Bell', sir_rally: 'Sir Rally', bigman: 'The Big Man', diva: 'The Diva', table_king: 'Table King', overtime: 'Overtime' };
 const title = (id) => id.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 export const skillName = (id) => SK[id] || title(id);
 export const spName = (id) => SPN[id] || title(id);

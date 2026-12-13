@@ -179,9 +179,42 @@ def bus_ghost(b):   # a little school-bus spirit, the cheerful one
     box('Bus', (1.1, 0.55, 0.65), '#f7b500', (0, 0, 0.75), b, bevel=0.1); [box('Win', (0.18, 0.02, 0.2), '#14233f', (-0.38 + i * 0.25, -0.28, 0.9), b) for i in range(4)]; box('Stripe', (1.12, 0.56, 0.05), '#14233f', (0, 0, 0.65), b); [cyl('Wheel', 0.14, 0.1, '#22252f', (x, y, 0.35), b, rot=(0, 90, 0), seg=8) for x in (-0.38, 0.38) for y in (-0.0,)]
     [cyl('Light', 0.06, 0.05, '#fffbe8', (s * 0.4, -0.29, 0.62), b, rot=(90, 0, 0), emit='#fffbe8', seg=6) for s in (-1, 1)]; face(b, (0, -0.1, 1.35), 0.5)
 
+# ---------------- the Bell Tower (spring) ----------------
+@model
+def sticky_note(b):   # a yellow note with a curled corner and a pin, wearing its unsent message
+    box('Note', (0.85, 0.05, 0.85), '#f7d94a', (0, 0, 0.95), b, bevel=0.01); wedge('Curl', (0.3, 0.05, 0.3), '#e0b82a', (0.28, -0.03, 0.62), b, rot=(0, 0, 180))
+    [box('Line', (0.55 - i * 0.08, 0.01, 0.025), INK, (-0.05, -0.04, 1.2 - i * 0.14), b) for i in range(4)]; sph('Pin', 0.07, '#e0553a', (0, -0.05, 1.32), b, seg=(6, 5))
+    face(b, (0, -0.06, 0.85), 0.55); legs(b, '#e0b82a', 0.5, 0.12, 0.4); arms(b, PAPER, 0.95, 0.5, 0.3)
+@model
+def pendulum(b):   # a clock pendulum on a rod, swinging a face
+    box('Case', (0.5, 0.35, 1.7), '#6a4a2a', (0, 0.35, 1.0), b, bevel=0.04); cyl('Rod', 0.03, 1.5, '#c8ccd6', (0, -0.05, 1.2), b, seg=5)
+    cyl('Bob', 0.42, 0.14, '#f2c230', (0, -0.05, 0.62), b, rot=(90, 0, 0), seg=18); ring('Rim', 0.42, 0.04, '#a8821a', (0, -0.12, 0.62), b, rot=(90, 0, 0), major=20)
+    face(b, (0, -0.2, 0.62), 0.7); [cyl('Gear', 0.18, 0.05, '#c8ccd6', (0, 0.18, 1.7), b, rot=(90, 0, 0), seg=10)]; legs(b, '#6a4a2a', 0.15, 0.14, 0.15)
+@model
+def stone_bobcat(b):   # a gargoyle off the tower ledge: stone, square-jawed, definitely NOT a mascot
+    box('Body', (0.9, 1.1, 0.8), '#8b8e99', (0, 0.1, 0.55), b, bevel=0.12); box('Head', (0.8, 0.7, 0.65), '#9a9da8', (0, -0.55, 1.0), b, bevel=0.1); [wedge('Ear', (0.22, 0.1, 0.35), '#8b8e99', (s * 0.28, -0.5, 1.5), b, rot=(0, 0, 0)) for s in (-1, 1)]
+    [box('Wing', (0.7, 0.1, 0.9), '#767a86', (s * 0.75, 0.3, 1.0), b, rot=(0, s * 20, s * 25), bevel=0.03) for s in (-1, 1)]; [box('Paw', (0.25, 0.4, 0.15), '#8b8e99', (s * 0.3, -0.7, 0.1), b, bevel=0.03) for s in (-1, 1)]
+    [sph('Eye', 0.09, '#fff2b0', (s * 0.2, -0.9, 1.1), b, scale=(1, 0.4, 1), emit='#fff2b0', seg=(6, 5)) for s in (-1, 1)]; box('Grin', (0.45, 0.05, 0.08), '#22252f', (0, -0.9, 0.82), b)
+@model
+def bullhorn(b):   # a tripod PA horn cluster that only knows one volume
+    [cyl('Leg', 0.03, 1.3, '#22252f', (math.cos(a) * 0.3, math.sin(a) * 0.3, 0.6), b, rot=(math.degrees(math.sin(a)) * 0.0 + 12 * math.sin(a), -12 * math.cos(a), 0), seg=5) for a in (0, 2.1, 4.2)]
+    [cyl('Horn', 0.1, 0.55, '#d9482b', (s * 0.3, -0.15, 1.45), b, r2=0.3, rot=(-90, 0, 0), seg=12) for s in (-1, 0, 1)]; box('Amp', (0.5, 0.4, 0.4), '#22252f', (0, 0.12, 1.3), b, bevel=0.04)
+    face(b, (0, -0.25, 1.05), 0.6, color='#fff2b0'); [ring('Wave', 0.22 + i * 0.12, 0.012, '#fff2b0', (0, -0.55 - i * 0.12, 1.45), b, rot=(90, 0, 0), major=16, minor=3) for i in range(2)]
+@model
+def prefect_clock(b):   # elite: a hall prefect that is also a very angry wall clock
+    cyl('Clock', 0.8, 0.28, '#f4ead2', (0, 0, 1.7), b, rot=(90, 0, 0), seg=24); ring('Frame', 0.82, 0.1, '#8c2f4a', (0, -0.04, 1.7), b, rot=(90, 0, 0), major=28, minor=8)
+    box('Hand', (0.07, 0.04, 0.55), '#14233f', (0, -0.18, 1.95), b); box('Hand', (0.06, 0.04, 0.4), '#14233f', (0.2, -0.18, 1.7), b, rot=(0, 70, 0)); [sph('Tick', 0.04, '#14233f', (math.sin(a) * 0.65, -0.16, 1.7 + math.cos(a) * 0.65), b, seg=(4, 3)) for a in [i * math.pi / 6 for i in range(12)]]
+    box('Sash', (0.4, 0.05, 1.2), '#f2c230', (0, -0.05, 0.75), b, bevel=0.03, rot=(0, 0, 12)); face(b, (0, -0.25, 1.45), 0.9); arms(b, '#14233f', 1.1, 1.0, 0.8, PAPER); legs(b, '#14233f', 0.7, 0.2, 0.7, '#f2c230')
+@model
+def last_bell(b):   # final boss: the Tower's own bell, cracked, wrapped in rope and unsaid goodbyes
+    cyl('Bell', 1.15, 2.6, '#c9a13a', (0, 0, 2.2), b, r2=0.45, seg=24); cyl('Lip', 1.35, 0.35, '#a8821a', (0, 0, 0.95), b, r2=1.18, seg=24); sph('Crown', 0.5, '#c9a13a', (0, 0, 3.6), b, scale=(1, 1, 0.6), seg=(10, 6))
+    box('Crack', (0.07, 0.05, 2.2), '#22252f', (0.35, -0.95, 2.0), b, rot=(0, 0, 14)); sph('Clapper', 0.28, '#6a4a2a', (0, 0, 0.7), b, seg=(8, 6)); cyl('Yoke', 0.12, 3.4, '#6a4a2a', (0, 0, 3.9), b, rot=(0, 90, 0), seg=8)
+    [cyl('Post', 0.12, 4.2, '#6a4a2a', (s * 1.6, 0, 2.1), b, seg=8) for s in (-1, 1)]; [cyl('Gear', 0.5, 0.1, '#c8ccd6', (s * 1.1, -0.2, 3.9), b, rot=(90, 0, 0), seg=12) for s in (-1, 1)]; [sph('Note', 0.09, '#fff2b0', (math.cos(a) * 1.7, -0.3, 1.2 + (a % 2) * 1.5), b, emit='#fff2b0', seg=(5, 4)) for a in (0.5, 1.7, 2.9, 4.1, 5.3)]
+    cyl('Rope', 0.05, 1.8, '#e8d8a8', (0.5, -0.3, 0.7), b, rot=(0, 15, 0), seg=5); face(b, (0, -1.12, 2.4), 1.6)
+
 if __name__ == '__main__':
     want = args() or list(M)
     for k in want:
         reset(); root, body = base(k, 'echo' if k in ('sir_rally', 'footnote_fury', 'cut_paste_kid', 'griot', 'pep_squad', 'letterjack', 'mixtape_muse', 'hall_monitor', 'honor_roll', 'pop_quiz', 'bus_ghost') else 'enemy',
-                                tier='boss' if k in ('overtime', 'table_king', 'diva', 'bigman') else 'elite' if k in ('bleacher_brute', 'sloppy_giant', 'stagehand_golem', 'scoreboard_spectre') else 'normal')
+                                tier='boss' if k in ('overtime', 'table_king', 'diva', 'bigman', 'last_bell') else 'elite' if k in ('bleacher_brute', 'sloppy_giant', 'stagehand_golem', 'scoreboard_spectre', 'prefect_clock') else 'normal')
         M[k](body); export(os.path.join(OUT, 'e_' + k + '.glb'))

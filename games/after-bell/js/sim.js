@@ -51,9 +51,22 @@ export function applyEffects(s, fx = [], out = []) {
     if (f.join) join(s, f.join, out);
     if (f.unlock) { s.dungeon.unlocked[f.unlock] = true; out.push({ t: 'unlock', id: f.unlock }); }
     if (f.go) out.push({ t: 'go', id: f.go });
+    if (f.skip) skipTo(s, f.skip, out);
+    if (f.finish) { s.over = { reason: 'end', ending: endingOf(s) }; out.push({ t: 'end' }); }
   }
   return out;
 }
+
+/** Jump the clock to the morning of a later date (winter break). Weekly pocket money is paid for the Sundays skipped. */
+export function skipTo(s, iso, out = []) {
+  const to = CAL.dayOfISO(iso); if (to <= s.day) return;
+  let sundays = 0; for (let d = s.day + 1; d <= to; d++) if (CAL.info(d, s.seed).dow === 0) sundays++;
+  s.day = to; s.slotIdx = 0; s.phase = 'start'; s.detention = false; addMoney(s, sundays * 20, out); out.push({ t: 'skip', day: to });
+}
+export const ALLY_BONDS = ['tank', 'priya', 'raven', 'amara', 'bea', 'abe', 'ortega'];
+/** Bonds at rank 4 or more, and the ending they earn: 'true' (signed by everyone) needs the Bell Tower cleared and four such bonds. */
+export const bondsOf = (s, min = 4) => ALLY_BONDS.filter((id) => (s.links[id]?.rank || 0) >= min);
+export const endingOf = (s) => (s.flags.tower_boss && bondsOf(s).length >= 4 ? 'true' : 'grad');
 
 /* ---------- links ---------- */
 export function linkInfo(s, id) {

@@ -8,7 +8,7 @@ import { statLevel } from '../js/data/stats.js';
 
 test('calendar: day 0 is Tuesday 8 Sep 2026, campaign ends on Friday 18 Dec', () => {
   const a = CAL.info(0); assert.equal(a.dowName, 'tue'); assert.equal(a.iso, '2026-09-08'); assert.equal(a.season, 'fall'); assert.deepEqual(a.slots, ['after', 'evening']);
-  const e = CAL.info(CAL.CAMPAIGN_DAYS - 1); assert.equal(e.iso, '2026-12-18'); assert.equal(e.dowName, 'fri'); assert.equal(CAL.CAMPAIGN_DAYS, 102);
+  const e = CAL.info(CAL.CAMPAIGN_DAYS - 1); assert.equal(e.iso, '2027-06-04'); assert.equal(e.dowName, 'fri'); assert.equal(CAL.CAMPAIGN_DAYS, 270);
 });
 test('calendar: weekends and holidays have three free slots; school days two', () => {
   assert.deepEqual(CAL.info(CAL.dayOfISO('2026-09-12')).slots, ['morning', 'afternoon', 'evening']);   // Saturday
@@ -70,7 +70,7 @@ test('sim: failing an exam causes detention that costs the next day\'s afternoon
   s.slotIdx = 1; s.phase = 'slot'; s.day = CAL.dayOfISO('2026-12-17'); s.slotIdx = 1; S.advance(s); assert.equal(s.slotIdx, 1);   // Friday: skipped the first slot
 });
 test('sim: beats refer to valid dates and unique ids', () => {
-  const ids = new Set(); for (const b of BEATS) { assert.ok(!ids.has(b.id)); ids.add(b.id); assert.ok(CAL.dayOfISO(b.date) >= 0 && CAL.dayOfISO(b.date) < 110, b.id); assert.ok(b.scene.length >= 2); }
+  const ids = new Set(); for (const b of BEATS) { assert.ok(!ids.has(b.id)); ids.add(b.id); assert.ok(CAL.dayOfISO(b.date) >= 0 && CAL.dayOfISO(b.date) < CAL.CAMPAIGN_DAYS, b.id); assert.ok(typeof b.scene === 'function' || b.scene.length >= 2); }
 });
 test('sim: missing a dungeon deadline ends the run', () => {
   const s = S.newGame('Sam', 8); s.flags.afterhours = true; s.day = CAL.dayOfISO('2026-10-03'); s.slotIdx = 2; s.phase = 'slot';
