@@ -134,6 +134,8 @@ h1,h2,h3{margin:0;font-family:var(--display);text-transform:uppercase;letter-spa
 
 /* ---------- 3D layer: exploration HUD ---------- */
 .screen.clear{background:transparent;pointer-events:none;animation:none} .screen.clear>*{pointer-events:auto}
+/* full-screen overlays inside a click-through screen must stay click-through (only .b-targets.on takes clicks) */
+.screen.clear>.b-plates,.screen.clear>.b-floats,.screen.clear>.b-targets,.screen.clear>.b-say{pointer-events:none} .screen.clear>.b-targets.on{pointer-events:auto}
 .explore .xp-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 0}
 .xp-name{background:var(--navy);color:var(--cream);padding:6px 18px 6px 12px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%);flex:1;min-width:0;border-left:8px solid var(--acc,var(--bus))}
 .xp-name small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.75} .xp-name b{font-family:var(--display);text-transform:uppercase;font-size:clamp(14px,4vw,20px);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

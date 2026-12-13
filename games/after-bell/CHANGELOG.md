@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1] - 2026-12-13
+
+- Fix: the battle menu (Attack, Skill, Item...) could not be clicked or tapped, only used from the keyboard. A full-screen target layer was swallowing every click.
+- Regression test for click-through overlays.
+
 ## [0.7.0] - 2026-12-13
 
 - Three optional spring places with their own kits, Echoes and bosses: The Stacks (library), The Deep End (pool) and The Studio (art room). They close at a deadline without ending the run.
