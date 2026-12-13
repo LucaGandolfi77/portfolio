@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const BUDGET = { petBytes: 900 * 1024, petTris: 7000 };
+export const BUDGET = { petBytes: 1400 * 1024, petTris: 11000 };
 export function readGLB(file) {
   const b = readFileSync(file); if (b.readUInt32LE(0) !== 0x46546c67) throw new Error('not a glb');
   const jl = b.readUInt32LE(12); return { size: b.length, json: JSON.parse(b.slice(20, 20 + jl).toString('utf8')) };

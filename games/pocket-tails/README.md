@@ -1,7 +1,7 @@
 # Pocket Tails
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-13
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -48,10 +48,10 @@ Verticale, area sicura (`viewport-fit=cover`), niente zoom con doppio tocco né 
 ```
 node --test games/pocket-tails/test/*.test.mjs    # regole, gesti, mini-giochi, risorse, stringhe, modelli
 node games/pocket-tails/test/e2e.mjs              # prova nel browser (Playwright, touch, offline); STEPS=./e2e-life.mjs (novità 0.2) o ./e2e-soak.mjs (perdite di memoria)
-blender/build_all.sh                               # ricostruisce models/dog.glb e cat.glb (Blender 4.2+)
+blender/build_all.sh                               # ricostruisce models/dog.glb e cat.glb (Blender 4.2+); aggiungi `--preview out.png --view side|back|three` a pets.py per un'anteprima
 ```
 
-La logica (`js/sim.js`, `js/minigames.js`, `js/gestures.js`) è pura e testata; il rendering sta in `js/main.js`, `js/games.js` e nei moduli di supporto. Le animazioni sono definite una volta sola in `js/procpet.js`, cotte in `blender/clips.json` (`scripts/bake-clips.mjs`) e riprodotte da Blender nei file `.glb`: il modello procedurale di riserva e quello di Blender hanno lo stesso scheletro e le stesse clip.
+La logica (`js/sim.js`, `js/minigames.js`, `js/gestures.js`) è pura e testata; il rendering sta in `js/main.js`, `js/games.js` e nei moduli di supporto. La coda è un unico tubo scheletrato su sei ossa (`tail1`…`tail6`); in Blender il corpo è fuso con metaball e il peso delle ossa si ricava dai campi delle forme (`blender/pets.py`). Le animazioni sono definite una volta sola in `js/procpet.js`, cotte in `blender/clips.json` (`scripts/bake-clips.mjs`) e riprodotte da Blender nei file `.glb`: il modello procedurale di riserva e quello di Blender hanno lo stesso scheletro e le stesse clip.
 
 ### Icone
 
