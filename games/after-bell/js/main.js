@@ -12,6 +12,7 @@ import { CLUBS } from './data/activities.js';
 import { registerSW } from '../../_kit/pwa.js';
 import './strings-rpg.js';
 import * as P from './party.js';
+import { setDifficulty } from './combat.js';
 import * as DG from './dungeon.js';
 import { DUNGEONS } from './data/dungeons.js';
 import { SPECIES } from './data/echoes.js';
@@ -47,13 +48,34 @@ function showEvents(evs) {
 /* ---------- title ---------- */
 async function title() {
   AUDIO.init(); AUDIO.music('menu');
-  const hasSave = !!SAVE.read(0);
+  const hasSave = [0, 1, 2, 3].some((i) => SAVE.read(i)), legacy = SAVE.readLegacy();
   await UI.screen(UI.titleScreen({
-    hasSave,
+    hasSave, hasLegacy: !!legacy,
     onNew: () => { AUDIO.init(); AUDIO.sfx('pick'); newGame(); },
-    onContinue: () => { AUDIO.init(); AUDIO.sfx('pick'); S = SAVE.read(0); S.settings = settings; run(); },
+    onPlus: () => { AUDIO.init(); AUDIO.sfx('pick'); S = SIM.newGamePlus(legacy); S.settings = settings; applyDifficulty(); run(); },
+    onContinue: () => { AUDIO.init(); AUDIO.sfx('pick'); slotSheet('load', (i) => { S = SAVE.read(i); S.settings = settings; run(); }, () => title()); },
     onSettings: () => settingsPanel(() => title()),
   }), { instant: true });
+}
+const applyDifficulty = () => setDifficulty(settings.difficulty, S?.plus || 0);
+const slotName = (i) => (i === 0 ? t('slot.auto') : t('slot.n', { n: i }));
+/** A sheet of save slots. mode 'save' offers the three manual slots, 'load' offers all four. */
+function slotSheet(mode, pick, cancel = () => {}) {
+  const rows = [0, 1, 2, 3].filter((i) => mode === 'load' || i > 0).map((i) => {
+    const v = SAVE.read(i), sm = SAVE.summary(v);
+    return { label: slotName(i), detail: sm ? `${sm.name} · ${CAL.isoOfDay(Math.min(sm.day, CAL.CAMPAIGN_DAYS - 1))} · $${sm.money}` : t('slot.empty'), ok: mode === 'save' || !!v, run: () => pick(i) };
+  });
+  UI.sheet(mode === 'save' ? t('menu.save') : t('cont'), rows, cancel);
+}
+const saveToSlot = (i) => { SAVE.write(i, S); UI.toast(t('menu.saved'), 'good'); };
+function exportSave() {
+  const text = SAVE.exportSlot(0); if (!text) { UI.toast(t('save.none')); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'after-bell-save.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function importSave() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
+  inp.onchange = async () => { const f = inp.files?.[0]; if (!f) return; const ok = SAVE.importSlot(0, await f.text()); UI.toast(t(ok ? 'save.imported' : 'save.bad'), ok ? 'good' : ''); if (ok) setTimeout(() => location.reload(), 600); };
+  inp.click();
 }
 function settingsPanel(back) {
   const body = optionsBody(() => back());
@@ -65,18 +87,22 @@ function optionsBody(rerender) {
   wrap.append(h('button', { class: 'btn', onclick: () => { i18n.setLang(i18n.getLang() === 'en' ? 'it' : 'en'); rerender(); } }, `${t('language')}: ${i18n.getLang() === 'en' ? 'English' : 'Italiano'}`));
   wrap.append(tog(t('settings_.sound'), () => settings.sound !== false, (v) => { settings.sound = v; AUDIO.setOn(v); }));
   wrap.append(tog(t('settings_.text'), () => !!settings.fast, (v) => { settings.fast = v; if (S) S.settings = settings; }));
+  const modes = ['easy', 'normal', 'hard'];
+  const diff = h('button', { class: 'btn' }, ''); const showDiff = () => { diff.textContent = `${t('settings_.difficulty')}: ${t('diff.' + (settings.difficulty || 'normal'))}`; };
+  diff.onclick = () => { settings.difficulty = modes[(modes.indexOf(settings.difficulty || 'normal') + 1) % 3]; SAVE.saveSettings(settings); applyDifficulty(); showDiff(); AUDIO.sfx('tap'); }; showDiff(); wrap.append(diff);
+  wrap.append(h('button', { class: 'btn', onclick: exportSave }, t('save.export')), h('button', { class: 'btn', onclick: importSave }, t('save.import')));
   wrap.append(h('button', { class: 'btn alt', onclick: () => { if (confirm(t('settings_.confirm'))) { SAVE.wipeAll(); location.reload(); } } }, t('settings_.reset')));
   return wrap;
 }
 
 /* ---------- new game ---------- */
 async function newGame() {
-  await UI.screen(UI.nameScreen(async (name) => { S = SIM.newGame(name); S.settings = settings; AUDIO.sfx('bell'); run(); }));
+  await UI.screen(UI.nameScreen(async (name) => { S = SIM.newGame(name); S.settings = settings; applyDifficulty(); AUDIO.sfx('bell'); run(); }));
 }
 
 /* ---------- the main loop ---------- */
 async function run() {
-  const runId = (window.__runs = (window.__runs || 0) + 1);
+  const runId = (window.__runs = (window.__runs || 0) + 1); applyDifficulty();
   while (S && !S.over) {
     if (runId !== window.__runs) return;      // a newer run() took over (e.g. after loading a save)
     if (S.phase === 'start') { await dayStart(); continue; }
@@ -176,7 +202,7 @@ function chooseActivity() {
     const handlers = {
       place: (id, list) => {
         const opts = list.map((a) => ({ label: UI.actLabel(a, S), detail: UI.actDetail(a), ok: a.ok, alt: a.kind === 'dungeon', tag: a.ok ? (a.kind === 'link' && a.ready ? '★' : a.kind === 'dungeon' && a.deadline ? '⏳' : '') : t('why.' + a.why), red: a.kind === 'dungeon', run: () => resolve(a) }));
-        if (id === 'home') opts.push({ label: t('menu.save'), run: () => { SAVE.write(0, S); UI.toast(t('menu.saved'), 'good'); resolve(null); } });
+        if (id === 'home') opts.push({ label: t('menu.save'), run: () => slotSheet('save', (i) => { saveToSlot(i); resolve(null); }, () => resolve(null)) });
         UI.sheet(t('loc.' + id), opts.length ? opts : [{ label: t('nothing'), ok: false, run() {} }]);
         AUDIO.sfx('tap');
       },
@@ -277,7 +303,7 @@ async function goDungeon(id, forced = false) {
       },
       safe: () => new Promise((res) => UI.sheet(t('fl.safe'), [
         { label: t('fl.heal'), run: () => { P.healAll(S); UI.toast(t('fl.rested'), 'good'); AUDIO.sfx('heal'); ctx.save(); res(null); } },
-        { label: t('menu.save'), run: () => { ctx.save(); SAVE.write(0, S); UI.toast(t('menu.saved'), 'good'); res(null); } },
+        { label: t('menu.save'), run: () => { ctx.save(); slotSheet('save', (i) => { saveToSlot(i); res(null); }, () => res(null)); } },
         { label: t('fl.status'), run: async () => { await partyStatus(); res(null); } },
         { label: t('fl.leave'), alt: true, run: () => { ctx.save(); res('leave'); } },
       ], () => res(null))),
@@ -318,10 +344,11 @@ async function partyStatus() {
 
 async function gameOver() {
   const end = S.over.reason === 'end', wipe = S.over.reason === 'wipe';
+  if (end) SAVE.writeLegacy(SIM.legacyOf(S));
   const ending = end ? (S.over.ending || SIM.endingOf(S)) : null, bonds = end ? SIM.bondsOf(S).map((i) => CAST[i].short) : [];
   await UI.screen(h('section', { class: 'screen pad' }, h('div', { class: 'center', style: { margin: 'auto' } }, h('div', { class: 'bigcard' }, h('div', { class: 'g' }, end ? (ending === 'true' ? '🎓' : ending === 'quiet' ? '🌙' : '★') : wipe ? '💥' : '🔔'), h('h2', null, end ? t('ending.' + ending + '.t') : wipe ? t('over.wipe') : t('over.deadline')), h('p', null, end ? t('ending.' + ending + '.b') : wipe ? t('over.wipe_t') : S.over.dungeon === 'tower' ? t('over.tower_t') : t('over.deadline_t')),
     end && bonds.length ? h('p', { class: 'muted' }, t('ending.bonds', { names: bonds.join(', ') })) : null),
-    h('div', { class: 'stack' }, SAVE.read(0) && !end ? h('button', { class: 'btn', onclick: () => { S = SAVE.read(0); S.settings = settings; S.over = null; run(); } }, t('over.retry')) : null, h('button', { class: 'btn alt', onclick: () => { S = null; title(); } }, t('over.title_screen'))))));
+    h('div', { class: 'stack' }, end ? h('button', { class: 'btn', onclick: () => { S = SIM.newGamePlus(SAVE.readLegacy()); S.settings = settings; applyDifficulty(); run(); } }, t('plus.start')) : null, SAVE.read(0) && !end ? h('button', { class: 'btn', onclick: () => { S = SAVE.read(0); S.settings = settings; S.over = null; run(); } }, t('over.retry')) : null, h('button', { class: 'btn alt', onclick: () => { S = null; title(); } }, t('over.title_screen'))))));
   AUDIO.sfx(end ? 'levelup' : 'bad');
 }
 

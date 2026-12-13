@@ -17,11 +17,18 @@ export const TALK_PROMPTS = [
 ];
 const PREF = { jittery: ['kind', 'silly', 'bold'], cocky: ['bold', 'silly', 'kind'], gloomy: ['silly', 'kind', 'bold'], cheery: ['silly', 'bold', 'kind'], stubborn: ['bold', 'kind', 'silly'], boss: ['bold', 'kind', 'silly'] };
 
+/** Difficulty and Second Year scaling for foes. Pure tests leave it at 1. */
+export const DIFF = { hp: 1, atk: 1, xp: 1 };
+const LEVELS = { easy: { hp: 0.8, atk: 0.88, xp: 1.15 }, normal: { hp: 1, atk: 1, xp: 1 }, hard: { hp: 1.25, atk: 1.15, xp: 1 } };
+export function setDifficulty(mode = 'normal', plus = 0) {
+  const b = LEVELS[mode] || LEVELS.normal, p = Math.min(3, plus || 0);
+  DIFF.hp = b.hp * (1 + 0.25 * p); DIFF.atk = b.atk * (1 + 0.15 * p); DIFF.xp = b.xp * (1 + 0.25 * p);
+}
 export function foeFromSpecies(speciesId, lv, idx = 0) {
   const sp = SPECIES[speciesId], k = sp.tier === 'boss' ? 1 : 1;
   const mult = { normal: 1, elite: 1, boss: 1 }[sp.tier] * k;
   return {
-    id: 'e' + idx, side: 'e', spc: speciesId, name: speciesId, lv, hpMax: Math.round(scale(sp.hp, lv, sp.lv) * mult), hp: 0, spMax: 99, sp: 99, pw: scale(sp.pw, lv, sp.lv), wi: scale(sp.wi, lv, sp.lv), gr: scale(sp.gr, lv, sp.lv), sd: scale(sp.sd, lv, sp.lv),
+    id: 'e' + idx, side: 'e', spc: speciesId, name: speciesId, lv, hpMax: Math.round(scale(sp.hp, lv, sp.lv) * mult * DIFF.hp), hp: 0, spMax: 99, sp: 99, pw: scale(sp.pw, lv, sp.lv) * DIFF.atk, wi: scale(sp.wi, lv, sp.lv) * DIFF.atk, gr: scale(sp.gr, lv, sp.lv), sd: scale(sp.sd, lv, sp.lv),
     aff: { w: [...sp.aff.w], r: [...sp.aff.r], n: [...sp.aff.n], d: [...sp.aff.d], p: [...sp.aff.p] }, skills: sp.sk.filter(([l]) => l <= lv).map(([, k2]) => k2), tier: sp.tier, per: sp.per, model: sp.model, arc: sp.arc,
     actions: sp.actions || 1, phases: sp.phases ? sp.phases.map((p) => ({ ...p, done: false })) : [], buffs: { atk: 0, def: 0, spd: 0 }, ail: null, down: false, alive: true, guard: false, scanned: false, speciesName: speciesId,
   };

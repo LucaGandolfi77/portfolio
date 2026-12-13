@@ -87,7 +87,7 @@ export function setActive(s, ids) { const keep = ids.filter((i) => s.party.inclu
 export function heroLevel(s) { return s.chars?.you?.lv || 2; }
 
 /** Build combatants for a battle from the sim state. */
-import { allyFrom, foeFromSpecies } from './combat.js';
+import { allyFrom, foeFromSpecies, DIFF } from './combat.js';
 export function buildAllies(s) {
   ensureParty(s);
   return s.active.map((id) => {
@@ -117,7 +117,7 @@ export function applyBattle(s, B, rewards, out = []) {
   if (B.done === 'win') {
     s.money += rewards.money; out.push({ t: 'money', n: rewards.money });
     for (const it of rewards.items) { s.items[it] = (s.items[it] || 0) + 1; out.push({ t: 'item', id: it, n: 1 }); }
-    grantXp(s, rewards.xp, out);
+    grantXp(s, Math.round(rewards.xp * DIFF.xp), out);
     for (const r of B.recruited) { pageOf(s, r.sp).signed = true; const e = recruit(s, r.sp, r.lv, out); if (!e) { s.money += 15; out.push({ t: 'money', n: 15 }); } }
     if (anyPerk(s, 'cheer')) for (const id of s.party) { const st = statsOf(s, id), ch = s.chars[id]; ch.sp = Math.min(st.spMax, (ch.sp ?? st.spMax) + 6); }
     if (anyPerk(s, 'snack')) for (const id of s.party) { const st = statsOf(s, id), ch = s.chars[id]; ch.hp = Math.min(st.hpMax, (ch.hp ?? st.hpMax) + Math.round(st.hpMax * 0.08)); }

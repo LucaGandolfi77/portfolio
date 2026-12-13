@@ -110,13 +110,14 @@ export function dialog(lines, { s, title = '', bg = null, onEvent = null } = {})
 }
 
 /* ---------- title / name entry ---------- */
-export function titleScreen({ hasSave, onNew, onContinue, onSettings }) {
+export function titleScreen({ hasSave, hasLegacy, onNew, onContinue, onSettings, onPlus }) {
   const sc = h('section', { class: 'screen', id: 's-title' },
     h('div', { class: 'logo' }, h('span', { class: 'a' }, 'After'), h('span', { class: 'b' }, 'Bell')),
     h('div', { class: 'bell', 'aria-hidden': 'true' }, '🔔'),
     h('div', { class: 'tag' }, t('tagline')),
     h('div', { class: 'menu stack' },
       hasSave ? h('button', { class: 'btn', onclick: onContinue }, t('cont')) : null,
+      hasLegacy ? h('button', { class: 'btn', onclick: onPlus }, t('plus.start')) : null,
       h('button', { class: hasSave ? 'btn alt' : 'btn', onclick: onNew }, t('play')),
       h('button', { class: 'btn pale', onclick: onSettings }, t('settings'))),
     h('div', { class: 'credit' }, t('credits')));

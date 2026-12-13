@@ -7,6 +7,11 @@ const C = (...opts) => ({ c: opts });
 void THRESH;
 
 export const BEATS = [
+  { id: 'plus_open', when: (s) => (s.plus || 0) > 0, date: '2026-09-08', slot: 'start', title: 'Second Year', fx: [], scene: [
+    L('scrap', 'Okay. Do not panic. The Afterhours rewound. It does that when somebody finishes it properly. Same school, same locker, same terrible tater tots.', 'happy'),
+    L('scrap', 'But look: you still remember. The yearbook pages, the friends, the way a warm room sounds. That is what a second year is for.'),
+    L('scrap', 'Be warned. The Reruns remember too, and they got stronger over the summer. They would like a rematch.'),
+  ] },
   { id: 'first_day', date: '2026-09-08', slot: 'start', title: 'First Day', fx: [{ meet: 'ortega' }, { flag: 'started' }], scene: [
     L('', 'Tuesday, September 8. Lone Pine High, Harlow Falls, Ohio. Population: 11,204. Your new locker sticks.'),
     L('mom', 'Text from Mom: "Dad\'s new job is only a year. You can survive a year! Smile! Eat lunch! Love you!!"'),

@@ -786,4 +786,8 @@ export const IT_LINES = {
   "They were hurting and you made it quiet. Quiet is not the same as better.": "Stavano soffrendo e tu li hai resi silenziosi. Silenzio non vuol dire meglio.",
   "The lid cracks. A hundred folded notes burst out and scatter across the library, and Everett just sits there, watching them go.": "Il coperchio si crepa. Cento biglietti piegati esplodono e si spargono per la biblioteca, ed Everett resta lì seduto a guardarli andare via.",
   "You spend the afternoon in the library basement, among water-stained boxes and a very patient dehumidifier.": "Passi il pomeriggio nello scantinato della biblioteca, tra scatoloni macchiati d'acqua e un pazientissimo deumidificatore.",
+  "Second Year": "Secondo anno",
+  "Okay. Do not panic. The Afterhours rewound. It does that when somebody finishes it properly. Same school, same locker, same terrible tater tots.": "Okay. Niente panico. L'Afterhours è tornata indietro. Lo fa quando qualcuno la finisce per bene. Stessa scuola, stesso armadietto, le stesse terribili crocchette di patate.",
+  "But look: you still remember. The yearbook pages, the friends, the way a warm room sounds. That is what a second year is for.": "Ma guarda: ricordi ancora. Le pagine dell'annuario, gli amici, il suono di una stanza calda. A questo serve un secondo anno.",
+  "Be warned. The Reruns remember too, and they got stronger over the summer. They would like a rematch.": "Ti avviso. Anche i Rerun ricordano, e durante l'estate sono diventati più forti. Vogliono la rivincita.",
 };

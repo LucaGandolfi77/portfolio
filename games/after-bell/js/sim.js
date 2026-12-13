@@ -25,6 +25,17 @@ export function newGame(name = 'Alex', seed = (Date.now() & 0xffffff)) {
   };
 }
 
+/** What survives into a Second Year: half of every stat, the yearbook, the gear, some cash. */
+export function legacyOf(s) {
+  const keep = {}; for (const [k, v] of Object.entries(s.items)) if (ITEMS[k]?.kind === 'gear' || (ITEMS[k]?.kind === 'prop' && !/1$/.test(k))) keep[k] = v;
+  return { name: s.name, plus: (s.plus || 0) + 1, stats: Object.fromEntries(Object.entries(s.stats).map(([k, v]) => [k, Math.floor(v * 0.5)])), book: JSON.parse(JSON.stringify(s.book || {})), gear: keep, ending: s.over?.ending || null };
+}
+export function newGamePlus(legacy, seed = (Date.now() & 0xffffff)) {
+  const g = newGame(legacy.name, seed); g.plus = legacy.plus; g.money = 150; g.book = JSON.parse(JSON.stringify(legacy.book || {}));
+  for (const k of Object.keys(g.stats)) g.stats[k] = legacy.stats?.[k] || 0;
+  for (const [k, n] of Object.entries(legacy.gear || {})) g.items[k] = n;
+  return g;
+}
 export const rngOf = (s) => { const r = makeRng(s.seed + s.day * 7919 + s.slotIdx * 31); return r; };
 export const infoOf = (s) => CAL.info(s.day, s.seed);
 export const slotOf = (s) => infoOf(s).slots[Math.min(s.slotIdx, infoOf(s).slots.length - 1)];
