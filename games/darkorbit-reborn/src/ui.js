@@ -564,21 +564,21 @@ function renderModalTab() {
         const key = [id, pt.to].sort().join('--');
         if (seenEdges.has(key)) continue;
         seenEdges.add(key);
-        edgeLines.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(125,211,252,0.35)" stroke-width="2" stroke-dasharray="4 3"/>`);
+        edgeLines.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(125,211,252,0.32)" stroke-width="1.6" stroke-dasharray="4 3"/>`);
       }
     }
     const nodeColor = (m) => {
+      if (m.tier === 'blacklight') return '#22d3ee';
+      if (m.tier === 'pirate') return '#f43f5e';
+      if (m.tier === 'battle') return m.id === '4-5' ? '#facc15' : '#fb923c';
       if (m.faction === 'mmo') return '#ef4444';
       if (m.faction === 'eic') return '#38bdf8';
       if (m.faction === 'vru') return '#22c55e';
       if (m.leviathan) return '#e879f9';
       if (m.dreadnought) return '#facc15';
-      if (m.id === '4-5') return '#22d3ee';
       if (m.id === 'B-1') return '#bae6fd';
-      if (m.pvpBoxes) return '#fb923c';
-      if (m.id === '5-1' || m.id === '5-2' || m.id === '5-3') return '#f43f5e';
-      if (m.blackHole || m.id === '???' || m.id === 'M-1') return '#c084fc';
-      return '#7dd3fc';
+      if (m.id === 'CG-1') return '#f472b6';
+      return '#c084fc';
     };
     const svgNodes = sectorIds.map((id) => {
       const m = MAPS[id];
@@ -587,41 +587,64 @@ function renderModalTab() {
       const cur = s.mapId === id;
       const locked = s.level < m.reqLevel;
       const col = nodeColor(m);
-      const badge = m.leviathan ? ' 🐉'
-        : m.dreadnought ? ' TITAN'
-          : id === '4-5' ? ' ⚡'
-            : id === 'B-1' ? ' ❄️'
-              : m.pvpBoxes ? ' ⚔️'
-                : (id === '5-1' || id === '5-2' || id === '5-3') ? ' ☠' : '';
+      const sub = m.tier === 'lower' ? `${m.faction.toUpperCase()}·SAFE`
+        : m.tier === 'upper' ? `${m.faction.toUpperCase()}·PVP`
+          : m.tier === 'blacklight' ? 'BL⚡'
+            : m.tier === 'pirate' ? (id === '5-3' ? '💎5-3' : '☠')
+              : m.id === '4-5' ? '👑BOSS'
+                : m.id === 'CG-1' ? 'CUBI'
+                  : `L${m.reqLevel}`;
       return `<g class="starmap-node" data-jump-map="${id}">
-        ${cur ? `<circle cx="${pos.x}" cy="${pos.y}" r="22" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4 3"/>` : ''}
-        <circle class="node-core" cx="${pos.x}" cy="${pos.y}" r="14" fill="${locked ? '#1e293b' : '#0f172a'}" stroke="${col}" stroke-width="${cur ? 3 : 2}"/>
-        <text x="${pos.x}" y="${pos.y + 4}" text-anchor="middle" fill="${locked ? '#64748b' : '#f8fafc'}" font-size="10" font-weight="700">${id}</text>
-        <text x="${pos.x}" y="${pos.y + 27}" text-anchor="middle" fill="${col}" font-size="9" font-weight="600">${m.faction ? m.faction.toUpperCase() : `L${m.reqLevel}${badge}`}</text>
+        ${cur ? `<circle cx="${pos.x}" cy="${pos.y}" r="20" fill="none" stroke="#facc15" stroke-width="2.4" stroke-dasharray="4 3"/>` : ''}
+        ${m.tier === 'upper' ? `<circle cx="${pos.x}" cy="${pos.y}" r="16" fill="none" stroke="rgba(239,68,68,0.45)" stroke-width="1.2" stroke-dasharray="2 2"/>` : ''}
+        <circle class="node-core" cx="${pos.x}" cy="${pos.y}" r="13" fill="${locked ? '#1e293b' : '#0f172a'}" stroke="${col}" stroke-width="${cur ? 2.8 : 1.8}"/>
+        <text x="${pos.x}" y="${pos.y + 3.5}" text-anchor="middle" fill="${locked ? '#64748b' : '#f8fafc'}" font-size="9" font-weight="700">${id}</text>
+        <text x="${pos.x}" y="${pos.y + 23}" text-anchor="middle" fill="${col}" font-size="7.5" font-weight="600">${sub}</text>
       </g>`;
     }).join('');
+
+    const tiers = [
+      { key: 'lower',      title: '🛡 Lowers (X-1 – X-4 · Safe Zones near Bases & Portals)' },
+      { key: 'upper',      title: '⚔️ Uppers (X-5 – X-8 · High Level, NO Safe Zones · Constant PvP)' },
+      { key: 'battle',     title: '🔥 Battle Maps (4-1 – 4-5 · Open PvP, Boss/Über Hub & Special Portals)' },
+      { key: 'pirate',     title: '☠ Pirate Sectors (5-1 – 5-3 · Pirates & Palladium Fog Field)' },
+      { key: 'blacklight', title: '⚡ Blacklight Sectors (1-BL – 3-BL · Endgame High-Gear Zone)' },
+      { key: 'special',    title: '🌌 Special & Event Sectors (Cubikon Graveyard, Dreadnought, Leviathan)' },
+    ];
+    const allMaps = Object.values(MAPS).filter((m) => !m.isGate && !m.isJackpot);
 
     body.innerHTML = `
       <div class="starmap-svg-wrap">
         <div class="row-between" style="margin-bottom:6px">
-          <strong>🌌 Galactic Star Chart</strong>
-          <span class="muted">Click any sector node to Jump CPU (50 URI)</span>
+          <strong>🌌 Galactic Star Chart (${allMaps.length} Sectors)</strong>
+          <span class="muted">Click any node to Jump CPU (50 URI)</span>
         </div>
-        <svg class="starmap-svg" viewBox="0 0 640 310" xmlns="http://www.w3.org/2000/svg">
+        <svg class="starmap-svg" viewBox="0 0 840 420" xmlns="http://www.w3.org/2000/svg">
+          <text x="102" y="14" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="700">LOWERS (SAFE)</text>
+          <text x="332" y="14" text-anchor="middle" fill="#fb923c" font-size="9" font-weight="700">BATTLE &amp; PIRATE</text>
+          <text x="688" y="14" text-anchor="middle" fill="#f87171" font-size="9" font-weight="700">UPPERS (NO SAFE) &amp; BLACKLIGHT</text>
           ${edgeLines.join('')}
           ${svgNodes}
         </svg>
       </div>
-      <div class="grid-cards">
-        ${Object.values(MAPS).filter((m) => !m.isGate && !m.isJackpot).map((m) => {
-          const cur = s.mapId === m.id;
-          return `<div class="item-card">
-            <strong>${m.name} ${cur ? '📍' : ''}</strong>
-            <p>Req Lvl ${m.reqLevel} · ${m.faction ? `${m.faction.toUpperCase()} Safe Portals` : 'PVP / CONTESTED'}</p>
-            <button class="mini-btn ${cur ? 'active' : 'accent'}" data-jump-map="${m.id}">${cur ? 'Current Sector' : t('jumpCpu')}</button>
-          </div>`;
-        }).join('')}
-      </div>
+      ${tiers.map((tr) => {
+        const list = allMaps.filter((m) => m.tier === tr.key);
+        if (!list.length) return '';
+        return `
+          <strong style="display:block;margin:10px 0 6px">${tr.title}</strong>
+          <div class="grid-cards">
+            ${list.map((m) => {
+              const cur = s.mapId === m.id;
+              const zoneTag = m.hasSafeZone ? `${m.faction.toUpperCase()} Safe Zones` : (m.palladiumField ? 'Palladium Field · PvP' : 'NO Safe Zone · PvP');
+              return `<div class="item-card">
+                <strong>${m.name} ${cur ? '📍' : ''}</strong>
+                <p>Req Lvl ${m.reqLevel} · ${zoneTag}</p>
+                <button class="mini-btn ${cur ? 'active' : 'accent'}" data-jump-map="${m.id}">${cur ? 'Current Sector' : t('jumpCpu')}</button>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      }).join('')}
     `;
   } else if (activeTab === 'ore') {
     body.innerHTML = `
@@ -732,8 +755,9 @@ function renderModalTab() {
         <img class="gate-banner-3d" src="./assets/ui/gate_machine_3d.png" alt="3D Galaxy Gate Materializer Reactor">
         <div class="row-between">
           <strong style="color:#facc15">🎰 GALAXY GATE MATERIALIZER</strong>
-          <div style="display:flex;gap:6px;align-items:center">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <span class="badge">⚡ Energy: ${s.extraEnergy}</span>
+            <span class="badge" style="color:#c084fc">💎 Palladium: ${s.palladium || 0}</span>
             <span class="badge" style="color:#e879f9">Mult ×${gm.multiplier}</span>
           </div>
         </div>
@@ -759,6 +783,9 @@ function renderModalTab() {
           <button class="mini-btn accent" data-spin-gate="100">🎰 Spin ×100</button>
           <button class="mini-btn ${readyCount > 0 ? 'active' : ''}" data-enter-gate="${selId}" ${readyCount > 0 ? '' : 'disabled'}>
             ${readyCount > 0 ? `🌀 Enter ${selGate.id.toUpperCase()} (${readyCount})` : '🔒 Spin to Build'}
+          </button>
+          <button class="mini-btn" data-exchange-palladium="1" style="border-color:#c084fc;color:#e879f9">
+            💎 Trade Palladium (${Math.floor((s.palladium || 0) / 15)}⚡)
           </button>
         </div>
         ${gm.lastSpins.length ? `<div class="spin-log">${gm.lastSpins.map((sp) => `<span class="spin-pill ${sp.kind}">${sp.label}</span>`).join('')}</div>` : '<p class="muted">Spin with Extra Energy (from Bonus Boxes & Bosses) or 100 Uridium to assemble Galaxy Gates!</p>'}
@@ -902,6 +929,7 @@ function wireEvents() {
     if (btn.dataset.buyBoost) engine.buyBooster(btn.dataset.buyBoost);
     if (btn.dataset.bid) engine.placeAuctionBid(btn.dataset.bid);
     if (btn.dataset.jumpMap) { if (engine.jumpToMap(btn.dataset.jumpMap)) { closeModal(); return; } }
+    if (btn.dataset.exchangePalladium) engine.exchangePalladium();
     if (btn.dataset.redeemSrc) {
       const inp = el(btn.dataset.redeemSrc);
       if (inp) {

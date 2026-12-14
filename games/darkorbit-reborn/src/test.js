@@ -2,6 +2,7 @@
  * DarkOrbit Reborn — Browser Self-Test Engine (?test=1)
  */
 import { GameEngine } from './engine.js';
+import { MAPS } from './data.js';
 import { setLang, t } from './i18n.js';
 
 export function runSelfTests() {
@@ -193,8 +194,8 @@ export function runSelfTests() {
     assert(sp.gatesBuilt === 1 && e.enterBuiltGate('kronos'), 'Gate Materializer builds & enters Kronos');
     e.buildMapEntities('W-1');
     assert(e.state.leviathan && e.state.leviathan.segments.length === 6, 'W-1 spawns 6-segment Space Leviathan');
-    e.buildMapEntities('1-2');
-    assert(e.state.beacons.length === 3, '1-2 spawns 3 Sector Control Beacons');
+    e.buildMapEntities('4-4');
+    assert(e.state.beacons.length === 3, '4-4 spawns 3 Sector Control Beacons');
   });
 
   check('18. Ship faces target while attacking & laser outranges aliens', () => {
@@ -218,7 +219,9 @@ export function runSelfTests() {
     e.buildMapEntities('4-1');
     assert(e.state.boxes.length === 24, '4-1 PvP Battleground has 24 Bonus Boxes');
     e.buildMapEntities('4-5');
-    assert(e.state.aliens.some((a) => a.typeId === 'mindfire'), '4-5 has Mindfire Behemoth');
+    assert(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), '4-5 has Emperor Kristallon');
+    e.buildMapEntities('1-BL');
+    assert(e.state.aliens.some((a) => a.typeId === 'mindfire'), '1-BL Blacklight has Mindfire Behemoth');
     e.buildMapEntities('B-1');
     e.state.aliens = [];
     const met = e.spawnAlien('ice_meteoroid', 1500, 1200);
@@ -259,6 +262,24 @@ export function runSelfTests() {
     ally.abilityCd = 0;
     e.step(0.1, {});
     assert(e.state.player.hp > 1000, 'Allied Aegis heals injured player');
+  });
+
+  check('22. Full DarkOrbit galaxy tiers, Palladium 5-3 & Home-Base AI respawn/return', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Galactic', 'mmo');
+    e.state.level = 12;
+    assert(e.isInPeaceZone(420, 2180, 'mmo', MAPS['1-1']) === true, 'Lower 1-1 safe zone active');
+    assert(e.isInPeaceZone(2920, 1300, 'mmo', MAPS['1-8']) === false, 'Upper 1-8 has NO safe zone');
+    e.buildMapEntities('5-3');
+    assert(e.state.boxes.some((b) => b.kind === 'palladium'), '5-3 spawns Palladium crystals');
+    e.buildMapEntities('4-4');
+    e.state.pilots = [];
+    e.state.pilotTransit = [];
+    const foe = e.spawnRivalPilot('eic', 'hunter', 1200, 1200, true);
+    e.damageRivalPilot(foe, 999999, 'laser');
+    assert(e.state.pilotTransit.length === 1 && e.state.pilotTransit[0].homeMap === '2-1', 'Destroyed EIC respawns at 2-1 base');
+    for (let i = 0; i < 30; i++) e.updatePilotTransit(1.0);
+    assert(e.state.pilots.length === 1 && e.state.pilots[0].aiState === 'routine', 'Repaired AI returns via portal');
   });
 
   lines.push('');

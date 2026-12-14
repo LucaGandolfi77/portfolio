@@ -168,133 +168,317 @@ export const ALIENS = {
 };
 
 export const MAPS = {
+  // === LOWERS (X-1 – X-4): Safe zones near bases & portals for home-company ships ===
+  // MMO (Mars) Lowers
   '1-1': {
-    id: '1-1', name: '1-1 · Mars Sector', reqLevel: 1, faction: 'mmo', planet: 'planet_mars',
+    id: '1-1', name: '1-1 · Mars Home Base', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     bgTint: 0x1a0b0e,
     portals: [
-      { id: 'p-11-12', x: 3180, y: 420,  to: '1-2', label: '1-2' },
-      { id: 'p-11-13', x: 1800, y: 420,  to: '1-3', label: '1-3' },
-      { id: 'p-11-41', x: 3180, y: 2180, to: '4-1', label: '4-1 ⚔️' },
+      { id: 'p-11-12', x: 3180, y: 420, to: '1-2', label: '1-2' },
+    ],
+  },
+  '1-2': {
+    id: '1-2', name: '1-2 · Mars Frontier', tier: 'lower', reqLevel: 1, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
+    station: null,
+    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    bgTint: 0x1c0c10,
+    portals: [
+      { id: 'p-12-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
+      { id: 'p-12-13', x: 3240, y: 380,  to: '1-3', label: '1-3' },
+      { id: 'p-12-14', x: 3240, y: 2220, to: '1-4', label: '1-4' },
     ],
   },
   '1-3': {
-    id: '1-3', name: '1-3 · Mars Upper Sector', reqLevel: 2, faction: 'mmo', planet: 'planet_mars',
+    id: '1-3', name: '1-3 · Mars Ridge', tier: 'lower', reqLevel: 2, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
     station: null,
-    aliens: ['saimon', 'mordon', 'devolarium', 'sibelon'], alienCount: 16,
-    bgTint: 0x1e0d12,
+    aliens: ['saimon', 'mordon', 'devolarium'], alienCount: 16,
+    bgTint: 0x1f0d12,
     portals: [
-      { id: 'p-13-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
-      { id: 'p-13-12', x: 3240, y: 420,  to: '1-2', label: '1-2' },
-      { id: 'p-13-41', x: 3240, y: 2220, to: '4-1', label: '4-1 ⚔️' },
+      { id: 'p-13-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
+      { id: 'p-13-14', x: 3240, y: 2220, to: '1-4', label: '1-4' },
+      { id: 'p-13-23', x: 3240, y: 380,  to: '2-3', label: '2-3 ⚔️' },
     ],
   },
+  '1-4': {
+    id: '1-4', name: '1-4 · Mars Border', tier: 'lower', reqLevel: 3, faction: 'mmo', hasSafeZone: true, planet: 'planet_mars',
+    station: null,
+    aliens: ['mordon', 'devolarium', 'sibelon', 'kristallin'], alienCount: 16,
+    bgTint: 0x220c14,
+    portals: [
+      { id: 'p-14-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
+      { id: 'p-14-13', x: 360,  y: 380,  to: '1-3', label: '1-3' },
+      { id: 'p-14-41', x: 3240, y: 380,  to: '4-1', label: '4-1 ⚔️' },
+      { id: 'p-14-34', x: 3240, y: 2220, to: '3-4', label: '3-4 ⚔️' },
+    ],
+  },
+
+  // EIC (Earth) Lowers
   '2-1': {
-    id: '2-1', name: '2-1 · Earth Sector', reqLevel: 1, faction: 'eic', planet: 'planet_earth',
+    id: '2-1', name: '2-1 · Earth Home Base', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     bgTint: 0x091628,
     portals: [
-      { id: 'p-21-12', x: 3180, y: 420,  to: '1-2', label: '1-2' },
-      { id: 'p-21-23', x: 1800, y: 420,  to: '2-3', label: '2-3' },
-      { id: 'p-21-42', x: 3180, y: 2180, to: '4-2', label: '4-2 ⚔️' },
+      { id: 'p-21-22', x: 3180, y: 420, to: '2-2', label: '2-2' },
+    ],
+  },
+  '2-2': {
+    id: '2-2', name: '2-2 · Earth Frontier', tier: 'lower', reqLevel: 1, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
+    station: null,
+    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    bgTint: 0x09182c,
+    portals: [
+      { id: 'p-22-21', x: 360,  y: 2220, to: '2-1', label: '2-1' },
+      { id: 'p-22-23', x: 3240, y: 380,  to: '2-3', label: '2-3' },
+      { id: 'p-22-24', x: 3240, y: 2220, to: '2-4', label: '2-4' },
     ],
   },
   '2-3': {
-    id: '2-3', name: '2-3 · Earth Upper Sector', reqLevel: 2, faction: 'eic', planet: 'planet_earth',
+    id: '2-3', name: '2-3 · Earth Orbit', tier: 'lower', reqLevel: 2, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
     station: null,
-    aliens: ['saimon', 'mordon', 'devolarium', 'sibelon'], alienCount: 16,
-    bgTint: 0x081a30,
+    aliens: ['saimon', 'mordon', 'devolarium'], alienCount: 16,
+    bgTint: 0x081b32,
     portals: [
-      { id: 'p-23-21', x: 360,  y: 2220, to: '2-1', label: '2-1' },
-      { id: 'p-23-12', x: 3240, y: 420,  to: '1-2', label: '1-2' },
-      { id: 'p-23-42', x: 3240, y: 2220, to: '4-2', label: '4-2 ⚔️' },
+      { id: 'p-23-22', x: 360,  y: 2220, to: '2-2', label: '2-2' },
+      { id: 'p-23-24', x: 3240, y: 2220, to: '2-4', label: '2-4' },
+      { id: 'p-23-13', x: 360,  y: 380,  to: '1-3', label: '1-3 ⚔️' },
     ],
   },
+  '2-4': {
+    id: '2-4', name: '2-4 · Earth Border', tier: 'lower', reqLevel: 3, faction: 'eic', hasSafeZone: true, planet: 'planet_earth',
+    station: null,
+    aliens: ['mordon', 'devolarium', 'sibelon', 'kristallin'], alienCount: 16,
+    bgTint: 0x071e38,
+    portals: [
+      { id: 'p-24-22', x: 360,  y: 2220, to: '2-2', label: '2-2' },
+      { id: 'p-24-23', x: 360,  y: 380,  to: '2-3', label: '2-3' },
+      { id: 'p-24-42', x: 3240, y: 380,  to: '4-2', label: '4-2 ⚔️' },
+      { id: 'p-24-33', x: 3240, y: 2220, to: '3-3', label: '3-3 ⚔️' },
+    ],
+  },
+
+  // VRU (Venus) Lowers
   '3-1': {
-    id: '3-1', name: '3-1 · Venus Sector', reqLevel: 1, faction: 'vru', planet: 'planet_venus',
+    id: '3-1', name: '3-1 · Venus Home Base', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: { x: 420, y: 2180 },
     aliens: ['streuner', 'lordakia'], alienCount: 14,
     bgTint: 0x091e14,
     portals: [
-      { id: 'p-31-12', x: 3180, y: 420,  to: '1-2', label: '1-2' },
-      { id: 'p-31-33', x: 1800, y: 420,  to: '3-3', label: '3-3' },
-      { id: 'p-31-43', x: 3180, y: 2180, to: '4-3', label: '4-3 ⚔️' },
+      { id: 'p-31-32', x: 3180, y: 420, to: '3-2', label: '3-2' },
+    ],
+  },
+  '3-2': {
+    id: '3-2', name: '3-2 · Venus Frontier', tier: 'lower', reqLevel: 1, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
+    station: null,
+    aliens: ['lordakia', 'saimon', 'mordon'], alienCount: 16,
+    bgTint: 0x092116,
+    portals: [
+      { id: 'p-32-31', x: 360,  y: 2220, to: '3-1', label: '3-1' },
+      { id: 'p-32-33', x: 3240, y: 380,  to: '3-3', label: '3-3' },
+      { id: 'p-32-34', x: 3240, y: 2220, to: '3-4', label: '3-4' },
     ],
   },
   '3-3': {
-    id: '3-3', name: '3-3 · Venus Upper Sector', reqLevel: 2, faction: 'vru', planet: 'planet_venus',
+    id: '3-3', name: '3-3 · Venus Expanse', tier: 'lower', reqLevel: 2, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
     station: null,
-    aliens: ['saimon', 'mordon', 'devolarium', 'sibelon'], alienCount: 16,
+    aliens: ['saimon', 'mordon', 'devolarium'], alienCount: 16,
     bgTint: 0x092418,
     portals: [
-      { id: 'p-33-31', x: 360,  y: 2220, to: '3-1', label: '3-1' },
-      { id: 'p-33-12', x: 3240, y: 420,  to: '1-2', label: '1-2' },
-      { id: 'p-33-43', x: 3240, y: 2220, to: '4-3', label: '4-3 ⚔️' },
+      { id: 'p-33-32', x: 360,  y: 2220, to: '3-2', label: '3-2' },
+      { id: 'p-33-34', x: 3240, y: 2220, to: '3-4', label: '3-4' },
+      { id: 'p-33-24', x: 360,  y: 380,  to: '2-4', label: '2-4 ⚔️' },
     ],
   },
-  '1-2': {
-    id: '1-2', name: '1-2 · Crossroads Hub', reqLevel: 2, faction: null, planet: 'planet_earth',
-    station: { x: 1800, y: 1300 },
-    aliens: ['lordakia', 'saimon', 'mordon', 'devolarium'], alienCount: 18,
-    cubikonSpots: [{ x: 920, y: 650 }, { x: 2680, y: 1950 }],
-    beacons: [
-      { id: 'b12_a', name: 'Alpha Beacon', x: 950,  y: 1300 },
-      { id: 'b12_b', name: 'Beta Beacon',  x: 2650, y: 1300 },
-      { id: 'b12_c', name: 'Gamma Beacon', x: 1800, y: 680  },
-    ],
-    bgTint: 0x0c1026,
+  '3-4': {
+    id: '3-4', name: '3-4 · Venus Border', tier: 'lower', reqLevel: 3, faction: 'vru', hasSafeZone: true, planet: 'planet_venus',
+    station: null,
+    aliens: ['mordon', 'devolarium', 'sibelon', 'kristallin'], alienCount: 16,
+    bgTint: 0x08281a,
     portals: [
-      { id: 'p-12-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
-      { id: 'p-12-21', x: 360,  y: 380,  to: '2-1', label: '2-1' },
-      { id: 'p-12-31', x: 3240, y: 2220, to: '3-1', label: '3-1' },
-      { id: 'p-12-44', x: 3240, y: 380,  to: '4-4', label: '4-4' },
-      { id: 'p-12-51', x: 1120, y: 260,  to: '5-1', label: '5-1 ☠' },
-      { id: 'p-12-x9', x: 2480, y: 260,  to: 'X-9', label: 'X-9 TITAN' },
-      { id: 'p-12-m1', x: 1120, y: 2340, to: 'M-1', label: 'M-1 ✦' },
-      { id: 'p-12-qq', x: 1800, y: 260,  to: '???', label: '???' },
-      { id: 'p-12-41', x: 2480, y: 2340, to: '4-1', label: '4-1 ⚔️' },
+      { id: 'p-34-32', x: 360,  y: 2220, to: '3-2', label: '3-2' },
+      { id: 'p-34-33', x: 360,  y: 380,  to: '3-3', label: '3-3' },
+      { id: 'p-34-43', x: 3240, y: 380,  to: '4-3', label: '4-3 ⚔️' },
+      { id: 'p-34-14', x: 3240, y: 2220, to: '1-4', label: '1-4 ⚔️' },
     ],
   },
+
+  // === UPPERS (X-5 – X-8): Stronger aliens, higher levels, NO safe zones (constant PvP risk!) ===
+  // MMO Uppers
+  '1-5': {
+    id: '1-5', name: '1-5 · Mars Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    station: null,
+    aliens: ['devolarium', 'sibelon', 'kristallin'], alienCount: 16,
+    bgTint: 0x260b10,
+    portals: [
+      { id: 'p-15-44', x: 360,  y: 2220, to: '4-4', label: '4-4 ⚔️' },
+      { id: 'p-15-16', x: 3240, y: 380,  to: '1-6', label: '1-6' },
+      { id: 'p-15-17', x: 3240, y: 2220, to: '1-7', label: '1-7' },
+    ],
+  },
+  '1-6': {
+    id: '1-6', name: '1-6 · Mars Cubikon Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    station: null,
+    aliens: ['kristallin', 'kristallon'], alienCount: 14,
+    cubikonSpots: [{ x: 1050, y: 780 }, { x: 2550, y: 1820 }],
+    bgTint: 0x290c14,
+    portals: [
+      { id: 'p-16-15', x: 360,  y: 2220, to: '1-5', label: '1-5' },
+      { id: 'p-16-18', x: 3240, y: 380,  to: '1-8', label: '1-8' },
+    ],
+  },
+  '1-7': {
+    id: '1-7', name: '1-7 · Mars Kristallon Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    station: null,
+    aliens: ['kristallin', 'kristallon', 'uber_sibelon'], alienCount: 16,
+    bgTint: 0x2c0d16,
+    portals: [
+      { id: 'p-17-15', x: 360,  y: 380,  to: '1-5', label: '1-5' },
+      { id: 'p-17-18', x: 3240, y: 380,  to: '1-8', label: '1-8' },
+    ],
+  },
+  '1-8': {
+    id: '1-8', name: '1-8 · Mars Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'mmo', hasSafeZone: false, planet: 'planet_mars',
+    station: { x: 2920, y: 1300 },
+    aliens: ['kristallon', 'uber_kristallon'], alienCount: 14,
+    bgTint: 0x300e18,
+    portals: [
+      { id: 'p-18-16', x: 360,  y: 380,  to: '1-6',  label: '1-6' },
+      { id: 'p-18-17', x: 360,  y: 2220, to: '1-7',  label: '1-7' },
+      { id: 'p-18-1bl',x: 3240, y: 380,  to: '1-BL', label: '1-BL ⚡' },
+    ],
+  },
+
+  // EIC Uppers
+  '2-5': {
+    id: '2-5', name: '2-5 · Earth Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    station: null,
+    aliens: ['devolarium', 'sibelon', 'kristallin'], alienCount: 16,
+    bgTint: 0x071a38,
+    portals: [
+      { id: 'p-25-44', x: 360,  y: 2220, to: '4-4', label: '4-4 ⚔️' },
+      { id: 'p-25-26', x: 3240, y: 380,  to: '2-6', label: '2-6' },
+      { id: 'p-25-27', x: 3240, y: 2220, to: '2-7', label: '2-7' },
+    ],
+  },
+  '2-6': {
+    id: '2-6', name: '2-6 · Earth Cubikon Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    station: null,
+    aliens: ['kristallin', 'kristallon'], alienCount: 14,
+    cubikonSpots: [{ x: 1050, y: 780 }, { x: 2550, y: 1820 }],
+    bgTint: 0x061d40,
+    portals: [
+      { id: 'p-26-25', x: 360,  y: 2220, to: '2-5', label: '2-5' },
+      { id: 'p-26-28', x: 3240, y: 380,  to: '2-8', label: '2-8' },
+    ],
+  },
+  '2-7': {
+    id: '2-7', name: '2-7 · Earth Kristallon Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    station: null,
+    aliens: ['kristallin', 'kristallon', 'uber_sibelon'], alienCount: 16,
+    bgTint: 0x062048,
+    portals: [
+      { id: 'p-27-25', x: 360,  y: 380,  to: '2-5', label: '2-5' },
+      { id: 'p-27-28', x: 3240, y: 380,  to: '2-8', label: '2-8' },
+    ],
+  },
+  '2-8': {
+    id: '2-8', name: '2-8 · Earth Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'eic', hasSafeZone: false, planet: 'planet_earth',
+    station: { x: 2920, y: 1300 },
+    aliens: ['kristallon', 'uber_kristallon'], alienCount: 14,
+    bgTint: 0x052450,
+    portals: [
+      { id: 'p-28-26', x: 360,  y: 380,  to: '2-6',  label: '2-6' },
+      { id: 'p-28-27', x: 360,  y: 2220, to: '2-7',  label: '2-7' },
+      { id: 'p-28-2bl',x: 3240, y: 380,  to: '2-BL', label: '2-BL ⚡' },
+    ],
+  },
+
+  // VRU Uppers
+  '3-5': {
+    id: '3-5', name: '3-5 · Venus Upper Reach ⚔️', tier: 'upper', reqLevel: 4, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    station: null,
+    aliens: ['devolarium', 'sibelon', 'kristallin'], alienCount: 16,
+    bgTint: 0x082a18,
+    portals: [
+      { id: 'p-35-44', x: 360,  y: 2220, to: '4-4', label: '4-4 ⚔️' },
+      { id: 'p-35-36', x: 3240, y: 380,  to: '3-6', label: '3-6' },
+      { id: 'p-35-37', x: 3240, y: 2220, to: '3-7', label: '3-7' },
+    ],
+  },
+  '3-6': {
+    id: '3-6', name: '3-6 · Venus Cubikon Belt ⚔️', tier: 'upper', reqLevel: 5, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    station: null,
+    aliens: ['kristallin', 'kristallon'], alienCount: 14,
+    cubikonSpots: [{ x: 1050, y: 780 }, { x: 2550, y: 1820 }],
+    bgTint: 0x072e1a,
+    portals: [
+      { id: 'p-36-35', x: 360,  y: 2220, to: '3-5', label: '3-5' },
+      { id: 'p-36-38', x: 3240, y: 380,  to: '3-8', label: '3-8' },
+    ],
+  },
+  '3-7': {
+    id: '3-7', name: '3-7 · Venus Kristallon Rift ⚔️', tier: 'upper', reqLevel: 6, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    station: null,
+    aliens: ['kristallin', 'kristallon', 'uber_sibelon'], alienCount: 16,
+    bgTint: 0x06321c,
+    portals: [
+      { id: 'p-37-35', x: 360,  y: 380,  to: '3-5', label: '3-5' },
+      { id: 'p-37-38', x: 3240, y: 380,  to: '3-8', label: '3-8' },
+    ],
+  },
+  '3-8': {
+    id: '3-8', name: '3-8 · Venus Upper Outpost ⚔️', tier: 'upper', reqLevel: 7, faction: 'vru', hasSafeZone: false, planet: 'planet_venus',
+    station: { x: 2920, y: 1300 },
+    aliens: ['kristallon', 'uber_kristallon'], alienCount: 14,
+    bgTint: 0x05361e,
+    portals: [
+      { id: 'p-38-36', x: 360,  y: 380,  to: '3-6',  label: '3-6' },
+      { id: 'p-38-37', x: 360,  y: 2220, to: '3-7',  label: '3-7' },
+      { id: 'p-38-3bl',x: 3240, y: 380,  to: '3-BL', label: '3-BL ⚡' },
+    ],
+  },
+
+  // === BATTLE MAPS (4-1 – 4-5): Open PvP, NO safe zones ===
   '4-1': {
-    id: '4-1', name: '4-1 · MMO Battleground ⚔️', reqLevel: 2, faction: null, pvpBoxes: true, planet: 'planet_mars',
+    id: '4-1', name: '4-1 · MMO Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_mars',
     station: null,
     aliens: ['saimon', 'mordon', 'uber_saimon'], alienCount: 15,
     bgTint: 0x20090d,
     portals: [
-      { id: 'p-41-11', x: 360,  y: 2220, to: '1-1', label: '1-1' },
+      { id: 'p-41-14', x: 360,  y: 2220, to: '1-4', label: '1-4' },
       { id: 'p-41-42', x: 360,  y: 380,  to: '4-2', label: '4-2 ⚔️' },
       { id: 'p-41-43', x: 3240, y: 2220, to: '4-3', label: '4-3 ⚔️' },
-      { id: 'p-41-44', x: 3240, y: 380,  to: '4-4', label: '4-4' },
+      { id: 'p-41-44', x: 3240, y: 380,  to: '4-4', label: '4-4 ⚔️' },
     ],
   },
   '4-2': {
-    id: '4-2', name: '4-2 · EIC Battleground ⚔️', reqLevel: 2, faction: null, pvpBoxes: true, planet: 'planet_earth',
+    id: '4-2', name: '4-2 · EIC Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_earth',
     station: null,
     aliens: ['devolarium', 'sibelon', 'uber_sibelon'], alienCount: 15,
     bgTint: 0x07152e,
     portals: [
-      { id: 'p-42-21', x: 360,  y: 380,  to: '2-1', label: '2-1' },
+      { id: 'p-42-24', x: 360,  y: 380,  to: '2-4', label: '2-4' },
       { id: 'p-42-41', x: 360,  y: 2220, to: '4-1', label: '4-1 ⚔️' },
       { id: 'p-42-43', x: 3240, y: 2220, to: '4-3', label: '4-3 ⚔️' },
-      { id: 'p-42-44', x: 3240, y: 380,  to: '4-4', label: '4-4' },
+      { id: 'p-42-44', x: 3240, y: 380,  to: '4-4', label: '4-4 ⚔️' },
     ],
   },
   '4-3': {
-    id: '4-3', name: '4-3 · VRU Battleground ⚔️', reqLevel: 2, faction: null, pvpBoxes: true, planet: 'planet_venus',
+    id: '4-3', name: '4-3 · VRU Battleground ⚔️', tier: 'battle', reqLevel: 3, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_venus',
     station: null,
     aliens: ['kristallin', 'kristallon', 'uber_kristallon'], alienCount: 15,
     bgTint: 0x082216,
     portals: [
-      { id: 'p-43-31', x: 3240, y: 2220, to: '3-1', label: '3-1' },
+      { id: 'p-43-34', x: 3240, y: 2220, to: '3-4', label: '3-4' },
       { id: 'p-43-41', x: 360,  y: 2220, to: '4-1', label: '4-1 ⚔️' },
       { id: 'p-43-42', x: 360,  y: 380,  to: '4-2', label: '4-2 ⚔️' },
-      { id: 'p-43-44', x: 3240, y: 380,  to: '4-4', label: '4-4' },
+      { id: 'p-43-44', x: 3240, y: 380,  to: '4-4', label: '4-4 ⚔️' },
     ],
   },
   '4-4': {
-    id: '4-4', name: '4-4 · Singularity', reqLevel: 5, faction: null, pvpBoxes: true, planet: 'planet_nebula',
+    id: '4-4', name: '4-4 · Central Battleground ⚔️', tier: 'battle', reqLevel: 4, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_nebula',
     station: null,
     blackHole: { x: 1800, y: 1300, horizon: 135, pull: 92000, falloff: 760, richRadius: 480 },
     aliens: ['sibelon', 'kristallin', 'kristallon', 'uber_kristallon'], alienCount: 16,
@@ -306,45 +490,55 @@ export const MAPS = {
     ],
     bgTint: 0x160926,
     portals: [
-      { id: 'p-44-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
       { id: 'p-44-41', x: 360,  y: 380,  to: '4-1', label: '4-1 ⚔️' },
-      { id: 'p-44-45', x: 3240, y: 380,  to: '4-5', label: '4-5 ⚡' },
+      { id: 'p-44-42', x: 360,  y: 1300, to: '4-2', label: '4-2 ⚔️' },
+      { id: 'p-44-43', x: 360,  y: 2220, to: '4-3', label: '4-3 ⚔️' },
+      { id: 'p-44-45', x: 1800, y: 260,  to: '4-5', label: '4-5 👑' },
+      { id: 'p-44-15', x: 3240, y: 380,  to: '1-5', label: '1-5' },
+      { id: 'p-44-25', x: 3240, y: 1300, to: '2-5', label: '2-5' },
+      { id: 'p-44-35', x: 3240, y: 2220, to: '3-5', label: '3-5' },
     ],
   },
   '4-5': {
-    id: '4-5', name: '4-5 · Blacklight Rift ⚡', reqLevel: 6, faction: null, planet: 'planet_nebula',
+    id: '4-5', name: '4-5 · Über Nexus & Boss Hub 👑', tier: 'battle', reqLevel: 5, faction: null, hasSafeZone: false, pvpBoxes: true, planet: 'planet_nebula',
     station: null,
-    aliens: ['impulse2', 'invoke16'], alienCount: 14,
-    mindfireSpot: { x: 1850, y: 1250 },
-    bgTint: 0x051526,
+    aliens: ['uber_saimon', 'uber_sibelon', 'uber_kristallon'], alienCount: 14,
+    emperorSpot: { x: 1850, y: 1250 },
+    bgTint: 0x180726,
     portals: [
-      { id: 'p-45-44', x: 360,  y: 2220, to: '4-4', label: '4-4' },
-      { id: 'p-45-x9', x: 3240, y: 380,  to: 'X-9', label: 'X-9 TITAN' },
-      { id: 'p-45-b1', x: 3240, y: 2220, to: 'B-1', label: 'B-1 ❄️' },
+      { id: 'p-45-44', x: 360,  y: 2220, to: '4-4',  label: '4-4 ⚔️' },
+      { id: 'p-45-cg1',x: 1800, y: 260,  to: 'CG-1', label: 'CG-1 CUBI' },
+      { id: 'p-45-51', x: 360,  y: 380,  to: '5-1',  label: '5-1 ☠' },
+      { id: 'p-45-x9', x: 3240, y: 380,  to: 'X-9',  label: 'X-9 TITAN' },
+      { id: 'p-45-b1', x: 3240, y: 2220, to: 'B-1',  label: 'B-1 ❄️' },
+      { id: 'p-45-m1', x: 1800, y: 2340, to: 'M-1',  label: 'M-1 ✦' },
+      { id: 'p-45-w1', x: 2560, y: 2340, to: 'W-1',  label: 'W-1 🐉' },
     ],
   },
+
+  // === PIRATE MAPS (5-1 – 5-3): Pirate Aliens & Palladium Collection ===
   '5-1': {
-    id: '5-1', name: '5-1 · Pirate Outskirts ☠', reqLevel: 3, faction: null, planet: 'planet_mars',
+    id: '5-1', name: '5-1 · Pirate Outskirts ☠', tier: 'pirate', reqLevel: 5, faction: null, hasSafeZone: false, planet: 'planet_mars',
     station: null,
     aliens: ['interceptor', 'barracuda', 'saboteur'], alienCount: 16,
     bgTint: 0x1c0b09,
     portals: [
-      { id: 'p-51-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
+      { id: 'p-51-45', x: 360,  y: 2220, to: '4-5', label: '4-5 👑' },
       { id: 'p-51-52', x: 3240, y: 380,  to: '5-2', label: '5-2 ☠' },
     ],
   },
   '5-2': {
-    id: '5-2', name: '5-2 · Pirate Haven ☠', reqLevel: 4, faction: null, planet: 'planet_mars',
+    id: '5-2', name: '5-2 · Pirate Haven (Palladium Exchange) ☠', tier: 'pirate', reqLevel: 5, faction: null, hasSafeZone: false, palladiumExchange: true, planet: 'planet_mars',
     station: { x: 1800, y: 1300 },
     aliens: ['interceptor', 'barracuda', 'saboteur'], alienCount: 12,
     bgTint: 0x200c14,
     portals: [
       { id: 'p-52-51', x: 360,  y: 2220, to: '5-1', label: '5-1 ☠' },
-      { id: 'p-52-53', x: 3240, y: 380,  to: '5-3', label: '5-3 ☠' },
+      { id: 'p-52-53', x: 3240, y: 380,  to: '5-3', label: '5-3 💎' },
     ],
   },
   '5-3': {
-    id: '5-3', name: '5-3 · Pirate Fortress ☠', reqLevel: 5, faction: null, planet: 'planet_nebula',
+    id: '5-3', name: '5-3 · Pirate Fortress & Palladium Fog 💎', tier: 'pirate', reqLevel: 6, faction: null, hasSafeZone: false, palladiumField: true, planet: 'planet_nebula',
     station: null,
     aliens: ['interceptor', 'barracuda', 'saboteur', 'annihilator'], alienCount: 14,
     battleraySpots: [{ x: 1100, y: 800 }, { x: 2500, y: 1800 }],
@@ -354,42 +548,97 @@ export const MAPS = {
       { id: 'p-53-x9', x: 3240, y: 380,  to: 'X-9', label: 'X-9 TITAN' },
     ],
   },
+
+  // === BLACKLIGHT MAPS (1-BL, 2-BL, 3-BL): Endgame Equipped Pilots ===
+  '1-BL': {
+    id: '1-BL', name: '1-BL · MMO Blacklight Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'mmo', hasSafeZone: false, planet: 'planet_nebula',
+    station: null,
+    aliens: ['impulse2', 'invoke16'], alienCount: 14,
+    mindfireSpot: { x: 1850, y: 1250 },
+    bgTint: 0x051526,
+    portals: [
+      { id: 'p-1bl-18',  x: 360,  y: 2220, to: '1-8',  label: '1-8' },
+      { id: 'p-1bl-2bl', x: 3240, y: 380,  to: '2-BL', label: '2-BL ⚡' },
+      { id: 'p-1bl-3bl', x: 3240, y: 2220, to: '3-BL', label: '3-BL ⚡' },
+    ],
+  },
+  '2-BL': {
+    id: '2-BL', name: '2-BL · EIC Blacklight Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'eic', hasSafeZone: false, planet: 'planet_nebula',
+    station: null,
+    aliens: ['impulse2', 'invoke16'], alienCount: 14,
+    mindfireSpot: { x: 1850, y: 1250 },
+    bgTint: 0x051a2e,
+    portals: [
+      { id: 'p-2bl-28',  x: 360,  y: 2220, to: '2-8',  label: '2-8' },
+      { id: 'p-2bl-1bl', x: 3240, y: 380,  to: '1-BL', label: '1-BL ⚡' },
+      { id: 'p-2bl-3bl', x: 3240, y: 2220, to: '3-BL', label: '3-BL ⚡' },
+    ],
+  },
+  '3-BL': {
+    id: '3-BL', name: '3-BL · VRU Blacklight Rift ⚡', tier: 'blacklight', reqLevel: 8, faction: 'vru', hasSafeZone: false, planet: 'planet_nebula',
+    station: null,
+    aliens: ['impulse2', 'invoke16'], alienCount: 14,
+    mindfireSpot: { x: 1850, y: 1250 },
+    bgTint: 0x041f28,
+    portals: [
+      { id: 'p-3bl-38',  x: 360,  y: 2220, to: '3-8',  label: '3-8' },
+      { id: 'p-3bl-1bl', x: 3240, y: 380,  to: '1-BL', label: '1-BL ⚡' },
+      { id: 'p-3bl-2bl', x: 3240, y: 2220, to: '2-BL', label: '2-BL ⚡' },
+    ],
+  },
+
+  // === SPECIAL & EVENT MAPS ===
+  'CG-1': {
+    id: 'CG-1', name: 'CG-1 · Cubikon Graveyard ☠', tier: 'special', reqLevel: 6, faction: null, hasSafeZone: false, planet: 'planet_nebula',
+    station: null,
+    aliens: ['kristallin', 'kristallon'], alienCount: 10,
+    cubikonSpots: [
+      { x: 850, y: 650 }, { x: 2750, y: 650 },
+      { x: 1800, y: 1300 },
+      { x: 850, y: 1950 }, { x: 2750, y: 1950 },
+    ],
+    bgTint: 0x1e0924,
+    portals: [
+      { id: 'p-cg1-45', x: 360,  y: 2220, to: '4-5', label: '4-5 👑' },
+      { id: 'p-cg1-qq', x: 3240, y: 380,  to: '???', label: '???' },
+    ],
+  },
   'X-9': {
-    id: 'X-9', name: 'X-9 · Titan Graveyard', reqLevel: 5, faction: null, planet: 'planet_venus',
+    id: 'X-9', name: 'X-9 · Titan Graveyard', tier: 'special', reqLevel: 6, faction: null, hasSafeZone: false, planet: 'planet_venus',
     station: null,
     dreadnought: { name: 'MOTHERSHIP AETHER-TITAN', x: 1800, y: 1250, hp: 260000, nodeHp: 24000, nodeShield: 10000 },
     aliens: ['interceptor', 'kristallin'], alienCount: 8,
     bgTint: 0x100b1e,
     portals: [
-      { id: 'p-x9-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
-      { id: 'p-x9-45', x: 360,  y: 380,  to: '4-5', label: '4-5 ⚡' },
+      { id: 'p-x9-45', x: 360,  y: 2220, to: '4-5', label: '4-5 👑' },
+      { id: 'p-x9-53', x: 360,  y: 380,  to: '5-3', label: '5-3 💎' },
       { id: 'p-x9-v0', x: 3240, y: 380,  to: 'V-0', label: 'V-0 RIFT' },
     ],
   },
   'M-1': {
-    id: 'M-1', name: 'M-1 · Mirror Nebula ✦', reqLevel: 4, faction: null, planet: 'planet_earth',
+    id: 'M-1', name: 'M-1 · Mirror Nebula Event ✦', tier: 'special', reqLevel: 5, faction: null, hasSafeZone: false, planet: 'planet_earth',
     station: null,
     vortices: [{ x: 1050, y: 900, pull: 34000, r: 420 }, { x: 2550, y: 1700, pull: 34000, r: 420 }, { x: 1800, y: 1300, pull: -26000, r: 380 }],
     aliens: ['kristallin', 'kristallon', 'sibelon'], alienCount: 16,
     cubikonSpots: [{ x: 1800, y: 650 }],
     bgTint: 0x061b29,
     portals: [
-      { id: 'p-m1-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
+      { id: 'p-m1-45', x: 360,  y: 2220, to: '4-5', label: '4-5 👑' },
       { id: 'p-m1-b1', x: 3240, y: 2220, to: 'B-1', label: 'B-1 ❄️' },
     ],
   },
   'B-1': {
-    id: 'B-1', name: 'B-1 · Ice Meteoroid Frost ❄️', reqLevel: 4, faction: null, planet: 'planet_earth',
+    id: 'B-1', name: 'B-1 · Ice Meteoroid Frost Event ❄️', tier: 'special', reqLevel: 5, faction: null, hasSafeZone: false, planet: 'planet_earth',
     station: null,
     aliens: ['ice_meteoroid', 'icy', 'kristallin'], alienCount: 12,
     bgTint: 0x071a2d,
     portals: [
       { id: 'p-b1-m1', x: 360,  y: 2220, to: 'M-1', label: 'M-1 ✦' },
-      { id: 'p-b1-45', x: 3240, y: 380,  to: '4-5', label: '4-5 ⚡' },
+      { id: 'p-b1-45', x: 3240, y: 380,  to: '4-5', label: '4-5 👑' },
     ],
   },
   'V-0': {
-    id: 'V-0', name: 'V-0 · Chronos Rift ✦', reqLevel: 6, faction: null, planet: 'planet_nebula',
+    id: 'V-0', name: 'V-0 · Chronos Rift Event ✦', tier: 'special', reqLevel: 7, faction: null, hasSafeZone: false, planet: 'planet_nebula',
     station: null,
     dreadnought: { name: 'VOID LEVIATHAN', x: 1850, y: 1250, hp: 340000, nodeHp: 32000, nodeShield: 14000 },
     aliens: ['kristallon', 'annihilator'], alienCount: 10,
@@ -400,18 +649,19 @@ export const MAPS = {
     ],
   },
   'W-1': {
-    id: 'W-1', name: 'W-1 · Leviathan Abyss 🐉', reqLevel: 6, faction: null, planet: 'planet_nebula',
+    id: 'W-1', name: 'W-1 · Leviathan Abyss Event 🐉', tier: 'special', reqLevel: 7, faction: null, hasSafeZone: false, planet: 'planet_nebula',
     station: null,
     leviathan: { name: 'ECLIPSE LEVIATHAN', x: 1850, y: 1250, headHp: 220000, headShield: 65000, segCount: 6, segHp: 28000 },
     aliens: ['kristallin', 'barracuda'], alienCount: 8,
     bgTint: 0x12041f,
     portals: [
+      { id: 'p-w1-45', x: 360,  y: 380,  to: '4-5', label: '4-5 👑' },
       { id: 'p-w1-v0', x: 360,  y: 2220, to: 'V-0', label: 'V-0' },
       { id: 'p-w1-qq', x: 3240, y: 2220, to: '???', label: '???' },
     ],
   },
   '???': {
-    id: '???', name: '??? · Rift Anomaly', reqLevel: 7, faction: null, planet: 'planet_nebula',
+    id: '???', name: '??? · Rift Anomaly', tier: 'special', reqLevel: 8, faction: null, hasSafeZone: false, planet: 'planet_nebula',
     station: null,
     aliens: ['kristallin', 'kristallon', 'uber_kristallon'], alienCount: 14,
     cubikonSpots: [
@@ -420,19 +670,19 @@ export const MAPS = {
     ],
     bgTint: 0x1b0b22,
     portals: [
-      { id: 'p-qq-12', x: 360,  y: 2220, to: '1-2', label: '1-2' },
-      { id: 'p-qq-w1', x: 3240, y: 380,  to: 'W-1', label: 'W-1 🐉' },
+      { id: 'p-qq-cg1', x: 360,  y: 2220, to: 'CG-1', label: 'CG-1' },
+      { id: 'p-qq-w1',  x: 3240, y: 380,  to: 'W-1',  label: 'W-1 🐉' },
     ],
   },
   'gg-alpha': {
-    id: 'gg-alpha', name: 'Galaxy Gate Alpha', reqLevel: 4, faction: null, isGate: true, planet: 'planet_nebula',
+    id: 'gg-alpha', name: 'Galaxy Gate Instance', tier: 'gate', reqLevel: 4, faction: null, hasSafeZone: false, isGate: true, planet: 'planet_nebula',
     station: null,
     aliens: [], alienCount: 0,
     bgTint: 0x05091a,
-    portals: [{ id: 'p-gg-exit', x: 360, y: 2220, to: '1-2', label: 'EXIT' }],
+    portals: [{ id: 'p-gg-exit', x: 360, y: 2220, to: '4-4', label: 'EXIT' }],
   },
   'jackpot': {
-    id: 'jackpot', name: 'Jackpot Arena (6400x4800)', reqLevel: 1, faction: null, isJackpot: true,
+    id: 'jackpot', name: 'Jackpot Arena (6400x4800)', tier: 'event', reqLevel: 1, faction: null, hasSafeZone: false, isJackpot: true,
     width: 6400, height: 4800, planet: 'planet_nebula',
     station: null,
     aliens: [], alienCount: 0,
@@ -456,27 +706,26 @@ export const BOOSTERS = [
 ];
 
 export const STARMAP_LAYOUT = {
-  '1-1': { x: 42,  y: 255 },
-  '1-3': { x: 88,  y: 280 },
-  '2-1': { x: 42,  y: 58  },
-  '2-3': { x: 92,  y: 36  },
-  '3-1': { x: 185, y: 285 },
-  '3-3': { x: 245, y: 285 },
-  '1-2': { x: 162, y: 158 },
-  '4-1': { x: 112, y: 212 },
-  '4-2': { x: 120, y: 96  },
-  '4-3': { x: 242, y: 222 },
-  '4-4': { x: 292, y: 138 },
-  '4-5': { x: 385, y: 145 },
-  '5-1': { x: 215, y: 52  },
-  '5-2': { x: 312, y: 38  },
-  '5-3': { x: 405, y: 42  },
-  'X-9': { x: 492, y: 88  },
-  'V-0': { x: 575, y: 165 },
-  'W-1': { x: 575, y: 262 },
-  'M-1': { x: 325, y: 278 },
-  'B-1': { x: 418, y: 248 },
-  '???': { x: 488, y: 215 },
+  // MMO Lowers (top-left)
+  '1-1': { x: 40,  y: 48  }, '1-2': { x: 102, y: 48  }, '1-3': { x: 164, y: 32  }, '1-4': { x: 164, y: 84  },
+  // EIC Lowers (mid-left)
+  '2-1': { x: 40,  y: 192 }, '2-2': { x: 102, y: 192 }, '2-3': { x: 164, y: 162 }, '2-4': { x: 164, y: 218 },
+  // VRU Lowers (bottom-left)
+  '3-1': { x: 40,  y: 336 }, '3-2': { x: 102, y: 336 }, '3-3': { x: 164, y: 304 }, '3-4': { x: 164, y: 360 },
+  // Battle Maps (center)
+  '4-1': { x: 248, y: 92  }, '4-2': { x: 248, y: 192 }, '4-3': { x: 248, y: 292 },
+  '4-4': { x: 332, y: 192 }, '4-5': { x: 418, y: 192 },
+  // Pirate Chain (top-center)
+  '5-1': { x: 356, y: 42  }, '5-2': { x: 428, y: 42  }, '5-3': { x: 500, y: 42  },
+  // Special & Event Maps (bottom-center & center-top)
+  'CG-1': { x: 418, y: 112 }, 'M-1': { x: 356, y: 318 }, 'B-1': { x: 428, y: 318 },
+  'X-9':  { x: 500, y: 112 }, 'V-0': { x: 500, y: 272 }, 'W-1': { x: 500, y: 348 }, '???': { x: 428, y: 392 },
+  // MMO Uppers + Blacklight (top-right)
+  '1-5': { x: 590, y: 66  }, '1-6': { x: 656, y: 38  }, '1-7': { x: 656, y: 94  }, '1-8': { x: 722, y: 66  }, '1-BL': { x: 796, y: 66  },
+  // EIC Uppers + Blacklight (mid-right)
+  '2-5': { x: 590, y: 192 }, '2-6': { x: 656, y: 164 }, '2-7': { x: 656, y: 220 }, '2-8': { x: 722, y: 192 }, '2-BL': { x: 796, y: 192 },
+  // VRU Uppers + Blacklight (bottom-right)
+  '3-5': { x: 590, y: 318 }, '3-6': { x: 656, y: 290 }, '3-7': { x: 656, y: 346 }, '3-8': { x: 722, y: 318 }, '3-BL': { x: 796, y: 318 },
 };
 
 export const QUESTS = [

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameEngine } from '../src/engine.js';
+import { MAPS } from '../src/data.js';
 import { setLang, t } from '../src/i18n.js';
 
 test('pilot creation places each faction on its home map', () => {
@@ -106,7 +107,7 @@ test('events (Galaxy Gate, Spaceball, Jackpot) & 3s Portal Jump countdown', () =
   e.state.player.y = 420;
   assert.equal(e.tryJumpPortal(), true);
   for (let i = 0; i < 65; i++) e.step(0.05, {});
-  assert.equal(e.state.mapId, '1-2', 'Staying at portal completes jump after 3s');
+  assert.equal(e.state.mapId, '3-2', 'Staying at portal completes jump from 3-1 to 3-2 after 3s');
 
   e.startGalaxyGate();
   assert.equal(e.state.mapId, 'gg-alpha');
@@ -205,9 +206,9 @@ test('smartbomb deals 20% remaining HP and Jackpot 30x3 transitions to FFA & vic
 test('Cubikon nests spawn with sentinel Protegits and unleash 8-Protegit defense ring on hit', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('CubiHunter', 'mmo');
-  e.buildMapEntities('1-2');
+  e.buildMapEntities('1-6');
   const cubis = e.state.aliens.filter((a) => a.typeId === 'cubikon');
-  assert.equal(cubis.length, 2, 'Sector 1-2 has 2 Cubikon nests');
+  assert.equal(cubis.length, 2, 'Upper Sector 1-6 has 2 Cubikon nests');
   const cubi = cubis[0];
   const initialProts = e.state.aliens.filter((a) => a.typeId === 'protegit' && a.ownerCubikonId === cubi.id);
   assert.equal(initialProts.length, 4, '4 sentinel Protegits orbit Cubikon');
@@ -453,13 +454,13 @@ test('Galaxy Gate Materializer spins pieces to build all 7 gates (Alpha..Kronos)
   assert.ok(e.state.leviathan && e.state.leviathan.alive && e.state.leviathan.segments.length === 6);
 });
 
-test('Articulated Space Leviathan (W-1), Sector Control Beacons (1-2), and Kill Streaks', () => {
+test('Articulated Space Leviathan (W-1), Sector Control Beacons (4-4), and Kill Streaks', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('Warlord', 'mmo');
 
-  // Sector 1-2 has 3 capturable beacons
-  e.buildMapEntities('1-2');
-  assert.equal(e.state.beacons.length, 3, 'Sector 1-2 spawns 3 Orbital Beacons');
+  // Sector 4-4 has 3 capturable beacons
+  e.buildMapEntities('4-4');
+  assert.equal(e.state.beacons.length, 3, 'Sector 4-4 spawns 3 Orbital Beacons');
   e.state.pilots = []; // Isolate player capture
   e.state.player.x = e.state.beacons[0].x;
   e.state.player.y = e.state.beacons[0].y;
@@ -524,9 +525,11 @@ test('DarkOrbit Battlegrounds (4-1..4-3), Blacklight (4-5), Ice Meteoroid (B-1),
   e.buildMapEntities('4-1');
   assert.equal(e.state.boxes.length, 24, 'PvP Battlegrounds spawn 2x Bonus Boxes (24)');
 
-  // 4-5 Blacklight Rift spawns Mindfire Behemoth
+  // 4-5 Über Boss Hub spawns Emperor Kristallon & links to CG-1 Cubikon Graveyard; 1-BL spawns Mindfire Behemoth
   e.buildMapEntities('4-5');
-  assert.ok(e.state.aliens.some((a) => a.typeId === 'mindfire'), '4-5 spawns Mindfire Behemoth');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), '4-5 spawns Emperor Kristallon');
+  e.buildMapEntities('1-BL');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'mindfire'), '1-BL Blacklight spawns Mindfire Behemoth');
 
   // B-1 Ice Meteoroid splits into 4 Icy shards on damage
   e.buildMapEntities('B-1');
@@ -663,4 +666,83 @@ test('Diverse AI pilots: 50% PRO split, unique ships/ammo/skills, SAB-50 drain &
   aegisAlly.abilityCd = 0;
   e.step(0.1, {});
   assert.ok(e.state.player.hp > 1000, 'Allied Aegis automatically heals injured player');
+});
+
+test('Full DarkOrbit galaxy tiers (Lowers, Uppers NO safe zone, Battle 4-1..4-5, Pirate Palladium, Blacklight X-BL) & Base-Respawn AI return routine', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('GalacticAce', 'mmo');
+  e.redeemCode('INFINITY');
+  e.state.level = 12;
+
+  // 1. Lowers (X-1..X-4) HAVE safe zones for home company; Uppers (X-5..X-8) have NO safe zones even near X-8 station!
+  assert.equal(e.isInPeaceZone(420, 2180, 'mmo', MAPS['1-1']), true, '1-1 Home Station is safe for MMO');
+  assert.equal(e.isInPeaceZone(360, 2220, 'mmo', MAPS['1-4']), true, '1-4 Lower portal is safe for MMO');
+  assert.equal(e.isInPeaceZone(2920, 1300, 'mmo', MAPS['1-8']), false, '1-8 Upper Outpost has NO safe zone (constant PvP)');
+  assert.equal(e.isInPeaceZone(360, 2220, 'eic', MAPS['2-5']), false, '2-5 Upper portal has NO safe zone');
+  assert.equal(e.isInPeaceZone(360, 380, 'mmo', MAPS['4-1']), false, '4-1 Battleground has NO safe zone');
+
+  // 2. 4-5 connects to Cubikon Graveyard (CG-1) with 5 Cubikon nests
+  assert.ok(MAPS['4-5'].portals.some((p) => p.to === 'CG-1'), '4-5 connects to Cubikon Graveyard (CG-1)');
+  e.buildMapEntities('CG-1');
+  assert.equal(e.state.aliens.filter((a) => a.typeId === 'cubikon').length, 5, 'CG-1 spawns 5 Cubikon nests');
+
+  // 3. Pirate 5-3 spawns Palladium crystals & 15 Palladium exchanges for +1 GG Extra Energy
+  e.buildMapEntities('5-3');
+  const palBoxes = e.state.boxes.filter((b) => b.kind === 'palladium');
+  assert.equal(palBoxes.length, 26, '5-3 spawns 26 Palladium crystals in fog field');
+  const en0 = e.state.extraEnergy;
+  for (let i = 0; i < 15; i++) e.collectBox({ kind: 'palladium', x: 1000, y: 2000 });
+  assert.equal(e.state.palladium, 15);
+  assert.equal(e.exchangePalladium(), true);
+  assert.equal(e.state.palladium, 0);
+  assert.equal(e.state.extraEnergy, en0 + 1, '15 Palladium exchanges for +1 Galaxy Gate Extra Energy');
+
+  // 4. Galaxy route connectivity from home bases to battle, upper, pirate, blacklight, & special maps
+  for (const dest of ['1-4', '4-1', '4-4', '4-5', 'CG-1', '5-3', '1-8', '1-BL', '2-BL', '3-BL', 'X-9', 'W-1']) {
+    const rt = e.findMapRoute('2-1', dest);
+    assert.ok(rt.length >= 2 && rt[0] === '2-1' && rt[rt.length - 1] === dest, `Valid portal route 2-1 -> ${dest}`);
+  }
+
+  // 5. Destroyed enemy AI (EIC in 4-4) respawns at 2-1 Home Base in pilotTransit, repairs, & travels back to 4-4!
+  e.buildMapEntities('4-4');
+  e.state.pilots = [];
+  e.state.pilotTransit = [];
+  const enemy = e.spawnRivalPilot('eic', 'hunter', 1200, 1200, true);
+  enemy.invulnTimer = 0;
+  e.damageRivalPilot(enemy, 999999, 'laser');
+  assert.equal(e.state.pilots.length, 0, 'Destroyed EIC pilot does not magically respawn on 4-4');
+  assert.equal(e.state.pilotTransit.length, 1, 'Destroyed EIC pilot queued at home base 2-1 to repair & return');
+  assert.equal(e.state.pilotTransit[0].homeMap, '2-1');
+  assert.equal(e.state.pilotTransit[0].phase, 'repairing');
+  assert.equal(e.state.pilotTransit[0].assignedMap, '4-4');
+
+  // Fast-forward repair + multi-sector transit until pilot arrives back at 4-4 via portal!
+  for (let i = 0; i < 30; i++) e.updatePilotTransit(1.0);
+  assert.equal(e.state.pilotTransit.length, 0, 'Pilot finished transit back to 4-4');
+  assert.equal(e.state.pilots.length, 1, 'Repaired EIC pilot warped back into 4-4');
+  assert.equal(e.state.pilots[0].hp, e.state.pilots[0].maxHp, 'Returned pilot is fully repaired');
+  assert.equal(e.state.pilots[0].aiState, 'routine', 'Returned pilot resumed routine');
+
+  // 6. Visible base repair when player is on home map (1-1): destroyed MMO ally respawns at 1-1 station, repairs, & resumes!
+  e.buildMapEntities('1-1');
+  e.state.pilots = [];
+  const ally = e.spawnRivalPilot('mmo', 'defender', 1800, 1300, false);
+  const attacker = e.spawnRivalPilot('eic', 'hunter', 1850, 1300, true);
+  e._damageAiVsAi(ally, 999999, attacker);
+  const repAlly = e.state.pilots.find((pl) => pl.faction === 'mmo');
+  assert.ok(repAlly, 'Destroyed MMO ally visibly respawned at 1-1 Home Station');
+  assert.equal(repAlly.aiState, 'repairing_at_base');
+  assert.ok(repAlly.hp < repAlly.maxHp, 'Respawns damaged and repairs at Home Station');
+  for (let i = 0; i < 60; i++) e.step(0.1, {});
+  assert.equal(repAlly.hp, repAlly.maxHp, 'Repaired to full HP at Home Station');
+  assert.equal(repAlly.aiState, 'routine', 'Resumed routine once repaired');
+
+  // 7. Player death on 4-4 respawns on company Home Base (1-1)
+  e.buildMapEntities('4-4');
+  e.state.immortalMode = false;
+  e.damagePlayer(999999);
+  assert.equal(e.state.player.alive, false);
+  e.respawnPlayer();
+  assert.equal(e.state.mapId, '1-1', 'Player respawns at company Home Base 1-1');
+  assert.equal(e.state.player.alive, true);
 });

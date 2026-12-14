@@ -701,7 +701,8 @@ export class SpaceRenderer {
     for (const box of state.boxes) {
       activeIds.add(box.id);
       const mKey = box.kind === 'cargoBox' ? 'cargo_box' : 'bonus_box';
-      this._syncEntity(box.id, mKey, box.x, box.y, 0, 0, 0.95, dt, 1.0);
+      const tint = box.kind === 'palladium' ? '#c084fc' : box.kind === 'pirateBootyBox' ? '#facc15' : null;
+      this._syncEntity(box.id, mKey, box.x, box.y, 0, 0, box.kind === 'palladium' ? 0.85 : 0.95, dt, 1.0, tint, tint);
     }
 
     for (const [id, rec] of this.instances.entries()) {
@@ -941,7 +942,8 @@ export class SpaceRenderer {
     for (const pl of state.pilots) {
       if (pl.cloakTimer > 0 && pl.faction !== state.faction) continue;
       const col = pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c');
-      drawUnitHud(pl, pl.callsign, col);
+      const tag = pl.aiState === 'repairing_at_base' ? `🔧 ${pl.callsign}` : pl.callsign;
+      drawUnitHud(pl, tag, col);
     }
 
     if (state.dreadnought?.alive) {
@@ -1144,25 +1146,45 @@ export class SpaceRenderer {
     ctx.fillRect(0, radPad, radPad, WORLD.HEIGHT - radPad * 2);
     ctx.fillRect(WORLD.WIDTH - radPad, radPad, radPad, WORLD.HEIGHT - radPad * 2);
 
-    // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices
-    if (m.station) {
-      // Classic DarkOrbit Home Station Peace Zone aura + rotating Blender station sprite
-      const stGrad = ctx.createRadialGradient(m.station.x, m.station.y, 18, m.station.x, m.station.y, 140);
-      stGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
-      stGrad.addColorStop(0.7, 'rgba(251, 191, 36, 0.08)');
-      stGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = stGrad;
-      ctx.beginPath();
-      ctx.arc(m.station.x, m.station.y, 140, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.32)';
-      ctx.setLineDash([8, 6]);
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(m.station.x, m.station.y, 130, 0, Math.PI * 2);
-      ctx.stroke();
+    // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices, 5-3 Palladium Fog
+    if (m.palladiumField) {
+      const pf = ctx.createLinearGradient(0, 1600, 0, WORLD.HEIGHT - 85);
+      pf.addColorStop(0, 'rgba(168, 85, 247, 0.02)');
+      pf.addColorStop(0.5, 'rgba(168, 85, 247, 0.14)');
+      pf.addColorStop(1, 'rgba(192, 132, 252, 0.22)');
+      ctx.fillStyle = pf;
+      ctx.fillRect(100, 1600, WORLD.WIDTH - 200, WORLD.HEIGHT - 1685);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.32)';
+      ctx.setLineDash([12, 8]);
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(100, 1600, WORLD.WIDTH - 200, WORLD.HEIGHT - 1685);
       ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.65)';
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', WORLD.WIDTH / 2, 1626);
+    }
+
+    if (m.station) {
+      if (m.hasSafeZone) {
+        // Lower Home Station Peace Zone aura
+        const stGrad = ctx.createRadialGradient(m.station.x, m.station.y, 18, m.station.x, m.station.y, 140);
+        stGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+        stGrad.addColorStop(0.7, 'rgba(251, 191, 36, 0.08)');
+        stGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = stGrad;
+        ctx.beginPath();
+        ctx.arc(m.station.x, m.station.y, 140, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.32)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(m.station.x, m.station.y, 130, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       if (!drawSprite('station', m.station.x, m.station.y, 126, timeNow * 0.12)) {
         ctx.strokeStyle = '#fbbf24';
@@ -1171,14 +1193,19 @@ export class SpaceRenderer {
         ctx.arc(m.station.x, m.station.y, 48, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = m.hasSafeZone ? '#fde68a' : '#fda4af';
       ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('⛨ HOME STATION · SAFE ZONE', m.station.x, m.station.y - 68);
+      const stLabel = m.hasSafeZone
+        ? '⛨ HOME STATION · SAFE ZONE'
+        : m.palladiumExchange
+          ? '💎 PIRATE HAVEN · PALLADIUM EXCHANGE (NO SAFE ZONE)'
+          : '⚔️ UPPER OUTPOST · NO SAFE ZONE (PVP)';
+      ctx.fillText(stLabel, m.station.x, m.station.y - 68);
     }
 
     for (const pt of m.portals) {
-      if (m.faction && m.faction === state.faction) {
+      if (m.hasSafeZone && m.faction && m.faction === state.faction) {
         ctx.strokeStyle = 'rgba(56,189,248,0.28)';
         ctx.setLineDash([6, 6]);
         ctx.lineWidth = 1.5;
@@ -1421,8 +1448,27 @@ export class SpaceRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // 10. Bonus Boxes, Cargo Boxes, Mines, Repair Pod, Tractor Beams
+    // 10. Bonus Boxes, Cargo Boxes, Palladium Crystals (5-3), Mines, Repair Pod, Tractor Beams
     for (const b of state.boxes) {
+      if (b.kind === 'palladium') {
+        const pulse = 0.8 + Math.sin(timeNow * 6 + b.x * 0.04) * 0.2;
+        ctx.fillStyle = 'rgba(192,132,252,0.34)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 12 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e879f9';
+        ctx.strokeStyle = '#f5d0fe';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y - 7);
+        ctx.lineTo(b.x + 6, b.y);
+        ctx.lineTo(b.x, b.y + 7);
+        ctx.lineTo(b.x - 6, b.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        continue;
+      }
       const isBooty = b.kind === 'pirateBootyBox';
       const isCargo = b.kind === 'cargoBox';
       const pulse = 0.78 + Math.sin(timeNow * 5 + b.x * 0.05) * 0.22;
@@ -1609,7 +1655,17 @@ export class SpaceRenderer {
         ctx.fill();
         ctx.stroke();
       }
-      drawBars(pl, pl.callsign, pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c'), 34);
+      if (pl.aiState === 'repairing_at_base') {
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(pl.x, pl.y, 24 + Math.sin(timeNow * 10) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      const plLabel = pl.aiState === 'repairing_at_base' ? `🔧 ${pl.callsign}` : pl.callsign;
+      drawBars(pl, plLabel, pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c'), 34);
     }
 
     // 13. Player Ship (Blender sprite + skin tint + cloak alpha + drones + P.E.T. + nameplate)

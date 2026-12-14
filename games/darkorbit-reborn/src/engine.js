@@ -135,6 +135,8 @@ export class GameEngine {
       beacons: [],
       beaconController: null,
       extraEnergy: 20,
+      palladium: 0,
+      pilotTransit: [],
       gateMaterializer: {
         selectedGate: 'alpha',
         parts: { alpha: 0, beta: 0, gamma: 0, delta: 0, epsilon: 0, zeta: 0, kronos: 0 },
@@ -250,6 +252,7 @@ export class GameEngine {
       immortalMode: !!s.immortalMode,
       autoRocket: !!s.autoRocket,
       extraEnergy: s.extraEnergy ?? 20,
+      palladium: s.palladium ?? 0,
       gateMaterializer: s.gateMaterializer,
     });
   }
@@ -296,6 +299,7 @@ export class GameEngine {
       immortalMode: !!data.immortalMode,
       autoRocket: !!data.autoRocket,
       extraEnergy: data.extraEnergy ?? 20,
+      palladium: data.palladium ?? 0,
       gateMaterializer: data.gateMaterializer ? {
         selectedGate: data.gateMaterializer.selectedGate || 'alpha',
         parts: { ...s.gateMaterializer.parts, ...(data.gateMaterializer.parts || {}) },
@@ -415,12 +419,35 @@ export class GameEngine {
   }
 
   isInPeaceZone(x, y, shipFaction, map = MAPS[this.state?.mapId]) {
-    if (!map || !map.faction || shipFaction !== map.faction) return false;
+    // Only Lower maps (X-1..X-4) have safe/peace zones near bases & portals for home-company ships.
+    // Upper maps (X-5..X-8), Battle (4-1..4-5), Pirate (5-1..5-3), Blacklight (X-BL), & Specials have NO safe zones!
+    if (!map || !map.hasSafeZone || !map.faction || shipFaction !== map.faction) return false;
     if (map.station && dist(x, y, map.station.x, map.station.y) <= 240) return true;
     for (const pt of map.portals || []) {
       if (dist(x, y, pt.x, pt.y) <= 190) return true;
     }
     return false;
+  }
+
+  findMapRoute(fromId, toId) {
+    if (!MAPS[fromId] || !MAPS[toId]) return [fromId];
+    if (fromId === toId) return [fromId];
+    const queue = [[fromId]];
+    const visited = new Set([fromId]);
+    while (queue.length) {
+      const path = queue.shift();
+      const cur = path[path.length - 1];
+      const m = MAPS[cur];
+      for (const pt of m?.portals || []) {
+        const nxt = pt.to;
+        if (!MAPS[nxt] || visited.has(nxt)) continue;
+        const nextPath = [...path, nxt];
+        if (nxt === toId) return nextPath;
+        visited.add(nxt);
+        queue.push(nextPath);
+      }
+    }
+    return [fromId, toId];
   }
 
   getMapBounds(mapId = this.state?.mapId) {
@@ -504,6 +531,10 @@ export class GameEngine {
       this.spawnAlien('mindfire', m.mindfireSpot.x, m.mindfireSpot.y);
     }
 
+    if (m.emperorSpot) {
+      this.spawnAlien('emperor_kristallon', m.emperorSpot.x, m.emperorSpot.y);
+    }
+
     if (m.beacons) {
       s.beacons = m.beacons.map((b) => ({
         id: b.id,
@@ -519,12 +550,19 @@ export class GameEngine {
     // Spawn faction AI pilots on non-gate, non-jackpot maps (Jackpot spawns its own 90 ships)
     if (!m.isGate && !m.isJackpot) {
       this._populateMapPilots(m);
+      this._materializeTransitingPilots(mapId);
     }
 
     if (!m.isGate && !m.isJackpot) {
       const boxCount = m.pvpBoxes ? 24 : 12;
       for (let i = 0; i < boxCount; i++) {
         this.spawnBonusBox();
+      }
+      // Pirate 5-3 Palladium Fog Field (collectible Palladium -> Galaxy Gate Extra Energy)
+      if (m.palladiumField) {
+        for (let i = 0; i < 26; i++) {
+          this.spawnPalladiumCrystal();
+        }
       }
     }
 
@@ -656,9 +694,177 @@ export class GameEngine {
       uridium: (isPro ? 140 : 55) + ship.laserSlots * 25,
       xp: (isPro ? 2600 : 1100) + ship.laserSlots * 500,
       honor: (isPro ? 700 : 300) + ship.laserSlots * 120,
+      homeMap: FACTIONS[faction]?.home || '1-1',
+      assignedMap: this.state?.mapId || (FACTIONS[faction]?.home || '1-1'),
+      aiState: 'routine',
+      route: null,
+      routeIdx: 0,
     };
     this.state.pilots.push(pilot);
     return pilot;
+  }
+
+  spawnPalladiumCrystal() {
+    const x = 320 + this.rng() * (WORLD.WIDTH - 640);
+    const y = 1650 + this.rng() * (WORLD.HEIGHT - 1830);
+    this.state.boxes.push({
+      id: `pal_${this.nextId++}`,
+      kind: 'palladium',
+      x,
+      y,
+      size: 18,
+    });
+  }
+
+  exchangePalladium() {
+    const s = this.state;
+    const batches = Math.floor((s.palladium || 0) / 15);
+    if (batches <= 0) {
+      this.toast('Need 15 Palladium for 1 Galaxy Gate Extra Energy (farm in 5-3!)');
+      return false;
+    }
+    s.palladium -= batches * 15;
+    s.extraEnergy = (s.extraEnergy || 0) + batches;
+    this.toast(`💎 Exchanged ${batches * 15} Palladium → +${batches} Extra Energy!`);
+    this.log(`Exchanged ${batches * 15} Palladium for +${batches} GG Energy`, '#c084fc');
+    return true;
+  }
+
+  _schedulePilotBaseRespawn(deadPilot, diedOnMapId) {
+    const s = this.state;
+    const homeMap = FACTIONS[deadPilot.faction]?.home || '1-1';
+    const assignedMap = deadPilot.assignedMap || diedOnMapId || homeMap;
+    const homeDef = MAPS[homeMap];
+    const station = homeDef?.station || { x: 420, y: 2180 };
+    const route = this.findMapRoute(homeMap, assignedMap);
+
+    // Clone the pilot's identity & build, spawning damaged (25% HP, 0 Shield) at their company's home base to repair!
+    const rebuilt = {
+      ...deadPilot,
+      id: `plt_${this.nextId++}`,
+      x: station.x + (this.rng() - 0.5) * 90,
+      y: station.y + (this.rng() - 0.5) * 90,
+      vx: 0,
+      vy: 0,
+      hp: Math.max(1, Math.round(deadPilot.maxHp * 0.25)),
+      shield: 0,
+      inCombatTimer: 0,
+      invulnTimer: 0,
+      cloakTimer: 0,
+      empStunTimer: 0,
+      slowTimer: 0,
+      afterburnerTimer: 0,
+      fortifyTimer: 0,
+      homeMap,
+      assignedMap,
+      route,
+      routeIdx: 0,
+      aiState: 'repairing_at_base',
+    };
+
+    if (s.mapId === homeMap) {
+      // Player is currently on this pilot's home base map — materialize visibly at the station repairing!
+      s.pilots.push(rebuilt);
+      this.log(`🔧 ${rebuilt.callsign} respawned at ${homeMap} Home Base to repair`, FACTIONS[rebuilt.faction]?.color || '#38bdf8');
+    } else {
+      // Track off-screen repair at home base + multi-sector return route back to assignedMap
+      if (!Array.isArray(s.pilotTransit)) s.pilotTransit = [];
+      s.pilotTransit.push({
+        pilot: rebuilt,
+        homeMap,
+        assignedMap,
+        route,
+        routeIdx: 0,
+        currentMap: homeMap,
+        phase: 'repairing',
+        timer: 4.5,
+      });
+      this.log(`📡 ${rebuilt.callsign} respawned at ${homeMap} base (repairing & returning)`, '#94a3b8');
+    }
+    return rebuilt;
+  }
+
+  _materializeTransitingPilots(mapId) {
+    const s = this.state;
+    const m = MAPS[mapId];
+    if (!m || !Array.isArray(s.pilotTransit) || !s.pilotTransit.length) return;
+    for (let i = s.pilotTransit.length - 1; i >= 0; i--) {
+      const tr = s.pilotTransit[i];
+      if (tr.currentMap !== mapId) continue;
+      const pl = tr.pilot;
+      if (tr.phase === 'repairing' && m.station) {
+        pl.x = m.station.x + (this.rng() - 0.5) * 90;
+        pl.y = m.station.y + (this.rng() - 0.5) * 90;
+        pl.hp = Math.max(1, Math.round(pl.maxHp * 0.45));
+        pl.shield = Math.round(pl.maxShield * 0.2);
+        pl.aiState = 'repairing_at_base';
+      } else {
+        const prevMap = tr.routeIdx > 0 ? tr.route[tr.routeIdx - 1] : null;
+        const entryPt = (prevMap && m.portals?.find((pt) => pt.to === prevMap)) || m.portals?.[0];
+        pl.x = entryPt ? entryPt.x + (this.rng() - 0.5) * 70 : WORLD.WIDTH * 0.5;
+        pl.y = entryPt ? entryPt.y + (this.rng() - 0.5) * 70 : WORLD.HEIGHT * 0.5;
+        pl.hp = pl.maxHp;
+        pl.shield = pl.maxShield;
+        pl.routeIdx = tr.routeIdx;
+        pl.aiState = tr.routeIdx >= tr.route.length - 1 ? 'routine' : 'returning_to_portal';
+      }
+      s.pilots.push(pl);
+      s.pilotTransit.splice(i, 1);
+    }
+  }
+
+  updatePilotTransit(dt) {
+    const s = this.state;
+    if (!Array.isArray(s.pilotTransit) || !s.pilotTransit.length) return;
+    const curMap = MAPS[s.mapId];
+    for (let i = s.pilotTransit.length - 1; i >= 0; i--) {
+      const tr = s.pilotTransit[i];
+      tr.timer -= dt;
+      if (tr.timer > 0) continue;
+
+      if (tr.phase === 'repairing') {
+        tr.pilot.hp = tr.pilot.maxHp;
+        tr.pilot.shield = tr.pilot.maxShield;
+        if (tr.routeIdx >= tr.route.length - 1) {
+          if (s.mapId === tr.currentMap && curMap && !curMap.isGate && !curMap.isJackpot) {
+            const st = curMap.station || { x: 420, y: 2180 };
+            tr.pilot.x = st.x + 80;
+            tr.pilot.y = st.y - 60;
+            tr.pilot.aiState = 'routine';
+            s.pilots.push(tr.pilot);
+          }
+          s.pilotTransit.splice(i, 1);
+        } else {
+          tr.phase = 'traveling';
+          tr.timer = 2.6;
+        }
+      } else {
+        // Jump to next map along route
+        const prevMap = tr.currentMap;
+        tr.routeIdx += 1;
+        tr.currentMap = tr.route[tr.routeIdx];
+        if (s.mapId === tr.currentMap && curMap && !curMap.isGate && !curMap.isJackpot) {
+          const entryPt = curMap.portals?.find((pt) => pt.to === prevMap) || curMap.portals?.[0];
+          const pl = tr.pilot;
+          pl.hp = pl.maxHp;
+          pl.shield = pl.maxShield;
+          pl.x = entryPt ? entryPt.x + (this.rng() - 0.5) * 60 : WORLD.WIDTH * 0.5;
+          pl.y = entryPt ? entryPt.y + (this.rng() - 0.5) * 60 : WORLD.HEIGHT * 0.5;
+          pl.routeIdx = tr.routeIdx;
+          pl.aiState = tr.routeIdx >= tr.route.length - 1 ? 'routine' : 'returning_to_portal';
+          s.pilots.push(pl);
+          this.emit('instantShield', { x: pl.x, y: pl.y, targetId: pl.id, dur: 0.8 });
+          if (pl.aiState === 'routine') {
+            this.log(`📡 ${pl.callsign} repaired at ${tr.homeMap} and returned via ${prevMap} gate`, FACTIONS[pl.faction]?.color || '#38bdf8');
+          }
+          s.pilotTransit.splice(i, 1);
+        } else if (tr.routeIdx >= tr.route.length - 1) {
+          s.pilotTransit.splice(i, 1);
+        } else {
+          tr.timer = 2.6;
+        }
+      }
+    }
   }
 
   spawnBattlerayNest(x, y) {
@@ -1274,11 +1480,11 @@ export class GameEngine {
 
   startSpaceball() {
     const s = this.state;
-    this.buildMapEntities('1-2');
+    this.buildMapEntities('4-4');
     s.event = { type: 'spaceball', goals: { mmo: 0, eic: 0, vru: 0 } };
     s.spaceball = { x: WORLD.WIDTH * 0.5, y: WORLD.HEIGHT * 0.5, vx: 0, vy: 0, hp: 999999 };
-    this.toast('SPACEBALL EVENT! Push the ball into your faction portal!');
-    this.log('Spaceball spawned in 1-2!', '#facc15');
+    this.toast('SPACEBALL EVENT! Push the ball into your faction portal in 4-4!');
+    this.log('Spaceball spawned in 4-4!', '#facc15');
     return true;
   }
 
@@ -1383,6 +1589,8 @@ export class GameEngine {
     s.event = null;
     this.buildMapEntities(home);
     this.reclampPlayerVitals(true);
+    this.toast(`🏠 Respawned at ${home} Home Base — Hull & Shields repaired!`);
+    this.log(`Respawned at ${home} Home Base with full repairs.`, FACTIONS[s.faction]?.color || '#38bdf8');
   }
 
   // --- Economy, Hangar, Shop, Refinery, Skylab, Events ---
@@ -1968,6 +2176,7 @@ export class GameEngine {
     this.updateCbs(dt);
     this.updateSpaceball(dt);
     this.updateAliens(dt, m);
+    this.updatePilotTransit(dt);
     this.updateRivalPilots(dt, m);
     this.updateProjectiles(dt);
 
@@ -1978,8 +2187,8 @@ export class GameEngine {
 
     this.updateEvents(dt);
 
-    // Dynamic Sector Invasions & Golden Box Rain in contested sectors
-    if (['1-2', '4-1', '4-2', '4-3', '4-4', '4-5'].includes(s.mapId)) {
+    // Dynamic Sector Invasions & Golden Box Rain in battle & upper contested sectors
+    if (['4-1', '4-2', '4-3', '4-4', '4-5', '1-5', '2-5', '3-5'].includes(s.mapId)) {
       s.invasionTimer = (s.invasionTimer ?? 75) - dt;
       if (s.invasionTimer <= 0) {
         s.invasionTimer = 95;
@@ -2579,7 +2788,7 @@ export class GameEngine {
 
       const m = MAPS[s.mapId];
       if (!m.isGate && !m.isJackpot) {
-        this.spawnRivalPilot(rival.faction, rival.role);
+        this._schedulePilotBaseRespawn(rival, s.mapId);
       }
     }
   }
@@ -2629,6 +2838,14 @@ export class GameEngine {
 
   collectBox(box) {
     const s = this.state;
+    if (box.kind === 'palladium') {
+      s.palladium = (s.palladium || 0) + 1;
+      if (MAPS[s.mapId]?.palladiumField) {
+        this.spawnPalladiumCrystal();
+      }
+      this.emit('pickup', { x: box.x, y: box.y });
+      return;
+    }
     s.questProgress.box += 1;
     if (box.kind === 'pirateBootyBox') {
       s.uridium += 25 + Math.floor(this.rng() * 35);
@@ -2830,6 +3047,65 @@ export class GameEngine {
       }
       if (pl.cloakTimer > 0 && pl.hp < pl.maxHp) {
         pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.08 * dt);
+      }
+
+      // === HOME BASE REPAIR & PORTAL RETURN ROUTINE ===
+      if (!isJackpot && pl.aiState === 'repairing_at_base') {
+        const stPos = m.station || { x: 420, y: 2180 };
+        const dSt = dist(pl.x, pl.y, stPos.x, stPos.y);
+        if (dSt > 85) {
+          const angSt = Math.atan2(stPos.y - pl.y, stPos.x - pl.x);
+          pl.angle = angSt;
+          pl.x += Math.cos(angSt) * pl.speed * 0.9 * dt;
+          pl.y += Math.sin(angSt) * pl.speed * 0.9 * dt;
+        }
+        pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.24 * dt);
+        pl.shield = Math.min(pl.maxShield, pl.shield + pl.maxShield * 0.30 * dt);
+        if (pl.hp >= pl.maxHp && pl.shield >= pl.maxShield) {
+          if (!pl.assignedMap || pl.assignedMap === s.mapId) {
+            pl.aiState = 'routine';
+          } else {
+            pl.route = this.findMapRoute(s.mapId, pl.assignedMap);
+            pl.routeIdx = 0;
+            pl.aiState = pl.route.length > 1 ? 'returning_to_portal' : 'routine';
+          }
+        }
+        continue;
+      }
+
+      if (!isJackpot && pl.aiState === 'returning_to_portal') {
+        const nextMap = pl.route?.[pl.routeIdx + 1];
+        const gate = nextMap ? m.portals?.find((pt) => pt.to === nextMap) : null;
+        if (!gate || !nextMap) {
+          pl.aiState = 'routine';
+        } else {
+          const angG = Math.atan2(gate.y - pl.y, gate.x - pl.x);
+          pl.angle = angG;
+          pl.x += Math.cos(angG) * pl.speed * 1.05 * dt;
+          pl.y += Math.sin(angG) * pl.speed * 1.05 * dt;
+          if (dist(pl.x, pl.y, gate.x, gate.y) < 58) {
+            // Jump out of this sector toward assignedMap!
+            const idx = s.pilots.indexOf(pl);
+            if (idx >= 0) s.pilots.splice(idx, 1);
+            if (s.targetId === pl.id) {
+              s.targetId = null;
+              s.autoFire = false;
+            }
+            if (!Array.isArray(s.pilotTransit)) s.pilotTransit = [];
+            s.pilotTransit.push({
+              pilot: pl,
+              homeMap: pl.homeMap || FACTIONS[pl.faction]?.home || '1-1',
+              assignedMap: pl.assignedMap,
+              route: pl.route,
+              routeIdx: pl.routeIdx + 1,
+              currentMap: nextMap,
+              phase: 'traveling',
+              timer: 2.6,
+            });
+            continue;
+          }
+          continue;
+        }
       }
 
       // PRO dynamic drone formation switching (Turtle/Diamond defensively, Moth/Arrow offensively)
@@ -3116,7 +3392,7 @@ export class GameEngine {
       this.emit('explosion', { x: target.x, y: target.y, size: 34 });
       const m = MAPS[s.mapId];
       if (!m.isGate && !m.isJackpot) {
-        this.spawnRivalPilot(target.faction, target.role);
+        this._schedulePilotBaseRespawn(target, s.mapId);
       }
     }
   }
@@ -3227,9 +3503,9 @@ export class GameEngine {
     const sb = s.spaceball;
     if (!sb) return;
     const goals = {
-      mmo: { x: 360, y: 2220 },
-      eic: { x: 360, y: 380 },
-      vru: { x: 3240, y: 2220 },
+      mmo: { x: 360, y: 380 },
+      eic: { x: 360, y: 1300 },
+      vru: { x: 360, y: 2220 },
     };
     const g = goals[factionId] || goals.mmo;
     const ang = Math.atan2(g.y - sb.y, g.x - sb.x);
@@ -3248,7 +3524,7 @@ export class GameEngine {
     sb.vx *= 0.94;
     sb.vy *= 0.94;
 
-    const goals = { mmo: { x: 360, y: 2220 }, eic: { x: 360, y: 380 }, vru: { x: 3240, y: 2220 } };
+    const goals = { mmo: { x: 360, y: 380 }, eic: { x: 360, y: 1300 }, vru: { x: 360, y: 2220 } };
     for (const [fac, pt] of Object.entries(goals)) {
       if (dist(sb.x, sb.y, pt.x, pt.y) < 110) {
         s.event.goals[fac] = (s.event.goals[fac] || 0) + 1;
