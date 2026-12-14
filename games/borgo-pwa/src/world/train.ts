@@ -2,9 +2,8 @@ import * as THREE from 'three';
 import {
   pointAlongTrack,
   TRAIN_STOP_DISTANCE,
-  trainStatus,
   type TrainStatus
-} from '../game/train';
+} from '../simulation/TrafficSystem';
 import { TRAIN_PLATFORM } from '../data/town';
 import { t } from '../data/strings';
 import type { Language } from '../data/types';
@@ -12,7 +11,7 @@ import { GeoBatch, glowMaterial, staticMaterial, TriBatch } from './batch';
 import { animateIdle, createBlobShadow, createPerson, type PersonRig } from './person';
 
 export interface TrainActor {
-  update(dt: number, time: number, lang: Language, onboard?: boolean): TrainStatus;
+  update(dt: number, time: number, status: TrainStatus, lang: Language, onboard?: boolean): void;
   statusLine(status: TrainStatus, lang: Language): string;
   setLanguage(lang: Language): void;
 }
@@ -45,9 +44,8 @@ export function createTrain(scene: THREE.Scene): TrainActor {
   let lastLabel = '';
 
   const actor: TrainActor = {
-    update(dt: number, time: number, lang: Language, onboard = false): TrainStatus {
+    update(dt: number, time: number, status: TrainStatus, lang: Language, onboard = false): void {
       language = lang;
-      const status = trainStatus(time);
       const distance = status.distance;
       const fade = !onboard && distance > 126 ? THREE.MathUtils.clamp(1 - (distance - 126) / 30, 0, 1) : 1;
       const visible = (onboard || status.phase !== 'away') && fade > 0.02;
@@ -76,7 +74,6 @@ export function createTrain(scene: THREE.Scene): TrainActor {
         drawBoard(board, label, language);
         lastLabel = label;
       }
-      return status;
     },
     statusLine(status: TrainStatus, lang: Language): string {
       const track = t('trainTrack', lang);

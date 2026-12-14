@@ -62,7 +62,18 @@ describe('vehicle physics', () => {
 
     const moving = createVehicleMotion(0, 0, 0);
     simulate(moving, 'car', { throttle: 1, steer: 1, brake: false }, 4);
-    expect(moving.heading).toBeGreaterThan(0.1);
+    expect(Math.abs(moving.heading)).toBeGreaterThan(0.1);
+  });
+
+  it.each(['car', 'bike'] as const)('steers %s relative to the chase camera', kind => {
+    for (const heading of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      for (const steer of [-1, 1]) {
+        const vehicle = createVehicleMotion(0, 0, heading);
+        simulate(vehicle, kind, { throttle: 1, steer, brake: false }, 0.8);
+        const right = -Math.cos(heading) * vehicle.x + Math.sin(heading) * vehicle.z;
+        expect(right * steer).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('stops at a wall instead of passing through it', () => {

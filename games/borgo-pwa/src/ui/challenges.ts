@@ -3,6 +3,18 @@ import type { Language } from '../data/types';
 type Words = [string, string];
 type Puzzle = { title: Words; hint: Words; keys: Words; answer: string; hide?: boolean };
 const puzzles: Record<string, Puzzle> = {
+  'tasting-giacomazzi': {
+    title: ['Al forno', 'At the bakery'],
+    hint: ['Dal primo impasto alla pagnotta calda.', 'From dough to warm bread.'],
+    keys: ['Inforna|Impasta|Lascia lievitare', 'Bake|Knead|Let rise'],
+    answer: '120'
+  },
+  'tasting-scarlet': {
+    title: ['Aperitivo', 'Aperitif'],
+    hint: ['Prima il ghiaccio, poi gli agrumi. Finisci con il rosmarino.', 'Ice first, then citrus. Finish with rosemary.'],
+    keys: ['Agrumi|Rosmarino|Ghiaccio', 'Citrus|Rosemary|Ice'],
+    answer: '201'
+  },
   bell: {
     title: ['Le tre campane', 'Three bells'],
     hint: ['Ripeti il richiamo di Nino', 'Repeat Nino’s call'],
@@ -120,6 +132,7 @@ const puzzles: Record<string, Puzzle> = {
   }
 };
 export function challengeFor(id: string, kind: string) {
+  if (id === 'tasting-giacomazzi' || id === 'tasting-scarlet') return id;
   if (id === 'tasting-stazione') return 'newspaper';
   if (id === 'tasting-centro') return 'centro';
   if (id === 'tasting-taverna') return 'taverna';

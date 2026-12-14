@@ -1,6 +1,6 @@
 import type { Language } from '../data/types';
 import { modes, type Sample } from '../game/life';
-import type { TravelMode } from '../game/travel';
+import type { TravelMode } from '../entities/Vehicle';
 
 export interface SharedGhost {
   version: 1;

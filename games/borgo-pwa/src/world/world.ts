@@ -1,3 +1,6 @@
+import { ShopLights, terraces, type CafeTable } from './cafes';
+import { districtMosaics } from './mosaics';
+import { StreetDetails, streetFurniture, villageObstacles } from './village';
 import * as THREE from 'three';
 import { buildCityColliders, CollisionWorld, type Collider } from '../data/colliders';
 import {
@@ -15,7 +18,7 @@ import type { QuestId } from '../data/types';
 import { FRANCIGENA_STONES } from '../data/francigena';
 import { GeoBatch, glowMaterial, staticMaterial } from './batch';
 import { buildCity } from './city';
-import { createLighting } from './lighting';
+import { createLighting } from '../rendering/LightingSystem';
 import { createNpcActor, type NpcActor } from './npcs';
 import { animateIdle, animateWalk, createPerson, type PersonRig } from './person';
 import { addProp } from './props';
@@ -39,6 +42,8 @@ export interface WorldItem {
 export interface World {
   colliders: CollisionWorld;
   cityMeshes: THREE.Mesh[];
+  climate: THREE.Vector4;
+  lamps: {x:number;z:number}[];
   groundMesh: THREE.Mesh;
   propsMesh: THREE.Mesh | null;
   glowMesh: THREE.Mesh | null;
@@ -46,6 +51,8 @@ export interface World {
   lighting: ReturnType<typeof createLighting>;
   npcs: NpcActor[];
   items: WorldItem[];
+  shopLights: ShopLights;
+  tables: CafeTable[];
   setDusk(t: number): void;
   setWaypoint(x: number, z: number, visible: boolean): void;
   applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
@@ -58,6 +65,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
   createPeriphery(scene);
 
   const extras: Collider[] = [
+    ...villageObstacles(),
     { kind: 'box', x: BELL_TOWER.x, z: BELL_TOWER.z, hw: BELL_TOWER.w / 2, hd: BELL_TOWER.d / 2 },
     { kind: 'circle', x: OBELISK.x, z: OBELISK.z, r: 1.15 },
     { kind: 'box', x: 379.6, z: 185.9, hw: 5.6, hd: 4.6 },
@@ -77,25 +85,36 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
       hd: 0.42
     }))
   ];
-  const collision = new CollisionWorld(buildCityColliders(extras));
+  const shopLights = new ShopLights();
+  const base = buildCityColliders(extras);
+  const outdoor = new StreetDetails();
+  const { obstacles, tables } = terraces(new CollisionWorld(base), outdoor);
+  outdoor.mount(scene);
+  const collision = new CollisionWorld([...base, ...obstacles]);
+  districtMosaics(scene, collision);
   const city = buildCity(scene, collision);
 
   const batch = new GeoBatch();
   const glow = new GeoBatch();
   const water: THREE.Object3D[] = [];
 
+  const trees = new StreetDetails();
   for (const [index, tree] of city.trees.entries()) {
+    const scale = THREE.MathUtils.clamp(tree.h / 7.5, 0.7, 1.55);
+    if (tree.kind === 'plane' && trees.place('platano', tree.x, 0, tree.z, index * 2.4, scale)) continue;
     addProp(batch, glow, {
       id: `tree-${index}`,
       kind: tree.kind,
       x: tree.x,
       z: tree.z,
-      scale: THREE.MathUtils.clamp(tree.h / 7.5, 0.7, 1.55)
+      scale
     });
   }
 
+  trees.mount(scene);
   const fountainSpots: Array<{ x: number; z: number }> = [];
-  for (const [index, item] of city.furniture.entries()) {
+  const street = streetFurniture(scene, city, glow);
+  for (const [index, item] of street.pending.entries()) {
     if (item.type === 'bench') {
       addProp(batch, glow, { id: `furniture-${index}`, kind: 'bench', x: item.x, z: item.z });
     } else if (item.type === 'fountain') {
@@ -105,11 +124,13 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     } else if (item.type === 'monument' || item.type === 'memorial') {
       /* Replaced by the Blender Obelisco a Garibaldi at OBELISK. */
       if (Math.hypot(item.x - OBELISK.x, item.z - OBELISK.z) < 4) continue;
+      if (street.place('planter', item.x, item.z)) continue;
       addProp(batch, glow, { id: `monument-${index}`, kind: 'planter', x: item.x, z: item.z });
     }
   }
 
-  for (const [index, lamp] of city.lamps.entries()) {
+  street.mount();
+  for (const [index, lamp] of street.lamps.entries()) {
     addProp(batch, glow, { id: `lamp-${index}`, kind: 'lantern', x: lamp.x, z: lamp.z });
   }
 
@@ -151,7 +172,11 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
   let bellSwing = 0;
 
   return {
+    shopLights,
+    tables,
     colliders: collision,
+    climate: city.climate,
+    lamps: city.lamps,
     cityMeshes: city.buildings,
     groundMesh: city.ground,
     propsMesh,
@@ -163,6 +188,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     setDusk(t: number): void {
       dusk = THREE.MathUtils.clamp(t, 0, 1);
       city.windowLight.value=THREE.MathUtils.smoothstep(dusk,0.35,0.98);
+      shopLights.setDusk(dusk);
       lighting.setDusk(dusk);
       sky.setDusk(dusk);
       if (glowMesh) glowMesh.visible = dusk > 0.12;
@@ -215,7 +241,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
       for (const npc of npcs) npc.update(dt, time, player);
       for (const actor of ambient) {
         const pos=actor.rig.group.position;
-        actor.rig.group.visible=Math.abs(player.x-pos.x)<95&&Math.abs(player.z-pos.z)<95;
+        actor.rig.group.visible=dusk<.99 && !city.climate.y && Math.abs(player.x-pos.x)<95&&Math.abs(player.z-pos.z)<95;
         if(!actor.rig.group.visible)continue;
         if (actor.stroll) {
           const s = actor.stroll;

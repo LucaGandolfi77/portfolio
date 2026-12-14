@@ -1,6 +1,6 @@
 import type { Language, Localized } from '../data/types';
 import { pick, t } from '../data/strings';
-import type { GameState } from '../game/state';
+import type { GameState } from '../core/GameState';
 import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -8,6 +8,8 @@ function byId<T extends HTMLElement>(id: string): T {
   if (!element) throw new Error(`Missing element #${id}`);
   return element as T;
 }
+
+import { shops } from '../data/shops';
 
 const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   { label: { it: 'Binario 1 · 18:42', en: 'Platform 1 · 18:42' }, x: 230, z: -150 },
@@ -22,6 +24,7 @@ const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   { label: { it: 'Bar Cavour', en: 'Bar Cavour' }, x: -96.5, z: -24.1 },
   { label: { it: 'Madeleine', en: 'Madeleine' }, x: 139.5, z: 72.7 },
   { label: { it: 'Stazione', en: 'Station' }, x: 172.1, z: -116.2 },
+  ...shops.map(({ name, x, z }) => ({ label: { it: name, en: name }, x, z })),
   { label: { it: 'Gran Madre', en: 'Gran Madre' }, x: 420.0, z: 120.2 }
 ];
 

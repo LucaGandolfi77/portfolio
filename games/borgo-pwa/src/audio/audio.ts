@@ -8,6 +8,11 @@ export class AudioEngine {
   private waterGain: GainNode | null = null;
   private waterFilter: BiquadFilterNode | null = null;
   private waterLevel = 0;
+  private rainGain?: GainNode;
+  private rainFilter?: BiquadFilterNode;
+  private rainMode = 0;
+  private bellHour = -1;
+  private quiet = false;
   private engineOsc: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
@@ -72,6 +77,16 @@ export class AudioEngine {
       this.waterGain.gain.value = 0.0001;
       waterSource.connect(this.waterFilter).connect(this.waterGain).connect(this.master);
       waterSource.start();
+      const rain = this.context.createBufferSource();
+      rain.buffer = this.noise;
+      rain.playbackRate.value = 1.31;
+      rain.loop = true;
+      this.rainGain = this.context.createGain();
+      this.rainGain.gain.value = 0;
+      this.rainFilter = this.context.createBiquadFilter();
+      this.rainFilter.type = 'lowpass';
+      rain.connect(this.rainFilter).connect(this.rainGain).connect(this.master);
+      rain.start();
       this.waterGain.gain.setTargetAtTime(0.0001 + this.waterLevel * 0.045, this.context.currentTime, 0.2);
 
       this.engineOsc = this.context.createOscillator();
@@ -102,6 +117,25 @@ export class AudioEngine {
   setDusk(t: number): void {
     this.dusk = Math.max(0, Math.min(1, t));
     this.applyAmbience();
+  }
+
+  setWeather(rain:boolean, indoors=false, night=false, minute=-1) {
+    if(!this.context || !this.rainGain || !this.rainFilter)return;
+    const mode = rain ? (indoors ? 1 : 2) : 0;
+    this.quiet = night || rain || indoors;
+    if(mode!==this.rainMode){
+      this.rainMode=mode;
+      const now=this.context.currentTime;
+      this.rainFilter.frequency.setTargetAtTime(indoors?730:5600,now,.25);
+      this.rainGain.gain.setTargetAtTime(mode===2?.095:mode===1?.051:0,now,.3);
+    }
+    if(night && minute>=0 && minute%60===0 && minute!==this.bellHour){
+      this.bellHour=minute;
+      const level=indoors?.006:.014;
+      this.tone(261.6,3.8,'sine',level,0);
+      this.tone(524.5,2.1,'sine',level*.52,.06);
+      this.tone(261.6,3.2,'sine',level*.6,1.5);
+    }
   }
 
   setWater(level: number): void {
@@ -201,7 +235,7 @@ export class AudioEngine {
     }
     this.birdTimer -= dt;
     if (this.birdTimer <= 0) {
-      this.chirp();
+      if (!this.quiet) this.chirp();
       const base = 3.4 + Math.random() * 6;
       this.birdTimer = base * (1 + this.dusk * 1.8);
     }
@@ -224,7 +258,7 @@ export class AudioEngine {
   }
 
   townMotif(notes: readonly number[]): void {
-    const scale = [261.63, 329.63, 392, 523.25];
+    const scale = [261.63, 329.63, 392, 523.25, 440];
     notes.forEach((note, index) => this.tone(scale[note], 0.42, 'triangle', 0.032, index * 0.24));
   }
 

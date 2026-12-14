@@ -2,7 +2,7 @@ import type { Language } from '../data/types';
 import type { Melody } from '../game/life';
 
 export function piano(lang: Language, saved: Melody, sound: (key: number) => void,
-  save: (notes: Melody) => void): Promise<void> {
+  save: (notes: Melody) => void, clue?: { hint: string; strike(key: number): string }): Promise<void> {
   const it = lang === 'it';
   const dialog = document.createElement('dialog');
   dialog.className = 'magnani';
@@ -16,6 +16,12 @@ export function piano(lang: Language, saved: Melody, sound: (key: number) => voi
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   dialog.append(title, keys, status, controls);
+  const prompt = document.createElement('p');
+  if (clue) {
+    prompt.setAttribute('role', 'status');
+    prompt.textContent = clue.hint;
+    title.after(prompt);
+  }
   const letters = 'awsedftgyhujk';
   const names = it ? 'Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si Do′' : 'C C♯ D D♯ E F F♯ G G♯ A A♯ B C′';
   let recording = false;
@@ -35,6 +41,7 @@ export function piano(lang: Language, saved: Melody, sound: (key: number) => voi
   };
   function strike(key: number) {
     sound(key);
+    if (clue && !playing) prompt.textContent = clue.strike(key);
     const element = buttons[key];
     element.classList.add('pressed');
     clearTimeout(flashes.get(key));

@@ -1,0 +1,95 @@
+[
+  {
+    "name": {
+      "it": "Mercato dei semi",
+      "en": "Seed market"
+    },
+    "place": {
+      "it": "Piazza Garibaldi",
+      "en": "Garibaldi Square"
+    },
+    "scene": {
+      "it": "Una venditrice spiega come far crescere il basilico sul davanzale.",
+      "en": "A vendor explains how to grow basil on a windowsill."
+    },
+    "x": -6,
+    "z": 18,
+    "start": 17,
+    "end": 18,
+    "notes": [
+      0,
+      1,
+      0
+    ]
+  },
+  {
+    "name": {
+      "it": "Prova a porte aperte",
+      "en": "Open rehearsal"
+    },
+    "place": {
+      "it": "Teatro Magnani",
+      "en": "Magnani Theatre"
+    },
+    "scene": {
+      "it": "Dalla porta socchiusa filtra un valzer. Qualcuno dentro riparte da capo.",
+      "en": "A waltz drifts through the half-open door. Someone inside starts it again."
+    },
+    "x": -55,
+    "z": 96,
+    "start": 17,
+    "end": 19,
+    "notes": [
+      2,
+      1,
+      0,
+      1
+    ]
+  },
+  {
+    "name": {
+      "it": "Cartoline dal binario",
+      "en": "Platform postcards"
+    },
+    "place": {
+      "it": "Stazione",
+      "en": "Station"
+    },
+    "scene": {
+      "it": "Una viaggiatrice ti mostra le cartoline che spedisce a sé stessa dopo ogni viaggio.",
+      "en": "A traveller shows you the postcards she mails herself after each trip."
+    },
+    "x": 230,
+    "z": -150,
+    "start": 18,
+    "end": 20,
+    "notes": [
+      0,
+      2,
+      3
+    ]
+  },
+  {
+    "name": {
+      "it": "Racconti al tramonto",
+      "en": "Stories at sunset"
+    },
+    "place": {
+      "it": "Piazza Duomo",
+      "en": "Cathedral Square"
+    },
+    "scene": {
+      "it": "Un gruppo ascolta la storia di una campana che una sera suonò al contrario.",
+      "en": "A small crowd hears how the bell once rang backwards."
+    },
+    "x": -306,
+    "z": 14,
+    "start": 17,
+    "end": 20,
+    "notes": [
+      3,
+      1,
+      0
+    ]
+  }
+]

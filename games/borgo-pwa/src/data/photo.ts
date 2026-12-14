@@ -160,7 +160,26 @@ export function savePhoto(
   }
 }
 
+const WALL_KEY = 'borgo.wall.v1';
+export function pinnedPhoto(storage: PhotoStorage | null = browserStorage()) {
+  try {
+    const image = storage?.getItem(WALL_KEY);
+    return image?.startsWith('data:image/jpeg;base64,') ? image : null;
+  } catch { return null; }
+}
+
+export function pinPhoto(image: string | null, storage: PhotoStorage | null = browserStorage()) {
+  if (!storage) return false;
+  try {
+    if (image === null) storage.removeItem(WALL_KEY);
+    else if (image.startsWith('data:image/jpeg;base64,')) storage.setItem(WALL_KEY, image);
+    else return false;
+    return true;
+  } catch { return false; }
+}
+
 export function clearPhotos(storage: PhotoStorage | null = browserStorage()): void {
+  pinPhoto(null, storage);
   if (!storage) return;
   try {
     storage.removeItem(PHOTO_STORAGE_KEY);

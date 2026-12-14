@@ -1,6 +1,10 @@
-import { indicator } from '../game/errands';
+import { closedAt, localTime, nuts, snowSite, stalls } from '../simulation/Seasons';
+import { nameOf } from '../content/catalog';
+import { pose } from '../entities/Actor';
+import { activeEntity,catalog } from '../gameplay/QuestSystem';
+import { indicator } from '../gameplay/DialogueSystem';
 import { FIDENZA } from '../data/fidenza';
-import { calendar, schedule } from '../game/life';
+import { dayMinute, routine } from '../entities/NPC';
 import { DISCOVERIES, NPCS, STREET_LABELS, TILES, WORLD } from '../data/town';
 import { INTERIORS } from '../data/interiors';
 import { FESTIVAL_NPC_POSITIONS, FESTIVAL_STAGE, FESTIVAL_STARTER } from '../data/festival';
@@ -9,7 +13,7 @@ import { PHOTO_SPOTS } from '../data/photo';
 import { BELVEDERE_SPOTS } from '../data/belvedere';
 import type { Language } from '../data/types';
 import { pick } from '../data/strings';
-import type { GameState } from '../game/state';
+import type { GameState } from '../core/GameState';
 
 export interface MapPoint {
   x: number;
@@ -105,7 +109,7 @@ export function drawFullMap(
   drawTown(ctx, view, state, true, waypoint);
 
   drawFrancigena(ctx, view, state);
-  drawInteriorDoors(ctx, view, true);
+  drawInteriorDoors(ctx, view, true, state);
   drawPhotoSpots(ctx, view);
   drawBelvedereSpots(ctx, view);
   drawPlaceLabels(ctx, view, lang, detail, player);
@@ -141,9 +145,9 @@ function drawTown(
     state.festival.phase === 'active' ||
     state.festival.phase === 'procession' ||
     state.festival.phase === 'done';
-  const hour = calendar(state.elapsed, state.life.offset).hour;
+  const minute = dayMinute(state.elapsed, state.life.offset);
   for (const npc of NPCS) {
-    const position = festivalOpen ? (FESTIVAL_NPC_POSITIONS[npc.id] ?? npc) : schedule(npc, hour);
+    const position = festivalOpen ? (FESTIVAL_NPC_POSITIONS[npc.id] ?? npc) : routine(npc, minute);
     if (!visible(position.x - 4, position.x + 4, position.z - 4, position.z + 4)) continue;
     const x = view.ox + position.x * view.scale;
     const y = view.oy + position.z * view.scale;
@@ -162,6 +166,21 @@ function drawTown(
     ctx.lineWidth = full ? 1.4 : 1;
     ctx.stroke();
   }
+
+  ctx.save();
+  for(const e of catalog(state).entities){
+    if(e.kind==='prop'||!activeEntity(state,e))continue;
+    const pos=pose(e,state.elapsed);
+    const x=view.ox+pos.x*view.scale,y=view.oy+pos.z*view.scale;
+    ctx.fillStyle=e.kind==='item'?GOLD:'#32756e';
+    ctx.fillRect(x-3,y-3,6,6);
+    if(full && (e.kind==='poi'||e.kind==='shop')){
+      ctx.fillStyle=INK;
+      ctx.font='bold 11px Georgia';
+      ctx.fillText(nameOf(e,state.settings.lang),x+6,y-5);
+    }
+  }
+  ctx.restore();
 
   /* Parked vehicles. */
   for (const vehicle of state.vehicles) {
@@ -193,7 +212,7 @@ function drawTown(
   }
 
   /* Enterable bars and historic buildings on minimap too. */
-  if (!full) drawInteriorDoors(ctx, view, false);
+  if (!full) drawInteriorDoors(ctx, view, false, state);
 
   if (state.festival.phase === 'ready' || state.festival.phase === 'active') {
     const point =
@@ -357,7 +376,15 @@ function drawFrancigena(ctx: CanvasRenderingContext2D, view: View, state: GameSt
   ctx.restore();
 }
 
-function drawInteriorDoors(ctx: CanvasRenderingContext2D, view: View, full: boolean): void {
+function drawInteriorDoors(ctx: CanvasRenderingContext2D, view: View, full: boolean, state: GameState): void {
+  const {hour,season}=localTime(state);
+  const k=state.life.keepsakes;
+  const spots=season===2?nuts.filter((_,i)=>!k.nuts.includes(i)):season===3?[...stalls,snowSite]:[];
+  for(const spot of spots){
+    ctx.fillStyle=season===2?'#9c4815':'#b22331';
+    const x=view.ox+spot.x*view.scale,y=view.oy+spot.z*view.scale;
+    ctx.fillRect(x-2,y-2,4,4);
+  }
   for (const interior of INTERIORS) {
     const { x: ix, z: iz } = interior.exterior;
     if (ix < view.minX - 6 || ix > view.maxX + 6 || iz < view.minZ - 6 || iz > view.maxZ + 6) continue;
@@ -366,7 +393,7 @@ function drawInteriorDoors(ctx: CanvasRenderingContext2D, view: View, full: bool
     const r = full ? (interior.isBar ? 4.8 : 4.2) : 3.1;
     ctx.beginPath();
     ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fillStyle = interior.isBar ? '#c86428' : '#b88635';
+    ctx.fillStyle = closedAt(interior,hour) ? '#79776f' : interior.isBar ? '#c86428' : '#b88635';
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = full ? 1.2 : 0.9;
@@ -408,7 +435,8 @@ export function resolveFastTravelClick(
     const dist = Math.hypot(px - cx, py - cy);
     if (dist < bestDist) {
       bestDist = dist;
-      best = { name: pick(interior.name, lang), x: interior.exterior.x, z: interior.exterior.z };
+      const hours = closedAt(interior,localTime(state).hour);
+      best = { name: pick(interior.name, lang)+(hours?' · '+hours:''), x: interior.exterior.x, z: interior.exterior.z };
     }
   }
 

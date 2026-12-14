@@ -1,7 +1,9 @@
-import { cabinets } from '../game/arcade';
+import { shopRooms } from './shops';
+import { cabinets } from '../gameplay/MinigameSystem';
 import type { Localized } from './types';
 
 export type InteriorId =
+  | (typeof shopRooms)[number]['id']
   | 'museo'
   | 'centro'
   | 'stazione'
@@ -60,6 +62,13 @@ export interface InteriorSpec {
 }
 
 export const INTERIORS: InteriorSpec[] = [
+  ...shopRooms.map(({ id, name, discoveryId, x, z, roomX }) => ({
+    id, name: { it: name, en: name }, discoveryId, exterior: { x, z },
+    room: { x: roomX, z: 0, w: 18, d: 14, h: 4 },
+    spawn: { x: roomX, z: 3.8, rot: 0, yaw: 0 },
+    exit: { x: roomX, z: 6, radius: 1.7 },
+    isBar: id !== 'giacomazzi'
+  })),
   {
     id: 'arcade',
     name: { it: 'Sala giochi anni ’80', en: 'Eighties Arcade' },
@@ -74,7 +83,7 @@ export const INTERIORS: InteriorSpec[] = [
     name: { it: 'Casa tua', en: 'Your home' },
     discoveryId: 'casa-interno',
     exterior: { x: -300, z: 8 },
-    room: { x: 5500, z: 0, w: 12, d: 10, h: 3.6 },
+    room: { x: 5504, z: 0, w: 20, d: 10, h: 3.6 },
     spawn: { x: 5500, z: 2, rot: 0, yaw: 0 },
     exit: { x: 5500, z: 4.3, radius: 1.5 }
   },
@@ -224,19 +233,36 @@ export const INTERIORS: InteriorSpec[] = [
 export const INTERIOR_BY_ID = new Map(INTERIORS.map((interior) => [interior.id, interior]));
 
 export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
+  ...shopRooms.map((shop): InteriorActivitySpec => ({
+    id: 'tasting-' + shop.id, interiorId: shop.id, kind: 'tasting',
+    x: shop.roomX, z: -2.7, radius: 2.4, grantsBoost: true,
+    prompt: { it: shop.order[0], en: shop.order[1] },
+    feedback: { it: shop.flavor[0] + ' · Passo veloce per 60 s', en: shop.flavor[1] + ' · Speed boost for 60 s' }
+  })),
   ...cabinets.map((cabinet, index): InteriorActivitySpec => ({
     id: cabinet.id, interiorId: 'arcade', kind: 'arcade',
     x: 5600 + (index - 1) * 3.3, z: -2.05, radius: 1.45,
     prompt: cabinet.name, feedback: cabinet.hint
   })),
+  ...([
+    ['wardrobe', -4.25, 2.5, 'Apri l’armadio', 'Open wardrobe'],
+    ['library', -2.7, 3.25, 'Sfoglia la libreria', 'Browse the bookshelf'],
+    ['balcony', -4.65, 0, 'Esci sul balcone', 'Step onto the balcony'],
+    ['calendar', 4.65, -2, 'Consulta il calendario', 'Check the calendar'],
+    ['pet', 2.65, 2.6, 'La cesta di Rame', 'Copper’s basket'],
+    ['garage', 8, 1.2, 'Apri il garage', 'Open garage']
+  ] as const).map(([name, x, z, it, en]): InteriorActivitySpec => ({
+    id: 'home-' + name, interiorId: 'casa', kind: 'home', x: 5500+x, z,
+    radius: 1.18, prompt: {it,en}, feedback: {it,en}
+  })),
   {
     id: 'home-rug', interiorId: 'casa', kind: 'home', x: 5500, z: 0.3, radius: 1.15,
-    prompt: { it: 'Cambia il tappeto', en: 'Change the rug' },
+    prompt: { it: 'Arreda casa', en: 'Furnish your home' },
     feedback: { it: 'Hai cambiato il tappeto.', en: 'You changed the rug.' }
   },
   {
     id: 'home-bed', interiorId: 'casa', kind: 'home', x: 5497, z: -1, radius: 1.5,
-    prompt: { it: 'Riposa fino alle 08:00', en: 'Rest until 08:00' },
+    prompt: { it: 'Scegli quando svegliarti', en: 'Choose a wake-up time' },
     feedback: { it: 'È mattina. Il borgo si sveglia.', en: 'Morning. The town is waking up.' }
   },
   {

@@ -17,6 +17,8 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uCloudShadow;
   uniform float uTime;
   uniform float uNight;
+  uniform float uMeteors;
+  uniform float uCloud;
   varying vec3 vDirection;
 
   float hash21(vec2 p) {
@@ -77,6 +79,20 @@ const FRAGMENT = /* glsl */ `
     float sparkle=step(0.996,hash21(floor(stars)))*(1.0-smoothstep(0.025,0.22,length(fract(stars)-0.5)));
     vec3 night=mix(vec3(0.115,0.104,0.18),vec3(0.012,0.021,0.065),sqrt(height));
     color=mix(color,night+sparkle*smoothstep(0.18,0.45,height),uNight);
+    vec3 skyGrey=mix(vec3(.48,.53,.58),vec3(.17,.24,.31),height);
+    color=mix(color,mix(skyGrey,vec3(.052,.073,.12),uNight),uCloud*.89);
+    if(uNight*uMeteors>.1 && dir.y>.08){
+      float age=mod(uTime+32.,39.);
+      if(age<1.6){
+        float arc=floor((uTime+32.)/39.);
+        float heading=hash21(vec2(arc,2.))*6.28;
+        vec2 trail=vec2(dot(dir.xz,vec2(cos(heading),sin(heading))),dir.y);
+        vec2 v=trail-vec2(-.45+.53*age,.68-.27*age);
+        float along=dot(v,vec2(.891,-.454));
+        float across=abs(dot(v,vec2(.454,.891)));
+        color+=vec3(.8,.91,1.)*uNight*(1.-smoothstep(.001,.006,across))*smoothstep(-.25,0.,along)*(1.-smoothstep(0.,.006,along))*sin(age*1.963);
+      }
+    }
     color = mix(color, uHorizon * 0.72, below);
 
     gl_FragColor = vec4(color, 1.0);
@@ -103,13 +119,15 @@ const DUSK = {
 export interface SkyRig {
   mesh: THREE.Mesh;
   setDusk(t: number): void;
-  setNight(value:number):void;
+  setNight(value:number,meteors?:boolean,cloud?:number):void;
   update(time: number): void;
 }
 
 export function createSky(scene: THREE.Scene): SkyRig {
   const uniforms = {
     uNight:{value:0},
+    uMeteors:{value:0},
+    uCloud:{value:0},
     uTop: { value: GOLDEN.top.clone() },
     uHorizon: { value: GOLDEN.horizon.clone() },
     uSunColor: { value: GOLDEN.sun.clone() },
@@ -146,7 +164,7 @@ export function createSky(scene: THREE.Scene): SkyRig {
   return {
     mesh,
     setDusk,
-    setNight(value:number){uniforms.uNight.value=value;},
+    setNight(value:number,meteors=false,cloud=0){uniforms.uCloud.value=cloud;uniforms.uNight.value=value;uniforms.uMeteors.value=Number(meteors);},
     update(time: number): void {
       uniforms.uTime.value = time;
     }

@@ -1,3 +1,4 @@
+import { StreetDetails } from './village';
 import * as THREE from 'three';
 import { FIDENZA, type FidenzaBuilding } from '../data/fidenza';
 import { CollisionWorld, signedArea } from '../data/colliders';
@@ -18,6 +19,7 @@ const STONE_DARK = 0xb7aa91;
 
 export interface CityRender {
   windowLight: {value:number};
+  climate: THREE.Vector4;
   ground: THREE.Mesh;
   buildings: THREE.Mesh[];
   signs: THREE.Mesh[];
@@ -58,30 +60,44 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
   addRoads(groundBatch);
   addPiazzas(groundBatch);
 
+  const details = new StreetDetails();
   for (const building of FIDENZA.buildings) {
     /* The 7 major historical landmarks are rendered with photo-accurate
        Blender 5.3 PBR .glb models loaded by src/world/models.ts. */
     if (building.landmark && BLENDER_REPLACED_LANDMARKS.has(building.landmark)) continue;
     const batch = chunkFor(building.x, building.z);
-    addGenericBuilding(batch, building, collision);
+    addGenericBuilding(batch, building, collision, details);
     if (building.landmark === 'sanpaolo' || building.landmark === 'santantonio' || building.landmark === 'sacro-cuore') {
       addChurchTower(batch, building, building.landmark === 'sanpaolo' ? 0xd7c7ab : 0xd0bea2);
     }
     if (building.landmark === 'centro-commerciale') addCentroCommerciale(batch, building);
   }
 
+  details.mount(scene);
   addMuseo(detailBatch);
   addStreetSigns(scene, detailBatch);
 
-  const ground = groundBatch.build(
-    new THREE.MeshStandardMaterial({
+  const paving = new THREE.MeshStandardMaterial({
       vertexColors: true,
       flatShading: true,
       roughness: 0.92,
       metalness: 0.02,
       side: THREE.DoubleSide
-    })
-  );
+    });
+  // time, rain, snow, detailed animation. The road and square layers sit above y=.019.
+  const climate = new THREE.Vector4();
+  paving.onBeforeCompile = shader => {
+    shader.uniforms.uClimate = {value:climate};
+    shader.vertexShader = 'varying float vPaving;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvPaving=step(0.019,position.y);');
+    shader.fragmentShader = 'varying float vPaving; uniform vec4 uClimate;\n'+shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float wet = uClimate.y*vPaving;
+      roughnessFactor = mix(roughnessFactor,0.22,wet);
+      diffuseColor.rgb *= mix(vec3(1.),vec3(.46,.52,.62),wet);
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.82,.88,.95),uClimate.z*(.81-.22*vPaving));`);
+  };
+  const ground = groundBatch.build(paving);
   if (!ground) throw new Error('Unable to build the Fidenza ground');
   ground.receiveShadow = true;
   ground.castShadow = false;
@@ -97,13 +113,27 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
   // Window faces already have a distinct vertex colour in every merged chunk.
   const windowLight={value:0};
   buildingMaterial.onBeforeCompile=shader=>{
+    shader.uniforms.uClimate={value:climate};
+    shader.vertexShader='varying vec3 vHouse;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHouse=position;');
     shader.uniforms.uWindowLight=windowLight;
-    shader.fragmentShader='uniform float uWindowLight;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='varying vec3 vHouse; uniform vec4 uClimate; uniform float uWindowLight;\n'+shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
        #ifdef USE_COLOR
+         if(distance(vColor.rgb,vec3(0.034340,0.049707,0.056128))<0.00015){
+           float light = .53 + .47 * smoothstep(.3,2.18,vHouse.y);
+           totalEmissiveRadiance += vec3(1.8,.91,.32) * light * uWindowLight;
+         }
          if(distance(vColor.rgb,vec3(0.021219,0.029557,0.033105))<0.00015){
-           totalEmissiveRadiance+=vec3(1.6,0.83,0.28)*uWindowLight;
+           float floorId=floor(vHouse.y/3.05);
+           float tv=step(.73,fract(sin(floorId*12.3+floor((vHouse.x+vHouse.z)/9.0))*87.2));
+           float program=.86+.14*sin(uClimate.x*3.+floorId)*uClimate.w;
+           vec3 indoors=mix(vec3(1.6,.83,.28),vec3(.43,.88,1.66)*program,tv);
+           totalEmissiveRadiance+=indoors*uWindowLight;
+           if(uClimate.y*uClimate.w>0. && vViewPosition.z<40.){
+             vec2 drops=vec2((vHouse.x+vHouse.z)*14.,vHouse.y*7.+uClimate.x*.94);
+             totalEmissiveRadiance+=vec3(.46,.59,.78)*(1.-smoothstep(.035,.13,length(fract(drops+sin(floor(drops.x)*4.))-.5)));
+           }
          }
        #endif`
     );
@@ -129,8 +159,12 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
   addLandmarkSigns(scene, signs);
 
   const lamps = generateLamps(collision);
+  for(const light of [{x:-295,z:-3.8},{x:-301,z:6.25},{x:-303,z:-8.5}]){
+    if(lamps.every(p=>Math.hypot(p.x-light.x,p.z-light.z)>3))lamps.push(light);
+  }
   return {
     windowLight,
+    climate,
     ground,
     buildings,
     signs,
@@ -359,7 +393,7 @@ interface EdgeCandidate {
   ry: number;
 }
 
-function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collision: CollisionWorld): void {
+function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collision: CollisionWorld, details: StreetDetails): void {
   const pts = building.poly;
   const count = pts.length / 2;
   const ccw = signedArea(pts) > 0;
@@ -409,7 +443,7 @@ function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collisio
     return;
   }
   addRoof(batch, building, pts, roof);
-  addWindowsAndDoor(batch, building, candidates);
+  addWindowsAndDoor(batch, building, candidates, details);
   addLandmarkDetails(batch, building);
 }
 
@@ -519,10 +553,12 @@ function addRoof(batch: TriBatch, building: FidenzaBuilding, pts: number[], roof
 function addWindowsAndDoor(
   batch: TriBatch,
   building: FidenzaBuilding,
-  candidates: EdgeCandidate[]
+  candidates: EdgeCandidate[],
+  details: StreetDetails
 ): void {
   candidates.sort((a, b) => b.length - a.length);
   const doorEdge = candidates[0];
+  const shopfront = isCentral(building) && doorEdge?.length >= 6.5 && hashOf(building.id, 13) % 3 === 0;
   if (doorEdge) {
     const t = 0.5;
     const x = doorEdge.ax + (doorEdge.bx - doorEdge.ax) * t + doorEdge.ox * 0.09;
@@ -531,10 +567,21 @@ function addWindowsAndDoor(
     batch.box(1.36, 2.38, 0.06, x - doorEdge.ox * 0.03, 1.19, z - doorEdge.oz * 0.03, TRIM, doorEdge.ry);
     batch.box(1.5, 0.1, 0.55, x + doorEdge.ox * 0.22, 0.05, z + doorEdge.oz * 0.22, STONE, doorEdge.ry);
     /* Warm canvas shopfront awnings on historic-centre townhouses. */
-    if (isCentral(building) && doorEdge.length >= 6.5 && hashOf(building.id, 13) % 3 === 0) {
+    if (shopfront) {
+      for (const side of [-1, 1]) {
+        const offset = side * 1.71 / doorEdge.length;
+        const wx = x + (doorEdge.bx - doorEdge.ax) * offset;
+        const wz = z + (doorEdge.bz - doorEdge.az) * offset;
+        batch.box(1.66, 2.14, 0.12, wx, 1.28, wz, DOOR, doorEdge.ry);
+        batch.box(1.49, 1.86, 0.09, wx + doorEdge.ox * .08, 1.31, wz + doorEdge.oz * .08, 0x343f43, doorEdge.ry);
+        for (const h of [0.86, 1.92])
+          batch.box(1.53, .048, .068, wx + doorEdge.ox * .13, h, wz + doorEdge.oz * .13, TRIM, doorEdge.ry);
+      }
       const awningColors = [0xa94d3b, 0x4f6d52, 0xb88642, 0x7d4c3e];
       const awCol = awningColors[hashOf(building.id, 29) % awningColors.length];
-      batch.box(2.8, 0.14, 0.95, x + doorEdge.ox * 0.45, 2.65, z + doorEdge.oz * 0.45, awCol, doorEdge.ry);
+      const design = awCol === 0x4f6d52 || awCol === 0xb88642 ? 'awning_sage' : 'awning_brick';
+      if (!details.place(design, x, 2.87, z, Math.atan2(doorEdge.ox, doorEdge.oz)))
+        batch.box(2.8, 0.14, 0.95, x + doorEdge.ox * 0.45, 2.65, z + doorEdge.oz * 0.45, awCol, doorEdge.ry);
     }
   }
 
@@ -553,18 +600,23 @@ function addWindowsAndDoor(
         const t = (k + 1) / (count + 1);
         const x = edge.ax + (edge.bx - edge.ax) * t + edge.ox * 0.075;
         const z = edge.az + (edge.bz - edge.az) * t + edge.oz * 0.075;
+        // Leave the central doorway clear at ground level.
+        if (floor === 0 && edge === doorEdge && (shopfront || Math.abs(t - 0.5) * edge.length < 1.36)) continue;
         batch.box(0.62, 0.98, 0.1, x, y, z, (Math.floor(x+z)+floor)%3===0?0x293134:WINDOW, edge.ry);
         if (central) {
-          batch.box(0.86, 0.07, 0.2, x + edge.ox * 0.02, y - 0.56, z + edge.oz * 0.02, TRIM, edge.ry);
-          batch.box(0.88, 0.08, 0.14, x + edge.ox * 0.02, y + 0.56, z + edge.oz * 0.02, TRIM, edge.ry);
-          /* Open shutters on both sides of the window. */
           const ux = (edge.bx - edge.ax) / edge.length;
           const uz = (edge.bz - edge.az) / edge.length;
-          for (const side of [-0.5, 0.5]) {
-            batch.box(0.3, 1.02, 0.05, x + ux * side + edge.ox * 0.02, y, z + uz * side + edge.oz * 0.02, shutter, edge.ry);
+          if (floor > 1 || !details.place('persiane', x, y, z, Math.atan2(edge.ox, edge.oz))) {
+            batch.box(0.86, 0.07, 0.2, x + edge.ox * 0.02, y - 0.56, z + edge.oz * 0.02, TRIM, edge.ry);
+            batch.box(0.88, 0.08, 0.14, x + edge.ox * 0.02, y + 0.56, z + edge.oz * 0.02, TRIM, edge.ry);
+            /* Open shutters on both sides of the window. */
+            for (const side of [-0.5, 0.5]) {
+              batch.box(0.3, 1.02, 0.05, x + ux * side + edge.ox * 0.02, y, z + uz * side + edge.oz * 0.02, shutter, edge.ry);
+            }
           }
           /* Wrought-iron Juliet balcony on the piano nobile centre window. */
           if (hasBalcony && floor === 1 && k === Math.floor(count / 2)) {
+            details.place('balcone', x + edge.ox * 0.62, y - 0.055, z + edge.oz * 0.62, Math.atan2(edge.ox, edge.oz));
             batch.box(1.35, 0.1, 0.55, x + edge.ox * 0.26, y - 0.62, z + edge.oz * 0.26, STONE, edge.ry);
             batch.box(1.3, 0.06, 0.06, x + edge.ox * 0.5, y - 0.02, z + edge.oz * 0.5, 0x2f2d2a, edge.ry);
             for (const rail of [-0.55, -0.2, 0.2, 0.55]) {

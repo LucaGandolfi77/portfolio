@@ -1,3 +1,4 @@
+import { prepareVillage } from './world/village';
 import './styles.css';
 import { BorgoApp } from './app/app';
 
@@ -16,8 +17,9 @@ function showFailure(error: unknown): void {
   if (mark) mark.textContent = 'BORGO';
 }
 
-function boot(): void {
+async function boot(): Promise<void> {
   try {
+    await prepareVillage();
     new BorgoApp();
   } catch (error) {
     showFailure(error);

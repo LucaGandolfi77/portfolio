@@ -1,3 +1,4 @@
+import { shopRooms } from './shops';
 import { CREDENTIAL_PLACE_IDS } from './francigena';
 import { BELVEDERE_SPOTS } from './belvedere';
 import type { Localized } from './types';
@@ -11,6 +12,10 @@ export interface StampSpec {
 }
 
 export const STAMPS: StampSpec[] = [
+  ...shopRooms.map(shop => ({
+    id: 'stamp-' + shop.id, name: { it: shop.name, en: shop.name },
+    description: { it: shop.address, en: shop.address }, placeIds: [shop.discoveryId]
+  })),
   {
     id: 'stamp-monica',
     name: { it: 'Timbro di Monica', en: 'Monica stamp' },

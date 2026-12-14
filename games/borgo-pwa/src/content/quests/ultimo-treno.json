@@ -1,0 +1,12 @@
+{
+  "id": "ultimo-treno",
+  "title": "L'ultimo treno",
+  "titleEn": "The last train",
+  "start": { "location": "stazione", "time": "18:42", "weather": "fog" },
+  "objectives": [
+    { "type": "find", "item": "vecchio-biglietto" },
+    { "type": "talk", "npc": "capostazione" },
+    { "type": "photograph", "target": "binario-2" }
+  ],
+  "rewards": { "item": "orologio-da-tasca", "unlock": "memoria-stazione" }
+}

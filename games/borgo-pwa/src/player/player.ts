@@ -1,16 +1,10 @@
 import * as THREE from 'three';
 import type { CollisionWorld } from '../data/colliders';
 import type { WorldBounds } from '../data/types';
-import { createFlightMotion, stepFlight, type FlightMotion } from '../game/travel';
-import { moveAndCollide } from './collision';
+import { createFlightMotion, stepFlight, type FlightMotion } from '../entities/Vehicle';
 import { animateIdle, animateWalk, createBlobShadow, createPerson, setJoints, type PersonRig } from '../world/person';
 
-const WALK_SPEED = 3.15;
-const RUN_SPEED = 5.45;
-const ACCELERATION = 13;
-const JUMP_SPEED = 5.1;
-const GRAVITY = 16.5;
-const PLAYER_RADIUS = 0.34;
+import { PLAYER_RADIUS, RUN_SPEED, JUMP_SPEED, stepPlayer } from '../entities/Player';
 
 export class Player {
   readonly position = new THREE.Vector3();
@@ -145,65 +139,7 @@ export class Player {
     world: CollisionWorld,
     speedMultiplier = 1
   ): void {
-    let ax = axis.x;
-    let az = axis.z;
-    const magnitude = Math.hypot(ax, az);
-    if (magnitude > 1) {
-      ax /= magnitude;
-      az /= magnitude;
-    }
-
-    const forwardX = -Math.sin(cameraYaw);
-    const forwardZ = -Math.cos(cameraYaw);
-    const rightX = Math.cos(cameraYaw);
-    const rightZ = -Math.sin(cameraYaw);
-    const maxSpeed = (run ? RUN_SPEED : WALK_SPEED) * speedMultiplier;
-
-    const targetX = (rightX * ax + forwardX * az) * maxSpeed;
-    const targetZ = (rightZ * ax + forwardZ * az) * maxSpeed;
-    const blend = Math.min(1, ACCELERATION * dt);
-    this.velocity.x += (targetX - this.velocity.x) * blend;
-    this.velocity.z += (targetZ - this.velocity.z) * blend;
-
-    const speedSq = this.velocity.x * this.velocity.x + this.velocity.z * this.velocity.z;
-    this.speed = Math.sqrt(speedSq);
-
-    const dx = this.velocity.x * dt;
-    const dz = this.velocity.z * dt;
-    const stepLength = Math.hypot(dx, dz);
-    const steps = Math.max(1, Math.ceil(stepLength / 0.16));
-
-    for (let i = 0; i < steps; i++) {
-      const moved = moveAndCollide(
-        this.position,
-        { x: dx / steps, z: dz / steps },
-        this.radius,
-        world
-      );
-      this.position.x = moved.x;
-      this.position.z = moved.z;
-      if (moved.collided) {
-        this.velocity.multiplyScalar(0.72);
-      }
-    }
-
-    if (!this.grounded) {
-      this.verticalVelocity -= GRAVITY * dt;
-      this.position.y += this.verticalVelocity * dt;
-      if (this.position.y <= 0) {
-        this.position.y = 0;
-        this.verticalVelocity = 0;
-        this.grounded = true;
-      }
-    }
-
-    if (this.speed > 0.16) {
-      const targetFacing = Math.atan2(this.velocity.x, this.velocity.z);
-      let delta = targetFacing - this.facing;
-      delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-      this.facing += delta * Math.min(1, dt * 11);
-    }
-
+    stepPlayer(this,dt,axis,run,cameraYaw,world,speedMultiplier);
     this.group.position.set(this.position.x, this.position.y, this.position.z);
     this.group.rotation.y = this.facing;
 

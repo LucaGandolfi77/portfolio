@@ -2,7 +2,7 @@ import { errands } from '../data/quests';
 import { BELL_SPOT, DISCOVERIES, OBELISK, SPAWN, TRAIN_PLATFORM } from '../data/town';
 import { PHOTO_SPOTS, type PhotoSpot } from '../data/photo';
 import { calendar, memories, type Life } from './life';
-import type { GameState } from './state';
+import type { GameState } from '../core/GameState';
 import type { NpcId } from '../data/types';
 
 export const postcards = [
@@ -161,7 +161,7 @@ export const confidences: Record<NpcId, [string, string]> = {
   ]
 };
 export function weatherLabel(l: Life, elapsed: number, i: number) {
-  const c = calendar(elapsed, l.offset);
+  const c = calendar(elapsed, l.offset,l.weather);
   return (
     c.time +
     ' · ' +
@@ -169,7 +169,7 @@ export function weatherLabel(l: Life, elapsed: number, i: number) {
       ['Primavera', 'Estate', 'Autunno', 'Inverno'],
       ['Spring', 'Summer', 'Autumn', 'Winter']
     ][i][c.season] +
-    (c.season === 3
+    (c.snow
       ? [' · Neve', ' · Snow'][i]
       : c.rain
         ? [' · Pioggia', ' · Rain'][i]

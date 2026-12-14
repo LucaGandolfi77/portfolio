@@ -1,3 +1,5 @@
+import { shops } from '../data/shops';
+import { VILLAGE_URL } from './village';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BELL_TOWER, OBELISK } from '../data/town';
@@ -104,6 +106,14 @@ export interface BarDehorsPlacement {
 
 /** Modular Blender Italian café storefronts & sidewalk tables placed against real building facades. */
 export const BAR_DEHORS: BarDehorsPlacement[] = [
+  ...shops.map(shop => ({
+    id: shop.id,
+    x: shop.x - shop.facadeOffset * Math.sin(shop.angle),
+    z: shop.z - shop.facadeOffset * Math.cos(shop.angle),
+    frontX: Math.sin(shop.angle),
+    frontZ: Math.cos(shop.angle),
+    awningTint: shop.color
+  })),
   {
     /* Caffè Nuovo — Piazza Garibaldi west arcade facing the Garibaldi Obelisk. */
     id: 'caffenuovo',
@@ -160,7 +170,8 @@ export interface LoadedModels {
 export const MODEL_FILES = [
   ...BLENDER_LANDMARKS.map((item) => `./models/${item.file}`),
   './models/bar_dehors.glb',
-  './models/hero_props.glb'
+  './models/hero_props.glb',
+  VILLAGE_URL
 ];
 
 function tunePbrHierarchy(root: THREE.Object3D, maxAnisotropy: number): void {

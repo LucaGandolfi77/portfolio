@@ -1,0 +1,151 @@
+{
+  "ada": {
+    "shirt": 11688000,
+    "trousers": 6966586,
+    "apron": 15787727,
+    "scarf": 14263361,
+    "hat": "scarf",
+    "hatColor": 13212498,
+    "hair": 9208696,
+    "skin": 14462600
+  },
+  "elio": {
+    "shirt": 7232069,
+    "trousers": 5197896,
+    "scarf": 15128246,
+    "hat": "cap",
+    "hatColor": 4931638,
+    "hair": 9077108,
+    "satchel": true,
+    "moustache": true,
+    "vest": 4866104
+  },
+  "marta": {
+    "shirt": 7307087,
+    "trousers": 5523514,
+    "apron": 16116953,
+    "scarf": 12738623,
+    "hat": "straw",
+    "hatColor": 14268778,
+    "hair": 5980463,
+    "bun": true,
+    "rolledSleeves": true
+  },
+  "nino": {
+    "shirt": 12738623,
+    "trousers": 4937059,
+    "scarf": 15787727,
+    "hat": "cap",
+    "hatColor": 4147770,
+    "hair": 3090467,
+    "skin": 14857100
+  },
+  "beppe": {
+    "shirt": 9136965,
+    "trousers": 5000003,
+    "apron": 14271387,
+    "scarf": 4152163,
+    "hat": "cap",
+    "hatColor": 4147770,
+    "hair": 6969928,
+    "moustache": true,
+    "rolledSleeves": true,
+    "skin": 13210218
+  },
+  "lidia": {
+    "shirt": 6254418,
+    "trousers": 5917244,
+    "apron": 15129021,
+    "scarf": 9063229,
+    "hat": "none",
+    "hatColor": 6254418,
+    "hair": 5060649,
+    "satchel": true,
+    "bun": true
+  },
+  "sara": {
+    "shirt": 15787727,
+    "trousers": 4478556,
+    "apron": 12738623,
+    "scarf": 14263361,
+    "hat": "none",
+    "hatColor": 12738623,
+    "hair": 3944230,
+    "bun": true,
+    "skin": 13212276
+  },
+  "citizen1": {
+    "shirt": 7176078,
+    "trousers": 5196349,
+    "scarf": 14271387,
+    "hat": "cap",
+    "hatColor": 4147770,
+    "hair": 4930090
+  },
+  "citizen2": {
+    "shirt": 10120018,
+    "trousers": 5129808,
+    "apron": 15129021,
+    "scarf": 7307087,
+    "hat": "none",
+    "hatColor": 10120018,
+    "hair": 7166533,
+    "bun": true
+  },
+  "citizen3": {
+    "shirt": 8029536,
+    "trousers": 4146768,
+    "scarf": 14263361,
+    "hat": "straw",
+    "hatColor": 13083998,
+    "hair": 3944230,
+    "satchel": true,
+    "rolledSleeves": true
+  },
+  "pilgrim": {
+    "shirt": 8088143,
+    "trousers": 4932408,
+    "apron": 12101247,
+    "scarf": 9059122,
+    "hat": "straw",
+    "hatColor": 13083998,
+    "hair": 5917242,
+    "satchel": true,
+    "staff": true,
+    "beard": true
+  },
+  "player": {
+    "shirt": 15853780,
+    "trousers": 4150896,
+    "scarf": 12735802,
+    "hat": "none",
+    "hatColor": 14466162,
+    "hair": 3811872,
+    "vest": 9064242,
+    "rolledSleeves": true,
+    "boots": 5913638
+  },
+  "waiter": {
+    "shirt": 16774879,
+    "trousers": 2701120,
+    "apron": 2314315,
+    "scarf": 11811113,
+    "hat": "none",
+    "hatColor": 16777215,
+    "hair": 4203814,
+    "skin": 13209708,
+    "rolledSleeves": true,
+    "moustache": true
+  },
+  "citizen4": {
+    "shirt": 15455416,
+    "trousers": 5851989,
+    "vest": 4610441,
+    "scarf": 16102978,
+    "hat": "none",
+    "hatColor": 16777215,
+    "hair": 12497828,
+    "skin": 10970440,
+    "rolledSleeves": true
+  }
+}

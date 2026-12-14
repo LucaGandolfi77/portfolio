@@ -1,0 +1,85 @@
+{
+  "motif": [
+    3,
+    2,
+    0,
+    1
+  ],
+  "choices": {
+    "returned": {
+      "it": "Restituisci il biglietto",
+      "en": "Return the ticket"
+    },
+    "kept": {
+      "it": "Conservalo nel diario",
+      "en": "Keep it in the journal"
+    },
+    "broadcast": {
+      "it": "Invia la melodia a Radio Borgo",
+      "en": "Send the tune to Radio Borgo"
+    }
+  },
+  "stages": {
+    "hidden": {
+      "note": {
+        "it": "Ordina qualcosa in un bar. Qualcuno ha lasciato una busta per te.",
+        "en": "Order something at a bar. Someone left an envelope for you."
+      },
+      "next": {
+        "taste": "photo"
+      }
+    },
+    "photo": {
+      "note": {
+        "it": "Nella busta c’è una foto della stazione del 1962. Sul binario riconosci il tuo viso. Prendi il treno delle 18:42 e guarda dal finestrino.",
+        "en": "A 1962 station photograph is inside. You recognise your face on the platform. Catch the 18:42 train and look out the window."
+      },
+      "next": {
+        "eveningRide": "ticket"
+      }
+    },
+    "ticket": {
+      "note": {
+        "it": "Nel riflesso del vetro una mano ti porge un biglietto datato domani. Apri il diario a casa per decidere a chi appartiene.",
+        "en": "A hand in the reflection gives you a ticket dated tomorrow. Open your journal at home to decide who it belongs to."
+      },
+      "next": {
+        "piano": "echo",
+        "returned": "returned",
+        "kept": "kept"
+      }
+    },
+    "returned": {
+      "note": {
+        "it": "Lasci il biglietto nella busta per chi ha scattato la foto. Al mattino il tuo posto sul binario è vuoto. Sul retro leggi «Ora posso tornare».",
+        "en": "You leave the ticket for the photographer. In the morning your place on the platform is empty. The back reads “Now I can go home.”"
+      },
+      "next": {}
+    },
+    "kept": {
+      "note": {
+        "it": "Tieni il biglietto nel diario. Sulla foto compare una seconda figura accanto a te. Stavolta siete entrambi girati verso casa.",
+        "en": "You keep the ticket in your journal. A second figure appears beside you in the photograph. This time you are both facing home."
+      },
+      "next": {}
+    },
+    "echo": {
+      "note": {
+        "it": "Il pianoforte risponde con un quinto suono. Tra le corde trovi il negativo della foto. Sul bordo, a matita, leggi «Trasmettere alle 18:42». Torna a casa e apri il diario.",
+        "en": "The piano answers with a fifth note. Between the strings lies the negative. A pencil mark reads “Broadcast at 18:42”. Go home and open the journal."
+      },
+      "next": {
+        "returned": "returned",
+        "kept": "kept",
+        "broadcast": "broadcast"
+      }
+    },
+    "broadcast": {
+      "note": {
+        "it": "Mandi il motivo a Radio Borgo. Alle 18:42, da ogni finestra arriva la quinta nota. Sul binario della foto ora c’è il paese intero. Dietro la macchina fotografica ci sei tu.",
+        "en": "You send the tune to Radio Borgo. At 18:42 every window echoes the fifth note. The whole town is on the platform now. You are behind the camera."
+      },
+      "next": {}
+    }
+  }
+}

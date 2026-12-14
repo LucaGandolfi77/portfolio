@@ -1,9 +1,16 @@
-import { cabinets, type CabinetId } from './arcade';
-import { ticketStages, type TicketStage } from './ticket';
+import { readAppearance, type Appearance } from './appearance';
+import { readKeepsakes, type Keepsakes } from '../simulation/Seasons';
+import type { Weather } from '../simulation/WeatherSystem';
+import { readAdventure, isStoryTrack, type Adventure, type StoryTrack } from '../gameplay/InventorySystem';
+import { readHome, type Apartment } from './home';
+import { isMailTrack, readMailbox, type Mailbox, type MailTrack } from './mail';
+import { readMemories, type Memories } from './memories';
+import { cabinets, type CabinetId } from '../gameplay/MinigameSystem';
+import { ticketGoal, ticketStages, type TicketStage } from './ticket';
 import { QUEST_ORDER } from '../data/quests';
 import { NPCS } from '../data/town';
 import type { NpcId, QuestId, NpcSpec } from '../data/types';
-import type { TravelMode } from './travel';
+import type { TravelMode } from '../entities/Vehicle';
 
 export const tasks = ['lanterns', 'musicians', 'garland', 'guest'] as const;
 export const modes = ['walk', 'bike', 'car', 'fly'] as const;
@@ -13,9 +20,16 @@ export const qualities = ['eco', 'normal', 'high'] as const;
 export type Sample = [number, number, number, number];
 export type Melody = [key: number, milliseconds: number][];
 export interface Life {
+  weather?: Weather;
+  keepsakes: Keepsakes;
+  adventure: Adventure;
+  social: Memories;
+  home: Apartment;
+  appearance: Appearance;
+  mailbox: Mailbox;
   melody: Melody;
   task: (typeof tasks)[number] | null;
-  tracked: QuestId | 'festival' | null;
+  tracked: StoryTrack | MailTrack | QuestId | 'ticket' | 'encore' | 'festival' | null;
   free: boolean;
   blueRug: boolean;
   firstPerson: boolean;
@@ -43,8 +57,14 @@ function valid(value: unknown, max = 1e9): value is number {
 export function readLife(raw: unknown = {}): Life {
   const d = (raw && typeof raw === 'object' ? raw : {}) as Partial<Life>;
   const life: Life = {
+    keepsakes: readKeepsakes(d.keepsakes),
+    adventure: readAdventure(d.adventure),
+    social: readMemories(d.social),
+    home: readHome(d.home),
+    appearance: readAppearance(d.appearance),
+    mailbox: {},
     task: tasks.find(x => x === d.task) ?? null,
-    tracked: d.tracked === 'festival' || QUEST_ORDER.includes(d.tracked!) ? d.tracked! : null,
+    tracked: isStoryTrack(d.tracked) || isMailTrack(d.tracked) || d.tracked === 'ticket' || d.tracked === 'encore' || d.tracked === 'festival' || QUEST_ORDER.includes(d.tracked!) ? d.tracked! : null,
     free: d.free !== false,
     blueRug: d.blueRug === true,
     melody: [],
@@ -99,29 +119,12 @@ export function readLife(raw: unknown = {}): Life {
       life.races[key] = { time: r.time, path: path.map(p => [...p]) };
     }
   }
+  if ((life.tracked === 'ticket' || life.tracked === 'encore') && !ticketGoal(life)) life.tracked = null;
+  readMailbox(life, d.mailbox);
   return life;
 }
 
-// One game minute per second of active play. Begin in golden light.
-export function calendar(elapsed: number, offset = 0) {
-  const total = Math.floor(17 * 60 + elapsed + offset);
-  const day = Math.floor(total / 1440),
-    minute = total % 1440,
-    hour = minute / 60;
-  const season = Math.floor(day / 3) % 4;
-  const weather = (day + Math.floor(minute / 180) + 3) % 8;
-  const dusk = Math.min(1, Math.max(0, (hour - 18) / 2, (7 - hour) / 2));
-  return {
-    day,
-    minute,
-    hour,
-    season,
-    dusk,
-    rain: weather === 2 || weather === 6,
-    fog: weather === 4 || (hour < 8 && hour > 5),
-    time: String(Math.floor(hour)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0')
-  };
-}
+export { calendar } from '../simulation/TimeSystem';
 export function visit(l: Life, id: NpcId, day: number) {
   if (l.lastVisit[id] === day) return false;
   l.lastVisit[id] = day;
@@ -129,9 +132,7 @@ export function visit(l: Life, id: NpcId, day: number) {
   return true;
 }
 // Use tested pedestrian positions for all seven routines, never a building centroid.
-export function schedule(npc: NpcSpec, hour: number) {
-  const slot = hour < 7 ? 3 : hour < 12 ? 1 : hour < 16 ? 2 : hour < 20 ? 0 : 3;
-  const stops: Record<NpcId, number[]> = {
+const stops: Record<NpcId, number[]> = {
     ada: [0, 0, 1, 5],
     elio: [1, 6, 0, 1],
     marta: [2, 2, 5, 0],
@@ -139,7 +140,9 @@ export function schedule(npc: NpcSpec, hour: number) {
     beppe: [4, 1, 6, 4],
     lidia: [5, 5, 2, 2],
     sara: [6, 4, 4, 6]
-  };
+};
+export function schedule(npc: NpcSpec, hour: number) {
+  const slot = hour < 7 ? 3 : hour < 12 ? 1 : hour < 16 ? 2 : hour < 20 ? 0 : 3;
   return NPCS[stops[npc.id][slot]];
 }
 export function ghostAt(path: Sample[], seconds: number) {

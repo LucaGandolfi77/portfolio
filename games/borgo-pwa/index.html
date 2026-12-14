@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#1d1a15" />
     <meta name="description" content="BORGO SAN DONNINO — La Passeggiata: an open-world golden-hour walk through Fidenza with Blender-crafted historical monuments, 15 enterable bars and landmarks, Emilian bar tastings, a timed historic centre circuit, the Via Francigena credential, photo postcards, belvedere viewpoints, vehicles, flight, stamps and the Festa di San Donnino." />
+    <link rel="preload" as="fetch" href="./models/village.glb" crossorigin />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon.svg" />
@@ -112,6 +113,7 @@
             <button id="title-continue" class="btn btn-primary" type="button" data-i18n="continueGame">Continua</button>
             <button id="title-new" class="btn btn-ghost" type="button" data-i18n="newGame">Nuova partita</button>
           </div>
+          <button type="button" class="ghost-btn" id="title-portrait" hidden>Personalizza personaggio</button>
           <p id="title-save-note" class="title-save-note" hidden></p>
           <div class="title-controls">
             <div><kbd>W A S D</kbd><span data-i18n="controlMove">Cammina</span></div>
@@ -252,6 +254,7 @@
         <img id="photo-preview-image" alt="" />
         <p id="photo-preview-note" class="muted"></p>
         <div class="photo-actions">
+          <button type="button" class="btn" id="home-pin">Appendi a casa</button>
           <a id="photo-download" class="btn btn-primary" download data-i18n="photoDownload">Scarica</a>
           <button id="photo-done" class="btn btn-ghost" type="button" data-i18n="photoDone">Chiudi</button>
         </div>
@@ -279,7 +282,7 @@
             <button class="btn btn-ghost" id="life-wait"></button>
             <button id="pause-camera" class="btn btn-ghost" type="button">Prima persona · B</button>
             <button id="pause-ghosts" class="btn btn-ghost" type="button">Fantasmi delle gare</button>
-            <button id="pause-editor" class="btn btn-ghost" type="button" hidden>Editor di percorsi</button>
+            <button id="pause-editor" class="btn btn-ghost" type="button" hidden>Officina del borgo · F4</button>
             <button id="pause-settings" class="btn btn-ghost" type="button" data-i18n="settings">Impostazioni</button>
             <button id="pause-new" class="btn btn-ghost" type="button" data-i18n="newGame">Nuova partita</button>
             <button id="pause-title" class="btn btn-quiet" type="button" data-i18n="backToTitle">Torna al titolo</button>
@@ -375,5 +378,6 @@
       <noscript>BORGO SAN DONNINO — La Passeggiata richiede JavaScript e WebGL 2.</noscript>
     </div>
     <script type="module" src="/src/main.ts"></script>
+    <small id="preview-badge" hidden style="position:fixed;top:10%;left:50%;transform:translateX(-50%);background:#193e37;color:white;padding:5px 12px;border-radius:20px;pointer-events:none;z-index:12"></small>
   </body>
 </html>

@@ -1,5 +1,5 @@
 import { qualities } from '../game/life';
-import { sanitizeState, type GameState } from '../game/state';
+import { sanitizeState, type GameState } from '../core/GameState';
 
 export function renderPreferences(
   state: GameState,

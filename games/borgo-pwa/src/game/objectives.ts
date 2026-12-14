@@ -1,3 +1,8 @@
+import { trackedStory,pointOf } from '../gameplay/QuestSystem';
+import { targetId } from '../content/catalog';
+import { mailGoal } from './mail';
+import { INTERIOR_BY_ID } from '../data/interiors';
+import { ticketGoal } from './ticket';
 import { BELL_SPOT, DELIVERIES, FLOWERS, LETTERS } from '../data/town';
 import {
   FESTIVAL_BRANCHES,
@@ -7,7 +12,7 @@ import {
   FESTIVAL_STAGE,
   FESTIVAL_STARTER
 } from '../data/festival';
-import { activeQuest, type GameState } from './state';
+import { activeQuest, type GameState } from '../core/GameState';
 import { canStartProcession, lanternsDone, musiciansDone, type FestivalState } from './festival';
 
 function nearest<T extends { x: number; z: number }>(
@@ -47,6 +52,16 @@ export function objectiveTarget(
   position: Point,
   npcs: (Point & { id: string })[]
 ): Point | null {
+  const storyQuest=trackedStory(state);
+  if(storyQuest){
+    const id=targetId(storyQuest.objective);
+    return npcs.find(n=>n.id===id)??pointOf(state,id)??null;
+  }
+  const letter = mailGoal(state.life);
+  if (letter?.place) return INTERIOR_BY_ID.get(letter.place)!.exterior;
+  if (letter?.person) return npcs.find(n => n.id === letter.person) ?? null;
+  const story = ticketGoal(state.life);
+  if (story) return story === 'platform' ? { x: 230, z: -150 } : INTERIOR_BY_ID.get(story)!.exterior;
   const quest = activeQuest(state);
   if (quest) {
     if (quest === 'bell') return BELL_SPOT;

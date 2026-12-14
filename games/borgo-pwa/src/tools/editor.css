@@ -1,0 +1,120 @@
+dialog.borgo-tools.scene-editor {
+  width: min(1160px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 18px;
+  border: 1px solid #87684a;
+  color: #382b1f;
+  background: #fff7e3;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.scene-editor header,
+.scene-editor section > div,
+.scene-editor nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.scene-editor header {
+  justify-content: space-between;
+}
+.scene-editor h2 {
+  margin: 0;
+  color: #204e45;
+}
+.scene-editor output {
+  display: block;
+  color: #893f21;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.scene-editor .workshop-body {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 18px;
+}
+.scene-editor section {
+  min-width: 0;
+}
+.scene-editor canvas {
+  width: 100%;
+  height: auto;
+  position: static;
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: 10px;
+}
+.scene-editor label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 100%;
+  font-size: 13px;
+  margin: 4px;
+}
+.scene-editor input,
+.scene-editor select,
+.scene-editor textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 7px;
+  border: 1px solid #b8a993;
+  border-radius: 5px;
+  background: white;
+  color: #35291d;
+  font: inherit;
+  user-select: text;
+}
+.scene-editor input[type='number'] {
+  width: 90px;
+}
+.scene-editor input[type='checkbox'] {
+  height: 20px;
+}
+.scene-editor button {
+  width: auto;
+  margin: 3px 0;
+  padding: 9px 12px;
+  border: 1px solid #a79881;
+  border-radius: 7px;
+  background: #f3e5c4;
+  color: #35291d;
+  font: inherit;
+  cursor: pointer;
+}
+.scene-editor button.primary,
+.scene-editor button:hover {
+  background: #195649;
+  color: white;
+}
+.scene-editor textarea {
+  width: 100%;
+  height: 230px;
+  font: 13px monospace;
+  white-space: pre;
+}
+.scene-editor details {
+  margin: 10px 0;
+}
+.scene-editor summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #1c5e52;
+}
+.scene-editor table {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.scene-editor td {
+  padding: 5px;
+  border-bottom: 1px solid #d5c6a9;
+}
+@media (max-width: 820px) {
+  .scene-editor .workshop-body {
+    grid-template-columns: 1fr;
+  }
+}

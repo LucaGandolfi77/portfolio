@@ -1,8 +1,12 @@
+import { trackedStory, objectiveText } from '../gameplay/QuestSystem';
+import { titleOf } from '../content/catalog';
+import { mailGoal } from '../game/mail';
+import { ticketGoal, ticketGoals } from '../game/ticket';
 import type { Language } from '../data/types';
 import { QUESTS } from '../data/quests';
 import { FESTIVAL_BRANCHES, FESTIVAL_LANTERNS, FESTIVAL_MUSICIANS } from '../data/festival';
 import { festivalGoal } from '../game/objectives';
-import { activeQuest, hospitality, questProgress, rankIndex, type GameState } from '../game/state';
+import { activeQuest, hospitality, questProgress, rankIndex, type GameState } from '../core/GameState';
 import { rankName, t } from '../data/strings';
 import { drawMinimap } from './map';
 
@@ -181,6 +185,30 @@ export class Hud {
   private refreshObjective(state: GameState | null): void {
     if (!state || this.racing) {
       this.objective.hidden = true;
+      return;
+    }
+    const storyQuest = trackedStory(state);
+    if (storyQuest) {
+      this.objective.hidden=false;
+      this.objectiveName.textContent=objectiveText(state,storyQuest.objective);
+      this.objectiveProgress.textContent='';
+      if(this.objectiveLabel)this.objectiveLabel.textContent=titleOf(storyQuest.quest,this.lang);
+      return;
+    }
+    const letter = mailGoal(state.life);
+    if (letter) {
+      this.objective.hidden = false;
+      this.objectiveName.textContent = letter.label[this.lang];
+      this.objectiveProgress.textContent = '';
+      if (this.objectiveLabel) this.objectiveLabel.textContent = this.lang === 'it' ? 'Posta del borgo' : 'Town mail';
+      return;
+    }
+    const story = ticketGoal(state.life);
+    if (story) {
+      this.objective.hidden = false;
+      this.objectiveName.textContent = ticketGoals[story][this.lang];
+      this.objectiveProgress.textContent = '';
+      if (this.objectiveLabel) this.objectiveLabel.textContent = '18:42';
       return;
     }
     const active = activeQuest(state);

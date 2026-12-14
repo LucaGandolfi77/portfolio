@@ -7,8 +7,8 @@ import { DISCOVERIES, WORLD } from '../src/data/town';
 const world = new CollisionWorld(buildCityColliders());
 
 describe('enterable interiors', () => {
-  it('has seventeen unique remote rooms', () => {
-    expect(INTERIORS).toHaveLength(17);
+  it('has twenty-two unique remote rooms', () => {
+    expect(INTERIORS).toHaveLength(22);
     expect(new Set(INTERIORS.map((interior) => interior.id)).size).toBe(INTERIORS.length);
     expect(new Set(INTERIORS.map((interior) => interior.room.x)).size).toBe(INTERIORS.length);
     for (const interior of INTERIORS) {

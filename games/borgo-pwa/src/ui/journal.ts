@@ -16,7 +16,7 @@ import { BAR_TASTING_IDS, INTERIOR_ACTIVITIES, INTERIOR_BY_ID } from '../data/in
 import { formatLapTime } from '../game/race';
 import { pick, t } from '../data/strings';
 import type { Language, QuestId } from '../data/types';
-import { questProgress, type GameState } from '../game/state';
+import { questProgress, type GameState } from '../core/GameState';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);

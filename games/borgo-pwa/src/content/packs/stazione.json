@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "entities": [
+    {
+      "id": "vecchio-biglietto",
+      "kind": "item",
+      "name": "Vecchio biglietto",
+      "nameEn": "Old ticket",
+      "x": 224,
+      "z": -142
+    },
+    {
+      "id": "capostazione",
+      "kind": "npc",
+      "name": "Capostazione",
+      "nameEn": "Stationmaster",
+      "x": 218,
+      "z": -144,
+      "dialogue": "Guarda la cifra forata. Due. Inquadra il secondo binario da qui e scatta una cartolina. Poi apri il diario.",
+      "dialogueEn": "Look at the number punched in the ticket. Two. Frame the second platform from here and take a postcard. Then open the journal."
+    },
+    {
+      "id": "binario-2",
+      "kind": "poi",
+      "name": "Binario 2",
+      "nameEn": "Platform 2",
+      "x": 220,
+      "z": -152,
+      "dialogue": "Tra i binari si intravede una sagoma nella foschia.",
+      "dialogueEn": "A silhouette moves in the mist between the tracks."
+    }
+  ],
+  "unlocks": [
+    {
+      "id": "memoria-stazione",
+      "text": "Sul quadrante dell’orologio è incisa una panchina. Nella foto ci siete tu e il capostazione, bambini. Nessuno dei due ricorda di aver posato.",
+      "textEn": "There is a bench engraved on the watch. Your photograph shows you and the stationmaster as children. Neither of you remembers posing."
+    }
+  ]
+}

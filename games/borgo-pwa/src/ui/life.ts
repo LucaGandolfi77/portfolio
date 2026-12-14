@@ -1,10 +1,13 @@
-import { ticketNote } from '../game/ticket';
-import { cabinets } from '../game/arcade';
+import { renderAdventure } from './adventure';
+import { renderMail } from './mail';
+import { advanceTicket, nextTicket, score, ticketChoices, ticketGoal, ticketLabels, ticketNote } from '../game/ticket';
+import { routine, appointment, dayMinute } from '../entities/NPC';
+import { cabinets } from '../gameplay/MinigameSystem';
 import { townEvent } from '../game/townEvents';
 import { NPCS } from '../data/town';
 import { calendar, memories, modes, schedule, sounds } from '../game/life';
 import { clues, friendship, postcards, visitors, weatherLabel } from '../game/stories';
-import type { GameState } from '../game/state';
+import type { GameState } from '../core/GameState';
 import { formatLapTime } from '../game/race';
 
 export function renderNotes(root: HTMLElement, state: GameState, track: () => void) {
@@ -12,6 +15,7 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
     i = state.settings.lang === 'it' ? 0 : 1,
     c = calendar(state.elapsed, l.offset);
   const t = (it: string, en: string) => (i ? en : it);
+  const mailOpen = root.querySelector<HTMLDetailsElement>('.town-mail')?.open;
   root.replaceChildren();
   const line = (text: string, parent: HTMLElement = root) => {
     const p = document.createElement('p');
@@ -31,22 +35,48 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
   line(l.metCat
     ? t('Rame · Dopo una carezza ti segue a piedi per tre minuti.', 'Copper · Pet him to take a three-minute walk together.')
     : t('Cerca il gatto rosso vicino ad Ada in Piazza Duomo, dalle 7 alle 21 quando non piove.', 'Look for the ginger cat near Ada in Cathedral Square from 7 to 21 in dry weather.'));
+  if(c.season===2||c.season===3){
+    const k=l.keepsakes;
+    line(t('Piazza Duomo · Castagne ','Cathedral Square · Chestnuts ')+k.nuts.length+'/5 · '+
+      (c.season===2?t('Raccogline tre per la sciarpa del mercatino invernale.','Gather three for a winter market scarf.'):
+        t('Pupazzo ','Snowman ')+k.layers+'/3 · '+(k.scarf?t('Sciarpa ottenuta','Scarf earned'):t('Mercatino 08–22','Market 08–22'))));
+  }
+  renderAdventure(root,state,track);
+  const received = Object.values(l.mailbox).filter(stage => stage === 'sent').length;
+  const post = section(t('Posta del borgo', 'Town mail') + ' · ' + received + ' ✉');
+  post.className = 'town-mail';
+  post.open = mailOpen ?? Object.values(l.mailbox).some(stage => stage !== 'sent');
+  renderMail(post, l, state.settings.lang, track);
   const story = section(t('Le 18:42 · Il biglietto di domani', '18:42 · Tomorrow’s ticket'));
-  story.open = l.ticket === 'photo' || l.ticket === 'ticket';
+  story.open = l.ticket !== 'hidden' || !!ticketGoal(l);
   line(ticketNote(l.ticket, state.settings.lang), story);
-  if (state.interior === 'casa' && l.ticket === 'ticket') {
-    for (const ending of ['returned', 'kept'] as const) {
-      const choice = document.createElement('button');
-      choice.className = 'borgo-chip';
-      choice.textContent = ending === 'returned'
-        ? t('Restituisci il biglietto', 'Return the ticket')
-        : t('Conservalo nel diario', 'Keep it in the journal');
-      choice.onclick = () => {
-        if (l.ticket !== 'ticket') return;
-        l.ticket = ending;
-        track();
-      };
-      story.append(choice);
+  const option = (text: string, action: () => void) => {
+    const button = document.createElement('button');
+    button.className = 'borgo-chip';
+    button.textContent = text;
+    button.onclick = () => { action(); track(); };
+    story.append(button);
+  };
+  if (l.ticket === 'ticket') {
+    line(t('Quattro note sul biglietto. Provale al pianoforte del Magnani, partendo dal Do più alto.',
+      'Four notes on the ticket. Try the Magnani piano, starting on high C.') + ' ♫ ' + score(state.settings.lang), story);
+  }
+  if (ticketGoal({ ticket: l.ticket, tracked: 'ticket' })) {
+    const follow = (id: 'ticket' | 'encore', label: string) => {
+      option(l.tracked === id ? t('Smetti di seguire', 'Stop tracking') + ' · ' + label : label, () => {
+        l.task = null;
+        l.tracked = l.tracked === id ? null : id;
+      });
+    };
+    follow('ticket', l.ticket === 'ticket' || l.ticket === 'echo'
+      ? t('Torna a casa', 'Track home') : t('Segui le 18:42', 'Track the 18:42'));
+    if (l.ticket === 'ticket') follow('encore', t('Segui la musica', 'Track the music'));
+  }
+  if (state.interior === 'casa') {
+    for (const ending of ticketChoices) {
+      if (nextTicket(l.ticket, ending)) {
+        option(ticketLabels[ending][state.settings.lang], () => advanceTicket(l, ending));
+      }
     }
   }
   const agenda = section(t('Calendario del borgo', 'Town calendar'));
@@ -95,17 +125,35 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
     ),
     people
   );
+  if (['locked', 'ready'].includes(state.festival.phase)) {
+    line(t('Incontri al Duomo, obelisco e teatro alle 09:38, 17:38 e 22:38. Alle 13:16 solo all’obelisco.',
+      'Meetings at the cathedral, obelisk and theatre at 09:38, 17:38 and 22:38. At 13:16 only at the obelisk.'), people);
+  }
+  const topics = {
+    cat: t('Rame', 'Copper'), bread: t('Pane caldo', 'Warm bread'),
+    train: t('Aiuto in stazione', 'Station help'), bike: t('Bici rossa', 'Red bike'),
+    song: t('La quinta nota', 'The fifth note')
+  };
+  for (const key of Object.keys(topics) as (keyof typeof topics)[]) {
+    const news = l.social.news[key];
+    if (news) line(topics[key] + t(' · Lo sanno in ', ' · Word has reached ') +
+      news.known.length + '/' + NPCS.length, people);
+  }
   const spots = i
     ? ['Cathedral', 'Market', 'Theatre', 'Bell tower', 'Obelisk', 'Verdi', 'Station']
     : ['Duomo', 'Mercato', 'Teatro', 'Campanile', 'Obelisco', 'Verdi', 'Stazione'];
+  const minute = dayMinute(state.elapsed, l.offset);
+  const title = (id: string) => id[0].toUpperCase() + id.slice(1);
   for (const n of NPCS) {
+    const meeting = appointment(n.id, minute);
     const hearts = friendship(state, n.id);
     const where = ['done', 'active', 'procession'].includes(state.festival.phase)
       ? t('Festa', 'Feast')
+      : meeting ? spots[meeting.place] + t(' con ', ' with ') + title(meeting.host === n.id ? meeting.guest : meeting.host)
+      : routine(n, minute).walking ? t('In cammino · vedi mappa', 'Walking · see map')
       : spots[NPCS.indexOf(schedule(n, c.hour))];
     line(
-      n.id[0].toUpperCase() +
-        n.id.slice(1) +
+      title(n.id) +
         '  ' +
         '★'.repeat(hearts) +
         '☆'.repeat(5 - hearts) +

@@ -1,3 +1,4 @@
+import { shopRooms } from './shops';
 import { FIDENZA_WORLD } from './fidenza';
 import { FRANCIGENA_STONES } from './francigena';
 import { BELVEDERE_SPOTS } from './belvedere';
@@ -331,6 +332,11 @@ export const VEHICLES: VehicleSpec[] = [
 export const PROPS: PropSpec[] = [];
 
 export const DISCOVERIES: DiscoverySpec[] = [
+  ...shopRooms.map(shop => ({
+    id: shop.discoveryId, name: { it: shop.name, en: shop.name },
+    description: { it: shop.address, en: shop.address },
+    x: shop.roomX, z: 0, radius: 7, interior: shop.id
+  })),
   {
     id: 'arcade-interno',
     name: { it: 'Sala giochi anni ’80', en: 'Eighties Arcade' },

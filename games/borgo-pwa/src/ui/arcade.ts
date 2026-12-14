@@ -1,5 +1,5 @@
 import type { Language } from '../data/types';
-import { createArcade, maze, type ArcadeKey, type CabinetId, cabinets } from '../game/arcade';
+import { createArcade, maze, type ArcadeKey, type CabinetId, cabinets } from '../gameplay/MinigameSystem';
 
 const keys: Record<string, ArcadeKey> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',

@@ -1,4 +1,4 @@
-import type { TravelMode } from './travel';
+import type { TravelMode } from '../entities/Vehicle';
 import type { Sample } from './life';
 import type { Localized } from '../data/types';
 

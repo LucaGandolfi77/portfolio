@@ -116,6 +116,7 @@ export function createNpcActor(spec: NpcSpec): NpcActor {
       indicator.visible = true;
     },
     setHome(x: number, z: number, facing: number): void {
+      if (currentX === x && currentZ === z && home.facing === facing && facingOverride === null) return;
       home.x = x;
       home.z = z;
       home.facing = facing;

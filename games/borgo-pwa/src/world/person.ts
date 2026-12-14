@@ -1,3 +1,5 @@
+import { villagePerson } from './village';
+import wardrobe from '../content/outfits.json';
 import * as THREE from 'three';
 import { GeoBatch } from './batch';
 
@@ -12,7 +14,9 @@ export type PersonLook =
   | 'citizen1'
   | 'citizen2'
   | 'citizen3'
+  | 'citizen4'
   | 'pilgrim'
+  | 'waiter'
   | 'player';
 
 /* Every moving part is one merged mesh with vertex colours, so a detailed
@@ -51,138 +55,7 @@ interface Outfit {
   boots?: number;
 }
 
-const OUTFITS: Record<PersonLook, Outfit> = {
-  ada: {
-    shirt: 0xb25840,
-    trousers: 0x6a4d3a,
-    apron: 0xf0e6cf,
-    scarf: 0xd9a441,
-    hat: 'scarf',
-    hatColor: 0xc99b52,
-    hair: 0x8c8378,
-    skin: 0xdcae88
-  },
-  elio: {
-    shirt: 0x6e5a45,
-    trousers: 0x4f5048,
-    scarf: 0xe6d6b6,
-    hat: 'cap',
-    hatColor: 0x4b4036,
-    hair: 0x8a8174,
-    satchel: true,
-    moustache: true,
-    vest: 0x4a4038
-  },
-  marta: {
-    shirt: 0x6f7f4f,
-    trousers: 0x54483a,
-    apron: 0xf5ecd9,
-    scarf: 0xc2603f,
-    hat: 'straw',
-    hatColor: 0xd9b96a,
-    hair: 0x5b412f,
-    bun: true,
-    rolledSleeves: true
-  },
-  nino: {
-    shirt: 0xc2603f,
-    trousers: 0x4b5563,
-    scarf: 0xf0e6cf,
-    hat: 'cap',
-    hatColor: 0x3f4a3a,
-    hair: 0x2f2823,
-    skin: 0xe2b38c
-  },
-  beppe: {
-    shirt: 0x8b6b45,
-    trousers: 0x4c4b43,
-    apron: 0xd9c39b,
-    scarf: 0x3f5b63,
-    hat: 'cap',
-    hatColor: 0x3f4a3a,
-    hair: 0x6a5a48,
-    moustache: true,
-    rolledSleeves: true,
-    skin: 0xc9926a
-  },
-  lidia: {
-    shirt: 0x5f6f52,
-    trousers: 0x5a4a3c,
-    apron: 0xe6d9bd,
-    scarf: 0x8a4b3d,
-    hat: 'none',
-    hatColor: 0x5f6f52,
-    hair: 0x4d3829,
-    satchel: true,
-    bun: true
-  },
-  sara: {
-    shirt: 0xf0e6cf,
-    trousers: 0x44565c,
-    apron: 0xc2603f,
-    scarf: 0xd9a441,
-    hat: 'none',
-    hatColor: 0xc2603f,
-    hair: 0x3c2f26,
-    bun: true,
-    skin: 0xc99a74
-  },
-  citizen1: {
-    shirt: 0x6d7f8e,
-    trousers: 0x4f4a3d,
-    scarf: 0xd9c39b,
-    hat: 'cap',
-    hatColor: 0x3f4a3a,
-    hair: 0x4b3a2a
-  },
-  citizen2: {
-    shirt: 0x9a6b52,
-    trousers: 0x4e4650,
-    apron: 0xe6d9bd,
-    scarf: 0x6f7f4f,
-    hat: 'none',
-    hatColor: 0x9a6b52,
-    hair: 0x6d5a45,
-    bun: true
-  },
-  citizen3: {
-    shirt: 0x7a8560,
-    trousers: 0x3f4650,
-    scarf: 0xd9a441,
-    hat: 'straw',
-    hatColor: 0xc7a55e,
-    hair: 0x3c2f26,
-    satchel: true,
-    rolledSleeves: true
-  },
-  pilgrim: {
-    shirt: 0x7b6a4f,
-    trousers: 0x4b4338,
-    apron: 0xb8a67f,
-    scarf: 0x8a3b32,
-    hat: 'straw',
-    hatColor: 0xc7a55e,
-    hair: 0x5a4a3a,
-    satchel: true,
-    staff: true,
-    beard: true
-  },
-  /* The traveller: linen shirt with rolled sleeves, a rust waistcoat, the red
-     scarf, a straw hat banded in the same red and a leather satchel. */
-  player: {
-    shirt: 0xf1e8d4,
-    trousers: 0x3f5670,
-    scarf: 0xc2553a,
-    hat: 'straw',
-    hatColor: 0xdcbc72,
-    hair: 0x3a2a20,
-    satchel: true,
-    vest: 0x8a4f32,
-    rolledSleeves: true,
-    beard: true,
-    boots: 0x5a3c26
-  }
-};
+const OUTFITS = wardrobe as Record<PersonLook, Outfit>;
 
 const SKIN = 0xd8a77d;
 const SHOE = 0x3a3028;
@@ -240,6 +113,8 @@ class Part extends GeoBatch {
 }
 
 export function createPerson(look: PersonLook): PersonRig {
+  const model = villagePerson(look);
+  if (model) return model;
   const outfit = OUTFITS[look];
   const skin = outfit.skin ?? SKIN;
   const { flat, smooth } = materials();
@@ -351,6 +226,7 @@ export function createPerson(look: PersonLook): PersonRig {
   /* Head: smooth skull, ears, nose, eyes with whites and irises, brows,
      mouth, a touch of colour on the cheeks; hair and hat. */
   const head = new THREE.Group();
+  head.name = look + '_head';
   head.position.set(0, 1.77, 0);
   head.scale.setScalar(1.13);
   body.add(head);

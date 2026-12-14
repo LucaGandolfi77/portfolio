@@ -1,3 +1,6 @@
+import { frontageAngle } from './cafes';
+import { villageAnimal } from './village';
+import { shops } from '../data/shops';
 import * as THREE from 'three';
 import { STIRONE_BRIDGE } from '../data/town';
 import { INTERIORS } from '../data/interiors';
@@ -53,10 +56,11 @@ export function createPeriphery(scene: THREE.Scene): void {
   addFoundVegetation(trees);
   addInteriorPortals(buildings);
   addInteriorSignArms(buildings);
+  addShopSigns(scene);
   addFrancigenaStones(buildings);
   addPhotoSpots(buildings);
   addBelvedereTelescopes(buildings);
-  addPigeons(buildings);
+  addPigeons(scene, buildings);
   addHeron(scene, -1214, -104, 0.6);
   addHeron(scene, -1262, 62, -2.1);
   addHeron(scene, -1206, -52, 1.4);
@@ -819,7 +823,7 @@ function addBelvedereTelescopes(batch: TriBatch): void {
   }
 }
 
-function addPigeons(batch: TriBatch): void {
+function addPigeons(scene: THREE.Scene, batch: TriBatch): void {
   const flock: Array<[number, number]> = [
     [-275, -18],
     [-282, -22],
@@ -831,6 +835,16 @@ function addPigeons(batch: TriBatch): void {
     [-297, 5],
     [-299, -2]
   ];
+  const bird = villageAnimal('pigeon');
+  if (bird) {
+    const birds = new THREE.InstancedMesh(bird.geometry, bird.material, flock.length);
+    flock.forEach(([x, z], i) => {
+      birds.setMatrixAt(i, new THREE.Matrix4().makeRotationY(i * 2.4).setPosition(x, 0.025, z));
+    });
+    birds.castShadow = true;
+    scene.add(birds);
+    return;
+  }
   for (const [x, z] of flock) {
     batch.box(0.34, 0.22, 0.22, x, 0.2, z, 0x8b9499);
     batch.box(0.16, 0.16, 0.16, x + 0.18, 0.34, z, 0x9aa2a6);
@@ -1075,4 +1089,55 @@ function addEdgeSign(scene: THREE.Scene, text: string, x: number, z: number, ry:
   );
   post.position.set(x, 1.2, z);
   scene.add(post);
+}
+
+
+function addShopSigns(scene: THREE.Scene): void {
+  const panel = new THREE.PlaneGeometry(3.35, 0.96);
+  for (const interior of INTERIORS) {
+    const shop = shops.find(item => item.id === interior.id);
+    if (!shop && !interior.isBar && interior.id !== 'centro') continue;
+    const canvas = document.createElement('canvas');
+    canvas.width = 768;
+    canvas.height = 220;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) continue;
+    const color = shop?.color ?? 0x354d46;
+    ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#e9c281';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(10, 10, 748, 200);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(19, 19, 730, 182);
+    ctx.fillStyle = '#fff3d4';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 70px Georgia, serif';
+    ctx.fillText(interior.name.it, 384, 87, 690);
+    ctx.font = 'bold 35px Georgia, serif';
+    ctx.fillStyle = '#f6d69d';
+    ctx.fillText(shop?.address ?? 'INGRESSO', 384, 160, 680);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Group();
+    sign.position.set(interior.exterior.x, 0, interior.exterior.z);
+    sign.rotation.y = frontageAngle(interior.id);
+    const frame = new THREE.MeshLambertMaterial({ color: 0x463628 });
+    const face = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(3.42, 1.03, 0.12), frame);
+    const boardHeight = interior.id === 'stazione' || interior.id === 'centro' ? 3.17 : 3.84;
+    board.position.y = boardHeight;
+    sign.add(board);
+    for (const side of [-1, 1]) {
+      const placard = new THREE.Mesh(panel, face);
+      placard.position.set(0, boardHeight, side * 0.065);
+      placard.rotation.y = side < 0 ? Math.PI : 0;
+      sign.add(placard);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.085, boardHeight - .47, 0.085), frame);
+      post.position.set(side * 1.59, (boardHeight - .47) / 2, 0);
+      sign.add(post);
+    }
+    scene.add(sign);
+  }
 }

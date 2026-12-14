@@ -61,7 +61,7 @@ describe('originality guard', () => {
   it('ships only locally generated Blender glb models inside public/models', () => {
     const modelsDir = join(root, 'public/models');
     const modelFiles = readdirSync(modelsDir);
-    expect(modelFiles.length).toBe(11);
+    expect(modelFiles.length).toBe(12);
     for (const file of modelFiles) {
       expect(file.endsWith('.glb'), `${file} is not a .glb model`).toBe(true);
     }

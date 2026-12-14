@@ -20,7 +20,7 @@ import type { Language } from '../data/types';
 import type { NpcActor } from '../world/npcs';
 import type { World, WorldItem } from '../world/world';
 import type { VehicleActor } from '../world/vehicles';
-import type { GameState } from './state';
+import type { GameState } from '../core/GameState';
 import { alignment } from './stories';
 import { canStartProcession } from './festival';
 import { RACE_START } from './race';
