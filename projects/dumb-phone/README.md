@@ -1,9 +1,9 @@
 # DUMB//PHONE — Classic Feature Phone
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-05
+**Ultimo aggiornamento:** 2026-12-15
 
 ## Stato del progetto
 
@@ -11,15 +11,16 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-A tiny feature phone in the browser. No network, no accounts, no cloud: five UI
-modes, ten LCD palettes, six shell finishes, flip and slider forms, SMS,
-contacts, calls, notes, calendar, converter, flashlight, five games, clock,
-calculator, settings and a battery that actually drains — all local.
+A tiny feature phone in the browser. No network, no accounts, no cloud: five
+handset models with their own keys, five UI modes, mono LCD and colour TFT
+palettes, six shell finishes, SMS (T9 or QWERTY), contacts, calls, notes,
+calendar, converter, flashlight, five games, clock, calculator, settings and a
+battery that actually drains — all local.
 
 **Live:** <https://lucagandolfi77.github.io/portfolio/projects/dumb-phone/>
 
@@ -42,7 +43,15 @@ calculator, settings and a battery that actually drains — all local.
 - **Settings**: Appearance panel, key sounds, vibration, battery drain, airplane mode, PIN lock (1234), ringtone, charge and factory reset.
 - **Battery**: starts at 84%, drains on its own and can be charged with a live charging screen.
 - **PWA**: installable, offline after first load, versioned service worker.
-- **Keyboard**: arrows = D-pad, Enter = OK, Esc/Backspace = right soft key, digits = keypad, `f` = open/close shell, `c` = call, `x` = end.
+- **Handset models** (Settings → Appearance → Handset):
+  - **Brick Classic**: 12-key pad, D-pad and two soft keys.
+  - **Slide Side**: the keypad slides under the screen, and a side rocker is Back.
+  - **Clam Slim**: a slim clamshell with a small outer display. Open it to answer, close it to end.
+  - **Joy Mini**: a compact body with a round joystick cap in the middle.
+  - **Keys Pro**: a wide body with a full QWERTY keyboard, a trackpad (drag to move, tap for OK), a MENU / HOME / ESC row and a business inbox home built from your SMS threads and notes.
+- **Colour TFT** (Settings → Appearance → Display): colour palettes TFT Night, OLED Black, Pastel TFT and Sunset. Colour mode colours call-log rows, calendar markers, the battery and the Snake food.
+- **Keyboard**: arrows = D-pad (or trackpad on Keys Pro), Enter = OK, Esc/Backspace = right soft key, digits = keypad, `f` = open/close shell, `c` = call, `x` = end. On Keys Pro, typed letters go straight into SMS, notes and events; `c`, `f` and `x` type letters on those screens.
+- **Easter egg**: press OK three times on About to hear the handset's jingle.
 
 ## Appearance
 
@@ -51,9 +60,9 @@ Settings → Appearance changes the whole personality without touching data:
 - **UI mode**: Classic, Metro, Pocket, Glass, Terminal.
 - **Theme**: ten LCD palettes.
 - **Accent**: Cyan, Magenta, Lime, Orange, Violet, Red.
-- **Form**: Brick, Flip, Slider.
+- **Handset**: Brick Classic, Slide Side, Clam Slim, Joy Mini, Keys Pro (sets the shell form).
 - **Finish**: Graphite, Ivory, Translucent, Cherry, Gold, Midnight.
-- **Display**: scanlines, large text, high contrast, motion.
+- **Display**: scanlines, large text, high contrast, motion. Display (Mono LCD / Colour TFT) and Colour palette sit at the end of the list.
 
 Metro shows live tiles for messages, people, phone, games, notes, calendar,
 settings and flashlight. Pocket/Glass use a 3×3 app grid. Terminal lists numeric
@@ -65,10 +74,12 @@ commands. Everything is persisted and migrated from previous 0.x saves.
 projects/dumb-phone/
 ├─ index.html
 ├─ css/app.css
-├─ css/appearance.css   # palettes, UI modes, finishes and shells
+├─ css/appearance.css   # palettes, UI modes, finishes, colour tones and shells
+├─ css/models.css       # handset shells, QWERTY, trackpad, menu row and inbox
 ├─ js/
 │  ├─ app.js            # phone OS state machine, LCD renderer, audio, timers
-│  ├─ appearance.js     # pure registries and appearance normalization
+│  ├─ appearance.js     # pure registries, colour palettes and normalization
+│  ├─ models.js         # handset models, control coverage and keyboard mapping
 │  ├─ t9.js             # pure multi-tap input
 │  ├─ snake.js          # pure Snake simulation
 │  ├─ calc.js           # pure calculator
