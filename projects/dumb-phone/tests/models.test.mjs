@@ -164,3 +164,55 @@ test('every model has a short jingle for its easter egg', () => {
     assert.ok(model.jingle.every((note) => note > 100 && note < 2000), model.id);
   }
 });
+
+test('a 0.3 save keeps contacts, messages, notes, events and settings after migration', async () => {
+  const { normalizePhone } = await import('../js/store.js');
+  const legacy = {
+    battery: 41, lastBatteryAt: 1000, theme: 'amber', ui: 'metro', accent: 'lime', form: 'flip',
+    finish: 'gold', scanlines: false, keySounds: false, vibration: false, airplane: true,
+    pinEnabled: true, ringtone: 1, tetrisBest: 880, invadersBest: 310,
+    alarm: { enabled: true, time: '06:45' },
+    speedDial: { 1: 'alex' },
+    contacts: [{ id: 'alex', name: 'Alex', number: '+39 340 555 0199', reply: 'Ciao' }, { id: 'nina', name: 'Nina', number: '+39 0 1', reply: 'ok' }],
+    threads: [{ id: 'alex', contactId: 'alex', messages: [{ from: 'them', text: 'Ciao', at: 1 }, { from: 'me', text: 'Hi', at: 2 }] }],
+    calls: [{ id: 'c1', contactId: 'nina', type: 'missed', at: 3 }],
+    notes: [{ id: 'n1', text: 'Buy bread', at: 4 }],
+    events: [{ id: 'e1', date: '2026-12-24', title: 'Dinner', at: 5 }]
+  };
+  const phone = normalizePhone(legacy, 10);
+  assert.equal(phone.contacts.length, 2);
+  assert.equal(phone.threads[0].messages.length, 2);
+  assert.equal(phone.calls[0].type, 'missed');
+  assert.equal(phone.notes[0].text, 'Buy bread');
+  assert.equal(phone.events[0].title, 'Dinner');
+  assert.equal(phone.speedDial['1'], 'alex');
+  assert.equal(phone.tetrisBest, 880);
+  assert.equal(phone.invadersBest, 310);
+  assert.equal(phone.alarm.time, '06:45');
+  assert.equal(phone.airplane, true);
+  assert.equal(phone.pinEnabled, true);
+  assert.equal(phone.ringtone, 1);
+  assert.equal(phone.theme, 'amber');
+  assert.equal(phone.ui, 'metro');
+  assert.equal(phone.finish, 'gold');
+  // The 0.3 flip form becomes the Clam Slim handset, and the new options get defaults.
+  assert.equal(phone.model, 'clam');
+  assert.equal(phone.form, 'flip');
+  assert.equal(phone.depth, 'mono');
+  assert.equal(phone.colorPalette, 'night');
+});
+
+test('every file in the service worker precache exists on disk', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = path.dirname(fileURLToPath(import.meta.url)) + '/..';
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const block = /const CORE = \[([\s\S]*?)\];/.exec(sw)[1];
+  const files = [...block.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]).filter((f) => f !== '');
+  assert.ok(files.includes('js/models.js'));
+  assert.ok(files.includes('css/models.css'));
+  for (const file of files) {
+    assert.ok(fs.existsSync(path.join(root, file)), 'missing ' + file);
+  }
+});
