@@ -29,7 +29,15 @@ export type AircraftId =
   | 'm346_master'
   | 'mb339_frecce'
   | 'aw129_mangusta'
-  | 'aw101_merlin';
+  | 'aw101_merlin'
+  | 'helios_vx9'
+  | 'nyx_sr7'
+  | 'atlas_hk4'
+  | 'orion_c7'
+  | 'valkyrie_mk2'
+  | 'nova_r1'
+  | 'tempest_h2'
+  | 'kraken_ds9';
 
 export type AircraftEra = 'modern' | 'vintage' | 'drone' | 'special';
 export type PropulsionType = 'jet' | 'prop' | 'pusher_drone' | 'heli' | 'airship' | 'rocket';
@@ -41,7 +49,10 @@ export type MapId =
   | 'world'
   | 'japan_pacific'
   | 'arctic_fjords'
-  | 'canyon';
+  | 'canyon'
+  | 'mars'
+  | 'moon'
+  | 'asteroid_belt';
 
 export type GameModeId = 'tdm' | 'air_superiority' | 'survival' | 'ace_duel' | 'solo_run' | 'arcade';
 export type EraFilter = 'mixed' | 'modern' | 'vintage' | 'drone' | 'special';
@@ -133,6 +144,7 @@ export interface PlayerSaveData {
   autoLevel: boolean;
   invertPitch: boolean;
   muted: boolean;
+  dayNightCycle: boolean;
   selectedAircraft: AircraftId;
   selectedLoadout: LoadoutId;
   selectedMap: MapId;

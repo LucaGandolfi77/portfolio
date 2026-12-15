@@ -160,8 +160,17 @@ export class AircraftModelFactory {
           mesh.material
         ) {
           const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
-          mat.emissive = new THREE.Color(accent);
-          mat.emissiveIntensity = isBoss ? 0.14 : 0.04;
+          const customGlow =
+            /glow|cyan|sensor|energy|plasma/i.test(mat.name) ||
+            (mat.emissive && mat.emissive.r + mat.emissive.g + mat.emissive.b > 0.45);
+          if (customGlow) {
+            // Preserve authored Blender emissive hull strips, engines and sensors.
+            mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 1, 2.2);
+            mat.toneMapped = false;
+          } else {
+            mat.emissive = new THREE.Color(accent);
+            mat.emissiveIntensity = isBoss ? 0.14 : 0.04;
+          }
           mesh.material = mat;
         }
       }

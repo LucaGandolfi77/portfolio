@@ -14,6 +14,7 @@ const DEFAULT_SAVE: PlayerSaveData = {
   autoLevel: true,
   invertPitch: false,
   muted: false,
+  dayNightCycle: true,
   selectedAircraft: 'f22_raptor',
   selectedLoadout: 'balanced',
   selectedMap: 'italy',
@@ -201,7 +202,7 @@ export class ProgressionStore {
     return true;
   }
 
-  public setOption(key: 'autoLevel' | 'invertPitch' | 'muted', value: boolean): void {
+  public setOption(key: 'autoLevel' | 'invertPitch' | 'muted' | 'dayNightCycle', value: boolean): void {
     this.data[key] = value;
     this.save();
   }

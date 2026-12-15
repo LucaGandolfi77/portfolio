@@ -50,17 +50,31 @@ export class GroundDefense {
 
   private build(): void {
     const cities = this.map.meta.cities;
-    const anchors = cities.length
-      ? [cities[0], cities[Math.floor(cities.length / 2)], cities[cities.length - 1]]
-      : this.map.meta.repairRingSpecs.slice(0, 3).map((r, i) => ({ name: `SITE ${i + 1}`, x: r.x, z: r.z }));
+    const majors = cities.filter((c) => c.tier === 'major').sort((a, b) => a.z - b.z);
+    let anchors: Array<{ name: string; x: number; z: number }>;
+    if (majors.length >= 3) {
+      const n = majors.length;
+      anchors = [
+        majors[Math.floor(n * 0.15)],
+        majors[Math.floor(n * 0.5)],
+        majors[Math.floor(n * 0.85)]
+      ];
+    } else if (cities.length) {
+      anchors = [cities[0], cities[Math.floor(cities.length / 2)], cities[cities.length - 1]];
+    } else {
+      anchors = this.map.meta.repairRingSpecs
+        .slice(0, 3)
+        .map((r, i) => ({ name: `SITE ${i + 1}`, x: r.x, z: r.z }));
+    }
 
     const seen = new Set<string>();
+    const offset = Math.max(220, this.map.mapHalfSize * 0.0035);
     anchors.forEach((anchor, i) => {
       const key = `${Math.round(anchor.x / 500)}:${Math.round(anchor.z / 500)}`;
       if (seen.has(key)) return;
       seen.add(key);
-      const x = anchor.x + 260 + i * 80;
-      const z = anchor.z - 220 + i * 120;
+      const x = anchor.x + offset * (1 + i * 0.35);
+      const z = anchor.z - offset * (0.85 + i * 0.3);
       const y = Math.max(3, this.map.getTerrainHeight(x, z));
       const site = this.createSite(`sam-${this.map.meta.id}-${i}`, anchor.name, x, y, z);
       this.sites.push(site);

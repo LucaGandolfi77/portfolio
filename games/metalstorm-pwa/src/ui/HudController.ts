@@ -114,6 +114,7 @@ export class HudController {
 
   private readonly radarCanvas = document.getElementById('radar-canvas') as HTMLCanvasElement;
   private readonly radarCtx: CanvasRenderingContext2D;
+  private readonly mapLabelsEl = document.getElementById('map-labels') as HTMLDivElement | null;
 
   private readonly menuScreenEl = document.getElementById('menu-screen')!;
   private readonly hudRootEl = document.getElementById('hud-root')!;
@@ -121,9 +122,21 @@ export class HudController {
 
   private toastTimer = 0;
   private readonly projVec = new THREE.Vector3();
+  private readonly labelVec = new THREE.Vector3();
   private readonly tmpForward = new THREE.Vector3();
   private readonly tmpRight = new THREE.Vector3();
   private readonly tmpDelta = new THREE.Vector3();
+  private cityLabelSource: CityClusterSpec[] | null = null;
+  private cityLabelNodes: Array<{ el: HTMLDivElement; city: CityClusterSpec }> = [];
+  private labelCandidates: Array<{
+    el: HTMLDivElement;
+    sx: number;
+    sy: number;
+    alpha: number;
+    priority: number;
+    width: number;
+    height: number;
+  }> = [];
 
   constructor(
     private readonly store: ProgressionStore,
@@ -278,7 +291,7 @@ export class HudController {
       { id: 'modern', label: 'MODERN JETS' },
       { id: 'vintage', label: 'WWII & COLD WAR' },
       { id: 'drone', label: 'DRONES' },
-      { id: 'special', label: 'HELI / ZEPPELIN / SHUTTLE' }
+      { id: 'special', label: 'HELI / SPACE / SPECIAL' }
     ];
     eraRow.innerHTML = eras
       .map(
@@ -329,7 +342,7 @@ export class HudController {
     this.renderTour();
     this.renderArcadePanel();
 
-    // 4. Aircraft Fleet Selector (27 Blender Models)
+    // 4. Aircraft Fleet Selector (35 Blender Models)
     const fleetGrid = document.getElementById('fleet-selector')!;
     fleetGrid.innerHTML = AIRCRAFT_LIST.map(
       (a) => `
@@ -410,19 +423,22 @@ export class HudController {
     (document.getElementById('opt-autolevel') as HTMLInputElement).checked = save.autoLevel;
     (document.getElementById('opt-invert') as HTMLInputElement).checked = save.invertPitch;
     (document.getElementById('opt-mute') as HTMLInputElement).checked = save.muted;
+    const dayNightOpt = document.getElementById('opt-daynight') as HTMLInputElement | null;
+    if (dayNightOpt) dayNightOpt.checked = save.dayNightCycle;
   }
 
   private renderArcadePanel(): void {
     const panel = document.getElementById('arcade-panel');
     if (!panel) return;
     const save = this.store.get();
+    const arcadeKm = getMapSizeKm('italy', 'standard');
     panel.innerHTML = `
       <div class="arcade-hero">
         <div class="tour-kicker">STANDALONE MOBILE MODE</div>
         <h2 class="arcade-title">ARCADE BLITZ</h2>
         <p class="arcade-copy">90 second score attack. Instant action, auto-level, auto-target and aim assist. Four easy hostiles, no SAM, no weather, no setup.</p>
         <div class="arcade-facts">
-          <span>ITALY 50×50</span><span>4 HOSTILES</span><span>AUTO-AIM</span><span>NO SAM</span>
+          <span>ITALY ${arcadeKm}×${arcadeKm}</span><span>4 HOSTILES</span><span>AUTO-AIM</span><span>NO SAM</span>
         </div>
         <div class="arcade-best">BEST SCORE <strong>${save.bestArcadeScore || '—'}</strong></div>
         <div class="arcade-actions">
@@ -636,6 +652,7 @@ export class HudController {
     this.updateTargetAvionics(camera, player, leadPointWorld, activeSoloRing);
     this.updateRwr(player, incomingMissile, snap.samWarning);
     this.updateNavBeacon(player, landmarks, snap.cities, activeSoloRing);
+    this.updateCityLabels(camera, player, snap.cities, snap.mapHalfSize);
     this.renderRadar(
       player,
       fighters,
@@ -647,8 +664,97 @@ export class HudController {
       missiles,
       snap.mode === 'ace_duel',
       snap.mapHalfSize,
-      snap.samSites
+      snap.samSites,
+      snap.cities
     );
+  }
+
+  private syncCityLabels(cities: CityClusterSpec[]): void {
+    if (!this.mapLabelsEl || this.cityLabelSource === cities) return;
+    this.cityLabelSource = cities;
+    this.mapLabelsEl.replaceChildren();
+    this.cityLabelNodes = cities.map((city) => {
+      const el = document.createElement('div');
+      el.className = `map-city-label tier-${city.tier ?? 'city'}`;
+      el.textContent = city.name;
+      this.mapLabelsEl!.appendChild(el);
+      return { el, city };
+    });
+  }
+
+  /** Project dozens/hundreds of city names as tiny, decluttered screen labels. */
+  private updateCityLabels(
+    camera: THREE.PerspectiveCamera,
+    player: Fighter,
+    cities: CityClusterSpec[],
+    mapHalfSize: number
+  ): void {
+    if (!this.mapLabelsEl) return;
+    this.syncCityLabels(cities);
+    if (this.cityLabelNodes.length === 0) return;
+
+    const w = window.visualViewport?.width ?? window.innerWidth;
+    const h = window.visualViewport?.height ?? window.innerHeight;
+    const maxDist = Math.max(30000, Math.min(165000, mapHalfSize * 0.72));
+    const candidates = this.labelCandidates;
+    candidates.length = 0;
+
+    for (const node of this.cityLabelNodes) {
+      const city = node.city;
+      const dx = city.x - player.position.x;
+      const dz = city.z - player.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > maxDist) continue;
+      this.labelVec.set(city.x, city.labelY ?? 0, city.z);
+      this.labelVec.project(camera);
+      if (this.labelVec.z > 1 || this.labelVec.z < -1) continue;
+      const sx = (this.labelVec.x * 0.5 + 0.5) * w;
+      const sy = (-this.labelVec.y * 0.5 + 0.5) * h;
+      if (sx < 8 || sx > w - 8 || sy < 26 || sy > h - 20) continue;
+      const fade = THREE.MathUtils.clamp((maxDist - dist) / (maxDist * 0.34), 0, 1);
+      if (fade <= 0.03) continue;
+      const tier = city.tier ?? 'city';
+      const priority = (tier === 'major' ? 3 : tier === 'city' ? 2 : 1) * 1_000_000 - dist;
+      candidates.push({
+        el: node.el,
+        sx,
+        sy,
+        alpha: fade,
+        priority,
+        width: city.name.length * 5.1 + 12,
+        height: 12
+      });
+    }
+
+    candidates.sort((a, b) => b.priority - a.priority);
+    const placed: Array<[number, number, number, number]> = [];
+    const shown = new Set<HTMLDivElement>();
+    for (const cand of candidates.slice(0, 180)) {
+      const box: [number, number, number, number] = [cand.sx, cand.sy - 6, cand.width, cand.height];
+      let overlaps = false;
+      for (const other of placed) {
+        if (
+          box[0] < other[0] + other[2] &&
+          box[0] + box[2] > other[0] &&
+          box[1] < other[1] + other[3] &&
+          box[1] + box[3] > other[1]
+        ) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) continue;
+      placed.push(box);
+      shown.add(cand.el);
+      cand.el.style.transform = `translate3d(${cand.sx.toFixed(1)}px, ${cand.sy.toFixed(1)}px, 0) translateY(-50%)`;
+      cand.el.style.opacity = cand.alpha.toFixed(2);
+      cand.el.style.display = 'block';
+    }
+    for (const node of this.cityLabelNodes) {
+      if (!shown.has(node.el) && node.el.style.display !== 'none') {
+        node.el.style.display = 'none';
+      }
+    }
   }
 
   private updateNavBeacon(
@@ -851,12 +957,13 @@ export class HudController {
     missiles: PooledMissile[],
     ffaMode: boolean,
     mapHalfSize: number,
-    samSites: Array<{ x: number; z: number; active: boolean }>
+    samSites: Array<{ x: number; z: number; active: boolean }>,
+    cities: CityClusterSpec[]
   ): void {
     const ctx = this.radarCtx;
     const size = this.radarCanvas.width;
     const half = size * 0.5;
-    const radarRange = Math.max(4000, Math.min(60000, mapHalfSize * 0.55));
+    const radarRange = Math.max(6000, Math.min(170000, mapHalfSize * 0.55));
 
     ctx.clearRect(0, 0, size, size);
     ctx.fillStyle = 'rgba(4, 20, 30, 0.76)';
@@ -905,6 +1012,17 @@ export class HudController {
       }
       return [half + px, half + py];
     };
+
+    // City markers (subtle dots for all cities inside radar range)
+    for (const c of cities) {
+      const dcx = c.x - player.position.x;
+      const dcz = c.z - player.position.z;
+      if (dcx * dcx + dcz * dcz > radarRange * radarRange) continue;
+      const [cx, cy] = project(c.x, c.z);
+      const dot = c.tier === 'major' ? 1.8 : 1.1;
+      ctx.fillStyle = c.tier === 'major' ? 'rgba(160, 228, 255, 0.55)' : 'rgba(150, 210, 235, 0.34)';
+      ctx.fillRect(cx - dot * 0.5, cy - dot * 0.5, dot, dot);
+    }
 
     // Map Landmarks (subtle cyan square + short city code)
     ctx.font = '7px monospace';
