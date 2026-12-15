@@ -161,3 +161,7 @@ html[data-model="keys"] .qwerty-key.num { font-size: 10px; }
   html[data-form="flip"] .shell-toggle,
   html[data-form="slider"] .shell-toggle { width: 44px; height: 36px; font-size: 14px; }
 }
+
+/* Admire device: turntable of pre-rendered handset frames */
+.device-view { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; }
+.device-frame { width: min(180px, 60%); height: auto; image-rendering: auto; user-select: none; -webkit-user-drag: none; }

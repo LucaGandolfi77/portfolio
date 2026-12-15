@@ -15,6 +15,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Direct QWERTY text entry in SMS, notes and calendar events, with the existing 160, 240 and 60 character limits. On text screens, letters type instead of triggering the call, end or shell shortcuts.
 - Keyboard mapping per model: one dispatcher in `js/models.js` for keyboard, on-screen keys, trackpad and menu row.
 - Easter egg: press OK three times on About to hear the handset jingle.
+- Admire device: a new screen in Settings with a turntable of each handset (12 pre-rendered frames per model, rendered in Blender and precached for offline use). Left and right turn the handset, up and down preview other models, OK makes the previewed model the handset.
 - Pure unit tests for the model registry, key mapping per model and screen, palettes, colour depth, direct text insert and save migration.
 
 ### Changed

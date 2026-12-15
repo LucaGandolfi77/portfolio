@@ -92,6 +92,16 @@ export function findModel(id) {
   return MODELS.find((model) => model.id === id) || MODELS[0];
 }
 
+/** Number of pre-rendered turntable frames per handset (one full turn). */
+export const TURN_FRAMES = 12;
+
+/** Path of one turntable frame for a handset; the turn index wraps around. */
+export function modelFrame(modelId, turn = 0) {
+  const model = findModel(modelId);
+  const n = ((Math.round(turn) % TURN_FRAMES) + TURN_FRAMES) % TURN_FRAMES;
+  return `models3d/frames/${model.id}-${String(n).padStart(2, '0')}.png`;
+}
+
 /** Model that best matches a legacy form (used when migrating old saves). */
 export function modelForForm(form) {
   if (form === 'flip') return 'clam';

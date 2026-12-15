@@ -24,7 +24,7 @@ import {
   findById, cycleValue, colorPaletteFor, quantizeHex
 } from './appearance.js';
 import {
-  MODELS, QWERTY_ROWS, findModel, keyboardAction, isTextScreen, qwertyKeyValue
+  MODELS, QWERTY_ROWS, findModel, keyboardAction, isTextScreen, qwertyKeyValue, modelFrame, TURN_FRAMES
 } from './models.js';
 
 const $ = (id) => document.getElementById(id);
@@ -70,6 +70,8 @@ const state = {
   callsIndex: 0,
   settingsIndex: 0,
   appearanceIndex: 0,
+  deviceModel: null,
+  deviceTurn: 0,
   gamesIndex: 0,
   notesIndex: 0,
   metroIndex: 0,
@@ -477,7 +479,8 @@ function settingsItems() {
     { id: 'ringtone', label: 'Ringtone', value: RINGTONES[phone.ringtone].name },
     { id: 'charge', label: 'Charge battery', value: Math.round(phone.battery) + '%' },
     { id: 'reset', label: 'Reset phone', value: '→' },
-    { id: 'about', label: 'About', value: 'v0.3' }
+    { id: 'device', label: 'Admire device', value: '→' },
+    { id: 'about', label: 'About', value: 'v0.4' }
   ];
 }
 
@@ -527,6 +530,44 @@ function aboutHTML() {
     <div class="lcd-small">No network. No accounts.<br>100% offline.</div>
     <div class="about-jingle">OK ×3 · ${'♪'.repeat(Math.min(3, state.aboutTaps))}</div>
   </div>`;
+}
+
+/** Admire device: a turntable of the handset's pre-rendered frames. */
+function deviceModelId() {
+  return state.deviceModel || phone.model;
+}
+
+function deviceHTML() {
+  const model = findModel(deviceModelId());
+  const pos = MODELS.findIndex((item) => item.id === model.id) + 1;
+  return `<div class="lcd-title">Admire device <small>${pos}/${MODELS.length}</small></div>
+    <div class="device-view">
+      <img class="device-frame" src="${modelFrame(model.id, state.deviceTurn)}" alt="${escapeHTML(model.name)}" width="180" height="180">
+      <div class="lcd-strong">${escapeHTML(model.name)}</div>
+      <div class="lcd-small">${escapeHTML(model.tagline)}</div>
+    </div>
+    <div class="game-hint">◀ ▶ turn · ▲ ▼ model · OK use</div>`;
+}
+
+function deviceCycle(delta) {
+  const ids = MODELS.map((item) => item.id);
+  const i = ids.indexOf(deviceModelId());
+  state.deviceModel = ids[(i + delta + ids.length) % ids.length];
+  render();
+}
+
+function deviceTurnBy(delta) {
+  state.deviceTurn = (state.deviceTurn + delta + TURN_FRAMES) % TURN_FRAMES;
+  render();
+}
+
+function deviceUse() {
+  phone.model = deviceModelId();
+  syncModelForm();
+  save();
+  state.screen = 'settings';
+  toast('Handset: ' + findModel(phone.model).name);
+  render();
 }
 
 /** Easter egg: press OK three times on About to hear the handset's jingle. */
@@ -996,6 +1037,7 @@ function view() {
     case 'settings': return { html: settingsHTML(), left: 'Change', center: 'Change', right: 'Back' };
     case 'appearance': return { html: appearanceHTML(), left: 'Change', center: 'Change', right: 'Back' };
     case 'about': return { html: aboutHTML(), left: 'Back', center: 'Tap ×3', right: 'Back' };
+    case 'device': return { html: deviceHTML(), left: 'Model', center: 'Use', right: 'Back' };
     case 'alarm': return { html: alarmHTML(), left: 'Stop', center: 'Stop', right: 'Stop' };
     default: return { html: bootHTML(), left: 'Power', center: 'Start', right: '' };
   }
@@ -1059,7 +1101,7 @@ function back() {
   if (from === 'charging') stopCharging();
   if (from === 'flashlight') releaseTorch();
   if (from === 'pin' || from === 'menu') { state.screen = 'home'; render(); return; }
-  if (from === 'about') { state.screen = 'settings'; render(); return; }
+  if (from === 'about' || from === 'device') { state.screen = 'settings'; render(); return; }
   if (from === 'appearance') { state.screen = 'settings'; render(); return; }
   if (from === 'call') { endCall(); return; }
   if (from === 'alarm') { stopAlarm(); return; }
@@ -1354,6 +1396,11 @@ function changeSetting(index) {
       localStorage.removeItem(STORAGE_KEY);
       location.reload();
     }
+  } else if (item.id === 'device') {
+    state.deviceModel = null;
+    state.deviceTurn = 0;
+    state.screen = 'device';
+    render();
   } else if (item.id === 'about') {
     state.screen = 'about';
     render();
@@ -2320,6 +2367,7 @@ function pressNumeric(key) {
 function softLeft() {
   if (state.screen !== 'boot' && state.screen !== 'off') feedback();
   if (shellClosed()) { openShell(); return; }
+  if (state.screen === 'device') { deviceCycle(1); return; }
   switch (state.screen) {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
@@ -2415,6 +2463,7 @@ function homeOk() {
 function center() {
   if (state.screen !== 'boot' && state.screen !== 'off') feedback();
   if (shellClosed()) { openShell(); return; }
+  if (state.screen === 'device') { deviceUse(); return; }
   switch (state.screen) {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
@@ -2463,6 +2512,13 @@ function navigate(direction) {
   if (state.screen === 'flashlight') { exitTorch(); return; }
   if (shellClosed()) { openShell(); return; }
   if (state.screen !== 'boot') feedback();
+  if (state.screen === 'device') {
+    if (direction === 'left') deviceTurnBy(-1);
+    else if (direction === 'right') deviceTurnBy(1);
+    else if (direction === 'up') deviceCycle(-1);
+    else if (direction === 'down') deviceCycle(1);
+    return;
+  }
   if (state.screen === 'home' && isInboxHome()) {
     const count = sortedThreads().length;
     if (count && (direction === 'up' || direction === 'down')) {
