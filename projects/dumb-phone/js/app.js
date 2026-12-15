@@ -20,9 +20,12 @@ import {
   formatClock, formatDate, formatDateKey, parseDateKey, formatLongDate, formatWhen
 } from './store.js';
 import {
-  UI_MODES, THEMES, ACCENTS, FORMS, FINISHES, DEFAULT_APPEARANCE,
-  findById, cycleValue
+  UI_MODES, THEMES, ACCENTS, FINISHES, DEPTHS, COLOR_PALETTES, DEFAULT_APPEARANCE,
+  findById, cycleValue, colorPaletteFor
 } from './appearance.js';
+import {
+  MODELS, QWERTY_ROWS, findModel, keyboardAction, isTextScreen, qwertyKeyValue
+} from './models.js';
 
 const $ = (id) => document.getElementById(id);
 const screenEl = $('screen');
@@ -94,8 +97,12 @@ const state = {
   convertTo: 1,
   convertInput: '0',
   memoryCursor: 0,
-  charging: false
+  charging: false,
+  inboxIndex: 0,
+  aboutTaps: 0
 };
+
+let qwertyShift = false;
 
 let snake = new SnakeGame({ best: phone.snakeBest });
 let tetris = new TetrisGame();
@@ -123,13 +130,41 @@ function save() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(phone)); } catch (error) { /* quota */ }
 }
 
+const COLOR_VARS = {
+  '--lcd-bg': 'bg', '--lcd-ink': 'ink', '--lcd-line': 'line', '--lcd-dim': 'dim',
+  '--lcd-glow': 'glow', '--c-ok': 'ok', '--c-warn': 'warn', '--c-bad': 'bad', '--c-accent': 'accent'
+};
+
+/** Colour depth swaps the LCD variables for a TFT palette; mono keeps the theme. */
+function applyColorPalette() {
+  const style = document.documentElement.style;
+  if (phone.depth === 'color') {
+    const palette = colorPaletteFor(phone.colorPalette);
+    for (const [cssVar, key] of Object.entries(COLOR_VARS)) style.setProperty(cssVar, palette[key]);
+  } else {
+    for (const cssVar of Object.keys(COLOR_VARS)) style.removeProperty(cssVar);
+  }
+}
+
+/** The shell form always follows the handset model. */
+function syncModelForm() {
+  phone.form = findModel(phone.model).form;
+}
+
+function isInboxHome() {
+  return findModel(phone.model).home === 'inbox';
+}
+
 function applyAppearance() {
   const root = document.documentElement;
   root.dataset.lcd = phone.theme;
   root.dataset.ui = phone.ui;
   root.dataset.accent = phone.accent;
   root.dataset.form = phone.form;
+  root.dataset.model = phone.model;
+  root.dataset.depth = phone.depth;
   root.dataset.finish = phone.finish;
+  applyColorPalette();
   root.dataset.scanlines = phone.scanlines ? 'on' : 'off';
   root.dataset.text = phone.largeText ? 'large' : 'normal';
   root.dataset.contrast = phone.highContrast ? 'high' : 'normal';
@@ -301,7 +336,7 @@ function menuValue(item) {
   if (item.id === 'converter') return 'Length · Weight · Temp';
   if (item.id === 'flashlight') return 'Screen light';
   if (item.id === 'clock') return phone.alarm.enabled ? 'Alarm ' + phone.alarm.time : 'Alarm off';
-  if (item.id === 'settings') return 'v0.3';
+  if (item.id === 'settings') return 'v0.4';
   return 'Open';
 }
 
@@ -379,7 +414,8 @@ function callsHTML() {
     <div class="lcd-list">${phone.calls.length ? phone.calls.map((call, index) => {
       const contact = contactById(phone, call.contactId) || { name: call.contactId };
       const icon = call.type === 'incoming' ? '↙' : call.type === 'outgoing' ? '↗' : '✕';
-      return `<button class="lcd-row${index === state.callsIndex ? ' selected' : ''}" type="button" data-action="call-row" data-id="${call.id}">
+      const tone = call.type === 'incoming' ? 'ok' : call.type === 'outgoing' ? 'accent' : 'bad';
+      return `<button class="lcd-row${index === state.callsIndex ? ' selected' : ''}" type="button" data-action="call-row" data-id="${call.id}" data-tone="${tone}">
         <span class="row-icon">${icon}</span>
         <span class="row-main">${escapeHTML(contact.name)}<span class="row-sub">${call.type}</span></span>
         <span class="row-end">${formatWhen(call.at)}</span>
@@ -447,13 +483,15 @@ function appearanceItems() {
     { id: 'ui', label: 'UI mode', value: findById(UI_MODES, phone.ui).name },
     { id: 'theme', label: 'Theme', value: findById(THEMES, phone.theme).name },
     { id: 'accent', label: 'Accent', value: findById(ACCENTS, phone.accent).name },
-    { id: 'form', label: 'Form', value: findById(FORMS, phone.form).name },
+    { id: 'model', label: 'Handset', value: findModel(phone.model).name },
     { id: 'finish', label: 'Finish', value: findById(FINISHES, phone.finish).name },
     { id: 'scanlines', label: 'Scanlines', value: phone.scanlines ? 'On' : 'Off' },
     { id: 'largeText', label: 'Large text', value: phone.largeText ? 'On' : 'Off' },
     { id: 'contrast', label: 'High contrast', value: phone.highContrast ? 'On' : 'Off' },
     { id: 'motion', label: 'Motion', value: phone.motion ? 'On' : 'Off' },
-    { id: 'resetAppearance', label: 'Reset appearance', value: '→' }
+    { id: 'resetAppearance', label: 'Reset appearance', value: '→' },
+    { id: 'depth', label: 'Display', value: findById(DEPTHS, phone.depth).name },
+    { id: 'cpal', label: 'Colour palette', value: colorPaletteFor(phone.colorPalette).name }
   ];
 }
 
@@ -477,12 +515,26 @@ function appearanceHTML() {
 }
 
 function aboutHTML() {
+  const model = findModel(phone.model);
   return `<div class="lcd-center" style="height:100%">
     <div class="lcd-strong">DUMB//PHONE</div>
-    <div class="lcd-small">v0.3 · a classic feature phone</div>
+    <div class="lcd-small">v0.4 · ${escapeHTML(model.name)}</div>
+    <div class="lcd-small">${escapeHTML(model.tagline)}</div>
     <div class="lcd-small">No network. No accounts.<br>100% offline.</div>
-    <div class="lcd-small">Built for the portfolio.</div>
+    <div class="about-jingle">OK ×3 · ${'♪'.repeat(Math.min(3, state.aboutTaps))}</div>
   </div>`;
+}
+
+/** Easter egg: press OK three times on About to hear the handset's jingle. */
+function aboutTap() {
+  state.aboutTaps += 1;
+  if (state.aboutTaps >= 3) {
+    state.aboutTaps = 0;
+    const model = findModel(phone.model);
+    melody(model.jingle, 0.16);
+    toast(model.name + ' · ' + model.tagline);
+  }
+  render();
 }
 
 function pinHTML() {
@@ -705,7 +757,7 @@ function bootHTML() {
   }
   if (phone.ui === 'terminal') {
     return `<div class="boot boot-terminal">
-      <pre class="terminal-boot">DUMB//PHONE BIOS v0.3
+      <pre class="terminal-boot">DUMB//PHONE BIOS v0.4
 MEMORY .... OK
 RADIO ..... OFF
 LCD ....... OK
@@ -725,7 +777,7 @@ READY.</pre>
   }
   return `<div class="boot">
     <div class="boot-logo">DUMB<b>//</b>PHONE</div>
-    <div class="boot-sub">CLASSIC FEATURE PHONE</div>
+    <div class="boot-sub">${escapeHTML(findModel(phone.model).name.toUpperCase())}</div>
     <div class="boot-bar"><i></i></div>
     <div class="boot-hint">PRESS ANY KEY</div>
     <div class="lcd-small">T9 · Games · Notes · 100% offline</div>
@@ -741,7 +793,7 @@ function tileApps() {
     { id: 'games', label: 'games', icon: '▦', count: GAMES.length, row: 2, col: 0, span: 1 },
     { id: 'notes', label: 'notes', icon: '✎', count: phone.notes.length, row: 2, col: 1, span: 1 },
     { id: 'calendar', label: 'calendar', icon: '▤', count: eventCount(phone), row: 3, col: 0, span: 2 },
-    { id: 'settings', label: 'settings', icon: '⚙', value: 'v0.3', row: 4, col: 0, span: 1 },
+    { id: 'settings', label: 'settings', icon: '⚙', value: 'v0.4', row: 4, col: 0, span: 1 },
     { id: 'flashlight', label: 'light', icon: '☀', value: 'on', row: 4, col: 1, span: 1 }
   ];
 }
@@ -813,7 +865,7 @@ function homeTerminalHTML() {
     ['6', 'calculator'], ['7', 'settings'], ['8', 'calendar'], ['9', 'converter'], ['0', 'torch']
   ];
   return `<div class="home-terminal">
-    <pre class="terminal-logo">DUMB//PHONE  v0.3
+    <pre class="terminal-logo">DUMB//PHONE  v0.4
 SYSTEM READY.</pre>
     <div class="terminal-prompt">&gt; <span class="terminal-cursor">_</span></div>
     <div class="terminal-apps">${commands.map(([key, name]) => `<span>[${key}] ${name}</span>`).join('')}</div>
@@ -821,7 +873,32 @@ SYSTEM READY.</pre>
   </div>`;
 }
 
+/** Keys Pro home: a business inbox built from SMS threads and notes. */
+function homeInboxHTML() {
+  const threads = sortedThreads();
+  if (state.inboxIndex >= threads.length) state.inboxIndex = Math.max(0, threads.length - 1);
+  const memos = sortedNotes().slice(0, 2);
+  return `<div class="inbox">
+    <div class="inbox-head"><b>INBOX</b><small>${formatClock()} · ${formatDate()}</small></div>
+    <div class="inbox-status">${threads.length} threads · ${eventCount(phone)} events · ${phone.notes.length} notes</div>
+    <div class="inbox-list">${threads.length ? threads.map((thread, index) => {
+      const contact = contactById(phone, thread.contactId) || { name: thread.contactId };
+      const last = thread.messages[thread.messages.length - 1] || { text: '', at: 0, from: 'them' };
+      const unread = last.from === 'them';
+      return `<button class="inbox-row${index === state.inboxIndex ? ' selected' : ''}${unread ? ' unread-tone' : ''}" type="button" data-action="thread" data-id="${thread.id}">
+        <span class="inbox-dot${unread ? ' unread' : ''}"></span>
+        <span class="inbox-from">${escapeHTML(contact.name)}<span class="inbox-subject">${escapeHTML(last.text)}</span></span>
+        <span class="inbox-time">${formatWhen(last.at)}</span>
+      </button>`;
+    }).join('') : '<p class="lcd-small">No mail. Press NEW to write an SMS.</p>'}</div>
+    <div class="inbox-memos"><b>MEMOS</b>${memos.length ? memos.map((note) => `<p>${escapeHTML(noteSnippet(note.text))}</p>`).join('') : '<p>No memos</p>'}</div>
+  </div>`;
+}
+
 function homeView() {
+  if (isInboxHome()) {
+    return { html: homeInboxHTML(), left: 'Menu', center: 'Open', right: 'New' };
+  }
   if (phone.ui === 'metro') {
     return { html: homeMetroHTML(), left: 'Open', center: 'Open', right: 'All apps' };
   }
@@ -1296,13 +1373,21 @@ function changeAppearance(index) {
   } else if (item.id === 'accent') {
     phone.accent = cycleValue(ACCENTS, phone.accent);
     toast('Accent: ' + findById(ACCENTS, phone.accent).name);
-  } else if (item.id === 'form') {
-    phone.form = cycleValue(FORMS, phone.form);
+  } else if (item.id === 'model') {
+    phone.model = cycleValue(MODELS, phone.model);
+    syncModelForm();
     state.shellOpen = true;
-    toast('Form: ' + findById(FORMS, phone.form).name);
+    state.inboxIndex = 0;
+    toast('Handset: ' + findModel(phone.model).name);
   } else if (item.id === 'finish') {
     phone.finish = cycleValue(FINISHES, phone.finish);
     toast('Finish: ' + findById(FINISHES, phone.finish).name);
+  } else if (item.id === 'depth') {
+    phone.depth = cycleValue(DEPTHS, phone.depth);
+    toast('Display: ' + findById(DEPTHS, phone.depth).name);
+  } else if (item.id === 'cpal') {
+    phone.colorPalette = cycleValue(COLOR_PALETTES, phone.colorPalette);
+    toast('Palette: ' + colorPaletteFor(phone.colorPalette).name);
   } else if (item.id === 'scanlines') {
     phone.scanlines = !phone.scanlines;
     toast('Scanlines ' + (phone.scanlines ? 'on' : 'off'));
@@ -1317,6 +1402,7 @@ function changeAppearance(index) {
     toast('Motion ' + (phone.motion ? 'on' : 'off'));
   } else if (item.id === 'resetAppearance') {
     Object.assign(phone, DEFAULT_APPEARANCE);
+    syncModelForm();
     state.shellOpen = true;
     toast('Appearance reset');
   }
@@ -2218,7 +2304,7 @@ function softLeft() {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
     case 'pin': checkPin(); break;
-    case 'home': phone.ui === 'classic' || phone.ui === 'terminal' ? openMenu() : openSelectedTile(); break;
+    case 'home': homeLeft(); break;
     case 'menu': openSelectedMenu(); break;
     case 'messages': newCompose(); break;
     case 'thread': reply(); break;
@@ -2280,11 +2366,30 @@ function softRight() {
   if (state.screen === 'flashlight') { exitTorch(); return; }
   if (state.screen === 'off') { powerOn(); return; }
   if (state.screen === 'home') {
-    if (phone.ui === 'classic') go('contacts');
+    if (isInboxHome()) newCompose();
+    else if (phone.ui === 'classic') go('contacts');
     else go('menu');
     return;
   }
   back();
+}
+
+/** Left soft key on home: menu on classic/terminal, selected tile elsewhere. */
+function homeLeft() {
+  if (isInboxHome()) { openMenu(); return; }
+  if (phone.ui === 'classic' || phone.ui === 'terminal') openMenu();
+  else openSelectedTile();
+}
+
+/** OK on home: open the selected inbox thread on Keys Pro, otherwise as above. */
+function homeOk() {
+  if (isInboxHome()) {
+    const thread = sortedThreads()[state.inboxIndex];
+    if (thread) openThread(thread.id);
+    else newCompose();
+    return;
+  }
+  homeLeft();
 }
 
 function center() {
@@ -2294,7 +2399,7 @@ function center() {
     case 'boot': powerOn(); break;
     case 'off': powerOn(); break;
     case 'pin': checkPin(); break;
-    case 'home': phone.ui === 'classic' || phone.ui === 'terminal' ? openMenu() : openSelectedTile(); break;
+    case 'home': homeOk(); break;
     case 'menu': openSelectedMenu(); break;
     case 'messages': { const t = sortedThreads()[state.messagesIndex]; if (t) openThread(t.id); break; }
     case 'thread': reply(); break;
@@ -2326,7 +2431,7 @@ function center() {
     case 'calculator': equalsCalc(); break;
     case 'settings': changeSetting(state.settingsIndex); break;
     case 'appearance': changeAppearance(state.appearanceIndex); break;
-    case 'about': state.screen = 'settings'; render(); break;
+    case 'about': aboutTap(); break;
     case 'alarm': stopAlarm(); break;
     default: break;
   }
@@ -2338,6 +2443,14 @@ function navigate(direction) {
   if (state.screen === 'flashlight') { exitTorch(); return; }
   if (shellClosed()) { openShell(); return; }
   if (state.screen !== 'boot') feedback();
+  if (state.screen === 'home' && isInboxHome()) {
+    const count = sortedThreads().length;
+    if (count && (direction === 'up' || direction === 'down')) {
+      state.inboxIndex = (state.inboxIndex + (direction === 'down' ? 1 : -1) + count) % count;
+      render();
+    }
+    return;
+  }
   if (state.screen === 'home' && phone.ui !== 'classic') {
     moveHomeTile(direction);
     return;
@@ -2433,9 +2546,126 @@ function navigate(direction) {
   }
 }
 
+/* ── input dispatch (one path for keyboard, keys and pads) ──── */
+
+/** Text typed on a full keyboard goes straight into the composer. */
+function insertText(char) {
+  if (shellClosed()) { openShell(); return; }
+  if (state.screen === 'compose') {
+    if (!state.compose.insert(char, 160)) toast('Max 160 characters');
+  } else if (state.screen === 'noteEdit') {
+    if (!state.noteCompose.insert(char, 240)) toast('Note is full');
+  } else if (state.screen === 'calCompose') {
+    if (!state.calCompose.insert(char, 60)) toast('Event name is full');
+  } else {
+    return;
+  }
+  feedback();
+  render();
+}
+
+/** Runs one action from models.js keyboardAction(). Same for every model. */
+function handleAction(action) {
+  if (action.startsWith('text:')) { insertText(action.slice(5)); return; }
+  if (action.startsWith('digit:')) { pressNumeric(action.slice(6)); return; }
+  const quietScreens = ['boot', 'off', 'shutdown', 'pin'];
+  switch (action) {
+    case 'up': case 'down': case 'left': case 'right': navigate(action); break;
+    case 'center': center(); break;
+    case 'softRight': softRight(); break;
+    case 'shell': toggleShell(); break;
+    case 'call': $('btnCall').click(); break;
+    case 'end': $('btnEnd').click(); break;
+    case 'star': pressNumeric('*'); break;
+    case 'hash': pressNumeric('#'); break;
+    case 'side:back': softRight(); break;
+    case 'menu':
+      if (quietScreens.includes(state.screen) || shellClosed()) break;
+      go('menu');
+      break;
+    case 'home':
+      if (quietScreens.includes(state.screen) || shellClosed()) break;
+      go('home');
+      break;
+    default: break;
+  }
+}
+
+let qwertyKeysBuilt = false;
+
+/** Builds the on-screen QWERTY once; the keys survive model switches. */
+function buildQwerty() {
+  const host = $('qwerty');
+  if (!host || qwertyKeysBuilt) return;
+  qwertyKeysBuilt = true;
+  host.innerHTML = QWERTY_ROWS.map((row) => `<div class="qwerty-row">${row.map((label) => {
+    const classes = ['qwerty-key'];
+    if (label.length > 1) classes.push('wide');
+    if (/^[0-9]$/.test(label)) classes.push('num');
+    if (label === 'SHIFT') classes.push('shift');
+    return `<button class="${classes.join(' ')}" type="button" data-qkey="${escapeHTML(label)}" aria-label="${escapeHTML(label)}">${escapeHTML(label)}</button>`;
+  }).join('')}</div>`).join('');
+  host.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-qkey]');
+    if (button) qwertyPress(button.dataset.qkey);
+  });
+}
+
+function qwertyPress(label) {
+  const shiftKey = document.querySelector('.qwerty-key.shift');
+  if (label === 'SHIFT') {
+    qwertyShift = !qwertyShift;
+    if (shiftKey) shiftKey.classList.toggle('on', qwertyShift);
+    return;
+  }
+  const value = qwertyKeyValue(label, qwertyShift);
+  qwertyShift = false;
+  if (shiftKey) shiftKey.classList.remove('on');
+  if (value === null) return;
+  const action = keyboardAction(phone.model, value, isTextScreen(state.screen));
+  if (action) handleAction(action);
+}
+
+/** Trackpad: drag to move the selection, tap for OK. */
+function wireTrackpad() {
+  const pad = $('trackpad');
+  if (!pad) return;
+  let start = null;
+  pad.addEventListener('pointerdown', (event) => {
+    start = { x: event.clientX, y: event.clientY, moved: false };
+    if (pad.setPointerCapture) pad.setPointerCapture(event.pointerId);
+  });
+  pad.addEventListener('pointermove', (event) => {
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 16 && Math.abs(dy) < 16) return;
+    start.moved = true;
+    if (Math.abs(dx) >= Math.abs(dy)) navigate(dx > 0 ? 'right' : 'left');
+    else navigate(dy > 0 ? 'down' : 'up');
+    start.x = event.clientX;
+    start.y = event.clientY;
+  });
+  pad.addEventListener('pointerup', () => {
+    if (start && !start.moved) center();
+    start = null;
+  });
+  pad.addEventListener('pointercancel', () => { start = null; });
+}
+
 /* ── event wiring ───────────────────────────────────────────── */
 
 function wire() {
+  buildQwerty();
+  wireTrackpad();
+  const sideKey = $('btnSide');
+  if (sideKey) sideKey.addEventListener('click', () => handleAction('side:back'));
+  const menuKey = $('btnMenu');
+  if (menuKey) menuKey.addEventListener('click', () => handleAction('menu'));
+  const homeKey = $('btnHome');
+  if (homeKey) homeKey.addEventListener('click', () => handleAction('home'));
+  const escKey = $('btnEsc');
+  if (escKey) escKey.addEventListener('click', () => softRight());
   document.querySelectorAll('.key').forEach((button) => {
     button.addEventListener('click', () => {
       if (speedDialFired) { speedDialFired = false; return; }
@@ -2563,17 +2793,11 @@ function wire() {
     if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
     if (state.screen === 'off') { event.preventDefault(); powerOn(); return; }
     if (state.screen === 'shutdown') { event.preventDefault(); return; }
-    const key = event.key;
-    if (key === 'ArrowUp') { event.preventDefault(); navigate('up'); }
-    else if (key === 'ArrowDown') { event.preventDefault(); navigate('down'); }
-    else if (key === 'ArrowLeft') { event.preventDefault(); navigate('left'); }
-    else if (key === 'ArrowRight') { event.preventDefault(); navigate('right'); }
-    else if (key === 'Enter') { event.preventDefault(); center(); }
-    else if (key === 'Escape' || key === 'Backspace') { event.preventDefault(); softRight(); }
-    else if (key === 'f') { event.preventDefault(); toggleShell(); }
-    else if (key === 'c') { event.preventDefault(); $('btnCall').click(); }
-    else if (key === 'x') { event.preventDefault(); $('btnEnd').click(); }
-    else if (/^[0-9*#]$/.test(key)) { event.preventDefault(); pressNumeric(key); }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const action = keyboardAction(phone.model, event.key, isTextScreen(state.screen));
+    if (!action) return;
+    event.preventDefault();
+    handleAction(action);
   });
 }
 

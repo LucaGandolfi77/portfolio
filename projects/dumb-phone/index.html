@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0c10">
-  <meta name="description" content="DUMB//PHONE — a tiny feature phone in your browser with five UI modes (Classic, Metro, Pocket, Glass, Terminal), ten LCD palettes, six shell finishes, flip and slider forms, T9 SMS, contacts, calls, Notes, Calendar, Converter, Flashlight, a five-game hub and a battery that actually drains. Offline PWA, no network.">
+  <meta name="description" content="DUMB//PHONE — a tiny feature phone in your browser with five handset models (Brick, Slide, Clam, Joy and a QWERTY business phone), five UI modes, ten mono LCD palettes, colour TFT palettes, six shell finishes, T9 and QWERTY SMS, contacts, calls, Notes, Calendar, Converter, Flashlight, a five-game hub and a battery that actually drains. Offline PWA, no network.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/dumb-phone/">
   <title>DUMB//PHONE — Classic Feature Phone</title>
   <link rel="stylesheet" href="./css/app.css">
   <link rel="stylesheet" href="./css/appearance.css">
+  <link rel="stylesheet" href="./css/models.css">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -60,6 +61,16 @@
         </button>
       </nav>
 
+      <div class="trackpad" id="trackpad" aria-label="Trackpad: drag to move, tap for OK">
+        <span class="trackpad-disc" aria-hidden="true"></span>
+      </div>
+
+      <div class="menu-row" aria-label="Menu row">
+        <button type="button" id="btnMenu" aria-label="Menu">MENU</button>
+        <button type="button" id="btnHome" aria-label="Home">HOME</button>
+        <button type="button" id="btnEsc" aria-label="Escape or back">ESC</button>
+      </div>
+
       <div class="keypad" aria-label="Numeric keypad">
         <button class="key" type="button" data-key="1"><b>1</b><small>.,?!</small></button>
         <button class="key" type="button" data-key="2"><b>2</b><small>ABC</small></button>
@@ -75,11 +86,15 @@
         <button class="key" type="button" data-key="#"><b>#</b><small>CAPS</small></button>
       </div>
 
+      <div class="qwerty" id="qwerty" aria-label="QWERTY keyboard"></div>
+
       <div class="call-row">
         <button class="call-key" id="btnCall" type="button" aria-label="Call">✆</button>
         <span class="phone-mic" aria-hidden="true"></span>
         <button class="end-key" id="btnEnd" type="button" aria-label="End or back">✕</button>
       </div>
+
+      <button class="side-key" id="btnSide" type="button" aria-label="Side key: back"></button>
 
       <div class="flip-cover" id="flipCover" aria-hidden="true">
         <div class="flip-cover-inner">
