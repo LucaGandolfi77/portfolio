@@ -2,6 +2,14 @@ import { expect, test } from '@playwright/test';
 
 const APP = '/projects/dumb-phone/';
 
+/** Cycles Settings → Appearance → Handset until the wanted model is shown. */
+async function setHandset(page, model) {
+  for (let step = 0; step < 6; step += 1) {
+    if ((await page.locator('html').getAttribute('data-model')) === model) return;
+    await page.locator('[data-action="appearance"][data-id="3"]').click();
+  }
+}
+
 async function boot(page) {
   await page.goto(APP);
   await expect(page.locator('#screen')).toContainText('PRESS ANY KEY');
@@ -141,7 +149,7 @@ test.describe('DUMB//PHONE', () => {
     await boot(page);
     await page.click('[data-key="7"]');
     await page.locator('[data-action="setting"][data-id="0"]').click();
-    await page.locator('[data-action="appearance"][data-id="3"]').click();
+    await setHandset(page, 'clam');
     await expect(page.locator('#phone')).toHaveAttribute('data-form', 'flip');
     await page.click('#btnEnd');
     await page.click('#btnEnd');
@@ -172,7 +180,7 @@ test.describe('DUMB//PHONE', () => {
 
     await page.click('[data-key="7"]');
     await page.locator('[data-action="setting"][data-id="0"]').click();
-    await page.locator('[data-action="appearance"][data-id="3"]').click();
+    await setHandset(page, 'slide');
     await expect(page.locator('#phone')).toHaveAttribute('data-form', 'slider');
     await page.click('#btnEnd');
     await page.click('#btnEnd');
