@@ -1,0 +1,872 @@
+1
+00:00:06,200 --> 00:00:07,200
+ORLANDO: Angelica! Angelica!
+
+2
+00:00:07,600 --> 00:00:09,690
+ORLANDO: Anche le pietre mi chiamano traditore!
+
+3
+00:00:10,090 --> 00:00:15,290
+ORLANDO: Ho scritto il tuo nome su ogni cosa. Ora nessuna cosa ha più il suo nome.
+
+4
+00:00:20,200 --> 00:00:24,800
+PASTORE: Da tre notti Orlando non dorme. Cerca il nome di Angelica dentro le cose.
+
+5
+00:00:25,120 --> 00:00:29,340
+PASTORE: L'ha scritto sugli alberi, sui sassi, sulle pecore. Le pecore sono scappate.
+
+6
+00:00:29,660 --> 00:00:35,460
+PASTORE: I medici dicono che ha perso il senno. Io dico che gli è caduta la testa nel fiume.
+
+7
+00:00:36,800 --> 00:00:38,210
+ASTOLFO: Attento! Attento! Attento!
+
+8
+00:00:38,460 --> 00:00:40,280
+ASTOLFO: ...È andato tutto bene.
+
+9
+00:00:43,100 --> 00:00:49,420
+ASTOLFO: Mi chiamo Astolfo. Di Scozia, per modo di dire: sono di tutti i posti dove si può cadere bene.
+
+10
+00:00:49,740 --> 00:00:55,160
+ASTOLFO: Non sono savio, non sono forte, non sono nemmeno bello. Ma questo lo tengo per dopo.
+
+11
+00:00:56,240 --> 00:01:01,740
+ASTOLFO: A nove anni ho perso il senno in una scommessa. L'ho dato a un bambino che piangeva.
+
+12
+00:01:02,060 --> 00:01:07,070
+ASTOLFO: Da allora volo. Se questo è un difetto, me lo tengo stretto come una coperta.
+
+13
+00:01:07,470 --> 00:01:09,260
+PASTORE: E quello sarebbe un paladino?
+
+14
+00:01:09,580 --> 00:01:12,570
+ASTOLFO: Sono quello che passa quando gli altri non passano.
+
+15
+00:01:13,830 --> 00:01:15,320
+ASTOLFO: E lui che cos'ha?
+
+16
+00:01:15,570 --> 00:01:18,670
+PASTORE: Amore. Ha amato una donna che non è tornata.
+
+17
+00:01:18,990 --> 00:01:22,990
+ASTOLFO: Allora è matto come me. Solo che io rido e lui scrive.
+
+18
+00:01:23,310 --> 00:01:26,110
+PASTORE: Orlando non ride più. Non riconosce nemmeno me.
+
+19
+00:01:26,430 --> 00:01:28,220
+ASTOLFO: Vediamo se riconosce un amico.
+
+20
+00:01:29,300 --> 00:01:32,810
+ASTOLFO: Orlando! Sono Astolfo! Quello delle feste e delle idee storte!
+
+21
+00:01:33,210 --> 00:01:34,130
+ORLANDO: Astolfo...?
+
+22
+00:01:34,530 --> 00:01:35,830
+ASTOLFO: Sì! Sono io!
+
+23
+00:01:36,080 --> 00:01:39,480
+ORLANDO: Non conosco nessun Astolfo. Conosco solo il nome che brucia.
+
+24
+00:01:39,960 --> 00:01:42,460
+ASTOLFO: Fa lo stesso. Mi presenterò alla Luna.
+
+25
+00:01:43,800 --> 00:01:49,900
+ASTOLFO: Se il suo senno non è più in terra, vado a prenderlo dove finisce tutto ciò che si perde.
+
+26
+00:01:50,380 --> 00:01:55,880
+ASTOLFO: Dicono che sulla Luna arrivi ogni cosa che la Terra butta via. Speriamo sia aperta di notte.
+
+27
+00:01:57,400 --> 00:01:58,590
+PASTORE: Che cos'è quello?
+
+28
+00:01:58,840 --> 00:02:02,540
+ASTOLFO: Un carro di fuoco. Guidato da un signore con la lanterna.
+
+29
+00:02:02,860 --> 00:02:04,050
+PASTORE: Sta scendendo qui!
+
+30
+00:02:04,300 --> 00:02:06,610
+ASTOLFO: Scusa, Pastore. Ti lascio le pecore.
+
+31
+00:02:08,000 --> 00:02:12,030
+GIOVANNI: Astolfo di Scozia. Cavaliere errante, errabondo e, a quanto pare, arrosto.
+
+32
+00:02:12,350 --> 00:02:15,150
+ASTOLFO: Messer Giovanni! È più vecchio di quanto ricordassi.
+
+33
+00:02:15,470 --> 00:02:18,270
+GIOVANNI: E tu più sporco di quanto meritassi. Saliamo?
+
+34
+00:02:18,590 --> 00:02:19,440
+ASTOLFO: Dove?
+
+35
+00:02:19,690 --> 00:02:23,090
+GIOVANNI: Sulla Luna. A riprendere ciò che non si trova più.
+
+36
+00:02:24,350 --> 00:02:25,840
+ASTOLFO: E il mio Ippogrifo?
+
+37
+00:02:26,090 --> 00:02:31,100
+GIOVANNI: I cavalli di fuoco non gradiscono i passeggeri con le ali. Torna a casa, bestia.
+
+38
+00:02:31,420 --> 00:02:34,220
+ASTOLFO: Fai i compiti! E non mangiare le pecore!
+
+39
+00:02:34,620 --> 00:02:36,520
+PASTORE: Le pecore! Le mie pecore!
+
+40
+00:02:45,350 --> 00:02:48,860
+GIOVANNI: La Luna non è un posto, Astolfo. È un magazzino.
+
+41
+00:02:49,260 --> 00:02:51,050
+ASTOLFO: Un magazzino di che cosa?
+
+42
+00:02:51,300 --> 00:02:55,110
+GIOVANNI: Di tutto quello che perdete. Quaggiù tutto cade. Lassù tutto arriva.
+
+43
+00:02:55,510 --> 00:02:57,000
+ASTOLFO: Anche le cose piccole?
+
+44
+00:02:57,250 --> 00:03:00,050
+GIOVANNI: Soprattutto le piccole. Nessuno viene mai a riprendersele.
+
+45
+00:03:01,310 --> 00:03:03,730
+ASTOLFO: Messer Giovanni... che cos'è quel fiume?
+
+46
+00:03:04,130 --> 00:03:08,160
+GIOVANNI: Il Fiume delle Cose Perse. Ombrelli, chiavi, lettere mai spedite, promesse.
+
+47
+00:03:08,560 --> 00:03:11,060
+ASTOLFO: C'è il mio dente! Quello di sinistra!
+
+48
+00:03:11,310 --> 00:03:13,510
+GIOVANNI: Non toccare. Ogni cosa persa pesa.
+
+49
+00:03:13,910 --> 00:03:15,100
+ASTOLFO: Anche una promessa?
+
+50
+00:03:15,350 --> 00:03:17,740
+GIOVANNI: Una promessa pesa più di un armadio.
+
+51
+00:03:19,080 --> 00:03:21,580
+ASTOLFO: E il senno di Orlando? È lassù?
+
+52
+00:03:21,900 --> 00:03:24,620
+GIOVANNI: C'è. Ma le etichette, lassù, mentono spesso.
+
+53
+00:03:25,020 --> 00:03:26,510
+ASTOLFO: E come si riconosce?
+
+54
+00:03:26,760 --> 00:03:32,180
+GIOVANNI: Non si riconosce. Si chiede. Alla persona giusta, che non è mai quella con le chiavi.
+
+55
+00:03:34,780 --> 00:03:36,900
+ASTOLFO: Messer Giovanni... l'Ippogrifo ci segue.
+
+56
+00:03:37,220 --> 00:03:39,420
+GIOVANNI: Certo. I tuoi difetti ti seguono.
+
+57
+00:03:39,820 --> 00:03:42,320
+ASTOLFO: Non è un difetto! È un animale!
+
+58
+00:03:42,640 --> 00:03:43,490
+GIOVANNI: Appunto.
+
+59
+00:03:45,080 --> 00:03:50,880
+GIOVANNI: Gli uomini credono di aver perso il senno. Di solito hanno solo perso l'abitudine di guardare in su.
+
+60
+00:03:51,360 --> 00:03:56,670
+GIOVANNI: La Luna è lo specchio della Terra: ciò che non volete vedere, qui è più grande.
+
+61
+00:03:57,230 --> 00:04:00,140
+ASTOLFO: E lei, Messer Giovanni, che cosa ha perso?
+
+62
+00:04:00,540 --> 00:04:03,040
+GIOVANNI: La pazienza. Ma non è in catalogo.
+
+63
+00:04:05,780 --> 00:04:07,600
+ASTOLFO: È... è tutta qui?
+
+64
+00:04:07,920 --> 00:04:10,720
+GIOVANNI: Tutta qui. Benvenuto nel magazzino più grande dell'universo.
+
+65
+00:04:11,120 --> 00:04:13,320
+ASTOLFO: C'è un cartello: «Chiuso per inventario».
+
+66
+00:04:13,720 --> 00:04:15,210
+GIOVANNI: L'inventario non chiude mai.
+
+67
+00:04:24,380 --> 00:04:29,310
+INDICE: Benvenuti. Non toccate. Non spostate. E non respirate troppo: l'aria non è in catalogo.
+
+68
+00:04:29,710 --> 00:04:30,900
+ASTOLFO: Lei chi è?
+
+69
+00:04:31,150 --> 00:04:35,260
+INDICE: Madama Indice. Curatrice, catalogatrice e proprietaria di tutto ciò che avete perso.
+
+70
+00:04:35,660 --> 00:04:37,970
+GIOVANNI: Buonasera, Indice. Ho portato un ospite.
+
+71
+00:04:38,290 --> 00:04:40,080
+INDICE: Un ospite o un reclamo?
+
+72
+00:04:41,420 --> 00:04:46,050
+INDICE: Qui arriva tutto. Unghie tagliate, prime parole, promesse di capodanno, l'odore delle nonne.
+
+73
+00:04:46,450 --> 00:04:48,050
+CORO: Tutto arriva! Tutto resta!
+
+74
+00:04:48,370 --> 00:04:51,990
+INDICE: Ordine, numero, scaffale. È l'unica cosa che ci è rimasta.
+
+75
+00:04:52,390 --> 00:04:53,880
+ASTOLFO: E chi paga l'affitto?
+
+76
+00:04:54,130 --> 00:04:56,330
+INDICE: Voi. Ogni volta che dimenticate qualcosa.
+
+77
+00:04:57,670 --> 00:05:02,270
+ASTOLFO: Cerco il senno di Orlando. Il paladino che ha perso la testa per Angelica.
+
+78
+00:05:02,670 --> 00:05:04,710
+INDICE: Senno di Orlando... Orlando...
+
+79
+00:05:05,110 --> 00:05:07,420
+INDICE: Scaffale trentaquattro, canto trentaquattresimo, bottiglia settima.
+
+80
+00:05:07,820 --> 00:05:08,710
+ASTOLFO: Canto trentaquattresimo?
+
+81
+00:05:08,960 --> 00:05:11,870
+INDICE: Siamo ordinati, qui. Un reparto per ogni canto.
+
+82
+00:05:12,270 --> 00:05:14,060
+GIOVANNI: E dove sarebbe questo scaffale?
+
+83
+00:05:14,310 --> 00:05:16,510
+INDICE: Nel Reparto Mare. Che sta affondando.
+
+84
+00:05:17,850 --> 00:05:20,240
+INDICE: Niente esce da qui senza un equivalente.
+
+85
+00:05:20,640 --> 00:05:23,250
+ASTOLFO: Ho una spada. D'acciaio. Con la punta.
+
+86
+00:05:23,570 --> 00:05:26,070
+INDICE: Ne ho settemila. Tutte con la punta.
+
+87
+00:05:26,390 --> 00:05:30,420
+ASTOLFO: Ho un cavallo. Be', un Ippogrifo. Be', è rimasto a terra.
+
+88
+00:05:30,740 --> 00:05:35,450
+INDICE: Ne ho undicimila. Anche loro sono rimasti a terra, in un modo o nell'altro.
+
+89
+00:05:35,850 --> 00:05:37,040
+ASTOLFO: Ho un nome.
+
+90
+00:05:37,360 --> 00:05:39,560
+INDICE: Quello tienilo. Ti serve per tornare.
+
+91
+00:05:40,900 --> 00:05:45,420
+INDICE: Però abbiamo qualcosa di suo, signor Astolfo. Corridoio dei bambini fortunati, bottiglia zero.
+
+92
+00:05:45,820 --> 00:05:48,430
+INDICE: «Astolfo di Scozia. Senno integro. Mai aperto».
+
+93
+00:05:48,910 --> 00:05:49,800
+ASTOLFO: Mai aperto?
+
+94
+00:05:50,050 --> 00:05:53,260
+INDICE: Non le è servito. Se lo beve, diventa savio.
+
+95
+00:05:53,660 --> 00:05:55,450
+ASTOLFO: E che cosa ci perdo?
+
+96
+00:05:55,770 --> 00:05:56,960
+INDICE: Tutto il resto.
+
+97
+00:05:58,380 --> 00:05:59,870
+ASTOLFO: Sa di minestra raffreddata?
+
+98
+00:06:00,190 --> 00:06:02,390
+INDICE: Non so. Non l'ho mai aperto.
+
+99
+00:06:02,710 --> 00:06:07,610
+ASTOLFO: Allora lo lasci dov'è. Un giorno verrà qualcuno che ne avrà più bisogno di me.
+
+100
+00:06:08,010 --> 00:06:11,600
+INDICE: Nessuno mi aveva mai detto di no a un senno integro.
+
+101
+00:06:12,000 --> 00:06:15,890
+ASTOLFO: È perché non avevano ancora incontrato un matto con le idee chiare.
+
+102
+00:06:17,230 --> 00:06:21,560
+INDICE: Catalogo tutto. Unghie, sogni, omissioni, il suono dei nomi quando erano nuovi.
+
+103
+00:06:21,960 --> 00:06:25,960
+INDICE: Non mi chiedete che cosa ho perso io. Non è in catalogo.
+
+104
+00:06:26,360 --> 00:06:30,770
+INDICE: Se lo trovassi, dovrei metterlo in ordine. E non saprei più dove cercarlo.
+
+105
+00:06:32,210 --> 00:06:34,600
+ASTOLFO: E come arrivo a quel Reparto Mare?
+
+106
+00:06:34,850 --> 00:06:38,060
+INDICE: Dal porto. Prendi una barca, rema e non fermarti.
+
+107
+00:06:38,460 --> 00:06:40,250
+ASTOLFO: E se dimentico di remare?
+
+108
+00:06:40,570 --> 00:06:41,460
+INDICE: Diventi acqua.
+
+109
+00:06:42,020 --> 00:06:43,510
+ASTOLFO: E se divento acqua?
+
+110
+00:06:43,760 --> 00:06:46,260
+INDICE: Allora sei arrivato. Ma non puoi bere.
+
+111
+00:06:47,880 --> 00:06:50,680
+GIOVANNI: Il porto dell'Oblio. Non è un posto allegro.
+
+112
+00:06:51,080 --> 00:06:52,870
+ASTOLFO: Però ha una bella luce.
+
+113
+00:06:53,270 --> 00:06:57,270
+GIOVANNI: È il faro. Serve a far tornare chi non si è perso.
+
+114
+00:06:58,710 --> 00:06:59,900
+ASTOLFO: Lei non viene?
+
+115
+00:07:00,150 --> 00:07:03,250
+GIOVANNI: Io ti aspetto qui. Qualcuno deve credere che torni.
+
+116
+00:07:03,730 --> 00:07:05,220
+ASTOLFO: E se non torno?
+
+117
+00:07:05,470 --> 00:07:08,270
+GIOVANNI: Allora avrò creduto bene lo stesso. Ma torna.
+
+118
+00:07:10,710 --> 00:07:14,220
+INDICE: Prendi la lanterna. Serve a far vedere, non a ricordare.
+
+119
+00:07:14,620 --> 00:07:17,010
+ASTOLFO: E per ricordare che cosa ci vuole?
+
+120
+00:07:17,260 --> 00:07:19,870
+INDICE: Remare. E una canzone stupida. Ne conosce?
+
+121
+00:07:20,190 --> 00:07:21,680
+ASTOLFO: Ne invento una adesso.
+
+122
+00:07:22,000 --> 00:07:22,850
+INDICE: Peggio.
+
+123
+00:07:24,290 --> 00:07:30,970
+ASTOLFO: Remo, remo, verso il buio, chi dimentica è già mio. Remo, remo, vento e sasso, chi non rema...
+
+124
+00:07:31,290 --> 00:07:32,810
+ASTOLFO: ...chi non rema?
+
+125
+00:07:33,290 --> 00:07:34,290
+ASTOLFO: Aspetta. Com'era?
+
+126
+00:07:34,770 --> 00:07:36,210
+DIMENTICATORE: ...non rema...
+
+127
+00:07:36,850 --> 00:07:38,040
+ASTOLFO: Chi ha parlato?
+
+128
+00:07:39,480 --> 00:07:41,380
+ASTOLFO: Le etichette volano. Come falene.
+
+129
+00:07:41,780 --> 00:07:46,000
+ASTOLFO: Scusate, signore. Mi presta un nome? Il mio l'ho già dato via.
+
+130
+00:07:46,400 --> 00:07:48,300
+ASTOLFO: Niente. Anche loro hanno fame.
+
+131
+00:07:49,740 --> 00:07:51,150
+ASTOLFO: Oh. Oh! OH!
+
+132
+00:07:51,470 --> 00:07:54,110
+ASTOLFO: Buonasera. Sono Astolfo. Lei è... grande.
+
+133
+00:07:54,510 --> 00:07:57,420
+ASTOLFO: Molto grande. Con un occhio solo, ma grande.
+
+134
+00:07:58,780 --> 00:08:00,930
+DIMENTICATORE: Ho... fame... di nomi.
+
+135
+00:08:01,410 --> 00:08:03,610
+ASTOLFO: Di nomi? Ne ha mangiati tanti?
+
+136
+00:08:03,930 --> 00:08:05,860
+DIMENTICATORE: Tutti. Non ricordo... nessuno.
+
+137
+00:08:06,340 --> 00:08:07,230
+ASTOLFO: Nessuno nessuno?
+
+138
+00:08:07,480 --> 00:08:08,330
+DIMENTICATORE: Nessuno.
+
+139
+00:08:09,770 --> 00:08:13,200
+ASTOLFO: Allora ti do un nome nuovo. Ti chiamerò... Dimenticone.
+
+140
+00:08:13,600 --> 00:08:14,450
+DIMENTICATORE: Dimenticone...
+
+141
+00:08:14,850 --> 00:08:15,740
+ASTOLFO: Con affetto.
+
+142
+00:08:16,060 --> 00:08:17,690
+DIMENTICATORE: Dimenticone. Con... affetto.
+
+143
+00:08:18,250 --> 00:08:20,860
+ASTOLFO: Ecco. Ora hai un nome. Non mangiarlo.
+
+144
+00:08:22,870 --> 00:08:27,880
+ASTOLFO: «Senno di Orlando». Eccoti. Ti ho cercato in mezzo a un mare di cose perse.
+
+145
+00:08:28,280 --> 00:08:30,210
+ASTOLFO: Pesa poco. Pesa... niente.
+
+146
+00:08:30,690 --> 00:08:31,540
+ASTOLFO: «Esaurito».
+
+147
+00:08:32,180 --> 00:08:37,300
+ASTOLFO: Esaurito. Come il vino buono. Come il coraggio. Come le parole quando si è innamorati.
+
+148
+00:08:38,820 --> 00:08:43,040
+ASTOLFO: Orlando non ha perso il senno. L'ha speso. Tutto. Fino all'ultima goccia.
+
+149
+00:08:43,520 --> 00:08:48,120
+ASTOLFO: E io che volevo riportargli quello vecchio. Come si riporta il pane di ieri.
+
+150
+00:08:48,600 --> 00:08:50,990
+ASTOLFO: Allora gliene porto un po' del mio.
+
+151
+00:08:51,310 --> 00:08:52,500
+DIMENTICATORE: Non ne hai.
+
+152
+00:08:52,820 --> 00:08:54,010
+ASTOLFO: Me ne invento.
+
+153
+00:08:55,810 --> 00:08:57,410
+CORO: Carnevale! Carnevale dei perduti!
+
+154
+00:08:57,810 --> 00:09:01,020
+CORO: Ombrelli senza pioggia! Calzini senza piede! Promesse di gennaio!
+
+155
+00:09:01,420 --> 00:09:03,020
+ASTOLFO: Messer Giovanni, che succede?
+
+156
+00:09:03,270 --> 00:09:08,470
+GIOVANNI: È il martedì grasso della Luna. Ogni cosa persa ha diritto a una notte di festa.
+
+157
+00:09:09,830 --> 00:09:14,650
+INDICE: Signor Astolfo. Ha attraversato il Mare. Ha la bottiglia vuota. Cosa offre in cambio?
+
+158
+00:09:15,050 --> 00:09:15,940
+ASTOLFO: Una canzone.
+
+159
+00:09:16,260 --> 00:09:17,450
+INDICE: Non vale niente.
+
+160
+00:09:17,770 --> 00:09:18,620
+ASTOLFO: Appunto.
+
+161
+00:09:20,330 --> 00:09:25,530
+ASTOLFO: Ho perso l'ombrello in mezzo al mare, ho perso il coraggio in fondo a un bicchiere,
+
+162
+00:09:25,780 --> 00:09:30,490
+ASTOLFO: ho perso il tuo nome, cara mia, ma la Luna me l'ha messo via!
+
+163
+00:09:30,810 --> 00:09:32,900
+CORO: La Luna me l'ha messo via!
+
+164
+00:09:33,220 --> 00:09:38,150
+ASTOLFO: Ho perso il senno in una scommessa, la strada, la voce, la fretta, l'indirizzo,
+
+165
+00:09:38,400 --> 00:09:43,000
+ASTOLFO: ho perso le chiavi di casa mia, ma la Luna le ha messe via!
+
+166
+00:09:43,320 --> 00:09:45,410
+CORO: La Luna le ha messe via!
+
+167
+00:09:46,590 --> 00:09:51,710
+ASTOLFO: E se domani perdo anche il resto, se perdo il pane, la luna, il cielo,
+
+168
+00:09:51,960 --> 00:09:56,290
+ASTOLFO: vengo quassù col cappello in mano: «Signora Indice, mi tenga un momento...
+
+169
+00:09:56,610 --> 00:10:01,870
+ASTOLFO: ...un po' di me, che non voglio buttare. Il resto, sa, l'ho già regalato!»
+
+170
+00:10:02,270 --> 00:10:03,870
+CORO: Carnevale! Carnevale dei perduti!
+
+171
+00:10:05,310 --> 00:10:10,490
+INDICE: Ah! Ah! ...Mi scusi. È la prima volta che rido da... non ricordo.
+
+172
+00:10:10,890 --> 00:10:15,300
+INDICE: Catalogo tutto perché non so perdere niente. Se perdessi qualcosa, che cosa sarei?
+
+173
+00:10:15,780 --> 00:10:16,970
+ASTOLFO: Una come noi.
+
+174
+00:10:18,410 --> 00:10:21,430
+ASTOLFO: Tenga. È il mio. «Senno integro, mai aperto».
+
+175
+00:10:21,830 --> 00:10:23,020
+INDICE: Ma è suo!
+
+176
+00:10:23,270 --> 00:10:27,570
+ASTOLFO: Non mi serve. Io ho le idee storte e mi trovo bene così.
+
+177
+00:10:27,970 --> 00:10:33,880
+ASTOLFO: Lo usi per chiudere il registro. E per dormire. E per sognare qualcosa che non è in catalogo.
+
+178
+00:10:34,440 --> 00:10:37,080
+INDICE: Grazie, Astolfo. La metterò... fuori ordine.
+
+179
+00:10:38,600 --> 00:10:42,740
+GIOVANNI: Sai, Astolfo... in mille anni, tutti salgono quassù per riprendersi qualcosa.
+
+180
+00:10:43,140 --> 00:10:46,430
+GIOVANNI: Tu sei il primo che è salito per portare qualcosa.
+
+181
+00:10:46,990 --> 00:10:51,290
+ASTOLFO: È che non ho trovato quello che cercavo. Ho trovato quello che mancava.
+
+182
+00:10:52,730 --> 00:10:57,250
+ASTOLFO: Allora. Una lacrima del Dimenticatore. Polvere di Luna. Una risata rubata al carnevale.
+
+183
+00:10:57,650 --> 00:10:59,440
+INDICE: E quella che cosa è?
+
+184
+00:10:59,690 --> 00:11:03,990
+ASTOLFO: Un po' di fiato pazzo. Me l'ha dato mia madre insieme alla testa.
+
+185
+00:11:04,390 --> 00:11:07,000
+ASTOLFO: Ecco fatto. «Senno nuovo. Da bere fresco».
+
+186
+00:11:08,520 --> 00:11:13,040
+INDICE: Buon viaggio, paladino. E torni a trovarci: le cose perse si sentono sole.
+
+187
+00:11:13,440 --> 00:11:14,930
+ASTOLFO: Tornerò quando perderò qualcosa!
+
+188
+00:11:15,250 --> 00:11:16,140
+INDICE: Allora presto!
+
+189
+00:11:16,620 --> 00:11:18,220
+CORO: Carnevale! Carnevale dei perduti!
+
+190
+00:11:26,760 --> 00:11:27,760
+ASTOLFO: Terra. Buongiorno.
+
+191
+00:11:28,160 --> 00:11:32,380
+ASTOLFO: Orlando. Sono tornato. Non ci crederai: ho visto la Luna da vicino.
+
+192
+00:11:32,780 --> 00:11:36,780
+ASTOLFO: Sa di polvere e di zucchero filato. Più zucchero di quanto pensassi.
+
+193
+00:11:38,140 --> 00:11:43,940
+ASTOLFO: C'è un signore che guida un carro di fuoco. E una signora con sei braccia che cataloga tutto.
+
+194
+00:11:44,340 --> 00:11:45,260
+ORLANDO: ...Angelica?
+
+195
+00:11:45,740 --> 00:11:51,460
+ASTOLFO: No. Angelica non è lassù. Lassù finiscono le cose che perdiamo, non le persone che ci lasciano.
+
+196
+00:11:51,940 --> 00:11:55,860
+ASTOLFO: Però ci sono le promesse. E il tuo senno. Be', c'era.
+
+197
+00:11:57,300 --> 00:12:00,920
+ASTOLFO: Il tuo senno era finito. Speso. Tutto. Fino all'ultima goccia.
+
+198
+00:12:01,320 --> 00:12:07,150
+ASTOLFO: Così te ne ho portato un po' del mio. Be', non del mio: nuovo. Fatto in casa.
+
+199
+00:12:07,550 --> 00:12:08,440
+ORLANDO: Che cos'è?
+
+200
+00:12:08,690 --> 00:12:13,100
+ASTOLFO: Senno nuovo. Da bere fresco. Ti ho messo anche una lacrima di balena.
+
+201
+00:12:14,540 --> 00:12:17,150
+ASTOLFO: Tieni. Piano. Non tutto in una volta.
+
+202
+00:12:19,070 --> 00:12:21,190
+ORLANDO: Astolfo... che cos'è questo odore?
+
+203
+00:12:21,750 --> 00:12:23,650
+ASTOLFO: Pane caldo. E una risata.
+
+204
+00:12:24,130 --> 00:12:25,320
+ORLANDO: Sei ancora matto?
+
+205
+00:12:25,640 --> 00:12:26,490
+ASTOLFO: Sempre.
+
+206
+00:12:26,810 --> 00:12:27,700
+ORLANDO: Meno male.
+
+207
+00:12:29,660 --> 00:12:34,560
+ORLANDO: Ho fatto un sogno. C'era una luna di carta e tu remavi con una scopa.
+
+208
+00:12:34,960 --> 00:12:37,160
+ASTOLFO: Non era un sogno. Era martedì.
+
+209
+00:12:37,560 --> 00:12:39,050
+ORLANDO: Mi sono mancato molto?
+
+210
+00:12:39,370 --> 00:12:42,280
+ASTOLFO: Un po'. Io no: io mi sono divertito.
+
+211
+00:12:43,880 --> 00:12:51,100
+ASTOLFO: Orlando non aveva perso il senno. L'aveva speso. Come si spende il pane, come si spende il tempo quando si è felici.
+
+212
+00:12:51,580 --> 00:12:56,180
+ASTOLFO: Il senno non è una bottiglia. È il mare in cui ci si butta.
+
+213
+00:12:57,620 --> 00:13:03,830
+ASTOLFO: Se stanotte vi sentite un po' matti, non andate sulla Luna a cercare la vostra bottiglia. Non è là.
+
+214
+00:13:04,230 --> 00:13:08,750
+ASTOLFO: È qui, tra le mani, nei saluti, nelle cose che avete dato via.
+
+215
+00:13:09,150 --> 00:13:14,680
+ASTOLFO: Il senno non si ritrova, amici miei. Si dona. E più lo donate, più ne avete.
+
+216
+00:13:16,380 --> 00:13:21,310
+ASTOLFO: La bottiglia vuota la pianto qui. Così, se qualcuno passa e si sente perso...
+
+217
+00:13:21,710 --> 00:13:23,230
+ASTOLFO: ...sa dove bussare.
+
+218
+00:13:25,190 --> 00:13:27,720
+ASTOLFO: Buongiorno, Terra. Buongiorno, Luna. A domani.
+

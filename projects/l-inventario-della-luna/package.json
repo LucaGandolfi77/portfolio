@@ -1,0 +1,47 @@
+{
+  "name": "l-inventario-della-luna",
+  "private": true,
+  "version": "1.3.0",
+  "type": "module",
+  "description": "L'INVENTARIO DELLA LUNA — Il viaggio di Astolfo sulla Luna in sei atti. Cortometraggio animato 3D per browser.",
+  "scripts": {
+    "predev": "npm run captions",
+    "dev": "vite",
+    "prebuild": "npm run captions",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "captions": "tsx scripts/export-captions.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "tsx scripts/smoke.ts",
+    "shots": "tsx scripts/shot-sweep.ts",
+    "docs": "tsx scripts/generate-docs.ts",
+    "blender": "node scripts/build-blender.mjs",
+    "check": "npm run typecheck && npm run test && npm run build"
+  },
+  "portfolio": {
+    "build": "build",
+    "test": "test",
+    "out": "dist",
+    "publishAt": "projects/l-inventario-della-luna"
+  },
+  "versioning": {
+    "id": "l-inventario-della-luna",
+    "type": "film",
+    "status": "final-cut",
+    "releaseDate": "2026-12-15"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.187.0",
+    "playwright-core": "^1.65.0",
+    "tsx": "^4.20.6",
+    "typescript": "5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
+  }
+}

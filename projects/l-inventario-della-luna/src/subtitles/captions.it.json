@@ -1,0 +1,1971 @@
+{
+  "language": "it",
+  "title": "L'INVENTARIO DELLA LUNA",
+  "subtitle": "Il viaggio di Astolfo in sei atti (e un ritorno)",
+  "generatedFrom": "src/data/screenplay.json",
+  "duration": 817.39,
+  "captions": [
+    {
+      "start": 6.2,
+      "end": 7.2,
+      "speaker": "ORLANDO",
+      "text": "Angelica! Angelica!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_02_orlando_folle"
+    },
+    {
+      "start": 7.6,
+      "end": 9.69,
+      "speaker": "ORLANDO",
+      "text": "Anche le pietre mi chiamano traditore!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_02_orlando_folle"
+    },
+    {
+      "start": 10.09,
+      "end": 15.29,
+      "speaker": "ORLANDO",
+      "text": "Ho scritto il tuo nome su ogni cosa. Ora nessuna cosa ha più il suo nome.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_02_orlando_folle"
+    },
+    {
+      "start": 20.2,
+      "end": 24.8,
+      "speaker": "PASTORE",
+      "text": "Da tre notti Orlando non dorme. Cerca il nome di Angelica dentro le cose.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_03_pastore"
+    },
+    {
+      "start": 25.12,
+      "end": 29.34,
+      "speaker": "PASTORE",
+      "text": "L'ha scritto sugli alberi, sui sassi, sulle pecore. Le pecore sono scappate.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_03_pastore"
+    },
+    {
+      "start": 29.66,
+      "end": 35.46,
+      "speaker": "PASTORE",
+      "text": "I medici dicono che ha perso il senno. Io dico che gli è caduta la testa nel fiume.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_03_pastore"
+    },
+    {
+      "start": 36.8,
+      "end": 38.21,
+      "speaker": "ASTOLFO",
+      "text": "Attento! Attento! Attento!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_04_crash"
+    },
+    {
+      "start": 38.46,
+      "end": 40.28,
+      "speaker": "ASTOLFO",
+      "text": "...È andato tutto bene.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_04_crash"
+    },
+    {
+      "start": 43.1,
+      "end": 49.42,
+      "speaker": "ASTOLFO",
+      "text": "Mi chiamo Astolfo. Di Scozia, per modo di dire: sono di tutti i posti dove si può cadere bene.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_05_astolfo_monologo_1"
+    },
+    {
+      "start": 49.74,
+      "end": 55.16,
+      "speaker": "ASTOLFO",
+      "text": "Non sono savio, non sono forte, non sono nemmeno bello. Ma questo lo tengo per dopo.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_05_astolfo_monologo_1"
+    },
+    {
+      "start": 56.24,
+      "end": 61.74,
+      "speaker": "ASTOLFO",
+      "text": "A nove anni ho perso il senno in una scommessa. L'ho dato a un bambino che piangeva.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 62.06,
+      "end": 67.07,
+      "speaker": "ASTOLFO",
+      "text": "Da allora volo. Se questo è un difetto, me lo tengo stretto come una coperta.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 67.47,
+      "end": 69.26,
+      "speaker": "PASTORE",
+      "text": "E quello sarebbe un paladino?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 69.58,
+      "end": 72.57,
+      "speaker": "ASTOLFO",
+      "text": "Sono quello che passa quando gli altri non passano.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_06_astolfo_monologo_2"
+    },
+    {
+      "start": 73.83,
+      "end": 75.32,
+      "speaker": "ASTOLFO",
+      "text": "E lui che cos'ha?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 75.57,
+      "end": 78.67,
+      "speaker": "PASTORE",
+      "text": "Amore. Ha amato una donna che non è tornata.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 78.99,
+      "end": 82.99,
+      "speaker": "ASTOLFO",
+      "text": "Allora è matto come me. Solo che io rido e lui scrive.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 83.31,
+      "end": 86.11,
+      "speaker": "PASTORE",
+      "text": "Orlando non ride più. Non riconosce nemmeno me.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 86.43,
+      "end": 88.22,
+      "speaker": "ASTOLFO",
+      "text": "Vediamo se riconosce un amico.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_07_pastore_racconta"
+    },
+    {
+      "start": 89.3,
+      "end": 92.81,
+      "speaker": "ASTOLFO",
+      "text": "Orlando! Sono Astolfo! Quello delle feste e delle idee storte!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 93.21,
+      "end": 94.13,
+      "speaker": "ORLANDO",
+      "text": "Astolfo...?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 94.53,
+      "end": 95.83,
+      "speaker": "ASTOLFO",
+      "text": "Sì! Sono io!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 96.08,
+      "end": 99.48,
+      "speaker": "ORLANDO",
+      "text": "Non conosco nessun Astolfo. Conosco solo il nome che brucia.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 99.96,
+      "end": 102.46,
+      "speaker": "ASTOLFO",
+      "text": "Fa lo stesso. Mi presenterò alla Luna.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_08_astolfo_orlando"
+    },
+    {
+      "start": 103.8,
+      "end": 109.9,
+      "speaker": "ASTOLFO",
+      "text": "Se il suo senno non è più in terra, vado a prenderlo dove finisce tutto ciò che si perde.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_09_giuramento"
+    },
+    {
+      "start": 110.38,
+      "end": 115.88,
+      "speaker": "ASTOLFO",
+      "text": "Dicono che sulla Luna arrivi ogni cosa che la Terra butta via. Speriamo sia aperta di notte.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_09_giuramento"
+    },
+    {
+      "start": 117.4,
+      "end": 118.59,
+      "speaker": "PASTORE",
+      "text": "Che cos'è quello?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 118.84,
+      "end": 122.54,
+      "speaker": "ASTOLFO",
+      "text": "Un carro di fuoco. Guidato da un signore con la lanterna.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 122.86,
+      "end": 124.05,
+      "speaker": "PASTORE",
+      "text": "Sta scendendo qui!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 124.3,
+      "end": 126.61,
+      "speaker": "ASTOLFO",
+      "text": "Scusa, Pastore. Ti lascio le pecore.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_10_carro_arriva"
+    },
+    {
+      "start": 128,
+      "end": 132.03,
+      "speaker": "GIOVANNI",
+      "text": "Astolfo di Scozia. Cavaliere errante, errabondo e, a quanto pare, arrosto.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 132.35,
+      "end": 135.15,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni! È più vecchio di quanto ricordassi.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 135.47,
+      "end": 138.27,
+      "speaker": "GIOVANNI",
+      "text": "E tu più sporco di quanto meritassi. Saliamo?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 138.59,
+      "end": 139.44,
+      "speaker": "ASTOLFO",
+      "text": "Dove?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 139.69,
+      "end": 143.09,
+      "speaker": "GIOVANNI",
+      "text": "Sulla Luna. A riprendere ciò che non si trova più.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_11_giovanni"
+    },
+    {
+      "start": 144.35,
+      "end": 145.84,
+      "speaker": "ASTOLFO",
+      "text": "E il mio Ippogrifo?",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 146.09,
+      "end": 151.1,
+      "speaker": "GIOVANNI",
+      "text": "I cavalli di fuoco non gradiscono i passeggeri con le ali. Torna a casa, bestia.",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 151.42,
+      "end": 154.22,
+      "speaker": "ASTOLFO",
+      "text": "Fai i compiti! E non mangiare le pecore!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 154.62,
+      "end": 156.52,
+      "speaker": "PASTORE",
+      "text": "Le pecore! Le mie pecore!",
+      "scene": "valley",
+      "actId": "atto1",
+      "beatId": "a1_12_partenza"
+    },
+    {
+      "start": 165.35,
+      "end": 168.86,
+      "speaker": "GIOVANNI",
+      "text": "La Luna non è un posto, Astolfo. È un magazzino.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 169.26,
+      "end": 171.05,
+      "speaker": "ASTOLFO",
+      "text": "Un magazzino di che cosa?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 171.3,
+      "end": 175.11,
+      "speaker": "GIOVANNI",
+      "text": "Di tutto quello che perdete. Quaggiù tutto cade. Lassù tutto arriva.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 175.51,
+      "end": 177,
+      "speaker": "ASTOLFO",
+      "text": "Anche le cose piccole?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 177.25,
+      "end": 180.05,
+      "speaker": "GIOVANNI",
+      "text": "Soprattutto le piccole. Nessuno viene mai a riprendersele.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_02_lezione"
+    },
+    {
+      "start": 181.31,
+      "end": 183.73,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni... che cos'è quel fiume?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 184.13,
+      "end": 188.16,
+      "speaker": "GIOVANNI",
+      "text": "Il Fiume delle Cose Perse. Ombrelli, chiavi, lettere mai spedite, promesse.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 188.56,
+      "end": 191.06,
+      "speaker": "ASTOLFO",
+      "text": "C'è il mio dente! Quello di sinistra!",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 191.31,
+      "end": 193.51,
+      "speaker": "GIOVANNI",
+      "text": "Non toccare. Ogni cosa persa pesa.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 193.91,
+      "end": 195.1,
+      "speaker": "ASTOLFO",
+      "text": "Anche una promessa?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 195.35,
+      "end": 197.74,
+      "speaker": "GIOVANNI",
+      "text": "Una promessa pesa più di un armadio.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_03_fiume"
+    },
+    {
+      "start": 199.08,
+      "end": 201.58,
+      "speaker": "ASTOLFO",
+      "text": "E il senno di Orlando? È lassù?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 201.9,
+      "end": 204.62,
+      "speaker": "GIOVANNI",
+      "text": "C'è. Ma le etichette, lassù, mentono spesso.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 205.02,
+      "end": 206.51,
+      "speaker": "ASTOLFO",
+      "text": "E come si riconosce?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 206.76,
+      "end": 212.18,
+      "speaker": "GIOVANNI",
+      "text": "Non si riconosce. Si chiede. Alla persona giusta, che non è mai quella con le chiavi.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_04_domanda"
+    },
+    {
+      "start": 214.78,
+      "end": 216.9,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni... l'Ippogrifo ci segue.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 217.22,
+      "end": 219.42,
+      "speaker": "GIOVANNI",
+      "text": "Certo. I tuoi difetti ti seguono.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 219.82,
+      "end": 222.32,
+      "speaker": "ASTOLFO",
+      "text": "Non è un difetto! È un animale!",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 222.64,
+      "end": 223.49,
+      "speaker": "GIOVANNI",
+      "text": "Appunto.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_05_ippogrifo"
+    },
+    {
+      "start": 225.08,
+      "end": 230.88,
+      "speaker": "GIOVANNI",
+      "text": "Gli uomini credono di aver perso il senno. Di solito hanno solo perso l'abitudine di guardare in su.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 231.36,
+      "end": 236.67,
+      "speaker": "GIOVANNI",
+      "text": "La Luna è lo specchio della Terra: ciò che non volete vedere, qui è più grande.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 237.23,
+      "end": 240.14,
+      "speaker": "ASTOLFO",
+      "text": "E lei, Messer Giovanni, che cosa ha perso?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 240.54,
+      "end": 243.04,
+      "speaker": "GIOVANNI",
+      "text": "La pazienza. Ma non è in catalogo.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_06_specchio"
+    },
+    {
+      "start": 245.78,
+      "end": 247.6,
+      "speaker": "ASTOLFO",
+      "text": "È... è tutta qui?",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 247.92,
+      "end": 250.72,
+      "speaker": "GIOVANNI",
+      "text": "Tutta qui. Benvenuto nel magazzino più grande dell'universo.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 251.12,
+      "end": 253.32,
+      "speaker": "ASTOLFO",
+      "text": "C'è un cartello: «Chiuso per inventario».",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 253.72,
+      "end": 255.21,
+      "speaker": "GIOVANNI",
+      "text": "L'inventario non chiude mai.",
+      "scene": "ascent",
+      "actId": "atto2",
+      "beatId": "a2_07_arrivo"
+    },
+    {
+      "start": 264.38,
+      "end": 269.31,
+      "speaker": "INDICE",
+      "text": "Benvenuti. Non toccate. Non spostate. E non respirate troppo: l'aria non è in catalogo.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 269.71,
+      "end": 270.9,
+      "speaker": "ASTOLFO",
+      "text": "Lei chi è?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 271.15,
+      "end": 275.26,
+      "speaker": "INDICE",
+      "text": "Madama Indice. Curatrice, catalogatrice e proprietaria di tutto ciò che avete perso.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 275.66,
+      "end": 277.97,
+      "speaker": "GIOVANNI",
+      "text": "Buonasera, Indice. Ho portato un ospite.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 278.29,
+      "end": 280.08,
+      "speaker": "INDICE",
+      "text": "Un ospite o un reclamo?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_02_benvenuto"
+    },
+    {
+      "start": 281.42,
+      "end": 286.05,
+      "speaker": "INDICE",
+      "text": "Qui arriva tutto. Unghie tagliate, prime parole, promesse di capodanno, l'odore delle nonne.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 286.45,
+      "end": 288.05,
+      "speaker": "CORO",
+      "text": "Tutto arriva! Tutto resta!",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 288.37,
+      "end": 291.99,
+      "speaker": "INDICE",
+      "text": "Ordine, numero, scaffale. È l'unica cosa che ci è rimasta.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 292.39,
+      "end": 293.88,
+      "speaker": "ASTOLFO",
+      "text": "E chi paga l'affitto?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 294.13,
+      "end": 296.33,
+      "speaker": "INDICE",
+      "text": "Voi. Ogni volta che dimenticate qualcosa.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_03_inventario"
+    },
+    {
+      "start": 297.67,
+      "end": 302.27,
+      "speaker": "ASTOLFO",
+      "text": "Cerco il senno di Orlando. Il paladino che ha perso la testa per Angelica.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 302.67,
+      "end": 304.71,
+      "speaker": "INDICE",
+      "text": "Senno di Orlando... Orlando...",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 305.11,
+      "end": 307.42,
+      "speaker": "INDICE",
+      "text": "Scaffale trentaquattro, canto trentaquattresimo, bottiglia settima.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 307.82,
+      "end": 308.71,
+      "speaker": "ASTOLFO",
+      "text": "Canto trentaquattresimo?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 308.96,
+      "end": 311.87,
+      "speaker": "INDICE",
+      "text": "Siamo ordinati, qui. Un reparto per ogni canto.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 312.27,
+      "end": 314.06,
+      "speaker": "GIOVANNI",
+      "text": "E dove sarebbe questo scaffale?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 314.31,
+      "end": 316.51,
+      "speaker": "INDICE",
+      "text": "Nel Reparto Mare. Che sta affondando.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_04_ricerca"
+    },
+    {
+      "start": 317.85,
+      "end": 320.24,
+      "speaker": "INDICE",
+      "text": "Niente esce da qui senza un equivalente.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 320.64,
+      "end": 323.25,
+      "speaker": "ASTOLFO",
+      "text": "Ho una spada. D'acciaio. Con la punta.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 323.57,
+      "end": 326.07,
+      "speaker": "INDICE",
+      "text": "Ne ho settemila. Tutte con la punta.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 326.39,
+      "end": 330.42,
+      "speaker": "ASTOLFO",
+      "text": "Ho un cavallo. Be', un Ippogrifo. Be', è rimasto a terra.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 330.74,
+      "end": 335.45,
+      "speaker": "INDICE",
+      "text": "Ne ho undicimila. Anche loro sono rimasti a terra, in un modo o nell'altro.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 335.85,
+      "end": 337.04,
+      "speaker": "ASTOLFO",
+      "text": "Ho un nome.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 337.36,
+      "end": 339.56,
+      "speaker": "INDICE",
+      "text": "Quello tienilo. Ti serve per tornare.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_05_regola"
+    },
+    {
+      "start": 340.9,
+      "end": 345.42,
+      "speaker": "INDICE",
+      "text": "Però abbiamo qualcosa di suo, signor Astolfo. Corridoio dei bambini fortunati, bottiglia zero.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 345.82,
+      "end": 348.43,
+      "speaker": "INDICE",
+      "text": "«Astolfo di Scozia. Senno integro. Mai aperto».",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 348.91,
+      "end": 349.8,
+      "speaker": "ASTOLFO",
+      "text": "Mai aperto?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 350.05,
+      "end": 353.26,
+      "speaker": "INDICE",
+      "text": "Non le è servito. Se lo beve, diventa savio.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 353.66,
+      "end": 355.45,
+      "speaker": "ASTOLFO",
+      "text": "E che cosa ci perdo?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 355.77,
+      "end": 356.96,
+      "speaker": "INDICE",
+      "text": "Tutto il resto.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_06_mio_senno"
+    },
+    {
+      "start": 358.38,
+      "end": 359.87,
+      "speaker": "ASTOLFO",
+      "text": "Sa di minestra raffreddata?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 360.19,
+      "end": 362.39,
+      "speaker": "INDICE",
+      "text": "Non so. Non l'ho mai aperto.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 362.71,
+      "end": 367.61,
+      "speaker": "ASTOLFO",
+      "text": "Allora lo lasci dov'è. Un giorno verrà qualcuno che ne avrà più bisogno di me.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 368.01,
+      "end": 371.6,
+      "speaker": "INDICE",
+      "text": "Nessuno mi aveva mai detto di no a un senno integro.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 372,
+      "end": 375.89,
+      "speaker": "ASTOLFO",
+      "text": "È perché non avevano ancora incontrato un matto con le idee chiare.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_07_rifiuto"
+    },
+    {
+      "start": 377.23,
+      "end": 381.56,
+      "speaker": "INDICE",
+      "text": "Catalogo tutto. Unghie, sogni, omissioni, il suono dei nomi quando erano nuovi.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_08_monologo_indice"
+    },
+    {
+      "start": 381.96,
+      "end": 385.96,
+      "speaker": "INDICE",
+      "text": "Non mi chiedete che cosa ho perso io. Non è in catalogo.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_08_monologo_indice"
+    },
+    {
+      "start": 386.36,
+      "end": 390.77,
+      "speaker": "INDICE",
+      "text": "Se lo trovassi, dovrei metterlo in ordine. E non saprei più dove cercarlo.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_08_monologo_indice"
+    },
+    {
+      "start": 392.21,
+      "end": 394.6,
+      "speaker": "ASTOLFO",
+      "text": "E come arrivo a quel Reparto Mare?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 394.85,
+      "end": 398.06,
+      "speaker": "INDICE",
+      "text": "Dal porto. Prendi una barca, rema e non fermarti.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 398.46,
+      "end": 400.25,
+      "speaker": "ASTOLFO",
+      "text": "E se dimentico di remare?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 400.57,
+      "end": 401.46,
+      "speaker": "INDICE",
+      "text": "Diventi acqua.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 402.02,
+      "end": 403.51,
+      "speaker": "ASTOLFO",
+      "text": "E se divento acqua?",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 403.76,
+      "end": 406.26,
+      "speaker": "INDICE",
+      "text": "Allora sei arrivato. Ma non puoi bere.",
+      "scene": "archive",
+      "actId": "atto3",
+      "beatId": "a3_09_mare"
+    },
+    {
+      "start": 407.88,
+      "end": 410.68,
+      "speaker": "GIOVANNI",
+      "text": "Il porto dell'Oblio. Non è un posto allegro.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_01_porto"
+    },
+    {
+      "start": 411.08,
+      "end": 412.87,
+      "speaker": "ASTOLFO",
+      "text": "Però ha una bella luce.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_01_porto"
+    },
+    {
+      "start": 413.27,
+      "end": 417.27,
+      "speaker": "GIOVANNI",
+      "text": "È il faro. Serve a far tornare chi non si è perso.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_01_porto"
+    },
+    {
+      "start": 418.71,
+      "end": 419.9,
+      "speaker": "ASTOLFO",
+      "text": "Lei non viene?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 420.15,
+      "end": 423.25,
+      "speaker": "GIOVANNI",
+      "text": "Io ti aspetto qui. Qualcuno deve credere che torni.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 423.73,
+      "end": 425.22,
+      "speaker": "ASTOLFO",
+      "text": "E se non torno?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 425.47,
+      "end": 428.27,
+      "speaker": "GIOVANNI",
+      "text": "Allora avrò creduto bene lo stesso. Ma torna.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_02_giovanni_resta"
+    },
+    {
+      "start": 430.71,
+      "end": 434.22,
+      "speaker": "INDICE",
+      "text": "Prendi la lanterna. Serve a far vedere, non a ricordare.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 434.62,
+      "end": 437.01,
+      "speaker": "ASTOLFO",
+      "text": "E per ricordare che cosa ci vuole?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 437.26,
+      "end": 439.87,
+      "speaker": "INDICE",
+      "text": "Remare. E una canzone stupida. Ne conosce?",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 440.19,
+      "end": 441.68,
+      "speaker": "ASTOLFO",
+      "text": "Ne invento una adesso.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 442,
+      "end": 442.85,
+      "speaker": "INDICE",
+      "text": "Peggio.",
+      "scene": "shore",
+      "actId": "atto4",
+      "beatId": "a4_03_barca"
+    },
+    {
+      "start": 444.29,
+      "end": 450.97,
+      "speaker": "ASTOLFO",
+      "text": "Remo, remo, verso il buio, chi dimentica è già mio. Remo, remo, vento e sasso, chi non rema...",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 451.29,
+      "end": 452.81,
+      "speaker": "ASTOLFO",
+      "text": "...chi non rema?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 453.29,
+      "end": 454.29,
+      "speaker": "ASTOLFO",
+      "text": "Aspetta. Com'era?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 454.77,
+      "end": 456.21,
+      "speaker": "DIMENTICATORE",
+      "text": "...non rema...",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 456.85,
+      "end": 458.04,
+      "speaker": "ASTOLFO",
+      "text": "Chi ha parlato?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_04_remando"
+    },
+    {
+      "start": 459.48,
+      "end": 461.38,
+      "speaker": "ASTOLFO",
+      "text": "Le etichette volano. Come falene.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_05_falene"
+    },
+    {
+      "start": 461.78,
+      "end": 466,
+      "speaker": "ASTOLFO",
+      "text": "Scusate, signore. Mi presta un nome? Il mio l'ho già dato via.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_05_falene"
+    },
+    {
+      "start": 466.4,
+      "end": 468.3,
+      "speaker": "ASTOLFO",
+      "text": "Niente. Anche loro hanno fame.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_05_falene"
+    },
+    {
+      "start": 469.74,
+      "end": 471.15,
+      "speaker": "ASTOLFO",
+      "text": "Oh. Oh! OH!",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_06_emerge"
+    },
+    {
+      "start": 471.47,
+      "end": 474.11,
+      "speaker": "ASTOLFO",
+      "text": "Buonasera. Sono Astolfo. Lei è... grande.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_06_emerge"
+    },
+    {
+      "start": 474.51,
+      "end": 477.42,
+      "speaker": "ASTOLFO",
+      "text": "Molto grande. Con un occhio solo, ma grande.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_06_emerge"
+    },
+    {
+      "start": 478.78,
+      "end": 480.93,
+      "speaker": "DIMENTICATORE",
+      "text": "Ho... fame... di nomi.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 481.41,
+      "end": 483.61,
+      "speaker": "ASTOLFO",
+      "text": "Di nomi? Ne ha mangiati tanti?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 483.93,
+      "end": 485.86,
+      "speaker": "DIMENTICATORE",
+      "text": "Tutti. Non ricordo... nessuno.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 486.34,
+      "end": 487.23,
+      "speaker": "ASTOLFO",
+      "text": "Nessuno nessuno?",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 487.48,
+      "end": 488.33,
+      "speaker": "DIMENTICATORE",
+      "text": "Nessuno.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_07_fame"
+    },
+    {
+      "start": 489.77,
+      "end": 493.2,
+      "speaker": "ASTOLFO",
+      "text": "Allora ti do un nome nuovo. Ti chiamerò... Dimenticone.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 493.6,
+      "end": 494.45,
+      "speaker": "DIMENTICATORE",
+      "text": "Dimenticone...",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 494.85,
+      "end": 495.74,
+      "speaker": "ASTOLFO",
+      "text": "Con affetto.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 496.06,
+      "end": 497.69,
+      "speaker": "DIMENTICATORE",
+      "text": "Dimenticone. Con... affetto.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 498.25,
+      "end": 500.86,
+      "speaker": "ASTOLFO",
+      "text": "Ecco. Ora hai un nome. Non mangiarlo.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_08_battesimo"
+    },
+    {
+      "start": 502.87,
+      "end": 507.88,
+      "speaker": "ASTOLFO",
+      "text": "«Senno di Orlando». Eccoti. Ti ho cercato in mezzo a un mare di cose perse.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 508.28,
+      "end": 510.21,
+      "speaker": "ASTOLFO",
+      "text": "Pesa poco. Pesa... niente.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 510.69,
+      "end": 511.54,
+      "speaker": "ASTOLFO",
+      "text": "«Esaurito».",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 512.18,
+      "end": 517.3,
+      "speaker": "ASTOLFO",
+      "text": "Esaurito. Come il vino buono. Come il coraggio. Come le parole quando si è innamorati.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_09_bottiglia"
+    },
+    {
+      "start": 518.82,
+      "end": 523.04,
+      "speaker": "ASTOLFO",
+      "text": "Orlando non ha perso il senno. L'ha speso. Tutto. Fino all'ultima goccia.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 523.52,
+      "end": 528.12,
+      "speaker": "ASTOLFO",
+      "text": "E io che volevo riportargli quello vecchio. Come si riporta il pane di ieri.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 528.6,
+      "end": 530.99,
+      "speaker": "ASTOLFO",
+      "text": "Allora gliene porto un po' del mio.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 531.31,
+      "end": 532.5,
+      "speaker": "DIMENTICATORE",
+      "text": "Non ne hai.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 532.82,
+      "end": 534.01,
+      "speaker": "ASTOLFO",
+      "text": "Me ne invento.",
+      "scene": "sea",
+      "actId": "atto4",
+      "beatId": "a4_10_intuizione"
+    },
+    {
+      "start": 535.81,
+      "end": 537.41,
+      "speaker": "CORO",
+      "text": "Carnevale! Carnevale dei perduti!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 537.81,
+      "end": 541.02,
+      "speaker": "CORO",
+      "text": "Ombrelli senza pioggia! Calzini senza piede! Promesse di gennaio!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 541.42,
+      "end": 543.02,
+      "speaker": "ASTOLFO",
+      "text": "Messer Giovanni, che succede?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 543.27,
+      "end": 548.47,
+      "speaker": "GIOVANNI",
+      "text": "È il martedì grasso della Luna. Ogni cosa persa ha diritto a una notte di festa.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_01_carnevale"
+    },
+    {
+      "start": 549.83,
+      "end": 554.65,
+      "speaker": "INDICE",
+      "text": "Signor Astolfo. Ha attraversato il Mare. Ha la bottiglia vuota. Cosa offre in cambio?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 555.05,
+      "end": 555.94,
+      "speaker": "ASTOLFO",
+      "text": "Una canzone.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 556.26,
+      "end": 557.45,
+      "speaker": "INDICE",
+      "text": "Non vale niente.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 557.77,
+      "end": 558.62,
+      "speaker": "ASTOLFO",
+      "text": "Appunto.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_02_indice_pretende"
+    },
+    {
+      "start": 560.33,
+      "end": 565.53,
+      "speaker": "ASTOLFO",
+      "text": "Ho perso l'ombrello in mezzo al mare, ho perso il coraggio in fondo a un bicchiere,",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 565.78,
+      "end": 570.49,
+      "speaker": "ASTOLFO",
+      "text": "ho perso il tuo nome, cara mia, ma la Luna me l'ha messo via!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 570.81,
+      "end": 572.9,
+      "speaker": "CORO",
+      "text": "La Luna me l'ha messo via!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 573.22,
+      "end": 578.15,
+      "speaker": "ASTOLFO",
+      "text": "Ho perso il senno in una scommessa, la strada, la voce, la fretta, l'indirizzo,",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 578.4,
+      "end": 583,
+      "speaker": "ASTOLFO",
+      "text": "ho perso le chiavi di casa mia, ma la Luna le ha messe via!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 583.32,
+      "end": 585.41,
+      "speaker": "CORO",
+      "text": "La Luna le ha messe via!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_03_canzone_1"
+    },
+    {
+      "start": 586.59,
+      "end": 591.71,
+      "speaker": "ASTOLFO",
+      "text": "E se domani perdo anche il resto, se perdo il pane, la luna, il cielo,",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 591.96,
+      "end": 596.29,
+      "speaker": "ASTOLFO",
+      "text": "vengo quassù col cappello in mano: «Signora Indice, mi tenga un momento...",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 596.61,
+      "end": 601.87,
+      "speaker": "ASTOLFO",
+      "text": "...un po' di me, che non voglio buttare. Il resto, sa, l'ho già regalato!»",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 602.27,
+      "end": 603.87,
+      "speaker": "CORO",
+      "text": "Carnevale! Carnevale dei perduti!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_04_canzone_2"
+    },
+    {
+      "start": 605.31,
+      "end": 610.49,
+      "speaker": "INDICE",
+      "text": "Ah! Ah! ...Mi scusi. È la prima volta che rido da... non ricordo.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_05_indice_ride"
+    },
+    {
+      "start": 610.89,
+      "end": 615.3,
+      "speaker": "INDICE",
+      "text": "Catalogo tutto perché non so perdere niente. Se perdessi qualcosa, che cosa sarei?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_05_indice_ride"
+    },
+    {
+      "start": 615.78,
+      "end": 616.97,
+      "speaker": "ASTOLFO",
+      "text": "Una come noi.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_05_indice_ride"
+    },
+    {
+      "start": 618.41,
+      "end": 621.43,
+      "speaker": "ASTOLFO",
+      "text": "Tenga. È il mio. «Senno integro, mai aperto».",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 621.83,
+      "end": 623.02,
+      "speaker": "INDICE",
+      "text": "Ma è suo!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 623.27,
+      "end": 627.57,
+      "speaker": "ASTOLFO",
+      "text": "Non mi serve. Io ho le idee storte e mi trovo bene così.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 627.97,
+      "end": 633.88,
+      "speaker": "ASTOLFO",
+      "text": "Lo usi per chiudere il registro. E per dormire. E per sognare qualcosa che non è in catalogo.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 634.44,
+      "end": 637.08,
+      "speaker": "INDICE",
+      "text": "Grazie, Astolfo. La metterò... fuori ordine.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_06_dono"
+    },
+    {
+      "start": 638.6,
+      "end": 642.74,
+      "speaker": "GIOVANNI",
+      "text": "Sai, Astolfo... in mille anni, tutti salgono quassù per riprendersi qualcosa.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_07_giovanni_rivelazione"
+    },
+    {
+      "start": 643.14,
+      "end": 646.43,
+      "speaker": "GIOVANNI",
+      "text": "Tu sei il primo che è salito per portare qualcosa.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_07_giovanni_rivelazione"
+    },
+    {
+      "start": 646.99,
+      "end": 651.29,
+      "speaker": "ASTOLFO",
+      "text": "È che non ho trovato quello che cercavo. Ho trovato quello che mancava.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_07_giovanni_rivelazione"
+    },
+    {
+      "start": 652.73,
+      "end": 657.25,
+      "speaker": "ASTOLFO",
+      "text": "Allora. Una lacrima del Dimenticatore. Polvere di Luna. Una risata rubata al carnevale.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 657.65,
+      "end": 659.44,
+      "speaker": "INDICE",
+      "text": "E quella che cosa è?",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 659.69,
+      "end": 663.99,
+      "speaker": "ASTOLFO",
+      "text": "Un po' di fiato pazzo. Me l'ha dato mia madre insieme alla testa.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 664.39,
+      "end": 667,
+      "speaker": "ASTOLFO",
+      "text": "Ecco fatto. «Senno nuovo. Da bere fresco».",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_08_ricetta"
+    },
+    {
+      "start": 668.52,
+      "end": 673.04,
+      "speaker": "INDICE",
+      "text": "Buon viaggio, paladino. E torni a trovarci: le cose perse si sentono sole.",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 673.44,
+      "end": 674.93,
+      "speaker": "ASTOLFO",
+      "text": "Tornerò quando perderò qualcosa!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 675.25,
+      "end": 676.14,
+      "speaker": "INDICE",
+      "text": "Allora presto!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 676.62,
+      "end": 678.22,
+      "speaker": "CORO",
+      "text": "Carnevale! Carnevale dei perduti!",
+      "scene": "carnival",
+      "actId": "atto5",
+      "beatId": "a5_09_saluto"
+    },
+    {
+      "start": 686.76,
+      "end": 687.76,
+      "speaker": "ASTOLFO",
+      "text": "Terra. Buongiorno.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_02_ritorno"
+    },
+    {
+      "start": 688.16,
+      "end": 692.38,
+      "speaker": "ASTOLFO",
+      "text": "Orlando. Sono tornato. Non ci crederai: ho visto la Luna da vicino.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_02_ritorno"
+    },
+    {
+      "start": 692.78,
+      "end": 696.78,
+      "speaker": "ASTOLFO",
+      "text": "Sa di polvere e di zucchero filato. Più zucchero di quanto pensassi.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_02_ritorno"
+    },
+    {
+      "start": 698.14,
+      "end": 703.94,
+      "speaker": "ASTOLFO",
+      "text": "C'è un signore che guida un carro di fuoco. E una signora con sei braccia che cataloga tutto.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 704.34,
+      "end": 705.26,
+      "speaker": "ORLANDO",
+      "text": "...Angelica?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 705.74,
+      "end": 711.46,
+      "speaker": "ASTOLFO",
+      "text": "No. Angelica non è lassù. Lassù finiscono le cose che perdiamo, non le persone che ci lasciano.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 711.94,
+      "end": 715.86,
+      "speaker": "ASTOLFO",
+      "text": "Però ci sono le promesse. E il tuo senno. Be', c'era.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_03_seduto"
+    },
+    {
+      "start": 717.3,
+      "end": 720.92,
+      "speaker": "ASTOLFO",
+      "text": "Il tuo senno era finito. Speso. Tutto. Fino all'ultima goccia.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 721.32,
+      "end": 727.15,
+      "speaker": "ASTOLFO",
+      "text": "Così te ne ho portato un po' del mio. Be', non del mio: nuovo. Fatto in casa.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 727.55,
+      "end": 728.44,
+      "speaker": "ORLANDO",
+      "text": "Che cos'è?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 728.69,
+      "end": 733.1,
+      "speaker": "ASTOLFO",
+      "text": "Senno nuovo. Da bere fresco. Ti ho messo anche una lacrima di balena.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_04_bottiglia"
+    },
+    {
+      "start": 734.54,
+      "end": 737.15,
+      "speaker": "ASTOLFO",
+      "text": "Tieni. Piano. Non tutto in una volta.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 739.07,
+      "end": 741.19,
+      "speaker": "ORLANDO",
+      "text": "Astolfo... che cos'è questo odore?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 741.75,
+      "end": 743.65,
+      "speaker": "ASTOLFO",
+      "text": "Pane caldo. E una risata.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 744.13,
+      "end": 745.32,
+      "speaker": "ORLANDO",
+      "text": "Sei ancora matto?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 745.64,
+      "end": 746.49,
+      "speaker": "ASTOLFO",
+      "text": "Sempre.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 746.81,
+      "end": 747.7,
+      "speaker": "ORLANDO",
+      "text": "Meno male.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_05_risveglio"
+    },
+    {
+      "start": 749.66,
+      "end": 754.56,
+      "speaker": "ORLANDO",
+      "text": "Ho fatto un sogno. C'era una luna di carta e tu remavi con una scopa.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 754.96,
+      "end": 757.16,
+      "speaker": "ASTOLFO",
+      "text": "Non era un sogno. Era martedì.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 757.56,
+      "end": 759.05,
+      "speaker": "ORLANDO",
+      "text": "Mi sono mancato molto?",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 759.37,
+      "end": 762.28,
+      "speaker": "ASTOLFO",
+      "text": "Un po'. Io no: io mi sono divertito.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_06_lettere"
+    },
+    {
+      "start": 763.88,
+      "end": 771.1,
+      "speaker": "ASTOLFO",
+      "text": "Orlando non aveva perso il senno. L'aveva speso. Come si spende il pane, come si spende il tempo quando si è felici.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_07_monologo_finale_1"
+    },
+    {
+      "start": 771.58,
+      "end": 776.18,
+      "speaker": "ASTOLFO",
+      "text": "Il senno non è una bottiglia. È il mare in cui ci si butta.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_07_monologo_finale_1"
+    },
+    {
+      "start": 777.62,
+      "end": 783.83,
+      "speaker": "ASTOLFO",
+      "text": "Se stanotte vi sentite un po' matti, non andate sulla Luna a cercare la vostra bottiglia. Non è là.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_08_monologo_finale_2"
+    },
+    {
+      "start": 784.23,
+      "end": 788.75,
+      "speaker": "ASTOLFO",
+      "text": "È qui, tra le mani, nei saluti, nelle cose che avete dato via.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_08_monologo_finale_2"
+    },
+    {
+      "start": 789.15,
+      "end": 794.68,
+      "speaker": "ASTOLFO",
+      "text": "Il senno non si ritrova, amici miei. Si dona. E più lo donate, più ne avete.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_08_monologo_finale_2"
+    },
+    {
+      "start": 796.38,
+      "end": 801.31,
+      "speaker": "ASTOLFO",
+      "text": "La bottiglia vuota la pianto qui. Così, se qualcuno passa e si sente perso...",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_09_vaso"
+    },
+    {
+      "start": 801.71,
+      "end": 803.23,
+      "speaker": "ASTOLFO",
+      "text": "...sa dove bussare.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_09_vaso"
+    },
+    {
+      "start": 805.19,
+      "end": 807.72,
+      "speaker": "ASTOLFO",
+      "text": "Buongiorno, Terra. Buongiorno, Luna. A domani.",
+      "scene": "dawn",
+      "actId": "atto6",
+      "beatId": "a6_10_addio"
+    }
+  ]
+}

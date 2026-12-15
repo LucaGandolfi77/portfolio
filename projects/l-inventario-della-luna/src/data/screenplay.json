@@ -1,0 +1,4220 @@
+{
+  "title": "L'INVENTARIO DELLA LUNA",
+  "subtitle": "Il viaggio di Astolfo in sei atti (e un ritorno)",
+  "acts": [
+    {
+      "id": "atto1",
+      "number": "ATTO I",
+      "title": "IL PAESE DOVE SI PERDE IL SENNO",
+      "scene": "valley",
+      "beats": [
+        {
+          "id": "a1_01_titolo",
+          "camera": "valley_est",
+          "duration": 6,
+          "ambience": "valleyStorm",
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "thunder",
+              "gain": 0.9
+            },
+            {
+              "at": 1.2,
+              "name": "letter_whoosh",
+              "gain": 0.55
+            },
+            {
+              "at": 3.4,
+              "name": "wind_gust",
+              "gain": 0.6
+            },
+            {
+              "at": 4.6,
+              "name": "letter_burst",
+              "gain": 0.5
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "orlando",
+              "action": "idle",
+              "mark": "valley_orlando",
+              "face": "pastore"
+            },
+            {
+              "at": 0.8,
+              "character": "orlando",
+              "action": "tremble",
+              "duration": 4.2
+            },
+            {
+              "at": 0,
+              "character": "pastore",
+              "action": "idle",
+              "mark": "valley_pastore",
+              "face": "orlando"
+            }
+          ]
+        },
+        {
+          "id": "a1_02_orlando_folle",
+          "camera": "valley_orlando_low",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 1.2,
+              "name": "letter_burst",
+              "gain": 0.7
+            },
+            {
+              "at": 4.4,
+              "name": "thunder",
+              "gain": 0.7
+            },
+            {
+              "at": 7.2,
+              "name": "letter_whoosh",
+              "gain": 0.65
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ORLANDO",
+              "text": "Angelica! Angelica!",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Anche le pietre mi chiamano traditore!",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Ho scritto il tuo nome su ogni cosa. Ora nessuna cosa ha più il suo nome.",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.2,
+              "character": "orlando",
+              "action": "raise_arms",
+              "duration": 3.8
+            },
+            {
+              "at": 4.4,
+              "character": "orlando",
+              "action": "tremble",
+              "duration": 4.5
+            },
+            {
+              "at": 9,
+              "character": "orlando",
+              "action": "cry",
+              "duration": 4.5
+            }
+          ]
+        },
+        {
+          "id": "a1_03_pastore",
+          "camera": "valley_two",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 2,
+              "name": "wind_gust",
+              "gain": 0.5
+            },
+            {
+              "at": 8,
+              "name": "letter_whoosh",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "PASTORE",
+              "text": "Da tre notti Orlando non dorme. Cerca il nome di Angelica dentro le cose.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "PASTORE",
+              "text": "L'ha scritto sugli alberi, sui sassi, sulle pecore. Le pecore sono scappate.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "PASTORE",
+              "text": "I medici dicono che ha perso il senno. Io dico che gli è caduta la testa nel fiume.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "pastore",
+              "action": "point",
+              "duration": 3
+            },
+            {
+              "at": 7.6,
+              "character": "pastore",
+              "action": "sigh",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a1_04_crash",
+          "camera": "valley_crash",
+          "tail": 0.8,
+          "sfx": [
+            {
+              "at": 0.1,
+              "name": "whoosh",
+              "gain": 0.9
+            },
+            {
+              "at": 1.35,
+              "name": "crash",
+              "gain": 1
+            },
+            {
+              "at": 1.55,
+              "name": "thud",
+              "gain": 0.8
+            },
+            {
+              "at": 1.9,
+              "name": "letter_burst",
+              "gain": 0.6
+            },
+            {
+              "at": 2.4,
+              "name": "paper_flutter",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Attento! Attento! Attento!",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "...È andato tutto bene.",
+              "pauseAfter": 0.48
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "show",
+              "mark": "valley_arrive"
+            },
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "fly",
+              "from": "valley_arrive",
+              "to": "valley_crash",
+              "duration": 1.5
+            },
+            {
+              "at": 0,
+              "character": "ippogrifo",
+              "action": "show",
+              "mark": "valley_arrive_hippo"
+            },
+            {
+              "at": 0,
+              "character": "ippogrifo",
+              "action": "fly",
+              "from": "valley_arrive_hippo",
+              "to": "valley_hippo_park",
+              "duration": 1.4
+            },
+            {
+              "at": 1.55,
+              "character": "ippogrifo",
+              "action": "stumble",
+              "duration": 2.2
+            },
+            {
+              "at": 1.6,
+              "character": "astolfo",
+              "action": "stumble",
+              "duration": 1.6
+            },
+            {
+              "at": 3.3,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a1_05_astolfo_monologo_1",
+          "camera": "valley_astolfo_cu",
+          "tail": 0.4,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "paper_flutter",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Mi chiamo Astolfo. Di Scozia, per modo di dire: sono di tutti i posti dove si può cadere bene.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Non sono savio, non sono forte, non sono nemmeno bello. Ma questo lo tengo per dopo.",
+              "pauseAfter": 0.48
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "idle",
+              "mark": "valley_mid",
+              "face": "pastore"
+            },
+            {
+              "at": 3.8,
+              "character": "astolfo",
+              "action": "present",
+              "duration": 2.8
+            },
+            {
+              "at": 8,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.2
+            },
+            {
+              "at": 0,
+              "character": "pastore",
+              "action": "idle",
+              "mark": "valley_pastore",
+              "face": "astolfo"
+            }
+          ]
+        },
+        {
+          "id": "a1_06_astolfo_monologo_2",
+          "camera": "valley_two_talk",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 9.5,
+              "name": "letter_whoosh",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "A nove anni ho perso il senno in una scommessa. L'ho dato a un bambino che piangeva.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Da allora volo. Se questo è un difetto, me lo tengo stretto come una coperta.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "PASTORE",
+              "text": "E quello sarebbe un paladino?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Sono quello che passa quando gli altri non passano.",
+              "pauseAfter": 0.56
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 3
+            },
+            {
+              "at": 5,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.6
+            },
+            {
+              "at": 8.6,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.4
+            },
+            {
+              "at": 9.8,
+              "character": "pastore",
+              "action": "look",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a1_07_pastore_racconta",
+          "camera": "valley_two_talk",
+          "tail": 0.4,
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "E lui che cos'ha?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "PASTORE",
+              "text": "Amore. Ha amato una donna che non è tornata.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Allora è matto come me. Solo che io rido e lui scrive.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "PASTORE",
+              "text": "Orlando non ride più. Non riconosce nemmeno me.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Vediamo se riconosce un amico.",
+              "pauseAfter": 0.48
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "face",
+              "face": "pastore",
+              "duration": 1
+            },
+            {
+              "at": 2.4,
+              "character": "pastore",
+              "action": "point",
+              "duration": 2.6
+            },
+            {
+              "at": 7,
+              "character": "pastore",
+              "action": "sigh",
+              "duration": 2.2
+            },
+            {
+              "at": 10.4,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a1_08_astolfo_orlando",
+          "camera": "valley_confronto",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.3,
+              "name": "wind_gust",
+              "gain": 0.45
+            },
+            {
+              "at": 3.6,
+              "name": "letter_burst",
+              "gain": 0.75
+            },
+            {
+              "at": 7.2,
+              "name": "letter_whoosh",
+              "gain": 0.6
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Orlando! Sono Astolfo! Quello delle feste e delle idee storte!",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Astolfo...?",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Sì! Sono io!",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Non conosco nessun Astolfo. Conosco solo il nome che brucia.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Fa lo stesso. Mi presenterò alla Luna.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "walk",
+              "from": "valley_mid",
+              "to": "valley_orlando_front",
+              "duration": 2
+            },
+            {
+              "at": 2.2,
+              "character": "astolfo",
+              "action": "idle",
+              "face": "orlando"
+            },
+            {
+              "at": 3.2,
+              "character": "orlando",
+              "action": "raise_arms",
+              "duration": 3.4
+            },
+            {
+              "at": 7,
+              "character": "orlando",
+              "action": "tremble",
+              "duration": 4
+            },
+            {
+              "at": 2.8,
+              "character": "astolfo",
+              "action": "raise_arms",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a1_09_giuramento",
+          "camera": "valley_giuramento",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "heartbeat",
+              "gain": 0.5
+            },
+            {
+              "at": 4,
+              "name": "wind_gust",
+              "gain": 0.5
+            },
+            {
+              "at": 8.5,
+              "name": "letter_whoosh",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Se il suo senno non è più in terra, vado a prenderlo dove finisce tutto ciò che si perde.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Dicono che sulla Luna arrivi ogni cosa che la Terra butta via. Speriamo sia aperta di notte.",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.8
+            },
+            {
+              "at": 6.2,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 3
+            },
+            {
+              "at": 10.6,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a1_10_carro_arriva",
+          "camera": "valley_sky",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.2,
+              "name": "wind_gust",
+              "gain": 0.65
+            },
+            {
+              "at": 1,
+              "name": "comet_ignite",
+              "gain": 0.9
+            },
+            {
+              "at": 2.2,
+              "name": "chariot_roll",
+              "gain": 0.8
+            },
+            {
+              "at": 4,
+              "name": "bell",
+              "gain": 0.7
+            },
+            {
+              "at": 7.2,
+              "name": "chariot_roll",
+              "gain": 0.9
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "PASTORE",
+              "text": "Che cos'è quello?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Un carro di fuoco. Guidato da un signore con la lanterna.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "PASTORE",
+              "text": "Sta scendendo qui!",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Scusa, Pastore. Ti lascio le pecore.",
+              "pauseAfter": 0.4
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            },
+            {
+              "at": 2.4,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.8
+            },
+            {
+              "at": 0.5,
+              "character": "pastore",
+              "action": "shock",
+              "duration": 2.2
+            },
+            {
+              "at": 6,
+              "character": "pastore",
+              "action": "cower",
+              "duration": 4
+            },
+            {
+              "at": 1.8,
+              "character": "giovanni",
+              "action": "show"
+            },
+            {
+              "at": 2,
+              "character": "ippogrifo",
+              "action": "look",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a1_11_giovanni",
+          "camera": "valley_chariot",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "lantern_light",
+              "gain": 0.6
+            },
+            {
+              "at": 5,
+              "name": "chariot_roll",
+              "gain": 0.35
+            },
+            {
+              "at": 10,
+              "name": "crackle",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "GIOVANNI",
+              "text": "Astolfo di Scozia. Cavaliere errante, errabondo e, a quanto pare, arrosto.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Messer Giovanni! È più vecchio di quanto ricordassi.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "E tu più sporco di quanto meritassi. Saliamo?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Dove?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Sulla Luna. A riprendere ciò che non si trova più.",
+              "pauseAfter": 0.56
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "walk",
+              "from": "valley_orlando_front",
+              "to": "valley_chariot_astolfo",
+              "duration": 1.3
+            },
+            {
+              "at": 1.5,
+              "character": "astolfo",
+              "action": "idle",
+              "face": "giovanni"
+            },
+            {
+              "at": 0.3,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 2,
+              "character": "giovanni",
+              "action": "look",
+              "duration": 2.6
+            },
+            {
+              "at": 11.2,
+              "character": "giovanni",
+              "action": "point_up",
+              "duration": 2.6
+            }
+          ]
+        },
+        {
+          "id": "a1_12_partenza",
+          "camera": "valley_depart",
+          "duration": 15,
+          "tail": 2,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "paper_flutter",
+              "gain": 0.4
+            },
+            {
+              "at": 10.4,
+              "name": "chariot_roll",
+              "gain": 0.8
+            },
+            {
+              "at": 11.4,
+              "name": "comet_ignite",
+              "gain": 1
+            },
+            {
+              "at": 12.2,
+              "name": "wind_gust",
+              "gain": 0.8
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "E il mio Ippogrifo?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "I cavalli di fuoco non gradiscono i passeggeri con le ali. Torna a casa, bestia.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Fai i compiti! E non mangiare le pecore!",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "PASTORE",
+              "text": "Le pecore! Le mie pecore!",
+              "pauseAfter": 0.4
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.2,
+              "character": "astolfo",
+              "action": "walk",
+              "from": "valley_chariot_astolfo",
+              "to": "valley_chariot_seat",
+              "duration": 1
+            },
+            {
+              "at": 1.4,
+              "character": "astolfo",
+              "action": "idle",
+              "face": "ippogrifo"
+            },
+            {
+              "at": 7.4,
+              "character": "astolfo",
+              "action": "point",
+              "face": "ippogrifo",
+              "duration": 2.2
+            },
+            {
+              "at": 8,
+              "character": "ippogrifo",
+              "action": "spin",
+              "duration": 2.2
+            },
+            {
+              "at": 9.4,
+              "character": "giovanni",
+              "action": "raise_arms",
+              "duration": 2.4
+            },
+            {
+              "at": 0,
+              "character": "pastore",
+              "action": "stand",
+              "mark": "valley_pastore",
+              "face": "astolfo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atto2",
+      "number": "ATTO II",
+      "title": "IL CARRO DI FUOCO",
+      "scene": "ascent",
+      "beats": [
+        {
+          "id": "a2_01_volo",
+          "camera": "ascent_wide",
+          "duration": 6,
+          "ambience": "chariotFire",
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "wind_gust",
+              "gain": 0.7
+            },
+            {
+              "at": 1,
+              "name": "chariot_roll",
+              "gain": 0.55
+            },
+            {
+              "at": 2.2,
+              "name": "crackle",
+              "gain": 0.5
+            },
+            {
+              "at": 4,
+              "name": "chime",
+              "gain": 0.4
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3.2
+            },
+            {
+              "at": 1.4,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.4
+            },
+            {
+              "at": 3,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 2.8
+            }
+          ]
+        },
+        {
+          "id": "a2_02_lezione",
+          "camera": "ascent_front",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 1.2,
+              "name": "wind_gust",
+              "gain": 0.4
+            },
+            {
+              "at": 8,
+              "name": "chime",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "GIOVANNI",
+              "text": "La Luna non è un posto, Astolfo. È un magazzino.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Un magazzino di che cosa?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Di tutto quello che perdete. Quaggiù tutto cade. Lassù tutto arriva.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Anche le cose piccole?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Soprattutto le piccole. Nessuno viene mai a riprendersele.",
+              "pauseAfter": 0.56
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.5,
+              "character": "giovanni",
+              "action": "point",
+              "duration": 2.8
+            },
+            {
+              "at": 2.8,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.4
+            },
+            {
+              "at": 8.6,
+              "character": "giovanni",
+              "action": "open_arms",
+              "duration": 3
+            },
+            {
+              "at": 3.8,
+              "character": "astolfo",
+              "action": "face",
+              "face": "giovanni",
+              "duration": 1
+            }
+          ]
+        },
+        {
+          "id": "a2_03_fiume",
+          "camera": "ascent_river",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "magic_gliss",
+              "gain": 0.5
+            },
+            {
+              "at": 2.4,
+              "name": "paper_flutter",
+              "gain": 0.5
+            },
+            {
+              "at": 4.8,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 8.2,
+              "name": "paper_flutter",
+              "gain": 0.6
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Messer Giovanni... che cos'è quel fiume?",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Il Fiume delle Cose Perse. Ombrelli, chiavi, lettere mai spedite, promesse.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "C'è il mio dente! Quello di sinistra!",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Non toccare. Ogni cosa persa pesa.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Anche una promessa?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Una promessa pesa più di un armadio.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "giovanni",
+              "action": "point_up",
+              "duration": 2.8
+            },
+            {
+              "at": 4.8,
+              "character": "astolfo",
+              "action": "point",
+              "duration": 2.2
+            },
+            {
+              "at": 7.2,
+              "character": "astolfo",
+              "action": "raise_arms",
+              "duration": 2.8
+            },
+            {
+              "at": 10.6,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a2_04_domanda",
+          "camera": "ascent_side",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 3.6,
+              "name": "wind_gust",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "E il senno di Orlando? È lassù?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "C'è. Ma le etichette, lassù, mentono spesso.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E come si riconosce?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Non si riconosce. Si chiede. Alla persona giusta, che non è mai quella con le chiavi.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "face",
+              "face": "giovanni",
+              "duration": 1
+            },
+            {
+              "at": 3.2,
+              "character": "giovanni",
+              "action": "look",
+              "duration": 2.6
+            },
+            {
+              "at": 7,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 12.8,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a2_05_ippogrifo",
+          "camera": "ascent_chase",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 1,
+              "name": "swallow_flock",
+              "gain": 0.5
+            },
+            {
+              "at": 2.2,
+              "name": "wind_gust",
+              "gain": 0.55
+            },
+            {
+              "at": 5,
+              "name": "paper_flutter",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Messer Giovanni... l'Ippogrifo ci segue.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Certo. I tuoi difetti ti seguono.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Non è un difetto! È un animale!",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Appunto.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 1,
+              "character": "astolfo",
+              "action": "point",
+              "duration": 2.4
+            },
+            {
+              "at": 4,
+              "character": "giovanni",
+              "action": "sigh",
+              "duration": 2.2
+            },
+            {
+              "at": 7.4,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a2_06_specchio",
+          "camera": "ascent_wide2",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.5,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 5,
+              "name": "magic_gliss",
+              "gain": 0.4
+            },
+            {
+              "at": 9,
+              "name": "wind_gust",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "GIOVANNI",
+              "text": "Gli uomini credono di aver perso il senno. Di solito hanno solo perso l'abitudine di guardare in su.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "La Luna è lo specchio della Terra: ciò che non volete vedere, qui è più grande.",
+              "pauseAfter": 0.56
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E lei, Messer Giovanni, che cosa ha perso?",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "La pazienza. Ma non è in catalogo.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.6,
+              "character": "giovanni",
+              "action": "open_arms",
+              "duration": 3.4
+            },
+            {
+              "at": 6.4,
+              "character": "giovanni",
+              "action": "raise_arms",
+              "duration": 3.2
+            },
+            {
+              "at": 13,
+              "character": "astolfo",
+              "action": "face",
+              "face": "giovanni",
+              "duration": 1
+            },
+            {
+              "at": 16.8,
+              "character": "giovanni",
+              "action": "sigh",
+              "duration": 2.2
+            },
+            {
+              "at": 17.8,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a2_07_arrivo",
+          "camera": "ascent_sky",
+          "tail": 1,
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "gate_rumble",
+              "gain": 0.7
+            },
+            {
+              "at": 1.2,
+              "name": "chime",
+              "gain": 0.55
+            },
+            {
+              "at": 2,
+              "name": "magic_gliss",
+              "gain": 0.5
+            },
+            {
+              "at": 8,
+              "name": "bell",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "È... è tutta qui?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Tutta qui. Benvenuto nel magazzino più grande dell'universo.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "C'è un cartello: «Chiuso per inventario».",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "L'inventario non chiude mai.",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            },
+            {
+              "at": 3.6,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.6
+            },
+            {
+              "at": 8,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.6
+            },
+            {
+              "at": 2,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atto3",
+      "number": "ATTO III",
+      "title": "L'INVENTARIO DELLA LUNA",
+      "scene": "archive",
+      "beats": [
+        {
+          "id": "a3_01_discesa",
+          "camera": "archive_wide",
+          "duration": 6.5,
+          "ambience": "lunarArchive",
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "wind_gust",
+              "gain": 0.5
+            },
+            {
+              "at": 1.6,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 3.4,
+              "name": "gate_rumble",
+              "gain": 0.5
+            },
+            {
+              "at": 4.8,
+              "name": "sparkle",
+              "gain": 0.4
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "idle",
+              "mark": "archive_astolfo"
+            },
+            {
+              "at": 0,
+              "character": "giovanni",
+              "action": "idle",
+              "mark": "archive_giovanni"
+            },
+            {
+              "at": 1,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.8
+            },
+            {
+              "at": 3.8,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3
+            }
+          ]
+        },
+        {
+          "id": "a3_02_benvenuto",
+          "camera": "archive_two",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.3,
+              "name": "sparkle",
+              "gain": 0.6
+            },
+            {
+              "at": 2,
+              "name": "bottle_clink",
+              "gain": 0.5
+            },
+            {
+              "at": 10,
+              "name": "bell",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Benvenuti. Non toccate. Non spostate. E non respirate troppo: l'aria non è in catalogo.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Lei chi è?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Madama Indice. Curatrice, catalogatrice e proprietaria di tutto ciò che avete perso.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Buonasera, Indice. Ho portato un ospite.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Un ospite o un reclamo?",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "indice",
+              "action": "show",
+              "mark": "archive_indice"
+            },
+            {
+              "at": 0.4,
+              "character": "indice",
+              "action": "spin",
+              "duration": 2.2
+            },
+            {
+              "at": 0.8,
+              "character": "indice",
+              "action": "float",
+              "face": "astolfo"
+            },
+            {
+              "at": 3.2,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            },
+            {
+              "at": 9.6,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 2.8
+            }
+          ]
+        },
+        {
+          "id": "a3_03_inventario",
+          "camera": "archive_plaza",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.5,
+              "name": "quill",
+              "gain": 0.5
+            },
+            {
+              "at": 4.4,
+              "name": "stamp",
+              "gain": 0.6
+            },
+            {
+              "at": 8.6,
+              "name": "quill",
+              "gain": 0.5
+            },
+            {
+              "at": 10.8,
+              "name": "bottle_clink",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Qui arriva tutto. Unghie tagliate, prime parole, promesse di capodanno, l'odore delle nonne.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "CORO",
+              "text": "Tutto arriva! Tutto resta!",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Ordine, numero, scaffale. È l'unica cosa che ci è rimasta.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E chi paga l'affitto?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Voi. Ogni volta che dimenticate qualcosa.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "indice",
+              "action": "present",
+              "duration": 3.2
+            },
+            {
+              "at": 5.4,
+              "character": "indice",
+              "action": "point",
+              "duration": 2.8
+            },
+            {
+              "at": 9.8,
+              "character": "indice",
+              "action": "open_arms",
+              "duration": 2.8
+            },
+            {
+              "at": 9.2,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a3_04_ricerca",
+          "camera": "archive_shelf",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "quill",
+              "gain": 0.55
+            },
+            {
+              "at": 6.2,
+              "name": "stamp",
+              "gain": 0.7
+            },
+            {
+              "at": 7.4,
+              "name": "glass_ting",
+              "gain": 0.5
+            },
+            {
+              "at": 11,
+              "name": "deep_drone",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Cerco il senno di Orlando. Il paladino che ha perso la testa per Angelica.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Senno di Orlando... Orlando...",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Scaffale trentaquattro, canto trentaquattresimo, bottiglia settima.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Canto trentaquattresimo?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Siamo ordinati, qui. Un reparto per ogni canto.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "E dove sarebbe questo scaffale?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Nel Reparto Mare. Che sta affondando.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "indice",
+              "action": "write",
+              "duration": 4.4
+            },
+            {
+              "at": 6,
+              "character": "indice",
+              "action": "point",
+              "duration": 2.2
+            },
+            {
+              "at": 10.6,
+              "character": "indice",
+              "action": "point_up",
+              "duration": 2.6
+            },
+            {
+              "at": 13.2,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            }
+          ]
+        },
+        {
+          "id": "a3_05_regola",
+          "camera": "archive_two",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "stamp",
+              "gain": 0.65
+            },
+            {
+              "at": 6.8,
+              "name": "bottle_clink",
+              "gain": 0.45
+            },
+            {
+              "at": 12.2,
+              "name": "bell",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Niente esce da qui senza un equivalente.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ho una spada. D'acciaio. Con la punta.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Ne ho settemila. Tutte con la punta.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ho un cavallo. Be', un Ippogrifo. Be', è rimasto a terra.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Ne ho undicimila. Anche loro sono rimasti a terra, in un modo o nell'altro.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ho un nome.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Quello tienilo. Ti serve per tornare.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.5,
+              "character": "indice",
+              "action": "point",
+              "duration": 2.6
+            },
+            {
+              "at": 1.8,
+              "character": "astolfo",
+              "action": "present",
+              "duration": 2.8
+            },
+            {
+              "at": 6,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 2.8
+            },
+            {
+              "at": 11.8,
+              "character": "astolfo",
+              "action": "point",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a3_06_mio_senno",
+          "camera": "archive_indice_cu",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 2,
+              "name": "glass_ting",
+              "gain": 0.6
+            },
+            {
+              "at": 3.6,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 9.6,
+              "name": "heartbeat",
+              "gain": 0.55
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Però abbiamo qualcosa di suo, signor Astolfo. Corridoio dei bambini fortunati, bottiglia zero.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "«Astolfo di Scozia. Senno integro. Mai aperto».",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Mai aperto?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Non le è servito. Se lo beve, diventa savio.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E che cosa ci perdo?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Tutto il resto.",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "indice",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 4.4,
+              "character": "indice",
+              "action": "raise_arms",
+              "duration": 3
+            },
+            {
+              "at": 4.6,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            },
+            {
+              "at": 9.2,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a3_07_rifiuto",
+          "camera": "archive_astolfo_cu",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 1.2,
+              "name": "chime",
+              "gain": 0.35
+            },
+            {
+              "at": 5.6,
+              "name": "laugh_small",
+              "gain": 0.45
+            },
+            {
+              "at": 8.2,
+              "name": "sparkle",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Sa di minestra raffreddata?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Non so. Non l'ho mai aperto.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Allora lo lasci dov'è. Un giorno verrà qualcuno che ne avrà più bisogno di me.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Nessuno mi aveva mai detto di no a un senno integro.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "È perché non avevano ancora incontrato un matto con le idee chiare.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.5,
+              "character": "astolfo",
+              "action": "idle",
+              "mark": "archive_astolfo",
+              "face": "indice"
+            },
+            {
+              "at": 1.6,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.2
+            },
+            {
+              "at": 7.2,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 2.8
+            },
+            {
+              "at": 12.6,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a3_08_monologo_indice",
+          "camera": "archive_indice_cu",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "quill",
+              "gain": 0.35
+            },
+            {
+              "at": 6.4,
+              "name": "heartbeat",
+              "gain": 0.45
+            },
+            {
+              "at": 11,
+              "name": "bell",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Catalogo tutto. Unghie, sogni, omissioni, il suono dei nomi quando erano nuovi.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Non mi chiedete che cosa ho perso io. Non è in catalogo.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Se lo trovassi, dovrei metterlo in ordine. E non saprei più dove cercarlo.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "indice",
+              "action": "open_arms",
+              "duration": 3.2
+            },
+            {
+              "at": 6.8,
+              "character": "indice",
+              "action": "look",
+              "duration": 2.6
+            },
+            {
+              "at": 10.8,
+              "character": "indice",
+              "action": "sigh",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a3_09_mare",
+          "camera": "archive_walk",
+          "tail": 0.7,
+          "sfx": [
+            {
+              "at": 0.5,
+              "name": "paper_flutter",
+              "gain": 0.4
+            },
+            {
+              "at": 5,
+              "name": "sea_surf",
+              "gain": 0.35
+            },
+            {
+              "at": 10.6,
+              "name": "deep_drone",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "E come arrivo a quel Reparto Mare?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Dal porto. Prendi una barca, rema e non fermarti.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E se dimentico di remare?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Diventi acqua.",
+              "pauseAfter": 0.56
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E se divento acqua?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Allora sei arrivato. Ma non puoi bere.",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "indice",
+              "action": "point",
+              "duration": 2.6
+            },
+            {
+              "at": 2,
+              "character": "astolfo",
+              "action": "face",
+              "face": "indice",
+              "duration": 1
+            },
+            {
+              "at": 1,
+              "character": "giovanni",
+              "action": "look",
+              "duration": 2.8
+            },
+            {
+              "at": 11,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atto4",
+      "number": "ATTO IV",
+      "title": "IL MARE DELL'OBLIO",
+      "scene": "shore",
+      "beats": [
+        {
+          "id": "a4_01_porto",
+          "camera": "shore_wide",
+          "tail": 0.6,
+          "ambience": "oblivionShore",
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "sea_surf",
+              "gain": 0.7
+            },
+            {
+              "at": 1.6,
+              "name": "wind_gust",
+              "gain": 0.6
+            },
+            {
+              "at": 3,
+              "name": "bell",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "GIOVANNI",
+              "text": "Il porto dell'Oblio. Non è un posto allegro.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Però ha una bella luce.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "È il faro. Serve a far tornare chi non si è perso.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "idle",
+              "mark": "shore_astolfo",
+              "face": "giovanni"
+            },
+            {
+              "at": 0,
+              "character": "giovanni",
+              "action": "idle",
+              "mark": "shore_giovanni",
+              "face": "astolfo"
+            },
+            {
+              "at": 0.6,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 5.4,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.6
+            }
+          ]
+        },
+        {
+          "id": "a4_02_giovanni_resta",
+          "camera": "shore_dock",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.5,
+              "name": "sea_surf",
+              "gain": 0.45
+            },
+            {
+              "at": 5,
+              "name": "wind_gust",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Lei non viene?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Io ti aspetto qui. Qualcuno deve credere che torni.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E se non torno?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Allora avrò creduto bene lo stesso. Ma torna.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "face",
+              "face": "giovanni",
+              "duration": 1
+            },
+            {
+              "at": 1.2,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 6.8,
+              "character": "giovanni",
+              "action": "look",
+              "duration": 2.4
+            },
+            {
+              "at": 9.2,
+              "character": "giovanni",
+              "action": "point",
+              "face": "astolfo",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a4_03_barca",
+          "camera": "shore_boat_shot",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.3,
+              "name": "sparkle",
+              "gain": 0.5
+            },
+            {
+              "at": 0.7,
+              "name": "lantern_light",
+              "gain": 0.6
+            },
+            {
+              "at": 1.8,
+              "name": "bottle_clink",
+              "gain": 0.45
+            },
+            {
+              "at": 6.4,
+              "name": "row",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Prendi la lanterna. Serve a far vedere, non a ricordare.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E per ricordare che cosa ci vuole?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Remare. E una canzone stupida. Ne conosce?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ne invento una adesso.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Peggio.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.2,
+              "character": "indice",
+              "action": "show",
+              "mark": "shore_indice"
+            },
+            {
+              "at": 0.5,
+              "character": "indice",
+              "action": "present",
+              "face": "astolfo",
+              "duration": 3
+            },
+            {
+              "at": 4.2,
+              "character": "astolfo",
+              "action": "walk",
+              "from": "shore_astolfo",
+              "to": "shore_boat_seat",
+              "duration": 2
+            },
+            {
+              "at": 6.4,
+              "character": "astolfo",
+              "action": "row",
+              "face": "indice"
+            }
+          ]
+        },
+        {
+          "id": "a4_04_remando",
+          "scene": "sea",
+          "camera": "sea_boat_shot",
+          "tail": 0.6,
+          "ambience": "oblivionSea",
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "row",
+              "gain": 0.55
+            },
+            {
+              "at": 2.4,
+              "name": "row",
+              "gain": 0.5
+            },
+            {
+              "at": 4,
+              "name": "row",
+              "gain": 0.55
+            },
+            {
+              "at": 5.6,
+              "name": "row",
+              "gain": 0.5
+            },
+            {
+              "at": 7.2,
+              "name": "row",
+              "gain": 0.55
+            },
+            {
+              "at": 8.8,
+              "name": "row",
+              "gain": 0.5
+            },
+            {
+              "at": 10.4,
+              "name": "row",
+              "gain": 0.5
+            },
+            {
+              "at": 1,
+              "name": "sea_surf",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Remo, remo, verso il buio, chi dimentica è già mio. Remo, remo, vento e sasso, chi non rema...",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "...chi non rema?",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Aspetta. Com'era?",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "DIMENTICATORE",
+              "text": "...non rema...",
+              "pauseAfter": 0.64
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Chi ha parlato?",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "row"
+            }
+          ]
+        },
+        {
+          "id": "a4_05_falene",
+          "scene": "sea",
+          "camera": "sea_horizon",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "paper_flutter",
+              "gain": 0.55
+            },
+            {
+              "at": 1.4,
+              "name": "deep_drone",
+              "gain": 0.5
+            },
+            {
+              "at": 6,
+              "name": "chime",
+              "gain": 0.3
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Le etichette volano. Come falene.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Scusate, signore. Mi presta un nome? Il mio l'ho già dato via.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Niente. Anche loro hanno fame.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "row"
+            },
+            {
+              "at": 0.6,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.6
+            },
+            {
+              "at": 6.6,
+              "character": "astolfo",
+              "action": "shiver",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a4_06_emerge",
+          "scene": "sea",
+          "camera": "sea_whale_reveal",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.1,
+              "name": "deep_drone",
+              "gain": 0.8
+            },
+            {
+              "at": 0.4,
+              "name": "splash",
+              "gain": 0.9
+            },
+            {
+              "at": 0.8,
+              "name": "whale_song",
+              "gain": 0.85
+            },
+            {
+              "at": 3.6,
+              "name": "splash",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Oh. Oh! OH!",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Buonasera. Sono Astolfo. Lei è... grande.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Molto grande. Con un occhio solo, ma grande.",
+              "pauseAfter": 0.56
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "row"
+            },
+            {
+              "at": 0.2,
+              "character": "dimenticatore",
+              "action": "show",
+              "mark": "sea_whale"
+            },
+            {
+              "at": 0.4,
+              "character": "dimenticatore",
+              "action": "float"
+            },
+            {
+              "at": 1.2,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            },
+            {
+              "at": 4.2,
+              "character": "astolfo",
+              "action": "point",
+              "duration": 2.6
+            }
+          ]
+        },
+        {
+          "id": "a4_07_fame",
+          "scene": "sea",
+          "camera": "sea_dialog",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "whale_groan",
+              "gain": 0.8
+            },
+            {
+              "at": 4.4,
+              "name": "deep_drone",
+              "gain": 0.55
+            },
+            {
+              "at": 8,
+              "name": "whale_groan",
+              "gain": 0.6
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "DIMENTICATORE",
+              "text": "Ho... fame... di nomi.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Di nomi? Ne ha mangiati tanti?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "DIMENTICATORE",
+              "text": "Tutti. Non ricordo... nessuno.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Nessuno nessuno?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "DIMENTICATORE",
+              "text": "Nessuno.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "row"
+            },
+            {
+              "at": 1.4,
+              "character": "astolfo",
+              "action": "cower",
+              "duration": 3.6
+            },
+            {
+              "at": 6.6,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.6
+            },
+            {
+              "at": 0.4,
+              "character": "dimenticatore",
+              "action": "float"
+            }
+          ]
+        },
+        {
+          "id": "a4_08_battesimo",
+          "scene": "sea",
+          "camera": "sea_whale_shot",
+          "tail": 0.7,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "heartbeat",
+              "gain": 0.55
+            },
+            {
+              "at": 3.8,
+              "name": "chime",
+              "gain": 0.5
+            },
+            {
+              "at": 7.8,
+              "name": "whale_song",
+              "gain": 0.8
+            },
+            {
+              "at": 9.6,
+              "name": "tear_drop",
+              "gain": 0.7
+            },
+            {
+              "at": 10.2,
+              "name": "magic_gliss",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Allora ti do un nome nuovo. Ti chiamerò... Dimenticone.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "DIMENTICATORE",
+              "text": "Dimenticone...",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Con affetto.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "DIMENTICATORE",
+              "text": "Dimenticone. Con... affetto.",
+              "pauseAfter": 0.56
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ecco. Ora hai un nome. Non mangiarlo.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "row"
+            },
+            {
+              "at": 0.8,
+              "character": "astolfo",
+              "action": "stand",
+              "duration": 0.5
+            },
+            {
+              "at": 2,
+              "character": "astolfo",
+              "action": "raise_arms",
+              "duration": 3
+            },
+            {
+              "at": 7.6,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.8
+            },
+            {
+              "at": 7.4,
+              "character": "dimenticatore",
+              "action": "cry",
+              "duration": 5
+            }
+          ]
+        },
+        {
+          "id": "a4_09_bottiglia",
+          "scene": "sea",
+          "camera": "sea_vial_shot",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "glass_ting",
+              "gain": 0.6
+            },
+            {
+              "at": 2.6,
+              "name": "bottle_open",
+              "gain": 0.55
+            },
+            {
+              "at": 6.8,
+              "name": "heartbeat",
+              "gain": 0.6
+            },
+            {
+              "at": 9.8,
+              "name": "deep_drone",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "«Senno di Orlando». Eccoti. Ti ho cercato in mezzo a un mare di cose perse.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Pesa poco. Pesa... niente.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "«Esaurito».",
+              "pauseAfter": 0.64
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Esaurito. Come il vino buono. Come il coraggio. Come le parole quando si è innamorati.",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "present",
+              "duration": 3.6
+            },
+            {
+              "at": 4.2,
+              "character": "astolfo",
+              "action": "look",
+              "duration": 2.4
+            },
+            {
+              "at": 6.8,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2.2
+            },
+            {
+              "at": 9.4,
+              "character": "astolfo",
+              "action": "sigh",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a4_10_intuizione",
+          "scene": "sea",
+          "camera": "sea_realization",
+          "tail": 0.8,
+          "sfx": [
+            {
+              "at": 3,
+              "name": "magic_gliss",
+              "gain": 0.55
+            },
+            {
+              "at": 5.6,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 8.4,
+              "name": "whale_song",
+              "gain": 0.7
+            },
+            {
+              "at": 9.6,
+              "name": "sparkle",
+              "gain": 0.55
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Orlando non ha perso il senno. L'ha speso. Tutto. Fino all'ultima goccia.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "E io che volevo riportargli quello vecchio. Come si riporta il pane di ieri.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Allora gliene porto un po' del mio.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "DIMENTICATORE",
+              "text": "Non ne hai.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Me ne invento.",
+              "pauseAfter": 0.8
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.6,
+              "character": "astolfo",
+              "action": "kneel",
+              "duration": 2.8
+            },
+            {
+              "at": 3.6,
+              "character": "astolfo",
+              "action": "stand",
+              "duration": 0.6
+            },
+            {
+              "at": 5.2,
+              "character": "astolfo",
+              "action": "raise_arms",
+              "duration": 2.8
+            },
+            {
+              "at": 8.8,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atto5",
+      "number": "ATTO V",
+      "title": "IL CARNEVALE DEI PERDUTI",
+      "scene": "carnival",
+      "beats": [
+        {
+          "id": "a5_01_carnevale",
+          "camera": "carnival_wide",
+          "tail": 0.6,
+          "ambience": "carnivalNight",
+          "sfx": [
+            {
+              "at": 0.2,
+              "name": "carnival_horn",
+              "gain": 0.85
+            },
+            {
+              "at": 1,
+              "name": "confetti_pop",
+              "gain": 0.8
+            },
+            {
+              "at": 1.8,
+              "name": "crowd_cheer",
+              "gain": 0.8
+            },
+            {
+              "at": 4,
+              "name": "magic_gliss",
+              "gain": 0.55
+            },
+            {
+              "at": 5.4,
+              "name": "chime",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "CORO",
+              "text": "Carnevale! Carnevale dei perduti!",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "CORO",
+              "text": "Ombrelli senza pioggia! Calzini senza piede! Promesse di gennaio!",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Messer Giovanni, che succede?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "È il martedì grasso della Luna. Ogni cosa persa ha diritto a una notte di festa.",
+              "pauseAfter": 0.56
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "idle",
+              "mark": "carnival_astolfo",
+              "face": "giovanni"
+            },
+            {
+              "at": 0,
+              "character": "giovanni",
+              "action": "idle",
+              "mark": "carnival_giovanni",
+              "face": "astolfo"
+            },
+            {
+              "at": 0,
+              "character": "indice",
+              "action": "float",
+              "mark": "carnival_indice",
+              "face": "astolfo"
+            },
+            {
+              "at": 0.6,
+              "character": "indice",
+              "action": "spin",
+              "duration": 2.2
+            },
+            {
+              "at": 1,
+              "character": "astolfo",
+              "action": "shock",
+              "duration": 2
+            },
+            {
+              "at": 5,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.6
+            },
+            {
+              "at": 3.6,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3
+            }
+          ]
+        },
+        {
+          "id": "a5_02_indice_pretende",
+          "camera": "carnival_indice",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "sparkle",
+              "gain": 0.5
+            },
+            {
+              "at": 6.6,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 9.6,
+              "name": "crowd_cheer",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Signor Astolfo. Ha attraversato il Mare. Ha la bottiglia vuota. Cosa offre in cambio?",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Una canzone.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Non vale niente.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Appunto.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "indice",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 4.2,
+              "character": "indice",
+              "action": "point",
+              "duration": 2.6
+            },
+            {
+              "at": 7.6,
+              "character": "indice",
+              "action": "look",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a5_03_canzone_1",
+          "camera": "carnival_stage",
+          "tail": 0.5,
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "carnival_horn",
+              "gain": 0.55
+            },
+            {
+              "at": 2.6,
+              "name": "confetti_pop",
+              "gain": 0.6
+            },
+            {
+              "at": 5.4,
+              "name": "crowd_cheer",
+              "gain": 0.6
+            },
+            {
+              "at": 8.6,
+              "name": "confetti_pop",
+              "gain": 0.6
+            },
+            {
+              "at": 11.4,
+              "name": "crowd_cheer",
+              "gain": 0.6
+            },
+            {
+              "at": 14,
+              "name": "sparkle",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ho perso l'ombrello in mezzo al mare, ho perso il coraggio in fondo a un bicchiere,",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "ho perso il tuo nome, cara mia, ma la Luna me l'ha messo via!",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "CORO",
+              "text": "La Luna me l'ha messo via!",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ho perso il senno in una scommessa, la strada, la voce, la fretta, l'indirizzo,",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "ho perso le chiavi di casa mia, ma la Luna le ha messe via!",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "CORO",
+              "text": "La Luna le ha messe via!",
+              "pauseAfter": 0.48
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.2,
+              "character": "astolfo",
+              "action": "sing"
+            },
+            {
+              "at": 4.2,
+              "character": "astolfo",
+              "action": "dance",
+              "duration": 2.6
+            },
+            {
+              "at": 6.8,
+              "character": "astolfo",
+              "action": "sing"
+            },
+            {
+              "at": 5.8,
+              "character": "indice",
+              "action": "spin",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a5_04_canzone_2",
+          "camera": "carnival_stage_close",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "confetti_pop",
+              "gain": 0.6
+            },
+            {
+              "at": 3.6,
+              "name": "crowd_cheer",
+              "gain": 0.65
+            },
+            {
+              "at": 7.4,
+              "name": "carnival_horn",
+              "gain": 0.7
+            },
+            {
+              "at": 8.6,
+              "name": "applause",
+              "gain": 0.6
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "E se domani perdo anche il resto, se perdo il pane, la luna, il cielo,",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "vengo quassù col cappello in mano: «Signora Indice, mi tenga un momento...",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "...un po' di me, che non voglio buttare. Il resto, sa, l'ho già regalato!»",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "CORO",
+              "text": "Carnevale! Carnevale dei perduti!",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.2,
+              "character": "astolfo",
+              "action": "sing"
+            },
+            {
+              "at": 5,
+              "character": "astolfo",
+              "action": "spin",
+              "duration": 2
+            },
+            {
+              "at": 7,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 3
+            },
+            {
+              "at": 3.2,
+              "character": "astolfo",
+              "action": "dance",
+              "duration": 1.8
+            }
+          ]
+        },
+        {
+          "id": "a5_05_indice_ride",
+          "camera": "carnival_indice",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "laugh_small",
+              "gain": 0.6
+            },
+            {
+              "at": 2,
+              "name": "bell",
+              "gain": 0.45
+            },
+            {
+              "at": 7,
+              "name": "chime",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Ah! Ah! ...Mi scusi. È la prima volta che rido da... non ricordo.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Catalogo tutto perché non so perdere niente. Se perdessi qualcosa, che cosa sarei?",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Una come noi.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "indice",
+              "action": "laugh",
+              "duration": 2.8
+            },
+            {
+              "at": 8.6,
+              "character": "indice",
+              "action": "spin",
+              "duration": 2.2
+            },
+            {
+              "at": 7,
+              "character": "indice",
+              "action": "float",
+              "face": "astolfo"
+            }
+          ]
+        },
+        {
+          "id": "a5_06_dono",
+          "camera": "carnival_stage",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "sparkle",
+              "gain": 0.55
+            },
+            {
+              "at": 4.2,
+              "name": "glass_ting",
+              "gain": 0.55
+            },
+            {
+              "at": 7.6,
+              "name": "magic_gliss",
+              "gain": 0.5
+            },
+            {
+              "at": 13,
+              "name": "bell",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Tenga. È il mio. «Senno integro, mai aperto».",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Ma è suo!",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Non mi serve. Io ho le idee storte e mi trovo bene così.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Lo usi per chiudere il registro. E per dormire. E per sognare qualcosa che non è in catalogo.",
+              "pauseAfter": 0.56
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Grazie, Astolfo. La metterò... fuori ordine.",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "astolfo",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 3.8,
+              "character": "indice",
+              "action": "shock",
+              "duration": 2.2
+            },
+            {
+              "at": 6.6,
+              "character": "indice",
+              "action": "open_arms",
+              "duration": 3
+            },
+            {
+              "at": 12.8,
+              "character": "indice",
+              "action": "laugh",
+              "duration": 2.8
+            },
+            {
+              "at": 5,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 3
+            }
+          ]
+        },
+        {
+          "id": "a5_07_giovanni_rivelazione",
+          "camera": "carnival_giovanni",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 1,
+              "name": "chime",
+              "gain": 0.4
+            },
+            {
+              "at": 5.6,
+              "name": "lantern_light",
+              "gain": 0.45
+            },
+            {
+              "at": 7,
+              "name": "crowd_cheer",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "GIOVANNI",
+              "text": "Sai, Astolfo... in mille anni, tutti salgono quassù per riprendersi qualcosa.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "GIOVANNI",
+              "text": "Tu sei il primo che è salito per portare qualcosa.",
+              "pauseAfter": 0.56
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "È che non ho trovato quello che cercavo. Ho trovato quello che mancava.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "giovanni",
+              "action": "turn_camera",
+              "duration": 2.8
+            },
+            {
+              "at": 0.3,
+              "character": "giovanni",
+              "action": "present",
+              "duration": 3.2
+            },
+            {
+              "at": 5.8,
+              "character": "giovanni",
+              "action": "open_arms",
+              "duration": 2.8
+            },
+            {
+              "at": 9.2,
+              "character": "giovanni",
+              "action": "look",
+              "duration": 2.6
+            }
+          ]
+        },
+        {
+          "id": "a5_08_ricetta",
+          "camera": "carnival_stage_close",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "pour",
+              "gain": 0.55
+            },
+            {
+              "at": 3.2,
+              "name": "glass_ting",
+              "gain": 0.5
+            },
+            {
+              "at": 5.2,
+              "name": "sparkle",
+              "gain": 0.55
+            },
+            {
+              "at": 7.4,
+              "name": "confetti_pop",
+              "gain": 0.55
+            },
+            {
+              "at": 9.8,
+              "name": "magic_gliss",
+              "gain": 0.6
+            },
+            {
+              "at": 11.6,
+              "name": "bottle_open",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Allora. Una lacrima del Dimenticatore. Polvere di Luna. Una risata rubata al carnevale.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "INDICE",
+              "text": "E quella che cosa è?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Un po' di fiato pazzo. Me l'ha dato mia madre insieme alla testa.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Ecco fatto. «Senno nuovo. Da bere fresco».",
+              "pauseAfter": 0.72
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "pour",
+              "duration": 4.8
+            },
+            {
+              "at": 5.6,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.4
+            },
+            {
+              "at": 9.6,
+              "character": "astolfo",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 6,
+              "character": "indice",
+              "action": "look",
+              "duration": 2.6
+            }
+          ]
+        },
+        {
+          "id": "a5_09_saluto",
+          "camera": "carnival_depart",
+          "duration": 12.5,
+          "tail": 2.2,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "magic_gliss",
+              "gain": 0.55
+            },
+            {
+              "at": 2,
+              "name": "carnival_horn",
+              "gain": 0.65
+            },
+            {
+              "at": 2.8,
+              "name": "crowd_cheer",
+              "gain": 0.7
+            },
+            {
+              "at": 8,
+              "name": "comet_ignite",
+              "gain": 0.9
+            },
+            {
+              "at": 8.8,
+              "name": "wind_gust",
+              "gain": 0.7
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "INDICE",
+              "text": "Buon viaggio, paladino. E torni a trovarci: le cose perse si sentono sole.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Tornerò quando perderò qualcosa!",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "INDICE",
+              "text": "Allora presto!",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "CORO",
+              "text": "Carnevale! Carnevale dei perduti!",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.6,
+              "character": "indice",
+              "action": "open_arms",
+              "duration": 3.2
+            },
+            {
+              "at": 3.8,
+              "character": "astolfo",
+              "action": "raise_arms",
+              "duration": 2.8
+            },
+            {
+              "at": 7.6,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.4
+            },
+            {
+              "at": 1.8,
+              "character": "indice",
+              "action": "spin",
+              "duration": 2.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atto6",
+      "number": "ATTO VI",
+      "title": "IL RITORNO E IL VASO APERTO",
+      "scene": "dawn",
+      "beats": [
+        {
+          "id": "a6_01_alba",
+          "camera": "dawn_cam_wide",
+          "duration": 5.5,
+          "ambience": "dawnCalm",
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "wind_gust",
+              "gain": 0.45
+            },
+            {
+              "at": 1.8,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 3,
+              "name": "swallow_flock",
+              "gain": 0.4
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "orlando",
+              "action": "sit",
+              "mark": "dawn_orlando",
+              "face": "dawn_astolfo"
+            },
+            {
+              "at": 0.6,
+              "character": "orlando",
+              "action": "tremble",
+              "duration": 3.8
+            },
+            {
+              "at": 0,
+              "character": "ippogrifo",
+              "action": "idle",
+              "mark": "dawn_hippo",
+              "face": "orlando"
+            },
+            {
+              "at": 1.4,
+              "character": "ippogrifo",
+              "action": "look",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a6_02_ritorno",
+          "camera": "dawn_cam_walk",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.2,
+              "name": "whoosh",
+              "gain": 0.6
+            },
+            {
+              "at": 2.2,
+              "name": "wind_gust",
+              "gain": 0.55
+            },
+            {
+              "at": 9,
+              "name": "chime",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Terra. Buongiorno.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Orlando. Sono tornato. Non ci crederai: ho visto la Luna da vicino.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Sa di polvere e di zucchero filato. Più zucchero di quanto pensassi.",
+              "pauseAfter": 0.56
+            }
+          ],
+          "actions": [
+            {
+              "at": 0,
+              "character": "astolfo",
+              "action": "show",
+              "mark": "dawn_sky"
+            },
+            {
+              "at": 0.1,
+              "character": "astolfo",
+              "action": "fly",
+              "from": "dawn_sky",
+              "to": "dawn_start",
+              "duration": 2
+            },
+            {
+              "at": 2.3,
+              "character": "astolfo",
+              "action": "walk",
+              "from": "dawn_start",
+              "to": "dawn_astolfo",
+              "duration": 4.8
+            },
+            {
+              "at": 7.2,
+              "character": "astolfo",
+              "action": "idle",
+              "face": "orlando"
+            },
+            {
+              "at": 0.5,
+              "character": "orlando",
+              "action": "look",
+              "duration": 2.8
+            },
+            {
+              "at": 0.8,
+              "character": "ippogrifo",
+              "action": "laugh",
+              "duration": 2.4
+            }
+          ]
+        },
+        {
+          "id": "a6_03_seduto",
+          "camera": "dawn_cam_two",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.8,
+              "name": "paper_flutter",
+              "gain": 0.35
+            },
+            {
+              "at": 5.4,
+              "name": "wind_gust",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "C'è un signore che guida un carro di fuoco. E una signora con sei braccia che cataloga tutto.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "...Angelica?",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "No. Angelica non è lassù. Lassù finiscono le cose che perdiamo, non le persone che ci lasciano.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Però ci sono le promesse. E il tuo senno. Be', c'era.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "sit",
+              "mark": "dawn_astolfo_sit",
+              "face": "orlando"
+            },
+            {
+              "at": 6.8,
+              "character": "orlando",
+              "action": "look",
+              "duration": 2.8
+            },
+            {
+              "at": 11,
+              "character": "astolfo",
+              "action": "present",
+              "duration": 2.8
+            }
+          ]
+        },
+        {
+          "id": "a6_04_bottiglia",
+          "camera": "dawn_cam_bottle",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 1.2,
+              "name": "bottle_clink",
+              "gain": 0.5
+            },
+            {
+              "at": 2,
+              "name": "glass_ting",
+              "gain": 0.45
+            },
+            {
+              "at": 6.8,
+              "name": "chime",
+              "gain": 0.35
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Il tuo senno era finito. Speso. Tutto. Fino all'ultima goccia.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Così te ne ho portato un po' del mio. Be', non del mio: nuovo. Fatto in casa.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Che cos'è?",
+              "pauseAfter": 0.25
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Senno nuovo. Da bere fresco. Ti ho messo anche una lacrima di balena.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "astolfo",
+              "action": "present",
+              "duration": 3
+            },
+            {
+              "at": 6.6,
+              "character": "orlando",
+              "action": "look",
+              "duration": 2.6
+            },
+            {
+              "at": 9.8,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.2
+            }
+          ]
+        },
+        {
+          "id": "a6_05_risveglio",
+          "camera": "dawn_cam_orlando_cu",
+          "tail": 0.8,
+          "sfx": [
+            {
+              "at": 0.5,
+              "name": "bottle_open",
+              "gain": 0.55
+            },
+            {
+              "at": 2.2,
+              "name": "sniff",
+              "gain": 0.6
+            },
+            {
+              "at": 5,
+              "name": "heartbeat",
+              "gain": 0.55
+            },
+            {
+              "at": 7.6,
+              "name": "magic_gliss",
+              "gain": 0.5
+            },
+            {
+              "at": 10.2,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 12,
+              "name": "laugh_small",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Tieni. Piano. Non tutto in una volta.",
+              "pauseAfter": 1.92
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Astolfo... che cos'è questo odore?",
+              "pauseAfter": 0.56
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Pane caldo. E una risata.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Sei ancora matto?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Sempre.",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Meno male.",
+              "pauseAfter": 0.96
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.6,
+              "character": "astolfo",
+              "action": "pour",
+              "duration": 3
+            },
+            {
+              "at": 1.8,
+              "character": "orlando",
+              "action": "sniff",
+              "duration": 2.4
+            },
+            {
+              "at": 7.2,
+              "character": "orlando",
+              "action": "shock",
+              "duration": 2.2
+            },
+            {
+              "at": 8.2,
+              "character": "orlando",
+              "action": "look",
+              "duration": 2.8
+            },
+            {
+              "at": 10.8,
+              "character": "orlando",
+              "action": "laugh",
+              "duration": 2.6
+            }
+          ]
+        },
+        {
+          "id": "a6_06_lettere",
+          "camera": "dawn_cam_wide",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.6,
+              "name": "paper_flutter",
+              "gain": 0.6
+            },
+            {
+              "at": 1.6,
+              "name": "swallow_flock",
+              "gain": 0.6
+            },
+            {
+              "at": 3.8,
+              "name": "magic_gliss",
+              "gain": 0.5
+            },
+            {
+              "at": 5.4,
+              "name": "chime",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ORLANDO",
+              "text": "Ho fatto un sogno. C'era una luna di carta e tu remavi con una scopa.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Non era un sogno. Era martedì.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ORLANDO",
+              "text": "Mi sono mancato molto?",
+              "pauseAfter": 0.32
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Un po'. Io no: io mi sono divertito.",
+              "pauseAfter": 0.8
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.8,
+              "character": "orlando",
+              "action": "laugh",
+              "duration": 3
+            },
+            {
+              "at": 4.2,
+              "character": "orlando",
+              "action": "open_arms",
+              "duration": 3.2
+            },
+            {
+              "at": 2.2,
+              "character": "astolfo",
+              "action": "laugh",
+              "duration": 2.8
+            },
+            {
+              "at": 5.6,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 3
+            }
+          ]
+        },
+        {
+          "id": "a6_07_monologo_finale_1",
+          "camera": "dawn_cam_astolfo_cu",
+          "tail": 0.6,
+          "sfx": [
+            {
+              "at": 0.5,
+              "name": "wind_gust",
+              "gain": 0.4
+            },
+            {
+              "at": 3.4,
+              "name": "chime",
+              "gain": 0.4
+            },
+            {
+              "at": 8,
+              "name": "heartbeat",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Orlando non aveva perso il senno. L'aveva speso. Come si spende il pane, come si spende il tempo quando si è felici.",
+              "pauseAfter": 0.48
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Il senno non è una bottiglia. È il mare in cui ci si butta.",
+              "pauseAfter": 0.64
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.3,
+              "character": "astolfo",
+              "action": "stand",
+              "duration": 0.4
+            },
+            {
+              "at": 2,
+              "character": "astolfo",
+              "action": "turn_camera",
+              "duration": 3
+            },
+            {
+              "at": 6.6,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 3.2
+            },
+            {
+              "at": 0.8,
+              "character": "orlando",
+              "action": "look",
+              "duration": 2.8
+            }
+          ]
+        },
+        {
+          "id": "a6_08_monologo_finale_2",
+          "camera": "dawn_cam_sky",
+          "tail": 0.7,
+          "sfx": [
+            {
+              "at": 1,
+              "name": "swallow_flock",
+              "gain": 0.5
+            },
+            {
+              "at": 3.4,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 8.2,
+              "name": "magic_gliss",
+              "gain": 0.45
+            },
+            {
+              "at": 11.6,
+              "name": "wind_gust",
+              "gain": 0.5
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Se stanotte vi sentite un po' matti, non andate sulla Luna a cercare la vostra bottiglia. Non è là.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "È qui, tra le mani, nei saluti, nelle cose che avete dato via.",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "Il senno non si ritrova, amici miei. Si dona. E più lo donate, più ne avete.",
+              "pauseAfter": 0.8
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "idle",
+              "mark": "dawn_astolfo",
+              "face": "orlando"
+            },
+            {
+              "at": 0.8,
+              "character": "astolfo",
+              "action": "turn_camera",
+              "duration": 3
+            },
+            {
+              "at": 4,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.8
+            },
+            {
+              "at": 9,
+              "character": "astolfo",
+              "action": "open_arms",
+              "duration": 3.2
+            }
+          ]
+        },
+        {
+          "id": "a6_09_vaso",
+          "camera": "dawn_cam_two",
+          "tail": 0.8,
+          "sfx": [
+            {
+              "at": 1.8,
+              "name": "glass_ting",
+              "gain": 0.55
+            },
+            {
+              "at": 2.8,
+              "name": "sparkle",
+              "gain": 0.5
+            },
+            {
+              "at": 4.6,
+              "name": "magic_gliss",
+              "gain": 0.5
+            },
+            {
+              "at": 6.2,
+              "name": "chime",
+              "gain": 0.45
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "La bottiglia vuota la pianto qui. Così, se qualcuno passa e si sente perso...",
+              "pauseAfter": 0.4
+            },
+            {
+              "speaker": "ASTOLFO",
+              "text": "...sa dove bussare.",
+              "pauseAfter": 0.96
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.2,
+              "character": "astolfo",
+              "action": "stand",
+              "duration": 0.5
+            },
+            {
+              "at": 0.3,
+              "character": "astolfo",
+              "action": "walk",
+              "from": "dawn_astolfo_sit",
+              "to": "dawn_vial_spot",
+              "duration": 1.6
+            },
+            {
+              "at": 2.4,
+              "character": "astolfo",
+              "action": "kneel",
+              "face": "orlando",
+              "duration": 4.4
+            },
+            {
+              "at": 1,
+              "character": "orlando",
+              "action": "look",
+              "duration": 2.8
+            }
+          ]
+        },
+        {
+          "id": "a6_10_addio",
+          "camera": "dawn_cam_final",
+          "duration": 11.5,
+          "tail": 2,
+          "sfx": [
+            {
+              "at": 0.4,
+              "name": "wind_gust",
+              "gain": 0.5
+            },
+            {
+              "at": 1.2,
+              "name": "swallow_flock",
+              "gain": 0.55
+            },
+            {
+              "at": 3,
+              "name": "chime",
+              "gain": 0.45
+            },
+            {
+              "at": 6.6,
+              "name": "heartbeat",
+              "gain": 0.35
+            },
+            {
+              "at": 8.4,
+              "name": "magic_gliss",
+              "gain": 0.4
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "ASTOLFO",
+              "text": "Buongiorno, Terra. Buongiorno, Luna. A domani.",
+              "pauseAfter": 1.28
+            }
+          ],
+          "actions": [
+            {
+              "at": 0.4,
+              "character": "astolfo",
+              "action": "stand",
+              "duration": 0.5
+            },
+            {
+              "at": 0.9,
+              "character": "astolfo",
+              "action": "turn_camera",
+              "duration": 3
+            },
+            {
+              "at": 6,
+              "character": "orlando",
+              "action": "stand",
+              "face": "astolfo",
+              "duration": 0.6
+            },
+            {
+              "at": 6.8,
+              "character": "orlando",
+              "action": "open_arms",
+              "duration": 3.2
+            },
+            {
+              "at": 4,
+              "character": "astolfo",
+              "action": "point_up",
+              "duration": 2.6
+            },
+            {
+              "at": 8,
+              "character": "ippogrifo",
+              "action": "look",
+              "duration": 2.4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

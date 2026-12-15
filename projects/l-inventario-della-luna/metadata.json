@@ -1,0 +1,16 @@
+{
+  "id": "l-inventario-della-luna",
+  "title": "L'INVENTARIO DELLA LUNA",
+  "type": "film",
+  "version": "1.3.0",
+  "status": "final-cut",
+  "releaseDate": "2026-12-15",
+  "language": "it",
+  "subtitles": ["it"],
+  "aiDisclosure": {
+    "generatedVisuals": false,
+    "generatedVoice": false,
+    "generatedMusic": false,
+    "notes": "Grafica 3D e diorami creati proceduralmente con Blender 5.3, effetti speciali in Three.js, musica, suoni e voci sintetizzati in Web Audio / Web Speech. Nessun asset esterno protetto."
+  }
+}
