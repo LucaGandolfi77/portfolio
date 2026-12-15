@@ -1,10 +1,11 @@
+import { DonninoJourneyWorld } from './DonninoJourneyWorld';
 import * as THREE from 'three';
-import { CollisionWorld, type Collider } from '../data/colliders';
+import { CollisionWorld, overlapsCircle, type Collider } from '../data/colliders';
 import { historicalEras } from '../data/historicalEras';
 import type { AlternateEpoch } from '../game/epochs';
 import { GeoBatch, TriBatch, staticMaterial } from './batch';
 import { createSky } from './sky';
-import { placeHistoricalModel, type HistoricalModelId } from './HistoricalAssets';
+import { createHistoricalWalker, placeHistoricalModel, type HistoricalModelId, type HistoricalWalker } from './HistoricalAssets';
 
 export const HISTORY_ORIGIN = {x:-300,z:0};
 export const HISTORY_SPAWN = {x:-300,z:16};
@@ -16,9 +17,11 @@ const seed = (n:number) => {const v=Math.sin(n*127.1+311.7)*43758.5453;return v-
 export class HistoricalWorld {
   readonly scene=new THREE.Scene();
   readonly collision:CollisionWorld;
+  readonly donninoJourney: DonninoJourneyWorld | null;
   private sky=createSky(this.scene);
   private meshes:THREE.Object3D[]=[];
-  private walkers:THREE.Group[]=[];
+  private walkers:THREE.Object3D[]=[];
+  private walkerRigs:(HistoricalWalker|null)[]=[];
   private rings:THREE.Group[]=[];
   private flightRoofs:{x:number;z:number;hw:number;hd:number;top:number}[]=[];
   canFlyAt=(x:number,y:number,z:number)=>{
@@ -77,6 +80,17 @@ export class HistoricalWorld {
     } else {
       box(radius*2.7,.045,7,0,-.09,0,modern?0x777871:0xa18b69);
       box(7,.045,radius*2.2,0,-.088,0,modern?0x82817a:0xaa9673);
+      if(ancient || epoch==='ottocento') {
+        // Shallow paving courses distinguish the Via Emilia and medieval lanes.
+        const step=epoch==='roman'?1.1:.78, rows=epoch==='roman'?5:7;
+        for(let x=-radius*1.25, n=0;x<radius*1.25;x+=step,n++)for(let row=0;row<rows;row++){
+          const z=(row-(rows-1)/2)*.88;
+          if(ancient && Math.abs(x-riverX)<5.5)continue;
+          const tones=epoch==='roman'?[0xa79a83,0x948a77,0xb0a18a]:
+            epoch==='ottocento'?[0x9b8e79,0xa49982,0x918674]:[0xa39277,0xb0a087,0x99886c];
+          box(step*.94,.025,.81,x+(row%2)*step*.23,-.047,z,tones[(n+row*2)%3]);
+        }
+      }
       if(ancient){
         box(7,.04,radius*2.5,riverX,-.105,0,0x648b89);
         if(epoch==='roman'||epoch==='donnino'||epoch==='medieval'){
@@ -86,7 +100,9 @@ export class HistoricalWorld {
         } else obstacles.push({kind:'box',x:ox+riverX,z:0,hw:3.5,hd:radius*1.25});
         if(epoch==='roman'||epoch==='donnino'||epoch==='medieval'){
           const wood=epoch==='donnino'||epoch==='medieval';
-          box(10,.25,6,riverX,.02,0,wood?0x947047:0xb6a287);
+          if(!placeHistoricalModel(this.scene,wood?'timber_bridge':'roman_bridge',
+            ox+riverX,0,10,6,wood?1.2:1.55,wood?-.12:-.75))
+            box(10,.25,6,riverX,.02,0,wood?0x947047:0xb6a287);
           for(const z of [-2.8,2.8]) for(let x=-4;x<=4;x+=2){
             box(.22,wood?1.15:.5,.22,riverX+x,.5,z,wood?0x785633:0xb7a58b);
           }
@@ -106,10 +122,15 @@ export class HistoricalWorld {
       medieval:'medieval_cottage',ottocento:'ottocento_shop',fifties:'fifties_shop',
       seventies:'seventies_shop',nineties:'nineties_shop',future:'future_hall'
     };
+    const alternateHouse:Record<AlternateEpoch,HistoricalModelId>={
+      bronze:'bronze_store',iron:'iron_workshop',roman:'roman_taberna',donnino:'donnino_hospice',
+      medieval:'medieval_hall',ottocento:'ottocento_palazzo',fifties:'fifties_bar',
+      seventies:'seventies_cinema',nineties:'nineties_video',future:'future_garden'
+    };
     const house=(x:number,z:number,w:number,d:number,h:number,i:number,stilt=false)=>{
       this.flightRoofs.push({x:ox+x,z:oz+z,hw:(w+.5)/2,hd:(d+.5)/2,
         top:h+(stilt?2.45:modern?.25:1.15)});
-      if(placeHistoricalModel(this.scene,houseModel[epoch],ox+x,oz+z,w+.5,d+.5,
+      if(placeHistoricalModel(this.scene,i%3===0 ? alternateHouse[epoch] : houseModel[epoch],ox+x,oz+z,w+.5,d+.5,
         h+(stilt?2.45:modern?.25:1.15))) {
         obstacles.push({kind:'box',x:ox+x,z:oz+z,hw:w/2,hd:d/2});
         return;
@@ -184,7 +205,10 @@ export class HistoricalWorld {
       // The landmark has its own footprint, leaving the central path open.
       const landmark:Partial<Record<AlternateEpoch,[HistoricalModelId,number,number,number]>>={
         roman:['roman_portico',16,9,5.6],donnino:['donnino_church',13,8,7.4],
-        medieval:['medieval_church',15,8,11.5]
+        medieval:['medieval_church',15,8,11.5],
+        ottocento:['ottocento_theatre',16,10,8.5],fifties:['fifties_station',13,7,6.3],
+        seventies:['seventies_cinema',15,8,8],nineties:['nineties_video',14,8,8],
+        future:['future_garden',15,9,10]
       };
       const model=landmark[epoch];
       if(model && placeHistoricalModel(this.scene,model[0],ox,landmarkZ,model[1],model[2],model[3])){
@@ -207,10 +231,10 @@ export class HistoricalWorld {
         const h=epoch==='future'?13:7;
         house(0,landmarkZ,12,7,h,2);
       }
-      if(['roman','donnino','medieval'].includes(epoch)) {
-        obstacles.push({kind:'box',x:ox,z:oz+landmarkZ,hw:8,hd:5.5});
-        this.flightRoofs.push({x:ox,z:oz+landmarkZ,hw:8,hd:5.5,
-          top:epoch==='medieval'?11.5:epoch==='donnino'?7.4:5.6});
+      if(model) {
+        const [,w,d,h]=model;
+        obstacles.push({kind:'box',x:ox,z:oz+landmarkZ,hw:w/2,hd:d/2});
+        this.flightRoofs.push({x:ox,z:oz+landmarkZ,hw:w/2,hd:d/2,top:h});
       }
       const candidates:{x:number;z:number;score:number}[]=[];
       const spacing=epoch==='iron'?12:13;
@@ -316,11 +340,43 @@ export class HistoricalWorld {
         box(.65,.12,.08,x,.51,9.4,colors[1]);
       }
     }
+    // Period objects occupy clear ground and participate in collision and flight checks.
+    const streetProps:Partial<Record<AlternateEpoch,[HistoricalModelId,number,number,number][]>>={
+      iron:[['iron_kiln',2.5,2.5,1.9],['iron_market',2.4,1.7,2.2]],
+      roman:[['roman_milestone',1,1,1.8],['roman_fountain',1.9,1.9,1.55]],
+      donnino:[['donnino_marker',1,1,2.2]],
+      medieval:[['medieval_stall',2.6,1.8,2.25]],
+      ottocento:[['ottocento_carriage',3.3,1.8,2.2],['gas_lamp',.8,.8,4.1],['ottocento_kiosk',1.9,1.5,2.2]],
+      fifties:[['fifties_bicycle',1.7,.45,1.25],['fifties_phone',1.1,1.1,2.35]],
+      seventies:[['seventies_scooter',1.7,.7,1.3],['seventies_vending',1,.7,1.95]],
+      nineties:[['nineties_rack',1.7,.7,2.2],['nineties_atm',1,.7,1.95]],
+      future:[['future_solar_tree',3.1,3.1,3.3],['future_bench',2.2,.9,1.3]]
+    };
+    if(epoch==='bronze') {
+      // The loom sits on the existing raised craft platform.
+      placeHistoricalModel(this.scene,'bronze_loom',ox-3.5,-10,1.8,.35,2.05,.12);
+      placeHistoricalModel(this.scene,'bronze_fishing_dryer',ox+3.5,-10,1.8,.5,1.95,.12);
+    }
+    for(const [id,w,d,h] of streetProps[epoch] ?? []) {
+      const r=Math.hypot(w,d)/2+.15;
+      const candidates=[[8,-5],[-8,-5],[13,-5],[-13,-5],[8,5],[-8,5],[17,-5],[-17,-5],[20,5],[-20,5]];
+      for(const [x,z] of candidates) {
+        const px=ox+x,pz=oz+z;
+        if(Math.abs(x-riverX)<3.5+r && ancient ||
+          [...NOTE_POINTS,HISTORY_SPAWN,HISTORY_GATE].some(q=>Math.hypot(px-q.x,pz-q.z)<r+2) ||
+          obstacles.some(c=>overlapsCircle(px,pz,r,c)))continue;
+        if(!placeHistoricalModel(this.scene,id,px,pz,w,d,h))break;
+        obstacles.push({kind:'box',x:px,z:pz,hw:w/2,hd:d/2});
+        this.flightRoofs.push({x:px,z:pz,hw:w/2,hd:d/2,top:h});
+        break;
+      }
+    }
     const detailMesh=detail.build(staticMaterial());
     if(detailMesh){this.scene.add(detailMesh);this.meshes.push(detailMesh);}
     const mesh=batch.build(staticMaterial());
     if(mesh){mesh.receiveShadow=true;this.scene.add(mesh);this.meshes.push(mesh);}
     this.collision=new CollisionWorld(obstacles,{minX:ox-radius,maxX:ox+radius,minZ:-radius,maxZ:radius});
+    this.donninoJourney=epoch==='donnino'?new DonninoJourneyWorld(this.scene,this.collision):null;
     const fog=epoch==='bronze'?0xd4d8b5:epoch==='future'?0xb3d5d3:0xe2cda7;
     this.scene.background=new THREE.Color(fog);
     this.scene.fog=new THREE.Fog(fog,Math.max(28,radius*.65),Math.max(125,radius*2.4));
@@ -338,6 +394,12 @@ export class HistoricalWorld {
       new THREE.MeshBasicMaterial({color:0x77dfff}));
     portal.position.set(HISTORY_GATE.x,1.4,HISTORY_GATE.z);this.scene.add(portal);
     for(let i=0;i<6;i++){
+      const rig=createHistoricalWalker(epoch,i%2===1);
+      this.walkerRigs.push(rig);
+      if(rig) {
+        rig.group.scale.setScalar(.91+(i%4)*.045);
+        this.scene.add(rig.group);this.walkers.push(rig.group);continue;
+      }
       const g=new THREE.Group(), robe=new THREE.Mesh(new THREE.CylinderGeometry(.20,modern?.23:.28,modern?.55:.8,8),
         new THREE.MeshStandardMaterial({color:palette[i%palette.length]}));
       robe.position.y=modern?1.06:.95;g.add(robe);
@@ -365,18 +427,21 @@ export class HistoricalWorld {
     this.sky.mesh.scale.setScalar((camera.far-10)/900);this.sky.mesh.position.copy(camera.position);this.sky.update(time);
     for(const [i,g] of this.walkers.entries()){
       const a=reduced?i:time*.10+i*1.1;
+      this.walkerRigs[i]?.pose(time*(this.epoch==='bronze'?1.8:2.7)+i*1.7,reduced);
       if(this.epoch==='bronze'){
         // Keep villagers on the boardwalk instead of crossing the marsh.
-        g.position.set(HISTORY_ORIGIN.x+(i%2?.32:-.32),.03, -29+((a*2+i*7)%46));
-        g.rotation.y=0;
+        const walk=(a*2+i*7)%92;
+        g.position.set(HISTORY_ORIGIN.x+(i%2?.32:-.32),.03,-29+(walk<46?walk:92-walk));
+        g.rotation.y=walk<46?0:Math.PI;
         continue;
       }
-      g.position.set(HISTORY_ORIGIN.x+Math.sin(a)*7,0,3+Math.cos(a)*2);
-      g.rotation.y=Math.atan2(Math.cos(a)*7,-Math.sin(a)*2);
+      g.position.set(HISTORY_ORIGIN.x+Math.sin(a)*5.6,0,3+Math.cos(a)*1.1);
+      g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
     }
     for(const g of this.rings)g.children[1].position.y=1.65+(reduced?0:Math.sin(time*2+g.userData.index)*.12);
   }
   dispose(){
+    this.donninoJourney?.dispose();
     this.scene.traverse(o=>{
       if(o instanceof THREE.Mesh && !o.userData.sharedHistoricalAsset){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.dispose();}
     });

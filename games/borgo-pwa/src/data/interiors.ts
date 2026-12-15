@@ -16,6 +16,7 @@ export type InteriorId = CatalogInteriorId
   | 'taverna'
   | 'bar'
   | 'duomo'
+  | 'cripta'
   | 'granmadre'
   | 'sanpietro'
   | 'caffenuovo'
@@ -41,7 +42,9 @@ export type ActivityKind =
   | 'catalog'
   | 'directory'
   | 'salon-service'
-  | 'clothing-service';
+  | 'clothing-service'
+  | 'cathedral-link'
+  | 'donnino';
 
 export interface InteriorActivitySpec {
   id: string;
@@ -199,9 +202,18 @@ export const INTERIORS: InteriorSpec[] = [
     name: { it: 'Duomo di San Donnino', en: 'Cathedral of San Donnino' },
     discoveryId: 'duomo-interno',
     exterior: { x: -295.5, z: 2.0 },
-    room: { x: 4900, z: 0, w: 26, d: 34, h: 10.5 },
-    spawn: { x: 4900, z: 12.6, rot: 0, yaw: 0 },
-    exit: { x: 4900, z: 15.6, radius: 2.1 }
+    room: { x: 4900, z: 0, w: 23, d: 56, h: 25 },
+    spawn: { x: 4900, z: 24, rot: 0, yaw: 0 },
+    exit: { x: 4900, z: 26, radius: 1.7 }
+  },
+  {
+    id: 'cripta',
+    name: { it: 'Cripta di San Donnino', en: 'Crypt of San Donnino' },
+    discoveryId: 'cripta-interno',
+    exterior: { x: -295.5, z: 2 }, indoorOnly: true,
+    room: { x: 12000, z: 0, w: 11.5, d: 24, h: 3.8 },
+    spawn: { x: 12000, z: 8.5, rot: 0, yaw: 0 },
+    exit: { x: 12000, z: 10.5, radius: 1.2 }
   },
   {
     id: 'granmadre',
@@ -437,6 +449,24 @@ export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
       en: 'Custard and hazelnut gelato! Sprint boost for 60 seconds.'
     }
   },
+  { id: 'donnino-inizio', interiorId: 'duomo', kind: 'donnino', x: 4893.2, z: 20, radius: 1.7,
+    prompt: { it: 'Segui la storia di San Donnino', en: 'Follow the story of Saint Donnino' },
+    feedback: { it: 'Inizia il percorso della memoria.', en: 'Begin the memory trail.' } },
+  { id: 'donnino-rilievo', interiorId: 'duomo', kind: 'donnino', x: 4908.8, z: 8, radius: 1.7,
+    prompt: { it: 'Leggi i rilievi della facciata', en: 'Read the façade reliefs' },
+    feedback: { it: 'Osserva il racconto scolpito.', en: 'Explore the carved story.' } },
+  { id: 'donnino-urna', interiorId: 'cripta', kind: 'donnino', x: 12000, z: -6.7, radius: 1.5,
+    prompt: { it: 'Osserva l’altare della cripta', en: 'Observe the crypt altar' },
+    feedback: { it: 'Scopri la memoria delle reliquie.', en: 'Discover the memory of the relics.' } },
+  { id: 'donnino-fine', interiorId: 'duomo', kind: 'donnino', x: 4900, z: -14, radius: 1.7,
+    prompt: { it: 'Concludi il percorso di San Donnino', en: 'Complete the Saint Donnino trail' },
+    feedback: { it: 'Scegli una memoria del viaggio.', en: 'Choose a memory of the journey.' } },
+  { id: 'duomo-cripta', interiorId: 'duomo', kind: 'cathedral-link', x: 4908.1, z: -13.5, radius: 1.7,
+    prompt: { it: 'Scendi nella cripta', en: 'Enter the crypt' },
+    feedback: { it: 'Cripta', en: 'Crypt' } },
+  { id: 'duomo-cripta-sinistra', interiorId: 'duomo', kind: 'cathedral-link', x: 4891.9, z: -13.5, radius: 1.7,
+    prompt: { it: 'Scendi nella cripta', en: 'Enter the crypt' },
+    feedback: { it: 'Cripta', en: 'Crypt' } },
   {
     id: 'duomo-candle',
     interiorId: 'duomo',

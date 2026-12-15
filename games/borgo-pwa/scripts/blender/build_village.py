@@ -378,6 +378,8 @@ import street
 street.build(Clay)
 import cafe
 cafe.build(Clay,geranium)
+import architecture
+architecture.build(Clay,geranium)
 
 # Keep the game file independent of the studio lighting and background.
 out=ROOT/'public/models/village.glb'

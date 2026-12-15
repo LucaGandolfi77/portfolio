@@ -44,10 +44,10 @@ const anchors:MapPoint[]=[
 ];
 
 export function makeStreetRoute(graph:MobilityGraph, waypoints:MapPoint[], mode:MobilityMode,
-  closures:Closure[]=[]):StreetRoute | null {
+  closures:Closure[]=[], maxSnap=35):StreetRoute | null {
   const raw:RoutePoint[]=[];
   for(let i=1;i<waypoints.length;i++) {
-    const part=graph.route(waypoints[i-1],waypoints[i],mode,closures);
+    const part=graph.route(waypoints[i-1],waypoints[i],mode,closures,maxSnap);
     if(!part.length)return null;
     for(const p of part) {
       const prev=raw[raw.length-1];

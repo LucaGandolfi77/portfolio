@@ -160,8 +160,8 @@ export const confidences: Record<NpcId, [string, string]> = {
     'The first coffee is for arrivals, the last for those who stay.'
   ]
 };
-export function weatherLabel(l: Life, elapsed: number, i: number) {
-  const c = calendar(elapsed, l.offset,l.weather);
+export function weatherLabel(l: Life, elapsed: number, i: number, weather=l.weather) {
+  const c = calendar(elapsed, l.offset,weather);
   return (
     c.time +
     ' · ' +

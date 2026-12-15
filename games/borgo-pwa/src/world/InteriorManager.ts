@@ -1,3 +1,5 @@
+import { detachCathedralRoom, installCathedral, releaseCathedral, updateCathedral } from './CathedralAssets';
+import type { RenderQuality } from '../rendering/RenderProfiles';
 import { catalogById, catalogProps, type PropId, type CatalogInteriorId } from '../data/interiorCatalog';
 import { interiorProp } from './interiorProps';
 import { buildApartment } from './home';
@@ -32,7 +34,7 @@ export interface InteriorWorld {
   syncHome(state: GameState, vehicles: VehicleActor[]): void;
   petCat(time: number): void;
   activateCatalog(id: InteriorId): void;
-  update(time: number): void;
+  update(time: number, quality?: RenderQuality, position?: { x: number; z: number }): void;
   applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
 }
 
@@ -51,7 +53,7 @@ const FLOOR: Record<InteriorId, number> = {
   comunale: 0xd6cbb4,
   taverna: 0x6b4a32,
   bar: 0xd8cbb2,
-  duomo: 0xa29078,
+  duomo: 0xa29078, cripta: 0x9c8970,
   granmadre: 0xc9bea6,
   sanpietro: 0xbcae95,
   caffenuovo: 0xd8ccb4,
@@ -74,7 +76,7 @@ const WALL: Record<InteriorId, number> = {
   comunale: 0xe9ddc4,
   taverna: 0xd8c4a3,
   bar: 0xe8d8bd,
-  duomo: 0xd5be9b,
+  duomo: 0xd5be9b, cripta: 0xb69b77,
   granmadre: 0xefe5d2,
   sanpietro: 0xebdec4,
   caffenuovo: 0xe7d8bc,
@@ -97,7 +99,7 @@ const CEILING: Record<InteriorId, number> = {
   comunale: 0xf4e9d6,
   taverna: 0xd9c5a6,
   bar: 0xf2e6d2,
-  duomo: 0x7e5f42,
+  duomo: 0xb9a587, cripta: 0xa99070,
   granmadre: 0xf5eddc,
   sanpietro: 0xf2e7d2,
   caffenuovo: 0xf4e8d2,
@@ -107,9 +109,33 @@ const CEILING: Record<InteriorId, number> = {
 
 export function createInteriors(scene: THREE.Scene): InteriorWorld {
   const rooms = {} as Record<InteriorId, InteriorRuntime>;
-  for (const spec of INTERIORS) {
-    rooms[spec.id] = buildRoom(scene, spec);
+  const built = new Map<InteriorId, InteriorRuntime>();
+  type HeroPlacement = { name: string; x: number; y: number; z: number; rotation: number; scale: number };
+  const heroPlacements = new Map<InteriorId, HeroPlacement[]>();
+  let heroFactory: ((name: string) => THREE.Object3D | null) | null = null;
+  function mountHero(room: InteriorRuntime, placement: HeroPlacement) {
+    const obj = heroFactory?.(placement.name);
+    if (!obj) return;
+    obj.position.set(placement.x, placement.y, placement.z);
+    obj.rotation.y = placement.rotation;
+    obj.scale.setScalar(placement.scale);
+    room.group.add(obj);
   }
+  // Build each interior on first entry. The city owns only lightweight
+  // descriptors until a room is actually requested.
+  for (const spec of INTERIORS) {
+    Object.defineProperty(rooms, spec.id, { enumerable: true, get() {
+      let room = built.get(spec.id);
+      if (!room) {
+        room = buildRoom(scene, spec);
+        built.set(spec.id, room);
+        for (const placement of heroPlacements.get(spec.id) ?? []) mountHero(room, placement);
+      }
+      return room;
+    }});
+  }
+  const cathedralRooms = () => [...built.entries()]
+    .filter(([id]) => id === 'duomo' || id === 'cripta').map(([, room]) => room);
   let activeId: InteriorId | null = null;
   let lastTime = 0;
   let pulse: { id: InteriorId; start: number } | null = null;
@@ -162,16 +188,20 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
       rug.material.color.setHex(blue ? 0x4d7182 : 0xac5941);
     },
     show(id: InteriorId): void {
+      const previous = activeId;
       activeId = id;
-      for (const [roomId, room] of Object.entries(rooms)) {
-        room.group.visible = roomId === id;
-      }
+      if ((previous === 'duomo' || previous === 'cripta') && previous !== id) detachCathedralRoom(rooms[previous]);
+      if (id === 'duomo' || id === 'cripta') void installCathedral(rooms[id], id);
+      else if (previous === 'duomo' || previous === 'cripta') releaseCathedral(cathedralRooms());
+      for (const [roomId, room] of built) room.group.visible = roomId === id;
+      rooms[id].group.visible = true;
     },
     hideAll(): void {
+      if (activeId === 'duomo' || activeId === 'cripta') releaseCathedral(cathedralRooms());
       activeId = null;
-      for (const room of Object.values(rooms)) room.group.visible = false;
+      for (const room of built.values()) room.group.visible = false;
     },
-    update(time: number): void {
+    update(time: number, quality: RenderQuality = 'normal', position?: { x: number; z: number }): void {
       lastTime = time;
       if (!activeId) return;
       if (pulse?.id === activeId) {
@@ -183,6 +213,10 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
         if (elapsed >= 4) pulse = null;
       }
       if (activeId === 'casa') apartment.tick(time);
+      if ((activeId === 'duomo' || activeId === 'cripta') && position) {
+        const room = rooms[activeId];
+        updateCathedral(room, activeId, quality, Math.hypot(position.x-room.spec.room.x, position.z-room.spec.room.z));
+      }
       const room = rooms[activeId];
       for (const marker of room.markers) {
         const pulse = 1 + Math.sin(time * 3.1) * 0.08;
@@ -192,21 +226,14 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
       }
     },
     applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void {
-      const mount = (
-        id: InteriorId,
-        propName: string,
-        x: number,
-        y: number,
-        z: number,
-        ry = 0,
-        scale = 1
-      ): void => {
-        const obj = cloneHero(propName);
-        if (!obj) return;
-        obj.position.set(x, y, z);
-        obj.rotation.y = ry;
-        if (scale !== 1) obj.scale.setScalar(scale);
-        rooms[id].group.add(obj);
+      heroFactory = cloneHero;
+      heroPlacements.clear();
+      const mount = (id: InteriorId, name: string, x: number, y: number, z: number, rotation = 0, scale = 1) => {
+        const placement = { name, x, y, z, rotation, scale };
+        const list = heroPlacements.get(id) ?? [];
+        list.push(placement); heroPlacements.set(id, list);
+        const room = built.get(id);
+        if (room) mountHero(room, placement);
       };
 
       /* Bars & cafés: vintage Italian brass espresso machines & glass pastry vitrines */
@@ -232,10 +259,6 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
       mount('stazione', 'EspressoMachine', 4200 + 11.0, 1.26, -2.0, -Math.PI / 2, 1.0);
 
       /* Churches & historic halls: carved high altars & crystal chandeliers */
-      mount('duomo', 'ChurchAltar', 4900, 0.62, -13.2, 0, 1.22);
-      mount('duomo', 'Chandelier', 4900, 8.2, -3.5, 0, 1.15);
-      mount('duomo', 'Chandelier', 4900, 8.2, 4.5, 0, 1.15);
-
       mount('granmadre', 'ChurchAltar', 5000, 0.48, -10.6, 0, 1.12);
       mount('granmadre', 'Chandelier', 5000, 7.6, 0, 0, 1.25);
 
@@ -294,7 +317,7 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   };
 
   /* Shell */
-  batch.box(w, 0.12, d, cx, 0.06, cz, floorColor);
+  batch.box(w, 0.12, d, cx, spec.id === 'duomo' || spec.id === 'cripta' ? -0.06 : 0.06, cz, floorColor);
   batch.box(w, 0.14, d, cx, h, cz, ceilingColor);
   wall(w, h, 0.3, cx, cz - d / 2, wallColor);
   wall(0.3, h, d, cx - w / 2, cz, wallColor);
@@ -387,7 +410,29 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   else if (spec.id === 'comunale') buildPalazzo(batch, box, cx, cz, w, d);
   else if (spec.id === 'taverna') buildTaverna(batch, box, cx, cz, w, d);
   else if (spec.id === 'bar') buildBar(batch, box, colliders, cx, cz, w, d);
-  else if (spec.id === 'duomo') buildDuomo(batch, box, cx, cz, w, d, h);
+  else if (spec.id === 'duomo' || spec.id === 'cripta') {
+    // The fallback remains visible until the dedicated Blender asset has loaded.
+    const fallback = new TriBatch();
+    const fallbackBox = (bw: number, bh: number, bd: number, x: number, y: number, z: number, c: number) =>
+      fallback.box(bw, bh, bd, x, y, z, c);
+    if (spec.id === 'duomo') {
+      buildDuomo(fallback, fallbackBox, cx, cz, w, d, h);
+      for (const x of [-4.25, 4.25]) for (const z of [-20,-12,-4,4,12,20])
+        colliders.push({ kind: 'box', x: cx+x, z: cz+z, hw: .85, hd: .85 });
+      for (const x of [-2.35, 2.35]) for (const z of [-8,-4,0,4,8,12,16])
+        colliders.push({ kind: 'box', x: cx+x, z: cz+z, hw: 1.05, hd: .32 });
+      colliders.push({ kind: 'box', x: cx, z: cz-22, hw: 4, hd: 3.5 });
+    } else {
+      for (const x of [-2.25, 2.25]) for (const z of [-9,-4.5,0,4.5,9]) {
+        fallbackBox(.8,2.7,.8,cx+x,1.35,cz+z,0xc3ac88);
+        colliders.push({ kind: 'box', x: cx+x, z: cz+z, hw: .45, hd: .45 });
+      }
+      fallbackBox(3.65,1.6,1.55,cx,.8,cz-9,0xc5ac87);
+      colliders.push({ kind: 'box', x: cx, z: cz-9, hw: 1.85, hd: .8 });
+    }
+    const mesh = fallback.build(staticMaterial());
+    if (mesh) { mesh.name = 'cathedral-fallback'; group.add(mesh); }
+  }
   else if (spec.id === 'granmadre') buildGranMadre(batch, box, cx, cz, w, d, h);
   else if (spec.id === 'sanpietro') buildSanPietro(batch, box, cx, cz, w, d, h);
   else if (spec.id === 'caffenuovo') buildCaffeNuovo(batch, box, colliders, cx, cz, w, d);
@@ -405,9 +450,20 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     if (!isChurch) batch.box(2.2, 0.12, 0.5, cx + offset, h - 0.12, cz, 0xf3e4c0);
   }
 
-  if (spec.id === 'duomo') {
+  if (spec.id === 'cripta') {
+    for (const z of [-8,-2,4,9]) {
+      const lamp = new THREE.PointLight(0xffd69a, 13, 9, 1.8);
+      lamp.position.set(cx, 2.7, cz+z);
+      group.add(lamp);
+    }
+  } else if (spec.id === 'duomo') {
+    for (const z of [-18,-6,6,18]) {
+      const lamp = new THREE.PointLight(0xffdfb1, 25, 16, 1.8);
+      lamp.position.set(cx, 5, cz+z);
+      group.add(lamp);
+    }
     const altarLight = new THREE.PointLight(0xffcf88, 30, 26, 1.6);
-    altarLight.position.set(cx, 6.2, cz - 11.5);
+    altarLight.position.set(cx, 6.2, cz - 22);
     group.add(altarLight);
     const candleGlow = new THREE.PointLight(0xff9c42, 16, 12, 1.9);
     candleGlow.position.set(cx - 6.8, 1.8, cz + 2.5);
@@ -576,9 +632,9 @@ function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookPa
       ];
     case 'duomo':
       return [
-        ['pilgrim', cx - 7.8, cz + 4.6, 0.4],
+        ['pilgrim', cx - 7.8, cz + 6.6, 0.4],
         ['citizen2', cx + 7.6, cz + 1.0, -0.5],
-        ['pilgrim', cx + 3.4, cz - 6.8, -0.2],
+        ['pilgrim', cx + 7.2, cz - 17, -0.2],
         ['citizen3', cx - 7.2, cz - 5.0, 0.6]
       ];
     case 'granmadre':

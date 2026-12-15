@@ -60,13 +60,15 @@ describe('originality guard', () => {
 
   it('ships only locally generated Blender glb models inside public/models', () => {
     const modelsDir = join(root, 'public/models');
-    const modelFiles = readdirSync(modelsDir);
+    const modelFiles = readdirSync(modelsDir).filter(file => file.endsWith('.glb'));
     expect(modelFiles.sort()).toEqual([
-      'bar_dehors.glb', 'campanile_duomo.glb', 'character-hair.glb', 'duomo.glb', 'gran_madre.glb',
-      'hero_props.glb', 'historical-eras.glb', 'interiors.glb', 'obelisco_garibaldi.glb', 'palazzo_comunale.glb',
+      'bar_dehors.glb', 'campanile_duomo.glb', 'character-hair.glb', 'donnino-journey.glb', 'donnino-miracle.glb', 'duomo.glb', 'fidenza-cattedrale-low.glb', 'fidenza-cattedrale.glb', 'fuori-onda.glb', 'gran_madre.glb',
+      'hero_props.glb', 'interiors.glb', 'obelisco_garibaldi.glb', 'palazzo_comunale.glb',
       'porta_sandonnino.glb', 'san-donnino-rides.glb', 'san_pietro.glb',
       'stazione_fidenza.glb', 'teatro_magnani.glb', 'transport-collection.glb', 'village.glb'
     ].sort());
+    const periods = readdirSync(join(modelsDir, 'history')).sort();
+    expect(periods).toEqual(['bronze','donnino','eighties','fifties','future','iron','medieval','nineties','ottocento','roman','seventies'].map(e=>e+'.glb').sort());
     for (const file of modelFiles) {
       expect(file.endsWith('.glb'), `${file} is not a .glb model`).toBe(true);
     }

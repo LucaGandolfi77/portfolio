@@ -24,6 +24,11 @@ export function chooseEpoch(lang: Language, current: Epoch, position: {x:number;
     b.append(name);
     if(isAlternateEpoch(epoch)){
       const detail=document.createElement('small');detail.textContent=historicalEras[epoch].date[lang]+' · '+historicalEras[epoch].description[lang];b.append(detail);
+      if(epoch==='donnino'){
+        const quest=document.createElement('small');
+        quest.textContent=it?'Missione · Sulle tracce di San Donnino':'Quest · In Saint Donnino’s footsteps';
+        b.append(quest);
+      }
     }
     b.disabled = epoch === current || remote;
     b.onclick = () => { choice=epoch; dialog.close(); }; nav.append(b);

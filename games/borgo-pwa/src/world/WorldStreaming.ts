@@ -3,7 +3,7 @@ import { renderProfile, type RenderQuality } from '../rendering/RenderProfiles';
 
 export interface StreamCell<T> { key:string; x:number; z:number; items:T[] }
 export type StreamLevel='near'|'far';
-interface Entry { group:THREE.Group; level:StreamLevel }
+interface Entry { group:THREE.Group; level:StreamLevel; detailed:boolean }
 
 /** Owns generated cell geometry. Shared source geometries and materials stay with their owners. */
 export function disposeCell(group:THREE.Group) {
@@ -22,7 +22,7 @@ export class SpatialStream<T> {
   private lastZ=Infinity;
   private lastQuality:RenderQuality|undefined;
   constructor(private parent:THREE.Object3D,private cells:StreamCell<T>[],
-    private build:(cell:StreamCell<T>,level:StreamLevel)=>THREE.Group,private cellSize=128) {}
+    private build:(cell:StreamCell<T>,level:StreamLevel,detailed:boolean)=>THREE.Group,private cellSize=128) {}
   get loadedCount(){return this.entries.size;}
   invalidate(key:string) {
     const old=this.entries.get(key);
@@ -51,7 +51,7 @@ export class SpatialStream<T> {
         // A wider exit distance prevents flicker at the detail boundary.
         const level:StreamLevel=d<profile.detailRadius+(old?.level==='near'?25:0)?'near':'far';
         wanted.set(cell.key,level);
-        if(!old || old.level!==level)this.queue.push({cell,level,distance:d+(level==='far'?1000:0)});
+        if(!old || old.level!==level || old.detailed!==(level==='near' && quality!=='eco'))this.queue.push({cell,level,distance:d+(level==='far'?1000:0)});
       }
       let changed=false;
       for(const [key,entry] of this.entries)if(!wanted.has(key)){
@@ -68,11 +68,12 @@ export class SpatialStream<T> {
     // Bound work per frame. Near cells are built first.
     for(let i=0;i<2 && this.queue.length;i++){
       const task=this.queue.shift()!;
-      const group=this.build(task.cell,task.level);
+      const detailed=task.level==='near' && quality!=='eco';
+      const group=this.build(task.cell,task.level,detailed);
       const old=this.entries.get(task.cell.key);
       if(old)disposeCell(old.group);
       this.parent.add(group);
-      this.entries.set(task.cell.key,{group,level:task.level});changed=true;
+      this.entries.set(task.cell.key,{group,level:task.level,detailed});changed=true;
     }
     return changed;
   }

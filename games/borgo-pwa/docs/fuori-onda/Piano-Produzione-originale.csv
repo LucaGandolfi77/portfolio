@@ -1,0 +1,26 @@
+﻿ID;Settimana;Priorità;Attività;Dipende da;Verifica;Stato
+FO-01;1;P0;Misure iniziali;;Percorso ripetibile, salvataggio e contatori raccolti;Da fare
+FO-02;1;P0;Percorso Scarlet e Magnani;FO-01;Due itinerari e arrivo a piedi verificati con collisioni attive;Da fare
+FO-03;1;P0;Guida motocarro e touch;FO-02;Partenza, curva, retromarcia e recupero senza tastiera;Da fare
+FO-04;2;P0;Schema campagna e validatore;FO-02;Riferimenti errati e nodi irraggiungibili respinti;Da fare
+FO-05;2;P0;Salvataggio e ripresa;FO-04;Profilo v4 precedente leggibile e premi idempotenti;Da fare
+FO-06;2;P0;Regia e camera;FO-04;Salto e fine scena ripristinano gli stessi controlli;Da fare
+FO-07;2–3;P0;Radio, cassetta e casse Blender;FO-03;Pivot e dimensioni controllati in gioco;Da fare
+FO-08;3;P0;Radio e sottotitoli;FO-04;Otto interventi con priorità, volume e trascrizione;Da fare
+FO-09;3;P0;C01 e C02;FO-06, FO-07, FO-08;Entrambe le scene saltate o completate senza perdita di stato;Da fare
+FO-10;3–4;P0;Missione 01 e deviazione;FO-03, FO-05, FO-09;Due varianti radio, consegna a piedi e ripresa offline;Da fare
+FO-11;4;P0;Test pilota;FO-10;Quattro giocatori su cinque concludono senza aiuti esterni;Da fare
+FO-12;4;P1;Teaser 15 secondi;FO-11;Master orizzontale e verticale con materiale della demo;Da fare
+FO-13;5;P1;Passaparola e incontri;FO-11;Una comitiva alla volta e quattro eventi senza ripetizioni consecutive;Da fare
+FO-14;5–6;P1;Missioni 02 e 03;FO-13;Piano e interviste producono clip persistenti;Da fare
+FO-15;6–7;P1;Missioni 04 e 05;FO-14;Tre ordini di gioco verificati, indizio fotografico leggibile;Da fare
+FO-16;8;P1;Missione 06 e C03–04;FO-15;Portale di ritorno e opzioni senza audio verificate;Da fare
+FO-17;9;P1;Missione 07 e C05;FO-16;Entrambi gli ordini di dialogo raggiungono il capitolo successivo;Da fare
+FO-18;10;P1;Missioni 08–09 e C06;FO-17;Temporale e studio completabili in entrambi gli ordini;Da fare
+FO-19;11;P1;Sessione festa e missione 10;FO-18;Ingresso da qualsiasi stagione, nessun gettone richiesto;Da fare
+FO-20;12;P1;Missione 11 e C07;FO-19;Entrambe le staffette rispettano la chiusura stradale;Da fare
+FO-21;13;P1;Missione 12 e C08;FO-20;Tre epiloghi, premi unici e ritorno al mondo libero;Da fare
+FO-22;14;P2;Otto incontri aggiuntivi;FO-13, FO-21;Dodici incontri verificati di giorno e di notte secondo disponibilità;Da fare
+FO-23;14–15;P1;Collaudo hardware e accessibilità;FO-21;Misure ripetibili su quattro famiglie di dispositivi e test touch;Da fare
+FO-24;15;P1;Montaggio trailer da 75 e 45 secondi;FO-21;Audio originale, sottotitoli IT e EN, riprese di gameplay verificabili;Da fare
+FO-25;16;P1;Candidato al rilascio;FO-23, FO-24;Migrazione, offline, ripresa, salti e tre finali superati;Da fare

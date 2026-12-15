@@ -1,3 +1,4 @@
+import { courtyardObstacles } from './courtyards';
 import { ResidentActors, type ResidentView } from './residents';
 import { renderProfile, type RenderQuality } from '../rendering/RenderProfiles';
 import type { TownLife, ResidentEvent } from '../simulation/Residents';
@@ -47,6 +48,7 @@ export interface WorldItem {
 }
 
 export interface World {
+  homes:ReturnType<typeof buildCity>['homes'];
   colliders: CollisionWorld;
   cityMeshes: THREE.Mesh[];
   stream: ReturnType<typeof buildCity>['stream'];
@@ -75,12 +77,10 @@ export interface World {
   ringBell(): void;
 }
 
-export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
-  createGround(scene);
-  createPeriphery(scene);
-
+export function streetLayout(yardObstacles:Collider[]=courtyardObstacles()) {
   const extras: Collider[] = [
     ...villageObstacles(),
+    ...yardObstacles,
     ...styleShopColliders(),
     { kind: 'box', x: BELL_TOWER.x, z: BELL_TOWER.z, hw: BELL_TOWER.w / 2, hd: BELL_TOWER.d / 2 },
     { kind: 'circle', x: OBELISK.x, z: OBELISK.z, r: 1.15 },
@@ -101,12 +101,20 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
       hd: 0.42
     }))
   ];
-  const shopLights = new ShopLights();
   const base = buildCityColliders(extras);
   const outdoor = new StreetDetails();
   const { obstacles, tables } = terraces(new CollisionWorld(base), outdoor);
-  outdoor.mount(scene);
   const collision = new CollisionWorld([...base, ...obstacles]);
+  return {collision,outdoor,tables};
+}
+
+export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
+  createGround(scene);
+  createPeriphery(scene);
+
+  const shopLights = new ShopLights();
+  const {collision,outdoor,tables}=streetLayout();
+  outdoor.mount(scene);
   districtMosaics(scene, collision);
   const city = buildCity(scene, collision);
 
@@ -203,8 +211,9 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     lamps: city.lamps,
     cityMeshes: city.buildings,
     stream:city.stream,
+    homes:city.homes,
     renderQuality:'normal',
-    setRenderQuality(q){this.renderQuality=q;profile=renderProfile(q,mobile);},
+    setRenderQuality(q){city.surfaceDetail.value=Number(q!=='eco');this.renderQuality=q;profile=renderProfile(q,mobile);},
     setLandmarkLoaded:city.setLandmarkLoaded,
     groundMesh: city.ground,
     propsMesh,

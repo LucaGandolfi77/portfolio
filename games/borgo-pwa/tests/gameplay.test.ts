@@ -28,7 +28,7 @@ const city = new CollisionWorld(buildCityColliders());
 
 describe('interior activities and bar tastings', () => {
   it('places every interior activity inside its room with bilingual text', () => {
-    expect(INTERIOR_ACTIVITIES.length).toBe(53);
+    expect(INTERIOR_ACTIVITIES.length).toBe(59);
     expect(BAR_TASTING_IDS.length).toBe(12);
     expect(new Set(INTERIOR_ACTIVITIES.map((a) => a.id)).size).toBe(INTERIOR_ACTIVITIES.length);
 

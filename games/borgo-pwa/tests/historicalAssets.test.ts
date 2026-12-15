@@ -1,17 +1,14 @@
+import { loadTestHistoricalPacks } from './helpers/historicalPacks';
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { historicalModelIds, installHistoricalAssets, placeHistoricalModel } from '../src/world/HistoricalAssets';
+import { historicalModelIds, installHistoricalAssets, placeHistoricalModel, createHistoricalWalker } from '../src/world/HistoricalAssets';
 import { HistoricalWorld, HISTORY_SPAWN } from '../src/world/HistoricalWorld';
 import { Player } from '../src/player/player';
 
 describe('Blender historical assets',()=>{
   it('loads every exported model and shares geometry across placements',async()=>{
-    const bytes=readFileSync('public/models/historical-eras.glb');
-    const data=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
-    const gltf=await new GLTFLoader().parseAsync(data,'');
-    expect(installHistoricalAssets(gltf.scene)).toBe(true);
+    const sceneRoot=await loadTestHistoricalPacks();
+    expect(installHistoricalAssets(sceneRoot)).toBe(true);
     const scene=new THREE.Scene();
     for(const id of historicalModelIds){
       expect(placeHistoricalModel(scene,id,10,20,4,3,5),id).toBe(true);
@@ -29,6 +26,20 @@ describe('Blender historical assets',()=>{
     expect(world.scene.getObjectByName('placed_roman_portico')).toBeTruthy();
     world.dispose();
     expect(second?.geometry).toBeTruthy();
+  });
+  it('animates independent Blender figures with shared meshes for each period',async()=>{
+    const sceneRoot=await loadTestHistoricalPacks();
+    expect(installHistoricalAssets(sceneRoot)).toBe(true);
+    for(const style of ['bronze','iron','roman','donnino','medieval','ottocento','fifties','seventies','eighties','nineties','future'] as const){
+      const a=createHistoricalWalker(style)!,b=createHistoricalWalker(style,true)!;
+      expect(a).toBeTruthy();expect(b).toBeTruthy();
+      a.pose(1,false);b.pose(2,false);
+      const legA=a.group.getObjectByName('p_'+style+'_left_leg')!;
+      const legB=b.group.getObjectByName('p_'+style+'_alt_left_leg')!;
+      expect(legA.rotation.x).not.toBe(legB.rotation.x);
+      expect(new THREE.Box3().setFromObject(a.group).getSize(new THREE.Vector3()).y).toBeGreaterThan(1.4);
+      a.pose(1,true);expect(legA.rotation.x).toBe(0);
+    }
   });
   it('blocks low flight near roofs and permits flight above them',()=>{
     const world=new HistoricalWorld('roman');

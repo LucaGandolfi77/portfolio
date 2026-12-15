@@ -8,7 +8,7 @@ const world = new CollisionWorld(buildCityColliders());
 
 describe('enterable interiors', () => {
   it('has unique remote rooms including the directory spaces', () => {
-    expect(INTERIORS).toHaveLength(39);
+    expect(INTERIORS).toHaveLength(40);
     expect(new Set(INTERIORS.map((interior) => interior.id)).size).toBe(INTERIORS.length);
     expect(new Set(INTERIORS.map((interior) => interior.room.x)).size).toBe(INTERIORS.length);
     for (const interior of INTERIORS) {

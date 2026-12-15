@@ -15,7 +15,7 @@ export function credits(s: GameState) {
     QUEST_ORDER.filter((id) => s.quests[id] === 'done').length * 3 +
     Math.floor(s.discovered.length / 4) +
     Object.values(s.life.mailbox).filter((v) => v === 'sent').length * 2;
-  return Math.max(0, earned + s.life.jobs.earned - s.life.jobs.spent - s.life.home.owned.reduce((sum, k) => sum + furniture[k].cost, 0));
+  return Math.max(0, earned + s.campaign.done.length * 3 + s.campaign.encounters.length * 2 + s.campaign.weekly.length * 2 + s.life.jobs.earned - s.life.jobs.spent - s.life.home.owned.reduce((sum, k) => sum + furniture[k].cost, 0));
 }
 
 export function furnish(s: GameState, id: Piece) {

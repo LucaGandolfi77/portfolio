@@ -104,3 +104,41 @@ La costruzione è distribuita su più aggiornamenti per limitare i picchi.
 Alcune risorse, come i personaggi narrativi, le collisioni e i mezzi
 parcheggiati utilizzabili, rimangono globali. Per valutare il beneficio
 complessivo servono misure sullo stesso percorso e dispositivo.
+
+## Caricamento progressivo
+
+Le epoche hanno pacchetti GLB separati in `public/models/history`. Il gioco
+scarica soltanto il periodo richiesto, conserva le risorse durante la visita
+e le rilascia quando cambia epoca. Un caricamento fallito lascia disponibile
+la scena procedurale. Gli interni sono costruiti alla prima visita. Il Duomo
+usa un modello ridotto in Eco e a distanza. In Normale e Alta il modello
+completo viene richiesto avvicinandosi al centro.
+
+I dialoghi opzionali, i minigiochi, l’editor e le scene narrative sono caricati
+su richiesta. La PWA conserva i file visitati e può preparare tutti i contenuti
+offline da Impostazioni. La prima visita a contenuti opzionali richiede una
+connessione, salvo preparazione anticipata. Lo spazio disponibile nella cache
+dipende dal browser.
+
+Il generatore Blender storico produce un file temporaneo e lo suddivide usando
+`scripts/split_historical_glb.py` e `src/data/historicalPacks.json`.
+Il livello ridotto del Duomo si rigenera con
+`scripts/blender/build_cathedral_lod.py`.
+
+## Misure esportabili
+
+In Impostazioni scegli **Esporta misure prestazioni**. Il JSON contiene tempi
+di avvio e caricamento, risorse osservate dal browser, campioni FPS e p95 per
+zona, draw call, triangoli e DPR. L’heap JavaScript viene riportato solo se
+il browser lo espone. I dati restano sul dispositivo fino all’esportazione.
+I contatori Three.js non misurano la RAM complessiva o il tempo GPU.
+
+Per confrontare i pacchetti di una build esegui
+`python3 scripts/measure_bundle.py dist`. Con una build precedente aggiungi
+`--compare /percorso/build-precedente`. Le dimensioni gzip sono stime locali
+per file. Il trasferimento effettivo dipende da server, rete e cache.
+
+Su iPhone 14, iPhone 17, iPad e PC ripeti lo stesso percorso con qualità,
+ora e camera uguali. Esporta i dati dopo almeno 60 secondi in Piazza Duomo,
+durante un viaggio storico e dentro la cattedrale. Ripeti a cache calda e
+dopo più cambi di epoca. Il confronto su hardware reale rimane necessario.

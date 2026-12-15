@@ -24,7 +24,7 @@ I nuovi scenari sono scene 3D autonome con terreno, limiti percorribili,
 collisioni, edifici e oggetti procedurali. Gli abitati antichi hanno meno edifici e
 un'estensione ridotta. Gli anni Ottanta mantengono il centro storico percorribile
 del mondo moderno con un livello visivo dedicato. Nei panorami autonomi si
-esplora a piedi. Mappa moderna, volo e fotografia sono sospesi. Il salvataggio
+esplora a piedi o in jetpack. La mappa moderna e la fotografia sono sospese. Il salvataggio
 conserva epoca, posizione, punto di ritorno e note.
 
 ## Fonti e limiti
@@ -47,12 +47,24 @@ Per ricostruzioni filologiche occorrono ulteriori riscontri per ogni edificio.
 
 ## Modelli Blender e jetpack
 
-La libreria originale contiene 17 modelli in `art/historical-eras.blend`, esportati
-in `public/models/historical-eras.glb`. Il generatore riproducibile è
+La libreria contiene 54 modelli architettonici e oggetti, oltre a 22 figure articolate, in `art/historical-eras.blend`, esportati
+nei pacchetti `public/models/history/<epoca>.glb`. Il generatore riproducibile è
 `scripts/blender/build_historical_eras.py`. Dalla radice del progetto esegui
 `blender -b -t 2 -P scripts/blender/build_historical_eras.py`.
+Le varianti comprendono abitazioni su pali e depositi, officine dell’età del ferro,
+taberne romane, ospizi medievali, studi della cattedrale e del teatro,
+una stazione del dopoguerra, cinema, videoteche e strutture solari.
+Ponti, carrozze, biciclette, motorini, cabine e altri oggetti sono modelli dedicati.
+Negli anni Ottanta il centro storico riceve anche cabinati, insegne e motorini.
+Le figure hanno abiti di periodo e articolazioni animate per testa, busto,
+braccia e gambe. Gli scenari conservano una versione procedurale di riserva.
+
 I modelli condividono un materiale a colori per vertice e la geometria tra le
-istanze. Se il caricamento fallisce, gli scenari usano le forme procedurali di riserva.
+istanze. I modelli delle epoche sono interpretazioni artistiche delle fonti.
+Le anteprime renderizzate con Blender sono in
+`art/historical-eras-detail-preview.png` e `art/historical-people-preview.png`.
+Per rigenerarle esegui `blender -b art/historical-eras.blend -t 4 -P scripts/blender/preview_historical_details.py`.
+Aggiungi `-- --people` per il foglio degli abitanti. Se il caricamento fallisce, gli scenari usano le forme procedurali di riserva.
 
 Il jetpack è disponibile nelle epoche storiche con F. Usa WASD o le frecce per
 spostarti, Spazio per salire e Shift per scendere. Su touch usa i controlli di
@@ -61,3 +73,21 @@ Negli scenari autonomi il volo rispetta i volumi degli edifici e permette di
 superare i tetti in quota. Negli anni Ottanta il volo resta entro il centro
 storico. Aprire lo Specchio con V durante il volo consente di cambiare epoca;
 il viaggio termina il volo e riposiziona il personaggio a terra.
+
+## Nuovi dettagli di cultura materiale
+
+La libreria include una rete da pesca per la terramara, un banco dell’età del
+ferro, una fontana romana, un segno di pellegrinaggio, un banco medievale,
+un’edicola ottocentesca, una cabina telefonica, un distributore anni Settanta,
+uno sportello automatico e una panca solare. Negli anni Ottanta compare anche
+uno scaffale di videocassette. Gli oggetti collocati negli spazi aperti
+partecipano alle collisioni e ai controlli del volo. Sono ricostruzioni
+interpretative coerenti con il periodo.
+
+Per il nuovo percorso nel Duomo e i riferimenti fotografici consulta
+[CATHEDRAL.md](CATHEDRAL.md).
+
+I pacchetti vengono caricati su richiesta. Il passaggio a un’altra epoca
+rilascia le geometrie della precedente. Gli anni Ottanta caricano il proprio
+pacchetto anche durante le scene che lo richiedono. Da Impostazioni si possono
+preparare i pacchetti per l’uso offline.

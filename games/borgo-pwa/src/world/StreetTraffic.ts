@@ -12,7 +12,7 @@ import { StreetMobility, signalPhase, type Axis, type StreetActor, type StreetKi
 type Visual={group:THREE.Group; rig?:PersonRig; pedal?:(d:number)=>void; wheels?:THREE.Group[]};
 type Lamp={node:number; axis:Axis; position:THREE.Vector3; heading:number};
 
-function utilityVehicle(bus:boolean) {
+export function utilityVehicle(bus:boolean) {
   const b=new GeoBatch(), color=bus?0x4b817b:0xe6d9bb;
   const length=bus?9:4.7, width=bus?2.35:1.9, height=bus?2.7:1.85;
   b.box(width,0.65,length,0,0.68,0,color);

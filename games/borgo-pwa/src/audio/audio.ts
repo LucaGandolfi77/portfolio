@@ -1,8 +1,11 @@
+import { Acoustics } from './Acoustics';
+import { surfaces, type Surface } from './Footfalls';
 import { DistrictSoundscape } from './DistrictSoundscape';
 import type { IdentityWeight } from '../data/districtIdentities';
 import type { RadioStation } from '../data/transport';
 /* Every sound is synthesised at runtime. No audio files, no network. */
 export class AudioEngine {
+  acoustics?: Acoustics;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
@@ -19,6 +22,8 @@ export class AudioEngine {
   private engineOsc: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
+  private scoreBus: GainNode | null = null;
+  private scoreVoices = new Set<OscillatorNode>();
   private started = false;
   private volume = 0.7;
   private dusk = 0;
@@ -29,6 +34,7 @@ export class AudioEngine {
   private festivalTimer = 0;
   private festivalStep = 0;
   private radioEnabled = false;
+  private radioBus:GainNode|null=null;
   private radioTimer = 0;
   private radioStep = 0;
   private districts: DistrictSoundscape | null = null;
@@ -55,6 +61,8 @@ export class AudioEngine {
       this.master = this.context.createGain();
       this.master.gain.value = this.volume * 0.9;
       this.master.connect(this.context.destination);
+      this.acoustics=new Acoustics(this.context,this.master);
+      this.radioBus=this.context.createGain();this.radioBus.connect(this.master);
 
       this.noise = this.context.createBuffer(1, this.context.sampleRate * 2, this.context.sampleRate);
       const data = this.noise.getChannelData(0);
@@ -85,7 +93,7 @@ export class AudioEngine {
       this.waterFilter.Q.value = 0.7;
       this.waterGain = this.context.createGain();
       this.waterGain.gain.value = 0.0001;
-      waterSource.connect(this.waterFilter).connect(this.waterGain).connect(this.master);
+      waterSource.connect(this.waterFilter).connect(this.waterGain).connect(this.acoustics.water.input);
       waterSource.start();
       const rain = this.context.createBufferSource();
       rain.buffer = this.noise;
@@ -118,6 +126,61 @@ export class AudioEngine {
     }
   }
 
+  /** Tap the game mix without requesting microphone or system audio access. */
+  recordingOutput(): {stream: MediaStream; release: () => void} | null {
+    if (!this.context || !this.master) return null;
+    const destination = this.context.createMediaStreamDestination();
+    const master = this.master;
+    master.connect(destination);
+    let released = false;
+    return {
+      stream: destination.stream,
+      release: () => {
+        if (released) return;
+        released = true;
+        master.disconnect(destination);
+        destination.stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }
+
+  startScore(): void {
+    this.stopScore();
+    if (!this.context || !this.master) return;
+    this.scoreBus = this.context.createGain();
+    this.scoreBus.gain.value = 0.65;
+    this.scoreBus.connect(this.master);
+  }
+
+  scoreNote(midi: number, duration: number, level: number, delay: number, wave: OscillatorType): void {
+    if (!this.context || !this.scoreBus) return;
+    const ctx = this.context, bus = this.scoreBus;
+    const start = ctx.currentTime + Math.max(0, delay);
+    const end = start + Math.max(0.08, duration);
+    const osc = ctx.createOscillator(), envelope = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), start + Math.min(.035, duration / 4));
+    envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(envelope).connect(bus);
+    this.scoreVoices.add(osc);
+    osc.onended = () => {
+      this.scoreVoices.delete(osc);
+      osc.disconnect(); envelope.disconnect();
+    };
+    osc.start(start); osc.stop(end + .02);
+  }
+
+  stopScore(): void {
+    for (const voice of this.scoreVoices) {
+      try { voice.stop(); } catch { /* Already ended. */ }
+    }
+    this.scoreVoices.clear();
+    this.scoreBus?.disconnect();
+    this.scoreBus = null;
+  }
+
   setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(1, volume));
     if (this.master && this.context) {
@@ -142,10 +205,10 @@ export class AudioEngine {
     }
     if(night && minute>=0 && minute%60===0 && minute!==this.bellHour){
       this.bellHour=minute;
-      const level=indoors?.006:.014;
-      this.tone(261.6,3.8,'sine',level,0);
-      this.tone(524.5,2.1,'sine',level*.52,.06);
-      this.tone(261.6,3.2,'sine',level*.6,1.5);
+      const level=.024;
+      this.tone(261.6,3.8,'sine',level,0,this.acoustics?.tower.input);
+      this.tone(524.5,2.1,'sine',level*.52,.06,this.acoustics?.tower.input);
+      this.tone(261.6,3.2,'sine',level*.6,1.5,this.acoustics?.tower.input);
     }
   }
 
@@ -191,9 +254,9 @@ export class AudioEngine {
   }
 
   trainWhistle(): void {
-    this.tone(311, 0.8, 'sawtooth', 0.025, 0);
-    this.tone(392, 0.78, 'sawtooth', 0.022, 0.07);
-    this.tone(466, 0.72, 'sine', 0.018, 0.14);
+    this.tone(311, 0.8, 'sawtooth', 0.025, 0,this.acoustics?.train.input);
+    this.tone(392, 0.78, 'sawtooth', 0.022, 0.07,this.acoustics?.train.input);
+    this.tone(466, 0.72, 'sine', 0.018, 0.14,this.acoustics?.train.input);
   }
 
   bump(): void {
@@ -265,8 +328,8 @@ export class AudioEngine {
           this.station === 'night' ? [220,329.63,261.63,392,329.63,261.63] :
           [392,523.25,587.33,523.25,440,392,329.63,392];
         const note = notes[this.radioStep++ % notes.length];
-        this.tone(note, 0.28, 'sine', 0.014, 0);
-        if (this.radioStep % 4 === 1) this.tone(note / 2, 0.42, 'triangle', 0.008, 0.03);
+        this.tone(note, 0.28, 'sine', 0.014, 0,this.radioBus);
+        if (this.radioStep % 4 === 1) this.tone(note / 2, 0.42, 'triangle', 0.008, 0.03,this.radioBus);
         this.radioTimer = this.station === 'night' ? .72 : this.station === 'jazz' ? .38 : .46;
       }
     }
@@ -301,6 +364,11 @@ export class AudioEngine {
 
   setStation(station: RadioStation): void {
     if (station !== this.station) { this.station = station; this.radioStep = 0; this.radioTimer = 0; }
+  }
+
+  setRadioSpeech(speaking:boolean):void {
+    if(this.context && this.radioBus)
+      this.radioBus.gain.setTargetAtTime(speaking?.22:1,this.context.currentTime,.065);
   }
 
   setRadio(enabled: boolean): void {
@@ -376,7 +444,7 @@ export class AudioEngine {
     source.stop(now + 0.95);
   }
 
-  footstep(running: boolean): void {
+  footstep(running: boolean, surface:Surface = 'asphalt'): void {
     if (!this.context || !this.noise || !this.master) return;
     const ctx = this.context;
     const now = ctx.currentTime;
@@ -385,15 +453,18 @@ export class AudioEngine {
     source.playbackRate.value = (running ? 1.25 : 1) * (0.9 + Math.random() * 0.2);
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = this.stepFlip ? 780 : 620;
-    filter.Q.value = 1.4;
+    const [frequency, duration, resonance]=surfaces[surface];
+    filter.frequency.value = frequency * (this.stepFlip ? 1.07 : .93);
+    filter.Q.value = resonance;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(running ? 0.075 : 0.05, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-    source.connect(filter).connect(gain).connect(this.master);
-    source.start(now);
-    source.stop(now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(filter).connect(gain).connect(this.acoustics?.room ?? this.master);
+    source.start(now, Math.random());
+    source.stop(now + duration + .02);
+    if(surface==='wood' || surface==='marble' || surface==='stone')
+      this.tone(surface==='wood'?132:240,.08,'sine',running?.022:.014,0,this.acoustics?.room);
     this.stepFlip = !this.stepFlip;
   }
 
@@ -444,7 +515,7 @@ export class AudioEngine {
   organChord(): void {
     const chord = [146.83, 220, 293.66, 369.99, 440, 587.33];
     chord.forEach((freq, idx) => {
-      this.tone(freq, 2.4, idx < 2 ? 'sawtooth' : 'triangle', idx < 2 ? 0.018 : 0.024, idx * 0.03);
+      this.tone(freq, 2.4, idx < 2 ? 'sawtooth' : 'triangle', idx < 2 ? 0.018 : 0.024, idx * 0.03,this.acoustics?.room);
     });
   }
 
@@ -488,11 +559,11 @@ export class AudioEngine {
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(partial.gain, now + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + partial.decay);
-      oscillator.connect(gain).connect(this.master);
+      oscillator.connect(gain).connect(this.acoustics?.tower.input ?? this.master);
       oscillator.start(now);
       oscillator.stop(now + partial.decay + 0.1);
     }
-    this.tone(130.8, 2.8, 'sine', 0.05, 0);
+    this.tone(130.8, 2.8, 'sine', 0.05, 0,this.acoustics?.tower.input);
   }
 
   private chirp(): void {
@@ -522,7 +593,8 @@ export class AudioEngine {
     duration: number,
     type: OscillatorType,
     gainValue: number,
-    delay: number
+    delay: number,
+    destination:GainNode|null=null
   ): void {
     if (!this.context || !this.master) return;
     const ctx = this.context;
@@ -534,7 +606,7 @@ export class AudioEngine {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(gainValue, start + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    oscillator.connect(gain).connect(this.master);
+    oscillator.connect(gain).connect(destination ?? this.master);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.05);
   }

@@ -1,7 +1,8 @@
+import gaits from './gaits.json';
 import * as THREE from 'three';
 import type { PersonRig } from '../world/person';
 
-export type Gesture = 'idle' | 'talk' | 'rain' | 'cold' | 'wave' | 'photo' | 'read' | 'tired' | 'sit';
+export type Gesture = 'sip' | 'idle' | 'talk' | 'rain' | 'cold' | 'wave' | 'photo' | 'read' | 'tired' | 'sit' | 'offer' | 'receive' | 'listen';
 export type MotionContext = 'normal' | 'rain' | 'cold';
 
 const down = new THREE.Vector3(0, -1, 0);
@@ -92,10 +93,26 @@ export function gesture(rig: PersonRig, kind: Gesture, time: number, dt = 1 / 30
     reach(1, 0.24, 1.38, 0.3);
     reach(-1, -0.25, 1.04, 0.15);
   }
+  if (kind === 'sip') {
+    const lift = sipLift(time);
+    headX = .07 - .12 * lift;
+    headY = 0;
+    reach(1, .24 - .15*lift, 1.14 + .41*lift, .34 - .13*lift);
+  }
   if (kind === 'cold') {
     headX = 0.16; headY = 0; lean = 0.08;
     reach(-1, -0.045, 1.22 + 0.035 * sin(time * 9), 0.29);
     reach(1, 0.045, 1.22 - 0.035 * sin(time * 9), 0.29);
+  }
+  if(kind==='offer' || kind==='receive') {
+    const reachAmount=.5+.5*sin(time*1.35);
+    headX=.1;headY=0;lean=.06*reachAmount;
+    const z=.23+.17*reachAmount;
+    reach(-1,-.13,1.16,z);reach(1,.13,1.16,z);
+  }
+  if(kind==='listen') {
+    headX=.06;headY=.22*sin(time*.8);roll=.035;
+    reach(1,.22,1.36,.15);
   }
   if (kind === 'wave') {
     headY = 0; headX = 0;
@@ -136,26 +153,43 @@ export function gesture(rig: PersonRig, kind: Gesture, time: number, dt = 1 / 30
   facialMotion(rig, time, talk);
 }
 
+const cycle = Math.PI * 2;
+const channel = (name: string) => gaits.channels.indexOf(name);
+const joints = [
+  ['head','head'], ['leftLeg','hip.L'], ['rightLeg','hip.R'],
+  ['leftShin','knee.L'], ['rightShin','knee.R'], ['leftArm','arm.L'],
+  ['rightArm','arm.R'], ['leftForearm','elbow.L'], ['rightForearm','elbow.R']
+] as const;
+const tracks = joints.map(([key,name]) => ({key, index:channel(name)}));
+const spine = channel('spine'), bounce = channel('bounce');
+
+// A full cycle advances two steps. The run has a shorter contact phase.
+export function gaitAdvance(distance: number, speed: number) {
+  const running = THREE.MathUtils.smoothstep(speed, 1, 1.2);
+  return cycle * distance / THREE.MathUtils.lerp(1.38, 2.25, running);
+}
+
 export function walkMotion(rig: PersonRig, phase: number, speed: number, dt = 1 / 30): void {
-  const alpha = 1 - Math.exp(-18 * clamp(dt, 0, 0.1));
-  const swing = Math.sin(phase) * 0.55 * speed;
-  const c = Math.cos(phase);
-  blend(rig.body, rotation(0.035 * speed, 0, 0.025 * Math.sin(phase)), alpha);
-  rig.body.position.y = Math.abs(Math.sin(phase)) * 0.035 * speed;
-  rig.body.position.z = 0;
-  blend(rig.leftLeg, rotation(swing), alpha);
-  blend(rig.rightLeg, rotation(-swing), alpha);
-  blend(rig.leftArm, rotation(-swing * 0.8), alpha);
-  blend(rig.rightArm, rotation(swing * 0.8), alpha);
-  const bend = 0.95 * speed, elbow = -(0.22 + 0.45 * speed);
-  blend(rig.leftShin, rotation(0.06 + Math.max(0, -c) * bend), alpha);
-  blend(rig.rightShin, rotation(0.06 + Math.max(0, c) * bend), alpha);
-  blend(rig.leftForearm, rotation(elbow), alpha);
-  blend(rig.rightForearm, rotation(elbow), alpha);
-  blend(rig.head, rotation(-Math.abs(Math.sin(phase)) * 0.04 * speed), alpha);
-  // Alternate a planted foot with a lifted swing foot. Heights can be supplied
-  // by a stair or terrain sampler in metres above the character's origin.
-  plantGait(rig, phase, speed, alpha);
+  const alpha = 1 - Math.exp(-32 * clamp(dt, 0, 0.1));
+  const strength = clamp(speed, 0, 1);
+  const running = THREE.MathUtils.smoothstep(speed, 1, 1.2);
+  const count = gaits.walk.length;
+  const frame = ((phase / cycle % 1 + 1) % 1) * count;
+  const i = Math.floor(frame), j = (i + 1) % count;
+  const mix = THREE.MathUtils.lerp;
+  const sample = (k: number) => strength * mix(
+    mix(gaits.walk[i][k], gaits.walk[j][k], frame-i),
+    mix(gaits.run[i][k], gaits.run[j][k], frame-i), running);
+  const lean = sample(spine);
+  // Blender's spine starts at the hips. The modular rig pivots at ground level.
+  const hip = rig.leftLeg.position.y;
+  blend(rig.body, rotation(lean, 0, .014 * Math.sin(phase) * strength), alpha);
+  rig.body.position.y = mix(rig.body.position.y, sample(bounce)+hip*(1-Math.cos(lean)), alpha);
+  rig.body.position.z = mix(rig.body.position.z, -hip*Math.sin(lean), alpha);
+  for (const {key,index} of tracks) {
+    const leg = key === 'leftLeg' || key === 'rightLeg';
+    blend(rig[key], rotation(sample(index) - (leg ? lean : 0)), alpha);
+  }
   facialMotion(rig, phase / 7, 0);
 }
 
@@ -185,6 +219,7 @@ const dark = new THREE.MeshLambertMaterial({ color: 0x343b40 });
 const brass = new THREE.MeshLambertMaterial({ color: 0xb58a4c });
 const fabric = new THREE.MeshLambertMaterial({ color: 0x527485, side: THREE.DoubleSide });
 const paper = new THREE.MeshLambertMaterial({ color: 0xe9d8b5 });
+const sipLift = (time:number) => THREE.MathUtils.smoothstep(Math.sin(time*1.1), .25, .92);
 function accessory(kind: Gesture): THREE.Group {
   const group = new THREE.Group();
   function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) {
@@ -192,6 +227,11 @@ function accessory(kind: Gesture): THREE.Group {
     item.position.set(x, y, z);
     group.add(item);
     return item;
+  }
+  if (kind === 'sip') {
+    mesh(new THREE.CylinderGeometry(.052,.037,.075,12),paper,0,0,0);
+    mesh(new THREE.CylinderGeometry(.047,.047,.004,12),dark,0,.037,0);
+    mesh(new THREE.TorusGeometry(.026,.008,5,12),paper,.054,0,0);
   }
   if (kind === 'rain') {
     mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.78, 6), brass, 0.24, 1.72, 0.3);
@@ -215,15 +255,20 @@ function accessory(kind: Gesture): THREE.Group {
 }
 
 // Props are created only when used and retained with their owning rig.
-export function motionProp(rig: PersonRig, kind: Gesture | null): void {
+export function motionProp(rig: PersonRig, kind: Gesture | null, time = 0): void {
   let list = accessories.get(rig);
   if (!list) { list = new Map(); accessories.set(rig, list); }
-  if (kind && ['rain', 'photo', 'read'].includes(kind) && !list.has(kind)) {
+  if (kind && ['rain', 'photo', 'read', 'sip'].includes(kind) && !list.has(kind)) {
     const item = accessory(kind);
     rig.body.add(item);
     list.set(kind, item);
   }
   for (const [key, item] of list) {
+    if (key === 'sip' && key === kind) {
+      const lift=sipLift(time);
+      item.position.set(.18-.15*lift,1.14+.41*lift,.34-.13*lift);
+      item.rotation.x=-.44*lift;
+    }
     if (key !== 'rain') { item.visible = key === kind; continue; }
     const previous = umbrellaOpening.get(rig) ?? 0;
     const opening = THREE.MathUtils.clamp(previous + (kind === 'rain' ? 1 : -1) / 12, 0, 1);

@@ -1,3 +1,4 @@
+import { daylight } from './Daylight';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SKY_SUN_DIRECTION } from '../world/sky';
@@ -18,6 +19,8 @@ export interface LightingRig {
   ambient: THREE.AmbientLight;
   lanterns: THREE.PointLight[];
   setDusk(t: number, night?: number, cloud?: number): void;
+  direction: THREE.Vector3;
+  setClock(hour: number | null, season: number): boolean;
   setShadowCenter(x: number, z: number): void;
   setupEnvironment(renderer: THREE.WebGLRenderer): void;
   setQuality(quality:RenderQuality,mobile:boolean):void;
@@ -32,9 +35,14 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
   const ambient = new THREE.AmbientLight(0xfff1d8, 0.2);
   scene.add(ambient);
 
+  const direction = SKY_SUN_DIRECTION.clone();
+  const previous = direction.clone();
+  const midday = new THREE.Color(0xfff5e5);
+  const blueSky = new THREE.Color(0xd3e7ff);
+  let noon = 0;
   const sun = new THREE.DirectionalLight(SUN_GOLDEN, 3.0);
   sun.target.position.set(-160, 0, 100);
-  sun.position.copy(SKY_SUN_DIRECTION).multiplyScalar(300).add(sun.target.position);
+  sun.position.copy(direction).multiplyScalar(300).add(sun.target.position);
   sun.castShadow = true;
   sun.shadow.mapSize.set(mobile ? 2048 : 4096, mobile ? 2048 : 4096);
   sun.shadow.camera.left = -360;
@@ -50,10 +58,19 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
 
   const setShadowCenter = (x: number, z: number): void => {
     sun.target.position.set(x, 0, z);
-    sun.position.copy(SKY_SUN_DIRECTION).multiplyScalar(300).add(sun.target.position);
+    sun.position.copy(direction).multiplyScalar(300).add(sun.target.position);
     sun.shadow.camera.updateProjectionMatrix();
   };
   setShadowCenter(-160, 100);
+  const setClock = (hour: number | null, season: number) => {
+    if (hour === null) { direction.copy(SKY_SUN_DIRECTION); noon = 0; }
+    else noon = daylight(hour,season,direction);
+    sun.position.copy(direction).multiplyScalar(300).add(sun.target.position);
+    // Refresh cached shadows only after a visible change of direction.
+    if (previous.dot(direction) > .99999) return false;
+    previous.copy(direction);
+    return true;
+  };
 
   /* Warm dusk light pools in Piazza Duomo, Porta San Donnino, Via Cavour,
      Piazza Garibaldi (Obelisk & Palazzo Comunale), Piazza Verdi (Teatro Magnani),
@@ -110,9 +127,9 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
         .lerp(clouds, cloud * 0.65)
         .lerp(nightFog, night);
     }
-    sun.color.copy(SUN_GOLDEN).lerp(SUN_DUSK, amount).lerp(clouds, cloud).lerp(moon, night);
-    sun.intensity = THREE.MathUtils.lerp(3.0, 0.92, amount) * (1 - night * 0.76) * (1 - cloud * 0.62);
-    hemi.color.copy(HEMI_SKY_GOLDEN).lerp(HEMI_SKY_DUSK, amount).lerp(moon, night);
+    sun.color.copy(SUN_GOLDEN).lerp(midday,noon).lerp(SUN_DUSK, amount).lerp(clouds, cloud).lerp(moon, night);
+    sun.intensity = THREE.MathUtils.lerp(3.0 + .35*noon, 0.92, amount) * (1 - night * 0.76) * (1 - cloud * 0.62);
+    hemi.color.copy(HEMI_SKY_GOLDEN).lerp(blueSky,noon).lerp(HEMI_SKY_DUSK, amount).lerp(moon, night);
     hemi.groundColor.copy(HEMI_GROUND_GOLDEN).lerp(HEMI_GROUND_DUSK, amount);
     hemi.intensity = THREE.MathUtils.lerp(1.38, 0.82, amount) * (1 - night * 0.43);
     ambient.intensity = THREE.MathUtils.lerp(0.2, 0.32, amount) * (1 - night * 0.67);
@@ -135,5 +152,5 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
       sun.shadow.camera.updateProjectionMatrix();
     }
   };
-  return { sun, hemi, ambient, lanterns, setDusk, setShadowCenter, setupEnvironment,setQuality };
+  return { direction, setClock, sun, hemi, ambient, lanterns, setDusk, setShadowCenter, setupEnvironment,setQuality };
 }

@@ -945,6 +945,12 @@ export const DISCOVERIES: DiscoverySpec[] = [
     interior: 'duomo'
   },
   {
+    id: 'cripta-interno',
+    name: { it: 'Cripta di San Donnino', en: 'Crypt of San Donnino' },
+    description: { it: 'Le due file di colonne e l’altare sotto il presbiterio.', en: 'Two rows of columns and the altar beneath the presbytery.' },
+    x: 12000, z: 0, radius: 3, interior: 'cripta'
+  },
+  {
     id: 'granmadre-interno',
     name: { it: 'Cupola della Gran Madre', en: 'Gran Madre Sanctuary' },
     description: {

@@ -2526,3 +2526,18 @@ canvas.epoch-eighties { filter: sepia(.13) saturate(1.12) contrast(1.04); }
 .epoch-picker nav { display: grid; gap: .45rem; max-height: 48dvh; overflow-y: auto; padding: .2rem; }
 .epoch-picker nav button { text-align: left; }
 .epoch-picker nav small { display: block; opacity: .8; font-weight: normal; margin-top: .2rem; }
+
+.fo-hud-button { font-size: 1.25rem; }
+.fo-cinema { position:fixed; inset:0; z-index:90; pointer-events:none; background:linear-gradient(to bottom,rgba(0,0,0,.24),transparent 22%,transparent 65%,rgba(0,0,0,.65)); color:white; }
+.fo-cinema-caption { position:absolute; bottom:9%; left:6%; right:12%; max-width:760px; text-shadow:0 1px 5px #000; }
+.fo-cinema-caption small { color:#ffd18b; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+.fo-cinema-caption p { font-size:clamp(1rem,2.4vw,1.8rem); margin:.5em 0; }
+.fo-cinema button { position:absolute; top:5%; right:5%; pointer-events:auto; border:1px solid #fff8; border-radius:20px; color:white; background:#172029c9; padding:.65em 1em; cursor:pointer; }
+.fo-phrase nav { display:flex; flex-wrap:wrap; gap:.4rem; }
+.fo-ride-banner { position:fixed; z-index:90; left:50%; top:5%; transform:translateX(-50%); display:flex; gap:1em; align-items:center; background:#172029e8; color:white; padding:.7em 1em; border-radius:1em; }
+.fo-ride-banner button { cursor:pointer; padding:.5em; border-radius:.6em; }
+
+.donnino-miracle { width:min(660px,94vw); max-height:90dvh; overflow-y:auto; }
+.miracle-viewport { width:100%; min-height:100px; background:#302a29; color:#f7e3bd; border-radius:8px; overflow:hidden; }
+.miracle-viewport canvas { display:block; width:100%; height:auto; }
+.donnino-miracle nav { gap:.5rem; }

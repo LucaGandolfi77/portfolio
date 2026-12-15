@@ -50,6 +50,7 @@ export function homePanel(
     pet: t('Rame', 'Copper'),
     calendar: t('Agenda', 'Events'),
     garage: 'Garage',
+    fuori:'Fuori Onda',
     bed: t('Letto', 'Bed')
   };
   let tab = initial;
@@ -179,6 +180,22 @@ export function homePanel(
           b.prepend(img);
           b.setAttribute('aria-pressed', String(number >= 0));
           b.disabled = number < 0 && h.prints.length >= (pinned ? 5 : 6);
+        }
+        break;
+      }
+      case 'fuori': {
+        if(!s.campaign.active && !s.campaign.done.includes('01')) {
+          paragraph(t('Una cartolina dello Scarlet invita a ritirare una cassetta del 1986.',
+            'A postcard from the Scarlet invites you to collect a tape from 1986.'));
+          button(t('Apri l’invito','Open invitation'),()=>dlg.close('fo-invite'));
+        }
+        paragraph(t('I ricordi della campagna sono esposti sulla mensola di casa.','Campaign keepsakes are displayed on your shelf.'));
+        for(const reward of s.campaign.rewards) paragraph(reward);
+        if(s.campaign.ending) {
+          paragraph(t('Epilogo scelto · ','Chosen ending · ')+s.campaign.ending);
+          paragraph(t('Rivedi un epilogo in anteprima. Il salvataggio resta invariato.','Preview an ending without changing your save.'));
+          for(const ending of ['Piazza aperta','Il contratto','Lato B'])
+            button(ending,()=>dlg.close('fo-ending:'+ending));
         }
         break;
       }

@@ -1,3 +1,4 @@
+import { recordFrameSample } from './LoadMetrics';
 import type { WebGLRenderer } from 'three';
 import type { Life } from '../game/life';
 import { FrameTimingWindow } from './FrameTimingWindow';
@@ -60,6 +61,8 @@ export class QualityManager {
         triangles: render.triangles,
         dpr, p95Ms
       });
+    if (zone) recordFrameSample(zone, { fps: Math.round(fps), calls: render.calls,
+      triangles: render.triangles, dpr, p95Ms });
     if (!label.hidden)
       label.textContent = `${Math.round(fps)} FPS · p95 ${p95Ms===null?'—':p95Ms.toFixed(1)+' ms'} · ${render.calls} draw · ${render.triangles} △ · ${memory.geometries} geo · ${memory.textures} tex · DPR ${dpr.toFixed(2)}${people ? ` · NPC ${people.parts} parti / ${people.batches} batch · ${people.savedDraws} draw risparmiate` : ''}`;
     if (!zone) return false;

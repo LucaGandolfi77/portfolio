@@ -311,10 +311,10 @@ export const STAMPS: StampSpec[] = [
     id: 'stamp-duomo-interno',
     name: { it: 'Timbro della Cattedrale', en: 'Cathedral Nave stamp' },
     description: {
-      it: 'Entrato nel Duomo di San Donnino, tra colonnati romanici, candele e il suono dell’organo.',
-      en: 'Stepped inside San Donnino Cathedral, among Romanesque colonnades, candles and pipe organ.'
+      it: 'Visitati la navata e la cripta del Duomo di San Donnino.',
+      en: 'Visited the nave and crypt of San Donnino Cathedral.'
     },
-    placeIds: ['duomo-interno']
+    placeIds: ['duomo-interno', 'cripta-interno']
   },
   {
     id: 'stamp-santuario-interno',

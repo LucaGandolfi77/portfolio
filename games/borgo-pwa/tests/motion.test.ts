@@ -1,9 +1,13 @@
+import { Player } from '../src/player/player';
+import { CollisionWorld } from '../src/data/colliders';
+import gaits from '../src/animation/gaits.json';
+
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
 import { installVillage, villagePerson } from '../src/world/village';
-import { gesture, motionProp, pedalMotion, plantGait, solveLimb, walkMotion } from '../src/animation/PersonMotion';
+import { gaitAdvance, gesture, motionProp, pedalMotion, plantGait, solveLimb, walkMotion } from '../src/animation/PersonMotion';
 
 beforeAll(async () => {
   const bytes = readFileSync('public/models/village.glb');
@@ -52,4 +56,35 @@ it('supports different foot heights and alternating pedal positions', () => {
   const first = rig.leftLeg.quaternion.clone();
   pedalMotion(rig, Math.PI);
   expect(first.angleTo(rig.leftLeg.quaternion)).toBeGreaterThan(0.1);
+});
+
+it('samples both Blender actions continuously, with opposed leg contacts', () => {
+  for (const clip of [gaits.walk,gaits.run]) {
+    expect(clip).toHaveLength(32);
+    for(const [i,row] of clip.entries()){
+      expect(row).toHaveLength(gaits.channels.length);
+      expect(row.every(Number.isFinite)).toBe(true);
+      for(const key of ['hip','knee','arm','elbow']){
+        expect(row[gaits.channels.indexOf(key+'.L')]).toBeCloseTo(
+          clip[(i+16)%32][gaits.channels.indexOf(key+'.R')],3);
+      }
+    }
+  }
+  expect(gaitAdvance(1.38,1)).toBeCloseTo(2*Math.PI);
+  expect(gaitAdvance(2.25,1.2)).toBeCloseTo(2*Math.PI);
+});
+
+it('stops stepping against a wall while run input remains pressed', () => {
+  vi.stubGlobal('document',{createElement:()=>({getContext:()=>null})});
+  try {
+    const player=new Player(new THREE.Scene(),0,0,0);
+    const world=new CollisionWorld([],{minX:-8,maxX:8,minZ:-8,maxZ:8});
+    const step=()=>player.update(1/60,{x:0,z:1},true,0,world);
+    for(let i=0;i<60;i++)step();
+    expect(player.rig.body.rotation.x).toBeGreaterThan(.1);
+    for(let i=0;i<120;i++)step();
+    expect(player.position.z).toBeCloseTo(-8+player.radius);
+    expect(Math.abs(player.rig.leftLeg.rotation.x)).toBeLessThan(.001);
+    expect(Math.abs(player.rig.rightLeg.rotation.x)).toBeLessThan(.001);
+  } finally {vi.unstubAllGlobals();}
 });

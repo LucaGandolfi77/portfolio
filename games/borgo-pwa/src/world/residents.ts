@@ -3,7 +3,7 @@ import { advanceTownLife, profiles, places, type TownLife, type SeenCitizen, typ
 import { ResidentRoutes } from '../simulation/ResidentRoutes';
 import { animateWalk, createBlobShadow, type PersonRig } from './person';
 import { createGeneratedPerson } from '../rendering/CharacterFactory';
-import { gesture } from '../animation/PersonMotion';
+import { gaitAdvance, gesture, motionProp, carryUmbrella, type Gesture } from '../animation/PersonMotion';
 import type { CollisionWorld } from '../data/colliders';
 import type { RenderProfile } from '../rendering/RenderProfiles';
 
@@ -34,6 +34,7 @@ function dog(): THREE.Group {
 export class ResidentActors {
   readonly views: ResidentView[] = profiles.map(p => ({ id: p.id, name: p.name, x: places[p.home].x, z: places[p.home].z, visible: false }));
   private actors: { rig: PersonRig; dog?: THREE.Group }[];
+  private readonly phases = profiles.map((_,i) => i);
   private routes: ResidentRoutes;
   constructor(scene: THREE.Scene, collision: CollisionWorld) {
     this.routes = new ResidentRoutes((x,z,r) => collision.isFree(x,z,r));
@@ -64,6 +65,7 @@ export class ResidentActors {
       const alpha = s.lastStep === Math.floor(minute) ? minute - Math.floor(minute) : 1;
       const x = s.previous.x + (s.x-s.previous.x)*alpha;
       const z = s.previous.z + (s.z-s.previous.z)*alpha;
+      const distance = Math.hypot(view.x-x,view.z-z);
       view.x = x; view.z = z;
       const near = visible.has(i);
       actor.rig.group.visible = near && !(s.action === 'rest' && s.destination === profiles[i].home &&
@@ -71,10 +73,27 @@ export class ResidentActors {
       view.visible = actor.rig.group.visible;
       actor.rig.group.position.set(x,0,z);
       actor.rig.group.rotation.y = s.heading;
-      const moving = Math.hypot(s.x-s.previous.x,s.z-s.previous.z) > 0.01;
+      const moving = distance > .0001 && distance < 2;
       if (actor.rig.group.visible) {
-        if (moving) animateWalk(actor.rig, time*6+i, 0.7);
-        else gesture(actor.rig, s.pauseUntil > minute ? 'talk' : 'idle', reduced ? 0 : time+i);
+        const clock = reduced ? 0 : time+i;
+        const goal = places[s.destination];
+        const arrived = goal && Math.hypot(goal.x-x,goal.z-z)<1;
+        const covered = arrived && (goal.shelter || goal.cafe || s.action==='shop');
+        const chatting = s.pauseUntil > minute;
+        const pose:Gesture = rain && !covered ? 'rain'
+          : chatting ? 'talk'
+          : !arrived ? 'idle'
+          : s.action==='drinkCoffee' ? 'sip'
+          : s.action==='buyNewspaper' ? 'read'
+          : s.action==='work' && profiles[i].occupation==='fotografo' ? 'photo'
+          : s.action==='shop' ? 'receive' : 'idle';
+        motionProp(actor.rig, moving && pose!=='rain' ? null : pose, clock);
+        if (moving && !reduced) {
+          this.phases[i] += gaitAdvance(distance / actor.rig.group.scale.y, 1);
+          animateWalk(actor.rig, this.phases[i], 1);
+          if (pose==='rain') carryUmbrella(actor.rig,1/30);
+        }
+        else gesture(actor.rig, pose, clock);
       }
       if (actor.dog) {
         actor.dog.visible = actor.rig.group.visible && s.action === 'walkDog';

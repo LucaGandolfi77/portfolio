@@ -1,9 +1,9 @@
+import { beginLoad, endLoad } from './rendering/LoadMetrics';
 import { prepareTransportModels } from './rendering/TransportModels';
 import { prepareInteriorProps } from './world/interiorProps';
 import { prepareHairModels } from './rendering/HairModels';
 import { prepareVillage } from './world/village';
 import './styles.css';
-import { BorgoApp } from './app/app';
 
 function showFailure(error: unknown): void {
   console.error('[BORGO]', error);
@@ -21,10 +21,15 @@ function showFailure(error: unknown): void {
 }
 
 async function boot(): Promise<void> {
+  const started = beginLoad();
   try {
-    await Promise.all([prepareVillage(), prepareInteriorProps(), prepareHairModels(), prepareTransportModels()]);
-    new BorgoApp();
+    const [app] = await Promise.all([
+      import('./app/app'), prepareVillage(), prepareInteriorProps(), prepareHairModels(), prepareTransportModels()
+    ]);
+    new app.BorgoApp();
+    endLoad('startup', started);
   } catch (error) {
+    endLoad('startup', started, false);
     showFailure(error);
   }
 }

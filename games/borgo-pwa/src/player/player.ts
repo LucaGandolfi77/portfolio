@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { carryUmbrella, gesture, motionProp, type MotionContext } from '../animation/PersonMotion';
+import { gaitAdvance, carryUmbrella, gesture, motionProp, type MotionContext } from '../animation/PersonMotion';
 import type { CollisionWorld } from '../data/colliders';
 import type { WorldBounds } from '../data/types';
 import { createFlightMotion, stepFlight, type FlightMotion } from '../entities/Vehicle';
@@ -28,6 +28,7 @@ export class Player {
   private seatStartFacing = 0;
   private seatTime = 0;
   private walkPhase = 0;
+  footContact = false;
   private idleTime = 0;
   private flightTime = 0;
   private flightMotion: FlightMotion;
@@ -77,7 +78,7 @@ export class Player {
     this.seated = false;
     this.position.copy(this.seatExit);
     this.group.position.copy(this.position);
-    this.rig.body.position.y = 0;
+    this.rig.body.position.set(0, 0, 0);
   }
 
   jump(): void {
@@ -152,7 +153,7 @@ export class Player {
     this.rig.rightLeg.rotation.x = 0.24 - sway * 0.04;
     this.rig.leftArm.rotation.x = -0.55 + sway * 0.05;
     this.rig.rightArm.rotation.x = -0.55 - sway * 0.05;
-    this.rig.body.position.y = 0;
+    this.rig.body.position.set(0, 0, 0);
     setJoints(this.rig, [0.45 + sway * 0.05, 0.3 - sway * 0.05], [-0.35, -0.35]);
     const thrust = Math.abs(vertical) > 0.05 ? 1 : 0.45;
     for (const flame of this.flames) {
@@ -169,7 +170,8 @@ export class Player {
     this.grounded = true;
     this.flying = false;
     this.jetpack.visible = false;
-    this.rig.body.rotation.x = 0;
+    this.rig.body.rotation.set(0, 0, 0);
+    this.rig.body.position.set(0, 0, 0);
     this.facing = facing;
     this.group.position.set(x, 0, z);
     this.group.rotation.y = facing;
@@ -184,6 +186,7 @@ export class Player {
     world: CollisionWorld,
     speedMultiplier = 1
   ): void {
+    this.footContact = false;
     if (this.seated) {
       if (Math.hypot(axis.x, axis.z) > 0.1) this.standUp();
       else {
@@ -203,6 +206,7 @@ export class Player {
       }
     }
     if (!this.grounded) motionProp(this.rig, null);
+    const oldX = this.position.x, oldZ = this.position.z;
     stepPlayer(this,dt,axis,run,cameraYaw,world,speedMultiplier);
     this.group.position.set(this.position.x, this.position.y, this.position.z);
     this.group.rotation.y = this.facing;
@@ -212,18 +216,23 @@ export class Player {
     this.shadow.scale.setScalar(1 - air * 0.35);
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - air * 0.5);
 
-    if (this.grounded && this.speed > 0.2) {
-      this.walkPhase += dt * (5.2 + this.speed * 1.25);
-      const ratio = Math.min(1, this.speed / RUN_SPEED);
+    const distance = Math.hypot(this.position.x - oldX, this.position.z - oldZ);
+    const actualSpeed = dt > 0 ? distance / dt : 0;
+    if (this.grounded && actualSpeed > 0.2) {
+      const stride = Math.min(1.2, 0.7 + 0.5 * actualSpeed / RUN_SPEED);
+      const contactOffset = Math.PI * THREE.MathUtils.lerp(.5,.32,THREE.MathUtils.smoothstep(stride,1,1.2));
+      const before = Math.floor((this.walkPhase + contactOffset) / Math.PI);
+      this.walkPhase += gaitAdvance(distance / this.rig.group.scale.y, stride);
+      this.footContact = Math.floor((this.walkPhase + contactOffset) / Math.PI) > before;
       motionProp(this.rig, this.motionContext === 'rain' ? 'rain' : null);
-      animateWalk(this.rig, this.walkPhase, 0.45 + ratio * 0.75, dt);
+      animateWalk(this.rig, this.walkPhase, stride, dt);
       if (this.motionContext === 'rain') carryUmbrella(this.rig, dt);
     } else if (!this.grounded) {
       this.rig.leftLeg.rotation.x = 0.35;
       this.rig.rightLeg.rotation.x = -0.2;
       this.rig.leftArm.rotation.x = -0.5;
       this.rig.rightArm.rotation.x = -0.5;
-      this.rig.body.position.y = 0;
+      this.rig.body.position.set(0, 0, 0);
       setJoints(this.rig, [0.7, 0.25], [-0.6, -0.6]);
     } else {
       this.idleTime += dt;

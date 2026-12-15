@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FIDENZA } from '../data/fidenza';
 import { signedArea, overlapsCircle, type CollisionWorld, type Collider } from '../data/colliders';
-import { placeHistoricalModel } from './HistoricalAssets';
+import { createHistoricalWalker, placeHistoricalModel, type HistoricalWalker } from './HistoricalAssets';
 import { inHistoricCentre, timeGates } from '../game/epochs';
 import { GeoBatch, TriBatch, staticMaterial } from './batch';
 
@@ -17,18 +17,47 @@ const hash = (s:string) => [...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0)
 export class EpochWorld {
   private period = new THREE.Group();
   private arcadeInstalled=false;
+  private blenderChildren: THREE.Object3D[]=[];
+  private blenderObstacles: Collider[]=[];
+  private walkers:{rig:HistoricalWalker;x:number;z:number}[]=[];
   private roofs:{collider:Collider;top:number}[]=[];
   canFlyAt=(x:number,y:number,z:number)=>!this.roofs.some(b=>y<b.top && overlapsCircle(x,z,.55,b.collider));
   installBlenderProps(collision:CollisionWorld){
     if(this.arcadeInstalled)return;
+    const previousChildren=new Set(this.period.children);
+    const previousObstacles=new Set(this.obstacles);
     for(const gate of timeGates){
       const spot=this.freeSpot(collision,gate.x,gate.z);
       if(!spot)continue;
       if(placeHistoricalModel(this.period,'eighties_arcade',spot.x,spot.z,1,1,2.1)){
         this.obstacles.push({kind:'box',x:spot.x,z:spot.z,hw:.55,hd:.55});
+        placeHistoricalModel(this.period,'eighties_fascia',spot.x,spot.z,2.1,.22,.35,2.03);
+      }
+      const scooter=this.freeSpot(collision,gate.x,gate.z,1.35);
+      if(scooter && placeHistoricalModel(this.period,'eighties_scooter',scooter.x,scooter.z,1.7,.7,1.3)) {
+        this.obstacles.push({kind:'box',x:scooter.x,z:scooter.z,hw:.85,hd:.35});
+      }
+      const video=this.freeSpot(collision,gate.x,gate.z,1.1);
+      if(video && placeHistoricalModel(this.period,'eighties_video',video.x,video.z,2.4,1.3,2.5)) {
+        this.obstacles.push({kind:'box',x:video.x,z:video.z,hw:1.2,hd:.65});
+      }
+      const walk=this.freeSpot(collision,gate.x,gate.z,1.9);
+      const rig=createHistoricalWalker('eighties',this.walkers.length%2===1);
+      if(walk && rig){
+        this.period.add(rig.group);this.walkers.push({rig,...walk});
+        rig.group.position.set(walk.x,0,walk.z);
       }
     }
+    this.blenderChildren=this.period.children.filter(o=>!previousChildren.has(o));
+    this.blenderObstacles=this.obstacles.filter(o=>!previousObstacles.has(o));
     this.arcadeInstalled=true;
+  }
+  uninstallBlenderProps() {
+    for(const child of this.blenderChildren) child.removeFromParent();
+    const removed=new Set(this.blenderObstacles);
+    for(let i=this.obstacles.length-1;i>=0;i--) if(removed.has(this.obstacles[i])) this.obstacles.splice(i,1);
+    this.walkers.length=0; this.blenderChildren=[]; this.blenderObstacles=[];
+    this.arcadeInstalled=false;
   }
   readonly obstacles: Collider[] = [];
   private gates: {group:THREE.Group; rings:THREE.Group; motes:THREE.Points}[] = [];
@@ -189,6 +218,13 @@ export class EpochWorld {
   }
   update(active:boolean,time:number,reduced:boolean,visible:boolean){
     this.period.visible=active && visible;
+    if(active && visible) for(const [i,{rig,x,z}] of this.walkers.entries()){
+      const phase=time*.7+i;
+      const offset=reduced?0:Math.sin(phase)*.7;
+      rig.group.position.set(x+offset,0,z);
+      rig.group.rotation.y=reduced?0:Math.cos(phase)>0?Math.PI/2:-Math.PI/2;
+      rig.pose(time*2.7+i,reduced);
+    }
     for(const {group,rings,motes} of this.gates){
       group.visible=visible;
       rings.rotation.z=reduced?0:time*.55;

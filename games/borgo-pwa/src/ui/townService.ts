@@ -1,7 +1,7 @@
 import type { Language, Localized } from '../data/types';
 
 export interface ServiceChoice { id: string; label: string; disabled?: boolean }
-export function townService(lang: Language, name: string, lines: Localized[], choices: ServiceChoice[]): Promise<string | null> {
+export function townService(lang: Language, name: string, lines: Localized[], choices: ServiceChoice[], image?:string): Promise<string | null> {
   const dialog = document.createElement('dialog');
   dialog.className = 'apartment town-service';
   const title = document.createElement('h2');
@@ -12,6 +12,10 @@ export function townService(lang: Language, name: string, lines: Localized[], ch
   dialog.append(heading, title);
   for (const line of lines) {
     const p = document.createElement('p'); p.textContent = line[lang]; dialog.append(p);
+  }
+  if(image && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)) {
+    const photo=document.createElement('img');photo.src=image;photo.alt=lang==='it'?'Foto del Teatro Magnani':'Magnani Theatre photo';
+    photo.style.maxWidth='100%';photo.style.height='auto';dialog.append(photo);
   }
   const nav = document.createElement('nav');
   dialog.append(nav);

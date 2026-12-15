@@ -1,3 +1,6 @@
+import {readYardVisits} from './courtyardInteractions';
+import { readDonninoJourney, type DonninoJourney } from './donninoJourney';
+import { readDonnino, type DonninoProgress } from './donnino';
 import { readGarage, type GarageStyle } from '../data/transport';
 import { readJobs, type JobsState } from '../jobs/state';
 import { readEcology, type EcologyState } from '../ecology/catalog';
@@ -5,7 +8,7 @@ import { readTownLife, type TownLife } from '../simulation/Residents';
 import { readCoinPusher, type PusherState } from '../gameplay/CoinPusher';
 import { readAppearance, withOutfit, type Appearance } from './appearance';
 import { readKeepsakes, type Keepsakes } from '../simulation/Seasons';
-import type { Weather } from '../simulation/WeatherSystem';
+import { forecasts, type Weather } from '../simulation/WeatherSystem';
 import { readAdventure, isStoryTrack, type Adventure, type StoryTrack } from '../gameplay/InventorySystem';
 import { readHome, type Apartment } from './home';
 import { isMailTrack, readMailbox, type Mailbox, type MailTrack } from './mail';
@@ -28,6 +31,7 @@ export const qualities = ['eco', 'normal', 'high'] as const;
 export type Sample = [number, number, number, number];
 export type Melody = [key: number, milliseconds: number][];
 export interface Life {
+  yardVisits:Record<string,number>;
   garage: Record<string, GarageStyle>;
   weather?: Weather;
   keepsakes: Keepsakes;
@@ -37,6 +41,9 @@ export interface Life {
   epoch: Epoch;
   epochReturn: EpochReturn | null;
   historyRead: string[];
+  donnino: DonninoProgress;
+  donninoJourney: DonninoJourney;
+  donninoMiracle: boolean;
   residents: TownLife;
   home: Apartment;
   appearance: Appearance;
@@ -80,13 +87,18 @@ export function readLife(raw: unknown = {}): Life {
   const migrated = d.appearance?.topColor === undefined && home.outfit !== 'linen'
     ? withOutfit({ appearance, outfit: home.outfit }, home.outfit).appearance : appearance;
   const life: Life = {
+    yardVisits:readYardVisits(d.yardVisits),
     garage: readGarage(d.garage),
+    weather: forecasts.find(w=>w===d.weather),
     keepsakes: readKeepsakes(d.keepsakes),
     adventure: readAdventure(d.adventure),
     social: readMemories(d.social),
     townMemory: readTownMemory(d.townMemory),
     epoch: readEpoch(d.epoch),
     epochReturn: readEpochReturn(d.epochReturn),
+    donnino: readDonnino(d.donnino),
+    donninoJourney: readDonninoJourney(d.donninoJourney),
+    donninoMiracle: d.donninoMiracle === true && readDonninoJourney(d.donninoJourney).stage === 5,
     historyRead: historyNoteIds.filter(id=>Array.isArray(d.historyRead) && d.historyRead.includes(id)),
     residents: readTownLife(d.residents),
     home,

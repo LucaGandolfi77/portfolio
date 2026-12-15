@@ -58,6 +58,7 @@ const FRAGMENT = /* glsl */ `
 
     vec3 sunDir = normalize(uSunDir);
     float sun = max(dot(dir, sunDir), 0.0);
+    color += uSunColor * smoothstep(.99965,.99991,sun) * 2.8;
     color += uSunColor * pow(sun, 260.0) * 1.35;
     color += uSunColor * pow(sun, 12.0) * 0.24;
     color += uSunColor * pow(sun, 3.0) * 0.08 * (1.0 - height);
@@ -75,10 +76,11 @@ const FRAGMENT = /* glsl */ `
       color = mix(color, cloudCol, density * horizonFade * 0.68);
     }
 
-    float below = smoothstep(0.0, -0.12, dir.y);
+    float below = 1.0 - smoothstep(-0.12, 0.0, dir.y);
     vec2 stars=dir.xz/max(0.18,dir.y)*145.0;
     float sparkle=step(0.996,hash21(floor(stars)))*(1.0-smoothstep(0.025,0.22,length(fract(stars)-0.5)));
     vec3 night=mix(vec3(0.115,0.104,0.18),vec3(0.012,0.021,0.065),sqrt(height));
+    night+=vec3(.69,.78,1.)*(smoothstep(.99945,.99975,sun)+.18*pow(sun,95.));
     color=mix(color,night+sparkle*smoothstep(0.18,0.45,height),uNight);
     vec3 skyGrey=mix(vec3(.48,.53,.58),vec3(.17,.24,.31),height);
     color=mix(color,mix(skyGrey,vec3(.052,.073,.12),uNight),uCloud*.89);
@@ -122,6 +124,7 @@ const DUSK = {
 
 export interface SkyRig {
   mesh: THREE.Mesh;
+  setDirection(direction: THREE.Vector3): void;
   setDusk(t: number): void;
   setPeriod(value: boolean): void;
   setNight(value:number,meteors?:boolean,cloud?:number):void;
@@ -170,6 +173,7 @@ export function createSky(scene: THREE.Scene): SkyRig {
   return {
     mesh,
     setDusk,
+    setDirection(direction){ uniforms.uSunDir.value.copy(direction); },
     setPeriod(value:boolean){ uniforms.uPeriod.value=Number(value); },
     setNight(value:number,meteors=false,cloud=0){uniforms.uCloud.value=cloud;uniforms.uNight.value=value;uniforms.uMeteors.value=Number(meteors);},
     update(time: number): void {

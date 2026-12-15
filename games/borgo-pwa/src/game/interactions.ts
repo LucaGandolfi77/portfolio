@@ -1,3 +1,4 @@
+import {yardLabel,type YardTarget} from './courtyardInteractions';
 import { transportCatalog } from '../data/transport';
 import { jobCatalog, type JobId } from '../jobs/catalog';
 import { fauna, type SpeciesId } from '../ecology/catalog';
@@ -35,7 +36,7 @@ import { NEWSSTAND_COUNTER } from '../data/townFixtures';
 import { gateDistance, gateRadius } from './epochs';
 
 type InteractionKind =
-  | 'time-portal' | 'newsstand' | 'lost-ball' | 'bus-stop' | 'cat' | 'wildlife' | 'filippo' | 'job-board'
+  | 'courtyard' | 'time-portal' | 'newsstand' | 'lost-ball' | 'bus-stop' | 'cat' | 'wildlife' | 'filippo' | 'job-board'
   | 'npc'
   | 'resident'
   | 'fair-ride'
@@ -61,6 +62,7 @@ type InteractionKind =
 
 export interface Interaction {
   kind: InteractionKind;
+  yard?:YardTarget;
   busStop?: number;
   npc?: NpcActor;
   resident?: ResidentView;
@@ -242,6 +244,7 @@ export function findInteraction(
 export function actionForTarget(target: Interaction, lang: Language): string {
   if (target.kind === 'time-portal') return lang === 'it' ? 'Viaggia' : 'Travel';
   if (target.kind === 'newsstand') return lang === 'it' ? 'Compra' : 'Buy';
+  if (target.kind === 'courtyard') return target.yard ? yardLabel(target.yard.action,lang) : '';
   if (target.kind === 'lost-ball') return lang === 'it' ? 'Raccogli' : 'Collect';
   if (target.kind === 'bus-stop') return lang==='it'?'Consulta':'Read';
   if (target.kind === 'job-board') return lang==='it'?'Lavora':'Work';
@@ -271,6 +274,7 @@ export function actionForTarget(target: Interaction, lang: Language): string {
 
 export function promptFor(target: Interaction, lang: Language, heading: number): string {
   switch (target.kind) {
+    case 'courtyard': return target.yard ? yardLabel(target.yard.action,lang) : '';
     case 'time-portal':
       return lang === 'it' ? 'Apri lo Specchio temporale' : 'Open the time mirror';
     case 'newsstand':
@@ -290,6 +294,7 @@ export function promptFor(target: Interaction, lang: Language, heading: number):
     case 'enter-interior':
       return `${t('enterInterior', lang)} ${pick(target.interior?.name ?? { it: '', en: '' }, lang)}`;
     case 'exit-interior':
+      if (target.interior?.id === 'cripta') return lang === 'it' ? 'Torna alla navata' : 'Return to the nave';
       return `${t('exitInterior', lang)} ${pick(target.interior?.name ?? { it: '', en: '' }, lang)}`;
     case 'interior-activity':
       return pick(target.activity?.prompt ?? { it: '', en: '' }, lang);

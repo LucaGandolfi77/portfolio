@@ -177,22 +177,27 @@ export function vehiclePart(id: 'cycleFrame' | 'cycleWheel' | 'berlina' | 'autoW
 
 // Spatial groups allow frustum culling without one draw per opening or tree.
 export class StreetDetails {
+  readonly shutterColors:THREE.Color[]=[];
+  // Streamed groups already have their own bounds and lifetime.
+  constructor(private readonly perCell = false) {}
   private cells = new Map<string, { id: string; matrices: THREE.Matrix4[] }>();
   place(
-    id: 'espresso' | 'balcone' | 'platano' | 'persiane' | 'awning_brick' | 'awning_sage',
+    id: 'espresso' | 'balcone' | 'platano' | 'persiane' | 'awning_brick' | 'awning_sage'
+      | 'cycleFrame' | 'cycleWheel' | 'bench'
+      | 'coppi' | 'posta' | 'bucato' | 'aiuola' | 'intonaco' | 'antenna' | 'comignolo' | 'gronda' | 'pluviale' | 'rattoppo',
     x: number,
     y: number,
     z: number,
     angle: number,
-    scale = 1
+    scale = 1, scaleY = scale, scaleZ = scale
   ) {
     if (!parts.has(id)) return false;
-    const key = id + ':' + Math.floor(x / 96) + ':' + Math.floor(z / 96);
+    const key = this.perCell ? id : id + ':' + Math.floor(x / 96) + ':' + Math.floor(z / 96);
     const cell = this.cells.get(key) ?? { id, matrices: [] as THREE.Matrix4[] };
     cell.matrices.push(
       new THREE.Matrix4()
         .makeRotationY(angle)
-        .scale(new THREE.Vector3(scale, scale, scale))
+        .scale(new THREE.Vector3(scale, scaleY, scaleZ))
         .setPosition(x, y, z)
     );
     this.cells.set(key, cell);
@@ -204,7 +209,7 @@ export class StreetDetails {
       const mesh = new THREE.InstancedMesh(parts.get(id)!.geometry, material, matrices.length);
       matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
       mesh.name = 'Borgo_' + id;
-      mesh.castShadow = id !== 'persiane';
+      mesh.castShadow = !['persiane','rattoppo','posta','intonaco','pluviale','gronda','antenna','coppi'].includes(id);
       mesh.receiveShadow = true;
       scene.add(mesh);
       mounted.push(mesh);

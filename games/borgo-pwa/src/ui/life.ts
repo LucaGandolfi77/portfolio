@@ -1,8 +1,11 @@
+import { journeyStops } from '../game/donninoJourney';
+import { donninoHints, donninoMemoryLabel } from '../game/donnino';
+import { localTime } from '../simulation/Seasons';
 import { historicalEras } from '../data/historicalEras';
 import { epochOrder, isAlternateEpoch } from '../game/epochs';
 import { renderJobs } from '../jobs/panels';
 import { barStaff, paperHeadline } from '../game/townMemory';
-import { profiles } from '../simulation/Residents';
+import { profiles, residentActivity } from '../simulation/Residents';
 import { renderAtlas } from '../ecology/panels';
 import { fairgroundOpen } from '../data/fairground';
 import { renderAdventure } from './adventure';
@@ -38,7 +41,7 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
     root.append(d);
     return d;
   };
-  line(narrativeDate(c.day, state.settings.lang) + ' · ' + weatherLabel(l, state.elapsed, i));
+  line(narrativeDate(c.day, state.settings.lang) + ' · ' + weatherLabel(l, state.elapsed, i,localTime(state).weather));
   const { event, phase, seen } = townEvent(state);
   line(l.metCat
     ? t('Rame · Dopo una carezza ti segue a piedi per tre minuti.', 'Copper · Pet him to take a three-minute walk together.')
@@ -49,6 +52,23 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
       (c.season===2?t('Raccogline tre per la sciarpa del mercatino invernale.','Gather three for a winter market scarf.'):
         t('Pupazzo ','Snowman ')+k.layers+'/3 · '+(k.scarf?t('Sciarpa ottenuta','Scarf earned'):t('Mercatino 08–22','Market 08–22'))));
   }
+  const neighbors=section(t('Vita di quartiere','Around the neighbourhood'));
+  for(const person of l.residents.people){
+    const profile=profiles.find(p=>p.id===person.id);
+    if(profile) line(profile.name+' · '+residentActivity(person)[state.settings.lang],neighbors);
+  }
+  const donnino = section(t('San Donnino · La memoria del Duomo', 'Saint Donnino · Memory of the cathedral'));
+  line(donninoHints[l.donnino.stage][state.settings.lang], donnino);
+  if (l.donnino.memory) line(donninoMemoryLabel(l.donnino.memory, state.settings.lang), donnino);
+  const journey=section(t('Sulle tracce di San Donnino','In Saint Donnino’s footsteps'));
+  const progress=l.donninoJourney;
+  line(t('Specchio temporale → San Donnino. Tappe ','Time mirror → Saint Donnino. Stops ')+progress.stage+'/'+journeyStops.length,journey);
+  if(progress.stage<journeyStops.length) line(journeyStops[progress.stage].hint[state.settings.lang],journey);
+  for(const stop of journeyStops.slice(0,progress.stage)) line(stop.title[state.settings.lang],journey);
+  if(progress.memory) line(progress.memory==='arte'?t('Ricordo: la pietra scolpita','Memory: carved stone'):t('Ricordo: il cammino','Memory: the journey'),journey);
+  if(progress.stage===5) line(l.donninoMiracle
+    ? t('Il miracolo dello Stirone · Episodio completato. Puoi rivederlo presso il ponte.','The miracle of the Stirone · Episode complete. Revisit it by the bridge.')
+    : t('Nuovo episodio · Cerca il cerchio azzurro vicino al ponte sullo Stirone.','New episode · Find the blue circle near the Stirone bridge.'),journey);
   renderJobs(root,state,track);
   renderAtlas(root,l.ecology,state.settings.lang,track);
   renderAdventure(root,state,track);
