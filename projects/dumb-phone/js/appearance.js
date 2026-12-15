@@ -83,6 +83,32 @@ export const COLOR_PALETTES = [
   }
 ];
 
+/**
+ * Colour depth for the colour TFT: bits per red, green and blue channel.
+ * 12-bit is 4096 colours, 16-bit is 65K (5-6-5), 24-bit is 16.7M.
+ */
+export const COLOR_DEPTHS = [
+  { id: '12', name: '4096 colours', bits: [4, 4, 4] },
+  { id: '16', name: '65K colours', bits: [5, 6, 5] },
+  { id: '24', name: '16M colours', bits: [8, 8, 8] }
+];
+
+/**
+ * Snaps a #rrggbb colour to the given per-channel bit depth. Values that are
+ * not six-digit hex (rgba strings) are returned unchanged.
+ */
+export function quantizeHex(hex, bits) {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+  if (!match || !Array.isArray(bits)) return hex;
+  const channel = (text, depth) => {
+    const levels = (2 ** depth) - 1;
+    const step = Math.round((parseInt(text, 16) / 255) * levels);
+    return Math.round((step / levels) * 255);
+  };
+  const parts = [channel(match[1], bits[0]), channel(match[2], bits[1]), channel(match[3], bits[2])];
+  return '#' + parts.map((value) => value.toString(16).padStart(2, '0')).join('');
+}
+
 export const DEFAULT_APPEARANCE = {
   ui: 'classic',
   theme: 'green',
@@ -92,6 +118,7 @@ export const DEFAULT_APPEARANCE = {
   finish: 'graphite',
   depth: 'mono',
   colorPalette: 'night',
+  colorBits: '24',
   scanlines: true,
   largeText: false,
   highContrast: false,
@@ -128,6 +155,9 @@ export function normalizeAppearance(raw = {}) {
     finish: findById(FINISHES, source.finish).id,
     depth: findById(DEPTHS, source.depth).id,
     colorPalette: findById(COLOR_PALETTES, source.colorPalette).id,
+    colorBits: COLOR_DEPTHS.some((depth) => depth.id === String(source.colorBits))
+      ? String(source.colorBits)
+      : DEFAULT_APPEARANCE.colorBits,
     scanlines: typeof source.scanlines === 'boolean' ? source.scanlines : DEFAULT_APPEARANCE.scanlines,
     largeText: typeof source.largeText === 'boolean' ? source.largeText : DEFAULT_APPEARANCE.largeText,
     highContrast: typeof source.highContrast === 'boolean' ? source.highContrast : DEFAULT_APPEARANCE.highContrast,

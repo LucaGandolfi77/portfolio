@@ -133,7 +133,8 @@ export const REQUIRED_CONTROLS = modelControls('brick').filter((control) => cont
 export function keyboardAction(modelId, key, textScreen = false) {
   if (NAV_KEYS[key]) return NAV_KEYS[key];
   if (key === 'Enter') return 'center';
-  if (key === 'Escape' || key === 'Backspace') return 'softRight';
+  if (key === 'Escape') return 'back';
+  if (key === 'Backspace') return 'softRight';
   const model = findModel(modelId);
   const qwerty = model.keys === 'qwerty';
   if (textScreen && qwerty) {

@@ -4,7 +4,9 @@ import {
   MODELS, QWERTY_ROWS, TEXT_SCREENS, findModel, modelForForm, isTextScreen,
   modelControls, REQUIRED_CONTROLS, keyboardAction, qwertyKeyValue
 } from '../js/models.js';
-import { COLOR_PALETTES, DEPTHS, colorPaletteFor, normalizeAppearance, DEFAULT_APPEARANCE } from '../js/appearance.js';
+import {
+  COLOR_PALETTES, COLOR_DEPTHS, DEPTHS, colorPaletteFor, normalizeAppearance, DEFAULT_APPEARANCE, quantizeHex
+} from '../js/appearance.js';
 import { T9Input } from '../js/t9.js';
 
 test('registers five original models with unique ids and names', () => {
@@ -39,13 +41,57 @@ test('legacy form maps to a matching model', () => {
   assert.equal(modelForForm('anything'), 'brick');
 });
 
-test('every model covers the required controls (no unreachable app)', () => {
+test('every model declares the required controls (no unreachable app)', () => {
   for (const model of MODELS) {
     const controls = modelControls(model);
     for (const required of REQUIRED_CONTROLS) {
       assert.ok(controls.includes(required), `${model.id} is missing ${required}`);
     }
   }
+});
+
+test('the handset markup has an element for every control each model declares', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = path.dirname(fileURLToPath(import.meta.url)) + '/..';
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'css', 'models.css'), 'utf8');
+  const hasId = (id) => html.includes(`id="${id}"`);
+  // Fixed controls that every model shows.
+  for (const id of ['btnSoftLeft', 'btnSoftRight', 'btnCenter', 'btnUp', 'btnDown', 'btnLeft', 'btnRight', 'btnCall', 'btnEnd']) {
+    assert.ok(hasId(id), 'missing #' + id);
+  }
+  // Digits and * # are either physical keys or on the QWERTY keyboard.
+  for (const digit of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '#']) {
+    assert.ok(html.includes(`data-key="${digit}"`), 'missing keypad key ' + digit);
+  }
+  for (const model of MODELS) {
+    if (model.side) assert.ok(hasId('btnSide'), 'side key needed by ' + model.id);
+    if (model.trackpad) assert.ok(hasId('trackpad'), 'trackpad needed by ' + model.id);
+    if (model.menuRow) {
+      for (const id of ['btnMenu', 'btnHome', 'btnEsc']) assert.ok(hasId(id), id + ' needed by ' + model.id);
+    }
+    if (model.keys === 'qwerty') {
+      assert.ok(hasId('qwerty'), 'qwerty needed by ' + model.id);
+      // Keys Pro hides the 12-key pad, so its QWERTY must carry every digit and * #.
+      const flat = QWERTY_ROWS.flat();
+      for (const symbol of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '#']) {
+        assert.ok(flat.includes(symbol), 'QWERTY missing ' + symbol);
+      }
+      assert.match(css, /html\[data-model="keys"\] \.keypad \{ display: none; \}/);
+    }
+  }
+});
+
+test('colour depth quantizes palette colours per channel', () => {
+  assert.equal(quantizeHex('#ffffff', [8, 8, 8]), '#ffffff');
+  assert.equal(quantizeHex('#123456', [8, 8, 8]), '#123456');
+  // 4 bits per channel: 0x12 -> level 1 -> 0x11, 0x34 -> level 3 -> 0x33, 0x56 -> level 5 -> 0x55
+  assert.equal(quantizeHex('#123456', [4, 4, 4]), '#113355');
+  assert.equal(quantizeHex('#000000', [4, 4, 4]), '#000000');
+  assert.equal(quantizeHex('#ffffff', [5, 6, 5]), '#ffffff');
+  assert.equal(quantizeHex('rgba(0, 0, 0, .3)', [4, 4, 4]), 'rgba(0, 0, 0, .3)', 'non-hex values are unchanged');
 });
 
 test('flip and slide models expose the shell toggle, brick models do not', () => {
@@ -60,7 +106,8 @@ test('flip and slide models expose the shell toggle, brick models do not', () =>
 test('keyboard mapping is per model and per screen', () => {
   assert.equal(keyboardAction('brick', 'ArrowUp'), 'up');
   assert.equal(keyboardAction('brick', 'Enter'), 'center');
-  assert.equal(keyboardAction('brick', 'Escape'), 'softRight');
+  assert.equal(keyboardAction('brick', 'Escape'), 'back');
+  assert.equal(keyboardAction('brick', 'Backspace'), 'softRight');
   assert.equal(keyboardAction('brick', '5'), 'digit:5');
   assert.equal(keyboardAction('brick', '*'), 'star');
   assert.equal(keyboardAction('brick', '#'), 'hash');
@@ -215,4 +262,12 @@ test('every file in the service worker precache exists on disk', async () => {
   for (const file of files) {
     assert.ok(fs.existsSync(path.join(root, file)), 'missing ' + file);
   }
+});
+
+test('colour depth has three levels, defaults to 16M and survives bad values', () => {
+  assert.deepEqual(COLOR_DEPTHS.map((depth) => depth.id), ['12', '16', '24']);
+  assert.equal(normalizeAppearance({}).colorBits, '24');
+  assert.equal(normalizeAppearance({ colorBits: 16 }).colorBits, '16');
+  assert.equal(normalizeAppearance({ colorBits: '12' }).colorBits, '12');
+  assert.equal(normalizeAppearance({ colorBits: '7' }).colorBits, '24');
 });

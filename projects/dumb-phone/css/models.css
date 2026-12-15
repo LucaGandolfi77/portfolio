@@ -6,16 +6,18 @@
 .side-key, .trackpad, .menu-row, .qwerty { display: none; }
 
 /* ── Slide Side: keypad slides away, side rocker is Back ─────── */
+/* The hit area is wider than the drawn rocker, so it is easier to press. */
 html[data-model="slide"] .side-key {
-  display: block; position: absolute; right: -6px; top: 36%;
-  width: 7px; height: 52px; border: 0; border-radius: 4px; cursor: pointer;
+  display: block; position: absolute; right: -10px; top: 34%;
+  width: 24px; height: 64px; padding: 0; border: 0; cursor: pointer;
+  background: transparent; box-shadow: none;
+}
+html[data-model="slide"] .side-key::after {
+  content: ''; position: absolute; right: 8px; top: 8px; bottom: 8px; width: 7px; border-radius: 4px;
   background: linear-gradient(90deg, #3b3e48, #0b0c10);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .08);
 }
-html[data-model="slide"] .side-key:active { filter: brightness(1.3); }
-@media (max-width: 520px) {
-  html[data-model="slide"] .side-key { right: 2px; }
-}
+html[data-model="slide"] .side-key:active::after { filter: brightness(1.3); }
 
 /* ── Clam Slim: narrow clamshell, small outer display ────────── */
 html[data-model="clam"] .phone {
@@ -129,3 +131,33 @@ html[data-model="keys"] .qwerty-key.num { font-size: 10px; }
 
 /* ── boot / about extras ─────────────────────────────────────── */
 .about-jingle { font-size: 9px; letter-spacing: 1px; opacity: .7; }
+
+/* ── thumb-friendly targets on phones (≤520px wide) ─────────────
+ * Every control on a phone-sized screen is at least 40px on its short side
+ * (keys and soft keys are taller), the OK and call keys are larger, and
+ * buttons do not wait for a double-tap zoom. */
+.phone button { touch-action: manipulation; }
+@media (max-width: 520px) {
+  .dpad { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 40px); gap: 3px; }
+  .dpad-btn { width: 42px; height: 40px; }
+  .dpad-btn.ok { width: 46px; height: 42px; }
+  .call-key, .end-key { width: 60px; height: 40px; font-size: 18px; }
+  .softkey { height: 40px; }
+  .call-row { padding-top: 4px; }
+  html[data-model="keys"] .dpad { grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 32px); }
+  html[data-model="keys"] .dpad-btn { width: 34px; height: 32px; }
+  html[data-model="keys"] .dpad-btn.ok { width: 38px; height: 34px; }
+  html[data-model="keys"] .menu-row button { height: 36px; font-size: 9.5px; }
+  html[data-model="keys"] .trackpad { height: 44px; }
+  html[data-model="keys"] .softkey { height: 40px; }
+  html[data-model="joy"] .dpad { padding: 6px; }
+  html[data-model="joy"] .dpad-btn.ok { width: 46px; height: 46px; }
+}
+
+@media (max-width: 520px) {
+  html[data-model="slide"] .side-key { right: 0; }
+  html[data-form="flip"] .phone-top,
+  html[data-form="slider"] .phone-top { height: 40px; }
+  html[data-form="flip"] .shell-toggle,
+  html[data-form="slider"] .shell-toggle { width: 44px; height: 36px; font-size: 14px; }
+}

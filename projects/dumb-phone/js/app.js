@@ -20,8 +20,8 @@ import {
   formatClock, formatDate, formatDateKey, parseDateKey, formatLongDate, formatWhen
 } from './store.js';
 import {
-  UI_MODES, THEMES, ACCENTS, FINISHES, DEPTHS, COLOR_PALETTES, DEFAULT_APPEARANCE,
-  findById, cycleValue, colorPaletteFor
+  UI_MODES, THEMES, ACCENTS, FINISHES, DEPTHS, COLOR_PALETTES, COLOR_DEPTHS, DEFAULT_APPEARANCE,
+  findById, cycleValue, colorPaletteFor, quantizeHex
 } from './appearance.js';
 import {
   MODELS, QWERTY_ROWS, findModel, keyboardAction, isTextScreen, qwertyKeyValue
@@ -140,7 +140,10 @@ function applyColorPalette() {
   const style = document.documentElement.style;
   if (phone.depth === 'color') {
     const palette = colorPaletteFor(phone.colorPalette);
-    for (const [cssVar, key] of Object.entries(COLOR_VARS)) style.setProperty(cssVar, palette[key]);
+    const bits = findById(COLOR_DEPTHS, phone.colorBits).bits;
+    for (const [cssVar, key] of Object.entries(COLOR_VARS)) {
+      style.setProperty(cssVar, quantizeHex(palette[key], bits));
+    }
   } else {
     for (const cssVar of Object.keys(COLOR_VARS)) style.removeProperty(cssVar);
   }
@@ -491,7 +494,8 @@ function appearanceItems() {
     { id: 'motion', label: 'Motion', value: phone.motion ? 'On' : 'Off' },
     { id: 'resetAppearance', label: 'Reset appearance', value: '→' },
     { id: 'depth', label: 'Display', value: findById(DEPTHS, phone.depth).name },
-    { id: 'cpal', label: 'Colour palette', value: colorPaletteFor(phone.colorPalette).name }
+    { id: 'cpal', label: 'Colour palette', value: colorPaletteFor(phone.colorPalette).name },
+    { id: 'cbits', label: 'Colour depth', value: findById(COLOR_DEPTHS, phone.colorBits).name }
   ];
 }
 
@@ -991,7 +995,7 @@ function view() {
     case 'calculator': return { html: calculatorHTML(), left: '=', center: '=', right: 'Clear' };
     case 'settings': return { html: settingsHTML(), left: 'Change', center: 'Change', right: 'Back' };
     case 'appearance': return { html: appearanceHTML(), left: 'Change', center: 'Change', right: 'Back' };
-    case 'about': return { html: aboutHTML(), left: 'Back', center: 'Back', right: 'Back' };
+    case 'about': return { html: aboutHTML(), left: 'Back', center: 'Tap ×3', right: 'Back' };
     case 'alarm': return { html: alarmHTML(), left: 'Stop', center: 'Stop', right: 'Stop' };
     default: return { html: bootHTML(), left: 'Power', center: 'Start', right: '' };
   }
@@ -1388,6 +1392,9 @@ function changeAppearance(index) {
   } else if (item.id === 'cpal') {
     phone.colorPalette = cycleValue(COLOR_PALETTES, phone.colorPalette);
     toast('Palette: ' + colorPaletteFor(phone.colorPalette).name);
+  } else if (item.id === 'cbits') {
+    phone.colorBits = cycleValue(COLOR_DEPTHS, phone.colorBits);
+    toast('Colour depth: ' + findById(COLOR_DEPTHS, phone.colorBits).name);
   } else if (item.id === 'scanlines') {
     phone.scanlines = !phone.scanlines;
     toast('Scanlines ' + (phone.scanlines ? 'on' : 'off'));
@@ -1469,10 +1476,7 @@ function drawSnake() {
   const canvas = $('snakeCanvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  const css = getComputedStyle(document.documentElement);
-  const bg = css.getPropertyValue('--lcd-bg').trim() || '#b8c98c';
-  const ink = css.getPropertyValue('--lcd-ink').trim() || '#1c2a12';
-  const line = css.getPropertyValue('--lcd-line').trim() || 'rgba(0,0,0,.2)';
+  const { bg, ink, line, ok, bad } = lcdColors();
   const w = canvas.width, h = canvas.height;
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
@@ -1487,8 +1491,9 @@ function drawSnake() {
   for (let y = 0; y <= snake.rows; y += 1) {
     ctx.beginPath(); ctx.moveTo(ox, oy + y * cell); ctx.lineTo(ox + snake.cols * cell, oy + y * cell); ctx.stroke();
   }
-  ctx.fillStyle = ink;
+  ctx.fillStyle = bad;
   ctx.fillRect(ox + snake.food.x * cell + cell * 0.2, oy + snake.food.y * cell + cell * 0.2, cell * 0.6, cell * 0.6);
+  ctx.fillStyle = ok;
   snake.snake.forEach((part, index) => {
     ctx.globalAlpha = index === 0 ? 1 : 0.78;
     ctx.fillRect(ox + part.x * cell + 1, oy + part.y * cell + 1, cell - 2, cell - 2);
@@ -2052,12 +2057,22 @@ function moveInvaders(direction) {
 
 /* ── LCD game renderers ─────────────────────────────────────── */
 
+/**
+ * Colours for the LCD canvases. Semantic colours (ok, warn, bad, accent) are
+ * only set in colour mode, so in mono they fall back to the ink colour.
+ */
 function lcdColors() {
   const style = getComputedStyle(document.documentElement);
+  const pick = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+  const ink = pick('--lcd-ink', '#1c2a12');
   return {
-    bg: style.getPropertyValue('--lcd-bg').trim() || '#b8c98c',
-    ink: style.getPropertyValue('--lcd-ink').trim() || '#1c2a12',
-    line: style.getPropertyValue('--lcd-line').trim() || 'rgba(0,0,0,.2)'
+    bg: pick('--lcd-bg', '#b8c98c'),
+    ink,
+    line: pick('--lcd-line', 'rgba(0,0,0,.2)'),
+    ok: pick('--c-ok', ink),
+    warn: pick('--c-warn', ink),
+    bad: pick('--c-bad', ink),
+    accent: pick('--c-accent', ink)
   };
 }
 
@@ -2083,9 +2098,9 @@ function drawTetris() {
     ctx.lineTo(canvas.width, y * cell);
     ctx.stroke();
   }
-  const paint = (x, y, alpha = 1) => {
+  const paint = (x, y, alpha = 1, color = ink) => {
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = ink;
+    ctx.fillStyle = color;
     ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
     ctx.globalAlpha = 1;
   };
@@ -2102,8 +2117,9 @@ function drawTetris() {
       }));
       ctx.globalAlpha = 1;
     }
+    const pieceColor = lcdColors().accent;
     tetris.current.matrix.forEach((row, y) => row.forEach((value, x) => {
-      if (value) paint(tetris.current.x + x, tetris.current.y + y);
+      if (value) paint(tetris.current.x + x, tetris.current.y + y, 1, pieceColor);
     }));
   }
 }
@@ -2126,6 +2142,7 @@ function drawPong() {
   ctx.fillStyle = ink;
   ctx.fillRect(pong.paddleX * scale, pong.player.y * scale, pong.paddleW * scale, pong.paddleH * scale);
   ctx.fillRect((pong.width - pong.paddleX - pong.paddleW) * scale, pong.cpu.y * scale, pong.paddleW * scale, pong.paddleH * scale);
+  ctx.fillStyle = lcdColors().warn;
   ctx.fillRect((pong.ball.x - 1.5) * scale, (pong.ball.y - 1.5) * scale, 3 * scale, 3 * scale);
 }
 
@@ -2142,7 +2159,8 @@ function drawInvaders() {
   ctx.moveTo(0, (invaders.player.y + 8) * scale);
   ctx.lineTo(canvas.width, (invaders.player.y + 8) * scale);
   ctx.stroke();
-  ctx.fillStyle = ink;
+  const colors = lcdColors();
+  ctx.fillStyle = colors.accent;
   invaders.aliens.forEach((alien) => {
     if (!alien.alive) return;
     const x = alien.x * scale;
@@ -2153,8 +2171,9 @@ function drawInvaders() {
     ctx.fillStyle = bg;
     ctx.fillRect(x + w * 0.16, y + h * 0.22, w * 0.16, h * 0.22);
     ctx.fillRect(x + w * 0.68, y + h * 0.22, w * 0.16, h * 0.22);
-    ctx.fillStyle = ink;
+    ctx.fillStyle = colors.accent;
   });
+  ctx.fillStyle = colors.ok;
   ctx.beginPath();
   ctx.moveTo(invaders.player.x * scale, invaders.player.y * scale);
   ctx.lineTo((invaders.player.x - invaders.player.w / 2) * scale, (invaders.player.y + invaders.player.h) * scale);
@@ -2164,6 +2183,7 @@ function drawInvaders() {
   invaders.bullets.forEach((bullet) => {
     ctx.fillRect((bullet.x - 0.5) * scale, bullet.y * scale, scale, 3 * scale);
   });
+  ctx.fillStyle = colors.bad;
   invaders.alienBullets.forEach((bullet) => {
     ctx.fillRect((bullet.x - 0.5) * scale, bullet.y * scale, scale, 3 * scale);
   });
@@ -2573,6 +2593,10 @@ function handleAction(action) {
     case 'up': case 'down': case 'left': case 'right': navigate(action); break;
     case 'center': center(); break;
     case 'softRight': softRight(); break;
+    case 'back':
+      if (shellClosed()) openShell();
+      else back();
+      break;
     case 'shell': toggleShell(); break;
     case 'call': $('btnCall').click(); break;
     case 'end': $('btnEnd').click(); break;
@@ -2665,7 +2689,7 @@ function wire() {
   const homeKey = $('btnHome');
   if (homeKey) homeKey.addEventListener('click', () => handleAction('home'));
   const escKey = $('btnEsc');
-  if (escKey) escKey.addEventListener('click', () => softRight());
+  if (escKey) escKey.addEventListener('click', () => handleAction('back'));
   document.querySelectorAll('.key').forEach((button) => {
     button.addEventListener('click', () => {
       if (speedDialFired) { speedDialFired = false; return; }
