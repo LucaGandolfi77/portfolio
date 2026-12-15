@@ -1,3 +1,5 @@
+import { styleShops } from './styleShops';
+import { catalogRooms } from './interiorCatalog';
 import { shopRooms } from './shops';
 import { CREDENTIAL_PLACE_IDS } from './francigena';
 import { BELVEDERE_SPOTS } from './belvedere';
@@ -12,6 +14,16 @@ export interface StampSpec {
 }
 
 export const STAMPS: StampSpec[] = [
+  ...styleShops.map(shop => ({
+    id: 'stamp-' + shop.id, name: { it: shop.name, en: shop.name },
+    description: { it: 'Le botteghe dello stile del borgo.', en: 'The town’s style shops.' },
+    placeIds: [shop.id + '-interno']
+  })),
+  {
+    id: 'stamp-locali', name: { it: 'Timbro dei locali', en: 'Interior trail stamp' },
+    description: { it: 'Visita tutti gli spazi dell’indice dei locali.', en: 'Visit every space in the interior directory.' },
+    placeIds: catalogRooms.map(room => room.id + '-interno')
+  },
   ...shopRooms.map(shop => ({
     id: 'stamp-' + shop.id, name: { it: shop.name, en: shop.name },
     description: { it: shop.address, en: shop.address }, placeIds: [shop.discoveryId]

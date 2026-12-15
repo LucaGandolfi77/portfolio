@@ -1,3 +1,4 @@
+import { addStyleShops } from './StyleShops';
 import { frontageAngle } from './cafes';
 import { villageAnimal } from './village';
 import { shops } from '../data/shops';
@@ -54,6 +55,7 @@ export function createPeriphery(scene: THREE.Scene): void {
   addNorthVegetation(trees);
   addFoundPlaces(buildings);
   addFoundVegetation(trees);
+  addStyleShops(scene, buildings);
   addInteriorPortals(buildings);
   addInteriorSignArms(buildings);
   addShopSigns(scene);
@@ -765,6 +767,7 @@ function addNorthVegetation(batch: GeoBatch): void {
 
 function addInteriorPortals(batch: TriBatch): void {
   for (const interior of INTERIORS) {
+    if (interior.indoorOnly) continue;
     /* Inviting brass-and-terracotta welcome threshold so players spot every enterable bar & monument. */
     flatDisc(batch, interior.exterior.x, interior.exterior.z, 1.82, 24, 0.052, 0x6f5335);
     flatDisc(batch, interior.exterior.x, interior.exterior.z, 1.46, 24, 0.056, 0xe0ae4b);
@@ -1095,6 +1098,7 @@ function addEdgeSign(scene: THREE.Scene, text: string, x: number, z: number, ry:
 function addShopSigns(scene: THREE.Scene): void {
   const panel = new THREE.PlaneGeometry(3.35, 0.96);
   for (const interior of INTERIORS) {
+    if (interior.indoorOnly) continue;
     const shop = shops.find(item => item.id === interior.id);
     if (!shop && !interior.isBar && interior.id !== 'centro') continue;
     const canvas = document.createElement('canvas');

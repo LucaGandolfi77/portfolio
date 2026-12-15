@@ -208,6 +208,22 @@ export function buildApartment(room: InteriorRuntime) {
       }
     })
   );
+  const jobSouvenirs={
+    tazza:model(b=>{
+      b.cylinder(.15,.11,.21,14,-3.85,2.93,4.4,ivory);
+      b.cylinder(.15,.15,.035,14,-3.85,3.04,4.4,red);
+      b.sphere(.06,-3.66,2.94,4.4,brass);
+    }),
+    tram:model(b=>{
+      b.box(.42,.27,.055,-2.95,2.96,4.4,ivory);
+      b.box(.31,.035,.065,-2.95,2.98,4.4,red);
+    }),
+    foglia:model(b=>{
+      b.box(.39,.33,.06,-2.05,2.99,4.4,wood);
+      b.box(.30,.25,.07,-2.05,2.99,4.4,ivory);
+      b.sphere(.105,-2.05,2.99,4.4,green,1,.6);
+    })
+  };
   const pages = Array.from({ length: 5 }, (_, i) =>
     model((b) =>
       b.box(
@@ -240,6 +256,8 @@ export function buildApartment(room: InteriorRuntime) {
       state = s;
       const h = s.life.home;
       for (const [key, mesh] of Object.entries(items)) mesh.visible = h.displayed.includes(key as Piece);
+      for(const [id,mesh] of Object.entries(jobSouvenirs))
+        mesh.visible=s.life.jobs.souvenir.some(k=>k===id);
       bulb.visible = items.lamp.visible;
       railTicket.visible = s.life.ticket !== 'hidden';
       lantern.visible = s.festival.phase === 'done';
@@ -261,6 +279,8 @@ export function buildApartment(room: InteriorRuntime) {
         const copy = actor.group.clone();
         copy.position.set(kind === 'car' ? 8.9 : 12, 0.18, -2.15);
         copy.rotation.set(0, 0, 0);
+        if (actor.spec.model === 'bus' || actor.spec.model === 'garbage') copy.scale.setScalar(.38);
+        else if (actor.spec.model === 'van' || actor.spec.model === 'tractor') copy.scale.setScalar(.65);
         copy.visible = true;
         display.add(copy);
       }

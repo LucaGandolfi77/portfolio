@@ -1,9 +1,17 @@
+import { historicalEras } from '../data/historicalEras';
+import { epochOrder, isAlternateEpoch } from '../game/epochs';
+import { renderJobs } from '../jobs/panels';
+import { barStaff, paperHeadline } from '../game/townMemory';
+import { profiles } from '../simulation/Residents';
+import { renderAtlas } from '../ecology/panels';
+import { fairgroundOpen } from '../data/fairground';
 import { renderAdventure } from './adventure';
 import { renderMail } from './mail';
 import { advanceTicket, nextTicket, score, ticketChoices, ticketGoal, ticketLabels, ticketNote } from '../game/ticket';
 import { routine, appointment, dayMinute } from '../entities/NPC';
 import { cabinets } from '../gameplay/MinigameSystem';
 import { townEvent } from '../game/townEvents';
+import { narrativeDate, nextAnnualEvents } from '../simulation/AnnualCalendar';
 import { NPCS } from '../data/town';
 import { calendar, memories, modes, schedule, sounds } from '../game/life';
 import { clues, friendship, postcards, visitors, weatherLabel } from '../game/stories';
@@ -30,7 +38,7 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
     root.append(d);
     return d;
   };
-  line(t('Giorno ', 'Day ') + (c.day + 1) + ' · ' + weatherLabel(l, state.elapsed, i));
+  line(narrativeDate(c.day, state.settings.lang) + ' · ' + weatherLabel(l, state.elapsed, i));
   const { event, phase, seen } = townEvent(state);
   line(l.metCat
     ? t('Rame · Dopo una carezza ti segue a piedi per tre minuti.', 'Copper · Pet him to take a three-minute walk together.')
@@ -41,6 +49,8 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
       (c.season===2?t('Raccogline tre per la sciarpa del mercatino invernale.','Gather three for a winter market scarf.'):
         t('Pupazzo ','Snowman ')+k.layers+'/3 · '+(k.scarf?t('Sciarpa ottenuta','Scarf earned'):t('Mercatino 08–22','Market 08–22'))));
   }
+  renderJobs(root,state,track);
+  renderAtlas(root,l.ecology,state.settings.lang,track);
   renderAdventure(root,state,track);
   const received = Object.values(l.mailbox).filter(stage => stage === 'sent').length;
   const post = section(t('Posta del borgo', 'Town mail') + ' · ' + received + ' ✉');
@@ -82,11 +92,22 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
   const agenda = section(t('Calendario del borgo', 'Town calendar'));
   agenda.open = true;
   const time = (hour: number) => String(hour).padStart(2, '0') + ':00';
-  line(event.name[state.settings.lang] + ' · ' + event.place[state.settings.lang] +
+  line(event.date[state.settings.lang] + ' · ' + event.name[state.settings.lang] + ' · ' + event.place[state.settings.lang] +
     ' · ' + time(event.start) + '–' + time(event.end), agenda);
   if (seen) line(event.scene[state.settings.lang], agenda);
   else if (phase === 'live') line(t('In corso. Avvicinati a piedi.', 'Happening now. Approach on foot.'), agenda);
-  else if (phase === 'over') line(t('Concluso per oggi.', 'Over for today.'), agenda);
+  for (const { event: future } of nextAnnualEvents(c.day, c.hour, 12)) {
+    if (future.id === event.id) continue;
+    line(future.date[state.settings.lang] + ' · ' + future.name[state.settings.lang] + ' · ' +
+      future.place[state.settings.lang] + ' · ' + time(future.start) + '–' + time(future.end), agenda);
+  }
+  if (fairgroundOpen(c.day,c.hour)) {
+    const b=document.createElement('button');b.className='borgo-chip';
+    b.textContent=l.tracked==='fairground'?t('Smetti di seguire il luna park','Stop tracking the fairground'):
+      t('Segui il luna park in via Emanuelli','Track the Via Emanuelli fairground');
+    b.onclick=()=>{l.task=null;l.tracked=l.tracked==='fairground'?null:'fairground';track();};
+    agenda.append(b);
+  }
   if (cabinets.some(({ id }) => l.arcadeBest[id] !== undefined)) {
     const arcade = section(t('Record della sala giochi', 'Arcade records'));
     for (const cabinet of cabinets) {
@@ -117,6 +138,36 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
         ? t('Ada ricorda il pane caldo.', 'Ada remembers the warm bread.')
         : t('Il pane freddo è diventato bruschetta.', 'The cold bread became bruschetta.')
     );
+  const personal = section(t('Il paese si ricorda di te', 'The town remembers you'));
+  const memory = l.townMemory;
+  const ballHints = {
+    unmet: t('Luca gioca in piazza dal pomeriggio. Fermati a parlare con lui.', 'Luca plays in the square in the afternoon. Stop for a chat.'),
+    search: t('Il pallone di Luca è vicino ai portici di Piazza Duomo.', 'Luca’s ball is near the Cathedral Square arcades.'),
+    carrying: t('Riporta il pallone a Luca in piazza.', 'Bring the ball back to Luca in the square.'),
+    returned: t('Luca ricorda che gli hai ritrovato il pallone.', 'Luca remembers you found his ball.')
+  };
+  line(ballHints[memory.ball], personal);
+  line(t('Incontri ricordati · ', 'People who remember you · ') + Object.keys(memory.people).length, personal);
+  line(t('Nina vende il giornale alla piccola edicola tra Piazza Duomo e Via Emilia.',
+    'Nina sells papers at the small newsstand between Cathedral Square and Via Emilia.'), personal);
+  for (const [key, encounter] of Object.entries(memory.people)) {
+    const [kind, id] = key.split(':');
+    const name = kind === 'resident' ? profiles.find(p => p.id === id)?.name :
+      kind === 'staff' ? (id === 'edicola' ? 'Nina' : id === 'giacomazzi' ? 'Forno Giacomazzi' : barStaff[id]?.name) :
+      id[0].toUpperCase() + id.slice(1);
+    if (name) line(name + ' · ' + encounter.days + t(' giorni di incontri', ' days of encounters'), personal);
+  }
+  for (const [id, orders] of Object.entries(memory.orders)) {
+    if (orders.length) line(id[0].toUpperCase() + id.slice(1) + ' · ' +
+      t('Ordini ricordati in ', 'Orders remembered across ') + orders.length + t(' giorni', ' days'), personal);
+  }
+  if (memory.breadGifts.length) line(t('Pani regalati dal forno · ', 'Loaves gifted by the bakery · ') + memory.breadGifts.length, personal);
+  if (memory.paperDays.length) {
+    line(t('Giornali conservati', 'Saved newspapers'), personal);
+    for (const day of [...memory.paperDays].reverse()) {
+      line(t('Giorno ', 'Day ') + (day + 1) + ' · ' + paperHeadline(day)[state.settings.lang], personal);
+    }
+  }
   const people = section(t('Volti del borgo', 'Faces of the town'));
   line(
     t(
@@ -206,6 +257,15 @@ export function renderNotes(root: HTMLElement, state: GameState, track: () => vo
   memories.forEach((m, j) => {
     if (l.memories.includes(m)) line(postcards[j][i], cards);
   });
+  const history=section(t('Taccuino delle epoche','Era journal')+' · '+l.historyRead.length+'/30');
+  line(t('Esplora i punti dorati negli scenari dello Specchio temporale.',
+    'Explore the golden markers in the Time Mirror scenes.'),history);
+  for(const epoch of epochOrder){
+    if(!isAlternateEpoch(epoch))continue;
+    historicalEras[epoch].notes.forEach((note,index)=>{
+      if(l.historyRead.includes(epoch+'-'+index))line(historicalEras[epoch].name[state.settings.lang]+' · '+note.title[state.settings.lang]+' — '+note.text[state.settings.lang],history);
+    });
+  }
   const audio = section(t('La città sonora', 'Sound walk') + ' · ' + l.sounds.length + '/7');
   const names = i
     ? ['Bell', 'Train', 'Stirone', 'Coffee', 'Bike bell', 'Steps', 'Music']

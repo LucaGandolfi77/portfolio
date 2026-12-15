@@ -1,3 +1,5 @@
+import type { TransportId } from './transport';
+
 export type Language = 'it' | 'en';
 
 export interface Localized {
@@ -67,6 +69,7 @@ export interface Spot {
 }
 
 export interface VehicleSpec {
+  model?: TransportId;
   id: string;
   kind: VehicleKind;
   name: Localized;

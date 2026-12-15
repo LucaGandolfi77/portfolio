@@ -255,3 +255,44 @@ Each district has its own ceramic pavement motif in `src/world/mosaics.ts`. Add 
 New Game opens a rotating 3D preview. Drag the figure or use the arrows. Random picks a new look. Back or Escape discards the draft, including on the restart path. With an existing save, Customize character on the title screen edits the same protagonist without resetting progress. Appearance lives in `life.appearance` and the clothing choice uses the apartment wardrobe. Older saves default to short brown hair and a beard.
 
 The outdoor tables are staffed between 07:00 and 22:00 except during snowfall. Each café has four guests, a newspaper and a waiter alternating between the two tables. The animation uses the existing arm and leg pivots. The server follows an offset aisle so the entrance stays accessible. The conversations are visual gestures. Reduced motion keeps the poses still. The cast loads near the player and is hidden past 50 m, or 23 m in Eco. The `--cafe` gallery option saves the posed display scene as `passeggiata.blend` alongside a PNG.
+
+### Animazioni dei personaggi
+
+Il sistema in `src/animation/PersonMotion.ts` miscela le rotazioni delle
+articolazioni e usa cinematica inversa a due segmenti per mani e piedi.
+I modelli di `public/models/village.glb` hanno occhi e bocca separati,
+generati da `scripts/blender/build_village.py`.
+
+Pioggia e freddo modificano le pose dei personaggi all'aperto. Le conversazioni
+animano gesti e bocca, mentre la modalità fotografia solleva la macchina
+fotografica. Le panchine offrono l'azione Siediti, con uscita tramite movimento
+o comando Alzati. La pedalata segue la rotazione dei pedali. Nei dehors
+rimangono attivi i gesti di lettura, conversazione e consumo.
+
+Il campionamento delle altezze dei piedi è disponibile in `plantGait` per
+futuri percorsi con gradini. Il mondo esterno attuale usa un piano di movimento
+orizzontale e non dispone ancora di scale percorribili.
+
+Per rigenerare il modello con Blender 5.x dalla cartella del gioco:
+
+```sh
+blender -b -t 4 -P scripts/blender/build_village.py
+```
+
+### Catalogo degli interni
+
+Dal Centro Commerciale raggiungi il leggio **Indice dei locali** e premi E.
+L’indice apre 15 ambienti esplorabili, dal cinema alla vecchia scuola.
+Ogni locale contiene un oggetto interattivo con una storia bilingue.
+L’uscita riporta al Centro Commerciale. Le visite e le attività vengono
+conservate nei normali salvataggi e contribuiscono al Timbro dei locali.
+
+Le definizioni dei modelli e delle stanze sono in
+`src/content/interior-catalog.json`. Il pacchetto di oggetti è in
+`public/models/interiors.glb` e si rigenera dalla cartella del gioco con
+
+```sh
+blender -b -t 4 -P scripts/blender/build_interiors.py
+```
+
+Il catalogo arricchisce anche bar, abitazioni e botteghe esistenti.

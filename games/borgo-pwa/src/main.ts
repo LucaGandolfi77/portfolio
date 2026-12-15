@@ -1,3 +1,6 @@
+import { prepareTransportModels } from './rendering/TransportModels';
+import { prepareInteriorProps } from './world/interiorProps';
+import { prepareHairModels } from './rendering/HairModels';
 import { prepareVillage } from './world/village';
 import './styles.css';
 import { BorgoApp } from './app/app';
@@ -19,7 +22,7 @@ function showFailure(error: unknown): void {
 
 async function boot(): Promise<void> {
   try {
-    await prepareVillage();
+    await Promise.all([prepareVillage(), prepareInteriorProps(), prepareHairModels(), prepareTransportModels()]);
     new BorgoApp();
   } catch (error) {
     showFailure(error);

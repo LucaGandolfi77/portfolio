@@ -58,7 +58,7 @@ export function tileSites(world: CollisionWorld) {
       if (
         world.isFree(x, z, 1.14) &&
         fixtures.every((p) => Math.hypot(p.x - x, p.z - z) > 1.55) &&
-        INTERIORS.every(({ exterior: p }) => Math.hypot(p.x - x, p.z - z) > 3)
+        INTERIORS.filter(room => !room.indoorOnly).every(({ exterior: p }) => Math.hypot(p.x - x, p.z - z) > 3)
       )
         return [{ zone, x, z }];
     }

@@ -1,8 +1,10 @@
+import { styleShops } from './styleShops';
+import { catalogRooms, catalogActivityId, type CatalogInteriorId } from './interiorCatalog';
 import { shopRooms } from './shops';
 import { cabinets } from '../gameplay/MinigameSystem';
 import type { Localized } from './types';
 
-export type InteriorId =
+export type InteriorId = CatalogInteriorId
   | (typeof shopRooms)[number]['id']
   | 'museo'
   | 'centro'
@@ -20,7 +22,9 @@ export type InteriorId =
   | 'madeleine'
   | 'barcavour'
   | 'casa'
-  | 'arcade';
+  | 'arcade'
+  | 'salone'
+  | 'boutique';
 
 export type ActivityKind =
   | 'tasting'
@@ -33,7 +37,11 @@ export type ActivityKind =
   | 'hoop'
   | 'exhibit'
   | 'home'
-  | 'arcade';
+  | 'arcade'
+  | 'catalog'
+  | 'directory'
+  | 'salon-service'
+  | 'clothing-service';
 
 export interface InteriorActivitySpec {
   id: string;
@@ -59,9 +67,24 @@ export interface InteriorSpec {
   exit: { x: number; z: number; radius: number };
   /** True for bars, cafés, pastry shops and taverns highlighted on the map. */
   isBar?: boolean;
+  indoorOnly?: boolean;
 }
 
 export const INTERIORS: InteriorSpec[] = [
+  ...styleShops.map(shop => ({
+    id: shop.id, name: { it: shop.name, en: shop.name }, discoveryId: shop.id + '-interno',
+    exterior: { x: shop.x, z: shop.z },
+    room: { x: shop.roomX, z: 0, w: 14, d: 10, h: 3.8 },
+    spawn: { x: shop.roomX, z: 2, rot: 0, yaw: 0 },
+    exit: { x: shop.roomX, z: 4.3, radius: 1.5 }
+  })),
+  ...catalogRooms.map(room => ({
+    id: room.id, name: room.name, discoveryId: room.id + '-interno',
+    exterior: { x: 950, z: 855 }, indoorOnly: true,
+    room: { x: room.x, z: 0, w: 18, d: 14, h: 4.2 },
+    spawn: { x: room.x, z: 3.8, rot: 0, yaw: 0 },
+    exit: { x: room.x, z: 6, radius: 1.7 }
+  })),
   ...shopRooms.map(({ id, name, discoveryId, x, z, roomX }) => ({
     id, name: { it: name, en: name }, discoveryId, exterior: { x, z },
     room: { x: roomX, z: 0, w: 18, d: 14, h: 4 },
@@ -233,6 +256,27 @@ export const INTERIORS: InteriorSpec[] = [
 export const INTERIOR_BY_ID = new Map(INTERIORS.map((interior) => [interior.id, interior]));
 
 export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
+  {
+    id: 'salone-stile', interiorId: 'salone', kind: 'salon-service', x: 9200, z: -1.4, radius: 1.5,
+    prompt: { it: 'Scegli un taglio dal parrucchiere', en: 'Choose a hairstyle at the salon' },
+    feedback: { it: 'Salone Gelsomino', en: 'Gelsomino Salon' }
+  },
+  {
+    id: 'boutique-stile', interiorId: 'boutique', kind: 'clothing-service', x: 9300, z: -1.4, radius: 1.5,
+    prompt: { it: 'Prova gli abiti in boutique', en: 'Try on clothes in the boutique' },
+    feedback: { it: 'L’Armadio del Borgo', en: 'The Borgo Wardrobe' }
+  },
+  {
+    id: 'catalog-directory', interiorId: 'centro', kind: 'directory',
+    x: 4100, z: -1.65, radius: 1.1,
+    prompt: { it: 'Consulta l’indice dei locali', en: 'Browse the interior directory' },
+    feedback: { it: 'Indice dei locali', en: 'Interior directory' }
+  },
+  ...catalogRooms.map((room): InteriorActivitySpec => ({
+    id: catalogActivityId(room.id), interiorId: room.id, kind: 'catalog',
+    x: room.x, z: -1.75, radius: 1.25, prompt: room.action,
+    feedback: room.story[room.story.length - 1]
+  })),
   ...shopRooms.map((shop): InteriorActivitySpec => ({
     id: 'tasting-' + shop.id, interiorId: shop.id, kind: 'tasting',
     x: shop.roomX, z: -2.7, radius: 2.4, grantsBoost: true,

@@ -1,4 +1,5 @@
 import { qualities } from '../game/life';
+import { STREAMED_MODELS } from '../data/streamedModels';
 import { sanitizeState, type GameState } from '../core/GameState';
 
 export function renderPreferences(
@@ -40,6 +41,30 @@ export function renderPreferences(
     b.onclick = fn;
     root.append(b);
   }
+  action(t('Mostra o nascondi prestazioni · F3', 'Show or hide performance · F3'), () => {
+    const debug=document.getElementById('life-debug');
+    if(debug) debug.hidden=!debug.hidden;
+  });
+  action(t('Prepara monumenti offline', 'Prepare landmarks offline'), async () => {
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {
+      info.textContent = t('Apri la PWA installata e riprova dopo il primo caricamento.', 'Open the installed PWA and retry after the first load.');
+      return;
+    }
+    const button = root.querySelector<HTMLButtonElement>('[data-landmark-download]');
+    if (button) button.disabled = true;
+    try {
+      for (let i=0;i<STREAMED_MODELS.length;i++) {
+        info.textContent = t('Preparazione monumenti', 'Preparing landmarks') + ` · ${i+1}/${STREAMED_MODELS.length}`;
+        const response = await fetch('./models/' + STREAMED_MODELS[i]);
+        if (!response.ok) throw Error();
+        await response.arrayBuffer();
+      }
+      info.textContent = t('Monumenti pronti per l’uso offline.', 'Landmarks are ready for offline use.');
+    } catch {
+      info.textContent = t('Preparazione interrotta. Controlla la connessione e riprova.', 'Preparation interrupted. Check your connection and retry.');
+    } finally { if (button) button.disabled = false; }
+  });
+  root.lastElementChild?.setAttribute('data-landmark-download', '');
   action(t('Esporta partita', 'Export save'), () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));

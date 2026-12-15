@@ -1,0 +1,71 @@
+{
+  "places": {
+    "piazza-duomo": { "x": -310, "z": 8 },
+    "casa-giovanni": { "x": -294, "z": 17 },
+    "casa-rosa": { "x": -65, "z": 78 },
+    "casa-paolo": { "x": -11, "z": -6 },
+    "edicola": { "x": -257, "z": 19 },
+    "passeggiata": { "x": -246, "z": 11 },
+    "piazza": { "x": -210, "z": 6 },
+    "portici": { "x": -294, "z": 17, "shelter": true },
+    "riparo": { "x": -68, "z": 76, "shelter": true },
+    "scarlet": { "x": -299.06, "z": -24.72, "opens": 7, "closes": 22 },
+    "incontro": { "x": -137.29, "z": -43.2, "opens": 7, "closes": 22 },
+    "virgy": { "x": 157.9, "z": 80.41, "opens": 7, "closes": 22 }
+  },
+  "residents": [
+    {
+      "id": "giovanni", "name": "Giovanni", "age": 68, "occupation": "pensionato",
+      "personality": ["curioso", "socievole"], "home": "casa-giovanni",
+      "favoriteCafe": "scarlet", "interests": ["calcio", "fotografia"],
+      "look": "citizen1", "dog": true, "friends": ["rosa", "ada", "elio"],
+      "routine": [
+        { "time": "07:30", "action": "buyNewspaper", "place": "edicola" },
+        { "time": "08:00", "action": "drinkCoffee" },
+        { "time": "10:00", "action": "walkDog", "place": "passeggiata" },
+        { "time": "12:30", "action": "rest" },
+        { "time": "16:00", "action": "meetFriends", "place": "piazza" },
+        { "time": "20:00", "action": "rest" }
+      ]
+    },
+    {
+      "id": "rosa", "name": "Rosa", "age": 54, "occupation": "fioraia",
+      "personality": ["tranquilla", "socievole"], "home": "casa-rosa",
+      "favoriteCafe": "incontro", "interests": ["fiori", "musica"],
+      "look": "citizen2", "dog": false, "friends": ["giovanni", "marta", "lidia"],
+      "routine": [
+        { "time": "07:00", "action": "work", "place": "piazza" },
+        { "time": "10:30", "action": "drinkCoffee" },
+        { "time": "12:30", "action": "rest" },
+        { "time": "15:00", "action": "work", "place": "piazza" },
+        { "time": "17:00", "action": "meetFriends", "place": "riparo" },
+        { "time": "19:30", "action": "rest" }
+      ]
+    },
+    {
+      "id": "paolo", "name": "Paolo", "age": 39, "occupation": "fotografo",
+      "personality": ["curioso", "riservato"], "home": "casa-paolo",
+      "favoriteCafe": "scarlet", "interests": ["fotografia", "cinema"],
+      "look": "citizen3", "dog": false, "friends": ["giovanni", "sara"],
+      "routine": [
+        { "time": "08:00", "action": "drinkCoffee" },
+        { "time": "09:30", "action": "work", "place": "passeggiata" },
+        { "time": "13:00", "action": "rest" },
+        { "time": "15:00", "action": "work", "place": "piazza" },
+        { "time": "18:00", "action": "meetFriends", "place": "portici" },
+        { "time": "21:00", "action": "rest" }
+      ]
+    },
+    {
+      "id": "luca", "name": "Luca", "age": 11, "occupation": "studente",
+      "personality": ["curioso", "socievole"], "home": "piazza-duomo",
+      "favoriteCafe": "scarlet", "interests": ["calcio"],
+      "look": "citizen4", "dog": false, "friends": ["giovanni"],
+      "routine": [
+        { "time": "08:00", "action": "rest" },
+        { "time": "15:30", "action": "meetFriends", "place": "piazza-duomo" },
+        { "time": "19:00", "action": "rest" }
+      ]
+    }
+  ]
+}

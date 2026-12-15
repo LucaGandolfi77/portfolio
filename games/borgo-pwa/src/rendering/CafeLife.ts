@@ -1,4 +1,6 @@
+import { sharedVillageGeometry } from '../world/village';
 import * as THREE from 'three';
+import { facialMotion, solveLimb } from '../animation/PersonMotion';
 import { INTERIORS } from '../data/interiors';
 import { closedAt } from '../simulation/Seasons';
 import { activityAt, serviceAt, roundTime } from '../simulation/CafeService';
@@ -55,28 +57,16 @@ function crockery() {
   return { cup, paper, tray, plate };
 }
 
-const down = new THREE.Vector3(0, -1, 0);
-const aim = new THREE.Vector3(),
-  elbow = new THREE.Vector3(),
-  hand = new THREE.Vector3();
+const aim = new THREE.Vector3();
 const inverse = new THREE.Quaternion();
-// Two 30 cm segments. Project the elbow down and away from the torso.
 function reach(rig: PersonRig, side: number, x: number, y: number, z: number) {
   const upper = side > 0 ? rig.rightArm : rig.leftArm;
-  const lower = side > 0 ? rig.rightForearm! : rig.leftForearm!;
-  hand.set(x, y, z).sub(upper.position).clampLength(0.025, 0.598);
-  aim.copy(hand).normalize();
-  elbow.set(0.44 * side, -1, -0.38);
-  elbow
-    .addScaledVector(aim, -elbow.dot(aim))
-    .normalize()
-    .multiplyScalar(Math.sqrt(0.09 - hand.lengthSq() * 0.25))
-    .addScaledVector(hand, 0.5);
-  upper.quaternion.setFromUnitVectors(down, aim.copy(elbow).normalize());
-  lower.quaternion.setFromUnitVectors(
-    down,
-    hand.sub(elbow).normalize().applyQuaternion(inverse.copy(upper.quaternion).invert())
-  );
+  const lower = side > 0 ? rig.rightForearm : rig.leftForearm;
+  if (!lower) return;
+  const [a, b] = solveLimb(upper, lower, new THREE.Vector3(x, y, z),
+    new THREE.Vector3(0.44 * side, -1, -0.38), 0.32);
+  upper.quaternion.copy(a);
+  lower.quaternion.copy(b);
 }
 
 type Props = ReturnType<typeof crockery>;
@@ -106,6 +96,7 @@ function guest(parent: THREE.Group, props: Props, side: number, reader: boolean,
     const act = activityAt(phase);
     const sip = reader || still ? 0 : act.sip;
     const speaking = reader || still ? 0 : act.talk;
+    facialMotion(rig, phase, speaking);
     const nod = still ? 0 : Math.sin(phase * 4.4);
     rig.head!.rotation.x = reader
       ? 0.29 + 0.035 * nod
@@ -219,6 +210,9 @@ function service(root: THREE.Group, props: Props, places: CafeTable[], seed: num
 
 export function cafeLife(parent: THREE.Group, tables: CafeTable[]) {
   const props = crockery();
+  const shared=new Set<THREE.BufferGeometry>();
+  for(const prop of Object.values(props))prop.traverse(o=>{if(o instanceof THREE.Mesh)shared.add(o.geometry);});
+  let buildBudget=1;
   const venues = INTERIORS.filter((door) => tables.some((p) => p.id === door.id)).map((door, seed) => {
     const root = new THREE.Group();
     root.name = 'Dehors_' + door.id;
@@ -240,17 +234,26 @@ export function cafeLife(parent: THREE.Group, tables: CafeTable[]) {
         hour < 22 &&
         !closedAt(door, hour) &&
         root.position.distanceToSquared(p) < (eco ? 23 : 50) ** 2;
+      // Release a venue after leaving its wider retention radius.
+      if(play && root.position.distanceToSquared(p)>75**2){
+        const owned=new Set<THREE.BufferGeometry>();
+        root.traverse(o=>{
+          if(o instanceof THREE.Mesh && !shared.has(o.geometry) && !sharedVillageGeometry(o.geometry))
+            owned.add(o.geometry);
+        });
+        root.clear();owned.forEach(g=>g.dispose());play=undefined;
+      }
       if (!root.visible) return;
-      play ??= service(
-        root,
-        props,
-        tables.filter((t) => t.id === door.id),
-        seed
-      );
+      if(!play){
+        if(!buildBudget){root.visible=false;return;}
+        buildBudget--;
+        play=service(root,props,tables.filter(t=>t.id===door.id),seed);
+      }
       play(time, still);
     };
   });
   return (...args: Parameters<(typeof venues)[number]>) => {
+    buildBudget=1;
     for (const update of venues) update(...args);
   };
 }

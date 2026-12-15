@@ -1,3 +1,6 @@
+import { DistrictSoundscape } from './DistrictSoundscape';
+import type { IdentityWeight } from '../data/districtIdentities';
+import type { RadioStation } from '../data/transport';
 /* Every sound is synthesised at runtime. No audio files, no network. */
 export class AudioEngine {
   private context: AudioContext | null = null;
@@ -28,6 +31,13 @@ export class AudioEngine {
   private radioEnabled = false;
   private radioTimer = 0;
   private radioStep = 0;
+  private districts: DistrictSoundscape | null = null;
+  private districtMix: IdentityWeight[] = [];
+  private districtNight = false;
+  private districtLanguage: 'it'|'en' = 'it';
+  private announcementTimer = 15;
+  private announcementIndex = 0;
+  private station: RadioStation = 'borgo';
 
   start(): void {
     if (this.started) {
@@ -88,6 +98,7 @@ export class AudioEngine {
       rain.connect(this.rainFilter).connect(this.rainGain).connect(this.master);
       rain.start();
       this.waterGain.gain.setTargetAtTime(0.0001 + this.waterLevel * 0.045, this.context.currentTime, 0.2);
+      this.districts = new DistrictSoundscape(this.context,this.master,this.noise);
 
       this.engineOsc = this.context.createOscillator();
       this.engineOsc.type = 'sawtooth';
@@ -219,18 +230,44 @@ export class AudioEngine {
     }
   }
 
+  setDistricts(mix:IdentityWeight[],night:boolean,language:'it'|'en'='it'):void {
+    this.districtMix=mix;this.districtNight=night;this.districtLanguage=language;
+  }
+
+  private stationAnnouncement(dt:number):void {
+    const station=this.districtMix.find(w=>w.id==='stazione'||w.id==='scalo');
+    if(!station || station.weight<.7 || this.volume<=.01) {this.announcementTimer=15;return;}
+    this.announcementTimer-=dt;
+    if(this.announcementTimer>0 || typeof window==='undefined' || !('speechSynthesis' in window))return;
+    const speech=window.speechSynthesis;
+    const lang=this.districtLanguage;
+    const voice=speech.getVoices().find(v=>v.localService && v.lang.toLowerCase().startsWith(lang));
+    // The railway chime remains available when the device has no local voice.
+    if(!voice || speech.speaking || speech.pending) {this.announcementTimer=12;return;}
+    const lines=lang==='it'
+      ? ['Borgo informa. Il prossimo treno è in arrivo al binario uno.','Si prega di allontanarsi dalla linea gialla.']
+      : ['Borgo station. The next train is arriving on platform one.','Please stand behind the yellow line.'];
+    const utterance=new SpeechSynthesisUtterance(lines[this.announcementIndex++%lines.length]);
+    utterance.voice=voice;utterance.lang=voice.lang;utterance.volume=this.volume*.35;utterance.rate=.9;
+    speech.speak(utterance);this.announcementTimer=42;
+  }
+
   update(dt: number): void {
     if (!this.started || !this.context) return;
+    this.districts?.update(this.districtMix,dt,this.districtNight);
+    this.stationAnnouncement(dt);
     if (this.radioEnabled) {
       this.radioTimer -= dt;
       if (this.radioTimer <= 0) {
         // A small original, locally synthesised station ident. Its pace leaves
         // room for the town ambience and requires no downloaded audio assets.
-        const notes = [392, 523.25, 587.33, 523.25, 440, 392, 329.63, 392];
+        const notes = this.station === 'jazz' ? [293.66,349.23,440,523.25,493.88,440,349.23,329.63] :
+          this.station === 'night' ? [220,329.63,261.63,392,329.63,261.63] :
+          [392,523.25,587.33,523.25,440,392,329.63,392];
         const note = notes[this.radioStep++ % notes.length];
         this.tone(note, 0.28, 'sine', 0.014, 0);
         if (this.radioStep % 4 === 1) this.tone(note / 2, 0.42, 'triangle', 0.008, 0.03);
-        this.radioTimer = 0.46;
+        this.radioTimer = this.station === 'night' ? .72 : this.station === 'jazz' ? .38 : .46;
       }
     }
     this.birdTimer -= dt;
@@ -260,6 +297,10 @@ export class AudioEngine {
   townMotif(notes: readonly number[]): void {
     const scale = [261.63, 329.63, 392, 523.25, 440];
     notes.forEach((note, index) => this.tone(scale[note], 0.42, 'triangle', 0.032, index * 0.24));
+  }
+
+  setStation(station: RadioStation): void {
+    if (station !== this.station) { this.station = station; this.radioStep = 0; this.radioTimer = 0; }
   }
 
   setRadio(enabled: boolean): void {

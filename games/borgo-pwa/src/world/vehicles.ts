@@ -1,3 +1,6 @@
+import { TransportRig } from '../rendering/TransportModels';
+import { transportCatalog, type GarageStyle } from '../data/transport';
+import { pedalMotion } from '../animation/PersonMotion';
 import { vehiclePart } from './village';
 
 import * as THREE from 'three';
@@ -38,16 +41,23 @@ interface VehicleModel {
   group: THREE.Group;
   wheels: THREE.Group[];
   rider?: PersonRig;
+  pedal?: (distance: number) => void;
+  transport?: TransportRig;
 }
 
 export class VehicleFleet {
   readonly actors: VehicleActor[];
   private readonly obstacles: CircleCollider[] = [];
+  private finishKey='';
+  private readonly rigs = new Map<string,TransportRig>();
+  private garageKey = '';
 
   constructor(scene: THREE.Scene, snapshots: VehicleSnapshotLike[], specs: VehicleSpec[]) {
     this.actors = specs.map((spec) => {
-      const model =
+      const rig = spec.model ? TransportRig.create(spec.model) : null;
+      const model: VehicleModel = rig ? createTransportModel(rig, spec) :
         spec.kind === 'car' ? createCar(spec.color, compactCars.has(spec.id)) : createBike(spec.color);
+      if (rig) this.rigs.set(spec.id, rig);
       const actor: VehicleActor = {
         spec,
         kind: spec.kind,
@@ -62,11 +72,13 @@ export class VehicleFleet {
           actor.group.rotation.z = 0;
           actor.group.position.set(x, 0.02, z);
           actor.group.rotation.y = heading;
-          actor.setRiderVisible(actor.occupied && actor.kind === 'bike');
+          actor.setRiderVisible(actor.occupied && (actor.kind === 'bike' || !!actor.spec.model));
         },
         syncVisual: (dt) => {
           actor.group.position.set(actor.motion.x, 0.02, actor.motion.z);
           actor.group.rotation.y = actor.motion.heading;
+          model.transport?.update(dt, actor.motion.speed, actor.motion.steering ?? 0, actor.motion.braking ?? false, actor.occupied);
+          model.pedal?.(actor.motion.speed * dt);
           for (const wheel of model.wheels) {
             wheel.rotation.x += (actor.motion.speed / (actor.kind === 'bike' ? 0.35 : 0.34)) * dt;
           }
@@ -97,18 +109,64 @@ export class VehicleFleet {
     }
   }
 
+  // Removable stripes keep the original vehicle materials intact.
+  setFinishes(carId:string,bikeId:string,carColor:number|null,bikeColor:number|null){
+    const key=[carId,bikeId,carColor,bikeColor].join('/');
+    if(key===this.finishKey)return;
+    this.finishKey=key;
+    for(const actor of this.actors){
+      const old=actor.group.getObjectByName('job-finish');
+      if(old){
+        actor.group.remove(old);
+        old.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();
+          const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.dispose();}});
+      }
+      const color=actor.kind==='car'?(actor.spec.id===carId?carColor:null):(actor.spec.id===bikeId?bikeColor:null);
+      if(color===null)continue;
+      const b=new GeoBatch();
+      if(actor.kind==='car'){
+        b.box(.16,.025,1.35,0,1.35,-.18,color);
+        b.box(.16,.025,.66,0,.852,1.29,color);
+        b.box(.16,.025,.45,0,.852,-1.47,color);
+      }else{
+        b.box(.086,.086,.16,0,.72,.05,color);
+        b.box(.09,.16,.09,0,.51,.37,color);
+        b.box(.09,.14,.09,0,.49,-.25,color);
+      }
+      const mesh=b.build(staticMaterial());
+      if(mesh){mesh.name='job-finish';actor.group.add(mesh);}
+    }
+  }
+
   setOccupied(id: string | null): void {
     for (const actor of this.actors) {
+      const wasOccupied = actor.occupied;
       actor.occupied = actor.spec.id === id;
+      if (wasOccupied !== actor.occupied) this.rigs.get(actor.spec.id)?.board();
       if (!actor.occupied) actor.group.rotation.z = 0;
-      actor.setRiderVisible(actor.occupied && actor.kind === 'bike');
+      actor.setRiderVisible(actor.occupied && (actor.kind === 'bike' || !!actor.spec.model));
     }
+  }
+
+  setGarage(styles: Record<string,GarageStyle>): void {
+    const key = JSON.stringify(styles);
+    if (key === this.garageKey) return;
+    this.garageKey = key;
+    for (const actor of this.actors) {
+      this.rigs.get(actor.spec.id)?.style(styles[actor.spec.id] ?? {
+        color:actor.spec.color, accessory:'none', radio:'borgo'
+      });
+    }
+  }
+
+  updateParked(dt: number): void {
+    for (const actor of this.actors) if (!actor.occupied && this.rigs.has(actor.spec.id)) actor.syncVisual(dt);
   }
 
   /** Replaces boxy car bodies with the sculpted Blender VintageCarBody once loaded. */
   upgradeCarsWithBlender(cloneHero: (name: string) => THREE.Object3D | null): void {
     for (const actor of this.actors) {
-      if (actor.kind !== 'car' || actor.group.getObjectByName('berlina')) continue;
+      if (actor.spec.model || actor.kind !== 'car' || actor.group.getObjectByName('berlina')) continue;
       const body = cloneHero('VintageCarBody');
       if (!body) continue;
       /* Tint the Blender car paint material to match this vehicle's colour. */
@@ -136,14 +194,56 @@ export class VehicleFleet {
       const collider = this.obstacles[index];
       collider.x = actor.motion.x;
       collider.z = actor.motion.z;
-      collider.r = actor.kind === 'car' ? 1.32 : 0.62;
+      collider.r = actor.spec.model ? transportCatalog[actor.spec.model].radius : actor.kind === 'car' ? 1.32 : 0.62;
       out.push(collider);
     });
     return out;
   }
 }
 
-function createCar(color: number, compact: boolean): VehicleModel {
+function createTransportModel(rig: TransportRig, spec: VehicleSpec): VehicleModel {
+  const group = rig.group;
+  const shadow = createBlobShadow(spec.model && transportCatalog[spec.model].kind === 'car' ? transportCatalog[spec.model].radius * 1.7 : 1.2);
+  shadow.position.y = .012;
+  group.add(shadow);
+  const rider = createPerson('player');
+  rider.group.name = 'bike-rider';
+  const id = spec.model!;
+  if (spec.kind === 'bike') {
+    rider.group.scale.setScalar(.94);
+    if (id === 'skateboard' || id === 'kick') {
+      rider.group.position.y = .17;
+      rider.leftLeg.rotation.x = -.12;
+      rider.rightLeg.rotation.x = .18;
+      rider.leftArm.rotation.z = .3;
+      rider.rightArm.rotation.z = -.3;
+    } else {
+      rider.group.position.z = id === 'tandem' ? -.42 : -.28;
+      rider.leftLeg.rotation.x = -1.18;
+      rider.rightLeg.rotation.x = -.9;
+      rider.leftArm.rotation.x = -.78;
+      rider.rightArm.rotation.x = -.78;
+      rider.body.position.y = .08;
+      setJoints(rider, [1.35,1.1],[-.45,-.45]);
+    }
+  } else {
+    const [x,y,z] = transportCatalog[id].eye;
+    rider.group.scale.setScalar(.83);
+    rider.group.position.set(x, y - 1.55, z - .36);
+    rider.leftLeg.rotation.x = rider.rightLeg.rotation.x = -1.1;
+    rider.leftArm.rotation.x = rider.rightArm.rotation.x = -.8;
+  }
+  rider.group.visible = false;
+  group.add(rider.group);
+  const pedal = id === 'roadbike' || id === 'tandem' ? (distance:number) => {
+    phase += distance * 3.2;
+    pedalMotion(rider, phase);
+  } : undefined;
+  let phase = 0;
+  return {group, wheels:[], rider, pedal, transport:rig};
+}
+
+export function createCar(color: number, compact: boolean): VehicleModel {
   const group = new THREE.Group();
   const trim = 0x3c3830;
   const chrome = 0xc8c0aa;
@@ -262,5 +362,29 @@ export function createBike(color: number): VehicleModel {
   const shadow = createBlobShadow(1.3);
   shadow.position.set(0, 0.012, 0);
   group.add(shadow);
-  return { group, wheels, rider };
+  const cranks = [-1, 1].map((side) => {
+    const crank = new THREE.Group();
+    crank.position.set(side * 0.079, 0.33, -0.11);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 6),
+      new THREE.MeshLambertMaterial({ color: 0xb9b0a1 }));
+    arm.position.y = side * 0.07;
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.026, 0.076),
+      new THREE.MeshLambertMaterial({ color: 0x34312b }));
+    // Keep the platform level as its axle revolves.
+    crank.add(arm);
+    group.add(crank, platform);
+    return { crank, platform, side };
+  });
+  let phase = 0;
+  function pedal(distance: number) {
+    phase = (phase + distance * 3.2) % (Math.PI * 2);
+    for (const { crank, platform, side } of cranks) {
+      const angle = phase + (side < 0 ? Math.PI : 0);
+      crank.rotation.x = phase;
+      platform.position.set(side * 0.122, 0.33 + 0.14 * Math.cos(angle), -0.11 + 0.14 * Math.sin(angle));
+    }
+    pedalMotion(rider, phase);
+  }
+  pedal(0);
+  return { group, wheels, rider, pedal };
 }

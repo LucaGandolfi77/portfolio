@@ -107,9 +107,6 @@ def portrait(name,o,skin):
         m.oval(side*.169*wide,.019,-.002,.032,.048,.03,skin)
         m.oval(side*.177*wide,.018,.021,.015,.025,.009,tint(skin,.84),6,4)
         x=side*.067*wide
-        m.oval(x,.035,.168,.036,.039,.015,0xfff3dd,10)
-        m.oval(x-side*.002,.033,.179,.023,.032,.009,0x382824,10)
-        m.oval(x-.005,.046,.188,.007,.008,.003,0xffffff,6,3)
         m.tube([(x-side*.033,.093,.169),(x,.105,.169),(x+side*.035,.096,.151)],.009 if female else .012,hair)
         m.oval(.101*side*wide,-.013,.146,.028,.012,.007,tint(skin,.94),8,3)
         if female:m.oval(.183*side*wide,-.023,.019,.014,.017,.013,gold,6,4)
@@ -119,7 +116,6 @@ def portrait(name,o,skin):
     if o.get('moustache'):
         for side in [-1,1]:
             m.rod((0,-.038,.191),(.078*side,-.053,.168),.022,hair,8,.01)
-    m.tube([(-.046,-.057,.171),(-.022,-.071,.178),(.018,-.073,.178),(.047,-.056,.171)],.007,0x7d3529 if not o.get('beard') else 0xeeaf86)
     m.oval(0,.101,-.053,.192*wide,.164,.174,hair,14,7)
     for i in range(9):
         a=(i-4)*.43
@@ -205,7 +201,20 @@ def villager(name,o,pos):
         m.rod((.441,.012,.169),(.441,1.859,.169),.025,leather)
         m.oval(.441,1.862,.169,.052,.054,.052,gold)
     body=m.finish(name+'_body',root)
-    portrait(name,o,skin).finish(name+'_head',body,(0,1.77,0))
+    head=portrait(name,o,skin).finish(name+'_head',body,(0,1.77,0))
+    # Separate pivots allow a blink, gaze and speech without deforming the face.
+    eyes=Clay()
+    wide=1.07 if name in ('beppe','ada','citizen1') else .94 if name in ('marta','nino','sara') else 1
+    for side in (-1,1):
+        x=side*.067*wide
+        eyes.oval(x,0,-.012,.036,.039,.015,0xfff3dd,10)
+        eyes.oval(x-side*.002,-.002,-.001,.023,.032,.009,0x382824,10)
+        eyes.oval(x-.005,.011,.008,.007,.008,.003,0xffffff,6,3)
+    eyes.finish(name+'_eyes',head,(0,.035,.180))
+    mouth=Clay()
+    mouth.tube([(-.046,.008,-.007),(-.022,-.006,0),(.018,-.008,0),(.047,.009,-.007)],.007,
+               0x7d3529 if not o.get('beard') else 0xeeaf86)
+    mouth.finish(name+'_mouth',head,(0,-.065,.178))
     for side,key in [(-1,'left'),(1,'right')]:
         m=Clay()
         m.lathe(0,0,[(-.44,.084,.091),(-.36,.091,.102),(-.1,.113,.121),(.051,.099,.098)],cloth,10)

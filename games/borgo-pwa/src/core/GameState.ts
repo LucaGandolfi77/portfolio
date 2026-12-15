@@ -281,7 +281,7 @@ export function questProgress(state: GameState, id: QuestId): string {
 
 export function activeQuest(state: GameState): QuestId | null {
   const id = state.life.tracked;
-  if (isStoryTrack(id) || isMailTrack(id) || id === 'ticket' || id === 'encore') return null;
+  if (isStoryTrack(id) || isMailTrack(id) || id === 'ticket' || id === 'encore' || id === 'fairground' || id === 'job') return null;
   if (
     id === 'festival' &&
     (['ready', 'active', 'procession'].includes(state.festival.phase) ||

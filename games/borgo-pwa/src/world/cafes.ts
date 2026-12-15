@@ -46,7 +46,7 @@ export function terraces(world: CollisionWorld, details: StreetDetails) {
           !world.isFree(x, z, 1.24) ||
           tables.some((t) => near(t) < 2.54) ||
           keepClear.some((p) => near(p) < 1.49) ||
-          INTERIORS.some((s) => near(s.exterior) < 2.93)
+          INTERIORS.some((s) => !s.indoorOnly && near(s.exterior) < 2.93)
         )
           continue;
         if (!details.place('espresso', x, 0.03, z, angle)) break;

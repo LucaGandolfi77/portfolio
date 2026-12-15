@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SKY_SUN_DIRECTION } from '../world/sky';
+import { renderProfile, type RenderQuality } from './RenderProfiles';
 
 const FOG_GOLDEN = new THREE.Color(0xedd0a8);
 const FOG_DUSK = new THREE.Color(0x6d4f5a);
@@ -19,6 +20,7 @@ export interface LightingRig {
   setDusk(t: number, night?: number, cloud?: number): void;
   setShadowCenter(x: number, z: number): void;
   setupEnvironment(renderer: THREE.WebGLRenderer): void;
+  setQuality(quality:RenderQuality,mobile:boolean):void;
 }
 
 export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig {
@@ -120,5 +122,18 @@ export function createLighting(scene: THREE.Scene, mobile: boolean): LightingRig
     for (const light of lanterns) light.intensity = 34 * amount;
   };
 
-  return { sun, hemi, ambient, lanterns, setDusk, setShadowCenter, setupEnvironment };
+  const setQuality=(quality:RenderQuality,touch:boolean)=>{
+    const profile=renderProfile(quality,touch), size=profile.shadowSize || 512;
+    if(sun.shadow.mapSize.x!==size){
+      sun.shadow.map?.dispose();sun.shadow.map=null;
+      sun.shadow.mapSize.set(size,size);
+    }
+    const r=profile.shadowReach;
+    if(sun.shadow.camera.right!==r){
+      sun.shadow.camera.left=-r;sun.shadow.camera.right=r;
+      sun.shadow.camera.top=r;sun.shadow.camera.bottom=-r;
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+  };
+  return { sun, hemi, ambient, lanterns, setDusk, setShadowCenter, setupEnvironment,setQuality };
 }

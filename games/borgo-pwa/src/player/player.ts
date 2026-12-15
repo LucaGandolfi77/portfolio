@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { carryUmbrella, gesture, motionProp, type MotionContext } from '../animation/PersonMotion';
 import type { CollisionWorld } from '../data/colliders';
 import type { WorldBounds } from '../data/types';
 import { createFlightMotion, stepFlight, type FlightMotion } from '../entities/Vehicle';
-import { animateIdle, animateWalk, createBlobShadow, createPerson, setJoints, type PersonRig } from '../world/person';
+import { animateWalk, createBlobShadow, createPerson, setJoints, type PersonRig } from '../world/person';
 
 import { PLAYER_RADIUS, RUN_SPEED, JUMP_SPEED, stepPlayer } from '../entities/Player';
 
@@ -18,6 +19,14 @@ export class Player {
   flying = false;
   facing: number;
   speed = 0;
+  motionContext: MotionContext = 'normal';
+  seated = false;
+  private seatExit = new THREE.Vector3();
+  private seatAnchor = new THREE.Vector3();
+  private seatStart = new THREE.Vector3();
+  private seatFacing = 0;
+  private seatStartFacing = 0;
+  private seatTime = 0;
   private walkPhase = 0;
   private idleTime = 0;
   private flightTime = 0;
@@ -31,6 +40,8 @@ export class Player {
     this.group.position.set(x, 0, z);
     this.group.rotation.y = facing;
     this.facing = facing;
+    this.seated = false;
+    motionProp(this.rig, null);
     this.position.set(x, 0, z);
     scene.add(this.group);
 
@@ -47,13 +58,37 @@ export class Player {
     });
   }
 
+  sitAt(bench: { x: number; z: number; facing: number }): void {
+    this.seated = true;
+    this.seatFacing = bench.facing;
+    this.seatStartFacing = this.facing;
+    this.seatStart.copy(this.position);
+    this.seatTime = 0;
+    this.seatExit.set(bench.x + Math.sin(bench.facing) * 1.15, 0,
+      bench.z + Math.cos(bench.facing) * 1.15);
+    this.seatAnchor.set(bench.x, 0.484 - (0.86 - 0.18), bench.z);
+    this.velocity.set(0, 0, 0);
+    this.speed = 0;
+    motionProp(this.rig, null);
+  }
+
+  standUp(): void {
+    if (!this.seated) return;
+    this.seated = false;
+    this.position.copy(this.seatExit);
+    this.group.position.copy(this.position);
+    this.rig.body.position.y = 0;
+  }
+
   jump(): void {
-    if (!this.grounded || this.flying) return;
+    if (this.seated || !this.grounded || this.flying) return;
     this.verticalVelocity = JUMP_SPEED;
     this.grounded = false;
   }
 
   setFlying(on: boolean): void {
+    if (on) this.standUp();
+    motionProp(this.rig, null);
     this.flying = on;
     this.jetpack.visible = on;
     this.grounded = !on;
@@ -74,18 +109,26 @@ export class Player {
     }
   }
 
-  /** Camera-relative jetpack movement. Buildings are ignored on purpose. */
+  /** Camera-relative jetpack movement. Optional obstacles allow altitude-aware scenes. */
   updateFlight(
     dt: number,
     axis: { x: number; z: number },
     vertical: number,
     cameraYaw: number,
-    bounds: WorldBounds
+    bounds: WorldBounds,
+    canOccupy?: (x:number,y:number,z:number)=>boolean
   ): void {
+    const previous={x:this.position.x,y:this.position.y,z:this.position.z};
     this.flightMotion.x = this.position.x;
     this.flightMotion.z = this.position.z;
     this.flightMotion.y = this.position.y;
     stepFlight(this.flightMotion, { x: axis.x, z: axis.z, vertical }, cameraYaw, dt, bounds);
+    if(canOccupy) {
+      const m=this.flightMotion;
+      if(!canOccupy(m.x,previous.y,previous.z)){m.x=previous.x;m.vx=0;}
+      if(!canOccupy(m.x,previous.y,m.z)){m.z=previous.z;m.vz=0;}
+      if(!canOccupy(m.x,m.y,m.z)){m.y=previous.y;m.vy=0;}
+    }
     this.position.set(this.flightMotion.x, this.flightMotion.y, this.flightMotion.z);
     this.speed = Math.hypot(this.flightMotion.vx, this.flightMotion.vz);
 
@@ -118,6 +161,8 @@ export class Player {
   }
 
   teleport(x: number, z: number, facing: number): void {
+    this.seated = false;
+    motionProp(this.rig, null);
     this.position.set(x, 0, z);
     this.velocity.set(0, 0, 0);
     this.verticalVelocity = 0;
@@ -139,6 +184,25 @@ export class Player {
     world: CollisionWorld,
     speedMultiplier = 1
   ): void {
+    if (this.seated) {
+      if (Math.hypot(axis.x, axis.z) > 0.1) this.standUp();
+      else {
+        this.idleTime += dt;
+        this.seatTime = Math.min(0.65, this.seatTime + dt);
+        const turn = THREE.MathUtils.smoothstep(this.seatTime, 0, 0.28);
+        const sit = THREE.MathUtils.smoothstep(this.seatTime, 0.12, 0.65);
+        const delta = Math.atan2(Math.sin(this.seatFacing - this.seatStartFacing),
+          Math.cos(this.seatFacing - this.seatStartFacing));
+        this.facing = this.seatStartFacing + delta * turn;
+        this.position.lerpVectors(this.seatStart, this.seatAnchor, sit);
+        this.group.position.copy(this.position);
+        this.group.rotation.y = this.facing;
+        gesture(this.rig, sit > 0.05 ? 'sit' : 'idle', this.idleTime, dt);
+        this.shadow.position.set(this.position.x, 0.03, this.position.z);
+        return;
+      }
+    }
+    if (!this.grounded) motionProp(this.rig, null);
     stepPlayer(this,dt,axis,run,cameraYaw,world,speedMultiplier);
     this.group.position.set(this.position.x, this.position.y, this.position.z);
     this.group.rotation.y = this.facing;
@@ -151,7 +215,9 @@ export class Player {
     if (this.grounded && this.speed > 0.2) {
       this.walkPhase += dt * (5.2 + this.speed * 1.25);
       const ratio = Math.min(1, this.speed / RUN_SPEED);
-      animateWalk(this.rig, this.walkPhase, 0.45 + ratio * 0.75);
+      motionProp(this.rig, this.motionContext === 'rain' ? 'rain' : null);
+      animateWalk(this.rig, this.walkPhase, 0.45 + ratio * 0.75, dt);
+      if (this.motionContext === 'rain') carryUmbrella(this.rig, dt);
     } else if (!this.grounded) {
       this.rig.leftLeg.rotation.x = 0.35;
       this.rig.rightLeg.rotation.x = -0.2;
@@ -161,7 +227,9 @@ export class Player {
       setJoints(this.rig, [0.7, 0.25], [-0.6, -0.6]);
     } else {
       this.idleTime += dt;
-      animateIdle(this.rig, this.idleTime);
+      const kind = this.motionContext === 'normal' ? 'idle' : this.motionContext;
+      gesture(this.rig, kind, this.idleTime, dt);
+      motionProp(this.rig, kind);
     }
   }
 }

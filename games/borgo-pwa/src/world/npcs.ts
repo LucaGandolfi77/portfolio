@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { NpcId, NpcSpec } from '../data/types';
-import { animateIdle, animateWalk, createBlobShadow, createPerson } from './person';
+import { animateWalk, createBlobShadow, createPerson } from './person';
+import { carryUmbrella, environmentMotion, gesture, motionProp, type MotionContext } from '../animation/PersonMotion';
 
 export type IndicatorKind = 'none' | 'quest' | 'ready';
 
@@ -17,7 +18,7 @@ export interface NpcActor {
   moveTo(x: number, z: number): void;
   face(angle: number | null): void;
   setWalking(walking: boolean): void;
-  update(dt: number, time: number, player: THREE.Vector3): void;
+  update(dt: number, time: number, player: THREE.Vector3, context?: MotionContext, talking?: boolean): void;
 }
 
 const NAMES: Record<NpcId, string> = {
@@ -154,15 +155,19 @@ export function createNpcActor(spec: NpcSpec): NpcActor {
       walking = value;
       if (!value) walkPhase = 0;
     },
-    update(dt: number, time: number, player: THREE.Vector3): void {
+    update(dt: number, time: number, player: THREE.Vector3, context: MotionContext = 'normal', talking = false): void {
       const dx = player.x - currentX;
       const dz = player.z - currentZ;
       const distance = Math.hypot(dx, dz);
       if (walking) {
         walkPhase += dt * 7.2;
-        animateWalk(rig, walkPhase, 1);
+        animateWalk(rig, walkPhase, 1, dt);
+        motionProp(rig, context === 'rain' ? 'rain' : null);
+        if (context === 'rain') carryUmbrella(rig, dt);
       } else {
-        animateIdle(rig, time);
+        const kind = talking ? 'talk' : environmentMotion(context, time + spec.x * 0.13);
+        gesture(rig, kind, time + spec.x * 0.13, dt);
+        motionProp(rig, kind);
       }
       if (facingOverride === null) {
         if (distance < 6.5) {

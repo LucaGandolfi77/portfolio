@@ -153,7 +153,7 @@ describe('Fidenza data', () => {
     expect(LETTERS).toHaveLength(3);
     expect(FLOWERS).toHaveLength(5);
     expect(NPCS).toHaveLength(7);
-    expect(DISCOVERIES).toHaveLength(72);
+    expect(DISCOVERIES).toHaveLength(89);
     expect(DELIVERIES).toHaveLength(4);
   });
 

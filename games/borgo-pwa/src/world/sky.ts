@@ -19,6 +19,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uNight;
   uniform float uMeteors;
   uniform float uCloud;
+  uniform float uPeriod;
   varying vec3 vDirection;
 
   float hash21(vec2 p) {
@@ -94,6 +95,9 @@ const FRAGMENT = /* glsl */ `
       }
     }
     color = mix(color, uHorizon * 0.72, below);
+    // Warm, slightly hazy photographic palette for the period panorama.
+    vec3 periodSky = mix(vec3(.82,.58,.34),vec3(.20,.43,.58),sqrt(height));
+    color = mix(color, periodSky, uPeriod * (1.0-uNight) * .24);
 
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
@@ -119,6 +123,7 @@ const DUSK = {
 export interface SkyRig {
   mesh: THREE.Mesh;
   setDusk(t: number): void;
+  setPeriod(value: boolean): void;
   setNight(value:number,meteors?:boolean,cloud?:number):void;
   update(time: number): void;
 }
@@ -126,6 +131,7 @@ export interface SkyRig {
 export function createSky(scene: THREE.Scene): SkyRig {
   const uniforms = {
     uNight:{value:0},
+    uPeriod:{value:0},
     uMeteors:{value:0},
     uCloud:{value:0},
     uTop: { value: GOLDEN.top.clone() },
@@ -164,6 +170,7 @@ export function createSky(scene: THREE.Scene): SkyRig {
   return {
     mesh,
     setDusk,
+    setPeriod(value:boolean){ uniforms.uPeriod.value=Number(value); },
     setNight(value:number,meteors=false,cloud=0){uniforms.uCloud.value=cloud;uniforms.uNight.value=value;uniforms.uMeteors.value=Number(meteors);},
     update(time: number): void {
       uniforms.uTime.value = time;

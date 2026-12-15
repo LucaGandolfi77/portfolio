@@ -1,3 +1,7 @@
+import { transportCatalog } from '../data/transport';
+import { jobCatalog, type JobId } from '../jobs/catalog';
+import { fauna, type SpeciesId } from '../ecology/catalog';
+import type { ResidentView } from '../world/residents';
 import {
   INTERIORS,
   INTERIOR_ACTIVITIES,
@@ -17,6 +21,8 @@ import { PHOTO_SPOTS, type PhotoSpot } from '../data/photo';
 import { DELIVERIES } from '../data/town';
 import { pick, t } from '../data/strings';
 import type { Language } from '../data/types';
+import { fairRideById, type FairRideId } from '../data/fairground';
+import { cabinets, type CabinetId } from '../gameplay/MinigameSystem';
 import type { NpcActor } from '../world/npcs';
 import type { World, WorldItem } from '../world/world';
 import type { VehicleActor } from '../world/vehicles';
@@ -24,10 +30,16 @@ import type { GameState } from '../core/GameState';
 import { alignment } from './stories';
 import { canStartProcession } from './festival';
 import { RACE_START } from './race';
+import { LOST_BALL } from './townMemory';
+import { NEWSSTAND_COUNTER } from '../data/townFixtures';
+import { gateDistance, gateRadius } from './epochs';
 
 type InteractionKind =
-  | 'cat'
+  | 'time-portal' | 'newsstand' | 'lost-ball' | 'bus-stop' | 'cat' | 'wildlife' | 'filippo' | 'job-board'
   | 'npc'
+  | 'resident'
+  | 'fair-ride'
+  | 'fair-candy' | 'fair-cabinet' | 'fair-pusher'
   | 'tile'
   | 'letter'
   | 'flower'
@@ -49,7 +61,13 @@ type InteractionKind =
 
 export interface Interaction {
   kind: InteractionKind;
+  busStop?: number;
   npc?: NpcActor;
+  resident?: ResidentView;
+  wildlife?: SpeciesId;
+  job?: JobId;
+  fairRide?: FairRideId;
+  fairCabinet?: CabinetId;
   item?: WorldItem;
   vehicle?: VehicleActor;
   festivalId?: string;
@@ -66,7 +84,7 @@ export function findInteraction(
   currentInterior: InteriorSpec | null,
   racing: boolean,
   vehicles: VehicleActor[],
-  world: Pick<World, 'items' | 'npcs'>,
+  world: Pick<World, 'items' | 'npcs'> & Partial<Pick<World, 'residents'>>,
   cat: { x: number; z: number } | null = null
 ): Interaction | null {
   const px = position.x;
@@ -97,8 +115,21 @@ export function findInteraction(
   };
 
   if (state.festival.phase === 'procession') return null;
+  if (!racing && gateDistance(position) <= gateRadius) {
+    // The portal is the primary interaction inside its ring.
+    return { kind: 'time-portal', distance: gateDistance(position) };
+  }
+  if (!racing) {
+    const distance = Math.hypot(NEWSSTAND_COUNTER.x - px, NEWSSTAND_COUNTER.z - pz);
+    if (distance <= 2) consider({ kind: 'newsstand', distance });
+  }
+  if (!racing && state.life.townMemory.ball === 'search') {
+    const distance = Math.hypot(LOST_BALL.x - px, LOST_BALL.z - pz);
+    if (distance <= 2.2) consider({ kind: 'lost-ball', distance });
+  }
 
   for (const spec of INTERIORS) {
+    if (spec.indoorOnly) continue;
     const distance = Math.hypot(spec.exterior.x - px, spec.exterior.z - pz);
     if (distance <= 2.8) consider({ kind: 'enter-interior', interior: spec, distance });
   }
@@ -149,10 +180,17 @@ export function findInteraction(
     }
   }
 
-  for (const vehicle of vehicles) {
+  for (const vehicle of state.life.epoch === 'eighties' ? [] : vehicles) {
     if (vehicle.occupied) continue;
     const distance = Math.hypot(vehicle.motion.x - px, vehicle.motion.z - pz);
-    if (distance <= 2.8) consider({ kind: 'vehicle', vehicle, distance });
+    const reach = vehicle.spec.model ? Math.max(2.8, transportCatalog[vehicle.spec.model].radius + 1.5) : 2.8;
+    if (distance <= reach) consider({ kind: 'vehicle', vehicle, distance });
+  }
+
+  for (const resident of world.residents ?? []) {
+    if (!resident.visible) continue;
+    const distance = Math.hypot(resident.x - px, resident.z - pz);
+    if (distance <= 2.8) consider({ kind: 'resident', resident, distance });
   }
 
   for (const npc of world.npcs) {
@@ -202,6 +240,16 @@ export function findInteraction(
 }
 
 export function actionForTarget(target: Interaction, lang: Language): string {
+  if (target.kind === 'time-portal') return lang === 'it' ? 'Viaggia' : 'Travel';
+  if (target.kind === 'newsstand') return lang === 'it' ? 'Compra' : 'Buy';
+  if (target.kind === 'lost-ball') return lang === 'it' ? 'Raccogli' : 'Collect';
+  if (target.kind === 'bus-stop') return lang==='it'?'Consulta':'Read';
+  if (target.kind === 'job-board') return lang==='it'?'Lavora':'Work';
+  if (target.kind === 'filippo') return lang==='it'?'Parla':'Talk';
+  if (target.kind === 'wildlife') return lang==='it'?'Osserva':'Observe';
+  if (target.kind === 'fair-candy') return lang==='it'?'Raccogli':'Collect';
+  if (target.kind === 'fair-cabinet' || target.kind === 'fair-pusher') return lang==='it'?'Gioca':'Play';
+  if (target.kind === 'fair-ride') return lang === 'it' ? 'Sali' : 'Ride';
   if (target.kind === 'enter-interior') return t('actionEnterInterior', lang);
   if (target.kind === 'exit-interior') return t('actionExitInterior', lang);
   if (target.kind === 'interior-activity') {
@@ -223,6 +271,20 @@ export function actionForTarget(target: Interaction, lang: Language): string {
 
 export function promptFor(target: Interaction, lang: Language, heading: number): string {
   switch (target.kind) {
+    case 'time-portal':
+      return lang === 'it' ? 'Apri lo Specchio temporale' : 'Open the time mirror';
+    case 'newsstand':
+      return lang === 'it' ? 'Parla con Nina all’edicola' : 'Talk to Nina at the newsstand';
+    case 'lost-ball':
+      return lang === 'it' ? 'Raccogli il pallone di Luca' : 'Pick up Luca’s ball';
+    case 'bus-stop':
+      return lang==='it'?'Orari autobus':'Bus timetable';
+    case 'job-board':
+      return (lang==='it'?'Turno · ':'Shift · ')+(target.job?jobCatalog[target.job].name[lang]:'');
+    case 'filippo':
+      return lang==='it'?'Parla con Filippo Scarlius':'Talk to Filippo Scarlius';
+    case 'wildlife':
+      return (lang==='it'?'Osserva · ':'Observe · ')+(target.wildlife?fauna[target.wildlife].name[lang]:'');
     case 'cat':
       return lang === 'it' ? 'Accarezza Rame' : 'Pet Copper';
     case 'enter-interior':
@@ -233,6 +295,16 @@ export function promptFor(target: Interaction, lang: Language, heading: number):
       return pick(target.activity?.prompt ?? { it: '', en: '' }, lang);
     case 'race-start':
       return t('raceStartPrompt', lang);
+    case 'resident':
+      return `${t('promptTalk', lang)} ${target.resident?.name ?? ''}`;
+    case 'fair-candy':
+      return lang==='it'?'Prendi zucchero filato':'Collect cotton candy';
+    case 'fair-pusher':
+      return lang==='it'?'Gioca · Spingi gettoni':'Play · Coin pusher';
+    case 'fair-cabinet':
+      return (lang==='it'?'Gioca · ':'Play · ')+(cabinets.find(c=>c.id===target.fairCabinet)?.name[lang]??'');
+    case 'fair-ride':
+      return (lang === 'it' ? 'Sali · ' : 'Ride · ') + (target.fairRide ? fairRideById(target.fairRide).name[lang] : '');
     case 'npc':
       return `${t('promptTalk', lang)} ${target.npc?.name ?? ''}`;
     case 'vehicle':

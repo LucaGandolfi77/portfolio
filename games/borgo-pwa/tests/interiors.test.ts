@@ -7,8 +7,8 @@ import { DISCOVERIES, WORLD } from '../src/data/town';
 const world = new CollisionWorld(buildCityColliders());
 
 describe('enterable interiors', () => {
-  it('has twenty-two unique remote rooms', () => {
-    expect(INTERIORS).toHaveLength(22);
+  it('has unique remote rooms including the directory spaces', () => {
+    expect(INTERIORS).toHaveLength(39);
     expect(new Set(INTERIORS.map((interior) => interior.id)).size).toBe(INTERIORS.length);
     expect(new Set(INTERIORS.map((interior) => interior.room.x)).size).toBe(INTERIORS.length);
     for (const interior of INTERIORS) {
@@ -17,7 +17,8 @@ describe('enterable interiors', () => {
   });
 
   it('puts every portal on free city ground', () => {
-    for (const interior of INTERIORS) {
+    const streetRooms = INTERIORS.filter(room => !room.indoorOnly);
+    for (const interior of streetRooms) {
       const { x, z } = interior.exterior;
       expect(x).toBeGreaterThanOrEqual(WORLD.minX);
       expect(x).toBeLessThanOrEqual(WORLD.maxX);
@@ -25,8 +26,8 @@ describe('enterable interiors', () => {
       expect(z).toBeLessThanOrEqual(WORLD.maxZ);
       expect(world.isFree(x, z, 0.34), interior.id).toBe(true);
     }
-    for (const [index, interior] of INTERIORS.entries()) {
-      for (const other of INTERIORS.slice(index + 1)) {
+    for (const [index, interior] of streetRooms.entries()) {
+      for (const other of streetRooms.slice(index + 1)) {
         expect(Math.hypot(interior.exterior.x - other.exterior.x, interior.exterior.z - other.exterior.z)).toBeGreaterThan(2.8);
       }
     }

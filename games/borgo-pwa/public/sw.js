@@ -9,8 +9,10 @@ const __VERSIONED_LEGACY_PREFIXES = ["borgo-san-donnino-"];
 
 // Commit-specific caches are cleaned up by the portfolio activation hook below.
 const BUNDLE = []; // injected by Vite
+const STREAM_MODELS = []; // injected by Vite
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', ...BUNDLE];
 const files = new Set(SHELL.map(file => new URL(file, self.registration.scope).href));
+const streamed = new Set(STREAM_MODELS.map(file => new URL(file, self.registration.scope).href));
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -35,6 +37,19 @@ self.addEventListener('fetch', event => {
 
   // Module and stylesheet requests carry Origin, unlike precache requests.
   // Ignore Vary only for the exact public build assets in this game's manifest.
+  // Cache visited landmarks on demand for subsequent offline visits.
+  if (streamed.has(request.url)) {
+    event.respondWith(caches.open(__VERSIONED_CACHE_NAME).then(async cache => {
+      const cached = await cache.match(request, {ignoreVary:true});
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) {
+        try { await cache.put(request, response.clone()); } catch { return Response.error(); }
+      }
+      return response;
+    }));
+    return;
+  }
   if (!files.has(request.url)) return;
   event.respondWith(caches.open(__VERSIONED_CACHE_NAME).then(async cache => {
     const cached = await cache.match(request, {ignoreVary:true});

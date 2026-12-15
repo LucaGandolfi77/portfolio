@@ -1,4 +1,5 @@
 import { FIDENZA, FIDENZA_WORLD } from './fidenza';
+import { NEWSSTAND } from './townFixtures';
 import { STIRONE_BRIDGE } from './town';
 import type { PropSpec, WorldBounds } from './types';
 
@@ -143,6 +144,7 @@ export function buildCityColliders(extra: Collider[] = []): Collider[] {
     }
   }
 
+  colliders.push({ kind: 'box', ...NEWSSTAND, hw: 1.1, hd: .55 });
   colliders.push(...extra);
   return colliders;
 }
@@ -331,7 +333,7 @@ function colliderBounds(collider: Collider): { minX: number; maxX: number; minZ:
   };
 }
 
-function overlapsCircle(x: number, z: number, radius: number, collider: Collider): boolean {
+export function overlapsCircle(x: number, z: number, radius: number, collider: Collider): boolean {
   return pushOut(x, z, radius, collider) !== null;
 }
 

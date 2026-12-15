@@ -2430,3 +2430,99 @@ canvas.borgo-past { filter: sepia(0.64) saturate(0.78); }
 .home-view .belvedere-caption h2 { font-size:1.2rem; }
 .home-view .belvedere-caption p { grid-column:1; margin:0; }
 .home-view .belvedere-caption button { grid-column:2; grid-row:1/3; }
+
+.interior-directory {
+  color: #f3e5ce;
+  background: #392e28;
+  border: 1px solid #b78f59;
+  border-radius: 12px;
+  padding: clamp(18px, 4vw, 36px);
+  width: min(580px, 90vw);
+  max-height: 85vh;
+  overflow: auto;
+  font: inherit;
+}
+.interior-directory::backdrop { background: #171410aa; }
+.interior-directory-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.interior-directory button {
+  color: inherit;
+  background: #584336;
+  border: 1px solid #9a7957;
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.interior-directory button:focus-visible { outline: 2px solid #f2bf6a; }
+
+.pusher-dialog canvas { touch-action: none; image-rendering: auto; }
+
+.wildlife-entry { margin: .35rem 0 .35rem .65rem; }
+.wildlife-photo { display: block; width: min(100%, 192px); height: auto; border: 2px solid #c9a66f; }
+
+.job-dialog .arcade-buttons { margin-top: .65rem; }
+.job-dialog .lit { background: #81edd3; box-shadow: 0 0 12px #81edd3; }
+.job-grid { display: grid; grid-template-columns: repeat(9,1fr); gap: 2px; max-width: 20rem; margin: .6rem auto; }
+.job-cell { background: #35485a; color: #fff1c8; aspect-ratio: 1; display: grid; place-items: center; }
+.job-cell.wall { background: #1d2732; }
+.job-cell.next { background: #437e63; }
+
+.town-service-heading {
+  font: 600 0.75rem system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #775537;
+  margin-bottom: 5px;
+}
+.town-service h2 { font: italic 1.7rem Georgia, serif; margin: 0; }
+.town-service nav { margin-top: 16px; }
+
+.epoch-picker { z-index: 20; }
+.epoch-picker nav { margin: 14px 0; }
+.time-warp {
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden; pointer-events: all;
+  display: grid; place-items: center; color: #fff3cc;
+  background: radial-gradient(ellipse at center, #f8c575 0%, #723b81 23%, #142348 54%, #090e20 100%);
+  animation: warp-veil 1.3s ease-in-out both;
+}
+.time-warp-tunnel { position:absolute; inset:0; display:grid; place-items:center; perspective:450px; }
+.time-warp-tunnel i {
+  position:absolute; width: min(65vw,65vh); aspect-ratio:1; border-radius:50%;
+  border: 2px solid #ffc379; box-shadow:0 0 16px #f4a8ff, inset 0 0 12px #63d9ff;
+  animation: warp-ring 1.3s linear both;
+  animation-delay: calc(var(--ring) * -0.085s);
+}
+.time-warp-label { position:relative; display:grid; gap:8px; text-align:center; text-shadow:0 2px 18px #241238; }
+.time-warp-label span { font:600 0.75rem system-ui; letter-spacing:.24em; }
+.time-warp-label strong { font:italic clamp(2rem,7vw,5rem) Georgia,serif; }
+@keyframes warp-veil { 0%,100% { opacity:0; } 24%,76% { opacity:1; } }
+@keyframes warp-ring { 0% { transform:scale(.06) rotate(0deg) scaleX(.8); opacity:0; }
+  20% { opacity:.9; } 100% { transform:scale(5) rotate(115deg) scaleX(.8); opacity:0; } }
+.time-warp-reduced { animation: none; background:#28243b; }
+canvas.epoch-eighties { filter: sepia(.13) saturate(1.12) contrast(1.04); }
+.time-warp-streak {
+  position:absolute; width:var(--length); height:2px; border-radius:50%;
+  background:linear-gradient(90deg,transparent,#a4e5ff,#ffe5a0);
+  box-shadow:0 0 7px #a5b8ff;
+  animation:warp-streak 1.1s linear infinite;
+  animation-delay:var(--phase);
+}
+@keyframes warp-streak {
+  from { transform:rotate(var(--angle)) translateX(5vmin) scaleX(.1); opacity:0; }
+  25% { opacity:.9; }
+  to { transform:rotate(var(--angle)) translateX(72vmax) scaleX(2.5); opacity:0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .time-warp, .time-warp-tunnel i, .time-warp-streak { animation:none; }
+  .time-warp { background:#28243b; }
+}
+
+.epoch-picker { width: min(620px, 92vw); max-height: 85dvh; overflow-y: auto; }
+.epoch-picker nav { display: grid; gap: .45rem; max-height: 48dvh; overflow-y: auto; padding: .2rem; }
+.epoch-picker nav button { text-align: left; }
+.epoch-picker nav small { display: block; opacity: .8; font-weight: normal; margin-top: .2rem; }

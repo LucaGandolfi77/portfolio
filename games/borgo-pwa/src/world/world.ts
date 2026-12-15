@@ -1,3 +1,7 @@
+import { ResidentActors, type ResidentView } from './residents';
+import { renderProfile, type RenderQuality } from '../rendering/RenderProfiles';
+import type { TownLife, ResidentEvent } from '../simulation/Residents';
+import { carryUmbrella, environmentMotion, gesture, motionProp, type MotionContext } from '../animation/PersonMotion';
 import { ShopLights, terraces, type CafeTable } from './cafes';
 import { districtMosaics } from './mosaics';
 import { StreetDetails, streetFurniture, villageObstacles } from './village';
@@ -20,10 +24,11 @@ import { GeoBatch, glowMaterial, staticMaterial } from './batch';
 import { buildCity } from './city';
 import { createLighting } from '../rendering/LightingSystem';
 import { createNpcActor, type NpcActor } from './npcs';
-import { animateIdle, animateWalk, createPerson, type PersonRig } from './person';
+import { animateWalk, createPerson, type PersonRig } from './person';
 import { addProp } from './props';
 import { createSky } from './sky';
 import { createGround } from './terrain';
+import { styleShopColliders } from '../data/styleShops';
 import { createPeriphery } from './periphery';
 
 export type ItemKind = 'tile' | 'letter' | 'flower' | 'delivery' | 'bell';
@@ -37,11 +42,17 @@ export interface WorldItem {
   group: THREE.Group | null;
   visual: THREE.Object3D | null;
   phase: number;
+  /** Builds the visual only when the player approaches. */
+  build?: (anchor:THREE.Group)=>THREE.Object3D;
 }
 
 export interface World {
   colliders: CollisionWorld;
   cityMeshes: THREE.Mesh[];
+  stream: ReturnType<typeof buildCity>['stream'];
+  renderQuality:RenderQuality;
+  setRenderQuality(q:RenderQuality):void;
+  setLandmarkLoaded(file:string,loaded:boolean):void;
   climate: THREE.Vector4;
   lamps: {x:number;z:number}[];
   groundMesh: THREE.Mesh;
@@ -50,12 +61,16 @@ export interface World {
   sky: ReturnType<typeof createSky>;
   lighting: ReturnType<typeof createLighting>;
   npcs: NpcActor[];
+  residents: ResidentView[];
+  updateResidents(life: TownLife, minute: number, rain: boolean, time: number, player: THREE.Vector3, reduced: boolean, event: ResidentEvent | null): void;
   items: WorldItem[];
   shopLights: ShopLights;
   tables: CafeTable[];
   setDusk(t: number): void;
   setWaypoint(x: number, z: number, visible: boolean): void;
   applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
+  nearbyBench(p: THREE.Vector3): { x: number; z: number; facing: number } | undefined;
+  setMotionContext(context: MotionContext, dialogue: boolean): void;
   update(dt: number, time: number, player: THREE.Vector3): void;
   ringBell(): void;
 }
@@ -66,6 +81,7 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
 
   const extras: Collider[] = [
     ...villageObstacles(),
+    ...styleShopColliders(),
     { kind: 'box', x: BELL_TOWER.x, z: BELL_TOWER.z, hw: BELL_TOWER.w / 2, hd: BELL_TOWER.d / 2 },
     { kind: 'circle', x: OBELISK.x, z: OBELISK.z, r: 1.15 },
     { kind: 'box', x: 379.6, z: 185.9, hw: 5.6, hd: 4.6 },
@@ -163,7 +179,9 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     return actor;
   });
 
-  const ambient = createAmbient(scene, mobile);
+  const residents = new ResidentActors(scene, collision);
+  const ambient = createAmbient(scene);
+  let profile=renderProfile('normal',mobile);
   const items = createItems(scene);
   const bell = createBell(scene);
   const waypoint = createWaypoint(scene);
@@ -171,6 +189,12 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
   let dusk = 0;
   let bellSwing = 0;
 
+  const benches = [
+    { x: -294.1, z: -1.55, facing: -Math.PI / 2 },
+    ...city.furniture.filter((p) => p.type === 'bench').map((p) => ({ x: p.x, z: p.z, facing: 0 }))
+  ];
+  let motionContext: MotionContext = 'normal';
+  let motionDialogue = false;
   return {
     shopLights,
     tables,
@@ -178,12 +202,20 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
     climate: city.climate,
     lamps: city.lamps,
     cityMeshes: city.buildings,
+    stream:city.stream,
+    renderQuality:'normal',
+    setRenderQuality(q){this.renderQuality=q;profile=renderProfile(q,mobile);},
+    setLandmarkLoaded:city.setLandmarkLoaded,
     groundMesh: city.ground,
     propsMesh,
     glowMesh,
     sky,
     lighting,
     npcs,
+    residents: residents.views,
+    updateResidents(life, minute, rain, time, player, reduced, event) {
+      residents.update(life, minute, rain, time, player, npcs, reduced, event,profile);
+    },
     items,
     setDusk(t: number): void {
       dusk = THREE.MathUtils.clamp(t, 0, 1);
@@ -206,8 +238,40 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
         scene.add(basin);
       }
     },
+    nearbyBench(p: THREE.Vector3) {
+      let best: (typeof benches)[number] | undefined;
+      let distance = 1.65;
+      for (const bench of benches) {
+        const d = Math.hypot(p.x - bench.x, p.z - bench.z);
+        if (d < distance) { best = bench; distance = d; }
+      }
+      return best;
+    },
+    setMotionContext(context: MotionContext, dialogue: boolean): void {
+      motionContext = context;
+      motionDialogue = dialogue;
+    },
     update(dt: number, time: number, player: THREE.Vector3): void {
       sky.update(time);
+      // The anchor retains quest visibility while its geometry is streamed independently.
+      const pending: {item:WorldItem;distance:number}[]=[];
+      for(const item of items){
+        if(!item.group || !item.build)continue;
+        const distance=Math.hypot(item.x-player.x,item.z-player.z);
+        if(item.visual && distance>85){
+          const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
+          item.group.traverse(o=>{
+            if(!(o instanceof THREE.Mesh))return;
+            geometries.add(o.geometry);
+            for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);
+          });
+          item.group.clear();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+          item.visual=null;
+        }
+        if(!item.visual && item.group.visible && distance<55)pending.push({item,distance});
+      }
+      pending.sort((a,b)=>a.distance-b.distance);
+      for(const {item} of pending.slice(0,3))item.visual=item.build!(item.group!);
       for (const item of items) {
         if (!item.group?.visible || !item.visual) continue;
         if (item.kind === 'tile') {
@@ -238,10 +302,18 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
         }
       }
 
-      for (const npc of npcs) npc.update(dt, time, player);
-      for (const actor of ambient) {
-        const pos=actor.rig.group.position;
-        actor.rig.group.visible=dusk<.99 && !city.climate.y && Math.abs(player.x-pos.x)<95&&Math.abs(player.z-pos.z)<95;
+      const speaker = motionDialogue
+        ? npcs.reduce<NpcActor | undefined>((best, npc) =>
+            Math.hypot(npc.x - player.x, npc.z - player.z) < 3 &&
+            (!best || Math.hypot(npc.x - player.x, npc.z - player.z) < Math.hypot(best.x - player.x, best.z - player.z))
+              ? npc : best, undefined)
+        : undefined;
+      for (const npc of npcs) npc.update(dt, time, player, motionContext, npc === speaker);
+      const nearbyAmbient=new Set(ambient.map((actor,i)=>({i,d:Math.hypot(
+        player.x-actor.rig.group.position.x,player.z-actor.rig.group.position.z)}))
+        .filter(a=>a.d<95).sort((a,b)=>a.d-b.d).slice(0,profile.ambientLimit).map(a=>a.i));
+      for (const [index,actor] of ambient.entries()) {
+        actor.rig.group.visible=dusk<.99 && !city.climate.y && nearbyAmbient.has(index);
         if(!actor.rig.group.visible)continue;
         if (actor.stroll) {
           const s = actor.stroll;
@@ -256,12 +328,19 @@ export function buildWorld(scene: THREE.Scene, mobile: boolean): World {
           actor.rig.group.rotation.y = Math.atan2(vx, vz);
           const walkRatio = Math.min(1, Math.abs(Math.cos(phase)) * 1.45);
           if (walkRatio > 0.14) {
-            animateWalk(actor.rig, time * 5.2 + s.phase, walkRatio * 0.65);
+            animateWalk(actor.rig, time * 5.2 + s.phase, walkRatio * 0.65, dt);
+            motionProp(actor.rig, motionContext === 'rain' ? 'rain' : null);
+            if (motionContext === 'rain') carryUmbrella(actor.rig, dt);
           } else {
-            animateIdle(actor.rig, time + s.phase);
+            const kind = environmentMotion(motionContext, time + s.phase);
+            gesture(actor.rig, kind, time + s.phase, dt);
+            motionProp(actor.rig, kind);
           }
         } else {
-          animateIdle(actor.rig, time + actor.rig.group.position.x * 0.03);
+          const clock = time + actor.rig.group.position.x * 0.03;
+          const kind = environmentMotion(motionContext, clock);
+          gesture(actor.rig, kind, clock, dt);
+          motionProp(actor.rig, kind);
         }
       }
 
@@ -292,7 +371,7 @@ interface AmbientActor {
 
 /* A handful of non-interactable citizens keep the squares alive with a gentle
    Emilian passeggiata along Piazza Duomo, Via Cavour, Piazza Garibaldi & Piazza Verdi. */
-function createAmbient(scene: THREE.Scene, mobile: boolean): AmbientActor[] {
+function createAmbient(scene: THREE.Scene): AmbientActor[] {
   const people: Array<{
     look: 'citizen1' | 'citizen2' | 'citizen3' | 'pilgrim';
     x: number;
@@ -346,7 +425,7 @@ function createAmbient(scene: THREE.Scene, mobile: boolean): AmbientActor[] {
     { look: 'citizen2', x: 108, z: 55, rot: -1.8 }
   ];
   const actors: AmbientActor[] = [];
-  for (const [idx, person] of people.slice(0, mobile ? 12 : 40).entries()) {
+  for (const [idx, person] of people.entries()) {
     const rig = createPerson(person.look);
     rig.group.position.set(person.x, 0, person.z);
     rig.group.rotation.y = person.rot;
@@ -372,131 +451,64 @@ function createAmbient(scene: THREE.Scene, mobile: boolean): AmbientActor[] {
 /* ------------------------------------------------------------------- items */
 
 function createItems(scene: THREE.Scene): WorldItem[] {
-  const items: WorldItem[] = [];
-  const tileColors = [0xd9a441, 0x4f8a8b, 0xc2603f, 0x7f8e56, 0x8a6fb0, 0x5b7fa8];
-
-  TILES.forEach((spot, index) => {
-    const group = new THREE.Group();
-    group.position.set(spot.x, 0.04, spot.z);
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(0.62, 0.06, 0.62),
-      new THREE.MeshLambertMaterial({ color: 0xb7a78a, flatShading: true })
-    );
-    base.receiveShadow = true;
-    group.add(base);
-    for (let i = 0; i < 4; i++) {
-      const color = tileColors[(index + i) % tileColors.length];
-      const tile = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.05, 0.24),
-        new THREE.MeshLambertMaterial({ color, flatShading: true })
-      );
-      tile.position.set(i % 2 ? 0.13 : -0.13, 0.04, i > 1 ? 0.13 : -0.13);
-      group.add(tile);
+  const items:WorldItem[]=[];
+  const tileColors=[0xd9a441,0x4f8a8b,0xc2603f,0x7e8f56,0x8a6fb0,0x3f7fa8];
+  function add(id:string,kind:ItemKind,x:number,z:number,y:number,phase:number,
+    build:(anchor:THREE.Group)=>THREE.Object3D,quest?:QuestId){
+    const group=new THREE.Group();group.position.set(x,y,z);scene.add(group);
+    items.push({id,kind,x,z,phase,quest,group,visual:null,build});
+  }
+  TILES.forEach((spot,index)=>add(spot.id,'tile',spot.x,spot.z,.04,index,group=>{
+    const base=mesh(new THREE.BoxGeometry(.62,.06,.62),0xb7a78a);
+    base.receiveShadow=true;group.add(base);
+    for(let i=0;i<4;i++){
+      const tile=mesh(new THREE.BoxGeometry(.24,.05,.24),tileColors[(index+i)%tileColors.length]);
+      tile.position.set(i%2?.13:-.13,.04,i>1?.13:-.13);group.add(tile);
     }
-    const glint = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.09, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffe1a1, toneMapped: false })
-    );
-    glint.position.y = 0.42;
-    group.add(glint);
-    scene.add(group);
-    items.push({ id: spot.id, kind: 'tile', x: spot.x, z: spot.z, group, visual: glint, phase: index });
-  });
-
-  LETTERS.forEach((spot, index) => {
-    const group = new THREE.Group();
-    group.position.set(spot.x, 0, spot.z);
-    const holder = new THREE.Group();
-    holder.position.y = 0.62;
-    holder.add(
-      mesh(new THREE.BoxGeometry(0.42, 0.025, 0.3), 0xf6eedb),
-      offset(mesh(new THREE.SphereGeometry(0.055, 8, 6), 0xa53f32), 0.13, 0.03, 0.05),
-      offset(mesh(new THREE.BoxGeometry(0.44, 0.028, 0.08), 0x9a8b6f), -0.06, 0, 0)
-    );
-    group.add(holder);
-    scene.add(group);
-    items.push({ id: spot.id, kind: 'letter', x: spot.x, z: spot.z, group, visual: holder, phase: index * 1.7 });
-  });
-
-  FLOWERS.forEach((spot, index) => {
-    const group = new THREE.Group();
-    group.position.set(spot.x, 0, spot.z);
-    const flower = new THREE.Group();
-    const stem = mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.42, 5), 0x5d6f43);
-    stem.position.y = 0.21;
-    flower.add(stem);
-    for (let i = 0; i < 6; i++) {
-      const angle = (i / 6) * Math.PI * 2;
-      const petal = mesh(new THREE.IcosahedronGeometry(0.07, 0), index % 2 ? 0xe8b05c : 0xdc7f74);
-      petal.position.set(Math.sin(angle) * 0.11, 0.46, Math.cos(angle) * 0.11);
-      flower.add(petal);
+    const glint=new THREE.Mesh(new THREE.OctahedronGeometry(.09,0),
+      new THREE.MeshBasicMaterial({color:0xffe1a1,toneMapped:false}));
+    glint.position.y=.42;group.add(glint);return glint;
+  }));
+  LETTERS.forEach((spot,index)=>add(spot.id,'letter',spot.x,spot.z,0,index*1.7,group=>{
+    const holder=new THREE.Group();holder.position.y=.62;
+    holder.add(mesh(new THREE.BoxGeometry(.42,.025,.3),0xf6eedb),
+      offset(mesh(new THREE.SphereGeometry(.055,8,6),0xa53f32),.13,.03,.05),
+      offset(mesh(new THREE.BoxGeometry(.44,.028,.08),0x9a8b6f),-.06,0,0));
+    group.add(holder);return holder;
+  }));
+  FLOWERS.forEach((spot,index)=>add(spot.id,'flower',spot.x,spot.z,0,index*.9,group=>{
+    const flower=new THREE.Group();
+    flower.add(offset(mesh(new THREE.CylinderGeometry(.018,.026,.42,5),0x5d6f43),0,.21,0));
+    for(let i=0;i<6;i++){
+      const a=i/6*Math.PI*2;
+      flower.add(offset(mesh(new THREE.IcosahedronGeometry(.07,0),index%2?0xe8b05c:0xdc7f74),
+        Math.sin(a)*.11,.46,Math.cos(a)*.11));
     }
-    const centre = mesh(new THREE.IcosahedronGeometry(0.06, 0), 0xf0d489);
-    centre.position.y = 0.47;
-    flower.add(centre);
-    const leaf = mesh(new THREE.IcosahedronGeometry(0.08, 0), 0x62764a);
-    leaf.position.set(0.09, 0.22, 0);
-    leaf.scale.set(1, 0.4, 0.6);
-    flower.add(leaf);
-    group.add(flower);
-    scene.add(group);
-    items.push({ id: spot.id, kind: 'flower', x: spot.x, z: spot.z, group, visual: flower, phase: index * 0.9 });
-  });
-
-  DELIVERIES.forEach((delivery, index) => {
-    const group = new THREE.Group();
-    group.position.set(delivery.x, 0.02, delivery.z);
-    const holder = new THREE.Group();
-    holder.add(mesh(new THREE.BoxGeometry(0.85, 0.5, 0.7), 0x8a6a45));
-    holder.add(offset(mesh(new THREE.BoxGeometry(0.62, 0.1, 0.5), 0xf0e6cf), 0, 0.3, 0));
-    if (delivery.quest === 'bread') {
-      const loaf = mesh(new THREE.SphereGeometry(0.18, 8, 6), 0xd9a45c);
-      loaf.scale.set(1.4, 0.7, 0.8);
-      loaf.position.y = 0.42;
-      holder.add(loaf);
-    } else if (delivery.quest === 'newspaper') {
-      holder.add(offset(mesh(new THREE.BoxGeometry(0.45, 0.03, 0.32), 0xf6eedb), 0.05, 0.39, 0.02));
-      holder.add(offset(mesh(new THREE.BoxGeometry(0.44, 0.03, 0.31), 0xe8dfcc), -0.04, 0.42, -0.02));
-    } else if (delivery.quest === 'book') {
-      holder.add(mesh(new THREE.BoxGeometry(0.36, 0.12, 0.26), 0x8b4d3d));
-      holder.children[holder.children.length - 1].position.set(0, 0.38, 0);
-    } else {
-      const cup = mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.2, 8), 0xf3ead8);
-      cup.position.y = 0.4;
-      holder.add(cup);
-      holder.add(offset(mesh(new THREE.TorusGeometry(0.08, 0.025, 4, 8), 0xf3ead8), 0.15, 0.4, 0));
+    flower.add(offset(mesh(new THREE.IcosahedronGeometry(.06,0),0xf0d489),0,.47,0));
+    const leaf=offset(mesh(new THREE.IcosahedronGeometry(.08,0),0x62764a),.09,.22,0);
+    leaf.scale.set(1,.4,.6);flower.add(leaf);group.add(flower);return flower;
+  }));
+  DELIVERIES.forEach((d,index)=>add(d.id,'delivery',d.x,d.z,.02,index*1.3,group=>{
+    const holder=new THREE.Group();
+    holder.add(mesh(new THREE.BoxGeometry(.85,.5,.7),0x8a6a45),
+      offset(mesh(new THREE.BoxGeometry(.62,.1,.5),0xf0e6cf),0,.3,0));
+    if(d.quest==='bread'){
+      const loaf=mesh(new THREE.SphereGeometry(.18,8,6),0xd9a45c);
+      loaf.scale.set(1.4,.7,.8);loaf.position.y=.42;holder.add(loaf);
+    }else if(d.quest==='newspaper'){
+      holder.add(offset(mesh(new THREE.BoxGeometry(.45,.03,.32),0xf6eedb),.05,.39,.02),
+        offset(mesh(new THREE.BoxGeometry(.44,.03,.31),0xe8dfcc),-.04,.42,-.02));
+    }else if(d.quest==='book'){
+      holder.add(offset(mesh(new THREE.BoxGeometry(.36,.12,.26),0x8b4d3d),0,.38,0));
+    }else{
+      holder.add(offset(mesh(new THREE.CylinderGeometry(.13,.1,.2,8),0xf3ead8),0,.4,0),
+        offset(mesh(new THREE.TorusGeometry(.08,.025,4,8),0xf3ead8),.15,.4,0));
     }
-    const spark = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.1, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false, transparent: true, opacity: 0.9 })
-    );
-    spark.name = 'spark';
-    spark.position.y = 1.55;
-    holder.add(spark);
-    group.add(holder);
-    scene.add(group);
-    items.push({
-      id: delivery.id,
-      kind: 'delivery',
-      quest: delivery.quest,
-      x: delivery.x,
-      z: delivery.z,
-      group,
-      visual: holder,
-      phase: index * 1.3
-    });
-  });
-
-  items.push({
-    id: 'bell',
-    kind: 'bell',
-    x: BELL_SPOT.x,
-    z: BELL_SPOT.z,
-    group: null,
-    visual: null,
-    phase: 0
-  });
-
+    const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.1,0),
+      new THREE.MeshBasicMaterial({color:0xffd27a,toneMapped:false,transparent:true,opacity:.9}));
+    spark.name='spark';spark.position.y=1.55;holder.add(spark);group.add(holder);return holder;
+  },d.quest));
+  items.push({id:'bell',kind:'bell',x:BELL_SPOT.x,z:BELL_SPOT.z,group:null,visual:null,phase:0});
   return items;
 }
 
