@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f1e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bouncer Blitz" />
+  <meta name="description" content="Fast-paced 2.5D top-down arcade shooter PWA — survive relentless hordes of shades-wearing martial arts bouncers with your AK-47!" />
+
+  <title>BOUNCER BLITZ — Top-Down AK-47 Arcade</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Bouncer Blitz Arcade Arena"></canvas>
+
+  <!-- In-Game Translucent HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="hp-panel">
+          <div class="hp-bar-track">
+            <div id="hp-fill" class="hp-bar-fill"></div>
+          </div>
+          <span id="hp-text" class="hp-label">100/100</span>
+        </div>
+        <div id="buff-bar" class="buff-bar"></div>
+      </div>
+
+      <div class="hud-center">
+        <div class="score-pill">
+          <span id="hud-wave" class="wave-tag">W1</span>
+          <span id="hud-score" class="score-val">0</span>
+          <span id="hud-combo" class="combo-tag hidden">x2</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-autoaim" class="hud-chip" type="button" aria-label="Toggle Auto-Aim">AUTO: OFF</button>
+        <button id="btn-sound" class="hud-icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="hud-icon-btn" type="button" aria-label="Pause Game">⏸</button>
+      </div>
+    </div>
+
+    <!-- Boss Health Bar (every 5 waves) -->
+    <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+      <div id="boss-name" class="boss-name">GRANDMASTER HEAD BOUNCER</div>
+      <div class="boss-track">
+        <div id="boss-hp-fill" class="boss-fill"></div>
+      </div>
+    </div>
+
+    <!-- Wave Announcement Banner -->
+    <div id="wave-banner" class="wave-banner hidden">
+      <div id="wave-banner-title" class="wave-banner-title">WAVE 1</div>
+      <div id="wave-banner-sub" class="wave-banner-sub">BOUNCER HORDE APPROACHING</div>
+    </div>
+
+    <!-- Thumb-Friendly Bottom-Right Action Cluster (Dash + AK-47 Reload/Ammo) -->
+    <div class="action-cluster">
+      <button id="btn-reload" class="action-ring-btn reload-btn" type="button" aria-label="Reload AK-47">
+        <svg class="ring-svg" viewBox="0 0 60 60">
+          <circle class="ring-bg" cx="30" cy="30" r="26" />
+          <circle id="reload-arc-progress" class="ring-fg" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="0" />
+        </svg>
+        <span class="action-inner">
+          <span class="action-title">AK-47</span>
+          <span id="ammo-text" class="ammo-count">30/30</span>
+        </span>
+      </button>
+
+      <button id="btn-dash" class="action-ring-btn dash-btn ready" type="button" aria-label="Dash Dodge">
+        <svg class="ring-svg" viewBox="0 0 60 60">
+          <circle class="ring-bg" cx="30" cy="30" r="26" />
+          <circle id="dash-arc-progress" class="ring-fg dash-fg" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="0" />
+        </svg>
+        <span class="action-inner">
+          <span class="action-title">DASH</span>
+          <span class="action-sub">DODGE</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Start Screen Overlay (over live animated Blender 3D arena) -->
+  <section id="start-screen" class="overlay">
+    <div class="card start-card">
+      <div class="badge-pill">2.5D BLENDER ARCADE PWA</div>
+      <h1 class="game-title">BOUNCER<span>BLITZ</span></h1>
+      <p class="subtitle">Grab your oversized AK-47 and outrun the shades-wearing martial arts horde.</p>
+
+      <div class="best-row">
+        <span class="best-label">BEST SCORE</span>
+        <span id="start-high-score" class="best-value">0</span>
+      </div>
+
+      <div id="loading-wrap" class="loading-wrap">
+        <div class="loading-track"><div id="loading-fill" class="loading-fill"></div></div>
+      </div>
+
+      <div class="btn-stack">
+        <button id="btn-play" class="btn-primary" type="button">PLAY NOW</button>
+        <button id="btn-install" class="btn-secondary hidden" type="button">INSTALL APP</button>
+      </div>
+
+      <div class="controls-guide">
+        <div class="guide-col">
+          <strong>MOBILE TOUCH</strong>
+          <span>Left Stick: Move 360°</span>
+          <span>Right Stick: Aim &amp; Auto-Fire</span>
+          <span>Buttons: Dash &amp; Reload • Auto-Aim toggle</span>
+        </div>
+        <div class="guide-col">
+          <strong>DESKTOP</strong>
+          <span>WASD / Arrows: Move</span>
+          <span>Mouse + Click: Aim &amp; Shoot</span>
+          <span>Space/Shift: Dash • R: Reload</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause Overlay -->
+  <section id="pause-screen" class="overlay hidden">
+    <div class="card compact-card">
+      <h2 class="overlay-heading">PAUSED</h2>
+      <div class="btn-stack">
+        <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
+        <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over Screen -->
+  <section id="gameover-screen" class="overlay hidden">
+    <div class="card gameover-card">
+      <div class="badge-pill danger">KNOCKED OUT</div>
+      <h2 class="overlay-heading">GAME OVER</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">FINAL SCORE</span>
+          <span id="go-score" class="stat-val accent">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">BEST SCORE</span>
+          <span id="go-best" class="stat-val gold">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">BOUNCERS KO'D</span>
+          <span id="go-kills" class="stat-val">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">WAVE REACHED</span>
+          <span id="go-wave" class="stat-val">Wave 1</span>
+        </div>
+      </div>
+      <div class="btn-stack">
+        <button id="btn-play-again" class="btn-primary" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

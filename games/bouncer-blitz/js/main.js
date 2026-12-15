@@ -1,0 +1,224 @@
+// Entry point: loads Blender 3D assets, initializes Game, binds mobile HUD & PWA install/SW.
+import { AssetStore } from './assets.js';
+import { SoundEngine } from './audio.js';
+import { Game } from './game.js';
+import { STORAGE_KEYS } from './config.js';
+
+const $ = (id) => document.getElementById(id);
+
+async function bootstrap() {
+  const canvas = $('game-canvas');
+  const startScreen = $('start-screen');
+  const pauseScreen = $('pause-screen');
+  const gameoverScreen = $('gameover-screen');
+  const hud = $('hud');
+  const loadingBar = $('loading-fill');
+  const playBtn = $('btn-play');
+  const installBtn = $('btn-install');
+
+  // HUD refs
+  const hpFill = $('hp-fill');
+  const hpText = $('hp-text');
+  const ammoText = $('ammo-text');
+  const reloadArc = $('reload-arc-progress');
+  const dashArc = $('dash-arc-progress');
+  const scoreEl = $('hud-score');
+  const waveEl = $('hud-wave');
+  const comboEl = $('hud-combo');
+  const buffBar = $('buff-bar');
+  const bossWrap = $('boss-bar-wrap');
+  const bossNameEl = $('boss-name');
+  const bossFill = $('boss-hp-fill');
+  const waveBanner = $('wave-banner');
+  const waveBannerTitle = $('wave-banner-title');
+  const waveBannerSub = $('wave-banner-sub');
+
+  const btnAutoAim = $('btn-autoaim');
+  const btnSound = $('btn-sound');
+  const btnPause = $('btn-pause');
+  const btnDash = $('btn-dash');
+  const btnReload = $('btn-reload');
+
+  const bestStartEl = $('start-high-score');
+  const savedBest = Number(localStorage.getItem(STORAGE_KEYS.HIGH_SCORE) || 0);
+  bestStartEl.textContent = savedBest.toLocaleString();
+
+  // Register PWA Service Worker under /games/
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+        console.warn('SW registration skipped:', err);
+      });
+    });
+  }
+
+  // Handle PWA beforeinstallprompt for "Install App" button
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installBtn.classList.remove('hidden');
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } catch (_) {}
+    deferredInstallPrompt = null;
+    installBtn.classList.add('hidden');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installBtn.classList.add('hidden');
+  });
+
+  // Preload all Blender-rendered sprite sheets & 3D props
+  const assets = new AssetStore();
+  playBtn.disabled = true;
+  playBtn.textContent = 'LOADING 3D ASSETS...';
+  await assets.loadAll((progress) => {
+    if (loadingBar) loadingBar.style.width = `${Math.round(progress * 100)}%`;
+  });
+  playBtn.disabled = false;
+  playBtn.textContent = 'PLAY NOW';
+  const loadingWrap = $('loading-wrap');
+  if (loadingWrap) loadingWrap.classList.add('hidden');
+
+  const audio = new SoundEngine();
+
+  let bannerTimeout = null;
+  const uiCallbacks = {
+    onStateChange(mode) {
+      startScreen.classList.toggle('hidden', mode !== 'menu');
+      pauseScreen.classList.toggle('hidden', mode !== 'paused');
+      gameoverScreen.classList.toggle('hidden', mode !== 'gameover');
+      hud.classList.toggle('hidden', mode !== 'playing');
+    },
+    onWaveBanner(title, sub, isBoss) {
+      waveBannerTitle.textContent = title;
+      waveBannerSub.textContent = sub;
+      waveBanner.classList.toggle('boss', Boolean(isBoss));
+      waveBanner.classList.remove('hidden');
+      waveBanner.classList.add('show');
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => {
+        waveBanner.classList.remove('show');
+        setTimeout(() => waveBanner.classList.add('hidden'), 320);
+      }, isBoss ? 2500 : 1750);
+    },
+    onHudUpdate(data) {
+      const hpPct = Math.max(0, Math.min(100, (data.hp / data.maxHp) * 100));
+      hpFill.style.width = `${hpPct}%`;
+      hpFill.classList.toggle('low', hpPct < 30);
+      hpText.textContent = `${Math.ceil(data.hp)}/${data.maxHp}`;
+
+      ammoText.textContent = data.reloading ? 'RLD' : `${data.ammo}/${data.magSize}`;
+      ammoText.classList.toggle('low', !data.reloading && data.ammo <= 7);
+
+      // Update SVG circular arcs (circumference = 2 * PI * 26 ≈ 163.36)
+      const circ = 163.36;
+      const rProg = data.reloading ? data.reloadProgress : data.ammo / data.magSize;
+      reloadArc.style.strokeDashoffset = String(circ * (1 - Math.max(0, Math.min(1, rProg))));
+      reloadArc.style.stroke = data.reloading ? '#38bdf8' : (data.ammo <= 7 ? '#fb7185' : '#facc15');
+
+      const dProg = Math.max(0, Math.min(1, data.dashProgress));
+      dashArc.style.strokeDashoffset = String(circ * (1 - dProg));
+      btnDash.classList.toggle('ready', dProg >= 0.999);
+
+      scoreEl.textContent = data.score.toLocaleString();
+      waveEl.textContent = `W${data.wave}`;
+      if (data.combo > 1) {
+        comboEl.textContent = `x${data.combo}`;
+        comboEl.classList.remove('hidden');
+      } else {
+        comboEl.classList.add('hidden');
+      }
+
+      // Active buff pills
+      const pills = [];
+      if (data.buffs.overdrive > 0) pills.push(`<span class="buff-pill od">OVERDRIVE ${data.buffs.overdrive.toFixed(1)}s</span>`);
+      if (data.buffs.piercing > 0) pills.push(`<span class="buff-pill ap">PIERCING ${data.buffs.piercing.toFixed(1)}s</span>`);
+      if (data.buffs.speed > 0) pills.push(`<span class="buff-pill spd">SPEED ${data.buffs.speed.toFixed(1)}s</span>`);
+      buffBar.innerHTML = pills.join('');
+
+      // Boss health bar
+      if (data.boss) {
+        bossWrap.classList.remove('hidden');
+        bossNameEl.textContent = data.boss.name;
+        bossFill.style.width = `${Math.max(0, (data.boss.hp / data.boss.maxHp) * 100)}%`;
+      } else {
+        bossWrap.classList.add('hidden');
+      }
+    },
+    onGameOver(stats) {
+      $('go-score').textContent = stats.score.toLocaleString();
+      $('go-best').textContent = stats.highScore.toLocaleString();
+      $('go-kills').textContent = stats.kills.toLocaleString();
+      $('go-wave').textContent = `Wave ${stats.wave}`;
+      bestStartEl.textContent = stats.highScore.toLocaleString();
+    },
+  };
+
+  const game = new Game(canvas, assets, audio, uiCallbacks);
+  game.init();
+
+  // Sync toggle button visual states
+  const syncToggles = () => {
+    btnAutoAim.classList.toggle('active', game.input.autoAim);
+    btnAutoAim.textContent = game.input.autoAim ? 'AUTO: ON' : 'AUTO: OFF';
+    btnSound.classList.toggle('muted', audio.muted);
+    btnSound.textContent = audio.muted ? '🔇' : '🔊';
+  };
+  syncToggles();
+
+  // First-gesture Web Audio unlock
+  const unlockOnce = () => audio.unlock();
+  window.addEventListener('pointerdown', unlockOnce, { passive: true });
+  window.addEventListener('keydown', unlockOnce, { passive: true });
+
+  // Screen buttons
+  playBtn.addEventListener('click', () => game.startGame());
+  $('btn-play-again').addEventListener('click', () => game.startGame());
+  $('btn-resume').addEventListener('click', () => game.togglePause());
+  $('btn-restart-pause').addEventListener('click', () => game.startGame());
+  btnPause.addEventListener('click', () => game.togglePause());
+
+  btnAutoAim.addEventListener('click', (e) => {
+    e.stopPropagation();
+    game.input.toggleAutoAim();
+    syncToggles();
+  });
+
+  btnSound.addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.toggleMute();
+    syncToggles();
+  });
+
+  // Thumb-friendly mobile action buttons (instant pointerdown trigger!)
+  const bindTouchAction = (el, fn) => {
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      audio.unlock();
+      fn();
+    }, { passive: false });
+  };
+  bindTouchAction(btnDash, () => game.input.queueDash());
+  bindTouchAction(btnReload, () => game.input.queueReload());
+
+  // Desktop Escape / P pause shortcut
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (game.mode === 'playing' || game.mode === 'paused') {
+        game.togglePause();
+      }
+    }
+  });
+}
+
+bootstrap().catch((err) => {
+  console.error('Failed to bootstrap Bouncer Blitz:', err);
+});

@@ -562,6 +562,26 @@
       }
     },
     {
+      "id": "bouncer-blitz",
+      "type": "game",
+      "title": "Bouncer Blitz",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-15",
+      "url": "games/bouncer-blitz/",
+      "dir": "games/bouncer-blitz",
+      "source": "games/bouncer-blitz/version.json",
+      "readme": "games/bouncer-blitz/README.md",
+      "changelog": "games/bouncer-blitz/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/bouncer-blitz/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "games/bouncer-blitz/manifest.webmanifest",
+        "serviceWorker": "games/bouncer-blitz/sw.js"
+      }
+    },
+    {
       "id": "brawl-stars",
       "type": "game",
       "title": "Brawl Arena — 3v3",
@@ -1302,10 +1322,10 @@
       "id": "grimm-cenere-e-briciole",
       "type": "game",
       "title": "GRIMM: Cenere e Briciole",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "status": "stable",
       "statusLabel": "Stable",
-      "updated": "2026-12-08",
+      "updated": "2026-12-11",
       "url": "games/grimm-cenere-e-briciole/index.html",
       "dir": "games/grimm-cenere-e-briciole",
       "source": "games/grimm-cenere-e-briciole/version.json",
