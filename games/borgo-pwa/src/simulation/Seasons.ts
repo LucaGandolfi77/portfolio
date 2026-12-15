@@ -27,7 +27,9 @@ export function readKeepsakes(raw?: Partial<Keepsakes>): Keepsakes {
   };
 }
 export function localTime(s: GameState) {
-  return calendar(s.elapsed, s.life.offset, s.life.weather);
+  // The storm is part of episode 08 and leaves the player's weather setting intact.
+  const storm=s.campaign.active==='08' && s.campaign.step<2 && s.life.epoch==='present';
+  return calendar(s.elapsed, s.life.offset, storm ? 'rain' : s.life.weather);
 }
 export function syncYear(s: GameState, day: number) {
   const year = Math.floor(day / 12);

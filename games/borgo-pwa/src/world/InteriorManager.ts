@@ -1,3 +1,7 @@
+import { detachCathedralRoom, installCathedral, releaseCathedral, updateCathedral } from './CathedralAssets';
+import type { RenderQuality } from '../rendering/RenderProfiles';
+import { catalogById, catalogProps, type PropId, type CatalogInteriorId } from '../data/interiorCatalog';
+import { interiorProp } from './interiorProps';
 import { buildApartment } from './home';
 import { pinnedPhoto } from '../data/photo';
 import type { GameState } from '../core/GameState';
@@ -29,12 +33,15 @@ export interface InteriorWorld {
   hideAll(): void;
   syncHome(state: GameState, vehicles: VehicleActor[]): void;
   petCat(time: number): void;
-  update(time: number): void;
+  activateCatalog(id: InteriorId): void;
+  update(time: number, quality?: RenderQuality, position?: { x: number; z: number }): void;
   applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void;
 }
 
 const FLOOR: Record<InteriorId, number> = {
+  ...Object.fromEntries([...catalogById].map(([id, room]) => [id, room.palette[0]])) as Record<CatalogInteriorId, number>,
   scarlet: 0xb48461, incontro: 0xb48461, virgy: 0xb48461, palta: 0xb48461, giacomazzi: 0xb48461,
+  salone: 0xb5987d, boutique: 0xa57b63,
   arcade: 0x332a45,
   casa: 0x76563b,
   museo: 0x76563b,
@@ -46,7 +53,7 @@ const FLOOR: Record<InteriorId, number> = {
   comunale: 0xd6cbb4,
   taverna: 0x6b4a32,
   bar: 0xd8cbb2,
-  duomo: 0xa29078,
+  duomo: 0xa29078, cripta: 0x9c8970,
   granmadre: 0xc9bea6,
   sanpietro: 0xbcae95,
   caffenuovo: 0xd8ccb4,
@@ -55,7 +62,9 @@ const FLOOR: Record<InteriorId, number> = {
 };
 
 const WALL: Record<InteriorId, number> = {
+  ...Object.fromEntries([...catalogById].map(([id, room]) => [id, room.palette[1]])) as Record<CatalogInteriorId, number>,
   scarlet: 0xe5d6b7, incontro: 0xe5d6b7, virgy: 0xe5d6b7, palta: 0xe5d6b7, giacomazzi: 0xe5d6b7,
+  salone: 0xd8e5d7, boutique: 0xe9d2b6,
   arcade: 0x554263,
   casa: 0xe7d8bd,
   museo: 0xe7d8bd,
@@ -67,7 +76,7 @@ const WALL: Record<InteriorId, number> = {
   comunale: 0xe9ddc4,
   taverna: 0xd8c4a3,
   bar: 0xe8d8bd,
-  duomo: 0xd5be9b,
+  duomo: 0xd5be9b, cripta: 0xb69b77,
   granmadre: 0xefe5d2,
   sanpietro: 0xebdec4,
   caffenuovo: 0xe7d8bc,
@@ -76,7 +85,9 @@ const WALL: Record<InteriorId, number> = {
 };
 
 const CEILING: Record<InteriorId, number> = {
+  ...Object.fromEntries([...catalogById].map(([id, room]) => [id, room.palette[2]])) as Record<CatalogInteriorId, number>,
   scarlet: 0xffedcd, incontro: 0xffedcd, virgy: 0xffedcd, palta: 0xffedcd, giacomazzi: 0xffedcd,
+  salone: 0xf3edda, boutique: 0xf5e7d2,
   arcade: 0x322538,
   casa: 0xf0e4ce,
   museo: 0xf0e4ce,
@@ -88,7 +99,7 @@ const CEILING: Record<InteriorId, number> = {
   comunale: 0xf4e9d6,
   taverna: 0xd9c5a6,
   bar: 0xf2e6d2,
-  duomo: 0x7e5f42,
+  duomo: 0xb9a587, cripta: 0xa99070,
   granmadre: 0xf5eddc,
   sanpietro: 0xf2e7d2,
   caffenuovo: 0xf4e8d2,
@@ -98,10 +109,36 @@ const CEILING: Record<InteriorId, number> = {
 
 export function createInteriors(scene: THREE.Scene): InteriorWorld {
   const rooms = {} as Record<InteriorId, InteriorRuntime>;
-  for (const spec of INTERIORS) {
-    rooms[spec.id] = buildRoom(scene, spec);
+  const built = new Map<InteriorId, InteriorRuntime>();
+  type HeroPlacement = { name: string; x: number; y: number; z: number; rotation: number; scale: number };
+  const heroPlacements = new Map<InteriorId, HeroPlacement[]>();
+  let heroFactory: ((name: string) => THREE.Object3D | null) | null = null;
+  function mountHero(room: InteriorRuntime, placement: HeroPlacement) {
+    const obj = heroFactory?.(placement.name);
+    if (!obj) return;
+    obj.position.set(placement.x, placement.y, placement.z);
+    obj.rotation.y = placement.rotation;
+    obj.scale.setScalar(placement.scale);
+    room.group.add(obj);
   }
+  // Build each interior on first entry. The city owns only lightweight
+  // descriptors until a room is actually requested.
+  for (const spec of INTERIORS) {
+    Object.defineProperty(rooms, spec.id, { enumerable: true, get() {
+      let room = built.get(spec.id);
+      if (!room) {
+        room = buildRoom(scene, spec);
+        built.set(spec.id, room);
+        for (const placement of heroPlacements.get(spec.id) ?? []) mountHero(room, placement);
+      }
+      return room;
+    }});
+  }
+  const cathedralRooms = () => [...built.entries()]
+    .filter(([id]) => id === 'duomo' || id === 'cripta').map(([, room]) => room);
   let activeId: InteriorId | null = null;
+  let lastTime = 0;
+  let pulse: { id: InteriorId; start: number } | null = null;
   const wallPhotos = new THREE.Group();
   const printGeometry = new THREE.PlaneGeometry(1.48, 0.96);
   const rug = new THREE.Mesh(
@@ -143,6 +180,7 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
   return {
     rooms,
     petCat(time) { apartment.pet(time); },
+    activateCatalog(id) { pulse = { id, start: lastTime }; },
     syncHome(state, vehicles) {
       const blue = state.life.blueRug;
       apartment.sync(state, vehicles);
@@ -150,18 +188,35 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
       rug.material.color.setHex(blue ? 0x4d7182 : 0xac5941);
     },
     show(id: InteriorId): void {
+      const previous = activeId;
       activeId = id;
-      for (const [roomId, room] of Object.entries(rooms)) {
-        room.group.visible = roomId === id;
-      }
+      if ((previous === 'duomo' || previous === 'cripta') && previous !== id) detachCathedralRoom(rooms[previous]);
+      if (id === 'duomo' || id === 'cripta') void installCathedral(rooms[id], id);
+      else if (previous === 'duomo' || previous === 'cripta') releaseCathedral(cathedralRooms());
+      for (const [roomId, room] of built) room.group.visible = roomId === id;
+      rooms[id].group.visible = true;
     },
     hideAll(): void {
+      if (activeId === 'duomo' || activeId === 'cripta') releaseCathedral(cathedralRooms());
       activeId = null;
-      for (const room of Object.values(rooms)) room.group.visible = false;
+      for (const room of built.values()) room.group.visible = false;
     },
-    update(time: number): void {
+    update(time: number, quality: RenderQuality = 'normal', position?: { x: number; z: number }): void {
+      lastTime = time;
       if (!activeId) return;
+      if (pulse?.id === activeId) {
+        const effect = rooms[activeId].group.getObjectByName('catalog-effect') as THREE.PointLight | undefined;
+        const exhibit = rooms[activeId].group.getObjectByName('catalog-exhibit');
+        const elapsed = time - pulse.start;
+        if (effect) effect.intensity = elapsed < 4 ? 12 * Math.sin(Math.PI * Math.max(0, elapsed) / 4) : 0;
+        if (exhibit) exhibit.rotation.y = elapsed < 4 ? Math.sin(elapsed * 5) * 0.035 * (1 - elapsed / 4) : 0;
+        if (elapsed >= 4) pulse = null;
+      }
       if (activeId === 'casa') apartment.tick(time);
+      if ((activeId === 'duomo' || activeId === 'cripta') && position) {
+        const room = rooms[activeId];
+        updateCathedral(room, activeId, quality, Math.hypot(position.x-room.spec.room.x, position.z-room.spec.room.z));
+      }
       const room = rooms[activeId];
       for (const marker of room.markers) {
         const pulse = 1 + Math.sin(time * 3.1) * 0.08;
@@ -171,21 +226,14 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
       }
     },
     applyBlenderHeroProps(cloneHero: (name: string) => THREE.Object3D | null): void {
-      const mount = (
-        id: InteriorId,
-        propName: string,
-        x: number,
-        y: number,
-        z: number,
-        ry = 0,
-        scale = 1
-      ): void => {
-        const obj = cloneHero(propName);
-        if (!obj) return;
-        obj.position.set(x, y, z);
-        obj.rotation.y = ry;
-        if (scale !== 1) obj.scale.setScalar(scale);
-        rooms[id].group.add(obj);
+      heroFactory = cloneHero;
+      heroPlacements.clear();
+      const mount = (id: InteriorId, name: string, x: number, y: number, z: number, rotation = 0, scale = 1) => {
+        const placement = { name, x, y, z, rotation, scale };
+        const list = heroPlacements.get(id) ?? [];
+        list.push(placement); heroPlacements.set(id, list);
+        const room = built.get(id);
+        if (room) mountHero(room, placement);
       };
 
       /* Bars & cafés: vintage Italian brass espresso machines & glass pastry vitrines */
@@ -211,10 +259,6 @@ export function createInteriors(scene: THREE.Scene): InteriorWorld {
       mount('stazione', 'EspressoMachine', 4200 + 11.0, 1.26, -2.0, -Math.PI / 2, 1.0);
 
       /* Churches & historic halls: carved high altars & crystal chandeliers */
-      mount('duomo', 'ChurchAltar', 4900, 0.62, -13.2, 0, 1.22);
-      mount('duomo', 'Chandelier', 4900, 8.2, -3.5, 0, 1.15);
-      mount('duomo', 'Chandelier', 4900, 8.2, 4.5, 0, 1.15);
-
       mount('granmadre', 'ChurchAltar', 5000, 0.48, -10.6, 0, 1.12);
       mount('granmadre', 'Chandelier', 5000, 7.6, 0, 0, 1.25);
 
@@ -273,7 +317,7 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   };
 
   /* Shell */
-  batch.box(w, 0.12, d, cx, 0.06, cz, floorColor);
+  batch.box(w, 0.12, d, cx, spec.id === 'duomo' || spec.id === 'cripta' ? -0.06 : 0.06, cz, floorColor);
   batch.box(w, 0.14, d, cx, h, cz, ceilingColor);
   wall(w, h, 0.3, cx, cz - d / 2, wallColor);
   wall(0.3, h, d, cx - w / 2, cz, wallColor);
@@ -293,7 +337,10 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   batch.box(doorWidth + 0.6, 0.18, 0.22, doorX, 2.95, cz + d / 2, 0x4b3b28);
 
   const shop = shopRooms.find(item => item.id === spec.id);
-  if (shop) {
+  const catalog = catalogById.get(spec.id as CatalogInteriorId);
+  if (catalog) {
+    buildCatalogRoom(group, batch, colliders, catalog, cx, cz);
+  } else if (shop) {
     if (shop.id === 'giacomazzi' || shop.id === 'virgy') buildMadeleine(batch, box, colliders, cx, cz, w, d);
     else if (shop.id === 'scarlet') buildBarCavour(batch, box, colliders, cx, cz, w, d);
     else buildCaffeNuovo(batch, box, colliders, cx, cz, w, d);
@@ -301,6 +348,32 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     for (const side of [-1, 1]) {
       batch.box(0.08, 0.65, d - 0.5, cx + side * (w / 2 - 0.25), 1.5, cz, shop.color);
     }
+  } else if (spec.id === 'salone') {
+    // Mirrors, work stations and hydraulic chairs.
+    for (const dx of [-4, 0, 4]) {
+      box(2.35,2.25,0.12,cx+dx,2.05,-4.73,0x765846);
+      box(2.08,1.98,0.08,cx+dx,2.05,-4.64,0xaec8c7);
+      box(2.5,0.12,0.65,cx+dx,0.98,-4.38,0x8c6449);
+      box(0.65,0.12,0.65,cx+dx,0.2,-2.8,0x494744,true);
+      box(0.16,0.55,0.16,cx+dx,0.49,-2.8,0x777b79);
+      box(0.82,0.2,0.82,cx+dx,0.8,-2.8,0x52766d);
+      box(0.82,0.7,0.14,cx+dx,1.1,-3.15,0x52766d);
+      for (let i=0;i<3;i++) box(0.13,0.27+i*0.04,0.13,cx+dx-0.8+i*0.2,1.16,-4.3, [0x9a583b,0x537e78,0xcba25f][i]);
+    }
+  } else if (spec.id === 'boutique') {
+    for (const dx of [-4, 0, 4]) {
+      box(2.8,0.12,0.8,cx+dx,0.19,-3.75,0x795b47,true);
+      box(0.075,1.8,0.075,cx+dx-1.25,1.08,-3.75,0x9c825a);
+      box(0.075,1.8,0.075,cx+dx+1.25,1.08,-3.75,0x9c825a);
+      box(2.6,0.075,0.075,cx+dx,1.94,-3.75,0x9c825a);
+      for (let i=0;i<5;i++) {
+        const color = [0x52766d,0xc2553a,0xe5d6b7,0x43556c,0x9c674c][i];
+        box(0.36,0.77,0.32,cx+dx-0.95+i*0.46,1.46,-3.75,color);
+      }
+    }
+    box(1.5,2.4,0.15,cx-6.65,1.5,0,0x73513a);
+    box(1.28,2.15,0.08,cx-6.54,1.5,0,0xb7d0cd);
+    box(1.5,2.7,0.12,cx+5.9,1.4,0.4,0x99523e,true);
   } else if (spec.id === 'arcade') {
     for (let index = 0; index < cabinets.length; index++) {
       const cabinet = cabinets[index];
@@ -337,7 +410,29 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   else if (spec.id === 'comunale') buildPalazzo(batch, box, cx, cz, w, d);
   else if (spec.id === 'taverna') buildTaverna(batch, box, cx, cz, w, d);
   else if (spec.id === 'bar') buildBar(batch, box, colliders, cx, cz, w, d);
-  else if (spec.id === 'duomo') buildDuomo(batch, box, cx, cz, w, d, h);
+  else if (spec.id === 'duomo' || spec.id === 'cripta') {
+    // The fallback remains visible until the dedicated Blender asset has loaded.
+    const fallback = new TriBatch();
+    const fallbackBox = (bw: number, bh: number, bd: number, x: number, y: number, z: number, c: number) =>
+      fallback.box(bw, bh, bd, x, y, z, c);
+    if (spec.id === 'duomo') {
+      buildDuomo(fallback, fallbackBox, cx, cz, w, d, h);
+      for (const x of [-4.25, 4.25]) for (const z of [-20,-12,-4,4,12,20])
+        colliders.push({ kind: 'box', x: cx+x, z: cz+z, hw: .85, hd: .85 });
+      for (const x of [-2.35, 2.35]) for (const z of [-8,-4,0,4,8,12,16])
+        colliders.push({ kind: 'box', x: cx+x, z: cz+z, hw: 1.05, hd: .32 });
+      colliders.push({ kind: 'box', x: cx, z: cz-22, hw: 4, hd: 3.5 });
+    } else {
+      for (const x of [-2.25, 2.25]) for (const z of [-9,-4.5,0,4.5,9]) {
+        fallbackBox(.8,2.7,.8,cx+x,1.35,cz+z,0xc3ac88);
+        colliders.push({ kind: 'box', x: cx+x, z: cz+z, hw: .45, hd: .45 });
+      }
+      fallbackBox(3.65,1.6,1.55,cx,.8,cz-9,0xc5ac87);
+      colliders.push({ kind: 'box', x: cx, z: cz-9, hw: 1.85, hd: .8 });
+    }
+    const mesh = fallback.build(staticMaterial());
+    if (mesh) { mesh.name = 'cathedral-fallback'; group.add(mesh); }
+  }
   else if (spec.id === 'granmadre') buildGranMadre(batch, box, cx, cz, w, d, h);
   else if (spec.id === 'sanpietro') buildSanPietro(batch, box, cx, cz, w, d, h);
   else if (spec.id === 'caffenuovo') buildCaffeNuovo(batch, box, colliders, cx, cz, w, d);
@@ -355,9 +450,20 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     if (!isChurch) batch.box(2.2, 0.12, 0.5, cx + offset, h - 0.12, cz, 0xf3e4c0);
   }
 
-  if (spec.id === 'duomo') {
+  if (spec.id === 'cripta') {
+    for (const z of [-8,-2,4,9]) {
+      const lamp = new THREE.PointLight(0xffd69a, 13, 9, 1.8);
+      lamp.position.set(cx, 2.7, cz+z);
+      group.add(lamp);
+    }
+  } else if (spec.id === 'duomo') {
+    for (const z of [-18,-6,6,18]) {
+      const lamp = new THREE.PointLight(0xffdfb1, 25, 16, 1.8);
+      lamp.position.set(cx, 5, cz+z);
+      group.add(lamp);
+    }
     const altarLight = new THREE.PointLight(0xffcf88, 30, 26, 1.6);
-    altarLight.position.set(cx, 6.2, cz - 11.5);
+    altarLight.position.set(cx, 6.2, cz - 22);
     group.add(altarLight);
     const candleGlow = new THREE.PointLight(0xff9c42, 16, 12, 1.9);
     candleGlow.position.set(cx - 6.8, 1.8, cz + 2.5);
@@ -400,6 +506,17 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
   }
 
   /* Inhabitants keep bars, churches and halls alive. */
+  if (spec.id === 'centro') {
+    group.add(catalogSign('Indice dei locali', cx, 2.2, cz - 3.3, 0x795b3e));
+    for (const x of [-0.9, 0.9]) batch.box(0.06, 1.25, 0.06, cx+x, 1.6, cz-3.3, 0x795b3e);
+    const directory = interiorProp('desk');
+    directory.position.set(cx, 0.12, cz - 3.15);
+    group.add(directory);
+    const index = interiorProp('books');
+    index.position.set(cx, 0.92, cz - 3.15);
+    group.add(index);
+    colliders.push({ kind: 'box', x: cx, z: cz - 3.15, hw: 0.65, hd: 0.4 });
+  }
   const people = roomPeople(spec.id, cx, cz);
   for (const [look, x, z, rot] of people) {
     const person = createPerson(look);
@@ -430,6 +547,7 @@ function buildRoom(scene: THREE.Scene, spec: InteriorSpec): InteriorRuntime {
     group.add(musician.group);
   }
 
+  addItalianDetails(group, batch, colliders, spec.id, cx, cz, w, d, h);
   const mesh = batch.build(staticMaterial());
   if (mesh) {
     mesh.castShadow = true;
@@ -514,9 +632,9 @@ function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookPa
       ];
     case 'duomo':
       return [
-        ['pilgrim', cx - 7.8, cz + 4.6, 0.4],
+        ['pilgrim', cx - 7.8, cz + 6.6, 0.4],
         ['citizen2', cx + 7.6, cz + 1.0, -0.5],
-        ['pilgrim', cx + 3.4, cz - 6.8, -0.2],
+        ['pilgrim', cx + 7.2, cz - 17, -0.2],
         ['citizen3', cx - 7.2, cz - 5.0, 0.6]
       ];
     case 'granmadre':
@@ -556,6 +674,7 @@ function roomPeople(id: InteriorId, cx: number, cz: number): Array<[PersonLookPa
         ['citizen3', cx + 4.8, cz + 1.5, -1.1],
         ['pilgrim', cx - 4.5, cz - 1.6, 0.8]
       ];
+    default: return [];
   }
 }
 
@@ -1317,4 +1436,172 @@ function buildStazione(
   batch.box(3.6, 3.4, 0.3, cx - 13, 1.7, cz - d / 2 + 0.2, 0x5b4632);
   batch.box(2.8, 0.7, 0.05, cx - 13, 2.4, cz - d / 2 + 0.37, 0xe9e4d4);
   batch.box(2.8, 0.7, 0.05, cx - 13, 1.45, cz - d / 2 + 0.37, 0xd9a441);
+}
+
+// The main exhibit sits at the back. The two side displays leave the
+// entrance and the central interaction path clear.
+function buildCatalogRoom(group: THREE.Group, batch: TriBatch, colliders: Collider[],
+  room: NonNullable<ReturnType<typeof catalogById.get>>, cx: number, cz: number) {
+  const slots = [[0,-3.7],[-5.5,-4.8],[5.5,-4.8],[-6.2,0.4],[6.2,0.4]];
+  room.props.forEach((id, i) => {
+    const [dx,dz] = slots[i];
+    const [w,d,,tabletop] = catalogProps[id];
+    const x = cx + dx, z = cz + dz;
+    if (id === 'awning') {
+      const awning = interiorProp(id);
+      awning.position.set(cx + dx, 3.05, cz - 6.25);
+      group.add(awning);
+      return;
+    }
+    const base = tabletop ? 0.88 : 0.12;
+    const width = Math.max(w + 0.22, tabletop ? 1.15 : 0);
+    const depth = Math.max(d + 0.22, tabletop ? 0.85 : 0);
+    if (tabletop) {
+      batch.box(width, 0.78, depth, x, 0.51, z, 0x735138);
+      batch.box(width + 0.06, 0.08, depth + 0.06, x, 0.86, z, 0xc3a475);
+    }
+    const model = interiorProp(id);
+    model.position.set(x, base + 0.04, z);
+    if (i === 0) {
+      model.name = 'catalog-exhibit';
+      const light = new THREE.PointLight(0xffdb91, 0, 5);
+      light.name = 'catalog-effect';
+      light.position.set(x, base + 1.5, z + 0.6);
+      group.add(light);
+    }
+    group.add(model);
+    colliders.push({ kind: 'box', x, z, hw: width / 2, hd: depth / 2 });
+  });
+  group.add(catalogSign(room.name.it, cx, 3.48, cz - 6.78, room.palette[1]));
+  const addFloor = (id: PropId, x: number, z: number, angle = 0) => {
+    const obj = interiorProp(id);
+    obj.position.set(x, 0.12, z);
+    obj.rotation.y = angle;
+    group.add(obj);
+    const [w,d] = catalogProps[id];
+    const c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle));
+    colliders.push({ kind: 'box', x, z, hw: (w*c+d*s)/2, hd: (d*c+w*s)/2 });
+  };
+  if (room.id === 'catalog-biblioteca') {
+    for (const z of [-3.6, 0, 3.6]) {
+      addFloor('shelves', cx - 8.25, cz + z, Math.PI/2);
+      addFloor('shelves', cx + 8.25, cz + z, -Math.PI/2);
+    }
+  }
+  if (room.id === 'catalog-scuola') {
+    for (const x of [-3.1, 3.1]) {
+      addFloor('desk', cx+x, cz+1.5);
+      addFloor('chair', cx+x, cz+2.35);
+    }
+  }
+  if (room.id === 'catalog-cinema') {
+    for (const x of [-7.4, 7.4]) {
+      batch.box(1.3, 3.45, 0.16, cx+x, 1.86, cz-6.75, 0x7d2637);
+      for (let i=0;i<6;i++) batch.box(0.10, 3.35, 0.12, cx+x-0.52+i*.21, 1.86, cz-6.62, 0xa4424c);
+    }
+  }
+  if (room.id === 'catalog-officina' || room.id === 'catalog-ferramenta') {
+    for (const x of [-3.4, 3.4]) {
+      const tools = interiorProp('tools');
+      tools.position.set(cx+x, 1.65, cz-6.68);
+      group.add(tools);
+    }
+  }
+  if (room.id === 'catalog-parrucchiere') {
+    for (const x of [-3, 3]) {
+      const mirror = interiorProp('mirror');
+      mirror.position.set(cx+x, 1.25, cz-6.66);
+      group.add(mirror);
+    }
+  }
+  if (room.id === 'catalog-cinema') {
+    batch.box(5.1, 2.45, 0.08, cx, 2.65, cz - 6.77, 0x403544);
+    batch.box(4.8, 2.15, 0.09, cx, 2.65, cz - 6.71, 0xd7d8c6);
+  }
+  if (room.id === 'catalog-ballo') {
+    for (let i=-3;i<=3;i++) for (let j=-2;j<=2;j++)
+      batch.box(0.94, 0.012, 0.94, cx+i, 0.128, cz+j, (i+j)%2 ? 0xb58257 : 0xd1a878);
+  }
+  // Timber skirting and a painted cornice distinguish each room.
+  for (const side of [-1,1]) {
+    batch.box(0.09, 0.18, 13.5, cx+side*8.81, 0.23, cz, 0x73513a);
+    batch.box(0.12, 0.18, 13.5, cx+side*8.8, 3.85, cz, room.palette[1]);
+  }
+}
+
+function addItalianDetails(group: THREE.Group, batch: TriBatch, colliders: Collider[], id: InteriorId, cx: number, cz: number,
+  w: number, d: number, h: number) {
+  const bar = ['bar','caffenuovo','madeleine','barcavour','scarlet','incontro','virgy','palta','giacomazzi','taverna'].includes(id);
+  const sets: Partial<Record<InteriorId, PropId[]>> = {
+    casa: ['moka','doily','family','telephone','fridge','rug','shutters','radio'],
+    scarlet: ['scale','crates','salumi','bags','labels','awning']
+  };
+  if (bar) {
+    batch.box(0.58, 0.09, d-2.4, cx-w/2+0.38, 1.12, cz, 0x805b3b);
+    const list: PropId[] = ['cups','sandwiches','bottles','cash','calendar','television','pinball','fan','refrigerated'];
+    // Keep floor-standing pieces against the side wall and small props on
+    // shelves. Each room uses its own wall length.
+    list.forEach((prop, i) => {
+      const obj = interiorProp(prop);
+      if (prop === 'fan') obj.position.set(cx, h-0.42, cz);
+      else if (prop === 'pinball' || prop === 'refrigerated') {
+        obj.position.set(cx + w/2 - 0.6 - catalogProps[prop][1]/2, 0.12, cz + (prop === 'pinball' ? 1.8 : -1.1));
+        obj.rotation.y = -Math.PI/2;
+        const [width, depth] = catalogProps[prop];
+        colliders.push({ kind: 'box', x: obj.position.x, z: obj.position.z, hw: depth/2, hd: width/2 });
+      } else {
+        obj.position.set(cx - w/2 + 0.35 + catalogProps[prop][1]/2, 1.18,
+          cz - d/2 + 1.3 + i * Math.min(1.05, (d-2)/9));
+        obj.rotation.y = Math.PI/2;
+      }
+      group.add(obj);
+    });
+  }
+  const list = sets[id];
+  if (!list) return;
+  if (id === 'scarlet') batch.box(0.58, 0.09, d-2.4, cx-w/2+0.38, 1.14, cz, 0x805b3b);
+  list.forEach((prop, i) => {
+    const obj = interiorProp(prop);
+    if (id === 'casa') {
+      const positions = [[3.5,1.02,-2.55],[3,1.0,-2.55],[2.25,1.0,-2.55],[3.9,1.0,-2.55],
+        [5.1,0.12,-2.8],[-3,0.13,0.8],[0,1.3,-4.8],[3.1,1.02,-2.55]];
+      const [x,y,z] = positions[i];
+      obj.position.set(cx+x,y,cz+z);
+      if (prop === 'fridge') colliders.push({ kind: 'box', x: cx+x, z: cz+z, hw: 0.38, hd: 0.375 });
+    } else {
+      obj.position.set(cx-w/2+0.38, 1.2, cz-d/2+1.3+i*1.25);
+      obj.rotation.y = Math.PI/2;
+    }
+    group.add(obj);
+  });
+}
+
+function catalogSign(text: string, x: number, y: number, z: number, color: number): THREE.Group {
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.42, 0.055),
+    new THREE.MeshLambertMaterial({ color }));
+  group.add(frame);
+  if (typeof document === 'undefined') return group;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 80;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return group;
+  ctx.fillStyle = '#49382a';
+  ctx.fillRect(0, 0, 512, 80);
+  ctx.strokeStyle = '#d4ae6e';
+  ctx.strokeRect(5, 5, 502, 70);
+  ctx.fillStyle = '#f1dfba';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 42, 480);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.62, 0.38),
+    new THREE.MeshBasicMaterial({ map: texture }));
+  face.position.z = 0.03;
+  group.add(face);
+  return group;
 }

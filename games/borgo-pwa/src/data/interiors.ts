@@ -1,8 +1,10 @@
+import { styleShops } from './styleShops';
+import { catalogRooms, catalogActivityId, type CatalogInteriorId } from './interiorCatalog';
 import { shopRooms } from './shops';
 import { cabinets } from '../gameplay/MinigameSystem';
 import type { Localized } from './types';
 
-export type InteriorId =
+export type InteriorId = CatalogInteriorId
   | (typeof shopRooms)[number]['id']
   | 'museo'
   | 'centro'
@@ -14,13 +16,16 @@ export type InteriorId =
   | 'taverna'
   | 'bar'
   | 'duomo'
+  | 'cripta'
   | 'granmadre'
   | 'sanpietro'
   | 'caffenuovo'
   | 'madeleine'
   | 'barcavour'
   | 'casa'
-  | 'arcade';
+  | 'arcade'
+  | 'salone'
+  | 'boutique';
 
 export type ActivityKind =
   | 'tasting'
@@ -33,7 +38,13 @@ export type ActivityKind =
   | 'hoop'
   | 'exhibit'
   | 'home'
-  | 'arcade';
+  | 'arcade'
+  | 'catalog'
+  | 'directory'
+  | 'salon-service'
+  | 'clothing-service'
+  | 'cathedral-link'
+  | 'donnino';
 
 export interface InteriorActivitySpec {
   id: string;
@@ -59,9 +70,24 @@ export interface InteriorSpec {
   exit: { x: number; z: number; radius: number };
   /** True for bars, cafés, pastry shops and taverns highlighted on the map. */
   isBar?: boolean;
+  indoorOnly?: boolean;
 }
 
 export const INTERIORS: InteriorSpec[] = [
+  ...styleShops.map(shop => ({
+    id: shop.id, name: { it: shop.name, en: shop.name }, discoveryId: shop.id + '-interno',
+    exterior: { x: shop.x, z: shop.z },
+    room: { x: shop.roomX, z: 0, w: 14, d: 10, h: 3.8 },
+    spawn: { x: shop.roomX, z: 2, rot: 0, yaw: 0 },
+    exit: { x: shop.roomX, z: 4.3, radius: 1.5 }
+  })),
+  ...catalogRooms.map(room => ({
+    id: room.id, name: room.name, discoveryId: room.id + '-interno',
+    exterior: { x: 950, z: 855 }, indoorOnly: true,
+    room: { x: room.x, z: 0, w: 18, d: 14, h: 4.2 },
+    spawn: { x: room.x, z: 3.8, rot: 0, yaw: 0 },
+    exit: { x: room.x, z: 6, radius: 1.7 }
+  })),
   ...shopRooms.map(({ id, name, discoveryId, x, z, roomX }) => ({
     id, name: { it: name, en: name }, discoveryId, exterior: { x, z },
     room: { x: roomX, z: 0, w: 18, d: 14, h: 4 },
@@ -176,9 +202,18 @@ export const INTERIORS: InteriorSpec[] = [
     name: { it: 'Duomo di San Donnino', en: 'Cathedral of San Donnino' },
     discoveryId: 'duomo-interno',
     exterior: { x: -295.5, z: 2.0 },
-    room: { x: 4900, z: 0, w: 26, d: 34, h: 10.5 },
-    spawn: { x: 4900, z: 12.6, rot: 0, yaw: 0 },
-    exit: { x: 4900, z: 15.6, radius: 2.1 }
+    room: { x: 4900, z: 0, w: 23, d: 56, h: 25 },
+    spawn: { x: 4900, z: 24, rot: 0, yaw: 0 },
+    exit: { x: 4900, z: 26, radius: 1.7 }
+  },
+  {
+    id: 'cripta',
+    name: { it: 'Cripta di San Donnino', en: 'Crypt of San Donnino' },
+    discoveryId: 'cripta-interno',
+    exterior: { x: -295.5, z: 2 }, indoorOnly: true,
+    room: { x: 12000, z: 0, w: 11.5, d: 24, h: 3.8 },
+    spawn: { x: 12000, z: 8.5, rot: 0, yaw: 0 },
+    exit: { x: 12000, z: 10.5, radius: 1.2 }
   },
   {
     id: 'granmadre',
@@ -233,6 +268,27 @@ export const INTERIORS: InteriorSpec[] = [
 export const INTERIOR_BY_ID = new Map(INTERIORS.map((interior) => [interior.id, interior]));
 
 export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
+  {
+    id: 'salone-stile', interiorId: 'salone', kind: 'salon-service', x: 9200, z: -1.4, radius: 1.5,
+    prompt: { it: 'Scegli un taglio dal parrucchiere', en: 'Choose a hairstyle at the salon' },
+    feedback: { it: 'Salone Gelsomino', en: 'Gelsomino Salon' }
+  },
+  {
+    id: 'boutique-stile', interiorId: 'boutique', kind: 'clothing-service', x: 9300, z: -1.4, radius: 1.5,
+    prompt: { it: 'Prova gli abiti in boutique', en: 'Try on clothes in the boutique' },
+    feedback: { it: 'L’Armadio del Borgo', en: 'The Borgo Wardrobe' }
+  },
+  {
+    id: 'catalog-directory', interiorId: 'centro', kind: 'directory',
+    x: 4100, z: -1.65, radius: 1.1,
+    prompt: { it: 'Consulta l’indice dei locali', en: 'Browse the interior directory' },
+    feedback: { it: 'Indice dei locali', en: 'Interior directory' }
+  },
+  ...catalogRooms.map((room): InteriorActivitySpec => ({
+    id: catalogActivityId(room.id), interiorId: room.id, kind: 'catalog',
+    x: room.x, z: -1.75, radius: 1.25, prompt: room.action,
+    feedback: room.story[room.story.length - 1]
+  })),
   ...shopRooms.map((shop): InteriorActivitySpec => ({
     id: 'tasting-' + shop.id, interiorId: shop.id, kind: 'tasting',
     x: shop.roomX, z: -2.7, radius: 2.4, grantsBoost: true,
@@ -393,6 +449,24 @@ export const INTERIOR_ACTIVITIES: InteriorActivitySpec[] = [
       en: 'Custard and hazelnut gelato! Sprint boost for 60 seconds.'
     }
   },
+  { id: 'donnino-inizio', interiorId: 'duomo', kind: 'donnino', x: 4893.2, z: 20, radius: 1.7,
+    prompt: { it: 'Segui la storia di San Donnino', en: 'Follow the story of Saint Donnino' },
+    feedback: { it: 'Inizia il percorso della memoria.', en: 'Begin the memory trail.' } },
+  { id: 'donnino-rilievo', interiorId: 'duomo', kind: 'donnino', x: 4908.8, z: 8, radius: 1.7,
+    prompt: { it: 'Leggi i rilievi della facciata', en: 'Read the façade reliefs' },
+    feedback: { it: 'Osserva il racconto scolpito.', en: 'Explore the carved story.' } },
+  { id: 'donnino-urna', interiorId: 'cripta', kind: 'donnino', x: 12000, z: -6.7, radius: 1.5,
+    prompt: { it: 'Osserva l’altare della cripta', en: 'Observe the crypt altar' },
+    feedback: { it: 'Scopri la memoria delle reliquie.', en: 'Discover the memory of the relics.' } },
+  { id: 'donnino-fine', interiorId: 'duomo', kind: 'donnino', x: 4900, z: -14, radius: 1.7,
+    prompt: { it: 'Concludi il percorso di San Donnino', en: 'Complete the Saint Donnino trail' },
+    feedback: { it: 'Scegli una memoria del viaggio.', en: 'Choose a memory of the journey.' } },
+  { id: 'duomo-cripta', interiorId: 'duomo', kind: 'cathedral-link', x: 4908.1, z: -13.5, radius: 1.7,
+    prompt: { it: 'Scendi nella cripta', en: 'Enter the crypt' },
+    feedback: { it: 'Cripta', en: 'Crypt' } },
+  { id: 'duomo-cripta-sinistra', interiorId: 'duomo', kind: 'cathedral-link', x: 4891.9, z: -13.5, radius: 1.7,
+    prompt: { it: 'Scendi nella cripta', en: 'Enter the crypt' },
+    feedback: { it: 'Cripta', en: 'Crypt' } },
   {
     id: 'duomo-candle',
     interiorId: 'duomo',

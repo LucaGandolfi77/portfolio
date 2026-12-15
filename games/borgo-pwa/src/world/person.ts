@@ -1,4 +1,5 @@
 import { villagePerson } from './village';
+import { facialMotion, walkMotion } from '../animation/PersonMotion';
 import wardrobe from '../content/outfits.json';
 import * as THREE from 'three';
 import { GeoBatch } from './batch';
@@ -34,6 +35,8 @@ export interface PersonRig {
   leftForearm?: THREE.Group;
   rightForearm?: THREE.Group;
   head?: THREE.Group;
+  eyes?: THREE.Group;
+  mouth?: THREE.Group;
 }
 
 interface Outfit {
@@ -112,15 +115,21 @@ class Part extends GeoBatch {
   }
 }
 
-export function createPerson(look: PersonLook): PersonRig {
-  const model = villagePerson(look);
-  if (model) return model;
-  const outfit = OUTFITS[look];
+export function createPerson(look: PersonLook, modular = look === 'player'): PersonRig {
+  const model = modular ? undefined : villagePerson(look);
+  if (model) {
+    if(look!=='player')model.group.userData.animatedPerson=true;
+    return model;
+  }
+  const outfit: Outfit = modular
+    ? { shirt: 0xf1e8d4, trousers: 0x3f5670, hat: 'none', hatColor: 0, hair: 0x3a2a20 }
+    : OUTFITS[look];
   const skin = outfit.skin ?? SKIN;
   const { flat, smooth } = materials();
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
+  if (modular) body.name = 'modular_body';
 
   /* Legs: thigh on the hip pivot, shin and boot on the knee. */
   const legs: THREE.Group[] = [];
@@ -136,6 +145,7 @@ export function createPerson(look: PersonLook): PersonRig {
     const knee = new THREE.Group();
     knee.position.set(0, -0.42, 0);
     hip.add(knee);
+    if (modular) knee.name = 'modular_shin_' + side;
     const shin = new Part();
     shin.taper(0.092, 0.082, 0.34, 0, -0.16, 0, outfit.trousers);
     shin.taper(0.096, 0.098, 0.05, 0, -0.31, 0, shade(outfit.trousers, -0.18));
@@ -201,6 +211,7 @@ export function createPerson(look: PersonLook): PersonRig {
     const shoulder = new THREE.Group();
     shoulder.position.set(0.31 * side, 1.47, 0);
     body.add(shoulder);
+    if (modular) shoulder.name = 'modular_shoulder_' + side;
     const upper = new Part();
     upper.taper(0.074, 0.064, 0.32, 0, -0.15, 0, outfit.shirt);
     upper.mount(shoulder, flat);
@@ -208,6 +219,7 @@ export function createPerson(look: PersonLook): PersonRig {
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.3, 0);
     shoulder.add(elbow);
+    if (modular) elbow.name = 'modular_forearm_' + side;
     const fore = new Part();
     if (outfit.rolledSleeves) {
       fore.taper(0.072, 0.072, 0.06, 0, -0.02, 0, shade(outfit.shirt, -0.08));
@@ -226,11 +238,17 @@ export function createPerson(look: PersonLook): PersonRig {
   /* Head: smooth skull, ears, nose, eyes with whites and irises, brows,
      mouth, a touch of colour on the cheeks; hair and hat. */
   const head = new THREE.Group();
-  head.name = look + '_head';
+  head.name = modular ? 'modular_head' : look + '_head';
   head.position.set(0, 1.77, 0);
   head.scale.setScalar(1.13);
   body.add(head);
   const face = new Part();
+  if (modular) {
+    face.ellipsoid(0.165, 0, 0.03, 0, 1, 1.12, 1.04, skin, 20, 14);
+    face.ellipsoid(0.09, 0, -0.06, 0.07, 1.15, 0.8, 1, skin, 12, 8);
+    for (const side of [-1, 1])
+      face.ellipsoid(0.04, 0.163 * side, 0.02, -0.005, 0.5, 1, 0.8, shade(skin, -0.08), 8, 6);
+  } else {
   face.ellipsoid(0.165, 0, 0.03, 0, 1, 1.12, 1.04, skin, 16, 12);
   face.ellipsoid(0.09, 0, -0.06, 0.07, 1.15, 0.8, 1, skin, 10, 8);
   for (const side of [-1, 1]) {
@@ -281,8 +299,10 @@ export function createPerson(look: PersonLook): PersonRig {
     default:
       break;
   }
+  }
   face.mount(head, smooth);
 
+  if(look!=='player')group.userData.animatedPerson=true;
   return {
     group,
     body,
@@ -337,34 +357,23 @@ export function setJoints(rig: PersonRig, knees: [number, number], elbows: [numb
   if (rig.rightForearm) rig.rightForearm.rotation.x = elbows[1];
 }
 
-export function animateWalk(rig: PersonRig, phase: number, speedRatio: number): void {
-  const swing = Math.sin(phase) * 0.55 * speedRatio;
-  rig.leftLeg.rotation.x = swing;
-  rig.rightLeg.rotation.x = -swing;
-  rig.leftArm.rotation.x = -swing * 0.8;
-  rig.rightArm.rotation.x = swing * 0.8;
-  rig.body.position.y = Math.abs(Math.sin(phase)) * 0.035 * speedRatio;
-  /* The knee folds while that leg swings forward; elbows bend more when running. */
-  const c = Math.cos(phase);
-  const bend = 0.95 * speedRatio;
-  const elbow = -(0.22 + 0.45 * speedRatio);
-  setJoints(rig, [0.06 + Math.max(0, -c) * bend, 0.06 + Math.max(0, c) * bend], [elbow, elbow]);
-  if (rig.head) {
-    rig.head.rotation.x = -Math.abs(Math.sin(phase)) * 0.04 * speedRatio;
-    rig.head.rotation.y = 0;
-  }
+export function animateWalk(rig: PersonRig, phase: number, speedRatio: number, dt = 1 / 30): void {
+  walkMotion(rig, phase, speedRatio, dt);
 }
 
+// Immediate idle pose for staged actors. Interactive actors use gesture() to blend.
 export function animateIdle(rig: PersonRig, time: number, amount = 1): void {
+  rig.body.rotation.set(0, 0, 0);
+  rig.body.position.z = 0;
   rig.body.position.y = Math.sin(time * 1.6) * 0.012 * amount;
-  rig.leftArm.rotation.x = Math.sin(time * 1.1) * 0.05 * amount;
-  rig.rightArm.rotation.x = -Math.sin(time * 1.1) * 0.05 * amount;
-  rig.leftLeg.rotation.x = 0;
-  rig.rightLeg.rotation.x = 0;
+  rig.leftArm.rotation.set(Math.sin(time * 1.1) * 0.05 * amount, 0, 0);
+  rig.rightArm.rotation.set(-Math.sin(time * 1.1) * 0.05 * amount, 0, 0);
+  rig.leftLeg.rotation.set(0, 0, 0);
+  rig.rightLeg.rotation.set(0, 0, 0);
   setJoints(rig, [0.02, 0.02], [-0.12, -0.12]);
   if (rig.head) {
-    /* A slow look around the square. */
     rig.head.rotation.y = Math.sin(time * 0.37) * 0.22 * amount;
     rig.head.rotation.x = Math.sin(time * 0.53) * 0.03 * amount;
   }
+  facialMotion(rig, time, 0);
 }

@@ -386,6 +386,7 @@ function drawInteriorDoors(ctx: CanvasRenderingContext2D, view: View, full: bool
     ctx.fillRect(x-2,y-2,4,4);
   }
   for (const interior of INTERIORS) {
+    if (interior.indoorOnly) continue;
     const { x: ix, z: iz } = interior.exterior;
     if (ix < view.minX - 6 || ix > view.maxX + 6 || iz < view.minZ - 6 || iz > view.maxZ + 6) continue;
     const px = view.ox + ix * view.scale;
@@ -430,6 +431,7 @@ export function resolveFastTravelClick(
   let bestDist = 28;
 
   for (const interior of INTERIORS) {
+    if (interior.indoorOnly) continue;
     const px = view.ox + interior.exterior.x * view.scale;
     const py = view.oy + interior.exterior.z * view.scale;
     const dist = Math.hypot(px - cx, py - cy);

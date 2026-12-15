@@ -10,6 +10,7 @@ const parts = new Map<string, THREE.Mesh>();
 const material = new THREE.MeshLambertMaterial({ vertexColors: true });
 const shared = new WeakSet<THREE.BufferGeometry>();
 export const sharedVillageGeometry = (g: THREE.BufferGeometry) => shared.has(g);
+export const sharedVillageMaterial = (m:THREE.Material) => m===material;
 
 export function installVillage(root: THREE.Object3D) {
   const next = new Map<string, THREE.Mesh>();
@@ -70,7 +71,20 @@ export function villagePerson(look: PersonLook): PersonRig | undefined {
     const parent = source.parent?.name.slice(look.length + 1) as Joint;
     (pose[parent] ?? group).add(pivot);
   }
-  return { group, ...pose };
+  const face: Pick<PersonRig, 'eyes' | 'mouth'> = {};
+  for (const key of ['eyes', 'mouth'] as const) {
+    const source = parts.get(look + '_' + key);
+    if (!source) continue;
+    const pivot = new THREE.Group();
+    pivot.name = source.name;
+    pivot.position.copy(source.position);
+    pivot.quaternion.copy(source.quaternion);
+    pivot.scale.copy(source.scale);
+    pivot.add(new THREE.Mesh(look === 'player' ? source.geometry.clone() : source.geometry, material));
+    pose.head.add(pivot);
+    face[key] = pivot;
+  }
+  return { group, ...pose, ...face };
 }
 
 export function villageAnimal(id: 'tabby' | 'pigeon') {
@@ -92,17 +106,18 @@ export function villageObstacles(): Collider[] {
 
 // Keep one draw per design regardless of the number of placements.
 export function streetFurniture(scene: THREE.Scene, city: CityRender, glow: GeoBatch) {
-  const groups = new Map<string, THREE.Matrix4[]>();
+  const groups = new Map<string, { id:string; matrices:THREE.Matrix4[] }>();
   function place(id: string, x: number, z: number, scale = 1, angle = 0) {
     if (!parts.has(id)) return false;
-    const list = groups.get(id) ?? [];
-    list.push(
+    const key=id+':'+Math.floor(x/96)+':'+Math.floor(z/96);
+    const cell=groups.get(key) ?? {id,matrices:[]};
+    cell.matrices.push(
       new THREE.Matrix4()
         .makeRotationY(angle)
         .scale(new THREE.Vector3(scale, scale, scale))
         .setPosition(x, 0.025, z)
     );
-    groups.set(id, list);
+    groups.set(key,cell);
     return true;
   }
   for (const p of forecourt) place(p.id, p.x, p.z, 1, -Math.PI / 2);
@@ -124,7 +139,7 @@ export function streetFurniture(scene: THREE.Scene, city: CityRender, glow: GeoB
     return false;
   });
   function mount() {
-    for (const [id, matrices] of groups) {
+    for (const {id,matrices} of groups.values()) {
       const mesh = new THREE.InstancedMesh(parts.get(id)!.geometry, material, matrices.length);
       matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
       mesh.name = 'Borgo_' + id;
@@ -162,36 +177,44 @@ export function vehiclePart(id: 'cycleFrame' | 'cycleWheel' | 'berlina' | 'autoW
 
 // Spatial groups allow frustum culling without one draw per opening or tree.
 export class StreetDetails {
+  readonly shutterColors:THREE.Color[]=[];
+  // Streamed groups already have their own bounds and lifetime.
+  constructor(private readonly perCell = false) {}
   private cells = new Map<string, { id: string; matrices: THREE.Matrix4[] }>();
   place(
-    id: 'espresso' | 'balcone' | 'platano' | 'persiane' | 'awning_brick' | 'awning_sage',
+    id: 'espresso' | 'balcone' | 'platano' | 'persiane' | 'awning_brick' | 'awning_sage'
+      | 'cycleFrame' | 'cycleWheel' | 'bench'
+      | 'coppi' | 'posta' | 'bucato' | 'aiuola' | 'intonaco' | 'antenna' | 'comignolo' | 'gronda' | 'pluviale' | 'rattoppo',
     x: number,
     y: number,
     z: number,
     angle: number,
-    scale = 1
+    scale = 1, scaleY = scale, scaleZ = scale
   ) {
     if (!parts.has(id)) return false;
-    const key = id + ':' + Math.floor(x / 96) + ':' + Math.floor(z / 96);
+    const key = this.perCell ? id : id + ':' + Math.floor(x / 96) + ':' + Math.floor(z / 96);
     const cell = this.cells.get(key) ?? { id, matrices: [] as THREE.Matrix4[] };
     cell.matrices.push(
       new THREE.Matrix4()
         .makeRotationY(angle)
-        .scale(new THREE.Vector3(scale, scale, scale))
+        .scale(new THREE.Vector3(scale, scaleY, scaleZ))
         .setPosition(x, y, z)
     );
     this.cells.set(key, cell);
     return true;
   }
-  mount(scene: THREE.Scene) {
+  mount(scene: THREE.Object3D): THREE.InstancedMesh[] {
+    const mounted:THREE.InstancedMesh[]=[];
     for (const { id, matrices } of this.cells.values()) {
       const mesh = new THREE.InstancedMesh(parts.get(id)!.geometry, material, matrices.length);
       matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
       mesh.name = 'Borgo_' + id;
-      mesh.castShadow = id !== 'persiane';
+      mesh.castShadow = !['persiane','rattoppo','posta','intonaco','pluviale','gronda','antenna','coppi'].includes(id);
       mesh.receiveShadow = true;
       scene.add(mesh);
+      mounted.push(mesh);
     }
     this.cells.clear();
+    return mounted;
   }
 }

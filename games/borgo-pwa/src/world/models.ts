@@ -2,6 +2,7 @@ import { shops } from '../data/shops';
 import { VILLAGE_URL } from './village';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { renderProfile, type RenderQuality } from '../rendering/RenderProfiles';
 import { BELL_TOWER, OBELISK } from '../data/town';
 
 export interface LandmarkPlacement {
@@ -165,13 +166,15 @@ export interface LoadedModels {
   landmarksGroup: THREE.Group;
   heroTemplates: Map<string, THREE.Object3D>;
   cloneHero(name: string): THREE.Object3D | null;
+  updateLandmarks(position:{x:number;z:number},quality:RenderQuality,active:boolean,seconds:number):void;
 }
 
 export const MODEL_FILES = [
   ...BLENDER_LANDMARKS.map((item) => `./models/${item.file}`),
   './models/bar_dehors.glb',
   './models/hero_props.glb',
-  VILLAGE_URL
+  VILLAGE_URL,
+  './models/interiors.glb'
 ];
 
 function tunePbrHierarchy(root: THREE.Object3D, maxAnisotropy: number): void {
@@ -200,7 +203,8 @@ function tunePbrHierarchy(root: THREE.Object3D, maxAnisotropy: number): void {
 export async function loadBlenderModels(
   scene: THREE.Scene,
   maxAnisotropy: number,
-  onHeroReady?: (models: LoadedModels) => void
+  onHeroReady?: (models: LoadedModels) => void,
+  onLandmarkChange?: (file:string,loaded:boolean) => void
 ): Promise<LoadedModels> {
   const loader = new GLTFLoader();
   const landmarksGroup = new THREE.Group();
@@ -208,9 +212,55 @@ export async function loadBlenderModels(
   scene.add(landmarksGroup);
   const heroTemplates = new Map<string, THREE.Object3D>();
 
+  const mounted=new Map<string,THREE.Group>();
+  const pending=new Set<string>();
+  const retryAfter=new Map<string,number>();
+  let streamPosition={x:0,z:0}, streamActive=false, streamRadius=450, streamTime=0;
+  // Each streamed GLB owns its resources. Shared templates are never disposed here.
+  const disposeModel=(model:THREE.Object3D)=>{
+    const geometries=new Set<THREE.BufferGeometry>(), materials=new Set<THREE.Material>(), textures=new Set<THREE.Texture>();
+    model.removeFromParent();
+    model.traverse(o=>{
+      if(!(o instanceof THREE.Mesh))return;
+      geometries.add(o.geometry);
+      for(const mat of Array.isArray(o.material)?o.material:[o.material]){
+        materials.add(mat);
+        for(const value of Object.values(mat))if(value instanceof THREE.Texture)textures.add(value);
+      }
+    });
+    geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
+  };
+  const distance=(p:LandmarkPlacement)=>Math.hypot(p.x-streamPosition.x,p.z-streamPosition.z);
   const api: LoadedModels = {
     landmarksGroup,
     heroTemplates,
+    updateLandmarks(position,quality,active,seconds) {
+      streamPosition={x:position.x,z:position.z};streamActive=active;
+      streamRadius=renderProfile(quality,false).streamRadius;streamTime=seconds;
+      for(const placement of BLENDER_LANDMARKS){
+        const model=mounted.get(placement.file);
+        if(model && (!active || distance(placement)>streamRadius+80)){
+          disposeModel(model);mounted.delete(placement.file);onLandmarkChange?.(placement.file,false);
+        }
+      }
+      if(!active)return;
+      const candidates=BLENDER_LANDMARKS.filter(p=>!mounted.has(p.file) && !pending.has(p.file)
+        && distance(p)<=streamRadius && (retryAfter.get(p.file)??0)<=seconds)
+        .sort((a,b)=>distance(a)-distance(b));
+      for(const placement of candidates.slice(0,Math.max(0,2-pending.size))){
+        pending.add(placement.file);
+        void loadOne(placement.file).then(model=>{
+          pending.delete(placement.file);
+          if(!model){retryAfter.set(placement.file,streamTime+30);return;}
+          if(!streamActive || distance(placement)>streamRadius+80){disposeModel(model);return;}
+          model.position.set(placement.x,0,placement.z);
+          model.rotation.y=Math.atan2(placement.frontX,placement.frontZ);
+          if(placement.scale)model.scale.setScalar(placement.scale);
+          landmarksGroup.add(model);mounted.set(placement.file,model);
+          onLandmarkChange?.(placement.file,true);
+        });
+      }
+    },
     cloneHero(name: string): THREE.Object3D | null {
       const tpl = heroTemplates.get(name);
       if (!tpl) return null;
@@ -234,32 +284,42 @@ export async function loadBlenderModels(
         return null;
       });
 
-  const landmarkJobs = BLENDER_LANDMARKS.map(async (placement) => {
-    const model = await loadOne(placement.file);
-    if (!model) return;
-    model.position.set(placement.x, 0, placement.z);
-    model.rotation.y = Math.atan2(placement.frontX, placement.frontZ);
-    if (placement.scale) model.scale.setScalar(placement.scale);
-    landmarksGroup.add(model);
-  });
-
   const dehorsJob = loadOne('bar_dehors.glb').then((template) => {
     if (!template) return;
-    for (const spot of BAR_DEHORS) {
-      const inst = template.clone(true);
-      inst.position.set(spot.x, 0, spot.z);
-      inst.rotation.y = Math.atan2(spot.frontX, spot.frontZ);
-      if (spot.awningTint && spot.awningTint !== 0xffffff) {
-        inst.traverse((node) => {
-          if (node instanceof THREE.Mesh && node.name.includes('awning_red')) {
-            const mat = (node.material as THREE.MeshStandardMaterial).clone();
-            mat.color.setHex(spot.awningTint!);
-            node.material = mat;
-          }
-        });
-      }
-      landmarksGroup.add(inst);
+    template.updateMatrixWorld(true);
+    const placementMatrix=new THREE.Matrix4(), matrix=new THREE.Matrix4(), pose=new THREE.Object3D();
+    // Batch each source mesh within a district, preserving the GLB hierarchy transforms.
+    const areas=new Map<string,BarDehorsPlacement[]>();
+    for(const spot of BAR_DEHORS){
+      const key=Math.floor(spot.x/96)+':'+Math.floor(spot.z/96);
+      const area=areas.get(key)??[];area.push(spot);areas.set(key,area);
     }
+    template.traverse(node=>{
+      if(!(node instanceof THREE.Mesh))return;
+      const tintable=node.name.includes('awning_red') && node.material instanceof THREE.MeshStandardMaterial;
+      const sourceMaterial=node.material;
+      let material=sourceMaterial;
+      let originalColor:THREE.Color|undefined;
+      if(tintable && sourceMaterial instanceof THREE.MeshStandardMaterial){
+        originalColor=sourceMaterial.color.clone();
+        material=sourceMaterial.clone();material.color.setHex(0xffffff);
+      }
+      for(const spots of areas.values()){
+        const inst=new THREE.InstancedMesh(node.geometry,material,spots.length);
+        inst.name=node.name;inst.userData.spatialBatch=true;
+        inst.castShadow=node.castShadow;inst.receiveShadow=node.receiveShadow;
+        spots.forEach((spot,i)=>{
+          pose.position.set(spot.x,0,spot.z);
+          pose.rotation.set(0,Math.atan2(spot.frontX,spot.frontZ),0);
+          pose.updateMatrix();placementMatrix.copy(pose.matrix);
+          matrix.multiplyMatrices(placementMatrix,node.matrixWorld);
+          inst.setMatrixAt(i,matrix);
+          if(originalColor)inst.setColorAt(i,spot.awningTint && spot.awningTint!==0xffffff
+            ? new THREE.Color(spot.awningTint) : originalColor);
+        });
+        landmarksGroup.add(inst);
+      }
+    });
   });
 
   const heroJob = loadOne('hero_props.glb').then((pack) => {
@@ -270,6 +330,6 @@ export async function loadBlenderModels(
     onHeroReady?.(api);
   });
 
-  await Promise.all([...landmarkJobs, dehorsJob, heroJob]);
+  await Promise.all([dehorsJob, heroJob]);
   return api;
 }

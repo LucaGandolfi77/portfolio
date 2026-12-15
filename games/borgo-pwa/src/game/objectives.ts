@@ -1,3 +1,4 @@
+import { jobCatalog } from '../jobs/catalog';
 import { trackedStory,pointOf } from '../gameplay/QuestSystem';
 import { targetId } from '../content/catalog';
 import { mailGoal } from './mail';
@@ -14,6 +15,8 @@ import {
 } from '../data/festival';
 import { activeQuest, type GameState } from '../core/GameState';
 import { canStartProcession, lanternsDone, musiciansDone, type FestivalState } from './festival';
+import { calendar } from '../simulation/TimeSystem';
+import { fairRoadPose, fairgroundOpen } from '../data/fairground';
 
 function nearest<T extends { x: number; z: number }>(
   items: T[],
@@ -52,6 +55,13 @@ export function objectiveTarget(
   position: Point,
   npcs: (Point & { id: string })[]
 ): Point | null {
+  if(state.life.tracked==='job' && state.life.jobs.selected){
+    return INTERIOR_BY_ID.get(jobCatalog[state.life.jobs.selected].site)!.exterior;
+  }
+  if (state.life.tracked === 'fairground') {
+    const clock=calendar(state.elapsed,state.life.offset);
+    return fairgroundOpen(clock.day,clock.hour) ? fairRoadPose(15) : null;
+  }
   const storyQuest=trackedStory(state);
   if(storyQuest){
     const id=targetId(storyQuest.objective);

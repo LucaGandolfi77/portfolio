@@ -1,5 +1,6 @@
 import { isStoryTrack } from '../gameplay/InventorySystem';
 import { isMailTrack } from '../game/mail';
+import { readCampaign, type CampaignProgress } from '../campaign/campaign';
 import { readLife, type Life } from '../game/life';
 import { DISCOVERIES, FLOWERS, LETTERS, SPAWN, TILES, VEHICLES, WORLD } from '../data/town';
 import { INTERIOR_ACTIVITIES, INTERIORS } from '../data/interiors';
@@ -37,6 +38,7 @@ export interface VehicleSnapshot {
 
 export interface GameState {
   life: Life;
+  campaign: CampaignProgress;
   v: 4;
   started: boolean;
   player: PlayerSnapshot;
@@ -89,6 +91,7 @@ export function createInitialState(now = Date.now()): GameState {
   return {
     v: 4,
     life: readLife(),
+    campaign: readCampaign(),
     started: false,
     player: {
       x: SPAWN.x,
@@ -133,6 +136,7 @@ export function cloneState(state: GameState): GameState {
   return {
     ...state,
     life: readLife(state.life),
+    campaign: readCampaign(state.campaign),
     player: { ...state.player },
     quests: { ...state.quests },
     letters: [...state.letters],
@@ -281,7 +285,7 @@ export function questProgress(state: GameState, id: QuestId): string {
 
 export function activeQuest(state: GameState): QuestId | null {
   const id = state.life.tracked;
-  if (isStoryTrack(id) || isMailTrack(id) || id === 'ticket' || id === 'encore') return null;
+  if (isStoryTrack(id) || isMailTrack(id) || id === 'ticket' || id === 'encore' || id === 'fairground' || id === 'job') return null;
   if (
     id === 'festival' &&
     (['ready', 'active', 'procession'].includes(state.festival.phase) ||
@@ -313,6 +317,7 @@ export function sanitizeState(raw: unknown, now = Date.now()): GameState | null 
   const state = createInitialState(now);
   state.started = true;
   state.life = readLife(data.life);
+  state.campaign = readCampaign(data.campaign);
 
   if (version >= 2) {
     readPlayer(state, data.player);

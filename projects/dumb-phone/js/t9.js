@@ -66,6 +66,21 @@ export class T9Input {
     return this.value;
   }
 
+  /**
+   * Direct text entry for a full keyboard: appends one character without the
+   * multi-tap cycle. Returns false when the value is already at `limit`.
+   */
+  insert(char, limit = Infinity) {
+    const text = String(char || '');
+    if (!text || this.value.length + text.length > limit) return false;
+    let next = text;
+    if (this.caps && text.length === 1 && /[a-z]/.test(text)) next = text.toUpperCase();
+    this.value += next;
+    this.lastKey = null;
+    this.cycle = 0;
+    return true;
+  }
+
   backspace() {
     this.value = this.value.slice(0, -1);
     this.lastKey = null;

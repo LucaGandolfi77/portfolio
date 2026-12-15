@@ -1,95 +1,14 @@
 [
-  {
-    "name": {
-      "it": "Mercato dei semi",
-      "en": "Seed market"
-    },
-    "place": {
-      "it": "Piazza Garibaldi",
-      "en": "Garibaldi Square"
-    },
-    "scene": {
-      "it": "Una venditrice spiega come far crescere il basilico sul davanzale.",
-      "en": "A vendor explains how to grow basil on a windowsill."
-    },
-    "x": -6,
-    "z": 18,
-    "start": 17,
-    "end": 18,
-    "notes": [
-      0,
-      1,
-      0
-    ]
-  },
-  {
-    "name": {
-      "it": "Prova a porte aperte",
-      "en": "Open rehearsal"
-    },
-    "place": {
-      "it": "Teatro Magnani",
-      "en": "Magnani Theatre"
-    },
-    "scene": {
-      "it": "Dalla porta socchiusa filtra un valzer. Qualcuno dentro riparte da capo.",
-      "en": "A waltz drifts through the half-open door. Someone inside starts it again."
-    },
-    "x": -55,
-    "z": 96,
-    "start": 17,
-    "end": 19,
-    "notes": [
-      2,
-      1,
-      0,
-      1
-    ]
-  },
-  {
-    "name": {
-      "it": "Cartoline dal binario",
-      "en": "Platform postcards"
-    },
-    "place": {
-      "it": "Stazione",
-      "en": "Station"
-    },
-    "scene": {
-      "it": "Una viaggiatrice ti mostra le cartoline che spedisce a sé stessa dopo ogni viaggio.",
-      "en": "A traveller shows you the postcards she mails herself after each trip."
-    },
-    "x": 230,
-    "z": -150,
-    "start": 18,
-    "end": 20,
-    "notes": [
-      0,
-      2,
-      3
-    ]
-  },
-  {
-    "name": {
-      "it": "Racconti al tramonto",
-      "en": "Stories at sunset"
-    },
-    "place": {
-      "it": "Piazza Duomo",
-      "en": "Cathedral Square"
-    },
-    "scene": {
-      "it": "Un gruppo ascolta la storia di una campana che una sera suonò al contrario.",
-      "en": "A small crowd hears how the bell once rang backwards."
-    },
-    "x": -306,
-    "z": 14,
-    "start": 17,
-    "end": 20,
-    "notes": [
-      3,
-      1,
-      0
-    ]
-  }
+  {"id":"antiquariato","day":0,"date":{"it":"21 marzo","en":"21 March"},"theme":"antique","name":{"it":"Mercatino dell’antiquariato","en":"Antique market"},"place":{"it":"Piazza Garibaldi","en":"Garibaldi Square"},"scene":{"it":"Tra orologi e vecchie fotografie, un antiquario racconta la storia di una valigia.","en":"Among clocks and old photographs, a dealer tells the story of a suitcase."},"x":-6,"z":18,"start":9,"end":18,"notes":[0,1,2,1],"pedestrian":true},
+  {"id":"primavera","day":1,"date":{"it":"14 aprile","en":"14 April"},"theme":"flowers","name":{"it":"Festa della primavera","en":"Spring festival"},"place":{"it":"Parco","en":"Park"},"scene":{"it":"I vivaisti scambiano semi mentre i bambini intrecciano corone di fiori.","en":"Gardeners swap seeds while children weave flower crowns."},"x":24,"z":126,"start":9,"end":19,"notes":[0,2,4,2],"pedestrian":false},
+  {"id":"calcetto","day":2,"date":{"it":"24 maggio","en":"24 May"},"theme":"sport","name":{"it":"Torneo di calcetto","en":"Five-a-side tournament"},"place":{"it":"Zona sportiva","en":"Sports district"},"scene":{"it":"Le squadre del quartiere si contendono la coppa tra gli applausi.","en":"Neighbourhood teams compete for the cup to cheers from the sidelines."},"x":160,"z":-100,"start":10,"end":20,"notes":[2,2,3,4],"pedestrian":false},
+  {"id":"cinema","day":3,"date":{"it":"21 giugno","en":"21 June"},"theme":"cinema","name":{"it":"Cinema all’aperto","en":"Open air cinema"},"place":{"it":"Teatro Magnani","en":"Magnani Theatre"},"scene":{"it":"Le sedie si riempiono e il proiezionista prova il suo primo fotogramma.","en":"The chairs fill up as the projectionist tests the first frame."},"x":-55,"z":96,"start":20,"end":24,"notes":[0,1,3,2],"pedestrian":true},
+  {"id":"sagra","day":4,"date":{"it":"19 luglio","en":"19 July"},"theme":"food","name":{"it":"Sagra gastronomica","en":"Food fair"},"place":{"it":"Piazza Garibaldi","en":"Garibaldi Square"},"scene":{"it":"Dalle cucine delle associazioni arriva il profumo della pasta fresca.","en":"The scent of fresh pasta drifts from the community kitchens."},"x":-6,"z":18,"start":17,"end":24,"notes":[1,2,3,1],"pedestrian":true},
+  {"id":"notte-bianca","day":5,"date":{"it":"15 agosto","en":"15 August"},"theme":"night","name":{"it":"Notte bianca","en":"White night"},"place":{"it":"Piazza Garibaldi","en":"Garibaldi Square"},"scene":{"it":"Le vetrine restano accese e una band accompagna la passeggiata serale.","en":"Shop windows stay lit and a band accompanies the evening stroll."},"x":-6,"z":18,"start":19,"end":24,"notes":[0,2,3,4,3],"pedestrian":true},
+  {"id":"san-donnino","day":7,"date":{"it":"9 ottobre","en":"9 October"},"theme":"saint","name":{"it":"Festa di San Donnino","en":"San Donnino festival"},"place":{"it":"Piazza Duomo e via Emanuelli","en":"Cathedral Square and Via Emanuelli"},"scene":{"it":"Le associazioni animano la piazza. In via Emanuelli si accendono le giostre, lo zucchero filato e la sala giochi, aperti fino all’alba.","en":"Local associations fill the square. The rides, cotton candy stand and arcade on Via Emanuelli stay open until dawn."},"x":-300,"z":-33,"start":8,"end":23,"notes":[0,1,2,3,0],"pedestrian":true},
+  {"id":"halloween","day":8,"date":{"it":"31 ottobre","en":"31 October"},"theme":"halloween","name":{"it":"Halloween","en":"Halloween"},"place":{"it":"Teatro Magnani","en":"Magnani Theatre"},"scene":{"it":"L’edicolante ha preparato un racconto misterioso per i bambini in maschera.","en":"The news vendor has prepared a mystery story for the costumed children."},"x":-55,"z":96,"start":18,"end":24,"notes":[0,4,1,0],"pedestrian":true},
+  {"id":"luminarie","day":9,"date":{"it":"8 dicembre","en":"8 December"},"theme":"lights","name":{"it":"Accensione delle luminarie","en":"Christmas lights switch on"},"place":{"it":"Piazza Garibaldi","en":"Garibaldi Square"},"scene":{"it":"Il paese conta alla rovescia e le luminarie si accendono tutte insieme.","en":"The town counts down and the festive lights come on together."},"x":-6,"z":18,"start":16,"end":22,"notes":[0,2,4,3],"pedestrian":true},
+  {"id":"natale","day":10,"date":{"it":"31 dicembre","en":"31 December"},"theme":"christmas","name":{"it":"Mercatini di Natale","en":"Christmas markets"},"place":{"it":"Piazza Duomo","en":"Cathedral Square"},"scene":{"it":"Le casette di legno offrono decorazioni e castagne calde.","en":"Wooden chalets offer decorations and warm chestnuts."},"x":-300,"z":-33,"start":8,"end":19,"notes":[0,1,2,0],"pedestrian":true},
+  {"id":"capodanno","day":10,"date":{"it":"31 dicembre","en":"31 December"},"theme":"newyear","name":{"it":"Capodanno in piazza","en":"New Year’s Eve in the square"},"place":{"it":"Piazza Garibaldi","en":"Garibaldi Square"},"scene":{"it":"La piazza brinda al nuovo anno tra musica e stelle di carta.","en":"The square toasts the new year amid music and paper stars."},"x":-6,"z":18,"start":20,"end":24,"notes":[0,2,3,4,3],"pedestrian":true},
+  {"id":"carnevale","day":11,"date":{"it":"16 febbraio","en":"16 February"},"theme":"carnival","name":{"it":"Carnevale","en":"Carnival"},"place":{"it":"Piazza Garibaldi","en":"Garibaldi Square"},"scene":{"it":"Maschere e coriandoli colorano la sfilata dei quartieri.","en":"Masks and confetti colour the neighbourhood parade."},"x":-6,"z":18,"start":14,"end":21,"notes":[0,2,1,3,2],"pedestrian":true}
 ]

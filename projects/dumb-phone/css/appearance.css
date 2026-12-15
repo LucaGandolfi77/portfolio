@@ -372,3 +372,18 @@ html[data-form="flip"] .phone { perspective: 1100px; }
   .metro-grid { grid-auto-rows: minmax(36px, 1fr); }
   .phone[data-form="slider"][data-open="false"] { height: 72dvh; }
 }
+
+/* ── colour TFT depth: semantic tones (variables set from the palette) ── */
+html[data-depth="color"] .lcd-row[data-tone="ok"] .row-icon { color: var(--c-ok); }
+html[data-depth="color"] .lcd-row[data-tone="bad"] .row-icon { color: var(--c-bad); }
+html[data-depth="color"] .lcd-row[data-tone="warn"] .row-icon { color: var(--c-warn); }
+html[data-depth="color"] .lcd-row[data-tone="accent"] .row-icon { color: var(--c-accent); }
+html[data-depth="color"] .lcd-row.selected .row-icon { color: inherit; }
+html[data-depth="color"] .lcd-msg.them { background: rgba(90, 184, 255, .16); }
+html[data-depth="color"] .lcd-msg.me { background: var(--c-accent); color: var(--lcd-bg); }
+html[data-depth="color"] .lcd::after { opacity: .45; }
+html[data-depth="color"] .cal-day.has-event::after { background: var(--c-warn); }
+html[data-depth="color"] .battery i { background: var(--c-ok); }
+html[data-depth="color"] .game-wrap canvas,
+html[data-depth="color"] .memory-grid .mem-card { border-color: var(--c-accent); }
+html[data-depth="color"] .inbox-row.unread-tone .inbox-dot { background: var(--c-accent); }

@@ -21,11 +21,15 @@ export const outfits = {
     en: 'Magnani at night',
     colors: [0xbad4ec, 0x292739, 0xf4c666, 0x393e83]
   },
-  rose: { it: 'Rose di Marta', en: 'Marta’s roses', colors: [0xffd5cb, 0x482745, 0xf8e8ce, 0xbd365c] }
+  rose: { it: 'Rose di Marta', en: 'Marta’s roses', colors: [0xffd5cb, 0x482745, 0xf8e8ce, 0xbd365c] },
+  divisa: {it:'Giacca da portici',en:'Arcade jacket',colors:[0xc7d9de,0x35485d,0xc54d37,0x344c75]},
+  tramonto: {it:'Abito tramonto',en:'Sunset outfit',colors:[0xf6bd81,0x55384c,0xf5c15b,0xa84b43]},
+  torrente: {it:'Completo dello Stirone',en:'Stirone outfit',colors:[0xc3e0cf,0x354c49,0x76b8b2,0x397466]}
 };
 export type OutfitId = keyof typeof outfits;
 export const pieces = Object.keys(furniture) as Piece[];
-export const wardrobe = Object.keys(outfits) as OutfitId[];
+export const wardrobe:OutfitId[] = ['linen','moss','indigo','rose'];
+export const allOutfits = Object.keys(outfits) as OutfitId[];
 export type Apartment = {
   owned: Piece[];
   displayed: Piece[];
@@ -41,7 +45,7 @@ export function readHome(raw?: Partial<Apartment>): Apartment {
   return {
     owned,
     displayed: owned.filter((k) => Array.isArray(raw?.displayed) && raw.displayed.includes(k)),
-    outfit: wardrobe.find((k) => k === raw?.outfit) ?? 'linen',
+    outfit: allOutfits.find((k) => k === raw?.outfit) ?? 'linen',
     cat: raw?.cat === true,
     prints: Array.isArray(raw?.prints)
       ? [...new Set(raw.prints.filter((k) => PHOTO_SPOTS.some((p) => p.id === k)))].slice(0, 6)
@@ -65,9 +69,10 @@ export function untilHour(minute: number, hour: number) {
 export function parking(
   world: Pick<CollisionWorld, 'isFree'>,
   kind: VehicleKind,
-  door: { x: number; z: number }
+  door: { x: number; z: number },
+  footprint?: number
 ) {
-  const radius = kind === 'car' ? 2.15 : 1.15;
+  const radius = Math.max(kind === 'car' ? 2.15 : 1.15, footprint ?? 0);
   for (const z of [14, 19, 24, 0, -5]) {
     for (const x of [-302, -307, -297, -312, -292]) {
       if (Math.hypot(x - door.x, z - door.z) > radius + 1 && world.isFree(x, z, radius)) return { x, z };

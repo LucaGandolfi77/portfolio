@@ -1,8 +1,12 @@
+import { accessories, stations, palette, type GarageStyle } from '../data/transport';
+import { jobShop } from '../jobs/state';
+import { buyJobItem } from '../simulation/EconomySystem';
 import { STAMPS, stampEarned } from '../data/stamps';
 import { FESTIVAL_POSTCARDS } from '../data/festival';
-import { untilHour, credits, furnish, furniture, outfits, pieces, wardrobe } from '../game/home';
+import { withOutfit } from '../game/appearance';
+import { untilHour, credits, furnish, furniture, outfits, pieces, allOutfits, wardrobe } from '../game/home';
 import { calendar } from '../game/life';
-import { events } from '../game/townEvents';
+import { nextAnnualEvents } from '../simulation/AnnualCalendar';
 import { mail } from '../game/mail';
 import { topics } from '../game/memories';
 import { ticketNote } from '../game/ticket';
@@ -42,9 +46,11 @@ export function homePanel(
     photos: t('Parete', 'Wall'),
     library: t('Libreria', 'Bookshelf'),
     wardrobe: t('Armadio', 'Wardrobe'),
+    shop: t('Bottega', 'Shop'),
     pet: t('Rame', 'Copper'),
     calendar: t('Agenda', 'Events'),
     garage: 'Garage',
+    fuori:'Fuori Onda',
     bed: t('Letto', 'Bed')
   };
   let tab = initial;
@@ -114,10 +120,27 @@ export function homePanel(
           b.disabled = !bought && credits(s) < item.cost;
         }
         break;
+      case 'shop': {
+        paragraph(t('Spendi i gettoni guadagnati nei turni. Gli acquisti restano nel tuo profilo.',
+          'Spend shift tokens. Purchases stay in your profile.'));
+        for(const kind of ['outfit','paint','souvenir'] as const){
+          paragraph(kind==='outfit'?t('Abiti','Outfits'):kind==='paint'?t('Finiture per i mezzi','Vehicle finishes'):t('Ricordi da esporre','Collectibles to display'));
+          for(const [id,item] of Object.entries(jobShop[kind])){
+            const owned=(l.jobs[kind] as string[]).includes(id);
+            const b=button(item.name[lang]+' · '+(owned?t('Acquistato','Owned'):t('Compra · ','Buy · ')+item.cost),()=>{
+              if(buyJobItem(s,kind,id))changed(t('Acquisto completato.','Purchase complete.'));
+            });
+            b.disabled=owned||credits(s)<item.cost;
+          }
+        }
+        for(const id of l.jobs.souvenir)paragraph(jobShop.souvenir[id].description[lang]);
+        break;
+      }
       case 'wardrobe':
-        for (const id of wardrobe) {
+        for (const id of allOutfits.filter(id=>wardrobe.includes(id)||l.jobs.outfit.some(k=>k===id))) {
           const b = button(outfits[id][lang], () => {
             h.outfit = id;
+            l.appearance = withOutfit({ appearance: l.appearance, outfit: id }, id).appearance;
             changed();
           });
           b.setAttribute('aria-pressed', String(h.outfit === id));
@@ -157,6 +180,22 @@ export function homePanel(
           b.prepend(img);
           b.setAttribute('aria-pressed', String(number >= 0));
           b.disabled = number < 0 && h.prints.length >= (pinned ? 5 : 6);
+        }
+        break;
+      }
+      case 'fuori': {
+        if(!s.campaign.active && !s.campaign.done.includes('01')) {
+          paragraph(t('Una cartolina dello Scarlet invita a ritirare una cassetta del 1986.',
+            'A postcard from the Scarlet invites you to collect a tape from 1986.'));
+          button(t('Apri l’invito','Open invitation'),()=>dlg.close('fo-invite'));
+        }
+        paragraph(t('I ricordi della campagna sono esposti sulla mensola di casa.','Campaign keepsakes are displayed on your shelf.'));
+        for(const reward of s.campaign.rewards) paragraph(reward);
+        if(s.campaign.ending) {
+          paragraph(t('Epilogo scelto · ','Chosen ending · ')+s.campaign.ending);
+          paragraph(t('Rivedi un epilogo in anteprima. Il salvataggio resta invariato.','Preview an ending without changing your save.'));
+          for(const ending of ['Piazza aperta','Il contratto','Lato B'])
+            button(ending,()=>dlg.close('fo-ending:'+ending));
         }
         break;
       }
@@ -249,10 +288,9 @@ export function homePanel(
         break;
       case 'calendar': {
         const clock = calendar(s.elapsed, l.offset);
-        for (let i = 0; i < 7; i++) {
-          const e = events[(clock.day + i) % events.length];
+        for (const { event: e, day } of nextAnnualEvents(clock.day, clock.hour, 12)) {
           paragraph(
-            (i === 0 ? t('Oggi', 'Today') : t('Giorno ', 'Day ') + (clock.day + i + 1)) +
+            (day === clock.day ? t('Oggi', 'Today') : e.date[lang]) +
               ' · ' +
               e.start +
               ':00–' +
@@ -262,6 +300,11 @@ export function homePanel(
               ' — ' +
               e.place[lang]
           );
+          const delay = (day - clock.day) * 1440 + e.start * 60 - clock.minute;
+          if (delay > 0) button(t('Attendi l’inizio', 'Wait for start') + ' · ' + e.name[lang], () => {
+            l.offset += delay;
+            dlg.close('rest');
+          });
         }
         break;
       }
@@ -282,6 +325,45 @@ export function homePanel(
             else render(t('Non c’è posto libero.', 'No free parking space.'));
           }
         );
+        for(const kind of ['car','bike'] as const){
+          paragraph(kind==='car'?t('Finitura auto','Car finish'):t('Finitura bici','Bike finish'));
+          const plain=button(t('Originale','Original'),()=>{l.jobs.finish[kind]=null;changed();});
+          plain.setAttribute('aria-pressed',String(l.jobs.finish[kind]===null));
+          for(const id of l.jobs.paint){
+            const paint=jobShop.paint[id];
+            const b=button(paint.name[lang],()=>{l.jobs.finish[kind]=id;changed();});
+            b.style.borderLeft='12px solid #'+paint.color.toString(16).padStart(6,'0');
+            b.setAttribute('aria-pressed',String(l.jobs.finish[kind]===id));
+          }
+        }
+        {
+          const selected = VEHICLES.find(v => v.id === h.vehicle)!;
+          const style: GarageStyle = l.garage[selected.id] ?? {color:selected.color,accessory:'none',radio:'borgo'};
+          const change = (patch: Partial<GarageStyle>) => {
+            l.garage[selected.id] = {...style,...patch};
+            changed();
+          };
+          if (selected.model) {
+          paragraph(t('Personalizza · ', 'Customize · ') + selected.name[lang]);
+          for (const color of palette) {
+            const b = button('#' + color.toString(16).padStart(6,'0').toUpperCase(),()=>change({color}));
+            b.style.borderLeft = '12px solid #' + color.toString(16).padStart(6,'0');
+            b.setAttribute('aria-pressed',String(style.color===color));
+          }
+          paragraph(t('Accessori','Accessories'));
+          const labels = {none:t('Nessuno','None'),rack:t('Portapacchi','Rack'),sport:t('Sportivo','Sport')};
+          for (const accessory of accessories) {
+            const b=button(labels[accessory],()=>change({accessory}));
+            b.setAttribute('aria-pressed',String(style.accessory===accessory));
+          }
+          }
+          paragraph(t('Radio di bordo · P durante la guida','Vehicle radio · P while driving'));
+          const radioLabels = {borgo:'Radio Borgo',jazz:'Borgo Jazz',night:t('Borgo Notte','Borgo Night')};
+          for (const radio of stations) {
+            const b=button(radioLabels[radio],()=>change({radio}));
+            b.setAttribute('aria-pressed',String(style.radio===radio));
+          }
+        }
         for (const v of VEHICLES) {
           const b = button(v.name[lang], () => {
             h.vehicle = v.id;

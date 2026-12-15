@@ -232,3 +232,23 @@ dialog.portrait::backdrop {
   padding: 0.35rem 0;
   letter-spacing: 0.015em;
 }
+.portrait-grid select {
+  min-height: 38px;
+  max-width: 100%;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  color: #34281e;
+  background: #fffaf0;
+  border: 1px solid #d5bd98;
+  border-radius: 0.55rem;
+  font: 600 0.9rem var(--sans);
+}
+@media (min-width: 671px) {
+  .portrait-grid .portrait-stage {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: min(42rem, 90dvh);
+  }
+  .portrait-window { min-height: 0; }
+}

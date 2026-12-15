@@ -1,3 +1,5 @@
+import { styleShops } from './styleShops';
+import { catalogRooms } from './interiorCatalog';
 import { shopRooms } from './shops';
 import { FIDENZA_WORLD } from './fidenza';
 import { FRANCIGENA_STONES } from './francigena';
@@ -326,12 +328,34 @@ export const VEHICLES: VehicleSpec[] = [
     z: -435,
     heading: Math.PI / 2,
     color: 0xc2a23f
-  }
+  },
+  { id: 'transport-scooter60', model: 'scooter60', kind: 'bike', name: { it: "Scooter anni 60", en: "1960s scooter" }, x: 158, z: -95, heading: Math.PI/2, color: 0xc65136 },
+  { id: 'transport-moped80', model: 'moped80', kind: 'bike', name: { it: "Ciclomotore anni 80", en: "1980s moped" }, x: -0.8, z: -40.1, heading: .15, color: 0x457a88 },
+  { id: 'transport-motocarro', model: 'motocarro', kind: 'car', name: { it: "Motocarro", en: "Three-wheeler" }, x: -120, z: 20, heading: Math.PI/2, color: 0x718054 },
+  { id: 'transport-bus', model: 'bus', kind: 'car', name: { it: "Autobus urbano", en: "City bus" }, x: 532, z: 150, heading: Math.PI/2, color: 0x718054 },
+  { id: 'transport-taxi', model: 'taxi', kind: 'car', name: { it: "Taxi", en: "Taxi" }, x: 600, z: 868, heading: 0, color: 0xe3d7bd },
+  { id: 'transport-van', model: 'van', kind: 'car', name: { it: "Furgone consegne", en: "Delivery van" }, x: -752, z: 240, heading: Math.PI/2, color: 0xe3bd64 },
+  { id: 'transport-garbage', model: 'garbage', kind: 'car', name: { it: "Camion raccolta", en: "Refuse truck" }, x: -660, z: -242, heading: 0, color: 0x718054 },
+  { id: 'transport-tractor', model: 'tractor', kind: 'car', name: { it: "Trattore", en: "Tractor" }, x: -1142, z: -20, heading: Math.PI/2, color: 0xc65136 },
+  { id: 'transport-roadbike', model: 'roadbike', kind: 'bike', name: { it: "Bici da corsa", en: "Road bike" }, x: -297, z: 10, heading: Math.PI/2, color: 0x457a88 },
+  { id: 'transport-tandem', model: 'tandem', kind: 'bike', name: { it: "Tandem", en: "Tandem" }, x: -53, z: 100, heading: -Math.PI/2, color: 0xe3bd64 },
+  { id: 'transport-skateboard', model: 'skateboard', kind: 'bike', name: { it: "Skateboard", en: "Skateboard" }, x: 252, z: 780, heading: -Math.PI/2, color: 0x554967 },
+  { id: 'transport-kick', model: 'kick', kind: 'bike', name: { it: "Monopattino", en: "Kick scooter" }, x: 163, z: -105, heading: Math.PI/2, color: 0xc65136 }
 ];
 
 export const PROPS: PropSpec[] = [];
 
 export const DISCOVERIES: DiscoverySpec[] = [
+  ...styleShops.map(shop => ({
+    id: shop.id + '-interno', name: { it: shop.name, en: shop.name },
+    description: { it: 'Una visita a ' + shop.name + '.', en: 'A visit to ' + shop.name + '.' },
+    x: shop.roomX, z: 0, radius: 4, interior: shop.id
+  })),
+  ...catalogRooms.map(room => ({
+    id: room.id + '-interno', name: room.name,
+    description: { it: 'Una visita a ' + room.name.it + '.', en: 'A visit to ' + room.name.en + '.' },
+    x: room.x, z: 0, radius: 5, interior: room.id
+  })),
   ...shopRooms.map(shop => ({
     id: shop.discoveryId, name: { it: shop.name, en: shop.name },
     description: { it: shop.address, en: shop.address },
@@ -919,6 +943,12 @@ export const DISCOVERIES: DiscoverySpec[] = [
     z: -3,
     radius: 7,
     interior: 'duomo'
+  },
+  {
+    id: 'cripta-interno',
+    name: { it: 'Cripta di San Donnino', en: 'Crypt of San Donnino' },
+    description: { it: 'Le due file di colonne e l’altare sotto il presbiterio.', en: 'Two rows of columns and the altar beneath the presbytery.' },
+    x: 12000, z: 0, radius: 3, interior: 'cripta'
   },
   {
     id: 'granmadre-interno',

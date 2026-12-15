@@ -28,7 +28,7 @@ const city = new CollisionWorld(buildCityColliders());
 
 describe('interior activities and bar tastings', () => {
   it('places every interior activity inside its room with bilingual text', () => {
-    expect(INTERIOR_ACTIVITIES.length).toBe(35);
+    expect(INTERIOR_ACTIVITIES.length).toBe(59);
     expect(BAR_TASTING_IDS.length).toBe(12);
     expect(new Set(INTERIOR_ACTIVITIES.map((a) => a.id)).size).toBe(INTERIOR_ACTIVITIES.length);
 
@@ -111,7 +111,7 @@ describe('Giro del Centro circuit race', () => {
 
 describe('Blender 3D asset bundle', () => {
   it('contains every referenced glb file in public/models', () => {
-    expect(MODEL_FILES).toHaveLength(12);
+    expect(MODEL_FILES).toHaveLength(13);
     for (const rel of MODEL_FILES) {
       const clean = rel.replace(/^\.\//, '');
       expect(existsSync(join(root, 'public', clean)), `missing public/${clean}`).toBe(true);

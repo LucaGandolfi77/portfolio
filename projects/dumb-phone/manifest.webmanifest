@@ -2,7 +2,7 @@
   "id": "./",
   "name": "DUMB//PHONE — Classic Feature Phone",
   "short_name": "DUMB//PHONE",
-  "description": "A tiny feature phone in your browser with five UI modes (Classic, Metro, Pocket, Glass, Terminal), ten LCD palettes, six finishes, flip and slider shells, T9 SMS, notes, calendar, converter, flashlight and five games. Offline PWA.",
+  "description": "A tiny feature phone in your browser with five handset models (Brick, Slide, Clam, Joy and a QWERTY business phone), five UI modes, mono and colour palettes, six finishes, T9 and QWERTY SMS, notes, calendar, converter, flashlight and five games. Offline PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

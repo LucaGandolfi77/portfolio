@@ -1,0 +1,135 @@
+{
+  "bronze": {
+    "models": [
+      "bronze_fishing_dryer",
+      "bronze_hut",
+      "bronze_loom",
+      "bronze_store"
+    ],
+    "people": [
+      "bronze"
+    ]
+  },
+  "iron": {
+    "models": [
+      "iron_hut",
+      "iron_kiln",
+      "iron_market",
+      "iron_workshop"
+    ],
+    "people": [
+      "iron"
+    ]
+  },
+  "roman": {
+    "models": [
+      "roman_amphora",
+      "roman_bridge",
+      "roman_domus",
+      "roman_fountain",
+      "roman_milestone",
+      "roman_portico",
+      "roman_taberna"
+    ],
+    "people": [
+      "roman"
+    ]
+  },
+  "donnino": {
+    "models": [
+      "donnino_church",
+      "donnino_cottage",
+      "donnino_hospice",
+      "donnino_marker",
+      "roman_milestone",
+      "timber_bridge"
+    ],
+    "people": [
+      "donnino"
+    ]
+  },
+  "medieval": {
+    "models": [
+      "medieval_church",
+      "medieval_cottage",
+      "medieval_hall",
+      "medieval_stall",
+      "medieval_well",
+      "timber_bridge",
+      "donnino_marker"
+    ],
+    "people": [
+      "medieval"
+    ]
+  },
+  "ottocento": {
+    "models": [
+      "gas_lamp",
+      "ottocento_carriage",
+      "ottocento_kiosk",
+      "ottocento_palazzo",
+      "ottocento_shop",
+      "ottocento_theatre"
+    ],
+    "people": [
+      "ottocento"
+    ]
+  },
+  "fifties": {
+    "models": [
+      "fifties_bar",
+      "fifties_bicycle",
+      "fifties_phone",
+      "fifties_shop",
+      "fifties_station"
+    ],
+    "people": [
+      "fifties"
+    ]
+  },
+  "seventies": {
+    "models": [
+      "seventies_cinema",
+      "seventies_scooter",
+      "seventies_shop",
+      "seventies_vending"
+    ],
+    "people": [
+      "seventies"
+    ]
+  },
+  "eighties": {
+    "models": [
+      "eighties_arcade",
+      "eighties_fascia",
+      "eighties_scooter",
+      "eighties_video"
+    ],
+    "people": [
+      "eighties"
+    ]
+  },
+  "nineties": {
+    "models": [
+      "nineties_atm",
+      "nineties_booth",
+      "nineties_rack",
+      "nineties_shop",
+      "nineties_video"
+    ],
+    "people": [
+      "nineties"
+    ]
+  },
+  "future": {
+    "models": [
+      "future_bench",
+      "future_garden",
+      "future_hall",
+      "future_solar_tree"
+    ],
+    "people": [
+      "future"
+    ]
+  }
+}

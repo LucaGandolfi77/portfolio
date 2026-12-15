@@ -1,3 +1,4 @@
+import { transportCatalog, type TransportId } from '../data/transport';
 import type { CircleCollider, CollisionWorld } from '../data/colliders';
 import type { VehicleKind, WorldBounds } from '../data/types';
 
@@ -8,6 +9,8 @@ export interface VehicleMotion {
   z: number;
   heading: number;
   speed: number;
+  steering?: number;
+  braking?: boolean;
 }
 
 export interface VehicleInput {
@@ -94,12 +97,16 @@ export function stepVehicle(
   input: VehicleInput,
   dt: number,
   world: Pick<CollisionWorld, 'move'>,
-  traction = 1
+  traction = 1,
+  model?: TransportId
 ): boolean {
   if (dt <= 0) return false;
-  const config = VEHICLE_CONFIG[kind];
+  const config = model ? {...VEHICLE_CONFIG[kind], maxSpeed:transportCatalog[model].speed,
+    acceleration:transportCatalog[model].acceleration, radius:transportCatalog[model].radius} : VEHICLE_CONFIG[kind];
+  motion.steering = approach(motion.steering ?? 0, clamp(input.steer,-1,1), dt * 3);
+  motion.braking = input.brake;
   const throttle = clamp(input.throttle, -1, 1);
-  const steer = clamp(input.steer, -1, 1);
+  const steer = motion.steering;
 
   if (input.brake) {
     motion.speed = approach(motion.speed, 0, config.braking * dt * traction);

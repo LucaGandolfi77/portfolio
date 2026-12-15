@@ -123,7 +123,7 @@ export function streetLife(scene: THREE.Scene, world: World) {
     root.visible = outdoors;
     const l = state.life,
       c = calendar(state.elapsed, l.offset, l.weather);
-    const eco = l.quality === 'eco';
+    const eco = world.renderQuality === 'eco';
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.near = outdoors && c.fog ? 12 : 115;
       scene.fog.far = !outdoors
@@ -134,7 +134,7 @@ export function streetLife(scene: THREE.Scene, world: World) {
             ? 395
             : eco
               ? 440
-              : l.quality === 'high'
+              : world.renderQuality === 'high'
                 ? 940
                 : 760;
     }
@@ -203,7 +203,7 @@ export function streetLife(scene: THREE.Scene, world: World) {
       geo.attributes.position.needsUpdate = true;
     }
     people.forEach(({ rig, x, z, angle, dx, dz }, k) => {
-      const near = Math.hypot(p.x - x, p.z - z) < (eco ? 32 : l.quality === 'high' ? 110 : 68);
+      const near = Math.hypot(p.x - x, p.z - z) < (eco ? 32 : world.renderQuality === 'high' ? 110 : 68);
       rig.group.visible =
         near && !(eco && k % 2) && !c.rain && ((c.hour >= 6 && c.hour < 21) || k % 9 === 0);
       if (!rig.group.visible) return;

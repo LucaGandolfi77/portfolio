@@ -1,11 +1,10 @@
-import { syncYear } from '../simulation/Seasons';
+import { syncYear, localTime } from '../simulation/Seasons';
 import { CatWalk } from '../entities/Animal';
 import type { CollisionWorld } from '../data/colliders';
 import { EventBus } from './EventBus';
 import { QuestSystem, type QuestNotice, bindCatalog, catalog } from '../gameplay/QuestSystem';
 import { award } from '../gameplay/InventorySystem';
 import { dayMinute, routine } from '../entities/NPC';
-import { calendar } from '../simulation/TimeSystem';
 import { followingRoutine, nearbyChat, updateMemories } from '../simulation/SocialSystem';
 import { mail, openMail } from '../game/mail';
 import { weatherLabel, storyStep } from '../game/stories';
@@ -58,14 +57,14 @@ export class GameEngine {
   }
   day(s: GameState, p: Point, onFoot: boolean) {
     const l = s.life,
-      c = calendar(s.elapsed, l.offset, l.weather);
+      c = localTime(s);
     const key = [c.day, c.minute, s.festival.phase, s.settings.lang, c.weather].join('/');
     const changed = this.lastMinute !== key;
     if (changed) {
       syncYear(s, c.day);
       this.lastMinute = key;
       updateMemories(s);
-      this.events.emit('minute', weatherLabel(l, s.elapsed, s.settings.lang === 'it' ? 0 : 1));
+      this.events.emit('minute', weatherLabel(l, s.elapsed, s.settings.lang === 'it' ? 0 : 1,c.weather));
       if (onFoot) {
         const chat = nearbyChat(s, p);
         if (chat && chat.key !== this.lastChat) {

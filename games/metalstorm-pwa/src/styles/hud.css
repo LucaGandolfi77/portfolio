@@ -599,6 +599,73 @@ body {
   pointer-events: none;
 }
 
+/* Small in-world city labels projected over the terrain */
+.map-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.map-city-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  padding-left: 7px;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: rgba(222, 244, 255, 0.78);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 5px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.map-city-label::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 50%;
+  background: rgba(130, 232, 255, 0.9);
+  box-shadow: 0 0 5px rgba(70, 215, 255, 0.85);
+}
+
+.map-city-label.tier-major {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: rgba(242, 250, 255, 0.94);
+}
+
+.map-city-label.tier-major::before {
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  background: #a6f0ff;
+}
+
+.map-city-label.tier-town {
+  font-size: 7px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: rgba(196, 226, 240, 0.64);
+}
+
+.map-city-label.tier-town::before {
+  width: 2px;
+  height: 2px;
+  margin-top: -1px;
+  background: rgba(150, 220, 245, 0.7);
+}
+
 .hud-top {
   position: absolute;
   top: calc(8px + var(--safe-top));
@@ -1357,6 +1424,173 @@ body {
 .daily-card .btn-primary {
   align-self: flex-start;
   margin-top: 4px;
+}
+
+/* ==================== TACTICAL MAP ==================== */
+.tacmap-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: calc(10px + var(--safe-top, 0px)) calc(12px + var(--safe-right, 0px))
+    calc(10px + var(--safe-bottom, 0px)) calc(12px + var(--safe-left, 0px));
+  background: rgba(2, 10, 16, 0.92);
+  backdrop-filter: blur(5px);
+  pointer-events: auto;
+}
+
+.tacmap-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  border: 1px solid rgba(122, 232, 255, 0.38);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(6, 22, 34, 0.98), rgba(3, 12, 20, 0.98));
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  color: #dff6ff;
+}
+
+.tacmap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tacmap-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  color: var(--hud-amber, #ffbe0b);
+}
+
+.tacmap-title {
+  margin: 2px 0 0;
+  font-size: clamp(15px, 2.2vw, 21px);
+  letter-spacing: 0.1em;
+  color: #f1fbff;
+}
+
+.tacmap-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tacmap-btn {
+  min-width: 38px;
+  padding: 7px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(122, 232, 255, 0.36);
+  background: rgba(8, 30, 44, 0.86);
+  color: #c8f1ff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+}
+
+.tacmap-btn:hover {
+  border-color: var(--hud-cyan, #7ae8ff);
+  background: rgba(16, 55, 74, 0.92);
+}
+
+.tacmap-btn.close {
+  border-color: rgba(57, 255, 136, 0.48);
+  color: var(--hud-green, #39ff88);
+}
+
+.tacmap-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid rgba(122, 232, 255, 0.18);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #031019;
+}
+
+#tacmap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+#tacmap-canvas:active {
+  cursor: grabbing;
+}
+
+.tacmap-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.tacmap-info {
+  color: #9ec8d9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.tacmap-legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #b7d9e6;
+  font-size: 10px;
+}
+
+.tacmap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tacmap-legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.lg-player { background: #39ff88; }
+.lg-ally { background: #00e5ff; }
+.lg-enemy { background: #ff3b5c; }
+.lg-sam { background: transparent; border: 1.5px solid #ff5d4a; border-radius: 1px !important; transform: rotate(45deg); }
+.lg-city { background: #b6f2ff; }
+.lg-ab { background: #f1f5f9; border-radius: 1px !important; }
+
+@media (max-width: 760px) {
+  .tacmap-frame {
+    padding: 8px 10px;
+    gap: 5px;
+  }
+  .tacmap-btn {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+  .tacmap-legend {
+    gap: 6px;
+    font-size: 9px;
+  }
 }
 
 /* ==================== PHOTO MODE ==================== */

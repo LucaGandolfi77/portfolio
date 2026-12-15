@@ -22,6 +22,11 @@ export class ThirdPersonCamera {
     this.camera.position.set(position.x, Math.min(this.ceiling - 0.32, position.y + 1.62), position.z);
     this.camera.rotation.set(this.eyePitch, this.yaw, 0, 'YXZ');
   }
+  cockpitView(position: THREE.Vector3, heading: number, eye: [number,number,number]): void {
+    const offset = new THREE.Vector3(...eye).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+    this.camera.position.copy(position).add(offset);
+    this.camera.rotation.set(this.eyePitch,this.yaw,0,'YXZ');
+  }
   pitch = 0.3;
   distance = 7.2;
   instant = false;

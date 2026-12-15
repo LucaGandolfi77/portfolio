@@ -11,6 +11,7 @@ import { TouchControls } from '../input/TouchControls';
 import { ProgressionStore } from '../storage/ProgressionStore';
 import { AIDifficulty, GameModeId, MapId, MapSizeId, PilotScoreEntry, WeatherId } from '../types/game';
 import { HudController } from '../ui/HudController';
+import { TacFighterMarker, TacticalMap, TacticalMapData } from '../ui/TacticalMap';
 import { CaptureZones } from '../world/CaptureZones';
 import { GroundDefense } from '../world/GroundDefense';
 import { RepairRings } from '../world/RepairRings';
@@ -28,6 +29,18 @@ import {
 
 const MATCH_DURATION_SEC = 240;
 const ARCADE_DURATION_SEC = 90;
+const CAMERA_SIZE_PAD: Record<string, number> = {
+  zeppelin_dirigible: 11.0,
+  atlas_hk4: 11.0,
+  kraken_ds9: 17.0,
+  space_shuttle: 5.0,
+  nyx_sr7: 5.0,
+  tempest_h2: 5.0,
+  valkyrie_mk2: 4.0,
+  nova_r1: 3.5,
+  helios_vx9: 2.6,
+  orion_c7: 2.0
+};
 
 export class GameEngine {
   private readonly renderer: THREE.WebGLRenderer;
@@ -51,6 +64,7 @@ export class GameEngine {
   private weapons!: WeaponSystem;
   private botAI!: BotAI;
   private hud!: HudController;
+  private tacticalMap!: TacticalMap;
   private controls!: TouchControls;
 
   private fighters: Fighter[] = [];
@@ -213,6 +227,8 @@ export class GameEngine {
     });
 
     this.weather = new WeatherSystem(this.scene, this.hemiLight, this.sunLight);
+    this.weather.setCycleEnabled(this.store.get().dayNightCycle, true);
+    this.tacticalMap = new TacticalMap(() => this.closeTacticalMap());
     this.setupGroundDefense();
     this.applyWeather(this.store.get().selectedWeather);
     this.bindPhotoControls();
@@ -483,12 +499,20 @@ export class GameEngine {
     document.getElementById('btn-photo')?.addEventListener('click', () => this.togglePhotoMode());
     document.getElementById('btn-photo-exit')?.addEventListener('click', () => this.exitPhotoMode());
     document.getElementById('btn-photo-shot')?.addEventListener('click', () => this.savePhoto());
+    document.getElementById('btn-tacmap')?.addEventListener('click', () => this.toggleTacticalMap());
+    document.getElementById('tacmap-overlay')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) this.closeTacticalMap();
+    });
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
-      if (e.code === 'KeyG') this.toggleGear();
+      if (e.code === 'Escape' && this.tacticalMap?.isOpen) {
+        this.closeTacticalMap();
+      } else if (e.code === 'KeyG') this.toggleGear();
       else if (e.code === 'KeyJ') this.activateEcm();
       else if (e.code === 'KeyP') this.togglePhotoMode();
+      else if (e.code === 'KeyM') this.toggleTacticalMap();
+      else if (e.code === 'KeyN' && this.state === 'playing' && !this.arcadeActive) this.toggleDayNightCycle();
     });
 
     // iOS Portrait Orientation Lock dismiss escape hatch
@@ -510,6 +534,140 @@ export class GameEngine {
       this.store.setOption('muted', checked);
       this.audio.setMuted(checked);
     });
+    document.getElementById('opt-daynight')?.addEventListener('change', (e) => {
+      const checked = (e.target as HTMLInputElement).checked;
+      this.store.setOption('dayNightCycle', checked);
+      this.weather.setCycleEnabled(checked, true);
+      this.hud.showToast(`DAY/NIGHT CYCLE ${checked ? 'ON' : 'OFF'}`, 'info', 1.5);
+    });
+  }
+
+  private toggleDayNightCycle(): void {
+    const next = !this.store.get().dayNightCycle;
+    this.store.setOption('dayNightCycle', next);
+    this.weather.setCycleEnabled(next);
+    const opt = document.getElementById('opt-daynight') as HTMLInputElement | null;
+    if (opt) opt.checked = next;
+    this.hud.showToast(`DAY/NIGHT CYCLE ${next ? 'ON' : 'OFF'}`, 'info', 1.4);
+  }
+
+  private toggleTacticalMap(): void {
+    if (this.tacticalMap?.isOpen) {
+      this.closeTacticalMap();
+      return;
+    }
+    if (this.state !== 'playing' || this.photoMode || !this.player) return;
+    this.tacticalMap.open(this.buildTacticalMapData());
+  }
+
+  private closeTacticalMap(): void {
+    if (!this.tacticalMap?.isOpen) return;
+    this.tacticalMap.close();
+    this.lastFrameMs = performance.now();
+  }
+
+  private buildTacticalMapData(): TacticalMapData {
+    const meta = this.map.meta;
+    const player = this.player;
+    let dirX = 0;
+    let dirZ = -1;
+    if (player) {
+      player.getForward(this.tmpForward);
+      dirX = this.tmpForward.x;
+      dirZ = this.tmpForward.z;
+    }
+    const fighters: TacFighterMarker[] = this.fighters.map((f) => ({
+      id: f.id,
+      x: f.position.x,
+      z: f.position.z,
+      team: f.team,
+      isPlayer: f.isPlayer,
+      alive: f.alive,
+      isBoss: f.isBoss,
+      callsign: f.callsign,
+      aircraft: f.spec.shortName
+    }));
+    const target =
+      player?.lockedTarget && player.lockedTarget.alive
+        ? {
+            x: player.lockedTarget.position.x,
+            z: player.lockedTarget.position.z,
+            callsign: player.lockedTarget.callsign
+          }
+        : null;
+
+    let scoreLine = '';
+    if (this.arcadeActive) {
+      scoreLine = `SCORE ${this.arcadeScore} • COMBO x${this.arcadeCombo}`;
+    } else if (this.activeMode === 'solo_run') {
+      scoreLine = `RINGS ${this.soloCourse?.activeIndex ?? 0}/${this.soloCourse?.rings.length ?? 0}`;
+    } else if (this.activeMode === 'survival') {
+      scoreLine = `WAVE ${this.survivalWave} • LIVES ${this.survivalLives}`;
+    } else if (this.activeMode === 'ace_duel') {
+      scoreLine = `FURBALL • ${player?.kills ?? 0} KILLS`;
+    } else {
+      scoreLine = `BLUE ${Math.floor(this.blueScore)} — ${Math.floor(this.redScore)} RED`;
+    }
+
+    const activeSolo = this.soloCourse?.getActiveRing() ?? null;
+    return {
+      mapId: meta.id,
+      mapTitle: meta.name,
+      mapHalfSize: this.map.mapHalfSize,
+      mode: this.activeMode,
+      scoreLine,
+      clockLabel: this.weather.getClockLabel(),
+      cycleEnabled: this.weather.isCycleEnabled,
+      weatherName: this.weather.current.name,
+      player: player
+        ? {
+            x: player.position.x,
+            z: player.position.z,
+            dirX,
+            dirZ,
+            callsign: player.callsign,
+            aircraft: player.spec.shortName,
+            hp: player.hp,
+            maxHp: player.maxHp,
+            altitude: player.position.y,
+            speedKts: player.speed * 1.944
+          }
+        : null,
+      fighters,
+      target,
+      cities: meta.cities,
+      landmarks: meta.landmarks,
+      airbases: meta.airbases,
+      samSites:
+        this.groundDefense?.sites.map((site) => ({
+          x: site.position.x,
+          z: site.position.z,
+          active: !site.destroyed,
+          name: site.name
+        })) ?? [],
+      zones:
+        this.captureZones?.zones.map((zone) => ({
+          id: zone.id,
+          label: zone.label,
+          x: zone.position.x,
+          z: zone.position.z,
+          owner: zone.owner
+        })) ?? [],
+      repairRings: this.repairRings.rings.map((ring) => ({
+        x: ring.position.x,
+        z: ring.position.z,
+        active: ring.active
+      })),
+      soloRings:
+        this.soloCourse?.rings.map((ring) => ({
+          x: ring.position.x,
+          z: ring.position.z,
+          label: ring.label,
+          index: ring.index,
+          passed: ring.passed,
+          active: ring === activeSolo
+        })) ?? []
+    };
   }
 
   private requestLandscapeFullscreen(): void {
@@ -532,6 +690,7 @@ export class GameEngine {
   }
 
   private returnToHangar(): void {
+    if (this.tacticalMap?.isOpen) this.tacticalMap.close();
     if (this.photoMode) this.exitPhotoMode();
     this.state = 'menu';
     this.campaignMission = null;
@@ -790,6 +949,8 @@ export class GameEngine {
     }
     this.setArcadeUi(arcade);
     this.applyWeather(weatherId);
+    this.weather.startSortie();
+    if (this.tacticalMap?.isOpen) this.tacticalMap.close();
 
     if (this.captureZones) {
       this.scene.remove(this.captureZones.group);
@@ -1150,6 +1311,13 @@ export class GameEngine {
 
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
+
+    // Tactical map pauses the sortie and refreshes only its 2D overlay.
+    if (this.tacticalMap?.isOpen) {
+      this.tacticalMap.update(this.buildTacticalMapData());
+      return;
+    }
+
     this.elapsed += dt;
 
     this.repairRings.update(dt, this.elapsed);
@@ -1456,9 +1624,8 @@ export class GameEngine {
     this.player.getForward(this.tmpForward);
     this.player.getUp(this.tmpUp);
 
-    // Slightly pull camera back for giant Dirigible / Space Shuttle silhouettes
-    const sizePad =
-      this.player.spec.id === 'zeppelin_dirigible' ? 11.0 : this.player.spec.id === 'space_shuttle' ? 5.0 : 0;
+    // Slightly pull camera back for giant Dirigible / Space Shuttle / capital-ship silhouettes
+    const sizePad = CAMERA_SIZE_PAD[this.player.spec.id] ?? 0;
     const chaseDist = (this.player.afterburnerActive ? 25.5 : 22.5) + sizePad;
     this.camPosTarget
       .copy(this.player.position)

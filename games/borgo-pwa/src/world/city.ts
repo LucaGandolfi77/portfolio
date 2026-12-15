@@ -1,13 +1,19 @@
+import { yardByBuilding, type Courtyard } from '../simulation/Courtyards';
+import { furnishCourtyard } from './courtyards';
+import { HouseLife, type HomeWindow } from '../rendering/HouseLife';
+import { scheduleColor } from '../rendering/HouseLights';
+import { household } from '../simulation/Household';
+import { surfaceGrain } from '../rendering/SurfaceGrain';
 import { StreetDetails } from './village';
 import * as THREE from 'three';
 import { FIDENZA, type FidenzaBuilding } from '../data/fidenza';
-import { CollisionWorld, signedArea } from '../data/colliders';
+import { CollisionWorld, pointInPolygon, signedArea } from '../data/colliders';
 import { OBELISK, SPAWN, STREET_LABELS } from '../data/town';
 import { TriBatch } from './batch';
+import { SpatialStream, spatialCells, type StreamCell, type StreamLevel } from './WorldStreaming';
 
 const WALLS = [0xf1e6d0, 0xf8f2e2, 0xe9cdb4, 0xdbc08d, 0xefe0c5, 0xe3c8ac];
 const TRIM = 0xf8f1e2;
-const WINDOW = 0x283033;
 const DOOR = 0x4b3b28;
 const ROOFS = [0xb15f42, 0xa9573e, 0x9e5b45, 0xb96845, 0x95503a, 0xc0714d, 0xa3644a, 0x8c4c38];
 /* Facades of the historic centre, after the AGEA 2023 orthophoto and the
@@ -18,41 +24,31 @@ const STONE = 0xcabda6;
 const STONE_DARK = 0xb7aa91;
 
 export interface CityRender {
+  homes:HouseLife;
+  surfaceDetail: {value:number};
   windowLight: {value:number};
   climate: THREE.Vector4;
   ground: THREE.Mesh;
   buildings: THREE.Mesh[];
+  stream: SpatialStream<FidenzaBuilding>;
+  setLandmarkLoaded(file:string,loaded:boolean):void;
   signs: THREE.Mesh[];
   trees: Array<{ x: number; z: number; h: number; kind: 'plane' | 'canopy' }>;
   furniture: Array<{ type: string; x: number; z: number }>;
   lamps: Array<{ x: number; z: number }>;
 }
 
-const BLENDER_REPLACED_LANDMARKS = new Set([
-  'duomo',
-  'comunale',
-  'teatro',
-  'porta',
-  'stazione',
-  'granmadre',
-  'sanpietro'
-]);
+const LANDMARK_IDS:Record<string,string>={
+  'duomo.glb':'duomo','palazzo_comunale.glb':'comunale','teatro_magnani.glb':'teatro',
+  'porta_sandonnino.glb':'porta','stazione_fidenza.glb':'stazione',
+  'gran_madre.glb':'granmadre','san_pietro.glb':'sanpietro'
+};
+interface WindowPlacement extends HomeWindow {width:number;height:number}
 
 export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRender {
   const groundBatch = new TriBatch();
-  const buildingChunks = new Map<string, TriBatch>();
   const detailBatch = new TriBatch();
-  const signs: THREE.Mesh[] = [];
-
-  const chunkFor = (x: number, z: number): TriBatch => {
-    const key = `${Math.floor((x + 520) / 240)},${Math.floor((z + 440) / 240)}`;
-    let batch = buildingChunks.get(key);
-    if (!batch) {
-      batch = new TriBatch();
-      buildingChunks.set(key, batch);
-    }
-    return batch;
-  };
+  const signs:THREE.Mesh[]=[];
 
   addAreas(groundBatch);
   addWaterways(groundBatch);
@@ -60,20 +56,6 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
   addRoads(groundBatch);
   addPiazzas(groundBatch);
 
-  const details = new StreetDetails();
-  for (const building of FIDENZA.buildings) {
-    /* The 7 major historical landmarks are rendered with photo-accurate
-       Blender 5.3 PBR .glb models loaded by src/world/models.ts. */
-    if (building.landmark && BLENDER_REPLACED_LANDMARKS.has(building.landmark)) continue;
-    const batch = chunkFor(building.x, building.z);
-    addGenericBuilding(batch, building, collision, details);
-    if (building.landmark === 'sanpaolo' || building.landmark === 'santantonio' || building.landmark === 'sacro-cuore') {
-      addChurchTower(batch, building, building.landmark === 'sanpaolo' ? 0xd7c7ab : 0xd0bea2);
-    }
-    if (building.landmark === 'centro-commerciale') addCentroCommerciale(batch, building);
-  }
-
-  details.mount(scene);
   addMuseo(detailBatch);
   addStreetSigns(scene, detailBatch);
 
@@ -86,16 +68,31 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
     });
   // time, rain, snow, detailed animation. The road and square layers sit above y=.019.
   const climate = new THREE.Vector4();
+  const surfaceDetail = {value:0};
+  const grain = {value:surfaceGrain()};
   paving.onBeforeCompile = shader => {
     shader.uniforms.uClimate = {value:climate};
-    shader.vertexShader = 'varying float vPaving;\n'+shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nvPaving=step(0.019,position.y);');
-    shader.fragmentShader = 'varying float vPaving; uniform vec4 uClimate;\n'+shader.fragmentShader.replace(
+    shader.uniforms.uDetail = surfaceDetail;
+    shader.uniforms.uGrain = grain;
+    shader.vertexShader = 'varying vec3 vStreet;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvStreet=position;');
+    shader.fragmentShader = 'varying vec3 vStreet; uniform vec4 uClimate; uniform sampler2D uGrain; uniform float uDetail;\n'+shader.fragmentShader.replace(
       '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float vPaving = step(.019,vStreet.y);
       float wet = uClimate.y*vPaving;
-      roughnessFactor = mix(roughnessFactor,0.22,wet);
-      diffuseColor.rgb *= mix(vec3(1.),vec3(.46,.52,.62),wet);
-      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.82,.88,.95),uClimate.z*(.81-.22*vPaving));`);
+      float nearby = uDetail*vPaving*(1.-smoothstep(12.,38.,vViewPosition.z));
+      vec4 grain = vec4(.5);
+      if(nearby>0.) grain=texture2D(uGrain,vStreet.xz*.32);
+      float patchWet = wet*(1.+nearby*(grain.a-.5));
+      roughnessFactor = mix(.92,.24,wet) + nearby*((grain.b-.5)*.11-(grain.a-.5)*wet*.27);
+      diffuseColor.rgb *= 1.+nearby*(grain.b-.5)*.17;
+      diffuseColor.rgb *= mix(vec3(1.),vec3(.46,.52,.62),min(1.25,patchWet));
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.82,.88,.95),uClimate.z*(.81-.22*vPaving));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if(nearby>0.) {
+        vec2 slope=(grain.rg-.5)*nearby*mix(.19,.065,wet)*(1.-uClimate.z);
+        normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
+      }`);
   };
   const ground = groundBatch.build(paving);
   if (!ground) throw new Error('Unable to build the Fidenza ground');
@@ -114,9 +111,20 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
   const windowLight={value:0};
   buildingMaterial.onBeforeCompile=shader=>{
     shader.uniforms.uClimate={value:climate};
+    shader.uniforms.uGrain=grain;
+    shader.uniforms.uDetail=surfaceDetail;
     shader.vertexShader='varying vec3 vHouse;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHouse=position;');
     shader.uniforms.uWindowLight=windowLight;
-    shader.fragmentShader='varying vec3 vHouse; uniform vec4 uClimate; uniform float uWindowLight;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='varying vec3 vHouse; uniform sampler2D uGrain; uniform float uDetail; uniform vec4 uClimate; uniform float uWindowLight;\n'+shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float closeWall=uDetail*(1.-smoothstep(10.,32.,vViewPosition.z));
+      if(closeWall>0.){
+        vec2 facade=vec2(dot(vHouse.xz,vec2(.73,.41)),vHouse.y);
+        vec4 plaster=texture2D(uGrain,facade*.64);
+        float baseShade=(1.-smoothstep(.0,1.3,vHouse.y))*(.09+.18*plaster.a);
+        diffuseColor.rgb*=1.+closeWall*((plaster.b-.5)*.115-baseShade);
+        roughnessFactor+=closeWall*((plaster.b-.5)*.1-.14*uClimate.y);
+      }`).replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
        #ifdef USE_COLOR
@@ -139,14 +147,59 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
     );
   };
   const buildings: THREE.Mesh[] = [];
-  for (const batch of buildingChunks.values()) {
-    const mesh = batch.build(buildingMaterial);
-    if (!mesh) continue;
-    mesh.receiveShadow = true;
-    mesh.castShadow = true;
-    scene.add(mesh);
-    buildings.push(mesh);
-  }
+  const loadedLandmarks=new Set<string>();
+  const cells=spatialCells(FIDENZA.buildings,128);
+  const repairs = roadRepairs();
+  const cellByLandmark=new Map<string,string>();
+  for(const cell of cells)for(const b of cell.items)if(b.landmark)cellByLandmark.set(b.landmark,cell.key);
+  const windowGeometry=new THREE.PlaneGeometry(1,1);
+  const homes=new HouseLife(climate,windowLight);
+  const stream=new SpatialStream(scene,cells,(cell:StreamCell<FidenzaBuilding>,level:StreamLevel,detailed)=>{
+    const group=new THREE.Group(), batch=new TriBatch(), details=new StreetDetails(true);
+    if (detailed) for (const patch of repairs.get(cell.key) ?? [])
+      details.place('rattoppo',patch.x,.032,patch.z,patch.angle);
+    const windows:WindowPlacement[]=[];
+    const yards:Courtyard[]=[];
+    for(const building of cell.items){
+      if(building.landmark && loadedLandmarks.has(building.landmark))continue;
+      if(level==='near'){
+        addGenericBuilding(batch,building,collision,details,windows,detailed);
+        const yard=yardByBuilding.get(building.id);
+        if(yard){
+          furnishCourtyard(yard,batch,details);
+          yards.push(yard);
+        }
+        if(building.landmark==='sanpaolo'||building.landmark==='santantonio'||building.landmark==='sacro-cuore')
+          addChurchTower(batch,building,building.landmark==='sanpaolo'?0xd7c7ab:0xd0bea2);
+        if(building.landmark==='centro-commerciale')addCentroCommerciale(batch,building);
+      } else addDistantBuilding(batch,building);
+    }
+    const mesh=batch.build(buildingMaterial);
+    if(mesh){
+      mesh.userData.ownedCellGeometry=true;
+      mesh.receiveShadow=true;mesh.castShadow=level==='near';group.add(mesh);
+    }
+    const mounted=details.mount(group);
+    homes.yards.mount(group,yards);
+    if(level==='near')homes.mount(group,windows,mounted,details.shutterColors);
+    if(windows.length){
+      const mesh=new THREE.InstancedMesh(windowGeometry,homes.materials.glass,windows.length);
+      const pose=new THREE.Object3D();
+      windows.forEach((w,i)=>{
+        pose.position.set(w.x,w.y,w.z);pose.rotation.y=w.angle;pose.scale.set(w.width,w.height,1);
+        pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,scheduleColor(w.home));
+      });
+      mesh.receiveShadow=true;group.add(mesh);
+    }
+    return group;
+  });
+  const setLandmarkLoaded=(file:string,loaded:boolean)=>{
+    const id=LANDMARK_IDS[file];
+    if(!id || loadedLandmarks.has(id)===loaded)return;
+    if(loaded)loadedLandmarks.add(id);else loadedLandmarks.delete(id);
+    const key=cellByLandmark.get(id);
+    if(key)stream.invalidate(key);
+  };
   const detail = detailBatch.build(buildingMaterial);
   if (detail) {
     detail.receiveShadow = true;
@@ -154,7 +207,6 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
     scene.add(detail);
     buildings.push(detail);
   }
-  if (buildings.length === 0) throw new Error('Unable to build the Fidenza meshes');
 
   addLandmarkSigns(scene, signs);
 
@@ -163,10 +215,14 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
     if(lamps.every(p=>Math.hypot(p.x-light.x,p.z-light.z)>3))lamps.push(light);
   }
   return {
+    homes,
     windowLight,
+    surfaceDetail,
     climate,
     ground,
     buildings,
+    stream,
+    setLandmarkLoaded,
     signs,
     /* OSM trees keep the detailed plane tree; the orthophoto canopies and the
        OSM tree rows use the light 'canopy' tree. */
@@ -393,7 +449,7 @@ interface EdgeCandidate {
   ry: number;
 }
 
-function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collision: CollisionWorld, details: StreetDetails): void {
+function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collision: CollisionWorld, details: StreetDetails, windows:WindowPlacement[], detailed:boolean): void {
   const pts = building.poly;
   const count = pts.length / 2;
   const ccw = signedArea(pts) > 0;
@@ -443,8 +499,24 @@ function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collisio
     return;
   }
   addRoof(batch, building, pts, roof);
-  addWindowsAndDoor(batch, building, candidates, details);
+  const residential = !building.landmark && building.kind !== 'industrial' && building.h >= 3.5;
+  if (detailed && residential) addArchitecture(batch, building, candidates, details, collision);
+  addWindowsAndDoor(batch, building, candidates, details,windows,residential);
   addLandmarkDetails(batch, building);
+}
+
+// Distant buildings retain their surveyed footprint, height and roof silhouette.
+function addDistantBuilding(batch:TriBatch,b:FidenzaBuilding) {
+  const pts=b.poly, ccw=signedArea(pts)>0, wall=isTower(b)?0xd8c8ac:wallColor(b);
+  for(let i=0;i<pts.length;i+=2){
+    const j=(i+2)%pts.length, ax=pts[i],az=pts[i+1],bx=pts[j],bz=pts[j+1];
+    const len=Math.hypot(bx-ax,bz-az);
+    if(len<.1)continue;
+    const ox=(ccw?1:-1)*(bz-az)/len,oz=(ccw?-1:1)*(bx-ax)/len;
+    batch.wallQuad(ax,az,bx,bz,0,b.h,ox,oz,wall);
+  }
+  if(isTower(b))batch.polygonTop(pts,b.h,STONE);
+  else addRoof(batch,b,pts,roofColor(b));
 }
 
 /* A slender, tall DBTR volume (a bell tower such as the Duomo's): stone,
@@ -493,13 +565,34 @@ function addTowerTop(batch: TriBatch, building: FidenzaBuilding, pts: number[], 
   }
 }
 
+// Assign each repair once, even when a road crosses multiple streaming cells.
+function roadRepairs() {
+  const patches: {x:number; z:number; angle:number}[] = [];
+  for (const {kind, pts, w} of FIDENZA.roads) {
+    if (w < 4 || !['residential','secondary','tertiary','primary'].includes(kind)) continue;
+    for (let i=2; i<pts.length; i+=2) {
+      const dx=pts[i]-pts[i-2], dz=pts[i+1]-pts[i-1], length=Math.hypot(dx,dz);
+      if (length < 22) continue;
+      const side=(w/2-1.1)/length;
+      patches.push({x:pts[i]-dx/2+dz*side,z:pts[i+1]-dz/2-dx*side,angle:Math.atan2(dx,dz)});
+    }
+  }
+  return new Map(spatialCells(patches,128).map(cell=>[cell.key,cell.items]));
+}
+
+function pitched(b:FidenzaBuilding) {
+  return b.h<=22 && b.poly.length<=24 && b.area<=750 && b.kind!=='industrial';
+}
+
+function roofShape(pts:number[]) {
+  const bbox=boundsOf(pts);
+  const width=Math.min(bbox.maxX-bbox.minX,bbox.maxZ-bbox.minZ);
+  return {centre:centroid(pts),factor:Math.max(.34,1-1.9/Math.max(3,width)),rise:Math.min(2.2,Math.max(.9,width*.14))};
+}
+
 function addRoof(batch: TriBatch, building: FidenzaBuilding, pts: number[], roof: number): void {
   const count = pts.length / 2;
-  const bbox = boundsOf(pts);
-  const minDim = Math.min(bbox.maxX - bbox.minX, bbox.maxZ - bbox.minZ);
-  // Measured heights put many historic houses above 13 m: keep their pitched roofs.
-  const flat = building.h > 22 || count > 12 || building.area > 750 || building.kind === 'industrial';
-  if (flat) {
+  if (!pitched(building)) {
     batch.polygonTop(pts, building.h + 0.16, roof);
     return;
   }
@@ -520,9 +613,7 @@ function addRoof(batch: TriBatch, building: FidenzaBuilding, pts: number[], roof
     );
   }
   const base = eave;
-  const centre = centroid(pts);
-  const factor = Math.max(0.34, 1 - 1.9 / Math.max(3, minDim));
-  const rise = Math.min(2.2, Math.max(0.9, minDim * 0.14));
+  const {centre,factor,rise} = roofShape(pts);
   const inner: number[] = [];
   for (let i = 0; i < count; i++) {
     inner.push(centre.x + (pts[i * 2] - centre.x) * factor);
@@ -550,15 +641,83 @@ function addRoof(batch: TriBatch, building: FidenzaBuilding, pts: number[], roof
   batch.polygonTop(inner, building.h + rise + 0.02, shade(roof, -0.04));
 }
 
+function isShopfront(b:FidenzaBuilding, edge?:EdgeCandidate) {
+  return isCentral(b) && !!edge && edge.length>=6.5 && hashOf(b.id,13)%3===0;
+}
+
+// Enamel numerals in the existing wall batch, without individual textures.
+function houseNumber(batch:TriBatch, n:number, x:number, z:number, e:EdgeCandidate) {
+  const masks=[63,6,91,79,102,109,125,7,127,111];
+  const segments=[[0,1],[1,.5],[1,-.5],[0,-1],[-1,-.5],[-1,.5],[0,0]];
+  for (const [i,digit] of [...String(n)].entries()) {
+    segments.forEach(([u,v],bit)=>{
+      if (!(masks[Number(digit)] & (1<<bit))) return;
+      const dx=(i-.5)*.117+u*.036;
+      batch.box(u ? .013 : .078,u ? .067 : .013,.01,x+e.oz*dx+e.ox*.077,2.11+v*.071,z-e.ox*dx+e.oz*.077,0x203850,e.ry);
+    });
+  }
+}
+
+function addArchitecture(batch:TriBatch,b:FidenzaBuilding,edges:EdgeCandidate[],details:StreetDetails,collision:CollisionWorld) {
+  edges.sort((a,b)=>b.length-a.length);
+  const e=edges[0];
+  if (!e || e.length<4) return;
+  const seed=hashOf(b.id,53);
+  const angle=Math.atan2(e.ox,e.oz);
+  const x=(e.ax+e.bx)/2, z=(e.az+e.bz)/2;
+  const at=(d:number)=>[x+e.oz*d,z-e.ox*d] as const;
+  if (!isShopfront(b,e)) {
+    const [px,pz]=at(.96);
+    if (details.place('posta',px,0,pz,angle)) houseNumber(batch,10+seed%90,px,pz,e);
+    if (seed%3 && e.length>5) {
+      const [ax,az]=at(1.13-e.length/2);
+      details.place('intonaco',ax,0,az,angle,.7+seed%5*.08);
+    }
+  }
+  if (pitched(b)) {
+    const {centre,rise,factor}=roofShape(b.poly);
+    const top=b.h+rise+.02;
+    // Invert the roof inset to test the whole base against a concave footprint.
+    const fits=(offset:number)=>[-.4,.4].every(u=>[-.4,.4].every(v=>
+      pointInPolygon(centre.x+(offset+u)/factor,centre.z+v/factor,b.poly)));
+    const sections=Math.max(1,Math.round(e.length*factor/2));
+    const step=e.length*factor/sections;
+    for (let i=0;i<sections;i++) {
+      const d=(i+.5-sections/2)*step;
+      details.place('coppi',centre.x+(x-centre.x)*factor+e.oz*d,top,
+        centre.z+(z-centre.z)*factor-e.ox*d,angle,step/2,1,1);
+    }
+    if (fits(0)) details.place('comignolo',centre.x,top,centre.z,angle);
+    if (seed%3===0 && fits(1.4)) details.place('antenna',centre.x+1.4,top,centre.z,angle);
+    details.place('gronda',x+e.ox*.45,b.h-.06,z+e.oz*.45,angle,e.length,1,1);
+    const [px,pz]=at(e.length/2-.28);
+    details.place('pluviale',px,0,pz,angle,1,b.h-.06,1);
+  }
+  if (isCentral(b)) return;
+  if (b.h>=7.8 && seed%2===0) {
+    const count=Math.min(3,Math.max(1,Math.floor(e.length/3.4)));
+    const [bx,bz]=at(count===2?e.length/6:0);
+    details.place('bucato',bx,4.33,bz,angle);
+  }
+  const yard=edges[1];
+  if (!yardByBuilding.has(b.id) && yard && yard.length>5 && seed%3===1) {
+    const cx=(yard.ax+yard.bx)/2, cz=(yard.az+yard.bz)/2;
+    if ([-.7,0,.7].every(d=>collision.isFree(cx+yard.oz*d+yard.ox*.85,cz-yard.ox*d+yard.oz*.85,.8)))
+      details.place('aiuola',cx,.035,cz,Math.atan2(yard.ox,yard.oz));
+  }
+}
+
 function addWindowsAndDoor(
   batch: TriBatch,
   building: FidenzaBuilding,
   candidates: EdgeCandidate[],
-  details: StreetDetails
+  details: StreetDetails,
+  windows:WindowPlacement[],
+  residential:boolean
 ): void {
   candidates.sort((a, b) => b.length - a.length);
   const doorEdge = candidates[0];
-  const shopfront = isCentral(building) && doorEdge?.length >= 6.5 && hashOf(building.id, 13) % 3 === 0;
+  const shopfront = isShopfront(building,doorEdge);
   if (doorEdge) {
     const t = 0.5;
     const x = doorEdge.ax + (doorEdge.bx - doorEdge.ax) * t + doorEdge.ox * 0.09;
@@ -601,8 +760,11 @@ function addWindowsAndDoor(
         const x = edge.ax + (edge.bx - edge.ax) * t + edge.ox * 0.075;
         const z = edge.az + (edge.bz - edge.az) * t + edge.oz * 0.075;
         // Leave the central doorway clear at ground level.
-        if (floor === 0 && edge === doorEdge && (shopfront || Math.abs(t - 0.5) * edge.length < 1.36)) continue;
-        batch.box(0.62, 0.98, 0.1, x, y, z, (Math.floor(x+z)+floor)%3===0?0x293134:WINDOW, edge.ry);
+        if (floor === 0 && edge === doorEdge && (shopfront || Math.abs(t - 0.5) * edge.length < (residential ? 1.84 : 1.36))) continue;
+        const home=residential ? household(hashOf(building.id,79)+floor*379) : undefined;
+        const balcony=central && hasBalcony && floor===1 && k===Math.floor(count/2);
+        windows.push({home,balcony,x:x+edge.ox*.055,y,z:z+edge.oz*.055,angle:Math.atan2(edge.ox,edge.oz),
+          width:.62,height:.98});
         if (central) {
           const ux = (edge.bx - edge.ax) / edge.length;
           const uz = (edge.bz - edge.az) / edge.length;
@@ -614,8 +776,9 @@ function addWindowsAndDoor(
               batch.box(0.3, 1.02, 0.05, x + ux * side + edge.ox * 0.02, y, z + uz * side + edge.oz * 0.02, shutter, edge.ry);
             }
           }
+          else details.shutterColors.push(scheduleColor(home));
           /* Wrought-iron Juliet balcony on the piano nobile centre window. */
-          if (hasBalcony && floor === 1 && k === Math.floor(count / 2)) {
+          if (balcony) {
             details.place('balcone', x + edge.ox * 0.62, y - 0.055, z + edge.oz * 0.62, Math.atan2(edge.ox, edge.oz));
             batch.box(1.35, 0.1, 0.55, x + edge.ox * 0.26, y - 0.62, z + edge.oz * 0.26, STONE, edge.ry);
             batch.box(1.3, 0.06, 0.06, x + edge.ox * 0.5, y - 0.02, z + edge.oz * 0.5, 0x2f2d2a, edge.ry);

@@ -50,8 +50,8 @@ describe('Blender village export', () => {
     }
   });
   it('recolours all four player fabrics independently of the bicycle rider', () => {
-    const player = createPerson('player'),
-      rider = createPerson('player');
+    const player = villagePerson('player')!,
+      rider = villagePerson('player')!;
     const colors = (group: THREE.Group) => {
       const seen = new Set<number>();
       const color = new THREE.Color();
@@ -94,8 +94,10 @@ describe('Blender village export', () => {
     expect(street.lamps).toEqual([]);
     expect(street.place('planter', 3, 4)).toBe(true);
     street.mount();
-    expect(scene.children.length).toBe(8);
-    expect((scene.getObjectByName('Borgo_bench') as THREE.InstancedMesh).count).toBe(3); // Includes the cathedral forecourt.
+    const batches=scene.children.filter((o):o is THREE.InstancedMesh=>o instanceof THREE.InstancedMesh);
+    expect(batches.length).toBeGreaterThan(8); // Separate spatial batches can be culled.
+    expect(batches.filter(o=>o.name==='Borgo_bench').reduce((n,o)=>n+o.count,0)).toBe(3);
+    expect(batches.every(o=>o.count>0)).toBe(true);
     for (const kind of ['tabby', 'pigeon'] as const) {
       const first = villageAnimal(kind)!;
       expect(first.geometry).toBe(villageAnimal(kind)?.geometry);
@@ -123,7 +125,7 @@ describe('Blender village export', () => {
     const shadow = vi.spyOn(people, 'createBlobShadow').mockImplementation(() => new THREE.Mesh());
     onTestFinished(() => { shadow.mockRestore(); });
     const fleet = new VehicleFleet(new THREE.Scene(), [], VEHICLES);
-    const cars = fleet.actors.filter((a) => a.kind === 'car');
+    const cars = fleet.actors.filter((a) => a.kind === 'car' && !a.spec.model);
     fleet.upgradeCarsWithBlender(() => {
       const body = new THREE.Group();
       body.name = 'vintage';

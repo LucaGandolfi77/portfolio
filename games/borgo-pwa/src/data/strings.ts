@@ -305,7 +305,7 @@ export const UI = {
   touchRun: { it: 'CORRI', en: 'RUN' },
   touchBrake: { it: 'FRENO', en: 'BRAKE' },
   touchFly: { it: 'VOLO', en: 'FLY' },
-  touchReset: { it: 'RIPARA', en: 'RESET' },
+  touchReset: { it: 'RECUPERA', en: 'RECOVER' },
   toastFlight: { it: 'Volo libero. F per atterrare.', en: 'Free flight. F to land.' },
   toastLand: { it: 'Atterrato.', en: 'Landed.' },
   toastLandBlocked: {

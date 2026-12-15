@@ -62,10 +62,21 @@ export function getWeatherPreset(id: WeatherId): WeatherPreset {
   return WEATHER_LIST.find((w) => w.id === id) ?? WEATHER_LIST[0];
 }
 
+const DAY_CYCLE_SECONDS = 360;
+const CYCLE_START_PHASE = 0.21;
+const DAY_PHASE = 0.25;
+const NIGHT_ZENITH = new THREE.Color(0x030a18);
+const NIGHT_HORIZON = new THREE.Color(0x10243e);
+const NIGHT_FOG = new THREE.Color(0x0a1a2a);
+const TWILIGHT_WARM = new THREE.Color(0xff8750);
+const MOON_COLOR = new THREE.Color(0x93a9d9);
+
 /**
  * Weather is a lightweight atmospheric layer: it recolours the sky dome and
  * fog, modulates the lights, and adds a bounded particle field around the
- * player. Gameplay hooks are exposed through `lockMultiplier`.
+ * player. A toggleable day/night cycle layers time-of-day lighting and city
+ * lights on top of the selected weather preset; disabling it freezes the
+ * cycle at daytime (or the current phase when toggled in flight).
  */
 export class WeatherSystem {
   public readonly group = new THREE.Group();
@@ -74,6 +85,16 @@ export class WeatherSystem {
   private positions: Float32Array | null = null;
   private particleCount = 700;
   private readonly tmpFocus = new THREE.Vector3();
+  private mapRef: WorldMap | null = null;
+  private phase = CYCLE_START_PHASE;
+  private cycleEnabled = true;
+  private readonly baseZenith = new THREE.Color();
+  private readonly baseHorizon = new THREE.Color();
+  private readonly baseFog = new THREE.Color();
+  private readonly baseSun = new THREE.Color();
+  private readonly tmpZenith = new THREE.Color();
+  private readonly tmpHorizon = new THREE.Color();
+  private readonly tmpFog = new THREE.Color();
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -95,20 +116,111 @@ export class WeatherSystem {
     return this.preset.radarMultiplier;
   }
 
+  public get isCycleEnabled(): boolean {
+    return this.cycleEnabled;
+  }
+
+  public get phaseValue(): number {
+    return this.phase;
+  }
+
+  public setCycleEnabled(enabled: boolean, resetToDay = false): void {
+    this.cycleEnabled = enabled;
+    if (resetToDay) {
+      this.phase = enabled ? CYCLE_START_PHASE : DAY_PHASE;
+    }
+    this.refreshLighting();
+  }
+
+  public startSortie(): void {
+    this.phase = this.cycleEnabled ? CYCLE_START_PHASE : DAY_PHASE;
+    this.refreshLighting();
+  }
+
+  public setPhase(phase: number): void {
+    this.phase = ((phase % 1) + 1) % 1;
+    this.refreshLighting();
+  }
+
+  public getClockLabel(): string {
+    const totalHours = (6 + this.phase * 24) % 24;
+    const hh = Math.floor(totalHours);
+    const mm = Math.floor((totalHours - hh) * 60);
+    const sunHeight = Math.cos((this.phase - 0.25) * Math.PI * 2);
+    const period =
+      sunHeight > 0.22 ? 'DAY' : sunHeight > -0.16 ? (this.phase < 0.5 ? 'DAWN' : 'DUSK') : 'NIGHT';
+    return `${period} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+
   public apply(id: WeatherId, map: WorldMap): void {
     this.preset = getWeatherPreset(id);
     const p = this.preset;
 
-    map.setSkyColors(p.skyZenith, p.skyHorizon);
-    this.scene.fog = new THREE.FogExp2(p.fogColor, map.meta.fogDensity * p.fogMultiplier);
-    this.hemi.intensity = p.hemiIntensity;
-    this.sun.color.setHex(p.sunColor);
-    this.sun.intensity = p.sunIntensity;
+    this.mapRef = map;
+    if (map.meta.mapSkyOverride) {
+      this.baseZenith.setHex(map.meta.skyZenith);
+      this.baseHorizon.setHex(map.meta.skyHorizon);
+      this.baseFog.setHex(map.meta.fogColor);
+    } else {
+      this.baseZenith.setHex(p.skyZenith);
+      this.baseHorizon.setHex(p.skyHorizon);
+      this.baseFog.setHex(p.fogColor);
+    }
+    this.baseSun.setHex(p.sunColor);
+
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.setHex(p.fogColor);
+      this.scene.fog.density = map.meta.fogDensity * p.fogMultiplier;
+    } else {
+      this.scene.fog = new THREE.FogExp2(p.fogColor, map.meta.fogDensity * p.fogMultiplier);
+    }
 
     this.buildParticles(p);
+    this.refreshLighting();
+  }
+
+  private refreshLighting(): void {
+    const map = this.mapRef;
+    if (!map) return;
+    const p = this.preset;
+
+    const sunHeight = Math.cos((this.phase - 0.25) * Math.PI * 2);
+    const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.16, 0.22);
+    const night = 1 - daylight;
+    const twilight = THREE.MathUtils.clamp(1 - Math.abs(sunHeight) / 0.34, 0, 1);
+
+    this.tmpZenith.copy(this.baseZenith).lerp(NIGHT_ZENITH, night);
+    this.tmpHorizon
+      .copy(this.baseHorizon)
+      .lerp(NIGHT_HORIZON, night)
+      .lerp(TWILIGHT_WARM, twilight * 0.55);
+    map.setSkyColors(this.tmpZenith.getHex(), this.tmpHorizon.getHex());
+
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.tmpFog
+        .copy(this.baseFog)
+        .lerp(NIGHT_FOG, night)
+        .lerp(TWILIGHT_WARM, twilight * 0.16);
+      this.scene.fog.color.copy(this.tmpFog);
+      this.scene.fog.density = map.meta.fogDensity * p.fogMultiplier * (1 + night * 0.22 + twilight * 0.08);
+    }
+
+    this.hemi.intensity = p.hemiIntensity * (0.3 + 0.7 * daylight);
+    this.sun.color
+      .copy(this.baseSun)
+      .lerp(MOON_COLOR, night)
+      .lerp(TWILIGHT_WARM, twilight * 0.45);
+    this.sun.intensity = p.sunIntensity * (0.16 + 0.84 * daylight);
+
+    const cityFactor = THREE.MathUtils.smoothstep(night, 0.22, 0.82);
+    map.setCityLights(cityFactor);
   }
 
   public update(dt: number, focus: THREE.Vector3): void {
+    if (this.cycleEnabled) {
+      this.phase = (this.phase + dt / DAY_CYCLE_SECONDS) % 1;
+      this.refreshLighting();
+    }
     if (!this.points || !this.positions) return;
     const p = this.preset;
     if (p.particles === 'none') return;

@@ -49,14 +49,14 @@
           <button class="tab-btn active" data-hangar-tab="mission">THEATER &amp; MODE</button>
           <button class="tab-btn arcade-tab" data-hangar-tab="arcade">ARCADE</button>
           <button class="tab-btn" data-hangar-tab="tour">GRAND TOUR</button>
-          <button class="tab-btn" data-hangar-tab="fleet">AIRCRAFT FLEET (27)</button>
+          <button class="tab-btn" data-hangar-tab="fleet">AIRCRAFT FLEET (35)</button>
           <button class="tab-btn" data-hangar-tab="rivals">RIVAL SQUADRON AI</button>
           <button class="tab-btn" data-hangar-tab="upgrades">UPGRADES &amp; OPTIONS</button>
         </nav>
 
         <!-- TAB 1: THEATER (ITALY / EUROPE / CANYON) & COMBAT MODE -->
         <div id="tab-mission" class="hangar-tab-pane">
-          <div class="section-label">SELECT THEATER MAP (7 MAPS • 5 SIZES • UP TO 4×)</div>
+          <div class="section-label">SELECT THEATER MAP (10 MAPS • EARTH, MARS, MOON &amp; ASTEROID BELT)</div>
           <div id="map-selector" class="sel-grid-4"></div>
 
           <div class="section-label">SELECT COMBAT / SOLO MODE</div>
@@ -98,7 +98,7 @@
           <div id="campaign-missions" class="tour-grid"></div>
         </div>
 
-        <!-- TAB 4: 27 BLENDER AIRCRAFT (MODERN, WWII/COLD WAR, DRONES & SPECIAL) -->
+        <!-- TAB 4: 35 BLENDER AIRCRAFT & SPACESHIPS (MODERN, WWII/COLD WAR, DRONES & SPECIAL) -->
         <div id="tab-fleet" class="hangar-tab-pane hidden">
           <div class="section-label">CHOOSE YOUR AIRCRAFT (BLENDER 3D MODELS)</div>
           <div id="fleet-selector" class="fleet-grid"></div>
@@ -126,13 +126,14 @@
             <label class="toggle-opt"><input id="opt-autolevel" type="checkbox" checked /> Auto-Level</label>
             <label class="toggle-opt"><input id="opt-invert" type="checkbox" /> Invert Pitch</label>
             <label class="toggle-opt"><input id="opt-mute" type="checkbox" /> Mute Audio</label>
+            <label class="toggle-opt"><input id="opt-daynight" type="checkbox" checked /> Day/Night Cycle</label>
           </div>
         </div>
 
         <footer class="hangar-footer">
           <div class="controls-hint">
             Touch: Left Joystick + AB/BRK • Right Gun / Missile / Flare / Hold Target Track-Cam &nbsp;|&nbsp;
-            Keys: WASD + Shift + C + Space + F + X + Tab + V
+            Keys: WASD + Shift + C + Space + F + X + Tab + V + M (Map) + N (Cycle)
           </div>
           <div class="cta-row">
             <button id="btn-install-pwa" class="btn-secondary hidden">INSTALL PWA</button>
@@ -144,10 +145,13 @@
 
     <!-- IN-FLIGHT AVIONICS HUD -->
     <section id="hud-root" class="hud-root hidden">
+      <div id="map-labels" class="map-labels" aria-hidden="true"></div>
+
       <div class="hud-top">
         <div class="hud-top-left">
           <button id="btn-hud-menu" class="hud-mini-btn" aria-label="Hangar Menu">MENU</button>
           <button id="btn-photo" class="hud-mini-btn" aria-label="Photo Mode">PHOTO</button>
+          <button id="btn-tacmap" class="hud-mini-btn" aria-label="Tactical Map">MAP [M]</button>
           <div class="hp-panel">
             <div class="hp-label">AIRFRAME <span id="hp-text">100 / 100</span></div>
             <div class="hp-bar"><div id="hp-fill" class="hp-fill"></div></div>
@@ -243,6 +247,38 @@
         <button id="btn-flare" class="ctrl-btn flare-btn">FLR<span id="flare-count">3</span></button>
         <button id="btn-missile" class="ctrl-btn msl-btn">MSL<span id="missile-count">4</span></button>
         <button id="btn-cannon" class="ctrl-btn gun-btn">GUN<span>FIRE</span></button>
+      </div>
+    </section>
+
+    <!-- FULL-SCREEN TACTICAL MAP -->
+    <section id="tacmap-overlay" class="tacmap-overlay hidden" aria-label="Tactical Map">
+      <div class="tacmap-frame">
+        <header class="tacmap-header">
+          <div>
+            <div class="tacmap-kicker">TACTICAL MAP • <span id="tacmap-clock">DAY</span></div>
+            <h2 id="tacmap-title" class="tacmap-title">THEATER MAP</h2>
+          </div>
+          <div class="tacmap-actions">
+            <button id="tacmap-zoom-out" class="tacmap-btn" aria-label="Zoom out">−</button>
+            <button id="tacmap-center" class="tacmap-btn" aria-label="Center on player">CENTER</button>
+            <button id="tacmap-zoom-in" class="tacmap-btn" aria-label="Zoom in">+</button>
+            <button id="tacmap-close" class="tacmap-btn close">CLOSE [M]</button>
+          </div>
+        </header>
+        <div class="tacmap-canvas-wrap">
+          <canvas id="tacmap-canvas"></canvas>
+        </div>
+        <footer class="tacmap-footer">
+          <div id="tacmap-info" class="tacmap-info">DRAG TO PAN • WHEEL / BUTTONS TO ZOOM</div>
+          <div class="tacmap-legend">
+            <span><i class="lg-player"></i>YOU</span>
+            <span><i class="lg-ally"></i>ALLY</span>
+            <span><i class="lg-enemy"></i>HOSTILE</span>
+            <span><i class="lg-sam"></i>SAM</span>
+            <span><i class="lg-city"></i>CITY</span>
+            <span><i class="lg-ab"></i>AIRBASE</span>
+          </div>
+        </footer>
       </div>
     </section>
 
