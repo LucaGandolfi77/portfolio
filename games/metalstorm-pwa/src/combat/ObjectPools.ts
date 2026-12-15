@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Fighter } from '../aircraft/Fighter';
+import { Team } from '../types/game';
 
 export interface PooledTracer {
   active: boolean;
@@ -21,6 +22,8 @@ export interface PooledMissile {
   maxLife: number;
   owner: Fighter | null;
   target: Fighter | null;
+  team: Team | null;
+  source: 'aircraft' | 'sam';
   decoyPos: THREE.Vector3 | null;
   lostLock: boolean;
   smokeTimer: number;
@@ -118,6 +121,8 @@ export class ObjectPools {
         maxLife: 7.5,
         owner: null,
         target: null,
+        team: null,
+        source: 'aircraft',
         decoyPos: null,
         lostLock: false,
         smokeTimer: 0
@@ -213,6 +218,38 @@ export class ObjectPools {
         m.life = 0;
         m.maxLife = 7.4;
         m.owner = owner;
+        m.target = target;
+        m.team = owner.team;
+        m.source = 'aircraft';
+        m.decoyPos = null;
+        m.lostLock = target === null;
+        m.smokeTimer = 0;
+        m.mesh.position.copy(origin);
+        m.mesh.visible = true;
+        return m;
+      }
+    }
+    return null;
+  }
+
+  public spawnSamMissile(
+    origin: THREE.Vector3,
+    initialVelocity: THREE.Vector3,
+    team: Team,
+    target: Fighter | null
+  ): PooledMissile | null {
+    for (let i = 0; i < this.maxMissiles; i++) {
+      const m = this.missiles[i];
+      if (!m.active) {
+        m.active = true;
+        m.position.copy(origin);
+        m.velocity.copy(initialVelocity);
+        m.speed = 300;
+        m.life = 0;
+        m.maxLife = 9.5;
+        m.owner = null;
+        m.team = team;
+        m.source = 'sam';
         m.target = target;
         m.decoyPos = null;
         m.lostLock = target === null;

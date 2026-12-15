@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DamageEvent, Fighter } from '../aircraft/Fighter';
 import { getDifficultyProfile } from '../ai/RivalGenerator';
 import { WorldMap } from '../world/WorldMap';
+import { GroundDefense, SamSiteState } from '../world/GroundDefense';
 import { ObjectPools, PooledMissile } from './ObjectPools';
 
 export interface WeaponCallbacks {
@@ -22,8 +23,11 @@ export class WeaponSystem {
   public readonly tracerSpeed = 920;
   public readonly cannonRange = 940;
   public ffaMode = false;
+  public weatherLockMultiplier = 1;
+  public arcadeAssist = false;
 
   private map: WorldMap;
+  private groundDefense: GroundDefense | null = null;
   private readonly tmpA = new THREE.Vector3();
   private readonly tmpB = new THREE.Vector3();
   private readonly tmpC = new THREE.Vector3();
@@ -42,6 +46,24 @@ export class WeaponSystem {
     this.map = map;
   }
 
+  public setGroundDefense(defense: GroundDefense | null): void {
+    this.groundDefense = defense;
+  }
+
+  public setWeatherLockMultiplier(multiplier: number): void {
+    this.weatherLockMultiplier = multiplier;
+  }
+
+  public fireSam(site: SamSiteState, target: Fighter): boolean {
+    const origin = this.tmpA.copy(site.position).add(new THREE.Vector3(0, 26, 0));
+    const dir = this.tmpB.subVectors(target.position, origin).normalize();
+    const velocity = this.tmpC.copy(dir).multiplyScalar(300).add(target.velocity.clone().multiplyScalar(0.25));
+    const missile = this.pools.spawnSamMissile(origin, velocity, 'red', target);
+    if (!missile) return false;
+    this.pools.spawnParticle(origin, this.zeroVec, 0.8, 1.2, 4.5, 0xffb35c);
+    return true;
+  }
+
   public computeLeadPoint(shooter: Fighter, target: Fighter, out = new THREE.Vector3()): THREE.Vector3 {
     const dist = shooter.position.distanceTo(target.position);
     const tFlight = THREE.MathUtils.clamp(dist / this.tracerSpeed, 0.05, 1.35);
@@ -58,7 +80,20 @@ export class WeaponSystem {
     shooter.rig.cannonMuzzle.getWorldPosition(this.tmpA);
     shooter.getForward(this.tmpB);
 
-    const spread = shooter.isPlayer ? 0.011 : getDifficultyProfile(shooter.difficulty).aimJitter;
+    const target = shooter.lockedTarget;
+    if (this.arcadeAssist && shooter.isPlayer && target && target.alive) {
+      const lead = this.computeLeadPoint(shooter, target, this.tmpD);
+      this.tmpC.subVectors(lead, this.tmpA).normalize();
+      if (this.tmpB.dot(this.tmpC) > 0.15) {
+        this.tmpB.copy(this.tmpC);
+      }
+    }
+
+    const spread = shooter.isPlayer
+      ? this.arcadeAssist
+        ? 0.004
+        : 0.011
+      : getDifficultyProfile(shooter.difficulty).aimJitter;
     this.tmpB.x += (Math.random() - 0.5) * spread;
     this.tmpB.y += (Math.random() - 0.5) * spread;
     this.tmpB.z += (Math.random() - 0.5) * spread;
@@ -141,13 +176,20 @@ export class WeaponSystem {
 
     shooter.getForward(this.tmpA);
     this.tmpB.subVectors(target.position, shooter.position).normalize();
-    const inCone = this.tmpA.dot(this.tmpB) > 0.925;
+    const arcadePlayer = this.arcadeAssist && shooter.isPlayer;
+    const inCone = this.tmpA.dot(this.tmpB) > (arcadePlayer ? 0.72 : 0.925);
     const hasLoS = inCone && this.map.hasLineOfSight(shooter.position, target.position);
 
     if (hasLoS) {
-      // Stealth aircraft (X-47B, F-22A) resist lock-on longer!
+      // Stealth aircraft (X-47B, F-22A) resist lock-on longer, and weather/ECM
+      // degrade the seeker further. Arcade mode accelerates the seeker.
+      const ecmFactor = target.ecmActive ? 0.32 : 1;
       const effectiveLockTime = shooter.missileLockTime * target.spec.stealthLockResistance;
-      shooter.lockProgress = Math.min(1, shooter.lockProgress + dt / effectiveLockTime);
+      shooter.lockProgress = Math.min(
+        1,
+        shooter.lockProgress +
+          (dt / effectiveLockTime) * this.weatherLockMultiplier * ecmFactor * (arcadePlayer ? 1.9 : 1)
+      );
     } else {
       shooter.lockProgress = Math.max(0, shooter.lockProgress - dt * 2.6);
     }
@@ -205,6 +247,17 @@ export class WeaponSystem {
         continue;
       }
       t.position.addScaledVector(t.velocity, dt);
+
+      const samHit = this.groundDefense?.tryHit(t.position, 1.2, t.damage, t.owner?.team ?? null);
+      if (samHit?.hit) {
+        t.active = false;
+        this.pools.spawnParticle(t.position, this.zeroVec, 0.35, 1.2, 3.5, 0xffaa44);
+        if (samHit.destroyed) {
+          this.pools.spawnExplosion(samHit.position, 1.6);
+          this.callbacks.onExplosion(samHit.position, true);
+        }
+        continue;
+      }
 
       if (this.map.checkCollision(t.position, 0.6)) {
         t.active = false;
@@ -280,6 +333,15 @@ export class WeaponSystem {
         this.pools.spawnParticle(m.position, this.zeroVec, 0.85, 0.85, 3.8, 0xdde5ed);
       }
 
+      const samHit = this.groundDefense?.tryHit(m.position, 2.4, 64, m.owner?.team ?? m.team);
+      if (samHit?.hit) {
+        m.active = false;
+        m.mesh.visible = false;
+        this.pools.spawnExplosion(samHit.position, 1.25);
+        this.callbacks.onExplosion(samHit.position, true);
+        continue;
+      }
+
       if (this.map.checkCollision(m.position, 2.0)) {
         m.active = false;
         m.mesh.visible = false;
@@ -290,7 +352,8 @@ export class WeaponSystem {
 
       for (let j = 0; j < fighters.length; j++) {
         const f = fighters[j];
-        if (!f.alive || !m.owner || !m.owner.isHostileTo(f, this.ffaMode)) continue;
+        const hostile = m.owner ? m.owner.isHostileTo(f, this.ffaMode) : m.team !== f.team;
+        if (!f.alive || !hostile) continue;
         if (m.position.distanceToSquared(f.position) <= 15 * 15) {
           m.active = false;
           m.mesh.visible = false;

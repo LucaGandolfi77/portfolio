@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { MapId, MapLandmarkInfo, SphereCollider } from '../types/game';
+import { MapId, MapLandmarkInfo, MapSizeId, SphereCollider } from '../types/game';
+import { AFRICA_POLY, EUROPE_POLY, ITALY_POLY, WORLD_POLY } from './MapPolygons';
 
 export interface AirbaseSpec {
   name: string;
@@ -47,12 +48,31 @@ export interface MapMetadata {
   airbases: AirbaseSpec[];
 }
 
+export interface MapSizeOption {
+  id: MapSizeId;
+  name: string;
+  scale: number;
+  desc: string;
+}
+
+export const MAP_SIZE_OPTIONS: MapSizeOption[] = [
+  { id: 'standard', name: 'STANDARD', scale: 1, desc: 'Current theatre size' },
+  { id: 'large', name: 'LARGE', scale: 1.4, desc: '40% wider' },
+  { id: 'huge', name: 'HUGE', scale: 2, desc: 'Double size' },
+  { id: 'colossal', name: 'COLOSSAL', scale: 2.8, desc: 'Nearly triple size' },
+  { id: 'insane', name: 'INSANE', scale: 4, desc: 'Four times the original theatre' }
+];
+
+export function getMapSizeOption(id: MapSizeId): MapSizeOption {
+  return MAP_SIZE_OPTIONS.find((option) => option.id === id) ?? MAP_SIZE_OPTIONS[0];
+}
+
 export const MAP_CATALOG: Record<MapId, MapMetadata> = {
   italy: {
     id: 'italy',
-    name: 'ITALY (20×20 km)',
-    subtitle: 'Ultra-Massive Real Peninsula: Alps, Dolomites, Po Valley, Lakes, Apennines, Rome, Venice, Pisa, Milan, Vesuvius, Etna & Messina Bridge',
-    halfSize: 10000, // 20.0 km x 20.0 km!
+    name: 'ITALY (50×50 km)',
+    subtitle: 'Accurate Peninsula: Alps, Po Valley, Lakes, Apennines, Rome, Venice, Pisa, Milan, Vesuvius, Etna & Messina Bridge',
+    halfSize: 10000, // authored 20 km frame, scaled to 50 km by WORLD_SCALE
     maxCeiling: 2600,
     skyZenith: 0x083e7c,
     skyHorizon: 0x90d3f2,
@@ -122,9 +142,9 @@ export const MAP_CATALOG: Record<MapId, MapMetadata> = {
 
   europe: {
     id: 'europe',
-    name: 'EUROPE (28×28 km)',
-    subtitle: 'Colossal Continent: UK, France, Iberia, Alps, Germany, Italy, Greece, Nordics, Rivers & 7 Iconic Blender Monuments',
-    halfSize: 14000, // 28.0 km x 28.0 km!
+    name: 'EUROPE (70×70 km)',
+    subtitle: 'Accurate Continent: UK, France, Iberia, Alps, Germany, Italy, Greece, Nordics, Rivers & 7 Iconic Blender Monuments',
+    halfSize: 14000, // authored 28 km frame, scaled to 70 km by WORLD_SCALE
     maxCeiling: 3200,
     skyZenith: 0x0c3462,
     skyHorizon: 0x89bfd9,
@@ -199,9 +219,9 @@ export const MAP_CATALOG: Record<MapId, MapMetadata> = {
 
   africa: {
     id: 'africa',
-    name: 'AFRICA (28×28 km)',
-    subtitle: 'Sahara Desert, Nile Delta, Giza Pyramids, Atlas Mountains, Congo Basin, Kilimanjaro, Lake Victoria, Madagascar & Cape Town',
-    halfSize: 14000, // 28.0 km x 28.0 km!
+    name: 'AFRICA (70×70 km)',
+    subtitle: 'Accurate Continent: Sahara, Nile Delta, Giza Pyramids, Atlas, Congo Basin, Kilimanjaro, Lake Victoria, Madagascar & Cape Town',
+    halfSize: 14000, // authored 28 km frame, scaled to 70 km by WORLD_SCALE
     maxCeiling: 3200,
     skyZenith: 0x0b4b8a,
     skyHorizon: 0xead09e,
@@ -262,9 +282,9 @@ export const MAP_CATALOG: Record<MapId, MapMetadata> = {
 
   world: {
     id: 'world',
-    name: 'WORLD MAP (36×36 km)',
-    subtitle: 'Global Earth Theater: Americas, Europe, Africa, Himalayas/Everest, Japan, Australia & 7 World Wonders!',
-    halfSize: 18000, // 36.0 km x 36.0 km epic global theater!
+    name: 'WORLD MAP (90×90 km)',
+    subtitle: 'Accurate Global Theater: Americas, Europe, Africa, Himalayas/Everest, Japan, Australia & 7 World Wonders!',
+    halfSize: 18000, // authored 36 km frame, scaled to 90 km by WORLD_SCALE
     maxCeiling: 3800,
     skyZenith: 0x062958,
     skyHorizon: 0x7bc2e8,
@@ -472,6 +492,45 @@ export const MAP_CATALOG: Record<MapId, MapMetadata> = {
   }
 };
 
+/**
+ * The four real-world theatres are deliberately much larger than the fantasy
+ * maps. All absolute positions below are authored for the compact frame and
+ * scaled once here, so the geographic layout and the terrain masks stay in
+ * sync while the playable area grows.
+ */
+const WORLD_SCALE: Partial<Record<MapId, number>> = {
+  italy: 2.5,
+  europe: 2.5,
+  africa: 2.5,
+  world: 2.5
+};
+
+function scalePoint(point: { x: number; z: number }, scale: number): void {
+  point.x = Math.round(point.x * scale);
+  point.z = Math.round(point.z * scale);
+}
+
+function scaleMapMetadata(meta: MapMetadata, scale: number): void {
+  if (scale === 1) return;
+  meta.halfSize = Math.round(meta.halfSize * scale);
+  meta.fogDensity /= scale;
+  meta.maxCeiling = Math.round(meta.maxCeiling * 0.9);
+  for (const spec of meta.repairRingSpecs) scalePoint(spec, scale);
+  for (const spec of meta.captureZoneSpecs) scalePoint(spec, scale);
+  for (const spec of meta.soloWaypoints) scalePoint(spec, scale);
+  for (const spec of meta.landmarks) scalePoint(spec, scale);
+  for (const city of meta.cities) {
+    scalePoint(city, scale);
+    city.spread = Math.round(city.spread * scale);
+  }
+  for (const spec of meta.airbases) scalePoint(spec, scale);
+  scalePoint(meta.blueSpawn, scale);
+  scalePoint(meta.redSpawn, scale);
+  for (const city of meta.cities) snapToLand(meta, city);
+  for (const landmark of meta.landmarks) snapToLand(meta, landmark);
+  for (const airbase of meta.airbases) snapToLand(meta, airbase);
+}
+
 export const MAP_LIST: MapMetadata[] = [
   MAP_CATALOG.italy,
   MAP_CATALOG.europe,
@@ -508,83 +567,65 @@ function makeBoundedPolys(polys: Poly2D[]): BoundedPoly[] {
 // REAL GEOGRAPHIC COASTLINE POLYGONS (Normalized [-1, 1] x [-1, 1], -Z=North)
 // ---------------------------------------------------------------------------
 
-const ITALY_BOUNDED = makeBoundedPolys([
-  [
-    [-0.56, -0.76], [-0.46, -0.84], [-0.30, -0.89], [-0.10, -0.92], [0.12, -0.90],
-    [0.32,  -0.84], [0.45,  -0.72], [0.46,  -0.58], [0.34,  -0.54], [0.22, -0.52],
-    [0.14,  -0.48], [0.12,  -0.40], [0.06,  -0.32], [0.12,  -0.20], [0.22, -0.06],
-    [0.32,   0.08], [0.42,   0.18], [0.51,   0.22], [0.45,   0.28], [0.54,  0.34],
-    [0.68,   0.44], [0.76,   0.52], [0.72,   0.59], [0.62,   0.54], [0.52,  0.46],
-    [0.44,   0.45], [0.42,   0.54], [0.47,   0.62], [0.41,   0.74], [0.32,  0.80],
-    [0.25,   0.73], [0.29,   0.62], [0.26,   0.48], [0.19,   0.36], [0.12,  0.26],
-    [0.02,   0.18], [-0.08,  0.10], [-0.16, -0.02], [-0.24, -0.16], [-0.27,-0.32],
-    [-0.34, -0.45], [-0.46, -0.46], [-0.56, -0.56], [-0.60, -0.66]
-  ],
-  [[0.24, 0.77], [0.24, 0.86], [0.21, 0.94], [0.10, 0.92], [0.00, 0.88], [-0.12, 0.82], [-0.11, 0.76], [0.02, 0.75], [0.14, 0.74]],
-  [[-0.56, 0.08], [-0.44, 0.05], [-0.39, 0.14], [-0.38, 0.28], [-0.42, 0.42], [-0.50, 0.45], [-0.58, 0.41], [-0.61, 0.28], [-0.59, 0.16]],
-  [[-0.52, -0.25], [-0.46, -0.24], [-0.43, -0.10], [-0.45, -0.02], [-0.54, -0.02], [-0.55, -0.14]],
-  [[-0.31, -0.16], [-0.27, -0.16], [-0.27, -0.12], [-0.31, -0.12]],
-  [[0.14, 0.64], [0.17, 0.64], [0.17, 0.67], [0.14, 0.67]]
-]);
+const ITALY_BOUNDED = makeBoundedPolys(ITALY_POLY);
+const EUROPE_BOUNDED = makeBoundedPolys(EUROPE_POLY);
+const AFRICA_BOUNDED = makeBoundedPolys(AFRICA_POLY);
+const WORLD_BOUNDED = makeBoundedPolys(WORLD_POLY);
 
-const EUROPE_BOUNDED = makeBoundedPolys([
-  [
-    [-0.86,  0.34], [-0.88,  0.54], [-0.82,  0.74], [-0.62,  0.80], [-0.44,  0.66],
-    [-0.34,  0.46], [-0.28,  0.38], [-0.14,  0.37], [-0.04,  0.33], [ 0.06,  0.34],
-    [ 0.14,  0.42], [ 0.22,  0.58], [ 0.29,  0.72], [ 0.36,  0.72], [ 0.36,  0.62],
-    [ 0.30,  0.52], [ 0.22,  0.40], [ 0.18,  0.30], [ 0.24,  0.24], [ 0.34,  0.34],
-    [ 0.44,  0.48], [ 0.52,  0.62], [ 0.56,  0.76], [ 0.65,  0.78], [ 0.71,  0.68],
-    [ 0.68,  0.58], [ 0.76,  0.54], [ 0.86,  0.44], [ 0.90,  0.14], [ 0.88, -0.22],
-    [ 0.78, -0.52], [ 0.52, -0.54], [ 0.28, -0.46], [ 0.12, -0.46], [ 0.00, -0.50],
-    [-0.06, -0.64], [-0.13, -0.62], [-0.14, -0.45], [-0.26, -0.34], [-0.42, -0.24],
-    [-0.58, -0.18], [-0.67, -0.11], [-0.56, -0.02], [-0.54,  0.12], [-0.57,  0.26],
-    [-0.74,  0.28]
-  ],
-  [[-0.52, -0.68], [-0.42, -0.64], [-0.36, -0.48], [-0.33, -0.34], [-0.38, -0.24], [-0.56, -0.22], [-0.60, -0.28], [-0.54, -0.36], [-0.58, -0.46], [-0.59, -0.58]],
-  [[-0.74, -0.50], [-0.64, -0.48], [-0.63, -0.30], [-0.75, -0.29], [-0.77, -0.40]],
-  [[0.24, 0.75], [0.34, 0.76], [0.31, 0.85], [0.20, 0.81]],
-  [[0.02, 0.45], [0.09, 0.45], [0.09, 0.68], [0.01, 0.67]],
-  [[-0.36, 0.54], [-0.30, 0.53], [-0.31, 0.58], [-0.36, 0.58]],
-  [[0.58, 0.86], [0.74, 0.87], [0.73, 0.91], [0.58, 0.90]],
-  [[-0.18, -0.95], [0.24, -0.95], [0.32, -0.74], [0.26, -0.60], [0.08, -0.57], [-0.02, -0.66], [-0.14, -0.66], [-0.24, -0.80]]
-]);
+const MAP_POLYS: Partial<Record<MapId, BoundedPoly[]>> = {
+  italy: ITALY_BOUNDED,
+  europe: EUROPE_BOUNDED,
+  africa: AFRICA_BOUNDED,
+  world: WORLD_BOUNDED
+};
 
-/** Real African Continent + Madagascar + Sinai */
-const AFRICA_BOUNDED = makeBoundedPolys([
-  [
-    [-0.48, -0.78], [-0.24, -0.82], [-0.02, -0.76], [ 0.14, -0.68], [ 0.34, -0.70],
-    [ 0.44, -0.62], [ 0.50, -0.42], [ 0.62, -0.24], [ 0.76, -0.20], [ 0.72, -0.02],
-    [ 0.56,  0.14], [ 0.48,  0.34], [ 0.42,  0.54], [ 0.28,  0.76], [ 0.08,  0.86],
-    [-0.04,  0.82], [-0.08,  0.62], [-0.16,  0.38], [-0.18,  0.14], [-0.26, -0.06],
-    [-0.44, -0.10], [-0.66, -0.12], [-0.78, -0.28], [-0.76, -0.48], [-0.62, -0.66]
-  ],
-  // Madagascar
-  [[0.62, 0.34], [0.72, 0.32], [0.70, 0.64], [0.59, 0.66], [0.56, 0.48]]
-]);
+/** Nudge coastal cities, airbases and landmarks a little inland when the
+ *  simplified coastline cuts through their exact coordinates. */
+function snapToLand(meta: MapMetadata, point: { x: number; z: number }): void {
+  const polys = MAP_POLYS[meta.id];
+  if (!polys) return;
+  const nx = point.x / meta.halfSize;
+  const nz = point.z / meta.halfSize;
+  if (signedDistanceToPolys(nx, nz, polys) > 0.004) return;
+  for (let radius = 0.006; radius <= 0.12; radius += 0.006) {
+    for (let step = 0; step < 24; step++) {
+      const angle = (step / 24) * Math.PI * 2;
+      const tx = nx + Math.cos(angle) * radius;
+      const tz = nz + Math.sin(angle) * radius;
+      if (signedDistanceToPolys(tx, tz, polys) > 0.008) {
+        point.x = Math.round(tx * meta.halfSize);
+        point.z = Math.round(tz * meta.halfSize);
+        return;
+      }
+    }
+  }
+}
 
-/** Global World Map: All Major Continents in Classic Mercator Projection! */
-const WORLD_BOUNDED = makeBoundedPolys([
-  // North America
-  [[-0.92, -0.72], [-0.62, -0.74], [-0.40, -0.52], [-0.42, -0.26], [-0.52, -0.10], [-0.62, -0.14], [-0.64, -0.02], [-0.56, 0.08], [-0.64, 0.10], [-0.74, -0.08], [-0.84, -0.32], [-0.90, -0.52]],
-  // Greenland
-  [[-0.36, -0.86], [-0.16, -0.86], [-0.20, -0.62], [-0.34, -0.64]],
-  // South America
-  [[-0.56, 0.10], [-0.36, 0.16], [-0.24, 0.34], [-0.34, 0.58], [-0.44, 0.76], [-0.50, 0.72], [-0.54, 0.46], [-0.60, 0.24]],
-  // Europe
-  [[-0.12, -0.26], [-0.10, -0.44], [-0.02, -0.66], [0.16, -0.68], [0.22, -0.44], [0.16, -0.24], [0.06, -0.20], [0.02, -0.24], [-0.04, -0.22]],
-  // Africa
-  [[-0.10, -0.16], [0.06, -0.16], [0.16, -0.12], [0.24, 0.06], [0.20, 0.32], [0.10, 0.54], [0.02, 0.50], [-0.02, 0.22], [-0.14, 0.06], [-0.14, -0.06]],
-  // Madagascar
-  [[0.23, 0.32], [0.27, 0.32], [0.26, 0.44], [0.22, 0.44]],
-  // Asia + Middle East + India + SE Asia
-  [[0.18, -0.66], [0.54, -0.68], [0.84, -0.62], [0.86, -0.38], [0.72, -0.22], [0.64, -0.04], [0.54, 0.06], [0.46, -0.06], [0.40, 0.04], [0.34, -0.10], [0.24, -0.08], [0.18, -0.18], [0.20, -0.42]],
-  // Japan Archipelago
-  [[0.73, -0.28], [0.80, -0.28], [0.78, -0.14], [0.71, -0.16]],
-  // Australia
-  [[0.58, 0.30], [0.78, 0.30], [0.82, 0.48], [0.72, 0.58], [0.56, 0.50]],
-  // Antarctica Ice Shelf (South Border)
-  [[-0.92, 0.80], [0.92, 0.80], [0.92, 0.96], [-0.92, 0.96]]
-]);
+for (const map of MAP_LIST) scaleMapMetadata(map, WORLD_SCALE[map.id] ?? 1);
+
+export function getMapSizeKm(mapId: MapId, sizeId: MapSizeId): number {
+  const option = getMapSizeOption(sizeId);
+  return Math.round((MAP_CATALOG[mapId].halfSize * 2 * option.scale) / 100) / 10;
+}
+
+/**
+ * Build a per-sortie copy of a theatre. The catalog itself stays untouched so
+ * the menu can switch between sizes without accumulating scale operations.
+ */
+export function createSizedMapMetadata(mapId: MapId, sizeId: MapSizeId = 'standard'): MapMetadata {
+  const base = MAP_CATALOG[mapId];
+  const option = getMapSizeOption(sizeId);
+  const meta = structuredClone(base);
+  if (option.scale !== 1) {
+    const maxCeiling = meta.maxCeiling;
+    scaleMapMetadata(meta, option.scale);
+    // The ceiling is a gameplay limit, not part of the geography.
+    meta.maxCeiling = maxCeiling;
+  }
+  const km = Math.round((meta.halfSize * 2) / 100) / 10;
+  meta.name = meta.name.replace(/\([^)]*\)/, `(${km}×${km} km)`);
+  return meta;
+}
 
 /** Japan Archipelago (Honshu, Hokkaido, Kyushu, Shikoku) */
 const JAPAN_BOUNDED = makeBoundedPolys([
@@ -693,22 +734,33 @@ export class WorldMap {
   private readonly heightField: Float32Array;
   private readonly cellSize: number;
   private readonly tmpSample = new THREE.Vector3();
+  private skyMaterial: THREE.ShaderMaterial | null = null;
 
-  constructor(mapId: MapId) {
-    this.meta = MAP_CATALOG[mapId];
+  constructor(mapId: MapId, sizeId: MapSizeId = 'standard') {
+    this.meta = createSizedMapMetadata(mapId, sizeId);
     this.mapHalfSize = this.meta.halfSize;
     this.maxCeiling = this.meta.maxCeiling;
 
-    // Cap grid resolution gracefully on iOS Safari for rock-solid memory & 60 FPS
+    // Cap grid resolution gracefully on iOS Safari for rock-solid memory & 60 FPS.
+    // Larger map sizes get more segments, with a hard cap to protect mobile GPUs.
     const ios = isIOSDevice();
-    this.gridSegments =
+    const baseSegments =
       mapId === 'canyon'
         ? 84
         : ios
-          ? 168
-          : mapId === 'world' || mapId === 'europe' || mapId === 'africa'
-            ? 232
-            : 216;
+          ? 224
+          : mapId === 'world'
+            ? 384
+            : mapId === 'europe' || mapId === 'africa'
+              ? 352
+              : mapId === 'italy'
+                ? 320
+                : 216;
+    const sizeFactor = Math.max(1, this.meta.halfSize / MAP_CATALOG[mapId].halfSize);
+    this.gridSegments = Math.min(
+      ios ? 288 : 512,
+      Math.round(baseSegments * Math.min(1.5, sizeFactor))
+    );
     this.gridStride = this.gridSegments + 1;
     this.heightField = new Float32Array(this.gridStride * this.gridStride);
     this.cellSize = (this.mapHalfSize * 2) / this.gridSegments;
@@ -752,27 +804,27 @@ export class WorldMap {
       if (sd < -0.02) return { h: -32, biome: 'sea' };
 
       const coastFade = THREE.MathUtils.smoothstep(sd, -0.02, 0.036);
-      let h = (16 + (n1 * 0.5 + 0.5) * 44 + n2 * 18 + n3 * 9) * coastFade - (1 - coastFade) * 24;
+      let h = (12 + (n1 * 0.5 + 0.5) * 28 + n2 * 10 + n3 * 5) * coastFade - (1 - coastFade) * 20;
       let biome: 'sea' | 'river' | 'coast' | 'plain' | 'hill' | 'mountain' | 'dolomite' | 'snow' | 'volcano' =
         coastFade < 0.52 ? 'coast' : 'plain';
 
       if (sd > 0) {
         const poMask = Math.exp(-Math.pow((nz + 0.56) / 0.11, 2)) * Math.exp(-Math.pow((nx + 0.14) / 0.30, 2));
         const alpsDist = Math.max(0, (-0.61 - nz) / 0.29);
-        let alpsPeak = Math.pow(alpsDist, 1.25) * (540 + sharpRidge * 310 + n2 * 70) * (1 - poMask * 0.7);
-        alpsPeak += Math.exp(-Math.pow((nx + 0.48) / 0.085, 2) - Math.pow((nz + 0.78) / 0.075, 2)) * 390;
+        let alpsPeak = Math.pow(alpsDist, 1.25) * (135 + sharpRidge * 55 + n2 * 20) * (1 - poMask * 0.7);
+        alpsPeak += Math.exp(-Math.pow((nx + 0.48) / 0.085, 2) - Math.pow((nz + 0.78) / 0.075, 2)) * 75;
         const doloFactor = Math.exp(-Math.pow((nx - 0.14) / 0.13, 2) - Math.pow((nz + 0.78) / 0.085, 2));
-        alpsPeak += doloFactor * (310 + sharpRidge * 190);
+        alpsPeak += doloFactor * (55 + sharpRidge * 30);
 
         const apennineCurveX =
           nz < -0.35 ? -0.26 + (nz + 0.46) * 0.92 : nz < 0.25 ? -0.06 + (nz + 0.35) * 0.45 : 0.22 + (nz - 0.25) * 0.34;
         const apennineMask = nz > -0.46 && nz < 0.75 ? Math.exp(-Math.pow((nx - apennineCurveX) / 0.095, 2)) : 0;
-        let apennineH = apennineMask * (310 + sharpRidge * 210 + n1 * 60);
-        apennineH += Math.exp(-Math.pow((nx - 0.14) / 0.065, 2) - Math.pow((nz - 0.06) / 0.065, 2)) * 240;
+        let apennineH = apennineMask * (85 + sharpRidge * 45 + n1 * 20);
+        apennineH += Math.exp(-Math.pow((nx - 0.14) / 0.065, 2) - Math.pow((nz - 0.06) / 0.065, 2)) * 65;
 
         const islandPeaks =
-          Math.exp(-Math.pow((nx + 0.47) / 0.10, 2) - Math.pow((nz - 0.23) / 0.15, 2)) * (290 + sharpRidge * 130) +
-          Math.exp(-Math.pow((nx + 0.48) / 0.075, 2) - Math.pow((nz + 0.12) / 0.095, 2)) * (320 + sharpRidge * 120);
+          Math.exp(-Math.pow((nx + 0.47) / 0.10, 2) - Math.pow((nz - 0.23) / 0.15, 2)) * (80 + sharpRidge * 35) +
+          Math.exp(-Math.pow((nx + 0.48) / 0.075, 2) - Math.pow((nz + 0.12) / 0.095, 2)) * (90 + sharpRidge * 35);
 
         const etnaD = Math.hypot(nx - 0.17, nz - 0.82);
         const vesuvD = Math.hypot(nx - 0.13, nz - 0.25);
@@ -780,32 +832,32 @@ export class WorldMap {
         let volcanoH = 0;
         if (etnaD < 0.095) {
           const t = 1 - etnaD / 0.095;
-          volcanoH = Math.max(volcanoH, t * t * 760 - (etnaD < 0.015 ? 105 : 0));
+          volcanoH = Math.max(volcanoH, t * t * 240 - (etnaD < 0.015 ? 35 : 0));
         }
         if (vesuvD < 0.058) {
           const t = 1 - vesuvD / 0.058;
-          volcanoH = Math.max(volcanoH, t * t * 470 - (vesuvD < 0.011 ? 65 : 0));
+          volcanoH = Math.max(volcanoH, t * t * 150 - (vesuvD < 0.011 ? 22 : 0));
         }
         if (stromD < 0.025) {
           const t = 1 - stromD / 0.025;
-          volcanoH = Math.max(volcanoH, t * t * 260);
+          volcanoH = Math.max(volcanoH, t * t * 80);
         }
 
         h += (alpsPeak + apennineH + islandPeaks + volcanoH) * coastFade;
-        h = THREE.MathUtils.lerp(h, 20 + n3 * 6, poMask * 0.78);
+        h = THREE.MathUtils.lerp(h, 12 + n3 * 4, poMask * 0.78);
 
         const lakeGarda = Math.hypot((nx + 0.06) * 2.2, nz + 0.66) < 0.042;
         const lakeComo = Math.hypot((nx + 0.20) * 2.4, nz + 0.70) < 0.032;
         const lakeMaggiore = Math.hypot((nx + 0.29) * 2.3, nz + 0.69) < 0.030;
         const rDist = distToRivers(nx, nz, ITALY_RIVERS);
-        if (lakeGarda || lakeComo || lakeMaggiore || (rDist < 0.011 && h < 155)) {
+        if (lakeGarda || lakeComo || lakeMaggiore || (rDist < 0.011 && h < 120)) {
           h = Math.min(h, 4.0);
           biome = 'river';
-        } else if (volcanoH > 165) biome = 'volcano';
-        else if (h > 500) biome = 'snow';
-        else if (doloFactor > 0.35 && h > 260) biome = 'dolomite';
-        else if (h > 240) biome = 'mountain';
-        else if (h > 82) biome = 'hill';
+        } else if (volcanoH > 60) biome = 'volcano';
+        else if (h > 250) biome = 'snow';
+        else if (doloFactor > 0.35 && h > 170) biome = 'dolomite';
+        else if (h > 130) biome = 'mountain';
+        else if (h > 50) biome = 'hill';
         else if (sd < 0.022) biome = 'coast';
         else biome = 'plain';
       }
@@ -817,32 +869,28 @@ export class WorldMap {
       if (sd < -0.018) return { h: -32, biome: 'sea' };
 
       const coastFade = THREE.MathUtils.smoothstep(sd, -0.018, 0.034);
-      let h = (18 + (n1 * 0.5 + 0.5) * 40 + n2 * 18 + n3 * 9) * coastFade - (1 - coastFade) * 24;
+      let h = (14 + (n1 * 0.5 + 0.5) * 24 + n2 * 10 + n3 * 5) * coastFade - (1 - coastFade) * 20;
       let biome: 'sea' | 'river' | 'coast' | 'plain' | 'hill' | 'mountain' | 'snow' =
         coastFade < 0.52 ? 'coast' : 'plain';
 
       if (sd > 0) {
-        const alps = Math.exp(-Math.pow((nx - 0.09) / 0.19, 2) - Math.pow((nz - 0.16) / 0.085, 2)) * (660 + sharpRidge * 340);
-        const pyrenees = Math.exp(-Math.pow((nx + 0.49) / 0.14, 2) - Math.pow((nz - 0.34) / 0.048, 2)) * (450 + sharpRidge * 195);
-        const carpathians = Math.exp(-Math.pow((nx - 0.55) / 0.15, 2) - Math.pow((nz - 0.16) / 0.13, 2)) * (410 + sharpRidge * 170);
-        const nordic = Math.exp(-Math.pow((nx - 0.00) / 0.22, 2) - Math.pow((nz + 0.80) / 0.12, 2)) * (460 + sharpRidge * 190);
-        const balkans = Math.exp(-Math.pow((nx - 0.48) / 0.12, 2) - Math.pow((nz - 0.46) / 0.16, 2)) * (360 + sharpRidge * 150);
-        const olympus = Math.exp(-Math.pow((nx - 0.62) / 0.06, 2) - Math.pow((nz - 0.62) / 0.06, 2)) * 390;
-        const apennines = Math.exp(-Math.pow((nx - 0.23) / 0.055, 2) - Math.pow((nz - 0.52) / 0.17, 2)) * (310 + sharpRidge * 125);
-        const highlands = Math.exp(-Math.pow((nx + 0.50) / 0.085, 2) - Math.pow((nz + 0.56) / 0.085, 2)) * (290 + sharpRidge * 115);
-        const massif = Math.exp(-Math.pow((nx + 0.22) / 0.085, 2) - Math.pow((nz - 0.19) / 0.075, 2)) * (230 + sharpRidge * 75);
-        const iberia = Math.exp(-Math.pow((nx + 0.65) / 0.18, 2) - Math.pow((nz - 0.55) / 0.16, 2)) * (145 + n1 * 45);
-        const sierraNevada = Math.exp(-Math.pow((nx + 0.62) / 0.07, 2) - Math.pow((nz - 0.72) / 0.05, 2)) * 310;
+        const alps = Math.exp(-Math.pow((nx - 0.09) / 0.19, 2) - Math.pow((nz - 0.16) / 0.085, 2)) * (180 + sharpRidge * 75);
+        const pyrenees = Math.exp(-Math.pow((nx + 0.49) / 0.14, 2) - Math.pow((nz - 0.34) / 0.048, 2)) * (115 + sharpRidge * 45);
+        const carpathians = Math.exp(-Math.pow((nx - 0.55) / 0.15, 2) - Math.pow((nz - 0.16) / 0.13, 2)) * (105 + sharpRidge * 40);
+        const nordic = Math.exp(-Math.pow((nx - 0.00) / 0.22, 2) - Math.pow((nz + 0.80) / 0.12, 2)) * (120 + sharpRidge * 45);
+        const balkans = Math.exp(-Math.pow((nx - 0.48) / 0.12, 2) - Math.pow((nz - 0.46) / 0.16, 2)) * (85 + sharpRidge * 35);
+        const highlands = Math.exp(-Math.pow((nx + 0.50) / 0.085, 2) - Math.pow((nz + 0.56) / 0.085, 2)) * (55 + sharpRidge * 20);
+        const iberia = Math.exp(-Math.pow((nx + 0.65) / 0.18, 2) - Math.pow((nz - 0.55) / 0.16, 2)) * (45 + n1 * 15);
 
-        h += (alps + pyrenees + carpathians + nordic + balkans + olympus + apennines + highlands + massif + iberia + sierraNevada) * coastFade;
+        h += (alps + pyrenees + carpathians + nordic + balkans + highlands + iberia) * coastFade;
 
         const rDist = distToRivers(nx, nz, EUROPE_RIVERS);
-        if (rDist < 0.010 && h < 175) {
+        if (rDist < 0.010 && h < 100) {
           h = Math.min(h, 4.5);
           biome = 'river';
-        } else if (h > 510) biome = 'snow';
-        else if (h > 250) biome = 'mountain';
-        else if (h > 90 || iberia > 62) biome = 'hill';
+        } else if (h > 260) biome = 'snow';
+        else if (h > 145) biome = 'mountain';
+        else if (h > 55 || iberia > 22) biome = 'hill';
         else if (sd < 0.020) biome = 'coast';
         else biome = 'plain';
       }
@@ -854,30 +902,29 @@ export class WorldMap {
       if (sd < -0.018) return { h: -32, biome: 'sea' };
 
       const coastFade = THREE.MathUtils.smoothstep(sd, -0.018, 0.036);
-      let h = (24 + (n1 * 0.5 + 0.5) * 46 + n2 * 22 + n3 * 10) * coastFade - (1 - coastFade) * 24;
+      let h = (16 + (n1 * 0.5 + 0.5) * 26 + n2 * 12 + n3 * 6) * coastFade - (1 - coastFade) * 20;
       let biome: 'sea' | 'river' | 'coast' | 'plain' | 'hill' | 'mountain' | 'snow' | 'desert' | 'savannah' | 'jungle' = 'desert';
 
       if (sd > 0) {
-        // Atlas Mountains (NW), Ethiopian Highlands (E), Mt. Kilimanjaro (E Rift), Drakensberg & Table Mt (S)
-        const atlas = Math.exp(-Math.pow((nx + 0.44) / 0.18, 2) - Math.pow((nz + 0.66) / 0.08, 2)) * (440 + sharpRidge * 210);
-        const ethiopia = Math.exp(-Math.pow((nx - 0.48) / 0.14, 2) - Math.pow((nz + 0.18) / 0.14, 2)) * (520 + sharpRidge * 220);
+        // A handful of low ranges: Atlas, Ethiopian Highlands, Kilimanjaro, Drakensberg.
+        const atlas = Math.exp(-Math.pow((nx + 0.44) / 0.18, 2) - Math.pow((nz + 0.66) / 0.08, 2)) * (125 + sharpRidge * 55);
+        const ethiopia = Math.exp(-Math.pow((nx - 0.48) / 0.14, 2) - Math.pow((nz + 0.18) / 0.14, 2)) * (140 + sharpRidge * 55);
         const kiliD = Math.hypot(nx - 0.41, nz - 0.125);
-        const kili = kiliD < 0.10 ? Math.pow(1 - kiliD / 0.10, 1.8) * 1020 : 0;
-        const draken = Math.exp(-Math.pow((nx - 0.20) / 0.12, 2) - Math.pow((nz - 0.66) / 0.14, 2)) * (380 + sharpRidge * 160);
-        const madag = Math.exp(-Math.pow((nx - 0.64) / 0.08, 2) - Math.pow((nz - 0.48) / 0.15, 2)) * (320 + sharpRidge * 120);
+        const kili = kiliD < 0.10 ? Math.pow(1 - kiliD / 0.10, 1.8) * 260 : 0;
+        const draken = Math.exp(-Math.pow((nx - 0.20) / 0.12, 2) - Math.pow((nz - 0.66) / 0.14, 2)) * (90 + sharpRidge * 35);
 
-        h += (atlas + ethiopia + kili + draken + madag) * coastFade;
+        h += (atlas + ethiopia + kili + draken) * coastFade;
 
         const lakeVic = Math.hypot(nx - 0.31, nz - 0.05) < 0.052;
         const rDist = distToRivers(nx, nz, AFRICA_RIVERS);
-        if (lakeVic || (rDist < 0.012 && h < 190)) {
+        if (lakeVic || (rDist < 0.012 && h < 120)) {
           h = Math.min(h, 5.0);
           biome = 'river';
         } else if (rDist < 0.042 && nz < -0.15) {
           biome = 'plain'; // Fertile lush green Nile River Valley cutting through the Sahara!
-        } else if (h > 700) {
+        } else if (h > 240) {
           biome = 'snow'; // Snow-capped Mount Kilimanjaro crown!
-        } else if (h > 310) {
+        } else if (h > 130) {
           biome = 'mountain';
         } else if (nz < -0.22) {
           biome = 'desert'; // Golden Sahara dunes
@@ -897,21 +944,20 @@ export class WorldMap {
       if (sd < -0.015) return { h: -36, biome: 'sea' };
 
       const coastFade = THREE.MathUtils.smoothstep(sd, -0.015, 0.028);
-      let h = (20 + (n1 * 0.5 + 0.5) * 44 + n2 * 18 + n3 * 9) * coastFade - (1 - coastFade) * 26;
+      let h = (14 + (n1 * 0.5 + 0.5) * 26 + n2 * 10 + n3 * 5) * coastFade - (1 - coastFade) * 22;
       let biome: 'sea' | 'coast' | 'plain' | 'hill' | 'mountain' | 'snow' | 'desert' | 'savannah' | 'jungle' = 'plain';
 
       if (sd > 0) {
-        // Global Mountain Chains: Himalayas/Everest, Rockies, Andes, Alps, Kilimanjaro!
-        const everest = Math.exp(-Math.pow((nx - 0.45) / 0.12, 2) - Math.pow((nz + 0.15) / 0.075, 2)) * (850 + sharpRidge * 480);
-        const rockies = Math.exp(-Math.pow((nx + 0.72) / 0.08, 2) - Math.pow((nz + 0.34) / 0.24, 2)) * (540 + sharpRidge * 240);
-        const andes = Math.exp(-Math.pow((nx + 0.54) / 0.045, 2) - Math.pow((nz - 0.42) / 0.28, 2)) * (620 + sharpRidge * 260);
-        const alps = Math.exp(-Math.pow((nx - 0.04) / 0.07, 2) - Math.pow((nz + 0.32) / 0.045, 2)) * (520 + sharpRidge * 220);
-        const kili = Math.exp(-Math.pow((nx - 0.14) / 0.045, 2) - Math.pow((nz - 0.14) / 0.045, 2)) * 560;
+        // Only the three great chains survive at a much lower scale.
+        const everest = Math.exp(-Math.pow((nx - 0.45) / 0.12, 2) - Math.pow((nz + 0.15) / 0.075, 2)) * (240 + sharpRidge * 90);
+        const rockies = Math.exp(-Math.pow((nx + 0.72) / 0.08, 2) - Math.pow((nz + 0.34) / 0.24, 2)) * (140 + sharpRidge * 55);
+        const andes = Math.exp(-Math.pow((nx + 0.54) / 0.045, 2) - Math.pow((nz - 0.42) / 0.28, 2)) * (160 + sharpRidge * 60);
 
-        h += (everest + rockies + andes + alps + kili) * coastFade;
+        h += (everest + rockies + andes) * coastFade;
 
-        if (nz > 0.78 || nz < -0.62 || h > 540) biome = 'snow'; // Antarctica, Greenland, Arctic & Everest/Alps snow!
-        else if (h > 250) biome = 'mountain';
+        if (nz > 0.78 || nz < -0.62 || h > 270) biome = 'snow'; // Antarctica, Greenland, Arctic & Everest snow!
+        else if (h > 150) biome = 'mountain';
+        else if (h > 70) biome = 'hill';
         else if ((nx > -0.14 && nx < 0.34 && nz > -0.18 && nz < 0.02) || (nx > 0.56 && nx < 0.76 && nz > 0.32 && nz < 0.52)) biome = 'desert'; // Sahara, Arabia & Australian Outback
         else if ((nx > -0.52 && nx < -0.28 && nz > 0.12 && nz < 0.38) || (nx > -0.02 && nx < 0.16 && nz > 0.02 && nz < 0.18)) biome = 'jungle'; // Amazon & Congo
         else if (nx > -0.02 && nx < 0.24 && nz > 0.14 && nz < 0.52) biome = 'savannah';
@@ -1243,12 +1289,13 @@ export class WorldMap {
   }
 
   private buildVolcanoDetails(): void {
+    const ventScale = this.mapHalfSize / 10000;
     const vents =
       this.meta.id === 'italy'
         ? [
-            { x: 0.17 * this.mapHalfSize,  z: 0.82 * this.mapHalfSize,  r: 85 },
-            { x: 0.13 * this.mapHalfSize,  z: 0.25 * this.mapHalfSize,  r: 55 },
-            { x: 0.155 * this.mapHalfSize, z: 0.655 * this.mapHalfSize, r: 28 }
+            { x: 0.17 * this.mapHalfSize,  z: 0.82 * this.mapHalfSize,  r: 85 * ventScale },
+            { x: 0.13 * this.mapHalfSize,  z: 0.25 * this.mapHalfSize,  r: 55 * ventScale },
+            { x: 0.155 * this.mapHalfSize, z: 0.655 * this.mapHalfSize, r: 28 * ventScale }
           ]
         : this.meta.id === 'japan_pacific'
           ? [{ x: 0.044 * this.mapHalfSize, z: 0.118 * this.mapHalfSize, r: 65 }]
@@ -1341,7 +1388,7 @@ export class WorldMap {
   }
 
   private buildSkyDome(): void {
-    const skyGeom = new THREE.SphereGeometry(38000, 24, 16);
+    const skyGeom = new THREE.SphereGeometry(Math.max(38000, this.mapHalfSize * 4), 24, 16);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -1380,9 +1427,16 @@ export class WorldMap {
         }
       `
     });
+    this.skyMaterial = skyMat;
     const sky = new THREE.Mesh(skyGeom, skyMat);
     sky.frustumCulled = false;
     this.group.add(sky);
+  }
+
+  public setSkyColors(zenith: number, horizon: number): void {
+    if (!this.skyMaterial) return;
+    (this.skyMaterial.uniforms.uZenithColor.value as THREE.Color).setHex(zenith);
+    (this.skyMaterial.uniforms.uHorizonColor.value as THREE.Color).setHex(horizon);
   }
 
   private buildBillboardClouds(): void {

@@ -9,19 +9,34 @@ import { ObjectPools } from '../combat/ObjectPools';
 import { WeaponSystem } from '../combat/WeaponSystem';
 import { TouchControls } from '../input/TouchControls';
 import { ProgressionStore } from '../storage/ProgressionStore';
-import { GameModeId, MapId, PilotScoreEntry } from '../types/game';
+import { AIDifficulty, GameModeId, MapId, MapSizeId, PilotScoreEntry, WeatherId } from '../types/game';
 import { HudController } from '../ui/HudController';
 import { CaptureZones } from '../world/CaptureZones';
+import { GroundDefense } from '../world/GroundDefense';
 import { RepairRings } from '../world/RepairRings';
 import { SoloRingCourse } from '../world/SoloRingCourse';
+import { WeatherSystem, getWeatherPreset } from '../world/Weather';
 import { WorldMap } from '../world/WorldMap';
+import {
+  CampaignMission,
+  DailySortieConfig,
+  getCampaignMission,
+  getDailySortie,
+  getNextMission,
+  isMissionUnlocked
+} from './Campaign';
 
 const MATCH_DURATION_SEC = 240;
+const ARCADE_DURATION_SEC = 90;
 
 export class GameEngine {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
+  private readonly hemiLight: THREE.HemisphereLight;
+  private readonly sunLight: THREE.DirectionalLight;
+  private weather!: WeatherSystem;
+  private groundDefense: GroundDefense | null = null;
 
   private readonly store = new ProgressionStore();
   private readonly audio = new AudioEngine();
@@ -29,6 +44,7 @@ export class GameEngine {
   private readonly pools = new ObjectPools();
 
   private map!: WorldMap;
+  private mapSize: MapSizeId = 'standard';
   private repairRings!: RepairRings;
   private captureZones: CaptureZones | null = null;
   private soloCourse: SoloRingCourse | null = null;
@@ -50,6 +66,32 @@ export class GameEngine {
   private survivalWave = 1;
   private survivalLives = 3;
 
+  private campaignMission: CampaignMission | null = null;
+  private campaignObjectiveMet = false;
+  private campaignKills = 0;
+  private campaignSamKills = 0;
+  private retryCampaignId: string | null = null;
+  private dailyConfig: DailySortieConfig | null = null;
+  private arcadeActive = false;
+  private arcadeScore = 0;
+  private arcadeCombo = 1;
+  private arcadeComboTimer = 0;
+  private arcadeTargetTimer = 0;
+  private arcadeMissileTimer = 0;
+
+  private photoMode = false;
+  private photoYaw = 0.72;
+  private photoPitch = 0.42;
+  private photoDistance = 95;
+  private photoDragging = false;
+  private photoLastX = 0;
+  private photoLastY = 0;
+
+  private landingCooldown = 0;
+  private landingPromptCooldown = 0;
+  private runwayRecoveryTimer = 0;
+  private samLockToastCooldown = 0;
+
   private elapsed = 0;
   private lastFrameMs = 0;
   private camShake = 0;
@@ -69,7 +111,8 @@ export class GameEngine {
       canvas,
       antialias: true,
       powerPreference: 'high-performance',
-      alpha: false
+      alpha: false,
+      preserveDrawingBuffer: true
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -86,12 +129,12 @@ export class GameEngine {
     });
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.8, 48000);
+    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 1.0, 250000);
 
-    const hemi = new THREE.HemisphereLight(0xbbe8ff, 0x7c5338, 0.98);
-    const sun = new THREE.DirectionalLight(0xfff4dc, 1.38);
-    sun.position.set(950, 780, -1050);
-    this.scene.add(hemi, sun);
+    this.hemiLight = new THREE.HemisphereLight(0xbbe8ff, 0x7c5338, 0.98);
+    this.sunLight = new THREE.DirectionalLight(0xfff4dc, 1.38);
+    this.sunLight.position.set(950, 780, -1050);
+    this.scene.add(this.hemiLight, this.sunLight);
     this.scene.add(this.pools.group);
 
     this.loadWorldMap(this.store.get().selectedMap);
@@ -132,13 +175,31 @@ export class GameEngine {
         this.loadWorldMap(mapId);
         this.weapons.setMap(this.map);
         this.botAI.setWorld(this.map, this.repairRings);
+        this.setupGroundDefense();
+        this.applyWeather(this.store.get().selectedWeather);
+      },
+      onWeatherChange: (weatherId) => {
+        this.store.setSelectedWeather(weatherId);
+        this.applyWeather(weatherId);
+      },
+      onMapSizeChange: (sizeId) => {
+        const mapId = this.map.meta.id;
+        this.store.setSelectedMapSize(sizeId);
+        this.loadWorldMap(mapId, sizeId);
+        this.weapons.setMap(this.map);
+        this.botAI.setWorld(this.map, this.repairRings);
+        this.setupGroundDefense();
+        this.applyWeather(this.store.get().selectedWeather);
       },
       onRosterConfigChange: () => {
         this.regeneratePreviewRoster();
       },
       onRerollRivals: () => {
         this.regeneratePreviewRoster();
-      }
+      },
+      onStartDaily: () => this.startDailySortie(),
+      onStartCampaignMission: (id) => this.startCampaignMission(id),
+      onStartArcade: () => this.startArcadeMode()
     });
 
     this.controls = new TouchControls({
@@ -151,6 +212,11 @@ export class GameEngine {
       }
     });
 
+    this.weather = new WeatherSystem(this.scene, this.hemiLight, this.sunLight);
+    this.setupGroundDefense();
+    this.applyWeather(this.store.get().selectedWeather);
+    this.bindPhotoControls();
+
     this.bindUiEvents();
     window.addEventListener('resize', () => this.handleResize());
     // iOS Safari dynamic address bar & orientation resize sync
@@ -160,7 +226,157 @@ export class GameEngine {
     });
   }
 
-  private loadWorldMap(mapId: MapId): void {
+  private setupGroundDefense(): void {
+    if (this.groundDefense) {
+      this.scene.remove(this.groundDefense.group);
+      this.groundDefense = null;
+    }
+    this.groundDefense = new GroundDefense(this.map, {
+      onLaunch: (site, target) => {
+        if (!this.weapons.fireSam(site, target)) return;
+        if (target.isPlayer) {
+          this.hud.showToast(`SAM LAUNCH — ${site.name}`, 'warn', 1.7);
+          this.audio.playMissileLaunch();
+        }
+      },
+      onLock: (site, target) => {
+        if (target.isPlayer && this.samLockToastCooldown <= 0) {
+          this.samLockToastCooldown = 4;
+          this.hud.showToast(`SAM RADAR LOCK — ${site.name}`, 'warn', 1.4);
+        }
+      },
+      onDestroyed: (site) => {
+        this.pools.spawnExplosion(site.position, 2.2);
+        this.audio.playExplosion(this.player ? this.player.position.distanceTo(site.position) : 400);
+        this.hud.showToast('SAM SITE DESTROYED', 'good', 1.6);
+        if (this.campaignMission?.objective === 'sam') {
+          this.campaignSamKills += 1;
+          if (this.campaignSamKills >= this.campaignMission.target) {
+            this.campaignObjectiveMet = true;
+          }
+        }
+      }
+    });
+    this.scene.add(this.groundDefense.group);
+    this.weapons.setGroundDefense(this.groundDefense);
+  }
+
+  private applyWeather(id: WeatherId): void {
+    if (!this.weather || !this.map) return;
+    const preset = getWeatherPreset(id);
+    this.weather.apply(preset.id, this.map);
+    if (this.weapons) this.weapons.setWeatherLockMultiplier(this.weather.lockMultiplier);
+    this.groundDefense?.setRadarMultiplier(this.weather.radarMultiplier);
+  }
+
+  private bindPhotoControls(): void {
+    const canvas = this.canvas;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!this.photoMode) return;
+      this.photoDragging = true;
+      this.photoLastX = e.clientX;
+      this.photoLastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.photoMode || !this.photoDragging) return;
+      const dx = e.clientX - this.photoLastX;
+      const dy = e.clientY - this.photoLastY;
+      this.photoLastX = e.clientX;
+      this.photoLastY = e.clientY;
+      this.photoYaw -= dx * 0.0045;
+      this.photoPitch = THREE.MathUtils.clamp(this.photoPitch + dy * 0.0035, -0.18, 1.22);
+    });
+    const release = (e: PointerEvent) => {
+      if (!this.photoMode) return;
+      this.photoDragging = false;
+      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.photoMode) return;
+        e.preventDefault();
+        this.photoDistance = THREE.MathUtils.clamp(this.photoDistance + e.deltaY * 0.08, 32, 420);
+      },
+      { passive: false }
+    );
+  }
+
+  private setArcadeUi(active: boolean): void {
+    document.body.classList.toggle('arcade-mode', active);
+    if (this.weapons) this.weapons.arcadeAssist = active;
+  }
+
+  private buildArcadeRoster(): GeneratedRoster {
+    const enemies = generateMatchRoster('ace_duel', 4, 'mixed', 1)
+      .enemies.slice(0, 4)
+      .map((slot, index) => {
+        const difficulty: AIDifficulty = index === 0 ? 'regular' : 'rookie';
+        return {
+          ...slot,
+          id: `arcade_${index}`,
+          difficulty,
+          isBoss: false
+        };
+      });
+    return { allies: [], enemies };
+  }
+
+  private startArcadeMode(): void {
+    this.audio.unlock();
+    this.requestLandscapeFullscreen();
+    this.arcadeActive = true;
+    this.campaignMission = null;
+    this.dailyConfig = null;
+    this.retryCampaignId = null;
+    this.previewRoster = this.buildArcadeRoster();
+    this.startMatch();
+  }
+
+  private startDailySortie(): void {
+    const config = getDailySortie();
+    this.arcadeActive = false;
+    this.setArcadeUi(false);
+    this.dailyConfig = config;
+    this.campaignMission = null;
+    this.retryCampaignId = null;
+    this.store.setSelectedMap(config.mapId);
+    this.store.setSelectedMode(config.mode);
+    this.store.setSelectedWeather(config.weather);
+    this.regeneratePreviewRoster();
+    this.startMatch();
+  }
+
+  private startCampaignMission(id: string): void {
+    const mission = getCampaignMission(id);
+    if (!mission) return;
+    if (!isMissionUnlocked(mission, this.store.get().campaign)) {
+      this.hud.showToast('COMPLETE THE PREVIOUS MISSION FIRST', 'warn', 1.8);
+      return;
+    }
+    this.campaignMission = mission;
+    this.dailyConfig = null;
+    this.retryCampaignId = null;
+    this.arcadeActive = false;
+    this.setArcadeUi(false);
+    this.store.setSelectedMap(mission.mapId);
+    this.store.setSelectedMode(mission.mode);
+    this.store.setSelectedWeather(mission.weather);
+    if (mission.requiredAircraft) this.store.setSelectedAircraft(mission.requiredAircraft);
+    if (mission.requiredLoadout) this.store.setSelectedLoadout(mission.requiredLoadout);
+    this.regeneratePreviewRoster();
+    this.startMatch();
+  }
+
+  private loadWorldMap(mapId: MapId, sizeId: MapSizeId = this.store.get().selectedMapSize): void {
+    if (this.groundDefense) {
+      this.scene.remove(this.groundDefense.group);
+      this.groundDefense = null;
+      if (this.weapons) this.weapons.setGroundDefense(null);
+    }
     if (this.map) this.scene.remove(this.map.group);
     if (this.repairRings) this.scene.remove(this.repairRings.group);
     if (this.captureZones) {
@@ -172,12 +388,22 @@ export class GameEngine {
       this.soloCourse = null;
     }
 
-    this.map = new WorldMap(mapId);
+    this.mapSize = sizeId;
+    this.map = new WorldMap(mapId, sizeId);
     this.scene.fog = new THREE.FogExp2(this.map.meta.fogColor, this.map.meta.fogDensity);
     this.scene.add(this.map.group);
 
+    const cameraFar = Math.max(250000, this.map.mapHalfSize * 7);
+    const cameraNear = Math.max(1, this.map.mapHalfSize / 25000);
+    if (this.camera.far !== cameraFar || this.camera.near !== cameraNear) {
+      this.camera.near = cameraNear;
+      this.camera.far = cameraFar;
+      this.camera.updateProjectionMatrix();
+    }
+
     this.repairRings = new RepairRings(this.map);
     this.scene.add(this.repairRings.group);
+    if (this.weather) this.applyWeather(this.store.get().selectedWeather);
   }
 
   private regeneratePreviewRoster(): void {
@@ -204,6 +430,11 @@ export class GameEngine {
     this.hud.showMenu();
     this.handleResize();
 
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'arcade' || window.location.hash === '#arcade') {
+      this.startArcadeMode();
+    }
+
     this.lastFrameMs = performance.now();
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -217,19 +448,47 @@ export class GameEngine {
 
     document.getElementById('btn-play-again')?.addEventListener('click', () => {
       this.audio.unlock();
+      if (this.arcadeActive) {
+        this.startArcadeMode();
+        return;
+      }
+      if (this.retryCampaignId) {
+        const id = this.retryCampaignId;
+        this.retryCampaignId = null;
+        this.startCampaignMission(id);
+        return;
+      }
       this.regeneratePreviewRoster();
       this.startMatch();
     });
 
     document.getElementById('btn-return-hangar')?.addEventListener('click', () => {
-      this.state = 'menu';
-      this.regeneratePreviewRoster();
-      this.hud.showMenu();
+      this.returnToHangar();
     });
 
     document.getElementById('btn-hud-menu')?.addEventListener('click', () => {
-      this.state = 'menu';
-      this.hud.showMenu();
+      this.returnToHangar();
+    });
+
+    const bindTap = (id: string, action: () => void) => {
+      const el = document.getElementById(id);
+      el?.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        action();
+      });
+    };
+    bindTap('btn-gear', () => this.toggleGear());
+    bindTap('btn-ecm', () => this.activateEcm());
+    document.getElementById('btn-photo')?.addEventListener('click', () => this.togglePhotoMode());
+    document.getElementById('btn-photo-exit')?.addEventListener('click', () => this.exitPhotoMode());
+    document.getElementById('btn-photo-shot')?.addEventListener('click', () => this.savePhoto());
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.code === 'KeyG') this.toggleGear();
+      else if (e.code === 'KeyJ') this.activateEcm();
+      else if (e.code === 'KeyP') this.togglePhotoMode();
     });
 
     // iOS Portrait Orientation Lock dismiss escape hatch
@@ -272,6 +531,95 @@ export class GameEngine {
     }
   }
 
+  private returnToHangar(): void {
+    if (this.photoMode) this.exitPhotoMode();
+    this.state = 'menu';
+    this.campaignMission = null;
+    this.dailyConfig = null;
+    this.retryCampaignId = null;
+    this.arcadeActive = false;
+    this.setArcadeUi(false);
+    if (!this.groundDefense) this.setupGroundDefense();
+    this.applyWeather(this.store.get().selectedWeather);
+    this.regeneratePreviewRoster();
+    this.hud.showMenu();
+  }
+
+  private toggleGear(): void {
+    if (this.state !== 'playing' || !this.player?.alive) return;
+    const down = this.player.toggleGear();
+    this.hud.showToast(down ? 'LANDING GEAR DOWN' : 'LANDING GEAR UP', 'info', 1.2);
+    document.getElementById('btn-gear')?.classList.toggle('active', down);
+    this.audio.vibrate(14);
+  }
+
+  private activateEcm(): void {
+    if (this.state !== 'playing' || !this.player?.alive) return;
+    if (this.player.activateEcm()) {
+      this.hud.showToast('ECM JAMMING — 5s', 'good', 1.6);
+      this.audio.vibrate([18, 20, 18]);
+    } else {
+      this.hud.showToast(`ECM RECHARGING ${Math.ceil(this.player.ecmCooldown)}s`, 'warn', 1.2);
+    }
+  }
+
+  private togglePhotoMode(): void {
+    if (this.photoMode) this.exitPhotoMode();
+    else this.enterPhotoMode();
+  }
+
+  private enterPhotoMode(): void {
+    if (this.state !== 'playing' || !this.player?.alive) return;
+    this.photoMode = true;
+    this.photoDistance = Math.max(34, this.player.spec.hitboxRadius * 20);
+    document.getElementById('hud-root')?.classList.add('hidden');
+    document.getElementById('photo-overlay')?.classList.remove('hidden');
+    const status = document.getElementById('photo-status');
+    if (status) status.textContent = 'DRAG TO ORBIT • WHEEL / PINCH TO ZOOM';
+  }
+
+  private exitPhotoMode(): void {
+    if (!this.photoMode) return;
+    this.photoMode = false;
+    this.photoDragging = false;
+    document.getElementById('photo-overlay')?.classList.add('hidden');
+    document.getElementById('hud-root')?.classList.remove('hidden');
+  }
+
+  private savePhoto(): void {
+    this.renderer.render(this.scene, this.camera);
+    const status = document.getElementById('photo-status');
+    this.canvas.toBlob((blob) => {
+      if (!blob) {
+        if (status) status.textContent = 'PHOTO FAILED — TRY AGAIN';
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `aerostrike-${this.map.meta.id}-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (status) status.textContent = 'PHOTO SAVED TO DOWNLOADS';
+    }, 'image/png');
+  }
+
+  private updatePhotoCamera(): void {
+    const target = this.camLookTarget.copy(this.player.position);
+    target.y += 18;
+    const cosPitch = Math.cos(this.photoPitch);
+    this.camera.position.set(
+      target.x + Math.sin(this.photoYaw) * cosPitch * this.photoDistance,
+      target.y + Math.sin(this.photoPitch) * this.photoDistance,
+      target.z + Math.cos(this.photoYaw) * cosPitch * this.photoDistance
+    );
+    const ground = this.map.getTerrainHeight(this.camera.position.x, this.camera.position.z) + 6;
+    if (this.camera.position.y < ground) this.camera.position.y = ground;
+    this.camera.lookAt(target);
+  }
+
   private clearFighters(): void {
     for (const f of this.fighters) {
       this.scene.remove(f.rig.root);
@@ -294,7 +642,8 @@ export class GameEngine {
       isPlayer: true,
       spec: playerSpec,
       rig: playerRig,
-      upgrades: save.upgrades
+      upgrades: save.upgrades,
+      loadout: this.arcadeActive ? 'balanced' : save.selectedLoadout
     });
     this.respawnFighter(this.player, 0, roster.allies.length + 1);
     this.fighters.push(this.player);
@@ -419,14 +768,28 @@ export class GameEngine {
 
   public startMatch(): void {
     const save = this.store.get();
-    this.activeMode = save.selectedMode;
+    const arcade = this.arcadeActive;
+    const mission = arcade ? null : this.campaignMission;
+    const daily = arcade ? null : this.dailyConfig;
+    const targetMap = arcade ? 'italy' : mission?.mapId ?? daily?.mapId ?? save.selectedMap;
+    const targetSize = arcade ? 'standard' : save.selectedMapSize;
+    const weatherId = arcade ? 'clear' : mission?.weather ?? daily?.weather ?? save.selectedWeather;
+    this.activeMode = arcade ? 'arcade' : mission?.mode ?? daily?.mode ?? save.selectedMode;
     this.weapons.ffaMode = this.activeMode === 'ace_duel';
 
-    if (this.map.meta.id !== save.selectedMap) {
-      this.loadWorldMap(save.selectedMap);
+    if (this.map.meta.id !== targetMap || this.mapSize !== targetSize) {
+      this.loadWorldMap(targetMap, targetSize);
       this.weapons.setMap(this.map);
       this.botAI.setWorld(this.map, this.repairRings);
+      if (!arcade) this.setupGroundDefense();
     }
+    if (arcade && this.groundDefense) {
+      this.scene.remove(this.groundDefense.group);
+      this.groundDefense = null;
+      this.weapons.setGroundDefense(null);
+    }
+    this.setArcadeUi(arcade);
+    this.applyWeather(weatherId);
 
     if (this.captureZones) {
       this.scene.remove(this.captureZones.group);
@@ -451,7 +814,20 @@ export class GameEngine {
     this.soloElapsed = 0;
     this.survivalWave = 1;
     this.survivalLives = 3;
-    this.matchTimeLeft = this.activeMode === 'survival' || this.activeMode === 'solo_run' ? 999 : MATCH_DURATION_SEC;
+    this.campaignKills = 0;
+    this.campaignSamKills = 0;
+    this.campaignObjectiveMet = false;
+    this.arcadeScore = 0;
+    this.arcadeCombo = 1;
+    this.arcadeComboTimer = 0;
+    this.arcadeTargetTimer = 0;
+    this.arcadeMissileTimer = 0;
+    this.landingCooldown = 0;
+    this.runwayRecoveryTimer = 0;
+    this.matchTimeLeft = arcade
+      ? ARCADE_DURATION_SEC
+      : mission?.timeLimit ??
+        (this.activeMode === 'survival' || this.activeMode === 'solo_run' ? 999 : MATCH_DURATION_SEC);
 
     this.setupSquadrons(this.previewRoster);
     this.state = 'playing';
@@ -462,9 +838,17 @@ export class GameEngine {
       air_superiority: `AIR SUPERIORITY — CAPTURE ZONES A / B / C`,
       survival: `ACE SURVIVAL WAVE 1 — ${this.previewRoster.enemies.length} HOSTILES`,
       ace_duel: `ACE FURBALL (FREE-FOR-ALL) — FIRST TO 12 KILLS`,
-      solo_run: `SOLO RING RUN — FLY THROUGH ALL ${this.soloCourse?.rings.length ?? 0} CHECKPOINTS!`
+      solo_run: `SOLO RING RUN — FLY THROUGH ALL ${this.soloCourse?.rings.length ?? 0} CHECKPOINTS!`,
+      arcade: `ARCADE BLITZ — ${ARCADE_DURATION_SEC} SECOND SCORE ATTACK`
     };
-    this.hud.showToast(modeTitle[this.activeMode], 'good', 2.8);
+    const title = arcade
+      ? modeTitle.arcade
+      : mission
+        ? `GRAND TOUR ${mission.index + 1}/16 — ${mission.title}`
+        : daily
+          ? daily.title
+          : modeTitle[this.activeMode];
+    this.hud.showToast(title, 'good', 2.8);
   }
 
   private getTdmScoreLimit(): number {
@@ -492,6 +876,24 @@ export class GameEngine {
       this.player.lockedTarget = hostiles[(curIdx + 1) % hostiles.length];
     }
     this.player.lockProgress = 0;
+  }
+
+  private autoTargetNearest(): void {
+    if (!this.player?.alive) return;
+    let best: Fighter | null = null;
+    let bestDist = Infinity;
+    for (const fighter of this.fighters) {
+      if (!fighter.alive || !this.player.isHostileTo(fighter, false)) continue;
+      const dist = fighter.position.distanceToSquared(this.player.position);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = fighter;
+      }
+    }
+    if (best && this.player.lockedTarget !== best) {
+      this.player.lockedTarget = best;
+      this.player.lockProgress = 0;
+    }
   }
 
   private handleDamageEvent(ev: DamageEvent): void {
@@ -522,6 +924,24 @@ export class GameEngine {
         else this.redScore += 15;
       }
 
+      if (this.arcadeActive) {
+        if (ev.attacker.isPlayer) {
+          this.arcadeScore += 100 * this.arcadeCombo;
+          this.arcadeCombo = Math.min(5, this.arcadeCombo + 1);
+          this.arcadeComboTimer = 4;
+        }
+        ev.victim.respawnTimer = 1.1 + Math.random() * 0.7;
+      }
+
+      if (this.campaignMission?.objective === 'kills' && ev.attacker.isPlayer) {
+        this.campaignKills += 1;
+        if (this.campaignKills >= this.campaignMission.target) {
+          this.campaignObjectiveMet = true;
+          this.finishMatch();
+          return;
+        }
+      }
+
       const weapTag = ev.weapon === 'missile' ? 'MSL' : 'GUN';
       this.hud.pushKillFeed(
         `${ev.attacker.callsign} [${weapTag}] ${ev.victim.callsign} (${ev.victim.spec.shortName})`,
@@ -538,9 +958,16 @@ export class GameEngine {
       this.hud.pushKillFeed(`${ev.victim.callsign} [TERRAIN CRASH]`, ev.victim.team === 'red');
     }
 
+    if (this.arcadeActive && ev.victim.isPlayer) {
+      this.arcadeCombo = 1;
+      this.arcadeComboTimer = 0;
+      ev.victim.respawnTimer = 1.2;
+      this.hud.showToast('RESPAWN IN 1s — KEEP FLYING!', 'warn', 1.2);
+    }
+
     if (this.player.lockedTarget === ev.victim) this.cyclePlayerTarget();
 
-    if (this.activeMode === 'tdm') {
+    if (this.activeMode === 'tdm' && !this.campaignMission) {
       const limit = this.getTdmScoreLimit();
       if (this.blueScore >= limit || this.redScore >= limit) this.finishMatch();
     } else if (this.activeMode === 'ace_duel') {
@@ -556,6 +983,11 @@ export class GameEngine {
       const aliveEnemies = this.fighters.filter((f) => f.team === 'red' && f.alive).length;
       if (aliveEnemies === 0) {
         this.survivalWave += 1;
+        if (this.campaignMission?.objective === 'wave' && this.survivalWave >= this.campaignMission.target) {
+          this.campaignObjectiveMet = true;
+          this.finishMatch();
+          return;
+        }
         this.spawnSurvivalWave(this.survivalWave);
       }
     }
@@ -567,15 +999,43 @@ export class GameEngine {
     this.audio.updateContinuous(0.016, false, 0, false, 0, null);
     this.audio.playRepairChime();
 
+    const mission = this.campaignMission;
+    const daily = this.dailyConfig;
     const ringsCount = this.soloCourse?.rings.length ?? 0;
     const res = this.store.recordSoloRun(this.map.meta.id, this.soloElapsed, ringsCount);
+
+    let bonusCredits = 0;
+    let bonusXp = 0;
+    let campaignLine = '';
+    if (mission) {
+      const completion = this.store.completeCampaignMission(
+        mission.id,
+        Math.round(ringsCount * 100 + this.soloElapsed),
+        mission.rewardCredits,
+        mission.rewardXp
+      );
+      bonusCredits += completion.rewardCredits;
+      bonusXp += completion.rewardXp;
+      campaignLine = ` • MISSION COMPLETE — ${mission.title}`;
+      this.retryCampaignId = mission.special ? null : getNextMission(this.store.get().campaign)?.id ?? null;
+      this.campaignMission = null;
+    } else if (daily) {
+      const score = Math.round(ringsCount * 100 + this.soloElapsed);
+      const dailyRes = this.store.recordDailyResult(daily.dateKey, score, true, 220, 220);
+      bonusCredits += dailyRes.rewardCredits;
+      bonusXp += dailyRes.rewardXp;
+      campaignLine = ` • DAILY SCORE ${score}${dailyRes.isNewBest ? ' ★ NEW BEST' : ''}`;
+      this.dailyConfig = null;
+    }
 
     const mins = Math.floor(this.soloElapsed / 60);
     const secs = (this.soloElapsed % 60).toFixed(1).padStart(4, '0');
     const bestM = Math.floor(res.bestTime / 60);
     const bestS = (res.bestTime % 60).toFixed(1).padStart(4, '0');
 
-    const summary = `${this.map.meta.name} • TIME ${mins}:${secs} ${res.isNewBest ? '★ NEW RECORD!' : `(BEST ${bestM}:${bestS})`}`;
+    const summary = `${this.map.meta.name} • TIME ${mins}:${secs} ${
+      res.isNewBest ? '★ NEW RECORD!' : `(BEST ${bestM}:${bestS})`
+    }${campaignLine}`;
     const entry: PilotScoreEntry = {
       id: this.player.id,
       callsign: this.player.callsign,
@@ -590,8 +1050,8 @@ export class GameEngine {
       damage: Math.round(this.player.speed * 1.944)
     };
     this.hud.showEndScreen(true, summary, [entry], {
-      earnedCredits: res.earnedCredits,
-      earnedXp: res.earnedXp
+      earnedCredits: res.earnedCredits + bonusCredits,
+      earnedXp: res.earnedXp + bonusXp
     });
   }
 
@@ -600,15 +1060,20 @@ export class GameEngine {
     this.state = 'ended';
     this.audio.updateContinuous(0.016, false, 0, false, 0, null);
 
+    const mission = this.campaignMission;
+    const daily = this.dailyConfig;
     let won = false;
     if (this.activeMode === 'ace_duel') {
       const topKills = Math.max(...this.fighters.map((f) => f.kills));
       won = this.player.kills >= topKills && this.player.kills > 0;
     } else if (this.activeMode === 'survival') {
       won = this.survivalWave >= 3;
+    } else if (this.activeMode === 'arcade') {
+      won = true;
     } else {
       won = this.blueScore >= this.redScore;
     }
+    if (mission && this.campaignObjectiveMet) won = true;
 
     const rewards = this.store.recordMatchResult(
       won,
@@ -617,6 +1082,38 @@ export class GameEngine {
       this.player.damageDealt,
       this.activeMode === 'survival' ? this.survivalWave : 0
     );
+
+    let campaignLine = '';
+    if (this.arcadeActive) {
+      const arcadeResult = this.store.recordArcadeScore(this.arcadeScore);
+      campaignLine = ` • ARCADE SCORE ${this.arcadeScore}${
+        arcadeResult.isNewBest ? ' ★ NEW BEST' : ` (BEST ${arcadeResult.best})`
+      }`;
+    } else if (mission) {
+      if (won && this.campaignObjectiveMet) {
+        const completion = this.store.completeCampaignMission(
+          mission.id,
+          Math.round(this.blueScore + this.player.kills * 100 + this.survivalWave * 50),
+          mission.rewardCredits,
+          mission.rewardXp
+        );
+        rewards.earnedCredits += completion.rewardCredits;
+        rewards.earnedXp += completion.rewardXp;
+        campaignLine = ` • MISSION COMPLETE — ${mission.title}`;
+        this.retryCampaignId = mission.special ? null : getNextMission(this.store.get().campaign)?.id ?? null;
+      } else {
+        campaignLine = ` • MISSION FAILED — ${mission.title}`;
+        this.retryCampaignId = mission.id;
+      }
+      this.campaignMission = null;
+    } else if (daily) {
+      const score = Math.round(this.blueScore + this.player.kills * 100 + this.survivalWave * 50);
+      const dailyRes = this.store.recordDailyResult(daily.dateKey, score, won, 220, 220);
+      rewards.earnedCredits += dailyRes.rewardCredits;
+      rewards.earnedXp += dailyRes.rewardXp;
+      campaignLine = ` • DAILY SCORE ${score}${dailyRes.isNewBest ? ' ★ NEW BEST' : ''} • STREAK ${dailyRes.streak}`;
+      this.dailyConfig = null;
+    }
 
     const scoreboard: PilotScoreEntry[] = this.fighters.map((f) => ({
       id: f.id,
@@ -632,16 +1129,20 @@ export class GameEngine {
       damage: f.damageDealt
     }));
 
-    const scoreSummary =
-      this.activeMode === 'survival'
-        ? `REACHED WAVE ${this.survivalWave} • ${this.player.kills} KILLS`
-        : this.activeMode === 'ace_duel'
-          ? `FURBALL KILLS: ${this.player.kills} • RANK #${
-              [...this.fighters].sort((a, b) => b.kills - a.kills).findIndex((f) => f.isPlayer) + 1
-            }`
-          : `BLUE ${Math.floor(this.blueScore)} — ${Math.floor(this.redScore)} RED`;
+    const baseSummary =
+      this.activeMode === 'arcade'
+        ? `ARCADE BLITZ • ${this.player.kills} KILLS`
+        : mission?.objective === 'sam'
+          ? `SAM SITES DESTROYED ${this.campaignSamKills}/${mission.target}`
+          : this.activeMode === 'survival'
+            ? `REACHED WAVE ${this.survivalWave} • ${this.player.kills} KILLS`
+            : this.activeMode === 'ace_duel'
+              ? `FURBALL KILLS: ${this.player.kills} • RANK #${
+                  [...this.fighters].sort((a, b) => b.kills - a.kills).findIndex((f) => f.isPlayer) + 1
+                }`
+              : `BLUE ${Math.floor(this.blueScore)} — ${Math.floor(this.redScore)} RED`;
 
-    this.hud.showEndScreen(won, scoreSummary, scoreboard, rewards);
+    this.hud.showEndScreen(won, `${baseSummary}${campaignLine}`, scoreboard, rewards);
   }
 
   private loop(nowMs: number): void {
@@ -652,8 +1153,11 @@ export class GameEngine {
     this.elapsed += dt;
 
     this.repairRings.update(dt, this.elapsed);
+    this.weather.update(dt, this.player?.position ?? this.tmpOrigin);
 
-    if (this.state === 'playing') {
+    if (this.photoMode) {
+      this.updatePhotoCamera();
+    } else if (this.state === 'playing') {
       this.updateMatch(dt);
     } else {
       const angle = this.elapsed * 0.08;
@@ -696,10 +1200,32 @@ export class GameEngine {
       }
     }
 
-    const autoLevel = this.store.get().autoLevel;
+    const autoLevel = this.arcadeActive ? true : this.store.get().autoLevel;
     const ffa = this.activeMode === 'ace_duel';
     const zones = this.captureZones ? this.captureZones.zones : [];
     this.terrainMaskToastCooldown = Math.max(0, this.terrainMaskToastCooldown - dt);
+    this.samLockToastCooldown = Math.max(0, this.samLockToastCooldown - dt);
+    this.landingCooldown = Math.max(0, this.landingCooldown - dt);
+    this.landingPromptCooldown = Math.max(0, this.landingPromptCooldown - dt);
+
+    if (this.arcadeActive) {
+      this.arcadeComboTimer = Math.max(0, this.arcadeComboTimer - dt);
+      if (this.arcadeComboTimer <= 0) this.arcadeCombo = 1;
+      this.arcadeTargetTimer -= dt;
+      if (this.player?.alive && this.arcadeTargetTimer <= 0) {
+        this.arcadeTargetTimer = 0.65;
+        this.autoTargetNearest();
+      }
+      if (this.player?.alive) {
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + dt * 3.5);
+        this.arcadeMissileTimer += dt;
+        if (this.arcadeMissileTimer >= 4) {
+          this.arcadeMissileTimer = 0;
+          if (this.player.missiles < this.player.maxMissiles) this.player.missiles += 1;
+          if (this.player.flares < this.player.maxFlares) this.player.flares += 1;
+        }
+      }
+    }
 
     if (this.captureZones) {
       const { blueTick, redTick } = this.captureZones.update(dt, this.elapsed, this.fighters);
@@ -709,6 +1235,30 @@ export class GameEngine {
         this.finishMatch();
         return;
       }
+    }
+    if (
+      this.campaignMission?.objective === 'score' &&
+      this.blueScore >= this.campaignMission.target
+    ) {
+      this.campaignObjectiveMet = true;
+      this.finishMatch();
+      return;
+    }
+    if (
+      this.campaignMission?.objective === 'kills' &&
+      this.campaignKills >= this.campaignMission.target
+    ) {
+      this.campaignObjectiveMet = true;
+      this.finishMatch();
+      return;
+    }
+    if (
+      this.campaignMission?.objective === 'sam' &&
+      this.campaignSamKills >= this.campaignMission.target
+    ) {
+      this.campaignObjectiveMet = true;
+      this.finishMatch();
+      return;
     }
 
     for (let i = 0; i < this.fighters.length; i++) {
@@ -761,6 +1311,9 @@ export class GameEngine {
         }
       }
     }
+
+    this.groundDefense?.update(dt, this.fighters, this.elapsed);
+    if (!this.arcadeActive) this.updateRunwayRecovery(dt);
 
     this.weapons.emitContrails(this.fighters);
     this.weapons.updateProjectiles(dt, this.fighters);
@@ -815,9 +1368,82 @@ export class GameEngine {
         aliveHostiles,
         ffaLeaderKills: topLeaderKills,
         mapHalfSize: this.map.mapHalfSize,
-        cities: this.map.meta.cities
+        cities: this.map.meta.cities,
+        gearDown: this.player.gearDown,
+        ecmActive: this.player.ecmActive,
+        ecmCooldown: this.player.ecmCooldown,
+        samWarning: this.groundDefense?.getWarning(this.player) ?? null,
+        samSites:
+          this.groundDefense?.sites.map((site) => ({
+            x: site.position.x,
+            z: site.position.z,
+            active: !site.destroyed
+          })) ?? [],
+        campaignLabel: this.campaignMission
+          ? `TOUR ${this.campaignMission.index + 1}/16`
+          : this.dailyConfig
+            ? 'DAILY'
+            : this.arcadeActive
+              ? 'ARCADE'
+              : null,
+        arcadeScore: this.arcadeScore,
+        arcadeCombo: this.arcadeCombo,
+        arcadeBest: this.store.get().bestArcadeScore
       }
     );
+  }
+
+  private updateRunwayRecovery(dt: number): void {
+    if (!this.player?.alive) return;
+
+    if (this.runwayRecoveryTimer > 0) {
+      this.runwayRecoveryTimer = Math.max(0, this.runwayRecoveryTimer - dt);
+      const recoveryGround = this.map.getTerrainHeight(this.player.position.x, this.player.position.z);
+      if (
+        this.player.gearDown &&
+        this.player.position.y - recoveryGround > 70 &&
+        this.player.speed > 120
+      ) {
+        this.player.gearDown = false;
+        this.runwayRecoveryTimer = 0;
+        this.hud.showToast('AIRBORNE — GEAR UP', 'good', 1.3);
+      }
+    }
+
+    if (this.landingCooldown > 0) return;
+    let nearest: { name: string; x: number; z: number; yaw: number } | null = null;
+    let bestDist = Infinity;
+    for (const ab of this.map.meta.airbases) {
+      const dist = Math.hypot(ab.x - this.player.position.x, ab.z - this.player.position.z);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearest = ab;
+      }
+    }
+    if (!nearest || bestDist > 620) return;
+
+    const dx = this.player.position.x - nearest.x;
+    const dz = this.player.position.z - nearest.z;
+    const sin = Math.sin(nearest.yaw);
+    const cos = Math.cos(nearest.yaw);
+    const along = dx * sin + dz * cos;
+    const lateral = dx * cos - dz * sin;
+    const ground = this.map.getTerrainHeight(this.player.position.x, this.player.position.z);
+    const low = this.player.position.y - ground < 46;
+    const slow = this.player.speed < 98;
+    const aligned = Math.abs(lateral) < 95 && Math.abs(along) < 360;
+
+    if (this.player.gearDown && low && slow && aligned) {
+      this.player.resetForRunwayRecovery();
+      this.store.recordLanding();
+      this.landingCooldown = 14;
+      this.runwayRecoveryTimer = 6;
+      this.hud.showToast(`RUNWAY RECOVERY — ${nearest.name} • REFUELED & REARMED`, 'good', 2.4);
+      this.audio.playRepairChime();
+    } else if (this.player.gearDown && low && aligned && this.landingPromptCooldown <= 0) {
+      this.landingPromptCooldown = 4;
+      this.hud.showToast('LANDING CHECK — SLOW TO 190 KTS ON THE RUNWAY', 'info', 1.8);
+    }
   }
 
   private updateCamera(dt: number): void {

@@ -47,14 +47,16 @@
         <!-- Clean Hangar Navigation Tabs -->
         <nav class="hangar-tabs" aria-label="Hangar Tabs">
           <button class="tab-btn active" data-hangar-tab="mission">THEATER &amp; MODE</button>
-          <button class="tab-btn" data-hangar-tab="fleet">AIRCRAFT FLEET (11)</button>
+          <button class="tab-btn arcade-tab" data-hangar-tab="arcade">ARCADE</button>
+          <button class="tab-btn" data-hangar-tab="tour">GRAND TOUR</button>
+          <button class="tab-btn" data-hangar-tab="fleet">AIRCRAFT FLEET (27)</button>
           <button class="tab-btn" data-hangar-tab="rivals">RIVAL SQUADRON AI</button>
           <button class="tab-btn" data-hangar-tab="upgrades">UPGRADES &amp; OPTIONS</button>
         </nav>
 
         <!-- TAB 1: THEATER (ITALY / EUROPE / CANYON) & COMBAT MODE -->
         <div id="tab-mission" class="hangar-tab-pane">
-          <div class="section-label">SELECT THEATER MAP (7 HUGE MAPS)</div>
+          <div class="section-label">SELECT THEATER MAP (7 MAPS • 5 SIZES • UP TO 4×)</div>
           <div id="map-selector" class="sel-grid-4"></div>
 
           <div class="section-label">SELECT COMBAT / SOLO MODE</div>
@@ -69,13 +71,40 @@
               <span class="section-label">RIVAL ERA POOL</span>
               <div id="era-pills" class="pill-row"></div>
             </div>
+            <div class="config-group">
+              <span class="section-label">WEATHER</span>
+              <div id="weather-pills" class="pill-row"></div>
+            </div>
+            <div class="config-group">
+              <span class="section-label">MAP SIZE</span>
+              <div id="size-pills" class="pill-row"></div>
+            </div>
           </div>
         </div>
 
-        <!-- TAB 2: 7 BLENDER AIRCRAFT (MODERN, WWII/COLD WAR, DRONES) -->
+        <!-- TAB 2: STANDALONE ARCADE MODE -->
+        <div id="tab-arcade" class="hangar-tab-pane hidden">
+          <div id="arcade-panel"></div>
+        </div>
+
+        <!-- TAB 3: GRAND TOUR CAMPAIGN & DAILY SORTIE -->
+        <div id="tab-tour" class="hangar-tab-pane hidden">
+          <div class="section-label">DAILY SORTIE</div>
+          <div id="daily-card" class="daily-card"></div>
+          <div class="section-label" style="margin-top: 18px">SPECIAL OPS — NEW AIRCRAFT</div>
+          <div id="special-missions" class="tour-grid"></div>
+          <div class="section-label" style="margin-top: 18px">GRAND TOUR — 16 GENERATED MISSIONS</div>
+          <div id="tour-progress" class="tour-progress"></div>
+          <div id="campaign-missions" class="tour-grid"></div>
+        </div>
+
+        <!-- TAB 4: 27 BLENDER AIRCRAFT (MODERN, WWII/COLD WAR, DRONES & SPECIAL) -->
         <div id="tab-fleet" class="hangar-tab-pane hidden">
           <div class="section-label">CHOOSE YOUR AIRCRAFT (BLENDER 3D MODELS)</div>
           <div id="fleet-selector" class="fleet-grid"></div>
+          <div class="section-label" style="margin-top: 16px">LOADOUT</div>
+          <div id="loadout-selector" class="pill-row"></div>
+          <div id="loadout-desc" class="sel-sub"></div>
         </div>
 
         <!-- TAB 3: LIVE PER-RIVAL AI INTELLIGENCE, DIFFICULTY & AIRCRAFT ROSTER -->
@@ -118,6 +147,7 @@
       <div class="hud-top">
         <div class="hud-top-left">
           <button id="btn-hud-menu" class="hud-mini-btn" aria-label="Hangar Menu">MENU</button>
+          <button id="btn-photo" class="hud-mini-btn" aria-label="Photo Mode">PHOTO</button>
           <div class="hp-panel">
             <div class="hp-label">AIRFRAME <span id="hp-text">100 / 100</span></div>
             <div class="hp-bar"><div id="hp-fill" class="hp-fill"></div></div>
@@ -202,6 +232,10 @@
           <button id="btn-afterburner" class="ctrl-btn ab-btn">AB<span>BOOST</span></button>
           <button id="btn-airbrake" class="ctrl-btn brk-btn">BRK<span>TURN</span></button>
         </div>
+        <div class="utility-btns">
+          <button id="btn-gear" class="ctrl-btn gear-btn">GEAR<span>G</span></button>
+          <button id="btn-ecm" class="ctrl-btn ecm-btn">ECM<span>J</span></button>
+        </div>
       </div>
 
       <div class="right-combat-cluster">
@@ -209,6 +243,18 @@
         <button id="btn-flare" class="ctrl-btn flare-btn">FLR<span id="flare-count">3</span></button>
         <button id="btn-missile" class="ctrl-btn msl-btn">MSL<span id="missile-count">4</span></button>
         <button id="btn-cannon" class="ctrl-btn gun-btn">GUN<span>FIRE</span></button>
+      </div>
+    </section>
+
+    <!-- PHOTO MODE -->
+    <section id="photo-overlay" class="photo-overlay hidden" aria-label="Photo Mode">
+      <div class="photo-top">
+        <strong>PHOTO MODE</strong>
+        <span id="photo-status">DRAG TO ORBIT • WHEEL / PINCH TO ZOOM</span>
+      </div>
+      <div class="photo-actions">
+        <button id="btn-photo-shot" class="btn-primary small-btn">SAVE PHOTO</button>
+        <button id="btn-photo-exit" class="btn-secondary small-btn">EXIT</button>
       </div>
     </section>
 

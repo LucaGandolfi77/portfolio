@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AIRCRAFT_CATALOG, AIRCRAFT_LIST } from '../aircraft/AircraftCatalog';
+import { LOADOUT_LIST } from '../aircraft/Loadouts';
 import { Fighter } from '../aircraft/Fighter';
 import { GeneratedRoster } from '../ai/RivalGenerator';
 import { PooledMissile } from '../combat/ObjectPools';
@@ -9,19 +10,35 @@ import {
   CaptureZoneState,
   EraFilter,
   GameModeId,
+  LoadoutId,
   MapId,
   MapLandmarkInfo,
+  MapSizeId,
   PilotScoreEntry,
   RepairRingState,
   SoloRingState,
-  UpgradeLevels
+  UpgradeLevels,
+  WeatherId
 } from '../types/game';
-import { CityClusterSpec, MAP_LIST } from '../world/WorldMap';
+import {
+  CAMPAIGN_MISSIONS,
+  SPECIAL_MISSIONS,
+  getDailySortie,
+  getNextMission,
+  isMissionUnlocked
+} from '../game/Campaign';
+import { WEATHER_LIST } from '../world/Weather';
+import { CityClusterSpec, MAP_LIST, MAP_SIZE_OPTIONS, getMapSizeKm } from '../world/WorldMap';
 
 export interface HudCallbacks {
   onMapChange: (mapId: MapId) => void;
+  onMapSizeChange: (sizeId: MapSizeId) => void;
+  onWeatherChange: (weatherId: WeatherId) => void;
   onRosterConfigChange: () => void;
   onRerollRivals: () => void;
+  onStartDaily: () => void;
+  onStartCampaignMission: (id: string) => void;
+  onStartArcade: () => void;
 }
 
 export interface HudMatchSnapshot {
@@ -39,6 +56,15 @@ export interface HudMatchSnapshot {
   ffaLeaderKills: number;
   mapHalfSize: number;
   cities: CityClusterSpec[];
+  gearDown: boolean;
+  ecmActive: boolean;
+  ecmCooldown: number;
+  samWarning: { position: THREE.Vector3; name: string } | null;
+  samSites: Array<{ x: number; z: number; active: boolean }>;
+  campaignLabel: string | null;
+  arcadeScore: number;
+  arcadeCombo: number;
+  arcadeBest: number;
 }
 
 const MODE_LIST: Array<{ id: GameModeId; name: string; desc: string }> = [
@@ -147,7 +173,17 @@ export class HudController {
     this.endScreenEl.classList.remove('hidden');
 
     const titleEl = document.getElementById('end-title')!;
-    titleEl.textContent = won ? 'AIR SUPERIORITY — VICTORY' : 'SORTIE COMPLETE — DEFEAT';
+    if (scoreSummary.includes('ARCADE')) {
+      titleEl.textContent = 'ARCADE BLITZ — COMPLETE';
+    } else if (scoreSummary.includes('MISSION COMPLETE')) {
+      titleEl.textContent = 'GRAND TOUR — MISSION COMPLETE';
+    } else if (scoreSummary.includes('MISSION FAILED')) {
+      titleEl.textContent = 'GRAND TOUR — MISSION FAILED';
+    } else if (scoreSummary.includes('DAILY')) {
+      titleEl.textContent = won ? 'DAILY SORTIE — COMPLETE' : 'DAILY SORTIE — FAILED';
+    } else {
+      titleEl.textContent = won ? 'AIR SUPERIORITY — VICTORY' : 'SORTIE COMPLETE — DEFEAT';
+    }
     titleEl.className = won ? 'end-title victory' : 'end-title defeat';
 
     document.getElementById('end-score')!.textContent = scoreSummary;
@@ -177,17 +213,21 @@ export class HudController {
     const save = this.store.get();
     document.getElementById('pilot-rank')!.textContent = `RANK ${this.store.getPilotRank()}`;
     document.getElementById('pilot-credits')!.textContent = `${save.credits} CR`;
-    document.getElementById('pilot-career')!.textContent = `${save.totalWins}W/${save.matchesPlayed}M • ${save.totalKills} KILLS • WAVE ${save.bestSurvivalWave}`;
+    const campaignDone = CAMPAIGN_MISSIONS.filter((m) => save.campaign.completed.includes(m.id)).length;
+    document.getElementById('pilot-career')!.textContent =
+      `${save.totalWins}W/${save.matchesPlayed}M • ${save.totalKills} KILLS • TOUR ${campaignDone}/16 • LANDINGS ${save.landings}`;
 
     // 1. Theater / Map Selector
     const mapGrid = document.getElementById('map-selector')!;
-    mapGrid.innerHTML = MAP_LIST.map(
-      (m) => `
+    mapGrid.innerHTML = MAP_LIST.map((m) => {
+      const km = getMapSizeKm(m.id, save.selectedMapSize);
+      const title = m.name.replace(/\([^)]*\)/, `(${km}×${km} km)`);
+      return `
       <button class="sel-card ${save.selectedMap === m.id ? 'selected' : ''}" data-map="${m.id}">
-        <div class="sel-title">${m.name}</div>
+        <div class="sel-title">${title}</div>
         <div class="sel-sub">${m.subtitle}</div>
-      </button>`
-    ).join('');
+      </button>`;
+    }).join('');
     mapGrid.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.map as MapId;
@@ -254,7 +294,42 @@ export class HudController {
       });
     });
 
-    // 4. Aircraft Fleet Selector (7 Blender Models)
+    const weatherRow = document.getElementById('weather-pills');
+    if (weatherRow) {
+      weatherRow.innerHTML = WEATHER_LIST.map(
+        (w) =>
+          `<button class="pill-btn ${save.selectedWeather === w.id ? 'selected' : ''}" data-weather="${w.id}" title="${w.desc}">${w.name}</button>`
+      ).join('');
+      weatherRow.querySelectorAll<HTMLButtonElement>('[data-weather]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.weather as WeatherId;
+          this.store.setSelectedWeather(id);
+          this.callbacks.onWeatherChange(id);
+          this.renderHangar();
+        });
+      });
+    }
+
+    const sizeRow = document.getElementById('size-pills');
+    if (sizeRow) {
+      sizeRow.innerHTML = MAP_SIZE_OPTIONS.map(
+        (option) =>
+          `<button class="pill-btn ${save.selectedMapSize === option.id ? 'selected' : ''}" data-map-size="${option.id}" title="${option.desc}">${option.name}</button>`
+      ).join('');
+      sizeRow.querySelectorAll<HTMLButtonElement>('[data-map-size]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.mapSize as MapSizeId;
+          this.store.setSelectedMapSize(id);
+          this.callbacks.onMapSizeChange(id);
+          this.renderHangar();
+        });
+      });
+    }
+
+    this.renderTour();
+    this.renderArcadePanel();
+
+    // 4. Aircraft Fleet Selector (27 Blender Models)
     const fleetGrid = document.getElementById('fleet-selector')!;
     fleetGrid.innerHTML = AIRCRAFT_LIST.map(
       (a) => `
@@ -278,6 +353,25 @@ export class HudController {
         this.renderHangar();
       });
     });
+
+    const loadoutRow = document.getElementById('loadout-selector');
+    if (loadoutRow) {
+      loadoutRow.innerHTML = LOADOUT_LIST.map(
+        (loadout) =>
+          `<button class="pill-btn ${save.selectedLoadout === loadout.id ? 'selected' : ''}" data-loadout="${loadout.id}" title="${loadout.desc}">${loadout.name}</button>`
+      ).join('');
+      loadoutRow.querySelectorAll<HTMLButtonElement>('[data-loadout]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.store.setSelectedLoadout(btn.dataset.loadout as LoadoutId);
+          this.renderHangar();
+        });
+      });
+    }
+    const loadoutDesc = document.getElementById('loadout-desc');
+    if (loadoutDesc) {
+      loadoutDesc.textContent =
+        LOADOUT_LIST.find((loadout) => loadout.id === save.selectedLoadout)?.desc ?? '';
+    }
 
     // 5. Airframe Upgrades Tab
     const keys: Array<{ key: keyof UpgradeLevels; label: string; desc: string }> = [
@@ -316,6 +410,109 @@ export class HudController {
     (document.getElementById('opt-autolevel') as HTMLInputElement).checked = save.autoLevel;
     (document.getElementById('opt-invert') as HTMLInputElement).checked = save.invertPitch;
     (document.getElementById('opt-mute') as HTMLInputElement).checked = save.muted;
+  }
+
+  private renderArcadePanel(): void {
+    const panel = document.getElementById('arcade-panel');
+    if (!panel) return;
+    const save = this.store.get();
+    panel.innerHTML = `
+      <div class="arcade-hero">
+        <div class="tour-kicker">STANDALONE MOBILE MODE</div>
+        <h2 class="arcade-title">ARCADE BLITZ</h2>
+        <p class="arcade-copy">90 second score attack. Instant action, auto-level, auto-target and aim assist. Four easy hostiles, no SAM, no weather, no setup.</p>
+        <div class="arcade-facts">
+          <span>ITALY 50×50</span><span>4 HOSTILES</span><span>AUTO-AIM</span><span>NO SAM</span>
+        </div>
+        <div class="arcade-best">BEST SCORE <strong>${save.bestArcadeScore || '—'}</strong></div>
+        <div class="arcade-actions">
+          <button class="btn-primary" data-start-arcade>PLAY ARCADE</button>
+          <a class="btn-secondary small-btn arcade-link" href="./arcade.html" target="_blank" rel="noopener">OPEN STANDALONE</a>
+        </div>
+        <div class="arcade-controls">Touch: left stick • AB boost • GUN fire • MSL missile • FLR flares • TGT target</div>
+      </div>`;
+    panel.querySelector<HTMLButtonElement>('[data-start-arcade]')?.addEventListener('click', () => {
+      this.callbacks.onStartArcade();
+    });
+  }
+
+  private renderTour(): void {
+    const save = this.store.get();
+    const daily = getDailySortie();
+    const dailyWeather = WEATHER_LIST.find((w) => w.id === daily.weather) ?? WEATHER_LIST[0];
+    const dailyEl = document.getElementById('daily-card');
+    if (dailyEl) {
+      dailyEl.innerHTML = `
+        <div class="tour-kicker">DAILY SORTIE • ${daily.dateKey}</div>
+        <div class="tour-title">${daily.title}</div>
+        <div class="tour-meta">${daily.mapId.toUpperCase()} • ${daily.mode.replace('_', ' ').toUpperCase()} • ${dailyWeather.name}</div>
+        <div class="tour-meta">BEST ${save.daily.bestScore || '—'} • STREAK ${save.daily.streak}</div>
+        <button class="btn-primary small-btn" data-daily>FLY TODAY'S SORTIE</button>`;
+      dailyEl.querySelector<HTMLButtonElement>('[data-daily]')?.addEventListener('click', () => {
+        this.store.setSelectedMap(daily.mapId);
+        this.store.setSelectedMode(daily.mode);
+        this.store.setSelectedWeather(daily.weather);
+        this.callbacks.onStartDaily();
+      });
+    }
+
+    const progress = save.campaign;
+    const next = getNextMission(progress);
+    const campaignDone = CAMPAIGN_MISSIONS.filter((m) => progress.completed.includes(m.id)).length;
+    const progressEl = document.getElementById('tour-progress');
+    if (progressEl) {
+      progressEl.textContent = `${campaignDone} / ${CAMPAIGN_MISSIONS.length} MISSIONS COMPLETE${
+        next ? ` • NEXT: ${next.title}` : ' • GRAND TOUR COMPLETE'
+      }`;
+    }
+
+    const specialEl = document.getElementById('special-missions');
+    if (specialEl) {
+      specialEl.innerHTML = SPECIAL_MISSIONS.map((mission, idx) => {
+        const complete = progress.completed.includes(mission.id);
+        const aircraft = mission.requiredAircraft ? AIRCRAFT_CATALOG[mission.requiredAircraft].shortName : '';
+        const loadout = mission.requiredLoadout ? mission.requiredLoadout.toUpperCase() : '';
+        return `
+          <button class="tour-card ${complete ? 'complete' : 'available'}" data-special="${mission.id}">
+            <span class="tour-no">S${idx + 1}</span>
+            <span class="tour-body">
+              <span class="tour-title">${mission.title}</span>
+              <span class="tour-meta">${aircraft} • ${loadout} • ${mission.mapId.toUpperCase()} • ${mission.weather.toUpperCase()}</span>
+              <span class="tour-brief">${mission.brief}</span>
+            </span>
+            <span class="tour-status">${complete ? '✓ COMPLETE' : 'AVAILABLE'}</span>
+          </button>`;
+      }).join('');
+      specialEl.querySelectorAll<HTMLButtonElement>('[data-special]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.callbacks.onStartCampaignMission(btn.dataset.special!);
+        });
+      });
+    }
+
+    const grid = document.getElementById('campaign-missions');
+    if (!grid) return;
+    grid.innerHTML = CAMPAIGN_MISSIONS.map((mission) => {
+      const complete = progress.completed.includes(mission.id);
+      const unlocked = isMissionUnlocked(mission, progress);
+      const status = complete ? '✓ COMPLETE' : unlocked ? 'AVAILABLE' : 'LOCKED';
+      return `
+        <button class="tour-card ${complete ? 'complete' : unlocked ? 'available' : 'locked'}"
+          data-mission="${mission.id}" ${unlocked ? '' : 'disabled'}>
+          <span class="tour-no">${String(mission.index + 1).padStart(2, '0')}</span>
+          <span class="tour-body">
+            <span class="tour-title">${mission.title}</span>
+            <span class="tour-meta">${mission.mapId.toUpperCase()} • ${mission.mode.replace('_', ' ').toUpperCase()} • ${mission.weather.toUpperCase()}</span>
+            <span class="tour-brief">${mission.brief}</span>
+          </span>
+          <span class="tour-status">${status}</span>
+        </button>`;
+    }).join('');
+    grid.querySelectorAll<HTMLButtonElement>('[data-mission]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.callbacks.onStartCampaignMission(btn.dataset.mission!);
+      });
+    });
   }
 
   /** Renders the live match-generated Rival Roster showing each enemy's Aircraft, Difficulty & AI Personality */
@@ -380,7 +577,9 @@ export class HudController {
     const secs = Math.floor(Math.max(0, snap.matchTimeLeft) % 60);
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
-    if (snap.mode === 'solo_run') {
+    if (snap.mode === 'arcade') {
+      this.scoreboardPillEl.innerHTML = `<span class="team-tag blue">SCORE <strong>${String(snap.arcadeScore).padStart(5, '0')}</strong></span><span class="match-timer">x${snap.arcadeCombo} COMBO • ${timeStr}</span>`;
+    } else if (snap.mode === 'solo_run') {
       const sm = Math.floor(snap.soloElapsed / 60);
       const ss = (snap.soloElapsed % 60).toFixed(1).padStart(4, '0');
       const bestStr = snap.soloBestTime !== null ? ` • BEST ${Math.floor(snap.soloBestTime / 60)}:${(snap.soloBestTime % 60).toFixed(1).padStart(4, '0')}` : '';
@@ -423,14 +622,33 @@ export class HudController {
     this.btnFlareEl.classList.toggle('alert', incomingMissile !== null && player.flares > 0);
     this.btnFlareEl.classList.toggle('cooling', player.flareCooldown > 0 || player.flares <= 0);
 
+    document.getElementById('btn-gear')?.classList.toggle('active', snap.gearDown);
+    const ecmBtn = document.getElementById('btn-ecm');
+    if (ecmBtn) {
+      ecmBtn.classList.toggle('active', snap.ecmActive);
+      ecmBtn.classList.toggle('cooling', !snap.ecmActive && snap.ecmCooldown > 0);
+    }
+
     if (!player.alive) {
       this.showToast(`AIRCRAFT LOST — RESPAWNING IN ${Math.ceil(player.respawnTimer)}s`, 'warn', 0.25);
     }
 
     this.updateTargetAvionics(camera, player, leadPointWorld, activeSoloRing);
-    this.updateRwr(player, incomingMissile);
+    this.updateRwr(player, incomingMissile, snap.samWarning);
     this.updateNavBeacon(player, landmarks, snap.cities, activeSoloRing);
-    this.renderRadar(player, fighters, rings, zones, soloRings, activeSoloRing, landmarks, missiles, snap.mode === 'ace_duel', snap.mapHalfSize);
+    this.renderRadar(
+      player,
+      fighters,
+      rings,
+      zones,
+      soloRings,
+      activeSoloRing,
+      landmarks,
+      missiles,
+      snap.mode === 'ace_duel',
+      snap.mapHalfSize,
+      snap.samSites
+    );
   }
 
   private updateNavBeacon(
@@ -595,20 +813,27 @@ export class HudController {
     }
   }
 
-  private updateRwr(player: Fighter, incoming: PooledMissile | null): void {
-    if (!player.alive || !incoming) {
+  private updateRwr(
+    player: Fighter,
+    incoming: PooledMissile | null,
+    samWarning: { position: THREE.Vector3; name: string } | null
+  ): void {
+    const threat = incoming ? incoming.position : samWarning?.position ?? null;
+    if (!player.alive || !threat) {
       this.rwrBannerEl.classList.add('hidden');
       this.rwrChevronEl.classList.add('hidden');
       return;
     }
 
-    const dist = Math.round(incoming.position.distanceTo(player.position));
+    const dist = Math.round(threat.distanceTo(player.position));
     this.rwrBannerEl.classList.remove('hidden');
-    this.rwrBannerEl.textContent = `INCOMING MISSILE — ${dist}M`;
+    this.rwrBannerEl.textContent = incoming
+      ? `INCOMING MISSILE — ${dist}M`
+      : `SAM RADAR — ${samWarning?.name ?? 'THREAT'} • ${dist}M`;
 
     player.getForward(this.tmpForward);
     player.getRight(this.tmpRight);
-    this.tmpDelta.subVectors(incoming.position, player.position).normalize();
+    this.tmpDelta.subVectors(threat, player.position).normalize();
     const angleRad = Math.atan2(this.tmpDelta.dot(this.tmpRight), this.tmpDelta.dot(this.tmpForward));
 
     this.rwrChevronEl.classList.remove('hidden');
@@ -625,12 +850,13 @@ export class HudController {
     landmarks: MapLandmarkInfo[],
     missiles: PooledMissile[],
     ffaMode: boolean,
-    mapHalfSize: number
+    mapHalfSize: number,
+    samSites: Array<{ x: number; z: number; active: boolean }>
   ): void {
     const ctx = this.radarCtx;
     const size = this.radarCanvas.width;
     const half = size * 0.5;
-    const radarRange = Math.max(2200, Math.min(7200, mapHalfSize * 0.55));
+    const radarRange = Math.max(4000, Math.min(60000, mapHalfSize * 0.55));
 
     ctx.clearRect(0, 0, size, size);
     ctx.fillStyle = 'rgba(4, 20, 30, 0.76)';
@@ -688,6 +914,20 @@ export class HudController {
       ctx.fillRect(lx - 1.5, ly - 1.5, 3, 3);
       ctx.fillStyle = 'rgba(186, 236, 255, 0.65)';
       ctx.fillText(lm.name.slice(0, 4), lx + 3, ly + 2);
+    }
+
+    // SAM belt: red diamonds, dimmed when destroyed.
+    for (const site of samSites) {
+      const [sx, sy] = project(site.x, site.z);
+      ctx.strokeStyle = site.active ? 'rgba(255, 93, 74, 0.9)' : 'rgba(120, 110, 105, 0.4)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 4);
+      ctx.lineTo(sx + 4, sy);
+      ctx.lineTo(sx, sy + 4);
+      ctx.lineTo(sx - 4, sy);
+      ctx.closePath();
+      ctx.stroke();
     }
 
     // Air Superiority Capture Zones

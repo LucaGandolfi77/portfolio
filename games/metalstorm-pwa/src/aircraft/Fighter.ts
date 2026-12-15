@@ -5,6 +5,7 @@ import {
   AircraftRig,
   AircraftSpec,
   FlightInput,
+  LoadoutId,
   Team,
   UpgradeLevels
 } from '../types/game';
@@ -28,6 +29,7 @@ export class Fighter {
   public readonly team: Team;
   public readonly isPlayer: boolean;
   public readonly spec: AircraftSpec;
+  public readonly loadout: LoadoutId;
   public readonly rig: AircraftRig;
 
   // Per-rival AI profile
@@ -75,6 +77,12 @@ export class Fighter {
   public flares = 3;
   public flareCooldown = 0;
   public flareRefillTimer = 0;
+
+  // Landing gear and electronic countermeasures
+  public gearDown = false;
+  public ecmActive = false;
+  public ecmTimer = 0;
+  public ecmCooldown = 0;
 
   // Lock-on state
   public lockedTarget: Fighter | null = null;
@@ -124,6 +132,7 @@ export class Fighter {
     archetype?: AIArchetype;
     isBoss?: boolean;
     upgrades?: UpgradeLevels;
+    loadout?: LoadoutId;
   }) {
     this.id = opts.id;
     this.callsign = opts.callsign;
@@ -131,14 +140,15 @@ export class Fighter {
     this.isPlayer = opts.isPlayer;
     this.spec = opts.spec;
     this.rig = opts.rig;
+    this.loadout = opts.loadout ?? 'balanced';
     this.difficulty = opts.difficulty ?? 'regular';
     this.archetype = opts.archetype ?? 'aggressor';
     this.isBoss = opts.isBoss ?? false;
 
-    this.applySpec(opts.spec, opts.upgrades);
+    this.applySpec(opts.spec, opts.upgrades, this.loadout);
   }
 
-  private applySpec(s: AircraftSpec, upgrades?: UpgradeLevels): void {
+  private applySpec(s: AircraftSpec, upgrades?: UpgradeLevels, loadout: LoadoutId = 'balanced'): void {
     const diffMult = this.isPlayer ? 1.0 : getDifficultyProfile(this.difficulty).hpMultiplier;
     const bossBonus = this.isBoss ? 1.25 : 1.0;
 
@@ -170,6 +180,24 @@ export class Fighter {
       this.missileLockTime = Math.max(0.85, this.missileLockTime - (upgrades.seeker - 1) * 0.14);
       this.missileMaxRange += (upgrades.seeker - 1) * 110;
     }
+
+    if (loadout === 'interceptor') {
+      this.maxMissiles += 2;
+      this.missileMaxRange *= 1.2;
+      this.agilityScale *= 0.97;
+    } else if (loadout === 'strike') {
+      this.maxHp = Math.round(this.maxHp * 1.25);
+      this.maxFlares += 1;
+      this.agilityScale *= 0.94;
+    } else if (loadout === 'gunner') {
+      this.cannonDamage *= 1.4;
+      this.cannonCoolRate *= 1.15;
+      this.maxMissiles = Math.max(2, this.maxMissiles - 2);
+    }
+
+    this.hp = this.maxHp;
+    this.missiles = this.maxMissiles;
+    this.flares = this.maxFlares;
   }
 
   public isHostileTo(other: Fighter, ffaMode: boolean): boolean {
@@ -194,6 +222,10 @@ export class Fighter {
     this.missiles = this.maxMissiles;
     this.flares = this.maxFlares;
     this.flareCooldown = 0;
+    this.gearDown = false;
+    this.ecmActive = false;
+    this.ecmTimer = 0;
+    this.ecmCooldown = 0;
     this.lockProgress = 0;
     this.alive = true;
     this.respawnTimer = 0;
@@ -265,6 +297,7 @@ export class Fighter {
       accel = 98;
     }
     targetSpeed -= climbSlope * 24;
+    if (this.gearDown) targetSpeed = Math.min(targetSpeed, 148);
     this.speed = THREE.MathUtils.lerp(
       this.speed,
       THREE.MathUtils.clamp(targetSpeed, this.minSpeed, this.maxAfterburnerSpeed),
@@ -274,10 +307,11 @@ export class Fighter {
     const cornerCenter = (this.cornerSpeedMin + this.cornerSpeedMax) * 0.5;
     const speedDelta = Math.abs(this.speed - cornerCenter) / 95;
     const cornerBonus = THREE.MathUtils.clamp(1.24 - speedDelta * 0.36, 0.78, 1.24);
+    const gearPenalty = this.gearDown ? 0.82 : 1;
 
-    const pitchRate = 1.55 * cornerBonus * this.agilityScale;
-    const rollRate = 2.95 * this.agilityScale;
-    const yawRate = 0.68 * cornerBonus * this.agilityScale;
+    const pitchRate = 1.55 * cornerBonus * this.agilityScale * gearPenalty;
+    const rollRate = 2.95 * this.agilityScale * gearPenalty;
+    const yawRate = 0.68 * cornerBonus * this.agilityScale * gearPenalty;
 
     let rollCmd = this.smoothRoll;
     if (autoLevel && Math.abs(input.roll) < 0.06 && Math.abs(this.tmpForward.y) < 0.85) {
@@ -347,6 +381,12 @@ export class Fighter {
       }
     }
 
+    this.ecmCooldown = Math.max(0, this.ecmCooldown - dt);
+    if (this.ecmActive) {
+      this.ecmTimer = Math.max(0, this.ecmTimer - dt);
+      if (this.ecmTimer <= 0) this.ecmActive = false;
+    }
+
     for (const [attackerId, age] of this.recentDamagers.entries()) {
       if (age + dt > 12) this.recentDamagers.delete(attackerId);
       else this.recentDamagers.set(attackerId, age + dt);
@@ -395,5 +435,27 @@ export class Fighter {
     this.missiles = this.maxMissiles;
     this.flares = this.maxFlares;
     this.afterburnerFuel = 100;
+  }
+
+  public resetForRunwayRecovery(): void {
+    this.hp = this.maxHp;
+    this.missiles = this.maxMissiles;
+    this.flares = this.maxFlares;
+    this.afterburnerFuel = 100;
+    this.cannonHeat = 0;
+    this.cannonOverheated = false;
+  }
+
+  public toggleGear(): boolean {
+    this.gearDown = !this.gearDown;
+    return this.gearDown;
+  }
+
+  public activateEcm(): boolean {
+    if (!this.alive || this.ecmCooldown > 0) return false;
+    this.ecmActive = true;
+    this.ecmTimer = 5;
+    this.ecmCooldown = 18;
+    return true;
   }
 }

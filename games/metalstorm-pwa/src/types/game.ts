@@ -13,7 +13,23 @@ export type AircraftId =
   | 'x47b_ucav'
   | 'apache_heli'
   | 'zeppelin_dirigible'
-  | 'space_shuttle';
+  | 'space_shuttle'
+  | 'f35b_lightning'
+  | 'f14_tomcat'
+  | 'a10_thunderbolt'
+  | 'b2_spirit'
+  | 'v22_osprey'
+  | 'bf109_gustav'
+  | 'su57_felon'
+  | 'f117_nighthawk'
+  | 'mq25_stingray'
+  | 'f4_phantom'
+  | 'f15e_strike_eagle'
+  | 'mi24_hind'
+  | 'm346_master'
+  | 'mb339_frecce'
+  | 'aw129_mangusta'
+  | 'aw101_merlin';
 
 export type AircraftEra = 'modern' | 'vintage' | 'drone' | 'special';
 export type PropulsionType = 'jet' | 'prop' | 'pusher_drone' | 'heli' | 'airship' | 'rocket';
@@ -27,8 +43,23 @@ export type MapId =
   | 'arctic_fjords'
   | 'canyon';
 
-export type GameModeId = 'tdm' | 'air_superiority' | 'survival' | 'ace_duel' | 'solo_run';
+export type GameModeId = 'tdm' | 'air_superiority' | 'survival' | 'ace_duel' | 'solo_run' | 'arcade';
 export type EraFilter = 'mixed' | 'modern' | 'vintage' | 'drone' | 'special';
+export type WeatherId = 'clear' | 'sunset' | 'storm' | 'sandstorm' | 'snow' | 'fog';
+export type MapSizeId = 'standard' | 'large' | 'huge' | 'colossal' | 'insane';
+export type LoadoutId = 'balanced' | 'interceptor' | 'strike' | 'gunner';
+
+export interface CampaignProgress {
+  completed: string[];
+  bestScores: Record<string, number>;
+}
+
+export interface DailyProgress {
+  lastPlayed: string | null;
+  bestScore: number;
+  bestDate: string | null;
+  streak: number;
+}
 
 export type AIDifficulty = 'rookie' | 'regular' | 'veteran' | 'ace';
 export type AIArchetype = 'aggressor' | 'sniper' | 'evasive' | 'flanker' | 'swarm';
@@ -97,16 +128,23 @@ export interface PlayerSaveData {
   totalKills: number;
   totalWins: number;
   bestSurvivalWave: number;
+  bestArcadeScore: number;
   bestSoloTimes: Partial<Record<MapId, number>>;
   autoLevel: boolean;
   invertPitch: boolean;
   muted: boolean;
   selectedAircraft: AircraftId;
+  selectedLoadout: LoadoutId;
   selectedMap: MapId;
+  selectedMapSize: MapSizeId;
   selectedMode: GameModeId;
+  selectedWeather: WeatherId;
   squadSize: 4 | 6 | 8;
   eraFilter: EraFilter;
   upgrades: UpgradeLevels;
+  landings: number;
+  campaign: CampaignProgress;
+  daily: DailyProgress;
 }
 
 export interface PilotScoreEntry {
