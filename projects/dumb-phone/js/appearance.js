@@ -3,6 +3,8 @@
  * shells and display options (pure, testable in Node).
  */
 
+import { MODELS, findModel, modelForForm } from './models.js';
+
 export const UI_MODES = [
   { id: 'classic', name: 'Classic', desc: 'Feature phone lists and soft keys' },
   { id: 'metro', name: 'Metro', desc: 'Live tiles, accent and pivot headers' },
@@ -48,12 +50,48 @@ export const FINISHES = [
   { id: 'midnight', name: 'Midnight' }
 ];
 
+/** Display depth: monochrome LCD (theme palettes) or colour TFT/OLED palettes. */
+export const DEPTHS = [
+  { id: 'mono', name: 'Mono LCD' },
+  { id: 'color', name: 'Colour TFT' }
+];
+
+/**
+ * Colour palettes for the colour depth. Each one is a full set of semantic
+ * colours; they are applied as CSS variables, never mixed with THEMES.
+ */
+export const COLOR_PALETTES = [
+  {
+    id: 'night', name: 'TFT Night',
+    bg: '#0e1a26', ink: '#e9f3ff', line: 'rgba(233, 243, 255, .3)', dim: 'rgba(233, 243, 255, .62)',
+    glow: 'rgba(120, 190, 255, .2)', ok: '#5fe39a', warn: '#ffc857', bad: '#ff6b6b', accent: '#5ab8ff'
+  },
+  {
+    id: 'oled', name: 'OLED Black',
+    bg: '#000000', ink: '#f5f5f5', line: 'rgba(255, 255, 255, .25)', dim: 'rgba(245, 245, 245, .6)',
+    glow: 'rgba(255, 255, 255, .08)', ok: '#3ddc84', warn: '#ffb84d', bad: '#ff5f5f', accent: '#4fd1ff'
+  },
+  {
+    id: 'pastel', name: 'Pastel TFT',
+    bg: '#f7f1ff', ink: '#2d2442', line: 'rgba(45, 36, 66, .25)', dim: 'rgba(45, 36, 66, .6)',
+    glow: 'rgba(200, 170, 255, .3)', ok: '#2fa36b', warn: '#d98a00', bad: '#d6456b', accent: '#7a5cff'
+  },
+  {
+    id: 'sunset', name: 'Sunset',
+    bg: '#2b1733', ink: '#ffe9d6', line: 'rgba(255, 233, 214, .28)', dim: 'rgba(255, 233, 214, .62)',
+    glow: 'rgba(255, 140, 90, .25)', ok: '#9be38b', warn: '#ffb35c', bad: '#ff7a8a', accent: '#ff9f6b'
+  }
+];
+
 export const DEFAULT_APPEARANCE = {
   ui: 'classic',
   theme: 'green',
   accent: 'cyan',
+  model: 'brick',
   form: 'brick',
   finish: 'graphite',
+  depth: 'mono',
+  colorPalette: 'night',
   scanlines: true,
   largeText: false,
   highContrast: false,
@@ -64,6 +102,10 @@ export function findById(list, id) {
   return list.find((item) => item.id === id) || list[0];
 }
 
+export function colorPaletteFor(id) {
+  return findById(COLOR_PALETTES, id);
+}
+
 export function cycleValue(list, id, step = 1) {
   const index = list.findIndex((item) => item.id === id);
   const next = ((index < 0 ? 0 : index) + step + list.length) % list.length;
@@ -72,12 +114,20 @@ export function cycleValue(list, id, step = 1) {
 
 export function normalizeAppearance(raw = {}) {
   const source = raw && typeof raw === 'object' ? raw : {};
+  // The handset model is authoritative. Saves from 0.3 have only `form`, so
+  // they map to the matching model; the shell form always follows the model.
+  const modelId = MODELS.some((model) => model.id === source.model)
+    ? source.model
+    : modelForForm(findById(FORMS, source.form).id);
   return {
     ui: findById(UI_MODES, source.ui).id,
     theme: findById(THEMES, source.theme).id,
     accent: findById(ACCENTS, source.accent).id,
-    form: findById(FORMS, source.form).id,
+    model: modelId,
+    form: findModel(modelId).form,
     finish: findById(FINISHES, source.finish).id,
+    depth: findById(DEPTHS, source.depth).id,
+    colorPalette: findById(COLOR_PALETTES, source.colorPalette).id,
     scanlines: typeof source.scanlines === 'boolean' ? source.scanlines : DEFAULT_APPEARANCE.scanlines,
     largeText: typeof source.largeText === 'boolean' ? source.largeText : DEFAULT_APPEARANCE.largeText,
     highContrast: typeof source.highContrast === 'boolean' ? source.highContrast : DEFAULT_APPEARANCE.highContrast,

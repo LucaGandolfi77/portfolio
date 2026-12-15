@@ -1,0 +1,165 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  MODELS, QWERTY_ROWS, TEXT_SCREENS, findModel, modelForForm, isTextScreen,
+  modelControls, REQUIRED_CONTROLS, keyboardAction, qwertyKeyValue
+} from '../js/models.js';
+import { COLOR_PALETTES, DEPTHS, colorPaletteFor, normalizeAppearance, DEFAULT_APPEARANCE } from '../js/appearance.js';
+import { T9Input } from '../js/t9.js';
+
+test('registers five original models with unique ids and names', () => {
+  assert.equal(MODELS.length, 5);
+  assert.equal(new Set(MODELS.map((m) => m.id)).size, 5);
+  assert.equal(new Set(MODELS.map((m) => m.name)).size, 5);
+  assert.deepEqual(MODELS.map((m) => m.id), ['brick', 'slide', 'clam', 'joy', 'keys']);
+});
+
+test('no model name or tagline uses third-party handset trademarks', () => {
+  const banned = /blackberry|motorola|razr|\bv3\b|moto/i;
+  for (const model of MODELS) {
+    assert.doesNotMatch(model.name, banned);
+    assert.doesNotMatch(model.tagline, banned);
+  }
+});
+
+test('every model declares a shell form the phone already knows', () => {
+  const forms = ['brick', 'flip', 'slider'];
+  for (const model of MODELS) assert.ok(forms.includes(model.form), model.id);
+  assert.equal(findModel('clam').form, 'flip');
+  assert.equal(findModel('slide').form, 'slider');
+  assert.equal(findModel('keys').keys, 'qwerty');
+  assert.equal(findModel('nope').id, 'brick');
+});
+
+test('legacy form maps to a matching model', () => {
+  assert.equal(modelForForm('flip'), 'clam');
+  assert.equal(modelForForm('slider'), 'slide');
+  assert.equal(modelForForm('brick'), 'brick');
+  assert.equal(modelForForm('anything'), 'brick');
+});
+
+test('every model covers the required controls (no unreachable app)', () => {
+  for (const model of MODELS) {
+    const controls = modelControls(model);
+    for (const required of REQUIRED_CONTROLS) {
+      assert.ok(controls.includes(required), `${model.id} is missing ${required}`);
+    }
+  }
+});
+
+test('flip and slide models expose the shell toggle, brick models do not', () => {
+  assert.ok(modelControls('clam').includes('shell'));
+  assert.ok(modelControls('slide').includes('shell'));
+  assert.ok(!modelControls('brick').includes('shell'));
+  assert.ok(modelControls('slide').includes('side:back'));
+  assert.ok(modelControls('keys').includes('trackpad'));
+  assert.ok(modelControls('keys').includes('menu'));
+});
+
+test('keyboard mapping is per model and per screen', () => {
+  assert.equal(keyboardAction('brick', 'ArrowUp'), 'up');
+  assert.equal(keyboardAction('brick', 'Enter'), 'center');
+  assert.equal(keyboardAction('brick', 'Escape'), 'softRight');
+  assert.equal(keyboardAction('brick', '5'), 'digit:5');
+  assert.equal(keyboardAction('brick', '*'), 'star');
+  assert.equal(keyboardAction('brick', '#'), 'hash');
+  assert.equal(keyboardAction('brick', 'f'), 'shell');
+  assert.equal(keyboardAction('brick', 'c'), 'call');
+  assert.equal(keyboardAction('brick', 'x'), 'end');
+  assert.equal(keyboardAction('brick', 'm'), null, 'menu key only on the menu-row model');
+  assert.equal(keyboardAction('keys', 'm'), 'menu');
+  assert.equal(keyboardAction('brick', 'q'), null);
+});
+
+test('QWERTY model types letters into text screens instead of shortcuts', () => {
+  assert.equal(keyboardAction('keys', 'c', true), 'text:c');
+  assert.equal(keyboardAction('keys', 'f', true), 'text:f');
+  assert.equal(keyboardAction('keys', 'x', true), 'text:x');
+  assert.equal(keyboardAction('keys', '7', true), 'text:7');
+  assert.equal(keyboardAction('keys', ' ', true), 'text: ');
+  assert.equal(keyboardAction('keys', 'c', false), 'call', 'outside text screens c still calls');
+  assert.equal(keyboardAction('keys', 'ArrowLeft', true), 'left', 'arrows still navigate in text');
+  assert.equal(keyboardAction('keys', 'Shift', true), null);
+  assert.equal(keyboardAction('brick', 'c', true), 'call', 'brick model keeps shortcuts on text screens');
+});
+
+test('QWERTY layout has numbers, letters, * and # on the on-screen keyboard', () => {
+  const flat = QWERTY_ROWS.flat();
+  for (const digit of '0123456789') assert.ok(flat.includes(digit), digit);
+  for (const symbol of ['*', '#']) assert.ok(flat.includes(symbol), symbol);
+  assert.equal(QWERTY_ROWS[1].join(''), 'qwertyuiop');
+  assert.equal(QWERTY_ROWS[2].join(''), 'asdfghjkl' + 'DEL');
+});
+
+test('on-screen QWERTY keys produce the right key values', () => {
+  assert.equal(qwertyKeyValue('a'), 'a');
+  assert.equal(qwertyKeyValue('a', true), 'A');
+  assert.equal(qwertyKeyValue('DEL'), 'Backspace');
+  assert.equal(qwertyKeyValue('ENTER'), 'Enter');
+  assert.equal(qwertyKeyValue('SPACE'), ' ');
+  assert.equal(qwertyKeyValue('SHIFT'), null);
+});
+
+test('text screens are the composers only', () => {
+  assert.deepEqual(TEXT_SCREENS, ['compose', 'noteEdit', 'calCompose']);
+  assert.equal(isTextScreen('compose'), true);
+  assert.equal(isTextScreen('home'), false);
+});
+
+test('T9Input.insert appends letters directly and respects the limit', () => {
+  const input = new T9Input();
+  assert.equal(input.insert('h'), true);
+  assert.equal(input.insert('i'), true);
+  assert.equal(input.value, 'hi');
+  assert.equal(input.insert('!', 2), false, 'limit reached');
+  assert.equal(input.value, 'hi');
+  input.caps = true;
+  input.insert('a');
+  assert.equal(input.value, 'hiA');
+});
+
+test('T9Input.insert does not cycle the previous multi-tap key', () => {
+  const input = new T9Input();
+  input.press('2', 1000);
+  input.insert('z');
+  input.press('2', 1100);
+  assert.equal(input.value, 'aza', 'a fresh press after insert starts a new cycle');
+});
+
+test('colour palettes are a separate registry with all semantic colours', () => {
+  assert.equal(COLOR_PALETTES.length >= 3, true);
+  for (const palette of COLOR_PALETTES) {
+    for (const key of ['bg', 'ink', 'line', 'dim', 'glow', 'ok', 'warn', 'bad', 'accent']) {
+      assert.ok(palette[key], palette.id + ' ' + key);
+    }
+  }
+  assert.equal(DEPTHS.map((d) => d.id).join(','), 'mono,color');
+  assert.equal(colorPaletteFor('oled').id, 'oled');
+  assert.equal(colorPaletteFor('missing').id, COLOR_PALETTES[0].id);
+});
+
+test('appearance defaults include model and display depth', () => {
+  assert.equal(DEFAULT_APPEARANCE.model, 'brick');
+  assert.equal(DEFAULT_APPEARANCE.depth, 'mono');
+  assert.equal(DEFAULT_APPEARANCE.colorPalette, 'night');
+});
+
+test('model is authoritative for shell form and survives a 0.3 form-only save', () => {
+  const migrated = normalizeAppearance({ form: 'slider' });
+  assert.equal(migrated.model, 'slide');
+  assert.equal(migrated.form, 'slider');
+  const explicit = normalizeAppearance({ model: 'keys', form: 'flip' });
+  assert.equal(explicit.model, 'keys');
+  assert.equal(explicit.form, 'brick', 'form follows the model when both are present');
+  const broken = normalizeAppearance({ model: 'nope', depth: 'rainbow', colorPalette: 'nope' });
+  assert.equal(broken.model, 'brick');
+  assert.equal(broken.depth, 'mono');
+  assert.equal(broken.colorPalette, 'night');
+});
+
+test('every model has a short jingle for its easter egg', () => {
+  for (const model of MODELS) {
+    assert.ok(model.jingle.length >= 3, model.id);
+    assert.ok(model.jingle.every((note) => note > 100 && note < 2000), model.id);
+  }
+});
