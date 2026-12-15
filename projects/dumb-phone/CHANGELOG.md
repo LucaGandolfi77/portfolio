@@ -10,7 +10,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - Five selectable handset models, each with its own shell, key layout and keyboard mapping: Brick Classic, Slide Side (side rocker = Back), Clam Slim (slim clamshell with a small outer display), Joy Mini (round joystick cap) and Keys Pro (wide body with a full QWERTY keyboard, trackpad, MENU/HOME/ESC row and a business inbox home).
 - Handset selector in Settings → Appearance (replaces the old Form cycle; the shell form now follows the model).
-- Colour TFT display: a Display option (Mono LCD or Colour TFT) and four colour palettes (TFT Night, OLED Black, Pastel TFT, Sunset). Colour mode colours call-log rows, calendar event markers, the battery and the Snake food.
+- Colour TFT display: a Display option (Mono LCD or Colour TFT) and four colour palettes (TFT Night, OLED Black, Pastel TFT, Sunset). A Colour depth setting (4096, 65K or 16M colours) quantises the palette. Colour mode colours call-log rows, calendar event markers, the battery, Snake food and body, Pong ball, Space Invaders aliens, player and bullets, and the falling Tetris piece (locked Tetris cells stay ink, because the board stores no piece type).
 - Keys Pro inbox home built from SMS threads (shown as mail) and the two latest notes (shown as memos).
 - Direct QWERTY text entry in SMS, notes and calendar events, with the existing 160, 240 and 60 character limits. On text screens, letters type instead of triggering the call, end or shell shortcuts.
 - Keyboard mapping per model: one dispatcher in `js/models.js` for keyboard, on-screen keys, trackpad and menu row.
