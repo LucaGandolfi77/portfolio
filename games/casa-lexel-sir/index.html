@@ -17,12 +17,13 @@
       <button id="menuBtn" class="icon-btn" aria-label="Apri menu">☰</button>
     </header>
     <section class="viewport" aria-label="Mondo di gioco">
-      <canvas id="world" aria-label="Casa vista in prospettiva 3D"></canvas>
+      <canvas id="world" tabindex="0" aria-label="Casa vista in prospettiva 3D. Usa WASD o le frecce per muoverti, trascina il mouse per ruotare la visuale, E per interagire e la rotellina per lo zoom."></canvas>
       <div class="location"><span class="live-dot"></span><span id="roomName">VIALETTO</span><small>Fidenza · 18:42</small></div>
+      <div class="desktop-controls" aria-label="Comandi desktop"><span><kbd>W A S D</kbd> MUOVI</span><span><kbd>TRASCINA</kbd> VISUALE</span><span><kbd>SCROLL</kbd> ZOOM</span><span><kbd>E</kbd> AZIONE</span><span><kbd>C</kbd> PERSONAGGIO</span><span><kbd>1–6</kbd> MENU</span></div>
       <div class="mission-card"><span class="eyebrow">INCARICO ATTIVO</span><strong id="activeTitle">Scegli una missione</strong><span id="activeHint">Esplora la casa e completa i lavori</span></div>
       <div class="map-chip"><span>⌖</span><span id="mapLabel">VIALETTO</span><button id="mapBtn">MAPPA</button></div>
       <div class="toast" id="toast" aria-live="polite"></div>
-      <div class="context-prompt" id="contextPrompt" hidden><span class="prompt-key" id="promptKey">E</span><span id="contextText">INTERAGISCI</span></div>
+      <button class="context-prompt" id="contextPrompt" type="button" hidden><span class="prompt-key" id="promptKey">E</span><span id="contextText">INTERAGISCI</span></button>
       <div class="mobile-controls"><button id="interactBtn" class="action-button" hidden><span>↗</span><b id="interactLabel">INTERAGISCI</b></button><button id="switchBtn" class="action-button switch-button"><span>⇄</span><b>CAMBIA PERSONAGGIO</b></button></div>
       <div class="move-stick" id="moveStick" aria-label="Levetta virtuale per muoversi"><span class="stick-ring"></span><span class="stick-thumb" id="stickThumb"></span><small>MUOVI</small></div>
       <div class="editor-hud" id="editorHud" hidden><strong id="editorHint">POSIZIONA IL MOBILE</strong><button id="rotateFurnitureBtn">↻ RUOTA</button><button id="placeFurnitureBtn">✓ POSIZIONA</button><button id="removeItem" hidden>Rimuovi</button><button id="cancelEditorBtn">Esci</button></div>
@@ -54,7 +55,7 @@
         <p class="mini-feedback" id="miniFeedback" aria-live="polite"></p><div class="mini-result-actions" id="miniResultActions"></div>
       </div>
     </section>
-    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1.4 · PWA</span></footer>
+    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1.5 · PWA</span></footer>
   </main>
   <script type="module" src="./js/game.js"></script>
 </body>

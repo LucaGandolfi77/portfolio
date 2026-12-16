@@ -2,6 +2,24 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.1.5] - 2026-12-16
+
+### Added
+
+- Comandi desktop WASD e frecce, interazione con E, scelta personaggio con C e menu con i tasti 1–6.
+- Telecamera ruotabile trascinando il mouse e zoom regolabile con la rotellina.
+- Scorciatoie R e Invio per ruotare e posizionare mobili e quadri.
+- Indicazioni a schermo per i comandi desktop; la richiesta di interazione si può attivare anche cliccandola.
+
+### Changed
+
+- Layout adattato anche alle finestre desktop basse; il movimento si ferma mentre è aperto un pannello o minigioco.
+- I suggerimenti dell’editor indicano clic e touch.
+
+### Fixed
+
+- Il tasto Tab mantiene la navigazione accessibile da tastiera invece di cambiare personaggio.
+
 ## [0.1.4] - 2026-12-16
 
 ### Added

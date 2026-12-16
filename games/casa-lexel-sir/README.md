@@ -1,7 +1,7 @@
 # Casa Lexel & Sir
 
 <!-- versioning:start -->
-**Versione:** `0.1.4`<br>
+**Versione:** `0.1.5`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-16
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.4`
+`0.1.5`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->

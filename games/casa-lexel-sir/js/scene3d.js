@@ -115,7 +115,7 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],artwo
    paintMeshes.some(o=>overlaps(box,footprint(o)))||
    placedFurniture.some(item=>item!==editing&&(item.id==='tappeto')===(selectedFurniture==='tappeto')&&overlaps(box,footprint(item.object)));
   placeButton.disabled=blocked;
-  editorHint.textContent=blocked?'Spazio occupato · sposta il mobile':'Trascina sulla griglia · '+Math.round(preview.rotation.y*180/Math.PI)+'°';
+  editorHint.textContent=blocked?'Spazio occupato · sposta il mobile':'Clicca o trascina · R ruota · Invio posiziona · '+Math.round(preview.rotation.y*180/Math.PI)+'°';
   preview.traverse(o=>{if(o.isMesh)o.material.emissive.set(blocked?'#ff2615':'#88db32')});
  }
  function updatePreviewPosition(e){
@@ -152,7 +152,7 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],artwo
   rotateButton.hidden=placeButton.hidden=!(placing||placingArt);
   placeButton.textContent=placingArt?'✓ APPENDI':'✓ POSIZIONA';
   removeButton.hidden=!editing||placingArt;
-  editorHint.textContent=placing?'Caricamento…':placingArt?'Tocca una parete per scegliere la posizione':mode==='paint'?'Tocca una parete da dipingere':'Tocca le crepe da riparare';
+  editorHint.textContent=placing?'Caricamento…':placingArt?'Clicca o tocca una parete per scegliere la posizione':mode==='paint'?'Clicca o tocca una parete da dipingere':'Clicca o tocca le crepe da riparare';
   fitPlan();
   if(placingArt){
    if(!selectedArtwork){setEditorMode(null);return;}
@@ -254,24 +254,42 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],artwo
   if(!artPreview)return;
   const normalMatrix=new THREE.Matrix3();
   const hit=raycastAt(e,paintMeshes).find(item=>{if(!item.face)return false;normalMatrix.getNormalMatrix(item.object.matrixWorld);return Math.abs(item.face.normal.clone().applyNormalMatrix(normalMatrix).normalize().y)<.35;});
-  if(!hit){artWallHit=null;artPreview.visible=false;placeButton.disabled=true;rotateButton.disabled=true;editorHint.textContent='Tocca una parete verticale';return;}
+  if(!hit){artWallHit=null;artPreview.visible=false;placeButton.disabled=true;rotateButton.disabled=true;editorHint.textContent='Clicca o tocca una parete verticale';return;}
   normalMatrix.getNormalMatrix(hit.object.matrixWorld);
   const normal=hit.face.normal.clone().applyNormalMatrix(normalMatrix).normalize();
-  artWallHit={object:hit.object,normal};artPreview.position.copy(hit.point).addScaledVector(normal,.045);artPreview.quaternion.copy(artQuaternion(normal,artRotation));artPreview.visible=true;placeButton.disabled=false;rotateButton.disabled=false;editorHint.textContent=`${selectedArtwork?.type==='graffiti'?'GRAFFITO':'QUADRO'} · ${hit.object.name.toUpperCase()} · RUOTA PER ORIENTARE`;
+  artWallHit={object:hit.object,normal};artPreview.position.copy(hit.point).addScaledVector(normal,.045);artPreview.quaternion.copy(artQuaternion(normal,artRotation));artPreview.visible=true;placeButton.disabled=false;rotateButton.disabled=false;editorHint.textContent=`${selectedArtwork?.type==='graffiti'?'GRAFFITO':'QUADRO'} · ${hit.object.name.toUpperCase()} · R RUOTA · INVIO APPENDI`;
  }
  function paintWall(e){const hit=raycastAt(e,paintMeshes)[0];if(!hit)return;const wall=hit.object;wall.material=Array.isArray(wall.material)?wall.material.map(m=>m.clone()):wall.material.clone();for(const m of(Array.isArray(wall.material)?wall.material:[wall.material]))m.color.set(paintColor);window.dispatchEvent(new CustomEvent('casa:wall-painted',{detail:{name:wall.name,color:paintColor}}));}
  function repairCrack(e){const objects=[...crackMeshes.values()].flat().filter(o=>o.visible);const hit=raycastAt(e,[...objects,...paintMeshes])[0];if(!hit)return;let best=null,bestDistance=2.2;for(const [id,pieces] of crackMeshes){if(repairedCracks.has(id))continue;const center=new THREE.Vector3();let count=0;for(const piece of pieces){const point=new THREE.Vector3();piece.getWorldPosition(point);center.add(point);count++;}if(!count)continue;center.divideScalar(count);const distance=center.distanceTo(hit.point);if(distance<bestDistance){bestDistance=distance;best=id;}}if(!best)return;repairedCracks.add(best);crackMeshes.get(best).forEach(o=>o.visible=false);window.dispatchEvent(new CustomEvent('casa:crack-repaired',{detail:{id:best,count:repairedCracks.size}}));}
- canvas.addEventListener('pointerdown',e=>{if(editorMode==='furniture'){e.preventDefault();updatePreviewPosition(e);return;}if(editorMode==='art-place'){e.preventDefault();updateArtworkPreview(e);return;}if(editorMode==='paint'){e.preventDefault();paintWall(e);return;}if(editorMode==='repair'){e.preventDefault();repairCrack(e);return;}drag=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(editorMode==='furniture'&&e.buttons)updatePreviewPosition(e);else if(editorMode==='art-place')updateArtworkPreview(e);else if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}});
- interactButton?.addEventListener('click',useNearby);window.addEventListener('keydown',e=>{if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){keys.add(e.key.toLowerCase());if(e.key.startsWith('Arrow'))e.preventDefault();}if(e.key.toLowerCase()==='e'){if(nearby){e.preventDefault();useNearby();}}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
- let yaw=Math.PI,drag=false,lastX=0;
+ let yaw=Math.PI,drag=false,lastX=0,cameraDistance=5.4;
+ const textEntryTarget=target=>target instanceof Element&&target.closest('input,textarea,select,[contenteditable="true"]');
+ const gameplayOverlayOpen=()=>document.getElementById('drawer')?.classList.contains('open')||!document.getElementById('artModal')?.hidden||!document.getElementById('minigameModal')?.hidden;
+ canvas.addEventListener('pointerdown',e=>{
+  if(editorMode){if(e.button!==0)return;e.preventDefault();canvas.focus({preventScroll:true});if(editorMode==='furniture')updatePreviewPosition(e);else if(editorMode==='art-place')updateArtworkPreview(e);else if(editorMode==='paint')paintWall(e);else if(editorMode==='repair')repairCrack(e);return;}
+  if(gameplayOverlayOpen()||(e.button!==0&&e.button!==2))return;
+  e.preventDefault();canvas.focus({preventScroll:true});drag=true;lastX=e.clientX;document.body.classList.add('camera-dragging');canvas.setPointerCapture(e.pointerId);
+ });
+ const stopCameraDrag=()=>{drag=false;document.body.classList.remove('camera-dragging');};canvas.addEventListener('pointerup',stopCameraDrag);canvas.addEventListener('pointercancel',stopCameraDrag);
+ canvas.addEventListener('pointermove',e=>{if(editorMode==='furniture'&&e.buttons&1)updatePreviewPosition(e);else if(editorMode==='art-place')updateArtworkPreview(e);else if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}});
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ canvas.addEventListener('wheel',e=>{if(editorMode||gameplayOverlayOpen())return;e.preventDefault();cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.45,3.8,9);},{passive:false});
+ contextPrompt?.addEventListener('click',useNearby);contextPrompt?.style.setProperty('pointer-events','auto');contextPrompt?.style.setProperty('cursor','pointer');
+ interactButton?.addEventListener('click',useNearby);window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&editorMode){window.dispatchEvent(new Event('casa:editor-cancel'));return;}
+  if(editorMode){if(!textEntryTarget(e.target)&&!e.repeat&&e.key.toLowerCase()==='r'&&(editorMode==='furniture'||editorMode==='art-place'))rotateButton.click();if(!textEntryTarget(e.target)&&!e.repeat&&e.key==='Enter'&&(editorMode==='furniture'||editorMode==='art-place'))placeButton.click();return;}
+  if(gameplayOverlayOpen()||textEntryTarget(e.target))return;
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())){keys.add(e.key.toLowerCase());e.preventDefault();}
+  if(e.key.toLowerCase()==='e'&&nearby){e.preventDefault();useNearby();}
+ });window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
  const stick=document.getElementById('moveStick'),thumb=document.getElementById('stickThumb');let stickAxis={x:0,y:0};function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=r.width*.31;let x=(e.clientX-cx)/rad,y=(e.clientY-cy)/rad,len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}stickAxis={x,y};thumb.style.transform=`translate(${x*rad}px, ${y*rad}px)`;}stick?.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);moveStick(e)});stick?.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)});const resetStick=()=>{stickAxis={x:0,y:0};if(thumb)thumb.style.transform='translate(0,0)'};stick?.addEventListener('pointerup',resetStick);stick?.addEventListener('pointercancel',resetStick);window.addEventListener('blur',()=>{resetStick();keys.clear();drag=false});
+ window.addEventListener('blur',stopCameraDrag);
  document.getElementById('cancelEditorBtn')?.addEventListener('click',()=>window.dispatchEvent(new Event('casa:editor-cancel')));
  let elapsed=0,room='VIALETTO';camera.position.set(0,3.55,13.4);camera.lookAt(0,1.1,8);function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix();fitPlan();}
- function frame(dt){if(editorMode){renderer.render(scene,plan);return;}elapsed+=dt;let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-stickAxis.y,side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+stickAxis.x;if(editorMode)f=side=0;const mag=Math.hypot(f,side);if(mag>1){f/=mag;side/=mag;}const moving=!!(f||side);if(moving){const speed=dt*3.1,dx=(Math.sin(yaw)*f-Math.cos(yaw)*side)*speed,dz=(Math.cos(yaw)*f+Math.sin(yaw)*side)*speed;walk('x',dx);walk('z',dz);actor.rotation.y=Math.atan2(dx,dz);}
+ function frame(dt){if(editorMode){keys.clear();resetStick();renderer.render(scene,plan);return;}if(gameplayOverlayOpen()){keys.clear();resetStick();renderer.render(scene,camera);return;}elapsed+=dt;let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-stickAxis.y,side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+stickAxis.x;const mag=Math.hypot(f,side);if(mag>1){f/=mag;side/=mag;}const moving=!!(f||side);if(moving){const speed=dt*3.1,dx=(Math.sin(yaw)*f-Math.cos(yaw)*side)*speed,dz=(Math.cos(yaw)*f+Math.sin(yaw)*side)*speed;walk('x',dx);walk('z',dz);actor.rotation.y=Math.atan2(dx,dz);}
   torso.position.y=1.05+(moving?Math.abs(Math.sin(elapsed*12))*.05:Math.sin(elapsed*2)*.012);legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(elapsed*12+i*Math.PI)*.65:0);arms.forEach((l,i)=>l.rotation.x=moving?Math.sin(elapsed*12+i*Math.PI+Math.PI)*.45:0);for(const model of Object.values(playerModels)){model.position.y=moving?Math.abs(Math.sin(elapsed*12))*.035:Math.sin(elapsed*2)*.008;for(const joint of model.children)if(joint.userData.swing)joint.rotation.x=moving?Math.sin(elapsed*10)*joint.userData.swing:0;}
   actor.position.y=Math.abs(actor.position.x)<7&&Math.abs(actor.position.z)<5?.22:
     Math.abs(actor.position.x)<1.32&&actor.position.z>5||Math.abs(actor.position.x)<7&&actor.position.z< -5&&actor.position.z> -9?.1:-.055;
-  const desired=new THREE.Vector3(actor.position.x-Math.sin(yaw)*5.4,3.55,actor.position.z-Math.cos(yaw)*5.4);camera.position.lerp(desired,1-Math.exp(-dt*3));camera.lookAt(actor.position.x,1.54,actor.position.z);
+  const desired=new THREE.Vector3(actor.position.x-Math.sin(yaw)*cameraDistance,2+cameraDistance*.287,actor.position.z-Math.cos(yaw)*cameraDistance);camera.position.lerp(desired,1-Math.exp(-dt*3));camera.lookAt(actor.position.x,1.54,actor.position.z);
   const {x,z}=actor.position;
   const roomNow=z>5?(x< -3&&x> -7&&z<8.5?'ORTO':Math.abs(x)<1.4?'VIALETTO':'GIARDINO'):
    z< -5?'VIALETTO':Math.abs(x)>7?(x< -7&&Math.abs(z+1)<1.6?'LEGNAIA':'GIARDINO'):
