@@ -86,8 +86,8 @@ def main():
     parts["torso"].rotation_euler = (math.radians(4), 0, 0)
     export_glb(os.path.join(MODELS_DIR, "player.glb"))
 
-    # 2. All 6 muscular bouncer variants (incl. Armored Titan!) + Snorlax Final Boss!
-    for variant in ("classic", "enforcer", "master", "vip", "tracksuit", "titan", "boss"):
+    # 2. All 9 detailed Lucone bouncer outfits + Colossal Snorlax Lucone Boss!
+    for variant in ("classic", "enforcer", "master", "vip", "tracksuit", "chef", "biker", "samurai", "titan", "boss"):
         clear_scene()
         parts = build_bouncer(variant)
         parts["torso"].rotation_euler = (math.radians(6), 0, 0)

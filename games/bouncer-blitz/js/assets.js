@@ -1,16 +1,19 @@
-// Preloads Blender-rendered 2.5D PNG sprite sheets (3 player weapons + 7 bouncers + props + pickups).
+// Preloads Blender-rendered 2.5D PNG sprite sheets (Vitto x3 weapons + 10 Lucone outfits + props + pickups).
 
 const ASSET_MANIFEST = {
   player_bat: { src: 'assets/player_bat.png', dirs: 16, frames: 6, cellW: 128, cellH: 128 },
   player_katana: { src: 'assets/player_katana.png', dirs: 16, frames: 6, cellW: 128, cellH: 128 },
   player: { src: 'assets/player.png', dirs: 16, frames: 6, cellW: 128, cellH: 128 },
-  bouncer_classic: { src: 'assets/bouncer_classic.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
-  bouncer_enforcer: { src: 'assets/bouncer_enforcer.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
-  bouncer_master: { src: 'assets/bouncer_master.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
-  bouncer_vip: { src: 'assets/bouncer_vip.png', dirs: 8, frames: 6, cellW: 144, cellH: 144, makeFlash: true },
-  bouncer_tracksuit: { src: 'assets/bouncer_tracksuit.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
-  bouncer_titan: { src: 'assets/bouncer_titan.png', dirs: 8, frames: 6, cellW: 160, cellH: 160, makeFlash: true },
-  bouncer_boss: { src: 'assets/bouncer_boss.png', dirs: 8, frames: 6, cellW: 192, cellH: 192, makeFlash: true },
+  bouncer_classic: { src: 'assets/bouncer_classic.png', dirs: 8, frames: 6, cellW: 144, cellH: 144, makeFlash: true },
+  bouncer_enforcer: { src: 'assets/bouncer_enforcer.png', dirs: 8, frames: 6, cellW: 144, cellH: 144, makeFlash: true },
+  bouncer_master: { src: 'assets/bouncer_master.png', dirs: 8, frames: 6, cellW: 144, cellH: 144, makeFlash: true },
+  bouncer_vip: { src: 'assets/bouncer_vip.png', dirs: 8, frames: 6, cellW: 160, cellH: 160, makeFlash: true },
+  bouncer_tracksuit: { src: 'assets/bouncer_tracksuit.png', dirs: 8, frames: 6, cellW: 144, cellH: 144, makeFlash: true },
+  bouncer_chef: { src: 'assets/bouncer_chef.png', dirs: 8, frames: 6, cellW: 160, cellH: 160, makeFlash: true },
+  bouncer_biker: { src: 'assets/bouncer_biker.png', dirs: 8, frames: 6, cellW: 144, cellH: 144, makeFlash: true },
+  bouncer_samurai: { src: 'assets/bouncer_samurai.png', dirs: 8, frames: 6, cellW: 160, cellH: 160, makeFlash: true },
+  bouncer_titan: { src: 'assets/bouncer_titan.png', dirs: 8, frames: 6, cellW: 176, cellH: 176, makeFlash: true },
+  bouncer_boss: { src: 'assets/bouncer_boss.png', dirs: 8, frames: 6, cellW: 208, cellH: 208, makeFlash: true },
   pickups: { src: 'assets/pickups.png', dirs: 1, frames: 4, cellW: 96, cellH: 96 },
   prop_bollard: { src: 'assets/prop_bollard.png' },
   prop_crate: { src: 'assets/prop_crate.png' },
