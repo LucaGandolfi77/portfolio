@@ -22,8 +22,9 @@
       <div class="mission-card"><span class="eyebrow">INCARICO ATTIVO</span><strong id="activeTitle">Scegli una missione</strong><span id="activeHint">Esplora la casa e completa i lavori</span></div>
       <div class="map-chip"><span>⌖</span><span id="mapLabel">VIALETTO</span><button id="mapBtn">MAPPA</button></div>
       <div class="toast" id="toast" aria-live="polite"></div>
-      <div class="mobile-controls"><button id="interactBtn">INTERAGISCI</button><button id="switchBtn">CAMBIA · LEXEL</button></div>
-      <div class="move-pad" aria-label="Movimento touch"><button id="up">▲</button><div><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div></div>
+      <div class="context-prompt" id="contextPrompt" hidden><span class="prompt-key" id="promptKey">E</span><span id="contextText">INTERAGISCI</span></div>
+      <div class="mobile-controls"><button id="interactBtn" class="action-button" hidden><span>↗</span><b id="interactLabel">INTERAGISCI</b></button><button id="switchBtn" class="action-button switch-button"><span>⇄</span><b>CAMBIA PERSONAGGIO</b></button></div>
+      <div class="move-stick" id="moveStick" aria-label="Levetta virtuale per muoversi"><span class="stick-ring"></span><span class="stick-thumb" id="stickThumb"></span><small>MUOVI</small></div>
     </section>
     <nav class="bottom-nav" aria-label="Menu di gioco">
       <button class="nav-item selected" data-panel="missions"><span>▤</span>MISSIONI</button>
