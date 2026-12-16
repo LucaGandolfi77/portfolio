@@ -1,8 +1,10 @@
 """Build the detailed, softened Casa Lexel & Sir scene and export its GLB."""
-import bpy
+import bpy, math, random
+random.seed(47)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 def mat(name,color,rough=.82):
  m=bpy.data.materials.new(name);m.diffuse_color=(*color,1);m.roughness=rough
+ if not m.node_tree:m.use_nodes=True
  principled=m.node_tree.nodes.get('Principled BSDF')
  if principled:principled.inputs['Base Color'].default_value=(*color,1);principled.inputs['Roughness'].default_value=rough
  return m
@@ -23,28 +25,10 @@ def cylinder(name,loc,radius,depth,material,vertices=32):
 # House floor plan in metres, with its front wall omitted for third-person exploration.
 cube('Terreno giardino',(0,0,-.18),(32,28,.25),grass);cube('Pavimento interno',(0,0,.02),(14,10,.18),tile);cube('Vialetto',(0,7,.01),(14,4,.2),path);cube('Terrazza',(-5,5.8,.12),(4,2.4,.18),path)
 cube('Muro nord',(0,5,1.35),(14,.22,2.7),plaster);cube('Muro ovest',(-7,0,1.35),(.22,10,2.7),plaster);cube('Muro est',(7,0,1.35),(.22,10,2.7),plaster)
-rooms=[('Camera Sir',-4,2,5,3,wood),('Bagno',-4,-1.2,3,2,tile),('Corridoio',0,-.2,1.5,6,path),('Camera Lexel',-3.5,-3.6,6,2.6,wood),('Salone',3,1,6,4,wall),('Sala sport',4,4,5,2,teal),('Cucina',3,-3.6,6,2.6,wall),('Mansarda',-3.8,4,5,2,roof)]
+rooms=[('Camera Sir',-4,1.55,5,2.9,wood),('Bagno',-4,-1.2,3,2,teal),('Corridoio',0,-.2,1.25,4.2,path),('Camera Lexel',-3.65,-3.65,6,2.48,wood),('Salone',3.65,.6,6,4.7,wood),('Sala sport',4,4,5,2,teal),('Cucina',3.65,-3.65,6,2.48,tile),('Mansarda',-3.8,4,5,2,roof)]
 for n,x,y,sx,sy,m in rooms:cube('Pavimento '+n,(x,y,.15),(sx,sy,.14),m)
-for x,y,sx,sy in [(-1.35,2.2,.14,4.7),(-5.4,-.1,3.2,.14),(.1,-3.05,13.4,.14),(1.2,-1.9,.14,2.3),(0,3.15,.14,3.4)]:cube('Tramezzo',(x,y,.5),(sx,sy,.9),wall)
-cube('Letto camera Sir',(-4.4,2,.48),(2.3,1.4,.55),wood,.08);cube('Materasso Sir',(-4.4,2,.8),(2.15,1.3,.16),wall,.08);cube('Letto Lexel',(-4,-3.7,.48),(2.5,1.35,.55),wood,.08);cube('Frigorifero',(5,-4,.95),(.9,.9,1.8),teal,.08);cube('Mobile bagno',(-5,-1.4,.65),(1.5,.65,1.1),wood,.06);cube('Tavolo salone',(3,1,.65),(2.1,1.2,.18),wood,.06)
-for x,y in [(2.1,.5),(3.8,.5),(2.1,1.5),(3.8,1.5)]:cube('Sedia',(x,y,.42),(.38,.38,.8),wood,.04)
-# Everyday details that give rooms scale and make mission locations recognizable.
+for x,y,sx,sy in [(-1.35,2.2,.14,4.7),(-5.4,-.1,3.2,.14),(-4,-2.35,5.8,.14),(4,-2.35,5.8,.14),(1.2,-1.9,.14,2.3),(0,3.15,.14,3.4)]:cube('Tramezzo',(x,y,.5),(sx,sy,.9),wall)
 fabric=mat('tessuto salvia',(.38,.49,.39));cream=mat('lino chiaro',(.89,.82,.67));glass=mat('vetro azzurro',(.30,.58,.61),.22);brass=mat('ottone spazzolato',(.68,.46,.18),.35);paper=mat('copertine fumetti',(.75,.23,.13));
-cube('Tappeto salone',(3,1,.28),(3.2,2.4,.08),fabric,.04);cube('Tappeto camera Sir',(-4.1,1,.27),(2.4,1.8,.08),cream,.04)
-cube('Divano salone',(4.8,1.8,.55),(2.3,.85,.85),fabric,.12);cube('Cuscino divano',(4.8,1.35,1.02),(.65,.18,.38),cream,.05)
-cube('Mensola fumetti',(-5.6,-3.7,1.25),(.25,2.2,2.2),wood,.04)
-for i in range(6):
- cube('Fumetto colorato',(-5.38,-4.55+i*.32,.8+i%2*.18),(.12,.25,.58),paper if i%2 else teal,.015)
-cube('Credenza cucina',(3.5,-4.45,.65),(3,.55,1.1),wood,.06);cube('Piano cucina',(3.5,-4.45,1.24),(3.15,.62,.12),cream,.03)
-cube('Forno cucina',(2.4,-4.1,.65),(.75,.07,.55),teal,.035);cube('Maniglia frigorifero',(5.34,-4.2,1.05),(.045,.07,.48),brass,.02)
-cube('Lavabo bagno',(-5,-1.4,1.25),(.85,.58,.12),cream,.035);cube('Specchio bagno',(-6.3,-1.3,1.75),(.07,.9,1.05),glass,.035)
-for x in [2,3.8]:
- bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=.035,depth=.24,location=(x,1,.15));bpy.context.object.name='Gamba tavolo ottone';bpy.context.object.data.materials.append(brass)
-# Picture frames, lamps, books and plants add small points of color to the pale interiors.
-for x,y in [(-6.82,3.5),(6.82,2.5),(6.82,-2.8)]:
- cube('Cornice quadro',(x,y,1.65),(.07,.82,.65),wood,.025);cube('Stampa botanica',(x+(.045 if x<0 else -.045),y,1.65),(.025,.68,.51),fabric,.01)
-for x,y in [(-5.7,3.6),(5.7,2.3),(2.2,-2.8)]:
- cube('Vaso in terracotta',(x,y,.42),(.42,.42,.42),roof,.06);cube('Pianta foglie',(x,y,.86),(.16,.16,.62),grass,.05)
 for x,y in [(-3.5,2),(3,1)]:
  bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=.12,depth=.12,location=(x,y,2.55));bpy.context.object.name='Rosone lampadario';bpy.context.object.data.materials.append(brass)
  bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=.32,location=(x,y,2.22));bpy.context.object.name='Paralume vetro';bpy.context.object.data.materials.append(cream)
@@ -57,7 +41,7 @@ for x,y in [(-6.72,3),(6.72,3),(-6.72,-2),(6.72,-2)]:
  cube('Traverso finestra',(x,y,2.38),(.2,1.3,.12),cream,.035);cube('Davanzale',(x,y,1.22),(.27,1.35,.13),cream,.035)
  for side in [-1,1]:cube('Montante finestra',(x,y+side*.59,1.8),(.2,.1,1.02),cream,.025)
 cube('Porta ingresso',(2.3,4.87,1.25),(1.05,.12,2.35),wood,.06);cube('Inserto porta',(2.3,4.78,1.42),(.72,.055,1.32),teal,.035);sphere('Pomello porta',(2.66,4.69,1.25),(.055,.055,.055),brass,20,12)
-for x,y,sx,sy in [(-5.4,-.08,3.2,.08),(-1.35,2.2,.08,4.7),(.1,-3.05,13.4,.08),(1.2,-1.9,.08,2.3),(0,3.15,.08,3.4)]:cube('Battiscopa interno',(x,y,.27),(sx,sy,.14),wood,.025)
+for x,y,sx,sy in [(-5.4,-.08,3.2,.08),(-1.35,2.2,.16,4.7),(-4,-2.35,5.8,.08),(4,-2.35,5.8,.08),(1.2,-1.9,.08,2.3),(0,3.15,.08,3.4)]:cube('Battiscopa interno',(x,y,.27),(sx,sy,.14),wood,.025)
 # Subtle paving joints, stepping stones and leafy shrubs break up the large lawn.
 for i in range(7):cube('Giunto pavé',(0,5.25+i*.58,.125),(13.7,.025,.02),cream,.009)
 for x,y in [(-10,6.2),(-9,4.7),(9,6.5),(10,4.8),(10,-1.2)]:
@@ -66,17 +50,80 @@ for x,y in [(-10,6.2),(-9,4.7),(9,6.5),(10,4.8),(10,-1.2)]:
 for x,y in [(-8,6),(-6.6,6),(-5.2,6),(-3.8,6),(4.5,6),(6,6)]:sphere('Pietra vialetto',(x,y,.16),(.38,.28,.1),path,24,16)
 for i in range(5):cube('Catasta legna',(-8.2+i*.5,1,.45),(.45,2,.35),wood,.05)
 for i in range(5):cube('Mattonella da raccogliere',(8+i*.35,-4,.16),(.3,.35,.12),roof,.02)
-for name,x,shirt in [('Lexel',0,yellow),('Sir',1.8,denim)]:
- cube(name+'_corpo',(x,0,1),(.62,.42,.9),shirt,.12);bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=.27,location=(x,0,1.65));bpy.context.object.name=name+'_testa';bpy.context.object.data.materials.append(skin)
- hairmat=mat(name+' capelli',(.16,.105,.07));shoe=mat(name+' scarpe',(.13,.16,.17));detail=mat(name+' dettagli',(.94,.77,.48))
- bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=.275,location=(x,.015,1.76));bpy.context.object.name=name+'_capelli';bpy.context.object.scale=(1,1,.48);bpy.context.object.data.materials.append(hairmat)
- # Eyes point toward the open front of the house (negative Blender Y).
- for side in [-1,1]:
-  bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=.026,location=(x+side*.075,-.245,1.68));bpy.context.object.name=name+'_occhio';bpy.context.object.data.materials.append(shoe)
-  cube(name+'_gamba',(x+side*.17,0,.42),(.18,.22,.65),denim,.07);cube(name+'_braccio',(x+side*.4,0,1.03),(.17,.2,.65),shirt,.07);cube(name+'_scarpa',(x+side*.17,-.07,.105),(.25,.38,.16),shoe,.045)
- cube(name+'_colletto',(x,-.02,1.39),(.25,.45,.12),detail,.035)
- cube(name+'_stemma',(x,-.22,1.12),(.17,.035,.16),detail,.025)
- if name=='Sir':cube(name+'_zaino',(x,.27,1.08),(.44,.24,.55),teal,.08)
+# Garden avenue and terracotta rooftops beyond the lot
+leaf=mat('cipresso',(.038,.125,.065))
+olive=mat('olivo',(.135,.262,.122))
+coral=mat('geranio',(.85,.067,.036))
+ink=mat('grafite',(.018,.021,.029))
+white=mat('cotone',(.9,.84,.72))
+cube('Passaggio',(0,-9,.025),(2.65,8,.15),path)
+for side in [-1,1]:
+ for i in range(5):
+  x=side*(8.9+i*.95)
+  y=-6-i*1.17
+  cylinder('Tronco',(x,y,1.2),.12,2.5,wood,12)
+  sphere('Cipresso',(x,y,2.8),(.65,.65,2.3+random.random()),leaf,12,10)
+ for i in range(9):
+  x=side*(1.9+i*.71)
+  sphere('Siepe',(x,-5.85,.29),(.54,.51,.42+random.random()*.18),olive,12,8)
+  for j in range(4):
+   sphere('Fiori',(x+random.uniform(-.35,.35),-6.15,.59+random.random()*.18),(.087,.084,.093),coral if i%3 else white,8,6)
+for i in range(16):
+ a=i*math.pi/8
+ x,y=math.sin(a)*24,math.cos(a)*24
+ h=random.uniform(3.8,7.1)
+ cube('Villa',(x,y,h/2),(6,5,h),[wall,plaster,tile][i%3],0)
+ for side in (-1,1):
+  cube('Falda',(x,y+side*1.36,h+.46),(6.55,3,.18),roof,0).rotation_euler.x=-side*.34
+  for j in (-2,0,2):
+   cube('Scuri',(x+j,y+side*2.52,h-1.6),(1,.1,1.62),teal,0)
+ x,y=math.sin(a+.16)*18,math.cos(a+.16)*18
+ cylinder('Pino',(x,y,2.55),.18,5.2,wood,12)
+ for j in range(6):
+  sphere('Fronda',(x+1.45*math.sin(j),y+1.45*math.cos(j),random.uniform(4.5,5.7)),(2,1.9,1.32),leaf if j%2 else olive,12,8)
+# Merge scenery by material to limit mobile draw calls.
+for material in list(bpy.data.materials):
+ parts=[o for o in bpy.context.scene.objects if o.name.split('.')[0] in ('Villa','Falda','Scuri','Pino','Fronda','Siepe','Fiori','Tronco','Cipresso') and o.active_material==material]
+ if len(parts)>1:
+  bpy.ops.object.select_all(action='DESELECT')
+  for ob in parts:ob.select_set(True)
+  bpy.context.view_layer.objects.active=parts[0]
+  bpy.ops.object.join()
+  bpy.context.object.name='Borgo_'+material.name
+# Rounded silhouettes with independent limbs for runtime animation.
+for name,x,shirt in [('Lexel',0,mat('giacca senape',(.88,.365,.035))),('Sir',1.8,teal)]:
+ def body(part,dx,y,z,w,d,h,m):
+  return sphere(name+'_'+part,(x+dx,y,z),(w,d,h),m,20,14)
+ hair=mat(name+' capelli',(.048,.024,.016) if name=='Lexel' else (.146,.063,.029))
+ body('bacino',0,0,.856,.206,.143,.138,denim)
+ body('giacca',0,0,1.14,.235,.164,.337,shirt)
+ body('orlo',0,0,.952,.223,.149,.121,shirt)
+ body('spalle',0,0,1.334,.276,.153,.143,shirt)
+ body('collo',0,0,1.475,.095,.104,.116,skin)
+ body('testa',0,0,1.649,.154,.157,.21,skin)
+ body('naso',0,-.153,1.632,.027,.039,.037,skin)
+ body('capelli',0,.034,1.747,.168,.168,.15,hair)
+ body('nuca',0,.111,1.654,.146,.069,.132,hair)
+ for i in range(7):
+  body('ciocca',.114*math.sin(i),.105*math.cos(i),1.817+.016*math.sin(i*3),.074,.089,.073,hair)
+ body('cappuccio',0,.128,1.346,.205,.117,.119,shirt)
+ for side in (-1,1):
+  body('orecchio',side*.149,0,1.642,.025,.034,.045,skin)
+  body('occhio',side*.061,-.144,1.671,.015,.013,.019,ink)
+  body('sopracciglio',side*.061,-.139,1.706,.034,.012,.008,hair)
+  body('braccio',side*.257,0,1.208,.085,.097,.223,shirt).rotation_euler.y=-side*.13
+  body('braccio',side*.29,-.028,.989,.067,.079,.185,shirt)
+  body('braccio',side*.292,-.049,.82,.057,.061,.099,skin)
+  body('gamba',side*.104,0,.66,.108,.122,.277,denim)
+  body('gamba',side*.112,.012,.326,.082,.091,.266,denim)
+  body('gamba',side*.112,-.048,.101,.091,.161,.085,ink)
+  body('gamba',side*.112,-.05,.048,.095,.166,.037,white)
+ if name=='Sir':
+  cube(name+'_zaino',(x,.187,1.155),(.355,.176,.43),wood,.07)
+  cube(name+'_tasca',(x,.283,1.074),(.283,.067,.179),roof,.03)
+ else:
+  body('chignon',0,.162,1.833,.104,.1,.105,hair)
+  body('borsa',0,.176,1.149,.176,.075,.09,ink).rotation_euler.y=.38
 # Movable catalog pieces are authored around the origin; the game clones them
 # into the rooms only after the player selects and places them.
 def itemcube(item,part,loc,scale,material,bevel=.045):return cube(f'CATALOG_{item}_{part}',loc,scale,material,bevel)
@@ -111,6 +158,6 @@ def crack(code,x,y,z):
  points=[(x,z),(x+.07,z+.13),(x-.04,z+.27),(x+.08,z+.39),(x+.02,z+.55)]
  for i in range(len(points)-1):
   a,b=points[i],points[i+1];dx=b[0]-a[0];dz=b[1]-a[1];segment=cube(f'Crack_{code}_{i}',((a[0]+b[0])/2,y,(a[1]+b[1])/2),(.026,.035,(dx*dx+dz*dz)**.5),crackmat,.006);segment.rotation_euler[1]=__import__('math').atan2(dx,dz)
-crack('01',-2.2,4.87,.72);crack('02',1.2,4.87,1.28);crack('03',-.5,3.055,.56)
+crack('01',-2.2,4.87,.72);crack('02',1.2,4.87,1.28);crack('03',-2.8,-2.43,.31)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.export_scene.gltf(filepath='games/casa-lexel-sir/models/casa-scene.glb',export_format='GLB',use_selection=True,export_apply=True)
 print('Exported Casa Lexel & Sir Blender scene')
