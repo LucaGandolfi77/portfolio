@@ -1,13 +1,21 @@
-"""Build original low-poly Casa Lexel & Sir models and export a GLB."""
+"""Build the detailed, softened Casa Lexel & Sir scene and export its GLB."""
 import bpy
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 def mat(name,color,rough=.82):
  m=bpy.data.materials.new(name);m.diffuse_color=(*color,1);m.roughness=rough;return m
 plaster=mat('intonaco pesca',(.78,.53,.38)); wall=mat('intonaco interno',(.86,.75,.59)); roof=mat('coppi terracotta',(.42,.18,.12));wood=mat('noce caldo',(.29,.16,.09));tile=mat('graniglia',(.58,.48,.36));grass=mat('giardino',(.26,.36,.19));path=mat('pietra vialetto',(.48,.43,.36));teal=mat('persiana petrolio',(.08,.27,.25));yellow=mat('lime',(.76,.94,.30));denim=mat('denim',(.11,.22,.33));skin=mat('pelle',(.72,.43,.28))
-def cube(name,loc,scale,material,bevel=0):
+def cube(name,loc,scale,material,bevel=.035):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=name;o.dimensions=scale;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);o.data.materials.append(material)
  if bevel:
-  mod=o.modifiers.new('bordi morbidi','BEVEL');mod.width=bevel;mod.segments=2;o.modifiers.new('normali morbide','WEIGHTED_NORMAL')
+  mod=o.modifiers.new('bordi smussati','BEVEL');mod.width=min(bevel,min(scale)*.22);mod.segments=4;o.modifiers.new('normali morbide','WEIGHTED_NORMAL')
+ return o
+def sphere(name,loc,scale,material,segments=32,rings=20):
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=segments,ring_count=rings,radius=1,location=loc);o=bpy.context.object;o.name=name;o.scale=scale;o.data.materials.append(material)
+ for face in o.data.polygons:face.use_smooth=True
+ return o
+def cylinder(name,loc,radius,depth,material,vertices=32):
+ bpy.ops.mesh.primitive_cylinder_add(vertices=vertices,radius=radius,depth=depth,location=loc);o=bpy.context.object;o.name=name;o.data.materials.append(material)
+ bevel=o.modifiers.new('bordo arrotondato','BEVEL');bevel.width=min(radius*.22,depth*.12);bevel.segments=3;o.modifiers.new('normali morbide','WEIGHTED_NORMAL')
  return o
 # House floor plan in metres, with its front wall omitted for third-person exploration.
 cube('Terreno giardino',(0,0,-.18),(32,28,.25),grass);cube('Pavimento interno',(0,0,.02),(14,10,.18),tile);cube('Vialetto',(0,7,.01),(14,4,.2),path);cube('Terrazza',(-5,5.8,.12),(4,2.4,.18),path)
@@ -40,7 +48,19 @@ for x,y in [(-3.5,2),(3,1)]:
 # Door frames and visible glazing on the shutters.
 for x,y in [(-6.86,3),(6.86,3),(-6.86,-2),(6.86,-2)]:cube('Persiana',(x,y,1.8),(.15,1.15,1.1),teal,.025)
 for x,y in [(-6.72,3),(6.72,3),(-6.72,-2),(6.72,-2)]:cube('Vetro finestra',(x,y,1.8),(.06,.9,.82),glass,.015)
-for x in [-5.7,-4.7,-3.7]:cube('Aiola orto',(x,-7,.2),(.85,2.3,.35),wood,.04)
+for x in [-6,-4.9,-3.8]:cube('Aiola orto',(x,-7,.2),(.85,2.3,.35),wood,.04)
+# Window trim, door panels and baseboards make the cutaway read as a finished home.
+for x,y in [(-6.72,3),(6.72,3),(-6.72,-2),(6.72,-2)]:
+ cube('Traverso finestra',(x,y,2.38),(.2,1.3,.12),cream,.035);cube('Davanzale',(x,y,1.22),(.27,1.35,.13),cream,.035)
+ for side in [-1,1]:cube('Montante finestra',(x,y+side*.59,1.8),(.2,.1,1.02),cream,.025)
+cube('Porta ingresso',(2.3,4.87,1.25),(1.05,.12,2.35),wood,.06);cube('Inserto porta',(2.3,4.78,1.42),(.72,.055,1.32),teal,.035);sphere('Pomello porta',(2.66,4.69,1.25),(.055,.055,.055),brass,20,12)
+for x,y,sx,sy in [(-5.4,-.08,3.2,.08),(-1.35,2.2,.08,4.7),(.1,-3.05,13.4,.08),(1.2,-1.9,.08,2.3),(0,3.15,.08,3.4)]:cube('Battiscopa interno',(x,y,.27),(sx,sy,.14),wood,.025)
+# Subtle paving joints, stepping stones and leafy shrubs break up the large lawn.
+for i in range(7):cube('Giunto pavé',(0,5.25+i*.58,.125),(13.7,.025,.02),cream,.009)
+for x,y in [(-10,6.2),(-9,4.7),(9,6.5),(10,4.8),(10,-1.2)]:
+ cylinder('Vaso giardino',(x,y,.25),.34,.48,roof);sphere('Arbusto',(x,y,.74),(.55,.48,.62),fabric)
+ for dx,dy in [(-.22,0),(.18,.1),(0,-.2)]:sphere('Foglia arbusto',(x+dx,y+dy,.95),(.27,.25,.32),grass,24,16)
+for x,y in [(-8,6),(-6.6,6),(-5.2,6),(-3.8,6),(4.5,6),(6,6)]:sphere('Pietra vialetto',(x,y,.16),(.38,.28,.1),path,24,16)
 for i in range(5):cube('Catasta legna',(-8.2+i*.5,1,.45),(.45,2,.35),wood,.05)
 for i in range(5):cube('Mattonella da raccogliere',(8+i*.35,-4,.16),(.3,.35,.12),roof,.02)
 for name,x,shirt in [('Lexel',0,yellow),('Sir',1.8,denim)]:
