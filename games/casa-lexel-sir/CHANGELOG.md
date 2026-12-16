@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.1.6] - 2026-12-16
+
+### Added
+
+- Indizi 3D realizzati con Blender vicino a tutti i 18 punti missione, tra cui piastrelle rotte, fumetti, tubi, attrezzi e legna.
+- Minigioco del battiscopa con canali di posa, venature, chiodini, estremità scheggiate, metro e sega modellati in Blender.
+
+### Changed
+
+- Il battiscopa rotto sparisce al completamento della missione e viene sostituito da un tratto integro; gli altri indizi scompaiono quando il relativo incarico è concluso.
+- La guida azzurra al centro della prova è stata rimossa; i passaggi e la qualità hanno indicatori separati e più leggibili.
+
+### Fixed
+
+- I messaggi di posa del battiscopa indicano il canale corretto invece di un anello verde assente.
+
 ## [0.1.5] - 2026-12-16
 
 ### Added

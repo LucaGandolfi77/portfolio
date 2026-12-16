@@ -97,8 +97,11 @@ def stage(code, floor_mat='linen', wall_mat='plaster'):
     root=empty(f'{code}_ROOT')
     cube(f'{code}_FLOOR',root,(0,0,-.12),(7.2,5.25,.24),M[floor_mat],.12)
     cube(f'{code}_WALL',root,(0,2.53,1.42),(7.2,.18,2.84),M[wall_mat],.08)
-    cube(f'{code}_WALL_TRIM',root,(0,2.42,.16),(7.2,.08,.28),M['wood'],.025)
-    cube(f'{code}_PLINTH',root,(0,2.62,.12),(7.35,.17,.24),M['dark'],.07)
+    # M16 draws its own three distinct baseboard channels; the generic dark
+    # rail looked like an unexplained blue bar across the middle of that task.
+    if code!='M16':
+        cube(f'{code}_WALL_TRIM',root,(0,2.42,.16),(7.2,.08,.28),M['wood'],.025)
+        cube(f'{code}_PLINTH',root,(0,2.62,.12),(7.35,.17,.24),M['dark'],.07)
     return root
 
 def prop(code,key,root,loc):
@@ -264,12 +267,35 @@ for i in range(5):
 for i,(x,z) in enumerate([(-1.5,.75),(-.88,1.0),(-.25,1.25),(.38,1.5),(1.01,1.75),(1.64,2.0)],1):sphere(f'M15_POINT_{i}',r,(x,2.3,z),(.14,.08,.14),M['lime'],16)
 trowel=prop('M15','TROWEL',r,(-2,1.45,.18));cube('M15_trowel_blade',trowel,(0,0,.08),(.52,.28,.12),M['metal'],.06);rod('M15_trowel_handle',trowel,(0,0,.1),(0,0,.55),.055,M['oak'])
 
-# M16 — cut and rotate each baseboard to meet the corner and wall groove.
-r=stage('M16','wood','plaster');label('M16','BATTISCOPA',r,(0,-2.39,2.25),1.4,'teal')
+# M16 — fit three separate wood lengths into warm, numbered wall grooves.
+r=stage('M16','wood','plaster');label('M16','BATTISCOPA',r,(0,-2.39,2.25),1.4,'wood')
 for i,(x,angle) in enumerate([(-1.55,0),(0,math.pi/2),(1.55,0)],1):
- p=prop('M16',f'BOARD_{i}',r,(-2.4+(i-1)*1.2,1.1,.08));cube(f'M16_board_{i}',p,(0,0,.16),(1.35,.16,.32),M['oak'],.035);cube(f'M16_board_top_{i}',p,(0,0,.34),(1.35,.18,.06),M['wood'],.025)
- marker=torus(f'M16_SLOT_BOARD_{i}',r,(x,2.2,.04),.67,.04,M['lime']);marker.rotation_euler[2]=angle
- cube(f'M16_wall_guide_{i}',r,(x,2.38,.38),(.16,.18,.7),M['teal'],.035)
+ # A named invisible anchor handles snapping; the visible wood groove is the target.
+ anchor=empty(f'M16_SLOT_BOARD_{i}',r,(x,2.35,.1));anchor.rotation_euler[2]=angle
+ guide=empty(f'M16_GUIDE_{i}',r,(x,2.36,.12));guide.rotation_euler[2]=angle
+ cube(f'M16_channel_{i}',guide,(0,0,0),(1.28,.075,.22),M['dark'],.025)
+ cube(f'M16_channel_inner_{i}',guide,(0,-.06,.01),(1.15,.045,.14),M['oak'],.018)
+ for side in (-1,1):
+  cube(f'M16_channel_end_{i}_{side}',guide,(side*.66,-.02,.02),(.045,.11,.25),M['brass'],.015)
+  sphere(f'M16_channel_mark_{i}_{side}',guide,(side*.66,-.09,.02),(.035,.025,.035),M['lime'],12)
+  cylinder(f'M16_screw_{i}_{side}',guide,(side*.66,-.085,.02),.025,.018,M['metal'],12,(math.pi/2,0,0))
+ p=prop('M16',f'BOARD_{i}',r,(-2.4+(i-1)*1.2,1.1,.08))
+ cube(f'M16_board_{i}',p,(0,0,.16),(1.35,.16,.32),M['oak'],.055)
+ cube(f'M16_board_top_{i}',p,(0,0,.34),(1.35,.18,.06),M['wood'],.025)
+ for grain in (-.075,0,.075):cube(f'M16_board_grain_{i}_{grain}',p,(grain,0,.327),(.012,.13,.012),M['skin'],.004)
+ for nail_x in (-.54,.54):
+  cylinder(f'M16_board_nail_{i}_{nail_x}',p,(nail_x,-.086,.16),.025,.018,M['brass'],12,(math.pi/2,0,0))
+ # Little split ends in the empty groove explain why the loose pieces need fitting.
+ for side in (-1,1):
+  chip=cube(f'M16_split_end_{i}_{side}',guide,(side*.73,.01,.02),(.12,.08,.17),M['oak'],.018)
+  chip.rotation_euler[1]=side*.18
+ # Small numbered tags replace the floating blue guide blocks.
+ cube(f'M16_number_tag_{i}',r,(x,2.31,.43),(.26,.06,.16),M['linen'],.025)
+ for dot in range(i):sphere(f'M16_number_mark_{i}_{dot}',r,(x-.045*dot,2.27,.43),(.025,.018,.025),M['orange'],12)
+# A handsaw and tape measure add context without obscuring the draggable boards.
+saw=prop('M16','SAW',r,(-2.45,.25,.09));cube('M16_saw_blade',saw,(0,0,.13),(.65,.12,.025),M['metal'],.012);cube('M16_saw_handle',saw,(.33,0,.16),(.23,.18,.11),M['oak'],.045)
+for i in range(5):cube(f'M16_saw_tooth_{i}',saw,(-.27+i*.105,0,.11),(.035,.12,.035),M['linen'],.008)
+tape=prop('M16','TAPE',r,(-1.55,.18,.09));cylinder('M16_tape_case',tape,(0,0,.1),.16,.11,M['yellow'],20);cylinder('M16_tape_button',tape,(0,-.065,.11),.055,.018,M['dark'],16)
 
 # M17 — point each security camera at an entrance and keep the cable in reach.
 r=stage('M17','stone','plaster');label('M17','SICUREZZA',r,(0,-2.39,2.25),1.2,'teal')

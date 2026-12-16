@@ -68,3 +68,11 @@ body.editor-active #world{touch-action:none}
 @media(max-width:900px){.desktop-controls{display:none}}
 @media(min-width:651px) and (max-height:700px){.game-shell{min-height:0;height:100dvh}.topbar{height:64px}.bottom-nav{height:54px}.nav-item{padding:5px 12px}.drawer{top:64px;bottom:82px;padding:18px}.viewport{min-height:0}}
 .editor-active .desktop-controls{display:none}
+
+/* Separate the task count from the workmanship score in the 3D workbench. */
+.mini-progress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;color:#e8efd9;letter-spacing:.04em}
+.mini-progress span{display:grid;gap:4px;min-height:44px;align-content:center;padding:7px 10px;border:1px solid #465843;border-left:3px solid var(--lime);border-radius:6px;background:#1a261c;font-size:10px}
+#miniStep::before,#miniScore::before{color:#a9b69f;font:8px 'DM Mono',monospace;letter-spacing:.13em}
+#miniStep::before{content:'PASSAGGI'}
+#miniScore::before{content:'QUALITÀ'}
+@media(max-width:650px){.mini-progress{gap:6px;margin:8px 0}.mini-progress span{min-height:40px;padding:6px 8px;font-size:9px}}
