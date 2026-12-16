@@ -746,3 +746,21 @@ test('Full DarkOrbit galaxy tiers (Lowers, Uppers NO safe zone, Battle 4-1..4-5,
   assert.equal(e.state.mapId, '1-1', 'Player respawns at company Home Base 1-1');
   assert.equal(e.state.player.alive, true);
 });
+
+test('enemy kills leave no crates or booty boxes on the ground', () => {
+  // rng 0.01 forces the old 45% cargo roll to succeed, so any leftover drop code would show up
+  const e = new GameEngine(() => 0.01);
+  e.createPilot('Looter', 'mmo');
+  e.state.aliens = [];
+  e.state.boxes = [];
+  const killed = [];
+  for (const typeId of ['streuner', 'cubikon', 'kristallon']) {
+    const a = e.spawnAlien(typeId, e.state.player.x + 150, e.state.player.y);
+    for (let i = 0; i < 50 && e.state.aliens.includes(a); i++) e.damageAlien(a, 99999, 'laser');
+    assert.equal(e.state.aliens.includes(a), false, `${typeId} was killed`);
+    killed.push(typeId);
+  }
+  assert.equal(killed.length, 3);
+  const crates = e.state.boxes.filter((b) => b.kind === 'cargoBox' || b.kind === 'pirateBootyBox');
+  assert.equal(crates.length, 0, 'no enemy-dropped crates on the field');
+});
