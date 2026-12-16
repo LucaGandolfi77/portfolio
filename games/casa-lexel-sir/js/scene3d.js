@@ -47,7 +47,7 @@ function surfaces(){
  };
 }
 
-export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallColors={},cracksFixed=[]}={}){
+export function createScene(canvas,{done=[],character='LEXEL',furniture=[],artworks=[],wallColors={},cracksFixed=[]}={}){
  const mobile=matchMedia('(pointer:coarse)').matches,renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.5:2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene(),finish=surfaces();
  scene.fog=new THREE.FogExp2('#ffcfac',.028);
@@ -65,15 +65,36 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallC
  const arms=[];for(const x of [-.39,.39]){const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.4,3,7),mat('#d5ff58'));limb.position.set(x,1.05,0);limb.castShadow=true;actor.add(limb);arms.push(limb);}
  const characterParts=[];actor.traverse(o=>{if(o.isMesh)characterParts.push(o);});const playerModels={};let selectedCharacter=character;function selectCharacter(){for(const [name,model] of Object.entries(playerModels))model.visible=name===selectedCharacter;if(Object.keys(playerModels).length)characterParts.forEach(o=>o.visible=false);}
  window.addEventListener('casa:character-change',e=>{selectedCharacter=e.detail?.character||selectedCharacter;selectCharacter();});
- const furnitureRoot=new THREE.Group();furnitureRoot.name='Mobili posizionati';scene.add(furnitureRoot);const furniturePrefabs={},placedFurniture=[];let editorMode=null,selectedFurniture=null,preview=null,paintColor='#f2e7d4';const repairedCracks=new Set(cracksFixed),crackMeshes=new Map(),paintMeshes=[];const raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2(),placementPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.24),floorPoint=new THREE.Vector3();
+ const furnitureRoot=new THREE.Group();furnitureRoot.name='Mobili posizionati';scene.add(furnitureRoot);const artworkRoot=new THREE.Group();artworkRoot.name='Quadri e graffiti';scene.add(artworkRoot);const furniturePrefabs={},placedFurniture=[],placedArtworks=new Map();let editorMode=null,selectedFurniture=null,preview=null,selectedArtwork=null,editingArtwork=null,artPreview=null,artWallHit=null,paintColor='#f2e7d4';const repairedCracks=new Set(cracksFixed),crackMeshes=new Map(),paintMeshes=[];const raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2(),placementPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.24),floorPoint=new THREE.Vector3();
  const editorHud=document.getElementById('editorHud'),editorHint=document.getElementById('editorHint'),rotateButton=document.getElementById('rotateFurnitureBtn'),placeButton=document.getElementById('placeFurnitureBtn');
  function freshFurniture(id){const template=furniturePrefabs[id];if(!template)return null;const clone=template.clone(true);clone.visible=true;clone.traverse(o=>{o.visible=true;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return clone;}
+ function artQuaternion(normal,rotation=0){const n=normal.clone().normalize(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),n);return q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),rotation||0));}
+ function artworkMaterial(mesh,item,transparent=false){const material=new THREE.MeshBasicMaterial({color:'#ffffff',side:THREE.DoubleSide,transparent,depthWrite:!transparent,polygonOffset:true,polygonOffsetFactor:-1});mesh.material=material;mesh.userData.artMaterial=material;const image=new Image();image.onload=()=>{const texture=new THREE.Texture(image);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.needsUpdate=true;material.map=texture;material.needsUpdate=true;};image.src=item.image;}
+ function createArtworkObject(item){
+  let group=item.type==='frame'?freshFurniture('quadro'):null;
+  if(!group)group=new THREE.Group();
+  if(item.type==='graffiti'){
+   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.62,1.08),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));mesh.position.z=.012;group.add(mesh);group.userData.artGeometry=mesh.geometry;artworkMaterial(mesh,item,true);
+  }else{
+   let canvasMesh=null;group.traverse(object=>{if(object.isMesh&&object.name.toLowerCase().includes('catalog_quadro_canvas'))canvasMesh=object;});
+   if(!canvasMesh){
+    const wood=new THREE.MeshStandardMaterial({color:'#78502b',roughness:.6}),paper=new THREE.MeshStandardMaterial({color:'#f7f0dc',side:THREE.DoubleSide});
+    for(const [x,y,w,h] of [[0,.56,1.52,.1],[0,-.56,1.52,.1],[-.71,0,.1,1.2],[.71,0,.1,1.2]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,h,.09),wood);rail.position.set(x,y,-.035);group.add(rail);}
+    canvasMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.28,.96),paper);canvasMesh.position.z=.016;group.add(canvasMesh);
+   }
+   artworkMaterial(canvasMesh,item,false);
+  }
+  group.userData.artId=item.id;group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});return group;
+ }
+ function disposeArtwork(object){if(!object)return;object.traverse(node=>{node.userData.artMaterial?.map?.dispose();node.userData.artMaterial?.dispose();if(node.userData.artGeometry)node.userData.artGeometry.dispose();});}
+ function addPlacedArtwork(item){if(!item?.image||!Array.isArray(item.position)||!Array.isArray(item.normal))return;const object=createArtworkObject(item);object.position.fromArray(item.position);object.quaternion.copy(artQuaternion(new THREE.Vector3(...item.normal),item.rotation||0));object.userData.artId=item.id;artworkRoot.add(object);placedArtworks.set(item.id,object);}
+ function removePlacedArtwork(id){const object=placedArtworks.get(id);if(!object)return;artworkRoot.remove(object);disposeArtwork(object);placedArtworks.delete(id);}
  const plan=new THREE.OrthographicCamera(-8,8,6,-6,.1,80);
  const grid=new THREE.GridHelper(14,28,0xfffadb,0xfffadb);
  grid.scale.z=10/14;grid.position.y=.235;grid.material.transparent=true;grid.material.opacity=.32;
  grid.visible=false;scene.add(grid);
  const removeButton=document.querySelector('#removeItem');
- let editing=null,pendingIndex;
+ let editing=null,pendingIndex,pendingArtwork=null,artRotation=0;
  function fitPlan(){
   const flat=editorMode==='furniture',aspect=camera.aspect;
   const half=Math.max(7.7/aspect,6.6*canvas.clientHeight/Math.max(100,canvas.clientHeight-85));
@@ -110,17 +131,31 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallC
    preview.traverse(o=>{if(o.isMesh)o.material.dispose()});
    preview=null;
   }
+  if(artPreview){artworkRoot.remove(artPreview);disposeArtwork(artPreview);artPreview=null;}
   if(editing)editing.object.visible=true;
-  pendingIndex=index;editing=placedFurniture[index]||null;
+  if(editingArtwork)editingArtwork.visible=true;
+  editingArtwork=null;artWallHit=null;
+  pendingIndex=index;editing=mode==='furniture'?placedFurniture[index]||null:null;
+  if(mode==='art-place'){
+   selectedArtwork=pendingArtwork;pendingArtwork=null;editingArtwork=placedArtworks.get(selectedArtwork?.id)||null;
+   artRotation=selectedArtwork?.rotation||0;
+   if(editingArtwork)editingArtwork.visible=false;
+  }else selectedArtwork=null;
   editorMode=mode||null;
-  const placing=mode==='furniture';
+  const placing=mode==='furniture',placingArt=mode==='art-place';
   actor.visible=!editorMode;grid.visible=placing;
   document.body.classList.toggle('editor-active',!!editorMode);
   editorHud.hidden=!editorMode;
-  rotateButton.hidden=placeButton.hidden=!placing;
-  removeButton.hidden=!editing;
-  editorHint.textContent=placing?'Caricamento…':mode==='paint'?'Tocca una parete da dipingere':'Tocca le crepe da riparare';
+  rotateButton.hidden=placeButton.hidden=!(placing||placingArt);
+  placeButton.textContent=placingArt?'✓ APPENDI':'✓ POSIZIONA';
+  removeButton.hidden=!editing||placingArt;
+  editorHint.textContent=placing?'Caricamento…':placingArt?'Tocca una parete per scegliere la posizione':mode==='paint'?'Tocca una parete da dipingere':'Tocca le crepe da riparare';
   fitPlan();
+  if(placingArt){
+   if(!selectedArtwork){setEditorMode(null);return;}
+   artPreview=createArtworkObject(selectedArtwork);artPreview.visible=false;artPreview.userData.artPreview=true;artworkRoot.add(artPreview);placeButton.disabled=true;rotateButton.disabled=true;
+   return;
+  }
   if(!placing)return;
   preview=freshFurniture(selectedFurniture);
   placeButton.disabled=true;
@@ -131,7 +166,7 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallC
    o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.8;
    o.material.emissiveIntensity=.45;
   });
-  preview.position.set(editing?.x??3,.24,editing?.z??0);
+  rotateButton.disabled=false;preview.position.set(editing?.x??3,.24,editing?.z??0);
   preview.rotation.y=editing?.rotation||0;
   furnitureRoot.add(preview);validate();
  }
@@ -146,6 +181,13 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallC
   setEditorMode(null);emitFurniture();
  };
  placeButton.onclick=()=>{
+  if(editorMode==='art-place'){
+   if(!artPreview||!selectedArtwork||!artWallHit||placeButton.disabled)return;
+   const placed={id:selectedArtwork.id,title:selectedArtwork.title,type:selectedArtwork.type,image:selectedArtwork.image,position:artPreview.position.toArray(),normal:artWallHit.normal.toArray(),rotation:artRotation,wall:artWallHit.object.name};
+   if(editingArtwork){artworkRoot.remove(editingArtwork);disposeArtwork(editingArtwork);}
+   artPreview.userData.artId=placed.id;artPreview.visible=true;placedArtworks.set(placed.id,artPreview);artPreview=null;
+   setEditorMode(null);window.dispatchEvent(new CustomEvent('casa:artwork-placed',{detail:placed}));return;
+  }
   if(!preview||placeButton.disabled)return;
   const item={id:selectedFurniture,x:preview.position.x,z:preview.position.z,rotation:preview.rotation.y};
   const object=editing?.object||freshFurniture(item.id);
@@ -156,10 +198,14 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallC
   window.dispatchEvent(new CustomEvent('casa:furniture-placed',{detail:item}));
  };
  rotateButton.onclick=()=>{
+  if(editorMode==='art-place'&&artPreview&&artWallHit){artRotation=(artRotation+Math.PI/4)%(Math.PI*2);artPreview.quaternion.copy(artQuaternion(artWallHit.normal,artRotation));return;}
   if(!preview)return;
   preview.rotation.y=(preview.rotation.y+Math.PI/2)%(Math.PI*2);validate();
  };
  window.addEventListener('casa:catalog-select',e=>{selectedFurniture=e.detail.id;setEditorMode('furniture',e.detail.index)});
+ window.addEventListener('casa:art-place-start',e=>{pendingArtwork=e.detail?.artwork||null;setEditorMode('art-place')});
+ window.addEventListener('casa:artwork-removed',e=>removePlacedArtwork(e.detail?.id));
+ window.addEventListener('casa:artwork-changed',e=>{const item=e.detail?.artwork;if(!item)return;const old=placedArtworks.get(item.id);if(!old)return;const position=old.position.toArray(),normal=new THREE.Vector3(0,0,1).applyQuaternion(old.quaternion),rotation=item.rotation||0;removePlacedArtwork(item.id);if(item.image&&Array.isArray(item.position)&&Array.isArray(item.normal))addPlacedArtwork(item);else{item.position=position;item.normal=normal.toArray();item.rotation=rotation;addPlacedArtwork(item);}});
  window.addEventListener('casa:editor-mode',e=>setEditorMode(e.detail.mode));
  window.addEventListener('casa:editor-cancel',()=>setEditorMode(null));
  window.addEventListener('casa:paint-color',e=>{paintColor=e.detail.color;setEditorMode('paint')});
@@ -169,7 +215,7 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallC
  pivot.position.set(side*(arm?.25:.104),arm?1.34:.86,0);
  piece.position.sub(pivot.position);pivot.add(piece);model.add(pivot);
  pivot.userData.swing=side*(arm?-.38:.52);
- }else model.add(piece);}actor.add(model);playerModels[id]=model;}for(const [id,nodes] of Object.entries(catalog)){const template=new THREE.Group();template.name=`Catalog_${id}`;for(const node of nodes){const piece=node.clone(true);piece.visible=true;template.add(piece);}furniturePrefabs[id]=template;}for(const item of furniture){const object=freshFurniture(item.id);if(!object)continue;object.position.set(item.x,.24,item.z);object.rotation.y=item.rotation||0;furnitureRoot.add(object);placedFurniture.push({...item,rotation:item.rotation||0,object});}scene.add(house);updateBounds();fallback.visible=false;selectCharacter();if(editorMode==='furniture')setEditorMode('furniture',pendingIndex);console.info('Casa Blender caricata',house.children.length,'catalogo',Object.keys(furniturePrefabs).length);},undefined,e=>console.warn('Casa GLB non caricato',e));
+ }else model.add(piece);}actor.add(model);playerModels[id]=model;}for(const [id,nodes] of Object.entries(catalog)){const template=new THREE.Group();template.name=`Catalog_${id}`;for(const node of nodes){const piece=node.clone(true);piece.visible=true;template.add(piece);}furniturePrefabs[id]=template;}for(const item of furniture){const object=freshFurniture(item.id);if(!object)continue;object.position.set(item.x,.24,item.z);object.rotation.y=item.rotation||0;furnitureRoot.add(object);placedFurniture.push({...item,rotation:item.rotation||0,object});}for(const item of artworks)addPlacedArtwork(item);scene.add(house);updateBounds();fallback.visible=false;selectCharacter();if(editorMode==='furniture')setEditorMode('furniture',pendingIndex);console.info('Casa Blender caricata',house.children.length,'catalogo',Object.keys(furniturePrefabs).length,'opere',placedArtworks.size);},undefined,e=>console.warn('Casa GLB non caricato',e));
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(90,90),mat('#75805a'));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
  // Runtime fallback plan, in Three.js Y-up coordinates, keeps rooms visible even if a browser rejects a GLB.
  const fallback=new THREE.Group();scene.add(fallback);const box=(x,y,z,sx,sy,sz,color)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;fallback.add(m);return m;};
@@ -200,9 +246,18 @@ export function createScene(canvas,{done=[],character='LEXEL',furniture=[],wallC
  ].map(([missionId,label,x,z])=>({missionId,label,position:new THREE.Vector3(x,0,z)}));let nearby=null;
  function useNearby(){if(!editorMode&&nearby)window.dispatchEvent(new CustomEvent('casa:interact',{detail:{missionId:nearby.missionId}}));}
  function raycastAt(e,objects){const r=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointerNdc,plan);return raycaster.intersectObjects(objects,false);}
+ function updateArtworkPreview(e){
+  if(!artPreview)return;
+  const normalMatrix=new THREE.Matrix3();
+  const hit=raycastAt(e,paintMeshes).find(item=>{if(!item.face)return false;normalMatrix.getNormalMatrix(item.object.matrixWorld);return Math.abs(item.face.normal.clone().applyNormalMatrix(normalMatrix).normalize().y)<.35;});
+  if(!hit){artWallHit=null;artPreview.visible=false;placeButton.disabled=true;rotateButton.disabled=true;editorHint.textContent='Tocca una parete verticale';return;}
+  normalMatrix.getNormalMatrix(hit.object.matrixWorld);
+  const normal=hit.face.normal.clone().applyNormalMatrix(normalMatrix).normalize();
+  artWallHit={object:hit.object,normal};artPreview.position.copy(hit.point).addScaledVector(normal,.045);artPreview.quaternion.copy(artQuaternion(normal,artRotation));artPreview.visible=true;placeButton.disabled=false;rotateButton.disabled=false;editorHint.textContent=`${selectedArtwork?.type==='graffiti'?'GRAFFITO':'QUADRO'} · ${hit.object.name.toUpperCase()} · RUOTA PER ORIENTARE`;
+ }
  function paintWall(e){const hit=raycastAt(e,paintMeshes)[0];if(!hit)return;const wall=hit.object;wall.material=Array.isArray(wall.material)?wall.material.map(m=>m.clone()):wall.material.clone();for(const m of(Array.isArray(wall.material)?wall.material:[wall.material]))m.color.set(paintColor);window.dispatchEvent(new CustomEvent('casa:wall-painted',{detail:{name:wall.name,color:paintColor}}));}
  function repairCrack(e){const objects=[...crackMeshes.values()].flat().filter(o=>o.visible);const hit=raycastAt(e,[...objects,...paintMeshes])[0];if(!hit)return;let best=null,bestDistance=2.2;for(const [id,pieces] of crackMeshes){if(repairedCracks.has(id))continue;const center=new THREE.Vector3();let count=0;for(const piece of pieces){const point=new THREE.Vector3();piece.getWorldPosition(point);center.add(point);count++;}if(!count)continue;center.divideScalar(count);const distance=center.distanceTo(hit.point);if(distance<bestDistance){bestDistance=distance;best=id;}}if(!best)return;repairedCracks.add(best);crackMeshes.get(best).forEach(o=>o.visible=false);window.dispatchEvent(new CustomEvent('casa:crack-repaired',{detail:{id:best,count:repairedCracks.size}}));}
- canvas.addEventListener('pointerdown',e=>{if(editorMode==='furniture'){e.preventDefault();updatePreviewPosition(e);return;}if(editorMode==='paint'){e.preventDefault();paintWall(e);return;}if(editorMode==='repair'){e.preventDefault();repairCrack(e);return;}drag=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(editorMode==='furniture'&&e.buttons)updatePreviewPosition(e);else if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}});
+ canvas.addEventListener('pointerdown',e=>{if(editorMode==='furniture'){e.preventDefault();updatePreviewPosition(e);return;}if(editorMode==='art-place'){e.preventDefault();updateArtworkPreview(e);return;}if(editorMode==='paint'){e.preventDefault();paintWall(e);return;}if(editorMode==='repair'){e.preventDefault();repairCrack(e);return;}drag=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(editorMode==='furniture'&&e.buttons)updatePreviewPosition(e);else if(editorMode==='art-place')updateArtworkPreview(e);else if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}});
  interactButton?.addEventListener('click',useNearby);window.addEventListener('keydown',e=>{if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){keys.add(e.key.toLowerCase());if(e.key.startsWith('Arrow'))e.preventDefault();}if(e.key.toLowerCase()==='e'){if(nearby){e.preventDefault();useNearby();}}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
  let yaw=Math.PI,drag=false,lastX=0;
  const stick=document.getElementById('moveStick'),thumb=document.getElementById('stickThumb');let stickAxis={x:0,y:0};function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=r.width*.31;let x=(e.clientX-cx)/rad,y=(e.clientY-cy)/rad,len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}stickAxis={x,y};thumb.style.transform=`translate(${x*rad}px, ${y*rad}px)`;}stick?.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);moveStick(e)});stick?.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)});const resetStick=()=>{stickAxis={x:0,y:0};if(thumb)thumb.style.transform='translate(0,0)'};stick?.addEventListener('pointerup',resetStick);stick?.addEventListener('pointercancel',resetStick);window.addEventListener('blur',()=>{resetStick();keys.clear();drag=false});

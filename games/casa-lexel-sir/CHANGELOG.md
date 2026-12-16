@@ -2,6 +2,23 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.1.3] - 2026-12-16
+
+### Added
+
+- Sei nuovi arredi 3D realizzati con Blender: comodino, poltrona, lampada, madia, specchio e pouf.
+- Editor per disegnare quadri e graffiti con mouse o touch, appenderli alle pareti, ruotarli, spostarli, modificarli e rimuoverli.
+- Quattro nuove tinte per le pareti.
+
+### Changed
+
+- Le opere create vengono salvate con i progressi della casa e ripristinate al prossimo avvio.
+- Texture delle opere ottimizzate per il salvataggio locale della PWA.
+
+### Fixed
+
+- La cache offline include ora l'editor per quadri e graffiti.
+
 ## [0.1.2] - 2026-12-16
 
 ### Added

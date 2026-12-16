@@ -8,7 +8,7 @@ def mat(name,color,rough=.82):
  principled=m.node_tree.nodes.get('Principled BSDF')
  if principled:principled.inputs['Base Color'].default_value=(*color,1);principled.inputs['Roughness'].default_value=rough
  return m
-plaster=mat('intonaco pesca',(.78,.53,.38)); wall=mat('intonaco interno',(.86,.75,.59)); roof=mat('coppi terracotta',(.42,.18,.12));wood=mat('noce caldo',(.29,.16,.09));tile=mat('graniglia',(.58,.48,.36));grass=mat('giardino',(.26,.36,.19));path=mat('pietra vialetto',(.48,.43,.36));teal=mat('persiana petrolio',(.08,.27,.25));yellow=mat('lime',(.76,.94,.30));denim=mat('denim',(.11,.22,.33));skin=mat('pelle',(.72,.43,.28))
+plaster=mat('intonaco pesca',(.78,.53,.38)); wall=mat('intonaco interno',(.86,.75,.59)); roof=mat('coppi terracotta',(.42,.18,.12));wood=mat('noce caldo',(.29,.16,.09));oak=mat('rovere chiaro',(.55,.32,.13));tile=mat('graniglia',(.58,.48,.36));grass=mat('giardino',(.26,.36,.19));path=mat('pietra vialetto',(.48,.43,.36));teal=mat('persiana petrolio',(.08,.27,.25));yellow=mat('lime',(.76,.94,.30));denim=mat('denim',(.11,.22,.33));skin=mat('pelle',(.72,.43,.28))
 def cube(name,loc,scale,material,bevel=.035):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=name;o.dimensions=scale;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);o.data.materials.append(material)
  if bevel:
@@ -152,6 +152,30 @@ for x in [-.42,.42]:
  itemcylinder('palestra',f'asta_{x}',(x,-.55,.18),.045,.52,brass)
  for y in [-.55,.55]:itemcylinder('palestra',f'peso_{x}_{y}',(x,y,.18),.13,.16,denim)
 itemcube('tappeto','bordo',(0,0,.035),(2.5,1.8,.06),teal,.12);itemcube('tappeto','centro',(0,0,.07),(2.3,1.6,.035),fabric,.12)
+itemcube('comodino','scocca',(0,0,.48),(.82,.72,.92),wood,.06);itemcube('comodino','piano',(0,0,.97),(.9,.78,.1),cream,.035)
+for z in [.33,.61]:
+ itemcube('comodino',f'cassetto_{z}',(0,-.375,z),(.68,.055,.22),oak,.025);itemcylinder('comodino',f'pomello_{z}',(0,-.42,z),.035,.07,brass)
+for x in [-.31,.31]:
+ for y in [-.25,.25]:itemcube('comodino',f'piede_{x}_{y}',(x,y,.11),(.1,.1,.22),wood,.025)
+itemcube('poltrona','seduta',(0,-.02,.52),(1.08,.88,.25),fabric,.12);itemcube('poltrona','schienale',(0,.34,1.02),(1.08,.24,.92),fabric,.12)
+for x in [-.49,.49]:itemcube('poltrona',f'bracciolo_{x}',(x,-.02,.78),(.18,.84,.48),fabric,.09)
+for x in [-.39,.39]:
+ for y in [-.3,.3]:itemcube('poltrona',f'piede_{x}_{y}',(x,y,.2),(.09,.1,.4),wood,.025)
+itemcube('poltrona','cuscino',(0,-.14,.68),(.62,.54,.11),cream,.05)
+itemcylinder('lampada','base',(0,0,.1),.31,.18,brass);itemcylinder('lampada','stelo',(0,0,.95),.055,1.6,wood)
+itemcylinder('lampada','snodo',(0,0,1.78),.16,.16,brass);itemcube('lampada','paralume',(0,0,2.02),(.58,.58,.5),cream,.16)
+itemcube('madia','corpo',(0,0,.72),(1.8,.62,1.34),wood,.055);itemcube('madia','piano',(0,0,1.43),(1.94,.72,.12),cream,.04)
+for x in [-.52,0,.52]:
+ itemcube('madia',f'anta_{x}',(x,-.33,.75),(.48,.055,.91),oak,.025);itemcylinder('madia',f'maniglia_{x}',(x+.16,-.39,.75),.026,.08,brass)
+for x in [-.67,.67]:
+ for y in [-.2,.2]:itemcube('madia',f'piede_{x}_{y}',(x,y,.12),(.12,.12,.24),wood,.025)
+mirror=mat('specchio argentato',(.56,.72,.75),.2);mirror.node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value=.72
+itemcube('specchio','piede',(0,0,.12),(1.0,.48,.2),wood,.06);itemcube('specchio','cornice',(0,0,1.2),(1.05,.14,1.94),brass,.18);itemcube('specchio','vetro',(0,-.081,1.2),(.79,.055,1.66),mirror,.1)
+itemcylinder('pouf','base',(0,0,.28),.58,.5,fabric);itemcylinder('pouf','bordo',(0,0,.53),.56,.1,cream)
+# A wall-ready Blender frame; the editor swaps the canvas material for the user's drawing.
+for z in [-.55,.55]:itemcube('quadro',f'cornice_h_{z}',(0,-.05,z),(1.5,.12,.1),wood,.03)
+for x in [-.7,.7]:itemcube('quadro',f'cornice_v_{x}',(x,-.05,0),(.1,.12,1.2),wood,.03)
+bpy.ops.mesh.primitive_plane_add(size=1,location=(0,-.066,0),rotation=(math.pi/2,0,0));picture=bpy.context.object;picture.name='CATALOG_quadro_canvas';picture.dimensions=(1.28,.96,0);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);picture.data.materials.append(cream)
 # Visible jagged crack decals double as repair targets in restoration mode.
 crackmat=mat('intonaco scuro crepe',(.26,.17,.13),.95)
 def crack(code,x,y,z):

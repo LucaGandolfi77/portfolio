@@ -35,6 +35,16 @@
       <button class="nav-item" data-panel="shop"><span>€</span>VENDITE</button>
     </nav>
     <aside class="drawer" id="drawer" aria-label="Pannello di gioco"><div class="drawer-head"><div><span class="eyebrow" id="panelEyebrow">IL TUO DIARIO</span><h1 id="panelTitle">Missioni</h1></div><button id="closeBtn" class="icon-btn">✕</button></div><div id="panelContent"></div></aside>
+    <section class="art-modal" id="artModal" role="dialog" aria-modal="true" aria-labelledby="artEditorHeading" hidden>
+      <div class="art-card"><header class="art-head"><div><span class="eyebrow">LABORATORIO GRAFICO</span><h2 id="artEditorHeading">La tua opera</h2></div><span id="artModeName" class="art-mode-name"></span></header>
+        <label class="art-title-label">TITOLO <input id="artTitle" maxlength="32" placeholder="es. Tramonto in salone"></label>
+        <div class="art-toolbar"><div class="art-tools" id="artTools"><button class="selected" data-tool="marker">PENNARELLO</button><button data-tool="spray">SPRAY</button><button data-tool="eraser">GOMMA</button></div><label class="art-size">TRATTO <input id="artBrushSize" type="range" min="3" max="34" value="12"></label></div>
+        <div class="art-colors" id="artColors" aria-label="Colori del disegno"><button data-color="#19231d" aria-label="Nero" style="--swatch:#19231d"></button><button data-color="#f7f0dc" aria-label="Avorio" style="--swatch:#f7f0dc"></button><button data-color="#d5ff58" aria-label="Lime" style="--swatch:#d5ff58"></button><button data-color="#ff664d" aria-label="Corallo" style="--swatch:#ff664d"></button><button data-color="#3ca6ad" aria-label="Ottanio" style="--swatch:#3ca6ad"></button><button data-color="#e6a43b" aria-label="Ocra" style="--swatch:#e6a43b"></button><button data-color="#c26fd2" aria-label="Viola" style="--swatch:#c26fd2"></button><button data-color="#3975ca" aria-label="Blu" style="--swatch:#3975ca"></button><button data-color="#f4f4ef" aria-label="Bianco" style="--swatch:#f4f4ef"></button></div>
+        <canvas id="artCanvas" aria-label="Tela disegnabile con mouse o touch"></canvas>
+        <div class="art-actions"><button id="artUndo">↶ ANNULLA</button><button id="artClear">PULISCI TELA</button><span class="art-touch-hint">Disegna qui con dito o mouse</span></div>
+        <footer class="art-footer"><button id="artCancel">ANNULLA</button><button id="artSave" class="art-save">SALVA E APPENDI</button></footer>
+      </div>
+    </section>
     <section class="minigame" id="minigameModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" hidden>
       <div class="mini-card"><div class="mini-head"><div><span class="eyebrow" id="miniEyebrow">PROVA OPERATIVA</span><h2 id="miniTitle"></h2></div><button id="miniClose" class="icon-btn" aria-label="Chiudi minigioco">✕</button></div>
         <p id="miniInstruction"></p><div class="mini-progress"><span id="miniStep"></span><span id="miniScore"></span></div>
@@ -43,7 +53,7 @@
         <p class="mini-feedback" id="miniFeedback" aria-live="polite"></p><div class="mini-result-actions" id="miniResultActions"></div>
       </div>
     </section>
-    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1.2 · PWA</span></footer>
+    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1.3 · PWA</span></footer>
   </main>
   <script type="module" src="./js/game.js"></script>
 </body>
