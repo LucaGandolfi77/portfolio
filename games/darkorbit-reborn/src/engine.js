@@ -2882,7 +2882,6 @@ export class GameEngine {
         s.credits += 18000;
         s.uridium += 180;
         s.extraEnergy += 2;
-        s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: part.x, y: part.y, size: 20 });
         this.emit('explosion', { x: part.x, y: part.y, size: 44 });
         const rem = lv.segments.filter((sg) => sg.alive).length;
         this.toast(rem === 0 ? `🔥 ALL SEGMENTS DESTROYED — ${lv.name} HEAD EXPOSED!` : `💥 ${part.name} destroyed! (${rem} left)`);
@@ -3057,10 +3056,6 @@ export class GameEngine {
       s.logDisks += 12;
       this.addXp(35000);
       this.emit('smartbomb', { x: dn.x, y: dn.y, radius: 520 });
-      for (let i = 0; i < 5; i++) {
-        const ang = (i / 5) * Math.PI * 2;
-        s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: dn.x + Math.cos(ang) * 90, y: dn.y + Math.sin(ang) * 90, size: 22 });
-      }
       this.toast(`🏆 ${dn.name} DESTROYED! +250k CR, +6,000 URI, +12 Disks!`);
       this.log(`Destroyed ${dn.name}! +6,000 Uridium`, '#facc15');
     }
@@ -3310,23 +3305,13 @@ export class GameEngine {
       if (alien.typeId === 'cubikon' || alien.typeId === 'battleray') {
         s.logDisks += 2;
         s.extraEnergy += 3;
-        for (let k = 0; k < 3; k++) {
-          const ang = (k / 3) * Math.PI * 2;
-          s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: alien.x + Math.cos(ang) * 35, y: alien.y + Math.sin(ang) * 35, size: 20 });
-        }
-        this.toast('Cubikon destroyed! 3 Booty Boxes + 3 Energy dropped!');
+        this.toast('Cubikon destroyed! +3 Extra Energy!');
         this.log('Cubikon hive destroyed! +420 URI', '#f472b6');
       } else if (def.isUber || def.isBoss || def.splitsIcy) {
         s.logDisks += def.isBoss ? 6 : 2;
         s.extraEnergy += def.isBoss ? 8 : 3;
-        for (let k = 0; k < (def.isBoss ? 4 : 2); k++) {
-          const ang = (k / 4) * Math.PI * 2;
-          s.boxes.push({ id: `box_${this.nextId++}`, kind: 'pirateBootyBox', x: alien.x + Math.cos(ang) * 38, y: alien.y + Math.sin(ang) * 38, size: 20 });
-        }
         if (def.isBoss) this.registerKill(`👑 ${def.name} SLAIN!`, '#facc15');
         this.toast(`${def.name} destroyed! +${def.isBoss ? 8 : 3} Extra Energy!`);
-      } else if (this.rng() < 0.45) {
-        s.boxes.push({ id: `box_${this.nextId++}`, kind: 'cargoBox', x: alien.x, y: alien.y, size: 20 });
       }
 
       const m = MAPS[s.mapId];
