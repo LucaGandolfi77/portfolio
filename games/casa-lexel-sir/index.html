@@ -35,7 +35,12 @@
       <button class="nav-item" data-panel="shop"><span>€</span>VENDITE</button>
     </nav>
     <aside class="drawer" id="drawer" aria-label="Pannello di gioco"><div class="drawer-head"><div><span class="eyebrow" id="panelEyebrow">IL TUO DIARIO</span><h1 id="panelTitle">Missioni</h1></div><button id="closeBtn" class="icon-btn">✕</button></div><div id="panelContent"></div></aside>
-    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1 · PWA</span></footer>
+    <section class="minigame" id="minigameModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" hidden>
+      <div class="mini-card"><div class="mini-head"><div><span class="eyebrow" id="miniEyebrow">PROVA OPERATIVA</span><h2 id="miniTitle"></h2></div><button id="miniClose" class="icon-btn" aria-label="Chiudi minigioco">✕</button></div>
+        <p id="miniInstruction"></p><div class="mini-progress"><span id="miniStep"></span><span id="miniScore"></span></div><div class="mini-board" id="miniBoard"></div><p class="mini-feedback" id="miniFeedback" aria-live="polite"></p>
+      </div>
+    </section>
+    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1.1 · PWA</span></footer>
   </main>
   <script type="module" src="./js/game.js"></script>
 </body>
