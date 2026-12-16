@@ -1,7 +1,7 @@
 # Casa Lexel & Sir
 
 <!-- versioning:start -->
-**Versione:** `0.1.1`<br>
+**Versione:** `0.1.2`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-16
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.1`
+`0.1.2`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -25,4 +25,4 @@ Avventura PWA di restauro in terza persona. Esplora la casa modellata in Blender
 
 ## Sviluppo
 
-Il modello sorgente si trova in `blender/build_scene.py` e viene esportato in `models/casa-scene.glb` con Blender 5.x.
+Il modello della casa si trova in `blender/build_scene.py`; il kit di oggetti delle prove in `blender/build_minigames.py`. Entrambi esportano i relativi GLB in `models/` con Blender 5.x.
