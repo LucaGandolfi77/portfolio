@@ -1,15 +1,13 @@
 // versioning:start
 const __VERSIONED_APP_ID = "bouncer-blitz";
-const __VERSIONED_APP_VERSION = "2.0.0";
+const __VERSIONED_APP_VERSION = "3.0.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["bouncer-blitz-"];
 // versioning:end
 
-// Bouncer Blitz offline service worker (2.5D Top-Down + 3D Third-Person Blender GLB).
-// __BUILD_ID__ is stamped at deploy by scripts/build-site.mjs;
-// only caches with this app's prefix are pruned so sibling portfolio PWAs remain intact.
+// Bouncer Blitz offline service worker (v3.0.0: Realistic PBR, Bat -> Katana -> AK-47, Armored Titan, Snorlax Boss).
 const PREFIX = 'bouncer-blitz-';
 const CACHE = __VERSIONED_CACHE_NAME;
 
@@ -35,12 +33,15 @@ const PRECACHE_URLS = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/icon.svg',
+  './assets/player_bat.png',
+  './assets/player_katana.png',
   './assets/player.png',
   './assets/bouncer_classic.png',
   './assets/bouncer_enforcer.png',
   './assets/bouncer_master.png',
   './assets/bouncer_vip.png',
   './assets/bouncer_tracksuit.png',
+  './assets/bouncer_titan.png',
   './assets/bouncer_boss.png',
   './assets/pickups.png',
   './assets/prop_bollard.png',
@@ -55,6 +56,7 @@ const PRECACHE_URLS = [
   './models/bouncer_master.glb',
   './models/bouncer_vip.glb',
   './models/bouncer_tracksuit.glb',
+  './models/bouncer_titan.glb',
   './models/bouncer_boss.glb',
   './models/prop_bollard.glb',
   './models/prop_crate.glb',

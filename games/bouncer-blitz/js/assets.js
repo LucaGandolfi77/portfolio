@@ -1,12 +1,15 @@
-// Preloads Blender-rendered 2.5D PNG sprite sheets, props, and builds cached white hit-flash sheets.
+// Preloads Blender-rendered 2.5D PNG sprite sheets (3 player weapons + 7 bouncers + props + pickups).
 
 const ASSET_MANIFEST = {
+  player_bat: { src: 'assets/player_bat.png', dirs: 16, frames: 6, cellW: 128, cellH: 128 },
+  player_katana: { src: 'assets/player_katana.png', dirs: 16, frames: 6, cellW: 128, cellH: 128 },
   player: { src: 'assets/player.png', dirs: 16, frames: 6, cellW: 128, cellH: 128 },
   bouncer_classic: { src: 'assets/bouncer_classic.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
   bouncer_enforcer: { src: 'assets/bouncer_enforcer.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
   bouncer_master: { src: 'assets/bouncer_master.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
   bouncer_vip: { src: 'assets/bouncer_vip.png', dirs: 8, frames: 6, cellW: 144, cellH: 144, makeFlash: true },
   bouncer_tracksuit: { src: 'assets/bouncer_tracksuit.png', dirs: 8, frames: 6, cellW: 128, cellH: 128, makeFlash: true },
+  bouncer_titan: { src: 'assets/bouncer_titan.png', dirs: 8, frames: 6, cellW: 160, cellH: 160, makeFlash: true },
   bouncer_boss: { src: 'assets/bouncer_boss.png', dirs: 8, frames: 6, cellW: 192, cellH: 192, makeFlash: true },
   pickups: { src: 'assets/pickups.png', dirs: 1, frames: 4, cellW: 96, cellH: 96 },
   prop_bollard: { src: 'assets/prop_bollard.png' },
@@ -78,9 +81,6 @@ export class AssetStore {
   }
 }
 
-/**
- * Convert a continuous canvas angle (0 = East/+X, +PI/2 = South/+Y) into the nearest sprite row index.
- */
 export function angleToDirIndex(angle, numDirs) {
   const tau = Math.PI * 2;
   let norm = angle % tau;

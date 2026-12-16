@@ -15,6 +15,7 @@ const GLB_MANIFEST = {
   bouncer_master: 'models/bouncer_master.glb',
   bouncer_vip: 'models/bouncer_vip.glb',
   bouncer_tracksuit: 'models/bouncer_tracksuit.glb',
+  bouncer_titan: 'models/bouncer_titan.glb',
   bouncer_boss: 'models/bouncer_boss.glb',
   prop_bollard: 'models/prop_bollard.glb',
   prop_crate: 'models/prop_crate.glb',
@@ -99,7 +100,7 @@ export class Renderer3D {
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.04;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0d1324);
@@ -190,17 +191,15 @@ export class Renderer3D {
   }
 
   _setupLights() {
-    // Twilight sky + warm asphalt bounce
-    const hemi = new THREE.HemisphereLight(0xaad4ff, 0x262d42, 1.15);
+    // Natural realistic urban dusk lighting (soft fill, zero plastic glare)
+    const hemi = new THREE.HemisphereLight(0x9bc0e8, 0x242938, 1.05);
     this.scene.add(hemi);
 
-    // Warm key sunlight from top-front-left (makes sunglasses & AK-47 wood/metal pop)
-    const key = new THREE.DirectionalLight(0xfff1dc, 2.05);
+    const key = new THREE.DirectionalLight(0xffe9cf, 1.65);
     key.position.set(22, 34, 18);
     this.scene.add(key);
 
-    // Cool cyan arcade rim backlight (separates dark suits & hoodies from asphalt)
-    const rim = new THREE.DirectionalLight(0x4fc3ff, 1.15);
+    const rim = new THREE.DirectionalLight(0x52a8e6, 0.92);
     rim.position.set(-24, 16, -26);
     this.scene.add(rim);
 
@@ -410,6 +409,20 @@ export class Renderer3D {
     this.muzzleMesh = new THREE.Mesh(flashGeo, flashMat);
     this.muzzleMesh.visible = false;
     this.scene.add(this.muzzleMesh);
+
+    // 3D Sweeping Melee Slash Arc Mesh (Baseball Bat & Katana!)
+    const slashGeo = new THREE.RingGeometry(1.15, 2.55, 24, 1, -Math.PI * 0.42, Math.PI * 0.84);
+    const slashMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.slashMesh = new THREE.Mesh(slashGeo, slashMat);
+    this.slashMesh.rotation.x = -Math.PI * 0.5;
+    this.slashMesh.visible = false;
+    this.scene.add(this.slashMesh);
   }
 
   _buildFXPools() {
@@ -505,32 +518,78 @@ export class Renderer3D {
     const stride = moving ? Math.sin(phase) : 0;
     const bob = moving ? Math.abs(Math.cos(phase)) * 0.075 : Math.sin(time * 2.5) * 0.015;
 
-    if (parts.Pelvis) parts.Pelvis.position.y = 0.72 + bob;
-    if (parts.LegL) parts.LegL.rotation.x = stride * 0.72;
-    if (parts.LegR) parts.LegR.rotation.x = -stride * 0.72;
+    // Toggle active 3D Blender weapon mesh (Bat -> Katana -> AK-47)
+    if (parts.Weapon_Bat) parts.Weapon_Bat.visible = (p.weaponId === 'bat');
+    if (parts.Weapon_Katana) parts.Weapon_Katana.visible = (p.weaponId === 'katana');
+    if (parts.Weapon_AK47) parts.Weapon_AK47.visible = (p.weaponId === 'ak47');
 
-    if (parts.Torso) {
-      const recoilPitch = p.recoilTimer > 0 ? -0.14 : 0.09;
-      parts.Torso.rotation.x = recoilPitch;
-      parts.Torso.rotation.y = stride * 0.08;
-    }
+    if (parts.Pelvis) parts.Pelvis.position.y = 0.76 + bob;
+    if (parts.LegL) parts.LegL.rotation.x = stride * 0.70;
+    if (parts.LegR) parts.LegR.rotation.x = -stride * 0.70;
 
-    if (parts.GunMount) {
-      if (p.reloading) {
-        const prog = 1 - Math.max(0, p.reloadTimer / PLAYER_CFG.RELOAD_TIME);
-        const tilt = Math.sin(prog * Math.PI);
-        parts.GunMount.rotation.set(0.25 * tilt, 0.32 * tilt, -0.55 * tilt);
-        parts.GunMount.position.set(-0.10, 0.34, 0.22);
-        if (parts.AK_MagPivot) {
-          parts.AK_MagPivot.position.y = -0.06 - 0.24 * tilt;
+    if (p.weapon.kind === 'melee') {
+      const swingProg = p.swingTimer > 0 ? (1 - p.swingTimer / Math.max(0.01, p.swingDuration)) : -1;
+      if (swingProg >= 0) {
+        const arcYaw = (-1.15 + swingProg * 2.35) * p.swingSide;
+        if (parts.Torso) {
+          parts.Torso.rotation.x = 0.22;
+          parts.Torso.rotation.y = arcYaw * 0.52;
+        }
+        if (parts.GunMount) {
+          parts.GunMount.position.set(p.swingSide * 0.08, 0.36, 0.30);
+          parts.GunMount.rotation.set(0.45, arcYaw * 1.15, p.swingSide * 0.35);
         }
       } else {
-        const kick = p.recoilTimer > 0 ? (p.recoilTimer / 0.085) : 0;
-        parts.GunMount.rotation.set(0.18 * kick, 0, 0);
-        parts.GunMount.position.set(-0.13, 0.31 + 0.03 * kick, 0.26 - 0.14 * kick);
-        if (parts.AK_MagPivot) {
-          parts.AK_MagPivot.position.y = -0.06;
+        if (parts.Torso) {
+          parts.Torso.rotation.x = 0.09;
+          parts.Torso.rotation.y = stride * 0.08;
         }
+        if (parts.GunMount) {
+          parts.GunMount.position.set(-0.13, 0.34, 0.24);
+          parts.GunMount.rotation.set(0, -0.35 + stride * 0.12, 0);
+        }
+      }
+    } else {
+      if (parts.Torso) {
+        const recoilPitch = p.recoilTimer > 0 ? -0.14 : 0.09;
+        parts.Torso.rotation.x = recoilPitch;
+        parts.Torso.rotation.y = stride * 0.08;
+      }
+
+      if (parts.GunMount) {
+        if (p.reloading) {
+          const prog = 1 - Math.max(0, p.reloadTimer / PLAYER_CFG.RELOAD_TIME);
+          const tilt = Math.sin(prog * Math.PI);
+          parts.GunMount.rotation.set(0.25 * tilt, 0.32 * tilt, -0.55 * tilt);
+          parts.GunMount.position.set(-0.10, 0.36, 0.20);
+          if (parts.AK_MagPivot) {
+            parts.AK_MagPivot.position.y = -0.06 - 0.24 * tilt;
+          }
+        } else {
+          const kick = p.recoilTimer > 0 ? (p.recoilTimer / 0.085) : 0;
+          parts.GunMount.rotation.set(0.18 * kick, 0, 0);
+          parts.GunMount.position.set(-0.13, 0.34 + 0.03 * kick, 0.24 - 0.13 * kick);
+          if (parts.AK_MagPivot) {
+            parts.AK_MagPivot.position.y = -0.06;
+          }
+        }
+      }
+    }
+
+    // 3D Melee Slash Arc FX
+    if (this.slashMesh) {
+      if (p.slashEffect) {
+        const sl = p.slashEffect;
+        const t = 1 - Math.max(0, sl.life / sl.maxLife);
+        this.slashMesh.visible = true;
+        this.slashMesh.position.set(px, 1.05, pz);
+        this.slashMesh.rotation.set(-Math.PI * 0.5, 0, -sl.angle);
+        const sc = (sl.range * SCALE) / 2.25;
+        this.slashMesh.scale.set(sc * (0.85 + t * 0.22), sc * (0.85 + t * 0.22), 1);
+        this.slashMesh.material.color.set(sl.edge);
+        this.slashMesh.material.opacity = (1 - t) * 0.85;
+      } else {
+        this.slashMesh.visible = false;
       }
     }
 
@@ -580,7 +639,7 @@ export class Renderer3D {
         const tpl = this.templates[e.cfg.sheet];
         if (!tpl) continue;
         const rig = cloneRigInstance(tpl, true);
-        const s = e.cfg.isBoss ? 1.25 : (e.type === 'vip' ? 1.12 : 1.05);
+        const s = e.cfg.isBoss ? 1.32 : (e.type === 'titan' ? 1.18 : (e.type === 'vip' ? 1.10 : 1.04));
         rig.root.scale.setScalar(s);
         this.scene.add(rig.root);
 
@@ -592,12 +651,18 @@ export class Renderer3D {
         shadow.position.y = 0.042;
         this.scene.add(shadow);
 
-        // Optional boss glowing floor ring
+        // Boss Snorlax teal aura OR Titan purple-gold aura
         let aura = null;
-        if (e.cfg.isBoss) {
+        if (e.cfg.isBoss || e.type === 'titan') {
           aura = new THREE.Mesh(
-            new THREE.RingGeometry(e.radius * SCALE * 1.22, e.radius * SCALE * 1.42, 32),
-            new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+            new THREE.RingGeometry(e.radius * SCALE * 1.18, e.radius * SCALE * 1.38, 32),
+            new THREE.MeshBasicMaterial({
+              color: e.cfg.isBoss ? 0x2dd4bf : 0xc084fc,
+              transparent: true,
+              opacity: 0.72,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+            })
           );
           aura.rotation.x = -Math.PI * 0.5;
           aura.position.y = 0.05;
@@ -632,20 +697,18 @@ export class Renderer3D {
       const phase = e.runPhase * (Math.PI * 0.5);
       const stride = Math.sin(phase);
       const stomp = Math.abs(Math.cos(phase)) * 0.08;
-      const basePelvisY = e.cfg.isBoss ? 0.96 : (e.type === 'vip' ? 0.87 : 0.78);
+      const basePelvisY = e.cfg.isBoss ? 0.99 : (e.type === 'titan' ? 0.95 : (e.type === 'vip' ? 0.86 : 0.78));
 
       if (e.lungeState === 'windup') {
-        // Coiled crouch before flying kick / shockwave lunge
         if (parts.Pelvis) {
           parts.Pelvis.position.y = basePelvisY - 0.14;
           parts.Pelvis.rotation.set(0, 0, 0);
         }
         if (parts.Torso) parts.Torso.rotation.set(0.35, 0, 0);
-        if (parts.ArmL) parts.ArmL.rotation.x = -0.5;
+        if (parts.ArmL) parts.ArmL.rotation.x = e.type === 'titan' ? 0.9 : -0.5;
         if (parts.ArmR) parts.ArmR.rotation.x = -0.5;
       } else if (e.attackTimer > 0 || e.lungeState === 'dash') {
-        if (e.type === 'master' || e.cfg.isBoss) {
-          // Dramatic flying martial arts kick!
+        if (e.type === 'master') {
           if (parts.Pelvis) {
             parts.Pelvis.position.y = basePelvisY + 0.24;
             parts.Pelvis.rotation.set(-0.35, 0.25, 0);
@@ -654,8 +717,24 @@ export class Renderer3D {
           if (parts.LegL) parts.LegL.rotation.x = -0.65;
           if (parts.ArmL) parts.ArmL.rotation.x = 0.9;
           if (parts.ArmR) parts.ArmR.rotation.x = -0.4;
+        } else if (e.type === 'boss') {
+          // Colossal Snorlax leaping Body Slam!
+          if (parts.Pelvis) {
+            parts.Pelvis.position.y = basePelvisY + 0.36;
+            parts.Pelvis.rotation.set(0.55, 0, 0);
+          }
+          if (parts.ArmL) parts.ArmL.rotation.x = 1.3;
+          if (parts.ArmR) parts.ArmR.rotation.x = 1.3;
+        } else if (e.type === 'titan') {
+          // Armored Titan Golden Gauntlet smash (left arm)!
+          if (parts.Pelvis) {
+            parts.Pelvis.position.y = basePelvisY;
+            parts.Pelvis.rotation.set(0, 0, 0);
+          }
+          if (parts.Torso) parts.Torso.rotation.set(0.30, -0.42, 0);
+          if (parts.ArmL) parts.ArmL.rotation.x = 1.68;
+          if (parts.ArmR) parts.ArmR.rotation.x = -0.42;
         } else {
-          // Heavy bouncer haymaker punch!
           if (parts.Pelvis) {
             parts.Pelvis.position.y = basePelvisY;
             parts.Pelvis.rotation.set(0, 0, 0);
@@ -848,7 +927,7 @@ export class Renderer3D {
       tm.position.set(cx, 0.07, cz);
       tm.rotation.set(-Math.PI * 0.5, 0, -Math.atan2(e.lungeDirY, e.lungeDirX) + Math.PI * 0.5);
       tm.scale.set(width, len, 1);
-      tm.material.color.setHex(e.cfg.isBoss ? 0xf59e0b : 0xf43f5e);
+      tm.material.color.setHex(e.cfg.isBoss ? 0x2dd4bf : (e.type === 'titan' ? 0xc084fc : 0xf43f5e));
       tm.material.opacity = 0.28 + progress * 0.55;
     }
     for (; ti < this.telegraphMeshes.length; ti++) this.telegraphMeshes[ti].visible = false;

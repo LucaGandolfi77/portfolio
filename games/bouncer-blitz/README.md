@@ -1,21 +1,21 @@
 # Bouncer Blitz
 
 <!-- versioning:start -->
-**Versione:** `2.0.0`<br>
+**Versione:** `3.0.0`<br>
 **Stato:** Stable<br>
 **Ultimo aggiornamento:** 2026-12-16
 
 ## Versione corrente
 
-`2.0.0`
+`3.0.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-Fast-paced **Top-Down 2.5D** and **Third-Person 3D** open-space arcade shooter PWA built with HTML5 Canvas, Three.js, procedural Web Audio, and **Blender 3D** models (both pre-rendered sprite sheets and articulated `.glb` 3D rigs).
+Fast-paced **Top-Down 2.5D** and **Third-Person 3D** open-space arcade action PWA with realistic matte-PBR **Blender 3D** models (both pre-rendered sprite sheets and articulated `.glb` rigs).
 
 ## Highlights
-- **Dual Camera Modes (Start Screen Selector):** Switch seamlessly between **Top-Down 2.5D Arcade** and **3D Action Third-Person** over-the-shoulder view with live animated preview.
-- **Full Blender 3D Pipeline:** Articulated `.glb` 3D models & 2.5D sprites for the skinny AK-47 protagonist, 5 distinct shades-wearing muscular bouncer variants + Grandmaster Mini-Boss, urban plaza cover props (vans, crates, bollards, velvet-rope stanchions), glowing pickups, and PWA icons.
-- **Mobile-First Controls & Desktop Fallback:** Dual floating touch joysticks (camera-relative in 3D), thumb-friendly Dash & Reload rings, Auto-Aim toggle, plus WASD + Mouse/Pointer Lock controls.
-- **100% Offline PWA:** Complete offline caching of all JS, sprites, Three.js, and `.glb` models, plus zero-asset Web Audio synthesis.
+- **Weapon Upgrade Progression (2D & 3D):** Start with a **Baseball Bat** (massive home-run knockback), upgrade to a **Katana** (wide rapid steel slashes), and unlock the full-auto **AK-47**!
+- **6 Distinct Shades-Wearing Bouncers + Snorlax Final Boss:** Classic Club Bouncer, Sleeveless Enforcer, Martial Arts Master, VIP Security Bruiser, Tracksuit Heavy, **Armored Titan** (imperial blue/gold armor & 6-gem Golden Gauntlet shockwave smash), and the colossal **Snorlax Head Bouncer** final boss!
+- **Dual Camera Modes:** Pick **Top-Down 2.5D Arcade** or **3D Action Third-Person** from the Start Screen with live animated preview.
+- **100% Offline PWA:** Complete offline caching of all JS, sprites, Three.js, and `.glb` models, plus procedural Web Audio.

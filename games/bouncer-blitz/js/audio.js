@@ -243,6 +243,87 @@ export class SoundEngine {
     osc.stop(now + 0.25);
   }
 
+  playBatSwing(hit = false) {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    // Wooden whoosh
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(340, now);
+    filter.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+    filter.Q.value = 1.4;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    noise.connect(filter).connect(g).connect(this.ctx.destination);
+    noise.start(now, 0.02, 0.15);
+
+    if (hit) {
+      // Crisp wooden baseball-bat CRACK!
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
+      og.gain.setValueAtTime(0.28, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      osc.connect(og).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+  }
+
+  playKatanaSlash(hit = false) {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    // Sharp metallic blade shing!
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(hit ? 2800 : 2100, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.13);
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 950;
+    g.gain.setValueAtTime(hit ? 0.17 : 0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(hp).connect(g).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(3200, now);
+    bp.frequency.exponentialRampToValueAtTime(900, now + 0.12);
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.16, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    noise.connect(bp).connect(ng).connect(this.ctx.destination);
+    noise.start(now, 0.06, 0.14);
+  }
+
+  playWeaponUpgrade() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5];
+    chord.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + idx * 0.065;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.30);
+    });
+  }
+
   playWaveStart(isBossWave = false) {
     if (!this._canPlay()) return;
     const now = this.ctx.currentTime;

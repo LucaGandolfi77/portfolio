@@ -26,6 +26,10 @@ async function bootstrap() {
   // HUD refs
   const hpFill = $('hp-fill');
   const hpText = $('hp-text');
+  const weaponNameEl = $('weapon-name');
+  const weaponNextEl = $('weapon-next');
+  const weaponFillEl = $('weapon-fill');
+  const actionWeaponTitle = $('action-weapon-title');
   const ammoText = $('ammo-text');
   const reloadArc = $('reload-arc-progress');
   const dashArc = $('dash-arc-progress');
@@ -108,13 +112,24 @@ async function bootstrap() {
       hpFill.classList.toggle('low', hpPct < 30);
       hpText.textContent = `${Math.ceil(data.hp)}/${data.maxHp}`;
 
-      ammoText.textContent = data.reloading ? 'RLD' : `${data.ammo}/${data.magSize}`;
-      ammoText.classList.toggle('low', !data.reloading && data.ammo <= 7);
+      weaponNameEl.textContent = data.weaponName;
+      weaponNextEl.textContent = data.nextWeaponName ? `${data.nextWeaponName} in ${data.killsToNext}` : 'MAX TIER';
+      weaponFillEl.style.width = `${Math.round(data.upgradeProgress * 100)}%`;
 
+      actionWeaponTitle.textContent = data.weaponShort;
       const circ = 163.36;
-      const rProg = data.reloading ? data.reloadProgress : data.ammo / data.magSize;
-      reloadArc.style.strokeDashoffset = String(circ * (1 - Math.max(0, Math.min(1, rProg))));
-      reloadArc.style.stroke = data.reloading ? '#38bdf8' : (data.ammo <= 7 ? '#fb7185' : '#facc15');
+      if (data.weaponKind === 'melee') {
+        ammoText.textContent = data.weaponId === 'katana' ? 'SLASH' : 'SWING';
+        ammoText.classList.remove('low');
+        reloadArc.style.strokeDashoffset = String(circ * (1 - data.upgradeProgress));
+        reloadArc.style.stroke = data.weaponId === 'katana' ? '#22d3ee' : '#f59e0b';
+      } else {
+        ammoText.textContent = data.reloading ? 'RLD' : `${data.ammo}/${data.magSize}`;
+        ammoText.classList.toggle('low', !data.reloading && data.ammo <= 7);
+        const rProg = data.reloading ? data.reloadProgress : data.ammo / data.magSize;
+        reloadArc.style.strokeDashoffset = String(circ * (1 - Math.max(0, Math.min(1, rProg))));
+        reloadArc.style.stroke = data.reloading ? '#38bdf8' : (data.ammo <= 7 ? '#fb7185' : '#facc15');
+      }
 
       const dProg = Math.max(0, Math.min(1, data.dashProgress));
       dashArc.style.strokeDashoffset = String(circ * (1 - dProg));
@@ -241,7 +256,14 @@ async function bootstrap() {
     }, { passive: false });
   };
   bindTouchAction(btnDash, () => game.input.queueDash());
-  bindTouchAction(btnReload, () => game.input.queueReload());
+  bindTouchAction(btnReload, () => {
+    if (game.player.weapon.kind === 'melee') {
+      game.input.firing = true;
+      setTimeout(() => { game.input.firing = false; }, 120);
+    } else {
+      game.input.queueReload();
+    }
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'KeyP') {

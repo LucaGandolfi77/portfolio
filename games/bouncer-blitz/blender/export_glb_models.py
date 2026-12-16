@@ -80,15 +80,14 @@ def build_pickup_speed():
 def main():
     os.makedirs(MODELS_DIR, exist_ok=True)
 
-    # 1. Protagonist with oversized AK-47 (articulated hierarchy preserved!)
+    # 1. Protagonist with ALL 3 upgradeable weapons (Bat, Katana, AK-47) inside GunMount!
     clear_scene()
-    parts = build_player()
-    # Keep upright neutral stance so Three.js animates limbs smoothly
+    parts = build_player(weapon="all")
     parts["torso"].rotation_euler = (math.radians(4), 0, 0)
     export_glb(os.path.join(MODELS_DIR, "player.glb"))
 
-    # 2. All 5 muscular bouncer variants + Grandmaster Mini-Boss (all wearing glasses/sunglasses!)
-    for variant in ("classic", "enforcer", "master", "vip", "tracksuit", "boss"):
+    # 2. All 6 muscular bouncer variants (incl. Armored Titan!) + Snorlax Final Boss!
+    for variant in ("classic", "enforcer", "master", "vip", "tracksuit", "titan", "boss"):
         clear_scene()
         parts = build_bouncer(variant)
         parts["torso"].rotation_euler = (math.radians(6), 0, 0)

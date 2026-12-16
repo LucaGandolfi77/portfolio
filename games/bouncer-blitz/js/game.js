@@ -1,5 +1,5 @@
-// Core game director: 60 FPS loop supporting BOTH Top-Down 2.5D and 3D Third-Person (Blender GLB) modes!
-import { WORLD, PLAYER_CFG, ENEMY_TYPES, PICKUP_TYPES, STORAGE_KEYS } from './config.js';
+// Core game director: Bat -> Katana -> AK-47 progression, Armored Titan, Snorlax Boss, 2.5D & 3D TPS modes!
+import { WORLD, PLAYER_CFG, WEAPONS, ENEMY_TYPES, PICKUP_TYPES, STORAGE_KEYS } from './config.js';
 import { ArenaWorld } from './world.js';
 import { BulletPool, ShellPool, ParticlePool, FloatingTextPool } from './pools.js';
 import { Player, Enemy, Pickup } from './entities.js';
@@ -34,12 +34,11 @@ export class Game {
     this.koBodies = [];
     this.pickups = [];
 
-    this.mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+    this.mode = 'menu';
     this.time = 0;
     this.lastFrameTs = 0;
     this.rafId = null;
 
-    // Score, Wave & Combo state
     this.score = 0;
     this.highScore = Number(localStorage.getItem(STORAGE_KEYS.HIGH_SCORE) || 0);
     this.kills = 0;
@@ -83,6 +82,7 @@ export class Game {
 
   _setupAttractDemo() {
     this.player.reset();
+    this.player.setWeapon('katana');
     this.enemies = [];
     this.koBodies = [];
     this.pickups = [];
@@ -91,11 +91,12 @@ export class Game {
     this.particles.clear();
     this.texts.clear();
 
-    const variants = ['classic', 'enforcer', 'master', 'vip', 'tracksuit'];
-    for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 2;
-      const dist = 250 + (i % 2) * 85;
-      const e = new Enemy(variants[i % variants.length], this.player.x + Math.cos(ang) * dist, this.player.y + Math.sin(ang) * dist, 1.0);
+    // Showcase all bouncer types including Armored Titan (golden gauntlet!) & Snorlax Boss!
+    const variants = ['classic', 'enforcer', 'master', 'vip', 'tracksuit', 'titan', 'boss', 'classic', 'titan'];
+    for (let i = 0; i < variants.length; i++) {
+      const ang = (i / variants.length) * Math.PI * 2;
+      const dist = variants[i] === 'boss' ? 295 : 245 + (i % 2) * 70;
+      const e = new Enemy(variants[i], this.player.x + Math.cos(ang) * dist, this.player.y + Math.sin(ang) * dist, 1.0);
       e.angle = ang + Math.PI;
       this.enemies.push(e);
     }
@@ -114,7 +115,7 @@ export class Game {
   startGame() {
     this.audio.unlock();
     this.mode = 'playing';
-    this.player.reset();
+    this.player.reset(); // Starts with Tier 1: BASEBALL BAT!
     this.player.aimAngle = -Math.PI * 0.5;
     this.player.targetAimAngle = -Math.PI * 0.5;
     this.input.tpsYaw = -Math.PI * 0.5;
@@ -156,32 +157,63 @@ export class Game {
     }
   }
 
+  _checkWeaponUpgrade(forceByWave = false) {
+    let upgradedTo = null;
+    if (this.player.weaponId === 'bat' && (this.kills >= WEAPONS.katana.unlockKills || (forceByWave && this.wave >= 2))) {
+      this.player.setWeapon('katana');
+      upgradedTo = WEAPONS.katana;
+    } else if (this.player.weaponId === 'katana' && (this.kills >= WEAPONS.ak47.unlockKills || (forceByWave && this.wave >= 3))) {
+      this.player.setWeapon('ak47');
+      upgradedTo = WEAPONS.ak47;
+    }
+
+    if (upgradedTo) {
+      this.audio.playWeaponUpgrade();
+      this.particles.spawnRing(this.player.x, this.player.y, 130, '#38bdf8', 0.45);
+      this.particles.burst(this.player.x, this.player.y, 20, '#facc15', 110, 290, 3.5, 7, 0.40);
+      this.texts.spawn(this.player.x, this.player.y - 52, `${upgradedTo.name} UNLOCKED!`, '#38bdf8', 20, 1.35);
+      this.ui.onWaveBanner(
+        `WEAPON UPGRADE: ${upgradedTo.name}!`,
+        upgradedTo.id === 'katana' ? 'RAZOR WIDE SLASH UNLOCKED' : 'FULL-AUTO 30-ROUND AK-47 UNLOCKED',
+        true
+      );
+      this._syncHud(true);
+    }
+  }
+
   _beginWave(waveNum) {
     this.wave = waveNum;
+    this._checkWeaponUpgrade(true);
+
     const isBossWave = waveNum % 5 === 0;
-    this.waveEnemiesRemaining = 8 + waveNum * 4 + (isBossWave ? 3 : 0);
+    this.waveEnemiesRemaining = 7 + waveNum * 4 + (isBossWave ? 3 : 0);
     this.spawnTimer = 0.45;
     this.audio.playWaveStart(isBossWave);
 
     this.ui.onWaveBanner(
-      isBossWave ? `WAVE ${waveNum} — BOSS INCOMING!` : `WAVE ${waveNum}`,
-      isBossWave ? 'GRANDMASTER HEAD BOUNCER' : 'BOUNCER HORDE APPROACHING',
+      isBossWave ? `WAVE ${waveNum} — FINAL BOSS!` : `WAVE ${waveNum}`,
+      isBossWave ? 'SNORLAX HEAD BOUNCER INCOMING!' : (waveNum === 1 ? 'ARMED WITH BASEBALL BAT — KO 8 FOR KATANA!' : 'BOUNCER HORDE APPROACHING'),
       isBossWave
     );
 
     if (isBossWave) {
       this._spawnEnemy('boss');
+    } else if (waveNum >= 2) {
+      // Guarantee an Armored Titan appearance each wave from Wave 2 onward!
+      this._spawnEnemy('titan');
+      this.waveEnemiesRemaining = Math.max(1, this.waveEnemiesRemaining - 1);
     }
   }
 
   _pickEnemyTypeForWave() {
     const w = this.wave;
     const pool = [];
-    pool.push({ type: 'classic', weight: Math.max(18, 46 - w * 3) });
-    pool.push({ type: 'enforcer', weight: 24 + Math.min(18, w * 2) });
-    if (w >= 2) pool.push({ type: 'master', weight: 16 + Math.min(16, w * 2) });
-    if (w >= 2) pool.push({ type: 'vip', weight: 14 + Math.min(18, w * 2) });
-    if (w >= 3) pool.push({ type: 'tracksuit', weight: 18 + Math.min(16, w * 2) });
+    pool.push({ type: 'classic', weight: Math.max(16, 44 - w * 3) });
+    pool.push({ type: 'enforcer', weight: 22 + Math.min(18, w * 2) });
+    if (w >= 2) pool.push({ type: 'master', weight: 16 + Math.min(14, w * 2) });
+    if (w >= 2) pool.push({ type: 'vip', weight: 12 + Math.min(14, w * 2) });
+    if (w >= 2) pool.push({ type: 'titan', weight: 11 + Math.min(15, w * 2) });
+    if (w >= 3) pool.push({ type: 'tracksuit', weight: 16 + Math.min(14, w * 2) });
 
     let total = 0;
     for (const p of pool) total += p.weight;
@@ -202,7 +234,6 @@ export class Game {
       let y = this.player.y;
 
       if (this.viewMode === 'tps3d') {
-        // Spawn around a perimeter ring 380–620px from player, biased toward front cone for immediate 3D action
         const spreadAng = (Math.random() - 0.5) * Math.PI * 1.25;
         const ang = this.player.aimAngle + spreadAng;
         const dist = 380 + Math.random() * 240;
@@ -230,7 +261,7 @@ export class Game {
       x = Math.max(WORLD.BORDER + radius + 16, Math.min(WORLD.WIDTH - WORLD.BORDER - radius - 16, x));
       y = Math.max(WORLD.BORDER + radius + 16, Math.min(WORLD.HEIGHT - WORLD.BORDER - radius - 16, y));
 
-      if (Math.hypot(x - this.player.x, y - this.player.y) < 340) continue;
+      if (Math.hypot(x - this.player.x, y - this.player.y) < 320) continue;
       if (this.world.isPointClear(x, y, radius)) {
         return { x, y };
       }
@@ -270,7 +301,7 @@ export class Game {
   }
 
   _maybeDropPickup(enemy) {
-    const chance = enemy.cfg.isBoss ? 1.0 : (enemy.type === 'vip' ? 0.32 : 0.14);
+    const chance = enemy.cfg.isBoss ? 1.0 : ((enemy.type === 'vip' || enemy.type === 'titan') ? 0.38 : 0.15);
     if (Math.random() > chance) return;
 
     const lowHp = this.player.hp < this.player.maxHp * 0.7;
@@ -319,6 +350,10 @@ export class Game {
     const t = this.time;
     const cx = WORLD.WIDTH * 0.5;
     const cy = WORLD.HEIGHT * 0.5;
+    // Cycle preview weapon every 3.5s on the Start Screen!
+    const previewCycle = ['bat', 'katana', 'ak47'][Math.floor(t / 3.5) % 3];
+    if (this.player.weaponId !== previewCycle) this.player.weaponId = previewCycle;
+
     this.player.x = cx + Math.cos(t * 0.55) * 110;
     this.player.y = cy + Math.sin(t * 0.55) * 85;
     this.player.moveSpeed = 190;
@@ -328,7 +363,7 @@ export class Game {
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i];
       const orbit = t * 0.42 + (i / this.enemies.length) * Math.PI * 2;
-      const dist = 240 + Math.sin(t * 1.4 + i) * 40;
+      const dist = e.type === 'boss' ? 295 : 235 + Math.sin(t * 1.4 + i) * 40;
       e.x = cx + Math.cos(orbit) * dist;
       e.y = cy + Math.sin(orbit) * dist;
       e.angle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
@@ -340,6 +375,7 @@ export class Game {
 
   _updatePlaying(dt) {
     const addShake = (amt) => this.camera.addShake(amt);
+    const onKO = (e, idx, dx, dy, shakeFn) => this._handleEnemyKO(e, idx, dx, dy, shakeFn);
 
     this.input.update(this.player, dt);
     this.player.update(
@@ -351,7 +387,8 @@ export class Game {
       this.particles,
       this.audio,
       addShake,
-      this.enemies
+      this.enemies,
+      onKO
     );
 
     const maxConcurrent = Math.min(34, 10 + this.wave * 3);
@@ -484,7 +521,7 @@ export class Game {
           if (killed) {
             this._handleEnemyKO(e, j, bDirX, bDirY, addShake);
           } else {
-            this.audio.playHit(e.cfg.isBoss || e.type === 'vip');
+            this.audio.playHit(e.cfg.isBoss || e.type === 'vip' || e.type === 'titan');
           }
 
           if (b.pierce > 0) {
@@ -516,28 +553,32 @@ export class Game {
       sheet: e.cfg.sheet,
       x: e.x,
       y: e.y,
-      vx: dirX * (e.cfg.isBoss ? 190 : 280),
-      vy: dirY * (e.cfg.isBoss ? 190 : 280),
+      vx: dirX * (e.cfg.isBoss ? 190 : 300),
+      vy: dirY * (e.cfg.isBoss ? 190 : 300),
       angle: e.angle,
       spin: 0,
-      vspin: (Math.random() > 0.5 ? 1 : -1) * (e.cfg.isBoss ? 3.2 : 5.5),
+      vspin: (Math.random() > 0.5 ? 1 : -1) * (e.cfg.isBoss ? 3.0 : 5.5),
       drawSize: e.cfg.drawSize,
-      life: e.cfg.isBoss ? 2.4 : 1.5,
+      life: e.cfg.isBoss ? 2.5 : 1.5,
     });
     if (this.koBodies.length > 26) this.koBodies.shift();
 
     this.audio.playKO(e.cfg.isBoss);
-    addShake(e.cfg.isBoss ? 14 : 4.2);
-    this.particles.burst(e.x, e.y, e.cfg.isBoss ? 26 : 11, e.cfg.accent, 110, 320, 3.5, 7, 0.36);
+    addShake(e.cfg.isBoss ? 15 : 4.2);
+    this.particles.burst(e.x, e.y, e.cfg.isBoss ? 28 : 11, e.cfg.accent, 110, 320, 3.5, 7, 0.36);
     if (e.cfg.isBoss) {
-      this.particles.spawnRing(e.x, e.y, 175, '#f59e0b', 0.45);
-      this.texts.spawn(e.x, e.y - 36, `BOSS KO! +${gained}`, '#fbbf24', 22, 1.25);
+      this.particles.spawnRing(e.x, e.y, 185, '#2dd4bf', 0.48);
+      this.texts.spawn(e.x, e.y - 40, `SNORLAX KO! +${gained}`, '#2dd4bf', 22, 1.3);
+    } else if (e.type === 'titan') {
+      this.particles.spawnRing(e.x, e.y, 120, '#c084fc', 0.38);
+      this.texts.spawn(e.x, e.y - 30, `TITAN KO! +${gained}`, '#e879f9', 18, 1.05);
     } else {
       const label = this.combo >= 3 ? `+${gained} x${this.combo}` : `+${gained}`;
       this.texts.spawn(e.x, e.y - 24, label, this.combo >= 4 ? '#38bdf8' : '#fef08a', this.combo >= 4 ? 17 : 14, 0.78);
     }
 
     this._maybeDropPickup(e);
+    this._checkWeaponUpgrade(false);
   }
 
   _collectPickup(pk) {
@@ -550,8 +591,10 @@ export class Game {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);
     } else if (pk.type === 'overdrive') {
       this.player.buffs.overdrive = PICKUP_TYPES.overdrive.duration;
-      this.player.ammo = PLAYER_CFG.MAG_SIZE;
-      this.player.reloading = false;
+      if (this.player.weapon.kind === 'gun') {
+        this.player.ammo = PLAYER_CFG.MAG_SIZE;
+        this.player.reloading = false;
+      }
     } else if (pk.type === 'piercing') {
       this.player.buffs.piercing = PICKUP_TYPES.piercing.duration;
     } else if (pk.type === 'speed') {
@@ -580,9 +623,17 @@ export class Game {
 
   _syncHud() {
     const boss = this.enemies.find((e) => e.cfg.isBoss) || null;
+    const w = this.player.weapon;
     this.ui.onHudUpdate({
       hp: this.player.hp,
       maxHp: this.player.maxHp,
+      weaponId: w.id,
+      weaponName: w.name,
+      weaponShort: w.shortName,
+      weaponKind: w.kind,
+      nextWeaponName: w.nextId ? WEAPONS[w.nextId].shortName : null,
+      upgradeProgress: w.nextId ? Math.min(1, (this.kills - w.unlockKills) / Math.max(1, w.nextKills - w.unlockKills)) : 1,
+      killsToNext: w.nextId ? Math.max(0, w.nextKills - this.kills) : 0,
       ammo: this.player.ammo,
       magSize: PLAYER_CFG.MAG_SIZE,
       reloading: this.player.reloading,

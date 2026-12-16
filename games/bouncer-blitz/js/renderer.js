@@ -262,10 +262,9 @@ export class Renderer {
 
       ctx.save();
       // Glowing danger lane
-      ctx.strokeStyle = e.cfg.isBoss
-        ? `rgba(245, 158, 11, ${0.35 + progress * 0.55})`
-        : `rgba(244, 63, 94, ${0.30 + progress * 0.55})`;
-      ctx.lineWidth = e.cfg.isBoss ? 34 : 20;
+      const dangerRgb = e.cfg.isBoss ? '45, 212, 191' : (e.type === 'titan' ? '192, 132, 252' : '244, 63, 94');
+      ctx.strokeStyle = `rgba(${dangerRgb}, ${0.32 + progress * 0.55})`;
+      ctx.lineWidth = e.cfg.isBoss ? 40 : (e.type === 'titan' ? 28 : 20);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(e.x, e.y);
@@ -283,10 +282,10 @@ export class Renderer {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Boss shockwave landing circle telegraph
+      // Boss / Titan shockwave landing circle telegraph
       if (e.cfg.shockwaveRadius) {
-        ctx.fillStyle = `rgba(245, 158, 11, ${0.12 + progress * 0.22})`;
-        ctx.strokeStyle = '#fbbf24';
+        ctx.fillStyle = `rgba(${dangerRgb}, ${0.14 + progress * 0.24})`;
+        ctx.strokeStyle = e.cfg.shockwaveColor || '#fbbf24';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(ex, ey, e.cfg.shockwaveRadius * (0.45 + 0.55 * progress), 0, Math.PI * 2);
@@ -424,12 +423,12 @@ export class Renderer {
     ctx.ellipse(e.x, e.y + e.radius * 0.45, e.radius * 1.15, e.radius * 0.56, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Boss menacing aura ring
-    if (e.cfg.isBoss) {
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
-      ctx.lineWidth = 3;
+    // Boss menacing aura ring (Snorlax teal) or Titan purple-gold aura
+    if (e.cfg.isBoss || e.type === 'titan') {
+      ctx.strokeStyle = e.cfg.isBoss ? 'rgba(45, 212, 191, 0.65)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = e.cfg.isBoss ? 3.5 : 2.5;
       ctx.beginPath();
-      ctx.ellipse(e.x, e.y + e.radius * 0.45, e.radius * 1.38, e.radius * 0.72, 0, 0, Math.PI * 2);
+      ctx.ellipse(e.x, e.y + e.radius * 0.45, e.radius * 1.32, e.radius * 0.68, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -460,7 +459,7 @@ export class Renderer {
   }
 
   _drawPlayer(ctx, p, time) {
-    const sheet = this.assets.get('player');
+    const sheet = this.assets.get(p.getSpriteKey()) || this.assets.get('player');
     if (!sheet) return;
     const size = 104;
 
@@ -497,19 +496,27 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Subtle aim laser sight line
+    // Weapon aim indicator: subtle melee reach arc OR AK-47 laser sight
     ctx.save();
-    ctx.strokeStyle = p.buffs.piercing > 0 ? 'rgba(34, 211, 238, 0.26)' : 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([6, 8]);
-    ctx.beginPath();
-    ctx.moveTo(p.x + Math.cos(p.aimAngle) * 32, p.y - 10 + Math.sin(p.aimAngle) * 32);
-    ctx.lineTo(p.x + Math.cos(p.aimAngle) * 185, p.y - 10 + Math.sin(p.aimAngle) * 185);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    if (p.weapon.kind === 'melee') {
+      ctx.strokeStyle = p.weaponId === 'katana' ? 'rgba(34, 211, 238, 0.22)' : 'rgba(253, 230, 138, 0.20)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 4, p.weapon.range * 0.85, p.aimAngle - p.weapon.arc * 0.4, p.aimAngle + p.weapon.arc * 0.4);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = p.buffs.piercing > 0 ? 'rgba(34, 211, 238, 0.26)' : 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(p.x + Math.cos(p.aimAngle) * 32, p.y - 10 + Math.sin(p.aimAngle) * 32);
+      ctx.lineTo(p.x + Math.cos(p.aimAngle) * 185, p.y - 10 + Math.sin(p.aimAngle) * 185);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.restore();
 
-    // Draw Blender protagonist sprite
+    // Draw Blender protagonist sprite (Bat / Katana / AK-47)
     const dirIdx = angleToDirIndex(p.aimAngle, sheet.dirs);
     const frameIdx = p.getSpriteFrame();
     const blinkInvuln = p.invulnTimer > 0 && p.dashTimer <= 0 && Math.floor(time * 24) % 2 === 0;
@@ -522,6 +529,31 @@ export class Renderer {
       p.x - size * 0.5, p.y - size * 0.56, size, size
     );
     ctx.restore();
+
+    // Crisp sweeping melee slash arc (Baseball Bat / Katana!)
+    if (p.slashEffect) {
+      const sl = p.slashEffect;
+      const t = 1 - Math.max(0, sl.life / sl.maxLife);
+      const alpha = (1 - t) * 0.92;
+      const half = sl.arc * 0.5;
+      const startA = sl.angle - half * sl.side;
+      const endA = sl.angle + half * sl.side;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = sl.edge;
+      ctx.lineWidth = sl.weaponId === 'katana' ? 14 * (1 - t * 0.5) : 20 * (1 - t * 0.45);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 8, sl.range * (0.72 + t * 0.16), Math.min(startA, endA), Math.max(startA, endA));
+      ctx.stroke();
+
+      ctx.strokeStyle = sl.color;
+      ctx.lineWidth = sl.weaponId === 'katana' ? 5 : 8;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 8, sl.range * (0.78 + t * 0.16), Math.min(startA, endA), Math.max(startA, endA));
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Crisp dynamic AK-47 muzzle flash right at barrel tip!
     if (p.muzzleTimer > 0) {

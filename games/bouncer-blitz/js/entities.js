@@ -1,11 +1,15 @@
-// Player, 5 Bouncer variants + Grandmaster Mini-Boss, KO bodies, and Pickups.
-import { PLAYER_CFG, ENEMY_TYPES, PICKUP_TYPES, WORLD } from './config.js';
+// Player (Bat -> Katana -> AK-47), 6 Bouncer variants (incl. Armored Titan!) + Snorlax Final Boss, and Pickups.
+import { PLAYER_CFG, WEAPONS, ENEMY_TYPES, PICKUP_TYPES, WORLD } from './config.js';
 
 let nextEnemyId = 1;
 
 function lerpAngle(a, b, t) {
   let diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
   return a + diff * Math.min(1, t);
+}
+
+function angleDiff(a, b) {
+  return Math.abs(((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
 }
 
 export class Player {
@@ -26,7 +30,14 @@ export class Player {
     this.moveSpeed = 0;
     this.runPhase = 0;
 
-    // Weapon state (AK-47)
+    // Weapon Progression: 'bat' -> 'katana' -> 'ak47'
+    this.weaponId = 'bat';
+    this.swingTimer = 0;
+    this.swingDuration = 0.22;
+    this.swingSide = 1; // Alternates +1 / -1 for dynamic left-right combos!
+    this.slashEffect = null; // { angle, range, arc, side, life, maxLife, color, edge, weaponId }
+
+    // AK-47 gun state
     this.ammo = PLAYER_CFG.MAG_SIZE;
     this.reloading = false;
     this.reloadTimer = 0;
@@ -54,7 +65,24 @@ export class Player {
     };
   }
 
+  get weapon() {
+    return WEAPONS[this.weaponId];
+  }
+
+  setWeapon(id) {
+    if (!WEAPONS[id] || this.weaponId === id) return false;
+    this.weaponId = id;
+    this.reloading = false;
+    this.fireTimer = 0;
+    this.swingTimer = 0;
+    if (id === 'ak47') {
+      this.ammo = PLAYER_CFG.MAG_SIZE;
+    }
+    return true;
+  }
+
   startReload(audio) {
+    if (this.weapon.kind !== 'gun') return false;
     if (this.reloading || this.ammo >= PLAYER_CFG.MAG_SIZE) return false;
     this.reloading = true;
     this.reloadTimer = PLAYER_CFG.RELOAD_TIME;
@@ -94,20 +122,24 @@ export class Player {
     return true;
   }
 
-  update(dt, input, world, bullets, shells, particles, audio, addShake, enemies) {
-    // Decrement timers
+  update(dt, input, world, bullets, shells, particles, audio, addShake, enemies, onEnemyKO) {
     if (this.fireTimer > 0) this.fireTimer -= dt;
     if (this.recoilTimer > 0) this.recoilTimer -= dt;
     if (this.muzzleTimer > 0) this.muzzleTimer -= dt;
+    if (this.swingTimer > 0) this.swingTimer -= dt;
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
     if (this.hitFlashTimer > 0) this.hitFlashTimer -= dt;
+
+    if (this.slashEffect) {
+      this.slashEffect.life -= dt;
+      if (this.slashEffect.life <= 0) this.slashEffect = null;
+    }
 
     for (const k of Object.keys(this.buffs)) {
       if (this.buffs[k] > 0) this.buffs[k] = Math.max(0, this.buffs[k] - dt);
     }
 
-    // Reload timer
     if (this.reloading) {
       this.reloadTimer -= dt;
       if (this.reloadTimer <= 0) {
@@ -117,16 +149,13 @@ export class Player {
       }
     }
 
-    // Spread recovery
     this.spread = Math.max(PLAYER_CFG.BASE_SPREAD, this.spread - PLAYER_CFG.SPREAD_RECOVERY * dt);
 
-    // Update dash ghosts
     for (let i = this.ghosts.length - 1; i >= 0; i--) {
       this.ghosts[i].life -= dt;
       if (this.ghosts[i].life <= 0) this.ghosts.splice(i, 1);
     }
 
-    // Trigger manual actions
     if (input.consumeReload()) {
       this.startReload(audio);
     }
@@ -134,7 +163,6 @@ export class Player {
       this.tryDash(input.moveX, input.moveY, audio, particles);
     }
 
-    // Movement physics
     const speedMult = this.buffs.speed > 0 ? PLAYER_CFG.SPEED_BUFF_MULT : 1.0;
     if (this.dashTimer > 0) {
       this.dashTimer -= dt;
@@ -162,17 +190,25 @@ export class Player {
       this.runPhase += dt * (this.moveSpeed / 46);
     }
 
-    // Aiming (Manual joystick / mouse OR Auto-Aim nearest threat!)
-    let wantsFire = input.firing;
+    // Aiming (Manual OR smart Auto-Aim for both Melee and AK-47!)
+    let wantsAttack = input.firing;
+    const isMelee = this.weapon.kind === 'melee';
     if (input.aimActive) {
       this.targetAimAngle = input.aimAngle;
     } else if (input.autoAim) {
-      const target = this._findAutoAimTarget(enemies);
+      const maxRange = isMelee ? this.weapon.range + 42 : 560;
+      const target = this._findAutoAimTarget(enemies, maxRange);
       if (target) {
         this.targetAimAngle = Math.atan2(target.y - this.y, target.x - this.x);
-        wantsFire = true;
-      } else if (Math.hypot(input.moveX, input.moveY) > 0.2) {
-        this.targetAimAngle = Math.atan2(input.moveY, input.moveX);
+        wantsAttack = true;
+      } else {
+        // Still orient smoothly toward nearest visible enemy in 3D/2D
+        const lookTarget = this._findAutoAimTarget(enemies, 480);
+        if (lookTarget) {
+          this.targetAimAngle = Math.atan2(lookTarget.y - this.y, lookTarget.x - this.x);
+        } else if (Math.hypot(input.moveX, input.moveY) > 0.2) {
+          this.targetAimAngle = Math.atan2(input.moveY, input.moveX);
+        }
       }
     } else if (Math.hypot(input.moveX, input.moveY) > 0.25) {
       this.targetAimAngle = Math.atan2(input.moveY, input.moveX);
@@ -180,19 +216,25 @@ export class Player {
 
     this.aimAngle = lerpAngle(this.aimAngle, this.targetAimAngle, dt * 22);
 
-    // AK-47 full-auto firing
-    if (wantsFire && !this.reloading && this.dashTimer <= 0) {
-      if (this.ammo <= 0) {
-        this.startReload(audio);
-      } else if (this.fireTimer <= 0) {
-        this._fireShot(bullets, shells, particles, audio, addShake);
+    // Execute Weapon Attack (Bat / Katana melee sweep OR AK-47 full-auto!)
+    if (wantsAttack && this.dashTimer <= 0) {
+      if (isMelee) {
+        if (this.fireTimer <= 0) {
+          this._performMeleeSwing(enemies, particles, audio, addShake, onEnemyKO);
+        }
+      } else if (!this.reloading) {
+        if (this.ammo <= 0) {
+          this.startReload(audio);
+        } else if (this.fireTimer <= 0) {
+          this._fireAKShot(bullets, shells, particles, audio, addShake);
+        }
       }
     }
   }
 
-  _findAutoAimTarget(enemies) {
+  _findAutoAimTarget(enemies, maxRange) {
     let best = null;
-    let bestDistSq = 560 * 560; // Auto-aim engagement radius
+    let bestDistSq = maxRange * maxRange;
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       const dx = e.x - this.x;
@@ -206,7 +248,73 @@ export class Player {
     return best;
   }
 
-  _fireShot(bullets, shells, particles, audio, addShake) {
+  _performMeleeSwing(enemies, particles, audio, addShake, onEnemyKO) {
+    const w = this.weapon;
+    const overdrive = this.buffs.overdrive > 0;
+    const powerBuff = this.buffs.piercing > 0;
+    const dmgMult = (overdrive ? 1.25 : 1.0) * (powerBuff ? 1.45 : 1.0);
+    const range = w.range * (powerBuff ? 1.18 : 1.0);
+
+    this.swingSide = -this.swingSide;
+    this.swingDuration = w.swingDuration;
+    this.swingTimer = w.swingDuration;
+    this.fireTimer = w.interval * (overdrive ? 0.65 : 1.0);
+
+    // Energetic forward combat step on swing
+    this.vx += Math.cos(this.aimAngle) * w.lungeBoost;
+    this.vy += Math.sin(this.aimAngle) * w.lungeBoost;
+
+    this.slashEffect = {
+      angle: this.aimAngle,
+      range,
+      arc: w.arc,
+      side: this.swingSide,
+      life: w.swingDuration,
+      maxLife: w.swingDuration,
+      color: powerBuff ? '#22d3ee' : w.slashColor,
+      edge: powerBuff ? '#38bdf8' : w.slashEdge,
+      weaponId: w.id,
+    };
+
+    let hitCount = 0;
+    const halfArc = w.arc * 0.5;
+    for (let j = enemies.length - 1; j >= 0; j--) {
+      const e = enemies[j];
+      const dx = e.x - this.x;
+      const dy = e.y - this.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > range + e.radius) continue;
+
+      const angToE = Math.atan2(dy, dx);
+      if (dist > e.radius + 14 && angleDiff(this.aimAngle, angToE) > halfArc) continue;
+
+      hitCount++;
+      const dirX = dist > 0.01 ? dx / dist : Math.cos(this.aimAngle);
+      const dirY = dist > 0.01 ? dy / dist : Math.sin(this.aimAngle);
+      const killed = e.takeDamage(w.damage * dmgMult, dirX, dirY, w.knockback);
+
+      particles.burst(
+        e.x - dirX * e.radius * 0.4,
+        e.y - dirY * e.radius * 0.4,
+        w.id === 'katana' ? 9 : 7,
+        w.id === 'katana' ? '#38bdf8' : '#fde047',
+        110, 290, 3, 6, 0.26
+      );
+
+      if (killed && onEnemyKO) {
+        onEnemyKO(e, j, dirX, dirY, addShake);
+      }
+    }
+
+    if (w.id === 'katana') {
+      audio.playKatanaSlash(hitCount > 0);
+    } else {
+      audio.playBatSwing(hitCount > 0);
+    }
+    addShake(hitCount > 0 ? (w.id === 'bat' ? 5.5 : 4.2) : 1.4);
+  }
+
+  _fireAKShot(bullets, shells, particles, audio, addShake) {
     const overdrive = this.buffs.overdrive > 0;
     const piercing = this.buffs.piercing > 0;
 
@@ -226,12 +334,10 @@ export class Player {
       overdrive
     );
 
-    // Eject spinning brass shell casing from receiver
     const breechX = this.x + Math.cos(this.aimAngle) * 10;
     const breechY = this.y - 10 + Math.sin(this.aimAngle) * 10;
     shells.spawn(breechX, breechY, this.aimAngle);
 
-    // Subtle muzzle smoke/sparks
     particles.spawn(
       muzzleX,
       muzzleY,
@@ -251,7 +357,6 @@ export class Player {
     this.muzzleTimer = 0.048;
     this.muzzleAngle = shotAngle;
 
-    // Slight physical kickback
     this.vx -= Math.cos(this.aimAngle) * 18;
     this.vy -= Math.sin(this.aimAngle) * 18;
     addShake(overdrive ? 2.6 : 2.0);
@@ -262,7 +367,18 @@ export class Player {
     }
   }
 
+  getSpriteKey() {
+    return this.weapon.spriteKey;
+  }
+
   getSpriteFrame() {
+    if (this.weapon.kind === 'melee') {
+      if (this.swingTimer > 0) {
+        return this.swingSide > 0 ? 4 : 5;
+      }
+      if (this.moveSpeed < 22) return 0;
+      return Math.floor(this.runPhase) % 4;
+    }
     if (this.reloading) return 5;
     if (this.recoilTimer > 0) return 4;
     if (this.moveSpeed < 22) return 0;
@@ -292,15 +408,13 @@ export class Enemy {
     this.attackTimer = 0;
     this.attackCooldown = 0.35 + Math.random() * 0.3;
 
-    // Martial Arts Master & Boss telegraphed lunge state
-    this.lungeState = 'none'; // 'none' | 'windup' | 'dash'
+    this.lungeState = 'none';
     this.lungeTimer = 0;
     this.lungeCooldown = (cfg.lungeCooldown || 3.0) * (0.5 + Math.random() * 0.5);
     this.lungeDirX = 0;
     this.lungeDirY = 0;
     this.lungeHitPlayer = false;
 
-    // Subtle flank bias for tracksuit packs & horde variety
     this.flankSign = Math.random() > 0.5 ? 1 : -1;
     this.flankWeight = typeKey === 'tracksuit' ? 0.35 : (typeKey === 'enforcer' ? 0.18 : 0.08);
   }
@@ -326,16 +440,14 @@ export class Enemy {
     const dirX = toPx / dist;
     const dirY = toPy / dist;
 
-    // Decay knockback smoothly
     const kbDecay = Math.pow(0.84, dt * 60);
     this.kbX *= kbDecay;
     this.kbY *= kbDecay;
 
-    // Check if this enemy has a telegraphed martial arts lunge (Karate Master or Grandmaster Boss)
+    // Telegraphed special lunges (Karate Master flying kick, Titan Golden Gauntlet smash, Snorlax Body Slam!)
     if (this.cfg.lungeSpeed) {
       if (this.lungeState === 'windup') {
         this.lungeTimer -= dt;
-        // Track player slightly during first half of windup, then lock line!
         if (this.lungeTimer > this.cfg.lungeWindup * 0.45) {
           this.lungeDirX = dirX;
           this.lungeDirY = dirY;
@@ -346,10 +458,10 @@ export class Enemy {
         if (this.lungeTimer <= 0) {
           this.lungeState = 'dash';
           this.lungeTimer = this.cfg.lungeDuration;
-          this.attackTimer = this.cfg.lungeDuration + 0.12;
+          this.attackTimer = this.cfg.lungeDuration + 0.14;
           this.lungeHitPlayer = false;
           audio.playLungeWhoosh();
-          particles.burst(this.x, this.y + 8, this.cfg.isBoss ? 14 : 7, this.cfg.accent, 80, 210, 3, 6, 0.25);
+          particles.burst(this.x, this.y + 8, this.cfg.isBoss ? 16 : 8, this.cfg.accent, 80, 210, 3, 6, 0.25);
         }
       } else if (this.lungeState === 'dash') {
         this.lungeTimer -= dt;
@@ -359,7 +471,6 @@ export class Enemy {
         this.y += this.vy * dt;
         world.resolveCircle(this, this.radius);
 
-        // Contact hit during flying kick / boss lunge
         const hitDist = this.radius + player.radius + 10;
         if (!this.lungeHitPlayer && Math.hypot(player.x - this.x, player.y - this.y) < hitDist) {
           this.lungeHitPlayer = true;
@@ -376,12 +487,12 @@ export class Enemy {
         if (this.lungeTimer <= 0) {
           this.lungeState = 'none';
           this.lungeCooldown = this.cfg.lungeCooldown;
-          // Boss unleashes a martial arts ground-slam shockwave at the end of its lunge!
           if (this.cfg.shockwaveRadius) {
+            const ringCol = this.cfg.shockwaveColor || '#f59e0b';
             audio.playShockwave();
-            addShake(12);
-            particles.spawnRing(this.x, this.y, this.cfg.shockwaveRadius, '#f59e0b', 0.40);
-            particles.burst(this.x, this.y, 18, '#fbbf24', 140, 320, 4, 8, 0.36);
+            addShake(this.cfg.isBoss ? 14 : 9);
+            particles.spawnRing(this.x, this.y, this.cfg.shockwaveRadius, ringCol, 0.42);
+            particles.burst(this.x, this.y, this.cfg.isBoss ? 20 : 14, ringCol, 140, 320, 4, 8, 0.36);
             const pDist = Math.hypot(player.x - this.x, player.y - this.y);
             if (pDist < this.cfg.shockwaveRadius + player.radius * 0.5) {
               const sdx = (player.x - this.x) / (pDist || 1);
@@ -405,7 +516,6 @@ export class Enemy {
       }
     }
 
-    // Standard pursuit + organic flanking + crowd separation
     const perpX = -dirY * this.flankSign;
     const perpY = dirX * this.flankSign;
     const flankFade = Math.min(1, Math.max(0, (dist - 100) / 260)) * this.flankWeight;
@@ -413,7 +523,6 @@ export class Enemy {
     let steerX = dirX + perpX * flankFade;
     let steerY = dirY + perpY * flankFade;
 
-    // Local enemy-enemy separation so hordes spread out around obstacles & player
     let sepX = 0;
     let sepY = 0;
     const sepRadius = this.radius * 2.2;
@@ -438,7 +547,6 @@ export class Enemy {
     steerX /= sMag;
     steerY /= sMag;
 
-    // Move + obstacle-slide assist if blocked directly in front
     const prevX = this.x;
     const prevY = this.y;
     this.vx = steerX * this.speed + this.kbX;
@@ -447,7 +555,6 @@ export class Enemy {
     this.y += this.vy * dt;
     world.resolveCircle(this, this.radius);
 
-    // Anti-stuck perpendicular nudge if sliding head-on into a van/crate
     const moved = Math.hypot(this.x - prevX, this.y - prevY);
     if (moved < this.speed * dt * 0.25 && dist > this.cfg.attackRange) {
       this.x += perpX * this.speed * 0.7 * dt;
@@ -458,11 +565,9 @@ export class Enemy {
     this.angle = lerpAngle(this.angle, Math.atan2(dirY, dirX), dt * 11);
     this.runPhase += dt * (this.speed / 28);
 
-    // Melee punch/kick lunge when in close range
     if (dist <= this.cfg.attackRange + player.radius * 0.5 && this.attackCooldown <= 0) {
       this.attackTimer = 0.26;
       this.attackCooldown = this.cfg.attackCooldown;
-      // Short forward melee step
       this.kbX += dirX * 120;
       this.kbY += dirY * 120;
       player.takeDamage(this.cfg.damage, dirX * 260, dirY * 260, audio, particles, addShake);
