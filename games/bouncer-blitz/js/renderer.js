@@ -53,7 +53,7 @@ export class Camera {
 export class Renderer {
   constructor(canvas, assets, world) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.ctx = canvas.getContext('2d');
     this.assets = assets;
     this.world = world;
     this.groundPattern = null;

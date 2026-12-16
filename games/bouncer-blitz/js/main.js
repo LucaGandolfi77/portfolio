@@ -1,4 +1,4 @@
-// Entry point: loads Blender 3D assets, initializes Game, binds mobile HUD & PWA install/SW.
+// Entry point: loads Blender 2.5D sprites & 3D GLB models, binds mode selector, HUD & PWA install/SW.
 import { AssetStore } from './assets.js';
 import { SoundEngine } from './audio.js';
 import { Game } from './game.js';
@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 async function bootstrap() {
   const canvas = $('game-canvas');
+  const glCanvas = $('gl-canvas');
   const startScreen = $('start-screen');
   const pauseScreen = $('pause-screen');
   const gameoverScreen = $('gameover-screen');
@@ -15,6 +16,12 @@ async function bootstrap() {
   const loadingBar = $('loading-fill');
   const playBtn = $('btn-play');
   const installBtn = $('btn-install');
+
+  // Mode selector buttons
+  const modeTopdownBtn = $('mode-topdown');
+  const mode3dBtn = $('mode-3d');
+  const guideTouch = $('guide-touch');
+  const guideDesktop = $('guide-desktop');
 
   // HUD refs
   const hpFill = $('hp-fill');
@@ -43,7 +50,7 @@ async function bootstrap() {
   const savedBest = Number(localStorage.getItem(STORAGE_KEYS.HIGH_SCORE) || 0);
   bestStartEl.textContent = savedBest.toLocaleString();
 
-  // Register PWA Service Worker under /games/
+  // Register PWA Service Worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
@@ -63,9 +70,7 @@ async function bootstrap() {
   installBtn.addEventListener('click', async () => {
     if (!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
-    try {
-      await deferredInstallPrompt.userChoice;
-    } catch (_) {}
+    try { await deferredInstallPrompt.userChoice; } catch (_) {}
     deferredInstallPrompt = null;
     installBtn.classList.add('hidden');
   });
@@ -74,18 +79,7 @@ async function bootstrap() {
     installBtn.classList.add('hidden');
   });
 
-  // Preload all Blender-rendered sprite sheets & 3D props
   const assets = new AssetStore();
-  playBtn.disabled = true;
-  playBtn.textContent = 'LOADING 3D ASSETS...';
-  await assets.loadAll((progress) => {
-    if (loadingBar) loadingBar.style.width = `${Math.round(progress * 100)}%`;
-  });
-  playBtn.disabled = false;
-  playBtn.textContent = 'PLAY NOW';
-  const loadingWrap = $('loading-wrap');
-  if (loadingWrap) loadingWrap.classList.add('hidden');
-
   const audio = new SoundEngine();
 
   let bannerTimeout = null;
@@ -117,7 +111,6 @@ async function bootstrap() {
       ammoText.textContent = data.reloading ? 'RLD' : `${data.ammo}/${data.magSize}`;
       ammoText.classList.toggle('low', !data.reloading && data.ammo <= 7);
 
-      // Update SVG circular arcs (circumference = 2 * PI * 26 ≈ 163.36)
       const circ = 163.36;
       const rProg = data.reloading ? data.reloadProgress : data.ammo / data.magSize;
       reloadArc.style.strokeDashoffset = String(circ * (1 - Math.max(0, Math.min(1, rProg))));
@@ -136,14 +129,12 @@ async function bootstrap() {
         comboEl.classList.add('hidden');
       }
 
-      // Active buff pills
       const pills = [];
       if (data.buffs.overdrive > 0) pills.push(`<span class="buff-pill od">OVERDRIVE ${data.buffs.overdrive.toFixed(1)}s</span>`);
       if (data.buffs.piercing > 0) pills.push(`<span class="buff-pill ap">PIERCING ${data.buffs.piercing.toFixed(1)}s</span>`);
       if (data.buffs.speed > 0) pills.push(`<span class="buff-pill spd">SPEED ${data.buffs.speed.toFixed(1)}s</span>`);
       buffBar.innerHTML = pills.join('');
 
-      // Boss health bar
       if (data.boss) {
         bossWrap.classList.remove('hidden');
         bossNameEl.textContent = data.boss.name;
@@ -161,10 +152,54 @@ async function bootstrap() {
     },
   };
 
-  const game = new Game(canvas, assets, audio, uiCallbacks);
-  game.init();
+  const game = new Game(canvas, glCanvas, assets, audio, uiCallbacks);
 
-  // Sync toggle button visual states
+  // Preload both Blender 2.5D sprites AND Blender 3D .glb models in parallel
+  playBtn.disabled = true;
+  playBtn.textContent = 'LOADING BLENDER ASSETS...';
+  let p2d = 0;
+  let p3d = 0;
+  const updateProgress = () => {
+    if (loadingBar) loadingBar.style.width = `${Math.round(((p2d + p3d) * 0.5) * 100)}%`;
+  };
+  await Promise.all([
+    assets.loadAll((p) => { p2d = p; updateProgress(); }),
+    game.load3DModels((p) => { p3d = p; updateProgress(); }),
+  ]);
+
+  playBtn.disabled = false;
+  playBtn.textContent = 'PLAY NOW';
+  const loadingWrap = $('loading-wrap');
+  if (loadingWrap) loadingWrap.classList.add('hidden');
+
+  const syncModeUI = () => {
+    const is3d = game.viewMode === 'tps3d';
+    modeTopdownBtn.classList.toggle('active', !is3d);
+    modeTopdownBtn.setAttribute('aria-pressed', String(!is3d));
+    mode3dBtn.classList.toggle('active', is3d);
+    mode3dBtn.setAttribute('aria-pressed', String(is3d));
+
+    if (is3d) {
+      guideTouch.innerHTML = '<strong>MOBILE 3D</strong><span>Left Stick: Move / Strafe</span><span>Right Drag: Turn &amp; Auto-Fire</span><span>Dash, Reload &amp; Auto-Aim</span>';
+      guideDesktop.innerHTML = '<strong>DESKTOP 3D</strong><span>WASD: Move / Strafe</span><span>Mouse / Q-E: Turn • Click: Shoot</span><span>Space: Dash • R: Reload</span>';
+    } else {
+      guideTouch.innerHTML = '<strong>MOBILE TOUCH</strong><span>Left Stick: Move 360°</span><span>Right Stick: Aim &amp; Auto-Fire</span><span>Dash, Reload &amp; Auto-Aim</span>';
+      guideDesktop.innerHTML = '<strong>DESKTOP</strong><span>WASD / Arrows: Move</span><span>Mouse + Click: Aim &amp; Shoot</span><span>Space/Shift: Dash • R: Reload</span>';
+    }
+  };
+
+  game.init();
+  syncModeUI();
+
+  modeTopdownBtn.addEventListener('click', () => {
+    game.setViewMode('topdown');
+    syncModeUI();
+  });
+  mode3dBtn.addEventListener('click', () => {
+    game.setViewMode('tps3d');
+    syncModeUI();
+  });
+
   const syncToggles = () => {
     btnAutoAim.classList.toggle('active', game.input.autoAim);
     btnAutoAim.textContent = game.input.autoAim ? 'AUTO: ON' : 'AUTO: OFF';
@@ -173,16 +208,16 @@ async function bootstrap() {
   };
   syncToggles();
 
-  // First-gesture Web Audio unlock
   const unlockOnce = () => audio.unlock();
   window.addEventListener('pointerdown', unlockOnce, { passive: true });
   window.addEventListener('keydown', unlockOnce, { passive: true });
 
-  // Screen buttons
   playBtn.addEventListener('click', () => game.startGame());
   $('btn-play-again').addEventListener('click', () => game.startGame());
   $('btn-resume').addEventListener('click', () => game.togglePause());
   $('btn-restart-pause').addEventListener('click', () => game.startGame());
+  $('btn-menu-pause').addEventListener('click', () => game.returnToMenu());
+  $('btn-menu-go').addEventListener('click', () => game.returnToMenu());
   btnPause.addEventListener('click', () => game.togglePause());
 
   btnAutoAim.addEventListener('click', (e) => {
@@ -197,7 +232,6 @@ async function bootstrap() {
     syncToggles();
   });
 
-  // Thumb-friendly mobile action buttons (instant pointerdown trigger!)
   const bindTouchAction = (el, fn) => {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -209,7 +243,6 @@ async function bootstrap() {
   bindTouchAction(btnDash, () => game.input.queueDash());
   bindTouchAction(btnReload, () => game.input.queueReload());
 
-  // Desktop Escape / P pause shortcut
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (game.mode === 'playing' || game.mode === 'paused') {

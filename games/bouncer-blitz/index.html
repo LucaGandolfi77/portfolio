@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Bouncer Blitz" />
-  <meta name="description" content="Fast-paced 2.5D top-down arcade shooter PWA — survive relentless hordes of shades-wearing martial arts bouncers with your AK-47!" />
+  <meta name="description" content="Fast-paced Top-Down 2.5D & Third-Person 3D arcade shooter PWA — survive relentless hordes of shades-wearing martial arts bouncers with your AK-47!" />
 
-  <title>BOUNCER BLITZ — Top-Down AK-47 Arcade</title>
+  <title>BOUNCER BLITZ — Top-Down &amp; 3D Third-Person Arcade</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
+  <canvas id="gl-canvas" class="hidden" aria-hidden="true"></canvas>
   <canvas id="game-canvas" aria-label="Bouncer Blitz Arcade Arena"></canvas>
 
   <!-- In-Game Translucent HUD -->
@@ -88,12 +89,26 @@
     </div>
   </div>
 
-  <!-- Start Screen Overlay (over live animated Blender 3D arena) -->
+  <!-- Start Screen Overlay (over live animated Blender 2.5D or 3D arena) -->
   <section id="start-screen" class="overlay">
     <div class="card start-card">
-      <div class="badge-pill">2.5D BLENDER ARCADE PWA</div>
+      <div class="badge-pill">BLENDER 2.5D &amp; 3D PWA</div>
       <h1 class="game-title">BOUNCER<span>BLITZ</span></h1>
       <p class="subtitle">Grab your oversized AK-47 and outrun the shades-wearing martial arts horde.</p>
+
+      <!-- Camera Mode Picker: Top-Down 2.5D vs Third-Person 3D -->
+      <div class="mode-picker" role="group" aria-label="Choose Camera View Mode">
+        <button id="mode-topdown" class="mode-btn active" type="button" aria-pressed="true">
+          <span class="mode-icon">🎯</span>
+          <span class="mode-label">TOP-DOWN</span>
+          <span class="mode-sub">2.5D Arcade</span>
+        </button>
+        <button id="mode-3d" class="mode-btn" type="button" aria-pressed="false">
+          <span class="mode-icon">🕶️</span>
+          <span class="mode-label">3D ACTION</span>
+          <span class="mode-sub">Third-Person</span>
+        </button>
+      </div>
 
       <div class="best-row">
         <span class="best-label">BEST SCORE</span>
@@ -110,13 +125,13 @@
       </div>
 
       <div class="controls-guide">
-        <div class="guide-col">
+        <div id="guide-touch" class="guide-col">
           <strong>MOBILE TOUCH</strong>
           <span>Left Stick: Move 360°</span>
           <span>Right Stick: Aim &amp; Auto-Fire</span>
-          <span>Buttons: Dash &amp; Reload • Auto-Aim toggle</span>
+          <span>Dash, Reload &amp; Auto-Aim</span>
         </div>
-        <div class="guide-col">
+        <div id="guide-desktop" class="guide-col">
           <strong>DESKTOP</strong>
           <span>WASD / Arrows: Move</span>
           <span>Mouse + Click: Aim &amp; Shoot</span>
@@ -133,6 +148,7 @@
       <div class="btn-stack">
         <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
         <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART</button>
+        <button id="btn-menu-pause" class="btn-secondary" type="button">CHANGE MODE</button>
       </div>
     </div>
   </section>
@@ -162,6 +178,7 @@
       </div>
       <div class="btn-stack">
         <button id="btn-play-again" class="btn-primary" type="button">PLAY AGAIN</button>
+        <button id="btn-menu-go" class="btn-secondary" type="button">CHANGE MODE</button>
       </div>
     </div>
   </section>

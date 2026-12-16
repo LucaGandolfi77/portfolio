@@ -1,10 +1,16 @@
-// Mobile-first dual dynamic floating virtual joysticks + Desktop WASD/Mouse fallback.
+// Mobile-first dual floating virtual joysticks + Desktop controls for BOTH Top-Down 2.5D and 3D Third-Person modes.
 import { STORAGE_KEYS } from './config.js';
 
 export class InputManager {
   constructor(canvas, camera) {
     this.canvas = canvas;
     this.camera = camera;
+
+    // 'topdown' | 'tps3d'
+    this.viewMode = 'topdown';
+    this.tpsYaw = 0;
+    this._mouseDeltaX = 0;
+    this._lastMouseX = null;
 
     // Unified outputs consumed by Player
     this.moveX = 0;
@@ -23,14 +29,35 @@ export class InputManager {
     this.mouseY = 0;
     this.mouseDown = false;
     this.usingMouse = false;
+    this.isPlaying = false;
 
     // Dual floating virtual joysticks (touch pointers)
     this.maxJoyRadius = 56;
-    this.fireDeadzone = 0.26;
+    this.fireDeadzone = 0.24;
     this.leftJoy = { id: null, originX: 0, originY: 0, x: 0, y: 0, dx: 0, dy: 0 };
-    this.rightJoy = { id: null, originX: 0, originY: 0, x: 0, y: 0, dx: 0, dy: 0 };
+    this.rightJoy = { id: null, originX: 0, originY: 0, x: 0, y: 0, dx: 0, dy: 0, lastX: 0 };
 
     this._bindEvents();
+  }
+
+  setViewMode(mode) {
+    this.viewMode = mode === 'tps3d' ? 'tps3d' : 'topdown';
+    if (this.viewMode !== 'tps3d') {
+      this.releasePointerLock();
+    }
+  }
+
+  setPlaying(flag) {
+    this.isPlaying = Boolean(flag);
+    if (!this.isPlaying) {
+      this.releasePointerLock();
+    }
+  }
+
+  releasePointerLock() {
+    if (document.pointerLockElement === this.canvas && document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (_) {}
+    }
   }
 
   setAutoAim(flag) {
@@ -68,6 +95,8 @@ export class InputManager {
   resetAll() {
     this.keys.clear();
     this.mouseDown = false;
+    this._mouseDeltaX = 0;
+    this._lastMouseX = null;
     this.leftJoy.id = null;
     this.rightJoy.id = null;
     this.leftJoy.dx = 0;
@@ -83,7 +112,6 @@ export class InputManager {
   }
 
   _bindEvents() {
-    // Prevent unwanted mobile browser zoom / double-tap / context menus on canvas
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 
@@ -112,7 +140,13 @@ export class InputManager {
       if (e.pointerType === 'mouse') {
         this.usingMouse = true;
         this._updateMousePos(e);
-        if (e.button === 0) this.mouseDown = true;
+        if (e.button === 0) {
+          this.mouseDown = true;
+          // In 3D TPS mode, optionally request Pointer Lock for full 360° mouse look
+          if (this.viewMode === 'tps3d' && this.isPlaying && document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
+            try { this.canvas.requestPointerLock(); } catch (_) {}
+          }
+        }
         return;
       }
 
@@ -140,6 +174,7 @@ export class InputManager {
         this.rightJoy.y = y;
         this.rightJoy.dx = 0;
         this.rightJoy.dy = 0;
+        this.rightJoy.lastX = x;
         try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
       }
     }, { passive: false });
@@ -147,6 +182,18 @@ export class InputManager {
     this.canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') {
         this.usingMouse = true;
+        if (this.viewMode === 'tps3d') {
+          if (document.pointerLockElement === this.canvas) {
+            this._mouseDeltaX += e.movementX || 0;
+          } else {
+            const rect = this.canvas.getBoundingClientRect();
+            const nx = e.clientX - rect.left;
+            if (this._lastMouseX !== null) {
+              this._mouseDeltaX += (nx - this._lastMouseX) * 1.15;
+            }
+            this._lastMouseX = nx;
+          }
+        }
         this._updateMousePos(e);
         return;
       }
@@ -157,6 +204,11 @@ export class InputManager {
       if (e.pointerId === this.leftJoy.id) {
         this._updateJoystick(this.leftJoy, x, y);
       } else if (e.pointerId === this.rightJoy.id) {
+        if (this.viewMode === 'tps3d') {
+          const swipeDx = x - this.rightJoy.lastX;
+          this.rightJoy.lastX = x;
+          this.tpsYaw += swipeDx * 0.0085;
+        }
         this._updateJoystick(this.rightJoy, x, y);
       }
     }, { passive: false });
@@ -194,7 +246,6 @@ export class InputManager {
     const maxR = this.maxJoyRadius;
 
     if (dist > maxR) {
-      // Gently drag floating origin if thumb moves far outside ring
       const pull = dist - maxR;
       const nx = rawDx / dist;
       const ny = rawDy / dist;
@@ -212,32 +263,75 @@ export class InputManager {
     }
   }
 
-  update(player) {
-    // 1. Movement vector: Touch left joystick takes priority, else WASD/Arrows
-    let mx = 0;
-    let my = 0;
+  update(player, dt = 0.016) {
+    // 1. Raw input axes (x = right, y = down)
+    let rx = 0;
+    let ry = 0;
     if (this.leftJoy.id !== null) {
-      mx = this.leftJoy.dx;
-      my = this.leftJoy.dy;
-      if (Math.hypot(mx, my) < 0.12) {
-        mx = 0;
-        my = 0;
+      rx = this.leftJoy.dx;
+      ry = this.leftJoy.dy;
+      if (Math.hypot(rx, ry) < 0.12) {
+        rx = 0;
+        ry = 0;
       }
     } else {
-      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) my -= 1;
-      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) my += 1;
-      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) mx -= 1;
-      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) mx += 1;
-      const mag = Math.hypot(mx, my);
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) ry -= 1;
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) ry += 1;
+      if (this.keys.has('KeyA') || (this.viewMode === 'topdown' && this.keys.has('ArrowLeft'))) rx -= 1;
+      if (this.keys.has('KeyD') || (this.viewMode === 'topdown' && this.keys.has('ArrowRight'))) rx += 1;
+      const mag = Math.hypot(rx, ry);
       if (mag > 1) {
-        mx /= mag;
-        my /= mag;
+        rx /= mag;
+        ry /= mag;
       }
     }
-    this.moveX = mx;
-    this.moveY = my;
 
-    // 2. Aim & Fire: Right floating touch joystick OR Desktop mouse
+    if (this.viewMode === 'tps3d') {
+      // --- 3D THIRD-PERSON MODE ---
+      // Keep tpsYaw synced smoothly when Auto-Aim turns the protagonist
+      if (this.autoAim && !this.mouseDown && this.rightJoy.id === null && Math.abs(this._mouseDeltaX) < 0.5) {
+        this.tpsYaw = player.aimAngle;
+      }
+
+      // Mouse delta rotation + keyboard Q/E or Left/Right arrow turn
+      if (this._mouseDeltaX !== 0) {
+        this.tpsYaw += this._mouseDeltaX * 0.0042;
+        this._mouseDeltaX = 0;
+      }
+      if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.tpsYaw -= 2.4 * dt;
+      if (this.keys.has('KeyE') || this.keys.has('ArrowRight')) this.tpsYaw += 2.4 * dt;
+
+      // Touch right-stick continuous turn & auto-fire
+      let touchFiring = false;
+      if (this.rightJoy.id !== null) {
+        const mag = Math.hypot(this.rightJoy.dx, this.rightJoy.dy);
+        if (Math.abs(this.rightJoy.dx) > 0.25) {
+          this.tpsYaw += this.rightJoy.dx * 2.1 * dt;
+        }
+        touchFiring = mag > this.fireDeadzone;
+      }
+
+      // Camera-relative movement: forward (-ry) along tpsYaw, strafe (+rx) perpendicular right
+      const fwd = -ry;
+      const strafe = rx;
+      const fx = Math.cos(this.tpsYaw);
+      const fz = Math.sin(this.tpsYaw);
+      const rightX = -fz;
+      const rightZ = fx;
+      this.moveX = fx * fwd + rightX * strafe;
+      this.moveY = fz * fwd + rightZ * strafe;
+
+      const manualLook = this.rightJoy.id !== null || this.mouseDown || document.pointerLockElement === this.canvas;
+      this.aimAngle = this.tpsYaw;
+      this.aimActive = !this.autoAim || manualLook;
+      this.firing = touchFiring || this.mouseDown;
+      return;
+    }
+
+    // --- TOP-DOWN 2.5D MODE ---
+    this.moveX = rx;
+    this.moveY = ry;
+
     if (this.rightJoy.id !== null) {
       const mag = Math.hypot(this.rightJoy.dx, this.rightJoy.dy);
       if (mag > this.fireDeadzone) {

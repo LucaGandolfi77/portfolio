@@ -182,4 +182,5 @@ export const STORAGE_KEYS = {
   HIGH_SCORE: 'bouncer_blitz_high_score_v1',
   MUTED: 'bouncer_blitz_muted_v1',
   AUTO_AIM: 'bouncer_blitz_auto_aim_v1',
+  VIEW_MODE: 'bouncer_blitz_view_mode_v1',
 };

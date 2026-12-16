@@ -1,13 +1,14 @@
 // versioning:start
 const __VERSIONED_APP_ID = "bouncer-blitz";
-const __VERSIONED_APP_VERSION = "1.0.0";
+const __VERSIONED_APP_VERSION = "2.0.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["bouncer-blitz-"];
 // versioning:end
 
-// Bouncer Blitz offline service worker. __BUILD_ID__ is stamped at deploy by scripts/build-site.mjs;
+// Bouncer Blitz offline service worker (2.5D Top-Down + 3D Third-Person Blender GLB).
+// __BUILD_ID__ is stamped at deploy by scripts/build-site.mjs;
 // only caches with this app's prefix are pruned so sibling portfolio PWAs remain intact.
 const PREFIX = 'bouncer-blitz-';
 const CACHE = __VERSIONED_CACHE_NAME;
@@ -26,7 +27,10 @@ const PRECACHE_URLS = [
   './js/entities.js',
   './js/input.js',
   './js/renderer.js',
+  './js/renderer3d.js',
   './js/game.js',
+  '../_vendor/three.module.js',
+  '../_vendor/three-addons/GLTFLoader.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -45,6 +49,21 @@ const PRECACHE_URLS = [
   './assets/prop_velvet_v.png',
   './assets/prop_van_h.png',
   './assets/prop_van_v.png',
+  './models/player.glb',
+  './models/bouncer_classic.glb',
+  './models/bouncer_enforcer.glb',
+  './models/bouncer_master.glb',
+  './models/bouncer_vip.glb',
+  './models/bouncer_tracksuit.glb',
+  './models/bouncer_boss.glb',
+  './models/prop_bollard.glb',
+  './models/prop_crate.glb',
+  './models/prop_velvet.glb',
+  './models/prop_van.glb',
+  './models/pickup_medkit.glb',
+  './models/pickup_overdrive.glb',
+  './models/pickup_piercing.glb',
+  './models/pickup_speed.glb',
 ];
 
 self.addEventListener('install', (event) => {
