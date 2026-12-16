@@ -91,11 +91,11 @@ export class Game {
     this.particles.clear();
     this.texts.clear();
 
-    // Showcase all bouncer types including Armored Titan (golden gauntlet!) & Snorlax Boss!
-    const variants = ['classic', 'enforcer', 'master', 'vip', 'tracksuit', 'titan', 'boss', 'classic', 'titan'];
+    // Showcase Vitto surrounded by all iconic Lucone outfits (Photo Casual, Chef, Biker, Samurai, Titan Thanos & Snorlax Boss!)
+    const variants = ['classic', 'chef', 'biker', 'samurai', 'master', 'vip', 'tracksuit', 'titan', 'boss', 'enforcer'];
     for (let i = 0; i < variants.length; i++) {
       const ang = (i / variants.length) * Math.PI * 2;
-      const dist = variants[i] === 'boss' ? 295 : 245 + (i % 2) * 70;
+      const dist = variants[i] === 'boss' ? 315 : 255 + (i % 2) * 70;
       const e = new Enemy(variants[i], this.player.x + Math.cos(ang) * dist, this.player.y + Math.sin(ang) * dist, 1.0);
       e.angle = ang + Math.PI;
       this.enemies.push(e);
@@ -192,7 +192,7 @@ export class Game {
 
     this.ui.onWaveBanner(
       isBossWave ? `WAVE ${waveNum} — FINAL BOSS!` : `WAVE ${waveNum}`,
-      isBossWave ? 'SNORLAX HEAD BOUNCER INCOMING!' : (waveNum === 1 ? 'ARMED WITH BASEBALL BAT — KO 8 FOR KATANA!' : 'BOUNCER HORDE APPROACHING'),
+      isBossWave ? 'LUCONE SNORLAX INCOMING!' : (waveNum === 1 ? 'VITTO WITH BASEBALL BAT — KO 8 FOR KATANA!' : 'GIANT LUCONE HORDE APPROACHING'),
       isBossWave
     );
 
@@ -208,12 +208,15 @@ export class Game {
   _pickEnemyTypeForWave() {
     const w = this.wave;
     const pool = [];
-    pool.push({ type: 'classic', weight: Math.max(16, 44 - w * 3) });
-    pool.push({ type: 'enforcer', weight: 22 + Math.min(18, w * 2) });
-    if (w >= 2) pool.push({ type: 'master', weight: 16 + Math.min(14, w * 2) });
+    pool.push({ type: 'classic', weight: Math.max(16, 36 - w * 2) });
+    pool.push({ type: 'enforcer', weight: 18 + Math.min(14, w * 2) });
+    pool.push({ type: 'chef', weight: 16 + Math.min(14, w * 2) });
+    if (w >= 2) pool.push({ type: 'biker', weight: 15 + Math.min(14, w * 2) });
+    if (w >= 2) pool.push({ type: 'samurai', weight: 14 + Math.min(14, w * 2) });
+    if (w >= 2) pool.push({ type: 'master', weight: 14 + Math.min(12, w * 2) });
     if (w >= 2) pool.push({ type: 'vip', weight: 12 + Math.min(14, w * 2) });
-    if (w >= 2) pool.push({ type: 'titan', weight: 11 + Math.min(15, w * 2) });
-    if (w >= 3) pool.push({ type: 'tracksuit', weight: 16 + Math.min(14, w * 2) });
+    if (w >= 2) pool.push({ type: 'titan', weight: 11 + Math.min(14, w * 2) });
+    if (w >= 3) pool.push({ type: 'tracksuit', weight: 15 + Math.min(12, w * 2) });
 
     let total = 0;
     for (const p of pool) total += p.weight;
@@ -568,10 +571,10 @@ export class Game {
     this.particles.burst(e.x, e.y, e.cfg.isBoss ? 28 : 11, e.cfg.accent, 110, 320, 3.5, 7, 0.36);
     if (e.cfg.isBoss) {
       this.particles.spawnRing(e.x, e.y, 185, '#2dd4bf', 0.48);
-      this.texts.spawn(e.x, e.y - 40, `SNORLAX KO! +${gained}`, '#2dd4bf', 22, 1.3);
+      this.texts.spawn(e.x, e.y - 40, `LUCONE SNORLAX KO! +${gained}`, '#2dd4bf', 22, 1.3);
     } else if (e.type === 'titan') {
       this.particles.spawnRing(e.x, e.y, 120, '#c084fc', 0.38);
-      this.texts.spawn(e.x, e.y - 30, `TITAN KO! +${gained}`, '#e879f9', 18, 1.05);
+      this.texts.spawn(e.x, e.y - 30, `LUCONE THANOS KO! +${gained}`, '#e879f9', 18, 1.05);
     } else {
       const label = this.combo >= 3 ? `+${gained} x${this.combo}` : `+${gained}`;
       this.texts.spawn(e.x, e.y - 24, label, this.combo >= 4 ? '#38bdf8' : '#fef08a', this.combo >= 4 ? 17 : 14, 0.78);

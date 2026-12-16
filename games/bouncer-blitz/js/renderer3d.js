@@ -15,6 +15,9 @@ const GLB_MANIFEST = {
   bouncer_master: 'models/bouncer_master.glb',
   bouncer_vip: 'models/bouncer_vip.glb',
   bouncer_tracksuit: 'models/bouncer_tracksuit.glb',
+  bouncer_chef: 'models/bouncer_chef.glb',
+  bouncer_biker: 'models/bouncer_biker.glb',
+  bouncer_samurai: 'models/bouncer_samurai.glb',
   bouncer_titan: 'models/bouncer_titan.glb',
   bouncer_boss: 'models/bouncer_boss.glb',
   prop_bollard: 'models/prop_bollard.glb',
@@ -639,7 +642,8 @@ export class Renderer3D {
         const tpl = this.templates[e.cfg.sheet];
         if (!tpl) continue;
         const rig = cloneRigInstance(tpl, true);
-        const s = e.cfg.isBoss ? 1.32 : (e.type === 'titan' ? 1.18 : (e.type === 'vip' ? 1.10 : 1.04));
+        // Models are already sculpted taller & broader in Blender; amplify slightly for towering presence over Vitto
+        const s = e.cfg.isBoss ? 1.18 : (e.type === 'titan' ? 1.14 : 1.10);
         rig.root.scale.setScalar(s);
         this.scene.add(rig.root);
 
@@ -697,7 +701,7 @@ export class Renderer3D {
       const phase = e.runPhase * (Math.PI * 0.5);
       const stride = Math.sin(phase);
       const stomp = Math.abs(Math.cos(phase)) * 0.08;
-      const basePelvisY = e.cfg.isBoss ? 0.99 : (e.type === 'titan' ? 0.95 : (e.type === 'vip' ? 0.86 : 0.78));
+      const basePelvisY = e.cfg.isBoss ? 1.16 : (e.type === 'titan' ? 1.12 : (e.type === 'vip' ? 1.03 : 0.97));
 
       if (e.lungeState === 'windup') {
         if (parts.Pelvis) {
@@ -708,7 +712,7 @@ export class Renderer3D {
         if (parts.ArmL) parts.ArmL.rotation.x = e.type === 'titan' ? 0.9 : -0.5;
         if (parts.ArmR) parts.ArmR.rotation.x = -0.5;
       } else if (e.attackTimer > 0 || e.lungeState === 'dash') {
-        if (e.type === 'master') {
+        if (e.type === 'master' || e.type === 'samurai') {
           if (parts.Pelvis) {
             parts.Pelvis.position.y = basePelvisY + 0.24;
             parts.Pelvis.rotation.set(-0.35, 0.25, 0);
@@ -1006,7 +1010,7 @@ export class Renderer3D {
       for (let i = 0; i < state.enemies.length; i++) {
         const e = state.enemies[i];
         if (e.cfg.isBoss || e.hp >= e.maxHp) continue;
-        this._tmpVec.set(wx(e.x), 2.35, wz(e.y)).project(this.camera);
+        this._tmpVec.set(wx(e.x), e.type === 'chef' || e.type === 'samurai' || e.type === 'titan' ? 3.0 : 2.65, wz(e.y)).project(this.camera);
         if (this._tmpVec.z > 1) continue;
         const sx = (this._tmpVec.x * 0.5 + 0.5) * this.width;
         const sy = (-this._tmpVec.y * 0.5 + 0.5) * this.height;
