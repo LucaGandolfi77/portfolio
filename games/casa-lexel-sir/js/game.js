@@ -34,6 +34,7 @@ function update(){const p=percent();$('#percent').textContent=p+'%';$('#meter').
 function unlock(){for(const [name,check] of trophyDefs)if(check(state)&&!state.trophies.includes(name)){state.trophies.push(name);toast(`TROFEO SBLOCCATO · ${name}`);}save();update();}
 function completeMission(id){const task=tasks.find(t=>t.id===id);if(!task||state.done.includes(id))return;if(id==='M01'&&!state.furniture.some(item=>item.id==='letto'&&Math.hypot(item.x+4,item.z+2)<2.2)){toast('SCEGLI E POSIZIONA UN LETTO NELLA CAMERA DI SIR');return;}if(id==='M14'&&!Object.keys(state.wallColors).length){toast('DIPINGI UNA PARETE PER COMPLETARE IL LAVORO');return;}if(id==='M15'&&state.cracksFixed.length<3){toast('RIPARA TUTTE LE CREPE DELLA CASA');return;}state.done.push(id);if(id==='M09')state.scrapSold=true;if(id==='M10')state.comicCash=105000;if(id==='M11')state.furnitureCash=305000;window.dispatchEvent(new CustomEvent('casa:mission-completed',{detail:{missionId:id}}));toast(`${task.title.toUpperCase()} · +${task.points}%`);state.active=null;unlock();if($('#drawer').classList.contains('open'))showPanel('missions');}
 function showPanel(type){
+  window.dispatchEvent(new Event('casa:editor-cancel'));
   const panels={missions:['IL TUO DIARIO','Missioni'],map:['ESPLORAZIONE','Mappa'],trophies:['COLLEZIONE','Trofei'],shop:['ATTIVITÀ RICORRENTI','Attività'],furnish:['PROGETTA LA CASA','Arreda']};
   const [ey,title]=panels[type]||panels.missions;$('#panelEyebrow').textContent=ey;$('#panelTitle').textContent=title;const c=$('#panelContent');
   if(type==='missions'){
