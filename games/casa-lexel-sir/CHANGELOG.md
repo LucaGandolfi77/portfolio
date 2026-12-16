@@ -2,6 +2,21 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.1.4] - 2026-12-16
+
+### Added
+
+- Colori personalizzabili per gli arredi già posizionati.
+- Modalità luce giorno, tramonto e notte selezionabili dal telefono di gioco.
+- Smartphone con fotocamera, album, luce casa, diario, mercatino e mappa.
+- Album con scatti compressi all'inizio e alle tappe 25%, 50%, 75% e 100% del restauro.
+
+### Changed
+
+- La luce cambia tramite tonalità e intensità riutilizzando le luci della scena, per mantenere leggera la resa su mobile.
+
+### Fixed
+
 ## [0.1.3] - 2026-12-16
 
 ### Added

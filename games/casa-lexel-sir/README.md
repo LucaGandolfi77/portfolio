@@ -1,7 +1,7 @@
 # Casa Lexel & Sir
 
 <!-- versioning:start -->
-**Versione:** `0.1.3`<br>
+**Versione:** `0.1.4`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-16
 
@@ -11,14 +11,14 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.3`
+`0.1.4`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
 Avventura PWA di restauro in terza persona. Esplora la casa modellata in Blender, seleziona missioni, completa lavori e colleziona trofei. La scena usa Three.js locale e salva i progressi nel browser.
 
-Personalizza le stanze con mobili e colori, oppure disegna quadri e graffiti con mouse o touch. Puoi appendere le opere alle pareti, ruotarle, spostarle, ridisegnarle e ritrovarle quando riapri la PWA.
+Personalizza le stanze con mobili e colori, oppure disegna quadri e graffiti con mouse o touch. Puoi cambiare le finiture degli arredi, regolare la luce tra giorno, tramonto e notte e usare il telefono di gioco per l'album, il diario e il mercatino. L'album salva scatti compressi all'inizio e alle tappe principali del restauro.
 
 ## Comandi
 
