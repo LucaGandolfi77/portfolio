@@ -3,6 +3,7 @@ const __VERSIONED_APP_ID = "borgo-pwa";
 const __VERSIONED_APP_VERSION = "0.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
+const CACHE = __VERSIONED_CACHE_NAME;
 const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["borgo-san-donnino-"];
 // versioning:end
