@@ -74,5 +74,40 @@ for name,x,shirt in [('Lexel',0,yellow),('Sir',1.8,denim)]:
  cube(name+'_colletto',(x,-.02,1.39),(.25,.45,.12),detail,.035)
  cube(name+'_stemma',(x,-.22,1.12),(.17,.035,.16),detail,.025)
  if name=='Sir':cube(name+'_zaino',(x,.27,1.08),(.44,.24,.55),teal,.08)
+# Movable catalog pieces are authored around the origin; the game clones them
+# into the rooms only after the player selects and places them.
+def itemcube(item,part,loc,scale,material,bevel=.045):return cube(f'CATALOG_{item}_{part}',loc,scale,material,bevel)
+def itemcylinder(item,part,loc,radius,depth,material):
+ ob=cylinder(f'CATALOG_{item}_{part}',loc,radius,depth,material);return ob
+itemcube('letto','base',(0,0,.26),(1.72,2.1,.42),wood);itemcube('letto','materasso',(0,-.02,.52),(1.62,1.96,.2),cream);itemcube('letto','testiera',(0,.98,.85),(1.8,.12,1.1),wood);itemcube('letto','coperta',(0,-.22,.65),(1.56,1.35,.09),fabric);itemcube('letto','cuscino',(.43,-.72,.68),(.62,.42,.12),cream)
+itemcube('divano','base',(0,0,.28),(2.2,.92,.46),wood);itemcube('divano','seduta',(0,-.12,.57),(2.05,.68,.22),fabric);itemcube('divano','schienale',(0,.34,.91),(2.12,.23,.78),fabric);itemcube('divano','bracciolo_sx',(-1.02,-.04,.68),(.22,.88,.62),fabric);itemcube('divano','bracciolo_dx',(1.02,-.04,.68),(.22,.88,.62),fabric);itemcube('divano','cuscino_sx',(-.48,-.18,.72),(.68,.48,.12),cream);itemcube('divano','cuscino_dx',(.48,-.18,.72),(.68,.48,.12),cream)
+itemcube('tavolo','piano',(0,0,.78),(1.8,1.1,.14),wood)
+for x in [-.76,.76]:
+ for y in [-.4,.4]:itemcube('tavolo',f'gamba_{x}_{y}',(x,y,.39),(.09,.09,.72),brass)
+itemcube('sedia','seduta',(0,0,.47),(.48,.48,.12),wood);itemcube('sedia','schienale',(0,.2,.91),(.48,.1,.76),fabric)
+for x in [-.18,.18]:
+ for y in [-.18,.18]:itemcube('sedia',f'gamba_{x}_{y}',(x,y,.23),(.055,.055,.46),wood)
+itemcube('libreria','fianchi',(-.48,0,1.05),(.09,.36,2.1),wood);itemcube('libreria','lato_dx',(.48,0,1.05),(.09,.36,2.1),wood)
+for z in [.12,.72,1.32,1.98]:itemcube('libreria',f'ripiano_{z}',(0,0,z),(.98,.4,.09),wood)
+for i in range(8):itemcube('libreria',f'libro_{i}',(-.32+(i%4)*.2,-.08,.46+(i//4)*.6),(.14,.24,.46),paper if i%2 else teal,.018)
+itemcube('armadio','corpo',(0,0,1.1),(1.35,.65,2.2),wood);itemcube('armadio','anta_sx',(-.33,-.34,1.1),(.62,.055,2.05),cream);itemcube('armadio','anta_dx',(.33,-.34,1.1),(.62,.055,2.05),cream)
+for x in [-.22,.22]:itemcylinder('armadio',f'maniglia_{x}',(x,-.4,1.1),.025,.18,brass)
+itemcylinder('pianta','vaso',(0,0,.3),.3,.58,roof);sphere('CATALOG_pianta_chioma',(0,0,.97),(.53,.48,.58),grass,32,20);sphere('CATALOG_pianta_foglia_sx',(-.25,0,1.22),(.27,.26,.4),fabric,28,18);sphere('CATALOG_pianta_foglia_dx',(.24,.08,1.28),(.28,.26,.42),fabric,28,18)
+itemcube('frigo','corpo',(0,0,.95),(.9,.84,1.9),teal);itemcube('frigo','sportello',(0,-.43,1.0),(.8,.055,1.72),cream);itemcube('frigo','maniglia',(.31,-.49,1.02),(.045,.045,.55),brass)
+itemcube('scrivania','piano',(0,0,.78),(1.6,.75,.13),wood)
+for x in [-.68,.68]:
+ for y in [-.28,.28]:itemcube('scrivania',f'gamba_{x}_{y}',(x,y,.38),(.08,.08,.72),wood)
+itemcube('palestra','tappetino',(0,0,.045),(1.1,2.1,.09),teal,.08)
+for x in [-.42,.42]:
+ itemcylinder('palestra',f'asta_{x}',(x,-.55,.18),.045,.52,brass)
+ for y in [-.55,.55]:itemcylinder('palestra',f'peso_{x}_{y}',(x,y,.18),.13,.16,denim)
+itemcube('tappeto','bordo',(0,0,.035),(2.5,1.8,.06),teal,.12);itemcube('tappeto','centro',(0,0,.07),(2.3,1.6,.035),fabric,.12)
+# Visible jagged crack decals double as repair targets in restoration mode.
+crackmat=mat('intonaco scuro crepe',(.26,.17,.13),.95)
+def crack(code,x,y,z):
+ points=[(x,z),(x+.07,z+.13),(x-.04,z+.27),(x+.08,z+.39),(x+.02,z+.55)]
+ for i in range(len(points)-1):
+  a,b=points[i],points[i+1];dx=b[0]-a[0];dz=b[1]-a[1];segment=cube(f'Crack_{code}_{i}',((a[0]+b[0])/2,y,(a[1]+b[1])/2),(.026,.035,(dx*dx+dz*dz)**.5),crackmat,.006);segment.rotation_euler[1]=__import__('math').atan2(dx,dz)
+crack('01',-2.2,4.87,.72);crack('02',1.2,4.87,1.28);crack('03',-.5,3.055,.56)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.export_scene.gltf(filepath='games/casa-lexel-sir/models/casa-scene.glb',export_format='GLB',use_selection=True,export_apply=True)
 print('Exported Casa Lexel & Sir Blender scene')
