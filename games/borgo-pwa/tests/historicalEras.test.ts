@@ -8,18 +8,22 @@ import { createInitialState, sanitizeState } from '../src/game/state';
 describe('historical panoramas',()=>{
   it('orders eras and provides bilingual notes for every new scene',()=>{
     const eras=epochOrder.filter(isAlternateEpoch);
-    expect(eras).toHaveLength(10);
-    expect(historyNoteIds).toHaveLength(30);
-    expect(new Set(historyNoteIds).size).toBe(30);
+    expect(eras).toHaveLength(11);
+    expect(historyNoteIds).toHaveLength(33);
+    expect(new Set(historyNoteIds).size).toBe(33);
     for(const era of eras){
       const data=historicalEras[era];
       expect(data.notes).toHaveLength(3);
       expect(data.name.it.length && data.name.en.length).toBeTruthy();
       for(const note of data.notes)expect(note.text.it.length && note.text.en.length).toBeTruthy();
     }
-    expect(historicalEras.bronze.houses).toBeLessThan(historicalEras.roman.houses);
-    expect(historicalEras.donnino.houses).toBeLessThan(historicalEras.roman.houses);
-    expect(historicalEras.roman.radius).toBeLessThan(historicalEras.nineties.radius);
+    // The town only ever grows from one period to the next.
+    const chrono=eras;
+    for(let i=1;i<chrono.length;i++){
+      expect(historicalEras[chrono[i]].radius,chrono[i]).toBeGreaterThan(historicalEras[chrono[i-1]].radius);
+      expect(historicalEras[chrono[i]].houses,chrono[i]).toBeGreaterThan(historicalEras[chrono[i-1]].houses);
+    }
+    expect(eras.indexOf('ww2')).toBe(eras.indexOf('ottocento')+1);
   });
   it('builds independent walkable scenes with reachable portals and notes',()=>{
     for(const era of epochOrder.filter(isAlternateEpoch)){

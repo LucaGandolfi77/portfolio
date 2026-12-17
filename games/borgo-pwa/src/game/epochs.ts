@@ -1,6 +1,6 @@
 import type { Localized } from '../data/types';
 
-export const epochOrder = ['bronze','iron','roman','donnino','medieval','ottocento','fifties','seventies','eighties','nineties','present','future'] as const;
+export const epochOrder = ['bronze','iron','roman','donnino','medieval','ottocento','ww2','fifties','seventies','eighties','nineties','present','future'] as const;
 export type Epoch = typeof epochOrder[number];
 export type AlternateEpoch = Exclude<Epoch, 'present' | 'eighties'>;
 export const epochNames: Record<Epoch, Localized> = {
@@ -10,6 +10,7 @@ export const epochNames: Record<Epoch, Localized> = {
   donnino: {it:'San Donnino · Alto Medioevo',en:'Saint Donnino · Early Middle Ages'},
   medieval: {it:'Borgo medievale',en:'Medieval Borgo'},
   ottocento: {it:'Fine Ottocento',en:'Late 1800s'},
+  ww2: {it:'Seconda guerra mondiale · 1944',en:'Second World War · 1944'},
   fifties: {it:'Anni Cinquanta',en:'The 1950s'},
   seventies: {it:'Anni Settanta',en:'The 1970s'},
   eighties: {it:'Anni Ottanta',en:'The 1980s'},

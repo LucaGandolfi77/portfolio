@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- Nuova epoca **Seconda guerra mondiale · 1944** (nello Specchio temporale, fra Fine Ottocento e Anni Cinquanta): il Duomo è ricoperto da migliaia di sacchi di sabbia, con barricate, postazioni contraeree, fari e case in rovina. Tre bombardieri attraversano il cielo a ondate: sirena, bombe che cadono, esplosioni con fumo e detriti, scossa dello schermo (disattivata con «movimento ridotto»). Le bombe cadono sempre lontano da portale, note, punto di arrivo e Duomo.
+- Tre nuove note storiche per l’epoca 1944 (il Taccuino delle epoche ora è 33 note).
+- Lampioni lungo le strade principali delle epoche moderne, che si estendono fino al bordo del paese.
+
+### Changed
+
+- Ogni epoca è più grande della precedente: raggio e numero di case crescono in modo continuo da Età del Bronzo (42 m, 8 case) al Futuro (165 m, 80 case). Colline e alberi sullo sfondo si allontanano di conseguenza.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

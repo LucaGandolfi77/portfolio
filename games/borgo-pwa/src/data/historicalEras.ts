@@ -18,7 +18,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   iron:{
-    name:epochNames.iron,date:l('Età del Ferro','Iron Age'),radius:55,houses:12,style:'iron',
+    name:epochNames.iron,date:l('Età del Ferro','Iron Age'),radius:58,houses:13,style:'iron',
     description:l('Un piccolo abitato di pianura, fra scambi e influenze culturali.','A small plain settlement shaped by exchange and cultural contacts.'),
     notes:[
       note(l('Case Nuove di Siccomonte','Case Nuove di Siccomonte'),l('Gli scavi nel territorio documentano un villaggio etrusco dell’età del Ferro con contatti liguri e di cultura celtica. Qui ne immaginiamo un ambiente evocativo.','Excavations in the area document an Etruscan Iron Age village with Ligurian and Celtic cultural contacts. This setting is an evocation.')),
@@ -27,7 +27,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   roman:{
-    name:epochNames.roman,date:l('Età imperiale romana','Roman imperial period'),radius:74,houses:20,style:'roman',
+    name:epochNames.roman,date:l('Età imperiale romana','Roman imperial period'),radius:76,houses:22,style:'roman',
     description:l('Fidentia lungo la Via Emilia, con botteghe, cortili e il passaggio sullo Stirone.','Fidentia on the Via Emilia, with shops, courtyards and a crossing over the Stirone.'),
     notes:[
       note(l('La Via Emilia','The Via Emilia'),l('La città romana si sviluppò lungo la Via Emilia, presso il passaggio dello Stirone. L’assetto qui rappresentato è schematico.','Roman Fidentia developed along the Via Emilia near the Stirone crossing. This layout is schematic.')),
@@ -36,7 +36,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   donnino:{
-    name:epochNames.donnino,date:l('Tradizione tardoantica e primo borgo','Late antique tradition and early settlement'),radius:46,houses:9,style:'donnino',
+    name:epochNames.donnino,date:l('Tradizione tardoantica e primo borgo','Late antique tradition and early settlement'),radius:84,houses:26,style:'donnino',
     description:l('Un racconto della memoria di San Donnino e delle origini del borgo.','A story of Saint Donnino’s memory and the beginnings of the borough.'),
     notes:[
       note(l('Il viaggio di Donnino','Donnino’s journey'),l('La tradizione racconta che Donnino, al servizio di Massimiano, si convertì e partì verso la Gallia. Le fonti agiografiche presentano varianti.','Tradition says Donnino served Maximian, converted and set out toward Gaul. Hagiographic accounts vary.')),
@@ -45,7 +45,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   medieval:{
-    name:epochNames.medieval,date:l('Medioevo romanico','Romanesque Middle Ages'),radius:62,houses:15,style:'medieval',
+    name:epochNames.medieval,date:l('Medioevo romanico','Romanesque Middle Ages'),radius:94,houses:32,style:'medieval',
     description:l('Il borgo dei pellegrini, delle botteghe e della Via Francigena.','The borough of pilgrims, workshops and the Via Francigena.'),
     notes:[
       note(l('La Cattedrale','The cathedral'),l('La cattedrale romanica si sviluppò attraverso interventi successivi. La facciata narra episodi della vita di Donnino.','The Romanesque cathedral developed through successive works. Its façade depicts episodes from Donnino’s life.')),
@@ -54,7 +54,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   ottocento:{
-    name:epochNames.ottocento,date:l('Fine XIX secolo','Late 19th century'),radius:84,houses:30,style:'ottocento',
+    name:epochNames.ottocento,date:l('Fine XIX secolo','Late 19th century'),radius:106,houses:42,style:'ottocento',
     description:l('Il centro ottocentesco fra portici, carrozze e illuminazione a gas.','The nineteenth-century centre of arcades, carriages and gas lamps.'),
     notes:[
       note(l('Il Teatro Magnani','The Magnani Theatre'),l('Il teatro fu edificato a partire dal 1812 su progetto di Nicola Bettoli. Il paesaggio qui è una reinterpretazione.','The theatre was built starting in 1812 to a design by Nicola Bettoli. This landscape is an interpretation.')),
@@ -62,8 +62,17 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
       note(l('La città cambia','A changing city'),l('La ferrovia e le nuove infrastrutture accompagnarono le trasformazioni della città moderna.','Railways and new infrastructure accompanied the transformation of the modern town.'))
     ]
   },
+  ww2:{
+    name:epochNames.ww2,date:l('1944 circa','Around 1944'),radius:116,houses:50,style:'ww2',
+    description:l('Il Duomo protetto dai sacchi di sabbia mentre i bombardieri alleati passano sul borgo.','The cathedral shielded by sandbags while Allied bombers pass over the borough.'),
+    notes:[
+      note(l('I sacchi di sabbia','Sandbags'),l('Durante la guerra i monumenti più preziosi venivano protetti con sacchi di sabbia, tavole e impalcature. Qui la facciata del Duomo è immaginata interamente rivestita.','During the war the most precious monuments were shielded with sandbags, planks and scaffolding. Here the cathedral façade is imagined fully covered.')),
+      note(l('La sirena','The siren'),l('Le sirene d’allarme avvisavano la popolazione, che correva verso rifugi e cantine. La scena è una ricostruzione di fantasia, non una cronaca di una singola incursione.','Air-raid sirens warned the population, who ran to shelters and cellars. The scene is an imagined reconstruction, not an account of a single raid.')),
+      note(l('Il cielo sul borgo','The sky above the borough'),l('Nodi ferroviari e ponti furono bersagli dei bombardieri alleati nel Nord Italia. Qui le bombe cadono lontano dal Duomo, dalla piazza e dal portale.','Rail junctions and bridges were targets of Allied bombers in northern Italy. Here the bombs fall away from the cathedral, the square and the portal.'))
+    ]
+  },
   fifties:{
-    name:epochNames.fifties,date:l('1955 circa','Around 1955'),radius:92,houses:35,style:'fifties',
+    name:epochNames.fifties,date:l('1955 circa','Around 1955'),radius:126,houses:56,style:'fifties',
     description:l('Botteghe, biciclette e facciate della ricostruzione.','Shops, bicycles and façades of the postwar years.'),
     notes:[
       note(l('La piazza del dopoguerra','The postwar square'),l('Una piazza immaginata negli anni della ricostruzione, con arredi e insegne d’epoca.','An imagined postwar square with period furnishings and shop signs.')),
@@ -72,7 +81,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   seventies:{
-    name:epochNames.seventies,date:l('1975 circa','Around 1975'),radius:96,houses:38,style:'seventies',
+    name:epochNames.seventies,date:l('1975 circa','Around 1975'),radius:138,houses:64,style:'seventies',
     description:l('Cinema, motorini e manifesti colorati nel centro immaginato.','Cinemas, mopeds and colourful posters in an imagined centre.'),
     notes:[
       note(l('Il cinema','The cinema'),l('Le locandine di questa sala sono originali e inventate per il gioco.','The posters in this cinema are original fictional designs for the game.')),
@@ -81,7 +90,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   nineties:{
-    name:epochNames.nineties,date:l('1995 circa','Around 1995'),radius:100,houses:40,style:'nineties',
+    name:epochNames.nineties,date:l('1995 circa','Around 1995'),radius:150,houses:72,style:'nineties',
     description:l('Videoteche, fumetterie e telefoni pubblici.','Video rental shops, comic stores and public telephones.'),
     notes:[
       note(l('La videoteca','The video shop'),l('Le custodie delle videocassette evocano il noleggio domestico degli anni Novanta.','Video cassette cases evoke home rentals in the 1990s.')),
@@ -90,7 +99,7 @@ export const historicalEras:Record<AlternateEpoch,HistoricalEra>={
     ]
   },
   future:{
-    name:epochNames.future,date:l('Futuro immaginario','Imagined future'),radius:110,houses:28,style:'future',
+    name:epochNames.future,date:l('Futuro immaginario','Imagined future'),radius:165,houses:80,style:'future',
     description:l('Una Fidenza possibile, con giardini pensili e strutture luminose.','A possible Fidenza with rooftop gardens and luminous structures.'),
     notes:[
       note(l('Una città verde','A greener city'),l('Questa visione del futuro immagina edifici con terrazze verdi e spazi pedonali.','This future vision imagines green terraces and pedestrian spaces.')),

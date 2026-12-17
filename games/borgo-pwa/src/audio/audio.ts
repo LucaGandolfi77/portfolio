@@ -424,6 +424,63 @@ export class AudioEngine {
     }
   }
 
+  /** Air-raid siren: a slow rising and falling wail. */
+  airRaidSiren(): void {
+    if (!this.context || !this.master) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(380, now);
+    for (let i = 0; i < 3; i++) {
+      osc.frequency.linearRampToValueAtTime(640, now + 1 + i * 2.6);
+      osc.frequency.linearRampToValueAtTime(380, now + 2.3 + i * 2.6);
+    }
+    filter.type = 'lowpass'; filter.frequency.value = 1100;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.03, now + 0.8);
+    gain.gain.setValueAtTime(0.03, now + 7);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 8.2);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start(now); osc.stop(now + 8.3);
+  }
+
+  /** Falling-bomb whistle, quieter with distance. */
+  bombWhistle(distance: number): void {
+    if (!this.context || !this.master) return;
+    const level = 0.05 / (1 + distance / 50);
+    const ctx = this.context, now = ctx.currentTime;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1900, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 3.2);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level, now + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.3);
+    osc.connect(gain).connect(this.master);
+    osc.start(now); osc.stop(now + 3.4);
+  }
+
+  /** Explosion: low thump and a rumbling noise tail, attenuated by distance. */
+  blast(distance: number): void {
+    const level = Math.min(1, 1.3 / (1 + distance / 40));
+    this.tone(48, 1.3, 'sine', 0.16 * level, 0);
+    if (!this.context || !this.noise || !this.master) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    source.playbackRate.value = 0.5;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(140, now + 2.2);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.24 * level, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start(now, Math.random()); source.stop(now + 2.5);
+  }
+
   firework(): void {
     this.tone(72, 0.7, 'sine', 0.06, 0);
     if (!this.context || !this.noise || !this.master) return;

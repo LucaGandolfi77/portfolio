@@ -1355,6 +1355,19 @@ export class BorgoApp {
     this.clearHistoryWorld();
     this.historyWorld=next;
     this.setHistoryControls(true);
+    if(next.raid) next.raid.onEvent=(kind,distance)=>{
+      if(kind==='siren'){
+        this.audio.airRaidSiren();
+        this.hud.toast(this.lang==='it'?'Allarme aereo! I bombardieri sono sopra il borgo.':'Air raid! Bombers are over the borough.');
+      } else if(kind==='drop') this.audio.bombWhistle(distance);
+      else {
+        this.audio.blast(distance);
+        if(!this.state.settings.reducedMotion && distance<90){
+          const canvas=this.renderer.domElement;
+          canvas.classList.remove('blast-shake');void canvas.offsetWidth;canvas.classList.add('blast-shake');
+        }
+      }
+    };
     next.scene.add(this.player.group,this.player.shadow);
     this.cameraRig.setColliders(next.collision);
     this.hud.setMinimapVisible(false);

@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { AlternateEpoch } from '../game/epochs';
-import packs from '../data/historicalPacks.json';
+import packsJson from '../data/historicalPacks.json';
+
+type PackManifest = { models: string[]; people: string[] };
+/** Periods without a Blender pack (the 1944 scene is fully procedural) have no entry. */
+const packs = packsJson as unknown as Partial<Record<HistoricalPack, PackManifest>>;
 import { beginLoad, endLoad } from '../rendering/LoadMetrics';
 
 export const historicalModelIds = [
@@ -68,6 +72,8 @@ export function installHistoricalAssets(root: THREE.Object3D,
 /** Fetch only the requested period. Loading is independent of activation so
  * an old world can keep using its own templates during a transition. */
 export function prepareHistoricalAssets(era: HistoricalPack): Promise<boolean> {
+  // The 1944 scene is fully procedural: there is no Blender pack to download.
+  if (!packs[era]?.models.length) return Promise.resolve(false);
   if (loaded.has(era)) return Promise.resolve(true);
   const existing = pending.get(era);
   if (existing) return existing.promise;
@@ -98,7 +104,7 @@ export function prepareHistoricalAssets(era: HistoricalPack): Promise<boolean> {
 export function activateHistoricalAssets(era: HistoricalPack): boolean {
   const pack = loaded.get(era);
   const manifest = packs[era];
-  if (!pack) { templates.clear(); people.clear(); return false; }
+  if (!pack || !manifest?.models.length) { templates.clear(); people.clear(); return false; }
   return installHistoricalAssets(pack.scene, manifest.models as HistoricalModelId[], manifest.people as HistoricalPersonStyle[]);
 }
 
