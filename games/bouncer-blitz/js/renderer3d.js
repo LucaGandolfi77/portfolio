@@ -3,6 +3,7 @@ import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { WORLD, PLAYER_CFG } from './config.js';
 import { drawComicBurst } from './pools.js';
+import { QUALITY_PRESETS } from './quality.js';
 
 // World pixel -> 3D meter scale (3200px arena = 76.2m wide courtyard)
 const SCALE = 1 / 42;
@@ -96,7 +97,8 @@ export class Renderer3D {
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.quality = QUALITY_PRESETS.medium;
+    this.dpr = Math.min(this.quality.dprCap3d, window.devicePixelRatio || 1);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: glCanvas,
@@ -107,7 +109,9 @@ export class Renderer3D {
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.toneMappingExposure = this.quality.exposure;
+    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0d1324);
@@ -139,9 +143,64 @@ export class Renderer3D {
     this.ghostMeshes = [];
 
     this._tmpVec = new THREE.Vector3();
+    this.floorReceivers = [];
+    this.skylineGroup = new THREE.Group();
+    this.neonLightGroup = new THREE.Group();
     this._setupLights();
     this._buildArenaEnvironment();
     this._buildFXPools();
+    this.setQuality(this.quality);
+  }
+
+  setQuality(preset) {
+    if (!preset) return;
+    this.quality = preset;
+
+    this.renderer.toneMappingExposure = preset.exposure;
+    this.renderer.shadowMap.enabled = Boolean(preset.shadows3d);
+    this.renderer.shadowMap.needsUpdate = true;
+
+    if (this.scene.fog) {
+      this.scene.fog.density = preset.fogDensity;
+    }
+
+    if (this.keyLight) {
+      this.keyLight.castShadow = Boolean(preset.shadows3d);
+      if (this.keyLight.shadow.map) {
+        this.keyLight.shadow.map.dispose();
+        this.keyLight.shadow.map = null;
+      }
+      this.keyLight.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
+      this.keyLight.shadow.needsUpdate = true;
+    }
+    if (this.rimLight) {
+      this.rimLight.visible = Boolean(preset.rimLight3d);
+    }
+    if (this.muzzleLight && !preset.muzzleLight3d) {
+      this.muzzleLight.intensity = 0;
+    }
+    if (this.neonLightGroup) {
+      this.neonLightGroup.visible = Boolean(preset.neonAccents3d);
+    }
+    if (this.skylineGroup) {
+      this.skylineGroup.visible = Boolean(preset.skylineVisible);
+    }
+
+    for (let i = 0; i < this.floorReceivers.length; i++) {
+      this.floorReceivers[i].receiveShadow = Boolean(preset.shadows3d);
+    }
+    const setCast = (rootObj, enabled) => {
+      if (!rootObj) return;
+      rootObj.traverse((o) => {
+        if (o.isMesh) o.castShadow = enabled;
+      });
+    };
+    const cast = Boolean(preset.shadows3d);
+    if (this.playerRig) setCast(this.playerRig.root, cast);
+    for (const rec of this.enemyMap.values()) setCast(rec.rig.root, cast);
+    for (const rec of this.obstacleMap.values()) setCast(rec.mesh, cast);
+
+    this.resize();
   }
 
   async loadModels(onProgress) {
@@ -182,7 +241,7 @@ export class Renderer3D {
   }
 
   resize() {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(this.quality ? this.quality.dprCap3d : 1.5, window.devicePixelRatio || 1);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
 
@@ -200,16 +259,38 @@ export class Renderer3D {
 
   _setupLights() {
     // Natural realistic urban dusk lighting (soft fill, zero plastic glare)
-    const hemi = new THREE.HemisphereLight(0x9bc0e8, 0x242938, 1.05);
+    const hemi = new THREE.HemisphereLight(0x9bc0e8, 0x242938, 1.08);
     this.scene.add(hemi);
+    this.hemiLight = hemi;
 
-    const key = new THREE.DirectionalLight(0xffe9cf, 1.65);
-    key.position.set(22, 34, 18);
+    const key = new THREE.DirectionalLight(0xffe9cf, 1.70);
+    key.position.set(16, 28, 14);
+    key.castShadow = false;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.near = 2;
+    key.shadow.camera.far = 75;
+    const d = 19;
+    key.shadow.camera.left = -d;
+    key.shadow.camera.right = d;
+    key.shadow.camera.top = d;
+    key.shadow.camera.bottom = -d;
+    key.shadow.bias = -0.0008;
     this.scene.add(key);
+    this.scene.add(key.target);
+    this.keyLight = key;
 
-    const rim = new THREE.DirectionalLight(0x52a8e6, 0.92);
+    const rim = new THREE.DirectionalLight(0x52a8e6, 0.94);
     rim.position.set(-24, 16, -26);
     this.scene.add(rim);
+    this.rimLight = rim;
+
+    // Subtle HIGH-quality plaza neon accent point lights
+    const neonCyan = new THREE.PointLight(0x22d3ee, 1.6, 26, 1.6);
+    neonCyan.position.set(-8.5, 4.2, -8.5);
+    const neonWarm = new THREE.PointLight(0xf97316, 1.5, 26, 1.6);
+    neonWarm.position.set(8.5, 4.2, 8.5);
+    this.neonLightGroup.add(neonCyan, neonWarm);
+    this.scene.add(this.neonLightGroup);
 
     // Dynamic muzzle flash point light attached near player
     this.muzzleLight = new THREE.PointLight(0xffae34, 0, 10, 2);
@@ -237,6 +318,7 @@ export class Renderer3D {
     floor.rotation.x = -Math.PI * 0.5;
     floor.position.y = 0;
     this.scene.add(floor);
+    this.floorReceivers.push(floor);
 
     // 2. Central VIP Club Plaza Pad + Red Carpet Runners + Neon Rings
     const pad = new THREE.Mesh(
@@ -245,6 +327,7 @@ export class Renderer3D {
     );
     pad.position.y = 0.015;
     this.scene.add(pad);
+    this.floorReceivers.push(pad);
 
     const goldRing = new THREE.Mesh(
       new THREE.RingGeometry(302 * SCALE, 314 * SCALE, 64),
@@ -272,6 +355,7 @@ export class Renderer3D {
       strip.position.y = 0.03;
       strip.rotation.y = rotY;
       this.scene.add(strip);
+      this.floorReceivers.push(strip);
 
       const trim = new THREE.Mesh(new THREE.BoxGeometry(cWid + 0.14, 0.018, cLen + 0.14), carpetBorderMat);
       trim.position.y = 0.024;
@@ -339,7 +423,7 @@ export class Renderer3D {
       const bz = Math.sin(ang) * dist;
       const bldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldgMat);
       bldg.position.set(bx, bh * 0.5, bz);
-      this.scene.add(bldg);
+      this.skylineGroup.add(bldg);
 
       // Neon roof trim line
       const roof = new THREE.Mesh(
@@ -347,8 +431,9 @@ export class Renderer3D {
         i % 2 === 0 ? winCyan : winGold
       );
       roof.position.set(bx, bh - 0.3, bz);
-      this.scene.add(roof);
+      this.skylineGroup.add(roof);
     }
+    this.scene.add(this.skylineGroup);
   }
 
   _syncObstacles() {
@@ -397,6 +482,9 @@ export class Renderer3D {
         mesh.position.set(bx, 0, bz);
         mesh.rotation.y = rotY;
         mesh.scale.setScalar(scale);
+        if (this.quality && this.quality.shadows3d) {
+          mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        }
         this.scene.add(mesh);
 
         // Crisp dark contact shadow decal under obstacle
@@ -451,6 +539,9 @@ export class Renderer3D {
     if (!tpl) return;
     this.playerRig = cloneRigInstance(tpl, false);
     this.playerRig.root.scale.setScalar(1.08);
+    if (this.quality && this.quality.shadows3d) {
+      this.playerRig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    }
     this.scene.add(this.playerRig.root);
 
     this.playerShadow = new THREE.Mesh(
@@ -665,7 +756,7 @@ export class Renderer3D {
       this.muzzleMesh.material.color.setHex(p.buffs.piercing > 0 ? 0x22d3ee : 0xffcc44);
 
       this.muzzleLight.color.setHex(p.buffs.piercing > 0 ? 0x22d3ee : 0xff9f1c);
-      this.muzzleLight.intensity = 6.5;
+      this.muzzleLight.intensity = (this.quality && !this.quality.muzzleLight3d) ? 0 : 6.5;
       this.muzzleLight.position.set(mx, 1.3, mz);
     } else {
       this.muzzleMesh.visible = false;
@@ -700,6 +791,9 @@ export class Renderer3D {
         // Models are already sculpted taller & broader in Blender; amplify slightly for towering presence over Vitto
         const s = e.cfg.isBoss ? 1.18 : (e.type === 'titan' ? 1.14 : 1.10);
         rig.root.scale.setScalar(s);
+        if (this.quality && this.quality.shadows3d) {
+          rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        }
         this.scene.add(rig.root);
 
         const shadow = new THREE.Mesh(
@@ -839,6 +933,9 @@ export class Renderer3D {
         const rig = cloneRigInstance(tpl, false);
         const s = b.sheet === 'bouncer_boss' ? 1.22 : 1.02;
         rig.root.scale.setScalar(s);
+        if (this.quality && this.quality.shadows3d) {
+          rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        }
         this.scene.add(rig.root);
         rec = { rig };
         this.koMap.set(b, rec);
@@ -929,8 +1026,9 @@ export class Renderer3D {
 
     // 2. Ejected brass shell casings
     let si = 0;
+    const maxShells = Math.min(this.shellMeshes.length, this.quality ? this.quality.maxShells3d : 70);
     const shells = state.shells.items;
-    for (let i = 0; i < shells.length && si < this.shellMeshes.length; i++) {
+    for (let i = 0; i < shells.length && si < maxShells; i++) {
       const s = shells[i];
       if (!s.active) continue;
       const m = this.shellMeshes[si++];
@@ -943,6 +1041,7 @@ export class Renderer3D {
     // 3. Sparks & Ground Shockwave Rings
     let pi = 0;
     let ri = 0;
+    const maxParticles = Math.min(this.particleMeshes.length, this.quality ? this.quality.maxParticles3d : 160);
     const particles = state.particles.items;
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
@@ -958,7 +1057,7 @@ export class Renderer3D {
         rm.material.color.set(p.color);
         rm.material.opacity = (1 - t) * 0.85;
       } else {
-        if (pi >= this.particleMeshes.length) continue;
+        if (pi >= maxParticles) continue;
         const pm = this.particleMeshes[pi++];
         const alpha = Math.max(0, p.life / p.maxLife);
         pm.visible = true;
@@ -1062,6 +1161,13 @@ export class Renderer3D {
       this.camPos.z + (Math.random() - 0.5) * shakeAmt
     );
     this.camera.lookAt(this.camLook);
+
+    // Keep real-time shadow camera centered smoothly around Vitto when HIGH quality is active
+    if (this.keyLight && this.quality && this.quality.shadows3d) {
+      this.keyLight.position.set(px + 12, 24, pz + 10);
+      this.keyLight.target.position.set(px, 0, pz);
+      this.keyLight.target.updateMatrixWorld();
+    }
   }
 
   _drawHudOverlay(state, input) {

@@ -261,23 +261,349 @@ def add_capsule(name, radius=0.1, length=0.4, loc=(0, 0, 0), rot=(0, 0, 0), mat=
     return add_tapered_limb(name, radius, radius, length, loc, rot, mat, parent, segs)
 
 
+def _catmull_rom_val(p0, p1, p2, p3, t):
+    t2 = t * t
+    t3 = t2 * t
+    return 0.5 * (
+        (2.0 * p1)
+        + (-p0 + p2) * t
+        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+        + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+    )
+
+
+def _interpolate_tuples(pts, substeps=2):
+    if substeps <= 1 or len(pts) < 2:
+        return list(pts)
+    n = len(pts)
+    dim = len(pts[0])
+    out = []
+    for i in range(n - 1):
+        p0 = pts[max(0, i - 1)]
+        p1 = pts[i]
+        p2 = pts[i + 1]
+        p3 = pts[min(n - 1, i + 2)]
+        steps = substeps if i < n - 2 else substeps
+        for s in range(steps):
+            t = s / float(steps)
+            out.append(tuple(_catmull_rom_val(p0[d], p1[d], p2[d], p3[d], t) for d in range(dim)))
+    out.append(pts[-1])
+    return out
+
+
+def add_loft(name, rings, segs=24, substeps=2, cap_bottom=True, cap_top=True,
+             mat=None, parent=None, loc=(0, 0, 0), rot=(0, 0, 0),
+             flute_amp=0.0, flute_freq=0):
+    """
+    Build ONE continuous, linear, smooth watertight lofted mesh from anatomical cross-section rings.
+    Each ring tuple: (cx, cy, cz, rx, ry) or (cx, cy, cz, rx, ry, front_push, squareness).
+      - front_push > 0 subtly contours the -Y front (chest, nose/jaw, belly) without separate spheres.
+      - squareness in [0..0.45] blends ellipse -> tailored super-ellipse for jackets/collars/torsos.
+    """
+    norm_rings = []
+    for r in rings:
+        if len(r) == 5:
+            norm_rings.append((r[0], r[1], r[2], r[3], r[4], 0.0, 0.0))
+        elif len(r) == 6:
+            norm_rings.append((r[0], r[1], r[2], r[3], r[4], r[5], 0.0))
+        else:
+            norm_rings.append(tuple(r[:7]))
+
+    interp = _interpolate_tuples(norm_rings, substeps=substeps)
+
+    # Optional smooth dome caps (2 inset rings before pole so shading is silky continuous)
+    full_rings = []
+    if cap_bottom and len(interp) >= 2:
+        b = interp[0]
+        dz = max(0.008, abs(interp[1][2] - b[2]) * 0.55)
+        full_rings.append((b[0], b[1], b[2] - dz * 0.85, max(0.003, b[3] * 0.38), max(0.003, b[4] * 0.38), b[5] * 0.3, b[6] * 0.3))
+        full_rings.append((b[0], b[1], b[2] - dz * 0.25, max(0.004, b[3] * 0.78), max(0.004, b[4] * 0.78), b[5] * 0.7, b[6] * 0.7))
+    full_rings.extend(interp)
+    if cap_top and len(interp) >= 2:
+        t = interp[-1]
+        dz = max(0.008, abs(t[2] - interp[-2][2]) * 0.55)
+        full_rings.append((t[0], t[1], t[2] + dz * 0.25, max(0.004, t[3] * 0.78), max(0.004, t[4] * 0.78), t[5] * 0.7, t[6] * 0.7))
+        full_rings.append((t[0], t[1], t[2] + dz * 0.85, max(0.003, t[3] * 0.38), max(0.003, t[4] * 0.38), t[5] * 0.3, t[6] * 0.3))
+
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    loops = []
+    n_rings = len(full_rings)
+
+    for ri, (cx, cy, cz, rx, ry, fpush, sq) in enumerate(full_rings):
+        rx = max(0.002, rx)
+        ry = max(0.002, ry)
+        sq = max(0.0, min(0.48, sq))
+        exp = 1.0 - sq * 0.45  # super-ellipse exponent
+        # Taper fluting near caps
+        flute_w = math.sin((ri / max(1, n_rings - 1)) * math.pi) if flute_freq > 0 else 0.0
+        ring_verts = []
+        for si in range(segs):
+            ang = (si / float(segs)) * math.pi * 2.0
+            ca = math.cos(ang)
+            sa = math.sin(ang)
+            sca = math.copysign(abs(ca) ** exp, ca)
+            ssa = math.copysign(abs(sa) ** exp, sa)
+            flute = 1.0 + flute_amp * flute_w * math.cos(flute_freq * ang) if flute_freq > 0 else 1.0
+            px = cx + sca * rx * flute
+            # Front is -Y (sa < 0)
+            front_extra = (-sa) * fpush if sa < 0 else 0.0
+            py = cy + ssa * ry * flute - front_extra
+            ring_verts.append(bm.verts.new((px, py, cz)))
+        loops.append(ring_verts)
+
+    for ri in range(len(loops) - 1):
+        r0 = loops[ri]
+        r1 = loops[ri + 1]
+        for si in range(segs):
+            sn = (si + 1) % segs
+            bm.faces.new((r0[si], r0[sn], r1[sn], r1[si]))
+
+    if cap_bottom and loops:
+        b = full_rings[0]
+        pole_b = bm.verts.new((b[0], b[1], b[2] - max(0.004, min(b[3], b[4]) * 0.35)))
+        r0 = loops[0]
+        for si in range(segs):
+            sn = (si + 1) % segs
+            bm.faces.new((pole_b, r0[sn], r0[si]))
+
+    if cap_top and loops:
+        t = full_rings[-1]
+        pole_t = bm.verts.new((t[0], t[1], t[2] + max(0.004, min(t[3], t[4]) * 0.35)))
+        rt = loops[-1]
+        for si in range(segs):
+            sn = (si + 1) % segs
+            bm.faces.new((rt[si], rt[sn], pole_t))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    set_smooth(mesh)
+
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = loc
+    obj.rotation_euler = rot
+    if mat:
+        obj.data.materials.append(mat)
+    return link_obj(obj, parent)
+
+
+def add_tube_path(name, path_pts, segs=18, substeps=3, cap_start=True, cap_end=True,
+                  mat=None, parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """
+    Sweep ONE seamless smooth curved anatomical limb/sleeve/horn/chain along a 3D spline
+    using parallel-transport frames (zero twist, zero sphere-joint seams!).
+    Each point: (x, y, z, rx, ry) or (x, y, z, r).
+    """
+    norm_pts = []
+    for p in path_pts:
+        if len(p) == 4:
+            norm_pts.append((p[0], p[1], p[2], p[3], p[3]))
+        else:
+            norm_pts.append(tuple(p[:5]))
+
+    pts = _interpolate_tuples(norm_pts, substeps=substeps)
+    n = len(pts)
+    if n < 2:
+        return None
+
+    centers = [Vector((p[0], p[1], p[2])) for p in pts]
+    radii = [(max(0.002, p[3]), max(0.002, p[4])) for p in pts]
+
+    # Tangents
+    tangents = []
+    for i in range(n):
+        if i == 0:
+            t = centers[1] - centers[0]
+        elif i == n - 1:
+            t = centers[-1] - centers[-2]
+        else:
+            t = centers[i + 1] - centers[i - 1]
+        if t.length < 1e-6:
+            t = Vector((0, 0, -1))
+        else:
+            t.normalize()
+        tangents.append(t)
+
+    # Parallel transport frame (stable normal/binormal without twisting!)
+    ref = Vector((1, 0, 0)) if abs(tangents[0].x) < 0.85 else Vector((0, 1, 0))
+    normal = (ref - tangents[0] * ref.dot(tangents[0])).normalized()
+    frames = []
+    for i in range(n):
+        t = tangents[i]
+        if i > 0:
+            prev_t = tangents[i - 1]
+            axis = prev_t.cross(t)
+            if axis.length > 1e-6:
+                angle = math.acos(max(-1.0, min(1.0, prev_t.dot(t))))
+                q = Vector(axis).normalized()
+                # Rodrigues rotation of normal around q by angle
+                ca = math.cos(angle)
+                sa = math.sin(angle)
+                normal = normal * ca + q.cross(normal) * sa + q * (q.dot(normal)) * (1.0 - ca)
+            normal = (normal - t * normal.dot(t)).normalized()
+        binorm = t.cross(normal).normalized()
+        frames.append((centers[i], t, normal, binorm, radii[i][0], radii[i][1]))
+
+    # Add smooth dome cap rings at start/end
+    full_frames = []
+    if cap_start:
+        c, t, nm, bn, rx, ry = frames[0]
+        r_avg = (rx + ry) * 0.5
+        full_frames.append((c - t * (r_avg * 0.72), t, nm, bn, rx * 0.45, ry * 0.45))
+        full_frames.append((c - t * (r_avg * 0.28), t, nm, bn, rx * 0.82, ry * 0.82))
+    full_frames.extend(frames)
+    if cap_end:
+        c, t, nm, bn, rx, ry = frames[-1]
+        r_avg = (rx + ry) * 0.5
+        full_frames.append((c + t * (r_avg * 0.28), t, nm, bn, rx * 0.82, ry * 0.82))
+        full_frames.append((c + t * (r_avg * 0.72), t, nm, bn, rx * 0.45, ry * 0.45))
+
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    loops = []
+    for c, t, nm, bn, rx, ry in full_frames:
+        rv = []
+        for si in range(segs):
+            ang = (si / float(segs)) * math.pi * 2.0
+            pos = c + nm * (math.cos(ang) * rx) + bn * (math.sin(ang) * ry)
+            rv.append(bm.verts.new(pos))
+        loops.append(rv)
+
+    for ri in range(len(loops) - 1):
+        r0 = loops[ri]
+        r1 = loops[ri + 1]
+        for si in range(segs):
+            sn = (si + 1) % segs
+            bm.faces.new((r0[si], r0[sn], r1[sn], r1[si]))
+
+    if cap_start:
+        c, t, nm, bn, rx, ry = full_frames[0]
+        pole = bm.verts.new(c - t * ((rx + ry) * 0.28))
+        r0 = loops[0]
+        for si in range(segs):
+            sn = (si + 1) % segs
+            bm.faces.new((pole, r0[sn], r0[si]))
+
+    if cap_end:
+        c, t, nm, bn, rx, ry = full_frames[-1]
+        pole = bm.verts.new(c + t * ((rx + ry) * 0.28))
+        rt = loops[-1]
+        for si in range(segs):
+            sn = (si + 1) % segs
+            bm.faces.new((rt[si], rt[sn], pole))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    set_smooth(mesh)
+
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = loc
+    obj.rotation_euler = rot
+    if mat:
+        obj.data.materials.append(mat)
+    return link_obj(obj, parent)
+
+
+def add_sculpted_shoe(prefix, parent, loc=(0, 0, 0), scale=(1.0, 1.0, 1.0),
+                      upper_mat=None, sole_mat=None, accent_mat=None, lace_mat=None, is_boot=False):
+    """Build a realistic sculpted sneaker or boot (smooth curved vamp, layered sole, heel collar, tongue & laces)."""
+    sx, sy, sz = scale
+    shoe = make_empty(f"{prefix}_Root", loc, parent=parent)
+    # Outsole & cushioned midsole
+    add_loft(f"{prefix}_Sole", [
+        (0, -0.045 * sy, -0.068 * sz, 0.066 * sx, 0.140 * sy, 0.012 * sy, 0.34),
+        (0, -0.045 * sy, -0.044 * sz, 0.068 * sx, 0.143 * sy, 0.012 * sy, 0.34),
+    ], segs=20, substeps=1, mat=sole_mat or upper_mat, parent=shoe)
+
+    # Smooth continuous upper flowing from toe box up to ankle cuff
+    top_h = 0.088 * sz if is_boot else 0.048 * sz
+    add_loft(f"{prefix}_Upper", [
+        (0, -0.045 * sy, -0.042 * sz, 0.064 * sx, 0.136 * sy, 0.012 * sy, 0.32),
+        (0, -0.030 * sy, -0.008 * sz, 0.061 * sx, 0.122 * sy, 0.008 * sy, 0.28),
+        (0, 0.012 * sy, 0.022 * sz, 0.055 * sx, 0.078 * sy, 0.0, 0.18),
+        (0, 0.020 * sy, top_h, 0.052 * sx, 0.062 * sy, 0.0, 0.12),
+    ], segs=20, substeps=2, mat=upper_mat, parent=shoe)
+
+    # Heel counter & padded ankle collar
+    if accent_mat:
+        add_box(f"{prefix}_Heel", (0.105 * sx, 0.072 * sy, 0.062 * sz),
+                (0, 0.058 * sy, -0.006 * sz), mat=accent_mat, parent=shoe, bevel=0.018)
+    # Crisp laces / tongue detail across the instep
+    lm = lace_mat or accent_mat or upper_mat
+    for li, (ly, lz) in enumerate(((-0.075, 0.016), (-0.052, 0.026), (-0.030, 0.036))):
+        add_box(f"{prefix}_Lace_{li}", (0.068 * sx, 0.016 * sy, 0.010 * sz),
+                (0, ly * sy, lz * sz), (math.radians(18), 0, 0), mat=lm, parent=shoe, bevel=0.003)
+    return shoe
+
+
+def add_sculpted_hand(prefix, parent, loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0, mat=None, is_fist=True):
+    """Build a realistic sculpted hand (tapered palm, curled finger mass, thumb) instead of a bare sphere."""
+    h = make_empty(f"{prefix}_Hand", loc, rot, parent=parent)
+    s = scale
+    # Sculpted palm
+    add_loft(f"{prefix}_Palm", [
+        (0, 0.042 * s, 0.0, 0.040 * s, 0.028 * s, 0.0, 0.22),
+        (0, 0.0, 0.0, 0.048 * s, 0.034 * s, 0.0, 0.30),
+        (0, -0.046 * s, -0.004 * s, 0.046 * s, 0.032 * s, 0.0, 0.32),
+    ], segs=14, substeps=1, rot=(math.pi / 2, 0, 0), mat=mat, parent=h)
+    # Curled fingers & thumb
+    if is_fist:
+        add_box(f"{prefix}_Fingers", (0.092 * s, 0.052 * s, 0.058 * s),
+                (0, -0.052 * s, -0.016 * s), mat=mat, parent=h, bevel=0.016)
+        add_tube_path(f"{prefix}_Thumb", [
+            (0.042 * s, -0.010 * s, 0.008 * s, 0.019 * s),
+            (0.056 * s, -0.046 * s, 0.002 * s, 0.017 * s),
+            (0.024 * s, -0.068 * s, -0.014 * s, 0.015 * s),
+        ], segs=10, substeps=2, mat=mat, parent=h)
+    else:
+        add_box(f"{prefix}_Fingers", (0.084 * s, 0.064 * s, 0.038 * s),
+                (0, -0.058 * s, -0.008 * s), (math.radians(-16), 0, 0), mat=mat, parent=h, bevel=0.012)
+        add_tube_path(f"{prefix}_Thumb", [
+            (0.038 * s, -0.008 * s, 0.004 * s, 0.016 * s),
+            (0.052 * s, -0.042 * s, -0.006 * s, 0.014 * s),
+        ], segs=10, substeps=2, mat=mat, parent=h)
+    return h
+
+
 def add_sculpted_head(parent, radius=0.20, skin_mat=None, brow_mat=None, scale_body=1.0, heavy_jaw=True, add_mouth=True):
-    """Build a realistic anatomically proportioned head with cheekbones, brow ridge, nose, chin, ears."""
+    """Build ONE continuous, smooth anatomical head loft (neck -> chin -> jaw -> cheeks -> brow -> crown) + nose & ears."""
     sb = scale_body
-    # Cranium (elongated realistic oval, not a toy ball)
-    add_sphere("Skull", radius=radius, scale=(0.88, 0.98, 1.10), loc=(0, 0.01, 0.06 * sb), mat=skin_mat, parent=parent)
-    # Sculpted cheekbones & jaw/chin
-    jaw_w = (0.27 if heavy_jaw else 0.20) * sb
-    add_box("Jaw", (jaw_w, 0.24 * sb, 0.16 * sb), (0, -0.045 * sb, -0.03 * sb), mat=skin_mat, parent=parent, bevel=0.055)
-    add_sphere("Chin", radius=0.075 * sb, scale=(1.15 if heavy_jaw else 0.85, 0.9, 0.8), loc=(0, -radius * 0.72, -0.105 * sb), mat=skin_mat, parent=parent)
-    # Brow ridge & realistic nose bridge
-    add_box("BrowRidge", (radius * 1.48, 0.06 * sb, 0.045 * sb), (0, -radius * 0.84, 0.095 * sb), mat=skin_mat, parent=parent, bevel=0.018)
-    add_box("Nose", (0.048 * sb, 0.075 * sb, 0.095 * sb), (0, -radius * 0.98, 0.025 * sb), (math.radians(-12), 0, 0), mat=skin_mat, parent=parent, bevel=0.016)
-    # Sculpted ears
-    add_sphere("EarL", 0.048 * sb, (0.45, 0.72, 1.15), (radius * 0.88, 0.02, 0.04 * sb), mat=skin_mat, parent=parent)
-    add_sphere("EarR", 0.048 * sb, (0.45, 0.72, 1.15), (-radius * 0.88, 0.02, 0.04 * sb), mat=skin_mat, parent=parent)
+    jw = 1.06 if heavy_jaw else 0.80
+    cw = 1.05 if heavy_jaw else 0.88
+    # Continuous smooth head silhouette (zero overlapping cheek balls or blocky jaw boxes!)
+    head_rings = [
+        (0, 0.008 * sb, -0.155 * sb, 0.070 * sb * jw, 0.072 * sb, 0.0, 0.05),            # upper neck blend
+        (0, -0.022 * sb, -0.118 * sb, 0.118 * sb * jw, 0.145 * sb, 0.018 * sb, 0.16),    # chin & lower jaw
+        (0, -0.012 * sb, -0.055 * sb, 0.162 * sb * jw, 0.184 * sb, 0.014 * sb, 0.16),    # jaw angle / mouth
+        (0, -0.004 * sb, 0.018 * sb, 0.184 * sb * cw, 0.204 * sb, 0.010 * sb, 0.10),     # cheekbones
+        (0, 0.004 * sb, 0.095 * sb, 0.182 * sb * cw, 0.206 * sb, 0.006 * sb, 0.06),      # temples / brow
+        (0, 0.012 * sb, 0.178 * sb, 0.164 * sb * cw, 0.190 * sb, 0.0, 0.04),             # forehead / upper skull
+        (0, 0.016 * sb, 0.232 * sb, 0.108 * sb * cw, 0.132 * sb, 0.0, 0.02),             # crown
+    ]
+    add_loft("HeadMesh", head_rings, segs=26, substeps=2, cap_bottom=True, cap_top=True, mat=skin_mat, parent=parent)
+
+    # Refined continuous nose ridge & subtle ears tucked into the sides
+    add_loft("Nose", [
+        (0, -0.195 * sb, 0.072 * sb, 0.016 * sb, 0.018 * sb, 0.0, 0.10),
+        (0, -0.215 * sb, 0.026 * sb, 0.024 * sb, 0.024 * sb, 0.008 * sb, 0.12),
+        (0, -0.206 * sb, -0.006 * sb, 0.026 * sb, 0.020 * sb, 0.004 * sb, 0.14),
+    ], segs=12, substeps=1, mat=skin_mat, parent=parent)
+
+    for side in (-1, 1):
+        add_loft(f"Ear_{side}", [
+            (side * 0.184 * sb * cw, 0.012 * sb, -0.015 * sb, 0.016 * sb, 0.026 * sb),
+            (side * 0.194 * sb * cw, 0.016 * sb, 0.032 * sb, 0.020 * sb, 0.036 * sb),
+            (side * 0.182 * sb * cw, 0.014 * sb, 0.076 * sb, 0.016 * sb, 0.026 * sb),
+        ], segs=12, substeps=1, mat=skin_mat, parent=parent)
+
     if add_mouth and brow_mat is not None:
-        add_box("Mouth", (0.095 * sb, 0.022 * sb, 0.018 * sb), (0, -radius * 0.88, -0.055 * sb), mat=brow_mat, parent=parent, bevel=0.005)
+        add_tube_path("Mouth", [
+            (-0.044 * sb, -0.186 * sb, -0.056 * sb, 0.008 * sb),
+            (0.0, -0.196 * sb, -0.060 * sb, 0.010 * sb),
+            (0.044 * sb, -0.186 * sb, -0.056 * sb, 0.008 * sb),
+        ], segs=8, substeps=2, mat=brow_mat, parent=parent)
 
 
 def add_glasses(parent, head_radius=0.22, style="wraparound", frame_color=(0.05, 0.05, 0.07),

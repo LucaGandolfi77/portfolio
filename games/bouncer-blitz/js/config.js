@@ -320,4 +320,5 @@ export const STORAGE_KEYS = {
   MUTED: 'bouncer_blitz_muted_v1',
   AUTO_AIM: 'bouncer_blitz_auto_aim_v1',
   VIEW_MODE: 'bouncer_blitz_view_mode_v1',
+  QUALITY_MODE: 'bouncer_blitz_quality_v1',
 };

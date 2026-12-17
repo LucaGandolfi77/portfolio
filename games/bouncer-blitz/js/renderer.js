@@ -2,6 +2,7 @@
 import { WORLD, PLAYER_CFG } from './config.js';
 import { angleToDirIndex } from './assets.js';
 import { drawComicBurst } from './pools.js';
+import { QUALITY_PRESETS } from './quality.js';
 
 export class Camera {
   constructor() {
@@ -59,19 +60,28 @@ export class Renderer {
     this.world = world;
     this.groundPattern = null;
     this.renderQueue = [];
+    this.quality = QUALITY_PRESETS.medium;
     this.dpr = 1;
     this.width = 800;
     this.height = 600;
   }
 
+  setQuality(preset, camera) {
+    if (!preset) return;
+    this.quality = preset;
+    if (camera) this.resize(camera);
+  }
+
   resize(camera) {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(this.quality ? this.quality.dprCap2d : 1.5, window.devicePixelRatio || 1);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = this.quality && this.quality.id === 'low' ? 'low' : 'high';
     camera.viewW = this.width;
     camera.viewH = this.height;
     this.groundPattern = this.ctx.createPattern(this.world.groundPatternCanvas, 'repeat');

@@ -6,6 +6,7 @@ import { Player, Enemy, Pickup } from './entities.js';
 import { InputManager } from './input.js';
 import { Camera, Renderer } from './renderer.js';
 import { Renderer3D } from './renderer3d.js';
+import { QUALITY_PRESETS, detectDeviceQuality, AdaptiveQualityMonitor } from './quality.js';
 
 export class Game {
   constructor(canvas, glCanvas, assets, audio, uiCallbacks) {
@@ -23,6 +24,13 @@ export class Game {
 
     const savedMode = localStorage.getItem(STORAGE_KEYS.VIEW_MODE);
     this.viewMode = savedMode === 'tps3d' ? 'tps3d' : 'topdown';
+
+    const glCtx = this.renderer3d.renderer ? this.renderer3d.renderer.getContext() : null;
+    this.deviceQualityInfo = detectDeviceQuality(glCtx);
+    const savedQuality = localStorage.getItem(STORAGE_KEYS.QUALITY_MODE);
+    this.qualityPref = ['auto', 'low', 'medium', 'high'].includes(savedQuality) ? savedQuality : 'auto';
+    this.qualityTier = this.qualityPref === 'auto' ? this.deviceQualityInfo.tier : this.qualityPref;
+    this.qualityMonitor = new AdaptiveQualityMonitor();
 
     this.player = new Player();
     this.bullets = new BulletPool(180);
@@ -52,7 +60,33 @@ export class Game {
     this.waveClearDelay = 0;
 
     this._hudSyncTimer = 0;
+    this._applyQualityTier(this.qualityTier, false);
     this._setupAttractDemo();
+  }
+
+  setQualityPreference(pref) {
+    if (!['auto', 'low', 'medium', 'high'].includes(pref)) return;
+    this.qualityPref = pref;
+    try { localStorage.setItem(STORAGE_KEYS.QUALITY_MODE, pref); } catch (_) {}
+    this.qualityMonitor.reset();
+    const targetTier = pref === 'auto' ? this.deviceQualityInfo.tier : pref;
+    this._applyQualityTier(targetTier, true);
+  }
+
+  _applyQualityTier(tier, notify = true) {
+    const preset = QUALITY_PRESETS[tier] || QUALITY_PRESETS.medium;
+    this.qualityTier = preset.id;
+    this.particles.densityScale = preset.particleScale;
+    this.renderer.setQuality(preset, this.camera);
+    this.renderer3d.setQuality(preset);
+    if (notify && this.ui && typeof this.ui.onQualityChange === 'function') {
+      this.ui.onQualityChange({
+        pref: this.qualityPref,
+        tier: this.qualityTier,
+        preset,
+        detected: this.deviceQualityInfo,
+      });
+    }
   }
 
   async load3DModels(onProgress) {
@@ -327,7 +361,14 @@ export class Game {
 
   _loop(ts) {
     this.rafId = requestAnimationFrame((t) => this._loop(t));
-    const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastFrameTs) / 1000));
+    const rawDt = (ts - this.lastFrameTs) / 1000;
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+    if (this.mode === 'playing' && this.qualityPref === 'auto') {
+      const nextTier = this.qualityMonitor.sample(rawDt, this.qualityTier);
+      if (nextTier && nextTier !== this.qualityTier) {
+        this._applyQualityTier(nextTier, true);
+      }
+    }
     this.lastFrameTs = ts;
     this.time += dt;
 

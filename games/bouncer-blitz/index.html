@@ -119,6 +119,20 @@
         </button>
       </div>
 
+      <!-- Adaptive Graphics Quality Selector (Auto / Low / Medium / High) -->
+      <div class="quality-wrap">
+        <div class="quality-header">
+          <span class="quality-title">GRAFICA</span>
+          <span id="quality-status-start" class="quality-status">AUTO • MEDIO</span>
+        </div>
+        <div class="quality-picker" role="group" aria-label="Livello Grafica">
+          <button class="qual-btn active" data-quality="auto" type="button" aria-pressed="true">AUTO</button>
+          <button class="qual-btn" data-quality="low" type="button" aria-pressed="false">BASSO</button>
+          <button class="qual-btn" data-quality="medium" type="button" aria-pressed="false">MEDIO</button>
+          <button class="qual-btn" data-quality="high" type="button" aria-pressed="false">ALTO</button>
+        </div>
+      </div>
+
       <div class="best-row">
         <span class="best-label">BEST SCORE</span>
         <span id="start-high-score" class="best-value">0</span>
@@ -154,6 +168,18 @@
   <section id="pause-screen" class="overlay hidden">
     <div class="card compact-card">
       <h2 class="overlay-heading">PAUSED</h2>
+      <div class="quality-wrap pause-quality">
+        <div class="quality-header">
+          <span class="quality-title">GRAFICA</span>
+          <span id="quality-status-pause" class="quality-status">AUTO • MEDIO</span>
+        </div>
+        <div class="quality-picker" role="group" aria-label="Livello Grafica">
+          <button class="qual-btn active" data-quality="auto" type="button" aria-pressed="true">AUTO</button>
+          <button class="qual-btn" data-quality="low" type="button" aria-pressed="false">BASSO</button>
+          <button class="qual-btn" data-quality="medium" type="button" aria-pressed="false">MEDIO</button>
+          <button class="qual-btn" data-quality="high" type="button" aria-pressed="false">ALTO</button>
+        </div>
+      </div>
       <div class="btn-stack">
         <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
         <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART</button>

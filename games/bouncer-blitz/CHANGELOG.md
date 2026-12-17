@@ -1,5 +1,10 @@
 # Changelog
 
+## [6.0.0] - 2026-12-17
+
+- Rebuilt **Vitto** and all **10 Lucone outfits** (including Boss Snorlax) in Blender using continuous Catmull-Rom lofted torsos, single-piece parallel-transport curved limbs, seamless sculpted heads/beards/hair, fluted Chef Toque, sculpted sneakers/boots with laces, sculpted hands, wristwatch, belt buckles, and richer garment details — eliminating visible ball-joint segmentation.
+- Added **3-tier Adaptive Graphics Quality (`BASSO` / `MEDIO` / `ALTO` + `AUTO`)** in [quality.js](./js/quality.js), automatically detecting device hardware/GPU capability and monitoring live FPS to adapt DPR, real-time soft 3D shadow maps, rim/muzzle/neon lights, skyline, and particle/shell budgets, with instant manual selection in the Start Screen and Pause Menu.
+
 ## [5.0.0] - 2026-12-17
 
 - Upgraded all Blender character & prop meshes and PBR shaders for higher resolution and realism (subsurface skin shading, fabric sheen, finer micro-bump detail, higher-resolution Cycles sprite sheets up to `240x240` per frame and `384x240` props, plus crisp `512x512` asphalt tile).

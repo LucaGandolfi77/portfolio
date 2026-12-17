@@ -119,6 +119,7 @@ export class ShellPool {
 
 export class ParticlePool {
   constructor(max = 340) {
+    this.densityScale = 1.0;
     this.items = Array.from({ length: max }, () => ({
       active: false,
       x: 0, y: 0,
@@ -157,7 +158,8 @@ export class ParticlePool {
   }
 
   burst(x, y, count, color, speedMin = 80, speedMax = 240, sizeMin = 2.5, sizeMax = 5.5, life = 0.28) {
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(1, Math.round(count * this.densityScale));
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const spd = speedMin + Math.random() * (speedMax - speedMin);
       const sz = sizeMin + Math.random() * (sizeMax - sizeMin);
@@ -166,7 +168,8 @@ export class ParticlePool {
   }
 
   burstDebris(x, y, count, colors, speedMin = 120, speedMax = 360) {
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(2, Math.round(count * this.densityScale));
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const spd = speedMin + Math.random() * (speedMax - speedMin);
       const col = colors[i % colors.length] || '#d97706';

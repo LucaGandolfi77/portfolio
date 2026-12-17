@@ -3,6 +3,7 @@ import { AssetStore } from './assets.js';
 import { SoundEngine } from './audio.js';
 import { Game } from './game.js';
 import { STORAGE_KEYS } from './config.js';
+import { QUALITY_PRESETS } from './quality.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,6 +23,9 @@ async function bootstrap() {
   const mode3dBtn = $('mode-3d');
   const guideTouch = $('guide-touch');
   const guideDesktop = $('guide-desktop');
+  const qualityBtns = Array.from(document.querySelectorAll('.qual-btn'));
+  const qualityStatusStart = $('quality-status-start');
+  const qualityStatusPause = $('quality-status-pause');
 
   // HUD refs
   const hpFill = $('hp-fill');
@@ -165,7 +169,26 @@ async function bootstrap() {
       $('go-wave').textContent = `Wave ${stats.wave}`;
       bestStartEl.textContent = stats.highScore.toLocaleString();
     },
+    onQualityChange(info) {
+      syncQualityUI(info);
+    },
   };
+
+  function syncQualityUI(info) {
+    const pref = info ? info.pref : game.qualityPref;
+    const tier = info ? info.tier : game.qualityTier;
+    const preset = QUALITY_PRESETS[tier] || QUALITY_PRESETS.medium;
+    const labelText = pref === 'auto'
+      ? `AUTO • ${preset.label} (${preset.sub})`
+      : `${preset.label} • ${preset.sub}`;
+    if (qualityStatusStart) qualityStatusStart.textContent = labelText;
+    if (qualityStatusPause) qualityStatusPause.textContent = labelText;
+    for (const btn of qualityBtns) {
+      const active = btn.dataset.quality === pref;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
 
   const game = new Game(canvas, glCanvas, assets, audio, uiCallbacks);
 
@@ -205,6 +228,13 @@ async function bootstrap() {
 
   game.init();
   syncModeUI();
+  syncQualityUI();
+
+  for (const btn of qualityBtns) {
+    btn.addEventListener('click', () => {
+      game.setQualityPreference(btn.dataset.quality);
+    });
+  }
 
   modeTopdownBtn.addEventListener('click', () => {
     game.setViewMode('topdown');

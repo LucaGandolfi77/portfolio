@@ -1,13 +1,13 @@
 // versioning:start
 const __VERSIONED_APP_ID = "bouncer-blitz";
-const __VERSIONED_APP_VERSION = "5.0.0";
+const __VERSIONED_APP_VERSION = "6.0.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
 const __VERSIONED_LEGACY_PREFIXES = ["bouncer-blitz-"];
 // versioning:end
 
-// Bouncer Blitz offline service worker (v5.0.0: Hi-res realistic Blender models, comic-book FX, and destructible props in 2.5D & 3D).
+// Bouncer Blitz offline service worker (v6.0.0: Seamless realistic Blender characters + 3-tier adaptive Low/Medium/High graphics).
 const PREFIX = 'bouncer-blitz-';
 const CACHE = __VERSIONED_CACHE_NAME;
 
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   './css/style.css',
   './js/main.js',
   './js/config.js',
+  './js/quality.js',
   './js/assets.js',
   './js/audio.js',
   './js/world.js',
