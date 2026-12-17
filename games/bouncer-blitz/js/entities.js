@@ -122,7 +122,7 @@ export class Player {
     return true;
   }
 
-  update(dt, input, world, bullets, shells, particles, audio, addShake, enemies, onEnemyKO) {
+  update(dt, input, world, bullets, shells, particles, audio, addShake, enemies, onEnemyKO, onObstacleHit) {
     if (this.fireTimer > 0) this.fireTimer -= dt;
     if (this.recoilTimer > 0) this.recoilTimer -= dt;
     if (this.muzzleTimer > 0) this.muzzleTimer -= dt;
@@ -220,7 +220,7 @@ export class Player {
     if (wantsAttack && this.dashTimer <= 0) {
       if (isMelee) {
         if (this.fireTimer <= 0) {
-          this._performMeleeSwing(enemies, particles, audio, addShake, onEnemyKO);
+          this._performMeleeSwing(enemies, world, particles, audio, addShake, onEnemyKO, onObstacleHit);
         }
       } else if (!this.reloading) {
         if (this.ammo <= 0) {
@@ -248,7 +248,7 @@ export class Player {
     return best;
   }
 
-  _performMeleeSwing(enemies, particles, audio, addShake, onEnemyKO) {
+  _performMeleeSwing(enemies, world, particles, audio, addShake, onEnemyKO, onObstacleHit) {
     const w = this.weapon;
     const overdrive = this.buffs.overdrive > 0;
     const powerBuff = this.buffs.piercing > 0;
@@ -260,7 +260,6 @@ export class Player {
     this.swingTimer = w.swingDuration;
     this.fireTimer = w.interval * (overdrive ? 0.65 : 1.0);
 
-    // Energetic forward combat step on swing
     this.vx += Math.cos(this.aimAngle) * w.lungeBoost;
     this.vy += Math.sin(this.aimAngle) * w.lungeBoost;
 
@@ -303,6 +302,24 @@ export class Player {
 
       if (killed && onEnemyKO) {
         onEnemyKO(e, j, dirX, dirY, addShake);
+      }
+    }
+
+    // Also smash breakable environment objects (crates, barrels, cocktail tables, planters) in melee arc!
+    if (onObstacleHit && world && world.obstacles) {
+      const obsSnapshot = world.obstacles.slice();
+      for (let i = 0; i < obsSnapshot.length; i++) {
+        const ob = obsSnapshot[i];
+        if (!ob.destructible) continue;
+        const obR = ob.shape === 'circle' ? ob.r : Math.max(ob.hw, ob.hh);
+        const dx = ob.x - this.x;
+        const dy = ob.y - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > range + obR + 10) continue;
+        const angToOb = Math.atan2(dy, dx);
+        if (dist > obR + 18 && angleDiff(this.aimAngle, angToOb) > halfArc + 0.15) continue;
+        hitCount++;
+        onObstacleHit(ob, w.damage * dmgMult, addShake);
       }
     }
 

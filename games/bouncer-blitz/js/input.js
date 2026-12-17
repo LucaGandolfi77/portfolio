@@ -144,7 +144,10 @@ export class InputManager {
           this.mouseDown = true;
           // In 3D TPS mode, optionally request Pointer Lock for full 360° mouse look
           if (this.viewMode === 'tps3d' && this.isPlaying && document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
-            try { this.canvas.requestPointerLock(); } catch (_) {}
+            try {
+              const p = this.canvas.requestPointerLock();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (_) {}
           }
         }
         return;

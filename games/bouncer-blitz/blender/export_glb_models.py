@@ -13,7 +13,9 @@ from common import (
 )
 from render_player import build_player
 from render_enemies import build_bouncer
-from render_props_and_icons import build_bollard, build_crate, build_velvet, build_van
+from render_props_and_icons import (
+    build_bollard, build_crate, build_barrel, build_table, build_planter, build_velvet, build_van
+)
 
 MODELS_DIR = os.path.join(SCRIPT_DIR, "..", "models")
 
@@ -94,10 +96,13 @@ def main():
         parts["head"].rotation_euler = (math.radians(-6), 0, 0)
         export_glb(os.path.join(MODELS_DIR, f"bouncer_{variant}.glb"))
 
-    # 3. 3D Urban Courtyard Props
+    # 3. 3D Urban Courtyard Props (including new breakable Barrel, Cocktail Table & Terrace Planter!)
     for fname, fn in [
         ("prop_bollard.glb", build_bollard),
         ("prop_crate.glb", build_crate),
+        ("prop_barrel.glb", build_barrel),
+        ("prop_table.glb", build_table),
+        ("prop_planter.glb", build_planter),
         ("prop_velvet.glb", lambda: build_velvet(False)),
         ("prop_van.glb", lambda: build_van(False)),
     ]:

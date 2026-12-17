@@ -277,7 +277,7 @@ def main():
     ]
     for weapon, out_path in renders:
         clear_scene()
-        scene, _ = setup_cycles_scene(res_x=128, res_y=128, samples=14, ortho_scale=3.60, cam_z_center=0.98)
+        scene, _ = setup_cycles_scene(res_x=160, res_y=160, samples=18, ortho_scale=3.60, cam_z_center=0.98)
         parts = build_player(weapon=weapon)
         render_spritesheet(
             scene=scene,
@@ -285,8 +285,8 @@ def main():
             pose_fn=lambda f, p=parts: apply_player_pose(p, f),
             num_dirs=16,
             num_frames=6,
-            cell_w=128,
-            cell_h=128,
+            cell_w=160,
+            cell_h=160,
             out_path=out_path,
             outline_px=2,
         )

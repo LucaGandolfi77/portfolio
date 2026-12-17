@@ -324,6 +324,74 @@ export class SoundEngine {
     });
   }
 
+  playWoodBreak() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(620, now);
+    bp.frequency.exponentialRampToValueAtTime(190, now + 0.18);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.26, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+    noise.connect(bp).connect(g).connect(this.ctx.destination);
+    noise.start(now, 0.04, 0.22);
+
+    this._metalClick(now, 420, 140, 0.06, 0.22);
+    this._metalClick(now + 0.055, 340, 110, 0.07, 0.18);
+  }
+
+  playGlassBreak() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(2800, now);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.24, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    noise.connect(hp).connect(g).connect(this.ctx.destination);
+    noise.start(now, 0.1, 0.28);
+
+    // Sparkling glass tinkles
+    [3200, 4100, 2650, 4800].forEach((freq, i) => {
+      this._metalClick(now + i * 0.032, freq, freq * 0.82, 0.04, 0.09);
+    });
+  }
+
+  playBarrelExplosion() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    // Deep sub-bass boom
+    const osc = this.ctx.createOscillator();
+    const og = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(24, now + 0.46);
+    og.gain.setValueAtTime(0.34, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    osc.connect(og).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.50);
+
+    // Roaring explosion noise
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1400, now);
+    lp.frequency.exponentialRampToValueAtTime(180, now + 0.45);
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.32, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+    noise.connect(lp).connect(ng).connect(this.ctx.destination);
+    noise.start(now, 0.02, 0.48);
+  }
+
   playWaveStart(isBossWave = false) {
     if (!this._canPlay()) return;
     const now = this.ctx.currentTime;

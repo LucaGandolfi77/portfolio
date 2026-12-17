@@ -108,23 +108,23 @@ def make_mat(name, color, roughness=0.72, metallic=0.0, specular=0.22,
         return bpy.data.materials[name]
 
     if kind == 'skin':
-        roughness, metallic, specular, coat = 0.78, 0.0, 0.18, 0.0
+        roughness, metallic, specular, coat = 0.72, 0.0, 0.24, 0.0
     elif kind == 'fabric':
         roughness, metallic, specular, coat = 0.92, 0.0, 0.08, 0.0
     elif kind == 'denim':
         roughness, metallic, specular, coat = 0.90, 0.0, 0.10, 0.0
     elif kind == 'leather':
-        roughness, metallic, specular, coat = 0.62, 0.04, 0.30, 0.05
+        roughness, metallic, specular, coat = 0.56, 0.05, 0.34, 0.06
     elif kind == 'wood':
-        roughness, metallic, specular, coat = 0.68, 0.0, 0.22, 0.0
+        roughness, metallic, specular, coat = 0.66, 0.0, 0.22, 0.0
     elif kind == 'metal':
-        roughness, metallic, specular, coat = 0.28, 0.90, 0.65, 0.0
+        roughness, metallic, specular, coat = 0.26, 0.92, 0.70, 0.0
     elif kind == 'gold':
-        roughness, metallic, specular, coat = 0.26, 0.94, 0.75, 0.08
+        roughness, metallic, specular, coat = 0.24, 0.95, 0.78, 0.10
     elif kind == 'fur':
-        roughness, metallic, specular, coat = 0.96, 0.0, 0.05, 0.0
+        roughness, metallic, specular, coat = 0.95, 0.0, 0.05, 0.0
     elif kind == 'glass':
-        roughness, metallic, specular, coat = 0.06, 0.55, 0.95, 0.95
+        roughness, metallic, specular, coat = 0.05, 0.55, 0.96, 0.96
 
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
@@ -136,26 +136,31 @@ def make_mat(name, color, roughness=0.72, metallic=0.0, specular=0.22,
         bsdf.inputs["Metallic"].default_value = metallic
         if "Specular IOR Level" in bsdf.inputs:
             bsdf.inputs["Specular IOR Level"].default_value = specular
+        if "Subsurface Weight" in bsdf.inputs and kind == 'skin':
+            bsdf.inputs["Subsurface Weight"].default_value = 0.16
+            if "Subsurface Scale" in bsdf.inputs:
+                bsdf.inputs["Subsurface Scale"].default_value = 0.015
         if "Sheen Weight" in bsdf.inputs and kind in ('fabric', 'denim', 'fur'):
-            bsdf.inputs["Sheen Weight"].default_value = 0.45 if kind == 'fur' else 0.25
-            bsdf.inputs["Sheen Roughness"].default_value = 0.75
+            bsdf.inputs["Sheen Weight"].default_value = 0.52 if kind == 'fur' else 0.30
+            bsdf.inputs["Sheen Roughness"].default_value = 0.72
         if "Coat Weight" in bsdf.inputs and coat > 0:
             bsdf.inputs["Coat Weight"].default_value = coat
-            bsdf.inputs["Coat Roughness"].default_value = 0.10
+            bsdf.inputs["Coat Roughness"].default_value = 0.08
         if emission is not None and emission_strength > 0:
             if "Emission Color" in bsdf.inputs:
                 bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
                 bsdf.inputs["Emission Strength"].default_value = emission_strength
 
-        # Subtle procedural micro-grain bump for Cycles sprite rendering (ignored harmlessly by glTF)
+        # Richer procedural micro-surface bump & color variation for realistic Cycles renders
         if kind in ('skin', 'fabric', 'denim', 'leather', 'wood', 'fur'):
             tex_coord = nt.nodes.new("ShaderNodeTexCoord")
             noise = nt.nodes.new("ShaderNodeTexNoise")
             bump = nt.nodes.new("ShaderNodeBump")
-            noise.inputs["Scale"].default_value = 42.0 if kind in ('fabric', 'denim', 'fur') else 24.0
-            noise.inputs["Detail"].default_value = 4.0
-            bump.inputs["Strength"].default_value = 0.14 if kind in ('fur', 'denim', 'fabric') else 0.07
-            bump.inputs["Distance"].default_value = 0.015
+            noise.inputs["Scale"].default_value = 54.0 if kind in ('fabric', 'denim', 'fur') else 28.0
+            noise.inputs["Detail"].default_value = 6.0
+            noise.inputs["Roughness"].default_value = 0.65
+            bump.inputs["Strength"].default_value = 0.18 if kind in ('fur', 'denim', 'fabric', 'wood') else 0.08
+            bump.inputs["Distance"].default_value = 0.016
             nt.links.new(tex_coord.outputs["Object"], noise.inputs["Vector"])
             nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
             nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -182,7 +187,7 @@ def set_smooth(mesh):
         poly.use_smooth = True
 
 
-def add_sphere(name, radius=0.2, scale=(1, 1, 1), loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, segs=18, rings=12):
+def add_sphere(name, radius=0.2, scale=(1, 1, 1), loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, segs=24, rings=16):
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=rings, radius=radius)
@@ -204,7 +209,7 @@ def add_box(name, size=(0.2, 0.2, 0.2), loc=(0, 0, 0), rot=(0, 0, 0), mat=None, 
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=size, verts=bm.verts)
     if bevel > 0:
-        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=min(bevel, min(size) * 0.35), segments=2, affect='EDGES', clamp_overlap=True)
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=min(bevel, min(size) * 0.35), segments=3, affect='EDGES', clamp_overlap=True)
     bm.to_mesh(mesh)
     bm.free()
     set_smooth(mesh)
@@ -216,7 +221,7 @@ def add_box(name, size=(0.2, 0.2, 0.2), loc=(0, 0, 0), rot=(0, 0, 0), mat=None, 
     return link_obj(obj, parent)
 
 
-def add_cylinder(name, radius1=0.1, radius2=0.1, depth=0.4, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, segs=16):
+def add_cylinder(name, radius1=0.1, radius2=0.1, depth=0.4, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, segs=24):
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=radius1, radius2=radius2, depth=depth)
@@ -231,15 +236,15 @@ def add_cylinder(name, radius1=0.1, radius2=0.1, depth=0.4, loc=(0, 0, 0), rot=(
     return link_obj(obj, parent)
 
 
-def add_tapered_limb(name, r_top=0.11, r_bot=0.08, length=0.38, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, segs=14):
+def add_tapered_limb(name, r_top=0.11, r_bot=0.08, length=0.38, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, segs=20):
     """Anatomically tapered limb segment (broader at top joint, slimmer toward knee/wrist/ankle) with rounded caps."""
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     half = max(0.01, length * 0.5)
     bmesh.ops.create_cone(bm, cap_ends=False, segments=segs, radius1=r_bot, radius2=r_top, depth=length)
-    res_top = bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=7, radius=r_top)
+    res_top = bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=10, radius=r_top)
     bmesh.ops.translate(bm, vec=(0, 0, half), verts=res_top['verts'])
-    res_bot = bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=7, radius=r_bot)
+    res_bot = bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=10, radius=r_bot)
     bmesh.ops.translate(bm, vec=(0, 0, -half), verts=res_bot['verts'])
     bm.to_mesh(mesh)
     bm.free()

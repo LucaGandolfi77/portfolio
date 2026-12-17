@@ -1,7 +1,7 @@
 // Core game director: Bat -> Katana -> AK-47 progression, Armored Titan, Snorlax Boss, 2.5D & 3D TPS modes!
 import { WORLD, PLAYER_CFG, WEAPONS, ENEMY_TYPES, PICKUP_TYPES, STORAGE_KEYS } from './config.js';
 import { ArenaWorld } from './world.js';
-import { BulletPool, ShellPool, ParticlePool, FloatingTextPool } from './pools.js';
+import { BulletPool, ShellPool, ParticlePool, FloatingTextPool, ComicFXPool } from './pools.js';
 import { Player, Enemy, Pickup } from './entities.js';
 import { InputManager } from './input.js';
 import { Camera, Renderer } from './renderer.js';
@@ -27,8 +27,10 @@ export class Game {
     this.player = new Player();
     this.bullets = new BulletPool(180);
     this.shells = new ShellPool(110);
-    this.particles = new ParticlePool(280);
+    this.particles = new ParticlePool(340);
     this.texts = new FloatingTextPool(48);
+    this.comics = new ComicFXPool(36);
+    this.hitStopTimer = 0;
 
     this.enemies = [];
     this.koBodies = [];
@@ -83,6 +85,7 @@ export class Game {
   _setupAttractDemo() {
     this.player.reset();
     this.player.setWeapon('katana');
+    this.world.resetLayout();
     this.enemies = [];
     this.koBodies = [];
     this.pickups = [];
@@ -90,6 +93,7 @@ export class Game {
     this.shells.clear();
     this.particles.clear();
     this.texts.clear();
+    this.comics.clear();
 
     // Showcase Vitto surrounded by all iconic Lucone outfits (Photo Casual, Chef, Biker, Samurai, Titan Thanos & Snorlax Boss!)
     const variants = ['classic', 'chef', 'biker', 'samurai', 'master', 'vip', 'tracksuit', 'titan', 'boss', 'enforcer'];
@@ -121,10 +125,13 @@ export class Game {
     this.input.tpsYaw = -Math.PI * 0.5;
     this.input.setPlaying(true);
     this.input.resetAll();
+    this.world.resetLayout();
     this.bullets.clear();
     this.shells.clear();
     this.particles.clear();
     this.texts.clear();
+    this.comics.clear();
+    this.hitStopTimer = 0;
     this.enemies = [];
     this.koBodies = [];
     this.pickups = [];
@@ -327,7 +334,12 @@ export class Game {
     if (this.mode === 'menu') {
       this._updateAttract(dt);
     } else if (this.mode === 'playing') {
-      this._updatePlaying(dt);
+      if (this.hitStopTimer > 0) {
+        this.hitStopTimer -= dt;
+        this.comics.update(dt * 0.45);
+      } else {
+        this._updatePlaying(dt);
+      }
     }
 
     const renderState = {
@@ -340,6 +352,7 @@ export class Game {
       shells: this.shells,
       particles: this.particles,
       texts: this.texts,
+      comics: this.comics,
     };
 
     if (this.viewMode === 'tps3d' && this.renderer3d.loaded) {
@@ -379,7 +392,9 @@ export class Game {
   _updatePlaying(dt) {
     const addShake = (amt) => this.camera.addShake(amt);
     const onKO = (e, idx, dx, dy, shakeFn) => this._handleEnemyKO(e, idx, dx, dy, shakeFn);
+    const onObsHit = (ob, dmg, shakeFn) => this._hitObstacle(ob, dmg, shakeFn);
 
+    this.world.update(dt);
     this.input.update(this.player, dt);
     this.player.update(
       dt,
@@ -391,7 +406,8 @@ export class Game {
       this.audio,
       addShake,
       this.enemies,
-      onKO
+      onKO,
+      onObsHit
     );
 
     const maxConcurrent = Math.min(34, 10 + this.wave * 3);
@@ -462,6 +478,7 @@ export class Game {
     this.shells.update(dt);
     this.particles.update(dt);
     this.texts.update(dt);
+    this.comics.update(dt);
 
     this.camera.update(dt, this.player.x, this.player.y, this.player.aimAngle, 58);
 
@@ -496,8 +513,12 @@ export class Game {
 
       const obsHit = this.world.bulletHitsObstacle(b.x, b.y, 3);
       if (obsHit) {
-        const sparkColor = obsHit.kind === 'crate' ? '#d97706' : '#fde047';
-        this.particles.burst(b.x, b.y, 5, sparkColor, 70, 210, 2, 4, 0.22);
+        if (obsHit.destructible) {
+          this._hitObstacle(obsHit, b.damage, addShake);
+        } else {
+          const sparkColor = obsHit.kind === 'crate' ? '#d97706' : '#fde047';
+          this.particles.burst(b.x, b.y, 5, sparkColor, 70, 210, 2, 4, 0.22);
+        }
         b.active = false;
         continue;
       }
@@ -538,6 +559,91 @@ export class Game {
     }
   }
 
+  _hitObstacle(ob, damage, addShake) {
+    if (!ob || !ob.destructible) return;
+    const broke = this.world.damageObstacle(ob, damage);
+    this.particles.burstDebris(ob.x, ob.y, broke ? 16 : 4, ob.debrisColors, 100, broke ? 340 : 180);
+
+    if (!broke) {
+      this.audio.playHit(ob.kind === 'barrel');
+      addShake(1.8);
+      return;
+    }
+
+    this.score += ob.scoreBonus;
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      try { localStorage.setItem(STORAGE_KEYS.HIGH_SCORE, String(this.highScore)); } catch (_) {}
+    }
+
+    if (ob.explosive) {
+      this.audio.playBarrelExplosion();
+      addShake(15);
+      this.hitStopTimer = 0.028;
+      this.particles.spawnRing(ob.x, ob.y, 195, '#f97316', 0.45);
+      this.particles.spawnRing(ob.x, ob.y, 120, '#fde047', 0.30);
+      this.particles.burst(ob.x, ob.y, 26, '#fb923c', 140, 400, 4, 9, 0.42);
+      this.comics.spawn({
+        x: ob.x,
+        y: ob.y - 26,
+        kind: 'break',
+        word: 'KABOOM!!',
+        subText: `+${ob.scoreBonus}`,
+        fill: '#ef4444',
+        inner: '#fde047',
+        accent: '#f97316',
+        spikes: 14,
+        radius: 64,
+        maxLife: 0.95,
+      });
+
+      const blastR = 195;
+      for (let j = this.enemies.length - 1; j >= 0; j--) {
+        const e = this.enemies[j];
+        const dx = e.x - ob.x;
+        const dy = e.y - ob.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= blastR + e.radius) {
+          const nx = dist > 0.01 ? dx / dist : 1;
+          const ny = dist > 0.01 ? dy / dist : 0;
+          const falloff = 1 - Math.min(0.6, dist / (blastR + e.radius));
+          const killed = e.takeDamage(185 * falloff, nx, ny, 560 * falloff);
+          if (killed) this._handleEnemyKO(e, j, nx, ny, addShake);
+        }
+      }
+      const nearby = this.world.obstacles.filter((other) => other.destructible && Math.hypot(other.x - ob.x, other.y - ob.y) < blastR * 0.85);
+      for (const other of nearby) {
+        this._hitObstacle(other, 95, addShake);
+      }
+    } else {
+      if (ob.kind === 'table') this.audio.playGlassBreak();
+      else this.audio.playWoodBreak();
+      addShake(4.8);
+      const fillCol = ob.kind === 'table' ? '#38bdf8' : (ob.kind === 'planter' ? '#4ade80' : '#f59e0b');
+      const innerCol = ob.kind === 'table' ? '#e0f2fe' : (ob.kind === 'planter' ? '#dcfce7' : '#fef3c7');
+      this.comics.spawn({
+        x: ob.x,
+        y: ob.y - 22,
+        kind: 'break',
+        word: ob.comicWord,
+        subText: `+${ob.scoreBonus}`,
+        fill: fillCol,
+        inner: innerCol,
+        accent: fillCol,
+        spikes: 10,
+        radius: 44,
+        maxLife: 0.72,
+      });
+    }
+
+    if (Math.random() < ob.dropChance) {
+      const lowHp = this.player.hp < this.player.maxHp * 0.75;
+      const roll = Math.random();
+      const kind = roll < (lowHp ? 0.48 : 0.30) ? 'medkit' : (roll < 0.58 ? 'overdrive' : (roll < 0.80 ? 'piercing' : 'speed'));
+      this.pickups.push(new Pickup(kind, ob.x, ob.y));
+    }
+  }
+
   _handleEnemyKO(e, index, dirX, dirY, addShake) {
     this.enemies.splice(index, 1);
     this.kills += 1;
@@ -567,17 +673,65 @@ export class Game {
     if (this.koBodies.length > 26) this.koBodies.shift();
 
     this.audio.playKO(e.cfg.isBoss);
-    addShake(e.cfg.isBoss ? 15 : 4.2);
-    this.particles.burst(e.x, e.y, e.cfg.isBoss ? 28 : 11, e.cfg.accent, 110, 320, 3.5, 7, 0.36);
+    addShake(e.cfg.isBoss ? 15 : 4.6);
+    this.particles.burst(e.x, e.y, e.cfg.isBoss ? 28 : 12, e.cfg.accent, 110, 320, 3.5, 7, 0.36);
+
+    const wId = this.player.weaponId;
+    const batWords = ['BONK!', 'WHACK!', 'POW!', 'HOMERUN!'];
+    const katWords = ['SLASH!', 'SHING!', 'SLICED!', 'ZAP!'];
+    const gunWords = ['BLAM!', 'BOOM!', 'BAM!', 'K.O.!'];
+    const pickWord = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
     if (e.cfg.isBoss) {
-      this.particles.spawnRing(e.x, e.y, 185, '#2dd4bf', 0.48);
-      this.texts.spawn(e.x, e.y - 40, `LUCONE SNORLAX KO! +${gained}`, '#2dd4bf', 22, 1.3);
+      this.hitStopTimer = 0.045;
+      this.particles.spawnRing(e.x, e.y, 195, '#2dd4bf', 0.50);
+      this.comics.spawn({
+        x: e.x,
+        y: e.y - 42,
+        kind: 'ko',
+        word: 'MEGA K.O.!!',
+        subText: `LUCONE SNORLAX +${gained}`,
+        fill: '#2dd4bf',
+        inner: '#ccfbf1',
+        accent: '#0d9488',
+        spikes: 15,
+        radius: 74,
+        maxLife: 1.25,
+      });
     } else if (e.type === 'titan') {
-      this.particles.spawnRing(e.x, e.y, 120, '#c084fc', 0.38);
-      this.texts.spawn(e.x, e.y - 30, `LUCONE THANOS KO! +${gained}`, '#e879f9', 18, 1.05);
+      this.hitStopTimer = 0.025;
+      this.particles.spawnRing(e.x, e.y, 130, '#c084fc', 0.40);
+      this.comics.spawn({
+        x: e.x,
+        y: e.y - 34,
+        kind: 'ko',
+        word: 'SNAPPED!',
+        subText: `+${gained}${this.combo >= 2 ? ` x${this.combo}` : ''}`,
+        fill: '#a855f7',
+        inner: '#f3e8ff',
+        accent: '#facc15',
+        spikes: 13,
+        radius: 60,
+        maxLife: 0.98,
+      });
     } else {
-      const label = this.combo >= 3 ? `+${gained} x${this.combo}` : `+${gained}`;
-      this.texts.spawn(e.x, e.y - 24, label, this.combo >= 4 ? '#38bdf8' : '#fef08a', this.combo >= 4 ? 17 : 14, 0.78);
+      const word = wId === 'bat' ? pickWord(batWords) : (wId === 'katana' ? pickWord(katWords) : pickWord(gunWords));
+      const fill = wId === 'katana' ? '#22d3ee' : (this.combo >= 4 ? '#f97316' : '#facc15');
+      const inner = wId === 'katana' ? '#e0f2fe' : '#fef9c3';
+      const accent = wId === 'katana' ? '#0284c7' : '#ef4444';
+      this.comics.spawn({
+        x: e.x,
+        y: e.y - 28,
+        kind: 'ko',
+        word,
+        subText: `+${gained}${this.combo >= 2 ? ` x${this.combo}` : ''}`,
+        fill,
+        inner,
+        accent,
+        spikes: this.combo >= 4 ? 13 : 10,
+        radius: this.combo >= 5 ? 54 : 46,
+        maxLife: 0.80,
+      });
     }
 
     this._maybeDropPickup(e);
@@ -586,9 +740,28 @@ export class Game {
 
   _collectPickup(pk) {
     this.audio.playPickup();
-    this.particles.burst(pk.x, pk.y, 14, pk.cfg.color, 90, 230, 3, 6, 0.32);
-    this.particles.spawnRing(pk.x, pk.y, 64, pk.cfg.color, 0.30);
-    this.texts.spawn(this.player.x, this.player.y - 44, pk.cfg.label, pk.cfg.color, 18, 1.0);
+    this.particles.burst(pk.x, pk.y, 16, pk.cfg.color, 90, 250, 3, 6.5, 0.34);
+    this.particles.spawnRing(pk.x, pk.y, 74, pk.cfg.color, 0.34);
+
+    const comicPick = {
+      medkit: { word: '+35 HP!', sub: 'HEALED ♥', fill: '#f43f5e', inner: '#ffe4e6' },
+      overdrive: { word: 'OVERDRIVE!!', sub: 'MAX SPEED FIRE ⚡', fill: '#f97316', inner: '#ffedd5' },
+      piercing: { word: 'POWER UP!!', sub: 'PIERCING FORCE ✦', fill: '#06b6d4', inner: '#cffafe' },
+      speed: { word: 'ZOOM!!', sub: 'TURBO BOOST 💨', fill: '#22c55e', inner: '#dcfce7' },
+    }[pk.type] || { word: pk.cfg.label, sub: '', fill: pk.cfg.color, inner: '#ffffff' };
+
+    this.comics.spawn({
+      x: this.player.x,
+      y: this.player.y - 46,
+      kind: 'pickup',
+      word: comicPick.word,
+      subText: comicPick.sub,
+      fill: comicPick.fill,
+      inner: comicPick.inner,
+      accent: comicPick.fill,
+      radius: 46,
+      maxLife: 0.96,
+    });
 
     if (pk.type === 'medkit') {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);

@@ -2,6 +2,7 @@
 import * as THREE from '../../_vendor/three.module.js';
 import { GLTFLoader } from '../../_vendor/three-addons/GLTFLoader.js';
 import { WORLD, PLAYER_CFG } from './config.js';
+import { drawComicBurst } from './pools.js';
 
 // World pixel -> 3D meter scale (3200px arena = 76.2m wide courtyard)
 const SCALE = 1 / 42;
@@ -22,6 +23,9 @@ const GLB_MANIFEST = {
   bouncer_boss: 'models/bouncer_boss.glb',
   prop_bollard: 'models/prop_bollard.glb',
   prop_crate: 'models/prop_crate.glb',
+  prop_barrel: 'models/prop_barrel.glb',
+  prop_table: 'models/prop_table.glb',
+  prop_planter: 'models/prop_planter.glb',
   prop_velvet: 'models/prop_velvet.glb',
   prop_van: 'models/prop_van.glb',
   pickup_medkit: 'models/pickup_medkit.glb',
@@ -124,6 +128,7 @@ export class Renderer3D {
     this.enemyMap = new Map();
     this.koMap = new Map();
     this.pickupMap = new Map();
+    this.obstacleMap = new Map();
 
     // Pre-allocated pooled 3D FX meshes (bullets, shells, particles, rings, telegraphs)
     this.bulletMeshes = [];
@@ -167,7 +172,7 @@ export class Renderer3D {
         if (onProgress) onProgress(done / entries.length);
       })
     ).then(() => {
-      this._buildStaticObstacles();
+      this._syncObstacles();
       this._buildPlayerRig();
       this.loaded = true;
       return this;
@@ -219,7 +224,7 @@ export class Renderer3D {
     const tex = new THREE.CanvasTexture(this.world.groundPatternCanvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(WORLD.WIDTH / 256, WORLD.HEIGHT / 256);
+    tex.repeat.set(WORLD.WIDTH / 512, WORLD.HEIGHT / 512);
     tex.colorSpace = THREE.SRGBColorSpace;
 
     const floorGeo = new THREE.PlaneGeometry(arenaW, arenaH);
@@ -346,48 +351,98 @@ export class Renderer3D {
     }
   }
 
-  _buildStaticObstacles() {
-    for (let i = 0; i < this.world.obstacles.length; i++) {
-      const ob = this.world.obstacles[i];
-      let modelKey = null;
-      let scale = 1.0;
-      let rotY = 0;
+  _syncObstacles() {
+    const activeIds = new Set();
+    const obstacles = this.world.obstacles;
+    for (let i = 0; i < obstacles.length; i++) {
+      const ob = obstacles[i];
+      activeIds.add(ob.id);
+      let rec = this.obstacleMap.get(ob.id);
+      if (!rec) {
+        let modelKey = null;
+        let scale = 1.0;
+        let rotY = 0;
 
-      if (ob.kind === 'bollard') {
-        modelKey = 'prop_bollard';
-        scale = 1.45;
-      } else if (ob.kind === 'crate') {
-        modelKey = 'prop_crate';
-        scale = 1.22;
-      } else if (ob.kind === 'velvet') {
-        modelKey = 'prop_velvet';
-        scale = 1.18;
-        rotY = ob.sprite === 'prop_velvet_v' ? Math.PI * 0.5 : 0;
-      } else if (ob.kind === 'van') {
-        modelKey = 'prop_van';
-        scale = 1.22;
-        rotY = ob.sprite === 'prop_van_v' ? Math.PI * 0.5 : 0;
+        if (ob.kind === 'bollard') {
+          modelKey = 'prop_bollard';
+          scale = 1.45;
+        } else if (ob.kind === 'crate') {
+          modelKey = 'prop_crate';
+          scale = 1.24;
+        } else if (ob.kind === 'barrel') {
+          modelKey = 'prop_barrel';
+          scale = 1.26;
+        } else if (ob.kind === 'table') {
+          modelKey = 'prop_table';
+          scale = 1.28;
+        } else if (ob.kind === 'planter') {
+          modelKey = 'prop_planter';
+          scale = 1.26;
+        } else if (ob.kind === 'velvet') {
+          modelKey = 'prop_velvet';
+          scale = 1.18;
+          rotY = ob.sprite === 'prop_velvet_v' ? Math.PI * 0.5 : 0;
+        } else if (ob.kind === 'van') {
+          modelKey = 'prop_van';
+          scale = 1.22;
+          rotY = ob.sprite === 'prop_van_v' ? Math.PI * 0.5 : 0;
+        }
+
+        const tpl = this.templates[modelKey];
+        if (!tpl) continue;
+        const inst = cloneRigInstance(tpl, ob.destructible);
+        const mesh = inst.root;
+        const bx = wx(ob.x);
+        const bz = wz(ob.y);
+        mesh.position.set(bx, 0, bz);
+        mesh.rotation.y = rotY;
+        mesh.scale.setScalar(scale);
+        this.scene.add(mesh);
+
+        // Crisp dark contact shadow decal under obstacle
+        const shW = ob.shape === 'circle' ? ob.r * 2.4 * SCALE : ob.hw * 2.15 * SCALE;
+        const shH = ob.shape === 'circle' ? ob.r * 2.4 * SCALE : ob.hh * 2.15 * SCALE;
+        const sh = new THREE.Mesh(
+          new THREE.CircleGeometry(0.5, 20),
+          new THREE.MeshBasicMaterial({ color: 0x05070d, transparent: true, opacity: 0.42, depthWrite: false })
+        );
+        sh.rotation.x = -Math.PI * 0.5;
+        sh.scale.set(shW, shH, 1);
+        sh.position.set(bx, 0.04, bz);
+        this.scene.add(sh);
+
+        rec = { mesh, mats: inst.mats, shadow: sh, bx, bz, rotY, flashing: false };
+        this.obstacleMap.set(ob.id, rec);
       }
 
-      const tpl = this.templates[modelKey];
-      if (!tpl) continue;
-      const mesh = tpl.clone(true);
-      mesh.position.set(wx(ob.x), 0, wz(ob.y));
-      mesh.rotation.y = rotY;
-      mesh.scale.setScalar(scale);
-      this.scene.add(mesh);
+      if (ob.destructible) {
+        const shouldFlash = ob.hitFlash > 0;
+        if (shouldFlash !== rec.flashing) {
+          setFlash(rec.mats, shouldFlash);
+          rec.flashing = shouldFlash;
+        }
+        if (ob.shakeTimer > 0) {
+          const amp = (ob.shakeTimer / 0.16) * 0.14;
+          rec.mesh.position.set(
+            rec.bx + Math.sin(ob.shakeTimer * 95) * amp,
+            0,
+            rec.bz + Math.cos(ob.shakeTimer * 82) * amp * 0.7
+          );
+          rec.mesh.rotation.z = Math.sin(ob.shakeTimer * 75) * amp * 0.85;
+        } else {
+          rec.mesh.position.set(rec.bx, 0, rec.bz);
+          rec.mesh.rotation.z = 0;
+        }
+      }
+    }
 
-      // Crisp dark contact shadow decal under obstacle
-      const shW = ob.shape === 'circle' ? ob.r * 2.4 * SCALE : ob.hw * 2.15 * SCALE;
-      const shH = ob.shape === 'circle' ? ob.r * 2.4 * SCALE : ob.hh * 2.15 * SCALE;
-      const sh = new THREE.Mesh(
-        new THREE.CircleGeometry(0.5, 20),
-        new THREE.MeshBasicMaterial({ color: 0x05070d, transparent: true, opacity: 0.42, depthWrite: false })
-      );
-      sh.rotation.x = -Math.PI * 0.5;
-      sh.scale.set(shW, shH, 1);
-      sh.position.set(wx(ob.x), 0.04, wz(ob.y));
-      this.scene.add(sh);
+    // Remove destroyed (or reset) obstacle meshes cleanly
+    for (const [id, rec] of this.obstacleMap.entries()) {
+      if (!activeIds.has(id)) {
+        this.scene.remove(rec.mesh);
+        this.scene.remove(rec.shadow);
+        this.obstacleMap.delete(id);
+      }
     }
   }
 
@@ -907,8 +962,17 @@ export class Renderer3D {
         const pm = this.particleMeshes[pi++];
         const alpha = Math.max(0, p.life / p.maxLife);
         pm.visible = true;
-        pm.position.set(wx(p.x), 0.6 + alpha * 0.65, wz(p.y));
-        pm.scale.setScalar((p.size / 4.2) * (0.4 + 0.6 * alpha));
+        if (p.kind === 'debris') {
+          const arcY = 0.14 + Math.sin(alpha * Math.PI) * 1.15;
+          pm.position.set(wx(p.x), arcY, wz(p.y));
+          pm.rotation.set(p.rot, p.rot * 0.72, p.rot * 0.45);
+          const sc = (p.size / 3.8) * (0.45 + 0.55 * alpha);
+          pm.scale.set(sc * 1.45, sc * 0.72, sc * 0.95);
+        } else {
+          pm.position.set(wx(p.x), 0.6 + alpha * 0.65, wz(p.y));
+          pm.rotation.set(0, 0, 0);
+          pm.scale.setScalar((p.size / 4.2) * (0.4 + 0.6 * alpha));
+        }
         pm.material.color.set(p.color);
         pm.material.opacity = alpha;
       }
@@ -1024,6 +1088,23 @@ export class Renderer3D {
         ctx.fillRect(sx - bw * 0.5, sy, bw * Math.max(0, e.hp / e.maxHp), bh);
       }
 
+      // 1b. Projected damaged breakable prop health bars
+      for (let i = 0; i < this.world.obstacles.length; i++) {
+        const ob = this.world.obstacles[i];
+        if (!ob.destructible || ob.hp >= ob.maxHp) continue;
+        this._tmpVec.set(wx(ob.x), 1.65, wz(ob.y)).project(this.camera);
+        if (this._tmpVec.z > 1) continue;
+        const sx = (this._tmpVec.x * 0.5 + 0.5) * this.width;
+        const sy = (-this._tmpVec.y * 0.5 + 0.5) * this.height;
+        if (sx < -40 || sx > this.width + 40 || sy < -20 || sy > this.height + 20) continue;
+        const bw = 36;
+        const bh = 4;
+        ctx.fillStyle = 'rgba(10, 14, 24, 0.85)';
+        ctx.fillRect(sx - bw * 0.5 - 1, sy - 1, bw + 2, bh + 2);
+        ctx.fillStyle = ob.explosive ? '#ef4444' : '#f59e0b';
+        ctx.fillRect(sx - bw * 0.5, sy, bw * Math.max(0, ob.hp / ob.maxHp), bh);
+      }
+
       // 2. Projected floating score/pickup texts
       ctx.save();
       ctx.textAlign = 'center';
@@ -1045,6 +1126,22 @@ export class Renderer3D {
         ctx.fillText(t.text, sx, sy);
       }
       ctx.restore();
+
+      // 2b. Comic-book KO starbursts, Pickup pop clouds & Breakable smashes!
+      if (state.comics) {
+        for (let i = 0; i < state.comics.items.length; i++) {
+          const fx = state.comics.items[i];
+          if (!fx.active) continue;
+          const lift = (1 - fx.life / fx.maxLife) * 1.25;
+          const baseY = fx.kind === 'pickup' ? 2.15 : (fx.kind === 'break' ? 1.55 : 2.35);
+          this._tmpVec.set(wx(fx.x), baseY + lift, wz(fx.y)).project(this.camera);
+          if (this._tmpVec.z > 1) continue;
+          const sx = (this._tmpVec.x * 0.5 + 0.5) * this.width;
+          const sy = (-this._tmpVec.y * 0.5 + 0.5) * this.height;
+          if (sx < -120 || sx > this.width + 120 || sy < -120 || sy > this.height + 120) continue;
+          drawComicBurst(ctx, fx, sx, sy, 0.94);
+        }
+      }
 
       // 3. Dynamic TPS Crosshair Reticle at screen center
       this._drawCrosshair(ctx, state.player);
@@ -1181,6 +1278,7 @@ export class Renderer3D {
 
   draw(state, camera2d, input, time, dt) {
     if (!this.loaded) return;
+    this._syncObstacles();
     this._animatePlayerRig(state.player, time);
     this._syncEnemies(state.enemies, time);
     this._syncKOBodies(state.koBodies);

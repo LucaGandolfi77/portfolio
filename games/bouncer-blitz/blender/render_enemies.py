@@ -612,20 +612,20 @@ def apply_bouncer_pose(parts, frame_idx):
 def render_all():
     os.makedirs(ASSETS_DIR, exist_ok=True)
     specs = [
-        ("classic", 144, 3.85, 1.22),
-        ("enforcer", 144, 3.75, 1.18),
-        ("master", 144, 3.90, 1.22),
-        ("vip", 160, 4.15, 1.28),
-        ("tracksuit", 144, 3.85, 1.22),
-        ("chef", 160, 4.35, 1.38),
-        ("biker", 144, 4.00, 1.26),
-        ("samurai", 160, 4.35, 1.36),
-        ("titan", 176, 4.55, 1.40),
-        ("boss", 208, 5.55, 1.54),
+        ("classic", 176, 3.85, 1.22),
+        ("enforcer", 176, 3.75, 1.18),
+        ("master", 176, 3.90, 1.22),
+        ("vip", 192, 4.15, 1.28),
+        ("tracksuit", 176, 3.85, 1.22),
+        ("chef", 192, 4.35, 1.38),
+        ("biker", 176, 4.00, 1.26),
+        ("samurai", 192, 4.35, 1.36),
+        ("titan", 208, 4.55, 1.40),
+        ("boss", 240, 5.55, 1.54),
     ]
     for variant, cell, ortho_scale, cam_z in specs:
         clear_scene()
-        scene, _ = setup_cycles_scene(res_x=cell, res_y=cell, samples=12, ortho_scale=ortho_scale, cam_z_center=cam_z)
+        scene, _ = setup_cycles_scene(res_x=cell, res_y=cell, samples=16, ortho_scale=ortho_scale, cam_z_center=cam_z)
         parts = build_bouncer(variant)
         out_path = os.path.join(ASSETS_DIR, f"bouncer_{variant}.png")
         render_spritesheet(

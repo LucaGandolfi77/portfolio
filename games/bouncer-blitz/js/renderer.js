@@ -1,6 +1,7 @@
 // High-contrast 2.5D angled top-down Canvas renderer using Blender 3D sprite sheets & props.
 import { WORLD, PLAYER_CFG } from './config.js';
 import { angleToDirIndex } from './assets.js';
+import { drawComicBurst } from './pools.js';
 
 export class Camera {
   constructor() {
@@ -100,9 +101,10 @@ export class Renderer {
     // 4. Depth-sorted (Y-sorted) 2.5D entities: obstacles, pickups, enemies, player
     this._drawDepthSorted(ctx, state, camLeft, camTop, time);
 
-    // 5. High-contrast bullets, tracers, sparks, floating score/damage text
+    // 5. High-contrast bullets, tracers, sparks, comic-book bursts & floating texts
     this._drawBullets(ctx, state.bullets);
     this._drawParticles(ctx, state.particles);
+    this._drawComicFX(ctx, state.comics);
     this._drawFloatingText(ctx, state.texts);
 
     ctx.restore();
@@ -361,6 +363,9 @@ export class Renderer {
   _drawObstacle(ctx, ob) {
     const asset = this.assets.get(ob.sprite);
     if (!asset) return;
+    const jx = ob.shakeTimer > 0 ? (Math.random() - 0.5) * 7 : 0;
+    const jy = ob.shakeTimer > 0 ? (Math.random() - 0.5) * 5 : 0;
+
     // Soft grounded shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
@@ -371,13 +376,29 @@ export class Renderer {
     }
     ctx.fill();
 
-    ctx.drawImage(
-      asset.img,
-      ob.x - ob.drawW * 0.5,
-      ob.y - ob.drawH * 0.5 + ob.drawOffsetY,
-      ob.drawW,
-      ob.drawH
-    );
+    const dx = ob.x - ob.drawW * 0.5 + jx;
+    const dy = ob.y - ob.drawH * 0.5 + ob.drawOffsetY + jy;
+    ctx.drawImage(asset.img, dx, dy, ob.drawW, ob.drawH);
+
+    // Hit-flash white silhouette on breakable objects
+    if (ob.hitFlash > 0 && asset.flash) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, ob.hitFlash * 8);
+      ctx.drawImage(asset.flash, dx, dy, ob.drawW, ob.drawH);
+      ctx.restore();
+    }
+
+    // Subtle damage bar when a breakable prop has been cracked
+    if (ob.destructible && ob.hp < ob.maxHp) {
+      const bw = 38;
+      const bh = 4;
+      const bx = ob.x - bw * 0.5;
+      const by = dy + 4;
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.8)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = ob.explosive ? '#f97316' : '#facc15';
+      ctx.fillRect(bx, by, bw * Math.max(0, ob.hp / ob.maxHp), bh);
+    }
   }
 
   _drawPickup(ctx, pk, time) {
@@ -634,13 +655,36 @@ export class Renderer {
       const p = particles.items[i];
       if (!p.active || p.kind === 'ring') continue;
       const alpha = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.color;
       ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
-      ctx.fill();
+      if (p.kind === 'debris') {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.6;
+        const w = p.size * 1.6;
+        const h = p.size * 0.9;
+        ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+        ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
+  }
+
+  _drawComicFX(ctx, comics) {
+    if (!comics) return;
+    for (let i = 0; i < comics.items.length; i++) {
+      const fx = comics.items[i];
+      if (!fx.active) continue;
+      drawComicBurst(ctx, fx, fx.x, fx.y, 1.0);
+    }
   }
 
   _drawFloatingText(ctx, texts) {
