@@ -70,7 +70,13 @@ const evaluate = async (expression) => {
 };
 const shot = async (name) => {
   const r = await send('Page.captureScreenshot', { format: 'png' });
-  await writeFile(OUT + name + '.png', Buffer.from(r.data, 'base64'));
+  const data = Buffer.from(r.data, 'base64');
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try { await writeFile(OUT + name + '.png', data); break; } catch (err) {
+      if (attempt === 3) throw err;
+      await sleep(160);
+    }
+  }
   console.log('  screenshot:', name + '.png');
 };
 const check = (label, ok) => {
@@ -241,6 +247,7 @@ await shot('03c-hammer-cue');
 await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;document.querySelector('#ui-press-b').click();})()`);
 await sleep(120);
 check('hammer resolves with follow-through animation', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.phase === 'resolve' && v.moveId === 'hammer' && v.moveProgress === 1 && v.resolveProgress > 0; })()`));
+check('perfect hammer hit is graded perfect', await evaluate(`window.__BROS_GAME__.battle.view.hitGrade === 'perfect'`));
 await sleep(130);
 check('timed hammer damages the target', await evaluate(`window.__BROS_GAME__.battle.view.enemies[window.__BROS_GAME__.battle.targetIndex].hp < ${hpBefore} || window.__BROS_GAME__.battle.view.enemies.some((e) => !e.alive)`));
 await shot('04-action');
@@ -261,6 +268,7 @@ console.log('4. Victory and save');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;const b=g.battle;g.debugWinBattle();b.enemyQueue=[];b.phase='resolve';b.timer=0.05;b.resolveNext='enemyStart';b.update(0.1);})()`);
 await sleep(300);
 check('victory reached', await evaluate(`window.__BROS_GAME__.battle.phase === 'victory'`));
+check('victory celebration animation is running', await evaluate(`window.__BROS_GAME__.renderer.victoryTime > 0.05`));
 await shot('05-victory');
 await evaluate(`document.querySelector('[data-continue]').click()`);
 await sleep(300);

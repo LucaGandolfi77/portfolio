@@ -3,7 +3,7 @@ import { MOVE_BY_ID, powerMovesForLevel, unlockedBros } from '../data/moves';
 import { POWER_BY_ID } from '../data/powers';
 import type {
   EnemyDef, EnemyAttackKind, BattlePhase, BroId, BroState, Element, BadgeEffects, StatusKind,
-  CueSpec, CueButton, BattleMove, BroDef, DefendResult
+  CueSpec, CueButton, BattleMove, BroDef, DefendResult, CueGrade, HitGrade
 } from '../game/types';
 import { BROS, BRO_BY_ID } from '../data/bros';
 import {
@@ -110,6 +110,8 @@ export interface BattleView {
   defendPerfect: boolean;
   /** Why the last cue press failed, for EARLY!/LATE!/WRONG! feedback ('' when not a miss). */
   missKind: MissKind | '';
+  /** Accuracy of the move or counter being resolved ('' outside resolve). */
+  hitGrade: HitGrade | '';
 }
 
 type MoveSource = BattleMove;
@@ -175,6 +177,8 @@ export class BattleSystem {
   private defendButton: CueButton | '' = '';
   private defendPerfect = false;
   private missKind: MissKind | '' = '';
+  private okHits = 0;
+  private hitGrade: HitGrade | '' = '';
 
   constructor(
     enemyInput: EnemyDef | EnemyDef[],
@@ -329,7 +333,8 @@ export class BattleSystem {
       defendResult: this.defendResult,
       defendButton: this.defendButton,
       defendPerfect: this.defendPerfect,
-      missKind: this.missKind
+      missKind: this.missKind,
+      hitGrade: this.hitGrade
     };
   }
 
@@ -386,6 +391,8 @@ export class BattleSystem {
     this.hitCount = 0;
     this.neededHits = this.cues.length;
     this.perfectHits = 0;
+    this.okHits = 0;
+    this.hitGrade = '';
     this.holding = false;
     this.cursor = 0;
     this.cursorDir = 1;
@@ -477,6 +484,7 @@ export class BattleSystem {
       this.move = null;
       this.cueAnim = 0;
       this.lastMoveProgress = 1;
+      this.hitGrade = '';
       this.resolveTotal = 0.7;
       this.phase = 'resolve';
       this.timer = 0.7;
@@ -536,8 +544,8 @@ export class BattleSystem {
       return false;
     }
     const judge = this.judgeCursor();
-    if (judge.good) {
-      this.onGoodCue(judge.perfect);
+    if (judge.grade !== 'miss') {
+      this.onGoodCue(judge.grade);
       return true;
     }
     const early = this.cursor < this.windowStart;
@@ -552,8 +560,8 @@ export class BattleSystem {
     if (button !== cue.button) return false;
     this.holding = false;
     const judge = this.judgeCursor();
-    if (judge.good) {
-      this.onGoodCue(judge.perfect);
+    if (judge.grade !== 'miss') {
+      this.onGoodCue(judge.grade);
       return true;
     }
     const early = this.cursor < this.windowStart;
@@ -561,20 +569,25 @@ export class BattleSystem {
     return false;
   }
 
-  private judgeCursor(): { good: boolean; perfect: boolean } {
-    const perfect = this.cursor >= this.perfectStart && this.cursor <= this.perfectEnd;
-    const good = this.cursor >= this.windowStart && this.cursor <= this.windowEnd;
-    return { good, perfect: good && perfect };
+  /** Grades a press: white core = perfect, inner window = good, outer rim = ok. */
+  private judgeCursor(): { grade: 'miss' | CueGrade } {
+    if (this.cursor < this.windowStart || this.cursor > this.windowEnd) return { grade: 'miss' };
+    if (this.cursor >= this.perfectStart && this.cursor <= this.perfectEnd) return { grade: 'perfect' };
+    const goodHalf = (this.windowEnd - this.windowStart) / 2;
+    const dist = Math.abs(this.cursor - 0.5);
+    return { grade: dist <= goodHalf * 0.62 ? 'good' : 'ok' };
   }
 
-  private onGoodCue(perfect: boolean) {
+  private onGoodCue(grade: CueGrade) {
+    const perfect = grade === 'perfect';
     this.hitCount += 1;
     if (perfect) this.perfectHits += 1;
+    else if (grade === 'ok') this.okHits += 1;
     this.holding = false;
     this.missKind = '';
-    this.spark = Math.min(100, this.spark + (perfect ? 7 : 3));
-    this.cb.onSound(perfect ? 'timing' : 'good');
-    this.message = perfect ? 'PERFECT!' : 'GOOD!';
+    this.spark = Math.min(100, this.spark + (perfect ? 7 : grade === 'good' ? 3 : 1));
+    this.cb.onSound(perfect ? 'timing' : grade === 'good' ? 'good' : 'ok');
+    this.message = perfect ? 'PERFECT!' : grade === 'good' ? 'GOOD!' : 'OK!';
     if (this.cueIndex + 1 < this.cues.length) {
       this.cueIndex += 1;
       this.cursor = 0;
@@ -638,6 +651,7 @@ export class BattleSystem {
     this.defendButton = '';
     this.defendPerfect = false;
     this.missKind = '';
+    this.hitGrade = '';
     this.moveId = '';
     this.cueAnim = 0;
     this.lastMoveProgress = 0;
@@ -680,14 +694,17 @@ export class BattleSystem {
     }
     if (def.kind === 'power' && def.id === 'bro_shield') {
       if (this.hitCount > 0) {
-        this.shield = Math.min(2, this.shield + (this.perfectHits === this.neededHits ? 1 : 1));
-        this.spark = Math.min(100, this.spark + (this.perfectHits === this.neededHits ? 10 : 5));
-        this.message = this.perfectHits === this.neededHits
+        const allPerfect = this.perfectHits === this.neededHits;
+        this.hitGrade = allPerfect ? 'perfect' : this.okHits > 0 && !allPerfect ? 'ok' : 'good';
+        this.shield = Math.min(2, this.shield + 1);
+        this.spark = Math.min(100, this.spark + (allPerfect ? 10 : 5));
+        this.message = allPerfect
           ? 'PERFECT LINK GUARD! Next enemy attack will be countered.'
           : 'LINK GUARD ready! Next enemy attack will be countered.';
         this.cb.onSound('counter');
         this.lastMoveProgress = 1;
       } else {
+        this.hitGrade = 'miss';
         this.message = 'Link Guard slipped!';
         this.cb.onSound('miss');
       }
@@ -701,13 +718,18 @@ export class BattleSystem {
     const total = Math.max(1, this.neededHits);
     const good = this.hitCount;
     const perfect = this.perfectHits;
+    const ok = this.okHits;
+    const quality = (perfect * 3 + (total - perfect - ok) * 2 + ok) / total;
+    const grade: HitGrade = good <= 0 ? 'miss' : good < total ? 'ok' : perfect === total ? 'perfect' : quality >= 2 ? 'good' : 'ok';
+    this.hitGrade = grade;
     let mult: number;
     if (good <= 0) mult = 0.6;
     else if (good < total) mult = 0.55 + 0.45 * (good / total);
-    else if (total === 1) mult = perfect === 1 ? 1.5 + (this.bonus.perfect ?? 0) : 1;
+    else if (total === 1) mult = grade === 'perfect' ? 1.5 + (this.bonus.perfect ?? 0) : grade === 'good' ? 1.15 : 1;
     else {
       mult = 1 + 0.18 * perfect;
-      if (perfect === total) mult += 0.12 + (this.bonus.perfect ?? 0);
+      if (grade === 'perfect') mult += 0.12 + (this.bonus.perfect ?? 0);
+      else if (grade === 'good') mult += 0.06;
     }
 
     const targets: number[] = [];
@@ -784,6 +806,7 @@ export class BattleSystem {
     }
     if (this.hitCount >= this.neededHits) {
       const allPerfect = this.perfectHits === this.neededHits;
+      this.hitGrade = allPerfect ? 'perfect' : 'good';
       const counter = Math.max(1, Math.round((7 + bro.power * 0.8 + this.boost) * (1 + 0.25 * this.perfectHits)));
       this.defendResult = button === 'b' ? 'parry' : 'dodge';
       this.defendPerfect = allPerfect;
@@ -797,6 +820,7 @@ export class BattleSystem {
     } else {
       this.defendResult = 'hit';
       this.defendPerfect = false;
+      this.hitGrade = 'miss';
       const stunFactor = enemy.status?.kind === 'stun' ? 0.6 : 1;
       const rageFactor = enemy.phase === 2 ? 1.2 : 1;
       const dmg = Math.max(1, Math.round((enemy.def.attack - bro.defense * 0.45) * stunFactor * rageFactor));
@@ -849,6 +873,7 @@ export class BattleSystem {
       }
       if (this.shield > 0) {
         this.shield -= 1;
+        this.hitGrade = 'perfect';
         const dmg = Math.round(10 + this.activeBro.power * 0.7);
         enemy.hp = Math.max(0, enemy.hp - dmg);
         this.cb.onHit?.(idx, dmg, 'counter');
@@ -872,6 +897,8 @@ export class BattleSystem {
       this.defendResult = 'none';
       this.defendButton = '';
       this.defendPerfect = false;
+      this.hitGrade = '';
+      this.missKind = '';
       this.moveId = '';
       this.lastMoveProgress = 0;
       this.telegraph = enemy.def.telegraph.toUpperCase();
@@ -976,6 +1003,7 @@ export class BattleSystem {
     this.moveId = '';
     this.resolveTotal = 0;
     this.defendResult = 'none';
+    this.hitGrade = '';
     for (const e of this.enemies) e.hp = 0;
     const enemyIds = this.enemies.map((e) => e.def.id);
     const totalXp = this.enemies.reduce((s, e) => s + e.def.xp, 0);
@@ -1003,6 +1031,7 @@ export class BattleSystem {
     this.moveId = '';
     this.resolveTotal = 0;
     this.defendResult = 'none';
+    this.hitGrade = '';
     for (const b of this.bros) { b.hp = 0; b.fainted = true; }
     this.message = 'The Cogmice are down...';
     this.cb.onEnd({ won: false, xp: 0, levelUps: this.levelUps, enemyIds: this.enemies.map((e) => e.def.id) });

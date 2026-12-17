@@ -646,21 +646,39 @@ export class Game {
           const idx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
           return slots[Math.max(0, Math.min(slots.length - 1, idx))];
         };
-        if (n === 'hit' || n === 'heavy' || n === 'counter') {
-          this.renderer.kick(n === 'heavy' ? 6 : 3);
-          const pt = view.enemyActing >= 0 ? enemyPoint(view.enemyActing) : enemyPoint(view.targetIndex);
-          this.renderer.burst(pt.x, pt.y, n === 'counter' ? '#7fd8f0' : '#f4c542', n === 'heavy' ? 16 : 9);
+        if (n === 'hit' || n === 'heavy') {
+          const grade = view.hitGrade || 'ok';
+          this.renderer.kick(grade === 'perfect' ? 9 : grade === 'good' ? 5 : grade === 'ok' ? 3 : 2);
+        }
+        if (n === 'counter') {
+          const perfect = view.phase === 'defend' ? view.defendPerfect : view.hitGrade === 'perfect';
+          this.renderer.kick(perfect ? 8 : 4);
+          if (view.phase === 'defend' && perfect) {
+            const hp = heroPoint();
+            this.renderer.flash('#7fd8f0', 0.18, 0.22);
+            this.renderer.ring(hp.x, hp.y - 6, '#7fd8f0', 30, 0.42, 2.5);
+          }
         }
         if (n === 'hurt') {
           this.renderer.kick(5);
+          this.renderer.flash('#ff5a5a', 0.16, 0.16);
           const hp = heroPoint();
           this.renderer.burst(hp.x, hp.y - 4, '#ff7a7a', 10);
         }
-        if (n === 'timing' || n === 'good' || n === 'miss') {
+        if (n === 'timing' || n === 'good' || n === 'ok' || n === 'miss') {
           const hp = view.phase === 'defend' ? heroPoint() : null;
           const pt = hp ? { x: hp.x + 36, y: hp.y - 30 } : { x: 212, y: 104 };
-          if (n === 'timing') this.renderer.popup('PERFECT!', pt.x, pt.y, '#f4c542');
-          if (n === 'good') this.renderer.popup('GOOD!', pt.x, pt.y, '#7fd8f0');
+          const cuePt = hp ? { x: hp.x, y: hp.y - 6 } : enemyPoint(view.targetIndex);
+          if (n === 'timing') {
+            this.renderer.popup('PERFECT!', pt.x, pt.y, '#f4c542', true);
+            this.renderer.sparkBurst(cuePt.x, cuePt.y, '#fff2b0', 8);
+            this.renderer.ring(cuePt.x, cuePt.y, '#f4c542', 26, 0.38, 2);
+          }
+          if (n === 'good') {
+            this.renderer.popup('GOOD!', pt.x, pt.y, '#7fd8f0');
+            this.renderer.ring(cuePt.x, cuePt.y, '#7fd8f0', 20, 0.32, 1.8);
+          }
+          if (n === 'ok') this.renderer.popup('OK!', pt.x, pt.y, '#ffe08a');
           if (n === 'miss' && view.missKind) {
             const kind = view.missKind;
             const label = kind === 'early' ? 'EARLY!' : kind === 'late' ? 'LATE!' : kind === 'wrong' ? 'WRONG!' : kind === 'slow' ? 'TOO SLOW' : 'MISS';
@@ -677,10 +695,31 @@ export class Game {
         if (!view) return;
         const slots = enemyPositions(view.enemies.length);
         const slot = slots[Math.max(0, Math.min(slots.length - 1, enemyIndex))];
-        const color = hitKind === 'counter' ? '#7fd8f0' : hitKind === 'status' ? '#b0f0a0' : hitKind === 'heavy' ? '#ffb45a' : '#f4c542';
-        this.renderer.flashEnemy(enemyIndex);
-        this.renderer.burst(slot.x, slot.y, color, hitKind === 'heavy' ? 14 : 8);
-        this.renderer.popup(`-${damage}`, slot.x, slot.y - 20, color);
+        if (hitKind === 'status') {
+          this.renderer.flashEnemy(enemyIndex, 0.16);
+          this.renderer.burst(slot.x, slot.y, '#b0f0a0', 6);
+          this.renderer.popup(`-${damage}`, slot.x, slot.y - 20, '#b0f0a0');
+          return;
+        }
+        const grade = view.hitGrade || (hitKind === 'counter' ? 'good' : 'ok');
+        const color = grade === 'perfect' ? '#fff2b0' : hitKind === 'counter' ? '#7fd8f0' : grade === 'good' ? '#7fd8f0' : grade === 'miss' ? '#b8c0cc' : '#ffb45a';
+        const count = grade === 'perfect' ? 26 : grade === 'good' ? 16 : grade === 'miss' ? 5 : 10;
+        this.renderer.flashEnemy(enemyIndex, grade === 'perfect' ? 0.5 : grade === 'good' ? 0.32 : 0.24);
+        this.renderer.burst(slot.x, slot.y, color, count);
+        if (grade === 'perfect') {
+          this.renderer.sparkBurst(slot.x, slot.y, '#fff2b0', 8);
+          this.renderer.ring(slot.x, slot.y, '#fff2b0', 46, 0.5, 3);
+          this.renderer.ring(slot.x, slot.y, '#f4c542', 30, 0.42, 2);
+          this.renderer.flash('#fff2b0', 0.22, 0.32);
+          this.renderer.popup('PERFECT HIT!', slot.x, slot.y - 36, '#fff2b0', true);
+        } else if (grade === 'good') {
+          this.renderer.ring(slot.x, slot.y, '#7fd8f0', 30, 0.4, 2.2);
+          this.renderer.flash('#7fd8f0', 0.16, 0.16);
+          this.renderer.popup('GOOD HIT!', slot.x, slot.y - 34, '#7fd8f0', true);
+        } else if (grade === 'ok') {
+          this.renderer.popup('OK HIT!', slot.x, slot.y - 32, '#ffe08a');
+        }
+        this.renderer.popup(`-${damage}`, slot.x, slot.y - 16, color, grade === 'perfect');
       },
       onEnrage: (enemyIndex, _name) => {
         const view = this.battle?.view;

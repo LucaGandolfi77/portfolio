@@ -1,7 +1,7 @@
 {
   "name": "bros-saga-pwa",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "TWINSPARK SAGA - a mobile-first timed-action RPG starring Nib and Tock, with jump and hammer cues, hold-release Twin Arts, up to three enemies and offline PWA support",
   "scripts": {

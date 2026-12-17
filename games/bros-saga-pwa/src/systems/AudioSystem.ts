@@ -190,6 +190,7 @@ export class AudioSystem {
       case 'heavy': this.tone(120, 0.2, 'sawtooth', 0.18); break;
       case 'timing': this.tone(880, 0.08, 'square', 0.14); break;
       case 'good': this.tone(740, 0.06, 'square', 0.1); break;
+      case 'ok': this.tone(600, 0.05, 'square', 0.08); break;
       case 'miss': this.tone(160, 0.12, 'triangle', 0.1); break;
       case 'counter': this.tone(720, 0.1, 'square', 0.14); this.tone(980, 0.12, 'square', 0.1, undefined, 0.07); break;
       case 'hurt': this.tone(200, 0.16, 'sawtooth', 0.12); break;

@@ -78,7 +78,13 @@ async function waitFor(expr, timeout = 12000) {
 }
 const shot = async (name) => {
   const r = await send('Page.captureScreenshot', { format: 'png' });
-  await writeFile(OUT + name + '.png', Buffer.from(r.data, 'base64'));
+  const data = Buffer.from(r.data, 'base64');
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try { await writeFile(OUT + name + '.png', data); break; } catch (err) {
+      if (attempt === 3) throw err;
+      await sleep(160);
+    }
+  }
   console.log('  screenshot:', name + '.png');
 };
 const layout = () => evaluate(`(()=>{

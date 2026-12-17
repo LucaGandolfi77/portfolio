@@ -6,6 +6,10 @@ export type CueButton = 'a' | 'b';
 export type CueKind = 'tap' | 'hold';
 export type EnemyTelegraph = 'jump' | 'hammer' | 'blast';
 export type DefendResult = 'none' | 'dodge' | 'parry' | 'hit';
+/** Accuracy of a single timing press. */
+export type CueGrade = 'ok' | 'good' | 'perfect';
+/** Accuracy of a resolved move (or counter) used for hit effects. */
+export type HitGrade = 'miss' | CueGrade;
 
 /** Every enemy owns one distinct signature attack animation. */
 export type EnemyAttackKind =

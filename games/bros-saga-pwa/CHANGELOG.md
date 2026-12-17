@@ -4,6 +4,24 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- **OK / GOOD / PERFECT hit grading**:
+  - The timing press is now graded in three bands: **PERFECT** in the white core, **GOOD** in the inner band of the yellow window and **OK** on the outer rim. `judgeCursor()` returns the cue grade; `onGoodCue(grade)` tracks ok/good/perfect presses, Spark gain (1/3/7) and a dedicated `ok` blip.
+  - At the end of a move `BattleSystem` computes `hitGrade` (`miss` | `ok` | `good` | `perfect`, exposed on `BattleView`): all cues perfect → `perfect`; strong average (inner-band/good presses) → `good`; partial chain or mostly OK presses → `ok`; no cues → `miss`. Multipliers now scale: single-cue perfect 1.5× / good 1.15× / ok 1.0×, multi-cue gets +6% on good chains, +12% on perfect chains. Counters carry their own counter grade (`perfect` on all-perfect guards, `good` otherwise).
+  - **Fun hit effects scaling with the grade**: PERFECT hits trigger a gold screen flash, 26-particle burst, 4-point sparkle ring, double shockwave ring, a bigger damage number and a large **PERFECT HIT!** popup with a heavy screen kick; GOOD hits get a cyan ring + light flash + **GOOD HIT!**; OK hits get a small **OK HIT!** popup; MISS/weak hits stay muted. Perfect defence counters add a cyan flash and ring at the defender.
+  - New Renderer effect toolkit: `ring()`, `flash()`, `sparkBurst()`, `confetti()`, spark/confetti particle shapes, pop-in scaled popups with outlines and bigger popup sizes.
+- **Post-battle animations**:
+  - **Victory**: defeated enemies spin, shrink and poof away; confetti fountains fall for ~3 s; Nib and Tock hop and cheer with twinkling stars; a bouncing **VICTORY!** banner pops in with side stars; flash/kick on transition. The celebration keeps running while the victory panel with CONTINUE is shown.
+  - **Defeat**: red flash, a **DEFEATED...** banner pops in over the stage and dizzy stars circle above both fallen cogmice while the RETRY panel is shown.
+
+### Changed
+
+- `AudioSystem` adds the `ok` cue blip; `Game` callbacks route cue popups (`OK!`, `GOOD!`, `PERFECT!`) and resolved-hit popups (`OK HIT!`, `GOOD HIT!`, `PERFECT HIT!`) plus grade-scaled bursts, rings, flashes and shakes; `onHit` also handles status ticks separately.
+- README/CHANGELOG updated; logic tests expanded to 49 (three-band grading, damage ordering, partial/mixed chains, miss grade, `ok` sound); browser smoke checks the perfect hammer grade and the running victory celebration animation; refreshed screenshots including the new victory/hero FX.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

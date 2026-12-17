@@ -216,6 +216,62 @@ describe('timed action cues', () => {
     expect(assisted.perfectEnd - assisted.perfectStart).toBeGreaterThan(normal.perfectEnd - normal.perfectStart);
   });
 
+  it('grades hits as OK, GOOD or PERFECT based on timing', () => {
+    const press = (move: 'hammer' | 'jump', delta: number) => {
+      const b = mkBattle();
+      b.select(move);
+      b.cursor = 0.5 + delta;
+      b.pressButton(move === 'hammer' ? 'b' : 'a');
+      return b;
+    };
+    const perfect = press('hammer', 0);
+    expect(perfect.view.hitGrade).toBe('perfect');
+    const good = press('hammer', 0.045);
+    expect(good.view.hitGrade).toBe('good');
+    const ok = press('hammer', 0.08);
+    expect(ok.view.hitGrade).toBe('ok');
+    expect(perfect.enemyHp).toBeLessThan(good.enemyHp);
+    expect(good.enemyHp).toBeLessThan(ok.enemyHp);
+
+    const partial = mkBattle();
+    partial.select('jump');
+    partial.cursor = 0.5;
+    partial.pressButton('a');
+    partial.cursor = 0.999;
+    partial.pressButton('a');
+    expect(partial.phase).toBe('resolve');
+    expect(partial.hitCount).toBe(1);
+    expect(partial.view.hitGrade).toBe('ok');
+
+    const mixed = mkBattle();
+    mixed.select('jump');
+    mixed.cursor = 0.5;
+    mixed.pressButton('a');
+    mixed.cursor = 0.5 + 0.075;
+    mixed.pressButton('a');
+    expect(mixed.phase).toBe('resolve');
+    expect(mixed.hitCount).toBe(2);
+    expect(mixed.view.hitGrade).toBe('good');
+
+    const missed = mkBattle();
+    missed.select('hammer');
+    missed.cursor = 0.05;
+    missed.pressButton('b');
+    expect(missed.view.hitGrade).toBe('miss');
+
+    const sounds: string[] = [];
+    let b: BattleSystem;
+    b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, {
+      onSound: (n) => sounds.push(n), onEnd: () => {}
+    });
+    b.update(1.5);
+    b.select('hammer');
+    b.cursor = 0.58;
+    b.pressButton('b');
+    expect(sounds).toContain('ok');
+    expect(sounds).toContain('heavy');
+  });
+
   it('the Spark meter charges with cues and unlocks Spark Burst at 100', () => {
     const b = mkBattle();
     b.select('jump');

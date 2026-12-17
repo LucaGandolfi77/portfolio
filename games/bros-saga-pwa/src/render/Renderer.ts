@@ -12,8 +12,10 @@ import { drawHeroAttack, drawHeroDefend, heroAttackPoses, heroDefendPose, type H
 import { broSprite, chestSprite, enemySprite } from './Sprites';
 import { doorTile, groundTile, npcSprite, wallTile } from './Tiles';
 
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
-interface Popup { x: number; y: number; text: string; life: number; color: string }
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; shape?: 'dot' | 'spark' | 'confetti'; rot?: number; vr?: number; grav?: number }
+interface Popup { x: number; y: number; text: string; life: number; max: number; color: string; size: number }
+interface Ring { x: number; y: number; color: string; maxR: number; life: number; max: number; width: number }
+interface ScreenFlash { color: string; life: number; max: number; strength: number }
 
 type AmbientKind = 'pollen' | 'fireflies' | 'dust' | 'embers' | 'mist' | 'snow' | 'sparkle' | 'bubbles' | 'steam' | 'rain' | 'sand' | 'gold';
 interface AmbientStyle { kind: AmbientKind; color: string; count: number; size: number; speed: number; depth: number }
@@ -48,7 +50,14 @@ export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
   private popups: Popup[] = [];
+  private rings: Ring[] = [];
+  private screenFlash: ScreenFlash | null = null;
   private enemyFlash = new Map<number, number>();
+  private lastBattlePhase = '';
+  private lastBattleTime = 0;
+  private victoryTime = 0;
+  private defeatTime = 0;
+  private confettiClock = 0;
   private shake = 0;
   private shakeX = 0;
   private shakeY = 0;
@@ -66,17 +75,60 @@ export class Renderer {
       const s = 30 + Math.random() * 90;
       this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, life: 0.3 + Math.random() * 0.35, max: 0.65, color, size: 1 + Math.random() * 2 });
     }
-    if (this.particles.length > 160) this.particles.splice(0, this.particles.length - 160);
+    if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
   }
 
-  popup(text: string, x: number, y: number, color = '#f4c542') {
-    this.popups.push({ x, y, text, life: 1.2, color });
+  /** Burst of 4-point sparkle particles (critical hits, victory). */
+  sparkBurst(x: number, y: number, color: string, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const s = 40 + Math.random() * 75;
+      this.particles.push({
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20,
+        life: 0.45 + Math.random() * 0.3, max: 0.75, color, size: 3 + Math.random() * 2,
+        shape: 'spark', rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 8, grav: 90
+      });
+    }
+    if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
+  }
+
+  /** Colourful confetti fountain used for the victory celebration. */
+  confetti(x: number, y: number, count = 14) {
+    const palette = ['#f4c542', '#7fd8f0', '#f28a3a', '#5cc46b', '#ff7aa2', '#fff2b0'];
+    for (let i = 0; i < count; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1;
+      const s = 60 + Math.random() * 110;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 24, y,
+        vx: Math.cos(a) * s * 0.6 + (Math.random() - 0.5) * 40,
+        vy: Math.sin(a) * s * 0.55,
+        life: 1.2 + Math.random() * 0.8, max: 2,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        size: 1.5 + Math.random() * 2, shape: 'confetti',
+        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 10, grav: 110
+      });
+    }
+    if (this.particles.length > 260) this.particles.splice(0, this.particles.length - 260);
+  }
+
+  /** Expanding shockwave ring. */
+  ring(x: number, y: number, color: string, maxR = 30, duration = 0.4, width = 2.5) {
+    this.rings.push({ x, y, color, maxR, life: duration, max: duration, width });
+  }
+
+  /** Brief full-screen flash for PERFECT hits and battle transitions. */
+  flash(color = '#ffffff', duration = 0.18, strength = 0.3) {
+    this.screenFlash = { color, life: duration, max: duration, strength };
+  }
+
+  popup(text: string, x: number, y: number, color = '#f4c542', big = false) {
+    this.popups.push({ x, y, text, life: big ? 1.35 : 1.15, max: big ? 1.35 : 1.15, color, size: big ? 19 : 13 });
   }
 
   kick(amount = 4) { this.shake = Math.max(this.shake, amount); }
 
   /** Briefly flashes and nudges the enemy at the given formation slot when hit. */
-  flashEnemy(index: number) { this.enemyFlash.set(index, Math.max(this.enemyFlash.get(index) ?? 0, 0.24)); }
+  flashEnemy(index: number, duration = 0.24) { this.enemyFlash.set(index, Math.max(this.enemyFlash.get(index) ?? 0, duration)); }
 
   update(dt: number) {
     this.shake = Math.max(0, this.shake - dt * 24);
@@ -88,28 +140,80 @@ export class Renderer {
     }
     for (const p of this.particles) {
       p.x += p.vx * dt; p.y += p.vy * dt;
-      p.vy += 180 * dt; p.life -= dt;
+      p.vy += (p.grav ?? 180) * dt;
+      p.life -= dt;
+      if (p.vr) p.rot = (p.rot ?? 0) + p.vr * dt;
     }
     this.particles = this.particles.filter((p) => p.life > 0);
-    for (const p of this.popups) { p.y -= 24 * dt; p.life -= dt; }
+    for (const p of this.popups) { p.y -= (p.size > 15 ? 15 : 24) * dt; p.life -= dt; }
     this.popups = this.popups.filter((p) => p.life > 0);
+    for (const r of this.rings) r.life -= dt;
+    this.rings = this.rings.filter((r) => r.life > 0);
+    if (this.screenFlash) {
+      this.screenFlash.life -= dt;
+      if (this.screenFlash.life <= 0) this.screenFlash = null;
+    }
   }
 
   private drawEffects(g: CanvasRenderingContext2D) {
+    for (const r of this.rings) {
+      const k = 1 - r.life / r.max;
+      g.save();
+      g.globalAlpha = Math.max(0, 1 - k);
+      g.strokeStyle = r.color;
+      g.lineWidth = r.width * (1 - k * 0.5);
+      g.beginPath();
+      g.arc(r.x, r.y, 4 + r.maxR * k, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
     for (const p of this.particles) {
-      g.globalAlpha = Math.max(0, p.life / p.max);
+      const a = Math.max(0, p.life / p.max);
+      g.globalAlpha = a;
       g.fillStyle = p.color;
-      g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      if (p.shape === 'spark') {
+        const s = p.size * (0.7 + a * 0.6);
+        g.save();
+        g.translate(Math.round(p.x), Math.round(p.y));
+        g.rotate(p.rot ?? 0);
+        g.fillRect(-s, -0.75, s * 2, 1.5);
+        g.fillRect(-0.75, -s, 1.5, s * 2);
+        g.restore();
+      } else if (p.shape === 'confetti') {
+        g.save();
+        g.translate(Math.round(p.x), Math.round(p.y));
+        g.rotate(p.rot ?? 0);
+        g.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
+        g.restore();
+      } else {
+        g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      }
     }
     g.globalAlpha = 1;
-    g.font = 'bold 14px monospace';
     g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.lineJoin = 'round';
     for (const p of this.popups) {
+      const age = p.max - p.life;
+      const scale = age < 0.12 ? 0.55 + (age / 0.12) * 0.55 : 1;
+      const size = Math.max(8, Math.round(p.size * scale));
+      g.save();
       g.globalAlpha = Math.min(1, p.life * 2);
-      g.fillStyle = '#161a28';
-      g.fillText(p.text, Math.round(p.x) + 1, Math.round(p.y) + 1);
+      g.font = `bold ${size}px monospace`;
+      g.lineWidth = size > 15 ? 4 : 3;
+      g.strokeStyle = '#10182b';
+      g.strokeText(p.text, Math.round(p.x), Math.round(p.y));
       g.fillStyle = p.color;
       g.fillText(p.text, Math.round(p.x), Math.round(p.y));
+      g.restore();
+    }
+    if (this.screenFlash) {
+      const f = this.screenFlash;
+      g.save();
+      g.globalAlpha = Math.max(0, f.life / f.max) * f.strength;
+      g.fillStyle = f.color;
+      g.fillRect(0, 0, VIEW_W, VIEW_H);
+      g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -371,6 +475,26 @@ export class Renderer {
 
   renderBattle(view: BattleView, time: number) {
     const g = this.ctx;
+    const dt = Math.min(0.05, Math.max(0, time - this.lastBattleTime));
+    this.lastBattleTime = time;
+    if (this.lastBattlePhase !== view.phase) {
+      this.lastBattlePhase = view.phase;
+      this.victoryTime = 0;
+      this.defeatTime = 0;
+      this.confettiClock = 0;
+      if (view.phase === 'victory') this.startVictoryFx(view);
+      else if (view.phase === 'defeat') this.flash('#ff4a4a', 0.22, 0.2);
+    }
+    if (view.phase === 'victory') {
+      this.victoryTime += dt;
+      this.confettiClock += dt;
+      if (this.victoryTime < 2.8 && this.confettiClock > 0.18) {
+        this.confettiClock = 0;
+        this.confetti(70 + Math.random() * 340, 6, 6);
+      }
+    } else if (view.phase === 'defeat') {
+      this.defeatTime += dt;
+    }
     g.save();
     g.translate(this.shakeX, this.shakeY);
     const backdrop = areaBackdrop(view.areaId);
@@ -448,10 +572,16 @@ export class Renderer {
       const sprite = enemySprite(def, Math.floor(time * 4 + i));
       g.fillStyle = 'rgba(10,12,22,.3)';
       g.beginPath(); g.ellipse(x, y + scale * 13.5, scale * 10, scale * 1.8, 0, 0, Math.PI * 2); g.fill();
+      const poof = view.phase === 'victory' && !e.alive ? Math.min(1, this.victoryTime / 0.55) : 0;
       g.save();
-      g.globalAlpha = e.alive ? 1 : 0.22;
-      g.translate(x, y);
-      const drawScale = (e.target ? scale * 1.08 : scale) * (flash > 0 ? 1.04 : 1);
+      g.globalAlpha = e.alive ? 1 : (poof > 0 ? Math.max(0, 1 - poof) : 0.22);
+      if (poof > 0) {
+        g.translate(x, y - poof * 12);
+        g.rotate(poof * 2.6);
+      } else {
+        g.translate(x, y);
+      }
+      const drawScale = (e.target ? scale * 1.08 : scale) * (flash > 0 ? 1.04 : 1) * (poof > 0 ? 1 + poof * 0.3 : 1);
       g.scale(drawScale, drawScale);
       g.drawImage(sprite, -16, -14);
       if (flash > 0) {
@@ -550,6 +680,19 @@ export class Renderer {
       heroPoses = view.activeBro === 'nib'
         ? { nib: dp, tock: { x: heroSlots[1].x, y: heroSlots[1].y, action: false } }
         : { nib: { x: heroSlots[0].x, y: heroSlots[0].y, action: false }, tock: dp };
+    } else if (view.phase === 'victory') {
+      const vt = this.victoryTime;
+      const hop = (phase: number) => Math.abs(Math.sin(vt * 6.5 + phase)) * (vt < 3 ? 13 : 7);
+      const cheer = vt > 0.3;
+      heroPoses = {
+        nib: { x: heroSlots[0].x, y: heroSlots[0].y - hop(0), action: cheer },
+        tock: { x: heroSlots[1].x, y: heroSlots[1].y - hop(1.35), action: cheer }
+      };
+    } else if (view.phase === 'defeat') {
+      heroPoses = {
+        nib: { x: heroSlots[0].x, y: heroSlots[0].y + 2, action: false },
+        tock: { x: heroSlots[1].x, y: heroSlots[1].y + 2, action: false }
+      };
     } else {
       heroPoses = {
         nib: { x: heroSlots[0].x, y: heroSlots[0].y, action: false },
@@ -567,7 +710,7 @@ export class Renderer {
       g.save();
       g.globalAlpha = b.fainted ? 0.35 : 1;
       this.drawBro(g, def, x, y, time, action, false);
-      if (active) {
+      if (active && view.phase !== 'victory' && view.phase !== 'defeat') {
         g.fillStyle = '#f4c542';
         g.beginPath();
         g.moveTo(x - 4, y - 24);
@@ -635,7 +778,112 @@ export class Renderer {
     else if (defendCtx) drawHeroDefend(g, defendCtx, heroPoses[view.activeBro]);
 
     this.drawEffects(g);
+    if (view.phase === 'victory') this.drawVictoryOverlay(g, view, heroSlots, time);
+    else if (view.phase === 'defeat') this.drawDefeatOverlay(g, time);
     g.restore();
+  }
+
+  /** Burst of sparkles, rings, confetti and a flash when a battle is won. */
+  private startVictoryFx(view: BattleView) {
+    const slots = enemyPositions(view.enemies.length);
+    view.enemies.forEach((_, i) => {
+      const s = slots[Math.min(i, slots.length - 1)];
+      this.sparkBurst(s.x, s.y, '#fff2b0', 8);
+      this.ring(s.x, s.y, '#f4c542', 34, 0.55, 3);
+    });
+    for (let k = 0; k < 4; k++) this.confetti(80 + k * 100, 10, 9);
+    this.flash('#fff2b0', 0.28, 0.3);
+    this.kick(5);
+  }
+
+  private drawStarShape(g: CanvasRenderingContext2D, x: number, y: number, r: number, points: number, inner: number) {
+    g.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const rad = i % 2 === 0 ? r : r * inner;
+      const a = -Math.PI / 2 + (i * Math.PI) / points;
+      const px = x + Math.cos(a) * rad;
+      const py = y + Math.sin(a) * rad;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+  }
+
+  /** VICTORY! banner with twinkling stars around the celebrating cogmice. */
+  private drawVictoryOverlay(g: CanvasRenderingContext2D, view: BattleView, heroSlots: { x: number; y: number }[], time: number) {
+    const vt = this.victoryTime;
+    const pop = Math.min(1, vt / 0.26);
+    const scale = pop < 1 ? 0.4 + pop * 0.72 : 1 + Math.sin(Math.min(1, (vt - 0.26) / 0.22) * Math.PI) * 0.1;
+    const bob = Math.sin(time * 2.4) * 2;
+    g.save();
+    g.translate(VIEW_W / 2, 64 + bob);
+    g.scale(scale, scale);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'bold 26px monospace';
+    g.lineJoin = 'round';
+    g.lineWidth = 6;
+    g.strokeStyle = '#10182b';
+    g.strokeText('VICTORY!', 0, 0);
+    g.fillStyle = '#f4c542';
+    g.fillText('VICTORY!', 0, 0);
+    g.fillStyle = '#fff2b0';
+    g.fillText('VICTORY!', -1, -1);
+    const tw = 0.5 + 0.5 * Math.sin(time * 9);
+    for (const sx of [-102, 102]) {
+      g.save();
+      g.translate(sx, Math.sin(time * 5 + sx) * 2);
+      g.rotate(time * 1.5);
+      g.fillStyle = tw > 0.45 ? '#fff2b0' : '#f4c542';
+      this.drawStarShape(g, 0, 0, 8 + tw * 2, 4, 0.42);
+      g.restore();
+    }
+    g.restore();
+    view.bros.forEach((_, i) => {
+      const s = heroSlots[Math.min(i, heroSlots.length - 1)];
+      for (let k = 0; k < 3; k++) {
+        const a = time * 3 + k * ((Math.PI * 2) / 3) + i;
+        const rr = 16 + Math.sin(time * 4 + k) * 3;
+        const px = s.x + Math.cos(a) * rr;
+        const py = s.y - 16 + Math.sin(a) * rr * 0.55;
+        g.save();
+        g.globalAlpha = 0.55 + 0.45 * Math.sin(time * 8 + k * 2 + i);
+        g.fillStyle = k === 0 ? '#fff2b0' : '#7fd8f0';
+        this.drawStarShape(g, px, py, 3.2, 4, 0.4);
+        g.restore();
+      }
+    });
+  }
+
+  /** DEFEATED... banner with dizzy stars over both fallen heroes. */
+  private drawDefeatOverlay(g: CanvasRenderingContext2D, time: number) {
+    const pop = Math.min(1, this.defeatTime / 0.3);
+    const scale = 0.5 + pop * 0.5;
+    g.save();
+    g.translate(VIEW_W / 2, 64);
+    g.scale(scale, scale);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'bold 24px monospace';
+    g.lineJoin = 'round';
+    g.lineWidth = 6;
+    g.strokeStyle = '#10182b';
+    g.strokeText('DEFEATED...', 0, 0);
+    g.fillStyle = '#ff7a7a';
+    g.fillText('DEFEATED...', 0, 0);
+    g.restore();
+    const heroSlots = heroPositions();
+    heroSlots.forEach((h, i) => {
+      for (let k = 0; k < 3; k++) {
+        const a = time * 4 + k * ((Math.PI * 2) / 3) + i * 1.4;
+        g.save();
+        g.translate(h.x + Math.cos(a) * 13, h.y - 27 + Math.sin(a) * 4);
+        g.rotate(a);
+        g.fillStyle = '#f4c542';
+        this.drawStarShape(g, 0, 0, 3.6, 4, 0.42);
+        g.restore();
+      }
+    });
   }
 
   renderMinigame(view: import('../game/types').MinigameView, time: number) {

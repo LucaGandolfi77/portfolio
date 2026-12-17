@@ -1,7 +1,7 @@
 # TWINSPARK SAGA — The Clockstar Letter
 
 <!-- versioning:start -->
-**Versione:** `0.5.0`<br>
+**Versione:** `0.6.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-17
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.5.0`
+`0.6.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -86,7 +86,8 @@ Cues are data-driven per move:
 | **Link Guard** (4 BP) | B | Counters the next enemy attack for free. |
 | **Spark Burst** (100% Spark) | A, B, B, hold-release A | Unlocked by filling the Spark meter; blasts all enemies. |
 
-- **Timing windows**: press when the cursor hits the yellow window; hit the white core for a **PERFECT**. Wrong button or a miss weakens/ends the chain. Failed presses pop **EARLY!**, **LATE!**, **WRONG!** or **TOO SLOW** so the timing can be learned.
+- **Timing windows & grades**: press when the cursor hits the yellow window. Each press is graded **OK** (outer rim), **GOOD** (inner band) or **PERFECT** (white core). The resolved move is graded from the cue chain — **PERFECT HIT!** (all cues perfect, gold flash + sparkles + double shockwave + big damage), **GOOD HIT!** (solid chain, cyan ring + flash) or **OK HIT!** (partial/edge timing) — with escalating particle bursts, screen shake, enemy flash and popups. Wrong button or a miss weakens/ends the chain and pops **EARLY!**, **LATE!**, **WRONG!** or **TOO SLOW**.
+- **Post-battle animations**: winning triggers a celebration on the stage — defeated enemies spin and poof away, confetti fountains fall from the sky, Nib and Tock hop and cheer with twinkling stars around them while a bouncing **VICTORY!** banner pops in; losing fades the cogmice with a **DEFEATED...** banner and dizzy stars.
 - **Enemy cards** show WEAK/RESIST hints for each living enemy (and toggle the ENRAGED highlight for bosses in phase 2); the **Bestiary** in the main menu records every enemy you meet with weaknesses, signature attack cues, enraged chain and notes (`? ? ?` until encountered).
 - **Hold-release cues**: press and hold before the window closes, then release inside the window.
 - **Spark meter** (0–100): builds with good/perfect cues, perfect guards, counters and Link Guard. At 100% Spark Burst appears in the command menu.
@@ -221,9 +222,9 @@ Arrows/WASD move · J/Space/Enter = A · K/X = B · Tab/Shift = SWAP (field and 
 ## Testing
 
 ```bash
-npm test              # 48/48 logic tests
-npm run test:browser  # settings, tutorial, multi-enemy battles, cue feedback, boss quotes/enrage, bestiary, seals, badges, offline PWA, screenshots
+npm test              # 49/49 logic tests
+npm run test:browser  # settings, tutorial, multi-enemy battles, cue feedback, hit grades, victory celebration, boss quotes/enrage, bestiary, seals, badges, offline PWA, screenshots
 npm run test:mobile   # 844x390 + 390x844 layout, tutorial overlay, same-height stage, protagonist/enemy attacks, volume sliders, settings, screenshots
 ```
 
-The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses, defence outcomes and poses, tutorial state machine, boss enraged chains/phase 2 and sealed exits, early/late/wrong timing feedback, bestiary data, post-battle grace/enemy clearing, chest & cache persistence and deterministic spark caches.
+The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, OK/GOOD/PERFECT hit grading, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses, defence outcomes and poses, tutorial state machine, boss enraged chains/phase 2 and sealed exits, early/late/wrong timing feedback, bestiary data, post-battle grace/enemy clearing, chest & cache persistence and deterministic spark caches.
