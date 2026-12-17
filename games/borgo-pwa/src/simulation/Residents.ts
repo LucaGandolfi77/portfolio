@@ -280,7 +280,7 @@ export function residentActivity(s: ResidentState) {
   if (s.sheltering) return there
     ? {it:'Aspetto che spiova sotto i portici.',en:'I’m waiting for the rain to stop under the arcades.'}
     : {it:'Corro a ripararmi sotto i portici.',en:'I’m heading for shelter under the arcades.'};
-  const cafe = ({scarlet:'Scarlet',incontro:'Bar Incontro',caffenuovo:'Caffè Nuovo',barcavour:'Bar Cavour',virgy:'Virgy Bar'} as Record<string,string>)[s.destination];
+  const cafe = ({scarlet:'Scarlet',incontro:'Bar Incontro',caffenuovo:'Caffè Nuovo',barcavour:'Bar Cavour',virgy:'Virgy Bar',dolcevita:'Dolce Vita',lastrega:'La Strega',obelisco:'Caffè dell’Obelisco',meridiana:'Bar Meridiana'} as Record<string,string>)[s.destination];
   const pair = {
     buyNewspaper: there ? ['Sto leggendo il giornale.','I’m reading the paper.'] : ['Vado in edicola.','I’m off to the newsstand.'],
     drinkCoffee: there ? ['Mi fermo per un caffè.','I’m having a coffee.'] : ['Vado al '+(cafe??'bar')+'.','I’m going to '+(cafe??'the café')+'.'],

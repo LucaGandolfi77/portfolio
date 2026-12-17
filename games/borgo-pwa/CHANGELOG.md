@@ -2,6 +2,17 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- Quattro nuovi bar attorno a Piazza Garibaldi, tutti con ingresso, dehors, interno e timbro: **Dolce Vita** (lato est, cioccolata e dolci), **La Strega** (angolo sud-est, infusi di erbe, aperto dalle 16), **Caffè dell’Obelisco** e **Bar Meridiana** (portici ovest). Nuovo timbro «Giro della Piazza» con Caffè Nuovo.
+- I residenti Paolo, Dario e Ines frequentano i nuovi bar; nuovi percorsi pedonali attorno alla piazza.
+
+### Fixed
+
+- I residenti scelgono il percorso tra i 48 nodi più vicini (non più 20), così i sentieri densi attorno alla piazza non allungano le tratte verso i bar.
+
 ## [Unreleased]
 
 ### Added

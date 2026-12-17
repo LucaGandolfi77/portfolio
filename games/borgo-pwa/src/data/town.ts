@@ -4,6 +4,7 @@ import { shopRooms } from './shops';
 import { FIDENZA_WORLD } from './fidenza';
 import { FRANCIGENA_STONES } from './francigena';
 import { BELVEDERE_SPOTS } from './belvedere';
+import { SQUARE_BARS } from './squareBars';
 import type {
   DiscoverySpec,
   DeliverySpec,
@@ -1010,6 +1011,15 @@ export const DISCOVERIES: DiscoverySpec[] = [
     radius: 4.8,
     interior: 'barcavour'
   },
+  ...SQUARE_BARS.map((bar): DiscoverySpec => ({
+    id: bar.id + '-interno',
+    name: { it: bar.name.it, en: bar.name.en },
+    description: bar.place,
+    x: bar.roomX,
+    z: -2.2,
+    radius: 4.8,
+    interior: bar.id
+  })),
   ...FRANCIGENA_STONES,
   ...BELVEDERE_SPOTS.map((spot) => ({
     id: spot.id,

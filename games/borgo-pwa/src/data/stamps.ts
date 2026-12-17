@@ -3,6 +3,7 @@ import { catalogRooms } from './interiorCatalog';
 import { shopRooms } from './shops';
 import { CREDENTIAL_PLACE_IDS } from './francigena';
 import { BELVEDERE_SPOTS } from './belvedere';
+import { SQUARE_BARS } from './squareBars';
 import type { Localized } from './types';
 
 export interface StampSpec {
@@ -360,6 +361,21 @@ export const STAMPS: StampSpec[] = [
       en: 'Evening aperitivo on the pedestrian lane between Piazza Garibaldi and Porta San Donnino.'
     },
     placeIds: ['barcavour-interno']
+  },
+  ...SQUARE_BARS.map(bar => ({
+    id: 'stamp-' + bar.id,
+    name: { it: 'Timbro: ' + bar.name.it, en: bar.name.en + ' stamp' },
+    description: bar.stamp,
+    placeIds: [bar.id + '-interno']
+  })),
+  {
+    id: 'stamp-giro-piazza',
+    name: { it: 'Giro della Piazza', en: 'Square Crawl' },
+    description: {
+      it: 'Caffè Nuovo, Dolce Vita, La Strega, Caffè dell’Obelisco e Bar Meridiana: un giro completo attorno a Piazza Garibaldi.',
+      en: 'Caffè Nuovo, Dolce Vita, La Strega, Caffè dell’Obelisco and Bar Meridiana: a full lap around Piazza Garibaldi.'
+    },
+    placeIds: ['caffenuovo-interno', ...SQUARE_BARS.map(bar => bar.id + '-interno')]
   },
   {
     id: 'stamp-giro-bar',

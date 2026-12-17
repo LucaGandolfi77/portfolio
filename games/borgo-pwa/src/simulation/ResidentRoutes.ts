@@ -65,7 +65,7 @@ export class ResidentRoutes implements ResidentRouter {
     const visited = new Uint8Array(n);
     const ends = new Set<number>();
     const near = (p: Point) => this.nodes.map((node,i) => ({ i, d: distance(p,node) }))
-      .sort((a,b) => a.d-b.d).slice(0,20);
+      .sort((a,b) => a.d-b.d).slice(0,48);
     for (const { i, d } of near(from)) if (this.clear(from, this.nodes[i])) cost[i] = d;
     for (const { i } of near(target)) if (this.clear(this.nodes[i], target)) ends.add(i);
     let best = -1, bestCost = Infinity;

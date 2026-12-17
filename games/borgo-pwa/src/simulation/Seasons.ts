@@ -2,6 +2,7 @@ import type { GameState } from '../core/GameState';
 import type { Point } from '../content/catalog';
 import type { InteriorSpec } from '../data/interiors';
 import { shops } from '../data/shops';
+import { SQUARE_BAR_BY_ID } from '../data/squareBars';
 import { calendar } from './TimeSystem';
 
 export const nuts = [
@@ -51,7 +52,9 @@ export function closedAt(door: InteriorSpec, hour: number) {
   const hours =
     door.id === 'centro' || door.id === 'giacomazzi'
       ? [8, 20]
-      : door.isBar || shops.some((shop) => shop.id === door.id)
+      : SQUARE_BAR_BY_ID.has(door.id as never)
+        ? SQUARE_BAR_BY_ID.get(door.id as never)!.open
+        : door.isBar || shops.some((shop) => shop.id === door.id)
         ? [7, 22]
         : null;
   return hours && (hour < hours[0] || hour >= hours[1])

@@ -8,6 +8,10 @@ Le scene vengono collocate su terreno libero, lontano da strade, corsi d’acqua
 
 Piazza Duomo ospita pellegrini, candele e artisti. Piazza Garibaldi presenta cassette di prodotti, biciclette e tavolini. Via Cavour mostra insegne di bottega. Alla stazione si trovano valigie e una postazione taxi. Il Teatro Magnani presenta locandine e musicisti. Lo Stirone ospita pescatori vicino alla riva e piccoli reperti. Le Azalee presenta skateboard e ciclomotori. Lo stadio ospita sciarpe e segnaletica sportiva. L’Istituto Agrario presenta orti, serre e trattori. Il Bosco dei Pioppi ospita funghi e lucciole notturne. I cortili residenziali presentano panni stesi e giocattoli.
 
+## I bar di Piazza Garibaldi
+
+Attorno all’Obelisco si affacciano cinque bar, definiti (tranne il Caffè Nuovo) in `src/data/squareBars.ts`: **Dolce Vita** sul lato est, **La Strega** all’angolo sud-est (aperto dalle 16 alle 24, infusi di erbe), **Caffè dell’Obelisco** e **Bar Meridiana** sotto i portici a ovest. La porta si trova 2,3 m davanti al punto di facciata indicato e deve restare su terreno libero: `tests/squareBars.test.ts` lo verifica sui contorni degli edifici. Ogni bar ha dehors, interno, degustazione, timbro e un abitante che lo frequenta; il timbro «Giro della Piazza» richiede tutti e cinque.
+
 ## Audio
 
 Il paesaggio sonoro sfuma tra le tre identità più vicine. Timbro, ritmo e rumore filtrato sono sintetizzati sul dispositivo e rispettano il volume di gioco. In stazione, se il sistema dispone di una voce locale nella lingua selezionata, possono essere riprodotti brevi annunci. In sua assenza rimangono i segnali sonori ferroviari. Gli annunci sono ambientali e non modificano gli orari dei treni.

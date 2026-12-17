@@ -10,6 +10,7 @@ function byId<T extends HTMLElement>(id: string): T {
 }
 
 import { shops } from '../data/shops';
+import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
 
 const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   { label: { it: 'Binario 1 · 18:42', en: 'Platform 1 · 18:42' }, x: 230, z: -150 },
@@ -22,6 +23,7 @@ const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   { label: { it: 'Teatro Magnani', en: 'Teatro Magnani' }, x: -71.8, z: 86.6 },
   { label: { it: 'Caffè Nuovo', en: 'Caffè Nuovo' }, x: -32.8, z: 26.8 },
   { label: { it: 'Bar Cavour', en: 'Bar Cavour' }, x: -96.5, z: -24.1 },
+  ...SQUARE_BARS.map(bar => ({ label: bar.name, ...squareBarDoor(bar) })),
   { label: { it: 'Madeleine', en: 'Madeleine' }, x: 139.5, z: 72.7 },
   { label: { it: 'Stazione', en: 'Station' }, x: 172.1, z: -116.2 },
   ...shops.map(({ name, x, z }) => ({ label: { it: name, en: name }, x, z })),
