@@ -159,9 +159,23 @@ await evaluate(`document.querySelector('[data-continue]').click()`);
 await sleep(300);
 check('tutorial battle returns to the overworld', await evaluate(`window.__BROS_GAME__.mode === 'world'`));
 
+console.log('3b. Cobble Town shop on a landscape phone');
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.coins=60;g.areaId='town';g.world.load('town');g.ui.hideScreen();g.ui.showWorld();g.mode='world';g.world.x=g.world.shop.x;g.world.y=g.world.shop.y;g.input.setTouch('a',true);})()`);
+await sleep(150);
+await evaluate(`window.__BROS_GAME__.input.setTouch('a',false)`);
+check('cog shop opens on mobile', await waitFor(`!!document.querySelector('[data-buy="winding"]')`, 3000));
+const shopLayout = await evaluate(`(()=>{const panel=document.querySelector('.panel').getBoundingClientRect();const items=[...document.querySelectorAll('.shop-item')].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});return {vw:innerWidth,scrollW:document.documentElement.scrollWidth,panel:{x:panel.x,y:panel.y,w:panel.width,h:panel.height},items};})()`);
+check('shop fits the mobile viewport with four items', shopLayout.items.length === 4 && shopLayout.vw >= shopLayout.scrollW && shopLayout.items.every((it) => it.x >= shopLayout.panel.x - 1 && it.x + it.w <= shopLayout.panel.x + shopLayout.panel.w + 1));
+await shot('mobile-02c-shop');
+await evaluate(`document.querySelector('[data-a="back"]').click()`);
+await sleep(180);
+check('shop closes back to the overworld on mobile', await evaluate(`window.__BROS_GAME__.mode === 'world' && window.__BROS_GAME__.ui.current === 'none'`));
+
 await evaluate(`window.__BROS_GAME__.debugStartBattle('grubbo', ['flitta'])`);
 await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`);
 await sleep(200);
+check('non-boss banter tip visible on mobile', await evaluate(`!document.querySelector('#ui-tutorial').classList.contains('hidden') && document.querySelector('#ui-tutorial').classList.contains('banter') && /Nib:|Tock:/.test(document.querySelector('#ui-tutorial').textContent)`));
+check('thief trait shown on mobile enemy chip', await evaluate(`window.__BROS_GAME__.battle.view.enemies[1].traits.includes('thief') && document.querySelector('[data-enemy="1"]').title.includes('THIEF') && document.querySelector('[data-enemy="1"]').innerText.includes('THIEF')`));
 const battleLayout = await layout();
 const { canvas, battlePanel, enemyPanel } = battleLayout;
 check('battle panel stays inside the canvas', battlePanel.x >= canvas.x && battlePanel.x + battlePanel.w <= canvas.x + canvas.w);
@@ -200,6 +214,27 @@ check('battle menu button opens pause', await evaluate(`!!document.querySelector
 await evaluate(`document.querySelector('[data-a="resume"]').click()`);
 await sleep(250);
 check('resume restores the battle', await evaluate(`!document.querySelector('.battle-hud').classList.contains('hidden')`));
+
+console.log('4c. Dual-target cue and Twin rank on mobile');
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideBattle();g.battle=null;g.mode='world';g.ui.showWorld();g.debugStartBattle('emberling',[]);})()`);
+check('dual-target battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command'`, 5000));
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.enemies[0].hp=120;b.enemies[0].maxHp=120;b.select('jump');b.cursor=0.5;b.pressButton('a');b.cursor=0.5;b.pressButton('a');})()`);
+check('dual-target defend opens on mobile', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
+await sleep(160);
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;b.pressButton('a');})()`);
+check('partner cue highlights Tock on mobile', await waitFor(`(()=>{const v=window.__BROS_GAME__.battle.view;return v.cue && v.cue.target==='partner' && v.cue.button==='b' && document.querySelector('#ui-press-b').innerText.includes('TOCK') && document.querySelector('#ui-press-b').classList.contains('active');})()`, 2500));
+const dualLayout = await layout();
+check('mobile battle panel stays inside the canvas during partner cues', dualLayout.battlePanel.x >= dualLayout.canvas.x && dualLayout.battlePanel.x + dualLayout.battlePanel.w <= dualLayout.canvas.x + dualLayout.canvas.w && dualLayout.battlePanel.y + dualLayout.battlePanel.h <= dualLayout.canvas.y + dualLayout.canvas.h + 2);
+await shot('mobile-03c-dual-partner-cue');
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;document.querySelector('#ui-press-b').click();})()`);
+await sleep(160);
+check('partner cue resolves both mobile defenders', await evaluate(`(()=>{const v=window.__BROS_GAME__.battle.view;return v.phase==='resolve' && v.defendResult==='dodge' && v.defendPartnerResult==='parry';})()`));
+
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle=null;g.mode='world';g.ui.hideBattle();g.twinUses={bros_blitz:2};g.debugStartBattle('grubbo',[]);})()`);
+check('Twin rank battle starts on mobile', await waitFor(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.phase === 'command' && !!document.querySelector('[data-cmd="bros_blitz"]')`, 5000));
+await sleep(160);
+check('RANK II Twin Art label fits mobile menu', await evaluate(`(()=>{const btn=document.querySelector('[data-cmd="bros_blitz"]');const r=btn.getBoundingClientRect();const p=document.querySelector('.battle-panel').getBoundingClientRect();return btn.innerText.includes('RANK II') && r.x >= p.x - 1 && r.right <= p.right + 1;})()`));
+await shot('mobile-03d-twin-rank');
 
 console.log('5. Portrait settings');
 await setViewport(390, 844);

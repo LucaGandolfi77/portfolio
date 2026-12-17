@@ -22,49 +22,53 @@ export const ENEMIES: EnemyDef[] = [
   },
   {
     id: 'flitta', name: 'FLITTA', hp: 26, attack: 9, defense: 2, speed: 11, xp: 15,
-    weak: 'thunder', resist: 'jump', boss: false,
+    weak: 'thunder', resist: 'jump', boss: false, traits: ['thief'],
     colors: { body: '#7fc8e8', accent: '#e0f8ff', eye: '#20202a' }, telegraph: 'blast',
     attackMove: { name: 'DIVE PECK', kind: 'dive', cues: [{ button: 'a', label: 'DUCK!', kind: 'tap', window: 0.84 }] },
     dialogue: 'It hovers just out of jumping range. Try an elemental hand.'
   },
   {
     id: 'emberling', name: 'EMBERLING', hp: 34, attack: 12, defense: 6, speed: 6, xp: 20,
-    weak: 'thunder', resist: 'fire', boss: false,
+    weak: 'thunder', resist: 'fire', boss: false, traits: ['bomber'],
     colors: { body: '#e8823a', accent: '#ffe0a0', eye: '#20202a' }, telegraph: 'blast',
-    attackMove: { name: 'CINDER LOB', kind: 'ember', cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.95, window: 0.86 }] },
+    attackMove: {
+      name: 'CINDER LOB', kind: 'ember',
+      cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.95, window: 0.86 }],
+      partnerCues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.96, window: 0.9, target: 'partner' }]
+    },
     dialogue: 'Warm to the touch. Extremely warm.'
   },
   {
     id: 'shroom', name: 'SHROOM', hp: 40, attack: 10, defense: 8, speed: 4, xp: 22,
-    weak: 'fire', resist: 'thunder', boss: false,
+    weak: 'fire', resist: 'thunder', boss: false, traits: ['spiky', 'healer'],
     colors: { body: '#b05ac8', accent: '#f0d8f8', eye: '#20202a' }, telegraph: 'jump',
     attackMove: { name: 'SPORE PUFF', kind: 'spore', cues: [{ button: 'a', label: 'LEAP!', kind: 'tap', speed: 1.05 }] },
     dialogue: 'It looks friendly. It is not.'
   },
   {
     id: 'pebble', name: 'PEBBLE', hp: 46, attack: 13, defense: 11, speed: 3, xp: 25,
-    weak: 'hammer', resist: 'jump', boss: false,
+    weak: 'hammer', resist: 'jump', boss: false, traits: ['shielded'],
     colors: { body: '#7a8290', accent: '#b8c0cc', eye: '#20202a' }, telegraph: 'hammer',
     attackMove: { name: 'BOULDER ROLL', kind: 'roll', cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.92 }] },
     dialogue: 'A rock with opinions.'
   },
   {
     id: 'gusto', name: 'GUSTO', hp: 38, attack: 14, defense: 4, speed: 12, xp: 27,
-    weak: 'fire', resist: 'thunder', boss: false,
+    weak: 'fire', resist: 'thunder', boss: false, traits: ['healer'],
     colors: { body: '#a8d8e8', accent: '#ffffff', eye: '#20202a' }, telegraph: 'blast',
     attackMove: { name: 'GALE BLAST', kind: 'gust', cues: [{ button: 'a', label: 'BRACE!', kind: 'tap', window: 0.84 }] },
     dialogue: 'You can hear it coming. You still cannot dodge it.'
   },
   {
     id: 'mimicap', name: 'MIMICAP', hp: 44, attack: 15, defense: 7, speed: 8, xp: 30,
-    weak: 'hammer', resist: 'fire', boss: false,
+    weak: 'hammer', resist: 'fire', boss: false, traits: ['thief'],
     colors: { body: '#d0a860', accent: '#fff0c0', eye: '#20202a' }, telegraph: 'jump',
     attackMove: { name: 'LID SNAP', kind: 'mimic', cues: [{ button: 'a', label: 'HOP!', kind: 'tap', speed: 1.0 }] },
     dialogue: 'It impersonates a treasure chest. Rudely.'
   },
   {
     id: 'copper', name: 'COPPER CAP', hp: 120, attack: 17, defense: 9, speed: 8, xp: 90,
-    weak: 'thunder', resist: 'hammer', boss: true,
+    weak: 'thunder', resist: 'hammer', boss: true, traits: ['shielded'],
     colors: { body: '#c0703a', accent: '#ffe0a0', eye: '#501020' }, telegraph: 'hammer',
     attackMove: {
       name: 'SHIELD RAM', kind: 'ram',
@@ -117,7 +121,11 @@ export const ENEMIES: EnemyDef[] = [
     id: 'sandworm', name: 'SANDWORM', hp: 52, attack: 16, defense: 8, speed: 7, xp: 34,
     weak: 'fire', resist: 'hammer', boss: false,
     colors: { body: '#d8b46a', accent: '#f6e0a8', eye: '#402810' }, telegraph: 'blast',
-    attackMove: { name: 'BURROW STRIKE', kind: 'burrow', cues: [{ button: 'a', label: 'LEAP!', kind: 'tap', window: 0.86 }] },
+    attackMove: {
+      name: 'BURROW STRIKE', kind: 'burrow',
+      cues: [{ button: 'a', label: 'LEAP!', kind: 'tap', window: 0.86 }],
+      partnerCues: [{ button: 'b', label: 'SLAM!', kind: 'tap', speed: 0.94, window: 0.9, target: 'partner' }]
+    },
     dialogue: 'It swims through the sand. Very rude.'
   },
   {
@@ -131,7 +139,11 @@ export const ENEMIES: EnemyDef[] = [
     id: 'skyfin', name: 'SKYFIN', hp: 62, attack: 18, defense: 7, speed: 12, xp: 42,
     weak: 'thunder', resist: 'jump', boss: false,
     colors: { body: '#c8b8f0', accent: '#f0e8ff', eye: '#302050' }, telegraph: 'blast',
-    attackMove: { name: 'SONIC RING', kind: 'sonic', cues: [{ button: 'a', label: 'DUCK!', kind: 'tap', window: 0.84 }] },
+    attackMove: {
+      name: 'SONIC RING', kind: 'sonic',
+      cues: [{ button: 'a', label: 'DUCK!', kind: 'tap', window: 0.84 }],
+      partnerCues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.96, window: 0.88, target: 'partner' }]
+    },
     dialogue: 'A fish out of water, and very annoyed about it.'
   },
   {
@@ -146,7 +158,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.9 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.85, window: 0.92 },
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.9, window: 0.92 }
-      ]
+      ],
+      partnerCues: [{ button: 'a', label: 'HOP!', kind: 'tap', speed: 0.94, window: 0.9, target: 'partner' }]
     },
     dialogue: 'The desert has a king. He does not like visitors.',
     enragedLine: 'The desert itself rises against you!'
@@ -162,7 +175,8 @@ export const ENEMIES: EnemyDef[] = [
       enragedCues: [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.86, window: 0.92 },
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.82, window: 0.9 }
-      ]
+      ],
+      partnerCues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.92, window: 0.9, target: 'partner' }]
     },
     dialogue: 'It has guarded the peak for a thousand winters.',
     enragedLine: 'Winter has no mercy left to give.'
@@ -182,21 +196,22 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.02 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.94 },
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 }
-      ]
+      ],
+      partnerCues: [{ button: 'b', label: 'GUARD!', kind: 'tap', speed: 0.94, window: 0.9, target: 'partner' }]
     },
     dialogue: 'The storm above the keep. It has never lost.',
     enragedLine: 'The sky is mine - bow before the thunder!'
   },
   {
     id: 'crystalbug', name: 'CRYSTAL BUG', hp: 70, attack: 20, defense: 11, speed: 10, xp: 48,
-    weak: 'hammer', resist: 'thunder', boss: false,
+    weak: 'hammer', resist: 'thunder', boss: false, traits: ['spiky'],
     colors: { body: '#8fd8e8', accent: '#e0ffff', eye: '#203050' }, telegraph: 'blast',
     attackMove: { name: 'PRISM SHARDS', kind: 'prism', cues: [{ button: 'a', label: 'WEAVE!', kind: 'tap', window: 0.85 }] },
     dialogue: 'Its shell rings when you hit it. Pleasantly, then less so.'
   },
   {
     id: 'ashgolem', name: 'ASH GOLEM', hp: 84, attack: 23, defense: 15, speed: 5, xp: 55,
-    weak: 'thunder', resist: 'fire', boss: false,
+    weak: 'thunder', resist: 'fire', boss: false, traits: ['spiky'],
     colors: { body: '#5a5a5e', accent: '#ff8a4a', eye: '#401010' }, telegraph: 'hammer',
     attackMove: { name: 'MAGMA SLAM', kind: 'magma', cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.9 }] },
     dialogue: 'Still warm from a fire that went out centuries ago.'
@@ -205,12 +220,16 @@ export const ENEMIES: EnemyDef[] = [
     id: 'tidewraith', name: 'TIDE WRAITH', hp: 76, attack: 22, defense: 9, speed: 13, xp: 58,
     weak: 'fire', resist: 'jump', boss: false,
     colors: { body: '#5f8fb8', accent: '#c8e8ff', eye: '#102040' }, telegraph: 'blast',
-    attackMove: { name: 'TIDAL CRASH', kind: 'tide', cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', window: 0.86 }] },
+    attackMove: {
+      name: 'TIDAL CRASH', kind: 'tide',
+      cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', window: 0.86 }],
+      partnerCues: [{ button: 'b', label: 'BRACE!', kind: 'tap', speed: 0.94, window: 0.88, target: 'partner' }]
+    },
     dialogue: 'A sailor who forgot to come home.'
   },
   {
     id: 'voidmoth', name: 'VOID MOTH', hp: 82, attack: 24, defense: 10, speed: 14, xp: 62,
-    weak: 'fire', resist: 'hammer', boss: false,
+    weak: 'fire', resist: 'hammer', boss: false, traits: ['bomber'],
     colors: { body: '#6a5a8a', accent: '#d8c8ff', eye: '#301040' }, telegraph: 'blast',
     attackMove: { name: 'VOID ORB', kind: 'void', cues: [{ button: 'a', label: 'SLIP!', kind: 'tap', window: 0.84 }] },
     dialogue: 'It eats light. Bring a flame.'
@@ -265,6 +284,10 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.0 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.94 },
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 }
+      ],
+      partnerCues: [
+        { button: 'b', label: 'GUARD!', kind: 'tap', speed: 0.94, window: 0.9, target: 'partner' },
+        { button: 'a', label: 'HOP!', kind: 'tap', speed: 0.9, window: 0.9, target: 'partner' }
       ]
     },
     dialogue: 'The sky sends its announcement. It is not good news.',
@@ -287,6 +310,10 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.96 },
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.84, window: 0.9 }
+      ],
+      partnerCues: [
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.94, window: 0.9, target: 'partner' },
+        { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.9, window: 0.92, target: 'partner' }
       ]
     },
     dialogue: 'The one who wrote the letter. It has been waiting for you.',
@@ -295,3 +322,11 @@ export const ENEMIES: EnemyDef[] = [
 ];
 
 export const ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e])) as Record<string, EnemyDef>;
+
+export const TRAIT_INFO: Record<import('../game/types').EnemyTrait, { name: string; short: string; description: string }> = {
+  spiky: { name: 'SPIKY', short: 'SPK', description: 'Jump attacks bounce off for 25% damage.' },
+  healer: { name: 'HEALER', short: 'HEAL', description: 'Mends the most wounded ally below 70% HP instead of attacking.' },
+  bomber: { name: 'BOMBER', short: 'BOOM', description: 'Explodes when defeated, hurting every other living enemy for 25% of its max HP.' },
+  shielded: { name: 'SHIELDED', short: 'SHLD', description: 'Starts with a shield worth 30% of its max HP. Hammers deal double damage to the shield.' },
+  thief: { name: 'THIEF', short: 'LOOT', description: 'Steals 6 coins whenever it lands a hit. Defeat it to recover them.' }
+};

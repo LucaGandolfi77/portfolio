@@ -64,6 +64,10 @@ export interface AreaData {
   enemySpawns: { x: number; y: number; kind: string }[];
   chests: { x: number; y: number; opened: boolean }[];
   caches: { x: number; y: number; opened: boolean }[];
+  /** Three hidden Clockstar cogs per area, collected by walking over them. */
+  collectibles: { x: number; y: number; collected: boolean }[];
+  /** Twin lock pedestal: latch the spring socket (A) then swing the hammer socket (B) within 5 seconds. */
+  coopLock: { x: number; y: number; unlocked: boolean };
   exits: { x: number; y: number; to: string; dir: 'left' | 'right'; requiresBoss?: string }[];
   spawn: { x: number; y: number };
 }
@@ -126,6 +130,46 @@ export function generateArea(def: AreaDef): AreaData {
     caches.push({ x, y, opened: false });
   }
 
+  const collectibles: AreaData['collectibles'] = [];
+  const taken = new Set<string>([
+    ...chests.map((c) => `${c.x},${c.y}`),
+    ...caches.map((c) => `${c.x},${c.y}`),
+    ...exits.map((e) => `${e.x},${e.y}`)
+  ]);
+  let cogTries = 0;
+  while (collectibles.length < 3 && cogTries < 500) {
+    cogTries++;
+    const x = 3 + Math.floor(rand() * (w - 6));
+    const y = 2 + Math.floor(rand() * (h - 4));
+    const key = `${x},${y}`;
+    if (tiles[y][x] !== '.' || taken.has(key)) continue;
+    if (Math.abs(x - spawn.x) + Math.abs(y - spawn.y) < 4) continue;
+    taken.add(key);
+    collectibles.push({ x, y, collected: false });
+  }
+
+  let coopLock: AreaData['coopLock'] = { x: spawn.x + 2, y: spawn.y, unlocked: false };
+  let lockTries = 0;
+  while (lockTries < 500) {
+    lockTries++;
+    const x = 3 + Math.floor(rand() * (w - 6));
+    const y = 2 + Math.floor(rand() * (h - 4));
+    const key = `${x},${y}`;
+    if (tiles[y][x] !== '.' || taken.has(key)) continue;
+    if (Math.abs(x - spawn.x) + Math.abs(y - spawn.y) < 5) continue;
+    const nearSpecial = chests.some((c) => Math.abs(c.x - x) + Math.abs(c.y - y) <= 1)
+      || caches.some((c) => Math.abs(c.x - x) + Math.abs(c.y - y) <= 1)
+      || collectibles.some((c) => Math.abs(c.x - x) + Math.abs(c.y - y) <= 1);
+    if (nearSpecial) continue;
+    taken.add(key);
+    coopLock = { x, y, unlocked: false };
+    break;
+  }
+  if (lockTries >= 500) {
+    // Guaranteed fallback on the cleared corridor beside the spawn.
+    coopLock = { x: spawn.x + 2, y: spawn.y, unlocked: false };
+  }
+
   const enemySpawns: AreaData['enemySpawns'] = [];
   for (let i = 0; i < 4 + Math.floor(rand() * 3); i++) {
     const x = 5 + Math.floor(rand() * (w - 10));
@@ -133,5 +177,5 @@ export function generateArea(def: AreaDef): AreaData {
     if (tiles[y][x] !== '.' || Math.abs(x - spawn.x) + Math.abs(y - spawn.y) < 5) continue;
     enemySpawns.push({ x, y, kind: def.enemies[i % def.enemies.length] });
   }
-  return { tiles, width: w, height: h, enemySpawns, chests, caches, exits, spawn };
+  return { tiles, width: w, height: h, enemySpawns, chests, caches, collectibles, coopLock, exits, spawn };
 }

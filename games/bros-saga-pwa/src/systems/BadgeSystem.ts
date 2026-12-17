@@ -37,6 +37,7 @@ export class BadgeSystem {
       out.timing = (out.timing ?? 0) + (e.timing ?? 0);
       out.loot = (out.loot ?? 0) + (e.loot ?? 0);
       out.perfect = (out.perfect ?? 0) + (e.perfect ?? 0);
+      out.bpStart = (out.bpStart ?? 0) + (e.bpStart ?? 0);
     }
     return out;
   }

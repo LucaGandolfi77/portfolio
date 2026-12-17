@@ -13,7 +13,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'quickstep', name: 'QUICKSTEP', description: '+6 speed.', cost: 20, effects: { speed: 6 } },
   { id: 'golden_touch', name: 'GOLDEN TOUCH', description: '+3 coins from every battle.', cost: 28, effects: { loot: 3 } },
   { id: 'master_core', name: 'MASTER CORE', description: 'Widest timing and strongest perfect hits.', cost: 36, effects: { timing: 0.14, perfect: 0.3 } },
-  { id: 'vital_charm', name: 'VITAL CHARM', description: '+12 HP and +2 defence.', cost: 30, effects: { maxHp: 12, defense: 2 } }
+  { id: 'vital_charm', name: 'VITAL CHARM', description: '+12 HP and +2 defence.', cost: 30, effects: { maxHp: 12, defense: 2 } },
+  { id: 'battery_core', name: 'WIND-UP CORE', description: '+2 BP at the start of every battle.', cost: 20, effects: { bpStart: 2 } }
 ];
 
 export const BADGE_BY_ID = Object.fromEntries(BADGES.map((b) => [b.id, b])) as Record<string, BadgeDef>;

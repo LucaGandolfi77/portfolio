@@ -1,7 +1,7 @@
 # TWINSPARK SAGA — The Clockstar Letter
 
 <!-- versioning:start -->
-**Versione:** `0.6.0`<br>
+**Versione:** `0.7.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-17
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.6.0`
+`0.7.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -58,13 +58,16 @@ The 13 area backdrops, title/key art, PWA icons, hero/enemy sprites and overworl
 
 ### Overworld
 - Move with arrows/WASD or the touch D-pad; the other cogmouse follows. **SWAP** changes the leader.
-- **A**: jump, open chests, talk to quest NPCs and strike roaming enemies first (jump opening: softened enemies).
-- **B**: hammer swing — breaks **spark caches** for coins and strikes first with a hammer opening (cracked armour).
+- **A**: jump, open chests, talk to quest NPCs, open the Cobble Town shop and latch **spring sockets** on twin locks; strikes roaming enemies first (jump opening: softened enemies).
+- **B**: hammer swing — breaks **spark caches** for coins, swings **hammer sockets** on twin locks and strikes first with a hammer opening (cracked armour).
+- **Cobble Town Cog Shop**: a striped supply stall sits along the town's central road. Talk to the shopkeeper (A) to buy **Ember Buns (8 coins)**, **Spark Roots (10)**, **Second Wind (18)** and **Winding Keys (12)**. Purchases spend coins immediately, save, and update the stock counter.
+- **Clockstar Cogs**: each of the 13 areas hides **3 spinning brass cogs** (39 total) on walkable tiles. Walking over one collects it for +5 coins and records it under Collections → Clockstar Cogs; collecting all 3 in an area awards a +25 coin area bonus.
+- **Twin locks**: every area has one twin-lock pedestal. Press **A** near its gold spring socket to latch it, then press **B** near the cyan hammer socket within **5 seconds** to release the lock for +15 coins. Waiting too long lets the spring socket spring back; released locks persist per area.
 - **POWER**: uses unlocked field powers — Spring Jump (double jump), Anvil Drop, Coil Glide, Forge Dash / Volt Dash and Link Guard.
 - **Boss guardians & seals**: each boss patrols its area under a golden crown marker. The road ahead is **sealed** (padlock on the exit) until the boss is defeated; once it falls the boss disappears from the map, the seal breaks and the next area unlocks. Touching a boss shows its intro line; when it turns ENRAGED it delivers an enraged quote.
-- **World persistence**: opened chests and spark caches are saved per area (`openedChests`/`openedCaches` in the v4 save), so reloading an area or the save no longer respawns loot. Winning a roaming battle removes that enemy instance and opens a short post-battle grace window before another encounter can trigger.
+- **World persistence**: opened chests and spark caches, collected Clockstar cogs, released twin locks and Twin Art use counts are saved in the v4 save (`openedChests`/`openedCaches` plus optional `cogs`/`coopLocks`/`twinUses`), so reloading an area or the save no longer respawns loot. Winning a roaming battle removes that enemy instance and opens a short post-battle grace window before another encounter can trigger.
 - First **normal New Adventure** starts with a guided tutorial battle: the menu is gated to JUMP, then defence is explained on the first enemy callout, and HAMMER finishes the lesson (saved in `bros-saga:tutorial`).
-- 13 deterministic areas, 10 bosses, chests, spark caches, side quests, roaming multi-enemy encounters.
+- 13 deterministic areas, 10 bosses, chests (which can hold Winding Keys), spark caches, hidden cog collectibles, twin locks, side quests and roaming multi-enemy encounters.
 
 ### Battle: A/B cue engine
 Battles support **1–3 enemies** (regular encounters scale with area; bosses bring escorts). **Nib and Tock hold the left side of the stage while enemies are staged on the right on the same ground line** (`src/render/battleLayout.ts`), smaller than before and shrinking when more enemies share the field (1.7× single, 1.45× pair, 1.3× triple, bosses +6%). Because everyone stands on the same line, **enemies attack right → left and the protagonists attack left → right**, each side with its own animated moves. Each round alternates Nib and Tock; **SWAP** (Tab or button) chooses who acts, **TARGET** (Q, button or tapping an enemy HP card) picks the target.
@@ -76,9 +79,9 @@ Cues are data-driven per move:
 | **JUMP** | A, A | Two timed bounces; perfect double bounce deals bonus damage. |
 | **HAMMER** | B | Heavy swing; good hits stun the target. |
 | **Cinder Hand / Arc Hand** | A | Elemental palm; Arc Hand shocks. |
-| **Cog Combo** (3 BP) | A, B | Single-target Twin Art. |
-| **Gearstorm** (5 BP) | A, B, A | Hits every enemy. |
-| **Clockstar Rush** (8 BP) | A, B, B, hold-release A | Final Twin Art, hits every enemy. |
+| **Cog Combo** (3 BP) | A, B | Single-target Twin Art. RANK II 4 BP A,B,A; RANK III 6 BP A,B,A,B. |
+| **Gearstorm** (5 BP) | A, B, A | Hits every enemy. RANK II 7 BP A,B,A,B; RANK III 9 BP A,B,A,B,A. |
+| **Clockstar Rush** (8 BP) | A, B, B, hold-release A | Final Twin Art, hits every enemy. RANK II 9 BP adds an A spin cue; RANK III 10 BP adds A,B before the hold. |
 | **Spring Storm** (3 BP) | A, A, A | Stuns the target. |
 | **Anvil Drop** (2 BP) | A, hold-release B | Quakes and stuns all enemies. |
 | **Forge Rush** (3 BP) | A, A, A | Burns the target. |
@@ -86,6 +89,20 @@ Cues are data-driven per move:
 | **Link Guard** (4 BP) | B | Counters the next enemy attack for free. |
 | **Spark Burst** (100% Spark) | A, B, B, hold-release A | Unlocked by filling the Spark meter; blasts all enemies. |
 
+- **Twin Art ranks**: every Twin Art has **HARD (RANK II)** and **SUPER (RANK III)** versions unlocked by successful uses — 2 successful uses reach RANK II, 5 reach RANK III. Higher ranks cost more BP and add longer, faster cue chains with higher power (see table). The command menu labels them `· RANK II` / `· RANK III`; unaffordable Twin Arts stay visible but greyed out. Uses persist in the save (`twinUses`) across battles and New Game+.
+- **BP economy**: every resolved attack restores **+1 BP**, or **+2 BP** when the resolved move is graded **PERFECT HIT!** The new **Winding Key** item restores **3 BP** in battle (starts in the inventory, appears in chests and the shop), and the **WIND-UP CORE** badge adds **+2 BP at the start of every battle** (base start is 3 BP, capped at 10).
+- **Enemy traits**: some enemies carry special behaviours shown on their battle card, canvas pill and Bestiary entry:
+
+| Trait | Enemies | Effect |
+| --- | --- | --- |
+| **SPIKY** | Shroom, Ash Golem, Crystal Bug | Jump attacks deal only 25% damage and pop `SPIKY!`. |
+| **HEALER** | Gusto, Shroom | On its turn, mends the most wounded living ally below 70% HP for 18% max HP instead of attacking. |
+| **BOMBER** | Emberling, Void Moth | Explodes on defeat (`BOOM!`), dealing 25% of its max HP to every other living enemy — chains through other bombers. |
+| **SHIELDED** | Pebble, Copper Cap | Starts with an extra shield worth 30% max HP. Hammers strip shield twice as fast; leftover damage overflows to HP. |
+| **THIEF** | Mimicap, Flitta | Steals 6 coins whenever it lands a hit; defeating it recovers all stolen coins. |
+
+- **Dual-target attacks**: nine enemies add a partner cue chain after their base (or enraged) chain that must be answered by the other cogmouse — Emberling (B PARRY), Sandworm (B SLAM), Skyfin (B PARRY), Tide Wraith (B BRACE), Dune King (A HOP), Frost Warden (B PARRY), Sky Tyrant (B GUARD), Storm Herald (B GUARD → A HOP) and Night Emperor (B PARRY → A LEAP). The cue ring, brace poses, attack travel and popups move to the right hero, and both cogmice resolve individually: a hero who completes their chain counters, while a hero who fails takes damage (partner messages are prefixed with their name). `BattleView` exposes `cue.target`, `attackPartnerButton`, `defendPartnerResult`, `defendPartnerButton` and `defendPartnerPerfect`.
+- **Emotes & banter**: comic emote bubbles (`!`, `?`, `!!`, `★`, `>_<`, `...`) pop over heroes and enemies on battle start, perfect hits, low HP, boss enrage, cog pickups and twin locks. Non-boss battles open with a Nib/Tock banter quip on the floating tip, with occasional quips after perfect hits and when a hero drops to 30% HP; the banner priority is tutorial tip → boss/enraged quote → banter.
 - **Timing windows & grades**: press when the cursor hits the yellow window. Each press is graded **OK** (outer rim), **GOOD** (inner band) or **PERFECT** (white core). The resolved move is graded from the cue chain — **PERFECT HIT!** (all cues perfect, gold flash + sparkles + double shockwave + big damage), **GOOD HIT!** (solid chain, cyan ring + flash) or **OK HIT!** (partial/edge timing) — with escalating particle bursts, screen shake, enemy flash and popups. Wrong button or a miss weakens/ends the chain and pops **EARLY!**, **LATE!**, **WRONG!** or **TOO SLOW**.
 - **Post-battle animations**: winning triggers a celebration on the stage — defeated enemies spin and poof away, confetti fountains fall from the sky, Nib and Tock hop and cheer with twinkling stars around them while a bouncing **VICTORY!** banner pops in; losing fades the cogmice with a **DEFEATED...** banner and dizzy stars.
 - **Enemy cards** show WEAK/RESIST hints for each living enemy (and toggle the ENRAGED highlight for bosses in phase 2); the **Bestiary** in the main menu records every enemy you meet with weaknesses, signature attack cues, enraged chain and notes (`? ? ?` until encountered).
@@ -143,6 +160,8 @@ Every enemy has a unique attack name, animation and defence cue, defined in `src
 | Storm Herald (boss) | TEMPEST BOLTS | twin bolts & rain | A DODGE! → B PARRY! |
 | Night Emperor (final boss) | ECLIPSE BEAM | dark sun & eclipse beam | A DODGE! → B PARRY! → A LEAP! |
 
+Dual-target partner cues follow the base or enraged chain for Emberling, Sandworm, Skyfin, Tide Wraith, Dune King, Frost Warden, Sky Tyrant, Storm Herald and Night Emperor (see the traits & dual-target section above).
+
 ### Protagonist attack animations (left → right)
 Every player move and item has its own left-to-right choreography, drawn procedurally by `src/render/HeroFx.ts`. The active hero (or both cogmice for Twin Arts) advances across the stage as the timing cues are hit, lands the blow on the enemies on the right, then walks back during the resolve window:
 
@@ -161,14 +180,14 @@ Every player move and item has its own left-to-right choreography, drawn procedu
 | **Arc Tether** | Tock charges a static orb, then chains lightning to every enemy. |
 | **Link Guard** | Both heroes brace inside a rotating cyan/gold shield bubble. |
 | **Spark Burst** | Both heroes gather sparks, advance and unleash a cyan-gold energy wave across all enemies. |
-| **Ember Bun / Spark Root / Second Wind** | Floating bun or root with healing/boosting sparkles, or a green-cyan wind swirl around both heroes. |
+| **Ember Bun / Spark Root / Second Wind / Winding Key** | Floating bun or root with healing/boosting sparkles, a green-cyan wind swirl around both heroes, or a spinning golden brass wind-up key with rising BP sparks. |
 
 ### Items, progression and replay
-- **Ember Bun** heals 30 HP; **Spark Root** boosts power for the battle; **Second Wind** revives a fainted mouse at half HP (internal IDs stay save-compatible).
-- Six field powers unlock by level and double as battle techniques; 13 badges (max 2 equipped) tune stats, timing windows, loot and perfect hits.
+- **Ember Bun** heals 30 HP; **Spark Root** boosts power for the battle; **Second Wind** revives a fainted mouse at half HP; **Winding Key** restores 3 BP (internal IDs stay save-compatible).
+- Six field powers unlock by level and double as battle techniques; **14 badges** (max 2 equipped) tune stats, timing windows, loot, perfect hits and starting BP (WIND-UP CORE).
 - XP levels each mouse independently to level 20; choose POWER / DEFENCE / SPEED on level-up.
-- Five minigames, six side quests, achievements, collections, four challenge modes, New Game+, endless dungeon, boss rush, daily seeded challenges and local leaderboards.
-- Save format is **v4** (`bros-saga:save`); v1–v3 saves are normalised and migrated automatically.
+- Five minigames, six side quests, achievements, collections (including 39 Clockstar cogs), four challenge modes, New Game+, endless dungeon, boss rush, daily seeded challenges and local leaderboards.
+- Save format remains **v4** (`bros-saga:save`); v1–v3 saves are normalised and migrated automatically, and optional `twinUses`, `cogs` and `coopLocks` fields are restored when present. Chests can hold Ember Buns, Spark Roots, Second Wind or Winding Keys.
 
 ## Art pipeline
 
@@ -222,9 +241,9 @@ Arrows/WASD move · J/Space/Enter = A · K/X = B · Tab/Shift = SWAP (field and 
 ## Testing
 
 ```bash
-npm test              # 49/49 logic tests
-npm run test:browser  # settings, tutorial, multi-enemy battles, cue feedback, hit grades, victory celebration, boss quotes/enrage, bestiary, seals, badges, offline PWA, screenshots
-npm run test:mobile   # 844x390 + 390x844 layout, tutorial overlay, same-height stage, protagonist/enemy attacks, volume sliders, settings, screenshots
+npm test              # 71/71 logic tests
+npm run test:browser  # settings, tutorial, multi-enemy battles, cue feedback, hit grades, victory celebration, boss quotes/enrage, bestiary traits, seals, 14 badges, Winding Key, dual cues, Twin ranks, shop, cogs, twin locks, offline PWA, screenshots
+npm run test:mobile   # 844x390 + 390x844 layout, tutorial overlay, same-height stage, protagonist/enemy attacks, shop layout, traits/banter, dual-target partner cues, Twin rank menu, volume sliders, settings, screenshots
 ```
 
-The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, OK/GOOD/PERFECT hit grading, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses, defence outcomes and poses, tutorial state machine, boss enraged chains/phase 2 and sealed exits, early/late/wrong timing feedback, bestiary data, post-battle grace/enemy clearing, chest & cache persistence and deterministic spark caches.
+The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, OK/GOOD/PERFECT hit grading, Twin Art BP costs and ranks (RANK II/III unlock, menu labels, onTwinUse, misses), Winding Key/perfect BP/WIND-UP CORE, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, all five enemy traits (spiky damage, healer AI, bomber explosions, shields and hammer stripping, thief steal/recover), dual-target partner cues and per-hero defence outcomes, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses (including item_winding), defence outcomes and poses, tutorial state machine, boss enraged chains/phase 2 and sealed exits, early/late/wrong timing feedback, bestiary data, post-battle grace/enemy clearing, chest/cache/cog/twin-lock persistence, deterministic spark caches, 3 cogs + twin lock per area and the 39-entry cog collection.

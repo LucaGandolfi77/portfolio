@@ -4,6 +4,53 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
+### Added
+
+- **BP economy & Winding Key**:
+  - New item `winding` (**WINDING KEY**, kind `bp`, value 3): restores 3 BP in battle (capped at 10), starts in the inventory, can be found in chests (`CHEST_ITEMS = ['mushroom', 'pepper', 'oneup', 'winding']`) and is sold in the shop. `HeroFx` draws a spinning golden key with rising BP sparks (`item_winding`).
+  - Resolved attacks now grant +2 BP on a **PERFECT** grade (instead of +1); Spark/heal item animations and menu entries include the Winding Key.
+  - New badge `battery_core` (**WIND-UP CORE**, 20 coins, `effects.bpStart: 2`): every battle starts with 3 + bonus BP (cap 10). `BadgeSystem.bonus()` aggregates `bpStart`.
+- **Enemy traits** (`EnemyTrait`: `spiky`, `healer`, `bomber`, `shielded`, `thief`):
+  - `spiky` (Shroom, Ash Golem, Crystal Bug): jumps deal ×0.25 damage and append `SPIKY!`.
+  - `healer` (Gusto, Shroom): instead of attacking, heals the most wounded living ally below 70% HP for 18% max HP (`onHeal` callback, `+X` popup/ring/emote).
+  - `bomber` (Emberling, Void Moth): detonates on defeat for 25% max HP to every other living enemy, chains through bombers, shows `BOOM!` and reports damage (`onBoom` callback).
+  - `shielded` (Pebble, Copper Cap): starts with a shield of `round(hp * 0.3)`; hammers strip shield twice as fast, overflow carries to HP; canvas shield pill and enemy-chip shield line.
+  - `thief` (Mimicap, Flitta): steals 6 coins on a landed hit (`onSteal`) and returns all stolen coins when defeated (`onRecover`), with messages and popups.
+  - `TRAIT_INFO` documents all traits; Bestiary shows trait tags and descriptions; enemy chip titles list traits + shield.
+- **Dual-target enemy attacks**:
+  - `EnemyAttackDef.partnerCues` + `CueSpec.target: 'active' | 'partner'` for nine enemies: Emberling, Sandworm, Skyfin, Tide Wraith, Dune King, Frost Warden, Sky Tyrant, Storm Herald and Night Emperor. `defenseCuesFor()` appends partner cues after the base or enraged chain.
+  - `BattleSystem` tracks per-target hits/perfects/needs/misses; a miss on one target's cue still lets the partner answer their chain. Each cogmouse resolves independently (`defendResult`/`defendPartnerResult`, `defendButton`/`defendPartnerButton`, `defendPerfect`/`defendPartnerPerfect`): success counters, failure takes damage, and partner messages are prefixed with the mouse's name.
+  - `BattleCueView.target` and `BattleView.attackPartnerButton` expose partner prompts. UI cue hints show `TOCK: PARRY!`-style labels; Renderer moves the cue ring, brace/hammer poses, defend contexts and enemy attack travel to the right hero, and draws both cogmice's defence animations.
+- **Twin Art ranks**:
+  - `BattleMove.ranks` defines RANK II / RANK III for Cog Combo (4/6 BP, power 36/45, 3/4 cues), Gearstorm (7/9 BP, power 44/54, 4/5 cues) and Clockstar Rush (9/10 BP, power 58/68, 5/6 cues, hold-release finish).
+  - Rank comes from persistent `twinUses` (`twinRankForUses`: RANK II at 2+ successful uses, RANK III at 5+). Successful uses increment through `onTwinUse(moveId, uses, rank)`; total misses do not count. Menu entries show `· RANK II/III`, rank BP cost and detail; unaffordable Twin Arts are greyed out until affordable (`menu[].disabled`). `moveAtRank()` selects effective BP/power/cues.
+  - `twinUses` persists in the v4 save, is passed into `BattleSystem`, restored on load/New Game+ and reset on New Game.
+- **Emotes & banter**:
+  - Renderer `emoteBro()` / `emoteEnemy()` comic bubbles (cream rounded bubble with tail, pop-in, world + battle anchors) for `!`, `?`, `!!`, `★`, `>_<`, `...`; triggered on battle start, PERFECT hits, hero hurt, low HP, boss enrage, cog pickups and twin locks.
+  - Nib/Tock banter quips for non-boss battle starts, occasional PERFECT hits and low HP via `Game.banterText`/`banterTimer`; floating tip priority is tutorial → boss/enraged quote → banter, with a dedicated banter style.
+- **Cobble Town Cog Shop**:
+  - New supply stall in Cobble Town (`Overworld.shop`, rendered as a striped awning stall with shopkeeper and SHOP sign; A near it fires `onShop`).
+  - `UI.shop()` lists Ember Bun (8), Spark Root (10), Second Wind (18), Winding Key (12) with owned counts, coin total, buy buttons and purchase feedback; `Game.openShop()/buyItem()/closeShop()` handle pause/world transitions, saving and SFX.
+- **Hidden Clockstar cogs**:
+  - `generateArea()` places 3 deterministic walk-over collectibles (`AreaData.collectibles`) per area (39 total). `Overworld` collects them on contact (`onCog`), persists keys in `cogs`/`getProgress()`, and `Game` rewards 5 coins per cog (+25 bonus for all 3), unlocks `${areaId}:${index}` in the new `cogs` collection category (CLOCKSTAR COGS x/39) and shows dialogue/emote/popups. Renderer draws spinning glowing brass gears.
+- **Area twin locks**:
+  - One `AreaData.coopLock` pedestal per area, persisted in `coopLocks`/`getProgress()`. Press A near the spring socket to latch it (5-second window, timer bar rendered), then B near the hammer socket to release it for +15 coins (`onCoop`); wrong order or timeout resets with feedback. Renderer draws a two-socket A/B pedestal, primed glow/timer and unlocked check mark.
+
+### Changed
+
+- `BattleEnemyView` adds `traits`, `shield`, `stolen`; `BattleCallbacks` adds `onHeal`, `onBoom`, `onSteal`, `onRecover`, `onTwinUse`; `WorldCallbacks` adds optional `onCog`, `onCoop`, `onShop` and extended `getProgress` fields; `UICallbacks` adds `onBuyItem`/`onShopBack`.
+- `Overworld` map generation now includes collectibles and twin lock without changing chest/cache positions; tests/callbacks without the new optional hooks stay compatible.
+- UI command-grid signature includes rank labels/disabled state so Twin Art rank unlocks refresh immediately; How to Play and Bestiary copy updated.
+- README/CHANGELOG updated; version bumped to 0.7.0; catalog description and generated catalog refreshed.
+
+### Tests
+
+- Logic suite expanded from 49 to **71 tests**: BP item/perfect BP/WIND-UP CORE, all five traits (spiky, healer, bomber, shield, thief), dual-target data and per-target resolution (including enraged partner chains), Twin rank data/menu/cost/unlock/miss, shop stock/prices, cog collection/bonus/persistence, twin-lock timer/order/persistence/shop interaction, and 3 cogs + twin lock in every area.
+- Browser smoke expanded with town shop purchase flow, pebble shield/traits chip + banter tip + Winding Key animation, Emberling dual-target partner cue resolution, RANK II menu/chain/perfect use/persistence, cog pickup + Collections `/39`, twin lock prime/release + save, and Bestiary traits/dual cues; refreshed screenshots include `06-town-shop.png`, `06b-shop.png`, `07-pebble-traits.png`, `07b-winding-key.png`, `08b-dual-partner-cue.png`, `08c-dual-resolve.png`, `09-twin-rank-menu.png`, `09b-twin-rank-perfect.png`, `10-cog-world.png`, `10c-collections-cogs.png`, `11b-twin-lock-primed.png`, `12-bestiary-traits.png`.
+- Mobile smoke expanded with the responsive shop, banter tip, thief trait chip, dual-target partner cue layout/resolution and RANK II mobile menu (`mobile-02c-shop.png`, `mobile-03c-dual-partner-cue.png`, `mobile-03d-twin-rank.png`); all existing desktop/mobile/PWA checks remain green.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

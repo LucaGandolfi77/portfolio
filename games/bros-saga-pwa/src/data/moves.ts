@@ -36,6 +36,25 @@ export const MOVES: BattleMove[] = [
     cues: [
       { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.05 },
       { button: 'b', label: 'CLANG!', kind: 'tap', speed: 1.0 }
+    ],
+    ranks: [
+      {
+        bp: 4, power: 36,
+        cues: [
+          { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.06 },
+          { button: 'b', label: 'CLANG!', kind: 'tap', speed: 1.0 },
+          { button: 'a', label: 'BONK!', kind: 'tap', speed: 0.94, window: 0.92 }
+        ]
+      },
+      {
+        bp: 6, power: 45,
+        cues: [
+          { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.08 },
+          { button: 'b', label: 'CLANG!', kind: 'tap', speed: 1.02 },
+          { button: 'a', label: 'BONK!', kind: 'tap', speed: 0.96, window: 0.94 },
+          { button: 'b', label: 'CLASH!', kind: 'tap', speed: 0.9, window: 0.9 }
+        ]
+      }
     ]
   },
   {
@@ -46,6 +65,27 @@ export const MOVES: BattleMove[] = [
       { button: 'a', label: 'WIND UP!', kind: 'tap', speed: 1.0 },
       { button: 'b', label: 'SPIN!', kind: 'tap', speed: 0.95 },
       { button: 'a', label: 'LAUNCH!', kind: 'tap', speed: 0.9, window: 0.9 }
+    ],
+    ranks: [
+      {
+        bp: 7, power: 44,
+        cues: [
+          { button: 'a', label: 'WIND UP!', kind: 'tap', speed: 1.02 },
+          { button: 'b', label: 'SPIN!', kind: 'tap', speed: 0.97 },
+          { button: 'a', label: 'LAUNCH!', kind: 'tap', speed: 0.92, window: 0.92 },
+          { button: 'b', label: 'REV!', kind: 'tap', speed: 0.88, window: 0.9 }
+        ]
+      },
+      {
+        bp: 9, power: 54,
+        cues: [
+          { button: 'a', label: 'WIND UP!', kind: 'tap', speed: 1.04 },
+          { button: 'b', label: 'SPIN!', kind: 'tap', speed: 0.99 },
+          { button: 'a', label: 'LAUNCH!', kind: 'tap', speed: 0.94, window: 0.94 },
+          { button: 'b', label: 'REV!', kind: 'tap', speed: 0.9, window: 0.92 },
+          { button: 'a', label: 'BOOST!', kind: 'tap', speed: 0.86, window: 0.9 }
+        ]
+      }
     ]
   },
   {
@@ -57,6 +97,29 @@ export const MOVES: BattleMove[] = [
       { button: 'b', label: 'CLANG!', kind: 'tap', speed: 1.0 },
       { button: 'b', label: 'SMASH!', kind: 'tap', speed: 0.94 },
       { button: 'a', label: 'CLOCKSTAR!', kind: 'hold', speed: 0.82, window: 1.15 }
+    ],
+    ranks: [
+      {
+        bp: 9, power: 58,
+        cues: [
+          { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.06 },
+          { button: 'b', label: 'CLANG!', kind: 'tap', speed: 1.02 },
+          { button: 'b', label: 'SMASH!', kind: 'tap', speed: 0.96 },
+          { button: 'a', label: 'SPIN!', kind: 'tap', speed: 0.92, window: 0.94 },
+          { button: 'a', label: 'CLOCKSTAR!', kind: 'hold', speed: 0.86, window: 1.15 }
+        ]
+      },
+      {
+        bp: 10, power: 68,
+        cues: [
+          { button: 'a', label: 'SPRING!', kind: 'tap', speed: 1.08 },
+          { button: 'b', label: 'CLANG!', kind: 'tap', speed: 1.04 },
+          { button: 'b', label: 'SMASH!', kind: 'tap', speed: 0.98 },
+          { button: 'a', label: 'SPIN!', kind: 'tap', speed: 0.94, window: 0.95 },
+          { button: 'b', label: 'CRASH!', kind: 'tap', speed: 0.9, window: 0.92 },
+          { button: 'a', label: 'CLOCKSTAR!', kind: 'hold', speed: 0.88, window: 1.15 }
+        ]
+      }
     ]
   },
   {
@@ -121,6 +184,22 @@ export const MOVE_BY_ID = Object.fromEntries(MOVES.map((m) => [m.id, m])) as Rec
 
 export function unlockedBros(level: number): BattleMove[] {
   return MOVES.filter((m) => m.kind === 'bros' && (m.id === 'bros_blitz' || (m.id === 'twin_cyclone' && level >= 3) || (m.id === 'star_combo' && level >= 5)));
+}
+
+/** Rank I (0 uses), Rank II (2+ uses), Rank III (5+ uses) for Twin Arts. */
+export function twinRankForUses(uses: number): 1 | 2 | 3 {
+  if (uses >= 5) return 3;
+  if (uses >= 2) return 2;
+  return 1;
+}
+
+export const RANK_LABEL: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III' };
+
+/** Returns a copy of a Twin Art at the requested rank (1 = base, 2 = HARD, 3 = SUPER). */
+export function moveAtRank(move: BattleMove, rank: 1 | 2 | 3): BattleMove {
+  if (rank === 1 || !move.ranks?.length) return move;
+  const picked = move.ranks[Math.min(rank - 2, move.ranks.length - 1)];
+  return { ...move, bp: picked.bp, power: picked.power, cues: picked.cues };
 }
 
 export function powerMovesForLevel(level: number): BattleMove[] {

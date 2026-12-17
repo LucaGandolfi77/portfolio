@@ -1,6 +1,8 @@
 import { AREAS, AREA_BY_ID } from '../data/areas';
 import { initialBro, normalizeBros } from '../data/bros';
 import { ENEMY_BY_ID } from '../data/enemies';
+import { ITEM_BY_ID, SHOP_PRICE } from '../data/items';
+import { MOVE_BY_ID, RANK_LABEL, twinRankForUses } from '../data/moves';
 import { InputManager } from '../input/InputManager';
 import { TouchControls } from '../input/TouchControls';
 import { Renderer } from '../render/Renderer';
@@ -19,7 +21,7 @@ import { MINIGAME_BY_ID } from '../data/minigames';
 import { powersForLevel } from '../data/powers';
 import type { MinigameId } from './types';
 import { BattleSystem } from '../systems/BattleSystem';
-import { Overworld } from '../systems/Overworld';
+import { COG_AREA_BONUS, COG_COIN_REWARD, COOP_LOCK_REWARD, Overworld } from '../systems/Overworld';
 import { UI } from '../ui/UI';
 import type { BroState, EnemyDef } from './types';
 import { TutorialDirector } from './Tutorial';
@@ -27,6 +29,24 @@ import { TutorialDirector } from './Tutorial';
 const SAVE_KEY = 'bros-saga:save';
 const SETTINGS_KEY = 'bros-saga:settings';
 const TUTORIAL_KEY = 'bros-saga:tutorial';
+
+const BANTER = {
+  start: [
+    'Nib: "Fresh gears, Tock!" · Tock: "Do try to time it."',
+    'Tock: "Observe the enemy pattern." · Nib: "Observe my hammer!"',
+    'Nib: "Bet I get the first PERFECT!" · Tock: "Bet you miss the second cue."'
+  ],
+  perfect: [
+    'Nib: "Now THAT was timing!" · Tock: "Acceptable."',
+    'Tock: "Textbook cadence." · Nib: "Did you see that?!"',
+    'Nib: "Clockwork precision!" · Tock: "I taught him that."'
+  ],
+  lowhp: [
+    'Nib: "Still ticking!" · Tock: "Mostly ticking."',
+    'Tock: "Guard up — I mean it." · Nib: "I am guarding!"',
+    'Nib: "We can fix this with a bun!" · Tock: "Or six."'
+  ]
+} as const;
 
 interface SaveData {
   version: number;
@@ -42,6 +62,9 @@ interface SaveData {
   challenge?: string;
   openedChests?: Record<string, string[]>;
   openedCaches?: Record<string, string[]>;
+  twinUses?: Record<string, number>;
+  cogs?: Record<string, string[]>;
+  coopLocks?: Record<string, string[]>;
 }
 
 interface GameSettings {
@@ -57,10 +80,19 @@ type RunKind = 'none' | 'endless' | 'bossrush' | 'daily';
 export class Game {
   mode: Mode = 'menu';
   bros: BroState[] = [initialBro('nib'), initialBro('tock')];
-  items: Record<string, number> = { mushroom: 2, pepper: 1, oneup: 1 };
+  items: Record<string, number> = { mushroom: 2, pepper: 1, oneup: 1, winding: 1 };
   settings: GameSettings = { timingAssist: false, haptics: true, musicVolume: 0.7, sfxVolume: 0.8 };
   private openedChests: Record<string, string[]> = {};
   private openedCaches: Record<string, string[]> = {};
+  private collectedCogs: Record<string, string[]> = {};
+  private coopLocks: Record<string, string[]> = {};
+  twinUses: Record<string, number> = {};
+  banterText = '';
+  banterTimer = 0;
+  private banterSeq = 0;
+  private perfectBanterCount = 0;
+  private lowHpBanterShown = false;
+  private shopMessage = '';
   private bossQuote = '';
   private bossQuoteTimer = 0;
   private encounterCount = 0;
@@ -125,6 +157,8 @@ export class Game {
       onBadges: () => this.ui.badges(this.badges, this.coins),
       onBadgeToggle: (id) => { this.badges.toggle(id); this.ui.badges(this.badges, this.coins); this.save(); },
       onBuyBadge: (id) => this.buyBadge(id),
+      onBuyItem: (id) => this.buyItem(id),
+      onShopBack: () => this.closeShop(),
       onBattleContinue: () => this.afterBattle(),
       onPause: () => this.togglePause(),
       onResume: () => this.resume(),
@@ -158,13 +192,41 @@ export class Game {
         this.ui.dialogue(`Spark cache smashed! +${coins} coins`, 3);
         this.save();
       },
+      onCog: (index, key, count, total) => {
+        const reward = COG_COIN_REWARD + (count === total ? COG_AREA_BONUS : 0);
+        this.coins += reward;
+        this.markOpened('cogs', this.areaId, key);
+        this.meta.unlock('cogs', `${this.areaId}:${index}`);
+        this.audio.play('coin');
+        this.renderer.emoteBro(this.world.leader, '★');
+        const areaName = AREA_BY_ID[this.areaId]?.name ?? this.areaId;
+        this.ui.dialogue(
+          count === total
+            ? `Clockstar Cog ${count}/${total}! ${areaName} complete — bonus +${reward} coins!`
+            : `Clockstar Cog ${count}/${total}! +${reward} coins`,
+          4
+        );
+        this.checkAchievements();
+        this.save();
+      },
+      onCoop: (key) => {
+        this.coins += COOP_LOCK_REWARD;
+        this.markOpened('coopLocks', this.areaId, key);
+        this.audio.play('coin');
+        this.renderer.emoteBro(this.world.leader, '★');
+        this.ui.dialogue(`Twin Lock released! +${COOP_LOCK_REWARD} coins`, 4);
+        this.save();
+      },
+      onShop: () => this.openShop(),
       onSound: (n) => this.audio.play(n),
       onDialogue: (t) => this.ui.dialogue(t),
       onNpc: (questId) => this.talkNpc(questId),
       isBossDefeated: (bossId) => this.defeated.includes(bossId),
       getProgress: (areaId) => ({
         chests: this.openedChests[areaId] ?? [],
-        caches: this.openedCaches[areaId] ?? []
+        caches: this.openedCaches[areaId] ?? [],
+        cogs: this.collectedCogs[areaId] ?? [],
+        coopLocks: this.coopLocks[areaId] ?? []
       })
     });
     this.loadSettings();
@@ -228,8 +290,11 @@ export class Game {
     this.ui.settings(this.mode === 'paused', this.settings);
   }
 
-  private markOpened(kind: 'chests' | 'caches', areaId: string, key: string) {
-    const map = kind === 'chests' ? this.openedChests : this.openedCaches;
+  private markOpened(kind: 'chests' | 'caches' | 'cogs' | 'coopLocks', areaId: string, key: string) {
+    const map = kind === 'chests' ? this.openedChests
+      : kind === 'caches' ? this.openedCaches
+        : kind === 'cogs' ? this.collectedCogs
+          : this.coopLocks;
     const list = map[areaId] ?? (map[areaId] = []);
     if (!list.includes(key)) list.push(key);
   }
@@ -250,6 +315,8 @@ export class Game {
     this.tutorialTimer = 0;
     this.bossQuote = '';
     this.bossQuoteTimer = 0;
+    this.banterText = '';
+    this.banterTimer = 0;
     this.ui.tutorialGate = null;
     this.ui.setTutorialTip(null);
   }
@@ -270,13 +337,36 @@ export class Game {
     this.ui.tutorialGate = this.tutorial.gate;
   }
 
-  /** Shows the tutorial tip, a boss quote or nothing on the floating battle banner. */
+  /** Shows a Nib/Tock banter quip on the floating battle banner. */
+  showBanter(kind: 'start' | 'perfect' | 'lowhp', text?: string) {
+    const pool = BANTER[kind];
+    this.banterText = text ?? pool[this.banterSeq % pool.length];
+    this.banterSeq++;
+    this.banterTimer = kind === 'start' ? 3.6 : 2.8;
+  }
+
+  /** Shows low-HP banter once when a living cogmouse is at 30% HP or less during the command phase. */
+  private maybeLowHpBanter() {
+    if (!this.battle || this.lowHpBanterShown || this.tutorial.active) return;
+    const view = this.battle.view;
+    if (view.phase !== 'command') return;
+    const low = view.bros.some((b) => !b.fainted && b.hp > 0 && b.hp / b.maxHp <= 0.3);
+    if (low) {
+      this.lowHpBanterShown = true;
+      this.showBanter('lowhp');
+    }
+  }
+
+  /** Shows the tutorial tip, a boss quote or banter on the floating battle banner, in that priority. */
   private updateBattleTip(dt: number) {
     this.bossQuoteTimer = Math.max(0, this.bossQuoteTimer - dt);
+    this.banterTimer = Math.max(0, this.banterTimer - dt);
     if (this.tutorial.active) {
       this.ui.setTutorialTip(this.tutorial.tipText, 'tutorial');
     } else if (this.bossQuoteTimer > 0 && this.bossQuote) {
       this.ui.setTutorialTip(this.bossQuote, 'quote');
+    } else if (this.banterTimer > 0 && this.banterText) {
+      this.ui.setTutorialTip(this.banterText, 'banter');
     } else {
       this.ui.setTutorialTip(null);
     }
@@ -311,13 +401,16 @@ export class Game {
     this.meta.reset();
     this.runKind = 'none';
     this.bros = [initialBro('nib'), initialBro('tock')];
-    this.items = { mushroom: 2, pepper: 1, oneup: 1 };
+    this.items = { mushroom: 2, pepper: 1, oneup: 1, winding: 1 };
     this.bp = 3;
     this.coins = 0;
     this.badges = new BadgeSystem();
     this.defeated = [];
     this.openedChests = {};
     this.openedCaches = {};
+    this.collectedCogs = {};
+    this.coopLocks = {};
+    this.twinUses = {};
     this.areaId = 'plains';
     this.battle = null;
     this.encounterCount = 0;
@@ -340,10 +433,13 @@ export class Game {
       const data = JSON.parse(raw) as SaveData;
       if (![1, 2, 3, 4].includes(data.version)) return;
       this.bros = normalizeBros(data.bros);
-      this.items = data.items;
+      this.items = { winding: 0, ...data.items };
       this.defeated = data.defeated ?? [];
       this.openedChests = data.openedChests ?? {};
       this.openedCaches = data.openedCaches ?? {};
+      this.collectedCogs = data.cogs ?? {};
+      this.coopLocks = data.coopLocks ?? {};
+      this.twinUses = data.twinUses ?? {};
       this.areaId = data.areaId;
       this.coins = data.coins ?? 0;
       this.badges = new BadgeSystem(data.badges ?? [], data.equipped ?? []);
@@ -380,6 +476,7 @@ export class Game {
       const data = JSON.parse(raw) as SaveData;
       this.bros = normalizeBros(data.bros).map((b) => ({ ...b, hp: b.maxHp, fainted: false }));
       this.items = { ...(data.items ?? {}) };
+      this.twinUses = { ...(data.twinUses ?? {}) };
       this.coins = data.coins ?? 0;
       this.badges = new BadgeSystem(data.badges ?? [], data.equipped ?? []);
       this.meta.restore(data.meta);
@@ -388,6 +485,8 @@ export class Game {
       this.defeated = [];
       this.openedChests = {};
       this.openedCaches = {};
+      this.collectedCogs = { ...(data.cogs ?? {}) };
+      this.coopLocks = { ...(data.coopLocks ?? {}) };
       this.areaId = 'plains';
       this.runKind = 'none';
       this.battle = null;
@@ -466,6 +565,45 @@ export class Game {
     this.ui.dialogue(`Daily seed ${seed} · best ${this.meta.data.leaderboard.daily[this.meta.data.dailyDate] ?? 0}`, 5);
   }
 
+  private openShop() {
+    if (this.mode !== 'world') return;
+    this.pausedFrom = 'world';
+    this.mode = 'paused';
+    this.shopMessage = '';
+    this.touch.hide();
+    this.audio.play('select');
+    this.ui.shop(this.coins, this.items, this.shopMessage);
+  }
+
+  private closeShop() {
+    this.mode = 'world';
+    this.ui.hideScreen();
+    this.ui.showWorld();
+    this.touch.show();
+    this.audio.setTheme(this.areaId);
+    this.audio.music(true);
+    this.shopMessage = '';
+    this.save();
+  }
+
+  private buyItem(itemId: string) {
+    const price = SHOP_PRICE[itemId];
+    const item = ITEM_BY_ID[itemId];
+    if (price === undefined || !item) return;
+    if (this.coins < price) {
+      this.shopMessage = 'Not enough coins!';
+      this.audio.play('miss');
+      this.ui.shop(this.coins, this.items, this.shopMessage);
+      return;
+    }
+    this.coins -= price;
+    this.items[itemId] = (this.items[itemId] ?? 0) + 1;
+    this.shopMessage = `Bought ${item.name}!`;
+    this.audio.play('coin');
+    this.ui.shop(this.coins, this.items, this.shopMessage);
+    this.save();
+  }
+
   private talkNpc(questId: string) {
     const q = QUEST_BY_ID[questId];
     if (!q) return;
@@ -534,7 +672,8 @@ export class Game {
         version: 4, bros: this.bros, items: this.items, areaId: this.areaId,
         defeated: this.defeated, coins: this.coins, badges: this.badges.owned,
         equipped: this.badges.equipped, meta: this.meta.data, ngPlus: this.ngPlus,
-        challenge: this.challenge, openedChests: this.openedChests, openedCaches: this.openedCaches
+        challenge: this.challenge, openedChests: this.openedChests, openedCaches: this.openedCaches,
+        twinUses: this.twinUses, cogs: this.collectedCogs, coopLocks: this.coopLocks
       } satisfies SaveData));
     } catch { /* storage unavailable */ }
   }
@@ -628,6 +767,10 @@ export class Game {
       ? this.areaId
       : AREAS.find((a) => a.boss === leadEnemy.id || a.enemies.includes(leadEnemy.id))?.id ?? this.areaId;
     areaBackdrop(battleArea);
+    this.banterText = '';
+    this.banterTimer = 0;
+    this.perfectBanterCount = 0;
+    this.lowHpBanterShown = false;
     this.battle = new BattleSystem(enemyDefs, this.bros, challengeMode.noItems ? {} : this.items, {
       onSound: (n) => {
         this.audio.play(n);
@@ -641,9 +784,10 @@ export class Game {
           const slots = enemyPositions(view.enemies.length);
           return slots[Math.max(0, Math.min(slots.length - 1, index))];
         };
-        const heroPoint = () => {
+        const heroPoint = (broId?: string) => {
           const slots = heroPositions();
-          const idx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
+          const targetId = broId ?? view.activeBro;
+          const idx = Math.max(0, view.bros.findIndex((b) => b.id === targetId));
           return slots[Math.max(0, Math.min(slots.length - 1, idx))];
         };
         if (n === 'hit' || n === 'heavy') {
@@ -666,7 +810,10 @@ export class Game {
           this.renderer.burst(hp.x, hp.y - 4, '#ff7a7a', 10);
         }
         if (n === 'timing' || n === 'good' || n === 'ok' || n === 'miss') {
-          const hp = view.phase === 'defend' ? heroPoint() : null;
+          const cueTargetBro = view.phase === 'defend' && view.cue?.target === 'partner'
+            ? (view.activeBro === 'nib' ? 'tock' : 'nib')
+            : view.activeBro;
+          const hp = view.phase === 'defend' ? heroPoint(cueTargetBro) : null;
           const pt = hp ? { x: hp.x + 36, y: hp.y - 30 } : { x: 212, y: 104 };
           const cuePt = hp ? { x: hp.x, y: hp.y - 6 } : enemyPoint(view.targetIndex);
           if (n === 'timing') {
@@ -712,6 +859,10 @@ export class Game {
           this.renderer.ring(slot.x, slot.y, '#f4c542', 30, 0.42, 2);
           this.renderer.flash('#fff2b0', 0.22, 0.32);
           this.renderer.popup('PERFECT HIT!', slot.x, slot.y - 36, '#fff2b0', true);
+          this.renderer.emoteBro(view.activeBro, '★');
+          this.renderer.emoteEnemy(enemyIndex, '>_<');
+          this.perfectBanterCount += 1;
+          if (this.perfectBanterCount === 1 || this.perfectBanterCount % 3 === 0) this.showBanter('perfect');
         } else if (grade === 'good') {
           this.renderer.ring(slot.x, slot.y, '#7fd8f0', 30, 0.4, 2.2);
           this.renderer.flash('#7fd8f0', 0.16, 0.16);
@@ -729,6 +880,7 @@ export class Game {
         this.renderer.kick(6);
         this.renderer.burst(slot.x, slot.y, '#ff7a5a', 18);
         this.renderer.popup('ENRAGED!', slot.x, slot.y - 32, '#ff8a6a');
+        this.renderer.emoteEnemy(enemyIndex, '!!');
         this.audio.play('enrage');
         this.audio.setEnraged(true);
         const def = this.battle?.enemies[enemyIndex]?.def;
@@ -737,13 +889,84 @@ export class Game {
           this.bossQuoteTimer = 3.6;
         }
       },
-      onHeroHit: (_broId, damage) => {
+      onHeroHit: (broId, damage) => {
+        const view = this.battle?.view;
+        if (!view) return;
+        const slots = heroPositions();
+        const idx = Math.max(0, view.bros.findIndex((b) => b.id === broId));
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, idx))];
+        this.renderer.emoteBro(broId, '>_<');
+        this.renderer.popup(`-${damage}`, slot.x, slot.y - 26, '#ff8a6a');
+        const bro = view.bros.find((b) => b.id === broId);
+        if (bro && !this.lowHpBanterShown && !bro.fainted && bro.hp > 0 && bro.hp / bro.maxHp <= 0.3) {
+          this.lowHpBanterShown = true;
+          this.showBanter('lowhp');
+        }
+      },
+      onHeal: (targetIndex, amount, healerIndex) => {
+        const view = this.battle?.view;
+        if (!view) return;
+        const slots = enemyPositions(view.enemies.length);
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, targetIndex))];
+        this.renderer.burst(slot.x, slot.y, '#8ff0a0', 10);
+        this.renderer.ring(slot.x, slot.y, '#8ff0a0', 26, 0.36, 2);
+        this.renderer.popup(`+${amount}`, slot.x, slot.y - 24, '#8ff0a0', true);
+        this.renderer.emoteEnemy(healerIndex, '★');
+      },
+      onBoom: (enemyIndex, hits) => {
+        const view = this.battle?.view;
+        if (!view) return;
+        const slots = enemyPositions(view.enemies.length);
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, enemyIndex))];
+        this.renderer.kick(7);
+        this.renderer.flash('#ffb45a', 0.18, 0.2);
+        this.renderer.burst(slot.x, slot.y, '#ff9a4a', 22);
+        this.renderer.ring(slot.x, slot.y, '#ffb45a', 44, 0.48, 3);
+        this.renderer.popup('BOOM!', slot.x, slot.y - 34, '#ffb45a', true);
+        for (const hit of hits) {
+          const hSlot = slots[Math.max(0, Math.min(slots.length - 1, hit.index))];
+          this.renderer.flashEnemy(hit.index, 0.3);
+          this.renderer.popup(`-${hit.damage}`, hSlot.x, hSlot.y - 16, '#ffb45a');
+        }
+      },
+      onSteal: (amount) => {
         const view = this.battle?.view;
         if (!view) return;
         const slots = heroPositions();
         const idx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
         const slot = slots[Math.max(0, Math.min(slots.length - 1, idx))];
-        this.renderer.popup(`-${damage}`, slot.x, slot.y - 26, '#ff8a6a');
+        this.coins = Math.max(0, this.coins - amount);
+        this.renderer.popup(`-${amount} coins`, slot.x, slot.y - 34, '#ffb45a');
+        this.renderer.emoteBro(view.activeBro, '>_<');
+      },
+      onRecover: (amount) => {
+        const view = this.battle?.view;
+        this.coins += amount;
+        if (!view) return;
+        const slots = heroPositions();
+        const idx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, idx))];
+        this.renderer.popup(`+${amount} coins`, slot.x, slot.y - 30, '#f4c542', true);
+      },
+      onTwinUse: (moveId, uses, _rank) => {
+        const prevUses = this.twinUses[moveId] ?? 0;
+        const prevRank = twinRankForUses(prevUses);
+        const total = Math.max(prevUses, uses);
+        this.twinUses[moveId] = total;
+        const newRank = twinRankForUses(total);
+        if (newRank > prevRank) {
+          const moveName = MOVE_BY_ID[moveId]?.name ?? moveId;
+          this.showBanter('perfect', `${moveName} reached RANK ${RANK_LABEL[newRank]}!`);
+          const view = this.battle?.view;
+          if (view) {
+            const slots = heroPositions();
+            const idx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
+            const slot = slots[Math.max(0, Math.min(slots.length - 1, idx))];
+            this.renderer.popup(`RANK ${RANK_LABEL[newRank]}!`, slot.x, slot.y - 30, '#f4c542', true);
+            this.renderer.sparkBurst(slot.x, slot.y - 6, '#fff2b0', 10);
+          }
+          this.audio.play('select');
+        }
       },
       onEnd: (res) => {
         this.battleWon = res.won;
@@ -781,7 +1004,8 @@ export class Game {
       powers: this.world.powers,
       areaId: battleArea,
       timingAssist: this.settings.timingAssist,
-      preemptive: preemptiveKind
+      preemptive: preemptiveKind,
+      twinUses: this.twinUses
     });
     this.tutorial.dismiss();
     this.tutorialTimer = 0;
@@ -791,6 +1015,13 @@ export class Game {
     if (base.boss && base.dialogue) {
       this.bossQuote = `${base.name}: "${base.dialogue}"`;
       this.bossQuoteTimer = 4.2;
+      this.renderer.emoteEnemy(0, '!!');
+      this.renderer.emoteBro(this.battle.active, '!');
+    } else {
+      this.showBanter('start');
+      this.renderer.emoteBro(this.battle.active, '!');
+      const partnerId = this.battle.active === 'nib' ? 'tock' : 'nib';
+      this.renderer.emoteBro(partnerId, '?');
     }
     this.ui.tutorialGate = this.tutorial.gate;
     this.ui.setTutorialTip(null);
@@ -917,6 +1148,7 @@ export class Game {
       if (!input.b && this.prevB) this.battle.releaseButton('b');
       this.battle.update(dt);
       this.syncTutorial(dt);
+      this.maybeLowHpBanter();
       this.updateBattleTip(dt);
       this.ui.updateBattle(this.battle.view);
     } else if (this.mode === 'minigame') {

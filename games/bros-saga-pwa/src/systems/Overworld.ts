@@ -19,12 +19,27 @@ export interface WorldCallbacks {
   onSound: (name: string) => void;
   onDialogue: (text: string) => void;
   onNpc: (questId: string) => void;
+  /** Picked up a hidden Clockstar cog (index, "x,y" key, collected count, total in area). */
+  onCog?: (index: number, key: string, count: number, total: number) => void;
+  /** Released the area's twin lock (spring socket A then hammer socket B within the time window). */
+  onCoop?: (key: string) => void;
+  /** Talked to the Cobble Town shopkeeper. */
+  onShop?: () => void;
   isBossDefeated: (bossId: string) => boolean;
-  /** Previously opened chest/cache keys ("x,y") for an area. */
-  getProgress?: (areaId: string) => { chests: string[]; caches: string[] };
+  /** Previously opened chest/cache/cog/coop keys for an area. */
+  getProgress?: (areaId: string) => {
+    chests: string[];
+    caches: string[];
+    cogs?: string[];
+    coopLocks?: string[];
+  };
 }
 
-const CHEST_ITEMS = ['mushroom', 'pepper', 'oneup'];
+const CHEST_ITEMS = ['mushroom', 'pepper', 'oneup', 'winding'];
+export const COG_COIN_REWARD = 5;
+export const COG_AREA_BONUS = 25;
+export const COOP_LOCK_REWARD = 15;
+export const COOP_LOCK_WINDOW = 5;
 
 export class Overworld {
   data!: AreaData;
@@ -35,6 +50,9 @@ export class Overworld {
   trail: { x: number; y: number }[] = [];
   enemies: RoamingEnemy[] = [];
   npc: { x: number; y: number; questId: string } | null = null;
+  shop: { x: number; y: number } | null = null;
+  coopPrimed = false;
+  coopTimer = 0;
   time = 0;
   actionFlash = 0;
   moving = false;
@@ -89,6 +107,8 @@ export class Overworld {
     if (saved) {
       for (const c of this.data.chests) if (saved.chests.includes(`${c.x},${c.y}`)) c.opened = true;
       for (const c of this.data.caches) if (saved.caches.includes(`${c.x},${c.y}`)) c.opened = true;
+      for (const c of this.data.collectibles) if (saved.cogs?.includes(`${c.x},${c.y}`)) c.collected = true;
+      if (saved.coopLocks?.includes(`${this.data.coopLock.x},${this.data.coopLock.y}`)) this.data.coopLock.unlocked = true;
     }
     this.x = (fromDir === 'right' ? this.data.width - 3 : fromDir === 'left' ? 3 : this.data.spawn.x) * TILE + TILE / 2;
     this.y = this.data.spawn.y * TILE + TILE / 2;
@@ -104,6 +124,36 @@ export class Overworld {
     }
     const quest = QUESTS.find((q) => q.areaId === def.id);
     this.npc = quest ? { x: (this.data.spawn.x + 3) * TILE + 8, y: this.data.spawn.y * TILE + 8, questId: quest.id } : null;
+    this.shop = null;
+    if (def.id === 'town') {
+      // Stall along the cleared central corridor, clear of chests/caches and the quest NPC.
+      const candidates: [number, number][] = [[5, -1], [6, -1], [7, -1], [4, -1], [5, 0], [6, 0], [8, -1], [5, -2]];
+      for (const [dx, dy] of candidates) {
+        const tx = this.data.spawn.x + dx;
+        const ty = this.data.spawn.y + dy;
+        if (ty <= 0 || ty >= this.data.height - 1 || tx <= 0 || tx >= this.data.width - 1) continue;
+        if (this.data.tiles[ty][tx] !== '.') continue;
+        if (this.data.caches.some((c) => c.x === tx && c.y === ty)) continue;
+        if (this.data.collectibles.some((c) => c.x === tx && c.y === ty)) continue;
+        if (this.data.coopLock.x === tx && this.data.coopLock.y === ty) continue;
+        this.shop = { x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 };
+        break;
+      }
+      if (!this.shop) {
+        for (let dy = -2; dy <= 2 && !this.shop; dy++) {
+          for (let dx = 1; dx <= 10 && !this.shop; dx++) {
+            const tx = this.data.spawn.x + dx;
+            const ty = this.data.spawn.y + dy;
+            if (ty <= 0 || ty >= this.data.height - 1 || tx <= 0 || tx >= this.data.width - 1) continue;
+            if (this.data.tiles[ty][tx] !== '.') continue;
+            if (this.data.caches.some((c) => c.x === tx && c.y === ty)) continue;
+            if (this.data.collectibles.some((c) => c.x === tx && c.y === ty)) continue;
+            if (this.data.coopLock.x === tx && this.data.coopLock.y === ty) continue;
+            this.shop = { x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 };
+          }
+        }
+      }
+    }
     this.actionFlash = 0;
     this.moving = false;
     this.airTimer = 0;
@@ -114,6 +164,8 @@ export class Overworld {
     this.sealMessageCooldown = 0;
     this.encounterGrace = 0;
     this.encounterTarget = null;
+    this.coopPrimed = false;
+    this.coopTimer = 0;
   }
 
   get camera() {
@@ -146,6 +198,16 @@ export class Overworld {
     this.actionWindow = Math.max(0, this.actionWindow - dt);
     this.sealMessageCooldown = Math.max(0, this.sealMessageCooldown - dt);
     this.encounterGrace = Math.max(0, this.encounterGrace - dt);
+    if (this.coopPrimed) {
+      this.coopTimer = Math.max(0, this.coopTimer - dt);
+      if (this.coopTimer <= 0) {
+        this.coopPrimed = false;
+        if (!this.data.coopLock.unlocked) {
+          this.cb.onDialogue('The spring socket sprang back! Press A then B within 5 seconds.');
+          this.cb.onSound('miss');
+        }
+      }
+    }
 
     if (input.swap && !this.prevSwap) {
       this.leader = this.leader === 'nib' ? 'tock' : 'nib';
@@ -187,8 +249,35 @@ export class Overworld {
         cache.opened = true;
         this.cb.onCache(5 + ((cache.x * 3 + cache.y * 5) % 5), `${cache.x},${cache.y}`);
       }
+      const lock = this.data.coopLock;
+      const nearLock = !lock.unlocked
+        && Math.hypot(lock.x * TILE + TILE / 2 - this.x, lock.y * TILE + TILE / 2 - this.y) < 22;
+      if (nearLock && aPress) {
+        this.coopPrimed = true;
+        this.coopTimer = COOP_LOCK_WINDOW;
+        this.cb.onSound('select');
+        this.cb.onDialogue('Spring socket latched! Swing the hammer socket with B within 5 seconds!');
+        return;
+      }
+      if (nearLock && bPress) {
+        if (this.coopPrimed && this.coopTimer > 0) {
+          lock.unlocked = true;
+          this.coopPrimed = false;
+          this.coopTimer = 0;
+          this.cb.onSound('select');
+          this.cb.onCoop?.(`${lock.x},${lock.y}`);
+        } else {
+          this.cb.onSound('miss');
+          this.cb.onDialogue('The hammer socket needs the spring socket first — press A, then B!');
+        }
+        return;
+      }
       if (this.npc && aPress && Math.hypot(this.npc.x - this.x, this.npc.y - this.y) < 22) {
         this.cb.onNpc(this.npc.questId);
+        return;
+      }
+      if (this.shop && aPress && Math.hypot(this.shop.x - this.x, this.shop.y - this.y) < 22) {
+        this.cb.onShop?.();
         return;
       }
     }
@@ -206,6 +295,16 @@ export class Overworld {
 
     this.trail.unshift({ x: this.x, y: this.y });
     if (this.trail.length > 24) this.trail.pop();
+
+    const cog = this.data.collectibles.find(
+      (c) => !c.collected && Math.hypot(c.x * TILE + TILE / 2 - this.x, c.y * TILE + TILE / 2 - this.y) < 9
+    );
+    if (cog) {
+      cog.collected = true;
+      const index = this.data.collectibles.indexOf(cog);
+      const count = this.data.collectibles.filter((c) => c.collected).length;
+      this.cb.onCog?.(index, `${cog.x},${cog.y}`, count, this.data.collectibles.length);
+    }
 
     for (const e of this.enemies) {
       e.x = e.homeX + Math.sin(this.time * 0.8 + e.phase) * 22;

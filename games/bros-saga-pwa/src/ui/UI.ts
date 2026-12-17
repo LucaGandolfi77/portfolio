@@ -1,6 +1,7 @@
 import { BRO_BY_ID } from '../data/bros';
 import { AREAS, AREA_BY_ID } from '../data/areas';
-import { ENEMIES } from '../data/enemies';
+import { ENEMIES, TRAIT_INFO } from '../data/enemies';
+import { ITEM_BY_ID, SHOP_ITEMS } from '../data/items';
 import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
 import type { BroState, CueButton } from '../game/types';
@@ -55,6 +56,8 @@ export interface UICallbacks {
   onBadges: () => void;
   onBadgeToggle: (id: string) => void;
   onBuyBadge: (id: string) => void;
+  onBuyItem: (id: string) => void;
+  onShopBack: () => void;
   onBattleContinue: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -297,7 +300,9 @@ export class UI {
       <b>Cues</b> — A and B buttons (or J/Space and K/X) flash on the timing bar. Press when the cursor hits the yellow window; hit the white core for a PERFECT. Charged cues ask you to <b>hold</b> the button and <b>release</b> it inside the window. Wrong button or a miss weakens the move.<br><br>
       <b>Defence &amp; targeting</b> — every enemy has its own signature attack and callout, fired from the right toward the cogmice on the left. Watch the callout and answer its cue: A to hop or duck, B to hammer-parry. With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
       <b>Bosses &amp; seals</b> — each boss guards the road ahead: the exit stays sealed (🔒) until you defeat it. Below half HP a boss turns <b>ENRAGED</b>: its attack hits harder and its cue chain gets longer and faster.<br><br>
-      Ember Buns heal, Spark Roots boost power, Second Wind revives. Timing Assist in Settings widens every cue window.</div>
+      <b>Traits &amp; dual attacks</b> — watch enemy tags: SPIKY bounces jumps, HEALER mends allies, BOMBER explodes on defeat, SHIELDED starts with a shield that hammers break twice as fast, and THIEF steals coins you recover on defeat. Dual-target attacks chain an extra cue for the partner cogmouse after the main cue.<br><br>
+      <b>Twin Arts ranks, shop &amp; secrets</b> — repeated Twin Art uses unlock RANK II and RANK III with longer, stronger cues. In Cobble Town the cog shop sells Winding Keys (restore 3 BP) and supplies. Walk over three hidden Clockstar cogs per area, and release each area's twin lock with A at the spring socket then B at the hammer socket within 5 seconds.<br><br>
+      Ember Buns heal, Spark Roots boost power, Second Wind revives, Winding Keys restore BP. Timing Assist in Settings widens every cue window.</div>
       <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
     this.wire({ back: () => this.main(true) });
   }
@@ -394,8 +399,9 @@ export class UI {
   showBattle() { this.hud.classList.add('hidden'); this.dialogueBox.classList.add('hidden'); this.battle.classList.remove('hidden'); this.cmdSignature = ''; }
   hideBattle() { this.battle.classList.add('hidden'); this.setTutorialTip(null); }
 
-  setTutorialTip(text: string | null, kind: 'tutorial' | 'quote' = 'tutorial') {
+  setTutorialTip(text: string | null, kind: 'tutorial' | 'quote' | 'banter' = 'tutorial') {
     this.tutorialTip.classList.toggle('quote', kind === 'quote');
+    this.tutorialTip.classList.toggle('banter', kind === 'banter');
     if (text) {
       if (this.tutorialTip.dataset.text !== text) {
         this.tutorialTip.textContent = text;
@@ -419,11 +425,17 @@ export class UI {
       : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`;
     this.enemyList.innerHTML = view.enemies.map((e, i) => {
       const wr = [e.weak ? `WK ${e.weak === 'bros' ? 'TWIN' : e.weak.toUpperCase()}` : '', e.resist ? `RS ${e.resist === 'bros' ? 'TWIN' : e.resist.toUpperCase()}` : ''].filter(Boolean).join(' · ');
+      const traitNames = e.traits.map((t) => TRAIT_INFO[t].name).join(', ');
+      const title = `${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}${traitNames ? ` · ${traitNames}` : ''}${e.shield > 0 ? ` · SHIELD ${e.shield}` : ''}${wr ? ` — ${wr}` : ''}`;
+      const traitsTag = e.alive && e.traits.length ? `<small class="enemy-chip__traits">${e.traits.map((t) => TRAIT_INFO[t].name).join(' · ')}</small>` : '';
+      const shieldTag = e.alive && e.shield > 0 ? `<small class="enemy-chip__shield">SHIELD ${e.shield}</small>` : '';
       return `
-      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'} ${e.enraged ? 'enraged' : ''}" data-enemy="${i}" title="${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}${wr ? ` — ${wr}` : ''}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
+      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'} ${e.enraged ? 'enraged' : ''}" data-enemy="${i}" title="${title}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
         <span class="enemy-chip__name">${e.target ? '▶ ' : ''}${e.name}</span>
         <span class="enemy-chip__hp">${e.hp}/${e.maxHp}</span>
         <span class="enemy-track"><i style="width:${Math.max(0, (e.hp / e.maxHp) * 100)}%"></i></span>
+        ${shieldTag}
+        ${traitsTag}
         ${e.alive && wr ? `<small class="enemy-chip__wr">${wr}</small>` : ''}
         ${e.status ? `<small class="enemy-chip__status">${e.status}</small>` : ''}
       </button>`;
@@ -443,12 +455,12 @@ export class UI {
     this.swapBtn.disabled = !view.canSwap;
 
     const canCommand = view.phase === 'command';
-    const sig = `${view.activeBro}:${view.phase}:${view.menu.map((m) => m.id).join(',')}:${targetEnemy?.id ?? ''}:${this.tutorialGate ?? ''}`;
+    const sig = `${view.activeBro}:${view.phase}:${view.menu.map((m) => `${m.id}:${m.label}:${m.disabled ? 'x' : 'o'}`).join(',')}:${targetEnemy?.id ?? ''}:${this.tutorialGate ?? ''}`;
     if (sig !== this.cmdSignature) {
       this.cmdSignature = sig;
       this.cmdGrid.innerHTML = canCommand
         ? view.menu.map((m) => {
-          const locked = !!this.tutorialGate && m.id !== this.tutorialGate;
+          const locked = (!!this.tutorialGate && m.id !== this.tutorialGate) || !!m.disabled;
           return `<button class="cmd${locked ? ' locked' : ''}" data-cmd="${m.id}" ${locked ? 'disabled' : ''}>${m.label}<small>${m.detail}</small></button>`;
         }).join('')
         : '';
@@ -470,8 +482,13 @@ export class UI {
       this.pressB.classList.toggle('active', !activeA);
       this.pressHint.classList.toggle('hold', activeA && view.cue.kind === 'hold');
       this.pressB.classList.toggle('hold', !activeA && view.cue.kind === 'hold');
-      const htmlA = `A<span>${activeA ? view.cue.label : (view.phase === 'defend' ? 'JUMP' : 'SPRING')}</span><small>${view.cue.index}/${view.cue.count}</small>`;
-      const htmlB = `B<span>${!activeA ? view.cue.label : 'HAMMER'}</span><small>${view.phase === 'defend' ? 'PARRY' : 'SMASH'}</small>`;
+      const partnerId = view.activeBro === 'nib' ? 'tock' : 'nib';
+      const cueOnPartner = view.cue.target === 'partner';
+      this.pressHint.classList.toggle('partner', cueOnPartner);
+      this.pressB.classList.toggle('partner', cueOnPartner);
+      const cueLabel = cueOnPartner ? `${BRO_BY_ID[partnerId].name}: ${view.cue.label}` : view.cue.label;
+      const htmlA = `A<span>${activeA ? cueLabel : (view.phase === 'defend' ? 'JUMP' : 'SPRING')}</span><small>${view.cue.index}/${view.cue.count}</small>`;
+      const htmlB = `B<span>${!activeA ? cueLabel : 'HAMMER'}</span><small>${view.phase === 'defend' ? 'PARRY' : 'SMASH'}</small>`;
       if (this.pressHint.dataset.html !== htmlA) { this.pressHint.innerHTML = htmlA; this.pressHint.dataset.html = htmlA; }
       if (this.pressB.dataset.html !== htmlB) { this.pressB.innerHTML = htmlB; this.pressB.dataset.html = htmlB; }
       this.pressHint.setAttribute('aria-label', `A: ${activeA ? view.cue.label : 'jump or spring'}`);
@@ -520,9 +537,14 @@ export class UI {
       const weakResist = [e.weak ? `WEAK ${wr(e.weak)}` : '', e.resist ? `RESIST ${wr(e.resist)}` : ''].filter(Boolean).join(' · ');
       const fmt = (cues: { button: string; label: string }[]) => cues.map((c) => `${c.button.toUpperCase()} ${c.label}`).join(' → ');
       const rage = e.attackMove.enragedCues?.length ? ` · ENRAGED ${fmt(e.attackMove.enragedCues)}` : '';
+      const partner = e.attackMove.partnerCues?.length ? ` · DUAL ${fmt(e.attackMove.partnerCues)}` : '';
+      const traitTags = (e.traits ?? []).map((t) => `<span class="bestiary-tag trait">${TRAIT_INFO[t].name}</span>`).join('');
+      const traitDetail = (e.traits ?? []).length
+        ? `<br><b>TRAITS:</b> ${(e.traits ?? []).map((t) => `${TRAIT_INFO[t].name} — ${TRAIT_INFO[t].description}`).join(' ')}`
+        : '';
       return `<div class="bestiary-row ${found ? '' : 'unknown'} ${e.boss ? 'boss' : ''}">
-        <div class="bestiary-head"><b>${found ? e.name : '???'}</b>${e.boss ? '<span class="bestiary-tag">BOSS</span>' : ''}<span class="bestiary-meta">${found ? weakResist : 'NOT ENCOUNTERED YET'}</span></div>
-        ${found ? `<small class="bestiary-detail"><b>${e.attackMove.name}</b> — ${fmt(e.attackMove.cues)}${rage}<br>“${e.dialogue}”</small>` : ''}
+        <div class="bestiary-head"><b>${found ? e.name : '???'}</b>${e.boss ? '<span class="bestiary-tag">BOSS</span>' : ''}${found ? traitTags : ''}<span class="bestiary-meta">${found ? weakResist : 'NOT ENCOUNTERED YET'}</span></div>
+        ${found ? `<small class="bestiary-detail"><b>${e.attackMove.name}</b> — ${fmt(e.attackMove.cues)}${partner}${rage}${traitDetail}<br>“${e.dialogue}”</small>` : ''}
       </div>`;
     }).join('');
     this.show('bestiary', `
@@ -600,6 +622,26 @@ export class UI {
       });
     });
     this.wire({ back: () => this.main(true) });
+  }
+
+  shop(coins: number, items: Record<string, number>, message = '') {
+    this.show('shop', `
+      <div class="subtitle">COBBLE TOWN · COG SHOP</div><h2>Supply Stall</h2>
+      <p class="lead">Coins: <b class="gold" data-shop-coins>${coins}</b> · Stock up before the road ahead.${message ? ` <span class="shop-msg">${message}</span>` : ''}</p>
+      <div class="shop-list">${SHOP_ITEMS.map((s) => {
+        const item = ITEM_BY_ID[s.id];
+        const owned = items[s.id] ?? 0;
+        const affordable = coins >= s.price;
+        return `<div class="shop-item">
+          <div class="shop-info"><b>${item.name}</b><small>${item.description} · owned: ${owned}</small></div>
+          <button class="btn ${affordable ? 'primary' : ''}" data-buy="${s.id}" ${affordable ? '' : 'disabled'}><span>BUY</span><span class="k">${s.price} COINS</span></button>
+        </div>`;
+      }).join('')}</div>
+      <div class="btn-row"><button class="btn" data-a="back">Leave</button></div>`);
+    this.root.querySelectorAll<HTMLElement>('[data-buy]').forEach((el) => {
+      el.addEventListener('click', () => this.cb.onBuyItem(el.dataset.buy!));
+    });
+    this.wire({ back: () => this.cb.onShopBack() });
   }
 
   showMinigame(title: string) {

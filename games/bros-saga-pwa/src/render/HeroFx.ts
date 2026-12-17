@@ -850,6 +850,28 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
           g.fillStyle = withAlpha(k % 2 ? '#ffd479' : '#ff7a4a', (1 - t) * 0.9);
           g.fillRect(Math.round(px), Math.round(py), 2, 2);
         }
+      } else if (ctx.moveId === 'item_winding') {
+        glowOrb(g, hx, hy, 7, '#fff2b0', '#f4c542', 0.9);
+        g.save();
+        g.translate(hx, hy);
+        g.rotate(Math.sin(time * 7) * 0.4);
+        g.strokeStyle = '#f4c542';
+        g.lineWidth = 2;
+        g.beginPath(); g.arc(-4, 0, 5, 0, TAU); g.stroke();
+        g.fillStyle = '#e8b455';
+        g.fillRect(0, -1.5, 10, 3);
+        g.fillRect(7, 1.5, 3, 4);
+        g.fillRect(4, 1.5, 2, 3);
+        g.fillStyle = '#fff2b0';
+        g.fillRect(-6, -4, 3, 2);
+        g.restore();
+        for (let k = 0; k < 6; k++) {
+          const t = (time * 1.5 + k * 0.17) % 1;
+          const px = active.x + Math.sin(k * 2.1 + time * 2) * 13;
+          const py = active.y + 4 - t * 38;
+          g.fillStyle = withAlpha(k % 2 ? '#f4c542' : '#7fd8f0', (1 - t) * 0.95);
+          g.fillRect(Math.round(px) - 1, Math.round(py), 3, 3);
+        }
       } else {
         g.save();
         for (const h of [poses.nib, poses.tock]) {

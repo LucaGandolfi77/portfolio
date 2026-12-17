@@ -2,7 +2,7 @@ import { AREA_BY_ID } from '../data/areas';
 import { BRO_BY_ID } from '../data/bros';
 import { ENEMY_BY_ID } from '../data/enemies';
 import { TILE, VIEW_H, VIEW_W } from '../game/constants';
-import type { EnemyDef } from '../game/types';
+import type { CueButton, EnemyDef } from '../game/types';
 import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
 import { areaBackdrop } from './Art';
@@ -16,6 +16,7 @@ interface Particle { x: number; y: number; vx: number; vy: number; life: number;
 interface Popup { x: number; y: number; text: string; life: number; max: number; color: string; size: number }
 interface Ring { x: number; y: number; color: string; maxR: number; life: number; max: number; width: number }
 interface ScreenFlash { color: string; life: number; max: number; strength: number }
+interface Emote { text: string; life: number; max: number }
 
 type AmbientKind = 'pollen' | 'fireflies' | 'dust' | 'embers' | 'mist' | 'snow' | 'sparkle' | 'bubbles' | 'steam' | 'rain' | 'sand' | 'gold';
 interface AmbientStyle { kind: AmbientKind; color: string; count: number; size: number; speed: number; depth: number }
@@ -53,6 +54,8 @@ export class Renderer {
   private rings: Ring[] = [];
   private screenFlash: ScreenFlash | null = null;
   private enemyFlash = new Map<number, number>();
+  private broEmotes: Partial<Record<'nib' | 'tock', Emote>> = {};
+  private enemyEmotes = new Map<number, Emote>();
   private lastBattlePhase = '';
   private lastBattleTime = 0;
   private victoryTime = 0;
@@ -130,13 +133,33 @@ export class Renderer {
   /** Briefly flashes and nudges the enemy at the given formation slot when hit. */
   flashEnemy(index: number, duration = 0.24) { this.enemyFlash.set(index, Math.max(this.enemyFlash.get(index) ?? 0, duration)); }
 
+  /** Shows a comic-style emote bubble over Nib or Tock (world and battle). */
+  emoteBro(broId: 'nib' | 'tock', text: string, duration = 1.25) {
+    this.broEmotes[broId] = { text, life: duration, max: duration };
+  }
+
+  /** Shows a comic-style emote bubble over the enemy in the given formation slot. */
+  emoteEnemy(index: number, text: string, duration = 1.25) {
+    this.enemyEmotes.set(index, { text, life: duration, max: duration });
+  }
+
   update(dt: number) {
     this.shake = Math.max(0, this.shake - dt * 24);
     this.shakeX = (Math.random() - 0.5) * this.shake;
     this.shakeY = (Math.random() - 0.5) * this.shake * 0.6;
-    for (const [k, v] of [...this.enemyFlash]) {
-      const next = v - dt;
+    for (const k of [...this.enemyFlash.keys()]) {
+      const next = this.enemyFlash.get(k)! - dt;
       if (next <= 0) this.enemyFlash.delete(k); else this.enemyFlash.set(k, next);
+    }
+    for (const id of ['nib', 'tock'] as const) {
+      const e = this.broEmotes[id];
+      if (!e) continue;
+      e.life -= dt;
+      if (e.life <= 0) delete this.broEmotes[id];
+    }
+    for (const [k, v] of [...this.enemyEmotes]) {
+      const next = v.life - dt;
+      if (next <= 0) this.enemyEmotes.delete(k); else v.life = next;
     }
     for (const p of this.particles) {
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -216,6 +239,78 @@ export class Renderer {
       g.restore();
     }
     g.globalAlpha = 1;
+  }
+
+  private roundRectPath(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+    const rr = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + rr, y);
+    g.lineTo(x + w - rr, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + rr);
+    g.lineTo(x + w, y + h - rr);
+    g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    g.lineTo(x + rr, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - rr);
+    g.lineTo(x, y + rr);
+    g.quadraticCurveTo(x, y, x + rr, y);
+    g.closePath();
+  }
+
+  /** Comic emote bubble: rounded cream bubble with a tail, popping in over a character. */
+  private drawEmoteBubble(g: CanvasRenderingContext2D, cx: number, cy: number, emote: Emote) {
+    const age = emote.max - emote.life;
+    const pop = age < 0.14 ? 0.55 + (age / 0.14) * 0.5 : 1;
+    g.save();
+    g.globalAlpha = Math.min(1, emote.life * 3.5);
+    g.translate(Math.round(cx), Math.round(cy));
+    g.scale(pop, pop);
+    g.font = 'bold 9px monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const w = Math.max(18, Math.ceil(g.measureText(emote.text).width) + 9);
+    const h = 15;
+    const bx = -w / 2;
+    const by = -h;
+    this.roundRectPath(g, bx, by, w, h, 5);
+    g.fillStyle = '#fff8e8';
+    g.fill();
+    g.strokeStyle = '#10182b';
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(-4, 0); g.lineTo(0, 5); g.lineTo(4, 0); g.closePath();
+    g.fillStyle = '#fff8e8';
+    g.fill();
+    g.strokeStyle = '#10182b';
+    g.beginPath(); g.moveTo(-4, 0); g.lineTo(0, 5); g.lineTo(4, 0); g.stroke();
+    g.strokeStyle = '#fff8e8';
+    g.beginPath(); g.moveTo(-3.5, 0); g.lineTo(3.5, 0); g.stroke();
+    const t = emote.text;
+    g.fillStyle = /[!★]/.test(t) ? '#b87808' : t.includes('>') ? '#b02a2a' : t.includes('?') ? '#1e6a9a' : '#1b2a48';
+    g.fillText(t, 0, by + h / 2 + 0.5);
+    g.restore();
+  }
+
+  /** Pixel gear used for Clockstar cog collectibles. */
+  private drawGear(g: CanvasRenderingContext2D, x: number, y: number, r: number, teeth: number, rotation: number, color: string, hole: string) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(rotation);
+    const n = Math.max(4, teeth) * 4;
+    g.fillStyle = color;
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const rad = i % 4 === 0 || i % 4 === 1 ? r : r * 0.72;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+    g.fillStyle = hole;
+    g.beginPath(); g.arc(0, 0, r * 0.34, 0, Math.PI * 2); g.fill();
+    g.restore();
   }
 
   renderWorld(world: Overworld, time: number) {
@@ -338,6 +433,135 @@ export class Renderer {
       g.fillRect(cx - 1, cy - 1 + bob, 3, 3);
       g.globalAlpha = 1;
     }
+
+    // Hidden Clockstar cogs: spinning brass gears that sparkle when close.
+    for (const c of world.data.collectibles ?? []) {
+      if (c.collected) continue;
+      const cx = Math.round(c.x * TILE - cam.x) + TILE / 2;
+      const cy = Math.round(c.y * TILE - cam.y) + TILE / 2;
+      const bob = Math.sin(time * 2.6 + c.x * 1.3) * 1.6;
+      const pulse = 0.5 + 0.5 * Math.sin(time * 4 + c.y);
+      g.save();
+      g.globalAlpha = 0.18 + pulse * 0.16;
+      g.fillStyle = '#f4c542';
+      g.beginPath(); g.arc(cx, cy + bob, 9 + pulse * 2, 0, Math.PI * 2); g.fill();
+      g.restore();
+      g.fillStyle = 'rgba(10,12,22,.28)';
+      g.beginPath(); g.ellipse(cx, cy + 8, 6, 2.5, 0, 0, Math.PI * 2); g.fill();
+      this.drawGear(g, cx, cy + bob, 6, 6, time * 2.2 + c.x, '#f4c542', '#7a4a12');
+      g.fillStyle = '#fff2b0';
+      g.fillRect(cx - 1, cy + bob - 1, 2, 2);
+      if (pulse > 0.72) {
+        g.fillStyle = 'rgba(255,248,216,.95)';
+        g.fillRect(cx + 6, cy + bob - 8, 1, 3);
+        g.fillRect(cx + 5, cy + bob - 7, 3, 1);
+      }
+    }
+
+    // Twin lock pedestal: spring socket A then hammer socket B within five seconds.
+    if (world.data.coopLock) {
+      const lock = world.data.coopLock;
+      const lx = Math.round(lock.x * TILE - cam.x) + TILE / 2;
+      const ly = Math.round(lock.y * TILE - cam.y) + TILE / 2;
+      g.fillStyle = 'rgba(10,12,22,.32)';
+      g.beginPath(); g.ellipse(lx, ly + 8, 14, 4, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = lock.unlocked ? '#4a4a52' : '#5a4c34';
+      g.fillRect(lx - 13, ly - 1, 26, 9);
+      g.fillStyle = lock.unlocked ? '#6a6a72' : '#8a744c';
+      g.fillRect(lx - 15, ly - 4, 30, 4);
+      if (lock.unlocked) {
+        g.strokeStyle = '#8fe6a0';
+        g.lineWidth = 2;
+        g.beginPath(); g.moveTo(lx - 6, ly + 3); g.lineTo(lx - 1, ly + 7); g.lineTo(lx + 7, ly); g.stroke();
+        g.fillStyle = '#5cc46b';
+        g.fillRect(lx - 11, ly + 1, 2, 2);
+        g.fillRect(lx + 9, ly + 1, 2, 2);
+      } else {
+        const primed = world.coopPrimed && world.coopTimer > 0;
+        const aGlow = primed ? 0.5 + 0.5 * Math.sin(time * 10) : 0.25 + 0.25 * Math.sin(time * 4);
+        g.save();
+        g.globalAlpha = aGlow;
+        g.fillStyle = '#f4c542';
+        g.beginPath(); g.arc(lx - 7, ly - 10, 7, 0, Math.PI * 2); g.fill();
+        g.restore();
+        g.fillStyle = '#1a1a24';
+        g.font = 'bold 7px monospace';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('A', lx - 7, ly - 9.5);
+        g.fillStyle = '#fff2b0';
+        g.fillRect(lx - 10, ly - 16, 6, 1);
+        g.fillRect(lx - 10, ly - 15, 2, 2);
+        const bGlow = primed ? 0.55 + 0.45 * Math.sin(time * 10 + 1) : 0.22 + 0.2 * Math.sin(time * 4 + 1);
+        g.save();
+        g.globalAlpha = bGlow;
+        g.fillStyle = '#7fd8f0';
+        g.beginPath(); g.arc(lx + 7, ly - 10, 7, 0, Math.PI * 2); g.fill();
+        g.restore();
+        g.fillStyle = '#1a1a24';
+        g.fillText('B', lx + 7, ly - 9.5);
+        g.fillStyle = '#d8f6ff';
+        g.fillRect(lx + 4, ly - 17, 6, 2);
+        g.fillRect(lx + 6, ly - 15, 2, 2);
+        if (primed) {
+          g.fillStyle = 'rgba(8,13,26,.8)';
+          g.fillRect(lx - 11, ly - 25, 22, 3);
+          g.fillStyle = '#f4c542';
+          g.fillRect(lx - 10, ly - 24, Math.max(1, 20 * Math.min(1, world.coopTimer / 5)), 1);
+        }
+      }
+    }
+
+    // Cobble Town cog shop stall.
+    if (world.shop) {
+      const sx = Math.round(world.shop.x - cam.x);
+      const sy = Math.round(world.shop.y - cam.y);
+      g.fillStyle = 'rgba(10,12,22,.32)';
+      g.beginPath(); g.ellipse(sx, sy + 9, 16, 4, 0, 0, Math.PI * 2); g.fill();
+      // counter
+      g.fillStyle = '#2a2030';
+      g.fillRect(sx - 15, sy - 4, 30, 13);
+      g.fillStyle = '#a87034';
+      g.fillRect(sx - 14, sy - 3, 28, 9);
+      g.fillStyle = '#d89a54';
+      g.fillRect(sx - 14, sy - 3, 28, 2);
+      // awning posts
+      g.fillStyle = '#2a2030';
+      g.fillRect(sx - 14, sy - 22, 3, 19);
+      g.fillRect(sx + 11, sy - 22, 3, 19);
+      // shopkeeper peeking over the counter
+      g.fillStyle = '#7fd8f0';
+      g.fillRect(sx - 6, sy - 14, 12, 8);
+      g.fillStyle = '#f4c542';
+      g.fillRect(sx - 2, sy - 16, 4, 4);
+      g.fillStyle = '#20202a';
+      g.fillRect(sx - 4, sy - 11, 2, 2);
+      g.fillRect(sx + 2, sy - 11, 2, 2);
+      // goods on the counter
+      g.fillStyle = '#f28a3a';
+      g.fillRect(sx + 6, sy - 7, 4, 4);
+      g.fillStyle = '#f4c542';
+      g.fillRect(sx - 11, sy - 7, 3, 4);
+      // striped awning and scalloped edge
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle = i % 2 ? '#f3ead8' : '#c85a4a';
+        g.fillRect(sx - 18 + i * 6, sy - 25, 6, 7);
+        g.beginPath(); g.arc(sx - 15 + i * 6, sy - 18, 3, 0, Math.PI); g.fill();
+      }
+      // sign
+      g.font = 'bold 7px monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'alphabetic';
+      const label = 'SHOP';
+      const sw = g.measureText(label).width + 8;
+      g.fillStyle = 'rgba(8,13,26,.85)';
+      g.fillRect(sx - sw / 2, sy - 37, sw, 11);
+      g.strokeStyle = '#f4c542';
+      g.lineWidth = 1;
+      g.strokeRect(sx - sw / 2 + 0.5, sy - 36.5, sw - 1, 10);
+      g.fillStyle = '#f4c542';
+      g.fillText(label, sx, sy - 29);
+    }
     for (const e of world.enemies) {
       const ed = ENEMY_BY_ID[e.kind];
       const s = enemySprite(ed, Math.floor(time * 3));
@@ -386,10 +610,15 @@ export class Renderer {
     }
 
     const f = world.follower;
-    const fDef = BRO_BY_ID[world.leader === 'nib' ? 'tock' : 'nib'];
+    const fId = world.leader === 'nib' ? 'tock' : 'nib';
+    const fDef = BRO_BY_ID[fId];
     this.drawBro(g, fDef, f.x - cam.x, f.y - cam.y, time, false, world.moving);
     const lDef = BRO_BY_ID[world.leader];
     this.drawBro(g, lDef, world.x - cam.x, world.y - cam.y, time, world.actionFlash > 0, world.moving);
+    const fEmote = this.broEmotes[fId];
+    if (fEmote) this.drawEmoteBubble(g, f.x - cam.x, f.y - cam.y - 19, fEmote);
+    const lEmote = this.broEmotes[world.leader];
+    if (lEmote) this.drawEmoteBubble(g, world.x - cam.x, world.y - cam.y - 19, lEmote);
 
     this.drawEffects(g);
     g.restore();
@@ -611,12 +840,23 @@ export class Renderer {
         g.fillStyle = '#ff9a8a';
         g.fillText('ENRAGED', x, ey + 7);
       }
+      let pillY = y + scale * 14 + 2;
+      if (e.shield > 0 && e.alive) {
+        g.font = 'bold 7px monospace';
+        g.textAlign = 'center';
+        const shieldText = `SHIELD ${e.shield}`;
+        const sw = g.measureText(shieldText).width + 6;
+        g.fillStyle = 'rgba(8,20,38,.85)';
+        g.fillRect(x - sw / 2, pillY, sw, 9);
+        g.fillStyle = '#8fe6ef';
+        g.fillText(shieldText, x, pillY + 7);
+        pillY += 11;
+      }
       if (e.status && e.alive) {
         g.font = 'bold 7px monospace';
         g.textAlign = 'center';
         g.fillStyle = 'rgba(8,13,26,.78)';
         const tw = g.measureText(e.status).width + 6;
-        const pillY = y + scale * 14 + 2;
         g.fillRect(x - tw / 2, pillY, tw, 9);
         g.fillStyle = e.status.startsWith('BURN') ? '#ff9a4a' : e.status.startsWith('SHOCK') ? '#8fd8ff' : e.status.startsWith('STUN') ? '#ffe08a' : '#c8f0a0';
         g.fillText(e.status, x, pillY + 7);
@@ -645,12 +885,23 @@ export class Renderer {
       targetIndex: view.targetIndex
     } : null;
     const activeIdx = view.activeBro === 'nib' ? 0 : 1;
+    const partnerId = view.activeBro === 'nib' ? 'tock' : 'nib';
+    const partnerIdx = view.activeBro === 'nib' ? 1 : 0;
+    const partnerBroView = view.bros.find((b) => b.id === partnerId);
+    const partnerCanDefend = !!partnerBroView && !partnerBroView.fainted;
+    const partnerUsesDefence = partnerCanDefend && (
+      view.attackPartnerButton !== ''
+      || view.defendPartnerResult !== 'none'
+      || (view.phase === 'defend' && view.cue?.target === 'partner')
+    );
     let defendCtx: HeroDefendCtx | null = null;
+    let partnerDefendCtx: HeroDefendCtx | null = null;
     if (!heroCtx) {
       if (view.phase === 'enemy' || (view.phase === 'defend' && view.cue)) {
+        const cueTargetsPartner = view.phase === 'defend' && view.cue?.target === 'partner';
         defendCtx = {
           result: 'none',
-          button: view.phase === 'defend' ? view.cue!.button : view.attackButton,
+          button: (cueTargetsPartner ? view.attackButton || 'a' : view.phase === 'defend' ? view.cue!.button : view.attackButton || 'a') as CueButton,
           perfect: false,
           phase: 'ready',
           resolveProgress: 0,
@@ -659,7 +910,20 @@ export class Renderer {
           hero: heroSlots[activeIdx],
           colors: BRO_BY_ID[view.activeBro].colors
         };
-      } else if (view.phase === 'resolve' && view.defendResult !== 'none') {
+        if (partnerUsesDefence) {
+          partnerDefendCtx = {
+            result: 'none',
+            button: (cueTargetsPartner ? view.cue!.button : view.attackPartnerButton || 'a') as CueButton,
+            perfect: false,
+            phase: 'ready',
+            resolveProgress: 0,
+            time,
+            activeId: partnerId,
+            hero: heroSlots[partnerIdx],
+            colors: BRO_BY_ID[partnerId].colors
+          };
+        }
+      } else if (view.phase === 'resolve' && (view.defendResult !== 'none' || view.defendPartnerResult !== 'none')) {
         defendCtx = {
           result: view.defendResult,
           button: view.defendButton,
@@ -671,15 +935,29 @@ export class Renderer {
           hero: heroSlots[activeIdx],
           colors: BRO_BY_ID[view.activeBro].colors
         };
+        if (view.defendPartnerResult !== 'none') {
+          partnerDefendCtx = {
+            result: view.defendPartnerResult,
+            button: view.defendPartnerButton,
+            perfect: view.defendPartnerPerfect,
+            phase: 'resolve',
+            resolveProgress: view.resolveProgress,
+            time,
+            activeId: partnerId,
+            hero: heroSlots[partnerIdx],
+            colors: BRO_BY_ID[partnerId].colors
+          };
+        }
       }
     }
     let heroPoses: { nib: HeroPose; tock: HeroPose };
     if (heroCtx) heroPoses = heroAttackPoses(heroCtx);
-    else if (defendCtx) {
-      const dp = heroDefendPose(defendCtx);
-      heroPoses = view.activeBro === 'nib'
-        ? { nib: dp, tock: { x: heroSlots[1].x, y: heroSlots[1].y, action: false } }
-        : { nib: { x: heroSlots[0].x, y: heroSlots[0].y, action: false }, tock: dp };
+    else if (defendCtx || partnerDefendCtx) {
+      const idlePose = (idx: number): HeroPose => ({ x: heroSlots[idx].x, y: heroSlots[idx].y, action: false });
+      const poses: { nib: HeroPose; tock: HeroPose } = { nib: idlePose(0), tock: idlePose(1) };
+      if (defendCtx) poses[view.activeBro] = heroDefendPose(defendCtx);
+      if (partnerDefendCtx) poses[partnerId] = heroDefendPose(partnerDefendCtx);
+      heroPoses = poses;
     } else if (view.phase === 'victory') {
       const vt = this.victoryTime;
       const hop = (phase: number) => Math.abs(Math.sin(vt * 6.5 + phase)) * (vt < 3 ? 13 : 7);
@@ -723,7 +1001,8 @@ export class Renderer {
     });
 
     if (timing && view.cue) {
-      const activePose = heroPoses[view.activeBro];
+      const cueTargetId = view.cue.target === 'partner' ? partnerId : view.activeBro;
+      const activePose = heroPoses[cueTargetId];
       const bx = activePose.x;
       const by = activePose.y - 42;
       const color = view.cue.button === 'a' ? '#f4c542' : '#7fd8f0';
@@ -746,7 +1025,8 @@ export class Renderer {
       g.fillText(view.cue.button.toUpperCase(), bx, by + 1);
       g.font = 'bold 8px monospace';
       g.textBaseline = 'alphabetic';
-      const label = view.cue.label.length > 14 ? view.cue.label.slice(0, 13) + '…' : view.cue.label;
+      let cueLabel = view.cue.target === 'partner' ? `${BRO_BY_ID[partnerId].name}: ${view.cue.label}` : view.cue.label;
+      const label = cueLabel.length > 18 ? cueLabel.slice(0, 17) + '…' : cueLabel;
       const tw = g.measureText(label).width + 8;
       g.fillStyle = 'rgba(8,13,26,.78)';
       g.fillRect(bx - tw / 2, by - r - 15, tw, 11);
@@ -759,7 +1039,14 @@ export class Renderer {
       const eSlot = enemyScreen[Math.min(actingIndex, enemyScreen.length - 1)];
       const enemy = enemies[Math.min(actingIndex, enemies.length - 1)];
       const bob = Math.sin(time * 2 + actingIndex * 1.3) * 1.4;
-      const hSlot = heroSlots[Math.min(activeIdx, heroSlots.length - 1)];
+      let attackTargetIdx = activeIdx;
+      if (view.phase === 'defend' && view.cue?.target === 'partner') attackTargetIdx = partnerIdx;
+      else if (view.phase === 'resolve') {
+        if (view.defendResult === 'hit') attackTargetIdx = activeIdx;
+        else if (view.defendPartnerResult === 'hit') attackTargetIdx = partnerIdx;
+        else if (view.defendPartnerResult !== 'none') attackTargetIdx = partnerIdx;
+      }
+      const hSlot = heroSlots[Math.min(attackTargetIdx, heroSlots.length - 1)];
       drawEnemyAttack(g, {
         kind: view.attackKind,
         name: view.attackName,
@@ -775,7 +1062,23 @@ export class Renderer {
     }
 
     if (heroCtx) drawHeroAttack(g, heroCtx, heroPoses);
-    else if (defendCtx) drawHeroDefend(g, defendCtx, heroPoses[view.activeBro]);
+    else {
+      if (defendCtx) drawHeroDefend(g, defendCtx, heroPoses[view.activeBro]);
+      if (partnerDefendCtx) drawHeroDefend(g, partnerDefendCtx, heroPoses[partnerId]);
+    }
+
+    // Comic emote bubbles over the cogmice and enemies.
+    for (const b of view.bros) {
+      const em = this.broEmotes[b.id];
+      if (em) this.drawEmoteBubble(g, heroPoses[b.id].x, heroPoses[b.id].y - 26, em);
+    }
+    for (const [idx, em] of this.enemyEmotes) {
+      if (!enemies.length) break;
+      const slot = enemyScreen[Math.max(0, Math.min(enemyScreen.length - 1, idx))];
+      const enemy = enemies[Math.max(0, Math.min(enemies.length - 1, idx))];
+      const top = slot.y - slot.scale * 14;
+      this.drawEmoteBubble(g, slot.x, top - (enemy?.enraged ? 27 : 8), em);
+    }
 
     this.drawEffects(g);
     if (view.phase === 'victory') this.drawVictoryOverlay(g, view, heroSlots, time);

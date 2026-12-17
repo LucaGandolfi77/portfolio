@@ -1,9 +1,9 @@
 import { ITEM_BY_ID } from '../data/items';
-import { MOVE_BY_ID, powerMovesForLevel, unlockedBros } from '../data/moves';
+import { MOVE_BY_ID, RANK_LABEL, moveAtRank, powerMovesForLevel, twinRankForUses, unlockedBros } from '../data/moves';
 import { POWER_BY_ID } from '../data/powers';
 import type {
-  EnemyDef, EnemyAttackKind, BattlePhase, BroId, BroState, Element, BadgeEffects, StatusKind,
-  CueSpec, CueButton, BattleMove, BroDef, DefendResult, CueGrade, HitGrade
+  EnemyDef, EnemyAttackKind, EnemyTrait, BattlePhase, BroId, BroState, Element, BadgeEffects, StatusKind,
+  CueSpec, CueButton, BattleMove, BroDef, DefendResult, CueGrade, HitGrade, MoveKind
 } from '../game/types';
 import { BROS, BRO_BY_ID } from '../data/bros';
 import {
@@ -18,6 +18,16 @@ export interface BattleCallbacks {
   onEnrage?: (enemyIndex: number, name: string) => void;
   /** Called when an enemy attack lands on a cogmouse. */
   onHeroHit?: (broId: BroId, damage: number) => void;
+  /** Called when a healer trait mends an ally: target slot, HP healed, healer slot. */
+  onHeal?: (targetIndex: number, amount: number, healerIndex: number) => void;
+  /** Called when a bomber trait explodes: bomber slot and the other enemies it damaged. */
+  onBoom?: (enemyIndex: number, hits: { index: number; damage: number }[]) => void;
+  /** Called when a thief trait lands a hit and steals coins. */
+  onSteal?: (amount: number) => void;
+  /** Called when a defeated thief's stolen coins are recovered. */
+  onRecover?: (amount: number) => void;
+  /** Called after a successful Twin Art use, with the new total and unlocked rank. */
+  onTwinUse?: (moveId: string, uses: number, rank: 1 | 2 | 3) => void;
 }
 
 interface BattleEnemy {
@@ -28,6 +38,12 @@ interface BattleEnemy {
   status: { kind: StatusKind; turns: number } | null;
   /** Bosses switch to phase 2 (enraged) at 50% HP or below. */
   phase: 1 | 2;
+  /** Extra shield points for the `shielded` trait. */
+  shield: number;
+  /** Coins stolen by the `thief` trait during this battle. */
+  stolen: number;
+  /** Bomber trait already detonated. */
+  exploded: boolean;
 }
 
 export interface BattleEnemyView {
@@ -47,6 +63,9 @@ export interface BattleEnemyView {
   enraged: boolean;
   target: boolean;
   alive: boolean;
+  traits: EnemyTrait[];
+  shield: number;
+  stolen: number;
 }
 
 export interface BattleCueView {
@@ -56,6 +75,8 @@ export interface BattleCueView {
   holding: boolean;
   index: number;
   count: number;
+  /** Which cogmouse answers this defence cue. */
+  target: 'active' | 'partner';
 }
 
 export interface BattleView {
@@ -78,7 +99,7 @@ export interface BattleView {
   perfectEnd: number;
   hits: number;
   neededHits: number;
-  menu: { id: string; label: string; detail: string }[];
+  menu: { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[];
   bp: number;
   spark: number;
   items: Record<string, number>;
@@ -102,12 +123,18 @@ export interface BattleView {
   attackName: string;
   attackKind: EnemyAttackKind | '';
   attackButton: CueButton | '';
+  /** First partner-only cue button for dual-target enemy attacks ('' when single-target). */
+  attackPartnerButton: CueButton | '';
   /** 0..1 travel progress of the enemy attack from right to left. */
   attackProgress: number;
   /** Outcome of the last defence (kept through the following resolve window). */
   defendResult: DefendResult;
   defendButton: CueButton | '';
   defendPerfect: boolean;
+  /** Outcome for the partner cogmouse on dual-target attacks. */
+  defendPartnerResult: DefendResult;
+  defendPartnerButton: CueButton | '';
+  defendPartnerPerfect: boolean;
   /** Why the last cue press failed, for EARLY!/LATE!/WRONG! feedback ('' when not a miss). */
   missKind: MissKind | '';
   /** Accuracy of the move or counter being resolved ('' outside resolve). */
@@ -158,6 +185,8 @@ export class BattleSystem {
   cueIndex = 0;
   holding = false;
   timingAssist: boolean;
+  /** Which cogmouse missed the current defence cue chain ('' when none). */
+  missTarget: 'active' | 'partner' | '' = '';
   readonly areaId: string;
   private bonus: BadgeEffects;
   private move: MoveSource | null = null;
@@ -176,9 +205,23 @@ export class BattleSystem {
   private defendResult: DefendResult = 'none';
   private defendButton: CueButton | '' = '';
   private defendPerfect = false;
+  private defendPartnerResult: DefendResult = 'none';
+  private defendPartnerButton: CueButton | '' = '';
+  private defendPartnerPerfect = false;
   private missKind: MissKind | '' = '';
   private okHits = 0;
   private hitGrade: HitGrade | '' = '';
+  private twinUses: Record<string, number>;
+  private activeHits = 0;
+  private activePerfect = 0;
+  private activeOk = 0;
+  private partnerHits = 0;
+  private partnerPerfect = 0;
+  private partnerOk = 0;
+  private missedActive = false;
+  private missedPartner = false;
+  private defendActiveNeed = 0;
+  private defendPartnerNeed = 0;
 
   constructor(
     enemyInput: EnemyDef | EnemyDef[],
@@ -191,19 +234,28 @@ export class BattleSystem {
       areaId?: string;
       timingAssist?: boolean;
       preemptive?: 'none' | 'jump' | 'hammer';
+      twinUses?: Record<string, number>;
     } = {}
   ) {
     const defs = Array.isArray(enemyInput) ? enemyInput : [enemyInput];
     this.areaId = options.areaId ?? 'plains';
-    this.enemies = defs.map((def) => ({
-      def,
-      hp: def.hp,
-      maxHp: def.hp,
-      defense: def.defense,
-      status: null,
-      phase: 1 as const
-    }));
+    this.enemies = defs.map((def) => {
+      const traits = def.traits ?? [];
+      return {
+        def,
+        hp: def.hp,
+        maxHp: def.hp,
+        defense: def.defense,
+        status: null,
+        phase: 1 as const,
+        shield: traits.includes('shielded') ? Math.round(def.hp * 0.3) : 0,
+        stolen: 0,
+        exploded: false
+      };
+    });
     this.bonus = options.badgeBonus ?? {};
+    this.bp = Math.min(BP_MAX, 3 + (this.bonus.bpStart ?? 0));
+    this.twinUses = { ...(options.twinUses ?? {}) };
     this.powers = options.powers ?? [];
     this.timingAssist = options.timingAssist ?? false;
     this.bros = bros.map((b) => ({
@@ -246,6 +298,9 @@ export class BattleSystem {
   get activeBro(): BroState { return this.bros.find((b) => b.id === this.active) ?? this.bros[0]; }
 
   private broDef(id: BroId): BroDef { return BRO_BY_ID[id] ?? BROS[0]; }
+  private get partnerBro(): BroState {
+    return this.bros.find((b) => b.id !== this.active) ?? this.bros[0];
+  }
 
   private enemyStatusLabel(enemy: BattleEnemy): string {
     return enemy.status ? `${enemy.status.kind.toUpperCase()} (${enemy.status.turns})` : '';
@@ -285,7 +340,10 @@ export class BattleSystem {
         attackKind: e.def.attackMove?.kind ?? 'bounce',
         enraged: e.phase === 2,
         target: i === this.targetIndex && e.hp > 0,
-        alive: e.hp > 0
+        alive: e.hp > 0,
+        traits: [...(e.def.traits ?? [])],
+        shield: e.shield,
+        stolen: e.stolen
       })),
       enemyName: target?.def.name ?? '',
       enemyId: target?.def.id ?? '',
@@ -316,7 +374,8 @@ export class BattleSystem {
         kind: cue.kind,
         holding: this.holding,
         index: this.cueIndex + 1,
-        count: this.cues.length
+        count: this.cues.length,
+        target: cue.target ?? 'active'
       } : null,
       targetIndex: this.targetIndex,
       canSwap: this.phase === 'command' && this.bros.some((b) => b.id !== this.active && !b.fainted && b.hp > 0),
@@ -329,18 +388,28 @@ export class BattleSystem {
       attackName: actingAttack?.name ?? '',
       attackKind: actingAttack?.kind ?? '',
       attackButton: attackActive && acting ? this.defenseCuesFor(acting.def, acting.phase === 2)[0]?.button ?? '' : '',
+      attackPartnerButton: attackActive && acting
+        ? this.defenseCuesFor(acting.def, acting.phase === 2).find((c) => c.target === 'partner')?.button ?? ''
+        : '',
       attackProgress,
       defendResult: this.defendResult,
       defendButton: this.defendButton,
       defendPerfect: this.defendPerfect,
+      defendPartnerResult: this.defendPartnerResult,
+      defendPartnerButton: this.defendPartnerButton,
+      defendPartnerPerfect: this.defendPartnerPerfect,
       missKind: this.missKind,
       hitGrade: this.hitGrade
     };
   }
 
-  private menu(): { id: string; label: string; detail: string }[] {
+  private twinRank(moveId: string): 1 | 2 | 3 {
+    return twinRankForUses(this.twinUses[moveId] ?? 0);
+  }
+
+  private menu(): { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[] {
     const bro = this.activeBro;
-    const list: { id: string; label: string; detail: string }[] = [
+    const list: { id: string; label: string; detail: string; rank?: number; disabled?: boolean }[] = [
       { id: 'jump', label: 'JUMP', detail: 'A ×2 — timed double bounce' },
       { id: 'hammer', label: 'HAMMER', detail: 'B — timed swing · cracks armour' }
     ];
@@ -354,7 +423,24 @@ export class BattleSystem {
     const powerMoves = powerMovesForLevel(level).filter((m) =>
       this.powers.length === 0 || this.powers.some((p) => POWER_BY_ID[p]?.moveId === m.id));
     for (const m of [...unlockedBros(level), ...powerMoves]) {
-      if (this.bp >= (m.bp ?? 0)) list.push({ id: m.id, label: m.name, detail: `${m.bp} BP — ${m.description}` });
+      const rank = m.kind === 'bros' ? this.twinRank(m.id) : 1;
+      const eff = m.kind === 'bros' ? moveAtRank(m, rank) : m;
+      const cost = eff.bp ?? 0;
+      const affordable = this.bp >= cost;
+      // Twin Arts are always listed (greyed when unaffordable) so their rank/cost stays visible.
+      if (m.kind === 'bros' || affordable) {
+        const rankText = rank > 1 ? ` · RANK ${RANK_LABEL[rank]}` : '';
+        const detail = rank > 1
+          ? `${cost} BP · RANK ${RANK_LABEL[rank]} — ${eff.description}`
+          : `${cost} BP — ${eff.description}`;
+        list.push({
+          id: m.id,
+          label: `${eff.name}${rankText}`,
+          detail,
+          rank,
+          ...(m.kind === 'bros' && !affordable ? { disabled: true } : {})
+        });
+      }
     }
     if (this.spark >= 100) {
       list.push({ id: 'spark_burst', label: 'SPARK BURST', detail: 'SPARK 100 — all-out timed blast' });
@@ -386,12 +472,21 @@ export class BattleSystem {
 
   private startCues(cues: CueSpec[]) {
     const fallback: CueSpec[] = [{ button: 'a', label: 'GO!', kind: 'tap' }];
-    this.cues = (cues.length ? cues : fallback).map((c) => ({ ...c }));
+    this.cues = (cues.length ? cues : fallback).map((c) => ({ ...c, target: c.target ?? 'active' }));
     this.cueIndex = 0;
     this.hitCount = 0;
     this.neededHits = this.cues.length;
     this.perfectHits = 0;
     this.okHits = 0;
+    this.activeHits = 0;
+    this.activePerfect = 0;
+    this.activeOk = 0;
+    this.partnerHits = 0;
+    this.partnerPerfect = 0;
+    this.partnerOk = 0;
+    this.missedActive = false;
+    this.missedPartner = false;
+    this.missTarget = '';
     this.hitGrade = '';
     this.holding = false;
     this.cursor = 0;
@@ -404,15 +499,22 @@ export class BattleSystem {
 
   private defenseCuesFor(def: EnemyDef, enraged = false): CueSpec[] {
     const attack = def.attackMove;
+    let base: CueSpec[];
     if (enraged) {
-      if (attack?.enragedCues?.length) return attack.enragedCues.map((c) => ({ ...c }));
-      if (attack?.cues?.length) {
-        return attack.cues.map((c) => ({ ...c, speed: (c.speed ?? 1) * 0.88, window: (c.window ?? 1) * 0.92 }));
-      }
+      if (attack?.enragedCues?.length) base = attack.enragedCues;
+      else if (attack?.cues?.length) {
+        base = attack.cues.map((c) => ({ ...c, speed: (c.speed ?? 1) * 0.88, window: (c.window ?? 1) * 0.92 }));
+      } else base = DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.jump;
+    } else if (attack?.cues?.length) {
+      base = attack.cues;
+    } else {
+      base = DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.jump;
     }
-    const attackCues = attack?.cues;
-    if (attackCues?.length) return attackCues.map((c) => ({ ...c }));
-    return (DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.jump).map((c) => ({ ...c }));
+    const cues = base.map((c) => ({ ...c, target: c.target ?? 'active' as const }));
+    if (attack?.partnerCues?.length) {
+      for (const c of attack.partnerCues) cues.push({ ...c, target: 'partner' as const });
+    }
+    return cues;
   }
 
   private selectTarget(index: number) {
@@ -459,7 +561,7 @@ export class BattleSystem {
   select(id: string): boolean {
     if (this.phase !== 'command') return false;
     const entry = this.menu().find((m) => m.id === id);
-    if (!entry) return false;
+    if (!entry || entry.disabled) return false;
     this.cb.onSound('select');
 
     if (id.startsWith('item_')) {
@@ -471,6 +573,7 @@ export class BattleSystem {
       this.items[itemId]--;
       if (item.kind === 'heal') target.hp = Math.min(target.maxHp, target.hp + item.value);
       else if (item.kind === 'boost') this.boost += item.value;
+      else if (item.kind === 'bp') this.bp = Math.min(BP_MAX, this.bp + item.value);
       else {
         const down = this.bros.find((b) => b.fainted);
         if (down) {
@@ -479,7 +582,7 @@ export class BattleSystem {
           this.active = down.id;
         }
       }
-      this.message = `${item.name} used!`;
+      this.message = item.kind === 'bp' ? `${item.name} used! +${item.value} BP` : `${item.name} used!`;
       this.moveId = id;
       this.move = null;
       this.cueAnim = 0;
@@ -492,8 +595,9 @@ export class BattleSystem {
       return true;
     }
 
-    const def = MOVE_BY_ID[id];
-    if (!def) return false;
+    const baseDef = MOVE_BY_ID[id];
+    if (!baseDef) return false;
+    const def = baseDef.kind === 'bros' ? moveAtRank(baseDef, this.twinRank(baseDef.id)) : baseDef;
     if (def.kind === 'spark') {
       if (this.spark < (def.sparkCost ?? 100)) return false;
       this.spark -= def.sparkCost ?? 100;
@@ -580,11 +684,22 @@ export class BattleSystem {
 
   private onGoodCue(grade: CueGrade) {
     const perfect = grade === 'perfect';
+    const cueTarget = this.phase === 'defend' && this.currentCue()?.target === 'partner' ? 'partner' : 'active';
     this.hitCount += 1;
     if (perfect) this.perfectHits += 1;
     else if (grade === 'ok') this.okHits += 1;
+    if (cueTarget === 'partner') {
+      this.partnerHits += 1;
+      if (perfect) this.partnerPerfect += 1;
+      else if (grade === 'ok') this.partnerOk += 1;
+    } else {
+      this.activeHits += 1;
+      if (perfect) this.activePerfect += 1;
+      else if (grade === 'ok') this.activeOk += 1;
+    }
     this.holding = false;
     this.missKind = '';
+    this.missTarget = '';
     this.spark = Math.min(100, this.spark + (perfect ? 7 : grade === 'good' ? 3 : 1));
     this.cb.onSound(perfect ? 'timing' : grade === 'good' ? 'good' : 'ok');
     this.message = perfect ? 'PERFECT!' : grade === 'good' ? 'GOOD!' : 'OK!';
@@ -597,7 +712,8 @@ export class BattleSystem {
       this.missKind = '';
       this.configureCueWindow();
       const next = this.currentCue()!;
-      this.message = `${next.label}! ${next.kind === 'hold' ? 'Hold & release' : 'Press'} ${next.button.toUpperCase()}`;
+      const prefix = this.phase === 'defend' && next.target === 'partner' ? `${this.broDef(this.partnerBro.id).name}: ` : '';
+      this.message = `${prefix}${next.label}! ${next.kind === 'hold' ? 'Hold & release' : 'Press'} ${next.button.toUpperCase()}`;
       return;
     }
     if (this.phase === 'timing') this.resolveAttack();
@@ -610,8 +726,42 @@ export class BattleSystem {
     this.message = reason;
     this.spark = Math.max(0, this.spark - 2);
     this.cb.onSound('miss');
-    if (this.phase === 'timing') this.resolveAttack();
-    else this.resolveDefend();
+    if (this.phase === 'timing') {
+      this.missTarget = '';
+      this.resolveAttack();
+      return;
+    }
+    const failedTarget: 'active' | 'partner' = this.currentCue()?.target === 'partner' ? 'partner' : 'active';
+    this.missTarget = failedTarget;
+    if (failedTarget === 'partner') this.missedPartner = true;
+    else this.missedActive = true;
+    // Dual-target attacks: a missed cogmouse can still watch the partner answer their cues.
+    const nextIdx = this.nextCueForOtherTarget(failedTarget);
+    if (nextIdx >= 0) {
+      this.cueIndex = nextIdx;
+      this.cursor = 0;
+      this.cursorDir = 1;
+      this.holding = false;
+      this.cueTimer = 0;
+      this.cueAnim = 0;
+      this.configureCueWindow();
+      const next = this.currentCue()!;
+      const prefix = next.target === 'partner' ? `${this.broDef(this.partnerBro.id).name}: ` : '';
+      this.message = `${reason} ${prefix}${next.label}! ${next.kind === 'hold' ? 'Hold & release' : 'Press'} ${next.button.toUpperCase()}`;
+      return;
+    }
+    this.resolveDefend();
+  }
+
+  private nextCueForOtherTarget(failed: 'active' | 'partner'): number {
+    for (let i = this.cueIndex + 1; i < this.cues.length; i++) {
+      const target: 'active' | 'partner' = this.cues[i].target === 'partner' ? 'partner' : 'active';
+      if (target === failed) continue;
+      if (target === 'active' && this.missedActive) continue;
+      if (target === 'partner' && this.missedPartner) continue;
+      return i;
+    }
+    return -1;
   }
 
   private allEnemiesDown(): boolean {
@@ -650,7 +800,11 @@ export class BattleSystem {
     this.defendResult = 'none';
     this.defendButton = '';
     this.defendPerfect = false;
+    this.defendPartnerResult = 'none';
+    this.defendPartnerButton = '';
+    this.defendPartnerPerfect = false;
     this.missKind = '';
+    this.missTarget = '';
     this.hitGrade = '';
     this.moveId = '';
     this.cueAnim = 0;
@@ -663,6 +817,66 @@ export class BattleSystem {
     this.move = null;
     this.message = `${this.broDef(this.active).name}'s turn. Choose an action.`;
     this.cb.onSound('select');
+  }
+
+  /** Applies damage through a shielded enemy's extra shield; hammers strip shield twice as fast. */
+  private damageEnemy(enemy: BattleEnemy, raw: number, kind: MoveKind | 'counter'): { hpLoss: number; absorbed: number } {
+    let dmg = raw;
+    let absorbed = 0;
+    if (enemy.shield > 0) {
+      const factor = kind === 'hammer' ? 2 : 1;
+      const shieldDmg = dmg * factor;
+      if (shieldDmg <= enemy.shield) {
+        enemy.shield -= shieldDmg;
+        absorbed = dmg;
+        dmg = 0;
+      } else {
+        const leftoverEffective = shieldDmg - enemy.shield;
+        absorbed = Math.ceil(enemy.shield / factor);
+        enemy.shield = 0;
+        dmg = Math.max(0, Math.floor(leftoverEffective / factor));
+      }
+    }
+    const hpLoss = Math.min(enemy.hp, dmg);
+    enemy.hp = Math.max(0, enemy.hp - dmg);
+    return { hpLoss, absorbed };
+  }
+
+  /** Handles thief coin recovery and bomber chain explosions for every defeated enemy. */
+  private resolveEnemyDeaths(notes: string[]): void {
+    for (let guard = 0; guard < 12; guard++) {
+      let changed = false;
+      for (let i = 0; i < this.enemies.length; i++) {
+        const e = this.enemies[i];
+        if (e.hp > 0) continue;
+        if (e.def.traits?.includes('thief') && e.stolen > 0) {
+          const amount = e.stolen;
+          e.stolen = 0;
+          this.cb.onRecover?.(amount);
+          notes.push(`Recovered ${amount} coins!`);
+          changed = true;
+        }
+        if (e.def.traits?.includes('bomber') && !e.exploded) {
+          e.exploded = true;
+          const dmg = Math.max(1, Math.round(e.maxHp * 0.25));
+          const hits: { index: number; damage: number }[] = [];
+          for (let j = 0; j < this.enemies.length; j++) {
+            if (j === i) continue;
+            const other = this.enemies[j];
+            if (other.hp <= 0) continue;
+            const before = other.hp;
+            other.hp = Math.max(0, other.hp - dmg);
+            hits.push({ index: j, damage: before - other.hp });
+          }
+          this.cb.onBoom?.(i, hits);
+          notes.push(hits.length
+            ? `${e.def.name} explodes! BOOM! (${hits.map((h) => `${this.enemies[h.index].def.name} -${h.damage}`).join(', ')})`
+            : `${e.def.name} explodes! BOOM!`);
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
   }
 
   /** Promotes bosses that drop to 50% HP or below into phase 2 (enraged). */
@@ -740,8 +954,9 @@ export class BattleSystem {
       if (this.enemies[this.targetIndex]?.hp > 0) targets.push(this.targetIndex);
     }
     const element: Element | undefined = def.owner === 'nib' ? 'fire' : def.owner === 'tock' ? 'thunder' : undefined;
-    const results: { idx: number; dmg: number; weak: boolean; killed: boolean }[] = [];
+    const results: { idx: number; dmg: number; hpLoss: number; absorbed: number; weak: boolean; killed: boolean; spiky: boolean }[] = [];
     let statusApplied: StatusKind | null = null;
+    let anySpiky = false;
     for (const idx of targets) {
       const enemy = this.enemies[idx];
       const base = def.power + bro.power * 1.2 + this.boost - enemy.defense * 0.6;
@@ -750,8 +965,10 @@ export class BattleSystem {
       const resist = Boolean(enemy.def.resist && (def.kind === enemy.def.resist || element === enemy.def.resist));
       if (weak) m *= 1.6;
       if (resist) m *= 0.5;
+      const spiky = Boolean(enemy.def.traits?.includes('spiky') && (def.kind === 'jump' || def.id === 'spin_jump'));
+      if (spiky) { m *= 0.25; anySpiky = true; }
       const dmg = Math.max(1, Math.round(base * m));
-      enemy.hp = Math.max(0, enemy.hp - dmg);
+      const { hpLoss, absorbed } = this.damageEnemy(enemy, dmg, def.kind);
       if (good > 0 && def.status) {
         statusApplied = def.status;
         enemy.status = { kind: def.status, turns: def.status === 'stun' ? 1 : 2 };
@@ -763,9 +980,11 @@ export class BattleSystem {
           enemy.defense = Math.max(0, enemy.defense - 4);
         }
       }
-      results.push({ idx, dmg, weak, killed: enemy.hp <= 0 });
-      this.cb.onHit?.(idx, dmg, def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
+      results.push({ idx, dmg, hpLoss, absorbed, weak, killed: enemy.hp <= 0, spiky });
+      this.cb.onHit?.(idx, hpLoss > 0 ? hpLoss : dmg, def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
     }
+    const deathNotes: string[] = [];
+    this.resolveEnemyDeaths(deathNotes);
     const enragedNow = this.checkEnrage();
 
     if (results.length === 0) {
@@ -773,63 +992,168 @@ export class BattleSystem {
     } else if (results.length === 1) {
       const r = results[0];
       const enemy = this.enemies[r.idx];
-      this.message = `${def.name} dealt ${r.dmg} damage to ${enemy.def.name}!${r.weak ? ' WEAK!' : ''}${r.killed ? ' Down!' : ''}`;
+      if (r.absorbed > 0 && r.hpLoss <= 0) {
+        this.message = `${def.name} struck ${enemy.def.name}'s shield for ${r.absorbed}!`;
+      } else {
+        this.message = `${def.name} dealt ${r.absorbed > 0 ? r.hpLoss : r.dmg} damage to ${enemy.def.name}!`;
+        if (r.absorbed > 0) this.message += ` (${r.absorbed} absorbed by shield)`;
+      }
+      if (r.spiky) this.message += ' SPIKY!';
+      if (r.weak) this.message += ' WEAK!';
+      if (r.killed) this.message += ' Down!';
       if (statusApplied) this.message += ` ${statusApplied.toUpperCase()}!`;
     } else {
-      const totalDmg = results.reduce((s, r) => s + r.dmg, 0);
-      this.message = `${def.name} hit all enemies for ${totalDmg} total!${results.some((r) => r.killed) ? ' Some are down!' : ''}${statusApplied ? ' ' + statusApplied.toUpperCase() + '!' : ''}`;
+      const totalDmg = results.reduce((s, r) => s + (r.absorbed > 0 ? r.hpLoss : r.dmg), 0);
+      this.message = `${def.name} hit all enemies for ${totalDmg} total!`;
+      if (anySpiky) this.message += ' SPIKY!';
+      if (this.enemies.some((e) => e.hp <= 0)) this.message += ' Some are down!';
+      if (statusApplied) this.message += ` ${statusApplied.toUpperCase()}!`;
     }
+    if (deathNotes.length) this.message += ` ${deathNotes.join(' ')}`;
     if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
     if (good > 0 && perfect === total) this.spark = Math.min(100, this.spark + 5);
+    if (def.kind === 'bros' && good > 0) {
+      const uses = (this.twinUses[def.id] ?? 0) + 1;
+      this.twinUses[def.id] = uses;
+      this.cb.onTwinUse?.(def.id, uses, twinRankForUses(uses));
+    }
     this.cb.onSound(def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
-    this.bp = Math.min(BP_MAX, this.bp + 1);
+    this.bp = Math.min(BP_MAX, this.bp + (grade === 'perfect' ? 2 : 1));
     this.resolveTotal = 0.85;
     this.phase = 'resolve';
     this.timer = 0.85;
     this.resolveNext = 'enemyStart';
   }
 
+  private cueButtonFor(target: 'active' | 'partner'): CueButton | '' {
+    let found: CueButton | '' = '';
+    for (const c of this.cues) {
+      const t: 'active' | 'partner' = c.target === 'partner' ? 'partner' : 'active';
+      if (t === target) found = c.button;
+    }
+    return found;
+  }
+
   private resolveDefend() {
     const enemy = this.enemies[this.enemyActing];
-    const bro = this.activeBro;
+    const activeBro = this.activeBro;
+    const partnerBro = this.partnerBro;
+    const hasDistinctPartner = partnerBro.id !== activeBro.id;
     this.holding = false;
     this.missKind = '';
     this.resolveTotal = 0.75;
-    const button: CueButton = this.cues[Math.min(this.cueIndex, Math.max(0, this.cues.length - 1))]?.button ?? 'a';
-    this.defendButton = button;
+    const activeButton: CueButton = this.cueButtonFor('active') || 'a';
+    const partnerButton: CueButton | '' = hasDistinctPartner ? this.cueButtonFor('partner') : '';
+    this.defendButton = activeButton;
+    this.defendPartnerButton = partnerButton;
     if (!enemy) {
       this.defendResult = 'none';
+      this.defendPerfect = false;
+      this.defendPartnerResult = 'none';
+      this.defendPartnerPerfect = false;
       this.phase = 'resolve';
       this.timer = 0.4;
       this.resolveNext = 'nextEnemy';
       return;
     }
-    if (this.hitCount >= this.neededHits) {
-      const allPerfect = this.perfectHits === this.neededHits;
-      this.hitGrade = allPerfect ? 'perfect' : 'good';
-      const counter = Math.max(1, Math.round((7 + bro.power * 0.8 + this.boost) * (1 + 0.25 * this.perfectHits)));
-      this.defendResult = button === 'b' ? 'parry' : 'dodge';
-      this.defendPerfect = allPerfect;
-      enemy.hp = Math.max(0, enemy.hp - counter);
-      this.cb.onHit?.(this.enemyActing, counter, 'counter');
-      this.spark = Math.min(100, this.spark + (allPerfect ? 14 : 8));
-      this.message = `${allPerfect ? 'PERFECT GUARD! ' : 'DODGE! '}Countered ${enemy.def.name} for ${counter}!${enemy.hp <= 0 ? ' Down!' : ''}`;
-      const enragedNow = this.checkEnrage();
-      if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
-      this.cb.onSound('counter');
-    } else {
-      this.defendResult = 'hit';
-      this.defendPerfect = false;
-      this.hitGrade = 'miss';
-      const stunFactor = enemy.status?.kind === 'stun' ? 0.6 : 1;
-      const rageFactor = enemy.phase === 2 ? 1.2 : 1;
-      const dmg = Math.max(1, Math.round((enemy.def.attack - bro.defense * 0.45) * stunFactor * rageFactor));
-      bro.hp = Math.max(0, bro.hp - dmg);
-      if (bro.hp <= 0) { bro.fainted = true; bro.hp = 0; }
-      this.message = `${enemy.def.name}${enemy.phase === 2 ? ' (ENRAGED)' : ''} hit ${this.broDef(bro.id).name}! -${dmg} HP`;
-      this.cb.onHeroHit?.(bro.id, dmg);
-      this.cb.onSound('hurt');
+    const activeNeed = this.defendActiveNeed || this.cues.filter((c) => c.target !== 'partner').length;
+    const partnerNeed = hasDistinctPartner
+      ? (this.defendPartnerNeed || this.cues.filter((c) => c.target === 'partner').length)
+      : 0;
+    const activeSuccess = activeNeed > 0 && !this.missedActive && this.activeHits >= activeNeed;
+    const activeAllPerfect = activeSuccess && this.activePerfect === activeNeed;
+    const partnerSuccess = partnerNeed > 0 && !this.missedPartner && this.partnerHits >= partnerNeed;
+    const partnerAllPerfect = partnerSuccess && this.partnerPerfect === partnerNeed;
+    const activeFailed = activeNeed > 0 && !activeSuccess;
+    const partnerFailed = partnerNeed > 0 && !partnerSuccess;
+    const anyFail = activeFailed || partnerFailed;
+    this.hitGrade = anyFail
+      ? 'miss'
+      : activeAllPerfect && (partnerNeed === 0 || partnerAllPerfect)
+        ? 'perfect'
+        : 'good';
+
+    let activeCounter = 0;
+    let partnerCounter = 0;
+    if (activeSuccess) {
+      activeCounter = Math.max(1, Math.round((7 + activeBro.power * 0.8 + this.boost) * (1 + 0.25 * this.activePerfect)));
+      this.damageEnemy(enemy, activeCounter, 'counter');
+      this.cb.onHit?.(this.enemyActing, activeCounter, 'counter');
+      this.spark = Math.min(100, this.spark + (activeAllPerfect ? 14 : 8));
     }
+    if (partnerSuccess) {
+      partnerCounter = Math.max(1, Math.round((7 + partnerBro.power * 0.8 + this.boost) * (1 + 0.25 * this.partnerPerfect)));
+      this.damageEnemy(enemy, partnerCounter, 'counter');
+      this.cb.onHit?.(this.enemyActing, partnerCounter, 'counter');
+      this.spark = Math.min(100, this.spark + (partnerAllPerfect ? 14 : 8));
+    }
+    this.defendResult = activeNeed > 0 ? (activeSuccess ? (activeButton === 'b' ? 'parry' : 'dodge') : 'hit') : 'none';
+    this.defendPerfect = activeSuccess && activeAllPerfect;
+    this.defendPartnerResult = partnerNeed > 0 ? (partnerSuccess ? (partnerButton === 'b' ? 'parry' : 'dodge') : 'hit') : 'none';
+    this.defendPartnerPerfect = partnerSuccess && partnerAllPerfect;
+
+    const stunFactor = enemy.status?.kind === 'stun' ? 0.6 : 1;
+    const rageFactor = enemy.phase === 2 ? 1.2 : 1;
+    const hitDamage = (bro: BroState) => Math.max(1, Math.round((enemy.def.attack - bro.defense * 0.45) * stunFactor * rageFactor));
+    let activeDmg = 0;
+    let partnerDmg = 0;
+    if (activeFailed) {
+      activeDmg = hitDamage(activeBro);
+      activeBro.hp = Math.max(0, activeBro.hp - activeDmg);
+      if (activeBro.hp <= 0) { activeBro.fainted = true; activeBro.hp = 0; }
+      this.cb.onHeroHit?.(activeBro.id, activeDmg);
+    }
+    if (partnerFailed) {
+      partnerDmg = hitDamage(partnerBro);
+      partnerBro.hp = Math.max(0, partnerBro.hp - partnerDmg);
+      if (partnerBro.hp <= 0) { partnerBro.fainted = true; partnerBro.hp = 0; }
+      this.cb.onHeroHit?.(partnerBro.id, partnerDmg);
+    }
+    let activeSteal = 0;
+    let partnerSteal = 0;
+    if (enemy.hp > 0 && enemy.def.traits?.includes('thief')) {
+      // Thieves only keep coins if they survive the counterattack.
+      if (activeFailed) { activeSteal = 6; enemy.stolen += 6; this.cb.onSteal?.(6); }
+      if (partnerFailed) { partnerSteal = 6; enemy.stolen += 6; this.cb.onSteal?.(6); }
+    }
+
+    const notes: string[] = [];
+    this.resolveEnemyDeaths(notes);
+    const enragedNow = this.checkEnrage();
+    const enemyDown = enemy.hp <= 0;
+    const downSuffix = enemyDown ? ' Down!' : '';
+    if (partnerNeed <= 0) {
+      if (activeSuccess) {
+        this.message = `${activeAllPerfect ? 'PERFECT GUARD! ' : 'DODGE! '}Countered ${enemy.def.name} for ${activeCounter}!${downSuffix}`;
+      } else {
+        this.message = `${enemy.def.name}${enemy.phase === 2 ? ' (ENRAGED)' : ''} hit ${this.broDef(activeBro.id).name}! -${activeDmg} HP`;
+        if (activeSteal > 0) this.message += ` Stole ${activeSteal} coins!`;
+      }
+    } else {
+      const segs: string[] = [];
+      const activeName = this.broDef(activeBro.id).name;
+      const partnerName = this.broDef(partnerBro.id).name;
+      if (activeNeed > 0) {
+        if (activeSuccess) {
+          segs.push(`${activeAllPerfect ? 'PERFECT GUARD! ' : 'DODGE! '}${activeName} countered ${enemy.def.name} for ${activeCounter}!`);
+        } else {
+          segs.push(`${enemy.def.name}${enemy.phase === 2 ? ' (ENRAGED)' : ''} hit ${activeName}! -${activeDmg} HP${activeSteal > 0 ? ` Stole ${activeSteal} coins!` : ''}`);
+        }
+      }
+      if (partnerNeed > 0) {
+        if (partnerSuccess) {
+          segs.push(`${partnerName}: ${partnerAllPerfect ? 'PERFECT GUARD!' : partnerButton === 'b' ? 'PARRY!' : 'DODGE!'} Countered ${enemy.def.name} for ${partnerCounter}!`);
+        } else {
+          segs.push(`${partnerName}: ${enemy.def.name}${enemy.phase === 2 ? ' (ENRAGED)' : ''} hit ${partnerName}! -${partnerDmg} HP${partnerSteal > 0 ? ` Stole ${partnerSteal} coins!` : ''}`);
+        }
+      }
+      this.message = segs.join(' · ') + downSuffix;
+    }
+    if (notes.length) this.message += ` ${notes.join(' ')}`;
+    if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
+
+    if (activeSuccess || partnerSuccess) this.cb.onSound('counter');
+    if (activeFailed || partnerFailed) this.cb.onSound('hurt');
     this.phase = 'resolve';
     this.timer = 0.75;
     this.resolveNext = 'nextEnemy';
@@ -850,7 +1174,9 @@ export class BattleSystem {
           enemy.status.turns -= 1;
           if (enemy.status.turns <= 0) enemy.status = null;
           if (enemy.hp <= 0) {
-            this.message = `${enemy.def.name} is overcome by ${kind}!`;
+            const notes: string[] = [];
+            this.resolveEnemyDeaths(notes);
+            this.message = `${enemy.def.name} is overcome by ${kind}!${notes.length ? ' ' + notes.join(' ') : ''}`;
             this.cb.onSound('hit');
             continue;
           }
@@ -871,13 +1197,35 @@ export class BattleSystem {
           if (enemy.status.turns <= 0) enemy.status = null;
         }
       }
+      if (enemy.def.traits?.includes('healer')) {
+        const wounded = this.enemies
+          .map((e, i) => ({ e, i }))
+          .filter(({ e }) => e.hp > 0 && e.hp < e.maxHp * 0.7)
+          .sort((a, b) => (a.e.hp / a.e.maxHp) - (b.e.hp / b.e.maxHp) || a.i - b.i);
+        if (wounded.length) {
+          const target = wounded[0];
+          const heal = Math.min(target.e.maxHp - target.e.hp, Math.max(1, Math.round(target.e.maxHp * 0.18)));
+          target.e.hp += heal;
+          this.cb.onHeal?.(target.i, heal, idx);
+          this.message = `${enemy.def.name} mends ${target.e.def.name} for +${heal} HP!`;
+          this.cb.onSound('heal');
+          this.resolveTotal = 0.75;
+          this.phase = 'resolve';
+          this.timer = 0.75;
+          this.resolveNext = 'nextEnemy';
+          return;
+        }
+      }
       if (this.shield > 0) {
         this.shield -= 1;
         this.hitGrade = 'perfect';
         const dmg = Math.round(10 + this.activeBro.power * 0.7);
-        enemy.hp = Math.max(0, enemy.hp - dmg);
+        this.damageEnemy(enemy, dmg, 'counter');
         this.cb.onHit?.(idx, dmg, 'counter');
+        const notes: string[] = [];
+        this.resolveEnemyDeaths(notes);
         this.message = `LINK GUARD! Countered ${enemy.def.name} for ${dmg}!${enemy.hp <= 0 ? ' Down!' : ''}`;
+        if (notes.length) this.message += ` ${notes.join(' ')}`;
         const enragedNow = this.checkEnrage();
         if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
         this.cb.onSound('counter');
@@ -891,14 +1239,19 @@ export class BattleSystem {
       const enraged = enemy.phase === 2;
       const attack = enemy.def.attackMove;
       const cues = this.defenseCuesFor(enemy.def, enraged);
-      const hint = cues.map((c) => `${c.button.toUpperCase()} ${c.label}`).join(' → ');
+      const hintPartner = this.broDef(this.partnerBro.id).name;
+      const hint = cues.map((c) => `${c.target === 'partner' ? `${hintPartner}: ` : ''}${c.button.toUpperCase()} ${c.label}`).join(' → ');
       this.attackClock = 0;
       this.enemyActing = idx;
       this.defendResult = 'none';
       this.defendButton = '';
       this.defendPerfect = false;
+      this.defendPartnerResult = 'none';
+      this.defendPartnerButton = '';
+      this.defendPartnerPerfect = false;
       this.hitGrade = '';
       this.missKind = '';
+      this.missTarget = '';
       this.moveId = '';
       this.lastMoveProgress = 0;
       this.telegraph = enemy.def.telegraph.toUpperCase();
@@ -986,12 +1339,22 @@ export class BattleSystem {
           return;
         }
         const enraged = enemy.phase === 2;
-        const cues = this.defenseCuesFor(enemy.def, enraged);
+        let cues = this.defenseCuesFor(enemy.def, enraged);
+        const partner = this.partnerBro;
+        if (partner.id === this.active || partner.fainted || partner.hp <= 0) {
+          cues = cues.filter((c) => c.target !== 'partner');
+        }
+        this.defendActiveNeed = cues.filter((c) => c.target !== 'partner').length;
+        this.defendPartnerNeed = cues.filter((c) => c.target === 'partner').length;
         this.phase = 'defend';
         this.startCues(cues);
         this.cursor = 0;
+        this.defendPartnerResult = 'none';
+        this.defendPartnerButton = '';
+        this.defendPartnerPerfect = false;
         const cue = this.currentCue()!;
-        this.message = `${enemy.def.name}${enraged ? ' [ENRAGED]' : ''}: ${enemy.def.attackMove?.name ?? 'ATTACK'}! ${cue.label} — ${cue.kind === 'hold' ? 'hold & release ' : 'press '}${cue.button.toUpperCase()}`;
+        const partnerPrefix = cue.target === 'partner' ? `${this.broDef(this.partnerBro.id).name}: ` : '';
+        this.message = `${enemy.def.name}${enraged ? ' [ENRAGED]' : ''}: ${enemy.def.attackMove?.name ?? 'ATTACK'}! ${partnerPrefix}${cue.label} — ${cue.kind === 'hold' ? 'hold & release ' : 'press '}${cue.button.toUpperCase()}`;
       }
       return;
     }
@@ -1003,6 +1366,7 @@ export class BattleSystem {
     this.moveId = '';
     this.resolveTotal = 0;
     this.defendResult = 'none';
+    this.defendPartnerResult = 'none';
     this.hitGrade = '';
     for (const e of this.enemies) e.hp = 0;
     const enemyIds = this.enemies.map((e) => e.def.id);
@@ -1031,6 +1395,7 @@ export class BattleSystem {
     this.moveId = '';
     this.resolveTotal = 0;
     this.defendResult = 'none';
+    this.defendPartnerResult = 'none';
     this.hitGrade = '';
     for (const b of this.bros) { b.hp = 0; b.fainted = true; }
     this.message = 'The Cogmice are down...';

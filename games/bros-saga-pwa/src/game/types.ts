@@ -10,6 +10,8 @@ export type DefendResult = 'none' | 'dodge' | 'parry' | 'hit';
 export type CueGrade = 'ok' | 'good' | 'perfect';
 /** Accuracy of a resolved move (or counter) used for hit effects. */
 export type HitGrade = 'miss' | CueGrade;
+/** Special behaviours some enemies bring into battle. */
+export type EnemyTrait = 'spiky' | 'healer' | 'bomber' | 'shielded' | 'thief';
 
 /** Every enemy owns one distinct signature attack animation. */
 export type EnemyAttackKind =
@@ -24,6 +26,8 @@ export interface EnemyAttackDef {
   cues: CueSpec[];
   /** Boss phase 2 (enraged, below 50% HP) cue chain; faster and longer. */
   enragedCues?: CueSpec[];
+  /** Dual-target attacks: extra cues answered by the partner cogmouse after the main chain. */
+  partnerCues?: CueSpec[];
 }
 
 export interface CueSpec {
@@ -34,6 +38,8 @@ export interface CueSpec {
   speed?: number;
   /** Window-size multiplier. */
   window?: number;
+  /** Which cogmouse must answer a defence cue. Defaults to the active defender. */
+  target?: 'active' | 'partner';
 }
 
 export interface BroColors {
@@ -67,6 +73,7 @@ export interface EnemyDef {
   colors: { body: string; accent: string; eye: string };
   telegraph: EnemyTelegraph;
   attackMove: EnemyAttackDef;
+  traits?: EnemyTrait[];
   escort?: string[];
   dialogue: string;
   /** Boss phase-2 battle quote shown when the boss turns ENRAGED. */
@@ -91,7 +98,7 @@ export interface ItemDef {
   id: string;
   name: string;
   description: string;
-  kind: 'heal' | 'boost' | 'revive';
+  kind: 'heal' | 'boost' | 'revive' | 'bp';
   value: number;
 }
 
@@ -107,6 +114,12 @@ export interface BroState {
   fainted: boolean;
 }
 
+export interface MoveRank {
+  bp: number;
+  power: number;
+  cues: CueSpec[];
+}
+
 export interface BattleMove {
   id: string;
   name: string;
@@ -118,6 +131,8 @@ export interface BattleMove {
   status?: StatusKind;
   unlockLevel?: number;
   cues?: CueSpec[];
+  /** Harder, stronger versions of a Twin Art unlocked by repeated use. */
+  ranks?: MoveRank[];
   targets?: 'one' | 'all';
   sparkCost?: number;
 }
@@ -130,6 +145,8 @@ export interface BadgeEffects {
   timing?: number;
   loot?: number;
   perfect?: number;
+  /** Extra BP at the start of every battle. */
+  bpStart?: number;
 }
 
 export interface BadgeDef {

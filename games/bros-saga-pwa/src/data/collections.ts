@@ -13,7 +13,8 @@ export const COLLECTIONS: CollectionCategory[] = [
   { id: 'enemies', name: 'ENEMY ENCYCLOPEDIA', entries: ENEMIES.map((e) => e.id) },
   { id: 'areas', name: 'PLACES SEEN', entries: AREAS.map((a) => a.id) },
   { id: 'badges', name: 'BADGE CABINET', entries: BADGES.map((b) => b.id) },
-  { id: 'minigames', name: 'MINIGAME MEDALS', entries: MINIGAMES.map((m) => m.id) }
+  { id: 'minigames', name: 'MINIGAME MEDALS', entries: MINIGAMES.map((m) => m.id) },
+  { id: 'cogs', name: 'CLOCKSTAR COGS', entries: AREAS.flatMap((a) => [0, 1, 2].map((i) => `${a.id}:${i}`)) }
 ];
 
 export function totalCollectibles(): number {
