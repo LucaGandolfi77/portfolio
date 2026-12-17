@@ -556,6 +556,65 @@ export function createBush(accent = 0xb35a43): THREE.Group {
   return group;
 }
 
+export function createGrassTufts(): THREE.Group {
+  const kit = kitProp("grassTufts");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const geometry = new THREE.ConeGeometry(0.035, 0.24, 5);
+  const material = mat(0x6f8f62, 0.95);
+  const tufts = new THREE.InstancedMesh(geometry, material, 150);
+  const dummy = new THREE.Object3D();
+  let seed = 31;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  let placed = 0;
+  let attempts = 0;
+  while (placed < 150 && attempts < 3000) {
+    attempts += 1;
+    const x = -24 + rand() * 48;
+    const z = -4.8 + rand() * 16.3;
+    if (Math.abs(x) < 2.4 || Math.hypot(x, z - 1) < 1.8 || Math.hypot(x, z) < 3.4) continue;
+    dummy.position.set(x, 0.12, z);
+    dummy.rotation.set((rand() - 0.5) * 0.4, rand() * Math.PI, (rand() - 0.5) * 0.4);
+    dummy.scale.setScalar(0.8 + rand() * 0.6);
+    dummy.updateMatrix();
+    tufts.setMatrixAt(placed, dummy.matrix);
+    placed += 1;
+  }
+  tufts.count = placed;
+  tufts.castShadow = true;
+  group.add(tufts);
+  return group;
+}
+
+export function createLilyPads(): THREE.Group {
+  const kit = kitProp("lilyPads");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const leaf = mat(0x6f8f62, 0.9);
+  let seed = 41;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 14; i += 1) {
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.025, 9), leaf);
+    pad.position.set(-19 + i * 2.9 + rand() * 1.6, 0.16, -9 + (rand() - 0.5) * 4);
+    pad.rotation.y = rand() * Math.PI;
+    pad.receiveShadow = true;
+    group.add(pad);
+    if (i % 5 === 2) {
+      const flower = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 1), glowMat(0xb94b3f, 0.8));
+      flower.position.copy(pad.position);
+      flower.position.y += 0.07;
+      group.add(flower);
+    }
+  }
+  return group;
+}
+
 export function createStonePath(color = 0xb5a88a): THREE.Group {
   const kit = kitProp("stonePath", { stone: color });
   if (kit) return kit;

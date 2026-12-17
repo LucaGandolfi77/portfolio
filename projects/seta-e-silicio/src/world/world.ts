@@ -13,9 +13,11 @@ import {
   createDeliveryBike,
   createDistantLights,
   createEmbankment,
+  createGrassTufts,
   createHouse,
   createLabPavilion,
   createLantern,
+  createLilyPads,
   createLanternPost,
   createLoom,
   createSkyDome,
@@ -106,12 +108,18 @@ export class World {
   private lastDragX = 0;
   private time = 0;
   private disposed = false;
+  private readonly lowPower: boolean;
 
   constructor(canvas: HTMLCanvasElement, callbacks: WorldCallbacks = {}) {
     this.canvas = canvas;
     this.callbacks = callbacks;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Qualità adattiva: device con pochi core/memoria (o tipicamente mobile)
+    // scendono di pixelRatio e ombre, il resto resta a piena qualità.
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    this.lowPower =
+      (navigator.hardwareConcurrency || 8) <= 4 || (typeof memory === "number" && memory <= 4);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -232,7 +240,7 @@ export class World {
     const sun = new THREE.DirectionalLight(chapter.palette.sun, chapter.weather === "rain" ? 0.9 : 1.65);
     sun.position.set(12, 18, 10);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.setScalar(this.lowPower ? 512 : 1024);
     sun.shadow.camera.left = -26;
     sun.shadow.camera.right = 26;
     sun.shadow.camera.top = 26;
@@ -264,6 +272,8 @@ export class World {
     this.worldGroup.add(createEmbankment(0x8f8a7b));
     this.worldGroup.add(createBridge(0x8f8a7b, chapter.palette.accent));
     this.worldGroup.add(createStonePath());
+    this.worldGroup.add(createGrassTufts());
+    this.worldGroup.add(createLilyPads());
 
     const skyline = createSkyline();
     this.worldGroup.add(skyline);
@@ -285,7 +295,8 @@ export class World {
       const x = -21 + index * 8.4;
       const house = createHouse(4.6 + (index % 2) * 0.8, 4.2, 3.1 + (index % 3) * 0.35, 0xe8ddc8, 0x394240, chapter.palette.accent);
       house.position.set(x, 0, -15.5 - (index % 2) * 0.8);
-      house.rotation.y = Math.PI + (index - 2.5) * 0.03;
+      // Fronti (+z: porta, finestra, lanterna) verso la città e la camera.
+      house.rotation.y = (index - 2.5) * 0.03;
       this.worldGroup.add(house);
     }
 

@@ -31,10 +31,10 @@ scelte possono ricominciare.
   i flag e le scelte tornano indietro.
 - **Esplorazione 3D** in terza persona con WASD/frecce, joystick touch, camera
   cinematografica, hotspot e diario.
-- **Low-poly ibrida**: prop modellati in Blender (kit GLB compresso con
-  meshopt, rigenerabile con `npm run kit`) e fallback procedurale in Three.js;
-  acqua, pioggia, koi e personaggi restano procedurali/animati a codice.
-  Nessuna texture esterna.
+- **Low-poly ibrida**: prop e parti dei personaggi modellati in Blender
+  (kit GLB compresso con meshopt e AO baked, rigenerabile con `npm run kit`)
+  e fallback procedurale in Three.js; acqua, pioggia e koi restano
+  procedurali/animati a codice. Nessuna texture esterna.
 - **Audio procedurale** Web Audio: pad, guzheng sintetico, pioggia e suono di
   riavvolgimento.
 - **PWA offline**, bilingue IT/EN, nessun tracker, nessun dato personale.
@@ -149,11 +149,20 @@ commit `61c998706711c88db73641402021b3c2159fcd5e`) in
 `package.json` per la pubblicazione del sito e voce di catalogo.
 
 I prop di `src/world/props.ts` sono modellati di nuovo in
-`blender/build_kit.py` (16 prop: case, ponte, salici, lanterne, tea house,
-clinica, padiglione lab, telaio, bici, skyline…) con la stessa origine e
-impronta dei procedurali; `scripts/pack-kit.mjs` li comprime in
-`public/models/kit-suzhou.glb` (meshopt, ~150 kB). A runtime
-`src/world/kit.ts` carica il GLB una sola volta e le factory lo clonano con
-ritinta per episodio; se il kit manca o non si carica, il gioco usa i prop
-procedurali. Personaggi, acqua, pioggia, koi, lanterne sul fiume e maglev
-restano animazioni procedurali.
+`blender/build_kit.py` (18 prop: case, ponte, salici, lanterne, tea house,
+clinica, padiglione lab, telaio, bici, skyline, ciuffi d'erba, ninfee…) con
+la stessa origine e impronta dei procedurali, e le parti dei personaggi
+(`char-<id>-torso/-head/-arm/-leg`) ai pivot dei rig esistenti, così
+l'animazione resta quella procedurale. Il bake AO in Cycles scrive
+l'occlusione nei colori dei vertici; `scripts/pack-kit.mjs` comprime il
+tutto in `public/models/kit-suzhou.glb` (meshopt, ~410 kB). A runtime
+`src/world/kit.ts` carica il GLB una sola volta (chunk lazy, con stato di
+caricamento visibile al primo ingresso) e factory/rig lo clonano con
+ritinta per episodio/personaggio; se il kit manca o non si carica in
+tempo, la modalità procedurale resta fissata per la sessione. Acqua,
+pioggia, koi, lanterne sul fiume e maglev restano animazioni procedurali.
+`tests/kit.test.ts` verifica che nodi e materiali del GLB coincidano con
+quelli cercati dal codice.
+
+Icone PNG e `og:image`: `node tools/quality/generate-seta-icons.mjs`
+(Playwright rasterizza `public/icon.svg`).

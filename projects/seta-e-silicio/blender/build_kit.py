@@ -97,6 +97,18 @@ make_mat("sky_a", 0x2D3C49, 0.85)
 make_mat("sky_b", 0x3A4A56, 0.85)
 make_mat("sky_c", 0x26343F, 0.85)
 make_mat("rock", 0x777466, 0.95)
+# Personaggi (Fase 2): cloth/cloth2/skin/hair/pants sono ritinteggiati per
+# personaggio a runtime con la palette procedurale di characters.ts.
+make_mat("skin", 0xE8C6A6, 0.7)
+make_mat("hair", 0x191C20, 0.85)
+make_mat("cloth", 0x2F6F6B, 0.85)
+make_mat("cloth2", 0x397F78, 0.85)
+make_mat("pants", 0x273B4A, 0.9)
+make_mat("shoe_dark", 0x241C16, 0.7)
+make_mat("eye_dark", 0x201715, 0.5)
+make_mat("metal_light", 0xD7E2E6, 0.35, metal=0.45)
+make_mat("metal_mid", 0xB9C8CE, 0.4, metal=0.4)
+make_mat("joint_dark", 0x3B4B4E, 0.5, metal=0.4)
 
 
 # ------------------------------------------------------------ primitives (game frame: x, y up, z front)
@@ -380,9 +392,9 @@ def build_stone_path():
     for i in range(19):
         z = -8.5 + i * 1.15
         for sx in (-1.85, 1.85):
-            r = 0.14 + rnd.uniform(0, 0.08)
-            p.add(ico(r, 1, 0.15, seed=i * 3 + (1 if sx > 0 else 2)), "stone_dark",
-                  x=sx + rnd.uniform(-0.05, 0.05), y=0.06, z=z, sy=0.7,
+            r = 0.09 + rnd.uniform(0, 0.05)
+            p.add(ico(r, 1, 0.15, seed=i * 3 + (1 if sx > 0 else 2)), "stone",
+                  x=sx + rnd.uniform(-0.05, 0.05), y=0.035, z=z, sy=0.55,
                   rx=rnd.uniform(0, 3), rz=rnd.uniform(0, 3))
     return p.build()
 
@@ -614,24 +626,291 @@ def build_rocks():
     return p.build()
 
 
+def build_grass_tufts():
+    # Scatter deterministico sulle rive: niente sentiero, stagno koi, spawn.
+    p = Prop("grassTufts")
+    rnd = random.Random(31)
+    placed = 0
+    attempts = 0
+    while placed < 150 and attempts < 3000:
+        attempts += 1
+        x = rnd.uniform(-24, 24)
+        z = rnd.uniform(-4.8, 11.5)
+        if abs(x) < 2.4:
+            continue
+        if math.hypot(x, z - 1) < 1.8:
+            continue
+        if math.hypot(x, z) < 3.4:
+            continue
+        for b in range(3):
+            h = rnd.uniform(0.16, 0.3)
+            p.add(cone(0.032, h, 5), "foliage" if (placed + b) % 2 else "foliage_dark",
+                  x=x + rnd.uniform(-0.05, 0.05), y=h / 2, z=z + rnd.uniform(-0.05, 0.05),
+                  rx=rnd.uniform(-0.25, 0.25), rz=rnd.uniform(-0.25, 0.25))
+        if placed % 9 == 0:
+            p.add(ico(0.035, 1, 0.1, seed=placed), "accent" if placed % 18 == 0 else "gold_glow",
+                  x=x, y=0.3, z=z)
+        placed += 1
+    return p.build()
+
+
+def build_lily_pads():
+    p = Prop("lilyPads")
+    rnd = random.Random(41)
+    spots = []
+    attempts = 0
+    while len(spots) < 14 and attempts < 500:
+        attempts += 1
+        x = rnd.uniform(-20, 20)
+        z = rnd.uniform(-11.4, -6.8)
+        if abs(x) < 2.4:
+            continue
+        if any(math.hypot(x - sx, z - sz) < 1.1 for sx, sz in spots):
+            continue
+        spots.append((x, z))
+    for i, (x, z) in enumerate(spots):
+        r = rnd.uniform(0.18, 0.34)
+        p.add(cyl(r, r * 1.05, 0.025, 9), "foliage" if i % 2 else "foliage_dark",
+              x=x, y=0.16, z=z, ry=rnd.uniform(0, 3), bevel=0.008)
+        if i % 5 == 2:
+            p.add(ico(0.07, 1, 0.1, seed=70 + i), "accent", x=x, y=0.23, z=z, sy=0.8)
+    return p.build()
+
+
+# ------------------------------------------------------------ characters (segmented parts)
+# One node per rig part: char-<id>-torso/-head/-arm/-leg. Origins match the
+# rig pivots in characters.ts (head group at y1.46, arms at (±0.3,1.26,0),
+# legs at (±0.12,0.78,0)); geometry is written relative to those pivots.
+
+CHAR_IDS = ["mei", "nainai", "hao7", "chen", "feng", "shen", "zhou"]
+
+
+def _char_torso(cid):
+    def build():
+        p = Prop(f"char-{cid}-torso")
+        p.add(cyl(0.24, 0.32, 0.62, 12), "cloth", x=0, y=1.05, z=0)
+        p.add(box(0.48, 0.52, 0.29), "cloth2", x=0, y=1.09, z=0, bevel=0.05)
+        p.add(sphere(0.27, 12, 8), "cloth2", x=0, y=1.27, z=0, sx=1.15, sy=0.55, sz=0.85)
+        p.add(torus(0.13, 0.035, 14, 6), "cloth2", x=0, y=1.38, z=0)
+        p.add(cyl(0.30, 0.33, 0.09, 12), "pants", x=0, y=0.78, z=0)
+        if cid in ("mei", "nainai", "shen", "zhou"):
+            p.add(lathe([(0.36, 0.60), (0.40, 0.76), (0.34, 0.94)], 12), "cloth2", x=0, y=0, z=0)
+        if cid == "mei":
+            p.add(tube([(-0.18, 1.32, 0.15), (0.16, 0.88, 0.17)], 0.028, 6), "pants")
+            p.add(box(0.16, 0.2, 0.08), "pants", x=0.24, y=0.88, z=0.1, bevel=0.02)
+        elif cid == "nainai":
+            p.add(lathe([(0.31, 1.02), (0.39, 1.20), (0.35, 1.34)], 12), "cloth", x=0, y=0, z=0)
+            p.add(sphere(0.05, 8, 6), "gold", x=0, y=1.12, z=0.24)
+        elif cid == "hao7":
+            p.add(box(0.38, 0.24, 0.26), "metal_mid", x=0, y=1.20, z=0.02, bevel=0.03)
+            p.add(torus(0.12, 0.025, 16, 6), "cyan_glow", x=0, y=1.16, z=0.19, rx=math.pi / 2)
+            for wy in (0.84, 0.94):
+                p.add(cyl(0.29, 0.29, 0.05, 12), "metal_mid", x=0, y=wy, z=0)
+            p.add(cyl(0.09, 0.11, 0.14, 10), "joint_dark", x=0, y=1.36, z=0)
+            for sx in (-1, 1):
+                p.add(cyl(0.09, 0.09, 0.06, 10), "metal_mid", x=sx * 0.29, y=1.27, z=0, rz=math.pi / 2)
+        elif cid == "chen":
+            p.add(box(0.4, 0.55, 0.05), "cloth2", x=0, y=0.95, z=0.16, bevel=0.02)
+            p.add(box(0.18, 0.24, 0.1), "wood_light", x=0.3, y=0.85, z=0.06, ry=0.2, bevel=0.02)
+            p.add(cyl(0.045, 0.045, 0.4, 8), "wood_light", x=-0.28, y=1.05, z=0.08, rz=0.5)
+        elif cid == "feng":
+            p.add(box(0.34, 0.18, 0.12), "pants", x=0, y=1.18, z=0.19, bevel=0.02)
+            p.add(box(0.12, 0.05, 0.03), "cyan_glow", x=0, y=1.18, z=0.26)
+            p.add(tube([(-0.2, 1.32, 0.16), (0.14, 0.86, 0.18)], 0.025, 6), "pants")
+            p.add(box(0.3, 0.34, 0.12), "pants", x=-0.31, y=0.88, z=0.04, ry=0.15, bevel=0.03)
+        elif cid == "shen":
+            p.add(box(0.18, 0.26, 0.03), "teal_glow", x=0, y=1.10, z=0.17)
+        elif cid == "zhou":
+            p.add(box(0.16, 0.34, 0.03), "window_cool", x=0, y=1.10, z=0.17)
+        return p.build()
+    return build
+
+
+def _char_head(cid):
+    def build():
+        p = Prop(f"char-{cid}-head")
+        if cid == "hao7":
+            p.add(sphere(0.19, 14, 10), "metal_light", x=0, y=0.08, z=0, sx=0.95, sy=1.05, sz=0.95)
+            p.add(box(0.27, 0.1, 0.07), "cyan_glow", x=0, y=0.10, z=0.16, bevel=0.02)
+            p.add(box(0.14, 0.025, 0.03), "cyan_glow", x=0, y=-0.05, z=0.18)
+            p.add(cyl(0.012, 0.012, 0.3, 6), "metal_mid", x=0, y=0.38, z=-0.02)
+            p.add(sphere(0.04, 8, 6), "gold_glow", x=0, y=0.54, z=-0.02)
+            for sx in (-1, 1):
+                p.add(cyl(0.07, 0.07, 0.05, 10), "metal_mid", x=sx * 0.19, y=0.05, z=0, rz=math.pi / 2)
+                p.add(cyl(0.035, 0.035, 0.06, 8), "cyan_glow", x=sx * 0.2, y=0.05, z=0, rz=math.pi / 2)
+            return p.build()
+        # neck, face, ears, eyes, brows, nose, mouth (procedural proportions)
+        p.add(cyl(0.09, 0.11, 0.18, 10), "skin", x=0, y=-0.10, z=0)
+        p.add(sphere(0.185, 14, 10), "skin", x=0, y=0.05, z=0, sx=0.94, sy=1.08, sz=0.96)
+        for sx in (-1, 1):
+            p.add(sphere(0.045, 8, 6), "skin", x=sx * 0.17, y=0.03, z=0, sx=0.5, sy=0.85, sz=0.7)
+            p.add(sphere(0.021, 8, 6), "eye_dark", x=sx * 0.062, y=0.05, z=0.162, sx=1, sy=1.35, sz=0.5)
+            p.add(box(0.07, 0.018, 0.02), "hair", x=sx * 0.062, y=0.105, z=0.165, rz=-sx * 0.15)
+        p.add(sphere(0.028, 8, 6), "skin", x=0, y=0.0, z=0.172, sx=0.8, sy=1.1, sz=0.7)
+        p.add(box(0.055, 0.014, 0.015), "eye_dark", x=0, y=-0.055, z=0.168)
+        # hair cap, offset back so the face stays visible
+        p.add(sphere(0.195, 14, 9), "hair", x=0, y=0.16, z=-0.05, sx=0.98, sy=1.0, sz=0.98)
+        if cid == "mei":
+            p.add(tube([(0.03, 0.28, -0.16), (0.10, 0.06, -0.27), (0.12, -0.24, -0.23)],
+                       lambda t: 0.055 - 0.025 * t, 7), "hair")
+            p.add(sphere(0.045, 8, 6), "gold", x=0.03, y=0.29, z=-0.15)
+            p.add(box(0.13, 0.03, 0.04), "gold_glow", x=0, y=0.25, z=0.10, rz=0.2)
+        elif cid == "nainai":
+            p.add(sphere(0.11, 10, 8), "hair", x=0.02, y=0.30, z=-0.08, sy=0.8)
+            p.add(cyl(0.012, 0.012, 0.3, 5), "gold", x=0.13, y=0.24, z=-0.05, rz=0.7)
+        elif cid == "chen":
+            p.add(sphere(0.13, 12, 8), "hair", x=0, y=-0.13, z=0.10, sx=0.85, sy=1.3, sz=0.65)
+            p.add(box(0.14, 0.03, 0.03), "hair", x=0, y=-0.03, z=0.175)
+        elif cid == "shen":
+            p.add(sphere(0.085, 10, 8), "hair", x=0, y=0.31, z=-0.09, sy=0.85)
+        elif cid == "zhou":
+            for sx in (-1, 1):
+                p.add(torus(0.05, 0.009, 12, 5), "joint_dark", x=sx * 0.065, y=0.05, z=0.185, rx=math.pi / 2)
+            p.add(box(0.05, 0.015, 0.015), "joint_dark", x=0, y=0.06, z=0.185)
+        elif cid == "feng":
+            p.add(box(0.24, 0.045, 0.03), "cyan_glow", x=0, y=0.16, z=0.175, rz=0.06)
+        return p.build()
+    return build
+
+
+def _char_arm(cid):
+    def build():
+        p = Prop(f"char-{cid}-arm")
+        if cid == "hao7":
+            p.add(cyl(0.085, 0.065, 0.4, 10), "metal_light", x=0, y=-0.2, z=0)
+            p.add(sphere(0.065, 10, 8), "joint_dark", x=0, y=-0.42, z=0)
+            p.add(cyl(0.055, 0.05, 0.24, 10), "metal_mid", x=0, y=-0.5, z=0)
+            p.add(sphere(0.062, 10, 8), "metal_light", x=0, y=-0.64, z=0, sy=1.15)
+            return p.build()
+        p.add(sphere(0.095, 10, 8), "cloth", x=0, y=-0.02, z=0, sy=0.9)
+        p.add(cyl(0.09, 0.065, 0.36, 10), "cloth", x=0, y=-0.2, z=0)
+        p.add(torus(0.068, 0.02, 12, 6), "cloth2", x=0, y=-0.39, z=0)
+        p.add(cyl(0.052, 0.06, 0.2, 10), "skin", x=0, y=-0.48, z=0)
+        p.add(sphere(0.06, 10, 8), "skin", x=0, y=-0.59, z=0, sx=0.85, sy=1.2, sz=0.85)
+        return p.build()
+    return build
+
+
+def _char_leg(cid):
+    def build():
+        p = Prop(f"char-{cid}-leg")
+        if cid == "hao7":
+            p.add(cyl(0.09, 0.07, 0.36, 10), "metal_light", x=0, y=-0.18, z=0)
+            p.add(sphere(0.07, 10, 8), "joint_dark", x=0, y=-0.38, z=0)
+            p.add(cyl(0.06, 0.055, 0.3, 10), "metal_mid", x=0, y=-0.54, z=0)
+            p.add(box(0.14, 0.09, 0.28), "metal_light", x=0, y=-0.735, z=0.05, bevel=0.03)
+            p.add(box(0.15, 0.035, 0.3), "joint_dark", x=0, y=-0.775, z=0.05)
+            return p.build()
+        p.add(cyl(0.10, 0.075, 0.66, 10), "pants", x=0, y=-0.33, z=0)
+        p.add(sphere(0.075, 10, 8), "pants", x=0, y=-0.36, z=0.015, sy=0.9)
+        p.add(box(0.13, 0.09, 0.27), "shoe_dark", x=0, y=-0.735, z=0.045, bevel=0.03)
+        p.add(box(0.14, 0.035, 0.29), "eye_dark", x=0, y=-0.775, z=0.045, bevel=0.01)
+        return p.build()
+    return build
+
+
+def build_chen_exo():
+    p = Prop("char-chen-exo")
+    p.add(torus(0.11, 0.028, 14, 6), "gold", x=0, y=-0.2, z=0)
+    p.add(tube([(0.1, -0.05, 0), (0.11, -0.35, 0)], 0.018, 5), "gold")
+    return p.build()
+
+
+def _char_builders():
+    out = []
+    for cid in CHAR_IDS:
+        out += [_char_torso(cid), _char_head(cid), _char_arm(cid), _char_leg(cid)]
+    out.append(build_chen_exo)
+    return out
+
+
 BUILDERS = [
     build_embankment, build_stone_path, build_bridge, build_skyline,
     build_house, build_willow, build_lantern, build_lantern_post, build_bush,
     build_tea_house, build_calligraphy_table, build_clinic, build_lab_pavilion,
-    build_loom, build_delivery_bike, build_rocks,
-]
+    build_loom, build_delivery_bike, build_rocks, build_grass_tufts, build_lily_pads,
+] + _char_builders()
+
+
+def bake_ao(ob, ground=True):
+    """AO in Cycles (target VERTEX_COLORS) dentro l'attributo 'Col' di shade
+    grigio 0.45..1, come games/bucio: i materiali restano, il colore è
+    moltiplicato dai vertici a runtime. Gli altri oggetti sono nascosti."""
+    sc = bpy.context.scene
+    me = ob.data
+    if 'Col' in me.color_attributes:
+        return
+    attr = me.color_attributes.new('AO', 'BYTE_COLOR', 'POINT')
+    me.color_attributes.active_color = attr
+    bake_mat = bpy.data.materials.get('bake') or bpy.data.materials.new('bake')
+    bake_mat.use_nodes = True
+    me.materials.append(bake_mat)
+    bake_slot = len(me.materials) - 1
+    for o in sc.objects:
+        o.hide_render = not (o is ob or (ground and o.name == '__ground'))
+        o.select_set(o is ob)
+    bpy.context.view_layer.objects.active = ob
+    diag = ob.dimensions.length if ob.dimensions.length > 0 else 1.0
+    sc.world.light_settings.distance = min(max(diag * 0.3, 0.3), 2.5)
+    try:
+        bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+        shades = [0.45 + 0.55 * attr.data[i].color[0] for i in range(len(me.vertices))]
+    except Exception as e:
+        print(f"[seta-kit] AO bake fallita per {ob.name}: {e}")
+        shades = [1.0] * len(me.vertices)
+    out = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+    for i, k in enumerate(shades):
+        out.data[i].color = (k, k, k, 1.0)
+    me.color_attributes.remove(attr)
+    me.color_attributes.active_color = out
+    try:
+        me.color_attributes.render_color_index = me.color_attributes.active_color_index
+    except Exception:
+        pass
+    try:
+        me.materials.pop(index=bake_slot)
+    except Exception:
+        pass
 
 
 def main():
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete()
-    for ob in BUILDERS:
-        ob()
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True,
-                              export_cameras=False, export_lights=False)
-    total = sum(len(o.data.polygons) for o in bpy.context.scene.objects if o.type == 'MESH')
-    print(f"[seta-kit] wrote {OUT} ({len(BUILDERS)} props, {total} polygons)")
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = 32
+    sc.cycles.use_denoising = False
+    if not sc.world:
+        sc.world = bpy.data.worlds.new('w')
+    # Piano di terra per l'AO di contatto (Blender: z=0 è y=0 del gioco).
+    gm = bpy.data.meshes.new('__ground')
+    gb = bmesh.new()
+    bmesh.ops.create_grid(gb, x_segments=1, y_segments=1, size=90)
+    gb.to_mesh(gm)
+    gb.free()
+    ground = bpy.data.objects.new('__ground', gm)
+    sc.collection.objects.link(ground)
+    ground.location.z = -0.02
+    gm.materials.append(bpy.data.materials.new('g'))
+
+    obs = []
+    for builder in BUILDERS:
+        ob = builder()
+        obs.append(ob)
+        bake_ao(ob, ground=not ob.name.startswith('char-'))
+    print(f"[seta-kit] baked AO for {len(obs)} objects", flush=True)
+    bpy.data.objects.remove(ground)
+    for o in sc.objects:
+        o.hide_render = False
+        o.select_set(o in obs)
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True,
+                              export_apply=True, export_cameras=False, export_lights=False,
+                              export_normals=True, export_texcoords=False,
+                              export_vertex_color='NAME', export_vertex_color_name='Col',
+                              export_all_vertex_colors=False)
+    total = sum(len(o.data.polygons) for o in obs)
+    print(f"[seta-kit] wrote {OUT} ({len(obs)} objects, {total} polygons, {os.path.getsize(OUT)} bytes)")
 
 
 main()

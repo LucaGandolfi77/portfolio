@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+// GLTFLoader/MeshoptDecoder sono importati dinamicamente in preloadKit:
+// così Three e il loader entrano nel chunk lazy del mondo, non in quello
+// della schermata titolo.
 
 /**
  * Kit Blender dei prop (blender/build_kit.py → public/models/kit-suzhou.glb,
@@ -16,11 +17,15 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
  * vengono ritinteggiati per capitolo, come gli argomenti delle factory.
  */
 export type KitRetint = Partial<
-  Record<"accent" | "wall" | "roof" | "stone" | "foliage", number>
+  Record<
+    "accent" | "wall" | "roof" | "stone" | "foliage" | "cloth" | "cloth2" | "skin" | "hair" | "pants",
+    number
+  >
 >;
 
 let template: THREE.Object3D | null = null;
 let loading: Promise<boolean> | null = null;
+let kitDisabled = false;
 
 export function isKitLoaded(): boolean {
   return template !== null;
@@ -32,26 +37,56 @@ function setKitDataset(state: "loaded" | "fallback"): void {
   }
 }
 
+/**
+ * Fissa la modalità procedurale per l'intera sessione: niente più cambi
+ * d'aspetto dei prop a metà partita se il GLB arriva tardi o viene
+ * riprovato a ogni capitolo.
+ */
+export function lockKitFallback(): void {
+  kitDisabled = true;
+}
+
+/** Abilita i colori per-vertice (AO baked) sui materiali del template, una volta sola. */
+function enableVertexColors(root: THREE.Object3D): void {
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    if (!child.geometry.getAttribute("color")) return;
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    for (const material of materials) {
+      if (material instanceof THREE.MeshStandardMaterial && !material.vertexColors) {
+        material.vertexColors = true;
+        material.needsUpdate = true;
+      }
+    }
+  });
+}
+
 /** Carica il kit una volta sola; risolve sempre (true = pronto, false = fallback). */
 export function preloadKit(timeoutMs = 8000): Promise<boolean> {
+  if (kitDisabled) return Promise.resolve(false);
   if (template) return Promise.resolve(true);
   if (!loading) {
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    const url = `${import.meta.env.BASE_URL}models/kit-suzhou.glb`;
-    loading = loader
-      .loadAsync(url)
-      .then((gltf) => {
+    loading = (async () => {
+      try {
+        const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+          import("three/addons/loaders/GLTFLoader.js"),
+          import("three/addons/libs/meshopt_decoder.module.js")
+        ]);
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        const url = `${import.meta.env.BASE_URL}models/kit-suzhou.glb`;
+        const gltf = await loader.loadAsync(url);
         template = gltf.scene;
+        enableVertexColors(template);
         setKitDataset("loaded");
         return true;
-      })
-      .catch((error) => {
+      } catch (error) {
         console.warn("[seta-kit] kit non caricato, uso i prop procedurali:", error);
         setKitDataset("fallback");
         loading = null; // si riprova al prossimo ingresso in gioco
         return false;
-      });
+      }
+    })();
   }
   if (timeoutMs <= 0) return loading;
   return Promise.race([
@@ -66,7 +101,12 @@ const RETINT_FOR: Record<string, keyof KitRetint> = {
   wall: "wall",
   roof: "roof",
   stone: "stone",
-  foliage: "foliage"
+  foliage: "foliage",
+  cloth: "cloth",
+  cloth2: "cloth2",
+  skin: "skin",
+  hair: "hair",
+  pants: "pants"
 };
 
 function retinted(
@@ -97,7 +137,7 @@ function retinted(
  * distrugge a ogni cambio capitolo.
  */
 export function kitProp(name: string, tint: KitRetint = {}): THREE.Group | null {
-  if (!template) return null;
+  if (kitDisabled || !template) return null;
   const source = template.getObjectByName(name);
   if (!source) return null;
   const clone = source.clone(true) as THREE.Group;

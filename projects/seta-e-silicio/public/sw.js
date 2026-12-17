@@ -11,7 +11,7 @@ const __VERSIONED_LEGACY_PREFIXES = ["seta-e-silicio-"];
    Precaches the shell and the hashed Vite assets discovered from index.html,
    then caches same-origin assets on first use. */
 const CACHE = __VERSIONED_CACHE_NAME;
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 
 async function precache() {
   const cache = await caches.open(CACHE);

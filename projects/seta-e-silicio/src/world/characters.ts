@@ -1,5 +1,21 @@
 import * as THREE from "three";
 import type { CharacterId } from "../data/types";
+import { kitProp, type KitRetint } from "./kit";
+
+/**
+ * Palette per personaggio: gli stessi colori dei primitivi procedurali
+ * qui sotto, applicati come ritinta ai materiali cloth/cloth2/skin/hair/
+ * pants delle parti Blender (char-<id>-*) quando il kit è presente.
+ */
+const CHARACTER_PALETTES: Record<Exclude<CharacterId, "narrator">, KitRetint> = {
+  mei: { cloth: 0x2f6f6b, cloth2: 0x397f78, pants: 0x273b4a, skin: 0xe8c6a6, hair: 0x191c20 },
+  nainai: { cloth: 0x355b72, cloth2: 0x2f4f63, pants: 0x26323b, skin: 0xe8c6a6, hair: 0xd8d5cc },
+  hao7: { cloth: 0xd7e2e6, cloth2: 0xb9c8ce, pants: 0xaebfc4, skin: 0xe8c6a6, hair: 0xb9c8ce },
+  chen: { cloth: 0x6f6554, cloth2: 0x7d735f, pants: 0x3c3933, skin: 0xe8c6a6, hair: 0xd8d4c7 },
+  feng: { cloth: 0xd9b53d, cloth2: 0xe3c04f, pants: 0x2d3942, skin: 0xe8c6a6, hair: 0x191c20 },
+  shen: { cloth: 0xe6ece7, cloth2: 0xe8f0eb, pants: 0x3c4f55, skin: 0xe8c6a6, hair: 0x191c20 },
+  zhou: { cloth: 0x39465a, cloth2: 0x43546a, pants: 0x252c35, skin: 0xe8c6a6, hair: 0x2b2f36 }
+};
 
 const mat = (color: number, roughness = 0.85, metalness = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: true });
@@ -80,6 +96,9 @@ export class CharacterRig {
     const skin = mat(0xe8c6a6);
     const hair = mat(0x191c20);
 
+    // Parti Blender ai pivot del rig (stessa animazione); se il kit non c'è,
+    // si costruisce il personaggio procedurale qui sotto, invariato.
+    if (!this.dressWithKit(id)) {
     switch (id) {
       case "mei": {
         addMesh(torso, new THREE.CylinderGeometry(0.24, 0.31, 0.62, 6), mat(0x2f6f6b), 0, 1.06, 0);
@@ -187,6 +206,7 @@ export class CharacterRig {
       case "narrator":
         break;
     }
+    }
 
     this.group.scale.setScalar(id === "nainai" ? 0.94 : id === "hao7" ? 1.04 : 1);
     this.group.traverse((child) => {
@@ -195,6 +215,29 @@ export class CharacterRig {
         child.receiveShadow = true;
       }
     });
+  }
+
+  private dressWithKit(id: CharacterId): boolean {
+    if (id === "narrator") return false;
+    const palette = CHARACTER_PALETTES[id];
+    const torso = kitProp(`char-${id}-torso`, palette);
+    const head = torso ? kitProp(`char-${id}-head`, palette) : null;
+    const armLeft = head ? kitProp(`char-${id}-arm`, palette) : null;
+    const legLeft = armLeft ? kitProp(`char-${id}-leg`, palette) : null;
+    if (!torso || !head || !armLeft || !legLeft) return false;
+    this.body.add(torso);
+    this.head.add(head);
+    this.leftArm.add(armLeft);
+    this.leftLeg.add(legLeft);
+    const armRight = kitProp(`char-${id}-arm`, palette);
+    if (armRight) this.rightArm.add(armRight);
+    const legRight = kitProp(`char-${id}-leg`, palette);
+    if (legRight) this.rightLeg.add(legRight);
+    if (id === "chen") {
+      const exo = kitProp("char-chen-exo");
+      if (exo) this.rightArm.add(exo);
+    }
+    return true;
   }
 
   setPosition(x: number, z: number): void {
@@ -229,6 +272,7 @@ export class CharacterRig {
   dispose(): void {
     this.group.traverse((child) => {
       if (child instanceof THREE.Mesh) {
+        if (child.userData.setaKitShared) return; // geometrie/materiali del template GLB
         child.geometry.dispose();
         const material = child.material;
         if (Array.isArray(material)) material.forEach((entry) => entry.dispose());

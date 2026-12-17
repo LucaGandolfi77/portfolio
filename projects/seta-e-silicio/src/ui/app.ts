@@ -20,8 +20,10 @@ import {
 import { clearState, loadLang, loadSound, loadState, saveLang, saveSound, saveState } from "../game/save";
 import { interpolate, t } from "../data/strings";
 import { AudioEngine } from "../world/audio";
-import { preloadKit } from "../world/kit";
-import { World } from "../world/world";
+import type { World } from "../world/world";
+
+// World (e Three) sono caricati lazy in ensureWorld: la schermata titolo
+// non scarica il chunk 3D finché il giocatore non entra in partita.
 
 type Screen = "title" | "intro" | "tutorial" | "game" | "ending";
 type Overlay = "journal" | "menu" | "help" | "chapter" | "chapterComplete" | null;
@@ -124,9 +126,6 @@ export class App {
 
   start(): void {
     this.renderTitle();
-    // Kit Blender in background: sarà pronto (o avrà ripiegato sui prop
-    // procedurali) entro il primo ingresso in gioco.
-    void preloadKit(0);
   }
 
   private async ensureAudio(): Promise<void> {
@@ -236,10 +235,11 @@ export class App {
 
   /* ------------------------------------------------------------- game */
 
-  private ensureWorld(): boolean {
+  private async ensureWorld(): Promise<boolean> {
     if (this.world) return true;
     if (this.worldError) return false;
     try {
+      const { World } = await import("../world/world");
       this.world = new World(this.canvas, {
         onNearby: (hotspot) => {
           this.nearby = hotspot;
@@ -257,8 +257,20 @@ export class App {
 
   private async enterGame(showChapterCard: boolean): Promise<void> {
     if (!this.state) this.state = initialState();
-    await preloadKit();
-    if (!this.ensureWorld()) {
+    // Stato di caricamento visibile finché chunk 3D e kit non sono pronti;
+    // se il kit non arriva in tempo si entra col procedurale e la scelta
+    // resta fissata per la sessione (niente pop-in a metà partita).
+    const toastEl = this.root.querySelector<HTMLElement>("#toast");
+    if (toastEl) {
+      window.clearTimeout(this.toastTimer);
+      toastEl.textContent = this.tt("loadingWorld");
+      toastEl.classList.add("show");
+    }
+    const kit = await import("../world/kit");
+    const kitOk = await kit.preloadKit(12000);
+    if (!kitOk) kit.lockKitFallback();
+    this.hideToast();
+    if (!(await this.ensureWorld())) {
       this.toast(this.tt("errorWebgl"));
       return;
     }
