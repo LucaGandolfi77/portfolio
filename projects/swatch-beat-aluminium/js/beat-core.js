@@ -11,6 +11,8 @@
 
   var DAY_MS = 86400000;
   var BMT_OFFSET_MS = 3600000; // Swatch Internet Time is based on BMT = UTC+1 (no DST)
+  var SNOOZE_MINUTES = 5;
+  var MODES = ['beat', 'time', 'alarm', 'chrono', 'timer'];
   var WEEKDAYS_SHORT = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
   var WEEKDAYS_LONG = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 
@@ -30,7 +32,9 @@
   var DEFAULT_SETTINGS = {
     use24h: true,
     sound: true,
+    haptics: true,
     tilt: true,
+    mode: 'beat',
     alarm: { hour: 6, minute: 30, enabled: true },
     timerMinutes: 5
   };
@@ -239,6 +243,32 @@
     return pad(alarm.hour) + ':' + pad(alarm.minute);
   }
 
+  function timestampOf(value) {
+    if (value instanceof Date) return value.getTime();
+    var n = Number(value);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function snoozeUntil(from, minutes) {
+    var base = timestampOf(from);
+    var span = finiteNumber(minutes);
+    if (!Number.isFinite(base)) base = Date.now();
+    var wait = Number.isFinite(span) && span > 0 ? clamp(Math.round(span), 1, 99) : SNOOZE_MINUTES;
+    return base + wait * 60000;
+  }
+
+  function isSnoozeDue(nowMs, untilMs) {
+    var now = timestampOf(nowMs);
+    var until = timestampOf(untilMs);
+    return Number.isFinite(now) && Number.isFinite(until) && until > 0 && now >= until;
+  }
+
+  function formatSnoozeTime(untilMs) {
+    var ms = timestampOf(untilMs);
+    if (!Number.isFinite(ms)) return '--:--';
+    return formatLocalClock(new Date(ms), true);
+  }
+
   /* ------------------------------------------------------------ persistence */
 
   function finiteNumber(value) {
@@ -254,7 +284,9 @@
     return {
       use24h: source.use24h !== false,
       sound: source.sound !== false,
+      haptics: source.haptics !== false,
       tilt: source.tilt !== false,
+      mode: MODES.indexOf(source.mode) !== -1 ? source.mode : DEFAULT_SETTINGS.mode,
       alarm: {
         hour: Number.isFinite(hour) ? clamp(Math.round(hour), 0, 23) : DEFAULT_SETTINGS.alarm.hour,
         minute: Number.isFinite(minute) ? clamp(Math.round(minute), 0, 59) : DEFAULT_SETTINGS.alarm.minute,
@@ -271,6 +303,8 @@
   return {
     DAY_MS: DAY_MS,
     BMT_OFFSET_MS: BMT_OFFSET_MS,
+    SNOOZE_MINUTES: SNOOZE_MINUTES,
+    MODES: MODES,
     WEEKDAYS_SHORT: WEEKDAYS_SHORT,
     WEEKDAYS_LONG: WEEKDAYS_LONG,
     SEGMENTS: SEGMENTS,
@@ -303,6 +337,9 @@
     isAlarmDue: isAlarmDue,
     adjustAlarmField: adjustAlarmField,
     formatAlarm: formatAlarm,
+    snoozeUntil: snoozeUntil,
+    isSnoozeDue: isSnoozeDue,
+    formatSnoozeTime: formatSnoozeTime,
     sanitizeSaved: sanitizeSaved
   };
 });

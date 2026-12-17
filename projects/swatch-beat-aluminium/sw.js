@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "swatch-beat-aluminium";
-const __VERSIONED_APP_VERSION = "1.0.0";
+const __VERSIONED_APP_VERSION = "1.1.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -16,6 +16,7 @@ const CORE = [
   './icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './css/style.css',
   './js/beat-core.js',

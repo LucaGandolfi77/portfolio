@@ -649,6 +649,24 @@ button {
   filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.2));
 }
 
+.lcd__main.is-switching {
+  animation: lcdSwitch 0.26s ease-out;
+}
+
+@keyframes lcdSwitch {
+  0% {
+    opacity: 0.2;
+    transform: translateY(3px);
+  }
+  55% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .lcd__sub {
   position: relative;
   z-index: 2;
@@ -1696,5 +1714,9 @@ button {
 
   .watch {
     transform: none !important;
+  }
+
+  .lcd__main.is-switching {
+    animation: none;
   }
 }

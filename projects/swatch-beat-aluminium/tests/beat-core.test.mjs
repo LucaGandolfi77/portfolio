@@ -159,12 +159,36 @@ test('alarm matching, editing and occurrence keys', () => {
   assert.equal(Core.formatAlarm({ hour: 6, minute: 5 }), '06:05');
 });
 
+test('snooze delays an alarm and formats the target time', () => {
+  assert.equal(Core.SNOOZE_MINUTES, 5);
+  const t = Date.UTC(2026, 11, 17, 6, 30, 0);
+  assert.equal(Core.snoozeUntil(t), t + 5 * 60000);
+  assert.equal(Core.snoozeUntil(new Date(t)), t + 5 * 60000);
+  assert.equal(Core.snoozeUntil(t, 7), t + 7 * 60000);
+  assert.equal(Core.snoozeUntil(t, 0), t + 5 * 60000);
+  assert.equal(Core.snoozeUntil(t, -3), t + 5 * 60000);
+  assert.equal(Core.snoozeUntil(t, 500), t + 99 * 60000);
+  assert.equal(Core.snoozeUntil(t, NaN), t + 5 * 60000);
+
+  assert.equal(Core.isSnoozeDue(t + 299999, t + 300000), false);
+  assert.equal(Core.isSnoozeDue(t + 300000, t + 300000), true);
+  assert.equal(Core.isSnoozeDue(t + 300001, t + 300000), true);
+  assert.equal(Core.isSnoozeDue(t, 0), false);
+  assert.equal(Core.isSnoozeDue('bad', t), false);
+
+  const local = new Date(2026, 11, 17, 7, 5, 0);
+  assert.equal(Core.formatSnoozeTime(local.getTime()), '07:05');
+  assert.equal(Core.formatSnoozeTime('bad'), '--:--');
+});
+
 test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
   const defaults = Core.sanitizeSaved(null);
   assert.deepEqual(defaults, {
     use24h: true,
     sound: true,
+    haptics: true,
     tilt: true,
+    mode: 'beat',
     alarm: { hour: 6, minute: 30, enabled: true },
     timerMinutes: 5
   });
@@ -172,14 +196,18 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
   const custom = Core.sanitizeSaved({
     use24h: false,
     sound: false,
+    haptics: false,
     tilt: false,
+    mode: 'chrono',
     alarm: { hour: 21, minute: 5, enabled: false },
     timerMinutes: 12
   });
   assert.deepEqual(custom, {
     use24h: false,
     sound: false,
+    haptics: false,
     tilt: false,
+    mode: 'chrono',
     alarm: { hour: 21, minute: 5, enabled: false },
     timerMinutes: 12
   });
@@ -188,14 +216,23 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
     use24h: 0,
     sound: 0,
     tilt: null,
+    mode: 'not-a-mode',
     alarm: { hour: 99, minute: -4, enabled: 0 },
     timerMinutes: 1000
   });
   assert.equal(corrupted.use24h, true);
   assert.equal(corrupted.sound, true);
+  assert.equal(corrupted.haptics, true);
   assert.equal(corrupted.tilt, true);
+  assert.equal(corrupted.mode, 'beat');
   assert.deepEqual(corrupted.alarm, { hour: 23, minute: 0, enabled: true });
   assert.equal(corrupted.timerMinutes, 99);
+
+  for (const mode of ['beat', 'time', 'alarm', 'chrono', 'timer']) {
+    assert.equal(Core.sanitizeSaved({ mode }).mode, mode);
+  }
+  assert.equal(Core.sanitizeSaved({ mode: 42 }).mode, 'beat');
+  assert.equal(Core.sanitizeSaved({ haptics: false }).haptics, false);
 
   const garbage = Core.sanitizeSaved('not-an-object');
   assert.deepEqual(garbage, defaults);

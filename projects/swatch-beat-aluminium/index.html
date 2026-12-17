@@ -6,6 +6,18 @@
   <meta name="theme-color" content="#0d1013">
   <meta name="description" content="Beat Aluminium: omaggio PWA interattivo al leggendario Swatch Beat Aluminium. Display LCD a segmenti con Swatch Internet Time (.beat), ora locale e BMT, sveglia, cronometro, timer, retroilluminazione e funzionamento offline.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:title" content="Beat Aluminium — Swatch .beat · Internet Time PWA">
+  <meta property="og:description" content="Il tempo di Internet in 1000 .beat al giorno: omaggio PWA offline al leggendario Swatch Beat Aluminium con LCD a segmenti, sveglia, cronometro e timer.">
+  <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/">
+  <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/icons/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Beat Aluminium — Swatch .beat · Internet Time PWA">
+  <meta name="twitter:description" content="Il tempo di Internet in 1000 .beat al giorno: omaggio PWA offline al leggendario Swatch Beat Aluminium.">
+  <meta name="twitter:image" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/icons/og-image.png">
   <title>Beat Aluminium — Swatch .beat · Internet Time PWA</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -173,12 +185,16 @@
       <input type="checkbox" id="setSound" role="switch" checked>
     </label>
     <label class="setting">
+      <span><b>Vibrazione</b><small>Feedback aptico su mobile, se supportato</small></span>
+      <input type="checkbox" id="setHaptics" role="switch" checked>
+    </label>
+    <label class="setting">
       <span><b>Inclinazione 3D</b><small>Riflesso del vetro che segue il puntatore</small></span>
       <input type="checkbox" id="setTilt" role="switch" checked>
     </label>
     <div class="sheet__about">
       <p><b>.beat</b> divide il giorno in 1000 parti da 1 minuto e 26,4 secondi, contate dalla mezzanotte di BMT (UTC+1).</p>
-      <p>Nessun dato lascia il dispositivo. Versione <span id="appVersion">1.0.0</span>.</p>
+      <p>Nessun dato lascia il dispositivo. Versione <span id="appVersion">1.1.0</span>.</p>
     </div>
     <button class="install-btn install-btn--wide" id="btnInstallSheet" type="button" hidden>Installa Beat Aluminium</button>
   </aside>

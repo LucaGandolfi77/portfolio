@@ -40,7 +40,9 @@ test('manifest is complete, Italian and points to existing icons', () => {
     src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'
   });
   assert.ok(icons.some((i) => i.src === './icons/icon-512.png' && i.purpose === 'any'));
-  assert.ok(icons.some((i) => i.src === './icons/icon-512.png' && i.purpose === 'maskable'));
+  assert.ok(icons.some((i) => i.src === './icons/icon-maskable-512.png' && i.purpose === 'maskable' && i.sizes === '512x512'));
+  assert.ok(!icons.some((i) => i.src === './icons/icon-512.png' && i.purpose === 'maskable'));
+  assert.ok(icons.some((i) => i.src === './icons/apple-touch-icon.png' && i.sizes === '180x180'));
   assert.ok(icons.some((i) => i.src === './icon.svg' && i.type === 'image/svg+xml'));
 
   for (const icon of icons) {
@@ -48,7 +50,9 @@ test('manifest is complete, Italian and points to existing icons', () => {
   }
   assert.deepEqual(pngSize('icons/icon-192.png'), { width: 192, height: 192 });
   assert.deepEqual(pngSize('icons/icon-512.png'), { width: 512, height: 512 });
+  assert.deepEqual(pngSize('icons/icon-maskable-512.png'), { width: 512, height: 512 });
   assert.deepEqual(pngSize('icons/apple-touch-icon.png'), { width: 180, height: 180 });
+  assert.deepEqual(pngSize('icons/og-image.png'), { width: 1200, height: 630 });
   assert.match(read('icon.svg'), /^<svg\b[\s\S]*<\/svg>\s*$/);
 });
 
@@ -62,12 +66,19 @@ test('index.html is a valid Italian PWA page with no external assets', () => {
   assert.match(html, /<link rel="apple-touch-icon" href="\.\/icons\/apple-touch-icon\.png">/);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.match(html, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
+  assert.match(html, /<meta property="og:title" content="[^"]*Beat Aluminium[^"]*">/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/lucagandolfi77\.github\.io\/portfolio\/projects\/swatch-beat-aluminium\/">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/lucagandolfi77\.github\.io\/portfolio\/projects\/swatch-beat-aluminium\/icons\/og-image\.png">/);
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
+  assert.ok(exists('icons/og-image.png'));
 
-  // Only the canonical link may contain an absolute URL (SVG namespaces aside).
-  const withoutCanonical = html.replace(/<link rel="canonical"[^>]*>/, '');
-  assert.doesNotMatch(withoutCanonical, /https?:\/\/(?!www\.w3\.org)/);
-  assert.doesNotMatch(withoutCanonical, /<script[^>]+\bsrc="https?:/);
-  assert.doesNotMatch(withoutCanonical, /<link[^>]+\bhref="https?:/);
+  // Only canonical and Open Graph/Twitter URL metadata may contain absolute URLs.
+  const withoutMetadata = html
+    .replace(/<link rel="canonical"[^>]*>/, '')
+    .replace(/<meta\s+(?:property|name)="(?:og:url|og:image|twitter:image)"[^>]*>/g, '');
+  assert.doesNotMatch(withoutMetadata, /https?:\/\/(?!www\.w3\.org)/);
+  assert.doesNotMatch(withoutMetadata, /<script[^>]+\bsrc="https?:/);
+  assert.doesNotMatch(withoutMetadata, /<link[^>]+\bhref="https?:/);
 
   // No inline event handlers.
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
@@ -108,8 +119,8 @@ test('service worker uses the repository versioning contract and precaches the s
   const core = [...coreMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   for (const required of [
     './', './index.html', './manifest.webmanifest', './icon.svg',
-    './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
-    './css/style.css', './js/beat-core.js', './js/app.js'
+    './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
+    './icons/apple-touch-icon.png', './css/style.css', './js/beat-core.js', './js/app.js'
   ]) {
     assert.ok(core.includes(required), `service worker does not precache ${required}`);
   }
@@ -124,23 +135,24 @@ test('version metadata agrees across version.json, README, CHANGELOG and SW', ()
   const version = JSON.parse(read('version.json'));
   assert.equal(version.id, 'swatch-beat-aluminium');
   assert.equal(version.type, 'project');
-  assert.equal(version.version, '1.0.0');
+  assert.equal(version.version, '1.1.0');
   assert.equal(version.status, 'stable');
-  assert.equal(version.releaseDate, '2026-12-16');
+  assert.equal(version.releaseDate, '2026-12-17');
 
   const readme = read('README.md');
   assert.match(readme, /<!-- versioning:start -->/);
-  assert.match(readme, /\*\*Versione:\*\* `1\.0\.0`/);
+  assert.match(readme, /\*\*Versione:\*\* `1\.1\.0`/);
   assert.match(readme, /\*\*Stato:\*\* Stable/);
-  assert.match(readme, /\*\*Ultimo aggiornamento:\*\* 2026-12-16/);
+  assert.match(readme, /\*\*Ultimo aggiornamento:\*\* 2026-12-17/);
   assert.match(readme, /Consulta \[CHANGELOG\.md\]\(\.\/CHANGELOG\.md\)/);
   assert.match(readme, /<!-- versioning:end -->/);
 
   const changelog = read('CHANGELOG.md');
+  assert.match(changelog, /## \[1\.1\.0\] - 2026-12-17/);
   assert.match(changelog, /## \[1\.0\.0\] - 2026-12-16/);
 
   const sw = read('sw.js');
-  assert.match(sw, /const __VERSIONED_APP_VERSION = "1\.0\.0";/);
+  assert.match(sw, /const __VERSIONED_APP_VERSION = "1\.1\.0";/);
 });
 
 test('scripts are classic UMD/IIFE and persist only under pf.* keys', () => {
@@ -153,18 +165,23 @@ test('scripts are classic UMD/IIFE and persist only under pf.* keys', () => {
 
   for (const file of ['js/beat-core.js', 'js/app.js']) {
     const source = read(file);
-    for (const match of source.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(\s*['"]([^'"]+)['"]/g)) {
+    for (const match of source.matchAll(/(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem)\(\s*['"]([^'"]+)['"]/g)) {
       assert.ok(match[1].startsWith('pf.'), `${file} uses a non-prefixed storage key: ${match[1]}`);
     }
   }
-  const keys = [...app.matchAll(/STORAGE_KEY\s*=\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.deepEqual(keys, ['pf.swatchBeatAluminium.v1']);
+  const keys = [...app.matchAll(/(?:STORAGE_KEY|ALARM_KEY_STORAGE|SNOOZE_STORAGE)\s*=\s*'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(keys, [
+    'pf.swatchBeatAluminium.v1',
+    'pf.swatchBeatAluminium.alarmKey',
+    'pf.swatchBeatAluminium.snooze'
+  ]);
+  assert.ok(keys.every((key) => key.startsWith('pf.')));
 });
 
 test('interface exposes all watch modes and accessible controls', () => {
   const html = read('index.html');
   const app = read('js/app.js');
-  for (const id of ['watch', 'lcd', 'lcdMain', 'lcdSub', 'annMode', 'btnMode', 'btnLight', 'btnStart', 'btnReset', 'sheet', 'btnInstall']) {
+  for (const id of ['watch', 'lcd', 'lcdMain', 'lcdSub', 'annMode', 'btnMode', 'btnLight', 'btnStart', 'btnReset', 'sheet', 'btnInstall', 'setHaptics']) {
     assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
   }
   for (const action of ['mode', 'light', 'start', 'reset']) {
@@ -174,4 +191,9 @@ test('interface exposes all watch modes and accessible controls', () => {
     assert.match(app, new RegExp(`'${mode}'`), `mode ${mode} missing`);
   }
   assert.match(app, /window\.__BEAT_ALUMINIUM__/);
+  assert.match(app, /function snoozeAlarm\(/);
+  assert.match(app, /navigator\.vibrate\(pattern\)/);
+  assert.match(app, /function flashDisplay\(/);
+  assert.ok(exists('tools/make-assets.mjs'));
+  assert.ok(exists('e2e/smoke.mjs'));
 });

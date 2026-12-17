@@ -8,6 +8,7 @@
 
   var STORAGE_KEY = 'pf.swatchBeatAluminium.v1';
   var ALARM_KEY_STORAGE = 'pf.swatchBeatAluminium.alarmKey';
+  var SNOOZE_STORAGE = 'pf.swatchBeatAluminium.snooze';
   var MODES = ['beat', 'time', 'alarm', 'chrono', 'timer'];
   var MODE_LABEL = {
     beat: 'BEAT',
@@ -88,6 +89,7 @@
     btnCloseSheet: $('btnCloseSheet'),
     setUse24h: $('setUse24h'),
     setSound: $('setSound'),
+    setHaptics: $('setHaptics'),
     setTilt: $('setTilt'),
     toast: $('toast'),
     appVersion: $('appVersion')
@@ -119,15 +121,36 @@
     }
   }
 
+  function loadSnoozeUntil() {
+    try {
+      var raw = Number(window.sessionStorage.getItem(SNOOZE_STORAGE));
+      if (!Number.isFinite(raw) || raw <= 0) return 0;
+      // Keep a pending snooze across reloads, but ignore stale values.
+      return raw + 5 * 60000 >= Date.now() ? raw : 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function storeSnoozeUntil(ms) {
+    try {
+      if (ms > 0) window.sessionStorage.setItem(SNOOZE_STORAGE, String(ms));
+      else window.sessionStorage.removeItem(SNOOZE_STORAGE);
+    } catch (error) {
+      /* ignore storage failures */
+    }
+  }
+
   var saved = loadSaved();
   var state = {
-    mode: 'beat',
+    mode: saved.mode,
     lightOn: false,
     lightTimer: 0,
     ringing: null,
     ringingTimer: 0,
     alarmEdit: null,
     lastAlarmKey: loadAlarmKey(),
+    snoozeUntil: loadSnoozeUntil(),
     settings: saved,
     chrono: { running: false, elapsed: 0, startedAt: 0 },
     timer: {
@@ -139,6 +162,7 @@
     audioCtx: null,
     deferredInstall: null,
     toastTimer: 0,
+    switchTimer: 0,
     displayKey: '',
     displayUnits: [],
     hintKey: '',
@@ -154,7 +178,9 @@
         JSON.stringify({
           use24h: state.settings.use24h,
           sound: state.settings.sound,
+          haptics: state.settings.haptics,
           tilt: state.settings.tilt,
+          mode: state.settings.mode,
           alarm: state.settings.alarm,
           timerMinutes: state.settings.timerMinutes
         })
@@ -360,7 +386,34 @@
     osc.stop(start + duration + 0.02);
   }
 
+  function pulse(pattern) {
+    if (!state.settings.haptics) return;
+    if (typeof navigator.vibrate !== 'function') return;
+    try {
+      navigator.vibrate(pattern);
+    } catch (error) {
+      /* haptics are best-effort */
+    }
+  }
+
   function beep(kind) {
+    switch (kind) {
+      case 'start':
+        pulse([12, 26, 12]);
+        break;
+      case 'stop':
+        pulse(18);
+        break;
+      case 'error':
+        pulse([28, 36, 28]);
+        break;
+      case 'tick':
+        pulse(5);
+        break;
+      default:
+        pulse(7);
+        break;
+    }
     if (!state.settings.sound) return;
     var ctx = ensureAudio();
     if (!ctx) return;
@@ -368,38 +421,49 @@
     switch (kind) {
       case 'start':
         tone(ctx, 1568, now, 0.055, 0.055);
-        tone(ctx, 2093, now + 0.065, 0.07, 0.05);
+        tone(ctx, 1568, now, 0.055, 0.02, 'triangle');
+        tone(ctx, 2093, now + 0.065, 0.075, 0.05);
+        tone(ctx, 3136, now + 0.065, 0.06, 0.018, 'triangle');
         break;
       case 'stop':
-        tone(ctx, 1046, now, 0.06, 0.05);
+        tone(ctx, 1318, now, 0.05, 0.05);
+        tone(ctx, 1046, now + 0.055, 0.07, 0.045);
         break;
       case 'tick':
-        tone(ctx, 1760, now, 0.03, 0.035);
+        tone(ctx, 1760, now, 0.028, 0.035);
         break;
       case 'error':
-        tone(ctx, 330, now, 0.1, 0.06);
+        tone(ctx, 330, now, 0.09, 0.06);
+        tone(ctx, 262, now + 0.1, 0.11, 0.055);
         break;
       default:
         tone(ctx, 1480, now, 0.035, 0.045);
+        tone(ctx, 2960, now, 0.025, 0.014, 'triangle');
         break;
     }
   }
 
   function beepRing(kind) {
+    pulse(kind === 'alarm' ? [220, 110, 220] : [110, 70, 110, 70, 160]);
     if (!state.settings.sound) return;
     var ctx = ensureAudio();
     if (!ctx) return;
     var now = ctx.currentTime + 0.01;
     if (kind === 'alarm') {
-      for (var g = 0; g < 3; g += 1) {
-        for (var i = 0; i < 2; i += 1) {
-          tone(ctx, 2048, now + g * 0.42 + i * 0.11, 0.075, 0.075);
-          tone(ctx, 2730, now + g * 0.42 + 0.055 + i * 0.11, 0.05, 0.05);
+      // Classic digital-watch alarm: two groups of four alternating beeps.
+      for (var g = 0; g < 2; g += 1) {
+        for (var i = 0; i < 4; i += 1) {
+          var t = now + g * 0.54 + i * 0.115;
+          tone(ctx, i % 2 ? 2093 : 2637, t, 0.072, 0.07);
+          tone(ctx, i % 2 ? 4186 : 5274, t, 0.05, 0.02, 'triangle');
         }
       }
     } else {
-      for (var j = 0; j < 4; j += 1) {
-        tone(ctx, 2637, now + j * 0.17, 0.07, 0.065);
+      // Timer expiry: bright triple rising chirp.
+      for (var j = 0; j < 3; j += 1) {
+        var start = now + j * 0.19;
+        tone(ctx, 2637, start, 0.08, 0.065);
+        tone(ctx, 3520, start + 0.09, 0.065, 0.045, 'triangle');
       }
     }
   }
@@ -532,8 +596,39 @@
     return was;
   }
 
+  function clearSnooze() {
+    state.snoozeUntil = 0;
+    storeSnoozeUntil(0);
+  }
+
+  function snoozeAlarm() {
+    if (state.ringing !== 'alarm') return;
+    var now = new Date();
+    state.ringing = null;
+    window.clearInterval(state.ringingTimer);
+    state.ringingTimer = 0;
+    state.snoozeUntil = Core.snoozeUntil(now.getTime(), Core.SNOOZE_MINUTES);
+    storeSnoozeUntil(state.snoozeUntil);
+    state.lastAlarmKey = Core.alarmOccurrenceKey(now);
+    storeAlarmKey(state.lastAlarmKey);
+    toast('Sveglia rinviata · ' + Core.formatSnoozeTime(state.snoozeUntil));
+    beep('tick');
+    forceHintRefresh();
+  }
+
   function maybeTriggerAlarm(now) {
     if (state.ringing) return;
+    var ms = now.getTime();
+    if (state.snoozeUntil) {
+      if (Core.isSnoozeDue(ms, state.snoozeUntil)) {
+        state.snoozeUntil = 0;
+        storeSnoozeUntil(0);
+        state.lastAlarmKey = 'snooze:' + Core.alarmOccurrenceKey(now);
+        storeAlarmKey(state.lastAlarmKey);
+        startRinging('alarm');
+      }
+      return;
+    }
     if (!Core.isAlarmDue(now, state.settings.alarm)) return;
     var key = Core.alarmOccurrenceKey(now);
     if (key === state.lastAlarmKey) return;
@@ -544,10 +639,24 @@
 
   /* ------------------------------------------------------------ actions */
 
+  function flashDisplay() {
+    if (!els.lcdMain) return;
+    els.lcdMain.classList.remove('is-switching');
+    void els.lcdMain.offsetWidth;
+    els.lcdMain.classList.add('is-switching');
+    window.clearTimeout(state.switchTimer);
+    state.switchTimer = window.setTimeout(function () {
+      els.lcdMain.classList.remove('is-switching');
+    }, 320);
+  }
+
   function cycleMode() {
     var index = MODES.indexOf(state.mode);
     state.mode = MODES[(index + 1) % MODES.length];
+    state.settings.mode = state.mode;
     state.alarmEdit = null;
+    saveSettings();
+    flashDisplay();
     beep('click');
     forceHintRefresh();
   }
@@ -591,6 +700,7 @@
           minute: state.settings.alarm.minute,
           enabled: !state.settings.alarm.enabled
         };
+        if (!state.settings.alarm.enabled) clearSnooze();
         saveSettings();
         beep(state.settings.alarm.enabled ? 'start' : 'stop');
         toast(state.settings.alarm.enabled ? 'Sveglia accesa' : 'Sveglia spenta');
@@ -624,7 +734,8 @@
   function handleAction(action) {
     ensureAudio();
     if (state.ringing) {
-      stopRinging();
+      if (state.ringing === 'alarm' && action === 'start') snoozeAlarm();
+      else stopRinging();
       return;
     }
     var perf = performance.now();
@@ -671,6 +782,7 @@
     saveSettings();
     syncSoundUi();
     if (state.settings.sound) beep('start');
+    else pulse(14);
     toast(state.settings.sound ? 'Suoni attivati' : 'Suoni disattivati');
   }
 
@@ -693,6 +805,7 @@
 
   function syncSettingsUi() {
     els.setUse24h.checked = state.settings.use24h;
+    els.setHaptics.checked = state.settings.haptics;
     els.setTilt.checked = state.settings.tilt;
     syncSoundUi();
     if (!state.settings.tilt) resetTilt();
@@ -765,7 +878,10 @@
     var contextLabel = '';
     var contextDisabled = false;
 
-    if (state.mode === 'beat' || state.mode === 'time' || state.mode === 'chrono') {
+    if (state.ringing) {
+      startHint = state.ringing === 'alarm' ? 'snooze +5 min' : 'ferma suoneria';
+      resetHint = 'ferma suoneria';
+    } else if (state.mode === 'beat' || state.mode === 'time' || state.mode === 'chrono') {
       startHint = state.chrono.running ? 'ferma chrono' : 'avvia chrono';
       resetHint = 'azzera chrono';
     } else if (state.mode === 'alarm') {
@@ -782,6 +898,11 @@
       } else {
         startHint = state.settings.alarm.enabled ? 'spegni sveglia' : 'accendi sveglia';
         resetHint = 'modifica ora';
+        if (state.snoozeUntil) {
+          contextVisible = true;
+          contextLabel = 'SNOOZE · ' + Core.formatSnoozeTime(state.snoozeUntil);
+          contextDisabled = true;
+        }
       }
     } else {
       if (state.timer.running) {
@@ -805,7 +926,9 @@
       state.settings.alarm.enabled ? '1' : '0',
       state.timer.running ? '1' : '0',
       state.settings.timerMinutes,
-      state.lightOn ? '1' : '0'
+      state.lightOn ? '1' : '0',
+      state.ringing || '-',
+      state.snoozeUntil ? '1' : '0'
     ].join('|');
     if (key === state.hintKey) return;
     state.hintKey = key;
@@ -858,9 +981,9 @@
       var alarm = state.settings.alarm;
       tokens = Core.pad(alarm.hour) + ':' + Core.pad(alarm.minute);
       annMode = 'ALARM';
-      bellOn = alarm.enabled || Boolean(state.ringing);
+      bellOn = alarm.enabled || Boolean(state.ringing) || Boolean(state.snoozeUntil);
       if (state.ringing === 'alarm') {
-        sub = 'SVEGLIA · STOP';
+        sub = 'SVEGLIA · START +5';
         blinkAll = true;
       } else if (state.alarmEdit === 'hour') {
         sub = 'MODIFICA ORE · +1';
@@ -868,6 +991,8 @@
       } else if (state.alarmEdit === 'minute') {
         sub = 'MODIFICA MINUTI · +1';
         blinkIndexes = [3, 4];
+      } else if (state.snoozeUntil) {
+        sub = 'SNOOZE · ' + Core.formatSnoozeTime(state.snoozeUntil);
       } else {
         sub = alarm.enabled ? 'ACCESA · 24H' : 'SPENTA · 24H';
         dimAll = !alarm.enabled;
@@ -1026,6 +1151,13 @@
       saveSettings();
       syncSoundUi();
       if (state.settings.sound) beep('start');
+      else pulse(14);
+    });
+
+    els.setHaptics.addEventListener('change', function () {
+      state.settings.haptics = els.setHaptics.checked;
+      saveSettings();
+      beep('click');
     });
 
     els.setTilt.addEventListener('change', function () {
@@ -1045,7 +1177,6 @@
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       var target = event.target;
       var tag = target && target.tagName ? target.tagName : '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       var sheetOpen = els.sheet.classList.contains('is-open');
 
       if (event.key === 'Escape') {
@@ -1053,6 +1184,7 @@
         return;
       }
       if (sheetOpen) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       if (event.key === 'm' || event.key === 'M') {
         event.preventDefault();
@@ -1115,6 +1247,7 @@
     showInstallButtons(false);
     els.setUse24h.checked = state.settings.use24h;
     els.setSound.checked = state.settings.sound;
+    els.setHaptics.checked = state.settings.haptics;
     els.setTilt.checked = state.settings.tilt;
     syncSoundUi();
     bind();
@@ -1130,6 +1263,7 @@
         mode: state.mode,
         light: state.lightOn,
         ringing: state.ringing,
+        snoozeUntil: state.snoozeUntil,
         alarmEdit: state.alarmEdit,
         settings: JSON.parse(JSON.stringify(state.settings)),
         chronoRunning: state.chrono.running,
