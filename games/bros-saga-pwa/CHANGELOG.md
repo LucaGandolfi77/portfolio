@@ -4,6 +4,23 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-17
+
+### Added
+
+- **Shared ground line on the battle stage** (`src/render/battleLayout.ts`): Nib and Tock (left) and all enemies (right) now stand on the same feet line (`STAGE_FEET_Y = 164`), so every attack crosses the stage horizontally — enemies right → left, protagonists left → right. Hero slots are aligned at the same height too.
+- **Protagonist attack animations** (`src/render/HeroFx.ts`): every player move and item now has its own left-to-right animation driven by the cue engine. `heroAttackPoses()` moves the active mouse (or both for Twin Arts) from the left slot toward the target as cues are hit and walks them home during the resolve window; `drawHeroAttack()` renders the effects:
+  - JUMP (two bounces onto the target), SPRING STORM (three spinning hops), HAMMER (step-in + golden hammer swing + slash arc), Cinder Hand (trailing fireball), Arc Hand (charged lightning bolt), Cog Combo (Nib spring + Tock hammer), Gearstorm (cogwheel volley across all enemies), Clockstar Rush (golden clockstar sweep), Anvil Drop (leap + giant anvil-hammer slam with target zone), Forge Rush (three-gate fire dash), Arc Tether (chain lightning to every enemy), Link Guard (shield bubble around both heroes), Spark Burst (cyan/gold energy wave), Ember Bun / Spark Root / Second Wind (floating item icons and sparkles/wind swirls).
+- **BattleView move animation state**: `moveId`, `moveProgress` (latched with the timing cursor and per-cue hits) and `resolveProgress`; `BattleSystem` tracks `cueAnim`, `lastMoveProgress`, `resolveTotal` across `select`, `onGoodCue`, `resolveAttack`, `resolveDefend` and items.
+
+### Changed
+
+- Enemy attack effects (`BattleFx.ts`) now launch horizontally at the heroes' height; the callout banner sits above the stage at y≈54.
+- Bursts, damage popups and PERFECT/GOOD/MISS feedback re-anchored to the new ground line (player feedback in the clear middle area, defence feedback beside the cue ring).
+- Battle HUD compacted so the lower-right command panel stays below the characters: desktop grid is 4 columns × 2 visible rows with vertical scroll; short landscape phones use a 4-column compact strip with descriptions hidden and the enemy-card heading removed. The panel now starts around canvas y≈183 on both desktop and mobile.
+- How to Play copy mentions the shared stage line and the left-to-right protagonist attacks; README documents both attack tables.
+- Tests: logic suite expanded to 36 tests (same-ground-line alignment, protagonist move progress/resolve windows, pose choreography left → right and return, all moves finite); browser and mobile smoke tests verify the protagonist hammer/jump animation progress and resolve follow-through, with refreshed screenshots (`03-battle.png`, `03b-power.png`, `03c-hammer-cue.png`, `04-action.png`, `04b-enemy-attack.png`, `mobile-02-battle.png`, `mobile-03-timing.png`, `mobile-03b-enemy-attack.png`).
+
 ## [0.3.1] - 2026-12-17
 
 ### Added

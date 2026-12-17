@@ -5,6 +5,7 @@ import { BRO_BY_ID, initialBro, migrateBroId, normalizeBros } from '../src/data/
 import { unlockedBros } from '../src/data/moves';
 import { BattleSystem } from '../src/systems/BattleSystem';
 import { enemyPositions, heroPositions } from '../src/render/battleLayout';
+import { heroAttackPoses, type HeroAttackCtx } from '../src/render/HeroFx';
 import { TIMING_WINDOW, MAX_LEVEL } from '../src/game/constants';
 import { BADGES } from '../src/data/badges';
 import { POWERS, powersForLevel } from '../src/data/powers';
@@ -440,9 +441,10 @@ describe('items, status and powers', () => {
     expect(ENEMY_BY_ID.nightemperor.attackMove.cues.map((c) => c.button)).toEqual(['a', 'b', 'a']);
   });
 
-  it('stages protagonists on the left and smaller enemies on the right', () => {
+  it('stages protagonists on the left and smaller enemies on the right on the same ground line', () => {
     const heroes = heroPositions();
     expect(heroes).toHaveLength(2);
+    expect(heroes[0].y).toBe(heroes[1].y);
     for (const h of heroes) expect(h.x).toBeLessThan(240);
     const one = enemyPositions(1);
     const two = enemyPositions(2);
@@ -450,12 +452,17 @@ describe('items, status and powers', () => {
     expect(one).toHaveLength(1);
     expect(two).toHaveLength(2);
     expect(three).toHaveLength(3);
+    const feet = heroes[0].y + 15;
     for (const slot of [...one, ...two, ...three]) {
       expect(slot.x).toBeGreaterThan(240);
       expect(slot.x + 16 * slot.scale).toBeLessThanOrEqual(480);
+      expect(Math.abs(slot.y + 14 * slot.scale - feet)).toBeLessThan(0.01);
       expect(slot.y - 14 * slot.scale).toBeGreaterThan(34);
-      expect(slot.y + 14 * slot.scale).toBeLessThan(150);
+      expect(slot.y + 14 * slot.scale).toBeLessThan(180);
     }
+    const allEnemies = [...one, ...two, ...three];
+    const avgEnemyY = allEnemies.reduce((sum, e) => sum + e.y, 0) / allEnemies.length;
+    expect(Math.abs(avgEnemyY - heroes[0].y)).toBeLessThan(10);
     expect(one[0].scale).toBeLessThan(2.0);
     expect(two[0].scale).toBeLessThan(one[0].scale);
     expect(three[0].scale).toBeLessThan(two[0].scale);
@@ -465,6 +472,90 @@ describe('items, status and powers', () => {
     }
     expect(enemyPositions(0)).toHaveLength(1);
     expect(enemyPositions(9)).toHaveLength(3);
+  });
+
+  it('tracks protagonist move animation progress from the cues to the resolve window', () => {
+    const b = mkBattle();
+    expect(b.select('jump')).toBe(true);
+    expect(b.view.moveId).toBe('jump');
+    expect(b.view.moveProgress).toBe(0);
+    b.update(0.25);
+    expect(b.view.moveProgress).toBeGreaterThan(0);
+    expect(b.view.moveProgress).toBeLessThan(0.5);
+    hit(b, 'a', true);
+    expect(b.view.moveProgress).toBeGreaterThanOrEqual(0.5);
+    expect(b.view.moveProgress).toBeLessThan(1);
+    hit(b, 'a', true);
+    expect(b.phase).toBe('resolve');
+    expect(b.view.moveId).toBe('jump');
+    expect(b.view.moveProgress).toBe(1);
+    expect(b.view.resolveProgress).toBe(0);
+    b.update(0.4);
+    expect(b.view.resolveProgress).toBeGreaterThan(0.3);
+    expect(b.view.resolveProgress).toBeLessThan(1);
+
+    const itemBattle = mkBattle();
+    itemBattle.bros[0].hp = 10;
+    expect(itemBattle.select('item_mushroom')).toBe(true);
+    expect(itemBattle.view.moveId).toBe('item_mushroom');
+    expect(itemBattle.view.moveProgress).toBe(1);
+    itemBattle.update(0.35);
+    expect(itemBattle.view.resolveProgress).toBeGreaterThan(0.4);
+
+    const missed = mkBattle();
+    missed.select('hammer');
+    missed.cursor = 0.05;
+    missed.pressButton('b');
+    expect(missed.phase).toBe('resolve');
+    expect(missed.view.moveId).toBe('hammer');
+    expect(missed.view.moveProgress).toBeLessThan(0.2);
+  });
+
+  it('choreographs protagonist attacks from left to right and returns them home', () => {
+    const heroes = heroPositions();
+    const enemy = enemyPositions(1)[0];
+    const base: HeroAttackCtx = {
+      moveId: 'jump',
+      phase: 'timing',
+      progress: 0,
+      resolveProgress: 0,
+      time: 0,
+      activeId: 'nib',
+      heroes: { nib: heroes[0], tock: heroes[1] },
+      nibColors: BRO_BY_ID.nib.colors,
+      tockColors: BRO_BY_ID.tock.colors,
+      targets: [{ x: enemy.x, y: enemy.y, scale: enemy.scale, alive: true, colors: ENEMY_BY_ID.grubbo.colors }],
+      targetIndex: 0
+    };
+    const start = heroAttackPoses(base);
+    expect(start.nib.x).toBe(heroes[0].x);
+    expect(start.tock.x).toBe(heroes[1].x);
+    const mid = heroAttackPoses({ ...base, progress: 0.5 });
+    const end = heroAttackPoses({ ...base, progress: 1 });
+    expect(mid.nib.x).toBeGreaterThan(start.nib.x);
+    expect(end.nib.x).toBeGreaterThan(mid.nib.x);
+    expect(end.nib.x).toBeGreaterThan(enemy.x - enemy.scale * 16 - 12);
+    const back = heroAttackPoses({ ...base, phase: 'resolve', progress: 1, resolveProgress: 1 });
+    expect(back.nib.x).toBeCloseTo(heroes[0].x, 0);
+    expect(back.nib.y).toBeCloseTo(heroes[0].y, 0);
+
+    const moves = ['jump', 'hammer', 'hand_fire', 'hand_thunder', 'bros_blitz', 'twin_cyclone', 'star_combo',
+      'spin_jump', 'ultra_hammer', 'firestorm', 'thunderbolt', 'bro_shield', 'spark_burst', 'item_mushroom', 'item_pepper', 'item_oneup'];
+    for (const moveId of moves) {
+      for (const phase of ['timing', 'resolve'] as const) {
+        for (const progress of [0, 0.5, 1]) {
+          const pose = heroAttackPoses({ ...base, moveId, phase, progress, resolveProgress: phase === 'resolve' ? 0.5 : 0 });
+          expect(Number.isFinite(pose.nib.x) && Number.isFinite(pose.nib.y)).toBe(true);
+          expect(Number.isFinite(pose.tock.x) && Number.isFinite(pose.tock.y)).toBe(true);
+          expect(pose.nib.x).toBeGreaterThan(0);
+          expect(pose.tock.x).toBeLessThan(heroes[0].x + 300);
+        }
+      }
+    }
+    // Twin Arts involve both protagonists
+    const blitz = heroAttackPoses({ ...base, moveId: 'bros_blitz', progress: 1 });
+    expect(blitz.nib.x).toBeGreaterThan(heroes[0].x + 100);
+    expect(blitz.tock.x).toBeGreaterThan(heroes[1].x + 100);
   });
 
   it('telegraphs each enemy attack from the enemy side and launches it toward the defender', () => {

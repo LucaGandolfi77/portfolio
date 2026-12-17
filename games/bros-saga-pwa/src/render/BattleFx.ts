@@ -158,7 +158,7 @@ function drawBanner(g: G, o: EnemyAttackDraw) {
   g.textBaseline = 'middle';
   const w = Math.min(180, g.measureText(text).width + 14);
   const cx = Math.max(120, Math.min(300, o.from.x - 78));
-  const cy = 46 + Math.sin(o.time * 10) * 0.8;
+  const cy = 54 + Math.sin(o.time * 10) * 0.8;
   g.globalAlpha = 0.94;
   g.fillStyle = 'rgba(8,13,26,.86)';
   roundRect(g, cx - w / 2, cy - 6.5, w, 13, 4);

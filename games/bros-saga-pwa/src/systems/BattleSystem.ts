@@ -83,6 +83,12 @@ export interface BattleView {
   canSwap: boolean;
   timingAssist: boolean;
   moveName: string;
+  /** Current player move id while timing or resolving (e.g. `jump`, `hammer`, `item_mushroom`). */
+  moveId: string;
+  /** 0..1 progress of the protagonists' left-to-right attack animation. */
+  moveProgress: number;
+  /** 0..1 progress of the post-move resolve window (0 outside resolve). */
+  resolveProgress: number;
   /** Index of the enemy currently winding up or executing an attack (-1 otherwise). */
   enemyActing: number;
   attackName: string;
@@ -142,6 +148,10 @@ export class BattleSystem {
   private powers: string[];
   private cueTimer = 0;
   private attackClock = 0;
+  private moveId = '';
+  private cueAnim = 0;
+  private lastMoveProgress = 0;
+  private resolveTotal = 0;
   private resolveNext: 'enemyStart' | 'nextEnemy' = 'enemyStart';
   private enemyQueue: number[] = [];
   private enemyActing = -1;
@@ -225,6 +235,12 @@ export class BattleSystem {
     const attackProgress = attackActive
       ? Math.min(1, Math.max(0, (this.attackClock - ENEMY_WINDUP) / ATTACK_TRAVEL))
       : 0;
+    let moveProgress = 0;
+    if (this.phase === 'timing') moveProgress = Math.min(1, (this.hitCount + this.cueAnim) / Math.max(1, this.neededHits));
+    else if (this.phase === 'resolve') moveProgress = this.lastMoveProgress;
+    const resolveProgress = this.phase === 'resolve' && this.resolveTotal > 0
+      ? Math.min(1, Math.max(0, 1 - this.timer / this.resolveTotal))
+      : 0;
     return {
       phase: this.phase,
       message: this.message,
@@ -280,6 +296,9 @@ export class BattleSystem {
       canSwap: this.phase === 'command' && this.bros.some((b) => b.id !== this.active && !b.fainted && b.hp > 0),
       timingAssist: this.timingAssist,
       moveName: this.phase === 'timing' && this.move ? this.move.name : '',
+      moveId: this.moveId,
+      moveProgress,
+      resolveProgress,
       enemyActing: attackActive ? this.enemyActing : -1,
       attackName: actingAttack?.name ?? '',
       attackKind: actingAttack?.kind ?? '',
@@ -345,6 +364,7 @@ export class BattleSystem {
     this.cursor = 0;
     this.cursorDir = 1;
     this.cueTimer = 0;
+    this.cueAnim = 0;
     this.configureCueWindow();
   }
 
@@ -419,6 +439,11 @@ export class BattleSystem {
         }
       }
       this.message = `${item.name} used!`;
+      this.moveId = id;
+      this.move = null;
+      this.cueAnim = 0;
+      this.lastMoveProgress = 1;
+      this.resolveTotal = 0.7;
       this.phase = 'resolve';
       this.timer = 0.7;
       this.resolveNext = 'enemyStart';
@@ -435,6 +460,9 @@ export class BattleSystem {
       this.bp -= def.bp ?? 0;
     }
     this.move = def;
+    this.moveId = def.id;
+    this.cueAnim = 0;
+    this.lastMoveProgress = 0;
     this.holding = false;
     const fallbackCue: CueSpec = { button: 'a', label: `${def.name}!`, kind: 'tap' };
     this.startCues(def.cues?.length ? def.cues : [fallbackCue]);
@@ -514,6 +542,7 @@ export class BattleSystem {
       this.cursor = 0;
       this.cursorDir = 1;
       this.cueTimer = 0;
+      this.cueAnim = 0;
       this.configureCueWindow();
       const next = this.currentCue()!;
       this.message = `${next.label}! ${next.kind === 'hold' ? 'Hold & release' : 'Press'} ${next.button.toUpperCase()}`;
@@ -565,6 +594,10 @@ export class BattleSystem {
     this.timer = 0;
     this.enemyActing = -1;
     this.attackClock = 0;
+    this.moveId = '';
+    this.cueAnim = 0;
+    this.lastMoveProgress = 0;
+    this.resolveTotal = 0;
     this.cues = [];
     this.cueIndex = 0;
     this.holding = false;
@@ -577,7 +610,11 @@ export class BattleSystem {
   private resolveAttack() {
     const def = this.move;
     this.holding = false;
+    this.lastMoveProgress = Math.min(1, (this.hitCount + this.cueAnim) / Math.max(1, this.neededHits));
     if (!def) {
+      this.moveId = '';
+      this.lastMoveProgress = 0;
+      this.resolveTotal = 0.6;
       this.phase = 'resolve';
       this.timer = 0.6;
       this.resolveNext = 'enemyStart';
@@ -591,10 +628,12 @@ export class BattleSystem {
           ? 'PERFECT LINK GUARD! Next enemy attack will be countered.'
           : 'LINK GUARD ready! Next enemy attack will be countered.';
         this.cb.onSound('counter');
+        this.lastMoveProgress = 1;
       } else {
         this.message = 'Link Guard slipped!';
         this.cb.onSound('miss');
       }
+      this.resolveTotal = 0.75;
       this.phase = 'resolve';
       this.timer = 0.75;
       this.resolveNext = 'enemyStart';
@@ -662,6 +701,7 @@ export class BattleSystem {
     if (good > 0 && perfect === total) this.spark = Math.min(100, this.spark + 5);
     this.cb.onSound(def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
     this.bp = Math.min(BP_MAX, this.bp + 1);
+    this.resolveTotal = 0.85;
     this.phase = 'resolve';
     this.timer = 0.85;
     this.resolveNext = 'enemyStart';
@@ -671,6 +711,7 @@ export class BattleSystem {
     const enemy = this.enemies[this.enemyActing];
     const bro = this.activeBro;
     this.holding = false;
+    this.resolveTotal = 0.75;
     if (!enemy) {
       this.phase = 'resolve';
       this.timer = 0.4;
@@ -722,6 +763,7 @@ export class BattleSystem {
           if (enemy.status.turns <= 0) enemy.status = null;
           this.message = `${enemy.def.name} is stunned and loses its turn!`;
           this.cb.onSound('miss');
+          this.resolveTotal = 0.65;
           this.phase = 'resolve';
           this.timer = 0.65;
           this.resolveNext = 'nextEnemy';
@@ -750,6 +792,8 @@ export class BattleSystem {
       const hint = cues.map((c) => `${c.button.toUpperCase()} ${c.label}`).join(' → ');
       this.attackClock = 0;
       this.enemyActing = idx;
+      this.moveId = '';
+      this.lastMoveProgress = 0;
       this.telegraph = enemy.def.telegraph.toUpperCase();
       this.phase = 'enemy';
       this.timer = 0;
@@ -784,6 +828,7 @@ export class BattleSystem {
       this.cursor += this.cursorDir * dt / (TIMING_CYCLE * speed);
       if (this.cursor >= 1) { this.cursor = 1; this.cursorDir = -1; }
       if (this.cursor <= 0) { this.cursor = 0; this.cursorDir = 1; }
+      if (this.phase === 'timing') this.cueAnim = Math.max(this.cueAnim, Math.min(1, this.cursor / 0.5));
       if (cue.kind === 'hold') {
         if (this.holding && this.cursor > this.windowEnd + 0.16) {
           this.handleMiss('Released too late!');
@@ -847,6 +892,8 @@ export class BattleSystem {
   private victory() {
     this.phase = 'victory';
     this.enemyActing = -1;
+    this.moveId = '';
+    this.resolveTotal = 0;
     for (const e of this.enemies) e.hp = 0;
     const enemyIds = this.enemies.map((e) => e.def.id);
     const totalXp = this.enemies.reduce((s, e) => s + e.def.xp, 0);
@@ -871,6 +918,8 @@ export class BattleSystem {
   private defeat() {
     this.phase = 'defeat';
     this.enemyActing = -1;
+    this.moveId = '';
+    this.resolveTotal = 0;
     for (const b of this.bros) { b.hp = 0; b.fainted = true; }
     this.message = 'The Cogmice are down...';
     this.cb.onEnd({ won: false, xp: 0, levelUps: this.levelUps, enemyIds: this.enemies.map((e) => e.def.id) });

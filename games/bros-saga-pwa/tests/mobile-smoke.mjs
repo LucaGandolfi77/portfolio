@@ -152,6 +152,8 @@ await waitFor(`!document.querySelector('#ui-press').classList.contains('hidden')
 check('timing bar is visible', await evaluate(`!document.querySelector('#ui-timing-bar').classList.contains('hidden')`));
 check('A and B cue buttons are visible', await evaluate(`!document.querySelector('#ui-press').classList.contains('hidden') && !document.querySelector('#ui-press-b').classList.contains('hidden')`));
 check('A cue is active for jump', await evaluate(`document.querySelector('#ui-press').classList.contains('active')`));
+await sleep(240);
+check('Nib jumps toward the enemies during the cue', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.moveId === 'jump' && v.moveProgress > 0.15; })()`));
 await shot('mobile-03-timing');
 const hpBefore = await evaluate(`window.__BROS_GAME__.battle.enemyHp`);
 await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; document.querySelector('#ui-press').click(); b.cursor = 0.5; document.querySelector('#ui-press').click(); })()`);

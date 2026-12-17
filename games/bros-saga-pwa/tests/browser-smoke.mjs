@@ -190,10 +190,14 @@ await sleep(150);
 const hpBefore = await evaluate(`window.__BROS_GAME__.battle.view.enemies[window.__BROS_GAME__.battle.targetIndex].hp`);
 await evaluate(`document.querySelector('[data-cmd="hammer"]').click()`);
 await waitFor(`!document.querySelector('#ui-timing-bar').classList.contains('hidden')`);
+await sleep(240);
+check('protagonist hammer animation advances left-to-right', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.moveId === 'hammer' && v.moveProgress > 0.15 && v.moveProgress <= 1; })()`));
 check('B hammer cue button is active', await evaluate(`document.querySelector('#ui-press-b').classList.contains('active') && !document.querySelector('#ui-press-b').classList.contains('hidden')`));
 await shot('03c-hammer-cue');
 await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;document.querySelector('#ui-press-b').click();})()`);
-await sleep(250);
+await sleep(120);
+check('hammer resolves with follow-through animation', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.phase === 'resolve' && v.moveId === 'hammer' && v.moveProgress === 1 && v.resolveProgress > 0; })()`));
+await sleep(130);
 check('timed hammer damages the target', await evaluate(`window.__BROS_GAME__.battle.view.enemies[window.__BROS_GAME__.battle.targetIndex].hp < ${hpBefore} || window.__BROS_GAME__.battle.view.enemies.some((e) => !e.alive)`));
 await shot('04-action');
 

@@ -1,7 +1,7 @@
 # TWINSPARK SAGA — The Clockstar Letter
 
 <!-- versioning:start -->
-**Versione:** `0.3.1`<br>
+**Versione:** `0.3.2`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-17
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.1`
+`0.3.2`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -64,7 +64,7 @@ The 13 area backdrops, title/key art, PWA icons, hero/enemy sprites and overworl
 - 13 deterministic areas, 10 bosses, chests, spark caches, side quests, roaming multi-enemy encounters.
 
 ### Battle: A/B cue engine
-Battles support **1–3 enemies** (regular encounters scale with area; bosses bring escorts). **Nib and Tock hold the left side of the stage while enemies are staged on the right**, smaller than before and shrinking when more enemies share the field (1.7× single, 1.45× pair, 1.3× triple, bosses +6%). Each round alternates Nib and Tock; **SWAP** (Tab or button) chooses who acts, **TARGET** (Q, button or tapping an enemy HP card) picks the target.
+Battles support **1–3 enemies** (regular encounters scale with area; bosses bring escorts). **Nib and Tock hold the left side of the stage while enemies are staged on the right on the same ground line** (`src/render/battleLayout.ts`), smaller than before and shrinking when more enemies share the field (1.7× single, 1.45× pair, 1.3× triple, bosses +6%). Because everyone stands on the same line, **enemies attack right → left and the protagonists attack left → right**, each side with its own animated moves. Each round alternates Nib and Tock; **SWAP** (Tab or button) chooses who acts, **TARGET** (Q, button or tapping an enemy HP card) picks the target.
 
 Cues are data-driven per move:
 
@@ -121,6 +121,26 @@ Every enemy has a unique attack name, animation and defence cue, defined in `src
 | Storm Herald (boss) | TEMPEST BOLTS | twin bolts & rain | A DODGE! → B PARRY! |
 | Night Emperor (final boss) | ECLIPSE BEAM | dark sun & eclipse beam | A DODGE! → B PARRY! → A LEAP! |
 
+### Protagonist attack animations (left → right)
+Every player move and item has its own left-to-right choreography, drawn procedurally by `src/render/HeroFx.ts`. The active hero (or both cogmice for Twin Arts) advances across the stage as the timing cues are hit, lands the blow on the enemies on the right, then walks back during the resolve window:
+
+| Move | Animation (left → right) |
+| --- | --- |
+| **JUMP** | Nib bounds twice across the stage, landing on the target with a bounce ring. |
+| **HAMMER** | Hero steps in and swings a golden hammer; the slash arc reaches the target. |
+| **Cinder Hand** | Nib's forge gauntlet charges and launches a trailing fireball. |
+| **Arc Hand** | Tock charges his magnetic glove and fires a crackling lightning bolt. |
+| **Cog Combo** | Nib springs in, then Tock follows with a hammer swing (combo impact flash). |
+| **Gearstorm** | Both heroes spin to mid-stage and unleash a volley of cogwheels across every enemy. |
+| **Clockstar Rush** | Both heroes charge a golden clockstar at mid-stage, then sweep it across all enemies. |
+| **Spring Storm** | Three spinning hops to the target with spring rings. |
+| **Anvil Drop** | Hero leaps high, then a giant anvil-hammer drops onto the enemy row with a shockwave. |
+| **Forge Rush** | Nib dashes through three forge gates in a trail of fire, burning the target. |
+| **Arc Tether** | Tock charges a static orb, then chains lightning to every enemy. |
+| **Link Guard** | Both heroes brace inside a rotating cyan/gold shield bubble. |
+| **Spark Burst** | Both heroes gather sparks, advance and unleash a cyan-gold energy wave across all enemies. |
+| **Ember Bun / Spark Root / Second Wind** | Floating bun or root with healing/boosting sparkles, or a green-cyan wind swirl around both heroes. |
+
 ### Items, progression and replay
 - **Ember Bun** heals 30 HP; **Spark Root** boosts power for the battle; **Second Wind** revives a fainted mouse at half HP (internal IDs stay save-compatible).
 - Six field powers unlock by level and double as battle techniques; 13 badges (max 2 equipped) tune stats, timing windows, loot and perfect hits.
@@ -147,7 +167,7 @@ Per-area particle layers (pollen, fireflies, embers, snow, rain, sand, bubbles, 
 
 ## Mobile and PWA
 
-Landscape-first (`orientation: landscape`), safe-area insets, on-screen D-pad and A/B/SWAP/POWER touch buttons in the overworld. In battle the command panel sits inside the 16:9 canvas, enemy cards line the top, both cue buttons live in the panel with pointerdown/pointerup hold support. On short landscape phones the enemy-card heading is hidden and the command grid switches to three compact columns with single-line descriptions, so the battle panel starts well below the right-side enemy stage. The UI also stacks into a single column in portrait Settings. The service worker precaches the shell, title, icons, sprite/tile atlases and 13 WebP backdrops (lazy-loaded per area); manifest and offline reload are covered by the smoke tests.
+Landscape-first (`orientation: landscape`), safe-area insets, on-screen D-pad and A/B/SWAP/POWER touch buttons in the overworld. In battle the command panel sits inside the 16:9 canvas, enemy cards line the top, both cue buttons live in the panel with pointerdown/pointerup hold support. The command grid uses four columns with two visible rows and vertical scrolling (so the panel stays compact below the characters' ground line even with many moves), and the message/popup feedback is anchored to the shared stage line. On short landscape phones the enemy-card heading is hidden, the command grid becomes a compact four-column strip with descriptions hidden, and the battle panel starts well below the right-side enemy stage. The UI also stacks into a single column in portrait Settings. The service worker precaches the shell, title, icons, sprite/tile atlases and 13 WebP backdrops (lazy-loaded per area); manifest and offline reload are covered by the smoke tests.
 
 ## Install and run
 
@@ -180,9 +200,9 @@ Arrows/WASD move · J/Space/Enter = A · K/X = B · Tab/Shift = SWAP (field and 
 ## Testing
 
 ```bash
-npm test              # 34/34 logic tests
-npm run test:browser  # multi-enemy battles, cues, enemy attacks, hammer cache, badges, offline PWA, screenshots
-npm run test:mobile   # 844x390 + 390x844 layout, enemy attack stage, A/B touch cues, settings, screenshots
+npm test              # 36/36 logic tests
+npm run test:browser  # multi-enemy battles, cue engine, hero & enemy attack animations, hammer cache, badges, offline PWA, screenshots
+npm run test:mobile   # 844x390 + 390x844 layout, same-height stage, protagonist/enemy attacks, A/B touch cues, settings, screenshots
 ```
 
-The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks and stage layout, right-to-left attack progress and deterministic spark caches.
+The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses and deterministic spark caches.

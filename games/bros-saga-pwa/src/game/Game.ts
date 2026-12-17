@@ -523,12 +523,11 @@ export class Game {
           this.renderer.burst(hp.x, hp.y - 4, '#ff7a7a', 10);
         }
         if (n === 'timing' || n === 'good' || n === 'miss') {
-          const defending = view.phase === 'defend';
-          const pt = defending ? heroPoint() : { x: 208, y: 126 };
-          const py = defending ? pt.y - 34 : pt.y;
-          if (n === 'timing') this.renderer.popup('PERFECT!', pt.x, py, '#f4c542');
-          if (n === 'good') this.renderer.popup('GOOD!', pt.x, py, '#7fd8f0');
-          if (n === 'miss') this.renderer.popup('MISS', pt.x, py, '#ff7a7a');
+          const hp = view.phase === 'defend' ? heroPoint() : null;
+          const pt = hp ? { x: hp.x + 36, y: hp.y - 30 } : { x: 212, y: 104 };
+          if (n === 'timing') this.renderer.popup('PERFECT!', pt.x, pt.y, '#f4c542');
+          if (n === 'good') this.renderer.popup('GOOD!', pt.x, pt.y, '#7fd8f0');
+          if (n === 'miss') this.renderer.popup('MISS', pt.x, pt.y, '#ff7a7a');
         }
       },
       onHit: (enemyIndex, damage, hitKind) => {
@@ -538,7 +537,7 @@ export class Game {
         const slot = slots[Math.max(0, Math.min(slots.length - 1, enemyIndex))];
         const color = hitKind === 'counter' ? '#7fd8f0' : hitKind === 'status' ? '#b0f0a0' : hitKind === 'heavy' ? '#ffb45a' : '#f4c542';
         this.renderer.burst(slot.x, slot.y, color, hitKind === 'heavy' ? 14 : 8);
-        this.renderer.popup(`-${damage}`, slot.x, slot.y - 16, color);
+        this.renderer.popup(`-${damage}`, slot.x, slot.y - 20, color);
       },
       onEnd: (res) => {
         this.battleWon = res.won;
