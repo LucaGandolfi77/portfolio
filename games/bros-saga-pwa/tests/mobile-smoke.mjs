@@ -148,7 +148,7 @@ check('tutorial tip stays inside the canvas', !!tip && tip.x >= tutLayout.canvas
 check('tutorial battle panel still clears the stage', (tutLayout.battlePanel.y - tutLayout.canvas.y) / (tutLayout.canvas.w / 480) > 150);
 await shot('mobile-02b-tutorial');
 await evaluate(`(() => { const g = window.__BROS_GAME__; const b = g.battle; g.debugWinBattle(); b.enemyQueue = []; b.phase = 'resolve'; b.timer = 0.02; b.resolveNext = 'enemyStart'; b.update(0.1); })()`);
-await waitFor(`window.__BROS_GAME__.battle.phase === 'victory'`);
+await waitFor(`window.__BROS_GAME__.battle.phase === 'victory' && !!document.querySelector('[data-continue]')`);
 await evaluate(`document.querySelector('[data-continue]').click()`);
 await sleep(300);
 check('tutorial battle returns to the overworld', await evaluate(`window.__BROS_GAME__.mode === 'world'`));
@@ -204,6 +204,7 @@ await waitFor(`document.querySelectorAll('[data-track]').length >= 18`);
 check('portrait sound room lists 18 tracks', await evaluate(`document.querySelectorAll('[data-track]').length >= 18`));
 check('portrait settings has a back button', await evaluate(`!!document.querySelector('[data-a="back"]')`));
 check('portrait timing toggles exist', await evaluate(`!!document.querySelector('[data-set="timing"]') && !!document.querySelector('[data-set="haptics"]')`));
+check('portrait volume sliders exist', await evaluate(`!!document.querySelector('[data-vol="music"]') && !!document.querySelector('[data-vol="sfx"]')`));
 await shot('mobile-05-portrait-settings');
 
 ws.close();

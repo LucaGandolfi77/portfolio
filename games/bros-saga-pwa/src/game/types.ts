@@ -65,6 +65,8 @@ export interface EnemyDef {
   attackMove: EnemyAttackDef;
   escort?: string[];
   dialogue: string;
+  /** Boss phase-2 battle quote shown when the boss turns ENRAGED. */
+  enragedLine?: string;
 }
 
 export interface AreaDef {

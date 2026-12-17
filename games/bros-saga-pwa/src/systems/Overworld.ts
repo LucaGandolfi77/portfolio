@@ -14,12 +14,14 @@ export interface RoamingEnemy { kind: string; x: number; y: number; homeX: numbe
 export interface WorldCallbacks {
   onEncounter: (kind: string, preemptive: boolean, preemptiveKind: 'none' | 'jump' | 'hammer') => void;
   onExit: (to: string, dir: 'left' | 'right') => void;
-  onChest: (item: string) => void;
-  onCache: (coins: number) => void;
+  onChest: (item: string, key: string) => void;
+  onCache: (coins: number, key: string) => void;
   onSound: (name: string) => void;
   onDialogue: (text: string) => void;
   onNpc: (questId: string) => void;
   isBossDefeated: (bossId: string) => boolean;
+  /** Previously opened chest/cache keys ("x,y") for an area. */
+  getProgress?: (areaId: string) => { chests: string[]; caches: string[] };
 }
 
 const CHEST_ITEMS = ['mushroom', 'pepper', 'oneup'];
@@ -49,10 +51,26 @@ export class Overworld {
   private actionWindow = 0;
   private lastActionKind: 'jump' | 'hammer' = 'jump';
   private sealMessageCooldown = 0;
+  private encounterGrace = 0;
+  private encounterTarget: RoamingEnemy | null = null;
 
   /** True when the exit is guarded by a boss that is still undefeated. */
   exitLocked(exit: AreaData['exits'][number]): boolean {
     return !!exit.requiresBoss && !this.cb.isBossDefeated(exit.requiresBoss);
+  }
+
+  /** Short post-battle window in which roaming enemies cannot trigger a new encounter. */
+  startGrace(seconds = 1.6) {
+    this.encounterGrace = Math.max(this.encounterGrace, seconds);
+    this.encounterTarget = null;
+  }
+
+  /** Removes the roaming enemy that started the battle just won. */
+  clearDefeatedEnemy() {
+    if (!this.encounterTarget) return;
+    const idx = this.enemies.indexOf(this.encounterTarget);
+    if (idx >= 0) this.enemies.splice(idx, 1);
+    this.encounterTarget = null;
   }
 
   private leaderName(): string {
@@ -67,6 +85,11 @@ export class Overworld {
     const def = AREA_BY_ID[areaId] ?? AREA_BY_ID.plains;
     this.areaId = def.id;
     this.data = generateArea(def);
+    const saved = this.cb.getProgress?.(def.id);
+    if (saved) {
+      for (const c of this.data.chests) if (saved.chests.includes(`${c.x},${c.y}`)) c.opened = true;
+      for (const c of this.data.caches) if (saved.caches.includes(`${c.x},${c.y}`)) c.opened = true;
+    }
     this.x = (fromDir === 'right' ? this.data.width - 3 : fromDir === 'left' ? 3 : this.data.spawn.x) * TILE + TILE / 2;
     this.y = this.data.spawn.y * TILE + TILE / 2;
     this.trail = [];
@@ -89,6 +112,8 @@ export class Overworld {
     this.doubleUsed = false;
     this.facing = 1;
     this.sealMessageCooldown = 0;
+    this.encounterGrace = 0;
+    this.encounterTarget = null;
   }
 
   get camera() {
@@ -120,6 +145,7 @@ export class Overworld {
     this.actionFlash = Math.max(0, this.actionFlash - dt * 3);
     this.actionWindow = Math.max(0, this.actionWindow - dt);
     this.sealMessageCooldown = Math.max(0, this.sealMessageCooldown - dt);
+    this.encounterGrace = Math.max(0, this.encounterGrace - dt);
 
     if (input.swap && !this.prevSwap) {
       this.leader = this.leader === 'nib' ? 'tock' : 'nib';
@@ -152,14 +178,14 @@ export class Overworld {
       if (chest && aPress) {
         chest.opened = true;
         const item = CHEST_ITEMS[(tx + ty) % CHEST_ITEMS.length];
-        this.cb.onChest(item);
+        this.cb.onChest(item, `${chest.x},${chest.y}`);
         this.cb.onDialogue(`Found a ${ITEM_BY_ID[item]?.name ?? item.toUpperCase()}!`);
         this.cb.onSound('coin');
       }
       const cache = this.data.caches.find((c) => !c.opened && Math.abs(c.x - tx) <= 1 && Math.abs(c.y - ty) <= 1);
       if (cache && bPress) {
         cache.opened = true;
-        this.cb.onCache(5 + ((cache.x * 3 + cache.y * 5) % 5));
+        this.cb.onCache(5 + ((cache.x * 3 + cache.y * 5) % 5), `${cache.x},${cache.y}`);
       }
       if (this.npc && aPress && Math.hypot(this.npc.x - this.x, this.npc.y - this.y) < 22) {
         this.cb.onNpc(this.npc.questId);
@@ -184,9 +210,11 @@ export class Overworld {
     for (const e of this.enemies) {
       e.x = e.homeX + Math.sin(this.time * 0.8 + e.phase) * 22;
       e.y = e.homeY + Math.cos(this.time * 0.6 + e.phase) * 14;
+      if (this.encounterGrace > 0) continue;
       if (Math.hypot(e.x - this.x, e.y - this.y) < 13) {
         const preemptive = this.actionWindow > 0 || this.shieldTimer > 0;
         const preemptiveKind = this.shieldTimer > 0 ? 'hammer' : this.lastActionKind;
+        this.encounterTarget = e;
         this.cb.onEncounter(e.kind, preemptive, preemptive ? preemptiveKind : 'none');
         return;
       }

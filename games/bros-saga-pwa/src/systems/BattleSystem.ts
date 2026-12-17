@@ -108,9 +108,13 @@ export interface BattleView {
   defendResult: DefendResult;
   defendButton: CueButton | '';
   defendPerfect: boolean;
+  /** Why the last cue press failed, for EARLY!/LATE!/WRONG! feedback ('' when not a miss). */
+  missKind: MissKind | '';
 }
 
 type MoveSource = BattleMove;
+
+export type MissKind = 'early' | 'late' | 'wrong' | 'slow' | 'miss';
 
 const DEFAULT_DEFENSE_CUES: Record<EnemyDef['telegraph'], CueSpec[]> = {
   jump: [{ button: 'a', label: 'JUMP!', kind: 'tap' }],
@@ -170,6 +174,7 @@ export class BattleSystem {
   private defendResult: DefendResult = 'none';
   private defendButton: CueButton | '' = '';
   private defendPerfect = false;
+  private missKind: MissKind | '' = '';
 
   constructor(
     enemyInput: EnemyDef | EnemyDef[],
@@ -323,7 +328,8 @@ export class BattleSystem {
       attackProgress,
       defendResult: this.defendResult,
       defendButton: this.defendButton,
-      defendPerfect: this.defendPerfect
+      defendPerfect: this.defendPerfect,
+      missKind: this.missKind
     };
   }
 
@@ -385,6 +391,7 @@ export class BattleSystem {
     this.cursorDir = 1;
     this.cueTimer = 0;
     this.cueAnim = 0;
+    this.missKind = '';
     this.configureCueWindow();
   }
 
@@ -490,6 +497,7 @@ export class BattleSystem {
     this.moveId = def.id;
     this.cueAnim = 0;
     this.lastMoveProgress = 0;
+    this.missKind = '';
     this.holding = false;
     const fallbackCue: CueSpec = { button: 'a', label: `${def.name}!`, kind: 'tap' };
     this.startCues(def.cues?.length ? def.cues : [fallbackCue]);
@@ -513,12 +521,12 @@ export class BattleSystem {
     const cue = this.currentCue();
     if (!cue || this.holding) return false;
     if (button !== cue.button) {
-      this.handleMiss(`Wrong button! Press ${cue.button.toUpperCase()}.`);
+      this.handleMiss(`Wrong button! Press ${cue.button.toUpperCase()}.`, 'wrong');
       return false;
     }
     if (cue.kind === 'hold') {
       if (this.cursor > this.windowEnd + 0.05) {
-        this.handleMiss('Too late!');
+        this.handleMiss('Too late!', 'late');
         return false;
       }
       this.holding = true;
@@ -532,7 +540,8 @@ export class BattleSystem {
       this.onGoodCue(judge.perfect);
       return true;
     }
-    this.handleMiss('Missed the timing...');
+    const early = this.cursor < this.windowStart;
+    this.handleMiss(early ? 'Too early!' : 'Too late!', early ? 'early' : 'late');
     return false;
   }
 
@@ -547,7 +556,8 @@ export class BattleSystem {
       this.onGoodCue(judge.perfect);
       return true;
     }
-    this.handleMiss(this.cursor < this.windowStart ? 'Too early!' : 'Too late!');
+    const early = this.cursor < this.windowStart;
+    this.handleMiss(early ? 'Too early!' : 'Too late!', early ? 'early' : 'late');
     return false;
   }
 
@@ -561,6 +571,7 @@ export class BattleSystem {
     this.hitCount += 1;
     if (perfect) this.perfectHits += 1;
     this.holding = false;
+    this.missKind = '';
     this.spark = Math.min(100, this.spark + (perfect ? 7 : 3));
     this.cb.onSound(perfect ? 'timing' : 'good');
     this.message = perfect ? 'PERFECT!' : 'GOOD!';
@@ -570,6 +581,7 @@ export class BattleSystem {
       this.cursorDir = 1;
       this.cueTimer = 0;
       this.cueAnim = 0;
+      this.missKind = '';
       this.configureCueWindow();
       const next = this.currentCue()!;
       this.message = `${next.label}! ${next.kind === 'hold' ? 'Hold & release' : 'Press'} ${next.button.toUpperCase()}`;
@@ -579,11 +591,12 @@ export class BattleSystem {
     else this.resolveDefend();
   }
 
-  private handleMiss(reason: string) {
+  private handleMiss(reason: string, kind: MissKind = 'miss') {
     this.holding = false;
-    this.cb.onSound('miss');
+    this.missKind = kind;
     this.message = reason;
     this.spark = Math.max(0, this.spark - 2);
+    this.cb.onSound('miss');
     if (this.phase === 'timing') this.resolveAttack();
     else this.resolveDefend();
   }
@@ -624,6 +637,7 @@ export class BattleSystem {
     this.defendResult = 'none';
     this.defendButton = '';
     this.defendPerfect = false;
+    this.missKind = '';
     this.moveId = '';
     this.cueAnim = 0;
     this.lastMoveProgress = 0;
@@ -653,6 +667,7 @@ export class BattleSystem {
   private resolveAttack() {
     const def = this.move;
     this.holding = false;
+    this.missKind = '';
     this.lastMoveProgress = Math.min(1, (this.hitCount + this.cueAnim) / Math.max(1, this.neededHits));
     if (!def) {
       this.moveId = '';
@@ -756,6 +771,7 @@ export class BattleSystem {
     const enemy = this.enemies[this.enemyActing];
     const bro = this.activeBro;
     this.holding = false;
+    this.missKind = '';
     this.resolveTotal = 0.75;
     const button: CueButton = this.cues[Math.min(this.cueIndex, Math.max(0, this.cues.length - 1))]?.button ?? 'a';
     this.defendButton = button;
@@ -895,17 +911,17 @@ export class BattleSystem {
       if (this.phase === 'timing') this.cueAnim = Math.max(this.cueAnim, Math.min(1, this.cursor / 0.5));
       if (cue.kind === 'hold') {
         if (this.holding && this.cursor > this.windowEnd + 0.16) {
-          this.handleMiss('Released too late!');
+          this.handleMiss('Released too late!', 'late');
           return;
         }
         if (!this.holding && this.cursor > this.windowEnd + 0.04) {
-          this.handleMiss('Too late!');
+          this.handleMiss('Too late!', 'late');
           return;
         }
       } else {
         this.cueTimer += dt;
         if (this.cueTimer > 3.4) {
-          this.handleMiss('Too slow!');
+          this.handleMiss('Too slow!', 'slow');
           return;
         }
       }

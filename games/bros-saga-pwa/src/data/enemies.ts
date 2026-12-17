@@ -74,7 +74,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.9 }
       ]
     },
-    dialogue: 'The guard of the harbour. It takes its job very seriously.'
+    dialogue: 'The guard of the harbour. It takes its job very seriously.',
+    enragedLine: 'You dented my shield. Now I am angry!'
   },
   {
     id: 'vapor', name: 'VAPOR KING', hp: 150, attack: 19, defense: 10, speed: 10, xp: 120,
@@ -89,7 +90,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.92, window: 0.9 }
       ]
     },
-    dialogue: 'A cloud with a grudge and excellent timing.'
+    dialogue: 'A cloud with a grudge and excellent timing.',
+    enragedLine: 'The storm answers to me - feel its weight!'
   },
   {
     id: 'starling', name: 'STARLING', hp: 190, attack: 22, defense: 12, speed: 11, xp: 180,
@@ -108,7 +110,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.86, window: 0.92 }
       ]
     },
-    dialogue: 'The guardian of the last star. It knows every trick you know.'
+    dialogue: 'The guardian of the last star. It knows every trick you know.',
+    enragedLine: 'Every star falls before the last one!'
   },
   {
     id: 'sandworm', name: 'SANDWORM', hp: 52, attack: 16, defense: 8, speed: 7, xp: 34,
@@ -145,7 +148,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.9, window: 0.92 }
       ]
     },
-    dialogue: 'The desert has a king. He does not like visitors.'
+    dialogue: 'The desert has a king. He does not like visitors.',
+    enragedLine: 'The desert itself rises against you!'
   },
   {
     id: 'frostwarden', name: 'FROST WARDEN', hp: 250, attack: 25, defense: 15, speed: 10, xp: 250,
@@ -160,7 +164,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.82, window: 0.9 }
       ]
     },
-    dialogue: 'It has guarded the peak for a thousand winters.'
+    dialogue: 'It has guarded the peak for a thousand winters.',
+    enragedLine: 'Winter has no mercy left to give.'
   },
   {
     id: 'skytyrant', name: 'SKY TYRANT', hp: 300, attack: 28, defense: 16, speed: 13, xp: 320,
@@ -179,7 +184,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 }
       ]
     },
-    dialogue: 'The storm above the keep. It has never lost.'
+    dialogue: 'The storm above the keep. It has never lost.',
+    enragedLine: 'The sky is mine - bow before the thunder!'
   },
   {
     id: 'crystalbug', name: 'CRYSTAL BUG', hp: 70, attack: 20, defense: 11, speed: 10, xp: 48,
@@ -222,7 +228,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.9, window: 0.92 }
       ]
     },
-    dialogue: 'It was a lighthouse once. Now it guards the drowned road.'
+    dialogue: 'It was a lighthouse once. Now it guards the drowned road.',
+    enragedLine: 'The tide will drag you under!'
   },
   {
     id: 'clockworkduo', name: 'CLOCKWORK DUO', hp: 380, attack: 32, defense: 18, speed: 14, xp: 420,
@@ -240,7 +247,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.86, window: 0.92 }
       ]
     },
-    dialogue: 'Two machines that finish each other\'s sentences.'
+    dialogue: 'Two machines that finish each other\'s sentences.',
+    enragedLine: 'Recalibrating. Overdrive engaged!'
   },
   {
     id: 'stormherald', name: 'STORM HERALD', hp: 420, attack: 35, defense: 20, speed: 15, xp: 470,
@@ -259,7 +267,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 }
       ]
     },
-    dialogue: 'The sky sends its announcement. It is not good news.'
+    dialogue: 'The sky sends its announcement. It is not good news.',
+    enragedLine: 'Hear the final warning of the sky!'
   },
   {
     id: 'nightemperor', name: 'NIGHT EMPEROR', hp: 520, attack: 38, defense: 22, speed: 16, xp: 600,
@@ -280,7 +289,8 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.84, window: 0.9 }
       ]
     },
-    dialogue: 'The one who wrote the letter. It has been waiting for you.'
+    dialogue: 'The one who wrote the letter. It has been waiting for you.',
+    enragedLine: 'Then let the eclipse swallow your sparks!'
   }
 ];
 

@@ -4,6 +4,28 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- **Overworld persistence & post-battle grace**:
+  - Opened chests and smashed spark caches are now saved per area (`openedChests` / `openedCaches` in the v4 save) and restored by `Overworld.load()` through `getProgress`, so reloading an area or the save no longer respawns loot. New Game+ resets them.
+  - Winning a roaming battle removes that enemy instance (`clearDefeatedEnemy()`) and starts a 1.6 s encounter grace window (`startGrace()`), preventing an instant re-encounter with the same enemy; losing a battle reloads the area and sets a 1.2 s grace. Run modes also grant grace on return to the overworld.
+- **Separate audio volumes & dedicated SFX**:
+  - Settings now has independent **Music** and **Sound effects** sliders persisted in `bros-saga:settings` (`musicVolume`, `sfxVolume`; legacy `volume` is migrated).
+  - `AudioSystem` routes music/SFX through separate gain buses plus one-shot filtered-noise bursts. New sounds: `fire`, `thunder`, `cogs`, `spark`, `shield`, `heal`, `parry`, `dodge`, `enrage`.
+  - Move-specific SFX play when selecting JUMP/HAMMER/Cinder Hand/Arc Hand/Twin Arts/items, parry and dodge sounds play on successful defence, and ENRAGED bosses speed up the score (+14% tempo) with an extra octave/percussion drive layer.
+- **Bestiary** in the main menu (`UI.bestiary()`): lists all 25 enemies with seen/unseen state, WEAK/RESIST info, signature attack name and cue chain, enraged chain for bosses and the enemy's note/dialogue. Enemies are unlocked in collections on first encounter. Enemy cards in battle now show a compact `WK … · RS …` line (and tooltip) for living enemies.
+- **Enemy quotes in battle**: boss encounters show the enemy's `dialogue` as an intro quote on the floating stage banner; turning ENRAGED shows the boss's new `enragedLine` (added for all 10 bosses) for a few seconds, alongside the ENRAGED! popup.
+- **Early/Late timing feedback**: `BattleSystem` exposes `missKind` (`early` | `late` | `wrong` | `slow` | `miss`), set for wrong buttons, early/late taps and hold releases, and timeout. Feedback popups now read **EARLY!**, **LATE!**, **WRONG!**, **TOO SLOW** instead of a generic MISS (stun skips no longer show MISS).
+
+### Changed
+
+- `UI.settings()` renders two volume ranges (`data-vol="music"` / `data-vol="sfx"`); `UICallbacks.onVolume(kind, value)` updates `Game.updateVolume()` without re-rendering the screen.
+- `UI.setTutorialTip()` accepts a `tutorial` / `quote` style; `Game.updateBattleTip()` shares the floating banner between tutorial tips and boss quotes.
+- `WorldCallbacks` gains `getProgress`; `onChest`/`onCache` now pass the `"x,y"` key for persistence.
+- README and CHANGELOG updated; tests expanded to 48 logic tests (early/late/wrong feedback, hold early release, bestiary data, roaming-enemy clearing + grace, chest/cache persistence) and browser/mobile smoke checks (volume sliders persistence, bestiary screen, boss intro/enraged quotes, enraged card highlight, post-battle grace, mobile volume sliders) with a new `05c-bestiary.png` screenshot.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

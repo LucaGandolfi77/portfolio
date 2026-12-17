@@ -1,5 +1,6 @@
 import { BRO_BY_ID } from '../data/bros';
 import { AREAS, AREA_BY_ID } from '../data/areas';
+import { ENEMIES } from '../data/enemies';
 import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
 import type { BroState, CueButton } from '../game/types';
@@ -35,6 +36,7 @@ export interface UICallbacks {
   onBossRush: () => void;
   onDaily: () => void;
   onCollections: () => void;
+  onBestiary: () => void;
   onAchievements: () => void;
   onQuestLog: () => void;
   onIntroDone: () => void;
@@ -46,7 +48,7 @@ export interface UICallbacks {
   onSwapActive: () => void;
   onHaptics: (on: boolean) => void;
   onTimingAssist: (on: boolean) => void;
-  getSettings: () => { timingAssist: boolean; haptics: boolean };
+  getSettings: () => { timingAssist: boolean; haptics: boolean; musicVolume: number; sfxVolume: number };
   onLevelStat: (stat: 'power' | 'defense' | 'speed') => void;
   onMinigame: (id: string) => void;
   onMinigamePress: (useA: boolean) => void;
@@ -57,7 +59,7 @@ export interface UICallbacks {
   onPause: () => void;
   onResume: () => void;
   onMenu: () => void;
-  onVolume: (v: number) => void;
+  onVolume: (kind: 'music' | 'sfx', v: number) => void;
   onSoundPreview: (theme: string) => void;
   onSettingsBack: (fromPause: boolean) => void;
 }
@@ -259,6 +261,7 @@ export class UI {
           <button class="btn" data-a="minigames">Minigames <span>5 CHALLENGES</span></button>
           <button class="btn" data-a="badges">Badges <span>EQUIP 2</span></button>
           <button class="btn" data-a="collections">Collections <span>COMPLETION</span></button>
+          <button class="btn" data-a="bestiary">Bestiary <span>ENEMY GUIDE</span></button>
           <button class="btn" data-a="achievements">Achievements <span>TROPHIES</span></button>
           <button class="btn" data-a="quests">Quest Log <span>SIDE STORIES</span></button>
           <button class="btn" data-a="howto">How to Play <span>CONTROLS</span></button>
@@ -275,6 +278,7 @@ export class UI {
       bossrush: () => this.cb.onBossRush(),
       daily: () => this.cb.onDaily(),
       collections: () => this.cb.onCollections(),
+      bestiary: () => this.cb.onBestiary(),
       achievements: () => this.cb.onAchievements(),
       quests: () => this.cb.onQuestLog(),
       minigames: () => this.minigames(),
@@ -301,7 +305,8 @@ export class UI {
   settings(fromPause = false, current = this.cb.getSettings()) {
     this.show('settings', `
       <div class="subtitle">SETTINGS</div><h2>Options</h2>
-      <div class="settings-row"><label>Music &amp; effects</label><input type="range" min="0" max="1" step="0.05" value="0.8" data-v></div>
+      <div class="settings-row"><label>Music</label><input type="range" min="0" max="1" step="0.05" value="${current.musicVolume}" data-vol="music"></div>
+      <div class="settings-row"><label>Sound effects</label><input type="range" min="0" max="1" step="0.05" value="${current.sfxVolume}" data-vol="sfx"></div>
       <div class="settings-row"><label>Timing Assist<small class="setting-note">Wider windows for every cue</small></label><input type="checkbox" data-set="timing" ${current.timingAssist ? 'checked' : ''}></div>
       <div class="settings-row"><label>Haptics<small class="setting-note">Vibration on cues (if supported)</small></label><input type="checkbox" data-set="haptics" ${current.haptics ? 'checked' : ''}></div>
       <div class="subtitle sound-room-title">SOUND ROOM</div>
@@ -313,8 +318,9 @@ export class UI {
         <button class="btn" data-a="stop">Stop music</button>
         <button class="btn primary" data-a="back">Back</button>
       </div>`);
-    const range = this.root.querySelector<HTMLInputElement>('[data-v]')!;
-    range.addEventListener('input', () => this.cb.onVolume(Number(range.value)));
+    this.root.querySelectorAll<HTMLInputElement>('[data-vol]').forEach((el) => {
+      el.addEventListener('input', () => this.cb.onVolume(el.dataset.vol as 'music' | 'sfx', Number(el.value)));
+    });
     this.root.querySelector<HTMLInputElement>('[data-set="timing"]')!.addEventListener('change', (e) => {
       this.cb.onTimingAssist((e.target as HTMLInputElement).checked);
     });
@@ -388,7 +394,8 @@ export class UI {
   showBattle() { this.hud.classList.add('hidden'); this.dialogueBox.classList.add('hidden'); this.battle.classList.remove('hidden'); this.cmdSignature = ''; }
   hideBattle() { this.battle.classList.add('hidden'); this.setTutorialTip(null); }
 
-  setTutorialTip(text: string | null) {
+  setTutorialTip(text: string | null, kind: 'tutorial' | 'quote' = 'tutorial') {
+    this.tutorialTip.classList.toggle('quote', kind === 'quote');
     if (text) {
       if (this.tutorialTip.dataset.text !== text) {
         this.tutorialTip.textContent = text;
@@ -410,13 +417,17 @@ export class UI {
     this.enemyName.textContent = view.enemies.length > 1
       ? `${view.enemies.length} ENEMIES · ${aliveCount} LEFT`
       : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`;
-    this.enemyList.innerHTML = view.enemies.map((e, i) => `
-      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'} ${e.enraged ? 'enraged' : ''}" data-enemy="${i}" title="${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
+    this.enemyList.innerHTML = view.enemies.map((e, i) => {
+      const wr = [e.weak ? `WK ${e.weak === 'bros' ? 'TWIN' : e.weak.toUpperCase()}` : '', e.resist ? `RS ${e.resist === 'bros' ? 'TWIN' : e.resist.toUpperCase()}` : ''].filter(Boolean).join(' · ');
+      return `
+      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'} ${e.enraged ? 'enraged' : ''}" data-enemy="${i}" title="${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}${wr ? ` — ${wr}` : ''}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
         <span class="enemy-chip__name">${e.target ? '▶ ' : ''}${e.name}</span>
         <span class="enemy-chip__hp">${e.hp}/${e.maxHp}</span>
         <span class="enemy-track"><i style="width:${Math.max(0, (e.hp / e.maxHp) * 100)}%"></i></span>
+        ${e.alive && wr ? `<small class="enemy-chip__wr">${wr}</small>` : ''}
         ${e.status ? `<small class="enemy-chip__status">${e.status}</small>` : ''}
-      </button>`).join('');
+      </button>`;
+    }).join('');
     this.enemyList.querySelectorAll<HTMLElement>('[data-enemy]').forEach((el) => {
       el.addEventListener('click', () => this.cb.onTargetSelect(Number(el.dataset.enemy)));
     });
@@ -497,6 +508,28 @@ export class UI {
       <div class="menu-actions">${CHALLENGE_MODES.map((m) => `<button class="btn" data-ch="${m.id}">${m.name}<span>${m.description} · ×${m.scoreMultiplier}</span></button>`).join('')}</div>
       <div class="btn-row"><button class="btn" data-a="back">Back</button></div>`);
     this.root.querySelectorAll<HTMLElement>('[data-ch]').forEach((el) => el.addEventListener('click', () => this.cb.onChallenge(el.dataset.ch!)));
+    this.wire({ back: () => this.main(true) });
+  }
+
+  bestiary(meta: MetaSystem) {
+    const seen = meta.data.collected.enemies ?? [];
+    const foundCount = ENEMIES.filter((e) => seen.includes(e.id)).length;
+    const wr = (v: string | null) => (v ? (v === 'bros' ? 'TWIN ARTS' : v.toUpperCase()) : '');
+    const rows = ENEMIES.map((e) => {
+      const found = seen.includes(e.id);
+      const weakResist = [e.weak ? `WEAK ${wr(e.weak)}` : '', e.resist ? `RESIST ${wr(e.resist)}` : ''].filter(Boolean).join(' · ');
+      const fmt = (cues: { button: string; label: string }[]) => cues.map((c) => `${c.button.toUpperCase()} ${c.label}`).join(' → ');
+      const rage = e.attackMove.enragedCues?.length ? ` · ENRAGED ${fmt(e.attackMove.enragedCues)}` : '';
+      return `<div class="bestiary-row ${found ? '' : 'unknown'} ${e.boss ? 'boss' : ''}">
+        <div class="bestiary-head"><b>${found ? e.name : '???'}</b>${e.boss ? '<span class="bestiary-tag">BOSS</span>' : ''}<span class="bestiary-meta">${found ? weakResist : 'NOT ENCOUNTERED YET'}</span></div>
+        ${found ? `<small class="bestiary-detail"><b>${e.attackMove.name}</b> — ${fmt(e.attackMove.cues)}${rage}<br>“${e.dialogue}”</small>` : ''}
+      </div>`;
+    }).join('');
+    this.show('bestiary', `
+      <div class="subtitle">FIELD ENCYCLOPEDIA ${foundCount}/${ENEMIES.length}</div><h2>Bestiary</h2>
+      <p class="lead">Enemies you have met are recorded with their weaknesses, signature attacks, defence cues and notes.</p>
+      <div class="bestiary-list">${rows}</div>
+      <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
     this.wire({ back: () => this.main(true) });
   }
 

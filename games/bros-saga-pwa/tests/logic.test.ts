@@ -7,7 +7,7 @@ import { BattleSystem } from '../src/systems/BattleSystem';
 import { enemyPositions, heroPositions } from '../src/render/battleLayout';
 import { heroAttackPoses, heroDefendPose, type HeroAttackCtx, type HeroDefendCtx } from '../src/render/HeroFx';
 import { TIMING_WINDOW, MAX_LEVEL, TILE } from '../src/game/constants';
-import { Overworld } from '../src/systems/Overworld';
+import { Overworld, type RoamingEnemy } from '../src/systems/Overworld';
 import { TutorialDirector } from '../src/game/Tutorial';
 import { BADGES } from '../src/data/badges';
 import { POWERS, powersForLevel } from '../src/data/powers';
@@ -903,6 +903,148 @@ describe('boss gates, enraged phase 2 and tutorial', () => {
     expect(events.exit).toEqual([door.to]);
     world.load('cavern');
     expect(world.enemies.some((e) => e.kind === 'copper')).toBe(false);
+  });
+});
+
+describe('feedback, bestiary data and overworld persistence', () => {
+  const idle = { left: false, right: false, up: false, down: false, a: false, b: false, swap: false, menu: false, power: false };
+
+  it('reports early, late and wrong presses for timing feedback', () => {
+    const capture = (options: ConstructorParameters<typeof BattleSystem>[4] = {}) => {
+      const seen: string[] = [];
+      const messages: string[] = [];
+      let b: BattleSystem;
+      b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, {
+        onSound: (n) => { if (n === 'miss') { seen.push(b.view.missKind); messages.push(b.view.message); } },
+        onEnd: () => {}
+      }, options);
+      b.update(1.5);
+      return { b, seen, messages };
+    };
+    const early = capture();
+    expect(early.b.select('jump')).toBe(true);
+    early.b.cursor = 0.1;
+    expect(early.b.pressButton('a')).toBe(false);
+    expect(early.seen).toEqual(['early']);
+    expect(early.messages).toEqual(['Too early!']);
+
+    const late = capture();
+    late.b.select('jump');
+    late.b.cursor = 0.9;
+    expect(late.b.pressButton('a')).toBe(false);
+    expect(late.seen).toEqual(['late']);
+    expect(late.messages).toEqual(['Too late!']);
+
+    const wrong = capture();
+    wrong.b.select('hammer');
+    wrong.b.cursor = 0.5;
+    expect(wrong.b.pressButton('a')).toBe(false);
+    expect(wrong.seen).toEqual(['wrong']);
+    expect(wrong.messages[0]).toContain('Wrong button');
+
+    // hold-release: releasing too early is reported as early
+    const hold = capture({ powers: powersForLevel(5) });
+    expect(hold.b.select('ultra_hammer')).toBe(true);
+    hit(hold.b, 'a', true);
+    expect(hold.b.view.cue?.kind).toBe('hold');
+    hold.b.cursor = 0.05;
+    hold.b.pressButton('b');
+    hold.b.cursor = 0.1;
+    expect(hold.b.releaseButton('b')).toBe(false);
+    expect(hold.seen).toEqual(['early']);
+
+    // stun skip sounds do not leak a timing miss
+    const b = mkBattle();
+    b.select('hammer');
+    hit(b, 'b', true);
+    b.update(0.9);
+    b.update(0.2);
+    expect(b.message).toContain('stunned');
+    expect(b.view.missKind).toBe('');
+  });
+
+  it('has bestiary data (weak/resist, cues, notes, enraged lines) for every enemy', () => {
+    for (const e of ENEMIES) {
+      expect(e.dialogue.length).toBeGreaterThan(0);
+      expect(e.attackMove.name.length).toBeGreaterThan(0);
+      expect(e.attackMove.cues.length).toBeGreaterThan(0);
+      if (e.boss) expect(Boolean(e.enragedLine && e.enragedLine.length > 0)).toBe(true);
+    }
+    expect(ENEMY_BY_ID.grubbo.weak).toBe('jump');
+    expect(ENEMY_BY_ID.grubbo.resist).toBe('hammer');
+  });
+
+  it('clears the defeated roaming enemy and grants a post-battle grace window', () => {
+    const events = { encounters: [] as string[] };
+    const world = new Overworld({
+      onEncounter: (kind) => events.encounters.push(kind),
+      onExit: () => {}, onChest: () => {}, onCache: () => {}, onSound: () => {}, onDialogue: () => {}, onNpc: () => {},
+      isBossDefeated: () => false
+    });
+    world.load('plains');
+    const enemy: RoamingEnemy = { kind: 'grubbo', x: 0, y: 0, homeX: 100, homeY: 100, phase: 0 };
+    const enemyAt = (e: RoamingEnemy, t: number) => ({
+      x: e.homeX + Math.sin(t * 0.8 + e.phase) * 22,
+      y: e.homeY + Math.cos(t * 0.6 + e.phase) * 14
+    });
+    world.enemies = [enemy];
+    world.time = 5;
+    const at = enemyAt(enemy, 5.01);
+    world.x = at.x; world.y = at.y;
+    world.update(0.01, idle);
+    expect(events.encounters).toEqual(['grubbo']);
+
+    world.clearDefeatedEnemy();
+    expect(world.enemies).toHaveLength(0);
+
+    world.enemies = [{ ...enemy, kind: 'flitta' }];
+    const flitta = world.enemies[0];
+    world.startGrace(1.0);
+    const blockedAt = enemyAt(flitta, world.time + 0.01);
+    world.x = blockedAt.x; world.y = blockedAt.y;
+    world.update(0.01, idle);
+    expect(events.encounters).toEqual(['grubbo']);
+    const nextAt = enemyAt(flitta, world.time + 1.2);
+    world.x = nextAt.x; world.y = nextAt.y;
+    world.update(1.2, idle);
+    expect(events.encounters).toEqual(['grubbo', 'flitta']);
+  });
+
+  it('persists opened chests and spark caches across area reloads', () => {
+    const progress = {
+      chests: {} as Record<string, string[]>,
+      caches: {} as Record<string, string[]>
+    };
+    const opened: { chest?: string; cache?: string } = {};
+    const world = new Overworld({
+      onEncounter: () => {}, onExit: () => {},
+      onChest: (_item, key) => { (progress.chests.plains ??= []).push(key); opened.chest = key; },
+      onCache: (_coins, key) => { (progress.caches.plains ??= []).push(key); opened.cache = key; },
+      onSound: () => {}, onDialogue: () => {}, onNpc: () => {},
+      isBossDefeated: () => false,
+      getProgress: (areaId) => ({ chests: progress.chests[areaId] ?? [], caches: progress.caches[areaId] ?? [] })
+    });
+    world.load('plains');
+    world.enemies = [];
+    const chest = world.data.chests[0];
+    world.x = chest.x * TILE + TILE / 2;
+    world.y = chest.y * TILE + TILE / 2;
+    world.update(0.016, { ...idle, a: true });
+    expect(opened.chest).toBe(`${chest.x},${chest.y}`);
+    expect(chest.opened).toBe(true);
+
+    const cache = world.data.caches[0];
+    world.x = cache.x * TILE + TILE / 2;
+    world.y = cache.y * TILE + TILE / 2;
+    world.update(0.016, { ...idle, b: true });
+    expect(opened.cache).toBe(`${cache.x},${cache.y}`);
+    expect(cache.opened).toBe(true);
+
+    world.load('plains');
+    expect(world.data.chests[0].opened).toBe(true);
+    expect(world.data.caches[0].opened).toBe(true);
+    expect(world.data.chests[1].opened).toBe(false);
+    expect(world.data.caches[1].opened).toBe(false);
   });
 });
 

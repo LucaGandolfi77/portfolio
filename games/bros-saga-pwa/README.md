@@ -1,7 +1,7 @@
 # TWINSPARK SAGA — The Clockstar Letter
 
 <!-- versioning:start -->
-**Versione:** `0.4.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-17
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.4.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -61,7 +61,8 @@ The 13 area backdrops, title/key art, PWA icons, hero/enemy sprites and overworl
 - **A**: jump, open chests, talk to quest NPCs and strike roaming enemies first (jump opening: softened enemies).
 - **B**: hammer swing — breaks **spark caches** for coins and strikes first with a hammer opening (cracked armour).
 - **POWER**: uses unlocked field powers — Spring Jump (double jump), Anvil Drop, Coil Glide, Forge Dash / Volt Dash and Link Guard.
-- **Boss guardians & seals**: each boss patrols its area under a golden crown marker. The road ahead is **sealed** (padlock on the exit) until the boss is defeated; once it falls the boss disappears from the map, the seal breaks and the next area unlocks.
+- **Boss guardians & seals**: each boss patrols its area under a golden crown marker. The road ahead is **sealed** (padlock on the exit) until the boss is defeated; once it falls the boss disappears from the map, the seal breaks and the next area unlocks. Touching a boss shows its intro line; when it turns ENRAGED it delivers an enraged quote.
+- **World persistence**: opened chests and spark caches are saved per area (`openedChests`/`openedCaches` in the v4 save), so reloading an area or the save no longer respawns loot. Winning a roaming battle removes that enemy instance and opens a short post-battle grace window before another encounter can trigger.
 - First **normal New Adventure** starts with a guided tutorial battle: the menu is gated to JUMP, then defence is explained on the first enemy callout, and HAMMER finishes the lesson (saved in `bros-saga:tutorial`).
 - 13 deterministic areas, 10 bosses, chests, spark caches, side quests, roaming multi-enemy encounters.
 
@@ -85,7 +86,8 @@ Cues are data-driven per move:
 | **Link Guard** (4 BP) | B | Counters the next enemy attack for free. |
 | **Spark Burst** (100% Spark) | A, B, B, hold-release A | Unlocked by filling the Spark meter; blasts all enemies. |
 
-- **Timing windows**: press when the cursor hits the yellow window; hit the white core for a **PERFECT**. Wrong button or a miss weakens/ends the chain.
+- **Timing windows**: press when the cursor hits the yellow window; hit the white core for a **PERFECT**. Wrong button or a miss weakens/ends the chain. Failed presses pop **EARLY!**, **LATE!**, **WRONG!** or **TOO SLOW** so the timing can be learned.
+- **Enemy cards** show WEAK/RESIST hints for each living enemy (and toggle the ENRAGED highlight for bosses in phase 2); the **Bestiary** in the main menu records every enemy you meet with weaknesses, signature attack cues, enraged chain and notes (`? ? ?` until encountered).
 - **Hold-release cues**: press and hold before the window closes, then release inside the window.
 - **Spark meter** (0–100): builds with good/perfect cues, perfect guards, counters and Link Guard. At 100% Spark Burst appears in the command menu.
 - **Defence**: when an enemy's turn comes it winds up its own **signature attack** (a callout banner appears on the stage and the message names the move), then launches it from the right toward the cogmouse on the left. Answer the matching cue during the timing window: A to hop/duck/dodge or B to hammer-parry. Bosses chain multiple cues (e.g. A → B, B → A, or A → B → A for the Night Emperor). Good defence dodges and counters; perfect defence adds extra Spark.
@@ -106,7 +108,8 @@ Cues are data-driven per move:
 | Night Emperor | A → B → A | A → B → A → B |
 
 - **Statuses**: burn/shock tick damage at the start of the enemy's action; stun skips a turn; defence-down softens armour.
-- **Timing Assist** and **Haptics** are toggleable in Settings (saved under `bros-saga:settings`).
+- **Timing Assist** and **Haptics** are toggleable in Settings (saved under `bros-saga:settings`), together with separate **Music** and **Sound effects** volume sliders.
+- **Audio**: dedicated SFX for jumps, hammers, fire, thunder, cogwheels, sparks, shields, healing, parry and dodge cues; an ENRAGED boss speeds up the score and adds an extra drive layer.
 
 ### Enemy signature attacks (right → left)
 Every enemy has a unique attack name, animation and defence cue, defined in `src/data/enemies.ts` (`attackMove`) and drawn procedurally by `src/render/BattleFx.ts`:
@@ -218,9 +221,9 @@ Arrows/WASD move · J/Space/Enter = A · K/X = B · Tab/Shift = SWAP (field and 
 ## Testing
 
 ```bash
-npm test              # 44/44 logic tests
-npm run test:browser  # tutorial, multi-enemy battles, cue engine, hero & enemy animations, boss enrage, seals, badges, offline PWA, screenshots
-npm run test:mobile   # 844x390 + 390x844 layout, tutorial overlay, same-height stage, protagonist/enemy attacks, A/B touch cues, settings, screenshots
+npm test              # 48/48 logic tests
+npm run test:browser  # settings, tutorial, multi-enemy battles, cue feedback, boss quotes/enrage, bestiary, seals, badges, offline PWA, screenshots
+npm run test:mobile   # 844x390 + 390x844 layout, tutorial overlay, same-height stage, protagonist/enemy attacks, volume sliders, settings, screenshots
 ```
 
-The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses, defence outcomes and poses, tutorial state machine, boss enraged chains/phase 2 and sealed exits, and deterministic spark caches.
+The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses, defence outcomes and poses, tutorial state machine, boss enraged chains/phase 2 and sealed exits, early/late/wrong timing feedback, bestiary data, post-battle grace/enemy clearing, chest & cache persistence and deterministic spark caches.
