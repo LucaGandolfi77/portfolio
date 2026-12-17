@@ -59,3 +59,40 @@ describe('1944 epoch',()=>{
     raid.dispose();
   });
 });
+
+describe('1944 air-raid shelter',()=>{
+  it('is a walkable room with a door facing the road and solid walls',()=>{
+    const world=new HistoricalWorld('ww2');
+    const s=world.shelter!;
+    expect(s).toBeTruthy();
+    const x=HISTORY_ORIGIN.x+s.x, z=HISTORY_ORIGIN.z+s.z;
+    expect(world.collision.isFree(x,z,.35)).toBe(true);                 // inside
+    expect(world.collision.isFree(x,z+s.hd+1,.35)).toBe(true);          // doorstep
+    expect(world.collision.isFree(x,z+s.hd-.3,.35)).toBe(true);         // through the door
+    expect(world.collision.isFree(x,z-s.hd+.3,.35)).toBe(false);        // back wall
+    expect(world.collision.isFree(x+s.hw-.3,z,.35)).toBe(false);        // side wall
+    expect(world.collision.isFree(x+3.2,z+s.hd-.3,.35)).toBe(false);    // front wall beside the door
+    expect(world.inShelter({x,z})).toBe(true);
+    expect(world.inShelter({x,z:z+s.hd+4})).toBe(false);
+    world.dispose();
+  });
+  it('keeps bombs away from the shelter and sends walkers inside during an alert',()=>{
+    const world=new HistoricalWorld('ww2');
+    const s=world.shelter!, cam=new THREE.PerspectiveCamera();cam.position.set(HISTORY_ORIGIN.x,1.7,16);
+    const sf={keepClear:[...[HISTORY_SPAWN,HISTORY_GATE,...NOTE_POINTS].map(q=>({x:q.x-HISTORY_ORIGIN.x,z:q.z-HISTORY_ORIGIN.z,r:21})),{x:s.x,z:s.z,r:17}],
+      duomo:{x:0,z:-historicalEras.ww2.radius*.38,hw:16,hd:13,margin:14},radius:historicalEras.ww2.radius};
+    for(let c=0;c<40;c++)for(const b of raidBombs(c,sf))expect(Math.hypot(b.ix-s.x,b.iz-s.z)).toBeGreaterThanOrEqual(17);
+    let sawAlert=false,best=0,t=0;
+    const walkers=(world as unknown as {walkers:THREE.Object3D[]}).walkers;
+    for(;t<RAID_CYCLE;t+=.1){
+      world.update(t,cam,false);
+      if(world.raid!.alerting){
+        sawAlert=true;
+        best=Math.max(best,walkers.filter(g=>world.inShelter({x:g.position.x,z:g.position.z})).length);
+      }
+    }
+    expect(best).toBeGreaterThanOrEqual(4);
+    expect(sawAlert).toBe(true);
+    world.dispose();
+  });
+});

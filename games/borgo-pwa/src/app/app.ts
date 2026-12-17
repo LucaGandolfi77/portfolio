@@ -1355,14 +1355,19 @@ export class BorgoApp {
     this.clearHistoryWorld();
     this.historyWorld=next;
     this.setHistoryControls(true);
+    let shelterToastAt=-99;
     if(next.raid) next.raid.onEvent=(kind,distance)=>{
       if(kind==='siren'){
         this.audio.airRaidSiren();
-        this.hud.toast(this.lang==='it'?'Allarme aereo! I bombardieri sono sopra il borgo.':'Air raid! Bombers are over the borough.');
+        this.hud.toast(next.shelter
+          ? (this.lang==='it'?'Allarme aereo! Corri al rifugio: segui la luce blu.':'Air raid! Run to the shelter: follow the blue light.')
+          : (this.lang==='it'?'Allarme aereo! I bombardieri sono sopra il borgo.':'Air raid! Bombers are over the borgo.'));
       } else if(kind==='drop') this.audio.bombWhistle(distance);
       else {
-        this.audio.blast(distance);
-        if(!this.state.settings.reducedMotion && distance<90){
+        const sheltered=next.inShelter(this.player.group.position);
+        this.audio.blast(sheltered?distance*3:distance);
+        if(sheltered&&distance<90&&this.time-shelterToastAt>30){shelterToastAt=this.time;this.hud.toast(this.lang==='it'?'Il rifugio regge: sei al sicuro.':'The shelter holds: you are safe.');}
+        if(!sheltered && !this.state.settings.reducedMotion && distance<90){
           const canvas=this.renderer.domElement;
           canvas.classList.remove('blast-shake');void canvas.offsetWidth;canvas.classList.add('blast-shake');
         }

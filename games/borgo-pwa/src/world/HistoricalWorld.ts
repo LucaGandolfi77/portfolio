@@ -7,7 +7,7 @@ import { GeoBatch, TriBatch, staticMaterial } from './batch';
 import { createSky } from './sky';
 import { AirRaid, type RaidSafety } from './AirRaid';
 import { EraEvents, eraEventPlan } from './EraEvents';
-import { sandbags, buildWarCathedral, buildRuin, buildFlakPit, searchlights } from './WarScenery';
+import { sandbags, buildWarCathedral, buildRuin, buildFlakPit, searchlights, buildShelter } from './WarScenery';
 import { createHistoricalWalker, placeHistoricalModel, type HistoricalModelId, type HistoricalWalker } from './HistoricalAssets';
 
 export const HISTORY_ORIGIN = {x:-300,z:0};
@@ -29,6 +29,10 @@ export class HistoricalWorld {
   /** Bombers and explosions of the 1944 scene. */
   raid:AirRaid|null=null;
   events:EraEvents|null=null;
+  /** The 1944 air-raid shelter, scene-relative centre and half sizes. */
+  shelter:{x:number;z:number;hw:number;hd:number}|null=null;
+  private walkerState:{x:number;z:number;door:boolean}[]=[];
+  private lastTime:number|null=null;
   /** Sandbags laid in the 1944 scene (0 elsewhere). */
   sandbagCount=0;
   private extras:{dispose():void}[]=[];
@@ -429,6 +433,18 @@ export class HistoricalWorld {
         obstacles.push({kind:'box',x:ox+x,z:oz+z,hw:half,hd:half});
         flakCount++;
       }
+      // Nearest free plot north of the main road, so the door faces the walkers' side.
+      const plots:[number,number][]=[];
+      for(let x=-84;x<=84;x+=6)for(let z=-14;z>=-46;z-=4)if(Math.abs(x)>=18)plots.push([x,z]);
+      plots.sort((p,q)=>Math.hypot(p[0],p[1]+6)-Math.hypot(q[0],q[1]+6));
+      for(const [x,z] of plots){
+        if(!free(x,z,7.5))continue;
+        const sh=buildShelter(batch,detail,ox,oz,x,z);
+        obstacles.push(...sh.obstacles);
+        this.flightRoofs.push({x:ox+x,z:oz+z,hw:sh.hw+.5,hd:sh.hd+.5,top:3.3});
+        this.shelter={x,z,hw:sh.hw,hd:sh.hd};
+        break;
+      }
       const lights=searchlights(this.scene,ox,oz,[
         {x:-40,z:50,lean:.5,yaw:.5},{x:42,z:46,lean:.5,yaw:-.45},{x:60,z:-40,lean:.4,yaw:2.7}]);
       this.extras.push(lights);
@@ -460,7 +476,7 @@ export class HistoricalWorld {
     if(epoch==='ww2'){
       const rel=(q:{x:number;z:number})=>({x:q.x-ox,z:q.z-oz,r:21});
       const safety:RaidSafety={
-        keepClear:[HISTORY_SPAWN,HISTORY_GATE,...NOTE_POINTS].map(rel),
+        keepClear:[...[HISTORY_SPAWN,HISTORY_GATE,...NOTE_POINTS].map(rel),...(this.shelter?[{x:this.shelter.x,z:this.shelter.z,r:17}]:[])],
         duomo:{x:0,z:-radius*.38,hw:16,hd:13,margin:14},radius
       };
       this.raid=new AirRaid(HISTORY_ORIGIN,safety);
@@ -499,12 +515,17 @@ export class HistoricalWorld {
     NOTE_POINTS.forEach((n,i)=>{const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<distance){index=i;distance=d;}});
     return index;
   }
+  /** Is this world position under the shelter roof? */
+  inShelter(p:{x:number;z:number}){
+    const s=this.shelter;if(!s)return false;
+    return Math.abs(p.x-(HISTORY_ORIGIN.x+s.x))<s.hw-.3&&Math.abs(p.z-(HISTORY_ORIGIN.z+s.z))<s.hd-.3;
+  }
   nearGate(p:{x:number;z:number}) {return Math.hypot(p.x-HISTORY_GATE.x,p.z-HISTORY_GATE.z)<3;}
   update(time:number,camera:THREE.PerspectiveCamera,reduced:boolean){
     this.sky.mesh.scale.setScalar((camera.far-10)/900);this.sky.mesh.position.copy(camera.position);this.sky.update(time);
     for(const [i,g] of this.walkers.entries()){
       const a=reduced?i:time*.10+i*1.1;
-      this.walkerRigs[i]?.pose(time*(this.epoch==='bronze'?1.8:2.7)+i*1.7,reduced);
+      this.walkerRigs[i]?.pose(time*(this.epoch==='bronze'?1.8:this.raid?.alerting?4.6:2.7)+i*1.7,reduced);
       if(this.epoch==='bronze'){
         // Keep villagers on the boardwalk instead of crossing the marsh.
         const walk=(a*2+i*7)%92;
@@ -512,9 +533,31 @@ export class HistoricalWorld {
         g.rotation.y=walk<46?0:Math.PI;
         continue;
       }
-      g.position.set(HISTORY_ORIGIN.x+Math.sin(a)*5.6,0,3+Math.cos(a)*1.1);
-      g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
+      if(!this.shelter){
+        g.position.set(HISTORY_ORIGIN.x+Math.sin(a)*5.6,0,3+Math.cos(a)*1.1);
+        g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
+        continue;
+      }
+      const ox=HISTORY_ORIGIN.x, orbitX=ox+Math.sin(a)*5.6, orbitZ=3+Math.cos(a)*1.1;
+      const st=this.walkerState[i]??(this.walkerState[i]={x:orbitX,z:orbitZ,door:false});
+      const dt=this.lastTime===null?0:Math.min(.25,Math.max(0,time-this.lastTime));
+      const run=!!this.raid?.alerting;
+      let tx=orbitX,tz=orbitZ,speed=3.2;
+      if(run){
+        const sh=this.shelter,sx=ox+sh.x,sz=HISTORY_ORIGIN.z+sh.z;
+        speed=5.6;
+        if(!st.door&&Math.hypot(st.x-sx,st.z-(sz+sh.hd+1.6))<1.3)st.door=true;
+        if(st.door){tx=sx+(i-2.5)*1.05;tz=sz-sh.hd+1.6+(i%2)*1.1;}
+        else{tx=sx;tz=sz+sh.hd+1.6;}
+      } else st.door=false;
+      const dx=tx-st.x,dz=tz-st.z,dist=Math.hypot(dx,dz),step=Math.min(dist,speed*dt);
+      if(dist>.001&&(run||dist>.2)){st.x+=dx/dist*step;st.z+=dz/dist*step;}
+      if(!run&&dist<=.2){st.x=orbitX;st.z=orbitZ;}
+      g.position.set(st.x,0,st.z);
+      if(run||dist>.2){if(dist>.05)g.rotation.y=Math.atan2(dx,dz);}
+      else g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
     }
+    this.lastTime=time;
     this.raid?.update(time,camera.position,reduced);
     this.events?.update(time,camera.position,reduced);
     for(const g of this.rings)g.children[1].position.y=1.65+(reduced?0:Math.sin(time*2+g.userData.index)*.12);

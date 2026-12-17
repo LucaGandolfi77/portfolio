@@ -147,3 +147,41 @@ export function searchlights(scene:THREE.Object3D, ox:number, oz:number, points:
   scene.add(group);
   return {group,dispose(){geo.dispose();mat.dispose();base.dispose();baseMat.dispose();group.removeFromParent();}};
 }
+
+export interface ShelterBuild {
+  /** Collision boxes (scene-absolute) and the interior (scene-relative to the given centre). */
+  obstacles:{kind:'box';x:number;z:number;hw:number;hd:number}[];
+  hw:number; hd:number;
+}
+/** A walkable concrete air-raid shelter. Its door faces +Z, toward the main road. */
+export function buildShelter(batch:TriBatch, detail:GeoBatch, ox:number, oz:number, x:number, z:number): ShelterBuild {
+  const W=9, D=6, T=.6, DOOR=2.4, H=2.7;
+  const ax=ox+x, az=oz+z, wall=0xb4b1a6, dark=0x8d8a82;
+  const seg=(w:number,d:number,px:number,pz:number)=>{
+    batch.box(w,H,d,ax+px,H/2,az+pz,wall,0);
+  };
+  const side=(W-DOOR)/2;
+  seg(W,T,0,-D/2+T/2);
+  seg(T,D,-W/2+T/2,0);seg(T,D,W/2-T/2,0);
+  seg(side,T,-(DOOR/2+side/2),D/2-T/2);seg(side,T,DOOR/2+side/2,D/2-T/2);
+  batch.box(DOOR+.4,.5,T,ax,H-.25,az+D/2-T/2,wall,0);
+  batch.box(W+.8,.5,D+.8,ax,H+.25,az,dark,0);
+  batch.box(W-T*2,.06,D-T*2,ax,.03,az,0x57554f,0);
+  // Benches and crates inside, a lantern, and a painted board above the door.
+  batch.box(W-T*2-.6,.18,.5,ax,.45,az-D/2+T+.4,0x7a5a38,0);
+  batch.box(.5,.18,D-T*2-1.6,ax-W/2+T+.4,.45,az-.2,0x7a5a38,0);
+  batch.box(.5,.18,D-T*2-1.6,ax+W/2-T-.4,.45,az-.2,0x7a5a38,0);
+  batch.box(.7,.6,.7,ax+2.2,.3,az-1.2,0x6f5b3a,0);batch.box(.6,.45,.6,ax+2.9,.22,az-.6,0x5f6a4d,0);
+  detail.cylinder(.025,.025,.9,5,ax,H-.5,az,0x2f2f2f);
+  batch.box(.3,.34,.3,ax,H-1.1,az,0xffe7a8,0);
+  batch.box(3.2,.7,.08,ax,H+.05,az+D/2+.02,0xe9e4d6,0);
+  for(const dx of [-1,-.5,0,.5,1])batch.box(.14,.5,.1,ax+dx,H+.05,az+D/2+.07,0x20201f,0);
+  // Blue lamp: the beacon that tells walkers where to run.
+  detail.cylinder(.03,.03,1.2,5,ax,H+1.1,az+D/2-.3,0x2f2f2f);
+  batch.box(.6,.6,.6,ax,H+1.9,az+D/2-.3,0x6fb7ff,0);
+  return {hw:W/2,hd:D/2,obstacles:[
+    {kind:'box',x:ax,z:az-D/2+T/2,hw:W/2,hd:T/2},
+    {kind:'box',x:ax-W/2+T/2,z:az,hw:T/2,hd:D/2},{kind:'box',x:ax+W/2-T/2,z:az,hw:T/2,hd:D/2},
+    {kind:'box',x:ax-(DOOR/2+side/2),z:az+D/2-T/2,hw:side/2,hd:T/2},
+    {kind:'box',x:ax+(DOOR/2+side/2),z:az+D/2-T/2,hw:side/2,hd:T/2}]};
+}

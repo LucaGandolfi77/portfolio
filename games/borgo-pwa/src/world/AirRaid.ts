@@ -60,6 +60,8 @@ export class AirRaid {
   private slots:{fire:THREE.Mesh;ring:THREE.Mesh;smoke:THREE.Mesh[];debris:THREE.Mesh[]}[]=[];
   private light=new THREE.PointLight(0xffa24d,0,70,1.6);
   private owned:{dispose():void}[]=[];
+  /** True from the siren until the last blast has faded: people should be running for cover. */
+  alerting=false;
   private t0:number|null=null;
   private last=0;
   private cache=new Map<number,RaidBomb[]>();
@@ -124,6 +126,7 @@ export class AirRaid {
     }
     this.last=t;
     const bombs=this.bombsOf(cycle);
+    this.alerting=local>=RAID_SIREN_AT&&local<Math.max(...bombs.map(b=>b.impactT),0)+4;
     this.planes.forEach((g,i)=>{
       const x=planeX(i,local);
       g.visible=x>-290&&x<290;

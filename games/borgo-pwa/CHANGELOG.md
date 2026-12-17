@@ -2,6 +2,12 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- Epoca 1944: un rifugio antiaereo in cemento che si può visitare (panche, lanterna, porta verso la strada, lampada blu come segnale). Quando suona la sirena i passanti corrono a ripararsi dentro e tornano a passeggiare a fine allarme. Se sei al riparo lo schermo non trema e un avviso conferma che il rifugio regge. Le bombe non cadono mai vicino al rifugio.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
