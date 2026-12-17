@@ -4,6 +4,33 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+### Added
+
+- **Hero defence animations** (`HeroFx.ts`, `Renderer.ts`, `BattleSystem.ts`):
+  - While an enemy attack is approaching, the defender braces for the required cue: crouched stance with a gold ring for A cues, raised hammer with a cyan ring for B cues.
+  - `heroDefendPose()` / `drawHeroDefend()` animate the resolve: a backward hop with trail and landing ring for **dodge**, a forward lunge with a hammer swing and deflect star burst for **parry**, and a knockback wobble with red impact slashes for **hit** (plus a damage popup).
+  - `BattleView` now exposes `defendResult` (`dodge` | `parry` | `hit`), `defendButton` and `defendPerfect`; new `onHeroHit` callback feeds the hero damage popup.
+  - Enemy hit reactions: `Renderer.flashEnemy()` makes struck enemies flash, tremble and scale briefly on every hit, including counters and status ticks.
+- **Guided first-battle tutorial** (`src/game/Tutorial.ts`, `Game.ts`, `UI.ts`, `styles.css`):
+  - First normal New Adventure starts a tutorial battle (first enemy gets boosted HP) with a floating golden tip on the stage and the command menu gated to the right move: pick **JUMP** → press **A** in the window → answer the enemy callout in defence → pick **HAMMER** → press **B** → completion tip (stored in `localStorage` under `bros-saga:tutorial`).
+  - Works on desktop and mobile; disabled commands are dimmed; keyboard shortcuts respect the gate.
+- **Boss guardians & sealed exits** (`areas.ts`, `Overworld.ts`, `Renderer.ts`, `Game.ts`):
+  - Boss areas now mark the right exit with `requiresBoss`; `Overworld.exitLocked()` blocks it until the area boss is defeated and shows "The way is sealed! Defeat … to break the seal."
+  - Locked doors render with a pulsing golden padlock; roaming bosses wear a golden crown marker.
+  - Defeating the area boss removes it from the overworld, breaks the seal and shows "The seal on the way ahead is broken!"; defeated bosses no longer spawn when reloading the area, and New Game+ resets boss progress so every gate is sealed again.
+- **Boss phase 2 (ENRAGED)**:
+  - Every boss has an `attackMove.enragedCues` chain in `src/data/enemies.ts` (longer and faster than the base chain; e.g. Starling A→B→A, Clockwork Duo B→A→B, Night Emperor A→B→A→B).
+  - Crossing 50% HP switches the boss to phase 2: red aura and embers on the sprite, `ENRAGED` pill, red callout banner/wind-up ring, `[ENRAGED]` in messages, red enemy card highlight, `ENRAGED!` popup and +20% attack damage. The view exposes `BattleEnemyView.enraged`; `onEnrage` callback drives the feedback.
+
+### Changed
+
+- `BattleSystem` tracks per-enemy `phase`, uses `enragedCues` in `beginNextEnemy()` and `update()`, and checks enrage after player attacks, counters, Link Guard counters and status ticks.
+- How to Play copy documents boss seals and enraged phase 2.
+- README and CHANGELOG updated (boss phase table, tutorial, defence animations).
+- Tests: logic suite expanded to 44 tests (enraged cue chains, phase 2 trigger/chain/damage, defence outcomes/poses, tutorial state machine, sealed exits and overworld gate); browser and mobile smoke tests cover the tutorial (desktop + mobile), dodge/parry resolve feedback, boss enrage popup and sealed boss areas, with new screenshots `02c-tutorial.png`, `02d-tutorial-defend.png`, `02e-tutorial-hammer.png`, `05d-boss-enraged.png`, `mobile-02b-tutorial.png`.
+
 ## [0.3.2] - 2026-12-17
 
 ### Added

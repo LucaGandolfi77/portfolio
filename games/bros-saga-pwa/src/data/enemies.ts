@@ -66,7 +66,14 @@ export const ENEMIES: EnemyDef[] = [
     id: 'copper', name: 'COPPER CAP', hp: 120, attack: 17, defense: 9, speed: 8, xp: 90,
     weak: 'thunder', resist: 'hammer', boss: true,
     colors: { body: '#c0703a', accent: '#ffe0a0', eye: '#501020' }, telegraph: 'hammer',
-    attackMove: { name: 'SHIELD RAM', kind: 'ram', cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }] },
+    attackMove: {
+      name: 'SHIELD RAM', kind: 'ram',
+      cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }],
+      enragedCues: [
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.86 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.9 }
+      ]
+    },
     dialogue: 'The guard of the harbour. It takes its job very seriously.'
   },
   {
@@ -74,7 +81,14 @@ export const ENEMIES: EnemyDef[] = [
     weak: 'fire', resist: 'jump', boss: true,
     colors: { body: '#7a9ad0', accent: '#e0f0ff', eye: '#201040' }, telegraph: 'blast',
     escort: ['gusto'],
-    attackMove: { name: 'VAPOR WAVE', kind: 'cloud', cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.95, window: 0.86 }] },
+    attackMove: {
+      name: 'VAPOR WAVE', kind: 'cloud',
+      cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.95, window: 0.86 }],
+      enragedCues: [
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.86, window: 0.9 },
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.92, window: 0.9 }
+      ]
+    },
     dialogue: 'A cloud with a grudge and excellent timing.'
   },
   {
@@ -87,6 +101,11 @@ export const ENEMIES: EnemyDef[] = [
       cues: [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.0 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }
+      ],
+      enragedCues: [
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.95 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.9 },
+        { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.86, window: 0.92 }
       ]
     },
     dialogue: 'The guardian of the last star. It knows every trick you know.'
@@ -117,7 +136,15 @@ export const ENEMIES: EnemyDef[] = [
     weak: 'fire', resist: 'thunder', boss: true,
     colors: { body: '#d8a850', accent: '#fff0b0', eye: '#402010' }, telegraph: 'hammer',
     escort: ['sandworm'],
-    attackMove: { name: 'SAND QUAKE', kind: 'sandquake', cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }] },
+    attackMove: {
+      name: 'SAND QUAKE', kind: 'sandquake',
+      cues: [{ button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }],
+      enragedCues: [
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.9 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.85, window: 0.92 },
+        { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.9, window: 0.92 }
+      ]
+    },
     dialogue: 'The desert has a king. He does not like visitors.'
   },
   {
@@ -125,7 +152,14 @@ export const ENEMIES: EnemyDef[] = [
     weak: 'fire', resist: 'hammer', boss: true,
     colors: { body: '#9fc8e8', accent: '#ffffff', eye: '#203050' }, telegraph: 'blast',
     escort: ['iceling'],
-    attackMove: { name: 'FROST BREATH', kind: 'frostbreath', cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.95, window: 0.86 }] },
+    attackMove: {
+      name: 'FROST BREATH', kind: 'frostbreath',
+      cues: [{ button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.95, window: 0.86 }],
+      enragedCues: [
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.86, window: 0.92 },
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.82, window: 0.9 }
+      ]
+    },
     dialogue: 'It has guarded the peak for a thousand winters.'
   },
   {
@@ -138,6 +172,11 @@ export const ENEMIES: EnemyDef[] = [
       cues: [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.08 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.98 }
+      ],
+      enragedCues: [
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.02 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.94 },
+        { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 }
       ]
     },
     dialogue: 'The storm above the keep. It has never lost.'
@@ -175,7 +214,14 @@ export const ENEMIES: EnemyDef[] = [
     weak: 'fire', resist: 'thunder', boss: true,
     colors: { body: '#4a7a8a', accent: '#c8e8f0', eye: '#102030' }, telegraph: 'hammer',
     escort: ['tidewraith'],
-    attackMove: { name: 'BEACON FLARE', kind: 'beacon', cues: [{ button: 'b', label: 'REFLECT!', kind: 'tap', speed: 0.95 }] },
+    attackMove: {
+      name: 'BEACON FLARE', kind: 'beacon',
+      cues: [{ button: 'b', label: 'REFLECT!', kind: 'tap', speed: 0.95 }],
+      enragedCues: [
+        { button: 'b', label: 'REFLECT!', kind: 'tap', speed: 0.9 },
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.9, window: 0.92 }
+      ]
+    },
     dialogue: 'It was a lighthouse once. Now it guards the drowned road.'
   },
   {
@@ -187,6 +233,11 @@ export const ENEMIES: EnemyDef[] = [
       cues: [
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 1.02 },
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.98 }
+      ],
+      enragedCues: [
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.96 },
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.9 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.86, window: 0.92 }
       ]
     },
     dialogue: 'Two machines that finish each other\'s sentences.'
@@ -201,6 +252,11 @@ export const ENEMIES: EnemyDef[] = [
       cues: [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.08 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 1.02 }
+      ],
+      enragedCues: [
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.0 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.94 },
+        { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 }
       ]
     },
     dialogue: 'The sky sends its announcement. It is not good news.'
@@ -216,6 +272,12 @@ export const ENEMIES: EnemyDef[] = [
         { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.1 },
         { button: 'b', label: 'PARRY!', kind: 'tap', speed: 1.04 },
         { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.94, window: 0.92 }
+      ],
+      enragedCues: [
+        { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.02 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.96 },
+        { button: 'a', label: 'LEAP!', kind: 'tap', speed: 0.88, window: 0.92 },
+        { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.84, window: 0.9 }
       ]
     },
     dialogue: 'The one who wrote the letter. It has been waiting for you.'

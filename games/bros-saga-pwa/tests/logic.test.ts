@@ -5,8 +5,10 @@ import { BRO_BY_ID, initialBro, migrateBroId, normalizeBros } from '../src/data/
 import { unlockedBros } from '../src/data/moves';
 import { BattleSystem } from '../src/systems/BattleSystem';
 import { enemyPositions, heroPositions } from '../src/render/battleLayout';
-import { heroAttackPoses, type HeroAttackCtx } from '../src/render/HeroFx';
-import { TIMING_WINDOW, MAX_LEVEL } from '../src/game/constants';
+import { heroAttackPoses, heroDefendPose, type HeroAttackCtx, type HeroDefendCtx } from '../src/render/HeroFx';
+import { TIMING_WINDOW, MAX_LEVEL, TILE } from '../src/game/constants';
+import { Overworld } from '../src/systems/Overworld';
+import { TutorialDirector } from '../src/game/Tutorial';
 import { BADGES } from '../src/data/badges';
 import { POWERS, powersForLevel } from '../src/data/powers';
 import { MINIGAMES, MINIGAME_BY_ID } from '../src/data/minigames';
@@ -663,6 +665,244 @@ describe('items, status and powers', () => {
     expect(b.equipped.length).toBe(2);
     const bonus = b.bonus();
     expect((bonus.power ?? 0) + (bonus.defense ?? 0) + (bonus.speed ?? 0)).toBeGreaterThan(0);
+  });
+});
+
+describe('boss gates, enraged phase 2 and tutorial', () => {
+  it('gives every boss an enraged phase-2 cue chain', () => {
+    const bosses = ENEMIES.filter((e) => e.boss);
+    expect(bosses.length).toBe(10);
+    for (const boss of bosses) {
+      const base = boss.attackMove.cues;
+      const rage = boss.attackMove.enragedCues ?? [];
+      expect(rage.length).toBeGreaterThan(base.length);
+      for (const cue of rage) {
+        expect(['a', 'b']).toContain(cue.button);
+        expect(cue.label.length).toBeGreaterThan(0);
+      }
+    }
+    expect(ENEMY_BY_ID.clockworkduo.attackMove.enragedCues?.map((c) => c.button)).toEqual(['b', 'a', 'b']);
+    expect(ENEMY_BY_ID.nightemperor.attackMove.enragedCues?.length).toBe(4);
+    expect(ENEMY_BY_ID.grubbo.attackMove.enragedCues).toBeUndefined();
+  });
+
+  it('enrages a boss below half HP and switches it to the longer attack chain', () => {
+    const events: string[] = [];
+    const b = new BattleSystem({ ...ENEMY_BY_ID.copper, hp: 100 }, [initialBro('nib'), initialBro('tock')], {}, {
+      onSound: () => {}, onEnd: () => {}, onEnrage: (i, name) => events.push(`${i}:${name}`)
+    });
+    b.update(1.5);
+    expect(b.view.enemies[0].enraged).toBe(false);
+    b.enemies[0].hp = 65;
+    expect(b.select('jump')).toBe(true);
+    hit(b, 'a', true);
+    hit(b, 'a', true);
+    expect(b.view.enemies[0].enraged).toBe(true);
+    expect(events).toContain('0:COPPER CAP');
+    expect(b.message).toContain('ENRAGED');
+    b.update(0.9);
+    expect(b.phase).toBe('enemy');
+    expect(b.message).toContain('[ENRAGED]');
+    b.update(1.0);
+    expect(b.phase).toBe('defend');
+    expect(b.view.cue?.button).toBe('b');
+    expect(b.view.cue?.count).toBe(2);
+    expect(b.view.cue?.index).toBe(1);
+    expect(b.view.attackButton).toBe('b');
+    hit(b, 'b', true);
+    expect(b.phase).toBe('defend');
+    expect(b.view.cue?.index).toBe(2);
+    hit(b, 'b', true);
+    expect(b.phase).toBe('resolve');
+    expect(b.view.defendResult).toBe('parry');
+    expect(b.view.defendPerfect).toBe(true);
+    expect(b.view.defendButton).toBe('b');
+  });
+
+  it('enraged bosses hit harder and ordinary enemies never enrage', () => {
+    const failDefend = (startHp: number) => {
+      const b = new BattleSystem({ ...ENEMY_BY_ID.copper, hp: 100 }, [initialBro('nib'), initialBro('tock')], {}, noop);
+      b.update(1.5);
+      b.enemies[0].hp = startHp;
+      b.select('jump');
+      hit(b, 'a', true);
+      hit(b, 'a', true);
+      b.update(0.9);
+      b.update(1.0);
+      expect(b.phase).toBe('defend');
+      const before = b.bros[0].hp;
+      b.cursor = 0.05;
+      b.pressButton(b.view.cue?.button ?? 'b');
+      return { loss: before - b.bros[0].hp, enraged: b.view.enemies[0].enraged, result: b.view.defendResult };
+    };
+    const normal = failDefend(100);
+    const rage = failDefend(65);
+    expect(normal.enraged).toBe(false);
+    expect(rage.enraged).toBe(true);
+    expect(normal.result).toBe('hit');
+    expect(rage.result).toBe('hit');
+    expect(rage.loss).toBeGreaterThan(normal.loss);
+
+    const grub = new BattleSystem({ ...enemy, hp: 100 }, [initialBro('nib'), initialBro('tock')], {}, noop);
+    grub.update(1.5);
+    grub.enemies[0].hp = 10;
+    grub.select('jump');
+    hit(grub, 'a', true);
+    hit(grub, 'a', true);
+    expect(grub.view.enemies[0].enraged).toBe(false);
+  });
+
+  it('exposes defence outcomes (dodge, parry, hit) for hero animations', () => {
+    const hits: string[] = [];
+    const b = new BattleSystem({ ...enemy, hp: 220 }, [initialBro('nib'), initialBro('tock')], {}, {
+      onSound: () => {}, onEnd: () => {}, onHeroHit: (id, dmg) => hits.push(`${id}:${dmg}`)
+    });
+    b.update(1.5);
+    b.select('jump');
+    hit(b, 'a', true);
+    hit(b, 'a', true);
+    b.update(0.9);
+    b.update(1.0);
+    expect(b.phase).toBe('defend');
+    expect(b.view.defendResult).toBe('none');
+    b.cursor = 0.5;
+    expect(b.pressButton('a')).toBe(true);
+    expect(b.view.defendResult).toBe('dodge');
+    expect(b.view.defendButton).toBe('a');
+    expect(b.view.defendPerfect).toBe(true);
+    expect(b.view.enemyActing).toBe(-1);
+    expect(hits).toEqual([]);
+    b.update(0.8);
+    expect(b.phase).toBe('command');
+    expect(b.view.defendResult).toBe('none');
+
+    expect(b.select('jump')).toBe(true);
+    hit(b, 'a', true);
+    hit(b, 'a', true);
+    b.update(0.9);
+    b.update(1.0);
+    expect(b.phase).toBe('defend');
+    b.cursor = 0.02;
+    expect(b.pressButton('a')).toBe(false);
+    expect(b.view.defendResult).toBe('hit');
+    expect(b.view.defendPerfect).toBe(false);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatch(/^tock:\d+$/);
+  });
+
+  it('animates hero defence poses for ready, dodge, parry and hit', () => {
+    const heroes = heroPositions();
+    const base: HeroDefendCtx = {
+      result: 'none', button: 'a', perfect: true, phase: 'ready', resolveProgress: 0, time: 0,
+      activeId: 'nib', hero: heroes[0], colors: BRO_BY_ID.nib.colors
+    };
+    const ready = heroDefendPose(base);
+    expect(ready.x).toBe(heroes[0].x);
+    expect(ready.y).toBe(heroes[0].y + 1);
+    const readyB = heroDefendPose({ ...base, button: 'b' });
+    expect(readyB.y).toBe(heroes[0].y);
+
+    const dodgeMid = heroDefendPose({ ...base, phase: 'resolve', result: 'dodge', resolveProgress: 0.27 });
+    expect(dodgeMid.y).toBeLessThan(heroes[0].y - 10);
+    expect(dodgeMid.x).toBeLessThan(heroes[0].x);
+    expect(dodgeMid.action).toBe(true);
+    const dodgeEnd = heroDefendPose({ ...base, phase: 'resolve', result: 'dodge', resolveProgress: 1 });
+    expect(dodgeEnd.y).toBeCloseTo(heroes[0].y, 1);
+
+    const parry = heroDefendPose({ ...base, phase: 'resolve', result: 'parry', button: 'b', resolveProgress: 0.22 });
+    expect(parry.x).toBeGreaterThan(heroes[0].x + 4);
+    const hitPose = heroDefendPose({ ...base, phase: 'resolve', result: 'hit', perfect: false, resolveProgress: 0.25 });
+    expect(hitPose.x).toBeLessThan(heroes[0].x - 4);
+    expect(hitPose.action).toBe(false);
+  });
+
+  it('drives the guided first-battle tutorial from JUMP to defence to HAMMER', () => {
+    const t = new TutorialDirector();
+    expect(t.active).toBe(false);
+    expect(t.tipText).toBeNull();
+    t.start();
+    expect(t.active).toBe(true);
+    expect(t.step).toBe('choose-jump');
+    expect(t.gate).toBe('jump');
+    expect(t.tipText).toContain('JUMP');
+    expect(t.onCommand('hammer')).toBe(false);
+    expect(t.step).toBe('choose-jump');
+    expect(t.onCommand('jump')).toBe(true);
+    expect(t.step).toBe('jump-cue');
+    expect(t.gate).toBeNull();
+    t.sync({ phase: 'timing' });
+    expect(t.step).toBe('jump-cue');
+    t.sync({ phase: 'resolve' });
+    expect(t.step).toBe('defend');
+    expect(t.tipText).toContain('right');
+    t.sync({ phase: 'enemy' });
+    t.sync({ phase: 'defend' });
+    t.sync({ phase: 'resolve' });
+    expect(t.step).toBe('defend');
+    t.sync({ phase: 'command' });
+    expect(t.step).toBe('choose-hammer');
+    expect(t.gate).toBe('hammer');
+    expect(t.tipText).toContain('HAMMER');
+    expect(t.onCommand('jump')).toBe(false);
+    expect(t.onCommand('hammer')).toBe(true);
+    expect(t.step).toBe('hammer-cue');
+    t.sync({ phase: 'resolve' });
+    expect(t.step).toBe('done');
+    expect(t.gate).toBeNull();
+    expect(t.tipText).toContain('COMPLETE');
+    t.dismiss();
+    expect(t.active).toBe(false);
+
+    const early = new TutorialDirector();
+    early.start();
+    early.sync({ phase: 'victory' });
+    expect(early.step).toBe('done');
+  });
+
+  it('seals the exit of boss areas until the boss is defeated', () => {
+    const areaNone = AREAS.find((a) => !a.boss)!;
+    const noBoss = generateArea(areaNone);
+    expect(noBoss.exits.every((e) => !e.requiresBoss)).toBe(true);
+
+    const cavernDef = AREAS.find((a) => a.id === 'cavern')!;
+    const cavern = generateArea(cavernDef);
+    const right = cavern.exits.find((e) => e.dir === 'right')!;
+    const left = cavern.exits.find((e) => e.dir === 'left')!;
+    expect(right.requiresBoss).toBe('copper');
+    expect(left.requiresBoss).toBeUndefined();
+    expect(cavern.tiles[right.y][right.x]).toBe('D');
+  });
+
+  it('blocks the sealed exit in the overworld until the area boss falls', () => {
+    const events = { exit: [] as string[], dialogue: [] as string[], encounters: [] as string[] };
+    let bossDown = false;
+    const world = new Overworld({
+      onEncounter: (kind) => events.encounters.push(kind),
+      onExit: (to) => events.exit.push(to),
+      onChest: () => {},
+      onCache: () => {},
+      onSound: () => {},
+      onDialogue: (text) => events.dialogue.push(text),
+      onNpc: () => {},
+      isBossDefeated: () => bossDown
+    });
+    world.load('cavern');
+    expect(world.enemies.some((e) => e.kind === 'copper')).toBe(true);
+    world.enemies = [];
+    const door = world.data.exits.find((e) => e.dir === 'right')!;
+    expect(world.exitLocked(door)).toBe(true);
+    const idle = { left: false, right: false, up: false, down: false, a: false, b: false, swap: false, menu: false, power: false };
+    world.x = door.x * TILE + TILE / 2;
+    world.y = door.y * TILE + TILE / 2;
+    world.update(0.016, idle);
+    expect(events.exit).toEqual([]);
+    expect(events.dialogue.some((line) => line.includes('sealed') && line.includes('COPPER CAP'))).toBe(true);
+    bossDown = true;
+    expect(world.exitLocked(door)).toBe(false);
+    world.update(0.016, idle);
+    expect(events.exit).toEqual([door.to]);
+    world.load('cavern');
+    expect(world.enemies.some((e) => e.kind === 'copper')).toBe(false);
   });
 });
 

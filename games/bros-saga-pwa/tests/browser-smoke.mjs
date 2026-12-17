@@ -139,6 +139,45 @@ check('HUD names updated', await evaluate(`document.querySelector('.hud').innerT
 check('touch controls present', await evaluate(`!!document.querySelector('.dpad') && !!document.querySelector('[data-a="a"]')`));
 await shot('02-overworld');
 
+console.log('2t. Guided first-battle tutorial');
+await evaluate(`window.__BROS_GAME__.startBattle('grubbo', false)`);
+await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`);
+await sleep(320);
+check('tutorial tip shown on the stage', await evaluate(`!document.querySelector('#ui-tutorial').classList.contains('hidden') && document.querySelector('#ui-tutorial').textContent.includes('JUMP')`));
+check('tutorial gates commands to JUMP', await evaluate(`[...document.querySelectorAll('[data-cmd]')].filter(b => !b.disabled).map(b => b.dataset.cmd).join(',') === 'jump'`));
+check('tutorial enemy has boosted HP', await evaluate(`window.__BROS_GAME__.battle.view.enemies[0].maxHp > 60`));
+await shot('02c-tutorial');
+await evaluate(`document.querySelector('[data-cmd="jump"]').click()`);
+await waitFor(`window.__BROS_GAME__.battle.phase === 'timing'`);
+await sleep(150);
+check('tutorial moves on to the A timing cue', await evaluate(`document.querySelector('#ui-tutorial').textContent.includes('Press A')`));
+await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; b.pressButton('a'); b.cursor = 0.5; b.pressButton('a'); })()`);
+check('tutorial switches to the defence step', await waitFor(`document.querySelector('#ui-tutorial').textContent.includes('right')`, 4000));
+check('enemy attacks after the jump', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
+await sleep(340);
+check('defending hero braces during the enemy callout', await evaluate(`window.__BROS_GAME__.battle.view.defendResult === 'none'`));
+await shot('02d-tutorial-defend');
+await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; b.pressButton(b.view.cue.button); })()`);
+await sleep(140);
+check('successful defence plays the dodge/parry resolve animation', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.phase === 'resolve' && (v.defendResult === 'dodge' || v.defendResult === 'parry') && v.resolveProgress > 0; })()`));
+check('tutorial reaches the HAMMER step', await waitFor(`window.__BROS_GAME__.battle.phase === 'command' && document.querySelector('#ui-tutorial').textContent.includes('HAMMER')`, 6000));
+await sleep(200);
+check('tutorial gates commands to HAMMER', await evaluate(`[...document.querySelectorAll('[data-cmd]')].filter(b => !b.disabled).map(b => b.dataset.cmd).join(',') === 'hammer'`));
+await evaluate(`document.querySelector('[data-cmd="hammer"]').click()`);
+await waitFor(`window.__BROS_GAME__.battle.phase === 'timing'`);
+await sleep(230);
+await shot('02e-tutorial-hammer');
+await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; b.pressButton('b'); })()`);
+check('tutorial completion stored', await waitFor(`localStorage.getItem('bros-saga:tutorial') === 'done'`, 4000));
+check('tutorial tip announces completion', await evaluate(`document.querySelector('#ui-tutorial').textContent.includes('COMPLETE')`));
+if (!await waitFor(`window.__BROS_GAME__.battle.phase === 'victory'`, 3000)) {
+  await evaluate(`(() => { const g = window.__BROS_GAME__; const b = g.battle; g.debugWinBattle(); b.enemyQueue = []; b.phase = 'resolve'; b.timer = 0.02; b.resolveNext = 'enemyStart'; b.update(0.1); })()`);
+  await waitFor(`window.__BROS_GAME__.battle.phase === 'victory'`, 2000);
+}
+await evaluate(`document.querySelector('[data-continue]').click()`);
+await sleep(300);
+check('back in overworld after the tutorial battle', await evaluate(`window.__BROS_GAME__.mode === 'world'`));
+
 console.log('2a. Spark cache smashed with the hammer');
 const coinsBeforeCache = await evaluate(`window.__BROS_GAME__.coins`);
 await evaluate(`(() => { const g = window.__BROS_GAME__; const c = g.world.data.caches.find((x) => !x.opened); g.world.x = c.x * 16 + 8; g.world.y = c.y * 16 + 8; g.input.setTouch('b', true); })()`);
@@ -248,6 +287,12 @@ await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideScreen();g.mode='wor
 await sleep(350);
 check('boss enters with its escort (multi-enemy)', await evaluate(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.view.enemies.length === 2`));
 await shot('05d-boss-escort');
+await waitFor(`window.__BROS_GAME__.battle.phase === 'command'`, 4000);
+await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.enemies[0].hp = Math.ceil(b.enemies[0].maxHp * 0.5) + 1; b.select('jump'); b.cursor = 0.5; b.pressButton('a'); b.cursor = 0.5; b.pressButton('a'); })()`);
+await sleep(220);
+check('boss enrages below half HP', await evaluate(`window.__BROS_GAME__.battle.view.enemies[0].enraged === true && window.__BROS_GAME__.battle.message.includes('ENRAGED')`));
+await shot('05d-boss-enraged');
+check('boss area exit stays sealed until the boss falls', await evaluate(`(() => { const g = window.__BROS_GAME__; const prev = g.areaId; g.world.load('cavern'); const ex = g.world.data.exits.find(e => e.dir === 'right'); const sealed = g.world.exitLocked(ex) && g.world.enemies.some(e => e.kind === 'copper'); g.world.load(prev); return sealed; })()`));
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideBattle();g.battle=null;g.mode='world';g.ui.showWorld();})()`);
 await evaluate(`window.__BROS_GAME__.startRun('endless')`);
 await sleep(300);

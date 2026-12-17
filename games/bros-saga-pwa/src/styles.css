@@ -72,6 +72,7 @@ html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:var(--
 .enemy-chip{appearance:none;flex:1 1 0;min-width:90px;max-width:165px;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:center;padding:4px 7px;border-radius:7px;border:1px solid rgba(223,231,245,.35);background:rgba(8,13,26,.62);color:var(--ink);font:inherit;text-align:left;cursor:pointer;text-shadow:none}
 .enemy-chip:disabled{cursor:default;opacity:1;color:var(--ink)}
 .enemy-chip.target{border-color:var(--gold);box-shadow:0 0 0 1px rgba(244,197,66,.45),0 0 10px rgba(244,197,66,.25)}
+.enemy-chip.enraged{border-color:#ff7a6a;background:rgba(46,12,18,.72);box-shadow:0 0 0 1px rgba(255,122,106,.45),0 0 10px rgba(255,90,74,.3)}
 .enemy-chip.down{opacity:.4;filter:grayscale(.6)}
 .enemy-chip__name{font-size:9.5px;font-weight:800;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .enemy-chip__hp{font-size:9px;color:#ffd4d4;font-variant-numeric:tabular-nums}
@@ -85,6 +86,7 @@ html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:var(--
 .bro-panel b{font-size:11px}.bro-panel.faint{opacity:.5}
 .battle-msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(8,13,26,.86);border:1px solid var(--gold);border-radius:8px;padding:10px 16px;font-size:13px;text-align:center;max-width:80%}
 #ui-battle-msg{display:none}
+.tutorial-tip{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);max-width:84%;padding:4px 9px;border:1px solid var(--gold);border-radius:7px;background:rgba(8,13,26,.9);color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.03em;line-height:1.35;text-align:center;pointer-events:none;box-shadow:0 3px 14px rgba(0,0,0,.45);z-index:2}
 .battle-panel{position:absolute;right:3%;bottom:calc(6px + var(--safe-b));width:min(480px,62%);background:rgba(9,14,27,.95);border:1px solid var(--line);border-radius:10px;padding:8px 9px;pointer-events:auto}
 .battle-topline{display:flex;align-items:center;gap:5px;margin-bottom:5px}
 .battle-panel .msg{font-size:10.5px;margin:0;color:var(--gold);min-height:14px;flex:1;min-width:0;line-height:1.35}
@@ -94,6 +96,8 @@ html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:var(--
 .cmd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-height:78px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;padding-right:1px}
 .cmd{font:inherit;font-size:10.5px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer;text-align:left;min-height:36px;min-width:0;line-height:1.2}
 .cmd:hover{background:rgba(244,197,66,.16)}
+.cmd.locked,.cmd:disabled{opacity:.32;filter:grayscale(.5);cursor:default}
+.cmd.locked:hover{background:rgba(255,255,255,.05)}
 .cmd small{display:block;color:var(--muted);font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .battle-menu{position:absolute;right:3%;top:calc(8px + var(--safe-t));width:54px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(8,14,28,.72);color:var(--ink);font:inherit;font-size:9px;font-weight:800;letter-spacing:.08em;pointer-events:auto;cursor:pointer}
 .timing-bar{position:relative;height:16px;margin:4px 0 2px;background:#101827;border:1px solid #8fa5c8;border-radius:4px;overflow:hidden}
@@ -170,6 +174,7 @@ html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:var(--
   .battle-topline{margin-bottom:4px;gap:4px}
   .mini-btn{min-height:22px;padding:3px 4px;font-size:8px;max-width:86px}
   .battle-panel .msg{font-size:9.5px;min-height:11px}
+  .tutorial-tip{font-size:9px;top:24.5%;padding:3px 7px}
   .cmd-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;max-height:53px}
   .cmd{min-height:24px;padding:3px 4px;font-size:9px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
   .cmd small{display:none}

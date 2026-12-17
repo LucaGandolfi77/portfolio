@@ -3,7 +3,7 @@ import { MOVE_BY_ID, powerMovesForLevel, unlockedBros } from '../data/moves';
 import { POWER_BY_ID } from '../data/powers';
 import type {
   EnemyDef, EnemyAttackKind, BattlePhase, BroId, BroState, Element, BadgeEffects, StatusKind,
-  CueSpec, CueButton, BattleMove, BroDef
+  CueSpec, CueButton, BattleMove, BroDef, DefendResult
 } from '../game/types';
 import { BROS, BRO_BY_ID } from '../data/bros';
 import {
@@ -14,6 +14,10 @@ export interface BattleCallbacks {
   onSound: (name: string) => void;
   onEnd: (result: { won: boolean; xp: number; levelUps: number; enemyIds: string[] }) => void;
   onHit?: (enemyIndex: number, damage: number, kind: 'hit' | 'heavy' | 'counter' | 'status') => void;
+  /** Called when a boss crosses 50% HP and enters phase 2. */
+  onEnrage?: (enemyIndex: number, name: string) => void;
+  /** Called when an enemy attack lands on a cogmouse. */
+  onHeroHit?: (broId: BroId, damage: number) => void;
 }
 
 interface BattleEnemy {
@@ -22,6 +26,8 @@ interface BattleEnemy {
   maxHp: number;
   defense: number;
   status: { kind: StatusKind; turns: number } | null;
+  /** Bosses switch to phase 2 (enraged) at 50% HP or below. */
+  phase: 1 | 2;
 }
 
 export interface BattleEnemyView {
@@ -37,6 +43,8 @@ export interface BattleEnemyView {
   telegraph: string;
   attackName: string;
   attackKind: EnemyAttackKind;
+  /** True for bosses in phase 2 (below 50% HP). */
+  enraged: boolean;
   target: boolean;
   alive: boolean;
 }
@@ -96,6 +104,10 @@ export interface BattleView {
   attackButton: CueButton | '';
   /** 0..1 travel progress of the enemy attack from right to left. */
   attackProgress: number;
+  /** Outcome of the last defence (kept through the following resolve window). */
+  defendResult: DefendResult;
+  defendButton: CueButton | '';
+  defendPerfect: boolean;
 }
 
 type MoveSource = BattleMove;
@@ -155,6 +167,9 @@ export class BattleSystem {
   private resolveNext: 'enemyStart' | 'nextEnemy' = 'enemyStart';
   private enemyQueue: number[] = [];
   private enemyActing = -1;
+  private defendResult: DefendResult = 'none';
+  private defendButton: CueButton | '' = '';
+  private defendPerfect = false;
 
   constructor(
     enemyInput: EnemyDef | EnemyDef[],
@@ -176,7 +191,8 @@ export class BattleSystem {
       hp: def.hp,
       maxHp: def.hp,
       defense: def.defense,
-      status: null
+      status: null,
+      phase: 1 as const
     }));
     this.bonus = options.badgeBonus ?? {};
     this.powers = options.powers ?? [];
@@ -258,6 +274,7 @@ export class BattleSystem {
         telegraph: e.def.telegraph.toUpperCase(),
         attackName: e.def.attackMove?.name ?? '',
         attackKind: e.def.attackMove?.kind ?? 'bounce',
+        enraged: e.phase === 2,
         target: i === this.targetIndex && e.hp > 0,
         alive: e.hp > 0
       })),
@@ -302,8 +319,11 @@ export class BattleSystem {
       enemyActing: attackActive ? this.enemyActing : -1,
       attackName: actingAttack?.name ?? '',
       attackKind: actingAttack?.kind ?? '',
-      attackButton: actingAttack?.cues?.[0]?.button ?? '',
-      attackProgress
+      attackButton: attackActive && acting ? this.defenseCuesFor(acting.def, acting.phase === 2)[0]?.button ?? '' : '',
+      attackProgress,
+      defendResult: this.defendResult,
+      defendButton: this.defendButton,
+      defendPerfect: this.defendPerfect
     };
   }
 
@@ -368,8 +388,15 @@ export class BattleSystem {
     this.configureCueWindow();
   }
 
-  private defenseCuesFor(def: EnemyDef): CueSpec[] {
-    const attackCues = def.attackMove?.cues;
+  private defenseCuesFor(def: EnemyDef, enraged = false): CueSpec[] {
+    const attack = def.attackMove;
+    if (enraged) {
+      if (attack?.enragedCues?.length) return attack.enragedCues.map((c) => ({ ...c }));
+      if (attack?.cues?.length) {
+        return attack.cues.map((c) => ({ ...c, speed: (c.speed ?? 1) * 0.88, window: (c.window ?? 1) * 0.92 }));
+      }
+    }
+    const attackCues = attack?.cues;
     if (attackCues?.length) return attackCues.map((c) => ({ ...c }));
     return (DEFAULT_DEFENSE_CUES[def.telegraph] ?? DEFAULT_DEFENSE_CUES.jump).map((c) => ({ ...c }));
   }
@@ -594,6 +621,9 @@ export class BattleSystem {
     this.timer = 0;
     this.enemyActing = -1;
     this.attackClock = 0;
+    this.defendResult = 'none';
+    this.defendButton = '';
+    this.defendPerfect = false;
     this.moveId = '';
     this.cueAnim = 0;
     this.lastMoveProgress = 0;
@@ -605,6 +635,19 @@ export class BattleSystem {
     this.move = null;
     this.message = `${this.broDef(this.active).name}'s turn. Choose an action.`;
     this.cb.onSound('select');
+  }
+
+  /** Promotes bosses that drop to 50% HP or below into phase 2 (enraged). */
+  private checkEnrage(): string[] {
+    const fresh: string[] = [];
+    this.enemies.forEach((e, idx) => {
+      if (e.def.boss && e.phase === 1 && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+        e.phase = 2;
+        fresh.push(e.def.name);
+        this.cb.onEnrage?.(idx, e.def.name);
+      }
+    });
+    return fresh;
   }
 
   private resolveAttack() {
@@ -686,6 +729,7 @@ export class BattleSystem {
       results.push({ idx, dmg, weak, killed: enemy.hp <= 0 });
       this.cb.onHit?.(idx, dmg, def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
     }
+    const enragedNow = this.checkEnrage();
 
     if (results.length === 0) {
       this.message = 'No target!';
@@ -698,6 +742,7 @@ export class BattleSystem {
       const totalDmg = results.reduce((s, r) => s + r.dmg, 0);
       this.message = `${def.name} hit all enemies for ${totalDmg} total!${results.some((r) => r.killed) ? ' Some are down!' : ''}${statusApplied ? ' ' + statusApplied.toUpperCase() + '!' : ''}`;
     }
+    if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
     if (good > 0 && perfect === total) this.spark = Math.min(100, this.spark + 5);
     this.cb.onSound(def.kind === 'hammer' || def.kind === 'bros' || def.kind === 'spark' ? 'heavy' : 'hit');
     this.bp = Math.min(BP_MAX, this.bp + 1);
@@ -712,7 +757,10 @@ export class BattleSystem {
     const bro = this.activeBro;
     this.holding = false;
     this.resolveTotal = 0.75;
+    const button: CueButton = this.cues[Math.min(this.cueIndex, Math.max(0, this.cues.length - 1))]?.button ?? 'a';
+    this.defendButton = button;
     if (!enemy) {
+      this.defendResult = 'none';
       this.phase = 'resolve';
       this.timer = 0.4;
       this.resolveNext = 'nextEnemy';
@@ -721,17 +769,25 @@ export class BattleSystem {
     if (this.hitCount >= this.neededHits) {
       const allPerfect = this.perfectHits === this.neededHits;
       const counter = Math.max(1, Math.round((7 + bro.power * 0.8 + this.boost) * (1 + 0.25 * this.perfectHits)));
+      this.defendResult = button === 'b' ? 'parry' : 'dodge';
+      this.defendPerfect = allPerfect;
       enemy.hp = Math.max(0, enemy.hp - counter);
       this.cb.onHit?.(this.enemyActing, counter, 'counter');
       this.spark = Math.min(100, this.spark + (allPerfect ? 14 : 8));
       this.message = `${allPerfect ? 'PERFECT GUARD! ' : 'DODGE! '}Countered ${enemy.def.name} for ${counter}!${enemy.hp <= 0 ? ' Down!' : ''}`;
+      const enragedNow = this.checkEnrage();
+      if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
       this.cb.onSound('counter');
     } else {
+      this.defendResult = 'hit';
+      this.defendPerfect = false;
       const stunFactor = enemy.status?.kind === 'stun' ? 0.6 : 1;
-      const dmg = Math.max(1, Math.round((enemy.def.attack - bro.defense * 0.45) * stunFactor));
+      const rageFactor = enemy.phase === 2 ? 1.2 : 1;
+      const dmg = Math.max(1, Math.round((enemy.def.attack - bro.defense * 0.45) * stunFactor * rageFactor));
       bro.hp = Math.max(0, bro.hp - dmg);
       if (bro.hp <= 0) { bro.fainted = true; bro.hp = 0; }
-      this.message = `${enemy.def.name} hit ${this.broDef(bro.id).name}! -${dmg} HP`;
+      this.message = `${enemy.def.name}${enemy.phase === 2 ? ' (ENRAGED)' : ''} hit ${this.broDef(bro.id).name}! -${dmg} HP`;
+      this.cb.onHeroHit?.(bro.id, dmg);
       this.cb.onSound('hurt');
     }
     this.phase = 'resolve';
@@ -758,6 +814,8 @@ export class BattleSystem {
             this.cb.onSound('hit');
             continue;
           }
+          const enragedByTick = this.checkEnrage();
+          if (enragedByTick.length) this.message = `${enragedByTick.join(' and ')} ENRAGED!`;
         } else if (kind === 'stun') {
           enemy.status.turns -= 1;
           if (enemy.status.turns <= 0) enemy.status = null;
@@ -779,6 +837,8 @@ export class BattleSystem {
         enemy.hp = Math.max(0, enemy.hp - dmg);
         this.cb.onHit?.(idx, dmg, 'counter');
         this.message = `LINK GUARD! Countered ${enemy.def.name} for ${dmg}!${enemy.hp <= 0 ? ' Down!' : ''}`;
+        const enragedNow = this.checkEnrage();
+        if (enragedNow.length) this.message += ` ${enragedNow.join(' and ')} ENRAGED!`;
         this.cb.onSound('counter');
         this.spark = Math.min(100, this.spark + 6);
         if (this.allEnemiesDown()) { this.victory(); return; }
@@ -787,11 +847,15 @@ export class BattleSystem {
         this.resolveNext = 'nextEnemy';
         return;
       }
+      const enraged = enemy.phase === 2;
       const attack = enemy.def.attackMove;
-      const cues = this.defenseCuesFor(enemy.def);
+      const cues = this.defenseCuesFor(enemy.def, enraged);
       const hint = cues.map((c) => `${c.button.toUpperCase()} ${c.label}`).join(' → ');
       this.attackClock = 0;
       this.enemyActing = idx;
+      this.defendResult = 'none';
+      this.defendButton = '';
+      this.defendPerfect = false;
       this.moveId = '';
       this.lastMoveProgress = 0;
       this.telegraph = enemy.def.telegraph.toUpperCase();
@@ -800,7 +864,7 @@ export class BattleSystem {
       this.cues = [];
       this.cueIndex = 0;
       this.holding = false;
-      this.message = `${enemy.def.name} uses ${attack?.name ?? 'ATTACK'}! ${hint}`;
+      this.message = `${enemy.def.name}${enraged ? ' [ENRAGED]' : ''} uses ${attack?.name ?? 'ATTACK'}! ${hint}`;
       this.cb.onSound('warn');
       return;
     }
@@ -878,12 +942,13 @@ export class BattleSystem {
           this.resolveNext = 'nextEnemy';
           return;
         }
-        const cues = this.defenseCuesFor(enemy.def);
+        const enraged = enemy.phase === 2;
+        const cues = this.defenseCuesFor(enemy.def, enraged);
         this.phase = 'defend';
         this.startCues(cues);
         this.cursor = 0;
         const cue = this.currentCue()!;
-        this.message = `${enemy.def.name}: ${enemy.def.attackMove?.name ?? 'ATTACK'}! ${cue.label} — ${cue.kind === 'hold' ? 'hold & release ' : 'press '}${cue.button.toUpperCase()}`;
+        this.message = `${enemy.def.name}${enraged ? ' [ENRAGED]' : ''}: ${enemy.def.attackMove?.name ?? 'ATTACK'}! ${cue.label} — ${cue.kind === 'hold' ? 'hold & release ' : 'press '}${cue.button.toUpperCase()}`;
       }
       return;
     }
@@ -894,6 +959,7 @@ export class BattleSystem {
     this.enemyActing = -1;
     this.moveId = '';
     this.resolveTotal = 0;
+    this.defendResult = 'none';
     for (const e of this.enemies) e.hp = 0;
     const enemyIds = this.enemies.map((e) => e.def.id);
     const totalXp = this.enemies.reduce((s, e) => s + e.def.xp, 0);
@@ -920,6 +986,7 @@ export class BattleSystem {
     this.enemyActing = -1;
     this.moveId = '';
     this.resolveTotal = 0;
+    this.defendResult = 'none';
     for (const b of this.bros) { b.hp = 0; b.fainted = true; }
     this.message = 'The Cogmice are down...';
     this.cb.onEnd({ won: false, xp: 0, levelUps: this.levelUps, enemyIds: this.enemies.map((e) => e.def.id) });

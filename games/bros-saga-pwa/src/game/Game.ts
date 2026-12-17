@@ -22,9 +22,11 @@ import { BattleSystem } from '../systems/BattleSystem';
 import { Overworld } from '../systems/Overworld';
 import { UI } from '../ui/UI';
 import type { BroState, EnemyDef } from './types';
+import { TutorialDirector } from './Tutorial';
 
 const SAVE_KEY = 'bros-saga:save';
 const SETTINGS_KEY = 'bros-saga:settings';
+const TUTORIAL_KEY = 'bros-saga:tutorial';
 
 interface SaveData {
   version: number;
@@ -73,6 +75,9 @@ export class Game {
   readonly audio = new AudioSystem();
   readonly ui: UI;
   readonly touch: TouchControls;
+  readonly tutorial = new TutorialDirector();
+  private tutorialDone = false;
+  private tutorialTimer = 0;
   world: Overworld;
   battle: BattleSystem | null = null;
   private last = performance.now();
@@ -97,7 +102,7 @@ export class Game {
       onAchievements: () => this.ui.achievements(this.meta),
       onQuestLog: () => this.ui.questLog(this.meta),
       onIntroDone: () => { this.mode = 'world'; this.touch.show(); this.audio.setTheme(this.areaId); this.audio.music(true); },
-      onCommand: (id) => this.battle?.select(id),
+      onCommand: (id) => this.command(id),
       onPress: (button) => this.battle?.pressButton(button),
       onRelease: (button) => this.battle?.releaseButton(button),
       onTarget: () => this.battle?.cycleTarget(1),
@@ -141,9 +146,11 @@ export class Game {
       },
       onSound: (n) => this.audio.play(n),
       onDialogue: (t) => this.ui.dialogue(t),
-      onNpc: (questId) => this.talkNpc(questId)
+      onNpc: (questId) => this.talkNpc(questId),
+      isBossDefeated: (bossId) => this.defeated.includes(bossId)
     });
     this.loadSettings();
+    try { this.tutorialDone = localStorage.getItem(TUTORIAL_KEY) === 'done'; } catch { /* storage unavailable */ }
     this.input.onMenu = () => this.togglePause();
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.ui.main(this.hasSave());
@@ -183,6 +190,45 @@ export class Game {
 
   private hasSave(): boolean {
     try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; }
+  }
+
+  private markTutorialDone() {
+    if (this.tutorialDone) return;
+    this.tutorialDone = true;
+    try { localStorage.setItem(TUTORIAL_KEY, 'done'); } catch { /* storage unavailable */ }
+  }
+
+  private clearTutorial() {
+    if (this.tutorial.step === 'done') this.markTutorialDone();
+    this.tutorial.dismiss();
+    this.tutorialTimer = 0;
+    this.ui.tutorialGate = null;
+    this.ui.setTutorialTip(null);
+  }
+
+  private syncTutorial(dt: number) {
+    if (!this.battle) return;
+    if (this.tutorial.active) {
+      this.tutorial.sync(this.battle.view);
+      if (this.tutorial.step === 'done') {
+        this.markTutorialDone();
+        this.tutorialTimer += dt;
+        if (this.tutorialTimer > 3.5) {
+          this.tutorial.dismiss();
+          this.tutorialTimer = 0;
+        }
+      }
+    }
+    this.ui.tutorialGate = this.tutorial.gate;
+    this.ui.setTutorialTip(this.tutorial.active ? this.tutorial.tipText : null);
+  }
+
+  /** Battle command entry point: respects the guided tutorial gate. */
+  private command(id: string) {
+    if (!this.battle) return;
+    if (this.tutorial.gate && id !== this.tutorial.gate) return;
+    if (!this.battle.select(id)) return;
+    this.tutorial.onCommand(id);
   }
 
   private newGame(challengeId = 'normal') {
@@ -262,9 +308,11 @@ export class Game {
       this.meta.restore(data.meta);
       this.meta.bump('ngplus');
       this.ngPlus = true;
+      this.defeated = [];
       this.areaId = 'plains';
       this.runKind = 'none';
       this.battle = null;
+      this.clearTutorial();
       this.world.load('plains');
       areaBackdrop('plains');
       this.syncPowers();
@@ -415,7 +463,7 @@ export class Game {
     if (/^Digit[1-9]$/.test(e.code)) {
       const idx = Number(e.code.slice(-1)) - 1;
       const entry = this.battle.view.menu[idx];
-      if (entry) this.battle.select(entry.id);
+      if (entry) this.command(entry.id);
       return;
     }
     if (e.code === 'Tab') {
@@ -466,6 +514,8 @@ export class Game {
       }
     }
     if (!groupKinds.length) groupKinds = [base.id];
+    const tutorialEligible = !forcedKind && !groupOverride && this.runKind === 'none'
+      && this.challenge === 'normal' && !this.ngPlus && !this.tutorialDone && !base.boss;
     this.encounterCount++;
     this.lastEnemyIds = groupKinds.slice();
     const challengeMode = CHALLENGE_BY_ID[this.challenge];
@@ -475,9 +525,10 @@ export class Game {
     const atkScale = challengeMode.enemyAttack * ng * floor;
     const enemyDefs: EnemyDef[] = groupKinds.map((id, i) => {
       const src = ENEMY_BY_ID[id] ?? base;
+      const tutorialBoost = tutorialEligible && i === 0 ? 3.4 : 1;
       return {
         ...src,
-        hp: Math.max(1, Math.round(src.hp * (i === 0 ? hpScale : hpScale * 0.85))),
+        hp: Math.max(1, Math.round(src.hp * (i === 0 ? hpScale : hpScale * 0.85) * tutorialBoost)),
         attack: Math.max(1, Math.round(src.attack * (i === 0 ? atkScale : atkScale * 0.85))),
         xp: Math.round(src.xp * (1 + this.runFloor * 0.1))
       };
@@ -536,8 +587,27 @@ export class Game {
         const slots = enemyPositions(view.enemies.length);
         const slot = slots[Math.max(0, Math.min(slots.length - 1, enemyIndex))];
         const color = hitKind === 'counter' ? '#7fd8f0' : hitKind === 'status' ? '#b0f0a0' : hitKind === 'heavy' ? '#ffb45a' : '#f4c542';
+        this.renderer.flashEnemy(enemyIndex);
         this.renderer.burst(slot.x, slot.y, color, hitKind === 'heavy' ? 14 : 8);
         this.renderer.popup(`-${damage}`, slot.x, slot.y - 20, color);
+      },
+      onEnrage: (enemyIndex, _name) => {
+        const view = this.battle?.view;
+        if (!view) return;
+        const slots = enemyPositions(view.enemies.length);
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, enemyIndex))];
+        this.renderer.kick(6);
+        this.renderer.burst(slot.x, slot.y, '#ff7a5a', 18);
+        this.renderer.popup('ENRAGED!', slot.x, slot.y - 32, '#ff8a6a');
+        this.audio.play('warn');
+      },
+      onHeroHit: (_broId, damage) => {
+        const view = this.battle?.view;
+        if (!view) return;
+        const slots = heroPositions();
+        const idx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, idx))];
+        this.renderer.popup(`-${damage}`, slot.x, slot.y - 26, '#ff8a6a');
       },
       onEnd: (res) => {
         this.battleWon = res.won;
@@ -577,12 +647,18 @@ export class Game {
       timingAssist: this.settings.timingAssist,
       preemptive: preemptiveKind
     });
+    this.tutorial.dismiss();
+    this.tutorialTimer = 0;
+    if (tutorialEligible) this.tutorial.start();
+    this.ui.tutorialGate = this.tutorial.gate;
+    this.ui.setTutorialTip(null);
     this.ui.showBattle();
     this.ui.updateBattle(this.battle.view);
   }
 
   private afterBattle() {
     if (!this.battle) return;
+    this.clearTutorial();
     if (this.runKind !== 'none') {
       if (this.battleWon) {
         this.runFloor++;
@@ -596,6 +672,9 @@ export class Game {
       }
       return;
     }
+    const areaBoss = AREA_BY_ID[this.areaId]?.boss;
+    const brokeSeal = this.battleWon && !!areaBoss && this.lastEnemyIds.includes(areaBoss);
+    if (brokeSeal && areaBoss) this.world.enemies = this.world.enemies.filter((e) => e.kind !== areaBoss);
     if (this.battleWon && this.lastEnemyIds.some((id) => id === 'nightemperor' || id === 'skytyrant' || id === 'starling')) {
       this.battle = null;
       this.mode = 'menu';
@@ -616,6 +695,10 @@ export class Game {
     this.touch.show();
     this.audio.setTheme(this.areaId);
     this.audio.music(true);
+    if (brokeSeal) {
+      this.audio.play('victory');
+      this.ui.dialogue('The seal on the way ahead is broken!', 4);
+    }
     this.save();
   }
 
@@ -651,6 +734,7 @@ export class Game {
 
   private toMenu() {
     this.save();
+    this.clearTutorial();
     this.mode = 'menu';
     this.battle = null;
     this.touch.hide();
@@ -685,8 +769,10 @@ export class Game {
       if (input.b && !this.prevB) this.battle.pressButton('b');
       if (!input.b && this.prevB) this.battle.releaseButton('b');
       this.battle.update(dt);
+      this.syncTutorial(dt);
       this.ui.updateBattle(this.battle.view);
     } else if (this.mode === 'minigame') {
+      if (this.ui.tutorialGate !== null || this.tutorial.active) this.clearTutorial();
       if (input.a && !this.prevA) this.minigame.press(true);
       else if (input.b && !this.prevB) this.minigame.press(false);
       this.minigame.update(dt);

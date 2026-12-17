@@ -13,6 +13,8 @@ export interface EnemyAttackDraw {
   progress: number;
   /** True while the enemy is telegraphing, before the cue window opens. */
   windup: boolean;
+  /** Boss phase 2: red callout and faster chains. */
+  enraged?: boolean;
   time: number;
   from: AttackPoint;
   to: AttackPoint;
@@ -150,7 +152,7 @@ function roundRect(g: G, x: number, y: number, w: number, h: number, r: number) 
 
 function drawBanner(g: G, o: EnemyAttackDraw) {
   if (!o.name) return;
-  const col = o.button === 'b' ? '#7fd8f0' : '#f4c542';
+  const col = o.enraged ? '#ff8a6a' : o.button === 'b' ? '#7fd8f0' : '#f4c542';
   const text = `! ${o.name}${o.button ? `  [${o.button.toUpperCase()}]` : ''}`;
   g.save();
   g.font = 'bold 8px monospace';
@@ -174,7 +176,7 @@ function drawBanner(g: G, o: EnemyAttackDraw) {
 
 function drawWindup(g: G, o: EnemyAttackDraw) {
   const { from, to, colors, time } = o;
-  const col = o.button === 'b' ? '#7fd8f0' : '#f4c542';
+  const col = o.enraged ? '#ff8a6a' : o.button === 'b' ? '#7fd8f0' : '#f4c542';
   const pulse = 0.5 + 0.5 * Math.sin(time * 12);
   g.save();
   g.strokeStyle = withAlpha(col, 0.7 + pulse * 0.25);

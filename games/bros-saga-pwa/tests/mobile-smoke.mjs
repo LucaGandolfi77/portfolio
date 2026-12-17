@@ -83,7 +83,7 @@ const shot = async (name) => {
 };
 const layout = () => evaluate(`(()=>{
   const r=(s)=>{const e=document.querySelector(s);if(!e)return null;const x=e.getBoundingClientRect();return {x:Math.round(x.x),y:Math.round(x.y),w:Math.round(x.width),h:Math.round(x.height)}};
-  return {vw:innerWidth,vh:innerHeight,scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight,canvas:r('#game'),dpad:r('.dpad'),actions:r('.touch-actions'),battlePanel:r('.battle-panel'),enemyPanel:r('.enemy-panel')};
+  return {vw:innerWidth,vh:innerHeight,scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight,canvas:r('#game'),dpad:r('.dpad'),actions:r('.touch-actions'),battlePanel:r('.battle-panel'),enemyPanel:r('.enemy-panel'),tip:r('#ui-tutorial')};
 })()`);
 
 async function setViewport(width, height) {
@@ -134,6 +134,25 @@ await sleep(450);
 await evaluate(`document.querySelector('[data-a="right"]').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:1}))`);
 const afterX = await evaluate(`window.__BROS_GAME__.world.x`);
 check('touch d-pad moves the leader', afterX > beforeX);
+
+console.log('3a. Guided tutorial overlay on a landscape phone');
+await evaluate(`window.__BROS_GAME__.startBattle('grubbo', false)`);
+await waitFor(`!document.querySelector('#ui-tutorial').classList.contains('hidden')`);
+await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`);
+await sleep(250);
+check('tutorial tip visible on mobile', await evaluate(`document.querySelector('#ui-tutorial').textContent.includes('JUMP')`));
+check('tutorial locks other commands on mobile', await evaluate(`[...document.querySelectorAll('[data-cmd]')].filter(b => !b.disabled).length === 1`));
+const tutLayout = await layout();
+const tip = tutLayout.tip;
+check('tutorial tip stays inside the canvas', !!tip && tip.x >= tutLayout.canvas.x && tip.x + tip.w <= tutLayout.canvas.x + tutLayout.canvas.w && tip.y >= tutLayout.canvas.y && tip.y + tip.h <= tutLayout.canvas.y + tutLayout.canvas.h);
+check('tutorial battle panel still clears the stage', (tutLayout.battlePanel.y - tutLayout.canvas.y) / (tutLayout.canvas.w / 480) > 150);
+await shot('mobile-02b-tutorial');
+await evaluate(`(() => { const g = window.__BROS_GAME__; const b = g.battle; g.debugWinBattle(); b.enemyQueue = []; b.phase = 'resolve'; b.timer = 0.02; b.resolveNext = 'enemyStart'; b.update(0.1); })()`);
+await waitFor(`window.__BROS_GAME__.battle.phase === 'victory'`);
+await evaluate(`document.querySelector('[data-continue]').click()`);
+await sleep(300);
+check('tutorial battle returns to the overworld', await evaluate(`window.__BROS_GAME__.mode === 'world'`));
+
 await evaluate(`window.__BROS_GAME__.debugStartBattle('grubbo', ['flitta'])`);
 await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`);
 await sleep(200);

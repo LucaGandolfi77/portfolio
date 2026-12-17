@@ -5,6 +5,7 @@ export type StatusKind = 'stun' | 'burn' | 'shock' | 'defdown';
 export type CueButton = 'a' | 'b';
 export type CueKind = 'tap' | 'hold';
 export type EnemyTelegraph = 'jump' | 'hammer' | 'blast';
+export type DefendResult = 'none' | 'dodge' | 'parry' | 'hit';
 
 /** Every enemy owns one distinct signature attack animation. */
 export type EnemyAttackKind =
@@ -17,6 +18,8 @@ export interface EnemyAttackDef {
   kind: EnemyAttackKind;
   /** Defence cues the protagonists must answer when this attack lands. */
   cues: CueSpec[];
+  /** Boss phase 2 (enraged, below 50% HP) cue chain; faster and longer. */
+  enragedCues?: CueSpec[];
 }
 
 export interface CueSpec {

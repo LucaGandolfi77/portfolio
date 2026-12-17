@@ -74,6 +74,9 @@ export class UI {
   private broPanels!: HTMLElement;
   private battleMsg!: HTMLElement;
   private battleLine!: HTMLElement;
+  private tutorialTip!: HTMLElement;
+  /** When set, only this command stays enabled (guided tutorial). */
+  tutorialGate: string | null = null;
   private cmdGrid!: HTMLElement;
   private pressHint!: HTMLElement;
   private pressB!: HTMLElement;
@@ -132,6 +135,7 @@ export class UI {
         <div class="enemy-list" id="ui-enemy-list"></div></div>
       <div class="bro-panels" id="ui-bro-panels"></div>
       <div class="battle-msg" id="ui-battle-msg"></div>
+      <div class="tutorial-tip hidden" id="ui-tutorial"></div>
       <div class="battle-panel">
         <div class="battle-topline">
           <div class="msg" id="ui-battle-line"></div>
@@ -157,6 +161,7 @@ export class UI {
     this.broPanels = this.battle.querySelector('#ui-bro-panels')!;
     this.battleMsg = this.battle.querySelector('#ui-battle-msg')!;
     this.battleLine = this.battle.querySelector('#ui-battle-line')!;
+    this.tutorialTip = this.battle.querySelector('#ui-tutorial')!;
     this.cmdGrid = this.battle.querySelector('#ui-cmds')!;
     this.pressHint = this.battle.querySelector('#ui-press')!;
     this.pressB = this.battle.querySelector('#ui-press-b')!;
@@ -287,6 +292,7 @@ export class UI {
       <b>Battle</b> — Nib and Tock take turns. Pick JUMP (two A bounces), HAMMER (a timed B swing that can stun), an elemental hand, a Twin Art or a Spark ability. Spend BP on arts and fill the <b>Spark</b> meter with perfect cues; at 100% unleash SPARK BURST.<br><br>
       <b>Cues</b> — A and B buttons (or J/Space and K/X) flash on the timing bar. Press when the cursor hits the yellow window; hit the white core for a PERFECT. Charged cues ask you to <b>hold</b> the button and <b>release</b> it inside the window. Wrong button or a miss weakens the move.<br><br>
       <b>Defence &amp; targeting</b> — every enemy has its own signature attack and callout, fired from the right toward the cogmice on the left. Watch the callout and answer its cue: A to hop or duck, B to hammer-parry. With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
+      <b>Bosses &amp; seals</b> — each boss guards the road ahead: the exit stays sealed (🔒) until you defeat it. Below half HP a boss turns <b>ENRAGED</b>: its attack hits harder and its cue chain gets longer and faster.<br><br>
       Ember Buns heal, Spark Roots boost power, Second Wind revives. Timing Assist in Settings widens every cue window.</div>
       <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
     this.wire({ back: () => this.main(true) });
@@ -380,7 +386,19 @@ export class UI {
   }
 
   showBattle() { this.hud.classList.add('hidden'); this.dialogueBox.classList.add('hidden'); this.battle.classList.remove('hidden'); this.cmdSignature = ''; }
-  hideBattle() { this.battle.classList.add('hidden'); }
+  hideBattle() { this.battle.classList.add('hidden'); this.setTutorialTip(null); }
+
+  setTutorialTip(text: string | null) {
+    if (text) {
+      if (this.tutorialTip.dataset.text !== text) {
+        this.tutorialTip.textContent = text;
+        this.tutorialTip.dataset.text = text;
+      }
+      this.tutorialTip.classList.remove('hidden');
+    } else {
+      this.tutorialTip.classList.add('hidden');
+    }
+  }
 
   updateBattle(view: BattleView) {
     const ctx = this.portrait.getContext('2d')!;
@@ -393,7 +411,7 @@ export class UI {
       ? `${view.enemies.length} ENEMIES · ${aliveCount} LEFT`
       : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`;
     this.enemyList.innerHTML = view.enemies.map((e, i) => `
-      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'}" data-enemy="${i}" title="${e.name}: ${e.attackName}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
+      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'} ${e.enraged ? 'enraged' : ''}" data-enemy="${i}" title="${e.name}: ${e.attackName}${e.enraged ? ' (ENRAGED)' : ''}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
         <span class="enemy-chip__name">${e.target ? '▶ ' : ''}${e.name}</span>
         <span class="enemy-chip__hp">${e.hp}/${e.maxHp}</span>
         <span class="enemy-track"><i style="width:${Math.max(0, (e.hp / e.maxHp) * 100)}%"></i></span>
@@ -414,11 +432,14 @@ export class UI {
     this.swapBtn.disabled = !view.canSwap;
 
     const canCommand = view.phase === 'command';
-    const sig = `${view.activeBro}:${view.phase}:${view.menu.map((m) => m.id).join(',')}:${targetEnemy?.id ?? ''}`;
+    const sig = `${view.activeBro}:${view.phase}:${view.menu.map((m) => m.id).join(',')}:${targetEnemy?.id ?? ''}:${this.tutorialGate ?? ''}`;
     if (sig !== this.cmdSignature) {
       this.cmdSignature = sig;
       this.cmdGrid.innerHTML = canCommand
-        ? view.menu.map((m) => `<button class="cmd" data-cmd="${m.id}">${m.label}<small>${m.detail}</small></button>`).join('')
+        ? view.menu.map((m) => {
+          const locked = !!this.tutorialGate && m.id !== this.tutorialGate;
+          return `<button class="cmd${locked ? ' locked' : ''}" data-cmd="${m.id}" ${locked ? 'disabled' : ''}>${m.label}<small>${m.detail}</small></button>`;
+        }).join('')
         : '';
       this.cmdGrid.querySelectorAll<HTMLElement>('[data-cmd]').forEach((el) => el.addEventListener('click', () => this.cb.onCommand(el.dataset.cmd!)));
     }

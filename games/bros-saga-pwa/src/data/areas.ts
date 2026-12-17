@@ -64,7 +64,7 @@ export interface AreaData {
   enemySpawns: { x: number; y: number; kind: string }[];
   chests: { x: number; y: number; opened: boolean }[];
   caches: { x: number; y: number; opened: boolean }[];
-  exits: { x: number; y: number; to: string; dir: 'left' | 'right' }[];
+  exits: { x: number; y: number; to: string; dir: 'left' | 'right'; requiresBoss?: string }[];
   spawn: { x: number; y: number };
 }
 
@@ -99,7 +99,10 @@ export function generateArea(def: AreaDef): AreaData {
   const spawn = { x: 3, y: mid };
   const exits: AreaData['exits'] = [];
   if (def.id !== AREAS[0].id) exits.push({ x: 1, y: mid, to: AREAS[AREAS.findIndex((a) => a.id === def.id) - 1].id, dir: 'left' });
-  if (def.id !== AREAS[AREAS.length - 1].id) exits.push({ x: w - 2, y: mid, to: AREAS[AREAS.findIndex((a) => a.id === def.id) + 1].id, dir: 'right' });
+  if (def.id !== AREAS[AREAS.length - 1].id) {
+    const nextId = AREAS[AREAS.findIndex((a) => a.id === def.id) + 1].id;
+    exits.push({ x: w - 2, y: mid, to: nextId, dir: 'right', requiresBoss: def.boss });
+  }
   for (const e of exits) tiles[e.y][e.x] = 'D';
 
   const chests: AreaData['chests'] = [];

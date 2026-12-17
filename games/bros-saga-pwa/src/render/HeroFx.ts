@@ -1,4 +1,4 @@
-import type { BroColors, BroId } from '../game/types';
+import type { BroColors, BroId, CueButton, DefendResult } from '../game/types';
 import type { StageSlot } from './battleLayout';
 
 type G = CanvasRenderingContext2D;
@@ -864,6 +864,157 @@ export function drawHeroAttack(g: G, ctx: HeroAttackCtx, poses: { nib: HeroPose;
         glowOrb(g, (poses.nib.x + poses.tock.x) / 2, 124, 8, '#d8ffe0', '#5cc46b', 0.8);
       }
       break;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ defence */
+
+export interface HeroDefendCtx {
+  /** Outcome during the resolve window; 'none' while ready/defending. */
+  result: DefendResult;
+  button: CueButton | '';
+  perfect: boolean;
+  phase: 'ready' | 'resolve';
+  resolveProgress: number;
+  time: number;
+  activeId: BroId;
+  hero: StageSlot;
+  colors: BroColors;
+}
+
+/**
+ * Pose of the defending cogmouse. While the enemy attack is approaching the
+ * hero braces for the required cue (crouched for A, hammer up for B); during
+ * resolve it hops over the blow (dodge), swings the hammer (parry) or gets
+ * knocked back (hit).
+ */
+export function heroDefendPose(ctx: HeroDefendCtx): HeroPose {
+  const { hero } = ctx;
+  if (ctx.phase === 'ready') {
+    return { x: hero.x, y: hero.y + (ctx.button === 'a' ? 1 : 0), action: false };
+  }
+  const r = clamp01(ctx.resolveProgress);
+  if (ctx.result === 'dodge') {
+    const t = clamp01(r / 0.55);
+    const lift = ctx.perfect ? 26 : 21;
+    return {
+      x: hero.x - Math.sin(t * Math.PI) * 9,
+      y: hero.y - Math.sin(t * Math.PI) * lift,
+      action: true
+    };
+  }
+  if (ctx.result === 'parry') {
+    const lunge = Math.sin(clamp01(r / 0.45) * Math.PI);
+    return { x: hero.x + lunge * 9, y: hero.y, action: true };
+  }
+  if (ctx.result === 'hit') {
+    const t = Math.sin(clamp01(r / 0.5) * Math.PI);
+    return { x: hero.x - t * 10, y: hero.y + t * 2, action: false };
+  }
+  return { x: hero.x, y: hero.y, action: false };
+}
+
+/** Draws the defensive effects that accompany heroDefendPose. */
+export function drawHeroDefend(g: G, ctx: HeroDefendCtx, pose: HeroPose) {
+  const { hero, colors, time } = ctx;
+  const r = clamp01(ctx.resolveProgress);
+
+  if (ctx.phase === 'ready') {
+    const col = ctx.button === 'b' ? '#7fd8f0' : '#f4c542';
+    const pulse = 0.5 + 0.5 * Math.sin(time * 8);
+    g.save();
+    g.globalAlpha = 0.35 + pulse * 0.35;
+    g.strokeStyle = col;
+    g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(hero.x, GROUND + 1, 11 + pulse * 2, 3.5 + pulse * 0.8, 0, 0, TAU); g.stroke();
+    g.restore();
+    if (ctx.button === 'b') {
+      drawHammer(g, pose.x + 6, pose.y - 3, -1.95, 0.9, '#c9a44c', '#274a65');
+    }
+    return;
+  }
+
+  if (ctx.result === 'dodge') {
+    const t = clamp01(r / 0.55);
+    g.save();
+    g.strokeStyle = withAlpha(ctx.perfect ? '#fff2b0' : '#f4c542', 0.75 * (1 - t));
+    g.lineWidth = 2;
+    g.setLineDash([3, 3]);
+    g.beginPath(); g.arc(hero.x - 4, hero.y + 2, 16, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    g.restore();
+    if (t > 0.3 && t < 1) {
+      const f = (t - 0.3) / 0.7;
+      g.save();
+      g.strokeStyle = withAlpha(ctx.perfect ? '#fff2b0' : '#7fd8f0', 0.9 * (1 - f));
+      g.lineWidth = 2;
+      g.beginPath(); g.ellipse(hero.x, GROUND + 1, 8 + f * 16, 3 + f * 4, 0, 0, TAU); g.stroke();
+      const sparks = ctx.perfect ? 6 : 3;
+      g.fillStyle = withAlpha(ctx.perfect ? '#fff2b0' : '#7fd8f0', 1 - f);
+      for (let k = 0; k < sparks; k++) {
+        const a = (k / sparks) * TAU + time;
+        g.fillRect(Math.round(hero.x + Math.cos(a) * (8 + f * 14)), Math.round(hero.y - 4 + Math.sin(a) * (8 + f * 10)), 2, 2);
+      }
+      g.restore();
+    }
+    return;
+  }
+
+  if (ctx.result === 'parry') {
+    const sw = clamp01(r / 0.22);
+    const rec = clamp01((r - 0.22) / 0.4);
+    const angle = lerp(-1.95, 0.65, ease(sw)) - ease(rec) * 0.9;
+    drawHammer(g, pose.x + 6, pose.y - 3, angle, 0.95, '#c9a44c', '#274a65');
+    if (r < 0.45) {
+      const f = clamp01(r / 0.45);
+      const px = hero.x + 16, py = hero.y - 4;
+      g.save();
+      g.strokeStyle = withAlpha('#7fd8f0', 0.9 * (1 - f));
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(px, py, 6 + f * 16, 0, TAU); g.stroke();
+      g.fillStyle = withAlpha('#fff2b0', 1 - f);
+      starShape(g, px, py, 8 * (1 - f * 0.5), 6, 0.42, time * 2);
+      g.fill();
+      g.strokeStyle = withAlpha('#f4c542', 0.8 * (1 - f));
+      g.lineWidth = 1.5;
+      for (let k = 0; k < 4; k++) {
+        const a = -0.9 + k * 0.6;
+        g.beginPath();
+        g.moveTo(px + Math.cos(a) * (8 + f * 10), py + Math.sin(a) * (8 + f * 10));
+        g.lineTo(px + Math.cos(a) * (14 + f * 14), py + Math.sin(a) * (14 + f * 14));
+        g.stroke();
+      }
+      g.restore();
+    }
+    return;
+  }
+
+  if (ctx.result === 'hit' && r < 0.45) {
+    const f = clamp01(r / 0.45);
+    const px = hero.x + 8, py = hero.y - 4;
+    g.save();
+    g.strokeStyle = withAlpha('#ff7a7a', 0.95 * (1 - f));
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(px, py, 6 + f * 14, 0, TAU); g.stroke();
+    g.fillStyle = withAlpha('#ffd0a0', 1 - f);
+    starShape(g, px, py, 9 * (1 - f * 0.5), 5, 0.42, time * 3);
+    g.fill();
+    g.strokeStyle = withAlpha('#ff9a9a', 0.9 * (1 - f));
+    g.lineWidth = 2;
+    for (let k = 0; k < 3; k++) {
+      g.beginPath();
+      g.moveTo(px + 6 + k * 4, py - 12 - k * 3);
+      g.lineTo(px - 2 + k * 4, py + 6 + k * 2);
+      g.stroke();
+    }
+    g.restore();
+    // brief red flash tint on the hero
+    if (f < 0.5) {
+      g.save();
+      g.globalAlpha = (0.5 - f) * 0.5;
+      g.fillStyle = colors.accent;
+      g.fillRect(hero.x - 10, hero.y - 13, 20, 28);
+      g.restore();
     }
   }
 }

@@ -1,7 +1,7 @@
 # TWINSPARK SAGA — The Clockstar Letter
 
 <!-- versioning:start -->
-**Versione:** `0.3.2`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-17
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.2`
+`0.4.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -39,7 +39,7 @@ bros-saga-pwa/
 ├── blender/       build_art.py, build_sprites.py, build_tiles.py and the bros-saga.blend source scene
 ├── src/
 │   ├── main.ts
-│   ├── game/      Types, constants and the game orchestrator (save v4 + migration, settings)
+│   ├── game/      Types, constants, first-battle tutorial and the game orchestrator (save v4 + migration, settings)
 │   ├── data/      Cogmice, enemies (with escorts and unique signature attacks), areas, items, moves, powers
 │   ├── systems/   Overworld, BattleSystem cue engine, audio, minigames, meta progression
 │   ├── render/    Sprite/tile atlas loaders, battle layout, attack FX, procedural fallback and canvas renderer
@@ -61,6 +61,8 @@ The 13 area backdrops, title/key art, PWA icons, hero/enemy sprites and overworl
 - **A**: jump, open chests, talk to quest NPCs and strike roaming enemies first (jump opening: softened enemies).
 - **B**: hammer swing — breaks **spark caches** for coins and strikes first with a hammer opening (cracked armour).
 - **POWER**: uses unlocked field powers — Spring Jump (double jump), Anvil Drop, Coil Glide, Forge Dash / Volt Dash and Link Guard.
+- **Boss guardians & seals**: each boss patrols its area under a golden crown marker. The road ahead is **sealed** (padlock on the exit) until the boss is defeated; once it falls the boss disappears from the map, the seal breaks and the next area unlocks.
+- First **normal New Adventure** starts with a guided tutorial battle: the menu is gated to JUMP, then defence is explained on the first enemy callout, and HAMMER finishes the lesson (saved in `bros-saga:tutorial`).
 - 13 deterministic areas, 10 bosses, chests, spark caches, side quests, roaming multi-enemy encounters.
 
 ### Battle: A/B cue engine
@@ -87,6 +89,22 @@ Cues are data-driven per move:
 - **Hold-release cues**: press and hold before the window closes, then release inside the window.
 - **Spark meter** (0–100): builds with good/perfect cues, perfect guards, counters and Link Guard. At 100% Spark Burst appears in the command menu.
 - **Defence**: when an enemy's turn comes it winds up its own **signature attack** (a callout banner appears on the stage and the message names the move), then launches it from the right toward the cogmouse on the left. Answer the matching cue during the timing window: A to hop/duck/dodge or B to hammer-parry. Bosses chain multiple cues (e.g. A → B, B → A, or A → B → A for the Night Emperor). Good defence dodges and counters; perfect defence adds extra Spark.
+- **Defence animations**: while the attack approaches, the defender braces for the required cue (crouched with a gold ring for A, hammer raised with a cyan ring for B). On a successful cue the hero hops over the blow (dodge) or swings the hammer into a deflect burst (parry); on a miss the hero is knocked back with a red impact flash. Hit enemies flash, tremble and pop their damage number.
+- **Boss phase 2 (ENRAGED)**: when a boss drops to 50% HP or below it turns **ENRAGED** — a red aura, an `ENRAGED` pill, a red callout banner and a `[ENRAGED]` message mark it. Enraged attacks hit 20% harder and use a longer, faster cue chain:
+
+| Boss | Base chain | Enraged chain |
+| --- | --- | --- |
+| Copper Cap | B | B → B |
+| Vapor King | A | A → A |
+| Starling | A → B | A → B → A |
+| Dune King | B | B → B → A |
+| Frost Warden | A | A → A |
+| Sky Tyrant | A → B | A → B → A |
+| Sunken Warden | B | B → A |
+| Clockwork Duo | B → A | B → A → B |
+| Storm Herald | A → B | A → B → A |
+| Night Emperor | A → B → A | A → B → A → B |
+
 - **Statuses**: burn/shock tick damage at the start of the enemy's action; stun skips a turn; defence-down softens armour.
 - **Timing Assist** and **Haptics** are toggleable in Settings (saved under `bros-saga:settings`).
 
@@ -200,9 +218,9 @@ Arrows/WASD move · J/Space/Enter = A · K/X = B · Tab/Shift = SWAP (field and 
 ## Testing
 
 ```bash
-npm test              # 36/36 logic tests
-npm run test:browser  # multi-enemy battles, cue engine, hero & enemy attack animations, hammer cache, badges, offline PWA, screenshots
-npm run test:mobile   # 844x390 + 390x844 layout, same-height stage, protagonist/enemy attacks, A/B touch cues, settings, screenshots
+npm test              # 44/44 logic tests
+npm run test:browser  # tutorial, multi-enemy battles, cue engine, hero & enemy animations, boss enrage, seals, badges, offline PWA, screenshots
+npm run test:mobile   # 844x390 + 390x844 layout, tutorial overlay, same-height stage, protagonist/enemy attacks, A/B touch cues, settings, screenshots
 ```
 
-The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses and deterministic spark caches.
+The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks, same-ground-line stage layout, right-to-left attack progress, left-to-right protagonist move progress/poses, defence outcomes and poses, tutorial state machine, boss enraged chains/phase 2 and sealed exits, and deterministic spark caches.

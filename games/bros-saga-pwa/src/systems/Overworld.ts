@@ -19,6 +19,7 @@ export interface WorldCallbacks {
   onSound: (name: string) => void;
   onDialogue: (text: string) => void;
   onNpc: (questId: string) => void;
+  isBossDefeated: (bossId: string) => boolean;
 }
 
 const CHEST_ITEMS = ['mushroom', 'pepper', 'oneup'];
@@ -47,6 +48,12 @@ export class Overworld {
   private prevPower = false;
   private actionWindow = 0;
   private lastActionKind: 'jump' | 'hammer' = 'jump';
+  private sealMessageCooldown = 0;
+
+  /** True when the exit is guarded by a boss that is still undefeated. */
+  exitLocked(exit: AreaData['exits'][number]): boolean {
+    return !!exit.requiresBoss && !this.cb.isBossDefeated(exit.requiresBoss);
+  }
 
   private leaderName(): string {
     return this.leader === 'nib' ? 'Nib' : 'Tock';
@@ -67,7 +74,7 @@ export class Overworld {
       kind: s.kind, x: s.x * TILE + 8, y: s.y * TILE + 8,
       homeX: s.x * TILE + 8, homeY: s.y * TILE + 8, phase: i * 1.7
     }));
-    if (def.boss) {
+    if (def.boss && !this.cb.isBossDefeated(def.boss)) {
       const bx = (this.data.width - 6) * TILE + 8;
       const by = this.data.spawn.y * TILE + 8;
       this.enemies.push({ kind: def.boss, x: bx, y: by, homeX: bx, homeY: by, phase: 0.5 });
@@ -81,6 +88,7 @@ export class Overworld {
     this.shieldTimer = 0;
     this.doubleUsed = false;
     this.facing = 1;
+    this.sealMessageCooldown = 0;
   }
 
   get camera() {
@@ -111,6 +119,7 @@ export class Overworld {
     this.time += dt;
     this.actionFlash = Math.max(0, this.actionFlash - dt * 3);
     this.actionWindow = Math.max(0, this.actionWindow - dt);
+    this.sealMessageCooldown = Math.max(0, this.sealMessageCooldown - dt);
 
     if (input.swap && !this.prevSwap) {
       this.leader = this.leader === 'nib' ? 'tock' : 'nib';
@@ -185,7 +194,17 @@ export class Overworld {
 
     const tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
     const door = this.data.exits.find((ex) => ex.x === tx && ex.y === ty);
-    if (door) this.cb.onExit(door.to, door.dir);
+    if (door) {
+      if (this.exitLocked(door)) {
+        if (this.sealMessageCooldown <= 0) {
+          this.sealMessageCooldown = 2.5;
+          this.cb.onDialogue(`The way is sealed! Defeat ${this.enemyName(door.requiresBoss!)} to break the seal.`);
+          this.cb.onSound('miss');
+        }
+      } else {
+        this.cb.onExit(door.to, door.dir);
+      }
+    }
   }
 
   private usePower(input: WorldInput) {
