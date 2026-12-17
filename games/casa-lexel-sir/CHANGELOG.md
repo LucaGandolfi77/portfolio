@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.1.7] - 2026-12-17
+
+### Added
+
+- Apertura cinematografica: la camera parte dal vialetto e accompagna il personaggio alla visuale di gioco.
+- Ingresso e uscita animati per i minigiochi, con bersagli luminosi, posa a scatto e ombre morbide.
+- Nuovi dettagli Blender per fumetti, frammenti di piastrelle, camera da letto, lavabo, tapparelle, pittura, lampadario e attività ricorrenti.
+
+### Changed
+
+- Gli oggetti dei minigiochi ora hanno forme, materiali e accessori più riconoscibili; il kit Blender resta a 8,6 MiB.
+
 ## [0.1.6] - 2026-12-16
 
 ### Added

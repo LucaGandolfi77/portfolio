@@ -76,3 +76,36 @@ body.editor-active #world{touch-action:none}
 #miniStep::before{content:'PASSAGGI'}
 #miniScore::before{content:'QUALITÀ'}
 @media(max-width:650px){.mini-progress{gap:6px;margin:8px 0}.mini-progress span{min-height:40px;padding:6px 8px;font-size:9px}}
+
+/* A short camera arrival carries the title into the 3D world. */
+.game-intro{position:absolute;inset:0;z-index:4;display:grid;place-items:center;overflow:hidden;background:linear-gradient(180deg,#0b100de8,#0b100d70 48%,#0b100de0);opacity:1;pointer-events:none;transition:opacity 1.65s ease,visibility 1.65s ease;}
+.game-intro::before,.game-intro::after{position:absolute;inset:0;content:"";pointer-events:none}
+.game-intro::before{background:linear-gradient(105deg,transparent 36%,#d5ff5812 49%,#ffffff18 50%,transparent 63%);transform:translateX(-70%);}
+.game-intro::after{border:1px solid #d5ff5826;inset:18px;}
+.game-intro.is-revealing{opacity:0;visibility:hidden}
+.game-intro.is-revealing::before{animation:intro-sweep 1.15s ease-out both}
+.game-intro-copy{display:grid;justify-items:center;gap:12px;padding:22px;text-align:center;color:#fff4d8;text-shadow:0 3px 22px #000b;transition:transform 1.1s cubic-bezier(.2,.8,.2,1),opacity .8s ease;}
+.game-intro-copy>span{color:var(--lime);font:10px 'DM Mono',monospace;letter-spacing:.22em}
+.game-intro-copy>strong{font-size:clamp(28px,6vw,68px);font-weight:500;letter-spacing:.08em}
+.game-intro-copy>strong b{font-weight:900}
+.game-intro-copy>strong i{color:var(--lime);font-style:normal}
+.game-intro-copy>small{color:#e0e5d7;font:11px 'DM Mono',monospace;letter-spacing:.08em}
+.game-intro-rule{width:min(190px,42vw);height:2px;margin-top:8px;background:var(--lime);box-shadow:0 0 18px #d5ff58a0;transform-origin:center;}
+.game-intro.is-revealing .game-intro-copy{opacity:0;transform:translateY(-13px) scale(1.035)}
+.game-intro.is-revealing .game-intro-rule{transform:scaleX(0);transition:transform .65s ease}
+@keyframes intro-sweep{to{transform:translateX(70%)}}
+
+/* Workbench entry and exit: zoom from the room into the Blender work surface. */
+.minigame{opacity:0;background:#07100b00;backdrop-filter:blur(0);transition:opacity .28s ease,background-color .34s ease,backdrop-filter .34s ease}
+.minigame[hidden]{display:none}
+.minigame.entered{opacity:1;background:#07100bdc;backdrop-filter:blur(10px)}
+.minigame:not(.entered){pointer-events:none}
+.mini-card{opacity:0;transform:translateY(17px) scale(.965);filter:blur(3px);transition:opacity .28s ease,transform .38s cubic-bezier(.18,.75,.22,1),filter .3s ease}
+.minigame.entered .mini-card{opacity:1;transform:translateY(0) scale(1);filter:none}
+.mini-viewport{transform:scale(.965);filter:brightness(.7) saturate(.8);transition:transform .52s cubic-bezier(.16,.78,.2,1),filter .52s ease}
+.minigame.entered .mini-viewport{transform:scale(1);filter:brightness(1) saturate(1)}
+.minigame.leaving .mini-card{opacity:0;transform:translateY(10px) scale(.98);filter:blur(2px)}
+.minigame.leaving{opacity:0;background:#07100b00;backdrop-filter:blur(0)}
+.editor-active .minigame[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.game-intro,.game-intro-copy,.mini-card,.mini-viewport,.minigame{transition:none!important;animation:none!important}.game-intro.is-revealing::before{display:none}}
+@media(max-width:650px){.game-intro::after{inset:9px}.game-intro-copy>span{font-size:8px}.game-intro-copy>small{max-width:235px;line-height:1.55;font-size:9px}}
