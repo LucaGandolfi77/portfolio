@@ -17,6 +17,23 @@ Tutte le modifiche rilevanti sono documentate in questo file.
   di caricamento visibile al primo ingresso; modalità kit/fallback fissata
   per la sessione.
 
+- Fondali cinematografici renderizzati in Cycles (`blender/render_backdrops.py`,
+  `npm run backdrops`) per titolo e finale, e photo mode (`F` o 📷):
+  camera libera con zoom e cartolina PNG con timbro del capitolo.
+- Mondo vivo: sampan che risale il canale, due passanti sul sentiero,
+  stormi di uccelli, lucciole di notte, pozzanghere con anelli nella
+  pioggia e flicker per-istanza delle lanterne.
+- Gesti dei personaggi: coda di Mei e visore di Hao-7 come nodi animati
+  del kit, Nainai che versa il tè; regia camera con push-in di capitolo,
+  micro-handheld e colpo di FOV sul riavvolgimento (spento con
+  `prefers-reduced-motion`).
+- Suono adattivo: passi sincronizzati col passo e bagnati sotto la
+  pioggia, ambienti per capitolo (uccelli, folla, acqua, gocce, grilli),
+  motivi musicali per capitolo e micro-blip vocali per personaggio.
+- UI da museo e accessibilità: diario come mappa del filo, galleria dei
+  finali sbloccati, `aria-live` sui dialoghi, toggle testo grande e
+  riduzione del movimento in camera.
+
 ### Changed
 
 - Case della skyline rivolte verso la città (finestre e porte visibili).

@@ -49,14 +49,15 @@ const PROP_NAMES = [
   "deliveryBike",
   "rocks",
   "grassTufts",
-  "lilyPads"
+  "lilyPads",
+  "sampan"
 ];
 
 const CHAR_IDS = ["mei", "nainai", "hao7", "chen", "feng", "shen", "zhou"];
 const CHAR_PARTS = ["torso", "head", "arm", "leg"];
 const CHAR_NAMES = CHAR_IDS.flatMap((id) =>
   CHAR_PARTS.map((part) => `char-${id}-${part}`)
-).concat("char-chen-exo");
+).concat("char-chen-exo", "char-mei-ponytail", "char-hao7-visor");
 
 describe("Blender kit (kit-suzhou.glb)", () => {
   const glb = readGlb();

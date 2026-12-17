@@ -1,4 +1,4 @@
-import { CHARACTERS, JOURNAL } from "../data/story";
+import { CHARACTERS, ENDINGS, JOURNAL } from "../data/story";
 import type { Ending, Hotspot, Lang, StoryState } from "../data/types";
 import {
   activeDialogue,
@@ -17,7 +17,19 @@ import {
   startDialogue,
   visibleChoices
 } from "../game/engine";
-import { clearState, loadLang, loadSound, loadState, saveLang, saveSound, saveState } from "../game/save";
+import {
+  clearState,
+  loadEndings,
+  loadLang,
+  loadSound,
+  loadState,
+  loadTextSize,
+  saveEndings,
+  saveLang,
+  saveSound,
+  saveState,
+  saveTextSize
+} from "../game/save";
 import { interpolate, t } from "../data/strings";
 import { AudioEngine } from "../world/audio";
 import type { World } from "../world/world";
@@ -26,7 +38,7 @@ import type { World } from "../world/world";
 // non scarica il chunk 3D finché il giocatore non entra in partita.
 
 type Screen = "title" | "intro" | "tutorial" | "game" | "ending";
-type Overlay = "journal" | "menu" | "help" | "chapter" | "chapterComplete" | null;
+type Overlay = "journal" | "menu" | "help" | "endings" | "chapter" | "chapterComplete" | null;
 
 function esc(value: string): string {
   return value
@@ -34,6 +46,15 @@ function esc(value: string): string {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+/**
+ * Fondale cinematografico renderizzato in Blender (public/art/backdrop-*.webp,
+ * blender/render_backdrops.py). Se il file manca, il div è trasparente e resta
+ * visibile l'SVG di titleArt() sotto: nessuna immagine rotta.
+ */
+function titleBackdrop(kind: "alba" | "pioggia" | "lanterne"): string {
+  return `<div class="title-backdrop" style="background-image:url('${import.meta.env.BASE_URL}art/backdrop-${kind}.webp')" aria-hidden="true"></div>`;
 }
 
 function titleArt(): string {
@@ -113,6 +134,10 @@ export class App {
   private toastTimer = 0;
   private soundOn = loadSound();
   private joystickPointer: number | null = null;
+  private lastVoiceNode = "";
+  private endings = loadEndings();
+  private textSize = loadTextSize();
+  private photoMode = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -122,6 +147,7 @@ export class App {
     this.ui.addEventListener("click", (event) => void this.onClick(event));
     window.addEventListener("keydown", (event) => this.onKeyDown(event));
     this.root.addEventListener("pointerdown", () => void this.ensureAudio(), { once: true });
+    document.documentElement.classList.toggle("text-large", this.textSize === "large");
   }
 
   start(): void {
@@ -174,11 +200,13 @@ export class App {
     const continueLabel = saved?.finalChoice ? this.tt("ending") : this.tt("continueStory");
     this.ui.innerHTML = `<div class="screen title-screen">
       ${titleArt()}
+      ${titleBackdrop("alba")}
       <div class="title-shade"></div>
       <header class="title-top">
         <span class="seal">丝</span>
         <span class="seal seal-two">硅</span>
         <div class="title-actions">
+          ${this.endings.length ? `<button class="chip-button" data-action="endings" title="${esc(this.tt("ending"))}">✉ ${this.endings.length}/4</button>` : ""}
           <button class="chip-button" data-action="lang">${this.lang === "it" ? "EN" : "IT"}</button>
           <button class="chip-button" data-action="sound">${this.soundOn ? "♪" : "🔇"}</button>
           <button class="chip-button" data-action="about">?</button>
@@ -199,7 +227,7 @@ export class App {
         <span>${esc(this.tt("creditsFoot"))}</span>
         <span>${esc(this.tt("offline"))} · ${esc(this.tt("install"))}</span>
       </div>
-      ${this.overlay === "help" ? this.overlayHtml() : ""}
+      ${this.overlay === "help" || this.overlay === "endings" ? this.overlayHtml() : ""}
     </div>`;
   }
 
@@ -287,23 +315,86 @@ export class App {
     const chapter = currentChapter(this.state);
     this.world.loadChapter(chapter, availableHotspots(this.state, chapter));
     this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
-    this.audio.setWeather(chapter.weather);
     if (this.state.dialogue) {
       const node = activeNode(this.state);
       this.world.focusDialogue(node && node.speaker !== "mei" && node.speaker !== "narrator" ? node.speaker : null);
     } else {
       this.world.clearDialogueFocus();
     }
-    this.audio.chapter();
+    this.audio.enterChapter(chapter.id, chapter.weather);
+  }
+
+  /** Photo mode: UI nascosta, camera libera, cartolina scaricabile. */
+  private togglePhotoMode(enabled: boolean): void {
+    this.photoMode = enabled;
+    this.world?.setPhotoMode(enabled);
+    this.renderGame();
+  }
+
+  private capturePhoto(): void {
+    const url = this.world?.captureFrame();
+    if (!url) return;
+    const chapter = this.state ? currentChapter(this.state) : null;
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 800;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const scale = Math.max(canvas.width / image.width, canvas.height / image.height);
+      const w = image.width * scale;
+      const h = image.height * scale;
+      ctx.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      ctx.strokeStyle = "rgba(244,230,200,0.9)";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+      ctx.fillStyle = "rgba(10,20,24,0.55)";
+      ctx.fillRect(18, canvas.height - 120, canvas.width - 36, 102);
+      ctx.fillStyle = "#f4e6c8";
+      ctx.font = "italic 34px Georgia, serif";
+      ctx.fillText(
+        `${this.tt("appName")} · ${chapter ? chapter.title[this.lang] : ""} · Suzhou 2032`,
+        48,
+        canvas.height - 60
+      );
+      ctx.fillStyle = "#b94b3f";
+      ctx.beginPath();
+      ctx.arc(canvas.width - 90, canvas.height - 70, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f4e6c8";
+      ctx.font = "bold 40px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("印", canvas.width - 90, canvas.height - 72);
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = `seta-${chapter?.id ?? "suzhou"}-${Date.now()}.png`;
+      link.click();
+      this.toast(this.tt("photoSaved"));
+    };
+    image.src = url;
   }
 
   private renderGame(): void {
     if (!this.state) return;
     this.setScreen("game");
+    if (this.photoMode) {
+      this.ui.innerHTML = `<div class="photo-bar" role="toolbar" aria-label="${esc(this.tt("photo"))}">
+        <button class="button button-primary" data-action="photo-shot" type="button">${esc(this.tt("photoShot"))}</button>
+        <button class="button button-ghost" data-action="photo-exit" type="button">${esc(this.tt("photoExit"))}</button>
+        <span class="photo-hint">${esc(this.tt("photoHint"))}</span>
+      </div>`;
+      return;
+    }
     const chapter = currentChapter(this.state);
     const dialogue = activeDialogue(this.state);
     const node = activeNode(this.state);
     const hasDialogue = Boolean(this.state.dialogue && dialogue && node);
+    if (hasDialogue && node && node.id !== this.lastVoiceNode) {
+      this.lastVoiceNode = node.id;
+      this.audio.voice(node.speaker);
+    }
     const canInteract = this.nearby && !hasDialogue && !this.overlay;
     const hudClass = hasDialogue ? "hud is-dialogue" : "hud";
     this.ui.innerHTML = `<div class="${hudClass}">
@@ -314,6 +405,7 @@ export class App {
           <span>${esc(chapter.location[this.lang])}</span>
         </div>
         <div class="hud-actions">
+          <button class="icon-button" data-action="photo" title="${esc(this.tt("photo"))}">📷</button>
           <button class="icon-button" data-action="journal" title="${esc(this.tt("journal"))}">${this.tt("journal")}</button>
           <button class="icon-button" data-action="sound" title="${esc(this.tt("soundOn"))}">${this.soundOn ? "♪" : "🔇"}</button>
           <button class="icon-button" data-action="lang">${this.lang === "it" ? "EN" : "IT"}</button>
@@ -356,7 +448,7 @@ export class App {
           .join("")}</div>`
       : "";
     return `<div class="dialogue-layer">
-      <div class="dialogue-box">
+      <div class="dialogue-box" role="group" aria-live="polite">
         <div class="dialogue-head">
           <span class="speaker">${esc(speakerName)}</span>
           ${role ? `<span class="speaker-role">${esc(role)}</span>` : ""}
@@ -379,7 +471,27 @@ export class App {
     if (this.overlay === "journal") return this.journalHtml();
     if (this.overlay === "menu") return this.menuHtml();
     if (this.overlay === "help") return this.helpHtml();
+    if (this.overlay === "endings") return this.endingsHtml();
     return "";
+  }
+
+  /** Galleria dei finali: timbri sbloccati in locale, gli altri restano segreti. */
+  private endingsHtml(): string {
+    const cards = Object.values(ENDINGS)
+      .map((ending) => {
+        const unlocked = this.endings.includes(ending.id);
+        return unlocked
+          ? `<article class="ending-stamp is-unlocked"><span class="stamp-seal">印</span><h3>${esc(ending.title[this.lang])}</h3><p class="stamp-kicker">${esc(ending.kicker[this.lang])}</p></article>`
+          : `<article class="ending-stamp"><span class="stamp-seal">?</span><h3>${esc(this.tt("endingLocked"))}</h3><p class="stamp-kicker">${esc(this.tt("endingLockedHint"))}</p></article>`;
+      })
+      .join("");
+    return `<div class="modal-layer" role="dialog" aria-modal="true" tabindex="-1">
+      <div class="modal endings-modal">
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("ending"))}</p><h2>${esc(this.tt("endingsGallery"))}</h2></div><button class="icon-button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
+        <div class="ending-stamps">${cards}</div>
+        <button class="button button-primary" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
+      </div>
+    </div>`;
   }
 
   private chapterOverlayHtml(): string {
@@ -402,15 +514,24 @@ export class App {
   private journalHtml(): string {
     if (!this.state) return "";
     const entries = activeJournal(this.state);
+    // Mappa del filo: i fatti sono nodi su un filo di seta che attraversa i ricordi.
     const factsHtml = entries.length
-      ? entries
-          .map(
-            (entry) => `<article class="journal-entry">
-              <h3>${esc(entry.title[this.lang])}</h3>
-              <p>${esc(entry.body[this.lang])}</p>
-            </article>`
-          )
-          .join("")
+      ? `<div class="thread-map">
+          <svg class="thread-line" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M20 0 C 7 16, 33 30, 20 46 C 9 60, 31 74, 20 88 C 14 94, 24 98, 20 100" />
+          </svg>
+          <ol>${entries
+            .map(
+              (entry, index) => `<li class="thread-node ${index % 2 ? "side-b" : "side-a"}">
+                <span class="thread-knot" aria-hidden="true"></span>
+                <article class="journal-entry">
+                  <h3>${esc(entry.title[this.lang])}</h3>
+                  <p>${esc(entry.body[this.lang])}</p>
+                </article>
+              </li>`
+            )
+            .join("")}</ol>
+        </div>`
       : `<p class="empty-note">${esc(this.tt("journalEmpty"))}</p>`;
     const cast = Object.values(CHARACTERS)
       .filter((character) => character.id !== "narrator")
@@ -453,6 +574,7 @@ export class App {
           <button class="menu-item" data-action="journal"><b>${esc(this.tt("journal"))}</b><small>${esc(this.tt("facts"))}: ${this.state.facts.length}</small></button>
           <button class="menu-item" data-action="sound"><b>${this.soundOn ? esc(this.tt("soundOn")) : esc(this.tt("soundOff"))}</b><small>${esc(this.tt("audioHint"))}</small></button>
           <button class="menu-item" data-action="lang"><b>${this.lang === "it" ? "English" : "Italiano"}</b><small>${esc(this.tt("language"))}</small></button>
+          <button class="menu-item" data-action="text-size"><b>Aa ${esc(this.tt("textSize"))}</b><small>${this.textSize === "large" ? esc(this.tt("textLarge")) : esc(this.tt("textNormal"))}</small></button>
           <button class="menu-item" data-action="help"><b>${esc(this.tt("help"))}</b><small>${esc(this.tt("controls"))}</small></button>
           <button class="menu-item" data-action="restart"><b>${esc(this.tt("restart"))}</b><small>${esc(this.tt("restartHint"))}</small></button>
           <button class="menu-item danger" data-action="to-title"><b>${esc(this.tt("toTitle"))}</b><small>${esc(this.tt("quitConfirm"))}</small></button>
@@ -484,9 +606,13 @@ export class App {
       this.renderGame();
       return;
     }
+    if (!this.endings.includes(ending.id)) {
+      this.endings = [...this.endings, ending.id];
+      saveEndings(this.endings);
+    }
     this.setScreen("ending");
     this.ui.innerHTML = `<div class="ending-screen">
-      ${titleArt()}<div class="title-shade"></div>
+      ${titleArt()}${titleBackdrop("lanterne")}<div class="title-shade"></div>
       <div class="ending-card">
         <p class="eyebrow">${esc(this.tt("ending"))} · ${esc(this.tt("finalEnding"))}</p>
         <h1>${esc(ending.title[this.lang])}</h1>
@@ -576,6 +702,7 @@ export class App {
       this.state = rewindDialogue(this.state);
       this.save();
       this.audio.rewind();
+      this.world?.punchRewind();
       this.root.classList.remove("is-rewinding");
       void this.root.offsetWidth;
       this.root.classList.add("is-rewinding");
@@ -727,6 +854,15 @@ export class App {
           this.world?.setInputEnabled(!this.state?.dialogue);
           this.renderCurrent();
           break;
+        case "photo":
+          this.togglePhotoMode(true);
+          break;
+        case "photo-shot":
+          this.capturePhoto();
+          break;
+        case "photo-exit":
+          this.togglePhotoMode(false);
+          break;
         case "restart":
           if (window.confirm(this.tt("restartConfirm"))) {
             clearState();
@@ -762,6 +898,16 @@ export class App {
         case "about":
           this.overlay = "help";
           this.renderTitle();
+          break;
+        case "endings":
+          this.overlay = "endings";
+          this.renderTitle();
+          break;
+        case "text-size":
+          this.textSize = this.textSize === "large" ? "normal" : "large";
+          saveTextSize(this.textSize);
+          document.documentElement.classList.toggle("text-large", this.textSize === "large");
+          this.renderCurrent();
           break;
         default:
           break;
@@ -803,6 +949,11 @@ export class App {
       if ((key === " " || key === "enter") && !activeNode(this.state)?.choices?.length) this.advance();
       return;
     }
+    if (key === "f" && !this.overlay) {
+      this.togglePhotoMode(!this.photoMode);
+      return;
+    }
+    if (this.photoMode) return;
     if (key === "j") {
       if (this.overlay === "journal") {
         this.overlay = null;
@@ -886,6 +1037,7 @@ export class App {
       this.lastTime = now;
       if (this.screen === "game" && this.world) {
         this.world.update(this.overlay ? 0 : dt);
+        this.audio.tick(dt, !this.overlay && this.world.isMoving());
       }
       this.raf = requestAnimationFrame(loop);
     };

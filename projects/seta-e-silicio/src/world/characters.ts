@@ -64,6 +64,8 @@ export class CharacterRig {
   readonly id: CharacterId;
   private readonly phase: number;
   private readonly baseY: number;
+  private ponytail: THREE.Object3D | null = null;
+  private visor: THREE.MeshStandardMaterial | null = null;
 
   constructor(id: CharacterId) {
     this.id = id;
@@ -237,6 +239,24 @@ export class CharacterRig {
       const exo = kitProp("char-chen-exo");
       if (exo) this.rightArm.add(exo);
     }
+    if (id === "mei") {
+      this.ponytail = kitProp("char-mei-ponytail", palette);
+      if (this.ponytail) this.head.add(this.ponytail);
+    }
+    if (id === "hao7") {
+      const visor = kitProp("char-hao7-visor", palette);
+      if (visor) {
+        this.head.add(visor);
+        visor.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            const material = (Array.isArray(child.material) ? child.material[0] : child.material) as THREE.MeshStandardMaterial;
+            this.visor = material.clone();
+            this.visor.userData.setaKitOwned = true;
+            child.material = this.visor;
+          }
+        });
+      }
+    }
     return true;
   }
 
@@ -258,6 +278,18 @@ export class CharacterRig {
     this.body.position.y = Math.sin(time * 1.8 + this.phase) * (moving ? 0.015 : 0.008);
     this.head.rotation.y = Math.sin(time * 0.55 + this.phase) * 0.08;
     this.group.position.y = this.baseY + (moving ? Math.abs(Math.sin(time * 9 + this.phase)) * 0.025 : 0);
+    // Gesti: la coda di Mei oscilla, il visore di Hao-7 pulsa, Nainai versa il tè.
+    if (this.ponytail) {
+      this.ponytail.rotation.z = Math.sin(time * 2.2 + this.phase) * 0.18 + (moving ? Math.sin(time * 9) * 0.1 : 0);
+      this.ponytail.rotation.x = Math.sin(time * 1.5 + this.phase) * 0.08;
+    }
+    if (this.visor) {
+      this.visor.emissiveIntensity = 1.6 + Math.sin(time * 2.6) * 0.7;
+    }
+    if (this.id === "nainai" && !moving) {
+      this.rightArm.rotation.x = -0.75 + Math.sin(time * 1.1) * 0.18;
+      this.rightArm.rotation.z = -0.15;
+    }
     if (dt < 0) return;
   }
 
@@ -272,7 +304,15 @@ export class CharacterRig {
   dispose(): void {
     this.group.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        if (child.userData.setaKitShared) return; // geometrie/materiali del template GLB
+        if (child.userData.setaKitShared) {
+          // Geometrie/materiali del template GLB restano; si dispone solo
+          // dei materiali clonati propri (es. il visore pulsante di Hao-7).
+          const shared = child.material;
+          (Array.isArray(shared) ? shared : [shared]).forEach((entry) => {
+            if (entry.userData.setaKitOwned) entry.dispose();
+          });
+          return;
+        }
         child.geometry.dispose();
         const material = child.material;
         if (Array.isArray(material)) material.forEach((entry) => entry.dispose());

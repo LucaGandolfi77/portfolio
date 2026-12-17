@@ -3,6 +3,8 @@ import type { Lang, StoryState } from "../data/types";
 const SAVE_KEY = "seta.save.v1";
 const LANG_KEY = "seta.lang.v1";
 const SOUND_KEY = "seta.sound.v1";
+const ENDINGS_KEY = "seta.endings.v1";
+const TEXT_SIZE_KEY = "seta.textsize.v1";
 
 function storage(): Storage | null {
   try {
@@ -101,6 +103,48 @@ export function saveSound(on: boolean): void {
   if (!store) return;
   try {
     store.setItem(SOUND_KEY, on ? "on" : "off");
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Finali già raggiunti (per la galleria dei timbri nel titolo). */
+export function loadEndings(): string[] {
+  const store = storage();
+  if (!store) return [];
+  try {
+    const parsed = JSON.parse(store.getItem(ENDINGS_KEY) || "[]") as unknown;
+    return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveEndings(ids: string[]): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    store.setItem(ENDINGS_KEY, JSON.stringify([...new Set(ids)]));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadTextSize(): "normal" | "large" {
+  const store = storage();
+  if (!store) return "normal";
+  try {
+    return store.getItem(TEXT_SIZE_KEY) === "large" ? "large" : "normal";
+  } catch {
+    return "normal";
+  }
+}
+
+export function saveTextSize(size: "normal" | "large"): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    store.setItem(TEXT_SIZE_KEY, size);
   } catch {
     /* ignore */
   }

@@ -10,7 +10,8 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs"
+    "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs",
+    "backdrops": "${BLENDER:-blender} -b --factory-startup --python blender/render_backdrops.py"
   },
   "dependencies": {
     "three": "^0.180.0"

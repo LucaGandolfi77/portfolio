@@ -2,10 +2,14 @@ import * as THREE from "three";
 import type { Chapter, CharacterId, Hotspot } from "../data/types";
 import { createCharacter, type CharacterRig } from "./characters";
 import {
+  BirdFlock,
+  Fireflies,
   KoiPond,
   LanternRiver,
   Maglev,
+  Puddles,
   Rain,
+  Sampan,
   createBridge,
   createBush,
   createCalligraphyTable,
@@ -56,6 +60,11 @@ const CAMERA_HEIGHT = 3.8;
 
 function disposeGroup(group: THREE.Object3D): void {
   group.traverse((child) => {
+    if (child instanceof THREE.Points) {
+      child.geometry.dispose();
+      (child.material as THREE.Material).dispose();
+      return;
+    }
     if (child instanceof THREE.Mesh) {
       // I clone del kit Blender condividono geometrie/materiali col template
       // GLB (vedi kit.ts): si dispone solo dei materiali ritinteggiati propri.
@@ -96,6 +105,12 @@ export class World {
   private lanternRiver: LanternRiver | null = null;
   private koi: KoiPond | null = null;
   private maglev: Maglev | null = null;
+  private sampan: Sampan | null = null;
+  private birds: BirdFlock | null = null;
+  private fireflies: Fireflies | null = null;
+  private puddles: Puddles | null = null;
+  private walkers: Array<{ rig: CharacterRig; path: THREE.Vector3[]; leg: number; speed: number }> = [];
+  private glowMaterials: THREE.MeshStandardMaterial[] = [];
   private obstacles: Obstacle[] = [];
   private keys = new Set<string>();
   private joystick = { x: 0, z: 0 };
@@ -108,7 +123,17 @@ export class World {
   private lastDragX = 0;
   private time = 0;
   private disposed = false;
+  private moving = false;
   private readonly lowPower: boolean;
+  private readonly reducedMotion: boolean;
+  /* Photo mode: camera libera, nessun movimento del personaggio. */
+  private photoMode = false;
+  private cameraDistance = CAMERA_DISTANCE;
+  private cameraHeight = CAMERA_HEIGHT;
+  private cameraPitch = 0;
+  /* Regia: push-in d'apertura, micro-handheld, colpo di FOV sul riavvolgimento. */
+  private introZoom = 0;
+  private fovPunch = 0;
 
   constructor(canvas: HTMLCanvasElement, callbacks: WorldCallbacks = {}) {
     this.canvas = canvas;
@@ -119,6 +144,7 @@ export class World {
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     this.lowPower =
       (navigator.hardwareConcurrency || 8) <= 4 || (typeof memory === "number" && memory <= 4);
+    this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -141,6 +167,7 @@ export class World {
     this.canvas.addEventListener("pointermove", this.onPointerMove);
     this.canvas.addEventListener("pointerup", this.onPointerUp);
     this.canvas.addEventListener("pointercancel", this.onPointerUp);
+    this.canvas.addEventListener("wheel", this.onWheel, { passive: false });
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -166,10 +193,19 @@ export class World {
     const dx = event.clientX - this.lastDragX;
     this.lastDragX = event.clientX;
     this.yaw -= dx * 0.006;
+    if (this.photoMode) {
+      this.cameraPitch = Math.max(-0.5, Math.min(0.6, this.cameraPitch + event.movementY * 0.004));
+    }
   };
 
   private onPointerUp = (): void => {
     this.dragging = false;
+  };
+
+  private onWheel = (event: WheelEvent): void => {
+    if (!this.photoMode) return;
+    event.preventDefault();
+    this.cameraDistance = Math.max(2, Math.min(18, this.cameraDistance + event.deltaY * 0.01));
   };
 
   private resize = (): void => {
@@ -207,6 +243,12 @@ export class World {
     this.lanternRiver = null;
     this.koi = null;
     this.maglev = null;
+    this.sampan = null;
+    this.birds = null;
+    this.fireflies = null;
+    this.puddles = null;
+    this.walkers = [];
+    this.glowMaterials = [];
     this.obstacles = [];
 
     this.scene.background = new THREE.Color(chapter.palette.sky);
@@ -221,6 +263,7 @@ export class World {
     const spawn = chapter.spawn;
     this.player.setPosition(spawn[0], spawn[1]);
     this.player.setRotation(Math.PI);
+    this.introZoom = this.reducedMotion ? 0 : 1;
     this.updateCamera(0.2, true);
     this.callbacks.onReady?.();
   }
@@ -290,6 +333,47 @@ export class World {
     }
     this.maglev = new Maglev();
     this.worldGroup.add(this.maglev.group);
+
+    // Mondo vivo: sampan sul canale, stormi di giorno, lucciole e pozzanghere
+    // di notte/pioggia, passanti sul sentiero.
+    this.sampan = new Sampan();
+    this.worldGroup.add(this.sampan.group);
+    if (chapter.weather !== "rain" && chapter.weather !== "night") {
+      this.birds = new BirdFlock(5);
+      this.worldGroup.add(this.birds.group);
+    }
+    if (chapter.weather === "night" || chapter.weather === "rain") {
+      this.fireflies = new Fireflies(chapter.weather === "night" ? 48 : 20);
+      this.worldGroup.add(this.fireflies.points);
+    }
+    if (chapter.weather === "rain") {
+      this.puddles = new Puddles(10);
+      this.worldGroup.add(this.puddles.group);
+    }
+    this.walkers = [
+      { rig: createCharacter("zhou"), path: [new THREE.Vector3(-12, 0, 8.6), new THREE.Vector3(12, 0, 8.6)], leg: 0, speed: 1.1 },
+      { rig: createCharacter("shen"), path: [new THREE.Vector3(11, 0, 5.4), new THREE.Vector3(-11, 0, 5.4)], leg: 0, speed: 0.9 }
+    ];
+    for (const walker of this.walkers) this.worldGroup.add(walker.rig.group);
+
+    // Materiali che brillano: flicker per-istanza di lanterne e finestre.
+    this.glowMaterials = [];
+    this.worldGroup.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      for (const material of materials) {
+        if (
+          material instanceof THREE.MeshStandardMaterial &&
+          material.emissiveIntensity >= 1 &&
+          !material.userData.flicker
+        ) {
+          material.userData.flicker = true;
+          material.userData.base = material.emissiveIntensity;
+          material.userData.phase = Math.random() * Math.PI * 2;
+          this.glowMaterials.push(material);
+        }
+      }
+    });
 
     for (let index = 0; index < 6; index += 1) {
       const x = -21 + index * 8.4;
@@ -573,8 +657,42 @@ export class World {
     return this.nearby;
   }
 
+  isMoving(): boolean {
+    return this.moving;
+  }
+
   getPlayerPosition(): THREE.Vector3 {
     return this.player.group.position.clone();
+  }
+
+  /** Attiva/disattiva la photo mode: camera libera (drag+rotella), niente UI hotspot. */
+  setPhotoMode(enabled: boolean): void {
+    this.photoMode = enabled;
+    this.markerGroup.visible = !enabled && this.inputEnabled;
+    this.nearby = null;
+    this.callbacks.onNearby?.(null);
+    if (!enabled) {
+      this.cameraDistance = CAMERA_DISTANCE;
+      this.cameraHeight = CAMERA_HEIGHT;
+      this.cameraPitch = 0;
+    }
+  }
+
+  isPhotoMode(): boolean {
+    return this.photoMode;
+  }
+
+  /** Fotogramma corrente come PNG data URL (render forzato prima della lettura). */
+  captureFrame(): string | null {
+    if (!this.chapter) return null;
+    this.renderer.render(this.scene, this.camera);
+    return this.canvas.toDataURL("image/png");
+  }
+
+  /** Colpo di FOV sul riavvolgimento del dialogo (spento con reduced motion). */
+  punchRewind(): void {
+    if (this.reducedMotion) return;
+    this.fovPunch = 1;
   }
 
   private updateCamera(dt: number, snap = false): void {
@@ -584,9 +702,26 @@ export class World {
       this.cameraPosition.lerp(focus.position, lerp);
       this.cameraLook.lerp(focus.look, lerp);
     } else {
-      const targetX = this.player.group.position.x + Math.sin(this.yaw) * CAMERA_DISTANCE;
-      const targetZ = this.player.group.position.z + Math.cos(this.yaw) * CAMERA_DISTANCE;
-      const target = new THREE.Vector3(targetX, this.player.group.position.y + CAMERA_HEIGHT, targetZ);
+      // Push-in d'apertura del capitolo: parte più larga e si avvicina.
+      if (!snap && !this.reducedMotion && this.introZoom > 0) {
+        this.introZoom = Math.max(0, this.introZoom - dt * 0.42);
+      }
+      const distance = this.photoMode
+        ? this.cameraDistance
+        : CAMERA_DISTANCE * (1 + this.introZoom * 0.3);
+      const height = this.photoMode
+        ? this.cameraHeight + Math.sin(this.cameraPitch) * this.cameraDistance
+        : CAMERA_HEIGHT;
+      const planar = Math.cos(this.cameraPitch) * distance;
+      const targetX = this.player.group.position.x + Math.sin(this.yaw) * planar;
+      const targetZ = this.player.group.position.z + Math.cos(this.yaw) * planar;
+      // Micro-handheld: impercettibile deriva da camera a mano.
+      const sway = this.reducedMotion || this.photoMode ? 0 : 1;
+      const target = new THREE.Vector3(
+        targetX + Math.sin(this.time * 0.9) * 0.02 * sway,
+        this.player.group.position.y + height + Math.sin(this.time * 1.3) * 0.015 * sway,
+        targetZ
+      );
       const look = new THREE.Vector3(this.player.group.position.x, this.player.group.position.y + 1.2, this.player.group.position.z);
       const lerp = snap ? 1 : Math.min(1, dt * 5);
       this.cameraPosition.lerp(target, lerp);
@@ -594,6 +729,12 @@ export class World {
     }
     this.camera.position.copy(this.cameraPosition);
     this.camera.lookAt(this.cameraLook);
+    // FOV: 48 base, +10 durante il punch, che rientra in ~0.6 s.
+    if (this.fovPunch > 0 || this.camera.fov !== 48) {
+      this.fovPunch = Math.max(0, this.fovPunch - dt * 1.6);
+      this.camera.fov = 48 + this.fovPunch * 10;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   update(dt: number): void {
@@ -604,6 +745,28 @@ export class World {
     this.lanternRiver?.update(this.time);
     this.koi?.update(this.time);
     this.maglev?.update(this.time);
+    this.sampan?.update(this.time);
+    this.birds?.update(this.time);
+    this.fireflies?.update(this.time);
+    this.puddles?.update(this.time);
+    for (const material of this.glowMaterials) {
+      const { base, phase } = material.userData as { base: number; phase: number };
+      material.emissiveIntensity =
+        base * (0.86 + 0.1 * Math.sin(this.time * 3.1 + phase) + 0.04 * Math.sin(this.time * 11 + phase * 2));
+    }
+    for (const walker of this.walkers) {
+      const from = walker.path[walker.leg];
+      const to = walker.path[(walker.leg + 1) % walker.path.length];
+      const pos = walker.rig.group.position;
+      const dx = to.x - from.x;
+      const dz = to.z - from.z;
+      const length = Math.hypot(dx, dz) || 1;
+      pos.x += (dx / length) * walker.speed * dt;
+      pos.z += (dz / length) * walker.speed * dt;
+      if (Math.hypot(to.x - pos.x, to.z - pos.z) < 0.2) walker.leg = (walker.leg + 1) % walker.path.length;
+      walker.rig.lookAt(pos.x + dx, pos.z + dz);
+      walker.rig.update(dt, true, this.time);
+    }
 
     this.actors.forEach((rig) => rig.update(dt, false, this.time));
     let moving = false;
@@ -630,6 +793,7 @@ export class World {
         moving = true;
       }
     }
+    this.moving = moving;
     this.player.update(dt, moving, this.time);
 
     this.markers.forEach((marker, id) => {
@@ -670,6 +834,7 @@ export class World {
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("pointermove", this.onPointerMove);
     this.canvas.removeEventListener("pointerup", this.onPointerUp);
+    this.canvas.removeEventListener("wheel", this.onWheel);
     this.water?.dispose();
     this.rain?.dispose();
     disposeGroup(this.worldGroup);

@@ -166,3 +166,9 @@ quelli cercati dal codice.
 
 Icone PNG e `og:image`: `node tools/quality/generate-seta-icons.mjs`
 (Playwright rasterizza `public/icon.svg`).
+
+Fondali cinematografici di titolo e finale: `npm run backdrops`
+(`blender/render_backdrops.py`, Cycles headless → `public/art/*.webp`).
+Il gioco include inoltre photo mode (`F`), suono adattivo (passi,
+ambienti, voci) e accessibilità (testo grande, `aria-live`, riduzione
+del movimento rispettata anche dalla camera).

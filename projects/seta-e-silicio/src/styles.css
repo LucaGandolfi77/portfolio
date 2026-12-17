@@ -1492,6 +1492,152 @@ kbd {
   }
 }
 
+/* ---------------------------------------------------------- museum UI */
+
+/* Fondali cinematografici renderizzati in Blender, sopra l'SVG di riserva. */
+.title-backdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.92;
+}
+
+.ending-screen .title-backdrop {
+  opacity: 0.88;
+}
+
+/* Photo mode: barra minimale, il resto è la scena. */
+.photo-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 2rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(7, 22, 27, 0.74);
+  backdrop-filter: blur(6px);
+  z-index: 6;
+}
+
+.photo-hint {
+  color: var(--silk-dim);
+  font-size: 0.78rem;
+}
+
+/* Diario come mappa del filo: nodi alternati su un filo di seta. */
+.thread-map {
+  position: relative;
+}
+
+.thread-line {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  width: 42px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.thread-line path {
+  fill: none;
+  stroke: rgba(217, 157, 67, 0.6);
+  stroke-width: 1.6;
+}
+
+.thread-map ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.thread-node {
+  position: relative;
+  padding-left: 2.8rem;
+}
+
+.thread-node.side-b {
+  padding-left: 3.4rem;
+}
+
+.thread-knot {
+  position: absolute;
+  left: 22px;
+  top: 1.15rem;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--gold-deep);
+  box-shadow: 0 0 0 4px rgba(217, 157, 67, 0.18);
+}
+
+.thread-node.side-b .thread-knot {
+  left: 32px;
+}
+
+.thread-node .journal-entry {
+  border-top: none;
+  padding: 0;
+}
+
+/* Galleria dei finali: timbri. */
+.ending-stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0 1.2rem;
+}
+
+.ending-stamp {
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  padding: 1rem;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.ending-stamp.is-unlocked {
+  opacity: 1;
+  border-style: solid;
+  border-color: rgba(217, 157, 67, 0.6);
+  background: rgba(217, 157, 67, 0.08);
+}
+
+.stamp-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--rust);
+  color: var(--silk);
+  font-family: var(--display);
+  font-size: 1.3rem;
+  margin-bottom: 0.5rem;
+}
+
+.ending-stamp h3 {
+  margin: 0.2rem 0;
+  font-family: var(--display);
+  font-size: 0.95rem;
+}
+
+.stamp-kicker {
+  color: var(--silk-dim);
+  font-size: 0.78rem;
+}
+
+/* Testo grande: scala le unità rem dell'interfaccia. */
+html.text-large {
+  font-size: 118%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

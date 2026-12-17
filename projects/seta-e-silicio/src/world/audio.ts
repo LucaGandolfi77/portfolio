@@ -2,6 +2,18 @@ type AudioContextCtor = typeof AudioContext;
 
 const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
 
+const VOICE_PITCH: Record<string, number> = {
+  mei: 620, nainai: 380, hao7: 880, chen: 300, feng: 520, shen: 460, zhou: 340, narrator: 0
+};
+
+const CHAPTER_MOOD: Record<string, { motif: number; rate: number; ambient: "birds" | "crowd" | "water" | "crickets" | "drips" }> = {
+  alba: { motif: 1.0, rate: 3.4, ambient: "birds" },
+  piazza: { motif: 1.12, rate: 2.6, ambient: "crowd" },
+  giardino: { motif: 0.94, rate: 3.8, ambient: "water" },
+  pioggia: { motif: 0.88, rate: 4.4, ambient: "drips" },
+  lanterne: { motif: 1.06, rate: 3.0, ambient: "crickets" }
+};
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -15,6 +27,12 @@ export class AudioEngine {
   private enabled = true;
   private started = false;
   private weather: "clear" | "rain" | "night" = "clear";
+  private noiseBuffer: AudioBuffer | null = null;
+  private ambientTimer: number | null = null;
+  private ambient: "birds" | "crowd" | "water" | "crickets" | "drips" = "birds";
+  private motif: number[] = PENTATONIC;
+  private motifRate = 3.0;
+  private stepTimer = 0;
 
   get isStarted(): boolean {
     return this.started;
@@ -43,11 +61,147 @@ export class AudioEngine {
     this.sfx = this.ctx.createGain();
     this.sfx.gain.value = 0.55;
     this.sfx.connect(this.master);
+    this.buildNoise();
     this.buildPad();
     this.buildRain();
     this.setWeather(this.weather);
     this.started = true;
     this.scheduleNextPluck(1.2);
+    this.scheduleAmbient(1.5);
+  }
+
+  /** Rumore filtrato riusato da passi, pioggia e ambienti. */
+  private buildNoise(): void {
+    if (!this.ctx) return;
+    const length = this.ctx.sampleRate * 2;
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let index = 0; index < length; index += 1) {
+      const white = Math.random() * 2 - 1;
+      last = last * 0.72 + white * 0.28;
+      data[index] = last * 0.6;
+    }
+    this.noiseBuffer = buffer;
+  }
+
+  private noise(destination: AudioNode, filterType: BiquadFilterType, frequency: number, q: number,
+                attack: number, hold: number, volume: number): void {
+    if (!this.ctx || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + attack + hold);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(destination);
+    source.start(now);
+    source.stop(now + attack + hold + 0.05);
+  }
+
+  /** Passo: brembo basso + fruscio, più bagnato sotto la pioggia. */
+  footstep(wet = false): void {
+    if (!this.ctx || !this.sfx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(wet ? 120 : 95, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(wet ? 0.045 : 0.03, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    osc.connect(gain);
+    gain.connect(this.sfx);
+    osc.start(now);
+    osc.stop(now + 0.13);
+    this.noise(this.sfx, wet ? "bandpass" : "highpass", wet ? 900 : 2400, 0.7, 0.004, 0.07, wet ? 0.02 : 0.012);
+  }
+
+  /** Cadenza dei passi: chiamata ogni frame con dt e se Mei si muove. */
+  tick(dt: number, moving: boolean): void {
+    if (!moving) {
+      this.stepTimer = 0;
+      return;
+    }
+    this.stepTimer += dt;
+    if (this.stepTimer >= 0.34) {
+      this.stepTimer = 0;
+      this.footstep(this.weather === "rain");
+    }
+  }
+
+  /** Voce del personaggio che parla: due blip brevi con timbro per personaggio. */
+  voice(speaker: string): void {
+    const base = VOICE_PITCH[speaker] || 0;
+    if (!this.ctx || !this.sfx || !base || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    for (let index = 0; index < 2; index += 1) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const t = now + index * 0.075;
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(base * (1 + index * 0.08), t);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.82, t + 0.06);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.018, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      osc.connect(gain);
+      gain.connect(this.sfx);
+      osc.start(t);
+      osc.stop(t + 0.09);
+    }
+  }
+
+  /** Entra in un capitolo: motivo musicale, ritmo dei pluck e ambiente. */
+  enterChapter(chapterId: string, weather: "clear" | "rain" | "night"): void {
+    const mood = CHAPTER_MOOD[chapterId] || CHAPTER_MOOD.alba;
+    this.motif = PENTATONIC.map((frequency) => frequency * mood.motif);
+    this.motifRate = mood.rate;
+    this.ambient = mood.ambient;
+    this.setWeather(weather);
+    this.chapter();
+  }
+
+  private scheduleAmbient(delay: number): void {
+    this.ambientTimer = window.setTimeout(() => {
+      this.playAmbient();
+      this.scheduleAmbient(2.2 + Math.random() * 3.4);
+    }, delay * 1000);
+  }
+
+  private playAmbient(): void {
+    if (!this.ctx || !this.ambience || !this.enabled) return;
+    switch (this.ambient) {
+      case "birds": {
+        const pitch = 1100 + Math.random() * 500;
+        this.pluck(pitch, 0.012, this.ambience);
+        window.setTimeout(() => this.pluck(pitch * 1.18, 0.01, this.ambience!), 90);
+        break;
+      }
+      case "crowd":
+        this.noise(this.ambience, "bandpass", 420 + Math.random() * 220, 0.6, 0.4, 1.4, 0.01);
+        break;
+      case "water":
+        this.noise(this.ambience, "lowpass", 520, 0.5, 0.3, 1.1, 0.014);
+        break;
+      case "drips":
+        this.pluck(900 + Math.random() * 600, 0.008, this.ambience);
+        this.noise(this.ambience, "lowpass", 600, 0.5, 0.25, 0.9, 0.012);
+        break;
+      case "crickets":
+        for (let index = 0; index < 3; index += 1) {
+          window.setTimeout(() => this.pluck(2200 + Math.random() * 300, 0.006, this.ambience!), index * 110);
+        }
+        break;
+    }
   }
 
   private buildPad(): void {
@@ -108,12 +262,12 @@ export class AudioEngine {
   private scheduleNextPluck(delay: number): void {
     this.timer = window.setTimeout(() => {
       if (!this.ctx || !this.music) return;
-      const note = PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)];
+      const note = this.motif[Math.floor(Math.random() * this.motif.length)];
       this.pluck(note, 0.045, this.music!);
       if (Math.random() < 0.3) {
         window.setTimeout(() => this.pluck(note * 1.5, 0.025, this.music!), 260);
       }
-      this.scheduleNextPluck(2.2 + Math.random() * 3.4);
+      this.scheduleNextPluck(this.motifRate * (0.7 + Math.random()));
     }, delay * 1000);
   }
 
@@ -187,6 +341,8 @@ export class AudioEngine {
   dispose(): void {
     if (this.timer !== null) window.clearTimeout(this.timer);
     this.timer = null;
+    if (this.ambientTimer !== null) window.clearTimeout(this.ambientTimer);
+    this.ambientTimer = null;
     this.padOscillators.forEach((osc) => {
       try {
         osc.stop();

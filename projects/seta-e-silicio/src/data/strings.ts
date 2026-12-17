@@ -167,9 +167,9 @@ const IT = {
   back: "Indietro",
   next: "Avanti",
   finalEnding: "Fine",
-  endingsGallery: "I tre finali",
+  endingsGallery: "I finali che hai tenuto",
   endingUnlocked: "Sbloccato",
-  endingLocked: "Non ancora",
+  endingLocked: "Finale non ancora trovato",
   playAgain: "Ricomincia la storia",
   toTitle: "Torna al titolo",
   epilogueLine: "Dopo",
@@ -210,7 +210,16 @@ const IT = {
   gotIt: "Capito",
   episode: "Episodio",
   of: "di",
-  end: "Fine"
+  end: "Fine",
+  textSize: "Testo",
+  textLarge: "Testo grande attivo",
+  textNormal: "Testo normale",
+  endingLockedHint: "Ogni scelta chiude un filo e ne apre un altro.",
+  photo: "Foto",
+  photoShot: "Scatta",
+  photoExit: "Esci",
+  photoSaved: "Cartolina salvata",
+  photoHint: "Trascina per girare la camera, rotella per lo zoom."
 } as const;
 
 type Key = keyof typeof IT;
@@ -382,9 +391,9 @@ const EN: Record<Key, string> = {
   back: "Back",
   next: "Next",
   finalEnding: "The end",
-  endingsGallery: "The three endings",
+  endingsGallery: "The endings you kept",
   endingUnlocked: "Unlocked",
-  endingLocked: "Not yet",
+  endingLocked: "Ending not found yet",
   playAgain: "Restart the story",
   toTitle: "Back to title",
   epilogueLine: "After",
@@ -425,7 +434,16 @@ const EN: Record<Key, string> = {
   gotIt: "Got it",
   episode: "Episode",
   of: "of",
-  end: "End"
+  end: "End",
+  textSize: "Text",
+  textLarge: "Large text on",
+  textNormal: "Normal text",
+  endingLockedHint: "Every choice closes a thread and opens another.",
+  photo: "Photo",
+  photoShot: "Shoot",
+  photoExit: "Exit",
+  photoSaved: "Postcard saved",
+  photoHint: "Drag to orbit the camera, scroll to zoom."
 };
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { it: IT, en: EN };

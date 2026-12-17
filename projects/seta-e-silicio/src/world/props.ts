@@ -324,6 +324,186 @@ export function createDeliveryBike(): THREE.Group {
   return group;
 }
 
+/** Sampan che risale il canale, remo che voga, lanterna a prua. */
+export class Sampan {
+  readonly group = new THREE.Group();
+  private readonly oar: THREE.Object3D;
+  private readonly phase: number;
+  private readonly speed: number;
+
+  constructor() {
+    this.phase = Math.random() * Math.PI * 2;
+    this.speed = 0.6 + Math.random() * 0.2;
+    const kit = kitProp("sampan");
+    const hull = kit ?? this.procedural();
+    this.group.add(hull);
+    const oarPivot = new THREE.Group();
+    oarPivot.position.set(1.2, 0.5, -0.3);
+    const oar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.05, 1.6),
+      mat(0x4f3a2b, 0.9)
+    );
+    oar.position.set(0, 0, 0.7);
+    oarPivot.add(oar);
+    oarPivot.rotation.x = 0.5;
+    this.group.add(oarPivot);
+    this.oar = oarPivot;
+    this.group.position.set(-18, 0.05, -9);
+  }
+
+  private procedural(): THREE.Group {
+    const group = new THREE.Group();
+    const wood = mat(0x5a4030);
+    box(group, 3.4, 0.08, 0.9, wood, 0, 0.3, 0);
+    for (const z of [-0.42, 0.42]) {
+      box(group, 3.6, 0.16, 0.05, wood, 0, 0.36, z);
+      box(group, 3.0, 0.12, 0.05, mat(0x3a2e24), 0, 0.26, z * 1.1);
+    }
+    box(group, 1.4, 0.4, 0.9, mat(0xf0dfb8, 0.9), -0.35, 0.6, 0);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.35, 4), mat(0x3a3b35));
+    roof.position.set(-0.35, 0.95, 0);
+    roof.rotation.y = Math.PI / 4;
+    group.add(roof);
+    const lantern = createLantern(0xd97b4f, 0.4);
+    lantern.position.set(1.35, 0.6, -0.28);
+    group.add(lantern);
+    return group;
+  }
+
+  update(time: number): void {
+    const t = time * this.speed + this.phase;
+    this.group.position.x = ((t * 1.2) % 40) - 20;
+    this.group.position.y = 0.05 + Math.sin(time * 1.4 + this.phase) * 0.04;
+    this.group.rotation.z = Math.sin(time * 1.1 + this.phase) * 0.02;
+    this.group.rotation.y = Math.PI / 2 + Math.sin(time * 0.7 + this.phase) * 0.04;
+    this.oar.rotation.x = 0.5 + Math.sin(time * 2.2 + this.phase) * 0.35;
+  }
+}
+
+/** Stormo che gira in cerchio nel cielo del capitolo. */
+export class BirdFlock {
+  readonly group = new THREE.Group();
+  private readonly birds: THREE.Group[] = [];
+  private readonly phases: number[] = [];
+
+  constructor(count = 5) {
+    const body = mat(0x2b2f36, 0.9);
+    const wing = mat(0x3c444c, 0.9);
+    for (let index = 0; index < count; index += 1) {
+      const bird = new THREE.Group();
+      const torso = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 4), body);
+      torso.rotation.x = Math.PI / 2;
+      bird.add(torso);
+      for (const side of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.09), wing);
+        w.position.set(side * 0.17, 0, 0);
+        bird.add(w);
+      }
+      bird.scale.setScalar(0.8 + (index % 3) * 0.15);
+      this.group.add(bird);
+      this.birds.push(bird);
+      this.phases.push(index * 0.55);
+    }
+  }
+
+  update(time: number): void {
+    this.birds.forEach((bird, index) => {
+      const angle = time * 0.18 + this.phases[index];
+      const radius = 9 + (index % 3) * 2.2;
+      bird.position.set(Math.cos(angle) * radius, 7.5 + Math.sin(time * 0.5 + index) * 0.6, -4 + Math.sin(angle) * radius * 0.6);
+      bird.rotation.y = -angle + Math.PI / 2;
+      const flap = Math.sin(time * 7 + index * 1.3) * 0.5;
+      bird.children.forEach((child, k) => {
+        if (k > 0) child.rotation.z = flap * (k === 1 ? 1 : -1);
+      });
+    });
+  }
+}
+
+/** Lucciole che vagano piano, visibili solo di notte. */
+export class Fireflies {
+  readonly points: THREE.Points;
+  private readonly positions: Float32Array;
+  private readonly base: Float32Array;
+  private readonly count: number;
+
+  constructor(count = 42) {
+    const geometry = new THREE.BufferGeometry();
+    this.count = count;
+    this.positions = new Float32Array(count * 3);
+    this.base = new Float32Array(count * 3);
+    for (let index = 0; index < count; index += 1) {
+      const x = (Math.random() - 0.5) * 26;
+      const y = 0.6 + Math.random() * 2.6;
+      const z = -3 + Math.random() * 12;
+      this.base.set([x, y, z], index * 3);
+      this.positions.set([x, y, z], index * 3);
+    }
+    geometry.setAttribute("position", new THREE.BufferAttribute(this.positions, 3));
+    const material = new THREE.PointsMaterial({
+      color: 0xf2e08a,
+      size: 0.07,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    this.points = new THREE.Points(geometry, material);
+  }
+
+  update(time: number): void {
+    for (let index = 0; index < this.count; index += 1) {
+      const k = index * 3;
+      this.positions[k] = this.base[k] + Math.sin(time * 0.5 + index) * 0.5;
+      this.positions[k + 1] = this.base[k + 1] + Math.sin(time * 0.8 + index * 1.7) * 0.25;
+      this.positions[k + 2] = this.base[k + 2] + Math.cos(time * 0.4 + index * 0.9) * 0.5;
+    }
+    this.points.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+/** Pozzanghere con anelli concentrici che si allargano sotto la pioggia. */
+export class Puddles {
+  readonly group = new THREE.Group();
+  private readonly rings: Array<{ mesh: THREE.Mesh; phase: number; x: number; z: number }> = [];
+
+  constructor(count = 10) {
+    const water = new THREE.MeshStandardMaterial({
+      color: 0x8fb4c4,
+      roughness: 0.05,
+      metalness: 0.4,
+      transparent: true,
+      opacity: 0.55
+    });
+    for (let index = 0; index < count; index += 1) {
+      const x = (Math.random() - 0.5) * 20;
+      const z = -2 + Math.random() * 10;
+      const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.5 + Math.random() * 0.6, 14), water);
+      puddle.rotation.x = -Math.PI / 2;
+      puddle.position.set(x, 0.015, z);
+      puddle.scale.y = 0.6;
+      this.group.add(puddle);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.1, 0.14, 16),
+        new THREE.MeshBasicMaterial({ color: 0xd8ecf2, transparent: true, opacity: 0.5, depthWrite: false })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.02, z);
+      this.group.add(ring);
+      this.rings.push({ mesh: ring, phase: Math.random(), x, z });
+    }
+  }
+
+  update(time: number): void {
+    this.rings.forEach(({ mesh, phase, x, z }) => {
+      const t = (time * 0.6 + phase) % 1;
+      mesh.scale.setScalar(0.6 + t * 2.4);
+      (mesh.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - t);
+      mesh.position.set(x + Math.sin(phase * 9) * 0.3, 0.02, z);
+    });
+  }
+}
+
 export class KoiPond {
   readonly group = new THREE.Group();
   private readonly koi: THREE.Mesh[] = [];

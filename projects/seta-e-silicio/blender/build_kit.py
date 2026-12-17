@@ -626,6 +626,27 @@ def build_rocks():
     return p.build()
 
 
+def build_sampan():
+    # Barca sul canale, prua verso +x, lunghezza ~3.6 come la procedurale.
+    p = Prop("sampan")
+    hull_pts = [(-1.7, 0.32, 0), (-1.2, 0.18, 0.42), (-0.4, 0.10, 0.52), (0.5, 0.10, 0.5), (1.3, 0.16, 0.34), (1.8, 0.34, 0)]
+    for side_z in (1, -1):
+        path = [(x, y, z * side_z) for x, y, z in hull_pts]
+        p.add(tube(path, 0.05, 5), "wood_dark")
+    for k in range(7):
+        t = k / 6
+        x = -1.7 + t * 3.5
+        hw = 0.42 * math.sin(math.pi * min(1.0, max(0.05, t * 1.15)))
+        p.add(box(0.42, 0.06, hw * 2), "wood", x=x, y=0.34, z=0, bevel=0.02)
+    p.add(box(1.4, 0.4, 0.9), "paper", x=-0.35, y=0.6, z=0, bevel=0.04)
+    p.add(lathe([(0.55, 0.0), (0.62, 0.12), (0.2, 0.3), (0.0, 0.32)], 10), "roof", x=-0.35, y=0.8, z=0)
+    p.add(cyl(0.015, 0.015, 1.6, 5), "wood_dark", x=1.35, y=0.5, z=-0.3, rz=0.5)
+    p.add(box(0.5, 0.03, 0.18), "wood_dark", x=2.1, y=0.16, z=-0.3, rz=0.35)
+    add_lantern(p, 1.35, 1.35, -0.28, 0.4)
+    p.add(ico(0.3, 1, 0.12, seed=77), "foliage", x=-0.3, y=0.42, z=0.35, sy=0.5)
+    return p.build()
+
+
 def build_grass_tufts():
     # Scatter deterministico sulle rive: niente sentiero, stagno koi, spawn.
     p = Prop("grassTufts")
@@ -731,7 +752,7 @@ def _char_head(cid):
         p = Prop(f"char-{cid}-head")
         if cid == "hao7":
             p.add(sphere(0.19, 14, 10), "metal_light", x=0, y=0.08, z=0, sx=0.95, sy=1.05, sz=0.95)
-            p.add(box(0.27, 0.1, 0.07), "cyan_glow", x=0, y=0.10, z=0.16, bevel=0.02)
+            # Il visore è un nodo a parte (char-hao7-visor), pulsato a runtime.
             p.add(box(0.14, 0.025, 0.03), "cyan_glow", x=0, y=-0.05, z=0.18)
             p.add(cyl(0.012, 0.012, 0.3, 6), "metal_mid", x=0, y=0.38, z=-0.02)
             p.add(sphere(0.04, 8, 6), "gold_glow", x=0, y=0.54, z=-0.02)
@@ -751,8 +772,7 @@ def _char_head(cid):
         # hair cap, offset back so the face stays visible
         p.add(sphere(0.195, 14, 9), "hair", x=0, y=0.16, z=-0.05, sx=0.98, sy=1.0, sz=0.98)
         if cid == "mei":
-            p.add(tube([(0.03, 0.28, -0.16), (0.10, 0.06, -0.27), (0.12, -0.24, -0.23)],
-                       lambda t: 0.055 - 0.025 * t, 7), "hair")
+            # La coda è un nodo a parte (char-mei-ponytail), animata a runtime.
             p.add(sphere(0.045, 8, 6), "gold", x=0.03, y=0.29, z=-0.15)
             p.add(box(0.13, 0.03, 0.04), "gold_glow", x=0, y=0.25, z=0.10, rz=0.2)
         elif cid == "nainai":
@@ -809,6 +829,21 @@ def _char_leg(cid):
     return build
 
 
+def build_mei_ponytail():
+    p = Prop("char-mei-ponytail")
+    p.add(tube([(0.03, 0.0, -0.16), (0.10, -0.22, -0.27), (0.12, -0.5, -0.23)],
+               lambda t: 0.055 - 0.025 * t, 7), "hair")
+    p.add(sphere(0.05, 8, 6), "gold", x=0.03, y=0.01, z=-0.15)
+    return p.build()
+
+
+def build_hao7_visor():
+    p = Prop("char-hao7-visor")
+    p.add(box(0.27, 0.1, 0.07), "cyan_glow", x=0, y=0.10, z=0.16, bevel=0.02)
+    p.add(box(0.14, 0.025, 0.03), "cyan_glow", x=0, y=-0.05, z=0.18)
+    return p.build()
+
+
 def build_chen_exo():
     p = Prop("char-chen-exo")
     p.add(torus(0.11, 0.028, 14, 6), "gold", x=0, y=-0.2, z=0)
@@ -820,7 +855,7 @@ def _char_builders():
     out = []
     for cid in CHAR_IDS:
         out += [_char_torso(cid), _char_head(cid), _char_arm(cid), _char_leg(cid)]
-    out.append(build_chen_exo)
+    out += [build_chen_exo, build_mei_ponytail, build_hao7_visor]
     return out
 
 
@@ -829,6 +864,7 @@ BUILDERS = [
     build_house, build_willow, build_lantern, build_lantern_post, build_bush,
     build_tea_house, build_calligraphy_table, build_clinic, build_lab_pavilion,
     build_loom, build_delivery_bike, build_rocks, build_grass_tufts, build_lily_pads,
+    build_sampan,
 ] + _char_builders()
 
 
@@ -913,5 +949,6 @@ def main():
     print(f"[seta-kit] wrote {OUT} ({len(obs)} objects, {total} polygons, {os.path.getsize(OUT)} bytes)")
 
 
-main()
+if __name__ == "__main__":
+    main()
 
