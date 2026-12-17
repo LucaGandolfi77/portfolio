@@ -12,7 +12,7 @@ const APP = '/projects/seta-e-silicio/dist/';
 test.skip(!existsSync(DIST), 'build the app first: cd projects/seta-e-silicio && npm run build');
 test.use({ video: 'off' });
 /* The town is rendered in software (SwiftShader) here: slow, so generous. */
-test.setTimeout(120_000);
+test.setTimeout(180_000);
 
 async function enterFirstChapter(page) {
   await page.locator('[data-action="new-game"]').click();
@@ -21,7 +21,10 @@ async function enterFirstChapter(page) {
   await expect(page.locator('[data-action="begin-story"]')).toBeVisible({ timeout: 30_000 });
   await page.locator('[data-action="begin-story"]').click();
   await expect(page.locator('#app')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
-  await page.locator('[data-action="begin-chapter"]').click({ timeout: 30_000 });
+  /* Software WebGL runs at ~1 fps here: a real pointer click waits for the
+     input roundtrip across many frames. Dispatch the click instead, which
+     still goes through the app's delegated handler. */
+  await page.locator('[data-action="begin-chapter"]').dispatchEvent('click');
 }
 
 test.describe('SETA E SILICIO', () => {
