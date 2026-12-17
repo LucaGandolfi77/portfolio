@@ -191,6 +191,7 @@
     ['air-hockey', 'Air Hockey', 'Full-screen touch air hockey for two players.', 'games/mobile-air-hockey/index.html', '🏒', 'multiplayer', ['Touch', 'Multiplayer'], false],
     ['memory', 'Memory', 'Match pairs and keep your move count low.', 'games/memory/index.html', '◎', 'puzzle', ['Puzzle'], false],
     ['slot-collect', 'Slot Collect', 'Symbol collection with set goals, reel upgrades, three modes and persistent progress.', 'games/slot-collect/index.html', '🎰', 'arcade', ['Cards'], false],
+    ['marea-viva', 'Marea Viva — Sala Slot', 'Sedici slot arcade originali a crediti finti, con bonus e probabilità specifici, salvataggi separati e cambio macchina a sessione esaurita.', 'games/marea-viva/index.html', '≈', 'arcade', ['Slot', 'Arcade', 'PWA', 'Offline'], false],
     ['geometry-dash', 'Geometry Dash', 'Jump, time, and survive the moving course.', 'games/geom_dash/index.html', '◇', 'arcade', ['Timing'], false],
     ['space-invaders', 'Space Invaders', 'Retro arcade defense against descending enemies.', 'games/space-invaders/index.html', '▦', 'arcade', ['Retro'], false],
     ['tetris', 'Tetris', 'Fit falling pieces and clear lines.', 'games/tetris/index.html', '▦', 'puzzle', ['Retro'], false],

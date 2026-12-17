@@ -1,0 +1,76 @@
+.machine-header {isolation:isolate;min-height:clamp(78px,17vw,124px);padding:10px;border-radius:16px;overflow:hidden}
+.machine-header .machine-brand {text-shadow:0 2px 6px #000}
+.machine-header .machine-brand small {color:white}
+.scenery,.panorama,.illustration {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;overflow:hidden;pointer-events:none}
+.scenery {z-index:-1}
+.scenery::after {content:"";position:absolute;inset:0;background:linear-gradient(95deg,#071322db 0%,#0713229c 42%,transparent 73%)}
+.slot-art .panorama {object-position:67% 50%}
+.slot-card .slot-art::after,.slot-card .slot-art::before {display:none}
+.slot-art .slot-label,.slot-art .slot-volatility {z-index:2;background:#091122dc;color:white;padding:5px 7px;border-radius:6px;top:7px}
+.drawn svg {width:100%;height:100%;display:block}
+.drawn .shine {stroke:white}
+.illustration {display:flex;align-items:end;justify-content:center;isolation:isolate}
+.illustration .model {height:69%;flex:none;transform:rotate(-12deg)}
+.illustration .model:nth-child(2) {height:90%;margin:0 -4%;z-index:1;transform:none}
+.illustration .model:last-child {transform:rotate(12deg)}
+.scenery .illustration {padding-left:41%}
+.art-wind .illustration {background:radial-gradient(circle at 22% 30%,#fff5b4 0 7%,#ffe8b354 8%,transparent 26%),linear-gradient(#54abc7,#fceab7 79%)}
+.art-wind .illustration::before,.art-wind .illustration::after {content:"";position:absolute;inset:0;z-index:-1}
+.art-wind .illustration::before {background:radial-gradient(ellipse at 75% 39%,#fff9df 0 10%,transparent 11%),radial-gradient(ellipse at 84% 31%,#fff9df 0 12%,transparent 13%),radial-gradient(ellipse at 13% 48%,#fff9df 0 16%,transparent 17%)}
+.art-wind .illustration::after {background:radial-gradient(ellipse at 20% 140%,#476f50 0 41%,transparent 41.5%),radial-gradient(ellipse at 90% 124%,#91ad50 0 42%,transparent 42.6%),radial-gradient(ellipse at 5% 110%,#6a9c79 0 53%,transparent 54%)}
+.art-ink .illustration,.turn-page {background:repeating-conic-gradient(from 6deg at 54% 60%,#19191c 0 .45deg,transparent .6deg 4deg),radial-gradient(#fff 25%,#ddd 74%,white)}
+.art-ink .illustration::before {content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,#fff 25%,transparent 75%)}
+.theme-manga-rush .reel-wrap {perspective:1050px;background:#fffef7;color:#131316;border:2px solid #131316;border-radius:3px;box-shadow:4px 5px #aaa,7px 8px white}
+.theme-manga-rush .reel-heading,.theme-manga-rush #free-label {color:#121214;background:none;font-family:Georgia,serif;font-style:italic}
+.theme-manga-rush #board.reel-board {background:#171619;gap:4px;padding:3px;border-radius:0}
+.theme-manga-rush .reel-cell {border-radius:0;border:none;background:#fffef9;box-shadow:none}
+.theme-manga-rush .reel-cell:nth-child(3n),.theme-manga-rush .wild-tile {background:radial-gradient(#999 .65px,transparent 1px) 0 0/4px 4px,#fff}
+.theme-manga-rush .feature-tile {background:repeating-linear-gradient(-40deg,#eee 0 3px,#aaa 3px 4px)}
+.theme-manga-rush .reel-cell::after {background:#111;color:white}
+.theme-manga-rush .reel-cell .model {filter:none}
+.theme-manga-rush .reel-cell.win-tile {outline:4px double black;outline-offset:-6px;filter:none}
+.theme-manga-rush .reel-board.busy .reel-cell,.theme-manga-rush .reel-board.busy .model {animation:none}
+.turn-page {position:absolute;inset:30px 9px 10px 49%;border:2px solid #17171b;transform-origin:left center;pointer-events:none;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px;box-shadow:0 5px 16px #0007}
+.turn-page .model {background:white;border:2px solid black;min-height:0;aspect-ratio:auto}
+.turn-page .model:first-child {grid-column:span 2}
+.turn-page::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0003,transparent 25%,#ffffff55 73%,#0002)}
+.theme-valle-vento .reel-wrap {background:linear-gradient(150deg,#427f79,#153e46);border:3px solid #efc57b}
+.theme-valle-vento #board.reel-board {background:#31544b}
+.theme-valle-vento .reel-cell {background:linear-gradient(#ffeebe,#e6b77a);border-radius:40% 40% 15% 15%;border:2px solid #fff3cc}
+.theme-valle-vento .wild-tile,.theme-valle-vento .feature-tile {background:#aee8dd}
+.theme-valle-vento .reel-cell::after {background:#613524;color:white}
+.theme-valle-vento.bonus-scene #board {background:#7baab9}
+@media(prefers-reduced-motion:no-preference){
+ .illustration .blink,.reel-cell .blink {transform-origin:center;transform-box:fill-box;animation:blink 4s steps(2) infinite}
+ .ribbon {transform-origin:right;transform-box:fill-box;animation:ripple 1.4s ease-in-out infinite alternate}
+ .art-wind .illustration::before {animation:drift 9s ease-in-out infinite alternate}
+ .turn-page {animation:page-turn .58s ease-in-out both}
+ .theme-manga-rush .reel-cell .drawn svg {animation:ink-in .43s steps(6) both}
+ .theme-manga-rush .win-tile .drawn svg,.art-ink .model:nth-child(2) svg {animation:sketch .37s steps(2) infinite alternate}
+ .slot-art:hover .panorama,.bonus-scene .panorama {transform:scale(1.09);filter:brightness(1.2)}
+ .panorama {transition:transform 1.2s,filter .6s}
+ .art-wind .model:last-child {animation:float-fox 2.8s ease-in-out infinite alternate}
+}
+@media(prefers-reduced-motion:reduce){.turn-page{display:none}}
+@keyframes float-fox {to{transform:translateY(-9%) rotate(5deg)}}
+@keyframes page-turn {0%{transform:rotateY(0)}48%{transform:rotateY(-86deg) skewY(-6deg);filter:brightness(.7)}93%{opacity:1}100%{transform:rotateY(-179deg);opacity:0}}
+@keyframes blink {0%,91%,100%{transform:scaleY(1)}95%{transform:scaleY(.07)}}
+@keyframes ripple {from{transform:rotate(-7deg)}to{transform:rotate(13deg)}}
+@keyframes drift {from{transform:translateX(-7%)}to{transform:translateX(10%)}}
+@keyframes ink-in {from{clip-path:polygon(0 0,0 0,0 0,0 0)}to{clip-path:polygon(0 0,200% 0,100% 100%,0 200%)}}
+@keyframes sketch {from{transform:translate(-.6px,1px) rotate(-1deg)}to{transform:translate(1px,-1px) rotate(1deg)}}
+.machine-page:has(.theme-manga-rush) {background:radial-gradient(#393939 .75px,transparent 1px) 0 0/5px 5px,#141414}
+.theme-manga-rush .machine-meter>div,.theme-manga-rush .spin-button,.theme-manga-rush .bet-control {border:2px solid #171717;border-radius:3px;background:#faf9f5;color:#111;box-shadow:3px 3px #8e8e8e}
+.theme-manga-rush .machine-meter :is(span,strong),.theme-manga-rush .bet-control :is(span,strong) {color:#111}
+.theme-manga-rush .machine-brand h1,.theme-manga-rush .spin-button {font-style:italic;letter-spacing:-.03em;text-transform:uppercase;font-weight:950}
+.theme-manga-rush .machine-icon,.theme-manga-rush .machine-back,.theme-manga-rush .bonus-intro {background:#171717;color:white;border:1px solid #fff}
+.theme-manga-rush .bonus-intro small {color:white}
+.theme-valle-vento .machine-brand h1 {font-family:Georgia,serif;font-style:italic}
+@media(max-width:480px){
+ .machine-header {gap:5px;padding:5px}
+ .machine-brand>span {display:none}
+ .machine-brand small {font-size:8px;letter-spacing:.05em}
+ .machine-header .scenery .illustration {padding-left:34%}
+ .scenery .illustration .model:not(:nth-child(2)) {display:none}
+ .scenery .illustration .model:nth-child(2) {height:72%}
+}
