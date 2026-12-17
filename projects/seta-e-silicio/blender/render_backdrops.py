@@ -30,6 +30,10 @@ os.makedirs(OUT, exist_ok=True)
 PALETTES = {
     "alba": dict(sky=0xF7C98E, fog=0xF1C19A, ground=0xC8B18A, water=0x6FA6A4,
                  sun=0xFFD9A0, ambient=0xFFE3C2, accent=0xD98B5A),
+    "piazza": dict(sky=0xA8D8E0, fog=0xBFE0DF, ground=0xD6CDB4, water=0x4F9FA8,
+                   sun=0xFFF0C0, ambient=0xE6F2EB, accent=0xC65D3B),
+    "giardino": dict(sky=0xD7E8D8, fog=0xC9DFD2, ground=0xA9B79A, water=0x5F9B86,
+                     sun=0xFFF4D6, ambient=0xDCEFE4, accent=0xD9A441),
     "pioggia": dict(sky=0x647C8A, fog=0x536A76, ground=0x6E6D63, water=0x3D6877,
                     sun=0xA8C4D4, ambient=0x7F99A6, accent=0xC65D3B),
     "lanterne": dict(sky=0x1B2E3A, fog=0x243846, ground=0x2B3736, water=0x1E4955,
@@ -49,7 +53,7 @@ def setup_render():
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
-    sc.cycles.samples = 32
+    sc.cycles.samples = 64
     sc.cycles.use_denoising = True
     try:
         sc.cycles.denoiser = 'OPENIMAGEDENOISE'
@@ -87,11 +91,42 @@ def set_palette(name):
         bsdf = m.node_tree.nodes.get("Principled BSDF")
         if bsdf:
             bsdf.inputs["Base Color"].default_value = K.lin(hexv)
-    # world: the sky of the chapter
-    bg = bpy.context.scene.world.node_tree.nodes.get("Background")
+    # world: riempimento piatto per l'illuminazione + cielo Nishita visibile
+    # solo alla camera (il fondale guadagna atmosfera senza cambiare l'esposizione).
+    w = bpy.context.scene.world
+    nt = w.node_tree
+    out = nt.nodes.get('World Output')
+    bg = nt.nodes.get('Background')
     if bg:
         bg.inputs[0].default_value = K.lin(pal["sky"])
         bg.inputs[1].default_value = 0.9 if name == "lanterne" else 1.4
+    if bg and out and not w.get('sky_visible'):
+        sky = nt.nodes.new('ShaderNodeTexSky')
+        try:
+            sky.sky_type = 'NISHITA'
+        except Exception:
+            pass
+        sky_bg = nt.nodes.new('ShaderNodeBackground')
+        sky_bg.inputs[1].default_value = 0.45
+        lp = nt.nodes.new('ShaderNodeLightPath')
+        mix = nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(sky.outputs['Color'], sky_bg.inputs[0])
+        nt.links.new(lp.outputs['Is Camera Ray'], mix.inputs['Fac'])
+        nt.links.new(bg.outputs['Background'], mix.inputs[1])
+        nt.links.new(sky_bg.outputs['Background'], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs['Surface'])
+        w['sky_visible'] = True
+    for node in nt.nodes:
+        if node.bl_idname == 'ShaderNodeTexSky':
+            node.sun_elevation = math.radians({"alba": 10, "piazza": 45, "giardino": 38, "pioggia": 26, "lanterne": 5}[name])
+            node.sun_rotation = math.radians({"alba": 63, "piazza": 220, "giardino": -110, "pioggia": 150, "lanterne": -35}[name])
+            node.altitude = 120.0
+            for attr, value in (("dust_density", 2.6 if name in ("alba", "lanterne") else 1.5),
+                                ("aerosol_density", 2.6 if name in ("alba", "lanterne") else 1.5)):
+                try:
+                    setattr(node, attr, value)
+                except Exception:
+                    pass
 
 
 def place(ob, x=0.0, y=0.0, z=0.0, ry=0.0):
@@ -154,6 +189,10 @@ def camera(game_pos, game_look, lens=38):
     look = Vector((game_look[0], -game_look[2], game_look[1]))
     ob.location = pos
     ob.rotation_euler = (look - pos).to_track_quat('-Z', 'Y').to_euler()
+    # Profondità di campo: fuoco sul punto osservato, apertura discreta.
+    cam.dof.use_dof = True
+    cam.dof.focus_distance = (look - pos).length
+    cam.dof.aperture_fstop = 4.0
     bpy.context.scene.camera = ob
     return ob
 
@@ -164,6 +203,8 @@ CHAR_PALETTES = {
     "hao7": dict(cloth=0xD7E2E6, cloth2=0xB9C8CE, pants=0xAEBFC4, skin=0xE8C6A6, hair=0xB9C8CE),
     "chen": dict(cloth=0x6F6554, cloth2=0x7D735F, pants=0x3C3933, skin=0xE8C6A6, hair=0xD8D4C7),
     "feng": dict(cloth=0xD9B53D, cloth2=0xE3C04F, pants=0x2D3942, skin=0xE8C6A6, hair=0x191C20),
+    "shen": dict(cloth=0xE6ECE7, cloth2=0xE8F0EB, pants=0x3C4F55, skin=0xE8C6A6, hair=0x191C20),
+    "zhou": dict(cloth=0x39465A, cloth2=0x43546A, pants=0x252C35, skin=0xE8C6A6, hair=0x2B2F36),
 }
 
 
@@ -310,7 +351,63 @@ def scene_lanterne():
     camera((0.4, 2.5, 10.2), (0, 1.4, -9), lens=40)
 
 
-SCENES = {"alba": scene_alba, "pioggia": scene_pioggia, "lanterne": scene_lanterne}
+def scene_piazza():
+    pal = PALETTES["piazza"]
+    set_palette("piazza")
+    ground_and_water(pal)
+    add_sun(pal, energy=3.6)
+    place(K.build_embankment(), 0, 0, 0)
+    place(K.build_stone_path(), 0, 0, 0)
+    place(K.build_bridge(), 0, 0, 0)
+    place(K.build_skyline(), 0, 0, 0)
+    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
+        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
+    place(K.build_tea_house(), 7.6, 0, 6.6, ry=-0.3)
+    place(K.build_calligraphy_table(), -5, 0, 4, ry=0.2)
+    place(K.build_clinic(), -1, 0, 8)
+    place(K.build_delivery_bike(), 5, 0, 3.2, ry=-0.5)
+    place(K.build_lantern_post(), -7.4, 0, 1.5)
+    place(K.build_lantern_post(), 7.4, 0, 1.5)
+    place(K.build_grass_tufts(), 0, 0, 0)
+    place(K.build_stone_lantern(), -2.7, 0, 4.6)
+    place(K.build_stone_lantern(), 2.7, 0, 4.6)
+    character("feng", 3.4, 2.0, ry=-0.5)
+    character("zhou", -4.2, 6.4, ry=0.4)
+    add_point(-1, 2.4, 8, 0x73B7A8, power=45)
+    camera((1.6, 2.5, 10.4), (0, 1.5, -6), lens=38)
+
+
+def scene_giardino():
+    pal = PALETTES["giardino"]
+    set_palette("giardino")
+    ground_and_water(pal)
+    add_sun(pal, energy=3.2)
+    place(K.build_embankment(), 0, 0, 0)
+    place(K.build_stone_path(), 0, 0, 0)
+    place(K.build_bridge(), 0, 0, 0)
+    place(K.build_skyline(), 0, 0, 0)
+    for i, x in enumerate((-21, -12.6, -4.2, 4.2, 12.6, 21)):
+        place(K.build_house(), x, 0, -15.5 - (i % 2) * 0.8, ry=0.03 * (i - 2.5))
+    place(K.build_lab_pavilion(), 0, 0, 7)
+    place(K.build_loom(), 4.3, 0, 7.5)
+    place(K.build_garden_wall(), -11.6, 0, 6, ry=math.pi / 2)
+    place(K.build_willow(), -9, 0, -1.5)
+    place(K.build_lotus(), 2.5, 0, -6.3)
+    place(K.build_bamboo(), 11, 0, 4)
+    place(K.build_grass_tufts(), 0, 0, 0)
+    place(K.build_lily_pads(), 0, 0, 0)
+    character("mei", -1.6, 4.0, ry=0.2, pose=0.2)
+    character("nainai", 3.0, 4.6, ry=-0.8)
+    camera((-0.6, 2.5, 10.2), (0, 1.4, -5), lens=38)
+
+
+SCENES = {
+    "alba": scene_alba,
+    "piazza": scene_piazza,
+    "giardino": scene_giardino,
+    "pioggia": scene_pioggia,
+    "lanterne": scene_lanterne,
+}
 
 
 def main():

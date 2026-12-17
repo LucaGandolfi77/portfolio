@@ -149,13 +149,16 @@ commit `61c998706711c88db73641402021b3c2159fcd5e`) in
 `package.json` per la pubblicazione del sito e voce di catalogo.
 
 I prop di `src/world/props.ts` sono modellati di nuovo in
-`blender/build_kit.py` (18 prop: case, ponte, salici, lanterne, tea house,
-clinica, padiglione lab, telaio, bici, skyline, ciuffi d'erba, ninfee…) con
-la stessa origine e impronta dei procedurali, e le parti dei personaggi
-(`char-<id>-torso/-head/-arm/-leg`) ai pivot dei rig esistenti, così
-l'animazione resta quella procedurale. Il bake AO in Cycles scrive
-l'occlusione nei colori dei vertici; `scripts/pack-kit.mjs` comprime il
-tutto in `public/models/kit-suzhou.glb` (meshopt, ~410 kB). A runtime
+`blender/build_kit.py` (24 prop: case, ponte, salici, lanterne, tea house,
+clinica, padiglione lab, telaio, bici, skyline, ciuffi d'erba, ninfee,
+lanterna di pietra, muro da giardino con porta lunare, bambù, loto,
+stendardo, pagoda…) con la stessa origine e impronta dei procedurali, e le
+parti dei personaggi (`char-<id>-torso/-head/-arm/-leg`) ai pivot dei rig
+esistenti, così l'animazione resta quella procedurale. Il bake AO in
+Cycles scrive l'occlusione nei colori dei vertici; una normal map
+procedurale condivisa, con UV a proiezione box in metri, aggiunge il
+micro-dettaglio delle superfici. `scripts/pack-kit.mjs` comprime il tutto
+in `public/models/kit-suzhou.glb` (meshopt, ~1.1 MB). A runtime
 `src/world/kit.ts` carica il GLB una sola volta (chunk lazy, con stato di
 caricamento visibile al primo ingresso) e factory/rig lo clonano con
 ritinta per episodio/personaggio; se il kit manca o non si carica in
@@ -167,8 +170,12 @@ quelli cercati dal codice.
 Icone PNG e `og:image`: `node tools/quality/generate-seta-icons.mjs`
 (Playwright rasterizza `public/icon.svg`).
 
-Fondali cinematografici di titolo e finale: `npm run backdrops`
-(`blender/render_backdrops.py`, Cycles headless → `public/art/*.webp`).
-Il gioco include inoltre photo mode (`F`), suono adattivo (passi,
-ambienti, voci) e accessibilità (testo grande, `aria-live`, riduzione
-del movimento rispettata anche dalla camera).
+Fondali cinematografici (uno per capitolo, più titolo e finale):
+`npm run backdrops` (`blender/render_backdrops.py`, Cycles headless →
+`public/art/backdrop-*.webp`). Environment map per capitolo: `npm run env`
+(`blender/render_env.py` → `public/art/env-*.webp`, filtrate con PMREM a
+runtime). Il gioco include inoltre photo mode (`F`), suono adattivo (passi,
+ambienti, voci) e accessibilità (testo grande, `aria-live`, riduzione del
+movimento rispettata anche dalla camera). Su GPU reali il desktop aggiunge
+bloom cinematografico via EffectComposer; su mobile, low-power e WebGL
+software (CI, VM senza GPU) il render resta diretto e leggero.

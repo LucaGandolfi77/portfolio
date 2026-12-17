@@ -50,7 +50,13 @@ const PROP_NAMES = [
   "rocks",
   "grassTufts",
   "lilyPads",
-  "sampan"
+  "sampan",
+  "stoneLantern",
+  "gardenWall",
+  "bamboo",
+  "lotus",
+  "banner",
+  "pagoda"
 ];
 
 const CHAR_IDS = ["mei", "nainai", "hao7", "chen", "feng", "shen", "zhou"];

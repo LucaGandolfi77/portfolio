@@ -34,11 +34,32 @@ Tutte le modifiche rilevanti sono documentate in questo file.
   finali sbloccati, `aria-live` sui dialoghi, toggle testo grande e
   riduzione del movimento in camera.
 
+- Kit Blender v3 "realismo": normal map procedurale condivisa con UV a
+  proiezione box in metri (micro-dettaglio su intonaco, pietra, tegole,
+  legno), architettura più ricca (coppi, travetti di gronda, angoli
+  rialzati, balaustre, anelli d'ormeggio, gradini verso l'acqua), salici
+  piangenti con fronde pendule, personaggi con colletto incrociato,
+  cinture, palpebre e labbra. Sei nuovi prop di scena: lanterna di
+  pietra, muro da giardino con porta lunare, bambù, loto, stendardo e
+  pagoda.
+- Environment map per capitolo (`blender/render_env.py`, `npm run env`):
+  cielo equirettangolare filtrato con PMREM e assegnato a
+  `scene.environment`, così vetri, metalli, acqua e pietra bagnata
+  riflettono il cielo del capitolo.
+- Acqua con normal map procedurale animata e riflessi d'ambiente.
+- Bloom cinematografico desktop (EffectComposer) con soglia alta, solo su
+  GPU reali; su mobile, low-power e WebGL software il render resta diretto.
+- Fondali per tutti e cinque i capitoli (64 campioni, DOF, cielo Nishita)
+  usati anche dietro le card di capitolo.
+
 ### Changed
 
 - Case della skyline rivolte verso la città (finestre e porte visibili).
 - Chunk 3D lazy: la schermata titolo non scarica più Three.js (bundle
   iniziale da ~736 kB a ~108 kB).
+- Qualità adattiva estesa: su rasterizzatori software (CI, VM senza GPU)
+  pixel ratio 1, niente ombre, environment o bloom, così l'e2e resta
+  eseguibile in tempi ragionevoli.
 
 ## [0.1.0] - 2026-12-17
 

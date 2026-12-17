@@ -38,15 +38,53 @@ export interface WaterLike {
   dispose(): void;
 }
 
+/**
+ * Normal map procedurale dell'acqua: increspature sommate a frequenze
+ * diverse, ripetuta e scorrevole nel tempo. Il colore viene dal capitolo,
+ * il dettaglio dalla texture.
+ */
+function waterNormalTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const image = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const u = (x / size) * Math.PI * 2;
+        const v = (y / size) * Math.PI * 2;
+        const hx = Math.cos(u * 3 + v) * 0.5 + Math.cos(u * 7 - v * 3) * 0.3;
+        const hy = Math.cos(v * 4 + u) * 0.5 + Math.cos(v * 9 - u * 2) * 0.3;
+        const i = (y * size + x) * 4;
+        image.data[i] = 128 + hx * 55;
+        image.data[i + 1] = 128 + hy * 55;
+        image.data[i + 2] = 255;
+        image.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(7, 2.4);
+  return texture;
+}
+
 export function createWater(color: number, width = 8, length = 56, z = -9): WaterLike {
   const geometry = new THREE.PlaneGeometry(length, width, 72, 16);
+  const normalMap = waterNormalTexture();
   const material = new THREE.MeshStandardMaterial({
     color,
-    roughness: 0.2,
-    metalness: 0.55,
+    roughness: 0.12,
+    metalness: 0.2,
+    normalMap,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+    envMapIntensity: 1.45,
     transparent: true,
-    opacity: 0.92,
-    flatShading: true
+    opacity: 0.94
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.x = -Math.PI / 2;
@@ -64,10 +102,12 @@ export function createWater(color: number, width = 8, length = 56, z = -9): Wate
       }
       pos.needsUpdate = true;
       geometry.computeVertexNormals();
+      normalMap.offset.set(time * 0.02, time * 0.013);
     },
     dispose() {
       geometry.dispose();
       material.dispose();
+      normalMap.dispose();
     }
   };
 }
@@ -809,5 +849,135 @@ export function createStonePath(color = 0xb5a88a): THREE.Group {
   for (let index = 0; index < 9; index += 1) {
     box(group, 3.6, 0.02, 0.06, edge, 0, 0.018, -7 + index * 2.4);
   }
+  return group;
+}
+
+/* ---------------------------------------------------- prop di scena (kit v3) */
+
+export function createStoneLantern(glow = 0xf2c15e): THREE.Group {
+  const kit = kitProp("stoneLantern");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const stone = mat(0x8f8a7b, 0.95);
+  const dark = mat(0x55584f, 0.95);
+  box(group, 0.5, 0.14, 0.5, stone, 0, 0.07, 0);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.7, 8), stone);
+  shaft.position.y = 0.6;
+  group.add(shaft);
+  box(group, 0.32, 0.26, 0.32, stone, 0, 1.15, 0);
+  const light = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.22), glowMat(glow, 1.1));
+  light.position.y = 1.15;
+  group.add(light);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.24, 4), dark);
+  cap.position.y = 1.4;
+  cap.rotation.y = Math.PI / 4;
+  group.add(cap);
+  return group;
+}
+
+export function createGardenWall(accent = 0xb35a43): THREE.Group {
+  const kit = kitProp("gardenWall", { accent });
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const wall = mat(0xd9ceb5, 0.95);
+  const roof = mat(0x3c4544, 0.85);
+  box(group, 7.6, 0.22, 0.5, mat(0x8f8a7b), 0, 0.11, 0);
+  box(group, 7.4, 2.2, 0.32, wall, 0, 1.32, 0);
+  box(group, 7.8, 0.12, 0.55, roof, 0, 2.5, 0);
+  box(group, 7.6, 0.1, 0.4, roof, 0, 2.62, 0);
+  const gate = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.06, 20), mat(0x1e2a38));
+  gate.rotation.x = Math.PI / 2;
+  gate.position.set(2.1, 1.3, 0.12);
+  group.add(gate);
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.06, 6, 20), mat(0x55584f));
+  frame.position.set(2.1, 1.3, 0.16);
+  group.add(frame);
+  box(group, 1.3, 0.9, 0.05, mat(0xf0dfb8, 0.9), -1.9, 1.5, 0.17);
+  return group;
+}
+
+export function createBamboo(): THREE.Group {
+  const kit = kitProp("bamboo");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const cane = mat(0x6f8f62, 0.9);
+  const leaf = mat(0x526e4a, 0.95);
+  let seed = 13;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let index = 0; index < 6; index += 1) {
+    const x = (rand() - 0.5) * 1.2;
+    const z = (rand() - 0.5) * 1.2;
+    const height = 3.4 + rand() * 1.8;
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, height, 6), cane);
+    stalk.position.set(x, height / 2, z);
+    group.add(stalk);
+    for (let k = 0; k < 4; k += 1) {
+      const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 0), k % 2 ? leaf : cane);
+      leaves.position.set(x + (rand() - 0.5) * 0.5, height * (0.55 + k * 0.12), z + (rand() - 0.5) * 0.5);
+      leaves.scale.set(1.4, 0.35, 0.7);
+      group.add(leaves);
+    }
+  }
+  return group;
+}
+
+export function createLotus(): THREE.Group {
+  const kit = kitProp("lotus");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const pad = mat(0x6f8f62, 0.9);
+  const padDark = mat(0x526e4a, 0.9);
+  for (let index = 0; index < 7; index += 1) {
+    const leaf = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.29, 0.02, 9), index % 2 ? pad : padDark);
+    leaf.position.set((index % 3 - 1) * 0.7, 0.16, (Math.floor(index / 3) - 1) * 0.6);
+    leaf.rotation.y = index;
+    group.add(leaf);
+  }
+  for (let index = 0; index < 3; index += 1) {
+    const flower = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 1), glowMat(0xb94b3f, 0.8));
+    flower.position.set(Math.cos(index * 2.1) * 0.7, 0.6, Math.sin(index * 2.1) * 0.7);
+    flower.scale.y = 1.4;
+    group.add(flower);
+  }
+  return group;
+}
+
+export function createBanner(accent = 0xb35a43): THREE.Group {
+  const kit = kitProp("banner", { accent });
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const wood = mat(0x3a2e24, 0.9);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.2, 6), wood);
+  pole.position.y = 1.68;
+  group.add(pole);
+  box(group, 0.9, 0.06, 0.06, wood, 0.42, 3.2, 0);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.9), new THREE.MeshStandardMaterial({ color: accent, side: THREE.DoubleSide }));
+  cloth.position.set(0.62, 2.2, 0);
+  group.add(cloth);
+  return group;
+}
+
+export function createPagoda(): THREE.Group {
+  const kit = kitProp("pagoda");
+  if (kit) return kit;
+  const group = new THREE.Group();
+  const wall = mat(0xd9ceb5, 0.95);
+  const roof = mat(0x3c4544, 0.85);
+  box(group, 2.6, 0.3, 2.6, mat(0x8f8a7b), 0, 0.15, 0);
+  for (let tier = 0; tier < 5; tier += 1) {
+    const y = 0.3 + tier * 1.5;
+    const s = 1 - tier * 0.14;
+    box(group, 1.6 * s, 1, 1.6 * s, wall, 0, y + 0.5, 0);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.5 * s, 0.5, 4), roof);
+    cap.position.y = y + 1.25;
+    cap.rotation.y = Math.PI / 4;
+    group.add(cap);
+  }
+  const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.06, 1.2, 6), mat(0xd9a441, 0.5, 0.25));
+  finial.position.y = 8.0;
+  group.add(finial);
   return group;
 }

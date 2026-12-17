@@ -1507,6 +1507,21 @@ kbd {
   opacity: 0.88;
 }
 
+/* Card di capitolo con il fondale renderizzato dietro la carta. */
+.chapter-overlay .title-backdrop {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.chapter-overlay .title-shade {
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, rgba(20, 58, 65, 0.55), rgba(4, 14, 18, 0.9) 70%);
+}
+
+.chapter-overlay .chapter-card {
+  position: relative;
+}
+
 /* Photo mode: barra minimale, il resto è la scena. */
 .photo-bar {
   position: absolute;

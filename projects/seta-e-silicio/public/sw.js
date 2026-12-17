@@ -22,13 +22,20 @@ async function precache() {
     await cache.put("./index.html", new Response(html, { headers: response.headers }));
     const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
     await Promise.allSettled([...new Set(assets)].map((asset) => cache.add(asset)));
-    // Kit Blender dei prop (public/models/) e fondali renderizzati
-    // (public/art/): se mancano, gioco e shell restano validi.
+    // Kit Blender dei prop (public/models/), fondali e environment map
+    // renderizzati (public/art/): se mancano, gioco e shell restano validi.
     await Promise.allSettled([
       cache.add("./models/kit-suzhou.glb"),
       cache.add("./art/backdrop-alba.webp"),
+      cache.add("./art/backdrop-piazza.webp"),
+      cache.add("./art/backdrop-giardino.webp"),
       cache.add("./art/backdrop-pioggia.webp"),
-      cache.add("./art/backdrop-lanterne.webp")
+      cache.add("./art/backdrop-lanterne.webp"),
+      cache.add("./art/env-alba.webp"),
+      cache.add("./art/env-piazza.webp"),
+      cache.add("./art/env-giardino.webp"),
+      cache.add("./art/env-pioggia.webp"),
+      cache.add("./art/env-lanterne.webp")
     ]);
   } catch {
     /* the shell still works; assets will be cached on first controlled fetch */

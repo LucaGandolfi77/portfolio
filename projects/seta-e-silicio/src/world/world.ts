@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Chapter, CharacterId, Hotspot } from "../data/types";
 import { createCharacter, type CharacterRig } from "./characters";
+import { applyEnvironment, disposeEnvironment } from "./environment";
+import { CinematicPost } from "./post";
 import {
   BirdFlock,
   Fireflies,
@@ -30,6 +32,12 @@ import {
   createTeaHouse,
   createWater,
   createWillow,
+  createBamboo,
+  createBanner,
+  createGardenWall,
+  createLotus,
+  createPagoda,
+  createStoneLantern,
   type WaterLike
 } from "./props";
 
@@ -125,7 +133,9 @@ export class World {
   private disposed = false;
   private moving = false;
   private readonly lowPower: boolean;
+  private readonly softwareGL: boolean;
   private readonly reducedMotion: boolean;
+  private post: CinematicPost | null = null;
   /* Photo mode: camera libera, nessun movimento del personaggio. */
   private photoMode = false;
   private cameraDistance = CAMERA_DISTANCE;
@@ -138,19 +148,38 @@ export class World {
   constructor(canvas: HTMLCanvasElement, callbacks: WorldCallbacks = {}) {
     this.canvas = canvas;
     this.callbacks = callbacks;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    // Su macchine molto deboli (2 core) si risparmia anche l'antialiasing.
+    const weakCpu = (navigator.hardwareConcurrency || 8) <= 2;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !weakCpu, powerPreference: "high-performance" });
     // Qualità adattiva: device con pochi core/memoria (o tipicamente mobile)
     // scendono di pixelRatio e ombre, il resto resta a piena qualità.
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     this.lowPower =
       (navigator.hardwareConcurrency || 8) <= 4 || (typeof memory === "number" && memory <= 4);
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.5 : 2));
-    this.renderer.shadowMap.enabled = true;
+    // Rasterizzatore software (CI, VM senza GPU): si tiene solo l'essenziale,
+    // altrimenti un frame può costare secondi.
+    const gl = this.renderer.getContext();
+    const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+    const gpu = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : "";
+    this.softwareGL = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
+    this.renderer.setPixelRatio(
+      this.softwareGL ? 1 : Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.5 : 2)
+    );
+    this.renderer.shadowMap.enabled = !this.softwareGL;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 120);
+    // Bloom desktop: su mobile/low-power si continua a disegnare diretti, e
+    // mai su rasterizzatori software (WebGL senza GPU, es. CI o macchine virtuali).
+    if (!this.lowPower && !this.softwareGL) {
+      try {
+        this.post = new CinematicPost(this.renderer, this.scene, this.camera);
+      } catch {
+        this.post = null;
+      }
+    }
     this.player = createCharacter("mei");
     this.player.setPosition(0, 1);
     this.scene.add(this.player.group);
@@ -214,6 +243,8 @@ export class World {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
+    this.post?.setPixelRatio(this.renderer.getPixelRatio());
+    this.post?.setSize(width, height);
   };
 
   loadChapter(chapter: Chapter, hotspots: Hotspot[]): void {
@@ -255,6 +286,9 @@ export class World {
     this.scene.fog = new THREE.Fog(chapter.palette.fog, 22, 78);
     this.worldGroup.add(createSkyDome(chapter.palette.sky, chapter.palette.fog));
     this.buildLighting(chapter);
+    // Environment map solo con una GPU vera: sul software rasterizer costa
+    // troppo per frammento.
+    if (!this.softwareGL) applyEnvironment(this.renderer, this.scene, chapter.id);
     this.buildBase(chapter);
     this.buildChapterProps(chapter);
     this.buildActors(chapter);
@@ -396,6 +430,42 @@ export class World {
       this.worldGroup.add(willow);
     }
 
+    // Dettaglio v3: bambù ai margini, loto sul canale, lanterne di pietra ai
+    // lati del sentiero, stendardo e pagoda sullo sfondo.
+    const bounds = chapter.bounds;
+    for (const [x, z] of [
+      [bounds.maxX + 1.8, 9.8],
+      [bounds.minX - 1.6, -2.5],
+      [bounds.maxX + 2.6, 0.8]
+    ] as const) {
+      const bamboo = createBamboo();
+      bamboo.position.set(x, 0, z);
+      this.worldGroup.add(bamboo);
+    }
+    for (const x of [-6.5, 2.5, 11.5]) {
+      const lotus = createLotus();
+      lotus.position.set(x, 0, -6.3);
+      this.worldGroup.add(lotus);
+    }
+    for (const [x, z] of [
+      [-2.7, -4.4],
+      [2.7, -4.4],
+      [-2.7, 4.6],
+      [2.7, 4.6]
+    ] as const) {
+      const stoneLantern = createStoneLantern(chapter.palette.accent);
+      stoneLantern.position.set(x, 0, z);
+      this.worldGroup.add(stoneLantern);
+      this.obstacles.push({ kind: "circle", x, z, r: 0.38 });
+    }
+    const banner = createBanner(chapter.palette.accent);
+    banner.position.set(bounds.maxX + 0.9, 0, 5.2);
+    this.worldGroup.add(banner);
+    const pagoda = createPagoda();
+    pagoda.position.set(18, 0, -21);
+    pagoda.scale.setScalar(1.1);
+    this.worldGroup.add(pagoda);
+
     for (const [x, y, z] of [
       [-18, 3.4, -12.4],
       [-10, 3.2, -12.4],
@@ -505,6 +575,11 @@ export class World {
     const lab = createLabPavilion();
     lab.position.set(0, 0, 7);
     this.worldGroup.add(lab);
+    // Muro da giardino con porta lunare a delimitare il viale.
+    const gardenWall = createGardenWall(chapter.palette.accent);
+    gardenWall.position.set(-11.6, 0, 6);
+    gardenWall.rotation.y = Math.PI / 2;
+    this.worldGroup.add(gardenWall);
     const loom = createLoom();
     loom.position.set(4.3, 0, 7.5);
     this.worldGroup.add(loom);
@@ -529,6 +604,10 @@ export class World {
   private addLanternRiver(chapter: Chapter): void {
     this.lanternRiver = new LanternRiver(32);
     this.worldGroup.add(this.lanternRiver.group);
+    const gardenWall = createGardenWall(chapter.palette.accent);
+    gardenWall.position.set(13.6, 0, 4.5);
+    gardenWall.rotation.y = -Math.PI / 2;
+    this.worldGroup.add(gardenWall);
     const loom = createLoom();
     loom.position.set(0, 0, 4.4);
     loom.scale.setScalar(1.1);
@@ -685,8 +764,13 @@ export class World {
   /** Fotogramma corrente come PNG data URL (render forzato prima della lettura). */
   captureFrame(): string | null {
     if (!this.chapter) return null;
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
     return this.canvas.toDataURL("image/png");
+  }
+
+  private renderFrame(): void {
+    if (this.post) this.post.render();
+    else this.renderer.render(this.scene, this.camera);
   }
 
   /** Colpo di FOV sul riavvolgimento del dialogo (spento con reduced motion). */
@@ -823,7 +907,7 @@ export class World {
       this.callbacks.onNearby?.(nearest);
     }
     this.updateCamera(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
   }
 
   dispose(): void {
@@ -837,6 +921,9 @@ export class World {
     this.canvas.removeEventListener("wheel", this.onWheel);
     this.water?.dispose();
     this.rain?.dispose();
+    disposeEnvironment(this.scene);
+    this.post?.dispose();
+    this.post = null;
     disposeGroup(this.worldGroup);
     disposeGroup(this.lightGroup);
     disposeGroup(this.markerGroup);

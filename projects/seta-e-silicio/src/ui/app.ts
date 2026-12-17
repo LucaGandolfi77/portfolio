@@ -51,9 +51,9 @@ function esc(value: string): string {
 /**
  * Fondale cinematografico renderizzato in Blender (public/art/backdrop-*.webp,
  * blender/render_backdrops.py). Se il file manca, il div è trasparente e resta
- * visibile l'SVG di titleArt() sotto: nessuna immagine rotta.
+ * visibile ciò che sta sotto: nessuna immagine rotta.
  */
-function titleBackdrop(kind: "alba" | "pioggia" | "lanterne"): string {
+function titleBackdrop(kind: string): string {
   return `<div class="title-backdrop" style="background-image:url('${import.meta.env.BASE_URL}art/backdrop-${kind}.webp')" aria-hidden="true"></div>`;
 }
 
@@ -499,6 +499,8 @@ export class App {
     const chapter = currentChapter(this.state);
     const complete = this.overlay === "chapterComplete";
     return `<div class="chapter-overlay">
+      ${titleBackdrop(chapter.id)}
+      <div class="title-shade"></div>
       <div class="chapter-card">
         <p class="eyebrow">${complete ? esc(this.tt("chapterComplete")) : esc(this.tt("newChapter"))}</p>
         <div class="chapter-number">${String(chapter.number).padStart(2, "0")}</div>

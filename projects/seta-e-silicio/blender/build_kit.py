@@ -25,8 +25,14 @@ import os
 import random
 from mathutils import Matrix, Vector
 
+try:
+    import numpy as np
+except Exception:  # pragma: no cover - Blender bundles numpy
+    np = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "kit.raw.glb")
+TEX_DIR = os.path.join(HERE, "textures")
 TAU = math.pi * 2
 RNG = random.Random(7)
 
@@ -109,6 +115,79 @@ make_mat("eye_dark", 0x201715, 0.5)
 make_mat("metal_light", 0xD7E2E6, 0.35, metal=0.45)
 make_mat("metal_mid", 0xB9C8CE, 0.4, metal=0.4)
 make_mat("joint_dark", 0x3B4B4E, 0.5, metal=0.4)
+
+
+# ------------------------------------------------------------ surface detail (PBR)
+
+def make_surface_normal(size=256):
+    """Normal map tileable e deterministico per il micro-dettaglio delle
+    superfici (intonaco, pietra, tegole, legno). R non-colore: i valori
+    restano lineari dentro il GLB."""
+    img = bpy.data.images.new("surface_normal", size, size, alpha=False)
+    img.colorspace_settings.name = 'Non-Color'
+    if np is None:
+        return img
+    u = np.linspace(0.0, 1.0, size, endpoint=False)
+    X, Y = np.meshgrid(u, u, indexing="xy")
+    # Somma di onde a frequenze intere: tileable per costruzione.
+    h = (np.sin(TAU * (3 * X + 2 * Y)) * 0.42
+         + np.sin(TAU * (7 * X - 5 * Y) + 1.3) * 0.28
+         + np.sin(TAU * (13 * X + 11 * Y) + 2.1) * 0.16
+         + np.sin(TAU * (23 * X - 19 * Y) + 0.7) * 0.09)
+    rng = np.random.default_rng(7)
+    h += (rng.random((size, size)) - 0.5) * 0.05
+    dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * 0.5
+    dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * 0.5
+    k = 6.0
+    n = np.stack([-dx * k, -dy * k, np.ones_like(h)], axis=-1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[..., :3] = n * 0.5 + 0.5
+    img.pixels.foreach_set(rgba.ravel())
+    os.makedirs(TEX_DIR, exist_ok=True)
+    path = os.path.join(TEX_DIR, "surface_normal.png")
+    img.filepath_raw = path
+    img.file_format = 'PNG'
+    img.save()
+    img.pack()
+    return img
+
+
+SURFACE_IMG = make_surface_normal()
+
+
+def add_surface_detail(name, scale=1.5, strength=0.3):
+    """Aggiunge la normal map procedurale a un materiale, con UV in metri:
+    il dettaglio è quindi coerente fra prop di dimensioni diverse."""
+    m = bpy.data.materials.get(name)
+    if not m or not m.use_nodes:
+        return
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    if not bsdf:
+        return
+    uv = nt.nodes.new('ShaderNodeUVMap')
+    uv.uv_map = "UVMap"
+    mapping = nt.nodes.new('ShaderNodeMapping')
+    mapping.inputs['Scale'].default_value = (scale, scale, 1.0)
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = SURFACE_IMG
+    tex.interpolation = 'Linear'
+    nm = nt.nodes.new('ShaderNodeNormalMap')
+    nm.inputs['Strength'].default_value = strength
+    nt.links.new(uv.outputs['UV'], mapping.inputs['Vector'])
+    nt.links.new(mapping.outputs['Vector'], tex.inputs['Vector'])
+    nt.links.new(tex.outputs['Color'], nm.inputs['Color'])
+    nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+
+
+for _name, _scale, _strength in (
+    ("wall", 1.2, 0.22), ("stone", 1.6, 0.30), ("stone_dark", 1.8, 0.30),
+    ("roof", 2.4, 0.34), ("wood", 2.0, 0.24), ("wood_dark", 2.0, 0.26),
+    ("wood_light", 2.0, 0.22), ("trunk", 2.0, 0.30), ("rock", 1.4, 0.34),
+    ("clinic_wall", 1.2, 0.18), ("frame_metal", 2.5, 0.14), ("paper", 1.0, 0.10),
+):
+    add_surface_detail(_name, _scale, _strength)
 
 
 # ------------------------------------------------------------ primitives (game frame: x, y up, z front)
@@ -236,6 +315,25 @@ def _matrix(o):
     return T @ R @ S
 
 
+def box_uvs(me, scale=1.0):
+    """UV a proiezione box in metri: la normal map procedurale si ripete con
+    la stessa densità su tutti i prop, indipendentemente dalla loro scala."""
+    uv = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        n = poly.normal
+        axis = max(range(3), key=lambda i: abs(n[i]))
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            if axis == 0:
+                u, v = co.y, co.z
+            elif axis == 1:
+                u, v = co.x, co.z
+            else:
+                u, v = co.x, co.y
+            uv.data[li].uv = (u * scale, v * scale)
+    return uv
+
+
 # ------------------------------------------------------------ prop assembler
 
 class Prop:
@@ -290,6 +388,7 @@ class Prop:
             me.set_sharp_from_angle(angle=math.radians(38))
         except Exception:
             pass
+        box_uvs(me)
         ob = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(ob)
         return ob
@@ -343,6 +442,23 @@ def build_house():
     # hanging lantern by the door
     p.add(tube([(1.7, 2.85, D / 2), (1.7, 2.85, D / 2 + 0.45), (1.7, 2.72, D / 2 + 0.45)], 0.025, 6), "wood_dark")
     add_lantern(p, 1.7, 2.62, D / 2 + 0.45, 0.34)
+    # Dettaglio v3: coppi sul tetto, travetti di gronda, angoli rialzati,
+    # reticolo completo della finestra, fascia dipinta sotto la gronda.
+    for iz in range(-2, 3):
+        p.add(cyl(0.045, 0.045, W * 1.16, 6), "roof", x=0, y=H + 0.55, z=iz * 0.92, rz=math.pi / 2)
+    p.add(cyl(0.06, 0.06, D * 1.32, 6), "roof", x=0, y=H + 0.76, z=0, rx=math.pi / 2)
+    for dx in range(-2, 3):
+        p.add(box(0.08, 0.08, 0.55), "wood_dark", x=dx * 1.02, y=H + 0.18, z=D / 2 + 0.28, rx=0.1)
+        p.add(box(0.08, 0.08, 0.55), "wood_dark", x=dx * 1.02, y=H + 0.18, z=-D / 2 - 0.28, rx=-0.1)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.add(cone(0.07, 0.34, 5), "roof", x=sx * W * 0.6, y=H + 0.5, z=sz * D * 0.6,
+                  rx=-sz * 0.6, rz=sx * 1.1)
+        p.add(box(0.24, H * 0.1, 0.05), "accent", x=sx * W * 0.34, y=H * 0.86, z=D / 2 + 0.05)
+    for dx in (-W * 0.14, W * 0.14):
+        p.add(box(0.05, H * 0.28, 0.05), "wood_dark", x=dx, y=H * 0.58 + 0.2, z=D / 2 + 0.1)
+    p.add(box(W * 0.46, 0.05, 0.05), "wood_dark", x=0, y=H * 0.47 + 0.2, z=D / 2 + 0.1)
+    p.add(torus(0.05, 0.012, 10, 5), "gold", x=0.32, y=1.02, z=D / 2 + 0.11, rx=math.pi / 2)
     return p.build()
 
 
@@ -364,6 +480,21 @@ def build_bridge():
         p.add(tube(pts2, 0.035, 6), "accent")
         low = [(sx, 0.18 + math.sin(i / 8 * math.pi) * 1.4, -4 + i) for i in range(9)]
         p.add(tube(low, 0.09, 6), "stone_dark")
+    # Dettaglio v3: giunti del ponte, balaustre a pilastrini, conci dell'arco.
+    for i in range(9):
+        z = -4 + i
+        y = 0.4 + math.sin(i / 8 * math.pi) * 1.4
+        p.add(box(3.62, 0.05, 0.07), "stone_dark", x=0, y=y - 0.16, z=z - 0.5, bevel=0.01)
+        p.add(box(3.6, 0.14, 0.3), "stone", x=0, y=y - 0.24, z=z, bevel=0.02)
+    for i in range(17):
+        z = -4 + i * 0.5
+        y = 0.4 + math.sin(max(0, min(8, i / 2)) / 8 * math.pi) * 1.4
+        for sx in (-1.85, 1.85):
+            p.add(box(0.055, 0.62, 0.055), "stone", x=sx, y=y + 0.32, z=z, bevel=0.008)
+    for sx in (-1.85, 1.85):
+        for z in (-4.4, 4.4):
+            p.add(cyl(0.16, 0.18, 0.3, 8), "stone", x=sx, y=0.55, z=z)
+            p.add(sphere(0.17, 10, 8), "stone", x=sx, y=0.78, z=z, sy=0.85)
     return p.build()
 
 
@@ -380,6 +511,12 @@ def build_embankment():
             p.add(box(0.1, 0.72, 1.26), "stone_dark", x=x, y=0.2, z=zc)
             if k % 2 == 0:
                 p.add(box(0.45, 0.55, 1.25), "stone", x=x + 1.45, y=0.75, z=zc, bevel=0.03)
+                # anello d'ormeggio e muschio sulla pietra
+                p.add(torus(0.09, 0.02, 10, 5), "gold", x=x + 1.45, y=0.52, z=zc + 0.66, rx=math.pi / 2)
+                p.add(ico(0.12, 1, 0.2, seed=k + 60), "foliage_dark", x=x + 1.2, y=0.8, z=zc + 0.5, sy=0.5)
+        # gradini verso l'acqua
+        for k in range(3):
+            p.add(box(1.4, 0.16, 0.4), "stone", x=4.6, y=0.42 - k * 0.14, z=zc + (0.7 + k * 0.38) * (1 if zc < -8 else -1), bevel=0.02)
     return p.build()
 
 
@@ -420,6 +557,20 @@ def build_skyline():
                     wm = win_mat
                 p.add(box(0.34, 0.16, 0.05), wm,
                       x=x - 0.55 + col * 1.1, y=1 + row * 1.3, z=z + 1.43)
+        # Dettaglio v3: serbatoi, antenne, balconi, passerelle fra i blocchi.
+        if i % 2 == 0:
+            p.add(cyl(0.42, 0.42, 0.9, 8), "stone_dark", x=x + 0.6, y=h + 0.95, z=z - 0.4)
+            p.add(cyl(0.46, 0.46, 0.08, 8), "frame_metal", x=x + 0.6, y=h + 1.44, z=z - 0.4)
+        if i % 3 == 1:
+            p.add(cyl(0.03, 0.05, 2.2, 5), "stone_dark", x=x - 0.8, y=h + 1.35, z=z)
+            p.add(sphere(0.08, 6, 5), "accent_glow", x=x - 0.8, y=h + 2.5, z=z)
+        if i % 3 == 2:
+            p.add(box(2.2, 0.1, 0.9), "frame_metal", x=x, y=h * 0.62, z=z + 1.3, bevel=0.02)
+            p.add(box(2.0, 0.5, 0.06), "cyan_glow", x=x, y=h * 0.62 + 0.35, z=z + 1.7)
+    # passerelle sospese fra torri vicine
+    for i in (2, 6, 10):
+        x = -32 + i * 4.6
+        p.add(box(4.6, 0.08, 0.5), "frame_metal", x=x + 2.3, y=3.2 + i * 0.3, z=-26 - (i % 3) * 3, bevel=0.02)
     return p.build()
 
 
@@ -475,6 +626,17 @@ def build_willow():
         p.add(ico(0.34, 1, 0.15, seed=30 + i), mat, x=ex, y=0.8, z=ez, sy=1.45, ry=a)
         p.add(ico(0.22, 1, 0.15, seed=40 + i), "foliage_dark" if i % 2 else "foliage",
               x=mx * 1.15, y=1.45, z=mz * 1.15, sy=1.3, ry=a + 0.5)
+        # v3: fronde pendule che scendono dai rami (salice piangente).
+        for j in range(3):
+            t = 0.4 + j * 0.25
+            bx = 2 * (1 - t) * t * mx + t * t * ex
+            by = (1 - t) ** 2 * 2.3 + 2 * (1 - t) * t * 2.05 + t * t * 0.95
+            bz = 2 * (1 - t) * t * mz + t * t * ez
+            drop = 0.65 + j * 0.3
+            p.add(tube([(bx, by, bz), (bx + 0.06, by - drop * 0.5, bz + 0.03),
+                        (bx + 0.02, by - drop, bz + 0.07)], 0.012, 4), "trunk")
+            p.add(ico(0.1, 1, 0.22, seed=60 + i * 3 + j), mat,
+                  x=bx + 0.02, y=by - drop, z=bz + 0.07, sy=1.8)
     p.add(ico(1.15, 2, 0.07, seed=3), "foliage", x=0, y=2.8, z=0, sy=0.72)
     return p.build()
 
@@ -506,6 +668,27 @@ def build_tea_house():
     for x in (-2.2, 0, 2.2):
         p.add(tube([(x, 3.1, 1.85), (x, 3.1, 2.2)], 0.02, 5), "wood_dark")
         add_lantern(p, x, 2.78, 2.2, 0.7)
+    # Dettaglio v3: coppi e travi del doppio tetto, suppellettili da tè,
+    # cuscini, menù e lampada interna.
+    for iz in range(-2, 3):
+        p.add(cyl(0.05, 0.05, 7.0, 6), "roof", x=0, y=3.52, z=iz * 0.95, rz=math.pi / 2)
+    for dx in range(-3, 4):
+        p.add(box(0.09, 0.09, 0.7), "wood_dark", x=dx * 1.0, y=3.08, z=2.0, rx=0.14)
+    p.add(cyl(0.07, 0.07, 4.8, 6), "roof", x=0, y=3.68, z=0, rx=math.pi / 2)
+    # teiera, tazze, vassoio
+    p.add(sphere(0.14, 10, 8), "accent", x=-0.4, y=1.16, z=1.2, sy=0.8)
+    p.add(tube([(-0.28, 1.18, 1.2), (-0.12, 1.3, 1.22)], 0.025, 5), "accent")
+    p.add(torus(0.08, 0.015, 10, 5), "accent", x=-0.52, y=1.2, z=1.2, ry=math.pi / 2)
+    for k in range(3):
+        p.add(cyl(0.05, 0.035, 0.07, 8), "paper_white", x=0.1 + k * 0.16, y=1.15, z=1.18)
+    p.add(box(0.9, 0.03, 0.5), "wood_light", x=-0.15, y=1.12, z=1.2, bevel=0.01)
+    for sx in (-1.1, 1.1):
+        p.add(box(0.42, 0.12, 0.42), "accent", x=sx, y=0.36, z=1.95, bevel=0.05)
+    # menù appeso e lanterna interna
+    p.add(box(0.34, 0.5, 0.03), "paper_white", x=2.0, y=2.5, z=1.7)
+    for k in range(3):
+        p.add(box(0.24, 0.02, 0.02), "ink", x=2.0, y=2.62 - k * 0.1, z=1.72)
+    add_lantern(p, 0.0, 2.55, 0.0, 0.55)
     return p.build()
 
 
@@ -644,6 +827,142 @@ def build_sampan():
     p.add(box(0.5, 0.03, 0.18), "wood_dark", x=2.1, y=0.16, z=-0.3, rz=0.35)
     add_lantern(p, 1.35, 1.35, -0.28, 0.4)
     p.add(ico(0.3, 1, 0.12, seed=77), "foliage", x=-0.3, y=0.42, z=0.35, sy=0.5)
+    # Dettaglio v3: centine della copertura, ceste di carico, pertica, corde.
+    for k in range(4):
+        p.add(torus(0.62, 0.022, 16, 5), "wood_light", x=-0.35, y=0.82, z=0, ry=k * 0.35, rx=math.pi / 2)
+    p.add(box(0.5, 0.34, 0.4), "wood_light", x=0.55, y=0.5, z=0.16, bevel=0.03, ry=0.2)
+    p.add(cyl(0.16, 0.12, 0.22, 8), "wood_light", x=0.55, y=0.78, z=0.16)
+    p.add(cyl(0.02, 0.02, 2.2, 5), "wood_dark", x=0.9, y=0.7, z=-0.4, rz=1.0)
+    p.add(tube([(-1.2, 0.42, 0.3), (-0.2, 0.38, 0.5), (0.6, 0.4, 0.45)], 0.012, 4), "paper_white")
+    p.add(tube([(-1.2, 0.42, -0.3), (-0.2, 0.38, -0.5), (0.6, 0.4, -0.45)], 0.012, 4), "paper_white")
+    p.add(ico(0.16, 1, 0.2, seed=78), "foliage_dark", x=-0.9, y=0.44, z=-0.3, sy=0.5)
+    return p.build()
+
+
+# ------------------------------------------------------------ nuovi prop di scena (v3)
+
+def build_stone_lantern():
+    p = Prop("stoneLantern")
+    p.add(box(0.5, 0.14, 0.5), "stone", y=0.07, bevel=0.03)
+    p.add(cyl(0.14, 0.2, 0.16, 8), "stone", y=0.2)
+    p.add(cyl(0.07, 0.09, 0.7, 8), "stone", y=0.6)
+    p.add(cyl(0.22, 0.16, 0.08, 8), "stone", y=0.98)
+    p.add(box(0.32, 0.26, 0.32), "stone", y=1.15, bevel=0.02)
+    p.add(box(0.22, 0.18, 0.22), "window_glow", y=1.15)
+    p.add(lathe([(0.34, 0.0), (0.26, 0.1), (0.05, 0.2), (0.0, 0.22)], 8), "stone", y=1.3)
+    p.add(sphere(0.06, 8, 6), "stone", y=1.55)
+    p.add(cone(0.045, 0.12, 6), "stone", y=1.64)
+    p.add(ico(0.1, 1, 0.2, seed=51), "foliage_dark", x=0.18, y=0.08, z=0.18, sy=0.5)
+    return p.build()
+
+
+def build_garden_wall():
+    p = Prop("gardenWall")
+    p.add(box(7.6, 0.22, 0.5), "stone", y=0.11, bevel=0.02)
+    p.add(box(7.4, 2.2, 0.32), "wall", y=1.32, bevel=0.02)
+    # cappello di tegole
+    p.add(box(7.8, 0.12, 0.55), "roof", y=2.5, bevel=0.02)
+    p.add(box(7.6, 0.1, 0.4), "roof", y=2.62, bevel=0.02)
+    p.add(cyl(0.06, 0.06, 7.7, 5), "roof", y=2.7, rz=math.pi / 2)
+    for ix in range(-3, 4):
+        for sz in (-1, 1):
+            p.add(cyl(0.05, 0.05, 0.5, 5), "roof", x=ix * 1.1, y=2.6, z=sz * 0.2, rx=math.pi / 2)
+    # finestra reticolata con carta dietro
+    p.add(box(1.3, 0.9, 0.05), "paper", x=-1.9, y=1.5, z=0.17)
+    for k in range(-2, 3):
+        p.add(box(0.05, 0.9, 0.06), "wood_dark", x=-1.9 + k * 0.28, y=1.5, z=0.18)
+    p.add(box(1.3, 0.05, 0.06), "wood_dark", x=-1.9, y=1.5, z=0.18)
+    p.add(box(1.4, 0.07, 0.1), "wood", x=-1.9, y=1.02, z=0.18, bevel=0.01)
+    # porta lunare (apertura scura + cornice)
+    p.add(cyl(0.62, 0.62, 0.06, 20), "ink", x=2.1, y=1.3, z=0.12, rx=math.pi / 2)
+    p.add(torus(0.64, 0.06, 20, 6), "stone_dark", x=2.1, y=1.3, z=0.16, rx=math.pi / 2)
+    p.add(box(1.1, 0.12, 0.1), "stone", x=2.1, y=0.62, z=0.3, bevel=0.02)
+    p.add(ico(0.16, 1, 0.2, seed=52), "foliage_dark", x=3.2, y=2.3, z=0.1, sy=0.6)
+    return p.build()
+
+
+def build_bamboo():
+    p = Prop("bamboo")
+    rnd = random.Random(13)
+    for i in range(6):
+        a = i / 6 * TAU
+        bx = math.cos(a) * (0.2 + rnd.uniform(0, 0.5))
+        bz = math.sin(a) * (0.2 + rnd.uniform(0, 0.5))
+        h = 3.4 + rnd.uniform(0, 1.8)
+        lean = (rnd.uniform(-0.35, 0.35), rnd.uniform(-0.2, 0.2))
+        nseg = 6
+        for s in range(nseg):
+            y0 = h * s / nseg
+            x0 = bx + lean[0] * (s / nseg) ** 1.5
+            z0 = bz + lean[1] * (s / nseg) ** 1.5
+            p.add(cyl(0.045 - s * 0.004, 0.055 - s * 0.004, h / nseg - 0.03, 6), "foliage",
+                  x=x0, y=y0 + h / nseg / 2, z=z0)
+            p.add(torus(0.05, 0.012, 8, 4), "foliage_dark", x=x0, y=y0 + h / nseg, z=z0)
+        for k in range(5):
+            yy = h * (0.5 + 0.12 * k)
+            ang = rnd.uniform(0, TAU)
+            p.add(ico(0.28, 1, 0.25, seed=i * 7 + k), "foliage" if k % 2 else "foliage_dark",
+                  x=bx + lean[0] + math.cos(ang) * 0.35, y=yy, z=bz + lean[1] + math.sin(ang) * 0.35,
+                  sx=1.5, sy=0.35, sz=0.7, ry=ang)
+    p.add(ico(0.5, 1, 0.15, seed=99), "foliage_dark", y=0.12, sy=0.4)
+    return p.build()
+
+
+def build_lotus():
+    p = Prop("lotus")
+    rnd = random.Random(17)
+    for i in range(7):
+        r = 0.25 + rnd.uniform(0, 0.2)
+        x, z = rnd.uniform(-1.1, 1.1), rnd.uniform(-1.1, 1.1)
+        p.add(cyl(r, r * 1.02, 0.02, 9), "foliage" if i % 2 else "foliage_dark",
+              x=x, y=0.16, z=z, ry=rnd.uniform(0, 3), bevel=0.008)
+    for i in range(3):
+        a = i / 3 * TAU + 0.4
+        x, z = math.cos(a) * 0.7, math.sin(a) * 0.7
+        p.add(cyl(0.02, 0.02, 0.5, 4), "foliage_dark", x=x, y=0.4, z=z)
+        for k in range(5):
+            ang = k / 5 * TAU
+            p.add(ico(0.09, 1, 0.2, seed=80 + i * 5 + k), "accent",
+                  x=x + math.cos(ang) * 0.08, y=0.65, z=z + math.sin(ang) * 0.08, sy=1.4)
+        p.add(ico(0.05, 1), "gold_glow", x=x, y=0.68, z=z)
+        p.add(cyl(0.05, 0.07, 0.05, 6), "foliage_dark", x=x, y=0.62, z=z)
+    return p.build()
+
+
+def build_banner():
+    p = Prop("banner")
+    p.add(box(0.4, 0.16, 0.4), "stone", y=0.08, bevel=0.02)
+    p.add(cyl(0.05, 0.07, 3.2, 6), "wood_dark", y=1.68)
+    p.add(box(0.9, 0.06, 0.06), "wood_dark", x=0.42, y=3.2, rz=0.04, bevel=0.01)
+    p.add(box(0.62, 1.9, 0.03), "accent", x=0.62, y=2.2, bevel=0.01)
+    p.add(box(0.62, 0.06, 0.05), "gold", x=0.62, y=3.14)
+    p.add(box(0.5, 0.5, 0.04), "paper_white", x=0.62, y=2.4, z=0.03)
+    p.add(torus(0.08, 0.012, 10, 5), "gold", x=0.62, y=1.24, z=0.0, rx=math.pi / 2)
+    for k in range(3):
+        px = 0.56 + k * 0.06
+        p.add(tube([(px, 1.22, 0), (px, 1.05, 0.02), (px, 0.95, 0)], 0.008, 4), "accent")
+    return p.build()
+
+
+def build_pagoda():
+    p = Prop("pagoda")
+    p.add(box(2.6, 0.3, 2.6), "stone", y=0.15, bevel=0.03)
+    for tier in range(5):
+        y = 0.3 + tier * 1.5
+        s = 1.0 - tier * 0.14
+        p.add(box(1.6 * s, 1.0, 1.6 * s), "wall", y=y + 0.5, bevel=0.02)
+        p.add(box(0.5 * s, 0.7 * s, 0.06), "window_glow", x=0, y=y + 0.55, z=0.82 * s)
+        p.add(lathe([(1.5 * s, 0.0), (1.1 * s, 0.22), (0.35 * s, 0.45), (0.0, 0.5)], 4),
+              "roof", y=y + 1.0, ry=math.pi / 4)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                p.add(cone(0.05, 0.3, 4), "roof", x=sx * 1.3 * s, y=y + 1.18, z=sz * 1.3 * s,
+                      rz=sx * 1.0, rx=-sz * 0.6)
+        for sx in (-1, 1):
+            p.add(cyl(0.02, 0.02, 0.5, 4), "gold", x=sx * 1.55 * s, y=y + 1.05, z=0, rz=math.pi / 2)
+    p.add(cyl(0.02, 0.06, 1.2, 6), "gold", y=8.0)
+    for k in range(3):
+        p.add(sphere(0.07, 8, 6), "gold", y=8.2 + k * 0.18)
     return p.build()
 
 
@@ -714,6 +1033,13 @@ def _char_torso(cid):
         p.add(sphere(0.27, 12, 8), "cloth2", x=0, y=1.27, z=0, sx=1.15, sy=0.55, sz=0.85)
         p.add(torus(0.13, 0.035, 14, 6), "cloth2", x=0, y=1.38, z=0)
         p.add(cyl(0.30, 0.33, 0.09, 12), "pants", x=0, y=0.78, z=0)
+        # v3: colletto 交领 incrociato, cintura annodata con nappe, orlo ricamato.
+        for sx, rz in ((-1, 0.55), (1, -0.55)):
+            p.add(box(0.22, 0.028, 0.05), "cloth2", x=sx * 0.08, y=1.33, z=0.135, rz=rz, bevel=0.005)
+            p.add(box(0.18, 0.02, 0.04), "gold", x=sx * 0.1, y=1.36, z=0.14, rz=rz)
+        p.add(box(0.12, 0.06, 0.05), "accent", x=0.05, y=1.02, z=0.165, bevel=0.01)
+        p.add(tube([(0.05, 1.0, 0.165), (0.1, 0.84, 0.18), (0.05, 0.68, 0.16)], 0.011, 4), "accent")
+        p.add(cyl(0.315, 0.335, 0.05, 12), "accent", x=0, y=0.74, z=0)
         if cid in ("mei", "nainai", "shen", "zhou"):
             p.add(lathe([(0.36, 0.60), (0.40, 0.76), (0.34, 0.94)], 12), "cloth2", x=0, y=0, z=0)
         if cid == "mei":
@@ -769,6 +1095,11 @@ def _char_head(cid):
             p.add(box(0.07, 0.018, 0.02), "hair", x=sx * 0.062, y=0.105, z=0.165, rz=-sx * 0.15)
         p.add(sphere(0.028, 8, 6), "skin", x=0, y=0.0, z=0.172, sx=0.8, sy=1.1, sz=0.7)
         p.add(box(0.055, 0.014, 0.015), "eye_dark", x=0, y=-0.055, z=0.168)
+        # v3: labbra, palpebre e ciocche laterali di capelli.
+        p.add(box(0.045, 0.012, 0.012), "accent", x=0, y=-0.072, z=0.166)
+        for sx in (-1, 1):
+            p.add(box(0.066, 0.01, 0.014), "eye_dark", x=sx * 0.062, y=0.082, z=0.16, rz=-sx * 0.1)
+            p.add(sphere(0.05, 8, 6), "hair", x=sx * 0.155, y=0.1, z=-0.03, sx=0.6, sy=1.6, sz=0.8)
         # hair cap, offset back so the face stays visible
         p.add(sphere(0.195, 14, 9), "hair", x=0, y=0.16, z=-0.05, sx=0.98, sy=1.0, sz=0.98)
         if cid == "mei":
@@ -807,6 +1138,8 @@ def _char_arm(cid):
         p.add(torus(0.068, 0.02, 12, 6), "cloth2", x=0, y=-0.39, z=0)
         p.add(cyl(0.052, 0.06, 0.2, 10), "skin", x=0, y=-0.48, z=0)
         p.add(sphere(0.06, 10, 8), "skin", x=0, y=-0.59, z=0, sx=0.85, sy=1.2, sz=0.85)
+        p.add(sphere(0.02, 6, 5), "gold", x=0, y=-0.37, z=0.07)
+        p.add(box(0.1, 0.02, 0.03), "cloth2", x=0, y=-0.3, z=0.075, rz=0.1)
         return p.build()
     return build
 
@@ -864,7 +1197,8 @@ BUILDERS = [
     build_house, build_willow, build_lantern, build_lantern_post, build_bush,
     build_tea_house, build_calligraphy_table, build_clinic, build_lab_pavilion,
     build_loom, build_delivery_bike, build_rocks, build_grass_tufts, build_lily_pads,
-    build_sampan,
+    build_sampan, build_stone_lantern, build_garden_wall, build_bamboo,
+    build_lotus, build_banner, build_pagoda,
 ] + _char_builders()
 
 
@@ -942,7 +1276,7 @@ def main():
         o.select_set(o in obs)
     bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True,
                               export_apply=True, export_cameras=False, export_lights=False,
-                              export_normals=True, export_texcoords=False,
+                              export_normals=True, export_texcoords=True,
                               export_vertex_color='NAME', export_vertex_color_name='Col',
                               export_all_vertex_colors=False)
     total = sum(len(o.data.polygons) for o in obs)
