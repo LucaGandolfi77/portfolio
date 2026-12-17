@@ -6,6 +6,19 @@ export type CueButton = 'a' | 'b';
 export type CueKind = 'tap' | 'hold';
 export type EnemyTelegraph = 'jump' | 'hammer' | 'blast';
 
+/** Every enemy owns one distinct signature attack animation. */
+export type EnemyAttackKind =
+  | 'bounce' | 'bite' | 'dive' | 'ember' | 'spore' | 'roll' | 'gust' | 'mimic' | 'ram'
+  | 'cloud' | 'starfall' | 'burrow' | 'icicle' | 'sonic' | 'sandquake' | 'frostbreath'
+  | 'thunderdive' | 'prism' | 'magma' | 'tide' | 'void' | 'beacon' | 'gear' | 'tempest' | 'eclipse';
+
+export interface EnemyAttackDef {
+  name: string;
+  kind: EnemyAttackKind;
+  /** Defence cues the protagonists must answer when this attack lands. */
+  cues: CueSpec[];
+}
+
 export interface CueSpec {
   button: CueButton;
   label: string;
@@ -46,7 +59,7 @@ export interface EnemyDef {
   boss: boolean;
   colors: { body: string; accent: string; eye: string };
   telegraph: EnemyTelegraph;
-  defenseCues?: CueSpec[];
+  attackMove: EnemyAttackDef;
   escort?: string[];
   dialogue: string;
 }

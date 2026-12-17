@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, generateArea } from '../src/data/areas';
-import { ENEMY_BY_ID } from '../src/data/enemies';
+import { ENEMIES, ENEMY_BY_ID } from '../src/data/enemies';
 import { BRO_BY_ID, initialBro, migrateBroId, normalizeBros } from '../src/data/bros';
 import { unlockedBros } from '../src/data/moves';
 import { BattleSystem } from '../src/systems/BattleSystem';
+import { enemyPositions, heroPositions } from '../src/render/battleLayout';
 import { TIMING_WINDOW, MAX_LEVEL } from '../src/game/constants';
 import { BADGES } from '../src/data/badges';
 import { POWERS, powersForLevel } from '../src/data/powers';
@@ -417,8 +418,111 @@ describe('items, status and powers', () => {
   it('bosses carry escorts and multi-cue defence patterns', () => {
     expect(ENEMY_BY_ID.nightemperor.escort?.length).toBe(2);
     expect(ENEMY_BY_ID.skytyrant.escort?.length).toBe(2);
-    expect(ENEMY_BY_ID.clockworkduo.defenseCues?.length).toBe(2);
-    expect(ENEMY_BY_ID.starling.defenseCues?.length).toBe(2);
+    expect(ENEMY_BY_ID.clockworkduo.attackMove.cues.length).toBe(2);
+    expect(ENEMY_BY_ID.starling.attackMove.cues.length).toBe(2);
+  });
+
+  it('gives every enemy a unique signature attack against the protagonists', () => {
+    expect(ENEMIES.length).toBe(25);
+    const kinds = new Set(ENEMIES.map((e) => e.attackMove.kind));
+    const names = new Set(ENEMIES.map((e) => e.attackMove.name));
+    expect(kinds.size).toBe(ENEMIES.length);
+    expect(names.size).toBe(ENEMIES.length);
+    for (const e of ENEMIES) {
+      expect(e.attackMove.cues.length).toBeGreaterThan(0);
+      for (const cue of e.attackMove.cues) {
+        expect(['a', 'b']).toContain(cue.button);
+        expect(cue.label.length).toBeGreaterThan(0);
+      }
+    }
+    expect(ENEMY_BY_ID.snapper.attackMove.cues[0].button).toBe('b');
+    expect(ENEMY_BY_ID.grubbo.attackMove.name).toBe('BELLY BOUNCE');
+    expect(ENEMY_BY_ID.nightemperor.attackMove.cues.map((c) => c.button)).toEqual(['a', 'b', 'a']);
+  });
+
+  it('stages protagonists on the left and smaller enemies on the right', () => {
+    const heroes = heroPositions();
+    expect(heroes).toHaveLength(2);
+    for (const h of heroes) expect(h.x).toBeLessThan(240);
+    const one = enemyPositions(1);
+    const two = enemyPositions(2);
+    const three = enemyPositions(3);
+    expect(one).toHaveLength(1);
+    expect(two).toHaveLength(2);
+    expect(three).toHaveLength(3);
+    for (const slot of [...one, ...two, ...three]) {
+      expect(slot.x).toBeGreaterThan(240);
+      expect(slot.x + 16 * slot.scale).toBeLessThanOrEqual(480);
+      expect(slot.y - 14 * slot.scale).toBeGreaterThan(34);
+      expect(slot.y + 14 * slot.scale).toBeLessThan(150);
+    }
+    expect(one[0].scale).toBeLessThan(2.0);
+    expect(two[0].scale).toBeLessThan(one[0].scale);
+    expect(three[0].scale).toBeLessThan(two[0].scale);
+    for (let i = 1; i < three.length; i++) {
+      const prev = three[i - 1], cur = three[i];
+      expect(prev.x + 16 * prev.scale).toBeLessThan(cur.x - 16 * cur.scale);
+    }
+    expect(enemyPositions(0)).toHaveLength(1);
+    expect(enemyPositions(9)).toHaveLength(3);
+  });
+
+  it('telegraphs each enemy attack from the enemy side and launches it toward the defender', () => {
+    const b = mkBattle();
+    b.select('jump');
+    hit(b, 'a', true);
+    hit(b, 'a', true);
+    b.update(0.9);
+    expect(b.phase).toBe('enemy');
+    expect(b.view.enemyActing).toBe(0);
+    expect(b.view.attackName).toBe('BELLY BOUNCE');
+    expect(b.view.attackKind).toBe('bounce');
+    expect(b.view.attackButton).toBe('a');
+    expect(b.view.attackProgress).toBe(0);
+    expect(b.message).toContain('BELLY BOUNCE');
+    b.update(1.0);
+    expect(b.phase).toBe('defend');
+    expect(b.view.cue?.label).toBe('HOP!');
+    expect(b.view.attackKind).toBe('bounce');
+    b.update(0.3);
+    expect(b.view.attackProgress).toBeGreaterThan(0);
+    expect(b.view.attackProgress).toBeLessThanOrEqual(1);
+    b.cursor = 0.5;
+    expect(b.pressButton('a')).toBe(true);
+    expect(b.phase).toBe('resolve');
+    expect(b.view.enemyActing).toBe(-1);
+    expect(b.view.attackKind).toBe('');
+  });
+
+  it('uses the acting enemy signature attack in multi-enemy battles', () => {
+    const snapper = ENEMY_BY_ID.snapper;
+    const flitta = ENEMY_BY_ID.flitta;
+    const b = new BattleSystem([{ ...snapper, hp: 200 }, { ...flitta, hp: 200 }],
+      [initialBro('nib'), initialBro('tock')], {}, noop);
+    b.update(1.5);
+    b.select('jump');
+    hit(b, 'a', true);
+    hit(b, 'a', true);
+    b.update(0.9);
+    expect(b.phase).toBe('enemy');
+    expect(b.view.enemyActing).toBe(0);
+    expect(b.view.attackKind).toBe('bite');
+    expect(b.view.attackButton).toBe('b');
+    b.update(1.0);
+    expect(b.phase).toBe('defend');
+    expect(b.view.cue?.button).toBe('b');
+    expect(b.view.cue?.label).toBe('PARRY!');
+    b.cursor = 0.5;
+    b.pressButton('b');
+    b.update(0.8);
+    expect(b.phase).toBe('enemy');
+    expect(b.view.enemyActing).toBe(1);
+    expect(b.view.attackKind).toBe('dive');
+    expect(b.view.attackName).toBe('DIVE PECK');
+    b.update(1.0);
+    expect(b.phase).toBe('defend');
+    expect(b.view.cue?.button).toBe('a');
+    expect(b.view.cue?.label).toBe('DUCK!');
   });
 
   it('tracks quests, achievements, collections and daily seeds', () => {

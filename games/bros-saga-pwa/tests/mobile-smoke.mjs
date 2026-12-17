@@ -142,6 +142,7 @@ const { canvas, battlePanel, enemyPanel } = battleLayout;
 check('battle panel stays inside the canvas', battlePanel.x >= canvas.x && battlePanel.x + battlePanel.w <= canvas.x + canvas.w);
 check('battle panel leaves the cogmice visible', battlePanel.w < canvas.w * 0.62 && battlePanel.x > canvas.x + canvas.w * 0.38);
 check('battle panel fits vertically', battlePanel.y >= canvas.y - 2 && battlePanel.y + battlePanel.h <= canvas.y + canvas.h + 2);
+check('compact battle panel leaves the upper right open for enemies', (battlePanel.y - canvas.y) / (canvas.w / 480) > 110);
 check('two enemy cards visible', await evaluate(`document.querySelectorAll('[data-enemy]').length === 2 && ${enemyPanel?.y ?? 0} >= ${canvas.y - 2}`));
 await shot('mobile-02-battle');
 
@@ -153,11 +154,19 @@ check('A and B cue buttons are visible', await evaluate(`!document.querySelector
 check('A cue is active for jump', await evaluate(`document.querySelector('#ui-press').classList.contains('active')`));
 await shot('mobile-03-timing');
 const hpBefore = await evaluate(`window.__BROS_GAME__.battle.enemyHp`);
-await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;document.querySelector('#ui-press').click();b.cursor=0.5;document.querySelector('#ui-press').click();})()`);
-await sleep(300);
+await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; document.querySelector('#ui-press').click(); b.cursor = 0.5; document.querySelector('#ui-press').click(); })()`);
+await sleep(450);
 const hpAfter = await evaluate(`window.__BROS_GAME__.battle.view.enemies.reduce((s, e) => s + e.hp, 0)`);
 const hpTotalBefore = await evaluate(`window.__BROS_GAME__.battle.view.enemies.reduce((s, e) => s + e.maxHp, 0)`);
 check('tapping A cues damages an enemy', hpAfter < hpTotalBefore || hpAfter < hpBefore);
+
+console.log('4b. Enemy signature attack on mobile');
+check('enemy turn starts on mobile', await waitFor(`window.__BROS_GAME__.battle.phase === 'enemy'`, 6000));
+check('enemy winds up a named signature attack', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return v.enemyActing >= 0 && !!v.attackName && !!v.attackKind && v.enemies[v.enemyActing].attackKind === v.attackKind; })()`));
+check('defend phase on mobile', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
+await sleep(350);
+check('enemy attack is travelling toward Nib', await evaluate(`window.__BROS_GAME__.battle.view.attackProgress > 0.2`));
+await shot('mobile-03b-enemy-attack');
 await evaluate(`document.querySelector('[data-battle="menu"]').click()`);
 await waitFor(`!!document.querySelector('[data-a="resume"]')`);
 check('battle menu button opens pause', await evaluate(`!!document.querySelector('[data-a="resume"]')`));

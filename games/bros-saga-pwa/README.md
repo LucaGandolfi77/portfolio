@@ -1,7 +1,7 @@
 # TWINSPARK SAGA — The Clockstar Letter
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.3.1`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-17
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.3.0`
+`0.3.1`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -40,9 +40,9 @@ bros-saga-pwa/
 ├── src/
 │   ├── main.ts
 │   ├── game/      Types, constants and the game orchestrator (save v4 + migration, settings)
-│   ├── data/      Cogmice, enemies (with escorts and defence cues), areas, items, moves, powers
+│   ├── data/      Cogmice, enemies (with escorts and unique signature attacks), areas, items, moves, powers
 │   ├── systems/   Overworld, BattleSystem cue engine, audio, minigames, meta progression
-│   ├── render/    Sprite/tile atlas loaders, procedural fallback and canvas renderer
+│   ├── render/    Sprite/tile atlas loaders, battle layout, attack FX, procedural fallback and canvas renderer
 │   ├── input/     Keyboard and touch controls
 │   └── ui/        Menus, HUD, dialogue, multi-enemy battle interface
 ├── tests/         Logic tests, browser smoke test, mobile smoke test and screenshots
@@ -64,7 +64,7 @@ The 13 area backdrops, title/key art, PWA icons, hero/enemy sprites and overworl
 - 13 deterministic areas, 10 bosses, chests, spark caches, side quests, roaming multi-enemy encounters.
 
 ### Battle: A/B cue engine
-Battles support **1–3 enemies** (regular encounters scale with area; bosses bring escorts). Each round alternates Nib and Tock; **SWAP** (Tab or button) chooses who acts, **TARGET** (Q, button or tapping an enemy HP card) picks the target.
+Battles support **1–3 enemies** (regular encounters scale with area; bosses bring escorts). **Nib and Tock hold the left side of the stage while enemies are staged on the right**, smaller than before and shrinking when more enemies share the field (1.7× single, 1.45× pair, 1.3× triple, bosses +6%). Each round alternates Nib and Tock; **SWAP** (Tab or button) chooses who acts, **TARGET** (Q, button or tapping an enemy HP card) picks the target.
 
 Cues are data-driven per move:
 
@@ -86,9 +86,40 @@ Cues are data-driven per move:
 - **Timing windows**: press when the cursor hits the yellow window; hit the white core for a **PERFECT**. Wrong button or a miss weakens/ends the chain.
 - **Hold-release cues**: press and hold before the window closes, then release inside the window.
 - **Spark meter** (0–100): builds with good/perfect cues, perfect guards, counters and Link Guard. At 100% Spark Burst appears in the command menu.
-- **Defence**: every enemy telegraphs its own pattern — low attacks use **A (jump/dodge)**, heavy attacks use **B (hammer parry)**, blasts use a tighter A dodge. Bosses chain multiple cues (e.g. A → B, B → A, or A → B → A for the Night Emperor). Good defence dodges and counters; perfect defence adds extra Spark.
+- **Defence**: when an enemy's turn comes it winds up its own **signature attack** (a callout banner appears on the stage and the message names the move), then launches it from the right toward the cogmouse on the left. Answer the matching cue during the timing window: A to hop/duck/dodge or B to hammer-parry. Bosses chain multiple cues (e.g. A → B, B → A, or A → B → A for the Night Emperor). Good defence dodges and counters; perfect defence adds extra Spark.
 - **Statuses**: burn/shock tick damage at the start of the enemy's action; stun skips a turn; defence-down softens armour.
 - **Timing Assist** and **Haptics** are toggleable in Settings (saved under `bros-saga:settings`).
+
+### Enemy signature attacks (right → left)
+Every enemy has a unique attack name, animation and defence cue, defined in `src/data/enemies.ts` (`attackMove`) and drawn procedurally by `src/render/BattleFx.ts`:
+
+| Enemy | Attack | Visual | Defence cue |
+| --- | --- | --- | --- |
+| Grubbo | BELLY BOUNCE | hoppy brown ball | A HOP! |
+| Snapper | JAW SNAP | snapping red jaw | B PARRY! |
+| Flitta | DIVE PECK | swooping blue dart | A DUCK! |
+| Emberling | CINDER LOB | arcing fireball with ember trail | A DODGE! |
+| Shroom | SPORE PUFF | bouncing purple puffs | A LEAP! |
+| Pebble | BOULDER ROLL | rolling boulder | B PARRY! |
+| Gusto | GALE BLAST | layered wind crescents | A BRACE! |
+| Mimicap | LID SNAP | chomping golden chest | A HOP! |
+| Copper Cap (boss) | SHIELD RAM | ramming copper shield | B PARRY! |
+| Vapor King (boss) | VAPOR WAVE | drifting rain cloud | A DODGE! |
+| Starling (boss) | STARFALL | volley of golden stars | A DODGE! → B PARRY! |
+| Sandworm | BURROW STRIKE | sand mound & eruption | A LEAP! |
+| Iceling | ICICLE SPEAR | three ice spears | B SMASH! |
+| Skyfin | SONIC RING | violet sound crescents | A DUCK! |
+| Dune King (boss) | SAND QUAKE | cresting sand waves | B PARRY! |
+| Frost Warden (boss) | FROST BREATH | widening frost beam | A DODGE! |
+| Sky Tyrant (boss) | THUNDER DIVE | storm cloud & lightning | A DODGE! → B PARRY! |
+| Crystal Bug | PRISM SHARDS | spinning crystal shards | A WEAVE! |
+| Ash Golem | MAGMA SLAM | glowing rock arc & embers | B PARRY! |
+| Tide Wraith | TIDAL CRASH | curling wave with foam | A DODGE! |
+| Void Moth | VOID ORB | pulsing dark orb | A SLIP! |
+| Sunken Warden (boss) | BEACON FLARE | rotating rays & lance | B REFLECT! |
+| Clockwork Duo (boss) | GEAR BARRAGE | flying cogwheels | B PARRY! → A DODGE! |
+| Storm Herald (boss) | TEMPEST BOLTS | twin bolts & rain | A DODGE! → B PARRY! |
+| Night Emperor (final boss) | ECLIPSE BEAM | dark sun & eclipse beam | A DODGE! → B PARRY! → A LEAP! |
 
 ### Items, progression and replay
 - **Ember Bun** heals 30 HP; **Spark Root** boosts power for the battle; **Second Wind** revives a fainted mouse at half HP (internal IDs stay save-compatible).
@@ -116,7 +147,7 @@ Per-area particle layers (pollen, fireflies, embers, snow, rain, sand, bubbles, 
 
 ## Mobile and PWA
 
-Landscape-first (`orientation: landscape`), safe-area insets, on-screen D-pad and A/B/SWAP/POWER touch buttons in the overworld. In battle the command panel sits inside the 16:9 canvas, enemy cards line the top, both cue buttons live in the panel with pointerdown/pointerup hold support, and the UI collapses for short landscape screens and stacks into a single column in portrait Settings. The service worker precaches the shell, title, icons, sprite/tile atlases and 13 WebP backdrops (lazy-loaded per area); manifest and offline reload are covered by the smoke tests.
+Landscape-first (`orientation: landscape`), safe-area insets, on-screen D-pad and A/B/SWAP/POWER touch buttons in the overworld. In battle the command panel sits inside the 16:9 canvas, enemy cards line the top, both cue buttons live in the panel with pointerdown/pointerup hold support. On short landscape phones the enemy-card heading is hidden and the command grid switches to three compact columns with single-line descriptions, so the battle panel starts well below the right-side enemy stage. The UI also stacks into a single column in portrait Settings. The service worker precaches the shell, title, icons, sprite/tile atlases and 13 WebP backdrops (lazy-loaded per area); manifest and offline reload are covered by the smoke tests.
 
 ## Install and run
 
@@ -149,9 +180,9 @@ Arrows/WASD move · J/Space/Enter = A · K/X = B · Tab/Shift = SWAP (field and 
 ## Testing
 
 ```bash
-npm test              # 30/30 logic tests
-npm run test:browser  # multi-enemy battles, cues, hammer cache, badges, offline PWA, screenshots
-npm run test:mobile   # 844x390 + 390x844 layout, A/B touch cues, settings, screenshots
+npm test              # 34/34 logic tests
+npm run test:browser  # multi-enemy battles, cues, enemy attacks, hammer cache, badges, offline PWA, screenshots
+npm run test:mobile   # 844x390 + 390x844 layout, enemy attack stage, A/B touch cues, settings, screenshots
 ```
 
-The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, defence patterns and deterministic spark caches.
+The logic suite covers the new cogmice, save migration, double-bounce timing, wrong-button/miss handling, hold-release cues, Twin Art BP costs, Spark Burst, Timing Assist, three-enemy target/round flow, hammer parry, Link Guard, item names, escorts, unique enemy attacks and stage layout, right-to-left attack progress and deterministic spark caches.

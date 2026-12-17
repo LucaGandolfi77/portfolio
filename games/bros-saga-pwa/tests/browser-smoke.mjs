@@ -197,8 +197,20 @@ await sleep(250);
 check('timed hammer damages the target', await evaluate(`window.__BROS_GAME__.battle.view.enemies[window.__BROS_GAME__.battle.targetIndex].hp < ${hpBefore} || window.__BROS_GAME__.battle.view.enemies.some((e) => !e.alive)`));
 await shot('04-action');
 
+console.log('3b. Enemy signature attack travels from the right');
+check('enemy turn starts', await waitFor(`window.__BROS_GAME__.battle.phase === 'enemy'`, 8000));
+check('acting enemy winds up its own named attack', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; const e = v.enemies[v.enemyActing]; return v.enemyActing >= 0 && !!v.attackName && !!v.attackKind && !!e && e.attackName === v.attackName && e.attackKind === v.attackKind; })()`));
+check('enemy card exposes the attack name', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; const chip = document.querySelector('[data-enemy="' + v.enemyActing + '"]'); return !!chip && chip.title.includes(v.attackName); })()`));
+check('defend phase opens with a matching cue', await waitFor(`window.__BROS_GAME__.battle.phase === 'defend'`, 6000));
+await sleep(330);
+check('enemy attack travels toward the protagonists', await evaluate(`window.__BROS_GAME__.battle.view.attackProgress > 0.2 && window.__BROS_GAME__.battle.view.attackProgress <= 1`));
+check('defence cue follows the attack callout', await evaluate(`(() => { const v = window.__BROS_GAME__.battle.view; return !!v.cue && v.cue.button === v.attackButton && v.cue.label.length > 0; })()`));
+await shot('04b-enemy-attack');
+await evaluate(`(() => { const b = window.__BROS_GAME__.battle; b.cursor = 0.5; b.pressButton(b.view.cue.button); })()`);
+await sleep(150);
+
 console.log('4. Victory and save');
-await evaluate(`(()=>{const g=window.__BROS_GAME__;g.debugWinBattle();g.battle.update(1);})()`);
+await evaluate(`(()=>{const g=window.__BROS_GAME__;const b=g.battle;g.debugWinBattle();b.enemyQueue=[];b.phase='resolve';b.timer=0.05;b.resolveNext='enemyStart';b.update(0.1);})()`);
 await sleep(300);
 check('victory reached', await evaluate(`window.__BROS_GAME__.battle.phase === 'victory'`));
 await shot('05-victory');

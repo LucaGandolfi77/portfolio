@@ -6,6 +6,8 @@ import type { EnemyDef } from '../game/types';
 import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
 import { areaBackdrop } from './Art';
+import { drawEnemyAttack } from './BattleFx';
+import { enemyPositions, heroPositions } from './battleLayout';
 import { broSprite, chestSprite, enemySprite } from './Sprites';
 import { doorTile, groundTile, npcSprite, wallTile } from './Tiles';
 
@@ -349,58 +351,64 @@ export class Renderer {
     }
 
     const enemies = view.enemies;
-    const count = enemies.length;
-    const xs = count === 1 ? [165] : count === 2 ? [110, 185] : [72, 135, 198];
-    const baseY = count === 1 ? 78 : count === 2 ? 72 : 68;
-    const scale = count === 1 ? 2.6 : count === 2 ? 2.0 : 1.65;
+    const enemySlots = enemyPositions(enemies.length);
+    const heroSlots = heroPositions();
+    const attackPhase = view.phase === 'enemy' || view.phase === 'defend';
+    const actingIndex = attackPhase ? view.enemyActing : -1;
     const pulse = 0.5 + 0.5 * Math.sin(time * 4);
 
     enemies.forEach((e, i) => {
-      const x = xs[Math.min(i, xs.length - 1)];
-      const y = baseY + Math.sin(time * 2 + i * 1.3) * 3 + (i === 1 && count === 3 ? 4 : 0);
+      const slot = enemySlots[Math.min(i, enemySlots.length - 1)];
+      const acting = actingIndex === i;
+      const bob = Math.sin(time * 2 + i * 1.3) * 1.6;
+      const x = slot.x + (acting && view.phase === 'defend' ? Math.sin(time * 34) * 0.9 : 0);
+      const y = slot.y + bob - (acting && view.phase === 'enemy' ? 2 : 0);
+      const scale = slot.scale * (e.boss ? 1.06 : 1);
       if (e.alive) {
         const aura = e.colors.accent;
         if (/^#[0-9a-f]{6}$/i.test(aura)) {
           const ar = parseInt(aura.slice(1, 3), 16);
           const ag = parseInt(aura.slice(3, 5), 16);
           const ab = parseInt(aura.slice(5, 7), 16);
-          const glow = g.createRadialGradient(x, y, 8, x, y, 66);
-          glow.addColorStop(0, `rgba(${ar},${ag},${ab},.22)`);
-          glow.addColorStop(0.55, `rgba(${ar},${ag},${ab},.08)`);
+          const gr = Math.round(scale * 21);
+          const glow = g.createRadialGradient(x, y, 4, x, y, gr);
+          glow.addColorStop(0, `rgba(${ar},${ag},${ab},.2)`);
+          glow.addColorStop(0.55, `rgba(${ar},${ag},${ab},.07)`);
           glow.addColorStop(1, `rgba(${ar},${ag},${ab},0)`);
           g.fillStyle = glow;
-          g.fillRect(x - 75, y - 75, 150, 150);
+          g.fillRect(x - gr, y - gr, gr * 2, gr * 2);
         }
       }
       const def: EnemyDef = { ...(ENEMY_BY_ID[e.id] ?? { id: e.id, colors: e.colors }), colors: e.colors } as EnemyDef;
       const sprite = enemySprite(def, Math.floor(time * 4 + i));
-      g.fillStyle = 'rgba(10,12,22,.32)';
-      g.beginPath(); g.ellipse(x, y + scale * 15, scale * 12, scale * 2.2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(10,12,22,.3)';
+      g.beginPath(); g.ellipse(x, y + scale * 13.5, scale * 10, scale * 1.8, 0, 0, Math.PI * 2); g.fill();
       g.save();
       g.globalAlpha = e.alive ? 1 : 0.22;
       g.translate(x, y);
-      if (e.target) g.scale(scale * 1.1, scale * 1.1);
-      else g.scale(scale, scale);
+      const drawScale = e.target ? scale * 1.08 : scale;
+      g.scale(drawScale, drawScale);
       g.drawImage(sprite, -16, -14);
       g.restore();
       if (e.target && e.alive) {
-        const markerY = y - scale * 16 - 8 + Math.sin(time * 5) * 2;
+        const markerY = y - scale * 14 - 2.5 + Math.sin(time * 5) * 1.5;
         g.fillStyle = '#f4c542';
         g.beginPath();
-        g.moveTo(x - 5, markerY - 6);
-        g.lineTo(x + 5, markerY - 6);
-        g.lineTo(x, markerY + 1);
+        g.moveTo(x - 4, markerY - 5);
+        g.lineTo(x + 4, markerY - 5);
+        g.lineTo(x, markerY);
         g.closePath();
         g.fill();
       }
       if (e.status && e.alive) {
-        g.font = 'bold 8px monospace';
+        g.font = 'bold 7px monospace';
         g.textAlign = 'center';
-        g.fillStyle = 'rgba(8,13,26,.7)';
+        g.fillStyle = 'rgba(8,13,26,.78)';
         const tw = g.measureText(e.status).width + 6;
-        g.fillRect(x - tw / 2, y + scale * 14 + 2, tw, 11);
+        const pillY = Math.min(y + scale * 12.5, 77);
+        g.fillRect(x - tw / 2, pillY, tw, 9);
         g.fillStyle = e.status.startsWith('BURN') ? '#ff9a4a' : e.status.startsWith('SHOCK') ? '#8fd8ff' : e.status.startsWith('STUN') ? '#ffe08a' : '#c8f0a0';
-        g.fillText(e.status, x, y + scale * 14 + 10);
+        g.fillText(e.status, x, pillY + 7);
       }
     });
 
@@ -408,11 +416,12 @@ export class Renderer {
     view.bros.forEach((b, i) => {
       const def = BRO_BY_ID[b.id];
       const active = b.id === view.activeBro;
-      let x = i === 0 ? 92 : 168;
-      let y = 172;
+      const slot = heroSlots[Math.min(i, heroSlots.length - 1)];
+      let x = slot.x;
+      let y = slot.y;
       const action = timing && active;
       if (active && timing && view.cue) {
-        if (view.cue.button === 'a') y -= Math.abs(Math.sin(time * 8)) * 7;
+        if (view.cue.button === 'a') y -= Math.abs(Math.sin(time * 8)) * 6;
         else x += Math.sin(time * 10) * 3;
       }
       g.save();
@@ -431,9 +440,10 @@ export class Renderer {
     });
 
     if (timing && view.cue) {
-      const activeIndex = view.bros.findIndex((b) => b.id === view.activeBro);
-      const bx = activeIndex <= 0 ? 92 : 168;
-      const by = 132;
+      const activeIndex = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
+      const hs = heroSlots[Math.min(activeIndex, heroSlots.length - 1)];
+      const bx = hs.x;
+      const by = hs.y - 42;
       const color = view.cue.button === 'a' ? '#f4c542' : '#7fd8f0';
       const r = 13 + pulse * 2;
       g.save();
@@ -461,6 +471,25 @@ export class Renderer {
       g.fillStyle = color;
       g.fillText(label, bx, by - r - 6);
       g.restore();
+    }
+
+    if (actingIndex >= 0 && view.attackKind) {
+      const eSlot = enemySlots[Math.min(actingIndex, enemySlots.length - 1)];
+      const enemy = enemies[Math.min(actingIndex, enemies.length - 1)];
+      const bob = Math.sin(time * 2 + actingIndex * 1.3) * 1.6;
+      const heroIdx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
+      const hSlot = heroSlots[Math.min(heroIdx, heroSlots.length - 1)];
+      drawEnemyAttack(g, {
+        kind: view.attackKind,
+        name: view.attackName,
+        button: view.attackButton,
+        progress: view.attackProgress,
+        windup: view.phase === 'enemy',
+        time,
+        from: { x: eSlot.x, y: eSlot.y + bob },
+        to: { x: hSlot.x, y: hSlot.y - 2 },
+        colors: enemy.colors
+      });
     }
 
     this.drawEffects(g);

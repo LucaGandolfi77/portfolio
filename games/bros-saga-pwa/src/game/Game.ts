@@ -5,6 +5,7 @@ import { InputManager } from '../input/InputManager';
 import { TouchControls } from '../input/TouchControls';
 import { Renderer } from '../render/Renderer';
 import { areaBackdrop } from '../render/Art';
+import { enemyPositions, heroPositions } from '../render/battleLayout';
 import { AudioSystem } from '../systems/AudioSystem';
 import { MetaSystem, type MetaData } from '../systems/MetaSystem';
 import { QUESTS, QUEST_BY_ID } from '../data/quests';
@@ -500,24 +501,44 @@ export class Game {
           if (n === 'timing' || n === 'good') navigator.vibrate(14);
           else if (n === 'miss' || n === 'hurt') navigator.vibrate([18, 24, 18]);
         }
+        const view = this.battle?.view;
+        if (!view) return;
+        const enemyPoint = (index: number) => {
+          const slots = enemyPositions(view.enemies.length);
+          return slots[Math.max(0, Math.min(slots.length - 1, index))];
+        };
+        const heroPoint = () => {
+          const slots = heroPositions();
+          const idx = Math.max(0, view.bros.findIndex((b) => b.id === view.activeBro));
+          return slots[Math.max(0, Math.min(slots.length - 1, idx))];
+        };
         if (n === 'hit' || n === 'heavy' || n === 'counter') {
           this.renderer.kick(n === 'heavy' ? 6 : 3);
-          this.renderer.burst(240, 100, n === 'counter' ? '#7fd8f0' : '#f4c542', n === 'heavy' ? 16 : 9);
+          const pt = view.enemyActing >= 0 ? enemyPoint(view.enemyActing) : enemyPoint(view.targetIndex);
+          this.renderer.burst(pt.x, pt.y, n === 'counter' ? '#7fd8f0' : '#f4c542', n === 'heavy' ? 16 : 9);
         }
-        if (n === 'timing') this.renderer.popup('PERFECT!', 240, 64, '#f4c542');
-        if (n === 'good') this.renderer.popup('GOOD!', 240, 64, '#7fd8f0');
-        if (n === 'miss') this.renderer.popup('MISS', 240, 64, '#ff7a7a');
+        if (n === 'hurt') {
+          this.renderer.kick(5);
+          const hp = heroPoint();
+          this.renderer.burst(hp.x, hp.y - 4, '#ff7a7a', 10);
+        }
+        if (n === 'timing' || n === 'good' || n === 'miss') {
+          const defending = view.phase === 'defend';
+          const pt = defending ? heroPoint() : { x: 208, y: 126 };
+          const py = defending ? pt.y - 34 : pt.y;
+          if (n === 'timing') this.renderer.popup('PERFECT!', pt.x, py, '#f4c542');
+          if (n === 'good') this.renderer.popup('GOOD!', pt.x, py, '#7fd8f0');
+          if (n === 'miss') this.renderer.popup('MISS', pt.x, py, '#ff7a7a');
+        }
       },
       onHit: (enemyIndex, damage, hitKind) => {
         const view = this.battle?.view;
-        const count = view?.enemies.length ?? 1;
-        const xs = count === 1 ? [165] : count === 2 ? [110, 185] : [72, 135, 198];
-        const x = xs[Math.min(enemyIndex, xs.length - 1)] ?? 165;
-        const ys = count === 1 ? [78] : count === 2 ? [72, 72] : [68, 72, 68];
-        const y = ys[Math.min(enemyIndex, ys.length - 1)] ?? 72;
+        if (!view) return;
+        const slots = enemyPositions(view.enemies.length);
+        const slot = slots[Math.max(0, Math.min(slots.length - 1, enemyIndex))];
         const color = hitKind === 'counter' ? '#7fd8f0' : hitKind === 'status' ? '#b0f0a0' : hitKind === 'heavy' ? '#ffb45a' : '#f4c542';
-        this.renderer.burst(x, y, color, hitKind === 'heavy' ? 14 : 8);
-        this.renderer.popup(`-${damage}`, x, y - 22, color);
+        this.renderer.burst(slot.x, slot.y, color, hitKind === 'heavy' ? 14 : 8);
+        this.renderer.popup(`-${damage}`, slot.x, slot.y - 16, color);
       },
       onEnd: (res) => {
         this.battleWon = res.won;

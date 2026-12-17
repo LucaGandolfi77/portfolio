@@ -286,7 +286,7 @@ export class UI {
       A makes Nib jump, open chests and start a fight with a jump opening; B swings Tock's hammer to parry enemies first or smash spark caches.<br><br>
       <b>Battle</b> — Nib and Tock take turns. Pick JUMP (two A bounces), HAMMER (a timed B swing that can stun), an elemental hand, a Twin Art or a Spark ability. Spend BP on arts and fill the <b>Spark</b> meter with perfect cues; at 100% unleash SPARK BURST.<br><br>
       <b>Cues</b> — A and B buttons (or J/Space and K/X) flash on the timing bar. Press when the cursor hits the yellow window; hit the white core for a PERFECT. Charged cues ask you to <b>hold</b> the button and <b>release</b> it inside the window. Wrong button or a miss weakens the move.<br><br>
-      <b>Defence &amp; targeting</b> — each enemy telegraphs its own cue. Jump (A) over low attacks, parry heavy blows with the hammer (B). With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
+      <b>Defence &amp; targeting</b> — every enemy has its own signature attack and callout, fired from the right toward the cogmice on the left. Watch the callout and answer its cue: A to hop or duck, B to hammer-parry. With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
       Ember Buns heal, Spark Roots boost power, Second Wind revives. Timing Assist in Settings widens every cue window.</div>
       <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
     this.wire({ back: () => this.main(true) });
@@ -393,7 +393,7 @@ export class UI {
       ? `${view.enemies.length} ENEMIES · ${aliveCount} LEFT`
       : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`;
     this.enemyList.innerHTML = view.enemies.map((e, i) => `
-      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'}" data-enemy="${i}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
+      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'}" data-enemy="${i}" title="${e.name}: ${e.attackName}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
         <span class="enemy-chip__name">${e.target ? '▶ ' : ''}${e.name}</span>
         <span class="enemy-chip__hp">${e.hp}/${e.maxHp}</span>
         <span class="enemy-track"><i style="width:${Math.max(0, (e.hp / e.maxHp) * 100)}%"></i></span>

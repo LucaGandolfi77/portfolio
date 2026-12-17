@@ -4,6 +4,24 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
+### Added
+
+- **Battle stage layout** (`src/render/battleLayout.ts`): Nib and Tock stay on the left side of the battle canvas while 1–3 enemies are staged on the right side. Shared by the renderer and by hit/feedback anchoring in `Game.ts`.
+- **Smaller enemies**: enemy sprites are rendered at 1.7× (single), 1.45× (pair) and 1.3× (triple) instead of 2.6×/2.0×/1.65×, with bosses at +6%, target markers and status pills repositioned to fit the right-hand stage.
+- **Unique signature attack for every enemy**: all 25 enemies now own a distinct `attackMove` (name + kind + defence cues) in `src/data/enemies.ts` — e.g. Grubbo's BELLY BOUNCE, Snapper's JAW SNAP, Flitta's DIVE PECK, Copper Cap's SHIELD RAM, Starling's STARFALL, Night Emperor's ECLIPSE BEAM.
+- **Right-to-left attack animations** (`src/render/BattleFx.ts`): 25 bespoke procedural attack visuals (projectiles, arcs, jaws, waves, beams, bolts, cogs, eclipse) travel from the acting enemy toward the defending cogmouse, plus a dotted wind-up telegraph, a rotating charge ring and an attack callout banner (`! NAME [A/B]`).
+- **BattleView attack state**: `enemyActing`, `attackName`, `attackKind`, `attackButton`, `attackProgress`; enemy cards also expose `attackName`/`attackKind` and a tooltip.
+
+### Changed
+
+- `BattleSystem` uses each enemy's `attackMove.cues` for defence instead of shared telegraph defaults; wind-up and defend messages name the attack (`GRUBBO uses BELLY BOUNCE!`, `FLITTA: DIVE PECK! DUCK! — press A`).
+- Bursts, damage popups and PERFECT/GOOD/MISS feedback now anchor to the real enemy/hero stage slots; player-attack popups moved to the clear middle of the canvas so they no longer drift under the enemy cards.
+- Mobile battle HUD compaction on short landscape screens: enemy-card heading hidden, command grid in three compact columns with single-line descriptions, so the battle panel starts below the right-side enemy stage and enemies stay visible.
+- How to Play copy mentions the per-enemy signature attacks and the left/right stage layout.
+- Tests: logic suite expanded to 34 tests (unique attacks, layout bounds/ordering, wind-up/defend attack state, multi-enemy signature rotation); browser and mobile smoke tests now cover the enemy attack flow, callout/cue match and mobile layout, with fresh `04b-enemy-attack.png` and `mobile-03b-enemy-attack.png` screenshots.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
