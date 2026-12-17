@@ -35,7 +35,9 @@ async function precache() {
       cache.add("./art/env-piazza.webp"),
       cache.add("./art/env-giardino.webp"),
       cache.add("./art/env-pioggia.webp"),
-      cache.add("./art/env-lanterne.webp")
+      cache.add("./art/env-lanterne.webp"),
+      cache.add("./art/ground-detail.webp"),
+      cache.add("./art/ground-normal.webp")
     ]);
   } catch {
     /* the shell still works; assets will be cached on first controlled fetch */

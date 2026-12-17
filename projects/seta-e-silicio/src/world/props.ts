@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Water } from "three/addons/objects/Water.js";
 import { kitProp } from "./kit";
 
 const mat = (color: number, roughness = 0.9, metalness = 0) =>
@@ -43,7 +44,7 @@ export interface WaterLike {
  * diverse, ripetuta e scorrevole nel tempo. Il colore viene dal capitolo,
  * il dettaglio dalla texture.
  */
-function waterNormalTexture(): THREE.CanvasTexture {
+function waterNormalTexture(repeatX = 7, repeatY = 2.4): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -69,8 +70,57 @@ function waterNormalTexture(): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(7, 2.4);
+  texture.repeat.set(repeatX, repeatY);
   return texture;
+}
+
+/**
+ * Acqua con riflessione planare reale (three/addons Water): specchia case,
+ * lanterne e cielo nel canale. Solo su GPU desktop; su mobile/low-power si
+ * usa createWater (normali + ambiente).
+ */
+export function createReflectiveWater(
+  color: number,
+  sunColor: number,
+  fog: THREE.Fog | null,
+  width = 8,
+  length = 56,
+  z = -9
+): WaterLike | null {
+  try {
+    const geometry = new THREE.PlaneGeometry(length, width, 1, 1);
+    const normals = waterNormalTexture(1, 1);
+    const water = new Water(geometry, {
+      textureWidth: 512,
+      textureHeight: 512,
+      waterNormals: normals,
+      sunDirection: new THREE.Vector3(0.42, 0.78, 0.46).normalize(),
+      sunColor,
+      waterColor: color,
+      distortionScale: 1.25,
+      fog: Boolean(fog),
+      alpha: 0.96
+    });
+    water.material.uniforms.size.value = 16;
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, 0.02, z);
+    water.receiveShadow = true;
+    return {
+      mesh: water,
+      update(time) {
+        water.material.uniforms.time.value = time * 0.55;
+      },
+      dispose() {
+        geometry.dispose();
+        normals.dispose();
+        const mirror = water.material.uniforms.mirrorSampler?.value as THREE.Texture | undefined;
+        mirror?.dispose();
+        water.material.dispose();
+      }
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function createWater(color: number, width = 8, length = 56, z = -9): WaterLike {

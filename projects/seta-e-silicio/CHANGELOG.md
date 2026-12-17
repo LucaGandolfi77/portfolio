@@ -6,6 +6,25 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
+- Kit Blender v4 "realismo next-gen": libreria di texture PBR procedurali
+  per famiglia (intonaco, legno, pietra a conci, coppi, carta, tessuto,
+  lastre del terreno) con mappa di dettaglio in scala di grigi ×
+  `baseColorFactor` (ritintabile), normal map dedicate e UV box in metri.
+  Architettura ricostruita: tetti a padiglione curvi con file di coppi,
+  colmo e angoli rialzati, case con porta a pannelli e borchie, reticoli
+  alle finestre, tea house con doppia gronda e suppellettili, ponte con
+  arco portante in conci, sentiero in lastre, banchine con lastre di
+  coronamento, skyline con facciate a griglia, attici, giardini pensili e
+  impianti. Personaggi v4: volti scolpiti (orbite, palpebre, iridi, naso,
+  labbra, orecchie), mani con dita, acconciature a ciocche, vestiti a
+  strati con pieghe, scarpe con suola e stringhe, robot Hao-7 e
+  esoscheletro di Chen più definiti.
+- Terreno del mondo con texture di lastre in pietra generate in Blender
+  (`public/art/ground-*.webp`, tinte dal capitolo).
+- Regia desktop: GTAO + bloom in `src/world/post.ts` (solo GPU reali) e
+  acqua con riflessione planare reale (`three/addons Water`) su desktop;
+  ombre 2048 con bias dedicati. Su mobile/low-power/WebGL software resta
+  il percorso diretto.
 - Parti dei personaggi modellate in Blender (testa/torso/braccia/gambe ai
   pivot dei rig esistenti) e dressing di scena nel kit (ciuffi d'erba,
   ninfee, sentiero rivisto).

@@ -17,10 +17,23 @@ const GLB = join(
   "kit-suzhou.glb"
 );
 
+interface GlbMaterial {
+  name?: string;
+  pbrMetallicRoughness?: {
+    baseColorTexture?: { index: number };
+    baseColorFactor?: number[];
+  };
+  normalTexture?: { index: number };
+}
+
 interface GlbJson {
   nodes: Array<{ name?: string }>;
-  materials: Array<{ name?: string }>;
-  meshes: Array<{ primitives: Array<{ attributes?: Record<string, number> }> }>;
+  materials: GlbMaterial[];
+  images?: Array<{ name?: string }>;
+  textures?: unknown[];
+  meshes: Array<{
+    primitives: Array<{ attributes?: Record<string, number>; material?: number }>;
+  }>;
 }
 
 function readGlb(): GlbJson {
@@ -97,6 +110,30 @@ describe("Blender kit (kit-suzhou.glb)", () => {
     expect(primitives.length).toBeGreaterThan(0);
     for (const primitive of primitives) {
       expect(primitive.attributes?.COLOR_0).toBeTypeOf("number");
+    }
+  });
+
+  it("carries box-projected UVs and the PBR detail/normal texture families", () => {
+    const primitives = glb.meshes.flatMap((mesh) => mesh.primitives);
+    for (const primitive of primitives) {
+      expect(primitive.attributes?.TEXCOORD_0).toBeTypeOf("number");
+    }
+    const images = (glb.images ?? []).map((image) => image.name ?? "");
+    expect(glb.textures?.length ?? 0).toBeGreaterThanOrEqual(12);
+    for (const family of ["plaster", "stone", "roof", "wood", "fabric", "paper"]) {
+      expect(images).toContain(`detail_${family}`);
+      expect(images).toContain(`normal_${family}`);
+    }
+  });
+
+  it("keeps the retintable base colours as factors on textured materials", () => {
+    for (const name of ["accent", "wall", "roof", "stone", "cloth", "cloth2", "pants", "silk"]) {
+      const material = glb.materials.find((entry) => entry.name === name);
+      expect(material, name).toBeDefined();
+      const pbr = material?.pbrMetallicRoughness;
+      expect(pbr?.baseColorFactor, name).toBeDefined();
+      expect(pbr?.baseColorTexture, name).toBeDefined();
+      expect(material?.normalTexture, name).toBeDefined();
     }
   });
 });

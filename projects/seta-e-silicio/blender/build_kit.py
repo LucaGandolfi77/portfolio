@@ -71,7 +71,7 @@ def make_mat(name, hexv, rough=0.9, metal=0.0, emission=None, estr=0.0, alpha=1.
 make_mat("accent", 0xB35A43, 0.85)
 make_mat("accent_glow", 0xB94B3F, 0.4, emission=0xB94B3F, estr=1.6)
 make_mat("wall", 0xE8DDC8, 0.95)
-make_mat("roof", 0x3C4544, 0.85)
+make_mat("roof", 0x3C4544, 0.72)
 make_mat("stone", 0x8F8A7B, 0.95)
 make_mat("foliage", 0x6F8F62, 0.9)
 make_mat("foliage_dark", 0x526E4A, 0.95)
@@ -115,37 +115,56 @@ make_mat("eye_dark", 0x201715, 0.5)
 make_mat("metal_light", 0xD7E2E6, 0.35, metal=0.45)
 make_mat("metal_mid", 0xB9C8CE, 0.4, metal=0.4)
 make_mat("joint_dark", 0x3B4B4E, 0.5, metal=0.4)
+# v4: dettagli del volto (non ritinteggiati: restano naturali su tutte le pelli)
+make_mat("eye_white", 0xDAD3C6, 0.42)
+make_mat("iris", 0x2E211B, 0.32)
+make_mat("lip", 0xB05C52, 0.58)
 
 
 # ------------------------------------------------------------ surface detail (PBR)
+# Mappe tileabili per famiglia di superficie, generate con numpy e salvate in
+# blender/textures (poi impacchettate nel GLB, WebP via gltfpack). Una tile
+# copre 1 metro (UV box in metri in Prop.build): il dettaglio è coerente fra
+# prop di dimensioni diverse e il colore del materiale resta ritinteggiabile
+# perché la mappa di dettaglio è in scala di grigi chiari e viene MOLTIPLICATA
+# per il colore base (baseColorTexture + baseColorFactor in glTF).
 
-def make_surface_normal(size=256):
-    """Normal map tileable e deterministico per il micro-dettaglio delle
-    superfici (intonaco, pietra, tegole, legno). R non-colore: i valori
-    restano lineari dentro il GLB."""
-    img = bpy.data.images.new("surface_normal", size, size, alpha=False)
-    img.colorspace_settings.name = 'Non-Color'
-    if np is None:
-        return img
-    u = np.linspace(0.0, 1.0, size, endpoint=False)
-    X, Y = np.meshgrid(u, u, indexing="xy")
-    # Somma di onde a frequenze intere: tileable per costruzione.
-    h = (np.sin(TAU * (3 * X + 2 * Y)) * 0.42
-         + np.sin(TAU * (7 * X - 5 * Y) + 1.3) * 0.28
-         + np.sin(TAU * (13 * X + 11 * Y) + 2.1) * 0.16
-         + np.sin(TAU * (23 * X - 19 * Y) + 0.7) * 0.09)
-    rng = np.random.default_rng(7)
-    h += (rng.random((size, size)) - 0.5) * 0.05
-    dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * 0.5
-    dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * 0.5
-    k = 6.0
-    n = np.stack([-dx * k, -dy * k, np.ones_like(h)], axis=-1)
-    n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    rgba = np.ones((size, size, 4), dtype=np.float32)
-    rgba[..., :3] = n * 0.5 + 0.5
+TEX_SIZE = 256
+
+
+def _periodic_noise(size, cx, cy, seed):
+    """Rumore a griglia periodica (cx × cy celle) → tileabile su entrambi gli assi."""
+    rng = np.random.default_rng(seed)
+    grid = rng.random((cy, cx)).astype(np.float32)
+    tx = np.arange(size, dtype=np.float32) / size * cx
+    ty = np.arange(size, dtype=np.float32) / size * cy
+    ix0 = np.floor(tx).astype(int) % cx
+    iy0 = np.floor(ty).astype(int) % cy
+    ix1 = (ix0 + 1) % cx
+    iy1 = (iy0 + 1) % cy
+    fx = tx - np.floor(tx)
+    fy = ty - np.floor(ty)
+    fx = fx * fx * (3 - 2 * fx)
+    fy = fy * fy * (3 - 2 * fy)
+    x0, x1 = ix0[None, :], ix1[None, :]
+    y0, y1 = iy0[:, None], iy1[:, None]
+    v00, v01 = grid[y0, x0], grid[y0, x1]
+    v10, v11 = grid[y1, x0], grid[y1, x1]
+    top = v00 * (1 - fx[None, :]) + v01 * fx[None, :]
+    bot = v10 * (1 - fx[None, :]) + v11 * fx[None, :]
+    return (top * (1 - fy[:, None]) + bot * fy[:, None]).astype(np.float32)
+
+
+def _make_image(name, rgb, non_color):
+    img = bpy.data.images.new(name, TEX_SIZE, TEX_SIZE, alpha=False)
+    img.colorspace_settings.name = 'Non-Color' if non_color else 'sRGB'
+    rgba = np.ones((TEX_SIZE, TEX_SIZE, 4), dtype=np.float32)
+    if rgb.ndim == 2:
+        rgb = np.repeat(rgb[..., None], 3, axis=2)
+    rgba[..., :3] = np.clip(rgb, 0.0, 1.0)
     img.pixels.foreach_set(rgba.ravel())
     os.makedirs(TEX_DIR, exist_ok=True)
-    path = os.path.join(TEX_DIR, "surface_normal.png")
+    path = os.path.join(TEX_DIR, name + '.png')
     img.filepath_raw = path
     img.file_format = 'PNG'
     img.save()
@@ -153,41 +172,175 @@ def make_surface_normal(size=256):
     return img
 
 
-SURFACE_IMG = make_surface_normal()
+def _normal_from_height(h, strength):
+    dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * 0.5
+    dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * 0.5
+    n = np.stack([-dx * strength, -dy * strength, np.ones_like(h)], axis=-1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return n * 0.5 + 0.5
 
 
-def add_surface_detail(name, scale=1.5, strength=0.3):
-    """Aggiunge la normal map procedurale a un materiale, con UV in metri:
-    il dettaglio è quindi coerente fra prop di dimensioni diverse."""
+def _family_patterns(size=256):
+    """(detail in 0..1, height, k_normal) per ogni famiglia di superficie."""
+    u = np.linspace(0.0, 1.0, size, endpoint=False, dtype=np.float32)
+    X, Y = np.meshgrid(u, u, indexing="xy")
+    out = {}
+
+    # intonaco: muffe leggere, macchie e colature verticali
+    n = 0.5 * _periodic_noise(size, 4, 4, 11) + 0.3 * _periodic_noise(size, 10, 10, 12) + 0.2 * _periodic_noise(size, 26, 26, 13)
+    streak = _periodic_noise(size, 14, 2, 14)
+    detail = 0.87 + 0.11 * n - 0.06 * streak
+    out["plaster"] = (detail, n, 2.6)
+
+    # legno: venature lunghe (alta frequenza lungo x, bassa lungo y)
+    warp = _periodic_noise(size, 3, 2, 21)
+    grain = 0.5 + 0.5 * np.sin(TAU * (X * 18 + 0.55 * warp + 0.12 * _periodic_noise(size, 6, 2, 22)))
+    grain = 0.65 * grain + 0.35 * _periodic_noise(size, 40, 3, 23)
+    detail = 0.8 + 0.19 * grain
+    out["wood"] = (detail, grain, 3.4)
+
+    # pietra: conci a corsi sfalsati con giunti scuri e leggera usura
+    def blocks(rows, cols, joint):
+        row = np.floor(Y * rows).astype(int) % rows
+        offs = (row % 2) * 0.5
+        bx = (X * cols + offs) % cols
+        col = np.floor(bx).astype(int) % cols
+        fx = bx - np.floor(bx)
+        fy = Y * rows - np.floor(Y * rows)
+        edge_x = np.minimum(fx, 1 - fx)
+        edge_y = np.minimum(fy, 1 - fy)
+        d = np.minimum(edge_x, edge_y)
+        face = np.clip((d - joint) / 0.045, 0.0, 1.0)
+        face = face * face * (3 - 2 * face)
+        rng = np.random.default_rng(31 + rows * 7 + cols)
+        tone = rng.random((rows, cols)).astype(np.float32)
+        tone_map = tone[row, col]
+        return face, tone_map
+
+    face, tone = blocks(4, 3, 0.035)
+    noise = 0.55 * _periodic_noise(size, 22, 22, 33) + 0.45 * _periodic_noise(size, 8, 8, 34)
+    detail = 0.72 + (0.14 + 0.13 * tone) * face + 0.06 * noise - 0.07 * (1 - face)
+    height = 0.25 + 0.75 * face + 0.05 * noise * face
+    out["stone"] = (detail, height, 5.0)
+
+    # coppi: file di tegole curve (scanalature lungo Y) e corsi sfalsati
+    ribs = 0.5 + 0.5 * np.cos(TAU * X * 8)
+    course = (Y * 4) % 1.0
+    band = np.clip(course / 0.16, 0.0, 1.0)
+    band = band * band * (3 - 2 * band)
+    noise = _periodic_noise(size, 24, 24, 41)
+    detail = 0.78 + 0.19 * ribs - 0.06 * band + 0.05 * noise
+    height = 0.62 * ribs + 0.28 * (1 - band) + 0.1 * noise
+    out["roof"] = (detail, height, 6.0)
+
+    # carta: fibre sottili e lievi aloni
+    fibres = 0.45 * _periodic_noise(size, 48, 6, 51) + 0.35 * _periodic_noise(size, 6, 48, 52) + 0.2 * _periodic_noise(size, 16, 16, 53)
+    detail = 0.9 + 0.09 * fibres
+    out["paper"] = (detail, fibres, 1.6)
+
+    # tessuto: trama a intreccio ortogonale fitta e discreta
+    threads = 46.0
+    wx = 0.5 + 0.5 * np.cos(TAU * X * threads)
+    wy = 0.5 + 0.5 * np.cos(TAU * Y * threads)
+    parity = (np.floor(X * threads) + np.floor(Y * threads)) % 2
+    weave = np.where(parity == 0, wx, wy)
+    detail = 0.9 + 0.08 * weave
+    out["fabric"] = (detail, weave, 1.1)
+
+    # lastre del terreno: lastre grandi con giunti, muschio e variazione
+    gface, gtone = blocks(5, 3, 0.045)
+    gnoise = 0.5 * _periodic_noise(size, 20, 20, 61) + 0.5 * _periodic_noise(size, 6, 6, 62)
+    detail = 0.74 + (0.12 + 0.14 * gtone) * gface + 0.05 * gnoise
+    height = 0.2 + 0.8 * gface + 0.05 * gnoise * gface
+    out["ground"] = (detail, height, 4.5)
+    return out
+
+
+TEX_DETAIL = {}
+TEX_NORMAL = {}
+GROUND_IMAGES = {}
+
+
+def build_texture_library():
+    if np is None:
+        return
+    patterns = _family_patterns(TEX_SIZE)
+    for family, (detail, height, k) in patterns.items():
+        TEX_DETAIL[family] = _make_image(f"detail_{family}", detail, non_color=False)
+        TEX_NORMAL[family] = _make_image(f"normal_{family}", _normal_from_height(height, k), non_color=True)
+    # Copie per il terreno runtime (public/art): stesse mappe, fuori dal GLB.
+    root = os.path.abspath(os.path.join(HERE, "..", "public", "art"))
+    os.makedirs(root, exist_ok=True)
+    detail, height, k = patterns["ground"]
+    for suffix, data, non_color in (("detail", detail, False), ("normal", _normal_from_height(height, k), True)):
+        img = bpy.data.images.new(f"ground_{suffix}", TEX_SIZE, TEX_SIZE, alpha=False)
+        img.colorspace_settings.name = 'Non-Color' if non_color else 'sRGB'
+        rgba = np.ones((TEX_SIZE, TEX_SIZE, 4), dtype=np.float32)
+        if data.ndim == 2:
+            data = np.repeat(data[..., None], 3, axis=2)
+        rgba[..., :3] = np.clip(data, 0.0, 1.0)
+        img.pixels.foreach_set(rgba.ravel())
+        for ext, fmt in (("webp", "WEBP"), ("png", "PNG")):
+            try:
+                path = os.path.join(root, f"ground-{suffix}.{ext}")
+                img.filepath_raw = path
+                img.file_format = fmt
+                img.save()
+                GROUND_IMAGES[suffix] = path
+                break
+            except Exception:
+                continue
+        bpy.data.images.remove(img)
+
+
+build_texture_library()
+
+
+def add_surface_detail(name, family, strength=0.4):
+    """Collega al materiale la mappa di dettaglio (moltiplicata al colore base)
+    e la normal map della famiglia, con UV in metri."""
     m = bpy.data.materials.get(name)
-    if not m or not m.use_nodes:
+    if not m or not m.use_nodes or not TEX_DETAIL:
         return
     nt = m.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     if not bsdf:
         return
-    uv = nt.nodes.new('ShaderNodeUVMap')
-    uv.uv_map = "UVMap"
-    mapping = nt.nodes.new('ShaderNodeMapping')
-    mapping.inputs['Scale'].default_value = (scale, scale, 1.0)
-    tex = nt.nodes.new('ShaderNodeTexImage')
-    tex.image = SURFACE_IMG
-    tex.interpolation = 'Linear'
+    base = tuple(bsdf.inputs["Base Color"].default_value)
+    # ShaderNodeMix (non il vecchio MixRGB): l'exporter glTF lo riconosce e
+    # scrive baseColorTexture + baseColorFactor, così il colore del materiale
+    # viene ritinto a runtime e la texture resta solo dettaglio.
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.blend_type = 'MULTIPLY'
+    mix.inputs[0].default_value = 1.0
+    mix.inputs[6].default_value = base
+    tex_c = nt.nodes.new('ShaderNodeTexImage')
+    tex_c.image = TEX_DETAIL[family]
+    tex_c.interpolation = 'Linear'
+    nt.links.new(tex_c.outputs['Color'], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+    tex_n = nt.nodes.new('ShaderNodeTexImage')
+    tex_n.image = TEX_NORMAL[family]
+    tex_n.interpolation = 'Linear'
     nm = nt.nodes.new('ShaderNodeNormalMap')
     nm.inputs['Strength'].default_value = strength
-    nt.links.new(uv.outputs['UV'], mapping.inputs['Vector'])
-    nt.links.new(mapping.outputs['Vector'], tex.inputs['Vector'])
-    nt.links.new(tex.outputs['Color'], nm.inputs['Color'])
+    nt.links.new(tex_n.outputs['Color'], nm.inputs['Color'])
     nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
 
 
-for _name, _scale, _strength in (
-    ("wall", 1.2, 0.22), ("stone", 1.6, 0.30), ("stone_dark", 1.8, 0.30),
-    ("roof", 2.4, 0.34), ("wood", 2.0, 0.24), ("wood_dark", 2.0, 0.26),
-    ("wood_light", 2.0, 0.22), ("trunk", 2.0, 0.30), ("rock", 1.4, 0.34),
-    ("clinic_wall", 1.2, 0.18), ("frame_metal", 2.5, 0.14), ("paper", 1.0, 0.10),
-):
-    add_surface_detail(_name, _scale, _strength)
+SURFACE_FAMILY = (
+    ("wall", "plaster", 0.45), ("clinic_wall", "plaster", 0.32),
+    ("roof", "roof", 0.85), ("stone", "stone", 0.8), ("stone_dark", "stone", 0.8),
+    ("rock", "stone", 0.7), ("wood", "wood", 0.55), ("wood_dark", "wood", 0.55),
+    ("wood_light", "wood", 0.5), ("trunk", "wood", 0.6), ("pot", "stone", 0.4),
+    ("paper", "paper", 0.28), ("paper_white", "paper", 0.22),
+    ("silk", "fabric", 0.2), ("accent", "fabric", 0.18), ("accent_glow", "fabric", 0.12),
+    ("cloth", "fabric", 0.24), ("cloth2", "fabric", 0.24), ("pants", "fabric", 0.2),
+    ("sky_a", "plaster", 0.25), ("sky_b", "plaster", 0.25), ("sky_c", "plaster", 0.25),
+)
+for _name, _family, _strength in SURFACE_FAMILY:
+    add_surface_detail(_name, _family, _strength)
 
 
 # ------------------------------------------------------------ primitives (game frame: x, y up, z front)
@@ -407,58 +560,123 @@ def add_lantern(p, cx, cy, cz, s=1.0):
               x=cx + dx * s, y=cy - 0.28 * s, z=cz)
 
 
+def tiled_roof(p, cx, cy, cz, w, d, h, ribs=True, upturn=0.24):
+    """Tetto a padiglione cinese v4: falde curve (concave verso il colmo),
+    file di coppi lungo la pendenza, colmo con testate rialzate, gronda e
+    angoli a 翘角. `cy` è la quota della gronda, `h` l'alzata del colmo;
+    il colmo corre lungo x, le falde scendono verso ±z."""
+    segs = 4
+    for sz in (1, -1):
+        pts = []
+        for k in range(segs + 1):
+            t = k / segs
+            z = cz + sz * (d / 2) * t
+            y = cy + h * (1 - t) ** 1.35
+            pts.append((z, y))
+        for k in range(segs):
+            z0, y0 = pts[k]
+            z1, y1 = pts[k + 1]
+            dz = z1 - z0
+            dy = y1 - y0
+            length = math.hypot(dz, dy) * 1.06
+            ang = math.atan2(-dy, abs(dz))
+            p.add(box(w, 0.075, length), "roof", x=cx, y=(y0 + y1) / 2, z=(z0 + z1) / 2,
+                  rx=sz * ang, bevel=0.015)
+        # fascia di gronda
+        p.add(box(w + 0.06, 0.085, 0.1), "roof", x=cx, y=cy - 0.02, z=cz + sz * (d / 2 + 0.02), bevel=0.015)
+        # coppi lungo la pendenza
+        if ribs:
+            n = max(5, int(w / 0.38))
+            for i in range(n):
+                x = cx - w / 2 + 0.16 + i * (w - 0.32) / max(1, n - 1)
+                path = []
+                for k in range(segs + 1):
+                    t = k / segs
+                    path.append((x, cy + h * (1 - t) ** 1.35 + 0.045, cz + sz * (d / 2) * t))
+                p.add(tube(path, 0.042, 4), "roof")
+        # angoli rialzati (翘角)
+        for sx in (-1, 1):
+            ex = cx + sx * w / 2
+            ez = cz + sz * d / 2
+            p.add(tube([(ex, cy + 0.05, ez),
+                        (ex + sx * 0.16, cy + 0.15, ez + sz * 0.1),
+                        (ex + sx * 0.27, cy + 0.33, ez + sz * 0.15)], lambda t: 0.045 - 0.028 * t, 5), "roof")
+            p.add(sphere(0.04, 8, 6), "roof", x=ex + sx * 0.275, y=cy + 0.345, z=ez + sz * 0.155)
+    # colmo con testate rialzate e decorazioni
+    ridge_y = cy + h
+    p.add(tube([(cx - w / 2 - 0.24, ridge_y + 0.2, cz), (cx - w / 2, ridge_y + 0.07, cz),
+                (cx, ridge_y + 0.1, cz), (cx + w / 2, ridge_y + 0.07, cz),
+                (cx + w / 2 + 0.24, ridge_y + 0.2, cz)], 0.078, 6), "roof")
+    for sx in (-1, 1):
+        p.add(sphere(0.075, 10, 7), "roof", x=cx + sx * (w / 2 + 0.26), y=ridge_y + 0.25, z=cz)
+        p.add(cone(0.055, 0.2, 5), "roof", x=cx + sx * (w / 2 + 0.3), y=ridge_y + 0.42, z=cz, rz=-sx * 0.35)
+    for k in range(-2, 3):
+        p.add(box(0.1, 0.12, 0.16), "roof", x=cx + k * (w / 3.4), y=ridge_y + 0.11, z=cz, bevel=0.015)
+    # travetti di gronda su entrambi i lati
+    for k in range(-3, 4):
+        p.add(box(0.07, 0.07, 0.42), "wood_dark", x=cx + k * (w / 7.2), y=cy - 0.1, z=cz + d / 2 + 0.16, rx=0.12)
+        p.add(box(0.07, 0.07, 0.42), "wood_dark", x=cx + k * (w / 7.2), y=cy - 0.1, z=cz - d / 2 - 0.16, rx=-0.12)
+
+
 # ------------------------------------------------------------ builders (game frame)
 
 def build_house():
     # nominal createHouse(5, 4.2, 3.4): front is +z
     p = Prop("house")
     W, D, H = 5.0, 4.2, 3.4
-    p.add(box(W + 0.3, 0.25, D + 0.3), "stone", x=0, y=0.12, z=0, bevel=0.04)
-    p.add(box(W, H, D), "wall", x=0, y=H / 2 + 0.2, z=0, bevel=0.03)
+    # zoccolo in pietra a due pietre e muro in intonaco
+    p.add(box(W + 0.36, 0.14, D + 0.36), "stone_dark", x=0, y=0.07, z=0, bevel=0.03)
+    p.add(box(W + 0.22, 0.2, D + 0.22), "stone", x=0, y=0.23, z=0, bevel=0.03)
+    p.add(box(W, H, D), "wall", x=0, y=H / 2 + 0.32, z=0, bevel=0.03)
+    # pilastri d'angolo, travi orizzontali e cornice
     for sx in (-1, 1):
         for sz in (-1, 1):
-            p.add(box(0.16, H, 0.16), "wood", x=sx * (W / 2 - 0.02), y=H / 2 + 0.2, z=sz * (D / 2 - 0.02), bevel=0.02)
-    # layered flat roofs + eaves + ridge, like the procedural house
-    p.add(box(W * 1.18, 0.16, D * 1.22), "roof", x=0, y=H + 0.24, z=0, bevel=0.03)
-    p.add(box(W * 1.05, 0.2, D * 1.1), "roof", x=0, y=H + 0.42, z=0, bevel=0.03)
-    for sx, rz in ((-1, -0.16), (1, 0.16)):
-        p.add(box(W * 0.2, 0.14, D * 1.28), "roof", x=sx * W * 0.58, y=H + 0.22, z=0, rz=rz, bevel=0.02)
-    p.add(box(0.14, 0.18, D * 1.3), "roof", x=0, y=H + 0.62, z=0, bevel=0.02)
-    for iz in range(-2, 3):
-        p.add(box(0.3, 0.1, 0.34), "roof", x=0, y=H + 0.74, z=iz * 1.0, bevel=0.02)
-    # front window with frame bars and sill
-    p.add(box(W * 0.42, H * 0.28, 0.06), "window_glow", x=0, y=H * 0.58 + 0.2, z=D / 2 + 0.04)
-    for dx in (-W * 0.22, 0, W * 0.22):
-        p.add(box(0.07, H * 0.28, 0.05), "wood_dark", x=dx, y=H * 0.58 + 0.2, z=D / 2 + 0.08)
-    p.add(box(W * 0.48, 0.07, 0.05), "wood_dark", x=0, y=H * 0.58 + 0.2, z=D / 2 + 0.08)
-    p.add(box(W * 0.52, 0.09, 0.16), "wood", x=0, y=H * 0.58 - H * 0.17, z=D / 2 + 0.08, bevel=0.02)
-    # door, step, knob
-    p.add(box(0.95, 2.0, 0.07), "wood_dark", x=0, y=1.2, z=D / 2 + 0.04, bevel=0.02)
-    p.add(box(1.25, 0.14, 0.55), "stone", x=0, y=0.07, z=D / 2 + 0.3, bevel=0.03)
-    p.add(sphere(0.05, 8, 6), "gold", x=0.32, y=1.2, z=D / 2 + 0.1)
-    # side windows
+            p.add(box(0.18, H, 0.18), "wood", x=sx * (W / 2 - 0.01), y=H / 2 + 0.32, z=sz * (D / 2 - 0.01), bevel=0.02)
+            p.add(box(0.24, 0.1, 0.24), "stone", x=sx * (W / 2 - 0.01), y=0.36, z=sz * (D / 2 - 0.01), bevel=0.015)
+    for sz in (-1, 1):
+        p.add(box(W + 0.08, 0.14, 0.14), "wood", x=0, y=H + 0.22, z=sz * D / 2, bevel=0.02)
+        p.add(box(W + 0.08, 0.08, 0.1), "wood_dark", x=0, y=H * 0.5 + 0.32, z=sz * (D / 2 + 0.02))
     for sx in (-1, 1):
-        p.add(box(0.06, 0.8, 1.1), "window_glow", x=sx * (W / 2 + 0.03), y=2.1, z=0.4)
-    # hanging lantern by the door
-    p.add(tube([(1.7, 2.85, D / 2), (1.7, 2.85, D / 2 + 0.45), (1.7, 2.72, D / 2 + 0.45)], 0.025, 6), "wood_dark")
-    add_lantern(p, 1.7, 2.62, D / 2 + 0.45, 0.34)
-    # Dettaglio v3: coppi sul tetto, travetti di gronda, angoli rialzati,
-    # reticolo completo della finestra, fascia dipinta sotto la gronda.
-    for iz in range(-2, 3):
-        p.add(cyl(0.045, 0.045, W * 1.16, 6), "roof", x=0, y=H + 0.55, z=iz * 0.92, rz=math.pi / 2)
-    p.add(cyl(0.06, 0.06, D * 1.32, 6), "roof", x=0, y=H + 0.76, z=0, rx=math.pi / 2)
-    for dx in range(-2, 3):
-        p.add(box(0.08, 0.08, 0.55), "wood_dark", x=dx * 1.02, y=H + 0.18, z=D / 2 + 0.28, rx=0.1)
-        p.add(box(0.08, 0.08, 0.55), "wood_dark", x=dx * 1.02, y=H + 0.18, z=-D / 2 - 0.28, rx=-0.1)
+        p.add(box(0.14, 0.14, D + 0.08), "wood", x=sx * W / 2, y=H + 0.22, z=0, bevel=0.02)
+    # tetto a coppi
+    tiled_roof(p, 0, H + 0.18, 0, W + 1.05, D + 1.0, 1.12)
+    # finestra frontale sopra la porta, con reticolo completo e davanzale
+    wy = 2.82
+    wh = 0.84
+    p.add(box(W * 0.44, wh, 0.05), "window_glow", x=0, y=wy, z=D / 2 + 0.04)
+    for dx in (-W * 0.22, -W * 0.11, 0, W * 0.11, W * 0.22):
+        p.add(box(0.055, wh, 0.05), "wood_dark", x=dx, y=wy, z=D / 2 + 0.075)
+    for dy in (-wh * 0.25, wh * 0.25):
+        p.add(box(W * 0.44, 0.05, 0.05), "wood_dark", x=0, y=wy + dy, z=D / 2 + 0.075)
+    p.add(box(W * 0.5, 0.08, 0.18), "wood", x=0, y=wy - wh / 2 - 0.05, z=D / 2 + 0.1, bevel=0.02)
+    p.add(box(0.1, wh + 0.16, 0.12), "wood", x=-W * 0.24, y=wy, z=D / 2 + 0.07)
+    p.add(box(0.1, wh + 0.16, 0.12), "wood", x=W * 0.24, y=wy, z=D / 2 + 0.07)
+    # porta a pannelli con borchie e soglia
+    p.add(box(1.02, 2.05, 0.07), "wood", x=0, y=1.34, z=D / 2 + 0.03, bevel=0.02)
+    p.add(box(0.84, 2.0, 0.06), "wood_dark", x=0, y=1.34, z=D / 2 + 0.075, bevel=0.02)
+    for dy in (0.75, 1.75):
+        p.add(box(0.36, 0.72, 0.03), "wood_dark", x=-0.22, y=dy, z=D / 2 + 0.11)
+        p.add(box(0.36, 0.72, 0.03), "wood_dark", x=0.22, y=dy, z=D / 2 + 0.11)
+    for dy in (0.5, 1.0, 1.55, 2.05):
+        for dx in (-0.36, 0.36):
+            p.add(sphere(0.022, 6, 5), "gold", x=dx, y=dy, z=D / 2 + 0.115)
+    p.add(box(1.3, 0.12, 0.5), "stone", x=0, y=0.06, z=D / 2 + 0.34, bevel=0.025)
+    p.add(box(1.12, 0.1, 0.34), "stone", x=0, y=0.16, z=D / 2 + 0.24, bevel=0.02)
+    p.add(torus(0.055, 0.013, 12, 5), "gold", x=0.3, y=1.28, z=D / 2 + 0.13, rx=math.pi / 2)
+    # finestre laterali con cornice e reticolo
     for sx in (-1, 1):
-        for sz in (-1, 1):
-            p.add(cone(0.07, 0.34, 5), "roof", x=sx * W * 0.6, y=H + 0.5, z=sz * D * 0.6,
-                  rx=-sz * 0.6, rz=sx * 1.1)
-        p.add(box(0.24, H * 0.1, 0.05), "accent", x=sx * W * 0.34, y=H * 0.86, z=D / 2 + 0.05)
-    for dx in (-W * 0.14, W * 0.14):
-        p.add(box(0.05, H * 0.28, 0.05), "wood_dark", x=dx, y=H * 0.58 + 0.2, z=D / 2 + 0.1)
-    p.add(box(W * 0.46, 0.05, 0.05), "wood_dark", x=0, y=H * 0.47 + 0.2, z=D / 2 + 0.1)
-    p.add(torus(0.05, 0.012, 10, 5), "gold", x=0.32, y=1.02, z=D / 2 + 0.11, rx=math.pi / 2)
+        x = sx * (W / 2 + 0.035)
+        p.add(box(0.05, 0.95, 1.25), "window_glow", x=x, y=2.15, z=0.25)
+        for dz in (-0.5, -0.2, 0.2, 0.5):
+            p.add(box(0.06, 0.95, 0.05), "wood_dark", x=x + sx * 0.02, y=2.15, z=0.25 + dz)
+        p.add(box(0.06, 0.05, 1.25), "wood_dark", x=x + sx * 0.02, y=2.15, z=0.25)
+        p.add(box(0.1, 1.07, 0.1), "wood", x=x + sx * 0.01, y=2.15, z=0.25 - 0.66)
+        p.add(box(0.1, 1.07, 0.1), "wood", x=x + sx * 0.01, y=2.15, z=0.25 + 0.66)
+        p.add(box(0.14, 0.07, 1.45), "wood", x=x + sx * 0.03, y=1.63, z=0.25, bevel=0.01)
+    # fascia dipinta e lanterna pensile vicino alla porta
+    p.add(box(W * 0.28, 0.1, 0.05), "accent", x=W * 0.33, y=3.42, z=D / 2 + 0.05)
+    p.add(tube([(1.7, H + 0.36, D / 2), (1.7, H + 0.36, D / 2 + 0.45), (1.7, H + 0.23, D / 2 + 0.45)], 0.025, 6), "wood_dark")
+    add_lantern(p, 1.7, H + 0.12, D / 2 + 0.45, 0.34)
     return p.build()
 
 
@@ -495,6 +713,26 @@ def build_bridge():
         for z in (-4.4, 4.4):
             p.add(cyl(0.16, 0.18, 0.3, 8), "stone", x=sx, y=0.55, z=z)
             p.add(sphere(0.17, 10, 8), "stone", x=sx, y=0.78, z=z, sy=0.85)
+    # v4: arco portante con conci, archivolto e pannelli tra i balaustri.
+    for sx in (-1.62, 1.62):
+        pts = []
+        for i in range(13):
+            t = i / 12
+            z = -3.7 + t * 7.4
+            y = 0.06 + math.sin(t * math.pi) * 1.36
+            pts.append((sx, y, z))
+        p.add(tube(pts, 0.16, 7), "stone_dark")
+        for i in range(11):
+            t = (i + 0.5) / 11
+            z = -3.5 + t * 7.0
+            y = 0.06 + math.sin(t * math.pi) * 1.36
+            p.add(box(0.3, 0.34, 0.46), "stone", x=sx, y=y + 0.02, z=z, bevel=0.025)
+        p.add(torus(0.14, 0.025, 14, 5), "gold", x=sx, y=1.58, z=0, ry=math.pi / 2)
+    for i in range(16):
+        z = -4 + i * 0.5 + 0.25
+        y = 0.4 + math.sin((i + 0.5) / 2 / 8 * math.pi) * 1.4
+        for sx in (-1.85, 1.85):
+            p.add(box(0.035, 0.34, 0.4), "stone", x=sx, y=y + 0.56, z=z)
     return p.build()
 
 
@@ -517,22 +755,48 @@ def build_embankment():
         # gradini verso l'acqua
         for k in range(3):
             p.add(box(1.4, 0.16, 0.4), "stone", x=4.6, y=0.42 - k * 0.14, z=zc + (0.7 + k * 0.38) * (1 if zc < -8 else -1), bevel=0.02)
+        # v4: lastre di coronamento a filo del canale
+        side = -1 if zc < -8 else 1
+        for k in range(-15, 16):
+            x = k * 1.82 + (0.12 if k % 2 else 0.0)
+            p.add(box(1.76, 0.16, 0.86), "stone" if k % 3 else "stone_dark",
+                  x=x, y=0.79, z=zc + side * 0.16)
+            if k % 5 == 0:
+                p.add(ico(0.1, 1, 0.25, seed=k + 90), "foliage_dark", x=x + 0.5, y=0.89,
+                      z=zc + side * 0.42, sy=0.45)
     return p.build()
 
 
 def build_stone_path():
     p = Prop("stonePath")
-    p.add(box(3.4, 0.04, 22), "stone", x=0, y=0.02, z=2, bevel=0.01)
-    for i in range(9):
-        p.add(box(3.6, 0.05, 0.18), "stone_dark", x=0, y=0.03, z=-7 + i * 2.4)
+    # v4: massetto e lastre di pietra sfalsate con giunti e cordoli a blocchi.
+    p.add(box(3.4, 0.035, 22), "stone_dark", x=0, y=0.017, z=2)
     rnd = random.Random(23)
-    for i in range(19):
-        z = -8.5 + i * 1.15
-        for sx in (-1.85, 1.85):
-            r = 0.09 + rnd.uniform(0, 0.05)
+    rows = 18
+    for i in range(rows):
+        step = 22.0 / rows
+        z = -8.8 + (i + 0.5) * step
+        for col in range(3):
+            cx = (-1.1, 0.0, 1.1)[col]
+            w = 1.05 + rnd.uniform(-0.035, 0.035)
+            d = step - 0.055 + rnd.uniform(-0.02, 0.02)
+            mat = "stone" if (i * 3 + col) % 7 else "stone_dark"
+            p.add(box(w, 0.036 + rnd.uniform(0, 0.008), d), mat,
+                  x=cx + rnd.uniform(-0.015, 0.015), y=0.032, z=z + rnd.uniform(-0.02, 0.02),
+                  ry=rnd.uniform(-0.012, 0.012), bevel=0.012)
+    for sx in (-1.76, 1.76):
+        for k in range(18):
+            step = 22.0 / 18
+            p.add(box(0.27, 0.095, step - 0.045), "stone_dark",
+                  x=sx, y=0.055, z=-8.8 + (k + 0.5) * step, bevel=0.015)
+    rnd2 = random.Random(29)
+    for i in range(14):
+        z = -8.6 + i * 1.55
+        for sx in (-1.98, 1.98):
+            r = 0.09 + rnd2.uniform(0, 0.05)
             p.add(ico(r, 1, 0.15, seed=i * 3 + (1 if sx > 0 else 2)), "stone",
-                  x=sx + rnd.uniform(-0.05, 0.05), y=0.035, z=z, sy=0.55,
-                  rx=rnd.uniform(0, 3), rz=rnd.uniform(0, 3))
+                  x=sx + rnd2.uniform(-0.05, 0.05), y=0.04, z=z, sy=0.55,
+                  rx=rnd2.uniform(0, 3), rz=rnd2.uniform(0, 3))
     return p.build()
 
 
@@ -543,30 +807,53 @@ def build_skyline():
         x = -32 + i * 4.6
         h = 5 + ((i * 37) % 9)
         z = -27 - (i % 3) * 3
-        p.add(box(2.8, h, 2.8), cols[i % 3], x=x, y=h / 2, z=z, bevel=0.04)
-        p.add(box(1.2, 0.5, 1.2), cols[i % 3], x=x, y=h + 0.25, z=z, bevel=0.03)
-        if i % 4 == 0:
-            p.add(cyl(0.02, 0.03, 1.6, 5), "stone_dark", x=x, y=h + 1.2, z=z)
-            p.add(sphere(0.09, 6, 5), "window_cool", x=x, y=h + 2.0, z=z)
+        col = cols[i % 3]
+        w = 2.9
+        # v4: torre con zoccolo, paramento a griglia, fasce di piano, pilastri,
+        # arretramento del piano attico, parapetto e impianti sul tetto.
+        p.add(box(w, h, 2.8), col, x=x, y=h / 2, z=z, bevel=0.05)
+        p.add(box(w + 0.16, 0.28, 2.96), "stone_dark", x=x, y=0.14, z=z)
+        floors = max(3, int(h / 1.45))
+        for f in range(floors + 1):
+            yy = 0.55 + f * (h - 0.9) / floors
+            p.add(box(w + 0.07, 0.09, 0.08), "frame_metal", x=x, y=yy, z=z + 1.43)
+            p.add(box(w + 0.07, 0.09, 0.08), "frame_metal", x=x, y=yy, z=z - 1.43)
+        p.add(box(w - 0.46, h - 0.95, 0.04), "glass_dark", x=x, y=h / 2 + 0.3, z=z + 1.4)
         win_mat = "window_cool" if i % 2 else "window_glow"
-        for row in range(int(h / 1.4)):
-            for col in range(2):
-                if (i * 7 + row * 3 + col) % 4 == 3:
-                    wm = "glass_dark"
-                else:
-                    wm = win_mat
-                p.add(box(0.34, 0.16, 0.05), wm,
-                      x=x - 0.55 + col * 1.1, y=1 + row * 1.3, z=z + 1.43)
-        # Dettaglio v3: serbatoi, antenne, balconi, passerelle fra i blocchi.
+        for row in range(floors):
+            yy = 1.02 + row * (h - 1.24) / floors
+            for col_i in range(3):
+                wx = x - 0.85 + col_i * 0.85
+                if (i * 7 + row * 3 + col_i) % 6 == 4:
+                    continue
+                wm = "window_glow" if (i + row + col_i) % 4 == 0 else win_mat
+                p.add(box(0.46, 0.4, 0.04), wm, x=wx, y=yy, z=z + 1.44)
+        for sx in (-1, 1):
+            p.add(box(0.16, h, 0.16), "frame_metal", x=x + sx * (w / 2 - 0.03), y=h / 2, z=z + 1.4)
+        top = h
         if i % 2 == 0:
-            p.add(cyl(0.42, 0.42, 0.9, 8), "stone_dark", x=x + 0.6, y=h + 0.95, z=z - 0.4)
-            p.add(cyl(0.46, 0.46, 0.08, 8), "frame_metal", x=x + 0.6, y=h + 1.44, z=z - 0.4)
+            h2 = 1.1 + (i % 3) * 0.35
+            p.add(box(w - 0.85, h2, 2.0), col, x=x, y=h + h2 / 2, z=z - 0.2, bevel=0.04)
+            p.add(box(0.62, 0.26, 0.05), win_mat, x=x, y=h + h2 * 0.55, z=z + 0.81)
+            top = h + h2
+        p.add(box(w + 0.08, 0.16, 2.92), "frame_metal", x=x, y=top + 0.08, z=z)
+        p.add(box(0.9, 0.5, 0.8), "stone_dark", x=x + 0.62, y=top + 0.4, z=z - 0.5, bevel=0.03)
+        if i % 2 == 0:
+            p.add(cyl(0.42, 0.42, 0.8, 10), "frame_metal", x=x - 0.55, y=top + 0.75, z=z - 0.6)
+            p.add(cyl(0.46, 0.46, 0.08, 10), "frame_metal", x=x - 0.55, y=top + 1.19, z=z - 0.6)
         if i % 3 == 1:
-            p.add(cyl(0.03, 0.05, 2.2, 5), "stone_dark", x=x - 0.8, y=h + 1.35, z=z)
-            p.add(sphere(0.08, 6, 5), "accent_glow", x=x - 0.8, y=h + 2.5, z=z)
+            p.add(cyl(0.03, 0.05, 2.2, 5), "stone_dark", x=x - 0.8, y=top + 1.2, z=z)
+            p.add(sphere(0.08, 6, 5), "accent_glow", x=x - 0.8, y=top + 2.35, z=z)
         if i % 3 == 2:
             p.add(box(2.2, 0.1, 0.9), "frame_metal", x=x, y=h * 0.62, z=z + 1.3, bevel=0.02)
             p.add(box(2.0, 0.5, 0.06), "cyan_glow", x=x, y=h * 0.62 + 0.35, z=z + 1.7)
+            for k in range(5):
+                p.add(box(0.04, 0.5, 0.05), "frame_metal", x=x - 0.8 + k * 0.4, y=h * 0.62 + 0.35, z=z + 1.74)
+        if i % 4 == 0:
+            # giardino pensile sul tetto
+            p.add(box(1.2, 0.25, 1.6), "foliage_dark", x=x - 0.1, y=top + 0.3, z=z + 0.4, bevel=0.08)
+            p.add(ico(0.36, 1, 0.25, seed=i), "foliage", x=x - 0.3, y=top + 0.55, z=z + 0.4, sy=0.7)
+            p.add(ico(0.3, 1, 0.25, seed=i + 30), "foliage_dark", x=x + 0.3, y=top + 0.5, z=z + 0.7, sy=0.7)
     # passerelle sospese fra torri vicine
     for i in (2, 6, 10):
         x = -32 + i * 4.6
@@ -643,52 +930,63 @@ def build_willow():
 
 def build_tea_house():
     p = Prop("teaHouse")
-    p.add(box(6.6, 0.2, 4.3), "wood", x=0, y=0.1, z=0, bevel=0.03)
-    p.add(box(7.0, 0.12, 4.7), "wood_dark", x=0, y=0.24, z=0, bevel=0.02)
+    # piattaforma in legno su zoccolo di pietra, con scalini d'ingresso
+    p.add(box(7.0, 0.14, 4.9), "stone_dark", x=0, y=0.07, z=0, bevel=0.03)
+    p.add(box(6.6, 0.18, 4.3), "wood", x=0, y=0.17, z=0, bevel=0.03)
+    p.add(box(7.0, 0.1, 4.7), "wood_dark", x=0, y=0.29, z=0, bevel=0.02)
+    # colonne con basi in pietra e capitelli
     for sx in (-2.8, 2.8):
         for sz in (-1.6, 1.6):
-            p.add(box(0.2, 3.1, 0.2), "wood", x=sx, y=1.7, z=sz, bevel=0.02)
-    # paper screens back and sides
-    p.add(box(5.4, 2.2, 0.06), "paper", x=0, y=1.6, z=-1.62)
+            p.add(box(0.24, 0.12, 0.24), "stone", x=sx, y=0.3, z=sz, bevel=0.02)
+            p.add(box(0.2, 2.86, 0.2), "wood", x=sx, y=1.79, z=sz, bevel=0.025)
+            p.add(box(0.28, 0.12, 0.28), "wood_dark", x=sx, y=3.2, z=sz, bevel=0.02)
+    # quinta posteriore e laterali in carta di riso con reticolo in legno
+    p.add(box(5.4, 2.2, 0.06), "paper", x=0, y=1.86, z=-1.62)
+    for dx in (-2.0, -1.0, 0, 1.0, 2.0):
+        p.add(box(0.06, 2.2, 0.06), "wood_dark", x=dx, y=1.86, z=-1.57)
+    for dy in (1.2, 1.86, 2.52):
+        p.add(box(5.4, 0.06, 0.06), "wood_dark", x=0, y=dy, z=-1.57)
     for sx in (-2.82, 2.82):
-        p.add(box(0.06, 2.2, 3.0), "paper", x=sx, y=1.6, z=0)
-    for dx in (-1.8, 0, 1.8):
-        p.add(box(0.07, 2.2, 0.05), "wood_dark", x=dx, y=1.6, z=-1.58)
-    # double eave roofs
-    p.add(box(7.8, 0.16, 5.1), "roof", x=0, y=3.25, z=0, bevel=0.03)
-    p.add(box(7.2, 0.2, 4.8), "roof", x=0, y=3.42, z=0, bevel=0.03)
-    p.add(box(7.5, 0.12, 0.3), "roof", x=0, y=3.55, z=0, bevel=0.02)
-    # counter, cloth and stools
-    p.add(box(2.4, 0.8, 0.7), "wood", x=0, y=0.65, z=1.2, bevel=0.03)
-    p.add(box(1.6, 0.06, 0.8), "paper_white", x=0, y=1.08, z=1.2)
+        p.add(box(0.06, 2.2, 3.0), "paper", x=sx, y=1.86, z=0)
+        for dz in (-1.2, -0.4, 0.4, 1.2):
+            p.add(box(0.06, 2.2, 0.055), "wood_dark", x=sx + (0.05 if sx > 0 else -0.05), y=1.86, z=dz)
+        for dy in (1.2, 1.86, 2.52):
+            p.add(box(0.06, 0.055, 3.0), "wood_dark", x=sx + (0.05 if sx > 0 else -0.05), y=dy, z=0)
+    # tetto a coppi con doppia falda e trave di colmo
+    tiled_roof(p, 0, 3.3, 0, 8.15, 5.45, 1.35)
+    # bancone, tovaglia di carta, sgabelli
+    p.add(box(2.4, 0.8, 0.7), "wood", x=0, y=0.76, z=1.2, bevel=0.03)
+    p.add(box(2.55, 0.07, 0.82), "wood_light", x=0, y=1.19, z=1.2, bevel=0.015)
+    p.add(box(1.6, 0.045, 0.8), "paper_white", x=0, y=1.24, z=1.2)
     for sx in (-1.1, 1.1):
-        p.add(cyl(0.22, 0.26, 0.45, 8), "wood_light", x=sx, y=0.42, z=1.95)
-    # steps front
-    p.add(box(2.0, 0.14, 0.5), "stone", x=0, y=0.07, z=2.25, bevel=0.03)
+        p.add(cyl(0.22, 0.26, 0.45, 12), "wood_light", x=sx, y=0.52, z=1.95)
+        p.add(cyl(0.25, 0.25, 0.06, 12), "accent", x=sx, y=0.76, z=1.95)
+    # teiera, tazze, vassoio, vassoio di dolci
+    p.add(sphere(0.14, 12, 8), "accent", x=-0.4, y=1.38, z=1.2, sy=0.8)
+    p.add(tube([(-0.28, 1.4, 1.2), (-0.12, 1.52, 1.22)], 0.025, 5), "accent")
+    p.add(torus(0.08, 0.015, 12, 5), "accent", x=-0.52, y=1.42, z=1.2, ry=math.pi / 2)
+    p.add(sphere(0.035, 7, 5), "gold", x=-0.4, y=1.5, z=1.2)
+    for k in range(3):
+        p.add(cyl(0.05, 0.035, 0.07, 10), "paper_white", x=0.1 + k * 0.16, y=1.31, z=1.18)
+    p.add(box(0.95, 0.035, 0.5), "wood_light", x=-0.15, y=1.28, z=1.2, bevel=0.01)
+    for k in range(3):
+        p.add(sphere(0.045, 8, 6), "paper_white" if k % 2 else "accent", x=0.36 + k * 0.11, y=1.31, z=1.26, sy=0.7)
+    # ingressi: gradini, lanterne e insegna
+    p.add(box(2.2, 0.14, 0.55), "stone", x=0, y=0.07, z=2.5, bevel=0.03)
+    p.add(box(1.8, 0.13, 0.4), "stone", x=0, y=0.2, z=2.24, bevel=0.03)
     for x in (-2.2, 0, 2.2):
-        p.add(tube([(x, 3.1, 1.85), (x, 3.1, 2.2)], 0.02, 5), "wood_dark")
-        add_lantern(p, x, 2.78, 2.2, 0.7)
-    # Dettaglio v3: coppi e travi del doppio tetto, suppellettili da tè,
-    # cuscini, menù e lampada interna.
-    for iz in range(-2, 3):
-        p.add(cyl(0.05, 0.05, 7.0, 6), "roof", x=0, y=3.52, z=iz * 0.95, rz=math.pi / 2)
-    for dx in range(-3, 4):
-        p.add(box(0.09, 0.09, 0.7), "wood_dark", x=dx * 1.0, y=3.08, z=2.0, rx=0.14)
-    p.add(cyl(0.07, 0.07, 4.8, 6), "roof", x=0, y=3.68, z=0, rx=math.pi / 2)
-    # teiera, tazze, vassoio
-    p.add(sphere(0.14, 10, 8), "accent", x=-0.4, y=1.16, z=1.2, sy=0.8)
-    p.add(tube([(-0.28, 1.18, 1.2), (-0.12, 1.3, 1.22)], 0.025, 5), "accent")
-    p.add(torus(0.08, 0.015, 10, 5), "accent", x=-0.52, y=1.2, z=1.2, ry=math.pi / 2)
-    for k in range(3):
-        p.add(cyl(0.05, 0.035, 0.07, 8), "paper_white", x=0.1 + k * 0.16, y=1.15, z=1.18)
-    p.add(box(0.9, 0.03, 0.5), "wood_light", x=-0.15, y=1.12, z=1.2, bevel=0.01)
-    for sx in (-1.1, 1.1):
-        p.add(box(0.42, 0.12, 0.42), "accent", x=sx, y=0.36, z=1.95, bevel=0.05)
-    # menù appeso e lanterna interna
-    p.add(box(0.34, 0.5, 0.03), "paper_white", x=2.0, y=2.5, z=1.7)
-    for k in range(3):
-        p.add(box(0.24, 0.02, 0.02), "ink", x=2.0, y=2.62 - k * 0.1, z=1.72)
-    add_lantern(p, 0.0, 2.55, 0.0, 0.55)
+        p.add(tube([(x, 3.16, 2.02), (x, 3.16, 2.35)], 0.02, 5), "wood_dark")
+        add_lantern(p, x, 2.82, 2.35, 0.7)
+    p.add(box(0.5, 0.72, 0.04), "wood_dark", x=-2.35, y=2.55, z=2.12, bevel=0.01)
+    p.add(box(0.4, 0.6, 0.03), "paper", x=-2.35, y=2.55, z=2.15)
+    for k in range(4):
+        p.add(box(0.26, 0.03, 0.02), "ink", x=-2.35, y=2.74 - k * 0.12, z=2.17)
+    # lanterna interna e mensole con teiere
+    add_lantern(p, 0.0, 2.75, 0.0, 0.55)
+    for sx in (-1.7, 1.7):
+        p.add(box(0.7, 0.05, 0.26), "wood", x=sx, y=1.9, z=-1.52)
+        p.add(sphere(0.1, 10, 7), "accent" if sx < 0 else "silk", x=sx - 0.1, y=2.05, z=-1.5, sy=0.8)
+        p.add(cyl(0.07, 0.05, 0.14, 8), "wood_light", x=sx + 0.18, y=2.03, z=-1.5)
     return p.build()
 
 
@@ -725,6 +1023,29 @@ def build_clinic():
     p.add(box(1.3, 0.18, 0.6), "stone", x=0.6, y=0.09, z=2.05, bevel=0.03)
     for sx in (-1, 1):
         p.add(box(0.06, 0.9, 1.2), "glass", x=sx * 2.22, y=1.9, z=0.3)
+        # v4: cornice del finestrone laterale
+        for dz in (-0.55, 0.0, 0.55):
+            p.add(box(0.07, 0.92, 0.045), "frame_metal", x=sx * 2.24, y=1.9, z=0.3 + dz)
+        p.add(box(0.07, 0.045, 1.2), "frame_metal", x=sx * 2.24, y=1.9, z=0.3)
+    # v4: telaio del vetro frontale, porta scorrevole, pensilina a colonne,
+    # insegna luminosa e impianti sul tetto.
+    for dx in (-1.6, -1.1, -0.6, -0.1):
+        p.add(box(0.05, 1.4, 0.05), "frame_metal", x=dx, y=1.45, z=1.78)
+    p.add(box(2.05, 0.055, 0.06), "frame_metal", x=-0.82, y=1.45, z=1.78)
+    p.add(box(1.02, 0.055, 0.07), "frame_metal", x=1.35, y=2.02, z=1.78)
+    p.add(box(0.06, 2.1, 0.07), "frame_metal", x=0.84, y=1.3, z=1.78)
+    p.add(box(0.9, 1.95, 0.05), "glass", x=1.37, y=1.3, z=1.75)
+    for sx in (-2.05, 2.05):
+        p.add(cyl(0.045, 0.055, 1.55, 8), "frame_metal", x=sx, y=0.78, z=1.98)
+        p.add(cyl(0.1, 0.12, 0.08, 8), "stone", x=sx, y=0.04, z=1.98)
+    p.add(box(4.5, 0.09, 0.07), "frame_metal", x=0, y=1.6, z=1.98)
+    p.add(box(0.18, 1.0, 0.14), "teal_glow", x=2.42, y=2.2, z=1.15, bevel=0.02)
+    p.add(box(0.045, 0.7, 0.14), "clinic_wall", x=2.55, y=2.2, z=1.15)
+    p.add(box(0.26, 0.04, 0.14), "clinic_wall", x=2.42, y=2.2, z=1.15)
+    for k in range(3):
+        p.add(box(0.7, 0.28, 0.55), "frame_metal", x=-1.2 + k * 1.2, y=3.46, z=-0.9, bevel=0.03)
+    p.add(cyl(0.18, 0.2, 0.5, 8), "frame_metal", x=1.4, y=3.52, z=-0.6)
+    p.add(box(2.4, 0.05, 0.05), "frame_metal", x=0, y=3.42, z=1.55)
     return p.build()
 
 
@@ -746,6 +1067,24 @@ def build_lab_pavilion():
     p.add(cyl(0.3, 0.42, 1.1, 10), "frame_metal", x=0, y=0.75, z=0)
     p.add(ico(0.26, 1, 0.08, seed=4), "gold_glow", x=0, y=1.55, z=0)
     p.add(torus(1.1, 0.035, 28, 6), "cyan_glow", x=0, y=0.3, z=0)
+    # v4: nervature e lucernario del tetto, basamenti colonne, consolle
+    # interne con schermi, canaline e pannelli laterali.
+    for k in range(7):
+        x = -3.3 + k * 1.1
+        p.add(box(0.07, 0.09, 6.0), "frame_metal", x=x, y=3.87, z=0)
+    p.add(box(2.6, 0.06, 1.4), "cyan_glow", x=0, y=3.92, z=0)
+    for sx in (-3.8, 3.8):
+        for sz in (-2.8, 2.8):
+            p.add(box(0.36, 0.08, 0.36), "stone_dark", x=sx, y=0.26, z=sz)
+            p.add(box(0.05, 2.8, 0.05), "cyan_glow", x=sx - (0.1 if sx > 0 else -0.1), y=1.9, z=sz)
+    for sx in (-2.0, 2.0):
+        p.add(box(1.4, 0.68, 0.55), "frame_metal", x=sx, y=0.6, z=-1.45, bevel=0.04)
+        p.add(box(1.1, 0.42, 0.04), "cyan_glow", x=sx, y=0.74, z=-1.16, rx=-0.25)
+        p.add(box(0.08, 0.1, 0.4), "dark_metal", x=sx - 0.5, y=0.56, z=-1.45)
+    for sx in (-3.9, 3.9):
+        p.add(box(0.07, 0.12, 4.6), "frame_metal", x=sx, y=3.1, z=0)
+        p.add(box(0.05, 0.06, 4.8), "teal_glow", x=sx, y=2.95, z=0)
+    add_lantern(p, 0.0, 2.9, 2.2, 0.5)
     return p.build()
 
 
@@ -1025,6 +1364,152 @@ def build_lily_pads():
 CHAR_IDS = ["mei", "nainai", "hao7", "chen", "feng", "shen", "zhou"]
 
 
+def hair_lock(p, pts, r0=0.042, r1=0.014, side_seg=6, mat="hair"):
+    """Ciocca di capelli affusolata lungo una curva."""
+    p.add(tube(pts, lambda t: r0 * (1 - t) + r1 * t, side_seg), mat)
+
+
+def add_hand(p, x, y, z, side=1, s=1.0, mat_name="skin"):
+    """Mano v4: palmo, quattro dita leggermente ricurve e pollice."""
+    p.add(sphere(0.05 * s, 10, 7), mat_name, x=x, y=y, z=z, sx=0.78, sy=1.05, sz=0.46)
+    for k in range(4):
+        fx = x + (k - 1.5) * 0.021 * s
+        length = (0.082 - abs(k - 1.35) * 0.011) * s
+        p.add(tube([(fx, y + 0.03 * s, z + 0.004 * s),
+                    (fx + 0.003 * side * s, y + 0.03 * s - length * 0.6, z + 0.014 * s),
+                    (fx + 0.002 * side * s, y + 0.03 * s - length, z + 0.026 * s)], 0.0082 * s, 5), mat_name)
+    p.add(tube([(x + 0.03 * s * side, y - 0.002 * s, z + 0.022 * s),
+                (x + 0.042 * s * side, y + 0.028 * s, z + 0.048 * s),
+                (x + 0.036 * s * side, y + 0.058 * s, z + 0.054 * s)], 0.0102 * s, 5), mat_name)
+
+
+def add_face_v4(p, cid, jaw=1.0):
+    """Volto scolpito: cranio con mascella, orecchie, occhi con iride e
+    palpebra, sopracciglia, naso a dorso, labbra. Stessi ingombri di prima."""
+    # collo
+    p.add(cyl(0.082, 0.1, 0.2, 12), "skin", x=0, y=-0.1, z=-0.01)
+    # cranio/mascella (lathe rastremato, leggermente più stretto sul davanti)
+    prof = [(0.0, -0.165), (0.058, -0.158), (0.098, -0.132), (0.124 * jaw, -0.092),
+            (0.144 * jaw, -0.035), (0.158, 0.03), (0.168, 0.09), (0.164, 0.15),
+            (0.14, 0.208), (0.094, 0.252), (0.045, 0.27), (0.0, 0.274)]
+    p.add(lathe(prof, 18), "skin", x=0, y=0, z=0, sz=0.92)
+    for sx in (-1, 1):
+        # orecchie
+        p.add(sphere(0.05, 10, 7), "skin", x=sx * 0.168, y=0.025, z=-0.012, sx=0.34, sy=1.0, sz=0.68)
+        p.add(sphere(0.024, 8, 6), "skin", x=sx * 0.182, y=0.028, z=0.0, sx=0.4, sy=1.1, sz=0.6)
+        # occhio: sclera, iride, luce, palpebra superiore e sopracciglio
+        p.add(sphere(0.033, 12, 8), "eye_white", x=sx * 0.062, y=0.05, z=0.142, sx=1.02, sy=0.72, sz=0.42)
+        p.add(sphere(0.0175, 10, 7), "iris", x=sx * 0.062, y=0.05, z=0.16, sx=1.0, sy=1.0, sz=0.45)
+        p.add(sphere(0.005, 6, 5), "eye_white", x=sx * 0.056, y=0.057, z=0.168)
+        p.add(tube([(sx * 0.026, 0.076, 0.151), (sx * 0.064, 0.09, 0.156), (sx * 0.1, 0.07, 0.141)], 0.0065, 5), "hair")
+        p.add(tube([(sx * 0.024, 0.108, 0.156), (sx * 0.064, 0.119, 0.158), (sx * 0.104, 0.108, 0.144)],
+                   lambda t: 0.0085 * (1 - t * 0.55), 5), "hair")
+    # naso: dorso, punta e narici
+    p.add(tube([(0, 0.07, 0.152), (0, 0.02, 0.176), (0, -0.018, 0.183), (0, -0.034, 0.164)],
+               lambda t: 0.013 + 0.012 * math.sin(t * math.pi * 0.85), 7), "skin")
+    for sx in (-1, 1):
+        p.add(sphere(0.014, 7, 5), "skin", x=sx * 0.019, y=-0.034, z=0.162, sx=0.85, sy=0.7, sz=0.75)
+        # zigomi morbidi
+        p.add(sphere(0.045, 10, 7), "skin", x=sx * 0.088, y=-0.005, z=0.108, sx=0.7, sy=0.65, sz=0.42)
+    # labbra
+    p.add(tube([(-0.04, -0.074, 0.15), (-0.018, -0.066, 0.164), (0, -0.07, 0.167),
+                (0.018, -0.066, 0.164), (0.04, -0.074, 0.15)], 0.0085, 6), "lip")
+    p.add(tube([(-0.03, -0.086, 0.154), (0, -0.092, 0.164), (0.03, -0.086, 0.154)],
+               lambda t: 0.009 + 0.004 * math.sin(t * math.pi), 6), "lip")
+
+
+def _char_head(cid):
+    def build():
+        p = Prop(f"char-{cid}-head")
+        if cid == "hao7":
+            # Testa robot v4: calotta metallica con giunzioni, dischi orecchie,
+            # pannello mento, antenne e branchie laterali; il visore è il nodo
+            # a parte char-hao7-visor (pulsato a runtime).
+            p.add(sphere(0.19, 18, 12), "metal_light", x=0, y=0.08, z=0, sx=0.96, sy=1.06, sz=0.94)
+            p.add(torus(0.142, 0.016, 20, 6), "metal_mid", x=0, y=0.055, z=-0.01, rx=math.pi / 2, sx=1.0, sz=0.94)
+            p.add(torus(0.075, 0.012, 18, 5), "joint_dark", x=0, y=0.16, z=-0.05, rx=math.pi / 2)
+            p.add(box(0.14, 0.05, 0.06), "metal_mid", x=0, y=-0.085, z=0.155, bevel=0.015)
+            p.add(box(0.06, 0.012, 0.02), "cyan_glow", x=0, y=-0.086, z=0.19)
+            p.add(cyl(0.05, 0.06, 0.12, 10), "joint_dark", x=0, y=-0.13, z=-0.01)
+            for sx in (-1, 1):
+                p.add(cyl(0.075, 0.075, 0.055, 14), "metal_mid", x=sx * 0.19, y=0.055, z=0, rz=math.pi / 2)
+                p.add(cyl(0.045, 0.045, 0.064, 12), "metal_light", x=sx * 0.196, y=0.055, z=0, rz=math.pi / 2)
+                p.add(cyl(0.022, 0.022, 0.07, 10), "cyan_glow", x=sx * 0.2, y=0.055, z=0, rz=math.pi / 2)
+                for k in range(3):
+                    p.add(box(0.02, 0.055, 0.03), "joint_dark", x=sx * 0.172, y=0.02 - k * 0.03, z=-0.09, rz=sx * 0.2)
+            p.add(cyl(0.011, 0.013, 0.3, 6), "metal_mid", x=0, y=0.38, z=-0.02)
+            p.add(sphere(0.038, 10, 7), "gold_glow", x=0, y=0.54, z=-0.02)
+            p.add(torus(0.028, 0.007, 12, 5), "metal_mid", x=0, y=0.47, z=-0.02, rx=math.pi / 2)
+            return p.build()
+
+        add_face_v4(p, cid, jaw={"chen": 1.04, "nainai": 0.95}.get(cid, 1.0))
+        # calotta di capelli con ciocche laterali e frangia (v4)
+        p.add(sphere(0.2, 18, 10), "hair", x=0, y=0.165, z=-0.052, sx=0.99, sy=1.0, sz=0.98)
+        for sx in (-1, 1):
+            hair_lock(p, [(sx * 0.165, 0.17, 0.02), (sx * 0.185, 0.06, 0.035), (sx * 0.175, -0.05, 0.025)],
+                      0.04, 0.014)
+            hair_lock(p, [(sx * 0.14, 0.24, 0.04), (sx * 0.15, 0.12, 0.09), (sx * 0.14, 0.02, 0.085)],
+                      0.036, 0.012)
+        if cid == "mei":
+            # frangia divisa, ciocche che incorniciano il viso, forcina e coda
+            hair_lock(p, [(0.05, 0.27, 0.1), (0.1, 0.2, 0.14), (0.135, 0.11, 0.115)], 0.042, 0.012)
+            hair_lock(p, [(-0.04, 0.27, 0.105), (-0.09, 0.205, 0.145), (-0.135, 0.12, 0.115)], 0.04, 0.012)
+            hair_lock(p, [(0.01, 0.275, 0.12), (0.03, 0.21, 0.158), (0.045, 0.15, 0.148)], 0.03, 0.01)
+            hair_lock(p, [(-0.02, 0.275, 0.12), (-0.045, 0.22, 0.155), (-0.075, 0.16, 0.14)], 0.03, 0.01)
+            # La coda è un nodo a parte (char-mei-ponytail), animata a runtime.
+            p.add(sphere(0.05, 10, 7), "gold", x=0.03, y=0.29, z=-0.145)
+            p.add(torus(0.034, 0.012, 12, 5), "gold", x=0.03, y=0.272, z=-0.13, rx=math.pi / 2)
+            p.add(box(0.12, 0.028, 0.035), "gold_glow", x=0.045, y=0.2, z=0.128, rz=0.35)
+        elif cid == "nainai":
+            # capelli grigi raccolti, ciuffi davanti alle orecchie, chignon e spillone
+            p.add(sphere(0.112, 14, 9), "hair", x=0.01, y=0.295, z=-0.095, sx=1.0, sy=0.82, sz=1.0)
+            p.add(torus(0.07, 0.022, 14, 6), "hair", x=0.01, y=0.285, z=-0.095, rx=0.45)
+            for sx in (-1, 1):
+                hair_lock(p, [(sx * 0.11, 0.26, 0.05), (sx * 0.155, 0.14, 0.07), (sx * 0.14, 0.02, 0.06)], 0.035, 0.012)
+            hair_lock(p, [(0.0, 0.275, 0.1), (0.055, 0.235, 0.135), (0.1, 0.17, 0.12)], 0.032, 0.011)
+            p.add(cyl(0.011, 0.011, 0.32, 6), "gold", x=0.12, y=0.27, z=-0.07, rz=0.7)
+            p.add(sphere(0.024, 8, 6), "gold_glow", x=0.235, y=0.325, z=-0.07)
+        elif cid == "chen":
+            # barba folta a strati, baffi e capelli lunghi raccolti
+            for k in range(5):
+                sx = (k - 2) / 2
+                hair_lock(p, [(sx * 0.085, -0.05, 0.1), (sx * 0.075, -0.115, 0.125), (sx * 0.045, -0.19, 0.115)],
+                          0.036, 0.014)
+            hair_lock(p, [(0.0, -0.065, 0.145), (0.0, -0.15, 0.14), (0.0, -0.235, 0.105)], 0.045, 0.016)
+            for sx in (-1, 1):
+                hair_lock(p, [(sx * 0.012, -0.058, 0.157), (sx * 0.04, -0.068, 0.15), (sx * 0.066, -0.09, 0.132)], 0.012, 0.006)
+                hair_lock(p, [(sx * 0.14, 0.24, 0.02), (sx * 0.175, 0.1, 0.03), (sx * 0.17, -0.08, 0.02)], 0.038, 0.014)
+            p.add(sphere(0.075, 12, 8), "hair", x=0, y=0.3, z=-0.1, sy=0.85)
+        elif cid == "shen":
+            # capelli bianchi pettinati indietro con nuca raccolta
+            hair_lock(p, [(0.0, 0.28, 0.09), (0.0, 0.25, 0.14), (0.0, 0.21, 0.155)], 0.034, 0.014)
+            for sx in (-1, 1):
+                hair_lock(p, [(sx * 0.07, 0.27, 0.08), (sx * 0.12, 0.22, 0.12), (sx * 0.15, 0.14, 0.1)], 0.036, 0.012)
+                hair_lock(p, [(sx * 0.16, 0.17, 0.0), (sx * 0.185, 0.07, -0.01), (sx * 0.16, -0.03, -0.01)], 0.038, 0.013)
+            p.add(sphere(0.09, 12, 8), "hair", x=0, y=0.3, z=-0.1, sx=1.0, sy=0.8, sz=0.9)
+            p.add(torus(0.05, 0.014, 12, 5), "joint_dark", x=0, y=0.3, z=-0.1, rx=0.5)
+        elif cid == "zhou":
+            # capelli corti ordinati, occhiali con ponticello e stanghette
+            for k in range(3):
+                hair_lock(p, [(0.03 * (k - 1), 0.285, 0.105), (0.05 * (k - 1), 0.24, 0.15), (0.06 * (k - 1), 0.185, 0.152)],
+                          0.032, 0.012)
+            for sx in (-1, 1):
+                p.add(torus(0.05, 0.008, 16, 5), "joint_dark", x=sx * 0.064, y=0.05, z=0.185, rx=math.pi / 2, sx=1.05)
+                p.add(tube([(sx * 0.112, 0.055, 0.18), (sx * 0.165, 0.06, 0.13), (sx * 0.18, 0.055, 0.02)], 0.006, 4), "joint_dark")
+            p.add(tube([(-0.022, 0.062, 0.188), (0, 0.068, 0.192), (0.022, 0.062, 0.188)], 0.006, 4), "joint_dark")
+        elif cid == "feng":
+            # ciuffi corti scompigliati e fascia luminosa
+            for k in range(5):
+                a = (k - 2) * 0.42
+                hair_lock(p, [(math.sin(a) * 0.08, 0.285, 0.06 - abs(a) * 0.03),
+                              (math.sin(a) * 0.13, 0.31, 0.1 - abs(a) * 0.04),
+                              (math.sin(a) * 0.16, 0.29, 0.12 - abs(a) * 0.05)], 0.034, 0.01)
+            p.add(box(0.25, 0.045, 0.035), "cyan_glow", x=0, y=0.165, z=0.168, rz=0.06)
+            p.add(box(0.16, 0.02, 0.04), "joint_dark", x=0, y=0.165, z=0.18, rz=0.06)
+        return p.build()
+    return build
+
+
 def _char_torso(cid):
     def build():
         p = Prop(f"char-{cid}-torso")
@@ -1069,57 +1554,39 @@ def _char_torso(cid):
             p.add(box(0.18, 0.26, 0.03), "teal_glow", x=0, y=1.10, z=0.17)
         elif cid == "zhou":
             p.add(box(0.16, 0.34, 0.03), "window_cool", x=0, y=1.10, z=0.17)
-        return p.build()
-    return build
-
-
-def _char_head(cid):
-    def build():
-        p = Prop(f"char-{cid}-head")
+        # v4: giacca incrociata a doppio strato, pieghe della gonna e nodo dietro.
+        if cid != "hao7":
+            for sx, rz in ((-1, 0.62), (1, -0.62)):
+                p.add(box(0.17, 0.44, 0.045), "cloth", x=sx * 0.13, y=1.13, z=0.142,
+                      rz=rz, bevel=0.008)
+            p.add(cyl(0.305, 0.325, 0.07, 14), "cloth", x=0, y=0.985, z=0)
+            p.add(torus(0.07, 0.024, 12, 5), "accent", x=0, y=0.99, z=-0.31, rx=math.pi / 2)
+            for sx in (-1, 1):
+                p.add(tube([(sx * 0.03, 0.95, -0.33), (sx * 0.06, 0.82, -0.35), (sx * 0.04, 0.7, -0.32)],
+                           0.015, 5), "accent")
+        if cid in ("mei", "nainai", "shen", "zhou"):
+            for k in range(10):
+                a = k / 10 * TAU
+                if abs(math.sin(a)) < 0.25 and math.cos(a) < 0:
+                    continue
+                px, pz = math.cos(a) * 0.36, math.sin(a) * 0.36
+                p.add(tube([(math.cos(a) * 0.33, 0.9, math.sin(a) * 0.33), (px, 0.76, pz),
+                            (math.cos(a) * 0.355, 0.61, math.sin(a) * 0.355)], 0.0085, 4), "cloth2")
         if cid == "hao7":
-            p.add(sphere(0.19, 14, 10), "metal_light", x=0, y=0.08, z=0, sx=0.95, sy=1.05, sz=0.95)
-            # Il visore è un nodo a parte (char-hao7-visor), pulsato a runtime.
-            p.add(box(0.14, 0.025, 0.03), "cyan_glow", x=0, y=-0.05, z=0.18)
-            p.add(cyl(0.012, 0.012, 0.3, 6), "metal_mid", x=0, y=0.38, z=-0.02)
-            p.add(sphere(0.04, 8, 6), "gold_glow", x=0, y=0.54, z=-0.02)
+            for wy in (0.66, 0.73, 0.8):
+                p.add(cyl(0.235, 0.25, 0.045, 14), "joint_dark", x=0, y=wy, z=0)
+            p.add(box(0.3, 0.2, 0.08), "metal_light", x=0, y=1.27, z=-0.19, bevel=0.03)
             for sx in (-1, 1):
-                p.add(cyl(0.07, 0.07, 0.05, 10), "metal_mid", x=sx * 0.19, y=0.05, z=0, rz=math.pi / 2)
-                p.add(cyl(0.035, 0.035, 0.06, 8), "cyan_glow", x=sx * 0.2, y=0.05, z=0, rz=math.pi / 2)
-            return p.build()
-        # neck, face, ears, eyes, brows, nose, mouth (procedural proportions)
-        p.add(cyl(0.09, 0.11, 0.18, 10), "skin", x=0, y=-0.10, z=0)
-        p.add(sphere(0.185, 14, 10), "skin", x=0, y=0.05, z=0, sx=0.94, sy=1.08, sz=0.96)
-        for sx in (-1, 1):
-            p.add(sphere(0.045, 8, 6), "skin", x=sx * 0.17, y=0.03, z=0, sx=0.5, sy=0.85, sz=0.7)
-            p.add(sphere(0.021, 8, 6), "eye_dark", x=sx * 0.062, y=0.05, z=0.162, sx=1, sy=1.35, sz=0.5)
-            p.add(box(0.07, 0.018, 0.02), "hair", x=sx * 0.062, y=0.105, z=0.165, rz=-sx * 0.15)
-        p.add(sphere(0.028, 8, 6), "skin", x=0, y=0.0, z=0.172, sx=0.8, sy=1.1, sz=0.7)
-        p.add(box(0.055, 0.014, 0.015), "eye_dark", x=0, y=-0.055, z=0.168)
-        # v3: labbra, palpebre e ciocche laterali di capelli.
-        p.add(box(0.045, 0.012, 0.012), "accent", x=0, y=-0.072, z=0.166)
-        for sx in (-1, 1):
-            p.add(box(0.066, 0.01, 0.014), "eye_dark", x=sx * 0.062, y=0.082, z=0.16, rz=-sx * 0.1)
-            p.add(sphere(0.05, 8, 6), "hair", x=sx * 0.155, y=0.1, z=-0.03, sx=0.6, sy=1.6, sz=0.8)
-        # hair cap, offset back so the face stays visible
-        p.add(sphere(0.195, 14, 9), "hair", x=0, y=0.16, z=-0.05, sx=0.98, sy=1.0, sz=0.98)
-        if cid == "mei":
-            # La coda è un nodo a parte (char-mei-ponytail), animata a runtime.
-            p.add(sphere(0.045, 8, 6), "gold", x=0.03, y=0.29, z=-0.15)
-            p.add(box(0.13, 0.03, 0.04), "gold_glow", x=0, y=0.25, z=0.10, rz=0.2)
-        elif cid == "nainai":
-            p.add(sphere(0.11, 10, 8), "hair", x=0.02, y=0.30, z=-0.08, sy=0.8)
-            p.add(cyl(0.012, 0.012, 0.3, 5), "gold", x=0.13, y=0.24, z=-0.05, rz=0.7)
-        elif cid == "chen":
-            p.add(sphere(0.13, 12, 8), "hair", x=0, y=-0.13, z=0.10, sx=0.85, sy=1.3, sz=0.65)
-            p.add(box(0.14, 0.03, 0.03), "hair", x=0, y=-0.03, z=0.175)
-        elif cid == "shen":
-            p.add(sphere(0.085, 10, 8), "hair", x=0, y=0.31, z=-0.09, sy=0.85)
-        elif cid == "zhou":
+                p.add(box(0.025, 0.34, 0.02), "cyan_glow", x=sx * 0.22, y=1.13, z=0.15)
+                p.add(cyl(0.05, 0.05, 0.09, 10), "metal_light", x=sx * 0.27, y=1.0, z=0.06, rz=math.pi / 2)
+        if cid == "shen":
             for sx in (-1, 1):
-                p.add(torus(0.05, 0.009, 12, 5), "joint_dark", x=sx * 0.065, y=0.05, z=0.185, rx=math.pi / 2)
-            p.add(box(0.05, 0.015, 0.015), "joint_dark", x=0, y=0.06, z=0.185)
-        elif cid == "feng":
-            p.add(box(0.24, 0.045, 0.03), "cyan_glow", x=0, y=0.16, z=0.175, rz=0.06)
+                p.add(box(0.05, 0.34, 0.035), "cloth2", x=sx * 0.13, y=1.13, z=0.155, rz=-sx * 0.35, bevel=0.008)
+            p.add(box(0.04, 0.12, 0.02), "joint_dark", x=0.17, y=1.12, z=0.168)
+            p.add(sphere(0.022, 8, 6), "gold", x=0.17, y=1.2, z=0.172)
+        if cid == "zhou":
+            p.add(box(0.03, 0.42, 0.025), "gold", x=0, y=1.1, z=0.169)
+            p.add(box(0.18, 0.07, 0.03), "joint_dark", x=0.15, y=0.95, z=0.165, bevel=0.008)
         return p.build()
     return build
 
@@ -1128,18 +1595,37 @@ def _char_arm(cid):
     def build():
         p = Prop(f"char-{cid}-arm")
         if cid == "hao7":
-            p.add(cyl(0.085, 0.065, 0.4, 10), "metal_light", x=0, y=-0.2, z=0)
-            p.add(sphere(0.065, 10, 8), "joint_dark", x=0, y=-0.42, z=0)
-            p.add(cyl(0.055, 0.05, 0.24, 10), "metal_mid", x=0, y=-0.5, z=0)
-            p.add(sphere(0.062, 10, 8), "metal_light", x=0, y=-0.64, z=0, sy=1.15)
+            p.add(sphere(0.088, 14, 10), "metal_mid", x=0, y=-0.015, z=0)
+            p.add(cyl(0.078, 0.062, 0.34, 14), "metal_light", x=0, y=-0.2, z=0)
+            p.add(torus(0.07, 0.014, 14, 6), "joint_dark", x=0, y=-0.16, z=0)
+            p.add(sphere(0.068, 12, 9), "joint_dark", x=0, y=-0.4, z=0)
+            p.add(cyl(0.056, 0.05, 0.24, 12), "metal_mid", x=0, y=-0.5, z=0)
+            p.add(torus(0.052, 0.012, 12, 5), "cyan_glow", x=0, y=-0.42, z=0)
+            p.add(cyl(0.05, 0.055, 0.045, 12), "joint_dark", x=0, y=-0.63, z=0)
+            add_hand(p, 0, -0.645, 0, s=0.9, mat_name="metal_mid")
             return p.build()
-        p.add(sphere(0.095, 10, 8), "cloth", x=0, y=-0.02, z=0, sy=0.9)
-        p.add(cyl(0.09, 0.065, 0.36, 10), "cloth", x=0, y=-0.2, z=0)
-        p.add(torus(0.068, 0.02, 12, 6), "cloth2", x=0, y=-0.39, z=0)
-        p.add(cyl(0.052, 0.06, 0.2, 10), "skin", x=0, y=-0.48, z=0)
-        p.add(sphere(0.06, 10, 8), "skin", x=0, y=-0.59, z=0, sx=0.85, sy=1.2, sz=0.85)
-        p.add(sphere(0.02, 6, 5), "gold", x=0, y=-0.37, z=0.07)
-        p.add(box(0.1, 0.02, 0.03), "cloth2", x=0, y=-0.3, z=0.075, rz=0.1)
+        p.add(sphere(0.096, 14, 10), "cloth", x=0, y=-0.02, z=0, sy=0.9)
+        p.add(cyl(0.09, 0.07, 0.36, 14), "cloth", x=0, y=-0.2, z=0)
+        # pieghe della manica e gomito
+        p.add(torus(0.082, 0.015, 14, 5), "cloth", x=0.006, y=-0.17, z=0, rz=0.12)
+        p.add(sphere(0.072, 12, 9), "cloth", x=0, y=-0.39, z=0)
+        p.add(cyl(0.066, 0.054, 0.2, 12), "cloth", x=0, y=-0.48, z=0)
+        p.add(torus(0.06, 0.017, 14, 6), "cloth2", x=0, y=-0.575, z=0)
+        p.add(torus(0.066, 0.016, 14, 6), "cloth2", x=0, y=-0.4, z=0)
+        p.add(cyl(0.046, 0.052, 0.11, 12), "skin", x=0, y=-0.62, z=0)
+        add_hand(p, 0, -0.675, 0.004, s=0.92, mat_name="skin")
+        if cid == "mei":
+            p.add(box(0.085, 0.025, 0.03), "cloth2", x=0, y=-0.56, z=0.065, rz=0.1)
+            p.add(sphere(0.018, 7, 5), "gold", x=0, y=-0.545, z=0.07)
+        elif cid == "feng":
+            p.add(cyl(0.062, 0.06, 0.03, 12), "cyan_glow", x=0, y=-0.59, z=0)
+        elif cid == "shen":
+            p.add(box(0.03, 0.16, 0.02), "joint_dark", x=0.055, y=-0.36, z=0.04, ry=0.3)
+            p.add(sphere(0.014, 6, 5), "gold", x=0.07, y=-0.43, z=0.045)
+        elif cid == "nainai":
+            p.add(torus(0.062, 0.011, 12, 5), "gold", x=0, y=-0.565, z=0)
+        elif cid == "zhou":
+            p.add(torus(0.058, 0.01, 12, 5), "cyan_glow", x=0, y=-0.57, z=0)
         return p.build()
     return build
 
@@ -1148,39 +1634,74 @@ def _char_leg(cid):
     def build():
         p = Prop(f"char-{cid}-leg")
         if cid == "hao7":
-            p.add(cyl(0.09, 0.07, 0.36, 10), "metal_light", x=0, y=-0.18, z=0)
-            p.add(sphere(0.07, 10, 8), "joint_dark", x=0, y=-0.38, z=0)
-            p.add(cyl(0.06, 0.055, 0.3, 10), "metal_mid", x=0, y=-0.54, z=0)
-            p.add(box(0.14, 0.09, 0.28), "metal_light", x=0, y=-0.735, z=0.05, bevel=0.03)
-            p.add(box(0.15, 0.035, 0.3), "joint_dark", x=0, y=-0.775, z=0.05)
+            p.add(sphere(0.092, 14, 10), "metal_mid", x=0, y=-0.015, z=0)
+            p.add(cyl(0.084, 0.068, 0.34, 14), "metal_light", x=0, y=-0.185, z=0)
+            p.add(torus(0.074, 0.014, 14, 6), "joint_dark", x=0, y=-0.13, z=0)
+            p.add(sphere(0.072, 12, 9), "joint_dark", x=0, y=-0.375, z=0)
+            p.add(cyl(0.062, 0.056, 0.3, 12), "metal_mid", x=0, y=-0.535, z=0)
+            p.add(torus(0.06, 0.014, 14, 6), "cyan_glow", x=0, y=-0.44, z=0)
+            p.add(box(0.14, 0.09, 0.28), "metal_light", x=0, y=-0.72, z=0.045, bevel=0.03)
+            p.add(sphere(0.07, 12, 8), "metal_light", x=0, y=-0.725, z=0.15, sx=0.95, sy=0.62, sz=0.9)
+            p.add(box(0.15, 0.035, 0.31), "joint_dark", x=0, y=-0.777, z=0.05, bevel=0.01)
+            p.add(box(0.1, 0.025, 0.03), "cyan_glow", x=0, y=-0.705, z=0.185)
+            p.add(box(0.11, 0.07, 0.04), "metal_mid", x=0, y=-0.72, z=-0.095)
             return p.build()
-        p.add(cyl(0.10, 0.075, 0.66, 10), "pants", x=0, y=-0.33, z=0)
-        p.add(sphere(0.075, 10, 8), "pants", x=0, y=-0.36, z=0.015, sy=0.9)
-        p.add(box(0.13, 0.09, 0.27), "shoe_dark", x=0, y=-0.735, z=0.045, bevel=0.03)
-        p.add(box(0.14, 0.035, 0.29), "eye_dark", x=0, y=-0.775, z=0.045, bevel=0.01)
+        p.add(cyl(0.10, 0.075, 0.66, 14), "pants", x=0, y=-0.33, z=0)
+        # pieghe dei pantaloni, ginocchio e risvolto
+        p.add(torus(0.09, 0.014, 14, 5), "pants", x=0.004, y=-0.2, z=0.01, rx=0.1)
+        p.add(sphere(0.076, 12, 9), "pants", x=0, y=-0.36, z=0.015, sy=0.9)
+        p.add(torus(0.074, 0.014, 14, 5), "pants", x=-0.003, y=-0.52, z=0.01, rx=-0.08)
+        p.add(torus(0.08, 0.018, 14, 5), "pants", x=0, y=-0.63, z=0)
+        p.add(cyl(0.045, 0.05, 0.09, 12), "skin", x=0, y=-0.68, z=0)
+        # scarpa: tomaia, punta arrotondata, tallone, suola e stringhe
+        p.add(box(0.125, 0.08, 0.21), "shoe_dark", x=0, y=-0.725, z=0.03, bevel=0.03)
+        p.add(sphere(0.062, 12, 8), "shoe_dark", x=0, y=-0.735, z=0.145, sx=0.98, sy=0.68, sz=1.0)
+        p.add(box(0.115, 0.075, 0.08), "shoe_dark", x=0, y=-0.725, z=-0.075, bevel=0.025)
+        p.add(box(0.14, 0.032, 0.31), "eye_dark", x=0, y=-0.778, z=0.035, bevel=0.01)
+        for k in range(3):
+            p.add(box(0.075, 0.012, 0.016), "cloth2" if cid == "feng" else "gold",
+                  x=0, y=-0.685 - k * 0.018, z=0.06 + k * 0.05)
         return p.build()
     return build
 
 
 def build_mei_ponytail():
     p = Prop("char-mei-ponytail")
-    p.add(tube([(0.03, 0.0, -0.16), (0.10, -0.22, -0.27), (0.12, -0.5, -0.23)],
-               lambda t: 0.055 - 0.025 * t, 7), "hair")
-    p.add(sphere(0.05, 8, 6), "gold", x=0.03, y=0.01, z=-0.15)
+    # coda a più ciocche con elastico dorato e nappe (nodo animato a runtime)
+    p.add(tube([(0.03, 0.0, -0.16), (0.085, -0.16, -0.255), (0.12, -0.36, -0.265), (0.125, -0.56, -0.215)],
+               lambda t: 0.07 * (1 - t) + 0.022, 9), "hair")
+    p.add(tube([(-0.032, 0.01, -0.17), (-0.02, -0.2, -0.29), (0.02, -0.42, -0.3), (0.04, -0.55, -0.25)],
+               lambda t: 0.036 * (1 - t) + 0.012, 7), "hair")
+    p.add(tube([(0.09, 0.01, -0.15), (0.14, -0.16, -0.21), (0.17, -0.34, -0.2), (0.16, -0.46, -0.17)],
+               lambda t: 0.032 * (1 - t) + 0.012, 7), "hair")
+    p.add(torus(0.045, 0.015, 14, 6), "gold", x=0.03, y=0.01, z=-0.155, rx=0.35)
+    p.add(sphere(0.05, 10, 7), "gold", x=0.03, y=0.005, z=-0.155)
+    p.add(tube([(0.03, -0.03, -0.18), (0.055, -0.14, -0.24), (0.05, -0.24, -0.25)], 0.01, 4), "accent")
     return p.build()
 
 
 def build_hao7_visor():
     p = Prop("char-hao7-visor")
-    p.add(box(0.27, 0.1, 0.07), "cyan_glow", x=0, y=0.10, z=0.16, bevel=0.02)
-    p.add(box(0.14, 0.025, 0.03), "cyan_glow", x=0, y=-0.05, z=0.18)
+    # Visore curvo a tre pannelli con emettitori laterali (pulsato a runtime).
+    p.add(box(0.17, 0.095, 0.055), "cyan_glow", x=0, y=0.105, z=0.175, bevel=0.02)
+    for sx in (-1, 1):
+        p.add(box(0.075, 0.085, 0.055), "cyan_glow", x=sx * 0.108, y=0.103, z=0.158, ry=-sx * 0.42, bevel=0.02)
+        p.add(box(0.06, 0.02, 0.03), "metal_light", x=sx * 0.115, y=0.16, z=0.135, ry=-sx * 0.42)
+        p.add(box(0.02, 0.05, 0.035), "metal_mid", x=sx * 0.165, y=0.1, z=0.11, ry=-sx * 0.5)
+    p.add(box(0.3, 0.022, 0.04), "metal_light", x=0, y=0.062, z=0.17, bevel=0.008)
+    p.add(box(0.12, 0.02, 0.03), "cyan_glow", x=0, y=-0.052, z=0.18)
     return p.build()
 
 
 def build_chen_exo():
     p = Prop("char-chen-exo")
-    p.add(torus(0.11, 0.028, 14, 6), "gold", x=0, y=-0.2, z=0)
-    p.add(tube([(0.1, -0.05, 0), (0.11, -0.35, 0)], 0.018, 5), "gold")
+    # esoscheletro del braccio destro: fasce, giunti e attuatore dorato
+    p.add(torus(0.11, 0.026, 18, 6), "gold", x=0, y=-0.2, z=0)
+    p.add(torus(0.085, 0.018, 16, 5), "gold", x=0, y=-0.34, z=0)
+    p.add(tube([(0.105, -0.05, 0.02), (0.115, -0.2, 0.05), (0.105, -0.35, 0.02)], 0.02, 6), "gold")
+    p.add(sphere(0.034, 10, 7), "joint_dark", x=0.115, y=-0.2, z=0.05)
+    p.add(sphere(0.026, 8, 6), "gold_glow", x=0.115, y=-0.2, z=0.07)
+    p.add(tube([(0.0, -0.3, -0.085), (0.0, -0.08, -0.085)], 0.014, 5), "joint_dark")
     return p.build()
 
 

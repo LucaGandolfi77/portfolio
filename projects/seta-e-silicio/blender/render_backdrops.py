@@ -3,14 +3,16 @@ Seta e Silicio — cinematic backdrops (Cycles, headless).
 
     blender -b --factory-startup --python blender/render_backdrops.py
 
-Renders three 1600x900 stills of Suzhou with the kit builders of
+Renders five 1440x810 stills of Suzhou with the kit builders of
 build_kit.py, lit with the chapter palettes of src/data/story.ts:
 
     public/art/backdrop-alba.webp      title / intro
-    public/art/backdrop-pioggia.webp   chapter card, rain
-    public/art/backdrop-lanterne.webp  ending
+    public/art/backdrop-piazza.webp    chapter 2
+    public/art/backdrop-giardino.webp  chapter 3
+    public/art/backdrop-pioggia.webp   chapter 4, rain
+    public/art/backdrop-lanterne.webp  chapter 5 / ending
 
-Deterministic; no textures, no external assets.
+Deterministic; textures are the procedural PBR maps of build_kit.py.
 """
 import math
 import os
@@ -29,16 +31,26 @@ os.makedirs(OUT, exist_ok=True)
 
 PALETTES = {
     "alba": dict(sky=0xF7C98E, fog=0xF1C19A, ground=0xC8B18A, water=0x6FA6A4,
-                 sun=0xFFD9A0, ambient=0xFFE3C2, accent=0xD98B5A),
+                 sun=0xFFD9A0, ambient=0xFFE3C2, accent=0xD98B5A,
+                 zenith=0x6C7EAA, halo=0xFFB56B, el=10, az=25),
     "piazza": dict(sky=0xA8D8E0, fog=0xBFE0DF, ground=0xD6CDB4, water=0x4F9FA8,
-                   sun=0xFFF0C0, ambient=0xE6F2EB, accent=0xC65D3B),
+                   sun=0xFFF0C0, ambient=0xE6F2EB, accent=0xC65D3B,
+                   zenith=0x4E8FB4, halo=0xFFE9B0, el=38, az=-20),
     "giardino": dict(sky=0xD7E8D8, fog=0xC9DFD2, ground=0xA9B79A, water=0x5F9B86,
-                     sun=0xFFF4D6, ambient=0xDCEFE4, accent=0xD9A441),
+                     sun=0xFFF4D6, ambient=0xDCEFE4, accent=0xD9A441,
+                     zenith=0x6FA396, halo=0xE8F0C4, el=32, az=25),
     "pioggia": dict(sky=0x647C8A, fog=0x536A76, ground=0x6E6D63, water=0x3D6877,
-                    sun=0xA8C4D4, ambient=0x7F99A6, accent=0xC65D3B),
+                    sun=0xA8C4D4, ambient=0x7F99A6, accent=0xC65D3B,
+                    zenith=0x3E5263, halo=0xA8BCC6, el=22, az=-15),
     "lanterne": dict(sky=0x1B2E3A, fog=0x243846, ground=0x2B3736, water=0x1E4955,
-                     sun=0xF6C35C, ambient=0x3B5A66, accent=0xF2B45E),
+                     sun=0xF6C35C, ambient=0x3B5A66, accent=0xF2B45E,
+                     zenith=0x0C1B2A, halo=0xF2B45E, el=6, az=18),
 }
+
+
+def sun_direction(pal):
+    el, az = math.radians(pal["el"]), math.radians(pal["az"])
+    return (math.cos(el) * math.sin(az), math.cos(el) * math.cos(az), math.sin(el))
 
 
 def clear():
@@ -49,21 +61,26 @@ def clear():
             block.remove(item)
 
 
-def setup_render():
+def setup_render(samples=20, res=(1440, 810)):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
-    sc.cycles.samples = 64
+    # v4: 24 campioni + adaptive sampling + denoise OIDN (prima 64 fissi:
+    # ~15 min per immagine). Stessa pulizia in un quarto del tempo.
+    sc.cycles.samples = samples
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = 0.08
+    sc.cycles.adaptive_min_samples = 8
     sc.cycles.use_denoising = True
     try:
         sc.cycles.denoiser = 'OPENIMAGEDENOISE'
     except Exception:
         pass
-    sc.render.resolution_x = 1600
-    sc.render.resolution_y = 900
+    sc.render.resolution_x = res[0]
+    sc.render.resolution_y = res[1]
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = 'WEBP'
-    sc.render.image_settings.quality = 88
+    sc.render.image_settings.quality = 86
     sc.view_settings.view_transform = 'AgX'
     try:
         sc.view_settings.look = 'AgX - Medium High Contrast'
@@ -72,6 +89,75 @@ def setup_render():
     if not sc.world:
         sc.world = bpy.data.worlds.new('w')
     sc.world.use_nodes = True
+
+
+def _mix(nt, blend='MULTIPLY', fac=1.0):
+    node = nt.nodes.new('ShaderNodeMix')
+    node.data_type = 'RGBA'
+    node.blend_type = blend
+    node.inputs[0].default_value = fac
+    return node
+
+
+def setup_world(pal, name):
+    """Cielo per la camera: gradiente zenit→orizzonte + alone del sole;
+    per l'illuminazione globale resta il fondo piatto del colore sky."""
+    w = bpy.context.scene.world
+    w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputWorld')
+    bg = nt.nodes.new('ShaderNodeBackground')
+    bg.inputs[0].default_value = K.lin(pal["sky"])
+    bg.inputs[1].default_value = 0.85 if name == "lanterne" else 1.35
+    coord = nt.nodes.new('ShaderNodeTexCoord')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(coord.outputs["Generated"], sep.inputs[0])
+    mr = nt.nodes.new('ShaderNodeMapRange')
+    mr.inputs[1].default_value = -1.0
+    mr.inputs[2].default_value = 1.0
+    nt.links.new(sep.outputs["Z"], mr.inputs[0])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    el = ramp.color_ramp.elements
+    el[0].position = 0.44
+    el[0].color = K.lin(pal["fog"])
+    el[1].position = 0.88
+    el[1].color = K.lin(pal["zenith"])
+    mid = el.new(0.535)
+    mid.color = K.lin(pal["sky"])
+    nt.links.new(mr.outputs[0], ramp.inputs[0])
+    sky_bg = nt.nodes.new('ShaderNodeBackground')
+    sky_bg.inputs[1].default_value = 1.55 if name == "lanterne" else 1.15
+    nt.links.new(ramp.outputs["Color"], sky_bg.inputs[0])
+    # alone del sole lungo la direzione del cielo
+    dot = nt.nodes.new('ShaderNodeVectorMath')
+    dot.operation = 'DOT_PRODUCT'
+    dot.inputs[1].default_value = sun_direction(pal)
+    nt.links.new(coord.outputs["Generated"], dot.inputs[0])
+    clamp = nt.nodes.new('ShaderNodeMapRange')
+    clamp.clamp = True
+    clamp.inputs[1].default_value = 0.82
+    clamp.inputs[2].default_value = 1.0
+    clamp.inputs[4].default_value = 0.0
+    clamp.inputs[5].default_value = 1.0
+    nt.links.new(dot.outputs["Value"], clamp.inputs[0])
+    pw = nt.nodes.new('ShaderNodeMath')
+    pw.operation = 'POWER'
+    pw.inputs[1].default_value = 3.0
+    nt.links.new(clamp.outputs[0], pw.inputs[0])
+    mul = _mix(nt, 'MULTIPLY')
+    mul.inputs[6].default_value = K.lin(pal["halo"])
+    nt.links.new(pw.outputs[0], mul.inputs[7])
+    add = _mix(nt, 'ADD')
+    nt.links.new(ramp.outputs["Color"], add.inputs[6])
+    nt.links.new(mul.outputs[2], add.inputs[7])
+    nt.links.new(add.outputs[2], sky_bg.inputs[0])
+    lp = nt.nodes.new('ShaderNodeLightPath')
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    nt.links.new(bg.outputs["Background"], mix.inputs[1])
+    nt.links.new(sky_bg.outputs["Background"], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
 
 
 def set_palette(name):
@@ -91,42 +177,22 @@ def set_palette(name):
         bsdf = m.node_tree.nodes.get("Principled BSDF")
         if bsdf:
             bsdf.inputs["Base Color"].default_value = K.lin(hexv)
-    # world: riempimento piatto per l'illuminazione + cielo Nishita visibile
-    # solo alla camera (il fondale guadagna atmosfera senza cambiare l'esposizione).
-    w = bpy.context.scene.world
-    nt = w.node_tree
-    out = nt.nodes.get('World Output')
-    bg = nt.nodes.get('Background')
-    if bg:
-        bg.inputs[0].default_value = K.lin(pal["sky"])
-        bg.inputs[1].default_value = 0.9 if name == "lanterne" else 1.4
-    if bg and out and not w.get('sky_visible'):
-        sky = nt.nodes.new('ShaderNodeTexSky')
-        try:
-            sky.sky_type = 'NISHITA'
-        except Exception:
-            pass
-        sky_bg = nt.nodes.new('ShaderNodeBackground')
-        sky_bg.inputs[1].default_value = 0.45
-        lp = nt.nodes.new('ShaderNodeLightPath')
-        mix = nt.nodes.new('ShaderNodeMixShader')
-        nt.links.new(sky.outputs['Color'], sky_bg.inputs[0])
-        nt.links.new(lp.outputs['Is Camera Ray'], mix.inputs['Fac'])
-        nt.links.new(bg.outputs['Background'], mix.inputs[1])
-        nt.links.new(sky_bg.outputs['Background'], mix.inputs[2])
-        nt.links.new(mix.outputs[0], out.inputs['Surface'])
-        w['sky_visible'] = True
-    for node in nt.nodes:
-        if node.bl_idname == 'ShaderNodeTexSky':
-            node.sun_elevation = math.radians({"alba": 10, "piazza": 45, "giardino": 38, "pioggia": 26, "lanterne": 5}[name])
-            node.sun_rotation = math.radians({"alba": 63, "piazza": 220, "giardino": -110, "pioggia": 150, "lanterne": -35}[name])
-            node.altitude = 120.0
-            for attr, value in (("dust_density", 2.6 if name in ("alba", "lanterne") else 1.5),
-                                ("aerosol_density", 2.6 if name in ("alba", "lanterne") else 1.5)):
-                try:
-                    setattr(node, attr, value)
-                except Exception:
-                    pass
+    # cielo cinematico per la camera (gradiente + alone) e fondo piatto per la luce
+    setup_world(pal, name)
+
+
+def _mapped_image(nt, image, scale, non_color=False):
+    coord = nt.nodes.new('ShaderNodeTexCoord')
+    mapping = nt.nodes.new('ShaderNodeMapping')
+    mapping.inputs['Scale'].default_value = (scale, scale, scale)
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = image
+    if non_color:
+        tex.image.colorspace_settings.name = 'Non-Color'
+    tex.interpolation = 'Linear'
+    nt.links.new(coord.outputs['Object'], mapping.inputs['Vector'])
+    nt.links.new(mapping.outputs['Vector'], tex.inputs['Vector'])
+    return tex
 
 
 def place(ob, x=0.0, y=0.0, z=0.0, ry=0.0):
@@ -137,12 +203,29 @@ def place(ob, x=0.0, y=0.0, z=0.0, ry=0.0):
 
 
 def ground_and_water(pal):
+    name = next((k for k, v in PALETTES.items() if v is pal), "alba")
     bpy.ops.mesh.primitive_plane_add(size=220)
     g = bpy.context.active_object
     gm = bpy.data.materials.new('ground_render')
     gm.use_nodes = True
-    gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = K.lin(pal["ground"])
-    gm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.95
+    nt = gm.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.4 if name == "pioggia" else 0.62 if name == "lanterne" else 0.9
+    detail = getattr(K, 'TEX_DETAIL', {}).get('ground')
+    normal = getattr(K, 'TEX_NORMAL', {}).get('ground')
+    if detail and normal:
+        tex_c = _mapped_image(nt, detail, 0.34)
+        mix = _mix(nt, 'MULTIPLY')
+        mix.inputs[6].default_value = K.lin(pal["ground"])
+        nt.links.new(tex_c.outputs['Color'], mix.inputs[7])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        tex_n = _mapped_image(nt, normal, 0.34, non_color=True)
+        nm = nt.nodes.new('ShaderNodeNormalMap')
+        nm.inputs['Strength'].default_value = 0.65
+        nt.links.new(tex_n.outputs['Color'], nm.inputs['Color'])
+        nt.links.new(nm.outputs['Normal'], bsdf.inputs["Normal"])
+    else:
+        bsdf.inputs["Base Color"].default_value = K.lin(pal["ground"])
     g.data.materials.append(gm)
     bpy.ops.mesh.primitive_plane_add(size=1)
     w = bpy.context.active_object
@@ -152,8 +235,12 @@ def ground_and_water(pal):
     wm.use_nodes = True
     b = wm.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = K.lin(pal["water"])
-    b.inputs["Roughness"].default_value = 0.18
-    b.inputs["Metallic"].default_value = 0.1
+    b.inputs["Roughness"].default_value = 0.09
+    b.inputs["Metallic"].default_value = 0.35
+    try:
+        b.inputs["Coat Weight"].default_value = 0.6
+    except Exception:
+        pass
     w.data.materials.append(wm)
 
 
@@ -192,7 +279,7 @@ def camera(game_pos, game_look, lens=38):
     # Profondità di campo: fuoco sul punto osservato, apertura discreta.
     cam.dof.use_dof = True
     cam.dof.focus_distance = (look - pos).length
-    cam.dof.aperture_fstop = 4.0
+    cam.dof.aperture_fstop = 5.6
     bpy.context.scene.camera = ob
     return ob
 
@@ -286,13 +373,15 @@ def scene_alba():
         place(K.build_bush(), x, 0, z)
     place(K.build_grass_tufts(), 0, 0, 0)
     place(K.build_lily_pads(), 0, 0, 0)
-    character("mei", -1.2, 4.2, ry=0.15, pose=0.25)
-    character("nainai", 5.2, 5.0, ry=-0.9)
-    character("hao7", 4.0, 3.6, ry=-0.4)
+    character("mei", -1.7, 7.0, ry=0.25, pose=0.2)
+    character("nainai", 1.4, 6.4, ry=-0.9)
+    character("hao7", 3.1, 7.8, ry=-0.35)
+    place(K.build_stone_lantern(), -2.7, 0, 7.0)
+    place(K.build_stone_lantern(), 2.7, 0, 7.0)
     for x, y, z in ((-18, 3.4, -12.4), (-10, 3.2, -12.4), (10, 3.2, -12.4), (18, 3.4, -12.4)):
         place(K.build_lantern(), x, y, z)
     add_point(6.5, 2.5, 6.4, pal["accent"], power=40)
-    camera((0.6, 2.6, 10.5), (0, 1.5, -10), lens=40)
+    camera((0.6, 4.6, 16.2), (0, 1.2, -3.5), lens=32)
 
 
 def scene_pioggia():
@@ -314,10 +403,10 @@ def scene_pioggia():
     place(K.build_lantern_post(), -7.4, 0, 1.5)
     place(K.build_lantern_post(), 7.4, 0, 1.5)
     place(K.build_grass_tufts(), 0, 0, 0)
-    character("chen", -3.5, 5.2, ry=0.6)
-    character("feng", 4.2, 4.6, ry=-0.5)
+    character("chen", -1.6, 5.6, ry=0.6)
+    character("feng", 1.4, 6.6, ry=-0.5)
     add_point(-1, 2.4, 8, 0x73B7A8, power=50)
-    camera((2.4, 2.4, 9.2), (-1, 1.6, -6), lens=36)
+    camera((0.8, 4.6, 16.2), (-0.2, 1.2, -3.5), lens=32)
 
 
 def scene_lanterne():
@@ -337,9 +426,9 @@ def scene_lanterne():
     place(K.build_lantern_post(), -7.4, 0, 1.5)
     place(K.build_lantern_post(), 7.4, 0, 1.5)
     place(K.build_lily_pads(), 0, 0, 0)
-    character("mei", -1.0, 4.6, ry=0.2, pose=0.2)
-    character("nainai", 2.2, 3.4, ry=-0.7)
-    character("hao7", 3.6, 2.4, ry=-0.5)
+    character("mei", -1.6, 6.6, ry=0.3, pose=0.2)
+    character("nainai", 1.2, 5.8, ry=-0.8)
+    character("hao7", 2.8, 7.2, ry=-0.4)
     for x, y, z in ((-18, 3.4, -12.4), (-10, 3.2, -12.4), (10, 3.2, -12.4), (18, 3.4, -12.4), (-7, 4.6, 9.5), (7, 4.6, 9.5)):
         place(K.build_lantern(), x, y, z)
     floating_lanterns(pal)
@@ -348,7 +437,7 @@ def scene_lanterne():
     add_point(-7.4, 2.2, 1.5, pal["accent"], power=50)
     add_point(7.4, 2.2, 1.5, pal["accent"], power=50)
     add_point(6.5, 2.5, 6.4, pal["accent"], power=60)
-    camera((0.4, 2.5, 10.2), (0, 1.4, -9), lens=40)
+    camera((0.7, 4.4, 16.2), (0, 1.2, -3.5), lens=32)
 
 
 def scene_piazza():
@@ -371,10 +460,10 @@ def scene_piazza():
     place(K.build_grass_tufts(), 0, 0, 0)
     place(K.build_stone_lantern(), -2.7, 0, 4.6)
     place(K.build_stone_lantern(), 2.7, 0, 4.6)
-    character("feng", 3.4, 2.0, ry=-0.5)
-    character("zhou", -4.2, 6.4, ry=0.4)
+    character("feng", 1.6, 6.4, ry=-0.4)
+    character("zhou", -1.8, 5.8, ry=0.5)
     add_point(-1, 2.4, 8, 0x73B7A8, power=45)
-    camera((1.6, 2.5, 10.4), (0, 1.5, -6), lens=38)
+    camera((0.9, 4.6, 16.2), (0, 1.2, -3.5), lens=32)
 
 
 def scene_giardino():
@@ -396,9 +485,9 @@ def scene_giardino():
     place(K.build_bamboo(), 11, 0, 4)
     place(K.build_grass_tufts(), 0, 0, 0)
     place(K.build_lily_pads(), 0, 0, 0)
-    character("mei", -1.6, 4.0, ry=0.2, pose=0.2)
-    character("nainai", 3.0, 4.6, ry=-0.8)
-    camera((-0.6, 2.5, 10.2), (0, 1.4, -5), lens=38)
+    character("mei", -1.8, 5.4, ry=0.2, pose=0.2)
+    character("nainai", 1.0, 5.6, ry=-0.8)
+    camera((0.5, 4.6, 16.2), (0, 1.2, -3.0), lens=32)
 
 
 SCENES = {
@@ -421,4 +510,5 @@ def main():
         print(f"[seta-backdrop] wrote {path} ({os.path.getsize(path)} bytes)", flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

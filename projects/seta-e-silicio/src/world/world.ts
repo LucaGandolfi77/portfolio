@@ -37,6 +37,7 @@ import {
   createGardenWall,
   createLotus,
   createPagoda,
+  createReflectiveWater,
   createStoneLantern,
   type WaterLike
 } from "./props";
@@ -136,6 +137,11 @@ export class World {
   private readonly softwareGL: boolean;
   private readonly reducedMotion: boolean;
   private post: CinematicPost | null = null;
+  private groundMaterial: THREE.MeshStandardMaterial | null = null;
+  private groundTint = 0xc8b18a;
+  private groundDetail: THREE.Texture | null = null;
+  private groundNormal: THREE.Texture | null = null;
+  private groundRequested = false;
   /* Photo mode: camera libera, nessun movimento del personaggio. */
   private photoMode = false;
   private cameraDistance = CAMERA_DISTANCE;
@@ -317,12 +323,14 @@ export class World {
     const sun = new THREE.DirectionalLight(chapter.palette.sun, chapter.weather === "rain" ? 0.9 : 1.65);
     sun.position.set(12, 18, 10);
     sun.castShadow = true;
-    sun.shadow.mapSize.setScalar(this.lowPower ? 512 : 1024);
+    sun.shadow.mapSize.setScalar(this.lowPower || this.softwareGL ? 512 : 2048);
     sun.shadow.camera.left = -26;
     sun.shadow.camera.right = 26;
     sun.shadow.camera.top = 26;
     sun.shadow.camera.bottom = -26;
     sun.shadow.camera.far = 70;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
     this.lightGroup.add(sun);
     const fill = new THREE.DirectionalLight(0x8fd9d2, 0.32);
     fill.position.set(-10, 8, -14);
@@ -334,17 +342,84 @@ export class World {
     }
   }
 
-  private buildBase(chapter: Chapter): void {
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 50, 1, 1),
-      new THREE.MeshStandardMaterial({ color: chapter.palette.ground, roughness: 0.95, flatShading: true })
+  private applyGroundMapsNow(): void {
+    const material = this.groundMaterial;
+    if (!material) return;
+    material.color.setHex(this.groundTint);
+    material.map = this.groundDetail;
+    material.normalMap = this.groundNormal;
+    if (this.groundNormal) material.normalScale.set(0.65, 0.65);
+    material.needsUpdate = true;
+  }
+
+  private ensureGroundMaps(): void {
+    if (this.groundRequested) return;
+    this.groundRequested = true;
+    const loader = new THREE.TextureLoader();
+    const base = import.meta.env.BASE_URL;
+    loader.load(
+      `${base}art/ground-detail.webp`,
+      (texture) => {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(30, 19);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        this.groundDetail = texture;
+        this.applyGroundMapsNow();
+      },
+      undefined,
+      () => {}
     );
+    loader.load(
+      `${base}art/ground-normal.webp`,
+      (texture) => {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(30, 19);
+        texture.anisotropy = 4;
+        this.groundNormal = texture;
+        this.applyGroundMapsNow();
+      },
+      undefined,
+      () => {}
+    );
+  }
+
+  private buildBase(chapter: Chapter): void {
+    // Terreno con lastre in pietra (texture generate in Blender, tinte dal
+    // capitolo): parte dal colore piatto e aggiorna quando le mappe arrivano.
+    const wet = chapter.weather === "rain";
+    const groundMaterial = new THREE.MeshStandardMaterial({
+      color: chapter.palette.ground,
+      roughness: wet ? 0.38 : chapter.weather === "night" ? 0.66 : 0.93,
+      metalness: 0.0
+    });
+    groundMaterial.envMapIntensity = wet ? 1.25 : 0.55;
+    this.groundMaterial = groundMaterial;
+    this.groundTint = chapter.palette.ground;
+    this.ensureGroundMaps();
+    this.applyGroundMapsNow();
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 50, 1, 1), groundMaterial);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     ground.receiveShadow = true;
     this.worldGroup.add(ground);
 
-    this.water = createWater(chapter.palette.water, 7.2, 58, -9);
+    // Acqua: riflessione planare reale su GPU desktop, normal map + ambiente
+    // su mobile/low-power/WebGL software.
+    const reflective =
+      !this.lowPower && !this.softwareGL
+        ? createReflectiveWater(
+            chapter.palette.water,
+            chapter.palette.sun,
+            this.scene.fog as THREE.Fog | null,
+            7.2,
+            58,
+            -9
+          )
+        : null;
+    this.water = reflective ?? createWater(chapter.palette.water, 7.2, 58, -9);
     this.worldGroup.add(this.water.mesh);
     this.worldGroup.add(createEmbankment(0x8f8a7b));
     this.worldGroup.add(createBridge(0x8f8a7b, chapter.palette.accent));
@@ -927,6 +1002,11 @@ export class World {
     disposeGroup(this.worldGroup);
     disposeGroup(this.lightGroup);
     disposeGroup(this.markerGroup);
+    this.groundDetail?.dispose();
+    this.groundNormal?.dispose();
+    this.groundDetail = null;
+    this.groundNormal = null;
+    this.groundMaterial = null;
     this.player.dispose();
     this.renderer.dispose();
   }
