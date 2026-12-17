@@ -120,9 +120,18 @@ test('service worker uses the repository versioning contract and precaches the s
   for (const required of [
     './', './index.html', './manifest.webmanifest', './icon.svg',
     './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
-    './icons/apple-touch-icon.png', './css/style.css', './js/beat-core.js', './js/app.js'
+    './icons/apple-touch-icon.png', './css/style.css', './js/beat-core.js', './js/app.js',
+    './models3d/beat-aluminium.glb', './models3d/beat-ufo.glb'
   ]) {
     assert.ok(core.includes(required), `service worker does not precache ${required}`);
+  }
+  for (let i = 0; i < 24; i += 1) {
+    const frame = `./models3d/frames/beat-${String(i).padStart(2, '0')}.png`;
+    assert.ok(core.includes(frame), `service worker does not precache ${frame}`);
+  }
+  for (let i = 0; i < 16; i += 1) {
+    const frame = `./models3d/frames/ufo-${String(i).padStart(2, '0')}.png`;
+    assert.ok(core.includes(frame), `service worker does not precache ${frame}`);
   }
   for (const url of core) {
     if (url === './') continue;
@@ -135,24 +144,25 @@ test('version metadata agrees across version.json, README, CHANGELOG and SW', ()
   const version = JSON.parse(read('version.json'));
   assert.equal(version.id, 'swatch-beat-aluminium');
   assert.equal(version.type, 'project');
-  assert.equal(version.version, '1.1.0');
+  assert.equal(version.version, '2.0.0');
   assert.equal(version.status, 'stable');
   assert.equal(version.releaseDate, '2026-12-17');
 
   const readme = read('README.md');
   assert.match(readme, /<!-- versioning:start -->/);
-  assert.match(readme, /\*\*Versione:\*\* `1\.1\.0`/);
+  assert.match(readme, /\*\*Versione:\*\* `2\.0\.0`/);
   assert.match(readme, /\*\*Stato:\*\* Stable/);
   assert.match(readme, /\*\*Ultimo aggiornamento:\*\* 2026-12-17/);
   assert.match(readme, /Consulta \[CHANGELOG\.md\]\(\.\/CHANGELOG\.md\)/);
   assert.match(readme, /<!-- versioning:end -->/);
 
   const changelog = read('CHANGELOG.md');
+  assert.match(changelog, /## \[2\.0\.0\] - 2026-12-17/);
   assert.match(changelog, /## \[1\.1\.0\] - 2026-12-17/);
   assert.match(changelog, /## \[1\.0\.0\] - 2026-12-16/);
 
   const sw = read('sw.js');
-  assert.match(sw, /const __VERSIONED_APP_VERSION = "1\.1\.0";/);
+  assert.match(sw, /const __VERSIONED_APP_VERSION = "2\.0\.0";/);
 });
 
 test('scripts are classic UMD/IIFE and persist only under pf.* keys', () => {
@@ -181,19 +191,44 @@ test('scripts are classic UMD/IIFE and persist only under pf.* keys', () => {
 test('interface exposes all watch modes and accessible controls', () => {
   const html = read('index.html');
   const app = read('js/app.js');
-  for (const id of ['watch', 'lcd', 'lcdMain', 'lcdSub', 'annMode', 'btnMode', 'btnLight', 'btnStart', 'btnReset', 'sheet', 'btnInstall', 'setHaptics']) {
+  for (const id of [
+    'watch', 'lcd', 'lcdMain', 'lcdGame', 'lcdSub', 'annMode', 'btnMode', 'btnLight', 'btnStart', 'btnReset',
+    'sheet', 'btnInstall', 'setHaptics', 'calcPad', 'studio', 'studioStage', 'studioFrame', 'btnStudioTop',
+    'btnStudio', 'btnCloseStudio', 'btnStudioPrev', 'btnStudioNext', 'btnStudioSpin'
+  ]) {
     assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
   }
   for (const action of ['mode', 'light', 'start', 'reset']) {
     assert.match(html, new RegExp(`data-action="${action}"`));
   }
-  for (const mode of ['beat', 'time', 'alarm', 'chrono', 'timer']) {
+  for (const calcKey of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '-', '*', '/', '=', '.', 'C']) {
+    const attr = calcKey === 'C' ? 'C' : calcKey.replace(/[+*./-]/g, (ch) => ch);
+    assert.match(html, new RegExp(`data-calc="${attr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), `missing calc key ${calcKey}`);
+  }
+  for (const mode of ['beat', 'time', 'alarm', 'chrono', 'timer', 'world', 'date', 'metronome', 'calc', 'run']) {
     assert.match(app, new RegExp(`'${mode}'`), `mode ${mode} missing`);
   }
   assert.match(app, /window\.__BEAT_ALUMINIUM__/);
   assert.match(app, /function snoozeAlarm\(/);
   assert.match(app, /navigator\.vibrate\(pattern\)/);
   assert.match(app, /function flashDisplay\(/);
+  assert.match(app, /KONAMI/);
+  assert.match(app, /function updateRun\(/);
+  assert.match(app, /function studioTap\(/);
   assert.ok(exists('tools/make-assets.mjs'));
   assert.ok(exists('e2e/smoke.mjs'));
+  assert.ok(exists('blender/build_watch.py'));
+  assert.ok(exists('models3d/beat-aluminium.glb'));
+  assert.ok(exists('models3d/beat-ufo.glb'));
+  assert.ok(exists('graphics/watch-hero.png'));
+  const glb = fs.readFileSync(path.join(projectDir, 'models3d/beat-aluminium.glb'));
+  assert.equal(glb.toString('ascii', 0, 4), 'glTF', 'beat-aluminium.glb is a binary glTF');
+  const ufoGlb = fs.readFileSync(path.join(projectDir, 'models3d/beat-ufo.glb'));
+  assert.equal(ufoGlb.toString('ascii', 0, 4), 'glTF', 'beat-ufo.glb is a binary glTF');
+  const frames = fs.readdirSync(path.join(projectDir, 'models3d', 'frames')).filter((f) => f.endsWith('.png'));
+  assert.equal(frames.filter((f) => /^beat-\d\d\.png$/.test(f)).length, 24);
+  assert.equal(frames.filter((f) => /^ufo-\d\d\.png$/.test(f)).length, 16);
+  assert.deepEqual(pngSize('models3d/frames/beat-00.png'), { width: 360, height: 360 });
+  assert.deepEqual(pngSize('models3d/frames/ufo-00.png'), { width: 320, height: 320 });
+  assert.deepEqual(pngSize('graphics/watch-hero.png'), { width: 800, height: 800 });
 });

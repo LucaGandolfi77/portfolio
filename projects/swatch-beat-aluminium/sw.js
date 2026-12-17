@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "swatch-beat-aluminium";
-const __VERSIONED_APP_VERSION = "1.1.0";
+const __VERSIONED_APP_VERSION = "2.0.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -20,7 +20,49 @@ const CORE = [
   './icons/apple-touch-icon.png',
   './css/style.css',
   './js/beat-core.js',
-  './js/app.js'
+  './js/app.js',
+  './models3d/beat-aluminium.glb',
+  './models3d/beat-ufo.glb',
+  './models3d/frames/beat-00.png',
+  './models3d/frames/beat-01.png',
+  './models3d/frames/beat-02.png',
+  './models3d/frames/beat-03.png',
+  './models3d/frames/beat-04.png',
+  './models3d/frames/beat-05.png',
+  './models3d/frames/beat-06.png',
+  './models3d/frames/beat-07.png',
+  './models3d/frames/beat-08.png',
+  './models3d/frames/beat-09.png',
+  './models3d/frames/beat-10.png',
+  './models3d/frames/beat-11.png',
+  './models3d/frames/beat-12.png',
+  './models3d/frames/beat-13.png',
+  './models3d/frames/beat-14.png',
+  './models3d/frames/beat-15.png',
+  './models3d/frames/beat-16.png',
+  './models3d/frames/beat-17.png',
+  './models3d/frames/beat-18.png',
+  './models3d/frames/beat-19.png',
+  './models3d/frames/beat-20.png',
+  './models3d/frames/beat-21.png',
+  './models3d/frames/beat-22.png',
+  './models3d/frames/beat-23.png',
+  './models3d/frames/ufo-00.png',
+  './models3d/frames/ufo-01.png',
+  './models3d/frames/ufo-02.png',
+  './models3d/frames/ufo-03.png',
+  './models3d/frames/ufo-04.png',
+  './models3d/frames/ufo-05.png',
+  './models3d/frames/ufo-06.png',
+  './models3d/frames/ufo-07.png',
+  './models3d/frames/ufo-08.png',
+  './models3d/frames/ufo-09.png',
+  './models3d/frames/ufo-10.png',
+  './models3d/frames/ufo-11.png',
+  './models3d/frames/ufo-12.png',
+  './models3d/frames/ufo-13.png',
+  './models3d/frames/ufo-14.png',
+  './models3d/frames/ufo-15.png'
 ];
 
 self.addEventListener('install', (event) => {

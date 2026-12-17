@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Beat Aluminium — Swatch .beat Internet Time",
   "short_name": "Beat Watch",
-  "description": "Omaggio PWA offline al leggendario Swatch Beat Aluminium: display LCD a segmenti con Swatch Internet Time (.beat), ora locale e BMT, sveglia, cronometro, timer, retroilluminazione e suoni. Nessun dato lascia il dispositivo.",
+  "description": "Omaggio PWA offline al leggendario Swatch Beat Aluminium: display LCD a segmenti con Swatch Internet Time (.beat), 9 modalità più una segreta tra cui fusi orari, calendario, metronomo e calcolatrice, vista 3D generata con Blender, easter egg, retroilluminazione e suoni. Nessun dato lascia il dispositivo.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

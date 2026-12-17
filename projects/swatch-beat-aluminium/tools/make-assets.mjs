@@ -87,10 +87,17 @@ const maskableSvg = svg
   .replace(/<\/svg>\s*$/, '</g></svg>');
 render({ name: 'icons/icon-maskable-512.png', size: '512×512 maskable', width: 512, height: 512, html: iconHtml(maskableSvg, 512, '#090b0e') });
 
-// 1200×630 Open Graph card composed from the same watch artwork and palette.
+// 1200×630 Open Graph card: uses the Blender-rendered watch when available.
+const heroPath = path.join(projectDir, 'graphics', 'watch-hero.png');
+const heroData = fs.existsSync(heroPath)
+  ? `data:image/png;base64,${fs.readFileSync(heroPath).toString('base64')}`
+  : null;
 const ogSvg = svg
   .replace(/^<svg[^>]*>/, '<svg class="watch" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">')
   .replace('<rect width="512" height="512" rx="116" fill="url(#bg)"/>', '');
+const ogWatch = heroData
+  ? `<img class="watch" src="${heroData}" alt="">`
+  : ogSvg;
 const ogHtml = `<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><style>
   *{box-sizing:border-box}
@@ -102,8 +109,8 @@ const ogHtml = `<!doctype html>
     linear-gradient(155deg,#10151a 0%,#090b0e 55%,#07090b 100%);}
   .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(circle at 46% 48%,#000 0%,transparent 76%);}
   .wrap{position:relative;display:flex;align-items:center;gap:58px;height:100%;padding:44px 70px 44px 58px;}
-  .watch-wrap{flex:0 0 438px;display:grid;place-items:center;filter:drop-shadow(0 28px 44px rgba(0,0,0,.6));}
-  .watch{display:block;width:438px;height:438px;}
+  .watch-wrap{flex:0 0 466px;display:grid;place-items:center;filter:drop-shadow(0 28px 40px rgba(0,0,0,.62));}
+  .watch{display:block;width:466px;height:466px;object-fit:contain;}
   .copy{flex:1;min-width:0;}
   .kicker{margin:0 0 22px;display:flex;align-items:center;gap:14px;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:16px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#8edbe6;}
   .kicker::before{content:"";width:34px;height:1px;background:currentColor;opacity:.8;}
@@ -116,17 +123,17 @@ const ogHtml = `<!doctype html>
   .chip strong{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:.04em;color:#8edbe6;}
   .meta{margin:24px 0 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12.5px;letter-spacing:.08em;color:#7d8a91;text-transform:uppercase;}
   .meta span{padding:6px 10px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(255,255,255,.03);}
-  .url{margin:20px 0 0;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:13px;letter-spacing:.06em;color:#5f6c74;}
+  .url{margin:20px 0 0;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;letter-spacing:.04em;color:#5f6c74;white-space:nowrap;}
 </style></head><body>
   <div class="grid"></div>
   <div class="wrap">
-    <div class="watch-wrap">${ogSvg}</div>
+    <div class="watch-wrap">${ogWatch}</div>
     <div class="copy">
       <p class="kicker">Swatch .beat · 1998 → 2026</p>
       <h1>Beat <span>Aluminium</span></h1>
       <p class="lead">Il tempo di Internet in <b>1000 .beat</b> al giorno. Un omaggio PWA offline al leggendario orologio digitale in alluminio.</p>
       <div class="chip"><small>Ora Internet</small><strong>@542</strong></div>
-      <p class="meta"><span>PWA offline</span><span>LCD a segmenti</span><span>Sveglia</span><span>Chrono</span><span>Timer</span></p>
+      <p class="meta"><span>PWA offline</span><span>10 modalità</span><span>Vista 3D</span><span>Easter egg</span><span>Blender</span></p>
       <p class="url">lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/</p>
     </div>
   </div>

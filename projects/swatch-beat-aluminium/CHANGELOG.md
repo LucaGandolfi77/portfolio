@@ -3,6 +3,31 @@
 Tutte le modifiche rilevanti a questo progetto sono documentate in questo file.
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento è [SemVer](https://semver.org/lang/it/).
 
+## [2.0.0] - 2026-12-17
+
+### Aggiunto
+
+- **Quattro nuove modalità pubbliche** (9 totali prima della segreta):
+  - `WORLD TIME`: 8 città (Roma, Londra, New York, Los Angeles, San Paolo, Dubai, Tokyo, Sydney) con ora locale, giorno e offset; `START`/`−`/`＋` cambiano città, `RESET` torna a Roma.
+  - `CALENDARIO`: data `GG.MM`, settimana ISO e dettaglio giorno dell'anno / anno con `START`.
+  - `METRONOMO`: 40–240 BPM, accento ogni 4 battiti, beep e vibrazione, `START` avvia/ferma, `−/＋` regolano il tempo, `RESET` torna a 120 BPM.
+  - `CALCOLATRICE`: display a 8 cifre con supporto a cifre negative e trattini d'errore, operazioni concatenate, decimali e overflow; keypad su schermo e tastiera fisica (`0-9`, operatori, `Invio`, `C`).
+- **Beat Lab · Vista 3D**: modale con modello procedurale generato con **Blender 5.3** e renderizzato in 24 frame; drag, frecce, auto-rotazione, pulsante header `Vista 3D`/tasto `V`.
+- **Modelli 3D e grafica Blender**: `blender/build_watch.py` genera `models3d/beat-aluminium.glb` (cassa, lunetta incisa, bracciale, pulsanti, LCD con cifre 7 segmenti), `models3d/beat-ufo.glb` (Y2K UFO), 24 frame watch + 16 frame UFO e `graphics/watch-hero.png`; l'immagine Open Graph ora usa il render Blender.
+- **Easter egg**:
+  - Codice Konami → sblocca la modalità segreta **BEAT RUN**, runner pixel giocabile sull'LCD con salto, ostacoli, punteggio e record persistente.
+  - 7 tocchi sulla lunetta/cassa → **Party Beat** (LCD arcobaleno + jingle).
+  - Sveglia alle **04:20** → toast e subline `NICE · 04:20`.
+  - **@420** → annunciatore `NICE TIME`.
+  - 5 tocchi sul modello nella Vista 3D → **Y2K UFO** (secondo modello/frame Blender).
+- **Persistenza estesa**: BPM metronomo, città selezionata, sblocco Beat Run e record; nuovi test per fusi orari, calendario ISO, metronomo, calcolatrice e sanitizzazione.
+- Precache service worker di modelli `.glb` e di tutti i 40 frame PNG per uso offline completo.
+
+### Modificato
+
+- Layout LCD con contenitore centrale e canvas gioco pixelato; nuovi stili per calcolatrice, keypad, studio 3D e Party Mode.
+- Impostazioni con suggerimenti sugli easter egg; aggiornati README, descrizione manifest, immagine Open Graph e smoke E2E.
+
 ## [1.1.0] - 2026-12-17
 
 ### Aggiunto

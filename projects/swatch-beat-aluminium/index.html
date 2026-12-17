@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d1013">
-  <meta name="description" content="Beat Aluminium: omaggio PWA interattivo al leggendario Swatch Beat Aluminium. Display LCD a segmenti con Swatch Internet Time (.beat), ora locale e BMT, sveglia, cronometro, timer, retroilluminazione e funzionamento offline.">
+  <meta name="description" content="Beat Aluminium: omaggio PWA interattivo al leggendario Swatch Beat Aluminium. Display LCD a segmenti con Swatch Internet Time (.beat), ora locale e BMT, sveglia, cronometro, timer, fusi orari, calendario, metronomo, calcolatrice, vista 3D Blender, easter egg e funzionamento offline.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="it_IT">
   <meta property="og:title" content="Beat Aluminium — Swatch .beat · Internet Time PWA">
-  <meta property="og:description" content="Il tempo di Internet in 1000 .beat al giorno: omaggio PWA offline al leggendario Swatch Beat Aluminium con LCD a segmenti, sveglia, cronometro e timer.">
+  <meta property="og:description" content="Il tempo di Internet in 1000 .beat al giorno: omaggio PWA offline al leggendario Swatch Beat Aluminium con LCD a segmenti, 9 modalità più una segreta, vista 3D generata con Blender ed easter egg.">
   <meta property="og:url" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/">
   <meta property="og:image" content="https://lucagandolfi77.github.io/portfolio/projects/swatch-beat-aluminium/icons/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -36,6 +36,9 @@
     <a class="topbar__back" href="../../projects.html" aria-label="Torna ai progetti del portfolio">← Projects</a>
     <div class="topbar__mark" aria-hidden="true"><span>@</span> internet time</div>
     <div class="topbar__actions">
+      <button class="icon-btn" id="btnStudioTop" type="button" aria-label="Apri la vista 3D" title="Vista 3D — V">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.2 3.6 6.8v10.4L12 21.8l8.4-4.6V6.8L12 2.2zm0 2.3 5.9 3.2L12 10.9 6.1 7.7 12 4.5zM5.6 9.4l5.4 3v6.5l-5.4-3V9.4zm7.4 9.5v-6.5l5.4-3v6.5l-5.4 3z" fill="currentColor"/></svg>
+      </button>
       <button class="icon-btn" id="btnHeaderSound" type="button" aria-label="Attiva o disattiva i suoni" aria-pressed="true" title="Suoni (S)">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-8.7v2.1a6.5 6.5 0 0 1 0 13.2v2.1a8.5 8.5 0 0 0 0-17.4z" fill="currentColor"/></svg>
       </button>
@@ -92,7 +95,10 @@
                         </span>
                       </span>
                     </div>
-                    <div class="lcd__main" id="lcdMain"></div>
+                    <div class="lcd__center">
+                      <div class="lcd__main" id="lcdMain"></div>
+                      <canvas class="lcd-game" id="lcdGame" width="124" height="56" hidden aria-hidden="true"></canvas>
+                    </div>
                     <div class="lcd__sub" id="lcdSub">BMT 00:00:00</div>
                     <div class="lcd__scan" aria-hidden="true"></div>
                     <div class="lcd__glow" aria-hidden="true"></div>
@@ -159,16 +165,59 @@
           <span class="context-row__label" id="contextLabel">MODIFICA ORE</span>
           <button class="chip-btn" id="ctxPlus" type="button" aria-label="Aumenta">+</button>
         </div>
+        <div class="keypad" id="calcPad" hidden aria-label="Tastiera calcolatrice">
+          <button class="keypad__key" type="button" data-calc="7">7</button>
+          <button class="keypad__key" type="button" data-calc="8">8</button>
+          <button class="keypad__key" type="button" data-calc="9">9</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="/" aria-label="Diviso">÷</button>
+          <button class="keypad__key" type="button" data-calc="4">4</button>
+          <button class="keypad__key" type="button" data-calc="5">5</button>
+          <button class="keypad__key" type="button" data-calc="6">6</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="*" aria-label="Per">×</button>
+          <button class="keypad__key" type="button" data-calc="1">1</button>
+          <button class="keypad__key" type="button" data-calc="2">2</button>
+          <button class="keypad__key" type="button" data-calc="3">3</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="-" aria-label="Meno">−</button>
+          <button class="keypad__key keypad__key--clear" type="button" data-calc="C" aria-label="Cancella">C</button>
+          <button class="keypad__key" type="button" data-calc="0">0</button>
+          <button class="keypad__key" type="button" data-calc=".">.</button>
+          <button class="keypad__key keypad__key--op" type="button" data-calc="+" aria-label="Più">+</button>
+          <button class="keypad__key keypad__key--equals" type="button" data-calc="=" aria-label="Uguale">=</button>
+        </div>
       </div>
 
       <div class="panel__foot">
         <button class="install-btn" id="btnInstall" type="button" hidden>Installa app</button>
+        <button class="ghost-btn" id="btnStudio" type="button">Vista 3D</button>
         <span class="offline-pill" id="offlinePill"><i aria-hidden="true"></i><span id="offlineText">Pronta offline</span></span>
       </div>
     </section>
   </main>
 
-  <footer class="footnote">Tribute PWA non ufficiale · offline · tastiera: M / L / Spazio / R / ↑ ↓</footer>
+  <footer class="footnote">Tribute PWA non ufficiale · offline · tastiera: M / L / Spazio / R / V / ↑ ↓</footer>
+
+  <div class="studio" id="studio" hidden>
+    <div class="studio__backdrop" id="studioBackdrop"></div>
+    <div class="studio__panel" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
+      <button class="icon-btn studio__close" id="btnCloseStudio" type="button" aria-label="Chiudi vista 3D">×</button>
+      <div class="studio__stage" id="studioStage" tabindex="0" role="slider" aria-label="Ruota il modello 3D" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0">
+        <span class="studio__halo" aria-hidden="true"></span>
+        <img id="studioFrame" src="./models3d/frames/beat-00.png" alt="Modello 3D dello Swatch Beat Aluminium renderizzato con Blender" width="360" height="360" draggable="false">
+        <span class="studio__badge" id="studioBadge">BLENDER · 24 FRAME</span>
+      </div>
+      <div class="studio__info">
+        <p class="studio__kicker">Beat Lab · Modello 3D</p>
+        <h2 id="studioTitle">Beat Aluminium</h2>
+        <p class="studio__lead" id="studioDesc">Cassa in alluminio, lunetta incisa, bracciale a maglie e LCD: modello procedurale generato con Blender 5.3 e renderizzato in 24 frame. Trascina per ruotarlo.</p>
+        <div class="studio__controls">
+          <button class="studio__btn" id="btnStudioPrev" type="button" aria-label="Frame precedente">←</button>
+          <button class="studio__btn studio__btn--accent" id="btnStudioSpin" type="button" aria-pressed="true">Auto-rotazione</button>
+          <button class="studio__btn" id="btnStudioNext" type="button" aria-label="Frame successivo">→</button>
+        </div>
+        <p class="studio__hint" id="studioHint">Trascina o usa ← → per ruotare · tocca 5 volte il modello per un segreto</p>
+      </div>
+    </div>
+  </div>
 
   <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
   <aside class="sheet" id="sheet" aria-label="Impostazioni" aria-hidden="true">
@@ -194,8 +243,9 @@
     </label>
     <div class="sheet__about">
       <p><b>.beat</b> divide il giorno in 1000 parti da 1 minuto e 26,4 secondi, contate dalla mezzanotte di BMT (UTC+1).</p>
-      <p>Nessun dato lascia il dispositivo. Versione <span id="appVersion">1.1.0</span>.</p>
+      <p>Nessun dato lascia il dispositivo. Modelli 3D e render generati con Blender. Versione <span id="appVersion">2.0.0</span>.</p>
     </div>
+    <p class="sheet__tip">Segreti: ↑↑↓↓←→←→BA · tocca 7 volte la lunetta · imposta la sveglia alle 04:20 · 5 tocchi sul modello 3D.</p>
     <button class="install-btn install-btn--wide" id="btnInstallSheet" type="button" hidden>Installa Beat Aluminium</button>
   </aside>
 

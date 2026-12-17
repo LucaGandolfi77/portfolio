@@ -181,6 +181,89 @@ test('snooze delays an alarm and formats the target time', () => {
   assert.equal(Core.formatSnoozeTime('bad'), '--:--');
 });
 
+test('world clock and local calendar helpers', () => {
+  assert.equal(Core.WORLD_CITIES.length, 8);
+  assert.equal(Core.WORLD_CITIES[0].name, 'ROMA');
+  const t = new Date('2026-12-17T12:00:00.000Z');
+  assert.deepEqual(Core.cityClock(t, 60), {
+    hours: 13, minutes: 0, seconds: 0, weekday: 4, day: 17, month: 12, year: 2026
+  });
+  assert.equal(Core.formatCityTime(t, -300), '07:00');
+  assert.equal(Core.formatCityTime(t, 540), '21:00');
+  assert.equal(Core.formatUtcOffset(60), 'UTC+1');
+  assert.equal(Core.formatUtcOffset(0), 'UTC+0');
+  assert.equal(Core.formatUtcOffset(-300), 'UTC-5');
+  assert.equal(Core.formatUtcOffset(330), 'UTC+5:30');
+  assert.equal(Core.formatUtcOffset(-30), 'UTC-0:30');
+  assert.equal(Core.adjustCityIndex(0, -1), 7);
+  assert.equal(Core.adjustCityIndex(7, 1), 0);
+  assert.equal(Core.adjustCityIndex(2, 3), 5);
+
+  assert.equal(Core.dayOfYear(new Date(2026, 0, 1)), 1);
+  assert.equal(Core.dayOfYear(new Date(2026, 11, 17)), 351);
+  assert.equal(Core.dayOfYear(new Date(2026, 11, 31)), 365);
+  assert.equal(Core.dayOfYear(new Date(2024, 11, 31)), 366);
+  assert.deepEqual(Core.isoWeek(new Date(2026, 0, 1)), { week: 1, year: 2026 });
+  assert.deepEqual(Core.isoWeek(new Date(2026, 11, 17)), { week: 51, year: 2026 });
+  assert.deepEqual(Core.isoWeek(new Date(2021, 0, 1)), { week: 53, year: 2020 });
+  assert.deepEqual(Core.isoWeek(new Date(2024, 11, 31)), { week: 1, year: 2025 });
+});
+
+test('metronome helpers clamp BPM and compute intervals', () => {
+  assert.equal(Core.BPM_MIN, 40);
+  assert.equal(Core.BPM_MAX, 240);
+  assert.equal(Core.BPM_DEFAULT, 120);
+  assert.equal(Core.clampBpm(30), 40);
+  assert.equal(Core.clampBpm(120), 120);
+  assert.equal(Core.clampBpm(999), 240);
+  assert.equal(Core.clampBpm('nope'), 120);
+  assert.equal(Core.adjustBpm(120, 5), 125);
+  assert.equal(Core.adjustBpm(40, -5), 40);
+  assert.equal(Core.adjustBpm(240, 10), 240);
+  assert.equal(Core.metronomeIntervalMs(120), 500);
+  assert.equal(Core.metronomeIntervalMs(60), 1000);
+  assert.equal(Core.metronomeIntervalMs(240), 250);
+});
+
+function pressCalc(keys, start) {
+  return keys.reduce((state, key) => Core.calcPress(state, key), start || Core.calcClear());
+}
+
+test('calculator performs chained operations, decimals and errors', () => {
+  assert.deepEqual(Core.calcClear(), {
+    current: '0', previous: null, op: null, overwrite: true, error: false
+  });
+  assert.equal(pressCalc(['1', '2', '+', '7', '=']).current, '19');
+  assert.equal(pressCalc(['5', '-', '9', '=']).current, '-4');
+  assert.equal(pressCalc(['1', '.', '5', '*', '2', '=']).current, '3');
+  assert.equal(pressCalc(['0', '.', '1', '+', '0', '.', '2', '=']).current, '0.3');
+  assert.equal(pressCalc(['2', '+', '3', '*', '4', '=']).current, '20');
+  assert.equal(pressCalc(['5', '+', '*', '2', '=']).current, '10');
+  assert.equal(pressCalc(['1', '/', '3', '=']).current, '0.333333');
+  assert.equal(Core.calcTokens(pressCalc(['1', '/', '3', '='])), '0.333333');
+  assert.equal(pressCalc(['0', '0', '7', '+', '0', '0', '3', '=']).current, '10');
+  assert.equal(pressCalc(['1', '2', '.', '.', '5']).current, '12.5');
+
+  const divZero = pressCalc(['9', '/', '0', '=']);
+  assert.equal(divZero.error, true);
+  assert.equal(Core.calcTokens(divZero), '--------');
+  assert.equal(pressCalc(['5'], divZero).current, '5');
+  assert.equal(pressCalc(['5'], divZero).error, false);
+
+  const overflow = pressCalc(['9', '9', '9', '9', '9', '9', '9', '9', '+', '1', '=']);
+  assert.equal(overflow.error, true);
+  assert.equal(pressCalc(['1', '2', '3'], overflow).current, '123');
+
+  const long = pressCalc(['9', '9', '9', '9', '9', '9', '9', '9', '9']);
+  assert.equal(long.current, '99999999');
+  assert.equal(Core.calcTokens(pressCalc(['4', '2'], pressCalc(['1', '+'], Core.calcClear()))), '42');
+  assert.equal(Core.calcTokens(pressCalc(['+'], Core.calcClear())), '0');
+  assert.equal(Core.calcTokens(pressCalc(['='], Core.calcClear())), '0');
+  assert.equal(Core.calcTokens(Core.calcPress(Core.calcClear(), 'C')), '0');
+  assert.equal(Core.calcFormat(0.000000123), null);
+  assert.equal(Core.calcFormat(100000000), null);
+});
+
 test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
   const defaults = Core.sanitizeSaved(null);
   assert.deepEqual(defaults, {
@@ -190,7 +273,11 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
     tilt: true,
     mode: 'beat',
     alarm: { hour: 6, minute: 30, enabled: true },
-    timerMinutes: 5
+    timerMinutes: 5,
+    metronomeBpm: 120,
+    worldCity: 0,
+    runUnlocked: false,
+    runBest: 0
   });
 
   const custom = Core.sanitizeSaved({
@@ -200,7 +287,11 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
     tilt: false,
     mode: 'chrono',
     alarm: { hour: 21, minute: 5, enabled: false },
-    timerMinutes: 12
+    timerMinutes: 12,
+    metronomeBpm: 180,
+    worldCity: 6,
+    runUnlocked: true,
+    runBest: 42
   });
   assert.deepEqual(custom, {
     use24h: false,
@@ -209,7 +300,11 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
     tilt: false,
     mode: 'chrono',
     alarm: { hour: 21, minute: 5, enabled: false },
-    timerMinutes: 12
+    timerMinutes: 12,
+    metronomeBpm: 180,
+    worldCity: 6,
+    runUnlocked: true,
+    runBest: 42
   });
 
   const corrupted = Core.sanitizeSaved({
@@ -218,7 +313,11 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
     tilt: null,
     mode: 'not-a-mode',
     alarm: { hour: 99, minute: -4, enabled: 0 },
-    timerMinutes: 1000
+    timerMinutes: 1000,
+    metronomeBpm: 999,
+    worldCity: 99,
+    runUnlocked: 'yes',
+    runBest: -5
   });
   assert.equal(corrupted.use24h, true);
   assert.equal(corrupted.sound, true);
@@ -227,10 +326,16 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
   assert.equal(corrupted.mode, 'beat');
   assert.deepEqual(corrupted.alarm, { hour: 23, minute: 0, enabled: true });
   assert.equal(corrupted.timerMinutes, 99);
+  assert.equal(corrupted.metronomeBpm, 240);
+  assert.equal(corrupted.worldCity, 7);
+  assert.equal(corrupted.runUnlocked, false);
+  assert.equal(corrupted.runBest, 0);
 
-  for (const mode of ['beat', 'time', 'alarm', 'chrono', 'timer']) {
+  for (const mode of ['beat', 'time', 'alarm', 'chrono', 'timer', 'world', 'date', 'metronome', 'calc']) {
     assert.equal(Core.sanitizeSaved({ mode }).mode, mode);
   }
+  assert.equal(Core.sanitizeSaved({ mode: 'run', runUnlocked: true }).mode, 'run');
+  assert.equal(Core.sanitizeSaved({ mode: 'run' }).mode, 'beat');
   assert.equal(Core.sanitizeSaved({ mode: 42 }).mode, 'beat');
   assert.equal(Core.sanitizeSaved({ haptics: false }).haptics, false);
 
@@ -240,6 +345,9 @@ test('sanitizeSaved falls back to defaults and clamps corrupted values', () => {
   assert.equal(Core.sanitizeSaved({ alarm: { hour: 'abc', minute: null } }).alarm.minute, 30);
   assert.equal(Core.sanitizeSaved({ timerMinutes: 'abc' }).timerMinutes, 5);
   assert.equal(Core.sanitizeSaved({ timerMinutes: 0 }).timerMinutes, 1);
+  assert.equal(Core.sanitizeSaved({ metronomeBpm: 'abc' }).metronomeBpm, 120);
+  assert.equal(Core.sanitizeSaved({ worldCity: 'abc' }).worldCity, 0);
+  assert.equal(Core.sanitizeSaved({ runBest: 'abc' }).runBest, 0);
 });
 
 test('seven-segment maps cover every digit', () => {

@@ -139,10 +139,14 @@ const defaultSaved = () => ({
   use24h: true,
   sound: false,
   haptics: false,
-  tilt: true,
+  tilt: false,
   mode: 'beat',
   alarm: { hour: 6, minute: 30, enabled: false },
-  timerMinutes: 5
+  timerMinutes: 5,
+  metronomeBpm: 120,
+  worldCity: 0,
+  runUnlocked: false,
+  runBest: 0
 });
 
 const screenshot = async (page, name, options = {}) => {
@@ -183,17 +187,21 @@ try {
   });
   await screenshot(page, 'desktop-01-beat.png');
 
-  await run('M cicla tutte e cinque le modalità', async () => {
+  await run('M cicla tutte le nove modalità pubbliche', async () => {
     const sequence = [
       ['time', 'LOCAL TIME'],
       ['alarm', 'ALARM'],
       ['chrono', 'CHRONO'],
       ['timer', 'TIMER'],
+      ['world', 'WORLD TIME'],
+      ['date', 'CALENDARIO'],
+      ['metronome', 'METRONOMO'],
+      ['calc', 'CALC'],
       ['beat', 'INTERNET TIME']
     ];
     for (const [mode, ann] of sequence) {
       await page.keyboard.press('m');
-      await page.waitForTimeout(160);
+      await page.waitForTimeout(180);
       const info = await page.evaluate(() => ({
         mode: window.__BEAT_ALUMINIUM__.getState().mode,
         ann: document.getElementById('annMode').textContent
@@ -201,7 +209,7 @@ try {
       expect(info.mode === mode, `atteso ${mode}, trovato ${info.mode}`);
       expect(info.ann === ann, `annunciatore atteso ${ann}, trovato ${info.ann}`);
       if (mode !== 'beat') {
-        await screenshot(page, `desktop-${mode === 'time' ? '02' : mode === 'alarm' ? '03' : mode === 'chrono' ? '04' : '05'}-${mode}.png`);
+        await screenshot(page, `desktop-mode-${mode}.png`);
       }
     }
   });
@@ -292,6 +300,213 @@ try {
     expect(after.mode === 'timer' && after.ann === 'TIMER', 'modalità non ripristinata');
   });
 
+  console.log('\nDesktop · nuove modalità e vista 3D');
+
+  await run('WORLD TIME: città con + / START e ritorno a Roma con RESET', async () => {
+    await page.click('#btnMode');
+    await page.waitForTimeout(200);
+    let info = await page.evaluate(() => ({
+      mode: window.__BEAT_ALUMINIUM__.getState().mode,
+      ann: document.getElementById('annMode').textContent,
+      sub: document.getElementById('lcdSub').textContent,
+      ctx: document.getElementById('contextLabel').textContent
+    }));
+    expect(info.mode === 'world' && info.ann === 'WORLD TIME', 'modalità world non attiva');
+    expect(info.sub.includes('ROMA') && info.sub.includes('UTC+1'), 'Roma/UTC+1 mancante');
+    expect(info.ctx.includes('ROMA'), 'etichetta città errata');
+    await screenshot(page, 'desktop-mode-world.png');
+    await page.click('#ctxPlus');
+    await page.waitForTimeout(150);
+    info = await page.evaluate(() => ({
+      sub: document.getElementById('lcdSub').textContent,
+      city: window.__BEAT_ALUMINIUM__.getState().settings.worldCity
+    }));
+    expect(info.city === 1 && info.sub.includes('LONDRA') && info.sub.includes('UTC+0'), '+ non passa a Londra');
+    await page.click('#btnStart');
+    await page.waitForTimeout(150);
+    expect((await page.textContent('#lcdSub')).includes('NEW YORK'), 'START non passa a New York');
+    await page.click('#btnReset');
+    await page.waitForTimeout(150);
+    info = await page.evaluate(() => ({
+      sub: document.getElementById('lcdSub').textContent,
+      city: window.__BEAT_ALUMINIUM__.getState().settings.worldCity
+    }));
+    expect(info.city === 0 && info.sub.includes('ROMA'), 'RESET non torna a Roma');
+  });
+
+  await run('CALENDARIO: data, settimana ISO e giorno dell’anno con START/RESET', async () => {
+    await page.click('#btnMode');
+    await page.waitForTimeout(180);
+    let info = await page.evaluate(() => ({
+      mode: window.__BEAT_ALUMINIUM__.getState().mode,
+      ann: document.getElementById('annMode').textContent,
+      sub: document.getElementById('lcdSub').textContent,
+      detail: window.__BEAT_ALUMINIUM__.getState().dateDetail
+    }));
+    expect(info.mode === 'date' && info.ann === 'CALENDARIO', 'modalità date non attiva');
+    expect(info.sub.includes('SETT ') && !info.detail, 'subline calendario errata');
+    await screenshot(page, 'desktop-mode-date.png');
+    await page.click('#btnStart');
+    await page.waitForTimeout(180);
+    info = await page.evaluate(() => ({
+      detail: window.__BEAT_ALUMINIUM__.getState().dateDetail,
+      sub: document.getElementById('lcdSub').textContent
+    }));
+    expect(info.detail && info.sub.startsWith('GIORNO '), 'dettaglio giorno dell’anno mancante');
+    await screenshot(page, 'desktop-mode-date-detail.png');
+    await page.click('#btnReset');
+    await page.waitForTimeout(150);
+    info = await page.evaluate(() => ({
+      detail: window.__BEAT_ALUMINIUM__.getState().dateDetail,
+      sub: document.getElementById('lcdSub').textContent
+    }));
+    expect(!info.detail && info.sub.includes('SETT '), 'RESET non torna alla data');
+  });
+
+  await run('METRONOMO: BPM, avvio/ferma e reset a 120', async () => {
+    await page.click('#btnMode');
+    await page.waitForTimeout(180);
+    expect(await page.evaluate(() => window.__BEAT_ALUMINIUM__.getState().mode === 'metronome'), 'modalità metronome non attiva');
+    expect((await page.textContent('#contextLabel')).includes('120 BPM'), 'BPM iniziale errato');
+    await page.click('#ctxPlus');
+    await page.click('#ctxPlus');
+    await page.waitForTimeout(120);
+    expect((await page.textContent('#contextLabel')).includes('122 BPM'), 'ctxPlus non aumenta i BPM');
+    await page.click('#btnStart');
+    await page.waitForTimeout(680);
+    let info = await page.evaluate(() => ({
+      running: window.__BEAT_ALUMINIUM__.getState().metronomeRunning,
+      sub: document.getElementById('lcdSub').textContent,
+      runOn: document.getElementById('annRun').classList.contains('is-on')
+    }));
+    expect(info.running && info.runOn, 'metronomo non avviato');
+    expect(/BATTERE [1-4]\/4 · 122 BPM/.test(info.sub), `subline metronomo inattesa: ${info.sub}`);
+    await screenshot(page, 'desktop-mode-metronome.png');
+    await page.click('#btnStart');
+    await page.waitForTimeout(120);
+    expect(await page.evaluate(() => window.__BEAT_ALUMINIUM__.getState().metronomeRunning === false), 'metronomo non fermato');
+    await page.click('#btnReset');
+    await page.waitForTimeout(150);
+    info = await page.evaluate(() => ({
+      bpm: window.__BEAT_ALUMINIUM__.getState().settings.metronomeBpm,
+      sub: document.getElementById('lcdSub').textContent
+    }));
+    expect(info.bpm === 120 && info.sub.includes('START PER AVVIARE'), 'reset metronomo errato');
+  });
+
+  await run('CALCOLATRICE: keypad, concatenazione, tastiera, errore e clear', async () => {
+    await page.click('#btnMode');
+    await page.waitForTimeout(180);
+    let info = await page.evaluate(() => ({
+      mode: window.__BEAT_ALUMINIUM__.getState().mode,
+      padHidden: document.getElementById('calcPad').hidden,
+      ctxHidden: document.getElementById('contextRow').hidden
+    }));
+    expect(info.mode === 'calc' && !info.padHidden && info.ctxHidden, 'modalità calc/keypad errata');
+    const clickCalc = async (key) => {
+      await page.click(`#calcPad [data-calc="${key}"]`);
+      await page.waitForTimeout(60);
+    };
+    await clickCalc('1');
+    await clickCalc('2');
+    await clickCalc('+');
+    await clickCalc('7');
+    expect((await page.textContent('#lcdSub')).includes('CALCOLO · 12 + 7'), 'subline espressione mancante');
+    await clickCalc('=');
+    expect(await page.evaluate(() => window.__BEAT_ALUMINIUM__.getState().calc.current === '19'), '12+7 != 19');
+    await screenshot(page, 'desktop-mode-calc.png');
+    await clickCalc('C');
+    await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+    for (const key of ['4', '2', '*', '2', 'Enter']) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(50);
+    }
+    expect(await page.evaluate(() => window.__BEAT_ALUMINIUM__.getState().calc.current === '84'), 'tastiera 42*2 != 84');
+    await clickCalc('9');
+    await clickCalc('/');
+    await clickCalc('0');
+    await clickCalc('=');
+    info = await page.evaluate(() => ({
+      error: window.__BEAT_ALUMINIUM__.getState().calc.error,
+      dashes: document.querySelectorAll('#lcdMain .seg-dash').length,
+      sub: document.getElementById('lcdSub').textContent
+    }));
+    expect(info.error && info.dashes === 8 && info.sub.includes('ERRORE'), 'errore divisione per zero non mostrato');
+    await screenshot(page, 'desktop-mode-calc-error.png');
+    await clickCalc('C');
+    info = await page.evaluate(() => ({ calc: window.__BEAT_ALUMINIUM__.getState().calc, sub: document.getElementById('lcdSub').textContent }));
+    expect(!info.calc.error && info.calc.current === '0' && info.sub.includes('MAX 8 CIFRE'), 'C non azzera la calcolatrice');
+  });
+
+  await run('Vista 3D: apertura, frame, rotazione, auto-spin e UFO easter egg', async () => {
+    await page.click('#btnStudioTop');
+    await page.waitForTimeout(420);
+    let info = await page.evaluate(() => {
+      const img = document.getElementById('studioFrame');
+      return {
+        open: window.__BEAT_ALUMINIUM__.getState().studioOpen,
+        hidden: document.getElementById('studio').hidden,
+        src: img.getAttribute('src'),
+        naturalWidth: img.naturalWidth,
+        title: document.getElementById('studioTitle').textContent,
+        frame: Number(document.getElementById('studioStage').getAttribute('aria-valuenow'))
+      };
+    });
+    expect(info.open && !info.hidden, 'studio 3D non aperto');
+    expect(/beat-\d\d\.png$/.test(info.src) && info.naturalWidth === 360, 'frame watch non caricato');
+    expect(info.title === 'Beat Aluminium', 'titolo studio errato');
+    await screenshot(page, 'desktop-studio-3d.png');
+    await page.click('#btnStudioSpin');
+    await page.waitForTimeout(120);
+    const paused = await page.evaluate(() => ({
+      frame: Number(document.getElementById('studioStage').getAttribute('aria-valuenow')),
+      pressed: document.getElementById('btnStudioSpin').getAttribute('aria-pressed')
+    }));
+    expect(paused.pressed === 'false', 'pulsante auto-rotazione non mette in pausa');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(120);
+    info = await page.evaluate(() => ({
+      frame: Number(document.getElementById('studioStage').getAttribute('aria-valuenow')),
+      pressed: document.getElementById('btnStudioSpin').getAttribute('aria-pressed')
+    }));
+    expect(info.frame === (paused.frame + 1) % 24, 'ArrowRight non avanza di un frame');
+    expect(info.pressed === 'false', 'ArrowRight non mantiene la pausa');
+    await page.click('#btnStudioNext');
+    await page.waitForTimeout(120);
+    const afterNext = await page.evaluate(() => Number(document.getElementById('studioStage').getAttribute('aria-valuenow')));
+    expect(afterNext === (paused.frame + 2) % 24, 'pulsante → non avanza');
+    await page.click('#btnStudioSpin');
+    await page.waitForTimeout(420);
+    info = await page.evaluate(() => ({
+      frame: Number(document.getElementById('studioStage').getAttribute('aria-valuenow')),
+      pressed: document.getElementById('btnStudioSpin').getAttribute('aria-pressed')
+    }));
+    expect(info.pressed === 'true' && info.frame !== (paused.frame + 2) % 24, 'auto-rotazione non ripartita');
+    for (let i = 0; i < 5; i += 1) {
+      await page.click('#studioStage', { position: { x: 180, y: 180 } });
+      await page.waitForTimeout(70);
+    }
+    await page.waitForTimeout(300);
+    info = await page.evaluate(() => ({
+      ufo: window.__BEAT_ALUMINIUM__.getState().studioUfo,
+      title: document.getElementById('studioTitle').textContent,
+      src: document.getElementById('studioFrame').getAttribute('src'),
+      badge: document.getElementById('studioBadge').textContent,
+      naturalWidth: document.getElementById('studioFrame').naturalWidth
+    }));
+    expect(info.ufo && info.title === 'Y2K UFO', 'easter egg UFO non attivato');
+    expect(/ufo-\d\d\.png$/.test(info.src) && info.naturalWidth === 320, 'frame UFO non caricato');
+    expect(info.badge.includes('EASTER EGG'), 'badge UFO mancante');
+    await screenshot(page, 'desktop-studio-ufo.png');
+    await page.click('#btnCloseStudio');
+    await page.waitForTimeout(150);
+    info = await page.evaluate(() => ({
+      open: window.__BEAT_ALUMINIUM__.getState().studioOpen,
+      hidden: document.getElementById('studio').hidden
+    }));
+    expect(!info.open && info.hidden, 'studio 3D non chiuso');
+  });
+
   await run('impostazioni: apertura, toggle vibrazione/24h e chiusura con Esc', async () => {
     await page.click('#btnHeaderSettings');
     await page.waitForTimeout(320);
@@ -346,7 +561,22 @@ try {
     expect(info.offline === 'Modalità offline', 'pillola offline non aggiornata');
     expect(info.bg === 'rgb(9, 11, 14)', 'CSS non caricato offline');
     expect(info.lcdVisible, 'LCD non visibile offline');
+    expect(await page.evaluate(() => !document.getElementById('calcPad').hidden), 'keypad calcolatrice non disponibile offline');
     await screenshot(page, 'desktop-08-offline.png');
+    await page.click('#btnStudioTop');
+    await page.waitForTimeout(650);
+    const offlineStudio = await page.evaluate(() => {
+      const img = document.getElementById('studioFrame');
+      return {
+        open: window.__BEAT_ALUMINIUM__.getState().studioOpen,
+        src: img.getAttribute('src'),
+        naturalWidth: img.naturalWidth
+      };
+    });
+    expect(offlineStudio.open && /beat-\d\d\.png$/.test(offlineStudio.src), 'studio 3D non apribile offline');
+    expect(offlineStudio.naturalWidth === 360, 'frame 3D non caricato dalla cache offline');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
     await context.setOffline(false);
   });
 
@@ -473,6 +703,150 @@ try {
   });
   await stopContext.close();
 
+  console.log('\nEaster egg · 04:20, party e Beat Run');
+
+  const eggContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await eggContext.addInitScript((seed) => {
+    if (!localStorage.getItem('pf.swatchBeatAluminium.v1')) {
+      localStorage.setItem('pf.swatchBeatAluminium.v1', JSON.stringify(seed));
+    }
+  }, { ...defaultSaved(), mode: 'alarm', alarm: { hour: 6, minute: 30, enabled: true } });
+  const eggPage = await eggContext.newPage();
+  watchPage(eggPage, 'egg');
+  await eggPage.goto(base, { waitUntil: 'load' });
+  await eggPage.waitForFunction(() => Boolean(window.__BEAT_ALUMINIUM__));
+  await eggPage.waitForTimeout(350);
+
+  await run('sveglia 04:20 mostra NICE · 04:20', async () => {
+    expect(await eggPage.evaluate(() => window.__BEAT_ALUMINIUM__.getState().mode === 'alarm'), 'non in modalità alarm');
+    await eggPage.click('#btnReset');
+    await eggPage.waitForTimeout(140);
+    await eggPage.evaluate(() => window.__BEAT_ALUMINIUM__.adjust(-2));
+    await eggPage.waitForTimeout(120);
+    expect((await eggPage.textContent('#lcdSub')).includes('MODIFICA ORE'), 'non in modifica ore');
+    await eggPage.click('#btnReset');
+    await eggPage.waitForTimeout(140);
+    await eggPage.evaluate(() => window.__BEAT_ALUMINIUM__.adjust(-10));
+    await eggPage.waitForTimeout(200);
+    let info = await eggPage.evaluate(() => ({
+      alarm: window.__BEAT_ALUMINIUM__.getState().settings.alarm,
+      toast: document.getElementById('toast').textContent,
+      edit: window.__BEAT_ALUMINIUM__.getState().alarmEdit
+    }));
+    expect(info.edit === 'minute', 'non in modifica minuti');
+    expect(info.alarm.hour === 4 && info.alarm.minute === 20, 'sveglia non impostata a 04:20');
+    expect(info.toast.includes('NICE'), 'toast NICE mancante');
+    await eggPage.click('#btnReset');
+    await eggPage.waitForTimeout(180);
+    info = await eggPage.evaluate(() => ({
+      sub: document.getElementById('lcdSub').textContent,
+      edit: window.__BEAT_ALUMINIUM__.getState().alarmEdit
+    }));
+    expect(info.edit === null && info.sub === 'NICE · 04:20', `subline NICE errata: ${info.sub}`);
+    await screenshot(eggPage, 'desktop-egg-0420.png');
+  });
+
+  await run('7 tocchi sulla lunetta attivano Party Beat', async () => {
+    for (let i = 0; i < 7; i += 1) {
+      await eggPage.click('#case', { position: { x: 196, y: 24 } });
+      await eggPage.waitForTimeout(65);
+    }
+    await eggPage.waitForTimeout(220);
+    const info = await eggPage.evaluate(() => ({
+      party: window.__BEAT_ALUMINIUM__.getState().party,
+      attr: document.getElementById('watch').dataset.party,
+      toast: document.getElementById('toast').textContent,
+      lcdAnim: getComputedStyle(document.getElementById('lcd')).animationName
+    }));
+    expect(info.party && info.attr === 'on', 'party mode non attiva');
+    expect(info.toast.includes('PARTY BEAT'), 'toast party mancante');
+    expect(info.lcdAnim.includes('partyHue'), 'animazione party non applicata');
+    await screenshot(eggPage, 'desktop-egg-party.png');
+  });
+  await eggContext.close();
+
+  const runContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await runContext.addInitScript((seed) => {
+    if (!localStorage.getItem('pf.swatchBeatAluminium.v1')) {
+      localStorage.setItem('pf.swatchBeatAluminium.v1', JSON.stringify(seed));
+    }
+  }, defaultSaved());
+  const runPage = await runContext.newPage();
+  watchPage(runPage, 'run');
+  await runPage.goto(base, { waitUntil: 'load' });
+  await runPage.waitForFunction(() => Boolean(window.__BEAT_ALUMINIUM__));
+  await runPage.waitForTimeout(350);
+
+  await run('codice Konami sblocca BEAT RUN giocabile', async () => {
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) {
+      await runPage.keyboard.press(key);
+      await runPage.waitForTimeout(35);
+    }
+    await runPage.waitForTimeout(420);
+    let info = await runPage.evaluate(() => ({
+      state: window.__BEAT_ALUMINIUM__.getState(),
+      ann: document.getElementById('annMode').textContent,
+      sub: document.getElementById('lcdSub').textContent,
+      gameHidden: document.getElementById('lcdGame').hidden,
+      isGame: document.getElementById('lcd').classList.contains('is-game')
+    }));
+    expect(info.state.mode === 'run', `modalità run non attiva: ${info.state.mode}`);
+    expect(info.state.settings.runUnlocked === true, 'run non sbloccato');
+    expect(info.ann === 'BEAT RUN' && info.sub.startsWith('SCORE 000'), 'LCD Beat Run errato');
+    expect(!info.gameHidden && info.isGame, 'canvas gioco non visibile');
+    await screenshot(runPage, 'desktop-run.png');
+    await runPage.keyboard.press('Space');
+    await runPage.waitForTimeout(150);
+    expect(await runPage.evaluate(() => window.__BEAT_ALUMINIUM__.getState().runOver === false), 'salto non riuscito');
+    let over = false;
+    for (let i = 0; i < 48; i += 1) {
+      await runPage.waitForTimeout(250);
+      if (await runPage.evaluate(() => window.__BEAT_ALUMINIUM__.getState().runOver)) {
+        over = true;
+        break;
+      }
+    }
+    expect(over, 'il gioco non termina con collisione');
+    info = await runPage.evaluate(() => ({
+      sub: document.getElementById('lcdSub').textContent,
+      over: window.__BEAT_ALUMINIUM__.getState().runOver,
+      hint: document.getElementById('hintStart').textContent
+    }));
+    expect(info.over && info.sub.includes('GAME OVER'), 'stato game over errato');
+    expect(info.hint === 'ricomincia', 'hint game over errato');
+    await screenshot(runPage, 'desktop-run-gameover.png');
+    await runPage.keyboard.press('Space');
+    await runPage.waitForTimeout(220);
+    info = await runPage.evaluate(() => ({
+      over: window.__BEAT_ALUMINIUM__.getState().runOver,
+      score: window.__BEAT_ALUMINIUM__.getState().runScore
+    }));
+    expect(!info.over && info.score === 0, 'restart di Beat Run errato');
+  });
+
+  await run('BEAT RUN resta nel ciclo modalità e sopravvive al reload', async () => {
+    await runPage.keyboard.press('m');
+    await runPage.waitForTimeout(160);
+    expect(await runPage.evaluate(() => window.__BEAT_ALUMINIUM__.getState().mode === 'beat'), 'da run non torna a beat');
+    for (let i = 0; i < 9; i += 1) {
+      await runPage.keyboard.press('m');
+      await runPage.waitForTimeout(60);
+    }
+    expect(await runPage.evaluate(() => window.__BEAT_ALUMINIUM__.getState().mode === 'run'), 'run non presente nel ciclo');
+    await runPage.reload({ waitUntil: 'load' });
+    await runPage.waitForFunction(() => Boolean(window.__BEAT_ALUMINIUM__));
+    await runPage.waitForTimeout(280);
+    const info = await runPage.evaluate(() => ({
+      mode: window.__BEAT_ALUMINIUM__.getState().mode,
+      unlocked: window.__BEAT_ALUMINIUM__.getState().settings.runUnlocked,
+      ann: document.getElementById('annMode').textContent,
+      gameHidden: document.getElementById('lcdGame').hidden
+    }));
+    expect(info.mode === 'run' && info.unlocked, 'run non persiste dopo reload');
+    expect(info.ann === 'BEAT RUN' && !info.gameHidden, 'Beat Run non attivo dopo reload');
+  });
+  await runContext.close();
+
   console.log('\nMobile · layout e interazioni touch');
 
   const mobileContext = await browser.newContext({
@@ -510,20 +884,75 @@ try {
   });
   await screenshot(mobilePage, 'mobile-01-beat.png', { fullPage: true });
 
-  await run('retroilluminazione e impostazioni funzionano al tocco', async () => {
+  await run('retroilluminazione, impostazioni e calcolatrice funzionano al tocco', async () => {
     await mobilePage.tap('#btnLight');
     await mobilePage.waitForTimeout(280);
     expect(await mobilePage.evaluate(() => document.getElementById('watch').dataset.light === 'on'), 'luce non accesa al tocco');
     await screenshot(mobilePage, 'mobile-02-light.png');
     await mobilePage.tap('#btnHeaderSettings');
     await mobilePage.waitForTimeout(350);
-    const info = await mobilePage.evaluate(() => ({
+    let info = await mobilePage.evaluate(() => ({
       open: document.getElementById('sheet').classList.contains('is-open'),
       haptics: Boolean(document.getElementById('setHaptics'))
     }));
     expect(info.open, 'pannello impostazioni mobile non aperto');
     expect(info.haptics, 'toggle vibrazione mancante');
     await screenshot(mobilePage, 'mobile-03-settings.png');
+    await mobilePage.tap('#btnCloseSheet');
+    await mobilePage.waitForTimeout(320);
+    // da beat a calc: 8 tocchi sul pulsante MODE del dock
+    for (let i = 0; i < 8; i += 1) {
+      await mobilePage.tap('#dockModeBtn');
+      await mobilePage.waitForTimeout(90);
+    }
+    info = await mobilePage.evaluate(() => ({
+      mode: window.__BEAT_ALUMINIUM__.getState().mode,
+      padHidden: document.getElementById('calcPad').hidden,
+      scrollW: document.documentElement.scrollWidth,
+      clientW: document.documentElement.clientWidth
+    }));
+    expect(info.mode === 'calc' && !info.padHidden, 'calc non attiva su mobile');
+    expect(info.scrollW <= info.clientW, 'overflow orizzontale in calc mobile');
+    await mobilePage.tap('#calcPad [data-calc="7"]');
+    await mobilePage.tap('#calcPad [data-calc="+"]');
+    await mobilePage.tap('#calcPad [data-calc="8"]');
+    await mobilePage.tap('#calcPad [data-calc="="]');
+    await mobilePage.waitForTimeout(150);
+    expect(await mobilePage.evaluate(() => window.__BEAT_ALUMINIUM__.getState().calc.current === '15'), 'keypad touch 7+8 != 15');
+    await screenshot(mobilePage, 'mobile-04-calc.png', { fullPage: true });
+  });
+
+  await run('vista 3D e UFO raggiungibili al tocco su mobile', async () => {
+    await mobilePage.tap('#btnStudioTop');
+    await mobilePage.waitForTimeout(450);
+    let info = await mobilePage.evaluate(() => {
+      const panel = document.querySelector('.studio__panel').getBoundingClientRect();
+      const img = document.getElementById('studioFrame');
+      return {
+        open: window.__BEAT_ALUMINIUM__.getState().studioOpen,
+        hidden: document.getElementById('studio').hidden,
+        naturalWidth: img.naturalWidth,
+        panelWidth: Math.round(panel.width),
+        clientW: document.documentElement.clientWidth,
+        scrollW: document.documentElement.scrollWidth
+      };
+    });
+    expect(info.open && !info.hidden && info.naturalWidth === 360, 'studio 3D mobile non aperto');
+    expect(info.panelWidth <= info.clientW && info.scrollW <= info.clientW, 'studio 3D overflow su mobile');
+    await screenshot(mobilePage, 'mobile-05-studio.png');
+    for (let i = 0; i < 5; i += 1) {
+      await mobilePage.tap('#studioStage', { position: { x: 120, y: 120 } });
+      await mobilePage.waitForTimeout(70);
+    }
+    await mobilePage.waitForTimeout(250);
+    info = await mobilePage.evaluate(() => ({
+      ufo: window.__BEAT_ALUMINIUM__.getState().studioUfo,
+      src: document.getElementById('studioFrame').getAttribute('src')
+    }));
+    expect(info.ufo && /ufo-\d\d\.png$/.test(info.src), 'UFO non attivato al tocco');
+    await mobilePage.tap('#btnCloseStudio');
+    await mobilePage.waitForTimeout(160);
+    expect(await mobilePage.evaluate(() => document.getElementById('studio').hidden), 'studio 3D mobile non chiuso');
   });
   await mobileContext.close();
 
