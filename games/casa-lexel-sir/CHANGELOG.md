@@ -2,6 +2,17 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.1.8] - 2026-12-17
+
+### Added
+
+- Scintille disattivabili sul pezzo da prendere e sulla destinazione, con indicazione delle rotazioni necessarie.
+
+### Fixed
+
+- Rimosse le targhette sospese dalle 20 scene Blender. Riviste inquadrature, mensola dei fumetti, cestino e tapparelle.
+- Ripristinate le sei destinazioni della spesa, la rotazione delle telecamere e la visibilità della pittura.
+
 ## [0.1.7] - 2026-12-17
 
 ### Added

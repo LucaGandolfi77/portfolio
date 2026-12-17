@@ -51,12 +51,12 @@
     <section class="minigame" id="minigameModal" role="dialog" aria-modal="true" aria-labelledby="miniTitle" hidden>
       <div class="mini-card"><div class="mini-head"><div><span class="eyebrow" id="miniEyebrow">PROVA OPERATIVA</span><h2 id="miniTitle"></h2></div><button id="miniClose" class="icon-btn" aria-label="Chiudi minigioco">✕</button></div>
         <p id="miniInstruction"></p><div class="mini-progress"><span id="miniStep"></span><span id="miniScore"></span></div>
-        <div class="mini-viewport" id="miniViewport"><canvas id="miniWorld" aria-label="Banco da lavoro tridimensionale: trascina, ruota e tocca gli oggetti"></canvas><div class="mini-loading" id="miniLoading">CARICAMENTO MODELLI BLENDER…</div><div class="mini-scene-label" id="miniSceneLabel"></div></div>
-        <div class="mini-toolbar"><button id="miniRotate" hidden>↻ RUOTA PEZZO</button><button id="miniAssist" hidden></button></div>
+        <div class="mini-viewport" id="miniViewport"><canvas id="miniWorld" aria-label="Banco da lavoro tridimensionale: trascina, ruota e tocca gli oggetti"></canvas><div class="mini-loading" id="miniLoading">CARICAMENTO MODELLI BLENDER…</div><i id="sparkSource" aria-hidden="true" hidden></i><i id="sparkGoal" aria-hidden="true" hidden></i></div><div class="mini-scene-label" id="miniSceneLabel"></div>
+        <div class="mini-toolbar"><button id="miniRotate" hidden>↻ RUOTA PEZZO</button><button id="miniAssist" aria-pressed="true">✦ SUGGERIMENTI</button></div>
         <p class="mini-feedback" id="miniFeedback" aria-live="polite"></p><div class="mini-result-actions" id="miniResultActions"></div>
       </div>
     </section>
-    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1.7 · PWA</span></footer>
+    <footer><span>LEXEL <b>+</b> SIR</span><span id="saveStatus">SALVATAGGIO LOCALE</span><span>v0.1.8 · PWA</span></footer>
   </main>
   <script type="module" src="./js/game.js"></script>
 </body>
