@@ -1,0 +1,63 @@
+{
+  "files": {
+    "01_hero_front.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1601774
+    },
+    "02_dial_macro.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1795260
+    },
+    "03_bezel_crown.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1963356
+    },
+    "04_bracelet_clasp.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1420635
+    },
+    "05_lume_night.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1326212
+    },
+    "06_studio_wide.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1372126
+    },
+    "contact_sheet.jpg": {
+      "exists": true,
+      "bytes": 259550
+    }
+  },
+  "ok": true
+}
