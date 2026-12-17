@@ -1,0 +1,12 @@
+# Render intermedi / rigenerabili (non versionati)
+renders/final_raw/
+renders/clips/
+renders/drafts/
+renders/video_check/
+renders/video_frames/
+renders/final/*.png
+
+# Blender / Python
+t50_studio.blend1
+scripts/__pycache__/
+__pycache__/
