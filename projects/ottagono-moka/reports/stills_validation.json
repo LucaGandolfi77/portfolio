@@ -1,0 +1,63 @@
+{
+  "files": {
+    "01_hero_front.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1414312
+    },
+    "02_octagon_macro.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1223682
+    },
+    "03_handle_lid.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1368138
+    },
+    "04_open_lid_coffee.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1353554
+    },
+    "05_breakfast_set.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1384817
+    },
+    "06_kitchen_wide.png": {
+      "exists": true,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "bytes": 1689564
+    },
+    "contact_sheet.jpg": {
+      "exists": true,
+      "bytes": 237775
+    }
+  },
+  "ok": true
+}
