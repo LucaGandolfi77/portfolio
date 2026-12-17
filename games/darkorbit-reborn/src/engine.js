@@ -100,8 +100,13 @@ export class GameEngine {
       jumpTimer: 0,
       jumpTarget: null,
       jumpOrigin: null,
+      jumpIsHomeCpu: false,
       immortalMode: false,
       autoRetaliate: true,
+      autoOrbit: false,
+      rsbCombo: false,
+      configShields: { 1: null, 2: null },
+      groupIds: [],
       empLockTimer: 0,
       slowTimer: 0,
       drones: 0,
@@ -253,6 +258,7 @@ export class GameEngine {
       immortalMode: !!s.immortalMode,
       autoRocket: !!s.autoRocket,
       autoRetaliate: s.autoRetaliate !== false,
+      rsbCombo: !!s.rsbCombo,
       extraEnergy: s.extraEnergy ?? 20,
       palladium: s.palladium ?? 0,
       gateMaterializer: s.gateMaterializer,
@@ -301,6 +307,7 @@ export class GameEngine {
       immortalMode: !!data.immortalMode,
       autoRocket: !!data.autoRocket,
       autoRetaliate: data.autoRetaliate !== false,
+      rsbCombo: !!data.rsbCombo,
       extraEnergy: data.extraEnergy ?? 20,
       palladium: data.palladium ?? 0,
       gateMaterializer: data.gateMaterializer ? {
@@ -326,12 +333,13 @@ export class GameEngine {
     return DRONE_FORMATIONS[this.state.droneFormation] || DRONE_FORMATIONS.standard;
   }
 
-  getComputedStats(now = Date.now()) {
+  getComputedStats(now = Date.now(), cfgOverride = null) {
     const s = this.state;
     const ship = this.getShipDef();
     const form = this.getFormationDef();
     const design = DRONE_DESIGNS[s.droneDesign] || DRONE_DESIGNS.none;
-    const cfg = s.configs[s.activeConfig] || s.configs[1];
+    const cfgNum = cfgOverride || s.activeConfig;
+    const cfg = s.configs[cfgNum] || s.configs[1];
 
     let maxHp = ship.hp * (1 + s.upgrades.hull * UPGRADE_COSTS.hull.bonusPerLvl);
     let maxShield = 0;
@@ -405,19 +413,28 @@ export class GameEngine {
   }
 
   reclampPlayerVitals(full = false) {
+    const s = this.state;
     const st = this.getComputedStats();
-    const p = this.state.player;
-    this.state.playerMaxHpHint = st.maxHp;
-    this.state.playerMaxShieldHint = st.maxShield;
-    this.state.playerRangeHint = st.maxRange;
+    const st1 = this.getComputedStats(Date.now(), 1);
+    const st2 = this.getComputedStats(Date.now(), 2);
+    const p = s.player;
+    s.playerMaxHpHint = st.maxHp;
+    s.playerMaxShieldHint = st.maxShield;
+    s.playerRangeHint = st.maxRange;
+    if (!s.configShields) s.configShields = { 1: st1.maxShield, 2: st2.maxShield };
     if (full) {
       p.hp = st.maxHp;
       p.shield = st.maxShield;
+      s.configShields[1] = st1.maxShield;
+      s.configShields[2] = st2.maxShield;
       p.energy = p.maxEnergy;
       p.alive = true;
     } else {
       p.hp = clamp(p.hp, 0, st.maxHp);
       p.shield = clamp(p.shield, 0, st.maxShield);
+      s.configShields[1] = clamp(s.configShields[1] ?? st1.maxShield, 0, st1.maxShield);
+      s.configShields[2] = clamp(s.configShields[2] ?? st2.maxShield, 0, st2.maxShield);
+      s.configShields[s.activeConfig] = p.shield;
     }
   }
 
@@ -483,6 +500,8 @@ export class GameEngine {
     s.jumpTimer = 0;
     s.jumpTarget = null;
     s.jumpOrigin = null;
+    s.jumpIsHomeCpu = false;
+    s.groupIds = [];
     s.inRadiation = false;
     s.radiationTimer = 0;
     s.radiationTick = 0;
@@ -1030,9 +1049,104 @@ export class GameEngine {
   // --- Player Actions ---
 
   switchConfig(cfgNum) {
-    this.state.activeConfig = cfgNum === 2 ? 2 : 1;
+    const s = this.state;
+    const next = cfgNum === 2 ? 2 : 1;
+    if (next === s.activeConfig) return s.activeConfig;
+    if (!s.configShields) s.configShields = { 1: null, 2: null };
+    // Save current config's independent shield pool before swapping!
+    s.configShields[s.activeConfig] = s.player.shield;
+    s.activeConfig = next;
+    const newSt = this.getComputedStats();
+    const savedShield = s.configShields[next];
+    s.player.shield = clamp(savedShield != null ? savedShield : newSt.maxShield, 0, newSt.maxShield);
     this.reclampPlayerVitals(false);
-    return this.state.activeConfig;
+    return s.activeConfig;
+  }
+
+  getReserveShieldRatio() {
+    const s = this.state;
+    const other = s.activeConfig === 1 ? 2 : 1;
+    const stO = this.getComputedStats(Date.now(), other);
+    if (stO.maxShield <= 0) return 0;
+    const cur = s.configShields?.[other] ?? stO.maxShield;
+    return clamp(cur / stO.maxShield, 0, 1);
+  }
+
+  toggleAutoOrbit() {
+    this.state.autoOrbit = !this.state.autoOrbit;
+    this.toast(`🔄 Auto-Orbit Kiting: ${this.state.autoOrbit ? 'ON' : 'OFF'}`);
+    return this.state.autoOrbit;
+  }
+
+  toggleRsbCombo() {
+    this.state.rsbCombo = !this.state.rsbCombo;
+    this.toast(`⚡ RSB-75 Auto-Combo (x4+x6): ${this.state.rsbCombo ? 'ON' : 'OFF'}`);
+    return this.state.rsbCombo;
+  }
+
+  toggleGroup() {
+    const s = this.state;
+    if (!Array.isArray(s.groupIds)) s.groupIds = [];
+    // Clean dead/missing IDs
+    s.groupIds = s.groupIds.filter((id) => s.pilots.some((pl) => pl.id === id && pl.faction === s.faction));
+    if (s.groupIds.length > 0) {
+      s.groupIds = [];
+      this.toast('👥 Disbanded Allied Squad');
+      return [];
+    }
+    const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
+    if (isFfa) {
+      this.toast('Cannot form squads during FFA!');
+      return [];
+    }
+    // Recruit up to 2 allied AI pilots in current sector (prioritize Aegis healers & PROs!)
+    const allies = s.pilots
+      .filter((pl) => pl.faction === s.faction)
+      .sort((a, b) => {
+        const sa = (a.shipId === 'aegis' ? 100 : 0) + (a.isPro ? 40 : 0);
+        const sb = (b.shipId === 'aegis' ? 100 : 0) + (b.isPro ? 40 : 0);
+        return sb - sa;
+      })
+      .slice(0, 2);
+    if (!allies.length) {
+      this.toast('No allied pilots in this sector to recruit');
+      return [];
+    }
+    s.groupIds = allies.map((a) => a.id);
+    this.toast(`👥 Squad formed with ${allies.map((a) => a.baseName || a.callsign).join(' & ')}!`);
+    this.log(`Formed allied squad (${allies.length} wingmen)`, FACTIONS[s.faction]?.color || '#4ade80');
+    return s.groupIds;
+  }
+
+  getGroupMembers() {
+    const s = this.state;
+    if (!s || !Array.isArray(s.groupIds) || !s.groupIds.length) return [];
+    return s.groupIds
+      .map((id) => s.pilots.find((pl) => pl.id === id && pl.faction === s.faction))
+      .filter(Boolean);
+  }
+
+  startHomeJump() {
+    const s = this.state;
+    const p = s.player;
+    const home = FACTIONS[s.faction]?.home || '1-1';
+    if (!p.alive) return false;
+    if (s.mapId === home) {
+      this.toast(`Already at ${home} Home Base!`);
+      return false;
+    }
+    if (p.inCombatTimer > 0) {
+      this.toast(`Home Jump blocked in combat (${Math.ceil(p.inCombatTimer)}s)`);
+      return false;
+    }
+    if (s.jumpTimer > 0) return true;
+    s.jumpTimer = 5.0;
+    s.jumpTarget = home;
+    s.jumpOrigin = { x: p.x, y: p.y };
+    s.jumpIsHomeCpu = true;
+    this.emit('warp', { to: home });
+    this.toast(`🏠 Free Home Jump CPU → ${home} (5s — stay out of combat!)`);
+    return true;
   }
 
   selectAmmo(ammoId) {
@@ -1261,6 +1375,7 @@ export class GameEngine {
         s.jumpTimer = 3.0;
         s.jumpTarget = dest.id;
         s.jumpOrigin = { x: portal.x, y: portal.y };
+        s.jumpIsHomeCpu = false;
         this.emit('warp', { to: dest.id });
         this.toast(`⬡ Jump sequence started → ${dest.name} (3s)`);
         return true;
@@ -1645,7 +1760,12 @@ export class GameEngine {
     const owned = s.inventory[kind][itemId] || 0;
     const equippedCount = cfg[kind].filter((id) => id === itemId).length;
     if (equippedCount >= owned) return false;
+    const prevMaxShd = kind === 'shields' ? this.getComputedStats().maxShield : 0;
     cfg[kind].push(itemId);
+    if (kind === 'shields' && (s.player.inCombatTimer || 0) <= 0) {
+      const nextMaxShd = this.getComputedStats().maxShield;
+      s.player.shield = Math.min(nextMaxShd, s.player.shield + Math.max(0, nextMaxShd - prevMaxShd));
+    }
     this.reclampPlayerVitals(false);
     return true;
   }
@@ -1835,12 +1955,16 @@ export class GameEngine {
   startJackpot() {
     const s = this.state;
     this.buildMapEntities('jackpot');
+    const bounds = this.getMapBounds('jackpot');
     s.event = {
       type: 'jackpot',
       ffa: false,
       won: false,
+      zoneCenter: { x: bounds.width * 0.5, y: bounds.height * 0.5 },
+      zoneRadius: Math.round(Math.hypot(bounds.width * 0.5, bounds.height * 0.5)),
+      zoneMinRadius: 560,
+      stormTick: 0,
     };
-    const bounds = this.getMapBounds('jackpot');
     const spawns = {
       mmo: { x: 900, y: bounds.height - 900 },
       eic: { x: bounds.width * 0.5, y: 800 },
@@ -1939,13 +2063,16 @@ export class GameEngine {
       if (s.repairPod.life <= 0) s.repairPod = null;
     }
 
-    // 3-second Portal Jump countdown
+    // Portal Jump (3s) & Free Home Jump CPU (5s) countdown
     if (s.jumpTimer > 0 && s.jumpTarget && s.jumpOrigin) {
-      if (!p.alive || dist(p.x, p.y, s.jumpOrigin.x, s.jumpOrigin.y) > 190) {
+      const movedAway = dist(p.x, p.y, s.jumpOrigin.x, s.jumpOrigin.y) > 190;
+      const combatAbort = s.jumpIsHomeCpu && p.inCombatTimer > 0;
+      if (!p.alive || movedAway || combatAbort) {
         s.jumpTimer = 0;
         s.jumpTarget = null;
         s.jumpOrigin = null;
-        this.toast('Jump cancelled (left portal zone)');
+        s.jumpIsHomeCpu = false;
+        this.toast(combatAbort ? 'Home Jump cancelled (under attack!)' : 'Jump cancelled (left warp zone)');
       } else {
         s.jumpTimer -= dt;
         if (s.jumpTimer <= 0) {
@@ -1953,6 +2080,11 @@ export class GameEngine {
           s.jumpTimer = 0;
           s.jumpTarget = null;
           s.jumpOrigin = null;
+          s.jumpIsHomeCpu = false;
+          if (destId === 'jackpot') {
+            this.startJackpot();
+            return;
+          }
           s.event = null;
           this.buildMapEntities(destId);
           return;
@@ -1968,9 +2100,21 @@ export class GameEngine {
       p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.1 * dt);
     }
 
-    if (p.alive && p.inCombatTimer <= 0 && p.shield < st.maxShield) {
-      p.shield = Math.min(st.maxShield, p.shield + st.shieldRegen * dt);
+    if (p.alive && p.inCombatTimer <= 0) {
+      if (p.shield < st.maxShield) {
+        p.shield = Math.min(st.maxShield, p.shield + st.shieldRegen * dt);
+      }
+      // Inactive Config reserve shield slowly recharges out of combat (classic DarkOrbit dual-config!)
+      const otherCfg = s.activeConfig === 1 ? 2 : 1;
+      const stOther = this.getComputedStats(now, otherCfg);
+      if (s.configShields && stOther.maxShield > 0) {
+        const curOther = s.configShields[otherCfg] ?? stOther.maxShield;
+        if (curOther < stOther.maxShield) {
+          s.configShields[otherCfg] = Math.min(stOther.maxShield, curOther + stOther.shieldRegen * 0.55 * dt);
+        }
+      }
     }
+    if (s.configShields) s.configShields[s.activeConfig] = p.shield;
 
     if (p.alive) {
       let mx = input.moveX || 0;
@@ -1978,8 +2122,34 @@ export class GameEngine {
       if (Math.hypot(mx, my) > 0.05) {
         s.waypoint = null;
         s.autopilot = false;
+        s.autoOrbit = false;
       } else if (s.autopilot) {
         this._runAutopilot(st);
+      }
+
+      // Auto-Orbit / Kiting around locked target at optimal laser distance!
+      if (s.autoOrbit && Math.hypot(mx, my) <= 0.05 && !s.waypoint && s.targetId) {
+        const dn = s.dreadnought?.alive ? s.dreadnought : null;
+        const lv = s.leviathan?.alive ? s.leviathan : null;
+        const orbitTgt = (dn && s.targetId === dn.id ? dn : null)
+          || (dn ? dn.nodes.find((n) => n.alive && n.id === s.targetId) : null)
+          || (lv && s.targetId === lv.id ? lv : null)
+          || (lv ? lv.segments.find((sg) => sg.alive && sg.id === s.targetId) : null)
+          || s.aliens.find((a) => a.id === s.targetId)
+          || s.pilots.find((pl) => pl.id === s.targetId);
+        if (orbitTgt) {
+          const isGiant = orbitTgt.id === 'dread_core' || orbitTgt.id?.startsWith('dread_node') || orbitTgt.id === 'lev_head' || orbitTgt.id?.startsWith('lev_seg');
+          const idealR = Math.max(245, st.maxRange - 45 + (isGiant ? 115 : 0));
+          const dxT = orbitTgt.x - p.x;
+          const dyT = orbitTgt.y - p.y;
+          const dT = Math.hypot(dxT, dyT) || 1;
+          const angTo = Math.atan2(dyT, dxT);
+          let moveAng = angTo + Math.PI * 0.5;
+          if (dT > idealR + 30) moveAng = angTo + Math.PI * 0.22;
+          else if (dT < idealR - 30) moveAng = angTo + Math.PI * 0.78;
+          mx = Math.cos(moveAng);
+          my = Math.sin(moveAng);
+        }
       }
 
       if (s.waypoint) {
@@ -2079,10 +2249,15 @@ export class GameEngine {
       // Portal proximity check for HUD jump prompt
       s.nearbyPortal = (m.portals || []).find((pt) => dist(p.x, p.y, pt.x, pt.y) <= 140) || null;
 
-      // Auto-repair hull automatically when stationary, out of combat & NOT inside Radiation Zone
+      // Rapid Home Base Station docking repair + stationary out-of-combat auto-repair
       p.inPeaceZone = this.isInPeaceZone(p.x, p.y, s.faction, m);
+      const atHomeStation = !!(m.hasSafeZone && m.faction === s.faction && m.station && dist(p.x, p.y, m.station.x, m.station.y) <= 240);
       const isStopped = len <= 0.05 && !s.waypoint && Math.hypot(p.vx, p.vy) < 8;
-      if (isStopped && !s.inRadiation && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
+      if (atHomeStation && (p.hp < st.maxHp || p.shield < st.maxShield)) {
+        p.autoRepairing = true;
+        p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.42 * dt);
+        p.shield = Math.min(st.maxShield, p.shield + st.maxShield * 0.50 * dt);
+      } else if (isStopped && !s.inRadiation && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
         p.autoRepairing = true;
         p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.065 * dt);
       } else {
@@ -2286,7 +2461,10 @@ export class GameEngine {
   _consumeAmmoAndCalcDmg(st, isPve = false) {
     const s = this.state;
     let ammo = AMMO.find((a) => a.id === s.ammoId) || AMMO[0];
-    if (ammo.id === 'rsb75' && s.rsbCd > 0) {
+    // Optional PRO RSB-75 Auto-Combo: seamlessly weaves x6 RSB burst every 3s while keeping primary ammo!
+    if (s.rsbCombo && s.rsbCd <= 0 && (s.ammo.rsb75 || 0) > 0 && ammo.id !== 'rsb75') {
+      ammo = AMMO.find((a) => a.id === 'rsb75') || ammo;
+    } else if (ammo.id === 'rsb75' && s.rsbCd > 0) {
       ammo = ['ucb100', 'mcb50', 'mcb25', 'lcb10']
         .map((id) => AMMO.find((a) => a.id === id))
         .find((a) => a && (s.ammo[a.id] || 0) > 0) || AMMO[0];
@@ -3432,11 +3610,17 @@ export class GameEngine {
             this._damageAiVsAi(bestTarget.ref, shotDmg, pl, bypass);
           }
         }
+      // Allies help attack player's locked alien/boss; Grouped Squadmates actively escort & focus-fire!
       } else {
-        // Allies help attack player's locked alien/boss, otherwise hunt nearby aliens or contest beacons!
-        const playerAlienTgt = isAlly && s.targetId ? s.aliens.find((a) => a.id === s.targetId && dist(pl.x, pl.y, a.x, a.y) < 620) : null;
+        const isGroupMate = isAlly && Array.isArray(s.groupIds) && s.groupIds.includes(pl.id);
+        const playerAlienTgt = isAlly && s.targetId ? s.aliens.find((a) => a.id === s.targetId && dist(pl.x, pl.y, a.x, a.y) < (isGroupMate ? 1200 : 620)) : null;
         const nearAlien = playerAlienTgt || s.aliens.find((a) => dist(pl.x, pl.y, a.x, a.y) < 340);
-        if (nearAlien) {
+        if (isGroupMate && p.alive && !playerAlienTgt && dist(pl.x, pl.y, p.x, p.y) > 340) {
+          const fang = Math.atan2(p.y - pl.y, p.x - pl.x);
+          pl.angle = fang;
+          pl.x += Math.cos(fang) * moveSpd * 0.98 * dt;
+          pl.y += Math.sin(fang) * moveSpd * 0.98 * dt;
+        } else if (nearAlien) {
           const ang = Math.atan2(nearAlien.y - pl.y, nearAlien.x - pl.x);
           pl.angle = ang;
           if (dist(pl.x, pl.y, nearAlien.x, nearAlien.y) > 210) {
@@ -3462,6 +3646,17 @@ export class GameEngine {
             pl.x += Math.cos(pl.angle) * moveSpd * 0.55 * dt;
             pl.y += Math.sin(pl.angle) * moveSpd * 0.55 * dt;
           }
+        }
+      }
+
+      // Jackpot Arena shrinking radiation storm pulls AI pilots smoothly inward toward the final showdown!
+      if (isJackpot && s.event?.zoneCenter && s.event.zoneRadius) {
+        const zc = s.event.zoneCenter;
+        const dZone = dist(pl.x, pl.y, zc.x, zc.y);
+        if (dZone > s.event.zoneRadius - 180) {
+          const inAng = Math.atan2(zc.y - pl.y, zc.x - pl.x);
+          pl.x += Math.cos(inAng) * moveSpd * 1.1 * dt;
+          pl.y += Math.sin(inAng) * moveSpd * 1.1 * dt;
         }
       }
 
@@ -3580,6 +3775,27 @@ export class GameEngine {
     }
 
     if (s.event?.type === 'jackpot' && !s.event.won) {
+      // Shrinking Radiation Storm circle converges remaining ships toward center for the final showdown!
+      if (s.event.zoneCenter && s.event.zoneRadius != null) {
+        s.event.zoneRadius = Math.max(s.event.zoneMinRadius || 560, s.event.zoneRadius - 24 * dt);
+        s.event.stormTick = (s.event.stormTick || 0) + dt;
+        const zc = s.event.zoneCenter;
+        const pOut = s.player.alive && dist(s.player.x, s.player.y, zc.x, zc.y) > s.event.zoneRadius;
+        if (pOut) s.inRadiation = true;
+        if (s.event.stormTick >= 1.0) {
+          s.event.stormTick -= 1.0;
+          if (pOut) {
+            const st = this.getComputedStats();
+            this.damagePlayer(Math.max(800, Math.round(st.maxHp * 0.06)));
+          }
+          for (const pl of [...s.pilots]) {
+            if (dist(pl.x, pl.y, zc.x, zc.y) > s.event.zoneRadius) {
+              this._damageAiVsAi(pl, Math.max(600, Math.round(pl.maxHp * 0.06)), null);
+            }
+          }
+        }
+      }
+
       const aliveFactions = new Set();
       if (s.player.alive) aliveFactions.add(s.faction);
       for (const pl of s.pilots) aliveFactions.add(pl.faction);

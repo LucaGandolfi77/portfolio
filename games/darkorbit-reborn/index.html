@@ -110,14 +110,17 @@
         <div class="hud-sector glass-panel holo-chamfer">
           <div id="hudMapName" class="sector-title">1-1 · Mars Sector</div>
           <div class="sector-actions">
-            <button id="btnCfg" class="mini-btn" title="Switch Config (C)">CFG 1</button>
+            <button id="btnCfg" class="mini-btn" title="Switch Config (C) — Independent Shields">CFG 1</button>
             <button id="btnForm" class="mini-btn" title="Drone Formation (V)">❖ STD</button>
+            <button id="btnGroup" class="mini-btn" title="Recruit/Disband Allied Squad (max 2)">👥 GRP</button>
+            <button id="btnHomeJump" class="mini-btn" title="[L] Free Home Base Jump CPU (5s)">🏠 HOME</button>
             <button id="btnStarMap" class="mini-btn accent" title="Star Map (M)">🗺️</button>
             <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
             <button id="btnQuickMenu" class="mini-btn mobile-only-btn" title="Quick Settings">⚙</button>
             <div id="quickMenuDrawer" class="quick-menu-group">
               <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
               <button id="btnRetaliate" class="mini-btn active" title="Auto-Target Retaliate">🎯 RET</button>
+              <button id="btnRsbComboDrawer" class="mini-btn mobile-only-btn" title="[Y] RSB-75 Auto-Combo">⚡ RSB+</button>
               <button id="btn2D" class="mini-btn" title="2D Battery Saver">3D</button>
               <button id="btnCine" class="mini-btn" title="Cine-Cam (K)">🎥</button>
               <button id="btnLang" class="mini-btn">EN</button>
@@ -143,10 +146,11 @@
       <button id="portalPrompt" class="portal-prompt hidden" title="Jump Portal [E]">⬡ JUMP</button>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
 
-      <!-- War Universe Collapsible Nearby Target Radar -->
+      <!-- War Universe Collapsible Nearby Target Radar + Allied Squad Panel -->
       <div id="radarWrap" class="radar-wrap">
         <button id="btnRadarToggle" class="radar-toggle glass-panel" title="Nearby Enemies & Targets">📡 RADAR <span id="radarCount">0</span></button>
         <div id="radarList" class="radar-list glass-panel hidden"></div>
+        <div id="groupPanel" class="group-panel glass-panel hidden"></div>
       </div>
 
       <!-- Comms & Combat Log -->
@@ -164,6 +168,7 @@
         <button class="thumb-sat sat-shield" data-thumb-act="shield" title="Instant Shield">🛡️</button>
         <button class="thumb-sat sat-emp" data-thumb-act="emp" title="EMP-01">⚡</button>
         <button class="thumb-sat sat-ability" data-thumb-act="ability" title="Ship Ability">✨</button>
+        <button class="thumb-sat sat-orbit" data-thumb-act="orbit" title="[O] Auto-Orbit Kiting">🔄</button>
         <button class="thumb-sat sat-cfg" data-thumb-act="cfg" title="Switch Config 1/2">C1</button>
         <button id="btnQuickAttack" class="quick-attack-btn" title="[Ctrl] Quick Attack Nearest Enemy / NPC">
           <kbd>Ctrl</kbd>
@@ -187,6 +192,8 @@
           <button id="btnRocket" class="act-btn" title="[Space] Rocket">🚀<small id="valRockets">15</small></button>
           <button id="btnHellstorm" class="act-btn" title="[B] HST-2 Hellstorm 5-Salvo"><kbd>B</kbd>🔥<small id="valHst">5/5</small></button>
           <button id="btnAutoRkt" class="act-btn" title="[U] Auto-Rocket CPU"><kbd>U</kbd>🎯<small>AUTO</small></button>
+          <button id="btnOrbit" class="act-btn" title="[O] Auto-Orbit Kiting"><kbd>O</kbd>🔄<small>ORBIT</small></button>
+          <button id="btnRsbCombo" class="act-btn" title="[Y] RSB-75 Auto-Combo (x4+x6)"><kbd>Y</kbd>⚡<small>RSB+</small></button>
           <button id="btnJump" class="act-btn" title="[E] Jump Portal (3s)"><kbd>E</kbd>⬡</button>
           <button id="btnBoost" class="act-btn" title="[Shift] Boost">💨</button>
         </div>

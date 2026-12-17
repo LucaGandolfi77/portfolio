@@ -156,8 +156,18 @@ function updateHUD() {
   if (enHud) enHud.textContent = `${s.extraEnergy ?? 0} EE`;
   el('hudMapName').textContent = m.name;
 
-  el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
+  const otherCfg = s.activeConfig === 1 ? 2 : 1;
+  const resPct = Math.round(engine.getReserveShieldRatio() * 100);
+  el('btnCfg').textContent = `${t('config')} ${s.activeConfig} · C${otherCfg}:${resPct}%`;
   el('btnForm').textContent = `❖ ${s.droneFormation.slice(0, 3).toUpperCase()}`;
+  const squadNow = engine.getGroupMembers();
+  const grpBtn = el('btnGroup');
+  if (grpBtn) {
+    grpBtn.textContent = squadNow.length ? `👥 ${squadNow.length}/2` : '👥 GRP';
+    grpBtn.classList.toggle('active', squadNow.length > 0);
+  }
+  const homeBtn = el('btnHomeJump');
+  if (homeBtn) homeBtn.classList.toggle('active', !!(s.jumpTimer > 0 && s.jumpIsHomeCpu));
   el('btnAuto').classList.toggle('active', s.autopilot);
   const retBtn = el('btnRetaliate');
   if (retBtn) retBtn.classList.toggle('active', s.autoRetaliate !== false);
@@ -166,9 +176,20 @@ function updateHUD() {
   el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
   el('btnAutoRkt').classList.toggle('active', !!s.autoRocket);
+  const orbBtn = el('btnOrbit');
+  if (orbBtn) orbBtn.classList.toggle('active', !!s.autoOrbit);
+  const satOrb = document.querySelector('.sat-orbit');
+  if (satOrb) satOrb.classList.toggle('active', !!s.autoOrbit);
+  const rsbBtn = el('btnRsbCombo');
+  if (rsbBtn) rsbBtn.classList.toggle('active', !!s.rsbCombo);
+  const rsbMob = el('btnRsbComboDrawer');
+  if (rsbMob) rsbMob.classList.toggle('active', !!s.rsbCombo);
   el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
   const satCfg = document.querySelector('.sat-cfg');
-  if (satCfg) satCfg.textContent = `C${s.activeConfig}`;
+  if (satCfg) {
+    satCfg.textContent = `C${s.activeConfig}`;
+    satCfg.title = `Config ${s.activeConfig} · Reserve C${otherCfg} Shield: ${resPct}%`;
+  }
 
   // Target Inspector (supports Dreadnought, Leviathan, aliens, rival pilots)
   const dn = s.dreadnought?.alive ? s.dreadnought : null;
@@ -255,10 +276,10 @@ function updateHUD() {
   setRadialCd(document.querySelector('.sat-emp'), s.empCd, 30);
   setRadialCd(document.querySelector('.sat-ability'), s.abilityCd, 25);
 
-  // War Universe Collapsible Nearby Target Radar (~5 Hz refresh when open — ONLY nearby hostile enemies & aliens <= 1100m!)
+  // War Universe Collapsible Nearby Target Radar + Allied Squad HUD (~5 Hz refresh)
   const rNow = performance.now();
-  if (!updateHud._lastRadar || rNow - updateHud._lastRadar > 200) {
-    updateHud._lastRadar = rNow;
+  if (!updateHUD._lastRadar || rNow - updateHUD._lastRadar > 200) {
+    updateHUD._lastRadar = rNow;
     const nearby = engine.getNearbyTargets(6, 1100);
     const rc = el('radarCount');
     if (rc) rc.textContent = String(nearby.length);
@@ -276,6 +297,29 @@ function updateHUD() {
         </button>`;
       }).join('') : '<div class="muted" style="padding:4px;font-size:0.68rem">No nearby hostiles (&lt;1100m)</div>';
     }
+    const gp = el('groupPanel');
+    if (gp) {
+      if (squadNow.length > 0) {
+        gp.classList.remove('hidden');
+        gp.innerHTML = `<div class="group-title"><span>👥 SQUAD (${squadNow.length}/2)</span><span>ESCORT</span></div>`
+          + squadNow.map((m) => {
+            const hpPct = Math.max(0, Math.min(100, Math.round((m.hp / Math.max(1, m.maxHp)) * 100)));
+            const shPct = Math.max(0, Math.min(100, Math.round((m.shield / Math.max(1, m.maxShield || 1)) * 100)));
+            return `<div class="group-row">
+              <div class="group-row-head">
+                <span class="group-row-name">${m.callsign}</span>
+                <span class="group-row-ship">${m.shipId}</span>
+              </div>
+              <div class="group-bars">
+                <div class="group-bar hp"><div style="width:${hpPct}%"></div></div>
+                <div class="group-bar shd"><div style="width:${shPct}%"></div></div>
+              </div>
+            </div>`;
+          }).join('');
+      } else {
+        gp.classList.add('hidden');
+      }
+    }
   }
 
   const curShip = engine.getShipDef();
@@ -286,7 +330,9 @@ function updateHUD() {
   if (s.jumpTimer > 0 && s.jumpTarget) {
     wb.classList.remove('hidden');
     const destName = MAPS[s.jumpTarget]?.name || s.jumpTarget;
-    wb.textContent = `⬡ WARP JUMP → ${destName} · ${s.jumpTimer.toFixed(1)}s`;
+    wb.textContent = s.jumpIsHomeCpu
+      ? `🏠 HOME JUMP → ${destName} · ${s.jumpTimer.toFixed(1)}s`
+      : `⬡ WARP JUMP → ${destName} · ${s.jumpTimer.toFixed(1)}s`;
   } else {
     wb.classList.add('hidden');
   }
@@ -341,10 +387,12 @@ function updateHUD() {
   const jpBar = el('jackpotBar');
   if (s.event?.type === 'jackpot') {
     jpBar.classList.remove('hidden');
+    const zoneTag = s.event.zoneRadius ? `<span>☢ ${Math.round(s.event.zoneRadius)}m</span>` : '';
     jpBar.innerHTML = `
       <span style="color:#ef4444">MMO ${facCounts.mmo}</span>
       <span style="color:#38bdf8">EIC ${facCounts.eic}</span>
       <span style="color:#22c55e">VRU ${facCounts.vru}</span>
+      ${zoneTag}
       <span class="badge">${s.event.ffa ? '🔥 ALL VS ALL' : '⚔️ FACTION WAR'}</span>
     `;
   } else {
@@ -374,6 +422,23 @@ function drawMinimap(s, m) {
   ctx.ellipse(s.player.x * sx, s.player.y * sy, 1100 * sx, 1100 * sy, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
+
+  // Jackpot Shrinking Radiation Storm Ring on minimap
+  if (s.event?.type === 'jackpot' && s.event.zoneCenter && s.event.zoneRadius) {
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.ellipse(
+      s.event.zoneCenter.x * sx,
+      s.event.zoneCenter.y * sy,
+      s.event.zoneRadius * sx,
+      s.event.zoneRadius * sy,
+      0, 0, Math.PI * 2,
+    );
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   if (m.station) {
     ctx.fillStyle = '#fbbf24';
@@ -1057,6 +1122,16 @@ function wireEvents() {
   el('btnRocket').onclick = () => engine.fireRocket();
   el('btnHellstorm').onclick = () => engine.fireHellstorm();
   el('btnAutoRkt').onclick = () => engine.toggleAutoRocket();
+  if (el('btnOrbit')) el('btnOrbit').onclick = () => engine.toggleAutoOrbit();
+  if (el('btnRsbCombo')) el('btnRsbCombo').onclick = () => engine.toggleRsbCombo();
+  if (el('btnRsbComboDrawer')) el('btnRsbComboDrawer').onclick = () => engine.toggleRsbCombo();
+  if (el('btnGroup')) {
+    el('btnGroup').onclick = () => {
+      engine.toggleGroup();
+      updateHUD._lastRadar = 0;
+    };
+  }
+  if (el('btnHomeJump')) el('btnHomeJump').onclick = () => engine.startHomeJump();
   if (el('btnRetaliate')) el('btnRetaliate').onclick = () => engine.toggleAutoRetaliate();
   if (el('btnQuickMenu')) {
     el('btnQuickMenu').onclick = () => el('quickMenuDrawer')?.classList.toggle('open');
@@ -1064,7 +1139,7 @@ function wireEvents() {
   if (el('btnRadarToggle')) {
     el('btnRadarToggle').onclick = () => {
       el('radarList')?.classList.toggle('hidden');
-      updateHud._lastRadar = 0;
+      updateHUD._lastRadar = 0;
     };
   }
   if (el('radarList')) {
@@ -1085,6 +1160,7 @@ function wireEvents() {
       else if (act === 'shield') engine.useInstantShield();
       else if (act === 'emp') engine.fireEmp();
       else if (act === 'ability') engine.useShipAbility();
+      else if (act === 'orbit') engine.toggleAutoOrbit();
       else if (act === 'cfg') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
     });
   }
@@ -1225,6 +1301,9 @@ function wireEvents() {
     if (e.code === 'KeyR') engine.useRepairBot();
     if (e.code === 'KeyT') engine.useShipAbility();
     if (e.code === 'KeyU') engine.toggleAutoRocket();
+    if (e.code === 'KeyO') engine.toggleAutoOrbit();
+    if (e.code === 'KeyY') engine.toggleRsbCombo();
+    if (e.code === 'KeyL') engine.startHomeJump();
     if (e.code === 'KeyC') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
     if (e.code === 'KeyK') renderer.cineCam = !renderer.cineCam;
     if (e.code === 'KeyM') paused ? closeModal() : openModal('starmap');

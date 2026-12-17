@@ -1217,6 +1217,26 @@ export class SpaceRenderer {
     ctx.fillRect(0, radPad, radPad, mh - radPad * 2);
     ctx.fillRect(mw - radPad, radPad, radPad, mh - radPad * 2);
 
+    // Jackpot Arena Shrinking Radiation Storm Ring
+    if (state.event?.type === 'jackpot' && state.event.zoneCenter && state.event.zoneRadius) {
+      const zc = state.event.zoneCenter;
+      const zr = state.event.zoneRadius;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([22, 12]);
+      ctx.beginPath();
+      ctx.arc(zc.x, zc.y, zr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.28)';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(zc.x, zc.y, zr + 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices, 5-3 Palladium Fog
     if (m.palladiumField) {
       const pfTop = Math.round(mh * 0.62);
@@ -1737,7 +1757,12 @@ export class SpaceRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
       }
-      const plLabel = pl.aiState === 'repairing_at_base' ? `🔧 ${pl.callsign}` : pl.callsign;
+      const isGrp = Array.isArray(state.groupIds) && state.groupIds.includes(pl.id);
+      const plLabel = pl.aiState === 'repairing_at_base'
+        ? `🔧 ${pl.callsign}`
+        : isGrp
+          ? `👥 ${pl.callsign}`
+          : pl.callsign;
       drawBars(pl, plLabel, pl.isAceBounty ? '#facc15' : (pl.faction === state.faction ? '#4ade80' : '#fb923c'), 34);
     }
 
@@ -1877,6 +1902,19 @@ export class SpaceRenderer {
         ctx.arc(p.x, p.y, effRange, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Active Auto-Orbit Kiting ring around locked target
+        if (state.autoOrbit) {
+          const isGiant = tgt.id === 'dread_core' || tgt.id?.startsWith('dread_node') || tgt.id === 'lev_head' || tgt.id?.startsWith('lev_seg');
+          const idealR = Math.max(245, (state.playerRangeHint || 330) - 45 + (isGiant ? 115 : 0));
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(tgt.x, tgt.y, idealR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
       }
     }
 

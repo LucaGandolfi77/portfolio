@@ -805,3 +805,112 @@ test('Auto-Retaliate, War Universe Nearby Radar list, and Red Damage + Impact VF
   assert.equal(dmgEv?.color, '#ff2e2e', 'Combat damage popups emit red color');
   assert.ok(impEv, 'Impact VFX event emitted on hit');
 });
+
+test('Auto-Orbit Kiting, RSB-75 Auto-Combo, Dual-Config Shields, Allied Squad, Jackpot Storm & Home Jump CPU', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Tactician', 'mmo');
+  e.redeemCode('INFINITY');
+  e.state.level = 10;
+  e.buyShip('goliath');
+  e.buyEquipment('lasers', 'lf3');
+  e.equipSlot('lasers', 'lf3');
+  e.buyEquipment('shields', 'sg4');
+  e.buyEquipment('shields', 'sg4');
+  e.equipSlot('shields', 'sg4'); // Config 1 has SG3N-B02
+  e.switchConfig(2);
+  e.equipSlot('shields', 'sg4'); // Config 2 has independent SG3N-B02
+  e.switchConfig(1);
+
+  // 1. Independent Dual-Config Shields + passive reserve recharge
+  const cfg1MaxShd = e.getComputedStats(Date.now(), 1).maxShield;
+  const cfg2MaxShd = e.getComputedStats(Date.now(), 2).maxShield;
+  assert.ok(cfg1MaxShd > 0 && cfg2MaxShd > 0, 'Both configs have shields');
+  e.state.player.shield = Math.round(cfg1MaxShd * 0.25);
+  e.state.configShields[1] = e.state.player.shield;
+  assert.equal(e.getReserveShieldRatio(), 1, 'Config 2 reserve shield stays at 100% while Config 1 is damaged');
+  e.switchConfig(2);
+  assert.equal(e.state.player.shield, cfg2MaxShd, 'Switching to Config 2 swaps in full fresh shield');
+  // Passive recharge refills Config 1 reserve shield while out of combat on Config 2
+  const c1Before = e.state.configShields[1];
+  e.state.lastCombatTime = 0;
+  for (let i = 0; i < 15; i++) e.step(0.1, {}, Date.now() + 10000);
+  assert.ok(e.state.configShields[1] > c1Before, 'Inactive Config 1 shield passively recharges out of combat');
+  e.switchConfig(1);
+  assert.ok(e.state.player.shield < cfg1MaxShd && e.state.player.shield > c1Before, 'Switching back restores partially recharged Config 1 shield');
+
+  // 2. Auto-Orbit Kiting around locked target & manual override
+  e.buildMapEntities('4-4');
+  e.state.player.x = 2000;
+  e.state.player.y = 2000;
+  e.state.aliens = [];
+  e.state.pilots = [];
+  const kTgt = e.spawnAlien('kristallon', 2350, 2000);
+  e.state.targetId = kTgt.id;
+  assert.equal(e.toggleAutoOrbit(), true, 'Auto-Orbit activates on locked target');
+  const startY = e.state.player.y;
+  for (let i = 0; i < 12; i++) e.step(0.08, {});
+  assert.ok(Math.abs(e.state.player.y - startY) > 15, 'Auto-Orbit steers tangentially around locked target');
+  e.step(0.05, { moveX: 1, moveY: 0 });
+  assert.equal(e.state.autoOrbit, false, 'Manual movement cleanly cancels Auto-Orbit');
+
+  // 3. RSB-75 Auto-Combo weaves 6x RSB-75 while keeping UCB-100 selected
+  e.selectAmmo('ucb100');
+  e.state.ammo.ucb100 = 500;
+  e.state.ammo.rsb75 = 50;
+  e.state.rsbCd = 0;
+  assert.equal(e.toggleRsbCombo(), true);
+  e.state.autoFire = true;
+  e.state.player.x = kTgt.x - 220;
+  e.state.player.y = kTgt.y;
+  e.step(0.05, {});
+  assert.equal(e.state.ammoId, 'ucb100', 'Primary ammo stays UCB-100 during RSB Auto-Combo');
+  assert.equal(e.state.ammo.rsb75, 49, 'RSB-75 Auto-Combo automatically fired an RSB burst');
+  assert.ok(e.state.rsbCd > 2.5, 'RSB-75 3s cooldown triggered');
+
+  // 4. Allied AI Squad / Group System (recruit up to 2 allies)
+  const a1 = e.spawnRivalPilot('mmo', 'defender', 2100, 2000, true);
+  const a2 = e.spawnRivalPilot('mmo', 'hunter', 2150, 2000, false);
+  const a3 = e.spawnRivalPilot('mmo', 'defender', 2200, 2000, false);
+  a2.shipId = 'aegis';
+  assert.equal(e.toggleGroup().length, 2);
+  const members = e.getGroupMembers();
+  assert.equal(members.length, 2, 'Group recruits up to 2 allied pilots');
+  assert.ok(members.some((m) => m.id === a2.id), 'Group prioritizes Allied Aegis healer');
+  assert.equal(e.toggleGroup().length, 0, 'Toggling Group again disbands squad');
+  assert.equal(e.getGroupMembers().length, 0);
+
+  // 5. 4-4 Quick Jackpot Portal + Jackpot Shrinking Radiation Storm Ring
+  assert.ok(MAPS['4-4'].portals.some((pt) => pt.to === 'jackpot'), 'Sector 4-4 has direct Jackpot Arena portal');
+  e.startJackpot();
+  assert.ok(e.state.event?.type === 'jackpot' && e.state.event.zoneRadius > 1000, 'Jackpot initializes shrinking storm ring');
+  const rad0 = e.state.event.zoneRadius;
+  e.state.player.x = 40;
+  e.state.player.y = 40;
+  e.state.event.zoneRadius = 900;
+  const vitalsBeforeStorm = e.state.player.hp + e.state.player.shield;
+  for (let i = 0; i < 15; i++) e.step(0.1, {});
+  assert.ok(e.state.event.zoneRadius < 900 && 900 < rad0, 'Jackpot Radiation Storm shrinks continuously');
+  assert.ok(e.state.player.hp + e.state.player.shield < vitalsBeforeStorm, 'Storm damages ships outside safe ring');
+
+  // 6. Free 5s Home Jump CPU + Rapid Home Station Docking Repair
+  e.buildMapEntities('4-4');
+  e.state.aliens = [];
+  e.state.pilots = [];
+  e.state.player.inCombatTimer = 3;
+  assert.equal(e.startHomeJump(), false, 'Home Jump CPU blocked while in combat');
+  e.state.player.inCombatTimer = 0;
+  assert.equal(e.startHomeJump(), true, 'Home Jump CPU starts 5s recall when out of combat');
+  assert.equal(e.state.jumpIsHomeCpu, true);
+  assert.equal(e.state.jumpTarget, '1-1');
+  for (let i = 0; i < 55; i++) e.step(0.1, {}, Date.now() + 10000);
+  assert.equal(e.state.mapId, '1-1', 'Home Jump CPU warps player back to Home Base 1-1');
+
+  // Dock at 1-1 Home Station -> rapid +42% HP/s repair
+  const st11 = MAPS['1-1'].station;
+  e.state.player.x = st11.x;
+  e.state.player.y = st11.y;
+  const maxHp = e.getComputedStats().maxHp;
+  e.state.player.hp = Math.round(maxHp * 0.2);
+  for (let i = 0; i < 6; i++) e.step(0.1, {});
+  assert.ok(e.state.player.hp >= Math.round(maxHp * 0.38), 'Home Station Docking rapidly repairs ship hull');
+});
