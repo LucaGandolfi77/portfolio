@@ -4920,6 +4920,26 @@
       }
     },
     {
+      "id": "swatch-beat-aluminium",
+      "type": "project",
+      "title": "Beat Aluminium — Swatch .beat Internet Time",
+      "version": "1.0.0",
+      "status": "stable",
+      "statusLabel": "Stable",
+      "updated": "2026-12-16",
+      "url": "projects/swatch-beat-aluminium/index.html",
+      "dir": "projects/swatch-beat-aluminium",
+      "source": "projects/swatch-beat-aluminium/version.json",
+      "readme": "projects/swatch-beat-aluminium/README.md",
+      "changelog": "projects/swatch-beat-aluminium/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/swatch-beat-aluminium/CHANGELOG.md",
+      "preRelease": false,
+      "pwa": {
+        "manifest": "projects/swatch-beat-aluminium/manifest.webmanifest",
+        "serviceWorker": "projects/swatch-beat-aluminium/sw.js"
+      }
+    },
+    {
       "id": "tarot-sanctuary",
       "type": "project",
       "title": "Arcana Sanctuary 3D — Tarot & Oracle",

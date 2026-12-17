@@ -1,0 +1,1148 @@
+/* Beat Aluminium — interface controller (LCD segments, clock modes, alarm,
+   chrono, timer, backlight, audio, settings, install prompt). */
+(function () {
+  'use strict';
+
+  var Core = window.BeatCore;
+  if (!Core) return;
+
+  var STORAGE_KEY = 'pf.swatchBeatAluminium.v1';
+  var ALARM_KEY_STORAGE = 'pf.swatchBeatAluminium.alarmKey';
+  var MODES = ['beat', 'time', 'alarm', 'chrono', 'timer'];
+  var MODE_LABEL = {
+    beat: 'BEAT',
+    time: 'ORA',
+    alarm: 'SVEGLIA',
+    chrono: 'CHRONO',
+    timer: 'TIMER'
+  };
+  var MODE_NAME = {
+    beat: 'Internet Time',
+    time: 'Ora locale',
+    alarm: 'Sveglia',
+    chrono: 'Cronometro',
+    timer: 'Timer'
+  };
+
+  var SEGMENTS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  var SEG_SHAPES = {
+    a: '12,4 48,4 42,12 18,12',
+    f: '6,11 13,18 13,42 6,49 1,43 1,17',
+    b: '54,11 59,17 59,43 54,49 47,42 47,18',
+    g: '13,50 19,44 41,44 47,50 41,56 19,56',
+    e: '6,55 13,62 13,81 6,88 1,82 1,60',
+    c: '54,55 59,60 59,82 54,88 47,81 47,62',
+    d: '12,95 48,95 42,87 18,87'
+  };
+  var AT_GLYPH = [
+    '01110',
+    '10001',
+    '10111',
+    '10101',
+    '10111',
+    '10000',
+    '01111'
+  ];
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  var els = {
+    watch: $('watch'),
+    stage: document.querySelector('.watch-stage'),
+    caseEl: $('case'),
+    lcd: $('lcd'),
+    lcdMain: $('lcdMain'),
+    lcdSub: $('lcdSub'),
+    annMode: $('annMode'),
+    annRun: $('annRun'),
+    annPm: $('annPm'),
+    annBell: $('annBell'),
+    bezelTicks: $('bezelTicks'),
+    readBeat: $('readBeat'),
+    readBmt: $('readBmt'),
+    readLocal: $('readLocal'),
+    readDate: $('readDate'),
+    readBeatFraction: $('readBeatFraction'),
+    beatProgress: $('beatProgress'),
+    beatFill: $('beatFill'),
+    beatMarker: $('beatMarker'),
+    dockMode: $('dockMode'),
+    hintMode: $('hintMode'),
+    hintLight: $('hintLight'),
+    hintStart: $('hintStart'),
+    hintReset: $('hintReset'),
+    contextRow: $('contextRow'),
+    contextLabel: $('contextLabel'),
+    ctxMinus: $('ctxMinus'),
+    ctxPlus: $('ctxPlus'),
+    btnInstall: $('btnInstall'),
+    btnInstallSheet: $('btnInstallSheet'),
+    offlinePill: $('offlinePill'),
+    offlineText: $('offlineText'),
+    sheet: $('sheet'),
+    sheetBackdrop: $('sheetBackdrop'),
+    btnHeaderSound: $('btnHeaderSound'),
+    btnHeaderSettings: $('btnHeaderSettings'),
+    btnCloseSheet: $('btnCloseSheet'),
+    setUse24h: $('setUse24h'),
+    setSound: $('setSound'),
+    setTilt: $('setTilt'),
+    toast: $('toast'),
+    appVersion: $('appVersion')
+  };
+
+  function loadSaved() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return Core.sanitizeSaved(null);
+      return Core.sanitizeSaved(JSON.parse(raw));
+    } catch (error) {
+      return Core.sanitizeSaved(null);
+    }
+  }
+
+  function loadAlarmKey() {
+    try {
+      return window.sessionStorage.getItem(ALARM_KEY_STORAGE) || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function storeAlarmKey(key) {
+    try {
+      window.sessionStorage.setItem(ALARM_KEY_STORAGE, key);
+    } catch (error) {
+      /* ignore storage failures */
+    }
+  }
+
+  var saved = loadSaved();
+  var state = {
+    mode: 'beat',
+    lightOn: false,
+    lightTimer: 0,
+    ringing: null,
+    ringingTimer: 0,
+    alarmEdit: null,
+    lastAlarmKey: loadAlarmKey(),
+    settings: saved,
+    chrono: { running: false, elapsed: 0, startedAt: 0 },
+    timer: {
+      running: false,
+      durationMs: Core.timerDurationFromMinutes(saved.timerMinutes),
+      remaining: Core.timerDurationFromMinutes(saved.timerMinutes),
+      startedAt: 0
+    },
+    audioCtx: null,
+    deferredInstall: null,
+    toastTimer: 0,
+    displayKey: '',
+    displayUnits: [],
+    hintKey: '',
+    readKey: '',
+    ariaKey: '',
+    lastProgressKey: ''
+  };
+
+  function saveSettings() {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          use24h: state.settings.use24h,
+          sound: state.settings.sound,
+          tilt: state.settings.tilt,
+          alarm: state.settings.alarm,
+          timerMinutes: state.settings.timerMinutes
+        })
+      );
+    } catch (error) {
+      /* storage may be disabled: the watch keeps working in memory */
+    }
+  }
+
+  function setText(node, text) {
+    if (node && node.textContent !== text) node.textContent = text;
+  }
+
+  function toast(message, duration) {
+    if (!els.toast) return;
+    els.toast.textContent = message;
+    els.toast.classList.add('is-visible');
+    window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(function () {
+      els.toast.classList.remove('is-visible');
+    }, duration || 1500);
+  }
+
+  /* ------------------------------------------------------------ bezel ticks */
+
+  function buildBezelTicks() {
+    if (!els.bezelTicks) return;
+    var ns = 'http://www.w3.org/2000/svg';
+    for (var i = 0; i < 12; i += 1) {
+      var angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      var main = i % 3 === 0;
+      var r1 = main ? 149 : 151;
+      var r2 = 157;
+      var line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', (200 + Math.cos(angle) * r1).toFixed(1));
+      line.setAttribute('y1', (200 + Math.sin(angle) * r1).toFixed(1));
+      line.setAttribute('x2', (200 + Math.cos(angle) * r2).toFixed(1));
+      line.setAttribute('y2', (200 + Math.sin(angle) * r2).toFixed(1));
+      if (main) line.setAttribute('stroke-width', '2');
+      line.setAttribute('opacity', main ? '0.75' : '0.42');
+      els.bezelTicks.appendChild(line);
+    }
+  }
+
+  /* ------------------------------------------------------------ LCD display */
+
+  function svgEl(tag, attrs) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) {
+        node.setAttribute(key, attrs[key]);
+      });
+    }
+    return node;
+  }
+
+  function makeDigit() {
+    var svg = svgEl('svg', {
+      viewBox: '0 0 60 100',
+      class: 'seg-digit',
+      'aria-hidden': 'true',
+      focusable: 'false'
+    });
+    var polys = {};
+    SEGMENTS.forEach(function (seg) {
+      var poly = svgEl('polygon', { points: SEG_SHAPES[seg], 'data-seg': seg });
+      svg.appendChild(poly);
+      polys[seg] = poly;
+    });
+    return { type: 'digit', node: svg, polys: polys, mask: '' };
+  }
+
+  function makeAt() {
+    var svg = svgEl('svg', {
+      viewBox: '0 0 30 70',
+      class: 'seg-at',
+      'aria-hidden': 'true',
+      focusable: 'false'
+    });
+    AT_GLYPH.forEach(function (row, y) {
+      for (var x = 0; x < row.length; x += 1) {
+        if (row.charAt(x) !== '1') continue;
+        svg.appendChild(
+          svgEl('rect', {
+            x: (x * 6).toString(),
+            y: (y * 10).toString(),
+            width: '5.6',
+            height: '9.3',
+            rx: '0.9'
+          })
+        );
+      }
+    });
+    return { type: 'at', node: svg };
+  }
+
+  function makeColon() {
+    var span = document.createElement('span');
+    span.className = 'seg-sep';
+    span.setAttribute('aria-hidden', 'true');
+    span.appendChild(document.createElement('i'));
+    span.appendChild(document.createElement('i'));
+    return { type: 'colon', node: span };
+  }
+
+  function makeDot() {
+    var span = document.createElement('span');
+    span.className = 'seg-dot';
+    span.setAttribute('aria-hidden', 'true');
+    return { type: 'dot', node: span };
+  }
+
+  function makeBlank() {
+    var span = document.createElement('span');
+    span.className = 'seg-blank';
+    span.setAttribute('aria-hidden', 'true');
+    return { type: 'blank', node: span };
+  }
+
+  function rebuildDisplay(tokens) {
+    els.lcdMain.textContent = '';
+    state.displayUnits = [];
+    for (var i = 0; i < tokens.length; i += 1) {
+      var ch = tokens.charAt(i);
+      var unit;
+      if (ch >= '0' && ch <= '9') {
+        unit = makeDigit();
+        unit.digitIndex = state.displayUnits.filter(function (u) { return u.type === 'digit'; }).length;
+      } else if (ch === '@') {
+        unit = makeAt();
+      } else if (ch === ':') {
+        unit = makeColon();
+      } else if (ch === '.') {
+        unit = makeDot();
+      } else {
+        unit = makeBlank();
+      }
+      els.lcdMain.appendChild(unit.node);
+      state.displayUnits.push(unit);
+    }
+    state.displayKey = tokens.replace(/[0-9]/g, '#');
+  }
+
+  function renderDisplay(tokens, opts) {
+    var key = tokens.replace(/[0-9]/g, '#');
+    if (key !== state.displayKey) rebuildDisplay(tokens);
+    var digitCursor = 0;
+    for (var i = 0; i < state.displayUnits.length; i += 1) {
+      var unit = state.displayUnits[i];
+      var ch = tokens.charAt(Math.min(i, tokens.length - 1));
+      if (unit.type === 'digit') {
+        var mask = Core.SEGMENTS[ch] || [];
+        var maskKey = mask.join('');
+        if (unit.mask !== maskKey) {
+          unit.mask = maskKey;
+          SEGMENTS.forEach(function (seg) {
+            unit.polys[seg].classList.toggle('on', mask.indexOf(seg) !== -1);
+          });
+        }
+        var blinkThis = opts && opts.blinkAll && opts.blinkOff;
+        if (opts && opts.blinkIndexes && opts.blinkIndexes.indexOf(digitCursor) !== -1 && opts.blinkOff) {
+          blinkThis = true;
+        }
+        unit.node.classList.toggle('is-blink-off', Boolean(blinkThis));
+        unit.node.classList.toggle('is-dim', Boolean(opts && opts.dimAll && !blinkThis));
+        digitCursor += 1;
+      } else if (unit.type === 'colon') {
+        unit.node.classList.toggle('is-off', Boolean(opts && opts.colonOn === false));
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------ audio */
+
+  function ensureAudio() {
+    if (!state.audioCtx) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try {
+        state.audioCtx = new Ctx();
+      } catch (error) {
+        return null;
+      }
+    }
+    if (state.audioCtx.state === 'suspended') {
+      state.audioCtx.resume().catch(function () {});
+    }
+    return state.audioCtx;
+  }
+
+  function tone(ctx, freq, start, duration, volume, type) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || 'square';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.006);
+    gain.gain.setValueAtTime(volume, start + duration - 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  function beep(kind) {
+    if (!state.settings.sound) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var now = ctx.currentTime + 0.01;
+    switch (kind) {
+      case 'start':
+        tone(ctx, 1568, now, 0.055, 0.055);
+        tone(ctx, 2093, now + 0.065, 0.07, 0.05);
+        break;
+      case 'stop':
+        tone(ctx, 1046, now, 0.06, 0.05);
+        break;
+      case 'tick':
+        tone(ctx, 1760, now, 0.03, 0.035);
+        break;
+      case 'error':
+        tone(ctx, 330, now, 0.1, 0.06);
+        break;
+      default:
+        tone(ctx, 1480, now, 0.035, 0.045);
+        break;
+    }
+  }
+
+  function beepRing(kind) {
+    if (!state.settings.sound) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var now = ctx.currentTime + 0.01;
+    if (kind === 'alarm') {
+      for (var g = 0; g < 3; g += 1) {
+        for (var i = 0; i < 2; i += 1) {
+          tone(ctx, 2048, now + g * 0.42 + i * 0.11, 0.075, 0.075);
+          tone(ctx, 2730, now + g * 0.42 + 0.055 + i * 0.11, 0.05, 0.05);
+        }
+      }
+    } else {
+      for (var j = 0; j < 4; j += 1) {
+        tone(ctx, 2637, now + j * 0.17, 0.07, 0.065);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------ lighting */
+
+  function syncLight() {
+    els.watch.dataset.light = state.lightOn ? 'on' : 'off';
+  }
+
+  function triggerLight() {
+    state.lightOn = true;
+    syncLight();
+    window.clearTimeout(state.lightTimer);
+    state.lightTimer = window.setTimeout(function () {
+      state.lightOn = false;
+      syncLight();
+      forceHintRefresh();
+    }, 5200);
+  }
+
+  function toggleLight() {
+    if (state.lightOn) {
+      state.lightOn = false;
+      window.clearTimeout(state.lightTimer);
+      syncLight();
+    } else {
+      triggerLight();
+    }
+    beep('click');
+    forceHintRefresh();
+  }
+
+  /* ------------------------------------------------------------ chrono & timer */
+
+  function chronoElapsed(perf) {
+    return state.chrono.elapsed + (state.chrono.running ? Math.max(0, perf - state.chrono.startedAt) : 0);
+  }
+
+  function toggleChrono(perf) {
+    if (state.chrono.running) {
+      state.chrono.elapsed = chronoElapsed(perf);
+      state.chrono.running = false;
+      beep('stop');
+      toast('Chrono in pausa');
+    } else {
+      if (state.chrono.elapsed >= 99 * 60000 + 59999) state.chrono.elapsed = 0;
+      state.chrono.startedAt = perf;
+      state.chrono.running = true;
+      beep('start');
+      toast('Chrono avviato');
+    }
+    forceHintRefresh();
+  }
+
+  function resetChrono() {
+    if (state.chrono.running) {
+      beep('error');
+      toast('Ferma prima il chrono');
+      return;
+    }
+    if (state.chrono.elapsed === 0) {
+      beep('click');
+      return;
+    }
+    state.chrono.elapsed = 0;
+    beep('click');
+    toast('Chrono azzerato');
+  }
+
+  function timerRemaining(perf) {
+    if (!state.timer.running) return state.timer.remaining;
+    return Math.max(0, state.timer.remaining - Math.max(0, perf - state.timer.startedAt));
+  }
+
+  function toggleTimer(perf) {
+    if (state.timer.running) {
+      state.timer.remaining = timerRemaining(perf);
+      state.timer.running = false;
+      beep('stop');
+      toast('Timer in pausa');
+    } else {
+      if (state.timer.remaining <= 0) state.timer.remaining = state.timer.durationMs;
+      state.timer.startedAt = perf;
+      state.timer.running = true;
+      beep('start');
+      toast('Timer avviato');
+    }
+    forceHintRefresh();
+  }
+
+  function resetTimer() {
+    state.timer.running = false;
+    state.timer.remaining = state.timer.durationMs;
+    beep('click');
+    toast('Timer reimpostato');
+    forceHintRefresh();
+  }
+
+  function setTimerMinutes(minutes) {
+    state.settings.timerMinutes = Core.clamp(Math.round(minutes), 1, 99);
+    state.timer.durationMs = Core.timerDurationFromMinutes(state.settings.timerMinutes);
+    state.timer.remaining = state.timer.durationMs;
+    state.timer.running = false;
+    saveSettings();
+  }
+
+  /* ------------------------------------------------------------ ringing */
+
+  function startRinging(kind) {
+    if (state.ringing) return;
+    state.ringing = kind;
+    beepRing(kind);
+    window.clearInterval(state.ringingTimer);
+    state.ringingTimer = window.setInterval(function () {
+      beepRing(kind);
+    }, kind === 'alarm' ? 1500 : 1100);
+    forceHintRefresh();
+  }
+
+  function stopRinging() {
+    if (!state.ringing) return null;
+    var was = state.ringing;
+    state.ringing = null;
+    window.clearInterval(state.ringingTimer);
+    state.ringingTimer = 0;
+    beep('stop');
+    toast(was === 'alarm' ? 'Sveglia fermata' : 'Timer fermato');
+    forceHintRefresh();
+    return was;
+  }
+
+  function maybeTriggerAlarm(now) {
+    if (state.ringing) return;
+    if (!Core.isAlarmDue(now, state.settings.alarm)) return;
+    var key = Core.alarmOccurrenceKey(now);
+    if (key === state.lastAlarmKey) return;
+    state.lastAlarmKey = key;
+    storeAlarmKey(key);
+    startRinging('alarm');
+  }
+
+  /* ------------------------------------------------------------ actions */
+
+  function cycleMode() {
+    var index = MODES.indexOf(state.mode);
+    state.mode = MODES[(index + 1) % MODES.length];
+    state.alarmEdit = null;
+    beep('click');
+    forceHintRefresh();
+  }
+
+  function adjustAlarm(delta) {
+    if (!state.alarmEdit) return;
+    state.settings.alarm = Core.adjustAlarmField(state.settings.alarm, state.alarmEdit, delta);
+    saveSettings();
+    beep('tick');
+    forceHintRefresh();
+  }
+
+  function adjustTimer(delta) {
+    if (state.timer.running) return;
+    setTimerMinutes(Core.adjustTimerMinutes(state.settings.timerMinutes, delta));
+    beep('tick');
+    forceHintRefresh();
+  }
+
+  function adjust(delta) {
+    if (state.ringing) return;
+    if (state.mode === 'alarm' && state.alarmEdit) adjustAlarm(delta);
+    else if (state.mode === 'timer' && !state.timer.running) adjustTimer(delta);
+  }
+
+  function handleStart(perf) {
+    if (state.mode === 'beat' || state.mode === 'time') {
+      toggleChrono(perf);
+      return;
+    }
+    if (state.mode === 'chrono') {
+      toggleChrono(perf);
+      return;
+    }
+    if (state.mode === 'alarm') {
+      if (state.alarmEdit) {
+        adjustAlarm(1);
+      } else {
+        state.settings.alarm = {
+          hour: state.settings.alarm.hour,
+          minute: state.settings.alarm.minute,
+          enabled: !state.settings.alarm.enabled
+        };
+        saveSettings();
+        beep(state.settings.alarm.enabled ? 'start' : 'stop');
+        toast(state.settings.alarm.enabled ? 'Sveglia accesa' : 'Sveglia spenta');
+        forceHintRefresh();
+      }
+      return;
+    }
+    if (state.mode === 'timer') {
+      toggleTimer(perf);
+    }
+  }
+
+  function handleReset(perf) {
+    if (state.mode === 'beat' || state.mode === 'time' || state.mode === 'chrono') {
+      resetChrono();
+      return;
+    }
+    if (state.mode === 'alarm') {
+      if (state.alarmEdit === null) state.alarmEdit = 'hour';
+      else if (state.alarmEdit === 'hour') state.alarmEdit = 'minute';
+      else state.alarmEdit = null;
+      beep('click');
+      forceHintRefresh();
+      return;
+    }
+    if (state.mode === 'timer') {
+      resetTimer(perf);
+    }
+  }
+
+  function handleAction(action) {
+    ensureAudio();
+    if (state.ringing) {
+      stopRinging();
+      return;
+    }
+    var perf = performance.now();
+    switch (action) {
+      case 'mode':
+        cycleMode();
+        break;
+      case 'light':
+        toggleLight();
+        break;
+      case 'start':
+        handleStart(perf);
+        break;
+      case 'reset':
+        handleReset(perf);
+        break;
+      default:
+        break;
+    }
+    forceHintRefresh();
+  }
+
+  function flashPressed(action) {
+    var nodes = document.querySelectorAll('[data-action="' + action + '"]');
+    nodes.forEach(function (node) {
+      node.classList.add('is-pressed');
+      window.setTimeout(function () {
+        node.classList.remove('is-pressed');
+      }, 140);
+    });
+  }
+
+  /* ------------------------------------------------------------ sound toggle & sheet */
+
+  function syncSoundUi() {
+    els.setSound.checked = state.settings.sound;
+    els.btnHeaderSound.setAttribute('aria-pressed', state.settings.sound ? 'true' : 'false');
+    els.btnHeaderSound.setAttribute('aria-label', state.settings.sound ? 'Disattiva i suoni' : 'Attiva i suoni');
+    els.btnHeaderSound.title = 'Suoni — S';
+  }
+
+  function toggleSound() {
+    state.settings.sound = !state.settings.sound;
+    saveSettings();
+    syncSoundUi();
+    if (state.settings.sound) beep('start');
+    toast(state.settings.sound ? 'Suoni attivati' : 'Suoni disattivati');
+  }
+
+  function openSheet() {
+    els.sheetBackdrop.hidden = false;
+    els.sheet.classList.add('is-open');
+    els.sheet.setAttribute('aria-hidden', 'false');
+    els.btnCloseSheet.focus({ preventScroll: true });
+  }
+
+  function closeSheet() {
+    if (!els.sheet.classList.contains('is-open')) return;
+    els.sheet.classList.remove('is-open');
+    els.sheet.setAttribute('aria-hidden', 'true');
+    window.setTimeout(function () {
+      if (!els.sheet.classList.contains('is-open')) els.sheetBackdrop.hidden = true;
+    }, 270);
+    els.btnHeaderSettings.focus({ preventScroll: true });
+  }
+
+  function syncSettingsUi() {
+    els.setUse24h.checked = state.settings.use24h;
+    els.setTilt.checked = state.settings.tilt;
+    syncSoundUi();
+    if (!state.settings.tilt) resetTilt();
+  }
+
+  function showInstallButtons(visible) {
+    els.btnInstall.hidden = !visible;
+    els.btnInstallSheet.hidden = !visible;
+  }
+
+  function installApp() {
+    if (!state.deferredInstall) {
+      toast('Usa il menu del browser per installare l’app');
+      return;
+    }
+    var promptEvent = state.deferredInstall;
+    state.deferredInstall = null;
+    showInstallButtons(false);
+    promptEvent.prompt();
+    promptEvent.userChoice
+      .then(function (choice) {
+        if (choice && choice.outcome === 'accepted') toast('Installazione avviata');
+        else toast('Installazione annullata');
+      })
+      .catch(function () {});
+  }
+
+  function syncOfflineUi() {
+    var standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+    var offline = window.navigator.onLine === false;
+    els.offlinePill.classList.toggle('is-offline', offline);
+    if (offline) setText(els.offlineText, 'Modalità offline');
+    else if (standalone) setText(els.offlineText, 'Installata · offline pronta');
+    else setText(els.offlineText, 'Offline pronta');
+  }
+
+  /* ------------------------------------------------------------ tilt */
+
+  var reducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resetTilt() {
+    els.watch.style.setProperty('--rx', '0deg');
+    els.watch.style.setProperty('--ry', '0deg');
+    els.watch.style.setProperty('--glare-x', '0%');
+  }
+
+  function onPointerMove(event) {
+    if (!state.settings.tilt || reducedMotion || event.pointerType === 'touch') return;
+    var rect = els.watch.getBoundingClientRect();
+    var nx = Core.clamp((event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2), -1, 1);
+    var ny = Core.clamp((event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2), -1, 1);
+    els.watch.style.setProperty('--ry', (nx * 5.2).toFixed(2) + 'deg');
+    els.watch.style.setProperty('--rx', (-ny * 4.2).toFixed(2) + 'deg');
+    els.watch.style.setProperty('--glare-x', (nx * 16).toFixed(1) + '%');
+  }
+
+  /* ------------------------------------------------------------ render */
+
+  function forceHintRefresh() {
+    state.hintKey = '';
+  }
+
+  function updateHints() {
+    var startHint;
+    var resetHint;
+    var contextVisible = false;
+    var contextLabel = '';
+    var contextDisabled = false;
+
+    if (state.mode === 'beat' || state.mode === 'time' || state.mode === 'chrono') {
+      startHint = state.chrono.running ? 'ferma chrono' : 'avvia chrono';
+      resetHint = 'azzera chrono';
+    } else if (state.mode === 'alarm') {
+      if (state.alarmEdit === 'hour') {
+        startHint = '+1 ora';
+        resetHint = 'passa ai minuti';
+        contextVisible = true;
+        contextLabel = 'MODIFICA ORE';
+      } else if (state.alarmEdit === 'minute') {
+        startHint = '+1 minuto';
+        resetHint = 'fine modifica';
+        contextVisible = true;
+        contextLabel = 'MODIFICA MINUTI';
+      } else {
+        startHint = state.settings.alarm.enabled ? 'spegni sveglia' : 'accendi sveglia';
+        resetHint = 'modifica ora';
+      }
+    } else {
+      if (state.timer.running) {
+        startHint = 'pausa timer';
+        resetHint = 'reimposta';
+        contextVisible = true;
+        contextLabel = 'TIMER IN CORSO';
+        contextDisabled = true;
+      } else {
+        startHint = 'avvia timer';
+        resetHint = 'reimposta';
+        contextVisible = true;
+        contextLabel = 'DURATA · ' + state.settings.timerMinutes + ' MIN';
+      }
+    }
+
+    var key = [
+      state.mode,
+      state.chrono.running ? '1' : '0',
+      state.alarmEdit || '-',
+      state.settings.alarm.enabled ? '1' : '0',
+      state.timer.running ? '1' : '0',
+      state.settings.timerMinutes,
+      state.lightOn ? '1' : '0'
+    ].join('|');
+    if (key === state.hintKey) return;
+    state.hintKey = key;
+
+    setText(els.dockMode, MODE_LABEL[state.mode]);
+    setText(els.hintMode, 'cambia schermata');
+    setText(els.hintLight, state.lightOn ? 'luce accesa' : 'retroilluminazione');
+    setText(els.hintStart, startHint);
+    setText(els.hintReset, resetHint);
+    els.contextRow.hidden = !contextVisible;
+    if (contextVisible) {
+      setText(els.contextLabel, contextLabel);
+      els.ctxMinus.disabled = contextDisabled;
+      els.ctxPlus.disabled = contextDisabled;
+    }
+  }
+
+  function updateLcd(now, perf) {
+    var mode = state.mode;
+    var tokens = '';
+    var sub = '';
+    var annMode = '';
+    var bellOn = state.settings.alarm.enabled;
+    var pmOn = false;
+    var runOn = state.chrono.running;
+    var colonOn = true;
+    var blinkIndexes = null;
+    var blinkAll = false;
+    var dimAll = false;
+    var blinkOff = Math.floor(perf / 430) % 2 === 1;
+
+    if (mode === 'beat') {
+      var beatFloat = Core.beatFloat(now);
+      var bmtParts = Core.bmtClock(now);
+      var bDate = Core.bmtDateParts(now);
+      tokens = '@' + Core.formatBeat(Core.beatFromDate(now));
+      annMode = 'INTERNET TIME';
+      sub = 'BMT ' + Core.pad(bmtParts.hours) + ':' + Core.pad(bmtParts.minutes) + ':' + Core.pad(bmtParts.seconds) +
+        ' · ' + Core.weekdayShort(bDate.weekday) + ' ' + Core.formatDateShort(bDate);
+      pmOn = false;
+      void beatFloat;
+    } else if (mode === 'time') {
+      var lp = Core.localParts(now, state.settings.use24h);
+      tokens = Core.pad(lp.hours) + ':' + Core.pad(lp.minutes);
+      annMode = 'LOCAL TIME';
+      sub = Core.weekdayShort(lp.weekday) + ' ' + Core.formatDateShort(lp) + ' · ' + Core.utcOffsetLabel(now);
+      pmOn = !state.settings.use24h && lp.suffix === 'PM';
+      colonOn = lp.seconds % 2 === 0;
+    } else if (mode === 'alarm') {
+      var alarm = state.settings.alarm;
+      tokens = Core.pad(alarm.hour) + ':' + Core.pad(alarm.minute);
+      annMode = 'ALARM';
+      bellOn = alarm.enabled || Boolean(state.ringing);
+      if (state.ringing === 'alarm') {
+        sub = 'SVEGLIA · STOP';
+        blinkAll = true;
+      } else if (state.alarmEdit === 'hour') {
+        sub = 'MODIFICA ORE · +1';
+        blinkIndexes = [0, 1];
+      } else if (state.alarmEdit === 'minute') {
+        sub = 'MODIFICA MINUTI · +1';
+        blinkIndexes = [3, 4];
+      } else {
+        sub = alarm.enabled ? 'ACCESA · 24H' : 'SPENTA · 24H';
+        dimAll = !alarm.enabled;
+      }
+    } else if (mode === 'chrono') {
+      var chronoText = Core.formatChrono(chronoElapsed(perf));
+      tokens = chronoText;
+      annMode = 'CHRONO';
+      sub = state.chrono.running ? 'IN CORSO · 1/100 SEC' : 'FERMO · RESET AZZERA';
+      runOn = state.chrono.running;
+    } else {
+      var remaining = timerRemaining(perf);
+      var tParts = Core.timerParts(remaining);
+      tokens = tParts.text;
+      annMode = 'TIMER';
+      if (state.ringing === 'timer') {
+        sub = 'TEMPO SCADUTO · STOP';
+        blinkAll = true;
+      } else if (tParts.done) {
+        sub = 'TEMPO SCADUTO';
+      } else if (state.timer.running) {
+        sub = 'CONTO ALLA ROVESCIA';
+      } else if (state.timer.remaining === state.timer.durationMs) {
+        sub = 'PRONTO · DURATA ' + state.settings.timerMinutes + ' MIN';
+      } else {
+        sub = 'IN PAUSA';
+      }
+      runOn = state.timer.running;
+      colonOn = true;
+    }
+
+    els.watch.dataset.mode = mode;
+    els.watch.dataset.ringing = state.ringing ? 'on' : 'off';
+    els.watch.dataset.edit = state.alarmEdit || 'none';
+
+    setText(els.annMode, annMode);
+    els.annMode.classList.add('is-on');
+    els.annRun.classList.toggle('is-on', runOn);
+    els.annPm.classList.toggle('is-on', Boolean(pmOn));
+    els.annBell.classList.toggle('is-on', Boolean(bellOn) && !(state.ringing && blinkOff));
+    setText(els.lcdSub, sub);
+
+    renderDisplay(tokens, {
+      colonOn: colonOn,
+      blinkIndexes: blinkIndexes,
+      blinkAll: blinkAll,
+      blinkOff: blinkOff,
+      dimAll: dimAll
+    });
+
+    if (state.ringing === 'alarm') els.annBell.classList.add('is-on');
+  }
+
+  function updatePanel(now, perf) {
+    var beatFloat = Core.beatFloat(now);
+    var beat = Core.beatFromDate(now);
+    var lp = Core.localParts(now, state.settings.use24h);
+    var bDate = Core.bmtDateParts(now);
+    var localStr = Core.formatLocalClockSeconds(now, state.settings.use24h);
+    if (!state.settings.use24h) localStr += ' ' + lp.suffix;
+
+    var key = [
+      Core.formatBeat(beat),
+      Core.pad(bDate.day) + Core.pad(bDate.month),
+      localStr,
+      Core.weekdayShort(lp.weekday) + lp.day,
+      beatFloat.toFixed(1)
+    ].join('|');
+    if (key !== state.readKey) {
+      state.readKey = key;
+      setText(els.readBeat, '@' + Core.formatBeat(beat));
+      setText(els.readBmt, Core.formatBmtClock(now));
+      setText(els.readLocal, localStr);
+      setText(els.readDate, Core.weekdayShort(lp.weekday) + ' ' + Core.formatDateLong(lp));
+      els.readDate.title = Core.weekdayLong(lp.weekday) + ' ' + Core.formatDateLong(lp);
+      setText(els.readBeatFraction, beatFloat.toFixed(1));
+    }
+
+    var pct = Core.clamp(beatFloat / 10, 0, 100);
+    var pctKey = pct.toFixed(2);
+    if (pctKey !== state.lastProgressKey) {
+      state.lastProgressKey = pctKey;
+      els.beatFill.style.width = pct.toFixed(2) + '%';
+      els.beatMarker.style.left = pct.toFixed(2) + '%';
+      els.beatProgress.setAttribute('aria-valuenow', String(Math.round(beatFloat)));
+    }
+
+    var aria = 'Display ' + MODE_NAME[state.mode] + ': ' + els.lcdMain.textContent;
+    var ariaKey = state.mode + '|' + key + '|' + els.lcdSub.textContent + '|' + (state.ringing || '');
+    if (ariaKey !== state.ariaKey) {
+      state.ariaKey = ariaKey;
+      els.lcd.setAttribute(
+        'aria-label',
+        'Display ' + state.mode + ': ' + els.lcdSub.textContent + ' — ' + Core.formatBeatTag(beat)
+      );
+      void aria;
+      void perf;
+    }
+  }
+
+  function tick() {
+    var now = new Date();
+    var perf = performance.now();
+
+    maybeTriggerAlarm(now);
+
+    if (state.timer.running && timerRemaining(perf) <= 0) {
+      state.timer.remaining = 0;
+      state.timer.running = false;
+      startRinging('timer');
+    }
+
+    updateLcd(now, perf);
+    updatePanel(now, perf);
+    updateHints();
+
+    window.requestAnimationFrame(tick);
+  }
+
+  /* ------------------------------------------------------------ wiring */
+
+  function bind() {
+    document.querySelectorAll('[data-action]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var action = button.getAttribute('data-action');
+        flashPressed(action);
+        handleAction(action);
+      });
+    });
+
+    els.ctxMinus.addEventListener('click', function () {
+      adjust(-1);
+      flashPressed('reset');
+    });
+
+    els.ctxPlus.addEventListener('click', function () {
+      adjust(1);
+      flashPressed('reset');
+    });
+
+    els.btnHeaderSound.addEventListener('click', toggleSound);
+    els.btnHeaderSettings.addEventListener('click', openSheet);
+    els.btnCloseSheet.addEventListener('click', closeSheet);
+    els.sheetBackdrop.addEventListener('click', closeSheet);
+
+    els.setUse24h.addEventListener('change', function () {
+      state.settings.use24h = els.setUse24h.checked;
+      saveSettings();
+      beep('click');
+      state.readKey = '';
+      state.ariaKey = '';
+    });
+
+    els.setSound.addEventListener('change', function () {
+      state.settings.sound = els.setSound.checked;
+      saveSettings();
+      syncSoundUi();
+      if (state.settings.sound) beep('start');
+    });
+
+    els.setTilt.addEventListener('change', function () {
+      state.settings.tilt = els.setTilt.checked;
+      saveSettings();
+      if (!state.settings.tilt) resetTilt();
+      beep('click');
+    });
+
+    els.btnInstall.addEventListener('click', installApp);
+    els.btnInstallSheet.addEventListener('click', installApp);
+
+    els.stage.addEventListener('pointermove', onPointerMove);
+    els.stage.addEventListener('pointerleave', resetTilt);
+
+    document.addEventListener('keydown', function (event) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      var target = event.target;
+      var tag = target && target.tagName ? target.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      var sheetOpen = els.sheet.classList.contains('is-open');
+
+      if (event.key === 'Escape') {
+        if (sheetOpen) closeSheet();
+        return;
+      }
+      if (sheetOpen) return;
+
+      if (event.key === 'm' || event.key === 'M') {
+        event.preventDefault();
+        flashPressed('mode');
+        handleAction('mode');
+      } else if (event.key === 'l' || event.key === 'L') {
+        event.preventDefault();
+        flashPressed('light');
+        handleAction('light');
+      } else if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        flashPressed('reset');
+        handleAction('reset');
+      } else if (event.key === 's' || event.key === 'S') {
+        event.preventDefault();
+        toggleSound();
+      } else if (event.key === ' ' || event.code === 'Space') {
+        if (tag === 'BUTTON') return;
+        event.preventDefault();
+        flashPressed('start');
+        handleAction('start');
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        adjust(1);
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        adjust(-1);
+      }
+    });
+
+    window.addEventListener('online', syncOfflineUi);
+    window.addEventListener('offline', syncOfflineUi);
+
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      state.deferredInstall = event;
+      showInstallButtons(true);
+    });
+
+    window.addEventListener('appinstalled', function () {
+      state.deferredInstall = null;
+      showInstallButtons(false);
+      syncOfflineUi();
+      toast('Beat Aluminium installata');
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready
+        .then(function () {
+          syncOfflineUi();
+        })
+        .catch(function () {});
+    }
+  }
+
+  function init() {
+    buildBezelTicks();
+    syncSettingsUi();
+    syncOfflineUi();
+    showInstallButtons(false);
+    els.setUse24h.checked = state.settings.use24h;
+    els.setSound.checked = state.settings.sound;
+    els.setTilt.checked = state.settings.tilt;
+    syncSoundUi();
+    bind();
+    updateLcd(new Date(), performance.now());
+    updatePanel(new Date(), performance.now());
+    updateHints();
+    window.requestAnimationFrame(tick);
+  }
+
+  window.__BEAT_ALUMINIUM__ = {
+    getState: function () {
+      return {
+        mode: state.mode,
+        light: state.lightOn,
+        ringing: state.ringing,
+        alarmEdit: state.alarmEdit,
+        settings: JSON.parse(JSON.stringify(state.settings)),
+        chronoRunning: state.chrono.running,
+        timerRunning: state.timer.running
+      };
+    },
+    action: handleAction,
+    adjust: adjust
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
