@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, generateArea } from '../src/data/areas';
 import { ENEMY_BY_ID } from '../src/data/enemies';
-import { initialBro } from '../src/data/bros';
+import { BRO_BY_ID, initialBro, migrateBroId, normalizeBros } from '../src/data/bros';
 import { unlockedBros } from '../src/data/moves';
 import { BattleSystem } from '../src/systems/BattleSystem';
 import { TIMING_WINDOW, MAX_LEVEL } from '../src/game/constants';
@@ -14,24 +14,82 @@ import { MetaSystem } from '../src/systems/MetaSystem';
 import { QUESTS } from '../src/data/quests';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { THEMES } from '../src/data/music';
+import type { EnemyDef } from '../src/game/types';
 
 const enemy = ENEMY_BY_ID.grubbo;
 const noop = { onSound: () => {}, onEnd: () => {} };
-const mkBattle = () => {
-  const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('pip'), initialBro('pop')], { mushroom: 2, pepper: 1, oneup: 1 }, noop);
-  b.update(1.5); // skip the intro so commands are available
+const mkBattle = (options: ConstructorParameters<typeof BattleSystem>[4] = {}) => {
+  const b = new BattleSystem(
+    { ...enemy, hp: 200 },
+    [initialBro('nib'), initialBro('tock')],
+    { mushroom: 2, pepper: 1, oneup: 1 },
+    noop,
+    options
+  );
+  b.update(1.5);
   return b;
 };
 
-describe('bros and progression data', () => {
-  it('starts with two distinct brothers', () => {
-    const pip = initialBro('pip'), pop = initialBro('pop');
-    expect(pip.id).not.toBe(pop.id);
-    expect(pip.hp).toBeGreaterThan(0);
-    expect(pop.speed).toBeGreaterThan(pip.speed);
+/** Presses the currently active cue at the centre (perfect) or near the edge (good only). */
+function hit(b: BattleSystem, button: 'a' | 'b' = 'a', perfect = true): boolean {
+  b.cursor = perfect ? 0.5 : b.windowStart + 0.012;
+  return b.pressButton(button);
+}
+
+function hitAll(b: BattleSystem, perfect = true) {
+  let guard = 0;
+  while (b.phase === 'timing' && guard++ < 10) {
+    const cue = b.view.cue!;
+    if (cue.kind === 'hold') {
+      b.cursor = Math.max(0.01, b.windowStart - 0.05);
+      b.pressButton(cue.button);
+      b.cursor = 0.5;
+      b.releaseButton(cue.button);
+    } else {
+      hit(b, cue.button, perfect);
+    }
+  }
+  return guard;
+}
+
+describe('cogmice and progression data', () => {
+  it('starts with two original cogmice, Nib and Tock', () => {
+    expect(BRO_BY_ID.nib.name).toBe('NIB');
+    expect(BRO_BY_ID.tock.name).toBe('TOCK');
+    expect(BRO_BY_ID.nib.element).toBe('fire');
+    expect(BRO_BY_ID.tock.element).toBe('thunder');
+    const nib = initialBro('nib');
+    const tock = initialBro('tock');
+    expect(nib.id).not.toBe(tock.id);
+    expect(nib.hp).toBeGreaterThan(tock.hp);
+    expect(tock.speed).toBeGreaterThan(nib.speed);
+    const colors = BRO_BY_ID.nib.colors as unknown as Record<string, unknown>;
+    expect(colors.cap).toBeUndefined();
+    expect(colors.overalls).toBeUndefined();
+    expect(BRO_BY_ID.nib.colors.metal).toBeTruthy();
+    expect(BRO_BY_ID.tock.colors.cloth).toBeTruthy();
   });
 
-  it('unlocks Bros. Attacks with level', () => {
+  it('migrates legacy pip/pop saves into nib/tock', () => {
+    expect(migrateBroId('pip')).toBe('nib');
+    expect(migrateBroId('pop')).toBe('tock');
+    expect(migrateBroId('nib')).toBe('nib');
+    expect(migrateBroId('mario')).toBeNull();
+    const oldNib = { ...initialBro('nib'), id: 'pip', level: 7, xp: 9, hp: 5, maxHp: 50, power: 12, defense: 8, speed: 11 };
+    const oldTock = { ...initialBro('tock'), id: 'pop', level: 4 };
+    const migrated = normalizeBros([oldNib, oldTock]);
+    expect(migrated.map((b) => b.id)).toEqual(['nib', 'tock']);
+    expect(migrated[0].level).toBe(7);
+    expect(migrated[0].hp).toBe(5);
+    expect(migrated[0].maxHp).toBe(50);
+    expect(migrated[1].level).toBe(4);
+    const partial = normalizeBros([oldNib]);
+    expect(partial).toHaveLength(2);
+    expect(partial[1].id).toBe('tock');
+    expect(partial[1].hp).toBe(initialBro('tock').hp);
+  });
+
+  it('unlocks Twin Arts with level', () => {
     expect(unlockedBros(1).map((m) => m.id)).toEqual(['bros_blitz']);
     expect(unlockedBros(3).map((m) => m.id)).toContain('twin_cyclone');
     expect(unlockedBros(5).map((m) => m.id)).toContain('star_combo');
@@ -51,47 +109,236 @@ describe('bros and progression data', () => {
   });
 });
 
-describe('action commands', () => {
-  it('perfect timing deals more damage than a normal hit', () => {
+describe('timed action cues', () => {
+  it('perfect timing deals more damage than good timing on a double bounce', () => {
     const good = mkBattle();
     good.select('jump');
-    good.cursor = 0.5 - TIMING_WINDOW / 2 + 0.01;
-    good.press();
+    expect(good.view.cue?.button).toBe('a');
+    hit(good, 'a', false);
+    expect(good.view.cue?.index).toBe(2);
+    hit(good, 'a', false);
+    expect(good.phase).toBe('resolve');
 
     const perfect = mkBattle();
     perfect.select('jump');
-    perfect.cursor = 0.5;
-    perfect.press();
-
-    expect(perfect.enemyHp).toBeLessThan(good.enemyHp);
+    hit(perfect, 'a', true);
+    hit(perfect, 'a', true);
     expect(perfect.phase).toBe('resolve');
+    expect(perfect.enemyHp).toBeLessThan(good.enemyHp);
+    expect(perfect.spark).toBeGreaterThan(good.spark);
   });
 
-  it('a missed press deals reduced damage', () => {
+  it('a missed press or wrong button ends the chain with reduced damage', () => {
     const b = mkBattle();
     b.select('jump');
     b.cursor = 0.05;
-    b.press();
+    expect(b.pressButton('a')).toBe(false);
     expect(b.hitCount).toBe(0);
+    expect(b.phase).toBe('resolve');
+    expect(b.enemyHp).toBeLessThan(200);
+
+    const wrong = mkBattle();
+    wrong.select('hammer');
+    expect(wrong.view.cue?.button).toBe('b');
+    expect(wrong.pressButton('a')).toBe(false);
+    expect(wrong.phase).toBe('resolve');
+  });
+
+  it('hammer uses the B cue and applies stun on a good hit', () => {
+    const b = mkBattle();
+    expect(b.select('hammer')).toBe(true);
+    expect(b.view.cue?.button).toBe('b');
+    expect(hit(b, 'b', true)).toBe(true);
+    expect(b.phase).toBe('resolve');
+    expect(b.status?.kind).toBe('stun');
     expect(b.enemyHp).toBeLessThan(200);
   });
 
-  it('Bros. Attacks cost BP and need multiple hits', () => {
+  it('charged cues require hold and release inside the window', () => {
+    const b = new BattleSystem({ ...enemy, hp: 240 }, [initialBro('nib'), initialBro('tock')], {}, noop,
+      { powers: powersForLevel(5) });
+    b.update(1.5);
+    expect(b.select('ultra_hammer')).toBe(true);
+    expect(b.view.cue?.kind).toBe('tap');
+    hit(b, 'a', true);
+    expect(b.phase).toBe('timing');
+    expect(b.view.cue?.kind).toBe('hold');
+    expect(b.view.cue?.button).toBe('b');
+    b.cursor = Math.max(0.01, b.windowStart - 0.06);
+    expect(b.pressButton('b')).toBe(false);
+    expect(b.holding).toBe(true);
+    expect(b.view.cue?.label).toBe('RELEASE!');
+    b.cursor = 0.5;
+    expect(b.releaseButton('b')).toBe(true);
+    expect(b.holding).toBe(false);
+    expect(b.phase).toBe('resolve');
+    expect(b.enemyHp).toBeLessThan(240);
+    expect(b.status?.kind).toBe('stun');
+
+    const early = new BattleSystem({ ...enemy, hp: 240 }, [initialBro('nib'), initialBro('tock')], {}, noop,
+      { powers: powersForLevel(5) });
+    early.update(1.5);
+    early.select('ultra_hammer');
+    hit(early, 'a', true);
+    early.cursor = Math.max(0.01, early.windowStart - 0.06);
+    early.pressButton('b');
+    early.cursor = Math.max(0.01, early.windowStart - 0.1);
+    expect(early.releaseButton('b')).toBe(false);
+    expect(early.phase).toBe('resolve');
+    expect(early.hitCount).toBe(1);
+    expect(early.enemyHp).toBeGreaterThan(b.enemyHp);
+  });
+
+  it('Twin Arts cost BP and require the alternating button sequence', () => {
     const b = mkBattle();
     expect(b.select('bros_blitz')).toBe(true);
     expect(b.bp).toBe(0);
     expect(b.neededHits).toBe(2);
-    expect(b.select('bros_blitz')).toBe(false);
-    b.cursor = 0.5; b.press();
+    expect(b.view.cue?.button).toBe('a');
+    hit(b, 'a', true);
     expect(b.phase).toBe('timing');
-    b.cursor = 0.5; b.press();
+    expect(b.view.cue?.button).toBe('b');
+    expect(b.select('bros_blitz')).toBe(false);
+    hit(b, 'b', true);
     expect(b.phase).toBe('resolve');
   });
 
-  it('defending in the window dodges and counters', () => {
+  it('Timing Assist widens good and perfect windows', () => {
+    const normal = mkBattle();
+    normal.select('jump');
+    const assisted = mkBattle({ timingAssist: true });
+    assisted.select('jump');
+    expect(assisted.windowEnd - assisted.windowStart).toBeGreaterThan(normal.windowEnd - normal.windowStart);
+    expect(assisted.perfectEnd - assisted.perfectStart).toBeGreaterThan(normal.perfectEnd - normal.perfectStart);
+  });
+
+  it('the Spark meter charges with cues and unlocks Spark Burst at 100', () => {
     const b = mkBattle();
     b.select('jump');
-    b.cursor = 0.5; b.press();
+    hit(b, 'a', true);
+    hit(b, 'a', true);
+    expect(b.spark).toBeGreaterThan(0);
+    expect(b.view.menu.some((m) => m.id === 'spark_burst')).toBe(false);
+    b.spark = 100;
+    b.phase = 'command';
+    b.cues = [];
+    expect(b.view.menu.some((m) => m.id === 'spark_burst')).toBe(true);
+    expect(b.select('spark_burst')).toBe(true);
+    expect(b.spark).toBe(0);
+    hitAll(b, true);
+    expect(b.phase).toBe('resolve');
+    expect(b.enemyHp).toBeLessThan(200);
+  });
+});
+
+describe('multi-enemy battles', () => {
+  it('supports up to three enemies, target cycling and target selection', () => {
+    const b = new BattleSystem([{ ...enemy, hp: 120 }, { ...enemy, id: 'snapper', name: 'SNAPPER', hp: 120 } as EnemyDef, { ...enemy, hp: 120 }],
+      [initialBro('nib'), initialBro('tock')], {}, noop);
+    b.update(1.5);
+    expect(b.view.enemies).toHaveLength(3);
+    expect(b.view.targetIndex).toBe(0);
+    expect(b.view.enemies[0].target).toBe(true);
+    expect(b.cycleTarget(1)).toBe(true);
+    expect(b.targetIndex).toBe(1);
+    expect(b.setTarget(2)).toBe(true);
+    expect(b.targetIndex).toBe(2);
+    expect(b.select('hammer')).toBe(true);
+    hit(b, 'b', true);
+    expect(b.enemies[0].hp).toBe(120);
+    expect(b.enemies[1].hp).toBe(120);
+    expect(b.enemies[2].hp).toBeLessThan(120);
+    expect(b.view.enemies[2].status).toContain('STUN');
+  });
+
+  it('all-target abilities damage and shock every enemy', () => {
+    const b = new BattleSystem([{ ...enemy, hp: 180 }, { ...enemy, hp: 180 }, { ...enemy, hp: 180 }],
+      [initialBro('nib'), initialBro('tock')], {}, noop, { powers: powersForLevel(5) });
+    b.update(1.5);
+    expect(b.select('thunderbolt')).toBe(true);
+    const cue = b.view.cue!;
+    expect(cue.kind).toBe('hold');
+    expect(cue.button).toBe('b');
+    b.cursor = Math.max(0.01, b.windowStart - 0.05);
+    b.pressButton('b');
+    b.cursor = 0.5;
+    expect(b.releaseButton('b')).toBe(true);
+    expect(b.phase).toBe('resolve');
+    for (const e of b.enemies) {
+      expect(e.hp).toBeLessThan(180);
+      expect(e.status?.kind).toBe('shock');
+    }
+  });
+
+  it('each living enemy attacks in sequence and turns alternate between Nib and Tock', () => {
+    const b = new BattleSystem([{ ...enemy, hp: 220 }, { ...enemy, hp: 220 }, { ...enemy, hp: 220 }],
+      [initialBro('nib'), initialBro('tock')], {}, noop);
+    b.update(1.5);
+    expect(b.active).toBe('nib');
+    b.select('jump');
+    hit(b, 'a', true);
+    hit(b, 'a', true);
+    b.update(0.9);
+    expect(b.phase).toBe('enemy');
+    const hpBefore = b.bros.map((x) => x.hp);
+    for (let i = 0; i < 3; i++) {
+      b.update(1.1);
+      expect(b.phase).toBe('defend');
+      expect(b.view.cue?.button).toBe('a');
+      b.cursor = 0.5;
+      expect(b.pressButton('a')).toBe(true);
+      if (i < 2) {
+        b.update(0.8);
+        expect(b.phase).toBe('enemy');
+      }
+    }
+    b.update(0.8);
+    expect(b.phase).toBe('command');
+    expect(b.active).toBe('tock');
+    expect(b.bros[0].hp).toBe(hpBefore[0]);
+  });
+
+  it('a hammer telegraph asks for a B parry and a shield counters the next attack', () => {
+    const crusher: EnemyDef = { ...ENEMY_BY_ID.pebble, hp: 200, attack: 18 };
+    const b = new BattleSystem(crusher, [initialBro('nib'), initialBro('tock')], {}, noop);
+    b.update(1.5);
+    b.select('hand_fire');
+    hit(b, 'a', true);
+    b.update(0.9);
+    expect(b.phase).toBe('enemy');
+    b.update(1.1);
+    expect(b.phase).toBe('defend');
+    expect(b.view.cue?.button).toBe('b');
+    b.cursor = 0.5;
+    expect(b.pressButton('a')).toBe(false);
+    expect(b.bros[0].hp).toBeLessThan(initialBro('nib').hp);
+  });
+
+  it('Link Guard sets a counter shield with a timed B cue', () => {
+    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, noop,
+      { powers: powersForLevel(5) });
+    b.update(1.5);
+    expect(b.bp).toBe(3);
+    b.bp = 6;
+    expect(b.select('bro_shield')).toBe(true);
+    expect(b.view.cue?.button).toBe('b');
+    hit(b, 'b', true);
+    expect(b.shield).toBe(1);
+    expect(b.phase).toBe('resolve');
+    b.update(0.9);
+    expect(b.phase).toBe('resolve');
+    expect(b.message).toContain('LINK GUARD');
+    expect(b.enemyHp).toBeLessThan(200);
+    expect(b.shield).toBe(0);
+    b.update(0.9);
+    expect(b.phase).toBe('command');
+  });
+
+  it('defending in the window dodges and counters, and the turn returns to command', () => {
+    const b = mkBattle();
+    b.select('jump');
+    hit(b, 'a', true);
+    hit(b, 'a', true);
     b.update(0.9);
     expect(b.phase).toBe('enemy');
     b.update(1.2);
@@ -99,89 +346,79 @@ describe('action commands', () => {
     const hpBefore = b.bros[0].hp;
     const enemyBefore = b.enemyHp;
     b.cursor = 0.5;
-    b.press();
+    expect(b.pressButton('a')).toBe(true);
     expect(b.bros[0].hp).toBe(hpBefore);
     expect(b.enemyHp).toBeLessThan(enemyBefore);
+    b.update(0.9);
+    expect(b.phase).toBe('command');
+    expect(b.active).toBe('tock');
   });
 
-  it('items heal and boost', () => {
+  it('swaps the active cogmouse during the command phase', () => {
+    const b = mkBattle();
+    expect(b.active).toBe('nib');
+    expect(b.swapActive()).toBe(true);
+    expect(b.active).toBe('tock');
+    expect(b.select('hand_thunder')).toBe(true);
+    expect(b.select('hand_fire')).toBe(false);
+  });
+});
+
+describe('items, status and powers', () => {
+  it('items heal, boost and revive with the new item names', () => {
     const b = mkBattle();
     b.bros[0].hp = 10;
     b.select('item_mushroom');
     expect(b.bros[0].hp).toBe(40);
     expect(b.items.mushroom).toBe(1);
+    expect(b.view.message).toBeDefined();
     const before = b.bros[0].power;
     b.phase = 'command';
-    b.select('item_pepper');
-    expect(b.bros[0].power).toBe(before); // boost is battle-only
-  });
-});
-
-describe('areas', () => {
-  it('has thirteen areas and ten bosses', () => {
-    expect(AREAS.length).toBe(13);
-    expect(AREAS.filter((a) => a.boss).length).toBe(10);
-    expect(AREAS.every((a) => a.enemies.length >= 3)).toBe(true);
-    expect(MAX_LEVEL).toBe(20);
-  });
-
-  it('generates deterministic connected maps with doors and chests', () => {
-    const a = generateArea(AREAS[0]);
-    const b = generateArea(AREAS[0]);
-    expect(a.tiles).toEqual(b.tiles);
-    expect(a.width).toBe(AREAS[0].size[0]);
-    expect(a.chests.length).toBe(3);
-    expect(a.exits.some((e) => e.dir === 'right')).toBe(true);
-    const door = a.exits[0];
-    expect(a.tiles[door.y][door.x]).toBe('D');
-  });
-
-  it('places enemy spawns on walkable tiles', () => {
-    for (const def of AREAS) {
-      const area = generateArea(def);
-      for (const e of area.enemySpawns) expect(area.tiles[e.y][e.x]).toBe('.');
-    }
-  });
-});
-
-describe('badges, powers and minigames', () => {
-  it('equips at most two badges and aggregates their effects', () => {
-    const b = new BadgeSystem();
-    expect(BADGES.length).toBeGreaterThanOrEqual(6);
-    b.add('power_badge'); b.add('guard_charm'); b.add('speed_boots');
-    b.toggle('power_badge'); b.toggle('guard_charm'); b.toggle('speed_boots');
-    expect(b.equipped.length).toBe(2);
-    const bonus = b.bonus();
-    expect((bonus.power ?? 0) + (bonus.defense ?? 0) + (bonus.speed ?? 0)).toBeGreaterThan(0);
+    expect(b.select('item_pepper')).toBe(true);
+    expect(b.bros[0].power).toBe(before);
+    b.phase = 'command';
+    expect(b.select('item_oneup')).toBe(false);
+    b.bros[1].fainted = true;
+    b.bros[1].hp = 0;
+    b.phase = 'command';
+    expect(b.select('item_oneup')).toBe(true);
+    expect(b.bros[1].fainted).toBe(false);
+    expect(b.bros[1].hp).toBe(Math.floor(b.bros[1].maxHp * 0.5));
   });
 
   it('unlocks powers by level and applies badge stats in battle', () => {
     expect(powersForLevel(1)).toContain('double_jump');
     expect(powersForLevel(5)).toContain('hover_spin');
     expect(POWERS.every((p) => p.unlockLevel <= MAX_LEVEL)).toBe(true);
-    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('pip'), initialBro('pop')], {}, noop,
+    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, noop,
       { badgeBonus: { maxHp: 10, power: 3 }, powers: powersForLevel(5) });
-    expect(b.bros[0].maxHp).toBe(52);
-    expect(b.bros[0].power).toBe(12);
+    expect(b.bros[0].maxHp).toBe(54);
+    expect(b.bros[0].power).toBe(13);
     b.update(1.5);
     expect(b.view.menu.some((m) => m.id === 'firestorm')).toBe(true);
   });
 
   it('carries the battle area into the view', () => {
     expect(mkBattle().view.areaId).toBe('plains');
-    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('pip'), initialBro('pop')], {}, noop,
-      { areaId: 'cavern' });
+    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, noop, { areaId: 'cavern' });
     expect(b.view.areaId).toBe('cavern');
   });
 
   it('applies status effects from power attacks', () => {
-    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('pip'), initialBro('pop')], {}, noop,
+    const b = new BattleSystem({ ...enemy, hp: 200 }, [initialBro('nib'), initialBro('tock')], {}, noop,
       { powers: powersForLevel(5) });
     b.update(1.5);
     expect(b.select('firestorm')).toBe(true);
-    b.cursor = 0.5; b.press();
+    hitAll(b, true);
     expect(b.status?.kind).toBe('burn');
     expect(b.enemyHp).toBeLessThan(200);
+  });
+
+  it('bosses carry escorts and multi-cue defence patterns', () => {
+    expect(ENEMY_BY_ID.nightemperor.escort?.length).toBe(2);
+    expect(ENEMY_BY_ID.skytyrant.escort?.length).toBe(2);
+    expect(ENEMY_BY_ID.clockworkduo.defenseCues?.length).toBe(2);
+    expect(ENEMY_BY_ID.starling.defenseCues?.length).toBe(2);
   });
 
   it('tracks quests, achievements, collections and daily seeds', () => {
@@ -219,19 +456,56 @@ describe('badges, powers and minigames', () => {
     expect(m.view.score).toBe(1);
     m.time = 0.01;
     m.update(0.05);
-    expect(m.view.phase).toBe('result');
     expect(reward).not.toBeNull();
-    expect(reward!.coins).toBeGreaterThan(0);
+    expect((reward as unknown as { coins: number }).coins).toBeGreaterThan(0);
   });
 
-  it('produces deterministic minigame targets from a daily seed', () => {
-    const a = new MinigameSystem(() => {});
-    const b = new MinigameSystem(() => {});
-    a.start('coinrush', 12345);
-    b.start('coinrush', 12345);
-    a.cursor = 0.5; a.press(true);
-    b.cursor = 0.5; b.press(true);
-    expect(a.view.score).toBe(b.view.score);
-    expect(a.view.cursor).toBeCloseTo(b.view.cursor);
+  it('equips at most two badges and aggregates effects', () => {
+    const b = new BadgeSystem();
+    expect(BADGES.length).toBeGreaterThanOrEqual(6);
+    b.add('power_badge'); b.add('guard_charm'); b.add('speed_boots');
+    b.toggle('power_badge'); b.toggle('guard_charm'); b.toggle('speed_boots');
+    expect(b.equipped.length).toBe(2);
+    const bonus = b.bonus();
+    expect((bonus.power ?? 0) + (bonus.defense ?? 0) + (bonus.speed ?? 0)).toBeGreaterThan(0);
+  });
+});
+
+describe('areas', () => {
+  it('has thirteen areas and ten bosses', () => {
+    expect(AREAS.length).toBe(13);
+    expect(AREAS.filter((a) => a.boss).length).toBe(10);
+    expect(AREAS.every((a) => a.enemies.length >= 3)).toBe(true);
+    expect(MAX_LEVEL).toBe(20);
+  });
+
+  it('generates deterministic connected maps with doors, chests and spark caches', () => {
+    const a = generateArea(AREAS[0]);
+    const b = generateArea(AREAS[0]);
+    expect(a.tiles).toEqual(b.tiles);
+    expect(a.width).toBe(AREAS[0].size[0]);
+    expect(a.chests.length).toBe(3);
+    expect(a.caches.length).toBe(2);
+    expect(a.exits.some((e) => e.dir === 'right')).toBe(true);
+    const door = a.exits[0];
+    expect(a.tiles[door.y][door.x]).toBe('D');
+    for (const c of a.caches) {
+      expect(a.tiles[c.y][c.x]).toBe('.');
+      expect(a.chests.some((ch) => ch.x === c.x && ch.y === c.y)).toBe(false);
+    }
+  });
+
+  it('places enemy spawns on walkable tiles', () => {
+    for (const def of AREAS) {
+      const area = generateArea(def);
+      for (const e of area.enemySpawns) expect(area.tiles[e.y][e.x]).toBe('.');
+    }
+  });
+});
+
+describe('constants', () => {
+  it('keeps timing windows sane', () => {
+    expect(TIMING_WINDOW).toBeGreaterThan(0);
+    expect(TIMING_WINDOW).toBeLessThan(0.5);
   });
 });

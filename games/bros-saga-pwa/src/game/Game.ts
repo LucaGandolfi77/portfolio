@@ -1,5 +1,5 @@
 import { AREAS, AREA_BY_ID } from '../data/areas';
-import { initialBro } from '../data/bros';
+import { initialBro, normalizeBros } from '../data/bros';
 import { ENEMY_BY_ID } from '../data/enemies';
 import { InputManager } from '../input/InputManager';
 import { TouchControls } from '../input/TouchControls';
@@ -20,9 +20,10 @@ import type { MinigameId } from './types';
 import { BattleSystem } from '../systems/BattleSystem';
 import { Overworld } from '../systems/Overworld';
 import { UI } from '../ui/UI';
-import type { BroState } from './types';
+import type { BroState, EnemyDef } from './types';
 
 const SAVE_KEY = 'bros-saga:save';
+const SETTINGS_KEY = 'bros-saga:settings';
 
 interface SaveData {
   version: number;
@@ -38,13 +39,21 @@ interface SaveData {
   challenge?: string;
 }
 
+interface GameSettings {
+  timingAssist: boolean;
+  haptics: boolean;
+}
+
 type Mode = 'menu' | 'world' | 'battle' | 'minigame' | 'paused';
 type RunKind = 'none' | 'endless' | 'bossrush' | 'daily';
 
 export class Game {
   mode: Mode = 'menu';
-  bros: BroState[] = [initialBro('pip'), initialBro('pop')];
+  bros: BroState[] = [initialBro('nib'), initialBro('tock')];
   items: Record<string, number> = { mushroom: 2, pepper: 1, oneup: 1 };
+  settings: GameSettings = { timingAssist: false, haptics: true };
+  private encounterCount = 0;
+  private lastEnemyIds: string[] = [];
   bp = 3;
   coins = 0;
   badges = new BadgeSystem();
@@ -88,8 +97,14 @@ export class Game {
       onQuestLog: () => this.ui.questLog(this.meta),
       onIntroDone: () => { this.mode = 'world'; this.touch.show(); this.audio.setTheme(this.areaId); this.audio.music(true); },
       onCommand: (id) => this.battle?.select(id),
-      onPress: () => this.battle?.press(),
+      onPress: (button) => this.battle?.pressButton(button),
+      onRelease: (button) => this.battle?.releaseButton(button),
+      onTarget: () => this.battle?.cycleTarget(1),
+      onTargetSelect: (index) => this.battle?.setTarget(index),
+      onSwapActive: () => this.battle?.swapActive(),
       onLevelStat: (stat) => this.battle?.chooseLevelStat(stat),
+      onHaptics: (on) => this.updateSettings({ haptics: on }),
+      onTimingAssist: (on) => this.updateSettings({ timingAssist: on }),
       onMinigame: (id) => this.startMinigame(id as MinigameId),
       onMinigamePress: (useA) => this.minigame.press(useA),
       onBadges: () => this.ui.badges(this.badges, this.coins),
@@ -109,17 +124,25 @@ export class Game {
       onSettingsBack: (fromPause) => {
         if (fromPause) this.audio.music(false);
         else { this.audio.setTheme('menu'); this.audio.music(true); }
-      }
+      },
+      getSettings: () => ({ ...this.settings })
     });
     this.touch = new TouchControls(app, this.input, () => this.togglePause());
     this.world = new Overworld({
-      onEncounter: (kind, preemptive) => this.startBattle(kind, preemptive),
+      onEncounter: (kind, preemptive, preemptiveKind) => this.startBattle(kind, preemptive, undefined, preemptiveKind),
       onExit: (to, dir) => this.changeArea(to, dir),
       onChest: (item) => { this.items[item] = (this.items[item] ?? 0) + 1; this.save(); },
+      onCache: (coins) => {
+        this.coins += coins;
+        this.audio.play('coin');
+        this.ui.dialogue(`Spark cache smashed! +${coins} coins`, 3);
+        this.save();
+      },
       onSound: (n) => this.audio.play(n),
       onDialogue: (t) => this.ui.dialogue(t),
       onNpc: (questId) => this.talkNpc(questId)
     });
+    this.loadSettings();
     this.input.onMenu = () => this.togglePause();
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.ui.main(this.hasSave());
@@ -139,6 +162,24 @@ export class Game {
     requestAnimationFrame(() => this.loop());
   }
 
+  private loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw) as Partial<GameSettings>;
+      this.settings = {
+        timingAssist: data.timingAssist === true,
+        haptics: data.haptics !== false
+      };
+    } catch { /* defaults */ }
+  }
+
+  private updateSettings(patch: Partial<GameSettings>) {
+    this.settings = { ...this.settings, ...patch };
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* storage unavailable */ }
+    this.ui.settings(this.mode === 'paused', this.settings);
+  }
+
   private hasSave(): boolean {
     try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; }
   }
@@ -149,7 +190,7 @@ export class Game {
     this.ngPlus = false;
     this.meta.reset();
     this.runKind = 'none';
-    this.bros = [initialBro('pip'), initialBro('pop')];
+    this.bros = [initialBro('nib'), initialBro('tock')];
     this.items = { mushroom: 2, pepper: 1, oneup: 1 };
     this.bp = 3;
     this.coins = 0;
@@ -157,6 +198,7 @@ export class Game {
     this.defeated = [];
     this.areaId = 'plains';
     this.battle = null;
+    this.encounterCount = 0;
     this.syncPowers();
     this.world.load('plains');
     areaBackdrop('plains');
@@ -174,8 +216,8 @@ export class Game {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return;
       const data = JSON.parse(raw) as SaveData;
-      if (data.version !== 1 && data.version !== 2 && data.version !== 3) return;
-      this.bros = data.bros;
+      if (![1, 2, 3, 4].includes(data.version)) return;
+      this.bros = normalizeBros(data.bros);
       this.items = data.items;
       this.defeated = data.defeated ?? [];
       this.areaId = data.areaId;
@@ -187,6 +229,7 @@ export class Game {
       this.runTimer = CHALLENGE_BY_ID[this.challenge]?.timer ?? 0;
       this.runKind = 'none';
       this.battle = null;
+      this.encounterCount = 0;
       this.world.load(this.areaId);
       areaBackdrop(this.areaId);
       this.syncPowers();
@@ -197,6 +240,7 @@ export class Game {
       this.audio.ensure();
       this.audio.setTheme(this.areaId);
       this.audio.music(true);
+      this.save();
     } catch { /* corrupted save ignored */ }
   }
 
@@ -210,7 +254,7 @@ export class Game {
     if (!raw) return;
     try {
       const data = JSON.parse(raw) as SaveData;
-      this.bros = data.bros.map((b) => ({ ...b, hp: b.maxHp, fainted: false }));
+      this.bros = normalizeBros(data.bros).map((b) => ({ ...b, hp: b.maxHp, fainted: false }));
       this.items = { ...(data.items ?? {}) };
       this.coins = data.coins ?? 0;
       this.badges = new BadgeSystem(data.badges ?? [], data.equipped ?? []);
@@ -357,7 +401,7 @@ export class Game {
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 3, bros: this.bros, items: this.items, areaId: this.areaId,
+        version: 4, bros: this.bros, items: this.items, areaId: this.areaId,
         defeated: this.defeated, coins: this.coins, badges: this.badges.owned,
         equipped: this.badges.equipped, meta: this.meta.data, ngPlus: this.ngPlus,
         challenge: this.challenge
@@ -371,6 +415,15 @@ export class Game {
       const idx = Number(e.code.slice(-1)) - 1;
       const entry = this.battle.view.menu[idx];
       if (entry) this.battle.select(entry.id);
+      return;
+    }
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      this.battle.swapActive();
+      return;
+    }
+    if (e.code === 'KeyQ') {
+      this.battle.cycleTarget(1);
     }
   }
 
@@ -385,21 +438,50 @@ export class Game {
     this.save();
   }
 
-  private startBattle(kind: string, preemptive: boolean, forcedKind?: string) {
+  private startBattle(
+    kind: string,
+    preemptive: boolean,
+    forcedKind?: string,
+    preemptiveKind: 'none' | 'jump' | 'hammer' = preemptive ? 'jump' : 'none',
+    groupOverride?: string[]
+  ) {
     if (this.mode !== 'world' && !forcedKind) return;
     const base = ENEMY_BY_ID[forcedKind ?? kind];
     if (!base) return;
+    let groupKinds: string[];
+    if (groupOverride?.length) {
+      groupKinds = groupOverride.filter((id) => ENEMY_BY_ID[id]).slice(0, 3);
+    } else if (forcedKind) {
+      groupKinds = [base.id];
+    } else if (base.boss) {
+      groupKinds = [base.id, ...(base.escort ?? [])].slice(0, 3);
+    } else {
+      groupKinds = [base.id];
+      const area = AREA_BY_ID[this.areaId];
+      const pool = (area?.enemies ?? []).filter((id) => id !== base.id && ENEMY_BY_ID[id]);
+      const extra = pool.length ? (this.encounterCount + base.id.length) % 3 : 0;
+      for (let i = 0; i < extra && groupKinds.length < 3; i++) {
+        groupKinds.push(pool[(this.encounterCount + i) % pool.length]);
+      }
+    }
+    if (!groupKinds.length) groupKinds = [base.id];
+    this.encounterCount++;
+    this.lastEnemyIds = groupKinds.slice();
     const challengeMode = CHALLENGE_BY_ID[this.challenge];
     const ng = this.ngPlus ? 1.35 : 1;
     const floor = this.runKind === 'endless' ? 1 + this.runFloor * 0.12 : 1;
     const hpScale = challengeMode.enemyHp * ng * floor * (preemptive ? 0.7 : 1);
     const atkScale = challengeMode.enemyAttack * ng * floor;
-    const enemy: typeof base = {
-      ...base,
-      hp: Math.max(1, Math.round(base.hp * hpScale)),
-      attack: Math.max(1, Math.round(base.attack * atkScale)),
-      xp: Math.round(base.xp * (1 + this.runFloor * 0.1))
-    };
+    const enemyDefs: EnemyDef[] = groupKinds.map((id, i) => {
+      const src = ENEMY_BY_ID[id] ?? base;
+      return {
+        ...src,
+        hp: Math.max(1, Math.round(src.hp * (i === 0 ? hpScale : hpScale * 0.85))),
+        attack: Math.max(1, Math.round(src.attack * (i === 0 ? atkScale : atkScale * 0.85))),
+        xp: Math.round(src.xp * (1 + this.runFloor * 0.1))
+      };
+    });
+    const leadEnemy = enemyDefs[0];
     this.mode = 'battle';
     this.input.clear();
     this.touch.hide();
@@ -407,45 +489,74 @@ export class Game {
     this.audio.setTheme(base.boss ? (base.id === 'nightemperor' ? 'final' : 'boss') : 'battle');
     this.audio.music(true);
     const currentArea = AREA_BY_ID[this.areaId];
-    const battleArea = currentArea && (currentArea.boss === enemy.id || currentArea.enemies.includes(enemy.id))
+    const battleArea = currentArea && (currentArea.boss === leadEnemy.id || currentArea.enemies.includes(leadEnemy.id))
       ? this.areaId
-      : AREAS.find((a) => a.boss === enemy.id || a.enemies.includes(enemy.id))?.id ?? this.areaId;
+      : AREAS.find((a) => a.boss === leadEnemy.id || a.enemies.includes(leadEnemy.id))?.id ?? this.areaId;
     areaBackdrop(battleArea);
-    this.battle = new BattleSystem(enemy, this.bros, challengeMode.noItems ? {} : this.items, {
+    this.battle = new BattleSystem(enemyDefs, this.bros, challengeMode.noItems ? {} : this.items, {
       onSound: (n) => {
         this.audio.play(n);
+        if (this.settings.haptics && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          if (n === 'timing' || n === 'good') navigator.vibrate(14);
+          else if (n === 'miss' || n === 'hurt') navigator.vibrate([18, 24, 18]);
+        }
         if (n === 'hit' || n === 'heavy' || n === 'counter') {
           this.renderer.kick(n === 'heavy' ? 6 : 3);
           this.renderer.burst(240, 100, n === 'counter' ? '#7fd8f0' : '#f4c542', n === 'heavy' ? 16 : 9);
         }
-        if (n === 'timing') this.renderer.popup('PERFECT!', 240, 70, '#f4c542');
+        if (n === 'timing') this.renderer.popup('PERFECT!', 240, 64, '#f4c542');
+        if (n === 'good') this.renderer.popup('GOOD!', 240, 64, '#7fd8f0');
+        if (n === 'miss') this.renderer.popup('MISS', 240, 64, '#ff7a7a');
+      },
+      onHit: (enemyIndex, damage, hitKind) => {
+        const view = this.battle?.view;
+        const count = view?.enemies.length ?? 1;
+        const xs = count === 1 ? [165] : count === 2 ? [110, 185] : [72, 135, 198];
+        const x = xs[Math.min(enemyIndex, xs.length - 1)] ?? 165;
+        const ys = count === 1 ? [78] : count === 2 ? [72, 72] : [68, 72, 68];
+        const y = ys[Math.min(enemyIndex, ys.length - 1)] ?? 72;
+        const color = hitKind === 'counter' ? '#7fd8f0' : hitKind === 'status' ? '#b0f0a0' : hitKind === 'heavy' ? '#ffb45a' : '#f4c542';
+        this.renderer.burst(x, y, color, hitKind === 'heavy' ? 14 : 8);
+        this.renderer.popup(`-${damage}`, x, y - 22, color);
       },
       onEnd: (res) => {
         this.battleWon = res.won;
+        this.lastEnemyIds = res.enemyIds;
         if (res.won) this.audio.music(false);
         this.bros = this.battle!.bros.map((b) => ({ ...b }));
         this.items = { ...this.battle!.items };
         this.bp = this.battle!.bp;
         if (res.won) {
-          if (!this.defeated.includes(enemy.id)) this.defeated.push(enemy.id);
-          this.coins += Math.max(1, Math.round(enemy.xp / 12)) + (this.badges.bonus().loot ?? 0);
-          this.meta.registerWin(enemy.id);
-          for (const q of QUESTS) {
-            if (q.targetKind === 'enemy' && q.target === enemy.id && this.meta.questProgress(q.id)) {
-              this.coins += q.reward.coins;
-              if (q.reward.badge) this.badges.add(q.reward.badge);
-              if (q.reward.item) this.items[q.reward.item] = (this.items[q.reward.item] ?? 0) + 1;
-              this.ui.dialogue(`QUEST COMPLETE · ${q.title}`, 5);
+          let coins = 0;
+          for (const enemyId of res.enemyIds) {
+            const def = ENEMY_BY_ID[enemyId];
+            if (!def) continue;
+            if (!this.defeated.includes(enemyId)) this.defeated.push(enemyId);
+            coins += Math.max(1, Math.round(def.xp / 12));
+            this.meta.registerWin(enemyId);
+            for (const q of QUESTS) {
+              if (q.targetKind === 'enemy' && q.target === enemyId && this.meta.questProgress(q.id)) {
+                coins += q.reward.coins;
+                if (q.reward.badge) this.badges.add(q.reward.badge);
+                if (q.reward.item) this.items[q.reward.item] = (this.items[q.reward.item] ?? 0) + 1;
+                this.ui.dialogue(`QUEST COMPLETE - ${q.title}`, 5);
+              }
             }
           }
-          this.runScore += 100 + enemy.xp;
+          this.coins += coins + (this.badges.bonus().loot ?? 0);
+          this.runScore += 100 + res.xp;
           this.syncPowers();
           this.checkAchievements();
         }
         this.save();
       }
-    }, { badgeBonus: this.badges.bonus(), powers: this.world.powers, areaId: battleArea });
-    if (preemptive) this.battle.enemyHp = Math.round(enemy.hp);
+    }, {
+      badgeBonus: this.badges.bonus(),
+      powers: this.world.powers,
+      areaId: battleArea,
+      timingAssist: this.settings.timingAssist,
+      preemptive: preemptiveKind
+    });
     this.ui.showBattle();
     this.ui.updateBattle(this.battle.view);
   }
@@ -465,7 +576,7 @@ export class Game {
       }
       return;
     }
-    if (this.battleWon && (this.battle.view.enemyId === 'nightemperor' || this.battle.view.enemyId === 'skytyrant' || this.battle.view.enemyId === 'starling')) {
+    if (this.battleWon && this.lastEnemyIds.some((id) => id === 'nightemperor' || id === 'skytyrant' || id === 'starling')) {
       this.battle = null;
       this.mode = 'menu';
       this.ui.showEnding();
@@ -549,8 +660,10 @@ export class Game {
       this.ui.setCoins(this.coins);
       this.ui.updateWorld(this.world, this.bros, this.items, this.runTimer);
     } else if (this.mode === 'battle' && this.battle) {
-      const press = input.a && !this.prevA;
-      if (press) this.battle.press();
+      if (input.a && !this.prevA) this.battle.pressButton('a');
+      if (!input.a && this.prevA) this.battle.releaseButton('a');
+      if (input.b && !this.prevB) this.battle.pressButton('b');
+      if (!input.b && this.prevB) this.battle.releaseButton('b');
       this.battle.update(dt);
       this.ui.updateBattle(this.battle.view);
     } else if (this.mode === 'minigame') {
@@ -583,6 +696,11 @@ export class Game {
   }
 
   /** Debug helpers for the automated smoke test. */
-  debugStartBattle(kind = 'grubbo') { this.startBattle(kind, false); }
-  debugWinBattle() { if (this.battle) this.battle.enemyHp = 0; }
+  debugStartBattle(kind = 'grubbo', extras: string[] = []) {
+    this.startBattle(kind, false, undefined, 'none', [kind, ...extras]);
+  }
+  debugWinBattle() {
+    if (!this.battle) return;
+    for (const e of this.battle.enemies) e.hp = 0;
+  }
 }

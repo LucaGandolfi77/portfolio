@@ -63,6 +63,7 @@ export interface AreaData {
   height: number;
   enemySpawns: { x: number; y: number; kind: string }[];
   chests: { x: number; y: number; opened: boolean }[];
+  caches: { x: number; y: number; opened: boolean }[];
   exits: { x: number; y: number; to: string; dir: 'left' | 'right' }[];
   spawn: { x: number; y: number };
 }
@@ -109,6 +110,19 @@ export function generateArea(def: AreaDef): AreaData {
     chests.push({ x, y, opened: false });
   }
 
+  const caches: AreaData['caches'] = [];
+  let cacheTries = 0;
+  while (caches.length < 2 && cacheTries < 300) {
+    cacheTries++;
+    const x = 3 + Math.floor(rand() * (w - 6));
+    const y = 2 + Math.floor(rand() * (h - 4));
+    if (tiles[y][x] !== '.') continue;
+    if (Math.abs(x - spawn.x) + Math.abs(y - spawn.y) < 3) continue;
+    if (chests.some((c) => c.x === x && c.y === y) || caches.some((c) => c.x === x && c.y === y)) continue;
+    if (exits.some((e) => e.x === x && e.y === y)) continue;
+    caches.push({ x, y, opened: false });
+  }
+
   const enemySpawns: AreaData['enemySpawns'] = [];
   for (let i = 0; i < 4 + Math.floor(rand() * 3); i++) {
     const x = 5 + Math.floor(rand() * (w - 10));
@@ -116,5 +130,5 @@ export function generateArea(def: AreaDef): AreaData {
     if (tiles[y][x] !== '.' || Math.abs(x - spawn.x) + Math.abs(y - spawn.y) < 5) continue;
     enemySpawns.push({ x, y, kind: def.enemies[i % def.enemies.length] });
   }
-  return { tiles, width: w, height: h, enemySpawns, chests, exits, spawn };
+  return { tiles, width: w, height: h, enemySpawns, chests, caches, exits, spawn };
 }

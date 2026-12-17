@@ -66,6 +66,7 @@ export function broSprite(def: BroDef, frame: number, action = false): HTMLCanva
   const col = def.colors;
   const r = (x: number, y: number, w: number, h: number, color: string) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
   const outline = '#161a28';
+  const eye = col.eye;
 
   const bob = f === 1 || f === 3 ? 1 : 0;
   const legA = f === 1 ? 1 : f === 2 ? 0 : f === 3 ? -1 : 0;
@@ -75,43 +76,110 @@ export function broSprite(def: BroDef, frame: number, action = false): HTMLCanva
   g.fillStyle = 'rgba(10,14,24,.28)';
   g.fillRect(3, 26, 14, 2);
 
-  // boots + legs
-  r(5 + legA, 20 + bob, 4, 6, outline);
-  r(11 + legB, 20 + bob, 4, 6, outline);
-  r(6 + legA, 21 + bob, 2, 4, shade(col.boots, 12));
-  r(12 + legB, 21 + bob, 2, 4, shade(col.boots, 12));
-  r(5 + legA, 25 + bob, 4, 2, '#2a1c10');
-
-  // overalls with straps
-  r(4, 11 + bob, 12, 10, outline);
-  r(5, 12 + bob, 10, 8, col.overalls);
-  r(5, 12 + bob, 10, 2, shade(col.overalls, 26));
-  r(6, 12 + bob, 2, 5, shade(col.overalls, -18));
-  r(12, 12 + bob, 2, 5, shade(col.overalls, -18));
-  // shirt and arms
-  r(5, 10 + bob, 10, 3, shade(col.shirt, -10));
-  r(2, 12 + bob + (action ? -2 : 0), 4, 7, outline);
-  r(3, 13 + bob + (action ? -2 : 0), 2, 5, col.skin);
-  r(14, 12 + bob, 4, 7, outline);
-  r(15, 13 + bob, 2, 5, col.skin);
-
-  // head
-  r(5, 4 + bob, 10, 8, outline);
-  r(6, 5 + bob, 8, 6, col.skin);
-  r(6, 5 + bob, 8, 2, shade(col.skin, 14));
-  // eyes + expression
-  r(8, 8 + bob, 2, 2, '#20202a');
-  r(12, 8 + bob, 2, 2, '#20202a');
-  r(9, 11 + bob, 3, 1, action ? '#8a3028' : '#a86644');
-
-  // cap with emblem and brim
-  r(4, 2 + bob, 12, 4, outline);
-  r(5, 3 + bob, 10, 3, shade(col.cap, 18));
-  r(3, 6 + bob, 14, 2, shade(col.cap, -12));
-  r(9, 3 + bob, 3, 3, col.shirt);
-
-  // moustache detail for the brave one
-  if (def.id === 'pip') { r(8, 10 + bob, 5, 1, '#5a3a20'); }
+  if (def.id === 'nib') {
+    // Round forge-mouse, spring tail and oversized hammer mitt.
+    r(15, 20 + bob, 2, 2, col.fur);
+    r(17, 18 + bob, 2, 2, col.accent);
+    r(16, 16 + bob, 2, 2, col.metal);
+    // legs + feet
+    r(5 + legA, 21 + bob, 4, 5, outline);
+    r(6 + legA, 22 + bob, 2, 3, col.fur);
+    r(5 + legA, 25 + bob, 4, 1, shade(col.cloth, -20));
+    r(11 + legB, 21 + bob, 4, 5, outline);
+    r(12 + legB, 22 + bob, 2, 3, col.fur);
+    r(11 + legB, 25 + bob, 4, 1, shade(col.cloth, -20));
+    // round vest body with belly patch
+    r(4, 12 + bob, 12, 10, outline);
+    r(5, 13 + bob, 10, 8, col.cloth);
+    r(7, 15 + bob, 6, 5, col.belly);
+    r(8, 13 + bob, 4, 2, shade(col.cloth, 24));
+    // ember scarf
+    r(5, 11 + bob, 9, 2, col.accent);
+    r(13, 12 + bob, 2, 3, shade(col.accent, -28));
+    // left paw
+    r(2, 15 + bob, 3, 5, outline);
+    r(3, 16 + bob, 2, 3, col.fur);
+    // right forge gauntlet
+    if (action) {
+      r(14, 10 + bob, 5, 6, outline);
+      r(15, 11 + bob, 3, 4, col.metal);
+      r(16, 9 + bob, 2, 2, shade(col.metal, 35));
+    } else {
+      r(15, 14 + bob, 4, 5, outline);
+      r(15, 15 + bob, 3, 3, col.metal);
+    }
+    // head with big ears
+    r(6, 5 + bob, 8, 7, outline);
+    r(7, 6 + bob, 6, 5, col.fur);
+    r(8, 9 + bob, 4, 2, col.belly);
+    r(4, 1 + bob, 4, 5, outline);
+    r(5, 2 + bob, 2, 3, col.fur);
+    r(5, 4 + bob, 1, 1, col.accent);
+    r(12, 1 + bob, 4, 5, outline);
+    r(13, 2 + bob, 2, 3, col.fur);
+    r(14, 4 + bob, 1, 1, col.accent);
+    // brass goggles on forehead
+    r(7, 5 + bob, 6, 2, col.metal);
+    r(8, 5 + bob, 1, 1, '#232334');
+    r(11, 5 + bob, 1, 1, '#232334');
+    // eyes and snout
+    r(8, 8 + bob, 2, 2, eye);
+    r(11, 8 + bob, 2, 2, eye);
+    r(9, 10 + bob, 2, 1, action ? '#8a3028' : shade(col.fur, -24));
+  } else {
+    // Tall storm-rat with long ears, monocle, striped scarf and coil pack.
+    r(16, 20 + bob, 2, 2, col.metal);
+    r(17, 18 + bob, 2, 2, col.accent);
+    r(15, 16 + bob, 2, 2, col.metal);
+    // coil backpack peeking behind the left shoulder
+    r(2, 12 + bob, 3, 5, outline);
+    r(3, 13 + bob, 1, 3, col.metal);
+    r(2, 13 + bob, 1, 1, col.accent);
+    // legs
+    r(6 + legA, 21 + bob, 3, 5, outline);
+    r(7 + legA, 22 + bob, 1, 3, col.cloth);
+    r(6 + legA, 25 + bob, 3, 1, shade(col.cloth, -28));
+    r(11 + legB, 21 + bob, 3, 5, outline);
+    r(12 + legB, 22 + bob, 1, 3, col.cloth);
+    r(11 + legB, 25 + bob, 3, 1, shade(col.cloth, -28));
+    // long teal coat
+    r(5, 12 + bob, 10, 10, outline);
+    r(6, 13 + bob, 8, 8, col.cloth);
+    r(7, 14 + bob, 6, 2, shade(col.cloth, 24));
+    r(9, 16 + bob, 2, 5, col.belly);
+    r(10, 17 + bob, 1, 1, col.metal);
+    // arms: paw and magnetic glove
+    r(3, 15 + bob, 3, 4, outline);
+    r(4, 16 + bob, 2, 2, col.fur);
+    r(15, 14 + bob, 4, 5, outline);
+    r(15, 15 + bob, 3, 3, col.metal);
+    if (action) {
+      r(15, 10 + bob, 4, 5, outline);
+      r(16, 11 + bob, 2, 3, col.metal);
+      r(16, 9 + bob, 2, 2, col.accent);
+    }
+    // striped scarf
+    r(5, 11 + bob, 10, 2, col.accent);
+    r(6, 11 + bob, 2, 2, shade(col.cloth, 18));
+    r(11, 11 + bob, 2, 2, shade(col.cloth, 18));
+    r(14, 12 + bob, 2, 4, col.accent);
+    r(14, 14 + bob, 2, 1, shade(col.cloth, 18));
+    // head and long ears
+    r(6, 5 + bob, 8, 7, outline);
+    r(7, 6 + bob, 6, 5, col.fur);
+    r(8, 9 + bob, 4, 2, col.belly);
+    r(4, 0 + bob, 3, 7, outline);
+    r(5, 1 + bob, 1, 5, col.fur);
+    r(5, 3 + bob, 1, 2, col.accent);
+    r(12, 0 + bob, 3, 7, outline);
+    r(13, 1 + bob, 1, 5, col.fur);
+    r(13, 3 + bob, 1, 2, col.accent);
+    // monocle on the right eye
+    r(11, 7 + bob, 3, 3, col.metal);
+    r(12, 8 + bob, 1, 1, eye);
+    r(8, 8 + bob, 2, 2, eye);
+    r(9, 10 + bob, 3, 1, action ? '#2e7a88' : shade(col.fur, -24));
+  }
 
   cache.set(key, c);
   return c;

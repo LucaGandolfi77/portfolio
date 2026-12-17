@@ -14,7 +14,7 @@ try {
   preloadSprites();
   preloadTiles();
 } catch (error) {
-  console.error('[BROS SAGA] failed to start', error);
+  console.error('[TWINSPARK SAGA] failed to start', error);
   app.innerHTML = `<div class="screen"><div class="panel"><h1>UNABLE TO START</h1>
     <p class="lead">A browser with Canvas 2D and JavaScript is required.</p>
     <p class="small muted">${String(error)}</p></div></div>`;

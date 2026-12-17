@@ -1,18 +1,17 @@
 """
-BROS. SAGA - 3D-to-2D sprite atlas.
+TWINSPARK SAGA - 3D-to-2D sprite atlas.
 
-Renders the two brothers and all 25 enemies with Blender's Workbench engine
-(flat materials, no AA, object outline), then packs every frame into a single
-transparent PNG atlas plus a JSON frame table.
+Renders Nib and Tock (the two cogmice) and all 25 enemies with Blender's
+Workbench engine (flat materials, no AA, object outline), then packs every
+frame into a single transparent PNG atlas plus a JSON frame table.
 
 Run:
-    /Volumes/PortableSSD/Programs/Blender.app/Contents/MacOS/Blender \
-        --background --factory-startup --python blender/build_sprites.py
+    blender --background --factory-startup --python blender/build_sprites.py
 
 Outputs:
     public/art/sprites/atlas.png
     public/art/sprites/atlas.json
-    /tmp/bros-sprites-preview/*.png   (contact sheets for inspection)
+    <temp>/bros-sprites-preview/*.png   (contact sheets for inspection)
 """
 import bpy
 import json
@@ -239,6 +238,118 @@ def build_brother(colors, beard=False):
     cube("brim_edge", (0, -0.92, 3.32), (1.0, 0.1, 0.2), cap_edge, root)
     cyl("emblem", (0, -0.97, 3.5), 0.16, 0.06, colors["shirt"], verts=12,
         rot=(math.radians(90), 0, 0), parent=root)
+    return root, leg_l, leg_r, arm_l, arm_r
+
+
+def build_nib():
+    """Nib: round forge-mouse with brass goggles, ember scarf and a hammer gauntlet."""
+    root = empty("root")
+    fur, belly, accent, cloth, metal, eye = "#b66a3c", "#f1d7b0", "#f28a3a", "#6d3b24", "#e8b455", "#20161a"
+
+    leg_l = empty("hip_l", (-0.42, 0, 0.98), root)
+    leg_r = empty("hip_r", (0.42, 0, 0.98), root)
+    for hip in (leg_l, leg_r):
+        cyl("leg", (0, 0, -0.32), 0.22, 0.42, cloth, verts=10, parent=hip)
+        sphere("foot", (0, -0.12, -0.52), 0.3, fur, scale=(1.1, 1.5, 0.62), parent=hip)
+        cube("toe", (0, -0.42, -0.56), (0.42, 0.36, 0.2), shade_hex(cloth, 0.68), hip)
+
+    sphere("body", (0, 0, 1.74), 1.12, fur, scale=(1.02, 0.9, 1.0), parent=root, seg=20, ring=12)
+    sphere("belly", (0, -0.78, 1.6), 0.76, belly, scale=(1.0, 0.34, 0.9), parent=root)
+    cube("apron", (0, -0.94, 1.42), (0.86, 0.14, 0.92), cloth, root)
+    cube("buckle", (0, -1.03, 1.55), (0.24, 0.07, 0.24), metal, root)
+    cube("strap_l", (-0.5, -0.8, 1.98), (0.18, 0.12, 0.56), cloth, root)
+    cube("strap_r", (0.5, -0.8, 1.98), (0.18, 0.12, 0.56), cloth, root)
+    cyl("scarf", (0, 0, 2.5), 0.86, 0.28, accent, verts=16, parent=root)
+    cube("scarf_tail", (0.74, 0.05, 2.16), (0.34, 0.34, 0.86), accent, root, rot=(0.1, 0.18, 0.1))
+    cube("scarf_stripe", (0.74, -0.14, 2.34), (0.36, 0.06, 0.16), shade_hex(accent, 0.72), root)
+
+    arm_l = empty("sh_l", (-1.02, 0, 2.08), root)
+    sphere("arm", (0, 0, -0.34), 0.28, fur, scale=(0.9, 1, 1.35), parent=arm_l)
+    sphere("paw", (0, -0.02, -0.78), 0.23, fur, parent=arm_l)
+    arm_r = empty("sh_r", (1.06, 0, 2.08), root)
+    cube("gauntlet", (0.04, -0.04, -0.42), (0.64, 0.68, 0.86), metal, arm_r)
+    cube("gauntlet_dark", (0.04, -0.38, -0.42), (0.44, 0.08, 0.5), shade_hex(metal, 0.62), arm_r)
+    cyl("gauntlet_spring", (0.04, 0, -0.94), 0.2, 0.24, shade_hex(metal, 0.78), verts=10, parent=arm_r)
+    cube("gauntlet_cuff", (0.04, 0, -0.02), (0.5, 0.5, 0.16), shade_hex(cloth, 1.1), arm_r)
+
+    sphere("head", (0, -0.02, 3.08), 0.98, fur, scale=(1.0, 0.94, 0.92), parent=root, seg=20, ring=12)
+    sphere("snout", (0, -0.8, 2.88), 0.42, belly, scale=(1.15, 0.82, 0.74), parent=root)
+    sphere("nose", (0, -1.18, 2.95), 0.14, "#3a2620", scale=(1.2, 0.7, 0.8), parent=root)
+    for sx in (-0.88, 0.88):
+        sphere("ear", (sx, 0.02, 3.84), 0.62, fur, scale=(1.0, 0.26, 1.0), parent=root, seg=16, ring=10)
+        sphere("ear_in", (sx, -0.14, 3.84), 0.4, accent, scale=(1.0, 0.16, 1.0), parent=root)
+    cube("goggle_band", (0, -0.76, 3.5), (1.34, 0.16, 0.16), metal, root)
+    for sx in (-0.34, 0.34):
+        cyl("goggle", (sx, -0.84, 3.52), 0.27, 0.16, metal, verts=14, rot=(math.radians(90), 0, 0), parent=root)
+        cyl("lens", (sx, -0.94, 3.52), 0.17, 0.08, "#253040", verts=14, rot=(math.radians(90), 0, 0), parent=root)
+    for sx in (-0.32, 0.32):
+        sphere("eye", (sx, -0.84, 3.04), 0.13, eye, scale=(1, 0.6, 1.2), parent=root)
+        sphere("glint", (sx - 0.04, -0.94, 3.1), 0.045, "#ffffff", parent=root)
+    cube("mouth", (0, -1.06, 2.72), (0.26, 0.08, 0.08), "#5a2f22", root)
+
+    tail = empty("tail", (0.92, 0.42, 1.2), root)
+    for i in range(4):
+        sphere("tail_link", (0.18 * i, 0.1 * i, 0.08 * i), 0.17 - i * 0.025, accent if i == 3 else fur, parent=tail)
+    return root, leg_l, leg_r, arm_l, arm_r
+
+
+def build_tock():
+    """Tock: lanky storm-rat with long ears, monocle, striped scarf and coil pack."""
+    root = empty("root")
+    fur, belly, accent, cloth, metal, eye = "#4f9aa8", "#e7f2e9", "#8fe6ef", "#274a65", "#c9a44c", "#12222a"
+
+    leg_l = empty("hip_l", (-0.32, 0, 1.24), root)
+    leg_r = empty("hip_r", (0.32, 0, 1.24), root)
+    for hip in (leg_l, leg_r):
+        cyl("leg", (0, 0, -0.46), 0.19, 0.64, cloth, verts=10, parent=hip)
+        cyl("sock", (0, 0, -0.78), 0.2, 0.16, accent, verts=10, parent=hip)
+        sphere("foot", (0, -0.12, -0.88), 0.26, fur, scale=(1.05, 1.5, 0.62), parent=hip)
+        cube("toe", (0, -0.4, -0.92), (0.36, 0.34, 0.18), shade_hex(cloth, 0.72), hip)
+
+    sphere("body", (0, 0, 2.02), 0.86, fur, scale=(0.8, 0.72, 1.18), parent=root, seg=20, ring=12)
+    cube("coat", (0, 0.04, 1.76), (1.3, 0.8, 0.96), cloth, root)
+    cube("coat_front_l", (-0.34, -0.48, 1.82), (0.26, 0.16, 1.06), cloth, root)
+    cube("coat_front_r", (0.34, -0.48, 1.82), (0.26, 0.16, 1.06), cloth, root)
+    cube("coat_belly", (0, -0.46, 1.9), (0.42, 0.12, 0.86), belly, root)
+    cube("coat_button", (0, -0.56, 1.86), (0.13, 0.06, 0.13), metal, root)
+    cube("coat_tail_l", (-0.54, 0.06, 1.12), (0.42, 0.6, 0.62), shade_hex(cloth, 0.86), root, rot=(0, 0.16, 0))
+    cube("coat_tail_r", (0.54, 0.06, 1.12), (0.42, 0.6, 0.62), shade_hex(cloth, 0.86), root, rot=(0, -0.16, 0))
+    cyl("scarf", (0, 0, 2.76), 0.66, 0.24, accent, verts=16, parent=root)
+    cube("scarf_stripe_a", (0, -0.56, 2.76), (0.34, 0.08, 0.26), shade_hex(cloth, 1.25), root)
+    cube("scarf_tail", (-0.62, 0.12, 2.38), (0.3, 0.28, 0.86), accent, root, rot=(0.12, -0.1, 0.08))
+    cube("scarf_tail_stripe", (-0.62, -0.05, 2.58), (0.32, 0.06, 0.16), shade_hex(cloth, 1.25), root)
+
+    # coil backpack peeking from the left side
+    cyl("pack_core", (-0.78, 0.28, 2.1), 0.32, 0.96, metal, verts=12, parent=root)
+    for k in range(3):
+        cyl("pack_ring", (-0.78, 0.28, 2.32 - k * 0.22), 0.42, 0.08, accent if k == 1 else shade_hex(metal, 0.76), verts=14, parent=root)
+    sphere("pack_spark", (-0.78, 0.28, 2.76), 0.16, accent, parent=root)
+
+    arm_l = empty("sh_l", (-0.82, 0, 2.48), root)
+    sphere("arm", (0, 0, -0.34), 0.22, fur, scale=(0.85, 1, 1.4), parent=arm_l)
+    sphere("paw", (0, -0.02, -0.76), 0.2, fur, parent=arm_l)
+    arm_r = empty("sh_r", (0.84, 0, 2.48), root)
+    sphere("arm_r_fur", (0, 0, -0.3), 0.2, fur, scale=(0.85, 1, 1.2), parent=arm_r)
+    cube("magnet_glove", (0.02, -0.02, -0.68), (0.46, 0.5, 0.52), metal, arm_r)
+    cyl("magnet_tip", (0.02, -0.02, -1.0), 0.15, 0.2, accent, verts=12, parent=arm_r)
+    cube("magnet_cuff", (0.02, 0, -0.34), (0.36, 0.4, 0.14), shade_hex(cloth, 1.12), arm_r)
+
+    sphere("head", (0, -0.02, 3.46), 0.78, fur, scale=(0.94, 0.9, 0.98), parent=root, seg=20, ring=12)
+    sphere("snout", (0, -0.68, 3.28), 0.34, belly, scale=(1.05, 0.9, 0.72), parent=root)
+    sphere("nose", (0, -0.98, 3.36), 0.12, "#1c3038", scale=(1.2, 0.7, 0.8), parent=root)
+    for sx in (-0.5, 0.5):
+        sphere("ear", (sx, 0.02, 4.32), 0.55, fur, scale=(0.46, 0.25, 1.32), parent=root, seg=16, ring=10)
+        sphere("ear_in", (sx, -0.12, 4.32), 0.35, accent, scale=(0.4, 0.16, 1.2), parent=root)
+    for sx in (-0.26, 0.26):
+        sphere("eye", (sx, -0.7, 3.5), 0.12, eye, scale=(1, 0.6, 1.2), parent=root)
+        sphere("glint", (sx - 0.035, -0.79, 3.55), 0.04, "#ffffff", parent=root)
+    cyl("monocle", (0.26, -0.78, 3.5), 0.24, 0.08, metal, verts=14, rot=(math.radians(90), 0, 0), parent=root)
+    cyl("monocle_lens", (0.26, -0.84, 3.5), 0.17, 0.05, "#9fe8f0", verts=14, rot=(math.radians(90), 0, 0), parent=root)
+    cube("mouth", (0, -0.9, 3.12), (0.22, 0.08, 0.07), "#2a5560", root)
+
+    tail = empty("tail", (0.62, 0.4, 1.35), root)
+    for i in range(4):
+        sphere("tail_link", (0.22 * i, 0.1 * i, 0.18 * (i % 2)), 0.15 - i * 0.02, accent if i == 3 else metal, parent=tail)
     return root, leg_l, leg_r, arm_l, arm_r
 
 
@@ -515,19 +626,20 @@ def build_chest():
 # render everything
 # ---------------------------------------------------------------------------
 BROTHERS = [
-    ("pip", {"cap": "#e05a52", "shirt": "#f2f2f2", "overalls": "#3d63b8", "skin": "#f6d8b8", "boots": "#6b4423"}, True),
-    ("pop", {"cap": "#59c46f", "shirt": "#f2f2f2", "overalls": "#2f8b4c", "skin": "#f6d8b8", "boots": "#6b4423"}, False),
+    ("nib", build_nib),
+    ("tock", build_tock),
 ]
 POSES = ["0", "1", "2", "3", "action"]
 POSE_MODES = {"0": "idle", "1": "walk1", "2": "walk2", "3": "walk3", "action": "action"}
 
 entries = []
 
-print("Rendering brothers...")
-for bro_id, colors, beard in BROTHERS:
+print("Rendering cogmice...")
+for bro_id, builder in BROTHERS:
     clear()
-    root, ll, lr, al, ar = build_brother(colors, beard)
-    set_camera(10, 4.6, 1.95)
+    sh.object_outline_color = (0.03, 0.04, 0.08)
+    root, ll, lr, al, ar = builder()
+    set_camera(10, 5.25, 2.15)
     for pose in POSES:
         pose_bro(root, ll, lr, al, ar, POSE_MODES[pose])
         path = os.path.join(TMP, f"bro-{bro_id}-{pose}.png")

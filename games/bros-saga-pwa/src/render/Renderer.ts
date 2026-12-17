@@ -180,6 +180,26 @@ export class Renderer {
     for (const c of world.data.chests) {
       g.drawImage(chestSprite(c.opened), Math.round(c.x * TILE - cam.x) - 8, Math.round(c.y * TILE - cam.y - 2), 32, 16);
     }
+    for (const c of world.data.caches) {
+      if (c.opened) continue;
+      const cx = Math.round(c.x * TILE - cam.x) + 8;
+      const cy = Math.round(c.y * TILE - cam.y) + 9;
+      const bob = Math.sin(time * 3 + c.x) * 1.2;
+      g.fillStyle = 'rgba(10,12,22,.3)';
+      g.beginPath(); g.ellipse(cx, cy + 7, 8, 3, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1a2438';
+      g.fillRect(cx - 7, cy - 6 + bob, 14, 13);
+      g.fillStyle = '#b8a06a';
+      g.fillRect(cx - 5, cy - 4 + bob, 10, 9);
+      g.fillStyle = '#e8b455';
+      g.fillRect(cx - 8, cy - 8 + bob, 3, 4);
+      g.fillRect(cx + 5, cy - 8 + bob, 3, 4);
+      g.fillStyle = '#8fe6ef';
+      const pulse = 0.55 + 0.45 * Math.sin(time * 5 + c.y);
+      g.globalAlpha = pulse;
+      g.fillRect(cx - 1, cy - 1 + bob, 3, 3);
+      g.globalAlpha = 1;
+    }
     for (const e of world.enemies) {
       const ed = ENEMY_BY_ID[e.kind];
       const s = enemySprite(ed, Math.floor(time * 3));
@@ -209,7 +229,7 @@ export class Renderer {
     }
 
     const f = world.follower;
-    const fDef = BRO_BY_ID[world.leader === 'pip' ? 'pop' : 'pip'];
+    const fDef = BRO_BY_ID[world.leader === 'nib' ? 'tock' : 'nib'];
     this.drawBro(g, fDef, f.x - cam.x, f.y - cam.y, time, false, world.moving);
     const lDef = BRO_BY_ID[world.leader];
     this.drawBro(g, lDef, world.x - cam.x, world.y - cam.y, time, world.actionFlash > 0, world.moving);
@@ -303,7 +323,6 @@ export class Renderer {
     const backdrop = areaBackdrop(view.areaId);
     if (backdrop) {
       g.drawImage(backdrop, 0, 0, VIEW_W, VIEW_H);
-      // Keep the pixel art readable under the battle HUD.
       const vignette = g.createLinearGradient(0, VIEW_H - 78, 0, VIEW_H);
       vignette.addColorStop(0, 'rgba(10,14,26,0)');
       vignette.addColorStop(1, 'rgba(10,14,26,.4)');
@@ -316,7 +335,6 @@ export class Renderer {
       grad.addColorStop(1, '#1b2748');
       g.fillStyle = grad;
       g.fillRect(0, 0, VIEW_W, VIEW_H);
-      // layered hills
       g.fillStyle = '#3d5a72';
       for (let i = 0; i < 8; i++) {
         const x = i * 70 - ((time * 6) % 70);
@@ -330,47 +348,119 @@ export class Renderer {
       for (let i = 0; i < 40; i++) g.fillRect((i * 53) % VIEW_W, 200 + ((i * 29) % 60), 12, 2);
     }
 
-    // Soft elemental aura: keeps dark sprites readable on dark backdrops.
-    const aura = view.enemyColors.accent;
-    if (/^#[0-9a-f]{6}$/i.test(aura)) {
-      const ar = parseInt(aura.slice(1, 3), 16);
-      const ag = parseInt(aura.slice(3, 5), 16);
-      const ab = parseInt(aura.slice(5, 7), 16);
-      const glow = g.createRadialGradient(240, 108, 10, 240, 108, 82);
-      glow.addColorStop(0, `rgba(${ar},${ag},${ab},.22)`);
-      glow.addColorStop(0.55, `rgba(${ar},${ag},${ab},.08)`);
-      glow.addColorStop(1, `rgba(${ar},${ag},${ab},0)`);
-      g.fillStyle = glow;
-      g.fillRect(150, 18, 180, 180);
-    }
+    const enemies = view.enemies;
+    const count = enemies.length;
+    const xs = count === 1 ? [165] : count === 2 ? [110, 185] : [72, 135, 198];
+    const baseY = count === 1 ? 78 : count === 2 ? 72 : 68;
+    const scale = count === 1 ? 2.6 : count === 2 ? 2.0 : 1.65;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 4);
 
-    const enemy = enemySprite({ id: view.enemyId, colors: view.enemyColors } as EnemyDef, Math.floor(time * 4));
-    g.fillStyle = 'rgba(10,12,22,.32)';
-    g.beginPath(); g.ellipse(240, 146, 40, 6, 0, 0, Math.PI * 2); g.fill();
-    g.save();
-    g.translate(240, 96 + Math.sin(time * 2) * 4);
-    g.scale(3.2, 3.2);
-    g.drawImage(enemy, -16, -14);
-    g.restore();
+    enemies.forEach((e, i) => {
+      const x = xs[Math.min(i, xs.length - 1)];
+      const y = baseY + Math.sin(time * 2 + i * 1.3) * 3 + (i === 1 && count === 3 ? 4 : 0);
+      if (e.alive) {
+        const aura = e.colors.accent;
+        if (/^#[0-9a-f]{6}$/i.test(aura)) {
+          const ar = parseInt(aura.slice(1, 3), 16);
+          const ag = parseInt(aura.slice(3, 5), 16);
+          const ab = parseInt(aura.slice(5, 7), 16);
+          const glow = g.createRadialGradient(x, y, 8, x, y, 66);
+          glow.addColorStop(0, `rgba(${ar},${ag},${ab},.22)`);
+          glow.addColorStop(0.55, `rgba(${ar},${ag},${ab},.08)`);
+          glow.addColorStop(1, `rgba(${ar},${ag},${ab},0)`);
+          g.fillStyle = glow;
+          g.fillRect(x - 75, y - 75, 150, 150);
+        }
+      }
+      const def: EnemyDef = { ...(ENEMY_BY_ID[e.id] ?? { id: e.id, colors: e.colors }), colors: e.colors } as EnemyDef;
+      const sprite = enemySprite(def, Math.floor(time * 4 + i));
+      g.fillStyle = 'rgba(10,12,22,.32)';
+      g.beginPath(); g.ellipse(x, y + scale * 15, scale * 12, scale * 2.2, 0, 0, Math.PI * 2); g.fill();
+      g.save();
+      g.globalAlpha = e.alive ? 1 : 0.22;
+      g.translate(x, y);
+      if (e.target) g.scale(scale * 1.1, scale * 1.1);
+      else g.scale(scale, scale);
+      g.drawImage(sprite, -16, -14);
+      g.restore();
+      if (e.target && e.alive) {
+        const markerY = y - scale * 16 - 8 + Math.sin(time * 5) * 2;
+        g.fillStyle = '#f4c542';
+        g.beginPath();
+        g.moveTo(x - 5, markerY - 6);
+        g.lineTo(x + 5, markerY - 6);
+        g.lineTo(x, markerY + 1);
+        g.closePath();
+        g.fill();
+      }
+      if (e.status && e.alive) {
+        g.font = 'bold 8px monospace';
+        g.textAlign = 'center';
+        g.fillStyle = 'rgba(8,13,26,.7)';
+        const tw = g.measureText(e.status).width + 6;
+        g.fillRect(x - tw / 2, y + scale * 14 + 2, tw, 11);
+        g.fillStyle = e.status.startsWith('BURN') ? '#ff9a4a' : e.status.startsWith('SHOCK') ? '#8fd8ff' : e.status.startsWith('STUN') ? '#ffe08a' : '#c8f0a0';
+        g.fillText(e.status, x, y + scale * 14 + 10);
+      }
+    });
 
+    const timing = view.phase === 'timing' || view.phase === 'defend';
     view.bros.forEach((b, i) => {
       const def = BRO_BY_ID[b.id];
-      const x = i === 0 ? 92 : 168;
+      const active = b.id === view.activeBro;
+      let x = i === 0 ? 92 : 168;
+      let y = 172;
+      const action = timing && active;
+      if (active && timing && view.cue) {
+        if (view.cue.button === 'a') y -= Math.abs(Math.sin(time * 8)) * 7;
+        else x += Math.sin(time * 10) * 3;
+      }
       g.save();
       g.globalAlpha = b.fainted ? 0.35 : 1;
-      this.drawBro(g, def, x, 172, time, view.phase === 'timing');
+      this.drawBro(g, def, x, y, time, action, false);
+      if (active) {
+        g.fillStyle = '#f4c542';
+        g.beginPath();
+        g.moveTo(x - 4, y - 24);
+        g.lineTo(x + 4, y - 24);
+        g.lineTo(x, y - 19);
+        g.closePath();
+        g.fill();
+      }
       g.restore();
     });
 
-    if (view.status) {
-      const statusColor = view.status.startsWith('BURN') ? '#ff9a4a' : view.status.startsWith('SHOCK') ? '#8fd8ff' : '#c8f0a0';
-      g.font = 'bold 11px monospace';
-      g.textAlign = 'left';
-      const statusW = g.measureText(view.status).width + 12;
-      g.fillStyle = 'rgba(10,14,26,.66)';
-      g.fillRect(54, 10, statusW, 19);
-      g.fillStyle = statusColor;
-      g.fillText(view.status, 60, 24);
+    if (timing && view.cue) {
+      const activeIndex = view.bros.findIndex((b) => b.id === view.activeBro);
+      const bx = activeIndex <= 0 ? 92 : 168;
+      const by = 132;
+      const color = view.cue.button === 'a' ? '#f4c542' : '#7fd8f0';
+      const r = 13 + pulse * 2;
+      g.save();
+      g.globalAlpha = 0.9;
+      g.fillStyle = 'rgba(8,13,26,.82)';
+      g.beginPath();
+      g.arc(bx, by, r, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = color;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(bx, by, r + pulse * 2, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = color;
+      g.font = 'bold 13px monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(view.cue.button.toUpperCase(), bx, by + 1);
+      g.font = 'bold 8px monospace';
+      g.textBaseline = 'alphabetic';
+      const label = view.cue.label.length > 14 ? view.cue.label.slice(0, 13) + '…' : view.cue.label;
+      const tw = g.measureText(label).width + 8;
+      g.fillStyle = 'rgba(8,13,26,.78)';
+      g.fillRect(bx - tw / 2, by - r - 15, tw, 11);
+      g.fillStyle = color;
+      g.fillText(label, bx, by - r - 6);
+      g.restore();
     }
 
     this.drawEffects(g);
@@ -412,8 +502,8 @@ export class Renderer {
       const ry = 158 + Math.sin(time * 6) * 24;
       g.strokeStyle = '#f6e3c0'; g.lineWidth = 3;
       g.beginPath(); g.arc(240, ry, 72, Math.PI, 0); g.stroke();
-      g.fillStyle = '#e05a52'; g.fillRect(210, 178, 18, 20);
-      g.fillStyle = '#59c46f'; g.fillRect(252, 178, 18, 20);
+      g.fillStyle = '#f28a3a'; g.fillRect(210, 178, 18, 20);
+      g.fillStyle = '#8fe6ef'; g.fillRect(252, 178, 18, 20);
     } else if (view.id === 'recipedash') {
       const cols = ['#e05a52', '#f4c542', '#59c46b'];
       for (let i = 0; i < 3; i++) { g.fillStyle = cols[i]; g.fillRect(150 + i * 70, 62, 42, 34); g.fillStyle = '#ffffff'; g.globalAlpha = 0.25; g.fillRect(154 + i * 70, 66, 34, 6); g.globalAlpha = 1; }

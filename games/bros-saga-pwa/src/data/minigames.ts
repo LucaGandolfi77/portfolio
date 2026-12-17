@@ -12,8 +12,8 @@ export const MINIGAMES: MinigameDef[] = [
     seconds: 25, reward: { coins: 10, bp: 1, badge: 'timing_core' }
   },
   {
-    id: 'jumprope', name: 'JUMP ROPE', description: 'Keep the rhythm with both brothers.',
-    instruction: 'Alternate A and B each time the rope reaches the brothers.',
+    id: 'jumprope', name: 'JUMP ROPE', description: 'Keep the rhythm with both cogmice.',
+    instruction: 'Alternate A and B each time the rope reaches Nib and Tock.',
     seconds: 30, reward: { coins: 9, bp: 2, item: 'pepper' }
   },
   {

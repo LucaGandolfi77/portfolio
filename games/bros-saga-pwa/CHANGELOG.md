@@ -4,6 +4,29 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- **Rebrand to TWINSPARK SAGA — The Clockstar Letter**: new original duo **Nib & Tock**, two cogmice of the Clockwork Wards (round forge-mouse with brass goggles, ember scarf, spring tail and hammer gauntlet; tall storm-rat with long ears, monocle, striped scarf, coil pack and magnetic glove). No caps, moustaches or overalls.
+- **Multi-enemy battles (up to 3)**: enemy formations scale with area encounters, bosses bring escorts (up to 2), enemy HP cards are clickable to pick a target, `TARGET` button/Q cycles, `SWAP` button/Tab chooses the next cogmouse, per-enemy statuses and attack queues.
+- **A/B cue engine**: data-driven cue sequences (`CueSpec`) with `tap` and `hold` (press & release) kinds, per-cue speed/window scaling, white perfect core, wrong-button and miss handling, partial chain damage.
+- **New move sets**: JUMP is a two-bounce A chain; HAMMER is a timed B swing that stuns; Cinder Hand/Arc Hand; Twin Arts **Cog Combo** (A,B), **Gearstorm** (A,B,A, all enemies), **Clockstar Rush** (A,B,B, hold-release A, all enemies); Spark techniques **Spring Storm**, **Anvil Drop** (A + hold-release B, all), **Forge Rush**, **Arc Tether** (hold-release B, all, shock), **Link Guard** (timed B counter shield) and the **Spark Burst** finisher unlocked by the new **Spark meter** (0–100).
+- **Defence patterns**: jump-telegraph low attacks use A, hammer-telegraph heavy attacks use B parry, blasts use a tighter A dodge; bosses chain multiple cues (Starling A→B, Clockwork Duo B→A, Sky Tyrant A→B, Storm Herald A→B, Night Emperor A→B→A).
+- **Overworld updates**: hammer-smashable **spark caches** for coins, jump vs hammer pre-emptive openings, renamed field powers and dialogues.
+- **Settings**: Timing Assist (wider good/perfect windows) and Haptics toggles persisted in `bros-saga:settings`; the pause-settings flow restores the previous scene.
+- **Blender art refresh**: Nib & Tock sprite poses in `sprites/atlas.png` and procedurally rendered title/key art, OG image, app icons and `icon.svg` featuring the cogmice and golden Clockstar gear.
+- **Save v4 migration**: v1–v3 saves with `pip`/`pop` are normalised to `nib`/`tock` with stat/level clamping; legacy IDs keep working.
+- Terminological cleanup: Ember Bun / Spark Root / Second Wind items, Twin Heart badge, Helpful Cogmice achievement, Warm Paws quest, Inbox/UI copy rewritten for Nib & Tock.
+
+### Changed
+
+- BattleSystem rewritten around a turn-order queue: player action → all living enemies act in order (status ticks, stun skips, Link Guard counters) → next cogmouse, with proper return to command phase.
+- UI battle HUD rebuilt for multi-enemy cards, target/swap buttons, Spark gauge, A/B cue buttons with pointerdown/up hold handling, panel-top message line and mobile layout.
+- Renderer draws up to three enemies with target marker, per-enemy status badges, jump/parry pose motion and a canvas cue ring (A/B with label).
+- Menu, intro, ending, How to Play, settings, manifest, metadata and docs rebranded to TWINSPARK SAGA.
+- Smoke tests rewritten for cross-platform Chrome detection, new branding, spark caches, multi-enemy flow, B/hold cues, Timing Assist and boss escorts; logic suite expanded to 30 tests.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

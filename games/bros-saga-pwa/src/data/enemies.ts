@@ -59,12 +59,18 @@ export const ENEMIES: EnemyDef[] = [
     id: 'vapor', name: 'VAPOR KING', hp: 150, attack: 19, defense: 10, speed: 10, xp: 120,
     weak: 'fire', resist: 'jump', boss: true,
     colors: { body: '#7a9ad0', accent: '#e0f0ff', eye: '#201040' }, telegraph: 'blast',
+    escort: ['gusto'],
     dialogue: 'A cloud with a grudge and excellent timing.'
   },
   {
     id: 'starling', name: 'STARLING', hp: 190, attack: 22, defense: 12, speed: 11, xp: 180,
     weak: 'hammer', resist: 'thunder', boss: true,
     colors: { body: '#f0c850', accent: '#fff8d0', eye: '#402010' }, telegraph: 'blast',
+    escort: ['mimicap'],
+    defenseCues: [
+      { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.0 },
+      { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.95 }
+    ],
     dialogue: 'The guardian of the last star. It knows every trick you know.'
   },
   {
@@ -89,18 +95,25 @@ export const ENEMIES: EnemyDef[] = [
     id: 'duneking', name: 'DUNE KING', hp: 220, attack: 23, defense: 13, speed: 9, xp: 210,
     weak: 'fire', resist: 'thunder', boss: true,
     colors: { body: '#d8a850', accent: '#fff0b0', eye: '#402010' }, telegraph: 'hammer',
+    escort: ['sandworm'],
     dialogue: 'The desert has a king. He does not like visitors.'
   },
   {
     id: 'frostwarden', name: 'FROST WARDEN', hp: 250, attack: 25, defense: 15, speed: 10, xp: 250,
     weak: 'fire', resist: 'hammer', boss: true,
     colors: { body: '#9fc8e8', accent: '#ffffff', eye: '#203050' }, telegraph: 'blast',
+    escort: ['iceling'],
     dialogue: 'It has guarded the peak for a thousand winters.'
   },
   {
     id: 'skytyrant', name: 'SKY TYRANT', hp: 300, attack: 28, defense: 16, speed: 13, xp: 320,
     weak: 'thunder', resist: 'fire', boss: true,
     colors: { body: '#8f7ad8', accent: '#f0e8ff', eye: '#301050' }, telegraph: 'blast',
+    escort: ['skyfin', 'iceling'],
+    defenseCues: [
+      { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.08 },
+      { button: 'b', label: 'PARRY!', kind: 'tap', speed: 0.98 }
+    ],
     dialogue: 'The storm above the keep. It has never lost.'
   },
   {
@@ -131,24 +144,40 @@ export const ENEMIES: EnemyDef[] = [
     id: 'sunkenwarden', name: 'SUNKEN WARDEN', hp: 340, attack: 30, defense: 19, speed: 11, xp: 380,
     weak: 'fire', resist: 'thunder', boss: true,
     colors: { body: '#4a7a8a', accent: '#c8e8f0', eye: '#102030' }, telegraph: 'hammer',
+    escort: ['tidewraith'],
     dialogue: 'It was a lighthouse once. Now it guards the drowned road.'
   },
   {
     id: 'clockworkduo', name: 'CLOCKWORK DUO', hp: 380, attack: 32, defense: 18, speed: 14, xp: 420,
     weak: 'thunder', resist: 'fire', boss: true,
     colors: { body: '#b8a06a', accent: '#f6e0a8', eye: '#302010' }, telegraph: 'blast',
+    defenseCues: [
+      { button: 'b', label: 'PARRY!', kind: 'tap', speed: 1.02 },
+      { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.98 }
+    ],
     dialogue: 'Two machines that finish each other\'s sentences.'
   },
   {
     id: 'stormherald', name: 'STORM HERALD', hp: 420, attack: 35, defense: 20, speed: 15, xp: 470,
     weak: 'hammer', resist: 'thunder', boss: true,
     colors: { body: '#7a8ac8', accent: '#e8f0ff', eye: '#202050' }, telegraph: 'blast',
+    escort: ['voidmoth', 'gusto'],
+    defenseCues: [
+      { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.08 },
+      { button: 'b', label: 'PARRY!', kind: 'tap', speed: 1.02 }
+    ],
     dialogue: 'The sky sends its announcement. It is not good news.'
   },
   {
     id: 'nightemperor', name: 'NIGHT EMPEROR', hp: 520, attack: 38, defense: 22, speed: 16, xp: 600,
     weak: 'bros', resist: 'fire', boss: true,
     colors: { body: '#3a2a58', accent: '#f4c542', eye: '#ff4060' }, telegraph: 'blast',
+    escort: ['voidmoth', 'ashgolem'],
+    defenseCues: [
+      { button: 'a', label: 'DODGE!', kind: 'tap', speed: 1.1 },
+      { button: 'b', label: 'PARRY!', kind: 'tap', speed: 1.04 },
+      { button: 'a', label: 'DODGE!', kind: 'tap', speed: 0.94, window: 0.92 }
+    ],
     dialogue: 'The one who wrote the letter. It has been waiting for you.'
   }
 ];

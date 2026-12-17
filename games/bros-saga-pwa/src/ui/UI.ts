@@ -2,7 +2,7 @@ import { BRO_BY_ID } from '../data/bros';
 import { AREAS, AREA_BY_ID } from '../data/areas';
 import type { BattleView } from '../systems/BattleSystem';
 import type { Overworld } from '../systems/Overworld';
-import type { BroState } from '../game/types';
+import type { BroState, CueButton } from '../game/types';
 import { MINIGAMES } from '../data/minigames';
 import { BADGES, BADGE_BY_ID } from '../data/badges';
 import type { BadgeSystem } from '../systems/BadgeSystem';
@@ -18,7 +18,7 @@ import { broSprite } from '../render/Sprites';
 const COLLECTION_LABELS = COLLECTIONS.map((c) => ({ id: c.id, name: c.name, total: c.entries.length }));
 
 const MUSIC_TRACKS = [
-  { id: 'menu', label: 'Bros. Saga Title', group: 'TITLE' },
+  { id: 'menu', label: 'Twinspark Saga Title', group: 'TITLE' },
   ...AREAS.map((a) => ({ id: a.id, label: a.name, group: 'AREA' })),
   { id: 'battle', label: 'Battle', group: 'BATTLE' },
   { id: 'boss', label: 'Boss', group: 'BATTLE' },
@@ -39,7 +39,14 @@ export interface UICallbacks {
   onQuestLog: () => void;
   onIntroDone: () => void;
   onCommand: (id: string) => void;
-  onPress: () => void;
+  onPress: (button: CueButton) => void;
+  onRelease: (button: CueButton) => void;
+  onTarget: () => void;
+  onTargetSelect: (index: number) => void;
+  onSwapActive: () => void;
+  onHaptics: (on: boolean) => void;
+  onTimingAssist: (on: boolean) => void;
+  getSettings: () => { timingAssist: boolean; haptics: boolean };
   onLevelStat: (stat: 'power' | 'defense' | 'speed') => void;
   onMinigame: (id: string) => void;
   onMinigamePress: (useA: boolean) => void;
@@ -62,20 +69,27 @@ export class UI {
   readonly battle: HTMLElement;
   current = 'none';
   private cmdSignature = '';
-  private enemyFill!: HTMLElement;
   private enemyName!: HTMLElement;
+  private enemyList!: HTMLElement;
   private broPanels!: HTMLElement;
   private battleMsg!: HTMLElement;
+  private battleLine!: HTMLElement;
   private cmdGrid!: HTMLElement;
   private pressHint!: HTMLElement;
+  private pressB!: HTMLElement;
   private timingBar!: HTMLElement;
   private timingWindow!: HTMLElement;
+  private timingPerfect!: HTMLElement;
   private timingCursor!: HTMLElement;
   private bpLine!: HTMLElement;
+  private sparkLine!: HTMLElement;
+  private sparkFill!: HTMLElement;
+  private targetBtn!: HTMLButtonElement;
+  private swapBtn!: HTMLButtonElement;
   private areaName!: HTMLElement;
   private leaderName!: HTMLElement;
-  private hpPip!: HTMLElement;
-  private hpPop!: HTMLElement;
+  private hpNib!: HTMLElement;
+  private hpTock!: HTMLElement;
   private itemsLine!: HTMLElement;
   private dialogueTimer = 0;
   readonly miniHud: HTMLElement;
@@ -93,20 +107,20 @@ export class UI {
     this.hud.className = 'hud hidden';
     this.hud.innerHTML = `
       <div class="hud-top">
-        <div><b id="ui-area">SUNFIELD PLAINS</b><span id="ui-leader">Leader: PIP</span><br><span id="ui-items">Items: 0</span></div>
-        <div class="side"><span id="ui-hp-pip">PIP 42/42</span><div class="hp-mini"><i id="ui-fill-pip"></i></div>
-        <span id="ui-hp-pop">POP 38/38</span><div class="hp-mini pop"><i id="ui-fill-pop"></i></div></div>
+        <div><b id="ui-area">SUNFIELD PLAINS</b><span id="ui-leader">Leader: NIB</span><br><span id="ui-items">Items: 0</span></div>
+        <div class="side"><span id="ui-hp-nib">NIB 44/44</span><div class="hp-mini"><i id="ui-fill-nib"></i></div>
+        <span id="ui-hp-tock">TOCK 38/38</span><div class="hp-mini tock"><i id="ui-fill-tock"></i></div></div>
       </div>`;
     container.appendChild(this.hud);
     this.areaName = this.hud.querySelector('#ui-area')!;
     this.leaderName = this.hud.querySelector('#ui-leader')!;
     this.itemsLine = this.hud.querySelector('#ui-items')!;
-    this.hpPip = this.hud.querySelector('#ui-hp-pip')!;
-    this.hpPop = this.hud.querySelector('#ui-hp-pop')!;
+    this.hpNib = this.hud.querySelector('#ui-hp-nib')!;
+    this.hpTock = this.hud.querySelector('#ui-hp-tock')!;
 
     this.dialogueBox = document.createElement('div');
     this.dialogueBox.className = 'dialogue-box hidden';
-    this.dialogueBox.innerHTML = '<b>BROS.</b><span id="ui-dialogue-text"></span>';
+    this.dialogueBox.innerHTML = '<b>TWINSPARK</b><span id="ui-dialogue-text"></span>';
     container.appendChild(this.dialogueBox);
 
     this.battle = document.createElement('div');
@@ -115,33 +129,52 @@ export class UI {
       <canvas class="battle-portrait" id="ui-portrait" width="20" height="28"></canvas>
       <button class="battle-menu" data-battle="menu">MENU</button>
       <div class="enemy-panel"><b id="ui-enemy-name">ENEMY</b>
-        <div class="enemy-track"><i id="ui-enemy-fill"></i></div></div>
+        <div class="enemy-list" id="ui-enemy-list"></div></div>
       <div class="bro-panels" id="ui-bro-panels"></div>
       <div class="battle-msg" id="ui-battle-msg"></div>
       <div class="battle-panel">
-        <div class="msg" id="ui-battle-line"></div>
+        <div class="battle-topline">
+          <div class="msg" id="ui-battle-line"></div>
+          <button class="mini-btn" id="ui-target-btn" type="button">TARGET</button>
+          <button class="mini-btn" id="ui-swap-btn" type="button">SWAP</button>
+        </div>
         <div class="cmd-grid" id="ui-cmds"></div>
         <div class="timing-bar hidden" id="ui-timing-bar">
           <div class="timing-window" id="ui-timing-window"></div>
+          <div class="timing-perfect" id="ui-timing-perfect"></div>
           <div class="timing-cursor" id="ui-timing-cursor"></div>
         </div>
-        <button class="press-hint hidden" id="ui-press">TAP TO STRIKE!</button>
-        <div class="bp-line"><span id="ui-bp">BP 3</span><span id="ui-timing"></span></div>
+        <div class="cue-row">
+          <button class="press-hint hidden" id="ui-press" type="button">A</button>
+          <button class="press-hint press-hint--b hidden" id="ui-press-b" type="button">B</button>
+        </div>
+        <div class="bp-line"><span id="ui-bp">BP 3/10</span><span id="ui-spark">SPARK 0/100</span></div>
+        <div class="spark-track"><i id="ui-spark-fill"></i></div>
       </div>`;
     container.appendChild(this.battle);
     this.enemyName = this.battle.querySelector('#ui-enemy-name')!;
-    this.enemyFill = this.battle.querySelector('#ui-enemy-fill')!;
+    this.enemyList = this.battle.querySelector('#ui-enemy-list')!;
     this.broPanels = this.battle.querySelector('#ui-bro-panels')!;
     this.battleMsg = this.battle.querySelector('#ui-battle-msg')!;
+    this.battleLine = this.battle.querySelector('#ui-battle-line')!;
     this.cmdGrid = this.battle.querySelector('#ui-cmds')!;
     this.pressHint = this.battle.querySelector('#ui-press')!;
+    this.pressB = this.battle.querySelector('#ui-press-b')!;
     this.timingBar = this.battle.querySelector('#ui-timing-bar')!;
     this.timingWindow = this.battle.querySelector('#ui-timing-window')!;
+    this.timingPerfect = this.battle.querySelector('#ui-timing-perfect')!;
     this.timingCursor = this.battle.querySelector('#ui-timing-cursor')!;
-    this.pressHint.addEventListener('click', () => this.cb.onPress());
-    this.battle.querySelector<HTMLElement>('[data-battle="menu"]')!.addEventListener('click', () => this.cb.onPause());
     this.bpLine = this.battle.querySelector('#ui-bp')!;
+    this.sparkLine = this.battle.querySelector('#ui-spark')!;
+    this.sparkFill = this.battle.querySelector('#ui-spark-fill')!;
+    this.targetBtn = this.battle.querySelector('#ui-target-btn')!;
+    this.swapBtn = this.battle.querySelector('#ui-swap-btn')!;
     this.portrait = this.battle.querySelector('#ui-portrait')!;
+    this.bindCueButton(this.pressHint, 'a');
+    this.bindCueButton(this.pressB, 'b');
+    this.targetBtn.addEventListener('click', () => this.cb.onTarget());
+    this.swapBtn.addEventListener('click', () => this.cb.onSwapActive());
+    this.battle.querySelector<HTMLElement>('[data-battle="menu"]')!.addEventListener('click', () => this.cb.onPause());
 
     this.miniHud = document.createElement('div');
     this.miniHud.className = 'battle-hud hidden';
@@ -157,6 +190,34 @@ export class UI {
     this.miniMsg = this.miniHud.querySelector('#mini-msg')!;
     this.miniHud.querySelectorAll<HTMLElement>('[data-mini]').forEach((el) => {
       el.addEventListener('click', () => this.cb.onMinigamePress(el.dataset.mini === 'a'));
+    });
+  }
+
+  private bindCueButton(el: HTMLElement, button: CueButton) {
+    let pointerActive = false;
+    let handledByPointer = false;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      pointerActive = true;
+      handledByPointer = true;
+      this.cb.onPress(button);
+    });
+    const up = (e: Event) => {
+      if (!pointerActive) return;
+      e.preventDefault();
+      pointerActive = false;
+      this.cb.onRelease(button);
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('click', (e) => {
+      if (handledByPointer) {
+        handledByPointer = false;
+        return;
+      }
+      e.preventDefault();
+      this.cb.onPress(button);
+      this.cb.onRelease(button);
     });
   }
 
@@ -177,11 +238,11 @@ export class UI {
       <div class="main-grid">
         <div class="main-hero">
           <div class="hero-heading">
-            <div class="subtitle">A TIMED ACTION RPG</div>
-            <h1 class="title">BROS. SAGA</h1>
+            <div class="subtitle">THE CLOCKSTAR LETTER · A TIMED ACTION RPG</div>
+            <h1 class="title">TWINSPARK SAGA</h1>
           </div>
           <div class="key-art" style="background-image:url('${titleArt()}')"></div>
-          <p class="lead">Pip and Pop travel together, jump in and out of trouble, and win fights with perfectly timed attacks. One brother leads, the other follows — but both get a turn in battle.</p>
+          <p class="lead">Nib and Tock, two cogmice of the Clockwork Wards, set out when the Clockstar goes dark. Leap, hammer and chain timed Twin Arts together — one leads, the other follows, and every press counts.</p>
         </div>
         <div class="menu-actions">
           <button class="btn primary" data-a="new">New Adventure <span>CHOOSE MODE</span></button>
@@ -196,11 +257,11 @@ export class UI {
           <button class="btn" data-a="achievements">Achievements <span>TROPHIES</span></button>
           <button class="btn" data-a="quests">Quest Log <span>SIDE STORIES</span></button>
           <button class="btn" data-a="howto">How to Play <span>CONTROLS</span></button>
-          <button class="btn" data-a="settings">Settings <span>VOLUME · MUSIC</span></button>
+          <button class="btn" data-a="settings">Settings <span>VOLUME · TIMING</span></button>
         </div>
       </div>
-      <div class="footer-note">Mobile: D-pad to move, A for leader, B for follower, SWAP to change leader.<br>
-      In battle: choose a move, then tap A inside the yellow timing window. Defend the same way.</div>`);
+      <div class="footer-note">Mobile: D-pad to move, A for Nib (jump), B for Tock (hammer), SWAP to change leader.<br>
+      In battle: choose a move, then press A or B as the cue asks. Hold and release for charged cues — up to three enemies can share the field.</div>`);
     this.wire({
       new: () => this.cb.onNew(),
       continue: () => this.cb.onContinue(),
@@ -221,19 +282,22 @@ export class UI {
   private howto() {
     this.show('howto', `
       <div class="subtitle">FIELD GUIDE</div><h2>How to Play</h2>
-      <div class="lead"><b>Overworld</b> — move with the D-pad. The other brother follows. SWAP changes the leader.
-      Press A to jump, open chests and strike enemies first; B makes the rear brother hammer.<br><br>
-      <b>Battle</b> — each brother gets a turn. Pick JUMP, HAMMER, an elemental HAND or a Bros. Attack that costs BP.
-      A moving cursor crosses a bar: tap A when it is inside the yellow window. Perfect timing deals 1.5× damage and can grant extra hits.<br><br>
-      When an enemy attacks, watch the telegraph and tap A inside the window to dodge and counter. Mushrooms heal, Pepper boosts, 1-UP revives.</div>
+      <div class="lead"><b>Overworld</b> — move with the D-pad; the other mouse follows. SWAP changes the leader.
+      A makes Nib jump, open chests and start a fight with a jump opening; B swings Tock's hammer to parry enemies first or smash spark caches.<br><br>
+      <b>Battle</b> — Nib and Tock take turns. Pick JUMP (two A bounces), HAMMER (a timed B swing that can stun), an elemental hand, a Twin Art or a Spark ability. Spend BP on arts and fill the <b>Spark</b> meter with perfect cues; at 100% unleash SPARK BURST.<br><br>
+      <b>Cues</b> — A and B buttons (or J/Space and K/X) flash on the timing bar. Press when the cursor hits the yellow window; hit the white core for a PERFECT. Charged cues ask you to <b>hold</b> the button and <b>release</b> it inside the window. Wrong button or a miss weakens the move.<br><br>
+      <b>Defence &amp; targeting</b> — each enemy telegraphs its own cue. Jump (A) over low attacks, parry heavy blows with the hammer (B). With up to three enemies, use TARGET (Q) or tap an enemy bar to pick a target, and SWAP (Tab) to choose which mouse acts next.<br><br>
+      Ember Buns heal, Spark Roots boost power, Second Wind revives. Timing Assist in Settings widens every cue window.</div>
       <div class="btn-row"><button class="btn primary" data-a="back">Back</button></div>`);
     this.wire({ back: () => this.main(true) });
   }
 
-  settings(fromPause = false) {
+  settings(fromPause = false, current = this.cb.getSettings()) {
     this.show('settings', `
-      <div class="subtitle">SETTINGS</div><h2>Volume</h2>
+      <div class="subtitle">SETTINGS</div><h2>Options</h2>
       <div class="settings-row"><label>Music &amp; effects</label><input type="range" min="0" max="1" step="0.05" value="0.8" data-v></div>
+      <div class="settings-row"><label>Timing Assist<small class="setting-note">Wider windows for every cue</small></label><input type="checkbox" data-set="timing" ${current.timingAssist ? 'checked' : ''}></div>
+      <div class="settings-row"><label>Haptics<small class="setting-note">Vibration on cues (if supported)</small></label><input type="checkbox" data-set="haptics" ${current.haptics ? 'checked' : ''}></div>
       <div class="subtitle sound-room-title">SOUND ROOM</div>
       <p class="small muted sound-room-help">Preview the score. The menu theme resumes when you go back.</p>
       <div class="sound-room">
@@ -245,6 +309,12 @@ export class UI {
       </div>`);
     const range = this.root.querySelector<HTMLInputElement>('[data-v]')!;
     range.addEventListener('input', () => this.cb.onVolume(Number(range.value)));
+    this.root.querySelector<HTMLInputElement>('[data-set="timing"]')!.addEventListener('change', (e) => {
+      this.cb.onTimingAssist((e.target as HTMLInputElement).checked);
+    });
+    this.root.querySelector<HTMLInputElement>('[data-set="haptics"]')!.addEventListener('change', (e) => {
+      this.cb.onHaptics((e.target as HTMLInputElement).checked);
+    });
     this.root.querySelectorAll<HTMLElement>('[data-track]').forEach((el) => {
       el.addEventListener('click', () => {
         this.root.querySelectorAll('.sound-track').forEach((b) => b.classList.remove('active'));
@@ -267,10 +337,10 @@ export class UI {
 
   intro() {
     this.show('intro', `
-      <div class="subtitle">A STRANGE KINGDOM</div><h2>The call that started it</h2>
-      <p class="lead">Pip and Pop were preparing dinner when a letter arrived. It was addressed to both of them, in handwriting neither recognised.<br><br>
-      <em>"The star at the centre of the kingdom has gone dark. Bring two brothers, one brave and one careful. Bring perfect timing."</em><br><br>
-      So they packed a mushroom, said goodbye to the kitchen, and set off.</p>
+      <div class="subtitle">THE CLOCKWORK WARDS</div><h2>A letter for two cogmice</h2>
+      <p class="lead">Nib and Tock were rewinding the great workshop clock when a letter tumbled out of the gearbox, addressed to both of them in handwriting neither mouse knew.<br><br>
+      <em>"The Clockstar at the heart of the kingdom has gone dark. Send two quick paws, one bold and one careful. Bring perfect timing."</em><br><br>
+      So they packed an Ember Bun, wound up each other's tails for luck, and set off across the Wards.</p>
       <div class="btn-row"><button class="btn primary" data-a="go">Let's go!</button></div>`);
     this.wire({ go: () => { this.hideScreen(); this.showWorld(); this.cb.onIntroDone(); } });
   }
@@ -285,12 +355,12 @@ export class UI {
     this.itemsLine.textContent = timer > 0
       ? `Items: ${count} · Time ${Math.floor(timer / 60)}:${String(Math.floor(timer % 60)).padStart(2, '0')}`
       : `Items: ${count} · Coins: ${this.coinCount ?? 0}`;
-    const pip = bros.find((b) => b.id === 'pip')!;
-    const pop = bros.find((b) => b.id === 'pop')!;
-    this.hpPip.textContent = `PIP ${pip.hp}/${pip.maxHp}`;
-    this.hpPop.textContent = `POP ${pop.hp}/${pop.maxHp}`;
-    (this.hud.querySelector('#ui-fill-pip') as HTMLElement).style.width = `${(pip.hp / pip.maxHp) * 100}%`;
-    (this.hud.querySelector('#ui-fill-pop') as HTMLElement).style.width = `${(pop.hp / pop.maxHp) * 100}%`;
+    const nib = bros.find((b) => b.id === 'nib')!;
+    const tock = bros.find((b) => b.id === 'tock')!;
+    this.hpNib.textContent = `NIB ${nib.hp}/${nib.maxHp}`;
+    this.hpTock.textContent = `TOCK ${tock.hp}/${tock.maxHp}`;
+    (this.hud.querySelector('#ui-fill-nib') as HTMLElement).style.width = `${(nib.hp / nib.maxHp) * 100}%`;
+    (this.hud.querySelector('#ui-fill-tock') as HTMLElement).style.width = `${(tock.hp / tock.maxHp) * 100}%`;
   }
 
   private coinCount: number | null = null;
@@ -317,15 +387,34 @@ export class UI {
     ctx.clearRect(0, 0, 20, 28);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(broSprite(BRO_BY_ID[view.activeBro], 0, true), 0, 0);
-    this.enemyName.textContent = `${view.enemyName} ${view.enemyHp}/${view.enemyMaxHp}`;
-    this.enemyFill.style.width = `${(view.enemyHp / view.enemyMaxHp) * 100}%`;
+    const aliveCount = view.enemies.filter((e) => e.alive).length;
+    const targetEnemy = view.enemies.find((e) => e.target) ?? view.enemies.find((e) => e.alive) ?? view.enemies[0];
+    this.enemyName.textContent = view.enemies.length > 1
+      ? `${view.enemies.length} ENEMIES · ${aliveCount} LEFT`
+      : `${targetEnemy?.name ?? view.enemyName} ${targetEnemy?.hp ?? 0}/${targetEnemy?.maxHp ?? 0}`;
+    this.enemyList.innerHTML = view.enemies.map((e, i) => `
+      <button class="enemy-chip ${e.target ? 'target' : ''} ${e.alive ? '' : 'down'}" data-enemy="${i}" ${e.alive && view.phase === 'command' ? '' : 'disabled'} type="button">
+        <span class="enemy-chip__name">${e.target ? '▶ ' : ''}${e.name}</span>
+        <span class="enemy-chip__hp">${e.hp}/${e.maxHp}</span>
+        <span class="enemy-track"><i style="width:${Math.max(0, (e.hp / e.maxHp) * 100)}%"></i></span>
+        ${e.status ? `<small class="enemy-chip__status">${e.status}</small>` : ''}
+      </button>`).join('');
+    this.enemyList.querySelectorAll<HTMLElement>('[data-enemy]').forEach((el) => {
+      el.addEventListener('click', () => this.cb.onTargetSelect(Number(el.dataset.enemy)));
+    });
     this.broPanels.innerHTML = view.bros.map((b) => `
-      <div class="bro-panel ${b.fainted ? 'faint' : ''}"><b>${BRO_BY_ID[b.id].name}</b> Lv${b.level} ${b.hp}/${b.maxHp} HP</div>`).join('');
+      <div class="bro-panel ${b.fainted ? 'faint' : ''} ${b.id === view.activeBro ? 'active' : ''}"><b>${BRO_BY_ID[b.id].name}</b> Lv${b.level} ${b.hp}/${b.maxHp} HP</div>`).join('');
     this.battleMsg.textContent = view.message || view.telegraph;
+    this.battleLine.textContent = view.message || view.telegraph;
     this.bpLine.textContent = `BP ${view.bp}/10`;
+    this.sparkLine.textContent = `SPARK ${view.spark}/100`;
+    this.sparkFill.style.width = `${Math.min(100, Math.max(0, view.spark))}%`;
+    this.targetBtn.textContent = `TARGET: ${targetEnemy?.name ?? '-'}`;
+    this.targetBtn.disabled = view.phase !== 'command' || aliveCount <= 1;
+    this.swapBtn.disabled = !view.canSwap;
 
     const canCommand = view.phase === 'command';
-    const sig = `${view.activeBro}:${view.phase}:${view.menu.map((m) => m.id).join(',')}`;
+    const sig = `${view.activeBro}:${view.phase}:${view.menu.map((m) => m.id).join(',')}:${targetEnemy?.id ?? ''}`;
     if (sig !== this.cmdSignature) {
       this.cmdSignature = sig;
       this.cmdGrid.innerHTML = canCommand
@@ -337,28 +426,46 @@ export class UI {
     this.timingBar.classList.toggle('hidden', !timing);
     this.timingBar.classList.toggle('defend', view.phase === 'defend');
     this.pressHint.classList.toggle('hidden', !timing);
-    if (timing) {
+    this.pressB.classList.toggle('hidden', !timing);
+    if (timing && view.cue) {
       this.timingWindow.style.left = `${view.windowStart * 100}%`;
       this.timingWindow.style.width = `${Math.max(0.01, view.windowEnd - view.windowStart) * 100}%`;
+      this.timingPerfect.style.left = `${view.perfectStart * 100}%`;
+      this.timingPerfect.style.width = `${Math.max(0.01, view.perfectEnd - view.perfectStart) * 100}%`;
       this.timingCursor.style.left = `${view.cursor * 100}%`;
+      const activeA = view.cue.button === 'a';
+      this.pressHint.classList.toggle('active', activeA);
+      this.pressB.classList.toggle('active', !activeA);
+      this.pressHint.classList.toggle('hold', activeA && view.cue.kind === 'hold');
+      this.pressB.classList.toggle('hold', !activeA && view.cue.kind === 'hold');
+      const htmlA = `A<span>${activeA ? view.cue.label : (view.phase === 'defend' ? 'JUMP' : 'SPRING')}</span><small>${view.cue.index}/${view.cue.count}</small>`;
+      const htmlB = `B<span>${!activeA ? view.cue.label : 'HAMMER'}</span><small>${view.phase === 'defend' ? 'PARRY' : 'SMASH'}</small>`;
+      if (this.pressHint.dataset.html !== htmlA) { this.pressHint.innerHTML = htmlA; this.pressHint.dataset.html = htmlA; }
+      if (this.pressB.dataset.html !== htmlB) { this.pressB.innerHTML = htmlB; this.pressB.dataset.html = htmlB; }
+      this.pressHint.setAttribute('aria-label', `A: ${activeA ? view.cue.label : 'jump or spring'}`);
+      this.pressB.setAttribute('aria-label', `B: ${!activeA ? view.cue.label : 'hammer'}`);
     }
-    if (view.phase === 'timing') this.pressHint.textContent = `TAP TO STRIKE · hits ${view.hits}/${view.neededHits}`;
-    if (view.phase === 'defend') this.pressHint.textContent = 'TAP TO DEFEND!';
 
-    if (view.pendingLevel) {
+    if (view.pendingLevel && view.phase !== 'victory' && view.phase !== 'defeat') {
       this.battleMsg.textContent = 'LEVEL UP! Choose a stat:';
-      this.cmdGrid.innerHTML = `
-        <button class="cmd" data-stat="power">POWER<small>+2 attack</small></button>
-        <button class="cmd" data-stat="defense">DEFENSE<small>+2 armour</small></button>
-        <button class="cmd" data-stat="speed">SPEED<small>+2 agility</small></button>`;
-      this.cmdGrid.querySelectorAll<HTMLElement>('[data-stat]').forEach((el) => el.addEventListener('click', () => this.cb.onLevelStat(el.dataset.stat as 'power' | 'defense' | 'speed')));
-      this.cmdSignature = 'levelup';
+      this.battleLine.textContent = 'LEVEL UP! Choose a stat:';
+      if (this.cmdSignature !== 'levelup') {
+        this.cmdGrid.innerHTML = `
+          <button class="cmd" data-stat="power">POWER<small>+2 attack</small></button>
+          <button class="cmd" data-stat="defense">DEFENSE<small>+2 armour</small></button>
+          <button class="cmd" data-stat="speed">SPEED<small>+2 agility</small></button>`;
+        this.cmdGrid.querySelectorAll<HTMLElement>('[data-stat]').forEach((el) => el.addEventListener('click', () => this.cb.onLevelStat(el.dataset.stat as 'power' | 'defense' | 'speed')));
+        this.cmdSignature = 'levelup';
+      }
     }
     if (view.phase === 'victory' || view.phase === 'defeat') {
       this.battleMsg.textContent = view.message;
-      this.cmdGrid.innerHTML = `<button class="cmd primary" data-continue>${view.phase === 'victory' ? 'CONTINUE' : 'RETRY'}</button>`;
-      this.cmdGrid.querySelector('[data-continue]')!.addEventListener('click', () => this.cb.onBattleContinue());
-      this.cmdSignature = view.phase;
+      this.battleLine.textContent = view.message;
+      if (this.cmdSignature !== view.phase) {
+        this.cmdGrid.innerHTML = `<button class="cmd primary" data-continue>${view.phase === 'victory' ? 'CONTINUE' : 'RETRY'}</button>`;
+        this.cmdGrid.querySelector('[data-continue]')!.addEventListener('click', () => this.cb.onBattleContinue());
+        this.cmdSignature = view.phase;
+      }
     }
   }
 
@@ -463,10 +570,10 @@ export class UI {
     this.hideBattle();
     this.show('ending', `
       <div class="subtitle">THE END</div>
-      <h1 class="title">STARLIGHT<br>RESTORED</h1>
-      <p class="lead">Pip and Pop stood together on the last step, timing their final jump as one. The star above the keep lit up, and every window in the kingdom glowed.<br><br>
-      Pop looked at Pip. "So... dinner?"<br>
-      Pip grinned. "Only if you get the timing right."</p>
+      <h1 class="title">CLOCKSTAR<br>RESTORED</h1>
+      <p class="lead">Nib and Tock stood side by side on the last gear, timing their final spring-and-hammer combo as one. The Clockstar above the Wards flared back to life, and every cog in the kingdom began to turn again.<br><br>
+      Tock adjusted his monocle. "So... second breakfast?"<br>
+      Nib bounced on his tail. "Only if you get the timing right."</p>
       <div class="btn-row"><button class="btn primary" data-a="menu">Main menu</button></div>`);
     this.wire({ menu: () => this.cb.onMenu() });
   }

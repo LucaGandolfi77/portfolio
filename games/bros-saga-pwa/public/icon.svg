@@ -1,38 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#10182b"/>
-  <circle cx="256" cy="256" r="194" fill="#1d2c4a" stroke="#f4c542" stroke-width="26"/>
-  <!-- bodies -->
-  <rect x="140" y="300" width="100" height="132" rx="20" fill="#3d63b8"/>
-  <rect x="272" y="300" width="100" height="132" rx="20" fill="#2f8b4c"/>
-  <!-- shirts -->
-  <rect x="158" y="292" width="64" height="36" rx="8" fill="#f2f2f2"/>
-  <rect x="290" y="292" width="64" height="36" rx="8" fill="#f2f2f2"/>
-  <!-- straps -->
-  <rect x="160" y="304" width="14" height="60" fill="#3d63b8"/>
-  <rect x="206" y="304" width="14" height="60" fill="#3d63b8"/>
-  <rect x="292" y="304" width="14" height="60" fill="#2f8b4c"/>
-  <rect x="338" y="304" width="14" height="60" fill="#2f8b4c"/>
-  <!-- heads -->
-  <circle cx="190" cy="238" r="64" fill="#f6d8b8"/>
-  <circle cx="322" cy="238" r="64" fill="#f6d8b8"/>
-  <!-- ears -->
-  <circle cx="128" cy="242" r="15" fill="#e8b898"/>
-  <circle cx="384" cy="242" r="15" fill="#e8b898"/>
-  <!-- caps -->
-  <path d="M126 214 a64 46 0 0 1 128 0 z" fill="#e05a52"/>
-  <path d="M258 214 a64 46 0 0 1 128 0 z" fill="#59c46f"/>
-  <rect x="118" y="208" width="136" height="18" rx="9" fill="#e05a52"/>
-  <rect x="258" y="208" width="136" height="18" rx="9" fill="#59c46f"/>
-  <rect x="120" y="222" width="136" height="14" rx="7" fill="#c94a44"/>
-  <rect x="256" y="222" width="136" height="14" rx="7" fill="#3f9a50"/>
-  <!-- eyes -->
-  <rect x="164" y="238" width="14" height="18" rx="4" fill="#20202a"/>
-  <rect x="202" y="238" width="14" height="18" rx="4" fill="#20202a"/>
-  <rect x="296" y="238" width="14" height="18" rx="4" fill="#20202a"/>
-  <rect x="334" y="238" width="14" height="18" rx="4" fill="#20202a"/>
-  <!-- noses and mouths -->
-  <circle cx="190" cy="266" r="10" fill="#e8b898"/>
-  <circle cx="322" cy="266" r="10" fill="#e8b898"/>
-  <rect x="174" y="284" width="32" height="8" rx="4" fill="#8a4a3a"/>
-  <rect x="306" y="284" width="32" height="8" rx="4" fill="#8a4a3a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Twinspark Saga — Nib and Tock">
+  <rect width="512" height="512" rx="108" fill="#10182b"/>
+  <circle cx="256" cy="256" r="196" fill="#1d2c4a" stroke="#f4c542" stroke-width="24"/>
+  <path d="M256 108l18 34 36-20-2 41 41 12-25 33 25 33-41 12 2 41-36-20-18 34-18-34-36 20 2-41-41-12 25-33-25-33 41-12-2-41 36 20z" fill="#16233d" opacity=".7"/>
+  <!-- Nib: round forge-mouse -->
+  <g>
+    <circle cx="172" cy="250" r="92" fill="#b66a3c"/>
+    <circle cx="118" cy="170" r="46" fill="#b66a3c"/>
+    <circle cx="118" cy="170" r="28" fill="#f28a3a"/>
+    <circle cx="226" cy="170" r="46" fill="#b66a3c"/>
+    <circle cx="226" cy="170" r="28" fill="#f28a3a"/>
+    <ellipse cx="172" cy="286" rx="62" ry="52" fill="#f1d7b0"/>
+    <rect x="122" y="156" width="100" height="20" rx="10" fill="#e8b455"/>
+    <circle cx="150" cy="166" r="22" fill="#e8b455"/>
+    <circle cx="150" cy="166" r="13" fill="#253040"/>
+    <circle cx="196" cy="166" r="22" fill="#e8b455"/>
+    <circle cx="196" cy="166" r="13" fill="#253040"/>
+    <circle cx="146" cy="232" r="10" fill="#20161a"/>
+    <circle cx="198" cy="232" r="10" fill="#20161a"/>
+    <ellipse cx="172" cy="270" rx="16" ry="12" fill="#3a2620"/>
+    <rect x="108" y="338" width="150" height="28" rx="14" fill="#f28a3a"/>
+    <rect x="112" y="366" width="140" height="76" rx="26" fill="#6d3b24"/>
+    <circle cx="274" cy="388" r="40" fill="#e8b455"/>
+    <rect x="252" y="368" width="44" height="20" rx="8" fill="#c99332"/>
+  </g>
+  <!-- Tock: tall storm-rat -->
+  <g>
+    <rect x="330" y="106" width="28" height="118" rx="14" fill="#4f9aa8"/>
+    <rect x="330" y="128" width="28" height="66" rx="12" fill="#8fe6ef"/>
+    <rect x="384" y="106" width="28" height="118" rx="14" fill="#4f9aa8"/>
+    <rect x="384" y="128" width="28" height="66" rx="12" fill="#8fe6ef"/>
+    <circle cx="370" cy="258" r="82" fill="#4f9aa8"/>
+    <ellipse cx="354" cy="292" rx="44" ry="38" fill="#e7f2e9"/>
+    <circle cx="336" cy="236" r="10" fill="#12222a"/>
+    <circle cx="398" cy="236" r="10" fill="#12222a"/>
+    <circle cx="396" cy="236" r="26" fill="none" stroke="#c9a44c" stroke-width="9"/>
+    <line x1="420" y1="236" x2="452" y2="318" stroke="#c9a44c" stroke-width="7"/>
+    <ellipse cx="370" cy="280" rx="14" ry="10" fill="#1c3038"/>
+    <rect x="292" y="326" width="156" height="28" rx="14" fill="#8fe6ef"/>
+    <rect x="296" y="354" width="148" height="96" rx="26" fill="#274a65"/>
+    <rect x="300" y="354" width="30" height="90" rx="10" fill="#8fe6ef" opacity=".85"/>
+    <rect x="366" y="368" width="30" height="70" rx="10" fill="#183247"/>
+    <rect x="446" y="362" width="38" height="50" rx="10" fill="#c9a44c"/>
+    <circle cx="470" cy="386" r="16" fill="#8fe6ef"/>
+  </g>
 </svg>

@@ -1,5 +1,6 @@
 import { AREA_BY_ID, generateArea, type AreaData } from '../data/areas';
 import { ENEMY_BY_ID } from '../data/enemies';
+import { ITEM_BY_ID } from '../data/items';
 import { TILE, VIEW_H, VIEW_W, WALK_SPEED } from '../game/constants';
 import { QUESTS } from '../data/quests';
 
@@ -11,9 +12,10 @@ export interface WorldInput {
 export interface RoamingEnemy { kind: string; x: number; y: number; homeX: number; homeY: number; phase: number }
 
 export interface WorldCallbacks {
-  onEncounter: (kind: string, preemptive: boolean) => void;
+  onEncounter: (kind: string, preemptive: boolean, preemptiveKind: 'none' | 'jump' | 'hammer') => void;
   onExit: (to: string, dir: 'left' | 'right') => void;
   onChest: (item: string) => void;
+  onCache: (coins: number) => void;
   onSound: (name: string) => void;
   onDialogue: (text: string) => void;
   onNpc: (questId: string) => void;
@@ -24,7 +26,7 @@ const CHEST_ITEMS = ['mushroom', 'pepper', 'oneup'];
 export class Overworld {
   data!: AreaData;
   areaId = 'plains';
-  leader: 'pip' | 'pop' = 'pip';
+  leader: 'nib' | 'tock' = 'nib';
   x = 0;
   y = 0;
   trail: { x: number; y: number }[] = [];
@@ -44,6 +46,11 @@ export class Overworld {
   private prevSwap = false;
   private prevPower = false;
   private actionWindow = 0;
+  private lastActionKind: 'jump' | 'hammer' = 'jump';
+
+  private leaderName(): string {
+    return this.leader === 'nib' ? 'Nib' : 'Tock';
+  }
 
   constructor(private cb: WorldCallbacks) {
     this.load('plains');
@@ -106,9 +113,9 @@ export class Overworld {
     this.actionWindow = Math.max(0, this.actionWindow - dt);
 
     if (input.swap && !this.prevSwap) {
-      this.leader = this.leader === 'pip' ? 'pop' : 'pip';
+      this.leader = this.leader === 'nib' ? 'tock' : 'nib';
       this.cb.onSound('select');
-      this.cb.onDialogue(`${this.leader === 'pip' ? 'Pip' : 'Pop'} takes the lead!`);
+      this.cb.onDialogue(`${this.leaderName()} takes the lead!`);
     }
     this.prevSwap = input.swap;
 
@@ -128,6 +135,7 @@ export class Overworld {
     if (aPress || bPress) {
       this.actionFlash = 1;
       this.actionWindow = 0.25;
+      this.lastActionKind = bPress ? 'hammer' : 'jump';
       if (aPress) { this.airTimer = 0.42; this.doubleUsed = false; }
       this.cb.onSound(aPress ? 'jump' : 'hammer');
       const tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
@@ -136,8 +144,13 @@ export class Overworld {
         chest.opened = true;
         const item = CHEST_ITEMS[(tx + ty) % CHEST_ITEMS.length];
         this.cb.onChest(item);
-        this.cb.onDialogue(`Found a ${item.replace('oneup', '1-UP Cap').toUpperCase()}!`);
+        this.cb.onDialogue(`Found a ${ITEM_BY_ID[item]?.name ?? item.toUpperCase()}!`);
         this.cb.onSound('coin');
+      }
+      const cache = this.data.caches.find((c) => !c.opened && Math.abs(c.x - tx) <= 1 && Math.abs(c.y - ty) <= 1);
+      if (cache && bPress) {
+        cache.opened = true;
+        this.cb.onCache(5 + ((cache.x * 3 + cache.y * 5) % 5));
       }
       if (this.npc && aPress && Math.hypot(this.npc.x - this.x, this.npc.y - this.y) < 22) {
         this.cb.onNpc(this.npc.questId);
@@ -164,7 +177,8 @@ export class Overworld {
       e.y = e.homeY + Math.cos(this.time * 0.6 + e.phase) * 14;
       if (Math.hypot(e.x - this.x, e.y - this.y) < 13) {
         const preemptive = this.actionWindow > 0 || this.shieldTimer > 0;
-        this.cb.onEncounter(e.kind, preemptive);
+        const preemptiveKind = this.shieldTimer > 0 ? 'hammer' : this.lastActionKind;
+        this.cb.onEncounter(e.kind, preemptive, preemptive ? preemptiveKind : 'none');
         return;
       }
     }
@@ -179,20 +193,21 @@ export class Overworld {
     if (this.airTimer > 0 && !this.doubleUsed && has('double_jump')) {
       this.airTimer += 0.5;
       this.doubleUsed = true;
-      this.cb.onDialogue('Double jump!');
+      this.cb.onDialogue(`${this.leaderName()}'s Spring Jump!`);
     } else if (this.airTimer > 0 && input.down && has('ground_pound')) {
       this.airTimer = 0;
       this.actionWindow = 0.35;
-      this.cb.onDialogue('Ground pound!');
+      this.cb.onDialogue('Anvil Drop!');
     } else if (this.airTimer > 0 && has('hover_spin')) {
       this.airTimer = 1.2;
-      this.cb.onDialogue('Hover spin!');
+      this.cb.onDialogue('Coil Glide!');
     } else if (this.airTimer <= 0 && (has('fire_dash') || has('thunder_dash'))) {
       this.dashTimer = 0.22;
-      this.cb.onDialogue(has('fire_dash') && this.leader === 'pip' ? 'Fire dash!' : 'Thunder dash!');
+      const fire = has('fire_dash') && (this.leader === 'nib' || !has('thunder_dash'));
+      this.cb.onDialogue(fire ? 'Forge Dash!' : 'Volt Dash!');
     } else if (has('bro_shield')) {
       this.shieldTimer = 3;
-      this.cb.onDialogue('Bros. Shield ready!');
+      this.cb.onDialogue('Link Guard ready!');
     }
     this.cb.onSound('jump');
   }

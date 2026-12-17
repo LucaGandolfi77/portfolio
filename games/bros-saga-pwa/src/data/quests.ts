@@ -19,8 +19,8 @@ export const QUESTS: QuestDef[] = [
     reward: { coins: 20, item: 'mushroom' }
   },
   {
-    id: 'q_ice', areaId: 'frost', npc: 'PEAK SCOUT', title: 'WARM BOOTS',
-    intro: 'My boots froze solid. Knock two icelings around and I will hand over my spare badge.',
+    id: 'q_ice', areaId: 'frost', npc: 'PEAK SCOUT', title: 'WARM PAWS',
+    intro: 'My paws froze solid. Knock two icelings around and I will hand over my spare badge.',
     objective: 'Defeat 2 ICELING enemies', targetKind: 'enemy', target: 'iceling', needed: 2,
     reward: { coins: 24, badge: 'guard_charm' }
   },

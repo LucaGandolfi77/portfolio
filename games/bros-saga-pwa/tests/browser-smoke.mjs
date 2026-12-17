@@ -3,14 +3,24 @@
  * Run: node tests/browser-smoke.mjs [url]
  */
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const TARGET = process.argv[2] || 'http://localhost:5175/';
 const PORT = 9900 + Math.floor(Math.random() * 300);
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const OUT = new URL('./screenshots/', import.meta.url).pathname;
+const CHROME = process.env.CHROME_PATH || [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser'
+].find((p) => existsSync(p)) || 'google-chrome';
+const OUT = fileURLToPath(new URL('./screenshots/', import.meta.url));
 await mkdir(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -26,7 +36,7 @@ for (let i = 0; i < 60 && !target; i++) {
   await sleep(200);
   try {
     const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-    target = list.find((t) => t.type === 'page' && t.url.includes('localhost'));
+    target = list.find((t) => t.type === 'page' && !t.url.startsWith('devtools'));
   } catch { /* starting */ }
 }
 if (!target) { console.error('Chrome did not start'); chrome.kill(); process.exit(1); }
@@ -35,6 +45,7 @@ const ws = new WebSocket(target.webSocketDebuggerUrl);
 let seq = 0;
 const pending = new Map();
 const errors = [];
+let failed = 0;
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
 ws.onmessage = (ev) => {
   const m = JSON.parse(ev.data);
@@ -62,12 +73,26 @@ const shot = async (name) => {
   await writeFile(OUT + name + '.png', Buffer.from(r.data, 'base64'));
   console.log('  screenshot:', name + '.png');
 };
-const check = (label, ok) => console.log(`  ${ok ? 'PASS' : 'FAIL'} ${label}`);
+const check = (label, ok) => {
+  console.log(`  ${ok ? 'PASS' : 'FAIL'} ${label}`);
+  if (!ok) failed++;
+};
 async function waitFor(expr, timeout = 12000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { if (await evaluate(expr)) return true; await sleep(150); }
   return false;
 }
+const finishCues = () => evaluate(`(() => {
+  const g = window.__BROS_GAME__; const b = g.battle; let guard = 0;
+  while (b && b.phase === 'timing' && guard++ < 10) {
+    const cue = b.view.cue;
+    if (cue.kind === 'hold') {
+      b.cursor = Math.max(0.01, b.windowStart - 0.05); b.pressButton(cue.button);
+      b.cursor = 0.5; b.releaseButton(cue.button);
+    } else { b.cursor = 0.5; b.pressButton(cue.button); }
+  }
+  if (b) g.ui.updateBattle(b.view);
+})()`);
 
 await send('Runtime.enable');
 await send('Page.enable');
@@ -80,17 +105,21 @@ if (!await waitFor(`!!document.querySelector('[data-a="new"]')`)) {
   console.error('Menu did not render:', await evaluate(`document.body.innerText.slice(0,300)`));
   ws.close(); chrome.kill(); process.exit(1);
 }
-check('title rendered', await waitFor(`document.body.innerText.includes('BROS')`, 5000));
+check('Twinspark title rendered', await waitFor(`document.body.innerText.includes('TWINSPARK SAGA') && document.body.innerText.includes('Nib and Tock')`, 5000));
 await shot('01-menu');
 
-console.log('1b. Settings and sound room');
+console.log('1b. Settings, timing assist and sound room');
 await evaluate(`document.querySelector('[data-a="settings"]').click()`);
 await waitFor(`document.querySelectorAll('[data-track]').length >= 18`);
 check('sound room lists every track', await evaluate(`document.querySelectorAll('[data-track]').length >= 18`));
-await shot('01b-soundroom');
+check('timing assist toggle exists', await evaluate(`!!document.querySelector('[data-set="timing"]')`));
+await evaluate(`(() => { const el = document.querySelector('[data-set="timing"]'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await sleep(120);
+check('timing assist setting persists', await evaluate(`window.__BROS_GAME__.settings.timingAssist === true && JSON.parse(localStorage.getItem('bros-saga:settings')).timingAssist === true`));
 await evaluate(`document.querySelector('[data-track="frost"]').click()`);
 await sleep(200);
 check('sound room previews a theme', await evaluate(`window.__BROS_GAME__.audio.themeName === 'frost' && window.__BROS_GAME__.audio.musicOn`));
+await shot('01b-soundroom');
 await evaluate(`document.querySelector('[data-a="back"]').click()`);
 await waitFor(`!!document.querySelector('[data-a="new"]')`);
 
@@ -101,12 +130,22 @@ await waitFor(`document.querySelectorAll('[data-ch]').length === 4`);
 check('four challenge modes', await evaluate(`document.querySelectorAll('[data-ch]').length === 4`));
 await evaluate(`document.querySelector('[data-ch="normal"]').click()`);
 await waitFor(`!!document.querySelector('[data-a="go"]')`);
+await shot('02-intro');
 await evaluate(`document.querySelector('[data-a="go"]').click()`);
 await waitFor(`!document.querySelector('.hud').classList.contains('hidden')`);
 check('overworld HUD visible', await evaluate(`!document.querySelector('.hud').classList.contains('hidden')`));
-check('two brothers in state', await evaluate(`window.__BROS_GAME__.bros.length === 2`));
+check('Nib and Tock in state', await evaluate(`window.__BROS_GAME__.bros.map((b) => b.id).join(',') === 'nib,tock'`));
+check('HUD names updated', await evaluate(`document.querySelector('.hud').innerText.includes('NIB') && document.querySelector('.hud').innerText.includes('TOCK')`));
 check('touch controls present', await evaluate(`!!document.querySelector('.dpad') && !!document.querySelector('[data-a="a"]')`));
 await shot('02-overworld');
+
+console.log('2a. Spark cache smashed with the hammer');
+const coinsBeforeCache = await evaluate(`window.__BROS_GAME__.coins`);
+await evaluate(`(() => { const g = window.__BROS_GAME__; const c = g.world.data.caches.find((x) => !x.opened); g.world.x = c.x * 16 + 8; g.world.y = c.y * 16 + 8; g.input.setTouch('b', true); })()`);
+await sleep(160);
+await evaluate(`window.__BROS_GAME__.input.setTouch('b', false)`);
+await sleep(160);
+check('hammer breaks a spark cache for coins', await evaluate(`window.__BROS_GAME__.coins > ${coinsBeforeCache} && window.__BROS_GAME__.world.data.caches.some((c) => c.opened)`));
 
 console.log('2b. Minigame and reward');
 await evaluate(`window.__BROS_GAME__.mode='menu'; window.__BROS_GAME__.ui.minigames()`);
@@ -123,23 +162,39 @@ check('minigame awards coins', await evaluate(`window.__BROS_GAME__.coins > ${co
 await sleep(2600);
 check('returns to overworld after minigame', await evaluate(`window.__BROS_GAME__.mode === 'world'`));
 
-console.log('3. Battle, power and action command');
-await evaluate(`window.__BROS_GAME__.debugStartBattle('grubbo')`);
+console.log('3. Multi-enemy battle, cue engine and Twin Arts');
+await evaluate(`window.__BROS_GAME__.debugStartBattle('grubbo', ['flitta', 'snapper'])`);
 await sleep(400);
 check('battle UI visible', await evaluate(`!document.querySelector('.battle-hud').classList.contains('hidden')`));
 check('command grid populated', await waitFor(`document.querySelectorAll('[data-cmd]').length >= 4`, 6000));
+check('three enemies rendered', await evaluate(`document.querySelectorAll('[data-enemy]').length === 3 && window.__BROS_GAME__.battle.view.enemies.length === 3`));
+check('spark meter and target/swap controls present', await evaluate(`!!document.querySelector('#ui-spark-fill') && !!document.querySelector('#ui-target-btn') && !!document.querySelector('#ui-swap-btn')`));
 await shot('03-battle');
+await evaluate(`document.querySelector('[data-enemy="1"]').click()`);
+await sleep(100);
+check('clicking an enemy card targets it', await evaluate(`window.__BROS_GAME__.battle.targetIndex === 1`));
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle.setTarget(0);g.battle.select('jump');})()`);
+// cancel the queued jump and restore command mode, then raise Grubbo's HP for the status test
+await evaluate(`(()=>{const g=window.__BROS_GAME__;const b=g.battle;b.phase='command';b.cues=[];b.holding=false;b.targetIndex=0;b.enemies[0].hp=150;b.enemies[0].maxHp=150;g.ui.updateBattle(b.view);})()`);
+await sleep(100);
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.bros[0].level=5;g.syncPowers();g.battle.powers=g.world.powers;g.ui.updateBattle(g.battle.view);})()`);
 await sleep(200);
 check('power move unlocked at level 5', await evaluate(`[...document.querySelectorAll('[data-cmd]')].some(b=>b.dataset.cmd==='firestorm')`));
-await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle.select('firestorm');g.battle.cursor=0.5;g.battle.press();})()`);
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle.setTarget(0);g.battle.select('firestorm');})()`);
+await finishCues();
 await sleep(200);
 check('power attack applies burn status', await evaluate(`window.__BROS_GAME__.battle.status && window.__BROS_GAME__.battle.status.kind === 'burn'`));
 await shot('03b-power');
-const hpBefore = await evaluate(`window.__BROS_GAME__.battle.enemyHp`);
-await evaluate(`(()=>{const g=window.__BROS_GAME__;g.battle.phase='command';g.battle.select('jump');g.battle.cursor=0.5;g.battle.press();})()`);
-await sleep(300);
-check('timed attack damages the enemy', await evaluate(`window.__BROS_GAME__.battle.enemyHp < ${hpBefore}`));
+await evaluate(`(()=>{const g=window.__BROS_GAME__;const b=g.battle;b.phase='command';b.cues=[];b.message='Choose an action.';g.ui.updateBattle(b.view);})()`);
+await sleep(150);
+const hpBefore = await evaluate(`window.__BROS_GAME__.battle.view.enemies[window.__BROS_GAME__.battle.targetIndex].hp`);
+await evaluate(`document.querySelector('[data-cmd="hammer"]').click()`);
+await waitFor(`!document.querySelector('#ui-timing-bar').classList.contains('hidden')`);
+check('B hammer cue button is active', await evaluate(`document.querySelector('#ui-press-b').classList.contains('active') && !document.querySelector('#ui-press-b').classList.contains('hidden')`));
+await shot('03c-hammer-cue');
+await evaluate(`(()=>{const b=window.__BROS_GAME__.battle;b.cursor=0.5;document.querySelector('#ui-press-b').click();})()`);
+await sleep(250);
+check('timed hammer damages the target', await evaluate(`window.__BROS_GAME__.battle.view.enemies[window.__BROS_GAME__.battle.targetIndex].hp < ${hpBefore} || window.__BROS_GAME__.battle.view.enemies.some((e) => !e.alive)`));
 await shot('04-action');
 
 console.log('4. Victory and save');
@@ -150,18 +205,19 @@ await shot('05-victory');
 await evaluate(`document.querySelector('[data-continue]').click()`);
 await sleep(300);
 check('back in overworld', await evaluate(`window.__BROS_GAME__.mode === 'world'`));
-check('save written', await evaluate(`!!localStorage.getItem('bros-saga:save')`));
+check('save written (v4)', await evaluate(`JSON.parse(localStorage.getItem('bros-saga:save')).version === 4 && JSON.parse(localStorage.getItem('bros-saga:save')).bros.map(b=>b.id).join(',') === 'nib,tock'`));
 
 console.log('4b. Badges');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.coins=50;g.mode='menu';g.ui.badges(g.badges,g.coins);})()`);
 await waitFor(`document.querySelectorAll('[data-badge]').length >= 13`);
 check('thirteen badges listed', await evaluate(`document.querySelectorAll('[data-badge]').length >= 13`));
+check('Twin Heart badge renamed', await evaluate(`document.body.innerText.includes('TWIN HEART')`));
 await evaluate(`document.querySelector('[data-badge="power_badge"]').click()`);
 await sleep(200);
 check('badge purchased and equipped', await evaluate(`window.__BROS_GAME__.badges.owned.includes('power_badge') && window.__BROS_GAME__.badges.equipped.includes('power_badge')`));
 await shot('05b-badges');
 
-console.log('4c. Long-term systems');
+console.log('4c. Long-term systems and boss escort formation');
 await evaluate(`(()=>{const g=window.__BROS_GAME__;g.meta.registerWin('grubbo');g.meta.bump('bosses',1);g.checkAchievements();g.ui.achievements(g.meta);})()`);
 await sleep(250);
 check('achievements screen populated', await evaluate(`document.querySelectorAll('.settings-row').length >= 10`));
@@ -172,10 +228,15 @@ check('collection completion shown', await evaluate(`document.body.innerText.inc
 await evaluate(`window.__BROS_GAME__.ui.questLog(window.__BROS_GAME__.meta)`);
 await sleep(200);
 check('quest log populated', await evaluate(`document.body.innerText.includes('Quest Log')`));
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideScreen();g.mode='world';g.startBattle('vapor', false);})()`);
+await sleep(350);
+check('boss enters with its escort (multi-enemy)', await evaluate(`window.__BROS_GAME__.battle && window.__BROS_GAME__.battle.view.enemies.length === 2`));
+await shot('05d-boss-escort');
+await evaluate(`(()=>{const g=window.__BROS_GAME__;g.ui.hideBattle();g.battle=null;g.mode='world';g.ui.showWorld();})()`);
 await evaluate(`window.__BROS_GAME__.startRun('endless')`);
 await sleep(300);
 check('endless dungeon starts a battle', await evaluate(`window.__BROS_GAME__.runKind === 'endless' && window.__BROS_GAME__.mode === 'battle'`));
-await shot('05d-endless');
+await shot('05e-endless');
 
 console.log('5. Offline PWA');
 await sleep(400);
@@ -191,4 +252,4 @@ if (errors.length) console.log(errors.slice(0, 6).join('\n'));
 
 ws.close();
 chrome.kill();
-process.exit(errors.length ? 1 : 0);
+process.exit(errors.length || failed ? 1 : 0);

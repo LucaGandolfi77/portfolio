@@ -1,7 +1,7 @@
 {
-  "name": "BROS. SAGA - Timed Action RPG",
-  "short_name": "BROS. SAGA",
-  "description": "Two brothers, one adventure. Timed attacks and combo moves.",
+  "name": "TWINSPARK SAGA - The Clockstar Letter",
+  "short_name": "TWINSPARK",
+  "description": "Nib and Tock, two cogmice, leap, hammer and chain timed Twin Arts across the Clockwork Wards. Up to three enemies per battle.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

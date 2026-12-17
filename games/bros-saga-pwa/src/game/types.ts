@@ -1,13 +1,35 @@
-export type BroId = 'pip' | 'pop';
+export type BroId = 'nib' | 'tock';
 export type Element = 'fire' | 'thunder' | 'none';
-export type MoveKind = 'jump' | 'hammer' | 'hand' | 'bros' | 'power';
+export type MoveKind = 'jump' | 'hammer' | 'hand' | 'bros' | 'power' | 'spark';
 export type StatusKind = 'stun' | 'burn' | 'shock' | 'defdown';
+export type CueButton = 'a' | 'b';
+export type CueKind = 'tap' | 'hold';
+export type EnemyTelegraph = 'jump' | 'hammer' | 'blast';
+
+export interface CueSpec {
+  button: CueButton;
+  label: string;
+  kind: CueKind;
+  /** Time-scale multiplier: > 1 is slower and more forgiving, < 1 is faster. */
+  speed?: number;
+  /** Window-size multiplier. */
+  window?: number;
+}
+
+export interface BroColors {
+  fur: string;
+  belly: string;
+  accent: string;
+  cloth: string;
+  metal: string;
+  eye: string;
+}
 
 export interface BroDef {
   id: BroId;
   name: string;
   role: string;
-  colors: { cap: string; shirt: string; overalls: string; skin: string; boots: string };
+  colors: BroColors;
   element: Element;
 }
 
@@ -23,7 +45,9 @@ export interface EnemyDef {
   resist: MoveKind | Element | null;
   boss: boolean;
   colors: { body: string; accent: string; eye: string };
-  telegraph: 'jump' | 'hammer' | 'blast';
+  telegraph: EnemyTelegraph;
+  defenseCues?: CueSpec[];
+  escort?: string[];
   dialogue: string;
 }
 
@@ -71,6 +95,9 @@ export interface BattleMove {
   description: string;
   status?: StatusKind;
   unlockLevel?: number;
+  cues?: CueSpec[];
+  targets?: 'one' | 'all';
+  sparkCost?: number;
 }
 
 export interface BadgeEffects {
