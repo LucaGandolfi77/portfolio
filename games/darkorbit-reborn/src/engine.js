@@ -101,6 +101,7 @@ export class GameEngine {
       jumpTarget: null,
       jumpOrigin: null,
       immortalMode: false,
+      autoRetaliate: true,
       empLockTimer: 0,
       slowTimer: 0,
       drones: 0,
@@ -251,6 +252,7 @@ export class GameEngine {
       redeemedCodes: s.redeemedCodes,
       immortalMode: !!s.immortalMode,
       autoRocket: !!s.autoRocket,
+      autoRetaliate: s.autoRetaliate !== false,
       extraEnergy: s.extraEnergy ?? 20,
       palladium: s.palladium ?? 0,
       gateMaterializer: s.gateMaterializer,
@@ -298,6 +300,7 @@ export class GameEngine {
       redeemedCodes: data.redeemedCodes || {},
       immortalMode: !!data.immortalMode,
       autoRocket: !!data.autoRocket,
+      autoRetaliate: data.autoRetaliate !== false,
       extraEnergy: data.extraEnergy ?? 20,
       palladium: data.palladium ?? 0,
       gateMaterializer: data.gateMaterializer ? {
@@ -2094,7 +2097,7 @@ export class GameEngine {
       if (bd < 42) {
         s.boxes.splice(i, 1);
         this.collectBox(b);
-        if (!m.isGate && !m.isJackpot) this.spawnBonusBox();
+        if (!m.isGate && !m.isJackpot && b.kind !== 'palladium') this.spawnBonusBox();
       } else if (bd < 145) {
         const pull = Math.min(bd, 280 * dt);
         b.x += ((p.x - b.x) / bd) * pull;
@@ -2578,6 +2581,60 @@ export class GameEngine {
     }
   }
 
+  toggleAutoRetaliate() {
+    this.state.autoRetaliate = !this.state.autoRetaliate;
+    this.toast(`🎯 Auto-Retaliate: ${this.state.autoRetaliate ? 'ON' : 'OFF'}`);
+    return this.state.autoRetaliate;
+  }
+
+  getNearbyTargets(limit = 6) {
+    const s = this.state;
+    const p = s?.player;
+    if (!p) return [];
+    const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
+    const out = [];
+    if (s.dreadnought?.alive) {
+      const dn = s.dreadnought;
+      for (const nd of dn.nodes) {
+        if (nd.alive) out.push({ id: nd.id, name: `⚡ ${nd.name}`, kind: 'boss', hp: nd.hp, maxHp: nd.maxHp, shield: nd.shield, maxShield: nd.maxShield, d: dist(p.x, p.y, nd.x, nd.y) });
+      }
+      out.push({ id: dn.id, name: `🛡 ${dn.name}`, kind: 'boss', hp: dn.hp, maxHp: dn.maxHp, shield: 0, maxShield: 0, d: dist(p.x, p.y, dn.x, dn.y) });
+    }
+    if (s.leviathan?.alive) {
+      const lv = s.leviathan;
+      out.push({ id: lv.id, name: `🐉 ${lv.name}`, kind: 'boss', hp: lv.hp, maxHp: lv.maxHp, shield: lv.shield, maxShield: lv.maxShield, d: dist(p.x, p.y, lv.x, lv.y) });
+    }
+    for (const pl of s.pilots) {
+      if (!isFfa && pl.faction === s.faction) continue;
+      if (pl.cloakTimer > 0) continue;
+      out.push({
+        id: pl.id,
+        name: pl.callsign,
+        kind: pl.isAceBounty ? 'ace' : 'pilot',
+        faction: pl.faction,
+        hp: pl.hp,
+        maxHp: pl.maxHp,
+        shield: pl.shield,
+        maxShield: pl.maxShield,
+        d: dist(p.x, p.y, pl.x, pl.y),
+      });
+    }
+    for (const a of s.aliens) {
+      out.push({
+        id: a.id,
+        name: a.name,
+        kind: a.isBoss ? 'boss' : 'alien',
+        hp: a.hp,
+        maxHp: a.maxHp,
+        shield: a.shield,
+        maxShield: a.maxShield,
+        d: dist(p.x, p.y, a.x, a.y),
+      });
+    }
+    out.sort((a, b) => a.d - b.d);
+    return out.slice(0, limit);
+  }
+
   _emitPlayerLasers(tx, ty, color, beamScale) {
     const s = this.state;
     const p = s.player;
@@ -2585,11 +2642,15 @@ export class GameEngine {
     const count = cfg.lasers.length;
     const perpX = -Math.sin(p.angle);
     const perpY = Math.cos(p.angle);
+    const fwdX = Math.cos(p.angle) * 18;
+    const fwdY = Math.sin(p.angle) * 18;
     const offsets = count >= 5 ? [-17, -8, 8, 17] : count >= 2 ? [-11, 11] : [0];
     for (const off of offsets) {
+      const x0 = p.x + fwdX + perpX * off;
+      const y0 = p.y + fwdY + perpY * off;
       s.lasers.push({
-        x0: p.x + perpX * off,
-        y0: p.y + perpY * off,
+        x0,
+        y0,
         x1: tx,
         y1: ty,
         color,
@@ -2598,6 +2659,7 @@ export class GameEngine {
         isPlayer: true,
       });
     }
+    this.emit('muzzleFlash', { x: p.x + fwdX, y: p.y + fwdY, angle: p.angle, color });
   }
 
   fireLaserAtAlien(alien, st) {
@@ -2631,15 +2693,18 @@ export class GameEngine {
   damageAlien(alien, rawDmg, src = 'laser', bypass = 0) {
     const s = this.state;
     let rem = rawDmg;
+    let absorbed = 0;
     if (alien.shield > 0) {
       const absorbRatio = clamp(0.7 - bypass, 0.2, 0.7);
-      const absorbed = Math.min(alien.shield, Math.round(rem * absorbRatio));
+      absorbed = Math.min(alien.shield, Math.round(rem * absorbRatio));
       alien.shield -= absorbed;
       rem -= absorbed;
     }
     alien.hp -= rem;
     alien.lastHitTimer = 0;
-    this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#ffffff' });
+    const isCrit = rawDmg >= 900 || src === 'rocket' || src === 'nuke';
+    this.emit('impact', { x: alien.x, y: alien.y, shieldHit: absorbed > 0, size: alien.size || 26 });
+    this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: '#ff2e2e', isCrit });
 
     // Authentic DarkOrbit Cubikon & Pirate Battleray swarm mechanics
     if ((alien.typeId === 'cubikon' || alien.typeId === 'battleray') && alien.hp > 0) {
@@ -2757,7 +2822,9 @@ export class GameEngine {
       rem -= absorbed;
     }
     rival.hp -= rem;
-    this.emit('dmgNum', { x: rival.x, y: rival.y, amount: rawDmg, color: src === 'nuke' ? '#facc15' : '#38bdf8' });
+    const isCrit = rawDmg >= 900 || src === 'rocket' || src === 'nuke';
+    this.emit('impact', { x: rival.x, y: rival.y, shieldHit: rival.shield > 0, size: 28 });
+    this.emit('dmgNum', { x: rival.x, y: rival.y, amount: rawDmg, color: '#ff2e2e', isCrit });
 
     if (rival.hp <= 0) {
       const idx = s.pilots.indexOf(rival);
@@ -2793,7 +2860,7 @@ export class GameEngine {
     }
   }
 
-  damagePlayer(rawDmg) {
+  damagePlayer(rawDmg, attacker = null) {
     const s = this.state;
     const p = s.player;
     const m = MAPS[s.mapId];
@@ -2807,14 +2874,22 @@ export class GameEngine {
     const st = this.getComputedStats();
     p.inCombatTimer = 5.0;
     let rem = rawDmg;
+    let absorbed = 0;
     if (p.shield > 0) {
-      const absorbed = Math.min(p.shield, Math.round(rem * st.shieldAbsorb));
+      absorbed = Math.min(p.shield, Math.round(rem * st.shieldAbsorb));
       p.shield -= absorbed;
       rem -= absorbed;
       this.emit('shieldHit', { x: p.x, y: p.y });
     }
     p.hp -= rem;
-    this.emit('dmgNum', { x: p.x, y: p.y, amount: rawDmg, color: '#ef4444' });
+    this.emit('impact', { x: p.x, y: p.y, shieldHit: absorbed > 0, size: 28 });
+    this.emit('dmgNum', { x: p.x, y: p.y, amount: rawDmg, color: '#ff2e2e', isCrit: rawDmg >= 650 });
+
+    // Optional Auto-Retaliate: auto-lock attacker if player currently has no locked target
+    if (s.autoRetaliate && !s.targetId && attacker && attacker.id && s.empLockTimer <= 0 && p.hp > 0) {
+      s.targetId = attacker.id;
+      s.autoFire = true;
+    }
 
     // IMMORTAL mode: instantly restore full HP & Shield whenever HP reaches <= 1
     if (s.immortalMode && p.hp <= 1) {
@@ -2922,7 +2997,7 @@ export class GameEngine {
           a.fireCd = 1.6;
           a.attackAnim = 0.4;
           s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f472b6', life: 0.16 });
-          this.damagePlayer(a.dmg);
+          this.damagePlayer(a.dmg, a);
         }
         continue;
       }
@@ -2952,7 +3027,7 @@ export class GameEngine {
             a.fireCd = 0.85;
             a.attackAnim = 0.3;
             s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: '#f472b6', life: 0.12 });
-            this.damagePlayer(a.dmg);
+            this.damagePlayer(a.dmg, a);
           }
           continue;
         }
@@ -2973,7 +3048,7 @@ export class GameEngine {
           a.attackAnim = 0.4;
           const beamCol = ALIENS[a.typeId]?.isBlacklight ? '#22d3ee' : ALIENS[a.typeId]?.splitsIcy ? '#7dd3fc' : '#f43f5e';
           s.lasers.push({ x0: a.x, y0: a.y, x1: p.x, y1: p.y, color: beamCol, life: 0.14 });
-          this.damagePlayer(a.dmg);
+          this.damagePlayer(a.dmg, a);
           if (ALIENS[a.typeId]?.slows) s.slowTimer = Math.max(s.slowTimer, 2.5);
         }
         // Blacklight / Emperor periodic dodgeable shockwave pulse (260 radius -> kite outside!)
@@ -2982,7 +3057,7 @@ export class GameEngine {
           if (a.shockCd <= 0 && d <= 280) {
             a.shockCd = 9.0;
             this.emit('empPulse', { x: a.x, y: a.y, radius: 260 });
-            if (d <= 260) this.damagePlayer(450);
+            if (d <= 260) this.damagePlayer(450, a);
           }
         }
       } else {
@@ -3230,7 +3305,7 @@ export class GameEngine {
           pl.abilityCd = pl.isPro ? 18 : 26;
           const burst = Math.round(pl.dmg * 2.4);
           s.lasers.push({ x0: pl.x, y0: pl.y, x1: bestTarget.x, y1: bestTarget.y, color: '#facc15', life: 0.25, scale: 2.8 });
-          if (bestTarget.isPlayer) this.damagePlayer(burst);
+          if (bestTarget.isPlayer) this.damagePlayer(burst, pl);
           else if (bestTarget.ref) this._damageAiVsAi(bestTarget.ref, burst, pl);
         }
       }
@@ -3240,7 +3315,7 @@ export class GameEngine {
         pl.bombCd = pl.isPro ? 20 : 28;
         this.emit('smartbomb', { x: pl.x, y: pl.y, radius: 320 });
         if (p.alive && !playerSafe && !isAlly && dist(pl.x, pl.y, p.x, p.y) <= 320) {
-          this.damagePlayer(Math.max(1, Math.round(p.hp * 0.20)));
+          this.damagePlayer(Math.max(1, Math.round(p.hp * 0.20)), pl);
         }
         for (const other of [...s.pilots]) {
           if (other.id !== pl.id && (isFfa || other.faction !== pl.faction) && dist(pl.x, pl.y, other.x, other.y) <= 320) {
@@ -3323,7 +3398,7 @@ export class GameEngine {
           }
 
           if (bestTarget.isPlayer) {
-            this.damagePlayer(shotDmg);
+            this.damagePlayer(shotDmg, pl);
           } else if (bestTarget.ref) {
             this._damageAiVsAi(bestTarget.ref, shotDmg, pl, bypass);
           }

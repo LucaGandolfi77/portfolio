@@ -112,14 +112,18 @@
           <div class="sector-actions">
             <button id="btnCfg" class="mini-btn" title="Switch Config (C)">CFG 1</button>
             <button id="btnForm" class="mini-btn" title="Drone Formation (V)">❖ STD</button>
-            <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
-            <button id="btn2D" class="mini-btn" title="2D Battery Saver">3D</button>
-            <button id="btnCine" class="mini-btn" title="Cine-Cam (K)">🎥</button>
             <button id="btnStarMap" class="mini-btn accent" title="Star Map (M)">🗺️</button>
-            <button id="btnLang" class="mini-btn">EN</button>
-            <button id="btnMusic" class="mini-btn active" title="Space Music">🎵</button>
-            <button id="btnMute" class="mini-btn" title="Mute Audio">🔊</button>
             <button id="btnCommand" class="mini-btn accent" data-i18n="hangar">Hangar</button>
+            <button id="btnQuickMenu" class="mini-btn mobile-only-btn" title="Quick Settings">⚙</button>
+            <div id="quickMenuDrawer" class="quick-menu-group">
+              <button id="btnAuto" class="mini-btn" title="Autopilot">AUTO</button>
+              <button id="btnRetaliate" class="mini-btn active" title="Auto-Target Retaliate">🎯 RET</button>
+              <button id="btn2D" class="mini-btn" title="2D Battery Saver">3D</button>
+              <button id="btnCine" class="mini-btn" title="Cine-Cam (K)">🎥</button>
+              <button id="btnLang" class="mini-btn">EN</button>
+              <button id="btnMusic" class="mini-btn active" title="Space Music">🎵</button>
+              <button id="btnMute" class="mini-btn" title="Mute Audio">🔊</button>
+            </div>
           </div>
         </div>
 
@@ -138,6 +142,12 @@
       <button id="portalPrompt" class="portal-prompt hidden" title="Jump Portal [E]">⬡ JUMP</button>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
 
+      <!-- War Universe Collapsible Nearby Target Radar -->
+      <div id="radarWrap" class="radar-wrap">
+        <button id="btnRadarToggle" class="radar-toggle glass-panel" title="Nearby Enemies & Targets">📡 RADAR <span id="radarCount">0</span></button>
+        <div id="radarList" class="radar-list glass-panel hidden"></div>
+      </div>
+
       <!-- Comms & Combat Log -->
       <div id="commsLog" class="comms-log glass-panel"></div>
 
@@ -146,12 +156,20 @@
         <div id="joystickKnob" class="joystick-knob"></div>
       </div>
 
-      <!-- Quick Attack Floating Button (Mobile Thumb & Desktop Ctrl) -->
-      <button id="btnQuickAttack" class="quick-attack-btn" title="[Ctrl] Quick Attack Nearest Enemy / NPC">
-        <kbd>Ctrl</kbd>
-        <span class="qa-icon">🎯</span>
-        <small>ATTACK</small>
-      </button>
+      <!-- War Universe Right-Thumb Combat Cluster (Arc Satellites + Quick Attack) -->
+      <div id="thumbCluster" class="thumb-cluster">
+        <button class="thumb-sat sat-rocket" data-thumb-act="rocket" title="Fire Rocket">🚀</button>
+        <button class="thumb-sat sat-hst" data-thumb-act="hellstorm" title="Hellstorm Salvo">🔥</button>
+        <button class="thumb-sat sat-shield" data-thumb-act="shield" title="Instant Shield">🛡️</button>
+        <button class="thumb-sat sat-emp" data-thumb-act="emp" title="EMP-01">⚡</button>
+        <button class="thumb-sat sat-ability" data-thumb-act="ability" title="Ship Ability">✨</button>
+        <button class="thumb-sat sat-cfg" data-thumb-act="cfg" title="Switch Config 1/2">C1</button>
+        <button id="btnQuickAttack" class="quick-attack-btn" title="[Ctrl] Quick Attack Nearest Enemy / NPC">
+          <kbd>Ctrl</kbd>
+          <span class="qa-icon">🎯</span>
+          <small>ATTACK</small>
+        </button>
+      </div>
 
       <!-- Bottom Hotbar -->
       <footer class="hud-bottom glass-panel holo-chamfer">

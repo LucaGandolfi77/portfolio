@@ -746,3 +746,42 @@ test('Full DarkOrbit galaxy tiers (Lowers, Uppers NO safe zone, Battle 4-1..4-5,
   assert.equal(e.state.mapId, '1-1', 'Player respawns at company Home Base 1-1');
   assert.equal(e.state.player.alive, true);
 });
+
+test('Auto-Retaliate, War Universe Nearby Radar list, and Red Damage + Impact VFX events', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('MobilePro', 'mmo');
+  e.buildMapEntities('4-4');
+  e.state.player.x = 1200;
+  e.state.player.y = 1200;
+  e.state.aliens = [];
+  e.state.pilots = [];
+
+  const a1 = e.spawnAlien('streuner', 1350, 1200);
+  const p1 = e.spawnRivalPilot('eic', 'hunter', 1290, 1200, true);
+  const nearby = e.getNearbyTargets(6);
+  assert.equal(nearby.length, 2);
+  assert.equal(nearby[0].id, p1.id, 'Nearby Radar sorts closest hostile first');
+
+  // Auto-Retaliate locks attacker when untargeted
+  e.state.targetId = null;
+  e.state.autoFire = false;
+  e.damagePlayer(120, a1);
+  assert.equal(e.state.targetId, a1.id, 'Auto-Retaliate locks attacking enemy when untargeted');
+  assert.equal(e.state.autoFire, true);
+
+  // Toggling Auto-Retaliate OFF disables auto-lock on hit
+  assert.equal(e.toggleAutoRetaliate(), false);
+  e.state.targetId = null;
+  e.state.autoFire = false;
+  e.damagePlayer(120, p1);
+  assert.equal(e.state.targetId, null, 'Auto-Retaliate OFF does not auto-lock');
+
+  // Damage numbers emit bold red #ff2e2e + impact event
+  e.drainEvents();
+  e.damageAlien(a1, 420, 'laser');
+  const evs = e.drainEvents();
+  const dmgEv = evs.find((x) => x.type === 'dmgNum');
+  const impEv = evs.find((x) => x.type === 'impact');
+  assert.equal(dmgEv?.color, '#ff2e2e', 'Combat damage popups emit red color');
+  assert.ok(impEv, 'Impact VFX event emitted on hit');
+});

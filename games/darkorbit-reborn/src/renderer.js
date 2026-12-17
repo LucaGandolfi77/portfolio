@@ -104,6 +104,7 @@ export class SpaceRenderer {
     this.shake = 0;
     this.cineCam = false;
     this.mode2d = false;
+    this.zoom = 1.0;
     this.cam2d = { x: 400, y: 2000 };
     this.currentMapId = null;
     this.starLayers2d = this._build2DStarLayers();
@@ -326,11 +327,19 @@ export class SpaceRenderer {
     if (this.mode2d) this._preload2DSprites();
   }
 
+  setZoom(factor) {
+    this.zoom = Math.max(0.62, Math.min(1.65, factor));
+  }
+
+  adjustZoom(mult) {
+    this.setZoom(this.zoom * mult);
+  }
+
   screenToWorld(clientX, clientY) {
     const rect = (this.mode2d ? this.overlay : this.canvas).getBoundingClientRect();
     if (this.mode2d) {
-      const dx = (clientX - rect.left) - rect.width / 2;
-      const dy = (clientY - rect.top) - rect.height / 2;
+      const dx = ((clientX - rect.left) - rect.width / 2) / this.zoom;
+      const dy = ((clientY - rect.top) - rect.height / 2) / this.zoom;
       return { x: this.cam2d.x + dx, y: this.cam2d.y + dy };
     }
     const ndc = new THREE.Vector2(
@@ -468,8 +477,33 @@ export class SpaceRenderer {
         if (this.mode2d) {
           this.fx2dRings.push({ x: ev.x, y: ev.y, r: 22, maxR: 520, life: 0.95, maxLife: 0.95, color: '#c084fc', width: 4 });
         }
+      } else if (ev.type === 'impact') {
+        if (this.mode2d) {
+          if (ev.shieldHit) {
+            this.fx2dRings.push({ x: ev.x, y: ev.y, r: Math.max(10, (ev.size || 24) * 0.55), maxR: Math.max(26, (ev.size || 24) * 1.15), life: 0.24, maxLife: 0.24, color: '#38bdf8', width: 2.6 });
+          }
+          this._spawnBurst(ev.x, ev.y, ev.shieldHit ? 0x38bdf8 : 0xf97316, ev.shieldHit ? 5 : 7);
+        } else {
+          this._spawnBurst(ev.x, ev.y, ev.shieldHit ? 0x38bdf8 : 0xf97316, 4);
+        }
+      } else if (ev.type === 'muzzleFlash') {
+        if (this.mode2d) {
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 3, maxR: 15, life: 0.12, maxLife: 0.12, color: ev.color || '#38bdf8', width: 2.2 });
+        }
       } else if (ev.type === 'dmgNum') {
-        this.dmgNums.push({ x: ev.x, y: ev.y, txt: `${ev.amount}`, color: ev.color || '#fff', life: 0.9 });
+        const isNumeric = typeof ev.amount === 'number' || /^\d+$/.test(String(ev.amount));
+        this.dmgNums.push({
+          x: ev.x + (Math.random() - 0.5) * 20,
+          y: ev.y - 10,
+          vx: (Math.random() - 0.5) * 24,
+          txt: `${ev.amount}`,
+          // All numeric combat damage renders in bold classic DarkOrbit / War Universe crimson red!
+          color: isNumeric ? '#ff2e2e' : (ev.color || '#facc15'),
+          isNumeric,
+          isCrit: !!ev.isCrit,
+          life: 0.95,
+          maxLife: 0.95,
+        });
       }
     }
   }
@@ -871,21 +905,24 @@ export class SpaceRenderer {
       }
     }
 
-    // Camera: Classic 2.5D OR Cine-Cam behind thrusters!
-    const camX = p.x * WORLD_SCALE;
-    const camZ = p.y * WORLD_SCALE;
+    // Camera: Classic 2.5D with subtle Look-Ahead & Zoom OR Cine-Cam behind thrusters!
+    const leadX = (p.vx || 0) * 0.24;
+    const leadY = (p.vy || 0) * 0.24;
+    const camX = (p.x + leadX) * WORLD_SCALE;
+    const camZ = (p.y + leadY) * WORLD_SCALE;
     this.shake = Math.max(0, this.shake - dt * 3.5);
     const sx = (Math.random() - 0.5) * this.shake;
     const sz = (Math.random() - 0.5) * this.shake;
 
     if (this.cineCam) {
-      const backX = camX - Math.cos(p.angle) * 9.5;
-      const backZ = camZ - Math.sin(p.angle) * 9.5;
+      const backX = p.x * WORLD_SCALE - Math.cos(p.angle) * 9.5;
+      const backZ = p.y * WORLD_SCALE - Math.sin(p.angle) * 9.5;
       this.camera.position.lerp(new THREE.Vector3(backX + sx, 4.2, backZ + sz), Math.min(1, dt * 7));
-      this.camera.lookAt(camX + Math.cos(p.angle) * 10, 0.4, camZ + Math.sin(p.angle) * 10);
+      this.camera.lookAt(p.x * WORLD_SCALE + Math.cos(p.angle) * 10, 0.4, p.y * WORLD_SCALE + Math.sin(p.angle) * 10);
     } else {
-      const zoom = p.boosting ? 38 : 34;
-      this.camera.position.lerp(new THREE.Vector3(camX + sx, zoom, camZ + 22 + sz), Math.min(1, dt * 8));
+      const zoomDist = (p.boosting ? 38 : 34) / this.zoom;
+      const zOff = 22 / this.zoom;
+      this.camera.position.lerp(new THREE.Vector3(camX + sx, zoomDist, camZ + zOff + sz), Math.min(1, dt * 8));
       this.camera.lookAt(camX, 0, camZ);
     }
 
@@ -994,10 +1031,22 @@ export class SpaceRenderer {
       ctx.fillText(`🚩 ${bc.name} · ${bc.owner ? bc.owner.toUpperCase() : 'NEUTRAL'} (${Math.round(bc.progress)}%)`, sc.x, sc.y - 8);
     }
 
-    // Player Pilot Nameplate underneath the ship
+    // Player Auto-Repair glowing green ring + Pilot Nameplate underneath the ship
     if (state.player?.alive) {
       const pSc = this._project(state.player.x, state.player.y, -0.35);
       if (pSc.visible) {
+        if (state.player.autoRepairing || state.player.repairTimer > 0) {
+          const tNow = performance.now() * 0.005;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.8)';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.arc(pSc.x, pSc.y - 6, 30 + Math.sin(tNow * 2) * 3, tNow, tNow + Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
         const tag = `[${state.faction.toUpperCase()}] ${state.callsign}`;
         ctx.font = '700 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
@@ -1009,22 +1058,40 @@ export class SpaceRenderer {
       }
     }
 
-    ctx.font = '700 13px system-ui, sans-serif';
+    // Classic Red Floating Damage Numbers (rise upward, shrink & fade transparently)
+    ctx.textAlign = 'center';
     for (let i = this.dmgNums.length - 1; i >= 0; i--) {
       const d = this.dmgNums[i];
       d.life -= dt;
-      d.y -= 28 * dt;
+      const maxL = d.maxLife || 0.95;
+      const prog = Math.min(1, Math.max(0, 1 - d.life / maxL));
+      d.x += (d.vx || 0) * dt;
+      d.y -= (44 + prog * 18) * dt;
       if (d.life <= 0) {
         this.dmgNums.splice(i, 1);
         continue;
       }
       const sc = this._project(d.x, d.y, 2.0);
       if (!sc.visible) continue;
-      ctx.globalAlpha = Math.max(0, d.life / 0.9);
+      const basePx = d.isCrit ? 22 : (d.isNumeric ? 17 : 14);
+      const shrinkScale = 1.25 - 0.73 * prog;
+      const fontPx = Math.max(8, Math.round(basePx * shrinkScale));
+      const alpha = Math.pow(1 - prog, 1.35);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.font = `800 ${fontPx}px system-ui, sans-serif`;
+      ctx.lineWidth = Math.max(1.8, fontPx * 0.16);
+      ctx.strokeStyle = 'rgba(26, 3, 6, 0.92)';
+      ctx.strokeText(d.txt, sc.x, sc.y);
       ctx.fillStyle = d.color;
       ctx.fillText(d.txt, sc.x, sc.y);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
+
+    // Off-screen edge directional arrows (Target / Portal / Ace / Boss)
+    this._drawOffscreenArrows(ctx, w, h, state, m, (wx, wy) => this._project(wx, wy, 1.0));
+
     if (this.shieldFlash > 0) {
       this.shieldFlash = Math.max(0, this.shieldFlash - dt);
       ctx.strokeStyle = `rgba(56, 189, 248, ${this.shieldFlash * 1.4})`;
@@ -1044,14 +1111,14 @@ export class SpaceRenderer {
     const w = this.overlay.clientWidth || window.innerWidth;
     const h = this.overlay.clientHeight || window.innerHeight;
     const p = state.player;
-    this.cam2d.x += (p.x - this.cam2d.x) * Math.min(1, dt * 10);
-    this.cam2d.y += (p.y - this.cam2d.y) * Math.min(1, dt * 10);
+    // Camera Look-Ahead: smoothly lead slightly in direction of flight so mobile players see ahead!
+    const targetCamX = p.x + (p.vx || 0) * 0.24;
+    const targetCamY = p.y + (p.vy || 0) * 0.24;
+    this.cam2d.x += (targetCamX - this.cam2d.x) * Math.min(1, dt * 8);
+    this.cam2d.y += (targetCamY - this.cam2d.y) * Math.min(1, dt * 8);
     this.shake = Math.max(0, this.shake - dt * 3.5);
     const sx = (Math.random() - 0.5) * this.shake * 8;
     const sy = (Math.random() - 0.5) * this.shake * 8;
-
-    const cx = w / 2 - this.cam2d.x + sx;
-    const cy = h / 2 - this.cam2d.y + sy;
 
     // 1. Deep space backdrop tinted by sector bgTint
     const tint = m.bgTint || 0x050816;
@@ -1125,7 +1192,9 @@ export class SpaceRenderer {
     };
 
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(w / 2 + sx, h / 2 + sy);
+    ctx.scale(this.zoom, this.zoom);
+    ctx.translate(-this.cam2d.x, -this.cam2d.y);
 
     // 5. Sector Map Borders & Red Radiation Zone Warning Perimeter
     const radPad = 85;
@@ -1689,6 +1758,24 @@ export class SpaceRenderer {
         ctx.fill();
         ctx.stroke();
       }
+      // Visible Stationary Auto-Repair & Repair-Bot emerald welding aura + orbiting green sparks!
+      if (p.autoRepairing || p.repairTimer > 0) {
+        const rPulse = 27 + Math.sin(timeNow * 8) * 3;
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rPulse, timeNow * 2.2, timeNow * 2.2 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let k = 0; k < 3; k++) {
+          const sa = timeNow * 3.6 + (k / 3) * Math.PI * 2;
+          ctx.fillStyle = '#86efac';
+          ctx.beginPath();
+          ctx.arc(p.x + Math.cos(sa) * rPulse, p.y + Math.sin(sa) * rPulse, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       if (state.jumpTimer > 0) {
         const prog = 1 - Math.min(1, state.jumpTimer / 3.0);
         ctx.strokeStyle = '#38bdf8';
@@ -1892,22 +1979,41 @@ export class SpaceRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // 18. Floating damage numbers
-    ctx.font = '700 12px system-ui, sans-serif';
+    // 18. Classic Red Floating Damage Numbers (shrink & fade transparently while rising upward)
     ctx.textAlign = 'center';
     for (let i = this.dmgNums.length - 1; i >= 0; i--) {
       const d = this.dmgNums[i];
       d.life -= dt;
-      d.y -= 24 * dt;
+      const maxL = d.maxLife || 0.95;
+      const prog = Math.min(1, Math.max(0, 1 - d.life / maxL));
+      d.x += (d.vx || 0) * dt;
+      d.y -= (44 + prog * 18) * dt;
       if (d.life <= 0) { this.dmgNums.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.max(0, d.life / 0.9);
+      const basePx = d.isCrit ? 22 : (d.isNumeric ? 17 : 13);
+      const shrinkScale = 1.25 - 0.73 * prog;
+      const fontPx = Math.max(8, Math.round(basePx * shrinkScale));
+      const alpha = Math.pow(1 - prog, 1.35);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.font = `800 ${fontPx}px system-ui, sans-serif`;
+      ctx.lineWidth = Math.max(1.8, fontPx * 0.16);
+      ctx.strokeStyle = 'rgba(26, 3, 6, 0.92)';
+      ctx.strokeText(d.txt, d.x, d.y);
       ctx.fillStyle = d.color;
       ctx.fillText(d.txt, d.x, d.y);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
     ctx.restore();
 
-    // 19. Screen-Space 2D Shield Hit Flash & Low-HP / Radiation Warning Vignette
+    // 19. Off-Screen Directional Edge Arrows (Target, Nearest Portal, Boss/Ace)
+    this._drawOffscreenArrows(ctx, w, h, state, m, (wx, wy) => ({
+      x: w / 2 + (wx - this.cam2d.x) * this.zoom,
+      y: h / 2 + (wy - this.cam2d.y) * this.zoom,
+      visible: true,
+    }));
+
+    // 20. Screen-Space 2D Shield Hit Flash & Low-HP / Radiation Warning Vignette
     if (this.shieldFlash > 0) {
       this.shieldFlash = Math.max(0, this.shieldFlash - dt);
       ctx.strokeStyle = `rgba(56, 189, 248, ${this.shieldFlash * 1.4})`;
@@ -1919,6 +2025,96 @@ export class SpaceRenderer {
       ctx.strokeStyle = `rgba(239, 68, 68, ${pulse})`;
       ctx.lineWidth = 16;
       ctx.strokeRect(0, 0, w, h);
+    }
+  }
+
+  _drawOffscreenArrows(ctx, w, h, state, m, worldToScreen) {
+    const p = state.player;
+    if (!p?.alive) return;
+    const pad = 28;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+
+    const drawArrow = (wx, wy, color, label) => {
+      const sc = worldToScreen(wx, wy);
+      if (sc.visible && sc.x >= pad && sc.x <= w - pad && sc.y >= pad && sc.y <= h - pad) return;
+      const ang = Math.atan2(wy - p.y, wx - p.x);
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      const rx = (w * 0.5) - pad;
+      const ry = (h * 0.5) - pad;
+      const tx = Math.abs(dx) > 0.001 ? rx / Math.abs(dx) : 99999;
+      const ty = Math.abs(dy) > 0.001 ? ry / Math.abs(dy) : 99999;
+      const tEdge = Math.min(tx, ty);
+      const ex = cx + dx * tEdge;
+      const ey = cy + dy * tEdge;
+
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(ang);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(9, 0);
+      ctx.lineTo(-7, -6);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      if (label) {
+        ctx.save();
+        ctx.font = '700 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+        ctx.lineWidth = 2.4;
+        const lx = Math.max(36, Math.min(w - 36, ex - dx * 20));
+        const ly = Math.max(20, Math.min(h - 14, ey - dy * 18));
+        ctx.strokeText(label, lx, ly);
+        ctx.fillText(label, lx, ly);
+        ctx.restore();
+      }
+    };
+
+    // 1. Locked Target (Red)
+    if (state.targetId) {
+      const dn = state.dreadnought?.alive ? state.dreadnought : null;
+      const lv = state.leviathan?.alive ? state.leviathan : null;
+      const tgt = (dn && state.targetId === dn.id ? dn : null)
+        || (dn ? dn.nodes.find((n) => n.alive && n.id === state.targetId) : null)
+        || (lv && state.targetId === lv.id ? lv : null)
+        || (lv ? lv.segments.find((sg) => sg.alive && sg.id === state.targetId) : null)
+        || state.aliens.find((a) => a.id === state.targetId)
+        || state.pilots.find((pl) => pl.id === state.targetId);
+      if (tgt) {
+        const d = Math.round(Math.hypot(tgt.x - p.x, tgt.y - p.y));
+        drawArrow(tgt.x, tgt.y, '#f43f5e', `🎯 ${d}`);
+      }
+    }
+
+    // 2. Nearest Portal (Cyan)
+    if (m.portals?.length) {
+      let bestPt = null;
+      let bestD = Infinity;
+      for (const pt of m.portals) {
+        const d = Math.hypot(pt.x - p.x, pt.y - p.y);
+        if (d < bestD) { bestD = d; bestPt = pt; }
+      }
+      if (bestPt) drawArrow(bestPt.x, bestPt.y, '#38bdf8', `⬡ ${bestPt.label}`);
+    }
+
+    // 3. Spaceball / Boss / Ace Bounty (Gold)
+    const vip = state.spaceball
+      || (state.dreadnought?.alive ? state.dreadnought : null)
+      || (state.leviathan?.alive ? state.leviathan : null)
+      || state.aliens.find((a) => a.isBoss)
+      || state.pilots.find((pl) => pl.isAceBounty && pl.faction !== state.faction && pl.cloakTimer <= 0);
+    if (vip && vip.id !== state.targetId) {
+      drawArrow(vip.x, vip.y, '#facc15', state.spaceball ? '⚽' : '👑');
     }
   }
 

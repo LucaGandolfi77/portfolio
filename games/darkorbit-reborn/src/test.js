@@ -282,6 +282,26 @@ export function runSelfTests() {
     assert(e.state.pilots.length === 1 && e.state.pilots[0].aiState === 'routine', 'Repaired AI returns via portal');
   });
 
+  check('23. Auto-Retaliate, Nearby Radar & Red Damage + Impact VFX', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('TouchAce', 'mmo');
+    e.buildMapEntities('4-4');
+    e.state.player.x = 1200;
+    e.state.player.y = 1200;
+    e.state.aliens = [];
+    e.state.pilots = [];
+    const a = e.spawnAlien('streuner', 1320, 1200);
+    assert(e.getNearbyTargets(6)[0]?.id === a.id, 'Nearby Radar returns closest hostile');
+    e.state.targetId = null;
+    e.damagePlayer(100, a);
+    assert(e.state.targetId === a.id, 'Auto-Retaliate locks attacker');
+    e.drainEvents();
+    e.damageAlien(a, 300, 'laser');
+    const evs = e.drainEvents();
+    assert(evs.some((x) => x.type === 'dmgNum' && x.color === '#ff2e2e'), 'Red combat damage number emitted');
+    assert(evs.some((x) => x.type === 'impact'), 'Impact VFX emitted');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };

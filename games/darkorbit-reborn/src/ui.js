@@ -159,12 +159,16 @@ function updateHUD() {
   el('btnCfg').textContent = `${t('config')} ${s.activeConfig}`;
   el('btnForm').textContent = `❖ ${s.droneFormation.slice(0, 3).toUpperCase()}`;
   el('btnAuto').classList.toggle('active', s.autopilot);
+  const retBtn = el('btnRetaliate');
+  if (retBtn) retBtn.classList.toggle('active', s.autoRetaliate !== false);
   el('btn2D').textContent = renderer.mode2d ? '2D 🔋' : '3D';
   el('btn2D').classList.toggle('active', renderer.mode2d);
   el('btnCine').classList.toggle('active', renderer.cineCam);
   el('btnFire').classList.toggle('active', s.autoFire);
   el('btnAutoRkt').classList.toggle('active', !!s.autoRocket);
   el('btnQuickAttack').classList.toggle('active', !!(s.autoFire && s.targetId));
+  const satCfg = document.querySelector('.sat-cfg');
+  if (satCfg) satCfg.textContent = `C${s.activeConfig}`;
 
   // Target Inspector (supports Dreadnought, Leviathan, aliens, rival pilots)
   const dn = s.dreadnought?.alive ? s.dreadnought : null;
@@ -220,6 +224,60 @@ function updateHUD() {
   el('valCloakCd').textContent = s.cloakCd > 0 ? `${Math.ceil(s.cloakCd)}s` : '';
   el('valRepairCd').textContent = s.repairCd > 0 ? `${Math.ceil(s.repairCd)}s` : '';
   el('valAbilityCd').textContent = s.abilityCd > 0 ? `${Math.ceil(s.abilityCd)}s` : '';
+
+  // Radial Clock-Sweep Cooldown overlays + Ready Flash pulse
+  const setRadialCd = (node, cd, maxCd) => {
+    if (!node) return;
+    const prev = Number(node.dataset.wasCd || 0);
+    const pct = cd > 0 ? Math.min(100, Math.round((cd / Math.max(0.1, maxCd)) * 100)) : 0;
+    node.style.setProperty('--cd-pct', String(pct));
+    node.style.setProperty('--cd-vis', cd > 0 ? '1' : '0');
+    if (prev > 0 && cd <= 0) {
+      node.classList.remove('ready-flash');
+      void node.offsetWidth;
+      node.classList.add('ready-flash');
+    }
+    node.dataset.wasCd = cd > 0 ? '1' : '0';
+  };
+  setRadialCd(el('btnShield'), s.shieldCd, 30);
+  setRadialCd(el('btnBomb'), s.bombCd, 35);
+  setRadialCd(el('btnEmp'), s.empCd, 30);
+  setRadialCd(el('btnMine'), s.mineCd, 15);
+  setRadialCd(el('btnCloak'), s.cloakCd, 25);
+  setRadialCd(el('btnRepair'), s.repairCd, 15);
+  setRadialCd(el('btnAbility'), s.abilityCd, 25);
+  setRadialCd(el('btnRocket'), s.rocketCd, 3);
+  setRadialCd(el('btnHellstorm'), s.launcherLoaded < s.launcherMax ? (s.launcherMax - s.launcherLoaded) * 1.2 : 0, s.launcherMax * 1.2);
+  setRadialCd(document.querySelector('.ammo-btn[data-ammo="rsb75"]'), s.rsbCd, 3.0);
+  setRadialCd(document.querySelector('.sat-rocket'), s.rocketCd, 3);
+  setRadialCd(document.querySelector('.sat-hst'), s.launcherLoaded < s.launcherMax ? (s.launcherMax - s.launcherLoaded) * 1.2 : 0, s.launcherMax * 1.2);
+  setRadialCd(document.querySelector('.sat-shield'), s.shieldCd, 30);
+  setRadialCd(document.querySelector('.sat-emp'), s.empCd, 30);
+  setRadialCd(document.querySelector('.sat-ability'), s.abilityCd, 25);
+
+  // War Universe Collapsible Nearby Target Radar (~5 Hz refresh when open)
+  const rNow = performance.now();
+  if (!updateHud._lastRadar || rNow - updateHud._lastRadar > 200) {
+    updateHud._lastRadar = rNow;
+    const nearby = engine.getNearbyTargets(6);
+    const rc = el('radarCount');
+    if (rc) rc.textContent = String(nearby.length);
+    const rl = el('radarList');
+    if (rl && !rl.classList.contains('hidden')) {
+      rl.innerHTML = nearby.length ? nearby.map((nt) => {
+        const hpPct = Math.max(0, Math.min(100, Math.round((nt.hp / Math.max(1, nt.maxHp)) * 100)));
+        const col = nt.kind === 'ace' ? '#facc15' : nt.kind === 'pilot' ? '#fb923c' : nt.kind === 'boss' ? '#e879f9' : '#cbd5e1';
+        return `<button class="radar-item ${s.targetId === nt.id ? 'locked' : ''}" data-radar-lock="${nt.id}">
+          <div class="radar-item-top">
+            <span class="radar-item-name" style="color:${col}">${nt.name}</span>
+            <span class="radar-item-dist">${Math.round(nt.d)}m</span>
+          </div>
+          <div class="radar-hp"><div style="width:${hpPct}%"></div></div>
+        </button>`;
+      }).join('') : '<div class="muted" style="padding:4px;font-size:0.68rem">No hostiles nearby</div>';
+    }
+  }
+
   const curShip = engine.getShipDef();
   el('btnAbility').title = `[T] ${curShip.activeName || 'Ship Ability'}`;
   el('btnMusic').classList.toggle('active', audio.musicEnabled && !audio.muted);
@@ -972,6 +1030,37 @@ function wireEvents() {
   el('btnRocket').onclick = () => engine.fireRocket();
   el('btnHellstorm').onclick = () => engine.fireHellstorm();
   el('btnAutoRkt').onclick = () => engine.toggleAutoRocket();
+  if (el('btnRetaliate')) el('btnRetaliate').onclick = () => engine.toggleAutoRetaliate();
+  if (el('btnQuickMenu')) {
+    el('btnQuickMenu').onclick = () => el('quickMenuDrawer')?.classList.toggle('open');
+  }
+  if (el('btnRadarToggle')) {
+    el('btnRadarToggle').onclick = () => {
+      el('radarList')?.classList.toggle('hidden');
+      updateHud._lastRadar = 0;
+    };
+  }
+  if (el('radarList')) {
+    el('radarList').addEventListener('click', (e) => {
+      const row = e.target.closest('[data-radar-lock]');
+      if (!row || !engine.state) return;
+      engine.state.targetId = row.dataset.radarLock;
+      engine.state.autoFire = true;
+    });
+  }
+  if (el('thumbCluster')) {
+    el('thumbCluster').addEventListener('click', (e) => {
+      const sat = e.target.closest('[data-thumb-act]');
+      if (!sat || !engine.state) return;
+      const act = sat.dataset.thumbAct;
+      if (act === 'rocket') engine.fireRocket();
+      else if (act === 'hellstorm') engine.fireHellstorm();
+      else if (act === 'shield') engine.useInstantShield();
+      else if (act === 'emp') engine.fireEmp();
+      else if (act === 'ability') engine.useShipAbility();
+      else if (act === 'cfg') engine.switchConfig(engine.state.activeConfig === 1 ? 2 : 1);
+    });
+  }
   el('portalPrompt').onclick = () => engine.tryJumpPortal();
   el('btnShield').onclick = () => engine.useInstantShield();
   el('btnBomb').onclick = () => engine.useSmartbomb();
@@ -986,52 +1075,94 @@ function wireEvents() {
   el('btnBoost').addEventListener('pointerdown', () => { boostHeld = true; });
   window.addEventListener('pointerup', () => { boostHeld = false; });
 
+  // Pinch-to-Zoom (2 fingers on mobile) & Mouse Wheel Zoom on desktop!
+  let pinchDist0 = null;
+  let pinchZoom0 = 1.0;
+  const attachZoomListeners = (cvs) => {
+    cvs.addEventListener('wheel', (e) => {
+      if (!running || paused) return;
+      e.preventDefault();
+      renderer.adjustZoom(e.deltaY < 0 ? 1.09 : 0.92);
+    }, { passive: false });
+    cvs.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        pinchDist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        pinchZoom0 = renderer.zoom;
+      }
+    }, { passive: true });
+    cvs.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchDist0) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        renderer.setZoom(pinchZoom0 * (d / Math.max(10, pinchDist0)));
+      }
+    }, { passive: true });
+    cvs.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) pinchDist0 = null;
+    }, { passive: true });
+  };
+  attachZoomListeners(el('glCanvas'));
+  attachZoomListeners(el('overlayCanvas'));
+
   const handleCanvasPointer = (e) => {
-    if (!running || paused || !engine.state) return;
+    if (!running || paused || !engine.state || pinchDist0) return;
     const wp = renderer.screenToWorld(e.clientX, e.clientY);
     if (!wp) return;
     const s = engine.state;
+    // Generous magnetic tap-to-lock tolerance on mobile touchscreens (War Universe feel!)
+    const hitTol = (e.pointerType === 'touch' ? 68 : 46) / Math.max(0.65, renderer.zoom);
     if (s.dreadnought?.alive) {
-      const hitNode = s.dreadnought.nodes.find((n) => n.alive && Math.hypot(n.x - wp.x, n.y - wp.y) < 58);
+      const hitNode = s.dreadnought.nodes.find((n) => n.alive && Math.hypot(n.x - wp.x, n.y - wp.y) < Math.max(58, hitTol));
       if (hitNode) {
         s.targetId = hitNode.id;
         s.autoFire = true;
         return;
       }
-      if (Math.hypot(s.dreadnought.x - wp.x, s.dreadnought.y - wp.y) < 130) {
+      if (Math.hypot(s.dreadnought.x - wp.x, s.dreadnought.y - wp.y) < 135) {
         s.targetId = s.dreadnought.id;
         s.autoFire = true;
         return;
       }
     }
     if (s.leviathan?.alive) {
-      const hitSeg = s.leviathan.segments.find((sg) => sg.alive && Math.hypot(sg.x - wp.x, sg.y - wp.y) < 52);
+      const hitSeg = s.leviathan.segments.find((sg) => sg.alive && Math.hypot(sg.x - wp.x, sg.y - wp.y) < Math.max(52, hitTol));
       if (hitSeg) {
         s.targetId = hitSeg.id;
         s.autoFire = true;
         return;
       }
-      if (Math.hypot(s.leviathan.x - wp.x, s.leviathan.y - wp.y) < 68) {
+      if (Math.hypot(s.leviathan.x - wp.x, s.leviathan.y - wp.y) < Math.max(68, hitTol)) {
         s.targetId = s.leviathan.id;
         s.autoFire = true;
         return;
       }
     }
-    if (s.spaceball && Math.hypot(s.spaceball.x - wp.x, s.spaceball.y - wp.y) < 55) {
+    if (s.spaceball && Math.hypot(s.spaceball.x - wp.x, s.spaceball.y - wp.y) < Math.max(55, hitTol)) {
       s.targetId = 'spaceball';
       s.autoFire = true;
       return;
     }
     const isFfa = s.event?.type === 'jackpot' && s.event.ffa;
-    const hitPilot = s.pilots.find((pl) => (isFfa || pl.faction !== s.faction) && Math.hypot(pl.x - wp.x, pl.y - wp.y) < 42);
-    if (hitPilot) {
-      s.targetId = hitPilot.id;
+    let bestPilot = null;
+    let bestPD = hitTol;
+    for (const pl of s.pilots) {
+      if (!isFfa && pl.faction === s.faction) continue;
+      if (pl.cloakTimer > 0) continue;
+      const d = Math.hypot(pl.x - wp.x, pl.y - wp.y);
+      if (d < bestPD) { bestPD = d; bestPilot = pl; }
+    }
+    if (bestPilot) {
+      s.targetId = bestPilot.id;
       s.autoFire = true;
       return;
     }
-    const hitAlien = s.aliens.find((a) => Math.hypot(a.x - wp.x, a.y - wp.y) < 42);
-    if (hitAlien) {
-      s.targetId = hitAlien.id;
+    let bestAlien = null;
+    let bestAD = hitTol;
+    for (const a of s.aliens) {
+      const d = Math.hypot(a.x - wp.x, a.y - wp.y);
+      if (d < bestAD) { bestAD = d; bestAlien = a; }
+    }
+    if (bestAlien) {
+      s.targetId = bestAlien.id;
       s.autoFire = true;
       return;
     }
