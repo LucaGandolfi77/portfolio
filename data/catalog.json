@@ -4740,6 +4740,26 @@
       }
     },
     {
+      "id": "seta-e-silicio",
+      "type": "project",
+      "title": "Seta e Silicio",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-03",
+      "url": "projects/seta-e-silicio/index.html",
+      "dir": "projects/seta-e-silicio",
+      "source": "projects/seta-e-silicio/package.json",
+      "readme": "projects/seta-e-silicio/README.md",
+      "changelog": "projects/seta-e-silicio/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/projects/seta-e-silicio/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": {
+        "manifest": "projects/seta-e-silicio/public/manifest.webmanifest",
+        "serviceWorker": "projects/seta-e-silicio/public/sw.js"
+      }
+    },
+    {
       "id": "shhh-reader",
       "type": "project",
       "title": "Shhh Reader App",

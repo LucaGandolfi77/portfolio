@@ -91,6 +91,10 @@ jobs:
         working-directory: games/bucio
         run: npm ci && npm run build
 
+      - name: Build SETA E SILICIO tested end-to-end
+        working-directory: projects/seta-e-silicio
+        run: npm ci && npm run build
+
       - name: Run E2E
         working-directory: tools/quality
         env:
