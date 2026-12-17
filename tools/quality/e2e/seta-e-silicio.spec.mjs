@@ -28,7 +28,7 @@ async function enterFirstChapter(page) {
 }
 
 test.describe('SETA E SILICIO', () => {
-  test('loads the Blender kit and enters the 3D world', async ({ page }) => {
+  test('loads the Blender kit and enters the 3D world', async ({ page }, testInfo) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('response', (r) => r.url().includes('/projects/seta-e-silicio/') && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
@@ -39,10 +39,30 @@ test.describe('SETA E SILICIO', () => {
     /* The props come from the Blender kit (kit-suzhou.glb), not the backup. */
     await expect(page.locator('html')).toHaveAttribute('data-seta-kit', 'loaded', { timeout: 30_000 });
     await expect(page.locator('#scene')).toBeVisible();
+    /* Auto quality resolves to a real tier on every device (software WebGL in CI). */
+    await expect(page.locator('html')).toHaveAttribute('data-seta-quality', /^(low|medium|high)$/);
+    await expect(page.locator('html')).toHaveAttribute('data-seta-quality-choice', 'auto');
     /* Mei walks: no errors while the world renders in software WebGL. */
     await page.keyboard.down('d');
     await page.waitForTimeout(1500);
     await page.keyboard.up('d');
+    /* Pause menu: the graphics choice cycles and persists (mobile + desktop). */
+    await page.locator('[data-action="menu"]').dispatchEvent('click');
+    await expect(page.locator('[data-action="graphics"]')).toContainText(/Auto/i);
+    await page.locator('[data-action="graphics"]').dispatchEvent('click');
+    await expect(page.locator('html')).toHaveAttribute('data-seta-quality-choice', 'high');
+    expect(await page.evaluate(() => localStorage.getItem('seta.graphics.v1'))).toBe('high');
+    await expect(page.locator('[data-action="graphics"]')).toContainText(/Alta|High/i);
+    await expect(page.locator('html')).toHaveAttribute('data-seta-quality', /^(low|medium|high)$/);
+    if (testInfo.project.name.startsWith('mobile')) {
+      /* Touch targets rispettano le linee guida iOS (>= 44px) e il joystick c'è. */
+      const iconBox = await page.locator('.icon-button').first().boundingBox();
+      expect(iconBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await page.locator('[data-action="close-overlay"]').first().dispatchEvent('click');
+      await expect(page.locator('.joystick')).toBeVisible();
+      const joyBox = await page.locator('.joystick').boundingBox();
+      expect(joyBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    }
     expect(errors).toEqual([]);
   });
 

@@ -51,7 +51,7 @@ cd projects/seta-e-silicio
 npm install
 npm run kit        # (ri)genera public/models/kit-suzhou.glb con Blender headless
 npm run dev        # http://localhost:5176
-npm test           # 27 test
+npm test           # 34 test
 npm run build      # typecheck + Vite
 npm run preview    # http://localhost:4176
 ```
@@ -80,6 +80,25 @@ essere servita da qualsiasi server HTTP.
 - **J** apre il diario; **Esc** apre/chiude il menu.
 - Su mobile: joystick a sinistra, pulsante **Interagisci**, **Riavvolgi** nel
   dialogo.
+
+### Mobile, iPhone e iPad
+
+La qualità grafica è automatica dall'hardware (`src/world/quality.ts`):
+**Alta** su desktop, **Media** su iPhone/iPad/Android (pixel ratio ≤ 1.6,
+niente GTAO/bloom né acqua planare, ombre 512 PCF, environment ridotta,
+particelle ~60%), **Bassa** su device deboli, `saveData` o WebGL software.
+Nel menu pausa la voce **Grafica** permette di forzare Auto / Alta / Media /
+Bassa (salvata in `seta.graphics.v1`, applicata subito sul capitolo in corso).
+Se gli FPS calano, il pixel ratio scende a gradini fino a 1.0.
+
+Runtime iOS: AudioContext sospeso in background e ripreso al primo gesto,
+input azzerato su blur, `webglcontextlost`/`restored` con overlay di
+ripristino e reload automatico una tantum, controllo WebGL 2 con messaggio
+dedicato. CSS con `100dvh`, safe-area insets (notch/Dynamic Island/home
+indicator), nessun `backdrop-filter` su touch/mobile e target touch ≥ 44px.
+Il service worker precacha subito solo la shell e gli asset leggeri: kit GLB
+e fondali vengono scaldati in background dopo il primo idle (`warm-heavy`).
+Per provare su iPhone reale: Safari → Condividi → Aggiungi alla schermata Home.
 
 ## Il motore narrativo
 

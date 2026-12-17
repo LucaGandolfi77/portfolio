@@ -31,12 +31,23 @@ body,
 #app {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 button {
@@ -68,6 +79,9 @@ figure {
   transition: opacity 0.6s ease;
   touch-action: none;
   cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .scene:active {
@@ -162,7 +176,9 @@ figure {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 26px clamp(20px, 4vw, 58px);
+  padding: calc(26px + env(safe-area-inset-top, 0px))
+    calc(clamp(20px, 4vw, 58px) + env(safe-area-inset-right, 0px)) 26px
+    calc(clamp(20px, 4vw, 58px) + env(safe-area-inset-left, 0px));
 }
 
 .seal {
@@ -342,7 +358,9 @@ figure {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px clamp(20px, 4vw, 58px);
+  padding: 18px calc(clamp(20px, 4vw, 58px) + env(safe-area-inset-right, 0px))
+    calc(18px + env(safe-area-inset-bottom, 0px))
+    calc(clamp(20px, 4vw, 58px) + env(safe-area-inset-left, 0px));
   border-top: 1px solid var(--line);
   background: rgba(5, 15, 19, 0.55);
   color: rgba(233, 223, 199, 0.48);
@@ -451,7 +469,9 @@ figure {
   align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  padding: clamp(16px, 3vw, 30px) clamp(16px, 4vw, 44px);
+  padding: calc(clamp(16px, 3vw, 30px) + env(safe-area-inset-top, 0px))
+    calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-right, 0px)) clamp(16px, 3vw, 30px)
+    calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-left, 0px));
 }
 
 .chapter-badge {
@@ -548,7 +568,10 @@ figure {
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  padding: clamp(16px, 3vw, 30px) clamp(16px, 4vw, 44px);
+  padding: clamp(16px, 3vw, 30px)
+    calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-right, 0px))
+    calc(clamp(16px, 3vw, 30px) + env(safe-area-inset-bottom, 0px))
+    calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-left, 0px));
 }
 
 .joystick {
@@ -677,7 +700,9 @@ kbd {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 clamp(14px, 3vw, 34px) clamp(18px, 4vw, 40px);
+  padding: 0 calc(clamp(14px, 3vw, 34px) + env(safe-area-inset-right, 0px))
+    calc(clamp(18px, 4vw, 40px) + env(safe-area-inset-bottom, 0px))
+    calc(clamp(14px, 3vw, 34px) + env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 
@@ -830,7 +855,9 @@ kbd {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: calc(20px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px))
+    calc(20px + env(safe-area-inset-left, 0px));
   background: rgba(4, 14, 18, 0.7);
   backdrop-filter: blur(7px);
   z-index: 20;
@@ -840,7 +867,10 @@ kbd {
 .modal {
   width: min(1120px, 100%);
   max-height: min(88vh, 920px);
+  max-height: min(88dvh, 920px);
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   border: 1px solid rgba(242, 193, 94, 0.35);
   border-top: 2px solid var(--gold);
   background: linear-gradient(160deg, rgba(12, 33, 39, 0.98), rgba(6, 18, 22, 0.98));
@@ -1234,7 +1264,7 @@ kbd {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   z-index: 100;
   max-width: min(600px, calc(100% - 32px));
   padding: 11px 17px;
@@ -1323,12 +1353,15 @@ kbd {
 
   .modal {
     max-height: 92vh;
+    max-height: 92dvh;
   }
 }
 
 @media (max-width: 720px) {
   .title-top {
-    padding: 16px;
+    padding: calc(16px + env(safe-area-inset-top, 0px))
+      calc(16px + env(safe-area-inset-right, 0px)) 16px
+      calc(16px + env(safe-area-inset-left, 0px));
   }
 
   .seal {
@@ -1361,7 +1394,9 @@ kbd {
 
   .title-foot {
     font-size: 6.5px;
-    padding: 12px 16px;
+    padding: 12px calc(16px + env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px));
   }
 
   .intro-card,
@@ -1376,7 +1411,9 @@ kbd {
   }
 
   .hud-top {
-    padding: 12px;
+    padding: calc(12px + env(safe-area-inset-top, 0px))
+      calc(12px + env(safe-area-inset-right, 0px)) 12px
+      calc(12px + env(safe-area-inset-left, 0px));
   }
 
   .chapter-badge b {
@@ -1410,22 +1447,26 @@ kbd {
   }
 
   .hud-bottom {
-    padding: 12px;
+    padding: 12px calc(12px + env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      calc(12px + env(safe-area-inset-left, 0px));
   }
 
   .joystick {
-    width: 96px;
-    height: 96px;
+    width: 108px;
+    height: 108px;
   }
 
   .joystick-knob {
-    width: 38px;
-    height: 38px;
-    margin: -19px 0 0 -19px;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
   }
 
   .dialogue-layer {
-    padding: 0 10px 12px;
+    padding: 0 calc(10px + env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      calc(10px + env(safe-area-inset-left, 0px));
   }
 
   .dialogue-box {
@@ -1445,12 +1486,15 @@ kbd {
   }
 
   .modal-layer {
-    padding: 10px;
+    padding: calc(10px + env(safe-area-inset-top, 0px))
+      calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
+      calc(10px + env(safe-area-inset-left, 0px));
   }
 
   .modal {
     padding: 18px;
     max-height: 92vh;
+    max-height: 92dvh;
   }
 
   .menu-grid {
@@ -1470,7 +1514,7 @@ kbd {
   }
 
   .toast {
-    bottom: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     font-size: 8px;
   }
 }
@@ -1526,7 +1570,7 @@ kbd {
 .photo-bar {
   position: absolute;
   left: 50%;
-  bottom: 2rem;
+  bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -1651,6 +1695,121 @@ kbd {
 /* Testo grande: scala le unità rem dell'interfaccia. */
 html.text-large {
   font-size: 118%;
+}
+
+/* ------------------------------------------------- mobile / iOS / iPhone */
+
+/* Overlay di ripristino GPU (contesto WebGL perso o WebGL 2 assente). */
+.context-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: calc(20px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px))
+    calc(20px + env(safe-area-inset-left, 0px));
+  background: rgba(4, 14, 18, 0.92);
+}
+
+.context-overlay[hidden] {
+  display: none;
+}
+
+.context-card {
+  width: min(460px, 100%);
+  padding: clamp(20px, 5vw, 32px);
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--gold);
+  background: rgba(8, 24, 29, 0.96);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.context-card h2 {
+  margin: 0 0 10px;
+  font-family: var(--display);
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  color: var(--silk);
+}
+
+.context-card p {
+  margin: 0 0 16px;
+  color: var(--silk-dim);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.context-card p:last-child {
+  margin-bottom: 0;
+}
+
+.scene,
+.hud,
+.joystick,
+.icon-button,
+.chip-button,
+.action-button,
+.rewind-button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button,
+.menu-item,
+.choice-button {
+  touch-action: manipulation;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+  /* Niente blur dietro pannelli sopra il canvas: su iPhone costa fill-rate. */
+  .icon-button,
+  .chip-button,
+  .objective,
+  .joystick,
+  .action-button,
+  .rewind-button,
+  .dialogue-box,
+  .modal-layer,
+  .chapter-card,
+  .toast,
+  .photo-bar,
+  .prompt {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .icon-button,
+  .chip-button {
+    background: rgba(7, 22, 27, 0.84);
+  }
+
+  .objective,
+  .toast,
+  .photo-bar {
+    background: rgba(7, 22, 27, 0.88);
+  }
+
+  /* Target touch da almeno 44px (linee guida iOS). */
+  .icon-button,
+  .chip-button {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .choice-button,
+  .action-button,
+  .rewind-button,
+  .button,
+  .menu-item {
+    min-height: 44px;
+  }
+
+  .joystick {
+    touch-action: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

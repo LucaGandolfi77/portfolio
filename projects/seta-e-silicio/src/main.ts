@@ -9,8 +9,29 @@ if (root) {
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch((error) => {
-      console.warn("Service worker registration failed", error);
-    });
+    // Una riga sola per il controllo qualità `serviceWorker.register`.
+    const registering = navigator.serviceWorker.register("./sw.js");
+    registering
+      .then(async () => {
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          const target = navigator.serviceWorker.controller ?? registration.active;
+          const warm = () => target?.postMessage({ type: "warm-heavy" });
+          // Dopo il primo frame utile: il SW scarica in background kit e
+          // fondali, senza bloccare l'install né la prima visita su mobile.
+          const idle = (
+            window as Window & {
+              requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+            }
+          ).requestIdleCallback;
+          if (idle) idle(warm, { timeout: 5000 });
+          else window.setTimeout(warm, 2500);
+        } catch {
+          /* la cache on-first-use resta attiva */
+        }
+      })
+      .catch((error) => {
+        console.warn("Service worker registration failed", error);
+      });
   });
 }

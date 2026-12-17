@@ -1,10 +1,12 @@
 import type { Lang, StoryState } from "../data/types";
+import type { QualityChoice } from "../world/quality";
 
 const SAVE_KEY = "seta.save.v1";
 const LANG_KEY = "seta.lang.v1";
 const SOUND_KEY = "seta.sound.v1";
 const ENDINGS_KEY = "seta.endings.v1";
 const TEXT_SIZE_KEY = "seta.textsize.v1";
+const GRAPHICS_KEY = "seta.graphics.v1";
 
 function storage(): Storage | null {
   try {
@@ -145,6 +147,27 @@ export function saveTextSize(size: "normal" | "large"): void {
   if (!store) return;
   try {
     store.setItem(TEXT_SIZE_KEY, size);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadGraphics(): QualityChoice {
+  const store = storage();
+  if (!store) return "auto";
+  try {
+    const value = store.getItem(GRAPHICS_KEY);
+    return value === "high" || value === "medium" || value === "low" ? value : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+export function saveGraphics(choice: QualityChoice): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    store.setItem(GRAPHICS_KEY, choice);
   } catch {
     /* ignore */
   }

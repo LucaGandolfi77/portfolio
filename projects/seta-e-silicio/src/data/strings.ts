@@ -219,7 +219,19 @@ const IT = {
   photoShot: "Scatta",
   photoExit: "Esci",
   photoSaved: "Cartolina salvata",
-  photoHint: "Trascina per girare la camera, rotella per lo zoom."
+  photoHint: "Trascina per girare la camera, rotella per lo zoom.",
+  graphics: "Grafica",
+  graphicsHint: "Auto segue l'hardware; Alta, Media o Bassa forzano il profilo.",
+  gfxAuto: "Auto",
+  gfxHigh: "Alta",
+  gfxMedium: "Media",
+  gfxLow: "Bassa",
+  gpuBusyTitle: "Ripristino grafica",
+  gpuBusyBody: "La GPU ha liberato memoria. Attendi un istante…",
+  gpuReloadHint: "La GPU non ha risposto in tempo. Ricarica la scena.",
+  reload: "Ricarica",
+  webglMissingTitle: "3D non disponibile",
+  webglMissing: "Questo dispositivo non supporta WebGL 2: il mondo 3D non può avviarsi."
 } as const;
 
 type Key = keyof typeof IT;
@@ -443,7 +455,19 @@ const EN: Record<Key, string> = {
   photoShot: "Shoot",
   photoExit: "Exit",
   photoSaved: "Postcard saved",
-  photoHint: "Drag to orbit the camera, scroll to zoom."
+  photoHint: "Drag to orbit the camera, scroll to zoom.",
+  graphics: "Graphics",
+  graphicsHint: "Auto follows the hardware; High, Medium or Low force the profile.",
+  gfxAuto: "Auto",
+  gfxHigh: "High",
+  gfxMedium: "Medium",
+  gfxLow: "Low",
+  gpuBusyTitle: "Restoring graphics",
+  gpuBusyBody: "The GPU freed some memory. One moment…",
+  gpuReloadHint: "The GPU did not respond in time. Reload the scene.",
+  reload: "Reload",
+  webglMissingTitle: "3D unavailable",
+  webglMissing: "This device does not support WebGL 2: the 3D world cannot start."
 };
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { it: IT, en: EN };

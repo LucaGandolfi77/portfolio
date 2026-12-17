@@ -6,6 +6,25 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
+- Ottimizzazione mobile/iOS (iPhone, iPad, Android) con profili grafici
+  dinamici (`src/world/quality.ts`): **Auto** sceglie dal dispositivo
+  (iPhone/iPad/Android → Media, desktop → Alta, ≤2 core/`deviceMemory ≤
+  2`/`saveData`/WebGL software → Bassa). Il menu pausa ha la voce
+  **Grafica** (Auto → Alta → Media → Bassa) persistita in
+  `seta.graphics.v1` e applicata subito ricreando il contesto WebGL sul
+  capitolo corrente. Pixel ratio, MSAA, ombre (2048 soft / 512 PCF /
+  nessuna), environment map (1024/512/nessuna), GTAO+bloom, acqua
+  planare e particelle scalano col profilo; degrado adattivo del pixel
+  ratio se gli FPS calano.
+- Ciclo di vita iOS: sospensione/ripresa AudioContext su background e
+  gesti, clear input su blur, gestione `webglcontextlost`/`restored` con
+  overlay di ripristino, reload automatico una tantum e messaggio se
+  WebGL 2 manca.
+- CSS mobile/iOS: `100dvh`, safe-area insets su HUD/dialoghi/modali/
+  joystick/titolo, niente `backdrop-filter` su touch/mobile, target
+  touch ≥ 44px, joystick 108px, blocco selezione/callout.
+- Service worker: precache bloccante solo shell e asset leggeri; kit GLB
+  e fondali scaldati in background dopo il primo idle (`warm-heavy`).
 - Kit Blender v4 "realismo next-gen": libreria di texture PBR procedurali
   per famiglia (intonaco, legno, pietra a conci, coppi, carta, tessuto,
   lastre del terreno) con mappa di dettaglio in scala di grigi ×

@@ -4,6 +4,12 @@ import { createCharacter, type CharacterRig } from "./characters";
 import { applyEnvironment, disposeEnvironment } from "./environment";
 import { CinematicPost } from "./post";
 import {
+  collectHardwareInfo,
+  maxPixelRatio,
+  resolveProfile,
+  type QualityProfile
+} from "./quality";
+import {
   BirdFlock,
   Fireflies,
   KoiPond,
@@ -45,6 +51,9 @@ import {
 export interface WorldCallbacks {
   onNearby?: (hotspot: Hotspot | null) => void;
   onReady?: () => void;
+  /** WebGL context perso (tipico su iOS sotto pressione di memoria). */
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
 }
 
 interface ObstacleCircle {
@@ -133,10 +142,16 @@ export class World {
   private time = 0;
   private disposed = false;
   private moving = false;
-  private readonly lowPower: boolean;
-  private readonly softwareGL: boolean;
+  private readonly profile: QualityProfile;
   private readonly reducedMotion: boolean;
   private post: CinematicPost | null = null;
+  /* Qualità adattiva: pixel ratio ridotto a gradini se gli FPS calano. */
+  private basePixelRatio = 1;
+  private pixelRatioScale = 1;
+  private perfTime = 0;
+  private perfFrames = 0;
+  private contextLost = false;
+  private resizeObserver: ResizeObserver | null = null;
   private groundMaterial: THREE.MeshStandardMaterial | null = null;
   private groundTint = 0xc8b18a;
   private groundDetail: THREE.Texture | null = null;
@@ -151,35 +166,32 @@ export class World {
   private introZoom = 0;
   private fovPunch = 0;
 
-  constructor(canvas: HTMLCanvasElement, callbacks: WorldCallbacks = {}) {
+  constructor(canvas: HTMLCanvasElement, callbacks: WorldCallbacks = {}, profile?: QualityProfile) {
     this.canvas = canvas;
     this.callbacks = callbacks;
-    // Su macchine molto deboli (2 core) si risparmia anche l'antialiasing.
-    const weakCpu = (navigator.hardwareConcurrency || 8) <= 2;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !weakCpu, powerPreference: "high-performance" });
-    // Qualità adattiva: device con pochi core/memoria (o tipicamente mobile)
-    // scendono di pixelRatio e ombre, il resto resta a piena qualità.
-    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-    this.lowPower =
-      (navigator.hardwareConcurrency || 8) <= 4 || (typeof memory === "number" && memory <= 4);
+    // Profilo qualità: automatico dall'hardware (iPhone/iPad/Android → media,
+    // desktop → alta, WebGL software → bassa) oppure scelto dal menu.
+    const hardware = collectHardwareInfo();
+    this.profile = profile ?? resolveProfile("auto", hardware);
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.setaQuality = this.profile.tier;
+      document.documentElement.dataset.setaPerf = "full";
+    }
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: this.profile.antialias,
+      powerPreference: this.profile.tier === "high" ? "high-performance" : "default"
+    });
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    // Rasterizzatore software (CI, VM senza GPU): si tiene solo l'essenziale,
-    // altrimenti un frame può costare secondi.
-    const gl = this.renderer.getContext();
-    const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
-    const gpu = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : "";
-    this.softwareGL = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
-    this.renderer.setPixelRatio(
-      this.softwareGL ? 1 : Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.5 : 2)
-    );
-    this.renderer.shadowMap.enabled = !this.softwareGL;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = this.profile.shadows !== "none";
+    this.renderer.shadowMap.type =
+      this.profile.shadows === "soft" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 120);
-    // Bloom desktop: su mobile/low-power si continua a disegnare diretti, e
-    // mai su rasterizzatori software (WebGL senza GPU, es. CI o macchine virtuali).
-    if (!this.lowPower && !this.softwareGL) {
+    // Bloom/GTAO solo dove il profilo lo prevede (desktop con GPU reale:
+    // mobile, low-power e WebGL software restano sul render diretto).
+    if (this.profile.post) {
       try {
         this.post = new CinematicPost(this.renderer, this.scene, this.camera);
       } catch {
@@ -193,6 +205,64 @@ export class World {
     this.bindInput();
     this.resize();
     window.addEventListener("resize", this.resize);
+    window.addEventListener("orientationchange", this.resize);
+    window.visualViewport?.addEventListener("resize", this.resize);
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(canvas);
+    }
+    canvas.addEventListener("webglcontextlost", this.onContextLost);
+    canvas.addEventListener("webglcontextrestored", this.onContextRestored);
+  }
+
+  private onContextLost = (event: Event): void => {
+    event.preventDefault();
+    if (this.contextLost) return;
+    this.contextLost = true;
+    this.dragging = false;
+    this.keys.clear();
+    this.callbacks.onContextLost?.();
+  };
+
+  private onContextRestored = (): void => {
+    if (!this.contextLost) return;
+    this.contextLost = false;
+    // Le risorse GL sono andate perse: si ricostruisce il capitolo corrente
+    // (geometrie, materiali, environment map) mantenendo posizione e stato.
+    disposeEnvironment(this.scene);
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.chapter) this.loadChapter(this.chapter, this.hotspots);
+    this.callbacks.onContextRestored?.();
+  };
+
+  private updatePixelRatio(): void {
+    const width = this.canvas.clientWidth || window.innerWidth;
+    const height = this.canvas.clientHeight || window.innerHeight;
+    this.basePixelRatio = maxPixelRatio(this.profile, window.devicePixelRatio || 1, width, height);
+    const ratio = Math.max(1, this.basePixelRatio * this.pixelRatioScale);
+    this.renderer.setPixelRatio(ratio);
+    this.post?.setPixelRatio(ratio);
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.setaResolution = ratio.toFixed(2);
+    }
+  }
+
+  /** Degrado adattivo: se la media frame resta sotto ~30 fps si riduce il
+   *  pixel ratio a gradini fino a 1.0 (una sola direzione, niente oscillazioni). */
+  private adaptQuality(dt: number): void {
+    if (dt <= 0) return;
+    this.perfTime += dt;
+    this.perfFrames += 1;
+    if (this.perfFrames < 60 && this.perfTime < 2.5) return;
+    const average = this.perfTime / this.perfFrames;
+    this.perfTime = 0;
+    this.perfFrames = 0;
+    if (average < 1 / 30) return;
+    const current = Math.max(1, this.basePixelRatio * this.pixelRatioScale);
+    if (current <= 1.03) return;
+    this.pixelRatioScale = Math.max(1 / Math.max(1, this.basePixelRatio), this.pixelRatioScale * 0.85);
+    if (typeof document !== "undefined") document.documentElement.dataset.setaPerf = "scaled";
+    this.resize();
   }
 
   private bindInput(): void {
@@ -246,12 +316,20 @@ export class World {
   private resize = (): void => {
     const width = this.canvas.clientWidth || window.innerWidth;
     const height = this.canvas.clientHeight || window.innerHeight;
+    this.updatePixelRatio();
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
-    this.post?.setPixelRatio(this.renderer.getPixelRatio());
     this.post?.setSize(width, height);
   };
+
+  /** Azzera input in sospeso (blur finestra, cambio app su iOS, contesto perso). */
+  clearInput(): void {
+    this.keys.clear();
+    this.dragging = false;
+    this.joystick.x = 0;
+    this.joystick.z = 0;
+  }
 
   loadChapter(chapter: Chapter, hotspots: Hotspot[]): void {
     this.chapter = chapter;
@@ -261,6 +339,12 @@ export class World {
     this.inputEnabled = true;
     this.cameraPosition.set(0, CAMERA_HEIGHT, CAMERA_DISTANCE);
     this.cameraLook.set(0, 1.2, 0);
+    if (this.pixelRatioScale !== 1 || this.perfFrames > 0) {
+      this.pixelRatioScale = 1;
+      this.perfTime = 0;
+      this.perfFrames = 0;
+      this.resize();
+    }
 
     disposeGroup(this.worldGroup);
     disposeGroup(this.lightGroup);
@@ -292,9 +376,10 @@ export class World {
     this.scene.fog = new THREE.Fog(chapter.palette.fog, 22, 78);
     this.worldGroup.add(createSkyDome(chapter.palette.sky, chapter.palette.fog));
     this.buildLighting(chapter);
-    // Environment map solo con una GPU vera: sul software rasterizer costa
-    // troppo per frammento.
-    if (!this.softwareGL) applyEnvironment(this.renderer, this.scene, chapter.id);
+    // Environment map secondo il profilo (assente nel livello Bassa).
+    if (this.profile.environment) {
+      applyEnvironment(this.renderer, this.scene, chapter.id, this.profile.envResolution);
+    }
     this.buildBase(chapter);
     this.buildChapterProps(chapter);
     this.buildActors(chapter);
@@ -322,8 +407,8 @@ export class World {
     this.lightGroup.add(ambient);
     const sun = new THREE.DirectionalLight(chapter.palette.sun, chapter.weather === "rain" ? 0.9 : 1.65);
     sun.position.set(12, 18, 10);
-    sun.castShadow = true;
-    sun.shadow.mapSize.setScalar(this.lowPower || this.softwareGL ? 512 : 2048);
+    sun.castShadow = this.profile.shadows !== "none";
+    sun.shadow.mapSize.setScalar(this.profile.shadowMapSize);
     sun.shadow.camera.left = -26;
     sun.shadow.camera.right = 26;
     sun.shadow.camera.top = 26;
@@ -364,7 +449,7 @@ export class World {
         texture.wrapT = THREE.RepeatWrapping;
         texture.repeat.set(30, 19);
         texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = 4;
+        texture.anisotropy = this.profile.groundAnisotropy;
         this.groundDetail = texture;
         this.applyGroundMapsNow();
       },
@@ -377,7 +462,7 @@ export class World {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
         texture.repeat.set(30, 19);
-        texture.anisotropy = 4;
+        texture.anisotropy = this.profile.groundAnisotropy;
         this.groundNormal = texture;
         this.applyGroundMapsNow();
       },
@@ -406,19 +491,18 @@ export class World {
     ground.receiveShadow = true;
     this.worldGroup.add(ground);
 
-    // Acqua: riflessione planare reale su GPU desktop, normal map + ambiente
-    // su mobile/low-power/WebGL software.
-    const reflective =
-      !this.lowPower && !this.softwareGL
-        ? createReflectiveWater(
-            chapter.palette.water,
-            chapter.palette.sun,
-            this.scene.fog as THREE.Fog | null,
-            7.2,
-            58,
-            -9
-          )
-        : null;
+    // Acqua: riflessione planare reale solo nel profilo Alta, normal map +
+    // ambiente su Media/Bassa (mobile/iPhone).
+    const reflective = this.profile.reflectiveWater
+      ? createReflectiveWater(
+          chapter.palette.water,
+          chapter.palette.sun,
+          this.scene.fog as THREE.Fog | null,
+          7.2,
+          58,
+          -9
+        )
+      : null;
     this.water = reflective ?? createWater(chapter.palette.water, 7.2, 58, -9);
     this.worldGroup.add(this.water.mesh);
     this.worldGroup.add(createEmbankment(0x8f8a7b));
@@ -452,11 +536,14 @@ export class World {
       this.worldGroup.add(this.birds.group);
     }
     if (chapter.weather === "night" || chapter.weather === "rain") {
-      this.fireflies = new Fireflies(chapter.weather === "night" ? 48 : 20);
+      const baseFireflies = chapter.weather === "night" ? 48 : 20;
+      this.fireflies = new Fireflies(
+        Math.max(8, Math.round(baseFireflies * this.profile.particleScale))
+      );
       this.worldGroup.add(this.fireflies.points);
     }
     if (chapter.weather === "rain") {
-      this.puddles = new Puddles(10);
+      this.puddles = new Puddles(Math.max(4, Math.round(10 * this.profile.particleScale)));
       this.worldGroup.add(this.puddles.group);
     }
     this.walkers = [
@@ -573,7 +660,11 @@ export class World {
       }
       case "pioggia": {
         this.addPlaza(chapter);
-        this.rain = new Rain(chapter.weather === "rain" ? 1600 : 0);
+        this.rain = new Rain(
+          chapter.weather === "rain"
+            ? Math.max(200, Math.round(1600 * this.profile.particleScale))
+            : 0
+        );
         this.worldGroup.add(this.rain.points);
         break;
       }
@@ -677,7 +768,9 @@ export class World {
   }
 
   private addLanternRiver(chapter: Chapter): void {
-    this.lanternRiver = new LanternRiver(32);
+    this.lanternRiver = new LanternRiver(
+      Math.max(12, Math.round(32 * this.profile.particleScale))
+    );
     this.worldGroup.add(this.lanternRiver.group);
     const gardenWall = createGardenWall(chapter.palette.accent);
     gardenWall.position.set(13.6, 0, 4.5);
@@ -838,7 +931,7 @@ export class World {
 
   /** Fotogramma corrente come PNG data URL (render forzato prima della lettura). */
   captureFrame(): string | null {
-    if (!this.chapter) return null;
+    if (!this.chapter || this.contextLost) return null;
     this.renderFrame();
     return this.canvas.toDataURL("image/png");
   }
@@ -897,7 +990,8 @@ export class World {
   }
 
   update(dt: number): void {
-    if (this.disposed || !this.chapter) return;
+    if (this.disposed || !this.chapter || this.contextLost) return;
+    this.adaptQuality(dt);
     this.time += dt;
     this.water?.update(this.time);
     this.rain?.update(dt);
@@ -988,12 +1082,18 @@ export class World {
   dispose(): void {
     this.disposed = true;
     window.removeEventListener("resize", this.resize);
+    window.removeEventListener("orientationchange", this.resize);
+    window.visualViewport?.removeEventListener("resize", this.resize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("pointermove", this.onPointerMove);
     this.canvas.removeEventListener("pointerup", this.onPointerUp);
     this.canvas.removeEventListener("wheel", this.onWheel);
+    this.canvas.removeEventListener("webglcontextlost", this.onContextLost);
+    this.canvas.removeEventListener("webglcontextrestored", this.onContextRestored);
     this.water?.dispose();
     this.rain?.dispose();
     disposeEnvironment(this.scene);
@@ -1008,6 +1108,11 @@ export class World {
     this.groundNormal = null;
     this.groundMaterial = null;
     this.player.dispose();
+    try {
+      this.renderer.forceContextLoss();
+    } catch {
+      /* ignore */
+    }
     this.renderer.dispose();
   }
 }

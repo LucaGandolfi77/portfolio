@@ -26,6 +26,7 @@ export class AudioEngine {
   private timer: number | null = null;
   private enabled = true;
   private started = false;
+  private booting = false;
   private weather: "clear" | "rain" | "night" = "clear";
   private noiseBuffer: AudioBuffer | null = null;
   private ambientTimer: number | null = null;
@@ -38,36 +39,61 @@ export class AudioEngine {
     return this.started;
   }
 
+  /** iOS/background: sospende il contesto audio senza perdere i nodi. */
+  suspend(): void {
+    try {
+      void this.ctx?.suspend();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Riprende dopo un ritorno in primo piano o un gesto utente. */
+  resume(): void {
+    if (!this.ctx || !this.started) return;
+    try {
+      void this.ctx.resume();
+    } catch {
+      /* ignore */
+    }
+  }
+
   async start(): Promise<void> {
     if (this.started) {
-      await this.ctx?.resume();
+      this.resume();
       return;
     }
+    if (this.booting) return;
     const Ctor =
       (window.AudioContext as AudioContextCtor | undefined) ??
       ((window as unknown as { webkitAudioContext?: AudioContextCtor }).webkitAudioContext);
     if (!Ctor) return;
-    this.ctx = new Ctor();
-    await this.ctx.resume();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = this.enabled ? 0.6 : 0;
-    this.master.connect(this.ctx.destination);
-    this.music = this.ctx.createGain();
-    this.music.gain.value = 0.42;
-    this.music.connect(this.master);
-    this.ambience = this.ctx.createGain();
-    this.ambience.gain.value = 0.3;
-    this.ambience.connect(this.master);
-    this.sfx = this.ctx.createGain();
-    this.sfx.gain.value = 0.55;
-    this.sfx.connect(this.master);
-    this.buildNoise();
-    this.buildPad();
-    this.buildRain();
-    this.setWeather(this.weather);
-    this.started = true;
-    this.scheduleNextPluck(1.2);
-    this.scheduleAmbient(1.5);
+    this.booting = true;
+    try {
+      this.ctx = new Ctor();
+      await this.ctx.resume();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.enabled ? 0.6 : 0;
+      this.master.connect(this.ctx.destination);
+      this.music = this.ctx.createGain();
+      this.music.gain.value = 0.42;
+      this.music.connect(this.master);
+      this.ambience = this.ctx.createGain();
+      this.ambience.gain.value = 0.3;
+      this.ambience.connect(this.master);
+      this.sfx = this.ctx.createGain();
+      this.sfx.gain.value = 0.55;
+      this.sfx.connect(this.master);
+      this.buildNoise();
+      this.buildPad();
+      this.buildRain();
+      this.setWeather(this.weather);
+      this.started = true;
+      this.scheduleNextPluck(1.2);
+      this.scheduleAmbient(1.5);
+    } finally {
+      this.booting = false;
+    }
   }
 
   /** Rumore filtrato riusato da passi, pioggia e ambienti. */

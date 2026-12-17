@@ -12,6 +12,47 @@ const __VERSIONED_LEGACY_PREFIXES = ["seta-e-silicio-"];
    then caches same-origin assets on first use. */
 const CACHE = __VERSIONED_CACHE_NAME;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
+/* Asset leggeri per l'offline immediato; i pesanti (kit GLB e fondali) si
+   scaldano in background su richiesta del client dopo il primo idle, o al
+   primo uso, così la prima visita mobile non blocca l'install del SW. */
+const LIGHT_ASSETS = [
+  "./art/env-alba.webp",
+  "./art/env-piazza.webp",
+  "./art/env-giardino.webp",
+  "./art/env-pioggia.webp",
+  "./art/env-lanterne.webp",
+  "./art/ground-detail.webp",
+  "./art/ground-normal.webp"
+];
+const HEAVY_ASSETS = [
+  "./models/kit-suzhou.glb",
+  "./art/backdrop-alba.webp",
+  "./art/backdrop-piazza.webp",
+  "./art/backdrop-giardino.webp",
+  "./art/backdrop-pioggia.webp",
+  "./art/backdrop-lanterne.webp"
+];
+
+async function warmHeavy() {
+  const cache = await caches.open(CACHE);
+  await Promise.allSettled(
+    HEAVY_ASSETS.map(async (asset) => {
+      if (await cache.match(asset, { ignoreVary: true })) return;
+      try {
+        const response = await fetch(asset, { cache: "force-cache" });
+        if (response && response.ok) await cache.put(asset, response);
+      } catch {
+        /* si riproverà al prossimo uso o alla prossima visita */
+      }
+    })
+  );
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "warm-heavy" && typeof event.waitUntil === "function") {
+    event.waitUntil(warmHeavy());
+  }
+});
 
 async function precache() {
   const cache = await caches.open(CACHE);
@@ -22,23 +63,7 @@ async function precache() {
     await cache.put("./index.html", new Response(html, { headers: response.headers }));
     const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
     await Promise.allSettled([...new Set(assets)].map((asset) => cache.add(asset)));
-    // Kit Blender dei prop (public/models/), fondali e environment map
-    // renderizzati (public/art/): se mancano, gioco e shell restano validi.
-    await Promise.allSettled([
-      cache.add("./models/kit-suzhou.glb"),
-      cache.add("./art/backdrop-alba.webp"),
-      cache.add("./art/backdrop-piazza.webp"),
-      cache.add("./art/backdrop-giardino.webp"),
-      cache.add("./art/backdrop-pioggia.webp"),
-      cache.add("./art/backdrop-lanterne.webp"),
-      cache.add("./art/env-alba.webp"),
-      cache.add("./art/env-piazza.webp"),
-      cache.add("./art/env-giardino.webp"),
-      cache.add("./art/env-pioggia.webp"),
-      cache.add("./art/env-lanterne.webp"),
-      cache.add("./art/ground-detail.webp"),
-      cache.add("./art/ground-normal.webp")
-    ]);
+    await Promise.allSettled(LIGHT_ASSETS.map((asset) => cache.add(asset)));
   } catch {
     /* the shell still works; assets will be cached on first controlled fetch */
   }

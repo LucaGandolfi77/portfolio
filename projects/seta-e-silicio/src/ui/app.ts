@@ -20,11 +20,13 @@ import {
 import {
   clearState,
   loadEndings,
+  loadGraphics,
   loadLang,
   loadSound,
   loadState,
   loadTextSize,
   saveEndings,
+  saveGraphics,
   saveLang,
   saveSound,
   saveState,
@@ -32,6 +34,13 @@ import {
 } from "../game/save";
 import { interpolate, t } from "../data/strings";
 import { AudioEngine } from "../world/audio";
+import {
+  collectHardwareInfo,
+  nextQualityChoice,
+  resolveProfile,
+  supportsWebGL2,
+  type QualityChoice
+} from "../world/quality";
 import type { World } from "../world/world";
 
 // World (e Three) sono caricati lazy in ensureWorld: la schermata titolo
@@ -119,7 +128,7 @@ function titleArt(): string {
 
 export class App {
   private readonly root: HTMLElement;
-  private readonly canvas: HTMLCanvasElement;
+  private canvas: HTMLCanvasElement;
   private readonly ui: HTMLElement;
   private readonly audio = new AudioEngine();
   private world: World | null = null;
@@ -138,17 +147,56 @@ export class App {
   private endings = loadEndings();
   private textSize = loadTextSize();
   private photoMode = false;
+  private qualityChoice: QualityChoice = loadGraphics();
+  private graphicsApplying = false;
+  private contextLost = false;
+  private contextOverlay: HTMLDivElement;
+  private contextOverlayTimer = 0;
 
   constructor(root: HTMLElement) {
     this.root = root;
-    this.root.innerHTML = `<canvas id="scene" class="scene" aria-label="Suzhou"></canvas><div id="ui" class="ui"></div><div id="toast" class="toast" role="status" aria-live="polite"></div>`;
+    this.root.innerHTML = `<canvas id="scene" class="scene" aria-label="Suzhou"></canvas><div id="ui" class="ui"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="gpu-overlay" class="context-overlay" hidden></div>`;
     this.canvas = this.root.querySelector<HTMLCanvasElement>("#scene")!;
     this.ui = this.root.querySelector<HTMLElement>("#ui")!;
+    this.contextOverlay = this.root.querySelector<HTMLDivElement>("#gpu-overlay")!;
     this.ui.addEventListener("click", (event) => void this.onClick(event));
     window.addEventListener("keydown", (event) => this.onKeyDown(event));
-    this.root.addEventListener("pointerdown", () => void this.ensureAudio(), { once: true });
+    // Audio iOS: ogni gesto (non solo il primo) prova a riprendere il contesto
+    // sospeso da background o da una chiamata.
+    this.root.addEventListener("pointerdown", () => {
+      this.audio.resume();
+      void this.ensureAudio();
+    });
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    window.addEventListener("pagehide", this.onPageHide);
+    window.addEventListener("pageshow", this.onPageShow);
+    window.addEventListener("blur", this.onWindowBlur);
     document.documentElement.classList.toggle("text-large", this.textSize === "large");
+    document.documentElement.dataset.setaQualityChoice = this.qualityChoice;
   }
+
+  private onVisibilityChange = (): void => {
+    if (document.hidden) this.onPageHide();
+    else this.onPageShow();
+  };
+
+  private onPageHide = (): void => {
+    this.audio.suspend();
+    this.world?.clearInput();
+    this.world?.setInputEnabled(false);
+  };
+
+  private onPageShow = (): void => {
+    if (document.hidden) return;
+    this.audio.resume();
+    if (this.screen === "game" && this.state && this.world && !this.contextLost) {
+      this.world.setInputEnabled(!this.overlay && !this.state.dialogue);
+    }
+  };
+
+  private onWindowBlur = (): void => {
+    this.world?.clearInput();
+  };
 
   start(): void {
     this.renderTitle();
@@ -263,17 +311,145 @@ export class App {
 
   /* ------------------------------------------------------------- game */
 
+  private showGpuOverlay(kind: "lost" | "reload" | "unsupported"): void {
+    const title = kind === "unsupported" ? this.tt("webglMissingTitle") : this.tt("gpuBusyTitle");
+    const body =
+      kind === "unsupported"
+        ? this.tt("webglMissing")
+        : kind === "reload"
+          ? this.tt("gpuReloadHint")
+          : this.tt("gpuBusyBody");
+    this.contextOverlay.hidden = false;
+    this.contextOverlay.innerHTML = `<div class="context-card" role="alertdialog" aria-modal="true"><h2>${esc(title)}</h2><p>${esc(body)}</p>${
+      kind === "reload"
+        ? `<button class="button button-primary" type="button" data-gpu-reload>${esc(this.tt("reload"))}</button>`
+        : ""
+    }</div>`;
+    const button = this.contextOverlay.querySelector<HTMLButtonElement>("[data-gpu-reload]");
+    button?.addEventListener("click", () => window.location.reload());
+  }
+
+  private hideGpuOverlay(): void {
+    this.contextOverlay.hidden = true;
+    this.contextOverlay.innerHTML = "";
+  }
+
+  private handleContextLost(): void {
+    if (this.contextLost) return;
+    this.contextLost = true;
+    this.audio.suspend();
+    this.world?.clearInput();
+    this.world?.setInputEnabled(false);
+    this.showGpuOverlay("lost");
+    if (this.contextOverlayTimer) window.clearTimeout(this.contextOverlayTimer);
+    // Se il contesto non torna entro pochi secondi (iOS sotto pressione),
+    // un solo reload automatico per sessione; poi si offre il pulsante.
+    this.contextOverlayTimer = window.setTimeout(() => {
+      this.contextOverlayTimer = 0;
+      let alreadyReloaded = false;
+      try {
+        alreadyReloaded = sessionStorage.getItem("seta.ctx.reload") === "1";
+        if (!alreadyReloaded) sessionStorage.setItem("seta.ctx.reload", "1");
+      } catch {
+        /* ignore */
+      }
+      if (!alreadyReloaded) {
+        window.location.reload();
+        return;
+      }
+      this.showGpuOverlay("reload");
+    }, 6000);
+  }
+
+  private handleContextRestored(): void {
+    this.contextLost = false;
+    if (this.contextOverlayTimer) window.clearTimeout(this.contextOverlayTimer);
+    this.contextOverlayTimer = 0;
+    try {
+      sessionStorage.removeItem("seta.ctx.reload");
+    } catch {
+      /* ignore */
+    }
+    this.hideGpuOverlay();
+    this.audio.resume();
+    if (this.screen === "game" && this.state) {
+      this.world?.setInputEnabled(!this.overlay && !this.state.dialogue);
+    }
+  }
+
+  private graphicsLabel(): string {
+    const names: Record<QualityChoice, string> = {
+      auto: this.tt("gfxAuto"),
+      high: this.tt("gfxHigh"),
+      medium: this.tt("gfxMedium"),
+      low: this.tt("gfxLow")
+    };
+    if (this.qualityChoice !== "auto") return names[this.qualityChoice];
+    const detected = document.documentElement.dataset.setaQuality;
+    const tier =
+      detected === "high"
+        ? this.tt("gfxHigh")
+        : detected === "medium"
+          ? this.tt("gfxMedium")
+          : detected === "low"
+            ? this.tt("gfxLow")
+            : "";
+    return tier ? `${names.auto} · ${tier}` : names.auto;
+  }
+
+  /** Cambio grafica a partita in corso: nuovo contesto WebGL sul capitolo
+   *  corrente, stato narrativo e overlay invariati. */
+  private async applyQualityChange(): Promise<void> {
+    if (this.graphicsApplying) return;
+    this.graphicsApplying = true;
+    try {
+      if (this.world) {
+        this.world.dispose();
+        this.world = null;
+        // Nuovo canvas: il contesto WebGL nasce con i nuovi attributi (es. MSAA).
+        const fresh = document.createElement("canvas");
+        fresh.id = "scene";
+        fresh.className = this.canvas.className;
+        fresh.setAttribute("aria-label", "Suzhou");
+        this.canvas.replaceWith(fresh);
+        this.canvas = fresh;
+      }
+      if (this.state && this.screen === "game") {
+        if (!(await this.ensureWorld())) return;
+        this.loadWorld();
+        (this.world as World | null)?.setInputEnabled(!this.overlay && !this.state.dialogue);
+      }
+      this.renderCurrent();
+      this.toast(`${this.tt("graphics")}: ${this.graphicsLabel()}`);
+    } finally {
+      this.graphicsApplying = false;
+    }
+  }
+
   private async ensureWorld(): Promise<boolean> {
     if (this.world) return true;
     if (this.worldError) return false;
+    if (!supportsWebGL2()) {
+      this.hideToast();
+      this.showGpuOverlay("unsupported");
+      return false;
+    }
     try {
       const { World } = await import("../world/world");
-      this.world = new World(this.canvas, {
-        onNearby: (hotspot) => {
-          this.nearby = hotspot;
-          this.updatePrompt();
-        }
-      });
+      const profile = resolveProfile(this.qualityChoice, collectHardwareInfo());
+      document.documentElement.dataset.setaQualityChoice = this.qualityChoice;
+      this.world = new World(
+        this.canvas,
+        {
+          onNearby: (hotspot) => {
+            this.nearby = hotspot;
+            this.updatePrompt();
+          },
+          onContextLost: () => this.handleContextLost(),
+          onContextRestored: () => this.handleContextRestored()
+        },
+        profile
+      );
       return true;
     } catch (error) {
       console.error(error);
@@ -577,6 +753,7 @@ export class App {
           <button class="menu-item" data-action="sound"><b>${this.soundOn ? esc(this.tt("soundOn")) : esc(this.tt("soundOff"))}</b><small>${esc(this.tt("audioHint"))}</small></button>
           <button class="menu-item" data-action="lang"><b>${this.lang === "it" ? "English" : "Italiano"}</b><small>${esc(this.tt("language"))}</small></button>
           <button class="menu-item" data-action="text-size"><b>Aa ${esc(this.tt("textSize"))}</b><small>${this.textSize === "large" ? esc(this.tt("textLarge")) : esc(this.tt("textNormal"))}</small></button>
+          <button class="menu-item" data-action="graphics"><b>${esc(this.tt("graphics"))}: ${esc(this.graphicsLabel())}</b><small>${esc(this.tt("graphicsHint"))}</small></button>
           <button class="menu-item" data-action="help"><b>${esc(this.tt("help"))}</b><small>${esc(this.tt("controls"))}</small></button>
           <button class="menu-item" data-action="restart"><b>${esc(this.tt("restart"))}</b><small>${esc(this.tt("restartHint"))}</small></button>
           <button class="menu-item danger" data-action="to-title"><b>${esc(this.tt("toTitle"))}</b><small>${esc(this.tt("quitConfirm"))}</small></button>
@@ -910,6 +1087,12 @@ export class App {
           saveTextSize(this.textSize);
           document.documentElement.classList.toggle("text-large", this.textSize === "large");
           this.renderCurrent();
+          break;
+        case "graphics":
+          this.qualityChoice = nextQualityChoice(this.qualityChoice);
+          saveGraphics(this.qualityChoice);
+          document.documentElement.dataset.setaQualityChoice = this.qualityChoice;
+          void this.applyQualityChange();
           break;
         default:
           break;
