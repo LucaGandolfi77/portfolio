@@ -2,6 +2,12 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.4.0] - 2026-12-17
+
+### Added
+
+- Eventi ricorrenti nelle epoche, con suoni e un avviso a schermo: processione di legionari con stendardo e carro sulla Via Emilia (romana), campane del Duomo con stormo di colombe (medievale), treno a vapore con fumo e fischio lungo la ferrovia (Fine Ottocento), banda di Vespe con clacson (Anni Cinquanta), auto che passano suonando (Anni Settanta e Novanta) e sciame di droni con pacchi (Futuro). Bronzo, Ferro e San Donnino restano quiete. Con «movimento ridotto» il fumo e il volo delle colombe sono più calmi.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

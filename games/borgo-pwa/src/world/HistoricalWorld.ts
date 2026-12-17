@@ -6,6 +6,7 @@ import type { AlternateEpoch } from '../game/epochs';
 import { GeoBatch, TriBatch, staticMaterial } from './batch';
 import { createSky } from './sky';
 import { AirRaid, type RaidSafety } from './AirRaid';
+import { EraEvents, eraEventPlan } from './EraEvents';
 import { sandbags, buildWarCathedral, buildRuin, buildFlakPit, searchlights } from './WarScenery';
 import { createHistoricalWalker, placeHistoricalModel, type HistoricalModelId, type HistoricalWalker } from './HistoricalAssets';
 
@@ -27,6 +28,7 @@ export class HistoricalWorld {
   private rings:THREE.Group[]=[];
   /** Bombers and explosions of the 1944 scene. */
   raid:AirRaid|null=null;
+  events:EraEvents|null=null;
   /** Sandbags laid in the 1944 scene (0 elsewhere). */
   sandbagCount=0;
   private extras:{dispose():void}[]=[];
@@ -464,6 +466,10 @@ export class HistoricalWorld {
       this.raid=new AirRaid(HISTORY_ORIGIN,safety);
       this.scene.add(this.raid.group);
     }
+    if(eraEventPlan(epoch,radius)){
+      this.events=new EraEvents(epoch,radius,HISTORY_ORIGIN);
+      this.scene.add(this.events.group);
+    }
     for(let i=0;i<6;i++){
       const rig=createHistoricalWalker(epoch,i%2===1);
       this.walkerRigs.push(rig);
@@ -510,11 +516,13 @@ export class HistoricalWorld {
       g.rotation.y=Math.atan2(Math.cos(a)*5.6,-Math.sin(a)*1.1);
     }
     this.raid?.update(time,camera.position,reduced);
+    this.events?.update(time,camera.position,reduced);
     for(const g of this.rings)g.children[1].position.y=1.65+(reduced?0:Math.sin(time*2+g.userData.index)*.12);
   }
   dispose(){
     this.donninoJourney?.dispose();
     this.raid?.dispose();this.raid=null;
+    this.events?.dispose();this.events=null;
     for(const e of this.extras)e.dispose();this.extras.length=0;
     this.scene.traverse(o=>{
       if(o instanceof THREE.Mesh && !o.userData.sharedHistoricalAsset){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.dispose();}

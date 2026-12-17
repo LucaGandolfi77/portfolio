@@ -444,6 +444,34 @@ export class AudioEngine {
     osc.start(now); osc.stop(now + 8.3);
   }
 
+  /** Era set pieces: bell strokes, steam whistle, horns and a drone hum, quieter with distance. */
+  eraSound(kind: 'horn'|'bell'|'whistle'|'hum', variant: string, distance: number): void {
+    const level = 1 / (1 + distance / 45);
+    if (!(level > 0.02) || !this.context || !this.master) return;
+    if (kind === 'bell') {
+      this.tone(196, 2.6, 'sine', 0.11 * level, 0);
+      this.tone(196 * 2.76, 1.4, 'sine', 0.04 * level, 0);
+      this.tone(196 * 5.4, 0.7, 'sine', 0.014 * level, 0);
+    } else if (kind === 'whistle') {
+      this.tone(523.25, 1.7, 'triangle', 0.07 * level, 0);
+      this.tone(659.25, 1.7, 'triangle', 0.055 * level, 0);
+      this.tone(262, 1.7, 'sine', 0.05 * level, 0);
+    } else if (kind === 'hum') {
+      this.tone(150, 3, 'sine', 0.05 * level, 0);
+      this.tone(153, 3, 'sine', 0.04 * level, 0);
+      this.tone(600, 2.4, 'triangle', 0.008 * level, 0);
+    } else if (variant === 'buccina') {
+      this.tone(147, 1.3, 'sawtooth', 0.05 * level, 0);
+      this.tone(220, 1.1, 'sawtooth', 0.03 * level, 0.5);
+    } else if (variant === 'scooter') {
+      this.tone(720, 0.16, 'square', 0.022 * level, 0);
+      this.tone(720, 0.16, 'square', 0.022 * level, 0.24);
+    } else {
+      this.tone(420, 0.34, 'square', 0.03 * level, 0);
+      this.tone(525, 0.34, 'square', 0.025 * level, 0);
+    }
+  }
+
   /** Falling-bomb whistle, quieter with distance. */
   bombWhistle(distance: number): void {
     if (!this.context || !this.master) return;

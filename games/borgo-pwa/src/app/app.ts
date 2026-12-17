@@ -1368,6 +1368,13 @@ export class BorgoApp {
         }
       }
     };
+    if(next.events){
+      const title=next.events.plan.title;
+      next.events.onEvent=(kind,variant,distance,announce)=>{
+        this.audio.eraSound(kind,variant,distance);
+        if(announce)this.hud.toast(title[this.lang]);
+      };
+    }
     next.scene.add(this.player.group,this.player.shadow);
     this.cameraRig.setColliders(next.collision);
     this.hud.setMinimapVisible(false);
