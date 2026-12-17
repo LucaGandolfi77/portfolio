@@ -637,8 +637,8 @@ export class GameEngine {
 
     const sx = x ?? (300 + this.rng() * (bounds.width - 600));
     const sy = y ?? (300 + this.rng() * (bounds.height - 600));
-    const hpScale = isPro ? 0.68 : 0.42;
-    const shdScale = isPro ? 0.44 : 0.24;
+    const hpScale = isPro ? 0.50 : 0.35;
+    const shdScale = isPro ? 0.48 : 0.30;
     const pilot = {
       id: `plt_${this.nextId++}`,
       isPilot: true,
@@ -2066,7 +2066,8 @@ export class GameEngine {
         s.radiationTick += dt;
         if (s.radiationTick >= 1.0) {
           s.radiationTick -= 1.0;
-          const radDmg = 350 * (1 + Math.floor(s.radiationTimer / 2));
+          const baseRad = Math.max(450, Math.round(st.maxHp * 0.05));
+          const radDmg = baseRad * (1 + Math.floor(s.radiationTimer / 2));
           this.damagePlayer(radDmg);
         }
       } else {
@@ -2078,10 +2079,10 @@ export class GameEngine {
       // Portal proximity check for HUD jump prompt
       s.nearbyPortal = (m.portals || []).find((pt) => dist(p.x, p.y, pt.x, pt.y) <= 140) || null;
 
-      // Auto-repair hull automatically when stationary & out of combat
+      // Auto-repair hull automatically when stationary, out of combat & NOT inside Radiation Zone
       p.inPeaceZone = this.isInPeaceZone(p.x, p.y, s.faction, m);
       const isStopped = len <= 0.05 && !s.waypoint && Math.hypot(p.vx, p.vy) < 8;
-      if (isStopped && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
+      if (isStopped && !s.inRadiation && p.inCombatTimer <= 0 && p.hp < st.maxHp) {
         p.autoRepairing = true;
         p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.065 * dt);
       } else {

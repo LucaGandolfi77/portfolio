@@ -16,16 +16,16 @@ export const FACTIONS = {
 };
 
 export const SHIPS = [
-  { id: 'phoenix',   name: 'Phoenix',   hp: 4000,   speed: 110, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, activeName: 'Shield Surge', descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
-  { id: 'liberator', name: 'Liberator', hp: 8000,   speed: 108, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, activeName: 'Shield Surge', descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
-  { id: 'piranha',   name: 'Piranha',   hp: 10000,  speed: 122, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, activeName: 'Afterburner', descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
-  { id: 'vengeance', name: 'Vengeance', hp: 14000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', activeName: 'Lightning (+45% SPD)', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
-  { id: 'bigboy',    name: 'BigBoy',    hp: 22000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, activeName: 'Fortify', descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
-  { id: 'hecate',    name: 'Hecate',    hp: 30000,  speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', activeName: 'Particle Beam', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
-  { id: 'spearhead', name: 'Spearhead', hp: 20000,  speed: 144, cargo: 240,  laserSlots: 4, genSlots: 6, cost: 12000,  cur: 'uridium', level: 6, model: 'spearhead', ability: 'speed+10',   activeName: 'JAMX Disruption', descEn: 'Ultra-fast stealth recon (JAMX breaks enemy shields/cloaks).', descIt: 'Ricognitore stealth ultra-veloce (JAMX disattiva scudi/occultamento).' },
-  { id: 'goliath',   name: 'Goliath',   hp: 42000,  speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15',  activeName: 'Venom Singularity', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
-  { id: 'aegis',     name: 'Aegis',     hp: 46000,  speed: 104, cargo: 520,  laserSlots: 5, genSlots: 8, cost: 22000,  cur: 'uridium', level: 7, model: 'aegis',     ability: 'alienRes35', activeName: 'Repair Pod Buoy', descEn: 'Support cruiser (deploys 3D orbital Repair Buoy).', descIt: 'Incrociatore di supporto (schiera Boa di Riparazione 3D).' },
-  { id: 'citadel',   name: 'Citadel',   hp: 68000,  speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', activeName: 'Fortress Shield', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
+  { id: 'phoenix',   name: 'Phoenix',   hp: 12000,  speed: 110, cargo: 100,  laserSlots: 1, genSlots: 2, cost: 0,      cur: 'credits', level: 1, model: 'phoenix',   ability: null, activeName: 'Shield Surge', descEn: 'Agile starter interceptor.', descIt: 'Intercettore iniziale agile.' },
+  { id: 'liberator', name: 'Liberator', hp: 24000,  speed: 108, cargo: 160,  laserSlots: 2, genSlots: 3, cost: 25000,  cur: 'credits', level: 2, model: 'liberator', ability: null, activeName: 'Shield Surge', descEn: 'Balanced twin-boom fighter.', descIt: 'Caccia bilanciato a doppia fusoliera.' },
+  { id: 'piranha',   name: 'Piranha',   hp: 36000,  speed: 122, cargo: 180,  laserSlots: 3, genSlots: 4, cost: 65000,  cur: 'credits', level: 3, model: 'piranha',   ability: null, activeName: 'Afterburner', descEn: 'Swept-wing fast hunter.', descIt: 'Cacciatore veloce ad ala inversa.' },
+  { id: 'vengeance', name: 'Vengeance', hp: 64000,  speed: 135, cargo: 220,  laserSlots: 4, genSlots: 5, cost: 140000, cur: 'credits', level: 4, model: 'vengeance', ability: 'speed+10', activeName: 'Lightning (+45% SPD)', descEn: 'Stealth interceptor (+10% speed).', descIt: 'Intercettore stealth (+10% velocità).' },
+  { id: 'bigboy',    name: 'BigBoy',    hp: 88000,  speed: 95,  cargo: 320,  laserSlots: 4, genSlots: 6, cost: 220000, cur: 'credits', level: 5, model: 'bigboy',    ability: null, activeName: 'Fortify', descEn: 'Heavy dual-hull bruiser.', descIt: 'Incrociatore pesante a doppio scafo.' },
+  { id: 'hecate',    name: 'Hecate',    hp: 115000, speed: 92,  cargo: 360,  laserSlots: 5, genSlots: 7, cost: 380000, cur: 'credits', level: 6, model: 'hecate',    ability: 'alienRes35', activeName: 'Particle Beam', descEn: 'Armored cruiser (-35% alien damage).', descIt: 'Incrociatore corazzato (-35% danno alieno).' },
+  { id: 'spearhead', name: 'Spearhead', hp: 95000,  speed: 144, cargo: 240,  laserSlots: 4, genSlots: 6, cost: 12000,  cur: 'uridium', level: 6, model: 'spearhead', ability: 'speed+10',   activeName: 'JAMX Disruption', descEn: 'Ultra-fast stealth recon (JAMX breaks enemy shields/cloaks).', descIt: 'Ricognitore stealth ultra-veloce (JAMX disattiva scudi/occultamento).' },
+  { id: 'goliath',   name: 'Goliath',   hp: 180000, speed: 108, cargo: 480,  laserSlots: 6, genSlots: 8, cost: 15000,  cur: 'uridium', level: 7, model: 'goliath',   ability: 'reward+15',  activeName: 'Venom Singularity', descEn: 'Iconic flagship (+15% combat rewards).', descIt: 'Ammiraglia iconica (+15% ricompense).' },
+  { id: 'aegis',     name: 'Aegis',     hp: 200000, speed: 104, cargo: 520,  laserSlots: 5, genSlots: 8, cost: 22000,  cur: 'uridium', level: 7, model: 'aegis',     ability: 'alienRes35', activeName: 'Repair Pod Buoy', descEn: 'Support cruiser (deploys 3D orbital Repair Buoy).', descIt: 'Incrociatore di supporto (schiera Boa di Riparazione 3D).' },
+  { id: 'citadel',   name: 'Citadel',   hp: 320000, speed: 90,  cargo: 750,  laserSlots: 7, genSlots: 10,cost: 35000,  cur: 'uridium', level: 9, model: 'citadel',   ability: 'alienRes50', activeName: 'Fortress Shield', descEn: 'Dreadnought fortress (-50% alien damage).', descIt: 'Fortezza dreadnought (-50% danno alieno).' },
 ];
 
 export const LASERS = [
@@ -36,10 +36,10 @@ export const LASERS = [
 ];
 
 export const SHIELDS = [
-  { id: 'sg1', name: 'SG3N-A01', shield: 2000,  regen: 80,  absorb: 0.65, cost: 0,      cur: 'credits' },
-  { id: 'sg2', name: 'SG3N-A02', shield: 4500,  regen: 150, absorb: 0.72, cost: 20000,  cur: 'credits' },
-  { id: 'sg3', name: 'SG3N-B01', shield: 8500,  regen: 260, absorb: 0.78, cost: 85000,  cur: 'credits' },
-  { id: 'sg4', name: 'SG3N-B02', shield: 14000, regen: 420, absorb: 0.85, cost: 5000,   cur: 'uridium' },
+  { id: 'sg1', name: 'SG3N-A01', shield: 3000,  regen: 120, absorb: 0.65, cost: 0,      cur: 'credits' },
+  { id: 'sg2', name: 'SG3N-A02', shield: 6750,  regen: 225, absorb: 0.72, cost: 20000,  cur: 'credits' },
+  { id: 'sg3', name: 'SG3N-B01', shield: 12750, regen: 390, absorb: 0.78, cost: 85000,  cur: 'credits' },
+  { id: 'sg4', name: 'SG3N-B02', shield: 21000, regen: 630, absorb: 0.85, cost: 5000,   cur: 'uridium' },
 ];
 
 export const ENGINES = [
