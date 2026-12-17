@@ -80,8 +80,9 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Tester', 'mmo');
     e.buildMapEntities('4-4');
-    e.state.player.x = 1800 + 250;
-    e.state.player.y = 1300;
+    const bh = MAPS['4-4'].blackHole;
+    e.state.player.x = bh.x + 250;
+    e.state.player.y = bh.y;
     const x0 = e.state.player.x;
     e.step(0.05, {});
     assert(e.state.player.x < x0, 'Pulled toward Black Hole');
@@ -98,8 +99,9 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Jumper', 'mmo');
     e.state.level = 5;
-    e.state.player.x = 3180;
-    e.state.player.y = 420;
+    const pt = MAPS['1-1'].portals[0];
+    e.state.player.x = pt.x;
+    e.state.player.y = pt.y;
     assert(e.tryJumpPortal(), 'Started 3s portal jump');
     assert(e.state.jumpTimer === 3.0 && e.state.jumpTarget === '1-2', 'Countdown set to 3s');
     for (let i = 0; i < 65; i++) e.step(0.05, {});
@@ -182,8 +184,9 @@ export function runSelfTests() {
   check('16. Portal No-Combat Zone (home only, not enemies)', () => {
     const e = new GameEngine(() => 0.5);
     e.createPilot('NAZ', 'mmo');
-    assert(e.isInPeaceZone(3180, 420, 'mmo') === true, 'MMO protected at 1-1 portal');
-    assert(e.isInPeaceZone(3180, 420, 'eic') === false, 'EIC NOT protected at 1-1 portal');
+    const pt = MAPS['1-1'].portals[0];
+    assert(e.isInPeaceZone(pt.x, pt.y, 'mmo') === true, 'MMO protected at 1-1 portal');
+    assert(e.isInPeaceZone(pt.x, pt.y, 'eic') === false, 'EIC NOT protected at 1-1 portal');
   });
 
   check('17. Gate Materializer, Space Leviathan (W-1), Beacons & Streaks', () => {
@@ -268,8 +271,8 @@ export function runSelfTests() {
     const e = new GameEngine(() => 0.5);
     e.createPilot('Galactic', 'mmo');
     e.state.level = 12;
-    assert(e.isInPeaceZone(420, 2180, 'mmo', MAPS['1-1']) === true, 'Lower 1-1 safe zone active');
-    assert(e.isInPeaceZone(2920, 1300, 'mmo', MAPS['1-8']) === false, 'Upper 1-8 has NO safe zone');
+    assert(e.isInPeaceZone(MAPS['1-1'].station.x, MAPS['1-1'].station.y, 'mmo', MAPS['1-1']) === true, 'Lower 1-1 safe zone active');
+    assert(e.isInPeaceZone(MAPS['1-8'].station.x, MAPS['1-8'].station.y, 'mmo', MAPS['1-8']) === false, 'Upper 1-8 has NO safe zone');
     e.buildMapEntities('5-3');
     assert(e.state.boxes.some((b) => b.kind === 'palladium'), '5-3 spawns Palladium crystals');
     e.buildMapEntities('4-4');
@@ -291,7 +294,12 @@ export function runSelfTests() {
     e.state.aliens = [];
     e.state.pilots = [];
     const a = e.spawnAlien('streuner', 1320, 1200);
-    assert(e.getNearbyTargets(6)[0]?.id === a.id, 'Nearby Radar returns closest hostile');
+    e.spawnRivalPilot('mmo', 'defender', 1240, 1200, false);
+    e.spawnRivalPilot('vru', 'hunter', 4200, 3200, true);
+    const fc = e.getSectorFactionCounts();
+    assert(fc.mmo === 2 && fc.vru === 1, 'Sector company ship counts include all ships');
+    const nr = e.getNearbyTargets(6, 1100);
+    assert(nr.length === 1 && nr[0]?.id === a.id, 'Nearby Radar shows ONLY close hostile enemy/alien (<= 1100m)');
     e.state.targetId = null;
     e.damagePlayer(100, a);
     assert(e.state.targetId === a.id, 'Auto-Retaliate locks attacker');

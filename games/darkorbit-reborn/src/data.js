@@ -5,8 +5,8 @@
  */
 
 export const WORLD = {
-  WIDTH: 3600,
-  HEIGHT: 2600,
+  WIDTH: 5400,
+  HEIGHT: 3900,
 };
 
 export const FACTIONS = {
@@ -682,14 +682,32 @@ export const MAPS = {
     portals: [{ id: 'p-gg-exit', x: 360, y: 2220, to: '4-4', label: 'EXIT' }],
   },
   'jackpot': {
-    id: 'jackpot', name: 'Jackpot Arena (6400x4800)', tier: 'event', reqLevel: 1, faction: null, hasSafeZone: false, isJackpot: true,
-    width: 6400, height: 4800, planet: 'planet_nebula',
+    id: 'jackpot', name: 'Jackpot Arena (8400x6200)', tier: 'event', reqLevel: 1, faction: null, hasSafeZone: false, isJackpot: true,
+    width: 8400, height: 6200, planet: 'planet_nebula',
     station: null,
     aliens: [], alienCount: 0,
     bgTint: 0x0b071c,
     portals: [],
   },
 };
+
+// Scale all standard sector landmark coordinates proportionally (1.5x -> 5400x3900 expansive sectors)
+const MAP_COORD_SCALE = 1.5;
+for (const m of Object.values(MAPS)) {
+  if (m.isJackpot) continue;
+  const sc = (o) => { if (o) { o.x = Math.round(o.x * MAP_COORD_SCALE); o.y = Math.round(o.y * MAP_COORD_SCALE); } };
+  sc(m.station);
+  sc(m.blackHole);
+  sc(m.dreadnought);
+  sc(m.leviathan);
+  sc(m.mindfireSpot);
+  sc(m.emperorSpot);
+  for (const pt of m.portals || []) sc(pt);
+  for (const sp of m.cubikonSpots || []) sc(sp);
+  for (const sp of m.battleraySpots || []) sc(sp);
+  for (const bc of m.beacons || []) sc(bc);
+  for (const v of m.vortices || []) sc(v);
+}
 
 export const SKYLAB = [
   { level: 1, name: 'Skylab Mk I',   cost: 5000,   rate: 25,  reqLevel: 1 },

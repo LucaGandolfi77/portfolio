@@ -193,13 +193,13 @@ export class SpaceRenderer {
   }
 
   _setupEnvironment() {
-    const count = 1500;
+    const count = 2000;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 280 + (WORLD.WIDTH * WORLD_SCALE) / 2;
+      pos[i * 3] = (Math.random() - 0.5) * 480 + (WORLD.WIDTH * WORLD_SCALE) / 2;
       pos[i * 3 + 1] = -4 - Math.random() * 52;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 240 + (WORLD.HEIGHT * WORLD_SCALE) / 2;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 380 + (WORLD.HEIGHT * WORLD_SCALE) / 2;
       const b = 0.55 + Math.random() * 0.45;
       col[i * 3] = b * (0.85 + Math.random() * 0.15);
       col[i * 3 + 1] = b * (0.88 + Math.random() * 0.12);
@@ -1196,42 +1196,46 @@ export class SpaceRenderer {
     ctx.scale(this.zoom, this.zoom);
     ctx.translate(-this.cam2d.x, -this.cam2d.y);
 
-    // 5. Sector Map Borders & Red Radiation Zone Warning Perimeter
+    // 5. Sector Map Borders & Red Radiation Zone Warning Perimeter (matches actual sector bounds!)
+    const mw = m.width || WORLD.WIDTH;
+    const mh = m.height || WORLD.HEIGHT;
     const radPad = 85;
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.38)';
     ctx.lineWidth = 2.2;
     ctx.setLineDash([12, 10]);
-    ctx.strokeRect(radPad, radPad, WORLD.WIDTH - radPad * 2, WORLD.HEIGHT - radPad * 2);
+    ctx.strokeRect(radPad, radPad, mw - radPad * 2, mh - radPad * 2);
     ctx.setLineDash([]);
 
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(0, 0, WORLD.WIDTH, WORLD.HEIGHT);
+    ctx.strokeRect(0, 0, mw, mh);
 
     // Subtle red radiation danger wash along outer margin
     ctx.fillStyle = 'rgba(220, 38, 38, 0.08)';
-    ctx.fillRect(0, 0, WORLD.WIDTH, radPad);
-    ctx.fillRect(0, WORLD.HEIGHT - radPad, WORLD.WIDTH, radPad);
-    ctx.fillRect(0, radPad, radPad, WORLD.HEIGHT - radPad * 2);
-    ctx.fillRect(WORLD.WIDTH - radPad, radPad, radPad, WORLD.HEIGHT - radPad * 2);
+    ctx.fillRect(0, 0, mw, radPad);
+    ctx.fillRect(0, mh - radPad, mw, radPad);
+    ctx.fillRect(0, radPad, radPad, mh - radPad * 2);
+    ctx.fillRect(mw - radPad, radPad, radPad, mh - radPad * 2);
 
     // 6. Station, Portals, Black Hole, CBS, Spaceball, Vortices, 5-3 Palladium Fog
     if (m.palladiumField) {
-      const pf = ctx.createLinearGradient(0, 1600, 0, WORLD.HEIGHT - 85);
+      const pfTop = Math.round(mh * 0.62);
+      const pfH = mh - pfTop - 85;
+      const pf = ctx.createLinearGradient(0, pfTop, 0, mh - 85);
       pf.addColorStop(0, 'rgba(168, 85, 247, 0.02)');
       pf.addColorStop(0.5, 'rgba(168, 85, 247, 0.14)');
       pf.addColorStop(1, 'rgba(192, 132, 252, 0.22)');
       ctx.fillStyle = pf;
-      ctx.fillRect(100, 1600, WORLD.WIDTH - 200, WORLD.HEIGHT - 1685);
+      ctx.fillRect(100, pfTop, mw - 200, pfH);
       ctx.strokeStyle = 'rgba(192, 132, 252, 0.32)';
       ctx.setLineDash([12, 8]);
       ctx.lineWidth = 1.8;
-      ctx.strokeRect(100, 1600, WORLD.WIDTH - 200, WORLD.HEIGHT - 1685);
+      ctx.strokeRect(100, pfTop, mw - 200, pfH);
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(232, 121, 249, 0.65)';
       ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', WORLD.WIDTH / 2, 1626);
+      ctx.fillText('💎 PALLADIUM FOG FIELD · COLLECT 15 FOR +1 GALAXY GATE ENERGY', mw / 2, pfTop + 26);
     }
 
     if (m.station) {

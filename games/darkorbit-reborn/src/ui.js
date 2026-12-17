@@ -255,11 +255,11 @@ function updateHUD() {
   setRadialCd(document.querySelector('.sat-emp'), s.empCd, 30);
   setRadialCd(document.querySelector('.sat-ability'), s.abilityCd, 25);
 
-  // War Universe Collapsible Nearby Target Radar (~5 Hz refresh when open)
+  // War Universe Collapsible Nearby Target Radar (~5 Hz refresh when open — ONLY nearby hostile enemies & aliens <= 1100m!)
   const rNow = performance.now();
   if (!updateHud._lastRadar || rNow - updateHud._lastRadar > 200) {
     updateHud._lastRadar = rNow;
-    const nearby = engine.getNearbyTargets(6);
+    const nearby = engine.getNearbyTargets(6, 1100);
     const rc = el('radarCount');
     if (rc) rc.textContent = String(nearby.length);
     const rl = el('radarList');
@@ -274,7 +274,7 @@ function updateHUD() {
           </div>
           <div class="radar-hp"><div style="width:${hpPct}%"></div></div>
         </button>`;
-      }).join('') : '<div class="muted" style="padding:4px;font-size:0.68rem">No hostiles nearby</div>';
+      }).join('') : '<div class="muted" style="padding:4px;font-size:0.68rem">No nearby hostiles (&lt;1100m)</div>';
     }
   }
 
@@ -329,16 +329,22 @@ function updateHUD() {
   el('commsLog').innerHTML = s.logs.slice(0, 4).map((l) => `<div style="color:${l.color}">${l.msg}</div>`).join('');
 
   el('hudCoords').textContent = `X: ${String(Math.round(p.x / 10)).padStart(3, '0')} · Y: ${String(Math.round(p.y / 10)).padStart(3, '0')}`;
+  const facCounts = engine.getSectorFactionCounts();
+  const fcEl = el('factionCounts');
+  if (fcEl) {
+    fcEl.innerHTML = `
+      <span style="color:#ef4444">MMO ${facCounts.mmo}</span>
+      <span style="color:#38bdf8">EIC ${facCounts.eic}</span>
+      <span style="color:#22c55e">VRU ${facCounts.vru}</span>
+    `;
+  }
   const jpBar = el('jackpotBar');
   if (s.event?.type === 'jackpot') {
-    const counts = { mmo: 0, eic: 0, vru: 0 };
-    if (p.alive) counts[s.faction]++;
-    for (const pl of s.pilots) counts[pl.faction] = (counts[pl.faction] || 0) + 1;
     jpBar.classList.remove('hidden');
     jpBar.innerHTML = `
-      <span style="color:#ef4444">MMO ${counts.mmo}</span>
-      <span style="color:#38bdf8">EIC ${counts.eic}</span>
-      <span style="color:#22c55e">VRU ${counts.vru}</span>
+      <span style="color:#ef4444">MMO ${facCounts.mmo}</span>
+      <span style="color:#38bdf8">EIC ${facCounts.eic}</span>
+      <span style="color:#22c55e">VRU ${facCounts.vru}</span>
       <span class="badge">${s.event.ffa ? '🔥 ALL VS ALL' : '⚔️ FACTION WAR'}</span>
     `;
   } else {
@@ -360,6 +366,15 @@ function drawMinimap(s, m) {
   ctx.fillStyle = '#030712';
   ctx.fillRect(0, 0, W, H);
 
+  // Subtle close-range player radar ring (1100 units) vs full-sector ship tracking!
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 2]);
+  ctx.beginPath();
+  ctx.ellipse(s.player.x * sx, s.player.y * sy, 1100 * sx, 1100 * sy, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
   if (m.station) {
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(m.station.x * sx - 3, m.station.y * sy - 3, 6, 6);
@@ -367,13 +382,13 @@ function drawMinimap(s, m) {
   if (m.blackHole) {
     ctx.strokeStyle = '#a855f7';
     ctx.beginPath();
-    ctx.arc(m.blackHole.x * sx, m.blackHole.y * sy, m.blackHole.horizon * sx, 0, Math.PI * 2);
+    ctx.arc(m.blackHole.x * sx, m.blackHole.y * sy, Math.max(3, m.blackHole.horizon * sx), 0, Math.PI * 2);
     ctx.stroke();
   }
   for (const pt of m.portals) {
     ctx.strokeStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.arc(pt.x * sx, pt.y * sy, 3.5, 0, Math.PI * 2);
+    ctx.arc(pt.x * sx, pt.y * sy, 3.2, 0, Math.PI * 2);
     ctx.stroke();
   }
   if (s.dreadnought?.alive) {
@@ -392,28 +407,35 @@ function drawMinimap(s, m) {
     ctx.fillStyle = bc.owner ? (FACTIONS[bc.owner]?.color || '#38bdf8') : '#cbd5e1';
     ctx.fillRect(bc.x * sx - 3, bc.y * sy - 3, 6, 6);
   }
+  // Aliens: small muted markers so ALL company ships stand out clearly!
   for (const a of s.aliens) {
     if (a.typeId === 'cubikon' || a.typeId === 'battleray') {
       ctx.fillStyle = a.typeId === 'battleray' ? '#facc15' : '#f472b6';
       ctx.fillRect(a.x * sx - 2.5, a.y * sy - 2.5, 5, 5);
     } else {
-      ctx.fillStyle = a.typeId === 'protegit' ? '#fbcfe8' : '#ef4444';
-      ctx.fillRect(a.x * sx - 1, a.y * sy - 1, 2.2, 2.2);
+      ctx.fillStyle = a.typeId === 'protegit' ? 'rgba(251,207,232,0.75)' : 'rgba(248,113,113,0.52)';
+      ctx.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2);
     }
   }
+  // ALL ships across the ENTIRE map plotted in their exact company color (MMO red, EIC cyan, VRU green)
   for (const pl of s.pilots) {
+    const px = pl.x * sx;
+    const py = pl.y * sy;
+    const fCol = FACTIONS[pl.faction]?.color || '#fb923c';
     if (pl.isAceBounty) {
       ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(pl.x * sx, pl.y * sy, 4.5, 0, Math.PI * 2);
+      ctx.arc(px, py, 5, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(pl.x * sx - 2, pl.y * sy - 2, 4, 4);
-    } else {
-      ctx.fillStyle = pl.faction === s.faction ? '#4ade80' : '#fb923c';
-      ctx.fillRect(pl.x * sx - 1.5, pl.y * sy - 1.5, 3, 3);
     }
+    ctx.fillStyle = fCol;
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(px, py, pl.isPro ? 2.6 : 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
   if (s.waypoint) {
     ctx.strokeStyle = 'rgba(56,189,248,0.65)';
@@ -425,9 +447,14 @@ function drawMinimap(s, m) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  ctx.fillStyle = '#38bdf8';
+  // Player ship: high-contrast white ring + company core
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(s.player.x * sx, s.player.y * sy, 3, 0, Math.PI * 2);
+  ctx.arc(s.player.x * sx, s.player.y * sy, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = FACTIONS[s.faction]?.color || '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(s.player.x * sx, s.player.y * sy, 2.2, 0, Math.PI * 2);
   ctx.fill();
 }
 

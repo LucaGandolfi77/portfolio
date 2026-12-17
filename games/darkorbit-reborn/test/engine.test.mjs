@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameEngine } from '../src/engine.js';
-import { MAPS } from '../src/data.js';
+import { MAPS, WORLD } from '../src/data.js';
 import { setLang, t } from '../src/i18n.js';
 
 test('pilot creation places each faction on its home map', () => {
@@ -20,15 +20,16 @@ test('movement, boosting, and Black Hole gravity in 4-4', () => {
   assert.ok(e.state.player.energy < e.state.player.maxEnergy);
 
   e.buildMapEntities('4-4');
-  e.state.player.x = 1800 + 240;
-  e.state.player.y = 1300;
+  const bh = MAPS['4-4'].blackHole;
+  e.state.player.x = bh.x + 240;
+  e.state.player.y = bh.y;
   const bx0 = e.state.player.x;
   e.step(0.1, {});
   assert.ok(e.state.player.x < bx0, 'Black hole pulls ship inward');
 
   // Event horizon destroys ship
-  e.state.player.x = 1800 + 50;
-  e.state.player.y = 1300;
+  e.state.player.x = bh.x + 50;
+  e.state.player.y = bh.y;
   e.step(0.05, {});
   assert.equal(e.state.player.alive, false);
 });
@@ -95,16 +96,17 @@ test('events (Galaxy Gate, Spaceball, Jackpot) & 3s Portal Jump countdown', () =
   e.state.level = 5;
 
   // 3s portal jump cancels if leaving portal, succeeds if staying
-  e.state.player.x = 3180;
-  e.state.player.y = 420;
+  const pt31 = MAPS['3-1'].portals[0];
+  e.state.player.x = pt31.x;
+  e.state.player.y = pt31.y;
   assert.equal(e.tryJumpPortal(), true);
   assert.equal(e.state.jumpTimer, 3.0);
-  e.state.player.x = 2600; // leave portal (>190 units)
+  e.state.player.x = pt31.x - 600; // leave portal (>190 units)
   e.step(0.1, {});
   assert.equal(e.state.jumpTimer, 0, 'Leaving portal cancels jump');
 
-  e.state.player.x = 3180;
-  e.state.player.y = 420;
+  e.state.player.x = pt31.x;
+  e.state.player.y = pt31.y;
   assert.equal(e.tryJumpPortal(), true);
   for (let i = 0; i < 65; i++) e.step(0.05, {});
   assert.equal(e.state.mapId, '3-2', 'Staying at portal completes jump from 3-1 to 3-2 after 3s');
@@ -341,7 +343,7 @@ test('Pirate maps (5-1, 5-3), Strange sectors (M-1, V-0), and Multi-Part Dreadno
 test('Portal No-Combat Zone protects home-company ships but NOT enemies', () => {
   const e = new GameEngine(() => 0.5);
   e.createPilot('HomeGuard', 'mmo'); // Home map is 1-1 (MMO)
-  const portal11 = { x: 3180, y: 420 };
+  const portal11 = MAPS['1-1'].portals[0];
 
   // MMO player near portal on 1-1 is in Peace Zone -> takes 0 damage
   e.state.player.x = portal11.x;
@@ -360,10 +362,11 @@ test('Portal No-Combat Zone protects home-company ships but NOT enemies', () => 
 
   // MMO player near portal on 2-1 (EIC map) is NOT in Peace Zone -> takes damage!
   e.buildMapEntities('2-1');
-  e.state.player.x = 3180;
-  e.state.player.y = 420;
+  const portal21 = MAPS['2-1'].portals[0];
+  e.state.player.x = portal21.x;
+  e.state.player.y = portal21.y;
   const hp21 = e.state.player.hp + e.state.player.shield;
-  assert.equal(e.isInPeaceZone(3180, 420, 'mmo'), false);
+  assert.equal(e.isInPeaceZone(portal21.x, portal21.y, 'mmo'), false);
   e.damagePlayer(500);
   assert.ok(e.state.player.hp + e.state.player.shield < hp21, 'Invader is NOT protected on enemy map portal');
 });
@@ -567,8 +570,9 @@ test('DarkOrbit Battlegrounds (4-1..4-3), Blacklight (4-5), Ice Meteoroid (B-1),
   assert.ok(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), 'Invasion spawns Emperor Kristallon');
 
   // Portal Proximity prompt detects nearby portal
-  e.state.player.x = 360;
-  e.state.player.y = 2220;
+  const p12to11 = MAPS['1-2'].portals.find((pt) => pt.to === '1-1');
+  e.state.player.x = p12to11.x;
+  e.state.player.y = p12to11.y;
   e.step(0.05, {});
   assert.equal(e.state.nearbyPortal?.to, '1-1', 'Nearby portal detected for quick jump prompt');
 });
@@ -579,10 +583,11 @@ test('HST-2 Hellstorm 5-Salvo, Aegis Repair Pod, Spearhead JAMX, Magnetic Tracto
   e.redeemCode('INFINITY');
   e.state.level = 10;
 
-  // Upper company sector 1-3 has MMO safe portals & Ace Bounty commander
+  // Lower company sector 1-3 has MMO safe portals & Ace Bounty commander
   e.buildMapEntities('1-3');
-  assert.equal(e.isInPeaceZone(360, 2220, 'mmo'), true, '1-3 MMO portal has No-Combat Zone');
-  assert.equal(e.isInPeaceZone(360, 2220, 'eic'), false, '1-3 MMO portal does NOT protect enemies');
+  const pt13 = MAPS['1-3'].portals[0];
+  assert.equal(e.isInPeaceZone(pt13.x, pt13.y, 'mmo'), true, '1-3 MMO portal has No-Combat Zone');
+  assert.equal(e.isInPeaceZone(pt13.x, pt13.y, 'eic'), false, '1-3 MMO portal does NOT protect enemies');
   const ace = e.state.pilots.find((pl) => pl.isAceBounty);
   assert.ok(ace, 'High-Value Ace Bounty commander spawned');
 
@@ -675,11 +680,11 @@ test('Full DarkOrbit galaxy tiers (Lowers, Uppers NO safe zone, Battle 4-1..4-5,
   e.state.level = 12;
 
   // 1. Lowers (X-1..X-4) HAVE safe zones for home company; Uppers (X-5..X-8) have NO safe zones even near X-8 station!
-  assert.equal(e.isInPeaceZone(420, 2180, 'mmo', MAPS['1-1']), true, '1-1 Home Station is safe for MMO');
-  assert.equal(e.isInPeaceZone(360, 2220, 'mmo', MAPS['1-4']), true, '1-4 Lower portal is safe for MMO');
-  assert.equal(e.isInPeaceZone(2920, 1300, 'mmo', MAPS['1-8']), false, '1-8 Upper Outpost has NO safe zone (constant PvP)');
-  assert.equal(e.isInPeaceZone(360, 2220, 'eic', MAPS['2-5']), false, '2-5 Upper portal has NO safe zone');
-  assert.equal(e.isInPeaceZone(360, 380, 'mmo', MAPS['4-1']), false, '4-1 Battleground has NO safe zone');
+  assert.equal(e.isInPeaceZone(MAPS['1-1'].station.x, MAPS['1-1'].station.y, 'mmo', MAPS['1-1']), true, '1-1 Home Station is safe for MMO');
+  assert.equal(e.isInPeaceZone(MAPS['1-4'].portals[0].x, MAPS['1-4'].portals[0].y, 'mmo', MAPS['1-4']), true, '1-4 Lower portal is safe for MMO');
+  assert.equal(e.isInPeaceZone(MAPS['1-8'].station.x, MAPS['1-8'].station.y, 'mmo', MAPS['1-8']), false, '1-8 Upper Outpost has NO safe zone (constant PvP)');
+  assert.equal(e.isInPeaceZone(MAPS['2-5'].portals[0].x, MAPS['2-5'].portals[0].y, 'eic', MAPS['2-5']), false, '2-5 Upper portal has NO safe zone');
+  assert.equal(e.isInPeaceZone(MAPS['4-1'].portals[0].x, MAPS['4-1'].portals[0].y, 'mmo', MAPS['4-1']), false, '4-1 Battleground has NO safe zone');
 
   // 2. 4-5 connects to Cubikon Graveyard (CG-1) with 5 Cubikon nests
   assert.ok(MAPS['4-5'].portals.some((p) => p.to === 'CG-1'), '4-5 connects to Cubikon Graveyard (CG-1)');
@@ -758,9 +763,24 @@ test('Auto-Retaliate, War Universe Nearby Radar list, and Red Damage + Impact VF
 
   const a1 = e.spawnAlien('streuner', 1350, 1200);
   const p1 = e.spawnRivalPilot('eic', 'hunter', 1290, 1200, true);
-  const nearby = e.getNearbyTargets(6);
-  assert.equal(nearby.length, 2);
+  const farEnemy = e.spawnRivalPilot('vru', 'hunter', 4200, 3200, true); // far across enlarged 5400x3900 map!
+  const ally = e.spawnRivalPilot('mmo', 'defender', 1240, 1200, false); // ally right next to player!
+
+  // Enlarged normal map bounds & live faction counter across ALL ships on the map
+  assert.equal(WORLD.WIDTH, 5400);
+  assert.equal(WORLD.HEIGHT, 3900);
+  const counts = e.getSectorFactionCounts();
+  assert.equal(counts.mmo, 2, 'MMO count includes player + MMO ally');
+  assert.equal(counts.eic, 1, 'EIC count tracks all EIC ships in sector');
+  assert.equal(counts.vru, 1, 'VRU count tracks distant VRU ship on map too');
+  assert.equal(counts.total, 4);
+
+  // Player Radar ONLY lists nearby hostile enemies & aliens (<= 1100m) — excludes allies AND distant ships!
+  const nearby = e.getNearbyTargets(6, 1100);
+  assert.equal(nearby.length, 2, 'Radar shows ONLY nearby hostiles (excludes ally and far enemy)');
   assert.equal(nearby[0].id, p1.id, 'Nearby Radar sorts closest hostile first');
+  assert.equal(nearby.some((x) => x.id === ally.id), false, 'Radar never includes allied ships');
+  assert.equal(nearby.some((x) => x.id === farEnemy.id), false, 'Radar excludes distant enemy > 1100m');
 
   // Auto-Retaliate locks attacker when untargeted
   e.state.targetId = null;

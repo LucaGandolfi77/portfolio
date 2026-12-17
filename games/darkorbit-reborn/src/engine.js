@@ -118,7 +118,7 @@ export class GameEngine {
         angle: 0, fireCd: 0, kamikazeCd: 0, respawnTimer: 0,
       },
       cbs: {
-        built: false, faction, x: 1180, y: 1720,
+        built: false, faction, x: 1770, y: 2580,
         hp: 120000, maxHp: 120000, fireCd: 0,
         modules: { laser: 1, shield: 1, repair: 1 },
       },
@@ -709,7 +709,8 @@ export class GameEngine {
 
   spawnPalladiumCrystal() {
     const x = 320 + this.rng() * (WORLD.WIDTH - 640);
-    const y = 1650 + this.rng() * (WORLD.HEIGHT - 1830);
+    const minY = Math.round(WORLD.HEIGHT * 0.62);
+    const y = minY + this.rng() * (WORLD.HEIGHT - minY - 180);
     this.state.boxes.push({
       id: `pal_${this.nextId++}`,
       kind: 'palladium',
@@ -738,7 +739,7 @@ export class GameEngine {
     const homeMap = FACTIONS[deadPilot.faction]?.home || '1-1';
     const assignedMap = deadPilot.assignedMap || diedOnMapId || homeMap;
     const homeDef = MAPS[homeMap];
-    const station = homeDef?.station || { x: 420, y: 2180 };
+    const station = homeDef?.station || { x: 630, y: 3270 };
     const route = this.findMapRoute(homeMap, assignedMap);
 
     // Clone the pilot's identity & build, spawning damaged (25% HP, 0 Shield) at their company's home base to repair!
@@ -830,7 +831,7 @@ export class GameEngine {
         tr.pilot.shield = tr.pilot.maxShield;
         if (tr.routeIdx >= tr.route.length - 1) {
           if (s.mapId === tr.currentMap && curMap && !curMap.isGate && !curMap.isJackpot) {
-            const st = curMap.station || { x: 420, y: 2180 };
+            const st = curMap.station || { x: 630, y: 3270 };
             tr.pilot.x = st.x + 80;
             tr.pilot.y = st.y - 60;
             tr.pilot.aiState = 'routine';
@@ -1284,8 +1285,8 @@ export class GameEngine {
     if (!m || m.isGate || m.isJackpot) return null;
     const pick = kind || (this.rng() < 0.55 ? 'invasion' : 'boxRain');
     if (pick === 'invasion') {
-      const ex = 900 + this.rng() * 1800;
-      const ey = 650 + this.rng() * 1300;
+      const ex = WORLD.WIDTH * 0.25 + this.rng() * WORLD.WIDTH * 0.5;
+      const ey = WORLD.HEIGHT * 0.25 + this.rng() * WORLD.HEIGHT * 0.5;
       this.spawnAlien('emperor_kristallon', ex, ey);
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * Math.PI * 2;
@@ -1818,7 +1819,7 @@ export class GameEngine {
       for (let i = 0; i < sp.count; i++) {
         const ang = (i / Math.max(1, sp.count)) * Math.PI * 2 + this.rng() * 0.5;
         const rad = 520 + this.rng() * 220;
-        const a = this.spawnAlien(sp.type, 1800 + Math.cos(ang) * rad, 1300 + Math.sin(ang) * rad, { gateWave: waveNum });
+        const a = this.spawnAlien(sp.type, WORLD.WIDTH * 0.5 + Math.cos(ang) * rad, WORLD.HEIGHT * 0.5 + Math.sin(ang) * rad, { gateWave: waveNum });
         a.hp = Math.round(a.hp * g.scale);
         a.maxHp = a.hp;
         a.shield = Math.round(a.shield * g.scale);
@@ -2201,24 +2202,26 @@ export class GameEngine {
 
     // 4-4 Pulsar & Void Archon
     if (s.mapId === '4-4') {
+      const bhX = m.blackHole?.x || WORLD.WIDTH * 0.5;
+      const bhY = m.blackHole?.y || WORLD.HEIGHT * 0.5;
       s.archonTimer -= dt;
       if (s.archonTimer <= 0) {
         s.archonTimer = 240;
-        this.spawnAlien('singularitas', 1800 + 360, 1300 - 240, { name: 'Void Archon' });
+        this.spawnAlien('singularitas', bhX + 360, bhY - 240, { name: 'Void Archon' });
         this.toast('Void Archon appeared in 4-4!');
         this.log('Void Archon detected in Sector 4-4!', '#f43f5e');
       }
       s.pulsarTimer -= dt;
       if (s.pulsarTimer <= 0) {
         s.pulsarTimer = 90;
-        this.emit('pulsar', { x: 1800, y: 1300 });
+        this.emit('pulsar', { x: bhX, y: bhY });
         for (let i = 0; i < 3; i++) {
           const ang = this.rng() * Math.PI * 2;
           s.boxes.push({
             id: `box_${this.nextId++}`,
             kind: 'pirateBootyBox',
-            x: 1800 + Math.cos(ang) * 260,
-            y: 1300 + Math.sin(ang) * 260,
+            x: bhX + Math.cos(ang) * 260,
+            y: bhY + Math.sin(ang) * 260,
             size: 20,
           });
         }
@@ -2587,7 +2590,24 @@ export class GameEngine {
     return this.state.autoRetaliate;
   }
 
-  getNearbyTargets(limit = 6) {
+  getSectorFactionCounts() {
+    const s = this.state;
+    const counts = { mmo: 0, eic: 0, vru: 0, total: 0 };
+    if (!s) return counts;
+    if (s.player?.alive && counts[s.faction] != null) {
+      counts[s.faction] += 1;
+      counts.total += 1;
+    }
+    for (const pl of s.pilots || []) {
+      if (counts[pl.faction] != null) {
+        counts[pl.faction] += 1;
+        counts.total += 1;
+      }
+    }
+    return counts;
+  }
+
+  getNearbyTargets(limit = 6, maxDist = 1100) {
     const s = this.state;
     const p = s?.player;
     if (!p) return [];
@@ -2596,17 +2616,23 @@ export class GameEngine {
     if (s.dreadnought?.alive) {
       const dn = s.dreadnought;
       for (const nd of dn.nodes) {
-        if (nd.alive) out.push({ id: nd.id, name: `⚡ ${nd.name}`, kind: 'boss', hp: nd.hp, maxHp: nd.maxHp, shield: nd.shield, maxShield: nd.maxShield, d: dist(p.x, p.y, nd.x, nd.y) });
+        const d = dist(p.x, p.y, nd.x, nd.y);
+        if (nd.alive && d <= maxDist) out.push({ id: nd.id, name: `⚡ ${nd.name}`, kind: 'boss', hp: nd.hp, maxHp: nd.maxHp, shield: nd.shield, maxShield: nd.maxShield, d });
       }
-      out.push({ id: dn.id, name: `🛡 ${dn.name}`, kind: 'boss', hp: dn.hp, maxHp: dn.maxHp, shield: 0, maxShield: 0, d: dist(p.x, p.y, dn.x, dn.y) });
+      const dd = dist(p.x, p.y, dn.x, dn.y);
+      if (dd <= maxDist) out.push({ id: dn.id, name: `🛡 ${dn.name}`, kind: 'boss', hp: dn.hp, maxHp: dn.maxHp, shield: 0, maxShield: 0, d: dd });
     }
     if (s.leviathan?.alive) {
       const lv = s.leviathan;
-      out.push({ id: lv.id, name: `🐉 ${lv.name}`, kind: 'boss', hp: lv.hp, maxHp: lv.maxHp, shield: lv.shield, maxShield: lv.maxShield, d: dist(p.x, p.y, lv.x, lv.y) });
+      const dl = dist(p.x, p.y, lv.x, lv.y);
+      if (dl <= maxDist) out.push({ id: lv.id, name: `🐉 ${lv.name}`, kind: 'boss', hp: lv.hp, maxHp: lv.maxHp, shield: lv.shield, maxShield: lv.maxShield, d: dl });
     }
     for (const pl of s.pilots) {
+      // Radar ONLY displays hostile enemy pilots (never allies, unless Jackpot FFA!) within close range
       if (!isFfa && pl.faction === s.faction) continue;
       if (pl.cloakTimer > 0) continue;
+      const dp = dist(p.x, p.y, pl.x, pl.y);
+      if (dp > maxDist) continue;
       out.push({
         id: pl.id,
         name: pl.callsign,
@@ -2616,10 +2642,12 @@ export class GameEngine {
         maxHp: pl.maxHp,
         shield: pl.shield,
         maxShield: pl.maxShield,
-        d: dist(p.x, p.y, pl.x, pl.y),
+        d: dp,
       });
     }
     for (const a of s.aliens) {
+      const da = dist(p.x, p.y, a.x, a.y);
+      if (da > maxDist) continue;
       out.push({
         id: a.id,
         name: a.name,
@@ -2628,7 +2656,7 @@ export class GameEngine {
         maxHp: a.maxHp,
         shield: a.shield,
         maxShield: a.maxShield,
-        d: dist(p.x, p.y, a.x, a.y),
+        d: da,
       });
     }
     out.sort((a, b) => a.d - b.d);
@@ -3126,7 +3154,7 @@ export class GameEngine {
 
       // === HOME BASE REPAIR & PORTAL RETURN ROUTINE ===
       if (!isJackpot && pl.aiState === 'repairing_at_base') {
-        const stPos = m.station || { x: 420, y: 2180 };
+        const stPos = m.station || { x: 630, y: 3270 };
         const dSt = dist(pl.x, pl.y, stPos.x, stPos.y);
         if (dSt > 85) {
           const angSt = Math.atan2(stPos.y - pl.y, stPos.x - pl.x);
@@ -3573,15 +3601,21 @@ export class GameEngine {
     }
   }
 
+  _spaceballGoals() {
+    const pts = MAPS['4-4']?.portals || [];
+    const findPt = (to, fallback) => pts.find((pt) => pt.to === to) || fallback;
+    return {
+      mmo: findPt('4-1', { x: 540, y: 570 }),
+      eic: findPt('4-2', { x: 540, y: 1950 }),
+      vru: findPt('4-3', { x: 540, y: 3330 }),
+    };
+  }
+
   hitSpaceball(factionId, power = 100) {
     const s = this.state;
     const sb = s.spaceball;
     if (!sb) return;
-    const goals = {
-      mmo: { x: 360, y: 380 },
-      eic: { x: 360, y: 1300 },
-      vru: { x: 360, y: 2220 },
-    };
+    const goals = this._spaceballGoals();
     const g = goals[factionId] || goals.mmo;
     const ang = Math.atan2(g.y - sb.y, g.x - sb.x);
     sb.vx += Math.cos(ang) * Math.min(40, 10 + power * 0.02);
@@ -3599,7 +3633,7 @@ export class GameEngine {
     sb.vx *= 0.94;
     sb.vy *= 0.94;
 
-    const goals = { mmo: { x: 360, y: 380 }, eic: { x: 360, y: 1300 }, vru: { x: 360, y: 2220 } };
+    const goals = this._spaceballGoals();
     for (const [fac, pt] of Object.entries(goals)) {
       if (dist(sb.x, sb.y, pt.x, pt.y) < 110) {
         s.event.goals[fac] = (s.event.goals[fac] || 0) + 1;
