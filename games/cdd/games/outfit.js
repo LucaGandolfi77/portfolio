@@ -182,13 +182,13 @@ export function createOutfit(api) {
       FX.confetti(Renderer.w / 2, Renderer.h * 0.44, 24);
     } else if (res.tier === 'ok') {
       Audio.sfx('pop');
-      FX.burst(Renderer.w / 2, Renderer.h * 0.44, '#d9a441', 12, 120);
+      FX.burst(Renderer.w / 2, Renderer.h * 0.44, '#f4cf7a', 12, 120);
     } else {
       Audio.sfx('fail');
     }
 
     const label = state.bonus ? `+${state.points} (+${state.bonus} 🔥)` : `+${state.points}`;
-    FX.floatText(Renderer.w / 2, Renderer.h * 0.35, label, res.tier === 'best' ? '#f0c96b' : '#f7ecd8', 24);
+    FX.floatText(Renderer.w / 2, Renderer.h * 0.35, label, res.tier === 'best' ? '#ffdc3d' : '#fff3dc', 24);
     hud();
   }
 
@@ -255,15 +255,15 @@ export function createOutfit(api) {
     const py = y - 24 + rise;
     ctx.save();
     ctx.globalAlpha = pop;
-    ctx.strokeStyle = '#6b4b34';
+    ctx.strokeStyle = 'rgba(244, 207, 122, 0.75)';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(x, py + 14);
     ctx.lineTo(x, py + 34);
     ctx.stroke();
-    const fill = scoreVal >= 10 ? '#d9a441' : scoreVal >= 7 ? '#f7ecd8' : '#a81d2a';
-    const ink = scoreVal <= 4 ? '#f7ecd8' : '#2b1a12';
-    Renderer.panel(x - 20, py - 18, 40, 34, fill, '#f7ecd8');
+    const fill = scoreVal >= 10 ? '#ffdc3d' : scoreVal >= 7 ? '#f4cf7a' : '#8e1020';
+    const ink = scoreVal <= 4 ? '#fff3dc' : '#140608';
+    Renderer.panel(x - 20, py - 18, 40, 34, fill, 'rgba(20, 6, 11, 0.9)');
     Renderer.text(String(scoreVal), x, py - 1, 17, ink, 'center', 800);
     ctx.restore();
   }
@@ -278,7 +278,7 @@ export function createOutfit(api) {
     // Optional snow for the snow exit scenario
     if (s.snow) {
       ctx.save();
-      ctx.fillStyle = '#f7ecd8';
+      ctx.fillStyle = '#fff3dc';
       for (const f of state.snow) {
         ctx.globalAlpha = 0.65;
         ctx.beginPath();
@@ -291,8 +291,8 @@ export function createOutfit(api) {
     // Warm runway spotlight behind contestant
     ctx.save();
     const spot = ctx.createRadialGradient(w / 2, h * 0.50, 10, w / 2, h * 0.52, Math.min(w, h) * 0.36);
-    spot.addColorStop(0, 'rgba(240, 201, 107, 0.25)');
-    spot.addColorStop(1, 'rgba(240, 201, 107, 0)');
+    spot.addColorStop(0, 'rgba(255, 220, 61, 0.25)');
+    spot.addColorStop(1, 'rgba(255, 220, 61, 0)');
     ctx.fillStyle = spot;
     ctx.fillRect(0, h * 0.14, w, h * 0.65);
     ctx.restore();
@@ -325,10 +325,10 @@ export function createOutfit(api) {
     const bh = Math.min(h * 0.125, 92);
     const bx = w / 2 - bw / 2;
     const by = Math.max(88, h * 0.115);
-    Renderer.panel(bx, by, bw, bh, 'rgba(247,236,216,0.97)', 'rgba(168,29,42,0.85)');
+    Renderer.panel(bx, by, bw, bh, 'rgba(22, 7, 12, 0.95)', 'rgba(244, 207, 122, 0.5)');
     const stepTag = `${api.t('game.round')} ${Math.min(state.round + 1, SCENARIOS.length)}/${SCENARIOS.length}${state.streak >= 2 ? ' · 🔥×' + state.streak : ''}`;
-    Renderer.text(stepTag, w / 2, by + 18, Math.min(12, w * 0.032), '#a81d2a', 'center', 800);
-    Renderer.wrapText(api.lang === 'en' ? s.en : s.it, w / 2, by + 35, bw - 26, 22, Math.min(18, w * 0.046), '#2b1a12');
+    Renderer.text(stepTag, w / 2, by + 18, Math.min(12, w * 0.032), '#ffdc3d', 'center', 800);
+    Renderer.wrapText(api.lang === 'en' ? s.en : s.it, w / 2, by + 35, bw - 26, 22, Math.min(18, w * 0.046), '#fff3dc');
 
     // Outfit selection cards (preserved geometry!)
     const rects = cardRects();
@@ -337,13 +337,13 @@ export function createOutfit(api) {
       const active = state.chosen === rect.id;
       const hover = state.phase === 'choose' && state.hovered === rect.id;
       const fill = active
-        ? 'rgba(240,201,107,0.96)'
-        : hover ? 'rgba(255,248,234,0.98)' : 'rgba(247,236,216,0.95)';
-      const stroke = active || hover ? '#d9a441' : 'rgba(168,29,42,0.75)';
+        ? 'rgba(96, 20, 32, 0.97)'
+        : hover ? 'rgba(58, 14, 24, 0.97)' : 'rgba(24, 8, 13, 0.94)';
+      const stroke = active ? '#ffdc3d' : hover ? '#f4cf7a' : 'rgba(244, 207, 122, 0.38)';
       Renderer.panel(rect.x, rect.y, rect.w, rect.h, fill, stroke);
 
       // Key badge
-      Renderer.text(String(i + 1), rect.x + 14, rect.y + 15, 11, 'rgba(168,29,42,0.65)', 'center', 800);
+      Renderer.text(String(i + 1), rect.x + 14, rect.y + 15, 11, 'rgba(255, 220, 61, 0.85)', 'center', 800);
 
       const imgH = rect.h * 0.56;
       const imgW = imgH * (512 / 768);
@@ -353,7 +353,7 @@ export function createOutfit(api) {
         rect.x + rect.w / 2,
         rect.y + rect.h * 0.72,
         Math.min(13, rect.w * 0.115),
-        '#2b1a12',
+        active || hover ? '#ffdc3d' : '#fff3dc',
         'center',
         700
       );
@@ -362,7 +362,7 @@ export function createOutfit(api) {
         rect.x + rect.w / 2,
         rect.y + rect.h * 0.86,
         Math.min(10.5, rect.w * 0.095),
-        '#6b4b34',
+        'rgba(255, 243, 220, 0.68)',
         'center',
         600,
         'system-ui, sans-serif'
@@ -375,10 +375,10 @@ export function createOutfit(api) {
       const ch = 84;
       const cx = w / 2 - cw / 2;
       const cy = Math.max(by + bh + 12, h * 0.42);
-      Renderer.panel(cx, cy, cw, ch, 'rgba(247,236,216,0.98)', state.points >= 100 ? '#d9a441' : 'rgba(168,29,42,0.85)');
-      Renderer.wrapText(state.comment, w / 2, cy + 12, cw - 28, 19, Math.min(14.5, w * 0.038), '#2b1a12');
+      Renderer.panel(cx, cy, cw, ch, 'rgba(22, 7, 12, 0.96)', state.points >= 100 ? '#ffdc3d' : 'rgba(244, 207, 122, 0.5)');
+      Renderer.wrapText(state.comment, w / 2, cy + 12, cw - 28, 19, Math.min(14.5, w * 0.038), '#fff3dc');
       const scoreText = state.bonus ? `+${state.points}  (+${state.bonus} STREAK)` : `+${state.points}`;
-      Renderer.text(scoreText, w / 2, cy + ch - 16, 17, state.points >= 100 ? '#1e5a38' : '#a81d2a', 'center', 800);
+      Renderer.text(scoreText, w / 2, cy + ch - 16, 17, state.points >= 100 ? '#ffdc3d' : '#f4cf7a', 'center', 800);
     }
 
     FX.draw(ctx);

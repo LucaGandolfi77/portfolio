@@ -87,6 +87,8 @@ function openGame(id) {
   currentId = id;
   active = FACTORY[id](apiFor(id));
   active.start();
+  UI.focusGame();
+  UI.announce(`${t('live.playing')} ${game.title[UI.lang]}. ${game.desc[UI.lang]}`);
   Audio.sfx('click');
 }
 
@@ -110,12 +112,13 @@ function endGame(id, result) {
   });
   const unlocked = beforeLocked && Save.isDjUnlocked() && id !== 'dj';
   const nextMedal = Save.nextThreshold(id, cleanScore);
+  const gameTitle = GAMES.find((g) => g.id === id).title[UI.lang];
   lastResult = { id, result };
   UI.hideGameHud();
   UI.showOverlay(UI.resultsHtml({
     ...result,
     id,
-    title: GAMES.find((g) => g.id === id).title[UI.lang],
+    title: gameTitle,
     score: cleanScore,
     medal: record.runMedal,
     bestMedal: record.medal,
@@ -124,15 +127,21 @@ function endGame(id, result) {
     nextMedal,
     unlocked
   }), { kind: 'results' });
+  UI.announce(
+    `${t('live.results')} ${gameTitle}: ${cleanScore} ${t('results.score').toLowerCase()}` +
+    `${record.record ? '. ' + t('results.newRecord') : ''}` +
+    `${unlocked ? '. ' + t('results.unlock') : ''}`
+  );
   UI.updateHub();
 }
 
 function quitToHub() {
+  const lastId = currentId;
   stopGame();
   Stage3D.setActive(true);
   Stage3D.pulse(0.9);
   UI.hideOverlay();
-  UI.showHub();
+  UI.showHub(lastId);
   Audio.resume();
   Audio.startMusic('hub');
   paused = false;
@@ -155,6 +164,7 @@ function resumeGame() {
   paused = false;
   UI.hideOverlay();
   Audio.resume();
+  UI.announce(t('live.resumed'));
 }
 
 function retryGame() {
@@ -334,6 +344,10 @@ function bindUi() {
   canvas.addEventListener('pointercancel', () => { down = false; });
 
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab' && UI.overlayVisible()) {
+      UI.trapFocus(event);
+      return;
+    }
     if (event.key === 'Escape' || event.code === 'KeyP') {
       if (UI.overlayVisible()) {
         const kind = UI.overlayKind();
@@ -453,6 +467,28 @@ function loop(now) {
   draw(dt);
 }
 
+function warmStageCache() {
+  if (!('serviceWorker' in navigator)) return;
+  const send = () => {
+    const sw = navigator.serviceWorker.controller;
+    if (!sw) return false;
+    try { sw.postMessage({ type: 'cdd:warm' }); return true; } catch (e) { return false; }
+  };
+  const schedule = window.requestIdleCallback || ((fn) => setTimeout(fn, 1800));
+  /* Deferred warm-up: never competes with the first hub frame. If the worker
+     claims the page a moment later, keep retrying briefly. */
+  schedule(() => {
+    if (send()) return;
+    navigator.serviceWorker.ready.then(() => {
+      if (send()) return;
+      let tries = 0;
+      const timer = setInterval(() => {
+        if (send() || ++tries >= 24) clearInterval(timer);
+      }, 500);
+    }).catch(() => {});
+  }, { timeout: 2500 });
+}
+
 function boot() {
   Renderer.init(document.getElementById('game'));
   UI.init();
@@ -480,6 +516,7 @@ function boot() {
       Stage3D.setActive(true);
       Stage3D.pulse(0.8);
       Audio.startMusic('hub');
+      warmStageCache();
       requestAnimationFrame(loop);
       window.__cdd = {
         ready: true,

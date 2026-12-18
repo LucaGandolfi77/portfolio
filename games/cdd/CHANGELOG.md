@@ -2,6 +2,26 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [2.1.0] - 2026-12-18
+
+### Added
+
+- Dialoghi accessibili: focus iniziale sul pannello con `aria-labelledby`, focus trap su Tab/Shift+Tab, ripristino del focus alla chiusura, focus sul canvas all'avvio di un gioco e ritorno sulla scheda giocata nell'hub.
+- Regione live `#srLive` per annunciare avvio partita, ripresa e risultati; etichette ARIA localizzate IT/EN (`data-i18n-aria`) e pulsante audio con etichetta dinamica.
+- Test e2e per gestione del focus/annunci/label localizzate e per la riapertura offline del teatro 3D via service worker.
+
+### Changed
+
+- Canvas dei minigiochi in palette Red Curtain: pannelli scuro/oro, testi crema/giallo zolfo, RIFFA con tamburo illuminato e indicatore `MATCH 3?!` localizzato, MIGLIOR OUTFIT e runner con biglietti e badge coerenti.
+- GLB del teatro alleggerito da 3,5 MB a 529 KB (~19k triangoli contro ~74k): bevel a un segmento, sfere a basso poligono, testo 3D dell'insegna a risoluzione ridotta e sottotitolo disegnato come texture nitida in `stage3d.js`; rimossi gli UV inutilizzati.
+- Service worker: il teatro 3D (GLB + Three.js) non viene più precaricato all'install; viene messo in cache on demand e riscaldato in background dopo l'avvio dell'hub (`cdd:warm`), evitando download duplicati.
+- Throttle del render 3D su rasterizzatori software portato a 500 ms per non bloccare l'interazione.
+
+### Fixed
+
+- `TRIS?!` non più intraducibile in modalità inglese (ora `MATCH 3?!`).
+- Il focus torna sul canvas dopo la ripresa dalla pausa e sulla scheda del minigioco appena giocato tornando all'hub.
+
 ## [2.0.0] - 2026-12-18
 
 ### Added

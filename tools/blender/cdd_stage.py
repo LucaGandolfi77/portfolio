@@ -104,7 +104,18 @@ def put(obj, parent):
 
 
 def g_box(name, loc, size, material, group, bevel=0.0, rot=(0, 0, 0)):
-    return put(base.box(name, loc, size, material, rot=rot, bevel=bevel), group)
+    """Beveled cube with a single bevel segment (3 segments tripled the GLB)."""
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc, rotation=rot)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = size
+    base.assign(obj, material)
+    if bevel > 0:
+        mod = obj.modifiers.new("bevel", "BEVEL")
+        mod.width = bevel
+        mod.segments = 1
+        mod.limit_method = "ANGLE"
+    return put(obj, group)
 
 
 def g_cyl(name, loc, radius, depth, material, group, rot=(0, 0, 0), vertices=20):
@@ -124,10 +135,14 @@ def g_torus(name, loc, major, minor, material, group, rot=(0, 0, 0), major_segme
                           major_segments=major_segments, minor_segments=minor_segments), group)
 
 
-def g_text(name, body, loc, size, material, group, font=None, extrude=0.02, rot=(math.radians(90), 0, 0), align="CENTER"):
+def g_text(name, body, loc, size, material, group, font=None, extrude=0.02, rot=(math.radians(90), 0, 0), align="CENTER", resolution=2):
     base.clear_objects  # keep base import explicitly used
     bpy.ops.object.select_all(action="DESELECT")
     obj = base.text_obj(name, body, loc, size, material, font_path=font, rot=rot, align_x=align, extrude=extrude)
+    # Blender's default curve resolution (12) turned the marquee subtitle into
+    # ~37k triangles; 2-3 subdivisions keep the letters crisp at a fraction.
+    obj.data.resolution_u = resolution
+    obj.data.render_resolution_u = resolution
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.ops.object.convert(target="MESH")
@@ -231,7 +246,7 @@ def build_table(parent, cx, cy, width, depth, z0=0.70, chairs=True):
         for sy in (-1, 1):
             py = cy + sy * depth * 0.27
             g_cyl("Plate", (px, py, top + 0.075), 0.17, 0.025, cream_hi, parent, vertices=18)
-            g_torus("PlateRim", (px, py, top + 0.092), 0.165, 0.012, gold, parent, major_segments=18, minor_segments=5)
+            g_torus("PlateRim", (px, py, top + 0.092), 0.165, 0.012, gold, parent, major_segments=14, minor_segments=4)
             g_cyl("GlassStem", (px + 0.10, py - sy * 0.10, top + 0.15), 0.015, 0.16, gold, parent, vertices=8)
             g_cone("GlassBowl", (px + 0.10, py - sy * 0.10, top + 0.26), 0.05, 0.08, 0.15,
                    mat("CDD_WineGlass", (0.78, 0.10, 0.12), 0.2, 0.15), parent, vertices=12)
@@ -250,7 +265,7 @@ def build_table(parent, cx, cy, width, depth, z0=0.70, chairs=True):
     wax = mat("CDD_Candle", (0.94, 0.88, 0.74), 0.6)
     for bx in (-1.75, 0.0, 1.75):
         g_cyl("Candle", (cx + bx, cy, top + 0.19), 0.04, 0.30, wax, parent, vertices=12)
-        g_sphere("CandleFlame", (cx + bx, cy, top + 0.39), (0.035, 0.035, 0.075), flame, parent, segments=10, rings=6)
+        g_sphere("CandleFlame", (cx + bx, cy, top + 0.39), (0.035, 0.035, 0.075), flame, parent, segments=8, rings=4)
     if not chairs:
         return
     seat_mat = mat("CDD_VelvetSeat", (0.46, 0.02, 0.035), 0.75)
@@ -305,8 +320,8 @@ def build_stage_glb():
     for i in range(9):
         fx = -5.4 + i * 1.35
         g_cyl("FootStem", (fx, -0.53, 0.82), 0.055, 0.28, brass, stage, vertices=10)
-        g_sphere("FootShell", (fx, -0.50, 1.03), (0.17, 0.12, 0.13), gold, stage, segments=14, rings=8)
-        g_sphere("FootLamp", (fx, -0.61, 1.02), (0.10, 0.035, 0.085), bulb, stage, segments=12, rings=6)
+        g_sphere("FootShell", (fx, -0.50, 1.03), (0.17, 0.12, 0.13), gold, stage, segments=10, rings=6)
+        g_sphere("FootLamp", (fx, -0.61, 1.02), (0.10, 0.035, 0.085), bulb, stage, segments=8, rings=4)
 
     arch = grp("Arch")
     # Back wall and arcade
@@ -335,7 +350,7 @@ def build_stage_glb():
             g_box("ColumnFlute", (sx * 6.02, 1.47, 1.65 + k * 1.12), (0.14, 0.08, 0.95), gold, arch)
         g_box("InnerTrim", (sx * 5.42, 2.02, 3.62), (0.20, 0.30, 5.85), gold, arch, bevel=0.04)
         for k in range(5):
-            g_sphere("TrimStud", (sx * 5.42, 1.84, 1.25 + k * 1.18), (0.07, 0.05, 0.07), bulb, arch, segments=8, rings=5)
+            g_sphere("TrimStud", (sx * 5.42, 1.84, 1.25 + k * 1.18), (0.07, 0.05, 0.07), bulb, arch, segments=6, rings=4)
     g_box("Entablature", (0, 1.90, 6.58), (13.6, 1.05, 0.78), plaster, arch, bevel=0.06)
     g_box("EntabGoldUpper", (0, 1.34, 6.93), (13.7, 0.16, 0.14), gold, arch, bevel=0.03)
     g_box("EntabGoldLower", (0, 1.34, 6.22), (13.2, 0.14, 0.12), gold, arch, bevel=0.03)
@@ -357,7 +372,7 @@ def build_stage_glb():
         tx = -5.62 + i * 1.87
         g_cyl("TasselCord", (tx, 1.99, 5.92), 0.022, 0.34, gold, drapes, vertices=6)
         g_cone("Tassel", (tx, 1.99, 5.57), 0.07, 0.11, 0.36, gold, drapes, vertices=10)
-        g_sphere("TasselKnot", (tx, 1.99, 5.78), (0.075, 0.075, 0.075), gold, drapes, segments=10, rings=6)
+        g_sphere("TasselKnot", (tx, 1.99, 5.78), (0.075, 0.075, 0.075), gold, drapes, segments=8, rings=5)
     for sx in (-1, 1):
         g_torus("Tieback", (sx * 4.87, 2.34, 2.55), 0.66, 0.065, gold, drapes,
                 rot=(math.radians(74), 0, sx * 0.18), major_segments=20, minor_segments=6)
@@ -368,16 +383,17 @@ def build_stage_glb():
     # Black board with yellow lettering and bulbs, like the Instagram '26 title card
     g_box("MarqueeFrame", (0, 1.27, 6.59), (7.95, 0.20, 1.22), gold, marquee, bevel=0.07)
     g_box("MarqueeBoard", (0, 1.16, 6.59), (7.42, 0.12, 0.96), black, marquee, bevel=0.04)
-    g_text("MarqueeTitle", "FIDENZA  '26", (0, 1.07, 6.64), 0.48, yellow, marquee, font=FONT_BLACK, extrude=0.035)
-    g_text("MarqueeSub", "19 DICEMBRE 2026  ·  VIA MICHELE LEONI", (0, 1.07, 6.25), 0.115, cream, marquee,
-           font=FONT_SERIF, extrude=0.01)
+    g_text("MarqueeTitle", "FIDENZA  '26", (0, 1.07, 6.64), 0.48, yellow, marquee, font=FONT_BLACK, extrude=0.03, resolution=2)
+    # The small subtitle line ("19 DICEMBRE 2026 · VIA MICHELE LEONI") was ~37k
+    # triangles as Blender text; stage3d.js draws it as a crisp canvas texture
+    # plane instead, keeping the GLB light (see Stage3D.addMarqueeSubtitle).
     for i, bx in enumerate([-3.55 + j * 0.395 for j in range(19)]):
-        g_sphere("BulbTop", (bx, 1.05, 7.10), (0.052, 0.052, 0.052), bulb, marquee, segments=10, rings=6)
-        g_sphere("BulbBot", (bx, 1.05, 6.08), (0.052, 0.052, 0.052), bulb, marquee, segments=10, rings=6)
+        g_sphere("BulbTop", (bx, 1.05, 7.10), (0.052, 0.052, 0.052), bulb, marquee, segments=8, rings=5)
+        g_sphere("BulbBot", (bx, 1.05, 6.08), (0.052, 0.052, 0.052), bulb, marquee, segments=8, rings=5)
     for side in (-1, 1):
         for j in range(4):
             bz = 6.27 + j * 0.215
-            g_sphere("BulbSide", (side * 3.96, 1.05, bz), (0.052, 0.052, 0.052), bulb, marquee, segments=10, rings=6)
+            g_sphere("BulbSide", (side * 3.96, 1.05, bz), (0.052, 0.052, 0.052), bulb, marquee, segments=8, rings=5)
 
     rig = grp("Rig")
     g_box("Truss", (0, 1.30, 7.50), (12.0, 0.18, 0.18), black, rig)
@@ -386,14 +402,14 @@ def build_stage_glb():
     for i in range(4):
         rx = -4.2 + i * 2.8
         g_cyl("SpotCan", (rx, 0.85, 7.25), 0.17, 0.38, black, rig, rot=(math.radians(62), 0, 0), vertices=14)
-        g_sphere("SpotLens", (rx, 0.68, 7.08), (0.13, 0.10, 0.13), bulb, rig, segments=12, rings=6)
+        g_sphere("SpotLens", (rx, 0.68, 7.08), (0.13, 0.10, 0.13), bulb, rig, segments=8, rings=4)
     # Warm string lights across the top
     for side in (-1, 1):
         for i in range(7):
             t = i / 6
             lx = side * (1.4 + t * 4.4)
             lz = 6.92 - math.sin(t * math.pi) * 0.68
-            g_sphere("StringLamp", (lx, 1.55, lz), (0.055, 0.055, 0.055), bulb, rig, segments=8, rings=5)
+            g_sphere("StringLamp", (lx, 1.55, lz), (0.055, 0.055, 0.055), bulb, rig, segments=6, rings=3)
     g_sphere("DiscoBall", (0, 2.15, 6.35), (0.26, 0.26, 0.26), mirror, grp("Disco"), segments=20, rings=10)
     g_cyl("DiscoCord", (0, 2.15, 6.72), 0.015, 0.42, black, rig, vertices=6)
 
@@ -403,7 +419,7 @@ def build_stage_glb():
     for sx in (-1, 1):
         tx = sx * 4.15
         g_cyl("CocktailTop", (tx, 0.25, 1.44), 0.44, 0.07, cream, tables, vertices=20)
-        g_torus("CocktailRim", (tx, 0.25, 1.48), 0.44, 0.025, gold, tables, major_segments=20, minor_segments=5)
+        g_torus("CocktailRim", (tx, 0.25, 1.48), 0.44, 0.025, gold, tables, major_segments=16, minor_segments=4)
         g_cyl("CocktailStem", (tx, 0.25, 1.05), 0.055, 0.74, gold, tables, vertices=10)
         g_cyl("CocktailBase", (tx, 0.25, 0.73), 0.24, 0.06, gold, tables, vertices=16)
         g_cyl("CocktailBottle", (tx - 0.12, 0.25, 1.66), 0.065, 0.36, mat("CDD_GreenGlass", (0.04, 0.16, 0.07), 0.22), tables, vertices=12)
@@ -414,7 +430,7 @@ def build_stage_glb():
               mat("CDD_Candle", (0.94, 0.88, 0.74), 0.6), tables, vertices=10)
         g_sphere("CocktailFlame", (tx + 0.02, 0.08, 1.74), (0.03, 0.03, 0.07),
                  mat("CDD_CandleFlame", (1.0, 0.78, 0.25), 0.2, 0.0, emission=(1.0, 0.62, 0.12), emission_strength=3.5),
-                 tables, segments=8, rings=5)
+                 tables, segments=6, rings=3)
 
     # Stair/aisle candles along apron edges
     for sx in (-1, 1):
@@ -424,7 +440,7 @@ def build_stage_glb():
             g_cyl("AisleCandle", (px, py, 0.88), 0.035, 0.28, mat("CDD_Candle", (0.94, 0.88, 0.74), 0.6), stage, vertices=10)
             g_sphere("AisleFlame", (px, py, 1.06), (0.03, 0.03, 0.07),
                      mat("CDD_CandleFlame", (1.0, 0.78, 0.25), 0.2, 0.0, emission=(1.0, 0.62, 0.12), emission_strength=3.5),
-                     stage, segments=8, rings=5)
+                     stage, segments=6, rings=3)
 
     # Collapse each architectural group into a few multi-material meshes:
     # lower draw calls in Three.js and a much lighter GLB.
@@ -456,7 +472,7 @@ def build_stage_glb():
 
     os.makedirs(MODEL_DIR, exist_ok=True)
     out = os.path.join(MODEL_DIR, "cdd-theatre.glb")
-    bpy.ops.export_scene.gltf(
+    export_kwargs = dict(
         filepath=out,
         export_format="GLB",
         export_yup=True,
@@ -466,6 +482,11 @@ def build_stage_glb():
         export_lights=False,
         export_extras=False,
     )
+    try:
+        # No textures are used: skip UVs to keep the GLB small.
+        bpy.ops.export_scene.gltf(export_texcoords=False, **export_kwargs)
+    except TypeError:
+        bpy.ops.export_scene.gltf(**export_kwargs)
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     tris = sum(len(o.data.polygons) for o in meshes)
     print("[cdd_stage] wrote %s · %d meshes · ~%d tris · %.0f KB" % (

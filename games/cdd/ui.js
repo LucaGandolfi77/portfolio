@@ -20,6 +20,21 @@ const DICT = {
     'hub.pagella': 'PAGELLA DELLA CENA',
     'hub.info': 'INFO',
     'hub.close': 'CHIUDI',
+    'aria.loading': 'Caricamento',
+    'aria.gameArea': 'Area di gioco',
+    'aria.settings': 'Impostazioni',
+    'aria.minigames': 'Minigiochi',
+    'aria.outfit': 'Cambia outfit',
+    'aria.info': 'Informazioni',
+    'aria.pause': 'Pausa',
+    'aria.leftLane': 'Corsia sinistra',
+    'aria.rightLane': 'Corsia destra',
+    'aria.throwPlate': 'Lancia piatto',
+    'aria.mute': 'Muta audio',
+    'aria.unmute': 'Attiva audio',
+    'live.playing': 'In gioco:',
+    'live.resumed': 'Gioco ripreso.',
+    'live.results': 'Risultati',
     'hud.score': 'PUNTI',
     'hud.pause': 'PAUSA',
     'ctrl.jump': 'SALTA',
@@ -109,6 +124,21 @@ const DICT = {
     'hub.pagella': 'DINNER REPORT CARD',
     'hub.info': 'INFO',
     'hub.close': 'CLOSE',
+    'aria.loading': 'Loading',
+    'aria.gameArea': 'Game area',
+    'aria.settings': 'Settings',
+    'aria.minigames': 'Minigames',
+    'aria.outfit': 'Change outfit',
+    'aria.info': 'Info',
+    'aria.pause': 'Pause',
+    'aria.leftLane': 'Left lane',
+    'aria.rightLane': 'Right lane',
+    'aria.throwPlate': 'Throw plate',
+    'aria.mute': 'Mute audio',
+    'aria.unmute': 'Unmute audio',
+    'live.playing': 'Now playing:',
+    'live.resumed': 'Game resumed.',
+    'live.results': 'Results',
     'hud.score': 'SCORE',
     'hud.pause': 'PAUSE',
     'ctrl.jump': 'JUMP',
@@ -211,10 +241,13 @@ function marqueeTitleHtml(title) {
 export const UI = {
   lang: 'it',
   el: {},
+  _lastFocus: null,
+  _muted: false,
+  _liveTimer: 0,
   init() {
     const ids = ['loading', 'loadingFill', 'loadingText', 'hub', 'gameHud', 'ghLabel', 'ghScore',
       'ghTitle', 'ghSub', 'ghExtra', 'ghPause', 'runnerControls', 'ctrlJump', 'ctrlThrow', 'djControls',
-      'actionBar', 'actionBtn', 'overlay', 'overlayPanel', 'toast', 'langBtn', 'muteBtn', 'infoBtn',
+      'actionBar', 'actionBtn', 'overlay', 'overlayPanel', 'toast', 'srLive', 'langBtn', 'muteBtn', 'infoBtn',
       'outfitBtn', 'outfitLabel', 'outfitAvatar', 'pagellaBtn', 'ruleText', 'ruleLabel', 'hubTitle',
       'hubSub', 'hubKicker', 'hubTagline', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus'];
     for (const id of ids) this.el[id] = document.getElementById(id);
@@ -238,6 +271,9 @@ export const UI = {
     for (const node of document.querySelectorAll('[data-i18n]')) {
       node.textContent = this.t(node.getAttribute('data-i18n'));
     }
+    for (const node of document.querySelectorAll('[data-i18n-aria]')) {
+      node.setAttribute('aria-label', this.t(node.getAttribute('data-i18n-aria')));
+    }
     for (const card of document.querySelectorAll('[data-game]')) {
       const id = card.getAttribute('data-game');
       const game = GAMES.find((g) => g.id === id);
@@ -259,6 +295,7 @@ export const UI = {
     if (this.el.ruleLabel) this.el.ruleLabel.textContent = this.t('hub.ruleLabel');
     if (this.el.ruleText) this.el.ruleText.textContent = this.t('hub.rule');
     if (this.el.ctrlJump) this.el.ctrlJump.textContent = this.t('ctrl.jump');
+    this.setMuted(this._muted);
     this.updateHub();
     this.updateOutfitLabel();
   },
@@ -271,7 +308,7 @@ export const UI = {
     this.el.loading.classList.add('fade');
     setTimeout(() => { this.el.loading.style.display = 'none'; }, 500);
   },
-  showHub() {
+  showHub(focusCardId) {
     this.hideToast();
     this.hideOverlay();
     this.el.hub.classList.remove('hidden');
@@ -282,9 +319,22 @@ export const UI = {
     document.body.dataset.screen = 'hub';
     this.updateHub();
     this.updateOutfitLabel();
+    this.focusHub(focusCardId);
   },
   hideHub() {
     this.el.hub.classList.add('hidden');
+  },
+  focusEl(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { /* noop */ } }
+  },
+  focusHub(cardId) {
+    if (!this.el.hub || this.el.hub.classList.contains('hidden')) return;
+    const card = cardId ? this.el.hub.querySelector(`[data-game="${cardId}"]`) : null;
+    this.focusEl(card || this.el.hubTitle || this.el.hub);
+  },
+  focusGame() {
+    this.focusEl(document.getElementById('game'));
   },
   updateHub() {
     const basePlayed = Save.basePlayedCount();
@@ -332,9 +382,10 @@ export const UI = {
     }
   },
   setMuted(muted) {
+    this._muted = !!muted;
     if (this.el.muteBtn) {
       this.el.muteBtn.textContent = muted ? '🔇' : '🔊';
-      this.el.muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+      this.el.muteBtn.setAttribute('aria-label', this.t(muted ? 'aria.unmute' : 'aria.mute'));
     }
   },
   showGameHud(config) {
@@ -376,17 +427,73 @@ export const UI = {
   },
   showOverlay(html, options = {}) {
     this.hideToast();
+    const wasOpen = this.overlayVisible();
+    if (!wasOpen) {
+      const act = document.activeElement;
+      this._lastFocus = act && act !== document.body ? act : null;
+    }
     this.el.overlayPanel.innerHTML = html;
+    const heading = this.el.overlayPanel.querySelector('h2');
+    if (heading) {
+      heading.id = 'panelTitle';
+      this.el.overlayPanel.setAttribute('aria-labelledby', 'panelTitle');
+    } else {
+      this.el.overlayPanel.removeAttribute('aria-labelledby');
+    }
     this.el.overlay.classList.remove('hidden');
     this.el.overlay.scrollTop = 0;
     this.el.overlay.dataset.kind = options.kind || 'panel';
     document.body.dataset.screen = 'overlay';
+    this.focusEl(this.el.overlayPanel);
   },
   hideOverlay() {
     if (!this.el.overlay) return;
     this.el.overlay.classList.add('hidden');
     this.el.overlayPanel.innerHTML = '';
     this.el.overlay.dataset.kind = '';
+    this.el.overlayPanel.removeAttribute('aria-labelledby');
+    const back = this._lastFocus;
+    this._lastFocus = null;
+    if (back && typeof back.focus === 'function' && back.isConnected && back.getClientRects().length > 0) {
+      this.focusEl(back);
+    }
+  },
+  focusables() {
+    const panel = this.el.overlayPanel;
+    return Array.from(panel.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => el.getClientRects().length > 0);
+  },
+  trapFocus(event) {
+    if (!this.overlayVisible()) return;
+    const panel = this.el.overlayPanel;
+    const items = this.focusables();
+    const active = document.activeElement;
+    if (!items.length) {
+      event.preventDefault();
+      this.focusEl(panel);
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const inside = panel.contains(active);
+    if (event.shiftKey) {
+      if (!inside || active === panel || active === first) {
+        event.preventDefault();
+        this.focusEl(last);
+      }
+    } else if (!inside || active === panel || active === last) {
+      event.preventDefault();
+      this.focusEl(first);
+    }
+  },
+  announce(text) {
+    if (!this.el.srLive) return;
+    this.el.srLive.textContent = '';
+    clearTimeout(this._liveTimer);
+    this._liveTimer = setTimeout(() => {
+      if (this.el.srLive) this.el.srLive.textContent = String(text || '');
+    }, 40);
   },
   overlayVisible() {
     return this.el.overlay && !this.el.overlay.classList.contains('hidden');

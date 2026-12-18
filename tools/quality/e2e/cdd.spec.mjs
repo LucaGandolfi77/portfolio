@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 /* Cena della Ditta 2026 — Red Curtain Edition: 3D theatre, hub, five minigames and PWA assets. */
 const APP = '/games/cdd/';
 test.use({ video: 'off', viewport: { width: 390, height: 844 } });
-test.setTimeout(120_000);
+test.setTimeout(150_000);
 
 function collectErrors(page) {
   const errors = [];
@@ -93,6 +93,98 @@ test('missing GLB falls back to the 2D curtain backdrop without breaking the hub
   await page.locator('[data-game="runner"]').click();
   await expect(page.locator('#gameHud')).toBeVisible();
   await expect(page.locator('#ghTitle')).toContainText('NON SALTARE SUI TAVOLI');
+  expect(errors).toEqual([]);
+});
+
+test('dialogs manage focus, announce live results and localize controls', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+
+  /* Info dialog: labelled heading, focus moves in, Tab stays trapped, Escape restores focus. */
+  await page.locator('#infoBtn').click();
+  const panel = page.locator('#overlayPanel');
+  await expect(panel).toHaveAttribute('aria-labelledby', 'panelTitle');
+  await expect(page.locator('#panelTitle')).toContainText('CENA DELLA DITTA 2026');
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('overlayPanel');
+  await page.keyboard.press('Tab');
+  await expect.poll(() => page.evaluate(() => !!document.activeElement.closest('#overlayPanel'))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  await expect.poll(() => page.evaluate(() => !!document.activeElement.closest('#overlayPanel'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#overlay')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('infoBtn');
+
+  /* Starting a game moves focus to the canvas and announces it; pause/results are live. */
+  await page.locator('[data-game="runner"]').click();
+  await expect(page.locator('#gameHud')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('game');
+  await expect(page.locator('#srLive')).toContainText('In gioco');
+  await expect(page.locator('#srLive')).toContainText('NON SALTARE SUI TAVOLI');
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#overlayPanel')).toHaveAttribute('aria-labelledby', 'panelTitle');
+  await expect(page.locator('#panelTitle')).toContainText('PAUSA');
+  await page.locator('[data-action="resume"]').click();
+  await expect(page.locator('#overlay')).toBeHidden();
+  await expect(page.locator('#srLive')).toContainText('Gioco ripreso');
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('game');
+  await page.evaluate(() => window.__cdd.finish(700));
+  await expect(page.locator('#overlayPanel')).toContainText('700');
+  await expect(page.locator('#srLive')).toContainText('Risultati');
+  await expect(page.locator('#srLive')).toContainText('700');
+  await page.locator('[data-action="hub"]').click();
+  await expect(page.locator('#hub')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-game'))).toBe('runner');
+
+  /* Localized ARIA labels follow the language toggle. */
+  await page.locator('#langBtn').click();
+  await expect(page.locator('.hub-tools')).toHaveAttribute('aria-label', 'Settings');
+  await expect(page.locator('#game')).toHaveAttribute('aria-label', 'Game area');
+  await expect(page.locator('.menu-grid')).toHaveAttribute('aria-label', 'Minigames');
+  await expect(page.locator('#ghPause')).toHaveAttribute('aria-label', 'Pause');
+  await expect(page.locator('#ctrlLeft')).toHaveAttribute('aria-label', 'Left lane');
+  await expect(page.locator('#muteBtn')).toHaveAttribute('aria-label', 'Mute audio');
+  await page.locator('#muteBtn').click();
+  await expect(page.locator('#muteBtn')).toHaveAttribute('aria-label', 'Unmute audio');
+  await page.locator('#muteBtn').click();
+  await page.evaluate(() => window.__cdd.open('runner'));
+  await expect(page.locator('#srLive')).toContainText('Now playing');
+  await page.evaluate(() => window.__cdd.hub());
+  await expect(page.locator('#hub')).toBeVisible();
+  await page.locator('#langBtn').click();
+  await expect(page.locator('.hub-tools')).toHaveAttribute('aria-label', 'Impostazioni');
+  await expect(page.locator('#muteBtn')).toHaveAttribute('aria-label', 'Muta audio');
+  expect(errors).toEqual([]);
+});
+
+test('service worker keeps the 3D theatre available offline', async ({ page, context }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(async () => {
+    if (!navigator.serviceWorker.controller) return false;
+    const want = ['./assets/models/cdd-theatre.glb', '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js'];
+    const keys = await caches.keys();
+    for (const w of want) {
+      const abs = new URL(w, location.href).href;
+      let hit = false;
+      for (const k of keys) {
+        const cache = await caches.open(k);
+        if (await cache.match(abs)) { hit = true; break; }
+      }
+      if (!hit) return false;
+    }
+    return true;
+  }), { timeout: 30_000 }).toBe(true);
+
+  await context.setOffline(true);
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__cdd && window.__cdd.ready, null, { timeout: 30_000 });
+    await expect(page.locator('#hub')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-cdd-stage', '3d', { timeout: 30_000 });
+  } finally {
+    await context.setOffline(false);
+  }
   expect(errors).toEqual([]);
 });
 

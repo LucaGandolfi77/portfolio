@@ -44,6 +44,19 @@ a { color: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; border-radius: 6px; }
 .hidden { display: none !important; }
 .screen { position: fixed; inset: 0; }
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+#game:focus, #overlayPanel:focus, #hubTitle:focus { outline: none !important; }
 
 /* ─── Stage layers ─── */
 #stage3d {
@@ -808,7 +821,7 @@ html[data-cdd-stage="loading"] .hub {
 .dj-controls button:nth-child(1) { border-color: var(--yellow); color: var(--yellow); }
 .dj-controls button:nth-child(2) { border-color: var(--red-hot); color: #ff8b98; }
 .dj-controls button:nth-child(3) { border-color: var(--cream); color: var(--cream); }
-.dj-controls button:nth-child(4) { border-color: var(--gold); color: var(--gold-light); }
+.dj-controls button:nth-child(4) { border-color: #ffb04a; color: #ffb04a; }
 .dj-controls button:active { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
 .action-bar {
   position: fixed;

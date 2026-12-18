@@ -153,6 +153,7 @@ export const Stage3D = {
       this.theatre = theatre;
       scene.add(theatre);
       this.tuneMaterials(THREE, theatre, scene);
+      this.addMarqueeSubtitle(THREE, scene, renderer);
       this.disco = theatre.getObjectByName('DiscoBall') || null;
 
       this.bindEvents();
@@ -272,6 +273,53 @@ export const Stage3D = {
     scene.add(points);
     this.dust = points;
     this.dustSeeds = seeds;
+  },
+
+  /* Crisp marquee subtitle ("19 DICEMBRE 2026 · VIA MICHELE LEONI") drawn as a
+   * canvas texture plane: the same line cost ~37k triangles as Blender text. */
+  addMarqueeSubtitle(THREE, scene, renderer) {
+    const label = '19 DICEMBRE 2026  ·  VIA MICHELE LEONI';
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 96;
+    const ctx = c.getContext('2d');
+    let fontPx = 58;
+    const setFont = () => { ctx.font = `700 ${fontPx}px Georgia, "Times New Roman", serif`; };
+    setFont();
+    const measured = ctx.measureText(label).width;
+    if (measured > 980) {
+      fontPx = Math.max(34, Math.floor(fontPx * 980 / measured));
+      setFont();
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#f6e9d2';
+    ctx.fillText(label, c.width / 2, c.height / 2 + 2);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
+    const em = 0.115;
+    const h = em * (c.height / fontPx);
+    const w = h * (c.width / c.height);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2
+    });
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    plate.name = 'MarqueeSubtitle';
+    plate.position.set(0, 6.24, -1.085);
+    plate.renderOrder = 2;
+    scene.add(plate);
+    this.subtitle = plate;
   },
 
   tuneMaterials(THREE, theatre, scene) {
@@ -493,7 +541,7 @@ export const Stage3D = {
     this.camera.lookAt(this.look.x, this.look.y, this.look.z);
 
     const now = performance.now();
-    if (this.lowPower && now - this.lastRender < 320) return;
+    if (this.lowPower && now - this.lastRender < 500) return;
     if (document.hidden) return;
     this.render();
     this.lastRender = now;
