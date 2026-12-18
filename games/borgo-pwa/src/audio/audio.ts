@@ -524,6 +524,44 @@ export class AudioEngine {
     source.start(now, Math.random()); source.stop(now + 0.45);
   }
 
+  /** Two-tone horn of a modern train (high speed: brighter), quieter with distance. */
+  railHorn(highspeed: boolean, distance: number): void {
+    const level = 1 / (1 + distance / 60);
+    if (!(level > 0.04)) return;
+    const [a, b] = highspeed ? [554, 698] : [440, 523];
+    this.tone(a, 0.55, 'sawtooth', 0.02 * level, 0);
+    this.tone(b, 0.55, 'sawtooth', 0.018 * level, 0);
+    this.tone(a * 0.98, 0.7, 'sawtooth', 0.02 * level, 0.7);
+  }
+
+  /** Rolling wheels and air of a passing train; call about twice a second while one is close. */
+  railRumble(level: number, highspeed: boolean): void {
+    if (!this.context || !this.noise || !this.master || !(level > 0.03)) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    source.playbackRate.value = highspeed ? 0.9 : 0.6;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = highspeed ? 1400 : 650;
+    const gain = ctx.createGain();
+    const peak = Math.min(0.12, 0.12 * level);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + 0.12);
+    gain.gain.setValueAtTime(peak, now + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start(now, Math.random()); source.stop(now + 0.65);
+  }
+
+  /** Level-crossing bell: one "ding", repeated by the caller. */
+  crossingBell(distance: number): void {
+    const level = 1 / (1 + distance / 25);
+    if (!(level > 0.05)) return;
+    this.tone(1318, 0.22, 'triangle', 0.03 * level, 0);
+    this.tone(2637, 0.14, 'sine', 0.008 * level, 0);
+  }
+
   /** A startled passer-by: a quick rising "ehi!" made of two short tones, quieter with distance. */
   startle(distance: number): void {
     const level = 1 / (1 + distance / 12);

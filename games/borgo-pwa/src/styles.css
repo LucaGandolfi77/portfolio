@@ -2555,3 +2555,30 @@ canvas.blast-shake { animation: blast-shake .55s ease-out; }
   font:600 .92rem/1.25 system-ui,sans-serif; text-align:center; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
 .street-story-hud[hidden] { display:none; }
 .street-story-hud.urgent { background:rgba(140,32,24,.86); }
+
+/* Main-line train ride: outside view drops the window frame; a fade covers the trip off the map. */
+#train-ride.rail-outside .train-window-frame { display: none; }
+#rail-view { grid-column: 3; grid-row: 1 / span 2; pointer-events: auto; min-height: 44px; }
+#train-ride .train-ride-controls:has(#rail-view:not([hidden])) { grid-template-columns: 1fr auto auto; }
+.rail-fade {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: #120e0b; color: #f2e3c9; font: 600 1.25rem Georgia, serif; letter-spacing: 0.02em;
+  opacity: 0; pointer-events: none;
+}
+.rail-fade[hidden] { display: none; }
+
+/* Main-line trains on the map: legend chips and the departure board. */
+.dot-rail-regional { border-radius: 2px; width: 16px; height: 6px; background: #2f8a5a; }
+.dot-rail-highspeed { border-radius: 2px; width: 16px; height: 6px; background: #c4161c; }
+.map-departures { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #23201c; color: #f2e6ce; font-size: 0.78rem; }
+.map-departures[hidden] { display: none; }
+.map-departures h3 { margin: 0 0 6px; font: 600 0.72rem/1.2 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #e7c341; }
+.map-departures table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.map-departures td { padding: 3px 6px 3px 0; white-space: nowrap; }
+.map-departures td:nth-child(2) { white-space: normal; }
+.map-departures td:last-child { text-align: right; color: #d8cdb6; }
+.map-departures tr.boarding td:last-child { color: #e7c341; }
+.map-departures i { display: inline-block; width: 4px; height: 0.9em; margin-right: 6px; vertical-align: -1px; border-radius: 1px; }
+.map-departures tr.regional i { background: #3fae74; }
+.map-departures tr.highspeed i { background: #e0262d; }
+.map-departures small { opacity: 0.6; }

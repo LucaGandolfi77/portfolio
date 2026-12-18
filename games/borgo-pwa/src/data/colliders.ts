@@ -74,6 +74,8 @@ export function buildCityColliders(extra: Collider[] = []): Collider[] {
 
   for (const building of FIDENZA.buildings) {
     if (building.poly.length < 6) continue;
+    // Canopies (station shelters): people walk underneath.
+    if (building.kind === 'roof') continue;
     const bbox = polygonBBox(building.poly);
     if (
       bbox.maxX < FIDENZA_WORLD.minX - 10 ||

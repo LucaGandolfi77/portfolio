@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.9.0] - 2026-12-18
+
+### Added
+
+- Treni sulla linea principale: un regionale bianco e verde a quattro carrozze e un treno rosso ad alta velocità a sei carrozze (modelli generici, senza marchi reali) corrono sui due binari di corsa presi da OpenStreetMap, con orario che si ripete ogni cinque minuti, frenata, sosta in stazione e ripartenza.
+- Si può salire: sulla banchina accanto alle porte aperte compare «Sali sul Regionale per Parma» (o per Piacenza, Milano Centrale, Bologna · Roma). Durante il viaggio si guarda da fuori o dal finestrino, con la velocità in km/h; si scende finché il treno è fermo, oppure si arriva fino alla fine della linea e si torna a Fidenza.
+- Binari veri: massicciata con traversine, due rotaie per binario, pali e fili della linea elettrica, bordi delle banchine con la linea gialla.
+- Passaggio a livello in Via Marconi: sbarre che si abbassano, luci rosse e campanella; le auto si fermano finché il treno non è passato.
+- Suoni: tromba alla partenza, rombo del treno che passa; chi cammina sui binari davanti a un treno viene spostato di lato con un avviso.
+- Mappa dei treni: binari disegnati in stile ferroviario, banchine, nomi delle linee (Piacenza · Milano, Parma · Bologna, Salsomaggiore, Cremona), treni in movimento sulla mappa e sulla minimappa, tabellone «Partenze da Fidenza» e la tappa rapida «Binari 2 e 3».
+
+### Changed
+
+- Le pensiline della stazione sono tettoie su pilastri sotto cui si cammina, non più blocchi pieni.
+- Vicino alla stazione la riga del treno nell'HUD mostra anche il prossimo treno della linea principale.
+
 ## [0.8.0] - 2026-12-18
 
 ### Added

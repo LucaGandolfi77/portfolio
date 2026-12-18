@@ -2,6 +2,7 @@ import type { Language, Localized } from '../data/types';
 import { pick, t } from '../data/strings';
 import type { GameState } from '../core/GameState';
 import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
+import { clock, departures, kindName, TRACKS } from '../game/mainline';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -26,6 +27,7 @@ const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   ...SQUARE_BARS.map(bar => ({ label: bar.name, ...squareBarDoor(bar) })),
   { label: { it: 'Madeleine', en: 'Madeleine' }, x: 139.5, z: 72.7 },
   { label: { it: 'Stazione', en: 'Station' }, x: 172.1, z: -116.2 },
+  { label: { it: 'Binari 2 e 3 · treni', en: 'Platforms 2 and 3 · trains' }, x: 212, z: -124 },
   ...shops.map(({ name, x, z }) => ({ label: { it: name, en: name }, x, z })),
   { label: { it: 'Gran Madre', en: 'Gran Madre' }, x: 420.0, z: 120.2 }
 ];
@@ -35,6 +37,7 @@ export class MapPanel {
   private canvas = byId<HTMLCanvasElement>('map-canvas');
   private chips = byId<HTMLDivElement>('map-fast-travel');
   private open = false;
+  private timer = 0;
   private detail = false;
   private last: {
     state: GameState;
@@ -85,6 +88,9 @@ export class MapPanel {
     this.last = { state, player, heading, lang, waypoint };
     this.renderChips(lang);
     this.draw();
+    // Trains move while the map is open: redraw them and the board every second.
+    window.clearInterval(this.timer);
+    this.timer = window.setInterval(() => { if (this.open) this.draw(); }, 1000);
   }
 
   refresh(lang: Language, waypoint?: { x: number; z: number } | null): void {
@@ -128,8 +134,27 @@ export class MapPanel {
     if (this.last) this.draw();
   }
 
+  private renderDepartures(): void {
+    const box = byId<HTMLElement>('map-departures');
+    const last = this.last;
+    if (!last || last.state.life.epoch !== 'present') { box.hidden = true; return; }
+    box.hidden = false;
+    const lang = last.lang, it = lang === 'it';
+    byId('legend-regional').textContent = kindName('regional', lang);
+    byId('legend-highspeed').textContent = kindName('highspeed', lang);
+    const rows = departures(last.state.elapsed, 4).map(d => {
+      const svc = d.service;
+      const when = d.status === 'boarding' ? (it ? `in partenza · ${clock(d.departsIn)}` : `boarding · ${clock(d.departsIn)}`)
+        : `${it ? 'arriva tra' : 'arrives in'} ${clock(d.arrivesIn)}`;
+      return `<tr class="${svc.kind}${d.status === 'boarding' ? ' boarding' : ''}"><td><i></i>${kindName(svc.kind, lang)} <small>${svc.number}</small></td>` +
+        `<td>${svc.to[lang]}</td><td>${it ? 'Bin.' : 'Pl.'} ${TRACKS[svc.track].platform.number}</td><td>${when}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<h3>${it ? 'Partenze da Fidenza' : 'Departures from Fidenza'}</h3><table>${rows}</table>`;
+  }
+
   private draw(): void {
     if (!this.last) return;
+    this.renderDepartures();
     byId<HTMLButtonElement>('map-zoom').setAttribute('aria-pressed', String(this.detail));
     drawFullMap(
       this.canvas,
@@ -144,6 +169,7 @@ export class MapPanel {
 
   hide(): void {
     this.open = false;
+    window.clearInterval(this.timer);
     this.root.hidden = true;
   }
 

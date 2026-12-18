@@ -52,7 +52,6 @@ export function buildCity(scene: THREE.Scene, collision: CollisionWorld): CityRe
 
   addAreas(groundBatch);
   addWaterways(groundBatch);
-  addRailways(groundBatch);
   addRoads(groundBatch);
   addPiazzas(groundBatch);
 
@@ -322,14 +321,6 @@ function stironeBand(flat: number[], westBase: number, eastBase: number): number
   return poly;
 }
 
-function addRailways(batch: TriBatch): void {
-  for (const railway of FIDENZA.railways) {
-    ribbon(batch, railway.pts, 0.55, 0.018, 0x8d8371);
-    ribbon(batch, railway.pts, 0.1, 0.029, 0x494844);
-    ribbon(batch, railway.pts, 0.1, 0.03, 0x6a6860);
-  }
-}
-
 const ROAD_COLORS: Record<string, number> = {
   primary: 0x69665e,
   secondary: 0x716d63,
@@ -450,6 +441,7 @@ interface EdgeCandidate {
 }
 
 function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collision: CollisionWorld, details: StreetDetails, windows:WindowPlacement[], detailed:boolean): void {
+  if (building.kind === 'roof') { addCanopy(batch, building); return; }
   const pts = building.poly;
   const count = pts.length / 2;
   const ccw = signedArea(pts) > 0;
@@ -506,7 +498,43 @@ function addGenericBuilding(batch: TriBatch, building: FidenzaBuilding, collisio
 }
 
 // Distant buildings retain their surveyed footprint, height and roof silhouette.
+/** Station and market shelters: a thin roof on slender pillars that people walk under. */
+function addCanopy(batch: TriBatch, b: FidenzaBuilding): void {
+  const pts = b.poly, h = Math.max(3.4, Math.min(4.6, b.h + 0.8));
+  batch.polygonTop(pts, h + 0.22, 0x8f8b84);
+  const ccw = signedArea(pts) > 0;
+  for (let i = 0; i < pts.length; i += 2) {
+    const j = (i + 2) % pts.length, ax = pts[i], az = pts[i + 1], bx = pts[j], bz = pts[j + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < .1) continue;
+    const ox = (ccw ? 1 : -1) * (bz - az) / len, oz = (ccw ? -1 : 1) * (bx - ax) / len;
+    batch.wallQuad(ax, az, bx, bz, h, h + 0.22, ox, oz, 0x6f6b64);
+    batch.wallQuad(ax, az, bx, bz, h - 0.01, h, -ox, -oz, 0x5d5a54);
+  }
+  // Pillars down the middle of the roof, every 9 m along its longest axis.
+  let cx = 0, cz = 0;
+  for (let i = 0; i < pts.length; i += 2) { cx += pts[i]; cz += pts[i + 1]; }
+  cx /= pts.length / 2; cz /= pts.length / 2;
+  let best = 0, ux = 1, uz = 0;
+  for (let i = 0; i < pts.length; i += 2) {
+    const j = (i + 2) % pts.length, len = Math.hypot(pts[j] - pts[i], pts[j + 1] - pts[i + 1]);
+    if (len > best) { best = len; ux = (pts[j] - pts[i]) / len; uz = (pts[j + 1] - pts[i + 1]) / len; }
+  }
+  const inside = (x: number, z: number) => {
+    let hit = false;
+    for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
+      if ((pts[i + 1] > z) !== (pts[j + 1] > z) && x < (pts[j] - pts[i]) * (z - pts[i + 1]) / (pts[j + 1] - pts[i + 1]) + pts[i]) hit = !hit;
+    }
+    return hit;
+  };
+  for (let d = -best; d <= best; d += 9) {
+    const x = cx + ux * d, z = cz + uz * d;
+    if (inside(x, z)) batch.box(0.26, h, 0.26, x, h / 2, z, 0x7d7a73, Math.atan2(ux, uz));
+  }
+}
+
 function addDistantBuilding(batch:TriBatch,b:FidenzaBuilding) {
+  if (b.kind === 'roof') { addCanopy(batch, b); return; }
   const pts=b.poly, ccw=signedArea(pts)>0, wall=isTower(b)?0xd8c8ac:wallColor(b);
   for(let i=0;i<pts.length;i+=2){
     const j=(i+2)%pts.length, ax=pts[i],az=pts[i+1],bx=pts[j],bz=pts[j+1];
