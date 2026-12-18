@@ -2,6 +2,19 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.12.0] - 2026-12-18
+
+### Changed
+
+- Telefono in verticale: la visuale si allarga (si vede di più della città ai lati) senza cambiare le inquadrature speciali di treni, giostre e foto.
+- Telefono in verticale: i pulsanti in alto vanno su due righe e non coprono più il riquadro con il nome; l'etichetta del luogo scende sotto di loro.
+- Telefono in orizzontale: la minimappa scende in basso, a sinistra di VOLO, e non copre più CORRI.
+- Mappa grande su schermi piccoli: nomi dei luoghi, delle vie e delle linee ferroviarie più grandi e leggibili, senza sovrapporsi; il tabellone delle partenze va su due righe per treno e non viene più tagliato.
+
+### Fixed
+
+- Il pulsante «Personalizza personaggio» nella schermata iniziale era illeggibile (testo chiaro su fondo grigio): il suo stile si caricava solo aprendo l'editor.
+
 ## [0.11.1] - 2026-12-18
 
 ### Fixed

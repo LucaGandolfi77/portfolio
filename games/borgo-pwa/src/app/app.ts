@@ -65,6 +65,7 @@ import { closedAt, grip, localTime, nightAt, previewMinutes, seasonalAction, sta
 import { districtAt } from '../world/DistrictManager';
 import { GameEngine } from '../core/GameEngine';
 import { GameLoop } from '../core/GameLoop';
+import { portraitZoom } from '../rendering/viewport';
 import { QualityManager } from '../rendering/QualityManager';
 import { ContentLayer, inFrame } from '../rendering/ContentLayer';
 import { catalog, currentObjective, nearestEntity, objectiveText } from '../gameplay/QuestSystem';
@@ -5389,6 +5390,7 @@ export class BorgoApp {
     const width = window.innerWidth;
     const height = Math.max(1, window.innerHeight);
     this.camera.aspect = width / height;
+    this.camera.zoom = portraitZoom(width / height);
     this.camera.updateProjectionMatrix();
     this.applyQuality();
     this.renderer.setSize(width, height, false);

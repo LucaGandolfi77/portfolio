@@ -243,6 +243,18 @@ kbd {
   color: rgba(245, 236, 217, 0.82);
 }
 
+/* Lives here, not in portrait.css: that sheet only loads with the editor. */
+#title-portrait {
+  color: #ffe7bd;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #e8c79388;
+  font: italic 1.12rem var(--serif);
+  padding: 0.35rem 0;
+  min-height: 44px;
+  cursor: pointer;
+  letter-spacing: 0.015em;
+}
 .title-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2070,8 +2082,13 @@ output {
     bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px));
   }
 
+  /* Short landscape phone: the right edge is taken by CORRI / OK, so the
+     map sits low, just left of the VOLO button. */
   .is-touch .minimap-wrap {
-    bottom: max(140px, calc(env(safe-area-inset-bottom) + 130px));
+    width: 96px;
+    height: 96px;
+    right: max(196px, calc(env(safe-area-inset-right) + 186px));
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px));
   }
 }
 
@@ -2212,6 +2229,8 @@ output {
   .hud-buttons { gap: 5px }
   .hud-buttons .icon-btn { width: 36px; height: 38px }
   .hud-topright { max-width: 52vw }
+  .hud-buttons { flex-wrap: wrap; justify-content: flex-end }
+  .zone { top: max(104px, calc(env(safe-area-inset-top) + 94px)) }
   #touch-horn:not([hidden]) { position:fixed; right:12px; top:132px }
   #life-clock { font-size:11px; max-width:42vw }
   #compass { width:40vw }
@@ -2584,3 +2603,15 @@ canvas.blast-shake { animation: blast-shake .55s ease-out; }
 .map-departures tr.highspeed i { background: #e0262d; }
 .map-departures tr.railcar i { background: #4a86c8; }
 .map-departures small { opacity: 0.6; }
+/* Phone: each departure takes two lines (train · platform / destination · time)
+   so the status column is never cut off. */
+@media (max-width: 520px) {
+  .map-departures table, .map-departures tbody { display: block; }
+  .map-departures tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "train track" "dest when"; column-gap: 10px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .map-departures tr:first-child { border-top: 0; }
+  .map-departures td { padding: 0; }
+  .map-departures td:nth-child(1) { grid-area: train; }
+  .map-departures td:nth-child(2) { grid-area: dest; color: #f7efdc; }
+  .map-departures td:nth-child(3) { grid-area: track; text-align: right; }
+  .map-departures td:nth-child(4) { grid-area: when; }
+}
