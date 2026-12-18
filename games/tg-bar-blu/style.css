@@ -94,3 +94,16 @@ footer {text-align:center; padding:6px 0}
  .pass .hero::before,.closed .hero::before {opacity:.21}
  .pass h1,.closed h1 {max-width:none}
 }
+
+.closed h3 {margin:20px 0 4px; font-size:17px; color:#d5e5ff}
+.winner {font-weight:bold; background:#0a348c; border-left:4px solid #ffe236; padding-inline:12px}
+.share {width:100%; min-height:54px; border:2px solid #709fff; background:#123da6; border-radius:7px; font-size:19px}
+.closed h1 {text-wrap:balance}
+.closed .hero p {color:#fff; font-size:clamp(18px,2.4vw,23px); line-height:1.2}
+@media(max-width:680px) {
+ .closed h1 {font-size:clamp(24px,6.6vw,32px); line-height:1.06}
+ .closed .hero p {max-width:none; margin-top:12px}
+ .closed .hero {padding-block:18px}
+ .result {padding-block:11px; line-height:1.2}
+ .closed .primary {min-height:54px; margin-top:16px}
+}

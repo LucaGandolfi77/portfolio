@@ -94,17 +94,36 @@ function render() {
     const label = [null, tg.vincitore, tg.pareggio, tg.triplo][winners.length];
     add(hero, 'h2', label);
     winners.forEach(title => add(hero, 'h1', title));
+    const comment = winners.length === 1 ? tg.commenti[counts.indexOf(Math.max(...counts))] : tg.firma;
+    add(hero, 'p', comment);
+    add(screen, 'h3', votes(counts.reduce((sum, n) => sum + n, 0)) + ' in totale');
     tg.titoli.forEach((title, i) => {
-      const row = add(screen, 'div', '', 'result');
+      const row = add(screen, 'div', '', counts[i] === Math.max(...counts) ? 'result winner' : 'result');
       add(row, 'span', title);
       add(row, 'strong', votes(counts[i]));
     });
-    add(screen, 'p', tg.firma);
-    button('Salva il verdetto', 'primary', () => save(label, counts));
+    const canvas = poster(label, counts, comment);
+    button('Salva il verdetto', 'primary', () => save(canvas));
+    if (navigator.share && navigator.canShare) {
+      // Prepara il file prima del tocco per mantenere l’attivazione utente su iOS.
+      canvas.toBlob(blob => {
+        if (!blob || !hero.isConnected) return;
+        const files = [new File([blob], 'tg-bar-blu.png', { type: 'image/png' })];
+        if (!navigator.canShare({ files })) return;
+        button('Condividi il PNG', 'share', async () => {
+          error.textContent = '';
+          try {
+            await navigator.share({ files });
+          } catch (e) {
+            if (e.name !== 'AbortError') error.textContent = 'Condivisione non riuscita. Usa “Salva il verdetto”.';
+          }
+        });
+      }, 'image/png');
+    }
     return;
   }
   const close = button('Chiudi votazioni', 'close', () => {
-    if (counts.some(Boolean)) change({ phase: 'closed', counts });
+    if (counts.some(Boolean) && confirm('Chiudere le votazioni e mostrare i risultati a tutti?')) change({ phase: 'closed', counts });
   });
   close.disabled = !counts.some(Boolean);
 }
@@ -113,7 +132,7 @@ function votes(n) {
   return n + (n === 1 ? ' voto' : ' voti');
 }
 
-function save(label, counts) {
+function poster(label, counts, comment) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   const ctx = canvas.getContext('2d');
@@ -151,7 +170,11 @@ function save(label, counts) {
       y += 62;
     }
   }
-  print(tg.firma, y + 68, 34);
+  print(comment, y + 68, 34);
+  return canvas;
+}
+
+function save(canvas) {
   const link = document.createElement('a');
   link.href = canvas.toDataURL('image/png');
   link.download = 'tg-bar-blu.png';
