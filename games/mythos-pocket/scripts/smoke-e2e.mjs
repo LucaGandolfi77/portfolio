@@ -57,6 +57,13 @@ const evaluate = async expression => { const r = await send('Runtime.evaluate', 
 const waitFor = async (expr, timeout = 12000) => { const end = Date.now() + timeout; while (Date.now() < end) { if (await evaluate(expr)) return true; await sleep(150); } return false; };
 const fails = [];
 const check = (label, ok, detail = '') => { console.log(`  ${ok ? 'PASS' : 'FAIL'} ${label}${ok || !detail ? '' : ` — ${detail}`}`); if (!ok) fails.push(label); };
+const SHOTS = path.join(ROOT, 'screenshots');
+fs.mkdirSync(SHOTS, { recursive: true });
+const shot = async name => {
+  const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  fs.writeFileSync(path.join(SHOTS, name), Buffer.from(r.data, 'base64'));
+  console.log('  screenshot:', name);
+};
 
 await send('Runtime.enable'); await send('Page.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('mythos_pocket_lang', 'en'); } catch (e) {}" });
@@ -74,25 +81,47 @@ check('no horizontal overflow on a portrait phone', await evaluate(`document.doc
 check('five bottom tabs and labelled icon controls', await evaluate(`document.querySelectorAll('.bottom-nav .nav-btn').length === 5 && [...document.querySelectorAll('.icon-btn')].every(b => b.getAttribute('aria-label')) && [...document.querySelectorAll('.icon-btn')].every(b => b.getBoundingClientRect().width >= 40 && b.getBoundingClientRect().height >= 40)`));
 
 await evaluate(`document.querySelector('[data-tab="binder"]').click()`);
-check('Binder opens', await waitFor(`document.querySelectorAll('.card-tile').length >= 68`, 8000));
+check('Binder opens', await waitFor(`document.querySelectorAll('.card-tile').length >= 80`, 8000));
 await sleep(300);
-check('Binder lists all 68 cards including Lost Folios', await evaluate(`document.querySelectorAll('.card-tile').length === 68 && !!document.querySelector('[data-card="jad_mengpo"]') && !!document.querySelector('[data-card="oly_demeter"]') && document.getElementById('screenBody').innerText.includes('68')`));
+check('Binder lists all 80 cards including Lost Folios and Moonlit Archive', await evaluate(`document.querySelectorAll('.card-tile').length === 80 && !!document.querySelector('[data-card="jad_mengpo"]') && !!document.querySelector('[data-card="oly_demeter"]') && !!document.querySelector('[data-card="oly_hebe"]') && !!document.querySelector('[data-card="jad_nuwa"]') && document.getElementById('screenBody').innerText.includes('80')`));
 check('all four pantheon filters are present', await evaluate(`document.querySelectorAll('[data-pf]').length === 5`));
+check('80 Blender relief card models finished loading', await waitFor(`document.documentElement.dataset.cardsModel === 'ready'`, 15000));
+
 await evaluate(`document.querySelector('[data-card="jad_mengpo"]').click()`);
 check('Lost Folios card inspector opens with its Codex', await waitFor(`!!document.querySelector('.card-modal')`, 5000));
-await sleep(500);
-check('Meng Po inspector shows English title, domain and translated codex', await evaluate(`(() => { const m = document.querySelector('.card-modal'); if (!m) return false; const txt = m.innerText; return m.getAttribute('role') === 'dialog' && m.getAttribute('aria-modal') === 'true' && txt.includes('Meng Po') && txt.includes('Keeper of Forgetting') && txt.includes('Memory & Mercy') && txt.includes('Meng Po ladles'); })()`));
+await sleep(600);
+check('Meng Po inspector uses the Blender relief model and shows English title, domain and codex', await evaluate(`(() => { const m = document.querySelector('.card-modal'); if (!m) return false; const txt = m.innerText; return m.dataset.cardSource === 'blender' && m.getAttribute('role') === 'dialog' && m.getAttribute('aria-modal') === 'true' && txt.includes('Meng Po') && txt.includes('Keeper of Forgetting') && txt.includes('Memory & Mercy') && txt.includes('Meng Po ladles'); })()`));
+await shot('qa-card-bronze.png');
 await evaluate(`document.getElementById('closeModalBtn').click()`);
 await waitFor(`!document.querySelector('.card-modal')`, 4000);
 await sleep(200);
+
+await evaluate(`document.querySelector('[data-card="jad_nuwa"]').click()`);
+check('Moonlit Archive card inspector opens (Nüwa)', await waitFor(`!!document.querySelector('.card-modal')`, 5000));
+await sleep(600);
+check('Nüwa gold card shows the Blender relief model and Moonlit Archive codex', await evaluate(`(() => { const m = document.querySelector('.card-modal'); if (!m) return false; const txt = m.innerText; return m.dataset.cardSource === 'blender' && txt.includes('Nüwa') && txt.includes('Mender of Heaven') && txt.includes('Creation & Repair') && txt.includes('five-coloured stones'); })()`));
+await shot('qa-card-gold.png');
+await evaluate(`document.getElementById('closeModalBtn').click()`);
+await waitFor(`!document.querySelector('.card-modal')`, 4000);
+await sleep(200);
+
+await evaluate(`document.querySelector('[data-card="oly_zeus"]').click()`);
+check('Mythic card inspector opens with its Blender portal frame model', await waitFor(`!!document.querySelector('.card-modal') && document.querySelector('.card-modal').dataset.cardSource === 'blender'`, 5000));
+await sleep(600);
+check('Zeus mythic inspector keeps its codex and dialog semantics', await evaluate(`(() => { const m = document.querySelector('.card-modal'); if (!m) return false; const txt = m.innerText; return m.getAttribute('role') === 'dialog' && txt.includes('Zeus') && txt.includes('Olympus'); })()`));
+await shot('qa-card-mythic.png');
+await evaluate(`document.getElementById('closeModalBtn').click()`);
+await waitFor(`!document.querySelector('.card-modal')`, 4000);
+await sleep(200);
+
 await evaluate(`document.getElementById('langToggleBtn').click()`);
 await waitFor(`document.documentElement.lang === 'it'`, 3000);
 await sleep(300);
 check('language toggle switches the document to Italian', await evaluate(`document.documentElement.lang === 'it' && document.body.innerText.includes('Olimpo') && document.body.innerText.includes("Album")`));
-await evaluate(`document.querySelector('[data-card="jad_mengpo"]')?.click()`);
+await evaluate(`document.querySelector('[data-card="jad_nuwa"]')?.click()`);
 await waitFor(`!!document.querySelector('.card-modal')`, 3000);
 await sleep(300);
-check('Italian codex renders in the reopened inspector', await evaluate(`document.querySelector('.card-modal')?.innerText.includes('Memoria e Misericordia') && document.querySelector('.card-modal')?.innerText.includes('Custode dell')`));
+check('Italian codex renders in the reopened inspector', await evaluate(`document.querySelector('.card-modal')?.innerText.includes('Riparatrice del Cielo') && document.querySelector('.card-modal')?.innerText.includes('Creazione e Riparazione')`));
 check('no console errors or uncaught exceptions', errors.length === 0, errors.slice(0, 4).join(' | '));
 console.log(`\n${fails.length ? `${fails.length} Mythos Pocket e2e check(s) failed` : 'All Mythos Pocket e2e checks passed'}`);
 ws.close(); chrome.kill(); server.close(); await sleep(400);

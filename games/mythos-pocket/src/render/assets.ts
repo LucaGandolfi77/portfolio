@@ -18,7 +18,8 @@ export type ModelName =
   | 'relics'
   | 'shrines'
   | 'table'
-  | 'locations';
+  | 'locations'
+  | 'cards';
 
 export function modelUrl(name: ModelName): string {
   return `${BASE}models/${name}.glb`;

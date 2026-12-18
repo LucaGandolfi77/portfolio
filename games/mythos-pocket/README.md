@@ -1,27 +1,28 @@
 # Mythos Pocket — The Keeper’s Cabinet
 
 <!-- versioning:start -->
-**Versione:** `0.3.0`<br>
+**Versione:** `0.4.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-18
 
 ## Stato del progetto
 
-PWA mobile-first 3D costruita con TypeScript, Three.js, Blender headless e WebAudio. Il gioco vive in un gabinetto caldo e vissuto: scrivania in noce, lampada in ottone, candele, tè, camino, finestra con la pioggia e una civetta custode animata. 68 figure mitiche su 4 Pantheon (*Olimpo, Asgard, Duat, Giada Celeste*), 18 luoghi, buste con sigillo di ceralacca, carte olografiche con diorami 3D stencil-portal, e duelli simultanei in 6 turni su 3 Luoghi Mitici con Globo Surge (`1→2→4→8`).
+PWA mobile-first 3D costruita con TypeScript, Three.js, Blender headless e WebAudio. Il gioco vive in un gabinetto caldo e vissuto: scrivania in noce, lampada in ottone, candele, tè, camino, finestra con la pioggia e una civetta custode animata. 80 figure mitiche su 4 Pantheon (*Olimpo, Asgard, Duat, Giada Celeste*), 18 luoghi, buste con sigillo di ceralacca, modelli Blender bas-rilievo per ogni carta (comuni in bronzo opaco, argento/oro/mitiche progressivamente più lucide e metalliche) con finitura olografica e diorami 3D stencil-portal per le mitiche, e duelli simultanei in 6 turni su 3 Luoghi Mitici con Globo Surge (`1→2→4→8`).
 
 ## Versione corrente
 
-`0.3.0` — Lost Folios: 68 figure mitiche su 4 Pantheon (8 nuove carte con codice EN/IT), accessibilità potenziata (target 44px, contrasto elevato, focus visibile) e smoke test e2e del sito compilato.
+`0.4.0` — Moonlit Archive: 80 figure mitiche su 4 Pantheon (12 nuove carte, 3 per Pantheon, con codice EN/IT), modelli Blender bas-rilievo per tutte le carte in `cards.glb` (comuni opachi, rarità superiori più lucide e metalliche, velo olografico e finestra-portale per le mitiche), preload in background con fallback procedurale, test e smoke test e2e aggiornati.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
 ## Cosa c’è nel gabinetto
 
-- **Ambiente Blender**: `study.glb` (scrivania, libreria, camino, finestra, tappeto, lampada, tè, album, lente, sigilli), `table.glb` (tavolo rotondo, plinti, supporto Surge, diario), `props.glb`, `shrines.glb`, `relics.glb`, `packs.glb`.
+- **Ambiente Blender**: `study.glb` (scrivania, libreria, camino, finestra, tappeto, lampada, tè, album, lente, sigilli), `table.glb` (tavolo rotondo, plinti, supporto Surge, diario), `props.glb`, `shrines.glb`, `relics.glb`, `packs.glb`, `cards.glb`.
 - **Civetta Custode animata**: `keeper_owl.glb` con rig e clip `idle`, `blink`, `headTilt`, `hoot`, `hop`, `sleep`.
 - **18 diorami dei luoghi**: `locations.glb`, uno per ogni Luogo Mitico, montati sul tavolo da duello.
-- **68 figure mitiche** con codice completo: dominio, simbolo, mito in due frasi, abilità allineate al motore, testo EN/IT. Include l'espansione **Lost Folios** (8 nuove carte: Demetra, Dioniso, Idun, Freyr, Ptah, Neith, Meng Po, Shennong).
+- **Carte bas-rilievo Blender**: `cards.glb` contiene 80 modelli (uno per carta, root `card_<id>`): lastra arrotondata con bordo rialzato, medaglione, emblema scolpito, raggi variabili, targhetta, pip di costo/forza, gemme di rarità e sigillo del Pantheon. I materiali seguono la rarità: `card_bronze` opaco (roughness 0.94, metallic 0), `card_silver` (0.56/0.35), `card_gold` (0.34/0.55), `card_mythic` (0.18/0.68). Le carte mitiche hanno una finestra-portale aperta con santuario e reliquia rotante; il renderer aggiunge un velo olografico alle rarità superiori e ai flair, con fallback procedurale se il modello non è ancora caricato.
+- **80 figure mitiche** con codice completo: dominio, simbolo, mito in due frasi, abilità allineate al motore, testo EN/IT. Include l'espansione **Lost Folios** (8 carte: Demetra, Dioniso, Idun, Freyr, Ptah, Neith, Meng Po, Shennong) e l'espansione **Moonlit Archive** (12 carte: Ebe, Persefone, Nike, Njord, Bragi, Hel, Khonsu, Nephthys, Amun, Mazu, Houyi, Nüwa).
 - **Custode e rivali**: tutorial in tre pagine, battute contestuali, presentazioni e reazioni dei tre rivali.
 - **Cronaca**: il diario del duello turno per turno, localizzato, con carte rivelate, Surge, ritirate ed esito.
 - **Interfaccia cozy**: noce, ottone, pergamena, velluto, giada e luce di candela; tipografia serif per i testi e sans per i controlli.
@@ -41,6 +42,7 @@ I modelli sono generati da Blender 5.3 con materiali PBR e colori per vertice, s
 | `table.glb` | Tavolo da duello e plinti | 600 KB |
 | `locations.glb` | 18 diorami | 1900 KB |
 | `props.glb` | Vassoio, leggio, candela, tè, libri | 480 KB |
+| `cards.glb` | 80 carte bas-rilievo con materiali per rarità | 3600 KB |
 
 ```bash
 npm run assets        # Blender headless + validazione root/clip/budget
@@ -65,5 +67,5 @@ npm run build
 For `assets/js/catalog-data.js` (`games` array):
 
 ```js
-['mythos-pocket', 'Mythos Pocket: The Keeper’s Cabinet', "A cozy 3D cabinet of myths: open wax-sealed packs, inspect holographic dioramas of 60 mythic figures, and duel across 3 locations in 3-minute rounds. Blender environment, animated owl keeper, EN/IT, offline PWA.", 'games/mythos-pocket/site/index.html', '🦉', 'strategy', ['Cards', '3D', 'Three.js', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
+['mythos-pocket', 'Mythos Pocket: The Keeper’s Cabinet', "A cozy 3D cabinet of myths: open wax-sealed packs, inspect bas-relief Blender cards (matte bronze commons, glossier silver/gold/mythic) and holographic portal dioramas of 80 mythic figures, and duel across 3 locations in 3-minute rounds. Blender environment, animated owl keeper, EN/IT, offline PWA.", 'games/mythos-pocket/site/index.html', '🦉', 'strategy', ['Cards', '3D', 'Three.js', 'Blender', 'PWA', 'Offline', 'iPhone'], true],
 ```

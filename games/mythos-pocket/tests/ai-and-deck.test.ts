@@ -12,11 +12,11 @@ import { CAMPAIGN_STAGES } from '../src/data/campaign.ts';
 import { CARDS } from '../src/data/cards.ts';
 
 describe('Data Integrity, Deckbuilder & Full AI Match Simulation', () => {
-  it('contains 68 cards (17 per pantheon) and 16 campaign stages', () => {
-    expect(CARDS).toHaveLength(68);
+  it('contains 80 cards (20 per pantheon) and 16 campaign stages', () => {
+    expect(CARDS).toHaveLength(80);
     expect(CAMPAIGN_STAGES).toHaveLength(16);
     for (const p of ['olympus', 'asgard', 'duat', 'jade'] as const) {
-      expect(CARDS.filter((c) => c.pantheon === p)).toHaveLength(17);
+      expect(CARDS.filter((c) => c.pantheon === p)).toHaveLength(20);
     }
   });
 

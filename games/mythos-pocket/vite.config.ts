@@ -35,6 +35,7 @@ export default defineConfig({
       workbox: {
         cacheId: `mythos-pocket-${APP_VERSION}`,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,glb}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -45,7 +46,7 @@ export default defineConfig({
         name: 'Mythos Pocket — The Keeper’s Cabinet',
         short_name: 'Mythos Pocket',
         description:
-          'Rip open 3D foil packs in a cozy cabinet of myths, inspect holographic & stencil-portal dioramas of 68 mythic figures, and duel across 3 locations in 3-minute rounds.',
+          'Rip open 3D foil packs in a cozy cabinet of myths, inspect bas-relief Blender cards (matte commons, glossy higher rarities) and stencil-portal dioramas of 80 mythic figures, and duel across 3 locations in 3-minute rounds.',
         lang: 'en',
         dir: 'ltr',
         start_url: './',

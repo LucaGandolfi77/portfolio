@@ -35,6 +35,11 @@ async function bootstrap(): Promise<void> {
   `;
 
   await preloadModels(['study', 'keeper_owl', 'packs', 'props', 'shrines', 'relics']);
+  // The 80 relief card models load in the background so boot stays light; the
+  // card renderer falls back to a textured slab if one is opened before it lands.
+  void preloadModels(['cards']).then(() => {
+    document.documentElement.dataset.cardsModel = 'ready';
+  });
 
   const sceneManager = new SceneManager(sceneEl);
   const sanctum = new Sanctum(sceneManager);

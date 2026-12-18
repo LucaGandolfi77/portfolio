@@ -28,13 +28,13 @@ function sentences(value: string): number {
 }
 
 describe('mythos content', () => {
-  it('keeps the expanded 68-card / 18-location set', () => {
-    expect(CARDS).toHaveLength(68);
-    expect(new Set(CARDS.map((c) => c.id)).size).toBe(68);
+  it('keeps the expanded 80-card / 18-location set', () => {
+    expect(CARDS).toHaveLength(80);
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(80);
     expect(LOCATIONS).toHaveLength(18);
     expect(new Set(LOCATIONS.map((l) => l.id)).size).toBe(18);
     for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
-      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(17);
+      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(20);
     }
     for (const id of ['oly_demeter', 'oly_dionysus', 'asg_idun', 'asg_freyr', 'dua_ptah', 'dua_neith', 'jad_mengpo', 'jad_shennong']) {
       expect(CARDS.some((c) => c.id === id), id).toBe(true);
@@ -53,6 +53,25 @@ describe('mythos content', () => {
     }
     const vanilla = CARDS.filter((c) => c.abilityId === 'vanilla');
     expect(vanilla.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('adds the Moonlit Archive expansion (12 cards, three per pantheon)', () => {
+    const moonlit = ['oly_hebe', 'oly_persephone', 'oly_nike', 'asg_njord', 'asg_bragi', 'asg_hel',
+      'dua_khonsu', 'dua_nephthys', 'dua_amun', 'jad_mazu', 'jad_houyi', 'jad_nuwa'];
+    for (const id of moonlit) {
+      const card = CARDS.find((c) => c.id === id);
+      expect(card, id).toBeTruthy();
+      expect(card!.artSeed, id).toBeGreaterThanOrEqual(601);
+      expect(card!.cost, id).toBeGreaterThanOrEqual(1);
+      expect(card!.power, id).toBeGreaterThanOrEqual(2);
+      expect(CARD_CODEX[id], `codex ${id}`).toBeTruthy();
+      expect(card!.lore.it, `${id} lore IT`).not.toBe(card!.lore.en);
+    }
+    for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
+      expect(moonlit.filter((id) => CARDS.find((c) => c.id === id)!.pantheon === pantheon)).toHaveLength(3);
+    }
+    expect(CARDS.filter((c) => c.rarity === 'mythic')).toHaveLength(4);
+    expect(CARDS.filter((c) => c.rarity === 'bronze').length).toBeGreaterThanOrEqual(20);
   });
 
   it('has complete EN/IT card copy and no placeholders', () => {

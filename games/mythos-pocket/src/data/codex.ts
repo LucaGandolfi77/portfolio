@@ -562,6 +562,103 @@ export const CARD_CODEX: Record<string, CardCodexEntry> = {
       it: 'Shennong assaggiò cento piante perché nessun campo avvelenasse un villaggio affamato. Il suo solco paziente trattiene la terra tra tempesta e abbondanza.',
     },
   },
+  // ===================== MOONLIT ARCHIVE EXPANSION =====================
+  oly_hebe: {
+    domain: { en: 'Youth & Service', it: 'Giovinezza e Servizio' },
+    symbol: { en: 'Golden Cup', it: 'Coppa d’Oro' },
+    myth: {
+      en: 'Hebe fills every cup at the feast and never lets a guest sit thirsty. When the hall grows loud, she is already gliding toward the seat that needs her.',
+      it: 'Ebe riempie ogni coppa al banchetto e non lascia mai un ospite a bocca asciutta. Quando la sala si fa chiassosa, è già scivolata verso il posto che ha bisogno di lei.',
+    },
+  },
+  oly_persephone: {
+    domain: { en: 'Seasons & Thresholds', it: 'Stagioni e Soglie' },
+    symbol: { en: 'Pomegranate', it: 'Melagrana' },
+    myth: {
+      en: 'Persephone carries the blossom of spring and the quiet crown of the deep earth in the same hand. Every seed she accepts becomes a promise, and every promise brings her back to the table.',
+      it: 'Persefone porta nello stesso palmo il fiore di primavera e la corona silenziosa della terra profonda. Ogni seme che accetta diventa una promessa, e ogni promessa la riporta al tavolo.',
+    },
+  },
+  oly_nike: {
+    domain: { en: 'Victory & Triumph', it: 'Vittoria e Trionfo' },
+    symbol: { en: 'Laurel Wreath', it: 'Corona d’Alloro' },
+    myth: {
+      en: 'Nike flies low over the field and lifts the courage of every hand around her. Her laurel never rests on one brow for long, because victory is a warmth meant to be passed on.',
+      it: 'Nike vola bassa sul campo e solleva il coraggio di ogni mano intorno a lei. Il suo alloro non si posa a lungo su una sola fronte, perché la vittoria è un calore fatto per essere passato.',
+    },
+  },
+  asg_njord: {
+    domain: { en: 'Sea & Plenty', it: 'Mare e Abbondanza' },
+    symbol: { en: 'Tide Anchor', it: 'Ancora di Marea' },
+    myth: {
+      en: 'Njord keeps the harbours open and the tide honest, asking only that the nets come home full. Those who sail with patience find that his winds arrive exactly when the sails are ready.',
+      it: 'Njord tiene aperti i porti e onesta la marea, chiedendo solo che le reti tornino piene. Chi naviga con pazienza scopre che i suoi venti arrivano proprio quando le vele sono pronte.',
+    },
+  },
+  asg_bragi: {
+    domain: { en: 'Poetry & Song', it: 'Poesia e Canto' },
+    symbol: { en: 'Rune Harp', it: 'Arpa di Rune' },
+    myth: {
+      en: 'Bragi tunes his harp and the whole hall leans in to listen. The next hero to step forward finds a melody of courage already waiting in their chest.',
+      it: 'Bragi accorda l’arpa e l’intera sala si china ad ascoltare. Il prossimo eroe che avanza trova una melodia di coraggio già pronta nel petto.',
+    },
+  },
+  asg_hel: {
+    domain: { en: 'Remembrance & the Grave', it: 'Ricordo e Tomba' },
+    symbol: { en: 'Crown of Ash', it: 'Corona di Cenere' },
+    myth: {
+      en: 'Hel welcomes every name that falls out of the game and writes it carefully on her winter ledger. Each sacrifice remembered becomes one more quiet voice standing beside her.',
+      it: 'Hel accoglie ogni nome che cade fuori dalla partita e lo scrive con cura sul registro d’inverno. Ogni sacrificio ricordato diventa una voce silenziosa in più che le sta accanto.',
+    },
+  },
+  dua_khonsu: {
+    domain: { en: 'Moon & Time', it: 'Luna e Tempo' },
+    symbol: { en: 'Crescent Disc', it: 'Disco Crescente' },
+    myth: {
+      en: 'Khonsu measures the night in patient steps and waxes stronger wherever the light is winning. A traveller who keeps the moon in sight never loses the road home.',
+      it: 'Khonsu misura la notte con passi pazienti e cresce ovunque la luce stia vincendo. Un viaggiatore che tiene la luna in vista non perde mai la strada di casa.',
+    },
+  },
+  dua_nephthys: {
+    domain: { en: 'Mourning & Rebirth', it: 'Lutto e Rinascita' },
+    symbol: { en: 'Kite Feather', it: 'Piuma dell’Aquilone' },
+    myth: {
+      en: 'Nephthys watches over the fallen and never lets a kind deed go unrewarded. Where a gift has been given, she calls a gentle shade to stand in its place.',
+      it: 'Nephthys veglia sui caduti e non lascia mai che un gesto gentile resti senza premio. Dove un dono è stato offerto, chiama un’ombra gentile a prenderne il posto.',
+    },
+  },
+  dua_amun: {
+    domain: { en: 'Air & Kingship', it: 'Aria e Regalità' },
+    symbol: { en: 'Ram Crown', it: 'Corona d’Ariete' },
+    myth: {
+      en: 'Amun hides the noon sun behind a veil of desert air and lets others shine in his warmth. Two lanes near his throne find their strength doubled before they even ask.',
+      it: 'Amun nasconde il sole di mezzogiorno dietro un velo d’aria del deserto e lascia che siano gli altri a brillare nel suo calore. Due luoghi vicino al suo trono vedono raddoppiata la forza prima ancora di chiederla.',
+    },
+  },
+  jad_mazu: {
+    domain: { en: 'Seafaring & Protection', it: 'Navigazione e Protezione' },
+    symbol: { en: 'Harbour Lantern', it: 'Lanterna del Porto' },
+    myth: {
+      en: 'Mazu lights a lamp for every boat that has not yet come home. When the crew gathers close around her flame, the next morning arrives with one more breath of favour.',
+      it: 'Mazu accende una lampada per ogni barca che non è ancora tornata. Quando l’equipaggio si stringe vicino alla sua fiamma, il mattino seguente arriva con un soffio di favore in più.',
+    },
+  },
+  jad_houyi: {
+    domain: { en: 'Archery & Daring', it: 'Tiro con l’Arco e Audacia' },
+    symbol: { en: 'Red Bow', it: 'Arco Rosso' },
+    myth: {
+      en: 'Houyi bends the red bow and every stray spark of enemy strength goes quiet. He wastes no arrow on the mighty when a single careful shot can tip the whole sky.',
+      it: 'Houyi tende l’arco rosso e ogni scintilla vagante della forza nemica si spegne. Non spreca frecce contro i potenti quando un solo tiro misurato può inclinare l’intero cielo.',
+    },
+  },
+  jad_nuwa: {
+    domain: { en: 'Creation & Repair', it: 'Creazione e Riparazione' },
+    symbol: { en: 'Five-Coloured Stone', it: 'Pietra dai Cinque Colori' },
+    myth: {
+      en: 'Nüwa gathers the five-coloured stones and melts them back into a sky that will hold. Those beside her feel every crack mend, rising with one more measure of strength.',
+      it: 'Nuwa raccoglie le pietre dai cinque colori e le fonde di nuovo in un cielo che reggerà. Chi le sta accanto sente ogni crepa richiudersi e si rialza con una misura di forza in più.',
+    },
+  },
 };
 
 export const CODEX_IDS = Object.keys(CARD_CODEX);

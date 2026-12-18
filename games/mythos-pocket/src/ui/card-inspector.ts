@@ -133,6 +133,7 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
   modal.setAttribute('aria-label', `${card.name[lang]} - ${card.title[lang]}`);
+  modal.dataset.cardSource = String(card3d?.group.userData.source ?? 'unknown');
   modal.style.background =
     'linear-gradient(180deg, rgba(12, 8, 5, 0.08) 0%, rgba(12, 8, 5, 0.42) 56%, rgba(12, 8, 5, 0.94) 100%)';
 
@@ -253,6 +254,7 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
           card3d.group.position.set(0, 0.35, 0.9);
           card3d.group.scale.setScalar(1.05);
           ctx.sceneManager.scene.add(card3d.group);
+          modal.dataset.cardSource = String(card3d.group.userData.source ?? 'unknown');
           renderModal();
         }
       });

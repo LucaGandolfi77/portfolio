@@ -15,6 +15,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODELS = path.join(ROOT, 'public', 'models');
 const BLENDER = process.env.BLENDER || 'blender';
 
+function cardIds() {
+  const source = fs.readFileSync(path.join(ROOT, 'src', 'data', 'cards.ts'), 'utf8');
+  return [...source.matchAll(/^\s{4}id: '([a-z0-9_]+)'/gm)].map((match) => match[1]);
+}
+const CARD_IDS = cardIds();
+
 export function inspectGlb(filePath) {
   const buf = fs.readFileSync(filePath);
   if (buf.toString('utf8', 0, 4) !== 'glTF') throw new Error(`Not a valid GLB: ${filePath}`);
@@ -76,6 +82,10 @@ export const EXPECTED = {
     maxKB: 480,
     roots: ['pack_tray', 'card_stand', 'candle_prop', 'teacup_prop', 'book_stack'],
   },
+  'cards.glb': {
+    maxKB: 3600,
+    roots: CARD_IDS.map((id) => `card_${id}`),
+  },
 };
 
 export function checkFile(name, spec) {
@@ -106,8 +116,8 @@ export function checkBudgets() {
     if (result.problems) problems.push(...result.problems);
     if (fs.existsSync(path.join(MODELS, name))) totalBytes += fs.statSync(path.join(MODELS, name)).size;
   }
-  if (totalBytes > 6.4 * 1024 * 1024) {
-    problems.push(`model total ${Math.round(totalBytes / 1024)} KB exceeds 6400 KB`);
+  if (totalBytes > 8 * 1024 * 1024) {
+    problems.push(`model total ${Math.round(totalBytes / 1024)} KB exceeds 8192 KB`);
   }
   return { problems, report, totalKB: Math.round(totalBytes / 1024) };
 }
@@ -134,6 +144,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       'build_table.py',
       'build_locations.py',
       'build_props.py',
+      'build_cards.py',
     ]) {
       run(script);
     }
