@@ -1,7 +1,7 @@
 # Marea Viva
 
 <!-- versioning:start -->
-**Versione:** `0.7.1`<br>
+**Versione:** `0.8.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-18
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.7.1`
+`0.8.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -21,8 +21,7 @@ Sala di **slot arcade simulate**, per telefono: solo crediti finti. Nessun denar
 ## Gioco
 
 La lobby propone Marea Viva e quindici macchine aggiuntive con regole proprie: linee, modi, grappoli, respin, trasformazioni, alchimia, ricette e cambi di marcia.
-Ogni slot usa crediti virtuali salvati separatamente. Si può cambiare macchina quando il saldo non copre
-la puntata minima e non restano giri gratis o un bonus da scegliere. Le probabilità mostrate nella lobby
+Ogni slot usa crediti virtuali salvati separatamente. Si può cambiare macchina in qualsiasi momento dalla barra superiore o dalla sala; ogni sessione conserva saldo, giri gratis e bonus in sospeso. Le probabilità mostrate nella lobby
 sono il calcolo teorico del simbolo bonus sulla griglia iniziale in base ai pesi configurati. Non sono un RTP.
 
 Marea Viva conserva la sua griglia 6×6 originale, le creature che crescono, le perle e l'Alta marea.

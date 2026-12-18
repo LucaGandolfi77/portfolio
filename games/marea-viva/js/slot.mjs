@@ -119,15 +119,12 @@ function update() {
   $('#spin').disabled = busy || !isPlayable() || state.pendingRouteBet !== null;
   $('#fast-forward').hidden = !busy;
   $('#spin').innerHTML = state.freeSpins > 0 ? '<span aria-hidden="true">✦</span> GIRO GRATIS' : '<span aria-hidden="true">✦</span> GIRA';
-  const depleted = state.credits < bets[0] && state.freeSpins === 0 && !busy && state.pendingRouteBet === null;
-  $('#switch-slot').disabled = !depleted;
-  $('#switch-label').textContent = depleted ? 'Scegli un’altra macchina' : state.freeSpins > 0 ? 'Concludi i giri gratis per cambiare macchina' : 'Termina i crediti per cambiare macchina';
-  $('#lobby-back').setAttribute('aria-disabled', String(!depleted));
-  $('#lobby-back').title = depleted ? 'Torna alla sala slot' : 'Puoi cambiare macchina quando il saldo è esaurito';
+  $('#switch-slot').disabled = false;
+  $('#switch-label').textContent = 'Cambia macchina · saldo e bonus restano salvati';
+  $('#lobby-back').removeAttribute('aria-disabled');
+  $('#lobby-back').title = 'Torna alla sala slot in qualsiasi momento';
   try {
-    if (depleted) {
-      if (localStorage.getItem(ACTIVE_KEY) === slot.id) localStorage.removeItem(ACTIVE_KEY);
-    } else localStorage.setItem(ACTIVE_KEY, slot.id);
+    localStorage.setItem(ACTIVE_KEY, slot.id);
   } catch { /* The game remains playable without persistent session locking. */ }
 }
 
@@ -349,11 +346,7 @@ function boot() {
   update();
   history.pushState({ slotSession: true }, '', location.href);
   window.addEventListener('popstate', () => {
-    if (state.credits < bets[0] && state.freeSpins === 0 && state.pendingRouteBet === null) location.href = 'index.html';
-    else {
-      history.pushState({ slotSession: true }, '', location.href);
-      say('Termina crediti e giri gratis per cambiare macchina.');
-    }
+    location.href = 'index.html';
   });
   if (state.pendingRouteBet !== null) $('#bonus-dialog').showModal();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -381,8 +374,7 @@ document.querySelectorAll('[data-gear]').forEach((button) => button.addEventList
 $('#rules-open').addEventListener('click', openRules);
 $('#speed-toggle').addEventListener('click', () => { state.speed = (state.speed + 1) % 4; save(); update(); say(`Animazioni ${speedName(state.speed).toLowerCase()}`); });
 $('#sound-toggle').addEventListener('click', () => { state.sound = !state.sound; $('#sound-toggle').setAttribute('aria-pressed', String(state.sound)); save(); tone(500, 800); });
-$('#switch-slot').addEventListener('click', () => { if (!$('#switch-slot').disabled) location.href = 'index.html'; });
-$('#lobby-back').addEventListener('click', (event) => { if ($('#lobby-back').getAttribute('aria-disabled') === 'true') event.preventDefault(); });
+$('#switch-slot').addEventListener('click', () => { location.href = 'index.html'; });
 document.querySelectorAll('[data-route]').forEach((button) => button.addEventListener('click', () => {
   const route = resolveRoute(slot, state.pendingRouteBet || state.bet, button.dataset.route, secureRandom);
   state.credits += route.award;

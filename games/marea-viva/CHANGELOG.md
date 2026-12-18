@@ -1,5 +1,18 @@
 # Changelog — Marea Viva
 
+## [0.8.0] - 2026-12-18
+
+- Cambio libero tra le macchine dalla barra superiore o dalla sala, anche durante i giri gratis o automatici.
+- Ogni slot conserva separatamente saldo, puntata, giri gratis e bonus in sospeso.
+
+## [0.8.0] - 2026-12-18
+
+### Added
+
+### Changed
+
+### Fixed
+
 ## [0.7.1] - 2026-12-18
 
 - Auto e Stop sulle sedici slot, con arresto automatico in caso di saldo insufficiente, scelta bonus o pagina nascosta.
