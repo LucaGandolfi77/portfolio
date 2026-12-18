@@ -1,6 +1,6 @@
 /**
- * The trains of the main line: a four-car white-and-green regional and a six-car red
- * high-speed set (generic designs, no real operator livery or logo). One model per timetable
+ * The trains of the main line: a four-car white-and-green regional, a six-car red
+ * high-speed set, a two-car cream-and-blue railcar for the Salsomaggiore branch (generic designs, no real operator livery or logo). One model per timetable
  * service is built once and moved every frame from the pure timetable in game/mainline.
  */
 import * as THREE from 'three';
@@ -112,13 +112,47 @@ function highspeedCar(end: number, windowMaterial: THREE.Material): CarModel {
   return { group, head, tail };
 }
 
+/** Branch-line railcar: cream with a blue band, a cab at the outer end of each car (generic design). */
+function railcarCar(end: number, windowMaterial: THREE.Material): CarModel {
+  const c = CONSISTS.railcar, L = c.carLength, half = L / 2;
+  const group = new THREE.Group();
+  const body = new GeoBatch(), glass = new GeoBatch();
+  const cream = 0xeee6d2, blue = 0x2d5f9a, dark = 0x2a2c2e, grey = 0x868b90;
+  body.box(2.85, 2.45, L - 0.3, 0, 2.0, 0, cream);
+  body.box(2.87, 0.5, L - 0.28, 0, 1.05, 0, blue);
+  body.box(2.88, 0.1, L - 0.26, 0, 3.0, 0, blue);
+  body.box(2.5, 0.3, L - 1, 0, 3.32, 0, grey);
+  body.box(2.3, 0.55, L - 1.4, 0, 0.55, 0, dark);
+  // Diesel exhaust box on the roof, one door per side in the middle.
+  body.box(0.8, 0.35, 1.6, 0, 3.6, -end * 2, dark);
+  for (const x of [-1.43, 1.43]) {
+    body.box(0.04, 2.05, 1.25, x, 1.95, 0, 0x93999c);
+    glass.box(0.05, 0.85, L - 4.2, x, 2.38, 0, 0x22303a);
+  }
+  if (end) {
+    glass.box(2.4, 0.9, 0.06, 0, 2.45, end * (half - 0.14), 0x1b2228);
+    body.box(2.86, 0.5, 0.1, 0, 1.05, end * (half - 0.12), 0xe3c234);
+  }
+  for (const z of [-half + 2.2, half - 2.2]) body.box(2.1, 0.5, 2.4, 0, 0.42, z, 0x1f1f1f);
+  group.add(body.build(bodyMaterial())!);
+  group.add(glass.build(windowMaterial)!);
+  let head: THREE.Object3D | null = null, tail: THREE.Object3D | null = null;
+  if (end) {
+    head = lampMesh(0xfff3c8, [-0.9, 0.9], 1.1, end * (half - 0.05));
+    tail = lampMesh(0xd23a2a, [-0.9, 0.9], 1.1, end * (half - 0.05));
+    group.add(head, tail);
+  }
+  return { group, head, tail };
+}
+
 function buildTrain(service: Service, windows: THREE.MeshStandardMaterial): TrainModel {
   const c = CONSISTS[service.kind], group = new THREE.Group();
   const cars: CarModel[] = [];
   for (let i = 0; i < c.cars; i++) {
     // Car 0 leads: its cab faces forward (+z); the last car's cab faces backward.
     const end = i === 0 ? 1 : i === c.cars - 1 ? -1 : 0;
-    const car = service.kind === 'regional' ? regionalCar(end, windows) : highspeedCar(end, windows);
+    const car = service.kind === 'regional' ? regionalCar(end, windows)
+      : service.kind === 'railcar' ? railcarCar(end, windows) : highspeedCar(end, windows);
     car.group.visible = false;
     group.add(car.group);
     cars.push(car);
@@ -139,10 +173,12 @@ export class MainlineTrains {
   }
 
   /** Move every train to its place at play time `t`. `night` 0..1 lights the windows. */
-  update(t: number, camera: THREE.Vector3, night: number, visible: boolean): ServiceState[] {
+  update(t: number, camera: THREE.Vector3, night: number, visible: boolean, eco = false): ServiceState[] {
     this.group.visible = visible;
     this.states = mainlineStates(t);
-    this.windows.emissiveIntensity = 0.85 * night;
+    // Eco quality: no lit windows, and only the cars close by are drawn.
+    this.windows.emissiveIntensity = eco ? 0 : 0.85 * night;
+    const reach = eco ? 420 : 900;
     if (!visible) return this.states;
     for (const train of this.trains) {
       const state = this.states.find(s => s.service === train.service)!;
@@ -151,7 +187,7 @@ export class MainlineTrains {
         if (!on) { car.group.visible = false; return; }
         const pose = carPose(state, i);
         // Far cars are left out: the fog hides them anyway.
-        car.group.visible = Math.hypot(pose.x - camera.x, pose.z - camera.z) < 900;
+        car.group.visible = Math.hypot(pose.x - camera.x, pose.z - camera.z) < reach;
         car.group.position.set(pose.x, 0.17, pose.z);
         car.group.rotation.y = pose.heading;
         // The cab at the front shows white lights, the one at the back red.

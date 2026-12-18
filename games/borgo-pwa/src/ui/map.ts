@@ -14,7 +14,7 @@ import { BELVEDERE_SPOTS } from '../data/belvedere';
 import type { Language } from '../data/types';
 import { pick } from '../data/strings';
 import type { GameState } from '../core/GameState';
-import { carPose, CONSISTS, mainlineStates, onLine, projectOnTrack, trackPoint, TRACKS, type Track } from '../game/mainline';
+import { carPose, CONSISTS, mainlineStates, onLine, projectOnTrack, stopsOf, trackPoint, TRACKS, type Track } from '../game/mainline';
 import { pointAlongTrack, railwayTime, trainStatus } from '../simulation/TrafficSystem';
 
 export interface MapPoint {
@@ -773,7 +773,7 @@ function drawBase(ctx: CanvasRenderingContext2D, view: View, full: boolean) {
   const railWidth = Math.max(1.4, 2.6 * view.scale);
   for (const pass of [0, 1]) {
     if (pass === 1 && railWidth < 2.2) break;
-    for (const railway of FIDENZA.railways) {
+    for (const railway of RAIL_LINES) {
       ctx.beginPath();
       for (let i = 0; i < railway.pts.length; i += 2) {
         const x = view.ox + railway.pts[i] * view.scale;
@@ -794,11 +794,11 @@ function drawBase(ctx: CanvasRenderingContext2D, view: View, full: boolean) {
     }
   }
   ctx.setLineDash([]);
-  /* Platforms beside the two running tracks. */
-  for (const track of Object.values(TRACKS)) {
-    const centre = track.platform.centre;
+  /* Platforms beside the running tracks, the bay and the halt on the Salsomaggiore branch. */
+  for (const track of Object.values(TRACKS)) for (const stop of stopsOf(track)) {
+    const centre = stop.centre;
     if (!visible(centre.x - 90, centre.x + 90, centre.z - 90, centre.z + 90)) continue;
-    const half = track.platform.half;
+    const half = stop.half;
     const mid = projectS(track, centre);
     const p0 = trackPoint(track, mid - half), p1 = trackPoint(track, mid + half);
     const side = sideOf(track, centre);
@@ -822,7 +822,13 @@ function sideOf(track: Track, p: MapPoint): number {
   return projectOnTrack(track, p).side;
 }
 
-const TRAIN_COLORS = { regional: '#2f8a5a', highspeed: '#c4161c' } as const;
+const TRAIN_COLORS = { regional: '#2f8a5a', highspeed: '#c4161c', railcar: '#2d5f9a' } as const;
+
+/** OSM railway ways plus the stretches the timetable adds (track B's eastern run, beyond the map). */
+const RAIL_LINES: Array<{ pts: number[] }> = [
+  ...FIDENZA.railways,
+  ...Object.values(TRACKS).flatMap(t => t.extra.map(line => ({ pts: line.flatMap(p => [p.x, p.z]) })))
+];
 
 /** Live trains: the main-line services and the shuttle on its siding, as coloured bars. */
 function drawTrains(ctx: CanvasRenderingContext2D, view: View, state: GameState, full: boolean): void {
@@ -864,7 +870,8 @@ function drawRailLabels(ctx: CanvasRenderingContext2D, view: View, lang: Languag
     { x: -760, z: -470, text: lang === 'it' ? '← Piacenza · Milano' : '← Piacenza · Milan' },
     { x: 980, z: 190, text: lang === 'it' ? 'Parma · Bologna →' : 'Parma · Bologna →' },
     { x: -1180, z: 640, text: lang === 'it' ? '↓ Salsomaggiore' : '↓ Salsomaggiore' },
-    { x: -420, z: -585, text: lang === 'it' ? '↑ Cremona' : '↑ Cremona' }
+    { x: -420, z: -585, text: lang === 'it' ? '↑ Cremona' : '↑ Cremona' },
+    { x: -905, z: -108, text: lang === 'it' ? 'Fermata Fidenza Ovest' : 'Fidenza West halt' }
   ];
   ctx.save();
   ctx.font = 'italic 600 12px Georgia, serif';

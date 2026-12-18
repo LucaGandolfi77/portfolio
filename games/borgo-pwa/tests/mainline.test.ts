@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import FIDENZA from '../src/data/fidenza.json';
 import {
-  besideDoors, carPose, platformSpot, CONSISTS, crossingClosed, departures, LEVEL_CROSSING, MAINLINE_CYCLE, mainlineStates,
+  BEYOND, boardDepartures, besideDoors, carPose, platformSpot, spotBeside, stopsOf, CROSSINGS, CONSISTS, crossingClosed, departures, LEVEL_CROSSING, MAINLINE_CYCLE, mainlineStates,
   onLine, projectOnTrack, serviceAt, SERVICES, trackPoint, trainLength, TRACKS
 } from '../src/game/mainline';
 
@@ -20,18 +20,34 @@ function nearestRail(x: number, z: number) {
 describe('the main line', () => {
   it('runs on the real railway ways, with both platforms beside their track', () => {
     for (const track of Object.values(TRACKS)) {
-      for (let s = 0; s <= track.length; s += 10) {
+      for (let s = track.osm[0]; s <= track.osm[1]; s += 10) {
         const p = trackPoint(track, s);
         expect(nearestRail(p.x, p.z)).toBeLessThan(0.6);
       }
-      const platform = projectOnTrack(track, track.platform.centre);
-      expect(platform.distance).toBeGreaterThan(2);
-      expect(platform.distance).toBeLessThan(15);
+      for (const stop of stopsOf(track)) {
+        const platform = projectOnTrack(track, stop.centre);
+        expect(platform.distance).toBeGreaterThan(2);
+        expect(platform.distance).toBeLessThan(15);
+      }
     }
   });
 
+  it('runs every line on past the mapped town, so trains come and go out of sight', () => {
+    const b = (FIDENZA as unknown as { meta: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number } } }).meta.bounds;
+    for (const track of Object.values(TRACKS)) {
+      const ends = track.id === 'C' ? [track.pts[track.pts.length - 1]] : [track.pts[0], track.pts[track.pts.length - 1]];
+      for (const e of ends) {
+        const outside = e.x < b.minX - 60 || e.x > b.maxX + 60 || e.z < b.minZ - 60 || e.z > b.maxZ + 60;
+        expect(outside, `${track.id} end ${e.x},${e.z}`).toBe(true);
+      }
+    }
+    // Track B keeps its spacing from track A where it leaves the OSM way.
+    const tail = TRACKS.B.extra.find(l => l.length > 2)!;
+    for (const p of tail) expect(projectOnTrack(TRACKS.A, p).distance).toBeGreaterThan(3.5);
+  });
+
   it('stops every train at Fidenza and keeps the timetable inside one cycle', () => {
-    for (const svc of SERVICES) {
+    for (const svc of SERVICES.filter(s => s.track !== 'C')) {
       const states = Array.from({ length: MAINLINE_CYCLE * 2 }, (_, i) => serviceAt(svc, svc.start + i / 2));
       const dwell = states.filter(s => s.phase === 'dwell');
       expect(dwell.length).toBeGreaterThan(CONSISTS[svc.kind].dwell * 2 - 2);
@@ -95,8 +111,8 @@ describe('the main line', () => {
 
   it('puts the platform spot (arrival and fast travel) on the platform, clear of both tracks', () => {
     for (const [id, track] of Object.entries(TRACKS)) {
-      const other = TRACKS[id === 'A' ? 'B' : 'A'];
-      for (const along of [-6, 0, 6]) {
+      const other = TRACKS[id === 'B' ? 'A' : 'B'];
+      for (const along of [-45, -6, 0, 6]) {
         const spot = platformSpot(track, along);
         const own = projectOnTrack(track, spot);
         expect(own.distance).toBeGreaterThan(2.5);
@@ -104,6 +120,65 @@ describe('the main line', () => {
         expect(own.side).toBe(projectOnTrack(track, track.platform.centre).side);
         expect(projectOnTrack(other, spot).distance).toBeGreaterThan(3);
       }
+    }
+  });
+
+  it('runs the Salsomaggiore railcar in, to the bay, and back out, calling at the halt both ways', () => {
+    const svc = SERVICES.find(s => s.track === 'C')!, track = TRACKS.C, cycle = svc.cycle!;
+    const states = Array.from({ length: cycle * 2 }, (_, i) => serviceAt(svc, svc.start + i / 2));
+    expect(states[0].runTime).toBeLessThan(cycle - 30);
+    const stops: string[] = [];
+    for (const st of states) {
+      if (st.phase === 'dwell' && st.at && stops[stops.length - 1] !== st.at.name.it + st.at.number) stops.push(st.at.name.it + st.at.number);
+      if (!onLine(st)) continue;
+      expect(st.s).toBeGreaterThan(trainLength('railcar') / 2);
+      expect(st.s).toBeLessThanOrEqual(track.length);
+      expect(st.speed).toBeLessThanOrEqual(CONSISTS.railcar.cruise + 1e-6);
+    }
+    expect(stops).toEqual(['Fidenza Ovest0', 'Fidenza4', 'Fidenza Ovest0']);
+    // Moves smoothly: never jumps more than its cruise speed allows in half a second.
+    for (let i = 1; i < states.length; i++) {
+      if (!onLine(states[i]) || !onLine(states[i - 1])) continue;
+      expect(Math.abs(states[i].s - states[i - 1].s)).toBeLessThanOrEqual(CONSISTS.railcar.cruise / 2 + 0.01);
+    }
+    // In the bay the whole railcar stays clear of Via Marconi, and the doors open on the bay platform.
+    const bay = states.find(s => s.phase === 'dwell' && s.at === track.platform)!;
+    const marconi = projectOnTrack(track, LEVEL_CROSSING).s;
+    expect(bay.s + trainLength('railcar') / 2).toBeLessThan(marconi - 6);
+    const spot = spotBeside(track, bay.s, 2.8);
+    expect(besideDoors({ ...bay, nextIn: 20 }, spot)).toBe(true);
+    // At the halt too.
+    const halt = states.find(s => s.phase === 'dwell' && s.at === track.halt)!;
+    expect(besideDoors({ ...halt, nextIn: 10 }, spotBeside(track, halt.s, 2.8))).toBe(true);
+    // The departure board lists it, from platform 4.
+    const board = departures(svc.start, 8).filter(d => d.service === svc);
+    expect(board.length).toBeGreaterThan(0);
+  });
+
+  it('fades a ride out where the mapped town ends, and always lists the Salsomaggiore railcar', () => {
+    const b = (FIDENZA as unknown as { meta: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number } } }).meta.bounds;
+    for (const svc of SERVICES) {
+      let found = false;
+      for (let t = svc.start; t < svc.start + (svc.cycle ?? MAINLINE_CYCLE); t += 0.25) {
+        const st = serviceAt(svc, t);
+        if (!onLine(st) || st.toExit > BEYOND + 170) continue;
+        const p = trackPoint(TRACKS[svc.track], st.s);
+        expect(p.x > b.minX - 80 && p.x < b.maxX + 80 && p.z > b.minZ - 80 && p.z < b.maxZ + 80, svc.id).toBe(true);
+        found = true;
+        break;
+      }
+      expect(found, svc.id).toBe(true);
+    }
+    for (let t = 0; t < 600; t += 7) expect(boardDepartures(t, 5).some(d => d.service.track === 'C')).toBe(true);
+  });
+
+  it('closes the crossings on the branch when the railcar passes, and only then', () => {
+    for (const c of CROSSINGS.filter(c => c.id !== 'marconi')) {
+      let closed = 0;
+      for (let t = 0; t < 600; t += 1) if (crossingClosed(t, c.at)) closed++;
+      expect(closed, c.id).toBeGreaterThan(8);
+      expect(closed, c.id).toBeLessThan(120);
+      expect(projectOnTrack(TRACKS.C, c.at).distance, c.id).toBeLessThan(8);
     }
   });
 

@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { FIDENZA } from '../data/fidenza';
-import { LEVEL_CROSSING, projectOnTrack, trackPoint, TRACKS, type Track } from '../game/mainline';
+import { CROSSINGS, projectOnTrack, stopsOf, underpassHeads, trackPoint, TRACKS, type RailPoint, type Stop, type Track } from '../game/mainline';
 import { GeoBatch, glowMaterial, TriBatch } from './batch';
 
 const GAUGE = 0.72;
@@ -112,11 +112,11 @@ function addCatenary(batch: GeoBatch, wires: number[], track: Track, side: numbe
 }
 
 /** A raised platform edge with the yellow safety line along the boarding side of a track. */
-function addPlatformEdge(batch: TriBatch, track: Track): void {
-  const centre = projectOnTrack(track, track.platform.centre);
+function addPlatformEdge(batch: TriBatch, track: Track, stop: Stop): void {
+  const centre = projectOnTrack(track, stop.centre);
   const side = centre.side;
-  for (let s = centre.s - track.platform.half; s < centre.s + track.platform.half; s += 8) {
-    const a = trackPoint(track, s), b = trackPoint(track, Math.min(centre.s + track.platform.half, s + 8));
+  for (let s = centre.s - stop.half; s < centre.s + stop.half; s += 8) {
+    const a = trackPoint(track, s), b = trackPoint(track, Math.min(centre.s + stop.half, s + 8));
     // side > 0 is to the right of the west→east direction: (cos h, -sin h).
     const nx = Math.cos(a.heading) * side, nz = -Math.sin(a.heading) * side;
     const quad = (inner: number, outer: number, y: number, color: number) => batch.quadUp(
@@ -151,14 +151,58 @@ function roadAcross(point: { x: number; z: number }): { x: number; z: number; ux
   return best;
 }
 
-function buildCrossing(): LevelCrossing {
+/** A small shelter, a bench and a blue name board at a wayside halt. */
+function addHaltShelter(batch: GeoBatch, track: Track, stop: Stop): void {
+  const centre = projectOnTrack(track, stop.centre);
+  const p = trackPoint(track, centre.s), side = centre.side;
+  const nx = Math.cos(p.heading) * side, nz = -Math.sin(p.heading) * side;
+  const at = (off: number, along: number) => ({ x: p.x + nx * off + Math.sin(p.heading) * along, z: p.z + nz * off + Math.cos(p.heading) * along });
+  const back = at(4.3, 0);
+  batch.box(0.12, 2.5, 4.2, back.x, 1.25, back.z, 0x6f7a73, 0, p.heading, 0);
+  const roof = at(3.6, 0);
+  batch.box(1.8, 0.12, 4.6, roof.x, 2.55, roof.z, 0x4d5752, 0, p.heading, 0);
+  for (const along of [-2, 2]) { const post = at(2.8, along); batch.box(0.1, 2.5, 0.1, post.x, 1.25, post.z, 0x4d5752); }
+  const bench = at(3.9, 0);
+  batch.box(0.45, 0.45, 2.4, bench.x, 0.35, bench.z, 0x8a6a48, 0, p.heading, 0);
+  for (const along of [-8, 8]) {
+    const sign = at(3.4, along);
+    batch.box(0.08, 2.4, 0.08, sign.x, 1.2, sign.z, 0x55595c);
+    batch.box(0.1, 0.55, 2.2, sign.x, 2.55, sign.z, 0x1f4f8f, 0, p.heading, 0);
+    batch.box(0.12, 0.4, 2.05, sign.x, 2.55, sign.z, 0xf1f1ec, 0, p.heading, 0);
+  }
+}
+
+/** The head of the stairs down to the underpass: a railed opening, a dark stairwell and a sign. */
+function addUnderpassHead(batch: GeoBatch, track: Track, at: RailPoint): void {
+  const p = trackPoint(track, projectOnTrack(track, at).s), h = p.heading;
+  const fx = Math.sin(h), fz = Math.cos(h), y = 0.13;
+  batch.box(1.5, 0.02, 3.2, at.x, y + 0.005, at.z, 0x2a2622, 0, h, 0);
+  for (let k = 0; k < 5; k++) batch.box(1.4, 0.03, 0.12, at.x + fx * (-1.2 + k * 0.6), y + 0.02, at.z + fz * (-1.2 + k * 0.6), 0x8b857b, 0, h, 0);
+  const nx = Math.cos(h), nz = -Math.sin(h);
+  for (const side of [-1, 1]) {
+    batch.box(0.08, 0.95, 3.3, at.x + nx * side * 0.8, y + 0.48, at.z + nz * side * 0.8, 0x5d6266, 0, h, 0);
+    batch.box(0.1, 0.06, 3.3, at.x + nx * side * 0.8, y + 0.98, at.z + nz * side * 0.8, 0x3f4447, 0, h, 0);
+  }
+  batch.box(1.68, 0.95, 0.08, at.x - fx * 1.65, y + 0.48, at.z - fz * 1.65, 0x5d6266, 0, h, 0);
+  batch.box(0.08, 2.3, 0.08, at.x - fx * 1.9, 1.15, at.z - fz * 1.9, 0x55595c);
+  batch.box(0.9, 0.42, 0.1, at.x - fx * 1.9, 2.45, at.z - fz * 1.9, 0x1f4f8f, 0, h, 0);
+  batch.box(0.7, 0.18, 0.12, at.x - fx * 1.9, 2.45, at.z - fz * 1.9, 0xf1f1ec, 0, h, 0);
+}
+
+/** Straight bed-and-rails pieces for the stretches that are not OSM ways. */
+function extraLines(): number[][] {
+  return Object.values(TRACKS).flatMap(t => t.extra.map(line => line.flatMap(p => [p.x, p.z])));
+}
+
+function buildCrossing(point: RailPoint): LevelCrossing {
   const group = new THREE.Group();
-  const road = roadAcross(LEVEL_CROSSING);
+  const road = roadAcross(point);
   const heading = Math.atan2(road.ux, road.uz);
   // Barriers stand where the road leaves the outer tracks on both sides.
   const along = (dir: number) => {
     let reach = 4;
     for (const track of Object.values(TRACKS)) {
+      if (projectOnTrack(track, road).distance > 30) continue;
       for (let d = 0; d < 40; d += 0.5) {
         const p = { x: road.x + road.ux * d * dir, z: road.z + road.uz * d * dir };
         if (projectOnTrack(track, p).distance < 2.4) reach = Math.max(reach, d + 3.2);
@@ -227,13 +271,16 @@ function buildCrossing(): LevelCrossing {
 
 export interface RailInfrastructure {
   group: THREE.Group;
-  crossing: LevelCrossing;
+  /** Masts and wires: hidden in the eco quality. */
+  catenary: THREE.Group;
+  /** One per entry of CROSSINGS, same order. */
+  crossings: LevelCrossing[];
 }
 
 export function buildRailInfrastructure(): RailInfrastructure {
   const group = new THREE.Group();
   group.name = 'railway';
-  const ways = FIDENZA.railways.map(r => r.pts);
+  const ways = [...FIDENZA.railways.map(r => r.pts), ...extraLines()];
   const texture = sleeperTexture();
   const bed = new THREE.Mesh(bedGeometry(ways), new THREE.MeshLambertMaterial({ map: texture }));
   bed.receiveShadow = true;
@@ -241,20 +288,30 @@ export function buildRailInfrastructure(): RailInfrastructure {
 
   const rails = new TriBatch();
   ways.forEach((pts, k) => addRails(rails, pts, (k % 7) * 0.0009));
-  for (const track of Object.values(TRACKS)) addPlatformEdge(rails, track);
+  for (const track of Object.values(TRACKS)) for (const stop of stopsOf(track)) addPlatformEdge(rails, track, stop);
   const railMesh = rails.build(new THREE.MeshLambertMaterial({ vertexColors: true }));
   if (railMesh) { railMesh.receiveShadow = true; group.add(railMesh); }
 
+  const catenary = new THREE.Group();
   const masts = new GeoBatch(), wires: number[] = [];
-  // Masts on the side away from each platform.
-  for (const track of Object.values(TRACKS)) addCatenary(masts, wires, track, projectOnTrack(track, track.platform.centre).side);
+  // Masts on the side away from each platform. The Salsomaggiore branch is not electrified.
+  for (const track of [TRACKS.A, TRACKS.B]) addCatenary(masts, wires, track, projectOnTrack(track, track.platform.centre).side);
   const mastMesh = masts.build(new THREE.MeshLambertMaterial({ vertexColors: true }));
-  if (mastMesh) { mastMesh.castShadow = true; group.add(mastMesh); }
+  if (mastMesh) { mastMesh.castShadow = true; catenary.add(mastMesh); }
   const wireGeometry = new THREE.BufferGeometry();
   wireGeometry.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
-  group.add(new THREE.LineSegments(wireGeometry, new THREE.LineBasicMaterial({ color: 0x2d2c2a, transparent: true, opacity: 0.75 })));
+  catenary.add(new THREE.LineSegments(wireGeometry, new THREE.LineBasicMaterial({ color: 0x2d2c2a, transparent: true, opacity: 0.75 })));
+  group.add(catenary);
 
-  const crossing = buildCrossing();
-  group.add(crossing.group);
-  return { group, crossing };
+  const shelter = new GeoBatch();
+  if (TRACKS.C.halt) addHaltShelter(shelter, TRACKS.C, TRACKS.C.halt);
+  const [head2, head3] = underpassHeads();
+  addUnderpassHead(shelter, TRACKS.A, head2);
+  addUnderpassHead(shelter, TRACKS.B, head3);
+  const shelterMesh = shelter.build(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  if (shelterMesh) { shelterMesh.castShadow = true; group.add(shelterMesh); }
+
+  const crossings = CROSSINGS.map(c => buildCrossing(c.at));
+  for (const c of crossings) group.add(c.group);
+  return { group, catenary, crossings };
 }

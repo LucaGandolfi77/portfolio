@@ -2,6 +2,25 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.10.0] - 2026-12-18
+
+### Added
+
+- Linea per Salsomaggiore: dal binario 4, un binario tronco a ovest della stazione, parte un'automotrice a due casse crema e blu (modello generico) che attraversa Via Marconi, Via Abate Pietro Zani, Via Luigi Illica e Viale Trieste e corre verso Salsomaggiore Terme. Fa avanti e indietro sull'unico binario ogni dieci minuti.
+- Fermata «Fidenza Ovest» vicino a Via Luigi Illica, con pensilina, panchina e cartelli: si sale e si scende anche lì. La fermata è sulla mappa e tra le tappe rapide.
+- Passaggi a livello con sbarre, luci e campanella anche su Via Abate Pietro Zani, Via Luigi Illica e Viale Trieste; le auto aspettano senza cambiare strada.
+- Sottopassaggio tra il binario 2 e la banchina a isola del binario 3: dall'ingresso con le scale e il cartello passi all'altra banchina, senza attraversare i binari.
+- Il tabellone «Partenze da Fidenza» mostra cinque treni, sempre compresa la prossima automotrice per Salsomaggiore, e la legenda ha il colore della nuova linea.
+
+### Changed
+
+- I binari proseguono oltre il bordo della città: i treni compaiono e spariscono lontano, nella foschia, e non più dentro la mappa (il binario 3 a est ora continua accanto al binario 2).
+- Qualità «eco»: niente pali e fili della linea elettrica, finestrini dei treni spenti di notte e carrozze disegnate solo da vicino.
+
+### Fixed
+
+- Scendendo dal treno durante una sosta ci si ritrova sulla banchina accanto alle porte, anche alla fermata intermedia.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added

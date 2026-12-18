@@ -2,7 +2,7 @@ import type { Language, Localized } from '../data/types';
 import { pick, t } from '../data/strings';
 import type { GameState } from '../core/GameState';
 import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
-import { clock, departures, kindName, platformSpot, TRACKS } from '../game/mainline';
+import { boardDepartures, clock, kindName, platformSpot, projectOnTrack, spotBeside, TRACKS } from '../game/mainline';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -28,6 +28,7 @@ const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   { label: { it: 'Madeleine', en: 'Madeleine' }, x: 139.5, z: 72.7 },
   { label: { it: 'Stazione', en: 'Station' }, x: 172.1, z: -116.2 },
   { label: { it: 'Binario 2 · treni', en: 'Platform 2 · trains' }, ...platformSpot(TRACKS.A, -6) },
+  { label: { it: 'Fermata Fidenza Ovest', en: 'Fidenza West halt' }, ...spotBeside(TRACKS.C, projectOnTrack(TRACKS.C, TRACKS.C.halt!.centre).s, 3.6) },
   ...shops.map(({ name, x, z }) => ({ label: { it: name, en: name }, x, z })),
   { label: { it: 'Gran Madre', en: 'Gran Madre' }, x: 420.0, z: 120.2 }
 ];
@@ -138,7 +139,8 @@ export class MapPanel {
     const lang = last.lang, it = lang === 'it';
     byId('legend-regional').textContent = kindName('regional', lang);
     byId('legend-highspeed').textContent = kindName('highspeed', lang);
-    const rows = departures(last.state.elapsed, 4).map(d => {
+    byId('legend-railcar').textContent = it ? 'Linea Salsomaggiore' : 'Salsomaggiore line';
+    const rows = boardDepartures(last.state.elapsed, 5).map(d => {
       const svc = d.service;
       const when = d.status === 'boarding' ? (it ? `in partenza · ${clock(d.departsIn)}` : `boarding · ${clock(d.departsIn)}`)
         : `${it ? 'arriva tra' : 'arrives in'} ${clock(d.arrivesIn)}`;
