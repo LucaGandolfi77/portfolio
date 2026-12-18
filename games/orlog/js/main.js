@@ -2,7 +2,7 @@
  * main.js — Orlog: cozy longhouse, phases, modes, progression and PWA.
  */
 
-import { BOSSES, DEFAULT_SETTINGS, STORAGE_KEY, findBoss, findMode } from './config.js';
+import { BOSSES, DEFAULT_SETTINGS, STORAGE_KEY, findBoss, findMode, bossArtId } from './config.js';
 import { createMatch, rollDice, resolve, chooseAI, dailySeed } from './engine.js';
 import { modeSetup, tournamentOpponents, endlessOpponent, isBossUnlocked, nextBoss, campaignStars } from './modes.js';
 import { emptyProgress, normalizeProgress, awardStars, buyTalent, toggleRelic, updateStreak, talentSummary } from './progression.js';
@@ -52,6 +52,10 @@ function modeName(id = state.mode) {
   return t(`modes.${id}.name`) || findMode(id).name;
 }
 
+function bossName(boss) {
+  return tx(`bosses.${boss.id}.name`, boss.name);
+}
+
 function setPhase(phase) {
   if (state.match) state.match.phase = phase;
   $('phaseBadge').textContent = t(`phases.${phase}`) || phase.toUpperCase();
@@ -78,6 +82,22 @@ function applyStaticText() {
   html('tutStep4', 'tutorial.step4');
   const loading = $('sceneLoading');
   if (loading) loading.textContent = t('app.loading');
+  const aria = (id, key) => {
+    const node = $(id);
+    if (node) node.setAttribute('aria-label', t(key));
+  };
+  ['menuBtn:a11y.menu', 'gameLangBtn:a11y.language', 'langBtn:a11y.language', 'gameSoundBtn:a11y.sound',
+    'gameShareBtn:a11y.share', 'goShare:a11y.share', 'loreBtn:a11y.lore', 'gameLoreBtn:a11y.lore',
+    'talentBtn:a11y.talents', 'tutBtn:a11y.tutorial', 'tutorialClose:a11y.close', 'loreClose:a11y.close',
+    'talentClose:a11y.close', 'playBtn:a11y.play', 'tutorialStart:a11y.play', 'goAgain:a11y.again',
+    'goMenu:a11y.endMenu'].forEach((pair) => {
+    const [id, key] = pair.split(':');
+    aria(id, key);
+  });
+  const favorPanel = $('favorPanel');
+  if (favorPanel) favorPanel.setAttribute('aria-label', t('a11y.favors'));
+  const resLog = $('resLog');
+  if (resLog) resLog.setAttribute('aria-label', t('a11y.log'));
   updateGameCopy();
   renderResult();
 }
@@ -121,26 +141,26 @@ function setupOpponent() {
     ? 15 - state.stage * 2
     : setup.hp;
   let bossId = setup.bossId;
-  let enemyName = bossId ? findBoss(bossId).name : 'Challenger';
+  let enemyName = bossId ? bossName(findBoss(bossId)) : t('game.challenger');
   let enemyHp = maxHp;
   let enemyTokens = setup.tokens;
 
   if (state.mode === 'endless') {
     const foe = endlessOpponent(state.stage + 1);
     bossId = foe.id;
-    enemyName = t('game.wave', { n: state.stage + 1 }) + ' · ' + findBoss(foe.id).name;
+    enemyName = t('game.wave', { n: state.stage + 1 }) + ' · ' + bossName(findBoss(foe.id));
     enemyHp = foe.hp;
     enemyTokens = foe.tokens;
   } else if (state.mode === 'tournament') {
     const foe = tournamentOpponents()[Math.min(state.stage, 2)];
     bossId = foe.id;
-    enemyName = foe.name + ' · ' + (state.stage + 1) + '/3';
+    enemyName = bossName(foe) + ' · ' + (state.stage + 1) + '/3';
     enemyHp = foe.hp;
     enemyTokens = foe.tokens;
   } else if (!bossId || state.mode === 'classic' || state.mode === 'chaos') {
     const boss = BOSSES[Math.floor(Math.random() * BOSSES.length)];
     bossId = boss.id;
-    enemyName = boss.name;
+    enemyName = bossName(boss);
     enemyHp = boss.hp;
     enemyTokens = boss.tokens;
   }
@@ -149,7 +169,7 @@ function setupOpponent() {
   state.enemyName = enemyName;
   const portrait = $('enemyPortrait');
   if (portrait) {
-    portrait.src = './models/portraits/' + bossId + '.png';
+    portrait.src = './models/portraits/' + bossArtId(bossId) + '.png';
     portrait.alt = enemyName;
     portrait.hidden = false;
   }
@@ -390,6 +410,12 @@ function chooseLanguage(next) {
   refreshModes();
   renderLore();
   renderTalentSheet();
+  if (state.match && state.enemyBossId) {
+    const foe = findBoss(state.enemyBossId);
+    if (state.mode === 'endless') state.enemyName = t('game.wave', { n: state.stage + 1 }) + ' · ' + bossName(foe);
+    else if (state.mode === 'tournament') state.enemyName = bossName(foe) + ' · ' + (state.stage + 1) + '/3';
+    else state.enemyName = bossName(foe);
+  }
   if (state.match) {
     updateHUD(state.match, state.enemyName);
     updateGameCopy();
@@ -429,7 +455,12 @@ function bindUI() {
     persist();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') document.querySelectorAll('.overlay').forEach((node) => node.classList.add('hidden'));
+    if (event.key === 'Escape') {
+      ['tutorialOverlay', 'loreOverlay', 'talentOverlay'].forEach((id) => {
+        const overlay = $(id);
+        if (overlay && !overlay.classList.contains('hidden')) showOverlay(id, false);
+      });
+    }
     if (event.key === ' ' && state.match && state.match.phase === 'roll') { event.preventDefault(); handleRoll(); }
   });
   onLangChange(() => { applyStaticText(); refreshModes(); renderLore(); });

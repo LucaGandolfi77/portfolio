@@ -210,8 +210,8 @@ input {
 }
 
 .icon-btn {
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(78, 51, 34, 0.95), rgba(48, 31, 21, 0.95));
@@ -977,7 +977,7 @@ summary:focus-visible {
   .brand-sub { font-size: 0.54rem; letter-spacing: 0.04em; }
   .hud-pills { gap: 4px; }
   .pill { padding: 4px 6px; font-size: 0.66rem; }
-  .icon-btn { min-width: 32px; min-height: 34px; font-size: 0.7rem; }
+  .icon-btn { min-width: 40px; min-height: 40px; font-size: 0.7rem; }
   .topbar { padding-left: 8px; padding-right: 8px; }
 }
 
@@ -987,5 +987,24 @@ summary:focus-visible {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: rgba(236, 198, 118, 0.82);
+    --border-strong: #f8dda0;
+    --muted: #ecd9b8;
+    --surface: rgba(26, 16, 10, 0.97);
+    --surface-strong: #2c1b11;
+  }
+  button:focus-visible,
+  summary:focus-visible {
+    outline-width: 4px;
+  }
+  .nav-btn.active,
+  .btn-primary {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }

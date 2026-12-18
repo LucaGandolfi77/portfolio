@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071426">
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Orlog — a cozy Viking dice duel in a Blender longhouse: 11 god favors, 10 animated guests, relics, talents, 6 modes, English/Italian and offline 3D PWA.">
+  <meta name="description" content="Orlog — a cozy Viking dice duel in a Blender longhouse: 13 god favors, 15 animated guests (La Saga del Gelo), 7 relics, 7 talents, 6 modes, full English/Italian localization, accessibility and offline 3D PWA.">
   <link rel="canonical" href="https://lucagandolfi77.github.io/portfolio/games/orlog/">
   <title>Orlog — Cozy Viking Dice Duel</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -65,7 +65,7 @@
       <div class="hp-value"><span id="enemyHpVal">15</span> HP</div>
       <div class="dice-row" id="aiDice"></div>
     </div>
-    <div class="boss-dialogue" id="bossDialogue" aria-live="polite"></div>
+    <div class="boss-dialogue" id="bossDialogue" role="status" aria-live="polite"></div>
 
     <div class="versus">⚔</div>
 
@@ -87,7 +87,7 @@
       <div class="favor-grid" id="favorGrid"></div>
     </div>
 
-    <div class="res-log hidden" id="resLog"></div>
+    <div class="res-log hidden" id="resLog" role="log" aria-live="polite"></div>
     <div class="relic-row" id="relicRow"></div>
     <div class="game-actions">
       <button class="btn-ghost" id="gameShareBtn" data-i18n="game.share">📤 Share</button>
@@ -101,7 +101,7 @@
       <div class="go-trophy" id="goTrophy">🏆</div>
       <h2 id="goTitle">Victory!</h2>
       <div class="go-stars" id="goStars">★★★</div>
-      <p id="goStats"></p>
+      <p id="goStats" aria-live="polite"></p>
       <div class="end-actions">
         <button class="btn-primary" id="goAgain" data-i18n="result.again">Again</button>
         <button class="btn-ghost" id="goShare" data-i18n="result.share">📤 Share</button>
@@ -111,8 +111,8 @@
   </section>
 </div>
 
-<div class="overlay hidden" id="tutorialOverlay"><div class="glass-sheet">
-  <div class="sheet-head"><h2 id="tutorialTitle" data-i18n="tutorial.title">❓ A seat by the fire · Quick start</h2><button class="icon-btn" id="tutorialClose">✕</button></div>
+<div class="overlay hidden" id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle" aria-hidden="true"><div class="glass-sheet">
+  <div class="sheet-head"><h2 id="tutorialTitle" data-i18n="tutorial.title">❓ A seat by the fire · Quick start</h2><button class="icon-btn" id="tutorialClose" aria-label="Close">✕</button></div>
   <div class="tutorial-body">
     <p id="tutStep1" data-i18n-html="tutorial.step1"><b>1 · Roll.</b> You have six dice and up to three rolls.</p>
     <p id="tutStep2" data-i18n-html="tutorial.step2"><b>2 · Call a favor.</b> Spend ⌘ tokens or pass.</p>
@@ -123,14 +123,14 @@
   <button class="btn-primary" id="tutorialStart" data-i18n="tutorial.start">Understood · Let’s play</button>
 </div></div>
 
-<div class="overlay hidden" id="loreOverlay"><div class="glass-sheet">
-  <div class="sheet-head"><h2 data-i18n="lore.title">📜 Guests of the longhouse</h2><button class="icon-btn" id="loreClose">✕</button></div>
+<div class="overlay hidden" id="loreOverlay" role="dialog" aria-modal="true" aria-labelledby="loreTitle" aria-hidden="true"><div class="glass-sheet">
+  <div class="sheet-head"><h2 id="loreTitle" data-i18n="lore.title">📜 Guests of the longhouse</h2><button class="icon-btn" id="loreClose" aria-label="Close">✕</button></div>
   <p class="sheet-intro" data-i18n="lore.intro"></p>
   <div class="sheet-list" id="loreList"></div>
 </div></div>
 
-<div class="overlay hidden" id="talentOverlay"><div class="glass-sheet">
-  <div class="sheet-head"><h2 data-i18n="talents.title">✨ Talents & relics</h2><button class="icon-btn" id="talentClose">✕</button></div>
+<div class="overlay hidden" id="talentOverlay" role="dialog" aria-modal="true" aria-labelledby="talentTitle" aria-hidden="true"><div class="glass-sheet">
+  <div class="sheet-head"><h2 id="talentTitle" data-i18n="talents.title">✨ Talents & relics</h2><button class="icon-btn" id="talentClose" aria-label="Close">✕</button></div>
   <div class="sheet-list" id="talentList"></div>
 </div></div>
 

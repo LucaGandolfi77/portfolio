@@ -45,7 +45,7 @@ export default defineConfig({
         name: 'Mythos Pocket — The Keeper’s Cabinet',
         short_name: 'Mythos Pocket',
         description:
-          'Rip open 3D foil packs in a cozy cabinet of myths, inspect holographic & stencil-portal dioramas of 60 mythic figures, and duel across 3 locations in 3-minute rounds.',
+          'Rip open 3D foil packs in a cozy cabinet of myths, inspect holographic & stencil-portal dioramas of 68 mythic figures, and duel across 3 locations in 3-minute rounds.',
         lang: 'en',
         dir: 'ltr',
         start_url: './',

@@ -24,6 +24,8 @@
     djSync: false,
     playaUnlocked: false,
     finaleShown: false,
+    riddles: 0,
+    riddlesDone: false,
     first: true,
 
     reset: function () {
@@ -39,6 +41,8 @@
       SC.S.djSync = false;
       SC.S.playaUnlocked = false;
       SC.S.finaleShown = false;
+      SC.S.riddles = 0;
+      SC.S.riddlesDone = false;
       SC.S.first = true;
       SC.S.save();
     },
@@ -49,6 +53,7 @@
         for (var k in SC.S) {
           if (k !== 'save' && k !== 'load' && k !== 'reset' && typeof SC.S[k] !== 'function') d[k] = SC.S[k];
         }
+        d.version = 2;
         localStorage.setItem(SAVE_KEY, JSON.stringify(d));
       } catch (e) { /* noop */ }
     },
@@ -59,7 +64,7 @@
         if (!raw) return;
         var d = JSON.parse(raw);
         for (var k in d) {
-          if (k in SC.S) SC.S[k] = d[k];
+          if (k !== 'version' && k in SC.S) SC.S[k] = d[k];
         }
         if (d.lang) SC.lang = d.lang;
         if (!localStorage.getItem(SAVE_KEY)) SC.S.save();
@@ -519,6 +524,11 @@
         icon: '🛢️', iconKey: 'prop_keg',
         name: { it: 'Fusti di Birra', en: 'Beer Kegs' },
         desc: { it: 'Il cuore logistico del Free Beer Party.', en: 'The logistical heart of the Free Beer Party.' }
+      },
+      duomo: {
+        icon: '🏛️',
+        name: { it: 'Targa del Duomo', en: 'Duomo Badge' },
+        desc: { it: 'Il Duomo di Fidenza ti ha nominato Custode dell\'Enigma: cinque indovinelli, zero sconfitte.', en: 'The Duomo of Fidenza named you Keeper of the Riddle: five riddles, zero defeats.' }
       }
     },
 
@@ -538,10 +548,27 @@
       wrongInferno: { it: 'L\'Inferno ha un destinatario solo.', en: 'The Inferno has one recipient only.' },
       noUse: { it: 'Non c\'è nulla da fare qui con questo.', en: 'Nothing to do here with that.' },
       armed: { it: 'Oggetto selezionato: tocca un personaggio o un oggetto.', en: 'Item selected: tap a character or object.' },
-      playaOpen: { it: 'LA PLAYA È APERTA!', en: 'THE PLAYA IS OPEN!' }
+      playaOpen: { it: 'LA PLAYA È APERTA!', en: 'THE PLAYA IS OPEN!' },
+      riddleDone: { it: '🏛️ Enigma risolto! Targa del Duomo nello zaino.', en: '🏛️ Riddle solved! Duomo Badge in your backpack.' },
+      riddleStep: { it: 'Indovinello risolto!', en: 'Riddle solved!' }
     },
 
     ui: {
+      title: { it: 'Scarlius — La Notte di Fidenza', en: 'Scarlius — Night of Fidenza' },
+      ariaGame: { it: 'Scarlius, avventura grafica punta e clicca', en: 'Scarlius, point-and-click graphic adventure' },
+      desc: {
+        it: 'Avventura grafica punta-e-clicca in una notte folle allo Scarlius, storico bar di Fidenza: stanze e personaggi Blender, 5 bicchieri, il cocktail di Luca, i canestri di Davide, il deck di Ercole, l\'Enigma del Duomo e il leggendario Free Beer Party alla Playa. IT/EN, offline.',
+        en: 'Point-and-click graphic adventure on a wild night at Scarlius, Fidenza\'s historic bar: Blender rooms and characters, 5 glasses, Luca\'s cocktail, Davide\'s baskets, Ercole\'s deck, the Duomo Riddle and the legendary Free Beer Party at the Playa. IT/EN, offline.'
+      },
+      h1: { it: 'Scarlius — La Notte di Fidenza', en: 'Scarlius — Night of Fidenza' },
+      riddleTitle: { it: 'L\'ENIGMA DEL DUOMO', en: 'THE DUOMO RIDDLE' },
+      riddleProgress: { it: 'Indovinello ', en: 'Riddle ' },
+      riddleRight: { it: 'Esatto!', en: 'Correct!' },
+      riddleWrong: { it: 'Non è quello. Riprova!', en: 'Not that one. Try again!' },
+      riddleNext: { it: 'Prossimo indovinello →', en: 'Next riddle →' },
+      riddleFinish: { it: 'Enigma risolto! Torna al bar', en: 'Riddle solved! Back to the bar' },
+      riddleClose: { it: 'Torna al bar', en: 'Back to the bar' },
+      riddleSolved: { it: 'Enigma risolto ✓', en: 'Riddle solved ✓' },
       loading: { it: 'Sto accendendo le luci…', en: 'Lighting the lamps…' },
       ready: { it: 'Entra', en: 'Enter' },
       inventory: { it: '🎒 ZAINO — tocca per usare su un personaggio', en: '🎒 INVENTORY — tap to use on a character' },
@@ -552,6 +579,100 @@
       speakerScarlius: { it: 'SCARLIUS · FIDENZA', en: 'SCARLIUS · FIDENZA' },
       restart: { it: '↻ Ricomincia la notte', en: '↻ Restart the night' }
     }
+  };
+
+  /* Cinque indovinelli de L'Enigma del Duomo (IT/EN). `correct` è l'indice
+     dell'opzione giusta; le opzioni non vengono rimescolate per lasciare
+     stabile il layout del minigioco. */
+  SC.RIDDLES = [
+    {
+      q: { it: 'Prima di chiamarsi Fidenza, come si chiamava questa città sulla Via Emilia?', en: 'Before it was called Fidenza, what was this city on the Via Emilia called?' },
+      opts: [
+        { it: 'Borgo San Donnino', en: 'Borgo San Donnino' },
+        { it: 'Parma Vecchia', en: 'Old Parma' },
+        { it: 'Emilia Nova', en: 'Emilia Nova' }
+      ],
+      correct: 0,
+      hint: { it: 'Il nome viene dal santo patrono della città, il cui busto è proprio sul Duomo.', en: 'The old name comes from the city\'s patron saint, whose bust sits right on the Duomo.' },
+      expl: { it: 'Esatto: Borgo San Donnino, dal nome del santo e martire. Fidenza solo dal 1927.', en: 'Exactly: Borgo San Donnino, named after the saint and martyr. Fidenza only since 1927.' }
+    },
+    {
+      q: { it: 'Chi percorreva la Via Francigena passando davanti al Duomo?', en: 'Who walked the Via Francigena past the Duomo?' },
+      opts: [
+        { it: 'I pirati del fiume Po', en: 'Pirates of the Po river' },
+        { it: 'I pellegrini diretti a Roma', en: 'Pilgrims heading to Rome' },
+        { it: 'I cavalieri di Atlantide', en: 'Knights of Atlantis' }
+      ],
+      correct: 1,
+      hint: { it: 'La Via Francigena è la strada dei pellegrini che scendevano verso Roma.', en: 'The Via Francigena is the road of pilgrims travelling down toward Rome.' },
+      expl: { it: 'I pellegrini: Fidenza era una tappa della Via Francigena, e il Duomo li accoglieva con la sua facciata.', en: 'Pilgrims: Fidenza was a stop on the Via Francigena, and the Duomo welcomed them with its façade.' }
+    },
+    {
+      q: { it: 'Qual è il cocktail che risveglia un proprietario in coma davanti agli highlights?', en: 'Which cocktail wakes an owner from a highlight coma?' },
+      opts: [
+        { it: 'Un bicchiere vuoto', en: 'An empty glass' },
+        { it: 'Un caffè senza zucchero', en: 'An unsweetened coffee' },
+        { it: 'Lo Scarlius Inferno', en: 'The Scarlius Inferno' }
+      ],
+      correct: 2,
+      hint: { it: 'Luca, il Re del Flair, lo prepara sul bancone.', en: 'Luca, King of Flair, mixes it at the counter.' },
+      expl: { it: 'Lo Scarlius Inferno: destinatario unico, effetto immediato.', en: 'The Scarlius Inferno: one recipient only, instant effect.' }
+    },
+    {
+      q: { it: 'Guarda la sequenza: 1, 1, 2, 3, 5, … Qual è il numero successivo?', en: 'Look at the sequence: 1, 1, 2, 3, 5, … What comes next?' },
+      opts: [
+        { it: '7', en: '7' },
+        { it: '8', en: '8' },
+        { it: '10', en: '10' }
+      ],
+      correct: 1,
+      hint: { it: 'Ogni numero è la somma dei due che lo precedono.', en: 'Each number is the sum of the two before it.' },
+      expl: { it: '8 = 5 + 3. È la sequenza di Fibonacci: la natura la usa per i petali e i girasoli.', en: '8 = 5 + 3. It\'s the Fibonacci sequence: nature uses it for petals and sunflowers.' }
+    },
+    {
+      q: { it: 'Un gallo depone un uovo sul tetto del Duomo. Da che parte rotola?', en: 'A rooster lays an egg on top of the Duomo. Which way does it roll?' },
+      opts: [
+        { it: 'Nessuna: i galli non depongono uova', en: 'Neither: roosters don\'t lay eggs' },
+        { it: 'Verso il battistero', en: 'Toward the baptistery' },
+        { it: 'Verso la Via Emilia', en: 'Toward the Via Emilia' }
+      ],
+      correct: 0,
+      hint: { it: 'Prima di scegliere, chiediti chi potrebbe davvero deporre quell\'uovo.', en: 'Before choosing, ask who could possibly lay that egg.' },
+      expl: { it: 'Nessuna parte: i galli non depongono uova. Bel tentativo, però!', en: 'No direction at all: roosters don\'t lay eggs. Nice try, though!' }
+    }
+  ];
+
+  /* Annuncia un testo allo screen reader (regione aria-live) e aggiorna i
+     metadati della pagina quando cambia la lingua. */
+  SC.prefersReducedMotion = function () {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  };
+
+  SC.prefersHighContrast = function () {
+    try { return window.matchMedia('(prefers-contrast: more)').matches; } catch (e) { return false; }
+  };
+
+  SC.say = function (text) {
+    try {
+      var el = document.getElementById('scarlius-transcript');
+      if (el) el.textContent = text || '';
+    } catch (e) { /* noop */ }
+  };
+
+  SC.updateDocument = function () {
+    try {
+      if (typeof document === 'undefined') return;
+      document.documentElement.lang = SC.lang;
+      document.title = SC.txt(SC.DATA.ui.title);
+      var meta = document.querySelector('meta[name="description"]');
+      if (meta) meta.setAttribute('content', SC.txt(SC.DATA.ui.desc));
+      var h1 = document.querySelector('h1.sr-only');
+      if (h1) h1.textContent = SC.txt(SC.DATA.ui.h1);
+      var game = document.getElementById('game');
+      if (game) game.setAttribute('aria-label', SC.txt(SC.DATA.ui.ariaGame));
+      var canvas = game && game.querySelector('canvas');
+      if (canvas) canvas.setAttribute('aria-label', SC.txt(SC.DATA.ui.ariaGame));
+    } catch (e) { /* noop */ }
   };
 
   SC.pickTalk = function (who) {

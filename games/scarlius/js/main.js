@@ -213,6 +213,7 @@
 
     SC.S.load();
     SC.lang = SC.S.lang || 'it';
+    if (SC.updateDocument) SC.updateDocument();
 
     this.cameras.main.fadeIn(300, 12, 7, 22);
     this.time.delayedCall(220, function () {
@@ -236,7 +237,8 @@
   };
 
   function start() {
-    config.scene = [SC.Boot, SC.Preload, SC.Room, SC.UI, SC.Dialogue, SC.Flair, SC.Basket, SC.Dj, SC.Finale];
+    config.scene = [SC.Boot, SC.Preload, SC.Room, SC.UI, SC.Dialogue, SC.Flair, SC.Basket, SC.Dj, SC.Riddles, SC.Finale];
+    if (SC.updateDocument) SC.updateDocument();
     var game = new Phaser.Game(config);
     SC.game = game;
   }

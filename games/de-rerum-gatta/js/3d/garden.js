@@ -6,14 +6,19 @@ const FLOWER_BEDS = {
   primavera: ['fibonacci', 'pitagora', 'euclide', 'calcolo', 'statistica'],
   estate: ['galilea', 'newton', 'keplero', 'maxwell', 'faraday'],
   autunno: ['schrodinger', 'eratostene', 'pascal', 'termodinamica', 'archimede'],
-  inverno: ['leopardi', 'einstein', 'lorenz'],
+  inverno: ['leopardi', 'einstein', 'godel', 'turing', 'lorenz'],
 };
+
+/* I due fiori aggiunti in 0.3.0 non hanno ancora un GLB dedicato: il diorama
+   riusa i modelli di due fiori d'inverno (la scheda 2D e il minigioco restano
+   originali). Basta rimuovere la mappa quando i GLB saranno rigenerati. */
+const FLOWER_MODELS = { godel: 'leopardi', turing: 'lorenz' };
 
 const BEDS = {
   primavera: { x: -3.0, z: 3.0, offsets: [[-0.65, 0.55], [0.65, 0.55], [-0.65, -0.55], [0.65, -0.55], [0, 0]] },
   estate: { x: 3.0, z: 3.0, offsets: [[-0.65, 0.55], [0.65, 0.55], [-0.65, -0.55], [0.65, -0.55], [0, 0]] },
   autunno: { x: -3.0, z: -3.0, offsets: [[-0.65, 0.55], [0.65, 0.55], [-0.65, -0.55], [0.65, -0.55], [0, 0]] },
-  inverno: { x: 3.0, z: -3.0, offsets: [[-0.6, 0.5], [0.6, 0.5], [0, -0.55]] },
+  inverno: { x: 3.0, z: -3.0, offsets: [[-0.65, 0.55], [0.65, 0.55], [-0.65, -0.55], [0.65, -0.55], [0, 0]] },
 };
 
 const SEASON_PALETTE = {
@@ -201,14 +206,17 @@ export async function createGarden({ onPick } = {}) {
       const [dx, dz] = bed.offsets[i] || [0, 0];
       const x = bed.x + dx;
       const z = bed.z + dz;
+      const modelId = FLOWER_MODELS[id] || id;
+      const bud = flowersLib.clone(`flower_${modelId}_bud`);
+      const bloom = flowersLib.clone(`flower_${modelId}_bloom`);
+      if (!bud || !bloom) return;
       const group = new T.Group();
       group.position.set(x, 0.11, z);
       group.rotation.y = hash(id) * Math.PI * 2;
       group.scale.setScalar(1.30 + hash(id + 's') * 0.22);
-      const bud = flowersLib.clone(`flower_${id}_bud`);
-      const bloom = flowersLib.clone(`flower_${id}_bloom`);
-      if (bud) group.add(bud);
-      if (bloom) { bloom.visible = false; group.add(bloom); }
+      group.add(bud);
+      bloom.visible = false;
+      group.add(bloom);
       scene.add(group);
 
       const ring = new T.Mesh(

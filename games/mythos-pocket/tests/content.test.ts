@@ -28,14 +28,31 @@ function sentences(value: string): number {
 }
 
 describe('mythos content', () => {
-  it('keeps the full 60-card / 18-location set', () => {
-    expect(CARDS).toHaveLength(60);
-    expect(new Set(CARDS.map((c) => c.id)).size).toBe(60);
+  it('keeps the expanded 68-card / 18-location set', () => {
+    expect(CARDS).toHaveLength(68);
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(68);
     expect(LOCATIONS).toHaveLength(18);
     expect(new Set(LOCATIONS.map((l) => l.id)).size).toBe(18);
     for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
-      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(15);
+      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(17);
     }
+    for (const id of ['oly_demeter', 'oly_dionysus', 'asg_idun', 'asg_freyr', 'dua_ptah', 'dua_neith', 'jad_mengpo', 'jad_shennong']) {
+      expect(CARDS.some((c) => c.id === id), id).toBe(true);
+    }
+  });
+
+  it('keeps the Lost Folios expansion localised and playable', () => {
+    const extra = ['oly_demeter', 'oly_dionysus', 'asg_idun', 'asg_freyr', 'dua_ptah', 'dua_neith', 'jad_mengpo', 'jad_shennong'];
+    for (const id of extra) {
+      const card = CARDS.find((c) => c.id === id)!;
+      expect(card.artSeed, id).toBeGreaterThanOrEqual(501);
+      expect(card.cost, id).toBeGreaterThanOrEqual(1);
+      expect(card.power, id).toBeGreaterThanOrEqual(2);
+      expect(card.title.it, id).not.toBe(card.title.en);
+      expect(CARD_CODEX[id], id).toBeTruthy();
+    }
+    const vanilla = CARDS.filter((c) => c.abilityId === 'vanilla');
+    expect(vanilla.length).toBeGreaterThanOrEqual(3);
   });
 
   it('has complete EN/IT card copy and no placeholders', () => {

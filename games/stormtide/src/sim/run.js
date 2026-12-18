@@ -134,8 +134,9 @@ function spawnEnemy(s, type, x, y) {
   const def = DEFS[type];
   const tt = s.t / s.pace;
   const scale = def.boss ? (s.pace > 1.5 ? 2.2 : 1) : 1 + tt / 85 + (tt / 150) ** 2;
+  const tuneHp = s.island.tune?.hp ?? 1;
   e.x[i] = x; e.y[i] = y; e.kx[i] = 0; e.ky[i] = 0;
-  e.hp[i] = e.maxHp[i] = def.hp * scale;
+  e.hp[i] = e.maxHp[i] = def.hp * scale * tuneHp;
   e.slow[i] = 0; e.slowK[i] = 0; e.stun[i] = 0; e.flash[i] = 0;
   e.phase[i] = s.rng.next() * TAU;
   e.type[i] = type; e.dead[i] = 0; e.uid[i] = s.nextUid++;
@@ -153,7 +154,7 @@ function spawnWaves(s, dt) {
   let wave = isl.waves[0];
   for (const w of isl.waves) if (s.t >= w.from * s.pace) wave = w;
   const p = s.player;
-  s.spawnAcc += wave.rate * dt * (s.bossSpawned ? 0.15 : 1);
+  s.spawnAcc += wave.rate * (s.island.tune?.rate ?? 1) * dt * (s.bossSpawned ? 0.15 : 1);
   let alive = s.enemies.n;
   while (s.spawnAcc >= 1) {
     s.spawnAcc -= 1;
@@ -204,7 +205,8 @@ export function hitEnemy(s, i, base, kx = 0, ky = 0) {
   const e = s.enemies;
   if (e.dead[i]) return;
   let dmg = base * s.stats.might * (1 + buffSum(s, 'might'));
-  const crit = s.rng.next() < 0.05 + (s.crew.passive === 'stillCrit' && s.still > 0.4 ? 0.3 : 0);
+  const critChance = 0.05 + (s.crew.passive === 'stillCrit' ? (s.still > 0.4 ? 0.35 : 0.12) : 0);
+  const crit = s.rng.next() < critChance;
   if (crit) dmg *= 2;
   if (crit && s.crew.passive === 'critPuddles' && s.puddleCd <= 0) {
     s.puddleCd = 0.35;
@@ -634,7 +636,7 @@ function mark(s, x, y, r, delay, damage) {
 function hurtPlayer(s, raw) {
   const p = s.player;
   if (p.hurt > 0 || ghosted(s)) return;
-  let dmg = Math.max(1, raw - s.stats.armor);
+  let dmg = Math.max(1, raw * (s.island.tune?.damage ?? 1) - s.stats.armor);
   /* a shield takes the blow first */
   const soaked = Math.min(s.shield, dmg);
   s.shield -= soaked;

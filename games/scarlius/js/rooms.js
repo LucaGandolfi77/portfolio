@@ -122,8 +122,13 @@
     s.zones = [];
     s.startX = 0;
     s.startY = 0;
+    s.startT = 0;
     s.invOpen = false;
     s.index = SC.DATA.rooms.indexOf(s.roomId);
+    s.reducedMotion = SC.prefersReducedMotion ? SC.prefersReducedMotion() : false;
+    s.hc = SC.prefersHighContrast ? SC.prefersHighContrast() : false;
+    s._onLangPlaque = function () { if (s.paintPlaque) s.paintPlaque(); };
+    SC.on('lang', s._onLangPlaque);
 
     s.cameras.main.setBackgroundColor('#0c0716');
     s.cameras.main.fadeIn(300, 12, 7, 22);
@@ -132,17 +137,31 @@
       s.startX = p.x; s.startY = p.y; s.startT = s.time.now;
     }, s);
     s.input.on('pointerup', function (p) {
+      /* Ignora il pointerup di un gesto iniziato in un'altra scena (es. chiusura
+         degli indovinelli) o troppo tempo prima: evita cambi stanza involontari. */
+      if (!s.startT || s.time.now - s.startT > 900) { s.startT = 0; return; }
       var dx = p.x - s.startX;
       var dy = p.y - s.startY;
+      s.startT = 0;
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
         s.goRoom(s.index + (dx < 0 ? 1 : -1));
       }
     }, s);
 
-    s.events.on('resume', function () { s.refreshHUD(); SC.emit('ui'); });
+    s.events.on('pause', function () { s.startT = 0; });
+    s.events.on('resume', function () {
+      s.startT = 0;
+      s.refreshHUD();
+      if (s.paintPlaque) s.paintPlaque();
+      SC.emit('ui');
+      s.announceRoom();
+    });
     s._onInv = function () { if (s.scene && s.scene.isActive()) s.refreshHUD(); };
     SC.on('inv', s._onInv);
-    s.events.once('shutdown', function () { SC.off('inv', s._onInv); });
+    s.events.once('shutdown', function () {
+      SC.off('inv', s._onInv);
+      if (s._onLangPlaque) SC.off('lang', s._onLangPlaque);
+    });
 
     s.buildHUD();
     s.rebuild(s.roomId);
@@ -187,6 +206,19 @@
 
     s.refreshHUD();
     SC.emit('ui');
+    s.announceRoom();
+  };
+
+  /* Testo per lo screen reader: stanza, obiettivo e stato dell'enigma. */
+  Room.prototype.announceRoom = function () {
+    var s = this;
+    if (!s.roomId) return;
+    var meta = SC.DATA.roomMeta[s.roomId];
+    var label = meta ? SC.txt({ it: meta.it, en: meta.en }) : s.roomId;
+    var extra = s.roomId === 'sala' && SC.S.riddlesDone
+      ? ' ' + SC.txt({ it: 'Enigma del Duomo risolto.', en: 'Duomo Riddle solved.' })
+      : '';
+    SC.say(label + '. ' + SC.objText() + extra);
   };
 
   Room.prototype.addZone = function (x, y, w, h, cb, depth) {
@@ -322,6 +354,49 @@
     s.input.on('pointermove', s.parallaxMove);
   };
 
+  /* Targa de L'Enigma del Duomo: hotspot bonus nella Sala (5 indovinelli). */
+  Room.prototype.addDuomoPlaque = function (x, y) {
+    var s = this;
+    var g = s.add.graphics();
+    g.setDepth(155);
+    rr(g, x - 122, y - 52, 244, 104, 18);
+    g.fillStyle(0x120b1e, 0.94); g.fillPath();
+    g.lineStyle(s.hc ? 4 : 3, s.hc ? 0xffffff : 0xffd166, 0.9); rr(g, x - 122, y - 52, 244, 104, 18); g.strokePath();
+    g.lineStyle(1, 0xff2e88, 0.55); rr(g, x - 114, y - 44, 228, 88, 13); g.strokePath();
+    s.deco.push(g);
+
+    var title = s.addText(x, y - 14, '', {
+      fontFamily: 'Georgia, serif', fontSize: '18px', fontStyle: 'bold', color: '#ffd166',
+      align: 'center', wordWrap: { width: 220 }
+    }, [0.5, 0.5]);
+    title.setDepth(156);
+    var sub = s.addText(x, y + 25, '', {
+      fontFamily: 'system-ui, sans-serif', fontSize: '14px', color: '#ff8ab8', align: 'center'
+    }, [0.5, 0.5]);
+    sub.setDepth(156);
+    var spark = s.addText(x + 106, y - 40, '✨', { fontFamily: 'system-ui, sans-serif', fontSize: '18px' }, [0.5, 0.5]);
+    spark.setDepth(157);
+    if (!s.reducedMotion) s.tweens.add({ targets: spark, alpha: 0.25, yoyo: true, repeat: -1, duration: 800 });
+
+    s.plaqueTitle = title;
+    s.plaqueSub = sub;
+    s.paintPlaque = function () {
+      title.setText(SC.txt({ it: '🏛️ L\'ENIGMA DEL DUOMO', en: '🏛️ THE DUOMO RIDDLE' }));
+      var state = SC.S.riddlesDone
+        ? SC.txt(SC.DATA.ui.riddleSolved) + ' · ' + SC.txt({ it: 'rigioca', en: 'replay' })
+        : SC.txt({ it: '5 indovinelli · tocca qui', en: '5 riddles · tap here' });
+      sub.setText(state);
+      spark.setAlpha(SC.S.riddlesDone ? 1 : 1);
+    };
+    s.paintPlaque();
+
+    s.addZone(x, y, 260, 128, function () {
+      SC.sfx.tap();
+      SC.sceneOp.pause('Room');
+      SC.sceneOp.launch('Riddles', {});
+    }, 158);
+  };
+
   Room.prototype.decorateSala = function () {
     var s = this;
     var th = s.addActor('thomas', 540, 1160, 1.12, true);
@@ -357,6 +432,7 @@
     // Davide's phone glow is part of his character render; add a small light halo.
     var halo = s.add.circle(120, 870, 42, 0x3dfcff, 0.06).setDepth(4);
     s.deco.push(halo);
+    s.addDuomoPlaque(566, 252);
   };
 
   Room.prototype.decorateBancone = function () {
@@ -498,6 +574,7 @@
         }, 160);
       })(gi, gpos[gi]);
     }
+    s.addDuomoPlaque(566, 252);
   };
 
   Room.prototype.buildTable = function (x, y, wides, low) {
@@ -795,7 +872,9 @@
       SC.S.save();
       SC.emit('lang');
       SC.emit('ui');
+      if (SC.updateDocument) SC.updateDocument();
       s.refreshHUD();
+      s.announceRoom();
     });
 
     s.muteBtn = s.add.container(0, 0, []);
@@ -875,6 +954,7 @@
     if (SC.S.hasKey) count++;
     if (SC.S.inferno) count++;
     if (SC.S.kegs) count++;
+    if (SC.S.riddlesDone) count++;
     s.invBadge.setText(count > 0 ? '' + count : '');
     s.invBadge.setPosition(30, 30);
     s.langTxt.setText(SC.lang === 'it' ? 'EN' : 'IT');
@@ -888,6 +968,7 @@
     if (SC.S.hasKey) list.push({ key: 'key' });
     if (SC.S.inferno) list.push({ key: 'inferno' });
     if (SC.S.kegs) list.push({ key: 'kegs' });
+    if (SC.S.riddlesDone) list.push({ key: 'duomo' });
     return list;
   };
 
@@ -1017,6 +1098,15 @@
       { c: PAL.cyan, t: SC.txt({ it: 'Le bottiglie di Luca si accendono. Davide fa rotolare i fusti. Thomas posa il mocio e sorride.', en: 'Luca\'s bottles light up. Davide rolls the kegs. Thomas puts down the mop and smiles.' }) },
       { c: PAL.green, t: SC.txt({ it: 'LA PLAYA…', en: 'THE PLAYA…' }) }
     ];
+    if (SC.S.riddlesDone) {
+      lines.splice(3, 0, {
+        c: PAL.gold,
+        t: SC.txt({
+          it: 'E il Duomo, dall\'alto della sua facciata, sembra annuire: l\'enigma è risolto.',
+          en: 'And the Duomo, high on its façade, seems to nod: the riddle is solved.'
+        })
+      });
+    }
     var card = s.add.container(0, 0, []);
     var panel = s.add.graphics();
     rr(panel, 40, 480, W - 80, 320, 24);
@@ -1069,7 +1159,10 @@
     if (s.davideWake && !s.kegs) return SC.txt({ it: '🏀 Fai 3 canestri di fila per Davide', en: '🏀 Make 3 baskets in a row for Davide' });
     if (s.kegs && !s.djSync) return SC.txt({ it: '🎛️ Vai in Bagno e sincronizza il deck di Ercole', en: '🎛️ Go to the Bathroom and sync Ercole\'s deck' });
     if (s.kegs && s.djSync && !s.playaUnlocked) return SC.txt({ it: '🗣️ Parla con Ercole: è ora della Playa!', en: '🗣️ Talk to Ercole: time for the Playa!' });
-    if (s.playaUnlocked) return SC.txt({ it: '🏖️ FREE BEER PARTY: festa infinita alla Playa!', en: '🏖️ FREE BEER PARTY: endless party at the Playa!' });
+    if (s.playaUnlocked) return SC.txt({
+      it: s.riddlesDone ? '🏖️ FREE BEER PARTY: festa infinita alla Playa! · 🏛️ Enigma del Duomo risolto!' : '🏖️ FREE BEER PARTY: festa infinita alla Playa!',
+      en: s.riddlesDone ? '🏖️ FREE BEER PARTY: endless party at the Playa! · 🏛️ Duomo Riddle solved!' : '🏖️ FREE BEER PARTY: endless party at the Playa!'
+    });
     return SC.txt({ it: 'Esplora lo Scarlius…', en: 'Explore the Scarlius…' });
   };
 

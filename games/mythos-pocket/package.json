@@ -1,9 +1,9 @@
 {
   "name": "mythos-pocket",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
-  "description": "Mythos Pocket: The Keeper\u2019s Cabinet \u2014 a cozy 3D cabinet of myths with Blender environments, animated packs and dioramas, 60 mythic figures, and 3-minute three-location duels.",
+  "description": "Mythos Pocket: The Keeper\u2019s Cabinet \u2014 a cozy 3D cabinet of myths with Blender environments, animated packs and dioramas, 68 mythic figures, and 3-minute three-location duels.",
   "scripts": {
     "icons": "node scripts/gen-icons.mjs",
     "assets": "node scripts/build-assets.mjs",
@@ -36,6 +36,6 @@
     "id": "mythos-pocket",
     "type": "game",
     "status": "beta",
-    "releaseDate": "2026-12-05"
+    "releaseDate": "2026-12-18"
   }
 }

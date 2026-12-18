@@ -21,7 +21,9 @@ export const FAVORS = [
   { id: 'hel', name: "Hel's Shadow", icon: '💀', cost: 4, desc: 'Cancel enemy favor', kind: 'cancel' },
   { id: 'frey', name: "Frey's Harvest", icon: '🌾', cost: 2, desc: 'Gain 4 tokens', kind: 'gain', value: 4 },
   { id: 'frigg', name: "Frigg's Hearth", icon: '🕯️', cost: 3, desc: 'Heal 2 and gain 2 tokens', kind: 'healGain', value: 2, extra: 2 },
-  { id: 'njord', name: "Njord's Tide", icon: '🌊', cost: 4, desc: 'Block all ranged this round', kind: 'blockRanged' }
+  { id: 'njord', name: "Njord's Tide", icon: '🌊', cost: 4, desc: 'Block all ranged this round', kind: 'blockRanged' },
+  { id: 'bragi', name: "Bragi's Verse", icon: '🎶', cost: 2, desc: 'Heal 1 HP and gain 3 tokens', kind: 'healGain', value: 1, extra: 3 },
+  { id: 'forseti', name: "Forseti's Verdict", icon: '⚖️', cost: 3, desc: 'Block all melee and ranged this round', kind: 'blockAll' }
 ];
 
 export const RELICS = [
@@ -30,7 +32,8 @@ export const RELICS = [
   { id: 'shield', name: 'Aegis', emoji: '🛡️', desc: '+1 block' },
   { id: 'eye', name: 'Raven Eye', emoji: '🐦‍⬛', desc: 'See enemy dice early' },
   { id: 'runes', name: 'Runes', emoji: 'ᚱ', desc: 'Favors cost 1 less' },
-  { id: 'apple', name: 'Golden Apple', emoji: '🍎', desc: 'Heal 1 each round' }
+  { id: 'apple', name: 'Golden Apple', emoji: '🍎', desc: 'Heal 1 each round' },
+  { id: 'ring', name: 'Draupnir', emoji: '💍', desc: '+1 token on Steal' }
 ];
 
 export const TALENTS = [
@@ -39,7 +42,8 @@ export const TALENTS = [
   { id: 'trader', name: 'Trader', emoji: '🪙', desc: '+1 token on Steal', cost: 2 },
   { id: 'seer', name: 'Seer', emoji: '👁️', desc: 'Extra reroll', cost: 3 },
   { id: 'warden', name: 'Warden', emoji: '🛡️', desc: '+1 block', cost: 3 },
-  { id: 'blessed', name: 'Blessed', emoji: '✨', desc: 'Start with 2 tokens', cost: 4 }
+  { id: 'blessed', name: 'Blessed', emoji: '✨', desc: 'Start with 2 tokens', cost: 4 },
+  { id: 'skald', name: 'Skald', emoji: '🎵', desc: 'Heal 1 HP when you call a favor', cost: 4 }
 ];
 
 export const BOSSES = [
@@ -52,8 +56,18 @@ export const BOSSES = [
   { id: 'b7', name: 'Ivar', emoji: '🦯', hp: 20, tokens: 6, lore: 'The boneless one sees all angles.' },
   { id: 'b8', name: 'Skadi', emoji: '❄️', hp: 22, tokens: 6, lore: 'Winter follows her gaze.' },
   { id: 'b9', name: 'Thor', emoji: '⚡', hp: 24, tokens: 7, lore: 'The thunder god tests your luck.' },
-  { id: 'b10', name: 'Odin', emoji: '👁️', hp: 28, tokens: 8, lore: 'All-knowing, all-seeing, all-winning.' }
+  { id: 'b10', name: 'Odin', emoji: '👁️', hp: 28, tokens: 8, lore: 'All-knowing, all-seeing, all-winning.' },
+  { id: 'b11', name: 'Hakon the Frostbound', emoji: '🐻‍❄️', hp: 30, tokens: 8, lore: 'He walked out of the northern snow with a bear at his heels and ice in his beard.' },
+  { id: 'b12', name: 'Ylva', emoji: '🏹', hp: 32, tokens: 9, lore: 'The snow-huntress never misses twice, and she has never needed to.' },
+  { id: 'b13', name: 'Fenrir', emoji: '🐺', hp: 34, tokens: 9, lore: 'The chained wolf wagers his freedom on every throw.' },
+  { id: 'b14', name: 'Aegir', emoji: '🌊', hp: 36, tokens: 10, lore: 'The sea-brewer pours mead like a tide and dice like a storm.' },
+  { id: 'b15', name: 'Surtr', emoji: '🔥', hp: 40, tokens: 11, lore: 'The last flame of the saga sits at the table and warms his hands.' }
 ];
+
+/* I cinque ospiti de La Saga del Gelo riusano modelli e ritratti esistenti
+   (in attesa di render Blender dedicati): b11→b3, b12→b8, b13→b6, b14→b2, b15→b10. */
+export const BOSS_ART = { b11: 'b3', b12: 'b8', b13: 'b6', b14: 'b2', b15: 'b10' };
+export function bossArtId(id) { return BOSS_ART[id] || id; }
 
 export const MODES = [
   { id: 'classic', name: 'Classic', emoji: '⚔️', desc: 'Duel a random challenger' },

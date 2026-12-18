@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] - 2026-12-18
+- **Lost Folios expansion**: 8 new cards (68 total, 17 per pantheon) with complete EN/IT names, titles, ability copy, lore and two-sentence Codex myths — Demeter, Dionysus (Olympus), Idun, Freyr (Asgard), Ptah, Neith (Duat), Meng Po and Shennong (Jade).
+- **Accessibility pass**: 44px icon buttons (40px on small phones), `prefers-contrast: more` palette and stronger focus ring, reduced-motion and safe-area rules preserved.
+- **E2E smoke**: `scripts/smoke-e2e.mjs` serves the compiled `site/`, boots it in headless Chrome with mobile emulation, dismisses the Keeper tutorial, opens the Binder, checks all 68 cards (including Lost Folios) and the card inspector codex, switches EN/IT and verifies zero console errors. The inspector is a labelled `role="dialog"` / `aria-modal="true"` overlay.
+- **Tests**: content/AI tests updated to 68 cards (17 per pantheon); new `tests/a11y.test.ts` locks the viewport, language-switch, touch-target, focus, reduced-motion and high-contrast contract.
+- Package version `0.3.0`, manifest text and rebuilt `site/` bundle updated.
+
 ## [0.2.0] - 2026-12-05
 - **La Grande Cabina dei Miti**: nuova direzione artistica cozy con ambiente 3D Blender — scrivania in noce, libreria, camino, finestra con pioggia, candele, tè, album e lampada in ottone.
 - **Civetta Custode**: modello riggato con clip `idle`, `blink`, `headTilt`, `hoot`, `hop`, `sleep`; reagisce alle buste e alle carte mitiche.

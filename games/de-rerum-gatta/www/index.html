@@ -10,52 +10,52 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="De Rerum Gatta"/>
 <meta name="apple-touch-icon" href="icons/apple-touch-icon.png"/>
-<meta name="description" content="Un giardino segreto, 18 gatti filosofi e l'universo che fa le fusa. Un diorama 3D cozy, 18 minigiochi, citazioni letterarie e filosofia. PWA offline.">
+<meta name="description" content="Un giardino segreto, 20 gatti filosofi e l'universo che fa le fusa. Un diorama 3D cozy, 20 minigiochi, citazioni letterarie e filosofia. PWA offline IT/EN." data-i18n-en-content="A secret garden, 20 philosopher cats and a purring universe. A cozy 3D diorama, 20 minigames, literary quotations and philosophy. Offline IT/EN PWA."/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>"/>
-<title>De Rerum Gatta 🌸🐈</title>
+<title data-i18n-en="De Rerum Gatta 🌸🐈 — The Garden of the Universe">De Rerum Gatta 🌸🐈</title>
 <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
 <div id="menu-stage" class="scene-stage menu-stage" aria-hidden="true">
-  <div class="scene-loading" id="scene-loading">Il giardino si sta risvegliando…</div>
+  <div class="scene-loading" id="scene-loading" data-i18n-en="The garden is waking up…">Il giardino si sta risvegliando…</div>
 </div>
 <div id="app">
 
   <!-- MENU -->
   <div id="screen-menu" class="screen">
-    <div class="menu-art">🐈🌸</div>
+    <div class="menu-art" aria-hidden="true">🐈🌸</div>
     <h1>De Rerum <span>Gatta</span></h1>
-    <p class="menu-sub">Il Giardino dell'Universo — matematica e fisica raccontate da un gatto, fiore dopo fiore.</p>
-    <p class="menu-quote">«Il grande libro dell'universo è scritto in lingua matematica.» — Galileo Galilei</p>
+    <p class="menu-sub" data-i18n-en="The Garden of the Universe — mathematics and physics told by a cat, flower after flower.">Il Giardino dell'Universo — matematica e fisica raccontate da un gatto, fiore dopo fiore.</p>
+    <p class="menu-quote" data-i18n-en="«The great book of the universe is written in the language of mathematics.» — Galileo Galilei">«Il grande libro dell'universo è scritto in lingua matematica.» — Galileo Galilei</p>
     <div id="menu-actions"></div>
   </div>
 
   <!-- GIARDINO -->
   <div id="screen-garden" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-home" title="Menu">🏠</button>
-      <button class="back" id="sky-toggle" title="Notte / Giorno">🌙</button>
-      <div class="logo">🌸</div>
-      <div class="title">Il Giardino dell'Universo</div>
+      <button class="back" id="btn-home" title="Menu" aria-label="Torna al menu" data-i18n-en-title="Menu" data-i18n-en-aria="Back to the menu">🏠</button>
+      <button class="back" id="sky-toggle" title="Notte / Giorno" aria-label="Notte / Giorno" data-i18n-en-title="Night / Day" data-i18n-en-aria="Night / Day">🌙</button>
+      <div class="logo" aria-hidden="true">🌸</div>
+      <div class="title" data-i18n-en="The Garden of the Universe">Il Giardino dell'Universo</div>
     </div>
     <div class="purr-wrap">
       <div class="purr-name" id="purr-name">🐱 Fusa timide</div>
       <div class="purr-track"><div class="purr-fill" id="purr-bar" style="width:0%"></div></div>
-      <div class="purr-count" id="purr-count">0 / 18 fiori</div>
+      <div class="purr-count" id="purr-count">0 / 20 fiori</div>
     </div>
-    <div class="season-tabs" id="season-tabs"></div>
+    <div class="season-tabs" id="season-tabs" role="group" aria-label="Stagioni" data-i18n-en-aria="Seasons"></div>
     <div class="scene-stage garden-stage" id="garden-stage" aria-hidden="true"></div>
     <div class="letter-bar">
-      <button class="btn primary" id="season-letter" style="display:none">💌 Leggi la lettera della stagione</button>
-      <button class="btn green" id="finale-letter" style="display:none">💖 L'ultima lettera</button>
+      <button class="btn primary" id="season-letter" style="display:none" data-i18n-en="💌 Read the season's letter">💌 Leggi la lettera della stagione</button>
+      <button class="btn green" id="finale-letter" style="display:none" data-i18n-en="💖 The last letter">💖 L'ultima lettera</button>
     </div>
     <div class="flower-beds" id="flower-beds"></div>
   </div>
 
   <!-- MINIGIOCO -->
   <div id="screen-game" class="screen">
-    <button class="btn small" id="btn-garden" style="display:none">🌷 Torna al giardino</button>
+    <button class="btn small" id="btn-garden" style="display:none" data-i18n-en="🌷 Back to the garden">🌷 Torna al giardino</button>
     <div class="mg-title" id="mg-title"></div>
     <div class="mg-sub" id="mg-sub"></div>
     <div class="mg-host" id="mg-host"></div>
@@ -64,35 +64,35 @@
   <!-- BIBLIOTECA -->
   <div id="screen-library" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-library" title="Giardino">🌸</button>
-      <div class="logo">📚</div>
-      <div class="title">Biblioteca dei Versi</div>
+      <button class="back" id="btn-back-library" title="Giardino" aria-label="Torna al giardino" data-i18n-en-title="Garden" data-i18n-en-aria="Back to the garden">🌸</button>
+      <div class="logo" aria-hidden="true">📚</div>
+      <div class="title" data-i18n-en="The Library of Verses">Biblioteca dei Versi</div>
     </div>
-    <p class="sub-title">Le citazioni raccolte dai fiori in fiore</p>
+    <p class="sub-title" data-i18n-en="The quotations gathered from the blooming flowers">Le citazioni raccolte dai fiori in fiore</p>
     <div id="lib-list"></div>
   </div>
 
   <!-- ERBARIO -->
   <div id="screen-erbario" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-erbario" title="Giardino">🌸</button>
-      <div class="logo">🌿</div>
-      <div class="title">L'Erbario</div>
+      <button class="back" id="btn-back-erbario" title="Giardino" aria-label="Torna al giardino" data-i18n-en-title="Garden" data-i18n-en-aria="Back to the garden">🌸</button>
+      <div class="logo" aria-hidden="true">🌿</div>
+      <div class="title" data-i18n-en="The Herbarium">L'Erbario</div>
     </div>
-    <p class="sub-title">Ogni fiore è un concetto compreso</p>
+    <p class="sub-title" data-i18n-en="Every flower is a concept understood">Ogni fiore è un concetto compreso</p>
     <div class="erb-list" id="erb-list"></div>
   </div>
 
   <!-- QUADERNO -->
   <div id="screen-quaderno" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-quaderno" title="Giardino">🌸</button>
-      <div class="logo">🪶</div>
-      <div class="title">Il Quaderno dei Pensieri</div>
+      <button class="back" id="btn-back-quaderno" title="Giardino" aria-label="Torna al giardino" data-i18n-en-title="Garden" data-i18n-en-aria="Back to the garden">🌸</button>
+      <div class="logo" aria-hidden="true">🪶</div>
+      <div class="title" data-i18n-en="The Notebook of Thoughts">Il Quaderno dei Pensieri</div>
     </div>
-    <p class="sub-title">Le domande del Diario della Gatta: nessuna risposta, solo pensieri</p>
+    <p class="sub-title" data-i18n-en="The questions from the Cat's Diary: no answers, only thoughts">Le domande del Diario della Gatta: nessuna risposta, solo pensieri</p>
     <div style="text-align:center;margin-bottom:10px">
-      <button class="btn small" id="quad-export">📤 Esporta il Quaderno (.txt)</button>
+      <button class="btn small" id="quad-export" data-i18n-en="📤 Export the Notebook (.txt)">📤 Esporta il Quaderno (.txt)</button>
     </div>
     <div id="quad-list"></div>
   </div>
@@ -100,85 +100,85 @@
   <!-- CIELO -->
   <div id="screen-sky" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-sky" title="Giardino">🌸</button>
-      <button class="back" id="sky-toggle-2" title="Notte / Giorno">🌙</button>
-      <div class="logo">🌌</div>
-      <div class="title">Il Cielo Notturno</div>
+      <button class="back" id="btn-back-sky" title="Giardino" aria-label="Torna al giardino" data-i18n-en-title="Garden" data-i18n-en-aria="Back to the garden">🌸</button>
+      <button class="back" id="sky-toggle-2" title="Notte / Giorno" aria-label="Notte / Giorno" data-i18n-en-title="Night / Day" data-i18n-en-aria="Night / Day">🌙</button>
+      <div class="logo" aria-hidden="true">🌌</div>
+      <div class="title" data-i18n-en="The Night Sky">Il Cielo Notturno</div>
     </div>
-    <p class="sub-title">Le costellazioni dei concetti: ogni traguardo accende una stella</p>
-    <div class="sky-tabs" id="sky-tabs"></div>
+    <p class="sub-title" data-i18n-en="The constellations of ideas: every milestone lights a star">Le costellazioni dei concetti: ogni traguardo accende una stella</p>
+    <div class="sky-tabs" id="sky-tabs" role="group" aria-label="Costellazioni" data-i18n-en-aria="Constellations"></div>
     <div class="sky-wrap">
-      <canvas id="sky-canvas" width="300" height="210" class="sky-canvas"></canvas>
+      <canvas id="sky-canvas" width="300" height="210" class="sky-canvas" role="img" aria-label="Mappa delle costellazioni" data-i18n-en-aria="Constellation map"></canvas>
     </div>
-    <p class="sky-stats" id="sky-stats"></p>
+    <p class="sky-stats" id="sky-stats" aria-live="polite"></p>
   </div>
 
   <!-- LETTERE -->
   <div id="screen-letters" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-letters" title="Giardino">🌸</button>
-      <div class="logo">💌</div>
-      <div class="title">Le Lettere</div>
+      <button class="back" id="btn-back-letters" title="Giardino" aria-label="Torna al giardino" data-i18n-en-title="Garden" data-i18n-en-aria="Back to the garden">🌸</button>
+      <div class="logo" aria-hidden="true">💌</div>
+      <div class="title" data-i18n-en="The Letters">Le Lettere</div>
     </div>
-    <p class="sub-title">Le lettere d'amore mai spedite</p>
+    <p class="sub-title" data-i18n-en="The love letters never sent">Le lettere d'amore mai spedite</p>
     <div id="letters-list"></div>
   </div>
 
   <!-- PASSEGGIATA -->
   <div id="screen-walk" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-walk" title="Menu">🏠</button>
-      <div class="logo">🚶</div>
-      <div class="title">Modalità Passeggiata</div>
+      <button class="back" id="btn-back-walk" title="Menu" aria-label="Torna al menu" data-i18n-en-title="Menu" data-i18n-en-aria="Back to the menu">🏠</button>
+      <div class="logo" aria-hidden="true">🚶</div>
+      <div class="title" data-i18n-en="Stroll Mode">Modalità Passeggiata</div>
     </div>
     <div class="walk-progress" id="walk-progress"></div>
     <div class="walk-box">
-      <div class="walk-portrait" id="walk-portrait">🐱</div>
+      <div class="walk-portrait" id="walk-portrait" aria-hidden="true">🐱</div>
       <div class="walk-speaker" id="walk-speaker">La Gatta Filosofa</div>
-      <div class="walk-text" id="walk-text"></div>
+      <div class="walk-text" id="walk-text" aria-live="polite"></div>
     </div>
     <div class="walk-nav">
-      <button class="btn" id="walk-prev">← Indietro</button>
+      <button class="btn" id="walk-prev" data-i18n-en="← Back">← Indietro</button>
       <button class="btn" id="walk-next">Avanti →</button>
     </div>
-    <p class="walk-note">La passeggiata racconta la storia completa, senza minigiochi. Chi vuole può anche solo leggere: è un libro che cammina.</p>
+    <p class="walk-note" data-i18n-en="The stroll tells the whole story, with no minigames. Those who prefer can simply read: it is a book that walks.">La passeggiata racconta la storia completa, senza minigiochi. Chi vuole può anche solo leggere: è un libro che cammina.</p>
   </div>
 
   <!-- CAPITOLI -->
   <div id="screen-chapters" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-chapters" title="Menu">🏠</button>
-      <div class="logo">📕</div>
-      <div class="title">I Capitoli</div>
+      <button class="back" id="btn-back-chapters" title="Menu" aria-label="Torna al menu" data-i18n-en-title="Menu" data-i18n-en-aria="Back to the menu">🏠</button>
+      <div class="logo" aria-hidden="true">📕</div>
+      <div class="title" data-i18n-en="The Chapters">I Capitoli</div>
     </div>
-    <p class="sub-title">Il romanzo del giardino, capitolo per capitolo</p>
+    <p class="sub-title" data-i18n-en="The novel of the garden, chapter by chapter">Il romanzo del giardino, capitolo per capitolo</p>
     <div id="chapters-list"></div>
   </div>
 
   <!-- FAQ -->
   <div id="screen-faq" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-faq" title="Menu">🏠</button>
-      <div class="logo">❓</div>
-      <div class="title">Domande Frequenti</div>
+      <button class="back" id="btn-back-faq" title="Menu" aria-label="Torna al menu" data-i18n-en-title="Menu" data-i18n-en-aria="Back to the menu">🏠</button>
+      <div class="logo" aria-hidden="true">❓</div>
+      <div class="title" data-i18n-en="Frequently Asked Questions">Domande Frequenti</div>
     </div>
-    <p class="sub-title">Le spiegazioni formali, in stile manuale universitario</p>
+    <p class="sub-title" data-i18n-en="Formal explanations, in university handbook style">Le spiegazioni formali, in stile manuale universitario</p>
     <div id="faq-list"></div>
   </div>
 
   <!-- CALENDARIO -->
   <div id="screen-calendar" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-calendar" title="Giardino">🌸</button>
-      <button class="back" id="sky-toggle-3" title="Notte / Giorno">🌙</button>
-      <div class="logo">📅</div>
-      <div class="title">Il Calendario del Giardiniere</div>
+      <button class="back" id="btn-back-calendar" title="Giardino" aria-label="Torna al giardino" data-i18n-en-title="Garden" data-i18n-en-aria="Back to the garden">🌸</button>
+      <button class="back" id="sky-toggle-3" title="Notte / Giorno" aria-label="Notte / Giorno" data-i18n-en-title="Night / Day" data-i18n-en-aria="Night / Day">🌙</button>
+      <div class="logo" aria-hidden="true">📅</div>
+      <div class="title" data-i18n-en="The Gardener's Calendar">Il Calendario del Giardiniere</div>
     </div>
-    <p class="sub-title">I fiori del calendario: sbocciano nel loro giorno (stile Animal Crossing) e restano con te</p>
+    <p class="sub-title" data-i18n-en="The calendar flowers: they bloom on their day (Animal Crossing style) and stay with you">I fiori del calendario: sbocciano nel loro giorno (stile Animal Crossing) e restano con te</p>
     <div class="cal-nav">
-      <button class="btn small" id="cal-prev">← Mese prima</button>
+      <button class="btn small" id="cal-prev" data-i18n-en="← Previous month">← Mese prima</button>
       <div class="cal-title" id="cal-title">Gennaio</div>
-      <button class="btn small" id="cal-next">Mese dopo →</button>
+      <button class="btn small" id="cal-next" data-i18n-en="Next month →">Mese dopo →</button>
     </div>
     <div class="cal-grid" id="cal-grid"></div>
     <p class="cal-count" id="cal-count"></p>
@@ -187,29 +187,29 @@
   <!-- SERRA -->
   <div id="screen-serra" class="screen">
     <div class="hdr">
-      <button class="back" id="btn-back-serra" title="Giardino">🌸</button>
-      <button class="back" id="sky-toggle-4" title="Notte / Giorno">🌙</button>
-      <div class="logo">🏡</div>
-      <div class="title">La Serra</div>
+      <button class="back" id="btn-back-serra" title="Giardino" aria-label="Torna al giardino" data-i18n-en-title="Garden" data-i18n-en-aria="Back to the garden">🌸</button>
+      <button class="back" id="sky-toggle-4" title="Notte / Giorno" aria-label="Notte / Giorno" data-i18n-en-title="Night / Day" data-i18n-en-aria="Night / Day">🌙</button>
+      <div class="logo" aria-hidden="true">🏡</div>
+      <div class="title" data-i18n-en="The Greenhouse">La Serra</div>
     </div>
-    <p class="sub-title">Tutti i fiori del calendario, raccolti in un solo sguardo</p>
+    <p class="sub-title" data-i18n-en="All the calendar flowers, gathered in a single glance">Tutti i fiori del calendario, raccolti in un solo sguardo</p>
     <div class="serra-grid" id="serra-grid"></div>
     <p class="cal-count" id="serra-count"></p>
   </div>
 </div>
 
 <!-- FIORE DEL CALENDARIO -->
-<div id="cal-flower-panel">
+<div id="cal-flower-panel" role="dialog" aria-modal="true" aria-labelledby="cal-flower-name">
   <div class="cal-flower-box">
-    <div class="cal-flower-emoji" id="cal-flower-emoji">🌸</div>
+    <div class="cal-flower-emoji" id="cal-flower-emoji" aria-hidden="true">🌸</div>
     <div class="cal-flower-name" id="cal-flower-name">Il Fiore</div>
     <div class="cal-flower-body" id="cal-flower-body"></div>
-    <div class="concept-close"><button class="btn small" id="cal-flower-close">Chiudi ✕</button></div>
+    <div class="concept-close"><button class="btn small" id="cal-flower-close" data-i18n-en="Close ✕">Chiudi ✕</button></div>
   </div>
 </div>
 
 <!-- STORIA -->
-<div id="story-overlay" role="dialog" aria-modal="true" aria-labelledby="story-speaker">
+<div id="story-overlay" role="dialog" aria-modal="true" aria-labelledby="story-speaker" aria-describedby="story-text">
   <div class="story-box">
     <div class="portrait-stage" id="portrait-stage" aria-hidden="true"></div>
     <div class="portrait" id="story-portrait" aria-hidden="true">🐱</div>
@@ -221,15 +221,17 @@
 </div>
 
 <!-- SCHEDA CONCETTO -->
-<div id="concept-overlay">
+<div id="concept-overlay" role="dialog" aria-modal="true" aria-labelledby="concept-title">
   <div class="concept-box">
-    <div class="c-title" id="concept-title">Scheda dell'Erbario</div>
+    <div class="c-title" id="concept-title" data-i18n-en="Herbarium card">Scheda dell'Erbario</div>
     <div class="c-body" id="concept-body"></div>
-    <div class="concept-close"><button class="btn small" id="concept-close">Chiudi ✕</button></div>
+    <div class="concept-close"><button class="btn small" id="concept-close" data-i18n-en="Close ✕">Chiudi ✕</button></div>
   </div>
 </div>
 
 <script src="js/data.js"></script>
+<script src="js/data-en.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/save.js"></script>
 <script src="monetization.js"></script>

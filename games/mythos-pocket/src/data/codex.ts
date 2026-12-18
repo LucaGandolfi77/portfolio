@@ -497,6 +497,71 @@ export const CARD_CODEX: Record<string, CardCodexEntry> = {
       it: 'Il Sovrano di Giada governa il mare di nuvole facendo spazio perché ognuno sia esattamente grande quanto è. Sotto quel sigillo calmo, persino le carte più piccole si ergono un po’ di più.',
     },
   },
+  // ===================== LOST FOLIOS EXPANSION =====================
+  oly_demeter: {
+    domain: { en: 'Harvest & Seasons', it: 'Raccolto e Stagioni' },
+    symbol: { en: 'Sheaf of Wheat', it: 'Fascio di Grano' },
+    myth: {
+      en: 'Demeter walks the field at dusk and every stalk turns toward her quiet footsteps. When allies gather beside her, the harvest grows heavier for each willing hand.',
+      it: 'Demetra attraversa il campo al crepuscolo e ogni stelo si volge verso i suoi passi silenziosi. Quando gli alleati si radunano accanto a lei, il raccolto si fa più ricco per ogni mano disponibile.',
+    },
+  },
+  oly_dionysus: {
+    domain: { en: 'Feasts & Theatre', it: 'Feste e Teatro' },
+    symbol: { en: 'Ivy Cup', it: 'Coppa d\'Edera' },
+    myth: {
+      en: 'Dionysus fills one cup and suddenly the whole table is singing. The next champion to arrive finds the room warmer and their courage a little larger.',
+      it: 'Dioniso riempie una coppa e all\'improvviso tutto il tavolo canta. Il prossimo campione che arriva trova la sala più calda e il proprio coraggio un poco più grande.',
+    },
+  },
+  asg_idun: {
+    domain: { en: 'Youth & Renewal', it: 'Giovinezza e Rinnovamento' },
+    symbol: { en: 'Golden Apple', it: 'Mela d\'Oro' },
+    myth: {
+      en: 'Idun keeps her apples in a basket that never quite empties. Those who remember to visit her orchard leave with one more story than they carried in.',
+      it: 'Idun custodisce le sue mele in un cesto che non si svuota mai del tutto. Chi ricorda di visitare il suo frutteto esce con una storia in più di quella con cui è entrato.',
+    },
+  },
+  asg_freyr: {
+    domain: { en: 'Summer & Plenty', it: 'Estate e Abbondanza' },
+    symbol: { en: 'Golden Boar', it: 'Cinghiale d\'Oro' },
+    myth: {
+      en: 'Freyr gave away his sword and discovered that a gentle summer needs no blade. His fields feed every guest who arrives at the longhouse before the frost.',
+      it: 'Freyr regalò la propria spada e scoprì che un\'estate mite non ha bisogno di lame. I suoi campi nutrono ogni ospite che giunge alla longhouse prima del gelo.',
+    },
+  },
+  dua_ptah: {
+    domain: { en: 'Craft & Creation', it: 'Arte e Creazione' },
+    symbol: { en: 'Architect\'s Square', it: 'Squadra dell\'Architetto' },
+    myth: {
+      en: 'Ptah draws a doorway on the dark and the morning steps through it. Every tool in the workshop wakes a heartbeat stronger when his name is spoken.',
+      it: 'Ptah disegna una porta sul buio e il mattino la attraversa. Ogni attrezzo della bottega si risveglia un battito più forte quando viene pronunciato il suo nome.',
+    },
+  },
+  dua_neith: {
+    domain: { en: 'Weaving & Beginnings', it: 'Tessitura e Inizi' },
+    symbol: { en: 'First Shuttle', it: 'Prima Navetta' },
+    myth: {
+      en: 'Neith wove the sky before there were dawns to stretch it across. Alone at the edge of the loom she is strongest, with every thread answering her hand.',
+      it: 'Neith tessé il cielo prima che esistessero albe su cui tenderlo. Sola ai bordi del telaio è più forte, con ogni filo che risponde alla sua mano.',
+    },
+  },
+  jad_mengpo: {
+    domain: { en: 'Memory & Mercy', it: 'Memoria e Misericordia' },
+    symbol: { en: 'Bowl of Broth', it: 'Ciotola di Brodo' },
+    myth: {
+      en: 'Meng Po ladles a warm bowl for every traveler who has carried too many names. One sip makes room for the next page, and the next companion on the road.',
+      it: 'Meng Po versa una ciotola calda per ogni viandante che ha portato troppi nomi. Un sorso fa spazio alla pagina seguente e al prossimo compagno di strada.',
+    },
+  },
+  jad_shennong: {
+    domain: { en: 'Herbs & Agriculture', it: 'Erbe e Agricoltura' },
+    symbol: { en: 'Red Plough', it: 'Aratro Rosso' },
+    myth: {
+      en: 'Shennong tasted a hundred plants so that no field would poison a hungry village. His steady furrow holds the soil through storm and plenty alike.',
+      it: 'Shennong assaggiò cento piante perché nessun campo avvelenasse un villaggio affamato. Il suo solco paziente trattiene la terra tra tempesta e abbondanza.',
+    },
+  },
 };
 
 export const CODEX_IDS = Object.keys(CARD_CODEX);

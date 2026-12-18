@@ -56,11 +56,11 @@ export const WEAPONS = {
 
 Object.assign(WEAPONS, {
   crescent: { icon: '🌙', kind: 'slash', levels: [
-    { cooldown: 1.15, count: 1, damage: 22, speed: 11, size: 1.1, life: 0.55 },
-    { cooldown: 1.05, count: 2, damage: 22, speed: 11, size: 1.1, life: 0.55 },
-    { cooldown: 1.0, count: 2, damage: 30, speed: 12, size: 1.35, life: 0.6 },
-    { cooldown: 0.9, count: 3, damage: 32, speed: 12, size: 1.4, life: 0.6 },
-    { cooldown: 0.8, count: 4, damage: 38, speed: 13, size: 1.55, life: 0.65 }] },
+    { cooldown: 1.1, count: 1, damage: 25, speed: 11, size: 1.15, life: 0.55 },
+    { cooldown: 1.0, count: 2, damage: 25, speed: 11, size: 1.15, life: 0.55 },
+    { cooldown: 0.95, count: 2, damage: 32, speed: 12, size: 1.35, life: 0.6 },
+    { cooldown: 0.88, count: 3, damage: 34, speed: 12, size: 1.4, life: 0.6 },
+    { cooldown: 0.8, count: 4, damage: 40, speed: 13, size: 1.55, life: 0.65 }] },
   maelstrom: { icon: '🌀', kind: 'slash', evolved: true, levels: [
     { cooldown: 0.65, count: 6, damage: 52, speed: 13, size: 1.8, life: 0.75 }] },
   spark: { icon: '⚡', kind: 'chain', levels: [
@@ -96,11 +96,11 @@ Object.assign(WEAPONS, {
   abyss: { icon: '🌑', kind: 'cloud', evolved: true, levels: [
     { cooldown: 1.4, count: 5, damage: 26, radius: 3, duration: 4, slow: 0.6 }] },
   turret: { icon: '🔧', kind: 'turret', levels: [
-    { cooldown: 4.5, count: 1, damage: 14, rate: 0.8, duration: 7 },
-    { cooldown: 4.0, count: 1, damage: 18, rate: 0.7, duration: 8 },
-    { cooldown: 3.8, count: 2, damage: 18, rate: 0.65, duration: 8 },
-    { cooldown: 3.4, count: 2, damage: 24, rate: 0.55, duration: 9 },
-    { cooldown: 3.0, count: 3, damage: 28, rate: 0.5, duration: 10 }] },
+    { cooldown: 3.9, count: 1, damage: 16, rate: 0.76, duration: 8 },
+    { cooldown: 3.5, count: 1, damage: 20, rate: 0.66, duration: 8 },
+    { cooldown: 3.3, count: 2, damage: 20, rate: 0.62, duration: 8 },
+    { cooldown: 3.0, count: 2, damage: 26, rate: 0.52, duration: 9 },
+    { cooldown: 2.7, count: 3, damage: 30, rate: 0.48, duration: 10 }] },
   bastion: { icon: '🏰', kind: 'turret', evolved: true, levels: [
     { cooldown: 2.2, count: 3, damage: 44, rate: 0.3, duration: 11 }] },
   wisps: { icon: '🏮', kind: 'orbit', levels: [

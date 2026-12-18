@@ -1,17 +1,17 @@
 # Mythos Pocket — The Keeper’s Cabinet
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.3.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-05
+**Ultimo aggiornamento:** 2026-12-18
 
 ## Stato del progetto
 
-PWA mobile-first 3D costruita con TypeScript, Three.js, Blender headless e WebAudio. Il gioco vive in un gabinetto caldo e vissuto: scrivania in noce, lampada in ottone, candele, tè, camino, finestra con la pioggia e una civetta custode animata. 60 figure mitiche su 4 Pantheon (*Olimpo, Asgard, Duat, Giada Celeste*), 18 luoghi, buste con sigillo di ceralacca, carte olografiche con diorami 3D stencil-portal, e duelli simultanei in 6 turni su 3 Luoghi Mitici con Globo Surge (`1→2→4→8`).
+PWA mobile-first 3D costruita con TypeScript, Three.js, Blender headless e WebAudio. Il gioco vive in un gabinetto caldo e vissuto: scrivania in noce, lampada in ottone, candele, tè, camino, finestra con la pioggia e una civetta custode animata. 68 figure mitiche su 4 Pantheon (*Olimpo, Asgard, Duat, Giada Celeste*), 18 luoghi, buste con sigillo di ceralacca, carte olografiche con diorami 3D stencil-portal, e duelli simultanei in 6 turni su 3 Luoghi Mitici con Globo Surge (`1→2→4→8`).
 
 ## Versione corrente
 
-`0.2.0` — La Grande Cabina dei Miti: ambiente Blender, civetta custode, diorami dei luoghi, portali mitici, codice delle carte, cronaca localizzata e nuova interfaccia cozy.
+`0.3.0` — Lost Folios: 68 figure mitiche su 4 Pantheon (8 nuove carte con codice EN/IT), accessibilità potenziata (target 44px, contrasto elevato, focus visibile) e smoke test e2e del sito compilato.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -21,7 +21,7 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 - **Ambiente Blender**: `study.glb` (scrivania, libreria, camino, finestra, tappeto, lampada, tè, album, lente, sigilli), `table.glb` (tavolo rotondo, plinti, supporto Surge, diario), `props.glb`, `shrines.glb`, `relics.glb`, `packs.glb`.
 - **Civetta Custode animata**: `keeper_owl.glb` con rig e clip `idle`, `blink`, `headTilt`, `hoot`, `hop`, `sleep`.
 - **18 diorami dei luoghi**: `locations.glb`, uno per ogni Luogo Mitico, montati sul tavolo da duello.
-- **60 figure mitiche** con codice completo: dominio, simbolo, mito in due frasi, abilità allineate al motore, testo EN/IT.
+- **68 figure mitiche** con codice completo: dominio, simbolo, mito in due frasi, abilità allineate al motore, testo EN/IT. Include l'espansione **Lost Folios** (8 nuove carte: Demetra, Dioniso, Idun, Freyr, Ptah, Neith, Meng Po, Shennong).
 - **Custode e rivali**: tutorial in tre pagine, battute contestuali, presentazioni e reazioni dei tre rivali.
 - **Cronaca**: il diario del duello turno per turno, localizzato, con carte rivelate, Surge, ritirate ed esito.
 - **Interfaccia cozy**: noce, ottone, pergamena, velluto, giada e luce di candela; tipografia serif per i testi e sans per i controlli.

@@ -130,6 +130,9 @@ export function openCardInspectorModal(cardId: string, ctx: AppContext): void {
   appEl?.classList.add('inspecting');
   const modal = document.createElement('div');
   modal.className = 'modal-overlay card-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', `${card.name[lang]} - ${card.title[lang]}`);
   modal.style.background =
     'linear-gradient(180deg, rgba(12, 8, 5, 0.08) 0%, rgba(12, 8, 5, 0.42) 56%, rgba(12, 8, 5, 0.94) 100%)';
 

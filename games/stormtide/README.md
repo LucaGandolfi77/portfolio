@@ -1,17 +1,17 @@
 # STORMTIDE CREW
 
 <!-- versioning:start -->
-**Versione:** `0.12.0`<br>
+**Versione:** `0.13.0`<br>
 **Stato:** Beta<br>
-**Ultimo aggiornamento:** 2026-12-05
+**Ultimo aggiornamento:** 2026-12-18
 
 ## Stato del progetto
 
-Fasi P0–P5 (suono, impatti, qualità automatica); porto con cantiere, bestiario e trofei; otto personaggi, cinque isole con campioni e boss, viaggi da 5 o 10 minuti. Non è ancora stato provato su dispositivi reali.
+Fasi P0–P5 (suono, impatti, qualità automatica); porto con cantiere, bestiario e trofei; otto personaggi, cinque isole con campioni e boss, viaggi da 5 o 10 minuti. La 0.13.0 aggiunge onboarding guidato, pannello Come si gioca, profili qualità per dispositivo, tuning delle isole e QA mobile automatizzata (844×390 e 390×844).
 
 ## Versione corrente
 
-`0.12.0`
+`0.13.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -95,3 +95,17 @@ node --test games/stormtide/test/*.mjs
 
 Controls: drag anywhere (touch or mouse), WASD or arrows, gamepad stick; Space, E or
 the round button for the Ultimate; Esc or P to pause; 1–3 to pick a card.
+
+## 0.13.0 — onboarding, performance, balance and mobile QA
+
+- **First-run coach**: five contextual tips (welcome/movement, level-up cards, abilities at level 3, Ultimate charge, boss arrival) shown as a compact non-modal card. Seen tips are saved in `coach` inside `stormtide.v1`; **Replay tips** in the harbour resets them.
+- **How to Play**: the `How to play` button opens a seven-topic panel (sail, cards/evolutions, abilities/Ultimate, waves/bosses, harbour, Tide War, story) in English and Italian, responsive on landscape and portrait phones.
+- **Device profiles & performance**: `chooseProfile()` selects low / medium / high quality from pointer type, viewport, DPR, device memory and CPU cores (mobile DPR capped at 1.15–1.5, enemy budget 240–320). Hidden tabs skip frames entirely; the adaptive governor also trims `maxEnemies` when outlines are dropped; ability-bar DOM updates are cached when values have not changed; WebGL context loss shows a recoverable banner.
+- **Balance pass**: every island now carries a threat rating (1–5) shown in the menu and bounded tuning (`hp`, `damage`, `rate`). Ember Reef, Frostmast and the Fortress were eased after bot simulations; Kenji, Pip, Ines, Otto, Rhea and Sable received modest stat/weapon buffs, and Ines' aiming passive also grants a small moving crit chance. Marla's bot clears at least one of seeds 3–4 on every five-minute island in the balance test.
+- **Mobile QA**: `scripts/mobile-smoke.mjs` drives headless Chrome over CDP at 844×390 and 390×844 with touch emulation: menu overflow, 40–44px touch targets, help/coach panels inside viewport, three 44px+ ability buttons, real touch-drag steering, pause/resume, coach persistence and zero console errors. Screenshots are written to `screenshots/qa-*.png`.
+- **Tests**: new `coach.test.mjs`, `profile.test.mjs` and `balance.test.mjs` join the existing nine files; total 94 Node tests.
+
+```bash
+node --test games/stormtide/test/*.mjs
+node games/stormtide/scripts/mobile-smoke.mjs
+```

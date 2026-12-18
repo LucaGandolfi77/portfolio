@@ -377,6 +377,48 @@ const FLOWERS = [
       { who: 'cat', text: '«Regola la velocità della navicella finché gamma arriva a dieci. Un anno a bordo, dieci sulla Terra. Poi torna: il tè sarà freddo.»', mood: 'playful' }
     ],
     closing: '«La distinzione tra passato, presente e futuro è solo un\'illusione, anche se ostinata», dice. «Ma il tè è reale.»',
+    seed: 'Su un taccuino, qualcuno ha scritto: «Questa frase non si può dimostrare».'
+  },
+  {
+    id: 'godel', season: 'inverno',
+    name: 'Il Glicine di Gödel', emoji: '🪻',
+    cat: 'Gatto Gödel', catEmoji: '🐈‍⬛',
+    concept: 'Teoremi di incompletezza, verità e dimostrabilità, sistemi formali',
+    formula: 'G ↔ ¬Prov(⌜G⌝) · coerente ⇒ incompleto',
+    quote: 'Ci sono più cose vere che cose dimostrabili.',
+    quoteSource: 'Kurt Gödel, parafrasi dei teoremi di incompletezza (1931)',
+    quoteKind: 'paraphrase',
+    practical: 'Nessun programma può dimostrare tutte le verità aritmetiche: i computer hanno limiti logici, non solo di memoria. Per questo i matematici restano indispensabili.',
+    philosophy: 'Se ogni sistema coerente ha verità che non può dimostrare, che cosa significa «capire»? Forse la verità è più grande delle regole che la descrivono.',
+    deep: 'Nel 1931 Kurt Gödel dimostrò i teoremi di incompletezza: ogni teoria assiomatica ricorsiva ed ω-coerente (poi basta la coerenza) in grado di esprimere l\'aritmetica di Peano è incompleta, ossia contiene enunciati veri nel modello standard ma non dimostrabili in essa. La dimostrazione costruisce, tramite la numerazione di Gödel, un enunciato G che afferma la propria non dimostrabilità: G ↔ ¬Prov(⌜G⌝). Se la teoria è coerente, G è vero ma indimostrabile; aggiungendone la negazione il sistema diventa ω-incoerente. Il secondo teorema mostra che una teoria coerente non può dimostrare la propria coerenza. Non è un vicolo cieco: è la prova che il pensiero matematico supera ogni formalizzazione fissata.',
+    minigame: 'incompletezza',
+    beats: [
+      { who: 'narrator', text: 'Gatto Gödel scrive sul taccuino una frase sola, con grafia minuta: «Questa frase non si può dimostrare». Fuori nevica, e il glicine aspetta.', mood: 'cozy' },
+      { who: 'cat', text: '«Se fosse dimostrabile, sarebbe falsa. Se il sistema è coerente, non può dimostrarla… e allora è vera», miagola. «Ogni sistema ha una verità che gli sfugge, come il fondo di una scatola per un gatto.»', mood: 'wise' },
+      { who: 'cat', text: '«Scegli la frase che il sistema non può afferrare. Non serve vincere: serve vedere il bordo della mappa.»', mood: 'curious' }
+    ],
+    closing: '«Ci sono più cose vere che cose dimostrabili», dice. «Io le conto, una per una, come i tuoi petali.»',
+    seed: 'Una macchina invisibile legge un nastro di zeri e di uno.'
+  },
+  {
+    id: 'turing', season: 'inverno',
+    name: 'Il Papavero di Turing', emoji: '🌺',
+    cat: 'Gatto Turing', catEmoji: '🐈',
+    concept: 'Macchina di Turing, calcolabilità, il problema della fermata',
+    formula: 'nastro infinito · stati finiti · istruzioni (leggi, scrivi, muovi)',
+    quote: 'Possiamo chiamare «macchina» ciò che esegue un calcolo meccanico?',
+    quoteSource: 'Alan Turing, On Computable Numbers (1936), parafrasi',
+    quoteKind: 'paraphrase',
+    practical: 'Ogni computer, telefono o calcolatrice è una macchina di Turing universale: un nastro, pochi simboli e regole semplici bastano per qualunque calcolo. Anche i disegni delle piante seguono regole simili.',
+    philosophy: 'Cosa significa «calcolare»? E se il pensiero non fosse che un nastro che gira? La macchina può dirci qualcosa di noi, o solo delle macchine?',
+    deep: 'Nel 1936 Alan Turing formalizzò la nozione di procedura effettiva con la macchina che porta il suo nome: un nastro infinito diviso in celle, una testina che legge e scrive simboli, un numero finito di stati e una tabella di transizione. La macchina universale simula qualunque altra macchina codificandone il programma sul nastro. Turing dimostrò che il problema della fermata — stabilire se una data macchina su un dato ingresso si fermi — è indecidibile: non esiste un algoritmo universale che risponda sempre. Da questa conclusione nascono la teoria della computabilità, la distinzione tra decidibile e semi-decidibile e, con Church, la tesi secondo cui ogni calcolo meccanico è simulabile da una macchina di Turing.',
+    minigame: 'macchina',
+    beats: [
+      { who: 'narrator', text: 'Un nastro lunghissimo attraversa l\'aiuola come una ragnatela d\'inchiostro. Gatto Turing ci cammina sopra, una zampa per cella.', mood: 'cozy' },
+      { who: 'cat', text: '«Una macchina non sa cosa sia un numero: sa solo leggere, scrivere e spostarsi», dice. «Eppure con questo gioco infinito possiamo calcolare tutto ciò che è calcolabile… e scoprire ciò che non lo è.»', mood: 'wise' },
+      { who: 'cat', text: '«Segui la tabella delle istruzioni: leggi, scrivi, muoviti. Portiamo il nastro da zero a uno.»', mood: 'playful' }
+    ],
+    closing: '«Anche io sono una macchina», sbadiglia, «ma con più sonno e lo stesso nastro.»',
     seed: 'Una farfalla batte le ali. Micio Lorenz la guarda.'
   },
   {
@@ -463,6 +505,8 @@ const STORY_PATH = [
   { type: 'letter', key: 'autunno' },
   { type: 'flower', id: 'leopardi' },
   { type: 'flower', id: 'einstein' },
+  { type: 'flower', id: 'godel' },
+  { type: 'flower', id: 'turing' },
   { type: 'flower', id: 'lorenz' },
   { type: 'letter', key: 'inverno' },
   { type: 'letter', key: 'finale' },
@@ -487,6 +531,10 @@ const QUESTIONS = [
   { q: 'La bellezza è un criterio di verità?', hint: 'Keats: «Beauty is truth, truth beauty». Dirac cercava equazioni belle. E tu, di cosa ti fidi?' },
   { q: 'Cosa significa «capire»?', hint: 'Capire non è ricordare: è far fiorire qualcosa dentro di sé. Il gioco stesso ne è la prova.' },
   { q: 'Siamo polvere di stelle che osserva le stelle?', hint: 'La meraviglia, diceva Aristotele, è l\'inizio della filosofia. E anche delle fusa.' },
+  { q: 'La verità è più grande di ciò che possiamo dimostrare?', hint: 'Gödel: ogni sistema coerente lascia fuori almeno una verità. La mappa non copre mai tutto il territorio.' },
+  { q: 'Che cosa significa «calcolare»?', hint: 'Turing ridusse il calcolo a leggere, scrivere e spostarsi su un nastro. E se anche pensare fosse un nastro che gira?' },
+  { q: 'L\'imprevedibilità è un limite nostro o del mondo?', hint: 'Lorenz: sistemi deterministici possono essere imprevedibili. Forse il futuro è scritto in una lingua che non sappiamo leggere.' },
+  { q: 'La simmetria è una forma di bellezza o una legge di natura?', hint: 'Noether: a ogni simmetria corrisponde una quantità conservata. Il giardino è bello perché nulla si perde davvero.' },
 ];
 
 const PURR_LEVELS = [
@@ -525,7 +573,7 @@ const SKY_CONSTELLATIONS = {
   },
   pensieri: {
     name: 'La Costellazione dei Pensieri', emoji: '🪶', kind: 'goal',
-    pts: [[40, 152], [80, 122], [120, 102], [160, 102], [200, 122], [240, 152], [140, 64], [140, 184]],
+    pts: [[40, 152], [78, 128], [116, 110], [154, 100], [194, 102], [232, 122], [244, 154], [206, 146], [168, 140], [130, 134], [140, 64], [140, 184]],
   },
 };
 
@@ -661,6 +709,8 @@ const MINIGAME_INFO = {
   collina:   { title: 'La Collina di Leopardi',   sub: 'Ogni passo fa metà della strada che resta. Tocca per avanzare: dove si va a finire?' },
   viaggio:   { title: 'Il Viaggio di Einstein',   sub: 'Regola la velocità della navicella: quando γ = 10, un anno a bordo vale dieci sulla Terra.' },
   farfalla:  { title: 'La Farfalla di Lorenz',    sub: 'Piccole cause, grandi effetti: il caos deterministico in tre domande.' },
+  incompletezza: { title: 'La Frase di Gödel',    sub: 'Verità e dimostrabilità: scegli l\'enunciato che ogni sistema coerente non può afferrare.' },
+  macchina:  { title: 'Il Nastro di Turing',      sub: 'Leggi, scrivi, muoviti: guida la testina e porta il nastro da 00000 a 11111.' },
 };
 
 /* FAQ — stile manuale universitario */
@@ -724,5 +774,15 @@ const FAQ = [
     q: 'La matematica è inventata o scoperta?',
     a: 'La questione è oggetto di un dibattito filosofico antico. Il platonismo sostiene che gli enti matematici esistano indipendentemente dalla mente umana e che il matematico li «scopra»; il formalismo hilbertiano li considera invece costruzioni sintattiche prive di contenuto semantico intrinseco; l\'intuizionismo di Brouwer li fonda su costruzioni mentali. L\'«efficacia irragionevole della matematica nelle scienze naturali» (Wigner, 1960) alimenta la tesi realista, mentre i teoremi di incompletezza di Gödel (1931) fissano limiti interni a ogni sistema formale ricorsivo. Il gioco lascia aperta la domanda, come il Diario della Gatta insegna.',
     ref: 'Riferimento: E. Wigner, «The Unreasonable Effectiveness of Mathematics in the Natural Sciences» (1960); R. Penrose, La mente nuova dell\'imperatore; B. Russell, Introduzione alla filosofia matematica.'
+  },
+  {
+    q: 'Che cosa affermano i teoremi di incompletezza di Gödel?',
+    a: 'Kurt Gödel (1931) dimostrò che ogni teoria assiomatica ricorsiva coerente capace di esprimere l\'aritmetica di Peano è incompleta: esiste un enunciato G, costruito tramite la numerazione di Gödel, tale che G ↔ ¬Prov(⌜G⌝). Se la teoria è coerente, G è vero nel modello standard ma non dimostrabile in essa; il secondo teorema stabilisce inoltre che una teoria coerente non può dimostrare la propria coerenza. I teoremi non vietano di conoscere verità matematiche, ma mostrano che nessun sistema formale fissato le esaurisce: la verità aritmetica non è riducibile alla dimostrabilità in una teoria ricorsiva.',
+    ref: 'Riferimento: K. Gödel, «Über formal unentscheidbare Sätze der Principia Mathematica und verwandter Systeme I» (1931); J. R. Shoenfield, Mathematical Logic; D. R. Hofstadter, Gödel, Escher, Bach.'
+  },
+  {
+    q: 'Che cos\'è una macchina di Turing e che cosa dimostra il problema della fermata?',
+    a: 'Una macchina di Turing è un modello astratto di calcolo composto da un nastro infinito diviso in celle, una testina che legge e scrive simboli, un insieme finito di stati e una tabella di transizione. La macchina universale simula qualunque altra macchina di Turing codificandone la descrizione sul nastro. Turing (1936) dimostrò che il problema della fermata — decidere se una macchina arbitraria su un ingresso arbitrario si fermi — è indecidibile: nessun algoritmo universale può rispondere sempre correttamente. Ne segue che esistono problemi ben definiti ma non decidibili meccanicamente, e che la nozione intuitiva di «procedura effettiva» coincide con la computabilità di Turing (tesi di Church-Turing).',
+    ref: 'Riferimento: A. M. Turing, «On Computable Numbers, with an Application to the Entscheidungsproblem» (1936); M. Davis, Computability and Unsolvability; S. Arora e B. Barak, Computational Complexity: A Modern Approach.'
   },
 ];

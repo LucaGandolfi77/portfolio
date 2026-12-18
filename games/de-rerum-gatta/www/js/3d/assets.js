@@ -45,8 +45,11 @@ export function dressMaterials(root, { castShadow = true, receiveShadow = true }
   return root;
 }
 
+/* I gatti dei due fiori aggiunti in 0.3.0 riusano i modelli di Einstein e Lorenz. */
+const CAT_MODELS = { godel: 'einstein', turing: 'lorenz' };
+
 export async function loadAnimatedCat(id, opts = {}) {
-  const name = (id === 'gatta' || id === 'leopardi') ? 'gatta' : `cats/${id}`;
+  const name = (id === 'gatta' || id === 'leopardi') ? 'gatta' : `cats/${CAT_MODELS[id] || id}`;
   const gltf = await loadGlb(name);
   const root = T.cloneSkinned(gltf.scene);
   dressMaterials(root, opts);
