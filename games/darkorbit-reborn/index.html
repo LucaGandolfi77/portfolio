@@ -74,6 +74,7 @@
 
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
+      <div id="lowHpVignette" class="low-hp-vignette hidden"></div>
       <header class="hud-top">
         <div class="hud-vitals glass-panel holo-chamfer">
           <div class="vital-row">
@@ -138,6 +139,8 @@
       </header>
 
       <div id="toastStack" class="toast-stack"></div>
+      <div id="galacticEventBar" class="galactic-event-bar glass-panel holo-chamfer hidden"></div>
+      <div id="gpsBanner" class="gps-banner glass-panel hidden"></div>
       <div id="jackpotBar" class="jackpot-bar glass-panel holo-chamfer hidden"></div>
       <div id="beaconBar" class="beacon-bar glass-panel holo-chamfer hidden"></div>
       <div id="warpBanner" class="warp-banner glass-panel holo-chamfer hidden"></div>
@@ -146,11 +149,15 @@
       <button id="portalPrompt" class="portal-prompt hidden" title="Jump Portal [E]">⬡ JUMP</button>
       <div id="bhWarning" class="bh-warning hidden" data-i18n="blackHoleWarning">⚠ GRAVITY WELL — EVENT HORIZON NEAR</div>
 
-      <!-- War Universe Collapsible Nearby Target Radar + Allied Squad Panel -->
+      <!-- Live PvP Kill Feed -->
+      <div id="killFeed" class="kill-feed"></div>
+
+      <!-- War Universe Collapsible Nearby Target Radar + Allied Squad + Bounty Tracker -->
       <div id="radarWrap" class="radar-wrap">
         <button id="btnRadarToggle" class="radar-toggle glass-panel" title="Nearby Enemies & Targets">📡 RADAR <span id="radarCount">0</span></button>
         <div id="radarList" class="radar-list glass-panel hidden"></div>
         <div id="groupPanel" class="group-panel glass-panel hidden"></div>
+        <div id="questTracker" class="quest-tracker glass-panel"></div>
       </div>
 
       <!-- Comms & Combat Log -->

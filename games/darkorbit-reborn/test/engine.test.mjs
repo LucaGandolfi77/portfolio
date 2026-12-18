@@ -914,3 +914,80 @@ test('Auto-Orbit Kiting, RSB-75 Auto-Combo, Dual-Config Shields, Allied Squad, J
   for (let i = 0; i < 6; i++) e.step(0.1, {});
   assert.ok(e.state.player.hp >= Math.round(maxHp * 0.38), 'Home Station Docking rapidly repairs ship hull');
 });
+
+test('Galactic GPS Autopilot, Shield Shatter/Low-HP Events, Kill Feed & WANTED AI, Chain Bounties & Galactic Events', () => {
+  const e = new GameEngine(() => 0.5);
+  e.createPilot('Navigator', 'mmo');
+  e.redeemCode('INFINITY');
+  e.state.level = 10;
+
+  // 1. Galactic GPS Multi-Sector Autopilot (1-1 -> 1-2) & arrival
+  assert.equal(e.state.mapId, '1-1');
+  assert.equal(e.setGpsDestination('1-2'), true, 'GPS locks route from 1-1 to 1-2');
+  assert.deepEqual(e.state.gpsRoute, ['1-1', '1-2']);
+  const p12 = MAPS['1-1'].portals.find((pt) => pt.to === '1-2');
+  e.state.player.x = p12.x - 160;
+  e.state.player.y = p12.y;
+  // Step until GPS flies into portal and completes 3s jump into 1-2
+  for (let i = 0; i < 60 && e.state.mapId === '1-1'; i++) e.step(0.1, {});
+  assert.equal(e.state.mapId, '1-2', 'Galactic GPS automatically flew to portal and warped to 1-2');
+  assert.equal(e.state.gpsDest, null, 'GPS clears cleanly upon arrival');
+
+  // Manual input disengages active GPS
+  assert.equal(e.setGpsDestination('4-4'), true);
+  e.step(0.05, { moveX: 1, moveY: 0 });
+  assert.equal(e.state.gpsDest, null, 'Manual steering cancels active GPS');
+
+  // 2. Shield Shatter (shieldBreak) + Low-HP Alert (<25% HP)
+  e.state.aliens = [];
+  e.state.pilots = [];
+  const shAlien = e.spawnAlien('lordakia', 1400, 1400);
+  shAlien.shield = 50;
+  e.drainEvents();
+  e.damageAlien(shAlien, 500, 'laser');
+  const evs = e.drainEvents();
+  assert.ok(evs.some((x) => x.type === 'shieldBreak'), 'Depleting target shield emits shieldBreak VFX/audio event');
+
+  e.state.player.hp = Math.round(e.getComputedStats().maxHp * 0.15);
+  e.state.lowHpAlertCd = 0;
+  e.drainEvents();
+  e.step(0.05, {});
+  assert.ok(e.drainEvents().some((x) => x.type === 'lowHp'), 'Low hull (<25%) emits lowHp alert pulse');
+
+  // 3. Live Kill Feed + WANTED AI Escalation & Bounty Claim
+  e.buildMapEntities('4-4');
+  e.state.pilots = [];
+  e.state.killFeed = [];
+  const killer = e.spawnRivalPilot('eic', 'hunter', 2000, 2000, true);
+  const v1 = e.spawnRivalPilot('vru', 'hunter', 2050, 2000, false);
+  const v2 = e.spawnRivalPilot('vru', 'hunter', 2060, 2000, false);
+  e._damageAiVsAi(v1, 999999, killer);
+  e._damageAiVsAi(v2, 999999, killer);
+  assert.equal(killer.wantedLevel, 1, 'AI pilot with 2 kills escalates to WANTED ★1');
+  assert.equal(e.state.killFeed.length, 2, 'AI kills appear in live Kill Feed');
+  const uriBefore = e.state.uridium;
+  e.damageRivalPilot(killer, 999999, 'laser');
+  assert.ok(e.state.uridium >= uriBefore + killer.uridium + 250, 'Destroying WANTED AI awards extra +250 URI bounty');
+  assert.equal(e.state.killFeed[0].killer, e.state.callsign, 'Player kill pushed to top of Kill Feed');
+
+  // 4. Infinite Chain Bounties & 1-Tap Claim
+  const q0 = e.getHudQuestSummary();
+  assert.ok(q0 && q0.chain === 1 && q0.kind !== null, 'HUD Bounty Tracker starts at Chain #1');
+  e.state.activeBounty.progress = e.state.activeBounty.goal;
+  const eeBefore = e.state.extraEnergy;
+  assert.equal(e.claimActiveBounty(), true, 'Claiming completed bounty succeeds');
+  assert.ok(e.state.extraEnergy > eeBefore, 'Bounty claim awards Extra Energy');
+  assert.equal(e.state.activeBounty.chain, 2, 'Bounty automatically chains to #2');
+
+  // 5. Rotating Galactic Event (Boss Hunt in 4-4 -> 2x rewards + quick join warp)
+  e.buildMapEntities('1-1');
+  e.state.player.inCombatTimer = 0;
+  const ev = e.triggerGalacticEvent('boss_hunt');
+  assert.equal(ev.id, 'boss_hunt');
+  assert.equal(ev.mapId, '4-4');
+  assert.equal(e.goToGalacticEvent(), true, 'goToGalacticEvent initiates 3s Event Warp to 4-4');
+  for (let i = 0; i < 35; i++) e.step(0.1, {});
+  assert.equal(e.state.mapId, '4-4', 'Event Warp lands in 4-4');
+  assert.ok(e.state.aliens.some((a) => a.typeId === 'emperor_kristallon'), 'Boss Hunt spawns Emperor Kristallon in 4-4');
+  assert.ok(e._getSectorRewardMult() >= 2.0, 'Active Galactic Event grants 2x sector rewards');
+});

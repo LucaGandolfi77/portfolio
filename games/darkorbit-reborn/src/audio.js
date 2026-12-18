@@ -220,6 +220,17 @@ class SoundFX {
         this.tone(120, 30, 0.48, 'sine', 0.18, 0, 500);
       } else if (ev.type === 'instantShield') {
         this.tone(340, 920, 0.24, 'triangle', 0.12, 0, 2800);
+      } else if (ev.type === 'shieldBreak') {
+        // Crystalline energy-shield shatter!
+        this.tone(1850, 420, 0.18, 'triangle', 0.11, 0, 4200);
+        this.tone(1320, 240, 0.22, 'sawtooth', 0.08, 0.03, 3200);
+        this.noise(0.14, 0.08);
+      } else if (ev.type === 'targetLock') {
+        this.tone(880, 1320, 0.06, 'sine', 0.065, 0, 3200);
+      } else if (ev.type === 'lowHp') {
+        // Subtle hull integrity warning pulse (<25% HP)
+        this.tone(310, 250, 0.11, 'sine', 0.055, 0, 900);
+        this.tone(310, 250, 0.11, 'sine', 0.045, 0.16, 900);
       } else if (ev.type === 'empPulse') {
         this.tone(1250, 130, 0.36, 'sawtooth', 0.14, 0, 3400);
       } else if (ev.type === 'pickup') {

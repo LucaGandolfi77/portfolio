@@ -159,6 +159,24 @@ export class SpaceRenderer {
     this.invulnBubble.visible = false;
     this.scene.add(this.invulnBubble);
 
+    const stormGeo = new THREE.RingGeometry(0.988, 1.0, 72);
+    stormGeo.rotateX(-Math.PI / 2);
+    this.jpStormRing3D = new THREE.Mesh(
+      stormGeo,
+      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+    );
+    this.jpStormRing3D.visible = false;
+    this.scene.add(this.jpStormRing3D);
+
+    const orbitGeo = new THREE.RingGeometry(0.975, 1.0, 56);
+    orbitGeo.rotateX(-Math.PI / 2);
+    this.orbitRing3D = new THREE.Mesh(
+      orbitGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+    );
+    this.orbitRing3D.visible = false;
+    this.scene.add(this.orbitRing3D);
+
     const warpGeo = new THREE.TorusGeometry(2.1, 0.09, 10, 32);
     warpGeo.rotateX(Math.PI / 2);
     this.warpRing = new THREE.Mesh(
@@ -471,6 +489,16 @@ export class SpaceRenderer {
         }
       } else if (ev.type === 'shieldHit') {
         this.shieldFlash = 0.28;
+      } else if (ev.type === 'shieldBreak') {
+        this.shake = Math.min(1.4, this.shake + 0.32);
+        this._spawnBurst(ev.x, ev.y, 0x38bdf8, 18);
+        this._spawnShockwave(ev.x, ev.y, 0x7dd3fc, Math.max(2.2, (ev.size || 28) * 2.2 * WORLD_SCALE));
+        if (this.mode2d) {
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 10, maxR: (ev.size || 28) * 2.4, life: 0.42, maxLife: 0.42, color: '#7dd3fc', width: 3.5 });
+          this.fx2dRings.push({ x: ev.x, y: ev.y, r: 6, maxR: (ev.size || 28) * 1.6, life: 0.3, maxLife: 0.3, color: '#ffffff', width: 2 });
+        }
+      } else if (ev.type === 'shake') {
+        this.shake = Math.min(1.6, Math.max(this.shake, ev.intensity || 0.35));
       } else if (ev.type === 'pulsar') {
         this.shake = 1.1;
         this._spawnShockwave(ev.x, ev.y, 0xc084fc, 38);
@@ -766,9 +794,34 @@ export class SpaceRenderer {
       this.rangeRing.position.set(p.x * WORLD_SCALE, 0.04, p.y * WORLD_SCALE);
       this.rangeRing.scale.setScalar(effRange * WORLD_SCALE);
       this.rangeRing.material.color.setHex(inRange ? 0x4ade80 : 0xf59e0b);
+      if (state.autoOrbit && p.alive) {
+        const isGiant = tgt.id === 'dread_core' || tgt.id?.startsWith('dread_node') || tgt.id === 'lev_head' || tgt.id?.startsWith('lev_seg');
+        const orbR = Math.max(245, (state.playerRangeHint || 330) - 45 + (isGiant ? 115 : 0));
+        this.orbitRing3D.visible = true;
+        this.orbitRing3D.position.set(tgt.x * WORLD_SCALE, 0.06, tgt.y * WORLD_SCALE);
+        this.orbitRing3D.scale.setScalar(orbR * WORLD_SCALE);
+        this.orbitRing3D.material.opacity = 0.45 + Math.sin(timeNow * 5) * 0.2;
+      } else {
+        this.orbitRing3D.visible = false;
+      }
     } else {
       this.reticle.visible = false;
       this.rangeRing.visible = false;
+      this.orbitRing3D.visible = false;
+    }
+
+    // 3D Jackpot Shrinking Radiation Storm Ring
+    if (state.event?.type === 'jackpot' && state.event.zoneCenter && state.event.zoneRadius) {
+      this.jpStormRing3D.visible = true;
+      this.jpStormRing3D.position.set(
+        state.event.zoneCenter.x * WORLD_SCALE,
+        0.12,
+        state.event.zoneCenter.y * WORLD_SCALE,
+      );
+      this.jpStormRing3D.scale.setScalar(state.event.zoneRadius * WORLD_SCALE);
+      this.jpStormRing3D.material.opacity = 0.55 + Math.sin(timeNow * 5) * 0.25;
+    } else {
+      this.jpStormRing3D.visible = false;
     }
 
     if (state.waypoint) {

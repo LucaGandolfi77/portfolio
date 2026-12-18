@@ -145,6 +145,8 @@ function updateHUD() {
 
   el('barHp').style.width = `${Math.max(0, Math.min(100, (p.hp / Math.max(1, st.maxHp)) * 100))}%`;
   el('valHp').textContent = formatCompact(p.hp);
+  const lowHpVig = el('lowHpVignette');
+  if (lowHpVig) lowHpVig.classList.toggle('hidden', !(p.alive && st.maxHp > 0 && p.hp / st.maxHp < 0.25));
   el('barShd').style.width = `${Math.max(0, Math.min(100, (p.shield / Math.max(1, st.maxShield)) * 100))}%`;
   el('valShd').textContent = formatCompact(p.shield);
   el('barEng').style.width = `${Math.max(0, Math.min(100, (p.energy / p.maxEnergy) * 100))}%`;
@@ -320,6 +322,40 @@ function updateHUD() {
         gp.classList.add('hidden');
       }
     }
+    const qt = el('questTracker');
+    if (qt) {
+      const q = engine.getHudQuestSummary();
+      if (q) {
+        const isIt = getLang() === 'it';
+        const pct = Math.max(0, Math.min(100, Math.round((q.progress / Math.max(1, q.goal)) * 100)));
+        qt.classList.remove('hidden');
+        qt.classList.toggle('ready', q.ready);
+        qt.innerHTML = `
+          <div class="qt-head">
+            <span>🎯 BOUNTY #${q.chain}</span>
+            <span>${q.progress}/${q.goal}</span>
+          </div>
+          <div class="qt-title">${isIt ? q.titleIt : q.titleEn}</div>
+          <div class="qt-bar"><div style="width:${pct}%"></div></div>
+          <div class="qt-foot">
+            <span class="qt-rew">+${q.rewardUri} URI · +${q.rewardEe} EE</span>
+            ${q.ready
+              ? '<button class="qt-claim-btn" data-claim-bounty="1">🎁 CLAIM</button>'
+              : (q.hint && s.mapId !== q.hint ? `<button class="qt-go-btn" data-gps-hint="${q.hint}">🧭 ${q.hint}</button>` : '')}
+          </div>
+        `;
+      } else {
+        qt.classList.add('hidden');
+      }
+    }
+    const kf = el('killFeed');
+    if (kf) {
+      kf.innerHTML = (s.killFeed || []).slice(0, 4).map((k) => {
+        const cK = FACTIONS[k.killerFaction]?.color || '#e2e8f0';
+        const cV = FACTIONS[k.victimFaction]?.color || '#94a3b8';
+        return `<div class="kf-row"><span style="color:${cK}">${k.killer}</span> ${k.weapon} <span style="color:${cV}">${k.victim}</span></div>`;
+      }).join('');
+    }
   }
 
   const curShip = engine.getShipDef();
@@ -335,6 +371,29 @@ function updateHUD() {
       : `⬡ WARP JUMP → ${destName} · ${s.jumpTimer.toFixed(1)}s`;
   } else {
     wb.classList.add('hidden');
+  }
+
+  const geBar = el('galacticEventBar');
+  if (geBar) {
+    if (s.galacticEvent && s.event?.type !== 'jackpot') {
+      const ev = s.galacticEvent;
+      geBar.classList.remove('hidden');
+      geBar.innerHTML = `<span>${ev.icon} ${ev.name} · ${ev.mapId} · ${Math.ceil(ev.timeLeft)}s</span>
+        <button class="mini-btn accent" data-join-ev="1">⚡ ${s.mapId === ev.mapId ? 'TRACK' : 'JOIN'}</button>`;
+    } else {
+      geBar.classList.add('hidden');
+    }
+  }
+
+  const gpsBar = el('gpsBanner');
+  if (gpsBar) {
+    if (s.gpsDest && Array.isArray(s.gpsRoute) && s.gpsRoute.length > 1) {
+      gpsBar.classList.remove('hidden');
+      gpsBar.innerHTML = `<span>🧭 GPS → ${MAPS[s.gpsDest]?.name || s.gpsDest} (${s.gpsRoute.length - 1}j)</span>
+        <button class="mini-btn" data-gps-cancel="1" style="padding:1px 6px">✕</button>`;
+    } else {
+      gpsBar.classList.add('hidden');
+    }
   }
 
   const bb = el('beaconBar');
@@ -487,11 +546,11 @@ function drawMinimap(s, m) {
     const px = pl.x * sx;
     const py = pl.y * sy;
     const fCol = FACTIONS[pl.faction]?.color || '#fb923c';
-    if (pl.isAceBounty) {
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 1.5;
+    if (pl.isAceBounty || pl.wantedLevel > 0) {
+      ctx.strokeStyle = pl.wantedLevel > 0 ? '#f43f5e' : '#facc15';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.arc(px, py, pl.wantedLevel > 0 ? 5.6 : 5, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.fillStyle = fCol;
@@ -789,7 +848,9 @@ function renderModalTab() {
               return `<div class="item-card">
                 <strong>${m.name} ${cur ? '📍' : ''}</strong>
                 <p>Req Lvl ${m.reqLevel} · ${zoneTag}</p>
-                <button class="mini-btn ${cur ? 'active' : 'accent'}" data-jump-map="${m.id}">${cur ? 'Current Sector' : t('jumpCpu')}</button>
+                <div class="row-between">
+                  ${cur ? '<span class="badge">Current Sector</span>' : `<button class="mini-btn" data-gps-map="${m.id}">🧭 GPS (Free)</button><button class="mini-btn accent" data-jump-map="${m.id}">${t('jumpCpu')}</button>`}
+                </div>
               </div>`;
             }).join('')}
           </div>
@@ -1029,6 +1090,13 @@ function wireEvents() {
   });
 
   el('modalBody').addEventListener('click', (e) => {
+    const gpsBtn = e.target.closest('[data-gps-map]');
+    if (gpsBtn) {
+      if (engine.setGpsDestination(gpsBtn.dataset.gpsMap)) {
+        closeModal();
+      }
+      return;
+    }
     const svgJump = e.target.closest('[data-jump-map]');
     if (svgJump && !svgJump.matches('button')) {
       if (engine.jumpToMap(svgJump.dataset.jumpMap)) {
@@ -1148,6 +1216,30 @@ function wireEvents() {
       if (!row || !engine.state) return;
       engine.state.targetId = row.dataset.radarLock;
       engine.state.autoFire = true;
+      audio.handleEvents([{ type: 'targetLock' }]);
+    });
+  }
+  if (el('questTracker')) {
+    el('questTracker').addEventListener('click', (e) => {
+      if (e.target.closest('[data-claim-bounty]')) {
+        if (engine.claimActiveBounty()) {
+          saveNow();
+          updateHUD._lastRadar = 0;
+        }
+        return;
+      }
+      const goBtn = e.target.closest('[data-gps-hint]');
+      if (goBtn) engine.setGpsDestination(goBtn.dataset.gpsHint);
+    });
+  }
+  if (el('galacticEventBar')) {
+    el('galacticEventBar').addEventListener('click', (e) => {
+      if (e.target.closest('[data-join-ev]')) engine.goToGalacticEvent();
+    });
+  }
+  if (el('gpsBanner')) {
+    el('gpsBanner').addEventListener('click', (e) => {
+      if (e.target.closest('[data-gps-cancel]')) engine.cancelGps();
     });
   }
   if (el('thumbCluster')) {
@@ -1256,6 +1348,7 @@ function wireEvents() {
     if (bestPilot) {
       s.targetId = bestPilot.id;
       s.autoFire = true;
+      audio.handleEvents([{ type: 'targetLock' }]);
       return;
     }
     let bestAlien = null;
@@ -1267,10 +1360,12 @@ function wireEvents() {
     if (bestAlien) {
       s.targetId = bestAlien.id;
       s.autoFire = true;
+      audio.handleEvents([{ type: 'targetLock' }]);
       return;
     }
     s.waypoint = { x: wp.x, y: wp.y };
     s.autopilot = false;
+    engine.cancelGps(true);
   };
   el('glCanvas').addEventListener('pointerdown', handleCanvasPointer);
   el('overlayCanvas').addEventListener('pointerdown', handleCanvasPointer);
@@ -1283,6 +1378,7 @@ function wireEvents() {
     const bounds = engine.getMapBounds();
     engine.state.waypoint = { x: rx * bounds.width, y: ry * bounds.height };
     engine.state.autopilot = false;
+    engine.cancelGps(true);
   });
 
   window.addEventListener('keydown', (e) => {

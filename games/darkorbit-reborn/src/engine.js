@@ -107,6 +107,14 @@ export class GameEngine {
       rsbCombo: false,
       configShields: { 1: null, 2: null },
       groupIds: [],
+      gpsRoute: [],
+      gpsDest: null,
+      killFeed: [],
+      bountyChain: 0,
+      activeBounty: this._rollNextBounty(1, 0, faction),
+      galacticEvent: null,
+      nextGalacticEventTimer: 55,
+      lowHpAlertCd: 0,
       empLockTimer: 0,
       slowTimer: 0,
       drones: 0,
@@ -259,6 +267,8 @@ export class GameEngine {
       autoRocket: !!s.autoRocket,
       autoRetaliate: s.autoRetaliate !== false,
       rsbCombo: !!s.rsbCombo,
+      bountyChain: s.bountyChain || 0,
+      activeBounty: s.activeBounty || null,
       extraEnergy: s.extraEnergy ?? 20,
       palladium: s.palladium ?? 0,
       gateMaterializer: s.gateMaterializer,
@@ -308,6 +318,8 @@ export class GameEngine {
       autoRocket: !!data.autoRocket,
       autoRetaliate: data.autoRetaliate !== false,
       rsbCombo: !!data.rsbCombo,
+      bountyChain: data.bountyChain || 0,
+      activeBounty: data.activeBounty || this._rollNextBounty(data.level || 1, data.bountyChain || 0, data.faction || 'mmo'),
       extraEnergy: data.extraEnergy ?? 20,
       palladium: data.palladium ?? 0,
       gateMaterializer: data.gateMaterializer ? {
@@ -591,6 +603,24 @@ export class GameEngine {
     if (m.isGate) {
       this.startGateWave(1);
     }
+
+    // Galactic GPS multi-sector progression
+    if (s.gpsDest) {
+      if (s.gpsDest === mapId) {
+        this.toast(`🧭 GPS Arrived: ${m.name}!`);
+        s.gpsDest = null;
+        s.gpsRoute = [];
+      } else {
+        const nextRoute = this.findMapRoute(mapId, s.gpsDest);
+        s.gpsRoute = nextRoute.length > 1 ? nextRoute : [];
+        if (!s.gpsRoute.length) s.gpsDest = null;
+      }
+    }
+
+    // Materialize active Galactic Event spawns when entering the event sector
+    if (s.galacticEvent && s.galacticEvent.mapId === mapId && !m.isGate && !m.isJackpot) {
+      this._ensureGalacticEventSpawns();
+    }
   }
 
   _populateMapPilots(m) {
@@ -708,6 +738,8 @@ export class GameEngine {
       invulnTimer: 0,
       empStunTimer: 0,
       slowTimer: 0,
+      killStreak: 0,
+      wantedLevel: 0,
       cloakTimer: 0,
       inCombatTimer: 0,
       orbitDir: this.rng() < 0.5 ? 1 : -1,
@@ -1146,6 +1178,241 @@ export class GameEngine {
     s.jumpIsHomeCpu = true;
     this.emit('warp', { to: home });
     this.toast(`🏠 Free Home Jump CPU → ${home} (5s — stay out of combat!)`);
+    return true;
+  }
+
+  // --- Galactic GPS Multi-Sector Autopilot ---
+
+  setGpsDestination(targetMapId) {
+    const s = this.state;
+    const dest = MAPS[targetMapId];
+    if (!dest || dest.isGate) return false;
+    if (s.mapId === targetMapId) {
+      s.gpsDest = null;
+      s.gpsRoute = [];
+      this.toast(`🧭 Already in ${dest.name}!`);
+      return true;
+    }
+    const route = this.findMapRoute(s.mapId, targetMapId);
+    if (!route || route.length < 2) {
+      this.toast(`No portal route to ${dest.name}`);
+      return false;
+    }
+    s.gpsDest = targetMapId;
+    s.gpsRoute = route;
+    s.autopilot = false;
+    s.autoOrbit = false;
+    s.waypoint = null;
+    this.toast(`🧭 GPS locked → ${dest.name} (${route.length - 1} jump${route.length > 2 ? 's' : ''})`);
+    this.log(`GPS route: ${route.join(' → ')}`, '#38bdf8');
+    return true;
+  }
+
+  cancelGps(silent = false) {
+    const s = this.state;
+    if (!s.gpsDest && (!s.gpsRoute || !s.gpsRoute.length)) return;
+    s.gpsDest = null;
+    s.gpsRoute = [];
+    if (!silent) this.toast('🧭 GPS disengaged');
+  }
+
+  // --- Live Kill Feed & WANTED AI Pilots ---
+
+  pushKillFeed(killer, killerFaction, victim, victimFaction, weapon = '⚡') {
+    const s = this.state;
+    if (!Array.isArray(s.killFeed)) s.killFeed = [];
+    s.killFeed.unshift({
+      id: `kf_${this.nextId++}`,
+      killer,
+      killerFaction,
+      victim,
+      victimFaction,
+      weapon,
+      mapId: s.mapId,
+      age: 0,
+    });
+    if (s.killFeed.length > 5) s.killFeed.length = 5;
+  }
+
+  // --- Infinite Chain Bounties & HUD Quest Tracker ---
+
+  _rollNextBounty(level = 1, chain = 0, faction = 'mmo') {
+    const facIdx = faction === 'mmo' ? 1 : faction === 'eic' ? 2 : 3;
+    const scale = 1 + chain * 0.22 + Math.max(0, level - 1) * 0.14;
+    const pool = [
+      { kind: 'alien', target: 'any', titleEn: `Destroy ${4 + Math.min(6, chain)} Aliens`, titleIt: `Distruggi ${4 + Math.min(6, chain)} Alieni`, goal: 4 + Math.min(6, chain), hint: `${facIdx}-2` },
+      { kind: 'box', target: 'any', titleEn: `Collect ${3 + Math.min(5, chain)} Bonus Boxes`, titleIt: `Raccogli ${3 + Math.min(5, chain)} Bonus Box`, goal: 3 + Math.min(5, chain), hint: '4-1' },
+      { kind: 'pilot', target: 'any', titleEn: `Eliminate ${2 + Math.min(4, Math.floor(chain / 2))} Rival Pilots`, titleIt: `Affonda ${2 + Math.min(4, Math.floor(chain / 2))} Piloti Nemici`, goal: 2 + Math.min(4, Math.floor(chain / 2)), hint: '4-4' },
+      { kind: 'boss', target: 'any', titleEn: 'Destroy 1 Cubikon or Boss', titleIt: 'Distruggi 1 Cubikon o Boss', goal: 1, hint: `${facIdx}-6` },
+    ];
+    const picked = pool[chain % pool.length];
+    return {
+      id: `bounty_${chain + 1}`,
+      chain: chain + 1,
+      kind: picked.kind,
+      target: picked.target,
+      titleEn: picked.titleEn,
+      titleIt: picked.titleIt,
+      hint: picked.hint,
+      progress: 0,
+      goal: picked.goal,
+      reward: {
+        credits: Math.round(9000 * scale),
+        uridium: Math.round(220 * scale),
+        xp: Math.round(2800 * scale),
+        ee: 3 + Math.min(7, chain),
+        disks: (chain + 1) % 3 === 0 ? 2 : 0,
+      },
+    };
+  }
+
+  recordBountyProgress(kind, amount = 1) {
+    const s = this.state;
+    const b = s?.activeBounty;
+    if (!b || b.progress >= b.goal) return;
+    if (b.kind !== kind) return;
+    b.progress = Math.min(b.goal, b.progress + amount);
+    if (b.progress >= b.goal) {
+      this.toast(`🎁 Bounty ready to claim: ${b.titleEn}!`);
+    }
+  }
+
+  claimActiveBounty() {
+    const s = this.state;
+    const b = s?.activeBounty;
+    if (!b || b.progress < b.goal) return false;
+    s.credits += b.reward.credits;
+    s.uridium += b.reward.uridium;
+    s.extraEnergy += b.reward.ee;
+    if (b.reward.disks) s.logDisks += b.reward.disks;
+    this.addXp(b.reward.xp);
+    s.bountyChain = (s.bountyChain || 0) + 1;
+    this.emit('levelUp', { level: s.level });
+    const dStr = b.reward.disks ? ` · +${b.reward.disks} Disks` : '';
+    this.toast(`🎁 Bounty #${b.chain} claimed! +${b.reward.uridium} URI · +${b.reward.ee} EE${dStr}`);
+    this.log(`Bounty #${b.chain} complete (+${b.reward.uridium} URI, +${b.reward.ee} EE)`, '#facc15');
+    s.activeBounty = this._rollNextBounty(s.level, s.bountyChain, s.faction);
+    return true;
+  }
+
+  getHudQuestSummary() {
+    const s = this.state;
+    if (!s) return null;
+    const b = s.activeBounty;
+    if (b) {
+      return {
+        source: 'bounty',
+        chain: b.chain,
+        titleEn: b.titleEn,
+        titleIt: b.titleIt,
+        progress: b.progress,
+        goal: b.goal,
+        ready: b.progress >= b.goal,
+        hint: b.hint,
+        rewardUri: b.reward.uridium,
+        rewardEe: b.reward.ee,
+      };
+    }
+    return null;
+  }
+
+  // --- Automated Rotating Galactic Events ---
+
+  triggerGalacticEvent(forceType = null) {
+    const s = this.state;
+    const facIdx = s.faction === 'mmo' ? 1 : s.faction === 'eic' ? 2 : 3;
+    const defs = [
+      {
+        id: 'crazy_cubikon',
+        name: 'CRAZY CUBIKON (2.5×)',
+        icon: '🧊',
+        mapId: `${facIdx}-6`,
+        duration: 85,
+        rewardMult: 2.5,
+        desc: 'Extra Cubikon hives spawned with 2.5× rewards!',
+      },
+      {
+        id: 'spaceball_live',
+        name: 'SPACEBALL LIVE',
+        icon: '⚽',
+        mapId: '4-4',
+        duration: 95,
+        rewardMult: 1.5,
+        desc: 'Push the Spaceball into your faction portal in 4-4!',
+      },
+      {
+        id: 'boss_hunt',
+        name: 'EMPEROR BOSS HUNT (2×)',
+        icon: '👑',
+        mapId: '4-4',
+        duration: 85,
+        rewardMult: 2.0,
+        desc: 'Emperor Kristallon sighted in 4-4 — 2× sector rewards!',
+      },
+    ];
+    const picked = forceType
+      ? (defs.find((d) => d.id === forceType) || defs[0])
+      : defs[Math.floor(this.rng() * defs.length)];
+    s.galacticEvent = {
+      ...picked,
+      timeLeft: picked.duration,
+    };
+    s.nextGalacticEventTimer = picked.duration + 55;
+    if (s.mapId === picked.mapId) {
+      this._ensureGalacticEventSpawns();
+    }
+    this.toast(`${picked.icon} GALACTIC EVENT: ${picked.name} in ${picked.mapId}!`);
+    this.log(`Galactic Event: ${picked.name} (${picked.mapId})`, '#facc15');
+    return s.galacticEvent;
+  }
+
+  _ensureGalacticEventSpawns() {
+    const s = this.state;
+    const ev = s.galacticEvent;
+    if (!ev || s.mapId !== ev.mapId) return;
+    const bounds = this.getMapBounds();
+    if (ev.id === 'crazy_cubikon') {
+      const cubis = s.aliens.filter((a) => a.typeId === 'cubikon').length;
+      if (cubis < 3) {
+        this.spawnCubikonNest(bounds.width * 0.35, bounds.height * 0.42);
+        this.spawnCubikonNest(bounds.width * 0.65, bounds.height * 0.58);
+      }
+    } else if (ev.id === 'boss_hunt') {
+      if (!s.aliens.some((a) => a.typeId === 'emperor_kristallon')) {
+        this.spawnAlien('emperor_kristallon', bounds.width * 0.5, bounds.height * 0.45);
+      }
+    } else if (ev.id === 'spaceball_live') {
+      if (!s.spaceball) {
+        s.event = { type: 'spaceball', goals: { mmo: 0, eic: 0, vru: 0 } };
+        s.spaceball = { x: bounds.width * 0.5, y: bounds.height * 0.5, vx: 0, vy: 0, hp: 999999 };
+      }
+    }
+  }
+
+  goToGalacticEvent() {
+    const s = this.state;
+    const ev = s.galacticEvent;
+    if (!ev || !s.player.alive) return false;
+    if (s.mapId === ev.mapId) {
+      this._ensureGalacticEventSpawns();
+      const target = s.spaceball
+        || s.aliens.find((a) => a.typeId === 'emperor_kristallon' || a.typeId === 'cubikon');
+      if (target) {
+        s.waypoint = { x: target.x, y: target.y };
+        this.toast(`${ev.icon} Heading straight to ${ev.name}!`);
+      }
+      return true;
+    }
+    if (s.player.inCombatTimer > 0) {
+      return this.setGpsDestination(ev.mapId);
+    }
+    // Out of combat: fast 3s Event Warp directly into the event sector!
+    s.jumpTimer = 3.0;
+    s.jumpTarget = ev.mapId;
+    s.jumpOrigin = { x: s.player.x, y: s.player.y };
+    s.jumpIsHomeCpu = false;
+    this.emit('warp', { to: ev.mapId });
+    this.toast(`${ev.icon} Event Warp → ${MAPS[ev.mapId]?.name || ev.mapId} (3s)`);
     return true;
   }
 
@@ -2035,7 +2302,36 @@ export class GameEngine {
     s.fortifyTimer = Math.max(0, s.fortifyTimer - dt);
     s.empLockTimer = Math.max(0, s.empLockTimer - dt);
     s.slowTimer = Math.max(0, s.slowTimer - dt);
+    s.lowHpAlertCd = Math.max(0, (s.lowHpAlertCd || 0) - dt);
     p.fireCd = Math.max(0, p.fireCd - dt);
+
+    // Decay Live Kill Feed entries after 12s
+    if (Array.isArray(s.killFeed) && s.killFeed.length) {
+      for (let i = s.killFeed.length - 1; i >= 0; i--) {
+        s.killFeed[i].age += dt;
+        if (s.killFeed[i].age >= 12) s.killFeed.splice(i, 1);
+      }
+    }
+
+    // Rotating Galactic Events ticker
+    if (s.galacticEvent) {
+      s.galacticEvent.timeLeft -= dt;
+      if (s.galacticEvent.timeLeft <= 0) {
+        this.log(`Galactic Event ended: ${s.galacticEvent.name}`, '#94a3b8');
+        s.galacticEvent = null;
+      }
+    } else if (!MAPS[s.mapId]?.isGate && !MAPS[s.mapId]?.isJackpot) {
+      s.nextGalacticEventTimer = (s.nextGalacticEventTimer ?? 55) - dt;
+      if (s.nextGalacticEventTimer <= 0) {
+        this.triggerGalacticEvent();
+      }
+    }
+
+    // Critical hull audio pulse (<25% HP)
+    if (p.alive && st.maxHp > 0 && p.hp / st.maxHp < 0.25 && s.lowHpAlertCd <= 0) {
+      s.lowHpAlertCd = 2.0;
+      this.emit('lowHp', { ratio: p.hp / st.maxHp });
+    }
 
     // HST-2 Hellstorm 5-rocket auto-loader
     if (p.alive && s.launcherLoaded < s.launcherMax && (s.launcherAmmo[s.launcherId] || 0) > 0) {
@@ -2123,6 +2419,25 @@ export class GameEngine {
         s.waypoint = null;
         s.autopilot = false;
         s.autoOrbit = false;
+        if (s.gpsDest) this.cancelGps(true);
+      } else if (s.gpsDest && Array.isArray(s.gpsRoute) && s.gpsRoute.length > 1 && s.jumpTimer <= 0) {
+        // Galactic GPS Multi-Sector Autopilot: fly to next portal & jump automatically!
+        const nextMapId = s.gpsRoute[1];
+        const nextPortal = (m.portals || []).find((pt) => pt.to === nextMapId);
+        if (nextPortal) {
+          const dxP = nextPortal.x - p.x;
+          const dyP = nextPortal.y - p.y;
+          const dP = Math.hypot(dxP, dyP);
+          if (dP <= 115) {
+            this.tryJumpPortal();
+          } else {
+            mx = dxP / dP;
+            my = dyP / dP;
+            if (p.energy > 45) input = { ...input, boost: true };
+          }
+        } else {
+          this.cancelGps(true);
+        }
       } else if (s.autopilot) {
         this._runAutopilot(st);
       }
@@ -2483,7 +2798,9 @@ export class GameEngine {
 
   _getSectorRewardMult() {
     const s = this.state;
-    return s.beaconController && s.beaconController === s.faction ? 1.25 : 1.0;
+    const beaconMult = s.beaconController && s.beaconController === s.faction ? 1.25 : 1.0;
+    const evMult = s.galacticEvent && s.galacticEvent.mapId === s.mapId ? (s.galacticEvent.rewardMult || 1.0) : 1.0;
+    return beaconMult * evMult;
   }
 
   registerKill(customTitle = null, customColor = '#facc15') {
@@ -2901,15 +3218,20 @@ export class GameEngine {
     const s = this.state;
     let rem = rawDmg;
     let absorbed = 0;
+    const hadShield = alien.shield > 0;
     if (alien.shield > 0) {
       const absorbRatio = clamp(0.7 - bypass, 0.2, 0.7);
       absorbed = Math.min(alien.shield, Math.round(rem * absorbRatio));
       alien.shield -= absorbed;
       rem -= absorbed;
+      if (hadShield && alien.shield <= 0) {
+        this.emit('shieldBreak', { x: alien.x, y: alien.y, size: alien.size || 28 });
+      }
     }
     alien.hp -= rem;
     alien.lastHitTimer = 0;
     const isCrit = rawDmg >= 900 || src === 'rocket' || src === 'nuke';
+    if (isCrit) this.emit('shake', { intensity: src === 'nuke' ? 0.55 : 0.18 });
     this.emit('impact', { x: alien.x, y: alien.y, shieldHit: absorbed > 0, size: alien.size || 26 });
     this.emit('dmgNum', { x: alien.x, y: alien.y, amount: rawDmg, color: '#ff2e2e', isCrit });
 
@@ -2971,6 +3293,11 @@ export class GameEngine {
       this.addXp(Math.round(def.xp * this._getSectorRewardMult()));
       this.registerKill();
       s.questProgress.kill[def.id] = (s.questProgress.kill[def.id] || 0) + 1;
+      this.recordBountyProgress('alien', 1);
+      if (def.isBoss || def.id === 'cubikon' || def.id === 'battleray') {
+        this.recordBountyProgress('boss', 1);
+        this.emit('shake', { intensity: 0.75 });
+      }
       this.checkQuests();
       this.emit('explosion', { x: alien.x, y: alien.y, size: alien.size });
 
@@ -3022,14 +3349,19 @@ export class GameEngine {
     }
     if (rival.fortifyTimer > 0) rawDmg = Math.round(rawDmg * 0.5);
     let rem = rawDmg;
+    const hadShield = rival.shield > 0;
     if (rival.shield > 0) {
       const absorbRatio = clamp(0.75 - bypass, 0.25, 0.75);
       const absorbed = Math.min(rival.shield, Math.round(rem * absorbRatio));
       rival.shield -= absorbed;
       rem -= absorbed;
+      if (hadShield && rival.shield <= 0) {
+        this.emit('shieldBreak', { x: rival.x, y: rival.y, size: 30 });
+      }
     }
     rival.hp -= rem;
     const isCrit = rawDmg >= 900 || src === 'rocket' || src === 'nuke';
+    if (isCrit) this.emit('shake', { intensity: 0.22 });
     this.emit('impact', { x: rival.x, y: rival.y, shieldHit: rival.shield > 0, size: 28 });
     this.emit('dmgNum', { x: rival.x, y: rival.y, amount: rawDmg, color: '#ff2e2e', isCrit });
 
@@ -3047,6 +3379,22 @@ export class GameEngine {
       s.wanted = Math.min(5, s.wanted + 1);
       s.sectorControl[s.faction] = Math.min(80, (s.sectorControl[s.faction] || 33) + 6);
       this.addXp(Math.round(rival.xp * secBonus));
+      this.recordBountyProgress('pilot', 1);
+      this.pushKillFeed(
+        s.callsign,
+        s.faction,
+        rival.baseName || rival.callsign,
+        rival.faction,
+        src === 'rocket' ? '🚀' : src === 'nuke' ? '☢️' : '⚡',
+      );
+      if (rival.wantedLevel > 0) {
+        const wUri = 250 * rival.wantedLevel;
+        const wCr = 15000 * rival.wantedLevel;
+        s.uridium += wUri;
+        s.credits += wCr;
+        this.toast(`☠️ WANTED ★${rival.wantedLevel} BOUNTY! +${wUri} URI & +${wCr.toLocaleString()} CR`);
+        this.log(`Claimed WANTED ★${rival.wantedLevel} bounty on ${rival.baseName || rival.callsign}!`, '#f43f5e');
+      }
       if (rival.isAceBounty) {
         s.logDisks += 3;
         s.extraEnergy += 5;
@@ -3083,12 +3431,18 @@ export class GameEngine {
     let rem = rawDmg;
     let absorbed = 0;
     if (p.shield > 0) {
+      const hadShield = p.shield > 0;
       absorbed = Math.min(p.shield, Math.round(rem * st.shieldAbsorb));
       p.shield -= absorbed;
       rem -= absorbed;
       this.emit('shieldHit', { x: p.x, y: p.y });
+      if (hadShield && p.shield <= 0) {
+        this.emit('shieldBreak', { x: p.x, y: p.y, size: 32 });
+        this.emit('shake', { intensity: 0.45 });
+      }
     }
     p.hp -= rem;
+    if (rawDmg >= 650) this.emit('shake', { intensity: 0.30 });
     this.emit('impact', { x: p.x, y: p.y, shieldHit: absorbed > 0, size: 28 });
     this.emit('dmgNum', { x: p.x, y: p.y, amount: rawDmg, color: '#ff2e2e', isCrit: rawDmg >= 650 });
 
@@ -3129,6 +3483,7 @@ export class GameEngine {
       return;
     }
     s.questProgress.box += 1;
+    this.recordBountyProgress('box', 1);
     if (box.kind === 'pirateBootyBox') {
       s.uridium += 25 + Math.floor(this.rng() * 35);
       s.credits += 2500;
@@ -3687,6 +4042,23 @@ export class GameEngine {
       if (s.targetId === target.id) {
         s.targetId = null;
         s.autoFire = false;
+      }
+      if (attacker && attacker.isPilot) {
+        attacker.killStreak = (attacker.killStreak || 0) + 1;
+        const prevW = attacker.wantedLevel || 0;
+        const nextW = attacker.killStreak >= 5 ? 3 : attacker.killStreak >= 3 ? 2 : attacker.killStreak >= 2 ? 1 : 0;
+        attacker.wantedLevel = nextW;
+        this.pushKillFeed(
+          attacker.baseName || attacker.callsign,
+          attacker.faction,
+          target.baseName || target.callsign,
+          target.faction,
+          '⚡',
+        );
+        if (nextW > prevW) {
+          attacker.callsign = `☠ ★${nextW} [${attacker.faction.toUpperCase()}] ${attacker.baseName || 'Ace'}`;
+          this.log(`☠️ ${attacker.baseName || attacker.callsign} is now WANTED ★${nextW} (+${250 * nextW} URI bounty)!`, '#f43f5e');
+        }
       }
       this.emit('explosion', { x: target.x, y: target.y, size: 34 });
       const m = MAPS[s.mapId];

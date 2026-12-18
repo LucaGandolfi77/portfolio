@@ -354,6 +354,30 @@ export function runSelfTests() {
     assert(e.state.mapId === '1-1', 'Home Jump CPU returns to 1-1 Home Base');
   });
 
+  check('25. Galactic GPS, Shield Shatter, Kill Feed WANTED, Chain Bounties & Live Events', () => {
+    const e = new GameEngine(() => 0.5);
+    e.createPilot('Navigator', 'mmo');
+    e.redeemCode('INFINITY');
+    e.state.level = 10;
+    assert(e.setGpsDestination('1-2') && e.state.gpsRoute.length === 2, 'GPS computes route');
+    const p12 = MAPS['1-1'].portals.find((pt) => pt.to === '1-2');
+    e.state.player.x = p12.x - 100;
+    e.state.player.y = p12.y;
+    for (let i = 0; i < 50 && e.state.mapId === '1-1'; i++) e.step(0.1, {});
+    assert(e.state.mapId === '1-2', 'GPS auto-jumps to destination');
+    e.state.aliens = [];
+    const a = e.spawnAlien('lordakia', 1400, 1400);
+    a.shield = 40;
+    e.drainEvents();
+    e.damageAlien(a, 400, 'laser');
+    assert(e.drainEvents().some((x) => x.type === 'shieldBreak'), 'Shield Shatter event emitted');
+    e.state.activeBounty.progress = e.state.activeBounty.goal;
+    assert(e.claimActiveBounty() && e.state.activeBounty.chain === 2, 'Chain Bounty claims & advances');
+    e.state.player.inCombatTimer = 0;
+    e.triggerGalacticEvent('boss_hunt');
+    assert(e.goToGalacticEvent(), 'Galactic Event join warp starts');
+  });
+
   lines.push('');
   lines.push(`RESULT: ${passed}/${passed + failed} PASS`);
   return { passed, failed, lines };
