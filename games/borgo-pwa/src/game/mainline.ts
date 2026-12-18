@@ -14,15 +14,20 @@ export type ServicePhase = 'away' | 'arriving' | 'dwell' | 'departing';
 
 /**
  * Running track beside the station building (platform 2; platform 1 is the old shuttle's). West → east.
- * East of the station it follows OSM ways 1045531428 and 981034681, then the line towards Fornovo
- * (981034680) up to the east edge of the map.
+ * In OpenStreetMap its way (1045531428) leads on to the Fornovo line, but its trains go to Parma and
+ * Bologna: a long crossover (not an OSM way) takes it onto the main line towards Parma (323269012),
+ * which it follows up to the east edge of the map.
  */
-const TRACK_A_PTS: RailPoint[] = [
-  { x: -872.6, z: -520.4 }, { x: -800.9, z: -494.2 }, { x: -448.1, z: -365.3 }, { x: -20.2, z: -214.6 },
-  { x: 47.4, z: -189.4 }, { x: 80.2, z: -172.8 }, { x: 174.2, z: -138.3 }, { x: 484.9, z: -25.1 },
-  { x: 947.5, z: 153.7 }, { x: 1173.2, z: 237.6 }, { x: 1479.3, z: 346.5 }, { x: 1822, z: 476.2 },
-  { x: 1845.6, z: 485.2 }, { x: 2102.6, z: 582.8 }, { x: 2282.9, z: 668.5 }, { x: 2425.5, z: 756.2 },
-  { x: 2520, z: 823.1 }
+const TRACK_A_PTS: RailPoint[][] = [
+  [
+    { x: -872.6, z: -520.4 }, { x: -800.9, z: -494.2 }, { x: -448.1, z: -365.3 }, { x: -20.2, z: -214.6 },
+    { x: 47.4, z: -189.4 }, { x: 80.2, z: -172.8 }, { x: 174.2, z: -138.3 }, { x: 484.9, z: -25.1 },
+    { x: 947.5, z: 153.7 }, { x: 1173.2, z: 237.6 }, { x: 1479.3, z: 346.5 }, { x: 1750, z: 448.9 }
+  ],
+  [
+    { x: 1902.1, z: 497.4 }, { x: 2050, z: 551.2 }, { x: 2219.3, z: 613.9 }, { x: 2415.4, z: 691.3 },
+    { x: 2520, z: 738.3 }
+  ]
 ];
 /**
  * Outer running track, beside the island platform 3. West → east. East of the station it follows
@@ -65,8 +70,8 @@ export interface Track {
   platform: Stop;
   /** A wayside halt further down the line (Salsomaggiore branch only). */
   halt?: Stop;
-  /** The stretch [from, to] that follows the OpenStreetMap ways; the rest is drawn beyond the map. */
-  osm: [number, number];
+  /** The stretches [from, to] that follow the OpenStreetMap ways; the rest is drawn by the game. */
+  osm: [number, number][];
   /** Pieces of the track that are not OSM ways (they need their own bed and rails). */
   extra: RailPoint[][];
 }
@@ -86,21 +91,28 @@ function lengthOf(pts: RailPoint[]): number {
 }
 
 /**
- * Build a track from its OSM polyline, with an optional tail (not on OSM) and straight runs past
- * both ends. `west`/`east`: metres added before the first and after the last point.
+ * Build a track from its OSM polylines: consecutive pieces are joined by a straight link (not on
+ * OSM), and straight runs are added past both ends. `west`/`east`: metres added before the first
+ * and after the last point.
  */
-function makeTrack(id: TrackId, osm: RailPoint[], platform: Stop, opts: { west: number; east: number; tail?: RailPoint[]; halt?: Stop }): Track {
-  const tail = opts.tail ?? [];
-  const body = [...osm, ...tail];
+function makeTrack(id: TrackId, osm: RailPoint[] | RailPoint[][], platform: Stop, opts: { west: number; east: number; halt?: Stop }): Track {
+  const pieces = (Array.isArray(osm[0]) ? osm : [osm]) as RailPoint[][];
+  const body = pieces.flat();
   const pts = [...body];
   const extra: RailPoint[][] = [];
   if (opts.west > 0) { const w = stretch(body[1], body[0], opts.west); pts.unshift(w); extra.push([w, body[0]]); }
-  if (tail.length) extra.push([osm[osm.length - 1], ...tail]);
+  for (let i = 1; i < pieces.length; i++) extra.push([pieces[i - 1][pieces[i - 1].length - 1], pieces[i][0]]);
   if (opts.east > 0) { const e = stretch(body[body.length - 2], body[body.length - 1], opts.east); pts.push(e); extra.push([body[body.length - 1], e]); }
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
-  const from = opts.west;
-  return { id, pts, cum, length: cum[cum.length - 1], platform, halt: opts.halt, osm: [from, from + lengthOf(osm)], extra };
+  const ranges: [number, number][] = [];
+  let at = opts.west;
+  pieces.forEach((piece, i) => {
+    if (i > 0) { const a = pieces[i - 1][pieces[i - 1].length - 1], b = piece[0]; at += Math.hypot(b.x - a.x, b.z - a.z); }
+    ranges.push([at, at + lengthOf(piece)]);
+    at += lengthOf(piece);
+  });
+  return { id, pts, cum, length: cum[cum.length - 1], platform, halt: opts.halt, osm: ranges, extra };
 }
 
 const stop = (number: number, it: string, en: string, centre: RailPoint, half: number): Stop => ({ number, name: { it, en }, centre, half });
@@ -503,8 +515,7 @@ export function besideDoors(state: ServiceState, p: RailPoint): boolean {
 /** Level crossing of Via Marconi over the running tracks and the Salsomaggiore branch. */
 export const LEVEL_CROSSING: RailPoint = { x: 99, z: -167 };
 
-/** `bridge`: the road passes over the line, so there are no barriers; the traffic still waits for the train. */
-export interface Crossing { id: string; at: RailPoint; radius: number; name: string; bridge?: boolean }
+export interface Crossing { id: string; at: RailPoint; radius: number; name: string }
 
 /** Every level crossing with its barriers: road closures for the traffic use `radius`. */
 export const CROSSINGS: Crossing[] = [
@@ -512,7 +523,8 @@ export const CROSSINGS: Crossing[] = [
   { id: 'zani', at: { x: -778, z: -292 }, radius: 9, name: 'Via Abate Pietro Zani' },
   { id: 'illica', at: { x: -1047, z: 103 }, radius: 9, name: 'Via Luigi Illica' },
   { id: 'trieste', at: { x: -1421, z: 1084 }, radius: 9, name: 'Viale Trieste' },
-  { id: 'tangenziale', at: { x: 2087, z: 568 }, radius: 16, name: 'Tangenziale via Emilia', bridge: true }
+  // In reality the Tangenziale passes over the line; the game draws its roads flat, so it gets barriers.
+  { id: 'tangenziale', at: { x: 2087, z: 568 }, radius: 16, name: 'Tangenziale via Emilia' }
 ];
 
 /** True while a train is close enough for the barriers of `crossing` (default Via Marconi) to be down. */

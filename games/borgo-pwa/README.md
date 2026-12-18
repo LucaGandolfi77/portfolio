@@ -141,7 +141,7 @@ The script reads the tracked OSM-derived snapshot `fidenza-city-v3/data/city.jso
 - **Check against the official maps:** `node scripts/map-report.mjs` compares the footprints with the cadastre (Agenzia delle Entrate, CC BY 4.0) and the DBTR at 1 m and writes `data/map-report.json` (precision, coverage, IoU). WMS tiles are cached in `.cache/wms`.
 - **Attribution:** “© OpenStreetMap contributors” is shown in the title screen, map, pause menu and README.
 - **Data changes:** the derived database is `src/data/fidenza.json`; the source snapshot and its full attribution are in `fidenza-city-v3/data/ATTRIBUTION.md`.
-- Public street and landmark names come from OSM; businesses and characters are fictional.
+- Public street and landmark names come from OSM; businesses and characters are fictional, except the Dolce Vita bar, placed at its real address (Via Galileo Ferraris 14/c) with an invented interior and staff.
 
 ## Structure
 

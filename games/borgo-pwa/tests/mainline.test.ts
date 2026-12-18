@@ -20,9 +20,11 @@ function nearestRail(x: number, z: number) {
 describe('the main line', () => {
   it('runs on the real railway ways, with both platforms beside their track', () => {
     for (const track of Object.values(TRACKS)) {
-      for (let s = track.osm[0]; s <= track.osm[1]; s += 10) {
-        const p = trackPoint(track, s);
-        expect(nearestRail(p.x, p.z)).toBeLessThan(0.6);
+      for (const [from, to] of track.osm) {
+        for (let s = from; s <= to; s += 10) {
+          const p = trackPoint(track, s);
+          expect(nearestRail(p.x, p.z)).toBeLessThan(0.6);
+        }
       }
       for (const stop of stopsOf(track)) {
         const platform = projectOnTrack(track, stop.centre);
@@ -42,7 +44,24 @@ describe('the main line', () => {
       }
     }
     // Both running tracks follow the OSM ways all the way to the east edge of the map.
-    for (const track of [TRACKS.A, TRACKS.B]) expect(trackPoint(track, track.osm[1]).x).toBeGreaterThan(b.maxX);
+    for (const track of [TRACKS.A, TRACKS.B]) expect(trackPoint(track, track.osm[track.osm.length - 1][1]).x).toBeGreaterThan(b.maxX);
+    // Track A leaves its own way for the line to Parma, never the branch to Fornovo (OSM way 981034680).
+    const fornovo = (FIDENZA as unknown as { railways: { id: string; pts: number[] }[] }).railways.filter(r => r.id === '981034680');
+    const offFornovo = (x: number, z: number) => Math.min(...fornovo.flatMap(r => {
+      const d: number[] = [];
+      for (let i = 2; i < r.pts.length; i += 2) {
+        const ax = r.pts[i - 2], az = r.pts[i - 1], dx = r.pts[i] - ax, dz = r.pts[i + 1] - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+        d.push(Math.hypot(x - ax - t * dx, z - az - t * dz));
+      }
+      return d;
+    }));
+    for (const track of [TRACKS.A, TRACKS.B]) {
+      for (let s = 0; s < track.length; s += 20) {
+        const p = trackPoint(track, s);
+        if (p.x > 2200 && p.x < b.maxX) expect(offFornovo(p.x, p.z), `${track.id} at ${Math.round(p.x)}`).toBeGreaterThan(15);
+      }
+    }
   });
 
   it('stops every train at Fidenza and keeps the timetable inside one cycle', () => {
@@ -172,7 +191,7 @@ describe('the main line', () => {
   });
 
   it('closes the crossings on the branch when the railcar passes, and only then', () => {
-    for (const c of CROSSINGS.filter(c => c.id !== 'marconi' && !c.bridge)) {
+    for (const c of CROSSINGS.filter(c => c.id !== 'marconi' && c.id !== 'tangenziale')) {
       let closed = 0;
       for (let t = 0; t < 600; t += 1) if (crossingClosed(t, c.at)) closed++;
       expect(closed, c.id).toBeGreaterThan(8);
@@ -181,9 +200,8 @@ describe('the main line', () => {
     }
   });
 
-  it('holds the traffic under the Tangenziale bridge while a main-line train passes', () => {
+  it('closes the Tangenziale crossing east of the station while a main-line train passes', () => {
     const bridge = CROSSINGS.find(c => c.id === 'tangenziale')!;
-    expect(bridge.bridge).toBe(true);
     expect(Math.min(projectOnTrack(TRACKS.A, bridge.at).distance, projectOnTrack(TRACKS.B, bridge.at).distance)).toBeLessThan(12);
     let closed = 0;
     for (let t = 0; t < MAINLINE_CYCLE; t += 1) if (crossingClosed(t, bridge.at)) closed++;

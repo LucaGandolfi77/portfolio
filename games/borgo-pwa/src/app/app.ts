@@ -1953,7 +1953,7 @@ export class BorgoApp {
           this.audio.railRumble(near.state.speed / CONSISTS[near.state.service.kind].cruise / (1 + near.distance / 25), near.state.service.kind === 'highspeed');
         }
       }
-      for (const c of down) if (!c.bridge) this.audio.crossingBell(Math.hypot(c.at.x - ear.x, c.at.z - ear.z));
+      for (const c of down) this.audio.crossingBell(Math.hypot(c.at.x - ear.x, c.at.z - ear.z));
     }
     if (this.mode === 'playing' && this.travel === 'walk' && !this.currentInterior) this.clearTrack(states);
   }
