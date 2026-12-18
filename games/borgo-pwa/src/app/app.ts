@@ -85,7 +85,7 @@ import { StreetTraffic } from '../world/StreetTraffic';
 import { SkidMarks } from '../world/SkidMarks';
 import { buildRailInfrastructure, type RailInfrastructure } from '../world/RailTrack';
 import { MainlineTrains } from '../world/MainlineTrains';
-import { besideDoors, carPose, clock, CONSISTS, crossingClosed, kindName, LEVEL_CROSSING, onLine, projectOnTrack, trackPoint, trainLength, TRACKS, departures, type ServiceState, type TrackId } from '../game/mainline';
+import { besideDoors, carPose, platformSpot, clock, CONSISTS, crossingClosed, kindName, LEVEL_CROSSING, onLine, projectOnTrack, trackPoint, trainLength, TRACKS, departures, type ServiceState, type TrackId } from '../game/mainline';
 import { StreetStoryDirector } from '../world/StreetStoryDirector';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
@@ -939,7 +939,7 @@ export class BorgoApp {
       ...(fairOpen && this.mode !== 'title'
         ? [35,65,95,125,155,185,215,240].map(d=>({...fairRoadPose(d),radius:9})) : []),
       ...(motionWeather.season===3 ? stalls.map(s=>({...s,radius:4})) : []),
-      ...(this.state.life.epoch==='present' && crossingClosed(this.state.elapsed) ? [{...LEVEL_CROSSING,radius:9}] : [])
+      ...(this.state.life.epoch==='present' && crossingClosed(this.state.elapsed) ? [{...LEVEL_CROSSING,radius:9,hold:true}] : [])
     ];
     this.roadClosures=roadClosures;
     this.traffic.update(this.mode==='playing' ? dt : 0,1020+this.state.elapsed+this.state.life.offset,
@@ -2034,7 +2034,7 @@ export class BorgoApp {
         const lead = carPose(st, 0), second = carPose(st, 1), h = second.heading;
         const bx = -Math.sin(h), bz = -Math.cos(h), nx = Math.cos(h) * away, nz = -Math.sin(h) * away;
         const b = 0.42 + ride.yaw, dist = svc.kind === 'highspeed' ? 26 : 21;
-        this.camera.position.set(second.x + (bx * Math.cos(b) + nx * Math.sin(b)) * dist, 7 + ride.pitch * 12,
+        this.camera.position.set(second.x + (bx * Math.cos(b) + nx * Math.sin(b)) * dist, 8.6 + ride.pitch * 12,
           second.z + (bz * Math.cos(b) + nz * Math.sin(b)) * dist);
         this.camera.lookAt(lead.x + Math.sin(lead.heading) * 8, 2.2, lead.z + Math.cos(lead.heading) * 8);
       } else {
@@ -2075,10 +2075,8 @@ export class BorgoApp {
     const ride = this.railRide;
     if (!ride) return;
     const svc = this.mainline.states.find(s => s.service.id === ride.id)!.service;
-    const track = TRACKS[ride.track], centre = projectOnTrack(track, track.platform.centre);
-    const p = trackPoint(track, centre.s + (svc.westbound ? 6 : -6));
-    const nx = Math.cos(p.heading) * centre.side, nz = -Math.sin(p.heading) * centre.side;
-    this.player.position.set(p.x + nx * 3.6, 0, p.z + nz * 3.6);
+    const track = TRACKS[ride.track], spot = platformSpot(track, svc.westbound ? 6 : -6);
+    this.player.position.set(spot.x, 0, spot.z);
     this.player.group.position.copy(this.player.position);
     this.state.life.offset += 50;
     this.closeRailRide();
@@ -4227,7 +4225,7 @@ export class BorgoApp {
   private startCampaignRide(place:string):void {
     if(this.mode!=='playing' || this.travel!=='walk' || this.foRide)return;
     const target=campaignPlace(place);
-    const route=makeStreetRoute(mobilityGraph(),[this.player.position,target],'car',this.roadClosures,65);
+    const route=makeStreetRoute(mobilityGraph(),[this.player.position,target],'car',this.roadClosures.filter(c=>!c.hold),65);
     if(!route || !nearPlace(place,route.points[route.points.length-1])) {
       this.hud.toast('Passaggio non disponibile su questo percorso. Puoi consegnare a piedi.');return;
     }
@@ -5001,7 +4999,8 @@ export class BorgoApp {
     if (mainline) {
       const svc = mainline.service;
       this.touch.setActionLabel(this.lang === 'it' ? 'Sali' : 'Board');
-      this.hud.setPrompt(`${this.lang === 'it' ? 'Sali sul' : 'Board the'} ${kindName(svc.kind, this.lang)} ${this.lang === 'it' ? 'per' : 'to'} ${svc.to[this.lang]}`,
+      const verb = this.lang === 'it' ? (svc.kind === 'regional' ? 'Sali sul' : "Sali sull'") : 'Board the';
+      this.hud.setPrompt(`${verb}${verb.endsWith("'") ? '' : ' '}${kindName(svc.kind, this.lang)} ${this.lang === 'it' ? 'per' : 'to'} ${svc.to[this.lang]}`,
         this.input.isTouch ? t('tapHint', this.lang) : 'E');
       return;
     }

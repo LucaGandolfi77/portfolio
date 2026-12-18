@@ -2,7 +2,7 @@ import type { Language, Localized } from '../data/types';
 import { pick, t } from '../data/strings';
 import type { GameState } from '../core/GameState';
 import { drawFullMap, resolveFastTravelClick, type FastTravelTarget } from './map';
-import { clock, departures, kindName, TRACKS } from '../game/mainline';
+import { clock, departures, kindName, platformSpot, TRACKS } from '../game/mainline';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -27,7 +27,7 @@ const QUICK_STOPS: Array<{ label: Localized; x: number; z: number }> = [
   ...SQUARE_BARS.map(bar => ({ label: bar.name, ...squareBarDoor(bar) })),
   { label: { it: 'Madeleine', en: 'Madeleine' }, x: 139.5, z: 72.7 },
   { label: { it: 'Stazione', en: 'Station' }, x: 172.1, z: -116.2 },
-  { label: { it: 'Binari 2 e 3 · treni', en: 'Platforms 2 and 3 · trains' }, x: 212, z: -124 },
+  { label: { it: 'Binario 2 · treni', en: 'Platform 2 · trains' }, ...platformSpot(TRACKS.A, -6) },
   ...shops.map(({ name, x, z }) => ({ label: { it: name, en: name }, x, z })),
   { label: { it: 'Gran Madre', en: 'Gran Madre' }, x: 420.0, z: 120.2 }
 ];
@@ -37,7 +37,6 @@ export class MapPanel {
   private canvas = byId<HTMLCanvasElement>('map-canvas');
   private chips = byId<HTMLDivElement>('map-fast-travel');
   private open = false;
-  private timer = 0;
   private detail = false;
   private last: {
     state: GameState;
@@ -88,9 +87,6 @@ export class MapPanel {
     this.last = { state, player, heading, lang, waypoint };
     this.renderChips(lang);
     this.draw();
-    // Trains move while the map is open: redraw them and the board every second.
-    window.clearInterval(this.timer);
-    this.timer = window.setInterval(() => { if (this.open) this.draw(); }, 1000);
   }
 
   refresh(lang: Language, waypoint?: { x: number; z: number } | null): void {
@@ -169,7 +165,6 @@ export class MapPanel {
 
   hide(): void {
     this.open = false;
-    window.clearInterval(this.timer);
     this.root.hidden = true;
   }
 

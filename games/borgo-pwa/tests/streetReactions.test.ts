@@ -62,3 +62,20 @@ describe('street reactions',()=>{
     skids.dispose();
   });
 });
+
+describe('level crossing', () => {
+  it('holds cars before a short closure instead of sending them on a detour, then lets them go', () => {
+    const sim = new StreetMobility(square()); sim.actors.length = 0;
+    const a = car(); sim.actors.push(a);
+    const route = a.route;
+    sim.setClosures([{ x: 60, z: 0, radius: 6, hold: true }]);
+    for (let i = 0; i < 150; i++) sim.update(.1, MINUTE, { x: 500, z: 500 });
+    // Waiting before the barrier, on the same route (no detour).
+    expect(a.route).toBe(route);
+    expect(a.x).toBeLessThan(54);
+    expect(a.speed).toBeLessThan(0.5);
+    sim.setClosures([]);
+    for (let i = 0; i < 80; i++) sim.update(.1, MINUTE, { x: 500, z: 500 });
+    expect(a.x).toBeGreaterThan(66);
+  });
+});

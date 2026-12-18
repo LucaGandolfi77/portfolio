@@ -313,9 +313,10 @@ export class StreetMobility {
       if(a.kind==='walker')this.dodge(a,dt,threat);
       if(a.wait>0) {a.wait=Math.max(0,a.wait-dt);a.speed=0;a.braking=a.kind!=='walker'&&a.lastStop>=0&&a.route.stops[a.lastStop]?.kind==='signal';continue;}
       const mode=modeOf(a.kind);
-      if(mode==='car' && a.kind!=='bus' && this.closures.length && minute>=(a.retryAt??0) &&
-        blockedAhead(a.route,a.at,this.closures,55)) {
-        const bypass=detour(this.graph,a,this.closures);
+      const lasting=this.closures.filter(c=>!c.hold);
+      if(mode==='car' && a.kind!=='bus' && lasting.length && minute>=(a.retryAt??0) &&
+        blockedAhead(a.route,a.at,lasting,55)) {
+        const bypass=detour(this.graph,a,lasting);
         a.retryAt=minute+5;
         if(bypass) { a.route=bypass;a.at=0;a.lastStop=-1; }
       }

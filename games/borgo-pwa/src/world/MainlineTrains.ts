@@ -51,8 +51,8 @@ function regionalCar(end: number, windowMaterial: THREE.Material): CarModel {
     body.box(1.6, 0.05, 0.12, 0, 4.15, -end * 3.3, dark);
   }
   for (const z of [-half + 2.3, half - 2.3]) body.box(2.2, 0.5, 2.6, 0, 0.42, z, 0x1f1f1f);
+  // No cast shadows: the shadow map is only refreshed on demand, a moving train would leave a ghost.
   const mesh = body.build(bodyMaterial())!;
-  mesh.castShadow = true;
   group.add(mesh);
   group.add(glass.build(windowMaterial)!);
   let head: THREE.Object3D | null = null, tail: THREE.Object3D | null = null;
@@ -100,7 +100,6 @@ function highspeedCar(end: number, windowMaterial: THREE.Material): CarModel {
   }
   for (const z of [-half + 2.6, half - 2.6]) body.box(2.2, 0.5, 2.8, 0, 0.42, z, 0x1f1f1f);
   const mesh = body.build(bodyMaterial())!;
-  mesh.castShadow = true;
   group.add(mesh);
   group.add(glass.build(windowMaterial)!);
   let head: THREE.Object3D | null = null, tail: THREE.Object3D | null = null;

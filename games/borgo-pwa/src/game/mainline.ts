@@ -73,6 +73,14 @@ export function projectOnTrack(track: Track, p: RailPoint): { s: number; distanc
   return best;
 }
 
+/** A spot on a track's platform, `along` metres from its centre and `off` metres from the rail. */
+export function platformSpot(track: Track, along = 0, off = 3.6): RailPoint {
+  const centre = projectOnTrack(track, track.platform.centre);
+  const p = trackPoint(track, centre.s + along);
+  // side > 0 is to the right of the west→east direction: (cos h, -sin h).
+  return { x: p.x + Math.cos(p.heading) * centre.side * off, z: p.z - Math.sin(p.heading) * centre.side * off };
+}
+
 export interface Consist { cars: number; carLength: number; gap: number; width: number; cruise: number; accel: number; decel: number; dwell: number }
 
 export const CONSISTS: Record<TrainKind, Consist> = {

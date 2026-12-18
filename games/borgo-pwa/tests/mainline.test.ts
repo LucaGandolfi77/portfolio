@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import FIDENZA from '../src/data/fidenza.json';
 import {
-  besideDoors, carPose, CONSISTS, crossingClosed, departures, LEVEL_CROSSING, MAINLINE_CYCLE, mainlineStates,
+  besideDoors, carPose, platformSpot, CONSISTS, crossingClosed, departures, LEVEL_CROSSING, MAINLINE_CYCLE, mainlineStates,
   onLine, projectOnTrack, serviceAt, SERVICES, trackPoint, trainLength, TRACKS
 } from '../src/game/mainline';
 
@@ -91,6 +91,20 @@ describe('the main line', () => {
     expect(besideDoors(state, near)).toBe(true);
     expect(besideDoors(state, wrong)).toBe(false);
     expect(besideDoors(serviceAt(svc, svc.start + 5), near)).toBe(false);
+  });
+
+  it('puts the platform spot (arrival and fast travel) on the platform, clear of both tracks', () => {
+    for (const [id, track] of Object.entries(TRACKS)) {
+      const other = TRACKS[id === 'A' ? 'B' : 'A'];
+      for (const along of [-6, 0, 6]) {
+        const spot = platformSpot(track, along);
+        const own = projectOnTrack(track, spot);
+        expect(own.distance).toBeGreaterThan(2.5);
+        expect(own.distance).toBeLessThan(4.6);
+        expect(own.side).toBe(projectOnTrack(track, track.platform.centre).side);
+        expect(projectOnTrack(other, spot).distance).toBeGreaterThan(3);
+      }
+    }
   });
 
   it('closes the level crossing only around passing trains', () => {
