@@ -2827,6 +2827,23 @@
       }
     },
     {
+      "id": "tg-bar-blu",
+      "type": "game",
+      "title": "TG Bar Blu",
+      "version": "0.1.0",
+      "status": "alpha",
+      "statusLabel": "Alpha",
+      "updated": "2026-12-18",
+      "url": "games/tg-bar-blu/",
+      "dir": "games/tg-bar-blu",
+      "source": "games/tg-bar-blu/version.json",
+      "readme": "games/tg-bar-blu/README.md",
+      "changelog": "games/tg-bar-blu/CHANGELOG.md",
+      "changelogUrl": "https://github.com/LucaGandolfi77/portfolio/blob/main/games/tg-bar-blu/CHANGELOG.md",
+      "preRelease": true,
+      "pwa": null
+    },
+    {
       "id": "tokyo",
       "type": "game",
       "title": "Tokyo Dice",
