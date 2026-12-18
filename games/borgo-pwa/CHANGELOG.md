@@ -2,6 +2,12 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.11.1] - 2026-12-18
+
+### Fixed
+
+- Niente più punte e cunei chiari agli incroci e nelle curve delle strade (per esempio alla rotonda di Via Coduro): le strade, i marciapiedi e i corsi d'acqua hanno raccordi arrotondati dove girano e alle estremità.
+
 ## [0.11.0] - 2026-12-18
 
 ### Added
