@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.6.0] - 2026-12-18
+
+### Added
+
+- Epoca 1944: due passaggi per raid di caccia alleati di scorta (due aerei monomotore, il primo con i bombardieri e il secondo in senso opposto) con rombo del motore che si affievolisce con la distanza.
+- Epoca 1944: dopo ogni esplosione restano un cratere scuro e cumuli di macerie, che rimangono fino alla bomba successiva sullo stesso punto, anche nel raid seguente.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

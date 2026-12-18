@@ -472,6 +472,24 @@ export class AudioEngine {
     }
   }
 
+  /** Fighter flyby: a droning engine that swells and falls away, quieter with distance. */
+  fighterPass(distance: number): void {
+    if (!this.context || !this.master) return;
+    const level = 0.045 / (1 + distance / 70);
+    const ctx = this.context, now = ctx.currentTime;
+    const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(95, now);
+    osc.frequency.linearRampToValueAtTime(150, now + 1.6);
+    osc.frequency.linearRampToValueAtTime(82, now + 4.2);
+    filter.type = 'lowpass'; filter.frequency.value = 700;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level, now + 1.6);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
+    osc.connect(filter).connect(gain).connect(this.master);
+    osc.start(now); osc.stop(now + 4.4);
+  }
+
   /** Falling-bomb whistle, quieter with distance. */
   bombWhistle(distance: number): void {
     if (!this.context || !this.master) return;

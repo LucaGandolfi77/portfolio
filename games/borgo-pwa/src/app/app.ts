@@ -1362,7 +1362,8 @@ export class BorgoApp {
         this.hud.toast(next.shelter
           ? (this.lang==='it'?'Allarme aereo! Corri al rifugio: segui la luce blu.':'Air raid! Run to the shelter: follow the blue light.')
           : (this.lang==='it'?'Allarme aereo! I bombardieri sono sopra il borgo.':'Air raid! Bombers are over the borgo.'));
-      } else if(kind==='drop') this.audio.bombWhistle(distance);
+      } else if(kind==='fighter') this.audio.fighterPass(distance);
+      else if(kind==='drop') this.audio.bombWhistle(distance);
       else {
         const sheltered=next.inShelter(this.player.group.position);
         this.audio.blast(sheltered?distance*3:distance);

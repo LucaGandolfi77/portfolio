@@ -48,7 +48,17 @@ export function raidBombs(cycle:number, safety:RaidSafety): RaidBomb[] {
   return bombs;
 }
 
-export type RaidEvent = 'siren'|'drop'|'blast';
+export type RaidEvent = 'siren'|'drop'|'blast'|'fighter';
+/** Allied escort fighters sweep across twice per raid: first with the bombers, then back against them. */
+export const RAID_FIGHTERS = 2;
+const FIGHTER_SPEED = 80, FIGHTER_HEIGHT = 36;
+const FIGHTER_PASS_START = [4, 30] as const;
+/** Fighter x (scene-relative) for a pass at a time inside the cycle. */
+export function fighterX(pass:0|1, i:number, t:number): number {
+  const u=FIGHTER_SPEED*(t-FIGHTER_PASS_START[pass]-i*.9);
+  return pass===0 ? -300+u : 300-u;
+}
+const FIGHTER_CALLS = [FIGHTER_PASS_START[0]+2, FIGHTER_PASS_START[1]+2];
 const SLOTS = RAID_PLANES * RAID_BOMBS_PER_PLANE;
 
 /** Planes, falling bombs and explosions drawn with pooled meshes. */
@@ -56,6 +66,8 @@ export class AirRaid {
   readonly group = new THREE.Group();
   onEvent: ((kind:RaidEvent,distance:number)=>void)|null = null;
   private planes:THREE.Group[]=[];
+  private fighters:THREE.Group[]=[];
+  private rubbleSets:{crater:THREE.Mesh;chunks:THREE.Mesh[]}[]=[];
   private bombMeshes:THREE.Mesh[]=[];
   private slots:{fire:THREE.Mesh;ring:THREE.Mesh;smoke:THREE.Mesh[];debris:THREE.Mesh[]}[]=[];
   private light=new THREE.PointLight(0xffa24d,0,70,1.6);
@@ -100,6 +112,26 @@ export class AirRaid {
       for(const m of [fire,ring,...smoke,...debris]){m.visible=false;this.group.add(m);}
       this.slots.push({fire,ring,smoke,debris});
     }
+    const skin=own(new THREE.MeshStandardMaterial({color:0x9aa09c,flatShading:true})), band=own(new THREE.MeshStandardMaterial({color:0xe6e3d8,flatShading:true}));
+    const fus=own(new THREE.CylinderGeometry(.55,.32,8.4,8).rotateZ(-Math.PI/2)), nose2=own(new THREE.ConeGeometry(.55,1.6,8).rotateZ(-Math.PI/2));
+    const wing2=own(new THREE.BoxGeometry(1.7,.16,10.6)), tail2=own(new THREE.BoxGeometry(1.2,.12,3.6)), fin2=own(new THREE.BoxGeometry(1.4,1.6,.12));
+    const canopy=own(new THREE.SphereGeometry(.55,8,6)), stripe=own(new THREE.BoxGeometry(.5,.62,.62)), prop=own(new THREE.BoxGeometry(.05,.1,3));
+    for(let i=0;i<RAID_FIGHTERS;i++){
+      const g=new THREE.Group();
+      const add=(geo:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const mesh=new THREE.Mesh(geo,m);mesh.position.set(x,y,z);g.add(mesh);return mesh;};
+      add(fus,skin,0,0,0);add(nose2,skin,5,0,0);add(wing2,skin,.4,-.15,0);add(tail2,skin,-3.8,.1,0);add(fin2,skin,-3.9,.8,0);
+      add(canopy,skin,.6,.55,0).scale.set(1.6,.8,.8);add(stripe,band,-2.4,0,0);add(prop,band,5.9,0,0);
+      g.scale.setScalar(1.25);g.visible=false;this.group.add(g);this.fighters.push(g);
+    }
+    const craterGeo=own(new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2)), slab=own(new THREE.BoxGeometry(1,.7,1));
+    const craterMat=own(new THREE.MeshBasicMaterial({color:0x2a2622,transparent:true,opacity:.88,depthWrite:false}));
+    const rubA=own(new THREE.MeshStandardMaterial({color:0x6f665a,flatShading:true})), rubB=own(new THREE.MeshStandardMaterial({color:0x938873,flatShading:true}));
+    for(let i=0;i<SLOTS;i++){
+      const crater=new THREE.Mesh(craterGeo,craterMat);
+      const chunks=[0,1,2,3,4,5,6].map(n=>new THREE.Mesh(slab,n%2?rubA:rubB));
+      for(const m of [crater,...chunks]){m.visible=false;this.group.add(m);}
+      this.rubbleSets.push({crater,chunks});
+    }
     this.group.add(this.light);
     this.group.position.set(origin.x,0,origin.z);
   }
@@ -118,6 +150,9 @@ export class AirRaid {
       for(let c=Math.floor(this.last/RAID_CYCLE);c<=cycle;c++){
         const base=c*RAID_CYCLE, due=(at:number)=>base+at>this.last && base+at<=t;
         if(due(RAID_SIREN_AT))this.onEvent('siren',0);
+        FIGHTER_CALLS.forEach((at,pass)=>{
+          if(due(at))this.onEvent?.('fighter',dist(fighterX(pass as 0|1,0,at),laneOf(c,8+pass*2,this.safety.radius)*1.1));
+        });
         for(const b of this.bombsOf(c)){
           if(due(b.dropT))this.onEvent('drop',dist(b.x0,b.z));
           if(due(b.impactT))this.onEvent('blast',dist(b.ix,b.iz));
@@ -131,6 +166,14 @@ export class AirRaid {
       const x=planeX(i,local);
       g.visible=x>-290&&x<290;
       g.position.set(x,PLANE_HEIGHT+Math.sin(t*.8+i)*.8,laneOf(cycle,i,this.safety.radius));
+    });
+    // Allied fighters, with a roar as each pass approaches.
+    this.fighters.forEach((g,i)=>{
+      const pass:0|1=local>=FIGHTER_PASS_START[1]-4?1:0;
+      const x=fighterX(pass,i,local);
+      g.visible=Math.abs(x)<290;
+      g.position.set(x,FIGHTER_HEIGHT+i*4+Math.sin(t*1.3+i*2)*1.2,laneOf(cycle,8+pass*2+i,this.safety.radius)*1.1);
+      g.rotation.set(Math.sin(t*.9+i)*.12,pass===0?0:Math.PI,Math.sin(t*1.1+i)*.05);
     });
     for(const m of this.bombMeshes)m.visible=false;
     for(const s of this.slots)for(const m of [s.fire,s.ring,...s.smoke,...s.debris])m.visible=false;
@@ -173,6 +216,23 @@ export class AirRaid {
       });
       if(e<.9&&1-e/.9>flash){flash=1-e/.9;flashAt=b;}
     }
+    // Craters and rubble stay behind: this raid's hits, and until a slot is hit again, last raid's.
+    for(const r of this.rubbleSets)for(const m of [r.crater,...r.chunks])m.visible=false;
+    const rubble=(b:RaidBomb)=>{
+      const r=this.rubbleSets[b.slot];
+      r.crater.visible=true;r.crater.position.set(b.ix,.1,b.iz);r.crater.scale.setScalar(3.4+seed(b.slot*3)*1.3);
+      r.chunks.forEach((m,n)=>{
+        const a=n*.93+b.slot*1.7, d=1.4+seed(b.slot*11+n)*3.4, sz=.7+seed(b.slot*5+n*2)*1.5;
+        m.visible=true;m.scale.set(sz*1.2,sz*(.8+n%3*.3),sz);
+        m.position.set(b.ix+Math.cos(a)*d,sz*.3,b.iz+Math.sin(a)*d);
+        m.rotation.set(seed(n+b.slot)*.5,a*2,seed(n*3+b.slot)*.5);
+      });
+    };
+    if(cycle>0)for(const b of this.bombsOf(cycle-1)){
+      const cur=bombs.find(x=>x.slot===b.slot);
+      if(!cur||local<cur.impactT)rubble(b);
+    }
+    for(const b of bombs)if(local>=b.impactT)rubble(b);
     if(flashAt&&!reduced){
       this.light.position.set(flashAt.ix,5,flashAt.iz);
       this.light.intensity=flash*220;

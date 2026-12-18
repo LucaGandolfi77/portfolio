@@ -96,3 +96,30 @@ describe('1944 air-raid shelter',()=>{
     world.dispose();
   });
 });
+
+describe('1944 fighters and rubble',()=>{
+  it('sends two fighter passes per raid and leaves craters and rubble behind',()=>{
+    const radius=historicalEras.ww2.radius, raid=new AirRaid(HISTORY_ORIGIN,safety(radius));
+    const seen:{k:string;d:number}[]=[];
+    raid.onEvent=(k,d)=>seen.push({k,d});
+    const listener={x:HISTORY_SPAWN.x,z:HISTORY_SPAWN.z};
+    let fighterFrames=0;
+    for(let t=0;t<RAID_CYCLE*2;t+=.1){
+      raid.update(t,listener);
+      if(raid.group.children.some(o=>o instanceof THREE.Group&&o.visible&&o.children.length===8))fighterFrames++;
+    }
+    const f=seen.filter(e=>e.k==='fighter');
+    expect(f).toHaveLength(4);
+    for(const e of f)expect(Number.isFinite(e.d)).toBe(true);
+    expect(fighterFrames).toBeGreaterThan(20);
+    // Right after the cycle's last blast the craters are there; they are still there at the next raid's start.
+    const impacts=raidBombs(1,safety(radius)).map(b=>b.impactT);
+    const craters=()=>raid.group.children.filter(o=>o instanceof THREE.Mesh&&o.visible&&(o.geometry as THREE.BufferGeometry).type==='CircleGeometry').length;
+    raid.update(RAID_CYCLE+Math.max(...impacts)+1,listener);
+    const after=craters();
+    expect(after).toBeGreaterThanOrEqual(impacts.length);
+    raid.update(RAID_CYCLE*2+1,listener);
+    expect(craters()).toBeGreaterThan(0);
+    raid.dispose();
+  });
+});
