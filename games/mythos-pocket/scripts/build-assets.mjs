@@ -83,7 +83,7 @@ export const EXPECTED = {
     roots: ['pack_tray', 'card_stand', 'candle_prop', 'teacup_prop', 'book_stack'],
   },
   'cards.glb': {
-    maxKB: 3600,
+    maxKB: 4200,
     roots: CARD_IDS.map((id) => `card_${id}`),
   },
 };

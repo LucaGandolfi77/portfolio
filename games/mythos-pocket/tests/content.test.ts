@@ -28,13 +28,13 @@ function sentences(value: string): number {
 }
 
 describe('mythos content', () => {
-  it('keeps the expanded 80-card / 18-location set', () => {
-    expect(CARDS).toHaveLength(80);
-    expect(new Set(CARDS.map((c) => c.id)).size).toBe(80);
+  it('keeps the expanded 92-card / 18-location set', () => {
+    expect(CARDS).toHaveLength(92);
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(92);
     expect(LOCATIONS).toHaveLength(18);
     expect(new Set(LOCATIONS.map((l) => l.id)).size).toBe(18);
     for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
-      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(20);
+      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(23);
     }
     for (const id of ['oly_demeter', 'oly_dionysus', 'asg_idun', 'asg_freyr', 'dua_ptah', 'dua_neith', 'jad_mengpo', 'jad_shennong']) {
       expect(CARDS.some((c) => c.id === id), id).toBe(true);
@@ -72,6 +72,31 @@ describe('mythos content', () => {
     }
     expect(CARDS.filter((c) => c.rarity === 'mythic')).toHaveLength(4);
     expect(CARDS.filter((c) => c.rarity === 'bronze').length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('adds the Amber Reliquary expansion (12 cards, three per pantheon)', () => {
+    const amber = ['oly_hestia', 'oly_eros', 'oly_hera', 'asg_sol', 'asg_eir', 'asg_frigg',
+      'dua_khepri', 'dua_wepwawet', 'dua_hathor', 'jad_jingwei', 'jad_bai_suzhen', 'jad_susanoo'];
+    for (const id of amber) {
+      const card = CARDS.find((c) => c.id === id);
+      expect(card, id).toBeTruthy();
+      expect(card!.artSeed, id).toBeGreaterThanOrEqual(701);
+      expect(card!.cost, id).toBeGreaterThanOrEqual(1);
+      expect(card!.power, id).toBeGreaterThanOrEqual(2);
+      expect(CARD_CODEX[id], `codex ${id}`).toBeTruthy();
+      expect(card!.lore.it, `${id} lore IT`).not.toBe(card!.lore.en);
+      expect(card!.abilityId, `${id} ability`).not.toBe('vanilla');
+      expect(card!.trigger, `${id} trigger`).not.toBe('none');
+      expect(card!.title.it, `${id} title IT`).not.toBe(card!.title.en);
+    }
+    for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
+      expect(amber.filter((id) => CARDS.find((c) => c.id === id)!.pantheon === pantheon)).toHaveLength(3);
+    }
+    expect(CARDS).toHaveLength(92);
+    for (const pantheon of ['olympus', 'asgard', 'duat', 'jade']) {
+      expect(CARDS.filter((c) => c.pantheon === pantheon)).toHaveLength(23);
+    }
+    expect(new Set(CARDS.map((c) => c.artSeed)).size).toBe(92);
   });
 
   it('has complete EN/IT card copy and no placeholders', () => {

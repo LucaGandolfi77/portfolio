@@ -659,6 +659,103 @@ export const CARD_CODEX: Record<string, CardCodexEntry> = {
       it: 'Nuwa raccoglie le pietre dai cinque colori e le fonde di nuovo in un cielo che reggerà. Chi le sta accanto sente ogni crepa richiudersi e si rialza con una misura di forza in più.',
     },
   },
+  // ===================== AMBER RELIQUARY EXPANSION =====================
+  oly_hestia: {
+    domain: { en: 'Home & Hearth', it: 'Casa e Focolare' },
+    symbol: { en: 'Hearth Flame', it: 'Fiamma del Focolare' },
+    myth: {
+      en: 'Hestia gives the first flame of every household a quiet place to rest and asks for no throne in return. When the hall empties, her ember alone holds the warmth that calls the others home.',
+      it: 'Estia dà al primo fuoco di ogni casa un posto tranquillo dove riposare e non chiede alcun trono in cambio. Quando la sala si svuota, il suo tizzone trattiene da solo il calore che richiama gli altri a casa.',
+    },
+  },
+  oly_eros: {
+    domain: { en: 'Love & Desire', it: 'Amore e Desiderio' },
+    symbol: { en: 'Golden Arrow', it: 'Freccia Dorata' },
+    myth: {
+      en: 'Eros fits a golden arrow to his bow and every heart nearby remembers what it truly wants. The next champion to step into the light carries a spark of that longing into battle.',
+      it: 'Eros incocca una freccia dorata e ogni cuore vicino ricorda ciò che desidera davvero. Il prossimo campione che entra nella luce porta in battaglia una scintilla di quel desiderio.',
+    },
+  },
+  oly_hera: {
+    domain: { en: 'Marriage & Sovereignty', it: 'Matrimonio e Sovranità' },
+    symbol: { en: 'Peacock Scepter', it: 'Scettro di Pavone' },
+    myth: {
+      en: 'Hera watches every vow made beneath her sky and remembers which ones were kept. When a contest stands even or turns against her, the Queen of Heaven draws herself up and doubles the weight of her crown.',
+      it: 'Era osserva ogni voto pronunciato sotto il suo cielo e ricorda quali sono stati mantenuti. Quando una sfida è in pari o le si volge contro, la Regina del Cielo si erge e raddoppia il peso della sua corona.',
+    },
+  },
+  asg_sol: {
+    domain: { en: 'Sun & Daylight', it: 'Sole e Luce del Giorno' },
+    symbol: { en: 'Sun Chariot', it: 'Carro del Sole' },
+    myth: {
+      en: 'Sól rides ahead of the morning and pours first light over the sleeping world. Where her warmth reaches the cabinet, the next champion finds a little more breath for the road.',
+      it: 'Sól cavalca davanti al mattino e versa la prima luce sul mondo addormentato. Dove il suo calore raggiunge il gabinetto, il prossimo campione trova un respiro in più per il cammino.',
+    },
+  },
+  asg_eir: {
+    domain: { en: 'Healing & Mercy', it: 'Guarigione e Misericordia' },
+    symbol: { en: 'Healing Basin', it: 'Bacinella di Cura' },
+    myth: {
+      en: 'Eir walks the quiet hall after the horns have sounded and washes the dust of battle from every shoulder. Those who stand beside her find their old strength returning as if the morning were new.',
+      it: 'Eir percorre la sala silenziosa dopo il suono dei corni e lava la polvere della battaglia da ogni spalla. Chi le sta accanto sente tornare la forza di un tempo, come se il mattino fosse nuovo.',
+    },
+  },
+  asg_frigg: {
+    domain: { en: 'Foresight & Household', it: 'Prescienza e Casa' },
+    symbol: { en: 'Spinning Distaff', it: 'Conocchia' },
+    myth: {
+      en: 'Frigg sits at her wheel and sees the threads of what is to come, yet her hands work only for the living. Whichever halls lie beside her own receive her blessing before the battle begins.',
+      it: 'Frigg siede alla sua conocchia e vede i fili di ciò che verrà, ma le sue mani lavorano solo per i vivi. Le sale che sorgono accanto alla sua ricevono la sua benedizione prima che la battaglia cominci.',
+    },
+  },
+  dua_khepri: {
+    domain: { en: 'Dawn & Renewal', it: 'Alba e Rinnovamento' },
+    symbol: { en: 'Winged Scarab', it: 'Scarabeo Alato' },
+    myth: {
+      en: 'Khepri rises before the sun and pushes the morning up over the dunes with patient feet. Each time the night ends, the world finds itself moved one step closer to the light.',
+      it: 'Khepri si alza prima del sole e spinge il mattino sopra le dune con passi pazienti. Ogni volta che la notte finisce, il mondo si ritrova spostato di un passo più vicino alla luce.',
+    },
+  },
+  dua_wepwawet: {
+    domain: { en: 'Paths & Passage', it: 'Sentieri e Passaggi' },
+    symbol: { en: 'Jackal Standard', it: 'Stendardo di Sciacallo' },
+    myth: {
+      en: 'Wepwawet goes ahead of the procession and points out the one road that will hold. The weakest rival at the gate is gently but firmly turned toward another path.',
+      it: 'Wepwawet precede il corteo e indica l’unica strada che terrà. Il rivale più debole al cancello viene con dolcezza ma fermezza volto verso un altro sentiero.',
+    },
+  },
+  dua_hathor: {
+    domain: { en: 'Joy & Music', it: 'Gioia e Musica' },
+    symbol: { en: 'Horned Sun Disk', it: 'Disco Solare Cornuto' },
+    myth: {
+      en: 'Hathor shakes her sistrum and the whole hall forgets its bruises for a moment. Every ally beside her takes up the rhythm and finds one more measure of strength to dance with.',
+      it: 'Hathor scuote il suo sistro e l’intera sala dimentica per un momento i lividi. Ogni alleato accanto a lei riprende il ritmo e trova una misura di forza in più per danzare.',
+    },
+  },
+  jad_jingwei: {
+    domain: { en: 'Persistence & Resolve', it: 'Perseveranza e Fermezza' },
+    symbol: { en: 'White Pebble', it: 'Pietra Bianca' },
+    myth: {
+      en: 'Jingwei flies out over the endless water with a single pebble held tight in her beak. She does not ask whether one bird can fill the sea; she simply drops her stone where it will matter most.',
+      it: 'Jingwei vola sopra l’acqua senza fine con una sola pietra stretta nel becco. Non si chiede se un solo uccello possa colmare il mare; lascia semplicemente cadere la sua pietra dove conterà di più.',
+    },
+  },
+  jad_bai_suzhen: {
+    domain: { en: 'Rain & Devotion', it: 'Pioggia e Devozione' },
+    symbol: { en: 'White Silk Umbrella', it: 'Ombrello di Seta Bianca' },
+    myth: {
+      en: 'Bai Suzhen learned to walk among mortals and brought gentle rain to the fields she loved. Whenever she slips from one place to another, the river remembers her old power and lends it back.',
+      it: 'Bai Suzhen imparò a camminare tra i mortali e portò pioggia gentile ai campi che amava. Ogni volta che scivola da un luogo all’altro, il fiume ricorda il suo antico potere e glielo restituisce.',
+    },
+  },
+  jad_susanoo: {
+    domain: { en: 'Storms & Sea', it: 'Tempeste e Mare' },
+    symbol: { en: 'Storm Sword', it: 'Spada della Tempesta' },
+    myth: {
+      en: 'Susanoo climbs out of the sea with the weather still tangled in his hair and a blade across his back. Where he stands, the skies on either side darken and the enemy feels the weight of the coming squall.',
+      it: 'Susanoo emerge dal mare con il tempo ancora impigliato nei capelli e una lama sulla schiena. Dove si ferma, i cieli ai due lati si oscurano e il nemico sente il peso del temporale in arrivo.',
+    },
+  },
 };
 
 export const CODEX_IDS = Object.keys(CARD_CODEX);

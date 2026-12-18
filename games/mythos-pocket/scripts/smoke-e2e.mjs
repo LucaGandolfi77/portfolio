@@ -1,8 +1,8 @@
 /**
  * Mythos Pocket e2e smoke. Serves the compiled site/, boots it in headless
- * Chrome (mobile viewport, touch emulation), checks the 68-card Binder, the
- * Lost Folios card inspector, EN/IT language switching, accessible labels and
- * zero console errors.
+ * Chrome (mobile viewport, touch emulation), checks the 92-card Binder, the
+ * Lost Folios, Moonlit Archive and Amber Reliquary card inspectors, EN/IT
+ * language switching, accessible labels and zero console errors.
  *
  * Usage: npm run build && node scripts/smoke-e2e.mjs
  */
@@ -81,11 +81,11 @@ check('no horizontal overflow on a portrait phone', await evaluate(`document.doc
 check('five bottom tabs and labelled icon controls', await evaluate(`document.querySelectorAll('.bottom-nav .nav-btn').length === 5 && [...document.querySelectorAll('.icon-btn')].every(b => b.getAttribute('aria-label')) && [...document.querySelectorAll('.icon-btn')].every(b => b.getBoundingClientRect().width >= 40 && b.getBoundingClientRect().height >= 40)`));
 
 await evaluate(`document.querySelector('[data-tab="binder"]').click()`);
-check('Binder opens', await waitFor(`document.querySelectorAll('.card-tile').length >= 80`, 8000));
+check('Binder opens', await waitFor(`document.querySelectorAll('.card-tile').length >= 92`, 8000));
 await sleep(300);
-check('Binder lists all 80 cards including Lost Folios and Moonlit Archive', await evaluate(`document.querySelectorAll('.card-tile').length === 80 && !!document.querySelector('[data-card="jad_mengpo"]') && !!document.querySelector('[data-card="oly_demeter"]') && !!document.querySelector('[data-card="oly_hebe"]') && !!document.querySelector('[data-card="jad_nuwa"]') && document.getElementById('screenBody').innerText.includes('80')`));
+check('Binder lists all 92 cards including Lost Folios, Moonlit Archive and Amber Reliquary', await evaluate(`document.querySelectorAll('.card-tile').length === 92 && !!document.querySelector('[data-card="jad_mengpo"]') && !!document.querySelector('[data-card="oly_demeter"]') && !!document.querySelector('[data-card="oly_hebe"]') && !!document.querySelector('[data-card="oly_hestia"]') && !!document.querySelector('[data-card="asg_frigg"]') && !!document.querySelector('[data-card="dua_hathor"]') && !!document.querySelector('[data-card="jad_nuwa"]') && !!document.querySelector('[data-card="jad_susanoo"]') && document.getElementById('screenBody').innerText.includes('92')`));
 check('all four pantheon filters are present', await evaluate(`document.querySelectorAll('[data-pf]').length === 5`));
-check('80 Blender relief card models finished loading', await waitFor(`document.documentElement.dataset.cardsModel === 'ready'`, 15000));
+check('92 Blender relief card models finished loading', await waitFor(`document.documentElement.dataset.cardsModel === 'ready'`, 15000));
 
 await evaluate(`document.querySelector('[data-card="jad_mengpo"]').click()`);
 check('Lost Folios card inspector opens with its Codex', await waitFor(`!!document.querySelector('.card-modal')`, 5000));
@@ -105,6 +105,15 @@ await evaluate(`document.getElementById('closeModalBtn').click()`);
 await waitFor(`!document.querySelector('.card-modal')`, 4000);
 await sleep(200);
 
+await evaluate(`document.querySelector('[data-card="jad_susanoo"]').click()`);
+check('Amber Reliquary card inspector opens (Susanoo)', await waitFor(`!!document.querySelector('.card-modal')`, 5000));
+await sleep(600);
+check('Susanoo gold card shows the Blender relief model and Amber Reliquary codex', await evaluate(`(() => { const m = document.querySelector('.card-modal'); if (!m) return false; const txt = m.innerText; return m.dataset.cardSource === 'blender' && txt.includes('Susanoo') && txt.includes('Storm-Blade') && txt.includes('Storms & Sea') && txt.includes('climbs out of the sea'); })()`));
+await shot('qa-card-amber.png');
+await evaluate(`document.getElementById('closeModalBtn').click()`);
+await waitFor(`!document.querySelector('.card-modal')`, 4000);
+await sleep(200);
+
 await evaluate(`document.querySelector('[data-card="oly_zeus"]').click()`);
 check('Mythic card inspector opens with its Blender portal frame model', await waitFor(`!!document.querySelector('.card-modal') && document.querySelector('.card-modal').dataset.cardSource === 'blender'`, 5000));
 await sleep(600);
@@ -118,10 +127,10 @@ await evaluate(`document.getElementById('langToggleBtn').click()`);
 await waitFor(`document.documentElement.lang === 'it'`, 3000);
 await sleep(300);
 check('language toggle switches the document to Italian', await evaluate(`document.documentElement.lang === 'it' && document.body.innerText.includes('Olimpo') && document.body.innerText.includes("Album")`));
-await evaluate(`document.querySelector('[data-card="jad_nuwa"]')?.click()`);
+await evaluate(`document.querySelector('[data-card="jad_susanoo"]')?.click()`);
 await waitFor(`!!document.querySelector('.card-modal')`, 3000);
 await sleep(300);
-check('Italian codex renders in the reopened inspector', await evaluate(`document.querySelector('.card-modal')?.innerText.includes('Riparatrice del Cielo') && document.querySelector('.card-modal')?.innerText.includes('Creazione e Riparazione')`));
+check('Italian codex renders in the reopened inspector', await evaluate(`document.querySelector('.card-modal')?.innerText.includes('Lama della Tempesta') && document.querySelector('.card-modal')?.innerText.includes('Tempeste e Mare')`));
 check('no console errors or uncaught exceptions', errors.length === 0, errors.slice(0, 4).join(' | '));
 console.log(`\n${fails.length ? `${fails.length} Mythos Pocket e2e check(s) failed` : 'All Mythos Pocket e2e checks passed'}`);
 ws.close(); chrome.kill(); server.close(); await sleep(400);

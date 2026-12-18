@@ -105,8 +105,9 @@ const EXPECTED: Record<string, { roots: string[]; clips?: string[]; maxKB: numbe
   },
   'cards.glb': {
     roots: ['card_oly_hermes', 'card_oly_zeus', 'card_asg_odin', 'card_dua_ra', 'card_jad_sovereign',
-      'card_oly_hebe', 'card_asg_bragi', 'card_dua_amun', 'card_jad_nuwa'],
-    maxKB: 3600,
+      'card_oly_hebe', 'card_asg_bragi', 'card_dua_amun', 'card_jad_nuwa',
+      'card_oly_hestia', 'card_asg_frigg', 'card_dua_hathor', 'card_jad_susanoo'],
+    maxKB: 4200,
   },
 };
 
