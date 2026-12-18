@@ -1,7 +1,7 @@
 {
   "name": "seta-e-silicio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "SETA E SILICIO — I fili che il tempo non spezza: a five-episode, low-poly narrative adventure set in Suzhou, 2032, about memory, silk, robots and the things a city chooses to keep.",
   "scripts": {
@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
+    "test:e2e": "npm --prefix ../../tools/quality test -- e2e/seta-e-silicio.spec.mjs",
     "typecheck": "tsc --noEmit",
     "kit": "${BLENDER:-blender} -b --factory-startup --python blender/build_kit.py && node scripts/pack-kit.mjs",
     "backdrops": "${BLENDER:-blender} -b --factory-startup --python blender/render_backdrops.py",
@@ -36,6 +37,6 @@
     "id": "seta-e-silicio",
     "type": "project",
     "status": "alpha",
-    "releaseDate": "2026-12-03"
+    "releaseDate": "2026-12-18"
   }
 }

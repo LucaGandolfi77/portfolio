@@ -173,6 +173,10 @@ export class App {
     window.addEventListener("blur", this.onWindowBlur);
     document.documentElement.classList.toggle("text-large", this.textSize === "large");
     document.documentElement.dataset.setaQualityChoice = this.qualityChoice;
+    document.documentElement.dataset.setaMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ? "reduced"
+      : "full";
+    this.applyDocumentLanguage();
   }
 
   private onVisibilityChange = (): void => {
@@ -200,6 +204,21 @@ export class App {
 
   start(): void {
     this.renderTitle();
+  }
+
+  /** Tiene allineati lang del documento, dataset diagnostico e titolo localizzato. */
+  private applyDocumentLanguage(): void {
+    document.documentElement.lang = this.lang;
+    document.documentElement.dataset.setaLang = this.lang;
+    document.title = `${t(this.lang, "appName")} — ${t(this.lang, "appSubtitle")}`;
+  }
+
+  /** Porta il focus sul dialogo aperto, così tastiera e screen reader restano nel contesto. */
+  private focusOverlay(): void {
+    const layer = this.ui.querySelector<HTMLElement>(".modal-layer, .chapter-overlay");
+    if (!layer) return;
+    if (layer.tabIndex < 0) layer.tabIndex = -1;
+    layer.focus({ preventScroll: true });
   }
 
   private async ensureAudio(): Promise<void> {
@@ -254,20 +273,20 @@ export class App {
         <span class="seal">丝</span>
         <span class="seal seal-two">硅</span>
         <div class="title-actions">
-          ${this.endings.length ? `<button class="chip-button" data-action="endings" title="${esc(this.tt("ending"))}">✉ ${this.endings.length}/4</button>` : ""}
-          <button class="chip-button" data-action="lang">${this.lang === "it" ? "EN" : "IT"}</button>
-          <button class="chip-button" data-action="sound">${this.soundOn ? "♪" : "🔇"}</button>
-          <button class="chip-button" data-action="about">?</button>
+          ${this.endings.length ? `<button class="chip-button" type="button" data-action="endings" title="${esc(this.tt("endingsGallery"))}" aria-label="${esc(this.tt("endingsGallery"))}">✉ ${this.endings.length}/4</button>` : ""}
+          <button class="chip-button" type="button" data-action="lang" title="${esc(this.tt("language"))}" aria-label="${esc(this.tt("language"))}">${this.lang === "it" ? "EN" : "IT"}</button>
+          <button class="chip-button" type="button" data-action="sound" title="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}" aria-label="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}">${this.soundOn ? "♪" : "🔇"}</button>
+          <button class="chip-button" type="button" data-action="about" title="${esc(this.tt("about"))}" aria-label="${esc(this.tt("about"))}">?</button>
         </div>
       </header>
       <div class="title-copy">
-        <p class="eyebrow">Suzhou · 2032 · Cinque episodi</p>
+        <p class="eyebrow">${esc(this.tt("titleEyebrow"))}</p>
         <h1>${esc(this.tt("appName"))}</h1>
         <h2>${esc(this.tt("appSubtitle"))}</h2>
         <p class="title-lead">${esc(this.tt("introBody"))}</p>
         <div class="title-button-row">
-          <button class="button button-primary" data-action="new-game">${esc(this.tt("newGame"))} <span>→</span></button>
-          ${saved ? `<button class="button button-ghost" data-action="continue">${esc(continueLabel)}</button>` : ""}
+          <button class="button button-primary" type="button" data-action="new-game">${esc(this.tt("newGame"))} <span>→</span></button>
+          ${saved ? `<button class="button button-ghost" type="button" data-action="continue">${esc(continueLabel)}</button>` : ""}
         </div>
         <p class="title-meta">${esc(this.tt("controlsDesktop"))}</p>
       </div>
@@ -277,6 +296,7 @@ export class App {
       </div>
       ${this.overlay === "help" || this.overlay === "endings" ? this.overlayHtml() : ""}
     </div>`;
+    if (this.overlay === "help" || this.overlay === "endings") this.focusOverlay();
   }
 
   private renderIntro(): void {
@@ -320,13 +340,14 @@ export class App {
           ? this.tt("gpuReloadHint")
           : this.tt("gpuBusyBody");
     this.contextOverlay.hidden = false;
-    this.contextOverlay.innerHTML = `<div class="context-card" role="alertdialog" aria-modal="true"><h2>${esc(title)}</h2><p>${esc(body)}</p>${
+    this.contextOverlay.innerHTML = `<div class="context-card" role="alertdialog" aria-modal="true" aria-labelledby="gpu-overlay-title" tabindex="-1"><h2 id="gpu-overlay-title">${esc(title)}</h2><p>${esc(body)}</p>${
       kind === "reload"
         ? `<button class="button button-primary" type="button" data-gpu-reload>${esc(this.tt("reload"))}</button>`
         : ""
     }</div>`;
     const button = this.contextOverlay.querySelector<HTMLButtonElement>("[data-gpu-reload]");
     button?.addEventListener("click", () => window.location.reload());
+    (button ?? this.contextOverlay.querySelector<HTMLElement>(".context-card"))?.focus();
   }
 
   private hideGpuOverlay(): void {
@@ -581,11 +602,11 @@ export class App {
           <span>${esc(chapter.location[this.lang])}</span>
         </div>
         <div class="hud-actions">
-          <button class="icon-button" data-action="photo" title="${esc(this.tt("photo"))}">📷</button>
-          <button class="icon-button" data-action="journal" title="${esc(this.tt("journal"))}">${this.tt("journal")}</button>
-          <button class="icon-button" data-action="sound" title="${esc(this.tt("soundOn"))}">${this.soundOn ? "♪" : "🔇"}</button>
-          <button class="icon-button" data-action="lang">${this.lang === "it" ? "EN" : "IT"}</button>
-          <button class="icon-button" data-action="menu" title="${esc(this.tt("settings"))}">☰</button>
+          <button class="icon-button" type="button" data-action="photo" title="${esc(this.tt("photo"))}" aria-label="${esc(this.tt("photo"))}">📷</button>
+          <button class="icon-button" type="button" data-action="journal" title="${esc(this.tt("journal"))}" aria-label="${esc(this.tt("journal"))}">${this.tt("journal")}</button>
+          <button class="icon-button" type="button" data-action="sound" title="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}" aria-label="${esc(this.soundOn ? this.tt("soundOn") : this.tt("soundOff"))}">${this.soundOn ? "♪" : "🔇"}</button>
+          <button class="icon-button" type="button" data-action="lang" title="${esc(this.tt("language"))}" aria-label="${esc(this.tt("language"))}">${this.lang === "it" ? "EN" : "IT"}</button>
+          <button class="icon-button" type="button" data-action="menu" title="${esc(this.tt("settings"))}" aria-label="${esc(this.tt("settings"))}">☰</button>
         </div>
       </div>
       <div class="objective"><span>${esc(this.tt("objective"))}</span><p>${esc(chapter.objective[this.lang])}</p></div>
@@ -593,8 +614,8 @@ export class App {
         <div class="joystick" id="joystick" aria-label="${esc(this.tt("controls"))}"><div class="joystick-knob" id="joystick-knob"></div></div>
         <div class="action-cluster">
           <div class="prompt" id="prompt"></div>
-          <button class="action-button" id="interact-button" data-action="interact" ${canInteract ? "" : "disabled"}>E · ${esc(this.tt("interact"))}</button>
-          ${this.state.lastDialogue && !hasDialogue ? `<button class="rewind-button" data-action="rewind-last">↺ ${esc(this.tt("rewind"))}</button>` : ""}
+          <button class="action-button" id="interact-button" type="button" data-action="interact" ${canInteract ? "" : "disabled"}>E · ${esc(this.tt("interact"))}</button>
+          ${this.state.lastDialogue && !hasDialogue ? `<button class="rewind-button" type="button" data-action="rewind-last">↺ ${esc(this.tt("rewind"))}</button>` : ""}
         </div>
       </div>
       ${hasDialogue ? this.dialogueHtml() : ""}
@@ -602,6 +623,7 @@ export class App {
     </div>`;
     this.bindJoystick();
     this.updatePrompt();
+    if (this.overlay) this.focusOverlay();
   }
 
   private dialogueHtml(): string | null {
@@ -661,11 +683,11 @@ export class App {
           : `<article class="ending-stamp"><span class="stamp-seal">?</span><h3>${esc(this.tt("endingLocked"))}</h3><p class="stamp-kicker">${esc(this.tt("endingLockedHint"))}</p></article>`;
       })
       .join("");
-    return `<div class="modal-layer" role="dialog" aria-modal="true" tabindex="-1">
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="endings-title" tabindex="-1">
       <div class="modal endings-modal">
-        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("ending"))}</p><h2>${esc(this.tt("endingsGallery"))}</h2></div><button class="icon-button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("ending"))}</p><h2 id="endings-title">${esc(this.tt("endingsGallery"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
         <div class="ending-stamps">${cards}</div>
-        <button class="button button-primary" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
+        <button class="button button-primary" type="button" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
       </div>
     </div>`;
   }
@@ -674,17 +696,17 @@ export class App {
     if (!this.state) return "";
     const chapter = currentChapter(this.state);
     const complete = this.overlay === "chapterComplete";
-    return `<div class="chapter-overlay">
+    return `<div class="chapter-overlay" role="dialog" aria-modal="true" aria-labelledby="chapter-card-title" tabindex="-1">
       ${titleBackdrop(chapter.id)}
       <div class="title-shade"></div>
       <div class="chapter-card">
         <p class="eyebrow">${complete ? esc(this.tt("chapterComplete")) : esc(this.tt("newChapter"))}</p>
         <div class="chapter-number">${String(chapter.number).padStart(2, "0")}</div>
-        <h2>${esc(chapter.title[this.lang])}</h2>
+        <h2 id="chapter-card-title">${esc(chapter.title[this.lang])}</h2>
         <h3>${esc(chapter.subtitle[this.lang])}</h3>
         <p>${esc(complete ? this.tt("chapterCompleteBody") : chapter.objective[this.lang])}</p>
         <p class="chapter-location">${esc(chapter.location[this.lang])}</p>
-        <button class="button button-primary" data-action="${complete ? "next-chapter" : "begin-chapter"}">${esc(complete ? this.tt("chapterCompleteCta") : this.tt("start"))} <span>→</span></button>
+        <button class="button button-primary" type="button" data-action="${complete ? "next-chapter" : "begin-chapter"}">${esc(complete ? this.tt("chapterCompleteCta") : this.tt("start"))} <span>→</span></button>
       </div>
     </div>`;
   }
@@ -721,11 +743,11 @@ export class App {
         </article>`
       )
       .join("");
-    return `<div class="modal-layer" role="dialog" aria-modal="true">
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="journal-title" tabindex="-1">
       <div class="modal journal-modal">
         <header class="modal-head">
-          <div><p class="eyebrow">${esc(this.tt("journalSubtitle"))}</p><h2>${esc(this.tt("journalIntro"))}</h2></div>
-          <button class="icon-button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button>
+          <div><p class="eyebrow">${esc(this.tt("journalSubtitle"))}</p><h2 id="journal-title">${esc(this.tt("journalIntro"))}</h2></div>
+          <button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button>
         </header>
         <p class="modal-lead">${esc(this.tt("journalIntroBody"))}</p>
         <div class="journal-stats">
@@ -744,9 +766,9 @@ export class App {
 
   private menuHtml(): string {
     if (!this.state) return "";
-    return `<div class="modal-layer" role="dialog" aria-modal="true">
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
       <div class="modal menu-modal">
-        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("settings"))}</p><h2>${esc(this.tt("appName"))}</h2></div><button class="icon-button" data-action="close-overlay">✕</button></header>
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("settings"))}</p><h2 id="menu-title">${esc(this.tt("appName"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
         <div class="menu-grid">
           <button class="menu-item" data-action="close-overlay"><b>${esc(this.tt("continue"))}</b><small>${esc(this.tt("objective"))}</small></button>
           <button class="menu-item" data-action="journal"><b>${esc(this.tt("journal"))}</b><small>${esc(this.tt("facts"))}: ${this.state.facts.length}</small></button>
@@ -764,15 +786,15 @@ export class App {
   }
 
   private helpHtml(): string {
-    return `<div class="modal-layer" role="dialog" aria-modal="true">
+    return `<div class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
       <div class="modal help-modal">
-        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("help"))}</p><h2>${esc(this.tt("controls"))}</h2></div><button class="icon-button" data-action="close-overlay">✕</button></header>
+        <header class="modal-head"><div><p class="eyebrow">${esc(this.tt("help"))}</p><h2 id="help-title">${esc(this.tt("controls"))}</h2></div><button class="icon-button" type="button" data-action="close-overlay" aria-label="${esc(this.tt("close"))}">✕</button></header>
         <p>${esc(this.tt("helpBody"))}</p>
         <div class="help-row"><kbd>WASD</kbd><span>${esc(this.tt("controlsDesktop"))}</span></div>
         <div class="help-row"><kbd>E</kbd><span>${esc(this.tt("interact"))}</span></div>
         <div class="help-row"><kbd>R</kbd><span>${esc(this.tt("rewindTutorialBody"))}</span></div>
         <div class="help-row"><kbd>J</kbd><span>${esc(this.tt("journal"))}</span></div>
-        <button class="button button-primary" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
+        <button class="button button-primary" type="button" data-action="close-overlay">${esc(this.tt("gotIt"))}</button>
       </div>
     </div>`;
   }
@@ -945,6 +967,7 @@ export class App {
         case "lang":
           this.lang = this.lang === "it" ? "en" : "it";
           saveLang(this.lang);
+          this.applyDocumentLanguage();
           this.renderCurrent();
           break;
         case "sound":
@@ -1105,6 +1128,28 @@ export class App {
 
   private onKeyDown(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
+    if (event.key === "Tab" && this.overlay) {
+      const layer = this.ui.querySelector<HTMLElement>(".modal-layer, .chapter-overlay");
+      if (layer) {
+        const focusables = Array.from(
+          layer.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => el.getClientRects().length > 0);
+        if (focusables.length > 0) {
+          event.preventDefault();
+          const active = document.activeElement as HTMLElement | null;
+          const index = active ? focusables.indexOf(active) : -1;
+          const next = event.shiftKey
+            ? index <= 0
+              ? focusables.length - 1
+              : index - 1
+            : index === -1 || index >= focusables.length - 1
+              ? 0
+              : index + 1;
+          focusables[next].focus();
+          return;
+        }
+      }
+    }
     if (this.screen === "title" && key === "enter") {
       const button = this.ui.querySelector<HTMLButtonElement>('[data-action="continue"]') ?? this.ui.querySelector<HTMLButtonElement>('[data-action="new-game"]');
       button?.click();

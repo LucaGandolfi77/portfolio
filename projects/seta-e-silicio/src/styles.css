@@ -170,6 +170,8 @@ figure {
 
 .title-top {
   position: absolute;
+  z-index: 3;
+  pointer-events: none;
   top: 0;
   left: 0;
   right: 0;
@@ -207,6 +209,7 @@ figure {
   margin-left: auto;
   display: flex;
   gap: 8px;
+  pointer-events: auto;
 }
 
 .chip-button {

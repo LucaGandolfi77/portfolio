@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 /* SETA E SILICIO is a Vite app: the test runs on its build
-   (projects/seta-e-silicio/dist, built by CI before this job). */
+   (projects/seta-e-silicio/dist, built before the test job). */
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const DIST = join(ROOT, 'projects', 'seta-e-silicio', 'dist', 'index.html');
 const APP = '/projects/seta-e-silicio/dist/';
@@ -27,14 +27,54 @@ async function enterFirstChapter(page) {
   await page.locator('[data-action="begin-chapter"]').dispatchEvent('click');
 }
 
+async function focusedInDialog(page, selector) {
+  return page.evaluate((sel) => Boolean(document.activeElement?.closest(sel)), selector);
+}
+
 test.describe('SETA E SILICIO', () => {
-  test('loads the Blender kit and enters the 3D world', async ({ page }, testInfo) => {
+  test('title localization, dialog focus, Blender kit, quality profiles and HUD labels', async ({ page }, testInfo) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('response', (r) => r.url().includes('/projects/seta-e-silicio/') && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
 
     await page.goto(APP);
     await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
+
+    /* Localized document metadata and title controls. */
+    await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+    await expect(page.locator('html')).toHaveAttribute('data-seta-lang', 'it');
+    await expect(page.locator('.title-copy .eyebrow')).toContainText('Cinque episodi');
+    await expect(page.locator('.title-screen')).toBeVisible();
+    for (const action of ['lang', 'sound', 'about']) {
+      await expect(page.locator(`.title-actions [data-action="${action}"]`)).toHaveAttribute('aria-label', /.+/);
+    }
+    await page.locator('.title-actions [data-action="lang"]').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('data-seta-lang', 'en');
+    await expect(page.locator('h1')).toHaveText('SILK & SILICON');
+    await expect(page.locator('.title-copy .eyebrow')).toContainText('Five episodes');
+    await expect(page.locator('[data-action="new-game"]')).toContainText('New story');
+
+    /* About dialog: accessible name, focus moved in, Tab trapped, Escape closes. */
+    await page.locator('.title-actions [data-action="about"]').click();
+    const about = page.locator('.modal-layer[role="dialog"]');
+    await expect(about).toBeVisible();
+    await expect(about).toHaveAttribute('aria-modal', 'true');
+    await expect(about).toHaveAttribute('aria-labelledby', 'help-title');
+    await expect(about).toBeFocused();
+    await page.keyboard.press('Tab');
+    expect(await focusedInDialog(page, '.modal-layer')).toBe(true);
+    await page.keyboard.press('Shift+Tab');
+    expect(await focusedInDialog(page, '.modal-layer')).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.modal-layer')).toHaveCount(0);
+    await expect(page.locator('[data-action="new-game"]')).toBeVisible();
+
+    /* Toggle back to Italian to keep the rest of the run in the default locale. */
+    await page.locator('.title-actions [data-action="lang"]').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+    await expect(page.locator('h1')).toHaveText('SETA E SILICIO');
+
     await enterFirstChapter(page);
     /* The props come from the Blender kit (kit-suzhou.glb), not the backup. */
     await expect(page.locator('html')).toHaveAttribute('data-seta-kit', 'loaded', { timeout: 30_000 });
@@ -42,18 +82,49 @@ test.describe('SETA E SILICIO', () => {
     /* Auto quality resolves to a real tier on every device (software WebGL in CI). */
     await expect(page.locator('html')).toHaveAttribute('data-seta-quality', /^(low|medium|high)$/);
     await expect(page.locator('html')).toHaveAttribute('data-seta-quality-choice', 'auto');
+    /* HUD controls expose accessible names. */
+    const labels = await page.locator('.hud-actions .icon-button').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('aria-label') || '')
+    );
+    expect(labels).toHaveLength(5);
+    expect(labels.every((label) => label.trim().length > 0)).toBe(true);
+
     /* Mei walks: no errors while the world renders in software WebGL. */
     await page.keyboard.down('d');
     await page.waitForTimeout(1500);
     await page.keyboard.up('d');
-    /* Pause menu: the graphics choice cycles and persists (mobile + desktop). */
+
+    /* Pause menu: accessible dialog, focus trap and graphics profile cycling. */
     await page.locator('[data-action="menu"]').dispatchEvent('click');
+    const menu = page.locator('.modal-layer[role="dialog"]');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-labelledby', 'menu-title');
+    await expect(menu).toBeFocused();
+    await page.keyboard.press('Tab');
+    expect(await focusedInDialog(page, '.modal-layer')).toBe(true);
+
     await expect(page.locator('[data-action="graphics"]')).toContainText(/Auto/i);
     await page.locator('[data-action="graphics"]').dispatchEvent('click');
     await expect(page.locator('html')).toHaveAttribute('data-seta-quality-choice', 'high');
     expect(await page.evaluate(() => localStorage.getItem('seta.graphics.v1'))).toBe('high');
     await expect(page.locator('[data-action="graphics"]')).toContainText(/Alta|High/i);
     await expect(page.locator('html')).toHaveAttribute('data-seta-quality', /^(low|medium|high)$/);
+
+    await page.locator('[data-action="graphics"]').dispatchEvent('click');
+    await expect(page.locator('html')).toHaveAttribute('data-seta-quality-choice', 'medium');
+    await expect(page.locator('[data-action="graphics"]')).toContainText(/Media|Medium/i);
+    expect(await page.evaluate(() => localStorage.getItem('seta.graphics.v1'))).toBe('medium');
+
+    await page.locator('[data-action="graphics"]').dispatchEvent('click');
+    await expect(page.locator('html')).toHaveAttribute('data-seta-quality-choice', 'low');
+    await expect(page.locator('[data-action="graphics"]')).toContainText(/Bassa|Low/i);
+    expect(await page.evaluate(() => localStorage.getItem('seta.graphics.v1'))).toBe('low');
+
+    await page.locator('[data-action="graphics"]').dispatchEvent('click');
+    await expect(page.locator('html')).toHaveAttribute('data-seta-quality-choice', 'auto');
+    await expect(page.locator('[data-action="graphics"]')).toContainText(/Auto/i);
+    expect(await page.evaluate(() => localStorage.getItem('seta.graphics.v1'))).toBe('auto');
+
     if (testInfo.project.name.startsWith('mobile')) {
       /* Touch targets rispettano le linee guida iOS (>= 44px) e il joystick c'è. */
       const iconBox = await page.locator('.icon-button').first().boundingBox();
@@ -63,6 +134,65 @@ test.describe('SETA E SILICIO', () => {
       const joyBox = await page.locator('.joystick').boundingBox();
       expect(joyBox?.width ?? 0).toBeGreaterThanOrEqual(44);
     }
+    expect(errors).toEqual([]);
+  });
+
+  test('honours prefers-reduced-motion on the title screen', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(APP);
+    await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-seta-motion', 'reduced');
+    const reduced = await page.evaluate(() => {
+      const chip = document.querySelector('.chip-button');
+      const duration = chip ? getComputedStyle(chip).transitionDuration : '';
+      const numeric = parseFloat(duration);
+      const seconds = duration.endsWith('ms') ? numeric / 1000 : numeric;
+      return {
+        matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        seconds
+      };
+    });
+    expect(reduced.matches).toBe(true);
+    expect(reduced.seconds).toBeLessThanOrEqual(0.001);
+  });
+
+  test('recovers the 3D world after a lost WebGL context', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(APP);
+    await expect(page.locator('[data-action="new-game"]')).toBeVisible({ timeout: 30_000 });
+    await enterFirstChapter(page);
+    await expect(page.locator('html')).toHaveAttribute('data-seta-kit', 'loaded', { timeout: 30_000 });
+    await expect(page.locator('#scene')).toBeVisible();
+
+    const lost = await page.evaluate(() => {
+      const canvas = document.querySelector('#scene');
+      const gl = canvas?.getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_lose_context');
+      if (!ext) return false;
+      window.__setaContextExt = ext;
+      ext.loseContext();
+      return true;
+    });
+    expect(lost).toBe(true);
+    const card = page.locator('.context-card');
+    await expect(card).toBeVisible({ timeout: 5_000 });
+    await expect(card).toHaveAttribute('role', 'alertdialog');
+    await expect(card).toHaveAttribute('aria-modal', 'true');
+    await expect(card).toHaveAttribute('aria-labelledby', 'gpu-overlay-title');
+    await expect(page.locator('#gpu-overlay-title')).toBeVisible();
+    expect(
+      await page.evaluate(() => Boolean(document.activeElement?.closest('.context-card')))
+    ).toBe(true);
+
+    await page.evaluate(() => {
+      window.__setaContextExt?.restoreContext();
+    });
+    await expect(page.locator('#gpu-overlay')).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator('#scene')).toBeVisible();
+    await page.keyboard.down('d');
+    await page.waitForTimeout(800);
+    await page.keyboard.up('d');
     expect(errors).toEqual([]);
   });
 

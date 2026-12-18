@@ -2,7 +2,7 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-18
 
 ### Added
 
@@ -89,6 +89,15 @@ Tutte le modifiche rilevanti sono documentate in questo file.
   GPU reali; su mobile, low-power e WebGL software il render resta diretto.
 - Fondali per tutti e cinque i capitoli (64 campioni, DOF, cielo Nishita)
   usati anche dietro le card di capitolo.
+- **Accessibilità e dialoghi**: i dialoghi (aiuto, diario, menu, finali,
+  card capitolo) hanno `aria-labelledby`, ricevono il focus all'apertura,
+  intrappolano il Tab al loro interno e si chiudono con Escape; i controlli
+  del titolo e dell'HUD hanno `aria-label` (foto, diario, audio, lingua,
+  impostazioni) e l'overlay GPU è un `alertdialog` etichettato con focus
+  sul pulsante di ricarica.
+- **Contratto di localizzazione**: nuovo `tests/i18n.test.ts` che verifica
+  placeholder IT/EN allineati e la presenza di testi bilingui in capitoli,
+  dialoghi, personaggi, diario e finali.
 
 ### Changed
 
@@ -98,6 +107,26 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Qualità adattiva estesa: su rasterizzatori software (CI, VM senza GPU)
   pixel ratio 1, niente ombre, environment o bloom, così l'e2e resta
   eseguibile in tempi ragionevoli.
+- Il titolo del documento e `html[lang]` seguono la lingua scelta
+  (`applyDocumentLanguage()`), con dataset `data-seta-lang` e
+  `data-seta-motion` per la diagnostica.
+- E2E Playwright esteso (`npm run test:e2e`): localizzazione titolo e
+  dialog accessibile con focus/Tab/Escape, etichette HUD, ciclo profili
+  grafici Auto→Alta→Media→Bassa→Auto con persistenza, `prefers-reduced-motion`,
+  perdita/ripristino del contesto WebGL con alertdialog e ripresa del
+  movimento, fallback kit Blender.
+
+### Fixed
+
+- Rimosso l'ultimo testo fisso italiano nella schermata titolo
+  ("Suzhou · 2032 · Cinque episodi"), sostituito dalla chiave `titleEyebrow`
+  EN/IT.
+- L'overlay di ripristino GPU espone un nome accessibile (`aria-labelledby`)
+  e riceve il focus; i pulsanti icona di titolo e HUD hanno un nome leggibile
+  da screen reader.
+- Corretto l'overlap della schermata titolo su mobile: `.title-top` sta sopra
+  `.title-copy` e solo i pulsanti ricevono i pointer events, così lingua,
+  audio e aiuto restano cliccabili anche su touch.
 
 ## [0.1.0] - 2026-12-17
 

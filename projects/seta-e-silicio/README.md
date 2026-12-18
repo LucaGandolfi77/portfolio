@@ -1,9 +1,9 @@
 # SETA E SILICIO — I fili che il tempo non spezza
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-03
+**Ultimo aggiornamento:** 2026-12-18
 
 ## Stato del progetto
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0` — Accessibilità di dialoghi e HUD, localizzazione completa di titolo e documento, profili grafici e ripristino del contesto WebGL verificati nel browser.
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -51,7 +51,8 @@ cd projects/seta-e-silicio
 npm install
 npm run kit        # (ri)genera public/models/kit-suzhou.glb con Blender headless
 npm run dev        # http://localhost:5176
-npm test           # 34 test
+npm test           # 36 test
+npm run test:e2e   # Playwright: kit, qualità, contesto WebGL, reduced motion, accessibilità
 npm run build      # typecheck + Vite
 npm run preview    # http://localhost:4176
 ```
@@ -65,7 +66,8 @@ essere servita da qualsiasi server HTTP.
 |---|---|
 | `npm run dev` | sviluppo Vite |
 | `npm run build` | typecheck + build |
-| `npm test` | test Vitest del motore narrativo |
+| `npm test` | test Vitest del motore narrativo, del salvataggio, del kit e del contratto i18n |
+| `npm run test:e2e` | smoke Playwright sul bundle `dist/` (kit, profili grafici, WebGL, accessibilità) |
 | `npm run preview` | anteprima build |
 | `npm run typecheck` | solo TypeScript |
 | `npm run kit` | rigenera il kit Blender (`public/models/kit-suzhou.glb`) e le texture del terreno |
@@ -153,6 +155,20 @@ di un bambino, una lanterna sul fiume.
 - `seta.lang.v1` — lingua.
 - `seta.sound.v1` — audio on/off.
 - Nessun dato lascia il browser.
+
+## Accessibilità e localizzazione
+
+- `html[lang]` e il titolo del documento seguono la lingua scelta (IT/EN);
+  la schermata titolo non contiene più testo fisso in una sola lingua.
+- I dialoghi (aiuto, diario, menu, finali, card capitolo) hanno
+  `role="dialog"`, `aria-modal="true"` e `aria-labelledby`, ricevono il focus
+  all'apertura, intrappolano il Tab e si chiudono con Escape.
+- I controlli di titolo e HUD hanno `aria-label` leggibili; l'overlay di
+  perdita/ripristino del contesto WebGL è un `alertdialog` etichettato con
+  focus sul pulsante di ricarica.
+- `prefers-reduced-motion` disattiva animazioni CSS e camera; `data-seta-motion`
+  espone lo stato per i test. `tests/i18n.test.ts` verifica placeholder e
+  completezza bilingue di capitoli, dialoghi, personaggi, diario e finali.
 
 ## Licenze
 
