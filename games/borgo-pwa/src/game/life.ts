@@ -1,3 +1,4 @@
+import { readStreets, type StreetsProgress } from './streetStories';
 import {readYardVisits} from './courtyardInteractions';
 import { readDonninoJourney, type DonninoJourney } from './donninoJourney';
 import { readDonnino, type DonninoProgress } from './donnino';
@@ -55,6 +56,8 @@ export interface Life {
   blueRug: boolean;
   firstPerson: boolean;
   cockpit: boolean;
+  /** «Storie di strada» driving missions completed. */
+  streets: StreetsProgress;
   metCat: boolean;
   ticket: TicketStage;
   arcadeBest: Partial<Record<CabinetId, number>>;
@@ -111,6 +114,7 @@ export function readLife(raw: unknown = {}): Life {
     melody: [],
     firstPerson: d.firstPerson === true,
     cockpit: d.cockpit === true,
+    streets: readStreets(d.streets),
     metCat: d.metCat === true,
     ticket: ticketStages.find(stage => stage === d.ticket) ?? 'hidden',
     arcadeBest: {},

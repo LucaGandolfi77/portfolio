@@ -2548,3 +2548,10 @@ canvas.blast-shake { animation: blast-shake .55s ease-out; }
   42% { transform: translate(-3px,2px); } 64% { transform: translate(2px,-1px); } 100% { transform: translate(0,0); }
 }
 @media (prefers-reduced-motion: reduce) { canvas.blast-shake { animation: none; } }
+
+/* Storie di strada: current mission and its clock. */
+.street-story-hud { position:fixed; top:calc(env(safe-area-inset-top,0px) + 58px); left:50%; transform:translateX(-50%); z-index:40;
+  max-width:min(92vw,640px); padding:.45rem 1rem; border-radius:999px; background:rgba(28,24,20,.78); color:#fff4dc;
+  font:600 .92rem/1.25 system-ui,sans-serif; text-align:center; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+.street-story-hud[hidden] { display:none; }
+.street-story-hud.urgent { background:rgba(140,32,24,.86); }

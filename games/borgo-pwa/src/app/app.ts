@@ -83,6 +83,7 @@ import { AnnualEventWorld } from '../world/annualEvents';
 import { Fairground } from '../world/fairground';
 import { StreetTraffic } from '../world/StreetTraffic';
 import { SkidMarks } from '../world/SkidMarks';
+import { StreetStoryDirector } from '../world/StreetStoryDirector';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
 import { cabinets, type CabinetId } from '../gameplay/MinigameSystem';
@@ -308,6 +309,9 @@ export class BorgoApp {
   /** Driving feel: body pitch and roll, the speed-widened field of view, tyre marks and squeal. */
   private drive = { lastSpeed: 0, pitch: 0, roll: 0, fovBoost: 0, skidStep: 0, screechCooldown: 0 };
   private skids!: SkidMarks;
+  private streets!: StreetStoryDirector;
+  /** A bump happened since the street story last looked. */
+  private storyBump = false;
   private readonly headlamp = new THREE.SpotLight(0xffe6af, 0, 38, 0.47, 0.52, 1.45);
 
   private updateHeadlamp(): void {
@@ -419,6 +423,23 @@ export class BorgoApp {
     this.street = streetLife(this.scene, this.world);
     this.traffic = new StreetTraffic(this.scene, this.world.colliders);
     this.skids = new SkidMarks(this.scene);
+    this.streets = new StreetStoryDirector(this.scene, this.traffic.simulation.graph, {
+      toast: text => this.hud.toast(text),
+      sound: kind => { if (kind === 'fail') this.audio.bump(); else this.audio.checkpoint(); },
+      save: () => this.persist(),
+      cutscene: on => {
+        this.input.setEnabled(!on);this.hud.setVisible(!on);
+        if (on && this.activeVehicle) this.activeVehicle.motion.speed = 0;
+        if (!on) {this.input.consumeLook();this.loop.reset();}
+      },
+      provideCar: (at, heading) => {
+        const free=this.fleet.actors.filter(a=>a.kind==='car'&&!a.occupied&&!a.spec.model);
+        if(free.some(a=>Math.hypot(a.motion.x-at.x,a.motion.z-at.z)<25))return;
+        const p=this.player.position;
+        const car=free.sort((a,b)=>Math.hypot(a.motion.x-p.x,a.motion.z-p.z)-Math.hypot(b.motion.x-p.x,b.motion.z-p.z))[0];
+        if(car && this.world.colliders.isFree(at.x,at.z,1.2))car.setPose(at.x,at.z,heading);
+      }
+    });
     this.climate = atmosphere(this.scene,this.world,makeTabby());
     this.world.lighting.setupEnvironment(this.renderer);
     this.interiors = createInteriors(this.scene);
@@ -760,6 +781,11 @@ export class BorgoApp {
         shot.view ? undefined : this.campaignWorld.sceneFocus(shot.frame,shot.cue ?? shot.title));
       return;
     }
+    if(this.mode === 'playing' && this.streets.cinema.active) {
+      this.streets.cinema.tick(dt);
+      this.streets.cinema.render(this.camera,()=>this.renderScene());
+      return;
+    }
     if(this.mode === 'playing') {
       this.updateCampaignTravel(dt);
       const progress=this.state.campaign;
@@ -979,6 +1005,7 @@ export class BorgoApp {
       this.updatePlayerVisibility();
       this.updateInteraction();
       this.checkDiscoveries();
+      this.updateStreetStory(dt);
       if (!this.currentInterior) {
         this.updateZone();
         this.updateRace(dt);
@@ -1230,6 +1257,7 @@ export class BorgoApp {
       this.cameraRig.yaw += delta * Math.min(1, dt * 3.2);
     }
     if (collided && this.bumpCooldown <= 0 && Math.abs(vehicle.motion.speed) > 0.4) {
+      this.storyBump = true;
       this.audio.bump();
       this.bumpCooldown = 0.85;
     }
@@ -4430,7 +4458,36 @@ export class BorgoApp {
     else this.world.setWaypoint(0, 0, false);
   }
 
+  private storyFrame() {
+    const v=this.activeVehicle, p=this.player.position;
+    return {
+      progress:this.state.life.streets, lang:this.lang, pos:{x:p.x,z:p.z},
+      inCar:v?.kind==='car', speed:v?Math.abs(v.motion.speed):this.player.speed, bumped:this.storyBump,
+      reduced:this.state.settings.reducedMotion,
+      available:this.mode==='playing' && !this.currentInterior && !this.historyWorld && this.state.life.epoch==='present' &&
+        !this.race.active && !this.state.campaign.active && this.travel!=='fly' && !this.boarding,
+      nearestCar:()=>{
+        let best:{x:number;z:number}|null=null,d=Infinity;
+        for(const a of this.fleet.actors){
+          if(a.kind!=='car'||a.occupied)continue;
+          const g=Math.hypot(a.motion.x-p.x,a.motion.z-p.z);
+          if(g<d){d=g;best={x:a.motion.x,z:a.motion.z};}
+        }
+        return best;
+      }
+    };
+  }
+
+  private updateStreetStory(dt: number): void {
+    const before=this.streets.run?.step ?? -1, active=!!this.streets.run;
+    this.streets.update(dt,this.storyFrame());
+    this.storyBump=false;
+    if((this.streets.run?.step ?? -1)!==before || !!this.streets.run!==active || this.streets.run)this.updateWaypoint();
+  }
+
   private currentWaypoint(): { x: number; z: number } | null {
+    const story=this.streets?.waypoint(this.storyFrame());
+    if(story)return story;
     if(this.state.campaign.active==='04' && this.state.campaign.step===1 && this.state.campaign.chorusRun.status==='running')
       return chorusGates[this.state.campaign.chorusRun.checkpoint] ?? null;
     const ep=episodes.find(e=>e.id===this.state.campaign.active);

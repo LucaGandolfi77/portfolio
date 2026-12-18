@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.8.0] - 2026-12-18
+
+### Added
+
+- «Storie di strada»: cinque missioni in auto nella Fidenza di oggi, raccontate da tre personaggi ricorrenti (Gigi il meccanico, Rita del centralino taxi, Nadia la fotoreporter). Giro di prova a tempo, corsa in stazione con un cliente, pedinamento di una macchina rossa senza perderla, consegna di un'auto «senza un graffio» (massimo due urti) e il giro finale del borgo in cinque tappe.
+- Chi affida la missione aspetta sul marciapiede con un segnale giallo; avvicinandoti parte un breve intermezzo con i dialoghi (saltabile) e ti viene lasciata un'auto vicino. Durante la missione una barra in alto mostra obiettivo, tempo rimasto o urti, e il waypoint della minimappa indica la meta. Se fallisci, la missione riparte subito dalla prima tappa di guida. I progressi vengono salvati.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added
