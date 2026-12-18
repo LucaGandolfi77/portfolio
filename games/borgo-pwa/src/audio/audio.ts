@@ -506,6 +506,32 @@ export class AudioEngine {
     osc.start(now); osc.stop(now + 3.4);
   }
 
+  /** Short tyre squeal for hard braking or a slide; level 0..1. */
+  screech(level: number): void {
+    if (!this.context || !this.noise || !this.master || !(level > 0.05)) return;
+    const ctx = this.context, now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass'; band.Q.value = 9;
+    band.frequency.setValueAtTime(2300, now);
+    band.frequency.linearRampToValueAtTime(1900, now + 0.4);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.09 * Math.min(1, level), now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    source.connect(band).connect(gain).connect(this.master);
+    source.start(now, Math.random()); source.stop(now + 0.45);
+  }
+
+  /** A startled passer-by: a quick rising "ehi!" made of two short tones, quieter with distance. */
+  startle(distance: number): void {
+    const level = 1 / (1 + distance / 12);
+    if (!(level > 0.05)) return;
+    this.tone(330, 0.12, 'triangle', 0.035 * level, 0);
+    this.tone(495, 0.18, 'triangle', 0.03 * level, 0.1);
+  }
+
   /** Explosion: low thump and a rumbling noise tail, attenuated by distance. */
   blast(distance: number): void {
     const level = Math.min(1, 1.3 / (1 + distance / 40));

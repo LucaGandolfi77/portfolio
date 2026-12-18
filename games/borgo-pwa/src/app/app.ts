@@ -82,6 +82,7 @@ import { liveAnnualEvent } from '../simulation/AnnualCalendar';
 import { AnnualEventWorld } from '../world/annualEvents';
 import { Fairground } from '../world/fairground';
 import { StreetTraffic } from '../world/StreetTraffic';
+import { SkidMarks } from '../world/SkidMarks';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
 import { cabinets, type CabinetId } from '../gameplay/MinigameSystem';
@@ -304,6 +305,9 @@ export class BorgoApp {
   private lastTrainPhase: TrainPhase | null = null;
   private trainRide: { fov: number; along: number; pitch: number; evening: boolean; departed: boolean; canExit: boolean } | null = null;
   private bumpCooldown = 0;
+  /** Driving feel: body pitch and roll, the speed-widened field of view, tyre marks and squeal. */
+  private drive = { lastSpeed: 0, pitch: 0, roll: 0, fovBoost: 0, skidStep: 0, screechCooldown: 0 };
+  private skids!: SkidMarks;
   private readonly headlamp = new THREE.SpotLight(0xffe6af, 0, 38, 0.47, 0.52, 1.45);
 
   private updateHeadlamp(): void {
@@ -414,6 +418,7 @@ export class BorgoApp {
     this.tableau = makeMemories(this.scene);
     this.street = streetLife(this.scene, this.world);
     this.traffic = new StreetTraffic(this.scene, this.world.colliders);
+    this.skids = new SkidMarks(this.scene);
     this.climate = atmosphere(this.scene,this.world,makeTabby());
     this.world.lighting.setupEnvironment(this.renderer);
     this.interiors = createInteriors(this.scene);
@@ -886,7 +891,14 @@ export class BorgoApp {
     this.roadClosures=roadClosures;
     this.traffic.update(this.mode==='playing' ? dt : 0,1020+this.state.elapsed+this.state.life.offset,
       this.player.position,!this.currentInterior && this.mode!=='title' && this.state.life.epoch!=='eighties',
-      this.state.life.quality==='eco',roadClosures);
+      this.state.life.quality==='eco',roadClosures,this.trafficThreat());
+    {
+      const {horns,startles}=this.traffic.simulation.drainEvents();
+      const here=this.player.position;
+      for(const h of horns.slice(0,2))this.audio.eraSound('horn','car',Math.hypot(h.x-here.x,h.z-here.z));
+      if(startles.length)this.audio.startle(Math.hypot(startles[0].x-here.x,startles[0].z-here.z));
+    }
+    this.skids.update(this.time);
     if (this.annual.update(dt, this.time, this.player.position, this.mode === 'playing' && !this.currentInterior,
       this.state.settings.reducedMotion) && annualEvent) this.audio.townMotif(annualEvent.event.notes);
     if (['playing', 'dialogue', 'framing', 'belvedere', 'trainRide'].includes(this.mode)) {
@@ -1112,6 +1124,7 @@ export class BorgoApp {
     }
     this.world.sky.mesh.position.copy(this.camera.position);
     this.content.render(this.state, this.camera.position);
+    this.updateSpeedFov(dt);
     this.renderScene();
   };
 
@@ -1120,6 +1133,55 @@ export class BorgoApp {
     this.renderer.render(this.scene,this.camera);
     if(this.mode==='playing')this.foBenchmark?.sample(performance.now(),this.renderer);
     if(this.mode==='playing')this.foGameplay?.capture.frame();
+  }
+
+  /** The player's car as seen by walkers: only motorised vehicles make people jump aside. */
+  private trafficThreat() {
+    const v=this.activeVehicle;
+    if(!v || v.kind!=='car' || this.mode!=='playing')return null;
+    const {x,z,heading,speed}=v.motion;
+    return {x,z,vx:Math.sin(heading)*speed,vz:Math.cos(heading)*speed};
+  }
+
+  /** Nose dives under braking, squats under throttle and leans out of corners; tyres mark the road. */
+  private driveFeel(dt: number, oldHeading: number): void {
+    const vehicle=this.activeVehicle, d=this.drive;
+    if(!vehicle || vehicle.kind!=='car' || dt<=0) return;
+    const {speed,heading,x,z}=vehicle.motion;
+    const accel=(speed-d.lastSpeed)/dt; d.lastSpeed=speed;
+    const yawRate=Math.atan2(Math.sin(heading-oldHeading),Math.cos(heading-oldHeading))/dt;
+    const calm=this.state.settings.reducedMotion;
+    const pitch=calm?0:THREE.MathUtils.clamp(-accel*.006,-.045,.06);
+    const roll=calm?0:THREE.MathUtils.clamp(speed*yawRate*.0065,-.065,.065);
+    d.pitch=THREE.MathUtils.damp(d.pitch,pitch,6,dt);d.roll=THREE.MathUtils.damp(d.roll,roll,6,dt);
+    vehicle.group.rotation.order='YXZ';
+    vehicle.group.rotation.x=d.pitch;vehicle.group.rotation.z=d.roll;
+    // Hard braking or a tight turn at speed leaves marks under the rear wheels.
+    const hardBrake=this.input.isBraking && Math.abs(speed)>7;
+    const slide=Math.abs(speed)>9 && Math.abs(vehicle.motion.steering??0)>.72;
+    d.screechCooldown=Math.max(0,d.screechCooldown-dt);
+    if(hardBrake||slide){
+      d.skidStep+=Math.abs(speed)*dt;
+      while(d.skidStep>.55){
+        d.skidStep-=.55;
+        const fx=Math.sin(heading),fz=Math.cos(heading);
+        for(const side of [-.72,.72])this.skids.add(x-fx*1.15+fz*side,z-fz*1.15-fx*side,heading,this.time);
+      }
+      if(d.screechCooldown<=0){this.audio.screech(Math.min(1,Math.abs(speed)/15));d.screechCooldown=.38;}
+    } else d.skidStep=0;
+  }
+
+  /** Field of view widens a little with speed while driving in third person. */
+  private updateSpeedFov(dt: number): void {
+    const v=this.activeVehicle;
+    const max=v?(v.spec.model?transportCatalog[v.spec.model].speed:VEHICLE_CONFIG[v.kind].maxSpeed):1;
+    const target=v && v.kind==='car' && !this.state.life.cockpit && this.mode==='playing' && !this.state.settings.reducedMotion
+      ? Math.min(1,Math.abs(v.motion.speed)/max)*9 : 0;
+    let next=THREE.MathUtils.damp(this.drive.fovBoost,target,3,dt);
+    if(target===0&&Math.abs(next)<1e-3)next=0;
+    if(next===this.drive.fovBoost)return;
+    this.camera.fov+=next-this.drive.fovBoost;this.drive.fovBoost=next;
+    this.camera.updateProjectionMatrix();
   }
 
   private updateDriving(dt: number): void {
@@ -1147,6 +1209,7 @@ export class BorgoApp {
       }
     }
     vehicle.syncVisual(dt);
+    this.driveFeel(dt, oldHeading);
     if (vehicle.kind === 'bike') {
       const speed = Math.min(1, Math.abs(vehicle.motion.speed) / 7);
       const lean = this.state.settings.reducedMotion ? 0 : this.input.moveX * speed * 0.22;

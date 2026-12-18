@@ -36,7 +36,15 @@ export interface StreetActor {
   id:string; kind:StreetKind; route:StreetRoute; at:number; speed:number; desired:number;
   wait:number; lastStop:number; parked:number; x:number; z:number; heading:number; visible:boolean;
   crossing?: {node:number; axis:Axis}; period?:number; shift?:number; rushOnly?:boolean; retryAt?:number;
+  /** Slowing down or held at a stop line: tail lights glow. */
+  braking?:boolean;
+  /** Seconds spent held up by the player in the lane, and when the driver may honk again. */
+  blocked?:number; honkAt?:number;
+  /** A walker stepping aside from a fast vehicle: unit offset direction and how far it is done (0..1). */
+  dodgeX?:number; dodgeZ?:number; dodge?:number; dodgeUntil?:number; hop?:number;
 }
+/** The player's vehicle, when moving: walkers ahead step out of its way. */
+export interface Threat { x:number; z:number; vx:number; vz:number }
 const modeOf = (kind:StreetKind):MobilityMode => kind==='walker'?'foot':kind==='bike'?'bike':'car';
 const rawStops=FIDENZA.furniture.filter(f=>f.type==='bus_stop');
 const anchors:MapPoint[]=[
@@ -171,6 +179,12 @@ export class StreetMobility {
   private closures:Closure[]=[];
   private closureKey='';
   private lastMinute:number|null=null;
+  /** Seconds of simulated time, for honk and dodge cooldowns. */
+  private clock=0;
+  private horns:{x:number;z:number}[]=[];
+  private startles:{x:number;z:number}[]=[];
+  /** Horn blasts and startled walkers since the last call. */
+  drainEvents(){const e={horns:this.horns,startles:this.startles};this.horns=[];this.startles=[];return e;}
   readonly busStops: { position:MapPoint; route:StreetRoute; at:number; period:number; line:number }[]=[];
   readonly crossings: Crossing[]=[];
   constructor(graph=mobilityGraph()) {
@@ -282,7 +296,8 @@ export class StreetMobility {
       for(const actor of this.actors)actor.retryAt=0;}
   }
   /** Reset stop state after sleeping or changing the clock, without replaying missed traffic. */
-  update(dt:number,minute:number,observer:MapPoint) {
+  update(dt:number,minute:number,observer:MapPoint,threat?:Threat|null) {
+    this.clock+=dt;
     const first=this.lastMinute===null;
     const jumped=this.lastMinute!==null && (minute<this.lastMinute || minute-this.lastMinute>5);
     this.lastMinute=minute;
@@ -294,8 +309,9 @@ export class StreetMobility {
         const pose=sampleStreetRoute(a.route,a.at);Object.assign(a,pose);
       } else if(jumped) {a.wait=0;a.lastStop=-1;a.speed=0;a.at=mod(minute*2.7+index*137.508,a.route.length);}
       a.visible=a.kind==='bus'?busService(minute):a.kind==='van'?deliveryHours(minute):!a.rushOnly || rush;
-      if(!a.visible) {a.speed=0;continue;}
-      if(a.wait>0) {a.wait=Math.max(0,a.wait-dt);a.speed=0;continue;}
+      if(!a.visible) {a.speed=0;a.braking=false;continue;}
+      if(a.kind==='walker')this.dodge(a,dt,threat);
+      if(a.wait>0) {a.wait=Math.max(0,a.wait-dt);a.speed=0;a.braking=a.kind!=='walker'&&a.lastStop>=0&&a.route.stops[a.lastStop]?.kind==='signal';continue;}
       const mode=modeOf(a.kind);
       if(mode==='car' && a.kind!=='bus' && this.closures.length && minute>=(a.retryAt??0) &&
         blockedAhead(a.route,a.at,this.closures,55)) {
@@ -330,8 +346,14 @@ export class StreetMobility {
       if(mode!=='foot') {
         const dx=observer.x-a.x,dz=observer.z-a.z, fx=Math.sin(a.heading),fz=Math.cos(a.heading);
         const forward=dx*fx+dz*fz,lateral=Math.abs(dx*fz-dz*fx);
-        if(forward>0 && lateral<(mode==='bike'?0.9:1.55))
+        const held=forward>0 && forward<14 && lateral<(mode==='bike'?0.9:1.55);
+        if(held)
           limit=Math.min(limit,Math.sqrt(Math.max(0,5*(forward-(a.kind==='bus'?5:2.5)))));
+        // A driver kept waiting by the player sounds the horn, then gives it a few seconds.
+        a.blocked=held && limit<1 ? (a.blocked??0)+dt : 0;
+        if(mode==='car' && a.blocked>1.4 && this.clock>=(a.honkAt??0)) {
+          this.horns.push({x:a.x,z:a.z});a.honkAt=this.clock+6;
+        }
       }
       // Follow the vehicle ahead, including queues at a red light.
       if(mode!=='foot') for(const [j,p] of poses.entries()) {
@@ -341,7 +363,9 @@ export class StreetMobility {
         if(forward>0 && Math.cos(p.heading-a.heading)>0.25 && lateral<(mode==='bike'?0.8:1.65))
           limit=Math.min(limit,Math.sqrt(Math.max(0,5*(forward-(a.kind==='bus'?6:4)))));
       }
+      const before=a.speed;
       a.speed=Math.max(0,Math.min(limit,a.speed+dt*2.1));
+      a.braking=mode!=='foot' && (a.speed<before-dt*.5 || (a.speed<.3 && limit<.5));
       let step=a.speed*dt;
       if(mustStop && stop && nextDistance<=step+0.2) {
         a.at=stop.at;a.speed=0;a.lastStop=nextIndex;
@@ -367,6 +391,26 @@ export class StreetMobility {
       // Do not simulate meshes based on observer distance. Visibility is handled by the renderer.
       void observer;
     }
+  }
+  private dodge(a:StreetActor,dt:number,threat?:Threat|null) {
+    const active=(a.dodgeUntil??0)>this.clock;
+    if(threat && !active) {
+      const speed=Math.hypot(threat.vx,threat.vz);
+      if(speed>3) {
+        const ux=threat.vx/speed,uz=threat.vz/speed, rx=a.x-threat.x,rz=a.z-threat.z;
+        const ahead=rx*ux+rz*uz, side=rx*uz-rz*ux;
+        // Close enough to matter: within about two seconds of the bumper and near its path.
+        if(ahead>0 && ahead<Math.max(6,speed*2) && Math.abs(side)<2.4) {
+          const s=side>=0?1:-1;
+          a.dodgeX=uz*s;a.dodgeZ=-ux*s;a.dodgeUntil=this.clock+2.6;
+          a.wait=Math.max(a.wait,1.6);
+          this.startles.push({x:a.x,z:a.z});
+        }
+      }
+    }
+    const target=(a.dodgeUntil??0)>this.clock?1:0;
+    a.dodge=(a.dodge??0)+(target-(a.dodge??0))*Math.min(1,dt*(target?7:1.4));
+    a.hop=target&&a.dodge<.97?Math.sin(a.dodge*Math.PI)*.2:0;
   }
   colliders(observer:MapPoint) {
     return this.actors.filter(a=>a.visible && a.kind!=='walker' && distance(a,observer)<70)

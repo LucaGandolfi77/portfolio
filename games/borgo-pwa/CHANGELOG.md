@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.7.0] - 2026-12-18
+
+### Added
+
+- Traffico più vivo: le auto, i furgoni e gli autobus accendono le luci dei freni quando rallentano o aspettano al semaforo; se resti fermo nella loro corsia suonano il clacson (al massimo una volta ogni 6 secondi).
+- Pedoni che reagiscono: chi cammina davanti alla tua auto in corsa fa un saltello di lato con un «ehi!», si ferma un attimo e poi torna sul suo percorso.
+- Guida: la carrozzeria si abbassa in frenata, si alza in accelerazione e si inclina in curva; il campo visivo si allarga con la velocità (fino a +9°); frenate brusche e curve veloci lasciano segni di gomme sull'asfalto, che svaniscono dopo una ventina di secondi, con lo stridio degli pneumatici. Con «movimento ridotto» inclinazioni e allargamento del campo visivo sono disattivati.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added
