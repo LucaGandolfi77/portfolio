@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "cdd";
-const __VERSIONED_APP_VERSION = "1.1.0";
+const __VERSIONED_APP_VERSION = "2.0.0";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = ["cdd-v1", "cdd-v2", "cdd-v3"];
@@ -12,6 +12,9 @@ const ASSETS = [
   './index.html', './manifest.webmanifest', './styles.css',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
   './app.js', './assets.js', './audio.js', './effects.js', './render.js', './state.js', './ui.js',
+  './stage3d.js', './assets/models/cdd-theatre.glb',
+  '../_vendor/three.module.js', '../_vendor/three-addons/GLTFLoader.js',
+  '../_vendor/three-addons/BufferGeometryUtils.js',
   './games/runner.js', './games/throw.js', './games/raffle.js', './games/outfit.js', './games/dj.js',
   './assets/generated/bg/hub.webp', './assets/generated/bg/table.webp',
   './assets/generated/bg/throw.webp', './assets/generated/bg/raffle.webp',

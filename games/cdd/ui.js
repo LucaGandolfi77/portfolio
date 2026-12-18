@@ -4,15 +4,16 @@ import { GAMES, OUTFITS, Save } from './state.js';
 
 const DICT = {
   it: {
-    'loading': 'APPARECCHIAMO LA TAVOLA…',
-    'hub.kicker': '19 DICEMBRE 2026 · FIDENZA',
+    'loading': 'ALZIAMO IL SIPARIO…',
+    'hub.kicker': "FIDENZA · 19 DICEMBRE 2026 · ANNO '26",
     'hub.title': 'CENA DELLA DITTA',
-    'hub.sub': 'Cinque minigiochi ufficiali. Più o meno.',
+    'hub.sub': 'Posto nuovo, stessa ricetta. Cinque minigiochi ufficiali.',
+    'hub.tagline': '«Non voglio mica la luna…»',
     'hub.ruleLabel': 'REGOLA #1',
     'hub.rule': 'NON SALTARE SUI TAVOLI',
     'hub.outfit': 'OUTFIT',
     'hub.changeOutfit': 'CAMBIA OUTFIT',
-    'hub.footer': 'Un gioco per la cena aziendale · Fidenza',
+    'hub.footer': 'Un gioco per la Cena della Ditta · Fidenza',
     'hub.best': 'RECORD',
     'hub.locked': 'BLOCCATO',
     'hub.lockedHint': 'Gioca gli altri 4 minigiochi',
@@ -49,7 +50,7 @@ const DICT = {
     'info.title': 'CENA DELLA DITTA 2026',
     'info.date': '19 DICEMBRE 2026',
     'info.place': 'Fidenza',
-    'info.about': 'Cinque minigiochi per sopravvivere alla cena aziendale: dai tavoli alla riffa, dal miglior outfit al DJ set.',
+    'info.about': 'Cinque minigiochi per sopravvivere alla cena aziendale: dal palco di Fidenza alla pista da ballo, dal tavolo alla riffa. Posto nuovo, stessa ricetta.',
     'info.rules': 'REGOLAMENTO',
     'info.rule1': 'Non saltare sui tavoli.',
     'info.after': 'Dopo cena: DJ set & bar.',
@@ -92,15 +93,16 @@ const DICT = {
     'game.tickets': 'BIGLIETTI'
   },
   en: {
-    'loading': 'SETTING THE TABLE…',
-    'hub.kicker': '19 DECEMBER 2026 · FIDENZA',
+    'loading': 'RAISING THE CURTAIN…',
+    'hub.kicker': "FIDENZA · 19 DECEMBER 2026 · YEAR '26",
     'hub.title': 'COMPANY DINNER',
-    'hub.sub': 'Five official minigames. More or less.',
+    'hub.sub': 'New venue, same recipe. Five official minigames.',
+    'hub.tagline': '“We don’t want the moon…”',
     'hub.ruleLabel': 'RULE #1',
     'hub.rule': 'DO NOT JUMP ON THE TABLES',
     'hub.outfit': 'OUTFIT',
     'hub.changeOutfit': 'CHANGE OUTFIT',
-    'hub.footer': 'A game for the company dinner · Fidenza',
+    'hub.footer': 'A game for the Company Dinner · Fidenza',
     'hub.best': 'BEST',
     'hub.locked': 'LOCKED',
     'hub.lockedHint': 'Play the other 4 minigames',
@@ -137,7 +139,7 @@ const DICT = {
     'info.title': 'COMPANY DINNER 2026',
     'info.date': '19 DECEMBER 2026',
     'info.place': 'Fidenza',
-    'info.about': 'Five minigames to survive the company dinner: from tables to raffle, from best outfit to the DJ set.',
+    'info.about': 'Five minigames to survive the company dinner: from the Fidenza stage to the dance floor, from the table to the raffle. New venue, same recipe.',
     'info.rules': 'HOUSE RULES',
     'info.rule1': 'Do not jump on the tables.',
     'info.after': 'After dinner: DJ set & bar.',
@@ -187,6 +189,25 @@ function esc(value) {
   }[c]));
 }
 
+/* Two-line poster title ("CENA DELLA" / "DITTA", "COMPANY" / "DINNER") rendered as
+   three stacked sticker-text layers: white outer outline, ink outline, yellow fill. */
+function marqueeTitleHtml(title) {
+  const words = String(title || '').trim().split(/\s+/).filter(Boolean);
+  let first = title || '';
+  let second = '';
+  if (words.length >= 3) {
+    first = words.slice(0, words.length - 1).join(' ');
+    second = words[words.length - 1];
+  } else if (words.length === 2) {
+    first = words[0];
+    second = words[1];
+  }
+  const layer = (cls, hidden) => `<span class="mt-layer ${cls}"${hidden ? ' aria-hidden="true"' : ''}>` +
+    [first, second].filter(Boolean).map((line) => `<span class="mt-word">${esc(line)}</span>`).join(' ') +
+    '</span>';
+  return `${layer('mt-outer', true)} ${layer('mt-ink', true)} ${layer('mt-fill', false)}`;
+}
+
 export const UI = {
   lang: 'it',
   el: {},
@@ -195,7 +216,7 @@ export const UI = {
       'ghTitle', 'ghSub', 'ghExtra', 'ghPause', 'runnerControls', 'ctrlJump', 'ctrlThrow', 'djControls',
       'actionBar', 'actionBtn', 'overlay', 'overlayPanel', 'toast', 'langBtn', 'muteBtn', 'infoBtn',
       'outfitBtn', 'outfitLabel', 'outfitAvatar', 'pagellaBtn', 'ruleText', 'ruleLabel', 'hubTitle',
-      'hubSub', 'hubKicker', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus'];
+      'hubSub', 'hubKicker', 'hubTagline', 'hubFooter', 'langLabel', 'hubMedals', 'hubTotal', 'hubDjStatus'];
     for (const id of ids) this.el[id] = document.getElementById(id);
     this.lang = Save.data.lang;
     this.applyLang(this.lang);
@@ -210,6 +231,9 @@ export const UI = {
     Save.data.lang = this.lang;
     Save.save();
     document.documentElement.lang = this.lang;
+    document.title = this.lang === 'en'
+      ? 'Company Dinner 2026 — Red Curtain Edition'
+      : 'Cena della Ditta 2026 — Red Curtain Edition';
     if (this.el.langLabel) this.el.langLabel.textContent = this.lang === 'it' ? 'IT' : 'EN';
     for (const node of document.querySelectorAll('[data-i18n]')) {
       node.textContent = this.t(node.getAttribute('data-i18n'));
@@ -223,9 +247,14 @@ export const UI = {
       if (title) title.textContent = game.title[this.lang];
       if (desc) desc.textContent = game.desc[this.lang];
     }
-    if (this.el.hubTitle) this.el.hubTitle.innerHTML = esc(this.t('hub.title')) + ' <em>2026</em>';
+    if (this.el.hubTitle) {
+      const title = this.t('hub.title');
+      this.el.hubTitle.setAttribute('aria-label', title);
+      this.el.hubTitle.innerHTML = marqueeTitleHtml(title);
+    }
     if (this.el.hubSub) this.el.hubSub.textContent = this.t('hub.sub');
     if (this.el.hubKicker) this.el.hubKicker.textContent = this.t('hub.kicker');
+    if (this.el.hubTagline) this.el.hubTagline.textContent = this.t('hub.tagline');
     if (this.el.hubFooter) this.el.hubFooter.textContent = this.t('hub.footer');
     if (this.el.ruleLabel) this.el.ruleLabel.textContent = this.t('hub.ruleLabel');
     if (this.el.ruleText) this.el.ruleText.textContent = this.t('hub.rule');

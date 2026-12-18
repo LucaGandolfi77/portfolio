@@ -1,147 +1,166 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-cdd-stage="loading">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#160d09">
-  <meta name="description" content="Cena della Ditta 2026 — cinque minigiochi natalizi. Regola #1: non saltare sui tavoli.">
-  <title>Cena della Ditta 2026 — Minigiochi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12040a">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Cena della Ditta 2026 — Red Curtain Edition. Cinque minigiochi teatrali per la cena aziendale di Fidenza. Regola #1: non saltare sui tavoli.">
+  <meta property="og:title" content="Cena della Ditta 2026 — Red Curtain Edition">
+  <meta property="og:description" content="Posto nuovo, stessa ricetta. Cinque minigiochi ufficiali sotto il sipario rosso di Fidenza.">
+  <meta property="og:type" content="website">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cena della Ditta">
+  <title>Cena della Ditta 2026 — Red Curtain Edition</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="modulepreload" href="../_vendor/three.module.js">
+  <link rel="modulepreload" href="../_vendor/three-addons/GLTFLoader.js">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="../_kit/a11y.css">
 </head>
 <body data-screen="loading">
+  <!-- Real-time 3D theatre (Blender GLB, Three.js). Falls back to the 2D canvas backdrop. -->
+  <canvas id="stage3d" aria-hidden="true"></canvas>
   <canvas id="game" aria-label="Cena della Ditta — area di gioco"></canvas>
   <div id="grain" aria-hidden="true"></div>
 
   <!-- Loading -->
-  <section id="loading" class="screen loading">
+  <section id="loading" class="screen loading" aria-label="Caricamento">
     <div class="loading-inner">
       <img class="loading-icon" src="./icons/icon-192.png" alt="">
-      <div class="loading-kicker">19 DICEMBRE 2026 · FIDENZA</div>
-      <h1 class="loading-title">CENA DELLA DITTA</h1>
-      <div class="loading-year">2026</div>
-      <div class="loading-bar"><i id="loadingFill"></i></div>
-      <div class="loading-text" id="loadingText">APPARECCHIAMO LA TAVOLA…</div>
+      <div class="loading-kicker">FIDENZA · 19 DICEMBRE 2026</div>
+      <div class="loading-title">CENA DELLA DITTA</div>
+      <div class="loading-year">'26</div>
+      <div class="loading-bar" role="progressbar" aria-label="Caricamento"><i id="loadingFill"></i></div>
+      <div class="loading-text" id="loadingText">ALZIAMO IL SIPARIO…</div>
     </div>
   </section>
 
   <!-- Hub -->
-  <section id="hub" class="screen hub hidden">
-    <header class="hub-top">
-      <div class="hub-brand">
-        <div class="hub-kicker" id="hubKicker" data-i18n="hub.kicker">19 DICEMBRE 2026 · FIDENZA</div>
-        <h1 id="hubTitle">CENA DELLA DITTA <em>2026</em></h1>
-        <div class="hub-sub" id="hubSub" data-i18n="hub.sub">Cinque minigiochi ufficiali. Più o meno.</div>
+  <section id="hub" class="screen hub hidden" aria-label="Cena della Ditta 2026">
+    <div class="hub-shell">
+      <header class="hub-top">
+        <div class="hub-tools" role="group" aria-label="Impostazioni">
+          <button id="langBtn" class="tool" type="button" aria-label="Italiano / English"><span id="langLabel">IT</span></button>
+          <button id="muteBtn" class="tool" type="button" aria-label="Mute">🔊</button>
+          <button id="outfitTool" class="tool" type="button" aria-label="Outfit">👔</button>
+          <button id="infoBtn" class="tool tool-info" type="button" aria-label="Info">i</button>
+        </div>
+
+        <div class="hub-hero">
+          <div class="hub-kicker" id="hubKicker" data-i18n="hub.kicker">FIDENZA · 19 DICEMBRE 2026 · ANNO '26</div>
+          <h1 id="hubTitle" class="marquee-title" aria-label="CENA DELLA DITTA">
+            <span class="mt-layer mt-outer" aria-hidden="true"><span class="mt-word">CENA DELLA</span> <span class="mt-word">DITTA</span></span>
+            <span class="mt-layer mt-ink" aria-hidden="true"><span class="mt-word">CENA DELLA</span> <span class="mt-word">DITTA</span></span>
+            <span class="mt-layer mt-fill"><span class="mt-word">CENA DELLA</span> <span class="mt-word">DITTA</span></span>
+          </h1>
+          <p class="hub-tagline" id="hubTagline" data-i18n="hub.tagline">«Non voglio mica la luna…»</p>
+          <p class="hub-sub" id="hubSub" data-i18n="hub.sub">Posto nuovo, stessa ricetta. Cinque minigiochi ufficiali.</p>
+        </div>
+      </header>
+
+      <div class="rule-banner" role="note">
+        <span class="rule-star" aria-hidden="true">★</span>
+        <span class="rule-label" id="ruleLabel" data-i18n="hub.ruleLabel">REGOLA #1</span>
+        <strong class="rule-text" id="ruleText" data-i18n="hub.rule">NON SALTARE SUI TAVOLI</strong>
+        <span class="rule-star" aria-hidden="true">★</span>
       </div>
-      <div class="hub-tools">
-        <button id="langBtn" class="tool" type="button" aria-label="Italiano / English"><span id="langLabel">IT</span></button>
-        <button id="muteBtn" class="tool" type="button" aria-label="Mute">🔊</button>
-        <button id="outfitTool" class="tool" type="button" aria-label="Outfit">👔</button>
-        <button id="infoBtn" class="tool" type="button" aria-label="Info">i</button>
+
+      <div class="hub-summary" id="hubSummary">
+        <span id="hubMedals">🏅 0/5</span>
+        <span class="hub-dot" aria-hidden="true">·</span>
+        <span id="hubTotal">0 PT</span>
+        <span class="hub-dot" aria-hidden="true">·</span>
+        <span id="hubDjStatus">DJ SET 0/4</span>
       </div>
-    </header>
 
-    <div class="rule-banner">
-      <span class="rule-star">✦</span>
-      <span class="rule-label" id="ruleLabel" data-i18n="hub.ruleLabel">REGOLA #1</span>
-      <strong class="rule-text" id="ruleText" data-i18n="hub.rule">NON SALTARE SUI TAVOLI</strong>
-      <span class="rule-star">✦</span>
+      <main class="menu-grid" aria-label="Minigiochi">
+        <button class="game-card" data-game="runner" type="button">
+          <span class="card-no" aria-hidden="true">01</span>
+          <span class="card-art"><img src="./assets/generated/props/table.webp" alt="" draggable="false"></span>
+          <span class="card-body">
+            <strong data-game-title="runner">NON SALTARE SUI TAVOLI</strong>
+            <small data-game-desc="runner">Schiva i tavoli. Salta solo gli ostacoli bassi.</small>
+            <span class="card-meta">
+              <span class="card-medal" data-medal="runner">—</span>
+              <span class="card-best"><b data-best="runner">0</b> <small data-i18n="hub.best">RECORD</small></span>
+            </span>
+          </span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button class="game-card" data-game="throw" type="button">
+          <span class="card-no" aria-hidden="true">02</span>
+          <span class="card-art"><img src="./assets/generated/powerups/plate.webp" alt="" draggable="false"></span>
+          <span class="card-body">
+            <strong data-game-title="throw">USA &amp; GETTA</strong>
+            <small data-game-desc="throw">Lancia i piatti di carta verso i bersagli.</small>
+            <span class="card-meta">
+              <span class="card-medal" data-medal="throw">—</span>
+              <span class="card-best"><b data-best="throw">0</b> <small data-i18n="hub.best">RECORD</small></span>
+            </span>
+          </span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button class="game-card" data-game="raffle" type="button">
+          <span class="card-no" aria-hidden="true">03</span>
+          <span class="card-art"><img src="./assets/generated/items/ticket.webp" alt="" draggable="false"></span>
+          <span class="card-body">
+            <strong data-game-title="raffle">RIFFA</strong>
+            <small data-game-desc="raffle">Ferma i rulli e prova a fare tris.</small>
+            <span class="card-meta">
+              <span class="card-medal" data-medal="raffle">—</span>
+              <span class="card-best"><b data-best="raffle">0</b> <small data-i18n="hub.best">RECORD</small></span>
+            </span>
+          </span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button class="game-card" data-game="outfit" type="button">
+          <span class="card-no" aria-hidden="true">04</span>
+          <span class="card-art"><img src="./assets/generated/chars/player_elegant_front.webp" alt="" draggable="false"></span>
+          <span class="card-body">
+            <strong data-game-title="outfit">MIGLIOR OUTFIT</strong>
+            <small data-game-desc="outfit">Otto situazioni, tre look, una giuria spietata.</small>
+            <span class="card-meta">
+              <span class="card-medal" data-medal="outfit">—</span>
+              <span class="card-best"><b data-best="outfit">0</b> <small data-i18n="hub.best">RECORD</small></span>
+            </span>
+          </span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button class="game-card card-final" data-game="dj" type="button">
+          <span class="card-no" aria-hidden="true">05</span>
+          <span class="card-art"><img src="./assets/generated/chars/dj.webp" alt="" draggable="false"></span>
+          <span class="card-body">
+            <strong data-game-title="dj">DJ SET</strong>
+            <small data-game-desc="dj">Il finale: segui il beat e riempi la pista.</small>
+            <span class="card-meta">
+              <span class="card-medal" data-medal="dj">—</span>
+              <span class="card-best"><b data-best="dj">0</b> <small data-i18n="hub.best">RECORD</small></span>
+            </span>
+          </span>
+          <span class="card-lock hidden" data-lock data-i18n="hub.locked">BLOCCATO</span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>
+      </main>
+
+      <footer class="hub-foot">
+        <a class="foot-link" href="../index.html#games">← Portfolio</a>
+        <span id="hubFooter" data-i18n="hub.footer">Un gioco per la Cena della Ditta · Fidenza</span>
+        <span class="foot-outfit">
+          <img id="outfitAvatar" class="outfit-avatar" src="./assets/generated/chars/player_classic_front.webp" alt="" draggable="false">
+          <span id="outfitLabel">OUTFIT: CLASSICO</span>
+        </span>
+        <button id="outfitBtn" class="foot-btn" type="button" data-i18n="hub.changeOutfit">CAMBIA OUTFIT</button>
+        <button id="pagellaBtn" class="foot-btn foot-btn-gold hidden" type="button" data-i18n="hub.pagella">PAGELLA DELLA CENA</button>
+      </footer>
     </div>
-
-    <div class="hub-summary" id="hubSummary">
-      <span id="hubMedals">🏅 0/5</span>
-      <span class="hub-dot">·</span>
-      <span id="hubTotal">0 PT</span>
-      <span class="hub-dot">·</span>
-      <span id="hubDjStatus">DJ SET 0/4</span>
-    </div>
-
-    <main class="menu-grid">
-      <button class="game-card" data-game="runner" type="button">
-        <span class="card-no">01</span>
-        <span class="card-art"><img src="./assets/generated/props/table.webp" alt="" draggable="false"></span>
-        <span class="card-body">
-          <strong data-game-title="runner">NON SALTARE SUI TAVOLI</strong>
-          <small data-game-desc="runner">Schiva i tavoli. Salta solo gli ostacoli bassi.</small>
-          <span class="card-meta">
-            <span class="card-medal" data-medal="runner">—</span>
-            <span class="card-best"><b data-best="runner">0</b> <small data-i18n="hub.best">RECORD</small></span>
-          </span>
-        </span>
-        <span class="card-arrow">→</span>
-      </button>
-
-      <button class="game-card" data-game="throw" type="button">
-        <span class="card-no">02</span>
-        <span class="card-art"><img src="./assets/generated/powerups/plate.webp" alt="" draggable="false"></span>
-        <span class="card-body">
-          <strong data-game-title="throw">USA &amp; GETTA</strong>
-          <small data-game-desc="throw">Lancia i piatti di carta verso i bersagli.</small>
-          <span class="card-meta">
-            <span class="card-medal" data-medal="throw">—</span>
-            <span class="card-best"><b data-best="throw">0</b> <small data-i18n="hub.best">RECORD</small></span>
-          </span>
-        </span>
-        <span class="card-arrow">→</span>
-      </button>
-
-      <button class="game-card" data-game="raffle" type="button">
-        <span class="card-no">03</span>
-        <span class="card-art"><img src="./assets/generated/items/ticket.webp" alt="" draggable="false"></span>
-        <span class="card-body">
-          <strong data-game-title="raffle">RIFFA</strong>
-          <small data-game-desc="raffle">Ferma i rulli e prova a fare tris.</small>
-          <span class="card-meta">
-            <span class="card-medal" data-medal="raffle">—</span>
-            <span class="card-best"><b data-best="raffle">0</b> <small data-i18n="hub.best">RECORD</small></span>
-          </span>
-        </span>
-        <span class="card-arrow">→</span>
-      </button>
-
-      <button class="game-card" data-game="outfit" type="button">
-        <span class="card-no">04</span>
-        <span class="card-art"><img src="./assets/generated/chars/player_elegant_front.webp" alt="" draggable="false"></span>
-        <span class="card-body">
-          <strong data-game-title="outfit">MIGLIOR OUTFIT</strong>
-          <small data-game-desc="outfit">Otto situazioni, tre look, una giuria spietata.</small>
-          <span class="card-meta">
-            <span class="card-medal" data-medal="outfit">—</span>
-            <span class="card-best"><b data-best="outfit">0</b> <small data-i18n="hub.best">RECORD</small></span>
-          </span>
-        </span>
-        <span class="card-arrow">→</span>
-      </button>
-
-      <button class="game-card card-final" data-game="dj" type="button">
-        <span class="card-no">05</span>
-        <span class="card-art"><img src="./assets/generated/chars/dj.webp" alt="" draggable="false"></span>
-        <span class="card-body">
-          <strong data-game-title="dj">DJ SET</strong>
-          <small data-game-desc="dj">Il finale: segui il beat e riempi la pista.</small>
-          <span class="card-meta">
-            <span class="card-medal" data-medal="dj">—</span>
-            <span class="card-best"><b data-best="dj">0</b> <small data-i18n="hub.best">RECORD</small></span>
-          </span>
-        </span>
-        <span class="card-lock hidden" data-lock data-i18n="hub.locked">BLOCCATO</span>
-        <span class="card-arrow">→</span>
-      </button>
-    </main>
-
-    <footer class="hub-foot">
-      <a class="foot-link" href="../index.html#games">← Portfolio</a>
-      <span id="hubFooter" data-i18n="hub.footer">Un gioco per la cena aziendale · Fidenza</span>
-      <span class="foot-outfit">
-        <img id="outfitAvatar" class="outfit-avatar" src="./assets/generated/chars/player_classic_front.webp" alt="" draggable="false">
-        <span id="outfitLabel">OUTFIT: CLASSICO</span>
-      </span>
-      <button id="outfitBtn" class="foot-btn" type="button" data-i18n="hub.changeOutfit">CAMBIA OUTFIT</button>
-      <button id="pagellaBtn" class="foot-btn foot-btn-gold hidden" type="button" data-i18n="hub.pagella">PAGELLA DELLA CENA</button>
-    </footer>
   </section>
 
   <!-- In-game HUD -->

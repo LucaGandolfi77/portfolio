@@ -2,6 +2,28 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [2.0.0] - 2026-12-18
+
+### Added
+
+- Palcoscenico 3D in tempo reale (`stage3d.js`, Three.js r160 locale): teatro di velluto rosso con proscenio, colonne, arco di Fidenza, sipari, insegna luminosa `FIDENZA '26`, tavoli apparecchiati, luci di scena e palla da discoteca rotante; polvere luminosa, parallasse al puntatore e impulso luminoso al ritorno in scena.
+- Modello architettonico `assets/models/cdd-theatre.glb` generato in Blender 5.3 da `tools/blender/cdd_stage.py` (7 mesh aggregate, ~47.8k triangoli, materiali `CDD_*`).
+- Nuova identità Red Curtain ispirata a `@cena_della_ditta`: titolo marquee a tre livelli (contorno bianco adesivo, contorno inchiostro, riempimento giallo zolfo), tagline «Non voglio mica la luna…», nastro REGOLA #1 giallo, biglietti scuro/oro, pannelli, HUD e controlli a tema.
+- Sfondi 2D rigenerati in Blender e icone PWA `CDD '26` nella nuova palette; fallback automatico allo sfondo 2D quando WebGL o il GLB non sono disponibili (`html[data-cdd-stage]`).
+- Nuova copy IT/EN (Fidenza, 19 dicembre 2026, «Posto nuovo, stessa ricetta», «New venue, same recipe»), titolo del documento localizzato, meta Open Graph, viewport senza blocco dello zoom e target touch da 44px.
+- Test e2e per boot 3D e metadati, fallback senza GLB (con canvas 2D nuovamente dipinto) oltre ai flussi esistenti.
+
+### Changed
+
+- Architettura del client: il canvas 3D vive dietro il canvas 2D (`#stage3d`, z-index 0); nell'hub in modalità 3D il canvas 2D resta trasparente, mentre durante minigiochi e overlay il render 3D viene sospeso per risparmiare GPU e batteria.
+- Service worker 2.0.0: in cache anche `stage3d.js`, il GLB e i moduli Three.js/GLTFLoader locali; MIME `model/gltf-binary` aggiunto al server di qualità.
+- Palette CSS, pannelli (info, pausa, risultati, outfit, pagella) e gerarchia tipografica riscritti in chiave teatro, con hub desktop compatto e layout mobile senza eccessi di scroll.
+
+### Fixed
+
+- L'avvio non resta mai bloccato dal palco 3D: se il GLB manca o WebGL non è disponibile l'hub parte in 2D senza errori.
+- Il lucchetto del DJ SET mostra `BLOCCATO · 0/4` in overlay leggibile anche sui biglietti scuri.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-/* Cena della Ditta 2026 — hub, five minigames and PWA assets. */
+/* Cena della Ditta 2026 — Red Curtain Edition: 3D theatre, hub, five minigames and PWA assets. */
 const APP = '/games/cdd/';
 test.use({ video: 'off', viewport: { width: 390, height: 844 } });
-test.setTimeout(90_000);
+test.setTimeout(120_000);
 
 function collectErrors(page) {
   const errors = [];
@@ -15,11 +15,12 @@ function collectErrors(page) {
   return errors;
 }
 
-async function open(page) {
-  await page.goto(APP);
+async function open(page, stage = '3d') {
+  await page.goto(APP, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__cdd && window.__cdd.ready, null, { timeout: 25_000 });
   await expect(page.locator('#hub')).toBeVisible();
   await expect(page.locator('#hubTitle')).toContainText('CENA DELLA DITTA');
+  await expect(page.locator('html')).toHaveAttribute('data-cdd-stage', stage, { timeout: 30_000 });
 }
 
 async function finishAndBack(page, score = 700) {
@@ -28,6 +29,72 @@ async function finishAndBack(page, score = 700) {
   await page.locator('[data-action="hub"]').click();
   await expect(page.locator('#hub')).toBeVisible();
 }
+
+test('3D theatre boots with the layered Red Curtain marquee and Fidenza copy', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+
+  await expect(page.locator('#stage3d')).toBeVisible();
+  const stage = await page.evaluate(() => {
+    const c = document.getElementById('stage3d');
+    return {
+      mode: window.__cdd.stage(),
+      w: c.width,
+      h: c.height,
+      title: document.title,
+      fill: getComputedStyle(document.querySelector('.mt-fill')).backgroundImage
+    };
+  });
+  expect(stage.mode).toBe('3d');
+  expect(stage.w).toBeGreaterThan(100);
+  expect(stage.h).toBeGreaterThan(100);
+  expect(stage.title).toContain('Red Curtain Edition');
+  expect(stage.fill).toContain('gradient');
+
+  /* Three stacked sticker layers: white outer outline, ink outline, yellow fill. */
+  await expect(page.locator('#hubTitle .mt-layer')).toHaveCount(3);
+  await expect(page.locator('#hubTitle .mt-outer')).toContainText('CENA DELLA DITTA');
+  await expect(page.locator('#hubTitle .mt-ink')).toContainText('CENA DELLA DITTA');
+  await expect(page.locator('#hubTitle .mt-fill')).toContainText('CENA DELLA DITTA');
+  await expect(page.locator('#hubTitle')).toHaveAttribute('aria-label', 'CENA DELLA DITTA');
+
+  await expect(page.locator('#hubKicker')).toContainText("ANNO '26");
+  await expect(page.locator('#hubTagline')).toContainText('Non voglio mica la luna');
+  await expect(page.locator('#hubSub')).toContainText('Posto nuovo, stessa ricetta');
+  await expect(page.locator('#hubFooter')).toContainText('Cena della Ditta');
+
+  /* In 3D mode the 2D canvas stays transparent so the WebGL stage shows through. */
+  const alpha = await page.evaluate(() => {
+    const c = document.getElementById('game');
+    return c.getContext('2d').getImageData(4, 4, 1, 1).data[3];
+  });
+  expect(alpha).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('missing GLB falls back to the 2D curtain backdrop without breaking the hub', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/assets/models/cdd-theatre.glb*', (route) => route.abort());
+  await open(page, '2d');
+
+  await expect(page.locator('#stage3d')).toBeHidden();
+  await expect(page.locator('[data-game]')).toHaveCount(5);
+  await expect(page.locator('#ruleText')).toContainText('NON SALTARE SUI TAVOLI');
+  await expect(page.locator('#hubTitle')).toContainText('CENA DELLA DITTA');
+
+  /* The 2D canvas paints the hub backdrop again when the 3D stage is unavailable. */
+  await expect.poll(async () => page.evaluate(() => {
+    const c = document.getElementById('game');
+    const d = c.getContext('2d').getImageData(6, 6, 1, 1).data;
+    return d[3];
+  }), { timeout: 15_000 }).toBeGreaterThan(0);
+
+  await page.locator('[data-game="runner"]').click();
+  await expect(page.locator('#gameHud')).toBeVisible();
+  await expect(page.locator('#ghTitle')).toContainText('NON SALTARE SUI TAVOLI');
+  expect(errors).toEqual([]);
+});
 
 test('hub shows five games, the rule, info and language toggle', async ({ page }) => {
   const errors = collectErrors(page);

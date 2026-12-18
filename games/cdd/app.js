@@ -6,6 +6,7 @@ import { FX } from './effects.js';
 import { Audio } from './audio.js';
 import { Save, GAMES } from './state.js';
 import { UI } from './ui.js';
+import { Stage3D } from './stage3d.js';
 import { createRunner } from './games/runner.js';
 import { createThrow } from './games/throw.js';
 import { createRaffle } from './games/raffle.js';
@@ -67,6 +68,7 @@ function openGame(id) {
   }
   Audio.unlock();
   stopGame();
+  Stage3D.setActive(false);
   UI.hideOverlay();
   UI.hideHub();
   UI.showGameHud({
@@ -127,6 +129,8 @@ function endGame(id, result) {
 
 function quitToHub() {
   stopGame();
+  Stage3D.setActive(true);
+  Stage3D.pulse(0.9);
   UI.hideOverlay();
   UI.showHub();
   Audio.resume();
@@ -174,6 +178,7 @@ function toggleLanguage() {
     }
     UI.showControls(currentId);
   }
+  if (!active) Stage3D.pulse(0.35);
   Audio.sfx('click');
 }
 
@@ -189,19 +194,26 @@ function toggleMute() {
   }
 }
 
+function pauseStage() {
+  if (!active) Stage3D.setActive(false);
+}
+
 function showInfo() {
   resetConfirm = false;
+  pauseStage();
   UI.showOverlay(UI.infoHtml(false), { kind: 'info' });
   Audio.sfx('click');
 }
 
 function showPagella() {
   resetConfirm = false;
+  pauseStage();
   UI.showOverlay(UI.pagellaHtml(), { kind: 'pagella' });
   Audio.sfx('click');
 }
 
 function showOutfit() {
+  pauseStage();
   UI.showOverlay(UI.outfitHtml(), { kind: 'outfit' });
   Audio.sfx('click');
 }
@@ -271,6 +283,7 @@ function bindUi() {
     if (action === 'close') {
       resetConfirm = false;
       UI.hideOverlay();
+      if (!active) { Stage3D.setActive(true); Stage3D.pulse(0.45); }
     } else if (action === 'resume') {
       resumeGame();
     } else if (action === 'hub') {
@@ -286,6 +299,7 @@ function bindUi() {
       UI.updateHub();
       UI.updateOutfitLabel();
       UI.hideOverlay();
+      if (!active) { Stage3D.setActive(true); Stage3D.pulse(0.45); }
       UI.toast(t('toast.reset'));
     }
     Audio.sfx('click');
@@ -330,6 +344,7 @@ function bindUi() {
         } else {
           resetConfirm = false;
           UI.hideOverlay();
+          if (!active) { Stage3D.setActive(true); Stage3D.pulse(0.45); }
         }
       } else if (active && !gameOver) {
         pauseGame();
@@ -372,6 +387,9 @@ function initSnow(w, h) {
 
 function drawHub(dt) {
   hubTime += dt;
+  // With the real-time 3D theatre on stage, the 2D canvas stays transparent
+  // and the WebGL stage shows through behind the hub overlay.
+  if (Stage3D.status === '3d') return;
   const w = Renderer.w;
   const h = Renderer.h;
   const bg = Assets.bg('hub');
@@ -429,6 +447,9 @@ function loop(now) {
     if (active && !gameOver) active.update(dt);
     FX.update(dt);
   }
+  // 3D theatre runs only while the hub/overlays are on screen: in-game the
+  // opaque 2D canvas covers it, so rendering it would just burn battery.
+  if (!active) Stage3D.update(dt);
   draw(dt);
 }
 
@@ -440,10 +461,14 @@ function boot() {
   UI.setMuted(muted);
   bindUi();
 
+  // Boot the WebGL theatre in the background; on any failure the game keeps
+  // working on its 2D curtain backdrop (never throws, never blocks the hub).
+  Stage3D.init(document.getElementById('stage3d'));
+
   Assets.onProgress((pct) => {
     const text = UI.lang === 'it'
-      ? (pct < 0.35 ? 'APPARECCHIAMO LA TAVOLA…' : pct < 0.72 ? 'SCALDATE LE SEDIE…' : 'APRIAMO IL PANETTONE…')
-      : (pct < 0.35 ? 'SETTING THE TABLE…' : pct < 0.72 ? 'WARMING THE CHAIRS…' : 'OPENING THE PANETTONE…');
+      ? (pct < 0.35 ? 'ALZIAMO IL SIPARIO…' : pct < 0.72 ? 'ACCENDIAMO LE LUCI…' : 'APRIAMO LE DANZE…')
+      : (pct < 0.35 ? 'RAISING THE CURTAIN…' : pct < 0.72 ? 'LIGHTING THE STAGE…' : 'OPENING THE DANCE…');
     UI.setLoading(pct, text);
   });
 
@@ -452,10 +477,13 @@ function boot() {
     setTimeout(() => {
       UI.hideLoading();
       UI.showHub();
+      Stage3D.setActive(true);
+      Stage3D.pulse(0.8);
       Audio.startMusic('hub');
       requestAnimationFrame(loop);
       window.__cdd = {
         ready: true,
+        stage: () => Stage3D.status,
         open: openGame,
         hub: quitToHub,
         pause: pauseGame,
