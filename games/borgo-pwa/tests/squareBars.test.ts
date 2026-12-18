@@ -40,12 +40,13 @@ describe('bars around Piazza Garibaldi', () => {
       expect(DISCOVERIES.some(d => d.id === bar.id + '-interno' && d.interior === bar.id), bar.id).toBe(true);
       expect(barStaff[bar.id], bar.id).toBeDefined();
       expect(places[bar.id]?.cafe, bar.id).toBe(true);
-      expect(profiles.some(p => p.favoriteCafe === bar.id || p.routine.some(r => r.place === bar.id)), bar.id).toBe(true);
+      // The residents walk around the centre: only the bars on the square are on their way.
+      if (bar.square) expect(profiles.some(p => p.favoriteCafe === bar.id || p.routine.some(r => r.place === bar.id)), bar.id).toBe(true);
     }
   });
 
   it('puts every door on the square, in front of a façade and not inside a building', () => {
-    for (const bar of SQUARE_BARS) {
+    for (const bar of SQUARE_BARS.filter(b => b.square)) {
       const door = squareBarDoor(bar);
       expect(Math.hypot(door.x - OBELISK.x, door.z - OBELISK.z), bar.id).toBeLessThan(45);
       expect(polygons.some(poly => inside(door, poly)), bar.id + ' inside a building').toBe(false);
@@ -61,6 +62,19 @@ describe('bars around Piazza Garibaldi', () => {
   it('awards a stamp for each bar and one for the whole square', () => {
     for (const bar of SQUARE_BARS) expect(STAMPS.some(s => s.id === 'stamp-' + bar.id), bar.id).toBe(true);
     const lap = STAMPS.find(s => s.id === 'stamp-giro-piazza')!;
-    expect(lap.placeIds).toHaveLength(SQUARE_BARS.length + 1);
+    expect(lap.placeIds).toHaveLength(SQUARE_BARS.filter(b => b.square).length + 1);
+    expect(lap.placeIds).not.toContain('dolcevita-interno');
+  });
+
+  it('puts the Dolce Vita at its real place in Via Galileo Ferraris', () => {
+    const bar = SQUARE_BARS.find(b => b.id === 'dolcevita')!;
+    const door = squareBarDoor(bar);
+    // The OpenStreetMap node of the bar (amenity=bar, "Dolce Vita") is at about (2023, 762).
+    expect(Math.hypot(bar.facade.x - 2023, bar.facade.z - 762)).toBeLessThan(8);
+    expect(bar.address.it).toContain('Via Galileo Ferraris');
+    expect(polygons.some(poly => inside(door, poly)), 'door inside a building').toBe(false);
+    expect(Math.min(...polygons.map(poly => edgeDistance(bar.facade, poly))), 'façade on outline').toBeLessThan(0.6);
+    expect(places.dolcevita).toMatchObject(door);
+    expect(BAR_DEHORS.some(spot => spot.id === bar.id)).toBe(true);
   });
 });

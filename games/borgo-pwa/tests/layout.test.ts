@@ -200,8 +200,8 @@ describe('Fidenza data', () => {
     expect(world.isFree(900, 420, 0.34)).toBe(true);
     expect(world.isFree(1045, 676, 0.34)).toBe(true);
     expect(world.isFree(1053, 1040, 0.34)).toBe(true);
-    expect(FIDENZA_WORLD.maxX).toBe(1390);
-    expect(FIDENZA_WORLD.maxZ).toBe(1400);
+    expect(FIDENZA_WORLD.maxX).toBe(2460);
+    expect(FIDENZA_WORLD.maxZ).toBe(2260);
     expect(world.isFree(-362, 1220, 0.34)).toBe(true);
     expect(world.isFree(261, 1205, 0.34)).toBe(true);
     expect(world.isFree(46, 1190, 0.34)).toBe(true);
@@ -234,8 +234,28 @@ describe('Fidenza data', () => {
 
   it('uses the Fidenza playable bounds', () => {
     expect(WORLD).toEqual(FIDENZA_WORLD);
-    expect(WORLD.maxX - WORLD.minX).toBe(2840);
-    expect(WORLD.maxZ - WORLD.minZ).toBe(2000);
+    expect(WORLD.maxX - WORLD.minX).toBe(3910);
+    expect(WORLD.maxZ - WORLD.minZ).toBe(2860);
+  });
+
+  it('reaches Via Emilia Est, Via Galileo Ferraris and Via Coduro in the east and south', () => {
+    const named = (name: string) => FIDENZA.roads.filter((road) => road.name === name);
+    expect(named('Via Coduro').length).toBeGreaterThan(0);
+    expect(named('Via Emilia Est').length).toBeGreaterThan(0);
+    // Houses along Via Coduro towards Casella Vecchia and Casella Nuova.
+    expect(FIDENZA.buildings.filter((b) => b.x > 2050 && b.z > 1500).length).toBeGreaterThan(10);
+    expect(FIDENZA.buildings.filter((b) => b.x > 1450).length).toBeGreaterThan(300);
+    // Streets that crossed the old edge of the map carry on without a gap.
+    const coduro = named('Via Coduro').flatMap((road) => {
+      const pts = [];
+      for (let i = 0; i < road.pts.length; i += 2) pts.push({ x: road.pts[i], z: road.pts[i + 1] });
+      return pts;
+    });
+    expect(Math.max(...coduro.map((p) => p.z))).toBeGreaterThan(1900);
+    for (const b of FIDENZA.buildings) {
+      expect(b.x).toBeLessThanOrEqual(FIDENZA.meta.view.maxX);
+      expect(b.z).toBeLessThanOrEqual(FIDENZA.meta.view.maxZ);
+    }
   });
 });
 

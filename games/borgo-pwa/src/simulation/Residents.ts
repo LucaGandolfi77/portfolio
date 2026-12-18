@@ -1,5 +1,6 @@
 import data from '../content/residents.json';
 import { annualEvents, annualEventAtMinute, type AnnualEvent } from './AnnualCalendar';
+import { WORLD } from '../data/town';
 
 export type ResidentAction = 'buyNewspaper' | 'drinkCoffee' | 'walkDog' | 'meetFriends' | 'work' | 'shop' | 'rest';
 export type ResidentLook = 'citizen1' | 'citizen2' | 'citizen3' | 'citizen4';
@@ -90,8 +91,8 @@ export function readTownLife(raw?: unknown): TownLife {
       const base = initial(p);
       const old = records.find(r => r && r.id === p.id);
       if (!old) return base;
-      const x = numeric(old.x, base.x, -1500, 1450);
-      const z = numeric(old.z, base.z, -660, 1460);
+      const x = numeric(old.x, base.x, WORLD.minX - 60, WORLD.maxX + 60);
+      const z = numeric(old.z, base.z, WORLD.minZ - 60, WORLD.maxZ + 60);
       const relationships: Record<string, number> = { ...base.relationships };
       for (const id of [...knownFriends, 'player']) {
         const score = old.relationships?.[id];

@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { FIDENZA_VIEW } from '../data/fidenza';
+
+/* The ground reaches well past the mapped area: the main line runs on out of sight. */
+const MARGIN = 800;
 
 /* Fidenza sits on the Po plain, so the terrain is deliberately flat. The
    city itself supplies roads, squares and green areas. */
@@ -10,10 +14,14 @@ export function createGround(scene: THREE.Scene): THREE.Mesh {
     roughness: 0.94,
     metalness: 0.01
   });
-  const geometry = new THREE.PlaneGeometry(3600, 3200);
+  const width = FIDENZA_VIEW.maxX - FIDENZA_VIEW.minX + MARGIN * 2;
+  const depth = FIDENZA_VIEW.maxZ - FIDENZA_VIEW.minZ + MARGIN * 2;
+  // Same texel size as before: one repeat every ~9.5 m.
+  texture.repeat.set(Math.round(width / 9.47), Math.round(depth / 9.41));
+  const geometry = new THREE.PlaneGeometry(width, depth);
   geometry.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(100, 0, 350);
+  mesh.position.set((FIDENZA_VIEW.minX + FIDENZA_VIEW.maxX) / 2, 0, (FIDENZA_VIEW.minZ + FIDENZA_VIEW.maxZ) / 2);
   mesh.receiveShadow = true;
   scene.add(mesh);
   return mesh;
@@ -74,7 +82,6 @@ function makeGroundTexture(): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(380, 340);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;

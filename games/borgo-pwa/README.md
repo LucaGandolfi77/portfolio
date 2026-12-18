@@ -1,7 +1,7 @@
 # BORGO SAN DONNINO — La Passeggiata
 
 <!-- versioning:start -->
-**Versione:** `0.10.0`<br>
+**Versione:** `0.11.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-18
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.10.0`
+`0.11.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -133,6 +133,7 @@ node scripts/build-fidenza.mjs
 The script reads the tracked OSM-derived snapshot `fidenza-city-v3/data/city.json` and `fidenza-city-v3/maps/fidenza/map.json`, clips the playable centre, simplifies footprints and writes a compact 2,800-building database with roads, areas, trees, furniture and waterways. It does not use the network and never runs in the browser.
 
 - **Source:** [OpenStreetMap](https://www.openstreetmap.org/) via Overpass, snapshot from `fidenza-city-v3/data/city.json`.
+- **East and south extension:** the snapshot above is no longer in the repository, so the ground east of the centre (Via Emilia Est, Via Galileo Ferraris) and south towards Coduro (Via Coduro, Casella Vecchia, Casella Nuova) was added from OpenStreetMap API 0.6 map tiles. `node scripts/osm-extract-tiles.mjs <dir>` turns the downloaded `.osm` tiles into `data/osm-extension.json`, and `node scripts/extend-fidenza.mjs` merges it into `src/data/fidenza.json` (no network; running it again gives the same file). Then `dbtr-heights.mjs fetch` / `apply`, `ortho-features.mjs --extension` (roofs and trees only for the new ground) and `street-widths.mjs` complete it.
 - **License:** [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) — the derived database remains subject to ODbL.
 - **Heights:** `node scripts/dbtr-heights.mjs fetch` queries the public DBTR WMS (GetFeatureInfo, layer `UVL_Unita_volumetrica`) for points inside each footprint and caches the answers in `data/dbtr-heights.json`; `node scripts/dbtr-heights.mjs apply` writes the median `H_uvl` into `src/data/fidenza.json`. Buildings with no match keep the inferred height.
 - **Roofs and trees:** `node scripts/ortho-features.mjs` samples the AGEA 2023 orthophoto (WMS of Regione Emilia-Romagna) inside every footprint for the roof colour, and plants trees where the orthophoto shows tree crowns (green, rough, darker than lawns) away from buildings, streets, pitches and the game's interaction points; OSM tree rows are planted every 7 m.

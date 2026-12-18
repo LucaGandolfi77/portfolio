@@ -41,9 +41,8 @@ describe('the main line', () => {
         expect(outside, `${track.id} end ${e.x},${e.z}`).toBe(true);
       }
     }
-    // Track B keeps its spacing from track A where it leaves the OSM way.
-    const tail = TRACKS.B.extra.find(l => l.length > 2)!;
-    for (const p of tail) expect(projectOnTrack(TRACKS.A, p).distance).toBeGreaterThan(3.5);
+    // Both running tracks follow the OSM ways all the way to the east edge of the map.
+    for (const track of [TRACKS.A, TRACKS.B]) expect(trackPoint(track, track.osm[1]).x).toBeGreaterThan(b.maxX);
   });
 
   it('stops every train at Fidenza and keeps the timetable inside one cycle', () => {
@@ -173,13 +172,23 @@ describe('the main line', () => {
   });
 
   it('closes the crossings on the branch when the railcar passes, and only then', () => {
-    for (const c of CROSSINGS.filter(c => c.id !== 'marconi')) {
+    for (const c of CROSSINGS.filter(c => c.id !== 'marconi' && !c.bridge)) {
       let closed = 0;
       for (let t = 0; t < 600; t += 1) if (crossingClosed(t, c.at)) closed++;
       expect(closed, c.id).toBeGreaterThan(8);
       expect(closed, c.id).toBeLessThan(120);
       expect(projectOnTrack(TRACKS.C, c.at).distance, c.id).toBeLessThan(8);
     }
+  });
+
+  it('holds the traffic under the Tangenziale bridge while a main-line train passes', () => {
+    const bridge = CROSSINGS.find(c => c.id === 'tangenziale')!;
+    expect(bridge.bridge).toBe(true);
+    expect(Math.min(projectOnTrack(TRACKS.A, bridge.at).distance, projectOnTrack(TRACKS.B, bridge.at).distance)).toBeLessThan(12);
+    let closed = 0;
+    for (let t = 0; t < MAINLINE_CYCLE; t += 1) if (crossingClosed(t, bridge.at)) closed++;
+    expect(closed).toBeGreaterThan(10);
+    expect(closed).toBeLessThan(MAINLINE_CYCLE * 0.5);
   });
 
   it('closes the level crossing only around passing trains', () => {

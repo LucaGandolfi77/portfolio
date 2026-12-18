@@ -372,10 +372,10 @@ export const STAMPS: StampSpec[] = [
     id: 'stamp-giro-piazza',
     name: { it: 'Giro della Piazza', en: 'Square Crawl' },
     description: {
-      it: 'Caffè Nuovo, Dolce Vita, La Strega, Caffè dell’Obelisco e Bar Meridiana: un giro completo attorno a Piazza Garibaldi.',
-      en: 'Caffè Nuovo, Dolce Vita, La Strega, Caffè dell’Obelisco and Bar Meridiana: a full lap around Piazza Garibaldi.'
+      it: 'Caffè Nuovo, La Strega, Caffè dell’Obelisco e Bar Meridiana: un giro completo attorno a Piazza Garibaldi.',
+      en: 'Caffè Nuovo, La Strega, Caffè dell’Obelisco and Bar Meridiana: a full lap around Piazza Garibaldi.'
     },
-    placeIds: ['caffenuovo-interno', ...SQUARE_BARS.map(bar => bar.id + '-interno')]
+    placeIds: ['caffenuovo-interno', ...SQUARE_BARS.filter(bar => bar.square).map(bar => bar.id + '-interno')]
   },
   {
     id: 'stamp-giro-bar',

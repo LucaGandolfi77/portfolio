@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.11.0] - 2026-12-18
+
+### Added
+
+- La mappa si allarga a est e a sud: Via Emilia Est, la zona commerciale di Via Galileo Ferraris e, verso Coduro, Via Coduro fino a Casella Vecchia e Casella Nuova. Circa 550 edifici in più da OpenStreetMap, con altezze misurate (DBTR), colori dei tetti e alberi dall'ortofoto AGEA 2023 e larghezze reali delle strade.
+- Gli script `osm-extract-tiles.mjs` ed `extend-fidenza.mjs`, con l'estratto `data/osm-extension.json`, per rigenerare l'estensione senza rete.
+- Sulla mappa, l'etichetta della linea per Fornovo; la Tangenziale passa sopra la ferrovia e il traffico aspetta i treni.
+
+### Changed
+
+- Il Dolce Vita è nella sua posizione reale, il bar tabacchi di Via Galileo Ferraris 14/c, sul fronte del centro commerciale verso il parcheggio, con nuovi testi; non fa più parte del Giro della Piazza. Dario ora prende il caffè all'Obelisco.
+- I binari 2 e 3 seguono la ferrovia vera fino al nuovo bordo est (verso Parma e verso Fornovo) e solo dopo proseguono fuori vista. I regionali viaggiano a 90 km/h per restare nell'orario.
+- Il terreno copre tutta la mappa più grande.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added

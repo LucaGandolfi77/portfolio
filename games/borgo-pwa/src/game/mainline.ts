@@ -12,17 +12,28 @@ export type TrackId = 'A' | 'B' | 'C';
 export type TrainKind = 'regional' | 'highspeed' | 'railcar';
 export type ServicePhase = 'away' | 'arriving' | 'dwell' | 'departing';
 
-/** Running track beside the station building (platform 2; platform 1 is the old shuttle's). West → east. */
+/**
+ * Running track beside the station building (platform 2; platform 1 is the old shuttle's). West → east.
+ * East of the station it follows OSM ways 1045531428 and 981034681, then the line towards Fornovo
+ * (981034680) up to the east edge of the map.
+ */
 const TRACK_A_PTS: RailPoint[] = [
   { x: -872.6, z: -520.4 }, { x: -800.9, z: -494.2 }, { x: -448.1, z: -365.3 }, { x: -20.2, z: -214.6 },
   { x: 47.4, z: -189.4 }, { x: 80.2, z: -172.8 }, { x: 174.2, z: -138.3 }, { x: 484.9, z: -25.1 },
-  { x: 947.5, z: 153.7 }, { x: 1173.2, z: 237.4 }
+  { x: 947.5, z: 153.7 }, { x: 1173.2, z: 237.6 }, { x: 1479.3, z: 346.5 }, { x: 1822, z: 476.2 },
+  { x: 1845.6, z: 485.2 }, { x: 2102.6, z: 582.8 }, { x: 2282.9, z: 668.5 }, { x: 2425.5, z: 756.2 },
+  { x: 2520, z: 823.1 }
 ];
-/** Outer running track, beside the island platform 3. West → east. */
+/**
+ * Outer running track, beside the island platform 3. West → east. East of the station it follows
+ * OSM ways 981034677, 981034678 and the main line on to Parma (377805315) up to the east edge.
+ */
 const TRACK_B_PTS: RailPoint[] = [
   { x: -870.9, z: -523.7 }, { x: -797.2, z: -496.8 }, { x: -259.8, z: -301.8 }, { x: -5.8, z: -217.1 },
   { x: 71.1, z: -189.5 }, { x: 88.2, z: -183.4 }, { x: 178.7, z: -151.4 }, { x: 489.6, z: -37.5 },
-  { x: 645.9, z: 22.4 }, { x: 840.9, z: 102.5 }
+  { x: 645.9, z: 22.4 }, { x: 724, z: 55.1 }, { x: 769.1, z: 74 }, { x: 840.9, z: 102.7 },
+  { x: 956.5, z: 145.3 }, { x: 1001.8, z: 161.9 }, { x: 1680.9, z: 409.8 }, { x: 1822.2, z: 462.1 },
+  { x: 1846, z: 471 }, { x: 2335.8, z: 652.3 }, { x: 2520, z: 734.8 }
 ];
 
 /** The Salsomaggiore branch: a bay track at the west end of platform 2, then south-west over the OSM way. */
@@ -92,27 +103,12 @@ function makeTrack(id: TrackId, osm: RailPoint[], platform: Stop, opts: { west: 
   return { id, pts, cum, length: cum[cum.length - 1], platform, halt: opts.halt, osm: [from, from + lengthOf(osm)], extra };
 }
 
-/** Track B's OSM way stops at x≈841: carry it on beside track A, at the same spacing. */
-function besideA(end: RailPoint): RailPoint[] {
-  let best = { i: 0, t: 0, d: Infinity };
-  for (let i = 1; i < TRACK_A_PTS.length; i++) {
-    const a = TRACK_A_PTS[i - 1], b = TRACK_A_PTS[i];
-    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-    const t = Math.max(0, Math.min(1, ((end.x - a.x) * dx + (end.z - a.z) * dz) / l2));
-    const d = Math.hypot(end.x - a.x - dx * t, end.z - a.z - dz * t);
-    if (d < best.d) best = { i, t, d };
-  }
-  const a = TRACK_A_PTS[best.i - 1], b = TRACK_A_PTS[best.i];
-  const ox = end.x - (a.x + (b.x - a.x) * best.t), oz = end.z - (a.z + (b.z - a.z) * best.t);
-  return TRACK_A_PTS.slice(best.i).map(p => ({ x: p.x + ox, z: p.z + oz }));
-}
-
 const stop = (number: number, it: string, en: string, centre: RailPoint, half: number): Stop => ({ number, name: { it, en }, centre, half });
 
 export const TRACKS: Record<TrackId, Track> = {
   A: makeTrack('A', TRACK_A_PTS, stop(2, 'Fidenza', 'Fidenza', { x: 208, z: -122.5 }, 80), { west: BEYOND, east: BEYOND }),
   B: makeTrack('B', TRACK_B_PTS, stop(3, 'Fidenza', 'Fidenza', { x: 188, z: -143.5 }, 80),
-    { west: BEYOND, east: BEYOND, tail: besideA(TRACK_B_PTS[TRACK_B_PTS.length - 1]) }),
+    { west: BEYOND, east: BEYOND }),
   // A short bay platform on the north side of the buffer stop, and a halt near Via Luigi Illica.
   C: makeTrack('C', TRACK_C_PTS, stop(4, 'Fidenza', 'Fidenza', { x: 118.2, z: -150.6 }, 15), {
     west: 0, east: BEYOND,
@@ -179,7 +175,7 @@ export interface Consist { cars: number; carLength: number; gap: number; width: 
 
 export const CONSISTS: Record<TrainKind, Consist> = {
   // A four-car electric regional: 22 m/s ≈ 80 km/h through the station area.
-  regional: { cars: 4, carLength: 17.2, gap: 0.8, width: 2.9, cruise: 22, accel: 0.7, decel: 0.8, dwell: 30 },
+  regional: { cars: 4, carLength: 17.2, gap: 0.8, width: 2.9, cruise: 25, accel: 0.7, decel: 0.8, dwell: 30 },
   // A six-car high-speed set: 42 m/s ≈ 150 km/h, quicker to brake and to pick up speed.
   highspeed: { cars: 6, carLength: 25, gap: 0.6, width: 2.95, cruise: 42, accel: 0.8, decel: 1, dwell: 24 },
   // A two-car branch-line railcar: short enough for the bay platform, 25 m/s ≈ 90 km/h.
@@ -507,14 +503,16 @@ export function besideDoors(state: ServiceState, p: RailPoint): boolean {
 /** Level crossing of Via Marconi over the running tracks and the Salsomaggiore branch. */
 export const LEVEL_CROSSING: RailPoint = { x: 99, z: -167 };
 
-export interface Crossing { id: string; at: RailPoint; radius: number; name: string }
+/** `bridge`: the road passes over the line, so there are no barriers; the traffic still waits for the train. */
+export interface Crossing { id: string; at: RailPoint; radius: number; name: string; bridge?: boolean }
 
 /** Every level crossing with its barriers: road closures for the traffic use `radius`. */
 export const CROSSINGS: Crossing[] = [
   { id: 'marconi', at: LEVEL_CROSSING, radius: 12, name: 'Via Marconi' },
   { id: 'zani', at: { x: -778, z: -292 }, radius: 9, name: 'Via Abate Pietro Zani' },
   { id: 'illica', at: { x: -1047, z: 103 }, radius: 9, name: 'Via Luigi Illica' },
-  { id: 'trieste', at: { x: -1421, z: 1084 }, radius: 9, name: 'Viale Trieste' }
+  { id: 'trieste', at: { x: -1421, z: 1084 }, radius: 9, name: 'Viale Trieste' },
+  { id: 'tangenziale', at: { x: 2087, z: 568 }, radius: 16, name: 'Tangenziale via Emilia', bridge: true }
 ];
 
 /** True while a train is close enough for the barriers of `crossing` (default Via Marconi) to be down. */

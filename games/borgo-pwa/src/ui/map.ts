@@ -868,7 +868,8 @@ function drawTrains(ctx: CanvasRenderingContext2D, view: View, state: GameState,
 function drawRailLabels(ctx: CanvasRenderingContext2D, view: View, lang: Language): void {
   const labels: Array<{ x: number; z: number; text: string }> = [
     { x: -760, z: -470, text: lang === 'it' ? '← Piacenza · Milano' : '← Piacenza · Milan' },
-    { x: 980, z: 190, text: lang === 'it' ? 'Parma · Bologna →' : 'Parma · Bologna →' },
+    { x: 2200, z: 575, text: lang === 'it' ? 'Parma · Bologna →' : 'Parma · Bologna →' },
+    { x: 2260, z: 790, text: lang === 'it' ? 'Fornovo ↘' : 'Fornovo ↘' },
     { x: -1180, z: 640, text: lang === 'it' ? '↓ Salsomaggiore' : '↓ Salsomaggiore' },
     { x: -420, z: -585, text: lang === 'it' ? '↑ Cremona' : '↑ Cremona' },
     { x: -905, z: -108, text: lang === 'it' ? 'Fermata Fidenza Ovest' : 'Fidenza West halt' }

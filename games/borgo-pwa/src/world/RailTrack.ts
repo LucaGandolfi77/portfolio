@@ -311,7 +311,8 @@ export function buildRailInfrastructure(): RailInfrastructure {
   const shelterMesh = shelter.build(new THREE.MeshLambertMaterial({ vertexColors: true }));
   if (shelterMesh) { shelterMesh.castShadow = true; group.add(shelterMesh); }
 
-  const crossings = CROSSINGS.map(c => buildCrossing(c.at));
+  // Over a bridge there is nothing to build: the road passes above the line.
+  const crossings = CROSSINGS.map(c => c.bridge ? { group: new THREE.Group(), update() {} } : buildCrossing(c.at));
   for (const c of crossings) group.add(c.group);
   return { group, catenary, crossings };
 }
