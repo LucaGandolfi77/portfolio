@@ -248,6 +248,10 @@ function drawPlaceLabels(
   player: MapPoint
 ): void {
   const size = ctx.canvas.width;
+  /* On a phone the 720 px canvas is shown about 320 px wide: grow the labels
+     so they stay readable (about 10 css px). The collision check then keeps
+     fewer of them, which also keeps the small map uncluttered. */
+  const k = labelScale(ctx.canvas);
   const at = (p: { x: number; z: number }): [number, number] => [
     view.ox + p.x * view.scale,
     view.oy + p.z * view.scale
@@ -263,6 +267,7 @@ function drawPlaceLabels(
   reserve(player, 12);
   /* The north arrow in the top-right corner. */
   reserved.push({ x: size - 46, y: 6, w: 40, h: 40 });
+  reserved.push(...railLabelRects(ctx, view, lang));
 
   ctx.save();
   ctx.textAlign = 'center';
@@ -276,25 +281,25 @@ function drawPlaceLabels(
     !placed.some(o => overlaps(r, o)) &&
     !reserved.some(o => overlaps(r, o));
 
-  ctx.font = 'italic 11px Georgia, "Times New Roman", serif';
+  ctx.font = `italic ${Math.round(11 * k)}px Georgia, "Times New Roman", serif`;
   for (const street of STREET_LABELS) {
     const [x, y] = at(street);
     const w = ctx.measureText(street.name).width + 4;
-    const rect = { x: x - w / 2, y: y - 7, w, h: 14 };
+    const rect = { x: x - w / 2, y: y - 7 * k, w, h: 14 * k };
     if (!free(rect)) continue;
     placed.push(rect);
     ctx.fillStyle = 'rgba(58,47,35,0.5)';
     ctx.fillText(street.name, x, y);
   }
 
-  ctx.font = '600 14px Georgia, "Times New Roman", serif';
+  ctx.font = `600 ${Math.round(14 * k)}px Georgia, "Times New Roman", serif`;
   for (const place of DISCOVERIES) {
     if (place.interior) continue;
     if (!detail && FULL_MAP_MINOR.has(place.id)) continue;
     const [px, py] = at(place);
     const label = pick(place.name, lang);
-    const w = ctx.measureText(label).width + 10;
-    const h = 18;
+    const w = ctx.measureText(label).width + 10 * k;
+    const h = 18 * k;
     /* Above, below, right, left, then further out. */
     const options: Array<[number, number]> = [
       [0, -h / 2 - 9],
@@ -864,9 +869,15 @@ function drawTrains(ctx: CanvasRenderingContext2D, view: View, state: GameState,
   }
 }
 
+/** How much to grow canvas text so a 14 px label shows at about 10 css px. */
+export function labelScale(canvas: HTMLCanvasElement): number {
+  const shown = typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect().width : 0;
+  return shown > 0 ? Math.min(1.9, Math.max(1, (10 * canvas.width) / (14 * shown))) : 1;
+}
+
 /** Where each line leads, written at the edges of the full map. */
-function drawRailLabels(ctx: CanvasRenderingContext2D, view: View, lang: Language): void {
-  const labels: Array<{ x: number; z: number; text: string }> = [
+function railLabels(lang: Language): Array<{ x: number; z: number; text: string }> {
+  return [
     { x: -760, z: -470, text: lang === 'it' ? '← Piacenza · Milano' : '← Piacenza · Milan' },
     { x: 2200, z: 575, text: lang === 'it' ? 'Parma · Bologna →' : 'Parma · Bologna →' },
     { x: 2260, z: 790, text: lang === 'it' ? 'Fornovo ↘' : 'Fornovo ↘' },
@@ -874,8 +885,28 @@ function drawRailLabels(ctx: CanvasRenderingContext2D, view: View, lang: Languag
     { x: -420, z: -585, text: lang === 'it' ? '↑ Cremona' : '↑ Cremona' },
     { x: -905, z: -108, text: lang === 'it' ? 'Fermata Fidenza Ovest' : 'Fidenza West halt' }
   ];
+}
+const railFont = (canvas: HTMLCanvasElement): string => `italic 600 ${Math.round(12 * labelScale(canvas))}px Georgia, serif`;
+
+/** Boxes the rail labels will take, so place names keep clear of them. */
+function railLabelRects(ctx: CanvasRenderingContext2D, view: View, lang: Language): Rect[] {
   ctx.save();
-  ctx.font = 'italic 600 12px Georgia, serif';
+  ctx.font = railFont(ctx.canvas);
+  const h = 14 * labelScale(ctx.canvas);
+  const rects = railLabels(lang)
+    .filter(l => l.x >= view.minX && l.x <= view.maxX && l.z >= view.minZ && l.z <= view.maxZ)
+    .map(l => {
+      const w = ctx.measureText(l.text).width + 4;
+      return { x: view.ox + l.x * view.scale - w / 2, y: view.oy + l.z * view.scale - h * 0.75, w, h };
+    });
+  ctx.restore();
+  return rects;
+}
+
+function drawRailLabels(ctx: CanvasRenderingContext2D, view: View, lang: Language): void {
+  const labels = railLabels(lang);
+  ctx.save();
+  ctx.font = railFont(ctx.canvas);
   ctx.textAlign = 'center';
   for (const label of labels) {
     if (label.x < view.minX || label.x > view.maxX || label.z < view.minZ || label.z > view.maxZ) continue;
