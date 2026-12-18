@@ -1,5 +1,7 @@
 import './styles/main.css';
 import { createInitialProfile, type PlayerProfile } from './core/collection.ts';
+import { ensureDailyMissions } from './core/missions.ts';
+import { getDailyDateKey } from './core/rng.ts';
 import { detectInitialLocale, setLocale } from './i18n/index.ts';
 import { nativeBridge } from './platform/native-bridge.ts';
 import { Board3DBackground } from './render/board-3d.ts';
@@ -25,6 +27,7 @@ async function bootstrap(): Promise<void> {
   );
   if (profile.tutorialSeen === undefined) profile.tutorialSeen = false;
   if (profile.packsOpened === undefined) profile.packsOpened = 0;
+  ensureDailyMissions(profile, getDailyDateKey());
 
   appEl.innerHTML = `
     <div class="boot-screen">
@@ -35,11 +38,10 @@ async function bootstrap(): Promise<void> {
   `;
 
   await preloadModels(['study', 'keeper_owl', 'packs', 'props', 'shrines', 'relics']);
-  // The 92 relief card models load in the background so boot stays light; the
-  // card renderer falls back to a textured slab if one is opened before it lands.
-  void preloadModels(['cards']).then(() => {
-    document.documentElement.dataset.cardsModel = 'ready';
-  });
+  // The 92 relief card models live in four per-pantheon GLBs and are fetched
+  // lazily on first use, so boot stays light and only the needed pantheon
+  // (~0.9 MB) is loaded. Each card renderer upgrades its fallback in place.
+  document.documentElement.dataset.cardsModel = 'on-demand';
 
   const sceneManager = new SceneManager(sceneEl);
   const sanctum = new Sanctum(sceneManager);

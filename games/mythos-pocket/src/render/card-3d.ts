@@ -4,7 +4,7 @@ import type { CardFlair } from '../core/pack-sim.ts';
 import { PANTHEONS } from '../data/pantheons.ts';
 import { getCardArtTexture } from './card-art-gen.ts';
 import { createProceduralRelicMesh } from './fallback-meshes.ts';
-import { cachedModel, loadModel, prepareModelMaterials } from './assets.ts';
+import { cachedModel, cardsModelName, loadModel, prepareModelMaterials } from './assets.ts';
 
 const HOLO_VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -290,9 +290,20 @@ function createFallbackCard3D(card: CardDef, flair: CardFlair): Card3DInstance {
   };
 }
 
-export function createCard3D(card: CardDef, flair: CardFlair = 'standard'): Card3DInstance {
-  const root = cachedModel('cards')?.scene.getObjectByName(`card_${card.id}`) ?? null;
+export function createCard3D(
+  card: CardDef,
+  flair: CardFlair = 'standard',
+  onReady?: (instance: Card3DInstance) => void
+): Card3DInstance {
+  const modelName = cardsModelName(card.pantheon);
+  const root = cachedModel(modelName)?.scene.getObjectByName(`card_${card.id}`) ?? null;
   if (root) return createReliefCard3D(card, flair, root);
-  void loadModel('cards');
+  // Only the card's pantheon GLB is fetched, the first time one of its cards
+  // is shown; the slab fallback upgrades in place when the model lands.
+  void loadModel(modelName).then((gltf) => {
+    if (!gltf) return;
+    const loadedRoot = gltf.scene.getObjectByName(`card_${card.id}`) ?? null;
+    if (loadedRoot) onReady?.(createReliefCard3D(card, flair, loadedRoot));
+  });
   return createFallbackCard3D(card, flair);
 }

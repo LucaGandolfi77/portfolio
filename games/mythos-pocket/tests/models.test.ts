@@ -103,11 +103,21 @@ const EXPECTED: Record<string, { roots: string[]; clips?: string[]; maxKB: numbe
     roots: ['pack_tray', 'card_stand', 'candle_prop', 'teacup_prop', 'book_stack'],
     maxKB: 480,
   },
-  'cards.glb': {
-    roots: ['card_oly_hermes', 'card_oly_zeus', 'card_asg_odin', 'card_dua_ra', 'card_jad_sovereign',
-      'card_oly_hebe', 'card_asg_bragi', 'card_dua_amun', 'card_jad_nuwa',
-      'card_oly_hestia', 'card_asg_frigg', 'card_dua_hathor', 'card_jad_susanoo'],
-    maxKB: 4200,
+  'cards_olympus.glb': {
+    roots: ['card_oly_hermes', 'card_oly_zeus', 'card_oly_hebe', 'card_oly_hestia', 'card_oly_hera'],
+    maxKB: 1200,
+  },
+  'cards_asgard.glb': {
+    roots: ['card_asg_odin', 'card_asg_bragi', 'card_asg_frigg'],
+    maxKB: 1200,
+  },
+  'cards_duat.glb': {
+    roots: ['card_dua_ra', 'card_dua_amun', 'card_dua_hathor'],
+    maxKB: 1200,
+  },
+  'cards_jade.glb': {
+    roots: ['card_jad_sovereign', 'card_jad_nuwa', 'card_jad_susanoo'],
+    maxKB: 1200,
   },
 };
 
@@ -146,25 +156,32 @@ describe('Blender assets', () => {
     expect(packs.size / 1024).toBeLessThan(statSync(path.join(MODELS, 'study.glb')).size / 1024 + 100);
   });
 
-  it('ships a relief Blender model for every card with matte commons and glossier rarities', () => {
-    const cards = inspect('cards.glb');
-    expect(cards.roots).toHaveLength(CARDS.length);
-    expect(new Set(cards.roots).size).toBe(CARDS.length);
-    expect(cards.materials.map((m) => m.name).sort()).toEqual(['card_bronze', 'card_gold', 'card_mythic', 'card_silver']);
-    for (const card of CARDS) {
-      expect(cards.roots, card.id).toContain(`card_${card.id}`);
-      const mesh = cards.meshByName.get(`card_${card.id}_relief`);
-      expect(mesh, card.id).toBeTruthy();
-      expect(mesh!.triangles, `${card.id} triangles`).toBeGreaterThanOrEqual(350);
-      expect(mesh!.vertexCount, `${card.id} vertices`).toBeGreaterThanOrEqual(400);
-      const thickness = mesh!.max[2] - mesh!.min[2];
-      expect(thickness, `${card.id} relief depth`).toBeGreaterThanOrEqual(0.12);
-      expect(mesh!.max[0] - mesh!.min[0], `${card.id} width`).toBeCloseTo(1.52, 2);
-      expect(mesh!.max[1] - mesh!.min[1], `${card.id} height`).toBeCloseTo(2.12, 2);
-      const material = cards.materials[mesh!.material];
-      expect(material?.name, `${card.id} material`).toBe(`card_${card.rarity}`);
+  it('ships per-pantheon relief Blender models with matte commons and glossier rarities', () => {
+    const pantheons = ['olympus', 'asgard', 'duat', 'jade'] as const;
+    const materialNames = ['card_bronze', 'card_gold', 'card_mythic', 'card_silver'];
+    let bronzeMaterial: GlbMaterialInfo | null = null;
+    for (const pantheon of pantheons) {
+      const cards = inspect(`cards_${pantheon}.glb`);
+      const expected = CARDS.filter((c) => c.pantheon === pantheon);
+      expect(cards.roots, `${pantheon} roots`).toHaveLength(expected.length);
+      expect(cards.roots.sort()).toEqual(expected.map((c) => `card_${c.id}`).sort());
+      expect(cards.materials.map((m) => m.name).sort(), `${pantheon} materials`).toEqual(materialNames);
+      for (const card of expected) {
+        const mesh = cards.meshByName.get(`card_${card.id}_relief`);
+        expect(mesh, card.id).toBeTruthy();
+        expect(mesh!.triangles, `${card.id} triangles`).toBeGreaterThanOrEqual(350);
+        expect(mesh!.vertexCount, `${card.id} vertices`).toBeGreaterThanOrEqual(400);
+        const thickness = mesh!.max[2] - mesh!.min[2];
+        expect(thickness, `${card.id} relief depth`).toBeGreaterThanOrEqual(0.12);
+        expect(mesh!.max[0] - mesh!.min[0], `${card.id} width`).toBeCloseTo(1.52, 2);
+        expect(mesh!.max[1] - mesh!.min[1], `${card.id} height`).toBeCloseTo(2.12, 2);
+        const material = cards.materials[mesh!.material];
+        expect(material?.name, `${card.id} material`).toBe(`card_${card.rarity}`);
+      }
+      bronzeMaterial ??= cards.materials.find((m) => m.name === 'card_bronze') ?? null;
     }
-    const mat = Object.fromEntries(cards.materials.map((m) => [m.name, m]));
+    const olympus = inspect('cards_olympus.glb');
+    const mat = Object.fromEntries(olympus.materials.map((m) => [m.name, m]));
     // Commons are matte; every other rarity is glossier and more metallic.
     expect(mat.card_bronze.roughness).toBeGreaterThanOrEqual(0.85);
     expect(mat.card_bronze.metallic).toBeLessThanOrEqual(0.05);
@@ -176,17 +193,27 @@ describe('Blender assets', () => {
     expect(mat.card_gold.roughness).toBeGreaterThan(mat.card_mythic.roughness);
     expect(mat.card_silver.metallic).toBeLessThan(mat.card_gold.metallic);
     expect(mat.card_gold.metallic).toBeLessThan(mat.card_mythic.metallic);
+    expect(bronzeMaterial?.roughness).toBeGreaterThanOrEqual(0.85);
   });
 
-  it('wires the cards model into the card renderer and background preload', () => {
+  it('wires per-pantheon lazy card loading into the renderer and inspector', () => {
     const card3d = readFileSync(path.join(ROOT, 'src/render/card-3d.ts'), 'utf8');
-    expect(card3d).toContain("cachedModel('cards')");
+    expect(card3d).toContain('cardsModelName(card.pantheon)');
+    expect(card3d).toContain('cachedModel(modelName)');
     expect(card3d).toContain('card_${card.id}');
     expect(card3d).toContain('TIER_HOLO');
     expect(card3d).toContain('bronze: 0');
     expect(card3d).toContain('relief: true');
     expect(card3d).toContain('uHoloStrength');
-    expect(readFileSync(path.join(ROOT, 'src/render/assets.ts'), 'utf8')).toContain("| 'cards'");
-    expect(readFileSync(path.join(ROOT, 'src/main.ts'), 'utf8')).toContain("preloadModels(['cards'])");
+    expect(card3d).toContain('onReady');
+    const assetsSource = readFileSync(path.join(ROOT, 'src/render/assets.ts'), 'utf8');
+    expect(assetsSource).toContain('CardsModelName');
+    expect(assetsSource).toContain("'cards_olympus'");
+    expect(assetsSource).toContain('export function cardsModelName');
+    const mainSource = readFileSync(path.join(ROOT, 'src/main.ts'), 'utf8');
+    expect(mainSource).toContain("dataset.cardsModel = 'on-demand'");
+    expect(mainSource).not.toContain("preloadModels(['cards'");
+    expect(readFileSync(path.join(ROOT, 'src/ui/card-inspector.ts'), 'utf8')).toContain('spawnCard3D');
+    expect(readFileSync(path.join(ROOT, 'src/render/pack-ceremony.ts'), 'utf8')).toContain('upgraded.group.position.copy(pos)');
   });
 });

@@ -474,14 +474,16 @@ class CardRelief:
 
 
 def build():
-    reset()
     cards = load_cards()
-    materials = card_materials()
-    for card in cards:
-        mat = materials[f"card_{card['rarity']}"]
-        CardRelief(card, mat).build()
-    export("cards.glb")
-    print(f"Built cards.glb with {len(cards)} relief cards")
+    for pantheon in PANTHEONS:
+        reset()
+        materials = card_materials()
+        subset = [card for card in cards if card["pantheon"] == pantheon]
+        for card in subset:
+            mat = materials[f"card_{card['rarity']}"]
+            CardRelief(card, mat).build()
+        export(f"cards_{pantheon}.glb")
+        print(f"Built cards_{pantheon}.glb with {len(subset)} relief cards")
 
 
 if __name__ == "__main__":

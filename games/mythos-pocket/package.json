@@ -1,9 +1,9 @@
 {
   "name": "mythos-pocket",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
-  "description": "Mythos Pocket: The Keeper\u2019s Cabinet \u2014 a cozy 3D cabinet of myths with Blender environments, animated packs and dioramas, 92 mythic figures with bas-relief Blender card models (matte commons, glossy higher rarities), and 3-minute three-location duels.",
+  "description": "Mythos Pocket: The Keeper\u2019s Cabinet \u2014 a cozy 3D cabinet of myths with Blender environments, animated packs and dioramas, 92 mythic figures with lazily loaded bas-relief Blender card models, a 24-trial Pantheon Road, daily missions, battle feedback and 3-minute three-location duels.",
   "scripts": {
     "icons": "node scripts/gen-icons.mjs",
     "assets": "node scripts/build-assets.mjs",

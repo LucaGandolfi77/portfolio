@@ -14,6 +14,36 @@ export function renderPantheonScreen(container: HTMLElement, ctx: AppContext): v
   const deckValid = validateDeck(activeDeck, ctx.profile.ownedCounts).valid;
   const playerDeckIds = deckValid ? activeDeck : STARTER_DECK_IDS;
 
+  const stageRows = CAMPAIGN_STAGES.map((stage, index) => {
+    const pal = PANTHEONS[stage.pantheon];
+    const cleared = ctx.profile.clearedStages.includes(stage.id);
+    const act = stage.act ?? 1;
+    const previousAct = CAMPAIGN_STAGES[index - 1]?.act ?? 1;
+    const actBanner =
+      act === 2 && previousAct !== 2
+        ? `<div class="panel act-banner" data-act="2">
+            <div style="font-weight:800;color:var(--gold)">✦ ${t('pantheon.act2Title')}</div>
+            <div style="font-size:0.74rem;color:var(--muted)">${t('pantheon.act2Subtitle')}</div>
+          </div>`
+        : '';
+    return `
+      ${actBanner}
+      <div class="panel stage-row" data-stage-row="${stage.id}" style="display:flex;justify-content:space-between;align-items:center;border-color:${pal.primaryHex}66">
+        <div>
+          <div style="font-weight:800;font-size:0.9rem;color:${pal.accentHex}">
+            ${pal.emblemGlyph} ${stage.name[lang]}
+          </div>
+          <div style="font-size:0.75rem;color:var(--muted)">
+            ${stage.bossName[lang]} · ${pal.name[lang]}
+          </div>
+        </div>
+        <button class="btn ${cleared ? '' : 'btn-primary'}" data-stage="${stage.id}">
+          ${cleared ? `✓ ${t('pantheon.cleared')}` : t('pantheon.challenge')}
+        </button>
+      </div>
+    `;
+  }).join('');
+
   container.innerHTML = `
     <div class="panel">
       <div style="font-weight:800;font-size:1rem;color:var(--gold)">${t('pantheon.title')}</div>
@@ -23,25 +53,7 @@ export function renderPantheonScreen(container: HTMLElement, ctx: AppContext): v
 
     ${keeperPanel('idlePantheon')}
 
-    ${CAMPAIGN_STAGES.map((stage) => {
-      const pal = PANTHEONS[stage.pantheon];
-      const cleared = ctx.profile.clearedStages.includes(stage.id);
-      return `
-        <div class="panel" style="display:flex;justify-content:space-between;align-items:center;border-color:${pal.primaryHex}66">
-          <div>
-            <div style="font-weight:800;font-size:0.9rem;color:${pal.accentHex}">
-              ${pal.emblemGlyph} ${stage.name[lang]}
-            </div>
-            <div style="font-size:0.75rem;color:var(--muted)">
-              ${stage.bossName[lang]} · ${pal.name[lang]}
-            </div>
-          </div>
-          <button class="btn ${cleared ? '' : 'btn-primary'}" data-stage="${stage.id}">
-            ${cleared ? `✓ ${t('pantheon.cleared')}` : t('pantheon.challenge')}
-          </button>
-        </div>
-      `;
-    }).join('')}
+    ${stageRows}
   `;
 
   container.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach((b) => {
@@ -56,6 +68,7 @@ export function renderPantheonScreen(container: HTMLElement, ctx: AppContext): v
         mode: 'campaign',
         persona: stage.persona,
         stage,
+        playerDeckIds,
         state,
       });
     });

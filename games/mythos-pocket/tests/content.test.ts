@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { CARDS } from '../src/data/cards.ts';
+import { ABILITY_BEHAVIOR_IDS, ABILITY_TRIGGERS } from '../src/core/abilities.ts';
 import { CARD_CODEX } from '../src/data/codex.ts';
 import { LOCATIONS } from '../src/data/locations.ts';
 import { AI_PERSONAS } from '../src/data/campaign.ts';
@@ -203,14 +204,31 @@ describe('mythos content', () => {
     expect(byId.get('dua_anubis')!.abilityText.en).toContain('anywhere');
   });
 
-  it('has an implementation for every non-vanilla ability id', () => {
-    const source = readFileSync(path.join(ROOT, 'src/core/abilities.ts'), 'utf8');
-    const implemented = new Set(
-      [...source.matchAll(/(?:case|abilityId ===) '([a-z0-9_]+)'/g)].map((match) => match[1])
-    );
+  it('documents every trigger keyword in the EN/IT glossary', () => {
+    for (const trigger of ['none', 'onReveal', 'ongoing', 'onMove', 'endTurn', 'onSacrifice'] as const) {
+      expect(isNonEmpty(EN_DICT.glossary[trigger]), `EN glossary ${trigger}`).toBe(true);
+      expect(isNonEmpty(IT_DICT.glossary[trigger]), `IT glossary ${trigger}`).toBe(true);
+      expect(isNonEmpty(EN_DICT.glossary.triggers[trigger]), `EN trigger ${trigger}`).toBe(true);
+      expect(isNonEmpty(IT_DICT.glossary.triggers[trigger]), `IT trigger ${trigger}`).toBe(true);
+    }
     for (const card of CARDS) {
+      expect(EN_DICT.glossary[card.trigger], card.id).toBeTruthy();
+      expect(IT_DICT.glossary.triggers[card.trigger], card.id).toBeTruthy();
+    }
+  });
+
+  it('has a typed, implemented ability registry and matching triggers for every card', () => {
+    for (const card of CARDS) {
+      expect(ABILITY_TRIGGERS[card.abilityId], `${card.id}: ${card.abilityId}`).toBeTruthy();
+      expect(ABILITY_TRIGGERS[card.abilityId], `${card.id} trigger`).toBe(card.trigger);
       if (card.abilityId === 'vanilla') continue;
-      expect(implemented.has(card.abilityId), `${card.id}: ${card.abilityId}`).toBe(true);
+      expect(ABILITY_BEHAVIOR_IDS.has(card.abilityId), `${card.id}: ${card.abilityId}`).toBe(true);
+    }
+    expect(ABILITY_BEHAVIOR_IDS.has('vanilla')).toBe(false);
+    expect(ABILITY_TRIGGERS.vanilla).toBe('none');
+    const usedIds = new Set(CARDS.map((c) => c.abilityId));
+    for (const id of usedIds) {
+      expect(ABILITY_BEHAVIOR_IDS.has(id) || id === 'vanilla', `used ability ${id}`).toBe(true);
     }
   });
 

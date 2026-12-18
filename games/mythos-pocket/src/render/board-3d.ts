@@ -14,6 +14,11 @@ interface LaneDiorama {
   group: THREE.Group;
   item: THREE.Object3D | null;
   cover: THREE.Group;
+  halo: THREE.Mesh;
+  light: THREE.PointLight;
+  baseY: number;
+  pulse: number;
+  pulseDir: number;
   locationId: LocationRuleId | null;
   revealed: boolean;
 }
@@ -79,6 +84,11 @@ export class Board3DBackground implements SceneSubscriber {
         group: laneRoot,
         item: null,
         cover,
+        halo,
+        light: laneLight,
+        baseY: laneRoot.position.y,
+        pulse: 0,
+        pulseDir: 1,
         locationId: null,
         revealed: false,
       });
@@ -231,14 +241,36 @@ export class Board3DBackground implements SceneSubscriber {
     this.surgeOrb.scale.setScalar(scale);
   }
 
-  update(_dt: number, elapsed: number): void {
+  /** Bounces a lane diorama, its halo and lamp after a turn resolves. */
+  pulseLane(laneIndex: number, side: 'player' | 'ai' = 'player'): void {
+    const lane = this.lanes[laneIndex];
+    if (!lane) return;
+    lane.pulse = 1;
+    lane.pulseDir = side === 'ai' ? -1 : 1;
+  }
+
+  update(dt: number, elapsed: number): void {
     if (!this.visible) return;
     this.surgeOrb.rotation.y = elapsed * 0.8;
     this.surgeOrb.position.y = -0.16 + Math.sin(elapsed * 1.8) * 0.04;
     for (let i = 0; i < this.lanes.length; i++) {
       const lane = this.lanes[i];
+      const haloMat = lane.halo.material as THREE.MeshBasicMaterial;
+      if (lane.pulse > 0) {
+        lane.pulse = Math.max(0, lane.pulse - dt * 1.8);
+        const wave = Math.sin(lane.pulse * Math.PI);
+        lane.group.position.y = lane.baseY + wave * 0.075 * lane.pulseDir;
+        haloMat.opacity = 0.72 + wave * 0.28;
+        lane.light.intensity = 2.4 + wave * 3.2;
+      } else {
+        lane.group.position.y = lane.baseY;
+        haloMat.opacity = 0.72;
+        lane.light.intensity = 2.4;
+      }
       if (lane.item && lane.revealed) {
         lane.item.rotation.y = Math.sin(elapsed * 0.35 + i * 1.7) * 0.08;
+        const bounce = lane.pulse > 0 ? 1 + Math.sin(lane.pulse * Math.PI) * 0.05 : 1;
+        lane.item.scale.setScalar(bounce);
       }
     }
   }

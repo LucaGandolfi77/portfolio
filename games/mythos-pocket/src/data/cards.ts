@@ -1,4 +1,5 @@
 import type { PantheonId } from './pantheons.ts';
+import type { AbilityId } from '../core/abilities.ts';
 
 export type CardRarity = 'bronze' | 'silver' | 'gold' | 'mythic';
 export type AbilityTrigger = 'none' | 'onReveal' | 'ongoing' | 'onMove' | 'endTurn' | 'onSacrifice';
@@ -10,7 +11,7 @@ export interface CardDef {
   power: number;
   rarity: CardRarity;
   trigger: AbilityTrigger;
-  abilityId: string;
+  abilityId: AbilityId;
   name: { en: string; it: string };
   title: { en: string; it: string };
   abilityText: { en: string; it: string };

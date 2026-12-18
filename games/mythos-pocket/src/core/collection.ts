@@ -5,6 +5,7 @@ import {
   FLAIR_COST,
   type CardFlair,
 } from './pack-sim.ts';
+import type { DailyMissionState } from './missions.ts';
 import { createRng } from './rng.ts';
 
 export const STARTER_DECK_IDS: string[] = [
@@ -40,6 +41,7 @@ export interface PlayerProfile {
   dailyCompletedDates: string[];
   tutorialSeen?: boolean;
   packsOpened?: number;
+  dailyMissions?: DailyMissionState;
 }
 
 export function createInitialProfile(now = Date.now()): PlayerProfile {

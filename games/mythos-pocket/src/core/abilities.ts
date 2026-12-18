@@ -1,5 +1,77 @@
 import { CARD_MAP } from '../data/cards.ts';
+import type { AbilityTrigger } from '../data/cards.ts';
 import type { BattleState, CardInstance, LaneState, PlayerId } from './battle-types.ts';
+
+/**
+ * Typed registry of every ability id used by a card. Keeping the trigger here
+ * lets cards, tests, feedback badges and the inspector glossary stay in sync
+ * without free-form string ids or a giant switch statement.
+ */
+export const ABILITY_TRIGGERS = {
+  achilles_alone_plus2: 'ongoing',
+  amaterasu_plus2_if_3allies: 'ongoing',
+  anubis_plus2_per_sac: 'ongoing',
+  apollo_energy_next: 'onReveal',
+  ares_plus1_per_enemy: 'ongoing',
+  artemis_snipe_weakest: 'onReveal',
+  athena_plus1_per_ally: 'ongoing',
+  azure_dragon_buff_lane: 'onReveal',
+  baldur_radiance_lanes: 'ongoing',
+  bastet_alone_plus2: 'ongoing',
+  carp_ascend_turn5: 'endTurn',
+  change_buff_cost1: 'onReveal',
+  erlang_pierce_strongest: 'onReveal',
+  fenrir_grow_if_winning: 'endTurn',
+  fox_summon_illusion: 'onReveal',
+  freya_plus1_moved: 'ongoing',
+  guanyin_heal_allies: 'onReveal',
+  hades_gain_from_sac: 'onReveal',
+  heimdall_shift_left: 'onReveal',
+  hephaestus_forge_hand: 'onReveal',
+  hermes_move_right: 'endTurn',
+  horus_buff_all_duat: 'onReveal',
+  huginn_draw1_if_t1: 'onReveal',
+  iris_buff_hand: 'onReveal',
+  isis_buff_adjacent: 'onReveal',
+  jade_sovereign_buff_low: 'ongoing',
+  loki_copy_best_enemy: 'onReveal',
+  maat_plus2_if_even: 'ongoing',
+  medjed_zap_1: 'onReveal',
+  medusa_debuff_lane: 'onReveal',
+  nezha_move_plus2: 'onMove',
+  ninetail_plus1_unique_pantheon: 'ongoing',
+  odin_retrigger_onreveal: 'onReveal',
+  orpheus_plus1_all_friendly: 'onReveal',
+  osiris_revive_token: 'onReveal',
+  poseidon_push_enemy: 'onReveal',
+  ra_solar_barque: 'ongoing',
+  rabbit_energy_if_crowded: 'onReveal',
+  ratatoskr_move_allies_right: 'onReveal',
+  scarab_split_on_sac: 'onSacrifice',
+  sekhmet_sac_weakest_for3: 'onReveal',
+  set_sandstorm_enemies: 'onReveal',
+  sif_move_plus3: 'onMove',
+  skadi_move_plus2: 'onMove',
+  thor_hammer_buff: 'onReveal',
+  thoth_draw1: 'onReveal',
+  tyr_immune_debuff: 'ongoing',
+  valkyrie_buff_next: 'onReveal',
+  vanilla: 'none',
+  wukong_hair_clones: 'onReveal',
+  zeus_bolt_other_lanes: 'onReveal',
+} as const satisfies Record<string, AbilityTrigger>;
+
+export type AbilityId = keyof typeof ABILITY_TRIGGERS;
+
+export const ABILITY_IDS = Object.keys(ABILITY_TRIGGERS) as AbilityId[];
+
+export function isAbilityId(value: string): value is AbilityId {
+  return value in ABILITY_TRIGGERS;
+}
+
+export function abilityTriggerOf(id: AbilityId): AbilityTrigger {
+  return ABILITY_TRIGGERS[id];
+}
 
 export function otherPlayer(p: PlayerId): PlayerId {
   return p === 'player' ? 'ai' : 'player';
@@ -58,6 +130,27 @@ export function createTokenInstance(
   return inst;
 }
 
+/** On-move power bonuses granted whenever a card changes lane. */
+const MOVE_POWER_BONUS: Partial<Record<AbilityId, number>> = {
+  skadi_move_plus2: 2,
+  nezha_move_plus2: 2,
+  sif_move_plus3: 3,
+};
+
+const ON_SACRIFICE_HANDLERS: Partial<Record<AbilityId, (state: BattleState, card: CardInstance) => void>> = {
+  scarab_split_on_sac: (state, card) => {
+    const otherLanes = [0, 1, 2].filter((l) => l !== card.lane);
+    for (const targetLane of otherLanes) {
+      if (state.lanes[targetLane].cards[card.owner].length < 4) {
+        createTokenInstance(state, card.owner, targetLane, 'dua_scarab', 2, {
+          en: 'Scarab', it: 'Scarabeo',
+        });
+        break;
+      }
+    }
+  },
+};
+
 export function sacrificeCard(
   state: BattleState,
   card: CardInstance
@@ -71,17 +164,7 @@ export function sacrificeCard(
   list.splice(idx, 1);
   state.players[card.owner].sacrificedCount += 1;
 
-  if (card.def.abilityId === 'scarab_split_on_sac') {
-    const otherLanes = [0, 1, 2].filter((l) => l !== card.lane);
-    for (const targetLane of otherLanes) {
-      if (state.lanes[targetLane].cards[card.owner].length < 4) {
-        createTokenInstance(state, card.owner, targetLane, 'dua_scarab', 2, {
-          en: 'Scarab', it: 'Scarabeo',
-        });
-        break;
-      }
-    }
-  }
+  ON_SACRIFICE_HANDLERS[card.def.abilityId]?.(state, card);
   return true;
 }
 
@@ -104,12 +187,8 @@ export function moveCardToLane(
   dest.cards[card.owner].push(card);
   state.players[card.owner].movedCount += 1;
 
-  // Trigger onMove abilities
-  if (card.def.abilityId === 'skadi_move_plus2' || card.def.abilityId === 'nezha_move_plus2') {
-    applyPowerChange(state, card, 2);
-  } else if (card.def.abilityId === 'sif_move_plus3') {
-    applyPowerChange(state, card, 3);
-  }
+  const bonus = MOVE_POWER_BONUS[card.def.abilityId];
+  if (bonus) applyPowerChange(state, card, bonus);
   return true;
 }
 
@@ -122,242 +201,270 @@ export function resolveCardOnReveal(state: BattleState, card: CardInstance): voi
   }
 }
 
+interface RevealContext {
+  state: BattleState;
+  card: CardInstance;
+  owner: PlayerId;
+  enemy: PlayerId;
+  lane: LaneState;
+  alliesHere: CardInstance[];
+  enemiesHere: CardInstance[];
+}
+
+type RevealHandler = (ctx: RevealContext) => void;
+
+const ON_REVEAL_HANDLERS: Partial<Record<AbilityId, RevealHandler>> = {
+  iris_buff_hand: ({ state, owner }) => {
+    state.players[owner].nextCardBuff += 1;
+  },
+  medusa_debuff_lane: ({ state, enemiesHere }) => {
+    for (const e of enemiesHere) {
+      if (e.revealed) applyPowerChange(state, e, -1);
+    }
+  },
+  orpheus_plus1_all_friendly: ({ state, card, alliesHere }) => {
+    for (const a of alliesHere) {
+      if (a.uid !== card.uid && a.revealed) applyPowerChange(state, a, 1);
+    }
+  },
+  apollo_energy_next: ({ state, owner }) => {
+    state.players[owner].bonusEnergyNextTurn += 1;
+  },
+  artemis_snipe_weakest: ({ state, enemiesHere }) => {
+    const revealedEnemies = enemiesHere.filter((e) => e.revealed);
+    if (revealedEnemies.length > 0) {
+      revealedEnemies.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
+      applyPowerChange(state, revealedEnemies[0], -2);
+    }
+  },
+  poseidon_push_enemy: ({ state, card, enemiesHere }) => {
+    const revealedEnemies = enemiesHere.filter((e) => e.revealed);
+    if (revealedEnemies.length > 0) {
+      revealedEnemies.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
+      const target = revealedEnemies[0];
+      const candidateLanes = [0, 1, 2].filter((l) => l !== card.lane);
+      for (const l of candidateLanes) {
+        if (moveCardToLane(state, target, l)) break;
+      }
+    }
+  },
+  hephaestus_forge_hand: ({ state, owner }) => {
+    state.players[owner].nextCardBuff += 2;
+  },
+  hades_gain_from_sac: ({ state, card, owner, enemy }) => {
+    if (state.players[owner].sacrificedCount > 0 || state.players[enemy].sacrificedCount > 0) {
+      applyPowerChange(state, card, 2);
+    }
+  },
+  zeus_bolt_other_lanes: ({ state, card, enemy }) => {
+    for (const lIdx of [0, 1, 2]) {
+      if (lIdx === card.lane) continue;
+      const oppCards = state.lanes[lIdx].cards[enemy].filter((e) => e.revealed);
+      if (oppCards.length > 0) {
+        oppCards.sort((a, b) => getCardCurrentPower(state, b) - getCardCurrentPower(state, a));
+        applyPowerChange(state, oppCards[0], -2);
+      }
+    }
+  },
+  huginn_draw1_if_t1: ({ state, owner }) => {
+    if (state.turn <= 2) {
+      drawCardFor(state, owner, 1);
+    }
+  },
+  valkyrie_buff_next: ({ state, owner }) => {
+    state.players[owner].nextCardBuff += 2;
+  },
+  ratatoskr_move_allies_right: ({ state, card, alliesHere }) => {
+    if (card.lane < 2) {
+      const others = alliesHere.filter((a) => a.uid !== card.uid && a.revealed);
+      if (others.length > 0) {
+        others.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
+        moveCardToLane(state, others[0], card.lane + 1);
+      }
+    }
+  },
+  loki_copy_best_enemy: ({ state, card, enemiesHere }) => {
+    const count = enemiesHere.filter((e) => e.revealed).length;
+    if (count > 0) applyPowerChange(state, card, count);
+  },
+  heimdall_shift_left: ({ state, card, owner }) => {
+    for (const lIdx of [1, 2]) {
+      const toMove = [...state.lanes[lIdx].cards[owner]].filter((c) => c.uid !== card.uid);
+      for (const ally of toMove) {
+        moveCardToLane(state, ally, lIdx - 1);
+      }
+    }
+  },
+  thor_hammer_buff: ({ state, card, owner, alliesHere }) => {
+    if (alliesHere.length < 4) {
+      createTokenInstance(state, owner, card.lane, 'asg_ymir_spawn', 3, {
+        en: 'Storm-Hammer', it: 'Martello della Tempesta',
+      });
+    }
+  },
+  odin_retrigger_onreveal: ({ state, card, alliesHere }) => {
+    const allies = [...alliesHere].filter(
+      (a) => a.uid !== card.uid && a.revealed && a.def.trigger === 'onReveal'
+    );
+    for (const ally of allies) {
+      triggerSingleOnReveal(state, ally);
+    }
+  },
+  medjed_zap_1: ({ state, enemiesHere }) => {
+    const rev = enemiesHere.filter((e) => e.revealed);
+    if (rev.length > 0) {
+      const target = state.rng.pick(rev);
+      applyPowerChange(state, target, -1);
+    }
+  },
+  sekhmet_sac_weakest_for3: ({ state, card, alliesHere }) => {
+    const others = alliesHere.filter((a) => a.uid !== card.uid);
+    if (others.length > 0) {
+      others.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
+      if (sacrificeCard(state, others[0])) {
+        applyPowerChange(state, card, 3);
+      }
+    }
+  },
+  thoth_draw1: ({ state, owner }) => {
+    drawCardFor(state, owner, 1);
+  },
+  isis_buff_adjacent: ({ state, card, owner }) => {
+    for (const lIdx of [card.lane - 1, card.lane + 1]) {
+      if (lIdx < 0 || lIdx > 2) continue;
+      for (const a of state.lanes[lIdx].cards[owner]) {
+        if (a.revealed) applyPowerChange(state, a, 1);
+      }
+    }
+  },
+  horus_buff_all_duat: ({ state, card, owner }) => {
+    for (const l of state.lanes) {
+      for (const a of l.cards[owner]) {
+        if (a.uid !== card.uid && a.def.pantheon === 'duat' && a.revealed) {
+          applyPowerChange(state, a, 1);
+        }
+      }
+    }
+  },
+  osiris_revive_token: ({ state, card, owner, alliesHere }) => {
+    if (state.players[owner].sacrificedCount > 0 && alliesHere.length < 4) {
+      createTokenInstance(state, owner, card.lane, 'dua_sobek_cub', 3, {
+        en: 'Shade', it: 'Ombra',
+      });
+    }
+  },
+  set_sandstorm_enemies: ({ state, card, enemy }) => {
+    for (const lIdx of [card.lane - 1, card.lane + 1]) {
+      if (lIdx < 0 || lIdx > 2) continue;
+      for (const e of state.lanes[lIdx].cards[enemy]) {
+        if (e.revealed) applyPowerChange(state, e, -1);
+      }
+    }
+  },
+  rabbit_energy_if_crowded: ({ state, owner, alliesHere }) => {
+    if (alliesHere.length >= 3) {
+      state.players[owner].bonusEnergyNextTurn += 1;
+    }
+  },
+  change_buff_cost1: ({ state, owner }) => {
+    for (const l of state.lanes) {
+      for (const a of l.cards[owner]) {
+        if (a.def.cost === 1 && a.revealed) applyPowerChange(state, a, 1);
+      }
+    }
+  },
+  fox_summon_illusion: ({ state, card, owner, alliesHere }) => {
+    if (alliesHere.length < 4) {
+      createTokenInstance(state, owner, card.lane, 'jad_terracotta', 2, {
+        en: 'Illusion', it: 'Illusione',
+      });
+    }
+  },
+  guanyin_heal_allies: ({ state, card, alliesHere }) => {
+    for (const a of alliesHere) {
+      if (a.uid !== card.uid && a.revealed) applyPowerChange(state, a, 1);
+    }
+  },
+  wukong_hair_clones: ({ state, card, owner }) => {
+    for (const lIdx of [0, 1, 2]) {
+      if (lIdx === card.lane) continue;
+      if (state.lanes[lIdx].cards[owner].length < 4) {
+        createTokenInstance(state, owner, lIdx, 'jad_terracotta', 3, {
+          en: 'Hair-Clone', it: 'Clone di Capelli',
+        });
+      }
+    }
+  },
+  erlang_pierce_strongest: ({ state, enemiesHere }) => {
+    const rev = enemiesHere.filter((e) => e.revealed);
+    if (rev.length > 0) {
+      rev.sort((a, b) => getCardCurrentPower(state, b) - getCardCurrentPower(state, a));
+      applyPowerChange(state, rev[0], -2);
+    }
+  },
+  azure_dragon_buff_lane: ({ state, card, alliesHere }) => {
+    for (const a of alliesHere) {
+      if (a.uid !== card.uid && a.revealed) applyPowerChange(state, a, 1);
+    }
+  },
+};
+
 function triggerSingleOnReveal(state: BattleState, card: CardInstance): void {
   const owner = card.owner;
   const enemy = otherPlayer(owner);
   const lane = state.lanes[card.lane];
-  const alliesHere = lane.cards[owner];
-  const enemiesHere = lane.cards[enemy];
-
-  switch (card.def.abilityId) {
-    case 'iris_buff_hand': {
-      // Buff handled via bonus power on first card in hand represented by nextCardBuff
-      state.players[owner].nextCardBuff += 1;
-      break;
-    }
-    case 'medusa_debuff_lane': {
-      for (const e of enemiesHere) {
-        if (e.revealed) applyPowerChange(state, e, -1);
-      }
-      break;
-    }
-    case 'orpheus_plus1_all_friendly': {
-      for (const a of alliesHere) {
-        if (a.uid !== card.uid && a.revealed) applyPowerChange(state, a, 1);
-      }
-      break;
-    }
-    case 'apollo_energy_next': {
-      state.players[owner].bonusEnergyNextTurn += 1;
-      break;
-    }
-    case 'artemis_snipe_weakest': {
-      const revealedEnemies = enemiesHere.filter((e) => e.revealed);
-      if (revealedEnemies.length > 0) {
-        revealedEnemies.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
-        applyPowerChange(state, revealedEnemies[0], -2);
-      }
-      break;
-    }
-    case 'poseidon_push_enemy': {
-      const revealedEnemies = enemiesHere.filter((e) => e.revealed);
-      if (revealedEnemies.length > 0) {
-        revealedEnemies.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
-        const target = revealedEnemies[0];
-        const candidateLanes = [0, 1, 2].filter((l) => l !== card.lane);
-        for (const l of candidateLanes) {
-          if (moveCardToLane(state, target, l)) break;
-        }
-      }
-      break;
-    }
-    case 'hephaestus_forge_hand': {
-      state.players[owner].nextCardBuff += 2;
-      break;
-    }
-    case 'hades_gain_from_sac': {
-      if (state.players[owner].sacrificedCount > 0 || state.players[enemy].sacrificedCount > 0) {
-        applyPowerChange(state, card, 2);
-      }
-      break;
-    }
-    case 'zeus_bolt_other_lanes': {
-      for (const lIdx of [0, 1, 2]) {
-        if (lIdx === card.lane) continue;
-        const oppCards = state.lanes[lIdx].cards[enemy].filter((e) => e.revealed);
-        if (oppCards.length > 0) {
-          oppCards.sort((a, b) => getCardCurrentPower(state, b) - getCardCurrentPower(state, a));
-          applyPowerChange(state, oppCards[0], -2);
-        }
-      }
-      break;
-    }
-    case 'huginn_draw1_if_t1': {
-      if (state.turn <= 2) {
-        drawCardFor(state, owner, 1);
-      }
-      break;
-    }
-    case 'valkyrie_buff_next': {
-      state.players[owner].nextCardBuff += 2;
-      break;
-    }
-    case 'ratatoskr_move_allies_right': {
-      if (card.lane < 2) {
-        const others = alliesHere.filter((a) => a.uid !== card.uid && a.revealed);
-        if (others.length > 0) {
-          others.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
-          moveCardToLane(state, others[0], card.lane + 1);
-        }
-      }
-      break;
-    }
-    case 'loki_copy_best_enemy': {
-      const count = enemiesHere.filter((e) => e.revealed).length;
-      if (count > 0) applyPowerChange(state, card, count);
-      break;
-    }
-    case 'heimdall_shift_left': {
-      for (const lIdx of [1, 2]) {
-        const toMove = [...state.lanes[lIdx].cards[owner]].filter((c) => c.uid !== card.uid);
-        for (const ally of toMove) {
-          moveCardToLane(state, ally, lIdx - 1);
-        }
-      }
-      break;
-    }
-    case 'thor_hammer_buff': {
-      if (alliesHere.length < 4) {
-        createTokenInstance(state, owner, card.lane, 'asg_ymir_spawn', 3, {
-          en: 'Storm-Hammer', it: 'Martello della Tempesta',
-        });
-      }
-      break;
-    }
-    case 'odin_retrigger_onreveal': {
-      const allies = [...alliesHere].filter(
-        (a) => a.uid !== card.uid && a.revealed && a.def.trigger === 'onReveal'
-      );
-      for (const ally of allies) {
-        triggerSingleOnReveal(state, ally);
-      }
-      break;
-    }
-    case 'medjed_zap_1': {
-      const rev = enemiesHere.filter((e) => e.revealed);
-      if (rev.length > 0) {
-        const target = state.rng.pick(rev);
-        applyPowerChange(state, target, -1);
-      }
-      break;
-    }
-    case 'sekhmet_sac_weakest_for3': {
-      const others = alliesHere.filter((a) => a.uid !== card.uid);
-      if (others.length > 0) {
-        others.sort((a, b) => getCardCurrentPower(state, a) - getCardCurrentPower(state, b));
-        if (sacrificeCard(state, others[0])) {
-          applyPowerChange(state, card, 3);
-        }
-      }
-      break;
-    }
-    case 'thoth_draw1': {
-      drawCardFor(state, owner, 1);
-      break;
-    }
-    case 'isis_buff_adjacent': {
-      for (const lIdx of [card.lane - 1, card.lane + 1]) {
-        if (lIdx < 0 || lIdx > 2) continue;
-        for (const a of state.lanes[lIdx].cards[owner]) {
-          if (a.revealed) applyPowerChange(state, a, 1);
-        }
-      }
-      break;
-    }
-    case 'horus_buff_all_duat': {
-      for (const l of state.lanes) {
-        for (const a of l.cards[owner]) {
-          if (a.uid !== card.uid && a.def.pantheon === 'duat' && a.revealed) {
-            applyPowerChange(state, a, 1);
-          }
-        }
-      }
-      break;
-    }
-    case 'osiris_revive_token': {
-      if (state.players[owner].sacrificedCount > 0 && alliesHere.length < 4) {
-        createTokenInstance(state, owner, card.lane, 'dua_sobek_cub', 3, {
-          en: 'Shade', it: 'Ombra',
-        });
-      }
-      break;
-    }
-    case 'set_sandstorm_enemies': {
-      for (const lIdx of [card.lane - 1, card.lane + 1]) {
-        if (lIdx < 0 || lIdx > 2) continue;
-        for (const e of state.lanes[lIdx].cards[enemy]) {
-          if (e.revealed) applyPowerChange(state, e, -1);
-        }
-      }
-      break;
-    }
-    case 'rabbit_energy_if_crowded': {
-      if (alliesHere.length >= 3) {
-        state.players[owner].bonusEnergyNextTurn += 1;
-      }
-      break;
-    }
-    case 'change_buff_cost1': {
-      for (const l of state.lanes) {
-        for (const a of l.cards[owner]) {
-          if (a.def.cost === 1 && a.revealed) applyPowerChange(state, a, 1);
-        }
-      }
-      break;
-    }
-    case 'fox_summon_illusion': {
-      if (alliesHere.length < 4) {
-        createTokenInstance(state, owner, card.lane, 'jad_terracotta', 2, {
-          en: 'Illusion', it: 'Illusione',
-        });
-      }
-      break;
-    }
-    case 'guanyin_heal_allies': {
-      for (const a of alliesHere) {
-        if (a.uid !== card.uid && a.revealed) applyPowerChange(state, a, 1);
-      }
-      break;
-    }
-    case 'wukong_hair_clones': {
-      for (const lIdx of [0, 1, 2]) {
-        if (lIdx === card.lane) continue;
-        if (state.lanes[lIdx].cards[owner].length < 4) {
-          createTokenInstance(state, owner, lIdx, 'jad_terracotta', 3, {
-            en: 'Hair-Clone', it: 'Clone di Capelli',
-          });
-        }
-      }
-      break;
-    }
-    case 'erlang_pierce_strongest': {
-      const rev = enemiesHere.filter((e) => e.revealed);
-      if (rev.length > 0) {
-        rev.sort((a, b) => getCardCurrentPower(state, b) - getCardCurrentPower(state, a));
-        applyPowerChange(state, rev[0], -2);
-      }
-      break;
-    }
-    case 'azure_dragon_buff_lane': {
-      for (const a of alliesHere) {
-        if (a.uid !== card.uid && a.revealed) applyPowerChange(state, a, 1);
-      }
-      break;
-    }
-    default:
-      break;
-  }
+  const handler = ON_REVEAL_HANDLERS[card.def.abilityId];
+  if (!handler) return;
+  handler({
+    state,
+    card,
+    owner,
+    enemy,
+    lane,
+    alliesHere: lane.cards[owner],
+    enemiesHere: lane.cards[enemy],
+  });
 }
+
+interface OngoingContext {
+  state: BattleState;
+  card: CardInstance;
+  owner: PlayerId;
+  alliesHere: CardInstance[];
+  enemiesHere: CardInstance[];
+}
+
+type OngoingPowerHandler = (ctx: OngoingContext) => number;
+
+/** Ongoing abilities that add Power directly to the card itself. */
+const ONGOING_POWER_HANDLERS: Partial<Record<AbilityId, OngoingPowerHandler>> = {
+  achilles_alone_plus2: ({ alliesHere }) => (alliesHere.length === 1 ? 2 : 0),
+  bastet_alone_plus2: ({ alliesHere }) => (alliesHere.length === 1 ? 2 : 0),
+  athena_plus1_per_ally: ({ alliesHere }) => Math.max(0, alliesHere.length - 1),
+  ares_plus1_per_enemy: ({ enemiesHere }) => enemiesHere.length,
+  freya_plus1_moved: ({ state, owner }) => (state.players[owner].movedCount > 0 ? 2 : 0),
+  tyr_immune_debuff: ({ alliesHere, enemiesHere }) => {
+    const myRaw = alliesHere.reduce((s, c) => s + c.def.power + c.powerMod, 0);
+    const oppRaw = enemiesHere.reduce((s, c) => s + c.def.power + c.powerMod, 0);
+    return myRaw <= oppRaw ? 2 : 0;
+  },
+  anubis_plus2_per_sac: ({ state }) =>
+    (state.players.player.sacrificedCount + state.players.ai.sacrificedCount) * 2,
+  maat_plus2_if_even: ({ alliesHere, enemiesHere }) =>
+    alliesHere.length === enemiesHere.length ? 2 : 0,
+  ninetail_plus1_unique_pantheon: ({ alliesHere }) =>
+    new Set(alliesHere.map((c) => c.def.pantheon)).size,
+  amaterasu_plus2_if_3allies: ({ alliesHere }) => (alliesHere.length >= 3 ? 3 : 0),
+};
+
+/** Ongoing auras applied to adjacent lanes on the board. */
+const LANE_AURA_BONUS: Partial<Record<AbilityId, number>> = {
+  baldur_radiance_lanes: 1,
+  ra_solar_barque: 2,
+};
+
+/** Global ongoing rules evaluated inside `getCardCurrentPower`. */
+const GLOBAL_POWER_RULE_IDS: AbilityId[] = ['jade_sovereign_buff_low'];
 
 export function getCardCurrentPower(state: BattleState, card: CardInstance): number {
   if (!card.revealed) return 0;
@@ -369,43 +476,9 @@ export function getCardCurrentPower(state: BattleState, card: CardInstance): num
 
   let power = card.def.power + card.powerMod;
 
-  // Card Ongoing abilities
-  switch (card.def.abilityId) {
-    case 'achilles_alone_plus2':
-    case 'bastet_alone_plus2':
-      if (alliesHere.length === 1) power += 2;
-      break;
-    case 'athena_plus1_per_ally':
-      power += Math.max(0, alliesHere.length - 1);
-      break;
-    case 'ares_plus1_per_enemy':
-      power += enemiesHere.length;
-      break;
-    case 'freya_plus1_moved':
-      if (state.players[owner].movedCount > 0) power += 2;
-      break;
-    case 'tyr_immune_debuff': {
-      const myRaw = alliesHere.reduce((s, c) => s + c.def.power + c.powerMod, 0);
-      const oppRaw = enemiesHere.reduce((s, c) => s + c.def.power + c.powerMod, 0);
-      if (myRaw <= oppRaw) power += 2;
-      break;
-    }
-    case 'anubis_plus2_per_sac':
-      power += (state.players.player.sacrificedCount + state.players.ai.sacrificedCount) * 2;
-      break;
-    case 'maat_plus2_if_even':
-      if (alliesHere.length === enemiesHere.length) power += 2;
-      break;
-    case 'ninetail_plus1_unique_pantheon': {
-      const unique = new Set(alliesHere.map((c) => c.def.pantheon));
-      power += unique.size;
-      break;
-    }
-    case 'amaterasu_plus2_if_3allies':
-      if (alliesHere.length >= 3) power += 3;
-      break;
-    default:
-      break;
+  const ongoing = ONGOING_POWER_HANDLERS[card.def.abilityId];
+  if (ongoing) {
+    power += ongoing({ state, card, owner, alliesHere, enemiesHere });
   }
 
   // Aura from Jade Sovereign (Cost 1 & 2 allies +2)
@@ -438,8 +511,8 @@ export function getLanePower(state: BattleState, laneIndex: number, owner: Playe
     if (adjIdx < 0 || adjIdx > 2) continue;
     for (const c of state.lanes[adjIdx].cards[owner]) {
       if (!c.revealed) continue;
-      if (c.def.abilityId === 'baldur_radiance_lanes') total += 1;
-      if (c.def.abilityId === 'ra_solar_barque') total += 2;
+      const aura = LANE_AURA_BONUS[c.def.abilityId];
+      if (aura) total += aura;
     }
   }
 
@@ -458,6 +531,24 @@ export function getLanePower(state: BattleState, laneIndex: number, owner: Playe
   return total;
 }
 
+type EndTurnHandler = (state: BattleState, card: CardInstance, owner: PlayerId) => void;
+
+const END_TURN_HANDLERS: Partial<Record<AbilityId, EndTurnHandler>> = {
+  hermes_move_right: (state, card) => {
+    if (card.lane < 2) {
+      moveCardToLane(state, card, card.lane + 1);
+    }
+  },
+  fenrir_grow_if_winning: (state, card, owner) => {
+    const myPow = getLanePower(state, card.lane, owner);
+    const oppPow = getLanePower(state, card.lane, otherPlayer(owner));
+    if (myPow > oppPow) applyPowerChange(state, card, 1);
+  },
+  carp_ascend_turn5: (state, card) => {
+    if (state.turn === 5) applyPowerChange(state, card, 3);
+  },
+};
+
 export function resolveEndOfTurnEffects(state: BattleState): void {
   // Card endTurn triggers
   for (const owner of ['player', 'ai'] as const) {
@@ -465,15 +556,7 @@ export function resolveEndOfTurnEffects(state: BattleState): void {
       const snapshot = [...state.lanes[lIdx].cards[owner]];
       for (const card of snapshot) {
         if (!card.revealed) continue;
-        if (card.def.abilityId === 'hermes_move_right' && card.lane < 2) {
-          moveCardToLane(state, card, card.lane + 1);
-        } else if (card.def.abilityId === 'fenrir_grow_if_winning') {
-          const myPow = getLanePower(state, card.lane, owner);
-          const oppPow = getLanePower(state, card.lane, otherPlayer(owner));
-          if (myPow > oppPow) applyPowerChange(state, card, 1);
-        } else if (card.def.abilityId === 'carp_ascend_turn5' && state.turn === 5) {
-          applyPowerChange(state, card, 3);
-        }
+        END_TURN_HANDLERS[card.def.abilityId]?.(state, card, owner);
       }
     }
   }
@@ -525,3 +608,14 @@ export function resolveEndOfTurnEffects(state: BattleState): void {
     }
   }
 }
+
+/** Ability ids that have a concrete rule wired into the engine (vanilla excluded). */
+export const ABILITY_BEHAVIOR_IDS: ReadonlySet<AbilityId> = new Set<AbilityId>([
+  ...(Object.keys(ON_REVEAL_HANDLERS) as AbilityId[]),
+  ...(Object.keys(ONGOING_POWER_HANDLERS) as AbilityId[]),
+  ...(Object.keys(END_TURN_HANDLERS) as AbilityId[]),
+  ...(Object.keys(ON_SACRIFICE_HANDLERS) as AbilityId[]),
+  ...(Object.keys(MOVE_POWER_BONUS) as AbilityId[]),
+  ...(Object.keys(LANE_AURA_BONUS) as AbilityId[]),
+  ...GLOBAL_POWER_RULE_IDS,
+]);

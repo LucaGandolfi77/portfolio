@@ -15,11 +15,23 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODELS = path.join(ROOT, 'public', 'models');
 const BLENDER = process.env.BLENDER || 'blender';
 
-function cardIds() {
+function cardsByPantheon() {
   const source = fs.readFileSync(path.join(ROOT, 'src', 'data', 'cards.ts'), 'utf8');
-  return [...source.matchAll(/^\s{4}id: '([a-z0-9_]+)'/gm)].map((match) => match[1]);
+  const byPantheon = { olympus: [], asgard: [], duat: [], jade: [] };
+  for (const match of source.matchAll(
+    /^\s{4}id: '([a-z0-9_]+)',\n\s{4}pantheon: '([a-z]+)'/gm
+  )) {
+    if (match[2] in byPantheon) byPantheon[match[2]].push(match[1]);
+  }
+  return byPantheon;
 }
-const CARD_IDS = cardIds();
+const CARDS_BY_PANTHEON = cardsByPantheon();
+const CARD_MODELS = Object.fromEntries(
+  Object.entries(CARDS_BY_PANTHEON).map(([pantheon, ids]) => [
+    `cards_${pantheon}.glb`,
+    { maxKB: 1200, roots: ids.map((id) => `card_${id}`) },
+  ])
+);
 
 export function inspectGlb(filePath) {
   const buf = fs.readFileSync(filePath);
@@ -82,10 +94,7 @@ export const EXPECTED = {
     maxKB: 480,
     roots: ['pack_tray', 'card_stand', 'candle_prop', 'teacup_prop', 'book_stack'],
   },
-  'cards.glb': {
-    maxKB: 4200,
-    roots: CARD_IDS.map((id) => `card_${id}`),
-  },
+  ...CARD_MODELS,
 };
 
 export function checkFile(name, spec) {
