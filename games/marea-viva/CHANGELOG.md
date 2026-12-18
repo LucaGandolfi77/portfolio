@@ -1,5 +1,35 @@
 # Changelog — Marea Viva
 
+## [0.7.1] - 2026-12-18
+
+- Auto e Stop sulle sedici slot, con arresto automatico in caso di saldo insufficiente, scelta bonus o pagina nascosta.
+- Manga Rush sfoglia una tavola illustrata con curvatura e ombre progressive.
+
+## [0.7.0] - 2026-12-18
+
+- Scenografie a più livelli con parallasse e particelle dedicate alle sedici macchine.
+- Effetti per giri, combinazioni, trasformazioni e bonus. Accelera interrompe le particelle attive.
+- Movimento ambientale disattivato con la preferenza di movimento ridotto.
+
+## [0.6.2] - 2026-12-18
+
+- I simboli superstiti seguono la distanza e la direzione della cascata. Le celle ferme restano al loro posto.
+- Il conteggio parte dopo la combinazione vincente. Il comando Accelera occupa il posto di Gira.
+- Pagine di Manga Rush leggibili durante lo sfoglio e salto delle attese con movimento ridotto.
+
+## [0.6.1] - 2026-12-18
+
+- Rulli continui con frenata sul risultato e Wild bloccati durante i giri gratis.
+
+## [0.6.0] - 2026-12-18
+
+- Animazioni per colonna con quattro velocità salvate per macchina.
+- Rulli animati per colonna con accelerazione, frenata e arresto progressivo.
+- Caselle mantenute nel DOM tra i passaggi per ridurre lampi e scatti.
+- Contatore delle vincite animato e scelta persistente tra quattro velocità.
+- Transizioni tra lobby e slot, con ingresso scaglionato delle copertine.
+- Supporto alla preferenza di movimento ridotto anche nelle nuove transizioni.
+
 ## [0.5.0] - 2026-12-17
 
 - La Valle del Vento con illustrazioni animate e cascate ascendenti.

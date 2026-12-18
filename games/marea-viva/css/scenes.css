@@ -1,0 +1,31 @@
+body:has(.world-sky){isolation:isolate}
+.world-sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--hue) 16%,transparent),transparent 74%)}
+.world-sky .horizon{position:absolute;width:135%;height:44%;left:-15%;bottom:0;fill:var(--hue);opacity:.11}
+.world-sky .depth-2{height:30%;bottom:-3%;opacity:.23;fill:color-mix(in srgb,var(--hue) 65%,#081423)}
+.world-sky i,.world-spark{display:block;position:absolute;opacity:.34;color:var(--hue)}
+.world-sky i svg,.world-spark svg{display:block;width:100%;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round;fill:color-mix(in srgb,currentColor 24%,transparent)}
+.world-spark{position:fixed;pointer-events:none;z-index:8;margin:-7px}
+.world-sweep{position:absolute;inset:0}
+.world-sky[data-mode=rise] {--drift:updraft}
+.world-sky[data-mode=flock] {--drift:updraft}
+.world-sky[data-mode=snow] {--drift:snowfall}
+.world-sky[data-mode=race] {--drift:streak;--period:4s}
+.world-sky[data-mode=flash] {--drift:streak;--period:7s}
+.world-sky[data-mode=orbit] {--drift:revolve}
+.world-sky[data-mode=bounce] {--drift:bob}
+@media(prefers-reduced-motion:no-preference){
+ .world-sky .depth-1{animation:shore 36s ease-in-out infinite alternate}
+ .world-sky .depth-2{animation:shore 19s ease-in-out infinite alternate-reverse}
+ .world-sky i{animation:var(--drift,breeze) var(--period,18s) linear infinite}
+ .world-sky i:nth-child(even){animation-duration:calc(var(--period,18s) * 1.4)}
+ .machine-header .scenery .panorama{animation:camera-pan 17s ease-in-out infinite alternate}
+}
+@keyframes shore{from{transform:translateX(-7%)}to{transform:translateX(7%)}}
+@keyframes camera-pan{from{transform:scale(1.09) translateX(-3%)}to{transform:scale(1.09) translateX(3%)}}
+@keyframes breeze{from{transform:translateX(-105vw) rotate(-35deg)}to{transform:translateX(105vw) rotate(250deg)}}
+@keyframes updraft{from{transform:translate(4vw,105vh)}to{transform:translate(-9vw,-105vh)}}
+@keyframes snowfall{from{transform:translate(-6vw,-105vh)}to{transform:translate(8vw,105vh) rotate(280deg)}}
+@keyframes streak{from{transform:translateX(-105vw)}to{transform:translateX(105vw)}}
+@keyframes revolve{to{transform:rotate(360deg) translateX(6vw) rotate(-360deg)}from{transform:translateX(6vw)}}
+@keyframes bob{50%{transform:translateY(-13vh) rotate(180deg)}}
+@media(max-width:600px){.world-sky i:nth-child(n+11){display:none}.world-sky .horizon{height:35%}.world-sky .depth-2{height:22%}}

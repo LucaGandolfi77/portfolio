@@ -28,6 +28,8 @@ function renderCard(slot) {
   const blocked = activeLocked && slot.id !== activeId;
   const linkLabel = blocked ? 'Sessione attiva' : slot.id === activeId ? 'Riprendi la slot' : `Apri ${slot.name}`;
   const linkAria = blocked ? `Completa la sessione ${activeSlot.name} per aprire ${slot.name}` : linkLabel;
+  card.style.setProperty('--card-index', String(CATALOG.indexOf(slot)));
+  card.style.setProperty('--slot-scene', `scene-${slot.id}`);
   card.className = `slot-card${blocked ? ' session-locked' : ''}${slot.id === activeId ? ' session-active' : ''}`;
   card.style.setProperty('--accent', slot.accent);
   card.innerHTML = `

@@ -19,22 +19,6 @@ export function preview(slot) {
   return heroes[slot.id].map(i => sprite(slot,i)).join('');
 }
 
-export function burst(node, color, count = 12) {
-  if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches || !node.animate) return;
-  const rect = node.getBoundingClientRect();
-  for (let i=0; i<count; i++) {
-    const spark = document.createElement('i');
-    const angle = 2*Math.PI*i/count;
-    const distance = Math.min(175,rect.width*.65+24) * (.6+Math.random()*.6);
-    spark.style.cssText = `position:fixed;pointer-events:none;z-index:20;left:${rect.left+rect.width/2}px;top:${rect.top+rect.height/2}px;width:5px;height:9px;border-radius:60% 0;background:${i%3 ? color : '#fff5c3'};box-shadow:0 0 8px ${color}`;
-    document.body.append(spark);
-    const x = Math.cos(angle)*distance, y = Math.sin(angle)*distance;
-    spark.animate([{transform:'scale(.3)'},{transform:`translate(${x*.8}px,${y*.8}px) rotate(140deg)`,opacity:1,offset:.55},
-      {transform:`translate(${x}px,${y+45}px) rotate(300deg) scale(.3)`,opacity:0}],
-      {duration:500+Math.random()*240,easing:'ease-out'}).onfinish=()=>spark.remove();
-  }
-}
-
 export function panorama(slot) {
   if (slot.drawn) return '<div class="illustration">' + preview(slot) + '</div>';
   const file = slot.game === 'original' ? 'backdrop' : slot.id + '-stage';

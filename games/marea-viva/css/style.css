@@ -68,3 +68,5 @@ noscript{display:block;text-align:center;padding:20px}
  @keyframes caustic{from{background-position:100% 0}to{background-position:0 0}}
 }
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+#stage .skipped .cell,#stage .skipped .cell img {animation:none;transition:none}

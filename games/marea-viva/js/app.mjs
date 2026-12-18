@@ -1,4 +1,7 @@
-import { burst } from './art.mjs';
+import { bindAuto } from './autoplay.mjs';
+import { motionClock } from './motion.mjs';
+const clock = motionClock();
+import { scene } from './scenes.mjs';
 import * as E from './engine.mjs';
 import { STRINGS } from './i18n.mjs';
 import { rulesHtml } from './rules.mjs';
@@ -7,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 const KEY = 'marea-viva:v1';
 const ACTIVE_KEY = 'marea-viva:active';
 const board = $('board');
+const world = scene('marea-viva',board);
 
 // ── saved state ──
 const state = { credits: E.START_CREDITS, bet: E.BETS[0], lang: navigator.language?.startsWith('it') ? 'it' : 'en', sound: true, seen: false };
@@ -97,13 +101,13 @@ function draw(cells, drop = false) {
   board.setAttribute('aria-label', text('board', { list: Object.entries(count).map(([k, v]) => `${t().names[k]} ${v}`).join(', ') }));
 }
 
-const wait = (ms) => new Promise((done) => setTimeout(done, fast ? ms * 0.25 : ms));
+const wait = clock.wait;
 async function banner(message) {
   $('banner').textContent = message;
   $('banner').hidden = false;
-  if (!fast) burst(board, '#8bffea', 30);
+  if (!fast) world.cue(true);
   [440, 554, 659, 880].forEach((f, i) => tone(f, f, 0.18, 0.07, i * 0.11));
-  await new Promise((done) => setTimeout(done, 1500));
+  await wait(1500);
   $('banner').hidden = true;
 }
 
@@ -114,7 +118,10 @@ function meters(multiplier) {
   if (multiplier) $('mult').textContent = `×${multiplier}`;
 }
 
+const refreshAuto = bindAuto(spin, () => !busy && state.credits >= state.bet);
+
 function controls() {
+  refreshAuto();
   const i = E.BETS.indexOf(state.bet);
   $('betDown').disabled = busy || i === 0;
   $('betUp').disabled = busy || i === E.BETS.length - 1;
@@ -145,7 +152,7 @@ async function animate(spin, startMultiplier, limit) {
   for (const [k, s] of spin.steps.entries()) {
     const winners = new Set(s.clusters.flatMap((c) => c.cells.map((i) => grid[i].id)));
     for (const id of winners) nodes.get(id).classList.add('hit');
-    if (!fast) for (const id of [...winners].slice(0,4)) burst(nodes.get(id),'#6bfcff',8);
+    if (!fast) for (const id of [...winners].slice(0,4)) world.spray(nodes.get(id),8);
     const add = Math.min(s.win, limit - paid);
     paid += add;
     shownWin += add * scale;
@@ -165,6 +172,10 @@ async function animate(spin, startMultiplier, limit) {
 async function spin() {
   if (busy || state.credits < state.bet) return;
   busy = true;
+  clock.begin();
+  world.clear();
+  world.cue();
+  board.classList.remove("skipped");
   fast = false;
   try {
   const bet = state.bet;
@@ -186,7 +197,7 @@ async function spin() {
     let soFar = Math.min(round.base.win, cap);
     let left = first;
     for (const free of round.free) {
-      fast = false;
+
       left--;
       say('tideSpin', { n: left });
       await animate(free, multiplier, cap - soFar);
@@ -212,6 +223,7 @@ async function spin() {
 
 function localize() {
   document.documentElement.lang = state.lang;
+  refreshAuto();
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t()[el.dataset.i18n];
   for (const el of document.querySelectorAll('[data-i18n-label]')) {
     el.setAttribute('aria-label', t()[el.dataset.i18nLabel]);
@@ -249,7 +261,7 @@ window.addEventListener('popstate', () => {
 });
 $('betDown').addEventListener('click', () => stepBet(-1));
 $('betUp').addEventListener('click', () => stepBet(1));
-board.addEventListener('click', () => { fast = busy; });
+board.addEventListener('click', () => { if (busy) { fast = true; clock.skip(); world.clear(); board.classList.add("skipped"); } });
 $('lang').addEventListener('click', () => { state.lang = state.lang === 'it' ? 'en' : 'it'; persist(); localize(); });
 $('sound').addEventListener('click', () => { state.sound = !state.sound; persist(); localize(); tone(500, 800); });
 $('help').addEventListener('click', () => {

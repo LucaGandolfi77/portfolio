@@ -1,6 +1,6 @@
 // versioning:start
 const __VERSIONED_APP_ID = "marea-viva";
-const __VERSIONED_APP_VERSION = "0.5.0";
+const __VERSIONED_APP_VERSION = "0.7.1";
 const __VERSIONED_BUILD_ID = "__BUILD_ID__";
 const __VERSIONED_CACHE_NAME = `${__VERSIONED_APP_ID}--${__VERSIONED_APP_VERSION}--${__VERSIONED_BUILD_ID}`;
 const __VERSIONED_LEGACY_NAMES = [];
@@ -9,6 +9,8 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 
 const CACHE = __VERSIONED_CACHE_NAME;
 const ASSETS = [
+  './js/autoplay.mjs', './js/page.mjs',
+  './js/scenes.mjs', './css/scenes.css',
   './js/drawings.mjs', './css/stories.css',
   './assets/arcane-academy-stage.webp',
   './assets/blood-moon-stage.webp',
@@ -23,6 +25,7 @@ const ASSETS = [
   './assets/pizza-mania-stage.webp',
   './assets/turbo-jackpot-stage.webp',
   './assets/wild-west-stage.webp',
+  './js/motion.mjs', './js/reels.mjs', './css/transitions.css',
   './js/art.mjs',
   './assets/arcane-academy.webp',
   './assets/blood-moon.webp',

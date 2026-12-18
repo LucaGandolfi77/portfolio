@@ -8,8 +8,10 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/collection.css">
   <link rel="stylesheet" href="css/machine.css">
+  <link rel="stylesheet" href="css/transitions.css">
   <link rel="stylesheet" href="css/stories.css">
   <title>Slot — Marea Viva</title>
+  <link rel="stylesheet" href="css/scenes.css">
 </head>
 <body class="machine-page">
   <main id="machine" class="machine" data-game="">
@@ -17,6 +19,7 @@
       <a class="machine-back" id="lobby-back" href="index.html" aria-label="Torna alla sala slot">←</a>
       <div class="machine-brand"><span id="machine-mark" aria-hidden="true">≈</span><div><small id="machine-eyebrow">SLOT ARCADE</small><h1 id="machine-title">Slot</h1></div></div>
       <button class="machine-icon" id="sound-toggle" type="button" aria-label="Attiva o disattiva audio" aria-pressed="true">♫</button>
+      <button class="machine-icon speed-toggle" id="speed-toggle" type="button" aria-label="Velocità animazioni: Normale. Cambia velocità">NORM</button>
       <button class="machine-icon" id="rules-open" type="button" aria-label="Regole e probabilità">?</button>
     </header>
     <p class="simulation-note">Gioco di simulazione · solo crediti finti · nessun acquisto o premio</p>
@@ -28,7 +31,6 @@
     <section class="reel-wrap">
       <div class="reel-heading"><span id="mechanic-label">GIOCO</span><span id="free-label" hidden></span></div>
       <div id="board" class="reel-board" role="img" aria-label="Rulli slot"></div>
-      <button id="fast-forward" class="fast-forward" type="button" hidden>Accelera animazione</button>
       <div id="effect-layer" aria-hidden="true"></div>
     </section>
     <p id="status" class="machine-status" role="status" aria-live="polite">Scegli la puntata e fai il tuo giro.</p>
@@ -42,7 +44,11 @@
         </div>
       </div>
       <div class="bet-control"><button id="bet-down" type="button" aria-label="Riduci puntata">−</button><div><span>Puntata</span><strong id="bet">100</strong></div><button id="bet-up" type="button" aria-label="Aumenta puntata">+</button></div>
+    <button type="button" id="auto-spin" aria-pressed="false">↻ Auto</button>
+      <div class="spin-actions">
+      <button id="fast-forward" class="fast-forward" type="button" hidden>Accelera</button>
       <button class="spin-button" id="spin" type="button"><span aria-hidden="true">✦</span> GIRA</button>
+      </div>
     </section>
     <button class="switch-button" id="switch-slot" type="button" disabled><span id="switch-label">Termina i crediti e i giri gratis per cambiare macchina</span></button>
   </main>

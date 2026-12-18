@@ -121,13 +121,20 @@ function clusters(board, slot) {
 
 function gravityStep(board, clear, slot, rng, free, direction, gear) {
   const next = board.slice();
+  const origins = board.map((_,i) => i);
   const writeSegment = (indexes) => {
     if (!indexes.length) return;
-    const survivors = indexes.filter((index) => !clear.has(index)).map((index) => board[index]);
+    const kept = indexes.filter(index => !clear.has(index));
+    const survivors = kept.map(index => board[index]);
     const blanks = indexes.length - survivors.length;
     const fill = Array.from({ length: blanks }, () => pick(slot, rng, free, gear));
     const values = direction === 'up' || direction === 'left' ? [...survivors, ...fill] : [...fill, ...survivors];
-    indexes.forEach((index, i) => { next[index] = values[i]; });
+    const start = direction === 'up' || direction === 'left' ? 0 : blanks;
+    indexes.forEach((index, i) => {
+      next[index] = values[i];
+      // Symbol types repeat, so preserve the exact source position, including around ice.
+      origins[index] = kept[i-start] ?? null;
+    });
   };
   const processLine = (indexes) => {
     let segment = [];
@@ -145,13 +152,13 @@ function gravityStep(board, clear, slot, rng, free, direction, gear) {
   } else {
     for (let col = 0; col < slot.cols; col++) processLine(Array.from({ length: slot.rows }, (_, row) => row * slot.cols + col));
   }
-  return next;
+  return { next, origins };
 }
 
 function clusterWins(board, slot, bet, rng, free, gear) {
   let total = 0, hits = 0, cascades = 0, multiplier = free ? 1.5 : 1;
   const max = bet * MAX_WIN_X;
-  const cascadeBoards = [], gravityNames = [], removals = [];
+  const cascadeBoards = [], gravityNames = [], removals = [], cascadeOrigins = [];
   let iceBroken = 0;
   const gravityCycle = ['down', 'left', 'up', 'right'];
   while (cascades < 5) {
@@ -184,15 +191,16 @@ function clusterWins(board, slot, bet, rng, free, gear) {
     }
     if (total >= max) { total = max; break; }
     const gravity = slot.id === 'cosmic-collapse' ? gravityCycle[cascades % gravityCycle.length] : slot.id === 'valle-vento' && free ? 'up' : 'down';
-    const next = gravityStep(board, clear, slot, rng, free, gravity, gear);
+    const { next, origins } = gravityStep(board, clear, slot, rng, free, gravity, gear);
     board.splice(0, board.length, ...next);
     cascades++;
     gravityNames.push(gravity);
+    cascadeOrigins.push(origins);
     removals.push([...clear]);
     cascadeBoards.push(board.slice());
     multiplier += slot.id === 'candy-blast' ? .25 : (slot.id === 'cosmic-collapse' || (free && slot.id === 'valle-vento')) ? .5 : .12;
   }
-  return { total, hits, cascades, cascadeBoards, gravityNames, removals, iceBroken };
+  return { total, hits, cascades, cascadeBoards, gravityNames, removals, cascadeOrigins, iceBroken };
 }
 
 function holdBonus(board, slot, bet, rng) {
@@ -321,7 +329,7 @@ export function resolveSpin(slot, bet, { free = false, stickyWilds = [], gear = 
     if (symbol.wild) indexes.push(index);
     return indexes;
   }, []) : [];
-  return { initialBoard, firstBoard, board, winners: result.winners || [], total: result.total, hits: result.hits, cascades: result.cascades, removals: result.removals || [], cascadeBoards: result.cascadeBoards || [], gravityNames: result.gravityNames || [], featureCount, feature, freeAward, stickyWilds: stickyWildsNext, transformed, hatched, iceBroken: result.iceBroken || 0, completedRecipes: result.completed || [] };
+  return { initialBoard, firstBoard, board, winners: result.winners || [], total: result.total, hits: result.hits, cascades: result.cascades, cascadeOrigins: result.cascadeOrigins || [], removals: result.removals || [], cascadeBoards: result.cascadeBoards || [], gravityNames: result.gravityNames || [], featureCount, feature, freeAward, stickyWilds: stickyWildsNext, transformed, hatched, iceBroken: result.iceBroken || 0, completedRecipes: result.completed || [] };
 }
 
 export function resolveRoute(slot, bet, route, rng = secureRandom) {
