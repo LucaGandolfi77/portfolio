@@ -3,7 +3,11 @@
 Lo Specchio temporale offre dodici panorami selezionabili. Premi V o il pulsante ◐.
 Per partire dal presente avvicinati entro 25 metri a un portale in Piazza Duomo,
 presso il Teatro Magnani o in Piazza Garibaldi. Durante il viaggio puoi aprire lo
-Specchio da qualsiasi punto. Nei nuovi panorami, avvicinati ai punti dorati e
+Specchio da qualsiasi punto. Lo Specchio si apre anche sulla Via Emilia di oggi
+(Via Cavour e l'inizio di Via Berenini, fra Via Ponte Romano e Piazza Garibaldi):
+scegliendo Fidentia romana arrivi nello stesso punto della strada romana, con il
+ponte sullo Stirone dove oggi c'è Via Ponte Romano, e tornando al presente dalla
+strada romana ritrovi il punto corrispondente di oggi. Nei nuovi panorami, avvicinati ai punti dorati e
 interagisci con E per leggere le note. Il taccuino del diario conserva le note
 lette. Tornando al presente ritrovi la posizione di partenza.
 
@@ -14,7 +18,8 @@ lette. Tornando al presente ritrovi la posizione di partenza.
 - Età del Ferro: piccolo abitato ispirato agli scambi culturali attestati nel
   territorio. A Case Nuove di Siccomonte è documentato un villaggio etrusco con
   contatti liguri e di cultura celtica.
-- Fidentia romana: Via Emilia, ponte, portico e botteghe di fantasia.
+- Fidentia romana: Via Emilia, ponte, portico, botteghe di fantasia, pietre miliari
+  e un piccolo accampamento (castra) con vallo, palizzata e tende.
 - San Donnino: racconto della tradizione agiografica e della memoria del santo.
 - Borgo medievale: piccolo centro di pellegrinaggio e architetture romaniche.
 - Fine Ottocento, anni Cinquanta, Settanta, Ottanta e Novanta.

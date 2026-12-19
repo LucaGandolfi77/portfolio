@@ -34,7 +34,7 @@ import { AnimatedPeople } from '../rendering/AnimatedPeople';
 import { DistrictScenes } from '../world/DistrictScenes';
 import { EpochWorld } from '../world/EpochWorld';
 import { inHistoricCentre, isAlternateEpoch, epochNames, nearestGate, type Epoch } from '../game/epochs';
-import { HistoricalWorld, HISTORY_SPAWN } from '../world/HistoricalWorld';
+import { HistoricalWorld, HISTORY_ORIGIN, HISTORY_SPAWN } from '../world/HistoricalWorld';
 import { prepareHistoricalAssets, activateHistoricalAssets, releaseHistoricalAssets } from '../world/HistoricalAssets';
 import { historicalEras } from '../data/historicalEras';
 import { chooseEpoch, playTimeWarp } from '../ui/timeWarp';
@@ -180,6 +180,7 @@ import { StationLife } from '../world/StationLife';
 import { TICKET_MACHINE, announcement, buyTicket, inspect } from '../game/station';
 import { cardNote, cheering, matchOn, regularsAt, stampCard } from '../game/dolceVita';
 import { DolceVitaLife } from '../world/DolceVitaLife';
+import { fromRoman, toRoman } from '../game/viaEmilia';
 import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
 const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
 import type { NpcActor } from '../world/npcs';
@@ -315,6 +316,7 @@ export class BorgoApp {
   private dolceVita: DolceVitaLife | null = null;
   private dolceCheer = false;
   private dolceSeen = '';
+  private inCamp = false;
   private cryptReturnX = 4908.1;
   private interiorReturn: { x: number; z: number; rot: number; yaw: number; pitch: number } | null =
     null;
@@ -674,6 +676,9 @@ export class BorgoApp {
         dpr: this.renderer.getPixelRatio(), quality: this.state.life.quality }),
       state: () => this.state,
       enter: (id: string) => { const spec = INTERIORS.find(room => room.id === id); if (spec) this.enterInterior(spec); },
+      leave: () => this.exitInterior(),
+      history: () => this.historyWorld,
+      warp: (epoch: Epoch) => this.warpToEpoch(epoch),
       scene: () => this.scene,
       camera: () => this.camera
     };
@@ -945,6 +950,12 @@ export class BorgoApp {
         if(this.travel==='walk') this.updateFootsteps();
       } else this.input.consumeLook();
       this.historyWorld.update(this.time,this.camera,this.state.settings.reducedMotion);
+      const camp=this.historyWorld.camp;
+      const inCamp=!!camp && Math.abs(this.player.position.x-HISTORY_ORIGIN.x-camp.x)<camp.half && Math.abs(this.player.position.z-HISTORY_ORIGIN.z-camp.z)<camp.half;
+      if(inCamp && !this.inCamp) this.hud.toast(this.lang==='it'
+        ? 'Accampamento romano: vallo, palizzata e tende di cuoio in file ordinate. Ricostruzione evocativa.'
+        : 'Roman camp: bank, palisade and leather tents in neat rows. An evocative reconstruction.');
+      this.inCamp=inCamp;
       this.historyWorld.donninoJourney?.update(this.state.life.donninoJourney.stage,this.time,this.state.settings.reducedMotion,this.player.position);
       this.renderer.render(this.historyWorld.scene,this.camera);
       return;
@@ -1560,12 +1571,21 @@ export class BorgoApp {
           x:this.player.position.x,z:this.player.position.z,rot:this.player.facing,
           yaw:this.cameraRig.yaw,pitch:this.cameraRig.pitch
         };
+        const emilia=epoch==='roman' && !wasHistorical ? toRoman(this.player.position,this.player.facing,this.cameraRig.yaw) : null;
         this.installHistoryWorld(epoch);
-        this.player.teleport(HISTORY_SPAWN.x,HISTORY_SPAWN.z,0);
-        this.cameraRig.reset(0,.3);
+        if(emilia){
+          const pos=resolveCircle({x:HISTORY_ORIGIN.x+emilia.x,z:HISTORY_ORIGIN.z+emilia.z},this.player.radius,this.historyWorld!.collision);
+          this.player.teleport(pos.x,pos.z,emilia.facing);
+          this.cameraRig.reset(emilia.yaw,this.cameraRig.pitch);
+          window.setTimeout(()=>this.hud.toast(this.lang==='it'?'Stesso punto della Via Emilia, duemila anni fa.':'Same spot on the Via Emilia, two thousand years ago.'),900);
+        } else {
+          this.player.teleport(HISTORY_SPAWN.x,HISTORY_SPAWN.z,0);
+          this.cameraRig.reset(0,.3);
+        }
       } else if(wasHistorical) {
+        const road=this.state.life.epoch==='roman' ? fromRoman({x:this.player.position.x-HISTORY_ORIGIN.x,z:this.player.position.z-HISTORY_ORIGIN.z},this.player.facing,this.cameraRig.yaw) : null;
         this.clearHistoryWorld();
-        const r=this.state.life.epochReturn ?? {x:-313,z:18,rot:0,yaw:0,pitch:.3};
+        const r=road ? {x:road.x,z:road.z,rot:road.facing,yaw:road.yaw,pitch:this.cameraRig.pitch} : this.state.life.epochReturn ?? {x:-313,z:18,rot:0,yaw:0,pitch:.3};
         const pos=resolveCircle(r,this.player.radius,this.world.colliders);
         this.player.teleport(pos.x,pos.z,r.rot);
         this.cameraRig.reset(r.yaw,r.pitch);
