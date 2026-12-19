@@ -3,7 +3,7 @@
 <!-- versioning:start -->
 **Versione:** `0.5.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-18
+**Ultimo aggiornamento:** 2026-12-19
 
 ## Stato del progetto
 
@@ -32,3 +32,4 @@ Mantenete almeno 30 righe con ID distinti e stabili, rubrica, titolo e battuta.
 Dalla radice eseguite `node --test games/tg-bar-blu/tests/game.test.mjs`.
 Per il collaudo con Playwright e Chromium eseguite `npm run build`, poi
 `npm run serve` e in un altro terminale `node games/tg-bar-blu/tests/smoke.cjs`.
+Per ripetere il collaudo con WebKit installato, anteponete `TG_BROWSER=webkit` al comando di test.

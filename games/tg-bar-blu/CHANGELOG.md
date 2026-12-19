@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.5.0] - 2026-12-18
+## [0.5.0] - 2026-12-19
 
 - Trenta notizie, cinque edizioni con finalissima, recupero dei voti, poster verticale e supporto offline.
 

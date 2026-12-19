@@ -54,13 +54,13 @@ export async function makePoster(result) {
     const width = separate ? 904 : 670;
     ctx.font = 'bold ' + size + 'px Arial';
     const lines = wrap(ctx, row.title, width);
-    const dy = Math.min(size * 1.15, (height - (separate ? 96 : 26)) / lines.length);
-    const first = y + (height - (separate ? 76 : 14) - lines.length * dy) / 2 + dy * .8;
+    const dy = Math.min(size * 1.15, (height - (separate ? 96 : 35)) / lines.length);
+    const first = y + (height - (separate ? 76 : 30) - lines.length * dy) / 2 + dy * .8;
     lines.forEach((line, j) => text(line, 88, first + j * dy, Math.min(size, dy * .91), 'white', width));
     text(votes(row.count) + '  ·  ' + row.percent + '%', separate ? 88 : 775,
       separate ? y + height - 48 : y + height / 2, stat, yellow, separate ? 900 : 235);
-    block(88, y + height - 28, 904, 7, '#456bb4');
-    block(88, y + height - 28, 904 * row.percent / 100, 7, yellow);
+    block(88, y + height - 20, 904, 5, '#456bb4');
+    block(88, y + height - 20, 904 * row.percent / 100, 5, yellow);
   });
   ctx.font = 'bold 42px Arial';
   wrap(ctx, result.comment, 944).forEach((line, i) => text(line, 68, 1705 + i * 54, 42, yellow));

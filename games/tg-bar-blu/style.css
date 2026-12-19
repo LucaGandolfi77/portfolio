@@ -157,3 +157,7 @@ body .item-version-banner {display:none}
  .choice {font-size:17px; min-height:50px}
  .choice small {display:none}
 }
+@media(max-width:680px) {
+ .vote .hero p {max-width:65%}
+ .vote .hero::before {right:-9%; width:47%}
+}

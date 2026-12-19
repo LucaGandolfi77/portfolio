@@ -1,5 +1,5 @@
 // Avvia prima npm run serve. Richiede Playwright e il suo Chromium.
-const { chromium } = require('playwright');
+const engine = process.env.TG_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 const assert = require('node:assert/strict');
 
 async function run(browser) {
@@ -111,10 +111,10 @@ async function run(browser) {
   await reset(true);
   assert.equal(await find('.choice').count(), 3);
   assert.deepEqual(errors, []);
-  console.log('TG Bar Blu OK in Chromium ' + browser.version());
+  console.log('TG Bar Blu OK in ' + engine + ' ' + browser.version());
 }
 
-chromium.launch().then(async browser => {
+require('playwright')[engine].launch().then(async browser => {
   try { await run(browser); }
   finally { await browser.close(); }
 });
