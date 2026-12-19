@@ -12,7 +12,8 @@
     "preview:https": "vite preview --host --port 4443 --mode https",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/gen-icons.mjs",
-    "blender": "blender --background --python blender/generate_pack.py -- --out public/models"
+    "blender": "blender --background --python blender/generate_pack.py -- --out public/models",
+    "test": "vitest run"
   },
   "dependencies": {
     "three": "^0.186.1"
@@ -23,12 +24,14 @@
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "typescript": "^5.9.2",
     "vite": "^8.3.4",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "portfolio": {
     "build": "build",
     "out": "site",
-    "publishAt": "games/crown-and-keep/site"
+    "publishAt": "games/crown-and-keep/site",
+    "test": "test"
   },
   "versioning": {
     "id": "crown-and-keep",

@@ -2581,7 +2581,8 @@ export class World {
     this.fogDirty = true;
     let maxUnitId = 0;
     for (const unit of this.units) maxUnitId = Math.max(maxUnitId, unit.id);
-    this.nextUnit = Math.max(this.nextUnit, maxUnitId + 1);
+    // createUnit() above bumped nextUnit once per restored unit; keep the saved counter instead.
+    this.nextUnit = Math.max(save.nextUnit, maxUnitId + 1);
     let maxBuildingId = 0;
     for (const building of this.buildings) maxBuildingId = Math.max(maxBuildingId, building.id);
     this.nextBuilding = Math.max(this.nextBuilding, maxBuildingId + 1);
