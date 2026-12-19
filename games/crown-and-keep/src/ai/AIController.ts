@@ -485,6 +485,7 @@ export class AIController {
     }
 
     if (this.defendUntil > this.world.time) return;
+    if (this.world.time < this.world.aiGrace) return;
     const age = this.world.getBank(1).age;
     const waveSizes = [4, 6, 9, 12, 16, 20, 24];
     const threshold = Math.max(2, Math.round(waveSizes[Math.min(this.wave, waveSizes.length - 1)]! * this.profile.waveSize));

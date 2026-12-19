@@ -8,6 +8,7 @@ import {
 } from '../core/config';
 import { AGE_NAMES } from '../core/types';
 import { AI_PROFILES, DIFFICULTIES } from '../core/difficulty';
+import { CAMPAIGN } from '../campaign/scenarios';
 import { canAfford, costToText, formatTime } from '../core/math';
 import type {
   Age,
@@ -36,6 +37,8 @@ export class HUD {
   private buildOpen = false;
   private buildTab: 'economy' | 'military' = 'economy';
   private lastPanelKey = '';
+  private lastMissionKey = '';
+  private missionCollapsed = false;
   private lastPanelRender = 0;
   private lastTopbarRender = 0;
   private lastMinimapRender = 0;
@@ -113,6 +116,8 @@ export class HUD {
           </div>
         </div>
 
+        <aside class="mission-card hud-panel" data-mission-card hidden></aside>
+
         <aside class="minimap-panel hud-panel">
           <div class="minimap-topline"><span>Realm</span><span class="minimap-sub">Tap to scout</span></div>
           <div class="minimap-frame">
@@ -181,6 +186,14 @@ export class HUD {
                 <small class="continue-detail">No realm saved</small>
               </button>
             </div>
+            <div class="menu-actions menu-secondary-actions">
+              <button class="secondary menu-main-button" data-action="start-mission" data-mission="tutorial">
+                ${icon('target')} Interactive Tutorial
+              </button>
+              <button class="secondary menu-main-button" data-action="open-campaign">
+                ${icon('crown')} Campaign
+              </button>
+            </div>
             <div class="menu-features">
               <span>${icon('food')} Four resources</span>
               <span>${icon('crown')} Three Ages</span>
@@ -241,6 +254,16 @@ export class HUD {
               <button class="text-button" data-action="return-menu">Return to menu</button>
               <span>Progress auto-saves to this device.</span>
             </div>
+          </div>
+        </section>
+
+        <section class="overlay campaign-overlay" data-overlay="campaign" hidden>
+          <div class="modal-card campaign-card">
+            <div class="campaign-head">
+              <div><p class="eyebrow">AZURE CROWN VS IRON BANNER</p><h2>Campaign</h2></div>
+              <button class="icon-button" data-action="close-campaign" aria-label="Close campaign">${icon('close')}</button>
+            </div>
+            <div class="campaign-list" data-campaign-list></div>
           </div>
         </section>
 
@@ -324,6 +347,30 @@ export class HUD {
       case 'restart':
         this.game.restart();
         break;
+      case 'start-mission': {
+        const id = button.dataset.mission;
+        if (id) {
+          this.setCampaignOpen(false);
+          this.game.startMission(id);
+        }
+        break;
+      }
+      case 'open-campaign':
+        this.renderCampaign();
+        this.setCampaignOpen(true);
+        break;
+      case 'close-campaign':
+        this.setCampaignOpen(false);
+        break;
+      case 'toggle-mission':
+        this.missionCollapsed = !this.missionCollapsed;
+        this.lastMissionKey = '';
+        break;
+      case 'next-mission': {
+        const next = this.game.nextMissionId();
+        if (next) this.game.startMission(next);
+        break;
+      }
       case 'return-menu':
         this.game.returnToMenu();
         break;
@@ -476,6 +523,7 @@ export class HUD {
       this.lastMinimapRender = realNow;
       this.minimap.render(realNow * 1000);
     }
+    this.renderMission();
     const selectionKey = this.selectionKey();
     if (selectionKey !== this.lastSelectionKey) {
       this.lastSelectionKey = selectionKey;
@@ -610,7 +658,7 @@ export class HUD {
         ].join(':');
       })
       .join(',');
-    return `${unitPart}|${buildingPart}|${this.buildOpen}|${this.buildTab}|${this.game.commandMode}|${this.game.marqueeMode}|${this.game.world.getBank(0).age}|${
+    return `${this.lastMissionKey.length}:${this.lastMissionKey.slice(-40)}|${unitPart}|${buildingPart}|${this.buildOpen}|${this.buildTab}|${this.game.commandMode}|${this.game.marqueeMode}|${this.game.world.getBank(0).age}|${
       this.game.placement
         ? `p:${this.game.placement.kind}:${this.game.placement.tx}:${this.game.placement.tz}:${this.game.placement.valid}`
         : 'none'
@@ -769,7 +817,8 @@ export class HUD {
         <button class="icon-button close-panel" data-action="deselect" aria-label="Clear selection">${icon('close')}</button>
       </div>
       <div class="panel-body">
-        <div class="objective-list">
+        ${this.game.scenario ? `<div class="mission-panel">${this.missionPanelBody()}</div>` : ''}
+        <div class="objective-list" ${this.game.scenario ? 'hidden' : ''}>
           <div class="objective ${idle > 0 ? 'attention' : ''}">
             <span class="objective-mark">${icon(idle > 0 ? 'idle' : 'check')}</span>
             <div><strong>${idle > 0 ? `${idle} idle villager${idle === 1 ? '' : 's'}` : 'Villagers at work'}</strong>
@@ -1077,6 +1126,79 @@ export class HUD {
     }
   }
 
+  private setCampaignOpen(open: boolean): void {
+    const overlay = this.uiRoot.querySelector<HTMLElement>('[data-overlay="campaign"]');
+    if (overlay) overlay.hidden = !open;
+  }
+
+  private renderCampaign(): void {
+    const list = this.uiRoot.querySelector<HTMLElement>('[data-campaign-list]');
+    if (!list) return;
+    const progress = this.game.campaignProgress;
+    list.innerHTML = CAMPAIGN.map((m, i) => {
+      const done = progress[m.id];
+      return `<article class="mission-entry ${done ? 'done' : ''}">
+        <div class="mission-index">${done ? icon('check') : i + 1}</div>
+        <div class="mission-text">
+          <h3>${m.title}</h3>
+          <p>${m.tagline}</p>
+          <small>${AI_PROFILES[m.difficulty].label} rival${m.timeLimit ? ` · ${Math.round(m.timeLimit / 60)} min limit` : ''}${done ? ` · best ${formatTime(done.bestTime)}` : ''}</small>
+        </div>
+        <button class="${done ? 'secondary' : 'primary'} compact" data-action="start-mission" data-mission="${m.id}">${done ? 'Replay' : 'Begin'}</button>
+      </article>`;
+    }).join('');
+  }
+
+  private missionRows(status: import('../campaign/types').ScenarioStatus): string {
+    return status.objectives
+      .map((o, i) => {
+        const counter = o.showCount && !o.done ? ` <em>${Math.floor(o.current)}/${o.target}</em>` : '';
+        const cls = ['mission-objective', o.done ? 'done' : '', i === status.activeIndex ? 'active' : '', o.optional ? 'optional' : ''].join(' ');
+        return `<li class="${cls}"><span class="mission-mark">${o.done ? icon('check') : ''}</span><span>${o.text}${o.optional ? ' (bonus)' : ''}${counter}</span></li>`;
+      })
+      .join('');
+  }
+
+  private missionPanelBody(): string {
+    const runner = this.game.scenario;
+    const status = this.game.scenarioStatus;
+    if (!runner || !status) return '';
+    const scenario = runner.scenario;
+    const active = status.activeIndex >= 0 ? status.objectives[status.activeIndex] : null;
+    const clock = status.timeLeft === null ? '' : `<p class="panel-hint">Time left: ${formatTime(status.timeLeft)}</p>`;
+    return `
+        <p class="eyebrow">${scenario.tutorial ? 'LESSON' : 'MISSION'} · ${scenario.title}</p>
+        <ul class="mission-list panel-mission">${this.missionRows(status)}</ul>
+        ${scenario.tutorial && active?.hint ? `<p class="mission-hint">${active.hint}</p>` : ''}${clock}`;
+  }
+
+  private renderMission(): void {
+    const card = this.uiRoot.querySelector<HTMLElement>('[data-mission-card]');
+    if (!card) return;
+    const runner = this.game.scenario;
+    const status = this.game.scenarioStatus;
+    if (!runner || !status) {
+      if (!card.hidden) card.hidden = true;
+      this.lastMissionKey = '';
+      return;
+    }
+    const scenario = runner.scenario;
+    const key = JSON.stringify([scenario.id, this.missionCollapsed, status.objectives.map((o) => [o.done, o.current]), status.timeLeft === null ? null : Math.floor(status.timeLeft / 5)]);
+    if (key === this.lastMissionKey) return;
+    this.lastMissionKey = key;
+    card.hidden = false;
+    const active = status.activeIndex >= 0 ? status.objectives[status.activeIndex] : null;
+    const rows = this.missionRows(status);
+    const clock = status.timeLeft === null ? '' : `<span class="mission-clock">${icon('clock')} ${formatTime(status.timeLeft)}</span>`;
+    card.innerHTML = `
+      <button class="mission-head" data-action="toggle-mission" aria-expanded="${!this.missionCollapsed}">
+        <strong>${scenario.tutorial ? 'Lesson' : 'Mission'} · ${scenario.title}</strong>${clock}
+        <span class="mission-caret" aria-hidden="true">${this.missionCollapsed ? '▸' : '▾'}</span>
+      </button>
+      ${this.missionCollapsed ? '' : `<ul class="mission-list">${rows}</ul>${scenario.tutorial && active?.hint ? `<p class="mission-hint">${active.hint}</p>` : ''}`}
+    `;
+  }
+
   private renderPauseSettings(): void {
     const audioButton = this.uiRoot.querySelector<HTMLButtonElement>('[data-action="toggle-audio"]');
     const hapticsButton = this.uiRoot.querySelector<HTMLButtonElement>('[data-action="toggle-haptics"]');
@@ -1128,6 +1250,8 @@ export class HUD {
     const body = this.uiRoot.querySelector<HTMLElement>('#summary-body');
     if (!body) return;
     const victory = summary.winner === 0;
+    const mission = this.game.scenario?.scenario ?? null;
+    const nextId = victory ? this.game.nextMissionId() : null;
     const player = summary.stats[0];
     const ai = summary.stats[1];
     const gathered = (stats: typeof player) => (Object.values(stats.gathered) as number[]).reduce((sum, n) => sum + n, 0);
@@ -1135,9 +1259,9 @@ export class HUD {
     body.innerHTML = `
       <div class="summary-banner ${victory ? 'victory' : 'defeat'}">
         <div class="summary-emblem">${icon(victory ? 'crown' : 'sword')}</div>
-        <p class="eyebrow">${summary.reason === 'surrender' ? 'THE BANNER IS LOWERED' : 'THE SKIRMISH IS DECIDED'}</p>
+        <p class="eyebrow">${mission ? (victory ? 'MISSION COMPLETE' : summary.reason === 'timeout' ? 'THE HOUR IS LOST' : 'MISSION FAILED') : summary.reason === 'surrender' ? 'THE BANNER IS LOWERED' : 'THE SKIRMISH IS DECIDED'}</p>
         <h2>${victory ? 'Victory' : 'Defeat'}</h2>
-        <p>${victory ? 'The Iron Banner is broken. Your keep endures.' : 'The Iron Banner has taken the field. Your realm passes into memory.'}</p>
+        <p>${mission ? (victory ? `${mission.title} is won.` : `${mission.title} slips away. Take the lessons and try again.`) : victory ? 'The Iron Banner is broken. Your keep endures.' : 'The Iron Banner has taken the field. Your realm passes into memory.'}</p>
         <div class="summary-time">${formatTime(summary.duration)}</div>
       </div>
       <div class="summary-table">
@@ -1152,7 +1276,8 @@ export class HUD {
         <div class="summary-row"><span>Time to Castle</span><strong>${ageTime(3)}</strong><span>${ai.ageTimes[3] ? formatTime(ai.ageTimes[3]!) : '—'}</span></div>
       </div>
       <div class="summary-actions">
-        <button class="primary" data-action="new-game">${icon('restart')} Rematch</button>
+        ${nextId ? `<button class="primary" data-action="next-mission">${icon('crown')} Next mission</button>` : ''}
+        <button class="${nextId ? 'secondary' : 'primary'}" data-action="restart">${icon('restart')} ${mission ? 'Retry mission' : 'Rematch'}</button>
         <button class="secondary" data-action="return-menu">${icon('towncenter')} Return to menu</button>
       </div>
     `;

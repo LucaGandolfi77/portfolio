@@ -33,6 +33,11 @@ export interface HudGame {
   resume(): void;
   setQuality(quality: 'low' | 'medium' | 'high'): void;
   setDifficulty(difficulty: import('./difficulty').AIDifficulty): void;
+  scenario: import('../campaign/ScenarioRunner').ScenarioRunner | null;
+  scenarioStatus: import('../campaign/types').ScenarioStatus | null;
+  campaignProgress: import('../campaign/progress').CampaignProgress;
+  startMission(id: string): void;
+  nextMissionId(): string | null;
   toggleAudio(): void;
   toggleHaptics(): void;
   setVolume(value: number): void;

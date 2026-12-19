@@ -29,6 +29,10 @@ import {
 import { AssetLibrary } from '../render/assets';
 import { sceneToTile } from '../render/CameraRig';
 import { SceneRenderer } from '../render/SceneRenderer';
+import { ScenarioRunner } from '../campaign/ScenarioRunner';
+import { loadProgress, recordMissionWin, type CampaignProgress } from '../campaign/progress';
+import { createScenarioWorld, findScenario, nextMission } from '../campaign/scenarios';
+import type { Scenario, ScenarioStatus } from '../campaign/types';
 import { ControlGroups } from '../core/controlGroups';
 import type { AIDifficulty } from '../core/difficulty';
 import { World, type WorldSave } from '../sim/World';
@@ -51,6 +55,10 @@ export class Game implements HudGame, TouchGame {
   private readonly uiRoot: HTMLElement;
   private readonly fxRoot: HTMLElement;
   readonly groups = new ControlGroups();
+  /** Active tutorial / campaign mission, if any. */
+  scenario: ScenarioRunner | null = null;
+  scenarioStatus: ScenarioStatus | null = null;
+  campaignProgress: CampaignProgress = loadProgress();
   private readonly audio = new AudioManager();
   private readonly pathing: PathClient;
   private assets: AssetLibrary;
@@ -108,6 +116,7 @@ export class Game implements HudGame, TouchGame {
         try {
           this.world.restore(save);
           this.groups.load(save.controlGroups);
+          this.attachScenario(findScenario(this.world.scenarioId));
         } catch {
           this.savedGame = null;
           this.hasSave = false;
@@ -195,6 +204,7 @@ export class Game implements HudGame, TouchGame {
       while (this.accumulator >= TICK_DT && steps < 5) {
         this.world.update(TICK_DT);
         this.drainEvents();
+        if (this.scenario && (this.world.tick & 7) === 0) this.evaluateScenario();
         this.accumulator -= TICK_DT;
         steps++;
         if (this.state !== 'playing') break;
@@ -282,6 +292,9 @@ export class Game implements HudGame, TouchGame {
     this.renderer?.hidePlacement();
     this.audio.play(summary.winner === 0 ? 'victory' : 'defeat', { volume: 0.7 });
     recordMatch(summary);
+    if (this.scenario && summary.winner === 0) {
+      this.campaignProgress = recordMissionWin(this.scenario.scenario.id, summary.duration);
+    }
     this.haptic(summary.winner === 0 ? [40, 60, 40, 60, 160] : [160, 70, 160]);
     this.hasSave = false;
     this.saveInfo = null;
@@ -307,7 +320,7 @@ export class Game implements HudGame, TouchGame {
   startNewGame(): void {
     void this.audio.unlock();
     this.requestOrientationLock();
-    this.buildFreshWorld();
+    this.buildFreshWorld(null);
   }
 
   newGame(): void {
@@ -315,7 +328,9 @@ export class Game implements HudGame, TouchGame {
   }
 
   restart(): void {
-    this.startNewGame();
+    void this.audio.unlock();
+    this.requestOrientationLock();
+    this.buildFreshWorld(this.scenario?.scenario ?? null);
   }
 
   continueGame(): void {
@@ -335,9 +350,47 @@ export class Game implements HudGame, TouchGame {
     this.haptic(12);
   }
 
-  private buildFreshWorld(): void {
+  /** Begin a tutorial or campaign mission from the menu. */
+  startMission(id: string): void {
+    const scenario = findScenario(id);
+    if (!scenario) return;
+    void this.audio.unlock();
+    this.requestOrientationLock();
+    this.buildFreshWorld(scenario);
+    for (const line of scenario.brief) this.hud?.showToast(line, 'info');
+  }
+
+  nextMissionId(): string | null {
+    return this.scenario ? (nextMission(this.scenario.scenario.id)?.id ?? null) : null;
+  }
+
+  private attachScenario(scenario: Scenario | null): void {
+    this.scenario = scenario ? new ScenarioRunner(scenario) : null;
+    this.scenarioStatus = null;
+  }
+
+  private evaluateScenario(): void {
+    if (!this.scenario || this.world.gameOver) return;
+    const kinds = new Set<import('../core/types').UnitKind>();
+    for (const id of this.selection.units) {
+      const unit = this.world.getUnit(id);
+      if (unit) kinds.add(unit.kind);
+    }
+    let filled = 0;
+    for (let slot = 1; slot <= 9; slot++) if (this.groups.size(slot) > 0) filled++;
+    const status = this.scenario.evaluate(this.world, { selectedKinds: kinds, filledGroups: filled });
+    this.scenarioStatus = status;
+    if (status.complete) this.world.declareVictory(0, 'objective');
+    else if (status.timedOut) this.world.declareVictory(1, 'timeout');
+    this.drainEvents();
+  }
+
+  private buildFreshWorld(scenario: Scenario | null = null): void {
+    this.attachScenario(scenario);
     const seed = randomSeed();
-    this.world = new World(seed, this.pathing, { difficulty: this.settings.difficulty });
+    this.world = scenario
+      ? createScenarioWorld(scenario, this.pathing)
+      : new World(seed, this.pathing, { difficulty: this.settings.difficulty });
     this.selection.units.clear();
     this.selection.buildings.clear();
     this.groups.clear();
@@ -362,7 +415,10 @@ export class Game implements HudGame, TouchGame {
     this.state = 'playing';
     this.lastFrame = performance.now();
     void clearSave();
-    this.hud?.showToast('A new skirmish begins. Raise your keep and gather the wilds.', 'good');
+    this.hud?.showToast(
+      scenario ? `Mission: ${scenario.title}` : 'A new skirmish begins. Raise your keep and gather the wilds.',
+      'good',
+    );
     this.haptic(16);
   }
 

@@ -60,6 +60,7 @@ import { decodeDirection } from '../worker/pathfinder';
 const TOWN_CENTER = 'towncenter';
 const MILITARY: UnitKind[] = ['militia', 'spearman', 'archer', 'scout'];
 const GATHER_RATE = 2.0;
+const GATHER_STALL_SECONDS = 5;
 
 interface FlowFieldEntry {
   field: FlowFieldData;
@@ -125,6 +126,9 @@ export interface WorldSave {
   controlGroups?: number[][];
   /** AI difficulty. Optional: older saves play on 'normal'. */
   difficulty?: AIDifficulty;
+  /** Mission in progress (optional). */
+  scenarioId?: string;
+  aiGrace?: number;
 }
 
 function cloneCost(cost: Cost): Cost {
@@ -159,7 +163,7 @@ export class World {
   pathSyncVersion = 0;
   gameOver = false;
   winner: Owner | null = null;
-  gameOverReason: 'conquest' | 'surrender' = 'conquest';
+  gameOverReason: MatchSummary['reason'] = 'conquest';
   summary: MatchSummary | null = null;
 
   private readonly unitHash = new SpatialHash<Unit>(2.1);
@@ -183,12 +187,23 @@ export class World {
   ];
   private readonly lastBuilderFx = new Map<number, number>();
   private restored = false;
+  private readonly gatherWatch = new Map<number, { nodeId: number; best: number; at: number; banned: Set<number> }>();
 
   difficulty: AIDifficulty;
+  /** Seconds before the AI may launch attack waves (used by tutorial / missions). */
+  aiGrace: number;
+  /** Id of the campaign mission being played, if any (persisted in the save). */
+  scenarioId: string | null;
 
-  constructor(seed: number, pathing: PathingService, options: { difficulty?: AIDifficulty } = {}) {
+  constructor(
+    seed: number,
+    pathing: PathingService,
+    options: { difficulty?: AIDifficulty; aiGrace?: number; scenarioId?: string | null } = {},
+  ) {
     this.pathing = pathing;
     this.difficulty = parseDifficulty(options.difficulty);
+    this.aiGrace = typeof options.aiGrace === 'number' && options.aiGrace > 0 ? options.aiGrace : 0;
+    this.scenarioId = options.scenarioId ?? null;
     this.map = generateMap(seed);
     this.rng = new Rng(seed ^ 0x51ed270b);
     this.fogState = new Uint8Array(GRID_SIZE * GRID_SIZE);
@@ -604,6 +619,7 @@ export class World {
       if (!this.isUnitAlive(unit) || unit.kind !== 'villager' || unit.garrisonedIn) continue;
       if (!node || node.depleted) continue;
       unit.task = { type: 'gather', nodeId };
+      this.gatherWatch.delete(id);
       unit.carryAmount = 0;
       unit.carrying = null;
       unit.gatherProgress = 0;
@@ -1373,8 +1389,12 @@ export class World {
     if (dist > interactRange) {
       const arrived = this.moveIntoRange(unit, node.x, node.z, interactRange, dt);
       unit.phase = arrived ? 'gather' : 'move';
-      if (!arrived) return;
+      if (!arrived) {
+        if (this.gatherStalled(unit, node.id, dist)) this.rerouteGatherer(unit, node);
+        return;
+      }
     }
+    this.gatherWatch.delete(unit.id);
     unit.phase = 'gather';
     const resource = node.resource;
     const rate = GATHER_RATE * this.getGatherMultiplier(unit.owner, unit, resource) * dt;
@@ -1417,6 +1437,53 @@ export class World {
         this.returnResources(unit, dt);
       } else {
         this.seekNextNode(unit, node.resource, node.x, node.z);
+      }
+    }
+  }
+
+  /**
+   * Trees deep inside a forest can be unreachable. If a villager makes no progress
+   * towards its node for a few seconds, give up on that node and pick another.
+   */
+  private gatherStalled(unit: Unit, nodeId: number, dist: number): boolean {
+    let watch = this.gatherWatch.get(unit.id);
+    if (!watch || watch.nodeId !== nodeId) {
+      watch = { nodeId, best: dist, at: this.time, banned: watch?.banned ?? new Set<number>() };
+      this.gatherWatch.set(unit.id, watch);
+      return false;
+    }
+    if (dist < watch.best - 0.5) {
+      watch.best = dist;
+      watch.at = this.time;
+      return false;
+    }
+    return this.time - watch.at > GATHER_STALL_SECONDS;
+  }
+
+  private rerouteGatherer(unit: Unit, stuck: ResourceNode): void {
+    const watch = this.gatherWatch.get(unit.id);
+    const banned = watch?.banned ?? new Set<number>();
+    banned.add(stuck.id);
+    let best: ResourceNode | null = null;
+    let bestDist = Infinity;
+    for (const node of this.nodeHash.queryCircle(unit.x, unit.z, 24)) {
+      if (node.depleted || node.resource !== stuck.resource || banned.has(node.id)) continue;
+      const d = distanceSq(unit.x, unit.z, node.x, node.z);
+      if (d < bestDist) {
+        bestDist = d;
+        best = node;
+      }
+    }
+    if (best && unit.task?.type === 'gather') {
+      unit.task = { ...unit.task, nodeId: best.id };
+      this.resetPath(unit);
+      this.gatherWatch.set(unit.id, { nodeId: best.id, best: distance(unit.x, unit.z, best.x, best.z), at: this.time, banned });
+    } else {
+      this.gatherWatch.delete(unit.id);
+      unit.task = null;
+      unit.phase = 'idle';
+      if (unit.owner === 0) {
+        this.events.push({ type: 'alert', text: 'Villagers cannot reach that resource.', tone: 'warn' });
       }
     }
   }
@@ -2384,7 +2451,12 @@ export class World {
     this.endGame((owner === 0 ? 1 : 0) as Owner, 'surrender');
   }
 
-  private endGame(winner: Owner, reason: 'conquest' | 'surrender'): void {
+  /** End the match for a non-military reason (mission objectives met, time limit hit). */
+  declareVictory(winner: Owner, reason: 'objective' | 'timeout'): void {
+    this.endGame(winner, reason);
+  }
+
+  private endGame(winner: Owner, reason: MatchSummary['reason']): void {
     if (this.gameOver) return;
     this.gameOver = true;
     this.winner = winner;
@@ -2430,6 +2502,8 @@ export class World {
       nextProjectile: this.nextProjectile,
       nextRubble: this.nextRubble,
       difficulty: this.difficulty,
+      ...(this.scenarioId ? { scenarioId: this.scenarioId } : {}),
+      ...(this.aiGrace > 0 ? { aiGrace: this.aiGrace } : {}),
       economies: this.economies.map((economy) => ({
         food: economy.food,
         wood: economy.wood,
@@ -2502,7 +2576,10 @@ export class World {
     this.rubble.length = 0;
     this.nodes.clear();
     this.flowFields.clear();
+    this.gatherWatch.clear();
     this.difficulty = parseDifficulty(save.difficulty);
+    this.aiGrace = typeof save.aiGrace === 'number' ? save.aiGrace : 0;
+    this.scenarioId = save.scenarioId ?? null;
     this.time = save.time;
     this.nextUnit = save.nextUnit;
     this.nextBuilding = save.nextBuilding;
@@ -2681,6 +2758,29 @@ export class World {
       return { ok: false, reason: 'Pop cap' };
     }
     return { ok: true };
+  }
+
+  /** Mission setup: a free unit on the nearest open ground (not counted as trained). */
+  placeStartingUnit(owner: Owner, kind: UnitKind, nearX: number, nearZ: number): Unit {
+    const spot = this.findOpenSpawn(nearX, nearZ);
+    return this.createUnit(owner, kind, spot.x, spot.z, false);
+  }
+
+  /** Mission setup: a free, completed building near the owner's Town Center. */
+  placeStartingBuilding(owner: Owner, kind: BuildingKind): Building | null {
+    const tc = this.buildings.find((b) => b.owner === owner && b.kind === TOWN_CENTER);
+    if (!tc) return null;
+    const spot = this.findBuildSpot(owner, kind, tc.x, tc.z, 14);
+    if (!spot) return null;
+    const building = this.createBuilding(owner, kind, spot.tx, spot.tz, true);
+    this.syncGrid();
+    return building;
+  }
+
+  /** Mission setup: jump an economy to a later Age and mark it in the stats. */
+  setStartingAge(owner: Owner, age: Age): void {
+    this.economies[owner].age = age;
+    for (const a of [2, 3] as const) if (a <= age) this.stats[owner].ageTimes[a] = 0;
   }
 
   debugSpawn(owner: Owner, kind: UnitKind, x: number, z: number): Unit {

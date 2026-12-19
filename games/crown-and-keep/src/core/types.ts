@@ -290,7 +290,7 @@ export interface MatchSummary {
   duration: number;
   stats: [PlayerStats, PlayerStats];
   ages: [Age, Age];
-  reason: 'conquest' | 'surrender';
+  reason: 'conquest' | 'surrender' | 'objective' | 'timeout';
 }
 
 export interface FogSnapshot {
