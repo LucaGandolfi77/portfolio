@@ -323,9 +323,9 @@ export const AGES: Age[] = [1, 2, 3];
 export const STANCES: Stance[] = ['aggressive', 'defensive', 'standground'];
 
 export const AGE_NAMES: Record<Age, string> = {
-  1: 'Dark Age',
-  2: 'Feudal Age',
-  3: 'Castle Age',
+  1: 'Hamlet Age',
+  2: 'Banner Age',
+  3: 'Keep Age',
 };
 
 export const RESOURCE_LABELS: Record<ResourceType, string> = {

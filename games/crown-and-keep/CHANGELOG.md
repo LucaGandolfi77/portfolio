@@ -13,6 +13,7 @@
 
 ### Changed
 
+- Ages and research renamed to original names: Hamlet / Banner / Keep Age; Weaver's Loom, Hand Cart, Broad Axe, Chain Hauberk, Feathered Shafts. Save data is unaffected (ids unchanged).
 - Saves gain optional `controlGroups`, `difficulty`, `scenarioId` and `aiGrace` fields; `version: 1` saves from 0.1.0 still load.
 - README no longer names a commercial game.
 

@@ -11,7 +11,7 @@ export const TUTORIAL: Scenario = {
   title: 'The Steward’s Lesson',
   tagline: 'A guided first hour in the keep, with no enemy to fear.',
   brief: [
-    'Steward Maren walks you through the keep: villagers, houses, soldiers and the climb to the Feudal Age.',
+    'Steward Maren walks you through the keep: villagers, houses, soldiers and the climb to the Banner Age.',
     'The Iron Banner will not march while you learn. Follow the highlighted step in the mission card.',
   ],
   seed: 20261201,
@@ -74,7 +74,7 @@ export const TUTORIAL: Scenario = {
     {
       kind: 'age',
       age: 2,
-      text: 'Advance to the Feudal Age',
+      text: 'Advance to the Banner Age',
       hint: 'Needs 500 food and two other buildings. Select the Town Center and choose Advance.',
     },
   ],
@@ -98,7 +98,7 @@ export const CAMPAIGN: Scenario[] = [
       { kind: 'gather', resource: 'food', amount: 400, text: 'Gather 400 food' },
       { kind: 'buildings', building: 'house', count: 3, text: 'Raise 3 houses' },
       { kind: 'population', count: 16, text: 'Reach a population of 16' },
-      { kind: 'age', age: 2, text: 'Reach the Feudal Age', optional: true },
+      { kind: 'age', age: 2, text: 'Reach the Banner Age', optional: true },
     ],
   },
   {
@@ -132,7 +132,7 @@ export const CAMPAIGN: Scenario[] = [
     title: 'Banner Raid',
     tagline: 'Strike the Iron Banner’s keep before it can arm.',
     brief: [
-      'Your host is mustered in the Feudal Age. The enemy is caught half-built and the hour is short.',
+      'Your host is mustered in the Banner Age. The enemy is caught half-built and the hour is short.',
       'Break their Town Center within fifteen minutes. Their keep fires arrows: send reinforcements in waves rather than all at once.',
     ],
     seed: 40507,
@@ -168,7 +168,7 @@ export const CAMPAIGN: Scenario[] = [
     aiGrace: 240,
     start: { resources: { food: 350, wood: 350, gold: 100, stone: 100 } },
     objectives: [
-      { kind: 'age', age: 3, text: 'Reach the Castle Age', optional: true },
+      { kind: 'age', age: 3, text: 'Reach the Keep Age', optional: true },
       { kind: 'destroyTownCenter', text: 'Destroy the Iron Banner Town Center' },
     ],
   },

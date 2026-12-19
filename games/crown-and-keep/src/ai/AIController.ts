@@ -353,7 +353,7 @@ export class AIController {
       if (place('farm', this.baseX + 3, this.baseZ + 5, 9)) return;
     }
     if (completed('barracks') >= 1 && completed('archery') === 0 && age === 1 && bank.wood >= 175) {
-      // Save wood deliberately; Archery unlocks at Feudal, so nothing to do yet.
+      // Save wood deliberately; Archery unlocks at the Banner Age, so nothing to do yet.
     }
   }
 

@@ -110,11 +110,11 @@ npm run blender
 - Houses provide +5 population; Town Centers provide +10 and can garrison villagers (which enables defensive arrows).
 
 ### Ages & tech tree
-- **Dark Age → Feudal Age → Castle Age** at the Town Center.
-- Feudal: 500 food, 2 completed structures. Castle: 800 food, 200 gold, a Barracks and an Archery Range.
-- Unlocks: Archery Range, Stable, Archers, Scout Cavalry and Castle-Age unit upgrades.
-- Research: Loom, Wheelbarrow, Double-Bit Axe, Forging, Scale Mail Armor, Fletching.
-- The Town Center gains additional banner visual upgrades at Feudal and Castle.
+- **Hamlet Age → Banner Age → Keep Age** at the Town Center.
+- Banner: 500 food, 2 completed structures. Keep: 800 food, 200 gold, a Barracks and an Archery Range.
+- Unlocks: Archery Range, Stable, Archers, Scout Cavalry and Keep Age unit upgrades.
+- Research: Weaver's Loom, Hand Cart, Broad Axe, Forging, Chain Hauberk, Feathered Shafts.
+- The Town Center gains additional banner visual upgrades at the Banner and Keep ages.
 - Full research/production UI with radial queue progress and Age cost/requirement cards.
 
 ### Tactical combat
@@ -143,11 +143,11 @@ npm run blender
 - Same resource, population and construction rules as the player.
 - Builds a village economy, houses, Barracks, Lumber Camp, Mining Camp, Archery Range, Stable and farms.
 - Advances Ages, researches relevant techs, trains a mixed army, sets a muster rally, defends when attacked, garrisons some villagers under pressure and sends escalating warbands.
-- Natural AI progression was soak-tested: Feudal Age around four minutes and a ten-unit mixed fighting force by the five-minute mark; a forced-resource test reached Castle Age correctly.
+- Natural AI progression was soak-tested: Banner Age around four minutes and a ten-unit mixed fighting force by the five-minute mark; a forced-resource test reached Keep Age correctly.
 
 ### Difficulty, tutorial and campaign
 - Three rival levels chosen on the main menu: **Squire** (slow, small late warbands), **Knight** (the original skirmish) and **Marshal** (faster decisions, larger army, earlier waves). The AI never cheats on resources; levels only change tempo and commitment.
-- **Interactive tutorial** ("The Steward's Lesson"): nine guided steps (select, gather, train, house, barracks, soldiers, control group, Feudal Age) with a hint for the active step and no enemy attacks.
+- **Interactive tutorial** ("The Steward's Lesson"): nine guided steps (select, gather, train, house, barracks, soldiers, control group, Banner Age) with a hint for the active step and no enemy attacks.
 - **Campaign** of four original missions (Timber and Toll, The Border Watch, Banner Raid, The Iron Banner) with objectives, optional bonuses, a time limit on the raid, and best times kept on the device. Mission progress is saved with the autosave.
 - Control groups and extra hotkeys (see *Gameplay commands*).
 
@@ -319,7 +319,7 @@ The suite runs the real `World` headlessly with a Promise-shaped stand-in for th
 - Generated 43 GLBs with Draco + WebP; verified every unit has a 7-joint skin and five animation clips.
 - Automated browser checks at **844×390, 667×375, 568×320** and portrait: no scroll overflow; all primary buttons ≥44×44; stone counter visible; portrait gate active.
 - Touch gather command, pinch zoom (1.2 → 2.0), pan, minimap jump, Build menu, placement ghost and confirmation exercised.
-- AI soak: reaches Feudal, builds economy/military infrastructure, trains armies; forced-state test reaches Castle Age.
+- AI soak: reaches the Banner Age, builds economy/military infrastructure, trains armies; forced-state test reaches Keep Age.
 - Save → reload → Continue restored time, age, resources and explored fog; victory overlay and match summary confirmed.
 - Production service worker: scope active, manifest valid, **offline reload works**; after rebuild the asset manifest is now precached too, so GLBs/Draco load offline rather than falling back.
 - Renderer stress: 98 units, 64×64 map, 250+ trees; 13 draw calls and 60k triangles, 60 FPS in the automated browser.

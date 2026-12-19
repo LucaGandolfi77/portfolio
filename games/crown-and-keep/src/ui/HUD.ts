@@ -93,7 +93,7 @@ export class HUD {
           <div class="top-meta">
             <div class="age-badge" data-age-badge title="Current Age">
               ${icon('crown')}
-              <span data-age>Dark Age</span>
+              <span data-age>Hamlet Age</span>
             </div>
             <div class="match-clock">${icon('clock')}<span data-clock>00:00</span></div>
             <button class="icon-button pause-button" data-action="pause" aria-label="Pause and settings">${icon('settings')}</button>
@@ -833,7 +833,7 @@ export class HUD {
           </div>
           <div class="objective">
             <span class="objective-mark">${icon('crown')}</span>
-            <div><strong>${world.getBank(0).age >= 3 ? 'Castle Age reached' : `Advance to the ${AGE_NAMES[target]}`}</strong>
+            <div><strong>${world.getBank(0).age >= 3 ? 'Keep Age reached' : `Advance to the ${AGE_NAMES[target]}`}</strong>
             <span>${check.ok ? 'Select the Town Center to begin the ascent.' : check.reason}</span></div>
           </div>
         </div>
@@ -1285,8 +1285,8 @@ export class HUD {
         <div class="summary-row"><span>Units killed</span><strong>${player.unitsKilled}</strong><span>${ai.unitsKilled}</span></div>
         <div class="summary-row"><span>Units lost</span><strong>${player.unitsLost}</strong><span>${ai.unitsLost}</span></div>
         <div class="summary-row"><span>Structures raised</span><strong>${player.buildingsBuilt}</strong><span>${ai.buildingsBuilt}</span></div>
-        <div class="summary-row"><span>Time to Feudal</span><strong>${ageTime(2)}</strong><span>${ai.ageTimes[2] ? formatTime(ai.ageTimes[2]!) : '—'}</span></div>
-        <div class="summary-row"><span>Time to Castle</span><strong>${ageTime(3)}</strong><span>${ai.ageTimes[3] ? formatTime(ai.ageTimes[3]!) : '—'}</span></div>
+        <div class="summary-row"><span>Time to Banner</span><strong>${ageTime(2)}</strong><span>${ai.ageTimes[2] ? formatTime(ai.ageTimes[2]!) : '—'}</span></div>
+        <div class="summary-row"><span>Time to Keep</span><strong>${ageTime(3)}</strong><span>${ai.ageTimes[3] ? formatTime(ai.ageTimes[3]!) : '—'}</span></div>
       </div>
       <div class="summary-actions">
         ${nextId ? `<button class="primary" data-action="next-mission">${icon('crown')} Next mission</button>` : ''}

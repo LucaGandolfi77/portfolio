@@ -957,7 +957,7 @@ export class World {
       return { ok: false, reason: `Build ${cost.buildings} structures first (excluding the Town Center).`, target };
     }
     if (target === 3 && (!this.hasBuilding(owner, 'barracks') || !this.hasBuilding(owner, 'archery'))) {
-      return { ok: false, reason: 'Castle Age requires a Barracks and an Archery Range.', target };
+      return { ok: false, reason: 'Keep Age requires a Barracks and an Archery Range.', target };
     }
     if (this.economies[owner].food < cost.food || this.economies[owner].gold < cost.gold) {
       return { ok: false, reason: `Needs ${cost.food} food${cost.gold ? ` and ${cost.gold} gold` : ''}.`, target };

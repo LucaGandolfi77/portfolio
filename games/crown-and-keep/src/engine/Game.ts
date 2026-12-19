@@ -756,7 +756,7 @@ export class Game implements HudGame, TouchGame {
     if (this.state !== 'playing') return;
     const def = BUILDING_DEFS[kind];
     if (this.world.getBank(0).age < def.ageUnlock) {
-      this.hud.showToast(`${def.name} unlocks in the ${def.ageUnlock === 2 ? 'Feudal' : 'Castle'} Age.`, 'warn');
+      this.hud.showToast(`${def.name} unlocks in the ${def.ageUnlock === 2 ? 'Banner' : 'Keep'} Age.`, 'warn');
       return;
     }
     const villagers = this.selectedUnitIds().filter((id) => this.world.getUnit(id)?.kind === 'villager');

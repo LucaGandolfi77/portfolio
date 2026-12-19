@@ -180,7 +180,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ageUnlock: 1,
     blocksPath: true,
     dropoff: null,
-    description: 'Trains infantry. Unlocks Forging and Scale Mail in the Feudal Age.',
+    description: 'Trains infantry. Unlocks Forging and Chain Hauberk in the Banner Age.',
     trains: ['militia', 'spearman'],
     researches: ['forging', 'scalemail'],
     canAdvanceAge: false,
@@ -197,7 +197,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ageUnlock: 2,
     blocksPath: true,
     dropoff: null,
-    description: 'Trains archers and researches Fletching. Requires the Feudal Age.',
+    description: 'Trains archers and researches Feathered Shafts. Requires the Banner Age.',
     trains: ['archer'],
     researches: ['fletching'],
     canAdvanceAge: false,
@@ -214,7 +214,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ageUnlock: 2,
     blocksPath: true,
     dropoff: null,
-    description: 'Raises fast cavalry. Requires the Feudal Age.',
+    description: 'Raises fast cavalry. Requires the Banner Age.',
     trains: ['scout'],
     researches: [],
     canAdvanceAge: false,
@@ -231,7 +231,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ageUnlock: 1,
     blocksPath: true,
     dropoff: ['wood'],
-    description: 'Wood drop-off point. Research Double-Bit Axe here for faster felling.',
+    description: 'Wood drop-off point. Research Broad Axe here for faster felling.',
     trains: [],
     researches: ['doublebit'],
     canAdvanceAge: false,
@@ -275,7 +275,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
 export const TECH_DEFS: Record<TechId, TechDef> = {
   loom: {
     id: 'loom',
-    name: 'Loom',
+    name: "Weaver's Loom",
     description: '+15 villager hit points.',
     cost: { food: 50 },
     researchTime: 20,
@@ -284,7 +284,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   },
   wheelbarrow: {
     id: 'wheelbarrow',
-    name: 'Wheelbarrow',
+    name: 'Hand Cart',
     description: 'Villagers move 12% faster and gather 12% faster.',
     cost: { food: 100, wood: 50 },
     researchTime: 25,
@@ -293,7 +293,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   },
   doublebit: {
     id: 'doublebit',
-    name: 'Double-Bit Axe',
+    name: 'Broad Axe',
     description: 'Villagers gather wood 25% faster.',
     cost: { food: 100, wood: 50 },
     researchTime: 22,
@@ -311,7 +311,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   },
   scalemail: {
     id: 'scalemail',
-    name: 'Scale Mail Armor',
+    name: 'Chain Hauberk',
     description: 'Infantry and cavalry gain +1 armor.',
     cost: { food: 100, gold: 100 },
     researchTime: 28,
@@ -320,7 +320,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   },
   fletching: {
     id: 'fletching',
-    name: 'Fletching',
+    name: 'Feathered Shafts',
     description: 'Archers gain +1 attack and +0.5 range.',
     cost: { food: 100, gold: 50 },
     researchTime: 25,
@@ -334,9 +334,9 @@ export const BUILDING_AGE: Record<BuildingKind, Age> = Object.fromEntries(
 ) as Record<BuildingKind, Age>;
 
 export const AGES_UI = [
-  { age: 1 as Age, name: 'Dark Age', subtitle: 'A foothold in the wilds' },
-  { age: 2 as Age, name: 'Feudal Age', subtitle: 'Archers, markets and ambition' },
-  { age: 3 as Age, name: 'Castle Age', subtitle: 'Knights and stone keeps' },
+  { age: 1 as Age, name: 'Hamlet Age', subtitle: 'A foothold in the wilds' },
+  { age: 2 as Age, name: 'Banner Age', subtitle: 'Archers, markets and ambition' },
+  { age: 3 as Age, name: 'Keep Age', subtitle: 'Knights and stone keeps' },
 ];
 
 export const AGE_COST: Record<Age, { food: number; gold: number; buildings: number }> = {
@@ -380,6 +380,6 @@ export const BUILDING_RENDER_HEIGHT: Record<BuildingKind, number> = {
 
 export const AGE_UP_TRIGGER_TEXT: Record<Age, string> = {
   1: '',
-  2: 'The Feudal Age beckons. Build 2 structures and gather 500 food at the Town Center.',
-  3: 'To reach the Castle Age: Barracks + Archery Range, 800 food and 200 gold.',
+  2: 'The Banner Age beckons. Build 2 structures and gather 500 food at the Town Center.',
+  3: 'To reach the Keep Age: Barracks + Archery Range, 800 food and 200 gold.',
 };
