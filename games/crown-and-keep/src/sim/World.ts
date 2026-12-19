@@ -129,6 +129,8 @@ export interface WorldSave {
   /** Mission in progress (optional). */
   scenarioId?: string;
   aiGrace?: number;
+  /** Sticky objective flags of the active mission (optional). */
+  scenarioMet?: boolean[];
 }
 
 function cloneCost(cost: Cost): Cost {

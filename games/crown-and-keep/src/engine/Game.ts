@@ -117,6 +117,7 @@ export class Game implements HudGame, TouchGame {
           this.world.restore(save);
           this.groups.load(save.controlGroups);
           this.attachScenario(findScenario(this.world.scenarioId));
+          this.scenario?.load(save.scenarioMet);
         } catch {
           this.savedGame = null;
           this.hasSave = false;
@@ -507,7 +508,11 @@ export class Game implements HudGame, TouchGame {
 
   private async persist(): Promise<void> {
     if (this.world.gameOver) return;
-    const ok = await saveGame({ ...this.world.serialize(), controlGroups: this.groups.toJSON() });
+    const ok = await saveGame({
+      ...this.world.serialize(),
+      controlGroups: this.groups.toJSON(),
+      ...(this.scenario ? { scenarioMet: this.scenario.snapshot() } : {}),
+    });
     if (ok) {
       this.hasSave = true;
       this.saveInfo = { time: this.world.time, age: this.world.getBank(0).age, savedAt: Date.now() };

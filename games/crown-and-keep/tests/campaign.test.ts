@@ -193,3 +193,20 @@ describe('mission start populations', () => {
     }
   });
 });
+
+describe('mission persistence', () => {
+  it('objectives already met stay met after snapshot and load into a new runner', () => {
+    const w = createScenarioWorld(TUTORIAL, new TestPathing());
+    const a = new ScenarioRunner(TUTORIAL);
+    a.evaluate(w, ctx(['villager'], 1));
+    const flags = JSON.parse(JSON.stringify(a.snapshot()));
+    const b = new ScenarioRunner(TUTORIAL);
+    b.load(flags);
+    const status = b.evaluate(w, ctx());
+    expect(status.objectives[0]!.done).toBe(true);
+    expect(status.activeIndex).toBe(1);
+    b.load([true]); // wrong length is ignored
+    b.load('garbage');
+    expect(b.evaluate(w, ctx()).objectives[0]!.done).toBe(true);
+  });
+});

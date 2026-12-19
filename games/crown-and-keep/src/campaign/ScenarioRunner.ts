@@ -53,6 +53,19 @@ export class ScenarioRunner {
     this.met = scenario.objectives.map(() => false);
   }
 
+  /** Which objectives have been met so far (for the autosave). */
+  snapshot(): boolean[] {
+    return [...this.met];
+  }
+
+  /** Restore met flags from a save; ignores anything that does not match this scenario. */
+  load(flags: unknown): void {
+    if (!Array.isArray(flags) || flags.length !== this.met.length) return;
+    flags.forEach((value, index) => {
+      this.met[index] = value === true;
+    });
+  }
+
   evaluate(world: World, ctx: ScenarioContext): ScenarioStatus {
     const specs = this.scenario.objectives;
     const objectives: ObjectiveState[] = specs.map((spec, index) => {
