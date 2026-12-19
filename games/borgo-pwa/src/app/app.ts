@@ -175,6 +175,7 @@ import { JournalPanel } from '../ui/journal';
 import type { FastTravelTarget } from '../ui/map';
 import { MapPanel } from '../ui/mappanel';
 import { TouchControls } from '../ui/touch';
+import { withKey } from '../ui/keyHints';
 import type { NpcActor } from '../world/npcs';
 import { createFestival, type FestivalActor } from '../world/festival';
 import { loadBlenderModels, type LoadedModels } from '../world/models';
@@ -3321,8 +3322,8 @@ export class BorgoApp {
     const cameraButton = byId('pause-camera');
     cameraButton.hidden = this.travel === 'fly' || this.state.festival.phase === 'procession';
     cameraButton.textContent = (this.activeVehicle ? this.state.life.cockpit : this.state.life.firstPerson)
-      ? this.lang === 'it' ? 'Terza persona · B' : 'Third person · B'
-      : this.lang === 'it' ? 'Prima persona · B' : 'First person · B';
+      ? withKey(this.lang === 'it' ? 'Terza persona' : 'Third person', 'B', this.input.isTouch)
+      : withKey(this.lang === 'it' ? 'Prima persona' : 'First person', 'B', this.input.isTouch);
     this.mode = 'paused';
     byId('save-warning').textContent =
       this.lang === 'it'
@@ -3507,7 +3508,7 @@ export class BorgoApp {
 
     this.mode = 'playing';
     byId('preview-badge').hidden = !this.original;
-    byId('preview-badge').textContent = this.lang === 'it' ? 'Prova temporanea · F4' : 'Preview · F4';
+    byId('preview-badge').textContent = withKey(this.lang === 'it' ? 'Prova temporanea' : 'Preview', 'F4', this.input.isTouch);
     this.engine.reset();
     this.engine.companion.reset();
     this.audio.setSounds(this.state.life.sounds);
@@ -5334,7 +5335,7 @@ export class BorgoApp {
     byId('framing-opt-mono').textContent = italianPhoto ? 'Bianco e nero' : 'Black and white';
     byId('framing-filter').setAttribute('aria-label', italianPhoto ? 'Filtro' : 'Filter');
     byId('pause-ghosts').textContent = this.lang === 'it' ? 'Fantasmi delle gare' : 'Race ghosts';
-    byId('pause-editor').textContent = this.lang === 'it' ? 'Officina del borgo · F4' : 'Borgo workshop · F4';
+    byId('pause-editor').textContent = withKey(this.lang === 'it' ? 'Officina del borgo' : 'Borgo workshop', 'F4', this.input.isTouch);
     byId('btn-past').setAttribute('aria-label', this.lang === 'it' ? 'Specchio temporale' : 'Time mirror');
     this.updateTitleNote();
     if (this.journal.isOpen) this.journal.refresh(this.state, this.lang);

@@ -2615,3 +2615,9 @@ canvas.blast-shake { animation: blast-shake .55s ease-out; }
   .map-departures td:nth-child(3) { grid-area: track; text-align: right; }
   .map-departures td:nth-child(4) { grid-area: when; }
 }
+
+/* Keyboard controls list means nothing on a phone: the touch buttons carry their own labels. */
+.is-touch .controls-details,
+.is-touch .title-controls {
+  display: none;
+}
