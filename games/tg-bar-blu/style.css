@@ -68,10 +68,7 @@ footer {text-align:center; padding:6px 0}
 .pass .hero {padding-block:12vh}
 .closed .hero {animation:reveal .45s ease-out; margin-bottom:16px}
 .closed h2 {margin:0; color:#ffe236; text-transform:uppercase; font-style:italic}
-.closed h1 {margin-top:16px; font-size:clamp(28px,4vw,44px)}
 .result {justify-content:space-between; gap:16px; border-bottom:1px solid #4260a3; padding:14px 0}
-.result strong {white-space:nowrap; color:#ffe236; font-size:20px}
-.closed>p {margin-top:20px; font-style:italic}
 @keyframes reveal {from {opacity:.25; transform:scale(.94)}}
 @media(prefers-reduced-motion:reduce) {.closed .hero {animation:none}}
 @media(max-width:680px) {
@@ -95,15 +92,68 @@ footer {text-align:center; padding:6px 0}
  .pass h1,.closed h1 {max-width:none}
 }
 
-.closed h3 {margin:20px 0 4px; font-size:17px; color:#d5e5ff}
-.winner {font-weight:bold; background:#0a348c; border-left:4px solid #ffe236; padding-inline:12px}
-.share {width:100%; min-height:54px; border:2px solid #709fff; background:#123da6; border-radius:7px; font-size:19px}
-.closed h1 {text-wrap:balance}
-.closed .hero p {color:#fff; font-size:clamp(18px,2.4vw,23px); line-height:1.2}
+/* La versione rimane nel markup generato dal portfolio. */
+body .item-version-banner {display:none}
+#offline {display:block; color:#adbfdf; font-size:14px}
+#error:not(:empty) {
+ position:fixed; z-index:5; left:12px; right:12px; top:env(safe-area-inset-top,0px);
+ max-width:620px; margin:auto; padding:14px; background:#a80023; color:white;
+ font-weight:bold; border:2px solid white; pointer-events:none
+}
+#screen[inert] button {opacity:.64; cursor:wait}
+#screen {overflow-wrap:anywhere}
+.choice small {display:block; text-transform:uppercase; font-size:12px; color:#154db8; letter-spacing:.09em; margin-bottom:3px}
+.choice span {padding-block:11px}
+.mode,.share {width:100%; min-height:50px; border:2px solid #709fff; background:#11368c; border-radius:7px; font-size:17px}
+.mode {margin-top:5px}
+.hint {margin-top:12px; line-height:1.35; color:#d5e5ff}
+.closed h2 {font-size:clamp(15px,3vw,20px)}
+.closed h1 {margin-top:9px; font-size:clamp(29px,4.6vw,48px); line-height:1.04}
+.closed .hero p {color:white; font-size:clamp(18px,2.4vw,23px); line-height:1.2}
+.result {position:relative; padding:15px 12px 19px; line-height:1.22}
+.result strong {text-align:right; color:#ffe236; font-size:22px; white-space:nowrap}
+.result small {display:block; font-size:15px; color:white}
+.winner {font-weight:bold; font-size:clamp(20px,3vw,26px); background:linear-gradient(105deg,#094cc8,#052573)}
+.winner strong {font-size:clamp(25px,4vw,36px)}
+.bar {position:absolute; left:0; bottom:0; height:5px; background:#7ab8ff; transform-origin:left}
+.winner .bar {background:#ffe236}
+.closed .primary {min-height:54px; margin-top:16px}
+@media(prefers-reduced-motion:no-preference) {
+ .vote .hero::before,.closed .hero::before {animation:sigla .8s ease-out}
+ .winner {animation:reveal .4s ease-out .16s backwards}
+ @keyframes sigla {from {transform:translateX(20%) rotate(-48deg) scale(.65);opacity:0}}
+}
 @media(max-width:680px) {
- .closed h1 {font-size:clamp(24px,6.6vw,32px); line-height:1.06}
- .closed .hero p {max-width:none; margin-top:12px}
+ .closed .hero p {max-width:none; margin-top:10px}
  .closed .hero {padding-block:18px}
- .result {padding-block:11px; line-height:1.2}
- .closed .primary {min-height:54px; margin-top:16px}
+ .result {gap:9px; padding:11px 9px 15px}
+ .choice span {padding-block:9px}
+ .hero p {text-wrap:pretty}
+ .vote .hero::before {top:0; width:48%; right:-7%}
+}
+@media(max-height:740px) and (max-width:680px) {
+ header {height:48px}
+ .hero {padding-block:14px}
+ h1 {font-size:clamp(27px,7.8vw,33px)}
+ .hero p {margin-top:9px; font-size:17px}
+ .vote h2 {margin:14px 0 11px; font-size:20px}
+ .choice {font-size:17px; margin-bottom:10px}
+ .choice strong {flex-basis:40px}
+ .choice span {padding:8px}
+ .choice small {display:none}
+ .mode {font-size:16px}
+ .pass .hero {padding-block:9vh}
+}
+@media(max-height:480px) and (orientation:landscape) {
+ header {height:47px}
+ #logo {font-size:27px}
+ .strip {padding:6px 12px; font-size:15px}
+ .hero,.pass .hero {padding:13px 22% 13px 14px}
+ .hero::before {width:25%; right:0}
+ h1 {font-size:27px; max-width:none}
+ .hero p {margin-top:6px; font-size:17px}
+ .vote h2 {margin:12px 0; font-size:20px}
+ .choice span {padding:8px 12px}
+ .choice {font-size:17px; min-height:50px}
+ .choice small {display:none}
 }

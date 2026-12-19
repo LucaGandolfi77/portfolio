@@ -1,55 +1,65 @@
 import { tg } from './config.js';
+import { final, move, start, stories, total, verdict, votes } from './game.js';
+import { key, load, save } from './storage.js';
+import { download, makePoster } from './poster.js';
 
-const key = 'tg-bar-blu:serata:v1';
 const screen = document.querySelector('#screen');
 const error = document.querySelector('#error');
-const empty = () => ({ phase: 'vote', counts: tg.titoli.map(() => 0) });
-let state = empty();
-let unlockedAt = 0;
-
+const reset = document.querySelector('#reset');
+const strip = document.querySelector('.strip span');
+const clock = document.querySelector('time');
+const format = new Intl.DateTimeFormat('it-IT', { timeStyle: 'medium' });
+let state;
+let lock;
 document.title = tg.nome + ' — ' + tg.edizione.toUpperCase();
 document.querySelector('#logo').textContent = tg.nome;
 document.querySelector('.strip b').textContent = tg.fascia;
-document.querySelector('.strip span').textContent = tg.edizione;
-function tick() {
-  document.querySelector('time').textContent = new Date().toLocaleTimeString('it-IT');
-}
+const tick = () => { clock.textContent = format.format(new Date()); };
 tick();
 setInterval(tick, 1000);
 
 function restore() {
+  error.textContent = '';
   try {
-    state = JSON.parse(localStorage.getItem(key)) || empty();
-    render();
+    state = load();
   } catch {
-    error.textContent = 'Serata non leggibile. Verifica lo spazio locale o azzera la serata.';
+    state = null;
+    screen.replaceChildren();
+    error.textContent = 'Serata non leggibile. Verifica la memoria locale, riprova o azzera la serata.';
+    button('Riprova', 'primary', restore);
+    return;
   }
+  render();
 }
-restore();
-window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
-window.addEventListener('storage', event => { if (event.key === key) restore(); });
 
 function change(next) {
+  if (next === state) return;
   try {
-    localStorage.setItem(key, JSON.stringify(next));
+    if (!save(next)) {
+      restore();
+      error.textContent = 'Serata aggiornata in un’altra scheda. Riprova qui.';
+      return;
+    }
   } catch {
-    error.textContent = 'Salvataggio non riuscito. Abilita la memoria locale e riprova.';
+    error.textContent = 'Modifica non salvata. Verifica lo spazio libero e riprova.';
     return;
   }
   state = next;
   error.textContent = '';
-  // Un secondo tocco nello stesso punto non deve attivare la nuova schermata.
-  unlockedAt = performance.now() + 550;
   render();
-  screen.focus({ preventScroll: true });
+  // Il secondo tocco non deve attivare i comandi della nuova schermata.
+  clearTimeout(lock);
+  screen.inert = reset.disabled = true;
+  lock = setTimeout(() => {
+    screen.inert = reset.disabled = false;
+    screen.focus({ preventScroll: true });
+  }, 350);
   window.scrollTo(0, 0);
 }
 
-document.querySelector('#reset').onclick = () => {
-  if (performance.now() >= unlockedAt && confirm('Azzerare la serata? Tutti i voti andranno persi.')) {
-    change(empty());
-  }
-};
+function act(action, index) {
+  change(move(state, action, index));
+}
 
 function add(parent, tag, text, className = '') {
   const node = document.createElement(tag);
@@ -62,123 +72,123 @@ function add(parent, tag, text, className = '') {
 function button(text, className, action) {
   const node = add(screen, 'button', text, className);
   node.onclick = () => {
-    if (performance.now() >= unlockedAt && node.isConnected) action();
+    if (!screen.inert && node.isConnected) action();
   };
   return node;
 }
 
+function ballot(hero) {
+  const last = final(state);
+  add(hero, 'h1', last ? tg.votoFinale : tg.apertura);
+  add(hero, 'p', last ? tg.finalisti : tg.testimoni);
+  add(screen, 'h2', last ? 'Vota un finalista' : tg.domanda);
+  stories(state).forEach(({ title, category }, i) => {
+    const row = button('', 'choice', () => act('vote', i));
+    add(row, 'strong', String(i + 1).padStart(2, '0'));
+    const copy = add(row, 'span', '');
+    add(copy, 'small', category);
+    copy.append(title);
+  });
+}
+
+function exportsFor(result) {
+  let file;
+  let task;
+  const prepare = () => task ??= makePoster(result).catch(e => { task = null; throw e; });
+  const saveButton = button('Salva il verdetto', 'primary', async () => {
+    saveButton.disabled = true;
+    try {
+      const png = await prepare();
+      if (saveButton.isConnected) download(png);
+    } catch {
+      error.textContent = 'PNG non disponibile. Riprova.';
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+  if (!navigator.share || !navigator.canShare) return;
+  // Prepara lo stesso file prima del gesto che apre il menu nativo di iOS.
+  const share = button('Condividi il PNG', 'share', async () => {
+    try {
+      await navigator.share({ files: [file] });
+    } catch (e) {
+      if (e.name !== 'AbortError') error.textContent = 'Condivisione non riuscita. Usa “Salva il verdetto”.';
+    }
+  });
+  share.hidden = true;
+  setTimeout(async () => {
+    if (!share.isConnected) return;
+    try {
+      file = await prepare();
+      share.hidden = !navigator.canShare({ files: [file] });
+    } catch { share.hidden = true; }
+  }, 400);
+}
+
+function results(hero) {
+  const result = verdict(state);
+  const { rows, label, comment, isFinal } = result;
+  add(hero, 'h2', tg.ufficiali + ' · ' + votes(result.total));
+  add(hero, 'h1', isFinal && result.winners.length > 1 ? tg.anno + ' · ' + label : label);
+  add(hero, 'p', comment);
+  rows.forEach(({ title, count, percent, won }, i) => {
+    const row = add(screen, 'div', '', won ? 'result winner' : 'result');
+    add(row, 'span', title);
+    const stat = add(row, 'strong', percent + '%');
+    add(stat, 'small', votes(count));
+    const bar = add(row, 'div', '', 'bar');
+    bar.style.width = percent + '%';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+        { duration: 540, delay: Math.min(i * 70, 350), fill: 'backwards', easing: 'ease-out' });
+      const began = performance.now();
+      function countUp(now) {
+        if (!stat.isConnected) return;
+        const progress = Math.min(1, Math.max(0, (now - began) / 540));
+        stat.lastChild.textContent = votes(Math.round(progress * count));
+        if (progress < 1) requestAnimationFrame(countUp);
+      }
+      requestAnimationFrame(countUp);
+    }
+  });
+  if (state.round && !isFinal) add(screen, 'p', tg.turno, 'hint');
+  exportsFor(result);
+  if (!isFinal) {
+    button(state.round === 5 ? 'Vai alla finalissima →' : 'Prossima edizione →', 'close', () => act('next'));
+  }
+}
+
 function render() {
-  const { phase, counts } = state;
+  const { phase, round } = state;
   screen.replaceChildren();
   screen.className = phase;
+  strip.textContent = final(state) ? tg.finale : round ? 'Serata · ' + round + ' di 5' : tg.edizione;
   const hero = add(screen, 'div', '', 'hero');
-  if (phase === 'vote') {
-    add(hero, 'h1', tg.apertura);
-    add(hero, 'p', tg.testimoni);
-    add(screen, 'h2', tg.domanda);
-    tg.titoli.forEach((title, i) => {
-      const row = button('', 'choice', () => {
-        const updated = counts.slice();
-        updated[i]++;
-        change({ phase: 'pass', counts: updated });
-      });
-      add(row, 'strong', String(i + 1).padStart(2, '0'));
-      add(row, 'span', title);
-    });
-  } else if (phase === 'pass') {
+  if (phase === 'closed') return results(hero);
+  if (phase === 'vote') ballot(hero);
+  else {
     add(hero, 'h1', tg.passaggio);
     add(hero, 'p', tg.segreto);
-    button('Tocca a me', 'primary', () => change({ phase: 'vote', counts }));
-  } else {
-    const winners = tg.titoli.filter((_, i) => counts[i] === Math.max(...counts));
-    const label = [null, tg.vincitore, tg.pareggio, tg.triplo][winners.length];
-    add(hero, 'h2', label);
-    winners.forEach(title => add(hero, 'h1', title));
-    const comment = winners.length === 1 ? tg.commenti[counts.indexOf(Math.max(...counts))] : tg.firma;
-    add(hero, 'p', comment);
-    add(screen, 'h3', votes(counts.reduce((sum, n) => sum + n, 0)) + ' in totale');
-    tg.titoli.forEach((title, i) => {
-      const row = add(screen, 'div', '', counts[i] === Math.max(...counts) ? 'result winner' : 'result');
-      add(row, 'span', title);
-      add(row, 'strong', votes(counts[i]));
-    });
-    const canvas = poster(label, counts, comment);
-    button('Salva il verdetto', 'primary', () => save(canvas));
-    if (navigator.share && navigator.canShare) {
-      // Prepara il file prima del tocco per mantenere l’attivazione utente su iOS.
-      canvas.toBlob(blob => {
-        if (!blob || !hero.isConnected) return;
-        const files = [new File([blob], 'tg-bar-blu.png', { type: 'image/png' })];
-        if (!navigator.canShare({ files })) return;
-        button('Condividi il PNG', 'share', async () => {
-          error.textContent = '';
-          try {
-            await navigator.share({ files });
-          } catch (e) {
-            if (e.name !== 'AbortError') error.textContent = 'Condivisione non riuscita. Usa “Salva il verdetto”.';
-          }
-        });
-      }, 'image/png');
-    }
-    return;
+    button('Tocca a me', 'primary', () => act('pass'));
+  }
+  if (!total(state) && round <= 1) {
+    button(round ? 'Torna all’edizione singola' : 'Modalità serata · 5 edizioni + finale', 'mode', () => act('mode'));
+    if (round) add(screen, 'p', tg.turno, 'hint');
   }
   const close = button('Chiudi votazioni', 'close', () => {
-    if (counts.some(Boolean) && confirm('Chiudere le votazioni e mostrare i risultati a tutti?')) change({ phase: 'closed', counts });
+    if (confirm('Chiudere le votazioni e mostrare i risultati a tutti?')) act('close');
   });
-  close.disabled = !counts.some(Boolean);
+  close.disabled = !total(state);
 }
 
-function votes(n) {
-  return n + (n === 1 ? ' voto' : ' voti');
-}
-
-function poster(label, counts, comment) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  const ctx = canvas.getContext('2d');
-  // Misura prima le righe per adattare l'altezza anche alle battute più lunghe.
-  ctx.font = 'bold 52px Arial';
-  const lines = tg.titoli.map(title => {
-    const rows = [''];
-    for (const word of title.split(' ')) {
-      const line = (rows.at(-1) + ' ' + word).trim();
-      if (ctx.measureText(line).width > 920) rows.push(word);
-      else rows[rows.length - 1] = line;
-    }
-    return rows;
-  });
-  canvas.height = 460 + lines.reduce((h, rows) => h + 130 + rows.length * 62, 0);
-  ctx.fillStyle = '#041344';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  function print(text, y, size, color = 'white') {
-    ctx.fillStyle = color;
-    ctx.font = 'bold ' + size + 'px Arial';
-    ctx.fillText(text, 76, y, 928);
-  }
-  print(tg.nome, 125, 86);
-  ctx.fillStyle = '#df0026';
-  ctx.fillRect(0, 172, 1080, 118);
-  print(label.toUpperCase(), 252, 60);
-  let y = 332;
-  for (const i of counts.map((_, i) => i).sort((a, b) => counts[b] - counts[a])) {
-    ctx.fillStyle = counts[i] === Math.max(...counts) ? '#064de3' : '#102660';
-    ctx.fillRect(44, y, 992, lines[i].length * 62 + 110);
-    print(votes(counts[i]), y + 60, 42, '#ffe134');
-    y += 130;
-    for (const line of lines[i]) {
-      print(line, y, 52);
-      y += 62;
-    }
-  }
-  print(comment, y + 68, 34);
-  return canvas;
-}
-
-function save(canvas) {
-  const link = document.createElement('a');
-  link.href = canvas.toDataURL('image/png');
-  link.download = 'tg-bar-blu.png';
-  document.body.append(link);
-  link.click();
-  link.remove();
+reset.onclick = () => {
+  if (confirm('Azzerare la serata? Tutti i voti e i finalisti andranno persi.')) change(start());
+};
+restore();
+window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
+window.addEventListener('storage', event => { if (!event.key || event.key === key) restore(); });
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+    if (reg.scope === new URL('./', location.href).href) document.querySelector('#offline').textContent = 'Disponibile offline';
+  }).catch(() => {});
 }

@@ -44,8 +44,8 @@ async function run(browser) {
   assert.equal(await find('.pass').count(), 1);
   await closePoll();
   await page.reload();
-  assert.equal(await find('h2').textContent(), 'Edizione doppia');
-  assert.deepEqual(await find('.result strong').allTextContents(), ['1 voto', '1 voto', '0 voti']);
+  assert.equal(await find('h1').textContent(), 'Edizione doppia');
+  assert.deepEqual(await find('.result small').allTextContents(), ['1 voto', '1 voto', '0 voti']);
   assert.equal(await find('.hero').evaluate(el => getComputedStyle(el).animationName), 'none');
 
   const download = page.waitForEvent('download', { timeout: 5000 });
@@ -54,6 +54,7 @@ async function run(browser) {
   const png = require('node:fs').readFileSync(file);
   assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
   assert.equal(png.readUInt32BE(16), 1080);
+  assert.equal(png.readUInt32BE(20), 1920);
 
   await reset(false);
   assert.equal(await find('.closed').count(), 1);
@@ -65,14 +66,14 @@ async function run(browser) {
     Object.defineProperty(navigator, 'canShare', { value: data => data.files[0].type === 'image/png' });
     Object.defineProperty(navigator, 'share', { value: data => { window.sent = data.files[0]; } });
   });
-  const third = await find('.choice span').last().textContent();
+  const third = await find('.choice span').last().evaluate(el => el.lastChild.textContent);
   await tap('.choice:nth-of-type(3)');
   await closePoll();
-  assert.deepEqual(await find('h1').allTextContents(), [third]);
+  assert.deepEqual(await find('.winner span').allTextContents(), [third]);
 
   await tap('.share');
   assert(await page.evaluate(() => window.sent.name === 'tg-bar-blu.png' && window.sent.size > 1000));
-  assert.equal(await find('h3').textContent(), '1 voto in totale');
+  assert.match(await find('h2').textContent(), /1 voto/);
 
   await reset(true);
   for (let i = 1; i <= 3; i++) {
@@ -80,7 +81,35 @@ async function run(browser) {
     if (i < 3) await tap('.primary');
   }
   await closePoll();
-  assert.equal(await find('h1').count(), 3);
+  assert.equal(await find('.winner').count(), 3);
+  await tap('.close');
+  await tap('.mode');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {timeout: 10000});
+  await page.context().setOffline(true);
+  await page.reload();
+  const finalists = [];
+  for (let round = 1; round <= 5; round++) {
+    assert.equal(await find('.choice').count(), 3);
+    await tap('.choice:nth-of-type(1)');
+    await closePoll();
+    finalists.push(await find('.winner span').textContent());
+    await tap('.close');
+  }
+  await page.reload();
+  assert.deepEqual(await find('.choice span').evaluateAll(nodes => nodes.map(n => n.lastChild.textContent)), finalists);
+  await tap('.choice:nth-of-type(5)');
+  await closePoll();
+  assert.equal(await find('.winner span').textContent(), finalists[4]);
+  assert.equal(await find('.close').count(), 0);
+  const finale = page.waitForEvent('download', { timeout: 5000 });
+  await tap('.primary');
+  assert.equal((await finale).suggestedFilename(), 'tg-bar-blu.png');
+  await page.context().setOffline(false);
+  await page.evaluate(() => localStorage.setItem('tg-bar-blu:serata:v2', '{"phase":"oops"}'));
+  await page.reload();
+  assert.equal(await find('.result').count(), 0);
+  await reset(true);
+  assert.equal(await find('.choice').count(), 3);
   assert.deepEqual(errors, []);
   console.log('TG Bar Blu OK in Chromium ' + browser.version());
 }

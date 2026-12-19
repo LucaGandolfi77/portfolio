@@ -1,7 +1,7 @@
 # TG Bar Blu
 
 <!-- versioning:start -->
-**Versione:** `0.2.0`<br>
+**Versione:** `0.5.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-18
 
@@ -11,7 +11,7 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.2.0`
+`0.5.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
@@ -19,13 +19,16 @@ Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 Stampa [NON SCANSIONARE](./qr.svg) con il bordo bianco. Il QR apre
 https://lucagandolfi77.github.io/portfolio/games/tg-bar-blu/ dopo la pubblicazione.
 
-Usate un solo telefono. A ogni turno scegliete un titolo e passate il telefono.
-Chiudete le votazioni per vedere i conteggi e scaricare il PNG. Sui telefoni compatibili «Condividi il PNG» apre il menu di condivisione. Per ricominciare,
-confermate «Azzera serata». Il browser conserva solo fase e conteggi locali.
+Usate un solo telefono. Votate a turno e passate il telefono. Prima del primo voto
+potete scegliere **Modalità serata** per giocare cinque edizioni con titoli distinti.
+Tutti i primi, anche a pari merito, accedono alla finalissima con i voti azzerati.
+Salvate il PNG prima di proseguire. Per ricominciare confermate «Azzera serata».
 
-Per cambiare le battute modifica `config.js` tra una serata e l’altra.
-Mantieni tre voci in `titoli` e tre battute nello stesso ordine in `commenti` e azzera prima di cambiarne l’ordine.
+Dopo la prima apertura online attendete «Disponibile offline». Il browser salva
+solo lo stato del gioco, i titoli estratti tramite ID, i conteggi e la data di chiusura.
+Per personalizzare le notizie modificate `news` in `config.js` tra una serata e l’altra.
+Mantenete almeno 30 righe con ID distinti e stabili, rubrica, titolo e battuta.
 
-Per il test mobile con Playwright e Chromium installati, esegui dalla radice
-`npm run build`, poi `npm run serve` e, in un altro terminale,
-`node games/tg-bar-blu/tests/smoke.cjs`.
+Dalla radice eseguite `node --test games/tg-bar-blu/tests/game.test.mjs`.
+Per il collaudo con Playwright e Chromium eseguite `npm run build`, poi
+`npm run serve` e in un altro terminale `node games/tg-bar-blu/tests/smoke.cjs`.
