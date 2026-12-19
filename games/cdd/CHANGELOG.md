@@ -31,6 +31,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Le fini partita usavano `setTimeout` e scattavano anche in pausa. Ora passano da `api.finish()` nel loop di gioco.
 - Un input tenuto premuto (versata, direzione del vassoio) viene rilasciato quando il gioco va in pausa.
 - Un pulsante tenuto premuto non viene più scambiato per un clic da tastiera, che lo rilasciava dopo 260 ms.
+- Telefono in orizzontale: il vassoio di TORTELLI AL VOLO è limitato dall'altezza dello schermo; i rulli della RIFFA salgono sotto l'HUD, così suggerimento e fumetto non li coprono più.
 
 ## [2.2.0] - 2026-12-19
 

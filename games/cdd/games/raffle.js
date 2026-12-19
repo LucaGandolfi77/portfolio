@@ -203,14 +203,28 @@ export function createRaffle(api) {
     }
   }
 
+  /* Reel box. Short landscape phones pull the reels up under the HUD so the
+   * hint and speech bubble fit below them instead of covering them. */
+  function reelBox() {
+    const h = Renderer.h;
+    const short = h < 500;
+    return {
+      top: short ? 96 : Math.max(122, h * 0.22),
+      height: Math.min(h * 0.34, 290),
+      pipY: short ? 84 : Math.max(96, h * 0.165),
+      short
+    };
+  }
+
   function drawReel(ctx, index, suspense) {
     const w = Renderer.w;
     const h = Renderer.h;
     const cardW = Math.min(w * 0.25, 168);
-    const cardH = Math.min(h * 0.34, 290);
+    const box = reelBox();
+    const cardH = box.height;
     const cx = reelCenterX(index);
     const x = cx - cardW / 2;
-    const y = Math.max(122, h * 0.22);
+    const y = box.top;
     const locked = !state.spin[index];
     const glowGold = (suspense && index === 2) || (state.phase === 'result' && state.celebrating);
 
@@ -300,7 +314,8 @@ export function createRaffle(api) {
     const suspense = isSuspense();
 
     // Draw progress pips above reels
-    const pipY = Math.max(96, h * 0.165);
+    const box = reelBox();
+    const pipY = box.pipY;
     const pipGap = 24;
     const pipStart = w / 2 - ((DRAWS - 1) * pipGap) / 2;
     for (let i = 0; i < DRAWS; i++) {
@@ -340,8 +355,8 @@ export function createRaffle(api) {
     }
 
     // Center info / speech bubble cleanly positioned between reels and #actionBar
-    const cardBottom = Math.max(122, h * 0.22) + Math.min(h * 0.34, 290);
-    const bubbleY = Math.min(h - 168, cardBottom + 18);
+    const cardBottom = box.top + box.height;
+    const bubbleY = box.short ? cardBottom + 10 : Math.min(h - 168, cardBottom + 18);
     const bw = Math.min(w * 0.64, 380);
 
     if (state.comment) {
