@@ -4,7 +4,7 @@
 
 ### Added
 
-- Vitest suite (52 tests) for pathfinding, map generation, simulation, AI, saves, control groups, tutorial and campaign (`npm test`).
+- Vitest suite (51 tests) for pathfinding, map generation, simulation, AI, saves, control groups, tutorial and campaign (`npm test`).
 - Control groups 1–9 (Shift/Ctrl/Cmd+digit assigns, Alt+digit adds, digit recalls, double-press centres) with touch chips (tap / long-press), stored in the autosave.
 - More hotkeys: `E` and `Ctrl/Cmd+A` select the army.
 - Three AI difficulty levels (Squire, Knight, Marshal) chosen on the main menu and kept in settings and saves.
