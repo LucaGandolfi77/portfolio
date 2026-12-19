@@ -44,6 +44,19 @@ a { color: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; border-radius: 6px; }
 .hidden { display: none !important; }
 .screen { position: fixed; inset: 0; }
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+#game:focus, #overlayPanel:focus, #hubTitle:focus { outline: none !important; }
 
 /* ─── Stage layers ─── */
 #stage3d {
@@ -422,6 +435,12 @@ html[data-cdd-stage="loading"] .hub {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 .hub-dot { opacity: 0.5; }
+#hubDaily { white-space: nowrap; }
+#hubDaily.daily-done {
+  color: var(--yellow);
+  font-weight: 900;
+  text-shadow: 0 0 12px rgba(255, 220, 61, 0.45), 0 1px 6px rgba(0, 0, 0, 0.9);
+}
 
 /* Ticket cards */
 .menu-grid {
@@ -808,7 +827,7 @@ html[data-cdd-stage="loading"] .hub {
 .dj-controls button:nth-child(1) { border-color: var(--yellow); color: var(--yellow); }
 .dj-controls button:nth-child(2) { border-color: var(--red-hot); color: #ff8b98; }
 .dj-controls button:nth-child(3) { border-color: var(--cream); color: var(--cream); }
-.dj-controls button:nth-child(4) { border-color: var(--gold); color: var(--gold-light); }
+.dj-controls button:nth-child(4) { border-color: #ffb04a; color: #ffb04a; }
 .dj-controls button:active { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
 .action-bar {
   position: fixed;
@@ -867,6 +886,8 @@ html[data-cdd-stage="loading"] .hub {
   border-color: rgba(255, 243, 220, 0.28);
 }
 .btn-ghost:hover { border-color: var(--yellow); color: var(--yellow); }
+.btn-share { color: var(--gold-light); border-color: rgba(244, 207, 122, 0.42); }
+.btn-share:hover { border-color: var(--yellow); color: var(--yellow); }
 
 /* ─── Overlay / panels ─── */
 .overlay {
@@ -929,6 +950,9 @@ html[data-cdd-stage="loading"] .hub {
 }
 .panel h3 { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-light); margin: 16px 0 8px; }
 .panel-copy { font-size: 0.8rem; line-height: 1.55; color: var(--cream-dim); }
+.panel-venue { margin-top: 9px; font-size: 0.68rem; letter-spacing: 0.04em; line-height: 1.5; color: var(--gold-light); }
+.panel-venue a { color: var(--yellow); text-decoration: underline; text-underline-offset: 2px; }
+.panel-venue a:hover { color: var(--cream); }
 .panel-note { font-size: 0.6rem; letter-spacing: 0.1em; color: rgba(255, 243, 220, 0.52); margin-top: 16px; }
 .panel-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
 .rules-list { list-style: none; text-align: left; display: flex; flex-direction: column; gap: 7px; margin-top: 4px; }
@@ -1011,6 +1035,7 @@ html[data-cdd-stage="loading"] .hub {
   font-weight: 800;
   letter-spacing: 0.06em;
 }
+.unlock.daily-unlock { background: rgba(224, 38, 58, 0.2); border-color: rgba(255, 220, 61, 0.55); }
 
 .pagella-rank {
   display: inline-block;

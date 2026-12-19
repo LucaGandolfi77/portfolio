@@ -24,17 +24,17 @@
 <body data-screen="loading">
   <!-- Real-time 3D theatre (Blender GLB, Three.js). Falls back to the 2D canvas backdrop. -->
   <canvas id="stage3d" aria-hidden="true"></canvas>
-  <canvas id="game" aria-label="Cena della Ditta — area di gioco"></canvas>
+  <canvas id="game" tabindex="-1" aria-label="Area di gioco" data-i18n-aria="aria.gameArea"></canvas>
   <div id="grain" aria-hidden="true"></div>
 
   <!-- Loading -->
-  <section id="loading" class="screen loading" aria-label="Caricamento">
+  <section id="loading" class="screen loading" aria-label="Caricamento" data-i18n-aria="aria.loading">
     <div class="loading-inner">
       <img class="loading-icon" src="./icons/icon-192.png" alt="">
       <div class="loading-kicker">FIDENZA · 19 DICEMBRE 2026</div>
       <div class="loading-title">CENA DELLA DITTA</div>
       <div class="loading-year">'26</div>
-      <div class="loading-bar" role="progressbar" aria-label="Caricamento"><i id="loadingFill"></i></div>
+      <div class="loading-bar" role="progressbar" aria-label="Caricamento" data-i18n-aria="aria.loading"><i id="loadingFill"></i></div>
       <div class="loading-text" id="loadingText">ALZIAMO IL SIPARIO…</div>
     </div>
   </section>
@@ -43,16 +43,16 @@
   <section id="hub" class="screen hub hidden" aria-label="Cena della Ditta 2026">
     <div class="hub-shell">
       <header class="hub-top">
-        <div class="hub-tools" role="group" aria-label="Impostazioni">
+        <div class="hub-tools" role="group" aria-label="Impostazioni" data-i18n-aria="aria.settings">
           <button id="langBtn" class="tool" type="button" aria-label="Italiano / English"><span id="langLabel">IT</span></button>
-          <button id="muteBtn" class="tool" type="button" aria-label="Mute">🔊</button>
-          <button id="outfitTool" class="tool" type="button" aria-label="Outfit">👔</button>
-          <button id="infoBtn" class="tool tool-info" type="button" aria-label="Info">i</button>
+          <button id="muteBtn" class="tool" type="button" aria-label="Muta audio">🔊</button>
+          <button id="outfitTool" class="tool" type="button" aria-label="Cambia outfit" data-i18n-aria="aria.outfit">👔</button>
+          <button id="infoBtn" class="tool tool-info" type="button" aria-label="Informazioni" data-i18n-aria="aria.info">i</button>
         </div>
 
         <div class="hub-hero">
           <div class="hub-kicker" id="hubKicker" data-i18n="hub.kicker">FIDENZA · 19 DICEMBRE 2026 · ANNO '26</div>
-          <h1 id="hubTitle" class="marquee-title" aria-label="CENA DELLA DITTA">
+          <h1 id="hubTitle" class="marquee-title" tabindex="-1" aria-label="CENA DELLA DITTA">
             <span class="mt-layer mt-outer" aria-hidden="true"><span class="mt-word">CENA DELLA</span> <span class="mt-word">DITTA</span></span>
             <span class="mt-layer mt-ink" aria-hidden="true"><span class="mt-word">CENA DELLA</span> <span class="mt-word">DITTA</span></span>
             <span class="mt-layer mt-fill"><span class="mt-word">CENA DELLA</span> <span class="mt-word">DITTA</span></span>
@@ -75,9 +75,11 @@
         <span id="hubTotal">0 PT</span>
         <span class="hub-dot" aria-hidden="true">·</span>
         <span id="hubDjStatus">DJ SET 0/4</span>
+        <span class="hub-dot" aria-hidden="true">·</span>
+        <span id="hubDaily">SFIDA 0/5</span>
       </div>
 
-      <main class="menu-grid" aria-label="Minigiochi">
+      <main class="menu-grid" aria-label="Minigiochi" data-i18n-aria="aria.minigames">
         <button class="game-card" data-game="runner" type="button">
           <span class="card-no" aria-hidden="true">01</span>
           <span class="card-art"><img src="./assets/generated/props/table.webp" alt="" draggable="false"></span>
@@ -175,16 +177,16 @@
     </div>
     <div class="gh-side">
       <span id="ghExtra"></span>
-      <button id="ghPause" class="gh-pause" type="button" aria-label="Pausa">II</button>
+      <button id="ghPause" class="gh-pause" type="button" aria-label="Pausa" data-i18n-aria="aria.pause">II</button>
     </div>
   </div>
 
   <!-- Controls -->
   <div id="runnerControls" class="controls runner-controls hidden">
-    <button id="ctrlLeft" type="button" aria-label="Corsia sinistra">◀</button>
+    <button id="ctrlLeft" type="button" aria-label="Corsia sinistra" data-i18n-aria="aria.leftLane">◀</button>
     <button id="ctrlJump" class="ctrl-jump" type="button">SALTA</button>
-    <button id="ctrlThrow" class="ctrl-throw hidden" type="button" aria-label="Lancia piatto">🍽 0</button>
-    <button id="ctrlRight" type="button" aria-label="Corsia destra">▶</button>
+    <button id="ctrlThrow" class="ctrl-throw hidden" type="button" aria-label="Lancia piatto" data-i18n-aria="aria.throwPlate">🍽 0</button>
+    <button id="ctrlRight" type="button" aria-label="Corsia destra" data-i18n-aria="aria.rightLane">▶</button>
   </div>
 
   <div id="djControls" class="controls dj-controls hidden">
@@ -200,10 +202,11 @@
 
   <!-- Panels -->
   <div id="overlay" class="overlay hidden">
-    <div id="overlayPanel" class="panel" role="dialog" aria-modal="true"></div>
+    <div id="overlayPanel" class="panel" role="dialog" aria-modal="true" tabindex="-1"></div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="srLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script type="module" src="./app.js"></script>
   <script>

@@ -2,6 +2,42 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [2.2.0] - 2026-12-19
+
+### Added
+
+- Biglietti condivisibili: risultati e Pagella esportano una card PNG 4:5 (1080×1350) in stile Red Curtain con punteggio, medaglia, statistiche, serie e `@cena_della_ditta`; condivisione nativa via Web Share quando disponibile, altrimenti download (`share.js`, pulsante `📸 CONDIVIDI`).
+- Sfida della serata: obiettivo giornaliero «gioca tutti e 5 i minigiochi» con avanzamento nell'hub (`SFIDA n/5`), badge nella schermata risultati, serie di giorni consecutivi (🔥) e record serie nella Pagella; salvataggio retrocompatibile in `cdd.save.v2`.
+- Info della cena arricchite con Via Michele Leoni 12 · Fidenza e link a `@cena_della_ditta`.
+- Test unitari `games/cdd/test/state.test.mjs` (9 test) per punteggi, medaglie, soglie, sblocco DJ SET, ranghi, outfit, sfida giornaliera, serie, reset e persistenza.
+- Test e2e per sfida della serata ed esportazione PNG di risultati e Pagella (12 test per progetto, 24 totali tra chromium e mobile-chromium).
+
+### Changed
+
+- `Save.record()` accetta una data opzionale per testare la serie giornaliera; la Pagella mostra serie corrente e record serie.
+- Card risultati: punteggio più arioso, badge sfida e pulsante di condivisione; il service worker precachea anche `share.js`.
+- README aggiornato con sfida della serata, condivisione e test unitari.
+
+## [2.1.0] - 2026-12-18
+
+### Added
+
+- Dialoghi accessibili: focus iniziale sul pannello con `aria-labelledby`, focus trap su Tab/Shift+Tab, ripristino del focus alla chiusura, focus sul canvas all'avvio di un gioco e ritorno sulla scheda giocata nell'hub.
+- Regione live `#srLive` per annunciare avvio partita, ripresa e risultati; etichette ARIA localizzate IT/EN (`data-i18n-aria`) e pulsante audio con etichetta dinamica.
+- Test e2e per gestione del focus/annunci/label localizzate e per la riapertura offline del teatro 3D via service worker.
+
+### Changed
+
+- Canvas dei minigiochi in palette Red Curtain: pannelli scuro/oro, testi crema/giallo zolfo, RIFFA con tamburo illuminato e indicatore `MATCH 3?!` localizzato, MIGLIOR OUTFIT e runner con biglietti e badge coerenti.
+- GLB del teatro alleggerito da 3,5 MB a 529 KB (~19k triangoli contro ~74k): bevel a un segmento, sfere a basso poligono, testo 3D dell'insegna a risoluzione ridotta e sottotitolo disegnato come texture nitida in `stage3d.js`; rimossi gli UV inutilizzati.
+- Service worker: il teatro 3D (GLB + Three.js) non viene più precaricato all'install; viene messo in cache on demand e riscaldato in background dopo l'avvio dell'hub (`cdd:warm`), evitando download duplicati.
+- Throttle del render 3D su rasterizzatori software portato a 500 ms per non bloccare l'interazione.
+
+### Fixed
+
+- `TRIS?!` non più intraducibile in modalità inglese (ora `MATCH 3?!`).
+- Il focus torna sul canvas dopo la ripresa dalla pausa e sulla scheda del minigioco appena giocato tornando all'hub.
+
 ## [2.0.0] - 2026-12-18
 
 ### Added

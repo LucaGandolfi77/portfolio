@@ -1,6 +1,22 @@
-/* Cena della Ditta 2026 — shared canvas renderer */
+/* Cena della Ditta 2026 — shared canvas renderer (Red Curtain palette) */
+
+export const THEME = {
+  ink: '#140608',
+  cream: '#fff3dc',
+  yellow: '#ffdc3d',
+  yellowHot: '#fff27a',
+  gold: '#f4cf7a',
+  goldDeep: '#d9a441',
+  red: '#e0263a',
+  redDeep: '#8e1020',
+  green: '#39a96b',
+  ticket: 'rgba(24, 8, 13, 0.94)',
+  ticketStroke: 'rgba(244, 207, 122, 0.55)',
+  dim: 'rgba(255, 243, 220, 0.72)'
+};
 
 export const Renderer = {
+  theme: THEME,
   canvas: null,
   ctx: null,
   w: 0,
@@ -33,9 +49,9 @@ export const Renderer = {
   vignette(top = 0.3, bottom = 0.45) {
     const { ctx, w, h } = this;
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, `rgba(20, 9, 5, ${top})`);
-    g.addColorStop(0.42, 'rgba(20, 9, 5, 0.05)');
-    g.addColorStop(1, `rgba(20, 9, 5, ${bottom})`);
+    g.addColorStop(0, `rgba(8, 2, 5, ${top})`);
+    g.addColorStop(0.42, 'rgba(8, 2, 5, 0.05)');
+    g.addColorStop(1, `rgba(8, 2, 5, ${bottom})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   },
@@ -69,7 +85,7 @@ export const Renderer = {
     const { ctx } = this;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#1a0d08';
+    ctx.fillStyle = '#080204';
     ctx.beginPath();
     ctx.ellipse(x, y, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2);
     ctx.fill();
@@ -86,11 +102,11 @@ export const Renderer = {
     ctx.arcTo(x, y, x + w, y, radius);
     ctx.closePath();
   },
-  panel(x, y, w, h, fill = 'rgba(247, 236, 216, 0.96)', stroke = 'rgba(168, 29, 42, 0.8)') {
+  panel(x, y, w, h, fill = THEME.ticket, stroke = THEME.ticketStroke) {
     const { ctx } = this;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = 18;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    ctx.shadowBlur = 20;
     ctx.shadowOffsetY = 8;
     ctx.fillStyle = fill;
     this.roundRect(x, y, w, h, Math.min(22, w * 0.06, h * 0.28));
@@ -102,7 +118,7 @@ export const Renderer = {
     ctx.stroke();
     ctx.restore();
   },
-  text(text, x, y, size, color = '#2b1a12', align = 'center', weight = 700, font = 'Georgia, serif') {
+  text(text, x, y, size, color = THEME.cream, align = 'center', weight = 700, font = 'Georgia, serif') {
     const { ctx } = this;
     ctx.save();
     ctx.fillStyle = color;
@@ -112,7 +128,7 @@ export const Renderer = {
     ctx.fillText(text, x, y);
     ctx.restore();
   },
-  outlinedText(text, x, y, size, color = '#f7ecd8', stroke = 'rgba(22,13,9,0.85)', align = 'center', weight = 800) {
+  outlinedText(text, x, y, size, color = THEME.cream, stroke = 'rgba(8, 2, 4, 0.92)', align = 'center', weight = 800) {
     const { ctx } = this;
     ctx.save();
     ctx.font = `${weight} ${size}px Georgia, serif`;
@@ -126,7 +142,7 @@ export const Renderer = {
     ctx.fillText(text, x, y);
     ctx.restore();
   },
-  wrapText(text, x, y, maxWidth, lineHeight, size, color = '#2b1a12', align = 'center', font = 'Georgia, serif', weight = 600) {
+  wrapText(text, x, y, maxWidth, lineHeight, size, color = THEME.cream, align = 'center', font = 'Georgia, serif', weight = 600) {
     const { ctx } = this;
     ctx.save();
     ctx.fillStyle = color;
@@ -150,7 +166,7 @@ export const Renderer = {
     ctx.restore();
     return yy + lineHeight;
   },
-  progress(x, y, w, pct, color = '#d9a441', back = 'rgba(43,26,18,0.25)', h = 8) {
+  progress(x, y, w, pct, color = THEME.yellow, back = 'rgba(255, 243, 220, 0.22)', h = 8) {
     const { ctx } = this;
     ctx.save();
     ctx.fillStyle = back;
