@@ -2,6 +2,27 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [0.13.0] - 2026-12-19
+
+### Added
+
+- La nebbia della Bassa: nelle mattine d'autunno e d'inverno la nebbia fitta scende a 60-70 metri di visibilità. I lampioni restano accesi, le auto rallentano con i fendinebbia, i suoni si attutiscono e il tabellone della stazione segna «ritardo 10' per nebbia». Nuova storia di strada: Rita ti chiede di portare una cliente in stazione nel nebbione, seguendo la minimappa.
+- La stazione all'ora dei pendolari: alle 7 e alle 18 le banchine si riempiono, la gente sale e scende dai treni e le bici riempiono le rastrelliere. La voce degli annunci legge i treni veri del tabellone («Regionale R 6031 per Salsomaggiore Terme, in partenza dal binario 4»). Biglietto alla macchinetta e un controllore gentile che, se non l'hai, ti dà una multa simbolica.
+- Il Dolce Vita come luogo vivo: i clienti abituali hanno le loro ore (Arturo con la Gazzetta alle 7, gli operai alle 12:30, i genitori dopo la scuola); la domenica c'è la partita in TV e le esultanze si sentono dal parcheggio. Tessera del caffè: un timbro al giorno, al decimo Gioia ti racconta una storia del quartiere.
+- Fidentia romana sulla stessa strada: lo Specchio temporale si apre anche sulla Via Emilia di oggi (Via Cavour, fra Via Ponte Romano e Piazza Garibaldi) e ti porta nello stesso punto della Via Emilia romana, con il ponte sullo Stirone dove oggi c'è Via Ponte Romano; tornando al presente dalla strada romana ritrovi il punto corrispondente. Nella scena romana, pietre miliari e un piccolo accampamento con vallo, palizzata e tende.
+- Storie di strada, capitolo est: i giornali dell'alba da portare al Dolce Vita (5-9), la gara al tramonto lungo Via Coduro fino a Casella Vecchia (18-21) e lo scatto dell'Alta Velocità che Nadia vuole al passaggio a livello della Tangenziale.
+- L'app «Borgo» sul telefono: le foto della modalità Cartolina finiscono in una bacheca del quartiere, dove gli abitanti commentano in un dialetto leggero, e ogni settimana di gioco c'è una sfida fotografica («Il Duomo al tramonto», «Un treno nella nebbia»…).
+- Coduro e Casella Vecchia sono luoghi con nome: zone, scoperte, scene di quartiere e tessere del mosaico nella zona est e sud (96 scoperte in tutto).
+
+### Changed
+
+- Sugli schermi touch i menu non mostrano più i tasti della tastiera («Prima persona · B», «Officina del borgo · F4»).
+- Alberi a celle di 256 metri: chiome complete vicino, chiome leggere lontano, nessun albero oltre la nebbia. Nella prova a misura di telefono (profilo Eco, 375×812) i triangoli disegnati scendono di circa due terzi lontano dal centro; vedi PERFORMANCE.md.
+
+### Fixed
+
+- Tornare al presente con lo Specchio temporale non interrompe più il passaggio con un errore audio.
+
 ## [0.12.0] - 2026-12-18
 
 ### Changed

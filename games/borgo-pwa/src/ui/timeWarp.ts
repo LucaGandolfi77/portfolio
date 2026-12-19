@@ -1,5 +1,6 @@
 import { epochNames, epochOrder, gateDistance, mirrorRadius, nearestGate, isAlternateEpoch, type Epoch } from '../game/epochs';
 import { historicalEras } from '../data/historicalEras';
+import { onMappedEmilia } from '../game/viaEmilia';
 import type { Language } from '../data/types';
 
 export function chooseEpoch(lang: Language, current: Epoch, position: {x:number;z:number}): Promise<Epoch | null> {
@@ -9,9 +10,11 @@ export function chooseEpoch(lang: Language, current: Epoch, position: {x:number;
   const title = document.createElement('h2'); title.textContent = it ? 'Specchio temporale' : 'Time mirror';
   const intro = document.createElement('p');
   const gate = nearestGate(position), distance = gateDistance(position);
-  const remote = current === 'present' && distance > mirrorRadius;
+  const emilia = current === 'present' && onMappedEmilia(position);
+  const remote = current === 'present' && distance > mirrorRadius && !emilia;
   intro.textContent = current !== 'present'
     ? (it ? 'Scegli una nuova epoca o torna al presente da qui.' : 'Choose another era or return to the present from here.')
+    : emilia && distance > mirrorRadius ? (it ? 'Sei sulla Via Emilia: con Fidentia romana arrivi nello stesso punto della strada, duemila anni fa.' : 'You are on the Via Emilia: Roman Fidentia puts you on the same spot of the road, two thousand years ago.')
     : !remote ? (it ? 'Il portale è aperto. Scegli un’epoca.' : 'The portal is open. Choose an era.')
       : (it ? 'Avvicinati a un portale per partire. Più vicino · ' : 'Approach a portal to travel. Nearest · ') +
         gate.name[lang] + ' · ' + Math.round(distance) + ' m';
@@ -30,7 +33,9 @@ export function chooseEpoch(lang: Language, current: Epoch, position: {x:number;
         b.append(quest);
       }
     }
-    b.disabled = epoch === current || remote;
+    // Away from a portal, the Via Emilia only leads to the Roman road.
+    const roadOnly = emilia && distance > mirrorRadius;
+    b.disabled = epoch === current || remote || (roadOnly && epoch !== 'roman');
     b.onclick = () => { choice=epoch; dialog.close(); }; nav.append(b);
   }
   const note=document.createElement('p');

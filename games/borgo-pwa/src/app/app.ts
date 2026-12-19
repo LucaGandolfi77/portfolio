@@ -34,7 +34,7 @@ import { AnimatedPeople } from '../rendering/AnimatedPeople';
 import { DistrictScenes } from '../world/DistrictScenes';
 import { EpochWorld } from '../world/EpochWorld';
 import { inHistoricCentre, isAlternateEpoch, epochNames, nearestGate, type Epoch } from '../game/epochs';
-import { HistoricalWorld, HISTORY_SPAWN } from '../world/HistoricalWorld';
+import { HistoricalWorld, HISTORY_ORIGIN, HISTORY_SPAWN } from '../world/HistoricalWorld';
 import { prepareHistoricalAssets, activateHistoricalAssets, releaseHistoricalAssets } from '../world/HistoricalAssets';
 import { historicalEras } from '../data/historicalEras';
 import { chooseEpoch, playTimeWarp } from '../ui/timeWarp';
@@ -86,7 +86,7 @@ import { StreetTraffic } from '../world/StreetTraffic';
 import { SkidMarks } from '../world/SkidMarks';
 import { buildRailInfrastructure, type RailInfrastructure } from '../world/RailTrack';
 import { MainlineTrains } from '../world/MainlineTrains';
-import { BEYOND, CROSSINGS, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
+import { BEYOND, CROSSINGS, mainlineStates, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, boardDepartures, fogDelayNote, highspeedNear, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
 import { StreetStoryDirector } from '../world/StreetStoryDirector';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
@@ -175,6 +175,16 @@ import { JournalPanel } from '../ui/journal';
 import type { FastTravelTarget } from '../ui/map';
 import { MapPanel } from '../ui/mappanel';
 import { TouchControls } from '../ui/touch';
+import { withKey } from '../ui/keyHints';
+import { StationLife } from '../world/StationLife';
+import { TICKET_MACHINE, announcement, buyTicket, inspect } from '../game/station';
+import { cardNote, cheering, matchOn, regularsAt, stampCard } from '../game/dolceVita';
+import { DolceVitaLife } from '../world/DolceVitaLife';
+import { fromRoman, toRoman } from '../game/viaEmilia';
+import { clearBoard, loadBoard, photoTags, postToBoard, recordPost } from '../game/borgoApp';
+import { boardThumbnail, openBorgoApp } from '../ui/borgoApp';
+import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
+const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
 import type { NpcActor } from '../world/npcs';
 import { createFestival, type FestivalActor } from '../world/festival';
 import { loadBlenderModels, type LoadedModels } from '../world/models';
@@ -305,13 +315,19 @@ export class BorgoApp {
   );
   private activeVehicle: VehicleActor | null = null;
   private currentInterior: InteriorSpec | null = null;
+  private dolceVita: DolceVitaLife | null = null;
+  private dolceCheer = false;
+  private dolceSeen = '';
+  private inCamp = false;
   private cryptReturnX = 4908.1;
   private interiorReturn: { x: number; z: number; rot: number; yaw: number; pitch: number } | null =
     null;
   private lastTrainPhase: TrainPhase | null = null;
   private rail!: RailInfrastructure;
   private mainline!: MainlineTrains;
-  private railRide: { id: string; track: TrackId; fov: number; view: 'out' | 'window'; yaw: number; pitch: number; departed: boolean; fade: number; away: number } | null = null;
+  private stationLife!: StationLife;
+  private stationVoiceAt = -1;
+  private railRide: { id: string; track: TrackId; fov: number; view: 'out' | 'window'; yaw: number; pitch: number; departed: boolean; fade: number; away: number; inspected?: boolean } | null = null;
   private railAudio = { tick: 0, warned: -10, phases: new Map<string, string>() };
   private railFade!: HTMLDivElement;
   private railViewButton!: HTMLButtonElement;
@@ -463,6 +479,7 @@ export class BorgoApp {
     this.scene.add(this.rail.group);
     this.mainline = new MainlineTrains();
     this.scene.add(this.mainline.group);
+    this.stationLife = new StationLife(this.scene, this.world.colliders);
     this.festival = createFestival(this.scene, this.isMobile);
     this.annual = new AnnualEventWorld(this.scene, this.world.colliders, this.isMobile);
     this.fairground = new Fairground(this.scene, this.isMobile, this.world.colliders);
@@ -648,6 +665,25 @@ export class BorgoApp {
       this.world.shopLights.register(models.landmarksGroup);
       this.renderer.shadowMap.needsUpdate = true;
     });
+    // Development probe for the performance walk in PERFORMANCE.md (not in the production build).
+    if (import.meta.env.DEV) (window as unknown as { __borgo: unknown }).__borgo = {
+      go: (x: number, z: number, facing = 0) => {
+        const safe = resolveCircle({ x, z }, this.player.radius + 0.05, this.world.colliders);
+        this.player.teleport(safe.x, safe.z, facing);
+        this.cameraRig.snapTo(this.player.position);
+        this.currentZone = '';
+        this.updateZone(true);
+      },
+      render: () => ({ ...this.renderer.info.render, geometries: this.renderer.info.memory.geometries,
+        dpr: this.renderer.getPixelRatio(), quality: this.state.life.quality }),
+      state: () => this.state,
+      enter: (id: string) => { const spec = INTERIORS.find(room => room.id === id); if (spec) this.enterInterior(spec); },
+      leave: () => this.exitInterior(),
+      history: () => this.historyWorld,
+      warp: (epoch: Epoch) => this.warpToEpoch(epoch),
+      scene: () => this.scene,
+      camera: () => this.camera
+    };
     requestAnimationFrame(this.frame);
   }
 
@@ -916,6 +952,12 @@ export class BorgoApp {
         if(this.travel==='walk') this.updateFootsteps();
       } else this.input.consumeLook();
       this.historyWorld.update(this.time,this.camera,this.state.settings.reducedMotion);
+      const camp=this.historyWorld.camp;
+      const inCamp=!!camp && Math.abs(this.player.position.x-HISTORY_ORIGIN.x-camp.x)<camp.half && Math.abs(this.player.position.z-HISTORY_ORIGIN.z-camp.z)<camp.half;
+      if(inCamp && !this.inCamp) this.hud.toast(this.lang==='it'
+        ? 'Accampamento romano: vallo, palizzata e tende di cuoio in file ordinate. Ricostruzione evocativa.'
+        : 'Roman camp: bank, palisade and leather tents in neat rows. An evocative reconstruction.');
+      this.inCamp=inCamp;
       this.historyWorld.donninoJourney?.update(this.state.life.donninoJourney.stage,this.time,this.state.settings.reducedMotion,this.player.position);
       this.renderer.render(this.historyWorld.scene,this.camera);
       return;
@@ -943,6 +985,7 @@ export class BorgoApp {
       ...(this.state.life.epoch==='present' ? closedCrossings(this.state.elapsed).map(c=>({...c.at,radius:c.radius,hold:true})) : [])
     ];
     this.roadClosures=roadClosures;
+    this.traffic.setFog(motionWeather.mist>=1 && this.state.life.epoch==='present');
     this.traffic.update(this.mode==='playing' ? dt : 0,1020+this.state.elapsed+this.state.life.offset,
       this.player.position,!this.currentInterior && this.mode!=='title' && this.state.life.epoch!=='eighties',
       this.state.life.quality==='eco',roadClosures,this.trafficThreat());
@@ -1029,6 +1072,7 @@ export class BorgoApp {
       if (this.state.festival.phase === 'procession') this.updateProcession(dt);
       this.world.update(dt, this.time, this.player.position);
       if (this.currentInterior) this.interiors.update(this.time, this.quality.effectiveQuality(this.state.life.quality), this.player.position);
+      this.updateDolceVita();
       this.engine.advance(this.state, dt, 'walk');
       this.updateDay();
       this.updatePlayerVisibility();
@@ -1529,12 +1573,21 @@ export class BorgoApp {
           x:this.player.position.x,z:this.player.position.z,rot:this.player.facing,
           yaw:this.cameraRig.yaw,pitch:this.cameraRig.pitch
         };
+        const emilia=epoch==='roman' && !wasHistorical ? toRoman(this.player.position,this.player.facing,this.cameraRig.yaw) : null;
         this.installHistoryWorld(epoch);
-        this.player.teleport(HISTORY_SPAWN.x,HISTORY_SPAWN.z,0);
-        this.cameraRig.reset(0,.3);
+        if(emilia){
+          const pos=resolveCircle({x:HISTORY_ORIGIN.x+emilia.x,z:HISTORY_ORIGIN.z+emilia.z},this.player.radius,this.historyWorld!.collision);
+          this.player.teleport(pos.x,pos.z,emilia.facing);
+          this.cameraRig.reset(emilia.yaw,this.cameraRig.pitch);
+          window.setTimeout(()=>this.hud.toast(this.lang==='it'?'Stesso punto della Via Emilia, duemila anni fa.':'Same spot on the Via Emilia, two thousand years ago.'),900);
+        } else {
+          this.player.teleport(HISTORY_SPAWN.x,HISTORY_SPAWN.z,0);
+          this.cameraRig.reset(0,.3);
+        }
       } else if(wasHistorical) {
+        const road=this.state.life.epoch==='roman' ? fromRoman({x:this.player.position.x-HISTORY_ORIGIN.x,z:this.player.position.z-HISTORY_ORIGIN.z},this.player.facing,this.cameraRig.yaw) : null;
         this.clearHistoryWorld();
-        const r=this.state.life.epochReturn ?? {x:-313,z:18,rot:0,yaw:0,pitch:.3};
+        const r=road ? {x:road.x,z:road.z,rot:road.facing,yaw:road.yaw,pitch:this.cameraRig.pitch} : this.state.life.epochReturn ?? {x:-313,z:18,rot:0,yaw:0,pitch:.3};
         const pos=resolveCircle(r,this.player.radius,this.world.colliders);
         this.player.teleport(pos.x,pos.z,r.rot);
         this.cameraRig.reset(r.yaw,r.pitch);
@@ -1919,7 +1972,8 @@ export class BorgoApp {
     const track = `${it ? 'Bin.' : 'Pl.'} ${TRACKS[svc.track].platform.number}`;
     const when = d.status === 'boarding' ? (it ? `parte tra ${clock(d.departsIn)}` : `leaves in ${clock(d.departsIn)}`)
       : (it ? `in arrivo tra ${clock(d.arrivesIn)}` : `arriving in ${clock(d.arrivesIn)}`);
-    return `${track} · ${name} · ${when}`;
+    const fog = d.status !== 'boarding' && localTime(this.state).mist >= 1 ? ` · ${fogDelayNote(this.lang)}` : '';
+    return `${track} · ${name} · ${when}${fog}`;
   }
 
   private updateMainline(dt: number): void {
@@ -1931,6 +1985,14 @@ export class BorgoApp {
     const eco = this.state.life.quality === 'eco';
     this.rail.catenary.visible = !eco;
     const states = this.mainline.update(t, this.camera.position, nightAt(hour) ? 1 : 0, visible, eco);
+    const station = Math.hypot(this.camera.position.x - TRACKS.A.platform.centre.x, this.camera.position.z - TRACKS.A.platform.centre.z) < 320;
+    this.stationLife.update(dt, hour, states, eco, visible && this.mode !== 'title' && station, this.state.settings.reducedMotion);
+    if (visible && station && this.mode !== 'title' && Math.floor(t / 3) !== this.stationVoiceAt) {
+      // The announcements read the real board: next arrivals and departures, the Salsomaggiore railcar included.
+      this.stationVoiceAt = Math.floor(t / 3);
+      const fog = localTime(this.state).mist >= 1;
+      this.audio.setStationLines(boardDepartures(t, 3).slice(0, 2).map(d => announcement(d, this.lang, fog)));
+    }
     const down = visible ? closedCrossings(t) : [];
     CROSSINGS.forEach((c, i) => this.rail.crossings[i].update(down.includes(c), this.time));
     if (this.mode === 'title' || !visible) return;
@@ -1982,6 +2044,13 @@ export class BorgoApp {
   }
 
   /** Index of the underpass head the walker stands at (0: platform 2, 1: platform 3), or -1. */
+  private nearTicketMachine(): boolean {
+    if (this.mode !== 'playing' || this.currentInterior || this.historyWorld || this.travel !== 'walk' ||
+      this.state.life.epoch !== 'present' || this.boarding) return false;
+    const p = this.player.position;
+    return Math.hypot(TICKET_MACHINE.x - p.x, TICKET_MACHINE.z - p.z) < 1.7;
+  }
+
   private underpassHead(): number {
     if (this.mode !== 'playing' || this.currentInterior || this.historyWorld || this.travel !== 'walk' || this.race.active ||
       this.state.life.epoch !== 'present' || this.boarding) return -1;
@@ -2078,6 +2147,13 @@ export class BorgoApp {
     this.updateDusk(dt);
     this.world.update(dt, this.time, this.camera.position);
     if (st.phase !== 'dwell') ride.departed = true;
+    if (ride.departed && !ride.inspected && st.speed > 6) {
+      ride.inspected = true;
+      const check = inspect(this.state.life.rail, this.lang);
+      byId('train-ride-hint').textContent = check.lines.join(' ');
+      this.audio.ui();
+      this.persist();
+    }
     const name = `${kindName(svc.kind, this.lang)} ${svc.number} ${it ? 'per' : 'to'} ${destination(st)[this.lang]}`;
     const stopName = st.at && st.at !== TRACKS[ride.track].platform ? `${st.at.name[this.lang]} · ` : '';
     const message = st.phase === 'dwell'
@@ -2670,6 +2746,7 @@ export class BorgoApp {
           (this.lang==='it'?' · Spazio foto non disponibile':' · Photo storage unavailable');
       }
       const image = createPostcard(this.renderer.domElement, photoTitle, this.lang, Date.now(), false, this.photoFilter());
+      if(!this.original) atlasNote+=this.postPhoto(photoTitle);
       if(this.photoJob){
         this.photoJob=false;document.getElementById('job-photo-hint')?.remove();
         const pay=completeShift(this.state.life.jobs,'fotografo',0);
@@ -2701,6 +2778,24 @@ export class BorgoApp {
       this.player.group.visible = playerVisible;
       this.player.shadow.visible = shadowVisible;
     }
+  }
+
+  /** Posts the shot on the «Borgo» board and checks the weekly challenge. Returns a note for the preview. */
+  private postPhoto(title:string):string {
+    const it=this.lang==='it';
+    if(this.state.life.epoch!=='present') return '';
+    const c=localTime(this.state), p=this.player.position;
+    const train=mainlineStates(this.state.elapsed).some(st=>onLine(st) &&
+      [0,2].some(i=>{const car=carPose(st,i);return Math.hypot(car.x-p.x,car.z-p.z)<140;}));
+    const tags=photoTags({zone:this.currentZone,hour:c.hour,mist:c.mist,rain:c.rain,snow:c.snow,train});
+    const image=boardThumbnail(this.renderer.domElement,this.photoFilter());
+    if(!image) return '';
+    const won=recordPost(this.state.life.board,c.day,tags);
+    const posted=postToBoard({id:'p'+Date.now().toString(36),image,title,day:c.day,tags,challenge:won?.id ?? null});
+    this.persist();
+    if(!posted) return it?' · Bacheca Borgo piena':' · Borgo board full';
+    if(won){this.audio.applause();return it?' · 🏆 Sfida della settimana vinta: '+won.title.it:' · 🏆 Weekly challenge won: '+won.title.en;}
+    return it?' · Pubblicata sull’app Borgo':' · Posted on the Borgo app';
   }
 
   private capturePhoto(spot: PhotoSpot): void {
@@ -2931,6 +3026,13 @@ export class BorgoApp {
     const seasonal = this.freeRoamOnFoot() && seasonalAction(this.state,this.player.position);
     if (seasonal) {
       this.hud.toast(seasonal.run());
+      this.persist();
+      this.updateInteraction();
+      return;
+    }
+    if (this.nearTicketMachine()) {
+      this.hud.toast(buyTicket(this.state.life.rail, this.lang));
+      this.audio.ui();
       this.persist();
       this.updateInteraction();
       return;
@@ -3321,8 +3423,8 @@ export class BorgoApp {
     const cameraButton = byId('pause-camera');
     cameraButton.hidden = this.travel === 'fly' || this.state.festival.phase === 'procession';
     cameraButton.textContent = (this.activeVehicle ? this.state.life.cockpit : this.state.life.firstPerson)
-      ? this.lang === 'it' ? 'Terza persona · B' : 'Third person · B'
-      : this.lang === 'it' ? 'Prima persona · B' : 'First person · B';
+      ? withKey(this.lang === 'it' ? 'Terza persona' : 'Third person', 'B', this.input.isTouch)
+      : withKey(this.lang === 'it' ? 'Prima persona' : 'First person', 'B', this.input.isTouch);
     this.mode = 'paused';
     byId('save-warning').textContent =
       this.lang === 'it'
@@ -3413,6 +3515,7 @@ export class BorgoApp {
     }
     clearPhotos();
     clearWildlifePhotos();
+    clearBoard();
     this.photoPreview.hidden = true;
     this.photoCompletionPending = false;
     const settings = { ...this.state.settings };
@@ -3507,7 +3610,7 @@ export class BorgoApp {
 
     this.mode = 'playing';
     byId('preview-badge').hidden = !this.original;
-    byId('preview-badge').textContent = this.lang === 'it' ? 'Prova temporanea · F4' : 'Preview · F4';
+    byId('preview-badge').textContent = withKey(this.lang === 'it' ? 'Prova temporanea' : 'Preview', 'F4', this.input.isTouch);
     this.engine.reset();
     this.engine.companion.reset();
     this.audio.setSounds(this.state.life.sounds);
@@ -3960,6 +4063,17 @@ export class BorgoApp {
         this.boostTimer = 60;
         this.hud.setBoost(this.boostTimer);
       }
+      if (act.interiorId === 'dolcevita') {
+        const stamp = stampCard(this.state.life.card, calendar(this.state.elapsed, this.state.life.offset).day);
+        this.persist();
+        if (stamp.story) {
+          // The tenth stamp: Gioia sits down and tells it, in a dialog that stays until it is read.
+          await this.openTownService(this.lang === 'it' ? 'Tessera completa · Gioia racconta' : 'Card complete · Gioia’s story', [stamp.story], []);
+        } else {
+          const note = cardNote(stamp, this.lang);
+          if (note) window.setTimeout(() => { if (this.mode === 'playing') this.hud.toast(note); }, 2600);
+        }
+      }
       if (advanceTicket(this.state.life, 'taste')) {
         this.persist();
         this.hud.toast(ticketNote('photo', this.lang));
@@ -4099,6 +4213,7 @@ export class BorgoApp {
     const p=this.state.campaign;
     const active=episodes.find(e=>e.id===p.active);
     const options:ServiceChoice[]=[
+      {id:'borgo',label:this.lang==='it'?'App Borgo · bacheca e sfida della settimana':'Borgo app · board and weekly challenge'},
       {id:'story',label:active ? 'Missione · '+active.title : 'Campagna · scegli episodio'},
       {id:'radio',label:'Radio e trascrizioni'},
       {id:'news',label:'Notizie e messaggi'},
@@ -4112,7 +4227,8 @@ export class BorgoApp {
       L(active ? active.id+' · '+active.steps[p.step].text : 'Radio Borgo ha ricevuto una cassetta del 1986. Il primo invito parte dallo Scarlet.'),
       L('Episodi completati · '+p.done.length+' / '+episodes.length+' · '+clamorLevel(p.clamor.score))
     ],options);
-    if(selected==='story') await this.openCampaignStory();
+    if(selected==='borgo') await openBorgoApp(this.lang,loadBoard(),this.state.life.board,localTime(this.state).day);
+    else if(selected==='story') await this.openCampaignStory();
     else if(selected==='radio') await this.openFuoriRadio();
     else if(selected==='news') {
       await this.openTownService('Notizie · Radio Borgo',news(p).map(L),[]);
@@ -4434,6 +4550,37 @@ export class BorgoApp {
     }
   }
 
+  /** Regulars at their hours, the Sunday match, and cheers heard from the car park. */
+  private updateDolceVita(): void {
+    const c = calendar(this.state.elapsed, this.state.life.offset);
+    const cheer = cheering(c.day, c.minute);
+    if (this.currentInterior?.id === 'dolcevita') {
+      if (!this.dolceVita) {
+        const spec = this.currentInterior;
+        this.dolceVita = new DolceVitaLife(this.interiors.rooms.dolcevita.group, spec.room.x, spec.room.z);
+      }
+      this.dolceVita.sync(c.day, c.hour);
+      this.dolceVita.update(this.time, cheer);
+      const who = regularsAt(c.day, c.hour).map(r => r.id).join(',');
+      if (who !== this.dolceSeen) {
+        this.dolceSeen = who;
+        const first = regularsAt(c.day, c.hour).at(-1);
+        if (first) this.hud.toast(first.line[this.lang]);
+      }
+    } else this.dolceSeen = '';
+    if (cheer && !this.dolceCheer && this.state.life.epoch === 'present') {
+      const door = squareBarDoor(SQUARE_BARS.find(bar => bar.id === 'dolcevita')!);
+      const inside = this.currentInterior?.id === 'dolcevita';
+      const near = !this.currentInterior && Math.hypot(this.player.position.x - door.x, this.player.position.z - door.z) < 70;
+      if (inside || near) {
+        this.audio.applause();
+        window.setTimeout(() => this.audio.applause(), 650);
+        this.hud.toast(this.lang === 'it' ? (inside ? 'GOOOL! Il bar salta in piedi.' : 'Dal Dolce Vita: «GOOOL!»') : (inside ? 'GOAL! The whole bar jumps up.' : 'From the Dolce Vita: “GOAL!”'));
+      }
+    }
+    this.dolceCheer = cheer;
+  }
+
   private async visitCounter(id: string) {
     const memory = this.state.life.townMemory;
     const now = calendar(this.state.elapsed, this.state.life.offset);
@@ -4465,6 +4612,12 @@ export class BorgoApp {
       const salute=this.state.campaign.choices['01-2']==='Un saluto alla piazza';
       greeting.push(salute ? {it:'Sara: «Il tuo saluto l’hanno sentito anche in piazza!»',en:'Sara: “They heard your greeting all the way to the square!”'} :
         {it:'Sara: «Quella sigla ormai la canticchiano tutti.»',en:'Sara: “Everyone hums that theme now.”'});
+    }
+    if (id === 'dolcevita') {
+      const card = this.state.life.card;
+      greeting.push(matchOn(now.day, now.hour)
+        ? {it:'Gioia: «Shh, c’è la partita! Caffè al volo?»',en:'Gioia: “Shh, the match is on! Quick coffee?”'}
+        : {it:`Gioia: «La tessera? Sei a ${card.stamps} timbri su 10.»`,en:`Gioia: “Your card? You’re on ${card.stamps} stamps out of 10.”`});
     }
     const selected = await this.openTownService(staff.name, [barGreeting(memory, id), ...greeting, ...(remark ? [remark] : [])], choices);
     if(selected==='fuori-invite'){await this.openCampaignStory();return null;}
@@ -4759,6 +4912,8 @@ export class BorgoApp {
       progress:this.state.life.streets, lang:this.lang, pos:{x:p.x,z:p.z},
       inCar:v?.kind==='car', speed:v?Math.abs(v.motion.speed):this.player.speed, bumped:this.storyBump,
       reduced:this.state.settings.reducedMotion,
+      hour:localTime(this.state).hour,
+      subject:this.storySubject(),
       available:this.mode==='playing' && !this.currentInterior && !this.historyWorld && this.state.life.epoch==='present' &&
         !this.race.active && !this.state.campaign.active && this.travel!=='fly' && !this.boarding,
       nearestCar:()=>{
@@ -4771,6 +4926,12 @@ export class BorgoApp {
         return best;
       }
     };
+  }
+
+  /** For a photo step: the high-speed train passing close to the spot. */
+  private storySubject(): boolean {
+    const run=this.streets?.run, step=run ? run.mission.steps[run.step] : null;
+    return step?.kind==='photo' ? highspeedNear(this.state.elapsed, step.at, 75) : false;
   }
 
   private updateStreetStory(dt: number): void {
@@ -5034,6 +5195,13 @@ export class BorgoApp {
       this.hud.setPrompt(seasonal.label, this.input.isTouch ? t('tapHint', this.lang) : 'E');
       return;
     }
+    if (this.nearTicketMachine()) {
+      const label = this.state.life.rail.ticket ? (this.lang === 'it' ? 'Biglietto già convalidato' : 'Ticket already stamped')
+        : (this.lang === 'it' ? 'Compra il biglietto' : 'Buy a ticket');
+      this.touch.setActionLabel(this.lang === 'it' ? 'Biglietto' : 'Ticket');
+      this.hud.setPrompt(label, this.input.isTouch ? t('tapHint', this.lang) : 'E');
+      return;
+    }
     if (this.nearTrainDoor() && this.stationStatus().phase === 'dwell') {
       this.touch.setActionLabel(this.lang === 'it' ? 'Sali' : 'Board');
       this.hud.setPrompt(this.lang === 'it' ? 'Sali sul treno' : 'Board the train', this.input.isTouch ? t('tapHint', this.lang) : 'E');
@@ -5183,6 +5351,15 @@ export class BorgoApp {
       this.applyDusk(this.dusk);
     }
     this.world.lighting.setDusk(this.dusk,outside?night:0,cloud);
+    // The Bassa fog: a pale wall at 60–80 m instead of the sky, lamps lit, sounds muffled.
+    const thick = outside && sky.mist >= 1 && this.state.life.epoch === 'present';
+    this.world.setFogLamps(thick);
+    this.world.sky.mesh.visible = !thick;
+    if (thick && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.lerp(night > .5 ? BASSA_NIGHT : BASSA_DAY, .8);
+      if (this.scene.background instanceof THREE.Color) this.scene.background.copy(this.scene.fog.color);
+    }
+    this.audio.setFog(thick);
   }
 
   private applyDusk(value: number, immediate = false): void {
@@ -5334,7 +5511,7 @@ export class BorgoApp {
     byId('framing-opt-mono').textContent = italianPhoto ? 'Bianco e nero' : 'Black and white';
     byId('framing-filter').setAttribute('aria-label', italianPhoto ? 'Filtro' : 'Filter');
     byId('pause-ghosts').textContent = this.lang === 'it' ? 'Fantasmi delle gare' : 'Race ghosts';
-    byId('pause-editor').textContent = this.lang === 'it' ? 'Officina del borgo · F4' : 'Borgo workshop · F4';
+    byId('pause-editor').textContent = withKey(this.lang === 'it' ? 'Officina del borgo' : 'Borgo workshop', 'F4', this.input.isTouch);
     byId('btn-past').setAttribute('aria-label', this.lang === 'it' ? 'Specchio temporale' : 'Time mirror');
     this.updateTitleNote();
     if (this.journal.isOpen) this.journal.refresh(this.state, this.lang);
