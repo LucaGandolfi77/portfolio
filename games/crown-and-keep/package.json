@@ -1,7 +1,7 @@
 {
   "name": "crown-and-keep",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Crown & Keep — a mobile-first medieval RTS PWA with a fixed-step simulation, worker pathfinding, instanced Three.js rendering, GPU fog of war and Blender-authored low-poly assets.",
   "scripts": {
@@ -37,6 +37,6 @@
     "id": "crown-and-keep",
     "type": "game",
     "status": "alpha",
-    "releaseDate": "2026-12-10"
+    "releaseDate": "2026-12-19"
   }
 }

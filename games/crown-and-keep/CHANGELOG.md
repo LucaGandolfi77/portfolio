@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.0] - 2026-12-19
+
+### Added
+
+- Vitest suite (47 tests) for pathfinding, map generation, simulation, AI, saves, control groups, tutorial and campaign (`npm test`).
+- Control groups 1–9 (Shift/Ctrl/Cmd+digit assigns, Alt+digit adds, digit recalls, double-press centres) with touch chips (tap / long-press), stored in the autosave.
+- More hotkeys: `E` and `Ctrl/Cmd+A` select the army.
+- Three AI difficulty levels (Squire, Knight, Marshal) chosen on the main menu and kept in settings and saves.
+- Interactive tutorial, "The Steward's Lesson", with a mission card and step hints.
+- Four-mission campaign (Timber and Toll, The Border Watch, Banner Raid, The Iron Banner) with objectives, bonuses, time limit, best times and mission-aware victory screens.
+
+### Changed
+
+- Saves gain optional `controlGroups`, `difficulty`, `scenarioId` and `aiGrace` fields; `version: 1` saves from 0.1.0 still load.
+- README no longer names a commercial game.
+
+### Fixed
+
+- Villagers sent to a tree buried inside a forest froze forever; they now switch to another node after 5 seconds (also repairs part of the AI's stalled wood economy).
+- `World.restore()` bumped the unit id counter once per restored unit on every save/load cycle.
+
 ## [0.1.0] - 2026-12-10
 
 - Initial playable prototype.

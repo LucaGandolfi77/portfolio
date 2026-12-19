@@ -1,9 +1,9 @@
 # Crown & Keep
 
 <!-- versioning:start -->
-**Versione:** `0.1.0`<br>
+**Versione:** `0.2.0`<br>
 **Stato:** Alpha<br>
-**Ultimo aggiornamento:** 2026-12-10
+**Ultimo aggiornamento:** 2026-12-19
 
 ## Stato del progetto
 
@@ -11,12 +11,12 @@ Questo contenuto è ancora precedente alla versione 1.0.0. Funzionalità, interf
 
 ## Versione corrente
 
-`0.1.0`
+`0.2.0`
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-**A playable, mobile-first medieval RTS PWA** — a compact love letter to the classic Age of Empires loop. Gather four resources, raise a timber-and-stone settlement, advance through three Ages, and out-command the Iron Banner skirmish AI under real fog of war.
+**A playable, mobile-first medieval RTS PWA** — a compact take on the classic gather-build-advance RTS loop. Gather four resources, raise a timber-and-stone settlement, advance through three Ages, and out-command the Iron Banner skirmish AI under real fog of war.
 
 ![Crown & Keep](public/icons/screenshot-wide.png)
 
@@ -144,6 +144,12 @@ npm run blender
 - Builds a village economy, houses, Barracks, Lumber Camp, Mining Camp, Archery Range, Stable and farms.
 - Advances Ages, researches relevant techs, trains a mixed army, sets a muster rally, defends when attacked, garrisons some villagers under pressure and sends escalating warbands.
 - Natural AI progression was soak-tested: Feudal Age around four minutes and a ten-unit mixed fighting force by the five-minute mark; a forced-resource test reached Castle Age correctly.
+
+### Difficulty, tutorial and campaign
+- Three rival levels chosen on the main menu: **Squire** (slow, small late warbands), **Knight** (the original skirmish) and **Marshal** (faster decisions, bigger economy and army, earlier waves). The AI never cheats on resources; levels only change tempo and commitment.
+- **Interactive tutorial** ("The Steward's Lesson"): nine guided steps (select, gather, train, house, barracks, soldiers, control group, Feudal Age) with a hint for the active step and no enemy attacks.
+- **Campaign** of four original missions (Timber and Toll, The Border Watch, Banner Raid, The Iron Banner) with objectives, optional bonuses, a time limit on the raid, and best times kept on the device. Mission progress is saved with the autosave.
+- Control groups and extra hotkeys (see *Gameplay commands*).
 
 ### UX, audio & persistence
 - 844×390 and 568×320 layout checks pass with no page overflow; all primary controls are at least 44×44 px.
@@ -281,7 +287,9 @@ GLBs total **~1.4 MB** including embedded WebP atlases. The GLB `manifest.json` 
 - Minimap: tap or drag to jump instantly. Buttons: jump home, zoom out/in.
 
 ### Keyboard (desktop)
-`WASD` / arrows pan, wheel / `+` / `-` zoom, `Space` pause, `Q` idle villager, `M` attack-move, `V` marquee, `X`/`Delete` stop, `H` Town Center, `Esc` cancel command modes.
+`WASD` / arrows pan, wheel / `+` / `-` zoom, `Space` pause, `Q` idle villager, `E` or `Ctrl/Cmd+A` select the army, `M` attack-move, `V` marquee, `X`/`Delete` stop, `H` Town Center, `Esc` cancel command modes.
+
+**Control groups:** `1`–`9` recall a group (press twice quickly to centre the camera), `Shift+digit` or `Ctrl/Cmd+digit` assigns the current selection, `Alt+digit` adds to the group. On touch, the five chips under the Idle/Army buttons recall on tap and assign on a long press. Groups are saved with the autosave. (`Shift+digit` is the safest assign key: some browsers reserve `Ctrl+digit` for tab switching.)
 
 ---
 
@@ -292,6 +300,16 @@ GLBs total **~1.4 MB** including embedded WebP atlases. The GLB `manifest.json` 
 - The PWA manifest uses `display: "fullscreen"`, `display_override: ["fullscreen","standalone","minimal-ui"]`, `orientation: "landscape"`, 192/512 any + maskable icons and a 1280×720 screenshot.
 - Runtime autosaves every 14 s while playing, plus on pause and `pagehide`. IndexedDB is preferred with localStorage fallback. Settings are stored in localStorage; match chronicles are kept separately.
 - The service worker and all model fetches are same-origin (`base: './'`), so deployments under a subpath work.
+
+---
+
+## Tests
+
+```bash
+npm test        # Vitest: pathfinding, map, simulation, AI, difficulty, saves, control groups, tutorial and campaign
+```
+
+The suite runs the real `World` headlessly with a Promise-shaped stand-in for the path worker. It also covers save/restore round trips (including old saves without the newer optional fields) and a scripted player that completes the whole tutorial. Rendering, audio and touch gestures are not covered by automated tests.
 
 ---
 
