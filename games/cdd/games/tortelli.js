@@ -55,7 +55,8 @@ export function createTortelli(api) {
   function geom() {
     const w = Renderer.w;
     const h = Renderer.h;
-    const trayW = Math.min(w * 0.3, 190);
+    // Height cap keeps the square tray sprite sane on short landscape phones.
+    const trayW = Math.min(w * 0.3, 190, h * 0.36);
     const trayY = h * 0.84;
     const itemSize = Math.min(w * 0.13, h * 0.11, 84);
     return { w, h, trayW, trayY, itemSize };
