@@ -313,6 +313,10 @@ export class AudioEngine {
     this.districtMix=mix;this.districtNight=night;this.districtLanguage=language;
   }
 
+  /** What the station voice reads: lines built from the departures board (empty: the generic ones). */
+  private stationLines:string[]=[];
+  setStationLines(lines:string[]):void { this.stationLines=lines; }
+
   private stationAnnouncement(dt:number):void {
     const station=this.districtMix.find(w=>w.id==='stazione'||w.id==='scalo');
     if(!station || station.weight<.7 || this.volume<=.01) {this.announcementTimer=15;return;}
@@ -323,12 +327,14 @@ export class AudioEngine {
     const voice=speech.getVoices().find(v=>v.localService && v.lang.toLowerCase().startsWith(lang));
     // The railway chime remains available when the device has no local voice.
     if(!voice || speech.speaking || speech.pending) {this.announcementTimer=12;return;}
-    const lines=lang==='it'
+    const lines=this.stationLines.length ? this.stationLines : lang==='it'
       ? ['Borgo informa. Il prossimo treno è in arrivo al binario uno.','Si prega di allontanarsi dalla linea gialla.']
       : ['Borgo station. The next train is arriving on platform one.','Please stand behind the yellow line.'];
+    // A three-note chime first, as in Italian stations, then the voice.
+    this.tone(659.3,.5,'sine',.03,0);this.tone(523.3,.5,'sine',.03,.32);this.tone(392,.7,'sine',.03,.64);
     const utterance=new SpeechSynthesisUtterance(lines[this.announcementIndex++%lines.length]);
     utterance.voice=voice;utterance.lang=voice.lang;utterance.volume=this.volume*.35;utterance.rate=.9;
-    speech.speak(utterance);this.announcementTimer=42;
+    utterance.rate=.92;setTimeout(()=>speech.speak(utterance),1300);this.announcementTimer=this.stationLines.length?24:42;
   }
 
   update(dt: number): void {

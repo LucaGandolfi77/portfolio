@@ -86,7 +86,7 @@ import { StreetTraffic } from '../world/StreetTraffic';
 import { SkidMarks } from '../world/SkidMarks';
 import { buildRailInfrastructure, type RailInfrastructure } from '../world/RailTrack';
 import { MainlineTrains } from '../world/MainlineTrains';
-import { BEYOND, CROSSINGS, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, fogDelayNote, highspeedNear, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
+import { BEYOND, CROSSINGS, besideDoors, carPose, platformSpot, clock, closedCrossings, CONSISTS, destination, kindName, onLine, projectOnTrack, spotBeside, stopNear, trackPoint, trainLength, TRACKS, departures, boardDepartures, fogDelayNote, highspeedNear, underpassHeads, type ServiceState, type TrackId } from '../game/mainline';
 import { StreetStoryDirector } from '../world/StreetStoryDirector';
 import { busDepartures } from '../simulation/StreetMobility';
 import { fairRideById, fairgroundOpen, fairRoadPose, type FairRideId } from '../data/fairground';
@@ -176,6 +176,8 @@ import type { FastTravelTarget } from '../ui/map';
 import { MapPanel } from '../ui/mappanel';
 import { TouchControls } from '../ui/touch';
 import { withKey } from '../ui/keyHints';
+import { StationLife } from '../world/StationLife';
+import { TICKET_MACHINE, announcement, buyTicket, inspect } from '../game/station';
 const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
 import type { NpcActor } from '../world/npcs';
 import { createFestival, type FestivalActor } from '../world/festival';
@@ -313,7 +315,9 @@ export class BorgoApp {
   private lastTrainPhase: TrainPhase | null = null;
   private rail!: RailInfrastructure;
   private mainline!: MainlineTrains;
-  private railRide: { id: string; track: TrackId; fov: number; view: 'out' | 'window'; yaw: number; pitch: number; departed: boolean; fade: number; away: number } | null = null;
+  private stationLife!: StationLife;
+  private stationVoiceAt = -1;
+  private railRide: { id: string; track: TrackId; fov: number; view: 'out' | 'window'; yaw: number; pitch: number; departed: boolean; fade: number; away: number; inspected?: boolean } | null = null;
   private railAudio = { tick: 0, warned: -10, phases: new Map<string, string>() };
   private railFade!: HTMLDivElement;
   private railViewButton!: HTMLButtonElement;
@@ -465,6 +469,7 @@ export class BorgoApp {
     this.scene.add(this.rail.group);
     this.mainline = new MainlineTrains();
     this.scene.add(this.mainline.group);
+    this.stationLife = new StationLife(this.scene, this.world.colliders);
     this.festival = createFestival(this.scene, this.isMobile);
     this.annual = new AnnualEventWorld(this.scene, this.world.colliders, this.isMobile);
     this.fairground = new Fairground(this.scene, this.isMobile, this.world.colliders);
@@ -1950,6 +1955,14 @@ export class BorgoApp {
     const eco = this.state.life.quality === 'eco';
     this.rail.catenary.visible = !eco;
     const states = this.mainline.update(t, this.camera.position, nightAt(hour) ? 1 : 0, visible, eco);
+    const station = Math.hypot(this.camera.position.x - TRACKS.A.platform.centre.x, this.camera.position.z - TRACKS.A.platform.centre.z) < 320;
+    this.stationLife.update(dt, hour, states, eco, visible && this.mode !== 'title' && station, this.state.settings.reducedMotion);
+    if (visible && station && this.mode !== 'title' && Math.floor(t / 3) !== this.stationVoiceAt) {
+      // The announcements read the real board: next arrivals and departures, the Salsomaggiore railcar included.
+      this.stationVoiceAt = Math.floor(t / 3);
+      const fog = localTime(this.state).mist >= 1;
+      this.audio.setStationLines(boardDepartures(t, 3).slice(0, 2).map(d => announcement(d, this.lang, fog)));
+    }
     const down = visible ? closedCrossings(t) : [];
     CROSSINGS.forEach((c, i) => this.rail.crossings[i].update(down.includes(c), this.time));
     if (this.mode === 'title' || !visible) return;
@@ -2001,6 +2014,13 @@ export class BorgoApp {
   }
 
   /** Index of the underpass head the walker stands at (0: platform 2, 1: platform 3), or -1. */
+  private nearTicketMachine(): boolean {
+    if (this.mode !== 'playing' || this.currentInterior || this.historyWorld || this.travel !== 'walk' ||
+      this.state.life.epoch !== 'present' || this.boarding) return false;
+    const p = this.player.position;
+    return Math.hypot(TICKET_MACHINE.x - p.x, TICKET_MACHINE.z - p.z) < 1.7;
+  }
+
   private underpassHead(): number {
     if (this.mode !== 'playing' || this.currentInterior || this.historyWorld || this.travel !== 'walk' || this.race.active ||
       this.state.life.epoch !== 'present' || this.boarding) return -1;
@@ -2097,6 +2117,13 @@ export class BorgoApp {
     this.updateDusk(dt);
     this.world.update(dt, this.time, this.camera.position);
     if (st.phase !== 'dwell') ride.departed = true;
+    if (ride.departed && !ride.inspected && st.speed > 6) {
+      ride.inspected = true;
+      const check = inspect(this.state.life.rail, this.lang);
+      byId('train-ride-hint').textContent = check.lines.join(' ');
+      this.audio.ui();
+      this.persist();
+    }
     const name = `${kindName(svc.kind, this.lang)} ${svc.number} ${it ? 'per' : 'to'} ${destination(st)[this.lang]}`;
     const stopName = st.at && st.at !== TRACKS[ride.track].platform ? `${st.at.name[this.lang]} · ` : '';
     const message = st.phase === 'dwell'
@@ -2950,6 +2977,13 @@ export class BorgoApp {
     const seasonal = this.freeRoamOnFoot() && seasonalAction(this.state,this.player.position);
     if (seasonal) {
       this.hud.toast(seasonal.run());
+      this.persist();
+      this.updateInteraction();
+      return;
+    }
+    if (this.nearTicketMachine()) {
+      this.hud.toast(buyTicket(this.state.life.rail, this.lang));
+      this.audio.ui();
       this.persist();
       this.updateInteraction();
       return;
@@ -5059,6 +5093,13 @@ export class BorgoApp {
     if (seasonal) {
       this.touch.setActionLabel(seasonal.label);
       this.hud.setPrompt(seasonal.label, this.input.isTouch ? t('tapHint', this.lang) : 'E');
+      return;
+    }
+    if (this.nearTicketMachine()) {
+      const label = this.state.life.rail.ticket ? (this.lang === 'it' ? 'Biglietto già convalidato' : 'Ticket already stamped')
+        : (this.lang === 'it' ? 'Compra il biglietto' : 'Buy a ticket');
+      this.touch.setActionLabel(this.lang === 'it' ? 'Biglietto' : 'Ticket');
+      this.hud.setPrompt(label, this.input.isTouch ? t('tapHint', this.lang) : 'E');
       return;
     }
     if (this.nearTrainDoor() && this.stationStatus().phase === 'dwell') {
