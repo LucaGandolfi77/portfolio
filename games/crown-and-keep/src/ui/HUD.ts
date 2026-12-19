@@ -760,6 +760,8 @@ export class HUD {
     if (units.length > 0) markup = this.unitPanel(units);
     else if (buildings.length > 0) markup = this.buildingPanel(buildings[0]!);
     else markup = this.emptyPanel();
+    // Short screens hide the floating card, so every panel carries a one-line goal strip.
+    if (!(units.length === 0 && buildings.length === 0)) markup = this.missionStrip() + markup;
     this.panelContent.innerHTML = markup;
   }
 
@@ -1157,6 +1159,17 @@ export class HUD {
         return `<li class="${cls}"><span class="mission-mark">${o.done ? icon('check') : ''}</span><span>${o.text}${o.optional ? ' (bonus)' : ''}${counter}</span></li>`;
       })
       .join('');
+  }
+
+  private missionStrip(): string {
+    const status = this.game.scenarioStatus;
+    const runner = this.game.scenario;
+    if (!status || !runner) return '';
+    const active = status.activeIndex >= 0 ? status.objectives[status.activeIndex] : null;
+    if (!active) return '';
+    const hint = runner.scenario.tutorial && active.hint ? ` <span>${active.hint}</span>` : '';
+    const count = active.showCount ? ` ${Math.floor(active.current)}/${active.target}` : '';
+    return `<div class="mission-strip"><b>${active.text}${count}</b>${hint}</div>`;
   }
 
   private missionPanelBody(): string {
