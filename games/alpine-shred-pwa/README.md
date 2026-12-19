@@ -1,24 +1,32 @@
 # ALPINE SHRED — Alpenglow Edition
 
 <!-- versioning:start -->
-**Versione:** `1.1.0`<br>
+**Versione:** `1.2.0`<br>
 **Stato:** Beta<br>
 **Ultimo aggiornamento:** 2026-12-19
 
 ## Stato del progetto
 
-Alpenglow Edition: discesa libera 3D su neve con skyline alpino all'ora d'oro, tutorial interattivo, audio procedurale a strati, salvataggi per modalità e 19 test unitari. PWA offline installabile, pronta per il catalogo del portfolio.
+Alpenglow Edition: discesa libera 3D su neve con skyline alpino all'ora d'oro, **Discesa del Giorno** con seed e tema giornaliero, **Carta della Montagna** in SVG, linee curate per zona, interfaccia completa **IT/EN**, tutorial interattivo, audio procedurale a strati, salvataggi per modalità e 37 test unitari. PWA offline installabile, pronta per il catalogo del portfolio.
 
 ## Versione corrente
 
-`1.1.0` — Alpenglow Edition
+`1.2.0` — Alpenglow Edition
 
 Consulta [CHANGELOG.md](./CHANGELOG.md) per la cronologia delle modifiche.
 <!-- versioning:end -->
 
-Discesa libera 3D su neve — snowboard o sci twin-tip — tra snowpark, rail, salti, cancelli slalom e pendii aperti. Carving, spin, flip, grab, boost e combo fino a ×12, con due modalità: **Slopestyle** (2.500 m, medaglie) e **Endless** (Freeride Peak).
+Discesa libera 3D su neve — snowboard o sci twin-tip — tra snowpark, rail, salti, cancelli slalom e pendii aperti. Carving, spin, flip, grab, boost e combo fino a ×12, con tre modalità: **Slopestyle** (2.500 m, medaglie), **Endless** (Freeride Peak) e **Daily** (Discesa del Giorno, 1.500 m con percorso e tema del giorno).
 
 Stack: **TypeScript strict**, **Three.js r170**, **Vite**, **Vite PWA** (Workbox) e modelli/texture PBR generati con **Blender**. Nessun motore fisico esterno.
+
+## Fase 2 — Daily, Mappa e IT/EN (1.2.0)
+
+- **Discesa del Giorno (Daily)**: ogni giorno un percorso di 1.500 m con seed deterministico (feature, ostacoli e decorazioni rimescolati ogni giorno), tema luci a rotazione (Tramonto Alpenglow → Mezzogiorno → Parco Notturno) bloccato per la run, record giornaliero, serie di giorni consecutivi (🔥 streak), medaglie Slopestyle intatte. Si registra solo al traguardo; le run abbandonate non contano.
+- **Carta della Montagna**: mappa SVG della pista generata dallo stesso terreno deterministico del gioco — zone, linee curate, kicker, rail, porte slalom, boschi interni, partenza, arrivo e posizione del rider quando si apre dalla pausa. Accessibile da menu e pausa/risultati, con focus trap, Esc e ritorno del focus.
+- **Linee curate**: ogni chunk è una sequenza firmata dalla zona. Lo Snow Park accoppia sempre kicker/tabletop/quarterpipe a un rail allineato alla traiettoria di atterraggio; Slalom Curves ha tripli cancelli; Pine Glades un corridoio nel bosco; Cliff Drops apre sempre con un salto. L'HUD mostra il nome della linea corrente.
+- **Interfaccia IT/EN**: tutti i testi dell'interfaccia, tutorial, risultati, mappa, HUD e messaggi di gioco sono tradotti; lingua rilevata dal browser al primo avvio, interruttore **EN | IT** nel menu con preferenza salvata.
+- **PWA e accessibilità**: scorciatoie manifest per Slopestyle / Daily / Endless (`?mode=...`), regione live per screen reader su pausa e risultati, dialoghi con `role="dialog"`/`aria-modal`, rispetto di `prefers-reduced-motion` anche per camera shake e rollio, focus visibile su tutti i controlli, layout compatto 844×390 per menu, tutorial e mappa.
 
 ## Alpenglow Edition (1.1.0)
 
@@ -56,7 +64,7 @@ npm install
 npm run dev          # server locale
 npm run build        # typecheck + build PWA in dist/
 npm run preview      # anteprima build
-npm test             # 19 unit test (storage, trick engine, terreno/fisica)
+npm test             # 37 unit test (storage, daily, i18n, trick engine, terreno/fisica)
 ```
 
 Per i test end-to-end del portfolio:

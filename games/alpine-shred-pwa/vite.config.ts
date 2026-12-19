@@ -3,7 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
 const useHttps = process.env.VITE_HTTPS === 'true';
-const APP_VERSION = process.env.npm_package_version || '1.1.0';
+const APP_VERSION = process.env.npm_package_version || '1.2.0';
 
 export default defineConfig({
   base: './',
@@ -27,7 +27,7 @@ export default defineConfig({
         name: 'ALPINE SHRED — Alpenglow Edition',
         short_name: 'Alpine Shred',
         description:
-          'Downhill 3D skiing and snowboarding PWA: carve powder, launch big air kickers, lock into rails and stomp combos under the alpenglow.',
+          'Downhill 3D skiing and snowboarding PWA: carve powder, launch big air kickers, lock into rails, ride the Daily Descent and stomp combos under the alpenglow.',
         lang: 'en',
         theme_color: '#0d1628',
         background_color: '#0c1322',
@@ -36,6 +36,29 @@ export default defineConfig({
         scope: './',
         start_url: './',
         categories: ['games', 'sports', 'entertainment'],
+        shortcuts: [
+          {
+            name: 'Play Slopestyle',
+            short_name: 'Slopestyle',
+            description: '2,500 m medal run',
+            url: './?mode=slopestyle',
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }]
+          },
+          {
+            name: 'Daily Descent',
+            short_name: 'Daily',
+            description: "Today's seeded 1,500 m challenge",
+            url: './?mode=daily',
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }]
+          },
+          {
+            name: 'Endless Freeride',
+            short_name: 'Endless',
+            description: 'Endless freeride mountain',
+            url: './?mode=endless',
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }]
+          }
+        ],
         icons: [
           {
             src: 'icons/icon-192.png',

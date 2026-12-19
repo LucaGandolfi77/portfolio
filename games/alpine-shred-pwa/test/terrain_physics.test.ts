@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { MountainTerrain, CHUNK_LENGTH } from '../src/engine/terrain.ts';
+import { MountainTerrain, CHUNK_LENGTH, DAILY_FINISH_DIST, SLOPESTYLE_FINISH_DIST, finishDistanceFor } from '../src/engine/terrain.ts';
 import { RiderPhysics } from '../src/engine/physics.ts';
 import { TrickEngine } from '../src/engine/tricks.ts';
 import type { ChunkFeatures, InputState } from '../src/types.ts';
@@ -68,7 +68,117 @@ test('chunk features are deterministic and include finish arch only in slopestyl
   const finishStyle = terrain.generateChunkFeatures(finishChunk, 'slopestyle');
   const finishEndless = terrain.generateChunkFeatures(finishChunk, 'endless');
   assert.equal(finishStyle.hasFinishArch, true);
+  assert.equal(finishStyle.finishArchZ, -SLOPESTYLE_FINISH_DIST);
   assert.equal(finishEndless.hasFinishArch, false);
+});
+
+test('finish distances follow the mode: 2500m slopestyle, 1500m daily, endless open', () => {
+  assert.equal(finishDistanceFor('slopestyle'), SLOPESTYLE_FINISH_DIST);
+  assert.equal(finishDistanceFor('daily'), DAILY_FINISH_DIST);
+  assert.equal(finishDistanceFor('daily'), 1500);
+  assert.equal(finishDistanceFor('endless'), Infinity);
+
+  const terrain = new MountainTerrain();
+  const dailyChunk = Math.floor(DAILY_FINISH_DIST / CHUNK_LENGTH); // 18
+  const dailyArch = terrain.generateChunkFeatures(dailyChunk, 'daily');
+  assert.equal(dailyArch.hasFinishArch, true);
+  assert.equal(dailyArch.finishArchZ, -DAILY_FINISH_DIST);
+  assert.equal(terrain.generateChunkFeatures(dailyChunk, 'slopestyle').hasFinishArch, false);
+  assert.equal(terrain.generateChunkFeatures(Math.floor(2500 / CHUNK_LENGTH), 'daily').hasFinishArch, false);
+});
+
+test('curated lines give every Snow Park chunk a paired kicker and rail', () => {
+  const terrain = new MountainTerrain();
+  assert.equal(terrain.generateChunkFeatures(0, 'slopestyle').lineId, 'spawn');
+
+  // Chunks 6..9 sit in the first full Snow Park zone after the spawn area
+  const expected: Array<[number, string, string]> = [
+    [6, 'tabletop', 'park-tabletop-line'],
+    [7, 'kicker', 'park-kicker-rail'],
+    [8, 'quarterpipe', 'park-quarterpipe-rail'],
+    [9, 'tabletop', 'park-tabletop-line']
+  ];
+  for (const [chunkIndex, kind, lineId] of expected) {
+    const f = terrain.generateChunkFeatures(chunkIndex, 'slopestyle');
+    assert.equal(f.zone, 'SNOW PARK', `chunk ${chunkIndex} zone`);
+    assert.equal(f.lineId, lineId, `chunk ${chunkIndex} line`);
+    assert.equal(f.kickers.length, 1, `chunk ${chunkIndex} kicker`);
+    assert.equal(f.rails.length, 1, `chunk ${chunkIndex} rail`);
+    assert.equal(f.kickers[0]!.kind, kind);
+    assert.equal(f.rails[0]!.kind, chunkIndex % 2 === 0 ? 'funbox' : 'rail');
+    // Rail continues the kicker's lane (curated combo) and stays on the piste
+    const railStartZ = f.rails[0]!.startZ;
+    const railLateral = f.rails[0]!.startX - terrain.getPisteCenterX(railStartZ);
+    assert.ok(Math.abs(railLateral) <= 11.5 + 1e-6, 'rail inside piste corridor');
+    assert.ok(f.rails[0]!.startZ < f.kickers[0]!.z, 'rail comes after the kicker');
+  }
+
+  // Other zones carry their curated signatures
+  const slalom = terrain.generateChunkFeatures(3, 'slopestyle');
+  assert.equal(slalom.zone, 'SLALOM CURVES');
+  assert.equal(slalom.lineId, 'slalom-gates');
+  assert.equal(slalom.gates.length, 3);
+
+  const glades = terrain.generateChunkFeatures(10, 'slopestyle');
+  assert.equal(glades.zone, 'PINE GLADES');
+  assert.equal(glades.lineId, 'glade-corridor');
+
+  const cliffs = terrain.generateChunkFeatures(14, 'slopestyle');
+  assert.equal(cliffs.zone, 'CLIFF DROPS');
+  assert.equal(cliffs.lineId, 'cliff-drop');
+  assert.equal(cliffs.kickers.length, 1, 'cliff drop chunks always launch');
+});
+
+test('daily layout seed reshuffles features deterministically while keeping curated lines', () => {
+  const terrain = new MountainTerrain();
+  const seedA = 246810;
+  const seedB = 135791;
+  const a1 = terrain.generateChunkFeatures(7, 'daily', seedA);
+  const a2 = terrain.generateChunkFeatures(7, 'daily', seedA);
+  const b = terrain.generateChunkFeatures(7, 'daily', seedB);
+  const standard = terrain.generateChunkFeatures(7, 'slopestyle', 0);
+
+  assert.deepEqual(a1, a2, 'same date seed → identical chunk');
+  assert.notDeepEqual(a1, b, 'different date seeds → different layout');
+  assert.notDeepEqual(a1, standard, 'daily layout differs from the standard park');
+  for (const f of [a1, b, standard]) {
+    assert.equal(f.kickers.length, 1);
+    assert.equal(f.rails.length, 1);
+    assert.ok(f.lineId.startsWith('park-'));
+  }
+  // The seeded slalom keeps its three gates
+  const slalomA = terrain.generateChunkFeatures(3, 'daily', seedA);
+  assert.equal(slalomA.gates.length, 3);
+  assert.equal(slalomA.lineId, 'slalom-gates');
+});
+
+test('daily runs finish at the 1,500m arch; endless never finishes', () => {
+  const terrain = new MountainTerrain();
+  const runTo = (mode: 'slopestyle' | 'daily' | 'endless', z: number) => {
+    const tricks = new TrickEngine();
+    let finishes = 0;
+    const physics = new RiderPhysics(terrain, tricks, { onRunFinish: () => { finishes++; } });
+    physics.reset(mode, 'snowboard');
+    physics.pos.set(terrain.getPisteCenterX(z), terrain.getHeight(terrain.getPisteCenterX(z), z), z);
+    physics.update(1 / 60, NEUTRAL, []);
+    return { state: physics.state, finishes };
+  };
+
+  const dailyFinish = runTo('daily', -1502);
+  assert.equal(dailyFinish.finishes, 1);
+  assert.equal(dailyFinish.state, 'finished');
+
+  const slopestyleNotYet = runTo('slopestyle', -1502);
+  assert.equal(slopestyleNotYet.finishes, 0);
+  assert.notEqual(slopestyleNotYet.state, 'finished');
+
+  const slopestyleFinish = runTo('slopestyle', -2502);
+  assert.equal(slopestyleFinish.finishes, 1);
+  assert.equal(slopestyleFinish.state, 'finished');
+
+  const endless = runTo('endless', -3000);
+  assert.equal(endless.finishes, 0);
+  assert.notEqual(endless.state, 'finished');
 });
 
 test('rider accelerates downhill, carves, boosts and jumps under neutral control', () => {
@@ -153,6 +263,7 @@ test('slalom gates score when the rider passes through an active chunk', () => {
     zStart: 0,
     zEnd: -80,
     zone: 'SLALOM CURVES',
+    lineId: 'slalom-gates',
     kickers: [],
     rails: [],
     gates: [gate],

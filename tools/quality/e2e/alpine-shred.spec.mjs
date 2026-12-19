@@ -304,3 +304,260 @@ test('slopestyle finish banks medals, endless pauses bank separately and abandon
 
   expect(errors).toEqual([]);
 });
+
+test('Daily Descent: seeded 1,500m course, theme lighting, pause map and daily records', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openMenu(page, {
+    bestScoreSlopestyle: 0,
+    bestScoreEndless: 0,
+    bestCombo: 0,
+    bestMedal: 'NONE',
+    unlockedSkins: ['alpine-pro'],
+    selectedSkin: 'alpine-pro',
+    selectedGear: 'snowboard',
+    selectedMode: 'slopestyle',
+    lighting: 'sunset',
+    graphics: 'high',
+    muted: true,
+    tutorialSeen: true,
+    language: 'en'
+  });
+
+  const daily = await page.evaluate(() => window.__alpineShred.dailyToday());
+  const browserDay = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  expect(daily.dateKey).toBe(browserDay);
+  expect(daily.finishDist).toBe(1500);
+  expect(['noon', 'sunset', 'night']).toContain(daily.lighting);
+  expect(daily.seed).toBeGreaterThan(0);
+  await expect(page.locator('#daily-mode-sub')).not.toBeEmpty();
+
+  /* Select Daily: the button advertises the theme and the map shows the 1.5 km course */
+  await page.locator('#mode-daily-btn').click();
+  await expect(page.locator('#mode-daily-btn')).toHaveClass(/active/);
+  await expect(page.locator('#mode-daily-btn')).toHaveAttribute('aria-label', /Daily Descent — .+, 1,500 m/);
+  await page.locator('#btn-map').click();
+  await expect(page.locator('#map-overlay')).toBeVisible();
+  await expect(page.locator('.map-chip-daily')).toBeVisible();
+  await expect(page.locator('#map-meta')).toContainText('1,500 m');
+  await expect(page.locator('#map-rider')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#map-overlay')).toBeHidden();
+
+  /* Start: daily lighting theme and layout seed are applied */
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#hud-mode-badge')).toHaveText('DAILY');
+  await expect(page.locator('#hud-distance')).toContainText('LEFT');
+  await expect(page.locator('#hud-line')).not.toBeEmpty();
+  await expect.poll(() => page.evaluate(() => window.__alpineShred.sceneMgr.activePreset)).toBe(daily.lighting);
+  await expect(page.locator('#btn-lighting')).toHaveAttribute('aria-label', `Lighting preset: ${daily.lighting}`);
+  const world = await page.evaluate(() => ({
+    seed: window.__alpineShred.chunks.layoutSeed,
+    mode: window.__alpineShred.chunks.mode,
+    modePhys: window.__alpineShred.physics.mode
+  }));
+  expect(world).toEqual({ seed: daily.seed, mode: 'daily', modePhys: 'daily' });
+
+  /* Pause map: shows the rider marker above the pause dialog; Esc returns to pause */
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#result-overlay')).toBeVisible();
+  await expect(page.locator('#result-title')).toHaveText('LODGE BREAK');
+  await page.locator('#btn-map-result').click();
+  await expect(page.locator('#map-overlay')).toBeVisible();
+  await expect(page.locator('#map-rider')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#map-overlay')).toBeHidden();
+  await expect(page.locator('#result-overlay')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('btn-map-result');
+  await page.locator('#btn-resume').click();
+  await expect(page.locator('#result-overlay')).toBeHidden();
+  await expect(page.locator('#hud')).toBeVisible();
+
+  /* Abandoned daily run: pausing and leaving does NOT record anything */
+  await page.evaluate(() => { window.__alpineShred.tricks.bankedScore = 5000; });
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#result-overlay')).toBeVisible();
+  await page.locator('#btn-menu').click();
+  await expect(page.locator('#menu-overlay')).toBeVisible();
+  let save = await readSave(page);
+  expect(save.dailyDate || '').toBe('');
+  expect(save.dailyBestScore || 0).toBe(0);
+  expect(save.dailyStreak || 0).toBe(0);
+  expect(save.bestScoreSlopestyle || 0).toBe(0);
+  /* Menu lighting returns to the player's own preference */
+  await expect(page.locator('#btn-lighting')).toHaveAttribute('aria-label', 'Lighting preset: sunset');
+
+  /* Completed daily run at 1,500 m: new daily best + streak + skin unlock */
+  await page.locator('#btn-start-run').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => {
+    const a = window.__alpineShred;
+    a.tricks.bankedScore = 7000;
+    a.tricks.bestCombo = 1500;
+    a.physics.pos.z = -1502;
+  });
+  await expect(page.locator('#result-overlay')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#result-kicker')).toContainText('DAILY DESCENT');
+  await expect(page.locator('#result-title')).toHaveText('NEW DAILY BEST!');
+  await expect(page.locator('#res-score')).toHaveText('7,000');
+  await expect(page.locator('#res-daily-note')).toContainText('1-day streak');
+  await expect(page.locator('#res-unlock-note')).toContainText('Glacier Mint');
+  save = await readSave(page);
+  expect(save.dailyDate).toBe(daily.dateKey);
+  expect(save.dailyBestScore).toBe(7000);
+  expect(save.dailyBestCombo).toBe(1500);
+  expect(save.dailyStreak).toBe(1);
+  expect(save.bestMedal).toBe('NONE');
+  expect(save.bestScoreSlopestyle).toBe(0);
+  expect(save.unlockedSkins).toContain('glacier-mint');
+  expect(save.lighting).toBe('sunset');
+
+  /* Replay the same day with a lower score: daily complete, best kept, no new best */
+  await page.locator('#btn-retry').click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.evaluate(() => {
+    const a = window.__alpineShred;
+    a.tricks.bankedScore = 4000;
+    a.tricks.bestCombo = 700;
+    a.physics.pos.z = -1502;
+  });
+  await expect(page.locator('#result-overlay')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#result-title')).toHaveText('DAILY COMPLETE');
+  await expect(page.locator('#res-daily-note')).toContainText('1-day streak');
+  save = await readSave(page);
+  expect(save.dailyBestScore).toBe(7000);
+  expect(save.dailyBestCombo).toBe(1500);
+  expect(save.dailyStreak).toBe(1);
+
+  await page.locator('#btn-menu').click();
+  await expect(page.locator('#menu-overlay')).toBeVisible();
+  await expect(page.locator('#stat-daily-best')).toHaveText('7,000');
+  await expect(page.locator('#daily-stat-label')).toHaveAttribute('data-streak', '1');
+  await expect(page.locator('#stat-best-medal')).toHaveText('NONE');
+
+  expect(errors).toEqual([]);
+});
+
+test('Mountain Map layout, PWA shortcuts and full IT/EN switch with persistence', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+
+  /* Fresh start so the reload at the end proves the language preference persists */
+  await page.goto(APP);
+  await expect(page.locator('#menu-overlay')).toBeVisible({ timeout: 45_000 });
+  await page.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [SAVE_KEY, {
+    bestScoreSlopestyle: 12345,
+    bestScoreEndless: 4400,
+    bestCombo: 5600,
+    bestMedal: 'SILVER',
+    unlockedSkins: ['alpine-pro', 'glacier-mint'],
+    selectedSkin: 'glacier-mint',
+    selectedGear: 'skis',
+    selectedMode: 'slopestyle',
+    lighting: 'sunset',
+    graphics: 'high',
+    muted: true,
+    tutorialSeen: true,
+    language: 'en'
+  }]);
+  await page.reload();
+  await expect(page.locator('#menu-overlay')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('#stat-best-score')).toHaveText('12,345');
+
+  /* PWA manifest advertises the three shortcuts */
+  const manifestRes = await page.request.get('/games/alpine-shred-pwa/dist/manifest.webmanifest');
+  expect(manifestRes.ok()).toBe(true);
+  const manifest = await manifestRes.json();
+  const shortcuts = manifest.shortcuts || [];
+  expect(shortcuts).toHaveLength(3);
+  expect(shortcuts.map((s) => s.url)).toEqual(['./?mode=slopestyle', './?mode=daily', './?mode=endless']);
+  expect(shortcuts[1].name).toBe('Daily Descent');
+
+  /* Mountain Map from the menu: fits 844×390 and is generated from the deterministic terrain */
+  await page.locator('#btn-map').click();
+  await expect(page.locator('#map-overlay')).toBeVisible();
+  await expect(page.locator('#map-title')).toHaveText('MOUNTAIN MAP');
+  await expect(page.locator('#map-meta')).toContainText('Slopestyle');
+  await expect(page.locator('#map-meta')).toContainText('2,500 m');
+  expect(await page.locator('.map-zone').count()).toBeGreaterThanOrEqual(6);
+  expect(await page.locator('.map-kicker').count()).toBeGreaterThan(10);
+  expect(await page.locator('.map-rail').count()).toBeGreaterThan(5);
+  expect(await page.locator('.map-gate').count()).toBeGreaterThan(5);
+  expect(await page.locator('.map-tree').count()).toBeGreaterThan(10);
+  await expect(page.locator('#map-route')).toContainText('Curated lines');
+  await expect(page.locator('#map-route')).toContainText('KICKER → RAIL');
+  await expect(page.locator('#map-rider')).toHaveCount(0);
+  const mapFit = await page.evaluate(() => {
+    const card = document.querySelector('.map-card');
+    const rect = card.getBoundingClientRect();
+    const svg = document.querySelector('#map-svg-wrap svg').getBoundingClientRect();
+    return {
+      top: rect.top,
+      bottom: rect.bottom,
+      vh: window.innerHeight,
+      scrollH: card.scrollHeight,
+      clientH: card.clientHeight,
+      svgW: svg.width,
+      svgH: svg.height
+    };
+  });
+  expect(mapFit.top).toBeGreaterThanOrEqual(0);
+  expect(mapFit.bottom).toBeLessThanOrEqual(mapFit.vh + 1);
+  expect(mapFit.scrollH).toBeLessThanOrEqual(mapFit.clientH + 2);
+  expect(mapFit.svgW).toBeGreaterThan(300);
+  expect(mapFit.svgH).toBeGreaterThan(80);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#map-overlay')).toBeHidden();
+  await expect(page.locator('#menu-overlay')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('btn-map');
+
+  /* Switch to Italian: every visible string reacts */
+  await page.locator('.lang-btn[data-lang="it"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+  await expect(page.locator('#btn-start-run')).toHaveText('PARTENZA');
+  await expect(page.locator('#btn-help')).toHaveText('COME SI GIOCA');
+  await expect(page.locator('#btn-map')).toHaveText('CARTA DELLA MONTAGNA');
+  await expect(page.locator('#btn-reset-save')).toHaveText('AZZERA PROGRESSI');
+  await expect(page.locator('#stat-best-medal')).toHaveText('ARGENTO');
+  await expect(page.locator('#stat-best-score')).toHaveText('12.345');
+  await expect(page.locator('#mode-daily-btn')).toHaveAttribute('aria-label', /^Discesa del giorno — .+, 1[.,]?500 m$/);
+  expect((await readSave(page)).language).toBe('it');
+
+  /* Help tutorial in Italian */
+  await page.locator('#btn-help').click();
+  await expect(page.locator('#tutorial-overlay')).toBeVisible();
+  await expect(page.locator('#tut-title')).toHaveText('SCAVA LA MONTAGNA');
+  await expect(page.locator('#btn-tut-next')).toHaveText('AVANTI');
+  await expect(page.locator('#btn-tut-skip')).toHaveText('CHIUDI');
+  await page.locator('#btn-tut-next').click();
+  await expect(page.locator('#tut-title')).toHaveText('OLLIE, SPIN E ATTERRA PULITO');
+  await page.locator('#btn-tut-skip').click();
+  await expect(page.locator('#tutorial-overlay')).toBeHidden();
+
+  /* Map in Italian */
+  await page.locator('#btn-map').click();
+  await expect(page.locator('#map-title')).toHaveText('CARTA DELLA MONTAGNA');
+  await expect(page.locator('#map-route')).toContainText('Linee curate');
+  await expect(page.locator('#map-meta')).toContainText('Dislivello');
+  await page.locator('#btn-map-close-2').click();
+  await expect(page.locator('#map-overlay')).toBeHidden();
+
+  /* Reload: the Italian choice persisted in localStorage */
+  await page.reload();
+  await expect(page.locator('#menu-overlay')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+  await expect(page.locator('#btn-start-run')).toHaveText('PARTENZA');
+  await expect(page.locator('#stat-best-medal')).toHaveText('ARGENTO');
+  await expect(page.locator('.lang-btn[data-lang="it"]')).toHaveAttribute('aria-pressed', 'true');
+
+  /* And back to English */
+  await page.locator('.lang-btn[data-lang="en"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#btn-start-run')).toHaveText('DROP IN');
+  expect((await readSave(page)).language).toBe('en');
+
+  expect(errors).toEqual([]);
+});

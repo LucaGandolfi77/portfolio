@@ -2,6 +2,24 @@
 
 Tutte le modifiche rilevanti sono documentate in questo file.
 
+## [1.2.0] - 2026-12-19
+
+### Added
+
+- **Discesa del Giorno (Daily)**: modalità da 1.500 m con seed deterministico giornaliero (layout di kicker, rail, porte e decorazioni diverso ogni giorno), tema luci a rotazione quotidiana (Tramonto Alpenglow, Mezzogiorno, Parco Notturno), record giornaliero, combo del giorno e serie di giorni consecutivi. Si registra solo al traguardo; pausa/uscita non contano.
+- **Carta della Montagna**: dialog con mappa SVG generata dal terreno deterministico — fasce delle zone, linee curate, kicker, rail, porte slalom, pini interni, partenza/arrivo e marker del rider quando aperta da pausa o risultati. Accessibile da menu e pausa, con focus trap, Esc e ritorno del focus.
+- **Linee curate**: generazione per zona con firma precisa — Snow Park con coppia kicker/tabletop/quarterpipe + rail allineato alla traiettoria, Slalom Curves con tripli cancelli, Pine Glades con corridoio nel bosco, Cliff Drops con salto garantito. L'HUD mostra il nome della linea corrente (`#hud-line`).
+- **Internazionalizzazione IT/EN completa**: dizionario tipizzato (`src/i18n.ts`), rilevamento lingua dal browser, interruttore EN | IT nel menu persistito nel salvataggio; tradotti HUD, menu, tutorial, risultati, mappa, popup e messaggi di gioco.
+- **PWA e accessibilità**: scorciatoie manifest (Slopestyle, Daily, Endless via `?mode=...`), `role="dialog"`/`aria-modal` su menu, risultati e mappa, regione `aria-live` per pausa/risultati, rispetto di `prefers-reduced-motion` anche per camera shake e rollio, `aria-pressed` sul selettore lingua.
+- **Test**: 37 test unitari (nuovi `daily.test.ts`, `i18n.test.ts`, copertura storage/terreno/fisica per daily, seed e linee curate) e 6 test e2e Playwright (daily, mappa, scorciatoie PWA, lingua IT/EN con persistenza).
+
+### Changed
+
+- Statistiche del menu a quattro colonne (Miglior run, Miglior combo, Miglior medaglia, Daily di oggi con streak), selettore modalità a tre pulsanti e pulsante **Carta della Montagna**.
+- Risultati Daily dedicati (nuovo record / discesa completata, badge, tema e serie) mantenendo medaglie e record Slopestyle separati; le skin si sbloccano anche col punteggio Daily.
+- Salvataggi migrati con nuovi campi (`language`, `dailyDate`, `dailyBestScore`, `dailyBestCombo`, `dailyStreak`) normalizzati in lettura; il reset progressi azzera anche i record Daily ma conserva lingua e preferenze.
+- Layout compatto 844×390 esteso a mappa, risultati a quattro pulsanti e etichette italiane più lunghe.
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

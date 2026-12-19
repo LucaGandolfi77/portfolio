@@ -1,29 +1,16 @@
-interface TutorialSlide {
-  kicker: string;
-  title: string;
-  body: string;
-  mobileHint: string;
+import { MessageKey, t } from '../i18n';
+
+interface TutorialSlideKeys {
+  kicker: MessageKey;
+  title: MessageKey;
+  body: MessageKey;
+  hint: MessageKey;
 }
 
-const SLIDES: readonly TutorialSlide[] = [
-  {
-    kicker: 'STEP 1 · CARVE',
-    title: 'CARVE THE MOUNTAIN',
-    body: 'Lean into turns and stay on the bright piste. Tuck for speed, brake to scrub it off, and line up the orange flags marking every jump and rail.',
-    mobileHint: 'Left thumb joystick: left / right to carve, up to tuck, down to brake.'
-  },
-  {
-    kicker: 'STEP 2 · BIG AIR',
-    title: 'OLLIE, SPIN & LAND CLEAN',
-    body: 'Hold then release OLLIE to pop higher, or ride kickers and cliff drops for free air. Steer left / right in the air to spin, up / down to flip — land straight to bank the combo.',
-    mobileHint: 'Right thumb OLLIE button: hold to crouch, release to pop. Left thumb steers in the air.'
-  },
-  {
-    kicker: 'STEP 3 · STYLE',
-    title: 'GRABS, RAILS & BOOST',
-    body: 'Hold a grab in the air for style points (combine it with steering for Mute and Japan grabs). Lock onto rails and keep the balance dot in the middle. Spend Adrenaline with BOOST when the meter hits 30%.',
-    mobileHint: 'Right thumb: INDY / METHOD / TAIL grabs, orange BOOST, blue OLLIE. Left thumb balances on rails.'
-  }
+const SLIDES: readonly TutorialSlideKeys[] = [
+  { kicker: 'tut.1.kicker', title: 'tut.1.title', body: 'tut.1.body', hint: 'tut.1.hint' },
+  { kicker: 'tut.2.kicker', title: 'tut.2.title', body: 'tut.2.body', hint: 'tut.2.hint' },
+  { kicker: 'tut.3.kicker', title: 'tut.3.title', body: 'tut.3.body', hint: 'tut.3.hint' }
 ];
 
 export interface TutorialOptions {
@@ -33,8 +20,8 @@ export interface TutorialOptions {
 }
 
 /**
- * Three-card onboarding / help dialog. Keeps DOM updates simple and restores
- * focus to the invoking control when dismissed in help mode.
+ * Three-card onboarding / help dialog (IT/EN aware). Keeps DOM updates simple
+ * and restores focus to the invoking control when dismissed in help mode.
  */
 export class TutorialController {
   private readonly overlay = document.getElementById('tutorial-overlay')!;
@@ -61,8 +48,10 @@ export class TutorialController {
     this.overlay.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         this.finish();
       } else if (e.code === 'Tab') {
+        e.stopPropagation();
         this.trapTab(e);
       }
     });
@@ -81,6 +70,11 @@ export class TutorialController {
     this.nextBtn.focus({ preventScroll: true });
   }
 
+  /** Re-renders the visible slide after a language switch. */
+  public refresh(): void {
+    if (this.options) this.render();
+  }
+
   private goTo(step: number): void {
     this.step = Math.max(0, Math.min(SLIDES.length - 1, step));
     this.render();
@@ -89,16 +83,18 @@ export class TutorialController {
   private render(): void {
     const slide = SLIDES[this.step]!;
     const firstRun = this.options?.firstRun ?? false;
-    this.kickerEl.textContent = slide.kicker;
-    this.titleEl.textContent = slide.title;
-    this.bodyEl.textContent = slide.body;
-    this.hintEl.textContent = slide.mobileHint;
+    this.kickerEl.textContent = t(slide.kicker);
+    this.titleEl.textContent = t(slide.title);
+    this.bodyEl.textContent = t(slide.body);
+    this.hintEl.textContent = t(slide.hint);
     this.dots.forEach((dot, idx) => dot.classList.toggle('active', idx === this.step));
     this.prevBtn.disabled = this.step === 0;
-    this.nextBtn.textContent = this.step === SLIDES.length - 1
-      ? (firstRun ? 'DROP IN' : 'GOT IT')
-      : 'NEXT';
-    this.skipBtn.textContent = firstRun ? 'SKIP' : 'CLOSE';
+    this.prevBtn.textContent = t('tut.prev');
+    this.nextBtn.textContent =
+      this.step === SLIDES.length - 1
+        ? t(firstRun ? 'tut.dropIn' : 'tut.gotIt')
+        : t('tut.next');
+    this.skipBtn.textContent = t(firstRun ? 'tut.skip' : 'tut.close');
   }
 
   private finish(): void {

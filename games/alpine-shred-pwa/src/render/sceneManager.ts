@@ -278,6 +278,8 @@ export class SceneManager {
   private currentPreset: LightingPreset = 'noon';
   private currentCfg: LightingConfig = LIGHTING_PRESETS.noon;
   private graphics: GraphicsPreset = 'medium';
+  private readonly prefersReducedMotion =
+    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private envTime = 0;
 
   private readonly tmpNormal = new THREE.Vector3();
@@ -592,6 +594,7 @@ export class SceneManager {
   }
 
   public triggerCameraPunch(amount: number): void {
+    if (this.prefersReducedMotion) return;
     this.shakeAmp = Math.max(this.shakeAmp, amount);
   }
 
@@ -668,15 +671,19 @@ export class SceneManager {
     this.camLook.lerp(this.desiredLook, lookLerp);
 
     this.shakeAmp = Math.max(0, this.shakeAmp - dt * 2.6);
-    const jx = (Math.random() - 0.5) * this.shakeAmp * 0.55;
-    const jy = (Math.random() - 0.5) * this.shakeAmp * 0.55;
-    this.camRoll += ((snap.carveLean * 0.05 + (snap.state === 'airborne' ? snap.airSpinYaw * 0.004 : 0)) - this.camRoll) * Math.min(1, dt * 6);
+    const shake = this.prefersReducedMotion ? 0 : this.shakeAmp;
+    const jx = (Math.random() - 0.5) * shake * 0.55;
+    const jy = (Math.random() - 0.5) * shake * 0.55;
+    const targetRoll = this.prefersReducedMotion
+      ? 0
+      : snap.carveLean * 0.05 + (snap.state === 'airborne' ? snap.airSpinYaw * 0.004 : 0);
+    this.camRoll += (targetRoll - this.camRoll) * Math.min(1, dt * 6);
 
     this.camera.position.copy(this.camPos);
     this.camera.position.x += jx;
     this.camera.position.y += jy;
     this.camera.lookAt(this.camLook);
-    this.camera.rotation.z += this.camRoll + (Math.random() - 0.5) * this.shakeAmp * 0.04;
+    this.camera.rotation.z += this.camRoll + (Math.random() - 0.5) * shake * 0.04;
   }
 
   private updateWeather(dt: number): void {

@@ -1,9 +1,22 @@
-import { SLOPESTYLE_FINISH_DIST } from '../engine/terrain';
+import { DailyConfig } from '../engine/daily';
+import { finishDistanceFor } from '../engine/terrain';
 import { ComboReadout } from '../engine/tricks';
 import {
+  dailyStreakNote,
+  dailyThemeLabel,
+  formatNumber,
+  formatShortDate,
+  lineLabel,
+  medalLabel,
+  t,
+  zoneLabel
+} from '../i18n';
+import {
+  CuratedLineId,
   GameMode,
   GearType,
   GraphicsPreset,
+  Language,
   LightingPreset,
   MedalTier,
   RIDER_SKINS,
@@ -21,6 +34,13 @@ interface PooledPopup {
   driftX: number;
 }
 
+export interface DailyCompleteInfo {
+  dateKey: string;
+  lighting: LightingPreset;
+  isNewBest: boolean;
+  streak: number;
+}
+
 export interface HudActions {
   onStartRun: () => void;
   onRetryRun: () => void;
@@ -36,7 +56,9 @@ export interface HudActions {
   onToggleCamera: () => void;
   onToggleAudio: () => void;
   onOpenHelp: () => void;
+  onOpenMap: () => void;
   onResetProgress: () => void;
+  onLanguageChange: (language: Language) => void;
 }
 
 const POPUP_POOL_SIZE = 10;
@@ -44,7 +66,7 @@ const RING_CIRCUMFERENCE = 276.46;
 
 /**
  * Clean Alpine HUD + Pooled Trick Popups + Menu & Results Controller.
- * Zero DOM element creation/destruction during gameplay loops.
+ * Zero DOM element creation/destruction during gameplay loops. IT/EN aware.
  */
 export class HudController {
   private readonly hudEl = document.getElementById('hud')!;
@@ -54,6 +76,7 @@ export class HudController {
   private readonly scoreEl = document.getElementById('hud-score')!;
   private readonly modeBadgeEl = document.getElementById('hud-mode-badge')!;
   private readonly zoneEl = document.getElementById('hud-zone')!;
+  private readonly lineEl = document.getElementById('hud-line')!;
   private readonly progressFillEl = document.getElementById('hud-progress-fill')!;
   private readonly distanceEl = document.getElementById('hud-distance')!;
   private readonly speedEl = document.getElementById('hud-speed')!;
@@ -74,10 +97,17 @@ export class HudController {
 
   private readonly audioBtnEl = document.getElementById('btn-audio')!;
   private readonly lightingBtnEl = document.getElementById('btn-lighting')!;
+  private readonly dailyModeBtn = document.getElementById('mode-daily-btn') as HTMLButtonElement | null;
+  private readonly dailySubEl = document.getElementById('daily-mode-sub')!;
+  private readonly dailyStatLabelEl = document.getElementById('daily-stat-label')!;
+  private readonly dailyBestEl = document.getElementById('stat-daily-best')!;
+  private readonly resDailyNoteEl = document.getElementById('res-daily-note')!;
+  private readonly liveRegionEl = document.getElementById('sr-live')!;
   private resetConfirmTimer: number | undefined;
 
   private readonly popupPool: PooledPopup[] = [];
   private popupCursor = 0;
+  private lastLineId: CuratedLineId | null = null;
 
   constructor(private readonly actions: HudActions) {
     this.initPopupPool();
@@ -115,12 +145,21 @@ export class HudController {
     document.getElementById('btn-camera')?.addEventListener('click', () => this.actions.onToggleCamera());
     document.getElementById('btn-audio')?.addEventListener('click', () => this.actions.onToggleAudio());
     document.getElementById('btn-help')?.addEventListener('click', () => this.actions.onOpenHelp());
+    document.getElementById('btn-map')?.addEventListener('click', () => this.actions.onOpenMap());
+    document.getElementById('btn-map-result')?.addEventListener('click', () => this.actions.onOpenMap());
+
+    document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lang = btn.dataset.lang;
+        if (lang === 'en' || lang === 'it') this.actions.onLanguageChange(lang);
+      });
+    });
 
     const resetBtn = document.getElementById('btn-reset-save') as HTMLButtonElement | null;
     resetBtn?.addEventListener('click', () => {
       if (resetBtn.dataset.armed !== '1') {
         resetBtn.dataset.armed = '1';
-        resetBtn.textContent = 'CONFIRM RESET?';
+        resetBtn.textContent = t('menu.confirmReset');
         resetBtn.classList.add('armed');
         window.clearTimeout(this.resetConfirmTimer);
         this.resetConfirmTimer = window.setTimeout(() => this.disarmResetButton(resetBtn), 8000);
@@ -128,9 +167,9 @@ export class HudController {
       }
       this.disarmResetButton(resetBtn);
       this.actions.onResetProgress();
-      resetBtn.textContent = 'PROGRESS CLEARED';
+      resetBtn.textContent = t('menu.progressCleared');
       window.setTimeout(() => {
-        if (resetBtn.dataset.armed !== '1') resetBtn.textContent = 'RESET PROGRESS';
+        if (resetBtn.dataset.armed !== '1') resetBtn.textContent = t('menu.reset');
       }, 1600);
     });
 
@@ -154,16 +193,35 @@ export class HudController {
     });
   }
 
-  public syncMenuWithSave(save: SaveData): void {
-    const bestOverall = Math.max(save.bestScoreSlopestyle, save.bestScoreEndless);
-    document.getElementById('stat-best-score')!.textContent = bestOverall.toLocaleString();
-    document.getElementById('stat-best-combo')!.textContent = save.bestCombo.toLocaleString();
-    document.getElementById('stat-best-medal')!.textContent = save.bestMedal;
+  public syncMenuWithSave(save: SaveData, daily: DailyConfig): void {
+    const bestOverall = Math.max(save.bestScoreSlopestyle, save.bestScoreEndless, save.dailyBestScore);
+    document.getElementById('stat-best-score')!.textContent = formatNumber(bestOverall);
+    document.getElementById('stat-best-combo')!.textContent = formatNumber(save.bestCombo);
+    document.getElementById('stat-best-medal')!.textContent = medalLabel(save.bestMedal);
+
+    // Daily Descent summary (today's theme, today's best and live streak)
+    const theme = dailyThemeLabel(daily.lighting);
+    this.dailySubEl.textContent = theme;
+    if (this.dailyModeBtn) {
+      const aria = t('mode.dailyAria', { theme, distance: formatNumber(daily.finishDist) });
+      this.dailyModeBtn.setAttribute('aria-label', aria);
+      this.dailyModeBtn.title = aria;
+    }
+    this.dailyBestEl.textContent = formatNumber(save.dailyBestScore);
+    this.dailyStatLabelEl.textContent =
+      t('menu.dailyToday') + (save.dailyStreak > 0 ? ` · 🔥${save.dailyStreak}` : '');
+    this.dailyStatLabelEl.dataset.streak = String(save.dailyStreak);
 
     this.markSegmented('mode-select', 'mode', save.selectedMode);
     this.markSegmented('gear-select', 'gear', save.selectedGear);
     this.markSegmented('lighting-select', 'lighting', save.lighting);
     this.markSegmented('quality-select', 'quality', save.graphics);
+
+    document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
+      const active = btn.dataset.lang === save.language;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
 
     this.updateAudioIcon(save.muted);
     this.updateLightingIcon(save.lighting);
@@ -177,7 +235,7 @@ export class HudController {
       chip.type = 'button';
       chip.className = `skin-chip${save.selectedSkin === skin.id ? ' active' : ''}${unlocked ? '' : ' locked'}`;
       chip.innerHTML = `<span class="skin-swatch" style="background:${skin.swatchCss}"></span><span>${
-        unlocked ? skin.name : `${skin.unlockScore.toLocaleString()} pts`
+        unlocked ? skin.name : `${formatNumber(skin.unlockScore)} ${t('menu.pts')}`
       }</span>`;
       if (unlocked) {
         chip.addEventListener('click', () => {
@@ -202,17 +260,17 @@ export class HudController {
     window.clearTimeout(this.resetConfirmTimer);
     btn.dataset.armed = '0';
     btn.classList.remove('armed');
-    btn.textContent = 'RESET PROGRESS';
+    btn.textContent = t('menu.reset');
   }
 
   public updateAudioIcon(muted: boolean): void {
     this.audioBtnEl.textContent = muted ? '🔇' : '🔊';
-    this.audioBtnEl.setAttribute('aria-label', muted ? 'Enable audio' : 'Mute audio');
+    this.audioBtnEl.setAttribute('aria-label', t(muted ? 'hud.audioUnmuteAria' : 'hud.audioMuteAria'));
   }
 
   public updateLightingIcon(preset: LightingPreset): void {
     this.lightingBtnEl.textContent = preset === 'noon' ? '☀️' : preset === 'sunset' ? '🌅' : '🌙';
-    this.lightingBtnEl.setAttribute('aria-label', `Lighting preset: ${preset}`);
+    this.lightingBtnEl.setAttribute('aria-label', t('hud.lightingAria', { preset }));
   }
 
   public showMenu(): void {
@@ -225,20 +283,33 @@ export class HudController {
     this.menuOverlay.classList.add('hidden');
     this.resultOverlay.classList.add('hidden');
     this.hudEl.classList.remove('hidden');
-    this.modeBadgeEl.textContent = mode === 'slopestyle' ? 'SLOPESTYLE' : 'ENDLESS';
+    this.modeBadgeEl.textContent = t(`hud.mode.${mode}` as 'hud.mode.slopestyle');
+    this.lastLineId = null;
+    this.lineEl.textContent = '';
+  }
+
+  public setLineHint(lineId: CuratedLineId | null): void {
+    this.lastLineId = lineId;
+    this.lineEl.textContent = lineId ? t('hud.line', { line: lineLabel(lineId) }) : '';
+  }
+
+  public announce(text: string): void {
+    this.liveRegionEl.textContent = text;
   }
 
   public showPause(score: number, bestCombo: number, topSpeed: number, distance: number): void {
-    document.getElementById('result-kicker')!.textContent = 'PAUSED';
-    document.getElementById('result-title')!.textContent = 'LODGE BREAK';
+    document.getElementById('result-kicker')!.textContent = t('result.pausedKicker');
+    document.getElementById('result-title')!.textContent = t('result.pausedTitle');
     document.getElementById('result-medal-badge')!.textContent = '⛷️';
-    document.getElementById('res-score')!.textContent = score.toLocaleString();
-    document.getElementById('res-combo')!.textContent = bestCombo.toLocaleString();
-    document.getElementById('res-speed')!.textContent = `${Math.round(topSpeed)} km/h`;
-    document.getElementById('res-dist')!.textContent = `${Math.round(distance).toLocaleString()} m`;
+    document.getElementById('res-score')!.textContent = formatNumber(score);
+    document.getElementById('res-combo')!.textContent = formatNumber(bestCombo);
+    document.getElementById('res-speed')!.textContent = `${formatNumber(topSpeed)} km/h`;
+    document.getElementById('res-dist')!.textContent = `${formatNumber(distance)} m`;
     document.getElementById('res-unlock-note')!.classList.add('hidden');
+    this.resDailyNoteEl.classList.add('hidden');
     document.getElementById('btn-resume')!.classList.remove('hidden');
     this.resultOverlay.classList.remove('hidden');
+    this.announce(`${t('result.pausedTitle')} — ${formatNumber(score)}`);
   }
 
   public showRunComplete(
@@ -247,34 +318,49 @@ export class HudController {
     topSpeed: number,
     distance: number,
     medal: MedalTier,
-    newlyUnlocked: string[]
+    newlyUnlocked: string[],
+    daily?: DailyCompleteInfo
   ): void {
-    document.getElementById('result-kicker')!.textContent = 'SLOPESTYLE FINISH';
-    document.getElementById('result-title')!.textContent =
-      medal === 'GOLD'
-        ? 'GOLD MEDAL!'
-        : medal === 'SILVER'
-          ? 'SILVER MEDAL!'
-          : medal === 'BRONZE'
-            ? 'BRONZE MEDAL!'
-            : 'RUN COMPLETE';
-    document.getElementById('result-medal-badge')!.textContent =
-      medal === 'GOLD' ? '🥇' : medal === 'SILVER' ? '🥈' : medal === 'BRONZE' ? '🥉' : '🏔️';
+    const kickerEl = document.getElementById('result-kicker')!;
+    const titleEl = document.getElementById('result-title')!;
+    const badgeEl = document.getElementById('result-medal-badge')!;
 
-    document.getElementById('res-score')!.textContent = score.toLocaleString();
-    document.getElementById('res-combo')!.textContent = bestCombo.toLocaleString();
-    document.getElementById('res-speed')!.textContent = `${Math.round(topSpeed)} km/h`;
-    document.getElementById('res-dist')!.textContent = `${Math.round(distance).toLocaleString()} m`;
+    if (daily) {
+      kickerEl.textContent = `${t('result.dailyKicker')} · ${formatShortDate(daily.dateKey)}`;
+      titleEl.textContent = daily.isNewBest ? t('result.dailyBest') : t('result.dailyComplete');
+      badgeEl.textContent = daily.isNewBest ? '🏆' : '🏔️';
+      this.resDailyNoteEl.textContent = dailyStreakNote(dailyThemeLabel(daily.lighting), daily.streak);
+      this.resDailyNoteEl.classList.remove('hidden');
+    } else {
+      kickerEl.textContent = t('result.slopestyleKicker');
+      titleEl.textContent =
+        medal === 'GOLD'
+          ? t('result.gold')
+          : medal === 'SILVER'
+            ? t('result.silver')
+            : medal === 'BRONZE'
+              ? t('result.bronze')
+              : t('result.complete');
+      badgeEl.textContent =
+        medal === 'GOLD' ? '🥇' : medal === 'SILVER' ? '🥈' : medal === 'BRONZE' ? '🥉' : '🏔️';
+      this.resDailyNoteEl.classList.add('hidden');
+    }
+
+    document.getElementById('res-score')!.textContent = formatNumber(score);
+    document.getElementById('res-combo')!.textContent = formatNumber(bestCombo);
+    document.getElementById('res-speed')!.textContent = `${formatNumber(topSpeed)} km/h`;
+    document.getElementById('res-dist')!.textContent = `${formatNumber(distance)} m`;
 
     const unlockEl = document.getElementById('res-unlock-note')!;
     if (newlyUnlocked.length > 0) {
-      unlockEl.textContent = `NEW RIDER KIT UNLOCKED: ${newlyUnlocked.join(', ')}!`;
+      unlockEl.textContent = t('result.unlock', { kits: newlyUnlocked.join(', ') });
       unlockEl.classList.remove('hidden');
     } else {
       unlockEl.classList.add('hidden');
     }
     document.getElementById('btn-resume')!.classList.add('hidden');
     this.resultOverlay.classList.remove('hidden');
+    this.announce(`${titleEl.textContent} — ${formatNumber(score)}`);
   }
 
   public spawnPopup(ev: TrickPopupEvent): void {
@@ -291,20 +377,29 @@ export class HudController {
     slot.el.style.opacity = '1';
   }
 
-  public update(snap: RiderSnapshot, mode: GameMode, bankedScore: number, combo: ComboReadout, dt: number): void {
-    this.scoreEl.textContent = bankedScore.toLocaleString();
+  public update(
+    snap: RiderSnapshot,
+    mode: GameMode,
+    bankedScore: number,
+    combo: ComboReadout,
+    dt: number,
+    lineId?: CuratedLineId
+  ): void {
+    this.scoreEl.textContent = formatNumber(bankedScore);
     this.speedEl.textContent = String(snap.speedKmh);
-    this.zoneEl.textContent = snap.zone;
+    this.zoneEl.textContent = zoneLabel(snap.zone);
+    if (lineId !== undefined && lineId !== this.lastLineId) this.setLineHint(lineId);
 
-    if (mode === 'slopestyle') {
-      const rem = Math.max(0, Math.round(SLOPESTYLE_FINISH_DIST - snap.distanceTraveled));
-      const pct = Math.min(100, (snap.distanceTraveled / SLOPESTYLE_FINISH_DIST) * 100);
+    const finishDist = finishDistanceFor(mode);
+    if (Number.isFinite(finishDist)) {
+      const rem = Math.max(0, Math.round(finishDist - snap.distanceTraveled));
+      const pct = Math.min(100, (snap.distanceTraveled / finishDist) * 100);
       this.progressFillEl.style.width = `${pct.toFixed(1)}%`;
-      this.distanceEl.textContent = `${rem.toLocaleString()}m LEFT`;
+      this.distanceEl.textContent = t('hud.distanceLeft', { distance: formatNumber(rem) });
     } else {
       const cyclePct = ((snap.distanceTraveled % 500) / 500) * 100;
       this.progressFillEl.style.width = `${cyclePct.toFixed(1)}%`;
-      this.distanceEl.textContent = `${Math.round(snap.distanceTraveled).toLocaleString()}m`;
+      this.distanceEl.textContent = `${formatNumber(snap.distanceTraveled)}m`;
     }
 
     // Adrenaline Boost Bar & Button Readiness
@@ -343,10 +438,10 @@ export class HudController {
       this.comboMultEl.textContent = `x${combo.multiplier}`;
       this.comboPointsEl.textContent =
         combo.status === 'wipeout'
-          ? '0 PTS'
+          ? t('hud.comboZero')
           : combo.status === 'stomp'
-            ? `+${combo.totalPreview.toLocaleString()} BANKED`
-            : `${combo.pendingPoints.toLocaleString()} × ${combo.multiplier} = ${combo.totalPreview.toLocaleString()}`;
+            ? `+${t('hud.banked', { points: formatNumber(combo.totalPreview) })}`
+            : `${formatNumber(combo.pendingPoints)} × ${combo.multiplier} = ${formatNumber(combo.totalPreview)}`;
     } else {
       this.comboBannerEl.classList.add('hidden');
       this.comboBannerEl.classList.remove('stomp', 'wipeout');
@@ -362,12 +457,12 @@ export class HudController {
         p.el.style.opacity = '0';
         continue;
       }
-      const t = p.age / p.life;
-      const yPct = p.startY - t * 14;
-      const scale = 0.88 + Math.sin(Math.min(1, t * 3) * Math.PI * 0.5) * 0.2;
-      const alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      const progress = p.age / p.life;
+      const yPct = p.startY - progress * 14;
+      const scale = 0.88 + Math.sin(Math.min(1, progress * 3) * Math.PI * 0.5) * 0.2;
+      const alpha = progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3;
       p.el.style.top = `${yPct.toFixed(1)}%`;
-      p.el.style.transform = `translate(calc(-50% + ${(p.driftX * t).toFixed(1)}px), -50%) scale(${scale.toFixed(2)})`;
+      p.el.style.transform = `translate(calc(-50% + ${(p.driftX * progress).toFixed(1)}px), -50%) scale(${scale.toFixed(2)})`;
       p.el.style.opacity = alpha.toFixed(2);
     }
   }

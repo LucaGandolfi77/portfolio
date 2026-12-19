@@ -43,6 +43,7 @@ export class ChunkStreamer {
   private readonly parkPools = new Map<string, THREE.Object3D[]>();
 
   private mode: GameMode = 'slopestyle';
+  private layoutSeed = 0;
   private segsX = 28;
   private segsZ = 20;
   private lastCenterChunk = -999;
@@ -257,8 +258,9 @@ export class ChunkStreamer {
     }
   }
 
-  public reset(mode: GameMode, riderZ = 0): void {
+  public reset(mode: GameMode, riderZ = 0, seed = 0): void {
     this.mode = mode;
+    this.layoutSeed = seed;
     this.lastCenterChunk = -999;
     for (const slot of this.slots) {
       this.releaseGroup(slot.parkGroup);
@@ -392,7 +394,7 @@ export class ChunkStreamer {
     slot.borderGeometry.computeBoundingSphere();
 
     // Generate deterministic chunk features and build park geometry
-    const features = this.terrain.generateChunkFeatures(chunkIndex, this.mode);
+    const features = this.terrain.generateChunkFeatures(chunkIndex, this.mode, this.layoutSeed);
     slot.features = features;
     this.releaseGroup(slot.parkGroup);
 

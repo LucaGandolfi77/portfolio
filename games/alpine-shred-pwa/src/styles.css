@@ -1243,3 +1243,231 @@ body {
   .tut-hint { font-size: 10.5px; padding: 6px 10px; margin-bottom: 8px; }
   .tutorial-actions button { min-height: 38px; padding: 7px 16px; font-size: 12px; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   FASE 2 — Daily Descent, Mountain Map, IT/EN switch & HUD line
+   ───────────────────────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Daily line hint inside the score panel */
+.line-chip {
+  margin-top: 3px;
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 150, 70, 0.16);
+  border: 1px solid rgba(255, 190, 120, 0.34);
+  color: #ffe2c2;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.line-chip:empty { display: none; }
+
+/* Stats strip now hosts 4 metrics (Daily Today) */
+.stats-strip { grid-template-columns: repeat(4, 1fr); }
+.stats-strip strong { white-space: nowrap; }
+
+/* Language switch + compact meta row */
+.lang-toggle {
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(8, 13, 26, 0.55);
+  border: 1px solid rgba(255, 202, 142, 0.25);
+}
+.lang-btn {
+  min-width: 30px;
+  min-height: 24px;
+  padding: 2px 7px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(255, 226, 196, 0.72);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.lang-btn.active {
+  background: var(--alpenglow-gradient);
+  color: #1c0c07;
+  box-shadow: 0 2px 8px rgba(255, 110, 46, 0.32);
+}
+.lang-btn:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }
+
+/* Daily result note */
+.daily-note {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(127, 227, 255, 0.12);
+  border: 1px solid rgba(127, 227, 255, 0.42);
+  color: #d8f4ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+}
+
+/* Selected Daily button hint */
+#mode-daily-btn small { color: #ffd9b8; }
+
+/* Keep menu actions on one row even with long Italian labels */
+.menu-actions .btn-primary,
+.menu-actions .btn-secondary { padding-left: 20px; padding-right: 20px; }
+
+/* Four result buttons (Resume / Map / Retry / Menu) stay on one row */
+.result-actions { flex-wrap: wrap; gap: 8px; }
+.result-actions .btn-primary,
+.result-actions .btn-secondary,
+.result-actions .btn-ghost {
+  padding-left: 14px;
+  padding-right: 14px;
+  white-space: nowrap;
+}
+
+/* Map dialog always sits above pause / result dialogs */
+#map-overlay { z-index: 60; }
+
+/* Mountain Map dialog */
+.map-card {
+  width: min(880px, 100%);
+  max-width: 880px;
+  padding: 16px 20px 14px;
+}
+.map-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.map-head h2 {
+  margin: 2px 0 0;
+  font-size: clamp(19px, 3.4vw, 26px);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #fff9ee 10%, #ffd7a6 55%, #ff9a4d);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.map-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.map-chip {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 220, 180, 0.1);
+  border: 1px solid rgba(255, 202, 142, 0.28);
+  color: #ffe4c4;
+  white-space: nowrap;
+}
+.map-chip-mode {
+  background: linear-gradient(135deg, rgba(255, 150, 70, 0.34), rgba(255, 84, 90, 0.22));
+  border-color: rgba(255, 190, 120, 0.55);
+  color: #fff3e2;
+}
+.map-chip-daily {
+  background: rgba(127, 227, 255, 0.14);
+  border-color: rgba(127, 227, 255, 0.42);
+  color: #d8f4ff;
+}
+.map-svg-wrap {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 202, 142, 0.24);
+  background: #141c34;
+  line-height: 0;
+}
+.map-svg-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffe4c4;
+}
+.map-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.map-rider text { paint-order: stroke; stroke: rgba(16, 12, 20, 0.9); stroke-width: 2.6px; stroke-linejoin: round; }
+.map-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.map-route {
+  flex: 1 1 320px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #ffd9b8;
+}
+.map-route strong { color: var(--accent-gold); }
+.map-footer .btn-secondary {
+  min-height: 36px;
+  padding: 6px 18px;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-rider-pulse { display: none; }
+}
+
+/* Compact landscape phones: keep Daily, language toggle and map usable */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stats-strip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mode-select .seg-btn { padding-left: 4px; padding-right: 4px; }
+  #mode-select .seg-btn small { font-size: 8px; white-space: nowrap; }
+  .menu-actions .btn-primary,
+  .menu-actions .btn-secondary { padding: 7px 16px; }
+  .result-actions { gap: 6px; }
+  .result-actions .btn-primary,
+  .result-actions .btn-secondary,
+  .result-actions .btn-ghost { padding: 7px 14px; }
+  .menu-meta { gap: 8px; }
+  .lang-toggle { padding: 1px; }
+  .lang-btn { min-height: 22px; padding: 1px 6px; }
+  .stats-strip { margin: 5px 0 4px; padding: 4px 10px; }
+  .map-card { padding: 10px 14px 10px; max-height: calc(100vh - 16px); }
+  .map-head h2 { font-size: 18px; }
+  .map-head .brand-kicker { display: none; }
+  .map-head .icon-btn { width: 34px; height: 34px; }
+  .map-meta { margin: 4px 0 6px; gap: 4px; }
+  .map-chip { font-size: 8.5px; padding: 2px 7px; }
+  .map-svg-wrap { max-height: 40vh; display: flex; justify-content: center; }
+  .map-svg-wrap svg { width: auto; max-width: 100%; max-height: 40vh; }
+  .map-legend { margin-top: 4px; font-size: 9.5px; gap: 8px; }
+  .map-footer { margin-top: 6px; gap: 8px; }
+  .map-route { font-size: 9.5px; flex-basis: 240px; }
+  .map-footer .btn-secondary { min-height: 32px; padding: 4px 14px; font-size: 11px; }
+  .daily-note { padding: 5px 9px; font-size: 10.5px; margin-bottom: 6px; }
+}
