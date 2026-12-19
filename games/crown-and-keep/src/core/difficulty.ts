@@ -46,7 +46,7 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
   },
   hard: {
     label: 'Marshal',
-    blurb: 'Quick decisions, bigger economy, early and large warbands.',
+    blurb: 'Quick decisions, a larger army, early and large warbands.',
     thinkInterval: 0.4,
     trainDelay: 0.75,
     villagers: 1.25,

@@ -146,7 +146,7 @@ npm run blender
 - Natural AI progression was soak-tested: Feudal Age around four minutes and a ten-unit mixed fighting force by the five-minute mark; a forced-resource test reached Castle Age correctly.
 
 ### Difficulty, tutorial and campaign
-- Three rival levels chosen on the main menu: **Squire** (slow, small late warbands), **Knight** (the original skirmish) and **Marshal** (faster decisions, bigger economy and army, earlier waves). The AI never cheats on resources; levels only change tempo and commitment.
+- Three rival levels chosen on the main menu: **Squire** (slow, small late warbands), **Knight** (the original skirmish) and **Marshal** (faster decisions, larger army, earlier waves). The AI never cheats on resources; levels only change tempo and commitment.
 - **Interactive tutorial** ("The Steward's Lesson"): nine guided steps (select, gather, train, house, barracks, soldiers, control group, Feudal Age) with a hint for the active step and no enemy attacks.
 - **Campaign** of four original missions (Timber and Toll, The Border Watch, Banner Raid, The Iron Banner) with objectives, optional bonuses, a time limit on the raid, and best times kept on the device. Mission progress is saved with the autosave.
 - Control groups and extra hotkeys (see *Gameplay commands*).
