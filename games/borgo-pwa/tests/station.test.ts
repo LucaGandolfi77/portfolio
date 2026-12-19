@@ -56,8 +56,7 @@ describe('stazione all’ora dei pendolari', () => {
   });
 });
 
-import { it as itAlso } from 'vitest';
-itAlso('keeps the station scenes clear of the ticket machine', async () => {
+it('keeps the station scenes clear of the ticket machine', async () => {
   const { districtSites } = await import('../src/world/DistrictScenes');
   const sites = districtSites(new CollisionWorld(buildCityColliders()));
   for (const s of sites) expect(Math.hypot(s.x - TICKET_MACHINE.x, s.z - TICKET_MACHINE.z)).toBeGreaterThan(2.7);

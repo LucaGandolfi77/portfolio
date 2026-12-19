@@ -178,6 +178,9 @@ import { TouchControls } from '../ui/touch';
 import { withKey } from '../ui/keyHints';
 import { StationLife } from '../world/StationLife';
 import { TICKET_MACHINE, announcement, buyTicket, inspect } from '../game/station';
+import { cardNote, cheering, matchOn, regularsAt, stampCard } from '../game/dolceVita';
+import { DolceVitaLife } from '../world/DolceVitaLife';
+import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
 const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
 import type { NpcActor } from '../world/npcs';
 import { createFestival, type FestivalActor } from '../world/festival';
@@ -309,6 +312,9 @@ export class BorgoApp {
   );
   private activeVehicle: VehicleActor | null = null;
   private currentInterior: InteriorSpec | null = null;
+  private dolceVita: DolceVitaLife | null = null;
+  private dolceCheer = false;
+  private dolceSeen = '';
   private cryptReturnX = 4908.1;
   private interiorReturn: { x: number; z: number; rot: number; yaw: number; pitch: number } | null =
     null;
@@ -667,6 +673,7 @@ export class BorgoApp {
       render: () => ({ ...this.renderer.info.render, geometries: this.renderer.info.memory.geometries,
         dpr: this.renderer.getPixelRatio(), quality: this.state.life.quality }),
       state: () => this.state,
+      enter: (id: string) => { const spec = INTERIORS.find(room => room.id === id); if (spec) this.enterInterior(spec); },
       scene: () => this.scene,
       camera: () => this.camera
     };
@@ -1052,6 +1059,7 @@ export class BorgoApp {
       if (this.state.festival.phase === 'procession') this.updateProcession(dt);
       this.world.update(dt, this.time, this.player.position);
       if (this.currentInterior) this.interiors.update(this.time, this.quality.effectiveQuality(this.state.life.quality), this.player.position);
+      this.updateDolceVita();
       this.engine.advance(this.state, dt, 'walk');
       this.updateDay();
       this.updatePlayerVisibility();
@@ -4013,6 +4021,10 @@ export class BorgoApp {
         this.boostTimer = 60;
         this.hud.setBoost(this.boostTimer);
       }
+      if (act.interiorId === 'dolcevita') {
+        const note = cardNote(stampCard(this.state.life.card, calendar(this.state.elapsed, this.state.life.offset).day), this.lang);
+        if (note) window.setTimeout(() => { if (this.mode === 'playing') this.hud.toast(note); }, 2600);
+      }
       if (advanceTicket(this.state.life, 'taste')) {
         this.persist();
         this.hud.toast(ticketNote('photo', this.lang));
@@ -4487,6 +4499,37 @@ export class BorgoApp {
     }
   }
 
+  /** Regulars at their hours, the Sunday match, and cheers heard from the car park. */
+  private updateDolceVita(): void {
+    const c = calendar(this.state.elapsed, this.state.life.offset);
+    const cheer = cheering(c.day, c.minute);
+    if (this.currentInterior?.id === 'dolcevita') {
+      if (!this.dolceVita) {
+        const spec = this.currentInterior;
+        this.dolceVita = new DolceVitaLife(this.interiors.rooms.dolcevita.group, spec.room.x, spec.room.z);
+      }
+      this.dolceVita.sync(c.day, c.hour);
+      this.dolceVita.update(this.time, cheer);
+      const who = regularsAt(c.day, c.hour).map(r => r.id).join(',');
+      if (who !== this.dolceSeen) {
+        this.dolceSeen = who;
+        const first = regularsAt(c.day, c.hour).at(-1);
+        if (first) this.hud.toast(first.line[this.lang]);
+      }
+    } else this.dolceSeen = '';
+    if (cheer && !this.dolceCheer && this.state.life.epoch === 'present') {
+      const door = squareBarDoor(SQUARE_BARS.find(bar => bar.id === 'dolcevita')!);
+      const inside = this.currentInterior?.id === 'dolcevita';
+      const near = !this.currentInterior && Math.hypot(this.player.position.x - door.x, this.player.position.z - door.z) < 70;
+      if (inside || near) {
+        this.audio.applause();
+        window.setTimeout(() => this.audio.applause(), 650);
+        this.hud.toast(this.lang === 'it' ? (inside ? 'GOOOL! Il bar salta in piedi.' : 'Dal Dolce Vita: «GOOOL!»') : (inside ? 'GOAL! The whole bar jumps up.' : 'From the Dolce Vita: “GOAL!”'));
+      }
+    }
+    this.dolceCheer = cheer;
+  }
+
   private async visitCounter(id: string) {
     const memory = this.state.life.townMemory;
     const now = calendar(this.state.elapsed, this.state.life.offset);
@@ -4518,6 +4561,12 @@ export class BorgoApp {
       const salute=this.state.campaign.choices['01-2']==='Un saluto alla piazza';
       greeting.push(salute ? {it:'Sara: «Il tuo saluto l’hanno sentito anche in piazza!»',en:'Sara: “They heard your greeting all the way to the square!”'} :
         {it:'Sara: «Quella sigla ormai la canticchiano tutti.»',en:'Sara: “Everyone hums that theme now.”'});
+    }
+    if (id === 'dolcevita') {
+      const card = this.state.life.card;
+      greeting.push(matchOn(now.day, now.hour)
+        ? {it:'Gioia: «Shh, c’è la partita! Caffè al volo?»',en:'Gioia: “Shh, the match is on! Quick coffee?”'}
+        : {it:`Gioia: «La tessera? Sei a ${card.stamps} timbri su 10.»`,en:`Gioia: “Your card? You’re on ${card.stamps} stamps out of 10.”`});
     }
     const selected = await this.openTownService(staff.name, [barGreeting(memory, id), ...greeting, ...(remark ? [remark] : [])], choices);
     if(selected==='fuori-invite'){await this.openCampaignStory();return null;}

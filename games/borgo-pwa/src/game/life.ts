@@ -1,3 +1,4 @@
+import { readCard, type CoffeeCard } from './dolceVita';
 import { readRail, type RailLife } from './station';
 import { readStreets, type StreetsProgress } from './streetStories';
 import {readYardVisits} from './courtyardInteractions';
@@ -60,6 +61,8 @@ export interface Life {
   /** «Storie di strada» driving missions completed. */
   streets: StreetsProgress;
   rail: RailLife;
+  /** Dolce Vita coffee loyalty card. */
+  card: CoffeeCard;
   metCat: boolean;
   ticket: TicketStage;
   arcadeBest: Partial<Record<CabinetId, number>>;
@@ -118,6 +121,7 @@ export function readLife(raw: unknown = {}): Life {
     cockpit: d.cockpit === true,
     streets: readStreets(d.streets),
     rail: readRail(d.rail),
+    card: readCard(d.card),
     metCat: d.metCat === true,
     ticket: ticketStages.find(stage => stage === d.ticket) ?? 'hidden',
     arcadeBest: {},
