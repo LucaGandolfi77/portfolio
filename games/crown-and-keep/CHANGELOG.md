@@ -4,7 +4,7 @@
 
 ### Added
 
-- Vitest suite (47 tests) for pathfinding, map generation, simulation, AI, saves, control groups, tutorial and campaign (`npm test`).
+- Vitest suite (52 tests) for pathfinding, map generation, simulation, AI, saves, control groups, tutorial and campaign (`npm test`).
 - Control groups 1–9 (Shift/Ctrl/Cmd+digit assigns, Alt+digit adds, digit recalls, double-press centres) with touch chips (tap / long-press), stored in the autosave.
 - More hotkeys: `E` and `Ctrl/Cmd+A` select the army.
 - Three AI difficulty levels (Squire, Knight, Marshal) chosen on the main menu and kept in settings and saves.
@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- Mission objectives already met are kept across save and reload; start units can no longer be boxed in by start buildings; short screens keep the active goal visible.
 - Villagers sent to a tree buried inside a forest froze forever; they now switch to another node after 5 seconds (also repairs part of the AI's stalled wood economy).
 - `World.restore()` bumped the unit id counter once per restored unit on every save/load cycle.
 
