@@ -1,7 +1,7 @@
 # BORGO SAN DONNINO — La Passeggiata
 
 <!-- versioning:start -->
-**Versione:** `0.12.0`<br>
+**Versione:** `0.13.0`<br>
 **Stato:** Alpha<br>
 **Ultimo aggiornamento:** 2026-12-18
 
@@ -97,6 +97,8 @@ Cars, bicycles and the jetpack are immediately available in Free mode. Vehicles 
 ### Time mirror, shared ghosts and scene editor
 
 - Press `V` or tap ◐ while walking to look into the past near the Cathedral, the Magnani Theatre or Garibaldi Square. The tableaux are fictional memories.
+- The mirror also opens on today's Via Emilia (Via Cavour, between Via Ponte Romano and Piazza Garibaldi): **Roman Fidentia** puts you on the same spot of the Roman road, with the Stirone bridge where Via Ponte Romano is today, and walking back to the present from the Roman road returns you to the matching spot. The Roman scene has milestones and a small marching camp.
+- On the phone, the **Borgo** app collects your Postcard-mode photos on a neighbourhood board, where residents comment in a light Emilian dialect, and sets a photo challenge each game week.
 - Open **Pause → Race ghosts** to export a recorded personal best or import a friend's file. The guest appears in races with the matching vehicle type. The selection lasts for the current browser session and your personal best is stored separately.
 - Press `F4` outdoors on foot to open the scene editor, also available from Pause. See the authoring guide below.
 
