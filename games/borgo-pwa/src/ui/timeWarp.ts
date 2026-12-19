@@ -33,7 +33,9 @@ export function chooseEpoch(lang: Language, current: Epoch, position: {x:number;
         b.append(quest);
       }
     }
-    b.disabled = epoch === current || remote;
+    // Away from a portal, the Via Emilia only leads to the Roman road.
+    const roadOnly = emilia && distance > mirrorRadius;
+    b.disabled = epoch === current || remote || (roadOnly && epoch !== 'roman');
     b.onclick = () => { choice=epoch; dialog.close(); }; nav.append(b);
   }
   const note=document.createElement('p');

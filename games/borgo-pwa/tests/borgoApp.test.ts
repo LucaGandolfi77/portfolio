@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_SIZE, CHALLENGES, commentsFor, loadBoard, meetsChallenge, photoTags, postToBoard, readBoardLife, recordPost, weeklyChallenge, type Post } from '../src/game/borgoApp';
+import { BOARD_SIZE, CHALLENGES, clearBoard, commentsFor, loadBoard, meetsChallenge, photoTags, postToBoard, readBoardLife, recordPost, weeklyChallenge, type Post } from '../src/game/borgoApp';
 import { readLife } from '../src/game/life';
 
-const memory = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m }; };
+const memory = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m }; };
 const post = (i: number): Post => ({ id: 'p' + i, image: 'data:image/jpeg;base64,AAA', title: 'Foto ' + i, day: 3, tags: ['fog'], challenge: null });
 
 describe('«Borgo» app', () => {
@@ -38,6 +38,8 @@ describe('«Borgo» app', () => {
     expect(board[0].id).toBe('p' + (BOARD_SIZE + 2));
     s.setItem('borgo.board.v1', JSON.stringify([{ id: 1 }, post(1)]));
     expect(loadBoard(s).map(p => p.id)).toEqual(['p1']);
+    clearBoard(s);
+    expect(loadBoard(s)).toEqual([]);
   });
   it('saves challenges with the rest of life', () => {
     expect(readLife({ board: { won: [0, 0, 2, -1, 'x'], posts: 5 } } as never).board).toEqual({ won: [0, 2], posts: 5 });

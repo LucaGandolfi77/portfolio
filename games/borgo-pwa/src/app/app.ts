@@ -181,7 +181,7 @@ import { TICKET_MACHINE, announcement, buyTicket, inspect } from '../game/statio
 import { cardNote, cheering, matchOn, regularsAt, stampCard } from '../game/dolceVita';
 import { DolceVitaLife } from '../world/DolceVitaLife';
 import { fromRoman, toRoman } from '../game/viaEmilia';
-import { loadBoard, photoTags, postToBoard, recordPost } from '../game/borgoApp';
+import { clearBoard, loadBoard, photoTags, postToBoard, recordPost } from '../game/borgoApp';
 import { boardThumbnail, openBorgoApp } from '../ui/borgoApp';
 import { SQUARE_BARS, squareBarDoor } from '../data/squareBars';
 const BASSA_DAY = new THREE.Color(0xc8c6bc), BASSA_NIGHT = new THREE.Color(0x4a4d52);
@@ -3515,6 +3515,7 @@ export class BorgoApp {
     }
     clearPhotos();
     clearWildlifePhotos();
+    clearBoard();
     this.photoPreview.hidden = true;
     this.photoCompletionPending = false;
     const settings = { ...this.state.settings };
@@ -4063,8 +4064,15 @@ export class BorgoApp {
         this.hud.setBoost(this.boostTimer);
       }
       if (act.interiorId === 'dolcevita') {
-        const note = cardNote(stampCard(this.state.life.card, calendar(this.state.elapsed, this.state.life.offset).day), this.lang);
-        if (note) window.setTimeout(() => { if (this.mode === 'playing') this.hud.toast(note); }, 2600);
+        const stamp = stampCard(this.state.life.card, calendar(this.state.elapsed, this.state.life.offset).day);
+        this.persist();
+        if (stamp.story) {
+          // The tenth stamp: Gioia sits down and tells it, in a dialog that stays until it is read.
+          await this.openTownService(this.lang === 'it' ? 'Tessera completa · Gioia racconta' : 'Card complete · Gioia’s story', [stamp.story], []);
+        } else {
+          const note = cardNote(stamp, this.lang);
+          if (note) window.setTimeout(() => { if (this.mode === 'playing') this.hud.toast(note); }, 2600);
+        }
       }
       if (advanceTicket(this.state.life, 'taste')) {
         this.persist();

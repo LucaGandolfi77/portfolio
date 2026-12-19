@@ -139,7 +139,7 @@ export function likesFor(id: string, tags: readonly Tag[]): number {
 export interface Post { id: string; image: string; title: string; day: number; tags: Tag[]; challenge: string | null }
 export const BOARD_KEY = 'borgo.board.v1';
 export const BOARD_SIZE = 12;
-type Store = { getItem(k: string): string | null; setItem(k: string, v: string): void };
+type Store = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem?(k: string): void };
 
 const TAGS = new Set<string>(['sunset', 'night', 'fog', 'rain', 'snow', 'train', 'duomo', 'station', 'east', 'countryside', 'piazza']);
 function validPost(v: unknown): v is Post {
@@ -159,6 +159,10 @@ export function loadBoard(s: Store | null = store()): Post[] {
     const list: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list.filter(validPost).slice(0, BOARD_SIZE) : [];
   } catch { return []; }
+}
+
+export function clearBoard(s: Store | null = store()): void {
+  try { s?.removeItem?.(BOARD_KEY); } catch { /* storage unavailable */ }
 }
 
 /** Adds a post on top, dropping the oldest past BOARD_SIZE; false if storage is full or missing. */

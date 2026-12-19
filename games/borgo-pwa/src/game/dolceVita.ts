@@ -31,8 +31,8 @@ export const REGULARS: readonly Regular[] = [
   },
   {
     id: 'mamme', hours: [16, 17.5],
-    seats: [['lidia', 4.6, 1.6, -1.2], ['marta', 4.8, 0.2, -1.6]],
-    line: { it: 'Le mamme dopo la scuola, con la merenda dei bambini.', en: 'Parents after school, with the children’s snacks.' }
+    seats: [['lidia', 3.4, -0.6, -1.2], ['marta', 4.6, -1.4, -1.6]],
+    line: { it: 'I genitori dopo la scuola, con la merenda dei bambini.', en: 'Parents after school, with the children’s snacks.' }
   },
   {
     id: 'tifosi', hours: [14.75, 17.4], sundayOnly: true,
